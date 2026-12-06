@@ -43,9 +43,12 @@
    "severity": "hoch",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "offen (RobStride 00 gemessen 2026-12-06: 72 uF je Stueck; RobStride 02, ESS23 und Lift-Wandler fehlen)",
    "fix": "ASE-Variante, Bestückplatz C1+R2, maximale Lastkapazität festlegen",
-   "details": "BEFUNDE.md#gp-04"
+   "details": "BEFUNDE.md#gp-04",
+   "measurements": [
+    "daten/messungen/2026-12-06-robstride00-eingangskapazitaet.md"
+   ]
   },
   {
    "id": "GP-05",

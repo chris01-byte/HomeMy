@@ -1,0 +1,134 @@
+{
+ "basis": "Platine 940 uF + 4 x RobStride 00 je 72 uF (gemessen 2026-12-06, Obergrenze)",
+ "fet": "PSMN1R0-100ASF, 25 C, ein FET traegt alles",
+ "faelle": {
+  "RS02=0uF/Stk, ESS+Lift=0uF": {
+   "gesamt_uF": 1228,
+   "Cload_uF": 1228.0,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 4.38,
+   "Ipk_A": 25.9,
+   "Ppk_W": 606,
+   "E_J": 1.08,
+   "worst_ratio_vs_SOA_singleFET": 0.63,
+   "at_ms_Vds_I_lim": [
+    1.89,
+    30.7,
+    19.4,
+    30.6
+   ]
+  },
+  "RS02=0uF/Stk, ESS+Lift=500uF": {
+   "gesamt_uF": 1728,
+   "Cload_uF": 1728.0,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 4.64,
+   "Ipk_A": 33.3,
+   "Ppk_W": 765,
+   "E_J": 1.52,
+   "worst_ratio_vs_SOA_singleFET": 0.84,
+   "at_ms_Vds_I_lim": [
+    2.14,
+    30.5,
+    24.5,
+    29.0
+   ]
+  },
+  "RS02=72uF/Stk, ESS+Lift=0uF": {
+   "gesamt_uF": 1804,
+   "Cload_uF": 1803.9999999999998,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 4.68,
+   "Ipk_A": 34.3,
+   "Ppk_W": 787,
+   "E_J": 1.59,
+   "worst_ratio_vs_SOA_singleFET": 0.88,
+   "at_ms_Vds_I_lim": [
+    2.17,
+    30.5,
+    25.2,
+    28.8
+   ]
+  },
+  "RS02=72uF/Stk, ESS+Lift=500uF": {
+   "gesamt_uF": 2304,
+   "Cload_uF": 2304.0,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 4.92,
+   "Ipk_A": 40.9,
+   "Ppk_W": 928,
+   "E_J": 2.03,
+   "worst_ratio_vs_SOA_singleFET": 1.08,
+   "at_ms_Vds_I_lim": [
+    2.38,
+    30.4,
+    29.9,
+    27.8
+   ]
+  },
+  "RS02=150uF/Stk, ESS+Lift=0uF": {
+   "gesamt_uF": 2428,
+   "Cload_uF": 2428.0,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 4.97,
+   "Ipk_A": 42.5,
+   "Ppk_W": 961,
+   "E_J": 2.14,
+   "worst_ratio_vs_SOA_singleFET": 1.12,
+   "at_ms_Vds_I_lim": [
+    2.42,
+    30.4,
+    30.9,
+    27.5
+   ]
+  },
+  "RS02=150uF/Stk, ESS+Lift=500uF": {
+   "gesamt_uF": 2928,
+   "Cload_uF": 2928.0,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.19,
+   "Ipk_A": 48.6,
+   "Ppk_W": 1089,
+   "E_J": 2.58,
+   "worst_ratio_vs_SOA_singleFET": 1.31,
+   "at_ms_Vds_I_lim": [
+    2.59,
+    30.3,
+    35.1,
+    26.7
+   ]
+  },
+  "RS02=300uF/Stk, ESS+Lift=0uF": {
+   "gesamt_uF": 3628,
+   "Cload_uF": 3627.9999999999995,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.47,
+   "Ipk_A": 56.5,
+   "Ppk_W": 1256,
+   "E_J": 3.2,
+   "worst_ratio_vs_SOA_singleFET": 1.57,
+   "at_ms_Vds_I_lim": [
+    2.8,
+    30.3,
+    40.6,
+    25.8
+   ]
+  },
+  "RS02=300uF/Stk, ESS+Lift=500uF": {
+   "gesamt_uF": 4128,
+   "Cload_uF": 4128.0,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.65,
+   "Ipk_A": 61.9,
+   "Ppk_W": 1368,
+   "E_J": 3.64,
+   "worst_ratio_vs_SOA_singleFET": 1.75,
+   "at_ms_Vds_I_lim": [
+    2.94,
+    30.2,
+    44.3,
+    25.3
+   ]
+  }
+ }
+}
