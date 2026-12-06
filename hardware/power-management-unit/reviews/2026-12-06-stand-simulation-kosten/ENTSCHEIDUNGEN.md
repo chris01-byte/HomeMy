@@ -18,6 +18,26 @@ Fortlaufendes Protokoll. Jede Entscheidung legt fest, was in Revision A3 umgeset
 
 **Rückfallweg:** Reicht der verbreiterte Rückleiter laut Nachrechnung nicht, wird Variante B gewählt (nur BB7, mit Sperrfläche darunter, aufgeklebter Folie und überstehender Kontaktscheibe).
 
+## Vorgabe: BMS-Referenz 150 A für 1–3 s — festgelegt 2026-12-06
+
+**Vorgabe des Projektinhabers:** Daten zum BMS des Akkus (Überstrom- und Kurzschlussschwelle, Verzögerung, Wiedereinschalten) sind vom Lieferanten nicht zu bekommen. Als Referenz gilt die Händlerangabe „max. Spitzenentladestrom 150 A (1–3 Sek.)“. Gerechnet wird mit der ungünstigen Seite: 150 A für mindestens 1 s. Das BMS gibt es nur mit 25, 30 oder 50 A Dauerstrom; verbaut ist die 50-A-Ausführung.
+
+**Auslegungsregel daraus:** Jede Abschaltung der Platine liegt mit ihrer oberen Toleranzgrenze unter 150 A und wirkt schneller als 1 s. Die 50 A Dauerstrom hält die Software ein (SW-001: Warnung über 45 A, Stopp über 50 A nach 2 s).
+
+**Prüfung der heutigen und der vorgeschlagenen Werte** (Zahlen aus `../2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md`):
+
+| Abschaltung | obere Grenze | wirkt nach höchstens | unter 150 A / 1 s? |
+|---|---|---|---|
+| Motion-Überstrom | 64 A | 0,68 s | ja |
+| Haupt-Überstrom heute (65 A) | 80 A | 0,77 s | ja |
+| Haupt-Überstrom Vorschlag (80 A) | 97 A | 0,77 s | ja |
+| Motion-Kurzschluss | 115 A | Mikrosekunden | ja |
+| Haupt-Kurzschluss | 134 A | Mikrosekunden | ja, Abstand 16 A |
+
+**Grenzen der Annahme:** Die Händlerangabe ist keine zugesicherte Abschaltschwelle. Liegt die wirkliche Schwelle des BMS tiefer, kann es vor der Platine abschalten. Zwischen der Haupt-Überstromschwelle und 150 A ist das BMS kein gesicherter Schutz; dort wirken Kurzschlussabschaltung, Sicherung und Software.
+
+**Nachweis ohne Datenblatt:** Am Prototyp mit Akku und elektronischer Last die Abschaltungen gestuft auslösen und zeigen, dass die Platine trennt und das BMS eingeschaltet bleibt (`REV_B_VALIDATION.md`, B07). Für das Wiedereinschalten des BMS wird der ungünstige Fall angenommen: erst nach Trennen der Last oder am Ladegerät.
+
 ## E2 Bauteilwerte — in Arbeit
 
 Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).

@@ -47,7 +47,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten | GP-04, Simulation |
 | A2 | PC-Wandler und 5-V-Wandler: Typ, maximale Eingangsspannung (mindestens 51 V nötig), Eingangskapazität | GP-05, eFuse-Rampe |
 | A3 | Ladeschlussspannung des Ladegeräts (Typenschild oder Messung) | GP-17 |
-| A4 | Akku: Zelltyp oder BMS-Datenblatt; Länge und Querschnitt der Leitung zur Platine | GP-15, Simulation |
+| A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-15, GP-16, Simulation |
 | A5 | Ungünstigster Bremsfall: welche Antriebe speisen gleichzeitig zurück, Robotermasse, Höchstgeschwindigkeit. Die Bank nimmt höchstens 8,6 A auf | GP-17, GP-18, Chopper-Simulation |
 
 Der Akku ist laut `CURRENT_STATE.md` nicht für Rückspeisung freigegeben. Die Bremswiderstände brauchen vor einer Freigabe einen Nachweis über 500 J Impulsbelastbarkeit.
