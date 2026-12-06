@@ -20,7 +20,7 @@ def zweipol(p, ref, sym, x, y, rot=0, lab=None, text=None):
 
 def draw(p):
     BUS = 13          # Sammelschiene MOTION_BUS_P (oben)
-    RB, RN = 53, 79   # Chopper: Busschiene oben, CHOPPER_N unten
+    RB, RN = 57, 83   # Chopper: Busschiene oben, CHOPPER_N unten
     DR = RB + 11      # Drainknoten CHOP_DRAIN
     GY = DR + 3       # Gate-Leitung CHOP_GATE
 
@@ -127,8 +127,8 @@ def draw(p):
     p.gnd(r321["2"], "CHOP_GND")
     p.gnd(d62["A"], "CHOP_GND")
 
-    p.note(6, 47, "Funktion", 2.0, bold=True, color="#111")
-    p.note(6, 50, "MOTION_BUS_P kommt vom Motion-Gate (Seite 3) und versorgt über die Kupferschiene BB6\n"
+    p.note(6, 51, "Funktion", 2.0, bold=True, color="#111")
+    p.note(6, 54, "MOTION_BUS_P kommt vom Motion-Gate (Seite 3) und versorgt über die Kupferschiene BB6\n"
                   "(BC11–BC14) die Arme J3/J5, den Fahrantrieb J7 und den 24-V-Lift-Wandler J8. Die Rückleiter\n"
                   "ARM_L_N, ARM_R_N, DRIVE_N und LIFT_N laufen getrennt zum Sternpunkt (Seite 13).\n"
                   "C312/C313 (2 × 470 µF/100 V) puffern den Bus, D60 begrenzt Spitzen, R332 entlädt ihn.\n"

@@ -84,8 +84,10 @@ def short_value(ref):
     c = netlist()["comps"][ref]
     v = c["value"].strip()
     if re.match(r"^(R|TH)\d", ref):
-        m = re.match(r"^[\d.]+\s*[RrKkMm]?\d*", v)
-        return m.group(0).replace(" ", "") if m else v.split()[0]
+        m = re.match(r"^(\d+(?:\.\d+)?)(?:([RrKkMm])(\d+(?!\d*%))?)?", v)
+        if not m:
+            return v.split()[0]
+        return m.group(0) if m.group(2) else m.group(1) + " Ω"
     if re.match(r"^RSH\d", ref):
         return "0,5 mΩ, 4-Leiter (Kelvin)"
     if re.match(r"^C\d", ref):
@@ -318,6 +320,8 @@ class Comp:
         self.pins = {}
         for role, (lx, ly) in pins_local.items():
             match = [r for r in groups if r == role or r in ROLE_ALIAS.get(role, ())]
+            if not match and role in nl["pins"][ref]:      # Symbolanschluss über Pinnummer
+                match = [nl["pins"][ref][role][1]]
             if len(match) != 1:
                 raise SystemExit(f"{ref}: Symbolanschluss {role} passt zu Netzlisten-Anschlüssen {match} "
                                  f"(vorhanden: {sorted(groups)})")
@@ -412,14 +416,14 @@ class Page:
             yy = (i + 1) * pitch
             pins[r] = (-2, yy)
             g += [("line", [(-2, yy), (0, yy)], .25), ("text", .35, yy, pinlabel(r), 1.4, "start"),
-                  ("pinnum", -1, yy - .45, r, 1.1, "middle")]
+                  ("pinnum", -1, yy - .8, r, 1.1, "middle")]
         for i, r in enumerate(right):
             if r is None:
                 continue
             yy = (i + 1) * pitch
             pins[r] = (w + 2, yy)
             g += [("line", [(w, yy), (w + 2, yy)], .25), ("text", w - .35, yy, pinlabel(r), 1.4, "end"),
-                  ("pinnum", w + 1, yy - .45, r, 1.1, "middle")]
+                  ("pinnum", w + 1, yy - .8, r, 1.1, "middle")]
         for i, r in enumerate(top):
             if r is None:
                 continue

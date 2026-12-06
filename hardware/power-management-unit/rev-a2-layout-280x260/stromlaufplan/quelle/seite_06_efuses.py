@@ -29,7 +29,7 @@ def kanal(p, k):
              bottom=["GND", "EP_GND", None, "DVDT", None, None, "ILIM", None, "NC"],
              text="TPS26631 · eFuse, Latch-off", lab=(-4.5, -18.2))
     # ---- Eingang: SYS_BUS_P -> C_in -> IN / IN_SYS
-    cin = p.add(k["cin"], "C", 15, Y, rot=90)
+    cin = p.add(k["cin"], "C", 15, Y, rot=90, text="100nF")
     p.gnd(cin["2"], "BATT_N")
     p.wire((XB, Y), (15, Y), (XR, Y), (X0 - 4, Y), u["IN"], heavy=True)
     p.wire(u["IN_SYS"], (X0 - 4, Y + 2), (X0 - 4, Y))
