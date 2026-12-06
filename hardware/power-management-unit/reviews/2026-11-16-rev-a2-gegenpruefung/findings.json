@@ -50,7 +50,8 @@
     "daten/messungen/2026-12-06-robstride00-eingangskapazitaet.md",
     "daten/messungen/2026-12-06-robstride02-eingangskapazitaet.md",
     "daten/messungen/2026-12-06-ess23-eingangskapazitaet.md"
-   ]
+   ],
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
   },
   {
    "id": "GP-05",
@@ -60,7 +61,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "R43/R53 auf 392-407 kOhm",
-   "details": "BEFUNDE.md#gp-05"
+   "details": "BEFUNDE.md#gp-05",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
   },
   {
    "id": "GP-06",
@@ -150,7 +152,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "siehe BEFUNDE.md",
-   "details": "BEFUNDE.md#gp-14"
+   "details": "BEFUNDE.md#gp-14",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
   },
   {
    "id": "GP-15",
@@ -160,7 +163,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "C6 vergrößern, Schwellen staffeln",
-   "details": "BEFUNDE.md#gp-15"
+   "details": "BEFUNDE.md#gp-15",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
   },
   {
    "id": "GP-16",
@@ -170,7 +174,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Hauptschalter auf etwa 80 A, Motion-Zeitglied kürzer",
-   "details": "BEFUNDE.md#gp-16"
+   "details": "BEFUNDE.md#gp-16",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
   },
   {
    "id": "GP-17",
@@ -180,7 +185,9 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Schwellen um etwa 1 V anheben",
-   "details": "BEFUNDE.md#gp-17"
+   "details": "BEFUNDE.md#gp-17",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "simulation": "../2026-12-06-stand-simulation-kosten/SIMULATION.md"
   },
   {
    "id": "GP-18",

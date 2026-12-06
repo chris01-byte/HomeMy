@@ -1,0 +1,104 @@
+# PMU Rev A2: Stand, offene Punkte, Simulation und Kosten (2026-12-06)
+
+Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine Prüfung durch eine Fachperson. Am KiCad-Projekt wurde nichts geändert; alle Freigaben bleiben `false`.
+
+## Kurzfassung
+
+- **Platine:** Rev A2 (280 × 260 mm) ist im CAD vollständig, aber **nicht bestellbar**. Von 25 Befunden sind 22 offen, 2 teilweise und 1 erledigt. Seit der Gegenprüfung ist keine Zeile im KiCad-Projekt geändert.
+- **Geklärt seitdem:** Eingangskapazitäten der Antriebe gemessen, damit ist GP-04 technisch entschieden. Für fünf weitere Befunde liegen nachgerechnete Wertvorschläge vor. Es gibt einen lesbaren, gegen die Netzliste geprüften Stromlaufplan.
+- **Was die Arbeit aufhält:** neun Entscheidungen und fünf Angaben des Projektinhabers (Abschnitt 2). Erst danach lässt sich Revision A3 in einem Zug zeichnen.
+- **Simulation:** Der Bremschopper lässt sich jetzt in ngspice simulieren; ein erster Lauf bestätigt die Schwellen und zeigt die Grenze der Widerstandsbank bei 8,6 A. Das Motion-Gate geht nicht (Herstellermodell verschlüsselt), ist aber rechnerisch entschieden. Für die Wake-Logik ist eine Simulation auf Logikebene der richtige Weg. Details: [SIMULATION.md](SIMULATION.md).
+- **Kosten:** 5 Leerplatinen bei PCBWay rund 620 € einschließlich Einfuhrumsatzsteuer; mit zwei SMD-bestückten Platinen rund 1 480 €. Details: [KOSTEN_PCBWAY.md](KOSTEN_PCBWAY.md).
+
+## 1. Was erreicht ist
+
+| Datum | Ergebnis | Ablage |
+|---|---|---|
+| 2026-11-16 | Gegenprüfung des gesamten Konzepts, 25 Befunde, Rechenwege, Prüfskripte | `../2026-11-16-rev-a2-gegenpruefung/` |
+| 2026-11-16 | Alte Platinen (360 × 300, 300 × 280) und altes Bestellpaket entfernt; A2 ist die einzige Platine | `docs/decisions/2026-11-16-pmu-rev-a2-canonical.md` |
+| 2026-12-06 | Armantriebe festgelegt: RobStride 02 für J1–J4, RobStride 00 für J5–J6 | `CURRENT_STATE.md` |
+| 2026-12-06 | Eingangskapazitäten gemessen: RobStride 00 72 µF, RobStride 02 286 µF, ESS23 202 µF. Motion-Bus 3921 µF ohne Lift-Wandler | `../2026-11-16-rev-a2-gegenpruefung/daten/messungen/` |
+| 2026-12-06 | GP-04 technisch geklärt: Q7–Q10 als PSMN1R0-100ASE, dazu Gate-Kondensator 47 nF mit 10 Ω (Layoutänderung). Noch nicht umgesetzt | `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`, GP-04 |
+| 2026-12-06 | Lesbarer Stromlaufplan, 13 Seiten, alle 421 Bauteile gegen die Netzliste geprüft | `../../rev-a2-layout-280x260/stromlaufplan/` |
+| 2026-12-06 | Wertvorschläge zu GP-05 und GP-14 bis GP-17 nachgerechnet | [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md) |
+| 2026-12-06 | Preisabfrage PCBWay und Bauteilkostenschätzung | [KOSTEN_PCBWAY.md](KOSTEN_PCBWAY.md) |
+| 2026-12-06 | Geprüft, welche Simulationen mit ngspice möglich sind; Chopper-Regelschleife als erster Lauf | [SIMULATION.md](SIMULATION.md) |
+
+## 2. Was vom Projektinhaber gebraucht wird
+
+### 2.1 Entscheidungen
+
+| Nr. | Frage | Befund | Warum sie Arbeit blockiert |
+|---|---|---|---|
+| E1 | Kupferschienen BB1–BB6 und NB1–NB8 streichen oder behalten? | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
+| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? | GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
+| E3 | Abzweigschutz: Sicherungen oder eFuse-Kanäle je Abgang, oder dickere Leitungen? | GP-19 | berührt gesperrte Anforderungen TOP-005, MOT-005, LIFT-002; neue Bauteile |
+| E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
+| E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? | GP-07 | neue Bauteile |
+| E6 | Kodierung der Batterieklemmen (verschiedene Bolzen oder kodierter Stecker) | GP-10 | Footprint und Mechanik |
+| E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen | GP-13 | Platinenumriss, Gehäuse |
+| E8 | Schutzlack für die bestückte Platine: ja oder nein? | GP-08 | bestimmt die nötigen Abstände |
+| E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? | GP-25 | nur auf ausdrücklichen Wunsch |
+
+### 2.2 Angaben und Messungen
+
+| Nr. | Angabe | wofür |
+|---|---|---|
+| A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten | GP-04, Simulation |
+| A2 | PC-Wandler und 5-V-Wandler: Typ, maximale Eingangsspannung (mindestens 51 V nötig), Eingangskapazität | GP-05, eFuse-Rampe |
+| A3 | Ladeschlussspannung des Ladegeräts (Typenschild oder Messung) | GP-17 |
+| A4 | Akku: Zelltyp oder BMS-Datenblatt; Länge und Querschnitt der Leitung zur Platine | GP-15, Simulation |
+| A5 | Ungünstigster Bremsfall: welche Antriebe speisen gleichzeitig zurück, Robotermasse, Höchstgeschwindigkeit. Die Bank nimmt höchstens 8,6 A auf | GP-17, GP-18, Chopper-Simulation |
+
+Der Akku ist laut `CURRENT_STATE.md` nicht für Rückspeisung freigegeben. Die Bremswiderstände brauchen vor einer Freigabe einen Nachweis über 500 J Impulsbelastbarkeit.
+
+## 3. Arbeitspakete für Revision A3
+
+Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung einen neuen Platinen-Hash und neue Nachweise erzeugt. Nur ein Bearbeiter schreibt die KiCad-Dateien.
+
+| Paket | Inhalt | Befunde | hängt ab von |
+|---|---|---|---|
+| P1 Werte | R43/R53, C6, R22/R64, R304, R259; Q7–Q10 auf ASE | GP-04, GP-05, GP-14 bis GP-17 | E2, A2, A3 |
+| P2 Layout ohne neue Bauteile | Schutzdioden breit anbinden, Kupfer vom Gehäuserand zurück; Masseverbindung NT9 breit und mehrfach; Abstände 42 V zu Logik und alle Abstände bei 70 µm auf mindestens 0,2 mm; Hersteller-Landmuster, Pin-1-Marken, Paste; Rückleiter verbreitern; Fremdnetz-Vias unter den Schienen entfernen | GP-01, GP-02, GP-03, GP-08, GP-11, GP-12 | E1, E8 |
+| P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Überspannungsschutz 5 V; Abzweigschutz | GP-02, GP-04, GP-06, GP-07, GP-09, GP-14, GP-15, GP-18, GP-19 | E3, E5 |
+| P4 Mechanik | Kodierung und Drehung der Batterieklemmen, zusätzliche Befestigungen, Abstützung | GP-10, GP-13 | E6, E7 |
+| P5 Nachweise | ERC, DRC, Parität, Prüfskripte der Gegenprüfung, Engstellen- und Querschnittsprüfung, neue Fertigungsdaten, Stromlaufplan neu erzeugen | GP-22 | P1–P4 |
+
+## 4. Sofort möglich, ohne die Platine anzufassen
+
+| Aufgabe | Befund |
+|---|---|
+| Flash- und Reset-Prozedur für den ESP32 beschreiben | GP-21 |
+| Engstellen- und Querschnittsprüfung für A2 als Skript ergänzen | GP-22 |
+| Press-fit-Bohrtabelle, Ausrichtung der M5-Klemmen und Bohrklassen für A2 erzeugen | GP-24 |
+| Chopper-Simulation ausbauen (braucht Angabe A5) | [SIMULATION.md](SIMULATION.md) |
+| Zustandsautomat des ESP32 festlegen und zusammen mit der Wake-Logik auf Logikebene simulieren (Tastenzeiten, Watchdog, Latches, LED) | `CURRENT_STATE.md`, Schritt 6 |
+
+## 5. Was außerhalb der Platine fehlt
+
+- **Firmware:** Für den ESP32 gibt es im Repository noch keinen Code. Ohne Firmware hält die Platine nach dem Startfenster von 5 s nicht selbst, und Motion lässt sich nicht freigeben.
+- **Externe Teile** (`REV_A_EXTERNAL_BOM.csv`): Neun Positionen sind noch nicht ausgewählt: Wandler für PC, 5 V und Lift; Sicherung 60 A mit Halter; Kabelschuhe für Akku und Arme; Kabelsatz; Taster; Freigabekontakt für Motion; Abdeckungen der spannungsführenden Teile; Aluminium-Kühlplatten. Ausgewählt sind Bremswiderstände, NTC-Fühler, Gegenstecker und Schrauben.
+- **Mechanik:** Zeichnungen für A2, Gehäuse, Abstützung (GP-13, GP-24).
+- **Prüfung durch eine Fachperson** für Schaltplan, Layout und Stückliste.
+- **Zusage des Fertigers** zu 70 µm Kupfer, Abständen und Press-fit-Bohrungen (GP-12). Die PCBWay-Abfrage zeigt: Press-fit mit ±0,05 mm ist bestellbar, Abstände unter 0,165 mm bei 70 µm nicht.
+- **Inbetriebnahme:** Plan liegt vor (`verification-plan.md`). Nötig sind ein strombegrenztes Labornetzteil, Oszilloskop und Stromzange; für den ersten Einschalttest ist eine Kondensatorbank als Ersatzlast sinnvoll.
+
+## 6. Empfohlene Reihenfolge
+
+1. Entscheidungen E1 und E2 treffen, Angaben A2 und A3 nachsehen. Damit kann Paket P1 festgelegt und P2 begonnen werden.
+2. Parallel: die Aufgaben aus Abschnitt 4.
+3. Entscheidungen E3 bis E8, dann Pakete P3 und P4.
+4. Revision A3 zeichnen, Paket P5.
+5. Prüfung durch eine Fachperson, geprüftes Angebot des Fertigers, ausdrückliche Bestellfreigabe.
+6. Prototyp motorlos mit strombegrenzter Quelle in Betrieb nehmen.
+
+## Inhalt dieses Verzeichnisses
+
+| Datei | Inhalt |
+|---|---|
+| `README.md` | diese Bestandsaufnahme |
+| `WERTVORSCHLAEGE.md` | vorgeschlagene Bauteilwerte mit Rechenweg |
+| `SIMULATION.md` | was simuliert werden kann, womit, und was dafür fehlt |
+| `KOSTEN_PCBWAY.md` | Preisabfrage und Kostenschätzung |
+| `daten/` | Preisdaten, Bauteilkostentabelle, Modellübersicht und Ergebnisse der Chopper-Simulation |
+| `werkzeuge/` | `bauteilkosten.py`; `simulation/` mit Schaltungsdatei und Variantenrechnung für ngspice |

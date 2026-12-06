@@ -129,6 +129,12 @@
       "files": [
         "hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung/README.md"
       ]
+    },
+    "pmu-status": {
+      "when": "PMU status overview, open decisions and missing inputs, work packages for revision A3, proposed component values, simulation feasibility, or fabrication and assembly cost",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md"
+      ]
     }
   }
 }

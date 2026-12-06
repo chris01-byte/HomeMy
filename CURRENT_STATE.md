@@ -2,7 +2,7 @@
 
 ## Phase
 
-Architecture, hardware-transfer, navigation, local obstacle-protection, semantic-perception, appliance-lifecycle, and battery/power foundation. The only current PMU board is Revision A2, 280 × 260 mm, under `hardware/power-management-unit/rev-a2-layout-280x260`: CAD complete, draft, not orderable. All earlier boards (360 × 300 Rev A, 300 × 280 A1) and the old order package were removed on 2026-11-16. The circuit design records, calculations and datasheets remain under `hardware/power-management-unit/rev-a`. A cross-review of 2026-11-16 found 25 open findings (GP-01 to GP-25) and recommends not ordering this state; see `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung`. Production, fabrication, assembly, energization and actuator authorization remain false.
+Architecture, hardware-transfer, navigation, local obstacle-protection, semantic-perception, appliance-lifecycle, and battery/power foundation. The only current PMU board is Revision A2, 280 × 260 mm, under `hardware/power-management-unit/rev-a2-layout-280x260`: CAD complete, draft, not orderable. All earlier boards (360 × 300 Rev A, 300 × 280 A1) and the old order package were removed on 2026-11-16. The circuit design records, calculations and datasheets remain under `hardware/power-management-unit/rev-a`. A cross-review of 2026-11-16 found 25 open findings (GP-01 to GP-25) and recommends not ordering this state; see `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung`. A status review of 2026-12-06 under `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten` lists the open decisions, value proposals, simulation feasibility and a fabrication cost estimate; the KiCad project is unchanged since the cross-review. Production, fabrication, assembly, energization and actuator authorization remain false.
 
 ## Goal
 
@@ -57,12 +57,12 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Next Safe Step
 
-1. Decide on the cross-review findings: layout round for GP-01 to GP-04 and GP-06 to GP-13, component values for GP-05 and GP-15 to GP-17, and the two requirement-level questions GP-19 (branch protection) and GP-20 (motion-stop architecture).
+1. Decide on the cross-review findings using the decision list E1 to E9 and the missing inputs A1 to A5 in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md`: layout round for GP-01 to GP-04 and GP-06 to GP-13, the value proposals for GP-05 and GP-14 to GP-17 (`WERTVORSCHLAEGE.md`), and the two requirement-level questions GP-19 (branch protection) and GP-20 (motion-stop architecture). GP-04 is technically settled by measurement (motion bus 3921 µF without lift converter): PSMN1R0-100ASE plus a 47 nF/10 Ω gate capacitor; not yet applied.
 2. Apply the accepted changes in one KiCad revision of the A2 board; then rerun native ERC/DRC/parity and the review scripts in `reviews/2026-11-16-rev-a2-gegenpruefung/werkzeuge` and compare with the archived data.
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
 5. Use the prototype to measure MOSFET paths, shunts, inrush, external converters, chopper energy, thermal behavior, arm currents and fuse/BMS coordination for a later production revision.
-6. Define and simulate the ESP32 lifecycle state machine, button timing, heartbeat, hardware latches, event log and LED behavior before connecting actuators.
+6. Define and simulate the ESP32 lifecycle state machine, button timing, heartbeat, hardware latches, event log and LED behavior before connecting actuators. No ESP32 firmware exists in the repository yet; a logic-level simulation together with the wake logic is the recommended form (`hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/SIMULATION.md`).
 7. Continue non-PMU runtime work only under the existing simulation and commissioning contracts.
 
 ## Context Entry Points
@@ -86,7 +86,8 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Open Decisions
 
-- PMU cross-review findings GP-01 to GP-25 (2026-11-16), in particular branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002), motion-stop architecture (GP-20) and whether the bolted busbars are dropped (GP-03).
+- PMU cross-review findings GP-01 to GP-25 (2026-11-16), in particular branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002), motion-stop architecture (GP-20) and whether the bolted busbars are dropped (GP-03). The full decision list is in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md`.
+- PMU inputs still missing: lift, PC and 5 V converter selection (input voltage rating at least 51 V for the GP-05 proposal, lift input capacitance preferably at most 2200 µF), charger end voltage, battery source impedance, and the worst-case regeneration current (the brake bank absorbs at most 8.6 A at 43 V).
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.

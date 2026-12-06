@@ -4,6 +4,7 @@ KI-gestützte Gegenprüfung des gesamten PMU-Konzepts: Schaltung, Leiterplatte, 
 
 - Geprüfter Stand: Commit `d37c7f70536507b69d8bcac9a166c7d541a8984e`, PCB-SHA-256 `2742638d03b884b8b6ac7bf7064ef98b2bd6c5a95377b7617b72999eb2e83bc2`.
 - Werkzeug: KiCad 10.0.8 (Projekt wurde mit 10.0.6 erstellt).
+- Stand der Befunde, Wertvorschläge, Simulation und Kosten vom 2026-12-06: [`../2026-12-06-stand-simulation-kosten/`](../2026-12-06-stand-simulation-kosten/README.md).
 
 ## Ergebnis
 
