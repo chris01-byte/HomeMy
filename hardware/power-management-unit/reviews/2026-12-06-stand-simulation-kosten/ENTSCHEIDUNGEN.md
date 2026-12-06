@@ -129,3 +129,37 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Rückfallweg:** 374 kΩ bestücken; der Wert lässt sich am Prototyp tauschen.
 
+### E2f Schwellen des Bremschoppers (GP-17) — entschieden 2026-12-06
+
+**Entscheidung:** Die Schwellen bleiben: ein 43,0 V (42,68–43,32 V), aus 42,4 V (42,07–42,73 V). R304 bleibt 10,0 kΩ; CHOP-004 bleibt unverändert.
+
+**Nicht gewählt:** beide Schwellen um 1 V anheben (R304 = 9,76 kΩ).
+
+**Begründung:** Das Risiko aus GP-17 entsteht nur, wenn ein Ladegerät angeschlossen und Motion zugleich eingeschaltet ist. Diesen Zustand verhindert künftig die Ladeerkennung (E10): Während des Ladens bleibt Motion gesperrt, der Chopper hängt dann am abgeschalteten Motion-Bus. Damit bleiben die Vorteile der heutigen Schwellen: 1,7 V Abstand zum Software-Stopp bei 45,0 V und 2,3 V zum Hardware-Motion-Stopp.
+
+**Restrisiko:** Versagt die Firmware und liefert das Ladegerät mehr als etwa 42,7 V, kann ein Chopper nach einem Bremsvorgang eingeschaltet bleiben. Dann begrenzt die Temperaturabschaltung (rund 84 °C) die Erwärmung der Bremswiderstände.
+
+**Rückfallweg:** R304 = 9,76 kΩ bestücken (ein 43,99 V, aus 43,39 V; Rechnung und Simulation in `WERTVORSCHLAEGE.md` und `SIMULATION.md`).
+
+## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
+
+**Entscheidung des Projektinhabers:**
+- Der Roboter fährt selbstständig in eine Ladestation und lädt über Kontakte, ohne Kabel.
+- Ein Hall-Stromsensor an der Ladeseite des Akkus meldet dem ESP32, ob geladen wird. Solange geladen wird, fährt der Roboter nicht los.
+- Bei 95 % Ladung schaltet die Ladestation das Ladegerät ab. Danach hebt die Firmware die Sperre auf, und der Roboter kann die Station selbstständig verlassen.
+
+**Folgen für Revision A3:**
+- Neuer Anschluss für den Sensor (3,3 V, Signal, Masse) mit Strombegrenzung der Versorgung, Serienwiderstand, ESD-Schutz und Filter am Signal. Ein Kurzschluss im Sensorkabel darf die 3,3-V-Versorgung nicht einbrechen lassen (vgl. GP-14, J22).
+- Signal an IO8 des ESP32 (letzter freier Eingang des ADC1, kein Strapping-Pin).
+- Empfohlen ist ein Sensor mit analogem Ausgang. Dann kann die Firmware Leitungsbruch und Kurzschluss erkennen und den Ladestrom für den Ladezustand mitzählen; der INA228 sieht den Ladestrom nicht, weil er über den getrennten Ladeanschluss fließt.
+- Galvanische Trennung durch den Hall-Sensor ist erwünscht: Ob Lade- und Entlademinus des BMS gleiches Potenzial haben, ist unbekannt.
+- `requirements.yaml`: neuer Eintrag zur Ladeerkennung bei der Umsetzung.
+- Firmware: FW-90 bis FW-94 in `../../FIRMWARE_ANFORDERUNGEN.md`.
+
+**Noch zu klären:**
+- Wie erkennt die Station 95 %? Der Roboter ist beim Laden eingeschaltet und zieht 25–65 W aus dem Akku. Der Strom des Ladegeräts sinkt deshalb nicht unter den Verbrauch des Roboters; ein Ladegerät, das am Ende des Ladens auf kleinen Strom wartet, schaltet dann nicht ab.
+- Die Sperre betrifft alle Antriebe am gemeinsamen Motion-Gate: Fahrantrieb, Arme und Lift.
+- Sensortyp und Messbereich (nach dem Ladestrom der Station).
+
+**Rückfallweg:** Ohne Sensor bleibt das Laden nur im ausgeschalteten Zustand erlaubt; dann R304 = 9,76 kΩ nach E2f.
+

@@ -93,6 +93,18 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
 | FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen. Grenzwerte dafür sind offen (Bank nimmt höchstens 8,6 A auf, Impulsbelastbarkeit noch nicht nachgewiesen). | SIMULATION.md, offen |
 
+### Laden
+
+Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Stromsensor an der Ladeseite des Akkus).
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-90 | Der Ladestrom wird über den Hall-Sensor an IO8 gemessen. Liegt er länger als die Erkennungszeit über der Ladeschwelle, gilt der Zustand „Laden". | E10 |
+| FW-91 | Beim Wechsel in „Laden" meldet die Firmware das an Linux, damit die Fahrt kontrolliert endet, und sperrt danach Motion. Solange „Laden" gilt, setzt sie weder das Freigabe-Latch noch `ESP_MOTION_REQUEST`. | E10 |
+| FW-92 | Liegt der Ladestrom länger als die Freigabezeit unter der Ladeschwelle, endet „Laden" und die Sperre fällt weg. Das Ende des Ladens gibt Motion nicht selbst frei: Losfahren setzt wie sonst eine Anforderung der Ablaufsteuerung voraus. | E10, SW-003 |
+| FW-93 | Liegt das Sensorsignal außerhalb des gültigen Bereichs (Leitungsbruch, Kurzschluss, fehlende Versorgung), meldet die Firmware einen Fehler und sperrt Motion. | E10 |
+| FW-94 | Der Ladestrom wird für die Ladezustandsschätzung mitgezählt, weil der INA228 ihn nicht sieht, und mit Zeitstempel protokolliert. | E10, MON-001 |
+
 ### Kommunikation und Service
 
 | Nr. | Anforderung | Quelle |
@@ -113,7 +125,7 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort | unverändert |
 | Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch | unverändert |
 | eFuses PC und 5 V, Überspannung | 49,4 V (48,3–50,6 V) | sofort | ab A3; heute 46,1 V (45,0–47,2 V) |
-| Bremschopper ein / aus | 43,0 V / 42,4 V | sofort | Änderung offen (Schritt 6) |
+| Bremschopper ein / aus | 43,0 V (42,7–43,3 V) / 42,4 V (42,1–42,7 V) | sofort | unverändert (E2f) |
 | Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s | unverändert |
 | Hauptschalter Überstrom | 80 A (58–97 A) | 0,33–0,77 s | ab A3; heute 65 A |
 | Motion-Gate Kurzschluss | 86–115 A | Mikrosekunden | unverändert |
@@ -134,6 +146,7 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Eingang | `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37 | Motion-Gate meldet Fehler bzw. Übertemperatur (low) |
 | Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
 | Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
+| Eingang, analog | Ladestrom vom Hall-Sensor (Name in A3 festlegen) | IO8 | geplant ab A3 (E10) |
 | Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
@@ -161,7 +174,11 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 | Spannung: Aufträge ablehnen | unter 31,5 V für 5 s | SW-002 | **zu klären**, muss über „Herunterfahren" liegen |
 | Spannung: Herunterfahren | unter 31,5 V für 5 s | E2d (bisher 30,5 V) | beschlossen als Startwert |
 | Spannung: Motion sperren bei Einbruch | offen | E2d | **zu klären** |
+| Überspannung: Warnung | über 43,5 V | CHOP-004 | vorläufig |
 | Überspannung: Motion stoppen | über 45,0 V | CHOP-004 | vorläufig |
+| Laden: Ladeschwelle | 0,2 A | E10 | Vorschlag, vom Sensor abhängig |
+| Laden: Erkennungszeit | 0,5 s | E10 | Vorschlag |
+| Laden: Freigabezeit | 5 s | E10 | Vorschlag |
 | Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
 | Frist Linux-Start | 120 s | A16 | Vorschlag |
 | Frist Herunterfahren | 90 s | A16 | Vorschlag |
@@ -171,9 +188,8 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 - Startwerte der Unterspannungsstufen neu ordnen (SW-002 in `requirements.yaml` danach anpassen).
 - Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
-- Überspannungswarnung der Software, nach Schritt 6 der Entscheidungsrunde (Chopper-Schwellen).
 - Grenzwerte für die Chopper-Überwachung (FW-73).
-- Laden im eingeschalteten Zustand: Die Platine erkennt das Ladegerät nicht, weil der Ladestrom über den getrennten Ladeanschluss des Akkus fließt und nicht über den Shunt. Soll Motion beim Laden gesperrt werden, braucht es einen Eingang für die Spannung an der Ladebuchse (Entscheidung E10).
+- Ladeerkennung: Sensortyp, Messbereich und gültiger Signalbereich (FW-90, FW-93); LED-Anzeige für „Laden"; wie die Station 95 % erkennt, wenn der Roboter beim Laden Strom zieht.
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
 - Temperaturgrenzen und ihre Stufen.
@@ -183,6 +199,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | E2f und E10: Chopper-Schwellen unverändert; Abschnitt „Laden" (FW-90 bis FW-94) mit Hall-Sensor an IO8. |
 | 2026-12-06 | FW-34 (Kalibrierung der Busspannung) und offener Punkt Ladeerkennung ergänzt. |
 | 2026-12-06 | E2e: eFuse-Schwelle 49,4 V ab A3; FW-44 ergänzt. |
 | 2026-12-06 | Angelegt. Grundsatz „Software zuerst, Hardware als Rückfallebene"; Anforderungen aus `requirements.yaml`, Annahmenliste, Stromlaufplan und den Entscheidungen E2a, E2c, E2d. |

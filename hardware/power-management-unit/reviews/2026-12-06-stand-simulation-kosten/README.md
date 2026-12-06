@@ -31,7 +31,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | Nr. | Frage | Befund | Warum sie Arbeit blockiert |
 |---|---|---|---|
 | E1 | Kupferschienen streichen oder behalten? **Entschieden 2026-12-06: alle Schienen und Brücken entfallen, `BATT_N` wird im Layout verbreitert** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
-| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: GP-04 (ASE-FETs, Gate-Kondensator), R259, 80 A Haupt-Überstrom, Unterspannung (Software zuerst, Hardware 0,5 s) und eFuse-Schwelle 49,4 V festgelegt; die Chopper-Schwellen sind offen** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
+| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: alle Werte festgelegt (ASE-FETs mit Gate-Kondensator, R259, 80 A Haupt-Überstrom, Unterspannung Software zuerst mit 0,5 s in der Hardware, eFuse-Schwelle 49,4 V, Chopper-Schwellen unverändert)** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
 | E3 | Abzweigschutz: Sicherungen oder eFuse-Kanäle je Abgang, oder dickere Leitungen? | GP-19 | berührt gesperrte Anforderungen TOP-005, MOT-005, LIFT-002; neue Bauteile |
 | E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
 | E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? | GP-07 | neue Bauteile |
@@ -39,7 +39,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen | GP-13 | Platinenumriss, Gehäuse |
 | E8 | Schutzlack für die bestückte Platine: ja oder nein? | GP-08 | bestimmt die nötigen Abstände |
 | E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? | GP-25 | nur auf ausdrücklichen Wunsch |
-| E10 | Laden im eingeschalteten Zustand (beim Kunden möglich): Ladegerät erkennen und Motion sperren? | neu 2026-12-06 | neuer Eingang auf der Platine (Ladebuchse), Firmware |
+| E10 | Laden im eingeschalteten Zustand. **Entschieden 2026-12-06: Ladestation mit Kontakten, Hall-Stromsensor an der Ladeseite meldet dem ESP32 das Laden, Motion bleibt dann gesperrt** | neu 2026-12-06 | neuer Sensoreingang auf der Platine, Firmware |
 
 ### 2.2 Angaben und Messungen
 
@@ -47,7 +47,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 |---|---|---|
 | A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten | GP-04, Simulation |
 | A2 | PC-Wandler: gekauft (verstellbarer Abwärtswandler 8–55 V, laut Projektinhaber 55 V dauernd, 60 V Spitze); Typ und Eingangskapazität eintragen. 5-V-Wandler: noch nicht gekauft, Kaufkriterien unten | GP-05, eFuse-Rampe |
-| A3 | Ladeschlussspannung des Ladegeräts (Typenschild oder Messung) | GP-17 |
+| A3 | Ladeschlussspannung des Ladegeräts. Für GP-17 nicht mehr nötig (E2f); bleibt nützlich für die Ladestation | Ladestation |
 | A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-15, GP-16, Simulation |
 | A5 | Ungünstigster Bremsfall: welche Antriebe speisen gleichzeitig zurück, Robotermasse, Höchstgeschwindigkeit. Die Bank nimmt höchstens 8,6 A auf | GP-17, GP-18, Chopper-Simulation |
 
@@ -69,9 +69,9 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 | Paket | Inhalt | Befunde | hängt ab von |
 |---|---|---|---|
-| P1 Werte | R43/R53, C6, R22/R64, R304, R259; Q7–Q10 auf ASE | GP-04, GP-05, GP-14 bis GP-17 | E2, A2, A3 |
+| P1 Werte | R43/R53, C6, R22/R64, R259; Q7–Q10 auf ASE | GP-04, GP-05, GP-14 bis GP-16 | E2 (entschieden) |
 | P2 Layout ohne neue Bauteile | Schutzdioden breit anbinden, Kupfer vom Gehäuserand zurück; Masseverbindung NT9 breit und mehrfach; Abstände 42 V zu Logik und alle Abstände bei 70 µm auf mindestens 0,2 mm; Hersteller-Landmuster, Pin-1-Marken, Paste; Rückleiter verbreitern; Fremdnetz-Vias unter den Schienen entfernen | GP-01, GP-02, GP-03, GP-08, GP-11, GP-12 | E1, E8 |
-| P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Überspannungsschutz 5 V; Abzweigschutz | GP-02, GP-04, GP-06, GP-07, GP-09, GP-14, GP-15, GP-18, GP-19 | E3, E5 |
+| P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Überspannungsschutz 5 V; Abzweigschutz; Eingang für den Hall-Stromsensor der Ladeerkennung | GP-02, GP-04, GP-06, GP-07, GP-09, GP-14, GP-15, GP-18, GP-19 | E3, E5 |
 | P4 Mechanik | Kodierung und Drehung der Batterieklemmen, zusätzliche Befestigungen, Abstützung | GP-10, GP-13 | E6, E7 |
 | P5 Nachweise | ERC, DRC, Parität, Prüfskripte der Gegenprüfung, Engstellen- und Querschnittsprüfung, neue Fertigungsdaten, Stromlaufplan neu erzeugen | GP-22 | P1–P4 |
 

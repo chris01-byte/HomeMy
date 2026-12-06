@@ -1,6 +1,6 @@
 # Wertvorschläge zu den Befunden GP-04, GP-05, GP-14 bis GP-17
 
-Stand 2026-12-06. **Vorschläge, nicht im KiCad-Projekt umgesetzt.** Vom Projektinhaber angenommen sind bisher GP-04, GP-05, GP-14 (R259) und GP-16 (80 A). Zu GP-15 wurde abweichend vom Vorschlag C6 = 47 µF (0,5 s) festgelegt; siehe [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Formeln und Toleranzansätze wie in `../2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md`. Alle Bauteile behalten ihren Footprint, außer dem neuen Gate-Kondensator zu GP-04.
+Stand 2026-12-06. **Vorschläge, nicht im KiCad-Projekt umgesetzt.** Vom Projektinhaber angenommen sind bisher GP-04, GP-05, GP-14 (R259) und GP-16 (80 A). Zu GP-15 wurde abweichend vom Vorschlag C6 = 47 µF (0,5 s) festgelegt. GP-17 wird nicht übernommen, die Chopper-Schwellen bleiben (Ladeerkennung statt höherer Schwellen); siehe [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Formeln und Toleranzansätze wie in `../2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md`. Alle Bauteile behalten ihren Footprint, außer dem neuen Gate-Kondensator zu GP-04.
 
 | Befund | Bauteil | heute | Vorschlag | Wirkung | Voraussetzung |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Stand 2026-12-06. **Vorschläge, nicht im KiCad-Projekt umgesetzt.** Vom Projekt
 
 ## Folgen für andere Unterlagen
 
-- `requirements.yaml`: MAIN-003 (`overcurrent_trip_a` 65 → 80, `hardware_uv_delay_s` 0,5 → 0,1), CHOP-004 (`on_at_v` 43,0 → 44,0, `off_below_v` 42,4 → 43,4, `warning_at_v` 43,5 → 44,5). Beide Einträge sind PROVISIONAL.
+- `requirements.yaml`: MAIN-003 (`overcurrent_trip_a` 65 → 80, `hardware_uv_delay_s` 0,5 → 0,1), CHOP-004 (`on_at_v` 43,0 → 44,0, `off_below_v` 42,4 → 43,4, `warning_at_v` 43,5 → 44,5). Beide Einträge sind PROVISIONAL. *Stand nach den Entscheidungen: nur `overcurrent_trip_a` 80 wurde übernommen; `hardware_uv_delay_s` bleibt 0,5 (C6 = 47 µF), CHOP-004 bleibt unverändert.*
 - Software-Unterspannung (SW-002) um 1 V anheben (Abschaltung 31,5 V), damit sie sicher über der Hardware-Grenze von 30,4 V liegt.
 - Stückliste `REV_A_BOM.csv` und Schaltplanwerte.
 

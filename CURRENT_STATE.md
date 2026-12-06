@@ -22,6 +22,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The selected battery is a 10S7P 36 V/17.5 Ah/630 Wh pack, 42 V full, 27.5 V BMS cut-off, 50 A continuous, with separate charge/discharge ports and supplied 60 A fuse. It is not approved for regeneration.
 - Battery monitoring uses an INA228 and planned 0.5 mOhm four-terminal high-side shunt.
 - PMU shutdown thresholds that should be adjustable are handled first by ESP32 firmware; fixed hardware protection is the slower backstop (`docs/decisions/2026-12-06-pmu-software-first-protection.md`).
+- The robot charges autonomously at a contact station (no cable) that stops at 95 %; a Hall current sensor on the battery charge side tells the ESP32 when charging is active, and motion stays blocked meanwhile (`docs/decisions/2026-12-06-autonomous-charging-and-charge-detection.md`).
 - Reverse battery current is blocked electronically. The provisional motor-bus chopper uses two external 10 ohm/100 W chassis resistors in parallel, with at least 500 J documented bank pulse capability required before release.
 - The onboard compute/sensor branch is budgeted at approximately 65 W at the battery side; the discussed basic Ubuntu/sensor measurement was approximately 25 W before the DC/DC converter and without ROS workload.
 - The 65 W compute/sensor budget is enforced through Linux/BIOS configuration and has no dedicated branch current sensor. The INA228 continues to measure the complete robot.
@@ -58,7 +59,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Next Safe Step
 
-1. Decide on the cross-review findings using the decision list E1 to E9 and the missing inputs A1 to A5 in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md`: layout round for GP-01 to GP-04 and GP-06 to GP-13, the value proposals for GP-05 and GP-14 to GP-17 (`WERTVORSCHLAEGE.md`), and the two requirement-level questions GP-19 (branch protection) and GP-20 (motion-stop architecture). Owner decisions taken so far are logged in `ENTSCHEIDUNGEN.md` there; none is applied to the board yet.
+1. Finish the owner decisions on the cross-review findings (open: GP-19 branch protection, GP-20 motion-stop architecture, layout and mechanics items) using the list and log in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/`. No decision is applied to the board yet.
 2. Apply the accepted changes in one KiCad revision of the A2 board; then rerun native ERC/DRC/parity and the review scripts in `reviews/2026-11-16-rev-a2-gegenpruefung/werkzeuge` and compare with the archived data.
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
@@ -87,8 +88,8 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Open Decisions
 
-- PMU cross-review findings GP-01 to GP-25 (2026-11-16), in particular branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002) and motion-stop architecture (GP-20). Decided so far (2026-12-06): busbars and star bridges are dropped (GP-03), motion-gate inrush fix (GP-04) and R259 (GP-14) accepted. Decision list and log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
-- PMU inputs still missing: converter selection, charger end voltage, battery source impedance and worst-case regeneration current.
+- PMU cross-review findings GP-01 to GP-25: all component values are decided (2026-12-06); open are branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002), motion-stop architecture (GP-20) and layout/mechanics items. Log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
+- PMU inputs still missing: lift and 5 V converter selection, battery source impedance, worst-case regeneration current, and how the charging station detects 95 %.
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.

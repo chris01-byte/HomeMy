@@ -194,7 +194,8 @@
    "fix": "Schwellen um etwa 1 V anheben",
    "details": "BEFUNDE.md#gp-17",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
-   "simulation": "../2026-12-06-stand-simulation-kosten/SIMULATION.md"
+   "simulation": "../2026-12-06-stand-simulation-kosten/SIMULATION.md",
+   "decision": "2026-12-06: Schwellen bleiben; Laden bei eingeschalteter Motion wird durch Hall-Ladeerkennung und Firmware verhindert (E2f, E10, ../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-18",
