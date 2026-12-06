@@ -111,8 +111,8 @@ def draw(p):
     p.wire(r248["2"], r249["1"], j18["LED_DATA_OUT"])
     p.gnd(r249["2"])
     p.frame(4, 53, 158, 103, "5-V-Eingang J11 und LED-Streifen J18")
-    p.note(36, 96.5, "Laststrom des LED-Streifens: J11 → V5V → J18 und zurück über LOGIC_5V_N (rot), "
-                     "nicht über LOGIC_GND", 1.5, color="#444")
+    p.note(78, 96.5, "Laststrom des LED-Streifens (bis 5 A): J11 → J18 und zurück über\n"
+                     "LOGIC_5V_N (rot) direkt zum Sternpunkt, nicht über LOGIC_GND", 1.5, color="#444")
 
     # ================= Funktion =================
     p.note(115, 6, "Funktion", 2.0, bold=True, color="#111")

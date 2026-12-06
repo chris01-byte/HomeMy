@@ -73,7 +73,7 @@ def draw(p):
     p.label(u63["C"], "AON_RESET_N", "left")
     p.gnd(u63["GND"], GND)
     dec(p, u63, "C256")
-    p.note(4.5, 23.5, "R262 · C254 ≈ 4,7 ms: Fehler werden erst ≈ 1–5,5 ms nach WAKE_RAW_EN erfasst", 1.3)
+    p.note(4.5, 25.4, "Erfassung ab ≈ 1–5,5 ms nach steigender WAKE_RAW_EN-Flanke (R262 · C254 = 4,7 ms)", 1.3)
 
     # ================================================================ Hauptfehler und Einbruch V3V3
     p.frame(3, 29, 85, 98, "Hauptfehler und Einbruch der geschalteten 3,3 V")
@@ -109,7 +109,7 @@ def draw(p):
     p.label((11, 64), "SW_RESET_N", "left")
     r218 = p.add("R218", "R", 14, 62, rot=270, lab="right")
     p.label(r218["2"], "ESP_CHIP_EN", "left")
-    r217 = p.add("R217", "R", 17, 66, rot=90, lab="right")
+    r217 = p.add("R217", "R", 17, 66, rot=90, lab="left")
     p.gnd(r217["2"], GND)
     p.wire((11, 64), (14, 64), (17, 64), (20, 64), u55["CLK"])
     p.wire((14, 64), r218["1"])
@@ -126,7 +126,7 @@ def draw(p):
     p.wire(u56["Y"], (42, 84), (42, 66), u57["B"])
     p.gnd(u57["GND"], GND)
     dec(p, u57, "C231")
-    sig(p, 39.6, 76.0, "SW_RESET_\nASSERTED")
+    sig(p, 42.6, 76.0, "SW_RESET_\nASSERTED")
 
     u58 = p.ic("U58", 70, 58, w=10, left=["A", None, "B"], right=[None, "Y", None],
                top=[None, None, None, "VCC"], bottom=[None, None, None, "GND"], text="SN74LVC1G32 · ODER")
@@ -142,7 +142,7 @@ def draw(p):
     u21 = p.ic("U21", 108, 12, w=12, left=["TRIG"], right=[None, "OUT", None],
                top=[None, None, None, "V+"], bottom=["DIV", None, "SET", None, "GND"],
                text="LTC6993-1 · Monoflop ≈ 5 s")
-    lab_above(u21, "LTC6993-1 · Monoflop ≈ 5 s")
+    lab_above(u21, "LTC6993-1 · Monoflop ≈ 5 s", right=115)
     p.label((101, 14), "WAKE_RAW_EN", "left")
     p.wire((101, 14), u21["TRIG"])
     dec(p, u21, "C216", pin="V+")
@@ -160,21 +160,21 @@ def draw(p):
                top=[None, None, None, "VCC"], bottom=[None, None, None, "GND"], text="SN74LVC1G32 · ODER")
     lab_above(u22, "SN74LVC1G32 · ODER")
     p.wire(u21["OUT"], u22["A"])
-    sig(p, 122.6, 14.9, "STARTUP_GRANT")
+    sig(p, 122.5, 17.3, "STARTUP_GRANT")
     p.gnd(u22["GND"], GND)
     dec(p, u22, "C217")
     # Haltesignal vom ESP32
-    p.label((106, 34), "ESP_MAIN_HOLD", "left")
-    tp33 = p.add("TP33", "TP", 108, 32, lab="right")
-    r222 = p.add("R222", "R", 111, 34, rot=90)
+    p.label((106, 36), "ESP_MAIN_HOLD", "left")
+    tp33 = p.add("TP33", "TP", 108, 34, lab="right")
+    r222 = p.add("R222", "R", 111, 36, rot=90)
     p.gnd(r222["2"], GND)
-    r211 = p.add("R211", "R", 114, 34, lab="below")
-    r212 = p.add("R212", "R", 122, 34, rot=90)
+    r211 = p.add("R211", "R", 114, 36, lab="below")
+    r212 = p.add("R212", "R", 122, 36, rot=90)
     p.gnd(r212["2"], GND)
-    p.wire((106, 34), (108, 34), r222["1"], r211["1"])
-    p.wire((108, 34), tp33["1"])
-    p.wire(r211["2"], r212["1"], (125, 34), (125, 20), u22["B"])
-    sig(p, 125.6, 31.5, "ESP_MAIN_\nHOLD_AON")
+    p.wire((106, 36), (108, 36), r222["1"], r211["1"])
+    p.wire((108, 36), tp33["1"])
+    p.wire(r211["2"], r212["1"], (125, 36), (125, 20), u22["B"])
+    sig(p, 125.6, 33.0, "ESP_MAIN_\nHOLD_AON")
     # KILL-Knoten
     r213 = p.add("R213", "R", 145, 18)
     p.wire(u22["Y"], r213["1"])
@@ -191,16 +191,13 @@ def draw(p):
 
     # ================================================================ Hauptfehler-Latch und Hauptfreigabe
     p.frame(87, 47, 162, 84, "Hauptfehler-Latch und Hauptfreigabe")
-    u24 = p.ic("U24", 90, 56, w=10, left=["1A", None, "1B", None, "2A", "2B"], right=[None, "1Y", None, "2Y"],
-               top=[None, None, None, "VCC"], bottom=[None, None, None, "GND"], text="SN74LVC2G00 · NAND")
+    u24 = p.ic("U24", 90, 56, w=10, left=["1A", None, "1B"], right=[None, "1Y", None, "2Y"],
+               top=[None, None, None, "VCC"], bottom=["2A", "2B", None, "GND"], text="SN74LVC2G00 · NAND")
     lab_above(u24, "SN74LVC2G00 · NAND")
     p.wire(u63["Y"], (86, 16), (86, 58), u24["1A"])
     sig(p, 66, 14.9, "MAIN_CAPTURE_EN")
     p.wire(u58["Y"], u24["1B"])
-    sig(p, 83.2, 63.4, "MAIN_FAULT_ANY")
-    p.wire(u24["2A"], (86, 66), (86, 68), (86, 70))
-    p.wire(u24["2B"], (86, 68))
-    p.gnd((86, 70), GND)
+    p.wire(u24["2A"], u24["2B"], u24["GND"])     # zweites Gatter unbenutzt: Eingänge an Masse
     p.nc(u24["2Y"])
     p.gnd(u24["GND"], GND)
     dec(p, u24, "C219")
@@ -210,7 +207,7 @@ def draw(p):
                text="SN74LVC1G74 · D-Flipflop")
     lab_at(u23, 111.5 - _tw("SN74LVC1G74 · D-Flipflop"), 64.4)
     p.wire(u24["1Y"], (116, 60), u23["PRE_N"])
-    sig(p, 104, 59.0, "MAIN_FAULT_SET_N")
+    sig(p, 104.6, 61.3, "MAIN_FAULT_SET_N")
     p.wire(u23["D"], (110, 68), (110, 70), (110, 72))
     p.wire(u23["CLK"], (110, 70))
     p.gnd((110, 72), GND)
@@ -218,11 +215,10 @@ def draw(p):
     p.label(u23["CLR_N"], "WAKE_RAW_EN", "down")
     dec(p, u23, "C218", up=6)
     # Q20 zieht WAKE_KILL bei gesetztem Latch nach Masse
-    q20 = p.add("Q20", "NMOS", 132, 64, lab="right")
-    p.wire(u23["Q"], (130, 68), (130, 64), q20["G"])
-    sig(p, 117.0, 80.3, "")
-    p.wire(q20["D"], (135, 58))
-    p.label((135, 58), "WAKE_KILL", "right")
+    q20 = p.add("Q20", "NMOS", 134, 64, lab="right", text="BSS138BK")
+    p.wire(u23["Q"], (132, 68), (132, 64), q20["G"])
+    p.wire(q20["D"], (137, 58))
+    p.label((137, 58), "WAKE_KILL", "right")
     p.gnd(q20["S"], GND)
 
     u25 = p.ic("U25", 140, 70, w=8, left=["A", "B", "C"], right=[None, "Y", None],
@@ -239,3 +235,14 @@ def draw(p):
     p.wire((152, 74), r216["1"])
     p.label((152, 74), "AON_WAKE_EN", "right")
     _ = (c229,)
+
+    # ================================================================ Funktion
+    p.note(89, 87, "Funktion", 2.0, bold=True, color="#111")
+    p.note(89, 90, "Startfenster: Jede steigende Flanke von WAKE_RAW_EN startet das nicht nachtriggerbare\n"
+                   "Monoflop U21 (≈ 5,0 s; R208 = 120k, Teiler R209/R210 → DIVCODE 7). U22 hält WAKE_KILL high,\n"
+                   "solange STARTUP_GRANT oder ESP_MAIN_HOLD anliegt; ohne Haltesignal schaltet U16 (Seite 7) ab.\n"
+                   "Hauptfehler-Latch U23 wird gesetzt, wenn nach dem Erfassungsfenster (U62/U63) MAIN_FAULT_N\n"
+                   "low ist oder SW_RESET_N nach einmal erreichter V3V3 wieder low wird (U55–U58). Dann sperrt\n"
+                   "U25 AON_WAKE_EN und Q20 zieht WAKE_KILL low; nur WAKE_RAW_EN = low löscht das Latch.\n"
+                   "AON_WAKE_EN = WAKE_RAW_EN · MAIN_LATCH_OK · AON_RESET_N (EN des LM74930, Seite 2).",
+           1.6, color="#333")
