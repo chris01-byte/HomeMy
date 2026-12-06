@@ -43,11 +43,12 @@
    "severity": "hoch",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen (RobStride 00 gemessen 2026-12-06: 72 uF je Stueck; RobStride 02, ESS23 und Lift-Wandler fehlen)",
-   "fix": "ASE-Variante, Bestückplatz C1+R2, maximale Lastkapazität festlegen",
+   "status": "offen – bestätigt durch Messung 2026-12-06: 3516 uF gesamt (RS00 72 uF, RS02 286 uF je Stueck), SOA heutiger FET 1,53-fach ueberschritten; ESS23 und Lift-Wandler noch nicht gemessen",
+   "fix": "Q7-Q10 als PSMN1R0-100ASE und Bestueckplatz Gate-Kondensator 47 nF/100 V + 10 Ohm (Layoutaenderung)",
    "details": "BEFUNDE.md#gp-04",
    "measurements": [
-    "daten/messungen/2026-12-06-robstride00-eingangskapazitaet.md"
+    "daten/messungen/2026-12-06-robstride00-eingangskapazitaet.md",
+    "daten/messungen/2026-12-06-robstride02-eingangskapazitaet.md"
    ]
   },
   {

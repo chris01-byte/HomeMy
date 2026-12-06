@@ -9,7 +9,7 @@ Voraussetzung: KiCad 10 (`kicad-cli` und das Python-Modul `pcbnew`). Unter Linux
 | `/usr/bin/python3 drc_experiments.py power` | Was nur an dünnen Leiterbahnen hängt → `daten/power_continuity.json` |
 | `/usr/bin/python3 pcb_checks.py` | Anbindung D1/D2, Ausnahmegruppen, NT9, Querschnitte, Vias unter Schienen, Padabstände, Antenne → `daten/pcb_checks.json` |
 | `python3 netlist_tools.py` | Netzliste je Schaltplanblatt, alle Netze, Massebrücken → `daten/netzliste/` |
-| `python3 inrush_sim.py` | Einschaltsimulation Motion-Gate gegen SOA → `daten/inrush_sim.json` |
+| `python3 inrush_sim.py` | Einschaltsimulation Motion-Gate gegen SOA → `daten/inrush_sim.json`. Als Modul: `run(C, C1=47e-9, soa=soa_ase, derate=0.7)` für Gate-Kondensator, ASE-Variante und heiße SOA |
 | `node svg2png.cjs <svg> <png> <breite> [x,y,b,h]` | Lagenbild aus `kicad-cli pcb export svg` rastern (braucht Playwright) |
 
 Nach einer Layoutänderung dieselben Aufrufe wiederholen und die Ergebnisse mit `daten/` vergleichen. Die Zahlen in `BEFUNDE.md` stammen aus genau diesen Läufen am 2026-11-16 mit KiCad 10.0.8.
