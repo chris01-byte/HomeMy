@@ -296,7 +296,7 @@ ROLE_ALIAS = {"S": {"S", "S_LEADS_2_TO_8"}, "D": {"D", "D_TAB"}}
 
 
 def _text_w(s, size):
-    return len(s) * size * 0.56 / U   # grobe Textbreite in Rastereinheiten
+    return len(s) * size * 0.63 / U   # grobe Textbreite in Rastereinheiten (DejaVu Sans)
 
 
 # ---------------------------------------------------------------- Bauteil
