@@ -152,5 +152,5 @@ def draw(p):
                     "erst bei gültiger 3,3-V-Versorgung durch.\n"
                     "J21 ist nur UART-Service ohne Stromeinspeisung: U65 trennt TX/RX\n"
                     "bei abgeschalteter Platine, R263/R264 ziehen die MCU-Seite auf\n"
-                    "Masse. BOOT (GPIO0) und EN sind trockene Kontakte nach Masse.",
+                    "Masse. BOOT (GPIO0) und EN nur potentialfrei gegen Pin 1 (GND) tasten.",
            1.6, color="#333")

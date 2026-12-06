@@ -47,17 +47,17 @@ def sig(p, x, y, name):
 def draw(p):
     # ================================================================ Always-on-Versorgung
     p.frame(3, 3, 95, 31, "Always-on-Versorgung AON_3V3 (nur Weck-Logik)")
-    p.label((11, 12), "BATT_SENSED_P", "left")
-    r200 = p.add("R200", "R", 11, 12, text="4.99k 0,75W")
-    r201 = p.add("R201", "R", 18, 12, text="4.99k 0,75W")
+    p.label((14, 12), "BATT_SENSED_P", "left")
+    r200 = p.add("R200", "R", 14, 12, text="4.99k 0,75W")
+    r201 = p.add("R201", "R", 20, 12, text="4.99k 0,75W")
     p.wire(r200["2"], r201["1"])
-    sig(p, 15.6, 14.3, "AON_FEED_MID")
-    c200 = p.add("C200", "C", 25, 12, rot=90, text="100nF 100V")
+    sig(p, 16.9, 14.3, "AON_FEED_MID")
+    c200 = p.add("C200", "C", 26, 12, rot=90, text="100nF 100V")
     p.gnd(c200["2"], GND)
     u15 = p.ic("U15", 31, 10, w=10, left=["IN"], right=["OUT", None, None, "ADJ"],
                bottom=["NC", None, None, "GND"], text="LT3014B · LDO bis 80 V")
     lab_above(u15, "LT3014B · LDO bis 80 V", right=41)
-    p.wire(r201["2"], (25, 12), u15["IN"])
+    p.wire(r201["2"], (26, 12), u15["IN"])
     p.nc(u15["NC"])
     p.gnd(u15["GND"], GND)
     # Ausgang, Rückkopplung, Ausgangskondensatoren

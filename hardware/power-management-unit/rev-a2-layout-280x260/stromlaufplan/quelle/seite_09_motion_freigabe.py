@@ -63,78 +63,80 @@ def pullup(p, ref, x, y_line, top=None):
 
 def draw(p):
     # ================================================================ Fehlermeldungen
-    p.frame(3, 3, 75.5, 48, "Motion-Fehlermeldungen (Open-Drain, Pull-up 10k)")
+    p.frame(3, 3, 75.5, 47.5, "Motion-Fehlermeldungen (Open-Drain, Pull-up 10k)")
     lines = [("MOTION_FLT_N", "R229", "TP22", 14), ("MOTION_TEMP_FLT_N", "R230", "TP23", 24),
              ("CHOP_FAULT_N", "R231", "TP29", 34), ("CHOP_ACTIVE_N", "R232", "TP30", 44)]
     for net, rref, tref, y in lines:
-        p.label((13, y), net, "left")
-        pullup(p, rref, 16, y)
-        p.add(tref, "TP", 20, y, lab="right", text="")
+        p.label((15, y), net, "left")
+        pullup(p, rref, 18, y)
+        p.add(tref, "TP", 22, y, lab="right", text="")
     u28 = and3(p, "U28", 58, 20, ["A", "B", "C"])
-    p.wire((13, 14), (16, 14), (20, 14), (56, 14), (56, 22), u28["A"])
-    p.wire((13, 24), (16, 24), (20, 24), u28["B"])
-    p.wire((13, 34), (16, 34), (20, 34), (56, 34), (56, 26), u28["C"])
-    p.wire((13, 44), (16, 44), (20, 44))
-    p.note(23, 44.4, "nur Meldung an ESP32 (Seite 10)", 1.3)
+    p.wire((15, 14), (18, 14), (22, 14), (53, 14), (53, 22), u28["A"])
+    p.wire((15, 24), (18, 24), (22, 24), u28["B"])
+    p.wire((15, 34), (18, 34), (22, 34), (53, 34), (53, 26), u28["C"])
+    p.wire((15, 44), (18, 44), (22, 44))
+    p.note(25, 44.4, "nur Meldung, nicht Teil der Freigabelogik", 1.3)
     dec(p, u28, "C223")
 
     # ================================================================ Watchdog und Freigabeeingang
-    p.frame(3, 50, 75.5, 96, "Watchdog und Freigabeeingang J22")
-    u51 = p.ic("U51", 28, 56, w=12, left=[None, "WDI", None, "CWD"], right=[None, "WDO_N", None, "ENOUT"],
+    p.frame(3, 49.5, 75.5, 101, "Watchdog und Freigabeeingang J22")
+    u51 = p.ic("U51", 28, 58, w=12, left=[None, "WDI", None, "CWD"], right=[None, "WDO_N", None, "ENOUT"],
                top=[None, "EN", "SET1", "VDD"], bottom=[None, "GND", "EP_GND"], text="TPS3431 · Watchdog 1,6 s")
-    lab_at(u51, 14.6, 54.6)
+    lab_at(u51, 14.6, 56.6)
     p.wire(u51["EN"], u51["SET1"], u51["VDD"])
     dec(p, u51, "C226", pin="VDD", lab="left")
     p.nc(u51["CWD"])
     p.nc(u51["ENOUT"])
     p.wire(u51["GND"], u51["EP_GND"])
     p.gnd(u51["EP_GND"], GND)
-    p.note(14.6, 70.5, "CWD offen, SET1 = high: Auslösung nach 1,6 s\n(1,36–1,84 s) ohne Flanke an ESP_WDI", 1.3)
-    p.label((19, 60), "ESP_WDI", "left")
-    r236 = p.add("R236", "R", 22, 60, rot=90, lab="left")
+    p.note(14.6, 73.0, "CWD offen, SET1 = high: WDO_N wird low, wenn\n1,6 s (1,36–1,84 s) keine Flanke an ESP_WDI kommt", 1.3)
+    p.label((19, 62), "ESP_WDI", "left")
+    r236 = p.add("R236", "R", 22, 62, rot=90, lab="left")
     p.gnd(r236["2"], GND)
-    p.wire((19, 60), (22, 60), u51["WDI"])
-    r233 = p.add("R233", "R", 46, 54, rot=90)
+    p.wire((19, 62), (22, 62), u51["WDI"])
+    r233 = p.add("R233", "R", 46, 56, rot=90)
     p.supply(r233["1"], V33)
-    u29 = and3(p, "U29", 58, 56, ["A", "B", "C"])
-    p.wire(u51["WDO_N"], (46, 60), u29["B"])
-    p.wire(r233["2"], (46, 60))
-    sig(p, 47.4, 61.4, "ESP_WDO_N")
+    u29 = and3(p, "U29", 58, 58, ["A", "B", "C"])
+    p.wire(u51["WDO_N"], (46, 62), u29["B"])
+    p.wire(r233["2"], (46, 62))
+    sig(p, 47.4, 63.4, "ESP_WDO_N")
     p.label(u29["A"], "ESP_CHIP_EN", "left")
     dec(p, u29, "C224")
 
     # Freigabeeingang J22: Relaiskontakt Pin 1–2 oder aktive 3,3 V an Pin 2
-    j22 = p.conn("J22", 5, 76, side="right", text="Freigabe")
+    j22 = p.conn("J22", 5, 80, side="right", text="Freigabe")
     p.supply(j22["V3V3"], V33)
     p.gnd(j22["LOGIC_GND"], GND)
-    r239 = p.add("R239", "R", 13, 80, lab="below")
+    r239 = p.add("R239", "R", 13, 84, lab="below")
     p.wire(j22["MOTION_PERMIT_CONNECTOR"], r239["1"])
-    r238 = p.add("R238", "R", 20, 80, rot=90, lab="left")
+    r238 = p.add("R238", "R", 20, 84, rot=90, lab="left")
     p.gnd(r238["2"], GND)
-    c243 = p.add("C243", "C", 24, 80, rot=90)
+    c243 = p.add("C243", "C", 24, 84, rot=90)
     p.gnd(c243["2"], GND)
-    u61 = p.ic("U61", 30, 76, w=10, left=[None, "A", None], right=[None, "Y", None],
+    u61 = p.ic("U61", 30, 80, w=10, left=[None, "A", None], right=[None, "Y", None],
                top=[None, None, None, "VCC"], bottom=["NC", None, None, "GND"], text="SN74LVC1G17 · Schmitt-Puffer")
     lab_above(u61, "SN74LVC1G17 · Schmitt-Puffer")
-    p.wire(r239["2"], (20, 80), (24, 80), u61["A"])
-    sig(p, 17.6, 78.9, "MOTION_PERMIT_RAW")
+    p.wire(r239["2"], (20, 84), (24, 84), u61["A"])
+    sig(p, 17.6, 82.9, "MOTION_PERMIT_RAW")
     p.nc(u61["NC"])
     p.gnd(u61["GND"], GND)
     dec(p, u61, "C235")
-    p.wire(u61["Y"], (54, 80), (54, 62), u29["C"])
-    sig(p, 44.6, 81.4, "MOTION_PERMIT")
-    tp14 = p.add("TP14", "TP", 8, 92, rot=180, lab="right")
+    p.wire(u61["Y"], (54, 84), (54, 64), u29["C"])
+    sig(p, 44.6, 85.4, "MOTION_PERMIT")
+    tp14 = p.add("TP14", "TP", 60, 94, rot=180, lab="right")
     p.supply(tp14["1"], V33)
-    p.note(4.5, 94.6, "J22: potentialfreier Kontakt Pin 1–2 oder 3,3 V an Pin 2; offen = keine Freigabe", 1.3)
+    p.note(4.5, 98.4, "J22: potentialfreier Kontakt Pin 1–2 oder 3,3 V ±5 % an Pin 2 (kein 24-V-Eingang); offen = keine Freigabe",
+           1.3)
 
     # ================================================================ Freigabe-Latch und Gate-Freigabe
-    p.frame(76.5, 3, 162, 48, "Motion-Freigabe-Latch und Gate-Freigabe")
-    u50 = and3(p, "U50", 86, 38, ["B", "C", "A"])
-    p.wire(u28["Y"], (78, 24), (78, 40), u50["B"])
-    sig(p, 71.6, 22.9, "")
-    p.wire(u29["Y"], (80, 60), (80, 44), u50["A"])
+    p.frame(76.5, 3, 162, 53, "Motion-Freigabe-Latch und Gate-Freigabe")
+    u50 = and3(p, "U50", 88, 38, ["B", "C", "A"])
+    p.wire(u28["Y"], (80, 24), (80, 40), u50["B"])
+    sig(p, 80.6, 30.0, "MOTION_FAULTS_OK")
+    p.wire(u29["Y"], (82, 62), (82, 44), u50["A"])
+    sig(p, 82.6, 57.0, "MOTION_LOCAL_OK")
     p.label(u50["C"], "AON_WAKE_EN", "left")
-    dec(p, u50, "C225")
+    dec(p, u50, "C225", lab="left")
 
     u27 = p.ic("U27", 112, 24, w=12, left=["D", None, "CLK"], right=[None, "Q", None, "Q_N"],
                top=["PRE_N", None, None, None, "VCC"], bottom=["CLR_N", None, None, None, "GND"],
@@ -151,7 +153,7 @@ def draw(p):
     p.nc(u27["Q_N"])
     p.gnd(u27["GND"], GND)
     p.wire(u50["Y"], (114, 42), u27["CLR_N"])
-    sig(p, 100.6, 41.0, "MOTION_CLEAR_N")
+    sig(p, 102.6, 41.0, "MOTION_CLEAR_N")
     # Setzen nur durch steigende Flanke von ESP_MOTION_RESET
     p.label((102, 30), "ESP_MOTION_RESET", "left")
     r235 = p.add("R235", "R", 104, 32, rot=90)
@@ -163,18 +165,34 @@ def draw(p):
 
     u54 = and3(p, "U54", 136, 22, ["A", "C", "B"], w=8)
     p.wire(u27["Q"], (128, 28), u54["B"])
-    p.label(u54["A"], "ESP_MOTION_REQUEST", "left")
+    p.label((126, 12), "ESP_MOTION_REQUEST", "left")
+    p.wire((126, 12), (128, 12), (131, 12), (131, 24), u54["A"])
     p.label(u54["C"], "AON_WAKE_EN", "left")
     r240 = p.add("R240", "R", 128, 32, rot=90)
     p.wire((128, 28), r240["1"])
     p.label(r240["2"], "MOTION_ARMED_SENSE", "down")
     sig(p, 128.6, 30.2, "MOTION_ARMED")
     dec(p, u54, "C228")
-    r237 = p.add("R237", "R", 149, 28, rot=90, lab="left")
+    r237 = p.add("R237", "R", 147, 28, rot=90, lab="left")
     p.gnd(r237["2"], GND)
-    tp21 = p.add("TP21", "TP", 152, 26, rot=180, lab="right", text="")
-    p.wire(u54["Y"], (149, 26), (152, 26), (154, 26))
-    p.wire((149, 26), r237["1"])
-    p.label((154, 26), "MOTION_GATE_EN", "right")
-    r234 = p.add("R234", "R", 125, 10, rot=90)
+    tp21 = p.add("TP21", "TP", 150, 26, rot=180, lab="right", text="")
+    p.wire(u54["Y"], (147, 26), (150, 26), (152, 26))
+    p.wire((147, 26), r237["1"])
+    p.label((152, 26), "MOTION_GATE_EN", "right")
+    r234 = p.add("R234", "R", 128, 12, rot=90, lab="left")
+    p.gnd(r234["2"], GND)
     _ = (tp21, r234, c243)
+
+    # ================================================================ Funktion
+    p.note(84, 62, "Funktion", 2.0, bold=True, color="#111")
+    p.note(84, 65, "U27 ist das Motion-Freigabe-Latch (Versorgung V3V3). D und PRE_N liegen fest auf high;\n"
+                   "nur eine steigende Flanke an ESP_MOTION_RESET setzt MOTION_ARMED, und nur solange\n"
+                   "MOTION_CLEAR_N high ist. U28, U29 und U50 löschen das Latch asynchron, sobald eine\n"
+                   "Bedingung fehlt:\n"
+                   "\u00a0\u00a0\u00a0MOTION_CLEAR_N = MOTION_FLT_N · MOTION_TEMP_FLT_N · CHOP_FAULT_N\n"
+                   "\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0· ESP_CHIP_EN · ESP_WDO_N · MOTION_PERMIT · AON_WAKE_EN\n"
+                   "U54 gibt das Motion-Gate (TPS48110, Seite 3) frei:\n"
+                   "\u00a0\u00a0\u00a0MOTION_GATE_EN = ESP_MOTION_REQUEST · MOTION_ARMED · AON_WAKE_EN\n"
+                   "Das Verschwinden eines Fehlers setzt das Latch nicht wieder. Watchdog U51 löscht es,\n"
+                   "wenn der ESP32 ESP_WDI nicht mehr umschaltet. R234/R235/R236 halten die ESP32-Ausgänge\n"
+                   "low, solange der ESP32 sie nicht treibt.", 1.6, color="#333")

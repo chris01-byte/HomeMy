@@ -78,14 +78,14 @@ def draw(p):
     # ================================================================ Hauptfehler und Einbruch V3V3
     p.frame(3, 29, 85, 98, "Hauptfehler und Einbruch der geschalteten 3,3 V")
     # MAIN_FAULT_N (Open-Drain FLT des LM74930) mit Pull-up
-    r215 = p.add("R215", "R", 14, 34, rot=90, lab="left")
+    r215 = p.add("R215", "R", 16, 34, rot=90, lab="left")
     p.supply(r215["1"], AON)
-    tp19 = p.add("TP19", "TP", 18, 38, lab="right")
+    tp19 = p.add("TP19", "TP", 20, 38, lab="right")
     u53 = gate1(p, "U53", 26, 36, "SN74LVC1G14 · Schmitt-Inverter")
-    p.label((11, 40), "MAIN_FAULT_N", "left")
-    p.wire((11, 40), (14, 40), (18, 40), u53["A"])
-    p.wire(r215["2"], (14, 40))
-    p.wire((18, 40), tp19["1"])
+    p.label((13, 40), "MAIN_FAULT_N", "left")
+    p.wire((13, 40), (16, 40), (20, 40), u53["A"])
+    p.wire(r215["2"], (16, 40))
+    p.wire((20, 40), tp19["1"])
     dec(p, u53, "C227")
     sig(p, 44, 38.9, "MAIN_FAULT_ASSERTED")
 
@@ -106,17 +106,17 @@ def draw(p):
     p.wire(u55["CLR_N"], (28, 72))
     p.label((28, 72), "WAKE_RAW_EN", "left")
 
-    p.label((11, 64), "SW_RESET_N", "left")
-    r218 = p.add("R218", "R", 14, 62, rot=270, lab="right")
+    p.label((13, 64), "SW_RESET_N", "left")
+    r218 = p.add("R218", "R", 15, 62, rot=270, lab="right")
     p.label(r218["2"], "ESP_CHIP_EN", "left")
     r217 = p.add("R217", "R", 17, 66, rot=90, lab="left")
     p.gnd(r217["2"], GND)
-    p.wire((11, 64), (14, 64), (17, 64), (20, 64), u55["CLK"])
-    p.wire((14, 64), r218["1"])
+    p.wire((13, 64), (15, 64), (17, 64), (20, 64), u55["CLK"])
+    p.wire((15, 64), r218["1"])
     p.wire((17, 64), r217["1"])
     u56 = gate1(p, "U56", 26, 80, "SN74LVC1G14 · Schmitt-Inverter")
     p.wire((20, 64), (20, 84), u56["A"])
-    dec(p, u56, "C230")
+    dec(p, u56, "C230", lab="left")
 
     u57 = p.ic("U57", 46, 60, w=10, left=["A", "C", "B"], right=[None, "Y", None],
                top=[None, None, None, "VCC"], bottom=[None, None, None, "GND"], text="SN74LVC1G11 · UND")
@@ -220,12 +220,14 @@ def draw(p):
     p.wire(q20["D"], (137, 58))
     p.label((137, 58), "WAKE_KILL", "right")
     p.gnd(q20["S"], GND)
+    sig(p, 128.3, 69.4, "MAIN_FAULT_\nLATCHED")
 
     u25 = p.ic("U25", 140, 70, w=8, left=["A", "B", "C"], right=[None, "Y", None],
                top=[None, None, "VCC"], bottom=[None, None, "GND"], text="SN74LVC1G11 · UND")
     lab_above(u25, "SN74LVC1G11 · UND")
     p.label(u25["A"], "WAKE_RAW_EN", "left")
     p.wire(u23["Q_N"], u25["B"])
+    sig(p, 128.6, 73.0, "MAIN_LATCH_OK")
     p.label(u25["C"], "AON_RESET_N", "left")
     p.gnd(u25["GND"], GND)
     dec(p, u25, "C220", up=6)
