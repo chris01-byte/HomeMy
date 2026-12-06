@@ -21,6 +21,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Detailed battery/performance diagnostics are stored by Linux and viewed through development/service interfaces; no permanent graphical display is installed.
 - The selected battery is a 10S7P 36 V/17.5 Ah/630 Wh pack, 42 V full, 27.5 V BMS cut-off, 50 A continuous, with separate charge/discharge ports and supplied 60 A fuse. It is not approved for regeneration.
 - Battery monitoring uses an INA228 and planned 0.5 mOhm four-terminal high-side shunt.
+- PMU shutdown thresholds that should be adjustable are handled first by ESP32 firmware; fixed hardware protection is the slower backstop (`docs/decisions/2026-12-06-pmu-software-first-protection.md`).
 - Reverse battery current is blocked electronically. The provisional motor-bus chopper uses two external 10 ohm/100 W chassis resistors in parallel, with at least 500 J documented bank pulse capability required before release.
 - The onboard compute/sensor branch is budgeted at approximately 65 W at the battery side; the discussed basic Ubuntu/sensor measurement was approximately 25 W before the DC/DC converter and without ROS workload.
 - The 65 W compute/sensor budget is enforced through Linux/BIOS configuration and has no dedicated branch current sensor. The INA228 continues to measure the complete robot.
@@ -87,7 +88,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 ## Open Decisions
 
 - PMU cross-review findings GP-01 to GP-25 (2026-11-16), in particular branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002) and motion-stop architecture (GP-20). Decided so far (2026-12-06): busbars and star bridges are dropped (GP-03), motion-gate inrush fix (GP-04) and R259 (GP-14) accepted. Decision list and log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
-- PMU inputs still missing: lift, PC and 5 V converter selection (input voltage rating at least 51 V for the GP-05 proposal, lift input capacitance preferably at most 2200 µF), charger end voltage, battery source impedance, and the worst-case regeneration current (the brake bank absorbs at most 8.6 A at 43 V).
+- PMU inputs still missing: converter selection, charger end voltage, battery source impedance and worst-case regeneration current.
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.

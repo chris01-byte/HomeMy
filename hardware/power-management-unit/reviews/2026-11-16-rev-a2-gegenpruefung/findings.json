@@ -168,7 +168,8 @@
    "status": "offen",
    "fix": "C6 vergrößern, Schwellen staffeln",
    "details": "BEFUNDE.md#gp-15",
-   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: Software übernimmt die Unterspannungsabschaltung; Hardware als Rückfallebene mit C6 = 47 uF (rund 0,5 s) und Filter 0,1-0,2 s an U5 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-16",

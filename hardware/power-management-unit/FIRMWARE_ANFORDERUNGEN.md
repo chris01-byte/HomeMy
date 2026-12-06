@@ -1,0 +1,184 @@
+# Anforderungen an die ESP32-Firmware der PMU
+
+**Arbeitsdokument, wird fortgeführt.** Begonnen am 2026-12-06. Es sammelt, was die Firmware können muss und was sie über die Platine wissen muss. Firmware gibt es noch nicht; dieses Dokument ist ihre Grundlage. Verbindliche Zahlen stehen in `requirements.yaml`; wo dieses Dokument davon abweicht, ist es als offen markiert.
+
+Stand der Platine: Revision A2, mit den für Revision A3 beschlossenen Änderungen aus `reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md`. Bis A3 gebaut ist, gelten für die vorhandene Platine die heutigen Werte.
+
+## 1. Grundsatz
+
+**Die Software schaltet zuerst und ist einstellbar. Die Hardware ist die feste Rückfallebene dahinter.** (Entscheidung des Projektinhabers vom 2026-12-06.)
+
+- Schwellen und Zeiten, die im Betrieb angepasst werden sollen, liegen in der Firmware.
+- Die Hardware-Grenzen sind so gelegt, dass sie im normalen Betrieb nie vor der Software eingreifen. Sie wirken, wenn der ESP32 hängt oder die Firmware einen Fehler hat.
+- Die Software kann keinen Hardware-Schutz abschalten oder verschieben.
+
+**Was die Software nicht übernehmen kann:**
+- Kurzschlussabschaltung (muss in Mikrosekunden wirken).
+- Bremschopper (analog, arbeitet ohne ESP32).
+- Alles, was bei stromlosem oder hängendem ESP32 wirken muss: Watchdog, Startfenster, Motion-Freigabe-Latch.
+
+## 2. Was die Firmware können muss
+
+Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus der der Punkt stammt.
+
+### Einstellbarkeit
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-01 | Alle Schwellen, Verzögerungen und Kalibrierwerte sind Parameter mit Namen, Einheit und Startwert. Sie lassen sich ändern, ohne den Programmcode zu ändern. | Grundsatz |
+| FW-02 | Die Parameter liegen in einem versionierten Satz im nichtflüchtigen Speicher. Die Firmware meldet die Version des aktiven Satzes. | A16 |
+| FW-03 | Jeder Parameter hat feste Grenzen. Ein Wert, der eine Software-Schwelle hinter die Hardware-Grenze legen würde (Abschnitt 3.1), wird abgelehnt. | Grundsatz |
+| FW-04 | Bei fehlendem oder ungültigem Parametersatz gelten die Startwerte, und Motion bleibt gesperrt. | SW-003 |
+
+### Einschalten, Selbsthaltung, Abschalten
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-10 | Nach dem Start setzt die Firmware `ESP_MAIN_HOLD` spätestens 4,7 s nach dem Tastendruck. Sonst schaltet die Hardware nach dem Startfenster (4,80–5,27 s) wieder ab. | A11, CTRL-003 |
+| FW-11 | Kurzer Tastendruck im Betrieb: geordnetes Herunterfahren anfordern, nicht sofort abschalten. | CTRL-003 |
+| FW-12 | Herunterfahren: zuerst Motion sperren, dann Linux herunterfahren lassen (Frist 90 s, Startwert), dann `ESP_MAIN_HOLD` lösen. | A16, Vertrag `customer-power-on` |
+| FW-13 | Meldet sich Linux nach dem Einschalten nicht innerhalb von 120 s (Startwert), geht die Firmware in den Fehlerzustand. | A16 |
+| FW-14 | Kein automatisches Wiedereinschalten nach Abschaltung oder Fehler. | SW-003 (gesperrt) |
+| FW-15 | Langer Tastendruck (rund 6,5 s) schaltet über die Hardware ab. Solange die Firmware läuft, sperrt sie vorher Motion. | A11, Vertrag `customer-power-on` |
+
+### Watchdog und Lebenszeichen
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-20 | `ESP_WDI` wird nur aus der überwachten Hauptschleife bedient und nur, solange ein gültiges Lebenszeichen von Linux vorliegt. Bleibt es aus, sperrt die Hardware Motion nach 1,36–1,84 s. | A16 |
+| FW-21 | Lebenszeichen von Linux alle 100 ms; nach 500 ms ohne Lebenszeichen sperrt die Firmware Motion (Startwerte). | A16 |
+
+### Messen
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-30 | Akkuspannung und Akkustrom über den INA228 (I²C) lesen; `INA_ALERT_N` auswerten. | MON-001 |
+| FW-31 | `SYS_BUS_ADC` und `MOTION_BUS_ADC` (Teiler 1/23), `MOTION_IMON_ADC` (rund 10,465 mV/A) und die Temperaturen `TEMP_MAIN_ADC`, `TEMP_MOTION_ADC`, `CHOP_TEMP_ADC` lesen. | A17 |
+| FW-32 | Kalibrierwerte für Spannung, Strom und Temperatur sind Parameter (FW-01). | A17 |
+| FW-33 | Messrate und Filter so wählen, dass die Reaktionszeiten aus FW-42 und FW-51 eingehalten werden. | Grundsatz |
+
+### Spannung
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-40 | Unterspannung in Stufen: Warnung, Aufträge ablehnen, Motion sperren, geordnet herunterfahren. Jede Stufe hat Schwelle und Verzögerung als Parameter. | SW-002, Grundsatz |
+| FW-41 | Alle Unterspannungsschwellen liegen über 30,4 V (obere Toleranz der Hardware-Abschaltung) plus Messfehler. | E2d |
+| FW-42 | Bei einem Spannungseinbruch sperrt die Firmware Motion, bevor die Hardware-Latch des Motion-Gates anspricht (nach A3: 0,1–0,2 s Filter). Zielwert für die Reaktion: höchstens 50 ms. | E2d |
+| FW-43 | Die Firmware unterscheidet einen kurzen Einbruch durch Laststrom von einem leeren Akku. Sie nutzt dafür Spannung und Strom gemeinsam; der angenommene Quellwiderstand ist ein Parameter. | E2d |
+| FW-44 | Überspannung: Motion bei 45,0 V stoppen (Startwert). Abstand zu den Hardware-Schwellen wird in Schritt 5 der Entscheidungsrunde festgelegt. | BEFUNDE GP-05, offen |
+
+### Strom
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-50 | Warnung über 45 A nach 1 s, Stopp über 50 A nach 2 s (Startwerte). Das hält den Dauerstrom des BMS (50 A) ein. | SW-001 |
+| FW-51 | Der Software-Stopp wirkt, bevor das Motion-Gate bei 57–64 A nach 0,35–0,68 s auslöst. | Grundsatz |
+
+### Motion-Freigabe
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-60 | Motion wird nie selbsttätig freigegeben: nicht nach Einschalten, Neustart, Bereitmeldung oder Fehlerbehebung. | SW-003 (gesperrt) |
+| FW-61 | Freigabe in zwei Schritten: steigende Flanke an `ESP_MOTION_RESET` setzt das Hardware-Latch, `ESP_MOTION_REQUEST` öffnet das Gate. Die Firmware prüft über `MOTION_ARMED_SENSE`, ob das Latch gesetzt ist. | Stromlaufplan Seite 9 |
+| FW-62 | Ein von der Hardware gelöschtes Latch wird nur nach bewusster Anforderung neu gesetzt, nie in einer Schleife. | MOT-001 (gesperrt) |
+| FW-63 | Nach der Freigabe wartet die Firmware, bis `MOTION_BUS_ADC` die Busspannung erreicht hat (Rampe nach A3: rund 47 ms), bevor sie „bereit" meldet. | E2a |
+
+### Fehler lesen, anzeigen, protokollieren
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-70 | Eingänge auswerten: `MAIN_FAULT_GPIO_N`, `MOTION_FLT_N`, `MOTION_TEMP_FLT_N`, `CHOP_FAULT_N`, `CHOP_ACTIVE_N`, `INA_ALERT_N`. | Stromlaufplan Seite 10 |
+| FW-71 | LED-Zustände ohne Linux anzeigen: OFF, BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN. | CTRL-004, Vertrag `customer-power-on` |
+| FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
+| FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen. Grenzwerte dafür sind offen (Bank nimmt höchstens 8,6 A auf, Impulsbelastbarkeit noch nicht nachgewiesen). | SIMULATION.md, offen |
+
+### Kommunikation und Service
+
+| Nr. | Anforderung | Quelle |
+|---|---|---|
+| FW-80 | CAN mit 1 Mbit/s, klassisches CAN; die PMU ist ein Teilnehmer neben zwölf Gelenkantrieben. Kennungen und Nachrichteninhalt sind offen. | COM-001 |
+| FW-81 | Service-Zugang über UART an J21. Flash- und Reset-Ablauf sind offen (GP-21). | Stromlaufplan Seite 10 |
+
+## 3. Was die Firmware über die Platine wissen muss
+
+### 3.1 Feste Hardware-Grenzen
+
+Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `reviews/2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md` und `REV_A_ASSUMPTIONS.md`.
+
+| Hardware-Schutz | Schwelle (Toleranz) | wirkt nach | Stand |
+|---|---|---|---|
+| Hauptschalter Unterspannung | 29,0 V (28,0–30,4 V) | rund 0,5 s | Verzögerung ab A3; heute rund 10 µs |
+| Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s | Filter ab A3; heute ungefiltert |
+| Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort | unverändert |
+| Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch | unverändert |
+| eFuses PC und 5 V, Überspannung | 46,1 V (45,0–47,2 V) | sofort | Änderung offen (Schritt 5) |
+| Bremschopper ein / aus | 43,0 V / 42,4 V | sofort | Änderung offen (Schritt 6) |
+| Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s | unverändert |
+| Hauptschalter Überstrom | 80 A (58–97 A) | 0,33–0,77 s | ab A3; heute 65 A |
+| Motion-Gate Kurzschluss | 86–115 A | Mikrosekunden | unverändert |
+| Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden | unverändert |
+| Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion | unverändert |
+| Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab | unverändert |
+| BMS des Akkus (Annahme A21) | 150 A für mindestens 1 s; 27,5 V; 50 A Dauerstrom | unbekannt | Händlerangabe |
+
+### 3.2 Anschlüsse des ESP32
+
+| Richtung | Signal | Pin | Bedeutung |
+|---|---|---|---|
+| Eingang | `BUTTON_INT_N` | IO21 | Taster |
+| Eingang, analog | `TEMP_MAIN_ADC`, `TEMP_MOTION_ADC`, `CHOP_TEMP_ADC` | IO1, IO2, IO4 | Temperaturen |
+| Eingang, analog | `MOTION_IMON_ADC` | IO5 | Motion-Strom |
+| Eingang, analog | `MOTION_BUS_ADC`, `SYS_BUS_ADC` | IO6, IO7 | Busspannungen |
+| Eingang | `MAIN_FAULT_GPIO_N` | IO35 | Hauptschalter meldet Fehler (low) |
+| Eingang | `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37 | Motion-Gate meldet Fehler bzw. Übertemperatur (low) |
+| Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
+| Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
+| Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
+| Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
+| Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
+| Ausgang | `ESP_MAIN_HOLD` | IO14 | Selbsthaltung |
+| Ausgang | `CAN_TX`, `CAN_STB` | IO17, IO41 | CAN |
+| Ausgang | `LED_DATA_3V3` | IO18 | LED-Streifen |
+| Bus | `I2C_SDA`, `I2C_SCL` | IO9, IO10 | INA228 |
+
+Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt und Hauptversorgung ein. Das Latch löscht sich selbst, sobald eine Bedingung fehlt (Fehler von Motion-Gate oder Chopper, Übertemperatur, Watchdog, Freigabekontakt J22). Einzelheiten: lesbarer Stromlaufplan, Seiten 9 und 10.
+
+### 3.3 Messbereiche
+
+- INA228: Shunt 0,5 mΩ, Bereich ±163,84 mV, also ±327,68 A.
+- Spannungsteiler der ADC-Eingänge: 1/23 mit Last.
+- Motion-Strom: rund 10,465 mV/A am ADC.
+- NTC-Fühler 10 kΩ, B = 3380; die Beta-Näherung ist bei hohen Temperaturen ungenau.
+
+## 4. Startwerte der Parameter
+
+| Parameter | Startwert | Quelle | Stand |
+|---|---|---|---|
+| Strom: Warnung | über 45 A für 1 s | SW-001 | vorläufig |
+| Strom: Stopp | über 50 A für 2 s | SW-001 | vorläufig |
+| Spannung: Warnung | unter 33,0 V für 10 s | SW-002 | vorläufig |
+| Spannung: Aufträge ablehnen | unter 31,5 V für 5 s | SW-002 | **zu klären**, muss über „Herunterfahren" liegen |
+| Spannung: Herunterfahren | unter 31,5 V für 5 s | E2d (bisher 30,5 V) | beschlossen als Startwert |
+| Spannung: Motion sperren bei Einbruch | offen | E2d | **zu klären** |
+| Überspannung: Motion stoppen | über 45,0 V | BEFUNDE GP-05 | offen bis Schritt 5 |
+| Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
+| Frist Linux-Start | 120 s | A16 | Vorschlag |
+| Frist Herunterfahren | 90 s | A16 | Vorschlag |
+| Quellwiderstand Akku und Leitung | 60–100 mΩ (Annahme) | BERECHNUNGEN, Abschnitt 8 | am Prototyp messen |
+
+## 5. Offene Punkte
+
+- Startwerte der Unterspannungsstufen neu ordnen (SW-002 in `requirements.yaml` danach anpassen).
+- Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
+- Überspannungsstufen der Software (FW-44), nach Schritt 5 und 6 der Entscheidungsrunde.
+- Grenzwerte für die Chopper-Überwachung (FW-73).
+- CAN-Kennungen und Nachrichten (FW-80).
+- Flash- und Reset-Ablauf (FW-81, GP-21).
+- Temperaturgrenzen und ihre Stufen.
+- Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
+
+## Änderungsverlauf
+
+| Datum | Änderung |
+|---|---|
+| 2026-12-06 | Angelegt. Grundsatz „Software zuerst, Hardware als Rückfallebene"; Anforderungen aus `requirements.yaml`, Annahmenliste, Stromlaufplan und den Entscheidungen E2a, E2c, E2d. |

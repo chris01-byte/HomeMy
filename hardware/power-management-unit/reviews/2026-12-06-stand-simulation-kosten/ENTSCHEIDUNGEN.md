@@ -2,6 +2,14 @@
 
 Fortlaufendes Protokoll. Jede Entscheidung legt fest, was in Revision A3 umgesetzt wird. **Umgesetzt ist davon noch nichts**; das KiCad-Projekt ist unverändert, alle Freigaben bleiben `false`. Die Befunde bleiben in `../2026-11-16-rev-a2-gegenpruefung/findings.json` offen, bis die Änderung in A3 nachgewiesen ist.
 
+## Grundsatz: Software schaltet zuerst, Hardware ist Rückfallebene — festgelegt 2026-12-06
+
+**Vorgabe des Projektinhabers:** Abschaltungen, deren Schwellen im Betrieb anpassbar sein sollen, übernimmt die Software des ESP32. Die Hardware bleibt als feste Rückfallebene dahinter und ist so tief und so langsam ausgelegt, dass sie im normalen Betrieb nie vor der Software eingreift.
+
+**Gilt nicht für:** Kurzschlussabschaltung (Mikrosekunden), Bremschopper (arbeitet ohne ESP32), Watchdog, Startfenster und Motion-Freigabe-Latch. Diese bleiben reine Hardware.
+
+**Folgen:** Die Anforderungen an die Firmware werden in `../../FIRMWARE_ANFORDERUNGEN.md` fortgeschrieben. Dauerhafte Fassung des Grundsatzes: `docs/decisions/2026-12-06-pmu-software-first-protection.md`. Bis die Firmware geschrieben und geprüft ist, schützt nur die Hardware.
+
 ## E1 Kupferschienen (GP-03) — entschieden 2026-12-06
 
 **Entscheidung:** Variante A. Alle Kupferschienen BB1–BB7 und alle Sternbrücken NB1–NB8 entfallen. Der Rückleiter `BATT_N` wird stattdessen im Layout verbreitert.
@@ -81,3 +89,26 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 - Für A3 zu prüfen: kürzeres Zeitglied des Motion-Gates (C10 kleiner als 33 µF auf demselben Bauplatz), damit es auch zeitlich vor dem Hauptschalter auslöst.
 
 **Rückfallweg:** R22 = 18,2 kΩ und R64 = 200 Ω bestücken und `overcurrent_trip_a` auf 65 zurücksetzen.
+
+### E2d Unterspannungsabschaltung (GP-15) — entschieden 2026-12-06
+
+**Entscheidung:** Nach dem Grundsatz oben übernimmt die Software die Unterspannungsabschaltung mit einstellbaren Schwellen. Die Hardware wird Rückfallebene:
+- Hauptschalter: C6 = 47 µF statt 1 nF, Verzögerung rund 0,5 s (τ = 9,909 kΩ × 47 µF = 0,47 s). Schwelle bleibt 29,03 V (27,97–30,41 V).
+- Motion-Gate (U5): neuer Filter von 0,1–0,2 s statt ungefiltert. Schwelle bleibt 29,31 V (27,89–30,73 V).
+- Software: alle Unterspannungsschwellen über 30,4 V; Startwert für das Herunterfahren 31,5 V statt 30,5 V.
+
+**Nicht gewählt:** C6 = 10 µF (0,1 s), unveränderte Hardware, Hardware ganz ohne Unterspannungsabschaltung.
+
+**Begründung:** Bei 60–100 mΩ Quell- und Leitungswiderstand sackt die Spannung bei 45 A um 2,7–4,5 V ab. Heute schaltet der Hauptschalter dann nach rund 10 µs alles ab. Mit 0,5 s bleibt der Software Zeit, zuerst Motion zu sperren. Die ursprüngliche Anforderung MAIN-003 (`hardware_uv_delay_s` 0,5) wird damit erfüllt und bleibt unverändert.
+
+**Bekannte Grenzen:**
+- 47 µF in Bauform 0805: Toleranz ±20 %; der Isolationswiderstand (mindestens rund 1 MΩ) hebt die Schwelle um bis zu 1 %. Bauteil in A3 auswählen und nachrechnen.
+- Die Schwellen von Hauptschalter und Motion-Gate überlappen mit ihren Toleranzen. In A3 prüfen, ob die Motion-Schwelle höher gelegt wird.
+- Beim Anstecken des Akkus dauert es rund 0,7 s, bis der Hauptschalter freigibt. Der Taster ist davon nicht betroffen (er wirkt über den EN-Eingang).
+
+**Folgen:**
+- Revision A3: C6 neuer Wert, gleicher Footprint; neuer Bestückplatz für den Filter an U5 (Layoutänderung).
+- Firmware: FW-40 bis FW-43 in `../../FIRMWARE_ANFORDERUNGEN.md`.
+- `requirements.yaml`, SW-002: wird angepasst, sobald die Startwerte aller Unterspannungsstufen geordnet sind (offener Punkt im Firmware-Dokument).
+
+**Rückfallweg:** C6 lässt sich am Prototyp tauschen (10 µF für 0,1 s, 1 nF für den heutigen Zustand); der Filter an U5 kann unbestückt bleiben.

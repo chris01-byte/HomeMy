@@ -135,6 +135,12 @@
       "files": [
         "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md"
       ]
+    },
+    "pmu-firmware": {
+      "when": "ESP32 firmware requirements for the PMU, software thresholds and parameters, what the firmware must know about fixed hardware limits and pins",
+      "files": [
+        "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md"
+      ]
     }
   }
 }
