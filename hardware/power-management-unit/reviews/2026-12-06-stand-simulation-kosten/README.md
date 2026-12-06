@@ -31,7 +31,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | Nr. | Frage | Befund | Warum sie Arbeit blockiert |
 |---|---|---|---|
 | E1 | Kupferschienen streichen oder behalten? **Entschieden 2026-12-06: alle Schienen und Brücken entfallen, `BATT_N` wird im Layout verbreitert** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
-| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: GP-04 (ASE-FETs, Gate-Kondensator), R259, 80 A Haupt-Überstrom und Unterspannung (Software zuerst, Hardware 0,5 s) festgelegt; eFuse- und Chopper-Schwellen sind offen** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
+| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: GP-04 (ASE-FETs, Gate-Kondensator), R259, 80 A Haupt-Überstrom, Unterspannung (Software zuerst, Hardware 0,5 s) und eFuse-Schwelle 49,4 V festgelegt; die Chopper-Schwellen sind offen** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
 | E3 | Abzweigschutz: Sicherungen oder eFuse-Kanäle je Abgang, oder dickere Leitungen? | GP-19 | berührt gesperrte Anforderungen TOP-005, MOT-005, LIFT-002; neue Bauteile |
 | E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
 | E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? | GP-07 | neue Bauteile |
@@ -45,7 +45,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | Nr. | Angabe | wofür |
 |---|---|---|
 | A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten | GP-04, Simulation |
-| A2 | PC-Wandler und 5-V-Wandler: Typ, maximale Eingangsspannung (mindestens 51 V nötig), Eingangskapazität | GP-05, eFuse-Rampe |
+| A2 | PC-Wandler und 5-V-Wandler: Typ und Eingangskapazität. Ein Wandler ist gekauft (55 V dauernd, 60 V Spitze, Angabe vom 2026-12-06); welcher es ist und sein Typ fehlen noch. Für den zweiten gilt: Eingang mindestens 55 V | GP-05, eFuse-Rampe |
 | A3 | Ladeschlussspannung des Ladegeräts (Typenschild oder Messung) | GP-17 |
 | A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-15, GP-16, Simulation |
 | A5 | Ungünstigster Bremsfall: welche Antriebe speisen gleichzeitig zurück, Robotermasse, Höchstgeschwindigkeit. Die Bank nimmt höchstens 8,6 A auf | GP-17, GP-18, Chopper-Simulation |

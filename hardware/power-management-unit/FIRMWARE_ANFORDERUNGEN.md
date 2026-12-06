@@ -65,7 +65,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-41 | Alle Unterspannungsschwellen liegen über 30,4 V (obere Toleranz der Hardware-Abschaltung) plus Messfehler. | E2d |
 | FW-42 | Bei einem Spannungseinbruch sperrt die Firmware Motion, bevor die Hardware-Latch des Motion-Gates anspricht (nach A3: 0,1–0,2 s Filter). Zielwert für die Reaktion: höchstens 50 ms. | E2d |
 | FW-43 | Die Firmware unterscheidet einen kurzen Einbruch durch Laststrom von einem leeren Akku. Sie nutzt dafür Spannung und Strom gemeinsam; der angenommene Quellwiderstand ist ein Parameter. | E2d |
-| FW-44 | Überspannung: Motion bei 45,0 V stoppen (Startwert). Abstand zu den Hardware-Schwellen wird in Schritt 5 der Entscheidungsrunde festgelegt. | BEFUNDE GP-05, offen |
+| FW-44 | Überspannung: Motion bei 45,0 V stoppen (Startwert). Die Hardware stoppt Motion bei 45,7–46,3 V selbst; steigt die Spannung schnell, kann sie vor der Software ansprechen. Die Firmware erkennt das am gelöschten Latch (`MOTION_ARMED_SENSE`, `CHOP_FAULT_N`) und protokolliert es. | CHOP-004, E2e |
 
 ### Strom
 
@@ -111,7 +111,7 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s | Filter ab A3; heute ungefiltert |
 | Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort | unverändert |
 | Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch | unverändert |
-| eFuses PC und 5 V, Überspannung | 46,1 V (45,0–47,2 V) | sofort | Änderung offen (Schritt 5) |
+| eFuses PC und 5 V, Überspannung | 49,4 V (48,3–50,6 V) | sofort | ab A3; heute 46,1 V (45,0–47,2 V) |
 | Bremschopper ein / aus | 43,0 V / 42,4 V | sofort | Änderung offen (Schritt 6) |
 | Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s | unverändert |
 | Hauptschalter Überstrom | 80 A (58–97 A) | 0,33–0,77 s | ab A3; heute 65 A |
@@ -160,7 +160,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 | Spannung: Aufträge ablehnen | unter 31,5 V für 5 s | SW-002 | **zu klären**, muss über „Herunterfahren" liegen |
 | Spannung: Herunterfahren | unter 31,5 V für 5 s | E2d (bisher 30,5 V) | beschlossen als Startwert |
 | Spannung: Motion sperren bei Einbruch | offen | E2d | **zu klären** |
-| Überspannung: Motion stoppen | über 45,0 V | BEFUNDE GP-05 | offen bis Schritt 5 |
+| Überspannung: Motion stoppen | über 45,0 V | CHOP-004 | vorläufig |
 | Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
 | Frist Linux-Start | 120 s | A16 | Vorschlag |
 | Frist Herunterfahren | 90 s | A16 | Vorschlag |
@@ -170,7 +170,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 - Startwerte der Unterspannungsstufen neu ordnen (SW-002 in `requirements.yaml` danach anpassen).
 - Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
-- Überspannungsstufen der Software (FW-44), nach Schritt 5 und 6 der Entscheidungsrunde.
+- Überspannungswarnung der Software, nach Schritt 6 der Entscheidungsrunde (Chopper-Schwellen).
 - Grenzwerte für die Chopper-Überwachung (FW-73).
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
@@ -181,4 +181,5 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | E2e: eFuse-Schwelle 49,4 V ab A3; FW-44 ergänzt. |
 | 2026-12-06 | Angelegt. Grundsatz „Software zuerst, Hardware als Rückfallebene"; Anforderungen aus `requirements.yaml`, Annahmenliste, Stromlaufplan und den Entscheidungen E2a, E2c, E2d. |

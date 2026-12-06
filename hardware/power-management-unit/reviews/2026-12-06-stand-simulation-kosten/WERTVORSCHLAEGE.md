@@ -1,6 +1,6 @@
 # Wertvorschläge zu den Befunden GP-04, GP-05, GP-14 bis GP-17
 
-Stand 2026-12-06. **Vorschläge, nicht im KiCad-Projekt umgesetzt.** Vom Projektinhaber angenommen sind bisher GP-04, GP-14 (R259) und GP-16 (80 A). Zu GP-15 wurde abweichend vom Vorschlag C6 = 47 µF (0,5 s) festgelegt; siehe [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Formeln und Toleranzansätze wie in `../2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md`. Alle Bauteile behalten ihren Footprint, außer dem neuen Gate-Kondensator zu GP-04.
+Stand 2026-12-06. **Vorschläge, nicht im KiCad-Projekt umgesetzt.** Vom Projektinhaber angenommen sind bisher GP-04, GP-05, GP-14 (R259) und GP-16 (80 A). Zu GP-15 wurde abweichend vom Vorschlag C6 = 47 µF (0,5 s) festgelegt; siehe [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Formeln und Toleranzansätze wie in `../2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md`. Alle Bauteile behalten ihren Footprint, außer dem neuen Gate-Kondensator zu GP-04.
 
 | Befund | Bauteil | heute | Vorschlag | Wirkung | Voraussetzung |
 |---|---|---|---|---|---|

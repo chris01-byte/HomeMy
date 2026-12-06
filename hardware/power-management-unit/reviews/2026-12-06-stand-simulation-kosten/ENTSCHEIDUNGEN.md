@@ -112,3 +112,20 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 - `requirements.yaml`, SW-002: wird angepasst, sobald die Startwerte aller Unterspannungsstufen geordnet sind (offener Punkt im Firmware-Dokument).
 
 **Rückfallweg:** C6 lässt sich am Prototyp tauschen (10 µF für 0,1 s, 1 nF für den heutigen Zustand); der Filter an U5 kann unbestückt bleiben.
+
+### E2e Überspannungsschwelle der eFuses (GP-05) — entschieden 2026-12-06
+
+**Entscheidung:** Variante A. R43 und R53 werden 402 kΩ (0,1 %) statt 374 kΩ. Die eFuses vor PC- und 5-V-Wandler trennen dann bei 49,44 V (48,3–50,6 V) statt 46,08 V und schalten bei 46,23 V (45,0–47,4 V) wieder ein.
+
+**Nicht gewählt:** unveränderte Schwelle.
+
+**Begründung:** Heute überlappt die eFuse-Schwelle (45,0–47,2 V) mit dem Software-Stopp (45,0 V) und dem Hardware-Motion-Stopp (45,7–46,3 V). Die eFuses können Rechner und Logik trennen, bevor Motion gestoppt ist. Neue Reihenfolge bei steigender Spannung: Chopper, Software-Stopp, Hardware-Motion-Stopp, erst dann eFuses.
+
+**Voraussetzung:** Die Wandler vertragen mindestens 51 V am Eingang. Kaufkriterium: mindestens 55 V. Angabe des Projektinhabers vom 2026-12-06: Ein Wandler ist bereits gekauft und verträgt 55 V dauernd und 60 V in der Spitze. Das passt zur oberen Toleranzgrenze von 50,6 V. Welcher Wandler das ist (PC oder 5 V) und sein Typ sind noch einzutragen; für den zweiten gilt das Kaufkriterium.
+
+**Hinweis zum Grundsatz:** Bei Überspannung kann die Spannung innerhalb von Millisekunden um ein Volt steigen. Die Software ist dann nicht immer vor dem Hardware-Motion-Stopp bei 46 V. Beide tun dasselbe (Motion sperren, Rechner läuft weiter).
+
+**Folgen für Revision A3:** Stückliste und Schaltplanwerte R43 und R53, gleicher Footprint. Firmware: FW-44.
+
+**Rückfallweg:** 374 kΩ bestücken; der Wert lässt sich am Prototyp tauschen.
+

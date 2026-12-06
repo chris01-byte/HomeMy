@@ -64,7 +64,8 @@
    "status": "offen",
    "fix": "R43/R53 auf 392-407 kOhm",
    "details": "BEFUNDE.md#gp-05",
-   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: R43/R53 = 402 kOhm, eFuse-Abschaltung 49,44 V; Wandler mit mindestens 55 V Eingang (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-06",
