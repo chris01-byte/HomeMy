@@ -38,5 +38,6 @@ None yet. The sensor, station and firmware do not exist.
 ## Risks and Rollback
 
 - The block is firmware only. If the firmware fails, the robot could leave the station while the charger is on; there is no cable to tear. A chopper stuck on after braking is limited by its hardware temperature shutdown.
-- Open: how the station detects 95 % while the robot is on and draws 25 to 65 W, which keeps the charger current from falling.
+- The station (in planning) ends charging at a voltage threshold. Because the robot draws 25 to 65 W while docked, the contact voltage depends on current; the 95 % threshold must be set by measurement, and a lower restart threshold is needed if the robot stays docked.
+- Proposed sensor: Pololu 5240 carrier with Allegro ACS71240KEXBLT-010B3 (3.3 V, ±10 A, 132 mV/A, 1.65 V zero point); not yet tested.
 - Rollback: charge only while switched off and fit R304 = 9.76 kΩ for 1 V higher chopper thresholds.

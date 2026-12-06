@@ -89,7 +89,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 ## Open Decisions
 
 - PMU cross-review findings GP-01 to GP-25: all component values are decided (2026-12-06); open are branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002), motion-stop architecture (GP-20) and layout/mechanics items. Log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
-- PMU inputs still missing: lift and 5 V converter selection, battery source impedance, worst-case regeneration current, and how the charging station detects 95 %.
+- PMU inputs still missing: lift and 5 V converter selection, battery source impedance and worst-case regeneration current.
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.

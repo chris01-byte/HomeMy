@@ -156,10 +156,23 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 - `requirements.yaml`: neuer Eintrag zur Ladeerkennung bei der Umsetzung.
 - Firmware: FW-90 bis FW-94 in `../../FIRMWARE_ANFORDERUNGEN.md`.
 
-**Noch zu klären:**
-- Wie erkennt die Station 95 %? Der Roboter ist beim Laden eingeschaltet und zieht 25–65 W aus dem Akku. Der Strom des Ladegeräts sinkt deshalb nicht unter den Verbrauch des Roboters; ein Ladegerät, das am Ende des Ladens auf kleinen Strom wartet, schaltet dann nicht ab.
-- Die Sperre betrifft alle Antriebe am gemeinsamen Motion-Gate: Fahrantrieb, Arme und Lift.
-- Sensortyp und Messbereich (nach dem Ladestrom der Station).
+**Ergänzungen des Projektinhabers (2026-12-06):**
+- Die Station ist in Planung. Sie misst die Spannung und beendet das Laden über eine Spannungsschwelle. Hinweis dazu: Der Roboter zieht beim Laden 25–65 W, die Spannung an den Kontakten hängt deshalb vom Strom ab. Die Schwelle für 95 % ist am echten Akku mit eingeschaltetem Roboter zu ermitteln. Bleibt der Roboter nach dem Laden angedockt, braucht die Station eine tiefere Schwelle zum Wiedereinschalten.
+- Die Sperre betrifft gewollt alle Antriebe am gemeinsamen Motion-Gate: Fahrantrieb, Arme und Lift.
+
+**Sensorvorschlag** (Datenblattwerte der Händlerseiten, nicht geprüft):
+
+| | Pololu 5240 (Allegro ACS71240KEXBLT-010B3) | Modul mit ACS712, 5 A |
+|---|---|---|
+| Versorgung | 3,0–3,6 V, passt direkt zur Platine | 5 V |
+| Messbereich, Empfindlichkeit | ±10 A, 132 mV/A | ±5 A, 185 mV/A |
+| Nullpunkt | 1,65 V | 2,5 V, bei 5 A bis 3,4 V: braucht einen Teiler vor dem ESP32 |
+| Preis | rund 5 $ | rund 2–6 € |
+| Bewertung | **empfohlen** | billiger; Baustein vom Hersteller nicht mehr für neue Entwicklungen empfohlen, Qualität der Module schwankt |
+
+Bei 2 A Ladestrom ändert sich der Ausgang des Pololu-Moduls um 0,26 V; das reicht für eine sichere Erkennung.
+
+**Eingang auf der Platine (A3):** Stecker mit 3,3 V (über Widerstand oder PTC begrenzt), Signal und Masse. Am Signal Serienwiderstand, Filterkondensator, ESD-Diode und ein Pull-down von etwa 100 kΩ: Ein abgezogenes Kabel liest dann 0 V statt der 1,65 V im Ruhezustand und wird als Fehler erkannt.
 
 **Rückfallweg:** Ohne Sensor bleibt das Laden nur im ausgeschalteten Zustand erlaubt; dann R304 = 9,76 kΩ nach E2f.
 

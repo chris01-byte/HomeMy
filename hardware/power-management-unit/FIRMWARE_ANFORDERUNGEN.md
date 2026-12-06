@@ -102,7 +102,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-90 | Der Ladestrom wird über den Hall-Sensor an IO8 gemessen. Liegt er länger als die Erkennungszeit über der Ladeschwelle, gilt der Zustand „Laden". | E10 |
 | FW-91 | Beim Wechsel in „Laden" meldet die Firmware das an Linux, damit die Fahrt kontrolliert endet, und sperrt danach Motion. Solange „Laden" gilt, setzt sie weder das Freigabe-Latch noch `ESP_MOTION_REQUEST`. | E10 |
 | FW-92 | Liegt der Ladestrom länger als die Freigabezeit unter der Ladeschwelle, endet „Laden" und die Sperre fällt weg. Das Ende des Ladens gibt Motion nicht selbst frei: Losfahren setzt wie sonst eine Anforderung der Ablaufsteuerung voraus. | E10, SW-003 |
-| FW-93 | Liegt das Sensorsignal außerhalb des gültigen Bereichs (Leitungsbruch, Kurzschluss, fehlende Versorgung), meldet die Firmware einen Fehler und sperrt Motion. | E10 |
+| FW-93 | Liegt das Sensorsignal außerhalb des gültigen Bereichs (Leitungsbruch, Kurzschluss, fehlende Versorgung), meldet die Firmware einen Fehler und sperrt Motion. Mit dem vorgeschlagenen Sensor liegt der Ruhewert bei 1,65 V; ein abgezogenes Kabel liest über den Pull-down 0 V. Der Nullpunkt wird kalibriert, wenn sicher nicht geladen wird. | E10 |
 | FW-94 | Der Ladestrom wird für die Ladezustandsschätzung mitgezählt, weil der INA228 ihn nicht sieht, und mit Zeitstempel protokolliert. | E10, MON-001 |
 
 ### Kommunikation und Service
@@ -176,7 +176,8 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 | Spannung: Motion sperren bei Einbruch | offen | E2d | **zu klären** |
 | Überspannung: Warnung | über 43,5 V | CHOP-004 | vorläufig |
 | Überspannung: Motion stoppen | über 45,0 V | CHOP-004 | vorläufig |
-| Laden: Ladeschwelle | 0,2 A | E10 | Vorschlag, vom Sensor abhängig |
+| Laden: Ladeschwelle | 0,3 A | E10 | Vorschlag für Pololu 5240 (132 mV/A, Nullpunkt 1,65 V) |
+| Laden: gültiger Signalbereich | 0,3–3,0 V | E10 | Vorschlag für Pololu 5240 |
 | Laden: Erkennungszeit | 0,5 s | E10 | Vorschlag |
 | Laden: Freigabezeit | 5 s | E10 | Vorschlag |
 | Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
@@ -189,7 +190,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Startwerte der Unterspannungsstufen neu ordnen (SW-002 in `requirements.yaml` danach anpassen).
 - Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
 - Grenzwerte für die Chopper-Überwachung (FW-73).
-- Ladeerkennung: Sensortyp, Messbereich und gültiger Signalbereich (FW-90, FW-93); LED-Anzeige für „Laden"; wie die Station 95 % erkennt, wenn der Roboter beim Laden Strom zieht.
+- Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
 - Temperaturgrenzen und ihre Stufen.
