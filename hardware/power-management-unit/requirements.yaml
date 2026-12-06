@@ -148,7 +148,7 @@ main_switch:
     hardware_uv_delay_s: 0.5
     restart_recovery_voltage_v: 32.0
     input_ov_trip_range_v: [44.0, 45.0]
-    overcurrent_trip_a: 65
+    overcurrent_trip_a: 80  # owner decision 2026-12-06 (GP-16), was 65; board A2 still implements 65 A until revision A3
     overcurrent_delay_s: 0.5
     short_circuit_trip_a: 120
 

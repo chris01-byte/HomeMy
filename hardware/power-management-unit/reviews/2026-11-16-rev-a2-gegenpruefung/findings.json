@@ -179,7 +179,8 @@
    "status": "offen",
    "fix": "Hauptschalter auf etwa 80 A, Motion-Zeitglied kürzer",
    "details": "BEFUNDE.md#gp-16",
-   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md"
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: Hauptschalter auf 80 A (R22 14,7 kOhm + R64 301 Ohm); kürzeres Motion-Zeitglied für A3 prüfen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-17",

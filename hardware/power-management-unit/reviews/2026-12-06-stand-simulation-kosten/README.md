@@ -31,7 +31,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | Nr. | Frage | Befund | Warum sie Arbeit blockiert |
 |---|---|---|---|
 | E1 | Kupferschienen streichen oder behalten? **Entschieden 2026-12-06: alle Schienen und Brücken entfallen, `BATT_N` wird im Layout verbreitert** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
-| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: GP-04 (ASE-FETs, Gate-Kondensator) und R259 angenommen; die übrigen Werte sind offen** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
+| E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: GP-04 (ASE-FETs, Gate-Kondensator), R259 und 80 A Haupt-Überstrom angenommen; die übrigen Werte sind offen** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
 | E3 | Abzweigschutz: Sicherungen oder eFuse-Kanäle je Abgang, oder dickere Leitungen? | GP-19 | berührt gesperrte Anforderungen TOP-005, MOT-005, LIFT-002; neue Bauteile |
 | E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
 | E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? | GP-07 | neue Bauteile |

@@ -61,3 +61,23 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 **Folgen für Revision A3:** Stückliste und Schaltplanwert, gleicher Footprint. Die übrigen Teilpunkte von GP-14 (ESD-Dioden, J22, eFuse-Statussignale) sind damit nicht entschieden.
 
 **Rückfallweg:** 100 kΩ bestücken.
+
+### E2c Überstrom des Hauptschalters (GP-16) — entschieden 2026-12-06
+
+**Entscheidung:** Variante A. Der Hauptschalter löst bei 80 A statt 65 A aus: R22 = 14,7 kΩ und R64 = 301 Ω (zusammen 15,0 kΩ, rechnerisch 79,8 A). Das Zeitglied bleibt bei rund 0,5 s.
+
+**Nicht gewählt:** B (Hauptschalter 65 A, Motion-Gate auf etwa 50 A), C (keine Änderung).
+
+**Begründung:** Heute überlappen die Auslösebereiche (Motion 57–64 A, Hauptschalter 54–76 A, ungünstigster Fall 48–80 A). Eine Überlast der Antriebe kann den Hauptschalter zuerst auslösen und nimmt dann Rechner und Logik mit. Mit 80 A liegt der Bereich bei 66–93 A (ungünstigster Fall 58–97 A) und bleibt unter der Kurzschlussschwelle des Hauptschalters (102–134 A) und unter der BMS-Referenz von 150 A.
+
+**Bekannte Grenzen:**
+- Zwischen 65 und 80 A fehlt der Hauptschalter als zweite Stufe hinter dem Motion-Gate. Dort wirken Kurzschlussabschaltung, Sicherung und die Software (SW-001); das BMS ist in diesem Bereich kein gesicherter Schutz.
+- Im ungünstigsten Toleranzfall (58 A) überlappt der Bereich weiterhin mit dem Motion-Gate (bis 64 A).
+- Der Strommessverstärker des LM74930 ist nur für 6–30 mV Messspannung spezifiziert; 80 A entsprechen 40 mV (heute 32,5 mV). Die wirkliche Schwelle wird am Prototyp gemessen (`REV_B_VALIDATION.md`, B07).
+
+**Folgen:**
+- `requirements.yaml`, MAIN-003: `overcurrent_trip_a` 65 → 80 (am 2026-12-06 geändert; die Platine A2 führt bis Revision A3 noch 65 A aus).
+- Revision A3: Stückliste und Schaltplanwerte R22 und R64, gleicher Footprint; `REQUIREMENTS_TRACEABILITY.md` und Annahme A04 anpassen.
+- Für A3 zu prüfen: kürzeres Zeitglied des Motion-Gates (C10 kleiner als 33 µF auf demselben Bauplatz), damit es auch zeitlich vor dem Hauptschalter auslöst.
+
+**Rückfallweg:** R22 = 18,2 kΩ und R64 = 200 Ω bestücken und `overcurrent_trip_a` auf 65 zurücksetzen.
