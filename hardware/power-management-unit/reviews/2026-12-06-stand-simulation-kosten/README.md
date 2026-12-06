@@ -6,7 +6,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 
 - **Platine:** Rev A2 (280 × 260 mm) ist im CAD vollständig, aber **nicht bestellbar**. Von 25 Befunden sind 22 offen, 2 teilweise und 1 erledigt. Seit der Gegenprüfung ist keine Zeile im KiCad-Projekt geändert.
 - **Geklärt seitdem:** Eingangskapazitäten der Antriebe gemessen, damit ist GP-04 technisch entschieden. Für fünf weitere Befunde liegen nachgerechnete Wertvorschläge vor. Es gibt einen lesbaren, gegen die Netzliste geprüften Stromlaufplan.
-- **Was die Arbeit aufhält:** neun Entscheidungen und fünf Angaben des Projektinhabers (Abschnitt 2). Erst danach lässt sich Revision A3 in einem Zug zeichnen.
+- **Was die Arbeit aufhält:** neun Entscheidungen und fünf Angaben des Projektinhabers (Abschnitt 2). Getroffene Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Erst danach lässt sich Revision A3 in einem Zug zeichnen.
 - **Simulation:** Der Bremschopper lässt sich jetzt in ngspice simulieren; ein erster Lauf bestätigt die Schwellen und zeigt die Grenze der Widerstandsbank bei 8,6 A. Das Motion-Gate geht nicht (Herstellermodell verschlüsselt), ist aber rechnerisch entschieden. Für die Wake-Logik ist eine Simulation auf Logikebene der richtige Weg. Details: [SIMULATION.md](SIMULATION.md).
 - **Kosten:** 5 Leerplatinen bei PCBWay rund 620 € einschließlich Einfuhrumsatzsteuer; mit zwei SMD-bestückten Platinen rund 1 480 €. Details: [KOSTEN_PCBWAY.md](KOSTEN_PCBWAY.md).
 
@@ -30,7 +30,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 
 | Nr. | Frage | Befund | Warum sie Arbeit blockiert |
 |---|---|---|---|
-| E1 | Kupferschienen BB1–BB6 und NB1–NB8 streichen oder behalten? | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
+| E1 | Kupferschienen streichen oder behalten? **Entschieden 2026-12-06: alle Schienen und Brücken entfallen, `BATT_N` wird im Layout verbreitert** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
 | E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? | GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
 | E3 | Abzweigschutz: Sicherungen oder eFuse-Kanäle je Abgang, oder dickere Leitungen? | GP-19 | berührt gesperrte Anforderungen TOP-005, MOT-005, LIFT-002; neue Bauteile |
 | E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
@@ -97,6 +97,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 | Datei | Inhalt |
 |---|---|
 | `README.md` | diese Bestandsaufnahme |
+| `ENTSCHEIDUNGEN.md` | Protokoll der getroffenen Entscheidungen |
 | `WERTVORSCHLAEGE.md` | vorgeschlagene Bauteilwerte mit Rechenweg |
 | `SIMULATION.md` | was simuliert werden kann, womit, und was dafür fehlt |
 | `KOSTEN_PCBWAY.md` | Preisabfrage und Kostenschätzung |

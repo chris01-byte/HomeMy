@@ -86,7 +86,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Open Decisions
 
-- PMU cross-review findings GP-01 to GP-25 (2026-11-16), in particular branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002), motion-stop architecture (GP-20) and whether the bolted busbars are dropped (GP-03). The full decision list is in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md`.
+- PMU cross-review findings GP-01 to GP-25 (2026-11-16), in particular branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002) and motion-stop architecture (GP-20). Decided on 2026-12-06: all bolted busbars and star bridges are dropped in revision A3 and the `BATT_N` return is widened in copper instead (GP-03). The full decision list and the decision log (`ENTSCHEIDUNGEN.md`) are in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md`.
 - PMU inputs still missing: lift, PC and 5 V converter selection (input voltage rating at least 51 V for the GP-05 proposal, lift input capacitance preferably at most 2200 µF), charger end voltage, battery source impedance, and the worst-case regeneration current (the brake bank absorbs at most 8.6 A at 43 V).
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.

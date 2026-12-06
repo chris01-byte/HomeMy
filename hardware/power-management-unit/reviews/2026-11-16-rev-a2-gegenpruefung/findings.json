@@ -35,7 +35,8 @@
    "verified_by": "Teilprüfung + Stichprobe",
    "status": "offen",
    "fix": "BB1-BB6 und NB1-NB8 streichen, BATT_N-Korridor öffnen",
-   "details": "BEFUNDE.md#gp-03"
+   "details": "BEFUNDE.md#gp-03",
+   "decision": "2026-12-06: alle Schienen BB1-BB7 und Brücken NB1-NB8 entfallen, BATT_N wird im Layout verbreitert; Umsetzung in Revision A3 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-04",
@@ -122,7 +123,8 @@
    "verified_by": "Teilprüfung + Stichprobe",
    "status": "offen",
    "fix": "Rückleiter verbreitern und durchgängig führen",
-   "details": "BEFUNDE.md#gp-11"
+   "details": "BEFUNDE.md#gp-11",
+   "decision": "2026-12-06: Abhilfe wird mit E1 in Revision A3 umgesetzt (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-12",
