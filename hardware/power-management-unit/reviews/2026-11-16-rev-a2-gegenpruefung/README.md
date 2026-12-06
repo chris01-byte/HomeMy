@@ -62,8 +62,8 @@ ERC, DRC und Schaltplanparität je 0 Befunde (auch mit neu gefüllten Zonen); Pi
 | `findings.json` | Befundliste zum Nachverfolgen (Status je Befund) |
 | `teilberichte/` | Wortlaut der drei Teilprüfungen: Footprints, Nachweise und Fertigungsdaten, Mechanik (englisch) |
 | `werkzeuge/` | Lauffähige Prüfskripte und die Skripte der Teilprüfungen |
-| `daten/` | Ergebnisse der Läufe vom 2026-11-16: native Prüfungen, Abstands- und Leistungspfad-Experiment, PCB-Geometrie, Simulation, Netzliste je Blatt, Lagenbilder |
+| `daten/` | Ergebnisse der Läufe vom 2026-11-16: native Prüfungen, Abstands- und Leistungspfad-Experiment, PCB-Geometrie, Simulation, Netzliste je Blatt, Lagenbilder; dazu `messungen/` (Eingangskapazitäten der Antriebe, 2026-12-06) und die Einschaltrechnungen damit |
 
 ## Grenzen
 
-Keine Messungen. Batterie-Innenwiderstand, Zuleitungsinduktivität und Antriebskapazität sind Annahmen. SOA-Werte sind aus Diagrammen abgelesen. Die Teilprüfungen sind in den Kernaussagen nachgeprüft, nicht in jedem Einzelwert.
+Gemessen sind bisher nur die Eingangskapazitäten der Antriebe (RobStride 00, RobStride 02, ESS23; `daten/messungen/`). Batterie-Innenwiderstand, Zuleitungsinduktivität und die Eingangskapazität des noch nicht ausgewählten Lift-Wandlers sind Annahmen. SOA-Werte sind aus Diagrammen abgelesen. Die Teilprüfungen sind in den Kernaussagen nachgeprüft, nicht in jedem Einzelwert.

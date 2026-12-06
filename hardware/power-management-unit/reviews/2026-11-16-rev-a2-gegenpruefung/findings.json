@@ -43,12 +43,13 @@
    "severity": "hoch",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen – bestätigt durch Messung 2026-12-06: 3516 uF gesamt (RS00 72 uF, RS02 286 uF je Stueck), SOA heutiger FET 1,53-fach ueberschritten; ESS23 und Lift-Wandler noch nicht gemessen",
+   "status": "offen – bestätigt durch Messung 2026-12-06: 3921 uF gesamt ohne Lift-Wandler (RS00 72 uF, RS02 286 uF, ESS23 202 uF je Stueck), SOA heutiger FET 1,68-fach ueberschritten; Lift-Wandler noch nicht ausgewaehlt (als Spanne bis 4,7 mF gerechnet)",
    "fix": "Q7-Q10 als PSMN1R0-100ASE und Bestueckplatz Gate-Kondensator 47 nF/100 V + 10 Ohm (Layoutaenderung)",
    "details": "BEFUNDE.md#gp-04",
    "measurements": [
     "daten/messungen/2026-12-06-robstride00-eingangskapazitaet.md",
-    "daten/messungen/2026-12-06-robstride02-eingangskapazitaet.md"
+    "daten/messungen/2026-12-06-robstride02-eingangskapazitaet.md",
+    "daten/messungen/2026-12-06-ess23-eingangskapazitaet.md"
    ]
   },
   {
