@@ -762,8 +762,8 @@ def verify(pages, assignment=None, complete=False):
         for pg in pages:
             for c in pg.comps.values():
                 for p in c.pins.values():
-                    for n in p.nums:
-                        drawn_pins[p.net].add((c.ref, n))
+                    for n in p.nums:   # zusammengefasste offene Pins haben je ein eigenes unconnected-Netz
+                        drawn_pins[nl["pins"][c.ref][n][0]].add((c.ref, n))
         for net, members in nl["nets"].items():
             missing = members - drawn_pins.get(net, set())
             if missing:

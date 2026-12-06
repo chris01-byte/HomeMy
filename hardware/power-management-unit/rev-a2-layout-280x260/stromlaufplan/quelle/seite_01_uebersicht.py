@@ -79,6 +79,6 @@ def draw(p):
            "• Rote, dicke Linie: Hochstrompfad. Punkt: Verbindung. Kreuzende Linien ohne Punkt sind NICHT verbunden.\n"
            "• Fahne mit Netzname (z. B. „SYS_BUS_P → 3,6“): verbunden mit allen gleichnamigen Fahnen; die Zahlen nennen die Seiten.\n"
            "• Massesymbol mit Name: BATT_N (Leistungsmasse), LOGIC_GND (Logik), CHOP_GND (Chopper-Analogteil) u. a. sind\n"
-           "  getrennte Netze und treffen sich nur am Sternpunkt (Seite 13). Rotes Kreuz: Anschluss bewusst offen. Grau: nicht bestückt.\n"
+           "\u00a0\u00a0getrennte Netze und treffen sich nur am Sternpunkt (Seite 13). Rotes Kreuz: Anschluss bewusst offen. Grau: nicht bestückt.\n"
            "• IC-Kästen zeigen Funktion und Pinnummern, nicht die Gehäuseanordnung. Jede Verbindung ist automatisch gegen die\n"
-           "  KiCad-Netzliste geprüft (pruefbericht.json); maßgeblich bleibt das KiCad-Projekt.", 1.55, color="#222")
+           "\u00a0\u00a0KiCad-Netzliste geprüft (pruefbericht.json); maßgeblich bleibt das KiCad-Projekt.", 1.55, color="#222")

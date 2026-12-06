@@ -141,7 +141,7 @@ def draw(p):
     u27 = p.ic("U27", 112, 24, w=12, left=["D", None, "CLK"], right=[None, "Q", None, "Q_N"],
                top=["PRE_N", None, None, None, "VCC"], bottom=["CLR_N", None, None, None, "GND"],
                text="SN74LVC1G74 · D-Flipflop")
-    lab_at(u27, 113, 17.4)
+    lab_at(u27, 111.5, 17.4)
     # D, PRE_N, VCC fest an V3V3
     p.wire(u27["D"], (108, 26), (108, 20), (104, 20))
     p.wire((108, 20), (114, 20), (122, 20))
@@ -173,19 +173,19 @@ def draw(p):
     p.label(r240["2"], "MOTION_ARMED_SENSE", "down")
     sig(p, 128.6, 30.2, "MOTION_ARMED")
     dec(p, u54, "C228")
-    r237 = p.add("R237", "R", 147, 28, rot=90, lab="left")
+    r237 = p.add("R237", "R", 148, 28, rot=90, lab="right")
     p.gnd(r237["2"], GND)
-    tp21 = p.add("TP21", "TP", 150, 26, rot=180, lab="right", text="")
-    p.wire(u54["Y"], (147, 26), (150, 26), (152, 26))
-    p.wire((147, 26), r237["1"])
-    p.label((152, 26), "MOTION_GATE_EN", "right")
+    tp21 = p.add("TP21", "TP", 151, 26, rot=180, lab="right", text="")
+    p.wire(u54["Y"], (148, 26), (151, 26), (153, 26))
+    p.wire((148, 26), r237["1"])
+    p.label((153, 26), "MOTION_GATE_EN", "right")
     r234 = p.add("R234", "R", 128, 12, rot=90, lab="left")
     p.gnd(r234["2"], GND)
     _ = (tp21, r234, c243)
 
     # ================================================================ Funktion
-    p.note(84, 62, "Funktion", 2.0, bold=True, color="#111")
-    p.note(84, 65, "U27 ist das Motion-Freigabe-Latch (Versorgung V3V3). D und PRE_N liegen fest auf high;\n"
+    p.note(86, 66, "Funktion", 2.0, bold=True, color="#111")
+    p.note(86, 69, "U27 ist das Motion-Freigabe-Latch (Versorgung V3V3). D und PRE_N liegen fest auf high;\n"
                    "nur eine steigende Flanke an ESP_MOTION_RESET setzt MOTION_ARMED, und nur solange\n"
                    "MOTION_CLEAR_N high ist. U28, U29 und U50 löschen das Latch asynchron, sobald eine\n"
                    "Bedingung fehlt:\n"

@@ -4,7 +4,7 @@
 
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`, Schaltplan mit 15 Unterblättern, vierlagige Leiterplatte 70/35/35/70 µm, 425 Footprints.
 - PCB-SHA-256: `2742638d03b884b8b6ac7bf7064ef98b2bd6c5a95377b7617b72999eb2e83bc2`.
-- Stromlaufplan als PDF mit Lesehilfe: [stromlaufplan/](stromlaufplan/README.md).
+- Stromlaufplan: lesbare Fassung mit gezeichneten Verbindungen, nach Baugruppen geordnet und gegen die Netzliste geprüft: [HomeMy_PMU_RevA2_Stromlaufplan_lesbar.pdf](stromlaufplan/HomeMy_PMU_RevA2_Stromlaufplan_lesbar.pdf) (13 Seiten A3); KiCad-Export und Anleitung in [stromlaufplan/](stromlaufplan/README.md).
 - Stückliste und Fertigungsentwurf: `manufacturing/` (Entwurf, siehe [DRAFT_NOT_RELEASED.md](manufacturing/DRAFT_NOT_RELEASED.md)).
 - Abschlussbericht des Layouts: [FINAL_REPORT.md](FINAL_REPORT.md).
 - Schaltungsauslegung, Berechnungen und Datenblätter: [`../rev-a/`](../rev-a/README.md).

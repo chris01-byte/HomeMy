@@ -1,0 +1,12 @@
+{
+ "fehler": [],
+ "warnungen": [],
+ "statistik": {
+  "seiten": 13,
+  "bauteile": 421,
+  "netze_mit_namen": 60
+ },
+ "vollstaendig": true,
+ "schaltplan_sha256_12": "570566d114f9",
+ "datum": "2026-12-06"
+}

@@ -142,15 +142,15 @@ def draw(p):
     p.gnd(u19["GND"], GND)
     dec(p, u19, "C214")
 
-    u18 = p.ic("U18", 88, 80, w=12, left=[None, "D", "CLK"], right=[None, "Q", None, "Q_N"],
+    u18 = p.ic("U18", 86, 80, w=12, left=[None, "D", "CLK"], right=[None, "Q", None, "Q_N"],
                top=["PRE_N", None, None, None, "VCC"], bottom=["GND", None, None, None, "CLR_N"],
                text="SN74LVC1G74 · D-Flipflop")
-    lab_at(u18, 87.4 - _tw("SN74LVC1G74 · D-Flipflop"), 79.6)
-    p.wire(u19["1Y"], (90, 68), u18["PRE_N"])
-    sig(p, 90.6, 72.5, "BUTTON_ARM_SET_N")
-    p.wire(u18["D"], (84, 84), (84, 86), (84, 88))
-    p.wire(u18["CLK"], (84, 86))
-    p.gnd((84, 88), GND)
+    lab_at(u18, 85.4 - _tw("SN74LVC1G74 · D-Flipflop"), 79.6)
+    p.wire(u19["1Y"], u18["PRE_N"])
+    sig(p, 88.6, 72.5, "BUTTON_ARM_SET_N")
+    p.wire(u18["D"], (82, 84), (82, 86), (82, 88))
+    p.wire(u18["CLK"], (82, 86))
+    p.gnd((82, 88), GND)
     p.label(u18["CLR_N"], "AON_RESET_N", "down")
     p.gnd(u18["GND"], GND)
     p.nc(u18["Q_N"])
