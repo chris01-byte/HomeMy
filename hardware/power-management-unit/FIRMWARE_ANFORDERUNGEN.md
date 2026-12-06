@@ -55,6 +55,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-30 | Akkuspannung und Akkustrom über den INA228 (I²C) lesen; `INA_ALERT_N` auswerten. | MON-001 |
 | FW-31 | `SYS_BUS_ADC` und `MOTION_BUS_ADC` (Teiler 1/23), `MOTION_IMON_ADC` (rund 10,465 mV/A) und die Temperaturen `TEMP_MAIN_ADC`, `TEMP_MOTION_ADC`, `CHOP_TEMP_ADC` lesen. | A17 |
 | FW-32 | Kalibrierwerte für Spannung, Strom und Temperatur sind Parameter (FW-01). | A17 |
+| FW-34 | `SYS_BUS_ADC` und `MOTION_BUS_ADC` werden im Betrieb gegen die Busspannung des INA228 kalibriert (Motion an, kein Bremsen, kleiner Strom; dann sind beide Busse praktisch gleich der Akkuspannung). Ziel: Fehler höchstens ±0,2 V bei 45 V. Unkalibriert liegt allein der Teiler bei etwa ±2 % (±0,9 V). Der INA228 misst nur die Akkuseite und sieht das Bremsen nicht. | Teiler 1 %, Schritt 6 |
 | FW-33 | Messrate und Filter so wählen, dass die Reaktionszeiten aus FW-42 und FW-51 eingehalten werden. | Grundsatz |
 
 ### Spannung
@@ -172,6 +173,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
 - Überspannungswarnung der Software, nach Schritt 6 der Entscheidungsrunde (Chopper-Schwellen).
 - Grenzwerte für die Chopper-Überwachung (FW-73).
+- Laden im eingeschalteten Zustand: Die Platine erkennt das Ladegerät nicht, weil der Ladestrom über den getrennten Ladeanschluss des Akkus fließt und nicht über den Shunt. Soll Motion beim Laden gesperrt werden, braucht es einen Eingang für die Spannung an der Ladebuchse (Entscheidung E10).
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
 - Temperaturgrenzen und ihre Stufen.
@@ -181,5 +183,6 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | FW-34 (Kalibrierung der Busspannung) und offener Punkt Ladeerkennung ergänzt. |
 | 2026-12-06 | E2e: eFuse-Schwelle 49,4 V ab A3; FW-44 ergänzt. |
 | 2026-12-06 | Angelegt. Grundsatz „Software zuerst, Hardware als Rückfallebene"; Anforderungen aus `requirements.yaml`, Annahmenliste, Stromlaufplan und den Entscheidungen E2a, E2c, E2d. |

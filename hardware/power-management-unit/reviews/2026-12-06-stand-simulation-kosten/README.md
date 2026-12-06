@@ -39,16 +39,27 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen | GP-13 | Platinenumriss, Gehäuse |
 | E8 | Schutzlack für die bestückte Platine: ja oder nein? | GP-08 | bestimmt die nötigen Abstände |
 | E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? | GP-25 | nur auf ausdrücklichen Wunsch |
+| E10 | Laden im eingeschalteten Zustand (beim Kunden möglich): Ladegerät erkennen und Motion sperren? | neu 2026-12-06 | neuer Eingang auf der Platine (Ladebuchse), Firmware |
 
 ### 2.2 Angaben und Messungen
 
 | Nr. | Angabe | wofür |
 |---|---|---|
 | A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten | GP-04, Simulation |
-| A2 | PC-Wandler und 5-V-Wandler: Typ und Eingangskapazität. Ein Wandler ist gekauft (55 V dauernd, 60 V Spitze, Angabe vom 2026-12-06); welcher es ist und sein Typ fehlen noch. Für den zweiten gilt: Eingang mindestens 55 V | GP-05, eFuse-Rampe |
+| A2 | PC-Wandler: gekauft (verstellbarer Abwärtswandler 8–55 V, laut Projektinhaber 55 V dauernd, 60 V Spitze); Typ und Eingangskapazität eintragen. 5-V-Wandler: noch nicht gekauft, Kaufkriterien unten | GP-05, eFuse-Rampe |
 | A3 | Ladeschlussspannung des Ladegeräts (Typenschild oder Messung) | GP-17 |
 | A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-15, GP-16, Simulation |
 | A5 | Ungünstigster Bremsfall: welche Antriebe speisen gleichzeitig zurück, Robotermasse, Höchstgeschwindigkeit. Die Bank nimmt höchstens 8,6 A auf | GP-17, GP-18, Chopper-Simulation |
+
+**Kaufkriterien für den 5-V-Wandler** (aus LOGIC-001, Annahme A15 und Entscheidung E2e):
+- Eingang: Betrieb von 25 bis 43 V; verträgt mindestens 55 V, weil die eFuse erst bei bis zu 50,6 V trennt. Weitbereich 18–75 V ist ideal.
+- Ausgang: 5,0 V, im Betrieb 4,75–5,25 V, auch beim Einschalten nie über 5,5 V (Grenze des 3,3-V-Reglers U12 und des LED-Streifens).
+- Strom: mindestens 5 A dauernd, nicht nur als Spitze.
+- Eigener Kurzschluss- und Übertemperaturschutz; die Software begrenzt den Strom nicht.
+- Startet in deutlich unter 0,5 s, weil der ESP32 die Selbsthaltung nach spätestens 4,7 s übernehmen muss.
+- Galvanische Trennung nicht nötig, aber zulässig: Die Platine verbindet Ausgangsminus und Akkuminus am Sternpunkt.
+- Eingangsstrom bei 27,5 V und Volllast rund 1,1–1,3 A, unter der Grenze der eFuse U4 (rund 2 A).
+- Kandidat (Datenblattwerte, nicht geprüft): Mean Well DDR-30L-5, 18–75 V Eingang, 5 V / 6 A ab 24 V Eingang, Hutschiene, Schraubklemmen.
 
 Der Akku ist laut `CURRENT_STATE.md` nicht für Rückspeisung freigegeben. Die Bremswiderstände brauchen vor einer Freigabe einen Nachweis über 500 J Impulsbelastbarkeit.
 
