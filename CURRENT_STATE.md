@@ -59,7 +59,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Next Safe Step
 
-1. Finish the owner decisions on the cross-review findings (open: GP-19 branch protection, GP-20 motion-stop architecture, layout and mechanics items) using the list and log in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/`. No decision is applied to the board yet.
+1. Finish the owner decisions on the cross-review findings (open: GP-20 motion-stop architecture, layout and mechanics items) using the list and log in `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/`. No decision is applied to the board yet.
 2. Apply the accepted changes in one KiCad revision of the A2 board; then rerun native ERC/DRC/parity and the review scripts in `reviews/2026-11-16-rev-a2-gegenpruefung/werkzeuge` and compare with the archived data.
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
@@ -88,7 +88,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Open Decisions
 
-- PMU cross-review findings GP-01 to GP-25: all component values are decided (2026-12-06); open are branch conductor protection (GP-19, touches locked TOP-005/MOT-005/LIFT-002), motion-stop architecture (GP-20) and layout/mechanics items. Log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
+- PMU cross-review findings GP-01 to GP-25: all component values are decided (2026-12-06); GP-19 kept as is (no branch fuses, risk accepted, firmware idle-current check); open are motion-stop architecture (GP-20) and layout/mechanics items. Log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
 - PMU inputs still missing: lift and 5 V converter selection, battery source impedance and worst-case regeneration current.
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.

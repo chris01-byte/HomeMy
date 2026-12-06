@@ -215,7 +215,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Abzweigsicherungen oder eFuse-Kanäle",
-   "details": "BEFUNDE.md#gp-19"
+   "details": "BEFUNDE.md#gp-19",
+   "decision": "2026-12-06: keine Änderung (Variante D); TOP-005, MOT-005, LIFT-002 bleiben; Restrisiko schleichender Leitungsfehler unter 50 A vom Projektinhaber getragen; Ruhestromprüfung FW-52; vor Kundeneinsatz neu bewerten (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-20",

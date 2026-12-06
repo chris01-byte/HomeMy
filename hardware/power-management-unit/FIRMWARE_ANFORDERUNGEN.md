@@ -74,6 +74,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 |---|---|---|
 | FW-50 | Warnung über 45 A nach 1 s, Stopp über 50 A nach 2 s (Startwerte). Das hält den Dauerstrom des BMS (50 A) ein. | SW-001 |
 | FW-51 | Der Software-Stopp wirkt, bevor das Motion-Gate bei 57–64 A nach 0,35–0,68 s auslöst. | Grundsatz |
+| FW-52 | Ruhestromprüfung: Ist Motion eingeschaltet, aber keine Bewegung angefordert, und liegt der Motion-Strom (`MOTION_IMON_ADC`) länger als die Prüfzeit über der Ruhestromschwelle, sperrt die Firmware Motion und meldet einen Fehler. Die Schwelle liegt über dem gemessenen Haltestrom im Stillstand und möglichst unter der Belastbarkeit der dünnsten Leitung (Lift-Wandler, 1,0 mm², rund 13 A). Die Abgänge haben keine eigenen Sicherungen (E3); diese Prüfung ist der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A, und sie wirkt nur im Stillstand. | E3 (GP-19) |
 
 ### Motion-Freigabe
 
@@ -170,6 +171,8 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 |---|---|---|---|
 | Strom: Warnung | über 45 A für 1 s | SW-001 | vorläufig |
 | Strom: Stopp | über 50 A für 2 s | SW-001 | vorläufig |
+| Strom: Ruhestromschwelle (FW-52) | offen | E3 | **zu messen:** Haltestrom von Armen, Fahrantrieb und Lift im Stillstand |
+| Strom: Prüfzeit Ruhestrom (FW-52) | 2 s | E3 | Vorschlag |
 | Spannung: Warnung | unter 33,0 V für 10 s | SW-002 | vorläufig |
 | Spannung: Aufträge ablehnen | unter 31,5 V für 5 s | SW-002 | **zu klären**, muss über „Herunterfahren" liegen |
 | Spannung: Herunterfahren | unter 31,5 V für 5 s | E2d (bisher 30,5 V) | beschlossen als Startwert |
@@ -190,6 +193,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Startwerte der Unterspannungsstufen neu ordnen (SW-002 in `requirements.yaml` danach anpassen).
 - Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
 - Grenzwerte für die Chopper-Überwachung (FW-73).
+- Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Festlegen, woher die Firmware weiß, dass keine Bewegung angefordert ist (Lebenszeichen von Linux oder Status der Antriebe über CAN). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
@@ -200,6 +204,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | E3: keine Sicherungen in den Abgängen; Ruhestromprüfung FW-52 ergänzt. |
 | 2026-12-06 | E2f und E10: Chopper-Schwellen unverändert; Abschnitt „Laden" (FW-90 bis FW-94) mit Hall-Sensor an IO8. |
 | 2026-12-06 | FW-34 (Kalibrierung der Busspannung) und offener Punkt Ladeerkennung ergänzt. |
 | 2026-12-06 | E2e: eFuse-Schwelle 49,4 V ab A3; FW-44 ergänzt. |

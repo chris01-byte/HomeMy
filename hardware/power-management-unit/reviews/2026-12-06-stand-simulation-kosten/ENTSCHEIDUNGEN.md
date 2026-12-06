@@ -141,6 +141,23 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Rückfallweg:** R304 = 9,76 kΩ bestücken (ein 43,99 V, aus 43,39 V; Rechnung und Simulation in `WERTVORSCHLAEGE.md` und `SIMULATION.md`).
 
+## E3 Absicherung der Abgänge (GP-19) — entschieden 2026-12-06
+
+**Entscheidung:** Variante D, keine Änderung. In den Abgängen gibt es weiterhin weder Schmelzsicherungen noch eFuse-Kanäle. TOP-005, MOT-005 und LIFT-002 bleiben unverändert und gesperrt. Alle Abgänge hinter dem Motion-Gate sind nur gemeinsam geschützt.
+
+**Nicht gewählt:** A (Flachsicherungen je Abgang: Arme 30 A, Fahrantrieb 15 A, Lift-Wandler 10 A, dazu je Gelenk im Armkabelbaum), B (elektronischer Schalter je Abgang), C (alle Leitungen für 64 A, also 10–16 mm²).
+
+**Schutz, der bleibt:**
+- Kurzschluss: Motion-Gate ab 86–115 A in Mikrosekunden.
+- Überlast: Software-Stopp über 50 A nach 2 s (SW-001, FW-50); Motion-Gate ab 57–64 A nach 0,35–0,68 s.
+- Fehlerstrom im Stillstand: neue Ruhestromprüfung der Firmware (FW-52).
+
+**Restrisiko, vom Projektinhaber getragen:** Ein schleichender Fehler in einem Abgang, etwa durchgescheuerte Isolation, wird während einer Bewegung nicht begrenzt, solange sein Strom unter 50 A bleibt. Die Leitungen vertragen dauerhaft etwa (Richtwerte, warm verlegt): Lift-Wandler 1,0 mm² rund 13 A, Fahrantrieb 1,5 mm² rund 17 A, Gelenkzuleitungen 1–2,5 mm² 13–23 A, Arme 4 mm² rund 30 A. Im beaufsichtigten Prototyp ist das ein kleines Risiko, beim Kunden ein Brandrisiko. GP-19 bleibt deshalb in `findings.json` offen und ist vor einer Freigabe für den Kundeneinsatz neu zu bewerten.
+
+**Teilpunkt Akkuleitung:** nicht Teil dieser Entscheidung. Die Isolationsart der Kabel ist in der externen Stückliste noch nicht festgelegt (`EXT_CABLES`). Empfehlung: Silikonkabel 6 mm², weil PVC-Kabel dieser Stärke warm verlegt nur rund 40 A verträgt, die Akkusicherung aber 60 A hat.
+
+**Rückfallweg:** Variante A lässt sich jederzeit ohne Änderung der Platine nachrüsten: Sicherungshalter in den Kabelbaum der Abgänge, dazu TOP-005 und LIFT-002 ändern.
+
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
 **Entscheidung des Projektinhabers:**
