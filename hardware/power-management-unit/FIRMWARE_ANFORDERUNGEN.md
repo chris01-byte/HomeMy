@@ -85,6 +85,8 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-62 | Ein von der Hardware gelöschtes Latch wird nur nach bewusster Anforderung neu gesetzt, nie in einer Schleife. | MOT-001 (gesperrt) |
 | FW-63 | Nach der Freigabe wartet die Firmware, bis `MOTION_BUS_ADC` die Busspannung erreicht hat (Rampe nach A3: rund 47 ms), bevor sie „bereit" meldet. | E2a |
 | FW-64 | Geplantes Sperren (Herunterfahren, Laden, Unterspannungsstufe „Motion sperren"): Die Firmware fordert von Linux die Ablageposition der Arme an und sperrt Motion, sobald Linux die Ablage meldet, spätestens nach der Höchstzeit. Alle anderen Stopps sperren sofort; dabei fallen die Arme. | E4a |
+| FW-65 | Prüfung des Motion-Schalters vor jeder Freigabe und nach jedem Stopp: Bei gesperrtem Gate muss `MOTION_BUS_ADC` innerhalb der Prüfzeit um mindestens die Prüfschwelle unter die Akkuspannung fallen. Bleibt die Spannung knapp darunter (Durchlassspannung der Dioden in Q9/Q10, rund 0,5–0,8 V), gilt der Motion-Schalter als defekt. | E4b (GP-20) |
+| FW-66 | Bei defektem Motion-Schalter: keine Freigabe mehr, Fehler anzeigen und nichtflüchtig speichern; Linux schaltet alle Antriebe über CAN ab, dann geordnetes Herunterfahren. Meldet Linux das Abschalten der Antriebe nicht innerhalb der Frist, löst die Firmware `ESP_MAIN_HOLD` sofort. Beim nächsten Einschalten wird erneut geprüft; der gespeicherte Fehler wird nur durch eine bewusste Service-Quittung gelöscht. | E4b (GP-20), FW-14 |
 
 ### Fehler lesen, anzeigen, protokollieren
 
@@ -185,6 +187,9 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 | Laden: Erkennungszeit | 0,5 s | E10 | Vorschlag |
 | Laden: Freigabezeit | 5 s | E10 | Vorschlag |
 | Höchstzeit für das Ablegen der Arme (FW-64) | 10 s | E4a | Vorschlag, am Prototyp messen |
+| Prüfschwelle Motion-Schalter (FW-65) | 3 V unter Akkuspannung | E4b | Vorschlag |
+| Prüfzeit Motion-Schalter (FW-65) | 5 s | E4b | **zu messen:** Entladung des Motion-Busses nach dem Sperren |
+| Frist Antriebe abschalten (FW-66) | 2 s | E4b | Vorschlag |
 | Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
 | Frist Linux-Start | 120 s | A16 | Vorschlag |
 | Frist Herunterfahren | 90 s | A16 | Vorschlag |
@@ -198,6 +203,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Festlegen, woher die Firmware weiß, dass keine Bewegung angefordert ist (Lebenszeichen von Linux oder Status der Antriebe über CAN). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
+- Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
 - Temperaturgrenzen und ihre Stufen.
@@ -207,6 +213,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |
 | 2026-12-06 | E4a: Arme vor geplantem Sperren ablegen; FW-64 neu, FW-12 und FW-91 angepasst. |
 | 2026-12-06 | E3: keine Sicherungen in den Abgängen; Ruhestromprüfung FW-52 ergänzt. |
 | 2026-12-06 | E2f und E10: Chopper-Schwellen unverändert; Abschnitt „Laden" (FW-90 bis FW-94) mit Hall-Sensor an IO8. |

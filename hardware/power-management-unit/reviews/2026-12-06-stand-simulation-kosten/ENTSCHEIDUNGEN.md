@@ -180,6 +180,20 @@ Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not
 
 **Rückfallweg:** Höchstzeit für die Ablage auf 0 s setzen ergibt den heutigen Sofort-Stopp.
 
+### E4b Defekter Motion-Schalter — entschieden 2026-12-06
+
+**Ausgangslage:** Leitet Q7 oder Q8 nach einem Defekt dauerhaft, versorgen die Dioden von Q9/Q10 den Motion-Bus weiter. Dann wirkt kein Stopp mehr, der über das Motion-Gate geht: Software-Stopp, Überstrom, Watchdog, Ladesperre und Not-Halt an J22. Heute erkennt das nichts.
+
+**Entscheidung:** Variante A. Die Firmware prüft den Motion-Schalter vor jeder Freigabe und nach jedem Stopp über die Spannung hinter dem Gate (`MOTION_BUS_ADC`) im Vergleich zur Akkuspannung. Bleibt die Spannung bei gesperrtem Gate knapp unter der Akkuspannung, gilt der Schalter als defekt. Zweiter Abschaltweg ist der Hauptschalter: keine Freigabe mehr, Fehler melden, Linux schaltet die Antriebe über CAN ab, der Roboter fährt herunter; reagiert Linux nicht, schaltet die Firmware hart ab. Der Roboter bleibt bis zur Reparatur gesperrt.
+
+**Nicht gewählt (jetzt):** B Überwachung in Hardware, die selbsttätig den Hauptschalter öffnet; C zweiter unabhängiger Schalter im Motion-Pfad; D keine Änderung. C wird mit der endgültigen Sicherheitsarchitektur vor dem Einsatz beim Kunden entschieden (Prüftor `final_emergency_stop_and_motion_safety_architecture` in `requirements.yaml`).
+
+**Restrisiko:** Hängt zugleich der ESP32, wird der Defekt nicht erkannt (zwei Fehler gleichzeitig). Während der Prüfzeit nach einem Stopp bleiben die Antriebe versorgt.
+
+**Folgen:** Keine Änderung an der Platine. Firmware: FW-65 und FW-66 in `../../FIRMWARE_ANFORDERUNGEN.md`. Am Prototyp messen, wie schnell die Spannung hinter dem Gate nach dem Sperren fällt; fällt sie zu langsam für eine sichere Unterscheidung, braucht A3 einen Entladewiderstand.
+
+**Rückfallweg:** B oder C in einer späteren Revision.
+
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
 **Entscheidung des Projektinhabers:**
