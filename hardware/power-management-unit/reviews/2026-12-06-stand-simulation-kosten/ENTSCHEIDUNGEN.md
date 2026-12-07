@@ -283,6 +283,31 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 
 **Rückfallweg:** Schutzlack lässt sich jederzeit nachträglich auftragen; mit den aufgeweiteten Abständen braucht es dafür keine Layoutänderung.
 
+## E9 Lokale Kontonamen im Repository (GP-25) — zurückgestellt 2026-12-07
+
+**Ausgangslage:** Beim früheren Layoutstand wurden absolute Dateipfade mit einem lokalen Kontonamen gespeichert (`/Users/…`). Stand 2026-12-07 steht der Name noch in sieben Dateien des aktuellen Stands:
+- fünf A2-Berichte unter `rev-a2-layout-280x260/reports/`: `electrical-parity.json`, `power-and-critical.json`, `retest-2026-11-16.json`, `retest-methods.json`, `verification-processes.json`;
+- zwei Manifeste: `rev-a2-layout-280x260/manufacturing/REV_A_BOM_MANIFEST.json` und `rev-a2-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/DRAFT_MANIFEST.json`.
+
+Diese Dateien sind über Prüfsummen verkettet und werden nicht nachträglich bearbeitet. In der Git-Historie enthalten 14 Commits auf mehreren Zweigen solche Pfade. Den Kontonamen im Text von GP-25 in `findings.json` hat der Agent am 2026-12-07 durch einen Platzhalter ersetzt.
+
+**Entscheidung des Projektinhabers:** zurückgestellt. Der Projektinhaber stellt das Repository auf privat; vorerst wird nichts geändert. E9 wird entschieden, bevor das Repository wieder öffentlich wird.
+
+**Prüfung vor einer erneuten Veröffentlichung** (im Wurzelverzeichnis des Repositorys):
+
+```bash
+git grep -nE '/Users/|C:\\Users'
+git log --all --oneline -S'/Users/'
+git log --all --oneline -S'C:\Users'
+```
+
+**Möglichkeiten für die spätere Entscheidung:**
+- A: nichts weiter tun; der Name bleibt im aktuellen Stand und in der Historie.
+- B: nach Revision A3 die überholten A2-Berichte und Manifeste löschen; der Name verschwindet aus dem aktuellen Stand, die Historie behält ihn. Empfehlung vom 2026-12-07.
+- C: Historie aller Zweige umschreiben. Alle Commit-Kennungen ändern sich, die Prüfsummenkette der Berichte stimmt nicht mehr, jede Kopie muss neu geklont werden, alte Stände entfernt GitHub nur auf Anfrage an den Support, und frühere Kopien Dritter behalten den Namen. Nur durch den Projektinhaber, nicht durch einen Agenten.
+
+**Hinweis:** Auch im privaten Repository sehen alle, die Zugriff haben, den Namen. Neue Berichte (ab A3) entstehen ohne absolute Pfade; diese Regel gilt bereits (`AGENTS.md` der PMU).
+
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
 **Entscheidung des Projektinhabers:**

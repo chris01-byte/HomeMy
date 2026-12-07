@@ -281,7 +281,8 @@
    "verified_by": "Teilprüfung + Stichprobe",
    "status": "teilweise erledigt 2026-11-16",
    "fix": "A2-Berichte enthalten weiter /Users/…-Pfade; Historie nur durch Umschreiben bereinigbar",
-   "details": "BEFUNDE.md#gp-25"
+   "details": "BEFUNDE.md#gp-25",
+   "decision": "2026-12-07: zurückgestellt; Repository wird privat, vorerst keine Änderung; vor einer erneuten Veröffentlichung entscheiden, Prüfschritte in ../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md (E9)"
   }
  ]
 }
