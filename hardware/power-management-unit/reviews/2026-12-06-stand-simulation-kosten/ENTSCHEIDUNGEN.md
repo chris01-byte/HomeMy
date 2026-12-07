@@ -251,6 +251,24 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 
 **Rückfallweg:** Variante A lässt sich ohne Platinenänderung im Akkukabel nachrüsten (kein Stecker der XT-Serie, PCB-003).
 
+## E7 Befestigung und Abstützung (GP-13) — entschieden 2026-12-07
+
+**Ausgangslage:** Die Platine (280 × 260 mm, bestückt rund 410 g) hängt an vier M3-Löchern H1–H4. J2 liegt 104 mm vom nächsten Loch; 10 N biegen die Platine dort um 1,65 mm durch. In den Innenlagen liegt Kupfer (`LOGIC_GND`, `BATT_N`, `V3V3`) 0,25 mm von der Lochwand. C312/C313 (35 mm hoch) und D63 (TO-220 mit spannungsführender Fahne) stehen ungestützt.
+
+**Entscheidung:** Variante A, begrenzt durch den Projektinhaber:
+- **Höchstens sechs zusätzliche M3-Befestigungslöcher** als Layoutänderung in A3, zusammen also höchstens zehn. Vorschlag für die Lage: zwei nahe J1/J2, zwei nahe den Armklemmen J3–J6, ein bis zwei in der Mitte. Die endgültige Lage richtet sich nach dem Träger im Roboter.
+- **Kupferfreier Ring** von etwa 1,5 mm auf allen Lagen um jedes Befestigungsloch, auch um H1–H4.
+- C312/C313 und D63 werden festgeklebt oder gehaltert, die Fahne von D63 wird isoliert.
+- Die Zugentlastung der Kabel baut der Projektinhaber am Träger direkt vor der Platine.
+
+**Nicht gewählt:** mehr als sechs zusätzliche Löcher; B (nur Zugentlastung, keine neuen Löcher); C (keine Änderung).
+
+**Offen:** Worauf die Platine montiert wird (Metallblech oder Kunststoffträger) und damit die Lage der neuen Löcher. Die Durchbiegung mit den neuen Löchern wird in A3 nachgerechnet.
+
+**Folgen für Revision A3:** Layout (Paket P4): neue Löcher, Sperrflächen um alle Löcher, Platz für die Halterung der hohen Bauteile. Externe Stückliste: Abstandshalter, Kleber oder Halter, Isolierung für D63.
+
+**Rückfallweg:** Zusätzliche Löcher bleiben ungenutzt; die vier Ecklöcher genügen allein wie bisher.
+
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
 **Entscheidung des Projektinhabers:**

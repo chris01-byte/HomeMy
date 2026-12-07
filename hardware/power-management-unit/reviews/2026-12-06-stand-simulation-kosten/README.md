@@ -36,7 +36,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? **Entschieden 2026-12-06/07: Arme vor geplantem Abschalten ablegen, Sofort-Stopps bleiben; defekter Motion-Schalter wird von der Firmware erkannt, Hauptschalter als zweiter Abschaltweg; Not-Halt an J22 bleibt einkanalig und wird in A3 robust gemacht. Zweikanaligkeit vor Kundeneinsatz** | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
 | E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? **Entschieden 2026-12-07: keine Platinenänderung; galvanisch getrennter 5-V-Wandler und kodierte Stecker** | GP-07 | Kaufkriterium 5-V-Wandler, Kabelbaum |
 | E6 | Kodierung der Batterieklemmen (verschiedene Bolzen oder kodierter Stecker) **Entschieden 2026-12-07: keine Kodierung; J2 drehen, Polarität aufdrucken, Isolierkappen, Gegenhalten bei der Montage (Montage nur durch Fachpersonal)** | GP-10 | Bestückungsdruck, Drehung J2 |
-| E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen | GP-13 | Platinenumriss, Gehäuse |
+| E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen **Entschieden 2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring um alle Löcher, hohe Bauteile und D63 gehaltert; Zugentlastung durch den Projektinhaber. Offen: Art des Trägers** | GP-13 | Platinenlayout, Lage der Löcher nach dem Träger |
 | E8 | Schutzlack für die bestückte Platine: ja oder nein? | GP-08 | bestimmt die nötigen Abstände |
 | E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? | GP-25 | nur auf ausdrücklichen Wunsch |
 | E10 | Laden im eingeschalteten Zustand. **Entschieden 2026-12-06: Ladestation mit Kontakten, Hall-Stromsensor an der Ladeseite meldet dem ESP32 das Laden, Motion bleibt dann gesperrt** | neu 2026-12-06 | neuer Sensoreingang auf der Platine, Firmware |
@@ -73,7 +73,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 | P1 Werte | R43/R53, C6, R22/R64, R259; Q7–Q10 auf ASE | GP-04, GP-05, GP-14 bis GP-16 | E2 (entschieden) |
 | P2 Layout ohne neue Bauteile | Schutzdioden breit anbinden, Kupfer vom Gehäuserand zurück; Masseverbindung NT9 breit und mehrfach; Abstände 42 V zu Logik und alle Abstände bei 70 µm auf mindestens 0,2 mm; Hersteller-Landmuster, Pin-1-Marken, Paste; Rückleiter verbreitern; Fremdnetz-Vias unter den Schienen entfernen | GP-01, GP-02, GP-03, GP-08, GP-11, GP-12 | E1, E8 |
 | P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Schutzbeschaltung J22 (Not-Halt); Eingang für den Hall-Stromsensor der Ladeerkennung | GP-02, GP-04, GP-06, GP-09, GP-14, GP-15, GP-18, GP-20 | E4c (entschieden) |
-| P4 Mechanik | Drehung von J2, Polaritäts- und Ausrichtungsdruck der Batterieklemmen, zusätzliche Befestigungen, Abstützung | GP-10, GP-13 | E6 (entschieden), E7 |
+| P4 Mechanik | Drehung von J2, Polaritäts- und Ausrichtungsdruck der Batterieklemmen; bis zu sechs zusätzliche Befestigungslöcher, kupferfreie Ringe um alle Löcher; Halterung von C312/C313 und D63 | GP-10, GP-13 | E6, E7 (entschieden) |
 | P5 Nachweise | ERC, DRC, Parität, Prüfskripte der Gegenprüfung, Engstellen- und Querschnittsprüfung, neue Fertigungsdaten, Stromlaufplan neu erzeugen | GP-22 | P1–P4 |
 
 ## 4. Sofort möglich, ohne die Platine anzufassen
@@ -99,7 +99,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 1. Entscheidungen E1 und E2 treffen, Angaben A2 und A3 nachsehen. Damit kann Paket P1 festgelegt und P2 begonnen werden.
 2. Parallel: die Aufgaben aus Abschnitt 4.
-3. Entscheidungen E7 und E8 (E3 bis E6 sind entschieden), dann Pakete P3 und P4.
+3. Entscheidung E8 (E3 bis E7 sind entschieden), dann Pakete P3 und P4.
 4. Revision A3 zeichnen, Paket P5.
 5. Prüfung durch eine Fachperson, geprüftes Angebot des Fertigers, ausdrückliche Bestellfreigabe.
 6. Prototyp motorlos mit strombegrenzter Quelle in Betrieb nehmen.

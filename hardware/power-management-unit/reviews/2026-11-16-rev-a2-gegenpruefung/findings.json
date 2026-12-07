@@ -148,7 +148,8 @@
    "verified_by": "Teilprüfung",
    "status": "offen",
    "fix": "Zusätzliche Befestigungen und Trägeraufnahme",
-   "details": "BEFUNDE.md#gp-13"
+   "details": "BEFUNDE.md#gp-13",
+   "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Zugentlastung durch den Projektinhaber; Lage nach dem Träger offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-14",
