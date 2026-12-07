@@ -96,7 +96,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Abstandsregel und Schutzlack",
-   "details": "BEFUNDE.md#gp-08"
+   "details": "BEFUNDE.md#gp-08",
+   "decision": "2026-12-07: kein Schutzlack (Variante B); 27 Stellen mit 42 V auf den Außenlagen in A3 auf mindestens 0,4 mm aufweiten, DRC-Regel dafür anlegen; Lack für die Serie vor Kundeneinsatz neu entscheiden (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-09",
@@ -149,7 +150,7 @@
    "status": "offen",
    "fix": "Zusätzliche Befestigungen und Trägeraufnahme",
    "details": "BEFUNDE.md#gp-13",
-   "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Zugentlastung durch den Projektinhaber; Lage nach dem Träger offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Lage der Löcher nach Layout, Halterung und Zugentlastung durch den Projektinhaber (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-14",

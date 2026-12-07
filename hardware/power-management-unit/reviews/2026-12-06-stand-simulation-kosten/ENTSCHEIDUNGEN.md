@@ -256,18 +256,32 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 **Ausgangslage:** Die Platine (280 × 260 mm, bestückt rund 410 g) hängt an vier M3-Löchern H1–H4. J2 liegt 104 mm vom nächsten Loch; 10 N biegen die Platine dort um 1,65 mm durch. In den Innenlagen liegt Kupfer (`LOGIC_GND`, `BATT_N`, `V3V3`) 0,25 mm von der Lochwand. C312/C313 (35 mm hoch) und D63 (TO-220 mit spannungsführender Fahne) stehen ungestützt.
 
 **Entscheidung:** Variante A, begrenzt durch den Projektinhaber:
-- **Höchstens sechs zusätzliche M3-Befestigungslöcher** als Layoutänderung in A3, zusammen also höchstens zehn. Vorschlag für die Lage: zwei nahe J1/J2, zwei nahe den Armklemmen J3–J6, ein bis zwei in der Mitte. Die endgültige Lage richtet sich nach dem Träger im Roboter.
+- **Höchstens sechs zusätzliche M3-Befestigungslöcher** als Layoutänderung in A3, zusammen also höchstens zehn. Vorschlag für die Lage: zwei nahe J1/J2, zwei nahe den Armklemmen J3–J6, ein bis zwei in der Mitte.
 - **Kupferfreier Ring** von etwa 1,5 mm auf allen Lagen um jedes Befestigungsloch, auch um H1–H4.
 - C312/C313 und D63 werden festgeklebt oder gehaltert, die Fahne von D63 wird isoliert.
 - Die Zugentlastung der Kabel baut der Projektinhaber am Träger direkt vor der Platine.
 
 **Nicht gewählt:** mehr als sechs zusätzliche Löcher; B (nur Zugentlastung, keine neuen Löcher); C (keine Änderung).
 
-**Offen:** Worauf die Platine montiert wird (Metallblech oder Kunststoffträger) und damit die Lage der neuen Löcher. Die Durchbiegung mit den neuen Löchern wird in A3 nachgerechnet.
+**Ergänzung des Projektinhabers (2026-12-07):** Die Lage der neuen Löcher legt das Layout fest, dort, wo sie mechanisch am meisten bringen und am wenigsten stören. Der Projektinhaber passt die Halterung daran an. Die Durchbiegung mit den neuen Löchern wird in A3 nachgerechnet und die Lochlage für die Halterung als Zeichnung ausgegeben.
 
 **Folgen für Revision A3:** Layout (Paket P4): neue Löcher, Sperrflächen um alle Löcher, Platz für die Halterung der hohen Bauteile. Externe Stückliste: Abstandshalter, Kleber oder Halter, Isolierung für D63.
 
 **Rückfallweg:** Zusätzliche Löcher bleiben ungenutzt; die vier Ecklöcher genügen allein wie bisher.
+
+## E8 Schutzlack (GP-08) — entschieden 2026-12-07
+
+**Ausgangslage:** Alle Netzklassen haben 0,2 mm Abstand, eine Regel nach Spannung gibt es nicht. An 27 Stellen auf den Außenlagen liegt ein Lötanschluss mit 42 V nur 0,20–0,39 mm von einem anderen Netz entfernt. IPC-2221B verlangt für Bauteilanschlüsse bei 31–50 V 0,4 mm ohne Lack und 0,13 mm mit Lack. Die hochohmigen Teiler (bis 2,69 MΩ) reagieren auf Kriechströme: 10 MΩ parallel zu R27 senken die Überspannungsschwelle des Hauptschalters um 6,8 %, von 44,5 V auf rund 41,5 V.
+
+**Entscheidung:** Variante B. Kein Schutzlack. In A3 werden die 27 Stellen auf mindestens 0,4 mm aufgeweitet (Paket P2).
+
+**Nicht gewählt:** A Schutzlack auf der bestückten Platine, C keine Änderung.
+
+**Restrisiko:** Gegen Feuchtigkeit, Kondenswasser und Schmutz schützt nur das Gehäuse. Kriechströme an den hochohmigen Teilern können Schutzschwellen verschieben; im ungünstigen Fall schaltet der Hauptschalter schon bei vollem Akku (42 V) ab. Ob die Serienplatine Lack bekommt, ist vor dem Einsatz beim Kunden neu zu entscheiden (Küche, Kondenswasser). GP-08 bleibt offen bis zum Nachweis in A3.
+
+**Folgen für Revision A3:** In KiCad eine Regel anlegen, die 42-V-Netze auf den Außenlagen mit mindestens 0,4 mm gegen andere Netze prüft, damit die Abstände im DRC nachgewiesen sind. Die Regel verschärft die Prüfung und schwächt keine bestehende ab. Empfehlung: Flussmittelreste nach dem Bestücken entfernen lassen, weil sie Kriechströme begünstigen.
+
+**Rückfallweg:** Schutzlack lässt sich jederzeit nachträglich auftragen; mit den aufgeweiteten Abständen braucht es dafür keine Layoutänderung.
 
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 

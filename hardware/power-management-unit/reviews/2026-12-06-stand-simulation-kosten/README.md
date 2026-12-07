@@ -6,7 +6,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 
 - **Platine:** Rev A2 (280 × 260 mm) ist im CAD vollständig, aber **nicht bestellbar**. Von 25 Befunden sind 22 offen, 2 teilweise und 1 erledigt. Seit der Gegenprüfung ist keine Zeile im KiCad-Projekt geändert.
 - **Geklärt seitdem:** Eingangskapazitäten der Antriebe gemessen, damit ist GP-04 technisch entschieden. Für fünf weitere Befunde liegen nachgerechnete Wertvorschläge vor. Es gibt einen lesbaren, gegen die Netzliste geprüften Stromlaufplan.
-- **Was die Arbeit aufhält:** neun Entscheidungen und fünf Angaben des Projektinhabers (Abschnitt 2). Getroffene Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Erst danach lässt sich Revision A3 in einem Zug zeichnen.
+- **Entscheidungen:** E1 bis E8 und E10 sind getroffen (2026-12-06/07, [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)); E9 nur auf ausdrücklichen Wunsch. Es fehlen noch Angaben des Projektinhabers (Abschnitt 2.2). Danach lässt sich Revision A3 in einem Zug zeichnen.
 - **Simulation:** Der Bremschopper lässt sich jetzt in ngspice simulieren; ein erster Lauf bestätigt die Schwellen und zeigt die Grenze der Widerstandsbank bei 8,6 A. Das Motion-Gate geht nicht (Herstellermodell verschlüsselt), ist aber rechnerisch entschieden. Für die Wake-Logik ist eine Simulation auf Logikebene der richtige Weg. Details: [SIMULATION.md](SIMULATION.md).
 - **Kosten:** 5 Leerplatinen bei PCBWay rund 620 € einschließlich Einfuhrumsatzsteuer; mit zwei SMD-bestückten Platinen rund 1 480 €. Details: [KOSTEN_PCBWAY.md](KOSTEN_PCBWAY.md).
 
@@ -36,8 +36,8 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? **Entschieden 2026-12-06/07: Arme vor geplantem Abschalten ablegen, Sofort-Stopps bleiben; defekter Motion-Schalter wird von der Firmware erkannt, Hauptschalter als zweiter Abschaltweg; Not-Halt an J22 bleibt einkanalig und wird in A3 robust gemacht. Zweikanaligkeit vor Kundeneinsatz** | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
 | E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? **Entschieden 2026-12-07: keine Platinenänderung; galvanisch getrennter 5-V-Wandler und kodierte Stecker** | GP-07 | Kaufkriterium 5-V-Wandler, Kabelbaum |
 | E6 | Kodierung der Batterieklemmen (verschiedene Bolzen oder kodierter Stecker) **Entschieden 2026-12-07: keine Kodierung; J2 drehen, Polarität aufdrucken, Isolierkappen, Gegenhalten bei der Montage (Montage nur durch Fachpersonal)** | GP-10 | Bestückungsdruck, Drehung J2 |
-| E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen **Entschieden 2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring um alle Löcher, hohe Bauteile und D63 gehaltert; Zugentlastung durch den Projektinhaber. Offen: Art des Trägers** | GP-13 | Platinenlayout, Lage der Löcher nach dem Träger |
-| E8 | Schutzlack für die bestückte Platine: ja oder nein? | GP-08 | bestimmt die nötigen Abstände |
+| E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen **Entschieden 2026-12-07: höchstens sechs zusätzliche M3-Löcher, Lage nach Layout, kupferfreier Ring um alle Löcher, hohe Bauteile und D63 gehaltert; Halterung und Zugentlastung durch den Projektinhaber** | GP-13 | Platinenlayout |
+| E8 | Schutzlack für die bestückte Platine: ja oder nein? **Entschieden 2026-12-07: kein Lack; 27 Stellen mit 42 V auf den Außenlagen auf mindestens 0,4 mm aufweiten** | GP-08 | Layout P2; Lack für die Serie vor Kundeneinsatz neu entscheiden |
 | E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? | GP-25 | nur auf ausdrücklichen Wunsch |
 | E10 | Laden im eingeschalteten Zustand. **Entschieden 2026-12-06: Ladestation mit Kontakten, Hall-Stromsensor an der Ladeseite meldet dem ESP32 das Laden, Motion bleibt dann gesperrt** | neu 2026-12-06 | neuer Sensoreingang auf der Platine, Firmware |
 
@@ -71,7 +71,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 | Paket | Inhalt | Befunde | hängt ab von |
 |---|---|---|---|
 | P1 Werte | R43/R53, C6, R22/R64, R259; Q7–Q10 auf ASE | GP-04, GP-05, GP-14 bis GP-16 | E2 (entschieden) |
-| P2 Layout ohne neue Bauteile | Schutzdioden breit anbinden, Kupfer vom Gehäuserand zurück; Masseverbindung NT9 breit und mehrfach; Abstände 42 V zu Logik und alle Abstände bei 70 µm auf mindestens 0,2 mm; Hersteller-Landmuster, Pin-1-Marken, Paste; Rückleiter verbreitern; Fremdnetz-Vias unter den Schienen entfernen | GP-01, GP-02, GP-03, GP-08, GP-11, GP-12 | E1, E8 |
+| P2 Layout ohne neue Bauteile | Schutzdioden breit anbinden, Kupfer vom Gehäuserand zurück; Masseverbindung NT9 breit und mehrfach; Abstände 42 V auf den Außenlagen an 27 Stellen auf mindestens 0,4 mm (ohne Lack, E8); alle Abstände bei 70 µm auf mindestens 0,2 mm; Hersteller-Landmuster, Pin-1-Marken, Paste; Rückleiter verbreitern; Fremdnetz-Vias unter den Schienen entfernen | GP-01, GP-02, GP-03, GP-08, GP-11, GP-12 | E1, E8 (entschieden) |
 | P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Schutzbeschaltung J22 (Not-Halt); Eingang für den Hall-Stromsensor der Ladeerkennung | GP-02, GP-04, GP-06, GP-09, GP-14, GP-15, GP-18, GP-20 | E4c (entschieden) |
 | P4 Mechanik | Drehung von J2, Polaritäts- und Ausrichtungsdruck der Batterieklemmen; bis zu sechs zusätzliche Befestigungslöcher, kupferfreie Ringe um alle Löcher; Halterung von C312/C313 und D63 | GP-10, GP-13 | E6, E7 (entschieden) |
 | P5 Nachweise | ERC, DRC, Parität, Prüfskripte der Gegenprüfung, Engstellen- und Querschnittsprüfung, neue Fertigungsdaten, Stromlaufplan neu erzeugen | GP-22 | P1–P4 |
@@ -97,9 +97,9 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 ## 6. Empfohlene Reihenfolge
 
-1. Entscheidungen E1 und E2 treffen, Angaben A2 und A3 nachsehen. Damit kann Paket P1 festgelegt und P2 begonnen werden.
+1. Entscheidungen E1 bis E8 und E10 sind getroffen (2026-12-06/07). Offene Angaben aus Abschnitt 2.2 nachreichen.
 2. Parallel: die Aufgaben aus Abschnitt 4.
-3. Entscheidung E8 (E3 bis E7 sind entschieden), dann Pakete P3 und P4.
+3. Pakete P1 bis P4 festlegen; alle Abhängigkeiten sind entschieden.
 4. Revision A3 zeichnen, Paket P5.
 5. Prüfung durch eine Fachperson, geprüftes Angebot des Fertigers, ausdrückliche Bestellfreigabe.
 6. Prototyp motorlos mit strombegrenzter Quelle in Betrieb nehmen.
