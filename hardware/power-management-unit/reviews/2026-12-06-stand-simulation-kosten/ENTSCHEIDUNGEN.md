@@ -380,11 +380,11 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Bekannte Grenzen:** Laut Hersteller übersteht die Haltefunktion einen Chip- und Systemreset; auf dieser Platine ist das am Prototyp zu messen. Hängt das neue Programm, bleibt der Roboter eingeschaltet, bis ein langer Tastendruck ihn abschaltet; dieser wirkt laut Konstruktion auch bei festgehaltener Selbsthaltung und ist im motorlosen Test zu prüfen (`rev-a/design/WAKE_IO.md`).
 
-**Folgen:** Keine Änderung an der Platine. Firmware: FW-81 bis FW-83 in `../../FIRMWARE_ANFORDERUNGEN.md`. Werkstatt-Anleitung als eigene Aufgabe (Abschnitt 4 der Statusübersicht). Signaturschlüssel nicht im Repository ablegen (`AGENTS.md`).
+**Folgen:** Keine Änderung an der Platine. Firmware: FW-81 bis FW-83 in `../../FIRMWARE_ANFORDERUNGEN.md`. Werkstatt-Anleitung als eigene Aufgabe (Abschnitt 4 der Statusübersicht). Signaturschlüssel nicht im Repository ablegen (`AGENTS.md`). *Geändert am 2026-12-07 mit E13 (F11): nur Prüfsumme, keine Signatur.*
 
 **Rückfallweg:** Variante A.
 
-## E13 Änderungsliste für Revision A3 — teilweise entschieden 2026-12-07
+## E13 Änderungsliste für Revision A3 — entschieden 2026-12-07 außer F10
 
 **Ausgangslage:** Entwurf der Änderungsliste mit offenen Fragen F1–F11 in [AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), Abschnitt 7.
 
@@ -397,7 +397,27 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 - F7: Keine zweite feste Verbindung zwischen `LOGIC_GND` und `BATT_N`. NT9 wird robust ausgeführt; an zwei Stellen je ein Paar antiparalleler Schottky-Dioden (onsemi MBR140SFT1G).
 - F8: Abstandsregel 42 V: offene Pads von 42-V-Netzen gegen alle anderen Netze auf den Außenlagen mindestens 0,4 mm. Eine benannte Ausnahme je Feinraster-IC (U1, U2, U3, U4, U11, U15, U30) erlaubt Pin gegen Pin im selben Gehäuse 0,2 mm. Aufzuweiten sind 22 Pads an Einzelbauteilen sowie die Fächerbahnen an 23 IC-Pins.
 
-**Noch offen:** F6 (Chopper-Bereitsignal), F9 (kleinere Punkte), F10 (Lieferrisiko Q7–Q10), F11 (Signatur in FW-82).
+**Ergänzung 2026-12-07:** F6, F9 und F11 nach Besprechung:
+- F6: Bereitsignal des Choppers nach dem Ruhestromprinzip. Ein dritter Optokoppler VOS618A-3T, gespeist aus `CHOP_FAULT_PWR` über 4,7 kΩ, meldet über IO48 „bereit“ (low), solange Chopper-Versorgung und Referenz laufen. Ohne Meldung gibt die Firmware Motion nicht frei (FW-74).
+- F9: Die kleineren Punkte wie empfohlen:
+  - A3-07: SHDN-Teiler 82 kΩ.
+  - A3-17: Serienwiderstände 10 kΩ an IO35–IO38.
+  - A3-18/19: Schottky-Dioden an `SYS_BUS_P`, J9 und J10.
+  - A3-20: ESD-Dioden an J20, J14, J15 und der LED-Datenleitung.
+  - A3-22: Bestückplatz für den Entladewiderstand, unbestückt.
+  - A3-35: `MOTION_BUS_P` mindestens 2 mm vom Rand.
+  - A3-36: Leitungen der Fernfühl-Diode Q11 als Paar.
+- F11: Variante A. Beim Update im Betrieb (FW-82) prüft die Firmware nur die Prüfsumme, keine Signatur. Es gibt keinen Schlüssel zu verwalten.
+
+**Noch offen:** F10 (Lieferrisiko Q7–Q10).
+
+**Nicht gewählt (Ergänzung):**
+- F6: nur Plausibilitätsprüfung der Firmware ohne Platinenänderung.
+- F11: B Signaturprüfung in der Update-Routine; C sicherer Start im Chip.
+
+**Restrisiko und Grenzen (Ergänzung):**
+- F6: Das Bereitsignal prüft Versorgung und Referenz, nicht den Komparator U32. Diesen deckt die Plausibilitätsprüfung ab (Bus über 43,5 V, Chopper nicht aktiv). Damit sind alle freien GPIOs belegt.
+- F11: Die Prüfsumme erkennt Übertragungsfehler, aber keine fremde oder manipulierte Firmware. Wer Linux kontrolliert, kann jede Firmware auf den ESP32 laden. Vor dem Einsatz beim Kunden neu entscheiden (Signatur oder sicherer Start).
 
 **Nicht gewählt:**
 - F2: 33 µF, 22 µF, 15 µF.

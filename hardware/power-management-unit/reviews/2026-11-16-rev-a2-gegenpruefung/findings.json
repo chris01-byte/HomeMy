@@ -76,7 +76,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "10-47 kOhm in Serie",
-   "details": "BEFUNDE.md#gp-06"
+   "details": "BEFUNDE.md#gp-06",
+   "decision": "2026-12-07 (E13): Serienwiderstände 10 kOhm an IO35–IO38 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-07",
@@ -108,7 +109,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Schottky-Dioden ergänzen",
-   "details": "BEFUNDE.md#gp-09"
+   "details": "BEFUNDE.md#gp-09",
+   "decision": "2026-12-07 (E13): Schottky-Dioden 100 V an SYS_BUS_P (STPS3H100U), J9 und J10 (PMEG10020ELR) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-10",
@@ -151,7 +153,7 @@
    "status": "offen",
    "fix": "Zusätzliche Befestigungen und Trägeraufnahme",
    "details": "BEFUNDE.md#gp-13",
-   "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Lage der Löcher nach Layout, Halterung und Zugentlastung durch den Projektinhaber (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Lage der Löcher nach Layout, Halterung und Zugentlastung durch den Projektinhaber; 2026-12-07 (E13): MOTION_BUS_P mindestens 2 mm vom rechten Rand (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-14",
@@ -163,7 +165,7 @@
    "fix": "siehe BEFUNDE.md",
    "details": "BEFUNDE.md#gp-14",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
-   "decision": "2026-12-06: R259 = 330 kOhm angenommen (E2b); J22: Schutzwiderstand an Pin 1, Kontaktstrom einige mA, ESD-Dioden (E4c, 2026-12-07); übrige Teilpunkte offen; 2026-12-07 (E13): J22-Werte 220 Ohm / 220 Ohm / 1,5 kOhm / 100 nF, Leseeingang IO47; PC-eFuse-Fehler an IO15, sofern das Layout es erlaubt; Hall-Eingang an IO8 mit Pololu 5240 und JST GH (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-06: R259 = 330 kOhm angenommen (E2b); J22: Schutzwiderstand an Pin 1, Kontaktstrom einige mA, ESD-Dioden (E4c, 2026-12-07); übrige Teilpunkte offen; 2026-12-07 (E13): J22-Werte 220 Ohm / 220 Ohm / 1,5 kOhm / 100 nF, Leseeingang IO47; PC-eFuse-Fehler an IO15, sofern das Layout es erlaubt; Hall-Eingang an IO8 mit Pololu 5240 und JST GH; 2026-12-07 (E13): SHDN-Teiler 82 kOhm, ESD-Dioden an J20, J14, J15 und LED-Daten, Q11-Leitungen als Paar (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-15",
@@ -210,7 +212,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Bereit-Signal, Firmware-Plausibilität",
-   "details": "BEFUNDE.md#gp-18"
+   "details": "BEFUNDE.md#gp-18",
+   "decision": "2026-12-07 (E13): Bereitsignal nach dem Ruhestromprinzip über dritten Optokoppler VOS618A-3T an IO48; Firmware gibt Motion nur bei „bereit“ frei (FW-74) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-19",
@@ -243,7 +246,7 @@
    "status": "offen",
    "fix": "Prozedur dokumentieren",
    "details": "BEFUNDE.md#gp-21",
-   "decision": "2026-12-07: Update im Betrieb über Linux, Selbsthaltung über den Neustart mit gpio_hold_en gehalten, Rückfall auf das alte Programm (FW-82, FW-83); Werkstatt-Flashen über J11/J21 als Rückfallweg, Anleitung offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12)"
+   "decision": "2026-12-07: Update im Betrieb über Linux, Selbsthaltung über den Neustart mit gpio_hold_en gehalten, Rückfall auf das alte Programm (FW-82, FW-83); Werkstatt-Flashen über J11/J21 als Rückfallweg, Anleitung offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12); 2026-12-07 (E13): Update im Betrieb nur mit Prüfsumme, ohne Signatur (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-22",

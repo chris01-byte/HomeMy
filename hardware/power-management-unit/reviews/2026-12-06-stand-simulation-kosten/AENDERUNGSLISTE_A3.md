@@ -1,8 +1,8 @@
 # Änderungsliste für Revision A3 (Vorbereitung)
 
-Stand 2026-12-07. **Entwurf, teilweise entschieden (E13). Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
+Stand 2026-12-07. **Entwurf, entschieden bis auf F10 (E13). Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
 
-Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7. F1–F5, F7 und F8 sind am 2026-12-07 wie empfohlen entschieden (E13); F6 und F9–F11 sind offen.
+Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7. Am 2026-12-07 sind F1–F9 und F11 entschieden (E13); F10 ist offen.
 
 Grundlagen:
 - Basis ist A2 mit KiCad 10.0.8 im Container: ERC 0, DRC 0, Parität 0, keine offenen Verbindungen. Geprüft wurde auf einer Kopie.
@@ -38,7 +38,7 @@ Status-Kürzel: **E** = entschieden, **F** = Vorschlag, Freigabe nötig, **P** =
 | A3-04 | C6: 1 nF C0G → 47 µF X5R 0805 (TDK C2012X5R0J476M125AC, 6,3 V) | `MAIN_UVLO` | E2d, GP-15: rund 0,5 s | E (Teil: F) | 10 µF (0,1 s) oder 1 nF |
 | A3-05 | Q7–Q10: PSMN1R0-100ASFJ → PSMN1R0-100ASEJ | Motion-Gate | E2a, GP-04: Linearbetrieb beim Einschalten | E, **Lieferrisiko** (Abschnitt 6) | ASF |
 | A3-06 | C10: 33 µF → 10 µF (WIMA MKS4D051006B00KSSD), Abschnitt 4.1 | `MOTION_TMR` | GP-16: Motion löst vor dem Hauptschalter aus | E (E13) | 33 µF |
-| A3-07 | R46, R56: 68 kΩ → 82 kΩ | `PC_SHDN`, `LOGIC_SHDN` | GP-14: Einschaltpegel der eFuses erst über 31,4 V garantiert | **F** | 68 kΩ |
+| A3-07 | R46, R56: 68 kΩ → 82 kΩ | `PC_SHDN`, `LOGIC_SHDN` | GP-14: Einschaltpegel der eFuses erst über 31,4 V garantiert | E (E13) | 68 kΩ |
 
 Zu A3-04: Am Kondensator liegen unter 0,8 V, die Nennspannung 6,3 V reicht also. Vor der Bestellung ist der Isolationswiderstand im Datenblatt zu prüfen. Er muss mindestens etwa 1 MΩ betragen, damit sich die Schwelle um höchstens 1 % verschiebt (E2d). Ist er kleiner, wird die 10-V-Ausführung oder ein anderes Fabrikat gewählt.
 
@@ -53,14 +53,14 @@ Zu A3-07: Der Teiler 1 MΩ / 68 kΩ liefert bei 30,7 V (der unteren Einschaltgre
 | A3-12 | Not-Halt J22 robust, Einzelheiten in Abschnitt 4.2 | J22, U61 | E4c, GP-14 | E (Werte: E13) | heutige Werte |
 | A3-13 | Leseeingang Not-Halt: `MOTION_PERMIT` über 1 kΩ an IO47 | U61 Pin 4 → U10 Pad 24 | E4c, FW-72 | E (E13) | unbestückt |
 | A3-14 | Eingang Hall-Stromsensor, Einzelheiten in Abschnitt 4.3 | neuer Stecker rechts neben U10 → IO8 | E10 | E (Ausführung: E13) | unbestückt = Laden nur ausgeschaltet |
-| A3-15 | Bereit-Signal des Choppers nach dem Ruhestromprinzip, Abschnitt 4.4 | bei U34 → IO48 | GP-18 | **F** | unbestückt |
+| A3-15 | Bereit-Signal des Choppers nach dem Ruhestromprinzip, Abschnitt 4.4 | bei U34 → IO48 | GP-18 | E (E13) | unbestückt |
 | A3-16 | Fehler der PC-eFuse lesen: `PC_EFUSE_FAULT_N` mit 10 kΩ Pull-up nach `V3V3` und 10 kΩ in Reihe an IO15 | U3 Pin 14 → U10 Pad 8, Leitung mindestens rund 220 mm | GP-14 | E (E13), sofern das Layout es erlaubt | nur Testpunkt wie heute |
-| A3-17 | Serienwiderstände 10 kΩ zwischen Fehlerleitung und ESP32 | IO35 `MAIN_FAULT_GPIO_N`, IO36 `MOTION_FLT_N`, IO37 `MOTION_TEMP_FLT_N`, IO38 `CHOP_FAULT_N` | GP-06 | **F** | 0-Ω-Brücke |
-| A3-18 | Schottky-Diode 100 V / 3 A SMB (ST STPS3H100U) von `BATT_N` nach `SYS_BUS_P` | nahe D2, freier Platz 7 mm entfernt | GP-09 | **F** | unbestückt |
-| A3-19 | Je eine Schottky-Diode 100 V / 2 A SOD-123W (Nexperia PMEG10020ELR) von `BATT_N` nach `PC_BUCK_IN_P` bzw. `LOGIC_BUCK_IN_P` | J9, J10, freier Platz 5 mm neben dem Stecker | GP-09 | **F** | unbestückt |
-| A3-20 | ESD-Schutzdioden (TI TPD1E10B06DYAR, SOD-523) | J20 Taster, J15 Temperatur, LED-Datenleitung gegen `LOGIC_GND`; J14 gegen `CHOP_GND` | GP-14 | **F** | unbestückt |
+| A3-17 | Serienwiderstände 10 kΩ zwischen Fehlerleitung und ESP32 | IO35 `MAIN_FAULT_GPIO_N`, IO36 `MOTION_FLT_N`, IO37 `MOTION_TEMP_FLT_N`, IO38 `CHOP_FAULT_N` | GP-06 | E (E13) | 0-Ω-Brücke |
+| A3-18 | Schottky-Diode 100 V / 3 A SMB (ST STPS3H100U) von `BATT_N` nach `SYS_BUS_P` | nahe D2, freier Platz 7 mm entfernt | GP-09 | E (E13) | unbestückt |
+| A3-19 | Je eine Schottky-Diode 100 V / 2 A SOD-123W (Nexperia PMEG10020ELR) von `BATT_N` nach `PC_BUCK_IN_P` bzw. `LOGIC_BUCK_IN_P` | J9, J10, freier Platz 5 mm neben dem Stecker | GP-09 | E (E13) | unbestückt |
+| A3-20 | ESD-Schutzdioden (TI TPD1E10B06DYAR, SOD-523) | J20 Taster, J15 Temperatur, LED-Datenleitung gegen `LOGIC_GND`; J14 gegen `CHOP_GND` | GP-14 | E (E13) | unbestückt |
 | A3-21 | Massenverbindung, Abschnitt 4.5: zwei antiparallele Schottky-Paare 40 V / 1 A (onsemi MBR140SFT1G, SOD-123FL) zwischen `LOGIC_GND` und `BATT_N` | an zwei Stellen, z. B. bei U1 und U2 | GP-02 | E (E13) | unbestückt |
-| A3-22 | Bestückplatz für einen Entladewiderstand 2512 von `MOTION_BUS_P` nach `BATT_N`, unbestückt | im Bereich Q9/Q10 oder an J7/J8 | E4b, FW-65 | **F** | bleibt unbestückt |
+| A3-22 | Bestückplatz für einen Entladewiderstand 2512 von `MOTION_BUS_P` nach `BATT_N`, unbestückt | im Bereich Q9/Q10 oder an J7/J8 | E4b, FW-65 | E (E13) | bleibt unbestückt |
 
 ### P2 Layout ohne neue Bauteile
 
@@ -71,8 +71,8 @@ Zu A3-07: Der Teiler 1 MΩ / 68 kΩ liefert bei 30,7 V (der unteren Einschaltgre
 | A3-32 | NT9 mindestens 2 mm breit mit mindestens vier Vias; NT10 ebenso verbreitern | GP-02 | E (aus Befund) |
 | A3-33 | Abstandsregel 42 V und die Stellen dazu aufweiten, Einzelheiten in Abschnitt 4.6 | E8, GP-08 | E (Umfang: E13) |
 | A3-34 | Landmuster und Bestückmerkmale (GP-12). Details unter der Tabelle. | GP-12 | E (aus Befund) |
-| A3-35 | `MOTION_BUS_P` am rechten Rand mindestens 2 mm von der Kante (heute 0,95 mm auf 191 mm Länge) | GP-13 | **F** |
-| A3-36 | Fernfühl-Diode Q11: Hin- und Rückleiter als Paar führen | GP-14 | **F** |
+| A3-35 | `MOTION_BUS_P` am rechten Rand mindestens 2 mm von der Kante (heute 0,95 mm auf 191 mm Länge) | GP-13 | E (E13) |
+| A3-36 | Fernfühl-Diode Q11: Hin- und Rückleiter als Paar führen | GP-14 | E (E13) |
 
 Einzelheiten zu A3-34 (GP-12):
 - Padabstände 0,15 mm → mindestens 0,20 mm mit den Landmustern der Hersteller: U11, U30, U16, U18, U19, U23, U24, U27, U55.
@@ -116,9 +116,9 @@ Diese Unterlagen werden mit A3-53 angepasst:
 | GPIO | heute | A3 | Hinweis |
 |---|---|---|---|
 | IO8 (ADC1_CH7) | frei | Ladestrom Hall-Sensor (A3-14) | E10 |
-| IO15 | frei | Fehler PC-eFuse (A3-16) | nur bei Freigabe |
-| IO47 | frei | Zustand Not-Halt (A3-13) | nur bei Freigabe |
-| IO48 | frei | Chopper bereit (A3-15) | nur bei Freigabe |
+| IO15 | frei | Fehler PC-eFuse (A3-16) | entschieden (E13) |
+| IO47 | frei | Zustand Not-Halt (A3-13) | entschieden (E13) |
+| IO48 | frei | Chopper bereit (A3-15) | entschieden (E13) |
 
 Damit sind alle freien GPIOs belegt. Weitere Eingänge bräuchten später einen I/O-Baustein am I²C-Bus des INA228. IO19/IO20 (USB) und die Strapping-Pins IO3/IO45/IO46 bleiben frei. Zu prüfen: IO47/IO48 liegen in der Spannungsdomäne VDD_SPI. Beim Modul N8 (3,3-V-Flash) sind das 3,3 V; im Moduldatenblatt bestätigen.
 
@@ -305,9 +305,9 @@ Hinweis 1 zu Q7–Q10:
 | F3 | Werte an J22 und Leseeingang IO47 (Abschnitt 4.2, A3-13)? | ja | entschieden (E13) |
 | F4 | Hall-Sensor Pololu 5240 und Stecker JST GH bestätigen; Strombegrenzung über rückstellbare Sicherung oder Lastschalter? | Pololu 5240, JST GH, in A3 Lastschalter prüfen | entschieden (E13) |
 | F5 | Fehler der PC-eFuse an IO15 (Leitung mindestens rund 220 mm)? | ja, falls das Layout es ohne Umwege erlaubt | entschieden (E13) |
-| F6 | Chopper-Bereitsignal mit drittem Optokoppler an IO48 (GP-18)? | ja | in Besprechung |
+| F6 | Chopper-Bereitsignal mit drittem Optokoppler an IO48 (GP-18)? | ja | entschieden (E13) |
 | F7 | Masse: Schottky-Paare statt zweiter fester Verbindung (Abschnitt 4.5)? | ja | entschieden (E13) |
 | F8 | Abstandsregel mit benannten Ausnahmen je Feinraster-IC (Abschnitt 4.6)? | ja | entschieden (E13) |
-| F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt | in Besprechung |
-| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | in Besprechung |
-| F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | offen | in Besprechung |
+| F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt | entschieden (E13) |
+| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | offen: Alternativen werden geprüft |
+| F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | Signatur in der Update-Routine | entschieden (E13): nur Prüfsumme |

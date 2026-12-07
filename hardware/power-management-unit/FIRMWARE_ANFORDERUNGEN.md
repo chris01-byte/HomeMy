@@ -97,6 +97,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-71 | LED-Zustände ohne Linux anzeigen: OFF, BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN. | CTRL-004, Vertrag `customer-power-on` |
 | FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
 | FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen. Grenzwerte dafür sind offen (Bank nimmt höchstens 8,6 A auf, Impulsbelastbarkeit noch nicht nachgewiesen). | SIMULATION.md, offen |
+| FW-74 | Ab A3: Motion nur freigeben, wenn der Chopper „bereit“ meldet (IO48). Fällt die Meldung weg: Fehler melden, Motion geplant stoppen (FW-64), über 43,5 V sofort sperren. | E13 (GP-18) |
 
 ### Laden
 
@@ -116,7 +117,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 |---|---|---|
 | FW-80 | CAN mit 1 Mbit/s, klassisches CAN; die PMU ist ein Teilnehmer neben zwölf Gelenkantrieben. Kennungen und Nachrichteninhalt sind offen. | COM-001 |
 | FW-81 | Service-Zugang über UART an J21. Erstes Aufspielen und Rückfallweg: in der Werkstatt bei ausgeschaltetem Roboter, ESP32 über externe 5 V an J11 versorgt; Anleitung offen (GP-21). | Stromlaufplan Seite 10, E12 |
-| FW-82 | Update im Betrieb: Die Firmware empfängt ein neues Programm von Linux (über CAN oder die Service-UART) und schreibt es in den zweiten Programmbereich. Voraussetzungen: Motion gesperrt und Arme abgelegt (FW-64), Linux bestätigt das Update. Vor dem Umschalten prüft die Firmware Prüfsumme und Signatur des Programms; die Schlüssel liegen nicht im Repository. | E12 (GP-21) |
+| FW-82 | Update im Betrieb: Die Firmware empfängt ein neues Programm von Linux (über CAN oder die Service-UART) und schreibt es in den zweiten Programmbereich. Voraussetzungen: Motion gesperrt und Arme abgelegt (FW-64), Linux bestätigt das Update. Vor dem Umschalten prüft die Firmware die Prüfsumme des Programms (keine Signatur, E13). | E12 (GP-21), E13 |
 | FW-83 | Neustart nach dem Update ohne Abschaltung: Die Firmware setzt `ESP_MAIN_HOLD`, friert den Ausgang mit der Haltefunktion des ESP32-S3 ein (`gpio_hold_en`) und startet neu. Das neue Programm konfiguriert den Ausgang wieder und löst danach die Haltefunktion. Bestätigt sich das neue Programm nicht innerhalb einer Frist, startet der ESP32 das vorherige Programm (Rückfall). Motion bleibt nach dem Neustart gesperrt (FW-60). | E12 (GP-21), SW-003 |
 
 ## 3. Was die Firmware über die Platine wissen muss
@@ -156,6 +157,7 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Eingang, analog | Ladestrom vom Hall-Sensor (Name in A3 festlegen) | IO8 | ab A3 (E10, E13) |
 | Eingang | `PC_EFUSE_FAULT_N` | IO15 | ab A3, falls im Layout möglich: PC-eFuse hat abgeschaltet (low) (E13) |
 | Eingang | `MOTION_PERMIT` (Not-Halt J22) | IO47 | ab A3: Not-Halt geschlossen (high) (E13) |
+| Eingang | `CHOP_READY_N` (Name vorläufig) | IO48 | ab A3: Chopper bereit (low) (E13) |
 | Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
@@ -212,16 +214,14 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Not-Halt als Ursache erkennen (FW-72): ab A3 über IO47 (E13); A2 sieht nur das gelöschte Latch.
 - Ab A3 meldet U5 nach dem Einschalten rund 0,25 s Unterspannung (Filter, E2d). Motion frühestens 0,5 s nach dem Start der 3,3-V-Versorgung freigeben.
 - CAN-Kennungen und Nachrichten (FW-80).
-- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN oder UART festlegen, Schlüsselverwaltung für die Signatur; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
+- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN oder UART festlegen; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturgrenzen und ihre Stufen.
 - Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
 
 ## Änderungsverlauf
 
-Einzelschritte stehen in der Git-Historie.
-
 | Datum | Änderung |
 |---|---|
-| 2026-12-07 | E13: Eingänge IO15 und IO47 ab A3, Hall-Sensor bestätigt, Startverzögerung durch U5-Filter. |
+| 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |
 | 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |
 | 2026-12-06 | Angelegt mit dem Grundsatz „Software zuerst, Hardware als Rückfallebene“ (Quellen: `requirements.yaml`, Annahmen, Stromlaufplan, E2a, E2c, E2d). Ergänzt: E2e (FW-44), FW-34, E2f und E10 (FW-90 bis FW-94), E3 (FW-52), E4a (FW-64; FW-12, FW-91). |
