@@ -1,0 +1,286 @@
+{
+ "annahmen": {
+  "raster_mm": 0.2,
+  "loch_kupfer_r_mm": 3.3,
+  "loch_bestueckflaeche_r_mm": 3.75,
+  "loch_rand_mm": 6.0,
+  "klein_kupfer_r_mm": 1.5,
+  "gross_kupfer_r_mm": 3.0
+ },
+ "loecher_vorschlag": {
+  "N1": {
+   "xy": [
+    22,
+    81
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": true,
+   "angeschnittene_flaechen": {
+    "In1": [
+     "LOGIC_GND"
+    ],
+    "In2": [
+     "BATT_N"
+    ]
+   }
+  },
+  "N2": {
+   "xy": [
+    140,
+    12
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": true,
+   "angeschnittene_flaechen": {
+    "In1": [
+     "LOGIC_GND"
+    ],
+    "In2": [
+     "BATT_N"
+    ]
+   }
+  },
+  "N3": {
+   "xy": [
+    252,
+    66
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": true,
+   "angeschnittene_flaechen": {
+    "In1": [
+     "LOGIC_GND"
+    ],
+    "In2": [
+     "BATT_N"
+    ]
+   }
+  },
+  "N4": {
+   "xy": [
+    144,
+    114.8
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": false,
+   "angeschnittene_flaechen": {
+    "F": [
+     "BATT_N"
+    ],
+    "In1": [
+     "LOGIC_GND"
+    ],
+    "In2": [
+     "BATT_N"
+    ],
+    "B": [
+     "BATT_N"
+    ]
+   }
+  },
+  "N5": {
+   "xy": [
+    245,
+    186
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": false,
+   "angeschnittene_flaechen": {
+    "F": [
+     "CHOP_DRAIN"
+    ],
+    "In1": [
+     "LOGIC_GND"
+    ],
+    "B": [
+     "CHOPPER_N",
+     "LOGIC_GND"
+    ]
+   }
+  },
+  "N6": {
+   "xy": [
+    26.8,
+    205.8
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": true,
+   "angeschnittene_flaechen": {
+    "In1": [
+     "V5V"
+    ],
+    "In2": [
+     "V3V3"
+    ],
+    "B": [
+     "LOGIC_GND"
+    ]
+   }
+  }
+ },
+ "loecher_alternativen": {
+  "N4": {
+   "xy": [
+    140,
+    100.8
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": true,
+   "angeschnittene_flaechen": {
+    "In1": [
+     "LOGIC_GND"
+    ],
+    "In2": [
+     "BATT_N"
+    ]
+   }
+  },
+  "N5": {
+   "xy": [
+    217.8,
+    186
+   ],
+   "frei": true,
+   "nur_innen_oder_logik": true,
+   "angeschnittene_flaechen": {
+    "In1": [
+     "CHOP_GND"
+    ],
+    "In2": [
+     "V3V3"
+    ],
+    "B": [
+     "LOGIC_GND"
+    ]
+   }
+  }
+ },
+ "restspanne_mm": {
+  "A2_4_loecher": [
+   160.6,
+   126.2
+  ],
+  "A3_vorschlag_10_loecher": [
+   85.8,
+   63.2
+  ]
+ },
+ "kleinteile_0805": {
+  "U5:3": {
+   "x": 195.8,
+   "y": 102.0,
+   "abstand_mm": 2.0
+  },
+  "U2:14": {
+   "x": 172.6,
+   "y": 103.4,
+   "abstand_mm": 3.9
+  },
+  "J22:1": {
+   "x": 209.8,
+   "y": 227.0,
+   "abstand_mm": 3.4
+  },
+  "J22:2": {
+   "x": 209.8,
+   "y": 232.6,
+   "abstand_mm": 3.8
+  },
+  "U61:4": {
+   "x": 197.2,
+   "y": 227.8,
+   "abstand_mm": 2.1
+  },
+  "U10:8": {
+   "x": 255.0,
+   "y": 225.4,
+   "abstand_mm": 3.7
+  },
+  "U10:12": {
+   "x": 255.0,
+   "y": 223.4,
+   "abstand_mm": 2.2
+  },
+  "U10:24": {
+   "x": 241.2,
+   "y": 211.4,
+   "abstand_mm": 8.3
+  },
+  "U10:25": {
+   "x": 241.2,
+   "y": 211.4,
+   "abstand_mm": 8.6
+  },
+  "U3:14": {
+   "x": 43.2,
+   "y": 179.2,
+   "abstand_mm": 2.7
+  },
+  "Q43:3": {
+   "x": 166.8,
+   "y": 205.0,
+   "abstand_mm": 2.4
+  },
+  "U34": {
+   "x": 154.6,
+   "y": 205.8,
+   "abstand_mm": 2.8
+  },
+  "NT9": {
+   "x": 108.0,
+   "y": 146.6,
+   "abstand_mm": 2.4
+  },
+  "J20:1": {
+   "x": 19.8,
+   "y": 229.6,
+   "abstand_mm": 3.3
+  },
+  "J15:1": {
+   "x": 265.0,
+   "y": 186.0,
+   "abstand_mm": 4.0
+  },
+  "J14:1": {
+   "x": 265.0,
+   "y": 212.0,
+   "abstand_mm": 4.0
+  }
+ },
+ "groessere_teile": {
+  "D2": {
+   "x": 108.0,
+   "y": 92.4,
+   "abstand_mm": 7.4
+  },
+  "J9:1": {
+   "x": 16.2,
+   "y": 159.0,
+   "abstand_mm": 5.2
+  },
+  "J10:1": {
+   "x": 16.2,
+   "y": 185.0,
+   "abstand_mm": 5.2
+  },
+  "U34": {
+   "x": 153.0,
+   "y": 207.2,
+   "abstand_mm": 4.4
+  },
+  "NT9": {
+   "x": 108.0,
+   "y": 145.2,
+   "abstand_mm": 3.8
+  }
+ },
+ "feste_stellen_gross": {
+  "Hall-Stecker rechts neben U10": {
+   "xy": [
+    270,
+    228
+   ],
+   "frei": true
+  }
+ }
+}
