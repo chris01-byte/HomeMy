@@ -116,7 +116,8 @@
    "verified_by": "selbst / Teilprüfung",
    "status": "offen",
    "fix": "Kodierung, J2 drehen, Kappen, Gegenhalter",
-   "details": "BEFUNDE.md#gp-10"
+   "details": "BEFUNDE.md#gp-10",
+   "decision": "2026-12-07: keine Kodierung (Variante C); J2 um 180° drehen, Polarität und Ausrichtung aufdrucken, Isolierkappen, Gegenhalten bei der Montage; Montage nur durch Fachpersonal; Restrisiko Verpolung vom Projektinhaber getragen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-11",

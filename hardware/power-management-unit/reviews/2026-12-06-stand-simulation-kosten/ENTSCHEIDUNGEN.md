@@ -229,6 +229,28 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 
 **Rückfallweg:** Variante A in einer späteren Revision.
 
+## E6 Batterieanschluss (GP-10) — entschieden 2026-12-07
+
+**Ausgangslage:** Plus (J1) und Minus (J2) sind gleiche M5-Einpressklemmen; Ringkabelschuhe lassen sich vertauschen. Die Schaltung ist nicht verpolungsfest: Bei vertauschtem Akku werden U1 (LM74930) und U11 (INA228) zerstört, zwei 10-Ω-Widerstände führen rund 4 A und verbrennen; die 60-A-Sicherung löst nicht aus. Die Schraubachse von J2 zeigt auf die blanke Klemme J1. Beim Anziehen mit 2,2 Nm ohne Gegenhalten wirken rund 289 N auf eine Stiftreihe (garantiert 4 × 30 N).
+
+**Entscheidung:** Variante C, nur die Grundmaßnahmen:
+- J2 um 180° drehen, damit ein abrutschender Schlüssel nicht auf J1 trifft.
+- Plus und Minus sowie die Ausrichtung groß auf die Platine drucken.
+- Rote und schwarze Isolierkappen auf die Klemmen.
+- Beim Anziehen mit einem zweiten Schlüssel gegenhalten; in der Montageanleitung festlegen.
+
+**Begründung des Projektinhabers:** Platine und Akku werden einmalig von Fachpersonal montiert; ein weiterer Schutz ist deshalb nicht nötig.
+
+**Nicht gewählt:** A verpolsicherer Batteriestecker im Akkukabel, B unterschiedliche Bolzengrößen.
+
+**Restrisiko:** Ein Verpolen bei Montage oder Akkutausch zerstört U1 und U11 und verbrennt die Widerstände; die Sicherung schützt davor nicht. GP-10 bleibt in `findings.json` offen.
+
+**Vorschlag für die Montageanleitung (nicht entschieden):** Polarität vor dem Anschließen mit einem Messgerät prüfen und die Akkusicherung erst danach einsetzen; dann wird an den Klemmen ohne Spannung geschraubt.
+
+**Folgen für Revision A3:** Drehung von J2 und Bestückungsdruck (Paket P4). `rev-a/design/POWER_STAGE.md` setzt eine verpolsichere Verdrahtung voraus („keyed positive-polarity wiring“); diese Annahme entfällt und wird in A3 angepasst. Isolierkappen in die externe Stückliste.
+
+**Rückfallweg:** Variante A lässt sich ohne Platinenänderung im Akkukabel nachrüsten (kein Stecker der XT-Serie, PCB-003).
+
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
 **Entscheidung des Projektinhabers:**
