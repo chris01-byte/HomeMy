@@ -1,0 +1,342 @@
+{
+ "basis_uF": 3921,
+ "modell": "inrush_sim.py, ein FET trägt alles",
+ "ergebnisse": {
+  "ohne Lift-Wandler | ASF | Gate-C 47 nF | 25 °C | keine Last": {
+   "ramp_ms": 46.59,
+   "Ipk_A": 3.9,
+   "Ppk_W": 152,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.33
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 47 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 48.37,
+   "Ipk_A": 8.8,
+   "Ppk_W": 355,
+   "E_J": 8.35,
+   "worst_ratio_vs_SOA_singleFET": 0.78
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 47 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 46.59,
+   "Ipk_A": 3.9,
+   "Ppk_W": 152,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.47
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 47 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 48.37,
+   "Ipk_A": 8.8,
+   "Ppk_W": 355,
+   "E_J": 8.35,
+   "worst_ratio_vs_SOA_singleFET": 1.11
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 100 nF | 25 °C | keine Last": {
+   "ramp_ms": 92.94,
+   "Ipk_A": 1.8,
+   "Ppk_W": 75,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.2
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 100 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 96.75,
+   "Ipk_A": 6.8,
+   "Ppk_W": 281,
+   "E_J": 13.41,
+   "worst_ratio_vs_SOA_singleFET": 0.78
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 100 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 92.94,
+   "Ipk_A": 1.8,
+   "Ppk_W": 75,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.29
+  },
+  "ohne Lift-Wandler | ASF | Gate-C 100 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 96.75,
+   "Ipk_A": 6.8,
+   "Ppk_W": 281,
+   "E_J": 13.41,
+   "worst_ratio_vs_SOA_singleFET": 1.11
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 47 nF | 25 °C | keine Last": {
+   "ramp_ms": 46.59,
+   "Ipk_A": 3.9,
+   "Ppk_W": 152,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.1
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 47 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 48.37,
+   "Ipk_A": 8.8,
+   "Ppk_W": 355,
+   "E_J": 8.35,
+   "worst_ratio_vs_SOA_singleFET": 0.22
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 47 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 46.59,
+   "Ipk_A": 3.9,
+   "Ppk_W": 152,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.14
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 47 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 48.37,
+   "Ipk_A": 8.8,
+   "Ppk_W": 355,
+   "E_J": 8.35,
+   "worst_ratio_vs_SOA_singleFET": 0.32
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 100 nF | 25 °C | keine Last": {
+   "ramp_ms": 92.94,
+   "Ipk_A": 1.8,
+   "Ppk_W": 75,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.06
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 100 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 96.75,
+   "Ipk_A": 6.8,
+   "Ppk_W": 281,
+   "E_J": 13.41,
+   "worst_ratio_vs_SOA_singleFET": 0.24
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 100 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 92.94,
+   "Ipk_A": 1.8,
+   "Ppk_W": 75,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.09
+  },
+  "ohne Lift-Wandler | ASE | Gate-C 100 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 96.75,
+   "Ipk_A": 6.8,
+   "Ppk_W": 281,
+   "E_J": 13.41,
+   "worst_ratio_vs_SOA_singleFET": 0.35
+  },
+  "Lift 470 µF | ASF | Gate-C 47 nF | 25 °C | keine Last": {
+   "ramp_ms": 46.77,
+   "Ipk_A": 4.3,
+   "Ppk_W": 169,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.37
+  },
+  "Lift 470 µF | ASF | Gate-C 47 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 48.49,
+   "Ipk_A": 9.2,
+   "Ppk_W": 372,
+   "E_J": 8.78,
+   "worst_ratio_vs_SOA_singleFET": 0.82
+  },
+  "Lift 470 µF | ASF | Gate-C 47 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 46.77,
+   "Ipk_A": 4.3,
+   "Ppk_W": 169,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.53
+  },
+  "Lift 470 µF | ASF | Gate-C 47 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 48.49,
+   "Ipk_A": 9.2,
+   "Ppk_W": 372,
+   "E_J": 8.78,
+   "worst_ratio_vs_SOA_singleFET": 1.17
+  },
+  "Lift 470 µF | ASF | Gate-C 100 nF | 25 °C | keine Last": {
+   "ramp_ms": 93.16,
+   "Ipk_A": 2.1,
+   "Ppk_W": 84,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.23
+  },
+  "Lift 470 µF | ASF | Gate-C 100 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 96.87,
+   "Ipk_A": 7.0,
+   "Ppk_W": 290,
+   "E_J": 13.84,
+   "worst_ratio_vs_SOA_singleFET": 0.81
+  },
+  "Lift 470 µF | ASF | Gate-C 100 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 93.16,
+   "Ipk_A": 2.1,
+   "Ppk_W": 84,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.33
+  },
+  "Lift 470 µF | ASF | Gate-C 100 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 96.87,
+   "Ipk_A": 7.0,
+   "Ppk_W": 290,
+   "E_J": 13.84,
+   "worst_ratio_vs_SOA_singleFET": 1.15
+  },
+  "Lift 470 µF | ASE | Gate-C 47 nF | 25 °C | keine Last": {
+   "ramp_ms": 46.77,
+   "Ipk_A": 4.3,
+   "Ppk_W": 169,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.11
+  },
+  "Lift 470 µF | ASE | Gate-C 47 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 48.49,
+   "Ipk_A": 9.2,
+   "Ppk_W": 372,
+   "E_J": 8.78,
+   "worst_ratio_vs_SOA_singleFET": 0.24
+  },
+  "Lift 470 µF | ASE | Gate-C 47 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 46.77,
+   "Ipk_A": 4.3,
+   "Ppk_W": 169,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.15
+  },
+  "Lift 470 µF | ASE | Gate-C 47 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 48.49,
+   "Ipk_A": 9.2,
+   "Ppk_W": 372,
+   "E_J": 8.78,
+   "worst_ratio_vs_SOA_singleFET": 0.34
+  },
+  "Lift 470 µF | ASE | Gate-C 100 nF | 25 °C | keine Last": {
+   "ramp_ms": 93.16,
+   "Ipk_A": 2.1,
+   "Ppk_W": 84,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.07
+  },
+  "Lift 470 µF | ASE | Gate-C 100 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 96.87,
+   "Ipk_A": 7.0,
+   "Ppk_W": 290,
+   "E_J": 13.84,
+   "worst_ratio_vs_SOA_singleFET": 0.25
+  },
+  "Lift 470 µF | ASE | Gate-C 100 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 93.16,
+   "Ipk_A": 2.1,
+   "Ppk_W": 84,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.1
+  },
+  "Lift 470 µF | ASE | Gate-C 100 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 96.87,
+   "Ipk_A": 7.0,
+   "Ppk_W": 290,
+   "E_J": 13.84,
+   "worst_ratio_vs_SOA_singleFET": 0.36
+  },
+  "Lift 4,7 mF | ASF | Gate-C 47 nF | 25 °C | keine Last": {
+   "ramp_ms": 48.06,
+   "Ipk_A": 8.3,
+   "Ppk_W": 320,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.73
+  },
+  "Lift 4,7 mF | ASF | Gate-C 47 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 49.44,
+   "Ipk_A": 13.1,
+   "Ppk_W": 520,
+   "E_J": 12.65,
+   "worst_ratio_vs_SOA_singleFET": 1.2
+  },
+  "Lift 4,7 mF | ASF | Gate-C 47 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 48.06,
+   "Ipk_A": 8.3,
+   "Ppk_W": 320,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 1.05
+  },
+  "Lift 4,7 mF | ASF | Gate-C 47 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 49.44,
+   "Ipk_A": 13.1,
+   "Ppk_W": 520,
+   "E_J": 12.65,
+   "worst_ratio_vs_SOA_singleFET": 1.71
+  },
+  "Lift 4,7 mF | ASF | Gate-C 100 nF | 25 °C | keine Last": {
+   "ramp_ms": 94.79,
+   "Ipk_A": 4.0,
+   "Ppk_W": 161,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.45
+  },
+  "Lift 4,7 mF | ASF | Gate-C 100 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 97.87,
+   "Ipk_A": 8.9,
+   "Ppk_W": 365,
+   "E_J": 17.7,
+   "worst_ratio_vs_SOA_singleFET": 1.03
+  },
+  "Lift 4,7 mF | ASF | Gate-C 100 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 94.79,
+   "Ipk_A": 4.0,
+   "Ppk_W": 161,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.65
+  },
+  "Lift 4,7 mF | ASF | Gate-C 100 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 97.87,
+   "Ipk_A": 8.9,
+   "Ppk_W": 365,
+   "E_J": 17.7,
+   "worst_ratio_vs_SOA_singleFET": 1.47
+  },
+  "Lift 4,7 mF | ASE | Gate-C 47 nF | 25 °C | keine Last": {
+   "ramp_ms": 48.06,
+   "Ipk_A": 8.3,
+   "Ppk_W": 320,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.21
+  },
+  "Lift 4,7 mF | ASE | Gate-C 47 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 49.44,
+   "Ipk_A": 13.1,
+   "Ppk_W": 520,
+   "E_J": 12.65,
+   "worst_ratio_vs_SOA_singleFET": 0.34
+  },
+  "Lift 4,7 mF | ASE | Gate-C 47 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 48.06,
+   "Ipk_A": 8.3,
+   "Ppk_W": 320,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.3
+  },
+  "Lift 4,7 mF | ASE | Gate-C 47 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 49.44,
+   "Ipk_A": 13.1,
+   "Ppk_W": 520,
+   "E_J": 12.65,
+   "worst_ratio_vs_SOA_singleFET": 0.49
+  },
+  "Lift 4,7 mF | ASE | Gate-C 100 nF | 25 °C | keine Last": {
+   "ramp_ms": 94.79,
+   "Ipk_A": 4.0,
+   "Ppk_W": 161,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.14
+  },
+  "Lift 4,7 mF | ASE | Gate-C 100 nF | 25 °C | 5 A Last": {
+   "ramp_ms": 97.87,
+   "Ipk_A": 8.9,
+   "Ppk_W": 365,
+   "E_J": 17.7,
+   "worst_ratio_vs_SOA_singleFET": 0.32
+  },
+  "Lift 4,7 mF | ASE | Gate-C 100 nF | 125 °C (0,7x) | keine Last": {
+   "ramp_ms": 94.79,
+   "Ipk_A": 4.0,
+   "Ppk_W": 161,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.2
+  },
+  "Lift 4,7 mF | ASE | Gate-C 100 nF | 125 °C (0,7x) | 5 A Last": {
+   "ramp_ms": 97.87,
+   "Ipk_A": 8.9,
+   "Ppk_W": 365,
+   "E_J": 17.7,
+   "worst_ratio_vs_SOA_singleFET": 0.46
+  }
+ }
+}
