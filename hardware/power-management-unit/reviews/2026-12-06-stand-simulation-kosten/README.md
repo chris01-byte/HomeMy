@@ -6,7 +6,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 
 - **Platine:** Rev A2 (280 × 260 mm) ist im CAD vollständig, aber **nicht bestellbar**. Von 25 Befunden sind 22 offen, 2 teilweise und 1 erledigt. Seit der Gegenprüfung ist keine Zeile im KiCad-Projekt geändert.
 - **Geklärt seitdem:** Eingangskapazitäten der Antriebe gemessen, damit ist GP-04 technisch entschieden. Für fünf weitere Befunde liegen nachgerechnete Wertvorschläge vor. Es gibt einen lesbaren, gegen die Netzliste geprüften Stromlaufplan.
-- **Entscheidungen:** E1 bis E8, E10 und E11 sind getroffen (2026-12-06/07, [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)); E9 ist zurückgestellt, bis das Repository wieder öffentlich werden soll. Es fehlen noch Angaben des Projektinhabers (Abschnitt 2.2). Danach lässt sich Revision A3 in einem Zug zeichnen.
+- **Entscheidungen:** E1 bis E8 und E10 bis E12 sind getroffen (2026-12-06/07, [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)); E9 ist zurückgestellt, bis das Repository wieder öffentlich werden soll. Es fehlen noch Angaben des Projektinhabers (Abschnitt 2.2). Danach lässt sich Revision A3 in einem Zug zeichnen.
 - **Simulation:** Der Bremschopper lässt sich jetzt in ngspice simulieren; ein erster Lauf bestätigt die Schwellen und zeigt die Grenze der Widerstandsbank bei 8,6 A. Das Motion-Gate geht nicht (Herstellermodell verschlüsselt), ist aber rechnerisch entschieden. Für die Wake-Logik ist eine Simulation auf Logikebene der richtige Weg. Details: [SIMULATION.md](SIMULATION.md).
 - **Kosten:** 5 Leerplatinen bei PCBWay rund 620 € einschließlich Einfuhrumsatzsteuer; mit zwei SMD-bestückten Platinen rund 1 480 €. Details: [KOSTEN_PCBWAY.md](KOSTEN_PCBWAY.md).
 
@@ -41,6 +41,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? **Zurückgestellt 2026-12-07: Repository wird privat; vor einer erneuten Veröffentlichung entscheiden (Prüfschritte in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md))** | GP-25 | nur vor einer Veröffentlichung |
 | E10 | Laden im eingeschalteten Zustand. **Entschieden 2026-12-06: Ladestation mit Kontakten, Hall-Stromsensor an der Ladeseite meldet dem ESP32 das Laden, Motion bleibt dann gesperrt** | neu 2026-12-06 | neuer Sensoreingang auf der Platine, Firmware |
 | E11 | Stufen bei schwachem Akku (SW-002). **Entschieden 2026-12-07: Warnung 33,5 V, zur Ladestation 33,0 V oder unter 20 % Ladezustand, Herunterfahren 31,5 V, Einbruch 31,0 V / 20 ms** | neu 2026-12-07 | nur Firmware |
+| E12 | Firmware-Update des ESP32 ohne Abschaltung. **Entschieden 2026-12-07: Update im Betrieb über Linux mit gehaltener Selbsthaltung und Rückfall auf das alte Programm; Werkstatt-Flashen als Rückfallweg** | GP-21 | nur Firmware, Werkstatt-Anleitung |
 
 ### 2.2 Angaben und Messungen
 
@@ -81,7 +82,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 | Aufgabe | Befund |
 |---|---|
-| Flash- und Reset-Prozedur für den ESP32 beschreiben | GP-21 |
+| Werkstatt-Anleitung für das erste Aufspielen der ESP32-Firmware schreiben (Rückfallweg zu E12) | GP-21 |
 | Engstellen- und Querschnittsprüfung für A2 als Skript ergänzen | GP-22 |
 | Press-fit-Bohrtabelle, Ausrichtung der M5-Klemmen und Bohrklassen für A2 erzeugen | GP-24 |
 | Chopper-Simulation ausbauen (braucht Angabe A5) | [SIMULATION.md](SIMULATION.md) |

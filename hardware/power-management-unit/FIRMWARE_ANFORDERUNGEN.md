@@ -115,7 +115,9 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | Nr. | Anforderung | Quelle |
 |---|---|---|
 | FW-80 | CAN mit 1 Mbit/s, klassisches CAN; die PMU ist ein Teilnehmer neben zwölf Gelenkantrieben. Kennungen und Nachrichteninhalt sind offen. | COM-001 |
-| FW-81 | Service-Zugang über UART an J21. Flash- und Reset-Ablauf sind offen (GP-21). | Stromlaufplan Seite 10 |
+| FW-81 | Service-Zugang über UART an J21. Erstes Aufspielen und Rückfallweg: in der Werkstatt bei ausgeschaltetem Roboter, ESP32 über externe 5 V an J11 versorgt; Anleitung offen (GP-21). | Stromlaufplan Seite 10, E12 |
+| FW-82 | Update im Betrieb: Die Firmware empfängt ein neues Programm von Linux (über CAN oder die Service-UART) und schreibt es in den zweiten Programmbereich. Voraussetzungen: Motion gesperrt und Arme abgelegt (FW-64), Linux bestätigt das Update. Vor dem Umschalten prüft die Firmware Prüfsumme und Signatur des Programms; die Schlüssel liegen nicht im Repository. | E12 (GP-21) |
+| FW-83 | Neustart nach dem Update ohne Abschaltung: Die Firmware setzt `ESP_MAIN_HOLD`, friert den Ausgang mit der Haltefunktion des ESP32-S3 ein (`gpio_hold_en`) und startet neu. Das neue Programm konfiguriert den Ausgang wieder und löst danach die Haltefunktion. Bestätigt sich das neue Programm nicht innerhalb einer Frist, startet der ESP32 das vorherige Programm (Rückfall). Motion bleibt nach dem Neustart gesperrt (FW-60). | E12 (GP-21), SW-003 |
 
 ## 3. Was die Firmware über die Platine wissen muss
 
@@ -207,7 +209,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
 - Not-Halt als Ursache erkennen (FW-72): Leseeingang für den Zustand von J22 in A3 prüfen (E4c). Heute sieht die Firmware nur das gelöschte Latch.
 - CAN-Kennungen und Nachrichten (FW-80).
-- Flash- und Reset-Ablauf (FW-81, GP-21).
+- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN oder UART festlegen, Schlüsselverwaltung für die Signatur; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturgrenzen und ihre Stufen.
 - Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
 
@@ -215,6 +217,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-07 | E12: Update im Betrieb (FW-82, FW-83), Werkstattweg in FW-81. |
 | 2026-12-07 | E11: Unterspannung in drei Stufen mit Rückfahrt zur Station, Einbruchschwelle, Ladezustand (FW-45); FW-41 auf die Toleranz der Motion-Latch (30,7 V) bezogen. |
 | 2026-12-07 | E4c: offener Punkt Not-Halt als Ursache erkennen. |
 | 2026-12-07 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |

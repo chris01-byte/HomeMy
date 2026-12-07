@@ -365,3 +365,21 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 **Folgen:** `requirements.yaml` SW-002 und `REQUIREMENTS_TRACEABILITY.md` geändert; Firmware FW-40, FW-41, FW-42, FW-45 und Startwerte in `../../FIRMWARE_ANFORDERUNGEN.md`. Am Prototyp Entladekurve, Kapazität und Quellwiderstand messen und die Werte abstimmen.
 
 **Rückfallweg:** Alle Werte sind Parameter (FW-01); die bisherigen Werte stehen als Kommentar bei SW-002.
+
+## E12 Firmware-Update des ESP32 ohne Abschaltung (GP-21) — entschieden 2026-12-07
+
+**Ausgangslage:** Fällt `ESP_MAIN_HOLD` nach dem Startfenster weg, trennt der Hauptschalter sofort (gewollt, SW-003). Jeder Neustart des ESP32 schaltet deshalb den ganzen Roboter ab, auch mitten in einem Update. Flashen geht heute nur mit externer 5-V-Versorgung an J11 oder gehaltenem TP33; eine Anleitung fehlt.
+
+**Entscheidung:** Variante B, mit A als Rückfallweg.
+- B: Update im Betrieb, nur Software. Linux überträgt das neue Programm an den laufenden ESP32 (CAN oder Service-UART); der ESP32 schreibt es in den zweiten Programmbereich, prüft Prüfsumme und Signatur, friert `ESP_MAIN_HOLD` mit der Haltefunktion des ESP32-S3 ein und startet neu. Startet das neue Programm nicht sauber, kehrt er zum vorherigen zurück. Motion ist während des Updates gesperrt.
+- A (Rückfallweg und erstes Aufspielen): in der Werkstatt bei ausgeschaltetem Roboter, ESP32 über externe 5 V an J11 versorgt, Flashen über J21. Eine Anleitung wird geschrieben.
+
+**Nicht gewählt:** C eigene Halteleitung von Linux (Hardware-Änderung an der gesperrten Sicherheitslogik).
+
+**SW-003 bleibt unberührt:** Die Haltefunktion überbrückt nur einen gewollten Software-Neustart. Bricht die 3,3-V-Versorgung ein, geht die Haltefunktion verloren und der Hauptfehler-Speicher schaltet wie bisher ab. Motion wird nach dem Neustart nicht selbsttätig freigegeben.
+
+**Bekannte Grenzen:** Laut Hersteller übersteht die Haltefunktion einen Chip- und Systemreset; auf dieser Platine ist das am Prototyp zu messen. Hängt das neue Programm, bleibt der Roboter eingeschaltet, bis ein langer Tastendruck ihn abschaltet; dieser wirkt laut Konstruktion auch bei festgehaltener Selbsthaltung und ist im motorlosen Test zu prüfen (`rev-a/design/WAKE_IO.md`).
+
+**Folgen:** Keine Änderung an der Platine. Firmware: FW-81 bis FW-83 in `../../FIRMWARE_ANFORDERUNGEN.md`. Werkstatt-Anleitung als eigene Aufgabe (Abschnitt 4 der Statusübersicht). Signaturschlüssel nicht im Repository ablegen (`AGENTS.md`).
+
+**Rückfallweg:** Variante A.

@@ -241,7 +241,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Prozedur dokumentieren",
-   "details": "BEFUNDE.md#gp-21"
+   "details": "BEFUNDE.md#gp-21",
+   "decision": "2026-12-07: Update im Betrieb über Linux, Selbsthaltung über den Neustart mit gpio_hold_en gehalten, Rückfall auf das alte Programm (FW-82, FW-83); Werkstatt-Flashen über J11/J21 als Rückfallweg, Anleitung offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12)"
   },
   {
    "id": "GP-22",
