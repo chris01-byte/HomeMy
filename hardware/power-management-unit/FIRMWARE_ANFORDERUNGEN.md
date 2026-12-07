@@ -214,8 +214,8 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
-| 2026-12-06 | E4c: offener Punkt Not-Halt als Ursache erkennen. |
-| 2026-12-06 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |
+| 2026-12-07 | E4c: offener Punkt Not-Halt als Ursache erkennen. |
+| 2026-12-07 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |
 | 2026-12-06 | E4a: Arme vor geplantem Sperren ablegen; FW-64 neu, FW-12 und FW-91 angepasst. |
 | 2026-12-06 | E3: keine Sicherungen in den Abgängen; Ruhestromprüfung FW-52 ergänzt. |
 | 2026-12-06 | E2f und E10: Chopper-Schwellen unverändert; Abschnitt „Laden" (FW-90 bis FW-94) mit Hall-Sensor an IO8. |

@@ -158,7 +158,7 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Rückfallweg:** Variante A lässt sich jederzeit ohne Änderung der Platine nachrüsten: Sicherungshalter in den Kabelbaum der Abgänge, dazu TOP-005 und LIFT-002 ändern.
 
-## E4 Motion-Stopp (GP-20) — entschieden 2026-12-06
+## E4 Motion-Stopp (GP-20) — entschieden 2026-12-06/07
 
 Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not-Halt an J22.
 
@@ -180,7 +180,7 @@ Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not
 
 **Rückfallweg:** Höchstzeit für die Ablage auf 0 s setzen ergibt den heutigen Sofort-Stopp.
 
-### E4b Defekter Motion-Schalter — entschieden 2026-12-06
+### E4b Defekter Motion-Schalter — entschieden 2026-12-07
 
 **Ausgangslage:** Leitet Q7 oder Q8 nach einem Defekt dauerhaft, versorgen die Dioden von Q9/Q10 den Motion-Bus weiter. Dann wirkt kein Stopp mehr, der über das Motion-Gate geht: Software-Stopp, Überstrom, Watchdog, Ladesperre und Not-Halt an J22. Heute erkennt das nichts.
 
@@ -194,7 +194,7 @@ Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not
 
 **Rückfallweg:** B oder C in einer späteren Revision.
 
-### E4c Not-Halt an J22 — entschieden 2026-12-06
+### E4c Not-Halt an J22 — entschieden 2026-12-07
 
 **Entscheidung:** Variante A. Der Not-Halt bleibt einkanalig an J22 und wirkt in der Hardware auf das Motion-Freigabe-Latch: Sofort-Stopp, der Rechner läuft weiter, ein abgezogenes oder gerissenes Kabel wirkt wie ein gedrückter Not-Halt. J22 wird in A3 robust gemacht:
 - Schutzwiderstand an Pin 1, damit ein Kurzschluss im Kabel die 3,3-V-Versorgung nicht einbrechen lässt (heute: Neustart des ESP32 und harte Abschaltung des ganzen Roboters).
@@ -212,6 +212,22 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 **Folgen für Revision A3:** neue Bauteile an J22 (Paket P3); damit ist der J22-Teil von GP-14 entschieden. Zu prüfen: ein Leseeingang des ESP32 für den Zustand von J22, damit die Firmware den Not-Halt als Ursache anzeigen und protokollieren kann (FW-72).
 
 **Rückfallweg:** die heutigen Werte bestücken (Pin 1 direkt, Pull-down 100 kΩ).
+
+## E5 Überspannungsschutz am 5-V-Eingang (GP-07) — entschieden 2026-12-07
+
+**Ausgangslage:** Der externe 5-V-Wandler wird über die eFuse U4 aus der Akkuspannung versorgt und speist die 5 V über J11 zurück. Daran hängen über U12 der ESP32 mit der Logik, der CAN-Baustein und der LED-Streifen (bis 5 A). Gelangt die Akkuspannung auf diese Leitung, begrenzt nur U4, und das erst nach bis zu 25 ms.
+
+**Entscheidung:** Variante C, keine Änderung an der Platine. Stattdessen:
+- **Galvanisch getrennter 5-V-Wandler ist Pflicht.** Ein Durchlegieren vom Eingang auf den Ausgang ist dann praktisch ausgeschlossen. Kandidat Mean Well DDR-30L-5: laut Händlerangabe verstärkte Isolation 4 kV; im Datenblatt des Herstellers vor dem Kauf bestätigen.
+- **Kodierte Stecker.** J7–J12, J14 und J15 sind alle derselbe zweipolige Phoenix-Stecker (MSTB 2,5/2-GF-5,08, Gegenstecker 1777989). Der Stecker an J11 muss sich mechanisch von allen Steckern mit Akkuspannung unterscheiden, vor allem vom Eingang des 5-V-Wandlers. Phoenix bietet für die MSTB-Reihe Kodierprofile an; ob sie zu genau diesen Typen passen, vor der Bestellung prüfen. Dazu die Kabel beschriften.
+
+**Nicht gewählt:** A Überspannungsschalter am 5-V-Eingang auf der Platine, B Kurzschließer (Crowbar), D keine Änderung.
+
+**Restrisiko:** Ein Verdrahtungsfehler, der die Kodierung umgeht (falsch belegter oder falsch gecrimpter Stecker, Messleitungen bei der Fehlersuche), oder ein Regelfehler im Wandler selbst bringt eine Überspannung ungehindert auf die 5-V-Leitung. Folge: Logik zerstört, Brandrisiko am LED-Streifen. Motion bleibt dabei gesperrt (Watchdog, Selbsthaltung fällt weg). GP-07 bleibt in `findings.json` offen. Empfehlung für den Kauf: ein Wandler mit eigenem Überspannungsschutz am Ausgang.
+
+**Folgen:** Kaufkriterium „galvanisch getrennt" in `README.md` und `requirements.yaml` (LOGIC-002). Kodierprofile und Beschriftung bei der Freigabe des Kabelbaums festlegen (`EXT_CABLES`).
+
+**Rückfallweg:** Variante A in einer späteren Revision.
 
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 

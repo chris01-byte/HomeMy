@@ -290,6 +290,7 @@ logic_5v_branch:
   LOGIC-002:
     status: REV_A_ASSUMPTION
     exact_converter_and_pinout: null
+    galvanic_isolation_required: true  # owner decision E5 2026-12-07 (GP-07): no on-board 5 V overvoltage protection; coded J11 plug
     required_module_tests:
       - startup_inrush
       - current_limit

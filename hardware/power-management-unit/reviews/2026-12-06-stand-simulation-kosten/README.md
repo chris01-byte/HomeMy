@@ -33,8 +33,8 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E1 | Kupferschienen streichen oder behalten? **Entschieden 2026-12-06: alle Schienen und Brücken entfallen, `BATT_N` wird im Layout verbreitert** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-03 | bestimmt, wie die Rückleiter in A3 geführt werden (GP-11) |
 | E2 | Wertvorschläge annehmen (eFuse-Schwelle, Unterspannungsfilter, 80 A Haupt-Überstrom, Chopper-Schwellen, R259)? **Entschieden 2026-12-06: alle Werte festgelegt (ASE-FETs mit Gate-Kondensator, R259, 80 A Haupt-Überstrom, Unterspannung Software zuerst mit 0,5 s in der Hardware, eFuse-Schwelle 49,4 V, Chopper-Schwellen unverändert)** | GP-04, GP-05, GP-14 bis GP-17 | ändert Stückliste, Schaltplanwerte und `requirements.yaml` |
 | E3 | Abzweigschutz: Sicherungen oder eFuse-Kanäle je Abgang, oder dickere Leitungen? **Entschieden 2026-12-06: keine Änderung; Restrisiko bei schleichenden Leitungsfehlern getragen, Ruhestromprüfung in der Firmware** | GP-19 | TOP-005, MOT-005, LIFT-002 bleiben gesperrt; vor Kundeneinsatz neu bewerten |
-| E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? **Entschieden 2026-12-06: Arme vor geplantem Abschalten ablegen, Sofort-Stopps bleiben; defekter Motion-Schalter wird von der Firmware erkannt, Hauptschalter als zweiter Abschaltweg; Not-Halt an J22 bleibt einkanalig und wird in A3 robust gemacht. Zweikanaligkeit vor Kundeneinsatz** | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
-| E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? | GP-07 | neue Bauteile |
+| E4 | Motion-Stopp: bleibt er einkanalig? Was hält die Arme bei Abschaltung? **Entschieden 2026-12-06/07: Arme vor geplantem Abschalten ablegen, Sofort-Stopps bleiben; defekter Motion-Schalter wird von der Firmware erkannt, Hauptschalter als zweiter Abschaltweg; Not-Halt an J22 bleibt einkanalig und wird in A3 robust gemacht. Zweikanaligkeit vor Kundeneinsatz** | GP-20 | Sicherheitsarchitektur; vor jedem Aktortest nötig |
+| E5 | Überspannungsschutz am 5-V-Eingang: ja oder nein, welche Art? **Entschieden 2026-12-07: keine Platinenänderung; galvanisch getrennter 5-V-Wandler und kodierte Stecker** | GP-07 | Kaufkriterium 5-V-Wandler, Kabelbaum |
 | E6 | Kodierung der Batterieklemmen (verschiedene Bolzen oder kodierter Stecker) | GP-10 | Footprint und Mechanik |
 | E7 | Zusätzliche Befestigungspunkte und Abstützung der Klemmen | GP-13 | Platinenumriss, Gehäuse |
 | E8 | Schutzlack für die bestückte Platine: ja oder nein? | GP-08 | bestimmt die nötigen Abstände |
@@ -57,7 +57,8 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 - Strom: mindestens 5 A dauernd, nicht nur als Spitze.
 - Eigener Kurzschluss- und Übertemperaturschutz; die Software begrenzt den Strom nicht.
 - Startet in deutlich unter 0,5 s, weil der ESP32 die Selbsthaltung nach spätestens 4,7 s übernehmen muss.
-- Galvanische Trennung nicht nötig, aber zulässig: Die Platine verbindet Ausgangsminus und Akkuminus am Sternpunkt.
+- **Galvanisch getrennt, Pflicht (Entscheidung E5):** Die Platine hat keinen eigenen Überspannungsschutz am 5-V-Eingang. Ausgangsminus und Akkuminus verbindet die Platine am Sternpunkt.
+- Empfohlen: eigener Überspannungsschutz am Ausgang des Wandlers.
 - Eingangsstrom bei 27,5 V und Volllast rund 1,1–1,3 A, unter der Grenze der eFuse U4 (rund 2 A).
 - Kandidat (Datenblattwerte, nicht geprüft): Mean Well DDR-30L-5, 18–75 V Eingang, 5 V / 6 A ab 24 V Eingang, Hutschiene, Schraubklemmen.
 
@@ -71,7 +72,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 |---|---|---|---|
 | P1 Werte | R43/R53, C6, R22/R64, R259; Q7–Q10 auf ASE | GP-04, GP-05, GP-14 bis GP-16 | E2 (entschieden) |
 | P2 Layout ohne neue Bauteile | Schutzdioden breit anbinden, Kupfer vom Gehäuserand zurück; Masseverbindung NT9 breit und mehrfach; Abstände 42 V zu Logik und alle Abstände bei 70 µm auf mindestens 0,2 mm; Hersteller-Landmuster, Pin-1-Marken, Paste; Rückleiter verbreitern; Fremdnetz-Vias unter den Schienen entfernen | GP-01, GP-02, GP-03, GP-08, GP-11, GP-12 | E1, E8 |
-| P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Überspannungsschutz 5 V; Schutzbeschaltung J22 (Not-Halt); Eingang für den Hall-Stromsensor der Ladeerkennung | GP-02, GP-04, GP-06, GP-07, GP-09, GP-14, GP-15, GP-18, GP-20 | E4c (entschieden), E5 |
+| P3 Neue Bauteile | Gate-Kondensator 47 nF + 10 Ω; Filterplatz an der Unterspannungs-Latch U5; Schottky-Dioden zwischen den Massen; Serienwiderstände an den Fehlerleitungen; Schottky-Dioden gegen negative Spitzen; ESD-Dioden; Bereit-Signal des Choppers; Schutzbeschaltung J22 (Not-Halt); Eingang für den Hall-Stromsensor der Ladeerkennung | GP-02, GP-04, GP-06, GP-09, GP-14, GP-15, GP-18, GP-20 | E4c (entschieden) |
 | P4 Mechanik | Kodierung und Drehung der Batterieklemmen, zusätzliche Befestigungen, Abstützung | GP-10, GP-13 | E6, E7 |
 | P5 Nachweise | ERC, DRC, Parität, Prüfskripte der Gegenprüfung, Engstellen- und Querschnittsprüfung, neue Fertigungsdaten, Stromlaufplan neu erzeugen | GP-22 | P1–P4 |
 
@@ -98,7 +99,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 1. Entscheidungen E1 und E2 treffen, Angaben A2 und A3 nachsehen. Damit kann Paket P1 festgelegt und P2 begonnen werden.
 2. Parallel: die Aufgaben aus Abschnitt 4.
-3. Entscheidungen E5 bis E8 (E3 und E4 sind entschieden), dann Pakete P3 und P4.
+3. Entscheidungen E6 bis E8 (E3 bis E5 sind entschieden), dann Pakete P3 und P4.
 4. Revision A3 zeichnen, Paket P5.
 5. Prüfung durch eine Fachperson, geprüftes Angebot des Fertigers, ausdrückliche Bestellfreigabe.
 6. Prototyp motorlos mit strombegrenzter Quelle in Betrieb nehmen.
