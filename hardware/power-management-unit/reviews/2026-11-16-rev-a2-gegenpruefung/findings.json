@@ -226,7 +226,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Sicherheitsarchitektur festlegen",
-   "details": "BEFUNDE.md#gp-20"
+   "details": "BEFUNDE.md#gp-20",
+   "decision": "2026-12-06: E4a – Arme vor geplantem Abschalten ablegen (FW-64), Sofort-Stopps unverändert; E4b (defekter Motion-Schalter) und E4c (Not-Halt J22) offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-21",

@@ -36,7 +36,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 |---|---|---|
 | FW-10 | Nach dem Start setzt die Firmware `ESP_MAIN_HOLD` spätestens 4,7 s nach dem Tastendruck. Sonst schaltet die Hardware nach dem Startfenster (4,80–5,27 s) wieder ab. | A11, CTRL-003 |
 | FW-11 | Kurzer Tastendruck im Betrieb: geordnetes Herunterfahren anfordern, nicht sofort abschalten. | CTRL-003 |
-| FW-12 | Herunterfahren: zuerst Motion sperren, dann Linux herunterfahren lassen (Frist 90 s, Startwert), dann `ESP_MAIN_HOLD` lösen. | A16, Vertrag `customer-power-on` |
+| FW-12 | Herunterfahren: zuerst die Arme ablegen und Motion sperren (FW-64), dann Linux herunterfahren lassen (Frist 90 s, Startwert), dann `ESP_MAIN_HOLD` lösen. | A16, Vertrag `customer-power-on`, E4a |
 | FW-13 | Meldet sich Linux nach dem Einschalten nicht innerhalb von 120 s (Startwert), geht die Firmware in den Fehlerzustand. | A16 |
 | FW-14 | Kein automatisches Wiedereinschalten nach Abschaltung oder Fehler. | SW-003 (gesperrt) |
 | FW-15 | Langer Tastendruck (rund 6,5 s) schaltet über die Hardware ab. Solange die Firmware läuft, sperrt sie vorher Motion. | A11, Vertrag `customer-power-on` |
@@ -84,6 +84,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-61 | Freigabe in zwei Schritten: steigende Flanke an `ESP_MOTION_RESET` setzt das Hardware-Latch, `ESP_MOTION_REQUEST` öffnet das Gate. Die Firmware prüft über `MOTION_ARMED_SENSE`, ob das Latch gesetzt ist. | Stromlaufplan Seite 9 |
 | FW-62 | Ein von der Hardware gelöschtes Latch wird nur nach bewusster Anforderung neu gesetzt, nie in einer Schleife. | MOT-001 (gesperrt) |
 | FW-63 | Nach der Freigabe wartet die Firmware, bis `MOTION_BUS_ADC` die Busspannung erreicht hat (Rampe nach A3: rund 47 ms), bevor sie „bereit" meldet. | E2a |
+| FW-64 | Geplantes Sperren (Herunterfahren, Laden, Unterspannungsstufe „Motion sperren"): Die Firmware fordert von Linux die Ablageposition der Arme an und sperrt Motion, sobald Linux die Ablage meldet, spätestens nach der Höchstzeit. Alle anderen Stopps sperren sofort; dabei fallen die Arme. | E4a |
 
 ### Fehler lesen, anzeigen, protokollieren
 
@@ -101,7 +102,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | Nr. | Anforderung | Quelle |
 |---|---|---|
 | FW-90 | Der Ladestrom wird über den Hall-Sensor an IO8 gemessen. Liegt er länger als die Erkennungszeit über der Ladeschwelle, gilt der Zustand „Laden". | E10 |
-| FW-91 | Beim Wechsel in „Laden" meldet die Firmware das an Linux, damit die Fahrt kontrolliert endet, und sperrt danach Motion. Solange „Laden" gilt, setzt sie weder das Freigabe-Latch noch `ESP_MOTION_REQUEST`. | E10 |
+| FW-91 | Beim Wechsel in „Laden" meldet die Firmware das an Linux, damit die Fahrt kontrolliert endet und die Arme abgelegt werden, und sperrt danach Motion (FW-64). Solange „Laden" gilt, setzt sie weder das Freigabe-Latch noch `ESP_MOTION_REQUEST`. | E10 |
 | FW-92 | Liegt der Ladestrom länger als die Freigabezeit unter der Ladeschwelle, endet „Laden" und die Sperre fällt weg. Das Ende des Ladens gibt Motion nicht selbst frei: Losfahren setzt wie sonst eine Anforderung der Ablaufsteuerung voraus. | E10, SW-003 |
 | FW-93 | Liegt das Sensorsignal außerhalb des gültigen Bereichs (Leitungsbruch, Kurzschluss, fehlende Versorgung), meldet die Firmware einen Fehler und sperrt Motion. Mit dem vorgeschlagenen Sensor liegt der Ruhewert bei 1,65 V; ein abgezogenes Kabel liest über den Pull-down 0 V. Der Nullpunkt wird kalibriert, wenn sicher nicht geladen wird. | E10 |
 | FW-94 | Der Ladestrom wird für die Ladezustandsschätzung mitgezählt, weil der INA228 ihn nicht sieht, und mit Zeitstempel protokolliert. | E10, MON-001 |
@@ -183,6 +184,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 | Laden: gültiger Signalbereich | 0,3–3,0 V | E10 | Vorschlag für Pololu 5240 |
 | Laden: Erkennungszeit | 0,5 s | E10 | Vorschlag |
 | Laden: Freigabezeit | 5 s | E10 | Vorschlag |
+| Höchstzeit für das Ablegen der Arme (FW-64) | 10 s | E4a | Vorschlag, am Prototyp messen |
 | Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
 | Frist Linux-Start | 120 s | A16 | Vorschlag |
 | Frist Herunterfahren | 90 s | A16 | Vorschlag |
@@ -195,6 +197,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Grenzwerte für die Chopper-Überwachung (FW-73).
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Festlegen, woher die Firmware weiß, dass keine Bewegung angefordert ist (Lebenszeichen von Linux oder Status der Antriebe über CAN). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
+- Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
 - Temperaturgrenzen und ihre Stufen.
@@ -204,6 +207,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | E4a: Arme vor geplantem Sperren ablegen; FW-64 neu, FW-12 und FW-91 angepasst. |
 | 2026-12-06 | E3: keine Sicherungen in den Abgängen; Ruhestromprüfung FW-52 ergänzt. |
 | 2026-12-06 | E2f und E10: Chopper-Schwellen unverändert; Abschnitt „Laden" (FW-90 bis FW-94) mit Hall-Sensor an IO8. |
 | 2026-12-06 | FW-34 (Kalibrierung der Busspannung) und offener Punkt Ladeerkennung ergänzt. |

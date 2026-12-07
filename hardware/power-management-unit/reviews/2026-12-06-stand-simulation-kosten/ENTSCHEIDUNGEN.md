@@ -154,9 +154,31 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Restrisiko, vom Projektinhaber getragen:** Ein schleichender Fehler in einem Abgang, etwa durchgescheuerte Isolation, wird während einer Bewegung nicht begrenzt, solange sein Strom unter 50 A bleibt. Die Leitungen vertragen dauerhaft etwa (Richtwerte, warm verlegt): Lift-Wandler 1,0 mm² rund 13 A, Fahrantrieb 1,5 mm² rund 17 A, Gelenkzuleitungen 1–2,5 mm² 13–23 A, Arme 4 mm² rund 30 A. Im beaufsichtigten Prototyp ist das ein kleines Risiko, beim Kunden ein Brandrisiko. GP-19 bleibt deshalb in `findings.json` offen und ist vor einer Freigabe für den Kundeneinsatz neu zu bewerten.
 
-**Teilpunkt Akkuleitung:** nicht Teil dieser Entscheidung. Die Isolationsart der Kabel ist in der externen Stückliste noch nicht festgelegt (`EXT_CABLES`). Empfehlung: Silikonkabel 6 mm², weil PVC-Kabel dieser Stärke warm verlegt nur rund 40 A verträgt, die Akkusicherung aber 60 A hat.
+**Teilpunkt Akkuleitung — entschieden 2026-12-06:** Die Akkuleitung 6 mm² wird als Silikonkabel ausgeführt; der Projektinhaber verbaut sie so. Grund: PVC-Kabel dieser Stärke verträgt warm verlegt nur rund 40 A, die Akkusicherung hat 60 A. In der externen Stückliste bei der Freigabe des Kabelbaums eintragen (`EXT_CABLES`). Silikonkabel hat feine Litzen und oft einen größeren Außendurchmesser; die Kabelschuhe (`EXT_LUG_BATT`) und das Crimpwerkzeug müssen dafür geeignet sein.
 
 **Rückfallweg:** Variante A lässt sich jederzeit ohne Änderung der Platine nachrüsten: Sicherungshalter in den Kabelbaum der Abgänge, dazu TOP-005 und LIFT-002 ändern.
+
+## E4 Motion-Stopp (GP-20) — in Arbeit
+
+Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not-Halt an J22.
+
+### E4a Arme beim Abschalten — entschieden 2026-12-06
+
+**Ausgangslage:** Jede Abschaltung von Motion nimmt allen Antrieben sofort den Strom. Die Armgelenke lassen sich ohne Strom von außen drehen und haben keine Bremsen; die Arme fallen. Ob der Lift von selbst hält, hängt von seiner Mechanik ab und ist offen.
+
+**Entscheidung:** Variante A. Vor jedem geplanten Abschalten von Motion legen Linux und Firmware die Arme in einer Ablageposition ab; erst dann trennt das Motion-Gate. Geplant sind: Herunterfahren, Laden und die Unterspannungsstufe „Motion sperren". Meldet Linux die Ablage nicht innerhalb einer Höchstzeit, sperrt die Firmware trotzdem.
+
+**Bleibt ein Sofort-Stopp (die Arme fallen):** Kurzschluss, Überstrom und Überspannung in der Hardware, Watchdog, Not-Halt an J22, langer Tastendruck sowie die schnellen Software-Stopps (Strom FW-50, Überspannung FW-44, Spannungseinbruch FW-42, fehlendes Lebenszeichen FW-21, Ruhestrom FW-52).
+
+**Nicht gewählt (jetzt):** B Haltebremsen in Schulter und Ellbogen, C Federn zur Gewichtsentlastung, D keine Änderung. B und C sind Änderungen an der Armmechanik und lassen sich mit der Konstruktion der Arme wieder aufgreifen.
+
+**Restrisiko:** Bei jedem Sofort-Stopp fallen die Arme. Wie gefährlich das ist, hängt vom Armgewicht ab, das noch nicht bekannt ist. Vor dem Einsatz beim Kunden neu bewerten.
+
+**Vorschlag für die ersten Tests mit Antrieben (nicht entschieden):** Arme mechanisch abstützen oder im Bewegungsbereich begrenzen. Tests mit Antrieben nur nach ausdrücklicher Freigabe und mit anwesender Person (`AGENTS.md`).
+
+**Folgen:** Keine Änderung an der Platine. Firmware: FW-12, FW-64 und FW-91 in `../../FIRMWARE_ANFORDERUNGEN.md`. Linux/ROS: Ablageposition und Rückmeldung an die Firmware; die Schnittstelle ist offen.
+
+**Rückfallweg:** Höchstzeit für die Ablage auf 0 s setzen ergibt den heutigen Sofort-Stopp.
 
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
