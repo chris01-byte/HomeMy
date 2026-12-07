@@ -153,7 +153,9 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Eingang | `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37 | Motion-Gate meldet Fehler bzw. Übertemperatur (low) |
 | Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
 | Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
-| Eingang, analog | Ladestrom vom Hall-Sensor (Name in A3 festlegen) | IO8 | geplant ab A3 (E10) |
+| Eingang, analog | Ladestrom vom Hall-Sensor (Name in A3 festlegen) | IO8 | ab A3 (E10, E13) |
+| Eingang | `PC_EFUSE_FAULT_N` | IO15 | ab A3, falls im Layout möglich: PC-eFuse hat abgeschaltet (low) (E13) |
+| Eingang | `MOTION_PERMIT` (Not-Halt J22) | IO47 | ab A3: Not-Halt geschlossen (high) (E13) |
 | Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
@@ -204,10 +206,11 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Entladekurve und Kapazität des echten Akkus messen; danach die Startwerte der Stufen (FW-40, FW-42) und die Rückfahrschwelle (FW-45) abstimmen. Prüfen, ob die Reserve zwischen Stufe 2 und Stufe 3 für die längste Fahrt zur Station reicht.
 - Grenzwerte für die Chopper-Überwachung (FW-73).
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Festlegen, woher die Firmware weiß, dass keine Bewegung angefordert ist (Lebenszeichen von Linux oder Status der Antriebe über CAN). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
-- Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
+- Ladeerkennung: Sensor Pololu 5240 bestätigt (E13); LED-Anzeige für „Laden" offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
-- Not-Halt als Ursache erkennen (FW-72): Leseeingang für den Zustand von J22 in A3 prüfen (E4c). Heute sieht die Firmware nur das gelöschte Latch.
+- Not-Halt als Ursache erkennen (FW-72): ab A3 über IO47 (E13); A2 sieht nur das gelöschte Latch.
+- Ab A3 meldet U5 nach dem Einschalten rund 0,25 s Unterspannung (Filter, E2d). Motion frühestens 0,5 s nach dem Start der 3,3-V-Versorgung freigeben.
 - CAN-Kennungen und Nachrichten (FW-80).
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN oder UART festlegen, Schlüsselverwaltung für die Signatur; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturgrenzen und ihre Stufen.
@@ -215,15 +218,10 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 ## Änderungsverlauf
 
+Einzelschritte stehen in der Git-Historie.
+
 | Datum | Änderung |
 |---|---|
-| 2026-12-07 | E12: Update im Betrieb (FW-82, FW-83), Werkstattweg in FW-81. |
-| 2026-12-07 | E11: Unterspannung in drei Stufen mit Rückfahrt zur Station, Einbruchschwelle, Ladezustand (FW-45); FW-41 auf die Toleranz der Motion-Latch (30,7 V) bezogen. |
-| 2026-12-07 | E4c: offener Punkt Not-Halt als Ursache erkennen. |
-| 2026-12-07 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |
-| 2026-12-06 | E4a: Arme vor geplantem Sperren ablegen; FW-64 neu, FW-12 und FW-91 angepasst. |
-| 2026-12-06 | E3: keine Sicherungen in den Abgängen; Ruhestromprüfung FW-52 ergänzt. |
-| 2026-12-06 | E2f und E10: Chopper-Schwellen unverändert; Abschnitt „Laden" (FW-90 bis FW-94) mit Hall-Sensor an IO8. |
-| 2026-12-06 | FW-34 (Kalibrierung der Busspannung) und offener Punkt Ladeerkennung ergänzt. |
-| 2026-12-06 | E2e: eFuse-Schwelle 49,4 V ab A3; FW-44 ergänzt. |
-| 2026-12-06 | Angelegt. Grundsatz „Software zuerst, Hardware als Rückfallebene"; Anforderungen aus `requirements.yaml`, Annahmenliste, Stromlaufplan und den Entscheidungen E2a, E2c, E2d. |
+| 2026-12-07 | E13: Eingänge IO15 und IO47 ab A3, Hall-Sensor bestätigt, Startverzögerung durch U5-Filter. |
+| 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |
+| 2026-12-06 | Angelegt mit dem Grundsatz „Software zuerst, Hardware als Rückfallebene“ (Quellen: `requirements.yaml`, Annahmen, Stromlaufplan, E2a, E2c, E2d). Ergänzt: E2e (FW-44), FW-34, E2f und E10 (FW-90 bis FW-94), E3 (FW-52), E4a (FW-64; FW-12, FW-91). |

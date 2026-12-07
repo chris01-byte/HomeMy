@@ -25,7 +25,8 @@
    "verified_by": "selbst",
    "status": "offen",
    "fix": "Verbindung breit und mehrfach, antiparallele Schottky-Dioden, Pull-downs gegen BATT_N",
-   "details": "BEFUNDE.md#gp-02"
+   "details": "BEFUNDE.md#gp-02",
+   "decision": "2026-12-07 (E13): keine zweite feste Masseverbindung; NT9 robust (>= 2 mm, >= 4 Vias), zwei antiparallele Schottky-Paare LOGIC_GND/BATT_N; Low-Schwellen EN/INP in A3 nachrechnen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-03",
@@ -97,7 +98,7 @@
    "status": "offen",
    "fix": "Abstandsregel und Schutzlack",
    "details": "BEFUNDE.md#gp-08",
-   "decision": "2026-12-07: kein Schutzlack (Variante B); 27 Stellen mit 42 V auf den Außenlagen in A3 auf mindestens 0,4 mm aufweiten, DRC-Regel dafür anlegen; Lack für die Serie vor Kundeneinsatz neu entscheiden (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-07: kein Schutzlack (Variante B); 27 Stellen mit 42 V auf den Außenlagen in A3 auf mindestens 0,4 mm aufweiten, DRC-Regel dafür anlegen; Lack für die Serie vor Kundeneinsatz neu entscheiden; 2026-12-07 (E13): Regelumfang präzisiert: offene Pads von 42-V-Netzen gegen andere Netze >= 0,4 mm, benannte Ausnahme je Feinraster-IC für Pin gegen Pin; Probelauf: 22 Pads an Einzelbauteilen und Fächerbahnen an 23 IC-Pins (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-09",
@@ -162,7 +163,7 @@
    "fix": "siehe BEFUNDE.md",
    "details": "BEFUNDE.md#gp-14",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
-   "decision": "2026-12-06: R259 = 330 kOhm angenommen (E2b); J22: Schutzwiderstand an Pin 1, Kontaktstrom einige mA, ESD-Dioden (E4c, 2026-12-07); übrige Teilpunkte offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-06: R259 = 330 kOhm angenommen (E2b); J22: Schutzwiderstand an Pin 1, Kontaktstrom einige mA, ESD-Dioden (E4c, 2026-12-07); übrige Teilpunkte offen; 2026-12-07 (E13): J22-Werte 220 Ohm / 220 Ohm / 1,5 kOhm / 100 nF, Leseeingang IO47; PC-eFuse-Fehler an IO15, sofern das Layout es erlaubt; Hall-Eingang an IO8 mit Pololu 5240 und JST GH (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-15",
@@ -186,7 +187,7 @@
    "fix": "Hauptschalter auf etwa 80 A, Motion-Zeitglied kürzer",
    "details": "BEFUNDE.md#gp-16",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
-   "decision": "2026-12-06: Hauptschalter auf 80 A (R22 14,7 kOhm + R64 301 Ohm); kürzeres Motion-Zeitglied für A3 prüfen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-06: Hauptschalter auf 80 A (R22 14,7 kOhm + R64 301 Ohm); kürzeres Motion-Zeitglied für A3 prüfen; 2026-12-07 (E13): C10 = 10 µF, Motion-Zeitglied 0,12–0,23 s vor dem Hauptschalter (0,33–0,77 s) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
   },
   {
    "id": "GP-17",

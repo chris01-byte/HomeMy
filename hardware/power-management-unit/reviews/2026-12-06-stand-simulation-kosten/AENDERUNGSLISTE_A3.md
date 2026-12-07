@@ -1,8 +1,8 @@
 # Änderungsliste für Revision A3 (Vorbereitung)
 
-Stand 2026-12-07. **Entwurf. Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
+Stand 2026-12-07. **Entwurf, teilweise entschieden (E13). Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
 
-Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7.
+Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7. F1–F5, F7 und F8 sind am 2026-12-07 wie empfohlen entschieden (E13); F6 und F9–F11 sind offen.
 
 Grundlagen:
 - Basis ist A2 mit KiCad 10.0.8 im Container: ERC 0, DRC 0, Parität 0, keine offenen Verbindungen. Geprüft wurde auf einer Kopie.
@@ -13,10 +13,10 @@ Grundlagen:
 
 Status-Kürzel: **E** = entschieden, **F** = Vorschlag, Freigabe nötig, **P** = in A3 prüfen und nachweisen.
 
-## 1. Ordner und Ablauf (Freigabe nötig)
+## 1. Ordner und Ablauf (entschieden, E13/F1)
 
 - Vorschlag: neuer Ordner `hardware/power-management-unit/rev-a3-layout-280x260/`, angelegt als Kopie von A2. A2 bleibt unverändert als Referenz, ebenso die Berichte unter `rev-a2-layout-280x260/reports/`. Die Platinengröße bleibt 280 × 260 mm.
-- Nach der Freigabe: PMU-`AGENTS.md`, `README.md` und `context/index.json` auf A3 als Arbeitsstand umstellen.
+- Der Ordner wird zu Beginn der Zeichenarbeit angelegt. Dann werden PMU-`AGENTS.md`, `README.md` und `context/index.json` auf A3 als Arbeitsstand umgestellt.
 - Reihenfolge:
   1. P1 und P3 im Schaltplan.
   2. ERC und Parität.
@@ -37,7 +37,7 @@ Status-Kürzel: **E** = entschieden, **F** = Vorschlag, Freigabe nötig, **P** =
 | A3-03 | R22: 18,2 kΩ → 14,7 kΩ; R64: 200 Ω → 301 Ω | Strombegrenzung U1 | E2c, GP-16: Haupt-Überstrom 80 A | E | alte Werte |
 | A3-04 | C6: 1 nF C0G → 47 µF X5R 0805 (TDK C2012X5R0J476M125AC, 6,3 V) | `MAIN_UVLO` | E2d, GP-15: rund 0,5 s | E (Teil: F) | 10 µF (0,1 s) oder 1 nF |
 | A3-05 | Q7–Q10: PSMN1R0-100ASFJ → PSMN1R0-100ASEJ | Motion-Gate | E2a, GP-04: Linearbetrieb beim Einschalten | E, **Lieferrisiko** (Abschnitt 6) | ASF |
-| A3-06 | C10: 33 µF → kleiner, siehe Abschnitt 4.1 | `MOTION_TMR` | GP-16: Motion löst vor dem Hauptschalter aus | **F** | 33 µF |
+| A3-06 | C10: 33 µF → 10 µF (WIMA MKS4D051006B00KSSD), Abschnitt 4.1 | `MOTION_TMR` | GP-16: Motion löst vor dem Hauptschalter aus | E (E13) | 33 µF |
 | A3-07 | R46, R56: 68 kΩ → 82 kΩ | `PC_SHDN`, `LOGIC_SHDN` | GP-14: Einschaltpegel der eFuses erst über 31,4 V garantiert | **F** | 68 kΩ |
 
 Zu A3-04: Am Kondensator liegen unter 0,8 V, die Nennspannung 6,3 V reicht also. Vor der Bestellung ist der Isolationswiderstand im Datenblatt zu prüfen. Er muss mindestens etwa 1 MΩ betragen, damit sich die Schwelle um höchstens 1 % verschiebt (E2d). Ist er kleiner, wird die 10-V-Ausführung oder ein anderes Fabrikat gewählt.
@@ -50,16 +50,16 @@ Zu A3-07: Der Teiler 1 MΩ / 68 kΩ liefert bei 30,7 V (der unteren Einschaltgre
 |---|---|---|---|---|---|
 | A3-10 | 47 nF / 100 V C0G 1206 (KEMET C1206C473J1GACTU) in Reihe mit 10 Ω 0805, von `MOTION_GATE_DRIVE` nach `BATT_N` | bei U2, freier Platz 3,9 mm von Pin 14 | E2a, GP-04: Rampe 47 ms, Einschaltstrom 3,9 A | E | unbestückt |
 | A3-11 | Filterkondensator 15 µF X5R 0805 (TDK C2012X5R1E156M125AC, 25 V), von `MOTION_LATCH_UV_SENSE` nach `LOGIC_GND` | an U5 Pin 3, freier Platz 2 mm daneben | E2d, GP-15: Unterspannungs-Latch gefiltert, 0,13–0,2 s | E (Wert: F) | unbestückt = heutiger Zustand |
-| A3-12 | Not-Halt J22 robust, Einzelheiten in Abschnitt 4.2 | J22, U61 | E4c, GP-14 | E (Werte: F) | heutige Werte |
-| A3-13 | Leseeingang Not-Halt: `MOTION_PERMIT` über 1 kΩ an IO47 | U61 Pin 4 → U10 Pad 24 | E4c (zu prüfen), FW-72 | **F** | unbestückt |
-| A3-14 | Eingang Hall-Stromsensor, Einzelheiten in Abschnitt 4.3 | neuer Stecker rechts neben U10 → IO8 | E10 | E (Ausführung: F) | unbestückt = Laden nur ausgeschaltet |
+| A3-12 | Not-Halt J22 robust, Einzelheiten in Abschnitt 4.2 | J22, U61 | E4c, GP-14 | E (Werte: E13) | heutige Werte |
+| A3-13 | Leseeingang Not-Halt: `MOTION_PERMIT` über 1 kΩ an IO47 | U61 Pin 4 → U10 Pad 24 | E4c, FW-72 | E (E13) | unbestückt |
+| A3-14 | Eingang Hall-Stromsensor, Einzelheiten in Abschnitt 4.3 | neuer Stecker rechts neben U10 → IO8 | E10 | E (Ausführung: E13) | unbestückt = Laden nur ausgeschaltet |
 | A3-15 | Bereit-Signal des Choppers nach dem Ruhestromprinzip, Abschnitt 4.4 | bei U34 → IO48 | GP-18 | **F** | unbestückt |
-| A3-16 | Fehler der PC-eFuse lesen: `PC_EFUSE_FAULT_N` mit 10 kΩ Pull-up nach `V3V3` und 10 kΩ in Reihe an IO15 | U3 Pin 14 → U10 Pad 8, Leitung mindestens rund 220 mm | GP-14 | **F** | nur Testpunkt wie heute |
+| A3-16 | Fehler der PC-eFuse lesen: `PC_EFUSE_FAULT_N` mit 10 kΩ Pull-up nach `V3V3` und 10 kΩ in Reihe an IO15 | U3 Pin 14 → U10 Pad 8, Leitung mindestens rund 220 mm | GP-14 | E (E13), sofern das Layout es erlaubt | nur Testpunkt wie heute |
 | A3-17 | Serienwiderstände 10 kΩ zwischen Fehlerleitung und ESP32 | IO35 `MAIN_FAULT_GPIO_N`, IO36 `MOTION_FLT_N`, IO37 `MOTION_TEMP_FLT_N`, IO38 `CHOP_FAULT_N` | GP-06 | **F** | 0-Ω-Brücke |
 | A3-18 | Schottky-Diode 100 V / 3 A SMB (ST STPS3H100U) von `BATT_N` nach `SYS_BUS_P` | nahe D2, freier Platz 7 mm entfernt | GP-09 | **F** | unbestückt |
 | A3-19 | Je eine Schottky-Diode 100 V / 2 A SOD-123W (Nexperia PMEG10020ELR) von `BATT_N` nach `PC_BUCK_IN_P` bzw. `LOGIC_BUCK_IN_P` | J9, J10, freier Platz 5 mm neben dem Stecker | GP-09 | **F** | unbestückt |
 | A3-20 | ESD-Schutzdioden (TI TPD1E10B06DYAR, SOD-523) | J20 Taster, J15 Temperatur, LED-Datenleitung gegen `LOGIC_GND`; J14 gegen `CHOP_GND` | GP-14 | **F** | unbestückt |
-| A3-21 | Massenverbindung, Abschnitt 4.5: zwei antiparallele Schottky-Paare 40 V / 1 A (onsemi MBR140SFT1G, SOD-123FL) zwischen `LOGIC_GND` und `BATT_N` | an zwei Stellen, z. B. bei U1 und U2 | GP-02 | **F** | unbestückt |
+| A3-21 | Massenverbindung, Abschnitt 4.5: zwei antiparallele Schottky-Paare 40 V / 1 A (onsemi MBR140SFT1G, SOD-123FL) zwischen `LOGIC_GND` und `BATT_N` | an zwei Stellen, z. B. bei U1 und U2 | GP-02 | E (E13) | unbestückt |
 | A3-22 | Bestückplatz für einen Entladewiderstand 2512 von `MOTION_BUS_P` nach `BATT_N`, unbestückt | im Bereich Q9/Q10 oder an J7/J8 | E4b, FW-65 | **F** | bleibt unbestückt |
 
 ### P2 Layout ohne neue Bauteile
@@ -69,7 +69,7 @@ Zu A3-07: Der Teiler 1 MΩ / 68 kΩ liefert bei 30,7 V (der unteren Einschaltgre
 | A3-30 | D1, D2, D60, D61: beide Anschlüsse breit und kurz in die Flächen, mehrere Vias 0,8/0,4 mm, Bahnen aus der Ausnahmegruppe `PWR_TAP_CONTROL` nehmen. Fremdes Kupfer mindestens 0,5 mm vom Gehäuseumriss der großen Klemme. | GP-01 | E (aus Befund) |
 | A3-31 | Schienen BB1–BB7 und Brücken NB1–NB8 samt Schraubstellen entfernen; `BATT_N` bei x 206–220 auf F.Cu und B.Cu durchgehend führen; `ARM_R_N` auf 12 mm verbreitern; Vias an Shunts und FET-Fahnen ergänzen. Danach Verluste und Erwärmung neu rechnen (heute 6,3 W bei 50 A). | E1, GP-03, GP-11 | E |
 | A3-32 | NT9 mindestens 2 mm breit mit mindestens vier Vias; NT10 ebenso verbreitern | GP-02 | E (aus Befund) |
-| A3-33 | Abstandsregel 42 V und die Stellen dazu aufweiten, Einzelheiten in Abschnitt 4.6 | E8, GP-08 | E (Umfang: **F**) |
+| A3-33 | Abstandsregel 42 V und die Stellen dazu aufweiten, Einzelheiten in Abschnitt 4.6 | E8, GP-08 | E (Umfang: E13) |
 | A3-34 | Landmuster und Bestückmerkmale (GP-12). Details unter der Tabelle. | GP-12 | E (aus Befund) |
 | A3-35 | `MOTION_BUS_P` am rechten Rand mindestens 2 mm von der Kante (heute 0,95 mm auf 191 mm Länge) | GP-13 | **F** |
 | A3-36 | Fernfühl-Diode Q11: Hin- und Rückleiter als Paar führen | GP-14 | **F** |
@@ -140,7 +140,7 @@ Formel wie in `../2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md`: t = −R·C�
 | 15 µF | 0,24 s | 0,17–0,34 s | 8 ms Überlappung im ungünstigsten Fall | WIMA MKS4C051506B (63 V, 11 × 21 × 31,5 mm) |
 | **10 µF (Empfehlung)** | 0,16 s | 0,12–0,23 s | getrennt, mindestens 0,1 s Abstand | WIMA MKS4D051006B00KSSD (100 V, 11 × 21 × 31,5 mm) |
 
-Empfehlung: 10 µF.
+Empfehlung: 10 µF, entschieden am 2026-12-07 (E13).
 - Zwischen etwa 58 A und 86 A können beide Überstromschutze ansprechen. Mit 10 µF trennt Motion sicher zuerst: Antriebe stehen, Rechner und Logik laufen weiter.
 - Ein Stromstoß über 57 A wird nur noch rund 0,12 s geduldet.
 - Die Software begrenzt schon ab 45 A nach 1 s und ab 50 A nach 2 s. Ein längerer Stromstoß über 57 A ist im normalen Betrieb nicht vorgesehen.
@@ -173,7 +173,7 @@ Am Roboter:
 
 - Sensor: Pololu 5240 mit Allegro ACS71240KEXBLT-010B3, wie in E10 empfohlen. Versorgung 3,0–3,6 V, Stromaufnahme 7,5 mA typisch und 12 mA höchstens. Bei 0 A liefert er 1,65 V, die Empfindlichkeit beträgt 132 mV/A.
 - Auf dem Modul sitzen nur 0,1 µF und ein 10-kΩ-Pull-up am FAULT-Ausgang; dieser Ausgang wird nicht angeschlossen.
-- Die Bestätigung des Sensortyps durch den Projektinhaber steht noch aus.
+- Sensortyp und Stecker sind bestätigt (E13).
 - Stecker: JST GH, 3-polig, stehend (BM03B-GHS-TBT). Gegenstück GHR-03V-S mit Kontakten SSHL-002T-P0.2. Platz: rechts neben U10 bei etwa (270, 228), rund 20 mm Leitung zu IO8.
 - Versorgung: 3,3 V über eine rückstellbare Sicherung 50 mA (Littelfuse 1206L005/60WR).
   - Grenze: Ihr Widerstand beträgt anfangs mindestens 3,6 Ω und nach einer Auslösung bis zu 20 Ω. Bei 12 mA fallen dann bis zu 0,24 V ab, und der Sensor bekommt im ungünstigsten Fall knapp unter 3,0 V.
@@ -222,7 +222,7 @@ Am Roboter:
   - **22 Pads an Einzelbauteilen, Testpunkten, D63 und J12.** Das ist machbar. Bei D63 und J12 geht es um die Massefläche auf B.Cu, die auf 0,4 mm zurückgenommen wird.
   - **Fächerbahnen an 23 IC-Pins** von U1, U3, U4, U11, U30 und U2: Bahnen und Vias von den 42-V-Pins wegführen, soweit es geht.
 - Pin gegen Pin innerhalb eines ICs lässt sich nicht aufweiten. Das legt das Gehäuseraster von 0,5 mm fest, und der Hersteller spezifiziert die Bausteine für diese Spannung in diesem Gehäuse.
-- Vorschlag (**Freigabe nötig**):
+- Entschieden (E13, F8):
   - Die Regel gilt für 42-V-Netze gegen alle anderen Netze.
   - Eine benannte Ausnahme je Feinraster-IC (U1, U2, U3, U4, U11, U15, U30) erlaubt Pin gegen Pin im selben Gehäuse 0,2 mm.
   - Jede Ausnahme steht mit Begründung in der Regeldatei; es gibt keine pauschale Ausnahme.
@@ -296,18 +296,18 @@ Hinweis 1 zu Q7–Q10:
 - Bevor die ASF-Ausführung als Ersatz gilt, ist ihre Belastbarkeit für diese Rampe nachzurechnen.
 - Sonst muss die ASE-Ausführung früh bestellt werden, bevor die A3-Bestellung freigegeben ist.
 
-## 7. Offene Fragen an den Projektinhaber
+## 7. Fragen an den Projektinhaber
 
-| Nr. | Frage | Empfehlung |
-|---|---|---|
-| F1 | Neuer Ordner `rev-a3-layout-280x260/`, A2 bleibt als Referenz? | ja |
-| F2 | C10 auf 10 µF (Abschnitt 4.1)? | 10 µF |
-| F3 | Werte an J22 und Leseeingang IO47 (Abschnitt 4.2, A3-13)? | ja |
-| F4 | Hall-Sensor Pololu 5240 und Stecker JST GH bestätigen; Strombegrenzung über rückstellbare Sicherung oder Lastschalter? | Pololu 5240, JST GH, in A3 Lastschalter prüfen |
-| F5 | Fehler der PC-eFuse an IO15 (Leitung mindestens rund 220 mm)? | ja, falls das Layout es ohne Umwege erlaubt |
-| F6 | Chopper-Bereitsignal mit drittem Optokoppler an IO48 (GP-18)? | ja |
-| F7 | Masse: Schottky-Paare statt zweiter fester Verbindung (Abschnitt 4.5)? | ja |
-| F8 | Abstandsregel mit benannten Ausnahmen je Feinraster-IC (Abschnitt 4.6)? | ja |
-| F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt |
-| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist |
-| F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | offen |
+| Nr. | Frage | Empfehlung | Stand |
+|---|---|---|---|
+| F1 | Neuer Ordner `rev-a3-layout-280x260/`, A2 bleibt als Referenz? | ja | entschieden (E13) |
+| F2 | C10 auf 10 µF (Abschnitt 4.1)? | 10 µF | entschieden (E13) |
+| F3 | Werte an J22 und Leseeingang IO47 (Abschnitt 4.2, A3-13)? | ja | entschieden (E13) |
+| F4 | Hall-Sensor Pololu 5240 und Stecker JST GH bestätigen; Strombegrenzung über rückstellbare Sicherung oder Lastschalter? | Pololu 5240, JST GH, in A3 Lastschalter prüfen | entschieden (E13) |
+| F5 | Fehler der PC-eFuse an IO15 (Leitung mindestens rund 220 mm)? | ja, falls das Layout es ohne Umwege erlaubt | entschieden (E13) |
+| F6 | Chopper-Bereitsignal mit drittem Optokoppler an IO48 (GP-18)? | ja | in Besprechung |
+| F7 | Masse: Schottky-Paare statt zweiter fester Verbindung (Abschnitt 4.5)? | ja | entschieden (E13) |
+| F8 | Abstandsregel mit benannten Ausnahmen je Feinraster-IC (Abschnitt 4.6)? | ja | entschieden (E13) |
+| F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt | in Besprechung |
+| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | in Besprechung |
+| F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | offen | in Besprechung |

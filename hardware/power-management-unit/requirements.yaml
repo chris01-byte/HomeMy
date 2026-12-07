@@ -179,7 +179,7 @@ motion_switch:
   MOT-004:
     status: REV_A_DESIGN
     overcurrent_trip_a: 60
-    requested_delay_s: 0.5
+    requested_delay_s: 0.16  # owner decision E13 2026-12-07 (C10 10 uF, 0.12-0.23 s, ends before main 0.33 s); was 0.5, board A2 still implements 33 uF until revision A3
     short_circuit_trip_a: 100
     rev_a_instruction: choose_a_reliable_configurable_hardware_delay_and_document_worst_case_tolerance
     rev_b_validation: coordinate_measured_motor_transients_with_fuse_bms_and_main_trip

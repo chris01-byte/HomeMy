@@ -383,3 +383,37 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 **Folgen:** Keine Änderung an der Platine. Firmware: FW-81 bis FW-83 in `../../FIRMWARE_ANFORDERUNGEN.md`. Werkstatt-Anleitung als eigene Aufgabe (Abschnitt 4 der Statusübersicht). Signaturschlüssel nicht im Repository ablegen (`AGENTS.md`).
 
 **Rückfallweg:** Variante A.
+
+## E13 Änderungsliste für Revision A3 — teilweise entschieden 2026-12-07
+
+**Ausgangslage:** Entwurf der Änderungsliste mit offenen Fragen F1–F11 in [AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), Abschnitt 7.
+
+**Entscheidung:** F1–F5, F7 und F8 wie empfohlen:
+- F1: Revision A3 entsteht in einem neuen Ordner `rev-a3-layout-280x260/` als Kopie von A2. A2 bleibt unverändert als Referenz. Der Ordner wird zu Beginn der Zeichenarbeit angelegt; dann werden PMU-`AGENTS.md`, `README.md` und `context/index.json` umgestellt.
+- F2: C10 wird 10 µF (WIMA MKS4D051006B00KSSD, 100 V, gleiches Raster 27,5 mm). Das Motion-Zeitglied beträgt dann 0,16 s (0,12–0,23 s) und endet sicher vor dem des Hauptschalters (0,33–0,77 s).
+- F3: J22 mit 220 Ω an Pin 1, R239 220 Ω, R238 1,5 kΩ, C243 100 nF, ESD-Dioden an Pin 1 und Pin 2; `MOTION_PERMIT` über 1 kΩ an IO47 als Leseeingang.
+- F4: Hall-Sensor Pololu 5240 (Allegro ACS71240KEXBLT-010B3), Stecker JST GH 3-polig stehend. Strombegrenzung der Sensorversorgung: in A3 einen Lastschalter mit fester Strombegrenzung prüfen, sonst rückstellbare Sicherung 50 mA.
+- F5: `PC_EFUSE_FAULT_N` mit Pull-up und Serienwiderstand an IO15, sofern das Layout die Leitung ohne Umwege erlaubt.
+- F7: Keine zweite feste Verbindung zwischen `LOGIC_GND` und `BATT_N`. NT9 wird robust ausgeführt; an zwei Stellen je ein Paar antiparalleler Schottky-Dioden (onsemi MBR140SFT1G).
+- F8: Abstandsregel 42 V: offene Pads von 42-V-Netzen gegen alle anderen Netze auf den Außenlagen mindestens 0,4 mm. Eine benannte Ausnahme je Feinraster-IC (U1, U2, U3, U4, U11, U15, U30) erlaubt Pin gegen Pin im selben Gehäuse 0,2 mm. Aufzuweiten sind 22 Pads an Einzelbauteilen sowie die Fächerbahnen an 23 IC-Pins.
+
+**Noch offen:** F6 (Chopper-Bereitsignal), F9 (kleinere Punkte), F10 (Lieferrisiko Q7–Q10), F11 (Signatur in FW-82).
+
+**Nicht gewählt:**
+- F2: 33 µF, 22 µF, 15 µF.
+- F7: zweite feste Masseverbindung (Masseschleife).
+- F8: Regel ohne Ausnahmen (Pin-Abstände im IC-Gehäuse lassen sich nicht aufweiten).
+
+**Restrisiko und Grenzen:**
+- F2: Stromstöße über 57 A werden nur noch rund 0,12 s geduldet. Am Prototyp die Stromspitzen der Antriebe messen (MOT-004, Rev B). Die 10-µF-Folie ist derzeit nicht auf Lager (28 Wochen).
+- F3: Ein Kurzschluss zwischen Pin 1 und Pin 2 im Kabel überbrückt den Not-Halt (einkanalig, E4c). Am Roboter ein Kontaktelement für kleine Signale verwenden.
+- F4: Mit Sicherung kann die Sensorspannung nach einer Auslösung knapp unter 3,0 V fallen.
+- F7: Ob 0,55 V Versatz unter den Low-Schwellen von LM74930 EN und TPS48110 INP liegen, ist in A3 nachzurechnen.
+
+**Folgen:**
+- `requirements.yaml`, MOT-004: `requested_delay_s` 0,5 → 0,16 für A3.
+- `REQUIREMENTS_TRACEABILITY.md`: MOT-004.
+- Firmware: GPIO-Tabelle in `../../FIRMWARE_ANFORDERUNGEN.md` (IO8, IO15, IO47).
+- Befunde GP-02, GP-08, GP-14 und GP-16 in `findings.json`.
+
+**Rückfallweg:** je Eintrag in der Änderungsliste. C10 kann am Prototyp wieder mit 33 µF bestückt werden; die neuen Bauteile an J22, am Hall-Eingang und die Schottky-Paare können unbestückt bleiben.
