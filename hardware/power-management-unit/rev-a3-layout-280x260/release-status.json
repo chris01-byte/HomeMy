@@ -1,0 +1,16 @@
+{
+  "status": "a3_in_work",
+  "display_status": "A3 IN ARBEIT – DRAFT / NOT RELEASED",
+  "cad_complete": false,
+  "orderable": false,
+  "fabrication_release": false,
+  "assembly_release": false,
+  "production_release": false,
+  "energization_release": false,
+  "base": "rev-a2-layout-280x260, PCB SHA-256 2742638d03b884b8b6ac7bf7064ef98b2bd6c5a95377b7617b72999eb2e83bc2",
+  "work_order": "reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md",
+  "drawing_approved_by_owner": "2026-12-07",
+  "physical_tests_performed": false,
+  "independent_review_complete": false,
+  "reason": "Working copy of A2. Changes are applied step by step; see A3_ARBEITSPROTOKOLL.md. No order, no assembly, no energization."
+}

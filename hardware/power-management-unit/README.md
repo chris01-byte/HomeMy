@@ -4,20 +4,22 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 
 ## Aktueller Stand
 
-**Die einzige aktuelle Leiterplatte ist Revision A2, 280 × 260 mm**, unter [`rev-a2-layout-280x260/`](rev-a2-layout-280x260/README.md).
+**Der Arbeitsstand ist Revision A3, 280 × 260 mm**, unter [`rev-a3-layout-280x260/`](rev-a3-layout-280x260/README.md). A3 ist eine Kopie von Revision A2 ([`rev-a2-layout-280x260/`](rev-a2-layout-280x260/README.md)), in die die beschlossenen Änderungen eingearbeitet werden; A2 bleibt unverändert als Vergleichsstand.
 
-- CAD vollständig, Entwurf, **nicht bestellbar**. Alle Fertigungs-, Bestückungs-, Bestromungs- und Produktionsfreigaben sind `false`; maßgeblich ist `rev-a2-layout-280x260/release-status.json`.
-- Die Gegenprüfung vom 2026-11-16 hat 25 Befunde (GP-01 bis GP-25) ergeben und empfiehlt, diesen Stand nicht zu bestellen: [`reviews/2026-11-16-rev-a2-gegenpruefung/`](reviews/2026-11-16-rev-a2-gegenpruefung/README.md).
-- Bestandsaufnahme vom 2026-12-06 mit offenen Entscheidungen, Wertvorschlägen, Simulation und Kostenschätzung: [`reviews/2026-12-06-stand-simulation-kosten/`](reviews/2026-12-06-stand-simulation-kosten/README.md). Seit der Gegenprüfung ist das KiCad-Projekt unverändert.
-- Lesbarer Stromlaufplan (13 Seiten, gegen die Netzliste geprüft): [`rev-a2-layout-280x260/stromlaufplan/`](rev-a2-layout-280x260/stromlaufplan/README.md).
+- A3: in Arbeit seit 2026-12-07, Entwurf, **nicht bestellbar**. Alle Fertigungs-, Bestückungs-, Bestromungs- und Produktionsfreigaben sind `false`; maßgeblich ist `rev-a3-layout-280x260/release-status.json`. Was geändert und geprüft ist, steht in [`rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`](rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md).
+- Auftrag für A3: [`reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`](reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md) mit den Entscheidungen E1 bis E13.
+- Die Gegenprüfung vom 2026-11-16 hat 25 Befunde (GP-01 bis GP-25) ergeben und empfiehlt, A2 nicht zu bestellen: [`reviews/2026-11-16-rev-a2-gegenpruefung/`](reviews/2026-11-16-rev-a2-gegenpruefung/README.md).
+- Bestandsaufnahme vom 2026-12-06 mit offenen Entscheidungen, Wertvorschlägen, Simulation und Kostenschätzung: [`reviews/2026-12-06-stand-simulation-kosten/`](reviews/2026-12-06-stand-simulation-kosten/README.md).
+- Lesbarer Stromlaufplan von A2 (13 Seiten, gegen die Netzliste geprüft): [`rev-a2-layout-280x260/stromlaufplan/`](rev-a2-layout-280x260/stromlaufplan/README.md).
 - Frühere Platinen (360 × 300 mm Rev A, 300 × 280 mm A1) und das alte Bestellpaket Rev A-P1 wurden am 2026-11-16 entfernt. Sie sind in der Git-Historie bis Commit `d37c7f7` abrufbar. Entscheidung: `docs/decisions/2026-11-16-pmu-rev-a2-canonical.md`.
 
 ## Verzeichnisse
 
 | Pfad | Inhalt |
 |---|---|
-| `rev-a2-layout-280x260/` | Aktuelles KiCad-Projekt (Schaltplan und Leiterplatte), Stückliste, Fertigungsentwurf, CAD-Nachweise |
-| `rev-a/` | Schaltungsauslegung Rev A, die für A2 unverändert gilt: Schaltungsbeschreibungen, Berechnungen, Datenblätter, Prozessunterlagen, Prüferquellen. Enthält keine Leiterplatte mehr |
+| `rev-a3-layout-280x260/` | Arbeitsstand A3: KiCad-Projekt (Schaltplan und Leiterplatte), Werkzeuge, Arbeitsprotokoll, Prüfberichte |
+| `rev-a2-layout-280x260/` | Vergleichsstand A2 (unverändert): KiCad-Projekt, Stückliste, Fertigungsentwurf, CAD-Nachweise |
+| `rev-a/` | Schaltungsauslegung Rev A, die für A2 unverändert gilt und für A3 nachgeführt wird: Schaltungsbeschreibungen, Berechnungen, Datenblätter, Prozessunterlagen, Prüferquellen. Enthält keine Leiterplatte mehr |
 | `reviews/` | Prüfberichte mit Befunden, Rechenwegen, Skripten und Ergebnisdaten |
 | `FIRMWARE_ANFORDERUNGEN.md` | Arbeitsdokument: was die ESP32-Firmware können und über die Platine wissen muss |
 
@@ -29,7 +31,7 @@ In dieser Reihenfolge lesen:
 2. `ASTRA_PCB_HANDOFF.md` – Topologie, Schutzkonzept und Systemverhalten (ursprünglicher Auftrag).
 3. `interfaces-and-layout.md` – Anschlüsse, Schnittstellen und Layoutregeln.
 4. `rev-a/README.md` und `rev-a/design/` – ausgearbeitete Schaltung, Bauteilwahl, Berechnungen.
-5. `rev-a2-layout-280x260/README.md` – aktuelle Leiterplatte und ihr Status.
+5. `rev-a3-layout-280x260/README.md` – Arbeitsstand A3 und sein Status; `rev-a2-layout-280x260/README.md` – Vergleichsstand.
 6. `reviews/2026-11-16-rev-a2-gegenpruefung/README.md` – offene Befunde.
 7. `reviews/2026-12-06-stand-simulation-kosten/README.md` – Stand, offene Entscheidungen und Arbeitspakete für Revision A3.
 8. `verification-plan.md` und `DESIGN_REVIEW_AND_BRINGUP.md` – Prüf- und Inbetriebnahmestrategie.
@@ -38,7 +40,7 @@ In dieser Reihenfolge lesen:
 
 ## Nächster Schritt
 
-Über die Befunde entscheiden (Entscheidungsliste E1 bis E9 und fehlende Angaben A1 bis A5 in `reviews/2026-12-06-stand-simulation-kosten/README.md`) und die angenommenen Änderungen in einer KiCad-Revision der A2-Platine umsetzen. Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Danach native Prüfungen und die Prüfskripte der Gegenprüfung wiederholen.
+Die Änderungsliste in `rev-a3-layout-280x260/` umsetzen und prüfen (Stand im Arbeitsprotokoll). Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch die Angaben A1, A2 und A4 (`reviews/2026-12-06-stand-simulation-kosten/README.md`), die Prüfung durch eine Fachperson und die ausdrückliche Bestellfreigabe.
 
 ## Freigabestatus
 

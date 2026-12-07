@@ -2,7 +2,7 @@
 
 ## Phase
 
-Architecture, hardware-transfer, navigation, local obstacle-protection, semantic-perception, appliance-lifecycle, and battery/power foundation. The only current PMU board is Revision A2, 280 × 260 mm, under `hardware/power-management-unit/rev-a2-layout-280x260`: CAD complete, draft, not orderable. All earlier boards (360 × 300 Rev A, 300 × 280 A1) and the old order package were removed on 2026-11-16. The circuit design records, calculations and datasheets remain under `hardware/power-management-unit/rev-a`. A cross-review of 2026-11-16 found 25 open findings (GP-01 to GP-25) and recommends not ordering this state; see `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung`. A status review of 2026-12-06 under `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten` lists the open decisions, value proposals, simulation feasibility and a fabrication cost estimate; the KiCad project is unchanged since the cross-review. Production, fabrication, assembly, energization and actuator authorization remain false.
+Architecture, hardware-transfer, navigation, local obstacle-protection, semantic-perception, appliance-lifecycle, and battery/power foundation. The PMU working board is Revision A3, 280 × 260 mm, under `hardware/power-management-unit/rev-a3-layout-280x260` (in work since 2026-12-07, draft, not orderable); Revision A2 next to it stays unchanged as reference. Earlier boards and the old order package were removed on 2026-11-16. The circuit design records, calculations and datasheets remain under `hardware/power-management-unit/rev-a`. A cross-review of 2026-11-16 found 25 findings on A2 (GP-01 to GP-25) and recommends not ordering A2; see `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung`. The owner decisions, the A3 change list and a fabrication cost estimate are under `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`. Production, fabrication, assembly, energization and actuator authorization remain false.
 
 ## Goal
 
@@ -60,7 +60,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 ## Next Safe Step
 
 1. Owner decisions on the cross-review findings are complete (2026-12-07; GP-25 deferred). A3 change list decided (E13): `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`. Supply missing owner inputs. No decision is applied to the board yet.
-2. Apply the accepted changes in one KiCad revision of the A2 board; then rerun native ERC/DRC/parity and the review scripts in `reviews/2026-11-16-rev-a2-gegenpruefung/werkzeuge` and compare with the archived data.
+2. Apply the change list in `rev-a3-layout-280x260` (work log there); then rerun native ERC/DRC/parity and the review scripts in `reviews/2026-11-16-rev-a2-gegenpruefung/werkzeuge` and compare with the archived data.
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
 5. Use the prototype to measure MOSFET paths, shunts, inrush, external converters, chopper energy, thermal behavior, arm currents and fuse/BMS coordination for a later production revision.

@@ -1,0 +1,34 @@
+# PMU Rev A3 – 280 × 260 mm (Arbeitsstand)
+
+**In Arbeit – Entwurf – nicht bestellbar.** Maßgeblicher Status: [release-status.json](release-status.json); alle Freigaben sind `false`.
+
+A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 `2742638d…e83bc2`), in die die beschlossenen Änderungen eingearbeitet werden. A2 bleibt unverändert als Vergleichsstand liegen.
+
+- Auftrag: [`AENDERUNGSLISTE_A3.md`](../reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md) mit den Entscheidungen E1 bis E13 in [`ENTSCHEIDUNGEN.md`](../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md).
+- Freigabe zum Zeichnen durch den Eigentümer: 2026-12-07.
+- Was schon geändert ist, was offen ist und was nicht gelungen ist, steht im [A3_ARBEITSPROTOKOLL.md](A3_ARBEITSPROTOKOLL.md). Dort stehen auch die Prüfergebnisse je Arbeitsschritt.
+- KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A2, damit die Verweise zwischen Schaltplan und Leiterplatte gültig bleiben. Die Revision steht im Schriftfeld.
+- Schaltungsauslegung, Berechnungen und Datenblätter: [`../rev-a/`](../rev-a/README.md).
+
+## Werkzeuge
+
+| Datei | Zweck |
+|---|---|
+| `werkzeuge/a3_pruefen.py` | ERC, DRC mit neu gefüllten Zonen und Schaltplan-Parität auf einer temporären Kopie; schreibt auf Wunsch einen Bericht nach `reports/` |
+| `werkzeuge/a3_schaltplan_lib.py` | Schaltplan gezielt ändern: Werte, Netze, neue Bauteile auf einem neuen Unterblatt |
+| `werkzeuge/a3_ansicht.py` | Bildausschnitt der Leiterplatte als PNG zur Sichtkontrolle |
+
+Prüfungen wiederholen:
+
+```bash
+python3 werkzeuge/a3_pruefen.py
+```
+
+Rückgabewert 0 heißt: ERC 0, DRC 0, keine offenen Verbindungen, Parität 0. Rückgabewert 2 heißt: Prüfung unvollständig, gilt als nicht bestanden.
+
+## Regeln
+
+- Nur ein Agent schreibt die KiCad-Dateien.
+- ERC-/DRC-Regeln werden nicht abgeschwächt. Jede neue Ausnahme steht mit Begründung im Arbeitsprotokoll.
+- Berichte unter `reports/` sind Momentaufnahmen mit PCB-Hash und werden nicht nachträglich bearbeitet.
+- Rückfallweg: Rev A2 liegt unverändert daneben; jeder Arbeitsschritt ist ein eigener Commit.

@@ -119,7 +119,7 @@
       ]
     },
     "pmu-board": {
-      "when": "current PMU board (Revision A2, 280 x 260 mm), directory layout, release status, or which PMU files are authoritative",
+      "when": "current PMU board (working revision A3, reference revision A2, 280 x 260 mm), directory layout, release status, or which PMU files are authoritative",
       "files": [
         "hardware/power-management-unit/README.md"
       ]
