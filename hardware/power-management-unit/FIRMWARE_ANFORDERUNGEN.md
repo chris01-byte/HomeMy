@@ -204,6 +204,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
+- Not-Halt als Ursache erkennen (FW-72): Leseeingang für den Zustand von J22 in A3 prüfen (E4c). Heute sieht die Firmware nur das gelöschte Latch.
 - CAN-Kennungen und Nachrichten (FW-80).
 - Flash- und Reset-Ablauf (FW-81, GP-21).
 - Temperaturgrenzen und ihre Stufen.
@@ -213,6 +214,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-06 | E4c: offener Punkt Not-Halt als Ursache erkennen. |
 | 2026-12-06 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |
 | 2026-12-06 | E4a: Arme vor geplantem Sperren ablegen; FW-64 neu, FW-12 und FW-91 angepasst. |
 | 2026-12-06 | E3: keine Sicherungen in den Abgängen; Ruhestromprüfung FW-52 ergänzt. |

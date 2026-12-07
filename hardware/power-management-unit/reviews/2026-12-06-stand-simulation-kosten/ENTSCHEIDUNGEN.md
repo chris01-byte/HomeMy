@@ -158,7 +158,7 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Rückfallweg:** Variante A lässt sich jederzeit ohne Änderung der Platine nachrüsten: Sicherungshalter in den Kabelbaum der Abgänge, dazu TOP-005 und LIFT-002 ändern.
 
-## E4 Motion-Stopp (GP-20) — in Arbeit
+## E4 Motion-Stopp (GP-20) — entschieden 2026-12-06
 
 Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not-Halt an J22.
 
@@ -193,6 +193,25 @@ Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not
 **Folgen:** Keine Änderung an der Platine. Firmware: FW-65 und FW-66 in `../../FIRMWARE_ANFORDERUNGEN.md`. Am Prototyp messen, wie schnell die Spannung hinter dem Gate nach dem Sperren fällt; fällt sie zu langsam für eine sichere Unterscheidung, braucht A3 einen Entladewiderstand.
 
 **Rückfallweg:** B oder C in einer späteren Revision.
+
+### E4c Not-Halt an J22 — entschieden 2026-12-06
+
+**Entscheidung:** Variante A. Der Not-Halt bleibt einkanalig an J22 und wirkt in der Hardware auf das Motion-Freigabe-Latch: Sofort-Stopp, der Rechner läuft weiter, ein abgezogenes oder gerissenes Kabel wirkt wie ein gedrückter Not-Halt. J22 wird in A3 robust gemacht:
+- Schutzwiderstand an Pin 1, damit ein Kurzschluss im Kabel die 3,3-V-Versorgung nicht einbrechen lässt (heute: Neustart des ESP32 und harte Abschaltung des ganzen Roboters).
+- Strom durch den Kontakt auf einige mA erhöhen (heute 0,033 mA), damit übliche Not-Halt-Kontakte zuverlässig schließen.
+- ESD-Schutzdioden an Pin 1 und Pin 2.
+
+Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt und Zwangsöffnung.
+
+**Nicht gewählt:** B zweiter Kanal, der ohne Firmware direkt den Hauptschalter abschaltet; C Platine unverändert.
+
+**Restrisiko:** Bei defektem Motion-Schalter wirkt der Not-Halt nur noch über die Firmware und den Hauptschalter (E4b); hängt zugleich der ESP32, wirkt er nicht. Die endgültige Not-Halt-Ausführung für das Produkt wird zusammen mit dem zweiten Motion-Schalter vor dem Einsatz beim Kunden entschieden.
+
+**Hinweis für Fahrtests:** Ein Funk-Not-Halt, dessen Empfänger ein Relais an J22 öffnet, erlaubt das Stoppen aus der Entfernung. Nur ein Gerät verwenden, das als Not-Halt gebaut ist; ein Funk-Relaismodul aus dem Modellbau öffnet beim Ausfall nicht sicher.
+
+**Folgen für Revision A3:** neue Bauteile an J22 (Paket P3); damit ist der J22-Teil von GP-14 entschieden. Zu prüfen: ein Leseeingang des ESP32 für den Zustand von J22, damit die Firmware den Not-Halt als Ursache anzeigen und protokollieren kann (FW-72).
+
+**Rückfallweg:** die heutigen Werte bestücken (Pin 1 direkt, Pull-down 100 kΩ).
 
 ## E10 Laden im eingeschalteten Zustand — entschieden 2026-12-06
 
