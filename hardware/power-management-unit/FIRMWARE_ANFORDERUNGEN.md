@@ -62,11 +62,12 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
-| FW-40 | Unterspannung in Stufen: Warnung, Aufträge ablehnen, Motion sperren, geordnet herunterfahren. Jede Stufe hat Schwelle und Verzögerung als Parameter. | SW-002, Grundsatz |
-| FW-41 | Alle Unterspannungsschwellen liegen über 30,4 V (obere Toleranz der Hardware-Abschaltung) plus Messfehler. | E2d |
-| FW-42 | Bei einem Spannungseinbruch sperrt die Firmware Motion, bevor die Hardware-Latch des Motion-Gates anspricht (nach A3: 0,1–0,2 s Filter). Zielwert für die Reaktion: höchstens 50 ms. | E2d |
+| FW-40 | Unterspannung in drei Stufen: Warnung; zur Ladestation (keine neuen Aufträge, laufenden Auftrag beenden, Station anfahren); geordnet herunterfahren (Arme ablegen und Motion sperren nach FW-64, dann wie FW-12). Jede Stufe hat Schwelle und Verzögerung als Parameter und wertet die Spannung ohne Lasteinbruch aus (FW-43). Erreicht der Roboter die Station nicht, wird bei Stufe 3 trotzdem heruntergefahren. | SW-002, E11 |
+| FW-41 | Alle Unterspannungsschwellen liegen über 30,7 V (obere Toleranz der Unterspannungs-Latch des Motion-Gates; Hauptschalter 30,4 V) plus Messfehler. | E2d |
+| FW-42 | Bei einem Spannungseinbruch sperrt die Firmware Motion, bevor die Hardware-Latch des Motion-Gates anspricht (nach A3: 0,1–0,2 s Filter). Startwert: gemessene Spannung (ohne Korrektur des Lasteinbruchs) unter 31,0 V für 20 ms; Zielwert für die Reaktion höchstens 50 ms. | E2d, E11 |
 | FW-43 | Die Firmware unterscheidet einen kurzen Einbruch durch Laststrom von einem leeren Akku. Sie nutzt dafür Spannung und Strom gemeinsam; der angenommene Quellwiderstand ist ein Parameter. | E2d |
 | FW-44 | Überspannung: Motion bei 45,0 V stoppen (Startwert). Die Hardware stoppt Motion bei 45,7–46,3 V selbst; steigt die Spannung schnell, kann sie vor der Software ansprechen. Die Firmware erkennt das am gelöschten Latch (`MOTION_ARMED_SENSE`, `CHOP_FAULT_N`) und protokolliert es. | CHOP-004, E2e |
+| FW-45 | Ladezustand: Die Firmware schätzt den Ladezustand in Prozent aus Entladestrom (INA228) und Ladestrom (Hall-Sensor, FW-94). Unter der Rückfahrschwelle gilt Stufe 2 „zur Ladestation" (FW-40). Die Akkukapazität ist ein Parameter und wird über einen vollständigen Lade- und Entladezyklus eingelernt; solange sie nicht eingelernt ist, gelten nur die Spannungsstufen. Widersprechen sich Ladezustand und Spannung, gilt die vorsichtigere Stufe. | E11 |
 
 ### Strom
 
@@ -176,10 +177,11 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 | Strom: Stopp | über 50 A für 2 s | SW-001 | vorläufig |
 | Strom: Ruhestromschwelle (FW-52) | offen | E3 | **zu messen:** Haltestrom von Armen, Fahrantrieb und Lift im Stillstand |
 | Strom: Prüfzeit Ruhestrom (FW-52) | 2 s | E3 | Vorschlag |
-| Spannung: Warnung | unter 33,0 V für 10 s | SW-002 | vorläufig |
-| Spannung: Aufträge ablehnen | unter 31,5 V für 5 s | SW-002 | **zu klären**, muss über „Herunterfahren" liegen |
-| Spannung: Herunterfahren | unter 31,5 V für 5 s | E2d (bisher 30,5 V) | beschlossen als Startwert |
-| Spannung: Motion sperren bei Einbruch | offen | E2d | **zu klären** |
+| Spannung: Warnung (Stufe 1) | unter 33,5 V (3,35 V je Zelle) für 10 s, ohne Lasteinbruch | E11 | beschlossen als Startwert |
+| Spannung: zur Ladestation (Stufe 2) | unter 33,0 V (3,30 V je Zelle) für 5 s, ohne Lasteinbruch | E11 | beschlossen als Startwert |
+| Spannung: Herunterfahren (Stufe 3) | unter 31,5 V (3,15 V je Zelle) für 5 s, ohne Lasteinbruch | E2d, E11 | beschlossen als Startwert |
+| Spannung: Motion sperren bei Einbruch (FW-42) | gemessene Spannung unter 31,0 V für 20 ms | E11 | beschlossen als Startwert |
+| Ladezustand: zur Ladestation (FW-45) | unter 20 % | E11 | beschlossen als Startwert |
 | Überspannung: Warnung | über 43,5 V | CHOP-004 | vorläufig |
 | Überspannung: Motion stoppen | über 45,0 V | CHOP-004 | vorläufig |
 | Laden: Ladeschwelle | 0,3 A | E10 | Vorschlag für Pololu 5240 (132 mV/A, Nullpunkt 1,65 V) |
@@ -197,8 +199,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 ## 5. Offene Punkte
 
-- Startwerte der Unterspannungsstufen neu ordnen (SW-002 in `requirements.yaml` danach anpassen).
-- Schwelle und Zeit für „Motion sperren bei Einbruch" (FW-42).
+- Entladekurve und Kapazität des echten Akkus messen; danach die Startwerte der Stufen (FW-40, FW-42) und die Rückfahrschwelle (FW-45) abstimmen. Prüfen, ob die Reserve zwischen Stufe 2 und Stufe 3 für die längste Fahrt zur Station reicht.
 - Grenzwerte für die Chopper-Überwachung (FW-73).
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Festlegen, woher die Firmware weiß, dass keine Bewegung angefordert ist (Lebenszeichen von Linux oder Status der Antriebe über CAN). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor bestätigen (Vorschlag Pololu 5240), LED-Anzeige für „Laden".
@@ -214,6 +215,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-07 | E11: Unterspannung in drei Stufen mit Rückfahrt zur Station, Einbruchschwelle, Ladezustand (FW-45); FW-41 auf die Toleranz der Motion-Latch (30,7 V) bezogen. |
 | 2026-12-07 | E4c: offener Punkt Not-Halt als Ursache erkennen. |
 | 2026-12-07 | E4b: Prüfung des Motion-Schalters FW-65, Reaktion FW-66. |
 | 2026-12-06 | E4a: Arme vor geplantem Sperren ablegen; FW-64 neu, FW-12 und FW-91 angepasst. |

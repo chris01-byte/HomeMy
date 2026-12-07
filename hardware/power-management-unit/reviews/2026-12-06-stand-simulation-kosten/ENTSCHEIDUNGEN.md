@@ -109,7 +109,7 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 **Folgen:**
 - Revision A3: C6 neuer Wert, gleicher Footprint; neuer Bestückplatz für den Filter an U5 (Layoutänderung).
 - Firmware: FW-40 bis FW-43 in `../../FIRMWARE_ANFORDERUNGEN.md`.
-- `requirements.yaml`, SW-002: wird angepasst, sobald die Startwerte aller Unterspannungsstufen geordnet sind (offener Punkt im Firmware-Dokument).
+- `requirements.yaml`, SW-002: angepasst am 2026-12-07 mit E11.
 
 **Rückfallweg:** C6 lässt sich am Prototyp tauschen (10 µF für 0,1 s, 1 nF für den heutigen Zustand); der Filter an U5 kann unbestückt bleiben.
 
@@ -343,3 +343,25 @@ Bei 2 A Ladestrom ändert sich der Ausgang des Pololu-Moduls um 0,26 V; das reic
 
 **Rückfallweg:** Ohne Sensor bleibt das Laden nur im ausgeschalteten Zustand erlaubt; dann R304 = 9,76 kΩ nach E2f.
 
+## E11 Stufen bei schwachem Akku (SW-002) — entschieden 2026-12-07
+
+**Ausgangslage:** Nach E2d lagen „Aufträge ablehnen" und „Herunterfahren" beide bei 31,5 V. Seit E10 fährt der Roboter selbstständig zur Ladestation; er muss sie erreichen, bevor Motion gesperrt wird. Akku: 10 Zellen in Reihe, voll 42 V, BMS-Abschaltung 27,5 V. Hardware: Unterspannung Hauptschalter 29,0 V (bis 30,4 V), Motion-Latch 29,3 V (bis 30,7 V). Unter Last sinkt die Spannung bei 45 A um 2,7–4,5 V.
+
+**Entscheidung:** Variante B. Drei Spannungsstufen, ausgewertet ohne Lasteinbruch (Spannung plus Strom mal Quellwiderstand, FW-43), dazu eine schnelle Stufe und die Rückfahrt nach Ladezustand:
+
+| Stufe | Startwert | Zeit | Wirkung |
+|---|---|---|---|
+| 1 Warnung | unter 33,5 V (3,35 V je Zelle) | 10 s | Meldung, LED |
+| 2 Zur Ladestation | unter 33,0 V (3,30 V je Zelle) oder Ladezustand unter 20 % | 5 s | keine neuen Aufträge, laufenden Auftrag beenden, Station anfahren |
+| 3 Herunterfahren | unter 31,5 V (3,15 V je Zelle) | 5 s | Arme ablegen, Motion sperren, Linux herunterfahren, aus |
+| Spannungseinbruch | gemessene Spannung unter 31,0 V | 20 ms | Motion sofort sperren |
+
+Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (Hall-Sensor). Die Kapazität wird über einen vollständigen Lade- und Entladezyklus eingelernt; bis dahin gelten nur die Spannungsstufen. Bei Widerspruch gilt die vorsichtigere Stufe. Die frühere eigene Stufe „Motion sperren" entfällt; das geschieht beim Herunterfahren.
+
+**Nicht gewählt:** A nur Spannungsstufen.
+
+**Bekannte Grenzen:** Wie viel Fahrstrecke zwischen Stufe 2 und Stufe 3 bleibt, hängt von den Zellen ab; die Spannung fällt kurz vor leer schnell. Die Einbruchschwelle liegt 0,27 V über der oberen Toleranz der Motion-Latch (30,73 V); mit kalibrierter Messung (±0,2 V, FW-34) bleibt wenig Abstand. Bei hohem Strom und halbvollem Akku kann sie ansprechen.
+
+**Folgen:** `requirements.yaml` SW-002 und `REQUIREMENTS_TRACEABILITY.md` geändert; Firmware FW-40, FW-41, FW-42, FW-45 und Startwerte in `../../FIRMWARE_ANFORDERUNGEN.md`. Am Prototyp Entladekurve, Kapazität und Quellwiderstand messen und die Werte abstimmen.
+
+**Rückfallweg:** Alle Werte sind Parameter (FW-01); die bisherigen Werte stehen als Kommentar bei SW-002.

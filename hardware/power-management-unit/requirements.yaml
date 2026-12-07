@@ -201,13 +201,19 @@ software_supervision:
       stop_delay_s: 2
   SW-002:
     status: PROVISIONAL
+    # owner decision E11 2026-12-07 (was: warning 33.0 V, reject tasks 31.5 V, shutdown 30.5 V)
+    voltage_basis: estimated_rest_voltage_from_measured_voltage_and_current
     voltage_actions:
-      warning_below_v: 33.0
+      warning_below_v: 33.5
       warning_delay_s: 10
-      reject_tasks_below_v: 31.5
-      reject_tasks_delay_s: 5
-      shutdown_below_v: 30.5
+      return_to_dock_below_v: 33.0
+      return_to_dock_delay_s: 5
+      shutdown_below_v: 31.5
       shutdown_delay_s: 5
+    fast_dip_motion_stop:
+      measured_voltage_below_v: 31.0
+      delay_s: 0.02
+    return_to_dock_state_of_charge_below_percent: 20
   SW-003:
     status: LOCKED
     automatic_motion_after_restart: false
