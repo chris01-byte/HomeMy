@@ -1,8 +1,8 @@
 # Änderungsliste für Revision A3 (Vorbereitung)
 
-Stand 2026-12-07. **Entwurf, entschieden bis auf F10 (E13). Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
+Stand 2026-12-07. **Entwurf, alle Fragen entschieden (E13). Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
 
-Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7. Am 2026-12-07 sind F1–F9 und F11 entschieden (E13); F10 ist offen.
+Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7. Am 2026-12-07 sind F1–F11 entschieden (E13).
 
 Grundlagen:
 - Basis ist A2 mit KiCad 10.0.8 im Container: ERC 0, DRC 0, Parität 0, keine offenen Verbindungen. Geprüft wurde auf einer Kopie.
@@ -36,7 +36,7 @@ Status-Kürzel: **E** = entschieden, **F** = Vorschlag, Freigabe nötig, **P** =
 | A3-02 | R259: 100 kΩ → 330 kΩ | `MAIN_FAULT_GPIO_N` | E2b, GP-14: High-Pegel 2,93 V | E | 100 kΩ |
 | A3-03 | R22: 18,2 kΩ → 14,7 kΩ; R64: 200 Ω → 301 Ω | Strombegrenzung U1 | E2c, GP-16: Haupt-Überstrom 80 A | E | alte Werte |
 | A3-04 | C6: 1 nF C0G → 47 µF X5R 0805 (TDK C2012X5R0J476M125AC, 6,3 V) | `MAIN_UVLO` | E2d, GP-15: rund 0,5 s | E (Teil: F) | 10 µF (0,1 s) oder 1 nF |
-| A3-05 | Q7–Q10: PSMN1R0-100ASFJ → PSMN1R0-100ASEJ | Motion-Gate | E2a, GP-04: Linearbetrieb beim Einschalten | E, **Lieferrisiko** (Abschnitt 6) | ASF |
+| A3-05 | Q7–Q10: PSMN1R0-100ASFJ → PSMN1R4-100ASEJ | Motion-Gate | E2a, GP-04: Linearbetrieb beim Einschalten; E13 (F10): lieferbar statt PSMN1R0-100ASEJ (Abschnitt 6) | E (E13) | ASF; später PSMN1R0-100ASEJ |
 | A3-06 | C10: 33 µF → 10 µF (WIMA MKS4D051006B00KSSD), Abschnitt 4.1 | `MOTION_TMR` | GP-16: Motion löst vor dem Hauptschalter aus | E (E13) | 33 µF |
 | A3-07 | R46, R56: 68 kΩ → 82 kΩ | `PC_SHDN`, `LOGIC_SHDN` | GP-14: Einschaltpegel der eFuses erst über 31,4 V garantiert | E (E13) | 68 kΩ |
 
@@ -275,8 +275,8 @@ Lagerbestände von DigiKey. Seiten von Mouser und Teile der Herstellerseiten war
 
 | Bauteil | Typ | Lebenszyklus | Lager / Lieferzeit | Bewertung |
 |---|---|---|---|---|
-| Q7–Q10 | Nexperia PSMN1R0-100ASEJ | aktiv | DigiKey 0 Stück, 1 000 erwartet April 2027, 26 Wochen; Farnell 33 Wochen | **Risiko für den Zeitplan.** Gleiches Gehäuse SOT8000A und gleiche Pinbelegung wie ASF. Siehe Hinweis 1. |
-| Q7–Q10, Ersatz | Nexperia PSMN1R4-100ASEJ | aktiv, Datenblatt vorläufig (2024-10-08) | DigiKey 3 066 Stück | Gleiches Gehäuse SOT8000A, gleiche Pinbelegung, ebenfalls für Linearbetrieb ausgelegt. Siehe Hinweis 1. |
+| Q7–Q10 | Nexperia PSMN1R4-100ASEJ | aktiv, Datenblatt vorläufig (2024-10-08) | DigiKey 3 066 Stück | **Gewählt (E13, F10).** Gleiches Gehäuse SOT8000A, gleiche Pinbelegung, ebenfalls für Linearbetrieb ausgelegt. Siehe Hinweis 1. |
+| Q7–Q10, früher geplant | Nexperia PSMN1R0-100ASEJ | aktiv | DigiKey 0 Stück, 1 000 erwartet April 2027, 26 Wochen; Farnell 33 Wochen | Zu lange Lieferzeit; später ohne Layoutänderung einsetzbar. |
 | C10 | WIMA MKS4D051006B00KSSD, 10 µF / 100 V | aktiv | nicht auf Lager, 28 Wochen | Zweitquelle TDK B32524Q1106K000, ebenfalls ohne Lager |
 | C6 | TDK C2012X5R0J476M125AC, 47 µF / 6,3 V | aktiv | 1 695 Stück | Murata GRM21BR60J476ME15 läuft aus |
 | U5-Filter | TDK C2012X5R1E156M125AC, 15 µF / 25 V | aktiv | 34 703 Stück | – |
@@ -322,5 +322,5 @@ Hinweis 1 zu Q7–Q10:
 | F7 | Masse: Schottky-Paare statt zweiter fester Verbindung (Abschnitt 4.5)? | ja | entschieden (E13) |
 | F8 | Abstandsregel mit benannten Ausnahmen je Feinraster-IC (Abschnitt 4.6)? | ja | entschieden (E13) |
 | F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt | entschieden (E13) |
-| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | offen: nachgerechnet, Vorschlag PSMN1R4-100ASEJ (Abschnitt 6, Hinweis 1) |
+| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | entschieden (E13): PSMN1R4-100ASEJ, lieferbar, 47 nF bleibt (Abschnitt 6, Hinweis 1) |
 | F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | Signatur in der Update-Routine | entschieden (E13): nur Prüfsumme |

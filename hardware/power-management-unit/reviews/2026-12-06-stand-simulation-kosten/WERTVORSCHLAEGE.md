@@ -4,7 +4,7 @@ Stand 2026-12-06. **Vorschläge, nicht im KiCad-Projekt umgesetzt.** Vom Projekt
 
 | Befund | Bauteil | heute | Vorschlag | Wirkung | Voraussetzung |
 |---|---|---|---|---|---|
-| GP-04 | Q7–Q10 | PSMN1R0-100ASFJ | PSMN1R0-100ASEJ | etwa vierfache Belastbarkeit im Linearbetrieb, 1,04 statt 0,99 mΩ | Lieferbarkeit vor der Bestellung prüfen (Suchergebnis vom 2026-12-06: bei Farnell DE und DigiKey gelistet) |
+| GP-04 | Q7–Q10 | PSMN1R0-100ASFJ | PSMN1R0-100ASEJ | etwa vierfache Belastbarkeit im Linearbetrieb, 1,04 statt 0,99 mΩ | Lieferbarkeit vor der Bestellung prüfen (Suchergebnis vom 2026-12-06: bei Farnell DE und DigiKey gelistet). 2026-12-07 (E13, F10): wegen 26 Wochen Lieferzeit PSMN1R4-100ASEJ, siehe [AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), Abschnitt 6 |
 | GP-04 | neu: C1 + R2 von `MOTION_GATE_DRIVE` nach `BATT_N` | nicht vorhanden | 47 nF / 100 V + 10 Ω | Rampe 47 ms, Einschaltstrom 3,9 A statt 60 A | Layoutänderung (neuer Bestückplatz) |
 | GP-05 | R43, R53 | 374 kΩ | 402 kΩ (0,1 %) | eFuse-Abschaltung 49,44 V (48,3–50,6 V) statt 46,08 V; Wiedereinschalten 46,23 V (45,0–47,4 V) | PC- und 5-V-Wandler vertragen mindestens 51 V am Eingang |
 | GP-14 | R259 | 100 kΩ | 330 kΩ | High-Pegel `MAIN_FAULT_GPIO_N` 2,93 V statt 2,27 V (Schwelle ESP32 2,475 V) | keine |

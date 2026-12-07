@@ -54,7 +54,7 @@
     "daten/messungen/2026-12-06-ess23-eingangskapazitaet.md"
    ],
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
-   "decision": "2026-12-06: Q7-Q10 als PSMN1R0-100ASEJ, Gate-Kondensator 47 nF/100 V + 10 Ohm; Umsetzung in Revision A3 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+   "decision": "2026-12-06: Q7-Q10 als PSMN1R0-100ASEJ, Gate-Kondensator 47 nF/100 V + 10 Ohm; Umsetzung in Revision A3 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md). 2026-12-07 (E13, F10): wegen Lieferzeit PSMN1R4-100ASEJ statt PSMN1R0-100ASEJ, gleicher Footprint, Gate-Kondensator bleibt"
   },
   {
    "id": "GP-05",

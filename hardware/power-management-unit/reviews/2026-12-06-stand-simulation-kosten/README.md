@@ -6,7 +6,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 
 - **Platine:** Rev A2 (280 × 260 mm) ist im CAD vollständig, aber **nicht bestellbar**. Von 25 Befunden sind 22 offen, 2 teilweise und 1 erledigt. Seit der Gegenprüfung ist keine Zeile im KiCad-Projekt geändert.
 - **Geklärt seitdem:** Eingangskapazitäten der Antriebe gemessen, damit ist GP-04 technisch entschieden. Für fünf weitere Befunde liegen nachgerechnete Wertvorschläge vor. Es gibt einen lesbaren, gegen die Netzliste geprüften Stromlaufplan.
-- **Entscheidungen:** E1 bis E8 und E10 bis E12 sind getroffen (2026-12-06/07, [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)); E9 ist zurückgestellt, bis das Repository wieder öffentlich werden soll. Es fehlen noch Angaben des Projektinhabers (Abschnitt 2.2). Die Änderungsliste für Revision A3 liegt als Entwurf vor ([AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), 2026-12-07). Davon sind F1–F9 und F11 entschieden (E13); F10 (Lieferzeit von Q7–Q10) ist offen.
+- **Entscheidungen:** E1 bis E8 und E10 bis E12 sind getroffen (2026-12-06/07, [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)); E9 ist zurückgestellt, bis das Repository wieder öffentlich werden soll. Es fehlen noch Angaben des Projektinhabers (Abschnitt 2.2). Die Änderungsliste für Revision A3 liegt als Entwurf vor ([AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), 2026-12-07). Alle Fragen F1–F11 sind entschieden (E13); Q7–Q10 werden wegen der Lieferzeit PSMN1R4-100ASEJ.
 - **Simulation:** Der Bremschopper lässt sich jetzt in ngspice simulieren; ein erster Lauf bestätigt die Schwellen und zeigt die Grenze der Widerstandsbank bei 8,6 A. Das Motion-Gate geht nicht (Herstellermodell verschlüsselt), ist aber rechnerisch entschieden. Für die Wake-Logik ist eine Simulation auf Logikebene der richtige Weg. Details: [SIMULATION.md](SIMULATION.md).
 - **Kosten:** 5 Leerplatinen bei PCBWay rund 620 € einschließlich Einfuhrumsatzsteuer; mit zwei SMD-bestückten Platinen rund 1 480 €. Details: [KOSTEN_PCBWAY.md](KOSTEN_PCBWAY.md).
 
@@ -101,7 +101,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 1. Entscheidungen E1 bis E8 und E10 sind getroffen (2026-12-06/07). Offene Angaben aus Abschnitt 2.2 nachreichen.
 2. Parallel: die Aufgaben aus Abschnitt 4.
-3. Pakete P1 bis P4 festlegen: Entwurf in [AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md); dort noch F10 klären.
+3. Pakete P1 bis P4 festlegen: [AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), alle Fragen entschieden (E13).
 4. Revision A3 zeichnen, Paket P5.
 5. Prüfung durch eine Fachperson, geprüftes Angebot des Fertigers, ausdrückliche Bestellfreigabe.
 6. Prototyp motorlos mit strombegrenzter Quelle in Betrieb nehmen.

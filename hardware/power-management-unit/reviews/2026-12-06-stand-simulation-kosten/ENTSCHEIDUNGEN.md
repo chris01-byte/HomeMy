@@ -54,6 +54,8 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Entscheidung:** Q7–Q10 werden PSMN1R0-100ASEJ (gleicher Footprint). Neu kommen ein Kondensator 47 nF / 100 V und ein Widerstand 10 Ω in Reihe von `MOTION_GATE_DRIVE` nach `BATT_N`.
 
+*Geändert am 2026-12-07 mit E13 (F10): Q7–Q10 werden PSMN1R4-100ASEJ, weil PSMN1R0-100ASEJ erst ab April 2027 lieferbar ist. Gate-Kondensator und Widerstand bleiben.*
+
 **Begründung:** Gemessene Buskapazität 3921 µF ohne Lift-Wandler. Heute 60 A Spitze und 1,68-fache Überschreitung der SOA; mit der Änderung 3,9 A in 47 ms und höchstens 0,49-fache Ausnutzung, auch mit 4,7 mF Lift-Wandler und 5 A Last während der Rampe. Daten: `../2026-11-16-rev-a2-gegenpruefung/daten/messungen/2026-12-06-ess23-eingangskapazitaet.md`.
 
 **Folgen für Revision A3:** zwei neue Bestückplätze (Layoutänderung), Stückliste, Schaltplan. Motion steht 47 ms nach der Freigabe bereit. Lieferbarkeit des ASE-Typs vor der Bestellung prüfen. Nachweis am Prototyp durch Messung (`verification-plan.md`, Stufe V3).
@@ -384,7 +386,7 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Rückfallweg:** Variante A.
 
-## E13 Änderungsliste für Revision A3 — entschieden 2026-12-07 außer F10
+## E13 Änderungsliste für Revision A3 — entschieden 2026-12-07
 
 **Ausgangslage:** Entwurf der Änderungsliste mit offenen Fragen F1–F11 in [AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), Abschnitt 7.
 
@@ -409,15 +411,17 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
   - A3-36: Leitungen der Fernfühl-Diode Q11 als Paar.
 - F11: Variante A. Beim Update im Betrieb (FW-82) prüft die Firmware nur die Prüfsumme, keine Signatur. Es gibt keinen Schlüssel zu verwalten.
 
-**Noch offen:** F10 (Lieferrisiko Q7–Q10).
+**Ergänzung 2026-12-07, F10:** Q7–Q10 werden Nexperia PSMN1R4-100ASEJ: gleiches Gehäuse CCPAK1212, gleiche Pinbelegung, ebenfalls für Linearbetrieb ausgelegt, sofort lieferbar (DigiKey 3 066 Stück). Gate-Kondensator 47 nF mit 10 Ω bleibt wie in E2a. Nachrechnung: höchstens 0,59-fache Ausnutzung der SOA bei 125 °C, mit 4,7 mF Lift-Wandler und 5 A Last während der Rampe ([AENDERUNGSLISTE_A3.md](AENDERUNGSLISTE_A3.md), Abschnitt 6, Hinweis 1).
 
 **Nicht gewählt (Ergänzung):**
 - F6: nur Plausibilitätsprüfung der Firmware ohne Platinenänderung.
 - F11: B Signaturprüfung in der Update-Routine; C sicherer Start im Chip.
+- F10: auf PSMN1R0-100ASEJ warten (April 2027); PSMN1R0-100ASF mit 100 nF (nur mit Lastgrenzen während der Rampe); FETs in anderen Gehäusen (neuer Footprint).
 
 **Restrisiko und Grenzen (Ergänzung):**
 - F6: Das Bereitsignal prüft Versorgung und Referenz, nicht den Komparator U32. Diesen deckt die Plausibilitätsprüfung ab (Bus über 43,5 V, Chopper nicht aktiv). Damit sind alle freien GPIOs belegt.
 - F11: Die Prüfsumme erkennt Übertragungsfehler, aber keine fremde oder manipulierte Firmware. Wer Linux kontrolliert, kann jede Firmware auf den ESP32 laden. Vor dem Einsatz beim Kunden neu entscheiden (Signatur oder sicherer Start).
+- F10: Das Datenblatt von PSMN1R4-100ASE ist vorläufig (2024-10-08); vor der Bestellung mit dem aktuellen vergleichen. Höherer Durchlasswiderstand: bei 100 °C höchstens 2,2 statt 1,7 mΩ je FET, bei 45 A etwa 4,5 statt 3,4 W für alle vier FETs. Erwärmung am Prototyp messen.
 
 **Nicht gewählt:**
 - F2: 33 µF, 22 µF, 15 µF.
@@ -434,6 +438,6 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 - `requirements.yaml`, MOT-004: `requested_delay_s` 0,5 → 0,16 für A3.
 - `REQUIREMENTS_TRACEABILITY.md`: MOT-004.
 - Firmware: GPIO-Tabelle in `../../FIRMWARE_ANFORDERUNGEN.md` (IO8, IO15, IO47).
-- Befunde GP-02, GP-08, GP-14 und GP-16 in `findings.json`.
+- Befunde GP-02, GP-04, GP-08, GP-14 und GP-16 in `findings.json`.
 
-**Rückfallweg:** je Eintrag in der Änderungsliste. C10 kann am Prototyp wieder mit 33 µF bestückt werden; die neuen Bauteile an J22, am Hall-Eingang und die Schottky-Paare können unbestückt bleiben.
+**Rückfallweg:** je Eintrag in der Änderungsliste. C10 kann am Prototyp wieder mit 33 µF bestückt werden; Q7–Q10 können später ohne Layoutänderung als PSMN1R0-100ASEJ bestückt werden; die neuen Bauteile an J22, am Hall-Eingang und die Schottky-Paare können unbestückt bleiben.
