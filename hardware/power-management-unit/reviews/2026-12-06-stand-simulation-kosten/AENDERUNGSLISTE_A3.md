@@ -276,6 +276,7 @@ Lagerbestände von DigiKey. Seiten von Mouser und Teile der Herstellerseiten war
 | Bauteil | Typ | Lebenszyklus | Lager / Lieferzeit | Bewertung |
 |---|---|---|---|---|
 | Q7–Q10 | Nexperia PSMN1R0-100ASEJ | aktiv | DigiKey 0 Stück, 1 000 erwartet April 2027, 26 Wochen; Farnell 33 Wochen | **Risiko für den Zeitplan.** Gleiches Gehäuse SOT8000A und gleiche Pinbelegung wie ASF. Siehe Hinweis 1. |
+| Q7–Q10, Ersatz | Nexperia PSMN1R4-100ASEJ | aktiv, Datenblatt vorläufig (2024-10-08) | DigiKey 3 066 Stück | Gleiches Gehäuse SOT8000A, gleiche Pinbelegung, ebenfalls für Linearbetrieb ausgelegt. Siehe Hinweis 1. |
 | C10 | WIMA MKS4D051006B00KSSD, 10 µF / 100 V | aktiv | nicht auf Lager, 28 Wochen | Zweitquelle TDK B32524Q1106K000, ebenfalls ohne Lager |
 | C6 | TDK C2012X5R0J476M125AC, 47 µF / 6,3 V | aktiv | 1 695 Stück | Murata GRM21BR60J476ME15 läuft aus |
 | U5-Filter | TDK C2012X5R1E156M125AC, 15 µF / 25 V | aktiv | 34 703 Stück | – |
@@ -293,8 +294,20 @@ Hinweis 1 zu Q7–Q10:
 - PSMN1R0-100ASF und -ASE haben dasselbe Gehäuse und dieselbe Pinbelegung, das Layout ändert sich also nicht.
 - Die ASF-Ausführung ist lieferbar (DigiKey 1 290 Stück), aber für Schaltbetrieb ausgelegt. Die ASE-Ausführung ist für Linearbetrieb beim Einschalten ausgelegt.
 - Mit dem neuen Gate-Kondensator (A3-10) arbeiten die FETs beim Einschalten 47 ms lang im Linearbetrieb.
-- Bevor die ASF-Ausführung als Ersatz gilt, ist ihre Belastbarkeit für diese Rampe nachzurechnen.
-- Sonst muss die ASE-Ausführung früh bestellt werden, bevor die A3-Bestellung freigegeben ist.
+- Nachrechnung 2026-12-07 (`werkzeuge/a3_einschalten_asf_ase.py`, Ergebnis `daten/a3_einschalten_asf_ase.json`). Ausnutzung der Belastungsgrenze bei 125 °C, ein FET trägt den ganzen Strom, schlechtester Fall Lift-Wandler 4,7 mF und 5 A Last während der Rampe:
+
+  | Bauteil | Gate-C 47 nF | Gate-C 100 nF | ohne Lift-Wandler, ohne Last, 47 nF |
+  |---|---|---|---|
+  | PSMN1R0-100ASE | 0,49 | 0,46 | 0,14 |
+  | PSMN1R4-100ASE | 0,59 | 0,48 | 0,17 |
+  | PSMN1R0-100ASF | 1,71 (überlastet) | 1,47 (überlastet) | 0,47 |
+
+- Die ASF-Ausführung reicht nur mit 100 nF, höchstens etwa 2 A Last während der Rampe und einem Lift-Wandler mit höchstens etwa 1 mF Eingangskapazität.
+- PSMN1R4-100ASE reicht mit dem geplanten 47 nF in allen gerechneten Fällen. Für die Rechnung wurde ihre kleinere Gate- und Miller-Kapazität angesetzt, die Rampe wird dadurch nur etwa 1,5 ms kürzer.
+- Preis von PSMN1R4-100ASE: höherer Durchlasswiderstand, bei 100 °C höchstens 2,2 statt 1,7 mΩ je FET. Bei 45 A im Motion-Pfad sind das etwa 4,5 statt 3,4 W für alle vier FETs zusammen, etwa 1,1 statt 0,9 W je FET. Die Vorgabe MOT-002 (heiß 2,0–2,5 mΩ) bleibt erfüllt.
+- Das Datenblatt von PSMN1R4-100ASE ist vorläufig (2024-10-08). Vor der Bestellung mit dem aktuellen Datenblatt von Nexperia vergleichen.
+- Weitere Händler (Mouser, Farnell, Arrow, RS) waren nicht automatisch abrufbar. Suchmaschinen-Auszüge ohne Datum zeigten PSMN1R0-100ASEJ bei Mouser und Farnell DE auf Lager; das ist von Hand zu prüfen.
+- Andere Bauformen (Infineon OptiMOS Linear FET in D2PAK-7, TI CSD19536KTT) bräuchten einen neuen Footprint und haben keinen Vorteil gegenüber PSMN1R4-100ASE.
 
 ## 7. Fragen an den Projektinhaber
 
@@ -309,5 +322,5 @@ Hinweis 1 zu Q7–Q10:
 | F7 | Masse: Schottky-Paare statt zweiter fester Verbindung (Abschnitt 4.5)? | ja | entschieden (E13) |
 | F8 | Abstandsregel mit benannten Ausnahmen je Feinraster-IC (Abschnitt 4.6)? | ja | entschieden (E13) |
 | F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt | entschieden (E13) |
-| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | offen: Alternativen werden geprüft |
+| F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | offen: nachgerechnet, Vorschlag PSMN1R4-100ASEJ (Abschnitt 6, Hinweis 1) |
 | F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | Signatur in der Update-Routine | entschieden (E13): nur Prüfsumme |

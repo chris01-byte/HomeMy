@@ -35,9 +35,9 @@ def soa_ase(vds,t):
             f=(math.log10(t)-math.log10(t0))/(math.log10(t1)-math.log10(t0))
             return 10**(math.log10(i0)+f*(math.log10(i1)-math.log10(i0)))
     return pts[-1][1]
-def run(Cload, nshare=2, Vin=42.0, Vbst=12.0, R34=180e3, Vth=3.0, c50=123e-12, K1=14.8, Iload=0.0, C1=0.0, soa=None, derate=1.0):
+def run(Cload, nshare=2, Vin=42.0, Vbst=12.0, R34=180e3, Vth=3.0, c50=123e-12, K1=14.8, Iload=0.0, C1=0.0, soa=None, derate=1.0, Cgs=None):
     soa=soa or soa_asf
-    Rbleed=10e6/4; Cgs=4*24e-9+2*5e-9
+    Rbleed=10e6/4; Cgs=4*24e-9+2*5e-9 if Cgs is None else Cgs
     vgs=0.0; vo=0.0; t=0.0; dt=2e-7
     ipk=0; ppk=0; e=0; t_on=None; t_end=None; worst=0; worst_at=None
     K=K1*nshare
