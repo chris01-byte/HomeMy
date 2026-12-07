@@ -46,6 +46,18 @@ Fortlaufendes Protokoll. Jede Entscheidung legt fest, was in Revision A3 umgeset
 
 **Nachweis ohne Datenblatt:** Am Prototyp mit Akku und elektronischer Last die Abschaltungen gestuft auslösen und zeigen, dass die Platine trennt und das BMS eingeschaltet bleibt (`REV_B_VALIDATION.md`, B07). Für das Wiedereinschalten des BMS wird der ungünstige Fall angenommen: erst nach Trennen der Last oder am Ladegerät.
 
+## Vorgabe: Bremsfall höchstens 8,6 A Rückspeisung — festgelegt 2026-12-07
+
+**Vorgabe des Projektinhabers (A5):** Der ungünstigste Bremsfall speist zusammen höchstens 8,6 A in den Motion-Bus zurück. Das ist die Aufnahme der Widerstandsbank bei 43 V (CHOP-002: 5 Ω, 370 W). Chopper-Pfad, Widerstandsbank und deren Stecker (PCB-006) bleiben in A3 unverändert.
+
+**Auslegungsregel daraus:** Die Bewegungssteuerung (Parameter der Antriebe und Robotersoftware) begrenzt Bremsrampen und gleichzeitiges Bremsen so, dass die Summe der Rückspeisung aller Antriebe 8,6 A nicht übersteigt. Die Firmware des ESP32 begrenzt den Bremsstrom nicht; sie überwacht nur (FW-73, Warnung über 43,5 V).
+
+**Grenzen:** Wird mehr zurückgespeist, steigt der Bus über 43 V; ab 46 V sperrt die Hardware Motion. Die Impulsbelastbarkeit der Bank (500 J) ist noch nicht nachgewiesen. Der Akku ist nicht für Rückspeisung freigegeben.
+
+**Nachweis:** Am Prototyp Bremsstrom und Busspannung beim ungünstigsten Bremsmanöver messen, zuerst mit einer Ersatzquelle, dann je Antrieb (`../../verification-plan.md`, V5).
+
+**Rückfallweg:** Zeigt die Messung mehr als 8,6 A, die Bremsrampen weiter begrenzen oder Bank und Chopper-Pfad in einer späteren Revision vergrößern.
+
 ## E2 Bauteilwerte — in Arbeit
 
 Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).

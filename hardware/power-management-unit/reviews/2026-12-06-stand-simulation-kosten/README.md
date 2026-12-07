@@ -51,7 +51,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | A2 | PC-Wandler: gekauft (verstellbarer Abwärtswandler 8–55 V, laut Projektinhaber 55 V dauernd, 60 V Spitze); Typ und Eingangskapazität eintragen. 5-V-Wandler: noch nicht gekauft, Kaufkriterien unten | GP-05, eFuse-Rampe |
 | A3 | Ladeschlussspannung des Ladegeräts. Für GP-17 nicht mehr nötig (E2f); bleibt nützlich für die Ladestation | Ladestation |
 | A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-15, GP-16, Simulation |
-| A5 | Ungünstigster Bremsfall: welche Antriebe speisen gleichzeitig zurück, Robotermasse, Höchstgeschwindigkeit. Die Bank nimmt höchstens 8,6 A auf | GP-17, GP-18, Chopper-Simulation |
+| A5 | Ungünstigster Bremsfall. **Festgelegt 2026-12-07: höchstens 8,6 A Rückspeisung**, die Bewegungssteuerung begrenzt die Bremsrampen ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-17, GP-18, Chopper-Simulation |
 
 **Kaufkriterien für den 5-V-Wandler** (aus LOGIC-001, Annahme A15 und Entscheidung E2e):
 - Eingang: Betrieb von 25 bis 43 V; verträgt mindestens 55 V, weil die eFuse erst bei bis zu 50,6 V trennt. Weitbereich 18–75 V ist ideal.
