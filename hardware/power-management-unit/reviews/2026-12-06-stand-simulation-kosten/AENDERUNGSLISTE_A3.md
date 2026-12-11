@@ -324,3 +324,25 @@ Hinweis 1 zu Q7–Q10:
 | F9 | Kleinere Punkte A3-07 (SHDN-Teiler), A3-17 bis A3-20 (Serienwiderstände, Schottky- und ESD-Dioden), A3-22 (Entladewiderstand), A3-35, A3-36 | ja, gesammelt | entschieden (E13) |
 | F10 | Q7–Q10: ASE früh bestellen oder ASF mit Gate-Kondensator nachrechnen lassen? | beides: nachrechnen, und ASE vorbestellen, sobald die Bestellung absehbar ist | entschieden (E13): PSMN1R4-100ASEJ, lieferbar, 47 nF bleibt (Abschnitt 6, Hinweis 1) |
 | F11 | Aus früheren Schritten: Soll die Signaturpflicht in FW-82 bleiben? | Signatur in der Update-Routine | entschieden (E13): nur Prüfsumme |
+
+## 8. Stand der Umsetzung (2026-12-11)
+
+Einzelheiten, Prüfergebnisse und Abweichungen stehen in `../../rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`. „Umgesetzt“ heißt: im Schaltplan und auf der Leiterplatte geändert und mit ERC, DRC und Paritätsprüfung ohne Meldung geprüft. Es heißt nicht gefertigt, gemessen oder freigegeben.
+
+| Punkte | Stand | Anmerkung |
+|---|---|---|
+| A3-01 bis A3-07 (P1) | umgesetzt | C10 ist TDK B32522C0106J000 (10 µF ±5 %, 63 V) statt der WIMA-Type, C3 ist TDK B32524R0336K000; Begründung in `../2026-12-07-vorpruefung-a3/` |
+| A3-10 bis A3-22 (P3) | umgesetzt | 52 neue Bauteile; weitere Ergänzungen aus der Vorprüfung im Arbeitsprotokoll, Schritt 1 |
+| A3-30, A3-32 | umgesetzt | Schritt 3a |
+| A3-31 | teilweise | Schraubstellen entfernt, `BATT_N` läuft an den Arm-Sternpunkten auf F und B durch, `ARM_R_N` 10,6 mm (12 mm passen nicht); Vias an Shunts und FET-Fahnen und die Gesamtrechnung der Verluste fehlen |
+| A3-33 | offen | nicht begonnen |
+| A3-34 | teilweise | Padabstände 0,20 mm, U3/U4, Pin-1-Marken, D63-Bohrung, `V3V3` an U51 erledigt; Pastenöffnungen und Kühlfläche U12 offen |
+| A3-35 | umgesetzt | Schritt 3b |
+| A3-36 | offen | nicht begonnen |
+| A3-40 | umgesetzt | Aufdruck der Kabelschuh-Richtung offen (Richtung nicht festgelegt) |
+| A3-41 | teilweise | Löcher und kupferfreier Rand erledigt; H10 liegt bei (21 \| 178) statt N6; Lochzeichnung fehlt |
+| A3-42, A3-43 | offen | nicht begonnen |
+| A3-50 | teilweise | ERC 0, DRC 0, Parität 0, keine offenen Verbindungen; die 42-V-Regel gibt es noch nicht |
+| A3-51, A3-52, A3-53 | offen | Nachweise und Unterlagen; begonnen ist nur das Arbeitsprotokoll |
+
+Zusätzlich umgesetzt (nicht in der Liste): Passermarken, Wärmefallen an 18 bedrahteten Lötpins, I²C-Leitungen mindestens 2,4 mm vom Rand, 47 Feinraster-Ausnahmeregeln gelöscht.

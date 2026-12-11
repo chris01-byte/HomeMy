@@ -12,5 +12,15 @@
   "drawing_approved_by_owner": "2026-12-07",
   "physical_tests_performed": false,
   "independent_review_complete": false,
-  "reason": "Working copy of A2. Changes are applied step by step; see A3_ARBEITSPROTOKOLL.md. No order, no assembly, no energization."
+  "reason": "Working copy of A2. Schematic (step 1) and board (steps 2 to 3e) carry the decided changes; the open items are listed in A3_ARBEITSPROTOKOLL.md (42 V clearance rule, paste openings, evidence A3-43/A3-51/A3-52 among them). No order, no assembly, no energization.",
+  "last_check": {
+    "date": "2026-12-11",
+    "report": "reports/2026-12-11-schritt3e-waermefallen.json",
+    "pcb_sha256": "205f469b5d5fd9030a98841ba0277c95c22688b450b50f8b842f0151f9a1f3a3",
+    "erc": 0,
+    "drc": 0,
+    "unconnected": 0,
+    "schematic_parity": 0,
+    "note": "Geometry and netlist checks only; no proof of current capacity, heating, manufacturability or function."
+  }
 }

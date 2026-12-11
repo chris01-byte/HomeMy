@@ -17,6 +17,10 @@ A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 
 | `werkzeuge/a3_pruefen.py` | ERC, DRC mit neu gefüllten Zonen und Schaltplan-Parität auf einer temporären Kopie; schreibt auf Wunsch einen Bericht nach `reports/` |
 | `werkzeuge/a3_schaltplan_lib.py` | Schaltplan gezielt ändern: Werte, Netze, neue Bauteile auf einem neuen Unterblatt |
 | `werkzeuge/a3_ansicht.py` | Bildausschnitt der Leiterplatte als PNG zur Sichtkontrolle |
+| `werkzeuge/a3_schritt1_schaltplan.py` | Schritt 1: Änderungen am Schaltplan (Werte, neue Bauteile, umgehängte Pins) |
+| `werkzeuge/a3_layout_lib.py`, `werkzeuge/a3_bauteil_hilfen.py` | Hilfsfunktionen für die Leiterplatte: Abstandsprüfung, Bahnen, Vias, Flächen, Bauteile setzen |
+| `werkzeuge/a3_schritt2_bauteile.py` | Schritt 2: neue Bauteile setzen und anschließen, Netze auftrennen, Befestigungslöcher |
+| `werkzeuge/a3_schritt3_layout.py` | Schritt 3 in Teilen (`tvs`, `masse`, `mechanik`, `schienen`, `bestueckung`, `waermefallen`); jeder Teil ist genau einmal auf den Stand davor angewandt |
 
 Prüfungen wiederholen:
 

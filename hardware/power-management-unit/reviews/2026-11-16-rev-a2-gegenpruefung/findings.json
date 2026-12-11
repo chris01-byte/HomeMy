@@ -13,7 +13,7 @@
    "severity": "hoch",
    "category": "Layout",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-30, Schritt 3a), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Pads breit in die Flächen legen, mehrere Vias, Fremdkupfer >= 0,5 mm vom Gehäuse, aus PWR_TAP_CONTROL nehmen",
    "details": "BEFUNDE.md#gp-01"
   },
@@ -23,7 +23,7 @@
    "severity": "hoch",
    "category": "Layout/Schaltung",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-21 Schritt 2, A3-32 Schritt 3a), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Verbindung breit und mehrfach, antiparallele Schottky-Dioden, Pull-downs gegen BATT_N",
    "details": "BEFUNDE.md#gp-02",
    "decision": "2026-12-07 (E13): keine zweite feste Masseverbindung; NT9 robust (>= 2 mm, >= 4 Vias), zwei antiparallele Schottky-Paare LOGIC_GND/BATT_N; Low-Schwellen EN/INP in A3 nachrechnen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -34,7 +34,7 @@
    "severity": "hoch",
    "category": "Mechanik/Layout",
    "verified_by": "Teilprüfung + Stichprobe",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-31, Schritt 3c: Schraubstellen entfernt); Unterlagen zu den Schienen und externe Stückliste noch anzupassen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "BB1-BB6 und NB1-NB8 streichen, BATT_N-Korridor öffnen",
    "details": "BEFUNDE.md#gp-03",
    "decision": "2026-12-06: alle Schienen BB1-BB7 und Brücken NB1-NB8 entfallen, BATT_N wird im Layout verbreitert; Umsetzung in Revision A3 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -45,7 +45,7 @@
    "severity": "hoch",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen – bestätigt durch Messung 2026-12-06: 3921 uF gesamt ohne Lift-Wandler (RS00 72 uF, RS02 286 uF, ESS23 202 uF je Stueck), SOA heutiger FET 1,68-fach ueberschritten; Lift-Wandler noch nicht ausgewaehlt (als Spanne bis 4,7 mF gerechnet)",
+   "status": "offen – bestätigt durch Messung 2026-12-06: 3921 uF gesamt ohne Lift-Wandler (RS00 72 uF, RS02 286 uF, ESS23 202 uF je Stueck), SOA heutiger FET 1,68-fach ueberschritten; Lift-Wandler noch nicht ausgewaehlt (als Spanne bis 4,7 mF gerechnet); in A3 umgesetzt (A3-05, A3-10), Nachmessung des Einschaltstroms offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Q7-Q10 als PSMN1R0-100ASE und Bestueckplatz Gate-Kondensator 47 nF/100 V + 10 Ohm (Layoutaenderung)",
    "details": "BEFUNDE.md#gp-04",
    "measurements": [
@@ -62,7 +62,7 @@
    "severity": "hoch",
    "category": "Bestückwert",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-01), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "R43/R53 auf 392-407 kOhm",
    "details": "BEFUNDE.md#gp-05",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
@@ -74,7 +74,7 @@
    "severity": "mittel-hoch",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-17), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "10-47 kOhm in Serie",
    "details": "BEFUNDE.md#gp-06",
    "decision": "2026-12-07 (E13): Serienwiderstände 10 kOhm an IO35–IO38 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -96,7 +96,7 @@
    "severity": "mittel",
    "category": "Layout/Fertigung",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "offen (A3-33 nicht begonnen) – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Abstandsregel und Schutzlack",
    "details": "BEFUNDE.md#gp-08",
    "decision": "2026-12-07: kein Schutzlack (Variante B); 27 Stellen mit 42 V auf den Außenlagen in A3 auf mindestens 0,4 mm aufweiten, DRC-Regel dafür anlegen; Lack für die Serie vor Kundeneinsatz neu entscheiden; 2026-12-07 (E13): Regelumfang präzisiert: offene Pads von 42-V-Netzen gegen andere Netze >= 0,4 mm, benannte Ausnahme je Feinraster-IC für Pin gegen Pin; Probelauf: 22 Pads an Einzelbauteilen und Fächerbahnen an 23 IC-Pins (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -107,7 +107,7 @@
    "severity": "mittel",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-18, A3-19), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Schottky-Dioden ergänzen",
    "details": "BEFUNDE.md#gp-09",
    "decision": "2026-12-07 (E13): Schottky-Dioden 100 V an SYS_BUS_P (STPS3H100U), J9 und J10 (PMEG10020ELR) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -118,7 +118,7 @@
    "severity": "mittel",
    "category": "Mechanik/Schaltung",
    "verified_by": "selbst / Teilprüfung",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-40, Schritt 3b); Aufdruck der Kabelschuh-Richtung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Kodierung, J2 drehen, Kappen, Gegenhalter",
    "details": "BEFUNDE.md#gp-10",
    "decision": "2026-12-07: keine Kodierung (Variante C); J2 um 180° drehen, Polarität und Ausrichtung aufdrucken, Isolierkappen, Gegenhalten bei der Montage; Montage nur durch Fachpersonal; Restrisiko Verpolung vom Projektinhaber getragen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -129,7 +129,7 @@
    "severity": "mittel",
    "category": "Layout",
    "verified_by": "Teilprüfung + Stichprobe",
-   "status": "offen",
+   "status": "in A3 teilweise umgesetzt (A3-31, Schritt 3c: BATT_N läuft auf F und B durch, ARM_R_N 10,6 statt 12 mm); Vias an Shunts und FET-Fahnen offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Rückleiter verbreitern und durchgängig führen",
    "details": "BEFUNDE.md#gp-11",
    "decision": "2026-12-06: Abhilfe wird mit E1 in Revision A3 umgesetzt (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -140,7 +140,7 @@
    "severity": "mittel",
    "category": "Fertigung",
    "verified_by": "Teilprüfung + Stichprobe",
-   "status": "offen",
+   "status": "in A3 teilweise umgesetzt (A3-34, Schritte 3b und 3d: Padabstände, Pin-1-Marken, D63-Bohrung, U51); Pastenöffnungen und Kühlfläche U12 offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Hersteller-Landmuster, Marken, Paste nach Datenblatt",
    "details": "BEFUNDE.md#gp-12"
   },
@@ -150,7 +150,7 @@
    "severity": "mittel",
    "category": "Mechanik",
    "verified_by": "Teilprüfung",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-35, A3-41, Schritte 2 und 3b); Lochzeichnung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Zusätzliche Befestigungen und Trägeraufnahme",
    "details": "BEFUNDE.md#gp-13",
    "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Lage der Löcher nach Layout, Halterung und Zugentlastung durch den Projektinhaber; 2026-12-07 (E13): MOTION_BUS_P mindestens 2 mm vom rechten Rand (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -161,7 +161,7 @@
    "severity": "niedrig",
    "category": "Schaltung",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 teilweise umgesetzt (A3-02, A3-07, A3-12, A3-16, A3-20); A3-36 (Leitungspaar Q11) offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "siehe BEFUNDE.md",
    "details": "BEFUNDE.md#gp-14",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
@@ -173,7 +173,7 @@
    "severity": "mittel",
    "category": "Bestückwert",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-04, A3-11), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "C6 vergrößern, Schwellen staffeln",
    "details": "BEFUNDE.md#gp-15",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
@@ -185,7 +185,7 @@
    "severity": "mittel",
    "category": "Bestückwert",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-03, A3-06; C10 = TDK B32522C0106J000 laut Vorprüfung 2026-12-07), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Hauptschalter auf etwa 80 A, Motion-Zeitglied kürzer",
    "details": "BEFUNDE.md#gp-16",
    "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
@@ -210,7 +210,7 @@
    "severity": "mittel",
    "category": "Schaltung/Firmware",
    "verified_by": "selbst",
-   "status": "offen",
+   "status": "in A3 umgesetzt (A3-15), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Bereit-Signal, Firmware-Plausibilität",
    "details": "BEFUNDE.md#gp-18",
    "decision": "2026-12-07 (E13): Bereitsignal nach dem Ruhestromprinzip über dritten Optokoppler VOS618A-3T an IO48; Firmware gibt Motion nur bei „bereit“ frei (FW-74) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
@@ -254,7 +254,7 @@
    "severity": "mittel",
    "category": "Nachweise",
    "verified_by": "Teilprüfung + Stichprobe",
-   "status": "offen",
+   "status": "offen (A3-51 nicht begonnen) – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Engstellen- und Querschnittsprüfung für A2 ergänzen",
    "details": "BEFUNDE.md#gp-22"
   },
