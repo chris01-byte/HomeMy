@@ -179,3 +179,9 @@ Offen, nicht begonnen:
 | Druck J1/J2 | Kabelschuh-Richtung | gewünschte Richtung ist nicht festgelegt |
 
 Freigaben: unverändert keine (`release-status.json`).
+
+## Nachträge ohne Änderung der Platine (2026-12-11)
+
+- **Sichtprüfung des Bestückungsdrucks** (Bild aus dem SVG-Export, Ausschnitte um D1, RSH1, Q2, U1, U51, NT1, NT2): Die neuen Pin-1-Punkte liegen eindeutig an Pad 1, das „K" steht über der Kathode von D1, die Bezeichner sind lesbar. Kein Befund. Nicht angesehen: die übrigen Marken (D2, RSH2, Q1, Q3–Q10, U2); sie sind nur rechnerisch geprüft.
+- **Kleinster Kupferabstand für die Wahl der Fertigungsklasse:** DRC auf einer Arbeitskopie mit auf 0,20 mm angehobenem Mindestabstand der Platine: 0 Meldungen. Kontrolllauf mit 0,21 mm: 232 Meldungen (`clearance`, kleinster gemeldeter Wert 0,2068 mm), die Prüfung ist also wirksam. Die Projektdateien blieben unverändert; ohne Schaltplanvergleich gelaufen.
+- **Kostenschätzung** für diesen Stand mit Teilbestückung: [`../reviews/2026-12-11-kosten-a3/`](../reviews/2026-12-11-kosten-a3/README.md).
