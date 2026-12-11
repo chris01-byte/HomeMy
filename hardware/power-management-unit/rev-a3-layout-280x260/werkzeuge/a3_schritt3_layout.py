@@ -9,6 +9,8 @@ Teile (jeder Teil wird genau einmal auf den Stand nach Schritt 2 angewandt, in d
   mechanik  A3-35, A3-40, A3-41 (Rand an H1–H4), D63-Bohrung, Beschriftung A.3, Passermarken
   schienen  A3-31  Schraubstellen BC1–BC15 entfernt, Sternbrücken NT1–NT8 ohne Schraubloch, NT1/NT2 an den oberen
                    Rand des Rückleiters (BATT_N läuft auf F und B durch), ARM_R_N breiter, BATT_N-Vias
+  bestueckung  A3-34 (Teil), L-04 (Teil), L-05  Padbreiten an neun ICs, U3/U4 Pad–Massefläche, Pin-1-Marken,
+                   V3V3-Bahn unter U51, I2C weg vom Rand, Feinraster-Ausnahmeregeln gelöscht
 
 Feste Lagen stehen hier im Skript; jede feste Via-Lage wird vor dem Setzen exakt gegen alle Lagen geprüft.
 Was nicht gelingt, steht am Ende unter OFFEN.
@@ -376,7 +378,258 @@ def schienen():
     P.log.append(f'BATT_N: {len(ok)} von {len(lagen)} Vias 0,8/0,4 im Band gesetzt')
 
 
-ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik, 'schienen': schienen}
+# =====================================================================================================
+import re  # noqa: E402
+
+FEIN_BLEIBT = []      # Feinraster-Ausnahmeregeln, die nach der Probe noch gebraucht werden (leer = alle 47 gelöscht)
+
+
+def _bib(lib, name, ersetze):
+    """Footprint-Datei der Projektbibliothek ändern; ersetze = Liste (Muster, Ersatz, erwartete Anzahl)."""
+    p = os.path.join(KICAD, 'libraries', lib + '.pretty', name + '.kicad_mod')
+    t = open(p, encoding='utf-8').read()
+    for muster, ersatz, anzahl in ersetze:
+        t, n = re.subn(muster, ersatz, t)
+        if n != anzahl:
+            raise SystemExit(f'{name}: {n} statt {anzahl} Treffer für {muster}')
+    open(p, 'w', encoding='utf-8').write(t)
+
+
+def padbreite(refs, lib, name, lang, alt, neu):
+    """Schmale Seite der Anschlusspads verkleinern (Platine und Projektbibliothek)."""
+    n = 0
+    for r in refs:
+        for q in P.fp(r).Pads():
+            if abs(mm(q.GetSize().x) - lang) < 1e-6 and abs(mm(q.GetSize().y) - alt) < 1e-6:
+                q.SetSize(pcbnew.VECTOR2I(MM(lang), MM(neu)))
+                n += 1
+    _bib(lib, name, [(r'\(size %s %s\)' % (re.escape(f'{lang:g}'), re.escape(f'{alt:g}')), f'(size {lang:g} {neu:g})', n // len(refs))])
+    P.log.append(f'{", ".join(refs)}: {n} Pads {lang} x {alt} -> {lang} x {neu} mm (Abstand +{round(alt - neu, 3)} mm)')
+
+
+def _druck_daten():
+    pads, druck, vias = [], [], []
+    for f in P.b.GetFootprints():
+        for q in f.Pads():
+            if q.IsOnLayer(pcbnew.F_Cu) or q.GetDrillSize().x > 0:
+                bb = q.GetBoundingBox()
+                pads.append((mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom())))
+        for g in f.GraphicalItems():
+            if g.GetLayer() == pcbnew.F_SilkS:
+                druck.append(g)
+        for fld in f.GetFields():
+            if fld.IsVisible() and fld.GetLayer() == pcbnew.F_SilkS:
+                druck.append(fld)
+    for g in P.b.GetDrawings():
+        if g.GetLayer() == pcbnew.F_SilkS:
+            druck.append(g)
+    for t in P.b.GetTracks():
+        if t.GetClass() == 'PCB_VIA':
+            vias.append((mm(t.GetPosition().x), mm(t.GetPosition().y), mm(t.GetWidth(pcbnew.F_Cu))))
+    return pads, druck, vias
+
+
+def _druck_frei(x, y, r, daten):
+    pads, druck, vias = daten
+    if not (1.5 <= x <= 278.5 and 1.5 <= y <= 258.5):
+        return False
+    m = r + 0.2
+    if any(a - m <= x <= c + m and b - m <= y <= d + m for a, b, c, d in pads):
+        return False
+    if any(math.hypot(x - vx, y - vy) < r + vd / 2 + 0.1 for vx, vy, vd in vias):
+        return False
+    if P.courtyard_hits(x, y, 2 * r + 0.1, 2 * r + 0.1):
+        return False
+    pt = V(x, y)
+    return not any(g.HitTest(pt, MM(r + 0.15)) for g in druck)
+
+
+def marke(ref, r, daten, buchstabe=None, text_weg=()):
+    """Punkt im Bestückungsdruck neben Anschluss 1, außerhalb des Bauteilumrisses. text_weg: Bauteile, deren
+    Referenztext der Marke weichen darf (er wird danach an die nächste freie Stelle gesetzt)."""
+    if text_weg:
+        weich = [g for g in daten[1] if hasattr(g, 'GetParentFootprint') and g.GetParentFootprint() is not None
+                 and g.GetClass() == 'PCB_FIELD' and g.GetParentFootprint().GetReference() in text_weg]
+        daten = (daten[0], [g for g in daten[1] if not any(g is w for w in weich)], daten[2])
+    f = P.fp(ref)
+    px, py = P.pp(ref, '1')
+    cb = f.GetCourtyard(pcbnew.F_CrtYd).BBox()
+    x0, y0, x1, y1 = mm(cb.GetLeft()), mm(cb.GetTop()), mm(cb.GetRight()), mm(cb.GetBottom())
+    m = r + 0.25
+    seiten = sorted([(px - x0, 'l'), (x1 - px, 'r'), (py - y0, 'o'), (y1 - py, 'u')])
+    sx, sy = (-1 if px - x0 <= x1 - px else 1), (-1 if py - y0 <= y1 - py else 1)      # Richtung zur nächsten Ecke
+    ex, ey = (x0 if sx < 0 else x1), (y0 if sy < 0 else y1)
+
+    def an(seite, d):
+        return {'l': (x0 - m, py + sy * d, -1, 0), 'r': (x1 + m, py + sy * d, 1, 0),
+                'o': (px + sx * d, y0 - m, 0, -1), 'u': (px + sx * d, y1 + m, 0, 1)}[seite]
+
+    # Die Marke muss eindeutig bei Anschluss 1 liegen: an der nächsten Seite auf Höhe des Pads (höchstens 0,6 mm zur
+    # Ecke hin verschoben), sonst schräg vor der nächsten Ecke, sonst an der zweitnächsten Seite auf Höhe des Pads.
+    kand = [an(seiten[0][1], d) for d in (0.0, 0.3, 0.6)]
+    kand.append((ex + sx * 0.75 * m, ey + sy * 0.75 * m, sx, sy))
+    kand.append(an(seiten[1][1], 0.0))
+    for x, y, nx, ny in kand:
+        if not _druck_frei(x, y, r, daten):
+            continue
+        g = pcbnew.PCB_SHAPE(P.b, pcbnew.SHAPE_T_CIRCLE)
+        g.SetCenter(V(x, y))
+        g.SetEnd(V(x + r / 2, y))
+        g.SetWidth(MM(r))
+        g.SetLayer(pcbnew.F_SilkS)
+        P.b.Add(g)
+        daten[1].append(g)
+        zusatz = ''
+        if buchstabe:
+            for tx, ty in ((x + nx * (r + 1.3), y + ny * (r + 1.3)), (x + abs(ny) * (r + 1.3), y + abs(nx) * (r + 1.3)),
+                           (x - abs(ny) * (r + 1.3), y - abs(nx) * (r + 1.3))):
+                if _druck_frei(tx, ty, 0.75, daten):
+                    t = text(buchstabe, tx, ty - 0.5, h=1.0, dick=0.15)
+                    daten[1].append(t)
+                    zusatz = f', „{buchstabe}“ bei ({round(tx, 2)} | {round(ty, 2)})'
+                    break
+            else:
+                zusatz = f', kein Platz für „{buchstabe}“'
+        for w in text_weg:
+            neu = P.place_ref(w)
+            zusatz += f', Text {w} versetzt nach {None if neu is None else (round(neu[0], 2), round(neu[1], 2))}'
+        P.log.append(f'{ref}: Marke Ø {2 * r} mm bei ({round(x, 2)} | {round(y, 2)}), Anschluss 1 bei ({px} | {py}){zusatz}')
+        return True
+    OFFEN.append(f'{ref}: kein freier Platz für die Pin-1-Marke')
+    return False
+
+
+def _seg(net, lage, a, b):
+    """Bahnstück mit genau diesen Endpunkten (beliebige Richtung) finden."""
+    for t in P.b.GetTracks():
+        if t.GetClass() == 'PCB_VIA' or t.GetNetname() != net or t.GetLayer() != LAY[lage]:
+            continue
+        e = {(round(mm(t.GetStart().x), 3), round(mm(t.GetStart().y), 3)), (round(mm(t.GetEnd().x), 3), round(mm(t.GetEnd().y), 3))}
+        if e == {a, b}:
+            return t
+    raise SystemExit(f'{net}: Bahnstück {a}-{b} auf {lage} nicht gefunden')
+
+
+def _via_bei(net, x, y):
+    for t in P.b.GetTracks():
+        if t.GetClass() == 'PCB_VIA' and t.GetNetname() == net and abs(mm(t.GetPosition().x) - x) < 2e-3 and abs(mm(t.GetPosition().y) - y) < 2e-3:
+            return t
+    raise SystemExit(f'{net}: Via bei ({x}, {y}) nicht gefunden')
+
+
+def umlegen(net, wer, weg, neu, via_alt=None, via_neu=None, kuerzen=(), melde=True):
+    """Bahnstücke ersetzen. weg: [(lage, a, b)], neu: [(lage, [punkte])], kuerzen: [(lage, a, b, neues_ende_statt_b)].
+    Erst prüfen (ohne die alten Stücke), dann ändern; bei einem Abstandsfehler bleibt alles, wie es war."""
+    alt = [_seg(net, lage, a, b) for lage, a, b in weg]
+    kz = [(_seg(net, lage, a, b), b, ziel) for lage, a, b, ziel in kuerzen]
+    va = _via_bei(net, *via_alt) if via_alt else None
+    for lage, pts in neu:
+        for a, b in zip(pts, pts[1:]):
+            if not P.seg_clear(net, a, b, 0.2, lage):
+                if melde:
+                    OFFEN.append(f'{wer}: neues Bahnstück {a}-{b} auf {lage} hält den Abstand nicht ein; nichts geändert')
+                return False
+    if via_neu:
+        d, bohr = mm(va.GetWidth(pcbnew.F_Cu)), mm(va.GetDrill())
+        if not P.via_clear(net, via_neu[0], via_neu[1], d, 0.2, bohr):
+            if melde:
+                OFFEN.append(f'{wer}: neues Via bei {via_neu} hält den Abstand nicht ein; nichts geändert')
+            return False
+    for t in alt:
+        P.rm(t)
+    for t, b, ziel in kz:
+        if (round(mm(t.GetEnd().x), 3), round(mm(t.GetEnd().y), 3)) == b:
+            t.SetEnd(V(*ziel))
+        else:
+            t.SetStart(V(*ziel))
+    if va is not None:
+        P.rm(va)
+        if via_neu:
+            P.via(net, via_neu[0], via_neu[1], d, bohr)
+    for lage, pts in neu:
+        P.track(net, pts, 0.2, lage)
+    P.log.append(f'{wer}: {len(alt)} Bahnstücke ersetzt, {len(kz)} gekürzt'
+                 + (f', Via {via_alt} -> {via_neu}' if via_neu else f', Via {via_alt} entfernt' if via_alt else ''))
+    return True
+
+
+def bestueckung():
+    """A3-34 (GP-12) in Teilen, L-05, L-04 in Teilen."""
+    # --- Padabstand 0,15 -> 0,20 mm: schmale Seite der Pads um 0,05 mm kleiner (entspricht den Hersteller-Landmustern)
+    padbreite(['U11'], 'Package_SO', 'MSOP-10_3x3mm_P0.5mm', 1.5, 0.35, 0.3)
+    padbreite(['U18', 'U19', 'U23', 'U24', 'U27', 'U55'], 'Package_SO', 'VSSOP-8_2.3x2mm_P0.5mm', 1.25, 0.35, 0.3)
+    padbreite(['U16'], 'Package_TO_SOT_SMD', 'TSOT-23-8', 1.325, 0.5, 0.45)
+    padbreite(['U30'], 'Package_SO', 'Texas_DGN0008B_VSSOP-8-1EP_3x3mm_P0.65mm_EP2x3mm_Mask1.88x1.98mm_ThermalVias', 1.45, 0.5, 0.45)
+    # --- U3/U4 (eFuse, 42 V): Abstand Anschlusspad - Massefläche 0,20 -> 0,275 mm. Pads 0,825 -> 0,75 mm lang, die
+    # Außenkante bleibt (Mitte 1,9625 -> 2,0 mm).
+    n = 0
+    for r in ('U3', 'U4'):
+        f = P.fp(r)
+        if abs(f.GetOrientationDegrees()) > 1e-6:
+            raise SystemExit(f'{r}: Drehlage nicht 0°')
+        cx, cy = mm(f.GetPosition().x), mm(f.GetPosition().y)
+        for q in f.Pads():
+            sx, sy = mm(q.GetSize().x), mm(q.GetSize().y)
+            x, y = mm(q.GetPosition().x), mm(q.GetPosition().y)
+            if abs(sx - 0.825) < 1e-6 and abs(sy - 0.25) < 1e-6:
+                q.SetSize(pcbnew.VECTOR2I(MM(0.75), MM(0.25)))
+                q.SetPosition(V(cx + math.copysign(2.0, x - cx), y))
+                n += 1
+            elif abs(sx - 0.25) < 1e-6 and abs(sy - 0.825) < 1e-6:
+                q.SetSize(pcbnew.VECTOR2I(MM(0.25), MM(0.75)))
+                q.SetPosition(V(x, cy + math.copysign(2.0, y - cy)))
+                n += 1
+    _bib('Package_DFN_QFN', 'Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm',
+         [(r'\(at (-?)1\.9625 (-?[0-9.]+)\)(\s+)\(size 0\.825 0\.25\)', r'(at \g<1>2 \2)\3(size 0.75 0.25)', 12),
+          (r'\(at (-?[0-9.]+) (-?)1\.9625\)(\s+)\(size 0\.25 0\.825\)', r'(at \1 \g<2>2)\3(size 0.25 0.75)', 12)])
+    P.log.append(f'U3, U4: {n} Pads auf 0,75 mm gekürzt, Abstand zur Massefläche 0,275 mm')
+    # --- V3V3-Bahn unter U51 (lief bei y = 240,43 unter der Gehäusekante an den Stegen der Massefläche entlang):
+    # jetzt außen herum bei y = 240,9 (0,4 mm unter der Gehäusekante)
+    umlegen('V3V3', 'U51 V3V3',
+            weg=[('F', (210.998, 239.325), (210.998, 240.255)), ('F', (210.998, 240.255), (211.175, 240.432)),
+                 ('F', (211.175, 240.432), (213.943, 240.432)), ('F', (213.943, 240.432), (214.4, 239.975))],
+            neu=[('F', [(210.998, 239.325), (210.998, 240.6), (211.298, 240.9), (214.1, 240.9), (214.4, 240.6), (214.4, 239.975)])])
+    # --- L-05: I2C-Leitungen mindestens 2 mm vom Platinenrand und über die Bezugsfläche
+    # I2C_SDA lief auf In1 bei x = 1,0 zwischen dem Rand und der 4 mm breiten BATT_SENSED_P-Leitung (x 2…6). Auf In1 ist
+    # weiter innen kein Weg (Querstück bei y = 199). Deshalb läuft die Leitung jetzt auf In2 bis zum vorhandenen Via.
+    for k in range(66, 121):                 # erste freie Spur auf In2 zwischen x = 6,6 und 12,0 mm
+        x = round(k / 10, 1)
+        if umlegen('I2C_SDA', f'I2C_SDA linker Rand (In2, x = {x})',
+                   weg=[('In1', (1.005, 154.709), (1.005, 219.288)), ('In1', (1.005, 219.288), (13.485, 231.768)),
+                        ('In1', (13.455, 231.797), (13.485, 231.768))],
+                   neu=[('In2', [(x, 154.709), (x, round(231.768 - (13.485 - x), 3)), (13.485, 231.768)])],
+                   via_alt=(1.005, 154.709),       # am Ziel (13,485 | 231,768) sitzt schon ein Via dieser Leitung
+                   kuerzen=[('In2', (13.863, 154.709), (1.005, 154.709), (x, 154.709))], melde=False):
+            break
+    else:
+        OFFEN.append('I2C_SDA linker Rand: keine freie Spur auf In2 zwischen x = 6,6 und 12 mm; nichts geändert')
+    umlegen('I2C_SCL', 'I2C_SCL unterer Rand',
+            weg=[('In2', (13.314, 256.816), (15.893, 259.395)), ('In2', (15.893, 259.395), (132.55, 259.1)),
+                 ('In1', (134.182, 257.763), (132.55, 259.1))],
+            neu=[('In2', [(13.314, 256.816), (14.098, 257.6), (134.182, 257.6)])],
+            via_alt=(132.55, 259.1), via_neu=(134.182, 257.6),
+            kuerzen=[('In1', (134.182, 249.772), (134.182, 257.763), (134.182, 257.6))])
+    # --- Pin-1-Marken im Bestückungsdruck (GP-12). J1–J6 brauchen keine: alle acht Stifte je Klemme liegen am selben Netz.
+    daten = _druck_daten()
+    for r in ('D1', 'D2'):
+        marke(r, 0.5, daten, buchstabe='K')
+    for r in ['RSH1', 'RSH2'] + [f'Q{i}' for i in range(1, 11)]:
+        marke(r, 0.5, daten)
+    marke('U1', 0.25, daten, text_weg=('C4',))       # links liegen zwei Vias, an der Ecke stand der Text von C4
+    marke('U2', 0.25, daten)
+    daten = _druck_daten()
+    marke('U51', 0.25, daten, text_weg=('U51',))     # links liegt C226; über der Ecke stand der eigene Text
+    # --- L-04: Ausnahmeregeln "Reviewed fine-pitch land pattern" (Padabstand 0,15 mm) löschen
+    p = os.path.join(KICAD, 'HomeMy_PMU_RevA.kicad_dru')
+    t = open(p, encoding='utf-8').read()
+    muster = re.compile(r'\(rule "Reviewed fine-pitch land pattern (\w+)"\n[^\n]*\n[^\n]*\n')
+    weg = [m.group(1) for m in muster.finditer(t) if m.group(1) not in FEIN_BLEIBT]
+    t = muster.sub(lambda m: m.group(0) if m.group(1) in FEIN_BLEIBT else '', t)
+    open(p, 'w', encoding='utf-8').write(t)
+    P.log.append(f'Regeldatei: {len(weg)} Ausnahmeregeln "Reviewed fine-pitch land pattern" gelöscht, geblieben: {FEIN_BLEIBT or "keine"}')
+
+
+ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik, 'schienen': schienen, 'bestueckung': bestueckung}
 if not TEILE or any(t not in ALLE for t in TEILE):
     raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
 for t in TEILE:

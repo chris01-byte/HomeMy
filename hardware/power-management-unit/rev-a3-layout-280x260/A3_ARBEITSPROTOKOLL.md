@@ -119,6 +119,24 @@ Bewusst nicht geändert:
 - Vias an den Shunts und FET-Fahnen (zweiter Teil von A3-31) sind noch nicht ergänzt.
 - Die Unterlagen zu den Schienen (`busbar-pcb-interface.json`, `MECHANICAL_BUILD.md`, externe Stückliste) sind noch nicht nachgezogen.
 
-Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3c-schienen-rueckleiter`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `cb8b3a19dd0aeda85dbdeedb1d72a0366bde318e65d6711c4200245af46b8c7c`. Gegenprobe wegen der reihenfolgeabhängigen Engstellenprüfung: Eine zweite, unabhängig erzeugte Kopie ergab dieselben Nullen. Sichtprüfung des Bereichs (196…262 | 84…146) auf F und B. 483 → 471 Footprints (15 Kontakte weg, 3 Passermarken waren in 3b dazugekommen), 1936 → 1959 Vias.
+Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3c-schienen-rueckleiter`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `cb8b3a19dd0aeda85dbdeedb1d72a0366bde318e65d6711c4200245af46b8c7c`. Gegenprobe wegen der reihenfolgeabhängigen Engstellenprüfung: Eine zweite, unabhängig erzeugte Kopie ergab dieselben Nullen. Sichtprüfung des Bereichs (196…262 | 84…146) auf F und B. 486 → 471 Footprints (15 Kontakte weg), 1936 → 1959 Vias.
 
 Nicht belegt: Erwärmung im Betrieb, Stromaufteilung zwischen den Lagen, Verhalten bei Stoßstrom.
+
+## Schritt 3d – Bestückmerkmale, I²C-Randabstand, Regeldatei (A3-34 in Teilen, L-04 in Teilen, L-05; 2026-12-11)
+
+Werkzeug: `werkzeuge/a3_schritt3_layout.py <kicad-ordner> bestueckung`.
+
+- Padabstand 0,15 → 0,20 mm (GP-12): Die schmale Seite der Anschlusspads ist 0,05 mm kleiner, auf der Leiterplatte und in den Footprint-Dateien unter `kicad/libraries/`. U11 (MSOP-10, 1,5 × 0,30 mm), U18, U19, U23, U24, U27, U55 (VSSOP-8, 1,25 × 0,30 mm), U16 (TSOT-23-8, 1,325 × 0,45 mm), U30 (VSSOP-8 mit Kühlfläche, 1,45 × 0,45 mm). Nachgemessen: kleinster Padabstand in jedem dieser Bauteile 0,20 mm. Die Footprints tragen weiter die Namen der KiCad-Standardbibliothek, weichen jetzt aber von ihr ab; sie werden nur von diesen Bauteilen benutzt.
+- U3/U4 (eFuse an 42 V): Anschlusspads von 0,825 auf 0,75 mm gekürzt, Außenkante unverändert. Abstand Pad zur Massefläche in der Mitte 0,20 → 0,275 mm.
+- Regeldatei (L-04): Alle 47 Ausnahmeregeln „Reviewed fine-pitch land pattern“ (Padabstand 0,15 mm innerhalb eines Bauteils) sind gelöscht; 111 → 64 Regeln. Die Prüfung läuft ohne sie mit 0 Meldungen. Die 49 Regeln „Bias/reference pad neck“ sind unverändert: Ihre Wirkung hängt an der reihenfolgeabhängigen Engstellenprüfung und lässt sich nicht mit einem einzelnen Lauf sicher beurteilen.
+- `V3V3` an U51: Die Verbindung von Pad 3 nach Pad 5 lief bei y = 240,43 unter der Gehäusekante. Sie läuft jetzt bei y = 240,9 außen herum (0,4 mm unter der Kante).
+- L-05, `I2C_SCL`: 116,7 mm auf In2 lagen 0,6 mm vor der Unterkante und außerhalb der Bezugsfläche. Jetzt bei y = 257,6 (2,4 mm vom Rand), das Via von (132,55 | 259,1) nach (134,18 | 257,6).
+- L-05, `I2C_SDA`: 64,6 mm auf In1 lagen 1,0 mm vor der linken Kante, eingeklemmt zwischen Rand und der 4 mm breiten `BATT_SENSED_P`-Leitung. Auf In1 gibt es weiter innen keinen Weg. Die Leitung läuft jetzt auf In2 bei x = 7,6 bis zum vorhandenen Via bei (13,49 | 231,77); das Via am Rand ist entfallen. Kleinster Randabstand beider Leitungen (Mittellinie) 2,4 mm.
+- Pin-1-Marken im Bestückungsdruck (Punkt neben Anschluss 1, außerhalb des Bauteilumrisses): D1, D2, RSH1, RSH2, Q1–Q10 (Ø 1,0 mm), U1, U2, U51 (Ø 0,5 mm). D1 hat zusätzlich ein „K“; bei D2 war dafür kein Platz. Die Referenztexte von C4 und U51 sind dafür versetzt. J1–J6 erhalten keine Marke: Alle acht Stifte einer Klemme liegen am selben Netz.
+
+Offen aus A3-34: Pastenöffnungen (CCPAK mit sechs Fenstern, Massefläche von U1, verschlossene Vias unter U3/U4) und die Kühlfläche an U12.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3d-bestueckmerkmale`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `de1714dcf3afa6d15add7ae93ac9b27a230e0d724a8ea9e24ea2b427f412fc94`. Zwischenstände der Probe: erster Lauf mit drei offenen Punkten (Marken an U1/U51 zu weit vom Anschluss 1, `I2C_SDA` ohne freien Weg auf In1), zweiter Lauf DRC 1 (neues Via deckungsgleich mit einem vorhandenen), dritter Lauf sauber; das echte Projekt ist der vierte, unabhängig erzeugte Stand.
+
+Nicht belegt: Lage und Lesbarkeit der Marken sind nur rechnerisch geprüft (Abstand zu Pads, Vias, Umrissen und vorhandenem Druck), nicht am Bild. Die Landmuster sind nicht einzeln mit den Herstellerzeichnungen verglichen; Grundlage ist die Aussage aus GP-12, dass die Bibliothekspads 0,05 mm breiter sind als die Herstellerangaben.
