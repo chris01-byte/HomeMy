@@ -4,6 +4,8 @@
 
 Vorgabe: Häufige kleine SMD-Bauteile bestückt das Werk. Teure Teile, Stecker und große Bauteile werden selbst gelötet. Ziel ist der niedrigste Preis.
 
+**Entscheidung des Projektinhabers vom 2026-12-11:** Das Werk bestückt auch die großen SMD-Bauteile (Umfang S3). Selbst gelötet werden nur noch die 19 bedrahteten Teile; die 6 Klemmen werden eingepresst.
+
 ## Ergebnis
 
 PCBWay, 5 Leerplatinen (Mindestmenge), davon **2 bestückt**, Lieferung nach Deutschland:
@@ -13,25 +15,26 @@ PCBWay, 5 Leerplatinen (Mindestmenge), davon **2 bestückt**, Lieferung nach Deu
 | nichts (nur Leerplatinen) | – | 585 $ | 1 205 $ | ≈ 1 325 € |
 | S0: nur die 21 häufigsten Teilenummern (220 Teile je Platine) | 92 $ | 647 $ | 1 267 $ | ≈ 1 395 € |
 | S1: alle häufigen kleinen SMD-Teile (308 Teile) | 145 $ | 699 $ | 1 319 $ | ≈ 1 450 € |
-| **S2: zusätzlich die kleinen ICs (359 Teile) – Empfehlung** | **160 $** | **715 $** | **1 335 $** | **≈ 1 470 €** (Spanne 1 250–1 700 €) |
-| S3: alle SMD-Teile (378 Teile) | 166 $ | 721 $ | 1 340 $ | ≈ 1 475 € |
+| S2: zusätzlich die kleinen ICs (359 Teile) | 160 $ | 715 $ | 1 335 $ | ≈ 1 470 € |
+| **S3: alle SMD-Teile (378 Teile) – entschieden** | **166 $** | **721 $** | **1 340 $** | **≈ 1 475 €** (Spanne 1 250–1 700 €) |
 | S4: alles außer den sechs Press-fit-Klemmen | 172 $ | 726 $ | 1 346 $ | ≈ 1 480 € |
 
 „Fertiger gesamt" = Leiterplatte 534,49 $ + Lohn + DHL 50,22 $ − 30 $ Frachtabzug (nur mit Bestückung). Das sind Rechnerausgaben. Die Bauteile (310 $ je Platine) sind meine Schätzung mit etwa ±30 %; daher die Spanne. Kurs: 1 € = 1,0820 $ (EZB-Referenzkurs vom 2026-12-11). Zoll ist nicht eingerechnet.
 
-Alle fünf Platinen bestückt (Umfang S2): ≈ 2 430 $ ≈ 2 670 € mit Einfuhrumsatzsteuer, also rund 535 € je Platine statt rund 735 €.
+Alle fünf Platinen bestückt (Umfang S3): ≈ 2 440 $ ≈ 2 690 € mit Einfuhrumsatzsteuer, also rund 540 € je Platine statt rund 740 €.
 
 ### Was die Zahlen sagen
 
 1. **Selbstlöten spart beim Lohn fast nichts.** Zwischen „nur die 21 häufigsten Teilenummern" und „alles außer Press-fit" liegen 79 $ für zwei Platinen. Die zehn Leistungs-MOSFETs und die übrigen großen SMD-Teile dem Werk zu überlassen kostet 5,83 $ mehr (S2 → S3).
 2. **Die Kosten stecken in Leiterplatte und Bauteilen.** Leiterplatte 534 $ (davon rund 190 $ für die Press-fit-Option) und Bauteile 310 $ je Platine.
-3. **Empfehlung S2:** Das Werk bestückt alles Kleine einschließlich der 51 kleinen ICs (14 davon mit 0,5-mm-Raster oder ohne Beinchen, von Hand schwer zu löten). Der Aufpreis gegenüber S1 beträgt 15 $. Selbst gelötet werden 19 große SMD-Teile, 19 bedrahtete Teile und die 6 Klemmen.
+3. **Entschieden ist S3:** Das Werk bestückt alle 378 SMD-Teile, auch die MOSFETs, Messwiderstände, TVS-Dioden, das ESP32-Modul und die JST-Stecker. Selbst bleiben die 19 bedrahteten Teile und die 6 Klemmen. Meine ursprüngliche Empfehlung war S2; S3 kostet 6 $ mehr Lohn und erspart das Löten der Leistungsteile von Hand.
+4. **Voraussetzung für S3:** Die Pastenöffnungen der MOSFETs und die Massefläche von U1 (Rest von A3-34) müssen vor der Bestellung nach Herstellerzeichnung fertig sein, weil das Werk nach der Pastenlage arbeitet.
 
 ### Wo sich wirklich sparen lässt
 
 | Maßnahme | Ersparnis | Bedingung |
 |---|---|---|
-| Nur 2 statt 5 Platinen bestücken | ≈ 1 090 $ | bereits in der Tabelle oben berücksichtigt |
+| Nur 2 statt 5 Platinen bestücken | ≈ 1 100 $ | bereits in der Tabelle oben berücksichtigt |
 | Leerplatinen bei JLCPCB statt PCBWay | ≈ 270 $ (≈ 300 € mit Steuer) | offene Punkte, siehe Abschnitt „JLCPCB" |
 | 18 Bohrungen von 0,2 auf 0,3 mm vergrößern | 47 $ bei JLCPCB, bis 16 $ bei PCBWay | Layoutänderung, nicht umgesetzt |
 | HASL statt ENIG | 28 $ bei PCBWay | nicht empfohlen (0,5-mm-Raster, Press-fit) |
@@ -56,10 +59,10 @@ Preisgrundlage: C3 und C10 nach DigiKey vom 2026-12-07, MOSFETs, Messwiderständ
 
 ## Was das Selbstlöten praktisch bedeutet
 
-- **MOSFETs, TVS-Dioden, Messwiderstände, Q40:** große Lötflächen unter dem Gehäuse, 70 µm Kupfer und durchgehende Innenlagen. Ein Lötkolben allein reicht nicht. Nötig sind Lötpaste, eine Vorwärmung für die ganze Platine (280 × 260 mm) und Heißluft. Ohne diese Ausrüstung ist S3 die bessere Wahl (5,83 $ mehr Lohn).
-- **ESP32-Modul:** Randkontakte mit dem Lötkolben, die Massefläche darunter mit Heißluft.
+- **Große SMD-Teile (MOSFETs, TVS-Dioden, Messwiderstände, Q40, ESP32-Modul):** entfallen mit der Entscheidung für S3. Von Hand wären Lötpaste, eine Vorwärmung für die ganze Platine und Heißluft nötig gewesen.
 - **Bedrahtete Teile:** 18 Anschlüsse haben seit Schritt 3e Wärmefallen. Zehn Anschlüsse sind bewusst massiv angebunden (Liste im Arbeitsprotokoll) und brauchen Vorwärmung und einen kräftigen Lötkolben.
 - **Klemmen J1–J6:** werden eingepresst, nicht gelötet. Dafür sind eine Presse und eine Auflage nach Herstellerangabe nötig. PCBWay bietet das Einpressen an, nennt aber keinen Online-Preis.
+- Auch die bedrahteten Teile kann das Werk löten (S4): 5,83 $ mehr für zwei Platinen.
 - Selbst beigestellte Bauteile machten die Werksbestückung am 2026-12-06 teurer (200 $ statt 150 $). Günstiger ist, das Werk seine Teile selbst beschaffen zu lassen.
 
 ## Leiterplatte
@@ -111,7 +114,7 @@ Vor einer Entscheidung für JLCPCB sind zu klären:
 - Neun der zehn Bestückungsabfragen liefen mit dem voreingestellten Zielland USA. Der Kontrolllauf mit Deutschland (S3, 5 Stück) ergab denselben Lohn.
 - Die 19 % Einfuhrumsatzsteuer sind vereinfacht auf die ganze Summe gerechnet, auch auf selbst gekaufte Bauteile.
 - Werkzeug ist nicht enthalten: Vorwärmplatte, Heißluft, Presse, gegebenenfalls Schablone.
-- Die Verfügbarkeit der Bauteile ist nicht neu geprüft. Zwei Ersatz-Teilenummern (C0805C103K5RACTU, C3225X7R1E106K250AC) sind noch nicht gegen das Datenblatt geprüft.
+- Die Verfügbarkeit der Bauteile ist nicht neu geprüft. Bei C301 (C3225X7R1E106K250AC) ist die Restkapazität bei 10 V noch nicht belegt ([Prüfbericht](../2026-12-07-vorpruefung-a3/berichte/ersatzkondensatoren.md)).
 - Die Bohrungsvorgabe des Klemmenherstellers ist mit dem Fertiger abzustimmen, bevor bestellt wird.
 
 ## Dateien

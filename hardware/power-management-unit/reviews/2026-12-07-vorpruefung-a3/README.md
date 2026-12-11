@@ -146,13 +146,16 @@ unter 4,2 mm ein, mindestens 1,8 mm bleiben; für die 3,3-V-Schiene (unter 1 A) 
 
 Vor der Bestellung zu prüfen (nicht abschließend geklärt): Lieferbarkeit von C245
 (GRM31A5C3A102JW01D), R320 (TNPW08052R20FEEA), R331 (TNPW0805690KBEEA), R332 (TNPW120622K0FEEA) und der
-von mir eingesetzten Ersatztypen C0805C103K5RACTU und C3225X7R1E106K250AC. Diese beiden Ersatztypen habe
-ich nicht gegen ein Datenblatt geprüft.
+von mir eingesetzten Ersatztypen C0805C103K5RACTU und C3225X7R1E106K250AC.
+
+Nachtrag 2026-12-11: Die Prüfung ist nachgeholt (`berichte/ersatzkondensatoren.md`). C0805C103K5RACTU
+passt. Bei C3225X7R1E106K250AC passen Grunddaten und Bauform; die Restkapazität bei 10 V Gleichspannung ist
+nicht belegt, weil das Herstellerdokument nicht abrufbar war.
 
 ## Was der Projektinhaber entscheiden oder wissen sollte
 
 1. **CH-01, Chopper-Bank.** Mit den bestätigten 8,6 A Rückspeisung hat die 5-Ω-Bank keine Reserve. Ich
    habe 2 × 8,2 Ω eingetragen. Wer bei 2 × 10 Ω bleiben will, muss die Rückspeisung auf 7,7 A begrenzen.
-2. **Ersatztypen ohne Datenblattprüfung** (siehe Stückliste).
+2. **Ersatztyp C301:** Kennlinie unter Gleichspannung noch ablesen oder am Prototyp messen (`berichte/ersatzkondensatoren.md`).
 3. **Layout und Stückliste sind nicht vollständig unabhängig geprüft.**
 4. Offen wie bisher: Eingaben A1, A2, A4 vor einer Bestellung.
