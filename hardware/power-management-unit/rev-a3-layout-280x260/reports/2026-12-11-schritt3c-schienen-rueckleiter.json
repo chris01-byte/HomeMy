@@ -1,0 +1,20 @@
+{
+ "pcb_sha256": "cb8b3a19dd0aeda85dbdeedb1d72a0366bde318e65d6711c4200245af46b8c7c",
+ "complete": true,
+ "erc": {
+  "violations": 0,
+  "by_type": {},
+  "kicad_version": "10.0.8"
+ },
+ "erc_items": [],
+ "drc": {
+  "violations": 0,
+  "unconnected": 0,
+  "parity": 0,
+  "by_type": {},
+  "kicad_version": "10.0.8"
+ },
+ "drc_items": [],
+ "unconnected_items": [],
+ "parity_items": []
+}

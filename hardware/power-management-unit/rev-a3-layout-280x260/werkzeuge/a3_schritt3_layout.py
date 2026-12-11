@@ -7,6 +7,8 @@ Teile (jeder Teil wird genau einmal auf den Stand nach Schritt 2 angewandt, in d
   tvs     A3-30  D1, D2, D60, D61: beide Anschlüsse über Kupferflächen und Vias 0,8/0,4 mm, Stichbahnen entfernt
   masse   A3-32  NT9 und NT10 als 2 mm breite Netzbrücke, Logik-/Referenzseite mit je vier Vias 0,8/0,4 mm
   mechanik  A3-35, A3-40, A3-41 (Rand an H1–H4), D63-Bohrung, Beschriftung A.3, Passermarken
+  schienen  A3-31  Schraubstellen BC1–BC15 entfernt, Sternbrücken NT1–NT8 ohne Schraubloch, NT1/NT2 an den oberen
+                   Rand des Rückleiters (BATT_N läuft auf F und B durch), ARM_R_N breiter, BATT_N-Vias
 
 Feste Lagen stehen hier im Skript; jede feste Via-Lage wird vor dem Setzen exakt gegen alle Lagen geprüft.
 Was nicht gelingt, steht am Ende unter OFFEN.
@@ -278,7 +280,103 @@ def mechanik():
         f.Reference().SetVisible(False)
 
 
-ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik}
+# =====================================================================================================
+def _nt_via():
+    """Footprint der Leistungs-Netzbrücke ohne Schraubloch: Flächen wie bisher auf allen Lagen, statt der Bohrung
+    3,2 mm je neun Bohrungen 0,4 mm (zusammen etwa derselbe Hülsenquerschnitt), von Lötstopplack bedeckt."""
+    z = ['(footprint "NetTie_Power_2_Via" (version 20260206) (generator "homemy_pmu_a3") (layer "F.Cu")',
+         '(descr "Sternpunkt-Netzbruecke Leistung ohne Schraubstelle (A3-31, E1): zwei Flaechen 10 x 10 mm auf allen Lagen, '
+         'je neun Bohrungen 0,4 mm als Lagenverbindung, Bruecke 20 x 10 mm auf F.Cu, mit Loetstopplack bedeckt.") '
+         '(attr through_hole exclude_from_pos_files exclude_from_bom)',
+         '(property "Reference" "REF**" (at 0 -6.5) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))',
+         '(property "Value" "NetTie_Power_2_Via" (at 0 6.5) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
+         '(fp_rect (start -10.0 -5.0) (end 10.0 5.0) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))',
+         '(fp_rect (start -10.5 -5.5) (end 10.5 5.5) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))']
+    for num, cx in (('1', -5.0), ('2', 5.0)):
+        z.append(f'(pad "{num}" thru_hole rect (at {cx} 0) (size 10.0 10) (drill 0.4) (layers "*.Cu"))')
+        for dx in (-3.0, 0.0, 3.0):
+            for dy in (-3.0, 0.0, 3.0):
+                if dx or dy:
+                    z.append(f'(pad "{num}" thru_hole circle (at {cx + dx} {dy}) (size 0.8 0.8) (drill 0.4) (layers "*.Cu"))')
+    z += ['(net_tie_pad_groups "1,2")',
+          '(fp_rect (start -10.0 -5.0) (end 10.0 5.0) (stroke (width 0) (type default)) (fill solid) (layer "F.Cu"))', ')', '']
+    return '\n'.join(z)
+
+
+def schaltplan_entferne(datei, refs):
+    """Symbole mit einem Anschluss samt Draht, Netzmarke und Bibliothekskopie aus einem Blatt nehmen."""
+    p = os.path.join(KICAD, datei)
+    z = open(p, encoding='utf-8').read().split('\n')
+    for ref in refs:
+        i = next(k for k, t in enumerate(z) if t.startswith(f'(symbol (lib_id "PMU_RevA:{ref}")'))
+        j = next(k for k in range(i, len(z)) if z[k].startswith('(instances '))
+        if not (z[j + 1].startswith('(wire ') and z[j + 2].startswith('(global_label ') and not z[j + 3].startswith(('(wire', '(global_label'))):
+            raise SystemExit(f'{ref}: unerwarteter Aufbau im Schaltplan')
+        del z[i:j + 3]
+        i = next(k for k, t in enumerate(z) if t.startswith(f'(symbol "PMU_RevA:{ref}" '))
+        j = next(k for k in range(i, len(z)) if z[k] == '))')
+        del z[i:j + 1]
+    open(p, 'w', encoding='utf-8').write('\n'.join(z))
+
+
+def umriss(name, pts):
+    """Umriss benannter Flächen (alle Lagen dieses Namens) ersetzen."""
+    n = 0
+    for zn in P.b.Zones():
+        if zn.GetZoneName() == name:
+            o = zn.Outline()
+            o.RemoveAllContours()
+            o.NewOutline()
+            for x, y in pts:
+                o.Append(MM(x), MM(y))
+            zn.UnFill()
+            zn.HatchBorder()
+            n += 1
+    P.log.append(f'Fläche {name}: neuer Umriss auf {n} Lagen: {pts}')
+    return n
+
+
+def schienen():
+    """A3-31 (E1, GP-03, GP-11): keine Schienen und Schraubbrücken mehr; BATT_N läuft an den Arm-Sternpunkten durch."""
+    blatt = '09b_star_and_measurements_p1.kicad_sch'
+    # --- 1. Schraubkontakte der Schienen BB1–BB7
+    bc = [f'BC{i}' for i in range(1, 16)]
+    schaltplan_entferne(blatt, bc)
+    for r in bc:
+        P.rm(P.fp(r))
+    P.log.append('BC1–BC15 (Schraubkontakte der Schienen) aus Schaltplan und Leiterplatte entfernt')
+    # --- 2. Sternbrücken ohne Schraubloch
+    open(os.path.join(KICAD, 'libraries', 'PMU_RevA.pretty', 'NetTie_Power_2_Via.kicad_mod'), 'w', encoding='utf-8').write(_nt_via())
+    schaltplan_footprint(blatt, 'PMU_RevA:NetTie_Power_2', 'PMU_RevA:NetTie_Power_2_Via', 16)
+    schaltplan_footprint('PMU_RevA.kicad_sym', 'PMU_RevA:NetTie_Power_2', 'PMU_RevA:NetTie_Power_2_Via', 8)
+    for r in ('NT3', 'NT4', 'NT5', 'NT6', 'NT7', 'NT8'):
+        x, y = P.fp(r).GetPosition()
+        tausche_fp(r, 'PMU_RevA', 'NetTie_Power_2_Via', mm(x), mm(y), P.fp(r).GetOrientationDegrees())
+    # --- 3. NT1 und NT2 an den oberen Rand des Rückleiterbands (y = 104…114 Arm, 114…124 BATT_N), Anschluss 1 oben.
+    # Bisher lagen sie bei y = 138; die Arm-Korridore zerschnitten BATT_N auf F und B von y = 104 bis 143 (GP-11).
+    # NT1 bei x = 214 statt 213: MOTION_GATE_EN läuft auf In1 bei x = 208 (0,9 mm Abstand zur Fläche).
+    bahnen_weg('ARM_R_N', (251.0, 103.0, 255.0, 121.0), 'Vias im Bereich der versetzten Brücke NT2', lagen=(), vias=True)
+    tausche_fp('NT1', 'PMU_RevA', 'NetTie_Power_2_Via', 214.0, 114.0, 270)
+    tausche_fp('NT2', 'PMU_RevA', 'NetTie_Power_2_Via', 252.8, 114.0, 270)
+    for r, soll in (('NT1', (214.0, 109.0)), ('NT2', (252.8, 109.0))):
+        if tuple(round(v, 2) for v in P.pp(r, '1')) != soll:
+            raise SystemExit(f'{r}: Anschluss 1 liegt bei {P.pp(r, "1")}, erwartet {soll}')
+    umriss('A2/ARM_LEFT', [(235, 43), (271, 43), (271, 57), (247, 57), (247, 113), (219, 113), (219, 114), (207, 114),
+                           (207, 101), (235, 101)])
+    # ARM_R_N: Streifen 6 mm (x 250…256) -> 10,6 mm (x 247,5…258,1) zwischen ARM_L_N (bis 247) und DRIVE_N (ab 258,6)
+    umriss('A2/ARM_RIGHT', [(250, 75), (271, 75), (271, 89), (258.1, 89), (258.1, 114), (247.5, 114), (247.5, 89.5),
+                            (250, 89.5)])
+    P.fill()
+    # --- 4. BATT_N-Vias 0,8/0,4 mm im frei gewordenen Band (F, In2 und B verbinden), Raster 4 mm wie die vorhandenen
+    lagen = [(x, y) for x in (210, 214, 218) for y in (128, 133, 138)]
+    lagen += [(x, y) for x in (222, 226, 230, 234) for y in (133, 138)]
+    lagen += [(x, y) for x in (238, 242, 246) for y in (123, 128, 133, 138)]
+    lagen += [(x, y) for x in (250, 254) for y in (133, 138)]
+    ok = vias_fest('BATT_N', [(float(x), float(y)) for x, y in lagen], 'BATT_N-Band')
+    P.log.append(f'BATT_N: {len(ok)} von {len(lagen)} Vias 0,8/0,4 im Band gesetzt')
+
+
+ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik, 'schienen': schienen}
 if not TEILE or any(t not in ALLE for t in TEILE):
     raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
 for t in TEILE:

@@ -88,3 +88,37 @@ Werkzeug: `werkzeuge/a3_schritt3_layout.py <kicad-ordner> mechanik`.
 - Drei Passermarken FID1–FID3 (1 mm, Lötstoppöffnung 2 mm, 0,6 mm Kupfer frei) bei (6 | 22), (274 | 22), (6 | 251,9); nur auf der Leiterplatte, nicht im Schaltplan und nicht in der Stückliste.
 
 Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3b-mechanik`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `53bf4b81322033d7d2ef2c48f79cfcb243a8f6a49cd1aafbf06ad6803b33778e`. Bericht: `reports/2026-12-11-schritt3b-mechanik.json`.
+
+## Schritt 3c – Schienen-Schraubstellen und Rückleiter (A3-31; 2026-12-11)
+
+Werkzeug: `werkzeuge/a3_schritt3_layout.py <kicad-ordner> schienen`.
+
+- BC1–BC15 (Schraubkontakte der Schienen BB1–BB7, je eine durchkontaktierte Bohrung 3,2 mm) sind aus Schaltplan und Leiterplatte entfernt. Die Symbolbibliothek behält die Symbole (Rückfallweg Variante B aus E1).
+- Sternbrücken NT1–NT8: neuer Footprint `PMU_RevA:NetTie_Power_2_Via`. Flächen 10 × 10 mm auf allen vier Lagen und die Brücke 20 × 10 mm auf F bleiben. Statt der Schraubbohrung 3,2 mm hat jede Fläche neun Bohrungen 0,4 mm als Lagenverbindung (Hülsenquerschnitt zusammen etwa 0,28 mm², vorher 0,25 mm²). Die Flächen sind jetzt mit Lötstopplack bedeckt; es wird nichts mehr verschraubt.
+- NT1 und NT2 (Arm-Sternpunkte) sitzen jetzt am oberen Rand des Rückleiterbands: NT1 bei (214 | 114), NT2 bei (252,8 | 114), Arm-Anschluss oben, `BATT_N` unten. Vorher lagen beide bei y = 138, und die Arm-Korridore zerschnitten `BATT_N` auf F und B von y = 104 bis 143 (GP-11). Die Flächen `A2/ARM_LEFT` und `A2/ARM_RIGHT` enden jetzt bei y = 114.
+- `ARM_R_N`: Streifen von 6,0 auf 10,6 mm verbreitert (x 247,5…258,1). Die geforderten 12 mm passen nicht zwischen `ARM_L_N` (bis x = 247) und `DRIVE_N` (ab x = 258,6); dafür ist der Streifen nur noch 15 mm lang statt 32 mm.
+- 33 neue `BATT_N`-Vias 0,8/0,4 mm im frei gewordenen Band (Raster 4 mm). `BATT_N`-Vias mit Bohrung ab 0,4 mm: 154 → 187.
+
+Gemessene Kupferbreiten von `BATT_N` (Schnitt in y-Richtung, y = 100…156, Flächen und Pads):
+
+| Schnitt | Lage | vorher | jetzt |
+|---|---|---|---|
+| x = 208 (alter Korridor `ARM_L_N`) | F / B / In2 | 0 / 10,5 / 32,7 mm | 28,5 / 39,5 / 43,5 mm |
+| x = 245 (alter Bereich `ARM_R_N`) | F / B / In2 | 6,0 / 16,5 / 32,7 mm | 29,5 / 40,5 / 43,5 mm |
+
+Nachrechnung nur für die geänderten Abschnitte (ρ = 1,72 · 10⁻⁸ Ωm, 20 °C, 70 µm außen, 35 µm innen):
+
+- `BATT_N` bei x = 207–219, 12 mm lang: vorher 0,110 mΩ (0,27 W bei 50 A, im Mittel 27 A/mm²), jetzt 0,035 mΩ (0,09 W, 8 A/mm²).
+- `ARM_R_N`-Streifen: vorher 6,0 mm × 2 Lagen × 32 mm = 0,66 mΩ (0,41 W bei 25 A, 30 A/mm², IPC-2221 etwa 7 K je Lage). Jetzt 10,6 mm × 2 Lagen × 15 mm = 0,17 mΩ (0,11 W, 17 A/mm², etwa 3 K je Lage).
+- `ARM_L_N`: Korridor 24 mm kürzer, etwa 0,25 mΩ weniger (0,15 W bei 25 A).
+- Die Gesamtzahl „6,3 W bei 50 A“ aus der Gegenprüfung ist nicht neu berechnet (Flächenstrom-Rechnung der ganzen Platine steht aus, A3-51).
+
+Bewusst nicht geändert:
+
+- L-03 (`BATT_N` auf F bei x 112,3–117,6 durch die eFuse-Zuleitung unterbrochen): An dieser Stelle hat `BATT_N` 50,0 mm auf B und 42,1 mm auf In2. Das ist kein Engpass (bei x = 125 sind es F 34,7 / B 27,5 / In2 31,9 mm).
+- Vias an den Shunts und FET-Fahnen (zweiter Teil von A3-31) sind noch nicht ergänzt.
+- Die Unterlagen zu den Schienen (`busbar-pcb-interface.json`, `MECHANICAL_BUILD.md`, externe Stückliste) sind noch nicht nachgezogen.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3c-schienen-rueckleiter`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `cb8b3a19dd0aeda85dbdeedb1d72a0366bde318e65d6711c4200245af46b8c7c`. Gegenprobe wegen der reihenfolgeabhängigen Engstellenprüfung: Eine zweite, unabhängig erzeugte Kopie ergab dieselben Nullen. Sichtprüfung des Bereichs (196…262 | 84…146) auf F und B. 483 → 471 Footprints (15 Kontakte weg, 3 Passermarken waren in 3b dazugekommen), 1936 → 1959 Vias.
+
+Nicht belegt: Erwärmung im Betrieb, Stromaufteilung zwischen den Lagen, Verhalten bei Stoßstrom.

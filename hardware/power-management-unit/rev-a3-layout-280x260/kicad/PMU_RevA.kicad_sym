@@ -3696,7 +3696,7 @@
 (symbol "NT1" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT1" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "ARM_L_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT1_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT1_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3705,7 +3705,7 @@
 (symbol "NT2" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT2" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "ARM_R_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT2_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT2_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3714,7 +3714,7 @@
 (symbol "NT3" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT3" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "DRIVE_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT3_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT3_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3723,7 +3723,7 @@
 (symbol "NT4" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT4" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "LIFT_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT4_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT4_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3732,7 +3732,7 @@
 (symbol "NT5" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT5" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "PC_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT5_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT5_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3741,7 +3741,7 @@
 (symbol "NT6" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT6" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "LOGIC_BUCK_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT6_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT6_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3750,7 +3750,7 @@
 (symbol "NT7" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT7" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "CHOPPER_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT7_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT7_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
@@ -3759,7 +3759,7 @@
 (symbol "NT8" (pin_names (offset 0.8)) (in_bom no) (on_board yes)
 (property "Reference" "NT8" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "LOGIC_5V_N to BATT_N at star" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Footprint" "PMU_RevA:NetTie_Power_2" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
+(property "Footprint" "PMU_RevA:NetTie_Power_2_Via" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "NT8_0_1" (rectangle (start -5.08 3.81) (end 5.08 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "NT8_1_1"
 (pin passive line (at -10.16 1.27 0) (length 5.08) (name "1" (effects (font (size 0.95 0.95)) )) (number "1" (effects (font (size 0.85 0.85)) )))
