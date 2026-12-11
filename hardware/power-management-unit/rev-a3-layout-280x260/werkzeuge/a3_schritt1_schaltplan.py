@@ -21,7 +21,7 @@ R0805 = 'Resistor_SMD:R_0805_2012Metric'
 C0805 = 'Capacitor_SMD:C_0805_2012Metric'
 ESD = dict(value='TPD1E10B06', footprint='Diode_SMD:D_SOD-523', mpn='TPD1E10B06DYAR',
            source_url='https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf')
-MBR = dict(value='MBR140SF 40V 1A', footprint='Diode_SMD:D_SOD-123F', mpn='MBR140SFT1G',
+MBR = dict(value='MBR140SF 40V 1A', footprint='PMU_RevA:D_SOD-123FL_onsemi', mpn='MBR140SFT1G',
            source_url='https://www.onsemi.com/pdf/datasheet/mbr140sft1-d.pdf', pin_names={'1': 'K', '2': 'A'})
 
 
@@ -65,8 +65,16 @@ WERTE = [
     ('U17', 'TPS3839K33DBZR', 'TPS3839K33DBZR', None),           # EW-06: Schwelle 2,93 V
     ('R204', '10k', 'RC0805FR-0710KL', None),                    # EW-07: Tasterstrom 0,3 mA
     ('R263', '10k', 'RC0805FR-0710KL', None),                    # E-05: UART-RX-Ruhepegel
+    ('D64', 'BAT46WS 100V Schottky', 'BAT46WS-E3-08', 'https://www.vishay.com/docs/85662/bat46ws.pdf'),  # CH-08
+    ('C303', '2.2uF 25V', 'GRM21BR71E225KA73L', MURATA),         # CH-11: Mindestkapazität der Referenz
     ('C3', '33uF63V10% PET film', 'B32524R0336K000', 'https://www.tdk-electronics.tdk.com/inf/20/20/db/fc_2009/MKT_B32520_529.pdf'),  # lieferbar
 ]
+
+# ---- nur die Bestellnummer berichtigen (Vorprüfung ST-01 bis ST-05: Nummern waren bei keinem Händler gelistet) ----
+NUR_MPN = [(r, 'GCM21BR72A104KA37L') for r in ('C1', 'C8', 'C21', 'C26', 'C30', 'C200', 'C241')] + \
+          [(r, 'C0805C103K5RACTU') for r in ('C202', 'C244')] + \
+          [(r, 'C0805C102J5GACTU') for r in ('C247', 'C249')] + \
+          [('C300', 'C3216X7R2A105K160AA'), ('C301', 'C3225X7R1E106K250AC')]
 
 # ---- neue Bauteile (Blatt 10_a3_ergaenzungen) ----
 NEU = [
@@ -110,7 +118,7 @@ NEU = [
          pins={'1': 'CHOP_READY_LED_A', '2': 'CHOP_GND', '3': 'LOGIC_GND', '4': 'CHOP_READY_N'},
          pin_names={'1': 'A', '2': 'K', '3': 'E', '4': 'C'}, pin_types={'4': 'open_collector'}),
     R('R405', '4.7k', 'RC0805FR-074K7L', 'CHOP_FAULT_PWR', 'CHOP_READY_LED_A'),
-    R('R406', '10k', 'RC0805FR-0710KL', 'V3V3', 'CHOP_READY_N'),
+    R('R406', '22k', 'RC0805FR-0722KL', 'V3V3', 'CHOP_READY_N'),   # 22 k statt 10 k: Reserve bei gealterter LED (CH-06)
     R('R407', '10k', 'RC0805FR-0710KL', 'CHOP_READY_N', 'CHOP_READY_GPIO_N'),
     # A3-16 Fehler PC-eFuse
     R('R408', '10k', 'RC0805FR-0710KL', 'V3V3', 'PC_EFUSE_FAULT_N'),
@@ -154,6 +162,15 @@ NEU = [
     C('C409', '4.7uF100V X7S', 'C3225X7S2A475K200AB', 'SYS_BUS_P', 'BATT_N', url=TDK + 'C3225X7S2A475K200AB', footprint='Capacitor_SMD:C_1210_3225Metric'),
     C('C410', '4.7uF100V X7S', 'C3225X7S2A475K200AB', 'SYS_BUS_P', 'BATT_N', url=TDK + 'C3225X7S2A475K200AB', footprint='Capacitor_SMD:C_1210_3225Metric'),
     R('R418', '100R', 'RC0805FR-07100RL', 'SYS_BUS_P', 'MOTION_VS'),
+    dict(ref='#PWR010', value='ERC source: MOTION_VS', footprint='', mpn='', pins={'1': 'MOTION_VS'},
+         pin_names={'1': 'PWR_FLAG'}, pin_types={'1': 'power_out'}, virtual=True),
+    # Vorprüfung HS-03: CAN-Masse nur über 100 Ω an die Logikmasse
+    R('R419', '100R', 'RC0805FR-07100RL', 'CAN_GND', 'LOGIC_GND'),
+    # Vorprüfung CH-09: NTC-Eingang des Komparators gegen Busspannung an der NTC-Ader schützen
+    R('R421', '10k', 'RC0805FR-0710KL', 'CHOP_NTC', 'CHOP_NTC_CMP'),
+    dict(ref='D416', value='BAT54S', footprint='Package_TO_SOT_SMD:SOT-23', mpn='BAT54S,215',
+         source_url='https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf',
+         pins={'1': 'CHOP_GND', '2': 'CHOP_10V', '3': 'CHOP_NTC_CMP'}, pin_names={'1': 'A1', '2': 'K2', '3': 'K1A2'}),
 ]
 
 # ---- Netze an vorhandenen Pins umhängen (ref, pin, neues netz) ----
@@ -167,6 +184,8 @@ UMHAENGEN = [
     ('U1', '6', 'MAIN_EN'), ('U1', '7', 'MAIN_EN'), ('R29', '1', 'MAIN_EN'),  # HS-02
     ('U24', '5', 'SW_RESET_ASSERTED'), ('U24', '6', 'SW_RESET_ASSERTED'), ('U55', '1', 'SW_POWER_CLK'),  # EW-01
     ('U2', '20', 'MOTION_VS'), ('C8', '1', 'MOTION_VS'),          # M-04
+    ('J16', '3', 'CAN_GND'), ('J17', '3', 'CAN_GND'),             # HS-03
+    ('U32', '9', 'CHOP_NTC_CMP'), ('U32', '10', 'CHOP_NTC_CMP'),  # CH-09
 ]
 # ---- bisher freie Pins anschließen (ref, pin, netz, pintyp) ----
 ANSCHLIESSEN = [
@@ -191,6 +210,8 @@ def footprints_uebernehmen(kicad):
     std = '/usr/share/kicad/footprints'
     table = os.path.join(kicad, 'fp-lib-table')
     for c in NEU:
+        if c.get('virtual') or c['footprint'].startswith('PMU_RevA:'):
+            continue
         lib, name = c['footprint'].split(':')
         dst = os.path.join(kicad, 'libraries', lib + '.pretty')
         if not os.path.exists(os.path.join(dst, name + '.kicad_mod')):
@@ -208,6 +229,8 @@ def main():
     sp = Schaltplan(kicad)
     for ref, value, mpn, url in WERTE:
         sp.set_value(ref, value, mpn=mpn, datasheet=url)
+    for ref, mpn in NUR_MPN:
+        sp.set_prop(ref, 'MPN', mpn)
     for ref, fp in FOOTPRINT:
         sp.set_prop(ref, 'Footprint', fp, also_lib=True)
     for ref, pin, net in UMHAENGEN:

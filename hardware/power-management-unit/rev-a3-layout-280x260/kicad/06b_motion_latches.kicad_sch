@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid 3da892df-3b6b-5e19-97b1-5254f2850b5e) (paper "A2")
-(title_block (title "PMU A / Motion interlocks") (date "2026-09-10") (rev "A") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
+(title_block (title "PMU A / Motion interlocks") (date "2026-12-07") (rev "A3") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
 (lib_symbols (symbol "PMU_RevA:U51" (pin_names (offset 0.8)) (in_bom yes) (on_board yes)
 (property "Reference" "U51" (at 0.000 10.620 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "TPS3431SDRBR" (at 0.000 12.620 0) (effects (font (size 1.0 1.0)) ))

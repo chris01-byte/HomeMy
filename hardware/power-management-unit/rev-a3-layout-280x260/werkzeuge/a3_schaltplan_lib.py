@@ -77,7 +77,8 @@ def symbol_definition(c):
             body.append(f'(polyline (pts (xy {sign*width/2} {row_y}) (xy {sign*inner} {row_y})) (stroke (width 0.254) (type default)) (fill (type none)))')
     else:
         body.append(f'(rectangle (start {-width/2} {height/2}) (end {width/2} {-height/2}) (stroke (width 0.254) (type default)) (fill (type background)))')
-    lines = [f'(symbol {q(name)} {pin_names} (in_bom yes) (on_board yes)',
+    real = 'no' if c.get('virtual') else 'yes'
+    lines = [f'(symbol {q(name)} {pin_names} (in_bom {real}) (on_board {real})',
              prop('Reference', ref, 0, height / 2 + 3),
              prop('Value', c['value'], 0, height / 2 + 5),
              prop('Footprint', c['footprint'], 0, 0, True),
@@ -103,7 +104,8 @@ def place_component(c, x, y, path, geometry):
     lines = []
     sid = uid('component:' + ref)
     dnp = 'yes' if c.get('dnp') else 'no'
-    lines.append(f'(symbol (lib_id {q("PMU_RevA:"+ref)}) (at {x:.3f} {y:.3f} 0) (unit 1) (in_bom yes) (on_board yes) (dnp {dnp}) (uuid {sid})')
+    real = 'no' if c.get('virtual') else 'yes'  # virtual: ERC-Quelle (#PWR...), kein Bauteil
+    lines.append(f'(symbol (lib_id {q("PMU_RevA:"+ref)}) (at {x:.3f} {y:.3f} 0) (unit 1) (in_bom {real}) (on_board {real}) (dnp {dnp}) (uuid {sid})')
     top = min(y - v[1] for v in geometry.values()) - 6
     lines.extend([prop('Reference', ref, x, top), prop('Value', c['value'], x, top + 2),
                   prop('Footprint', c['footprint'], x, y, True),
