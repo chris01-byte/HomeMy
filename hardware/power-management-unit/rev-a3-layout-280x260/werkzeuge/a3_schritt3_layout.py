@@ -6,6 +6,7 @@ Aufruf:  /usr/bin/python3 a3_schritt3_layout.py <kicad-ordner> <teil> [<teil> ..
 Teile (jeder Teil wird genau einmal auf den Stand nach Schritt 2 angewandt, in dieser Reihenfolge):
   tvs     A3-30  D1, D2, D60, D61: beide Anschlüsse über Kupferflächen und Vias 0,8/0,4 mm, Stichbahnen entfernt
   masse   A3-32  NT9 und NT10 als 2 mm breite Netzbrücke, Logik-/Referenzseite mit je vier Vias 0,8/0,4 mm
+  mechanik  A3-35, A3-40, A3-41 (Rand an H1–H4), D63-Bohrung, Beschriftung A.3, Passermarken
 
 Feste Lagen stehen hier im Skript; jede feste Via-Lage wird vor dem Setzen exakt gegen alle Lagen geprüft.
 Was nicht gelingt, steht am Ende unter OFFEN.
@@ -160,7 +161,124 @@ def masse():
     flaeche('CHOPPER_N', (227.2, 171.0, 229.4, 174.3), 'A3/NT10_2_CHOPPER_N')
 
 
-ALLE = {'tvs': tvs, 'masse': masse}
+def linie(a, b, breite, lage=pcbnew.F_SilkS):
+    g = pcbnew.PCB_SHAPE(P.b, pcbnew.SHAPE_T_SEGMENT)
+    g.SetStart(V(*a))
+    g.SetEnd(V(*b))
+    g.SetWidth(MM(breite))
+    g.SetLayer(lage)
+    P.b.Add(g)
+    return g
+
+
+def text(inhalt, x, y, h=1.5, dick=0.25, lage=pcbnew.F_SilkS):
+    t = pcbnew.PCB_TEXT(P.b)
+    t.SetText(inhalt)
+    t.SetLayer(lage)
+    t.SetTextSize(pcbnew.VECTOR2I(MM(h), MM(h)))
+    t.SetTextThickness(MM(dick))
+    t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
+    t.SetPosition(V(x, y))
+    P.b.Add(t)
+    return t
+
+
+def mechanik():
+    """A3-35, A3-40, A3-41 (Rest), D63, Beschriftung, Passermarken."""
+    # --- A3-40 (GP-10): J2 um 180° drehen. Das Lochbild ist punktsymmetrisch, alle acht Stifte liegen an BATT_N;
+    # Kupfer und Bohrungen bleiben deckungsgleich, es dreht sich nur die Einbaulage der Klemme.
+    vor = sorted(P.pp('J2', str(i)) for i in range(1, 9))
+    P.fp('J2').SetOrientationDegrees(180)
+    if sorted(P.pp('J2', str(i)) for i in range(1, 9)) != vor:
+        raise SystemExit('J2: Lochbild nach dem Drehen nicht deckungsgleich')
+    P.log.append('J2 um 180° gedreht, Lochbild deckungsgleich')
+    # großes Plus / Minus links neben den Klemmen (Linien statt Schriftzeichen, 5 mm, Strich 0,8 mm)
+    linie((5.5, 50.0), (10.5, 50.0), 0.8)
+    linie((8.0, 47.5), (8.0, 52.5), 0.8)
+    text('BATT +', 8.0, 55.0)
+    linie((5.5, 112.0), (10.5, 112.0), 0.8)
+    text('BATT -', 8.0, 115.0)
+
+    # --- A3-41 (GP-13): 1,5 mm kupferfreier Rand auch an H1–H4 (H5–H10 haben ihn seit Schritt 2).
+    # An H3 lag CAN_RX auf In2 0,93 mm neben der Lochwand: das Stück wird um 0,67 mm nach oben versetzt.
+    alt = [t for t in P.b.GetTracks() if t.GetNetname() == 'CAN_RX' and t.GetClass() != 'PCB_VIA' and t.GetLayer() == LAY['In2']
+           and abs(mm(t.GetStart().y) - 248.37) < 0.01 and abs(mm(t.GetEnd().y) - 248.37) < 0.01
+           and min(mm(t.GetStart().x), mm(t.GetEnd().x)) < 197 and max(mm(t.GetStart().x), mm(t.GetEnd().x)) > 207]
+    if len(alt) != 1:
+        raise SystemExit(f'CAN_RX an H3: {len(alt)} passende Bahnstücke statt 1')
+    a, b = alt[0].GetStart(), alt[0].GetEnd()
+    xr, xl = max(mm(a.x), mm(b.x)), min(mm(a.x), mm(b.x))
+    weg = [(xr, 248.37), (207.5, 248.37), (206.83, 247.7), (197.17, 247.7), (196.5, 248.37), (xl, 248.37)]
+    P.rm(alt[0])
+    for u, v in zip(weg, weg[1:]):
+        if not P.seg_clear('CAN_RX', u, v, 0.2, 'In2', 0.2):
+            OFFEN.append(f'CAN_RX an H3: Stück {u}–{v} hält den Abstand nicht ein')
+    P.track('CAN_RX', weg, 0.2, 'In2')
+    for ref in ('H1', 'H2', 'H3', 'H4'):
+        for q in P.fp(ref).Pads():
+            q.SetLocalClearance(MM(1.5))
+    P.log.append('H1–H4: 1,5 mm Rand; CAN_RX an H3 auf In2 nach y = 247,7 versetzt')
+
+    # --- A3-35 (GP-13): MOTION_BUS_P mindestens 2 mm vom rechten Rand (Kante x = 280): Flächenkanten 279 -> 278
+    n = 0
+    for z in P.b.Zones():
+        if z.GetNetname() != 'MOTION_BUS_P' or z.GetIsRuleArea():
+            continue
+        o = z.Outline()
+        for i in range(o.TotalVertices()):
+            c = o.CVertex(i)
+            if mm(c.x) > 278.0:
+                o.SetVertex(i, pcbnew.VECTOR2I(MM(278.0), c.y))
+                n += 1
+        z.UnHatchBorder() if hasattr(z, 'UnHatchBorder') else None
+        z.HatchBorder()
+    P.log.append(f'MOTION_BUS_P: {n} Flächenecken von x > 278 auf 278 gesetzt')
+
+    # --- D63: Bohrung 1,1 -> 1,3 mm (Anschlussdiagonale bis 1,09 mm), Lötauge 2,0 -> 2,2 mm
+    src = open(os.path.join(KICAD, 'libraries', 'Package_TO_SOT_THT.pretty', 'TO-220-2_Vertical.kicad_mod'), encoding='utf-8').read()
+    neu = src.replace('(footprint "TO-220-2_Vertical"', '(footprint "TO-220-2_Vertical_D1.3"')
+    if neu.count('(drill 1.1)') != 2:
+        raise SystemExit('TO-220-2_Vertical: Bohrung 1,1 mm nicht zweimal gefunden')
+    neu = neu.replace('(drill 1.1)', '(drill 1.3)')
+    import re
+    neu, k = re.subn(r'\(size (1\.905|2) 2\)', '(size 2.2 2.2)', neu)
+    if k != 2:
+        raise SystemExit(f'TO-220-2_Vertical: {k} Lötaugen statt 2 angepasst')
+    open(os.path.join(KICAD, 'libraries', 'PMU_RevA.pretty', 'TO-220-2_Vertical_D1.3.kicad_mod'), 'w', encoding='utf-8').write(neu)
+    schaltplan_footprint('04_brake_chopper_p1.kicad_sch', 'Package_TO_SOT_THT:TO-220-2_Vertical', 'PMU_RevA:TO-220-2_Vertical_D1.3', 2)
+    schaltplan_footprint('PMU_RevA.kicad_sym', 'Package_TO_SOT_THT:TO-220-2_Vertical', 'PMU_RevA:TO-220-2_Vertical_D1.3', 1)
+    f = P.fp('D63')
+    x, y, th = mm(f.GetPosition().x), mm(f.GetPosition().y), f.GetOrientationDegrees()
+    tausche_fp('D63', 'PMU_RevA', 'TO-220-2_Vertical_D1.3', x, y, th)
+
+    # --- Beschriftung und Schriftfeld
+    n = 0
+    for d in P.b.GetDrawings():
+        if d.GetClass() == 'PCB_TEXT' and 'PMU A.2 280x260' in d.GetText():
+            d.SetText(d.GetText().replace('PMU A.2 280x260', 'PMU A.3 280x260'))
+            n += 1
+    if n != 1:
+        raise SystemExit(f'Platinenaufdruck: {n} Texte statt 1 geändert')
+    tb = P.b.GetTitleBlock()
+    tb.SetTitle('HomeMy PMU Rev A.3 — WIP / NOT RELEASED')
+    tb.SetRevision('A.3-280x260')
+    tb.SetDate('2026-12-11')
+
+    # --- Passermarken (L-01): drei Marken 1 mm, Lötstoppöffnung 2 mm, Kupfer ringsum 0,6 mm frei
+    for i, (ax, ay) in enumerate(((6.0, 22.0), (274.0, 22.0), (6.0, 246.0)), start=1):
+        c = P.find_free(ax, ay, 3.4, 3.4, rmax=18, zones_block=True)
+        if not c:
+            OFFEN.append(f'FID{i}: kein freier Platz bei ({ax}, {ay})')
+            continue
+        x, y = c[0], c[1]
+        f = P.add_fp('Fiducial', 'Fiducial_1mm_Mask2mm', f'FID{i}', 'Fiducial', round(x, 2), round(y, 2))
+        f.SetAttributes(pcbnew.FP_SMD | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM)
+        for q in f.Pads():
+            q.SetLocalClearance(MM(0.6))
+        f.Reference().SetVisible(False)
+
+
+ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik}
 if not TEILE or any(t not in ALLE for t in TEILE):
     raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
 for t in TEILE:

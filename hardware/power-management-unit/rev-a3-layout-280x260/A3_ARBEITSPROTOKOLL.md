@@ -75,3 +75,16 @@ Erkenntnis für weitere Arbeiten: Die `BATT_N`-Fläche auf B stellt Vias mit 0,5
 Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3a-schutzdioden-massebruecken`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `544ddd7b3cd0857bef759f0677c9069e2c10b2bb2eba2921409ed8b49ada61a1`. Zwischenstand der Probe davor: ERC 2 (Symbolbibliothek nannte noch den alten Footprint), DRC 3, offen 2 (D61 ohne Via-Lage, Flächen an NT9 von einem fremden Via zerschnitten) – behoben wie oben.
 
 Nicht belegt: Stoßstromfestigkeit der Anschlüsse rechnerisch (nur Geometrie: Breite und Via-Zahl), Lötbarkeit der gedrehten D1.
+
+## Schritt 3b – Mechanik und Kennzeichnung (A3-35, A3-40, A3-41, Teile von A3-34; 2026-12-11)
+
+Werkzeug: `werkzeuge/a3_schritt3_layout.py <kicad-ordner> mechanik`.
+
+- A3-40 (GP-10): J2 um 180° gedreht. Das Lochbild der Klemme ist punktsymmetrisch und alle acht Stifte liegen an `BATT_N`; Kupfer und Bohrungen bleiben deckungsgleich (im Skript geprüft). Im Bestückungsdruck stehen links neben J1 ein 5 mm großes Plus mit „BATT +“ und neben J2 ein Minus mit „BATT -“. Nicht umgesetzt: ein Aufdruck der Kabelschuh-Richtung (die gewünschte Richtung ist nicht festgelegt) und eine mechanische Kodierung; das bleibt Sache der externen Stückliste (unterschiedliche Bolzen, Kappen).
+- A3-41 (GP-13): Auch H1–H4 haben jetzt 1,5 mm kupferfreien Rand auf allen Lagen. Dafür wurde `CAN_RX` auf In2 an H3 auf 9,7 mm Länge um 0,67 mm versetzt (vorher 0,93 mm neben der Lochwand). Die Lochzeichnung für die Halterung fehlt noch.
+- A3-35 (GP-13): Alle `MOTION_BUS_P`-Flächen enden jetzt bei x = 278 (2 mm vom rechten Rand, vorher 1 mm): 14 Ecken an sieben Flächen auf F, B und In2. Jenseits von x = 278 liegt kein Kupfer mehr.
+- D63: eigener Footprint `PMU_RevA:TO-220-2_Vertical_D1.3` mit Bohrung 1,3 mm (vorher 1,1 mm) und Lötauge 2,2 mm; Schaltplan und Symbolbibliothek nachgezogen.
+- Bestückungsdruck „PMU A.3 280x260 DRAFT - NOT RELEASED“; Schriftfeld der Leiterplatte: Rev A.3, 2026-12-11, weiterhin „WIP / NOT RELEASED“.
+- Drei Passermarken FID1–FID3 (1 mm, Lötstoppöffnung 2 mm, 0,6 mm Kupfer frei) bei (6 | 22), (274 | 22), (6 | 251,9); nur auf der Leiterplatte, nicht im Schaltplan und nicht in der Stückliste.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3b-mechanik`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `53bf4b81322033d7d2ef2c48f79cfcb243a8f6a49cd1aafbf06ad6803b33778e`. Bericht: `reports/2026-12-11-schritt3b-mechanik.json`.
