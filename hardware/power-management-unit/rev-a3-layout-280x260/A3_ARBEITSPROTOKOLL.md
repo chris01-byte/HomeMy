@@ -20,3 +20,34 @@ Werkzeug: `werkzeuge/a3_schritt1_schaltplan.py` (Listen `WERTE`, `NUR_MPN`, `NEU
 - Eigene Footprints: `PMU_RevA:C_Rect_L31.5mm_W13mm_P27.5mm_P15mm` (C10, zwei Raster) und `PMU_RevA:D_SOD-123FL_onsemi` (D411–D414, Lötflächen nach onsemi). Standard-Footprints der neuen Bauteile liegen als Kopie in `kicad/libraries/`.
 - Prüfung: ERC 0 Meldungen (alle Schweregrade). Netzlistenvergleich gegen A2: 421 → 473 Bauteile, 257 → 274 Netze, nur die beabsichtigten Unterschiede.
 - Die Leiterplatte ist in diesem Schritt noch unverändert und passt bis zum Abschluss von Schritt 2 nicht zum Schaltplan.
+
+## Schritt 2 – Leiterplatte auf den Stand des Schaltplans gebracht (2026-12-11)
+
+Werkzeuge: `werkzeuge/a3_schritt2_bauteile.py` (Ablauf und alle Lagen stehen im Skript; es wird auf den A2-Stand der Leiterplatte angewandt, Laufzeit etwa 3 Minuten) und `werkzeuge/a3_layout_lib.py` (Platzsuche, Bahnsuche mit exakter Abstandsprüfung, Netztrennung).
+
+Was geändert wurde:
+
+- 23 Werte an vorhandenen Bauteilen nachgezogen (u. a. C10, Q7–Q10, R22, R43/R53, R46/R56, R64, U17); kein vorhandenes Bauteil wurde verschoben.
+- 52 neue Bauteile aus Schritt 1 gesetzt und angeschlossen, dazu sechs Befestigungslöcher H5–H10. 425 → 483 Footprints, 3711 → 4631 Bahnstücke, 1807 → 1917 Vias, 77 → 92 Flächen. 94 alte Bahnstücke/Vias entfielen (umgehängte Pins, aufgetrennte Netze).
+- Sieben Netze an der im Schaltplan vorgesehenen Stelle aufgetrennt und der abgetrennte Teil umbenannt: `MAIN_FAULT_ESP_N`, `MOTION_FLT_ESP_N`, `MOTION_TEMP_FLT_ESP_N`, `CHOP_FAULT_ESP_N` (Schutzwiderstände R410–R413 vor dem ESP32), `MOTION_LATCH_UV_IN` (R416), `MAIN_EN` (R417), `CHOP_NTC_CMP` (R421). Zusätzlich `CHOP_TEMP_CONNECTOR` (R414) und `MOTION_VS` (R418, durchgeschleifte Leitung an U2.20/C8.1 auf In2 neu gelegt).
+- Lochlagen: H5 (22 | 81), H6 (140 | 12), H7 (252 | 66), H8 (140 | 100,8), H9 (217,8 | 186), H10 (21 | 178). H10 weicht von der vorgesehenen Lage N6 (26,8 | 205,8) ab: Dort hätte das Loch das Bauteil R201 getroffen und den 8 mm breiten 5-V-Kanal auf In1 durchtrennt. H9 engt die 3,3-V-Fläche auf In2 örtlich auf 1,8 bis 4,2 mm ein (hingenommen). Die neuen Löcher haben 1,5 mm kupferfreien Rand; an H1–H4 fehlt er noch (Schritt 3, an H3 liegt eine CAN-Leitung 0,93 mm neben dem Loch).
+- 15 neue kleine Kupferflächen auf F (Namen `A3/<Bauteil>_<Pad>_<Netz>`), jeweils mit Vias 0,8/0,4 mm in die zugehörige Lage: Masse- und Kathodenanschlüsse von D404–D406, C406, C408–C410, R415, die Massedioden D411–D414 am Sternpunkt und D415. Leistungs- und Schutzanschlüsse hängen damit nicht an dünnen Bahnen.
+- Ausnahmegruppe `PWR_TAP_CONTROL`: 435 → 449 Mitglieder. Entfallen sind sechs Bahnstücke der bisherigen 0,2-mm-Steuerleitung von `SYS_BUS_P` zu U2.20/C8.1. Neu sind 19 Stücke (0,2 mm, ein Via 0,6/0,3 mm) im Bereich (169,9…172,7 | 89,8…95,5): dieselbe Steuerleitung, jetzt bis R418.1 geführt und um U2 herumgelegt. Begründung: Sie führt nur den Versorgungsstrom des Gate-Treibers U2 (Milliampere) und ist hinter R418 mit 100 Ω begrenzt; eine Leistungsbreite ist hier weder nötig noch zwischen den Pads möglich. Schutzdioden und Masseverbindungen sind nicht in der Gruppe.
+
+Zwischenergebnisse, die nicht bestanden haben (und was daraus folgte):
+
+- Erster vollständiger Lauf: DRC 34, offen 11, Parität 1. Ursachen einzeln behoben (Via-Abstände durch Rasterrundung → exakte Prüfung; falsch geteilte Netze → Trennstelle mit Gegenprobe; Bahnen in der Sperrfläche der ESP32-Antenne → Sperrflächen der Footprints werden beachtet; überlappende Flächen → eigene Priorität je Fläche; H10 → verlegt).
+- Zweiter Lauf: DRC 14, offen 3. Ursachen: Stege unter 1 mm zwischen Via-Freistellungen und an Flächenecken → Regeln für Via-Lagen (Mittenabstand 1,3–1,4 mm oder mindestens 2,6 mm, Abstand zu fremdem Kupfer auf B 1,75 mm).
+- Dritter Lauf auf dem echten Projekt: DRC 2 (`connection_width` neben C22.2). Ursache: Die Kathode der Klemmdiode D405 hing an einer 14 mm langen, 0,6 mm breiten Bahn zu einem Widerstandspad. Jetzt haben D405 und D406 an beiden Anschlüssen eine kleine Fläche mit je zwei Vias 0,8/0,4 mm direkt in die Zuleitung des eFuse-Ausgangs (PC: In1, Logik: B) und in die `BATT_N`-Lage. Der Masseanschluss von C406 wurde gleich mit von einer Stichbahn auf Fläche und Via 0,8/0,4 mm umgestellt.
+
+Eigenheit der KiCad-Prüfung, die man kennen muss: Bei `connection_width` hängt es von der Reihenfolge der Elemente in der Datei ab, welchem Element ein Engpass zugeschrieben wird. Derselbe Kupferstand (D405 an der dünnen Bahn) ergab deshalb in einer Kopie 0 und im Projekt 2 Meldungen. Eine einzelne Null ist bei dieser Regel also kein sicherer Beleg. Gegenprobe für den jetzigen Stand: zwei unabhängig erzeugte Fassungen (verschiedene Elementreihenfolge) ergeben beide 0; neue Bahnknicke auf den Außenlagen im Umkreis von 1 mm um nicht ausgenommene Leistungsnetz-Elemente gibt es noch an 6 Stellen (0,2-mm-Signalbahnen `MAIN_EN`, `PC_EFUSE_FAULT_N`, Zuleitung R418), A2 hat 183 gleichartige Stellen bei DRC 0.
+
+Bekannte Eigenheit von `pcbnew` (Python): Wird eine entfernte Bahn vom Speicher freigegeben, liefert `board.Tracks()` danach kein durchlaufbares Objekt mehr. Die Bibliothek hält entfernte Objekte deshalb bis zum Speichern fest (`Platine.rm`).
+
+Prüfung (`werkzeuge/a3_pruefen.py --bericht 2026-12-11-schritt2-bauteile`, KiCad 10.0.8, Flächen neu gefüllt): ERC 0, DRC 0 (alle Schweregrade), offene Verbindungen 0, Parität Schaltplan/Leiterplatte 0. PCB-SHA-256 `0164bc706d2b82ef72620b437c177861835c817bbc0bb137e0c25b80b31d9468`. Bericht: `reports/2026-12-11-schritt2-bauteile.json`.
+
+Was diese Prüfung nicht belegt: Stromtragfähigkeit, Erwärmung, Fertigbarkeit beim Bestücker und die elektrische Funktion. Sichtprüfung nur stichprobenweise (Umgebung D405, D406).
+
+Offen nach Schritt 2 (Schritt 3): A3-30 bis A3-36 und A3-40 bis A3-42 der Änderungsliste (TVS-Anschlüsse aus der Ausnahmegruppe, Stromschienen/Brücken, Sternpunkt NT9/NT10, 42-V-Abstandsregel, Lötflächen, Randabstände, J2, Rand an H1–H4), Passermarken, Beschriftung „A.2“ → „A.3“.
+
+Hinweise zum Stand: Zwei Anschlüsse fanden keinen direkten Weg in ihre Fläche und hängen über eine Bahn am nächsten Pad desselben Netzes (U400.2 `CHOP_GND`, R408.1 `V3V3`); D400.2 `LOGIC_GND` brauchte eine Nachbesserung über 6 mm, weil das erste Via auf einer abgeschnittenen Flächeninsel landete.
