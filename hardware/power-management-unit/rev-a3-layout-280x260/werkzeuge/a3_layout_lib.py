@@ -59,6 +59,9 @@ class Platine:
     def rm(self, obj):
         """Element von der Platine nehmen. Das Python-Objekt bleibt bis zum Programmende erhalten: wird es vorher
         freigegeben, liefert pcbnew danach keine Bahnliste mehr (Fehler in der Python-Anbindung von KiCad 10)."""
+        g = obj.GetParentGroup() if hasattr(obj, 'GetParentGroup') else None
+        if g is not None:
+            g.RemoveItem(obj)
         self.b.Remove(obj)
         self._trash.append(obj)
 

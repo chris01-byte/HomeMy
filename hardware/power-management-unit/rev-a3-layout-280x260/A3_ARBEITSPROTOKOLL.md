@@ -51,3 +51,27 @@ Was diese Prüfung nicht belegt: Stromtragfähigkeit, Erwärmung, Fertigbarkeit 
 Offen nach Schritt 2 (Schritt 3): A3-30 bis A3-36 und A3-40 bis A3-42 der Änderungsliste (TVS-Anschlüsse aus der Ausnahmegruppe, Stromschienen/Brücken, Sternpunkt NT9/NT10, 42-V-Abstandsregel, Lötflächen, Randabstände, J2, Rand an H1–H4), Passermarken, Beschriftung „A.2“ → „A.3“.
 
 Hinweise zum Stand: Zwei Anschlüsse fanden keinen direkten Weg in ihre Fläche und hängen über eine Bahn am nächsten Pad desselben Netzes (U400.2 `CHOP_GND`, R408.1 `V3V3`); D400.2 `LOGIC_GND` brauchte eine Nachbesserung über 6 mm, weil das erste Via auf einer abgeschnittenen Flächeninsel landete.
+
+## Schritt 3a – Schutzdioden und Massebrücken (A3-30, A3-32; 2026-12-11)
+
+Werkzeug: `werkzeuge/a3_schritt3_layout.py <kicad-ordner> tvs masse` (feste Lagen und Begründungen stehen im Skript). Die gemeinsamen Hilfsfunktionen liegen jetzt in `werkzeuge/a3_bauteil_hilfen.py`; Gegenprobe: Schritt 2 erzeugt damit aus dem A2-Stand dieselben Bahnen, Bauteillagen und Flächen wie der committete Stand.
+
+A3-30 (GP-01), Überspannungsdioden:
+
+- D1 (Eingang) um 180° gedreht, damit Pad 1 zur Eingangsfläche zeigt. Pad 1 (`BATT_FUSED_P`): Kupferfläche 7,1 mm breit, 6 mm lang, direkt in die Eingangsfläche. Vorher: 0,2 mm auf F, Via 0,6, 14 mm mit 0,2 mm auf In1, Via 0,6. Pad 2 (`BATT_N`): Fläche mit vier Vias 0,8/0,4 mm in die `BATT_N`-Lage.
+- D2 (Systembus): Pad 2 (`BATT_N`) mit Fläche und vier Vias 0,8/0,4 mm; Pad 1 lag schon in der `SYS_BUS_P`-Fläche.
+- D60, D61 (Chopper): Pad 2 (`CHOPPER_N`) mit Fläche und je vier Vias 0,8/0,4 mm in die Rückleiterfläche auf B.
+- Die `BATT_N`-Flächen von D1 und D2 reichen 0,3 mm über den Gehäuseumriss hinaus. Dadurch hält die +42-V-Fläche daneben jetzt 0,5 mm Abstand zum Gehäuse (vorher 0,01 bis 0,03 mm; laut Herstellerzeichnung liegen dort Stege des Masseanschlusses frei).
+- 13 Stichbahnen und Vias dieser Dioden sind entfernt und damit aus `PWR_TAP_CONTROL` heraus: 449 → 436 Mitglieder. Vier Vias 0,6 mm bleiben, weil an ihnen dünne Bezugsleitungen auf Innenlagen hängen (kein Diodenstrom mehr).
+
+A3-32 (GP-02), Netzbrücken:
+
+- Neuer Footprint `PMU_RevA:NetTie_Logic_2_W2`: zwei Flächen 2 × 2 mm, durchgehende Brücke 4 × 2 mm (vorher 2 × 1 mm). Schaltplan und Symbolbibliothek nennen den neuen Footprint.
+- NT9 (`LOGIC_GND`–`BATT_N`): 0,5 mm nach rechts gesetzt. Logikseite über eine Fläche mit vier Vias 0,8/0,4 mm nach In1 (drei neue, dazu das Via der Massediode D411 in derselben Fläche); vorher 1,3 mm Bahn 0,2 mm und ein Via 0,6. `BATT_N`-Seite über eine Fläche nach oben und rechts in die `BATT_N`-Fläche.
+- NT10 (`CHOP_GND`–`CHOPPER_N`): gedreht und 1,2 mm nach unten gesetzt. Referenzseite mit vier Vias 0,8/0,4 mm nach In1; `CHOPPER_N`-Seite liegt in der Fläche mit ihren zwölf vorhandenen Vias.
+
+Erkenntnis für weitere Arbeiten: Die `BATT_N`-Fläche auf B stellt Vias mit 0,5 mm frei (nicht 0,2 mm). Vias anderer Netze brauchen dort entweder 1,35 mm Mittenabstand (Freistellungen verschmelzen) oder mindestens 2,8 mm; die Suchregel aus Schritt 2 (2,6 mm) reicht an dieser Stelle nicht, deshalb sind die Lagen an NT9 fest gewählt.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3a-schutzdioden-massebruecken`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `544ddd7b3cd0857bef759f0677c9069e2c10b2bb2eba2921409ed8b49ada61a1`. Zwischenstand der Probe davor: ERC 2 (Symbolbibliothek nannte noch den alten Footprint), DRC 3, offen 2 (D61 ohne Via-Lage, Flächen an NT9 von einem fremden Via zerschnitten) – behoben wie oben.
+
+Nicht belegt: Stoßstromfestigkeit der Anschlüsse rechnerisch (nur Geometrie: Breite und Via-Zahl), Lötbarkeit der gedrehten D1.

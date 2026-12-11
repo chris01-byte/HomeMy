@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""A3 Schritt 3: Layoutpunkte der Änderungsliste, die keine neuen Bauteile brauchen.
+
+Aufruf:  /usr/bin/python3 a3_schritt3_layout.py <kicad-ordner> <teil> [<teil> ...]
+
+Teile (jeder Teil wird genau einmal auf den Stand nach Schritt 2 angewandt, in dieser Reihenfolge):
+  tvs     A3-30  D1, D2, D60, D61: beide Anschlüsse über Kupferflächen und Vias 0,8/0,4 mm, Stichbahnen entfernt
+  masse   A3-32  NT9 und NT10 als 2 mm breite Netzbrücke, Logik-/Referenzseite mit je vier Vias 0,8/0,4 mm
+
+Feste Lagen stehen hier im Skript; jede feste Via-Lage wird vor dem Setzen exakt gegen alle Lagen geprüft.
+Was nicht gelingt, steht am Ende unter OFFEN.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+TEILE = sys.argv[2:]
+from a3_bauteil_hilfen import *  # noqa: E402,F401,F403
+
+# kleine Flächen aus Schritt 2 kennen (Überlappungsregel) und Prioritäten fortsetzen
+for z in P.b.Zones():
+    if z.GetZoneName().startswith('A3/'):
+        bb = z.GetBoundingBox()
+        PATCH.setdefault(z.GetNetname(), []).append((mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom())))
+    if not z.GetIsRuleArea():
+        PRIO[0] = max(PRIO[0], z.GetAssignedPriority())
+F_DURCH['CHOP_GND'] = ('CHOPPER_N',)
+
+
+def bahnen_weg(net, win, grund, lagen=('F',), vias=False):
+    """Bahnstücke (und auf Wunsch Vias) eines Netzes entfernen, die ganz im Fenster liegen."""
+    x0, y0, x1, y1 = win
+
+    def drin(p):
+        return x0 <= mm(p.x) <= x1 and y0 <= mm(p.y) <= y1
+
+    def trifft(t):
+        if t.GetNetname() != net or not (drin(t.GetStart()) and drin(t.GetEnd())):
+            return False
+        if t.GetClass() == 'PCB_VIA':
+            return vias
+        return any(t.GetLayer() == LAY[l] for l in lagen)
+
+    n = P.del_tracks(trifft)
+    P.log.append(f'{net}: {n} Bahnstücke{"/Vias" if vias else ""} entfernt ({grund})')
+    return n
+
+
+def vias_fest(net, sites, wer, d=0.8, drill=0.4):
+    """Vias an festen Lagen setzen; jede Lage wird exakt gegen fremdes Kupfer und Bohrungen aller Lagen geprüft."""
+    ok = []
+    for x, y in sites:
+        if not P.via_clear(net, x, y, d, 0.2, drill):
+            OFFEN.append(f'{wer}: Via bei ({x}, {y}) hält den Abstand nicht ein')
+            continue
+        P.via(net, x, y, d, drill)
+        ok.append((x, y))
+    return ok
+
+
+def flaeche(net, rect, name):
+    PATCH.setdefault(net, []).append(rect)
+    return P.add_zone(net, 'F', rect, name, prio=prio())
+
+
+def tausche_fp(ref, lib, name, x, y, th):
+    """Footprint eines vorhandenen Bauteils ersetzen; Netze, Wert, Felder und Schaltplanbezug bleiben."""
+    alt = P.fp(ref)
+    nets = {q.GetNumber(): q.GetNetname() for q in alt.Pads()}
+    felder = {f.GetName(): f.GetText() for f in alt.GetFields() if f.GetName() not in ('Reference', 'Value', 'Footprint')}
+    pfad, blatt, datei, attr, wert = alt.GetPath(), alt.GetSheetname(), alt.GetSheetfile(), alt.GetAttributes(), alt.GetValue()
+    P.rm(alt)
+    f = P.add_fp(lib, name, ref, wert, x, y, rot=th, nets=nets, fields=felder)
+    f.SetPath(pfad)
+    f.SetSheetname(blatt)
+    f.SetSheetfile(datei)
+    f.SetAttributes(attr)
+    return f
+
+
+def schaltplan_footprint(datei, alt, neu, anzahl):
+    p = os.path.join(KICAD, datei)
+    s = open(p, encoding='utf-8').read()
+    a, b = f'(property "Footprint" "{alt}"', f'(property "Footprint" "{neu}"'
+    if s.count(a) != anzahl:
+        raise SystemExit(f'{datei}: {s.count(a)} statt {anzahl} Einträge "{alt}"')
+    open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+
+
+# =====================================================================================================
+def tvs():
+    """A3-30 (GP-01): Überspannungsdioden breit und kurz anschließen."""
+    # --- D1 (Eingang). Bisher: Pad 1 über 0,2 mm F, Via, 14 mm 0,2 mm auf In1, Via zur Fläche; Pad 2 über 0,2 mm.
+    # Das Bauteil wird um 180° gedreht, damit Pad 1 (BATT_FUSED_P) zur Fläche des Batterieeingangs zeigt.
+    bahnen_weg('BATT_FUSED_P', (32.0, 60.5, 35.1, 75.0), 'alte Anbindung D1.1', lagen=('F', 'In1'), vias=True)
+    bahnen_weg('BATT_N', (30.1, 68.7, 35.1, 69.2), 'alte Stichbahn D1.2; das Via bleibt für die In1-Bezugsleitung')
+    P.fp('D1').SetOrientationDegrees(270)
+    P.log.append('D1 um 180° gedreht (jetzt 270°): Pad 1 bei %s, Pad 2 bei %s' % (P.pp('D1', '1'), P.pp('D1', '2')))
+    # Pad 1: Fläche 7,1 mm breit bis in die Eingangsfläche (12…33 | 39…61), Überlappung 2,5 x 2,5 mm
+    flaeche('BATT_FUSED_P', (30.5, 58.5, 37.6, 67.83), 'A3/D1_1_BATT_FUSED_P')
+    # Pad 2: vier Vias links neben dem Pad in die BATT_N-Lage In2; die Fläche reicht 0,3 mm über den Gehäuseumriss
+    # (31,95…38,05 | 65,95…74,05) hinaus und hält damit die +42-V-Fläche rechts 0,5 mm vom Gehäuse fern.
+    vias_fest('BATT_N', [(31.9, 69.0), (31.9, 70.35), (31.9, 71.7), (31.9, 73.05)], 'D1.2')
+    flaeche('BATT_N', (31.2, 68.3, 38.35, 74.35), 'A3/D1_2_BATT_N')
+
+    # --- D2 (Systembus). Pad 1 liegt in der SYS_BUS_P-Fläche. Pad 2: vier Vias links neben dem Pad nach In2.
+    bahnen_weg('BATT_N', (107.9, 83.6, 111.3, 84.1), 'alte Stichbahn D2.2; das Via bleibt für die In1-Bezugsleitung')
+    vias_fest('BATT_N', [(104.9, 82.0), (104.9, 83.35), (104.9, 84.7), (104.9, 86.05)], 'D2.2')
+    flaeche('BATT_N', (104.2, 80.65, 111.35, 86.68), 'A3/D2_2_BATT_N')
+
+    # --- D60, D61 (Chopper). Pad 1 liegt jeweils in seiner Fläche. Pad 2 (CHOPPER_N): vier Vias in die Rückleiterfläche B.
+    bahnen_weg('CHOPPER_N', (258.3, 208.7, 258.8, 212.1), 'alte Stichbahn D60.2; das Via bleibt für die In2-Leitung')
+    flaechenanschluss('D60', '2', n_vias=4, dmax=3.0)
+    # D61.2 liegt mitten in der Drain-Fläche (Kühlfläche). Je zwei Vias links und rechts neben dem Pad; die kleine
+    # Fläche nimmt der Drain-Fläche dort 1,3 mm (links bleiben 1,25 mm, unten 2 mm, rechts die volle Breite).
+    bahnen_weg('CHOPPER_N', (224.9, 192.3, 226.1, 194.6), 'alte Stichbahn D61.2; das Via bleibt und liegt jetzt in der Fläche')
+    vias_fest('CHOPPER_N', [(222.8, 191.75), (222.8, 193.1), (227.2, 191.75), (227.2, 193.1)], 'D61.2')
+    flaeche('CHOPPER_N', (222.1, 191.05, 227.9, 195.0), 'A3/D61_2_CHOPPER_N')
+
+
+# =====================================================================================================
+NT_W2 = '''(footprint "NetTie_Logic_2_W2" (version 20260206) (generator "homemy_pmu_a3") (layer "F.Cu")
+(descr "Sternpunkt-Netzbruecke, 2 mm breit (A3-32, GP-02): zwei Flaechen 2 x 2 mm, durchgehende Kupferbruecke 4 x 2 mm.") (attr smd)
+(property "Reference" "REF**" (at 0 -2.0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+(property "Value" "NetTie_Logic_2_W2" (at 0 2.0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+(fp_rect (start -2.0 -1.0) (end 2.0 1.0) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+(fp_rect (start -2.2 -1.2) (end 2.2 1.2) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+(pad "1" smd rect (at -1.0 0) (size 2.0 2.0) (layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "2" smd rect (at 1.0 0) (size 2.0 2.0) (layers "F.Cu" "F.Paste" "F.Mask"))
+(net_tie_pad_groups "1,2")
+(fp_rect (start -2.0 -1.0) (end 2.0 1.0) (stroke (width 0) (type default)) (fill solid) (layer "F.Cu"))
+)
+'''
+
+
+def masse():
+    """A3-32 (GP-02): Netzbrücken NT9 (LOGIC_GND–BATT_N) und NT10 (CHOP_GND–CHOPPER_N) 2 mm breit, je vier Vias."""
+    ziel = os.path.join(KICAD, 'libraries', 'PMU_RevA.pretty', 'NetTie_Logic_2_W2.kicad_mod')
+    open(ziel, 'w', encoding='utf-8').write(NT_W2)
+    schaltplan_footprint('09b_star_and_measurements_p1.kicad_sch', 'PMU_RevA:NetTie_Logic_2', 'PMU_RevA:NetTie_Logic_2_W2', 4)
+    schaltplan_footprint('PMU_RevA.kicad_sym', 'PMU_RevA:NetTie_Logic_2', 'PMU_RevA:NetTie_Logic_2_W2', 2)
+    # --- NT9: 0,5 mm nach rechts (Abstand zum Hof von D411), Logikseite links
+    bahnen_weg('LOGIC_GND', (107.4, 148.9, 107.9, 150.7), 'alte Stichbahn und Via 0,6 an NT9.1', vias=True)
+    tausche_fp('NT9', 'PMU_RevA', 'NetTie_Logic_2_W2', 108.5, 149.0, 0)
+    # Logikseite: drei neue Vias in einer Reihe unter der Brücke (Mittenabstand 1,35 mm, die Freistellungen in der
+    # BATT_N-Fläche auf B verschmelzen zu einem Schlitz) plus das Via 0,8 von D411 bei (105,8 | 148,7) in derselben
+    # Fläche = vier Vias 0,8/0,4 nach In1. Die Fläche auf B stellt Vias mit 0,5 mm frei; deshalb mindestens 2,8 mm
+    # Mittenabstand zu allen anderen Vias (sonst bleibt ein Steg unter 1 mm).
+    vias_fest('LOGIC_GND', [(106.2, 151.6), (107.55, 151.6), (108.9, 151.6)], 'NT9.1')
+    flaeche('LOGIC_GND', (105.0, 147.9, 109.6, 152.3), 'A3/NT9_1_LOGIC_GND')
+    # BATT_N-Seite: Fläche über dem Pad nach oben (1,85 mm breit) und nach rechts in die BATT_N-Fläche; sie hat die
+    # höhere Priorität und begrenzt die Logikfläche an der Padgrenze.
+    flaeche('BATT_N', (108.75, 146.0, 113.2, 150.1), 'A3/NT9_2_BATT_N')
+    # --- NT10: gedreht, Referenzseite (CHOP_GND) nach unten in die freie Zone, CHOPPER_N-Seite in die Fläche darüber
+    bahnen_weg('CHOP_GND', (227.9, 171.7, 229.2, 172.6), 'alte Stichbahn und Via 0,6 an NT10.1', vias=True)
+    bahnen_weg('CHOPPER_N', (227.9, 171.9, 230.1, 173.6), 'alte 0,3-mm-Bahn an NT10.2; das Via 0,8 bleibt')
+    tausche_fp('NT10', 'PMU_RevA', 'NetTie_Logic_2_W2', 228.3, 174.2, 90)
+    flaechenanschluss('NT10', '1', n_vias=4, dmax=3.8)
+    flaeche('CHOPPER_N', (227.2, 171.0, 229.4, 174.3), 'A3/NT10_2_CHOPPER_N')
+
+
+ALLE = {'tvs': tvs, 'masse': masse}
+if not TEILE or any(t not in ALLE for t in TEILE):
+    raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
+for t in TEILE:
+    ALLE[t]()
+P.fill()
+print('\n'.join(P.log))
+print('OFFEN:', len(OFFEN))
+for o in OFFEN:
+    print('  ', o)
+P.save()
