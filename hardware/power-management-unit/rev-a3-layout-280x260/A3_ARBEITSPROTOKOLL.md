@@ -140,3 +140,42 @@ Offen aus A3-34: Pastenöffnungen (CCPAK mit sechs Fenstern, Massefläche von U1
 Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3d-bestueckmerkmale`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `de1714dcf3afa6d15add7ae93ac9b27a230e0d724a8ea9e24ea2b427f412fc94`. Zwischenstände der Probe: erster Lauf mit drei offenen Punkten (Marken an U1/U51 zu weit vom Anschluss 1, `I2C_SDA` ohne freien Weg auf In1), zweiter Lauf DRC 1 (neues Via deckungsgleich mit einem vorhandenen), dritter Lauf sauber; das echte Projekt ist der vierte, unabhängig erzeugte Stand.
 
 Nicht belegt: Lage und Lesbarkeit der Marken sind nur rechnerisch geprüft (Abstand zu Pads, Vias, Umrissen und vorhandenem Druck), nicht am Bild. Die Landmuster sind nicht einzeln mit den Herstellerzeichnungen verglichen; Grundlage ist die Aussage aus GP-12, dass die Bibliothekspads 0,05 mm breiter sind als die Herstellerangaben.
+
+## Schritt 3e – Wärmefallen an bedrahteten Lötpins (L-02; 2026-12-11)
+
+Werkzeug: `werkzeuge/a3_schritt3_layout.py <kicad-ordner> waermefallen`.
+
+Anlass: Stecker, Elkos, Folienkondensatoren und D63 sollen von Hand gelötet werden. Bisher saßen alle bedrahteten Pins massiv in 70-µm-Flächen, teils auf drei Lagen.
+
+- 18 Pads haben jetzt eine Wärmefalle mit Stegen im 45°-Kreuz (Einstellung am Pad, die Flächen selbst bleiben unverändert):
+  - Signal, Stege 0,5 mm, Spalt 0,3 mm: J15.2, J20.2, J21.1, J23.3.
+  - Versorgung und Rückleiter, Stege 1,0 mm, Spalt 0,4 mm: C246.1, C246.2, J9.2, J10.2, J11.1, J11.2, J18.3, J8.2, C312.2, C313.2, D63.2.
+  - Netze der Leistungsklassen, Stege 1,2 mm, Spalt 0,4 mm: D63.1, C3.2, C10.2.
+- Gezählte Stege je Lage: J8.2 In1 4 / In2 4; J9.2 B 4; J10.2 In2 3; J11.1 In1 3; J11.2 B 4; J18.3 B 3; C246.1 In1 4; C246.2 B 4; C312.2 und C313.2 B 4; D63.1 F 3 / In2 2; D63.2 F 4; C3.2 F 4 / B 4; C10.2 B 4; J15.2 In1 4; J20.2 In1 4 / B 4; J21.1 In1 3 / B 3; J23.3 In1 2 / B 2.
+- Bewusst massiv geblieben (zehn Pads): J7.1, J8.1, J12.1, C312.1, C313.1 (`MOTION_BUS_P`, liegen am Rand schmaler Flächen), J12.2, J18.1, J14.2, J22.3 (mit Wärmefalle bliebe nur ein Steg oder eine Insel; die Probe meldete dafür 13-mal `starved_thermal`) und J7.2 (`DRIVE_N`, nur zwei Stege möglich). Diese Pins brauchen beim Löten Vorwärmen der Platine und eine kräftige Lötspitze; das gehört in die Lötvorschrift.
+- J1–J6 sind Einpressklemmen und werden nicht gelötet; sie bleiben massiv.
+- Rechnung für den ungünstigsten Fall mit Wärmefalle (J11.1, 3 Stege 1,0 mm × 35 µm, 0,4 mm lang): 0,066 mΩ; bei 5 A sind das 1,6 mW. Die Stege sind kein thermischer Engpass, weil sie sehr kurz sind.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-11-schritt3e-waermefallen`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `205f469b5d5fd9030a98841ba0277c95c22688b450b50f8b842f0151f9a1f3a3`. Probe davor: DRC 13 (`starved_thermal`), daraus die Liste der massiv bleibenden Pads. Die Stege sind an fünf Pads im Füllbild nachgezählt.
+
+Nicht belegt: Lötbarkeit in der Praxis. Bei C3.2 und C10.2 zeigt das Füllbild auf In2 keine Stege mehr (C10.2 auch nicht auf F); beide Pins führen nur Wechselstromanteile und sind auf B (C3.2 auch auf F) mit vier Stegen angeschlossen.
+
+## Stand des Layouts nach Schritt 3 und offene Punkte (2026-12-11)
+
+Erledigt: A3-30, A3-32, A3-35, A3-40, A3-41 (ohne Lochzeichnung), A3-31 (ohne zusätzliche Vias an Shunts und FET-Fahnen), A3-34 (Padabstände, Pin-1-Marken, D63-Bohrung, `V3V3` an U51), L-01, L-02 (18 von 28 Pads), L-04 (Feinraster-Regeln), L-05.
+
+Offen, nicht begonnen:
+
+| Punkt | Inhalt | Warum offen |
+|---|---|---|
+| A3-33 | Abstandsregel 42 V mit benannten Ausnahmen; rund 22 Pads und 23 IC-Anschlüsse aufweiten | Jede Stelle braucht eine eigene Umverlegung; ohne diese Arbeit würde die neue Regel nur Meldungen erzeugen |
+| A3-31 Rest | Vias an den Shunt-Kraftpads und FET-Fahnen | nicht begonnen |
+| A3-34 Rest | Pastenöffnungen CCPAK (sechs Fenster), Massefläche U1, Vias unter U3/U4 verschließen, Kühlfläche U12 | Herstellerzeichnungen je Bauteil nötig |
+| A3-36 | Fernfühl-Leitungen Q11 als Paar | nicht begonnen |
+| A3-41 Rest | Lochzeichnung für die Halterung | nicht begonnen |
+| A3-42 | Platz für Halter/Kleber an C312, C313, D63 | nicht begonnen |
+| A3-43, A3-51, A3-52 | Durchbiegung, Breiten-/Stromnachweis der ganzen Platine, Fertigungsdaten und Stückliste | Nachweise, siehe Änderungsliste |
+| L-04 Rest | 49 Regeln „Bias/reference pad neck“ einzeln prüfen | hängt an der reihenfolgeabhängigen Engstellenprüfung |
+| Druck J1/J2 | Kabelschuh-Richtung | gewünschte Richtung ist nicht festgelegt |
+
+Freigaben: unverändert keine (`release-status.json`).

@@ -11,6 +11,7 @@ Teile (jeder Teil wird genau einmal auf den Stand nach Schritt 2 angewandt, in d
                    Rand des Rückleiters (BATT_N läuft auf F und B durch), ARM_R_N breiter, BATT_N-Vias
   bestueckung  A3-34 (Teil), L-04 (Teil), L-05  Padbreiten an neun ICs, U3/U4 Pad–Massefläche, Pin-1-Marken,
                    V3V3-Bahn unter U51, I2C weg vom Rand, Feinraster-Ausnahmeregeln gelöscht
+  waermefallen  L-02  Wärmefallen an den von Hand zu lötenden bedrahteten Pins (nicht an den Einpressklemmen J1–J6)
 
 Feste Lagen stehen hier im Skript; jede feste Via-Lage wird vor dem Setzen exakt gegen alle Lagen geprüft.
 Was nicht gelingt, steht am Ende unter OFFEN.
@@ -629,7 +630,46 @@ def bestueckung():
     P.log.append(f'Regeldatei: {len(weg)} Ausnahmeregeln "Reviewed fine-pitch land pattern" gelöscht, geblieben: {FEIN_BLEIBT or "keine"}')
 
 
-ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik, 'schienen': schienen, 'bestueckung': bestueckung}
+# =====================================================================================================
+# L-02: bedrahtete Lötpins, die bisher massiv in Kupferflächen sitzen. (Steg, Spalt) in mm je Klasse:
+#   Signal (unter 1 A)                  0,5 / 0,3
+#   Versorgung und Rückleiter (einige A) 1,0 / 0,4
+#   Netze der Leistungsklassen (Regel: Verbindung auf Außenlagen mindestens 1,0 mm)  1,2 / 0,4
+WF_SIGNAL = ['J14', 'J15', 'J20', 'J21', 'J22', 'J23']
+WF_STROM = ['C246', 'J9', 'J10', 'J11', 'J18', 'J7', 'J8', 'J12', 'C312', 'C313', 'D63', 'C3', 'C10']
+WF_LEISTUNG = ('BATT_FUSED_P', 'BATT_SENSED_P', 'MAIN_COMMON', 'BATT_N', 'SYS_BUS_P', 'MOTION_SENSED_P', 'MOTION_COMMON',
+               'MOTION_BUS_P', 'ARM_L_N', 'ARM_R_N')
+# Bleiben massiv: Diese Pads liegen am Rand einer schmalen Fläche; mit Wärmefalle bliebe nur ein Steg oder eine Insel
+# (Probe: 13 Meldungen starved_thermal). Für sie gilt die Lötvorschrift mit Vorwärmen.
+WF_MASSIV = [('J7', '1'), ('J8', '1'), ('J12', '1'), ('J12', '2'), ('C312', '1'), ('C313', '1'), ('J18', '1'), ('J14', '2'),
+             ('J22', '3')]
+WF_MASSIV.append(('J7', '2'))     # DRIVE_N, Rückleiter der Fahrantriebe: nur zwei Stege möglich, bleibt massiv
+
+
+def waermefallen():
+    """L-02: Wärmefallen mit vier Stegen an den von Hand zu lötenden bedrahteten Pins, die in einer Fläche liegen."""
+    zonen = [z for z in P.b.Zones() if not z.GetIsRuleArea()]
+    n = {}
+    for refs, klasse in ((WF_SIGNAL, 'Signal'), (WF_STROM, 'Strom')):
+        for r in refs:
+            for q in P.fp(r).Pads():
+                if q.GetDrillSize().x <= 0 or not q.GetNetname() or (r, q.GetNumber()) in WF_MASSIV:
+                    continue
+                if not any(z.GetNetname() == q.GetNetname() and z.IsOnLayer(lid) and z.HitTestFilledArea(lid, q.GetPosition(), int(q.GetSize().x / 2) + MM(0.3))
+                           for z in zonen for lid in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)):
+                    continue                    # Pad hängt nur an Bahnen
+                k = 'Leistung' if q.GetNetname() in WF_LEISTUNG else klasse
+                steg, spalt = {'Signal': (0.5, 0.3), 'Strom': (1.0, 0.4), 'Leistung': (1.2, 0.4)}[k]
+                q.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+                q.SetLocalThermalSpokeWidthOverride(MM(steg))
+                q.SetThermalGap(MM(spalt))
+                n.setdefault(k, []).append(f'{r}.{q.GetNumber()}')
+    for k, v in n.items():
+        P.log.append(f'Wärmefallen {k}: {len(v)} Pads: {", ".join(v)}')
+
+
+ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik, 'schienen': schienen, 'bestueckung': bestueckung,
+        'waermefallen': waermefallen}
 if not TEILE or any(t not in ALLE for t in TEILE):
     raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
 for t in TEILE:
