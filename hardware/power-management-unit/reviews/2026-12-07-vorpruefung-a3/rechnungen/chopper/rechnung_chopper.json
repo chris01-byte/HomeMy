@@ -1,0 +1,219 @@
+{
+ "schwellen_V": {
+  "ein_nominal": 43.0,
+  "ein_worst_case": [
+   42.683,
+   43.308
+  ],
+  "ein_rss": [
+   42.837,
+   43.155
+  ],
+  "aus_nominal": 42.402,
+  "aus_worst_case": [
+   42.072,
+   42.725
+  ],
+  "aus_rss": [
+   42.239,
+   42.557
+  ],
+  "hysterese_min_max": [
+   0.58,
+   0.617
+  ],
+  "motion_stopp_46V_nominal": 46.0,
+  "motion_stopp_worst_case": [
+   45.663,
+   46.33
+  ],
+  "chop_10V_nominal": 9.9705,
+  "chop_10V_grenzen": [
+   9.702,
+   10.24
+  ],
+  "abstand_aus_min_zu_42V0": 0.072,
+  "abstand_ein_min_zu_42V0": 0.683,
+  "abstand_ein_min_zu_42V42_Lader_plus1pct": 0.263,
+  "abstand_motion_stopp_min_zu_ein_max": 2.355,
+  "SMCJ43A_VBR_min_25C": 47.8,
+  "abstand_VBR_min_zu_motion_stopp_max": 1.47,
+  "eFuse_OV_A3_01_min": 48.3
+ },
+ "dauer_ein_bedingung": {
+  "Rquelle_0mOhm_Leerlauf_noetig_V": [
+   42.07,
+   42.73
+  ],
+  "Rquelle_60mOhm_Leerlauf_noetig_V": [
+   42.58,
+   43.24
+  ],
+  "Rquelle_100mOhm_Leerlauf_noetig_V": [
+   42.91,
+   43.58
+  ]
+ },
+ "bank": {
+  "nominal": {
+   "I_bei_43V0_A": 8.6,
+   "U_Bus_bei_8A6_V": 43.0,
+   "I_bis_SW_Stopp_45V0_A": 9.0,
+   "I_bis_HW_Stopp_min_45V66_A": 9.13,
+   "P_bei_46V_W": 423.0
+  },
+  "min_-1%": {
+   "I_bei_43V0_A": 8.69,
+   "U_Bus_bei_8A6_V": 42.57,
+   "I_bis_SW_Stopp_45V0_A": 9.09,
+   "I_bis_HW_Stopp_min_45V66_A": 9.22,
+   "P_bei_46V_W": 427.0
+  },
+  "max_+1%_+Kabel35mOhm_+TK1%": {
+   "I_bei_43V0_A": 8.37,
+   "U_Bus_bei_8A6_V": 44.17,
+   "I_bis_SW_Stopp_45V0_A": 8.76,
+   "I_bis_HW_Stopp_min_45V66_A": 8.89,
+   "P_bei_46V_W": 412.0
+  },
+  "t_500J_bei_43V_s": 1.35,
+  "je_Widerstand_bei_Dauer_ein_42V_W": 176.0,
+  "RH100_Kurzzeit_5x5s_J_je_Widerstand": 2500
+ },
+ "rueckspeisung_12A_nach_Motion_Stopp": {
+  "VBR_47V8": {
+   "U_Bus_V": 49.8,
+   "I_TVS_A": 2.03,
+   "P_TVS_W": 101.0
+  },
+  "VBR_50V3": {
+   "U_Bus_V": 51.8,
+   "I_TVS_A": 1.65,
+   "P_TVS_W": 85.0
+  },
+  "VBR_52V8": {
+   "U_Bus_V": 53.8,
+   "I_TVS_A": 1.25,
+   "P_TVS_W": 67.0
+  },
+  "ohne_TVS_U_Bus_V": 60.0,
+  "t_43_auf_46V_ms_bei_4861uF": 4.7
+ },
+ "U30": {
+  "Last_A2_Ruhe_mA": 4.51,
+  "Last_A3_Ruhe_mA": 6.41,
+  "Last_A3_max_mA": 13.76,
+  "LED_Bereit_mA": 1.9,
+  "P_A3_Ruhe_42V_W": 0.205,
+  "P_A3_max_46V_W": 0.499,
+  "dT_max_K_bei_66K7_W": 33.3,
+  "Stromgrenze_min_mA": 51,
+  "Cout_min_gefordert_uF": 4.7,
+  "Cout_bestueckt_nominal_uF": 11.4,
+  "Entladung_Bus_4861uF_dV_dt_V_s": 1.71
+ },
+ "optokoppler": {
+  "IF_Bereit_min_nom_max_mA": [
+   1.79,
+   1.9,
+   1.97
+  ],
+  "IF_Fehler_min_nom_mA": [
+   1.53,
+   1.74
+  ],
+  "IC_noetig_10k_mA": 0.31,
+  "Bereit_typ_Kurve_25C_Reserve": 5.8,
+  "Bereit_typ_Kurve_70C_Reserve": 4.06,
+  "Bereit_typ_Kurve_70C_Alterung50_Reserve": 2.03,
+  "Bereit_garantiert_skaliert_25C_Reserve": 2.9,
+  "Bereit_garantiert_skaliert_70C_Reserve": 1.88,
+  "Bereit_garantiert_skaliert_70C_Alterung50_Reserve": 0.94,
+  "Fehler_U34_typ_Kurve_25C_Reserve": 4.94,
+  "Fehler_U34_typ_Kurve_70C_Reserve": 3.45,
+  "Fehler_U34_typ_Kurve_70C_Alterung50_Reserve": 1.73,
+  "Fehler_U34_garantiert_skaliert_25C_Reserve": 2.47,
+  "Fehler_U34_garantiert_skaliert_70C_Reserve": 1.6,
+  "Fehler_U34_garantiert_skaliert_70C_Alterung50_Reserve": 0.8,
+  "Bereit_22k_Pullup_garantiert_skaliert_70C_Alterung50_Reserve": 2.07,
+  "Low_Pegel_am_Pin_mit_internem_Pullup_45k_V": [
+   0.7,
+   0.93
+  ],
+  "VIL_max_ESP32_S3_0V25xVDD_V": 0.825
+ },
+ "ntc": {
+  "U_heiss_V": 0.2478,
+  "R_Abschalt_Ohm": 1100.1,
+  "T_Abschalt_nominal_C": 84.1,
+  "T_Abschalt_Bereich_C": [
+   82.1,
+   86.2
+  ],
+  "U_offen_V": 2.4752,
+  "R_offen_erkannt_MOhm": [
+   0.82,
+   1.29
+  ],
+  "R_bei_minus40C_kOhm": 412.0,
+  "U_bei_minus40C_V": 2.4408,
+  "Reserve_offen_bei_Bruch_mV": 20.3,
+  "Kurzschluss": "0 V < 0,248 V -> Fehler",
+  "ESD_Diode_Leckstrom_100nA_Fehler_mV_kalt_heiss": [
+   1.0,
+   0.099
+  ]
+ },
+ "U36": {
+  "REF_Schwelle_fallend_V": [
+   2.257,
+   2.308,
+   2.359
+  ],
+  "REF_Schwelle_steigend_max_V": 2.43,
+  "Verzoegerung_ms": [
+   12,
+   20,
+   28
+  ],
+  "prueft_CHOP_10V_ab_etwa_V": 2.7,
+  "U33_UVLO_ein_V": [
+   3.7,
+   4.65
+  ],
+  "Q40_RDSon_spezifiziert_ab_VGS_V": 6
+ },
+ "frequenz_Hz": {
+  "940uF_2A": 2731,
+  "940uF_4.3A": 3825,
+  "940uF_5A": 3723,
+  "940uF_8A": 993,
+  "3921uF_2A": 655,
+  "3921uF_4.3A": 917,
+  "3921uF_5A": 893,
+  "3921uF_8A": 238
+ },
+ "rippel": {
+  "gesamt_max_Aeff": 4.64,
+  "je_Elko_nur_940uF_Aeff": 2.32,
+  "je_Elko_mit_3921uF_kapazitiv_geteilt_Aeff": 0.56,
+  "zulaessig_1kHz_Aeff": 2.805,
+  "zulaessig_120Hz_Aeff": 1.65
+ },
+ "Q40": {
+  "P_leit_9A29_1m5_x1k8_W": 0.233,
+  "P_gate_5k4Hz_W": 0.0114,
+  "I_gate_ein_A": 0.61,
+  "I_gate_aus_A": 2.5,
+  "E_Schleife_30nH_8A6_uJ": 1.11,
+  "dU_Schleife_30nH_gegen_2n3_V": 31.0
+ },
+ "D64": {
+  "OUT_minus_IN_abs_max_V": 0.3,
+  "1N4148WS_UF_bei_10mA_100mA_V": [
+   0.72,
+   1.0
+  ],
+  "Ladung_Cout_uC": 114.0
+ }
+}

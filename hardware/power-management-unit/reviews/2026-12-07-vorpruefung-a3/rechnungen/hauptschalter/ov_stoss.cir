@@ -1,0 +1,22 @@
+* Gegenprobe ngspice: Motion-Gate schaltet I0 in 1 us ab; Knoten 0,4 uF, TVS D1+D2 als Diode mit Durchbruch 50,5 V
+.param Voc=42 L=2u I0=60
+Vb n1 0 {Voc}
+Rs n1 n2 70m
+Lc n2 bus {L} ic={I0}
+Cbus bus 0 0.4u ic={Voc-0.07*I0}
+.model tvs d(bv=50.5 ibv=10m rs=2.75m is=1n)
+Dt 0 bus tvs
+Iload bus 0 pwl(0 {I0} 1u 3)
+R27 bus ov 732k
+R28 ov 0 10k
+C7 ov 0 1n ic={(Voc-0.07*I0)/74.2}
+.tran 5n 300u uic
+.control
+run
+meas tran t_auf when v(ov)=0.6 rise=1
+meas tran t_ab when v(ov)=0.6 fall=1
+meas tran umax max v(bus)
+meas tran ovmax max v(ov)
+quit
+.endc
+.end

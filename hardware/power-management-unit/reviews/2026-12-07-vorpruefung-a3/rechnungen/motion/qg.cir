@@ -1,0 +1,18 @@
+* Gateladung: 25 A, 50 V, Ig = 1 mA
+.include fet.inc
+M1 d g 0 ASE14
+Il vdd d 25
+D1 d vdd dfw
+.model dfw D(is=1e-9 rs=1m)
+Vdd vdd 0 50
+Ig 0 g pulse(0 1m 1u 10n 10n 1 2)
+Rgl g 0 1g
+.tran 0.2u 400u
+.control
+run
+meas tran t10 when v(g)=10 rise=1
+meas tran tpl1 when v(d)=49 fall=1
+meas tran tpl2 when v(d)=1 fall=1
+meas tran vpl find v(g) when v(d)=25 fall=1
+.endc
+.end

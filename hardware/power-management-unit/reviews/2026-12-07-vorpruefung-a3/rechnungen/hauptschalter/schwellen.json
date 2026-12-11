@@ -1,0 +1,146 @@
+{
+ "UVLO_fallend_V": {
+  "nom": 29.03,
+  "grenzen": [
+   27.84,
+   30.56
+  ]
+ },
+ "UVLO_steigend_V": {
+  "nom": 31.67,
+  "grenzen": [
+   30.56,
+   33.59
+  ]
+ },
+ "OV_steigend_V": {
+  "nom": 44.52,
+  "grenzen": [
+   42.96,
+   47.22
+  ]
+ },
+ "OV_fallend_V": {
+  "nom": 40.81,
+  "grenzen": [
+   39.13,
+   42.96
+  ]
+ },
+ "OV_Pin_bei_42V_V": 0.566,
+ "UVLO_mit_Isolationswiderstand_C6": {
+  "2.13MOhm": {
+   "fallend_nom": 29.17,
+   "fallend_max": 30.7,
+   "steigend_nom": 31.82,
+   "steigend_max": 33.74
+  },
+  "1MOhm": {
+   "fallend_nom": 29.32,
+   "fallend_max": 30.86,
+   "steigend_nom": 31.98,
+   "steigend_max": 33.92
+  },
+  "0.5MOhm": {
+   "fallend_nom": 29.61,
+   "fallend_max": 31.16,
+   "steigend_nom": 32.3,
+   "steigend_max": 34.25
+  },
+  "0.2MOhm": {
+   "fallend_nom": 30.47,
+   "fallend_max": 32.06,
+   "steigend_nom": 33.24,
+   "steigend_max": 35.24
+  }
+ },
+ "OC_nom_TI_Gl3_A": 79.83,
+ "OC_typ_mit_1V22_A": 81.17,
+ "OC_min_A": 61.1,
+ "OC_max_A": 102.8,
+ "OC_quadratisch_A": [
+  69.4,
+  92.3
+ ],
+ "OC_Messspannung_mV": 40.6,
+ "OC_alt_18k4_A": 65.09,
+ "SCP_A": {
+  "nom": 120.3,
+  "min": 101.9,
+  "max": 134.6
+ },
+ "Abstand_OCmax_zu_SCPmin_A": -0.9,
+ "TMR_TI_Gl4_s": 0.481,
+ "TMR_FLT_s": {
+  "nom": 0.457,
+  "min": 0.329,
+  "max": 0.767
+ },
+ "TMR_Gate_aus_s": {
+  "nom": 0.502,
+  "min": 0.35,
+  "max": 0.912
+ },
+ "TMR_Klemmspannung_Retry_V": [
+  0.194,
+  0.35
+ ],
+ "Rueckstrom_bis_Ansprechen_A": {
+  "typ25": [
+   19.0,
+   40.0,
+   62.0
+  ],
+  "max25": [
+   15.0,
+   32.0,
+   48.0
+  ],
+  "max100": [
+   9.0,
+   20.0,
+   30.0
+  ]
+ },
+ "Vorwaertsregelung_10mV5_bis_A": 31.8,
+ "Gate": {
+  "HGATE_min_V": 10.0,
+  "DGATE_min_V": 9.2,
+  "Last_10M_uA": 3.3,
+  "HGATE_Quelle_uA": [
+   39,
+   55,
+   75
+  ],
+  "t_voll_3xQG_ms": {
+   "typ": 19.6,
+   "max": 45.3
+  },
+  "t_aus_3xQGmax_us": 12.6
+ },
+ "Ladungspumpe": {
+  "C2_uF": 1.0,
+  "TI_Empfehlung_10xCiss_uF": [
+   0.86,
+   1.44,
+   2.02
+  ],
+  "Einbruch_CAP_bei_DGATE_ein_V": [
+   1.35,
+   2.02
+  ],
+  "t_Freigabe_ms": [
+   2.62,
+   5.25
+  ],
+  "t_Freigabe_max_UVLO7V9_ms": 6.25
+ },
+ "R259_330k_Pegel_V": {
+  "AON_min": 2.788,
+  "AON_nom": 2.919
+ },
+ "ESP32_VIH_V": {
+  "bei_3V3": 2.475,
+  "bei_3V4": 2.55
+ }
+}

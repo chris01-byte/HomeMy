@@ -1,0 +1,59 @@
+{
+ "MAIN_KELVIN_P": {
+  "Pfad_Shunt_bis_INA_mm": 40.8,
+  "R_bis_INA_mOhm": 96.1,
+  "Pfad_Shunt_bis_U1_mm": 88.6,
+  "R_bis_U1_mOhm": 214.3,
+  "gemeinsam_mm": 0,
+  "R_gemeinsam_mOhm": 0.0,
+  "Abstand_Padsuche_mm": {
+   "RSH1": 0.0,
+   "R223": 0.0,
+   "R21": 0.0
+  }
+ },
+ "MAIN_KELVIN_N": {
+  "Pfad_Shunt_bis_INA_mm": 43.8,
+  "R_bis_INA_mOhm": 104.1,
+  "Pfad_Shunt_bis_U1_mm": 94.0,
+  "R_bis_U1_mOhm": 224.3,
+  "gemeinsam_mm": 0,
+  "R_gemeinsam_mOhm": 0.0,
+  "Abstand_Padsuche_mm": {
+   "RSH1": 0.0,
+   "R224": 0.0,
+   "U1": 0.0
+  }
+ },
+ "INA228_Verstaerkungsfehler_durch_RSET_Strom_prozent": -0.0,
+ "INA228_Fehler_durch_ISCP_Bias_uV": -0.0,
+ "LM74930_RSET_wirksam_Ohm": 50.114,
+ "INA228_Fehler_Eingangsfilter_prozent": -0.022,
+ "I2C_SDA": {
+  "Laenge_mm": 493.4,
+  "C_Leitung_pF": [
+   39.0,
+   64.0
+  ]
+ },
+ "I2C_SCL": {
+  "Laenge_mm": 482.4,
+  "C_Leitung_pF": [
+   39.0,
+   63.0
+  ]
+ },
+ "I2C_Anstiegszeit_ns_4k7": [
+  195,
+  315
+ ],
+ "I2C_Anstiegszeit_ns_2k2": [
+  91,
+  147
+ ],
+ "I2C_Grenze_ns": {
+  "Standard_100kHz": 1000,
+  "Fast_400kHz": 300
+ },
+ "I2C_Annahme": "0,08..0,13 pF/mm Leiterbahn 0,2 mm ueber Flaeche, plus 10..15 pF Pins/Stecker, ohne externes Kabel an J23"
+}

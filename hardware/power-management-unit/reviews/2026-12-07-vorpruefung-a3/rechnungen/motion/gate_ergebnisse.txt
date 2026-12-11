@@ -1,0 +1,58 @@
+ein_3921uF_ohne_Last
+   ipk=3.816  vgsmax=11.04  vpdmax=11.04  vpdmin=8.269e-09  vsysmax=42  vsysmin=41.73  dvdtmax=0.0005904  dvdtmin=-0.0001836  vcommin=-1.219  vc1max=53.04  pmax=149.7  e78=3.408  t10=0.01327  t90=0.04822  tp=0.01098  vds_pk=39.7  i_pk=3.77
+ein_8621uF_5A
+   ipk=11.99  vgsmax=11.03  vpdmax=11.03  vpdmin=8.269e-09  vsysmax=42  vsysmin=41.16  dvdtmax=0.0005532  dvdtmin=-0.0002814  vcommin=-1.219  vc1max=52.68  pmax=321.6  e78=8.811  t10=0.01387  t90=0.05043
+ein_3921uF_20A_Wiederanlauf
+   ipk=22.23  vgsmax=11.04  vpdmax=11.04  vpdmin=8.269e-09  vsysmax=42  vsysmin=40.44  dvdtmax=0.0005144  dvdtmin=-0.0001888  vcommin=-1.219  vc1max=51.66  pmax=280.5  e78=9.394  t10=0.01351  t90=0.05156
+ein_3921uF_ohne_C1
+   ipk=67.98  vgsmax=10.41  vpdmax=10.41  vpdmin=8.278e-09  vsysmax=42  vsysmin=37.24  dvdtmax=0.01214  dvdtmin=-0.001957  vcommin=-0.1569  vc1max=52.41  pmax=1278  e78=2.807  t10=0.006945  t90=0.009398
+aus_60A_mit_C1
+   ipk=54.44  vgsmax=11.19  vpdmax=11.19  vpdmin=-0.06027  vsysmax=51.22  vsysmin=33.85  dvdtmax=146.9  dvdtmin=-10.64  vcommin=33.42  vc1max=49.33  pmax=166.7  e78=9.44e-05  toff=5.045e-05  e_ab=1.686e-05
+aus_60A_ohne_C1
+   ipk=54.44  vgsmax=11.19  vpdmax=11.19  vpdmin=-0.001389  vsysmax=51.23  vsysmin=33.69  dvdtmax=152.9  dvdtmin=-10.75  vcommin=30.34  vc1max=49.33  pmax=151  e78=9.177e-05  toff=5.041e-05  e_ab=1.423e-05
+aus_60A_mit_C1_RPDmax
+   ipk=54.44  vgsmax=11.19  vpdmax=11.19  vpdmin=-0.1115  vsysmax=51.22  vsysmin=33.85  dvdtmax=133.2  dvdtmin=-10.64  vcommin=33.4  vc1max=49.33  pmax=204.5  e78=0.0001027  toff=5.056e-05  e_ab=2.511e-05
+kurzschluss_Klemme_mit_C1
+   ipk=185.7  vgsmax=23.85  vpdmax=23.9  vpdmin=-0.02489  vsysmax=51.99  vsysmin=4.636  dvdtmax=457.5  dvdtmin=-33.29  vcommin=-2.25  vc1max=51.82  pmax=2502  e78=0.000443  com_a=36.24  vgs_a=11.52  com_b=30.38  vgs_b=14.6  com_c=11.31  vgs_c=21.38  ttrip=3.655e-05  toff=3.726e-05  e_sc=0.0004391  i_trip=180.8
+kurzschluss_Klemme_ohne_C1
+   ipk=182.2  vgsmax=11.19  vpdmax=11.19  vpdmin=-0.001271  vsysmax=51.98  vsysmin=4.833  dvdtmax=488.7  dvdtmin=-33.43  vcommin=-3.457  vc1max=51.82  pmax=2074  e78=0.0003585  com_a=36.22  vgs_a=11.19  com_b=30.43  vgs_b=11.19  com_c=11.32  vgs_c=11.19  ttrip=3.655e-05  toff=3.696e-05  e_sc=0.0003546  i_trip=180.7
+kurzschluss_Klemme_mit_C1_Zener15V
+   ipk=183.8  vgsmax=15.26  vpdmax=15.27  vpdmin=-0.02484  vsysmax=51.98  vsysmin=4.837  dvdtmax=460.5  dvdtmin=-33.29  vcommin=-2.253  vc1max=51.82  pmax=2407  e78=0.0004298  com_a=36.24  vgs_a=11.52  com_b=30.38  vgs_b=14.6  com_c=11.31  vgs_c=15.19  ttrip=3.655e-05  toff=3.711e-05  e_sc=0.0004259  i_trip=180.8
+kurzschluss_Klemme_mit_C1_RPDmax
+   ipk=186.9  vgsmax=23.85  vpdmax=23.9  vpdmin=-0.04687  vsysmax=52  vsysmin=4.555  dvdtmax=398.6  dvdtmin=-33.29  vcommin=-2.259  vc1max=51.82  pmax=3352  e78=0.0006433  com_a=36.24  vgs_a=11.52  com_b=30.38  vgs_b=14.6  com_c=11.31  vgs_c=21.38  ttrip=3.655e-05  toff=3.746e-05  e_sc=0.0006394  i_trip=180.8
+kurzschluss_Kabel_mit_C1
+   ipk=131.7  vgsmax=17.27  vpdmax=17.3  vpdmin=-0.07672  vsysmax=51.68  vsysmin=23.4  dvdtmax=310.9  dvdtmin=-10.8  vcommin=-5.214  vc1max=51.82  pmax=1179  e78=0.0002511  tvgs=6.153e-05  com_a=40.4  vgs_a=11.21  com_b=39.91  vgs_b=11.41  com_c=37.31  vgs_c=12.32  ttrip=6.154e-05  toff=6.214e-05  e_sc=0.0002471  i_trip=130.3
+kurzschluss_Kabel_ohne_C1
+   ipk=130.8  vgsmax=11.19  vpdmax=11.19  vpdmin=-0.001415  vsysmax=51.67  vsysmin=23.41  dvdtmax=331.4  dvdtmin=-10.82  vcommin=-5.578  vc1max=51.82  pmax=1014  e78=0.0002265  tvgs=6.094e-05  com_a=40.4  vgs_a=11.19  com_b=39.92  vgs_b=11.19  com_c=37.31  vgs_c=11.19  ttrip=6.155e-05  toff=6.196e-05  e_sc=0.0002225  i_trip=130.3
+kurzschluss_Kabel_mit_C1_Zener15V
+   ipk=131.5  vgsmax=15.1  vpdmax=15.1  vpdmin=-0.08023  vsysmax=51.68  vsysmin=23.42  dvdtmax=310  dvdtmin=-10.8  vcommin=-5.213  vc1max=51.82  pmax=1168  e78=0.0002503  com_a=40.4  vgs_a=11.21  com_b=39.91  vgs_b=11.41  com_c=37.31  vgs_c=12.32  ttrip=6.154e-05  toff=6.209e-05  e_sc=0.0002464  i_trip=130.3
+kurzschluss_Kabel_mit_C1_RPDmax
+   ipk=132.1  vgsmax=17.27  vpdmax=17.3  vpdmin=-0.05128  vsysmax=51.68  vsysmin=23.32  dvdtmax=277.7  dvdtmin=-10.8  vcommin=-5.222  vc1max=51.82  pmax=1544  e78=0.0003318  tvgs=6.153e-05  com_a=40.4  vgs_a=11.21  com_b=39.91  vgs_b=11.41  com_c=37.31  vgs_c=12.32  ttrip=6.154e-05  toff=6.231e-05  e_sc=0.0003279  i_trip=130.3
+kurzschluss_Klemme_mit_C1_R2_470
+   ipk=184  vgsmax=17.78  vpdmax=17.87  vpdmin=-6.623e-05  vsysmax=51.99  vsysmin=4.752  dvdtmax=491.7  dvdtmin=-33.43  vcommin=-2.277  vc1max=51.82  pmax=2136  e78=0.0003599  com_a=36.22  vgs_a=11.2  com_b=30.43  vgs_b=11.54  com_c=11.31  vgs_c=14.75  ttrip=3.655e-05  toff=3.711e-05  e_sc=0.000356  i_trip=180.8
+kurzschluss_Klemme_mit_C1_R2_2.2k
+   ipk=182.8  vgsmax=13.13  vpdmax=13.17  vpdmin=0.004716  vsysmax=51.98  vsysmin=4.803  dvdtmax=493.1  dvdtmin=-33.43  vcommin=-2.268  vc1max=51.82  pmax=2094  e78=0.000358  tvgs=3.655e-05  com_a=36.22  vgs_a=11.19  com_b=30.43  vgs_b=11.27  com_c=11.31  vgs_c=12.12  ttrip=3.655e-05  toff=3.701e-05  e_sc=0.000354  i_trip=180.7
+kurzschluss_Klemme_mit_C1_R2_470_Zener15V
+   ipk=183.4  vgsmax=15.14  vpdmax=15.14  vpdmin=-8.328e-05  vsysmax=51.98  vsysmin=4.78  dvdtmax=495.4  dvdtmin=-33.43  vcommin=-2.266  vc1max=51.82  pmax=2120  e78=0.0003592  com_a=36.22  vgs_a=11.2  com_b=30.43  vgs_b=11.54  com_c=11.31  vgs_c=14.75  ttrip=3.655e-05  toff=3.706e-05  e_sc=0.0003553  i_trip=180.8
+kurzschluss_Kabel_mit_C1_R2_470
+   ipk=131.2  vgsmax=15.18  vpdmax=15.22  vpdmin=0.002833  vsysmax=51.68  vsysmin=23.38  dvdtmax=333  dvdtmin=-10.8  vcommin=-5.164  vc1max=51.82  pmax=1028  e78=0.0002211  tvgs=6.154e-05  com_a=40.4  vgs_a=11.19  com_b=39.92  vgs_b=11.21  com_c=37.31  vgs_c=11.52  ttrip=6.154e-05  toff=6.205e-05  e_sc=0.0002172  i_trip=130.3
+kurzschluss_Kabel_mit_C1_R2_2.2k
+   ipk=130.9  vgsmax=12.67  vpdmax=12.68  vpdmin=0.007731  vsysmax=51.67  vsysmin=23.4  dvdtmax=332.2  dvdtmin=-10.81  vcommin=-5.045  vc1max=51.82  pmax=1018  e78=0.0002238  tvgs=6.154e-05  com_a=40.4  vgs_a=11.19  com_b=39.92  vgs_b=11.2  com_c=37.31  vgs_c=11.28  ttrip=6.155e-05  toff=6.2e-05  e_sc=0.0002199  i_trip=130.3
+kurzschluss_Kabel_mit_C1_R2_470_Zener15V
+   ipk=131.2  vgsmax=15.07  vpdmax=15.07  vpdmin=0.002834  vsysmax=51.68  vsysmin=23.38  dvdtmax=336.8  dvdtmin=-10.8  vcommin=-5.164  vc1max=51.82  pmax=1027  e78=0.0002211  com_a=40.4  vgs_a=11.19  com_b=39.92  vgs_b=11.21  com_c=37.31  vgs_c=11.52  ttrip=6.154e-05  toff=6.204e-05  e_sc=0.0002172  i_trip=130.3
+kurzschluss_Klemme_mit_C1_ASE14BMIN
+   ipk=184.4  vgsmax=27.5  vpdmax=27.54  vpdmin=-0.02511  vsysmax=51.99  vsysmin=4.807  dvdtmax=509.8  dvdtmin=-33.3  vcommin=-2.395  vc1max=51.82  pmax=1963  e78=0.0003186  tvgs=3.655e-05  com_a=36.24  vgs_a=11.65  com_b=30.38  vgs_b=15.68  com_c=11.31  vgs_c=24.35  ttrip=3.655e-05  toff=3.709e-05  e_sc=0.0003147  i_trip=180.8
+kurzschluss_Klemme_mit_C1_ASE14BMAX
+   ipk=186.7  vgsmax=21.56  vpdmax=21.62  vpdmin=-0.02459  vsysmax=52  vsysmin=4.556  dvdtmax=422.9  dvdtmin=-33.29  vcommin=-2.249  vc1max=51.82  pmax=3043  e78=0.000576  tvgs=3.655e-05  com_a=36.24  vgs_a=11.46  com_b=30.38  vgs_b=13.95  com_c=11.31  vgs_c=19.53  ttrip=3.655e-05  toff=3.742e-05  e_sc=0.0005721  i_trip=180.8
+ein_3921uF_R2_2.2k
+   ipk=3.816  vgsmax=11.04  vpdmax=11.04  vpdmin=8.278e-09  vsysmax=42  vsysmin=41.73  dvdtmax=0.000585  dvdtmin=-0.0001962  vcommin=-1.202  vc1max=53.04  pmax=150.5  e78=3.408  t10=0.01318  t90=0.04813  tp=0.01072  vds_pk=39.86  i_pk=3.775
+aus_60A_mit_C1_R2_2.2k
+   ipk=54.44  vgsmax=11.19  vpdmax=11.19  vpdmin=0.0021  vsysmax=51.23  vsysmin=33.71  dvdtmax=153.9  dvdtmin=-10.72  vcommin=31.28  vc1max=49.33  pmax=150.9  e78=9.158e-05  toff=5.041e-05  e_ab=1.404e-05
+kurzschluss_Klemme_mit_C1_native_UVLO
+   ipk=100.2  vgsmax=19.16  vpdmax=19.32  vpdmin=-0.02416  vsysmax=51.63  vsysmin=16.52  dvdtmax=205.7  dvdtmin=-30.85  vcommin=-2.458  vc1max=51.82  pmax=3405  e78=8.965  com_a=36.39  vgs_a=11.52  com_b=29.67  vgs_b=14.65  com_c=10.29  vgs_c=0.07166  ttrip=0.01354  toff=0.01355  e_sc=0.002114  i_trip=97.5  t_uv_off=2.663e-05  t_uv_on=3.072e-05  i_uv_off=63.7  e_neu=8.963  p_neu=3405  i_neu=100.2
+kurzschluss_Kabel_mit_C1_native_UVLO
+   ipk=119.6  vgsmax=16.85  vpdmax=16.89  vpdmin=-0.05335  vsysmax=51.74  vsysmin=24.56  dvdtmax=224.1  dvdtmin=-10.76  vcommin=-5.153  vc1max=51.82  pmax=955.5  e78=0.0002085  com_a=40.41  vgs_a=11.21  com_b=39.88  vgs_b=11.41  com_c=37.31  vgs_c=12.32  ttrip=6.153e-05  toff=5.954e-05  e_sc=0.0002046  i_trip=0.07353  t_uv_off=5.893e-05  t_uv_on=6.287e-05  i_uv_off=118.2  e_neu=-1.297e-08  p_neu=4.16e-06  i_neu=9.303e-08
+ein_auf_Fehler_0.45Ohm
+   ipk=80.7  vgsmax=9.037  vpdmax=9.037  vpdmin=8.269e-09  vsysmax=42  vsysmin=36.35  dvdtmax=0.0003422  dvdtmin=-0.0001259  vcommin=-1.219  vc1max=45.31  pmax=855.5  e78=27.14  t10=0.01396  tp=0.03106  vds_pk=21.1  i_pk=40.54
+ein_auf_Fehler_0.1Ohm
+   ipk=100.1  vgsmax=4.939  vpdmax=4.939  vpdmin=-0.01577  vsysmax=51.56  vsysmin=34.98  dvdtmax=228  dvdtmin=-7.452  vcommin=-1.219  vc1max=15.13  pmax=2478  e78=24.95  t10=0.01609  ttrip=0.02538

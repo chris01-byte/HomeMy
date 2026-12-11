@@ -1,0 +1,14 @@
+* Abgleich FET-Modell: RDSon, Transferkennlinie, Gateladung
+.include fet.inc
+M1 d g 0 ASE14
+Vd d 0 0.02675
+Vg g 0 10
+.control
+op
+print -i(Vd) 
+alter Vd=10
+alter Vg=4.5
+op
+print -i(Vd)
+.endc
+.end

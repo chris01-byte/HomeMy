@@ -1,0 +1,13 @@
+* Gegenprobe ngspice: C6 = 47 uF an MAIN_UVLO; Anstecken 42 V bei 1 ms, Sprung 42 -> 27 V bei 3 s
+Vb bat 0 pwl(0 0 1m 42 3 42 3.001 27 8 27)
+R25 bat uv 523k
+R26 uv 0 10.1k
+C6 uv 0 47u
+.tran 1m 8
+.control
+run
+meas tran t_frei when v(uv)=0.6 rise=1
+meas tran t_aus when v(uv)=0.55 fall=1
+quit
+.endc
+.end

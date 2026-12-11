@@ -1,0 +1,215 @@
+{
+ "Einzelfaelle_C7_1nF": {
+  "Voc42V_I60A_L2uH": {
+   "ausgeloest": true,
+   "t_Ausloesung_us": 11.6,
+   "U_max_V": 50.6,
+   "t_TVS_leitet_us": 10.6,
+   "t_Pin_ueber_Schwelle_us": 8.0,
+   "Pin_Ende_V": 0.5632
+  },
+  "Voc42V_I100A_L2uH": {
+   "ausgeloest": true,
+   "t_Ausloesung_us": 13.5,
+   "U_max_V": 50.8,
+   "t_TVS_leitet_us": 16.2,
+   "t_Pin_ueber_Schwelle_us": 15.2,
+   "Pin_Ende_V": 0.5632
+  },
+  "Voc42V_I45A_L2uH": {
+   "ausgeloest": true,
+   "t_Ausloesung_us": 10.8,
+   "U_max_V": 50.6,
+   "t_TVS_leitet_us": 8.1,
+   "t_Pin_ueber_Schwelle_us": 4.5,
+   "Pin_Ende_V": 0.5632
+  },
+  "Voc40V_I60A_L2uH": {
+   "ausgeloest": false,
+   "t_Ausloesung_us": null,
+   "U_max_V": 50.6,
+   "t_TVS_leitet_us": 8.9,
+   "t_Pin_ueber_Schwelle_us": 2.1,
+   "Pin_Ende_V": 0.5363
+  },
+  "Voc38V_I60A_L2uH": {
+   "ausgeloest": false,
+   "t_Ausloesung_us": null,
+   "U_max_V": 50.6,
+   "t_TVS_leitet_us": 7.6,
+   "t_Pin_ueber_Schwelle_us": 0.0,
+   "Pin_Ende_V": 0.5093
+  },
+  "Voc36V_I100A_L2uH": {
+   "ausgeloest": false,
+   "t_Ausloesung_us": null,
+   "U_max_V": 50.7,
+   "t_TVS_leitet_us": 10.6,
+   "t_Pin_ueber_Schwelle_us": 0.0,
+   "Pin_Ende_V": 0.4824
+  },
+  "Voc42V_I45A_L4uH": {
+   "ausgeloest": true,
+   "t_Ausloesung_us": 10.8,
+   "U_max_V": 50.6,
+   "t_TVS_leitet_us": 16.4,
+   "t_Pin_ueber_Schwelle_us": 19.0,
+   "Pin_Ende_V": 0.5637
+  },
+  "Voc42V_I30A_L4uH": {
+   "ausgeloest": true,
+   "t_Ausloesung_us": 10.0,
+   "U_max_V": 50.6,
+   "t_TVS_leitet_us": 11.0,
+   "t_Pin_ueber_Schwelle_us": 12.0,
+   "Pin_Ende_V": 0.5629
+  }
+ },
+ "Grenzstrom_C7_1nF_A": {
+  "Voc42V_L1uH": {
+   "typ": null,
+   "TVS48V": null,
+   "TVS53V": null
+  },
+  "Voc42V_L2uH": {
+   "typ": 42.0,
+   "TVS48V": 45.0,
+   "TVS53V": 41.0
+  },
+  "Voc42V_L4uH": {
+   "typ": 15.0,
+   "TVS48V": 17.0,
+   "TVS53V": 15.0
+  },
+  "Voc41V_L1uH": {
+   "typ": null,
+   "TVS48V": null,
+   "TVS53V": null
+  },
+  "Voc41V_L2uH": {
+   "typ": 58.0,
+   "TVS48V": 66.0,
+   "TVS53V": 56.0
+  },
+  "Voc41V_L4uH": {
+   "typ": 21.0,
+   "TVS48V": 23.0,
+   "TVS53V": 20.0
+  },
+  "Voc40V_L1uH": {
+   "typ": null,
+   "TVS48V": null,
+   "TVS53V": null
+  },
+  "Voc40V_L2uH": {
+   "typ": 76.0,
+   "TVS48V": 89.0,
+   "TVS53V": 72.0
+  },
+  "Voc40V_L4uH": {
+   "typ": 27.0,
+   "TVS48V": 30.0,
+   "TVS53V": 25.0
+  },
+  "Voc39V_L1uH": {
+   "typ": null,
+   "TVS48V": null,
+   "TVS53V": null
+  },
+  "Voc39V_L2uH": {
+   "typ": 96.0,
+   "TVS48V": 115.0,
+   "TVS53V": 89.0
+  },
+  "Voc39V_L4uH": {
+   "typ": 33.0,
+   "TVS48V": 38.0,
+   "TVS53V": 31.0
+  },
+  "Voc38V_L1uH": {
+   "typ": null,
+   "TVS48V": null,
+   "TVS53V": null
+  },
+  "Voc38V_L2uH": {
+   "typ": 118.0,
+   "TVS48V": 143.0,
+   "TVS53V": 108.0
+  },
+  "Voc38V_L4uH": {
+   "typ": 40.0,
+   "TVS48V": 46.0,
+   "TVS53V": 37.0
+  },
+  "Voc36V_L1uH": {
+   "typ": null,
+   "TVS48V": null,
+   "TVS53V": null
+  },
+  "Voc36V_L2uH": {
+   "typ": 166.0,
+   "TVS48V": null,
+   "TVS53V": 148.0
+  },
+  "Voc36V_L4uH": {
+   "typ": 54.0,
+   "TVS48V": 64.0,
+   "TVS53V": 49.0
+  }
+ },
+ "Grenzstrom_unguenstig_A": {
+  "Voc42V_L1uH": 78.0,
+  "Voc42V_L2uH": 15.0,
+  "Voc42V_L4uH": 6.0,
+  "Voc41V_L1uH": 144.0,
+  "Voc41V_L2uH": 25.0,
+  "Voc41V_L4uH": 10.0,
+  "Voc40V_L1uH": null,
+  "Voc40V_L2uH": 37.0,
+  "Voc40V_L4uH": 14.0,
+  "Voc39V_L1uH": null,
+  "Voc39V_L2uH": 50.0,
+  "Voc39V_L4uH": 18.0,
+  "Voc38V_L1uH": null,
+  "Voc38V_L2uH": 63.0,
+  "Voc38V_L4uH": 23.0,
+  "Voc36V_L1uH": null,
+  "Voc36V_L2uH": 94.0,
+  "Voc36V_L4uH": 33.0
+ },
+ "mit_C7_100nF": {
+  "Voc42V_I115A_L4uH": {
+   "ausgeloest": false,
+   "t_Ausloesung_us": null,
+   "U_max_V": 53.3,
+   "t_TVS_leitet_us": 29.9,
+   "t_Pin_ueber_Schwelle_us": 0.0,
+   "Pin_Ende_V": 0.5083
+  },
+  "Voc42V_I100A_L2uH": {
+   "ausgeloest": false,
+   "t_Ausloesung_us": null,
+   "U_max_V": 53.2,
+   "t_TVS_leitet_us": 13.3,
+   "t_Pin_ueber_Schwelle_us": 0.0,
+   "Pin_Ende_V": 0.5145
+  },
+  "Voc42V_I60A_L2uH": {
+   "ausgeloest": false,
+   "t_Ausloesung_us": null,
+   "U_max_V": 53.1,
+   "t_TVS_leitet_us": 8.5,
+   "t_Pin_ueber_Schwelle_us": 0.0,
+   "Pin_Ende_V": 0.5347
+  }
+ },
+ "tau_OV_us": {
+  "C7_1nF": 9.87,
+  "C7_100nF": 986.5
+ },
+ "OV_Reaktion_mit_C7_100nF_ms": {
+  "42->46V": 0.98,
+  "42->50V": 0.37,
+  "42->60V": 0.15
+ }
+}

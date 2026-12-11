@@ -1,0 +1,69 @@
+=== (A) Normaler Start ===
+-- min
+        0.0 ms  Taste gedrueckt
+      139.0 ms  LTC2954 EN frei -> WAKE_RAW_EN, Startfenster U21 laeuft, AON_WAKE_EN = 1
+      144.0 ms  Hauptschalter U1: EN -> SYS_BUS
+      145.8 ms  eFuse U4: UVLO -> Einschalten
+      152.3 ms  eFuse U4: Rampe bis 18 V (Wandler ein)
+      252.3 ms  DDR-30L-5: Anlauf 120 ms + Anstieg 85 ms
+      252.4 ms  U12 3,3 V eingeschwungen
+      372.4 ms  U26 TPS3839 Reset-Verzoegerung
+      522.4 ms  ESP32 Start bis ESP_MAIN_HOLD = 1
+-- typ
+        0.0 ms  Taste gedrueckt
+      174.0 ms  LTC2954 EN frei -> WAKE_RAW_EN, Startfenster U21 laeuft, AON_WAKE_EN = 1
+      224.0 ms  Hauptschalter U1: EN -> SYS_BUS
+      225.8 ms  eFuse U4: UVLO -> Einschalten
+      233.7 ms  eFuse U4: Rampe bis 18 V (Wandler ein)
+      438.7 ms  DDR-30L-5: Anlauf 120 ms + Anstieg 85 ms
+      439.2 ms  U12 3,3 V eingeschwungen
+      639.2 ms  U26 TPS3839 Reset-Verzoegerung
+     1039.2 ms  ESP32 Start bis ESP_MAIN_HOLD = 1
+-- max
+        0.0 ms  Taste gedrueckt
+      212.0 ms  LTC2954 EN frei -> WAKE_RAW_EN, Startfenster U21 laeuft, AON_WAKE_EN = 1
+      362.0 ms  Hauptschalter U1: EN -> SYS_BUS
+      363.8 ms  eFuse U4: UVLO -> Einschalten
+      373.8 ms  eFuse U4: Rampe bis 18 V (Wandler ein)
+      783.8 ms  DDR-30L-5: Anlauf 120 ms + Anstieg 85 ms
+      785.8 ms  U12 3,3 V eingeschwungen
+     1135.8 ms  U26 TPS3839 Reset-Verzoegerung
+     2135.8 ms  ESP32 Start bis ESP_MAIN_HOLD = 1
+Reserve bis zum fruehesten Ende des Startfensters (4,80 s nach WAKE_RAW_EN): 2.88 s
+Reserve gegen FW-10 (4,7 s nach Tastendruck): 2.56 s
+Zufallsziehung t(HOLD) nach Tastendruck: {'p50': 1.327, 'p99': 1.889, 'max': 2.043, 'anteil_ueber_4s7': 0.0}
+Zulaessige ESP32-Startzeit bis HOLD (alle anderen Stufen max): 3.88 s
+
+=== (B) ESP32 setzt HOLD nie (haengt / nicht programmiert) ===
+   KILL faellt mit Ende des Startfensters; Hauptschalter aus nach [4.94, 5.21, 5.48] s (min/typ/max)
+   KILL-Sperrzeit des LTC2954 (0.4, 0.512, 0.65) s ist kuerzer als das Fenster -> ohne Einfluss
+
+=== (C) Normales Ausschalten (kurzer Druck) ===
+   INT nach (0.026, 0.032, 0.041) s -> Firmware: Motion sperren, Linux herunterfahren (Frist 90 s) -> HOLD = 0
+   -> KILL low -> EN low (Reaktion im us-Bereich, W) -> AON_WAKE_EN = 0 -> U1 aus
+
+=== (D) Zwangsabschaltung (langes Druecken, HOLD haengt auf 1) ===
+   EN faellt unabhaengig von KILL nach [4.13, 6.51, 9.54] s (min/typ/max; Kondensator C204 X7R bestimmt die Streuung)
+
+=== (E) 3,3-V-Einbruch / ESP32-Reset nach dem Start ===
+   SW_RESET_N low -> U56/U57/U58 -> U24 -> U23 gesetzt -> AON_WAKE_EN = 0 und Q20 zieht KILL low
+   Logiklaufzeit < 0,1 us; kein Wiederanlauf ohne neuen Tastendruck (U23 wird erst mit WAKE_RAW_EN = 0 geloescht)
+
+=== (F) Befund EW-01: Stoerimpuls beim ersten Freigeben von SW_RESET_N ===
+   min: SW_RESET_N steigt 372 ms nach Tastendruck -> U23 gesetzt -> U1 sofort aus; LTC2954 EN faellt spaetestens 539 ms (Ende KILL-Sperrzeit)
+   typ: SW_RESET_N steigt 639 ms nach Tastendruck -> U23 gesetzt -> U1 sofort aus; LTC2954 EN faellt spaetestens 686 ms (Ende KILL-Sperrzeit)
+   max: SW_RESET_N steigt 1136 ms nach Tastendruck -> U23 gesetzt -> U1 sofort aus; LTC2954 EN faellt spaetestens 1136 ms (Ende KILL-Sperrzeit)
+
+=== (G) Akku anstecken mit gedrueckter Taste / nach BMS-Abschaltung ===
+   AON-Schiene steigt (R200+R201 9,98 k, ~4 uF: einige ms) -> U17 haelt AON_RESET_N (0.12, 0.2, 0.35) s low
+   U18 geloescht, U25 sperrt AON_WAKE_EN; U18 wird erst gesetzt, wenn Taste losgelassen UND AON_RESET_N = 1
+   -> kein Selbstanlauf; Start frueh. nach Loslassen + neuem Druck (0,14..0,21 s)
+
+=== (H) Langsam sinkende Akkuspannung: Reihenfolge der Schwellen (V, min/typ/max) ===
+   Software Herunterfahren (E11)                    (31.5, 31.5, 31.5)
+   Hauptschalter UV fallend (POWER_STAGE)           (27.97, 29.03, 30.41)
+   SHDN-Pegel der eFuses garantiert high (A3-07)    (26.39, 26.39, 26.88)
+   BMS-Abschaltung                                  (27.5, 27.5, 27.5)
+   eFuse UVLO fallend                               (21.81, 22.55, 23.19)
+   DDR-30L-5 Unterspannung aus                      (17.0, 17.0, 17.0)
+   Hauptschalter-UV setzt U23 (ueber FLT) -> kein Wiederanlauf, wenn sich der Akku erholt.

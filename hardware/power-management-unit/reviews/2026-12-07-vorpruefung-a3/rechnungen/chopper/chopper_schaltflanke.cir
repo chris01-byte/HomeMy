@@ -1,0 +1,50 @@
+* PMU A3-Vorpruefung: Ein-/Ausschalten von Q40 an der Widerstandsbank mit Leitungsinduktivitaet
+* Aufruf ueber simulationen.py; einzeln: ngspice -b chopper_schaltflanke.cir
+* UCC27511-Modell, IPT015N10N5 Stufe L1 (mit Gehaeuseinduktivitaeten), R319 10 Ohm / R320 {RGOFF}, R321 47k.
+* Annahmen: Kommutierungsschleife Elko - D63 - Q40 insgesamt {LLOOP} (je ein Drittel Elko-ESL, D63-Anschluss, Drain-Bahn),
+*   D63 MBR10100 als Schottky-Diode (CJO 900 pF angenommen), D61 SMCJ43A als Diode mit BV 50,3 V und CJO 1,2 nF (angenommen).
+.param LBANK=2u
+.param LLOOP=30n
+.param RGOFF=2.2
+.lib "modelle/UCC27511_TRANS.LIB"
+.lib "modelle/OptiMOS5_100V_Spice.lib"
+V10 v10 0 10
+VBUS busc 0 43
+RESR busc bus1 12.5m
+LESL bus1 bus {LLOOP/3}
+VIN inp 0 PULSE(0 10 20u 100n 100n 150u 400u)
+XU33 inp 0 0 v10 outh outl UCC27511_TRANS
+R319 outh gate 10
+R320 outl gate {RGOFF}
+R321 gate 0 47k
+XQ40 drn gate 0 IPT015N10N5_L1
+VDQ dj drn 0
+LDRN j12b dj {LLOOP/3}
+RBANK bus n1 5
+LBANK n1 j12b {LBANK}
+LD63 j12b da {LLOOP/3}
+D63 da bus DMBR
+D61 0 dj DTVS
+.model DMBR D(IS=2u N=1.1 RS=12m CJO=900p VJ=0.6 M=0.45 BV=110)
+.model DTVS D(BV=50.3 IBV=1m RS=0.88 CJO=1.2n)
+.options method=gear gmin=1e-10 reltol=0.003 abstol=10n vntol=100u
+.save v(dj) v(drn) v(gate) v(outl) v(bus) i(vdq)
+.tran 1n 300u 0 5n
+.control
+run
+let pq = v(drn)*i(vdq)
+meas tran vds_max max v(dj)
+meas tran vbus_max max v(bus)
+meas tran vgs_max max v(gate)
+meas tran vgs_min min v(gate)
+meas tran outl_min min v(outl)
+meas tran id_on find i(vdq) at=165u
+meas tran e_on integ pq from=19u to=60u
+meas tran e_off integ pq from=169u to=260u
+meas tran e_cond integ pq from=60u to=169u
+meas tran t_off10 when v(dj)=4.3 rise=1
+meas tran t_off90 when v(dj)=38.7 rise=1
+meas tran vgs_bounce max v(gate) from=172u to=300u
+rusage time
+.endc
+.end
