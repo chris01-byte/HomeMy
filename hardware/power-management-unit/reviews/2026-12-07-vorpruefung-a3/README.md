@@ -156,7 +156,7 @@ nicht belegt, weil das Herstellerdokument nicht abrufbar war.
 
 1. **CH-01, Chopper-Bank.** Mit den bestätigten 8,6 A Rückspeisung hat die 5-Ω-Bank keine Reserve. Ich
    habe 2 × 8,2 Ω eingetragen. Wer bei 2 × 10 Ω bleiben will, muss die Rückspeisung auf 7,7 A begrenzen.
-2. **Ersatztyp C301:** Kennlinie unter Gleichspannung noch ablesen oder am Prototyp messen (`berichte/ersatzkondensatoren.md`).
+2. **Ersatztyp C301:** erledigt am 2026-12-16. Kennlinie abgelesen: 8,4 µF bei 10 V, ungünstig gerechnet 6,4 µF gegen geforderte 4,7 µF (`berichte/ersatzkondensatoren.md`).
 3. **Layout und Stückliste sind nicht vollständig unabhängig geprüft.**
 4. Eingaben A1, A2, A4: eingegangen am 2026-12-16 und bewertet in `../2026-12-16-angaben-a1-a2-a4/README.md`. Der gewählte
    5-V-Wandler DDR-30L-5 erfüllt die Forderung aus EW-04 (Überspannungsschutz unter 5,5 V) nicht.

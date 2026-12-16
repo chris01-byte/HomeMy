@@ -7,7 +7,7 @@ Anlass: In der Stücklistenprüfung (ST-02 bis ST-05) habe ich zwei Bestellnumme
 | Bauteil | Typ | Ergebnis |
 |---|---|---|
 | C202 (und C244, nicht bestückt) | KEMET C0805C103K5RACTU | **passt**, gegen eine Kopie des KEMET-Katalogs geprüft |
-| C301 | TDK C3225X7R1E106K250AC | Grunddaten und Bauform passen; **die Restkapazität bei 10 V Gleichspannung ist nicht belegt** |
+| C301 | TDK C3225X7R1E106K250AC | **passt**; die Restkapazität bei 10 V ist seit dem 2026-12-16 belegt (Nachtrag unten) |
 
 ## C0805C103K5RACTU
 
@@ -52,6 +52,14 @@ So wird der Punkt geschlossen (eines von beiden genügt):
 Rückfallweg: Auf denselben Pads passt der 50-V-Schwestertyp C3225X7R1H106K250AC, der bei 10 V weniger verliert; er wäre vor dem Einsatz genauso zu prüfen.
 
 Stand 2026-12-16: Ein zweiter Versuch, das Kennlinienblatt abzurufen, ist gescheitert. Der TDK-Server weist automatische Abrufe ab (HTTP 403, auch für das Blatt des baugleichen Automotive-Typs CGA6P1X7R1E106K250AC); bei Händlern liegt keine Kopie. Die Adresse des Blatts lautet `https://product.tdk.com/system/files/dam/doc/product/capacitor/ceramic/mlcc/charasheet/c3225x7r1e106k250ac.pdf`. Der Punkt bleibt offen, bis die Kurve von Hand abgelesen oder am Prototyp gemessen ist.
+
+## Nachtrag 2026-12-16: Kennlinie abgelesen
+
+Der Projektinhaber hat die Grafik „DC Bias Characteristic“ von der TDK-Produktseite für genau diese Teilenummer abgelesen und als Bildschirmfoto übermittelt (liegt nicht im Repository). Abgelesen: **8,415 µF bei 10 V**, also −15,9 % gegenüber dem Nennwert. Die Kurve fällt weiter auf rund 6,4 µF bei 16 V und rund 4,1 µF bei 25 V.
+
+Die Achse heißt „Capacitance (Nom.)“; es ist die typische Kurve, kein garantierter Mindestwert. Deshalb mit Toleranz und Temperatur gerechnet: 8,415 µF × 0,90 × 0,85 = 6,44 µF. Gefordert sind 4,7 µF; die Reserve beträgt 37 %. Auch mit 5 % Alterung bleiben 6,1 µF. C309 und die drei 100-nF-Kondensatoren sind weiterhin nicht mitgezählt.
+
+Ergebnis: Das Kriterium (höchstens −38 % bei 10 V) ist mit −15,9 % deutlich eingehalten. C301 passt. Offen bleibt nur die ohnehin geplante Messung am Prototyp.
 
 ## Hinweis zum Eingang von U30
 

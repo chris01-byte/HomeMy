@@ -61,7 +61,7 @@ Ein LCR-Messgerät misst mit einer kleinen Wechselspannung ohne Gleichspannung. 
 ## Entscheidungen und Stand (2026-12-16)
 
 1. **Lift-Abgang — entschieden:** Keine Sicherung. Der Projektinhaber trägt das Restrisiko (Nachtrag zu E3 in `../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md`). Empfohlen war eine 10-A-Sicherung in der Zuleitung zum Wandler; sie lässt sich ohne Änderung der Platine nachrüsten.
-2. **5-V-Wandler:** Keine neue Entscheidung; E5 gilt weiter. Einsteller auf 5,0 V lassen und mit Lack sichern. Nicht verfolgt: U12 durch einen anschlussgleichen Regler mit mindestens 7 V Eingangsfestigkeit ersetzen.
+2. **5-V-Wandler — entschieden:** E5 gilt weiter, der Projektinhaber trägt das Restrisiko. Einsteller auf 5,0 V lassen und mit Lack sichern. Nicht verfolgt: U12 durch einen anschlussgleichen Regler mit mindestens 7 V Eingangsfestigkeit ersetzen.
 3. **PC- und Lift-Wandler ohne Typenschild:** Beide sind Wandler ohne Herstellerangabe und ohne Datenblatt. Eingangsfestigkeit, Einschaltschwelle, Anlauf und Leerlaufstrom werden deshalb vor dem Anschluss an die Platine am Labornetzteil gemessen (`../../verification-plan.md`, V3, Abschnitt „Small branches and external converters“). Bis dahin sind 60 V, 90 V, 200 W und 20 A unbelegte Angaben des Verkäufers.
 
 ## Nicht belegt

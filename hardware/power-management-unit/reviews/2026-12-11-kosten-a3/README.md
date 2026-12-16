@@ -114,7 +114,7 @@ Vor einer Entscheidung für JLCPCB sind zu klären:
 - Neun der zehn Bestückungsabfragen liefen mit dem voreingestellten Zielland USA. Der Kontrolllauf mit Deutschland (S3, 5 Stück) ergab denselben Lohn.
 - Die 19 % Einfuhrumsatzsteuer sind vereinfacht auf die ganze Summe gerechnet, auch auf selbst gekaufte Bauteile.
 - Werkzeug ist nicht enthalten: Vorwärmplatte, Heißluft, Presse, gegebenenfalls Schablone.
-- Die Verfügbarkeit der Bauteile ist nicht neu geprüft. Bei C301 (C3225X7R1E106K250AC) ist die Restkapazität bei 10 V noch nicht belegt ([Prüfbericht](../2026-12-07-vorpruefung-a3/berichte/ersatzkondensatoren.md)).
+- Die Verfügbarkeit der Bauteile ist nicht neu geprüft. Die beiden Ersatzkondensatoren sind gegen Herstellerangaben geprüft und passen ([Prüfbericht](../2026-12-07-vorpruefung-a3/berichte/ersatzkondensatoren.md)).
 - Die Bohrungsvorgabe des Klemmenherstellers ist mit dem Fertiger abzustimmen, bevor bestellt wird.
 
 ## Dateien

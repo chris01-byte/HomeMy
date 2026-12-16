@@ -245,7 +245,7 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 
 **Rückfallweg:** Variante A in einer späteren Revision.
 
-**Nachtrag 2026-12-16:** Als 5-V-Wandler ist der Mean Well DDR-30L-5 festgelegt. Er ist von 4,5 bis 5,5 V einstellbar und schaltet bei Überspannung erst zwischen 5,75 und 7 V ab; U12 verträgt höchstens 6 V. Der Schutz des Wandlers deckt die Logik also nicht ab. Keine neue Entscheidung: Das oben beschriebene Restrisiko „Regelfehler im Wandler“ gilt weiter. Maßnahme ohne Änderung der Platine: Einsteller auf 5,0 V lassen und mit Lack sichern (in die Montageanleitung).
+**Nachtrag 2026-12-16:** Als 5-V-Wandler ist der Mean Well DDR-30L-5 festgelegt. Er ist von 4,5 bis 5,5 V einstellbar und schaltet bei Überspannung erst zwischen 5,75 und 7 V ab; U12 verträgt höchstens 6 V. Der Schutz des Wandlers deckt die Logik also nicht ab. Das oben beschriebene Restrisiko „Regelfehler im Wandler“ gilt weiter; **der Projektinhaber hat am 2026-12-16 bestätigt, dass U12 nicht getauscht wird.** Maßnahme ohne Änderung der Platine: Einsteller auf 5,0 V lassen und mit Lack sichern (in die Montageanleitung).
 
 ## E6 Batterieanschluss (GP-10) — entschieden 2026-12-07
 
