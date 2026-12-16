@@ -1,0 +1,56 @@
+{
+ "oeffnung_max_mm": 115.0,
+ "hub_mutter_mm": 17.16,
+ "umdrehungen": 8.58,
+ "drehzahl_U_min": {
+  "5s": 103.0,
+  "6.5s": 79.2,
+  "8s": 64.4
+ },
+ "vollschritte_s": {
+  "5s": 343.0,
+  "6.5s": 264.0,
+  "8s": 215.0
+ },
+ "uebersetzung_mutterweg_je_fingerweg": [
+  0.285,
+  0.315
+ ],
+ "uebertragungswinkel_min_grad": 56.9,
+ "koppelwinkel_max_grad": 12.8,
+ "lenkerwinkel_grad": [
+  -15.2,
+  38.5
+ ],
+ "fingerspitze_hubaenderung_mm": 14.2,
+ "steigungswinkel_grad": 5.2,
+ "reibwinkel_grad": [
+  5.91,
+  8.83
+ ],
+ "selbsthemmend": true,
+ "wirkungsgrad_spindel": [
+  0.364,
+  0.463
+ ],
+ "axialkraft_N": {
+  "fahrt_0.10Nm": 114.0,
+  "halten_0.14Nm": 204.0
+ },
+ "greifkraft_je_finger_N": {
+  "fahrt": [
+   14.7,
+   16.2
+  ],
+  "halten": [
+   26.2,
+   28.9
+  ]
+ },
+ "spindellaenge_mm": 72.5,
+ "gesamthoehe_zu_mm": 274.6,
+ "lenkerkraft_padmitte_N": 73.0,
+ "lochleibung_lenker_padmitte_MPa": 1.51,
+ "lenkerkraft_fingerspitze_N": 124.0,
+ "lochleibung_lenker_fingerspitze_MPa": 2.59
+}
