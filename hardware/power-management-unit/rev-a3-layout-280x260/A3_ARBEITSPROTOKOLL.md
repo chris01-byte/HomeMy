@@ -188,3 +188,22 @@ Freigaben: unverändert keine (`release-status.json`).
 - **Bestückumfang (Entscheidung des Projektinhabers, 2026-12-11):** Das Werk bestückt alle SMD-Teile, auch MOSFETs, Messwiderstände und TVS-Dioden. Folge für das Layout: Der Rest von A3-34 (Pastenöffnungen der CCPAK-Gehäuse, Massefläche U1) ist damit Voraussetzung für eine Bestellung, weil das Werk nach der Pastenlage arbeitet.
 - **Ersatzkondensatoren:** C0805C103K5RACTU (C202, C244) passt laut KEMET-Katalog. Bei C3225X7R1E106K250AC (C301) ist die Restkapazität bei 10 V nicht belegt; Bericht: [`../reviews/2026-12-07-vorpruefung-a3/berichte/ersatzkondensatoren.md`](../reviews/2026-12-07-vorpruefung-a3/berichte/ersatzkondensatoren.md).
 - **C301 belegt (2026-12-16):** Kennlinie des TDK-Typs vom Projektinhaber abgelesen: 8,4 µF bei 10 V; ungünstig gerechnet 6,4 µF gegen geforderte 4,7 µF. Beide Ersatzkondensatoren passen damit.
+
+## Schritt 4a – Pastenfenster, Vias unter U3/U4, Kühlfläche U12 (Rest von A3-34; 2026-12-16)
+
+Arbeitsumgebung: Der Container wurde neu aufgesetzt; installiert ist jetzt KiCad 10.0.9 statt 10.0.8. Gegenprobe vor der ersten Änderung: Die unveränderte Platine liefert mit 10.0.9 dasselbe Ergebnis wie zuvor (ERC 0, DRC 0, offene Verbindungen 0, Parität 0, gleicher Hash `205f469b…`).
+
+Skript: `werkzeuge/a3_schritt4_layout.py`, Teile `paste`, `efuse`, `u12`. Platine und Projektbibliothek sind gleich geändert.
+
+- **Q1–Q10 (CCPAK1212):** Die Kühlfläche hatte ein einziges Pastenfenster über die ganze Fläche. Jetzt sechs Fenster 3,16 × 3,10 mm (75 % der Fläche) und an den zwölf Anschlüssen Fenster 1,15 × 1,5 mm statt 1,2 × 1,9 mm. Die Maße stammen aus Nexperia PSMN1R0-100ASF, Fig. 19, wie sie die Footprint-Prüfung vom 2026-11-16 festgehalten hat (Schablone 0,15 mm). Kupfer und Lötstopp sind unverändert; die dort notierte Abweichung der Anschlussflächen (1,20 × 1,90 statt 1,30 × 1,65 mm) bleibt.
+- **U1 (LM74930, RGE0024T):** Mittelfläche vier Fenster 0,94 × 0,94 mm mit Mitten bei ±0,57 mm nach dem Schablonenbeispiel von TI (dort 77 % bei 0,1 mm Schablone) statt eines Fensters über 100 %. Die Mittelfläche bleibt ohne Netz, wie TI es verlangt.
+- **U3/U4 (TPS26631):** Das Via in der Massefläche ist jetzt als von der Rückseite verschlossen gekennzeichnet (IPC-4761 Typ III-a). Größe und Lage bleiben: 0,8/0,4 mm an U3 nach der Regel für Leistungsvias, 0,6/0,3 mm an U4 als bestehendes Mitglied von `PWR_TAP_CONTROL`. Kleinere Vias nach dem TI-Beispiel (0,2 mm) verstoßen gegen diese Regel (Probe: DRC 14); eine neue Ausnahme für eine Masseverbindung habe ich nicht angelegt. Grund für den Verschluss: Eine offene Bohrung von 0,4 mm fasst 0,20 mm³ und kann damit den größten Teil des Lots der Massefläche (rund 0,26 mm³) abziehen. **Die Kennzeichnung steht nur in der Platinendatei; sie muss als Fertigungsvorgabe in die Bestellunterlagen (A3-52).** Die vier Pastenfenster dieses Footprints sind unverändert; sie sparen die Bohrung um 0,09 mm aus.
+- **U12:** Kühlfläche `V3V3` auf F unter der Ausgangsfahne, (82,2 | 149,2) bis (90,6 | 153,5), rund 36 mm², mit sechs Vias 0,6/0,3 mm in die 3,3-V-Fläche auf In2.
+- Hilfsbibliothek: `via_clear` wertet reine Pastenfenster nicht mehr als fremdes Kupfer.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-16-schritt4a-paste-vias-kuehlflaeche`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `9f7268a93175c0076b75535180111bff815b51eb281a73434095ed3b5a0e1dae`. Probe auf einer Kopie mit demselben Ergebnis (Hash `eeb0fc3a…`). Pastenfenster und Kühlfläche im Bild kontrolliert (Q1, Q7, U1, U3, U12).
+
+Nicht belegt:
+- **Lage der sechs Fenster.** Die Nexperia-Zeichnung war nicht erneut abrufbar (Server weist automatische Abrufe ab). Die Fenster sind gleichmäßig verteilt (Mitten bei x 0 und ±3,49 mm, y ±1,725 mm). Vor einer Bestellung gegen Fig. 19 prüfen.
+- Lötergebnis, Lunkeranteil und Verkippen in der Praxis.
+- Wärmewiderstand von U12 mit der neuen Fläche ist nicht gerechnet.

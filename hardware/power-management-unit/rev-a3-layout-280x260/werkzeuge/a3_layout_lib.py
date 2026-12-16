@@ -529,6 +529,8 @@ class Platine:
                         return False
                 if q.GetNetname() == net and net:
                     continue
+                if not q.IsOnCopperLayer():             # reine Pastenfenster sind kein Kupfer
+                    continue
                 bb = q.GetBoundingBox()
                 dx = max(mm(bb.GetX()) - x, 0.0, x - mm(bb.GetRight()))
                 dy = max(mm(bb.GetY()) - y, 0.0, y - mm(bb.GetBottom()))

@@ -670,13 +670,14 @@ def waermefallen():
 
 ALLE = {'tvs': tvs, 'masse': masse, 'mechanik': mechanik, 'schienen': schienen, 'bestueckung': bestueckung,
         'waermefallen': waermefallen}
-if not TEILE or any(t not in ALLE for t in TEILE):
-    raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
-for t in TEILE:
-    ALLE[t]()
-P.fill()
-print('\n'.join(P.log))
-print('OFFEN:', len(OFFEN))
-for o in OFFEN:
-    print('  ', o)
-P.save()
+if __name__ == '__main__':
+    if not TEILE or any(t not in ALLE for t in TEILE):
+        raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
+    for t in TEILE:
+        ALLE[t]()
+    P.fill()
+    print('\n'.join(P.log))
+    print('OFFEN:', len(OFFEN))
+    for o in OFFEN:
+        print('  ', o)
+    P.save()
