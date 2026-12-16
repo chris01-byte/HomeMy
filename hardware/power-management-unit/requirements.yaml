@@ -319,12 +319,15 @@ lift_24v_branch:
     input_voltage_preferred_v: [20, 60]
     output_voltage_v: 24.0
     purchased_label_target_a: 10
+    # 2026-12-16: purchased module is claimed 24 V / 20 A, input up to 90 V, no type label (owner data).
+    # See reviews/2026-12-16-angaben-a1-a2-a4/README.md; values below stay as planned.
     planned_continuous_use_a_range: [4, 5]
     simultaneous_ess17_count: 2
   LIFT-002:
     status: LOCKED
     branch_efuse: false
     protection: converter_internal_ocp_plus_common_motion_gate
+    # 2026-12-16: the 20 A module no longer protects J8 (12 A) and the 1.0 mm2 wire; owner accepts the residual risk (E3 addendum).
   LIFT-003:
     status: REV_A_ASSUMPTION
     exact_converter_and_pinout: null

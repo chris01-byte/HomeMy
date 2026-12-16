@@ -126,7 +126,14 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 - Measure efficiency, startup current, current limit, short response, thermal equilibrium, output ripple, input transients, and recovery.
 - Demonstrate the PC eFuse allows normal startup while protecting its harness. Confirm the 65 W policy separately in Linux/BIOS; do not infer it from the eFuse setting.
 - Demonstrate the 5 V converter supports the maximum physical LED/logic load without relying on a software current limit.
-- Characterize the 24 V lift converter with two electronic loads up to the planned 4-5 A continuous total and its labelled 10 A claim only within safe test limits.
+- Characterize the 24 V lift converter with two electronic loads up to the planned 4-5 A continuous total. The purchased module is claimed 24 V / 20 A (owner data 2026-12-16), not the planned 10 A; test above 10 A output only while the J8 input current stays below 12 A.
+- The PC and lift converters are unbranded modules without type label or datasheet (owner statement 2026-12-16). Their bench record is the only evidence; vendor claims (60 V / 200 W, 90 V / 20 A) are not proof. Before either is connected to the PMU, record on a current-limited bench supply, without motors:
+  - input withstand at the highest system voltage with margin: PC converter 51 V (eFuse overvoltage trip up to 50.6 V), lift converter 47 V (motion hardware stop up to 46.3 V), each for at least 10 minutes with the planned load;
+  - input turn-on and turn-off thresholds, and the delay from input applied to output in regulation with the real load connected (EW-03: at least 30 ms, or a turn-on threshold above 30 V);
+  - no-load input current at 27.5 V, 36 V and 42 V (needed for the firmware quiescent-current check);
+  - output overshoot at start and at load release;
+  - continuity between input minus and output minus (non-isolated expected; record the result);
+  - the lift branch has no fuse (owner decision 2026-12-16, residual risk accepted): never rely on the converter current limit to protect J8 or the 1.0 mm² input wire.
 
 ## V4: Linux lifecycle with motion inhibited
 

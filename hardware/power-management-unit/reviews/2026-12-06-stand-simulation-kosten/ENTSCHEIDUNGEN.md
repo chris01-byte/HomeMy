@@ -172,6 +172,8 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Rückfallweg:** Variante A lässt sich jederzeit ohne Änderung der Platine nachrüsten: Sicherungshalter in den Kabelbaum der Abgänge, dazu TOP-005 und LIFT-002 ändern.
 
+**Nachtrag 2026-12-16 — Lift-Wandler mit 20 A:** Der gekaufte Lift-Wandler liefert 24 V / 20 A statt der geplanten 10 A (LIFT-001). Seine Strombegrenzung schützt den Stecker J8 (12 A) und die Leitung 1,0 mm² (rund 13 A) damit nicht mehr: Bei leerem Akku kann er rund 19 A aus dem Abgang ziehen. Empfohlen war eine 10-A-Sicherung in der Zuleitung. **Der Projektinhaber verzichtet darauf und trägt das Restrisiko** („Wir können nicht alles 100 % absichern.“). Rückfallweg unverändert: Sicherungshalter im Kabelbaum nachrüsten, keine Änderung der Platine. PC- und Lift-Wandler haben kein Typenschild und kein Datenblatt; an dessen Stelle tritt die Messung am Labornetzteil (`verification-plan.md`, V3). Die Akkuleitung ist rund 60 cm je Ader lang; Empfehlung: Plus und Minus eng nebeneinander verlegen. Bewertung: [`../2026-12-16-angaben-a1-a2-a4/`](../2026-12-16-angaben-a1-a2-a4/README.md).
+
 ## E4 Motion-Stopp (GP-20) — entschieden 2026-12-06/07
 
 Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not-Halt an J22.
@@ -242,6 +244,8 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 **Folgen:** Kaufkriterium „galvanisch getrennt" in `README.md` und `requirements.yaml` (LOGIC-002). Kodierprofile und Beschriftung bei der Freigabe des Kabelbaums festlegen (`EXT_CABLES`).
 
 **Rückfallweg:** Variante A in einer späteren Revision.
+
+**Nachtrag 2026-12-16:** Als 5-V-Wandler ist der Mean Well DDR-30L-5 festgelegt. Er ist von 4,5 bis 5,5 V einstellbar und schaltet bei Überspannung erst zwischen 5,75 und 7 V ab; U12 verträgt höchstens 6 V. Der Schutz des Wandlers deckt die Logik also nicht ab. Keine neue Entscheidung: Das oben beschriebene Restrisiko „Regelfehler im Wandler“ gilt weiter. Maßnahme ohne Änderung der Platine: Einsteller auf 5,0 V lassen und mit Lack sichern (in die Montageanleitung).
 
 ## E6 Batterieanschluss (GP-10) — entschieden 2026-12-07
 

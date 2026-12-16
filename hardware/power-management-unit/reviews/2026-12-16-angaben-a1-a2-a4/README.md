@@ -58,11 +58,11 @@ Die Eingangskapazität ergibt sich aus der Haltezeit (18 ms bei 48 V) zu rund 62
 
 Ein LCR-Messgerät misst mit einer kleinen Wechselspannung ohne Gleichspannung. Sitzt am Eingang des Wandlers ein Schutzelement in Serie, sieht das Messgerät nur dessen Sperrschichtkapazität. Beim DDR-30L-5 ist das belegt: „REVERSE POLARITY: By internal MOSFET". Beim PC-Wandler ist dieselbe Ursache anzunehmen; 4,7 nF sind für den Eingang eines 200-W-Wandlers nicht plausibel. Eine neue Messung ist nicht nötig, weil die Kapazität allein für die eFuses unkritisch ist.
 
-## Was der Projektinhaber entscheiden sollte
+## Entscheidungen und Stand (2026-12-16)
 
-1. **Lift-Abgang:** Sicherung 10 A in die Zuleitung zum Lift-Wandler (Empfehlung; externer Kabelbaum, keine Änderung der Platine), oder das Restrisiko wie in E3 tragen. Mit 10 A bleiben bei leerem Akku rund 10 A am 24-V-Ausgang nutzbar.
-2. **5-V-Wandler:** Einsteller sichern und das Restrisiko aus E5 bestätigen, oder U12 durch einen anschlussgleichen Regler mit mindestens 7 V Eingangsfestigkeit ersetzen (Typ noch zu suchen und zu prüfen).
-3. **PC-Wandler:** Hersteller und Typ nachreichen, damit Einschaltschwelle und Anlauf aus einem Datenblatt statt nur aus der Messung am Prototyp kommen.
+1. **Lift-Abgang — entschieden:** Keine Sicherung. Der Projektinhaber trägt das Restrisiko (Nachtrag zu E3 in `../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md`). Empfohlen war eine 10-A-Sicherung in der Zuleitung zum Wandler; sie lässt sich ohne Änderung der Platine nachrüsten.
+2. **5-V-Wandler:** Keine neue Entscheidung; E5 gilt weiter. Einsteller auf 5,0 V lassen und mit Lack sichern. Nicht verfolgt: U12 durch einen anschlussgleichen Regler mit mindestens 7 V Eingangsfestigkeit ersetzen.
+3. **PC- und Lift-Wandler ohne Typenschild:** Beide sind Wandler ohne Herstellerangabe und ohne Datenblatt. Eingangsfestigkeit, Einschaltschwelle, Anlauf und Leerlaufstrom werden deshalb vor dem Anschluss an die Platine am Labornetzteil gemessen (`../../verification-plan.md`, V3, Abschnitt „Small branches and external converters“). Bis dahin sind 60 V, 90 V, 200 W und 20 A unbelegte Angaben des Verkäufers.
 
 ## Nicht belegt
 
