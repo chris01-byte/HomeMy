@@ -52,7 +52,7 @@ Die Eingangskapazität ergibt sich aus der Haltezeit (18 ms bei 48 V) zu rund 62
 - Widerstand hin und zurück 3,6 mΩ. Bei 60 A sind das 0,21 V und 13 W.
 - Induktivität der Leitung: 0,4 µH eng nebeneinander, 1,1 µH bei 10 cm Abstand, 1,35 µH bei 30 cm Abstand. Dazu kommt das Innenleben des Akkus (nicht bekannt).
 - Die bisherigen Rechnungen (HS-01, Kurzschlussfälle) nahmen 2 µH an und prüften 1 bis 4 µH. Die wirkliche Leitung liegt darunter; die Rechnungen decken sie ab.
-- **Empfehlung: Plus und Minus eng nebeneinander verlegen**, nicht getrennt. Das drittelt die Induktivität der Leitung und damit den Spannungsstoß beim Abschalten unter Last.
+- **Plus und Minus werden eng nebeneinander verlegt** (Zusage des Projektinhabers vom 2026-12-16), nicht getrennt. Das drittelt die Induktivität der Leitung und damit den Spannungsstoß beim Abschalten unter Last.
 
 ### Zu den Messwerten im Nanofarad-Bereich
 

@@ -51,6 +51,8 @@ So wird der Punkt geschlossen (eines von beiden genügt):
 
 Rückfallweg: Auf denselben Pads passt der 50-V-Schwestertyp C3225X7R1H106K250AC, der bei 10 V weniger verliert; er wäre vor dem Einsatz genauso zu prüfen.
 
+Stand 2026-12-16: Ein zweiter Versuch, das Kennlinienblatt abzurufen, ist gescheitert. Der TDK-Server weist automatische Abrufe ab (HTTP 403, auch für das Blatt des baugleichen Automotive-Typs CGA6P1X7R1E106K250AC); bei Händlern liegt keine Kopie. Die Adresse des Blatts lautet `https://product.tdk.com/system/files/dam/doc/product/capacitor/ceramic/mlcc/charasheet/c3225x7r1e106k250ac.pdf`. Der Punkt bleibt offen, bis die Kurve von Hand abgelesen oder am Prototyp gemessen ist.
+
 ## Hinweis zum Eingang von U30
 
 TI verlangt am Eingang mehr als 1 µF. C300 (1 µF, 100 V, 7,8 mm von U30) liegt an bis zu 46 V und hat dort weniger als seinen Nennwert. Am selben Netz `MOTION_BUS_P` sitzen aber C312 und C313 (je 470 µF) in rund 40 mm Abstand; die Forderung ist damit erfüllt. Keine Änderung.
