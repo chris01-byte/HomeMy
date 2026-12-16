@@ -47,10 +47,10 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 
 | Nr. | Angabe | wofür |
 |---|---|---|
-| A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten | GP-04, Simulation |
-| A2 | PC-Wandler: gekauft (verstellbarer Abwärtswandler 8–55 V, laut Projektinhaber 55 V dauernd, 60 V Spitze); Typ und Eingangskapazität eintragen. 5-V-Wandler: noch nicht gekauft, Kaufkriterien unten | GP-05, eFuse-Rampe |
+| A1 | 24-V-Lift-Wandler auswählen: Typ, Eingangskapazität (möglichst ≤ 2200 µF), Anlaufverhalten. **Eingegangen 2026-12-16**, bewertet in [`../2026-12-16-angaben-a1-a2-a4/`](../2026-12-16-angaben-a1-a2-a4/README.md). Typ und Anlaufverhalten fehlen noch. | GP-04, Simulation |
+| A2 | PC-Wandler: gekauft (verstellbarer Abwärtswandler 8–55 V, laut Projektinhaber 55 V dauernd, 60 V Spitze); Typ und Eingangskapazität eintragen. 5-V-Wandler: noch nicht gekauft, Kaufkriterien unten. **Eingegangen 2026-12-16**, bewertet in [`../2026-12-16-angaben-a1-a2-a4/`](../2026-12-16-angaben-a1-a2-a4/README.md). Typ des PC-Wandlers fehlt noch. | GP-05, eFuse-Rampe |
 | A3 | Ladeschlussspannung des Ladegeräts. Für GP-17 nicht mehr nötig (E2f); bleibt nützlich für die Ladestation | Ladestation |
-| A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-15, GP-16, Simulation |
+| A4 | Länge und Querschnitt der Leitung vom Akku zur Platine. BMS-Daten sind nicht zu bekommen; **festgelegt 2026-12-06: Referenz 150 A für 1–3 s** ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)). **Eingegangen 2026-12-16**, bewertet in [`../2026-12-16-angaben-a1-a2-a4/`](../2026-12-16-angaben-a1-a2-a4/README.md). | GP-15, GP-16, Simulation |
 | A5 | Ungünstigster Bremsfall. **Festgelegt 2026-12-07: höchstens 8,6 A Rückspeisung**, die Bewegungssteuerung begrenzt die Bremsrampen ([ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)) | GP-17, GP-18, Chopper-Simulation |
 
 **Kaufkriterien für den 5-V-Wandler** (aus LOGIC-001, Annahme A15 und Entscheidung E2e):
