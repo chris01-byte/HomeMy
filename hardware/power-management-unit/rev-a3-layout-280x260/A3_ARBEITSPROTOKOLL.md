@@ -247,3 +247,26 @@ Noch offen (sieben Pads, Handarbeit):
 Bekannte Schwächen dieses Schritts:
 - Die neu verlegten Bahnen folgen einem Raster von 0,1 mm und haben deshalb kleine Stufen; an zwei Stellen (R45/R46, TP11) liegen Teilstücke doppelt. Elektrisch ist das ohne Belang, schön ist es nicht.
 - Die gespeicherte Flächenfüllung kennt die neue Regel noch nicht.
+
+## Lochzeichnung für die Halterung (Rest von A3-41; 2026-12-17)
+
+`werkzeuge/a3_lochbild.py` liest die Platine und schreibt `mechanik/lochbild.csv` und `mechanik/lochbild.svg`: zehn Löcher H1–H10, Ø 3,2 mm, nicht durchkontaktiert, Maße ab linker und oberer Kante. Die Zeichnung ist im Bild kontrolliert. Die Platine wurde dabei nicht verändert.
+
+## Stand des Layouts nach Schritt 5a und offene Punkte (2026-12-17)
+
+Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U4, Kühlfläche U12), Lochzeichnung zu A3-41, A3-33 zum Teil.
+
+| Punkt | Was fehlt |
+|---|---|
+| A3-33 Rest | sieben Pads von Hand (Liste in Schritt 5a); danach Regel in die `.kicad_dru` und Flächen neu füllen und speichern |
+| A3-34 | Lage der sechs Pastenfenster der MOSFETs gegen Nexperia Fig. 19 prüfen |
+| A3-31 Rest | Vias an den Shunt-Kraftpads und FET-Fahnen; Verluste neu rechnen |
+| A3-36 | Fernfühl-Leitungen Q11 als Paar |
+| A3-42 | Platz für Halter oder Kleber an C312, C313, D63 |
+| A3-43, A3-51 | Durchbiegung; Breiten- und Stromnachweis der ganzen Platine |
+| A3-52 | Fertigungsdaten und Stückliste, darin die Vorgabe „Vias in den Masseflächen von U3 und U4 von der Rückseite verschlossen" |
+| A3-53 | übrige Unterlagen |
+| L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
+| Druck J1/J2 | Kabelschuh-Richtung ist nicht festgelegt |
+
+Freigaben: unverändert keine (`release-status.json`).
