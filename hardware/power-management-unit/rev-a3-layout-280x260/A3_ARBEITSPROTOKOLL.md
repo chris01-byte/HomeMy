@@ -207,3 +207,43 @@ Nicht belegt:
 - **Lage der sechs Fenster.** Die Nexperia-Zeichnung war nicht erneut abrufbar (Server weist automatische Abrufe ab). Die Fenster sind gleichmäßig verteilt (Mitten bei x 0 und ±3,49 mm, y ±1,725 mm). Vor einer Bestellung gegen Fig. 19 prüfen.
 - Lötergebnis, Lunkeranteil und Verkippen in der Praxis.
 - Wärmewiderstand von U12 mit der neuen Fläche ist nicht gerechnet.
+
+## Schritt 5a – Abstandsregel 42 V, automatischer Teil (A3-33; 2026-12-17)
+
+Werkzeuge: `werkzeuge/a3_hv_regel.py` (Netzliste, Regeltext, Probelauf auf einer Kopie) und `werkzeuge/a3_schritt5_hv.py` (Teile `bahnen`, `vias`, `regel`). **Die Regel steht noch nicht in der `.kicad_dru`**; sie würde heute 18 Meldungen erzeugen (siehe unten).
+
+Regel nach E8 und E13/F8: Auf den Außenlagen halten offene Pads an 42-V-Netzen mindestens 0,4 mm zu jedem anderen Netz und 42-V-Kupfer mindestens 0,4 mm zu fremden Pads.
+
+- **Netzliste für A3 überprüft:** 40 Netze. Gegenüber der Liste der Gegenprüfung entfallen `SYS_DIV_MID` und `MOT_DIV_MID` (Teilermitte, 52 % der Busspannung, höchstens 26,5 V) sowie `CHOP_SENSE_TOP` (rund 3 V). Neu ist `MOTION_VS` (über 100 Ω an `SYS_BUS_P`).
+- **Benannte Ausnahmen:** je eine für U1, U2, U3, U4, U11, U15 und U30 mit 0,2 mm. Sie gilt für die eigenen Pads des Bausteins untereinander (so entschieden) **und für Bahnen und Vias, die in seinen Gehäuseumriss hineinreichen**. Die zweite Hälfte ist eine Erweiterung von mir: Die Anschlussbahn eines Nachbarpins beginnt auf dessen Pad und kann nicht weiter weg liegen als das Pad selbst. Ohne sie blieben 54 Meldungen an den ICs, die sich geometrisch nicht beheben lassen.
+
+| Stand | Meldungen | Pads |
+|---|---|---|
+| Regel wörtlich, alte Netzliste, ohne Ausnahmen | 160 | 86 |
+| überprüfte Netzliste, Ausnahmen, Flächen neu gefüllt | 48 | 28 |
+| nach diesem Schritt | 18 | 7 |
+
+Die fünf Meldungen gegen Flächen (D63, J12, U3.16, U4.16) verschwinden von selbst, sobald die Regel gilt: Die Flächen weichen beim Füllen auf 0,4 mm zurück.
+
+Geändert:
+- **11 Stellen neu verlegt** (je ein Versuch; das Netz wird auf der Lage in einem Fenster von 2,5 mm um die Meldung entfernt und mit 0,45 mm Abstand zu den betroffenen Pads neu verbunden): `MOTION_GATE_RC`, `LOGIC_PGTH`, `PC_SHDN`, `LOGIC_OVP`, `SYS_DIV_MID`, `AON_FEED_MID`, `MOTION_LATCH_UV_SENSE`, `PC_PGTH`, `MAIN_OV` und zwei Stichleitungen von `SYS_BUS_P` (1,25 mm an TP11, 0,8 mm an TP40). Die beiden Stichleitungen waren Mitglieder der Gruppe `PWR_SYS_BRANCH_SPINE`; ihre Ersatzbahnen gleicher Breite sind es wieder. Neue Mitglieder im eigentlichen Sinn gibt es nicht.
+- **10 Vias um höchstens 0,6 mm gerückt**, die Bahnenden wandern mit: `MOTION_KELVIN_P` an C9, `AON_WAKE_EN` an R250, `MOTION_BUS_P` an R254 und C309, `BATT_SENSED_P` an C4, `MAIN_COMMON` an C6, `MAIN_DGATE` an Q6, `BATT_N` an C4 und C8, `LOGIC_GND` an R225. Gruppenzugehörigkeit unverändert.
+- Hilfsbibliothek: Der Wegsucher kann jetzt je Pad einen Zuschlag zum Abstand bekommen (`pad_zuschlag`).
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-17-schritt5a-abstand-42v-teil`, bestehende Regeln): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `949084a161cf84a1f5c5660fbe1c45aadf57056e1f77310f6a43804202a11e5e`. Probelauf mit der neuen Regel danach: 18 Meldungen, sonst keine, keine offenen Verbindungen. Zwei Probeläufe davor auf Kopien: Der erste verlor Gruppenzugehörigkeiten und hinterließ offene Enden (26 fremde Meldungen, 7 offen) und wurde verworfen; der zweite war sauber.
+
+Noch offen (sieben Pads, Handarbeit):
+
+| Pad | Meldungen | Lage |
+|---|---|---|
+| R43.1 `SYS_BUS_P` | 4 | `PC_UVLO` läuft durch die Lücke zwischen den Pads von R43 und um Pad 1 herum; links daneben liegt `PC_OVP`, das mit verschoben werden muss |
+| R21.2 `MAIN_CS_P` | 5 | `MAIN_CAP` läuft zwischen zwei 42-V-Pads durch; die Lücke von 0,83 mm reicht dafür nicht, die Bahn muss außen herum |
+| C206.1 `V3V3` | 3 | `INA_VBUS` neben dem Stützkondensator von U11 |
+| C27.1 `LOGIC_BUCK_IN_P` | 3 | `LOGIC_EFUSE_PGOOD` neben C27 |
+| R46.1 `PC_SHDN` | 1 | Stichleitung `SYS_BUS_P` |
+| C11.2 `MOTION_KELVIN_N` | 1 | `MOTION_GATE_DRIVE` |
+| C4.1 `MAIN_CS_P` | 1 | Via `BATT_SENSED_P`, keine freie Lage im Umkreis von 0,6 mm |
+
+Bekannte Schwächen dieses Schritts:
+- Die neu verlegten Bahnen folgen einem Raster von 0,1 mm und haben deshalb kleine Stufen; an zwei Stellen (R45/R46, TP11) liegen Teilstücke doppelt. Elektrisch ist das ohne Belang, schön ist es nicht.
+- Die gespeicherte Flächenfüllung kennt die neue Regel noch nicht.

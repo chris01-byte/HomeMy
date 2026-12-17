@@ -56,6 +56,8 @@ class Platine:
         self.x0, self.y0, self.x1, self.y1 = mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetRight()), mm(bb.GetBottom())
 
     # ---------- Grundfunktionen ----------
+    pad_zuschlag = None      # optional: Funktion (pad, eigenes Netz, Lage) -> zusätzlicher Abstand in mm im Sperrbild
+
     def rm(self, obj):
         """Element von der Platine nehmen. Das Python-Objekt bleibt bis zum Programmende erhalten: wird es vorher
         freigegeben, liefert pcbnew danach keine Bahnliste mehr (Fehler in der Python-Anbindung von KiCad 10)."""
@@ -236,8 +238,9 @@ class Platine:
                 if p.GetNetname() == own and own:
                     continue
                 if p.IsOnLayer(lid):
+                    extra = self.pad_zuschlag(p, own, layer) if self.pad_zuschlag else 0.0
                     ps = pcbnew.SHAPE_POLY_SET()
-                    p.TransformShapeToPolygon(ps, lid, MM(grow), MM(0.01), pcbnew.ERROR_OUTSIDE)
+                    p.TransformShapeToPolygon(ps, lid, MM(grow + extra), MM(0.01), pcbnew.ERROR_OUTSIDE)
                     poly(ps)
                 if p.GetDrillSize().x > 0:
                     c = px(mm(p.GetPosition().x), mm(p.GetPosition().y))
