@@ -353,7 +353,7 @@ Ersetzt die Zeilen aus Abschnitt 8, die sich seither geändert haben. Bedeutung 
 
 | Punkte | Stand | Anmerkung |
 |---|---|---|
-| A3-31 | umgesetzt bis auf die Erwärmung | Vias an Messwiderständen und MOSFETs (Schritt 4c); Verluste 4,69 W bei 50 A (A2 ohne Schienen 6,32 W); `ARM_R_N` bleibt bei 10,6 mm; keine Erwärmungsrechnung |
+| A3-31 | umgesetzt | Vias an Messwiderständen und MOSFETs (Schritt 4c); Verluste 4,69 W bei 50 A (A2 ohne Schienen 6,32 W); Erwärmung abgeschätzt: 49 K an RSH1 frei an der Luft, 70 K eingebaut; `ARM_R_N` bleibt bei 10,6 mm |
 | A3-33 | umgesetzt | Regel aktiv, sieben benannte IC-Ausnahmen (Schritte 5a, 5b) |
 | A3-34 | umgesetzt | Pastenfenster, Vias unter U3/U4 verschlossen, Kühlfläche U12; CCPAK nach Nexperia Fig. 19 (Schritte 4a, 4b) |
 | A3-36 | nicht umgesetzt, entschieden | Messleitung bleibt in A3 wie sie ist; eigenes Messnetz für Rev B vorgemerkt (`ENTSCHEIDUNGEN.md`, Nachtrag zu F9) |
@@ -362,6 +362,6 @@ Ersetzt die Zeilen aus Abschnitt 8, die sich seither geändert haben. Bedeutung 
 | A3-42 | umgesetzt | Klebeflächen (Schritt 4d) |
 | A3-43 | umgesetzt | höchstens 0,34 mm bei 10 N mit zehn Löchern |
 | A3-50 | umgesetzt | ERC 0, DRC 0 mit der 42-V-Regel, auch auf der gespeicherten Füllung; Parität 0; keine offenen Verbindungen |
-| A3-51 | teilweise | Stromverteilung der zehn Hauptabschnitte gerechnet, Skript im Repository; kein Grenzwert für Stromdichte oder Erwärmung, Abgänge nicht gerechnet |
+| A3-51 | teilweise | Stromverteilung und Erwärmung der zehn Hauptabschnitte gerechnet, Skripte im Repository; kein festgelegter Grenzwert, Abgänge nicht gerechnet |
 | A3-52 | teilweise | Fertigungsdaten und Stücklisten als Entwurf, Stromlaufplan als KiCad-Export; ein von Hand geordneter Stromlaufplan fehlt |
 | A3-53 | offen | Unterlagen nicht angepasst |

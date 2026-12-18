@@ -27,6 +27,7 @@ A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 
 | `werkzeuge/a3_lochbild.py` | Lochzeichnung nach `mechanik/` (nur lesend) |
 | `werkzeuge/a3_durchbiegung.py` | Durchsenkung unter einer Einzelkraft mit vier und zehn Befestigungspunkten |
 | `werkzeuge/a3_stromverteilung.py` | Stromverteilung und Verluste der Leistungspfade nach `nachweise/`; Aufruf mit `/usr/bin/python3.12` (braucht scipy) |
+| `werkzeuge/a3_erwaermung.py` | Abschätzung der Erwärmung im Dauerbetrieb nach `nachweise/`; Aufruf mit `/usr/bin/python3.12`, Selbsttest mit `--selbsttest` |
 | `werkzeuge/a3_fertigungsdaten.py` | Entwurf der Fertigungsdaten nach `manufacturing/` (Gerber, Bohrdateien, Positionen, Stückliste, Manifest); exportiert aus einer Kopie |
 
 Prüfungen wiederholen:

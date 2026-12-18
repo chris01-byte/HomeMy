@@ -35,10 +35,8 @@ FPS = {f.GetReference(): f for f in b.GetFootprints()}
 _maske = {}
 
 
-def maske(ln, lid, net):
-    """Kupfer des Netzes auf der Lage: Flächen, Bahnen, Via-Ringe und Pads, gerastert mit 0,05 mm, dann 0,2 mm."""
-    if (ln, net) in _maske:
-        return _maske[(ln, net)]
+def kupfer_fein(lid, net=None):
+    """Kupfer auf der Lage als Raster mit 0,05 mm: Flächen, Bahnen, Via-Ringe und Pads. net=None nimmt alle Netze."""
     W, H = int(280 / FEIN), int(260 / FEIN)
     img = Image.new('1', (W, H), 0)
     d = ImageDraw.Draw(img)
@@ -57,10 +55,10 @@ def maske(ln, lid, net):
                     d.polygon(pts, fill=0)
 
     for z in b.Zones():
-        if not z.GetIsRuleArea() and z.GetNetname() == net and z.IsOnLayer(lid):
+        if not z.GetIsRuleArea() and net in (None, z.GetNetname()) and z.IsOnLayer(lid):
             poly(z.GetFilledPolysList(lid))
     for t in b.GetTracks():
-        if t.GetNetname() != net:
+        if net not in (None, t.GetNetname()):
             continue
         if t.GetClass() == 'PCB_VIA':
             c, r = px(t.GetPosition()), mm(t.GetWidth(lid)) / 2 / FEIN
@@ -72,12 +70,18 @@ def maske(ln, lid, net):
                 d.ellipse([q[0] - w / 2, q[1] - w / 2, q[0] + w / 2, q[1] + w / 2], fill=1)
     for f in b.GetFootprints():
         for p in f.Pads():
-            if p.GetNetname() == net and p.IsOnLayer(lid):
+            if net in (None, p.GetNetname()) and p.IsOnLayer(lid):
                 ps = pcbnew.SHAPE_POLY_SET()
                 p.TransformShapeToPolygon(ps, lid, 0, 5000, pcbnew.ERROR_INSIDE)
                 poly(ps)
-    a = np.array(img, dtype=bool)
-    m = a.reshape(NY, DS, NX, DS).mean(axis=(1, 3)) >= 0.5
+    return np.array(img, dtype=bool)
+
+
+def maske(ln, lid, net):
+    """Kupfer des Netzes auf der Lage mit 0,2 mm Zellen (Zelle zählt ab halber Bedeckung)."""
+    if (ln, net) in _maske:
+        return _maske[(ln, net)]
+    m = kupfer_fein(lid, net).reshape(NY, DS, NX, DS).mean(axis=(1, 3)) >= 0.5
     _maske[(ln, net)] = m
     return m
 
@@ -242,6 +246,18 @@ class Modell:
         self.V, self.G = V, G
         return V, float(V @ (G @ V)), getrennt
 
+    def verlustkarte(self):
+        """Verlust je Zelle und Lage in W: jeder Widerstand gibt seinen Verlust je zur Hälfte an seine zwei Knoten."""
+        V = self.V
+        W = (sp.diags(self.G.diagonal()) - self.G).tocsr()
+        p = 0.5 * (V**2 * np.asarray(W.sum(axis=1)).ravel() - 2 * V * (W @ V) + W @ (V**2))
+        out = {}
+        for ln in self.layers:
+            m, k = np.zeros((NY, NX)), self.idx[ln] >= 0
+            m[k] = p[self.idx[ln][k]]
+            out[ln] = m
+        return out
+
     def stromdichte(self, ln):
         ind, g, V = self.idx[ln], self.t[ln] / RHO, self.V
         Vm = np.where(ind >= 0, V[np.clip(ind, 0, None)], np.nan)
@@ -257,11 +273,11 @@ class Modell:
         return J
 
 
-def main():
-    I0 = 50.0
+def abschnitte(I0):
+    """Die zehn Abschnitte des Hauptstrompfads: (Name, Netze, Quellen, Senken)."""
     Q = lambda refs, net, i: [(q, pad_zellen(q, net=net), ('F',), i) for q in refs]          # noqa: E731
     alle = ('F', 'I1', 'I2', 'B')
-    segs = [
+    return [
         ('A BATT_FUSED_P J1 -> RSH1.1', ['BATT_FUSED_P'], [('J1', stifte('J1'), ('F', 'B'), I0)], [('RSH1', pad_zellen('RSH1', ['1']), ('F',), -I0)]),
         ('B BATT_SENSED_P RSH1.4 -> Q1-3', ['BATT_SENSED_P'], [('RSH1', pad_zellen('RSH1', ['4']), ('F',), I0)], Q(['Q1', 'Q2', 'Q3'], 'BATT_SENSED_P', -I0 / 3)),
         ('C MAIN_COMMON Q1-3 -> Q4-6', ['MAIN_COMMON'], Q(['Q1', 'Q2', 'Q3'], 'MAIN_COMMON', I0 / 3), Q(['Q4', 'Q5', 'Q6'], 'MAIN_COMMON', -I0 / 3)),
@@ -274,8 +290,12 @@ def main():
         ('I BATT_N NT1.2,NT2.2 -> J2', ['BATT_N'], [('NT1', nt_streifen('NT1', '2'), alle, I0 / 2), ('NT2', nt_streifen('NT2', '2'), alle, I0 / 2)],
          [('J2', stifte('J2'), ('F', 'I2', 'B'), -I0)]),
     ]
+
+
+def main():
+    I0 = 50.0
     erg = []
-    for name, netze, quellen, senken in segs:
+    for name, netze, quellen, senken in abschnitte(I0):
         t0 = time.time()
         m = Modell(netze)
         strom, leer = {}, []

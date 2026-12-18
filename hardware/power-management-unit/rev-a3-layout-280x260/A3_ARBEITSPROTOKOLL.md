@@ -260,11 +260,11 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 |---|---|
 | A3-33 Rest | erledigt mit Schritt 5b (2026-12-18); die Regel ist aktiv |
 | A3-34 | erledigt mit Schritt 4b (2026-12-18) |
-| A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); Verluste neu gerechnet (4,69 W bei 50 A), die Erwärmung nicht |
+| A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); Verluste (4,69 W bei 50 A) und Erwärmung (Abschätzung) gerechnet |
 | A3-36 | entschieden am 2026-12-18: bleibt in A3 unverändert; eigenes Messnetz für Rev B vorgemerkt |
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
-| A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A); Erwärmung und die kleinen Abgänge fehlen |
+| A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A), Erwärmung abgeschätzt; die kleinen Abgänge fehlen |
 | A3-52 | als Entwurf erzeugt (2026-12-18, Abschnitt „Fertigungsdaten als Entwurf"); lesbarer Stromlaufplan fehlt |
 | A3-53 | übrige Unterlagen |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
@@ -448,3 +448,52 @@ Grenzen:
 - Nur die zehn Abschnitte der Gegenprüfung. Fahrantrieb, Lift, PC und Logik sind nicht gerechnet; Messwiderstände, MOSFETs, Klemmen und Lötstellen sind nicht enthalten.
 - Keine Erwärmungsrechnung. Die Verlustleistung je Abschnitt sagt noch nicht, wie warm die Platine wird.
 - Das Raster von 0,2 mm glättet Engstellen unter etwa 0,5 mm.
+
+## Erwärmung im Dauerbetrieb, Abschätzung (Rest von A3-31, Entscheidung E1; 2026-12-18)
+
+`werkzeuge/a3_erwaermung.py` (mit `/usr/bin/python3.12`), Ergebnis `nachweise/erwaermung_a3.json`. Die Platine ist dafür nicht geändert worden.
+
+Wärmequellen bei 50 A dauernd durch den ganzen Hauptpfad (je Arm 25 A):
+
+| Quelle | Verlust |
+|---|---|
+| Kupfer der zehn Abschnitte, auf die örtliche Temperatur umgerechnet (bei 20 °C: 4,69 W) | 5,1 W |
+| RSH1, RSH2 (0,5 mΩ) | 2 × 1,25 W |
+| Q1–Q6 (je 16,7 A, 1,7 mΩ bei 100 °C) | 6 × 0,47 W |
+| Q7–Q10 (je 25 A, 2,2 mΩ bei 100 °C) | 4 × 1,38 W |
+| **Summe** | **15,9 W** |
+
+Modell: vier Kupferlagen mit 1-mm-Zellen. Die Querleitung stammt aus dem 0,05-mm-Raster allen Kupfers (F 46 %, In1 90 %, In2 83 %, B 70 % bedeckt), zwischen den Lagen leiten das Basismaterial (0,3 W/(m·K)) und die Hülsen der 2306 metallisierten Bohrungen. Ober- und Unterseite geben Wärme mit einem festen Wert an ruhende Luft ab.
+
+Übertemperatur über der Umgebung und daraus die Temperatur:
+
+| Stelle | frei, 10 W/(m²·K), 25 °C | eingebaut, 5 W/(m²·K), 40 °C |
+|---|---|---|
+| RSH1, Kraftpads (wärmste Stelle) | 49 K → 74 °C | 70 K → 110 °C |
+| RSH2, Kraftpads | 44 K → 69 °C | 67 K → 107 °C |
+| Q7, Q8 | 43 K → 68 °C | 65 K → 105 °C |
+| Q9, Q10 | 38 K → 63 °C | 58 K → 98 °C |
+| Q1–Q6 | 28–31 K → 53–56 °C | 47–52 K → 87–92 °C |
+| Klemme J1 | 28 K → 53 °C | 48 K → 88 °C |
+| Klemmen J2–J6 | 9–19 K → 34–44 °C | 22–37 K → 62–77 °C |
+| Temperaturdiode Q11 | 28 K → 53 °C | 49 K → 89 °C |
+| Mittel der Platine | 11 K | 23 K |
+
+Kontrollen:
+- Selbsttest des Wärmelösers (`--selbsttest`) gegen drei Fälle mit bekannter Lösung: Schichtfolge, Kühlrippe, temperaturabhängiger Kupferverlust. Abweichung höchstens 4 · 10⁻⁶.
+- Wärmebilanz: zugeführte und abgegebene Leistung stimmen in allen Fällen auf 10⁻¹¹ W überein. Das Mittel passt zur Handrechnung P / (2 · h · Fläche) = 11 K und 23 K.
+- Die Kupferverluste je Abschnitt sind dieselben wie in `nachweise/stromverteilung_a3.json` (der Rechner wurde für die Verlustkarte umgebaut).
+- Die Art, das feine Raster zu 1-mm-Zellen zusammenzufassen, ändert wenig: ungünstig 49,3 K, günstig 47,9 K an RSH1.
+
+Was daraus folgt:
+- Die Übertemperatur wächst etwa mit dem Quadrat des Stroms: bei 35 A die Hälfte, bei 25 A ein Viertel.
+- Frei an der Luft bleibt die Platine bei 50 A Dauerstrom unter 75 °C. Eingebaut bei 40 °C sind es 110 °C an RSH1; das Basismaterial ist mit TG 150 bestellt, der Messwiderstand trägt 1,25 von 10 W Nennlast. Viel Reserve bleibt in diesem Fall nicht.
+- Die Temperaturdiode Q11 sitzt bei den Motion-MOSFETs und zeigt rund 21 K weniger als die wärmste Stelle (RSH1 liegt 140 mm entfernt). Eine Abschaltschwelle der Firmware muss diesen Abstand einrechnen.
+- Messpunkte für die Erprobung (V3): RSH1, Q7/Q8, J1 und Q11, bei gestuftem Strom.
+
+Grenzen:
+- Abschätzung, keine Messung. Der Wärmeübergang an die Luft ist angenommen; Einbaulage, Gehäuse und Luftstrom sind nicht bekannt.
+- Kabel und Klemmen sind nicht enthalten. Dicke Kabel führen Wärme ab, bringen bei 50 A aber auch eigene mit.
+- Die Bauteile geben ihre ganze Wärme über die Pads ab. Das Widerstandselement und die Sperrschichten sind wärmer als ihre Pads.
+- Nur der Hauptpfad. PC-, Lift- und 5-V-Zweig, Chopper und Logik fehlen; fließt ein Teil der 50 A dorthin, sinkt der Verlust in Q7–Q10 und RSH2.
+- Dauerzustand. Kurze Spitzen (150 A) sind nicht gerechnet.
