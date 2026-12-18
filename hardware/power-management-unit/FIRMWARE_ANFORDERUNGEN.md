@@ -115,10 +115,11 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
-| FW-80 | CAN mit 1 Mbit/s, klassisches CAN; die PMU ist ein Teilnehmer neben zwölf Gelenkantrieben. Kennungen und Nachrichteninhalt sind offen. | COM-001 |
+| FW-80 | CAN mit 1 Mbit/s, klassisches CAN; die PMU ist ein Teilnehmer neben zwölf Gelenkantrieben. Nachrichten, Kennungen und Abläufe: `contracts/hardware/pmu-can-interface.md` (Entwurf 2026-12-18). | COM-001 |
 | FW-81 | Service-Zugang über UART an J21. Erstes Aufspielen und Rückfallweg: in der Werkstatt bei ausgeschaltetem Roboter, ESP32 über externe 5 V an J11 versorgt; Anleitung offen (GP-21). | Stromlaufplan Seite 10, E12 |
-| FW-82 | Update im Betrieb: Die Firmware empfängt ein neues Programm von Linux (über CAN oder die Service-UART) und schreibt es in den zweiten Programmbereich. Voraussetzungen: Motion gesperrt und Arme abgelegt (FW-64), Linux bestätigt das Update. Vor dem Umschalten prüft die Firmware die Prüfsumme des Programms (keine Signatur, E13). | E12 (GP-21), E13 |
+| FW-82 | Update im Betrieb: Die Firmware empfängt ein neues Programm von Linux über CAN (Entscheidung 2026-12-18) und schreibt es in den zweiten Programmbereich. Voraussetzungen: Motion gesperrt und Arme abgelegt (FW-64), Linux bestätigt das Update. Vor dem Umschalten prüft die Firmware die Prüfsumme des Programms (keine Signatur, E13). | E12 (GP-21), E13 |
 | FW-83 | Neustart nach dem Update ohne Abschaltung: Die Firmware setzt `ESP_MAIN_HOLD`, friert den Ausgang mit der Haltefunktion des ESP32-S3 ein (`gpio_hold_en`) und startet neu. Das neue Programm konfiguriert den Ausgang wieder und löst danach die Haltefunktion. Bestätigt sich das neue Programm nicht innerhalb einer Frist, startet der ESP32 das vorherige Programm (Rückfall). Motion bleibt nach dem Neustart gesperrt (FW-60). | E12 (GP-21), SW-003 |
+| FW-84 | Parameter über CAN lesen und schreiben: Schreiben wirkt sofort und nur bis zum Neustart („ausprobieren“), Speichern übernimmt alle aktiven Werte, Rückkehr zum gespeicherten Satz oder zu den Startwerten. Grenzen und Regeln aus `contracts/hardware/pmu-parameters.yaml` prüft die PMU bei jedem Schreiben. Jede Änderung kommt mit altem und neuem Wert ins Protokoll. Schutzgrenzen sind auch bei laufenden Antrieben änderbar, außer der Schalter `protection_change_motion_off` ist gesetzt. | Entscheidung 2026-12-18 |
 
 ## 3. Was die Firmware über die Platine wissen muss
 
@@ -172,48 +173,24 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 - INA228: Shunt 0,5 mΩ, Bereich ±163,84 mV, also ±327,68 A.
 - Spannungsteiler der ADC-Eingänge: 1/23 mit Last.
-- Motion-Strom: rund 10,465 mV/A am ADC.
+- Motion-Strom: rund 10,465 mV/A am ADC (11,25 mV/A ohne den 100-kΩ-Widerstand R258 am ADC-Eingang; beide Angaben stimmen).
 - NTC-Fühler 10 kΩ, B = 3380; die Beta-Näherung ist bei hohen Temperaturen ungenau.
 
 ## 4. Startwerte der Parameter
 
-| Parameter | Startwert | Quelle | Stand |
-|---|---|---|---|
-| Strom: Warnung | über 45 A für 1 s | SW-001 | vorläufig |
-| Strom: Stopp | über 50 A für 2 s | SW-001 | vorläufig |
-| Strom: Ruhestromschwelle (FW-52) | offen | E3 | **zu messen:** Haltestrom von Armen, Fahrantrieb und Lift im Stillstand |
-| Strom: Prüfzeit Ruhestrom (FW-52) | 2 s | E3 | Vorschlag |
-| Spannung: Warnung (Stufe 1) | unter 33,5 V (3,35 V je Zelle) für 10 s, ohne Lasteinbruch | E11 | beschlossen als Startwert |
-| Spannung: zur Ladestation (Stufe 2) | unter 33,0 V (3,30 V je Zelle) für 5 s, ohne Lasteinbruch | E11 | beschlossen als Startwert |
-| Spannung: Herunterfahren (Stufe 3) | unter 31,5 V (3,15 V je Zelle) für 5 s, ohne Lasteinbruch | E2d, E11 | beschlossen als Startwert |
-| Spannung: Motion sperren bei Einbruch (FW-42) | gemessene Spannung unter 31,0 V für 20 ms | E11 | beschlossen als Startwert |
-| Ladezustand: zur Ladestation (FW-45) | unter 20 % | E11 | beschlossen als Startwert |
-| Überspannung: Warnung | über 43,5 V | CHOP-004 | vorläufig |
-| Überspannung: Motion stoppen | über 45,0 V | CHOP-004 | vorläufig |
-| Laden: Ladeschwelle | 0,3 A | E10 | Vorschlag für Pololu 5240 (132 mV/A, Nullpunkt 1,65 V) |
-| Laden: gültiger Signalbereich | 0,3–3,0 V | E10 | Vorschlag für Pololu 5240 |
-| Laden: Erkennungszeit | 0,5 s | E10 | Vorschlag |
-| Laden: Freigabezeit | 5 s | E10 | Vorschlag |
-| Höchstzeit für das Ablegen der Arme (FW-64) | 10 s | E4a | Vorschlag, am Prototyp messen |
-| Prüfschwelle Motion-Schalter (FW-65) | 3 V unter Akkuspannung | E4b | Vorschlag |
-| Prüfzeit Motion-Schalter (FW-65) | 5 s | E4b | **zu messen:** Entladung des Motion-Busses nach dem Sperren |
-| Frist Antriebe abschalten (FW-66) | 2 s | E4b | Vorschlag |
-| Lebenszeichen Linux | 100 ms, veraltet nach 500 ms | A16 | Vorschlag |
-| Frist Linux-Start | 120 s | A16 | Vorschlag |
-| Frist Herunterfahren | 90 s | A16 | Vorschlag |
-| Quellwiderstand Akku und Leitung | 60–100 mΩ (Annahme) | BERECHNUNGEN, Abschnitt 8 | am Prototyp messen |
+Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hardware/pmu-parameters.yaml` (Stand 2026-12-18); die Tabelle, die hier stand, ist dorthin übernommen. Prüfung: `python3 tools/contracts/check_pmu_parameters.py`. Noch zu messen: Ruhestrom im Stillstand (Startwert 12 A, höchstens 13 A), Akkukapazität, Entladung des Motion-Busses (FW-65), Quellwiderstand von Akku und Leitung.
 
 ## 5. Offene Punkte
 
 - Entladekurve und Kapazität des echten Akkus messen; danach die Startwerte der Stufen (FW-40, FW-42) und die Rückfahrschwelle (FW-45) abstimmen. Prüfen, ob die Reserve zwischen Stufe 2 und Stufe 3 für die längste Fahrt zur Station reicht.
 - Grenzwerte für die Chopper-Überwachung (FW-73).
-- Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Festlegen, woher die Firmware weiß, dass keine Bewegung angefordert ist (Lebenszeichen von Linux oder Status der Antriebe über CAN). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
+- Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Ob keine Bewegung angefordert ist, meldet Linux im Lebenszeichen (Kennzeichen MOTION_IDLE, Vertrag). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor Pololu 5240 bestätigt (E13); LED-Anzeige für „Laden" offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
 - Not-Halt als Ursache erkennen (FW-72): ab A3 über IO47 (E13); A2 sieht nur das gelöschte Latch.
 - Ab A3 meldet U5 nach dem Einschalten rund 0,25 s Unterspannung (Filter, E2d). Motion frühestens 0,5 s nach dem Start der 3,3-V-Versorgung freigeben.
-- CAN-Kennungen und Nachrichten (FW-80).
+- CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
 - Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
@@ -222,7 +199,7 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 
 | Datum | Änderung |
 |---|---|
-| 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. |
+| 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. FW-84, Startwerte nach `pmu-parameters.yaml`, CAN-Vertrag (Entwurf). |
 | 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |
 | 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |
 | 2026-12-06 | Angelegt mit dem Grundsatz „Software zuerst, Hardware als Rückfallebene“ (Quellen: `requirements.yaml`, Annahmen, Stromlaufplan, E2a, E2c, E2d). Ergänzt: E2e (FW-44), FW-34, E2f und E10 (FW-90 bis FW-94), E3 (FW-52), E4a (FW-64; FW-12, FW-91). |

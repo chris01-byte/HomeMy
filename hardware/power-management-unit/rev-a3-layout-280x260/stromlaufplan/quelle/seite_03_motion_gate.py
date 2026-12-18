@@ -209,7 +209,7 @@ def draw(p):
                     "Freigabe über MOTION_GATE_EN; FLT_I/FLT_T gehen an das Motion-Latch.\n"
                     "U5 zieht MOTION_FLT_N bei SYS < 29,3 V unabhängig auf Low, damit\n"
                     "auch diese Unterspannung gespeichert wird. Q11: Übertemperatur\n"
-                    "≈ 150 °C. IMON-Teiler R59–R61: ≈ 11,25 mV/A zum ADC.\n"
+                    "≈ 150 °C. IMON-Teiler R59–R61: 11,25 mV/A, am ADC mit R258 10,465 mV/A.\n"
                     "Neu in A3: C400/R400 verlängern die Einschaltrampe, D415 begrenzt die\n"
                     "Gate-Source-Spannung auf 15 V. R418 und C8 entkoppeln VS. C406 und der\n"
                     "Filter R416/C401 verzögern die beiden Unterspannungsabschaltungen.", 1.6, color="#333")

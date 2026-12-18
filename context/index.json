@@ -141,6 +141,24 @@
       "files": [
         "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md"
       ]
+    },
+    "pmu-can": {
+      "when": "CAN messages between Linux and the PMU: heartbeat, status, measurements, events, commands, parameter access, event log, firmware update over CAN",
+      "files": [
+        "contracts/hardware/pmu-can-interface.md"
+      ]
+    },
+    "pmu-parameters": {
+      "when": "PMU parameter table: ids, units, start values, limits, cross-parameter rules",
+      "files": [
+        "contracts/hardware/pmu-parameters.yaml"
+      ]
+    },
+    "pmu-events": {
+      "when": "PMU event codes, severities and how they are cleared",
+      "files": [
+        "contracts/hardware/pmu-events.yaml"
+      ]
     }
   }
 }

@@ -1,0 +1,126 @@
+# PMU-Einstellungen (Parameter). Teil des Vertrags contracts/hardware/pmu-can-interface.md.
+# Status: proposed (Entwurf zur Durchsicht durch den Projektinhaber), Stand 2026-12-18.
+#
+# Einzige Quelle für Kennung, Einheit, Startwert und Grenzen jedes Parameters. Die Firmware übernimmt die
+# Tabelle unverändert (erzeugter Programmteil), der Service-Dienst auf Linux liest dieselbe Datei.
+# Prüfen und Prüfsumme berechnen:  python3 tools/contracts/check_pmu_parameters.py
+#
+# Felder: id (16 bit), name (Kennung im Code), bezeichnung (Anzeige auf der Service-Seite), einheit,
+# klasse, start (Startwert), min, max, typ (s32, falls nicht angegeben), zugriff (rw, falls nicht angegeben),
+# quelle (Anforderung oder Entscheidung), hw = [Grenze, Abstand, Seite, Beschreibung]:
+#   Seite "ueber": min >= Grenze + Abstand;  Seite "unter": max <= Grenze - Abstand  (FW-03).
+# Alle Werte sind ganze Zahlen in der genannten Einheit; dC = 0,1 °C.
+
+schema: 1
+
+klassen:
+  info: nur lesen (Angaben der PMU)
+  schutz: Schutzgrenze. Die Service-Seite fragt vor dem Ändern nach. Änderbar auch bei laufenden Antrieben (Entscheidung 2026-12-18), außer protection_change_motion_off = 1.
+  betrieb: Zeiten und Abläufe
+  kalibrierung: Abgleich von Messwerten
+  anzeige: LED-Streifen
+  kommunikation: CAN-Takte
+
+# Gelten für die Startwerte und werden von der PMU bei jedem Schreiben gegen die aktiven Werte geprüft.
+regeln:
+  - uv_warn_mv > uv_dock_mv
+  - uv_dock_mv > uv_shutdown_mv
+  - uv_shutdown_mv >= dip_stop_mv
+  - ov_warn_mv < ov_stop_mv
+  - ov_no_chopper_stop_mv <= ov_stop_mv
+  - i_warn_ma <= i_stop_ma
+  - t_warn_dc < t_stop_dc
+  - t_stop_dc < t_shutdown_dc
+  - hall_valid_min_mv < hall_zero_mv
+  - hall_zero_mv < hall_valid_max_mv
+  - arms_park_max_ms < shutdown_timeout_s * 1000
+
+parameter:
+  # --- Angaben der PMU (nur lesen)
+  - {id: 0x0001, name: firmware_version, bezeichnung: "Firmware-Version (Haupt·65536 + Neben·256 + Stand)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
+  - {id: 0x0002, name: param_table_crc32, bezeichnung: "Prüfsumme dieser Tabelle (CRC-32)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
+  - {id: 0x0003, name: param_set_revision, bezeichnung: "Zähler gespeicherter Parametersätze", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
+  - {id: 0x0004, name: protocol_version, bezeichnung: "Protokollversion (Haupt·256 + Neben)", einheit: "-", klasse: info, zugriff: ro, start: 256, min: 0, max: 65535, quelle: Vertrag}
+  - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A3 = 0x4133)", einheit: "-", klasse: info, zugriff: ro, start: 0x4133, min: 0, max: 65535, quelle: Vertrag}
+  - {id: 0x0006, name: uptime_s, bezeichnung: "Zeit seit dem Start", einheit: s, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
+  - {id: 0x0007, name: can_error_count, bezeichnung: "CAN-Fehler seit dem Start", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
+
+  # --- Unterspannung und Ladezustand (FW-40 bis FW-45)
+  - {id: 0x0101, name: uv_warn_mv, bezeichnung: "Unterspannung Stufe 1: Warnung", einheit: mV, klasse: schutz, start: 33500, min: 31000, max: 38000, quelle: "FW-40, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz, plus Messfehler"]}
+  - {id: 0x0102, name: uv_warn_delay_ms, bezeichnung: "Stufe 1: Verzögerung", einheit: ms, klasse: betrieb, start: 10000, min: 100, max: 600000, quelle: "FW-40, E11"}
+  - {id: 0x0103, name: uv_dock_mv, bezeichnung: "Unterspannung Stufe 2: zur Ladestation", einheit: mV, klasse: schutz, start: 33000, min: 31000, max: 38000, quelle: "FW-40, E11", hw: [30700, 200, ueber, "wie Stufe 1"]}
+  - {id: 0x0104, name: uv_dock_delay_ms, bezeichnung: "Stufe 2: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 600000, quelle: "FW-40, E11"}
+  - {id: 0x0105, name: uv_shutdown_mv, bezeichnung: "Unterspannung Stufe 3: Herunterfahren", einheit: mV, klasse: schutz, start: 31500, min: 31000, max: 38000, quelle: "FW-40, E2d, E11", hw: [30700, 200, ueber, "wie Stufe 1"]}
+  - {id: 0x0106, name: uv_shutdown_delay_ms, bezeichnung: "Stufe 3: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 60000, quelle: "FW-40, E11"}
+  - {id: 0x0107, name: dip_stop_mv, bezeichnung: "Spannungseinbruch: Antriebe sperren unter", einheit: mV, klasse: schutz, start: 31000, min: 31000, max: 34000, quelle: "FW-42, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz"]}
+  - {id: 0x0108, name: dip_stop_delay_ms, bezeichnung: "Spannungseinbruch: Verzögerung", einheit: ms, klasse: schutz, start: 20, min: 5, max: 50, quelle: FW-42, hw: [100, 50, unter, "Filter der Unterspannungs-Latch, kürzeste Zeit 0,1 s"]}
+  - {id: 0x0109, name: source_resistance_mohm, bezeichnung: "Innenwiderstand Akku und Leitung", einheit: mOhm, klasse: kalibrierung, start: 80, min: 20, max: 300, quelle: FW-43}
+  - {id: 0x010A, name: soc_dock_permille, bezeichnung: "Ladezustand: zur Ladestation unter", einheit: "0,1 %", klasse: betrieb, start: 200, min: 50, max: 500, quelle: "FW-45, E11"}
+  - {id: 0x010B, name: battery_capacity_mah, bezeichnung: "Akkukapazität (0 = nicht eingelernt)", einheit: mAh, klasse: kalibrierung, start: 0, min: 0, max: 200000, quelle: FW-45}
+
+  # --- Überspannung (FW-44, FW-74)
+  - {id: 0x0110, name: ov_warn_mv, bezeichnung: "Überspannung: Warnung", einheit: mV, klasse: schutz, start: 43500, min: 42000, max: 45500, quelle: CHOP-004}
+  - {id: 0x0111, name: ov_stop_mv, bezeichnung: "Überspannung: Antriebe stoppen", einheit: mV, klasse: schutz, start: 45000, min: 43500, max: 45500, quelle: "FW-44, CHOP-004", hw: [45700, 200, unter, "Motion-Stopp des Chopper-Komparators, untere Toleranz"]}
+  - {id: 0x0112, name: ov_stop_delay_ms, bezeichnung: "Überspannung: Verzögerung", einheit: ms, klasse: schutz, start: 10, min: 0, max: 100, quelle: FW-44}
+  - {id: 0x0113, name: ov_no_chopper_stop_mv, bezeichnung: "Ohne Chopper-Bereitmeldung sofort sperren über", einheit: mV, klasse: schutz, start: 43500, min: 42500, max: 45500, quelle: "FW-74, E13"}
+
+  # --- Strom (FW-50 bis FW-52)
+  - {id: 0x0201, name: i_warn_ma, bezeichnung: "Akkustrom: Warnung über", einheit: mA, klasse: schutz, start: 45000, min: 5000, max: 56000, quelle: "FW-50, SW-001", hw: [57000, 1000, unter, "Überstrom Motion-Gate, untere Toleranz"]}
+  - {id: 0x0202, name: i_warn_delay_ms, bezeichnung: "Akkustrom Warnung: Verzögerung", einheit: ms, klasse: betrieb, start: 1000, min: 100, max: 10000, quelle: FW-50}
+  - {id: 0x0203, name: i_stop_ma, bezeichnung: "Akkustrom: Stopp über", einheit: mA, klasse: schutz, start: 50000, min: 5000, max: 56000, quelle: "FW-50, FW-51, SW-001", hw: [57000, 1000, unter, "Überstrom Motion-Gate, untere Toleranz"]}
+  - {id: 0x0204, name: i_stop_delay_ms, bezeichnung: "Akkustrom Stopp: Verzögerung", einheit: ms, klasse: schutz, start: 2000, min: 100, max: 10000, quelle: FW-50}
+  - {id: 0x0205, name: idle_current_ma, bezeichnung: "Ruhestrom im Stillstand: Fehler über", einheit: mA, klasse: schutz, start: 12000, min: 1000, max: 13000, quelle: "FW-52, E3", hw: [13000, 0, unter, "Belastbarkeit der dünnsten Abgangsleitung (Lift-Wandler, 1,0 mm²)"]}
+  - {id: 0x0206, name: idle_check_ms, bezeichnung: "Ruhestrom: Prüfzeit", einheit: ms, klasse: betrieb, start: 2000, min: 500, max: 10000, quelle: FW-52}
+
+  # --- Temperatur (Entscheidung 2026-12-18), gemessen an TH20/TH21, es zählt der höhere Wert
+  - {id: 0x0301, name: t_warn_dc, bezeichnung: "Platinentemperatur: Warnung", einheit: dC, klasse: schutz, start: 600, min: 400, max: 800, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
+  - {id: 0x0302, name: t_stop_dc, bezeichnung: "Platinentemperatur: Antriebe geordnet stoppen", einheit: dC, klasse: schutz, start: 700, min: 450, max: 850, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
+  - {id: 0x0303, name: t_shutdown_dc, bezeichnung: "Platinentemperatur: Herunterfahren", einheit: dC, klasse: schutz, start: 800, min: 500, max: 860, quelle: "ENTSCHEIDUNGEN 2026-12-18", hw: [1100, 240, unter, "wärmste Stelle höchstens 110 °C (Annahme: 20 K unter Tg 130), NTC bis 24 K kühler"]}
+  - {id: 0x0304, name: t_hysteresis_dc, bezeichnung: "Temperatur: Rückschaltabstand", einheit: dC, klasse: betrieb, start: 50, min: 20, max: 150, quelle: Vertrag}
+  - {id: 0x0305, name: t_delay_ms, bezeichnung: "Temperatur: Verzögerung", einheit: ms, klasse: betrieb, start: 2000, min: 100, max: 30000, quelle: Vertrag}
+  - {id: 0x0306, name: t_chop_warn_dc, bezeichnung: "Bremswiderstand (J15): Warnung über", einheit: dC, klasse: betrieb, start: 1000, min: 400, max: 2000, quelle: "FW-73, vorläufig"}
+  - {id: 0x0307, name: chop_warn_duty_permille, bezeichnung: "Chopper-Einschaltdauer: Warnung über (0 = aus)", einheit: "0,1 %", klasse: betrieb, start: 0, min: 0, max: 1000, quelle: "FW-73, Grenzwert offen"}
+
+  # --- Abläufe, Lebenszeichen, Freigabe (FW-12 bis FW-21, FW-60 bis FW-66)
+  - {id: 0x0401, name: heartbeat_stale_ms, bezeichnung: "Lebenszeichen Linux veraltet nach", einheit: ms, klasse: schutz, start: 500, min: 200, max: 1000, quelle: "FW-21, A16", hw: [1360, 360, unter, "Hardware-Watchdog, kürzeste Zeit 1,36 s"]}
+  - {id: 0x0402, name: linux_start_timeout_s, bezeichnung: "Frist für den Linux-Start", einheit: s, klasse: betrieb, start: 120, min: 30, max: 600, quelle: "FW-13, A16"}
+  - {id: 0x0403, name: shutdown_timeout_s, bezeichnung: "Frist für das Herunterfahren", einheit: s, klasse: betrieb, start: 90, min: 10, max: 300, quelle: "FW-12, A16"}
+  - {id: 0x0404, name: poweroff_after_ready_ms, bezeichnung: "Nachlauf nach „Linux fährt aus“", einheit: ms, klasse: betrieb, start: 10000, min: 1000, max: 60000, quelle: Vertrag}
+  - {id: 0x0405, name: arms_park_max_ms, bezeichnung: "Höchstzeit für das Ablegen der Arme", einheit: ms, klasse: betrieb, start: 10000, min: 1000, max: 30000, quelle: "FW-64, E4a"}
+  - {id: 0x0406, name: switch_check_drop_mv, bezeichnung: "Prüfung Motion-Schalter: Abfall mindestens", einheit: mV, klasse: schutz, start: 3000, min: 1000, max: 10000, quelle: "FW-65, E4b", hw: [800, 200, ueber, "Durchlassspannung der Dioden in Q9/Q10"]}
+  - {id: 0x0407, name: switch_check_time_ms, bezeichnung: "Prüfung Motion-Schalter: Prüfzeit", einheit: ms, klasse: betrieb, start: 5000, min: 500, max: 30000, quelle: "FW-65, E4b"}
+  - {id: 0x0408, name: drives_off_timeout_ms, bezeichnung: "Frist: Antriebe über CAN abgeschaltet", einheit: ms, klasse: betrieb, start: 2000, min: 500, max: 10000, quelle: "FW-66, E4b"}
+  - {id: 0x0409, name: motion_start_delay_ms, bezeichnung: "Freigabe frühestens nach dem Start", einheit: ms, klasse: schutz, start: 500, min: 500, max: 5000, quelle: "A3, U5-Filter", hw: [250, 250, ueber, "Unterspannungsmeldung von U5 nach dem Start, rund 0,25 s"]}
+  - {id: 0x040A, name: ramp_timeout_ms, bezeichnung: "Frist für das Hochlaufen des Motion-Busses", einheit: ms, klasse: betrieb, start: 500, min: 100, max: 2000, quelle: "FW-63, E2a"}
+  - {id: 0x040B, name: idle_poweroff_min, bezeichnung: "Abschalten bei Nichtgebrauch nach (0 = nie)", einheit: min, klasse: betrieb, start: 0, min: 0, max: 1440, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
+  - {id: 0x040C, name: protection_change_motion_off, bezeichnung: "Schutzgrenzen nur bei gesperrten Antrieben ändern", einheit: "0/1", klasse: betrieb, typ: bool, start: 0, min: 0, max: 1, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
+
+  # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240)
+  - {id: 0x0501, name: charge_threshold_ma, bezeichnung: "Ladeerkennung: Strom über", einheit: mA, klasse: betrieb, start: 300, min: 100, max: 5000, quelle: "FW-90, E10"}
+  - {id: 0x0502, name: charge_detect_ms, bezeichnung: "Ladeerkennung: Erkennungszeit", einheit: ms, klasse: betrieb, start: 500, min: 100, max: 10000, quelle: "FW-90, E10"}
+  - {id: 0x0503, name: charge_release_ms, bezeichnung: "Ladeerkennung: Freigabezeit", einheit: ms, klasse: betrieb, start: 5000, min: 1000, max: 60000, quelle: "FW-92, E10"}
+  - {id: 0x0504, name: hall_valid_min_mv, bezeichnung: "Hall-Sensor: gültig ab", einheit: mV, klasse: schutz, start: 300, min: 100, max: 1600, quelle: "FW-93, E10"}
+  - {id: 0x0505, name: hall_valid_max_mv, bezeichnung: "Hall-Sensor: gültig bis", einheit: mV, klasse: schutz, start: 3000, min: 1700, max: 3200, quelle: "FW-93, E10"}
+  - {id: 0x0506, name: hall_zero_mv, bezeichnung: "Hall-Sensor: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 1650, min: 1500, max: 1800, quelle: FW-93}
+  - {id: 0x0507, name: hall_sensitivity_uv_per_a, bezeichnung: "Hall-Sensor: Empfindlichkeit", einheit: µV/A, klasse: kalibrierung, start: 132000, min: 50000, max: 400000, quelle: "E10, Pololu 5240"}
+
+  # --- Kalibrierung der Messwerte (FW-32, FW-34)
+  - {id: 0x0601, name: sys_adc_gain_ppm, bezeichnung: "Systembus: Verstärkung", einheit: ppm, klasse: kalibrierung, start: 1000000, min: 950000, max: 1050000, quelle: FW-34}
+  - {id: 0x0602, name: sys_adc_offset_mv, bezeichnung: "Systembus: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 0, min: -1000, max: 1000, quelle: FW-34}
+  - {id: 0x0603, name: motion_adc_gain_ppm, bezeichnung: "Motion-Bus: Verstärkung", einheit: ppm, klasse: kalibrierung, start: 1000000, min: 950000, max: 1050000, quelle: FW-34}
+  - {id: 0x0604, name: motion_adc_offset_mv, bezeichnung: "Motion-Bus: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 0, min: -1000, max: 1000, quelle: FW-34}
+  - {id: 0x0605, name: imon_uv_per_a, bezeichnung: "Motion-Strom: Empfindlichkeit am ADC", einheit: µV/A, klasse: kalibrierung, start: 10465, min: 8000, max: 13000, quelle: "FW-31; 11,25 mV/A ohne Last, mit R258 10,465 mV/A"}
+  - {id: 0x0606, name: imon_offset_mv, bezeichnung: "Motion-Strom: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 0, min: -200, max: 200, quelle: FW-32}
+  - {id: 0x0607, name: ntc_beta_k, bezeichnung: "NTC: B-Wert", einheit: K, klasse: kalibrierung, start: 3380, min: 3000, max: 4500, quelle: "Abschnitt 3.3"}
+  - {id: 0x0608, name: ntc_r25_ohm, bezeichnung: "NTC: Widerstand bei 25 °C", einheit: Ohm, klasse: kalibrierung, start: 10000, min: 9000, max: 11000, quelle: "Abschnitt 3.3"}
+  - {id: 0x0609, name: shunt_main_uohm, bezeichnung: "Hauptshunt RSH1", einheit: µOhm, klasse: kalibrierung, start: 500, min: 450, max: 550, quelle: "Abschnitt 3.3"}
+
+  # --- LED-Streifen
+  - {id: 0x0701, name: led_brightness_pct, bezeichnung: "LED-Helligkeit", einheit: "%", klasse: anzeige, start: 40, min: 5, max: 100, quelle: CTRL-004}
+  - {id: 0x0702, name: led_count, bezeichnung: "Anzahl LEDs (an den Streifen anpassen)", einheit: "-", klasse: anzeige, start: 60, min: 1, max: 300, quelle: CTRL-004}
+
+  # --- Kommunikation
+  - {id: 0x0801, name: status_period_ms, bezeichnung: "Takt der Statusmeldung", einheit: ms, klasse: kommunikation, start: 100, min: 50, max: 500, quelle: Vertrag}
+  - {id: 0x0802, name: meas_period_ms, bezeichnung: "Takt der Messwerte", einheit: ms, klasse: kommunikation, start: 100, min: 50, max: 1000, quelle: Vertrag}
+  - {id: 0x0803, name: isotp_stmin_ms, bezeichnung: "Mindestabstand der Blockrahmen (Bus-Last bei Update)", einheit: ms, klasse: kommunikation, start: 1, min: 1, max: 20, quelle: Vertrag}
+  - {id: 0x0804, name: update_confirm_s, bezeichnung: "Frist für die Bestätigung neuer Firmware", einheit: s, klasse: kommunikation, start: 120, min: 30, max: 600, quelle: "FW-83, Vertrag"}

@@ -656,3 +656,7 @@ Die Angaben für den Fertiger im Bestellpaket folgen jetzt dieser Unterlage. `ma
 **Abwägung, die der Entscheidung zugrunde lag:** Tg 125–135 °C entspricht der Qualifikation der Klemmen; die Abschätzung der Erwärmung ergibt im ungünstigen Fall 110 °C an RSH1, das liegt dann nahe an der Materialgrenze. Ein Material mit TG 150 oder mehr hat mehr Wärmereserve, das Einpressen wäre aber vom Hersteller nicht abgedeckt und vorab an Probestücken zu prüfen.
 
 Nicht geprüft: Lieferbarkeit der Teilenummern, Annahme der Daten durch einen Fertiger, Drehlagen in der Vorschau eines Bestückers.
+
+## Faktor des Motion-Stroms geklärt (2026-12-18)
+
+Zum Abschnitt „Lesbarer Stromlaufplan“: Beide Zahlen stimmen. Der IMON-Strom fließt in R59 (10 kΩ) und den Teiler R60/R61 (20 kΩ/10 kΩ); das ergibt 2,5 kΩ, also 11,25 mV/A ohne Last. Am ADC liegt zusätzlich R258 (100 kΩ, Seite 11) parallel zu R61; dann sind es 2,326 kΩ, also 10,465 mV/A (Werte aus der Netzliste nachgerechnet). Für die Firmware gilt 10,465 mV/A (Parameter `imon_uv_per_a`). Der Text auf Seite 3 ist berichtigt, der Plan neu gebaut und geprüft (0 Fehler).
