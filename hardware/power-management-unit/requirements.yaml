@@ -228,11 +228,12 @@ brake_chopper:
     populated_branch_fuse: false
   CHOP-002:
     status: REV_A_ASSUMPTION
-    resistor_configuration: two_10_ohm_100w_in_parallel
-    effective_resistance_ohm: 5.0
+    # 2026-12-18: owner decision CH-01, two 8.2 ohm instead of two 10 ohm (reserve above the 8.6 A regeneration limit).
+    resistor_configuration: two_8r2_ohm_100w_in_parallel
+    effective_resistance_ohm: 4.1
     target_documented_bank_pulse_energy_j_min: 500
-    current_at_43v_a: 8.6
-    instantaneous_power_at_43v_w: 369.8
+    current_at_43v_a: 10.5
+    instantaneous_power_at_43v_w: 451.0
     mounting: external_metal_chassis_heat_spreader
     rev_b_required_evidence:
       - measured_regenerative_energy

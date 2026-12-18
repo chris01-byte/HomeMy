@@ -259,7 +259,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | Punkt | Was fehlt |
 |---|---|
 | A3-33 Rest | sieben Pads von Hand (Liste in Schritt 5a); danach Regel in die `.kicad_dru` und Flächen neu füllen und speichern |
-| A3-34 | Lage der sechs Pastenfenster der MOSFETs gegen Nexperia Fig. 19 prüfen |
+| A3-34 | erledigt mit Schritt 4b (2026-12-18) |
 | A3-31 Rest | Vias an den Shunt-Kraftpads und FET-Fahnen; Verluste neu rechnen |
 | A3-36 | Fernfühl-Leitungen Q11 als Paar |
 | A3-42 | Platz für Halter oder Kleber an C312, C313, D63 |
@@ -267,6 +267,33 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-52 | Fertigungsdaten und Stückliste, darin die Vorgabe „Vias in den Masseflächen von U3 und U4 von der Rückseite verschlossen" |
 | A3-53 | übrige Unterlagen |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
-| Druck J1/J2 | Kabelschuh-Richtung ist nicht festgelegt |
+| Druck J1/J2 | erledigt mit Schritt 4b (2026-12-18) |
 
 Freigaben: unverändert keine (`release-status.json`).
+
+## Schritt 4b – MOSFET-Footprint nach Nexperia Fig. 19, Kabelrichtung (A3-34, A3-40; 2026-12-18)
+
+Der Projektinhaber hat die Zeichnung „Fig. 19, Reflow soldering footprint for CCPAK1212 (SOT8000A)", Ausgabe 24-08-26, als Bild übermittelt (liegt nicht im Repository). Damit ist der offene Punkt aus Schritt 4a geschlossen. Skript: `werkzeuge/a3_schritt4_layout.py`, Teile `paste_lage`, `ccpak_land`, `kabelrichtung`. Platine und Projektbibliothek sind gleich geändert.
+
+| Maß aus Fig. 19 | Zeichnung | Platine vorher | Platine jetzt |
+|---|---|---|---|
+| Pastenfenster Kühlfläche | 6 × 3,16 × 3,10 mm, Abstand 0,26 mm, Rand 0,40 mm | Abstand 0,33/0,35 mm (von mir gleichmäßig verteilt) | wie Zeichnung: Mitten x 0 und ±3,42 mm, y ±1,68 mm |
+| Pastenfenster Anschlüsse | 1,15 × 1,5 mm | wie Zeichnung (seit Schritt 4a) | unverändert |
+| Lötfläche Anschlüsse | 1,30 × 1,65 mm, Raster 2,0 mm | 1,20 × 1,90 mm, Mitte ±5,65 mm | 1,30 × 1,65 mm, Mitte ±5,675 mm |
+| Abstand Anschlussfläche zur Kühlfläche | 1,22 mm | 1,075 mm | 1,22 mm |
+| Lötfläche Kühlfläche | 10,8 × 7,26 mm | 10,8 × 7,25 mm | 10,8 × 7,26 mm |
+| Schablone | 0,15 mm | – | Vorgabe für die Bestellunterlagen (A3-52) |
+
+- Die Anschlussflächen waren nicht Teil der Änderungsliste; ich habe sie mit angeglichen, weil die Zeichnung jetzt vorliegt und das Werk die MOSFETs bestückt. Rückfallweg: Commit dieses Schritts zurücknehmen. Die Abweichung aus der Footprint-Prüfung vom 2026-11-16 (F4) ist damit behoben.
+- Nicht angeglichen: Die Zeichnung öffnet den Lötstopp um 0,075 mm je Seite; die Platine arbeitet durchgehend mit 0 mm, der Fertiger setzt sein eigenes Maß.
+- Das Via `MAIN_DGATE` am Gate von Q6 stand nach dem Verbreitern der Fläche wieder unter 0,4 mm und wurde um 0,15 mm nachgerückt (`a3_schritt5_hv.py vias`).
+- **Kabelrichtung:** An J1 und J2 steht je ein Pfeil nach links mit dem Schriftzug „KABEL" (y 44 und y 106), über dem Plus- und dem Minuszeichen. Entscheidung des Projektinhabers: Die Akkukabel führen nach außen zum linken Platinenrand. Im Bild kontrolliert.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-18-schritt4b-ccpak-nach-nexperia-kabelrichtung`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `f4222cf30b53975b6bd40ac66d4eb5e377f3945b6d990f1065a4ffcef84a7177`. Zwischenstand vor dem Aufdruck mit demselben Ergebnis (Hash `c1d6cb40…`), Probe auf einer Kopie ebenso (Hash `1f72b2d1…`). Probelauf der 42-V-Regel: weiter 18 Meldungen an den bekannten Stellen.
+
+Entscheidungen des Projektinhabers vom 2026-12-18 (eingetragen in `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md`):
+- Die Ausnahme der 42-V-Regel gilt je Feinraster-IC auch für Anschlussbahnen und Vias im Gehäuseumriss (Nachtrag zu F8).
+- Akkukabel nach außen zum linken Platinenrand (Nachtrag zu E6).
+- Widerstandsbank 2 × 8,2 Ω (CH-01; `requirements.yaml`, CHOP-002 angepasst).
+
+Nicht belegt: Lötergebnis in der Praxis.

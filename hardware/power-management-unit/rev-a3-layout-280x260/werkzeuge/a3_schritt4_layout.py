@@ -8,10 +8,17 @@ Teile (jeder Teil wird genau einmal angewandt, in dieser Reihenfolge):
                  Anschlüssen (Nexperia), U1 vier Fenster auf der Mittelfläche (TI RGE0024T). Platine und Projektbibliothek.
   efuse   A3-34  U3/U4: das Via in der Massefläche als von der Rückseite verschlossen gekennzeichnet (Fertigungsvorgabe)
   u12     A3-34  Kühlfläche an der Ausgangsfahne von U12 (V3V3) mit Vias in die 3,3-V-Innenlage
+  paste_lage  A3-34  Lage der sechs Pastenfenster der MOSFETs nach Nexperia Fig. 19 (Abstand 0,26 mm, Rand 0,40 mm)
+  ccpak_land  A3-34  Anschlussflächen der MOSFETs auf das Herstellermaß (1,30 x 1,65 mm, Mitte +-5,675 mm; Kühlfläche
+                     10,8 x 7,26 mm)
+  kabelrichtung  A3-40  Aufdruck an J1 und J2: Die Akkukabel führen nach außen zum linken Platinenrand
+                     (Entscheidung des Projektinhabers vom 2026-12-18)
 
 Was nicht gelingt, steht am Ende unter OFFEN.
 """
+import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -129,7 +136,93 @@ def u12():
     P.log.append(f'U12: Kühlfläche V3V3 auf F, {len(ok)} Vias 0,6/0,3 mm in die 3,3-V-Innenlage')
 
 
-ALLE = {'paste': paste, 'efuse': efuse, 'u12': u12}
+# Nexperia PSMN1R0-100ASF, Fig. 19 "Reflow soldering footprint for CCPAK1212 (SOT8000A)", Ausgabe 24-08-26,
+# vom Projektinhaber am 2026-12-18 als Bild übermittelt: Fenster 3,16 (3x) x 3,10 (2x), Abstand 0,26 mm (2x und
+# zwischen den Reihen), Lötfläche 10,8 x 7,26 mm; Anschlüsse Lötfläche 1,30 x 1,65 mm, Paste 1,15 x 1,5 mm,
+# Raster 2,0 mm, Abstand Anschlussfläche zur Kühlfläche 1,22 mm; Schablone 0,15 mm.
+F19_X = [round(i * (3.16 + 0.26), 3) for i in (-1, 0, 1)]         # -3,42 / 0 / 3,42
+F19_Y = [round(s * (3.10 + 0.26) / 2, 3) for s in (-1, 1)]        # -1,68 / 1,68
+F19_LAND = (1.30, 1.65, round(7.26 / 2 + 1.22 + 1.65 / 2, 3))     # Breite, Länge, Mitte 5,675
+F19_BASIS = (10.8, 7.26)
+
+
+def paste_lage():
+    alt_x = {x: n for x, n in zip(CC_X, F19_X)}
+    alt_y = {y: n for y, n in zip(CC_Y, F19_Y)}
+    n = 0
+    for r in [f'Q{i}' for i in range(1, 11)]:
+        fp = P.fp(r)
+        for q in fp.Pads():
+            if q.GetNumber() != '' or abs(mm(q.GetSize().x) - CC_FENSTER[0]) > 1e-6:
+                continue
+            rel = q.GetFPRelativePosition()
+            x, y = round(mm(rel.x), 3), round(mm(rel.y), 3)
+            if x not in alt_x or y not in alt_y:
+                raise SystemExit(f'{r}: Fenster bei ({x}, {y}) nicht erwartet')
+            q.SetFPRelativePosition(pcbnew.VECTOR2I(MM(alt_x[x]), MM(alt_y[y])))
+            n += 1
+    if n != 60:
+        raise SystemExit(f'{n} Fenster statt 60')
+    ers = []
+    for x in CC_X:
+        for y in CC_Y:
+            ers.append((re.escape(f'(at {x:g} {y:g}) (size {CC_FENSTER[0]:g} {CC_FENSTER[1]:g})'),
+                        f'(at {alt_x[x]:g} {alt_y[y]:g}) (size {CC_FENSTER[0]:g} {CC_FENSTER[1]:g})', 1))
+    s3._bib('PMU_RevA', 'CCPAK1212_SOT8000A', ers)
+    rand_x = (F19_BASIS[0] - 3 * CC_FENSTER[0] - 2 * 0.26) / 2
+    P.log.append(f'Q1–Q10: 60 Pastenfenster auf die Lage nach Nexperia Fig. 19 gesetzt: Mitten x {F19_X}, y {F19_Y} '
+                 f'(vorher x {CC_X}, y {CC_Y}); Abstand 0,26 mm, Rand {rand_x:.2f} mm')
+
+
+def ccpak_land():
+    w, l, m = F19_LAND
+    n = 0
+    for r in [f'Q{i}' for i in range(1, 11)]:
+        fp = P.fp(r)
+        for q in fp.Pads():
+            if q.GetNumber() in [str(i) for i in range(1, 13)]:
+                rel = q.GetFPRelativePosition()
+                x, y = round(mm(rel.x), 3), round(mm(rel.y), 3)
+                if abs(abs(y) - 5.65) > 1e-6 or abs(mm(q.GetSize().x) - 1.2) > 1e-6:
+                    raise SystemExit(f'{r}.{q.GetNumber()}: unerwartete Lage oder Größe')
+                q.SetSize(pcbnew.F_Cu, pcbnew.VECTOR2I(MM(w), MM(l)))
+                q.SetFPRelativePosition(pcbnew.VECTOR2I(MM(x), MM(math.copysign(m, y))))
+                n += 1
+            elif q.GetNumber() == '13':
+                q.SetSize(pcbnew.F_Cu, pcbnew.VECTOR2I(MM(F19_BASIS[0]), MM(F19_BASIS[1])))
+    if n != 120:
+        raise SystemExit(f'{n} Anschlussflächen statt 120')
+    s3._bib('PMU_RevA', 'CCPAK1212_SOT8000A', [
+        (r'\(at (-?\d+) (-?)5\.65\) \(size 1\.2 1\.9\)', rf'(at \1 \g<2>{m:g}) (size {w:g} {l:g})', 12),
+        (r'\(size 10\.8 7\.25\)', f'(size {F19_BASIS[0]:g} {F19_BASIS[1]:g})', 1)])
+    P.log.append(f'Q1–Q10: 120 Anschlussflächen 1,2 x 1,9 mm (Mitte +-5,65) -> {w} x {l} mm (Mitte +-{m}); '
+                 f'Kühlfläche 10,8 x 7,25 -> {F19_BASIS[0]} x {F19_BASIS[1]} mm; Abstand zur Kühlfläche 1,075 -> 1,22 mm')
+
+
+def kabelrichtung():
+    daten = s3._druck_daten()
+    for ref in ('J1', 'J2'):
+        c = P.fp(ref).GetPosition()
+        ok = None
+        for dy in (-6.0, -6.5, -7.0, -7.5, -8.0, -5.5, 6.5, 7.0, 7.5, 8.0):
+            y = round(mm(c.y) + dy, 2)
+            pfeil = [(4.0 + 0.5 * i, y) for i in range(19)] + [(4.8, y - 0.6), (5.5, y - 1.0), (4.8, y + 0.6), (5.5, y + 1.0)]
+            schrift = [(5.0 + 0.5 * i, y - 2.4 + 0.5 * j) for i in range(15) for j in range(3)]
+            if all(s3._druck_frei(x, yy, 0.3, daten) for x, yy in pfeil + schrift):
+                ok = y
+                break
+        if ok is None:
+            OFFEN.append(f'{ref}: kein freier Platz für den Aufdruck der Kabelrichtung')
+            continue
+        s3.linie((13.0, ok), (4.0, ok), 0.3)
+        s3.linie((4.0, ok), (5.5, ok - 1.0), 0.3)
+        s3.linie((4.0, ok), (5.5, ok + 1.0), 0.3)
+        s3.text('KABEL', 8.5, ok - 1.7, h=1.2, dick=0.2)
+        P.log.append(f'{ref}: Pfeil nach links bei y {ok} mit Schriftzug KABEL (Akkukabel führt zum linken Platinenrand)')
+
+
+ALLE = {'paste': paste, 'efuse': efuse, 'u12': u12, 'paste_lage': paste_lage, 'ccpak_land': ccpak_land,
+        'kabelrichtung': kabelrichtung}
 if __name__ == '__main__':
     if not TEILE or any(t not in ALLE for t in TEILE):
         raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')

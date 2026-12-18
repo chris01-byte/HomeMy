@@ -50,6 +50,8 @@ Fortlaufendes Protokoll. Jede Entscheidung legt fest, was in Revision A3 umgeset
 
 **Vorgabe des Projektinhabers (A5):** Der ungünstigste Bremsfall speist zusammen höchstens 8,6 A in den Motion-Bus zurück. Das ist die Aufnahme der Widerstandsbank bei 43 V (CHOP-002: 5 Ω, 370 W). Chopper-Pfad, Widerstandsbank und deren Stecker (PCB-006) bleiben in A3 unverändert.
 
+**Nachtrag 2026-12-18 (CH-01 der Vorprüfung):** Mit 8,6 A hat die 5-Ω-Bank keine Reserve. **Der Projektinhaber entscheidet: Widerstandsbank 2 × 8,2 Ω parallel** (4,1 Ω, 10,5 A und 451 W bei 43 V) statt 2 × 10 Ω. An der Platine ändert sich dadurch nichts; `requirements.yaml` (CHOP-002) ist angepasst, die externe Stückliste folgt mit A3-52. Rückfallweg: 2 × 10 Ω bestücken und die Rückspeisung in der Fahrregelung auf 7,7 A begrenzen.
+
 **Auslegungsregel daraus:** Die Bewegungssteuerung (Parameter der Antriebe und Robotersoftware) begrenzt Bremsrampen und gleichzeitiges Bremsen so, dass die Summe der Rückspeisung aller Antriebe 8,6 A nicht übersteigt. Die Firmware des ESP32 begrenzt den Bremsstrom nicht; sie überwacht nur (FW-73, Warnung über 43,5 V).
 
 **Grenzen:** Wird mehr zurückgespeist, steigt der Bus über 43 V; ab 46 V sperrt die Hardware Motion. Die Impulsbelastbarkeit der Bank (500 J) ist noch nicht nachgewiesen. Der Akku ist nicht für Rückspeisung freigegeben.
@@ -269,6 +271,8 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 
 **Rückfallweg:** Variante A lässt sich ohne Platinenänderung im Akkukabel nachrüsten (kein Stecker der XT-Serie, PCB-003).
 
+**Nachtrag 2026-12-18:** Die Akkukabel führen von J1 und J2 nach außen zum linken Platinenrand (Entscheidung des Projektinhabers). Aufdruck auf der Platine: Pfeil nach links mit „KABEL“ über dem Plus- und dem Minuszeichen (Schritt 4b im Arbeitsprotokoll).
+
 ## E7 Befestigung und Abstützung (GP-13) — entschieden 2026-12-07
 
 **Ausgangslage:** Die Platine (280 × 260 mm, bestückt rund 410 g) hängt an vier M3-Löchern H1–H4. J2 liegt 104 mm vom nächsten Loch; 10 N biegen die Platine dort um 1,65 mm durch. In den Innenlagen liegt Kupfer (`LOGIC_GND`, `BATT_N`, `V3V3`) 0,25 mm von der Lochwand. C312/C313 (35 mm hoch) und D63 (TO-220 mit spannungsführender Fahne) stehen ungestützt.
@@ -443,6 +447,8 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 - F2: 33 µF, 22 µF, 15 µF.
 - F7: zweite feste Masseverbindung (Masseschleife).
 - F8: Regel ohne Ausnahmen (Pin-Abstände im IC-Gehäuse lassen sich nicht aufweiten).
+
+**Nachtrag 2026-12-18 zu F8:** Der Projektinhaber bestätigt die Erweiterung der benannten Ausnahme: Sie gilt je Feinraster-IC für die eigenen Pads untereinander und für Bahnen und Vias, die in den Gehäuseumriss desselben Bausteins hineinreichen, jeweils 0,2 mm. Grund: Die Anschlussbahn eines Nachbarpins beginnt auf dessen Pad und kann nicht weiter entfernt liegen als das Pad selbst. Regeltext und Netzliste: `rev-a3-layout-280x260/werkzeuge/a3_hv_regel.py`.
 
 **Restrisiko und Grenzen:**
 - F2: Stromstöße über 57 A werden nur noch rund 0,12 s geduldet. Am Prototyp die Stromspitzen der Antriebe messen (MOT-004, Rev B). Die 10-µF-Folie ist derzeit nicht auf Lager (28 Wochen).

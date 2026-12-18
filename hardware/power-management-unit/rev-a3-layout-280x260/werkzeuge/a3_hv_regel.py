@@ -32,6 +32,7 @@ HV_NETZE = ['AON_FEED_MID', 'AON_LDO_IN', 'BATT_FUSED_P', 'BATT_SENSED_P', 'CHOP
 # der Hersteller spezifiziert den Baustein für diese Spannung in diesem Gehäuse. Die Ausnahme gilt nur für die
 # eigenen Pads des Bausteins gegeneinander und gegen Bahnen und Vias, die in seinen Gehäuseumriss hineinreichen
 # (Anschlussbahn eines Nachbarpins: sie beginnt auf dem Pad und kann nicht weiter weg liegen als das Pad selbst).
+# Die Erweiterung auf Bahnen und Vias im Gehäuseumriss hat der Projektinhaber am 2026-12-18 bestätigt.
 AUSNAHME_ICS = {
     'U1': 'LM74930, VQFN-24, Raster 0,5 mm',
     'U2': 'TPS48110, VSSOP-19, Raster 0,5 mm',
