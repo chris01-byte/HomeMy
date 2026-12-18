@@ -264,7 +264,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-36 | nicht umgesetzt; Entscheidung des Projektinhabers nötig (Abschnitt „A3-36 Fernfühl-Leitung Q11") |
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43, A3-51 | Durchbiegung; Breiten- und Stromnachweis der ganzen Platine |
-| A3-52 | Fertigungsdaten und Stückliste, darin die Vorgabe „Vias in den Masseflächen von U3 und U4 von der Rückseite verschlossen" |
+| A3-52 | als Entwurf erzeugt (2026-12-18, Abschnitt „Fertigungsdaten als Entwurf"); lesbarer Stromlaufplan fehlt |
 | A3-53 | übrige Unterlagen |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
 | Druck J1/J2 | erledigt mit Schritt 4b (2026-12-18) |
@@ -369,3 +369,14 @@ Möglichkeiten:
 - C: dünne Rückleiterbahn im Netz `BATT_N` als neues Gruppenmitglied (widerspricht der Projektregel).
 
 Empfehlung: A für diese Revision, B für Rev B vormerken.
+
+## Fertigungsdaten als Entwurf (A3-52; 2026-12-18)
+
+- **Schriftfeld:** Datum der Platine auf 2026-12-18 gesetzt (Titel „HomeMy PMU Rev A.3 — WIP / NOT RELEASED", Revision „A.3-280x260" unverändert). Danach Flächen neu gefüllt und geprüft: `a3_pruefen.py --bericht 2026-12-18-stand-fuer-fertigungsdaten-entwurf`: ERC 0, DRC 0 in beiden Läufen, offene Verbindungen 0, Parität 0. PCB-SHA-256 `3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952`.
+- **Fertigungssatz:** `werkzeuge/a3_fertigungsdaten.py` exportiert aus einer Kopie nach `manufacturing/`: elf Gerber-Lagen mit Jobdatei, Bohrdateien, 381 SMD-Positionen, Stückliste der Platine (408 Bauteile, 169 Zeilen) und ein Manifest mit SHA-256 aller Dateien. Abgleich des Skripts: bestanden (Bohrungen je Durchmesser 2306 + 10 wie auf der Platine, Positionsdatei gleich den SMD-Bauteilen, keine absoluten Pfade). Stichprobe in der Pastenlage: 60 Fenster 3,10 × 3,16 mm und 120 Fenster 1,5 × 1,15 mm, wie gezeichnet.
+- **Externe Stückliste:** `manufacturing/A3_EXTERNE_STUECKLISTE.csv`, von Hand aus der A2-Liste und den Entscheidungen E1, E3, E5, E6, E7, E10, CH-01 und CH-04 erstellt.
+- **Stromlaufplan:** `stromlaufplan/HomeMy_PMU_RevA3_Stromlaufplan.pdf`, unveränderte Ausgabe von KiCad (17 Seiten). Ein von Hand geordneter, lesbarer Plan wie für A2 fehlt.
+
+Alles ist als ENTWURF gekennzeichnet; die Freigaben bleiben `false`.
+
+Nicht belegt und nicht geprüft: Gerber-Daten mit einem unabhängigen Betrachter, Annahme durch einen Fertiger, Lieferbarkeit der Stückliste.

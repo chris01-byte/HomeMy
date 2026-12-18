@@ -9,7 +9,7 @@
 	(paper "A2")
 	(title_block
 		(title "HomeMy PMU Rev A.3 — WIP / NOT RELEASED")
-		(date "2026-12-11")
+		(date "2026-12-18")
 		(rev "A.3-280x260")
 		(company "HomeMy")
 		(comment 1 "rev_a_engineering_prototype: true")
