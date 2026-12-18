@@ -63,39 +63,10 @@
   (constraint connection_width (min 0.25mm))
   (constraint via_diameter (min 0.6mm))
   (constraint hole_size (min 0.3mm)))
-(rule "Bias/reference pad neck R11"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R11') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R12"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R12') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R13"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R13') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R14"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R14') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R15"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R15') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R16"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R16') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R17"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R17') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R18"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R18') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R19"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R19') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R20"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R20') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R24"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R24') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
+# Engstellen an Abgriffen (L-04, einzeln geprueft am 2026-12-18): Die folgenden 30 Widerstaende (4,99 kOhm bis 1 MOhm)
+# haengen mit einem Pad ueber eine schmale Stichbahn an einem Leistungsnetz und fuehren hoechstens 10 mA.
+# Nachweis: nachweise/engstellen_a3.json (werkzeuge/a3_engstellen.py). 19 Regeln ohne schmale Stelle am Bauteil
+# sind geloescht. Eine neue Regel dieser Art braucht einen Eintrag im Arbeitsprotokoll.
 (rule "Bias/reference pad neck R25"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R25') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
@@ -105,17 +76,8 @@
 (rule "Bias/reference pad neck R27"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R27') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R28"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R28') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R29"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R29') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
 (rule "Bias/reference pad neck R31"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R31') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R33"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R33') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
 (rule "Bias/reference pad neck R35"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R35') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
@@ -153,9 +115,6 @@
 (rule "Bias/reference pad neck R50"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R50') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R51"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R51') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
 (rule "Bias/reference pad neck R52"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R52') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
@@ -183,14 +142,8 @@
 (rule "Bias/reference pad neck R62"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R62') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R64"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R64') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
 (rule "Bias/reference pad neck R200"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R200') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R225"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R225') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
 (rule "Bias/reference pad neck R250"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R250') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
@@ -203,12 +156,6 @@
   (constraint connection_width (min 0.2mm)))
 (rule "Bias/reference pad neck R308"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R308') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck R332"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('R332') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
-  (constraint connection_width (min 0.2mm)))
-(rule "Bias/reference pad neck C6"
-  (condition "A.Type == 'Pad' && A.memberOfFootprint('C6') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
 
 # 42-V-Abstandsregel (A3-33, E8, E13/F8). Kein Schutzlack; dafür halten offene Pads an 42-V-Netzen und

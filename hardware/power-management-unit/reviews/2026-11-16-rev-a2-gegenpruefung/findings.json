@@ -254,7 +254,7 @@
    "severity": "mittel",
    "category": "Nachweise",
    "verified_by": "Teilprüfung + Stichprobe",
-   "status": "teilweise erledigt (A3-51): Stromverteilung und Erwärmung der zehn Hauptabschnitte gerechnet, Breitenregel in der DRC; kein festgelegter Grenzwert, Abgänge nicht gerechnet – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "status": "teilweise erledigt (A3-51): Stromverteilung und Erwärmung der zehn Hauptabschnitte gerechnet, Breitenregel in der DRC; schmale Stellen unabhängig gesucht (keine zwischen großen Flächen, 51 Bauteile an Abgriffen bewertet); kein festgelegter Grenzwert, Abgänge nicht gerechnet – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
    "fix": "Engstellen- und Querschnittsprüfung für A2 ergänzen",
    "details": "BEFUNDE.md#gp-22"
   },

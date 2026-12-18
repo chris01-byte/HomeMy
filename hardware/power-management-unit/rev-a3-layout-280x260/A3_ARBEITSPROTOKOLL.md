@@ -31,7 +31,7 @@ Was geändert wurde:
 - 52 neue Bauteile aus Schritt 1 gesetzt und angeschlossen, dazu sechs Befestigungslöcher H5–H10. 425 → 483 Footprints, 3711 → 4631 Bahnstücke, 1807 → 1917 Vias, 77 → 92 Flächen. 94 alte Bahnstücke/Vias entfielen (umgehängte Pins, aufgetrennte Netze).
 - Sieben Netze an der im Schaltplan vorgesehenen Stelle aufgetrennt und der abgetrennte Teil umbenannt: `MAIN_FAULT_ESP_N`, `MOTION_FLT_ESP_N`, `MOTION_TEMP_FLT_ESP_N`, `CHOP_FAULT_ESP_N` (Schutzwiderstände R410–R413 vor dem ESP32), `MOTION_LATCH_UV_IN` (R416), `MAIN_EN` (R417), `CHOP_NTC_CMP` (R421). Zusätzlich `CHOP_TEMP_CONNECTOR` (R414) und `MOTION_VS` (R418, durchgeschleifte Leitung an U2.20/C8.1 auf In2 neu gelegt).
 - Lochlagen: H5 (22 | 81), H6 (140 | 12), H7 (252 | 66), H8 (140 | 100,8), H9 (217,8 | 186), H10 (21 | 178). H10 weicht von der vorgesehenen Lage N6 (26,8 | 205,8) ab: Dort hätte das Loch das Bauteil R201 getroffen und den 8 mm breiten 5-V-Kanal auf In1 durchtrennt. H9 engt die 3,3-V-Fläche auf In2 örtlich auf 1,8 bis 4,2 mm ein (hingenommen). Die neuen Löcher haben 1,5 mm kupferfreien Rand; an H1–H4 fehlt er noch (Schritt 3, an H3 liegt eine CAN-Leitung 0,93 mm neben dem Loch).
-- 15 neue kleine Kupferflächen auf F (Namen `A3/<Bauteil>_<Pad>_<Netz>`), jeweils mit Vias 0,8/0,4 mm in die zugehörige Lage: Masse- und Kathodenanschlüsse von D404–D406, C406, C408–C410, R415, die Massedioden D411–D414 am Sternpunkt und D415. Leistungs- und Schutzanschlüsse hängen damit nicht an dünnen Bahnen.
+- 15 neue kleine Kupferflächen auf F (Namen `A3/<Bauteil>_<Pad>_<Netz>`), jeweils mit Vias 0,8/0,4 mm in die zugehörige Lage: Masse- und Kathodenanschlüsse von D404–D406, C406, C408–C410, R415, die Massedioden D411–D414 am Sternpunkt und D415. Leistungs- und Schutzanschlüsse hängen damit nicht an dünnen Bahnen. *Berichtigt am 2026-12-18: Für D415 trifft das nicht zu, siehe Abschnitt „Engstellen-Regeln durchgesehen“.*
 - Ausnahmegruppe `PWR_TAP_CONTROL`: 435 → 449 Mitglieder. Entfallen sind sechs Bahnstücke der bisherigen 0,2-mm-Steuerleitung von `SYS_BUS_P` zu U2.20/C8.1. Neu sind 19 Stücke (0,2 mm, ein Via 0,6/0,3 mm) im Bereich (169,9…172,7 | 89,8…95,5): dieselbe Steuerleitung, jetzt bis R418.1 geführt und um U2 herumgelegt. Begründung: Sie führt nur den Versorgungsstrom des Gate-Treibers U2 (Milliampere) und ist hinter R418 mit 100 Ω begrenzt; eine Leistungsbreite ist hier weder nötig noch zwischen den Pads möglich. Schutzdioden und Masseverbindungen sind nicht in der Gruppe.
 
 Zwischenergebnisse, die nicht bestanden haben (und was daraus folgte):
@@ -267,7 +267,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A), Erwärmung abgeschätzt; die kleinen Abgänge fehlen |
 | A3-52 | als Entwurf erzeugt und mit gerbv gegengeprüft (2026-12-18); lesbarer Stromlaufplan fehlt |
 | A3-53 | erledigt am 2026-12-18 (Abschnitt „Unterlagen angepasst") |
-| L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
+| L-04 Rest | erledigt am 2026-12-18: 19 Regeln gelöscht, 30 begründet (Abschnitt „Engstellen-Regeln durchgesehen") |
 | Druck J1/J2 | erledigt mit Schritt 4b (2026-12-18) |
 
 Freigaben: unverändert keine (`release-status.json`).
@@ -550,3 +550,45 @@ Beobachtungen:
 - Die von gerbv gezeichneten Flächen sind kleiner als die Sollflächen: Kupfer 0,1 bis 0,6 %, Maske und Paste bis 3,5 %, Bestückungsdruck 4,7 % (viele schmale Striche). Das ist die Rasterung (ein halber Bildpunkt am Rand) und liegt innerhalb der Toleranz.
 
 Grenzen: Der Vergleich zeigt, dass die Dateien die Platinendatei richtig wiedergeben und von einem zweiten Programm gelesen werden. Er sagt nichts darüber, ob die Platine selbst richtig entworfen ist, und ersetzt nicht die Durchsicht durch den Fertiger oder eine Fachperson. Abweichungen unter 0,05 mm fallen nicht auf.
+
+## Engstellen-Regeln durchgesehen (L-04 Rest, Beitrag zu A3-51; 2026-12-18)
+
+Die Platine ist nicht geändert (PCB-SHA-256 `3082e9aa…b952`). Geändert ist die Regeldatei: 72 → 53 Regeln.
+
+**Wie KiCad eine Engstelle meldet.** KiCad findet Stellen unter 1,0 mm im Kupfer eines Leistungsnetzes, nimmt dann aber die ersten zwei Elemente in der Nähe und wendet deren Regel an. In den Meldungen stehen deshalb auch Bahnen und Pads fremder Netze (beobachtet). Welche zwei Elemente zuerst kommen, hängt von der inneren Reihenfolge ab. Ob eine der 49 Regeln greift, ist damit teils Zufall. Nach meinem Verständnis des Verfahrens kann eine Engstelle auch ganz ohne Meldung bleiben, wenn zuerst zwei fremde Elemente gefunden werden; durch einen Versuch belegt habe ich das nicht. Die Engstellenprüfung allein ist kein Nachweis (vgl. GP-22).
+
+**Unabhängige Suche.** `werkzeuge/a3_engstellen.py` (mit `/usr/bin/python3.12`), Ergebnis `nachweise/engstellen_a3.json`. Das Kupfer der zehn Leistungsnetze wird auf beiden Außenlagen mit 0,05 mm gerastert; was eine Kreisscheibe von 1,0 mm Durchmesser nicht erreicht, ist schmal.
+
+| Ergebnis | Anzahl |
+|---|---|
+| schmale Stellen | 182 |
+| davon nur ein Via-Ring oder eine Stichbahn zu einem Via, ohne Pad | 118 |
+| Brücken zwischen zwei großen Flächen (je über 20 mm²) | 0 |
+| Pads, die nur über schmales Kupfer an ihrem Leistungsnetz hängen | 68, an 51 Bauteilen |
+
+Im Hauptstrompfad gibt es auf den Außenlagen also keine schmale Verbindung zwischen großen Flächen. Die Schutzdioden D1, D2, D60, D61 und D404–D406 stehen nicht in der Liste; sie hängen an breitem Kupfer.
+
+Die 51 Bauteile an schmalem Kupfer:
+
+| Gruppe | Bauteile | Strom über die schmale Stelle |
+|---|---|---|
+| Teiler- und Vorwiderstände 4,99 kΩ bis 1 MΩ | 30 Stück (die mit Regel, siehe unten) | höchstens 10 mA (50 V an 4,99 kΩ) |
+| R418, 100 Ω | Versorgung des Treibers U2 | einige mA |
+| Abblock- und Stützkondensatoren 100 nF bis 4,7 µF | C1, C7, C8, C9, C21, C22, C26, C27, C29, C300 | nur Wechselanteile |
+| Messpunkte | TP6, TP10 | keiner |
+| Mess- und Versorgungsanschlüsse | U1 (6 Pins), U2 (3 Pins), U30 (2 Pins), Q11, Masseanschlüsse von U3 und U4 | Milliampere |
+| Eingänge der eFuses, 0,85 mm breit | U3 und U4, Pins 1, 2, 5 | bis 3,3 A (PC) und 2,2 A (Logik), durch die Strombegrenzung festgelegt; 55 A/mm² auf wenigen Millimetern. Seit A2 geprüfte Ausnahme `PWR_SYS_BRANCH_SPINE` |
+| D64 (BAT46WS) | Kleinsignaldiode | höchstens ihr Nennstrom 150 mA |
+| D415 (Klemmdiode 15 V) | am Bezugspunkt des Treibers, mit C9, C29, U2 Pin 13 | siehe unten |
+
+**Die 49 Regeln „Bias/reference pad neck“.**
+- 30 betreffen Widerstände, die tatsächlich an einer schmalen Stichbahn hängen: R25, R26, R27, R31, R35, R36, R39–R46, R48, R50, R52–R56, R58, R59, R61, R62, R200, R250, R254, R302, R308. Sie bleiben und sind in der Regeldatei begründet. Heute nötig für 0 Meldungen sind davon acht (R31, R35, R36, R42, R53, R62, R200, R250); die übrigen 22 greifen nur, wenn KiCad die Stelle dem Pad zuordnet.
+- 19 betreffen Bauteile ohne schmale Stelle: C6, R11–R20, R24, R28, R29, R33, R51, R64, R225, R332. Sie sind gelöscht.
+
+Probeläufe auf Kopien: ohne alle 49 Regeln 12 Meldungen an den acht genannten Widerständen; ohne die 19 gelöschten 0 Meldungen, neu gefüllt und mit gespeicherter Füllung. Prüfung nach der Änderung: `reports/2026-12-18-regeldatei-engstellen.json`, ERC 0, DRC 0 in beiden Varianten, offen 0, Parität 0.
+
+**D415.** Schritt 2 sagt, D415 hänge über ein eigenes Via 0,8/0,4 mm an `MOTION_COMMON`. Das stimmt nicht. Die Fläche `A3/D415_A_MOTION_COMMON` verbindet D415 mit dem Pad von C9 und hat kein Via. Beide hängen über die Messleitung des Treibers an den Source-Anschlüssen der MOSFETs (0,2 mm auf In1, 0,5 mm auf B, Vias 0,6/0,3; seit A2 Mitglieder von `PWR_TAP_CONTROL`). Die anderen kleinen Flächen aus Schritt 2 haben ihre Vias 0,8/0,4 mm; das ist nachgezählt.
+
+Bewertung: D415 begrenzt die Spannung zwischen der Gate-Leitung und dem Bezugspunkt des Treibers (Befund M-03). Der Strom kommt aus C400 über R400 (1 kΩ), also höchstens rund 40 mA, dazu kurze Umladeströme der MOSFETs. Dafür reicht die Leitung, und der Bezugspunkt des Treibers ist der fachlich richtige Anschluss. D415 selbst ist kein Mitglied einer Ausnahmegruppe. Ob das so bleibt, entscheidet der Projektinhaber.
+
+Grenzen: Nur die Außenlagen und nur die zehn Netze der Leistungsklassen. Die Grenze von 20 mm² zwischen „Pad“ und „großer Fläche“ ist gewählt. Stellen kürzer als 0,3 mm (Ecken) zählen nicht. Die Ströme sind aus den Bauteilwerten abgeschätzt, nicht gemessen.
