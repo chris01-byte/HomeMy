@@ -265,7 +265,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
 | A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A), Erwärmung abgeschätzt; die kleinen Abgänge fehlen |
-| A3-52 | als Entwurf erzeugt (2026-12-18, Abschnitt „Fertigungsdaten als Entwurf"); lesbarer Stromlaufplan fehlt |
+| A3-52 | als Entwurf erzeugt und mit gerbv gegengeprüft (2026-12-18); lesbarer Stromlaufplan fehlt |
 | A3-53 | erledigt am 2026-12-18 (Abschnitt „Unterlagen angepasst") |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
 | Druck J1/J2 | erledigt mit Schritt 4b (2026-12-18) |
@@ -527,3 +527,26 @@ Nicht geändert:
 - `../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md` nennt keine Schienen und gilt unverändert.
 
 Die Netznamen und Bauteile in den neuen Abschnitten sind aus der A3-Platinendatei gelesen. Dabei fiel auf: Die Schutzwiderstände vor IO35–IO38 sind 330 kΩ (R410) und 100 kΩ (R411–R413), nicht 10 kΩ wie in der Änderungsliste (A3-17); der Wert stammt aus der Vorprüfung (Schritt 1).
+
+## Gegenprüfung der Fertigungsdaten mit einem zweiten Programm (A3-52; 2026-12-18)
+
+`werkzeuge/a3_gerber_gegenpruefung.py`, Bericht `reports/2026-12-18-gerber-gegenpruefung-gerbv.json`. Geprüft ist der Entwurfssatz unter `manufacturing/DRAFT_NOT_RELEASED/` gegen die Platine mit PCB-SHA-256 `3082e9aa…b952`. Lesendes Programm ist gerbv 2.10.0, das mit KiCad nichts gemein hat.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Elf Gerber-Lagen, von gerbv gezeichnet (0,025 mm je Bildpunkt), gegen die Form der Lage aus der Platinendatei; Toleranz 0,05 mm | nichts fehlt, nichts zu viel, auf allen Lagen |
+| Bohrdateien, unabhängig gelesen, Loch für Loch nach Ort und Durchmesser | 2306 metallisierte und 10 nicht metallisierte Löcher stimmen; größter Lageunterschied 0,001 mm (Rundung der Datei) |
+| Positionsdatei, Bauteil für Bauteil nach Ort, Drehung und Seite | 381 Zeilen stimmen; die vier unbestückten SMD-Plätze (C244, R243, R244, R415) fehlen wie vorgesehen |
+| Jedes metallisierte Loch sitzt auf Kupfer von Ober- und Unterseite | 0 ohne Kupfer |
+| Kein Kupfer im Umkreis von 0,2 mm um die nicht metallisierten Löcher, keines außerhalb des Umrisses | 0 |
+| Jede Pastenöffnung liegt in einer Öffnung der Lötstoppmaske | 0 Bildpunkte außerhalb |
+| Umriss | 280,05 × 260,05 mm Außenkante der Randlinie, also 280 × 260 mm auf der Mittellinie |
+
+Gegenproben, ob die Prüfung Fehler findet: eine Pastenöffnung aus der Datei entfernt → 2293 fehlende Bildpunkte an der richtigen Stelle; Lage um 0,1 mm verschoben → über 150 000 abweichende Bildpunkte; ein Loch entfernt → 1 Abweichung; ein Loch um 0,05 mm versetzt → 1 Abweichung.
+
+Beobachtungen:
+- gerbv meldet in jeder Datei „Unknown RS-274X extension" für `%TF`, `%TA`, `%TO`, `%TD`. Das sind die Zusatzangaben des Formats Gerber X2 (Netz- und Bauteilnamen), die gerbv 2.10 nicht kennt; die Zeichnung ist davon nicht betroffen. Ein Fertiger mit altem Leseprogramm sieht dieselbe Meldung.
+- `B_Paste` und `B_Silkscreen` sind leer, weil die Rückseite weder SMD-Bauteile noch Aufdruck hat. gerbv hält leere Dateien für das alte Format RS-274D. Das steht jetzt in `manufacturing/README.md`.
+- Die von gerbv gezeichneten Flächen sind 0,1 bis 3,5 % kleiner als die Sollflächen. Das ist die Rasterung (ein halber Bildpunkt am Rand) und liegt innerhalb der Toleranz.
+
+Grenzen: Der Vergleich zeigt, dass die Dateien die Platinendatei richtig wiedergeben und von einem zweiten Programm gelesen werden. Er sagt nichts darüber, ob die Platine selbst richtig entworfen ist, und ersetzt nicht die Durchsicht durch den Fertiger oder eine Fachperson. Abweichungen unter 0,05 mm fallen nicht auf.

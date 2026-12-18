@@ -21,6 +21,12 @@ Stand der Platine: PCB-SHA-256 `3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a
 
 Das Skript gleicht ab: Rückgabewerte der drei Exporte, Zahl der Bohrungen je Durchmesser gegen die Platine (2306 metallisiert, 10 nicht metallisiert), Positionsdatei gegen die SMD-Bauteile, elf Gerber-Lagen, keine absoluten Pfade. Ergebnis: bestanden.
 
+## Gegenprüfung mit einem zweiten Programm
+
+`../werkzeuge/a3_gerber_gegenpruefung.py` lässt gerbv alle elf Lagen zeichnen und vergleicht sie mit der Platinendatei; dazu Bohrdateien und Positionsdatei Stück für Stück. Stand 2026-12-18: keine Abweichung (Toleranz 0,05 mm), Bericht `../reports/2026-12-18-gerber-gegenpruefung-gerbv.json`. Nach jeder Änderung der Platine sind Fertigungsdaten und Gegenprüfung neu zu erzeugen.
+
+`B_Paste` und `B_Silkscreen` sind leer: Die Rückseite hat keine SMD-Bauteile und keinen Aufdruck.
+
 ## Vorgaben für den Fertiger
 
 - 4 Lagen, Kupfer 70/35/35/70 µm, FR-4 mit TG 150 oder höher, 1,6 mm, ENIG.
