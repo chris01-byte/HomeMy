@@ -25,6 +25,7 @@ A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 
 | `werkzeuge/a3_hv_regel.py` | 42-V-Abstandsregel: Netzliste, Regeltext mit Ausnahmen, Probelauf auf einer Kopie; `fuellen` füllt die Flächen mit KiCad neu und speichert |
 | `werkzeuge/a3_schritt5_hv.py` | Schritt 5 in Teilen (`bahnen`, `vias`, `hand`, `naht`, `regel`): Stellen der 42-V-Regel bereinigen, geteilte Bahnen zusammenlegen, die Regel in die `.kicad_dru` schreiben |
 | `werkzeuge/a3_lochbild.py` | Lochzeichnung nach `mechanik/` (nur lesend) |
+| `werkzeuge/a3_durchbiegung.py` | Durchsenkung unter einer Einzelkraft mit vier und zehn Befestigungspunkten |
 | `werkzeuge/a3_fertigungsdaten.py` | Entwurf der Fertigungsdaten nach `manufacturing/` (Gerber, Bohrdateien, Positionen, Stückliste, Manifest); exportiert aus einer Kopie |
 
 Prüfungen wiederholen:

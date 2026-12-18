@@ -263,7 +263,8 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); die Verluste sind noch neu zu rechnen (A3-51) |
 | A3-36 | nicht umgesetzt; Entscheidung des Projektinhabers nötig (Abschnitt „A3-36 Fernfühl-Leitung Q11") |
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
-| A3-43, A3-51 | Durchbiegung; Breiten- und Stromnachweis der ganzen Platine |
+| A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
+| A3-51 | Stromverteilung und Verluste der ganzen Platine sind nicht neu gerechnet |
 | A3-52 | als Entwurf erzeugt (2026-12-18, Abschnitt „Fertigungsdaten als Entwurf"); lesbarer Stromlaufplan fehlt |
 | A3-53 | übrige Unterlagen |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
@@ -380,3 +381,29 @@ Empfehlung: A für diese Revision, B für Rev B vormerken.
 Alles ist als ENTWURF gekennzeichnet; die Freigaben bleiben `false`.
 
 Nicht belegt und nicht geprüft: Gerber-Daten mit einem unabhängigen Betrachter, Annahme durch einen Fertiger, Lieferbarkeit der Stückliste.
+
+## Durchbiegung mit zehn Befestigungspunkten (A3-43; 2026-12-18)
+
+`werkzeuge/a3_durchbiegung.py`, Ergebnis `mechanik/durchbiegung.json`. Modell wie in der Gegenprüfung (dünne Platte, Biegesteifigkeit 14 N·m, Löcher halten nur die Durchsenkung fest); die Elementformeln sind aus deren Skript übernommen. Kontrolle: Mit vier Löchern liefert das Skript 1,66 mm an J2, 1,32 mm an J6 und 0,61 mm an J1; die Gegenprüfung nannte 1,65, 1,3 und 0,6 mm.
+
+Durchsenkung bei 10 N am jeweiligen Punkt:
+
+| Punkt | 4 Löcher | 10 Löcher | 10 Löcher, pessimistisch (7,7 N·m) |
+|---|---|---|---|
+| J1 | 0,61 mm | 0,07 mm | 0,13 mm |
+| J2 | 1,66 mm | 0,09 mm | 0,17 mm |
+| J3 | 0,81 mm | 0,27 mm | 0,48 mm |
+| J4 | 0,63 mm | 0,04 mm | 0,08 mm |
+| J5 | 0,21 mm | 0,09 mm | 0,16 mm |
+| J6 | 1,32 mm | 0,08 mm | 0,14 mm |
+| Mitte | 1,26 mm | 0,08 mm | 0,15 mm |
+| C312 | 1,62 mm | 0,28 mm | 0,52 mm |
+| C313 | 1,45 mm | 0,34 mm | 0,62 mm |
+
+Die größten Werte bleiben an C313, C312 und J3; dort liegt das nächste Loch am weitesten weg. Ein Grenzwert ist nicht festgelegt.
+
+Nicht belegt: gemessene Steifigkeit der bestückten Platine; Schwingung und Stoß sind nicht gerechnet.
+
+## Stromverteilung und Verluste (A3-51): nicht nachgezogen (2026-12-18)
+
+Die Rechnung der Gegenprüfung (Stromverteilung auf dem gerasterten Kupfer, 6,3 W bei 50 A) ist für A3 nicht wiederholt. Ihr Skript hängt an Hilfsdateien der damaligen Sitzung und an einem Löser (`scipy.sparse`), der in der jetzigen Arbeitsumgebung nicht lauffähig ist. Seit A2 geändert, mit Einfluss auf das Ergebnis: Kupferschienen entfallen, Rückleiter verbreitert (Schritt 3c), 85 zusätzliche Vias an Messwiderständen und MOSFETs (Schritt 4c). Belegt sind bisher nur einzelne Querschnitte aus Schritt 3c.
