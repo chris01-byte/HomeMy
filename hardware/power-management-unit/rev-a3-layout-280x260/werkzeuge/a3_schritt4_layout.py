@@ -13,6 +13,8 @@ Teile (jeder Teil wird genau einmal angewandt, in dieser Reihenfolge):
                      10,8 x 7,26 mm)
   kabelrichtung  A3-40  Aufdruck an J1 und J2: Die Akkukabel führen nach außen zum linken Platinenrand
                      (Entscheidung des Projektinhabers vom 2026-12-18)
+  leistungsvias  A3-31  Vias 0,8/0,4 mm an den Kraftpads der Messwiderstände und an Fahne und Source-Anschlüssen
+                     der MOSFETs, damit Ober- und Unterseite dort gemeinsam tragen (GP-11)
 
 Was nicht gelingt, steht am Ende unter OFFEN.
 """
@@ -221,8 +223,47 @@ def kabelrichtung():
         P.log.append(f'{ref}: Pfeil nach links bei y {ok} mit Schriftzug KABEL (Akkukabel führt zum linken Platinenrand)')
 
 
+def leistungsvias():
+    import a3_hv_regel as hvr
+    hv = set(hvr.HV_NETZE)
+
+    def box(q):
+        bb = q.GetBoundingBox()
+        return (mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetRight()), mm(bb.GetBottom()))
+
+    def setze(ref, pads, n, wer):
+        fp = P.fp(ref)
+        eigene = [q for q in fp.Pads() if q.GetNumber() in pads]
+        net = eigene[0].GetNetname()
+        if any(q.GetNetname() != net for q in eigene):
+            raise SystemExit(f'{ref}: Pads {pads} liegen nicht an einem Netz')
+        bx = [box(q) for q in eigene]
+        b = (min(v[0] for v in bx), min(v[1] for v in bx), max(v[2] for v in bx), max(v[3] for v in bx))
+        meiden = [box(q) for q in fp.Pads() if q.IsOnCopperLayer()]
+        # 42-V-Regel: Vias eines 42-V-Netzes halten 0,45 mm zu fremden Pads, fremde Vias 0,45 mm zu 42-V-Pads
+        P.pad_zuschlag = lambda pad, own, layer: 0.15 if (net in hv or pad.GetNetname() in hv) else 0.0
+        try:
+            sites = via_sites(net, b, n, (0.8, 0.4), ref, meiden=meiden, dmax=3.0)
+        finally:
+            P.pad_zuschlag = None
+        for x, y in sites:
+            P.via(net, x, y, 0.8, 0.4)
+        P.log.append(f'{wer} {net}: {len(sites)} von {n} Vias gesetzt')
+        return len(sites)
+
+    summe = 0
+    for ref in ('RSH1', 'RSH2'):
+        for num in ('1', '4'):
+            summe += setze(ref, (num,), 6, f'{ref}.{num} Kraftpad')
+    for i in range(1, 11):
+        ref = f'Q{i}'
+        summe += setze(ref, ('13',), 4, f'{ref} Fahne')
+        summe += setze(ref, ('2', '3', '4', '5', '6'), 4, f'{ref} Source')
+    P.log.append(f'leistungsvias: {summe} Vias 0,8/0,4 mm gesetzt')
+
+
 ALLE = {'paste': paste, 'efuse': efuse, 'u12': u12, 'paste_lage': paste_lage, 'ccpak_land': ccpak_land,
-        'kabelrichtung': kabelrichtung}
+        'kabelrichtung': kabelrichtung, 'leistungsvias': leistungsvias}
 if __name__ == '__main__':
     if not TEILE or any(t not in ALLE for t in TEILE):
         raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')

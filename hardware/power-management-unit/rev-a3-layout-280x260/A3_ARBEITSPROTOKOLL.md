@@ -260,7 +260,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 |---|---|
 | A3-33 Rest | erledigt mit Schritt 5b (2026-12-18); die Regel ist aktiv |
 | A3-34 | erledigt mit Schritt 4b (2026-12-18) |
-| A3-31 Rest | Vias an den Shunt-Kraftpads und FET-Fahnen; Verluste neu rechnen |
+| A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); die Verluste sind noch neu zu rechnen (A3-51) |
 | A3-36 | Fernfühl-Leitungen Q11 als Paar |
 | A3-42 | Platz für Halter oder Kleber an C312, C313, D63 |
 | A3-43, A3-51 | Durchbiegung; Breiten- und Stromnachweis der ganzen Platine |
@@ -326,3 +326,16 @@ Grenzen:
 - In der Padlücke von R43/R41 hat `PC_UVLO` genau 0,40 mm zu den 42-V-Pads und genau 0,20 mm zum Pad `PC_OVP`. Mehr gibt die Lücke von 0,8 mm nicht her; Reserve ist dort keine.
 - Die in Schritt 5a automatisch verlegten Bahnen haben weiterhin kleine Stufen (außer an R45/R46).
 - Nicht belegt: Messverhalten der neu geführten Leitungen `INA_VBUS` und `MAIN_CAP`; die Verbindungen sind dieselben, die Längen leicht anders.
+
+## Schritt 4c – Vias an Messwiderständen und MOSFETs, Bahnnähte, schärfere Prüfung (A3-31 Rest, GP-11; 2026-12-18)
+
+Ausgangslage: An den Kraftpads von RSH1/RSH2 und an den MOSFETs Q1–Q10 liegt das Leistungsnetz auf F und B, im Umkreis von 3 mm saß aber fast kein Via (0 an 34 von 40 Stellen).
+
+- **85 Vias 0,8/0,4 mm gesetzt** (`a3_schritt4_layout.py leistungsvias`, Platzierung mit dem vorhandenen `via_sites`): je 6 an den vier Kraftpads der Messwiderstände, je 4 an den Source-Anschlüssen von Q1–Q10 und 2 bis 3 an jeder Fahne (dort ist weniger Platz). Jedes Via landet in einer großen Fläche des eigenen Netzes auf einer anderen Lage, hält mindestens 0,25 mm zu jeder Lötfläche (nachgemessen: kleinster Wert 0,25 mm) und 0,45 mm nach der 42-V-Regel. Vias gesamt: 1964 → 2049.
+- **22 Bahnnähte zusammengelegt** (`a3_schritt5_hv.py naht`): Schritt 5a hatte Bahnen am Fensterrand geteilt. Zwei Stücke gleicher Breite und Gruppe in einer Flucht sind wieder ein Stück; das Kupfer ändert sich nicht.
+- **Anlass für die Nähte:** Nach dem Setzen der Vias meldete die Prüfung mit der gespeicherten Füllung eine Engstelle (0,8 mm statt 1,0 mm) an der 0,8-mm-Stichleitung von `SYS_BUS_P` neben U4, die Prüfung mit neu gefüllten Flächen aber nicht. Die Stichleitung ist als Mitglied von `PWR_SYS_BRANCH_SPINE` mit 0,8 mm zugelassen; die Meldung entstand an einer Naht aus Schritt 5a und wurde dem Pad U4.1 zugeordnet, das keiner Gruppe angehört. Nach dem Zusammenlegen ist die Meldung in beiden Varianten weg.
+- **Prüfung verschärft:** `a3_pruefen.py` prüft jetzt zweimal, mit neu gefüllten Flächen und mit der gespeicherten Füllung, und besteht nur, wenn beide Läufe sauber sind.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-18-schritt4c-leistungsvias-naehte`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0; DRC ohne Neufüllen 0. PCB-SHA-256 `fe4b16795e61434207d873e664b7b9b72fba8b038a5b6324c032eaff3ac11850`. Zwischenstand nach den Vias, vor den Nähten (Hash `4f7c903b…`): mit Neufüllen 0, ohne Neufüllen 1 Meldung `connection_width`; dieser Stand ist nicht bestanden und wurde nicht committet. Proben auf Kopien: Vias allein 0 (mit Neufüllen), Nähte in allen drei Varianten 0.
+
+Nicht belegt: Stromaufteilung zwischen den Lagen und Erwärmung; die Verluste der ganzen Platine sind nicht neu gerechnet (A3-51).

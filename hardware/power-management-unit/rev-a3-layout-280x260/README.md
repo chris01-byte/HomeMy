@@ -21,9 +21,9 @@ A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 
 | `werkzeuge/a3_layout_lib.py`, `werkzeuge/a3_bauteil_hilfen.py` | Hilfsfunktionen für die Leiterplatte: Abstandsprüfung, Bahnen, Vias, Flächen, Bauteile setzen |
 | `werkzeuge/a3_schritt2_bauteile.py` | Schritt 2: neue Bauteile setzen und anschließen, Netze auftrennen, Befestigungslöcher |
 | `werkzeuge/a3_schritt3_layout.py` | Schritt 3 in Teilen (`tvs`, `masse`, `mechanik`, `schienen`, `bestueckung`, `waermefallen`); jeder Teil ist genau einmal auf den Stand davor angewandt |
-| `werkzeuge/a3_schritt4_layout.py` | Schritt 4 in Teilen (`paste`, `efuse`, `u12`): Pastenfenster, verschlossene Vias unter U3/U4, Kühlfläche U12 |
+| `werkzeuge/a3_schritt4_layout.py` | Schritt 4 in Teilen (`paste`, `efuse`, `u12`, `paste_lage`, `ccpak_land`, `kabelrichtung`, `leistungsvias`): Pastenfenster und Lötflächen der MOSFETs nach Hersteller, verschlossene Vias unter U3/U4, Kühlfläche U12, Kabelrichtung, Leistungsvias |
 | `werkzeuge/a3_hv_regel.py` | 42-V-Abstandsregel: Netzliste, Regeltext mit Ausnahmen, Probelauf auf einer Kopie; `fuellen` füllt die Flächen mit KiCad neu und speichert |
-| `werkzeuge/a3_schritt5_hv.py` | Schritt 5 in Teilen (`bahnen`, `vias`, `hand`, `regel`): Stellen der 42-V-Regel bereinigen und die Regel in die `.kicad_dru` schreiben |
+| `werkzeuge/a3_schritt5_hv.py` | Schritt 5 in Teilen (`bahnen`, `vias`, `hand`, `naht`, `regel`): Stellen der 42-V-Regel bereinigen, geteilte Bahnen zusammenlegen, die Regel in die `.kicad_dru` schreiben |
 | `werkzeuge/a3_lochbild.py` | Lochzeichnung nach `mechanik/` (nur lesend) |
 
 Prüfungen wiederholen:
@@ -32,7 +32,7 @@ Prüfungen wiederholen:
 /usr/bin/python3 werkzeuge/a3_pruefen.py
 ```
 
-Rückgabewert 0 heißt: ERC 0, DRC 0, keine offenen Verbindungen, Parität 0. Rückgabewert 2 heißt: Prüfung unvollständig, gilt als nicht bestanden.
+Rückgabewert 0 heißt: ERC 0, DRC 0, keine offenen Verbindungen, Parität 0, und zwar mit neu gefüllten Flächen und mit der gespeicherten Füllung. Rückgabewert 2 heißt: Prüfung unvollständig, gilt als nicht bestanden. Nach jeder Änderung an Kupfer oder Regeln die Flächen mit `python3 werkzeuge/a3_hv_regel.py fuellen kicad` neu füllen und speichern.
 
 ## Regeln
 

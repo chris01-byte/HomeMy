@@ -427,6 +427,48 @@ def hand():
     P.log.append('C11: Schrägen von MOTION_GATE_DRIVE und MOTION_BST versetzt')
 
 
+def naht():
+    """Schritt 5a hat Bahnen am Fensterrand geteilt. Zwei Stücke gleicher Breite und Gruppe, die in einer Flucht
+    liegen und sich nur an dieser Naht berühren, werden wieder zu einem Stück. (An einer solchen Naht der
+    0,8-mm-Stichleitung von SYS_BUS_P neben U4 meldete die Engstellenprüfung je nach Elementreihenfolge einen
+    Fehler.)"""
+    n = 0
+    fertig = False
+    while not fertig:
+        fertig = True
+        segs = [t for t in P.b.GetTracks() if t.GetClass() == 'PCB_TRACK' and t.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu)]
+        enden = {}
+        for t in segs:
+            for q in (_pt(t.GetStart()), _pt(t.GetEnd())):
+                enden.setdefault((t.GetNetname(), t.GetLayer(), q), []).append(t)
+        vias = {(v.GetNetname(), _pt(v.GetPosition())) for v in P.b.GetTracks() if v.GetClass() == 'PCB_VIA'}
+        for (net, lay, q), ts in enden.items():
+            if len(ts) != 2 or (net, q) in vias:
+                continue
+            a, b = ts
+            if _id(a) == _id(b) or a.GetWidth() != b.GetWidth():
+                continue
+            ga, gb = _gruppe(a), _gruppe(b)
+            if (ga.GetName() if ga is not None else None) != (gb.GetName() if gb is not None else None):
+                continue
+            pa = _pt(a.GetEnd()) if _pt(a.GetStart()) == q else _pt(a.GetStart())
+            pb = _pt(b.GetEnd()) if _pt(b.GetStart()) == q else _pt(b.GetStart())
+            kreuz = (pa[0] - q[0]) * (pb[1] - q[1]) - (pa[1] - q[1]) * (pb[0] - q[0])
+            skalar = (pa[0] - q[0]) * (pb[0] - q[0]) + (pa[1] - q[1]) * (pb[1] - q[1])
+            if abs(kreuz) > 1e3 * max(math.hypot(pa[0] - q[0], pa[1] - q[1]), math.hypot(pb[0] - q[0], pb[1] - q[1])) or skalar >= 0:
+                continue                         # nicht in einer Flucht (Toleranz 1 µm) oder Umkehr
+            if any(p.HitTest(pcbnew.VECTOR2I(*q)) for f in P.b.GetFootprints() for p in f.Pads() if p.IsOnLayer(lay)):
+                continue                         # Naht liegt in einem Pad: bleibt
+            # nur Nähte aus Schritt 5a: Koordinate auf 0,1 mm (Fensterrand) oder 0,001 mm gerundet reicht als Merkmal nicht;
+            # zusammengelegt wird jede solche Naht, das ändert kein Kupfer
+            (a.SetStart if _pt(a.GetStart()) == q else a.SetEnd)(pcbnew.VECTOR2I(*pb))
+            P.rm(b)
+            n += 1
+            fertig = False
+            break
+    P.log.append(f'naht: {n} Nähte zwischen fluchtenden Bahnstücken gleicher Breite und Gruppe auf F und B zusammengelegt')
+
+
 def regel():
     dru = os.path.join(KICAD, PCB.replace('.kicad_pcb', '.kicad_dru'))
     t = open(dru, encoding='utf-8').read()
@@ -436,7 +478,7 @@ def regel():
     P.log.append(f'Regel "{hvr.KENNUNG}" mit {len(hvr.AUSNAHME_ICS)} benannten Ausnahmen in die .kicad_dru geschrieben')
 
 
-ALLE = {'bahnen': bahnen, 'vias': vias, 'hand': hand, 'regel': regel}
+ALLE = {'bahnen': bahnen, 'vias': vias, 'hand': hand, 'naht': naht, 'regel': regel}
 if __name__ == '__main__':
     if not TEILE or any(t not in ALLE for t in TEILE):
         raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')
