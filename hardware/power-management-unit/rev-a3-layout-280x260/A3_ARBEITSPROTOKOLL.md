@@ -547,6 +547,6 @@ Gegenproben, ob die Prüfung Fehler findet: eine Pastenöffnung aus der Datei en
 Beobachtungen:
 - gerbv meldet in jeder Datei „Unknown RS-274X extension" für `%TF`, `%TA`, `%TO`, `%TD`. Das sind die Zusatzangaben des Formats Gerber X2 (Netz- und Bauteilnamen), die gerbv 2.10 nicht kennt; die Zeichnung ist davon nicht betroffen. Ein Fertiger mit altem Leseprogramm sieht dieselbe Meldung.
 - `B_Paste` und `B_Silkscreen` sind leer, weil die Rückseite weder SMD-Bauteile noch Aufdruck hat. gerbv hält leere Dateien für das alte Format RS-274D. Das steht jetzt in `manufacturing/README.md`.
-- Die von gerbv gezeichneten Flächen sind 0,1 bis 3,5 % kleiner als die Sollflächen. Das ist die Rasterung (ein halber Bildpunkt am Rand) und liegt innerhalb der Toleranz.
+- Die von gerbv gezeichneten Flächen sind kleiner als die Sollflächen: Kupfer 0,1 bis 0,6 %, Maske und Paste bis 3,5 %, Bestückungsdruck 4,7 % (viele schmale Striche). Das ist die Rasterung (ein halber Bildpunkt am Rand) und liegt innerhalb der Toleranz.
 
 Grenzen: Der Vergleich zeigt, dass die Dateien die Platinendatei richtig wiedergeben und von einem zweiten Programm gelesen werden. Er sagt nichts darüber, ob die Platine selbst richtig entworfen ist, und ersetzt nicht die Durchsicht durch den Fertiger oder eine Fachperson. Abweichungen unter 0,05 mm fallen nicht auf.
