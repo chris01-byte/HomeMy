@@ -523,3 +523,7 @@ Die Architektur (Zugriff vom Mac über den Linux-PC, Service-Seite im Browser, U
 
 **Rückfallweg:** Die Firmware erhält einen Schalter „Schutzgrenzen nur bei gesperrten Antrieben ändern“, der nach dieser Entscheidung aus ist und ohne Programmänderung eingeschaltet werden kann.
 
+## Nachtrag 2026-12-18: Grenzen der Einstellungen bestätigt
+
+Der Projektinhaber bestätigt die festen Grenzen aller Einstellungen in `../../../../contracts/hardware/pmu-parameters.yaml` (zum Beispiel Überspannungsstopp höchstens 45,5 V, Akkustrom-Stopp höchstens 56 A, Ruhestrom höchstens 13 A, Temperatur „Herunterfahren“ höchstens 86 °C, Unterspannungsstufen mindestens 31,0 V, Lebenszeichen veraltet nach höchstens 1,0 s). Über die Service-Seite lassen sich Werte nur innerhalb dieser Grenzen ändern; eine Änderung der Grenzen selbst ist eine Änderung des Vertrags.
+

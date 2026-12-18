@@ -64,7 +64,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
 5. Use the prototype to measure MOSFET paths, shunts, inrush, external converters, chopper energy, thermal behavior, arm currents and fuse/BMS coordination for a later production revision.
-6. Define and simulate the ESP32 lifecycle state machine, button timing, heartbeat, hardware latches, event log and LED behavior before connecting actuators. No ESP32 firmware exists in the repository yet; a logic-level simulation together with the wake logic is recommended.
+6. Define and simulate the ESP32 lifecycle state machine, button timing, heartbeat, hardware latches, event log and LED behavior before connecting actuators. Firmware core started in `firmware/pmu-esp32` (host tests only, no ESP-IDF build).
 7. Continue non-PMU runtime work only under the existing simulation and commissioning contracts.
 
 ## Context Entry Points

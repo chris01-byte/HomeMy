@@ -159,6 +159,12 @@
       "files": [
         "contracts/hardware/pmu-events.yaml"
       ]
+    },
+    "pmu-firmware-code": {
+      "when": "PMU firmware source in firmware/pmu-esp32: structure, build, host tests, next steps",
+      "files": [
+        "firmware/pmu-esp32/README.md"
+      ]
     }
   }
 }

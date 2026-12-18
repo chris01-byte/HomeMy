@@ -51,9 +51,20 @@ def check_rule(rule, values):
     return OPS[type(tree.ops[0])](evaluate(tree.left, values), evaluate(tree.comparators[0], values))
 
 
+def load_table(path=PARAMS):
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+
+
+def table_crc32(params):
+    """CRC-32 of the canonical form described in the module docstring."""
+    canon = [[p["id"], p["name"], p["einheit"], p["klasse"], p.get("zugriff", "rw"), p.get("typ", "s32"),
+              p["min"], p["max"], p["start"]] for p in sorted(params, key=lambda q: q["id"])]
+    return zlib.crc32(json.dumps(canon, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
 def main():
     errors = []
-    data = yaml.safe_load(PARAMS.read_text(encoding="utf-8"))
+    data = load_table()
     params = data["parameter"]
     ids, names = {}, {}
     for p in params:
@@ -98,9 +109,7 @@ def main():
         codes.add(e["code"])
         if e["stufe"] not in STUFEN or e["loeschen"] not in LOESCHEN:
             errors.append(f"event {e.get('name')}: unknown stufe or loeschen")
-    canon = [[p["id"], p["name"], p["einheit"], p["klasse"], p.get("zugriff", "rw"), p.get("typ", "s32"),
-              p["min"], p["max"], p["start"]] for p in sorted(params, key=lambda q: q["id"])]
-    crc = zlib.crc32(json.dumps(canon, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    crc = table_crc32(params)
     for e in errors:
         print("ERROR", e)
     print(f"{len(params)} parameters, {len(data.get('regeln', []))} rules, {len(events)} events, "

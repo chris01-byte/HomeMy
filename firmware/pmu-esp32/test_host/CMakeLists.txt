@@ -1,0 +1,13 @@
+# Host tests of pmu_core:  cmake -S test_host -B build/host && cmake --build build/host && ctest --test-dir build/host
+cmake_minimum_required(VERSION 3.16)
+project(pmu_core_host_tests C)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+add_compile_options(-Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all)
+add_link_options(-fsanitize=address,undefined)
+add_subdirectory(../components/pmu_core pmu_core)
+add_executable(test_core test_core.c)
+target_link_libraries(test_core pmu_core)
+enable_testing()
+add_test(NAME pmu_core COMMAND test_core)

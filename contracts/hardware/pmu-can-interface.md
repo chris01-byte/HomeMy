@@ -1,6 +1,6 @@
 # PMU CAN Interface Contract
 
-Status: proposed, for review by the project owner (2026-12-18). No implementation exists.
+Status: proposed (2026-12-18). The parameter limits in `pmu-parameters.yaml` were confirmed by the project owner on 2026-12-18. Implementation started: `firmware/pmu-esp32/` (parameter store, parameter access, frame layouts, heartbeat monitor; host tests only).
 
 Owner: project owner. Implementers: PMU firmware (ESP32-S3, board Rev A3) and the Linux PMU service.
 
@@ -104,7 +104,7 @@ PMU_EVENT is a notification. The complete record, including measured values, is 
 
 ## Commands (0x303, reply 0x304)
 
-Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 arguments. Reply within 50 ms: byte 0 command, byte 1 sequence, byte 2 result (0 ACCEPTED, 1 DONE, 2 REJECTED, 3 UNKNOWN_COMMAND, 4 BAD_ARGUMENT), byte 3 reason (for REJECTED: number of the first motion-inhibit bit + 1, or 0x40 motion not locked, 0x41 not allowed in this state), bytes 4–7 detail. A request with the same sequence number as the previous one is answered with the previous reply and not executed again.
+Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 arguments. Reply within 50 ms: byte 0 command, byte 1 sequence, byte 2 result (0 ACCEPTED, 1 DONE, 2 REJECTED, 3 UNKNOWN_COMMAND, 4 BAD_ARGUMENT), byte 3 reason (for REJECTED: number of the first motion-inhibit bit + 1, or 0x40 motion not locked, 0x41 not allowed in this state), bytes 4–7 detail. Linux uses a new sequence number for every new request. A request identical in all 8 bytes to the previous one is answered with the previous reply and not executed again.
 
 | Code | Command | Effect |
 |---|---|---|
@@ -124,7 +124,7 @@ Calibration commands change parameters of class `kalibrierung` like a parameter 
 
 ## Parameter Access (0x320, reply 0x321)
 
-Request: byte 0 bits 4–7 operation, bits 0–3 sequence; byte 1 reserved; bytes 2–3 parameter id; bytes 4–7 value (32 bit; s32, u32 or bool per table). Reply within 20 ms: byte 0 as request, byte 1 status, bytes 2–3 id, bytes 4–7 active value after the operation. A repeated identical request is answered without being executed again.
+Request: byte 0 bits 4–7 operation, bits 0–3 sequence; byte 1 reserved; bytes 2–3 parameter id; bytes 4–7 value (32 bit; s32, u32 or bool per table). Reply within 20 ms: byte 0 as request, byte 1 status, bytes 2–3 id, bytes 4–7 result: the value read; after WRITE the active value (unchanged if refused); after SAVE_ALL the new revision; after REVERT_ALL and RESTORE_START the number of changed values. Linux uses a new sequence number (modulo 16) for every new request; a request identical in all 8 bytes to the previous one is answered with the previous reply and not executed again.
 
 | Op | Operation |
 |---|---|
