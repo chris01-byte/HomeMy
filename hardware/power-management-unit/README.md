@@ -42,7 +42,7 @@ In dieser Reihenfolge lesen:
 
 ## Nächster Schritt
 
-Die Änderungsliste in `rev-a3-layout-280x260/` umsetzen und prüfen (Stand im Arbeitsprotokoll). Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch die Angaben A1, A2 und A4 (`reviews/2026-12-06-stand-simulation-kosten/README.md`), die Prüfung durch eine Fachperson und die ausdrückliche Bestellfreigabe.
+Die Änderungsliste ist in `rev-a3-layout-280x260/` bis auf A3-36 umgesetzt (Stand im Arbeitsprotokoll); Fertigungsdaten liegen als Entwurf vor. Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch die Prüfung durch eine Fachperson, die Messungen an den Wandlern ohne Typenschild (`verification-plan.md`) und die ausdrückliche Bestellfreigabe.
 
 ## Freigabestatus
 
