@@ -1,0 +1,40 @@
+#pragma once
+/*
+ * Conversion of raw readings into physical values (FW-30 to FW-34, FIRMWARE_ANFORDERUNGEN.md section 3.3) and a
+ * delay filter for threshold checks. Pure functions, no hardware access.
+ */
+#include <stdbool.h>
+#include <stdint.h>
+
+#define PMU_MEAS_INVALID INT32_MIN
+#define PMU_BUS_DIVIDER 23          /* SYS_BUS_ADC / MOTION_BUS_ADC: 1/23 with the 100 kOhm ADC load */
+#define PMU_NTC_SUPPLY_MV 3300      /* NTC dividers are fed from V3V3 */
+#define PMU_NTC_PULLUP_OHM 10000    /* R260, R261, R324 */
+
+/* Physical values of one measurement cycle. PMU_MEAS_INVALID where unavailable. */
+typedef struct {
+    int32_t batt_mv;     /* INA228 bus voltage */
+    int32_t batt_ma;     /* INA228 current, positive = out of the battery */
+    int32_t sys_mv, motion_mv;
+    int32_t motion_ma;   /* IMON */
+    int32_t charge_ma;   /* Hall sensor, positive = into the battery */
+    int32_t th20_dc, th21_dc, j15_dc, ina_dc;
+    int32_t rest_mv;     /* battery voltage without the load drop (FW-43) */
+} pmu_meas_t;
+
+int32_t pmu_bus_mv(int32_t adc_mv, int64_t gain_ppm, int32_t offset_mv);
+int32_t pmu_imon_ma(int32_t adc_mv, int32_t offset_mv, int32_t uv_per_a);
+int32_t pmu_hall_ma(int32_t adc_mv, int32_t zero_mv, int32_t uv_per_a);
+/* NTC to ground with a pull-up to the supply. Returns 0.1 degC, or PMU_MEAS_INVALID for an open or shorted sensor. */
+int32_t pmu_ntc_dc(int32_t adc_mv, int32_t supply_mv, int32_t pullup_ohm, int32_t r25_ohm, int32_t beta_k);
+/* FW-43: voltage without the drop across battery and cable resistance. */
+int32_t pmu_rest_mv(int32_t batt_mv, int32_t batt_ma, int32_t source_mohm);
+
+/* Delay filter: the state follows the condition only after it has held continuously for the delay. */
+typedef struct {
+    bool state;
+    uint32_t since_ms;   /* time at which the condition last equalled the state */
+} pmu_delay_t;
+
+void pmu_delay_init(pmu_delay_t *d, uint32_t now_ms);
+bool pmu_delay_update(pmu_delay_t *d, bool condition, uint32_t now_ms, uint32_t on_delay_ms, uint32_t off_delay_ms);

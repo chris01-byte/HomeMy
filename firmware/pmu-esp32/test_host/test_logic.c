@@ -1,0 +1,328 @@
+/* Host tests: events and log, measurement conversion, threshold monitor, power lifecycle. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "pmu/events.h"
+#include "pmu/lifecycle.h"
+#include "pmu/measure.h"
+#include "pmu/monitor.h"
+#include "pmu/params.h"
+#include "pmu/proto.h"
+
+static int failures, checks;
+#define CHECK(c)                                                                    \
+    do {                                                                            \
+        checks++;                                                                   \
+        if (!(c)) { failures++; printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } \
+    } while (0)
+
+/* ---- fixtures --------------------------------------------------------------------------------------------- */
+#define LOG_CAP 8
+typedef struct { uint8_t slot[LOG_CAP][PMU_LOG_ENTRY_SIZE]; } ram_log_t;
+static bool lw(void *c, uint32_t s, const uint8_t e[32]) { memcpy(((ram_log_t *)c)->slot[s], e, 32); return true; }
+static bool lr(void *c, uint32_t s, uint8_t e[32]) { memcpy(e, ((ram_log_t *)c)->slot[s], 32); return true; }
+static pmu_log_storage_t ram_log(ram_log_t *l)
+{
+    memset(l->slot, 0xFF, sizeof l->slot);          /* erased flash */
+    return (pmu_log_storage_t){LOG_CAP, lw, lr, l};
+}
+typedef struct { int n; uint16_t code; uint8_t sev; uint32_t seq; int32_t value; } note_t;
+static void nt(void *c, uint16_t code, uint8_t sev, uint32_t seq, int32_t value)
+{
+    note_t *n = c;
+    n->n++; n->code = code; n->sev = sev; n->seq = seq; n->value = value;
+}
+static bool no_load(void *c, uint8_t *b, size_t cap, size_t *len) { (void)c; (void)b; (void)cap; (void)len; return false; }
+static void params(pmu_params_t *p) { pmu_params_init(p, (pmu_param_storage_t){no_load, NULL, NULL}, NULL, NULL); }
+static uint32_t g32(const uint8_t *b) { return (uint32_t)(b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24); }
+
+static pmu_meas_t normal(void)
+{
+    pmu_meas_t x = {.batt_mv = 40000, .batt_ma = 5000, .sys_mv = 39900, .motion_mv = 39800, .motion_ma = 2000,
+                    .charge_ma = 0, .th20_dc = 350, .th21_dc = 360, .j15_dc = 300, .ina_dc = 400};
+    x.rest_mv = pmu_rest_mv(x.batt_mv, x.batt_ma, 80);
+    return x;
+}
+
+/* ---- events and log ---------------------------------------------------------------------------------------- */
+static void test_events(void)
+{
+    ram_log_t l;
+    note_t n = {0};
+    pmu_events_t e;
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    CHECK(pmu_log_newest(&e) == 0 && pmu_log_oldest(&e) == 0);
+
+    CHECK(pmu_ev_set(&e, PMU_EV_I_STOP, true, 51000, 100));                 /* stop, cleared by acknowledgement */
+    CHECK(n.n == 1 && n.code == PMU_EV_I_STOP && n.sev == PMU_SEV_STOP && n.seq == 1 && n.value == 51000);
+    CHECK(!pmu_ev_set(&e, PMU_EV_I_STOP, true, 52000, 110) && n.n == 1);   /* still active: no new entry */
+    CHECK(pmu_ev_acknowledge(&e, 0) == 0);                                  /* cause still present */
+    pmu_ev_set(&e, PMU_EV_I_STOP, false, 0, 120);
+    CHECK(pmu_ev_active(&e, PMU_EV_I_STOP) && pmu_ev_waiting_for_ack(&e));
+    CHECK(pmu_ev_acknowledge(&e, PMU_EV_I_STOP) == 1 && !pmu_ev_active(&e, PMU_EV_I_STOP));
+
+    pmu_ev_set(&e, PMU_EV_UV_WARN, true, 33000, 130);                        /* auto */
+    pmu_ev_set(&e, PMU_EV_UV_WARN, false, 34000, 140);
+    CHECK(!pmu_ev_active(&e, PMU_EV_UV_WARN));
+    pmu_ev_set(&e, PMU_EV_UV_SHUTDOWN, true, 31000, 150);                    /* until restart */
+    pmu_ev_set(&e, PMU_EV_UV_SHUTDOWN, false, 0, 160);
+    CHECK(pmu_ev_active(&e, PMU_EV_UV_SHUTDOWN) && pmu_ev_acknowledge(&e, 0) == 0);
+    pmu_ev_set(&e, PMU_EV_T_SENSOR_INVALID, true, 1, 170);
+    CHECK(pmu_ev_count(&e, PMU_SEV_FAULT) == 2 && pmu_ev_count(&e, PMU_SEV_STOP) == 2);   /* shutdown counts too */
+    CHECK(pmu_ev_set(&e, PMU_EV_CHARGING_START, true, 2000, 180) && !pmu_ev_active(&e, PMU_EV_CHARGING_START));
+
+    /* Log entry layout with snapshot and time. */
+    pmu_snapshot_t s = {.batt_mv = 41000, .batt_10ma = -250, .sys_mv = 40900, .motion_mv = 40800,
+                        .motion_10ma = 120, .th20_dc = 351, .th21_dc = 352, .j15_dc = PMU_INVALID_S16,
+                        .pmu_state = PMU_ST_RUN, .led_state = PMU_LC_READY};
+    pmu_ev_set_snapshot(&e, &s);
+    pmu_ev_set_time(&e, 1766000000000ull, 1000);
+    pmu_ev_log(&e, PMU_EV_POWER_ON, 3, 3500);
+    uint8_t b[32];
+    uint32_t seq = pmu_log_newest(&e);
+    CHECK(pmu_log_read(&e, seq, b));
+    CHECK(g32(b) == seq && g32(b + 4) == 1766000002u && g32(b + 8) == 3500);
+    CHECK(b[12] == 0x05 && b[13] == 0x05 && b[14] == PMU_SEV_INFO && b[15] == (PMU_ST_RUN | PMU_LC_READY << 4));
+    CHECK(b[16] == (41000 & 0xFF) && b[18] == 0x06 && b[19] == 0xFF && b[30] == 0xFF && b[31] == 0x7F);
+
+    pmu_ev_log_param(&e, 0x0301, 600, 550, 0, 4000);
+    CHECK(pmu_log_read(&e, pmu_log_newest(&e), b));
+    CHECK(b[12] == 0x01 && b[13] == 0x07 && b[16] == 0x01 && b[17] == 0x03 && g32(b + 18) == 600 && g32(b + 22) == 550);
+    CHECK(n.code == PMU_EV_PARAM_CHANGED && n.value == 0x0301);
+
+    /* Ring buffer: older entries are overwritten; numbering continues after a restart. */
+    for (int i = 0; i < 10; i++) pmu_ev_log(&e, PMU_EV_POWER_ON, i, 5000u + (uint32_t)i);
+    uint32_t newest = pmu_log_newest(&e);
+    CHECK(newest == 17 && pmu_log_oldest(&e) == newest - LOG_CAP + 1);
+    CHECK(!pmu_log_read(&e, pmu_log_oldest(&e) - 1, b) && pmu_log_read(&e, pmu_log_oldest(&e), b));
+    pmu_events_t e2;
+    pmu_ev_init(&e2, (pmu_log_storage_t){LOG_CAP, lw, lr, &l}, NULL, NULL);
+    CHECK(pmu_log_newest(&e2) == newest);
+    pmu_ev_log(&e2, PMU_EV_POWER_ON, 0, 0);
+    CHECK(pmu_log_newest(&e2) == newest + 1 && pmu_log_read(&e2, newest + 1, b));
+}
+
+/* ---- measurement conversion -------------------------------------------------------------------------------- */
+static void test_measure(void)
+{
+    CHECK(pmu_bus_mv(1800, 1000000, 0) == 41400);
+    CHECK(pmu_bus_mv(1800, 1010000, -100) == 41814 - 100);
+    CHECK(pmu_bus_mv(PMU_MEAS_INVALID, 1000000, 0) == PMU_MEAS_INVALID);
+    CHECK(pmu_imon_ma(105, 0, 10465) == 10033);                 /* 10.465 mV/A: 105 mV = 10.03 A */
+    CHECK(pmu_hall_ma(1650 + 132, 1650, 132000) == 1000);
+    CHECK(pmu_rest_mv(36000, 20000, 80) == 37600);
+    CHECK(pmu_ntc_dc(1650, 3300, 10000, 10000, 3380) == 250);
+    int32_t t50 = pmu_ntc_dc(970, 3300, 10000, 10000, 3380);    /* about 4.16 kOhm: 50 degC */
+    CHECK(t50 >= 495 && t50 <= 505);
+    CHECK(pmu_ntc_dc(10, 3300, 10000, 10000, 3380) == PMU_MEAS_INVALID);     /* shorted */
+    CHECK(pmu_ntc_dc(3295, 3300, 10000, 10000, 3380) == PMU_MEAS_INVALID);   /* open */
+
+    pmu_delay_t d;
+    pmu_delay_init(&d, 0);
+    CHECK(!pmu_delay_update(&d, true, 10, 100, 50));
+    CHECK(!pmu_delay_update(&d, true, 99, 100, 50) && pmu_delay_update(&d, true, 100, 100, 50));
+    CHECK(pmu_delay_update(&d, false, 120, 100, 50) && !pmu_delay_update(&d, false, 150, 100, 50));
+    pmu_delay_update(&d, true, 200, 100, 50);
+    pmu_delay_update(&d, false, 250, 100, 50);                  /* interruption restarts the delay */
+    CHECK(!pmu_delay_update(&d, true, 260, 100, 50) && !pmu_delay_update(&d, true, 349, 100, 50));
+    CHECK(pmu_delay_update(&d, true, 350, 100, 50));
+}
+
+/* ---- threshold monitor ------------------------------------------------------------------------------------- */
+static void run(pmu_monitor_t *m, pmu_params_t *p, pmu_meas_t *x, pmu_events_t *e, uint32_t *t, uint32_t until)
+{
+    for (; *t <= until; *t += 10) pmu_monitor_update(m, p, x, e, *t);
+}
+
+static void test_monitor(void)
+{
+    pmu_params_t p;
+    params(&p);
+    ram_log_t l;
+    pmu_events_t e;
+    pmu_monitor_t m;
+    uint32_t t = 0;
+    pmu_ev_init(&e, ram_log(&l), NULL, NULL);
+    pmu_monitor_init(&m, 0);
+    pmu_meas_t x = normal();
+    run(&m, &p, &x, &e, &t, 5000);
+    CHECK(m.uv_stage == 0 && m.t_stage == 0 && m.i_stage == 0 && !pmu_monitor_stop_now(&m));
+    CHECK(pmu_monitor_requests(&m) == 0 && pmu_monitor_inhibit(&m) == 0 && pmu_ev_count(&e, PMU_SEV_WARNING) == 0);
+
+    /* Undervoltage stage 2 after its delays; the rest voltage counts, not the loaded voltage (FW-43). */
+    x.batt_mv = 32000; x.batt_ma = 10000; x.rest_mv = pmu_rest_mv(x.batt_mv, x.batt_ma, 80);   /* 32.8 V */
+    run(&m, &p, &x, &e, &t, t + 4900);
+    CHECK(m.uv_stage == 0);                                     /* dock delay 5 s not yet over */
+    run(&m, &p, &x, &e, &t, t + 200);
+    CHECK(m.uv_stage == 2 && pmu_ev_active(&e, PMU_EV_UV_DOCK) && (pmu_monitor_requests(&m) & PMU_RQ_GO_TO_DOCK));
+    CHECK(!pmu_monitor_stop_now(&m) && pmu_monitor_inhibit(&m) == 0);
+    x.rest_mv = 31400;                                          /* stage 3 */
+    run(&m, &p, &x, &e, &t, t + 5100);
+    CHECK(m.uv_stage == 3 && pmu_ev_active(&e, PMU_EV_UV_SHUTDOWN) && (pmu_monitor_inhibit(&m) & 1u << PMU_INH_UNDERVOLTAGE));
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 11000);
+    CHECK(m.uv_stage == 0 && pmu_ev_active(&e, PMU_EV_UV_SHUTDOWN) && !pmu_ev_active(&e, PMU_EV_UV_DOCK));
+
+    /* Fast dip below 31.0 V stops after 20 ms, counted from the last sample above (10 ms cycle). */
+    x.batt_mv = 30500;
+    run(&m, &p, &x, &e, &t, t);
+    CHECK(!m.dip);
+    run(&m, &p, &x, &e, &t, t);
+    CHECK(m.dip && pmu_monitor_stop_now(&m) && pmu_ev_active(&e, PMU_EV_DIP_STOP));
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 100);
+    CHECK(!m.dip);
+
+    /* Overvoltage on the motion bus. */
+    x.motion_mv = 45200;
+    run(&m, &p, &x, &e, &t, t + 30);
+    CHECK(m.ov_warning && m.ov_stop && pmu_monitor_stop_now(&m) && (pmu_monitor_inhibit(&m) & 1u << PMU_INH_OVERVOLTAGE));
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 30);
+    CHECK(!m.ov_stop && !m.ov_warning);
+
+    /* Current: warning after 1 s, stop after 2 s; the stop needs an acknowledgement. */
+    x.batt_ma = 52000;
+    run(&m, &p, &x, &e, &t, t + 1050);
+    CHECK(m.i_stage == 1 && pmu_ev_active(&e, PMU_EV_I_WARN));
+    run(&m, &p, &x, &e, &t, t + 1000);
+    CHECK(m.i_stage == 2 && pmu_monitor_stop_now(&m));
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.i_stage == 0 && pmu_ev_active(&e, PMU_EV_I_STOP) && pmu_ev_waiting_for_ack(&e));
+    CHECK(pmu_ev_acknowledge(&e, 0) >= 1 && !pmu_ev_active(&e, PMU_EV_I_STOP));
+
+    /* Temperature 60/70/80 degC with 5 K hysteresis and 2 s delay; the hotter sensor counts. */
+    x.th21_dc = 720;
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.t_stage == 2 && pmu_monitor_stop_planned(&m) && !pmu_monitor_stop_now(&m));
+    x.th21_dc = 660;                                            /* below 70, above 70 - 5: stays */
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.t_stage == 2);
+    x.th21_dc = 640;
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.t_stage == 1 && pmu_ev_active(&e, PMU_EV_T_WARN) && !pmu_ev_active(&e, PMU_EV_T_STOP));
+    x.th21_dc = 810;
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.t_stage == 3 && pmu_ev_active(&e, PMU_EV_T_SHUTDOWN));
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 2100);
+
+    /* Sensor failure and a missing INA228 reading are faults that stop motion. */
+    x.th20_dc = PMU_MEAS_INVALID;
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.t_sensor_invalid && pmu_ev_active(&e, PMU_EV_T_SENSOR_INVALID) && pmu_monitor_stop_now(&m));
+    x = normal();
+    x.batt_mv = PMU_MEAS_INVALID;
+    x.rest_mv = PMU_MEAS_INVALID;
+    run(&m, &p, &x, &e, &t, t + 1100);
+    CHECK(m.meas_invalid && pmu_ev_active(&e, PMU_EV_MEAS_INVALID) && m.uv_stage == 0);
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(!m.meas_invalid && !m.t_sensor_invalid && !pmu_ev_active(&e, PMU_EV_MEAS_INVALID));
+}
+
+/* ---- power lifecycle ---------------------------------------------------------------------------------------- */
+static void lc_run(pmu_lifecycle_t *lc, pmu_lc_input_t *in, pmu_params_t *p, pmu_events_t *e, uint32_t *t,
+                   uint32_t until)
+{
+    for (; *t <= until; *t += 10) {
+        pmu_lc_update(lc, in, p, e, *t);
+        in->button_short = in->cmd_shutdown = in->cmd_poweroff_ready = false;   /* edges last one update */
+    }
+}
+
+static void test_lifecycle(void)
+{
+    pmu_params_t p;
+    ram_log_t l;
+    note_t n = {0};
+    pmu_events_t e;
+    pmu_lifecycle_t lc;
+    uint32_t t = 0;
+    params(&p);
+
+    /* Linux never reports: BOOTING, after 120 s FAULT; the button then switches off without waiting long. */
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    pmu_lc_init(&lc, 0);
+    pmu_lc_input_t in = {.motion_locked = true};
+    CHECK(lc.out.main_hold && lc.out.led_state == PMU_LC_BOOTING);
+    lc_run(&lc, &in, &p, &e, &t, 119990);
+    CHECK(lc.out.led_state == PMU_LC_BOOTING && lc.out.pmu_state == PMU_ST_WAIT_LINUX);
+    lc_run(&lc, &in, &p, &e, &t, 120000);
+    CHECK(lc.out.led_state == PMU_LC_FAULT && lc.out.pmu_state == PMU_ST_FAULT);
+    in.button_short = true;
+    lc_run(&lc, &in, &p, &e, &t, t);
+    CHECK(lc.out.shutdown_pending && lc.out.stop_planned && lc.out.led_state == PMU_LC_SHUTTING_DOWN && lc.out.main_hold);
+    lc_run(&lc, &in, &p, &e, &t, t + 10000);
+    CHECK(lc.out.released && !lc.out.main_hold && n.code == PMU_EV_POWER_OFF && n.value == PMU_EV_BUTTON_SHUTDOWN);
+
+    /* Normal run: LED follows Linux; heartbeat loss shows FAULT; a controlled shutdown with POWEROFF_READY. */
+    t = 0;
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    pmu_lc_init(&lc, 0);
+    in = (pmu_lc_input_t){.hb_valid = true, .linux_state = PMU_LC_SELF_TEST, .motion_locked = true};
+    lc_run(&lc, &in, &p, &e, &t, 1000);
+    CHECK(lc.out.led_state == PMU_LC_SELF_TEST && lc.out.pmu_state == PMU_ST_RUN);
+    in.linux_state = PMU_LC_READY;
+    lc_run(&lc, &in, &p, &e, &t, 2000);
+    CHECK(lc.out.led_state == PMU_LC_READY);
+    in.hb_valid = false;
+    lc_run(&lc, &in, &p, &e, &t, 2100);
+    CHECK(lc.out.led_state == PMU_LC_FAULT && pmu_ev_active(&e, PMU_EV_HEARTBEAT_LOST));
+    in.hb_valid = true;
+    lc_run(&lc, &in, &p, &e, &t, 2200);
+    CHECK(lc.out.led_state == PMU_LC_READY && !pmu_ev_active(&e, PMU_EV_HEARTBEAT_LOST));
+    in.cmd_shutdown = true;
+    lc_run(&lc, &in, &p, &e, &t, 3000);
+    CHECK(lc.out.shutdown_pending && !lc.out.released);
+    in.cmd_poweroff_ready = true;
+    lc_run(&lc, &in, &p, &e, &t, 3000 + 9900);
+    CHECK(!lc.out.released);
+    lc_run(&lc, &in, &p, &e, &t, 3000 + 10100);
+    CHECK(lc.out.released && !lc.out.main_hold);
+
+    /* Linux stops answering during shutdown: the hold is released after 90 s (SHUTDOWN_TIMEOUT). */
+    t = 0;
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    pmu_lc_init(&lc, 0);
+    in = (pmu_lc_input_t){.hb_valid = true, .linux_state = PMU_LC_OPERATING, .motion_locked = false};
+    lc_run(&lc, &in, &p, &e, &t, 1000);
+    pmu_ev_set(&e, PMU_EV_T_SHUTDOWN, true, 810, t);
+    lc_run(&lc, &in, &p, &e, &t, 1100);
+    CHECK(lc.out.shutdown_pending && lc.shutdown_cause == PMU_EV_T_SHUTDOWN);
+    in.hb_valid = false;
+    lc_run(&lc, &in, &p, &e, &t, 1100 + 89900);
+    CHECK(!lc.out.released);
+    lc_run(&lc, &in, &p, &e, &t, 1100 + 90100);
+    CHECK(lc.out.released);
+
+    /* Idle power-off: off by default, after the set time when switched on (owner decision 2026-12-18). */
+    t = 0;
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    pmu_lc_init(&lc, 0);
+    in = (pmu_lc_input_t){.hb_valid = true, .linux_state = PMU_LC_READY, .motion_locked = true};
+    lc_run(&lc, &in, &p, &e, &t, 3 * 60000);
+    CHECK(!lc.out.shutdown_pending);
+    CHECK(pmu_param_write(&p, 0x040B, 2, true, 0) == PMU_PS_OK);
+    lc_run(&lc, &in, &p, &e, &t, t + 2 * 60000 - 100);
+    CHECK(!lc.out.shutdown_pending);
+    in.linux_state = PMU_LC_OPERATING;                          /* activity restarts the idle time */
+    lc_run(&lc, &in, &p, &e, &t, t + 1000);
+    in.linux_state = PMU_LC_READY;
+    lc_run(&lc, &in, &p, &e, &t, t + 2 * 60000 - 100);
+    CHECK(!lc.out.shutdown_pending);
+    lc_run(&lc, &in, &p, &e, &t, t + 200);
+    CHECK(lc.out.shutdown_pending && pmu_ev_active(&e, PMU_EV_IDLE_POWEROFF));
+}
+
+int main(void)
+{
+    test_events();
+    test_measure();
+    test_monitor();
+    test_lifecycle();
+    printf("%d checks, %d failures\n", checks, failures);
+    return failures ? EXIT_FAILURE : EXIT_SUCCESS;
+}

@@ -68,3 +68,4 @@ ereignisse:
   # 0x09 Selbsttest und Bus
   - {code: 0x0901, name: CAN_BUS_OFF, stufe: warnung, loeschen: auto, wert: "Anzahl seit dem Start", quelle: Vertrag}
   - {code: 0x0902, name: SELF_TEST_FAILED, stufe: fehler, loeschen: neustart, wert: "Nummer der Prüfung", quelle: Vertrag}
+  - {code: 0x0903, name: MEAS_INVALID, stufe: fehler, loeschen: auto, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus", quelle: "FW-30, FW-31"}
