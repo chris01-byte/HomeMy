@@ -478,3 +478,15 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Rückfallweg:** Mehr Luft um die Platine oder ein geringerer Dauerstrom in der Firmware (SW-001); zusätzliches Kupfer erst in einer späteren Revision.
 
+## Nachtrag 2026-12-18 zur Klemmdiode D415 (Vorprüfung M-03)
+
+**Ausgangslage:** D415 (15 V, zwischen Gate-Leitung und Source der Motion-MOSFETs) hängt nicht an einem eigenen Via, sondern zusammen mit C9 an der Messleitung des Treibers U2 (0,2 mm auf In1, 0,5 mm auf B, Vias 0,6/0,3). Der Eintrag in Schritt 2 des Arbeitsprotokolls war falsch und ist berichtigt.
+
+**Entscheidung des Projektinhabers:** Der Anschluss bleibt, wie er ist.
+
+**Begründung aus der Durchsicht:** Der Strom durch D415 kommt aus C400 über R400 (1 kΩ), höchstens rund 40 mA, dazu kurze Umladeströme. Der Bezugspunkt des Treibers ist der fachlich richtige Anschluss.
+
+**Restrisiko:** Die Ströme sind abgeschätzt, nicht gemessen. Bei einem Kurzschluss am Motion-Bus ist die Gate-Source-Spannung in der Erprobung zu messen (M-03).
+
+**Rückfallweg:** D415 nicht bestücken und R400 mit 0 Ω (wie in der Vorprüfung genannt); eine breitere Anbindung erst mit einer späteren Layoutänderung.
+

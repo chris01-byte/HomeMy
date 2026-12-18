@@ -589,6 +589,8 @@ Probeläufe auf Kopien: ohne alle 49 Regeln 12 Meldungen an den acht genannten W
 
 **D415.** Schritt 2 sagt, D415 hänge über ein eigenes Via 0,8/0,4 mm an `MOTION_COMMON`. Das stimmt nicht. Die Fläche `A3/D415_A_MOTION_COMMON` verbindet D415 mit dem Pad von C9 und hat kein Via. Beide hängen über die Messleitung des Treibers an den Source-Anschlüssen der MOSFETs (0,2 mm auf In1, 0,5 mm auf B, Vias 0,6/0,3; seit A2 Mitglieder von `PWR_TAP_CONTROL`). Die anderen kleinen Flächen aus Schritt 2 haben ihre Vias 0,8/0,4 mm; das ist nachgezählt.
 
-Bewertung: D415 begrenzt die Spannung zwischen der Gate-Leitung und dem Bezugspunkt des Treibers (Befund M-03). Der Strom kommt aus C400 über R400 (1 kΩ), also höchstens rund 40 mA, dazu kurze Umladeströme der MOSFETs. Dafür reicht die Leitung, und der Bezugspunkt des Treibers ist der fachlich richtige Anschluss. D415 selbst ist kein Mitglied einer Ausnahmegruppe. Ob das so bleibt, entscheidet der Projektinhaber.
+Bewertung: D415 begrenzt die Spannung zwischen der Gate-Leitung und dem Bezugspunkt des Treibers (Befund M-03). Der Strom kommt aus C400 über R400 (1 kΩ), also höchstens rund 40 mA, dazu kurze Umladeströme der MOSFETs. Dafür reicht die Leitung, und der Bezugspunkt des Treibers ist der fachlich richtige Anschluss. D415 selbst ist kein Mitglied einer Ausnahmegruppe.
+
+**Entschieden am 2026-12-18:** Der Projektinhaber lässt den Anschluss von D415, wie er ist.
 
 Grenzen: Nur die Außenlagen und nur die zehn Netze der Leistungsklassen. Die Grenze von 20 mm² zwischen „Pad“ und „großer Fläche“ ist gewählt. Stellen kürzer als 0,3 mm (Ecken) zählen nicht. Die Ströme sind aus den Bauteilwerten abgeschätzt, nicht gemessen.
