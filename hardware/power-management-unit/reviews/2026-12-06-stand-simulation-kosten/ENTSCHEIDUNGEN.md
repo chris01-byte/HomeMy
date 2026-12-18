@@ -490,3 +490,15 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Rückfallweg:** D415 nicht bestücken und R400 mit 0 Ω (wie in der Vorprüfung genannt); eine breitere Anbindung erst mit einer späteren Layoutänderung.
 
+## Nachtrag 2026-12-18: Basismaterial der Leiterplatte A3
+
+**Ausgangslage:** `../../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md` verlangt FR-4 mit Tg 125–135 °C, weil der Hersteller der Klemmen J1–J6 das Einpressen nur dort qualifiziert hat. Die Preisabfrage vom 2026-12-11 war mit TG 150 gerechnet; diese Angabe war ohne Abgleich in die Fertigungsangaben geraten und ist berichtigt.
+
+**Entscheidung des Projektinhabers:** TG 130, also Material nach der Press-fit-Unterlage.
+
+**Restrisiko:** Weniger Wärmereserve. Die Abschätzung ergibt bei dauernd 50 A und engem Einbau 110 °C am Messwiderstand RSH1.
+
+**Folgen:** Temperaturstufen in der Firmware so legen, dass die Platine deutlich unter der Materialgrenze bleibt (die NTC zeigen bis 24 K weniger als die wärmste Stelle). Der Fertiger nennt sein Laminat mit Tg; die Preisabfrage ist für dieses Material nicht wiederholt.
+
+**Rückfallweg:** Material mit höherem Tg nur nach eigener Vorprüfung des Einpressens an Probestücken.
+

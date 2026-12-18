@@ -22,7 +22,7 @@ Das Skript bricht ab, wenn Platine, Entwurfssatz, letzte Prüfung und die Gegenp
 
 ## Vor einer Bestellung offen
 
-1. **Basismaterial entscheiden.** Die Press-fit-Unterlage des Projekts (`../../../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md`) verlangt FR-4 mit Tg 125–135 °C; nur dort hat der Klemmenhersteller das Einpressen qualifiziert. Ein Material mit höherem Tg ist wärmefester, braucht aber eine eigene Vorprüfung des Einpressens. Die Angaben für den Fertiger nennen derzeit Tg 125–135 °C.
+1. **Basismaterial: entschieden am 2026-12-18 (Tg 130).** Offen bleibt nur, welches Laminat der Fertiger dafür nennt. Die Press-fit-Unterlage des Projekts (`../../../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md`) verlangt FR-4 mit Tg 125–135 °C; nur dort hat der Klemmenhersteller das Einpressen qualifiziert. Die Angaben für den Fertiger nennen Tg 125–135 °C. Nennt der Fertiger ein Laminat knapp außerhalb (etwa Tg 140 °C), ist das vor der Bestellung zu klären.
 2. **Freigaben.** Fertigung und Bestückung gibt nur der Projektinhaber frei.
 3. **Rückmeldung des Fertigers.** Lagenaufbau mit gepressten Dicken, Durchsicht der Daten, Vorschau der Bestückung. Polarität und Drehlage aller ICs, Dioden und der MOSFETs dort bestätigen; die Drehwinkel stammen unverändert aus KiCad.
 4. **Lieferbarkeit** der 143 Teilenummern ist nicht geprüft.

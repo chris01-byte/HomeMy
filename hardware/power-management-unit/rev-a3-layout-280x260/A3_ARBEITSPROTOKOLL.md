@@ -651,6 +651,8 @@ Auf Anweisung des Projektinhabers („alles fertig für die Produktion machen“
 
 Die Angaben für den Fertiger im Bestellpaket folgen jetzt dieser Unterlage. `manufacturing/README.md` und `a3_fertigungsdaten.py` sind berichtigt; das Manifest des Entwurfssatzes trägt den alten Satz noch und wird beim nächsten Erzeugen ersetzt. Betroffen war auch die Aussage zur Erwärmung weiter oben (dort berichtigt).
 
-**Offene Entscheidung des Projektinhabers: Basismaterial.** Tg 125–135 °C entspricht der Qualifikation der Klemmen; die Abschätzung der Erwärmung ergibt im ungünstigen Fall 110 °C an RSH1, das liegt dann nahe an der Materialgrenze. Ein Material mit TG 150 oder mehr hat mehr Wärmereserve, das Einpressen wäre aber vom Hersteller nicht abgedeckt und vorab an Probestücken zu prüfen.
+**Entschieden am 2026-12-18:** Der Projektinhaber wählt Tg 130, also das Material nach der Press-fit-Unterlage (Tg 125–135 °C). Die Wärmegrenze ist damit über die Temperaturstufen der Firmware einzuhalten.
+
+**Abwägung, die der Entscheidung zugrunde lag:** Tg 125–135 °C entspricht der Qualifikation der Klemmen; die Abschätzung der Erwärmung ergibt im ungünstigen Fall 110 °C an RSH1, das liegt dann nahe an der Materialgrenze. Ein Material mit TG 150 oder mehr hat mehr Wärmereserve, das Einpressen wäre aber vom Hersteller nicht abgedeckt und vorab an Probestücken zu prüfen.
 
 Nicht geprüft: Lieferbarkeit der Teilenummern, Annahme der Daten durch einen Fertiger, Drehlagen in der Vorschau eines Bestückers.

@@ -29,7 +29,7 @@ Das Skript gleicht ab: Rückgabewerte der drei Exporte, Zahl der Bohrungen je Du
 
 ## Vorgaben für den Fertiger
 
-- 4 Lagen, Kupfer 70/35/35/70 µm (fertige Mindestdicken), 1,6 mm, ENIG. **Basismaterial: Entscheidung offen** (Stand 2026-12-18). `../../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md` verlangt FR-4 mit Tg 125–135 °C, weil der Klemmenhersteller nur dort das Einpressen qualifiziert hat. Die frühere Angabe „TG 150 oder höher“ an dieser Stelle stammte aus der Preisabfrage und war ohne Abgleich mit dieser Unterlage übernommen. Das Manifest des Entwurfssatzes nennt noch den alten Text; es wird mit dem nächsten Erzeugen berichtigt.
+- 4 Lagen, Kupfer 70/35/35/70 µm (fertige Mindestdicken), 1,6 mm, ENIG. **Basismaterial: FR-4 mit Tg 125–135 °C** (Entscheidung des Projektinhabers vom 2026-12-18, „TG 130“). `../../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md` verlangt FR-4 mit Tg 125–135 °C, weil der Klemmenhersteller nur dort das Einpressen qualifiziert hat. Die frühere Angabe „TG 150 oder höher“ an dieser Stelle stammte aus der Preisabfrage und war ohne Abgleich mit dieser Unterlage übernommen. Das Manifest des Entwurfssatzes nennt noch den alten Text; es wird mit dem nächsten Erzeugen berichtigt.
 - Fertiges Fräsprofil genau 280 × 260 mm (Mittellinie der Randlinie; die Jobdatei nennt 280,05 × 260,05 mm einschließlich Strichbreite).
 - Kleinste Leiterbahn und kleinster Abstand 0,20 mm; kleinste Bohrung 0,2 mm (18 Stück in Pads).
 - **48 Press-fit-Bohrungen 1,475 mm fertig, ±0,05 mm** (J1–J6, Würth 7461103). Der Rohbohrer ist Sache des Fertigers und darf nicht in die Bohrdatei eingesetzt werden.
