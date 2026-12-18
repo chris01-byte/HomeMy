@@ -260,7 +260,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 |---|---|
 | A3-33 Rest | erledigt mit Schritt 5b (2026-12-18); die Regel ist aktiv |
 | A3-34 | erledigt mit Schritt 4b (2026-12-18) |
-| A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); die Verluste sind noch neu zu rechnen (A3-51) |
+| A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); Verluste neu gerechnet (4,69 W bei 50 A), die Erwärmung nicht |
 | A3-36 | entschieden am 2026-12-18: bleibt in A3 unverändert; eigenes Messnetz für Rev B vorgemerkt |
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
@@ -436,7 +436,12 @@ Verluste bei 50 A Gesamtstrom (je Arm 25 A), in Watt:
 
 „A2 mit Schienen" ist die damalige Rechnung mit Kupferschienen und 100 µΩ je Kontakt. A3 hat nach Entscheidung E1 keine Schienen und liegt mit 4,69 W knapp darüber; ohne Schienen hätte A2 6,32 W gehabt. Den größten Einzelposten trägt weiter der Rückleiter `BATT_N` (1,6 W), der in A2 über die Schiene BB7 lief.
 
-Stromdichte: In den Flächen bleiben 99,9 % der Zellen unter 43 A/mm², außer an den Kraftpads der Messwiderstände. Dort tritt der ganze Strom über eine 5,6 mm lange Padkante in die 70-µm-Folie; das ergibt rechnerisch 120 bis 150 A/mm² unmittelbar an der Kante (wie schon in A2: 147 bis 152 A/mm²). Die Stelle ist wenige Zehntelmillimeter breit.
+Stromdichte auf den Außenlagen (70 µm):
+- Abschnitte ohne Messwiderstand (C, F, G, H1, H2, I): 99,9 % der Zellen liegen unter 43 A/mm², der höchste Einzelwert ist 60 A/mm².
+- Abschnitte, die an RSH1 oder RSH2 enden (A, B, D, E): 99,9 % der Zellen liegen unter 68 bis 105 A/mm². Der höchste Wert ist 124 bis 151 A/mm² an der Kante der Kraftpads, wo der ganze Strom über 5,6 mm Padlänge in die Folie tritt. In A2 waren es an derselben Stelle 148 und 152 A/mm² (Abschnitte D und B).
+- Innenlagen (35 µm): höchstens 28 A/mm², mit einer Ausnahme: 94 A/mm² auf In2.Cu im Rückleiter `BATT_N` am Netzübergang NT1. 99,9 % der Zellen dieser Lage liegen unter 20 A/mm².
+
+Die Spitzen sind jeweils wenige Zellen (0,2 mm) breit. Ein Grenzwert für die Stromdichte ist nicht festgelegt; das Breitenkriterium aus A3-51 prüft die DRC (Leistungsnetze außen mindestens 1,0 mm Verbindungsbreite, 0 Meldungen).
 
 Grenzen:
 - Kupfer bei 20 °C. Bei 60 °C sind es rund 16 % mehr, also etwa 5,4 W.

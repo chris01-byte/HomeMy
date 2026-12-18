@@ -346,3 +346,22 @@ Einzelheiten, Prüfergebnisse und Abweichungen stehen in `../../rev-a3-layout-28
 | A3-51, A3-52, A3-53 | offen | Nachweise und Unterlagen; begonnen ist nur das Arbeitsprotokoll |
 
 Zusätzlich umgesetzt (nicht in der Liste): Passermarken, Wärmefallen an 18 bedrahteten Lötpins, I²C-Leitungen mindestens 2,4 mm vom Rand, 47 Feinraster-Ausnahmeregeln gelöscht.
+
+## 9. Stand der Umsetzung (2026-12-18)
+
+Ersetzt die Zeilen aus Abschnitt 8, die sich seither geändert haben. Bedeutung von „umgesetzt“ wie dort; geprüft mit KiCad 10.0.9, PCB-SHA-256 `3082e9aa…b952`.
+
+| Punkte | Stand | Anmerkung |
+|---|---|---|
+| A3-31 | umgesetzt bis auf die Erwärmung | Vias an Messwiderständen und MOSFETs (Schritt 4c); Verluste 4,69 W bei 50 A (A2 ohne Schienen 6,32 W); `ARM_R_N` bleibt bei 10,6 mm; keine Erwärmungsrechnung |
+| A3-33 | umgesetzt | Regel aktiv, sieben benannte IC-Ausnahmen (Schritte 5a, 5b) |
+| A3-34 | umgesetzt | Pastenfenster, Vias unter U3/U4 verschlossen, Kühlfläche U12; CCPAK nach Nexperia Fig. 19 (Schritte 4a, 4b) |
+| A3-36 | nicht umgesetzt, entschieden | Messleitung bleibt in A3 wie sie ist; eigenes Messnetz für Rev B vorgemerkt (`ENTSCHEIDUNGEN.md`, Nachtrag zu F9) |
+| A3-40 | umgesetzt | Kabelrichtung nach außen zum linken Rand, aufgedruckt (Schritt 4b) |
+| A3-41 | umgesetzt | Lochzeichnung in `../../rev-a3-layout-280x260/mechanik/` |
+| A3-42 | umgesetzt | Klebeflächen (Schritt 4d) |
+| A3-43 | umgesetzt | höchstens 0,34 mm bei 10 N mit zehn Löchern |
+| A3-50 | umgesetzt | ERC 0, DRC 0 mit der 42-V-Regel, auch auf der gespeicherten Füllung; Parität 0; keine offenen Verbindungen |
+| A3-51 | teilweise | Stromverteilung der zehn Hauptabschnitte gerechnet, Skript im Repository; kein Grenzwert für Stromdichte oder Erwärmung, Abgänge nicht gerechnet |
+| A3-52 | teilweise | Fertigungsdaten und Stücklisten als Entwurf, Stromlaufplan als KiCad-Export; ein von Hand geordneter Stromlaufplan fehlt |
+| A3-53 | offen | Unterlagen nicht angepasst |
