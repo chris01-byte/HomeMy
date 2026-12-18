@@ -594,3 +594,28 @@ Bewertung: D415 begrenzt die Spannung zwischen der Gate-Leitung und dem Bezugspu
 **Entschieden am 2026-12-18:** Der Projektinhaber lässt den Anschluss von D415, wie er ist.
 
 Grenzen: Nur die Außenlagen und nur die zehn Netze der Leistungsklassen. Die Grenze von 20 mm² zwischen „Pad“ und „großer Fläche“ ist gewählt. Stellen kürzer als 0,3 mm (Ecken) zählen nicht. Die Ströme sind aus den Bauteilwerten abgeschätzt, nicht gemessen.
+
+## Prüfskripte der Gegenprüfung an A3 wiederholt (2026-12-18)
+
+Vier Skripte aus `../reviews/2026-11-16-rev-a2-gegenpruefung/werkzeuge/` sind unverändert an der A3-Platine gelaufen (`PMU_PCB`, `PMU_OUT`), mit KiCad 10.0.9 statt 10.0.8. Ergebnisse: `nachweise/gegenpruefung_skripte/`; Vergleichswerte der A2-Platine: `../reviews/2026-11-16-rev-a2-gegenpruefung/daten/`.
+
+| Prüfung | A2 | A3 |
+|---|---|---|
+| ERC, DRC gespeichert, DRC neu gefüllt | 0 / 0 / 0 | 0 / 0 / 0 |
+| Schutzdioden D1, D2 | je Pad eine Bahn 0,2 mm | in Flächen, keine dünne Bahn; an D1 sechs Vias 0,8/0,4 mm |
+| Massebrücke NT9 | Pads 1 × 1 mm, Bahn 0,2 mm | Pads 2 × 2 mm, Vias 0,8/0,4 mm |
+| `ARM_R_N` an der engsten Stelle | 6,0 mm | 10,6 mm |
+| kleinster Padabstand an U11, U16 und den übrigen Feinraster-ICs | 0,15 mm | 0,20 mm |
+| Pads mit weniger als 0,4 mm zu einem fremden Netz an 42 V (Außenlagen) | 27 | 8, alle an den benannten IC-Ausnahmen (U1, U2, U3, U4, U11) |
+| Bauteile, die ohne dünne Bahnen und kleine Vias getrennt wären | 58 | 57; D1 und D2 sind nicht mehr dabei |
+| Mitglieder der Ausnahmegruppen (Stichleitungen / eFuse-Zuleitung / eFuse-Auffächerung) | 435 / 6 / 6 | 436 / 16 / 6 |
+| Vias 0,6/0,3 mm und 0,8/0,4 mm | 683 / 1124 | 766 / 1283 |
+| Bauteile und Pads | 425 / 1377 | 471 / 1797 |
+
+Einordnung:
+- Der alte Abstandsversuch endet in beiden Läufen bei genau 499 Meldungen. Das spricht für eine Obergrenze von KiCad je Meldungsart; seine Zahlen sind deshalb Mindestzahlen. Maßgeblich für A3-33 ist die aktive Regel in der Regeldatei, die mit 0 Meldungen läuft. Sie betrifft Stellen mit Pad auf den Außenlagen (Abschnitt 4.6 der Änderungsliste); Abstände von 0,2 bis 0,4 mm zwischen Bahnen unter dem Lötstopplack gibt es weiter.
+- Die Liste „nur über dünnes Kupfer versorgt“ des alten Skripts nennt auch den nächsten Nachbarn eines getrennten Bauteils. So erscheint in A3 die Schutzdiode D404. Nachgerechnet: D404 ist über mindestens 4 mm breites Kupfer mit der Fläche von RSH2 verbunden. Umgekehrt fehlen dort C9 und D415. Vollständiger ist `nachweise/engstellen_a3.json`.
+- Ausnahmegruppen: Die zusätzlichen Mitglieder sind zerteilte Stücke bestehender Bahnen. Weiter als 1 mm von einem A2-Mitglied entfernt liegen nur vier Stücke der Stichleitung zu R418; sie ist in Schritt 2 begründet.
+- Zwei Ausgaben des alten Skripts haben für A3 keine Aussage: die Vias unter den Schienen (A3 hat keine) und ein Padabstand von 0,0 mm an U1 (das Skript zählt die Pastenfenster über der Massefläche als Pads).
+
+Nicht wiederholt: `netlist_tools.py` (Netzliste je Blatt; den Abgleich von Schaltplan und Platine prüft die DRC) und die Einschaltrechnungen (sie hängen nicht an der Platinendatei).
