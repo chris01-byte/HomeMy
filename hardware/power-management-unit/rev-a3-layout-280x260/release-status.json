@@ -12,7 +12,7 @@
   "drawing_approved_by_owner": "2026-12-07",
   "physical_tests_performed": false,
   "independent_review_complete": false,
-  "reason": "Working copy of A2. Schematic (step 1) and board (steps 2 to 5b) carry the decided changes; A3-36 stays unchanged by owner decision of 2026-12-18. A draft fabrication set exists under manufacturing/ for review only. Losses and heating are calculated, not measured. The set was cross-checked against the board file with gerbv on 2026-12-18 without deviation. Open: review by a qualified person or the manufacturer, a hand-ordered schematic, bench measurements. No order, no assembly, no energization.",
+  "reason": "Working copy of A2. Schematic (step 1) and board (steps 2 to 5b) carry the decided changes; A3-36 stays unchanged by owner decision of 2026-12-18. A draft fabrication set exists under manufacturing/ for review only. Losses and heating are calculated, not measured. The set was cross-checked against the board file with gerbv on 2026-12-18 without deviation. Open: review by a qualified person or the manufacturer, bench measurements. No order, no assembly, no energization.",
   "last_check": {
     "date": "2026-12-18",
     "report": "reports/2026-12-18-regeldatei-engstellen.json",

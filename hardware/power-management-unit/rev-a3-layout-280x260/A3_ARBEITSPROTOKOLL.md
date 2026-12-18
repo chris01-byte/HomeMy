@@ -265,7 +265,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
 | A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A), Erwärmung abgeschätzt; die kleinen Abgänge fehlen |
-| A3-52 | als Entwurf erzeugt und mit gerbv gegengeprüft (2026-12-18); lesbarer Stromlaufplan fehlt |
+| A3-52 | als Entwurf erzeugt und mit gerbv gegengeprüft; lesbarer Stromlaufplan vorhanden und geprüft (2026-12-18) |
 | A3-53 | erledigt am 2026-12-18 (Abschnitt „Unterlagen angepasst") |
 | L-04 Rest | erledigt am 2026-12-18: 19 Regeln gelöscht, 30 begründet (Abschnitt „Engstellen-Regeln durchgesehen") |
 | Druck J1/J2 | erledigt mit Schritt 4b (2026-12-18) |
@@ -619,3 +619,21 @@ Einordnung:
 - Zwei Ausgaben des alten Skripts haben für A3 keine Aussage: die Vias unter den Schienen (A3 hat keine) und ein Padabstand von 0,0 mm an U1 (das Skript zählt die Pastenfenster über der Massefläche als Pads).
 
 Nicht wiederholt: `netlist_tools.py` (Netzliste je Blatt; den Abgleich von Schaltplan und Platine prüft die DRC) und die Einschaltrechnungen (sie hängen nicht an der Platinendatei).
+
+## Lesbarer Stromlaufplan für A3 (Rest von A3-52; 2026-12-18)
+
+Auf Anweisung des Projektinhabers („aktualisiere und prüfe den Stromlaufplan“). Die KiCad-Dateien sind nicht geändert.
+
+Der lesbare Stromlaufplan der A2-Platine (13 Seiten, Seitenskripte mit automatischem Abgleich gegen die Netzliste) ist nach `stromlaufplan/quelle/` kopiert und auf A3 gebracht; der A2-Ordner ist unverändert. Ergebnis: `stromlaufplan/HomeMy_PMU_RevA3_Stromlaufplan_lesbar.pdf`, Prüfbericht `stromlaufplan/pruefbericht.json`.
+
+Unterschied der Netzlisten A2 → A3, den die Seiten jetzt abbilden: 15 Schienenkontakte entfallen, 52 Bauteile neu, 23 Werte und 26 Anschlüsse geändert. Wo auf einer Seite Platz war, sitzen die neuen Teile an ihrer Leitung; sonst stehen sie in einem Rahmen „A3: …“ auf der Seite ihrer Baugruppe und sind über Netzfahnen angeschlossen. Dafür ist ein Symbol für zweiseitige Schutzdioden dazugekommen.
+
+Prüfung:
+- Abgleich der lesbaren Fassung gegen die frisch exportierte KiCad-Netzliste: 458 Bauteile, jedes genau einmal, alle Anschlüsse gezeichnet, 0 Fehler, 0 Warnungen. Der Abgleich hat beim Zeichnen drei Fehler von mir aufgedeckt (ein Widerstand verkehrt herum, zwei fehlende Netzfahnen); sie sind behoben.
+- Schaltplan gegen Stückliste: Wert, Footprint, Teilenummer und Bestückung stimmen bei allen 408 Teilen. Die übrigen 50 Bauteile des Schaltplans sind 40 Messpunkte und 10 Netzbrücken.
+- Alle 17 KiCad-Blätter tragen im Schriftfeld Rev A3.
+- Acht der zwölf Schaltungsseiten habe ich als Bild durchgesehen (2, 3, 5, 6, 8, 9, 10, 11) und nach den Änderungen neu gebaut, dazu 12 und 13 im Gesamtlauf. Die Seiten 4 und 7 mit je einem neuen Bauteil und die Übersicht habe ich nach der Änderung nicht mehr angesehen.
+
+Dabei aufgefallen (nicht geändert): Seite 3 nennt für den Stromausgang IMON rund 11,25 mV/A, `FIRMWARE_ANFORDERUNGEN.md` (FW-31) rund 10,465 mV/A. Welche Zahl stimmt, ist vor der Firmware zu klären.
+
+Grenzen: Der Abgleich prüft Verbindungen und Vollständigkeit, nicht die Funktion der Schaltung. Die erklärenden Texte auf den Seiten sind von Hand geschrieben und werden nicht geprüft.
