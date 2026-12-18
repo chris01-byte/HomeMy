@@ -261,10 +261,10 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-33 Rest | erledigt mit Schritt 5b (2026-12-18); die Regel ist aktiv |
 | A3-34 | erledigt mit Schritt 4b (2026-12-18) |
 | A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); die Verluste sind noch neu zu rechnen (A3-51) |
-| A3-36 | nicht umgesetzt; Entscheidung des Projektinhabers nötig (Abschnitt „A3-36 Fernfühl-Leitung Q11") |
+| A3-36 | entschieden am 2026-12-18: bleibt in A3 unverändert; eigenes Messnetz für Rev B vorgemerkt |
 | A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
-| A3-51 | Stromverteilung und Verluste der ganzen Platine sind nicht neu gerechnet |
+| A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A); Erwärmung und die kleinen Abgänge fehlen |
 | A3-52 | als Entwurf erzeugt (2026-12-18, Abschnitt „Fertigungsdaten als Entwurf"); lesbarer Stromlaufplan fehlt |
 | A3-53 | übrige Unterlagen |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
@@ -371,6 +371,8 @@ Möglichkeiten:
 
 Empfehlung: A für diese Revision, B für Rev B vormerken.
 
+**Entschieden am 2026-12-18:** Der Projektinhaber wählt A. Die Messleitung bleibt in A3 unverändert; ein eigenes Messnetz ist für Rev B vorgemerkt.
+
 ## Fertigungsdaten als Entwurf (A3-52; 2026-12-18)
 
 - **Schriftfeld:** Datum der Platine auf 2026-12-18 gesetzt (Titel „HomeMy PMU Rev A.3 — WIP / NOT RELEASED", Revision „A.3-280x260" unverändert). Danach Flächen neu gefüllt und geprüft: `a3_pruefen.py --bericht 2026-12-18-stand-fuer-fertigungsdaten-entwurf`: ERC 0, DRC 0 in beiden Läufen, offene Verbindungen 0, Parität 0. PCB-SHA-256 `3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952`.
@@ -406,4 +408,38 @@ Nicht belegt: gemessene Steifigkeit der bestückten Platine; Schwingung und Sto�
 
 ## Stromverteilung und Verluste (A3-51): nicht nachgezogen (2026-12-18)
 
+*Überholt am selben Tag: siehe Abschnitt „Stromverteilung und Verluste nachgerechnet" weiter unten.*
+
 Die Rechnung der Gegenprüfung (Stromverteilung auf dem gerasterten Kupfer, 6,3 W bei 50 A) ist für A3 nicht wiederholt. Ihr Skript hängt an Hilfsdateien der damaligen Sitzung und an einem Löser (`scipy.sparse`), der in der jetzigen Arbeitsumgebung nicht lauffähig ist. Seit A2 geändert, mit Einfluss auf das Ergebnis: Kupferschienen entfallen, Rückleiter verbreitert (Schritt 3c), 85 zusätzliche Vias an Messwiderständen und MOSFETs (Schritt 4c). Belegt sind bisher nur einzelne Querschnitte aus Schritt 3c.
+
+## Stromverteilung und Verluste nachgerechnet (A3-51, Rest von A3-31; 2026-12-18)
+
+Ersetzt den Abschnitt „nicht nachgezogen" weiter oben. `werkzeuge/a3_stromverteilung.py` (läuft mit `/usr/bin/python3.12`, das pcbnew und scipy hat), Ergebnis `nachweise/stromverteilung_a3.json`. Das Modell ist das der Gegenprüfung, neu geschrieben: Kupfer je Netz und Lage in 0,2-mm-Zellen, Vias und metallisierte Bohrungen als Verbindung der Lagen, 20 °C.
+
+**Kontrolle des neuen Skripts an der A2-Platine** (Schalter `--wie-gegenpruefung`): 6,322 W gegen 6,317 W der Gegenprüfung; neun von zehn Abschnitten stimmen auf 0,1 µΩ, der zehnte auf 1,3 µΩ.
+
+Verluste bei 50 A Gesamtstrom (je Arm 25 A), in Watt:
+
+| Abschnitt | A2 ohne Schienen | A2 mit Schienen | A3 |
+|---|---|---|---|
+| A `BATT_FUSED_P` J1 → RSH1 | 0,296 | 0,296 | 0,240 |
+| B `BATT_SENSED_P` RSH1 → Q1–3 | 0,431 | 0,430 | 0,367 |
+| C `MAIN_COMMON` Q1–3 → Q4–6 | 0,240 | 0,235 | 0,193 |
+| D `SYS_BUS_P` Q4–6 → RSH2 | 0,487 | 0,486 | 0,393 |
+| E `MOTION_SENSED_P` RSH2 → Q7,8 | 0,471 | 0,470 | 0,384 |
+| F `MOTION_COMMON` Q7,8 → Q9,10 | 0,334 | 0,332 | 0,278 |
+| G `MOTION_BUS_P` Q9,10 → J3, J5 | 0,439 | 0,316 | 0,420 |
+| H1 `ARM_L_N` J4 → NT1 | 0,747 | 0,747 | 0,576 |
+| H2 `ARM_R_N` J6 → NT2 | 0,644 | 0,644 | 0,217 |
+| I `BATT_N` NT1, NT2 → J2 | 2,228 | 0,557 | 1,625 |
+| **Summe** | **6,32** | **4,51** | **4,69** |
+
+„A2 mit Schienen" ist die damalige Rechnung mit Kupferschienen und 100 µΩ je Kontakt. A3 hat nach Entscheidung E1 keine Schienen und liegt mit 4,69 W knapp darüber; ohne Schienen hätte A2 6,32 W gehabt. Den größten Einzelposten trägt weiter der Rückleiter `BATT_N` (1,6 W), der in A2 über die Schiene BB7 lief.
+
+Stromdichte: In den Flächen bleiben 99,9 % der Zellen unter 43 A/mm², außer an den Kraftpads der Messwiderstände. Dort tritt der ganze Strom über eine 5,6 mm lange Padkante in die 70-µm-Folie; das ergibt rechnerisch 120 bis 150 A/mm² unmittelbar an der Kante (wie schon in A2: 147 bis 152 A/mm²). Die Stelle ist wenige Zehntelmillimeter breit.
+
+Grenzen:
+- Kupfer bei 20 °C. Bei 60 °C sind es rund 16 % mehr, also etwa 5,4 W.
+- Nur die zehn Abschnitte der Gegenprüfung. Fahrantrieb, Lift, PC und Logik sind nicht gerechnet; Messwiderstände, MOSFETs, Klemmen und Lötstellen sind nicht enthalten.
+- Keine Erwärmungsrechnung. Die Verlustleistung je Abschnitt sagt noch nicht, wie warm die Platine wird.
+- Das Raster von 0,2 mm glättet Engstellen unter etwa 0,5 mm.

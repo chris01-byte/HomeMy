@@ -450,6 +450,8 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Nachtrag 2026-12-18 zu F8:** Der Projektinhaber bestätigt die Erweiterung der benannten Ausnahme: Sie gilt je Feinraster-IC für die eigenen Pads untereinander und für Bahnen und Vias, die in den Gehäuseumriss desselben Bausteins hineinreichen, jeweils 0,2 mm. Grund: Die Anschlussbahn eines Nachbarpins beginnt auf dessen Pad und kann nicht weiter entfernt liegen als das Pad selbst. Regeltext und Netzliste: `rev-a3-layout-280x260/werkzeuge/a3_hv_regel.py`.
 
+**Nachtrag 2026-12-18 zu F9 (A3-36, Fernfühl-Diode Q11):** Der Rückleiter wurde nicht gezeichnet. Eine dünne Bahn im Netz `BATT_N` müsste Mitglied einer Ausnahmegruppe werden, was die Projektregeln für Masseverbindungen ausschließen; eine getrennte Messmasse bräuchte ein eigenes Netz mit Netzbrücke, also eine Schaltplanänderung. **Der Projektinhaber entscheidet: Die Messleitung bleibt in A3, wie sie ist.** Geschätzter Messfehler unter 1 K. Für Rev B vorgemerkt: eigenes Messnetz mit Netzbrücke am Massepin von U2.
+
 **Restrisiko und Grenzen:**
 - F2: Stromstöße über 57 A werden nur noch rund 0,12 s geduldet. Am Prototyp die Stromspitzen der Antriebe messen (MOT-004, Rev B). Die 10-µF-Folie ist derzeit nicht auf Lager (28 Wochen).
 - F3: Ein Kurzschluss zwischen Pin 1 und Pin 2 im Kabel überbrückt den Not-Halt (einkanalig, E4c). Am Roboter ein Kontaktelement für kleine Signale verwenden.
