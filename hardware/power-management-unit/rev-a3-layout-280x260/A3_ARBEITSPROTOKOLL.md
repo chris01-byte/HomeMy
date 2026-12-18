@@ -489,7 +489,7 @@ Kontrollen:
 
 Was daraus folgt:
 - Die Übertemperatur wächst etwa mit dem Quadrat des Stroms: bei 35 A die Hälfte, bei 25 A ein Viertel.
-- Frei an der Luft bleibt die Platine bei 50 A Dauerstrom unter 75 °C. Eingebaut bei 40 °C sind es 110 °C an RSH1; das Basismaterial ist mit TG 150 bestellt, der Messwiderstand trägt 1,25 von 10 W Nennlast. Viel Reserve bleibt in diesem Fall nicht.
+- Frei an der Luft bleibt die Platine bei 50 A Dauerstrom unter 75 °C. Eingebaut bei 40 °C sind es 110 °C an RSH1; das Basismaterial ist nicht entschieden (siehe Abschnitt „Bestellpaket-Kandidat“; die frühere Angabe „mit TG 150 bestellt“ an dieser Stelle war falsch), der Messwiderstand trägt 1,25 von 10 W Nennlast. Viel Reserve bleibt in diesem Fall nicht.
 - Die Firmware liest die NTC TH20 und TH21. TH20 zeigt rund 24 K weniger als die wärmste Stelle RSH1, TH21 rund 13 K weniger als Q7/Q8. Die Temperaturstufen der Firmware müssen diesen Abstand einrechnen.
 - Die Diode Q11 gehört zur Abschaltung im Treiber U2 (typisch 150 °C, in Hardware). Sie wird in keinem der gerechneten Fälle erreicht und ist nur die letzte Sicherung.
 - Messpunkte für die Erprobung (V3): RSH1, Q7/Q8, J1, TH20 und TH21, bei gestuftem Strom.
@@ -637,3 +637,20 @@ Prüfung:
 Dabei aufgefallen (nicht geändert): Seite 3 nennt für den Stromausgang IMON rund 11,25 mV/A, `FIRMWARE_ANFORDERUNGEN.md` (FW-31) rund 10,465 mV/A. Welche Zahl stimmt, ist vor der Firmware zu klären.
 
 Grenzen: Der Abgleich prüft Verbindungen und Vollständigkeit, nicht die Funktion der Schaltung. Die erklärenden Texte auf den Seiten sind von Hand geschrieben und werden nicht geprüft.
+
+## Bestellpaket-Kandidat und Berichtigung der Materialangabe (2026-12-18)
+
+Auf Anweisung des Projektinhabers („alles fertig für die Produktion machen“). Es ist keine Freigabe gesetzt; die Platine ist unverändert.
+
+`werkzeuge/a3_bestellpaket.py` stellt aus dem geprüften Entwurfssatz `manufacturing/BESTELLPAKET_KANDIDAT/` zusammen: Gerber- und Bohrdaten als Zip (14 Dateien, wiederholbar erzeugt, nicht im Repository), Stückliste und Positionsdatei nur für die Werksbestückung (378 Bauteile, 143 Zeilen, alle auf der Oberseite, ohne die drei Passermarken), englische Angaben für Fertiger und Bestücker, die Liste der Teile, die nicht das Werk setzt, und ein Manifest. Das Skript prüft vorher: Platinendatei gegen Entwurfssatz, jede Datei gegen ihr Manifest, letzte Prüfung (0 Meldungen) und Gegenprüfung mit gerbv (keine Abweichung) für genau diese Platine, Zip-Inhalt gegen die geprüften Dateien, Stückzahlen und Positionsdatei gegen die Stückliste.
+
+**Berichtigung.** Die Fertigungsangaben vom 2026-12-18 nannten „FR-4 mit TG 150 oder höher“. Das stammte aus der Preisabfrage (dort war S1000H TG150 gewählt) und war nicht mit `../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md` abgeglichen. Diese verbindliche Unterlage verlangt:
+- FR-4 mit Tg 125–135 °C als Ausgangsmaterial, weil der Klemmenhersteller dort das Einpressen qualifiziert hat; höheres Tg nur mit eigener Vorprüfung, kein stillschweigender Ersatz;
+- für die 48 Einpresslöcher gleichzeitig: Fertigmaß 1,475 ± 0,050 mm bei chemischer Oberfläche, Rohbohrung 1,600 +0,000/−0,030 mm, 25–60 µm Kupfer in der Hülse; eigene Bohrklasse, kein Lot in den Löchern;
+- fertige Mindestdicken des Kupfers und einen vom Fertiger bestätigten Lagenaufbau.
+
+Die Angaben für den Fertiger im Bestellpaket folgen jetzt dieser Unterlage. `manufacturing/README.md` und `a3_fertigungsdaten.py` sind berichtigt; das Manifest des Entwurfssatzes trägt den alten Satz noch und wird beim nächsten Erzeugen ersetzt. Betroffen war auch die Aussage zur Erwärmung weiter oben (dort berichtigt).
+
+**Offene Entscheidung des Projektinhabers: Basismaterial.** Tg 125–135 °C entspricht der Qualifikation der Klemmen; die Abschätzung der Erwärmung ergibt im ungünstigen Fall 110 °C an RSH1, das liegt dann nahe an der Materialgrenze. Ein Material mit TG 150 oder mehr hat mehr Wärmereserve, das Einpressen wäre aber vom Hersteller nicht abgedeckt und vorab an Probestücken zu prüfen.
+
+Nicht geprüft: Lieferbarkeit der Teilenummern, Annahme der Daten durch einen Fertiger, Drehlagen in der Vorschau eines Bestückers.

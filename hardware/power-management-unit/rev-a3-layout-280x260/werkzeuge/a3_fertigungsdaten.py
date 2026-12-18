@@ -170,7 +170,7 @@ def main():
         'smd_positionen': len(pos),
         'stueckliste': {'zeilen': len(zeilen), 'bauteile_nach_bestueckung': dict(anz)},
         'vorgaben_fuer_den_fertiger': [
-            '4 Lagen, Kupfer 70/35/35/70 µm, FR-4 TG150 oder höher, 1,6 mm',
+            '4 Lagen, Kupfer 70/35/35/70 µm, 1,6 mm; Basismaterial nach PCB_STACKUP_PRESSFIT.md (Tg 125–135 °C), solange nichts anderes entschieden ist',
             'Oberfläche ENIG; kleinste Leiterbahn und kleinster Abstand 0,20 mm; kleinste Bohrung 0,2 mm',
             '48 Press-fit-Bohrungen 1,475 mm fertig, Toleranz ±0,05 mm (Würth 7461103); der Rohbohrer ist Sache des Fertigers',
             'Vias abgedeckt; die Vias in den Masseflächen von U3 und U4 von der Rückseite verschlossen (IPC-4761 Typ III-a)',

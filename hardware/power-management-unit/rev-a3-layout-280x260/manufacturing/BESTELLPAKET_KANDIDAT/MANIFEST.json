@@ -1,0 +1,53 @@
+{
+ "status": "KANDIDAT – NICHT FREIGEGEBEN, NICHT BESTELLEN",
+ "freigabe_fertigung": false,
+ "freigabe_bestueckung": false,
+ "pcb_sha256": "3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+ "kicad_version": "10.0.9",
+ "grundlage": {
+  "entwurfssatz": "manufacturing/DRAFT_NOT_RELEASED/ENTWURF_MANIFEST.json",
+  "letzte_pruefung": "reports/2026-12-18-regeldatei-engstellen.json",
+  "gegenpruefung_gerbv": "reports/2026-12-18-gerber-gegenpruefung-gerbv.json",
+  "stromlaufplan_pruefbericht": "stromlaufplan/pruefbericht.json"
+ },
+ "zip_inhalt": [
+  "HomeMy_PMU_RevA-NPTH.drl",
+  "HomeMy_PMU_RevA-PTH.drl",
+  "HomeMy_PMU_RevA-B_Cu.gbl",
+  "HomeMy_PMU_RevA-B_Mask.gbs",
+  "HomeMy_PMU_RevA-B_Paste.gbp",
+  "HomeMy_PMU_RevA-B_Silkscreen.gbo",
+  "HomeMy_PMU_RevA-Edge_Cuts.gm1",
+  "HomeMy_PMU_RevA-F_Cu.gtl",
+  "HomeMy_PMU_RevA-F_Mask.gts",
+  "HomeMy_PMU_RevA-F_Paste.gtp",
+  "HomeMy_PMU_RevA-F_Silkscreen.gto",
+  "HomeMy_PMU_RevA-In1_Cu.g1",
+  "HomeMy_PMU_RevA-In2_Cu.g2",
+  "HomeMy_PMU_RevA-job.gbrjob"
+ ],
+ "werksbestueckung": {
+  "bauteile": 378,
+  "zeilen": 143,
+  "seite": "oben"
+ },
+ "nicht_vom_werk": {
+  "von Hand (bedrahtet)": 19,
+  "nicht bestückt": 5,
+  "einpressen": 6
+ },
+ "dateien": {
+  "HomeMy_PMU_A3_Gerber_Bohrdaten.zip": "ea9ccdef97bbbed538954e9abaa43e342acb90b09ada23054b933a7b753582d8",
+  "HomeMy_PMU_A3_BOM_Werksbestueckung.csv": "6b0cbd838206ce1829afbe1ed4e64ee9e6af7f48fa074c19c52a00e1b79db3b7",
+  "HomeMy_PMU_A3_Positionen_Werksbestueckung.csv": "053c24240c9ce41112ab4a2ad8ea88e67be8849acd10681334f8fb18fc5b4004",
+  "HomeMy_PMU_A3_Teile_nicht_vom_Werk.csv": "6cf765b13e99eb092f252f70d301e47d8f0adbd910346cab254ec19ba436b9db",
+  "HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt": "51f4f56a27b7ebd96854e3c60f068cde441fb2f10f4a767a0ee0ee2594cef1b4",
+  "HomeMy_PMU_A3_assembly_notes_EN.txt": "861cfa3395450a8740b5e6047e3fc3157e0e8d89ad58275723105b51de97be44"
+ },
+ "vor_einer_bestellung_offen": [
+  "ausdrückliche Fertigungs- und Bestückungsfreigabe des Projektinhabers (release-status.json)",
+  "Durchsicht durch den Fertiger (DFM) oder eine Fachperson; Polarität und Drehlage in der Vorschau des Bestückers bestätigen",
+  "Lieferbarkeit der Teilenummern ist nicht geprüft",
+  "Messungen an den Wandlern ohne Typenschild vor dem Anschließen (verification-plan.md)"
+ ]
+}
