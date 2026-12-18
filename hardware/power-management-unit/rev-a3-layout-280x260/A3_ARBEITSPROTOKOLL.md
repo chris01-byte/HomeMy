@@ -261,8 +261,8 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-33 Rest | erledigt mit Schritt 5b (2026-12-18); die Regel ist aktiv |
 | A3-34 | erledigt mit Schritt 4b (2026-12-18) |
 | A3-31 Rest | Vias erledigt mit Schritt 4c (2026-12-18); die Verluste sind noch neu zu rechnen (A3-51) |
-| A3-36 | Fernfühl-Leitungen Q11 als Paar |
-| A3-42 | Platz für Halter oder Kleber an C312, C313, D63 |
+| A3-36 | nicht umgesetzt; Entscheidung des Projektinhabers nötig (Abschnitt „A3-36 Fernfühl-Leitung Q11") |
+| A3-42 | erledigt mit Schritt 4d (2026-12-18) |
 | A3-43, A3-51 | Durchbiegung; Breiten- und Stromnachweis der ganzen Platine |
 | A3-52 | Fertigungsdaten und Stückliste, darin die Vorgabe „Vias in den Masseflächen von U3 und U4 von der Rückseite verschlossen" |
 | A3-53 | übrige Unterlagen |
@@ -339,3 +339,33 @@ Ausgangslage: An den Kraftpads von RSH1/RSH2 und an den MOSFETs Q1–Q10 liegt d
 Prüfung (`a3_pruefen.py --bericht 2026-12-18-schritt4c-leistungsvias-naehte`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0; DRC ohne Neufüllen 0. PCB-SHA-256 `fe4b16795e61434207d873e664b7b9b72fba8b038a5b6324c032eaff3ac11850`. Zwischenstand nach den Vias, vor den Nähten (Hash `4f7c903b…`): mit Neufüllen 0, ohne Neufüllen 1 Meldung `connection_width`; dieser Stand ist nicht bestanden und wurde nicht committet. Proben auf Kopien: Vias allein 0 (mit Neufüllen), Nähte in allen drei Varianten 0.
 
 Nicht belegt: Stromaufteilung zwischen den Lagen und Erwärmung; die Verluste der ganzen Platine sind nicht neu gerechnet (A3-51).
+
+## Schritt 4d – Klebeflächen an den hohen Bauteilen (A3-42; 2026-12-18)
+
+Entscheidung E7: C312, C313 und D63 werden festgeklebt oder gehaltert. Neben den drei Bauteilen sind vier Streifen als Sperrfläche für Bauteile angelegt (`a3_schritt4_layout.py kleber`; Bahnen, Vias und Kupferflächen bleiben dort erlaubt):
+
+| Fläche | Lage | Größe | Aufdruck „KLEBER" |
+|---|---|---|---|
+| zwischen C312 und C313 | (250,0 \| 182,4) bis (260,0 \| 185,6) | 32 mm² | nein, dort liegt schon Bestückungsdruck |
+| rechts neben C312 | (261,9 \| 171,0) bis (265,9 \| 180,0) | 36 mm² | nein, dort liegt schon Bestückungsdruck |
+| links neben C313 | (244,1 \| 188,0) bis (248,1 \| 197,0) | 36 mm² | ja |
+| rechts neben D63 | (231,9 \| 199,0) bis (235,9 \| 207,0) | 32 mm² | ja |
+
+Alle vier Streifen waren schon frei von Bauteilen; verschoben wurde nichts. Die Isolierung der Fahne von D63 und der Kleber gehören in die externe Stückliste (A3-52).
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-18-schritt4d-klebeflaechen`): ERC 0, DRC 0, offene Verbindungen 0, Parität 0; DRC ohne Neufüllen 0. PCB-SHA-256 `1490bca06d01317354a6b44fdcbbf8238abc536469d302f605bdac6fb83276a1`. Probe auf einer Kopie mit demselben Ergebnis.
+
+Nicht belegt: ob die Flächen für den gewählten Kleber oder Halter reichen; ein Haltertyp ist nicht festgelegt.
+
+## A3-36 Fernfühl-Leitung Q11: nicht umgesetzt, Entscheidung nötig (2026-12-18)
+
+Lage heute: `MOTION_TEMP_DIODE` läuft 16,6 mm auf F und 28,3 mm auf In1 von Q11 zu U2.10. Der Emitter Q11.2 hängt über ein Via bei (174,0 | 77,9) an der `BATT_N`-Fläche auf In2. Unter dem In1-Abschnitt liegt diese Fläche direkt daneben; nur der F-Abschnitt hat keinen geführten Rückleiter.
+
+Warum ich nicht gezeichnet habe: Ein eigener Rückleiter wäre eine 0,2 mm breite Bahn im Netz `BATT_N`. Dieses Netz gehört zur Klasse `PWR_BATTERY` (Mindestbreite 4 mm); die Bahn müsste also neues Mitglied der Ausnahmegruppe `PWR_TAP_CONTROL` werden. Nach den Projektregeln gehören Masseverbindungen dort nicht hinein. Außerdem wäre der Rückleiter über jedes Via wieder mit der `BATT_N`-Fläche verbunden; eine saubere getrennte Messmasse braucht ein eigenes Netz mit Netzbrücke am Massepin von U2, also eine Schaltplanänderung.
+
+Möglichkeiten:
+- A: so lassen. Abschätzung: Der Bereich liegt abseits des Hauptrückstroms; ein Masseversatz von 1 bis 2 mV entspräche unter 1 K Messfehler. Störungen filtert C13 am Pin.
+- B: eigenes Netz für die Messmasse mit Netzbrücke an U2 (Schaltplan und Layout).
+- C: dünne Rückleiterbahn im Netz `BATT_N` als neues Gruppenmitglied (widerspricht der Projektregel).
+
+Empfehlung: A für diese Revision, B für Rev B vormerken.

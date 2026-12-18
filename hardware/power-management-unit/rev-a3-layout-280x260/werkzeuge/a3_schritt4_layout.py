@@ -15,6 +15,8 @@ Teile (jeder Teil wird genau einmal angewandt, in dieser Reihenfolge):
                      (Entscheidung des Projektinhabers vom 2026-12-18)
   leistungsvias  A3-31  Vias 0,8/0,4 mm an den Kraftpads der Messwiderstände und an Fahne und Source-Anschlüssen
                      der MOSFETs, damit Ober- und Unterseite dort gemeinsam tragen (GP-11)
+  kleber  A3-42  Klebeflächen neben C312, C313 und D63: Sperrfläche für Bauteile und Umriss mit „KLEBER“ im
+                     Bestückungsdruck (Entscheidung E7: die hohen Bauteile werden festgeklebt)
 
 Was nicht gelingt, steht am Ende unter OFFEN.
 """
@@ -262,8 +264,55 @@ def leistungsvias():
     P.log.append(f'leistungsvias: {summe} Vias 0,8/0,4 mm gesetzt')
 
 
+KLEBER = {            # Name: (x0, y0, x1, y1) – freie Streifen neben den hohen Bauteilen
+    'C312_C313': (250.0, 182.4, 260.0, 185.6),      # zwischen den beiden Elkos (Lücke 3,9 mm)
+    'C312': (261.9, 171.0, 265.9, 180.0),           # rechts neben C312
+    'C313': (244.1, 188.0, 248.1, 197.0),           # links neben C313
+    'D63': (231.9, 199.0, 235.9, 207.0),            # rechts neben D63
+}
+
+
+def kleber():
+    daten = s3._druck_daten()
+    for name, (x0, y0, x1, y1) in KLEBER.items():
+        # frei von Bauteilen (Umrisse beider Seiten zählen nicht: nur die Bestückungsseite wird geklebt)
+        treffer = P.courtyard_hits((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0)
+        if treffer:
+            OFFEN.append(f'Klebefläche {name}: Bauteile im Weg: {sorted(treffer)}')
+            continue
+        z = pcbnew.ZONE(P.b)
+        z.SetIsRuleArea(True)
+        z.SetLayer(pcbnew.F_Cu)
+        z.SetZoneName(f'A3/KLEBER_{name}')
+        z.SetDoNotAllowFootprints(True)
+        z.SetDoNotAllowTracks(False)
+        z.SetDoNotAllowVias(False)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowZoneFills(False)
+        o = z.Outline()
+        o.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            o.Append(MM(x), MM(y))
+        P.b.Add(z)
+        rand = [(x0 + 0.5 * i, y) for y in (y0, y1) for i in range(int((x1 - x0) / 0.5) + 1)] + \
+               [(x, y0 + 0.5 * i) for x in (x0, x1) for i in range(int((y1 - y0) / 0.5) + 1)]
+        # Der Umriss darf über abgedeckten Vias liegen, aber nicht über Lötflächen oder vorhandenem Druck.
+        pads, druck, _ = daten
+        frei = not any(pa - 0.3 <= x <= pc + 0.3 and pb - 0.3 <= y <= pd + 0.3 for x, y in rand for pa, pb, pc, pd in pads) \
+            and not any(g.HitTest(V(x, y), MM(0.3)) for x, y in rand for g in druck)
+        if frei:
+            for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+                s3.linie(a, b, 0.15)
+            hoch = (y1 - y0) > (x1 - x0)
+            t = s3.text('KLEBER', (x0 + x1) / 2, (y0 + y1) / 2, h=1.0, dick=0.15)
+            if hoch:
+                t.SetTextAngle(pcbnew.EDA_ANGLE(90, pcbnew.DEGREES_T))
+        P.log.append(f'Klebefläche {name}: ({x0}, {y0})–({x1}, {y1}), {(x1 - x0) * (y1 - y0):.0f} mm², '
+                     f'Sperrfläche für Bauteile' + (', Umriss im Bestückungsdruck' if frei else ', kein Platz für den Aufdruck'))
+
+
 ALLE = {'paste': paste, 'efuse': efuse, 'u12': u12, 'paste_lage': paste_lage, 'ccpak_land': ccpak_land,
-        'kabelrichtung': kabelrichtung, 'leistungsvias': leistungsvias}
+        'kabelrichtung': kabelrichtung, 'leistungsvias': leistungsvias, 'kleber': kleber}
 if __name__ == '__main__':
     if not TEILE or any(t not in ALLE for t in TEILE):
         raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')

@@ -118280,6 +118280,86 @@
 		(uuid "31b4727a-2ca6-45c5-8043-214cb3c1dd37")
 	)
 	(gr_line
+		(start 231.9 199)
+		(end 235.9 199)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "d8f99ed0-a2d8-4b44-a546-aedff5ca11ed")
+	)
+	(gr_line
+		(start 231.9 207)
+		(end 231.9 199)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "4ce299ce-cd9f-48f5-8540-8f0336074c37")
+	)
+	(gr_line
+		(start 235.9 199)
+		(end 235.9 207)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "8ee86d16-1f52-4a84-9e29-90242fe78406")
+	)
+	(gr_line
+		(start 235.9 207)
+		(end 231.9 207)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "54cda095-0ad3-43ac-a526-2eebee373374")
+	)
+	(gr_line
+		(start 244.1 188)
+		(end 248.1 188)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "2e553536-f28a-441b-9045-1c05a59a8080")
+	)
+	(gr_line
+		(start 244.1 197)
+		(end 244.1 188)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "b404f6e5-b1ab-4229-8991-74b495a3efe5")
+	)
+	(gr_line
+		(start 248.1 188)
+		(end 248.1 197)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "3b55b33d-066a-41a8-8363-55c03ae81432")
+	)
+	(gr_line
+		(start 248.1 197)
+		(end 244.1 197)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "61db5223-2860-4df2-b47b-ea4a1b5a5104")
+	)
+	(gr_line
 		(start 0 0)
 		(end 280 0)
 		(stroke
@@ -118323,6 +118403,28 @@
 		(at 35 62.355 0)
 		(layer "F.SilkS")
 		(uuid "c411a4c2-beb8-4953-a7c7-1618a4c6b353")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "KLEBER"
+		(at 233.9 203 90)
+		(layer "F.SilkS")
+		(uuid "e449e1b9-9132-4808-b47a-061c34c1e44c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "KLEBER"
+		(at 246.1 192.5 90)
+		(layer "F.SilkS")
+		(uuid "c5bd59e2-f30a-4134-b789-0a3e5aeab0f3")
 		(effects
 			(font
 				(size 1 1)
@@ -174928,6 +175030,37 @@
 		)
 	)
 	(zone
+		(layer "F.Cu")
+		(uuid "59cee53c-2501-4b24-893a-70787bb32c96")
+		(name "A3/KLEBER_C312_C313")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 250 182.4) (xy 260 182.4) (xy 260 185.6) (xy 250 185.6)
+			)
+		)
+	)
+	(zone
 		(net "DRIVE_N")
 		(layer "F.Cu")
 		(uuid "59ea4c52-0494-4147-89f2-d7167230f2d6")
@@ -175064,6 +175197,37 @@
 				(xy 98.007511 147.088794) (xy 97.956 147.1) (xy 95.624 147.1) (xy 95.556961 147.080315) (xy 95.511206 147.027511)
 				(xy 95.5 146.976) (xy 95.5 144.524) (xy 95.519685 144.456961) (xy 95.572489 144.411206) (xy 95.624 144.4)
 				(xy 97.956 144.4)
+			)
+		)
+	)
+	(zone
+		(layer "F.Cu")
+		(uuid "6495a796-96e0-4f77-875c-fd7a41cc57c3")
+		(name "A3/KLEBER_D63")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 231.9 199) (xy 235.9 199) (xy 235.9 207) (xy 231.9 207)
 			)
 		)
 	)
@@ -176220,6 +176384,37 @@
 				(xy 37.489039 67.827163) (xy 37.462668 67.83) (xy 30.64183 67.83) (xy 30.606889 67.824975) (xy 30.59189 67.82057)
 				(xy 30.533144 67.782827) (xy 30.531957 67.781458) (xy 30.504477 67.726583) (xy 30.502832 67.719021)
 				(xy 30.5 67.692668) (xy 30.5 61.001) (xy 30.5 61) (xy 30.5 58.5) (xy 33 58.5) (xy 33.001 58.5) (xy 37.45817 58.5)
+			)
+		)
+	)
+	(zone
+		(layer "F.Cu")
+		(uuid "6b5250f5-99e9-46af-9a28-5ea1f5c9c74a")
+		(name "A3/KLEBER_C313")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 244.1 188) (xy 248.1 188) (xy 248.1 197) (xy 244.1 197)
 			)
 		)
 	)
@@ -177462,6 +177657,37 @@
 				(xy 267.8 106.599) (xy 267.82041 106.443967) (xy 267.880251 106.2995) (xy 267.975443 106.175443)
 				(xy 268.0995 106.080251) (xy 268.243967 106.02041) (xy 268.399 106) (xy 275 106) (xy 275 31) (xy 262 31)
 				(xy 261 31) (xy 261 27) (xy 262 27) (xy 277.401 27)
+			)
+		)
+	)
+	(zone
+		(layer "F.Cu")
+		(uuid "d9127877-9d01-48eb-86a4-2c0cd3e293b4")
+		(name "A3/KLEBER_C312")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 261.899999 171) (xy 265.899999 171) (xy 265.899999 180) (xy 261.899999 180)
 			)
 		)
 	)
