@@ -502,3 +502,24 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Rückfallweg:** Material mit höherem Tg nur nach eigener Vorprüfung des Einpressens an Probestücken.
 
+## Nachtrag 2026-12-18: Firmware – Temperaturstufen, Ändern von Grenzwerten, Abschalten bei Nichtgebrauch, Funk
+
+Die Architektur (Zugriff vom Mac über den Linux-PC, Service-Seite im Browser, Update über CAN) steht in `../../../../docs/decisions/2026-12-18-pmu-service-access-and-can-update.md`.
+
+**Entscheidungen des Projektinhabers:**
+- Temperaturstufen als Startwerte, gemessen an den NTC der Platine: Warnung 60 °C, Antriebe geordnet stoppen 70 °C, Herunterfahren 80 °C. Die Werte sind Parameter.
+- Schutzgrenzen (Strom, Spannung, Temperatur) dürfen über die Service-Seite jederzeit geändert werden, auch im Betrieb. Empfohlen war: nur bei gesperrten Antrieben.
+- Abschalten bei längerem Nichtgebrauch wird eingebaut und steht zunächst auf „nie“.
+- WLAN und Bluetooth des ESP32 bleiben aus.
+
+**Restrisiko:** Eine falsch eingegebene Grenze wirkt sofort auf einen fahrenden Roboter. Dahinter bleiben die festen Grenzen der Hardware.
+
+**Folgen für die Firmware:**
+- Jeder Parameter behält feste Grenzen; Werte hinter einer Hardware-Grenze werden abgelehnt (FW-03).
+- Trennung von „ausprobieren“ und „dauerhaft speichern“, Mitschrift jeder Änderung, Rückkehr zu den Startwerten.
+- Die Service-Seite verlangt bei Schutzgrenzen eine Bestätigung.
+- Die Temperaturstufen sind nach der Messung der Erwärmung zu bestätigen (Abstand der NTC zur wärmsten Stelle bis 24 K bei 50 A).
+- Neu aus A3 in die Anforderungen aufzunehmen: Eingänge IO15 (Fehler PC-eFuse), IO47 (Not-Halt-Schleife), IO48 (Chopper bereit); Freigabe der Antriebe frühestens 0,5 s nach dem Start; Faktor des Motion-Stroms klären (10,465 oder 11,25 mV/A).
+
+**Rückfallweg:** Die Firmware erhält einen Schalter „Schutzgrenzen nur bei gesperrten Antrieben ändern“, der nach dieser Entscheidung aus ist und ohne Programmänderung eingeschaltet werden kann.
+
