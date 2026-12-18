@@ -97,7 +97,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-71 | LED-Zustände ohne Linux anzeigen: OFF, BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN. | CTRL-004, Vertrag `customer-power-on` |
 | FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
 | FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen. Grenzwerte dafür sind offen (Bank nimmt höchstens 8,6 A auf, Impulsbelastbarkeit noch nicht nachgewiesen). | SIMULATION.md, offen |
-| FW-74 | Ab A3: Motion nur freigeben, wenn der Chopper „bereit“ meldet (IO48). Fällt die Meldung weg: Fehler melden, Motion geplant stoppen (FW-64), über 43,5 V sofort sperren. | E13 (GP-18) |
+| FW-74 | Ab A3: Der Chopper wird aus dem Motion-Bus versorgt und meldet „bereit“ (IO48) erst nach dem Öffnen des Gates. Fehlt die Meldung `chop_ready_wait_ms` nach dem Hochlaufen: Fehler melden, Motion geplant stoppen (FW-64), über `ov_no_chopper_stop_mv` sofort sperren. Die frühere Fassung („nur freigeben, wenn bereit“) war so nicht erfüllbar. | E13 (GP-18), 2026-12-18 |
 
 ### Laden
 

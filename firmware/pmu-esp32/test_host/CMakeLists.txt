@@ -8,7 +8,7 @@ add_compile_options(-Wall -Wextra -Werror -pedantic -fsanitize=address,undefined
 add_link_options(-fsanitize=address,undefined)
 add_subdirectory(../components/pmu_core pmu_core)
 enable_testing()
-foreach(t test_core test_logic)
+foreach(t test_core test_logic test_app)
     add_executable(${t} ${t}.c)
     target_link_libraries(${t} pmu_core)
     add_test(NAME ${t} COMMAND ${t})

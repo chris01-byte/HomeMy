@@ -55,6 +55,8 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
             start_shutdown(lc, PMU_EV_UV_SHUTDOWN, absent, now);
         } else if (pmu_ev_active(e, PMU_EV_T_SHUTDOWN)) {
             start_shutdown(lc, PMU_EV_T_SHUTDOWN, absent, now);
+        } else if (in->shutdown_cause) {
+            start_shutdown(lc, in->shutdown_cause, absent, now);
         } else if (idle_due) {
             pmu_ev_set(e, PMU_EV_IDLE_POWEROFF, true, (int32_t)P(IDLE_POWEROFF_MIN), now);
             start_shutdown(lc, PMU_EV_IDLE_POWEROFF, absent, now);
@@ -68,6 +70,7 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
         }
         bool ready_done = lc->poweroff_ready && (uint32_t)(now - lc->poweroff_ready_ms) >= P(POWEROFF_AFTER_READY_MS);
         bool timeout = (uint32_t)(now - lc->shutdown_start_ms) >= P(SHUTDOWN_TIMEOUT_S) * 1000u;
+        if (in->force_off) ready_done = true;
         if (ready_done || timeout) {
             if (!ready_done) pmu_ev_log(e, PMU_EV_SHUTDOWN_TIMEOUT, 0, now);
             pmu_ev_log(e, PMU_EV_POWER_OFF, lc->shutdown_cause, now);

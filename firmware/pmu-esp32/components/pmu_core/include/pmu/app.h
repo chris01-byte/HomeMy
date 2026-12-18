@@ -1,0 +1,85 @@
+#pragma once
+/*
+ * The PMU application: ties parameters, events, monitor, lifecycle, motion and the CAN interface together in one
+ * cycle. Platform independent: the platform layer supplies raw readings, CAN frames and the time, and drives the
+ * pins and the LED from pmu_pins_t. The same code runs on the ESP32 and in the simulated PMU on Linux.
+ */
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "pmu/events.h"
+#include "pmu/lifecycle.h"
+#include "pmu/measure.h"
+#include "pmu/monitor.h"
+#include "pmu/motion.h"
+#include "pmu/param_service.h"
+#include "pmu/params.h"
+#include "pmu/proto.h"
+
+/* Raw input bits = MEAS_IO byte 0-1 (raw pin levels, 1 = high). */
+enum { PMU_IN_MAIN_FAULT_N = 1u << 0, PMU_IN_MOTION_FLT_N = 1u << 1, PMU_IN_MOTION_TEMP_FLT_N = 1u << 2,
+       PMU_IN_CHOP_FAULT_N = 1u << 3, PMU_IN_CHOP_ACTIVE_N = 1u << 4, PMU_IN_INA_ALERT_N = 1u << 5,
+       PMU_IN_MOTION_ARMED = 1u << 6, PMU_IN_PERMIT = 1u << 7, PMU_IN_CHOP_READY_N = 1u << 8,
+       PMU_IN_PC_EFUSE_FAULT_N = 1u << 9, PMU_IN_BUTTON_INT_N = 1u << 10 };
+/* All fault lines inactive (high), permit loop closed, button released: the quiet state of the inputs. */
+#define PMU_IN_IDLE (PMU_IN_MAIN_FAULT_N | PMU_IN_MOTION_FLT_N | PMU_IN_MOTION_TEMP_FLT_N | PMU_IN_CHOP_FAULT_N | \
+                     PMU_IN_CHOP_ACTIVE_N | PMU_IN_INA_ALERT_N | PMU_IN_PERMIT | PMU_IN_CHOP_READY_N |           \
+                     PMU_IN_PC_EFUSE_FAULT_N | PMU_IN_BUTTON_INT_N)
+
+typedef struct {
+    int32_t ina_mv, ina_ma, ina_dc;   /* INA228; PMU_MEAS_INVALID if the read failed */
+    int32_t adc_sys_mv, adc_motion_mv, adc_imon_mv, adc_hall_mv, adc_th20_mv, adc_th21_mv, adc_j15_mv;
+    uint16_t inputs;                  /* PMU_IN_* raw levels */
+} pmu_raw_t;
+
+typedef struct {
+    bool main_hold;          /* ESP_MAIN_HOLD */
+    bool motion_request;     /* ESP_MOTION_REQUEST */
+    bool motion_reset;       /* ESP_MOTION_RESET */
+    bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
+    uint8_t led_state;       /* PMU_LC_* to show */
+    bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
+} pmu_pins_t;
+
+typedef void (*pmu_can_send_fn)(void *ctx, uint16_t id, const uint8_t data[8]);
+
+typedef struct {
+    pmu_params_t params;
+    pmu_param_service_t psvc;
+    pmu_events_t ev;
+    pmu_monitor_t mon;
+    pmu_lifecycle_t lc;
+    pmu_motion_t mo;
+    pmu_heartbeat_t hb;
+    pmu_meas_t meas;
+    pmu_raw_t raw;
+    pmu_can_send_fn send;
+    void *send_ctx;
+    uint32_t now, start_ms, last_step_ms;
+    uint32_t t_status, t_meas, t_temp, t_energy, t_io;
+    uint8_t status_counter;
+    uint8_t last_status[8];
+    uint16_t last_inputs;
+    uint16_t inhibit;
+    bool cmd_shutdown, cmd_poweroff_ready, button_prev;
+    bool have_cmd;
+    uint8_t last_cmd[8], last_cmd_reply[8];
+    bool drives_off_wait;
+    uint32_t drives_off_ms;
+    bool force_off;
+    uint8_t led_test_state;
+    uint32_t led_test_until;
+    bool restart_requested;
+    uint32_t can_errors;
+    int64_t charge_mams, energy_mwms;   /* integrated since start */
+    uint32_t chop_on_ms, chop_on_window_start, chop_on_last_s;
+    uint16_t chop_switch_ons;
+    bool chop_prev_active;
+} pmu_app_t;
+
+void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_can_send_fn send,
+                  void *send_ctx, uint32_t firmware_version, uint32_t now_ms);
+/* Handles one received CAN frame. Frames outside the PMU range are ignored. */
+void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t data[8], uint32_t now_ms);
+/* One cycle (nominally every 10 ms). */
+void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now_ms, pmu_pins_t *out);

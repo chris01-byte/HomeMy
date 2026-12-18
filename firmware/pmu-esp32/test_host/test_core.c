@@ -51,7 +51,7 @@ static int32_t val(const uint8_t r[8]) { return (int32_t)(r[4] | r[5] << 8 | r[6
 /* ---- tests ---------------------------------------------------------------------------------------------- */
 static void test_table(void)
 {
-    CHECK(PMU_PARAM_COUNT == 69);
+    CHECK(PMU_PARAM_COUNT == 70);
     for (int i = 1; i < PMU_PARAM_COUNT; i++) CHECK(pmu_param_defs[i - 1].id < pmu_param_defs[i].id);
     int64_t v[PMU_PARAM_COUNT];
     for (int i = 0; i < PMU_PARAM_COUNT; i++) v[i] = pmu_param_defs[i].start;
@@ -229,7 +229,7 @@ static void test_frames(void)
     uint8_t o[8];
     pmu_status_frame_t s = {.counter = 9, .pmu_state = PMU_ST_RUN, .led_state = PMU_LC_READY,
                             .motion_state = PMU_MS_ENABLED, .requests = PMU_RQ_GO_TO_DOCK,
-                            .inhibit = 1u << PMU_INH_CHARGING | 1u << PMU_INH_SELF_TEST, .uv_stage = 2,
+                            .inhibit = 1u << PMU_INH_CHARGING | 1u << PMU_INH_FAULT_ACTIVE, .uv_stage = 2,
                             .temp_stage = 1, .current_stage = 0, .ov_warning = true, .unsaved = true,
                             .active_events = 3};
     pmu_encode_status(&s, o);

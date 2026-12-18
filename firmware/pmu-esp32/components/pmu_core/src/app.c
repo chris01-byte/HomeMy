@@ -1,0 +1,336 @@
+#include "pmu/app.h"
+
+#include <string.h>
+
+#define P(name) ((int32_t)pmu_param_get(&a->params, PMU_P_##name))
+#define VALID(v) ((v) != PMU_MEAS_INVALID)
+#define PMU_CAL_MAX_MA 5000          /* FW-34: calibrate the bus readings only at small current */
+#define STATUS_MIN_GAP_MS 10u
+
+static void send(pmu_app_t *a, uint16_t id, const uint8_t f[8])
+{
+    if (a->send) a->send(a->send_ctx, id, f);
+}
+
+static void notify(void *ctx, uint16_t code, uint8_t sev, uint32_t seq, int32_t value)
+{
+    pmu_app_t *a = ctx;
+    uint8_t f[8];
+    pmu_encode_event(code, sev, seq, value, f);
+    send(a, PMU_ID_EVENT, f);
+}
+
+static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source)
+{
+    pmu_app_t *a = ctx;
+    pmu_ev_log_param(&a->ev, id, old_value, new_value, source, a->now);
+}
+
+void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_can_send_fn send_fn,
+                  void *send_ctx, uint32_t firmware_version, uint32_t now)
+{
+    memset(a, 0, sizeof *a);
+    a->send = send_fn;
+    a->send_ctx = send_ctx;
+    a->now = a->start_ms = a->last_step_ms = now;
+    a->button_prev = true;
+    pmu_ev_init(&a->ev, log, notify, a);
+    pmu_params_init(&a->params, storage, param_log, a);
+    pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, firmware_version);
+    pmu_param_service_init(&a->psvc);
+    pmu_monitor_init(&a->mon, now);
+    pmu_lc_init(&a->lc, now);
+    pmu_mo_init(&a->mo, now);
+    pmu_hb_init(&a->hb);
+    pmu_ev_log(&a->ev, PMU_EV_POWER_ON, 0, now);
+    if (a->params.migrated_count) pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.migrated_count, now);
+}
+
+static int32_t vmax(const pmu_meas_t *x)
+{
+    int32_t m = PMU_MEAS_INVALID;
+    if (VALID(x->batt_mv) && x->batt_mv > m) m = x->batt_mv;
+    if (VALID(x->sys_mv) && x->sys_mv > m) m = x->sys_mv;
+    if (VALID(x->motion_mv) && x->motion_mv > m) m = x->motion_mv;
+    return m;
+}
+
+static uint8_t calibrate_bus(pmu_app_t *a, uint8_t *reason, uint32_t *detail)
+{
+    const pmu_meas_t *x = &a->meas;
+    bool chop_active = !(a->raw.inputs & PMU_IN_CHOP_ACTIVE_N);
+    if (!pmu_mo_open(&a->mo) || !VALID(x->batt_mv) || !VALID(x->batt_ma) || x->batt_ma > PMU_CAL_MAX_MA ||
+        x->batt_ma < -PMU_CAL_MAX_MA || chop_active || a->raw.adc_sys_mv <= 0 || a->raw.adc_motion_mv <= 0) {
+        *reason = PMU_REASON_STATE;
+        return PMU_CR_REJECTED;
+    }
+    int64_t g_sys = ((int64_t)x->batt_mv - P(SYS_ADC_OFFSET_MV)) * 1000000 / ((int64_t)a->raw.adc_sys_mv * PMU_BUS_DIVIDER);
+    int64_t g_mot = ((int64_t)x->batt_mv - P(MOTION_ADC_OFFSET_MV)) * 1000000 /
+                    ((int64_t)a->raw.adc_motion_mv * PMU_BUS_DIVIDER);
+    pmu_param_status_t s1 = pmu_param_write(&a->params, 0x0601, g_sys, true, PMU_SRC_CALIBRATION);
+    pmu_param_status_t s2 = pmu_param_write(&a->params, 0x0603, g_mot, true, PMU_SRC_CALIBRATION);
+    *detail = (uint32_t)s1 | ((uint32_t)s2 << 8);
+    if (s1 != PMU_PS_OK || s2 != PMU_PS_OK) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
+    return PMU_CR_DONE;
+}
+
+static void handle_command(pmu_app_t *a, const uint8_t d[8])
+{
+    if (a->have_cmd && memcmp(d, a->last_cmd, 8) == 0) {
+        send(a, PMU_ID_COMMAND_REPLY, a->last_cmd_reply);
+        return;
+    }
+    pmu_command_frame_t c;
+    pmu_decode_command(d, &c);
+    pmu_command_reply_t r = {c.command, c.sequence, PMU_CR_DONE, 0, 0};
+    switch (c.command) {
+    case PMU_CMD_MOTION_ENABLE: r.result = pmu_mo_enable(&a->mo, a->inhibit, &r.reason, a->now); break;
+    case PMU_CMD_MOTION_STOP_PLANNED: pmu_mo_stop_planned(&a->mo, a->now); r.result = PMU_CR_ACCEPTED; break;
+    case PMU_CMD_MOTION_STOP_NOW: pmu_mo_stop_now(&a->mo, a->now); break;
+    case PMU_CMD_SHUTDOWN_REQUEST: a->cmd_shutdown = true; r.result = PMU_CR_ACCEPTED; break;
+    case PMU_CMD_POWEROFF_READY: a->cmd_poweroff_ready = true; r.result = PMU_CR_ACCEPTED; break;
+    case PMU_CMD_FAULT_ACKNOWLEDGE:
+        r.detail = (uint32_t)pmu_ev_acknowledge(&a->ev, (uint16_t)(c.args[0] | (c.args[1] << 8)));
+        break;
+    case PMU_CMD_CALIBRATE_BUS_ADC: r.result = calibrate_bus(a, &r.reason, &r.detail); break;
+    case PMU_CMD_CALIBRATE_HALL_ZERO:
+        if (!VALID(a->meas.charge_ma) || a->meas.charge_ma > P(CHARGE_THRESHOLD_MA) ||
+            a->meas.charge_ma < -P(CHARGE_THRESHOLD_MA)) {
+            r.result = PMU_CR_REJECTED;
+            r.reason = PMU_REASON_STATE;
+        } else {
+            pmu_param_status_t s = pmu_param_write(&a->params, 0x0506, a->raw.adc_hall_mv, true, PMU_SRC_CALIBRATION);
+            r.detail = (uint32_t)s;
+            if (s != PMU_PS_OK) { r.result = PMU_CR_REJECTED; r.reason = PMU_REASON_STATE; }
+        }
+        break;
+    case PMU_CMD_PMU_RESTART:
+        if (!pmu_mo_locked(&a->mo)) { r.result = PMU_CR_REJECTED; r.reason = PMU_REASON_MOTION_NOT_LOCKED; }
+        else a->restart_requested = true;
+        break;
+    case PMU_CMD_LED_TEST:
+        if (c.args[0] > PMU_LC_SHUTTING_DOWN) { r.result = PMU_CR_BAD_ARGUMENT; break; }
+        a->led_test_state = c.args[0];
+        a->led_test_until = a->now + 1000u * c.args[1];
+        break;
+    case PMU_CMD_UPDATE_CONFIRM: break;          /* nothing pending until the update path exists */
+    default: r.result = PMU_CR_UNKNOWN_COMMAND; break;
+    }
+    pmu_encode_command_reply(&r, a->last_cmd_reply);
+    memcpy(a->last_cmd, d, 8);
+    a->have_cmd = true;
+    send(a, PMU_ID_COMMAND_REPLY, a->last_cmd_reply);
+}
+
+void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], uint32_t now)
+{
+    if (id < 0x300 || id > 0x33F) return;
+    a->now = now;
+    if (dlc != PMU_CAN_DLC) { a->can_errors++; return; }
+    switch (id) {
+    case PMU_ID_HEARTBEAT: pmu_hb_on_frame(&a->hb, d, now); break;
+    case PMU_ID_TIME_SYNC: pmu_ev_set_time(&a->ev, pmu_decode_time_sync(d), now); break;
+    case PMU_ID_COMMAND: handle_command(a, d); break;
+    case PMU_ID_PARAM_REQUEST: {
+        uint8_t r[8];
+        pmu_param_service_handle(&a->psvc, &a->params, d, pmu_mo_locked(&a->mo), r);
+        send(a, PMU_ID_PARAM_REPLY, r);
+        break;
+    }
+    default: break;                              /* own frames, ISO-TP (not yet), reserved */
+    }
+}
+
+static void measure(pmu_app_t *a, const pmu_raw_t *r)
+{
+    pmu_meas_t *x = &a->meas;
+    x->batt_mv = r->ina_mv;
+    x->batt_ma = r->ina_ma;
+    x->ina_dc = r->ina_dc;
+    x->sys_mv = pmu_bus_mv(r->adc_sys_mv, P(SYS_ADC_GAIN_PPM), P(SYS_ADC_OFFSET_MV));
+    x->motion_mv = pmu_bus_mv(r->adc_motion_mv, P(MOTION_ADC_GAIN_PPM), P(MOTION_ADC_OFFSET_MV));
+    x->motion_ma = pmu_imon_ma(r->adc_imon_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A));
+    bool hall_ok = VALID(r->adc_hall_mv) && r->adc_hall_mv >= P(HALL_VALID_MIN_MV) && r->adc_hall_mv <= P(HALL_VALID_MAX_MV);
+    x->charge_ma = hall_ok ? pmu_hall_ma(r->adc_hall_mv, P(HALL_ZERO_MV), P(HALL_SENSITIVITY_UV_PER_A)) : PMU_MEAS_INVALID;
+    x->th20_dc = pmu_ntc_dc(r->adc_th20_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
+    x->th21_dc = pmu_ntc_dc(r->adc_th21_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
+    x->j15_dc = pmu_ntc_dc(r->adc_j15_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
+    x->rest_mv = pmu_rest_mv(x->batt_mv, x->batt_ma, P(SOURCE_RESISTANCE_MOHM));
+}
+
+static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
+{
+    const pmu_meas_t *x = &a->meas;
+    pmu_status_frame_t s = {
+        .counter = a->status_counter, .pmu_state = a->lc.out.pmu_state, .led_state = a->lc.out.led_state,
+        .motion_state = pmu_mo_state(&a->mo), .requests = requests, .inhibit = a->inhibit,
+        .uv_stage = a->mon.uv_stage, .temp_stage = a->mon.t_stage, .current_stage = a->mon.i_stage,
+        .ov_warning = a->mon.ov_warning, .unsaved = pmu_params_unsaved(&a->params),
+        .active_events = pmu_ev_count(&a->ev, PMU_SEV_STOP)};
+    uint8_t f[8];
+    pmu_encode_status(&s, f);
+    bool changed = memcmp(f + 1, a->last_status + 1, 7) != 0;
+    uint32_t since = now - a->t_status;
+    if (since >= (uint32_t)P(STATUS_PERIOD_MS) || (changed && since >= STATUS_MIN_GAP_MS)) {
+        send(a, PMU_ID_STATUS, f);
+        memcpy(a->last_status, f, 8);
+        a->status_counter++;
+        a->t_status = now;
+    }
+    if ((uint32_t)(now - a->t_meas) >= (uint32_t)P(MEAS_PERIOD_MS)) {
+        a->t_meas = now;
+        int64_t soc = PMU_INVALID_U16;   /* state of charge follows with the charging step */
+        pmu_encode_meas_battery(pmu_sat_u16(x->batt_mv), pmu_sat_s16(VALID(x->batt_ma) ? x->batt_ma / 10 : INT32_MAX),
+                                pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX), (uint16_t)soc, f);
+        send(a, PMU_ID_MEAS_BATTERY, f);
+        pmu_encode_meas_buses(pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),
+                              pmu_sat_s16(VALID(x->motion_ma) ? x->motion_ma / 10 : INT32_MAX), pmu_sat_u16(x->rest_mv), f);
+        send(a, PMU_ID_MEAS_BUSES, f);
+    }
+    if ((uint32_t)(now - a->t_temp) >= 500u) {
+        a->t_temp = now;
+        pmu_encode_meas_temperatures(pmu_sat_s16(VALID(x->th20_dc) ? x->th20_dc : INT32_MAX),
+                                     pmu_sat_s16(VALID(x->th21_dc) ? x->th21_dc : INT32_MAX),
+                                     pmu_sat_s16(VALID(x->j15_dc) ? x->j15_dc : INT32_MAX),
+                                     pmu_sat_s16(VALID(x->ina_dc) ? x->ina_dc : INT32_MAX), f);
+        send(a, PMU_ID_MEAS_TEMPERATURES, f);
+    }
+    if ((uint32_t)(now - a->t_energy) >= 1000u) {
+        a->t_energy = now;
+        pmu_encode_meas_energy((int32_t)(a->charge_mams / 3600000), (int32_t)(a->energy_mwms / 36000000), f);
+        send(a, PMU_ID_MEAS_ENERGY, f);
+    }
+    bool io_changed = a->raw.inputs != a->last_inputs;
+    uint32_t io_since = now - a->t_io;
+    if (io_since >= 500u || (io_changed && io_since >= STATUS_MIN_GAP_MS)) {
+        a->t_io = now;
+        a->last_inputs = a->raw.inputs;
+        uint8_t outs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
+                                 (a->mo.out_reset ? 4u : 0u) | (pmu_hb_valid(&a->hb, now, (uint32_t)P(HEARTBEAT_STALE_MS)) ? 8u : 0u));
+        pmu_encode_meas_io(a->raw.inputs, outs, (uint16_t)a->chop_on_last_s, a->chop_switch_ons, f);
+        send(a, PMU_ID_MEAS_IO, f);
+    }
+}
+
+void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *out)
+{
+    uint32_t dt = now - a->last_step_ms;
+    a->last_step_ms = now;
+    a->now = now;
+    a->raw = *raw;
+    measure(a, raw);
+    pmu_meas_t *x = &a->meas;
+    if (VALID(x->batt_mv) && VALID(x->batt_ma)) {
+        a->charge_mams += (int64_t)x->batt_ma * dt;
+        a->energy_mwms += (int64_t)x->batt_mv * x->batt_ma / 1000 * dt;
+    }
+    pmu_params_set_info(&a->params, PMU_P_UPTIME_S, (now - a->start_ms) / 1000u);
+    pmu_params_set_info(&a->params, PMU_P_CAN_ERROR_COUNT, a->can_errors);
+
+    /* Hardware lines (low = active) and the chopper. */
+    uint16_t in = raw->inputs;
+    int32_t v = vmax(x);
+    pmu_ev_set(&a->ev, PMU_EV_HW_MAIN_FAULT, !(in & PMU_IN_MAIN_FAULT_N), 0, now);
+    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERCURRENT, !(in & PMU_IN_MOTION_FLT_N), x->motion_ma, now);
+    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERTEMP, !(in & PMU_IN_MOTION_TEMP_FLT_N), 0, now);
+    pmu_ev_set(&a->ev, PMU_EV_HW_CHOP_FAULT, !(in & PMU_IN_CHOP_FAULT_N), v, now);
+    pmu_ev_set(&a->ev, PMU_EV_PERMIT_LOOP_OPEN, !(in & PMU_IN_PERMIT), 0, now);
+    pmu_ev_set(&a->ev, PMU_EV_PC_EFUSE_FAULT, !(in & PMU_IN_PC_EFUSE_FAULT_N), 0, now);
+    pmu_ev_set(&a->ev, PMU_EV_INA_ALERT, !(in & PMU_IN_INA_ALERT_N), 0, now);
+    /* The chopper control is supplied from the motion bus: it can report ready only after the gate opened. */
+    bool chop_missing = pmu_mo_open(&a->mo) && (uint32_t)(now - pmu_mo_open_since(&a->mo)) >= (uint32_t)P(CHOP_READY_WAIT_MS) &&
+                        (in & PMU_IN_CHOP_READY_N);
+    bool ov_no_chop = chop_missing && VALID(v) && v > P(OV_NO_CHOPPER_STOP_MV);
+    pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, chop_missing, v, now);
+    pmu_ev_set(&a->ev, PMU_EV_OV_NO_CHOPPER_STOP, ov_no_chop, v, now);
+    bool chop_active = !(in & PMU_IN_CHOP_ACTIVE_N);
+    if (chop_active && !a->chop_prev_active && a->chop_switch_ons < 0xFFFF) a->chop_switch_ons++;
+    a->chop_prev_active = chop_active;
+    if (chop_active) a->chop_on_ms += dt;
+    if ((uint32_t)(now - a->chop_on_window_start) >= 1000u) {
+        a->chop_on_last_s = a->chop_on_ms > 0xFFFF ? 0xFFFF : a->chop_on_ms;
+        a->chop_on_ms = 0;
+        a->chop_on_window_start = now;
+    }
+    bool btn = in & PMU_IN_BUTTON_INT_N;
+    bool short_press = a->button_prev && !btn;
+    a->button_prev = btn;
+
+    pmu_monitor_update(&a->mon, &a->params, x, &a->ev, now);
+    pmu_ev_set(&a->ev, PMU_EV_PARAM_SET_INVALID, !pmu_params_set_valid(&a->params), a->params.set_state, now);
+
+    /* Heartbeat and Linux state. */
+    bool hbv = pmu_hb_valid(&a->hb, now, (uint32_t)P(HEARTBEAT_STALE_MS));
+    uint8_t ls = hbv ? a->hb.last.linux_state : PMU_LC_UNKNOWN;
+    uint8_t flags = hbv ? a->hb.last.flags : 0;
+    bool ready = hbv && pmu_hb_linux_ready(&a->hb);
+
+    /* FW-66: defective motion switch -> drives off over CAN, then shutdown; force off without confirmation. */
+    uint16_t sd_cause = 0;
+    bool drives_off_req = false;
+    if (a->mo.switch_defect) {
+        sd_cause = PMU_EV_MOTION_SWITCH_DEFECT;
+        if (!a->drives_off_wait) { a->drives_off_wait = true; a->drives_off_ms = now; }
+        drives_off_req = !(flags & PMU_HB_DRIVES_OFF);
+        if (drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS)) a->force_off = true;
+    }
+
+    /* Motion inhibit (status bytes 4-5) and stop causes. Every inhibit cause also stops a running motion. */
+    bool faults = pmu_ev_count(&a->ev, PMU_SEV_FAULT) > 0;
+    bool ack = pmu_ev_waiting_for_ack(&a->ev);
+    uint16_t inh = pmu_monitor_inhibit(&a->mon);
+    if (!hbv) inh |= 1u << PMU_INH_NO_HEARTBEAT;
+    else if (!ready) inh |= 1u << PMU_INH_LINUX_NOT_READY;
+    if (ack) inh |= 1u << PMU_INH_FAULT_ACK;
+    if (pmu_ev_active(&a->ev, PMU_EV_CHOP_NOT_READY)) inh |= 1u << PMU_INH_CHOPPER;
+    if (!(in & PMU_IN_PERMIT)) inh |= 1u << PMU_INH_PERMIT_LOOP;
+    if (a->mo.switch_defect) inh |= 1u << PMU_INH_SWITCH_DEFECT;
+    if ((uint32_t)(now - a->start_ms) < (uint32_t)P(MOTION_START_DELAY_MS)) inh |= 1u << PMU_INH_START_DELAY;
+    if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
+    if (a->lc.shutting_down) inh |= 1u << PMU_INH_SHUTDOWN;
+    if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;
+    a->inhibit = inh;
+
+    bool hw_fault = !(in & PMU_IN_MOTION_FLT_N) || !(in & PMU_IN_MOTION_TEMP_FLT_N) || !(in & PMU_IN_CHOP_FAULT_N);
+    bool linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN);
+    bool stop_now = linux_down || !(in & PMU_IN_PERMIT) || pmu_monitor_stop_now(&a->mon) || hw_fault || faults ||
+                    ack || a->mo.switch_defect || ov_no_chop || !pmu_params_set_valid(&a->params) ||
+                    (pmu_monitor_inhibit(&a->mon) & (1u << PMU_INH_OVERVOLTAGE));
+    bool stop_planned = a->lc.out.stop_planned || pmu_monitor_stop_planned(&a->mon) || chop_missing ||
+                        a->mon.uv_stage >= 3 || ls == PMU_LC_SHUTTING_DOWN;
+
+    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
+                         .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
+                         .batt_mv = x->batt_mv, .motion_mv = x->motion_mv, .motion_ma = x->motion_ma};
+    pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
+
+    pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press,
+                         .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,
+                         .motion_locked = pmu_mo_locked(&a->mo), .update_running = false,
+                         .shutdown_cause = sd_cause, .force_off = a->force_off};
+    pmu_lc_update(&a->lc, &li, &a->params, &a->ev, now);
+    a->cmd_shutdown = a->cmd_poweroff_ready = false;
+
+    pmu_snapshot_t snap = {pmu_sat_u16(x->batt_mv), pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),
+                           pmu_sat_s16(VALID(x->batt_ma) ? x->batt_ma / 10 : INT32_MAX),
+                           pmu_sat_s16(VALID(x->motion_ma) ? x->motion_ma / 10 : INT32_MAX),
+                           pmu_sat_s16(VALID(x->th20_dc) ? x->th20_dc : INT32_MAX),
+                           pmu_sat_s16(VALID(x->th21_dc) ? x->th21_dc : INT32_MAX),
+                           pmu_sat_s16(VALID(x->j15_dc) ? x->j15_dc : INT32_MAX),
+                           a->lc.out.pmu_state, a->lc.out.led_state};
+    pmu_ev_set_snapshot(&a->ev, &snap);
+
+    uint8_t requests = pmu_monitor_requests(&a->mon);
+    if (pmu_mo_park_request(&a->mo)) requests |= PMU_RQ_PARK_ARMS;
+    if (drives_off_req) requests |= PMU_RQ_DRIVES_OFF;
+    if (a->lc.out.shutdown_pending) requests |= PMU_RQ_SHUTDOWN_PENDING;
+    send_frames(a, requests, now);
+
+    bool released = a->lc.out.released;
+    out->main_hold = a->lc.out.main_hold;
+    out->motion_request = a->mo.out_request && !released;
+    out->motion_reset = a->mo.out_reset && !released;
+    out->wdi_enable = hbv && !released;
+    out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
+    out->restart_requested = a->restart_requested;
+}

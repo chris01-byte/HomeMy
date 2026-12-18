@@ -18,6 +18,8 @@ typedef struct {
     bool cmd_poweroff_ready; /* POWEROFF_READY received since the previous update */
     bool motion_locked;
     bool update_running;
+    uint16_t shutdown_cause; /* nonzero: start the controlled shutdown with this event code as cause */
+    bool force_off;          /* release the self-hold now (FW-66: drives not confirmed off) */
 } pmu_lc_input_t;
 
 typedef struct {
