@@ -61,7 +61,7 @@ def run(kicad_dir, keep=None):
                              'items': [i['description'] for i in x.get('items', [])]} for x in v][:200]
     # DRC mit Neufüllen und Parität
     drc_json = os.path.join(tmp, 'drc.json')
-    r = cli('pcb', 'drc', '--format', 'json', '--severity-all', '--schematic-parity', '--refill-zones',
+    r = cli('pcb', 'drc', '--format', 'json', '--severity-all', '--all-track-errors', '--schematic-parity', '--refill-zones',
             '-o', drc_json, os.path.join(work, PCB))
     if r is None or not os.path.exists(drc_json):
         res['drc'] = None

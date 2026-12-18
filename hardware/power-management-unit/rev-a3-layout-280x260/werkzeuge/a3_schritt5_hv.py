@@ -7,6 +7,8 @@ Teile (in dieser Reihenfolge, jeder genau einmal):
   bahnen  Bahnen, die ein Pad nach der 42-V-Regel zu dicht passieren, auf derselben Lage mit 0,45 mm Abstand neu
           verlegen (ein Versuch je Bahnzug; was nicht gelingt, bleibt unverändert und steht unter OFFEN)
   vias    Vias, die einem Pad zu nahe stehen, um höchstens 0,6 mm wegrücken; die Bahnenden wandern mit
+  hand    die sieben Stellen, an denen der Wegsucher keinen Weg fand, mit festen Koordinaten (jede Stelle einzeln
+          ausgemessen); C206 und ein Massevia rücken dafür um 0,4 mm
   regel   Regeltext mit den benannten Ausnahmen an die .kicad_dru hängen
 
 Die zu bearbeitenden Stellen kommen aus einem Probelauf der Regel auf einer Kopie (a3_hv_regel.probe).
@@ -298,6 +300,133 @@ def vias():
         P.log.append(f'gerückt: {wer} -> ({best[0]}, {best[1]}), {len(enden)} Bahnenden mitgezogen')
 
 
+# ---------- Handarbeit: feste Koordinaten ----------
+def _h_weg(net, lay, win):
+    """Alle Bahnen des Netzes auf der Lage entfernen, die ganz im Fenster liegen. Rückgabe: Gruppe der entfernten
+    Bahnen (oder None); gemischte Gruppen brechen ab."""
+    x0, y0, x1, y1 = win
+    weg = []
+    for t in list(P.b.GetTracks()):
+        if t.GetClass() != 'PCB_TRACK' or t.GetNetname() != net or t.GetLayer() != LAY[lay]:
+            continue
+        if all(x0 <= mm(q.x) <= x1 and y0 <= mm(q.y) <= y1 for q in (t.GetStart(), t.GetEnd())):
+            weg.append(t)
+    if not weg:
+        raise SystemExit(f'{net}: keine Bahn im Fenster {win}')
+    gr = {(_gruppe(t).GetName() if _gruppe(t) is not None else None) for t in weg}
+    if len(gr) != 1:
+        raise SystemExit(f'{net}: Bahnen aus verschiedenen Gruppen {gr}')
+    g = _gruppe(weg[0])
+    for t in weg:
+        P.rm(t)
+    return len(weg), g
+
+
+def _h_ende(net, lay, alt, neu):
+    """Bahnende bei alt auf neu setzen (genau ein Ende wird erwartet)."""
+    n = 0
+    for t in P.b.GetTracks():
+        if t.GetClass() != 'PCB_TRACK' or t.GetNetname() != net or t.GetLayer() != LAY[lay]:
+            continue
+        for setze, q in ((t.SetStart, t.GetStart()), (t.SetEnd, t.GetEnd())):
+            if math.hypot(mm(q.x) - alt[0], mm(q.y) - alt[1]) < 0.002:
+                setze(V(*neu))
+                n += 1
+    if n != 1:
+        raise SystemExit(f'{net}: {n} Bahnenden bei {alt} statt 1')
+
+
+def _h_neu(net, lay, pts, w, gruppe):
+    vorher = {_id(t) for t in P.b.GetTracks()}
+    P.track(net, pts, w, lay)
+    if gruppe is not None:
+        for t in P.b.GetTracks():
+            if _id(t) not in vorher:
+                gruppe.AddItem(t)
+
+
+def _h_via(net, alt, neu):
+    v = [t for t in P.b.GetTracks() if t.GetClass() == 'PCB_VIA' and t.GetNetname() == net
+         and math.hypot(mm(t.GetPosition().x) - alt[0], mm(t.GetPosition().y) - alt[1]) < 0.002]
+    if len(v) != 1:
+        raise SystemExit(f'{net}: {len(v)} Vias bei {alt}')
+    v = v[0]
+    r = mm(v.GetWidth(pcbnew.F_Cu)) / 2
+    n = 0
+    for t in P.b.GetTracks():
+        if t.GetClass() != 'PCB_TRACK' or t.GetNetname() != net:
+            continue
+        for setze, q in ((t.SetStart, t.GetStart()), (t.SetEnd, t.GetEnd())):
+            if math.hypot(mm(q.x) - alt[0], mm(q.y) - alt[1]) < r:
+                setze(V(*neu))
+                n += 1
+    v.SetPosition(V(*neu))
+    return n
+
+
+def hand():
+    # 1. R45/R46: PC_SHDN sauber neu (ersetzt die gestuften Bahnen aus Teil "bahnen"), Stichleitung SYS_BUS_P
+    #    0,21 mm tiefer, damit sie 0,43 mm unter dem Pad R46.1 liegt.
+    n, _ = _h_weg('PC_SHDN', 'F', (22.3, 183.9, 29.0, 187.5))
+    _h_ende('PC_SHDN', 'F', (28.5, 187.155), (30.4, 187.155))
+    _h_neu('PC_SHDN', 'F', [(24.0, 184.088), (25.3, 184.088), (27.124, 185.912), (28.0, 185.912)], 0.2, None)
+    _h_neu('PC_SHDN', 'F', [(24.0, 184.088), (23.1, 184.088), (22.75, 184.438), (22.75, 187.05), (23.1, 187.4),
+                            (30.155, 187.4), (30.4, 187.155)], 0.2, None)
+    m, g = _h_weg('SYS_BUS_P', 'F', (23.9, 185.0, 31.3, 186.8))
+    _h_neu('SYS_BUS_P', 'F', [(24.0, 185.912), (25.038, 186.95), (29.297, 186.95), (31.157, 185.09)], 0.2, g)
+    P.log.append(f'R45/R46: PC_SHDN {n} Bahnstücke durch zwei gerade Züge ersetzt; SYS_BUS_P-Stichleitung ({m} Stücke, '
+                 f'Gruppe {g.GetName() if g is not None else "–"}) auf y 186,95')
+    # 2. R43/R41: PC_UVLO in der Padlücke auf y 170,9 (0,40 mm zu den 42-V-Pads, 0,20 mm zum Pad PC_OVP) und mit
+    #    0,5 mm um Pad R43.1; PC_OVP dafür 0,29 mm weiter links.
+    n, _ = _h_weg('PC_OVP', 'F', (20.5, 169.5, 23.5, 173.5))
+    _h_neu('PC_OVP', 'F', [(23.0, 170.088), (21.7, 170.088), (21.3, 170.488), (21.3, 173.212), (21.586, 173.498)], 0.2, None)
+    #    Die Schräge von PC_UVLO lag 0,25 mm an der unteren Padecke; sie rückt 0,3 mm zu PC_OVP hin (dazu 0,52 mm).
+    m, _ = _h_weg('PC_UVLO', 'F', (21.5, 169.9, 27.5, 175.95))
+    _h_ende('PC_UVLO', 'F', (25.433, 175.912), (25.012, 175.912))
+    _h_neu('PC_UVLO', 'F', [(27.0, 170.088), (26.188, 170.9), (22.0, 170.9), (21.75, 171.15), (21.75, 172.65),
+                            (25.012, 175.912)], 0.2, None)
+    P.log.append(f'R43/R41: PC_OVP ({n} Stücke) und PC_UVLO ({m} Stücke) neu geführt')
+    # 3. C27: LOGIC_EFUSE_PGOOD 0,21 mm weiter rechts um C27.1 herum.
+    n, _ = _h_weg('LOGIC_EFUSE_PGOOD', 'F', (94.9, 170.9, 97.8, 175.8))
+    _h_ende('LOGIC_EFUSE_PGOOD', 'F', (96.775, 171.0), (97.25, 171.0))
+    _h_neu('LOGIC_EFUSE_PGOOD', 'F', [(94.95, 175.75), (95.45, 175.75), (97.9, 173.3), (97.9, 171.65), (97.25, 171.0)], 0.2, None)
+    P.log.append(f'C27: LOGIC_EFUSE_PGOOD ({n} Stücke) um C27.1 herum auf x 97,9')
+    # 4. R21: MAIN_CAP nicht mehr zwischen den beiden 42-V-Pads von R21 hindurch, sondern oben und links um R21 herum.
+    n, g = _h_weg('MAIN_CAP', 'F', (66.0, 94.9, 70.6, 99.9))
+    _h_neu('MAIN_CAP', 'F', [(70.525, 95.0), (66.95, 95.0), (66.15, 95.8), (66.15, 98.8), (67.203, 99.853), (68.605, 99.853)], 0.2, g)
+    P.log.append(f'R21: MAIN_CAP ({n} Stücke, Gruppe {g.GetName() if g is not None else "–"}) außen um R21 geführt')
+    # 5. C4: Via BATT_SENSED_P 0,065 mm nach unten (0,41 mm zu C4.1; die Pads von U1 fallen unter die Ausnahme).
+    n = _h_via('BATT_SENSED_P', (69.871, 100.275), (69.871, 100.34))
+    P.log.append(f'C4: Via BATT_SENSED_P auf (69.871, 100.34), {n} Bahnenden mitgezogen')
+    # 6. U11/C206: INA_VBUS läuft zwischen den Pads von U11 und C206.1 (V3V3) nach unten. Die Lücke von 0,7 mm
+    #    reicht nicht für 0,4 mm nach beiden Seiten. C206 und das Massevia an C206.2 rücken deshalb 0,4 mm nach
+    #    rechts; INA_VBUS läuft dann auf x 33,4 mit je 0,45 mm Abstand.
+    fp = P.fp('C206')
+    pos = fp.GetPosition()
+    fp.SetPosition(pcbnew.VECTOR2I(pos.x + MM(0.4), pos.y))
+    _h_weg('V3V3', 'F', (34.0, 80.9, 35.0, 82.05))
+    _h_neu('V3V3', 'F', [(34.45, 81.0), (34.9, 81.45), (34.9, 82.0)], 0.25, None)
+    _h_weg('LOGIC_GND', 'F', (35.9, 80.2, 37.1, 81.1))
+    k = _h_via('LOGIC_GND', (37.048, 80.293), (37.448, 80.293))
+    _h_neu('LOGIC_GND', 'F', [(37.448, 80.293), (37.057, 80.293), (36.35, 81.0)], 0.2, None)
+    n, g = _h_weg('INA_VBUS', 'F', (32.9, 79.9, 38.45, 83.1))
+    _h_ende('INA_VBUS', 'F', (32.995, 80.0), (33.173, 80.0))
+    _h_ende('INA_VBUS', 'F', (38.12, 81.0), (38.4, 81.0))
+    _h_neu('INA_VBUS', 'F', [(33.173, 80.0), (33.4, 80.227), (33.4, 82.0), (34.47, 83.07), (36.33, 83.07), (38.4, 81.0)], 0.2, g)
+    P.log.append(f'U11: C206 und das Massevia an C206.2 um 0,4 mm nach rechts ({k} Bahnenden am Via mitgezogen); '
+                 f'INA_VBUS ({n} Stücke) auf x 33,4, Anschlüsse von C206 nachgeführt')
+    # 7. C11: MOTION_GATE_DRIVE-Schräge 0,22 mm früher, MOTION_BST-Schräge 0,07 mm früher (hält 0,22 mm dazu).
+    _h_weg('MOTION_GATE_DRIVE', 'F', (172.5, 99.7, 173.8, 100.9))
+    _h_ende('MOTION_GATE_DRIVE', 'F', (172.569, 99.75), (172.35, 99.75))
+    _h_ende('MOTION_GATE_DRIVE', 'F', (173.702, 100.883), (173.483, 100.883))
+    _h_neu('MOTION_GATE_DRIVE', 'F', [(172.35, 99.75), (173.483, 100.883)], 0.2, None)
+    _h_weg('MOTION_BST', 'F', (172.8, 100.7, 174.1, 102.05))
+    _h_ende('MOTION_BST', 'F', (172.823, 100.75), (172.75, 100.75))
+    _h_ende('MOTION_BST', 'F', (174.073, 102.0), (174.0, 102.0))
+    _h_neu('MOTION_BST', 'F', [(172.75, 100.75), (174.0, 102.0)], 0.2, None)
+    P.log.append('C11: Schrägen von MOTION_GATE_DRIVE und MOTION_BST versetzt')
+
+
 def regel():
     dru = os.path.join(KICAD, PCB.replace('.kicad_pcb', '.kicad_dru'))
     t = open(dru, encoding='utf-8').read()
@@ -307,7 +436,7 @@ def regel():
     P.log.append(f'Regel "{hvr.KENNUNG}" mit {len(hvr.AUSNAHME_ICS)} benannten Ausnahmen in die .kicad_dru geschrieben')
 
 
-ALLE = {'bahnen': bahnen, 'vias': vias, 'regel': regel}
+ALLE = {'bahnen': bahnen, 'vias': vias, 'hand': hand, 'regel': regel}
 if __name__ == '__main__':
     if not TEILE or any(t not in ALLE for t in TEILE):
         raise SystemExit(f'Teil angeben: {", ".join(ALLE)}')

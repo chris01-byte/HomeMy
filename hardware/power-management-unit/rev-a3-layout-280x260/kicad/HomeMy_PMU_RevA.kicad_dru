@@ -210,3 +210,46 @@
 (rule "Bias/reference pad neck C6"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('C6') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
+
+# 42-V-Abstandsregel (A3-33, E8, E13/F8). Kein Schutzlack; dafür halten offene Pads an 42-V-Netzen und
+# 42-V-Kupfer an fremden Pads auf den Außenlagen mindestens 0,4 mm Abstand. Netzliste und Begründung der
+# Ausnahmen: werkzeuge/a3_hv_regel.py.
+(rule "HV42 pad clearance outer layers"
+  (layer outer)
+  (condition "(A.NetName == 'AON_FEED_MID' || A.NetName == 'AON_LDO_IN' || A.NetName == 'BATT_FUSED_P' || A.NetName == 'BATT_SENSED_P' || A.NetName == 'CHOP_DRAIN' || A.NetName == 'INA_IN_N' || A.NetName == 'INA_IN_P' || A.NetName == 'INA_VBUS' || A.NetName == 'LOGIC_BUCK_IN_P' || A.NetName == 'MAIN_CAP' || A.NetName == 'MAIN_COMMON' || A.NetName == 'MAIN_CS_P' || A.NetName == 'MAIN_DGATE' || A.NetName == 'MAIN_HGATE' || A.NetName == 'MAIN_ISCP' || A.NetName == 'MAIN_KELVIN_N' || A.NetName == 'MAIN_KELVIN_P' || A.NetName == 'MOTION_BST' || A.NetName == 'MOTION_BUS_P' || A.NetName == 'MOTION_COMMON' || A.NetName == 'MOTION_CS_P' || A.NetName == 'MOTION_GATE_DRIVE' || A.NetName == 'MOTION_ISCP' || A.NetName == 'MOTION_KELVIN_N' || A.NetName == 'MOTION_KELVIN_P' || A.NetName == 'MOTION_PU' || A.NetName == 'MOTION_SENSED_P' || A.NetName == 'MOTION_VS' || A.NetName == 'PC_BUCK_IN_P' || A.NetName == 'Q10_G' || A.NetName == 'Q1_G' || A.NetName == 'Q2_G' || A.NetName == 'Q3_G' || A.NetName == 'Q4_G' || A.NetName == 'Q5_G' || A.NetName == 'Q6_G' || A.NetName == 'Q7_G' || A.NetName == 'Q8_G' || A.NetName == 'Q9_G' || A.NetName == 'SYS_BUS_P') && A.Net != B.Net && (A.Type == 'Pad' || B.Type == 'Pad')")
+  (constraint clearance (min 0.4mm)))
+# Ausnahme U1 (LM74930, VQFN-24, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U1 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U1') && (B.memberOfFootprint('U1') || B.intersectsCourtyard('U1'))")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U2 (TPS48110, VSSOP-19, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U2 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U2') && (B.memberOfFootprint('U2') || B.intersectsCourtyard('U2'))")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U3 (TPS26631, VQFN-24, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U3 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U3') && (B.memberOfFootprint('U3') || B.intersectsCourtyard('U3'))")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U4 (TPS26631, VQFN-24, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U4 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U4') && (B.memberOfFootprint('U4') || B.intersectsCourtyard('U4'))")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U11 (INA228, MSOP-10, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U11 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U11') && (B.memberOfFootprint('U11') || B.intersectsCourtyard('U11'))")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U15 (LT3014B, SOT-23-5, Raster 0,95 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U15 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U15') && (B.memberOfFootprint('U15') || B.intersectsCourtyard('U15'))")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U30 (TPS7A4001, HVSSOP-8, Raster 0,65 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U30 pin pitch and fan-out"
+  (layer outer)
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U30') && (B.memberOfFootprint('U30') || B.intersectsCourtyard('U30'))")
+  (constraint clearance (min 0.2mm)))

@@ -5,6 +5,8 @@ Aufruf:
   python3 a3_hv_regel.py text                      Regeltext ausgeben
   python3 a3_hv_regel.py probe <kicad-ordner> <arbeitsordner> [--liste]
                                                    Regel an eine Kopie hängen, Zonen neu füllen, DRC, Zusammenfassung
+  python3 a3_hv_regel.py fuellen <kicad-ordner>    Flächen mit kicad-cli neu füllen und die Platine speichern
+                                                   (der Füller der Python-Anbindung kennt die Regeldatei nicht)
 
 Die Regel: Auf den Außenlagen hält jedes offene Pad eines 42-V-Netzes mindestens 0,4 mm Abstand zu jedem
 anderen Netz, und jedes fremde Pad mindestens 0,4 mm zu Kupfer eines 42-V-Netzes. Bahnen und Vias sind mit
@@ -86,7 +88,7 @@ def probe(kicad, arbeit, regel=True):
         with open(dru, 'a', encoding='utf-8') as fh:
             fh.write(regeltext())
     out = os.path.join(arbeit, 'drc_hv.json')
-    r = subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--severity-all', '--format', 'json', '-o', out,
+    r = subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--all-track-errors', '--severity-all', '--format', 'json', '-o', out,
                         os.path.join(arbeit, pcb)], capture_output=True, text=True, timeout=900)
     if not os.path.exists(out):
         raise SystemExit('DRC ohne Ergebnis: ' + r.stderr[-400:])
@@ -95,6 +97,30 @@ def probe(kicad, arbeit, regel=True):
     hv = [v for v in alle if 'HV42' in v['text']]
     rest = [v for v in alle if 'HV42' not in v['text']]
     return hv, rest, rep.get('unconnected_items', [])
+
+
+def fuellen(kicad):
+    """Flächen mit kicad-cli neu füllen und speichern. Nur so gelten die Abstände aus der .kicad_dru auch für die
+    gespeicherte Füllung. Die Projektdatei wird unverändert zurückgeschrieben, Nebendateien werden entfernt."""
+    import tempfile
+    pcb = [f for f in os.listdir(kicad) if f.endswith('.kicad_pcb')][0]
+    pro = os.path.join(kicad, pcb.replace('.kicad_pcb', '.kicad_pro'))
+    alt = open(pro, 'rb').read()
+    vorher = set(os.listdir(kicad))
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, 'drc.json')
+        r = subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--save-board', '--all-track-errors',
+                            '--severity-all', '--format', 'json', '-o', out, os.path.join(kicad, pcb)],
+                           capture_output=True, text=True, timeout=900)
+        if not os.path.exists(out):
+            raise SystemExit('kicad-cli ohne Ergebnis: ' + r.stderr[-400:])
+        rep = json.load(open(out, encoding='utf-8'))
+    with open(pro, 'wb') as fh:
+        fh.write(alt)
+    for f in set(os.listdir(kicad)) - vorher:
+        q = os.path.join(kicad, f)
+        shutil.rmtree(q) if os.path.isdir(q) else os.remove(q)
+    return len(rep['violations']), len(rep.get('unconnected_items', []))
 
 
 def art(v):
@@ -121,5 +147,8 @@ if __name__ == '__main__':
                 a, b = v['teile']
                 print(f"{v['ist']} | {a['art']} {a['ref'] or ''}.{a['pad'] or ''} [{a['netz']}] ({a['x']}, {a['y']}) | "
                       f"{b['art']} {b['ref'] or ''}.{b['pad'] or ''} [{b['netz']}] ({b['x']}, {b['y']})")
+    elif len(sys.argv) >= 3 and sys.argv[1] == 'fuellen':
+        n, o = fuellen(sys.argv[2])
+        print(f'Flächen neu gefüllt und gespeichert; DRC dabei: {n} Meldungen, {o} offen')
     else:
         sys.exit(__doc__)

@@ -258,7 +258,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 
 | Punkt | Was fehlt |
 |---|---|
-| A3-33 Rest | sieben Pads von Hand (Liste in Schritt 5a); danach Regel in die `.kicad_dru` und Flächen neu füllen und speichern |
+| A3-33 Rest | erledigt mit Schritt 5b (2026-12-18); die Regel ist aktiv |
 | A3-34 | erledigt mit Schritt 4b (2026-12-18) |
 | A3-31 Rest | Vias an den Shunt-Kraftpads und FET-Fahnen; Verluste neu rechnen |
 | A3-36 | Fernfühl-Leitungen Q11 als Paar |
@@ -297,3 +297,32 @@ Entscheidungen des Projektinhabers vom 2026-12-18 (eingetragen in `../reviews/20
 - Widerstandsbank 2 × 8,2 Ω (CH-01; `requirements.yaml`, CHOP-002 angepasst).
 
 Nicht belegt: Lötergebnis in der Praxis.
+
+## Schritt 5b – Abstandsregel 42 V vollständig, Regel aktiv (A3-33, A3-50; 2026-12-18)
+
+Der Projektinhaber hat die erweiterte Ausnahme bestätigt (eigene Pads eines Feinraster-ICs untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm). Skript: `werkzeuge/a3_schritt5_hv.py`, Teile `hand` und `regel`; danach `werkzeuge/a3_hv_regel.py fuellen`.
+
+Die sieben Stellen, an denen der Wegsucher keinen Weg fand, sind einzeln ausgemessen und mit festen Koordinaten neu geführt:
+
+| Stelle | Was geändert ist |
+|---|---|
+| R45/R46 | `PC_SHDN` neu in zwei geraden Zügen (ersetzt 32 gestufte Stücke aus Schritt 5a); Stichleitung `SYS_BUS_P` 0,21 mm tiefer, jetzt 0,43 mm unter dem Pad R46.1. Die drei Ersatzstücke bleiben in der Gruppe `PWR_TAP_CONTROL`. |
+| R43/R41 | `PC_UVLO` in der Padlücke auf y 170,9 und mit 0,45 mm um Pad R43.1; ihre Schräge 0,3 mm versetzt; `PC_OVP` dafür 0,29 mm weiter links |
+| C27 | `LOGIC_EFUSE_PGOOD` 0,21 mm weiter rechts um C27.1 |
+| R21 | `MAIN_CAP` lief zwischen den beiden 42-V-Pads von R21 durch (Lücke 0,8 mm, nötig wären 1,0 mm); jetzt oben und links um R21 herum |
+| C4 | Via `BATT_SENSED_P` 0,065 mm nach unten, 0,41 mm zu C4.1 |
+| U11/C206 | `INA_VBUS` läuft zwischen U11 und C206.1 nach unten; die Lücke von 0,7 mm reichte nicht. **C206 und das Massevia an C206.2 sind um 0,4 mm nach rechts gerückt**; `INA_VBUS` liegt jetzt auf x 33,4 mit je 0,45 mm Abstand. |
+| C11 | Schrägen von `MOTION_GATE_DRIVE` und `MOTION_BST` um 0,22 und 0,07 mm versetzt |
+
+- **Regel aktiv:** Die Regel „HV42 pad clearance outer layers" und sieben benannte Ausnahmen stehen jetzt mit Begründung in der `.kicad_dru` (64 → 72 Regeln). Netzliste und Begründung: `werkzeuge/a3_hv_regel.py`.
+- **Flächenfüllung:** Der Füller der Python-Anbindung kennt die Regeldatei nicht; ohne Neufüllen blieben drei Meldungen an D63 und J12. Die Flächen sind deshalb mit `kicad-cli --refill-zones --save-board` neu gefüllt und gespeichert. Gegenprobe ohne Neufüllen: 0 Meldungen.
+- **Prüfung verschärft:** KiCad meldet in der Grundeinstellung je Bahn nur den ersten Fehler. `a3_pruefen.py` und der Probelauf laufen jetzt mit `--all-track-errors`. Dabei kam eine verdeckte Meldung zum Vorschein (`INA_VBUS` gegen zwei Pads von U11); sie ist mit der Stelle U11/C206 behoben. Die übrigen Regeln zeigen auch so keine Meldung.
+
+Prüfung (`a3_pruefen.py --bericht 2026-12-18-schritt5b-abstand-42v-regel-aktiv`, jetzt einschließlich der 42-V-Regel): ERC 0, DRC 0, offene Verbindungen 0, Parität 0. PCB-SHA-256 `9657828c017f2bd27338fac659c89dda416b9108c41a0cef52f3eab72d04afa5`. Proben auf Kopien davor: erster Handversuch 3 Meldungen der neuen Regel (4 mit allen Fehlern je Bahn) an R43 und U11, daraufhin nachgebessert; zweiter Versuch 0. Drei Stellen (R43, R21, U11) im Bild kontrolliert.
+
+Damit ist A3-33 erledigt und A3-50 erfüllt.
+
+Grenzen:
+- In der Padlücke von R43/R41 hat `PC_UVLO` genau 0,40 mm zu den 42-V-Pads und genau 0,20 mm zum Pad `PC_OVP`. Mehr gibt die Lücke von 0,8 mm nicht her; Reserve ist dort keine.
+- Die in Schritt 5a automatisch verlegten Bahnen haben weiterhin kleine Stufen (außer an R45/R46).
+- Nicht belegt: Messverhalten der neu geführten Leitungen `INA_VBUS` und `MAIN_CAP`; die Verbindungen sind dieselben, die Längen leicht anders.

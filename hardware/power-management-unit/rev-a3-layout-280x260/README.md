@@ -22,8 +22,8 @@ A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 
 | `werkzeuge/a3_schritt2_bauteile.py` | Schritt 2: neue Bauteile setzen und anschließen, Netze auftrennen, Befestigungslöcher |
 | `werkzeuge/a3_schritt3_layout.py` | Schritt 3 in Teilen (`tvs`, `masse`, `mechanik`, `schienen`, `bestueckung`, `waermefallen`); jeder Teil ist genau einmal auf den Stand davor angewandt |
 | `werkzeuge/a3_schritt4_layout.py` | Schritt 4 in Teilen (`paste`, `efuse`, `u12`): Pastenfenster, verschlossene Vias unter U3/U4, Kühlfläche U12 |
-| `werkzeuge/a3_hv_regel.py` | 42-V-Abstandsregel: Netzliste, Regeltext mit Ausnahmen, Probelauf auf einer Kopie |
-| `werkzeuge/a3_schritt5_hv.py` | Schritt 5 in Teilen (`bahnen`, `vias`, `regel`): Stellen der 42-V-Regel bereinigen; `regel` ist noch nicht angewandt |
+| `werkzeuge/a3_hv_regel.py` | 42-V-Abstandsregel: Netzliste, Regeltext mit Ausnahmen, Probelauf auf einer Kopie; `fuellen` füllt die Flächen mit KiCad neu und speichert |
+| `werkzeuge/a3_schritt5_hv.py` | Schritt 5 in Teilen (`bahnen`, `vias`, `hand`, `regel`): Stellen der 42-V-Regel bereinigen und die Regel in die `.kicad_dru` schreiben |
 | `werkzeuge/a3_lochbild.py` | Lochzeichnung nach `mechanik/` (nur lesend) |
 
 Prüfungen wiederholen:
