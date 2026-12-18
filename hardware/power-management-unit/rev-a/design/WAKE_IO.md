@@ -6,6 +6,23 @@ Date: 2026-09-10. Design status: implementable pin/net definition, subject to in
 
 The machine-readable source is [wake-io-parts.json](wake-io-parts.json). Every populated IC includes physical pin numbers, pin names, electrical types, package and manufacturer source. The generated schematic must preserve these connections and the normally unpopulated CAN termination option.
 
+## Revision A3 differences (2026-12-18)
+
+The text below describes Revision A and A2. Revision A3 (`../../rev-a3-layout-280x260/`) adds the following; reasons are in `../../reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`, the implemented state in `../../rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`. Net names and parts below are read from the A3 board file.
+
+| ESP32 pin | Net | Function |
+|---|---|---|
+| IO8 (pad 12) | `HALL_ADC` | analogue charge-current signal from the Hall sensor at J24 (JST GH, three pins); 1 kΩ in series (R404), 100 nF (C404) |
+| IO15 (pad 8) | `PC_EFUSE_FAULT_GPIO_N` | PC eFuse has switched off (low); 10 kΩ in series (R409) |
+| IO47 (pad 24) | `MOTION_PERMIT_SENSE` | emergency-stop loop at J22 closed (high); 1 kΩ in series (R402) |
+| IO48 (pad 25) | `CHOP_READY_GPIO_N` | chopper ready (low); 10 kΩ in series (R407) |
+
+Further changes:
+- U5 undervoltage latch input is filtered by C401 (15 µF, 0.13–0.2 s).
+- The fault lines to IO35–IO38 pass through series resistors R410 (330 kΩ) and R411–R413 (100 kΩ); the nets at the ESP32 are `MAIN_FAULT_ESP_N`, `MOTION_FLT_ESP_N`, `MOTION_TEMP_FLT_ESP_N` and `CHOP_FAULT_ESP_N`. R259 from `MAIN_FAULT_GPIO_N` to `LOGIC_GND` is 330 kΩ instead of 100 kΩ.
+- J22 has added protection parts (change list section 4.2); it remains a single-channel input.
+- ESD diodes TPD1E10B06 (D400–D403, D407–D410) protect the external low-voltage connectors.
+
 ## Always-on supply and off-domain separation
 
 U15 is LT3014BIS5#TRPBF, an 80 V regulator used only for the hardware wake domain. Two 4.99 kohm, 0.75 W resistors limit its input current. The regulator pins are IN=1, GND=2, NC=3, ADJ=4, OUT=5. R202/R203 are 174 kohm/100 kohm, both 1%. The resulting AON rail is nominally 3.343 V; using the full 1.18–1.26 V reference limits and resistor tolerance gives 3.193–3.499 V, including maximum positive bias contribution at the upper bound. This remains above the worst supervisor release level and below the TMUX1511 3.6 V off-state input limit. These bounds already include the regulator's specified line/load envelope and must not be replaced by a typical-only 1.22 V calculation. [LT3014B datasheet, pp. 2–4, 7–8](https://www.analog.com/media/en/technical-documentation/data-sheets/3014bfb.pdf)

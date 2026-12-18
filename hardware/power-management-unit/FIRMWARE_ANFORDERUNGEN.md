@@ -154,10 +154,10 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Eingang | `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37 | Motion-Gate meldet Fehler bzw. Übertemperatur (low) |
 | Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
 | Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
-| Eingang, analog | Ladestrom vom Hall-Sensor (Name in A3 festlegen) | IO8 | ab A3 (E10, E13) |
-| Eingang | `PC_EFUSE_FAULT_N` | IO15 | ab A3, falls im Layout möglich: PC-eFuse hat abgeschaltet (low) (E13) |
-| Eingang | `MOTION_PERMIT` (Not-Halt J22) | IO47 | ab A3: Not-Halt geschlossen (high) (E13) |
-| Eingang | `CHOP_READY_N` (Name vorläufig) | IO48 | ab A3: Chopper bereit (low) (E13) |
+| Eingang, analog | `HALL_ADC` (Ladestrom, Hall-Sensor an J24) | IO8 | ab A3 (E10, E13) |
+| Eingang | `PC_EFUSE_FAULT_GPIO_N` | IO15 | ab A3: PC-eFuse hat abgeschaltet (low) (E13) |
+| Eingang | `MOTION_PERMIT_SENSE` (Not-Halt J22) | IO47 | ab A3: Not-Halt geschlossen (high) (E13) |
+| Eingang | `CHOP_READY_GPIO_N` | IO48 | ab A3: Chopper bereit (low) (E13) |
 | Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
@@ -215,13 +215,14 @@ Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt
 - Ab A3 meldet U5 nach dem Einschalten rund 0,25 s Unterspannung (Filter, E2d). Motion frühestens 0,5 s nach dem Start der 3,3-V-Versorgung freigeben.
 - CAN-Kennungen und Nachrichten (FW-80).
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN oder UART festlegen; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
-- Temperaturgrenzen und ihre Stufen.
+- Temperaturgrenzen und ihre Stufen; die NTC lesen bis 24 K unter der wärmsten Stelle (A3-Arbeitsprotokoll).
 - Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
 
 ## Änderungsverlauf
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-18 | GPIO-Netznamen A3; NTC-Abstand. |
 | 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |
 | 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |
 | 2026-12-06 | Angelegt mit dem Grundsatz „Software zuerst, Hardware als Rückfallebene“ (Quellen: `requirements.yaml`, Annahmen, Stromlaufplan, E2a, E2c, E2d). Ergänzt: E2e (FW-44), FW-34, E2f und E10 (FW-90 bis FW-94), E3 (FW-52), E4a (FW-64; FW-12, FW-91). |

@@ -364,4 +364,4 @@ Ersetzt die Zeilen aus Abschnitt 8, die sich seither geändert haben. Bedeutung 
 | A3-50 | umgesetzt | ERC 0, DRC 0 mit der 42-V-Regel, auch auf der gespeicherten Füllung; Parität 0; keine offenen Verbindungen |
 | A3-51 | teilweise | Stromverteilung und Erwärmung der zehn Hauptabschnitte gerechnet, Skripte im Repository; kein festgelegter Grenzwert, Abgänge nicht gerechnet |
 | A3-52 | teilweise | Fertigungsdaten und Stücklisten als Entwurf, Stromlaufplan als KiCad-Export; ein von Hand geordneter Stromlaufplan fehlt |
-| A3-53 | offen | Unterlagen nicht angepasst |
+| A3-53 | umgesetzt | Abschnitte zu A3 in `POWER_STAGE.md`, `WAKE_IO.md`, `MECHANICAL_BUILD.md`; CTRL-006 in `requirements.yaml`; Netznamen in `FIRMWARE_ANFORDERUNGEN.md`; Einzelheiten im Arbeitsprotokoll |

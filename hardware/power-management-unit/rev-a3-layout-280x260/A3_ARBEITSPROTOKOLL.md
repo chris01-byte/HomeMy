@@ -266,7 +266,7 @@ Seit dem Stand vom 2026-12-11 erledigt: Rest von A3-34 (Pastenfenster, Vias U3/U
 | A3-43 | erledigt (2026-12-18, Abschnitt „Durchbiegung") |
 | A3-51 | Hauptpfade nachgerechnet (2026-12-18, 4,69 W bei 50 A), Erwärmung abgeschätzt; die kleinen Abgänge fehlen |
 | A3-52 | als Entwurf erzeugt (2026-12-18, Abschnitt „Fertigungsdaten als Entwurf"); lesbarer Stromlaufplan fehlt |
-| A3-53 | übrige Unterlagen |
+| A3-53 | erledigt am 2026-12-18 (Abschnitt „Unterlagen angepasst") |
 | L-04 Rest | 49 Regeln „Bias/reference pad neck" einzeln prüfen |
 | Druck J1/J2 | erledigt mit Schritt 4b (2026-12-18) |
 
@@ -476,7 +476,9 @@ Modell: vier Kupferlagen mit 1-mm-Zellen. Die Querleitung stammt aus dem 0,05-mm
 | Q1–Q6 | 28–31 K → 53–56 °C | 47–52 K → 87–92 °C |
 | Klemme J1 | 28 K → 53 °C | 48 K → 88 °C |
 | Klemmen J2–J6 | 9–19 K → 34–44 °C | 22–37 K → 62–77 °C |
-| Temperaturdiode Q11 | 28 K → 53 °C | 49 K → 89 °C |
+| NTC TH20 am Hauptschalter (`TEMP_MAIN_ADC`) | 25 K → 50 °C | 46 K → 86 °C |
+| NTC TH21 am Motion-Schalter (`TEMP_MOTION_ADC`) | 30 K → 55 °C | 50 K → 90 °C |
+| Temperaturdiode Q11 (Abschaltung in U2, typisch 150 °C) | 28 K → 53 °C | 49 K → 89 °C |
 | Mittel der Platine | 11 K | 23 K |
 
 Kontrollen:
@@ -488,8 +490,11 @@ Kontrollen:
 Was daraus folgt:
 - Die Übertemperatur wächst etwa mit dem Quadrat des Stroms: bei 35 A die Hälfte, bei 25 A ein Viertel.
 - Frei an der Luft bleibt die Platine bei 50 A Dauerstrom unter 75 °C. Eingebaut bei 40 °C sind es 110 °C an RSH1; das Basismaterial ist mit TG 150 bestellt, der Messwiderstand trägt 1,25 von 10 W Nennlast. Viel Reserve bleibt in diesem Fall nicht.
-- Die Temperaturdiode Q11 sitzt bei den Motion-MOSFETs und zeigt rund 21 K weniger als die wärmste Stelle (RSH1 liegt 140 mm entfernt). Eine Abschaltschwelle der Firmware muss diesen Abstand einrechnen.
-- Messpunkte für die Erprobung (V3): RSH1, Q7/Q8, J1 und Q11, bei gestuftem Strom.
+- Die Firmware liest die NTC TH20 und TH21. TH20 zeigt rund 24 K weniger als die wärmste Stelle RSH1, TH21 rund 13 K weniger als Q7/Q8. Die Temperaturstufen der Firmware müssen diesen Abstand einrechnen.
+- Die Diode Q11 gehört zur Abschaltung im Treiber U2 (typisch 150 °C, in Hardware). Sie wird in keinem der gerechneten Fälle erreicht und ist nur die letzte Sicherung.
+- Messpunkte für die Erprobung (V3): RSH1, Q7/Q8, J1, TH20 und TH21, bei gestuftem Strom.
+
+*Berichtigt am 2026-12-18:* Die erste Fassung dieses Abschnitts nannte Q11 als Fühler der Firmware. Das war falsch; die Firmware liest TH20 und TH21.
 
 Grenzen:
 - Abschätzung, keine Messung. Der Wärmeübergang an die Luft ist angenommen; Einbaulage, Gehäuse und Luftstrom sind nicht bekannt.
@@ -497,3 +502,28 @@ Grenzen:
 - Die Bauteile geben ihre ganze Wärme über die Pads ab. Das Widerstandselement und die Sperrschichten sind wärmer als ihre Pads.
 - Nur der Hauptpfad. PC-, Lift- und 5-V-Zweig, Chopper und Logik fehlen; fließt ein Teil der 50 A dorthin, sinkt der Verlust in Q7–Q10 und RSH2.
 - Dauerzustand. Kurze Spitzen (150 A) sind nicht gerechnet.
+
+## Entscheidung zur Erwärmung an RSH1 (2026-12-18)
+
+Der Projektinhaber entscheidet: Die Platine bleibt an RSH1, wie sie ist. Es kommt kein zusätzliches Kupfer dazu; die Erwärmung wird in der Erprobung gemessen. Die Platine ist damit unverändert (PCB-SHA-256 `3082e9aa…b952`), die Fertigungsdaten im Entwurf gelten weiter.
+
+## Unterlagen angepasst (A3-53; 2026-12-18)
+
+Die Unterlagen unter `../rev-a/` beschreiben weiter Revision A und A2. Sie haben jetzt je einen Abschnitt oder Hinweis zu A3; der alte Text ist nur an den zwei Stellen geändert, die für A3 falsch waren.
+
+| Unterlage | Änderung |
+|---|---|
+| `../rev-a/design/POWER_STAGE.md` | Abschnitt „Revision A3 differences" mit 15 Zeilen (Werte, neue Bauteile, keine Schienen, Verluste, Akkuklemmen, Abstandsregel); Sätze zur Verpolsicherheit der Verkabelung und zum Filter an U5 berichtigt |
+| `../rev-a/design/WAKE_IO.md` | Abschnitt „Revision A3 differences": IO8, IO15, IO47, IO48 mit den Netznamen der A3-Platine, Filter an U5, Widerstände in den Fehlerleitungen, J22, ESD-Dioden |
+| `../rev-a/manufacturing/MECHANICAL_BUILD.md` | Hinweis am Anfang: Abschnitte zu Schienen gelten für A3 nicht, Verweis auf `mechanik/` und `manufacturing/` |
+| `../requirements.yaml` | neuer Eintrag CTRL-006 zur Ladeerkennung (E10); MOT-004 war schon angepasst |
+| `../REQUIREMENTS_TRACEABILITY.md` | Zeile CTRL-006; MOT-004 war schon angepasst |
+| `../FIRMWARE_ANFORDERUNGEN.md` | GPIO-Tabelle mit den Netznamen der A3-Platine (`HALL_ADC`, `PC_EFUSE_FAULT_GPIO_N`, `MOTION_PERMIT_SENSE`, `CHOP_READY_GPIO_N`); Hinweis zum Abstand der NTC von der wärmsten Stelle |
+| `../REV_A_ASSUMPTIONS.md` | A09 um die Angaben des Projektinhabers zu den drei Wandlern ergänzt |
+
+Nicht geändert:
+- `busbar-pcb-interface.json` und `REV_A_BOM.*` liegen im A2-Ordner und beschreiben A2. Für A3 gibt es keine Schienendatei; die Stückliste ist `manufacturing/A3_STUECKLISTE_PLATINE.csv`.
+- `../rev-a/design/power-parts.json`, `wake-io-parts.json` und die daraus erzeugten Rechnungen sind auf dem Stand A2. Für A3 gilt der Schaltplan im Ordner `kicad/`.
+- `../rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md` nennt keine Schienen und gilt unverändert.
+
+Die Netznamen und Bauteile in den neuen Abschnitten sind aus der A3-Platinendatei gelesen. Dabei fiel auf: Die Schutzwiderstände vor IO35–IO38 sind 330 kΩ (R410) und 100 kΩ (R411–R413), nicht 10 kΩ wie in der Änderungsliste (A3-17); der Wert stammt aus der Vorprüfung (Schritt 1).

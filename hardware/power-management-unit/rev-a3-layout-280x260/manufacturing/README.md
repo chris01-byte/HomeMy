@@ -41,5 +41,5 @@ Entscheidung vom 2026-12-11: Das Werk bestückt alle 378 SMD-Bauteile der Oberse
 
 - Die Stückliste fasst gleiche Teilenummern nur zusammen, wenn auch der Werttext gleich ist; vor einer Bestellung nach Teilenummer zusammenführen.
 - Lieferbarkeit und Bestellnummern sind nicht neu geprüft. In der externen Stückliste stehen Bestellnummern nur, wo sie schon für A2 festlagen.
-- Die Unterlagen unter `../../rev-a/manufacturing/` (Lagenaufbau, Press-fit, Montage) beschreiben teils noch den Stand mit Kupferschienen (A3-53).
+- `../../rev-a/manufacturing/MECHANICAL_BUILD.md` beschreibt den Stand mit Kupferschienen; ein Hinweis am Anfang sagt, welche Abschnitte für A3 nicht gelten. Eine eigene Montageanleitung für A3 gibt es nicht.
 - Kein Nachweis der Stromtragfähigkeit, Erwärmung, Fertigbarkeit oder Funktion.

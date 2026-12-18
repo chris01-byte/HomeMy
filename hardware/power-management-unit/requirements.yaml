@@ -371,6 +371,15 @@ controller_and_io:
     open_or_unpowered_state: motion_off
     customer_facing_master_switch: false
     final_product_stop_architecture: REV_B_VALIDATION
+  CTRL-006:
+    # owner decision E10 2026-12-06; on board A3 as J24 and HALL_ADC at IO8
+    status: PROVISIONAL
+    charge_detection: analogue_hall_current_sensor_on_the_charge_lead
+    sensor_interface: three_pin_3v3_signal_ground
+    motion_while_charging: inhibited_by_firmware
+    after_charging: inhibit_removed_motion_needs_a_new_request
+    sensor_signal_out_of_range: report_fault_and_inhibit_motion
+    thresholds_and_times: firmware_parameters
 
 communications:
   COM-001:

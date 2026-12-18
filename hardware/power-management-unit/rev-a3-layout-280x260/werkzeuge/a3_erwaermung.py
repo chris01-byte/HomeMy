@@ -196,8 +196,9 @@ def main():
     print(f'{nh} metallisierte Bohrungen', flush=True)
     # --- Fälle ----------------------------------------------------------------------------------------------------
     orte = dict(bauteile)
-    for ref in ('J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'Q11'):       # Q11 ist die Temperaturdiode
-        z = {(y // (S.NY // NY), x // (S.NX // NX)) for y, x in (S.pad_zellen(ref) if ref == 'Q11' else S.stifte(ref))}
+    fuehler = ('Q11', 'TH20', 'TH21')           # Diode an U2 (Abschaltung in Hardware), NTC Haupt- und Motion-Schalter
+    for ref in ('J1', 'J2', 'J3', 'J4', 'J5', 'J6') + fuehler:
+        z = {(y // (S.NY // NY), x // (S.NX // NX)) for y, x in (S.pad_zellen(ref) if ref in fuehler else S.stifte(ref))}
         orte[ref] = {'zellen': [(y, x) for y, x in z if 0 <= y < NY and 0 <= x < NX]}
     faelle = [('üblich, ungünstige Querleitung', 10.0, 25.0, g_ung), ('üblich, günstige Querleitung', 10.0, 25.0, g_gue),
               ('eingebaut und warm, ungünstige Querleitung', 5.0, 40.0, g_ung)]

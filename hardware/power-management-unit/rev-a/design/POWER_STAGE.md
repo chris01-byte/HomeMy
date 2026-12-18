@@ -4,6 +4,28 @@ Status: implementable prototype connectivity and bounded engineering calculation
 
 The prototype retains the locked topology: external 60 A fuse, four-terminal main shunt, three MOSFETs in each main bank, system bus, two TPS26631 converter branches, and two MOSFETs in each motion bank with a separate four-terminal shunt. The analog brake remains on the motor side of the motion gate. No precharge or branch melting fuse is added.
 
+## Revision A3 differences (2026-12-18)
+
+The text below describes Revision A and A2. Revision A3 (`../../rev-a3-layout-280x260/`) differs as listed here. Reasons: `../../reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`; implemented state and checks: `../../rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`. All values are calculated, not measured.
+
+| Item | A2 | A3 |
+|---|---|---|
+| Main overcurrent (R22, R64) | 18.2 kΩ, 200 Ω, 65 A | 14.7 kΩ, 301 Ω, 80 A |
+| Main undervoltage delay (C6 on `MAIN_UVLO`) | 1 nF | 47 µF, about 0.5 s |
+| Motion MOSFETs Q7–Q10 | PSMN1R0-100ASFJ | PSMN1R4-100ASEJ, rated for linear operation |
+| Motion gate ramp | none | C400 47 nF in series with 10 Ω from `MOTION_GATE_DRIVE` to `BATT_N` |
+| Motion fault timer C10 | 33 µF | 10 µF (TDK B32522C0106J000), 0.12–0.23 s |
+| U5 undervoltage input | no filter | C401 15 µF on `MOTION_LATCH_UV_SENSE`, 0.13–0.2 s |
+| eFuse overvoltage dividers R43, R53 | 374 kΩ | 402 kΩ, 49.44 V |
+| eFuse SHDN dividers R46, R56 | 68 kΩ | 82 kΩ |
+| Schottky diodes from `BATT_N` | none | D404 to `SYS_BUS_P`; D405, D406 to the two converter inputs |
+| `LOGIC_GND` to `BATT_N` | net ties only | additionally two antiparallel Schottky pairs D411–D414 |
+| Motion bus bleeder | none | footprint R415 (2512) from `MOTION_BUS_P` to `BATT_N`, not populated |
+| Copper busbars BB1–BB7, bridges NB1–NB8 | required | removed (owner decision E1); the board copper alone carries the current |
+| Conductor loss at 50 A, 20 °C | 6.32 W without busbars, 4.51 W with busbars | 4.69 W; heating estimate in the A3 work log |
+| Battery terminals J1, J2 | keyed wiring assumed | not keyed and not reverse-polarity proof (owner decision E6): J2 rotated by 180°, polarity printed on the board, coloured caps, counter-hold when tightening |
+| 42 V clearance | no rule | at least 0.4 mm on outer layers, seven named IC exceptions with 0.2 mm |
+
 ## Exact selections and evidence
 
 | Function | Exact order code | Physical package / primary evidence |
@@ -26,7 +48,7 @@ Primary sources: [LM74930](https://www.ti.com/lit/ds/symlink/lm74930-q1.pdf), [T
 
 U1 drives common-source banks. Q1–Q3 have drains on `BATT_SENSED_P`, sources on `MAIN_COMMON`, gates individually connected through 10 Ω to HGATE. Q4–Q6 have sources on `MAIN_COMMON`, drains on `SYS_BUS_P`, and individual 10 Ω gates to DGATE. U1 A and OUT both sense the common-source copper; C senses the system output. MODE follows EN so reverse-current blocking stays enabled whenever powered. OVCLAMP is grounded; this is a disconnecting circuit breaker, not a linear surge regulator. The exposed pad **must remain floating**; neither a GND thermal connection nor a copper plane under that pad may silently change this instruction.
 
-U1 VS is supplied from `BATT_SENSED_P` and decoupled by 100 nF. Its 1 µF CAP capacitor returns to VS, not ground. Every main MOSFET has a 10 MΩ gate-source resistor. A 100 kΩ substitution would load the 39 µA minimum HGATE source beyond its capability. The two voltage dividers sense the unswitched input, leaving SW unconnected. This prevents a divider powered from the common-source node from declaring startup UV before the first bank can turn on. Direct connections to VS and the sense inputs do **not** claim reverse-connected-battery tolerance. Keyed positive-polarity wiring is part of the prototype interface.
+U1 VS is supplied from `BATT_SENSED_P` and decoupled by 100 nF. Its 1 µF CAP capacitor returns to VS, not ground. Every main MOSFET has a 10 MΩ gate-source resistor. A 100 kΩ substitution would load the 39 µA minimum HGATE source beyond its capability. The two voltage dividers sense the unswitched input, leaving SW unconnected. This prevents a divider powered from the common-source node from declaring startup UV before the first bank can turn on. Direct connections to VS and the sense inputs do **not** claim reverse-connected-battery tolerance. Keyed positive-polarity wiring is part of the prototype interface (not in Revision A3: see the A3 section above, owner decision E6).
 
 The shared main shunt is accepted as a design candidate with separate Kelvin branches: the INA228 uses its own pair of series filters; U1 CS+ uses R21 = 49.9 Ω, CS− goes directly to `MAIN_KELVIN_N`; ISCP has an independent 3.65 kΩ path from `MAIN_KELVIN_P`. Each differential filter returns to the negative Kelvin node. Main and INA series resistors must not be shared. A short or supply fault in either IC is not proven electrically independent merely because the traces are separate; failure injection remains required.
 
@@ -34,7 +56,7 @@ Q7/Q8 drains connect to `MOTION_SENSED_P` after RSH2, their sources join `MOTION
 
 RSH1/RSH2 use project-defined pad numbering: 1 left force, 2 left sense, 3 right sense, 4 right force. The physical manufacturer drawing has four distinct contacts. Current pads are 2.55 × 5.6 mm, at x = ±4.025 mm, y = +0.85 mm; sense pads are 2.55 × 0.8 mm, at x = ±4.025 mm, y = −3.25 mm. Kelvin pads must not merge into their adjacent force pours on the PCB. The Nexperia gate is physical pin 1, sources are pins 2–6, drains pins 7–12; library pad 13 represents the manufacturer drain mounting base `mb`. Package drawing p. 10, not a generic TO-Leadless footprint, controls the geometry.
 
-U5 closes the native motion UV recovery path: TPS48110 EN/UVLO disables the gate during low system voltage but automatically recovers without asserting FLT_I. TLV3011B pin 1 joins `MOTION_FLT_N` as an open-drain wired OR; pin 2 is logic ground, pin 3 senses SYS through 226 kΩ / 10 kΩ, pins 4/5 join its 1.242 V reference, and pin 6 uses switched 3.3 V. Reference capacitance is 1 nF, supply decoupling 100 nF. The existing wake-sheet pullup and fault latch therefore capture both overcurrent and undervoltage. No input filter delays this comparison. U5 has 2–8 mV internal hysteresis. Its high-impedance POR interval is acceptable because motion begins unarmed.
+U5 closes the native motion UV recovery path: TPS48110 EN/UVLO disables the gate during low system voltage but automatically recovers without asserting FLT_I. TLV3011B pin 1 joins `MOTION_FLT_N` as an open-drain wired OR; pin 2 is logic ground, pin 3 senses SYS through 226 kΩ / 10 kΩ, pins 4/5 join its 1.242 V reference, and pin 6 uses switched 3.3 V. Reference capacitance is 1 nF, supply decoupling 100 nF. The existing wake-sheet pullup and fault latch therefore capture both overcurrent and undervoltage. No input filter delays this comparison in A2; A3 adds C401 (15 µF, 0.13–0.2 s). U5 has 2–8 mV internal hysteresis. Its high-impedance POR interval is acceptable because motion begins unarmed.
 
 The 27.89–30.73 V static engineering bound includes reference initial tolerance and 100 ppm/K over 100 K, 9 mV offset, the full 8 mV hysteresis as a conservative allowance, 2.5 mV common-mode and 1.5 mV supply-rejection allowances, and each divider resistor at 0.1% plus 25 ppm/K over 100 K. The lower threshold remains above native EN falling UV even after divider drift. This closes a sustained SYS-only dip/recovery path. TLV3011B specifies 4 µs maximum propagation at 100 mV input overdrive; it does not specify a universal minimum detectable pulse. Test shallow and fast SYS dips while 3.3 V stays alive, starting with pulses of at least 50 µs, and verify the external latch remains off after recovery. Do not describe arbitrarily short pulses as proven captured.
 

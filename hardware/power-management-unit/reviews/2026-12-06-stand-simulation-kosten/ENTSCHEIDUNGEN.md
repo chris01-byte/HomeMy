@@ -465,3 +465,16 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 - Befunde GP-02, GP-04, GP-08, GP-14 und GP-16 in `findings.json`.
 
 **Rückfallweg:** je Eintrag in der Änderungsliste. C10 kann am Prototyp wieder mit 33 µF bestückt werden; Q7–Q10 können später ohne Layoutänderung als PSMN1R0-100ASEJ bestückt werden; die neuen Bauteile an J22, am Hall-Eingang und die Schottky-Paare können unbestückt bleiben.
+
+## Nachtrag 2026-12-18 zu E1 (Erwärmung ohne Kupferschienen)
+
+**Ausgangslage:** Die Abschätzung in `../../rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md` ergibt bei 50 A Dauerstrom an RSH1 49 K über der Umgebung frei an der Luft und 70 K eingebaut bei wenig Luft (110 °C bei 40 °C Umgebung).
+
+**Entscheidung des Projektinhabers:** Die Platine bleibt an RSH1 unverändert.
+
+**Restrisiko:** Eng eingebaut und bei dauernd 50 A bleibt wenig Reserve. Die Rechnung ist keine Messung.
+
+**Folgen:** Temperaturen an RSH1, Q7/Q8, J1, TH20 und TH21 in der Erprobung bei gestuftem Strom messen. Die Temperaturstufen der Firmware berücksichtigen, dass die NTC bis 24 K weniger zeigen als die wärmste Stelle.
+
+**Rückfallweg:** Mehr Luft um die Platine oder ein geringerer Dauerstrom in der Firmware (SW-001); zusätzliches Kupfer erst in einer späteren Revision.
+
