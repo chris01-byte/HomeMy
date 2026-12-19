@@ -481,9 +481,20 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
 int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now)
 {
     if (!pmu_rec_pending(&a->rec)) return -1;
+    int slot = pmu_app_rec_write(a, st);
+    pmu_app_rec_done(a, slot, now);
+    return slot;
+}
+
+int pmu_app_rec_write(pmu_app_t *a, const pmu_rec_storage_t *st)
+{
+    return pmu_rec_pending(&a->rec) ? pmu_rec_write(&a->rec, st) : -1;
+}
+
+void pmu_app_rec_done(pmu_app_t *a, int slot, uint32_t now)
+{
     a->now = now;
-    int slot = pmu_rec_flush(&a->rec, st);
+    pmu_rec_resume(&a->rec);
     if (slot >= 0) pmu_ev_log(&a->ev, PMU_EV_RECORDING_SAVED, slot, now);
     else pmu_ev_log(&a->ev, PMU_EV_RECORDING_FAILED, 0, now);
-    return slot;
 }

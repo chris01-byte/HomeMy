@@ -156,7 +156,7 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 | 0x02 LOG_INFO | – | u32 oldest sequence, u32 newest sequence, u16 capacity |
 | 0x03 LOG_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes |
 | 0x04–0x07 | recordings and trend, see `pmu-recorder.md` | |
-| 0x10 UPDATE_BEGIN | u32 image size, 32 bytes SHA-256, u32 version | status: 1 motion not locked or arms not parked, 2 too large, 3 busy, 4 flash error. The PMU erases the target slot before it replies (Linux waits up to 30 s). |
+| 0x10 UPDATE_BEGIN | u32 image size, 32 bytes SHA-256, u32 version | status: 1 motion not locked or arms not parked, 2 too large, 3 busy, 4 flash error. The PMU prepares the target slot before it replies (Linux waits up to 30 s); the ESP32 erases it block by block as the data arrives. |
 | 0x11 UPDATE_DATA | u32 offset, 1–4088 bytes | u32 next expected offset. Offsets must follow each other without gaps. |
 | 0x12 UPDATE_END | – | status: 5 SHA-256 mismatch, 6 image invalid. On OK the new image is selected for the next start. |
 | 0x13 UPDATE_ABORT | – | – |

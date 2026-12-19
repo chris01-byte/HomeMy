@@ -1,12 +1,14 @@
 # PMU-Firmware (ESP32-S3, Platine Rev A3)
 
-Stand 2026-12-19: **erster Baustein, nur am PC getestet.** Es gibt noch kein ESP-IDF-Projekt, keine Hardware-Ansteuerung und nichts, was Antriebe schaltet. Grundlagen: `../../contracts/hardware/pmu-can-interface.md` (Vertrag), `../../contracts/hardware/pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn).
+Stand 2026-12-19: **Kern am PC und mit der nachgebildeten PMU getestet; ESP32-Anbindung gebaut (ESP-IDF v5.5.7, ohne Warnungen) und im Emulator geprüft, aber noch nie auf der Platine gelaufen.** Vor dem ersten Aufspielen: Abschnitt „Auf die Platine“. Grundlagen: `../../contracts/hardware/pmu-can-interface.md` (Vertrag), `../../contracts/hardware/pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn).
 
 ## Aufbau
 
 | Pfad | Inhalt |
 |---|---|
 | `components/pmu_core/` | plattformunabhängiger Kern in C11, ohne ESP-IDF: Einstellungen mit Grenzen und Regeln (`params`), Parameterzugriff über CAN (`param_service`), Byte-Belegung der Nachrichten und Lebenszeichen (`proto`), Ereignisse und Fehlerprotokoll (`events`), Umrechnung der Messwerte (`measure`), Schwellen in Stufen (`monitor`), Selbsthaltung, Herunterfahren und LED-Zustand (`lifecycle`), Freigabe und Stopp der Antriebe (`motion`), Datenschreiber mit Aufzeichnungen und Verlauf (`recorder`), Laden und Ladezustand (`battery`), Übertragung großer Nachrichten (`isotp`), Firmware-Update über CAN mit Prüfsumme (`update`, `sha256`), Zusammenspiel in einem Takt mit CAN-Empfang und -Versand (`app`) |
+| `main/` | Anbindung an den ESP32-S3 (ESP-IDF): Pins, ADC und INA228 (`board`), CAN über TWAI (`can`), LED-Streifen über RMT (`led`), Flash-Bereiche und Update über CAN (`storage`), Aufgaben und Takt (`main`); `qemu_check.c` nur für den Emulator |
+| `CMakeLists.txt`, `sdkconfig.defaults`, `partitions.csv` | ESP-IDF-Projekt: Version (`PROJECT_VER`), Einstellungen (Rücknahme durch den Bootloader, 1-ms-Takt, Funk aus, USB-JTAG aus), Flash-Aufteilung |
 | `tools/gen_params.py` | erzeugt beim Bauen die C-Tabellen aus den Vertragstabellen; bricht ab, wenn die Vertragsprüfung einen Fehler findet |
 | `test_host/` | Tests des Kerns am PC (mit Address- und Undefined-Behavior-Sanitizer, Warnungen als Fehler) |
 | `sim/` | nachgebildete PMU: derselbe Kern mit einer Platinennachbildung, CAN als UDP auf dem eigenen Rechner; Gegenstelle ist der Dienst `../../src/homemy_pmu_service` mit der Service-Seite |
@@ -23,7 +25,7 @@ cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
 
-Stand: sechs Testprogramme, 466 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Stand: sechs Testprogramme, 469 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Nachgebildete PMU (Linux oder macOS):
 
@@ -37,13 +39,34 @@ Sie empfängt CAN auf UDP 47010, sendet an 47011 und nimmt Steuerbefehle auf 470
 
 Hinweis zur Inbetriebnahme: Eine neue PMU hat noch keinen gespeicherten Einstellungssatz. Nach FW-04 bleiben die Antriebe gesperrt und die LED zeigt FAULT, bis der Satz einmal gespeichert wurde (Service-Seite: „Speichern“).
 
-## Speicher des ESP32-S3-WROOM-1-N8 (Plan)
+## ESP32 bauen
 
-8 MiB Flash, kein PSRAM. Geplante Aufteilung des Flash:
+Braucht ESP-IDF v5.5 (getestet mit v5.5.7) mit den Werkzeugen für den ESP32-S3.
+
+```bash
+. $IDF_PATH/export.sh
+idf.py -B build/esp32 build
+```
+
+Ergebnis: `build/esp32/pmu_esp32.bin` (etwa 340 KB, 83 % des Programmbereichs frei), RAM 141 von 342 KB. Die Tabellen entstehen beim Konfigurieren aus den Vertragstabellen. `sdkconfig` liegt im Build-Verzeichnis und wird nicht eingecheckt.
+
+Aufgaben auf dem ESP32: `pmu_ctl` (Kern 1) jede Millisekunde CAN-Rahmen in den Kern und ISO-TP-Takt, alle 10 ms Eingänge, Messung, `pmu_app_step`, Ausgänge; nur diese Aufgabe ruft den Kern auf, außer den beiden Flash-Aufträgen in `pmu_flash` (Kern 0: Update, Aufzeichnungen). `pmu_can_rx` empfängt, `pmu_led` zeichnet die Muster aus `contracts/ros/system-lifecycle.md`. Der Task-Watchdog (2 s) überwacht `pmu_ctl`; der Hardware-Watchdog TPS3431 wird nur aus `pmu_ctl` bedient (FW-20).
+
+Emulator (Espressif QEMU, ohne ADC, CAN und LED): `idf.py -B build/qemu -DPMU_QEMU=1 build`, dann `idf.py -B build/qemu merge-bin -o flash.bin --fill-flash-size 8MB` und mit `qemu-system-xtensa -machine esp32s3` starten. Stand: `QEMU CHECK PASS` – Parameterkopien (auch mit beschädigter neuester Kopie), Ringspeicher über den Umlauf, Aufzeichnungsplatz, ungültiges Programm abgelehnt, Takt läuft, Neustart mit Selbsthaltung, Einstellungen und Protokoll danach erhalten. Nicht im Emulator prüfbar: Abschluss eines Updates, Neustart hinein und Rücknahme (der Emulator stürzt beim Prüfen eines Programms ab).
+
+## Auf die Platine
+
+Noch nicht geschehen. Erstes Aufspielen nur in der Werkstatt über J21 (UART0, IO43/IO44, Boot über `ESP_BOOT_N`), Roboter aus, ESP32 über externe 5 V an J11 versorgt (FW-81). Danach nach `../../hardware/power-management-unit/verification-plan.md` zuerst ohne Akku und ohne Motoren: Pegel der Ausgänge, INA228 und ADC gegen Messgerät, CAN mit dem Linux-PC, LED-Muster, Selbsthaltung über `PMU_RESTART`. Antriebe erst mit Freigabe einer anwesenden Person (AGENTS.md).
+
+Annahmen, die am Prüfstand zu bestätigen sind: LED-Streifen WS2812B oder SK6812 mit drei Farben (GRB); Pegel und Zeiten der Eingänge wie im Stromlaufplan; Startzeit (der Kern durchsucht beim Start Ereignisprotokoll und Verlauf, im Emulator rund 5 s, auf der Platine deutlich weniger, `ESP_MAIN_HOLD` ist vorher schon gesetzt); Flash-Löschungen halten den Takt kurz an (Sektor rund 45 ms), Aufzeichnungen und Updates werden deshalb Sektor für Sektor gelöscht.
+
+## Speicher des ESP32-S3-WROOM-1-N8
+
+8 MiB Flash, kein PSRAM. Aufteilung des Flash (`partitions.csv`):
 
 | Bereich | Größe | Inhalt |
 |---|---|---|
-| Bootloader, Partitionstabelle, nvs, otadata | etwa 100 KiB | ESP-IDF |
+| Bootloader, Partitionstabelle, nvs, otadata, phy_init | 64 KiB | ESP-IDF |
 | ota_0, ota_1 | je 2 MiB | Firmware und Platz für das Update über CAN |
 | params | 8 KiB | gespeicherter Einstellungssatz |
 | eventlog | 64 KiB | Ereignisprotokoll, 2048 Einträge |
@@ -60,7 +83,7 @@ RAM: Der Datenschreiber braucht 52,8 KB für seine beiden Ringpuffer; `pmu_app_t
 2. Freigabe der Antriebe: Ablauf nach FW-61 bis FW-66, Sperrgründe, geplanter und sofortiger Stopp, Ruhestromprüfung, Chopper-Bereitmeldung, Not-Halt-Schleife, Zusammenspiel in einem Takt (erledigt, nur am PC geprüft).
 3. Laden und Ladezustand: Ladeerkennung, Prüfung des Hall-Sensors, Ladezustand durch Mitzählen, Messung der Kapazität, Zählerstand im Flash (erledigt, nur am PC geprüft).
 4. Firmware-Update über CAN: ISO-TP, Übertragung mit Prüfsumme, Neustart, Bestätigung und Rücknahme; dazu Lesen von Parametertabelle und Ereignisprotokoll (erledigt, nur am PC geprüft). Offen: Auslesen der Aufzeichnungen (0x04–0x07).
-5. Anbindung an ESP-IDF und die Platine.
+5. Anbindung an ESP-IDF und die Platine: gebaut und im Emulator geprüft (2026-12-19); Prüfstand offen.
 
 Nachgebildete PMU, Linux-Dienst und Service-Seite sind vorgezogen (2026-12-19), damit Einstellungen und Abläufe ohne Platine ausprobiert werden können.
 

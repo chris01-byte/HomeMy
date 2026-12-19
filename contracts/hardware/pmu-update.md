@@ -31,7 +31,7 @@ UPDATE_FAILED carries the reason: 1 aborted by Linux, 2 no request for 60 s duri
 
 ## Platform Duties (ESP-IDF)
 
-- Program area access (`pmu_update_port_t`): erase, write, check format, select, cancel, confirm; ESP-IDF OTA functions with boot loader rollback enabled. All calls run in a worker task (`pmu_app_update_work`), never in the 10 ms cycle; erasing 2 MiB takes seconds.
+- Program area access (`pmu_update_port_t`): erase, write, check format, select, cancel, confirm; ESP-IDF OTA functions with boot loader rollback enabled (`firmware/pmu-esp32/main/storage.c`). All calls run in a worker task (`pmu_app_update_work`), never in the 10 ms cycle. The ESP32 build erases the area block by block as the data arrives (`OTA_WITH_SEQUENTIAL_WRITES`), so UPDATE_BEGIN answers at once and no single erase holds the control task long. ESP-IDF recognises a file that is not an ESP32 application at its first block; the PMU still takes the rest and answers UPDATE_END with status 6.
 - Boot state at start (`pmu_app_set_update`): normal, pending verification (first start of a new image), or after a rollback with the rejected version (reported once).
 - `pins.rollback`: keep `ESP_MAIN_HOLD` with the pin hold function, mark the image invalid and restart.
 - ISO-TP: `pmu_app_poll_bulk` every millisecond keeps STmin exactly; called only in the 10 ms cycle, consecutive frames go out in short bursts at the same average rate.
@@ -39,6 +39,7 @@ UPDATE_FAILED carries the reason: 1 aborted by Linux, 2 no request for 60 s duri
 ## Limits
 
 - No signature (E13): anyone on the bus can send an image; only the checksum protects against transfer errors.
+- In the ESP32-S3 emulator (QEMU) the app cannot check an image (the emulator crashes), so finishing an update, the restart into it and the rollback have only been tested on the PC and with the simulated PMU.
 - On the ESP32 not yet built or measured: erase time, transfer time over the real bus, self-hold across the restart (motorless bench test, `pmu-can-interface.md` "Verification").
 - A blank module and a failed recovery are programmed over J21 (FW-81).
 

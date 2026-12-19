@@ -173,6 +173,13 @@ static void resume(pmu_recorder_t *r)
 
 int pmu_rec_flush(pmu_recorder_t *r, const pmu_rec_storage_t *st)
 {
+    int slot = pmu_rec_write(r, st);
+    pmu_rec_resume(r);
+    return slot;
+}
+
+int pmu_rec_write(pmu_recorder_t *r, const pmu_rec_storage_t *st)
+{
     if (!r->frozen) return -1;
     uint32_t size = pmu_rec_image_size(r);
     int slot = -1;
@@ -196,9 +203,10 @@ int pmu_rec_flush(pmu_recorder_t *r, const pmu_rec_storage_t *st)
         header(r, h);
         ok = st->write(st->ctx, (uint16_t)slot, 0, h, sizeof h);
     }
-    resume(r);
     return ok ? slot : -1;
 }
+
+void pmu_rec_resume(pmu_recorder_t *r) { resume(r); }
 
 /* ---- trend ------------------------------------------------------------------------------------------------ */
 static int16_t s16(int64_t v) { return pmu_sat_s16(v); }
@@ -251,16 +259,26 @@ void pmu_trend_update(pmu_recorder_t *r, const pmu_rec_sample_t *s, uint32_t uni
 
 uint32_t pmu_trend_newest(const pmu_recorder_t *r) { return r->trend_next_seq - 1; }
 
+static uint32_t trend_first_possible(const pmu_recorder_t *r, uint32_t newest)
+{
+    return newest > r->trend.capacity ? newest - r->trend.capacity + 1 : 1;
+}
+
+/* As for the event log: entries erased with their flash sector are skipped. */
 uint32_t pmu_trend_oldest(const pmu_recorder_t *r)
 {
     uint32_t newest = pmu_trend_newest(r);
     if (newest == 0) return 0;
-    return newest > r->trend.capacity ? newest - r->trend.capacity + 1 : 1;
+    uint8_t entry[PMU_TREND_ENTRY_SIZE];
+    uint32_t seq = trend_first_possible(r, newest);
+    while (seq < newest && !pmu_trend_read(r, seq, entry)) seq++;
+    return seq;
 }
 
 bool pmu_trend_read(const pmu_recorder_t *r, uint32_t seq, uint8_t entry[PMU_TREND_ENTRY_SIZE])
 {
-    if (seq == 0 || seq < pmu_trend_oldest(r) || seq > pmu_trend_newest(r) || !r->trend.read) return false;
+    uint32_t newest = pmu_trend_newest(r);
+    if (seq == 0 || seq > newest || seq < trend_first_possible(r, newest) || !r->trend.read) return false;
     if (!r->trend.read(r->trend.ctx, seq % r->trend.capacity, entry)) return false;
     return get32(entry) == seq;
 }

@@ -317,9 +317,35 @@ static void test_lifecycle(void)
     CHECK(lc.out.shutdown_pending && pmu_ev_active(&e, PMU_EV_IDLE_POWEROFF));
 }
 
+/* Flash erases whole sectors (here 4 entries): when the ring wraps, the oldest entries go with their sector. */
+static ram_log_t sector_ram;
+static bool sector_write(void *c, uint32_t s, const uint8_t e[32])
+{
+    ram_log_t *l = c;
+    if (s % 4 == 0) memset(l->slot[s], 0xFF, 4 * 32u);
+    memcpy(l->slot[s], e, 32);
+    return true;
+}
+static void test_log_sector_erase(void)
+{
+    pmu_events_t e;
+    note_t n = {0};
+    memset(sector_ram.slot, 0xFF, sizeof sector_ram.slot);
+    pmu_ev_init(&e, (pmu_log_storage_t){LOG_CAP, sector_write, lr, &sector_ram}, nt, &n);
+    for (int i = 0; i < 12; i++) pmu_ev_log(&e, PMU_EV_POWER_ON, i, (uint32_t)i);
+    uint8_t entry[32];
+    /* Slots 5-7 were erased with sector 4-7 when entry 12 went into slot 4: 5, 6 and 7 are gone. */
+    CHECK(pmu_log_newest(&e) == 12 && pmu_log_oldest(&e) == 8);
+    CHECK(pmu_log_read(&e, 8, entry) && !pmu_log_read(&e, 7, entry) && !pmu_log_read(&e, 4, entry));
+    pmu_events_t again;                                   /* after a restart the same */
+    pmu_ev_init(&again, (pmu_log_storage_t){LOG_CAP, sector_write, lr, &sector_ram}, nt, &n);
+    CHECK(pmu_log_newest(&again) == 12 && pmu_log_oldest(&again) == 8);
+}
+
 int main(void)
 {
     test_events();
+    test_log_sector_erase();
     test_measure();
     test_monitor();
     test_lifecycle();

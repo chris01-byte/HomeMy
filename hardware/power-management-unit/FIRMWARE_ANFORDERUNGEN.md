@@ -164,7 +164,7 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
 | Ausgang | `ESP_MAIN_HOLD` | IO14 | Selbsthaltung |
-| Ausgang | `CAN_TX`, `CAN_STB` | IO17, IO41 | CAN |
+| Ausgang, Eingang | `CAN_TX`, `CAN_STB`, `CAN_RX` | IO17, IO41, IO16 | CAN |
 | Ausgang | `LED_DATA_3V3` | IO18 | LED-Streifen |
 | Bus | `I2C_SDA`, `I2C_SCL` | IO9, IO10 | INA228 |
 

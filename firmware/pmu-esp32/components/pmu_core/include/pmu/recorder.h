@@ -83,6 +83,10 @@ void pmu_rec_image_read(const pmu_recorder_t *r, uint32_t offset, uint8_t *buf, 
 /* Writes the frozen recording into the slot holding the oldest (or no) recording and resumes sampling.
  * Returns the slot, or -1 on a storage error (the recording is dropped). */
 int pmu_rec_flush(pmu_recorder_t *r, const pmu_rec_storage_t *st);
+/* The same in two parts for a separate flash task: pmu_rec_write only reads the frozen rings (worker task),
+ * pmu_rec_resume restarts sampling (cycle). The recording stays pending until pmu_rec_resume. */
+int pmu_rec_write(pmu_recorder_t *r, const pmu_rec_storage_t *st);
+void pmu_rec_resume(pmu_recorder_t *r);
 
 /* Trend: called every cycle with the sample; writes an entry every period_s. */
 void pmu_trend_update(pmu_recorder_t *r, const pmu_rec_sample_t *s, uint32_t unix_s, uint32_t now_ms, uint32_t period_s);

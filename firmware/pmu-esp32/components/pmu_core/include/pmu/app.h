@@ -103,6 +103,10 @@ void pmu_app_update_work(pmu_app_t *a);
 void pmu_app_poll_bulk(pmu_app_t *a, uint32_t now_ms);
 /* Writes a pending recording to flash (data recorder); returns the slot or -1. Not from the 10 ms cycle. */
 int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now_ms);
+/* The same in two parts for the ESP32: write in the flash task (reads only the frozen recording), then
+ * pmu_app_rec_done in the cycle (resumes sampling, logs RECORDING_SAVED or RECORDING_FAILED). */
+int pmu_app_rec_write(pmu_app_t *a, const pmu_rec_storage_t *st);
+void pmu_app_rec_done(pmu_app_t *a, int slot, uint32_t now_ms);
 /* Handles one received CAN frame. Frames outside the PMU range are ignored. */
 void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t data[8], uint32_t now_ms);
 /* One cycle (nominally every 10 ms). */

@@ -163,16 +163,27 @@ bool pmu_ev_waiting_for_ack(const pmu_events_t *e)
 
 uint32_t pmu_log_newest(const pmu_events_t *e) { return e->next_seq - 1; }
 
-uint32_t pmu_log_oldest(const pmu_events_t *e)
+static uint32_t log_first_possible(const pmu_events_t *e, uint32_t newest)
 {
-    uint32_t newest = pmu_log_newest(e);
-    if (newest == 0) return 0;
     return newest > e->log.capacity ? newest - e->log.capacity + 1 : 1;
 }
 
 bool pmu_log_read(const pmu_events_t *e, uint32_t seq, uint8_t entry[PMU_LOG_ENTRY_SIZE])
 {
-    if (seq == 0 || seq < pmu_log_oldest(e) || seq > pmu_log_newest(e) || !e->log.read) return false;
+    uint32_t newest = pmu_log_newest(e);
+    if (seq == 0 || seq > newest || seq < log_first_possible(e, newest) || !e->log.read) return false;
     if (!e->log.read(e->log.ctx, seq % e->log.capacity, entry)) return false;
     return get32(entry) == seq;
+}
+
+/* Flash erases whole sectors: when the ring wraps, the oldest entries of a sector are gone before the sector is
+ * written again. The oldest entry is the first one that can still be read. */
+uint32_t pmu_log_oldest(const pmu_events_t *e)
+{
+    uint32_t newest = pmu_log_newest(e);
+    if (newest == 0) return 0;
+    uint8_t entry[PMU_LOG_ENTRY_SIZE];
+    uint32_t seq = log_first_possible(e, newest);
+    while (seq < newest && !pmu_log_read(e, seq, entry)) seq++;
+    return seq;
 }
