@@ -46,7 +46,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
 | FW-20 | `ESP_WDI` wird nur aus der überwachten Hauptschleife bedient und nur, solange ein gültiges Lebenszeichen von Linux vorliegt. Bleibt es aus, sperrt die Hardware Motion nach 1,36–1,84 s. | A16 |
-| FW-21 | Lebenszeichen von Linux alle 100 ms; nach 500 ms ohne Lebenszeichen sperrt die Firmware Motion (Startwerte). | A16 |
+| FW-21 | Lebenszeichen von Linux alle 100 ms; nach 500 ms ohne Lebenszeichen sperrt die Firmware Motion (Startwerte); nach `linux_lost_poweroff_min` (10 min) schaltet sie ab. | A16, Entscheidung 2026-12-19 |
 
 ### Messen
 

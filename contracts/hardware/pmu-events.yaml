@@ -49,6 +49,7 @@ ereignisse:
   - {code: 0x0504, name: BUTTON_SHUTDOWN, bezeichnung: "Taster: Herunterfahren", stufe: info, loeschen: auto, wert: "-", quelle: FW-11}
   - {code: 0x0505, name: POWER_ON, bezeichnung: "PMU eingeschaltet", stufe: info, loeschen: auto, wert: "Neustartgrund des ESP32", quelle: FW-72}
   - {code: 0x0506, name: POWER_OFF, bezeichnung: "PMU ausgeschaltet", stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-72}
+  - {code: 0x0508, name: LINUX_LOST_POWEROFF, bezeichnung: "Abschalten: Linux antwortet nicht mehr", stufe: abschalten, loeschen: neustart, wert: "Minuten ohne Lebenszeichen", quelle: "Entscheidung 2026-12-19"}
   - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   # 0x06 Laden
   - {code: 0x0601, name: CHARGING_START, bezeichnung: "Laden begonnen", stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}

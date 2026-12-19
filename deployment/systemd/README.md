@@ -12,6 +12,16 @@ This directory will hold HomeMy-owned systemd unit and target templates once the
 - homemy-local-stack.target: local ROS 2 and hardware services.
 - homemy-ai-health.service: bounded external AI health supervision.
 
+## PMU Templates (2026-12-19, not installed or tested)
+
+- `homemy-pmu.service`: PMU service (CAN, service page on 127.0.0.1:8080, local interface `/run/homemy/pmu.sock`); password hash in `/etc/homemy/pmu-service.pw` (mode 0640, group homemy).
+- `homemy-pmu-bridge.service`: ROS 2 node `pmu_bridge`; keeps the lifecycle state at SELF_TEST until the lifecycle manager exists.
+- `homemy-pmu-poweroff.service`: last step of a poweroff (not reboot), wanted by `poweroff.target`.
+- `80-homemy-can0.network`: CAN interface for systemd-networkd.
+- `../polkit/50-homemy-pmu-poweroff.rules`: lets the service account power the computer off.
+
+Contract: `contracts/ros/pmu-linux.md`. Code is expected under `/opt/homemy` (repository) and `/opt/homemy/install` (colcon).
+
 ## Rules
 
 Unit files must use explicit paths, a non-interactive service account, deterministic environment files, restart policy, ordered dependencies, and journald logging. They must not depend on a desktop login, shell startup files, a developer terminal, or embedded credentials.

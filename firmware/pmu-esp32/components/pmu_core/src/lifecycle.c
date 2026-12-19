@@ -44,6 +44,12 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
     else if (!lc->idle_tracking) { lc->idle_tracking = true; lc->idle_since_ms = now; }
     bool idle_due = idle && (uint32_t)(now - lc->idle_since_ms) >= P(IDLE_POWEROFF_MIN) * 60000u;
 
+    /* Decision 2026-12-19: Linux crashed or hangs. A restart of Linux (about a minute) stays well below this. */
+    bool lost = lc->linux_seen && !in->hb_valid;
+    if (!lost) lc->lost_tracking = false;
+    else if (!lc->lost_tracking) { lc->lost_tracking = true; lc->lost_since_ms = now; }
+    bool lost_due = lost && (uint32_t)(now - lc->lost_since_ms) >= P(LINUX_LOST_POWEROFF_MIN) * 60000u;
+
     if (!lc->shutting_down) {
         bool absent = !lc->linux_seen;
         if (in->button_short) {
@@ -57,6 +63,9 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
             start_shutdown(lc, PMU_EV_T_SHUTDOWN, absent, now);
         } else if (in->shutdown_cause) {
             start_shutdown(lc, in->shutdown_cause, absent, now);
+        } else if (lost_due) {                   /* nobody to wait for: switch off without the shutdown grace */
+            pmu_ev_set(e, PMU_EV_LINUX_LOST_POWEROFF, true, (int32_t)P(LINUX_LOST_POWEROFF_MIN), now);
+            start_shutdown(lc, PMU_EV_LINUX_LOST_POWEROFF, true, now);
         } else if (idle_due) {
             pmu_ev_set(e, PMU_EV_IDLE_POWEROFF, true, (int32_t)P(IDLE_POWEROFF_MIN), now);
             start_shutdown(lc, PMU_EV_IDLE_POWEROFF, absent, now);

@@ -195,6 +195,12 @@
       "files": [
         "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md"
       ]
+    },
+    "pmu-linux": {
+      "when": "Linux side of the PMU: service process, local interface, ROS 2 bridge, liveness chain, shutdown and reboot, systemd templates",
+      "files": [
+        "contracts/ros/pmu-linux.md"
+      ]
     }
   }
 }

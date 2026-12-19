@@ -11,7 +11,8 @@ This directory will contain HomeMy-owned ROS 2 packages. It starts deliberately 
 
 ## Present Packages
 
-- homemy_pmu_service: Linux-side PMU service and browser service page (plain Python, not yet a ROS 2 package; simulation path `firmware/pmu-esp32/sim`).
+- homemy_pmu_service: Linux-side PMU service and browser service page (plain Python, not a ROS 2 package; simulation path `firmware/pmu-esp32/sim`).
+- homemy_pmu_bridge: ROS 2 (Jazzy) node between the robot software and homemy_pmu_service (`contracts/ros/pmu-linux.md`); real-hardware impact: may request motion enable through the PMU.
 
 ## Appliance Roles Planned
 

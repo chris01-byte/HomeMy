@@ -1,0 +1,62 @@
+"""Pure conversions from the PMU service status to ROS message contents. No ROS imports, tested without ROS."""
+import math
+
+NAN = float("nan")
+# sensor_msgs/BatteryState constants
+STATUS_CHARGING, STATUS_DISCHARGING, STATUS_NOT_CHARGING = 1, 2, 3
+TECHNOLOGY_LION = 2
+HEALTH_UNKNOWN = 0
+DESIGN_CAPACITY_AH = 17.5          # BAT-001, 10S7P
+# diagnostic_msgs/DiagnosticStatus levels
+OK, WARN, ERROR, STALE = 0, 1, 2, 3
+SEVERITY_LEVEL = [OK, WARN, ERROR, ERROR, ERROR]   # info, warnung, stopp, fehler, abschalten
+
+
+def _num(x):
+    return NAN if x is None else float(x)
+
+
+def battery(snapshot):
+    """Field values of sensor_msgs/BatteryState. ROS convention: current negative while discharging."""
+    m = snapshot.get("meas") or {}
+    st = snapshot.get("status") or {}
+    out_a, in_a = m.get("batt_a"), m.get("charge_a")
+    current = NAN if out_a is None else (in_a or 0.0) - out_a
+    charging = "Laden" in st.get("requests", [])
+    soc = m.get("soc_pct")
+    return {"voltage": _num(m.get("batt_v")), "current": current, "charge": NAN, "capacity": NAN,
+            "design_capacity": DESIGN_CAPACITY_AH, "percentage": NAN if soc is None else soc / 100.0,
+            "temperature": NAN,
+            "power_supply_status": STATUS_CHARGING if charging else
+            (STATUS_DISCHARGING if not math.isnan(current) and current < 0 else STATUS_NOT_CHARGING),
+            "power_supply_health": HEALTH_UNKNOWN, "power_supply_technology": TECHNOLOGY_LION,
+            "present": bool(snapshot.get("connected")), "location": "main"}
+
+
+def diagnostic(snapshot):
+    """(level, message, [(key, value), ...]) for one diagnostic_msgs/DiagnosticStatus named "PMU"."""
+    st = snapshot.get("status")
+    if not snapshot.get("connected") or not st:
+        return STALE, "PMU antwortet nicht", []
+    level = OK
+    if st["led_name"] == "FAULT" or st["pmu_state_text"] == "Fehler":
+        level = ERROR
+    elif st["inhibit"] or st["uv_stage"] or st["temp_stage"] or st["current_stage"] or st["ov_warning"]:
+        level = WARN
+    m = snapshot.get("meas") or {}
+    last = snapshot.get("last_motion_enable") or {}
+    values = [("PMU", st["pmu_state_text"]), ("LED", st["led_text"]), ("Antriebe", st["motion_text"]),
+              ("Sperrgründe", ", ".join(st["inhibit"]) or "keine"), ("Bitten an Linux", ", ".join(st["requests"]) or "keine"),
+              ("Unterspannungsstufe", str(st["uv_stage"])), ("Temperaturstufe", str(st["temp_stage"])),
+              ("Stromstufe", str(st["current_stage"])), ("Ungespeicherte Einstellungen", "ja" if st["unsaved"] else "nein"),
+              ("Akku (V)", "" if m.get("batt_v") is None else f"{m['batt_v']:.2f}"),
+              ("Ladezustand (%)", "" if m.get("soc_pct") is None else f"{m['soc_pct']:.1f}"),
+              ("Linux-Zustand an die PMU", snapshot.get("linux", {}).get("state", "")),
+              ("Zuletzt freigegeben von", last.get("source", ""))]
+    return level, f"{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
+
+
+def event(e):
+    """(level, name, message, [(key, value)]) for one PMU event as diagnostic_msgs/DiagnosticStatus."""
+    return (SEVERITY_LEVEL[min(e.get("severity", 0), 4)], f"PMU 0x{e['code']:04X} {e.get('name', '')}",
+            e.get("text") or e.get("name", ""), [("Wert", str(e.get("value", ""))), ("Schwere", e.get("severity_text", ""))])

@@ -727,6 +727,26 @@ static void test_recorder_reads(void)
     CHECK(n == 3 + 32u * newest && RESP[2] == newest && s2 == 2);
 }
 
+
+static void test_linux_lost_poweroff(void)
+{
+    /* Decision 2026-12-19: without a heartbeat for linux_lost_poweroff_min (10 min) the PMU switches off. */
+    world_init();
+    run_ms(2000);
+    W.lx.alive = false;                                        /* Linux crashes */
+    run_ms(60000);                                             /* a restart of Linux takes about this long */
+    CHECK(W.pins.main_hold && W.pins.led_state == PMU_LC_FAULT && !saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF));
+    W.lx.alive = true;                                         /* Linux is back: the clock starts again */
+    run_ms(2000);
+    W.lx.alive = false;
+    run_ms(9 * 60000);
+    CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF));
+    run_ms(60000 + 600);                                       /* heartbeat counts as lost 0.5 s after the last one */
+    CHECK(saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF) && W.pins.main_hold);   /* shutdown started */
+    run_ms(10000);                                             /* poweroff_after_ready_ms, nobody to wait for */
+    CHECK(!W.pins.main_hold && saw(&W.bus, PMU_EV_POWER_OFF));
+}
+
 int main(void)
 {
     test_start_enable_planned_stop();
@@ -742,6 +762,7 @@ int main(void)
     test_update_transfer();
     test_update_confirm_and_rollback();
     test_recorder_reads();
+    test_linux_lost_poweroff();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

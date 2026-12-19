@@ -187,7 +187,7 @@ PMU cyclic traffic: about 35 frames/s; Linux cyclic traffic: about 11 frames/s. 
 
 | Failure | PMU behavior |
 |---|---|
-| Heartbeat missing, late or with a frozen counter | HEARTBEAT_LOST, motion locked immediately, `ESP_WDI` no longer served (hardware locks motion after 1.36–1.84 s as backstop) |
+| Heartbeat missing, late or with a frozen counter | HEARTBEAT_LOST, motion locked immediately, `ESP_WDI` no longer served (hardware locks motion after 1.36–1.84 s as backstop); after `linux_lost_poweroff_min` the PMU switches off (LINUX_LOST_POWEROFF) |
 | Linux never reports after power-on | LED BOOTING, after `linux_start_timeout_s` LINUX_START_TIMEOUT and FAULT; power stays on, the button still shuts down |
 | CAN bus-off | CAN_BUS_OFF, automatic recovery; no heartbeat meanwhile, so motion is locked |
 | Malformed frame in the PMU range | ignored, counted |
@@ -225,5 +225,5 @@ The contract is proposed; `firmware/pmu-esp32` and `src/homemy_pmu_service` impl
 - Joint protocol and identifiers: confirm that no joint uses 11-bit identifiers in 0x300–0x33F.
 - LED pattern for charging.
 - Measured values for `idle_current_ma`, battery capacity, chopper limits (FW-52, FW-45, FW-73).
-- Linux-side contract: PMU service process, ROS 2 interface, service page with login.
+- Linux-side contract: proposed in `../ros/pmu-linux.md` (2026-12-19).
 - Firmware image size limit from the flash partition table.

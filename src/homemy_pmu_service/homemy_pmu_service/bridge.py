@@ -4,6 +4,7 @@ On Linux only this process sends the Linux -> PMU messages (contracts/hardware/p
 """
 import collections
 import hashlib
+import logging
 import queue
 import socket
 import struct
@@ -11,6 +12,9 @@ import threading
 import time
 
 from . import protocol as P
+
+log = logging.getLogger("pmu-service")
+API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
 
 
 class UdpTransport:
@@ -81,8 +85,15 @@ class SocketCanTransport:
 
 
 class PmuBridge:
-    def __init__(self, transport, linux_state="READY", send_heartbeat=True):
+    def __init__(self, transport, linux_state="READY", send_heartbeat=True, linux_source="fixed"):
+        """linux_source "fixed": the heartbeat carries linux_state (bench, simulation). "api": it carries the state
+        the robot software reports over the local interface; before the first report SELF_TEST, after a report older
+        than API_STALE_S FAULT (contracts/ros/pmu-linux.md)."""
         self.t = transport
+        self.linux_source = linux_source
+        self.api_state, self.api_flags, self.api_time, self.api_seen = P.LIFECYCLE.index("SELF_TEST"), 0, 0.0, False
+        self.last_enable = None
+        self.event_counter = 0
         self.params, self.events_table, self.table_crc = P.load_tables()
         self.lock = threading.Lock()
         self.cv = threading.Condition(self.lock)
@@ -122,7 +133,8 @@ class PmuBridge:
         while self.running:
             if self.send_heartbeat:
                 with self.lock:
-                    frame = P.encode_heartbeat(self.hb_counter, self.linux_state, self.hb_flags)
+                    state, flags = self._heartbeat_content()
+                    frame = P.encode_heartbeat(self.hb_counter, state, flags)
                     self.hb_counter = (self.hb_counter + 1) & 255
                 self.t.send(P.ID_HEARTBEAT, frame)
             if time.monotonic() >= next_time:
@@ -151,7 +163,8 @@ class PmuBridge:
                 elif can_id == P.ID_EVENT:
                     e = P.decode_event(d)
                     meta = self.events_table.get(e["code"], {})
-                    self.events.appendleft(dict(e, time=now, name=meta.get("name", hex(e["code"])),
+                    self.event_counter += 1
+                    self.events.appendleft(dict(e, time=now, n=self.event_counter, name=meta.get("name", hex(e["code"])),
                                                 text=meta.get("bezeichnung", ""),
                                                 severity_text=P.SEVERITY_DE[min(e["severity"], 4)]))
                 elif can_id == P.ID_ISOTP_RESPONSE:
@@ -176,7 +189,38 @@ class PmuBridge:
                         self.cv.wait(max(0.0, deadline - time.monotonic()))
             raise TimeoutError("PMU antwortet nicht")
 
-    def command(self, name, args=b"", timeout=0.3, retries=2):
+    def _heartbeat_content(self):
+        """(lifecycle state index, flags) for the next heartbeat. Caller holds self.lock."""
+        if self.linux_source == "fixed":
+            return self.linux_state, self.hb_flags
+        if self.api_seen and time.monotonic() - self.api_time <= API_STALE_S:
+            return self.api_state, self.api_flags
+        if self.api_seen:
+            return P.LIFECYCLE.index("FAULT"), 0          # robot software stopped reporting
+        return P.LIFECYCLE.index("SELF_TEST"), 0
+
+    def api_lifecycle(self, state, flags=()):
+        """Lifecycle state and flags from the robot software (local interface)."""
+        if state not in P.LIFECYCLE or state == "UNKNOWN":
+            raise ValueError(f"unbekannter Zustand {state}")
+        bits = 0
+        for f in flags:
+            if f not in P.HB_FLAGS:
+                raise ValueError(f"unbekanntes Kennzeichen {f}")
+            bits |= P.HB_FLAGS[f]
+        with self.lock:
+            self.api_state, self.api_flags = P.LIFECYCLE.index(state), bits
+            self.api_time, self.api_seen = time.monotonic(), True
+
+    def command(self, name, args=b"", timeout=0.3, retries=2, source="dienst"):
+        rep = self._command(name, args, timeout, retries)
+        log.info("Befehl %s von %s -> %s%s", name, source, rep["result_text"],
+                 f" ({rep['reason_text']})" if rep.get("reason_text") else "")
+        if name == "MOTION_ENABLE" and rep["result"] in (0, 1):
+            self.last_enable = {"source": source, "time": time.time()}   # both sources may enable (2026-12-19)
+        return rep
+
+    def _command(self, name, args=b"", timeout=0.3, retries=2):
         code = P.COMMANDS[name]
         with self.req_lock:
             self.cmd_seq = (self.cmd_seq + 1) & 255
@@ -434,6 +478,7 @@ class PmuBridge:
         now = time.time()
         with self.lock:
             st = dict(self.status) if self.status else None
+            hb_state, hb_flags = self._heartbeat_content()
             age = now - self.last_rx.get(P.ID_STATUS, 0)
             if st:
                 st["pmu_state_text"] = P.PMU_STATE_DE[st["pmu_state"]] if st["pmu_state"] < 6 else "?"
@@ -442,8 +487,10 @@ class PmuBridge:
                 st["motion_text"] = P.MOTION_STATE_DE[st["motion_state"]] if st["motion_state"] < 5 else "?"
             return {"connected": st is not None and age < 1.0, "status_age_s": round(age, 2), "status": st,
                     "meas": dict(self.meas), "io": self.io, "events": list(self.events)[:100],
-                    "linux": {"state": P.LIFECYCLE[self.linux_state],
-                              "flags": [k for k, v in P.HB_FLAGS.items() if self.hb_flags & v],
-                              "heartbeat": self.send_heartbeat},
+                    "linux": {"state": P.LIFECYCLE[hb_state],
+                              "flags": [k for k, v in P.HB_FLAGS.items() if hb_flags & v],
+                              "heartbeat": self.send_heartbeat, "source": self.linux_source,
+                              "api_age_s": round(time.monotonic() - self.api_time, 2) if self.api_seen else None},
+                    "last_motion_enable": self.last_enable,
                     "simulation": self.t.sim_control_target is not None, "rx_frames": self.rx_frames,
                     "time": now}

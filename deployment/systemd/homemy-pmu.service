@@ -1,0 +1,26 @@
+# Template, not installed or tested (deployment/systemd/README.md). Contract: contracts/ros/pmu-linux.md.
+[Unit]
+Description=HomeMy PMU service (CAN to the power management unit, service page, local interface)
+Wants=network.target
+After=network.target sys-subsystem-net-devices-can0.device
+BindsTo=sys-subsystem-net-devices-can0.device
+
+[Service]
+Type=simple
+User=homemy
+Group=homemy
+RuntimeDirectory=homemy
+RuntimeDirectoryMode=0750
+WorkingDirectory=/opt/homemy/src/homemy_pmu_service
+# Lifecycle state from the robot software (default with --can); poweroff on a PMU request until the lifecycle
+# manager exists (needs deployment/polkit/50-homemy-pmu-poweroff.rules).
+ExecStart=/usr/bin/python3 -m homemy_pmu_service --can can0 --http 127.0.0.1:8080 --password-file /etc/homemy/pmu-service.pw --poweroff-on-request
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=homemy-local-stack.target

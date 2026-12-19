@@ -51,7 +51,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 - The repository is public; it contains no secrets, home data, maps, camera data, or deployment configuration.
 - The default execution mode is simulation or motorless validation.
-- PMU Revision-A CAD and engineering evidence are tracked; no systemd unit, actuator/sensor runtime, map, home data, or deployment configuration is introduced.
+- PMU Revision-A CAD and engineering evidence are tracked; no systemd unit is installed (PMU templates only); no actuator/sensor runtime, map or home data is introduced.
 - No capability from roboter_ws has been copied into HomeMy code.
 - The proposed transfer baseline is roboter_ws main commit `05439c7a13d7a92e69b9eb4663e3a2a1b44626a1`.
 - Customer mode is not enabled as the default boot target.
@@ -95,7 +95,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.
 - Final production mechanics: enclosure, component-height envelope, airflow, service access, busbar geometry, battery enclosure/venting, and chassis heat-spreader interface.
 - Exact Power-button timing, heartbeat, non-volatile logging, and temperature thresholds start as configurable Revision-A choices and become production limits only after validation.
-- Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
+- Exact HomeMy emergency-stop, movement-gate, command-ownership (PMU: both sources), and safe-stop topology.
 - Final onboard Linux computer specification and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
 - Final RobStride joint selection/reduction, USB-CAN adapter, joint CAN identifiers, PMU CAN contract review (draft in contracts/), and RS485 addressing/update rates.

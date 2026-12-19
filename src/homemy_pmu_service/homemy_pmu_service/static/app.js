@@ -153,8 +153,11 @@ function render(s) {
     li($("#outputs"), Object.entries(s.io.outputs).map(([k, v]) => `${v ? "1" : "0"}  ${k}`)
       .concat([`Chopper aktiv ${s.io.chop_on_ms} ms`, `Chopper-Einschaltungen ${s.io.chop_switch_ons}`]), "–");
   }
+  const le = s.last_motion_enable;
+  $("#lastEnable").textContent = le ? `Zuletzt freigegeben von ${le.source}, ${new Date(le.time * 1000).toLocaleTimeString("de-DE")}` : "";
   const opt = $(`#linuxState option[value="${s.linux.state}"]`);
-  $("#linuxInfo").textContent = `Zustand: ${opt ? opt.textContent : s.linux.state}, ` +
+  $("#linuxInfo").textContent = `Zustand: ${opt ? opt.textContent : s.linux.state} ` +
+    `(${s.linux.source === "api" ? "von der Robotersoftware" : "fest eingestellt"}), ` +
     `Kennzeichen: ${s.linux.flags.join(", ") || "keine"}` +
     (s.linux.heartbeat ? "" : " (kein Lebenszeichen)");
 }

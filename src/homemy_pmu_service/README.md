@@ -61,6 +61,10 @@ Update über die Kommandozeile (der Dienst muss dafür beendet sein, nur ein Pro
 python3 -m homemy_pmu_service update --can can0 --file pmu_esp32.bin
 ```
 
+**Anbindung an die Robotersoftware** (`contracts/ros/pmu-linux.md`): Der Dienst öffnet eine lokale Schnittstelle (`/run/homemy/pmu.sock` unter systemd, sonst im Laufzeitordner des Benutzers). Darüber meldet die Robotersoftware ihren Lebenszyklus-Zustand und schickt Befehle; der ROS-2-Knoten `../homemy_pmu_bridge` nutzt sie. Am echten Bus trägt das Lebenszeichen dann diesen Zustand: „Selbsttest“, solange keine Robotersoftware verbunden ist, „Fehler“, wenn sie länger als 0,5 s schweigt. `--linux-state` legt ihn fest (Prüfstand). `--poweroff-on-request` fährt Linux herunter, wenn die PMU darum bittet und keine Robotersoftware das übernimmt. Am Ende jedes Herunterfahrens (nicht beim Neustart) meldet `python3 -m homemy_pmu_service poweroff-ready --can can0` der PMU „Linux ist aus“. Vorlagen für systemd: `deployment/systemd`.
+
+Freigeben dürfen Robotersoftware und Service-Seite (Entscheidung 2026-12-19); jeder Befehl wird mit seiner Herkunft protokolliert, die Seite zeigt, wer zuletzt freigegeben hat.
+
 **Wirkung auf echte Hardware:** Über die Seite lassen sich die Antriebe freigeben und Schutzgrenzen ändern. Am echten Roboter nur mit einer anwesenden Person, die den Roboter beobachtet (AGENTS.md). Ohne Angabe meldet der Dienst auf dem echten Bus den Linux-Zustand „Selbsttest“; damit bleiben die Antriebe gesperrt, bis die Robotersoftware „bereit“ meldet (`--linux-state` nur für beaufsichtigte Tests). Den Linux-Zustand von der Seite aus setzen geht nur in der Simulation.
 
 **Rückfallweg:** Dienst beenden. Ohne Lebenszeichen sperrt die PMU die Antriebe nach 500 ms (die Hardware spätestens nach 1,36 bis 1,84 s). Die gespeicherten Einstellungen bleiben unverändert; nicht gespeicherte Änderungen gelten nur bis zum nächsten Ausschalten der PMU.
@@ -76,7 +80,7 @@ cd src/homemy_pmu_service
 python3 -m pytest -q test
 ```
 
-Stand: 18 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
+Stand: 21 Tests, 0 Fehler (dazu `test_local_api.py`: Lebenszyklus, Befehle und Herkunft, verbotene Befehle, „Fehler“ nach dem Schweigen der Robotersoftware, Herunterfahren auf Bitte, „Linux ist aus“). `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
 
 ## Grenzen
 

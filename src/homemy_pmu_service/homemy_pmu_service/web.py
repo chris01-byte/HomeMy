@@ -256,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
                 if name not in P.COMMANDS:
                     return self._json({"error": "unbekannter Befehl"}, HTTPStatus.BAD_REQUEST)
                 args = bytes(int(a) & 255 for a in body.get("args", [])[:6])
-                r = b.command(name, args)
+                r = b.command(name, args, source=f"Service-Seite {who}")
                 log.info("%s: Befehl %s -> %s", who, name, r["result_text"])
                 return self._json(r)
             if path == "/api/linux":

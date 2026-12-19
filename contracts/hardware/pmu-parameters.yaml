@@ -100,6 +100,7 @@ parameter:
   - {id: 0x040B, name: idle_poweroff_min, bezeichnung: "Abschalten bei Nichtgebrauch nach (0 = nie)", einheit: min, klasse: betrieb, start: 0, min: 0, max: 1440, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
   - {id: 0x040C, name: protection_change_motion_off, bezeichnung: "Schutzgrenzen nur bei gesperrten Antrieben ändern", einheit: "0/1", klasse: betrieb, typ: bool, start: 0, min: 0, max: 1, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
   - {id: 0x040D, name: chop_ready_wait_ms, bezeichnung: "Chopper-Bereitmeldung erwartet nach Freigabe", einheit: ms, klasse: betrieb, start: 300, min: 100, max: 2000, quelle: "FW-74; Chopper wird aus dem Motion-Bus versorgt"}
+  - {id: 0x040E, name: linux_lost_poweroff_min, bezeichnung: "Ohne Lebenszeichen von Linux abschalten nach", einheit: min, klasse: betrieb, start: 10, min: 3, max: 120, quelle: "Entscheidung 2026-12-19"}
 
   # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240)
   - {id: 0x0501, name: charge_threshold_ma, bezeichnung: "Ladeerkennung: Strom über", einheit: mA, klasse: betrieb, start: 300, min: 100, max: 5000, quelle: "FW-90, E10"}

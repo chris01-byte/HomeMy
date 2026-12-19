@@ -1,0 +1,152 @@
+"""ROS 2 node pmu_bridge: connects the robot software with the PMU service (contracts/ros/pmu-linux.md).
+
+In:  /homemy/lifecycle_state (std_msgs/String, e.g. "READY"), /homemy/motion_flags (std_msgs/UInt8: bit 0 motion idle,
+     bit 1 arms parked, bit 2 drives off). Forwarded every 0.1 s while fresh; a lifecycle state older than
+     lifecycle_timeout_s becomes FAULT, before the first one BOOTING (or fixed_lifecycle_state while no lifecycle
+     manager exists). If this node stops, the service reports FAULT to the PMU and motion is locked.
+Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz),
+     /diagnostics (1 Hz), /pmu/events (DiagnosticStatus per PMU event).
+Services (std_srvs/Trigger): /pmu/motion_enable, /pmu/motion_stop_planned, /pmu/motion_stop_now,
+     /pmu/fault_acknowledge, /pmu/shutdown.
+"""
+import queue
+import time
+
+import rclpy
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
+from rclpy.node import Node
+from sensor_msgs.msg import BatteryState
+from std_msgs.msg import String, UInt8
+from std_srvs.srv import Trigger
+
+from . import convert
+from .api_client import ApiClient
+
+STATES = ("BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERATING", "FAULT", "SHUTTING_DOWN")
+FLAG_NAMES = ((1, "MOTION_IDLE"), (2, "ARMS_PARKED"), (4, "DRIVES_OFF"))
+SERVICES = (("motion_enable", "MOTION_ENABLE"), ("motion_stop_planned", "MOTION_STOP_PLANNED"),
+            ("motion_stop_now", "MOTION_STOP_NOW"), ("fault_acknowledge", "FAULT_ACKNOWLEDGE"),
+            ("shutdown", "SHUTDOWN_REQUEST"))
+
+
+def status_msg(level, name, message, values, hardware_id="pmu"):
+    return DiagnosticStatus(level=bytes([level]), name=name, message=message, hardware_id=hardware_id,
+                            values=[KeyValue(key=k, value=v) for k, v in values])
+
+
+class PmuBridgeNode(Node):
+    def __init__(self):
+        super().__init__("pmu_bridge")
+        self.socket_path = self.declare_parameter("socket_path", "/run/homemy/pmu.sock").value
+        lifecycle_topic = self.declare_parameter("lifecycle_topic", "/homemy/lifecycle_state").value
+        flags_topic = self.declare_parameter("flags_topic", "/homemy/motion_flags").value
+        self.fixed_state = self.declare_parameter("fixed_lifecycle_state", "").value
+        self.timeout = self.declare_parameter("lifecycle_timeout_s", 0.5).value
+        self.take_over_shutdown = self.declare_parameter("take_over_shutdown", False).value
+        if self.fixed_state and self.fixed_state not in STATES:
+            raise ValueError(f"fixed_lifecycle_state {self.fixed_state} unknown")
+        self.state, self.state_time, self.flags = None, 0.0, 0
+        self.snapshot = {}
+        self.events = queue.Queue()
+        self.api = ApiClient(self.socket_path, self._on_api)
+        self.pub_battery = self.create_publisher(BatteryState, "/pmu/battery", 10)
+        self.pub_status = self.create_publisher(DiagnosticStatus, "/pmu/status", 10)
+        self.pub_diag = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
+        self.pub_events = self.create_publisher(DiagnosticStatus, "/pmu/events", 50)
+        self.create_subscription(String, lifecycle_topic, self._on_state, 10)
+        self.create_subscription(UInt8, flags_topic, self._on_flags, 10)
+        lifecycle_group = MutuallyExclusiveCallbackGroup()            # never blocked by a waiting service call
+        self.create_timer(0.1, self._forward_lifecycle, callback_group=lifecycle_group)
+        self.create_timer(0.2, self._publish, callback_group=MutuallyExclusiveCallbackGroup())
+        self.create_timer(1.0, self._publish_diagnostics, callback_group=MutuallyExclusiveCallbackGroup())
+        services = ReentrantCallbackGroup()
+        for srv, command in SERVICES:
+            self.create_service(Trigger, f"/pmu/{srv}", self._service(command), callback_group=services)
+        self.get_logger().info(f"PMU-Dienst: {self.socket_path}")
+
+    # ---- in ------------------------------------------------------------------------------------------------------
+    def _on_state(self, msg):
+        if msg.data in STATES:
+            self.state, self.state_time = msg.data, time.monotonic()
+        else:
+            self.get_logger().warning(f"unbekannter Lebenszyklus-Zustand {msg.data!r}")
+
+    def _on_flags(self, msg):
+        self.flags = msg.data & 7
+
+    def _lifecycle(self):
+        if self.fixed_state:
+            return self.fixed_state
+        if self.state is None:
+            return "BOOTING"
+        return self.state if time.monotonic() - self.state_time <= self.timeout else "FAULT"
+
+    def _forward_lifecycle(self):
+        flags = [name for bit, name in FLAG_NAMES if self.flags & bit]
+        self.api.lifecycle(self._lifecycle(), flags)
+        if self.take_over_shutdown:
+            self.api.shutdown_takeover()
+
+    def _on_api(self, msg):                                    # reader thread of the API client
+        if msg.get("op") == "status":
+            self.snapshot = msg
+        elif msg.get("op") == "event":
+            self.events.put(msg)
+
+    # ---- out -----------------------------------------------------------------------------------------------------
+    def _publish(self):
+        snap = self.snapshot if self.api.connected else {}
+        b = BatteryState(**convert.battery(snap))
+        b.header.stamp = self.get_clock().now().to_msg()
+        self.pub_battery.publish(b)
+        level, message, values = convert.diagnostic(snap)
+        self.pub_status.publish(status_msg(level, "PMU", message, values))
+        while not self.events.empty():
+            level, name, message, values = convert.event(self.events.get_nowait())
+            self.pub_events.publish(status_msg(level, name, message, values))
+
+    def _publish_diagnostics(self):
+        level, message, values = convert.diagnostic(self.snapshot if self.api.connected else {})
+        arr = DiagnosticArray(status=[status_msg(level, "homemy: PMU", message, values)])
+        arr.header.stamp = self.get_clock().now().to_msg()
+        self.pub_diag.publish(arr)
+
+    def _service(self, command):
+        def call(request, response):
+            try:
+                r = self.api.command(command, source="ros")
+                if r.get("ok"):
+                    res = r["result"]
+                    response.success = res["result"] in (0, 1)
+                    response.message = res["result_text"] + (f": {res['reason_text']}" if res.get("reason_text") else "")
+                else:
+                    response.success, response.message = False, r.get("error", "Fehler")
+            except TimeoutError as e:
+                response.success, response.message = False, str(e)
+            return response
+        return call
+
+    def destroy_node(self):
+        self.api.close()
+        super().destroy_node()
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = PmuBridgeNode()
+    executor = MultiThreadedExecutor(num_threads=4)
+    executor.add_node(node)
+    try:
+        executor.spin()
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

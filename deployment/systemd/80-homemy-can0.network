@@ -1,0 +1,7 @@
+# Template for systemd-networkd, not installed or tested: classical CAN, 1 Mbit/s (contracts/hardware/pmu-can-interface.md).
+[Match]
+Name=can0
+
+[CAN]
+BitRate=1M
+RestartSec=100ms

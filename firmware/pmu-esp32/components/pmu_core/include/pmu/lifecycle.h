@@ -39,6 +39,8 @@ typedef struct {
     uint32_t shutdown_start_ms;
     bool poweroff_ready;
     uint32_t poweroff_ready_ms;
+    bool lost_tracking;      /* heartbeat lost after Linux was seen */
+    uint32_t lost_since_ms;
     bool idle_tracking;
     uint32_t idle_since_ms;
     pmu_lc_output_t out;
