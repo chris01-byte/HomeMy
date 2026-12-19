@@ -4,70 +4,70 @@
 # code: 16 bit, Gruppe im oberen Byte. Linux bildet daraus E-PWR-<code hex> (contracts/ros/system-lifecycle.md).
 # stufe: info | warnung | stopp (Antriebe gesperrt) | fehler (Antriebe gesperrt, Fehlerzustand) | abschalten
 # loeschen: auto (endet mit der Ursache) | quittung (FAULT_ACKNOWLEDGE nötig) | neustart (nur neuer Start mit bestandener Prüfung)
-# wert: Inhalt des 32-bit-Werts in PMU_EVENT. Kein Ereignis gibt die Antriebe selbst wieder frei (SW-003).
+# bezeichnung: Anzeige auf der Service-Seite. wert: Inhalt des 32-bit-Werts in PMU_EVENT. Kein Ereignis gibt die Antriebe selbst wieder frei (SW-003).
 
 schema: 1
 
 ereignisse:
   # 0x01 Spannung
-  - {code: 0x0101, name: UV_WARN, stufe: warnung, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
-  - {code: 0x0102, name: UV_DOCK, stufe: warnung, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
-  - {code: 0x0103, name: UV_SHUTDOWN, stufe: abschalten, loeschen: neustart, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
-  - {code: 0x0104, name: DIP_STOP, stufe: stopp, loeschen: auto, wert: "gemessene Spannung, mV", quelle: FW-42}
-  - {code: 0x0105, name: SOC_DOCK, stufe: warnung, loeschen: auto, wert: "Ladezustand, 0,1 %", quelle: FW-45}
-  - {code: 0x0110, name: OV_WARN, stufe: warnung, loeschen: auto, wert: "Spannung, mV", quelle: CHOP-004}
-  - {code: 0x0111, name: OV_STOP, stufe: stopp, loeschen: auto, wert: "Spannung, mV", quelle: FW-44}
-  - {code: 0x0112, name: OV_NO_CHOPPER_STOP, stufe: stopp, loeschen: auto, wert: "Spannung, mV", quelle: FW-74}
+  - {code: 0x0101, name: UV_WARN, bezeichnung: "Unterspannung: Warnung", stufe: warnung, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
+  - {code: 0x0102, name: UV_DOCK, bezeichnung: "Unterspannung: zur Ladestation", stufe: warnung, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
+  - {code: 0x0103, name: UV_SHUTDOWN, bezeichnung: "Unterspannung: Herunterfahren", stufe: abschalten, loeschen: neustart, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
+  - {code: 0x0104, name: DIP_STOP, bezeichnung: "Spannungseinbruch: Antriebe gesperrt", stufe: stopp, loeschen: auto, wert: "gemessene Spannung, mV", quelle: FW-42}
+  - {code: 0x0105, name: SOC_DOCK, bezeichnung: "Ladezustand niedrig: zur Ladestation", stufe: warnung, loeschen: auto, wert: "Ladezustand, 0,1 %", quelle: FW-45}
+  - {code: 0x0110, name: OV_WARN, bezeichnung: "Überspannung: Warnung", stufe: warnung, loeschen: auto, wert: "Spannung, mV", quelle: CHOP-004}
+  - {code: 0x0111, name: OV_STOP, bezeichnung: "Überspannung: Antriebe gestoppt", stufe: stopp, loeschen: auto, wert: "Spannung, mV", quelle: FW-44}
+  - {code: 0x0112, name: OV_NO_CHOPPER_STOP, bezeichnung: "Überspannung ohne Chopper: Antriebe gestoppt", stufe: stopp, loeschen: auto, wert: "Spannung, mV", quelle: FW-74}
   # 0x02 Strom
-  - {code: 0x0201, name: I_WARN, stufe: warnung, loeschen: auto, wert: "Akkustrom, mA", quelle: FW-50}
-  - {code: 0x0202, name: I_STOP, stufe: stopp, loeschen: quittung, wert: "Akkustrom, mA", quelle: FW-50}
-  - {code: 0x0203, name: IDLE_CURRENT, stufe: fehler, loeschen: quittung, wert: "Motion-Strom, mA", quelle: FW-52}
+  - {code: 0x0201, name: I_WARN, bezeichnung: "Akkustrom hoch: Warnung", stufe: warnung, loeschen: auto, wert: "Akkustrom, mA", quelle: FW-50}
+  - {code: 0x0202, name: I_STOP, bezeichnung: "Akkustrom zu hoch: Antriebe gestoppt", stufe: stopp, loeschen: quittung, wert: "Akkustrom, mA", quelle: FW-50}
+  - {code: 0x0203, name: IDLE_CURRENT, bezeichnung: "Strom im Stillstand zu hoch", stufe: fehler, loeschen: quittung, wert: "Motion-Strom, mA", quelle: FW-52}
   # 0x03 Temperatur
-  - {code: 0x0301, name: T_WARN, stufe: warnung, loeschen: auto, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
-  - {code: 0x0302, name: T_STOP, stufe: stopp, loeschen: auto, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
-  - {code: 0x0303, name: T_SHUTDOWN, stufe: abschalten, loeschen: neustart, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
-  - {code: 0x0304, name: T_SENSOR_INVALID, stufe: fehler, loeschen: auto, wert: "Fühler 1 TH20, 2 TH21, 3 J15", quelle: Vertrag}
-  - {code: 0x0305, name: CHOP_TEMP_WARN, stufe: warnung, loeschen: auto, wert: "Temperatur J15, 0,1 °C", quelle: FW-73}
-  - {code: 0x0306, name: CHOP_DUTY_WARN, stufe: warnung, loeschen: auto, wert: "Einschaltdauer, 0,1 %", quelle: FW-73}
+  - {code: 0x0301, name: T_WARN, bezeichnung: "Platinentemperatur: Warnung", stufe: warnung, loeschen: auto, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
+  - {code: 0x0302, name: T_STOP, bezeichnung: "Platinentemperatur: Antriebe gestoppt", stufe: stopp, loeschen: auto, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
+  - {code: 0x0303, name: T_SHUTDOWN, bezeichnung: "Platinentemperatur: Herunterfahren", stufe: abschalten, loeschen: neustart, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
+  - {code: 0x0304, name: T_SENSOR_INVALID, bezeichnung: "Temperaturfühler ungültig", stufe: fehler, loeschen: auto, wert: "Fühler 1 TH20, 2 TH21, 3 J15", quelle: Vertrag}
+  - {code: 0x0305, name: CHOP_TEMP_WARN, bezeichnung: "Bremswiderstand heiß", stufe: warnung, loeschen: auto, wert: "Temperatur J15, 0,1 °C", quelle: FW-73}
+  - {code: 0x0306, name: CHOP_DUTY_WARN, bezeichnung: "Chopper lange eingeschaltet", stufe: warnung, loeschen: auto, wert: "Einschaltdauer, 0,1 %", quelle: FW-73}
   # 0x04 Hardware-Schutz und Motion
-  - {code: 0x0401, name: HW_MAIN_FAULT, stufe: abschalten, loeschen: neustart, wert: "-", quelle: FW-70}
-  - {code: 0x0402, name: HW_MOTION_OVERCURRENT, stufe: stopp, loeschen: quittung, wert: "Motion-Strom vorher, mA", quelle: FW-70}
-  - {code: 0x0403, name: HW_MOTION_OVERTEMP, stufe: stopp, loeschen: quittung, wert: "-", quelle: FW-70}
-  - {code: 0x0404, name: HW_CHOP_FAULT, stufe: stopp, loeschen: quittung, wert: "Spannung, mV", quelle: "FW-44, FW-70"}
-  - {code: 0x0405, name: CHOP_NOT_READY, stufe: stopp, loeschen: auto, wert: "Spannung, mV", quelle: FW-74}
-  - {code: 0x0406, name: PERMIT_LOOP_OPEN, stufe: stopp, loeschen: auto, wert: "-", quelle: "FW-72, J22"}
-  - {code: 0x0407, name: LATCH_CLEARED, stufe: stopp, loeschen: quittung, wert: "-", quelle: "FW-61, FW-62"}
-  - {code: 0x0408, name: MOTION_SWITCH_DEFECT, stufe: fehler, loeschen: neustart, wert: "Motion-Bus, mV", quelle: "FW-65, FW-66"}
-  - {code: 0x0409, name: RAMP_TIMEOUT, stufe: fehler, loeschen: quittung, wert: "Motion-Bus, mV", quelle: FW-63}
-  - {code: 0x040A, name: PC_EFUSE_FAULT, stufe: warnung, loeschen: auto, wert: "-", quelle: "IO15, A3-16"}
-  - {code: 0x040B, name: INA_ALERT, stufe: warnung, loeschen: auto, wert: "Alarmregister INA228", quelle: FW-30}
-  - {code: 0x040C, name: MOTION_STOPPED_PLANNED, stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-64}
+  - {code: 0x0401, name: HW_MAIN_FAULT, bezeichnung: "Hauptschalter hat abgeschaltet", stufe: abschalten, loeschen: neustart, wert: "-", quelle: FW-70}
+  - {code: 0x0402, name: HW_MOTION_OVERCURRENT, bezeichnung: "Motion-Gate: Überstrom (Hardware)", stufe: stopp, loeschen: quittung, wert: "Motion-Strom vorher, mA", quelle: FW-70}
+  - {code: 0x0403, name: HW_MOTION_OVERTEMP, bezeichnung: "Motion-Gate: Übertemperatur (Hardware)", stufe: stopp, loeschen: quittung, wert: "-", quelle: FW-70}
+  - {code: 0x0404, name: HW_CHOP_FAULT, bezeichnung: "Chopper meldet Fehler", stufe: stopp, loeschen: quittung, wert: "Spannung, mV", quelle: "FW-44, FW-70"}
+  - {code: 0x0405, name: CHOP_NOT_READY, bezeichnung: "Chopper nicht bereit", stufe: stopp, loeschen: auto, wert: "Spannung, mV", quelle: FW-74}
+  - {code: 0x0406, name: PERMIT_LOOP_OPEN, bezeichnung: "Not-Halt-Schleife offen", stufe: stopp, loeschen: auto, wert: "-", quelle: "FW-72, J22"}
+  - {code: 0x0407, name: LATCH_CLEARED, bezeichnung: "Freigabe von der Hardware gelöscht", stufe: stopp, loeschen: quittung, wert: "-", quelle: "FW-61, FW-62"}
+  - {code: 0x0408, name: MOTION_SWITCH_DEFECT, bezeichnung: "Motion-Schalter defekt", stufe: fehler, loeschen: neustart, wert: "Motion-Bus, mV", quelle: "FW-65, FW-66"}
+  - {code: 0x0409, name: RAMP_TIMEOUT, bezeichnung: "Motion-Bus läuft nicht hoch", stufe: fehler, loeschen: quittung, wert: "Motion-Bus, mV", quelle: FW-63}
+  - {code: 0x040A, name: PC_EFUSE_FAULT, bezeichnung: "PC-Sicherung hat abgeschaltet", stufe: warnung, loeschen: auto, wert: "-", quelle: "IO15, A3-16"}
+  - {code: 0x040B, name: INA_ALERT, bezeichnung: "Strommessung meldet Grenzwert", stufe: warnung, loeschen: auto, wert: "Alarmregister INA228", quelle: FW-30}
+  - {code: 0x040C, name: MOTION_STOPPED_PLANNED, bezeichnung: "Antriebe geordnet gestoppt", stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-64}
   # 0x05 Ablauf und Linux
-  - {code: 0x0501, name: HEARTBEAT_LOST, stufe: stopp, loeschen: auto, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
-  - {code: 0x0502, name: LINUX_START_TIMEOUT, stufe: fehler, loeschen: auto, wert: "-", quelle: FW-13}
-  - {code: 0x0503, name: SHUTDOWN_TIMEOUT, stufe: info, loeschen: auto, wert: "-", quelle: FW-12}
-  - {code: 0x0504, name: BUTTON_SHUTDOWN, stufe: info, loeschen: auto, wert: "-", quelle: FW-11}
-  - {code: 0x0505, name: POWER_ON, stufe: info, loeschen: auto, wert: "Neustartgrund des ESP32", quelle: FW-72}
-  - {code: 0x0506, name: POWER_OFF, stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-72}
-  - {code: 0x0507, name: IDLE_POWEROFF, stufe: abschalten, loeschen: neustart, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
+  - {code: 0x0501, name: HEARTBEAT_LOST, bezeichnung: "Lebenszeichen von Linux fehlt", stufe: stopp, loeschen: auto, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
+  - {code: 0x0502, name: LINUX_START_TIMEOUT, bezeichnung: "Linux hat nicht gestartet", stufe: fehler, loeschen: auto, wert: "-", quelle: FW-13}
+  - {code: 0x0503, name: SHUTDOWN_TIMEOUT, bezeichnung: "Frist beim Herunterfahren abgelaufen", stufe: info, loeschen: auto, wert: "-", quelle: FW-12}
+  - {code: 0x0504, name: BUTTON_SHUTDOWN, bezeichnung: "Taster: Herunterfahren", stufe: info, loeschen: auto, wert: "-", quelle: FW-11}
+  - {code: 0x0505, name: POWER_ON, bezeichnung: "PMU eingeschaltet", stufe: info, loeschen: auto, wert: "Neustartgrund des ESP32", quelle: FW-72}
+  - {code: 0x0506, name: POWER_OFF, bezeichnung: "PMU ausgeschaltet", stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-72}
+  - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   # 0x06 Laden
-  - {code: 0x0601, name: CHARGING_START, stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}
-  - {code: 0x0602, name: CHARGING_END, stufe: info, loeschen: auto, wert: "geladene Ladung, mAh", quelle: FW-92}
-  - {code: 0x0603, name: HALL_SIGNAL_INVALID, stufe: fehler, loeschen: auto, wert: "Sensorspannung, mV", quelle: FW-93}
+  - {code: 0x0601, name: CHARGING_START, bezeichnung: "Laden begonnen", stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}
+  - {code: 0x0602, name: CHARGING_END, bezeichnung: "Laden beendet", stufe: info, loeschen: auto, wert: "geladene Ladung, mAh", quelle: FW-92}
+  - {code: 0x0603, name: HALL_SIGNAL_INVALID, bezeichnung: "Ladestromsensor ungültig", stufe: fehler, loeschen: auto, wert: "Sensorspannung, mV", quelle: FW-93}
   # 0x07 Parameter
-  - {code: 0x0701, name: PARAM_CHANGED, stufe: info, loeschen: auto, wert: "Parameter-ID; Protokoll enthält alten und neuen Wert", quelle: "FW-01, Entscheidung 2026-12-18"}
-  - {code: 0x0702, name: PARAM_SAVED, stufe: info, loeschen: auto, wert: "neue param_set_revision", quelle: FW-02}
-  - {code: 0x0703, name: PARAM_SET_INVALID, stufe: fehler, loeschen: auto, wert: "Grund: 1 fehlt, 2 Prüfsumme, 3 Tabelle passt nicht", quelle: FW-04}
-  - {code: 0x0704, name: PARAM_DEFAULTS_RESTORED, stufe: info, loeschen: auto, wert: "-", quelle: Vertrag}
+  - {code: 0x0701, name: PARAM_CHANGED, bezeichnung: "Einstellung geändert", stufe: info, loeschen: auto, wert: "Parameter-ID; Protokoll enthält alten und neuen Wert", quelle: "FW-01, Entscheidung 2026-12-18"}
+  - {code: 0x0702, name: PARAM_SAVED, bezeichnung: "Einstellungen gespeichert", stufe: info, loeschen: auto, wert: "neue param_set_revision", quelle: FW-02}
+  - {code: 0x0703, name: PARAM_SET_INVALID, bezeichnung: "Einstellungssatz fehlt oder ungültig", stufe: fehler, loeschen: auto, wert: "Grund: 1 fehlt, 2 Prüfsumme, 3 Tabelle passt nicht", quelle: FW-04}
+  - {code: 0x0704, name: PARAM_DEFAULTS_RESTORED, bezeichnung: "Einstellungen auf Startwerte", stufe: info, loeschen: auto, wert: "-", quelle: Vertrag}
   # 0x08 Firmware-Update
-  - {code: 0x0801, name: UPDATE_STARTED, stufe: info, loeschen: auto, wert: "Größe, Byte", quelle: FW-82}
-  - {code: 0x0802, name: UPDATE_INSTALLED, stufe: info, loeschen: auto, wert: "neue Version", quelle: FW-82}
-  - {code: 0x0803, name: UPDATE_CONFIRMED, stufe: info, loeschen: auto, wert: "Version", quelle: FW-83}
-  - {code: 0x0804, name: UPDATE_ROLLED_BACK, stufe: warnung, loeschen: auto, wert: "zurückgewiesene Version", quelle: FW-83}
-  - {code: 0x0805, name: UPDATE_FAILED, stufe: warnung, loeschen: auto, wert: "Grund", quelle: FW-82}
+  - {code: 0x0801, name: UPDATE_STARTED, bezeichnung: "Update begonnen", stufe: info, loeschen: auto, wert: "Größe, Byte", quelle: FW-82}
+  - {code: 0x0802, name: UPDATE_INSTALLED, bezeichnung: "Update installiert", stufe: info, loeschen: auto, wert: "neue Version", quelle: FW-82}
+  - {code: 0x0803, name: UPDATE_CONFIRMED, bezeichnung: "Update bestätigt", stufe: info, loeschen: auto, wert: "Version", quelle: FW-83}
+  - {code: 0x0804, name: UPDATE_ROLLED_BACK, bezeichnung: "Update zurückgenommen", stufe: warnung, loeschen: auto, wert: "zurückgewiesene Version", quelle: FW-83}
+  - {code: 0x0805, name: UPDATE_FAILED, bezeichnung: "Update fehlgeschlagen", stufe: warnung, loeschen: auto, wert: "Grund", quelle: FW-82}
   # 0x09 Selbsttest und Bus
-  - {code: 0x0901, name: CAN_BUS_OFF, stufe: warnung, loeschen: auto, wert: "Anzahl seit dem Start", quelle: Vertrag}
-  - {code: 0x0902, name: SELF_TEST_FAILED, stufe: fehler, loeschen: neustart, wert: "Nummer der Prüfung", quelle: Vertrag}
-  - {code: 0x0903, name: MEAS_INVALID, stufe: fehler, loeschen: auto, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus", quelle: "FW-30, FW-31"}
-  - {code: 0x0904, name: RECORDING_SAVED, stufe: info, loeschen: auto, wert: "Speicherplatz der Aufzeichnung", quelle: "Datenschreiber 2026-12-19"}
-  - {code: 0x0905, name: RECORDING_FAILED, stufe: warnung, loeschen: auto, wert: "-", quelle: "Datenschreiber 2026-12-19"}
+  - {code: 0x0901, name: CAN_BUS_OFF, bezeichnung: "CAN-Bus gestört", stufe: warnung, loeschen: auto, wert: "Anzahl seit dem Start", quelle: Vertrag}
+  - {code: 0x0902, name: SELF_TEST_FAILED, bezeichnung: "Selbsttest fehlgeschlagen", stufe: fehler, loeschen: neustart, wert: "Nummer der Prüfung", quelle: Vertrag}
+  - {code: 0x0903, name: MEAS_INVALID, bezeichnung: "Messwert fehlt", stufe: fehler, loeschen: auto, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus", quelle: "FW-30, FW-31"}
+  - {code: 0x0904, name: RECORDING_SAVED, bezeichnung: "Aufzeichnung gespeichert", stufe: info, loeschen: auto, wert: "Speicherplatz der Aufzeichnung", quelle: "Datenschreiber 2026-12-19"}
+  - {code: 0x0905, name: RECORDING_FAILED, bezeichnung: "Aufzeichnung fehlgeschlagen", stufe: warnung, loeschen: auto, wert: "-", quelle: "Datenschreiber 2026-12-19"}

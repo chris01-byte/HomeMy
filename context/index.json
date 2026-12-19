@@ -171,6 +171,12 @@
       "files": [
         "contracts/hardware/pmu-recorder.md"
       ]
+    },
+    "pmu-service": {
+      "when": "Linux PMU service, browser service page, simulated PMU, service access from the Mac",
+      "files": [
+        "src/homemy_pmu_service/README.md"
+      ]
     }
   }
 }

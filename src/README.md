@@ -9,6 +9,10 @@ This directory will contain HomeMy-owned ROS 2 packages. It starts deliberately 
 - homemy_core: hardware-independent mission and state logic.
 - homemy_capability_name: one bounded sensor, actuator, perception, or integration capability per package.
 
+## Present Packages
+
+- homemy_pmu_service: Linux-side PMU service and browser service page (plain Python, not yet a ROS 2 package; simulation path `firmware/pmu-esp32/sim`).
+
 ## Appliance Roles Planned
 
 - homemy_boot_manager: lifecycle state machine, bounded health checks, and customer-mode readiness decision.

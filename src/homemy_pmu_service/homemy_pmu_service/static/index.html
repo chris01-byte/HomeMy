@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMU-Service</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div id="login" class="overlay hidden">
+  <form id="loginForm" class="card login">
+    <h2>PMU-Service</h2>
+    <p class="muted">Bitte anmelden.</p>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Passwort" required>
+    <button type="submit">Anmelden</button>
+    <p id="loginError" class="error"></p>
+  </form>
+</div>
+
+<header>
+  <h1>HomeMy PMU <span class="muted">Service</span></h1>
+  <div class="chips">
+    <span id="simBadge" class="chip sim hidden">Simulation</span>
+    <span id="conn" class="chip">keine Verbindung</span>
+    <span id="led" class="chip led">LED: –</span>
+  </div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="overview" class="active">Übersicht</button>
+  <button data-tab="params">Einstellungen</button>
+  <button data-tab="events">Ereignisse</button>
+  <button data-tab="io">Ein-/Ausgänge</button>
+  <button data-tab="sim" id="simTab" class="hidden">Simulation</button>
+</nav>
+
+<main>
+<section id="overview" class="tab">
+  <div class="grid">
+    <div class="card"><h3>PMU</h3><div id="pmuState" class="big">–</div><div id="stages" class="muted"></div></div>
+    <div class="card"><h3>Antriebe</h3><div id="motionState" class="big">–</div><ul id="inhibit" class="list"></ul></div>
+    <div class="card"><h3>Bitten an Linux</h3><ul id="requests" class="list"></ul></div>
+  </div>
+  <div class="grid meas" id="meas"></div>
+  <div class="grid">
+    <div class="card chart"><h3>Akkuspannung (V)</h3><canvas id="chartV" width="600" height="160"></canvas></div>
+    <div class="card chart"><h3>Akkustrom (A)</h3><canvas id="chartA" width="600" height="160"></canvas></div>
+    <div class="card chart"><h3>Platinentemperatur (°C)</h3><canvas id="chartT" width="600" height="160"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Befehle</h3>
+    <div class="buttons">
+      <button data-cmd="MOTION_ENABLE" data-confirm="Antriebe freigeben? Am echten Roboter nur mit einer anwesenden Person, die den Roboter beobachtet.">Antriebe freigeben</button>
+      <button data-cmd="MOTION_STOP_PLANNED">Geordnet stoppen</button>
+      <button data-cmd="MOTION_STOP_NOW" class="danger">Sofort stoppen</button>
+      <button data-cmd="FAULT_ACKNOWLEDGE">Fehler quittieren</button>
+      <button data-cmd="CALIBRATE_BUS_ADC" data-confirm="Busspannungen jetzt auf den INA228 abgleichen? Nur bei freigegebenen Antrieben und kleinem Strom.">Busspannung abgleichen</button>
+      <button data-cmd="LED_TEST" data-args="3,5">LED-Test (grün, 5 s)</button>
+      <button data-cmd="SHUTDOWN_REQUEST" data-confirm="Roboter geordnet herunterfahren?" class="danger">Herunterfahren</button>
+    </div>
+    <p id="cmdResult" class="muted"></p>
+  </div>
+</section>
+
+<section id="params" class="tab hidden">
+  <div class="card">
+    <div class="row">
+      <h3>Einstellungen</h3>
+      <span id="unsaved" class="chip warn hidden">nicht gespeichert</span>
+      <span class="spacer"></span>
+      <button id="reloadParams">Neu laden</button>
+      <button id="saveParams" class="primary">Speichern</button>
+      <button id="revertParams">Zurück zum Gespeicherten</button>
+      <button id="restoreParams" class="danger">Startwerte</button>
+    </div>
+    <p class="muted">Ein geänderter Wert wirkt sofort, gilt aber nur bis zum nächsten Ausschalten, solange er nicht gespeichert ist. Die PMU lehnt Werte außerhalb des erlaubten Bereichs ab.</p>
+    <p id="paramMsg" class="muted"></p>
+    <div id="paramTable"></div>
+  </div>
+</section>
+
+<section id="events" class="tab hidden">
+  <div class="card"><h3>Ereignisse (seit dem Öffnen der Seite)</h3><table id="eventTable"></table></div>
+</section>
+
+<section id="io" class="tab hidden">
+  <div class="grid">
+    <div class="card"><h3>Eingänge (Pegel)</h3><ul id="inputs" class="list mono"></ul></div>
+    <div class="card"><h3>Ausgänge</h3><ul id="outputs" class="list mono"></ul></div>
+    <div class="card"><h3>Linux-Lebenszeichen</h3><div id="linuxInfo"></div></div>
+  </div>
+</section>
+
+<section id="sim" class="tab hidden">
+  <div class="grid">
+    <div class="card">
+      <h3>Linux (nachgebildet)</h3>
+      <label>Zustand <select id="linuxState">
+        <option value="BOOTING">startet</option><option value="SELF_TEST">Selbsttest</option>
+        <option value="READY" selected>bereit</option><option value="READY_LIMITED">eingeschränkt bereit</option>
+        <option value="OPERATING">in Betrieb</option><option value="FAULT">Fehler</option>
+        <option value="SHUTTING_DOWN">fährt herunter</option></select></label>
+      <label><input type="checkbox" data-flag="MOTION_IDLE" checked> keine Bewegung angefordert</label>
+      <label><input type="checkbox" data-flag="ARMS_PARKED" checked> Arme abgelegt</label>
+      <label><input type="checkbox" data-flag="DRIVES_OFF"> Antriebe abgeschaltet</label>
+      <button id="linuxApply">Übernehmen</button>
+    </div>
+    <div class="card">
+      <h3>Platine (nachgebildet)</h3>
+      <label>Akkuspannung (V) <input data-sim="battery" type="number" step="0.1" value="40"></label>
+      <label>Grundlast (A) <input data-sim="load" type="number" step="0.5" value="3"></label>
+      <label>Antriebsstrom (A) <input data-sim="current" type="number" step="0.5" value="0"></label>
+      <label>Platinentemperatur (°C) <input data-sim="temp" type="number" step="1" value="32"></label>
+      <label>Bremswiderstand (°C) <input data-sim="temp_bank" type="number" step="1" value="28"></label>
+      <p class="muted">Werte werden beim Verlassen des Feldes übernommen.</p>
+    </div>
+    <div class="card">
+      <h3>Störungen auslösen</h3>
+      <label><input type="checkbox" data-simtoggle="permit" data-invert="1"> Not-Halt-Schleife offen</label>
+      <label><input type="checkbox" data-simtoggle="chopper" data-invert="1"> Chopper ausgefallen</label>
+      <label><input type="checkbox" data-simtoggle="stuck"> Motion-Schalter klemmt</label>
+      <label><input type="checkbox" data-simtoggle="fault motion_flt"> Überstrom Motion-Gate</label>
+      <label><input type="checkbox" data-simtoggle="fault chop_fault"> Chopper-Fehler</label>
+      <label><input type="checkbox" data-simtoggle="fault pc_efuse"> PC-Sicherung ausgelöst</label>
+      <button id="simButton">Taster drücken</button>
+      <p id="simReply" class="muted mono"></p>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

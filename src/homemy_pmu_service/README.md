@@ -1,0 +1,78 @@
+# homemy_pmu_service – PMU-Dienst und Service-Seite
+
+Stand 2026-12-19: **Entwurf, nur mit der nachgebildeten PMU getestet.** Noch kein ROS-2-Paket; die Anbindung an den Lebenszyklus der Robotersoftware folgt später.
+
+Der Dienst läuft auf dem Linux-PC des Roboters. Er ist das einzige Programm, das dort mit der PMU spricht (Vertrag, Abschnitt „Security“), sendet das Lebenszeichen und die Uhrzeit und stellt eine Service-Seite im Browser bereit. Der Mac verbindet sich mit dem Linux-PC, nicht direkt mit der PMU (Entscheidung `docs/decisions/2026-12-18-pmu-service-access-and-can-update.md`).
+
+| | |
+|---|---|
+| Verantwortlich | Projektinhaber |
+| Vertrag | `contracts/hardware/pmu-can-interface.md`, Tabellen `pmu-parameters.yaml` und `pmu-events.yaml` (werden zur Laufzeit gelesen, nicht abgeschrieben) |
+| Simulation | `firmware/pmu-esp32/sim` (echter Firmware-Kern mit Platinennachbildung, CAN als UDP) |
+| Abhängigkeiten | Python 3.10 oder neuer, PyYAML; für die Tests pytest |
+
+## Was die Seite kann
+
+- **Übersicht:** Zustand der PMU und der Antriebe, alle Sperrgründe im Klartext, Bitten der PMU an Linux, Messwerte (Spannungen, Ströme, Temperaturen, Energie), Verlauf der letzten Minute, Befehle (Antriebe freigeben mit Rückfrage, geordnet oder sofort stoppen, Fehler quittieren, Busspannung abgleichen, LED-Test, Herunterfahren).
+- **Einstellungen:** alle 73 Einstellungen mit aktivem, gespeichertem und Startwert, erlaubtem Bereich und Einheit (V, A, °C statt mV, mA, 0,1 °C). Ändern wirkt sofort, „Speichern“ macht es dauerhaft, „Zurück zum Gespeicherten“ und „Startwerte“ setzen zurück. Schutzgrenzen fragen vor dem Ändern nach. Die PMU prüft jeden Wert selbst und lehnt Werte außerhalb des Bereichs oder gegen eine Regel ab; die Seite zeigt den Grund. Passt die Tabelle der PMU nicht zum Vertrag (Prüfsumme), ist Ändern gesperrt.
+- **Ereignisse:** alle Meldungen der PMU seit dem Start des Dienstes, mit deutscher Bezeichnung.
+- **Ein-/Ausgänge:** Pegel der Eingänge und Ausgänge des ESP, Chopper-Zähler.
+- **Simulation** (nur mit `--sim`): Linux-Zustand und Kennzeichen setzen, Akkuspannung, Ströme und Temperaturen vorgeben, Störungen auslösen (Not-Halt-Schleife, Chopper, klemmender Schalter, Überstrom, Sicherung), Taster drücken.
+
+## Starten mit der nachgebildeten PMU
+
+Aus dem Wurzelverzeichnis des Repositorys:
+
+```bash
+cmake -S firmware/pmu-esp32/sim -B firmware/pmu-esp32/build/sim
+cmake --build firmware/pmu-esp32/build/sim
+firmware/pmu-esp32/build/sim/pmu_sim
+```
+
+In einem zweiten Terminal einmalig ein Passwort setzen (mindestens 10 Zeichen; gespeichert wird nur ein Hash in `~/.config/homemy/pmu-service.pw`, nie im Repository) und den Dienst starten:
+
+```bash
+cd src/homemy_pmu_service
+python3 -m homemy_pmu_service set-password
+python3 -m homemy_pmu_service --sim
+```
+
+Dann im Browser `http://127.0.0.1:8080/` öffnen. Eine neue PMU meldet zuerst „Einstellungssatz ungültig“ (FW-04): unter „Einstellungen“ einmal „Speichern“, dann „Fehler quittieren“; nach der Startverzögerung lassen sich die Antriebe freigeben. Das alles geht auch komplett auf dem Mac (Xcode-Befehlszeilenwerkzeuge, CMake, Python 3 mit PyYAML).
+
+## Am Roboter
+
+```bash
+python3 -m homemy_pmu_service --can can0
+```
+
+Der Dienst lauscht standardmäßig nur auf `127.0.0.1:8080`. Vom Mac aus über einen SSH-Tunnel verbinden und dann `http://127.0.0.1:8080/` öffnen:
+
+```bash
+ssh -L 8080:127.0.0.1:8080 benutzer@linux-pc
+```
+
+So geht das Passwort verschlüsselt über das Netz und die Seite ist im Heimnetz nicht offen erreichbar.
+
+**Wirkung auf echte Hardware:** Über die Seite lassen sich die Antriebe freigeben und Schutzgrenzen ändern. Am echten Roboter nur mit einer anwesenden Person, die den Roboter beobachtet (AGENTS.md). Ohne Angabe meldet der Dienst auf dem echten Bus den Linux-Zustand „Selbsttest“; damit bleiben die Antriebe gesperrt, bis die Robotersoftware „bereit“ meldet (`--linux-state` nur für beaufsichtigte Tests). Den Linux-Zustand von der Seite aus setzen geht nur in der Simulation.
+
+**Rückfallweg:** Dienst beenden. Ohne Lebenszeichen sperrt die PMU die Antriebe nach 500 ms (die Hardware spätestens nach 1,36 bis 1,84 s). Die gespeicherten Einstellungen bleiben unverändert; nicht gespeicherte Änderungen gelten nur bis zum nächsten Ausschalten der PMU.
+
+## Sicherheit der Seite
+
+Anmeldung mit Passwort (PBKDF2-Hash), Sitzungs-Cookie `HttpOnly` und `SameSite=Strict`, jede Änderung braucht zusätzlich den Kopf `X-PMU-Request` (Schutz gegen fremde Seiten), Content-Security-Policy ohne fremde Quellen, Dateizugriff nur im Ordner `static/`. Jede Änderung protokollieren Dienst (mit Absenderadresse) und PMU (Ereignis mit altem und neuem Wert).
+
+## Tests
+
+```bash
+cd src/homemy_pmu_service
+python3 -m pytest -q test
+```
+
+Stand: 10 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
+
+## Grenzen
+
+- Ereignisprotokoll, Aufzeichnungen und Verlauf aus dem Flash der PMU lassen sich noch nicht auslesen (ISO-TP-Dienste fehlen in Firmware und Dienst); die Seite zeigt nur Ereignisse seit dem Start des Dienstes.
+- Firmware-Update über CAN fehlt noch.
+- Der Weg über SocketCAN ist geschrieben, aber noch nicht mit einem echten oder virtuellen CAN-Bus getestet.
+- Sitzungen liegen nur im Speicher; nach einem Neustart des Dienstes neu anmelden.
