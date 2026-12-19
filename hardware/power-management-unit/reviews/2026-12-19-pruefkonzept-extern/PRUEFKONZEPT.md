@@ -379,7 +379,7 @@ Mindestnachweis: Schwellenrechnung, Leistungs- und Energierechnung, Fehlerfallta
 
 - **B12.1** Strapping-Pins des ESP32-S3 (IO0, IO3, IO45, IO46) und ihre Beschaltung; Boot-Modus über J21 (BOOT, EN).
 - **B12.2** Fehlerleitungen mit 10-kΩ-Serienwiderständen (A3-17): Pegel mit Pull-ups, Leckströme, Schutz der ESP32-Eingänge.
-- **B12.3** CAN: TCAN1042HGV (Versorgung, VIO, STB-Grundzustand bei stromlosem ESP32), feste geteilte Terminierung (R243/R244 je 60,4 Ω, C244) gegen die Lage der PMU im Bus mit J16 und J17 (COM-002: zwei Abschlüsse an den Enden), ESD-Schutz, CAN-Masse über R419, Schirm.
+- **B12.3** CAN: TCAN1042HGV (Versorgung, VIO, STB-Grundzustand bei stromlosem ESP32), geteilte Terminierung als Bestückoption (R243/R244 je 60,4 Ω, C244; laut Stückliste unbestückt) gegen die Lage der PMU im Bus mit J16 und J17 (COM-002: zwei Abschlüsse an den Enden) und wie sie bei Bedarf bestückt wird, ESD-Schutz, CAN-Masse über R419, Schirm.
 - **B12.4** LED-Leiste: SN74AHCT1G125 an 5 V, Serienwiderstand 220–330 Ω, ESD am Datenausgang, Grundzustand beim Start (keine ungewollten Farben).
 - **B12.5** Service-UART J21: Trennung über TMUX1511 (U65) bei stromloser Logik, keine ungewollte Rücksetzung beim Anstecken eines Adapters; Ablauf des ersten Aufspielens (`PRUEFSTAND_ANLEITUNG.md`).
 - **B12.6** 3,3-V-Regler U12 TLV1117LV33: Strombedarf (ESP32 ohne Funk, Logik), Verlust bei 5 V Eingang, Kühlfläche.
