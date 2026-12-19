@@ -405,4 +405,274 @@ $("#linuxApply").addEventListener("click", async () => {
   }
 });
 
+// ---- line charts for recordings and trend ----------------------------------------------------------------------
+// One unit per chart (never two y-axes); up to three series in the validated colours --s1..--s3, a legend plus the
+// series name at the line end, and a crosshair with all values on hover.
+function niceTicks(lo, hi, n) {
+  if (!(hi > lo)) { lo -= 1; hi += 1; }
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw);
+  const ticks = [];
+  for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.001; v += step) ticks.push(+v.toFixed(9));
+  if (ticks[ticks.length - 1] < hi) ticks.push(+(ticks[ticks.length - 1] + step).toFixed(9));
+  return ticks;
+}
+
+const charts = [];
+window.addEventListener("resize", () => charts.forEach((c) => c.isConnected && c.redraw && c.redraw()));
+
+function lineChart(box, cfg) {
+  box.replaceChildren();
+  const title = document.createElement("h5");
+  title.textContent = cfg.title;
+  const legend = document.createElement("div");
+  legend.className = "legend";
+  if (cfg.series.length > 1) {
+    cfg.series.forEach((s, i) => {
+      const item = document.createElement("span"), sw = document.createElement("i");
+      sw.className = "sw" + (i + 1);
+      item.append(sw, s.name);
+      legend.append(item);
+    });
+  }
+  const canvas = document.createElement("canvas");
+  const tip = document.createElement("div");
+  tip.className = "tip hidden";
+  box.append(title, legend, canvas, tip);
+  const n = cfg.x.length;
+  const all = cfg.series.flatMap((s) => s.values).filter((v) => v !== null && v !== undefined);
+  const ticks = niceTicks(all.length ? Math.min(...all) : 0, all.length ? Math.max(...all) : 1, 4);
+  const lo = ticks[0], hi = ticks[ticks.length - 1];
+  let geo = null;
+
+  function draw(hover) {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = getComputedStyle(document.body), v = (name) => css.getPropertyValue(name).trim();
+    const L = 44, R = cfg.series.length > 1 ? 92 : 10, T = 8, B = 22;
+    const x0 = cfg.x[0], x1 = cfg.x[n - 1];
+    const X = (x) => L + ((x - x0) / (x1 - x0 || 1)) * (w - L - R);
+    const Y = (y) => T + ((hi - y) / (hi - lo)) * (h - T - B);
+    geo = { X, L, R, w };
+    g.font = "11px system-ui";
+    g.lineWidth = 1;
+    ticks.forEach((t) => {
+      g.strokeStyle = v("--grid");
+      g.beginPath(); g.moveTo(L, Y(t)); g.lineTo(w - R, Y(t)); g.stroke();
+      g.fillStyle = v("--muted");
+      g.textAlign = "right";
+      g.fillText(de(t, cfg.digits), L - 6, Y(t) + 4);
+    });
+    g.textAlign = "center";                                 /* round x ticks inside the range, never overlapping */
+    let right = -Infinity;
+    niceTicks(x0, x1, Math.max(3, Math.floor((w - L - R) / 55))).filter((t) => t >= x0 && t <= x1).forEach((t) => {
+      const label = cfg.xText(t), half = g.measureText(label).width / 2, cx = X(t);
+      if (cx - half < right + 8 || cx - half < 2 || cx + half > w - R + (R > 20 ? -4 : 8)) return;
+      g.fillText(label, cx, h - 6);
+      right = cx + half;
+    });
+    if (cfg.marker !== undefined && cfg.marker >= x0 && cfg.marker <= x1) {
+      g.strokeStyle = v("--muted");
+      g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(X(cfg.marker), T); g.lineTo(X(cfg.marker), h - B); g.stroke();
+      g.setLineDash([]);
+      g.textAlign = "left";
+      g.fillText("Auslöser", X(cfg.marker) + 4, T + 10);
+    }
+    g.lineWidth = 2;
+    g.lineJoin = "round";
+    const ends = [];
+    cfg.series.forEach((s, i) => {
+      g.strokeStyle = v("--s" + (i + 1));
+      g.beginPath();
+      let on = false, last = null;
+      s.values.forEach((y, j) => {
+        if (y === null || y === undefined) { on = false; return; }
+        if (on) g.lineTo(X(cfg.x[j]), Y(y)); else { g.moveTo(X(cfg.x[j]), Y(y)); on = true; }
+        last = y;
+      });
+      g.stroke();
+      if (last !== null) ends.push({ name: s.name, y: Y(last) });
+    });
+    if (cfg.series.length > 1) {                            /* names at the line ends, pushed apart */
+      ends.sort((a, b) => a.y - b.y);
+      for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 13);
+      g.fillStyle = v("--text");
+      g.textAlign = "left";
+      ends.forEach((e) => g.fillText(e.name, w - R + 6, e.y + 4));
+    }
+    if (hover !== null) {
+      const xh = X(cfg.x[hover]);
+      g.strokeStyle = v("--muted");
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(xh, T); g.lineTo(xh, h - B); g.stroke();
+      cfg.series.forEach((s, i) => {
+        const y = s.values[hover];
+        if (y === null || y === undefined) return;
+        g.beginPath();
+        g.arc(xh, Y(y), 4, 0, 2 * Math.PI);
+        g.fillStyle = v("--s" + (i + 1));
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = v("--card");
+        g.stroke();
+      });
+    }
+  }
+
+  canvas.addEventListener("mousemove", (ev) => {
+    if (!geo || n < 2) return;
+    const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left;
+    const xv = cfg.x[0] + ((mx - geo.L) / (geo.w - geo.L - geo.R)) * (cfg.x[n - 1] - cfg.x[0]);
+    let idx = 0;
+    for (let j = 1; j < n; j++) if (Math.abs(cfg.x[j] - xv) < Math.abs(cfg.x[idx] - xv)) idx = j;
+    draw(idx);
+    tip.replaceChildren();
+    const head = document.createElement("div");
+    head.textContent = cfg.xText(cfg.x[idx]);
+    tip.append(head);
+    cfg.series.forEach((s, i) => {
+      const line = document.createElement("div"), sw = document.createElement("i");
+      sw.className = "sw" + (i + 1);
+      const y = s.values[idx];
+      line.append(sw, `${s.name}: ${y === null || y === undefined ? "–" : de(y, cfg.digits)} ${cfg.unit}`);
+      tip.append(line);
+    });
+    tip.classList.remove("hidden");
+    const left = geo.X(cfg.x[idx]) + 14;
+    tip.style.left = `${left + tip.offsetWidth > box.clientWidth ? left - tip.offsetWidth - 28 : left}px`;
+    tip.style.top = "40px";
+  });
+  canvas.addEventListener("mouseleave", () => { draw(null); tip.classList.add("hidden"); });
+  box.redraw = () => draw(null);
+  charts.push(box);
+  draw(null);
+}
+
+// ---- recordings ------------------------------------------------------------------------------------------------
+const PMU_STATES = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update"];
+const MOTION_STATES = ["gesperrt", "prüft Schalter", "gibt frei", "freigegeben", "stoppt geordnet"];
+const INPUT_NAMES = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP_FAULT_ESP_N", "CHOP_ACTIVE_N",
+  "INA_ALERT_N", "MOTION_ARMED_SENSE", "MOTION_PERMIT_SENSE", "CHOP_READY_GPIO_N", "PC_EFUSE_FAULT_GPIO_N", "BUTTON_INT_N"];
+const OUTPUT_NAMES = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI bedient"];
+let currentRec = null, currentBlock = "fast";
+const when = (unix, uptimeMs) => (unix ? new Date(unix * 1000).toLocaleString("de-DE")
+  : `${de(uptimeMs / 1000, 1)} s nach Start (Uhrzeit noch unbekannt)`);
+
+$("#recList").addEventListener("click", async () => {
+  $("#recMsg").textContent = "Lese Liste …";
+  try {
+    const r = await api("/api/recordings");
+    const t = $("#recTable");
+    t.innerHTML = "<tr><th>Nr.</th><th>Auslöser</th><th>Zeit</th><th>Größe</th><th></th></tr>";
+    r.recordings.sort((a, b) => b.seq - a.seq).forEach((rec) => {
+      const row = t.insertRow();
+      [String(rec.seq), `${rec.text || rec.name} (0x${rec.code.toString(16).padStart(4, "0")})`,
+        rec.unix_s ? new Date(rec.unix_s * 1000).toLocaleString("de-DE") : "unbekannt",
+        `${de(rec.size / 1024, 1)} KB`].forEach((x) => { row.insertCell().textContent = x; });
+      const c = row.insertCell(), show = document.createElement("button");
+      show.textContent = "Anzeigen";
+      show.addEventListener("click", () => openRecording(rec.slot));
+      const csv = document.createElement("a");
+      csv.href = `/api/recordings/${rec.slot}.csv`;
+      csv.textContent = "CSV";
+      const bin = document.createElement("a");
+      bin.href = `/api/recordings/${rec.slot}.bin`;
+      bin.textContent = "Rohdaten";
+      c.append(show, csv, bin);
+    });
+    $("#recMsg").textContent = r.recordings.length ? `${r.recordings.length} Aufzeichnungen, neueste zuerst.`
+      : "Keine Aufzeichnung gespeichert.";
+  } catch (e) {
+    $("#recMsg").textContent = e.message;
+  }
+});
+
+async function openRecording(slot) {
+  $("#recMsg").textContent = "Lese Aufzeichnung … (am Roboter bis etwa 10 s)";
+  try {
+    currentRec = await api(`/api/recordings/${slot}`);
+    $("#recMsg").textContent = "";
+    $("#recView").classList.remove("hidden");
+    $("#recTitle").textContent = `Aufzeichnung ${currentRec.seq}: ${currentRec.text || currentRec.name}`;
+    $("#recInfo").textContent = `${when(currentRec.unix_s, currentRec.uptime_ms)} · Firmware ${currentRec.firmware_version} · ` +
+      (currentRec.header_ok && currentRec.data_ok ? "Prüfsummen in Ordnung" : "Prüfsummen FEHLERHAFT – Daten nicht verlässlich");
+    $("#recInfo").className = currentRec.header_ok && currentRec.data_ok ? "muted" : "error";
+    drawRecording();
+  } catch (e) {
+    $("#recMsg").textContent = e.message;
+  }
+}
+
+$$("button[data-block]").forEach((b) => b.addEventListener("click", () => {
+  currentBlock = b.dataset.block;
+  $$("button[data-block]").forEach((x) => x.classList.toggle("active", x === b));
+  if (currentRec) drawRecording();
+}));
+
+function drawRecording() {
+  const blk = currentRec[currentBlock], c = blk.columns;
+  const xText = (t) => `${de(t, currentBlock === "fast" ? 2 : 1)} s`;
+  const common = { x: c.t, xText, marker: 0 };
+  lineChart($("#plotV"), { ...common, title: "Spannungen (V)", unit: "V", digits: 2, series: [
+    { name: "Akku", values: c.batt_v }, { name: "Systembus", values: c.sys_v }, { name: "Motion-Bus", values: c.motion_v }] });
+  lineChart($("#plotA"), { ...common, title: "Ströme (A)", unit: "A", digits: 2, series: [
+    { name: "Akku", values: c.batt_a }, { name: "Antriebe", values: c.motion_a }, { name: "Laden", values: c.charge_a }] });
+  lineChart($("#plotT"), { ...common, title: "Temperaturen (°C)", unit: "°C", digits: 1, series: [
+    { name: "TH20", values: c.th20_c }, { name: "TH21", values: c.th21_c }, { name: "Bremswid.", values: c.j15_c }] });
+  const f = currentRec.fast.columns, i = currentRec.fast.trigger_index;
+  const val = (x, d, u) => (x === null || x === undefined ? "–" : `${de(x, d)} ${u}`);
+  const bits = (word, names, k) => names.filter((_, b) => ((word >> b) & 1) === k).join(", ") || "keine";
+  const rows = [
+    ["Akku", val(f.batt_v[i], 2, "V")], ["Akkustrom", val(f.batt_a[i], 2, "A")], ["Systembus", val(f.sys_v[i], 2, "V")],
+    ["Motion-Bus", val(f.motion_v[i], 2, "V")], ["Antriebsstrom", val(f.motion_a[i], 2, "A")],
+    ["Ladestrom", val(f.charge_a[i], 2, "A")], ["TH20 / TH21 / Bremswiderstand",
+      `${val(f.th20_c[i], 1, "°C")} / ${val(f.th21_c[i], 1, "°C")} / ${val(f.j15_c[i], 1, "°C")}`],
+    ["PMU", PMU_STATES[f.pmu_state[i]] || "?"], ["Antriebe", MOTION_STATES[f.motion_state[i]] || "?"],
+    ["Stufen Unterspannung / Temperatur / Strom", `${f.uv_stage[i]} / ${f.temp_stage[i]} / ${f.current_stage[i]}`],
+    ["Eingänge mit Pegel low (bei …_N heißt das: aktiv)", bits(f.inputs[i], INPUT_NAMES, 0)],
+    ["Ausgänge an", bits(f.outputs[i], OUTPUT_NAMES, 1)],
+  ];
+  const t = $("#recAtTrigger");
+  t.replaceChildren();
+  rows.forEach(([k, x]) => { const r = t.insertRow(); r.insertCell().textContent = k; r.insertCell().textContent = x; });
+}
+
+// ---- trend -----------------------------------------------------------------------------------------------------
+$("#trendLoad").addEventListener("click", async () => {
+  $("#trendMsg").textContent = "Lese Verlauf …";
+  try {
+    const r = await api(`/api/trend?count=${$("#trendCount").value}`);
+    const e = r.entries;
+    if (e.length < 2) { $("#trendMsg").textContent = "Noch zu wenige Einträge."; return; }
+    const bySeq = new Map(e.map((x) => [x.seq, x]));
+    const timed = e.filter((x) => x.unix_s);
+    const longSpan = timed.length > 1 && timed[timed.length - 1].unix_s - timed[0].unix_s > 86400;
+    const fmtTime = longSpan ? { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
+      : { hour: "2-digit", minute: "2-digit", second: r.period_s < 60 ? "2-digit" : undefined };
+    const xText = (s) => {
+      const x = bySeq.get(Math.round(s));
+      return x && x.unix_s ? new Date(x.unix_s * 1000).toLocaleString("de-DE", fmtTime) : `Nr. ${Math.round(s)}`;
+    };
+    const col = (k) => e.map((x) => x[k]);
+    const common = { x: col("seq"), xText };
+    lineChart($("#trendV"), { ...common, title: "Akku (V)", unit: "V", digits: 2, series: [
+      { name: "kleinster", values: col("batt_min_v") }, { name: "Mittel", values: col("batt_mean_v") }] });
+    lineChart($("#trendA"), { ...common, title: "Ströme (A)", unit: "A", digits: 1, series: [
+      { name: "Akku max.", values: col("batt_max_a") }, { name: "Akku Mittel", values: col("batt_mean_a") },
+      { name: "Antriebe max.", values: col("motion_max_a") }] });
+    lineChart($("#trendT"), { ...common, title: "Temperaturen, größter Wert (°C)", unit: "°C", digits: 1, series: [
+      { name: "Platine", values: col("board_max_c") }, { name: "Bremswid.", values: col("j15_max_c") }] });
+    const minutes = (e.length * r.period_s) / 60;
+    const span = minutes < 120 ? `${Math.round(minutes)} min` : `${de(minutes / 60, 1)} h`;
+    $("#trendMsg").textContent = `${e.length} Einträge, je ${r.period_s} s, zusammen etwa ${span} Betrieb.`;
+  } catch (err) {
+    $("#trendMsg").textContent = err.message;
+  }
+});
+
 start();

@@ -185,6 +185,8 @@ static pmu_app_t APP;                                   /* static: contains the 
 static volatile sig_atomic_t stop;
 static void on_signal(int s) { (void)s; stop = 1; }
 
+static const pmu_rec_storage_t REC = {REC_SLOTS, REC_SLOT_SIZE, r_erase, r_write, r_read, NULL};
+
 /* ---- second program area and boot loader --------------------------------------------------------------------- */
 typedef struct { uint32_t magic, running, previous, selected_version, rejected; uint8_t selected, pending, rolled_back; } boot_t;
 static boot_t BOOT = {0x544F4F42u, FW_VERSION, 0, 0, 0, 0, 0, 0};
@@ -252,6 +254,7 @@ static void power_on(uint32_t t)
                  (pmu_log_storage_t){TREND_CAP, l_w, l_r, &fd_trend}, (pmu_log_storage_t){BAT_CAP, l_w, l_r, &fd_bat},
                  can_send, NULL, BOOT.running, t);
     pmu_app_set_update(&APP, &OTA_PORT, boot, BOOT.rejected);
+    pmu_app_set_recordings(&APP, &REC);
     if (boot != PMU_BOOT_NORMAL)
         printf("Start Version %u.%u.%u (%s)\n", BOOT.running >> 16, BOOT.running >> 8 & 255, BOOT.running & 255,
                boot == PMU_BOOT_PENDING_VERIFY ? "neu, wartet auf Bestätigung" : "nach Rücknahme des Updates");
@@ -323,7 +326,6 @@ int main(int argc, char **argv)
     fd_boot = open_file("boot.bin", sizeof BOOT);
     boot_t stored;
     if (pread(fd_boot, &stored, sizeof stored, 0) == (ssize_t)sizeof stored && stored.magic == BOOT.magic) BOOT = stored;
-    const pmu_rec_storage_t rec = {REC_SLOTS, REC_SLOT_SIZE, r_erase, r_write, r_read, NULL};
 
     sock_can = udp_bind(port);
     sock_ctl = udp_bind(port + 2);
@@ -359,7 +361,7 @@ int main(int argc, char **argv)
         pmu_app_step(&APP, &raw, t, &pins);
         board_step(&pins, 10);
         if (pins.rec_pending) {
-            int slot = pmu_app_rec_flush(&APP, &rec, t);
+            int slot = pmu_app_rec_flush(&APP, &REC, t);
             printf("Aufzeichnung gespeichert: Platz %d\n", slot);
             fflush(stdout);
         }

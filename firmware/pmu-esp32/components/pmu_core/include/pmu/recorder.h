@@ -86,6 +86,8 @@ int pmu_rec_flush(pmu_recorder_t *r, const pmu_rec_storage_t *st);
 /* The same in two parts for a separate flash task: pmu_rec_write only reads the frozen rings (worker task),
  * pmu_rec_resume restarts sampling (cycle). The recording stays pending until pmu_rec_resume. */
 int pmu_rec_write(pmu_recorder_t *r, const pmu_rec_storage_t *st);
+/* Header of a stored recording; false if the slot is empty, damaged or being rewritten. Only reads. */
+bool pmu_rec_read_header(const pmu_rec_storage_t *st, uint16_t slot, uint8_t h[PMU_REC_HEADER_SIZE]);
 void pmu_rec_resume(pmu_recorder_t *r);
 
 /* Trend: called every cycle with the sample; writes an entry every period_s. */

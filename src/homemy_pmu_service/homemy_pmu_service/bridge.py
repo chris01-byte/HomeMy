@@ -296,6 +296,49 @@ class PmuBridge:
             first += r[2]
         return out
 
+    # ---- data recorder (contracts/hardware/pmu-recorder.md) ------------------------------------------------------
+    def list_recordings(self):
+        return P.decode_rec_list(self.bulk(b"\x04"), self.events_table)
+
+    def read_recording_image(self, slot):
+        """Raw image of one recording (header and data), read in blocks of 4000 bytes; kept in memory per slot."""
+        head = self.bulk(bytes([0x05, slot]) + struct.pack("<IH", 0, P.REC_HEADER), timeout=3.0)
+        if len(head) < 2 or head[1] != 0:
+            raise RuntimeError("Aufzeichnung nicht vorhanden")
+        size = struct.unpack_from("<I", head, 2 + 44)[0]
+        key = (slot, bytes(head[2:2 + P.REC_HEADER]))
+        cached = getattr(self, "_rec_cache", {}).get(key)
+        if cached:
+            return cached
+        img = bytearray(head[2:])
+        while len(img) < size:
+            n = min(4000, size - len(img))
+            r = self.bulk(bytes([0x05, slot]) + struct.pack("<IH", len(img), n), timeout=5.0)
+            if len(r) != 2 + n or r[1] != 0:
+                raise RuntimeError("Aufzeichnung wurde beim Lesen überschrieben oder ist unlesbar")
+            img += r[2:]
+        self._rec_cache = {key: bytes(img)}
+        return bytes(img)
+
+    def read_recording(self, slot):
+        return P.decode_recording(self.read_recording_image(slot), self.events_table)
+
+    def read_trend(self, count=500):
+        """The newest trend entries (one per rec_trend_period_s), oldest first."""
+        info = self.bulk(b"\x06")
+        oldest, newest, capacity, period = struct.unpack_from("<IIIH", info, 2)
+        out = {"period_s": period, "capacity": capacity, "entries": []}
+        if newest == 0:
+            return out
+        first = max(oldest, newest - count + 1)
+        while first <= newest:
+            r = self.bulk(bytes([0x07]) + struct.pack("<IB", first, min(120, newest - first + 1)), timeout=5.0)
+            if r[1] != 0 or r[2] == 0:
+                break
+            out["entries"] += [P.decode_trend_entry(r, 3 + 32 * i) for i in range(r[2])]
+            first += r[2]
+        return out
+
     # ---- firmware update over CAN (FW-82, FW-83) ------------------------------------------------------------------
     def _up(self, step, progress=None, state="running", message=""):
         self.update_state = {"state": state, "step": step, "message": message,

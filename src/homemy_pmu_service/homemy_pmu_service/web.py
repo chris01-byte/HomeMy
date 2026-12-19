@@ -69,6 +69,37 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _file(self, data, ctype, name):
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _recordings(self, path, b):
+        """GET /api/recordings, /api/recordings/<slot>, /api/recordings/<slot>.csv, /api/recordings/<slot>.bin"""
+        rest = path[len("/api/recordings"):].strip("/")
+        try:
+            if not rest:
+                return self._json({"recordings": b.list_recordings()})
+            slot_text, _, ext = rest.partition(".")
+            slot = int(slot_text)
+            if not 0 <= slot < 256 or ext not in ("", "csv", "bin"):
+                raise ValueError
+            if ext == "bin":
+                return self._file(b.read_recording_image(slot), "application/octet-stream", f"pmu-aufzeichnung-{slot}.bin")
+            rec = b.read_recording(slot)
+            if ext == "csv":
+                return self._file(P.recording_csv(rec).encode("utf-8-sig"), "text/csv; charset=utf-8",
+                                  f"pmu-aufzeichnung-{rec['seq']}.csv")
+            return self._json(rec)
+        except ValueError:
+            return self._json({"error": "ungültige Aufzeichnung"}, HTTPStatus.BAD_REQUEST)
+        except (TimeoutError, RuntimeError) as e:
+            return self._json({"error": str(e)}, HTTPStatus.GATEWAY_TIMEOUT)
+
     def _session(self):
         c = SimpleCookie(self.headers.get("Cookie", ""))
         token = c["pmu_session"].value if "pmu_session" in c else None
@@ -115,6 +146,14 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 count = min(2048, max(1, int(self.path.partition("count=")[2] or 200)))
                 return self._json({"entries": b.read_log(count)})
+            except (TimeoutError, RuntimeError) as e:
+                return self._json({"error": str(e)}, HTTPStatus.GATEWAY_TIMEOUT)
+        if path == "/api/recordings" or path.startswith("/api/recordings/"):
+            return self._recordings(path, b)
+        if path == "/api/trend":
+            try:
+                count = min(32768, max(1, int(self.path.partition("count=")[2] or 500)))
+                return self._json(b.read_trend(count))
             except (TimeoutError, RuntimeError) as e:
                 return self._json({"error": str(e)}, HTTPStatus.GATEWAY_TIMEOUT)
         if path == "/api/update":

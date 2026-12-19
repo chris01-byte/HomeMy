@@ -69,7 +69,10 @@ class Client:
     @staticmethod
     def _decode(r):
         data = r.read()
-        return json.loads(data or b"{}") if "json" in r.headers.get("Content-Type", "") else data.decode()
+        ctype = r.headers.get("Content-Type", "")
+        if "json" in ctype:
+            return json.loads(data or b"{}")
+        return data.decode("utf-8-sig") if ctype.startswith("text/") else data
 
     def upload(self, image, version=""):
         req = urllib.request.Request(self.base + "/api/update", data=image, method="POST")
@@ -308,3 +311,28 @@ def test_update_command_line(tmp_path):
     finally:
         sim.terminate()
         sim.wait(5)
+
+
+def test_recordings_and_trend(world):
+    c, _, bridge = world
+    c.call("/api/login", {"password": PASSWORD})
+    c.wait(lambda s: s["connected"])
+    assert c.call("/api/param", {"id": 0x0A03, "value": 1})[1]["status"] == 0      # trend every second
+    c.wait(lambda s: any(e["name"] == "RECORDING_SAVED" for e in s["events"]), timeout=10)
+    status, r, _ = c.call("/api/recordings")
+    assert status == 200 and r["recordings"][0]["name"] == "PARAM_SET_INVALID"    # a new PMU records its first fault
+    slot = r["recordings"][0]["slot"]
+    status, rec, _ = c.call(f"/api/recordings/{slot}")
+    assert status == 200 and rec["header_ok"] and rec["data_ok"] and rec["fast"]["samples"] > 400
+    assert rec["fast"]["columns"]["batt_v"][-1] == pytest.approx(39.76, abs=0.05)
+    status, csv, headers = c.call(f"/api/recordings/{slot}.csv")
+    assert status == 200 and "attachment" in headers["Content-Disposition"]
+    status, _, headers = c.call(f"/api/recordings/{slot}.bin")
+    assert status == 200 and int(headers["Content-Length"]) == rec["size"]
+    assert c.call("/api/recordings/99")[0] == 504                                   # empty slot
+    assert c.call("/api/recordings/x.csv")[0] == 400
+    time.sleep(3)
+    status, t, _ = c.call("/api/trend?count=50")
+    assert status == 200 and t["period_s"] == 1 and len(t["entries"]) >= 3
+    seqs = [e["seq"] for e in t["entries"]]
+    assert seqs == sorted(seqs) and t["entries"][-1]["batt_mean_v"] == pytest.approx(39.76, abs=0.05)

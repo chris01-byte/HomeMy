@@ -208,6 +208,12 @@ int pmu_rec_write(pmu_recorder_t *r, const pmu_rec_storage_t *st)
 
 void pmu_rec_resume(pmu_recorder_t *r) { resume(r); }
 
+bool pmu_rec_read_header(const pmu_rec_storage_t *st, uint16_t slot, uint8_t h[PMU_REC_HEADER_SIZE])
+{
+    return st && st->read && slot < st->slots && st->read(st->ctx, slot, 0, h, PMU_REC_HEADER_SIZE) &&
+           get32(h) == PMU_REC_MAGIC && get32(h + 60) == pmu_crc32(h, 60) && get32(h + 44) <= st->slot_size;
+}
+
 /* ---- trend ------------------------------------------------------------------------------------------------ */
 static int16_t s16(int64_t v) { return pmu_sat_s16(v); }
 

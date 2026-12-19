@@ -668,6 +668,65 @@ static void test_update_confirm_and_rollback(void)
     CHECK(pmu_param_get(&W.app.params, PMU_P_FIRMWARE_VERSION) == 0x00010200);
 }
 
+
+static void test_recorder_reads(void)
+{
+    /* REC_LIST, REC_READ, TREND_INFO and TREND_READ over ISO-TP (contracts/hardware/pmu-recorder.md). */
+    memset(rec_flash, 0xFF, sizeof rec_flash);
+    static const pmu_rec_storage_t st = {2, 65536, rf_erase, rf_write, rf_read, NULL};
+    world_init();
+    pmu_app_set_recordings(&W.app, &st);
+    CHECK(bulk((const uint8_t[]){0x04}, 1, RESP, 500) == 3 && RESP[0] == 0x84 && RESP[2] == 0);
+    run_ms(5100);
+    CHECK(pmu_app_rec_flush(&W.app, &st, W.t) == 0);
+    uint16_t n = bulk((const uint8_t[]){0x04}, 1, RESP, 500);
+    uint16_t code;
+    uint32_t seq, size;
+    memcpy(&seq, RESP + 4, 4);
+    memcpy(&code, RESP + 8, 2);
+    memcpy(&size, RESP + 14, 4);
+    CHECK(n == 18 && RESP[2] == 1 && RESP[3] == 0 && code == PMU_EV_PARAM_SET_INVALID && seq >= 1);
+    CHECK(size > PMU_REC_HEADER_SIZE && size <= PMU_REC_IMAGE_MAX);
+    static uint8_t img[65536];
+    bool ok = true;
+    for (uint32_t got = 0; got < size;) {
+        uint16_t want = (uint16_t)(size - got < 4000 ? size - got : 4000);
+        uint8_t q[8] = {0x05, 0};
+        memcpy(q + 2, &got, 4);
+        memcpy(q + 6, &want, 2);
+        n = bulk(q, 8, RESP, 1000);
+        ok = ok && n == 2 + want && RESP[0] == 0x85 && RESP[1] == 0;
+        memcpy(img + got, RESP + 2, want);
+        got += want;
+    }
+    uint32_t crc;
+    memcpy(&crc, img + 48, 4);
+    CHECK(ok && !memcmp(img, rec_flash[0], size) && crc == pmu_crc32(img + PMU_REC_HEADER_SIZE, size - PMU_REC_HEADER_SIZE));
+    uint8_t q[8] = {0x05, 0};
+    uint32_t off = size - 10;
+    uint16_t want = 20;
+    memcpy(q + 2, &off, 4);
+    memcpy(q + 6, &want, 2);
+    CHECK(bulk(q, 8, RESP, 500) == 2 && RESP[1] == 1);                              /* past the end */
+    q[1] = 1;
+    off = 0;
+    memcpy(q + 2, &off, 4);
+    CHECK(bulk(q, 8, RESP, 500) == 2 && RESP[1] == 1);                              /* empty slot */
+
+    run_ms(20000);                                                                  /* trend every 10 s */
+    n = bulk((const uint8_t[]){0x06}, 1, RESP, 500);
+    uint32_t oldest, newest, cap;
+    memcpy(&oldest, RESP + 2, 4);
+    memcpy(&newest, RESP + 6, 4);
+    memcpy(&cap, RESP + 10, 4);
+    CHECK(n == 16 && RESP[0] == 0x86 && oldest == 1 && newest >= 2 && cap == 64 && (RESP[14] | RESP[15] << 8) == 10);
+    uint8_t tq[6] = {0x07, 1, 0, 0, 0, 120};
+    n = bulk(tq, 6, RESP, 1000);
+    uint32_t s2;
+    memcpy(&s2, RESP + 3 + 32, 4);
+    CHECK(n == 3 + 32u * newest && RESP[2] == newest && s2 == 2);
+}
+
 int main(void)
 {
     test_start_enable_planned_stop();
@@ -682,6 +741,7 @@ int main(void)
     test_bulk_reads();
     test_update_transfer();
     test_update_confirm_and_rollback();
+    test_recorder_reads();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

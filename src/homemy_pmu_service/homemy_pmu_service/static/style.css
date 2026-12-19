@@ -67,3 +67,20 @@ td.sev2, td.sev3, td.sev4 { color: var(--bad); font-weight: 600; }
 .card:has(table) { overflow-x: auto; }
 progress { width: 100%; height: 14px; accent-color: var(--accent); }
 label input[type="text"], label input[type="file"] { margin-left: 6px; }
+
+/* Series colours: validated categorical slots 1-3 (light on #ffffff, dark on #1e2227). */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; }
+@media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; } }
+.plot { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.plot h5 { margin: 0 0 4px; font-size: 14px; }
+.plot canvas { width: 100%; height: 200px; display: block; cursor: crosshair; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.sw1 { background: var(--s1); } .sw2 { background: var(--s2); } .sw3 { background: var(--s3); }
+.tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+       padding: 5px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); white-space: nowrap; z-index: 2; }
+.tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.row button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+table.kv td:first-child { color: var(--muted); width: 45%; }
+#recTable a { margin-left: 8px; }

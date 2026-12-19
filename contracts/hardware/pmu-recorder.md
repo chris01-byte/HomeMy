@@ -52,11 +52,13 @@ Sample (24 bytes): 0–1 battery u16 mV, 2–3 battery current s16 10 mA, 4–5 
 | 0x06 TREND_INFO | – | u32 oldest, u32 newest sequence, u32 capacity, u16 period in s |
 | 0x07 TREND_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes |
 
-Reading never changes or deletes data. A slot is reused only by a newer recording.
+Status (byte 1): 0 OK; REC_READ 1 slot empty, damaged or being rewritten, or offset and length outside the image, 2 flash read error; TREND_READ 1 sequence outside the stored range. Linux checks both CRC-32 values (standard CRC-32 as zlib) after reading an image.
+
+Reading never changes or deletes data. A slot is reused only by a newer recording. The services run in the 10 ms cycle; one REC_READ of 4000 bytes takes about 0.6 s on the bus, a full recording of 52 864 bytes about 8 s.
 
 ## Validation
 
-`firmware/pmu-esp32/test_host/test_recorder.c` and the recorder scenario in `test_app.c`: trigger level, post time, freeze, trigger index, header and data CRC, slot rotation, damaged header, trend minimum and maximum, restart of the trend numbering. Not tested: flash timing and wear on the module, power loss during writing on real hardware.
+`firmware/pmu-esp32/test_host/test_recorder.c` and the recorder scenarios in `test_app.c`: trigger level, post time, freeze, trigger index, header and data CRC, slot rotation, damaged header, trend minimum and maximum, restart of the trend numbering, the four read services over ISO-TP. Linux side (`src/homemy_pmu_service`): decoding with damaged CRC, CSV export, end to end against the simulated PMU; the service page shows recordings and trend as charts. Not tested: flash timing and wear on the module, power loss during writing on real hardware.
 
 ## Rollback
 

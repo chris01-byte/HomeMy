@@ -32,6 +32,7 @@
   <button data-tab="params">Einstellungen</button>
   <button data-tab="events">Ereignisse</button>
   <button data-tab="io">Ein-/Ausgänge</button>
+  <button data-tab="recordings">Aufzeichnungen</button>
   <button data-tab="firmware">Firmware</button>
   <button data-tab="sim" id="simTab" class="hidden">Simulation</button>
 </nav>
@@ -90,6 +91,39 @@
     <p class="muted">Bleibt auch erhalten, wenn Linux nicht lief. Zeit: Uhrzeit, sobald der Linux-PC sie gesendet hat, sonst Zeit seit dem Start der PMU.</p>
     <p id="logMsg" class="muted"></p>
     <table id="logTable"></table>
+  </div>
+</section>
+
+<section id="recordings" class="tab hidden">
+  <div class="card">
+    <div class="row"><h3>Aufzeichnungen im Speicher der PMU</h3><span class="spacer"></span>
+      <button id="recList">Liste laden</button></div>
+    <p class="muted">Bei jedem Stopp oder Fehler hält die PMU die letzten 10 s (alle 10 ms) und 120 s (alle 100 ms) fest, bis zu 16 Aufzeichnungen; die älteste wird überschrieben. Lesen ändert nichts.</p>
+    <p id="recMsg" class="muted"></p>
+    <table id="recTable"></table>
+  </div>
+  <div id="recView" class="card hidden">
+    <div class="row"><h3 id="recTitle"></h3><span class="spacer"></span>
+      <button data-block="fast" class="active">10 s fein</button><button data-block="slow">120 s grob</button></div>
+    <p id="recInfo" class="muted"></p>
+    <div class="grid">
+      <div class="plot" id="plotV"></div>
+      <div class="plot" id="plotA"></div>
+      <div class="plot" id="plotT"></div>
+    </div>
+    <h4>Werte beim Auslöser</h4>
+    <table id="recAtTrigger" class="kv"></table>
+  </div>
+  <div class="card">
+    <div class="row"><h3>Verlauf</h3><span class="spacer"></span>
+      <label>Einträge <select id="trendCount"><option>100</option><option selected>500</option><option>2000</option><option>8000</option></select></label>
+      <button id="trendLoad">Verlauf laden</button></div>
+    <p id="trendMsg" class="muted">Ein Eintrag je „Abstand der Verlaufseinträge“ (Einstellung) mit kleinstem, mittlerem und größtem Wert.</p>
+    <div class="grid">
+      <div class="plot" id="trendV"></div>
+      <div class="plot" id="trendA"></div>
+      <div class="plot" id="trendT"></div>
+    </div>
   </div>
 </section>
 

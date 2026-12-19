@@ -184,6 +184,50 @@ static uint16_t bulk_log_read(pmu_app_t *a, const uint8_t *q, uint16_t len, uint
     return n;
 }
 
+static uint16_t bulk_rec_list(pmu_app_t *a, uint8_t *o)
+{
+    uint16_t n = 3;
+    uint8_t h[PMU_REC_HEADER_SIZE];
+    o[2] = 0;
+    for (uint16_t slot = 0; a->recs && slot < a->recs->slots; slot++) {
+        if (!pmu_rec_read_header(a->recs, slot, h)) continue;
+        o[n] = (uint8_t)slot;
+        memcpy(o + n + 1, h + 8, 4);                         /* trigger sequence */
+        memcpy(o + n + 5, h + 12, 2);                        /* trigger code */
+        memcpy(o + n + 7, h + 16, 4);                        /* Unix time */
+        memcpy(o + n + 11, h + 44, 4);                       /* image size */
+        n = (uint16_t)(n + 15);
+        o[2]++;
+    }
+    return n;
+}
+
+static uint16_t bulk_rec_read(pmu_app_t *a, const uint8_t *q, uint16_t len, uint8_t *o)
+{
+    uint8_t h[PMU_REC_HEADER_SIZE];
+    if (len < 8 || !pmu_rec_read_header(a->recs, q[1], h)) { o[1] = 1; return 2; }
+    uint32_t off = get32(q + 2), size = get32(h + 44);
+    uint16_t want = (uint16_t)(q[6] | q[7] << 8);
+    if (want == 0 || want > 4000 || off > size || want > size - off) { o[1] = 1; return 2; }
+    if (!a->recs->read(a->recs->ctx, q[1], off, o + 2, want)) { o[1] = 2; return 2; }
+    return (uint16_t)(2 + want);
+}
+
+static uint16_t bulk_trend_read(pmu_app_t *a, const uint8_t *q, uint16_t len, uint8_t *o)
+{
+    uint32_t first = len >= 6 ? get32(q + 1) : 0, oldest = pmu_trend_oldest(&a->rec), newest = pmu_trend_newest(&a->rec);
+    uint8_t want = len >= 6 ? q[5] : 0;
+    o[2] = 0;
+    if (want == 0 || want > 120 || newest == 0 || first < oldest || first > newest) { o[1] = 1; return 3; }
+    uint16_t n = 3;
+    for (uint32_t seq = first; seq <= newest && o[2] < want; seq++) {
+        if (!pmu_trend_read(&a->rec, seq, o + n)) break;
+        n = (uint16_t)(n + PMU_TREND_ENTRY_SIZE);
+        o[2]++;
+    }
+    return n;
+}
+
 static void handle_bulk(pmu_app_t *a)
 {
     const uint8_t *q = a->tp.rx;
@@ -201,13 +245,23 @@ static void handle_bulk(pmu_app_t *a)
         n = 12;
         break;
     case 0x03: n = bulk_log_read(a, q, len, o); break;
+    case 0x04: n = bulk_rec_list(a, o); break;
+    case 0x05: n = bulk_rec_read(a, q, len, o); break;
+    case 0x06:
+        put32(o + 2, pmu_trend_oldest(&a->rec));
+        put32(o + 6, pmu_trend_newest(&a->rec));
+        put32(o + 10, a->rec.trend.capacity);
+        put16(o + 14, (uint16_t)P(REC_TREND_PERIOD_S));
+        n = 16;
+        break;
+    case 0x07: n = bulk_trend_read(a, q, len, o); break;
     case 0x10: case 0x11: case 0x12: case 0x13: {
         bool hb = pmu_hb_valid(&a->hb, a->now, (uint32_t)P(HEARTBEAT_STALE_MS));
         bool motion_ok = pmu_mo_locked(&a->mo) && hb && (a->hb.last.flags & PMU_HB_ARMS_PARKED);   /* FW-82 */
         now_reply = pmu_up_request(&a->up, q, len, motion_ok, a->now, o, &n);
         break;
     }
-    default: o[1] = 0x7F; break;                 /* unknown service (0x04-0x07 recorder: not yet) */
+    default: o[1] = 0x7F; break;                 /* unknown service */
     }
     pmu_isotp_request_done(&a->tp);
     if (now_reply) pmu_isotp_send(&a->tp, o, n, a->now);
@@ -220,6 +274,8 @@ void pmu_app_set_update(pmu_app_t *a, const pmu_update_port_t *port, uint8_t boo
 }
 
 void pmu_app_update_work(pmu_app_t *a) { pmu_up_work(&a->up); }
+
+void pmu_app_set_recordings(pmu_app_t *a, const pmu_rec_storage_t *st) { a->recs = st; }
 
 void pmu_app_poll_bulk(pmu_app_t *a, uint32_t now) { pmu_isotp_poll(&a->tp, now); }
 

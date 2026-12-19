@@ -87,6 +87,7 @@ typedef struct {
     pmu_isotp_t tp;          /* bulk transfer 0x330 / 0x331 */
     pmu_update_t up;         /* firmware update over CAN */
     uint8_t bulk_resp[PMU_ISOTP_MAX];
+    const pmu_rec_storage_t *recs;   /* flash slots of the recordings, for REC_LIST / REC_READ */
     pmu_recorder_t rec;      /* about 53 KB: allocate pmu_app_t statically */
 } pmu_app_t;
 
@@ -97,6 +98,8 @@ void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t l
 /* Program area access for the update over CAN and what the boot loader started; other_version is the rejected
  * version after a rollback. Without this call the update services answer "flash error". */
 void pmu_app_set_update(pmu_app_t *a, const pmu_update_port_t *port, uint8_t boot_state, uint32_t other_version);
+/* Flash slots of the recordings, read by the services REC_LIST and REC_READ (contracts/hardware/pmu-recorder.md). */
+void pmu_app_set_recordings(pmu_app_t *a, const pmu_rec_storage_t *st);
 /* Runs a pending update job (erase, write, check, select, confirm). Worker task, not the 10 ms cycle. */
 void pmu_app_update_work(pmu_app_t *a);
 /* Sends due ISO-TP frames; pmu_app_step does this too. Call it every millisecond for the full transfer rate. */

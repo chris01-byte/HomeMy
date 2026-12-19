@@ -116,6 +116,7 @@ void app_main(void)
     pmu_app_init(&app, storage_params(), storage_ring("eventlog"), storage_ring("trend"), storage_ring("battery"),
                  can_send, NULL, version, now_ms());
     pmu_app_set_update(&app, storage_ota_port(), boot, other);
+    pmu_app_set_recordings(&app, storage_recordings());
 #ifdef PMU_QEMU
     qemu_check_after_init(&app, boot);
 #endif

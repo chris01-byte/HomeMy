@@ -5,6 +5,7 @@ table checksum from the same function the firmware generator uses (tools/contrac
 """
 import importlib.util
 import struct
+import zlib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -199,3 +200,92 @@ def decode_log_entry(d, events=None):
         e.update(batt_v=None if bmv == INVALID_U16 else bmv / 1000, batt_a=None if bma == INVALID_S16 else bma / 100,
                  motion_v=None if mmv == INVALID_U16 else mmv / 1000, th20_c=None if t20 == INVALID_S16 else t20 / 10)
     return e
+
+
+# ---- data recorder (contracts/hardware/pmu-recorder.md) ---------------------------------------------------------
+REC_MAGIC, REC_HEADER, REC_SAMPLE = 0x52554D50, 64, 24
+SAMPLE = struct.Struct("<HhHHhhhhhHBBBB")
+TREND = struct.Struct("<IIIHHhhHhhhhBB")
+REC_FIELDS = [("batt_v", "Akku (V)"), ("batt_a", "Akkustrom (A)"), ("sys_v", "Systembus (V)"),
+              ("motion_v", "Motion-Bus (V)"), ("motion_a", "Antriebsstrom (A)"), ("charge_a", "Ladestrom (A)"),
+              ("th20_c", "Platine TH20 (°C)"), ("th21_c", "Platine TH21 (°C)"), ("j15_c", "Bremswiderstand (°C)")]
+OUTPUT_BITS = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI"]
+
+
+def _u(v, scale):
+    return None if v == INVALID_U16 else round(v * scale, 3)
+
+
+def _s(v, scale):
+    return None if v == INVALID_S16 else round(v * scale, 3)
+
+
+def decode_rec_list(r, events=None):
+    out = []
+    for i in range(r[2]):
+        slot, seq, code, unix_s, size = struct.unpack_from("<BIHII", r, 3 + 15 * i)
+        meta = (events or {}).get(code, {})
+        out.append({"slot": slot, "seq": seq, "code": code, "name": meta.get("name", hex(code)),
+                    "text": meta.get("bezeichnung", ""), "unix_s": unix_s, "size": size})
+    return out
+
+
+def decode_sample(d, off=0):
+    b, ba, sv, mv, ma, ca, t20, t21, j15, inputs, st, mo, rq, io = SAMPLE.unpack_from(d, off)
+    return {"batt_v": _u(b, 0.001), "batt_a": _s(ba, 0.01), "sys_v": _u(sv, 0.001), "motion_v": _u(mv, 0.001),
+            "motion_a": _s(ma, 0.01), "charge_a": _s(ca, 0.01), "th20_c": _s(t20, 0.1), "th21_c": _s(t21, 0.1),
+            "j15_c": _s(j15, 0.1), "inputs": inputs, "pmu_state": st & 15, "led_state": st >> 4,
+            "motion_state": mo & 15, "uv_stage": mo >> 4 & 3, "temp_stage": mo >> 6, "requests": rq,
+            "current_stage": io & 3, "outputs": io >> 2}
+
+
+def decode_recording(img, events=None):
+    """Header and both blocks of a fault recording; checks both CRCs. Times in s relative to the trigger."""
+    h = img[:REC_HEADER]
+    magic, fmt, ssize, seq, code, sev, _, unix_s, uptime_ms, nf, pf, ns, ps, tf, ts, fw, tcrc, size, dcrc = \
+        struct.unpack_from("<IHHIHBBIIHHHHHHIIII", h, 0)
+    if magic != REC_MAGIC or fmt != 1 or ssize != REC_SAMPLE:
+        raise ValueError("keine Aufzeichnung im erwarteten Format")
+    header_ok = struct.unpack_from("<I", h, 60)[0] == zlib.crc32(h[:60]) & 0xFFFFFFFF
+    data_ok = len(img) >= size and zlib.crc32(img[REC_HEADER:size]) & 0xFFFFFFFF == dcrc
+    meta = (events or {}).get(code, {})
+
+    def block(start, n, period_ms, trigger):
+        rows = [decode_sample(img, start + REC_SAMPLE * i) for i in range(n)]
+        cols = {k: [r[k] for r in rows] for k in rows[0]} if rows else {}
+        cols["t"] = [round((i - trigger) * period_ms / 1000, 3) for i in range(n)]
+        return {"period_ms": period_ms, "trigger_index": trigger, "samples": n, "columns": cols}
+
+    return {"seq": seq, "code": code, "name": meta.get("name", hex(code)), "text": meta.get("bezeichnung", ""),
+            "severity": sev, "unix_s": unix_s, "uptime_ms": uptime_ms, "firmware_version": version_text(fw),
+            "table_crc": tcrc, "size": size, "header_ok": header_ok, "data_ok": data_ok,
+            "fast": block(REC_HEADER, nf, pf, tf), "slow": block(REC_HEADER + REC_SAMPLE * nf, ns, ps, ts)}
+
+
+def recording_csv(rec):
+    """Both blocks as one table (semicolon, decimal comma) for a spreadsheet."""
+    cols = ["block", "t"] + [k for k, _ in REC_FIELDS] + ["inputs", "pmu_state", "motion_state", "uv_stage",
+                                                         "temp_stage", "current_stage", "requests", "outputs"]
+    head = ["Block", "Zeit zum Auslöser (s)"] + [t for _, t in REC_FIELDS] + [
+        "Eingänge", "PMU-Zustand", "Antriebe", "Unterspannung", "Temperatur", "Strom", "Bitten", "Ausgänge"]
+    lines = [f"# Aufzeichnung {rec['seq']}: {rec['text'] or rec['name']} (0x{rec['code']:04X}), "
+             f"Firmware {rec['firmware_version']}, Prüfsummen {'in Ordnung' if rec['header_ok'] and rec['data_ok'] else 'FEHLERHAFT'}",
+             ";".join(head)]
+    for name in ("fast", "slow"):
+        c = rec[name]["columns"]
+        for i in range(rec[name]["samples"]):
+            row = []
+            for k in cols:
+                v = "fein" if k == "block" and name == "fast" else "grob" if k == "block" else c[k][i]
+                row.append("" if v is None else str(v).replace(".", ","))
+            lines.append(";".join(row))
+    return "\n".join(lines) + "\n"
+
+
+def decode_trend_entry(d, off=0):
+    seq, unix_s, up_s, bmin, bmean, amax, amean, mv, mamax, tmax, jmax, cmean, st, mo = TREND.unpack_from(d, off)
+    return {"seq": seq, "unix_s": unix_s, "uptime_s": up_s, "batt_min_v": _u(bmin, 0.001),
+            "batt_mean_v": _u(bmean, 0.001), "batt_max_a": _s(amax, 0.01), "batt_mean_a": _s(amean, 0.01),
+            "motion_mean_v": _u(mv, 0.001), "motion_max_a": _s(mamax, 0.01), "board_max_c": _s(tmax, 0.1),
+            "j15_max_c": _s(jmax, 0.1), "charge_mean_a": _s(cmean, 0.01), "pmu_state": st & 15,
+            "motion_state": mo & 15, "uv_stage": mo >> 4 & 3, "temp_stage": mo >> 6}

@@ -72,3 +72,57 @@ def test_password_hash():
     assert not web.check_password("falsch", h)
     assert not web.check_password("x", "kaputt")
     assert web.hash_password("a", 1000) != web.hash_password("a", 1000)     # salted
+
+
+def _recording(fast, slow, trig_fast=2, trig_slow=1, code=0x0406):
+    """Image after contracts/hardware/pmu-recorder.md: header, fast block, slow block."""
+    import zlib
+    data = b"".join(fast + slow)
+    size = 64 + len(data)
+    h = bytearray(64)
+    struct.pack_into("<IHHIHBBIIHHHHHHIIII", h, 0, 0x52554D50, 1, 24, 7, code, 2, 0, 1797681000, 12345,
+                     len(fast), 10, len(slow), 100, trig_fast, trig_slow, 0x000102, 0xA47470CB, size,
+                     zlib.crc32(data) & 0xFFFFFFFF)
+    struct.pack_into("<I", h, 60, zlib.crc32(bytes(h[:60])) & 0xFFFFFFFF)
+    return bytes(h) + data
+
+
+def _sample(batt_mv, motion_mv, motion_10ma):
+    return P.SAMPLE.pack(batt_mv, 300, batt_mv - 5, motion_mv, motion_10ma, 0x7FFF, 321, 330, 0x7FFF,
+                         0b11110111111, 0x32, 0x13, 0x04, 0b10101)
+
+
+def test_recording_decode_and_csv():
+    _, events, _ = P.load_tables()
+    fast = [_sample(40000, 39000, 2600), _sample(39900, 38000, 2600), _sample(39950, 0, 0), _sample(40000, 0, 0)]
+    slow = [_sample(40000, 0, 0), _sample(39800, 39000, 1800)]
+    img = _recording(fast, slow)
+    rec = P.decode_recording(img, events)
+    assert rec["header_ok"] and rec["data_ok"] and rec["text"] == "Not-Halt-Schleife offen"
+    assert rec["firmware_version"] == "0.1.2" and rec["unix_s"] == 1797681000
+    f = rec["fast"]
+    assert f["samples"] == 4 and f["columns"]["t"] == [-0.02, -0.01, 0.0, 0.01]
+    assert f["columns"]["motion_v"][1] == 38.0 and f["columns"]["motion_a"][0] == 26.0
+    assert f["columns"]["charge_a"][0] is None and f["columns"]["j15_c"][0] is None     # invalid stays empty
+    assert f["columns"]["th20_c"][0] == pytest.approx(32.1)
+    assert f["columns"]["pmu_state"][0] == 2 and f["columns"]["led_state"][0] == 3
+    assert f["columns"]["motion_state"][0] == 3 and f["columns"]["uv_stage"][0] == 1
+    assert f["columns"]["current_stage"][0] == 1 and f["columns"]["outputs"][0] == 0b101
+    assert rec["slow"]["columns"]["t"] == [-0.1, 0.0]
+    csv = P.recording_csv(rec).splitlines()
+    assert len(csv) == 2 + 4 + 2 and csv[0].startswith("# Aufzeichnung 7") and "in Ordnung" in csv[0]
+    assert csv[2].startswith("fein;-0,02;40,0;3,0;") and csv[-1].startswith("grob;0,0;39,8")
+    bad = bytearray(img)
+    bad[70] ^= 1                                          # one bit of data flipped
+    assert not P.decode_recording(bytes(bad), events)["data_ok"]
+    bad = bytearray(img)
+    bad[0] ^= 1
+    with pytest.raises(ValueError):
+        P.decode_recording(bytes(bad), events)
+
+
+def test_trend_entry():
+    d = P.TREND.pack(5, 1797681000, 60, 39500, 39800, 2500, 800, 0xFFFF, 0x7FFF, 412, 280, 0, 0x32, 0x13)
+    e = P.decode_trend_entry(d)
+    assert e["seq"] == 5 and e["batt_min_v"] == 39.5 and e["batt_max_a"] == 25.0 and e["board_max_c"] == 41.2
+    assert e["motion_mean_v"] is None and e["motion_max_a"] is None and e["uv_stage"] == 1

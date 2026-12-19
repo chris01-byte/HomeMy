@@ -218,7 +218,7 @@ No test has been run on hardware or in simulation.
 
 ## Rollback
 
-The contract is proposed; `firmware/pmu-esp32` and `src/homemy_pmu_service` implement it except the recorder services 0x04–0x07, tested only on a PC and against the simulated PMU. If ISO-TP proves unsuitable for the update, the same bulk services can run over the service UART J21 (decision 2026-12-18). Without any PMU traffic the PMU remains in its safe state: motion locked.
+The contract is proposed; `firmware/pmu-esp32` and `src/homemy_pmu_service` implement it, tested only on a PC, against the simulated PMU and in the ESP32 emulator. If ISO-TP proves unsuitable for the update, the same bulk services can run over the service UART J21 (decision 2026-12-18). Without any PMU traffic the PMU remains in its safe state: motion locked.
 
 ## Open Items
 

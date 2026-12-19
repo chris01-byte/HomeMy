@@ -25,7 +25,7 @@ cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
 
-Stand: sechs Testprogramme, 469 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Stand: sechs Testprogramme, 480 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Nachgebildete PMU (Linux oder macOS):
 
@@ -82,7 +82,7 @@ RAM: Der Datenschreiber braucht 52,8 KB für seine beiden Ringpuffer; `pmu_app_t
 1. Kern ohne Antriebe: Einstellungen und Parameterzugriff, Nachrichten, Lebenszeichen, Ereignisse und Protokoll, Messwerte, Schwellen in Stufen, Selbsthaltung, Herunterfahren, LED-Zustand (erledigt, nur am PC geprüft).
 2. Freigabe der Antriebe: Ablauf nach FW-61 bis FW-66, Sperrgründe, geplanter und sofortiger Stopp, Ruhestromprüfung, Chopper-Bereitmeldung, Not-Halt-Schleife, Zusammenspiel in einem Takt (erledigt, nur am PC geprüft).
 3. Laden und Ladezustand: Ladeerkennung, Prüfung des Hall-Sensors, Ladezustand durch Mitzählen, Messung der Kapazität, Zählerstand im Flash (erledigt, nur am PC geprüft).
-4. Firmware-Update über CAN: ISO-TP, Übertragung mit Prüfsumme, Neustart, Bestätigung und Rücknahme; dazu Lesen von Parametertabelle und Ereignisprotokoll (erledigt, nur am PC geprüft). Offen: Auslesen der Aufzeichnungen (0x04–0x07).
+4. Firmware-Update über CAN: ISO-TP, Übertragung mit Prüfsumme, Neustart, Bestätigung und Rücknahme; dazu Lesen von Parametertabelle und Ereignisprotokoll (erledigt, nur am PC geprüft). Auslesen der Aufzeichnungen und des Verlaufs (0x04–0x07) ergänzt.
 5. Anbindung an ESP-IDF und die Platine: gebaut und im Emulator geprüft (2026-12-19); Prüfstand offen.
 
 Nachgebildete PMU, Linux-Dienst und Service-Seite sind vorgezogen (2026-12-19), damit Einstellungen und Abläufe ohne Platine ausprobiert werden können.
