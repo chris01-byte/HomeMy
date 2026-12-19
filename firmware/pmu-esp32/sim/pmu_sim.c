@@ -1,0 +1,290 @@
+/*
+ * Simulated PMU: the real firmware core (pmu_core) with a model of the A3 board, running in real time on Linux.
+ *
+ *   pmu_sim [--port 47010] [--peer-port 47011] [--state DIR]
+ *
+ * CAN frames travel as UDP datagrams on 127.0.0.1: the simulator receives on --port and sends to --peer-port.
+ * Datagram: u16 id (little endian), u8 dlc, 8 data bytes.
+ * Simulation control: UDP text commands on --port + 2, for example "battery 32.5", "permit 0", "button",
+ * "temp 75", "chopper 0", "stuck 1", "current 15", "fault motion_flt 1", "status".
+ * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
+ * trend and recordings survive a restart of the simulator. Nothing here touches real hardware.
+ */
+#define _POSIX_C_SOURCE 200809L
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <math.h>
+#include <netinet/in.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "pmu/app.h"
+
+#define LOG_CAP 2048u
+#define TREND_CAP 32768u
+#define REC_SLOTS 16u
+#define REC_SLOT_SIZE 65536u
+#define FW_VERSION 0x000100u          /* 0.1.0, simulation */
+
+/* ---- board model ------------------------------------------------------------------------------------------ */
+typedef struct {
+    double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank;
+    bool armed, prev_reset, permit, chopper_works, switch_stuck;
+    bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
+    uint32_t bus_up_ms, button_until;
+    bool powered;
+} board_t;
+
+static board_t B = {.batt_v = 40.0, .load_a = 3.0, .temp_main = 32, .temp_motion = 33, .temp_bank = 28,
+                    .permit = true, .chopper_works = true, .powered = true};
+
+static int32_t ntc_adc(double t_c)
+{
+    double r = 10000.0 * exp(3380.0 * (1.0 / (t_c + 273.15) - 1.0 / 298.15));
+    return (int32_t)lround(3300.0 * r / (r + 10000.0));
+}
+
+static void board_step(const pmu_pins_t *o, uint32_t dt)
+{
+    bool clear_ok = B.permit && !B.motion_flt && !B.motion_temp_flt && !B.chop_fault && o->main_hold;
+    if (!clear_ok) B.armed = false;
+    if (o->motion_reset && !B.prev_reset && clear_ok) B.armed = true;
+    B.prev_reset = o->motion_reset;
+    bool gate = (o->motion_request && B.armed) || B.switch_stuck;
+    if (gate) B.bus_v += (B.batt_v - B.bus_v) * fmin(1.0, dt / 15.0);
+    else B.bus_v -= fmin(B.bus_v, 0.02 * dt);
+    B.bus_up_ms = B.bus_v > 20.0 ? B.bus_up_ms + dt : 0;
+}
+
+static pmu_raw_t board_raw(uint32_t now)
+{
+    bool ready = B.chopper_works && B.bus_up_ms >= 50;
+    double motion_a = B.bus_v > 20.0 ? B.motion_a : 0.0;
+    double sag = (B.load_a + motion_a) * 0.08;                     /* 80 mOhm source resistance */
+    pmu_raw_t r = {.ina_mv = (int32_t)lround((B.batt_v - sag) * 1000), .ina_ma = (int32_t)lround((B.load_a + motion_a) * 1000),
+                   .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = (int32_t)lround((B.batt_v - sag) * 1000 / 23.0),
+                   .adc_motion_mv = (int32_t)lround(fmin(B.bus_v, B.batt_v - sag) * 1000 / 23.0),
+                   .adc_imon_mv = (int32_t)lround(motion_a * 10.465), .adc_hall_mv = 1650,
+                   .adc_th20_mv = ntc_adc(B.temp_main), .adc_th21_mv = ntc_adc(B.temp_motion), .adc_j15_mv = ntc_adc(B.temp_bank),
+                   .inputs = PMU_IN_IDLE};
+    if (B.armed) r.inputs |= PMU_IN_MOTION_ARMED;
+    if (!B.permit) r.inputs &= (uint16_t)~PMU_IN_PERMIT;
+    if (ready) r.inputs &= (uint16_t)~PMU_IN_CHOP_READY_N;
+    if (B.motion_flt) r.inputs &= (uint16_t)~PMU_IN_MOTION_FLT_N;
+    if (B.motion_temp_flt) r.inputs &= (uint16_t)~PMU_IN_MOTION_TEMP_FLT_N;
+    if (B.chop_fault) r.inputs &= (uint16_t)~PMU_IN_CHOP_FAULT_N;
+    if (B.main_fault) r.inputs &= (uint16_t)~PMU_IN_MAIN_FAULT_N;
+    if (B.pc_efuse_fault) r.inputs &= (uint16_t)~PMU_IN_PC_EFUSE_FAULT_N;
+    if (B.chop_active) r.inputs &= (uint16_t)~PMU_IN_CHOP_ACTIVE_N;
+    if ((int32_t)(B.button_until - now) > 0) r.inputs &= (uint16_t)~PMU_IN_BUTTON_INT_N;
+    return r;
+}
+
+/* ---- flash emulation in files ----------------------------------------------------------------------------- */
+static char state_dir[512];
+
+static int open_file(const char *name, size_t size)
+{
+    char path[640];
+    snprintf(path, sizeof path, "%s/%s", state_dir, name);
+    int fd = open(path, O_RDWR | O_CREAT, 0600);
+    if (fd < 0) { perror(path); exit(1); }
+    struct stat st;
+    fstat(fd, &st);
+    if ((size_t)st.st_size < size) {               /* new file: erased flash reads 0xFF */
+        uint8_t ff[4096];
+        memset(ff, 0xFF, sizeof ff);
+        for (size_t off = (size_t)st.st_size; off < size; off += sizeof ff)
+            if (pwrite(fd, ff, size - off < sizeof ff ? size - off : sizeof ff, (off_t)off) < 0) exit(1);
+    }
+    return fd;
+}
+
+static int fd_params, fd_log, fd_trend, fd_rec;
+
+static bool p_load(void *c, uint8_t *buf, size_t cap, size_t *len)
+{
+    (void)c;
+    uint8_t hdr[4];
+    if (pread(fd_params, hdr, 4, 0) != 4) return false;
+    uint32_t n = (uint32_t)hdr[0] | (uint32_t)hdr[1] << 8 | (uint32_t)hdr[2] << 16 | (uint32_t)hdr[3] << 24;
+    if (n == 0 || n > cap) return false;
+    if (pread(fd_params, buf, n, 4) != (ssize_t)n) return false;
+    *len = n;
+    return true;
+}
+static bool p_save(void *c, const uint8_t *buf, size_t len)
+{
+    (void)c;
+    uint8_t hdr[4] = {(uint8_t)len, (uint8_t)(len >> 8), 0, 0};
+    return pwrite(fd_params, buf, len, 4) == (ssize_t)len && pwrite(fd_params, hdr, 4, 0) == 4;
+}
+static bool l_w(void *c, uint32_t s, const uint8_t e[32]) { return pwrite(*(int *)c, e, 32, (off_t)s * 32) == 32; }
+static bool l_r(void *c, uint32_t s, uint8_t e[32]) { return pread(*(int *)c, e, 32, (off_t)s * 32) == 32; }
+static bool r_erase(void *c, uint16_t s)
+{
+    (void)c;
+    uint8_t ff[4096];
+    memset(ff, 0xFF, sizeof ff);
+    for (uint32_t o = 0; o < REC_SLOT_SIZE; o += sizeof ff)
+        if (pwrite(fd_rec, ff, sizeof ff, (off_t)s * REC_SLOT_SIZE + o) != (ssize_t)sizeof ff) return false;
+    return true;
+}
+static bool r_write(void *c, uint16_t s, uint32_t o, const uint8_t *d, uint32_t n)
+{ (void)c; return pwrite(fd_rec, d, n, (off_t)s * REC_SLOT_SIZE + o) == (ssize_t)n; }
+static bool r_read(void *c, uint16_t s, uint32_t o, uint8_t *d, uint32_t n)
+{ (void)c; return pread(fd_rec, d, n, (off_t)s * REC_SLOT_SIZE + o) == (ssize_t)n; }
+
+/* ---- UDP ---------------------------------------------------------------------------------------------------- */
+static int sock_can, sock_ctl;
+static struct sockaddr_in peer;
+
+static void can_send(void *ctx, uint16_t id, const uint8_t d[8])
+{
+    (void)ctx;
+    uint8_t m[11] = {(uint8_t)id, (uint8_t)(id >> 8), 8};
+    memcpy(m + 3, d, 8);
+    sendto(sock_can, m, sizeof m, 0, (struct sockaddr *)&peer, sizeof peer);
+}
+
+static int udp_bind(int port)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    if (s < 0 || bind(s, (struct sockaddr *)&a, sizeof a) < 0) { perror("bind"); exit(1); }
+    fcntl(s, F_SETFL, O_NONBLOCK);
+    return s;
+}
+
+static uint32_t now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
+}
+
+static pmu_app_t APP;                                   /* static: contains the 53 KB recorder */
+static volatile sig_atomic_t stop;
+static void on_signal(int s) { (void)s; stop = 1; }
+
+static void power_on(uint32_t t)
+{
+    pmu_app_init(&APP, (pmu_param_storage_t){p_load, p_save, NULL}, (pmu_log_storage_t){LOG_CAP, l_w, l_r, &fd_log},
+                 (pmu_log_storage_t){TREND_CAP, l_w, l_r, &fd_trend}, can_send, NULL, FW_VERSION, t);
+    B.powered = true;
+    B.armed = false;
+    printf("PMU an (Simulation)\n");
+    fflush(stdout);
+}
+
+static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, socklen_t fl)
+{
+    char key[32] = {0}, arg2[32] = {0};
+    double v = 0;
+    int n = sscanf(cmd, "%31s %lf", key, &v);
+    char reply[256] = "ok";
+    if (!strcmp(key, "battery") && n == 2) B.batt_v = v;
+    else if (!strcmp(key, "load") && n == 2) B.load_a = v;
+    else if (!strcmp(key, "current") && n == 2) B.motion_a = v;
+    else if (!strcmp(key, "temp") && n == 2) B.temp_main = B.temp_motion = v;
+    else if (!strcmp(key, "temp_bank") && n == 2) B.temp_bank = v;
+    else if (!strcmp(key, "permit") && n == 2) B.permit = v != 0;
+    else if (!strcmp(key, "chopper") && n == 2) B.chopper_works = v != 0;
+    else if (!strcmp(key, "stuck") && n == 2) B.switch_stuck = v != 0;
+    else if (!strcmp(key, "chop_active") && n == 2) B.chop_active = v != 0;
+    else if (!strcmp(key, "button")) {
+        if (!B.powered) power_on(t);
+        else B.button_until = t + 150;
+    } else if (!strcmp(key, "fault") && sscanf(cmd, "%31s %31s %lf", key, arg2, &v) == 3) {
+        bool on = v != 0;
+        if (!strcmp(arg2, "motion_flt")) B.motion_flt = on;
+        else if (!strcmp(arg2, "motion_temp_flt")) B.motion_temp_flt = on;
+        else if (!strcmp(arg2, "chop_fault")) B.chop_fault = on;
+        else if (!strcmp(arg2, "main_fault")) B.main_fault = on;
+        else if (!strcmp(arg2, "pc_efuse")) B.pc_efuse_fault = on;
+        else snprintf(reply, sizeof reply, "unbekannter Fehler %s", arg2);
+    } else if (!strcmp(key, "status")) {
+        snprintf(reply, sizeof reply,
+                 "{\"powered\":%s,\"battery\":%.2f,\"load\":%.2f,\"current\":%.2f,\"temp\":%.1f,\"temp_bank\":%.1f,"
+                 "\"permit\":%s,\"chopper\":%s,\"stuck\":%s,\"bus\":%.2f}",
+                 B.powered ? "true" : "false", B.batt_v, B.load_a, B.motion_a, B.temp_main, B.temp_bank,
+                 B.permit ? "true" : "false", B.chopper_works ? "true" : "false", B.switch_stuck ? "true" : "false", B.bus_v);
+    } else snprintf(reply, sizeof reply, "unbekannter Befehl");
+    sendto(sock_ctl, reply, strlen(reply), 0, (struct sockaddr *)from, fl);
+}
+
+int main(int argc, char **argv)
+{
+    int port = 47010, peer_port = 47011;
+    const char *home = getenv("HOME");
+    snprintf(state_dir, sizeof state_dir, "%s/.local/state/homemy-pmu-sim", home ? home : ".");
+    for (int i = 1; i + 1 < argc; i += 2) {
+        if (!strcmp(argv[i], "--port")) port = atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--peer-port")) peer_port = atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--state")) snprintf(state_dir, sizeof state_dir, "%s", argv[i + 1]);
+    }
+    char mk[600];
+    snprintf(mk, sizeof mk, "%s", state_dir);
+    for (char *p = mk + 1; *p; p++) if (*p == '/') { *p = 0; mkdir(mk, 0700); *p = '/'; }
+    mkdir(mk, 0700);
+    fd_params = open_file("params.bin", 4096);
+    fd_log = open_file("eventlog.bin", LOG_CAP * 32u);
+    fd_trend = open_file("trend.bin", TREND_CAP * 32u);
+    fd_rec = open_file("recordings.bin", REC_SLOTS * REC_SLOT_SIZE);
+    const pmu_rec_storage_t rec = {REC_SLOTS, REC_SLOT_SIZE, r_erase, r_write, r_read, NULL};
+
+    sock_can = udp_bind(port);
+    sock_ctl = udp_bind(port + 2);
+    peer = (struct sockaddr_in){.sin_family = AF_INET, .sin_port = htons((uint16_t)peer_port),
+                                .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    signal(SIGINT, on_signal);
+    signal(SIGTERM, on_signal);
+    printf("PMU-Simulation: CAN über UDP %d -> %d, Steuerung %d, Zustand in %s\n", port, peer_port, port + 2, state_dir);
+    uint32_t t = now_ms(), next = t;
+    power_on(t);
+    pmu_pins_t pins = {0};
+    while (!stop) {
+        t = now_ms();
+        if ((int32_t)(t - next) < 0) {
+            struct timespec d = {0, (long)(next - t) * 1000000L};
+            nanosleep(&d, NULL);
+            continue;
+        }
+        next += 10;
+        uint8_t m[64];
+        struct sockaddr_in from;
+        socklen_t fl = sizeof from;
+        ssize_t n;
+        while ((n = recvfrom(sock_can, m, sizeof m, 0, NULL, NULL)) == 11)
+            if (B.powered) pmu_app_can_rx(&APP, (uint16_t)(m[0] | m[1] << 8), m[2], m + 3, t);
+        char cmd[128];
+        while ((n = recvfrom(sock_ctl, cmd, sizeof cmd - 1, 0, (struct sockaddr *)&from, &fl)) > 0) {
+            cmd[n] = 0;
+            control(cmd, t, &from, fl);
+        }
+        if (!B.powered) { pins = (pmu_pins_t){0}; board_step(&pins, 10); continue; }
+        pmu_raw_t raw = board_raw(t);
+        pmu_app_step(&APP, &raw, t, &pins);
+        board_step(&pins, 10);
+        if (pins.rec_pending) {
+            int slot = pmu_app_rec_flush(&APP, &rec, t);
+            printf("Aufzeichnung gespeichert: Platz %d\n", slot);
+            fflush(stdout);
+        }
+        if (pins.restart_requested) { printf("Neustart der PMU\n"); power_on(t); }
+        if (!pins.main_hold) {
+            B.powered = false;
+            printf("PMU aus (Selbsthaltung gelöst). \"button\" schaltet wieder ein.\n");
+            fflush(stdout);
+        }
+    }
+    printf("Simulation beendet\n");
+    return 0;
+}

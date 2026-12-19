@@ -138,6 +138,10 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
         uint8_t r[8];
         pmu_param_service_handle(&a->psvc, &a->params, d, pmu_mo_locked(&a->mo), r);
         send(a, PMU_ID_PARAM_REPLY, r);
+        if (r[1] == PMU_PS_OK && d[0] >> 4 == PMU_POP_SAVE_ALL)            /* FW-02, events table 0x0702 */
+            pmu_ev_log(&a->ev, PMU_EV_PARAM_SAVED, (int32_t)a->params.revision, now);
+        else if (r[1] == PMU_PS_OK && d[0] >> 4 == PMU_POP_RESTORE_START)  /* events table 0x0704 */
+            pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, 0, now);
         break;
     }
     default: break;                              /* own frames, ISO-TP (not yet), reserved */

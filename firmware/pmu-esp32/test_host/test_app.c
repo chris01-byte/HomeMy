@@ -281,6 +281,10 @@ static void test_param_over_can(void)
     tx(PMU_ID_PARAM_REQUEST, s);
     run_ms(200);
     CHECK(!(status()[6] & 0x80) && W.flash[0] == 'P');
+    CHECK(saw(&W.bus, PMU_EV_PARAM_SAVED) && !saw(&W.bus, PMU_EV_PARAM_DEFAULTS_RESTORED));
+    uint8_t rs[8] = {PMU_POP_RESTORE_START << 4 | 3, 0, 0, 0, 0, 0, 0, 0};
+    tx(PMU_ID_PARAM_REQUEST, rs);
+    CHECK(saw(&W.bus, PMU_EV_PARAM_DEFAULTS_RESTORED) && W.bus.last[PMU_ID_PARAM_REPLY - 0x300][1] == PMU_PS_OK);
     uint8_t bad[8] = {1, 2, 3, 4, 0, 0, 0, 0};
     pmu_app_can_rx(&W.app, PMU_ID_COMMAND, 4, bad, W.t);       /* wrong length: ignored and counted */
     CHECK(W.app.can_errors == 1);
