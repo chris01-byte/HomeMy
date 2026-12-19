@@ -192,7 +192,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Not-Halt als Ursache erkennen (FW-72): ab A3 über IO47 (E13); A2 sieht nur das gelöschte Latch.
 - Ab A3 meldet U5 nach dem Einschalten rund 0,25 s Unterspannung (Filter, E2d). Motion frühestens 0,5 s nach dem Start der 3,3-V-Versorgung freigeben.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
-- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
+- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
 - Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
 

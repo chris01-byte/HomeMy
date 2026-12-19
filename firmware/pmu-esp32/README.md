@@ -56,7 +56,7 @@ Emulator (Espressif QEMU, ohne ADC, CAN und LED): `idf.py -B build/qemu -DPMU_QE
 
 ## Auf die Platine
 
-Noch nicht geschehen. Erstes Aufspielen nur in der Werkstatt über J21 (UART0, IO43/IO44, Boot über `ESP_BOOT_N`), Roboter aus, ESP32 über externe 5 V an J11 versorgt (FW-81). Danach nach `../../hardware/power-management-unit/verification-plan.md` zuerst ohne Akku und ohne Motoren: Pegel der Ausgänge, INA228 und ADC gegen Messgerät, CAN mit dem Linux-PC, LED-Muster, Selbsthaltung über `PMU_RESTART`. Antriebe erst mit Freigabe einer anwesenden Person (AGENTS.md).
+Noch nicht geschehen. Schritt für Schritt: `../../hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Kurz: erstes Aufspielen nur in der Werkstatt über J21 (UART0, IO43/IO44, Boot über `ESP_BOOT_N`), Roboter aus, ESP32 über externe 5 V an J11 versorgt (FW-81). Danach nach `../../hardware/power-management-unit/verification-plan.md` zuerst ohne Akku und ohne Motoren: Pegel der Ausgänge, INA228 und ADC gegen Messgerät, CAN mit dem Linux-PC, LED-Muster, Selbsthaltung über `PMU_RESTART`. Antriebe erst mit Freigabe einer anwesenden Person (AGENTS.md).
 
 Annahmen, die am Prüfstand zu bestätigen sind: LED-Streifen WS2812B oder SK6812 mit drei Farben (GRB); Pegel und Zeiten der Eingänge wie im Stromlaufplan; Startzeit (der Kern durchsucht beim Start Ereignisprotokoll und Verlauf, im Emulator rund 5 s, auf der Platine deutlich weniger, `ESP_MAIN_HOLD` ist vorher schon gesetzt); Flash-Löschungen halten den Takt kurz an (Sektor rund 45 ms), Aufzeichnungen und Updates werden deshalb Sektor für Sektor gelöscht.
 

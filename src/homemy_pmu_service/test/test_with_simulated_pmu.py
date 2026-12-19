@@ -8,6 +8,7 @@ import json
 import random
 import socket
 import struct
+import sys
 import subprocess
 import threading
 import time
@@ -277,3 +278,33 @@ def test_update_without_confirmation_rolls_back(world):
     assert c.call("/api/update")[1]["firmware_version"] == "0.1.0"
     rolled = [e for e in c.state()["events"] if e["name"] == "UPDATE_ROLLED_BACK"]
     assert rolled and rolled[0]["value"] == 0x000300
+
+
+def test_update_command_line(tmp_path):
+    """The bench tool: 'update' with and without confirmation, against its own simulated PMU."""
+    if not SIM.is_file():
+        pytest.skip("simulator not built")
+    base = free_udp_ports(3)
+    sim = subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        bridge = PmuBridge(UdpTransport(base, base + 1), linux_state="READY").start()
+        time.sleep(0.5)
+        assert bridge.param("SAVE_ALL")["status"] == 0                   # a commissioned PMU has a parameter set
+        bridge.stop()
+        image = tmp_path / "pmu.bin"
+        image.write_bytes(fake_image("0.4.0"))
+        cmd = [sys.executable, "-m", "homemy_pmu_service", "update", "--sim", "--sim-port", str(base),
+               "--local-port", str(base + 1), "--file", str(image)]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=Path(__file__).resolve().parents[1])
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "Version 0.4.0 läuft und ist bestätigt" in r.stdout
+        image.write_bytes(fake_image("0.5.0"))
+        r = subprocess.run(cmd + ["--no-confirm"], capture_output=True, text=True, timeout=120,
+                           cwd=Path(__file__).resolve().parents[1])
+        assert r.returncode == 0 and "nicht bestätigt" in r.stdout, r.stdout + r.stderr
+        r = subprocess.run(cmd[:-2] + ["--file", str(tmp_path / "fehlt.bin")], capture_output=True, text=True)
+        assert r.returncode != 0
+    finally:
+        sim.terminate()
+        sim.wait(5)

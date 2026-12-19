@@ -54,6 +54,12 @@ ssh -L 8080:127.0.0.1:8080 benutzer@linux-pc
 
 So geht das Passwort verschlüsselt über das Netz und die Seite ist im Heimnetz nicht offen erreichbar.
 
+Update über die Kommandozeile (der Dienst muss dafür beendet sein, nur ein Programm spricht mit der PMU); `--no-confirm` lässt die neue Firmware unbestätigt, damit die PMU nach der Frist zur vorherigen zurückkehrt (Prüfstand, Schritt B17):
+
+```bash
+python3 -m homemy_pmu_service update --can can0 --file pmu_esp32.bin
+```
+
 **Wirkung auf echte Hardware:** Über die Seite lassen sich die Antriebe freigeben und Schutzgrenzen ändern. Am echten Roboter nur mit einer anwesenden Person, die den Roboter beobachtet (AGENTS.md). Ohne Angabe meldet der Dienst auf dem echten Bus den Linux-Zustand „Selbsttest“; damit bleiben die Antriebe gesperrt, bis die Robotersoftware „bereit“ meldet (`--linux-state` nur für beaufsichtigte Tests). Den Linux-Zustand von der Seite aus setzen geht nur in der Simulation.
 
 **Rückfallweg:** Dienst beenden. Ohne Lebenszeichen sperrt die PMU die Antriebe nach 500 ms (die Hardware spätestens nach 1,36 bis 1,84 s). Die gespeicherten Einstellungen bleiben unverändert; nicht gespeicherte Änderungen gelten nur bis zum nächsten Ausschalten der PMU.
@@ -69,7 +75,7 @@ cd src/homemy_pmu_service
 python3 -m pytest -q test
 ```
 
-Stand: 14 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
+Stand: 15 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
 
 ## Grenzen
 

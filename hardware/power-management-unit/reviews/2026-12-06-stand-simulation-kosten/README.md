@@ -82,7 +82,7 @@ Alle Änderungen kommen in eine einzige KiCad-Revision, weil jede Änderung eine
 
 | Aufgabe | Befund |
 |---|---|
-| Werkstatt-Anleitung für das erste Aufspielen der ESP32-Firmware schreiben (Rückfallweg zu E12) | GP-21 |
+| Werkstatt-Anleitung für das erste Aufspielen der ESP32-Firmware schreiben (Rückfallweg zu E12) – Entwurf 2026-12-19: `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`, noch nicht durchgeführt | GP-21 |
 | Engstellen- und Querschnittsprüfung für A2 als Skript ergänzen | GP-22 |
 | Press-fit-Bohrtabelle, Ausrichtung der M5-Klemmen und Bohrklassen für A2 erzeugen | GP-24 |
 | Chopper-Simulation ausbauen (braucht Angabe A5) | [SIMULATION.md](SIMULATION.md) |

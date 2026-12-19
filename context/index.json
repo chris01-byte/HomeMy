@@ -189,6 +189,12 @@
       "files": [
         "contracts/hardware/pmu-update.md"
       ]
+    },
+    "pmu-bench": {
+      "when": "PMU bench bring-up: first firmware flash over J21, motorless tests with lab supplies, test record",
+      "files": [
+        "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md"
+      ]
     }
   }
 }
