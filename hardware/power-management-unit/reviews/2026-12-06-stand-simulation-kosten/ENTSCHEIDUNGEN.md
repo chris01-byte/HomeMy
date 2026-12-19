@@ -527,3 +527,13 @@ Die Architektur (Zugriff vom Mac über den Linux-PC, Service-Seite im Browser, U
 
 Der Projektinhaber bestätigt die festen Grenzen aller Einstellungen in `../../../../contracts/hardware/pmu-parameters.yaml` (zum Beispiel Überspannungsstopp höchstens 45,5 V, Akkustrom-Stopp höchstens 56 A, Ruhestrom höchstens 13 A, Temperatur „Herunterfahren“ höchstens 86 °C, Unterspannungsstufen mindestens 31,0 V, Lebenszeichen veraltet nach höchstens 1,0 s). Über die Service-Seite lassen sich Werte nur innerhalb dieser Grenzen ändern; eine Änderung der Grenzen selbst ist eine Änderung des Vertrags.
 
+## Nachtrag 2026-12-19: Chopper-Bereitmeldung (FW-74) und Versorgung der Chopper-Steuerung
+
+**Ausgangslage:** Die Chopper-Steuerung (U30, 10 V) wird aus dem Motion-Bus versorgt. Bei gesperrten Antrieben ist sie stromlos und meldet „nicht bereit“. Die Anforderung „Motion nur freigeben, wenn der Chopper bereit meldet“ war deshalb so nicht erfüllbar. In der Hardware gibt es keinen Kreis: Die Freigabe-Speicherstufe prüft nur `CHOP_FAULT_N`, und diese Leitung steht bei stromloser Steuerung auf „kein Fehler“ (Netzliste A3). Die Versorgung aus dem Motion-Bus hat den Vorteil, dass der Chopper auch bei geschlossenem Gate arbeitet, sobald Motoren als Generator Spannung auf den Bus bringen.
+
+**Entscheidung des Projektinhabers:** Die Platine A3 bleibt unverändert. FW-74 gilt in der Fassung vom 2026-12-19: Die PMU meldet die Antriebe erst als freigegeben, wenn die Bereitmeldung innerhalb `chop_ready_wait_ms` nach dem Hochlaufen des Busses da ist; sonst schließt sie das Gate sofort, bevor sich etwas bewegt. Wegfall im Betrieb wie E13.
+
+**Für Rev B vorgemerkt:** Die Chopper-Steuerung zusätzlich über eine Diode aus dem Systembus versorgen, damit sie vor dem Öffnen des Gates geprüft werden kann.
+
+**Restrisiko:** Während eines geplanten Stopps nach Wegfall der Meldung (bis `arms_park_max_ms`) arbeitet kein Chopper; Schutz bleibt der sofortige Stopp über `ov_no_chopper_stop_mv` und der Überspannungsschutz des Hauptschalters.
+
