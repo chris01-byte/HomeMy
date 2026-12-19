@@ -1,6 +1,6 @@
 # System Lifecycle Contract
 
-Status: accepted architecture; implementation pending.  
+Status: accepted architecture; first implementation `src/homemy_boot_manager` (`lifecycle-manager.md`, simulation only).  
 Owner: HomeMy platform.
 
 ## Scope

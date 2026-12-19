@@ -10,7 +10,7 @@ Contracts define boundaries before package code is accepted. They are the compat
 - [STL-27L LiDAR commissioning](hardware/lidar-commissioning.md): sensor-only startup, new mount validation, scan normalization, and L0-L6 evidence.
 - [Obstacle protection](hardware/obstacle-protection.md): STL-27L primary 2D coverage, local OAK 4D depth complement, fail-closed behavior, and O0-O5 evidence without external AI.
 - [Navigation geometry and safety commissioning](hardware/navigation-commissioning.md): HomeMy footprint, movement gate, and N0-N5 navigation evidence without VL53.
-- [PMU CAN interface](hardware/pmu-can-interface.md) (proposed): Linux–PMU messages, parameters ([table](hardware/pmu-parameters.yaml)), events ([codes](hardware/pmu-events.yaml)), firmware update over CAN; [data recorder](hardware/pmu-recorder.md), [charging and state of charge](hardware/pmu-battery.md), [firmware update](hardware/pmu-update.md); Linux side: [PMU service and ROS 2 interface](ros/pmu-linux.md).
+- [PMU CAN interface](hardware/pmu-can-interface.md) (proposed): Linux–PMU messages, parameters ([table](hardware/pmu-parameters.yaml)), events ([codes](hardware/pmu-events.yaml)), firmware update over CAN; [data recorder](hardware/pmu-recorder.md), [charging and state of charge](hardware/pmu-battery.md), [firmware update](hardware/pmu-update.md); Linux side: [PMU service and ROS 2 interface](ros/pmu-linux.md), [lifecycle manager](ros/lifecycle-manager.md).
 - [External AI health](api/ai-server-health.md): bounded remote health checks, READY_LIMITED behavior, and customer-visible AI outage handling.
 
 ## Contract Areas

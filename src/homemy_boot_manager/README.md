@@ -1,0 +1,48 @@
+# homemy_boot_manager – Lebenszyklus-Manager
+
+Stand 2026-12-19: **Entwurf, nur gegen die nachgebildete PMU getestet.** ROS 2 Jazzy.
+
+Entscheidet als einzige Stelle, in welchem Zustand der Roboter ist: startet, Selbsttest, bereit, eingeschränkt bereit, in Betrieb, Fehler, fährt herunter (`contracts/ros/system-lifecycle.md`). Die PMU zeigt den Zustand mit dem LED-Streifen und lässt Antriebe nur in „bereit“, „eingeschränkt bereit“ und „in Betrieb“ zu.
+
+| | |
+|---|---|
+| Verantwortlich | Projektinhaber |
+| Vertrag | `contracts/ros/lifecycle-manager.md` |
+| Simulation | nachgebildete PMU mit Dienst und `pmu_bridge` (Kettentest) |
+| Wirkung auf echte Hardware | meldet „bereit“ und „in Betrieb“ an die PMU und schaltet den Rechner beim Herunterfahren aus. Er gibt nie selbst Antriebe frei. |
+
+**Wie er entscheidet:** Pflichtprüfungen sind die PMU (ihre eigene Fehlermeldung, nicht die LED-Farbe) und die Namen in `mandatory_diagnostics` aus `/diagnostics`. Erst wenn alle 2 s lang stimmen, wird der Roboter „bereit“; fehlt eine freiwillige Prüfung (`optional_diagnostics`, z. B. der Fernrechner), „eingeschränkt bereit“. Fällt eine Pflichtprüfung aus, „Fehler“; ein laufender Auftrag wird abgebrochen und nicht von selbst fortgesetzt. Nach dem Beheben geht es immer erst wieder durch den Selbsttest.
+
+**Herunterfahren** (Taster, PMU-Bitte oder `/homemy/shutdown`): Zustand „fährt herunter“, keine neuen Aufträge, Antriebe geordnet stoppen, warten bis gesperrt (höchstens 20 s), dann `systemctl poweroff`. Am Ende meldet der Rechner der PMU „Linux ist aus“.
+
+**Fehlerprotokoll:** Jeder Fehler bekommt Code (E-SYS-001, E-SYS-002, E-SAFE-002, E-PWR-xxxx), Schwere, Teil, Text, empfohlene Handlung, Zeit und Version; auf `/homemy/faults` und in `/var/lib/homemy/faults.jsonl`.
+
+## Bauen und starten
+
+```bash
+source /opt/ros/jazzy/setup.bash
+```
+
+```bash
+colcon build --base-paths src/homemy_boot_manager src/homemy_pmu_bridge
+```
+
+```bash
+ros2 run homemy_boot_manager boot_manager --ros-args -p fault_log_path:=/var/lib/homemy/faults.jsonl
+```
+
+`pmu_bridge` dazu mit `take_over_shutdown:=true` und ohne `fixed_lifecycle_state` starten (Vorlagen: `deployment/systemd`).
+
+## Tests
+
+```bash
+cd src/homemy_boot_manager && python3 -m pytest -q test
+```
+
+Stand: 8 Tests, 0 Fehler. `test_core.py` prüft alle Übergänge mit einer nachgebildeten Uhr, ohne ROS. `test_chain.py` startet nachgebildete PMU, PMU-Dienst, `pmu_bridge` und den Manager: neue PMU besteht den Selbsttest nicht, Inbetriebnahme, Rückkehr über den Selbsttest zu „bereit“ ohne freigegebene Antriebe, „in Betrieb“, Tastendruck → Herunterfahren.
+
+## Grenzen
+
+- Außer der PMU gibt es noch keine Pflichtdienste; die Liste wird mit jedem neuen Teil (Fahrwerk, LiDAR, Hinderniserkennung) ergänzt.
+- Eine Auftragssteuerung, die `/homemy/operation` nutzt und auf „zur Ladestation“ reagiert, fehlt noch.
+- Nicht auf einem Roboter-Rechner und nicht mit systemd geprüft.

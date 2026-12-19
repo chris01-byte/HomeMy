@@ -39,7 +39,7 @@ def test_status_decoding():
     d = bytes([7, 0x62, 3, 0b10]) + struct.pack("<H", inhibit) + bytes([0b1001_0110, 2])
     s = P.decode_status(d)
     assert s["pmu_state"] == 2 and s["led_state"] == 6 and s["motion_state"] == 3
-    assert s["requests"] == ["Antriebe abschalten"]
+    assert s["requests"] == ["Antriebe abschalten"] and s["request_codes"] == ["DRIVES_OFF"]
     assert s["inhibit"] == ["Not-Halt-Schleife offen", "Fehler aktiv"]
     assert (s["uv_stage"], s["temp_stage"], s["current_stage"]) == (2, 1, 1)
     assert s["unsaved"] and not s["ov_warning"] and s["active_events"] == 2

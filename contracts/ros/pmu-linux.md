@@ -10,7 +10,7 @@ Implemented in `src/homemy_pmu_service` (service, local interface, poweroff step
 |---|---|
 | `homemy-pmu.service` (`homemy_pmu_service`) | The only Linux program that sends to the PMU. Heartbeat, time, commands, parameters, update; service page; local interface for the robot software. Runs without ROS. |
 | `pmu_bridge` (`homemy_pmu_bridge`, ROS 2 Jazzy) | Forwards the lifecycle state and motion flags to the service; publishes battery state, PMU status, diagnostics and events; offers motion and shutdown services. |
-| lifecycle manager (planned `homemy_boot_manager`) | Decides the lifecycle state (`system-lifecycle.md`) and handles the PMU's requests. Does not exist yet. |
+| lifecycle manager (`homemy_boot_manager`) | Decides the lifecycle state and runs the controlled shutdown (`lifecycle-manager.md`). |
 | `homemy-pmu-poweroff.service` | Last step of a Linux poweroff: SHUTDOWN_REQUEST and POWEROFF_READY. Not on reboot. |
 
 ## Liveness Chain
@@ -51,7 +51,7 @@ Commands allowed here: MOTION_ENABLE, MOTION_STOP_PLANNED, MOTION_STOP_NOW, FAUL
 | `/homemy/lifecycle_state` (in) | `std_msgs/String` | BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN; at least 5 Hz |
 | `/homemy/motion_flags` (in) | `std_msgs/UInt8` | bit 0 no motion requested, bit 1 arms parked, bit 2 drives off |
 | `/pmu/battery` | `sensor_msgs/BatteryState`, 5 Hz | voltage, current (ROS sign: negative while discharging; charge minus discharge), percentage (NaN while the capacity is not learned), charging status, design capacity 17.5 Ah |
-| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING as German text), stages, last enable source |
+| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits` |
 | `/diagnostics` | `diagnostic_msgs/DiagnosticArray`, 1 Hz | the same as "homemy: PMU" |
 | `/pmu/events` | `diagnostic_msgs/DiagnosticStatus` | one per PMU event: name "PMU 0xCODE NAME", German text, value |
 | `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown` | `std_srvs/Trigger` | success and the PMU's answer as text, e.g. "abgelehnt: Einstellungssatz ungültig" |
@@ -60,7 +60,7 @@ Standard message types for now; dedicated `homemy_interfaces` messages replace t
 
 ## Shutdown and Restart
 
-- **PMU asks** (button, undervoltage stage 3, temperature, idle, motion switch defect): status request SHUTDOWN_PENDING. The lifecycle manager stops work, parks the arms (flag ARMS_PARKED), enters SHUTTING_DOWN and powers Linux off. Until it exists, the service does this with `--poweroff-on-request` (`systemctl poweroff` 10 s after the request), unless a client sent `shutdown_takeover`.
+- **PMU asks** (button, undervoltage stage 3, temperature, idle, motion switch defect): status request SHUTDOWN_PENDING. The lifecycle manager enters SHUTTING_DOWN, stops motion as planned, waits for LOCKED and powers Linux off (`lifecycle-manager.md`); `pmu_bridge` sends `shutdown_takeover`. Without the manager the service can do the poweroff itself (`--poweroff-on-request`, 10 s after the request).
 - **Linux powers off** (any reason): `homemy-pmu-poweroff.service` runs after the file systems are unmounted and sends SHUTDOWN_REQUEST and POWEROFF_READY; the PMU switches off `poweroff_after_ready_ms` (10 s) later.
 - **Linux reboots:** nothing is sent. The PMU sees the heartbeat missing (LED red, motion locked) and stays on; Linux returns well within `linux_lost_poweroff_min`.
 - **Linux hangs or crashed:** no heartbeat; after `linux_lost_poweroff_min` (start 10 min, 3–120) the PMU switches off by itself (LINUX_LOST_POWEROFF).

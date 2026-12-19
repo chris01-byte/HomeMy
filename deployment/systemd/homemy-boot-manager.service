@@ -1,0 +1,19 @@
+# Template, not installed or tested. Lifecycle manager (src/homemy_boot_manager, contracts/ros/lifecycle-manager.md).
+# Powers the computer off on a PMU request: needs deployment/polkit/50-homemy-pmu-poweroff.rules.
+[Unit]
+Description=HomeMy lifecycle manager (ROS 2)
+Wants=homemy-pmu-bridge.service
+After=homemy-pmu-bridge.service
+
+[Service]
+Type=simple
+User=homemy
+Group=homemy
+StateDirectory=homemy
+ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_boot_manager boot_manager --ros-args -p fault_log_path:=/var/lib/homemy/faults.jsonl'
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=homemy.target

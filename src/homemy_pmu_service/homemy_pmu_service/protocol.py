@@ -24,6 +24,9 @@ LIFECYCLE = ["UNKNOWN", "BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERA
 LIFECYCLE_DE = ["unbekannt", "startet", "Selbsttest", "bereit", "eingeschränkt bereit", "in Betrieb", "Fehler",
                 "fährt herunter"]
 PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update"]
+PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING"]
+MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED"]
+REQUEST_CODES = ["PARK_ARMS", "DRIVES_OFF", "GO_TO_DOCK", "SHUTDOWN_PENDING", "REDUCE_LOAD", "CHARGING"]
 MOTION_STATE_DE = ["gesperrt", "prüft Schalter", "gibt frei", "freigegeben", "stoppt geordnet"]
 HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8}
 REQUESTS_DE = ["Arme ablegen", "Antriebe abschalten", "zur Ladestation", "Herunterfahren angefordert",
@@ -90,7 +93,7 @@ def _bits(value, names):
 def decode_status(d):
     inhibit = _u16(d, 4)
     return {"counter": d[0], "pmu_state": d[1] & 15, "led_state": d[1] >> 4, "motion_state": d[2],
-            "requests": _bits(d[3], REQUESTS_DE), "inhibit_bits": [b for b in range(16) if inhibit & (1 << b)],
+            "requests": _bits(d[3], REQUESTS_DE), "request_codes": _bits(d[3], REQUEST_CODES), "inhibit_bits": [b for b in range(16) if inhibit & (1 << b)],
             "inhibit": _bits(inhibit, INHIBIT_DE), "uv_stage": d[6] & 3, "temp_stage": (d[6] >> 2) & 3,
             "current_stage": (d[6] >> 4) & 3, "ov_warning": bool(d[6] & 0x40), "unsaved": bool(d[6] & 0x80),
             "active_events": d[7]}

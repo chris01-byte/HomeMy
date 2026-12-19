@@ -201,6 +201,12 @@
       "files": [
         "contracts/ros/pmu-linux.md"
       ]
+    },
+    "lifecycle-manager": {
+      "when": "lifecycle manager: states, checks, fault records, controlled shutdown",
+      "files": [
+        "contracts/ros/lifecycle-manager.md"
+      ]
     }
   }
 }

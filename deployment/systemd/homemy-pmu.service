@@ -12,9 +12,9 @@ Group=homemy
 RuntimeDirectory=homemy
 RuntimeDirectoryMode=0750
 WorkingDirectory=/opt/homemy/src/homemy_pmu_service
-# Lifecycle state from the robot software (default with --can); poweroff on a PMU request until the lifecycle
-# manager exists (needs deployment/polkit/50-homemy-pmu-poweroff.rules).
-ExecStart=/usr/bin/python3 -m homemy_pmu_service --can can0 --http 127.0.0.1:8080 --password-file /etc/homemy/pmu-service.pw --poweroff-on-request
+# Lifecycle state from the robot software (default with --can). The lifecycle manager runs the shutdown; without it,
+# add --poweroff-on-request (needs deployment/polkit/50-homemy-pmu-poweroff.rules).
+ExecStart=/usr/bin/python3 -m homemy_pmu_service --can can0 --http 127.0.0.1:8080 --password-file /etc/homemy/pmu-service.pw
 Restart=always
 RestartSec=1
 NoNewPrivileges=yes

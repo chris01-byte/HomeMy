@@ -11,7 +11,7 @@ Verbindet die Robotersoftware mit dem PMU-Dienst `../homemy_pmu_service` über d
 | Simulation | nachgebildete PMU `firmware/pmu-esp32/sim` mit dem Dienst im Simulationsbetrieb |
 | Wirkung auf echte Hardware | kann über `/pmu/motion_enable` die Antriebe freigeben lassen; die PMU prüft alle Bedingungen selbst. Am Roboter nur mit einer anwesenden Person (AGENTS.md). |
 
-**Ein:** `/homemy/lifecycle_state` (Zustand des Roboters, mindestens 5-mal je Sekunde), `/homemy/motion_flags` (keine Bewegung, Arme abgelegt, Antriebe aus). Bleibt der Zustand 0,5 s aus, meldet der Knoten „Fehler“, und die PMU sperrt die Antriebe. Solange es den Lebenszyklus-Manager noch nicht gibt: Parameter `fixed_lifecycle_state` (Vorlage: `SELF_TEST`, Antriebe bleiben gesperrt).
+**Ein:** `/homemy/lifecycle_state` (Zustand des Roboters, mindestens 5-mal je Sekunde), `/homemy/motion_flags` (keine Bewegung, Arme abgelegt, Antriebe aus). Bleibt der Zustand 0,5 s aus, meldet der Knoten „Fehler“, und die PMU sperrt die Antriebe. Den Zustand liefert der Lebenszyklus-Manager `../homemy_boot_manager`; mit ihm läuft der Knoten mit `take_over_shutdown:=true`. Ohne Manager: Parameter `fixed_lifecycle_state:=SELF_TEST` (Antriebe bleiben gesperrt).
 
 **Aus:** `/pmu/battery` (Spannung, Strom, Ladezustand), `/pmu/status` und `/diagnostics` (Zustand, Sperrgründe, Bitten an Linux wie „zur Ladestation“), `/pmu/events` (jede Meldung der PMU). Dienste: `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown`; die Antwort enthält die Begründung der PMU, z. B. „abgelehnt: Einstellungssatz ungültig“.
 
@@ -40,5 +40,5 @@ Stand: 4 Tests, 0 Fehler (mit ROS 2 Jazzy und Python 3.12). `test_convert.py` pr
 ## Grenzen
 
 - Eigene Nachrichtentypen (`homemy_interfaces`) fehlen noch; bis dahin Standardtypen.
-- Der Lebenszyklus-Manager, der Zustand und Bitten der PMU verarbeitet, existiert noch nicht.
+- Bitten der PMU außer dem Herunterfahren (Arme ablegen, zur Ladestation, Last verringern) verarbeitet noch niemand.
 - systemd-Vorlagen in `deployment/systemd` sind nicht installiert und nicht auf einem Roboter-Rechner geprüft.

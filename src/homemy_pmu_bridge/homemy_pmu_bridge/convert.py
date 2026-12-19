@@ -52,7 +52,12 @@ def diagnostic(snapshot):
               ("Akku (V)", "" if m.get("batt_v") is None else f"{m['batt_v']:.2f}"),
               ("Ladezustand (%)", "" if m.get("soc_pct") is None else f"{m['soc_pct']:.1f}"),
               ("Linux-Zustand an die PMU", snapshot.get("linux", {}).get("state", "")),
-              ("Zuletzt freigegeben von", last.get("source", ""))]
+              ("Zuletzt freigegeben von", last.get("source", "")),
+              # machine-readable, for the lifecycle manager (contracts/ros/pmu-linux.md)
+              ("pmu_state", st.get("pmu_state_name", "")), ("motion_state", st.get("motion_name", "")),
+              ("pmu_fault_active", "true" if 14 in st.get("inhibit_bits", []) else "false"),
+              ("request_codes", ",".join(st.get("request_codes", []))),
+              ("inhibit_bits", ",".join(str(b) for b in st.get("inhibit_bits", [])))]
     return level, f"{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
 
 
