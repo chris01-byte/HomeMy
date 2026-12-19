@@ -6,7 +6,7 @@ Stand 2026-12-18: **erster Baustein, nur am PC getestet.** Es gibt noch kein ESP
 
 | Pfad | Inhalt |
 |---|---|
-| `components/pmu_core/` | plattformunabhängiger Kern in C11, ohne ESP-IDF: Einstellungen mit Grenzen und Regeln (`params`), Parameterzugriff über CAN (`param_service`), Byte-Belegung der Nachrichten und Lebenszeichen (`proto`), Ereignisse und Fehlerprotokoll (`events`), Umrechnung der Messwerte (`measure`), Schwellen in Stufen (`monitor`), Selbsthaltung, Herunterfahren und LED-Zustand (`lifecycle`), Freigabe und Stopp der Antriebe (`motion`), Zusammenspiel in einem Takt mit CAN-Empfang und -Versand (`app`) |
+| `components/pmu_core/` | plattformunabhängiger Kern in C11, ohne ESP-IDF: Einstellungen mit Grenzen und Regeln (`params`), Parameterzugriff über CAN (`param_service`), Byte-Belegung der Nachrichten und Lebenszeichen (`proto`), Ereignisse und Fehlerprotokoll (`events`), Umrechnung der Messwerte (`measure`), Schwellen in Stufen (`monitor`), Selbsthaltung, Herunterfahren und LED-Zustand (`lifecycle`), Freigabe und Stopp der Antriebe (`motion`), Datenschreiber mit Aufzeichnungen und Verlauf (`recorder`), Zusammenspiel in einem Takt mit CAN-Empfang und -Versand (`app`) |
 | `tools/gen_params.py` | erzeugt beim Bauen die C-Tabellen aus den Vertragstabellen; bricht ab, wenn die Vertragsprüfung einen Fehler findet |
 | `test_host/` | Tests des Kerns am PC (mit Address- und Undefined-Behavior-Sanitizer, Warnungen als Fehler) |
 
@@ -22,9 +22,25 @@ cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
 
-Stand: drei Testprogramme, 264 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Stand: vier Testprogramme, 312 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Hinweis zur Inbetriebnahme: Eine neue PMU hat noch keinen gespeicherten Einstellungssatz. Nach FW-04 bleiben die Antriebe gesperrt und die LED zeigt FAULT, bis der Satz einmal gespeichert wurde (Service-Seite: „Speichern“).
+
+## Speicher des ESP32-S3-WROOM-1-N8 (Plan)
+
+8 MiB Flash, kein PSRAM. Geplante Aufteilung des Flash:
+
+| Bereich | Größe | Inhalt |
+|---|---|---|
+| Bootloader, Partitionstabelle, nvs, otadata | etwa 100 KiB | ESP-IDF |
+| ota_0, ota_1 | je 2 MiB | Firmware und Platz für das Update über CAN |
+| params | 8 KiB | gespeicherter Einstellungssatz |
+| eventlog | 64 KiB | Ereignisprotokoll, 2048 Einträge |
+| recordings | 1 MiB | 16 Aufzeichnungen zu je 64 KiB |
+| trend | 1 MiB | Verlauf, 32 768 Einträge |
+| frei | etwa 1,8 MiB | Reserve |
+
+RAM: Der Datenschreiber braucht 52,8 KB für seine beiden Ringpuffer; `pmu_app_t` wird deshalb statisch angelegt. Abnutzung: Der Verlauf beschreibt jeden Flash-Sektor bei 10 s Abstand etwa alle vier Tage Betrieb neu; bei 100 000 Löschzyklen je Sektor ist das kein Grenzwert.
 
 ## Reihenfolge
 

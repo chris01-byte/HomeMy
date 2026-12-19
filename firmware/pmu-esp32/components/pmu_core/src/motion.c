@@ -122,12 +122,25 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             pmu_ev_set(e, PMU_EV_LATCH_CLEARED, false, 2, now);
             lock(m, now);
         } else if (bus_up(in, p)) {
-            phase(m, PMU_MO_PH_ENABLED, now);
-            m->enabled_ms = now;
+            phase(m, PMU_MO_PH_WAIT_CHOPPER, now);
             pmu_delay_init(&m->idle, now);
         } else if (dt >= (uint32_t)P(RAMP_TIMEOUT_MS)) {
             pmu_ev_set(e, PMU_EV_RAMP_TIMEOUT, true, in->motion_mv, now);
             pmu_ev_set(e, PMU_EV_RAMP_TIMEOUT, false, in->motion_mv, now);
+            lock(m, now);
+        }
+        break;
+    case PMU_MO_PH_WAIT_CHOPPER:
+        if (!in->armed_sense) {
+            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, true, 2, now);
+            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, false, 2, now);
+            lock(m, now);
+        } else if (in->chopper_ready) {
+            phase(m, PMU_MO_PH_ENABLED, now);
+            m->enabled_ms = now;
+            pmu_delay_init(&m->idle, now);
+        } else if (dt >= (uint32_t)P(CHOP_READY_WAIT_MS)) {
+            pmu_ev_set(e, PMU_EV_CHOP_NOT_READY, true, in->motion_mv, now);
             lock(m, now);
         }
         break;
@@ -164,7 +177,8 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
     case PMU_MO_PH_CHECK: return PMU_MS_CHECKING;
     case PMU_MO_PH_PULSE:
     case PMU_MO_PH_WAIT_ARMED:
-    case PMU_MO_PH_RAMP: return PMU_MS_ARMING;
+    case PMU_MO_PH_RAMP:
+    case PMU_MO_PH_WAIT_CHOPPER: return PMU_MS_ARMING;
     case PMU_MO_PH_ENABLED: return PMU_MS_ENABLED;
     case PMU_MO_PH_PARKING: return PMU_MS_STOPPING_PLANNED;
     default: return PMU_MS_LOCKED;

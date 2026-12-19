@@ -165,6 +165,12 @@
       "files": [
         "firmware/pmu-esp32/README.md"
       ]
+    },
+    "pmu-recorder": {
+      "when": "PMU data recorder: fault recordings, trend, flash layout, read services",
+      "files": [
+        "contracts/hardware/pmu-recorder.md"
+      ]
     }
   }
 }

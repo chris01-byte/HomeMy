@@ -18,6 +18,8 @@ static void notify(void *ctx, uint16_t code, uint8_t sev, uint32_t seq, int32_t 
     uint8_t f[8];
     pmu_encode_event(code, sev, seq, value, f);
     send(a, PMU_ID_EVENT, f);
+    if (code != PMU_EV_RECORDING_SAVED && code != PMU_EV_RECORDING_FAILED)
+        pmu_rec_trigger(&a->rec, code, sev, seq, pmu_ev_unix_s(&a->ev, a->now), (uint8_t)P(REC_TRIGGER_SEVERITY), a->now);
 }
 
 static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source)
@@ -26,10 +28,11 @@ static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_val
     pmu_ev_log_param(&a->ev, id, old_value, new_value, source, a->now);
 }
 
-void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_can_send_fn send_fn,
-                  void *send_ctx, uint32_t firmware_version, uint32_t now)
+void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
+                  pmu_can_send_fn send_fn, void *send_ctx, uint32_t firmware_version, uint32_t now)
 {
     memset(a, 0, sizeof *a);
+    pmu_rec_init(&a->rec, trend, firmware_version, PMU_PARAM_TABLE_CRC32, now);
     a->send = send_fn;
     a->send_ctx = send_ctx;
     a->now = a->start_ms = a->last_step_ms = now;
@@ -237,11 +240,16 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_ev_set(&a->ev, PMU_EV_PERMIT_LOOP_OPEN, !(in & PMU_IN_PERMIT), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_PC_EFUSE_FAULT, !(in & PMU_IN_PC_EFUSE_FAULT_N), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_INA_ALERT, !(in & PMU_IN_INA_ALERT_N), 0, now);
-    /* The chopper control is supplied from the motion bus: it can report ready only after the gate opened. */
-    bool chop_missing = pmu_mo_open(&a->mo) && (uint32_t)(now - pmu_mo_open_since(&a->mo)) >= (uint32_t)P(CHOP_READY_WAIT_MS) &&
-                        (in & PMU_IN_CHOP_READY_N);
-    bool ov_no_chop = chop_missing && VALID(v) && v > P(OV_NO_CHOPPER_STOP_MV);
-    pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, chop_missing, v, now);
+    /* FW-74: the chopper control is supplied from the motion bus. The motion module waits for its ready signal
+     * before it reports ENABLED. A loss during operation (filtered by chop_ready_wait_ms) stops as planned,
+     * above ov_no_chopper_stop_mv at once (E13). */
+    bool chop_ready = !(in & PMU_IN_CHOP_READY_N);
+    bool chop_lost = pmu_delay_update(&a->chop_loss, pmu_mo_open(&a->mo) && !chop_ready, now,
+                                      (uint32_t)P(CHOP_READY_WAIT_MS), 0);
+    bool chop_missing = chop_lost;
+    bool ov_no_chop = pmu_mo_open(&a->mo) && !chop_ready && VALID(v) && v > P(OV_NO_CHOPPER_STOP_MV);
+    if (chop_lost) pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, true, v, now);
+    else if (pmu_mo_locked(&a->mo)) pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, false, v, now);
     pmu_ev_set(&a->ev, PMU_EV_OV_NO_CHOPPER_STOP, ov_no_chop, v, now);
     bool chop_active = !(in & PMU_IN_CHOP_ACTIVE_N);
     if (chop_active && !a->chop_prev_active && a->chop_switch_ons < 0xFFFF) a->chop_switch_ons++;
@@ -300,6 +308,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                         a->mon.uv_stage >= 3 || ls == PMU_LC_SHUTTING_DOWN;
 
     pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
+                         .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
                          .batt_mv = x->batt_mv, .motion_mv = x->motion_mv, .motion_ma = x->motion_ma};
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
@@ -326,6 +335,19 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (a->lc.out.shutdown_pending) requests |= PMU_RQ_SHUTDOWN_PENDING;
     send_frames(a, requests, now);
 
+    /* Data recorder: the same values as in the status and measurement frames, every cycle. */
+    pmu_rec_sample_t rs = {.batt_mv = snap.batt_mv, .sys_mv = snap.sys_mv, .motion_mv = snap.motion_mv, .inputs = in,
+                           .batt_10ma = snap.batt_10ma, .motion_10ma = snap.motion_10ma,
+                           .charge_10ma = pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX),
+                           .th20_dc = snap.th20_dc, .th21_dc = snap.th21_dc, .j15_dc = snap.j15_dc,
+                           .pmu_state = a->lc.out.pmu_state, .led_state = a->lc.out.led_state,
+                           .motion_state = pmu_mo_state(&a->mo), .uv_stage = a->mon.uv_stage, .t_stage = a->mon.t_stage,
+                           .i_stage = a->mon.i_stage, .requests = requests,
+                           .outputs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
+                                                (a->mo.out_reset ? 4u : 0u) | (hbv ? 8u : 0u))};
+    pmu_rec_sample(&a->rec, &rs, now, (uint32_t)P(REC_POST_MS));
+    pmu_trend_update(&a->rec, &rs, pmu_ev_unix_s(&a->ev, now), now, (uint32_t)P(REC_TREND_PERIOD_S));
+
     bool released = a->lc.out.released;
     out->main_hold = a->lc.out.main_hold;
     out->motion_request = a->mo.out_request && !released;
@@ -333,4 +355,15 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->wdi_enable = hbv && !released;
     out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
     out->restart_requested = a->restart_requested;
+    out->rec_pending = pmu_rec_pending(&a->rec);
+}
+
+int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now)
+{
+    if (!pmu_rec_pending(&a->rec)) return -1;
+    a->now = now;
+    int slot = pmu_rec_flush(&a->rec, st);
+    if (slot >= 0) pmu_ev_log(&a->ev, PMU_EV_RECORDING_SAVED, slot, now);
+    else pmu_ev_log(&a->ev, PMU_EV_RECORDING_FAILED, 0, now);
+    return slot;
 }

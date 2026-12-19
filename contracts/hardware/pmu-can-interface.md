@@ -108,7 +108,7 @@ Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 a
 
 | Code | Command | Effect |
 |---|---|---|
-| 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63). Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
+| 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63) and for the chopper ready signal (FW-74); only then ENABLED. Linux moves drives only while the state is ENABLED. Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
 | 0x02 | MOTION_STOP_PLANNED | Request PARK_ARMS, lock motion when ARMS_PARKED is set or after `arms_park_max_ms` (FW-64). |
 | 0x03 | MOTION_STOP_NOW | Lock motion immediately. |
 | 0x10 | SHUTDOWN_REQUEST | Start the controlled shutdown (below). Byte 2: reason given by Linux. |
@@ -155,6 +155,7 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 | 0x01 PARAM_TABLE | – | u16 count, then per parameter: u16 id, s32 active, s32 stored, u8 flags (bit0 differs from start, bit1 unsaved) |
 | 0x02 LOG_INFO | – | u32 oldest sequence, u32 newest sequence, u16 capacity |
 | 0x03 LOG_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes |
+| 0x04–0x07 | recordings and trend, see `pmu-recorder.md` | |
 | 0x10 UPDATE_BEGIN | u32 image size, 32 bytes SHA-256, u32 version | status: 1 motion not locked or arms not parked, 2 too large, 3 busy, 4 flash error. The PMU erases the target slot before it replies (Linux waits up to 30 s). |
 | 0x11 UPDATE_DATA | u32 offset, 1–4088 bytes | u32 next expected offset. Offsets must follow each other without gaps. |
 | 0x12 UPDATE_END | – | status: 5 SHA-256 mismatch, 6 image invalid. On OK the new image is selected for the next start. |
@@ -162,7 +163,9 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 
 ### Event Log Entry (32 bytes)
 
-Bytes 0–3 sequence (u32, continues across restarts), 4–7 Unix time in s (0 = unknown), 8–11 uptime in ms, 12–13 event code, 14 severity, 15 PMU state | LED state << 4. Bytes 16–31: for parameter events u16 id, s32 old value, s32 new value, u8 source (0 parameter access, 1 calibration command, 2 restore), 5 bytes 0; for all other events u16 battery mV, s16 battery current, u16 SYS mV, u16 MOTION mV, s16 motion current, s16 TH20, s16 TH21, s16 J15. The log keeps at least 1000 entries in its own flash area and overwrites the oldest.
+The data recorder (fault recordings and trend) is described in `pmu-recorder.md`.
+
+Bytes 0–3 sequence (u32, continues across restarts), 4–7 Unix time in s (0 = unknown), 8–11 uptime in ms, 12–13 event code, 14 severity, 15 PMU state | LED state << 4. Bytes 16–31: for parameter events u16 id, s32 old value, s32 new value, u8 source (0 parameter access, 1 calibration command, 2 restore), 5 bytes 0; for all other events u16 battery mV, s16 battery current, u16 SYS mV, u16 MOTION mV, s16 motion current, s16 TH20, s16 TH21, s16 J15. The log keeps 2048 entries in its own flash area (64 KiB) and overwrites the oldest.
 
 ## Sequences
 
@@ -172,7 +175,7 @@ Bytes 0–3 sequence (u32, continues across restarts), 4–7 Unix time in s (0 =
 
 **Threshold checks.** Every check has a delay filter with the delay of its parameter in both directions; temperature stages clear only below threshold minus `t_hysteresis_dc`. A filter may trip up to one sample period early. Undervoltage uses the voltage without load drop, the dip check the measured voltage, overvoltage the highest of battery, SYS bus and MOTION bus. A missing INA228, SYS or MOTION reading for 1 s raises MEAS_INVALID; an invalid TH20 or TH21 raises T_SENSOR_INVALID; an unplugged J15 sensor is not a fault.
 
-**Planned stops by the PMU.** Undervoltage stage 2 or SoC below `soc_dock_permille` set GO_TO_DOCK. Temperature stage 2, charging (FW-91) and a missing chopper-ready signal below `ov_no_chopper_stop_mv` use the planned stop. The chopper control is supplied from the motion bus, so it can report ready only after the gate is open: the PMU expects the ready signal within `chop_ready_wait_ms` after the bus ramp; without it CHOP_NOT_READY stops motion as planned, and immediately above `ov_no_chopper_stop_mv`. All other stop reasons lock motion immediately; the arms may drop (FW-64).
+**Planned stops by the PMU.** Undervoltage stage 2 or SoC below `soc_dock_permille` set GO_TO_DOCK. Temperature stage 2, charging (FW-91) and a missing chopper-ready signal below `ov_no_chopper_stop_mv` use the planned stop. The chopper control is supplied from the motion bus, so it can report ready only after the gate is open. During enabling the PMU waits up to `chop_ready_wait_ms` after the bus ramp for the ready signal; without it the gate closes at once (CHOP_NOT_READY) before anything has moved. If the signal is lost while ENABLED (filtered by `chop_ready_wait_ms`), motion stops as planned, and immediately above `ov_no_chopper_stop_mv` (E13). All other stop reasons lock motion immediately; the arms may drop (FW-64).
 
 **Displayed LED state**, in this order: SHUTTING_DOWN during the shutdown sequence; FAULT if an event of severity fehler or abschalten is active (this includes LINUX_START_TIMEOUT) or the heartbeat was lost after it had been valid; otherwise the Linux lifecycle state while the heartbeat is valid, else BOOTING. Green (READY) is never shown without a valid heartbeat.
 

@@ -7,7 +7,10 @@
  * latch set (U54). The hardware clears the latch on its own; this module never re-arms in a loop (FW-62).
  *
  * Enable: switch test (motion bus clearly below the battery with the gate closed, FW-65), pulse
- * ESP_MOTION_RESET, check MOTION_ARMED_SENSE, set ESP_MOTION_REQUEST, wait for the bus ramp (FW-63).
+ * ESP_MOTION_RESET, check MOTION_ARMED_SENSE, set ESP_MOTION_REQUEST, wait for the bus ramp (FW-63), wait for the
+ * chopper ready signal (FW-74). Only then the state is ENABLED; Linux moves nothing before. The chopper control is
+ * supplied from the motion bus, so it can only report after the gate has opened. Without the report within
+ * chop_ready_wait_ms the gate closes at once (nothing has moved yet).
  * Every stop is followed by the same switch test.
  */
 #include <stdbool.h>
@@ -24,13 +27,14 @@ typedef struct {
     bool stop_now;        /* immediate stop required (computed by the caller from all causes) */
     bool stop_planned;    /* planned stop required (FW-64) */
     bool armed_sense;     /* MOTION_ARMED_SENSE */
+    bool chopper_ready;   /* CHOP_READY_GPIO_N low: the chopper control runs (FW-74) */
     bool motion_idle;     /* heartbeat flag MOTION_IDLE */
     bool arms_parked;     /* heartbeat flag ARMS_PARKED */
     int32_t batt_mv, motion_mv, motion_ma;
 } pmu_mo_input_t;
 
 typedef enum { PMU_MO_PH_LOCKED, PMU_MO_PH_CHECK, PMU_MO_PH_PULSE, PMU_MO_PH_WAIT_ARMED, PMU_MO_PH_RAMP,
-               PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING } pmu_mo_phase_t;
+               PMU_MO_PH_WAIT_CHOPPER, PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING } pmu_mo_phase_t;
 
 typedef struct {
     pmu_mo_phase_t phase;

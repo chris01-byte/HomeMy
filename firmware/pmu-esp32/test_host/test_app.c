@@ -81,6 +81,7 @@ typedef struct {
     uint32_t t;
     uint8_t flash[PMU_PARAM_BLOB_MAX];
     uint8_t log[64][PMU_LOG_ENTRY_SIZE];
+    uint8_t trend[64][PMU_TREND_ENTRY_SIZE];
 } world_t;
 
 static world_t W;
@@ -88,15 +89,18 @@ static bool st_load(void *c, uint8_t *b, size_t cap, size_t *len) { (void)c; (vo
 static bool st_save(void *c, const uint8_t *b, size_t len) { (void)c; memcpy(W.flash, b, len); return true; }
 static bool lg_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.log[s], e, 32); return true; }
 static bool lg_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.log[s], 32); return true; }
+static bool tr_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.trend[s], e, 32); return true; }
+static bool tr_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.trend[s], 32); return true; }
 
 static void world_init(void)
 {
     memset(&W, 0, sizeof W);
     memset(W.log, 0xFF, sizeof W.log);
+    memset(W.trend, 0xFF, sizeof W.trend);
     W.board = (board_t){.batt_v = 40.0, .permit = true, .chopper_works = true, .fault_line_ok = true};
     W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
     pmu_app_init(&W.app, (pmu_param_storage_t){st_load, st_save, NULL}, (pmu_log_storage_t){64, lg_w, lg_r, NULL},
-                 on_send, &W.bus, 0x000100, 0);
+                 (pmu_log_storage_t){64, tr_w, tr_r, NULL}, on_send, &W.bus, 0x000100, 0);
     pmu_raw_t r = board_raw(&W.board);
     pmu_app_step(&W.app, &r, 0, &W.pins);
     /* Commissioning: a new PMU keeps motion locked until a parameter set has been saved once (FW-04). */
@@ -190,16 +194,32 @@ static void test_heartbeat_and_permit_loss(void)
 
 static void test_chopper_missing(void)
 {
+    /* FW-74: without the chopper ready signal motion never reaches ENABLED and the gate closes at once. */
     world_init();
     W.board.chopper_works = false;
     run_ms(700);
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    bool seen_enabled = false;
+    for (int i = 0; i < 50; i++) {
+        run_ms(10);
+        if (status()[2] == PMU_MS_ENABLED) seen_enabled = true;
+    }
+    CHECK(!seen_enabled && saw(&W.bus, PMU_EV_CHOP_NOT_READY));
+    CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request && !(status()[3] & PMU_RQ_PARK_ARMS));
+
+    /* Ready signal lost during operation: planned stop (arms laid down), E13. */
+    W.board.chopper_works = true;
+    run_ms(100);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
     run_ms(200);
     CHECK(status()[2] == PMU_MS_ENABLED);
-    run_ms(400);                                               /* no ready signal 300 ms after the ramp */
-    CHECK(saw(&W.bus, PMU_EV_CHOP_NOT_READY) && status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request);
-    W.lx.flags = PMU_HB_ARMS_PARKED;
-    run_ms(50);
+    W.board.chopper_works = false;
+    run_ms(250);
+    CHECK(status()[2] == PMU_MS_ENABLED);                      /* filtered by chop_ready_wait_ms */
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request);
+    W.lx.flags = PMU_HB_ARMS_PARKED;                           /* reaches the PMU with the next heartbeat */
+    run_ms(150);
     CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request);
 }
 
@@ -266,6 +286,35 @@ static void test_param_over_can(void)
     CHECK(W.app.can_errors == 1);
 }
 
+static uint8_t rec_flash[2][65536];
+static bool rf_erase(void *c, uint16_t sl) { (void)c; memset(rec_flash[sl], 0xFF, sizeof rec_flash[sl]); return true; }
+static bool rf_write(void *c, uint16_t sl, uint32_t o, const uint8_t *d, uint32_t n) { (void)c; memcpy(rec_flash[sl] + o, d, n); return true; }
+static bool rf_read(void *c, uint16_t sl, uint32_t o, uint8_t *d, uint32_t n) { (void)c; memcpy(d, rec_flash[sl] + o, n); return true; }
+
+static void test_recorder_in_app(void)
+{
+    /* A stop (here: heartbeat lost) starts a recording; 5 s later it waits for the flush outside the cycle. */
+    memset(rec_flash, 0xFF, sizeof rec_flash);
+    const pmu_rec_storage_t st = {2, 65536, rf_erase, rf_write, rf_read, NULL};
+    world_init();
+    /* The new PMU starts with "parameter set missing" (a fault): that is recorded too. */
+    run_ms(5100);
+    CHECK(W.pins.rec_pending && pmu_app_rec_flush(&W.app, &st, W.t) == 0);
+    CHECK((uint16_t)(rec_flash[0][12] | rec_flash[0][13] << 8) == PMU_EV_PARAM_SET_INVALID);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(saw(&W.bus, PMU_EV_HEARTBEAT_LOST) && !W.pins.rec_pending);
+    run_ms(5000);
+    CHECK(W.pins.rec_pending);
+    CHECK(pmu_app_rec_flush(&W.app, &st, W.t) == 1 && saw(&W.bus, PMU_EV_RECORDING_SAVED));
+    run_ms(20);
+    CHECK(!W.pins.rec_pending);
+    CHECK((uint16_t)(rec_flash[1][12] | rec_flash[1][13] << 8) == PMU_EV_HEARTBEAT_LOST);
+    CHECK(pmu_trend_newest(&W.app.rec) == 1);                  /* one trend entry per 10 s */
+    run_ms(10000);
+    CHECK(pmu_trend_newest(&W.app.rec) == 2);
+}
+
 int main(void)
 {
     test_start_enable_planned_stop();
@@ -274,6 +323,7 @@ int main(void)
     test_idle_current_and_ack();
     test_switch_defect();
     test_param_over_can();
+    test_recorder_in_app();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

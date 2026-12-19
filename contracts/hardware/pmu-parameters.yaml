@@ -125,3 +125,8 @@ parameter:
   - {id: 0x0802, name: meas_period_ms, bezeichnung: "Takt der Messwerte", einheit: ms, klasse: kommunikation, start: 100, min: 50, max: 1000, quelle: Vertrag}
   - {id: 0x0803, name: isotp_stmin_ms, bezeichnung: "Mindestabstand der Blockrahmen (Bus-Last bei Update)", einheit: ms, klasse: kommunikation, start: 1, min: 1, max: 20, quelle: Vertrag}
   - {id: 0x0804, name: update_confirm_s, bezeichnung: "Frist für die Bestätigung neuer Firmware", einheit: s, klasse: kommunikation, start: 120, min: 30, max: 600, quelle: "FW-83, Vertrag"}
+
+  # --- Datenschreiber (2026-12-19)
+  - {id: 0x0A01, name: rec_trigger_severity, bezeichnung: "Aufzeichnung auslösen ab Stufe (1 Warnung, 2 Stopp, 3 Fehler, 4 Abschalten)", einheit: "-", klasse: betrieb, start: 2, min: 1, max: 4, quelle: "Datenschreiber 2026-12-19"}
+  - {id: 0x0A02, name: rec_post_ms, bezeichnung: "Aufzeichnung nach dem Auslösen weiterführen", einheit: ms, klasse: betrieb, start: 5000, min: 0, max: 10000, quelle: "Datenschreiber 2026-12-19"}
+  - {id: 0x0A03, name: rec_trend_period_s, bezeichnung: "Abstand der Verlaufseinträge", einheit: s, klasse: betrieb, start: 10, min: 1, max: 600, quelle: "Datenschreiber 2026-12-19"}

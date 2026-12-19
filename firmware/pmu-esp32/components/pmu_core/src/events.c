@@ -45,12 +45,17 @@ void pmu_ev_set_time(pmu_events_t *e, uint64_t unix_ms, uint32_t now_ms)
     e->uptime_base_ms = now_ms;
 }
 
+uint32_t pmu_ev_unix_s(const pmu_events_t *e, uint32_t now_ms)
+{
+    return e->time_valid ? (uint32_t)((e->unix_base_ms + (uint32_t)(now_ms - e->uptime_base_ms)) / 1000u) : 0u;
+}
+
 static uint32_t write_entry(pmu_events_t *e, uint16_t code, uint8_t severity, const uint8_t detail[16], uint32_t now)
 {
     uint8_t b[PMU_LOG_ENTRY_SIZE];
     uint32_t seq = e->next_seq++;
     put32(b, seq);
-    put32(b + 4, e->time_valid ? (uint32_t)((e->unix_base_ms + (uint32_t)(now - e->uptime_base_ms)) / 1000u) : 0u);
+    put32(b + 4, pmu_ev_unix_s(e, now));
     put32(b + 8, now);
     put16(b + 12, code);
     b[14] = severity;

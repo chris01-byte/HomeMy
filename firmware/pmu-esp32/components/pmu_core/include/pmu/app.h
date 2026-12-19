@@ -15,6 +15,7 @@
 #include "pmu/param_service.h"
 #include "pmu/params.h"
 #include "pmu/proto.h"
+#include "pmu/recorder.h"
 
 /* Raw input bits = MEAS_IO byte 0-1 (raw pin levels, 1 = high). */
 enum { PMU_IN_MAIN_FAULT_N = 1u << 0, PMU_IN_MOTION_FLT_N = 1u << 1, PMU_IN_MOTION_TEMP_FLT_N = 1u << 2,
@@ -39,6 +40,7 @@ typedef struct {
     bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
     uint8_t led_state;       /* PMU_LC_* to show */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
+    bool rec_pending;        /* a recording waits for pmu_app_rec_flush (outside the 10 ms cycle) */
 } pmu_pins_t;
 
 typedef void (*pmu_can_send_fn)(void *ctx, uint16_t id, const uint8_t data[8]);
@@ -75,10 +77,14 @@ typedef struct {
     uint32_t chop_on_ms, chop_on_window_start, chop_on_last_s;
     uint16_t chop_switch_ons;
     bool chop_prev_active;
+    pmu_delay_t chop_loss;
+    pmu_recorder_t rec;      /* about 53 KB: allocate pmu_app_t statically */
 } pmu_app_t;
 
-void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_can_send_fn send,
-                  void *send_ctx, uint32_t firmware_version, uint32_t now_ms);
+void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
+                  pmu_can_send_fn send, void *send_ctx, uint32_t firmware_version, uint32_t now_ms);
+/* Writes a pending recording to flash (data recorder); returns the slot or -1. Not from the 10 ms cycle. */
+int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now_ms);
 /* Handles one received CAN frame. Frames outside the PMU range are ignored. */
 void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t data[8], uint32_t now_ms);
 /* One cycle (nominally every 10 ms). */

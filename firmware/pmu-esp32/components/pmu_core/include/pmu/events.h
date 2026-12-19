@@ -50,6 +50,7 @@ int pmu_ev_index(uint16_t code);                         /* -1 if unknown */
 
 void pmu_ev_set_snapshot(pmu_events_t *e, const pmu_snapshot_t *s);
 void pmu_ev_set_time(pmu_events_t *e, uint64_t unix_ms, uint32_t now_ms);  /* from TIME_SYNC */
+uint32_t pmu_ev_unix_s(const pmu_events_t *e, uint32_t now_ms);           /* 0 until the first TIME_SYNC */
 
 /* Reports the current state of a cause; returns true if the event became active now. */
 bool pmu_ev_set(pmu_events_t *e, uint16_t code, bool cause, int32_t value, uint32_t now_ms);
