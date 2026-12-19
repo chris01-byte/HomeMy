@@ -1,0 +1,40 @@
+Subject: Quote and DFM review request - 4-layer board, 2 oz outer copper, 48 press-fit holes, 280 x 260 mm, qty 5 (2 assembled)
+
+Hello JLCPCB team,
+
+please review the attached data and send a quote with your DFM findings. This is a request for quotation and
+engineering review only, not an order. Please do not start production.
+
+Files
+- HomeMy_PMU_A3_Gerber_Bohrdaten.zip: 11 Gerber layers, job file, PTH and NPTH Excellon drill files
+- HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt: fabrication requirements (binding)
+- HomeMy_PMU_A3_BOM_Werksbestueckung.csv, HomeMy_PMU_A3_Positionen_Werksbestueckung.csv,
+  HomeMy_PMU_A3_assembly_notes_EN.txt: assembly scope, BOM and placement data
+
+Quantity
+- 5 bare boards, of which 2 assembled (top side only, 378 SMD parts, 143 BOM lines, you source all parts)
+- Through-hole parts and press-fit terminals J1-J6 are fitted by us, unless you offer press-fit assembly (see Q8)
+
+Please answer these points in your review
+Q1 Press-fit holes (48 holes, Wuerth 7461103, listed here as required in the PCB remark): finished
+   1.475 mm +/-0.050 mm with ENIG, raw drill 1.600 mm +0.000/-0.030 mm, 25-60 um barrel copper, separate tool
+   class. Your capabilities page states 18 um average hole plating. Can you guarantee at least 25 um in these
+   48 holes? If not, please tell us before any further review.
+Q2 Laminate: FR-4 with Tg 125-135 C is required (press-fit qualification); we select KB6164 TG135.
+   The only 0.2 mm drills are 18 thermal vias inside the footprints of U10 (pad 0.6 mm) and U30 (pad 0.5 mm).
+   Per your rule for vias with a diameter of at least 0.45 mm, can the board stay on KB6164 TG135 without the
+   forced TG155 / 4-wire Kelvin option? Do not substitute a higher-Tg material without written approval.
+Q3 Stack-up: finished copper 70/35/35/70 um, 1.6 mm. Please send your stack-up with pressed thicknesses and
+   tolerances.
+Q4 Is 0.20 mm track and 0.20 mm spacing on the 2 oz outer layers acceptable without changes to our data?
+Q5 Vias: 18 drills of 0.2 mm in pads; vias tented (we accept your free upgrade to plugged); two vias plugged per IPC-4761 type III-a at the positions
+   given in the fabrication notes. Please confirm or list the options you offer.
+Q6 Assembly: please list every BOM line you cannot source as specified. No substitutes without approval.
+   Please send the assembly preview so we can confirm polarity and rotation of all ICs, diodes and Q1-Q10.
+Q7 Price and lead time for 5 bare boards with 2 assembled, and shipping to Germany (please state DAP or DDP).
+Q8 Can you press-fit the six terminals J1-J6 (Wuerth 7461103)? If yes, price and process.
+Q9 Assembly: is assembly accepted with 2 oz outer copper and press-fit holes? Standard or Economic PCBA?
+   Please keep the split paste windows of Q1-Q10 and U1 (stencil 0.15 mm). Q40 (IPT015N10N5ATMA1) is listed
+   as consigned only: please state the alternatives.
+
+Thank you.

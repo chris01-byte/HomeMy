@@ -219,6 +219,12 @@
       "files": [
         "hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/README.md"
       ]
+    },
+    "pmu-fab-quote": {
+      "when": "PMU revision A3 manufacturer query: which PCB makers can build it, calculator prices, assembly, request texts for the manufacturer DFM review",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-12-19-herstelleranfrage-a3/README.md"
+      ]
     }
   }
 }
