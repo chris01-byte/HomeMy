@@ -14,10 +14,10 @@ Der Dienst läuft auf dem Linux-PC des Roboters. Er ist das einzige Programm, da
 ## Was die Seite kann
 
 - **Übersicht:** Zustand der PMU und der Antriebe, alle Sperrgründe im Klartext, Bitten der PMU an Linux, Messwerte (Spannungen, Ströme, Temperaturen, Energie), Verlauf der letzten Minute, Befehle (Antriebe freigeben mit Rückfrage, geordnet oder sofort stoppen, Fehler quittieren, Busspannung abgleichen, LED-Test, Herunterfahren).
-- **Einstellungen:** alle 73 Einstellungen mit aktivem, gespeichertem und Startwert, erlaubtem Bereich und Einheit (V, A, °C statt mV, mA, 0,1 °C). Ändern wirkt sofort, „Speichern“ macht es dauerhaft, „Zurück zum Gespeicherten“ und „Startwerte“ setzen zurück. Schutzgrenzen fragen vor dem Ändern nach. Die PMU prüft jeden Wert selbst und lehnt Werte außerhalb des Bereichs oder gegen eine Regel ab; die Seite zeigt den Grund. Passt die Tabelle der PMU nicht zum Vertrag (Prüfsumme), ist Ändern gesperrt.
+- **Einstellungen:** alle 76 Einstellungen mit aktivem, gespeichertem und Startwert, erlaubtem Bereich und Einheit (V, A, °C statt mV, mA, 0,1 °C). Ändern wirkt sofort, „Speichern“ macht es dauerhaft, „Zurück zum Gespeicherten“ und „Startwerte“ setzen zurück. Schutzgrenzen fragen vor dem Ändern nach. Die PMU prüft jeden Wert selbst und lehnt Werte außerhalb des Bereichs oder gegen eine Regel ab; die Seite zeigt den Grund. Passt die Tabelle der PMU nicht zum Vertrag (Prüfsumme), ist Ändern gesperrt.
 - **Ereignisse:** alle Meldungen der PMU seit dem Start des Dienstes, mit deutscher Bezeichnung.
 - **Ein-/Ausgänge:** Pegel der Eingänge und Ausgänge des ESP, Chopper-Zähler.
-- **Simulation** (nur mit `--sim`): Linux-Zustand und Kennzeichen setzen, Akkuspannung, Ströme und Temperaturen vorgeben, Störungen auslösen (Not-Halt-Schleife, Chopper, klemmender Schalter, Überstrom, Sicherung), Taster drücken.
+- **Simulation** (nur mit `--sim`): Linux-Zustand und Kennzeichen setzen, Akkuspannung, Ströme, Ladestrom und Temperaturen vorgeben, Störungen auslösen (Not-Halt-Schleife, Chopper, klemmender Schalter, Überstrom, Sicherung, abgezogener Ladestromsensor), Taster drücken.
 
 ## Starten mit der nachgebildeten PMU
 
@@ -68,7 +68,7 @@ cd src/homemy_pmu_service
 python3 -m pytest -q test
 ```
 
-Stand: 10 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
+Stand: 11 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe) und abgezogener Ladestromsensor. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
 
 ## Grenzen
 

@@ -12,7 +12,7 @@ add_custom_command(
             ${PMU_REPO_ROOT}/contracts/hardware/pmu-events.yaml
     COMMENT "Generating PMU parameter tables from the contract")
 set(PMU_CORE_SRCS src/params.c src/param_service.c src/proto.c src/events.c src/measure.c src/monitor.c
-    src/lifecycle.c src/motion.c src/app.c src/recorder.c ${PMU_GEN_DIR}/pmu_params_gen.c)
+    src/lifecycle.c src/motion.c src/app.c src/recorder.c src/battery.c ${PMU_GEN_DIR}/pmu_params_gen.c)
 
 if(ESP_PLATFORM)
     message(FATAL_ERROR "The ESP-IDF build of pmu_core is not set up yet (next step).")

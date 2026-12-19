@@ -33,6 +33,8 @@ regeln:
   - t_stop_dc < t_shutdown_dc
   - hall_valid_min_mv < hall_zero_mv
   - hall_zero_mv < hall_valid_max_mv
+  - soc_dock_permille < soc_full_permille
+  - uv_warn_mv < soc_full_mv
   - arms_park_max_ms < shutdown_timeout_s * 1000
 
 parameter:
@@ -44,6 +46,7 @@ parameter:
   - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A3 = 0x4133)", einheit: "-", klasse: info, zugriff: ro, start: 0x4133, min: 0, max: 65535, quelle: Vertrag}
   - {id: 0x0006, name: uptime_s, bezeichnung: "Zeit seit dem Start", einheit: s, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0007, name: can_error_count, bezeichnung: "CAN-Fehler seit dem Start", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
+  - {id: 0x0008, name: battery_capacity_measured_mah, bezeichnung: "Akkukapazität gemessen (letzter vollständiger Zyklus, 0 = noch keine Messung)", einheit: mAh, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: "FW-45, pmu-battery.md"}
 
   # --- Unterspannung und Ladezustand (FW-40 bis FW-45)
   - {id: 0x0101, name: uv_warn_mv, bezeichnung: "Unterspannung Stufe 1: Warnung", einheit: mV, klasse: schutz, start: 33500, min: 31000, max: 38000, quelle: "FW-40, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz, plus Messfehler"]}
@@ -57,6 +60,8 @@ parameter:
   - {id: 0x0109, name: source_resistance_mohm, bezeichnung: "Innenwiderstand Akku und Leitung", einheit: mOhm, klasse: kalibrierung, start: 80, min: 20, max: 300, quelle: FW-43}
   - {id: 0x010A, name: soc_dock_permille, bezeichnung: "Ladezustand: zur Ladestation unter", einheit: "0,1 %", klasse: betrieb, start: 200, min: 50, max: 500, quelle: "FW-45, E11"}
   - {id: 0x010B, name: battery_capacity_mah, bezeichnung: "Akkukapazität (0 = nicht eingelernt)", einheit: mAh, klasse: kalibrierung, start: 0, min: 0, max: 200000, quelle: FW-45}
+  - {id: 0x010C, name: soc_full_mv, bezeichnung: "Ladezustand gilt als voll ab (Spannung ohne Lasteinbruch, nicht beim Laden)", einheit: mV, klasse: kalibrierung, start: 40800, min: 38000, max: 42000, quelle: "FW-45, E10; Startwert am echten Akku bestimmen"}
+  - {id: 0x010D, name: soc_full_permille, bezeichnung: "Ladezustand bei „voll“ (Ladestation schaltet ab)", einheit: "0,1 %", klasse: kalibrierung, start: 950, min: 800, max: 1000, quelle: "FW-45, E10"}
 
   # --- Überspannung (FW-44, FW-74)
   - {id: 0x0110, name: ov_warn_mv, bezeichnung: "Überspannung: Warnung", einheit: mV, klasse: schutz, start: 43500, min: 42000, max: 45500, quelle: CHOP-004}

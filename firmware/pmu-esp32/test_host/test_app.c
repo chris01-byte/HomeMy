@@ -31,8 +31,8 @@ static bool saw(const bus_t *b, uint16_t code)
 
 /* ---- board model -------------------------------------------------------------------------------------------- */
 typedef struct {
-    double batt_v, bus_v, motion_a;
-    bool armed, prev_reset, permit, chopper_works, switch_stuck, fault_line_ok;
+    double batt_v, bus_v, motion_a, charge_a, hall_zero_v;
+    bool armed, prev_reset, permit, chopper_works, switch_stuck, fault_line_ok, hall_off;
     uint32_t bus_up_ms;                       /* time the bus has been above 20 V */
 } board_t;
 
@@ -60,7 +60,8 @@ static pmu_raw_t board_raw(const board_t *b)
     pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = 3000 + (int32_t)lround(b->motion_a * 1000),
                    .ina_dc = 400, .adc_sys_mv = (int32_t)lround(b->batt_v * 1000 / 23.0),
                    .adc_motion_mv = (int32_t)lround(b->bus_v * 1000 / 23.0),
-                   .adc_imon_mv = (int32_t)lround(b->motion_a * 10.465), .adc_hall_mv = 1650,
+                   .adc_imon_mv = (int32_t)lround(b->motion_a * 10.465),
+                   .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000),
                    .adc_th20_mv = ntc_adc(35), .adc_th21_mv = ntc_adc(36), .adc_j15_mv = ntc_adc(30),
                    .inputs = PMU_IN_IDLE};
     if (b->armed) r.inputs |= PMU_IN_MOTION_ARMED;
@@ -82,6 +83,7 @@ typedef struct {
     uint8_t flash[PMU_PARAM_BLOB_MAX];
     uint8_t log[64][PMU_LOG_ENTRY_SIZE];
     uint8_t trend[64][PMU_TREND_ENTRY_SIZE];
+    uint8_t bat[16][PMU_BAT_ENTRY_SIZE];
 } world_t;
 
 static world_t W;
@@ -91,16 +93,20 @@ static bool lg_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.l
 static bool lg_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.log[s], 32); return true; }
 static bool tr_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.trend[s], e, 32); return true; }
 static bool tr_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.trend[s], 32); return true; }
+static bool bt_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.bat[s], e, 32); return true; }
+static bool bt_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.bat[s], 32); return true; }
 
 static void world_init(void)
 {
     memset(&W, 0, sizeof W);
     memset(W.log, 0xFF, sizeof W.log);
     memset(W.trend, 0xFF, sizeof W.trend);
+    memset(W.bat, 0xFF, sizeof W.bat);
     W.board = (board_t){.batt_v = 40.0, .permit = true, .chopper_works = true, .fault_line_ok = true};
     W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
     pmu_app_init(&W.app, (pmu_param_storage_t){st_load, st_save, NULL}, (pmu_log_storage_t){64, lg_w, lg_r, NULL},
-                 (pmu_log_storage_t){64, tr_w, tr_r, NULL}, on_send, &W.bus, 0x000100, 0);
+                 (pmu_log_storage_t){64, tr_w, tr_r, NULL}, (pmu_log_storage_t){16, bt_w, bt_r, NULL}, on_send, &W.bus,
+                 0x000100, 0);
     pmu_raw_t r = board_raw(&W.board);
     pmu_app_step(&W.app, &r, 0, &W.pins);
     /* Commissioning: a new PMU keeps motion locked until a parameter set has been saved once (FW-04). */
@@ -319,6 +325,68 @@ static void test_recorder_in_app(void)
     CHECK(pmu_trend_newest(&W.app.rec) == 2);
 }
 
+static void test_charging_in_app(void)
+{
+    /* FW-90 to FW-92: charging stops motion as planned (arms first), keeps it locked, and only ends the inhibit. */
+    world_init();
+    run_ms(700);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.charge_a = 2.0;                                    /* robot drives onto the station */
+    run_ms(400);
+    CHECK(status()[2] == PMU_MS_ENABLED && !(status()[3] & PMU_RQ_CHARGING));
+    run_ms(200);
+    CHECK((status()[3] & PMU_RQ_CHARGING) && (status()[3] & PMU_RQ_PARK_ARMS) && saw(&W.bus, PMU_EV_CHARGING_START));
+    CHECK((inhibit() & 1u << PMU_INH_CHARGING) && status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request);
+    W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request);
+    const uint8_t *r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    CHECK(r[2] == PMU_CR_REJECTED && r[3] == PMU_INH_CHARGING + 1);
+    r = command(PMU_CMD_CALIBRATE_HALL_ZERO, 0, 0);            /* FW-93: not while charging */
+    CHECK(r[2] == PMU_CR_REJECTED);
+    run_ms(10000);
+    CHECK(!W.pins.motion_request && !W.pins.motion_reset);     /* FW-91: neither latch pulse nor request while charging */
+
+    W.board.charge_a = 0.0;                                    /* station switches the charger off */
+    run_ms(4900);
+    CHECK(inhibit() & 1u << PMU_INH_CHARGING);
+    run_ms(200);
+    CHECK(!(inhibit() & 1u << PMU_INH_CHARGING) && !(status()[3] & PMU_RQ_CHARGING) && saw(&W.bus, PMU_EV_CHARGING_END));
+    run_ms(1000);
+    CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request);   /* FW-92: the end does not enable */
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+}
+
+static void test_hall_and_soc_in_app(void)
+{
+    world_init();
+    W.board.hall_zero_v = 0.012;                               /* sensor zero 12 mV above nominal */
+    run_ms(6000);                                              /* the average settles within a few seconds */
+    const uint8_t *r = command(PMU_CMD_CALIBRATE_HALL_ZERO, 0, 0);
+    CHECK(r[2] == PMU_CR_DONE && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1662);
+    run_ms(100);
+    CHECK(status()[6] & 0x80);                                 /* calibration is unsaved until SAVE_ALL */
+
+    /* State of charge: unknown until the capacity is set and a full point is seen. */
+    const uint8_t *m = W.bus.last[PMU_ID_MEAS_BATTERY - 0x300];
+    CHECK((m[6] | m[7] << 8) == PMU_INVALID_U16);
+    CHECK(pmu_param_write(&W.app.params, 0x010B, 17500, true, PMU_SRC_PARAM_ACCESS) == PMU_PS_OK);
+    W.board.batt_v = 41.2;                                     /* after charging: above soc_full_mv */
+    run_ms(10500);
+    CHECK((m[6] | m[7] << 8) >= 949 && (m[6] | m[7] << 8) <= 950 && saw(&W.bus, PMU_EV_SOC_SET_FULL));
+
+    /* Sensor cable pulled: fault, motion inhibited. */
+    W.board.hall_off = true;
+    run_ms(300);
+    CHECK(saw(&W.bus, PMU_EV_HALL_SIGNAL_INVALID) && (inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    W.board.hall_off = false;
+    run_ms(300);
+    CHECK(!(inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
+}
+
 int main(void)
 {
     test_start_enable_planned_stop();
@@ -328,6 +396,8 @@ int main(void)
     test_switch_defect();
     test_param_over_can();
     test_recorder_in_app();
+    test_charging_in_app();
+    test_hall_and_soc_in_app();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

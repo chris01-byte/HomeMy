@@ -162,3 +162,24 @@ def test_heartbeat_loss_locks_motion(world):
     bridge.send_heartbeat = False
     s = c.wait(lambda s: s["status"]["motion_text"] == "gesperrt", timeout=3)
     assert "kein Lebenszeichen von Linux" in s["status"]["inhibit"]
+
+
+def test_charging_locks_and_releases(world):
+    c, _, _ = world
+    c.call("/api/login", {"password": PASSWORD})
+    c.wait(lambda s: s["connected"])
+    c.call("/api/params/save", {})
+    c.call("/api/command", {"command": "FAULT_ACKNOWLEDGE"})
+    c.wait(lambda s: s["status"]["led_name"] == "READY" and not s["status"]["inhibit"])
+    assert c.call("/api/sim", {"cmd": "charger 2"})[1]["reply"] == "ok"           # robot on the station
+    s = c.wait(lambda s: "Laden" in s["status"]["requests"] and "Laden" in s["status"]["inhibit"])
+    assert s["meas"]["charge_a"] == pytest.approx(2.0, abs=0.05)
+    assert any(e["name"] == "CHARGING_START" for e in s["events"])
+    r = c.call("/api/command", {"command": "MOTION_ENABLE"})[1]
+    assert r["result_text"] == "abgelehnt" and r["reason_text"] == "Laden"
+    c.call("/api/sim", {"cmd": "charger 0"})                                      # station switches off
+    s = c.wait(lambda s: "Laden" not in s["status"]["inhibit"], timeout=8)
+    assert s["status"]["motion_text"] == "gesperrt" and any(e["name"] == "CHARGING_END" for e in s["events"])
+    c.call("/api/sim", {"cmd": "hall 0"})                                         # sensor cable pulled
+    s = c.wait(lambda s: "Fehler aktiv" in s["status"]["inhibit"])
+    assert any(e["name"] == "HALL_SIGNAL_INVALID" for e in s["events"])

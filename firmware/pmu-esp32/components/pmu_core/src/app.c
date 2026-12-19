@@ -29,7 +29,8 @@ static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_val
 }
 
 void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
-                  pmu_can_send_fn send_fn, void *send_ctx, uint32_t firmware_version, uint32_t now)
+                  pmu_log_storage_t battery, pmu_can_send_fn send_fn, void *send_ctx, uint32_t firmware_version,
+                  uint32_t now)
 {
     memset(a, 0, sizeof *a);
     pmu_rec_init(&a->rec, trend, firmware_version, PMU_PARAM_TABLE_CRC32, now);
@@ -45,6 +46,7 @@ void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t l
     pmu_lc_init(&a->lc, now);
     pmu_mo_init(&a->mo, now);
     pmu_hb_init(&a->hb);
+    pmu_bat_init(&a->bat, battery, now);
     pmu_ev_log(&a->ev, PMU_EV_POWER_ON, 0, now);
     if (a->params.migrated_count) pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.migrated_count, now);
 }
@@ -96,13 +98,13 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
         r.detail = (uint32_t)pmu_ev_acknowledge(&a->ev, (uint16_t)(c.args[0] | (c.args[1] << 8)));
         break;
     case PMU_CMD_CALIBRATE_BUS_ADC: r.result = calibrate_bus(a, &r.reason, &r.detail); break;
-    case PMU_CMD_CALIBRATE_HALL_ZERO:
-        if (!VALID(a->meas.charge_ma) || a->meas.charge_ma > P(CHARGE_THRESHOLD_MA) ||
-            a->meas.charge_ma < -P(CHARGE_THRESHOLD_MA)) {
+    case PMU_CMD_CALIBRATE_HALL_ZERO:                /* FW-93: only while surely not charging */
+        if (pmu_bat_charging(&a->bat) || !VALID(a->bat.hall_avg_mv) || !VALID(a->meas.charge_ma) ||
+            a->meas.charge_ma > P(CHARGE_THRESHOLD_MA) || a->meas.charge_ma < -P(CHARGE_THRESHOLD_MA)) {
             r.result = PMU_CR_REJECTED;
             r.reason = PMU_REASON_STATE;
         } else {
-            pmu_param_status_t s = pmu_param_write(&a->params, 0x0506, a->raw.adc_hall_mv, true, PMU_SRC_CALIBRATION);
+            pmu_param_status_t s = pmu_param_write(&a->params, 0x0506, a->bat.hall_avg_mv, true, PMU_SRC_CALIBRATION);
             r.detail = (uint32_t)s;
             if (s != PMU_PS_OK) { r.result = PMU_CR_REJECTED; r.reason = PMU_REASON_STATE; }
         }
@@ -186,9 +188,9 @@ static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
     }
     if ((uint32_t)(now - a->t_meas) >= (uint32_t)P(MEAS_PERIOD_MS)) {
         a->t_meas = now;
-        int64_t soc = PMU_INVALID_U16;   /* state of charge follows with the charging step */
         pmu_encode_meas_battery(pmu_sat_u16(x->batt_mv), pmu_sat_s16(VALID(x->batt_ma) ? x->batt_ma / 10 : INT32_MAX),
-                                pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX), (uint16_t)soc, f);
+                                pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX),
+                                pmu_bat_soc(&a->bat), f);
         send(a, PMU_ID_MEAS_BATTERY, f);
         pmu_encode_meas_buses(pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),
                               pmu_sat_s16(VALID(x->motion_ma) ? x->motion_ma / 10 : INT32_MAX), pmu_sat_u16(x->rest_mv), f);
@@ -269,6 +271,11 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     a->button_prev = btn;
 
     pmu_monitor_update(&a->mon, &a->params, x, &a->ev, now);
+    pmu_bat_input_t bi = {.hall_mv = raw->adc_hall_mv, .charge_ma = x->charge_ma, .batt_ma = x->batt_ma,
+                          .rest_mv = x->rest_mv, .uv_stage = a->mon.uv_stage};
+    pmu_bat_update(&a->bat, &a->params, &bi, &a->ev, now, dt);
+    pmu_params_set_info(&a->params, PMU_P_BATTERY_CAPACITY_MEASURED_MAH, a->bat.capacity_measured_mah);
+    bool charging = pmu_bat_charging(&a->bat);
     pmu_ev_set(&a->ev, PMU_EV_PARAM_SET_INVALID, !pmu_params_set_valid(&a->params), a->params.set_state, now);
 
     /* Heartbeat and Linux state. */
@@ -299,6 +306,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (a->mo.switch_defect) inh |= 1u << PMU_INH_SWITCH_DEFECT;
     if ((uint32_t)(now - a->start_ms) < (uint32_t)P(MOTION_START_DELAY_MS)) inh |= 1u << PMU_INH_START_DELAY;
     if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
+    if (charging) inh |= 1u << PMU_INH_CHARGING;                  /* FW-91: no latch, no MOTION_REQUEST */
     if (a->lc.shutting_down) inh |= 1u << PMU_INH_SHUTDOWN;
     if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;
     a->inhibit = inh;
@@ -309,7 +317,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                     ack || a->mo.switch_defect || ov_no_chop || !pmu_params_set_valid(&a->params) ||
                     (pmu_monitor_inhibit(&a->mon) & (1u << PMU_INH_OVERVOLTAGE));
     bool stop_planned = a->lc.out.stop_planned || pmu_monitor_stop_planned(&a->mon) || chop_missing ||
-                        a->mon.uv_stage >= 3 || ls == PMU_LC_SHUTTING_DOWN;
+                        a->mon.uv_stage >= 3 || ls == PMU_LC_SHUTTING_DOWN || charging;   /* FW-91: arms first */
 
     pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,
@@ -323,6 +331,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                          .shutdown_cause = sd_cause, .force_off = a->force_off};
     pmu_lc_update(&a->lc, &li, &a->params, &a->ev, now);
     a->cmd_shutdown = a->cmd_poweroff_ready = false;
+    if (a->lc.out.released) pmu_bat_save(&a->bat, false);         /* last count before the PMU switches off */
 
     pmu_snapshot_t snap = {pmu_sat_u16(x->batt_mv), pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),
                            pmu_sat_s16(VALID(x->batt_ma) ? x->batt_ma / 10 : INT32_MAX),
@@ -337,6 +346,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (pmu_mo_park_request(&a->mo)) requests |= PMU_RQ_PARK_ARMS;
     if (drives_off_req) requests |= PMU_RQ_DRIVES_OFF;
     if (a->lc.out.shutdown_pending) requests |= PMU_RQ_SHUTDOWN_PENDING;
+    if (charging) requests |= PMU_RQ_CHARGING;
+    if (pmu_bat_dock(&a->bat)) requests |= PMU_RQ_GO_TO_DOCK;     /* FW-45: with uv stage 2 the more careful wins */
     send_frames(a, requests, now);
 
     /* Data recorder: the same values as in the status and measurement frames, every cycle. */

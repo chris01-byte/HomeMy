@@ -51,7 +51,7 @@ static int32_t val(const uint8_t r[8]) { return (int32_t)(r[4] | r[5] << 8 | r[6
 /* ---- tests ---------------------------------------------------------------------------------------------- */
 static void test_table(void)
 {
-    CHECK(PMU_PARAM_COUNT == 73);
+    CHECK(PMU_PARAM_COUNT == 76);
     for (int i = 1; i < PMU_PARAM_COUNT; i++) CHECK(pmu_param_defs[i - 1].id < pmu_param_defs[i].id);
     int64_t v[PMU_PARAM_COUNT];
     for (int i = 0; i < PMU_PARAM_COUNT; i++) v[i] = pmu_param_defs[i].start;

@@ -177,6 +177,12 @@
       "files": [
         "src/homemy_pmu_service/README.md"
       ]
+    },
+    "pmu-battery": {
+      "when": "PMU charging detection, Hall sensor, state of charge, capacity learning, battery record",
+      "files": [
+        "contracts/hardware/pmu-battery.md"
+      ]
     }
   }
 }

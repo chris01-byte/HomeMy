@@ -6,9 +6,10 @@
  * CAN frames travel as UDP datagrams on 127.0.0.1: the simulator receives on --port and sends to --peer-port.
  * Datagram: u16 id (little endian), u8 dlc, 8 data bytes.
  * Simulation control: UDP text commands on --port + 2, for example "battery 32.5", "permit 0", "button",
- * "temp 75", "chopper 0", "stuck 1", "current 15", "fault motion_flt 1", "status".
+ * "temp 75", "chopper 0", "stuck 1", "current 15", "charger 2" (charge current in A), "hall 0" (sensor cable
+ * pulled), "fault motion_flt 1", "status".
  * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
- * trend and recordings survive a restart of the simulator. Nothing here touches real hardware.
+ * trend, recordings and the battery record survive a restart of the simulator. Nothing here touches real hardware.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <arpa/inet.h>
@@ -29,14 +30,15 @@
 
 #define LOG_CAP 2048u
 #define TREND_CAP 32768u
+#define BAT_CAP 256u
 #define REC_SLOTS 16u
 #define REC_SLOT_SIZE 65536u
 #define FW_VERSION 0x000100u          /* 0.1.0, simulation */
 
 /* ---- board model ------------------------------------------------------------------------------------------ */
 typedef struct {
-    double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank;
-    bool armed, prev_reset, permit, chopper_works, switch_stuck;
+    double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank, charge_a;
+    bool armed, prev_reset, permit, chopper_works, switch_stuck, hall_off;
     bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
     uint32_t bus_up_ms, button_until;
     bool powered;
@@ -71,7 +73,8 @@ static pmu_raw_t board_raw(uint32_t now)
     pmu_raw_t r = {.ina_mv = (int32_t)lround((B.batt_v - sag) * 1000), .ina_ma = (int32_t)lround((B.load_a + motion_a) * 1000),
                    .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = (int32_t)lround((B.batt_v - sag) * 1000 / 23.0),
                    .adc_motion_mv = (int32_t)lround(fmin(B.bus_v, B.batt_v - sag) * 1000 / 23.0),
-                   .adc_imon_mv = (int32_t)lround(motion_a * 10.465), .adc_hall_mv = 1650,
+                   .adc_imon_mv = (int32_t)lround(motion_a * 10.465),
+                   .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround(1650 + 132 * B.charge_a),   /* Pololu 5240 */
                    .adc_th20_mv = ntc_adc(B.temp_main), .adc_th21_mv = ntc_adc(B.temp_motion), .adc_j15_mv = ntc_adc(B.temp_bank),
                    .inputs = PMU_IN_IDLE};
     if (B.armed) r.inputs |= PMU_IN_MOTION_ARMED;
@@ -107,7 +110,7 @@ static int open_file(const char *name, size_t size)
     return fd;
 }
 
-static int fd_params, fd_log, fd_trend, fd_rec;
+static int fd_params, fd_log, fd_trend, fd_rec, fd_bat;
 
 static bool p_load(void *c, uint8_t *buf, size_t cap, size_t *len)
 {
@@ -177,7 +180,8 @@ static void on_signal(int s) { (void)s; stop = 1; }
 static void power_on(uint32_t t)
 {
     pmu_app_init(&APP, (pmu_param_storage_t){p_load, p_save, NULL}, (pmu_log_storage_t){LOG_CAP, l_w, l_r, &fd_log},
-                 (pmu_log_storage_t){TREND_CAP, l_w, l_r, &fd_trend}, can_send, NULL, FW_VERSION, t);
+                 (pmu_log_storage_t){TREND_CAP, l_w, l_r, &fd_trend}, (pmu_log_storage_t){BAT_CAP, l_w, l_r, &fd_bat},
+                 can_send, NULL, FW_VERSION, t);
     B.powered = true;
     B.armed = false;
     printf("PMU an (Simulation)\n");
@@ -199,6 +203,8 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     else if (!strcmp(key, "chopper") && n == 2) B.chopper_works = v != 0;
     else if (!strcmp(key, "stuck") && n == 2) B.switch_stuck = v != 0;
     else if (!strcmp(key, "chop_active") && n == 2) B.chop_active = v != 0;
+    else if (!strcmp(key, "charger") && n == 2) B.charge_a = v;
+    else if (!strcmp(key, "hall") && n == 2) B.hall_off = v == 0;
     else if (!strcmp(key, "button")) {
         if (!B.powered) power_on(t);
         else B.button_until = t + 150;
@@ -213,9 +219,10 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     } else if (!strcmp(key, "status")) {
         snprintf(reply, sizeof reply,
                  "{\"powered\":%s,\"battery\":%.2f,\"load\":%.2f,\"current\":%.2f,\"temp\":%.1f,\"temp_bank\":%.1f,"
-                 "\"permit\":%s,\"chopper\":%s,\"stuck\":%s,\"bus\":%.2f}",
+                 "\"permit\":%s,\"chopper\":%s,\"stuck\":%s,\"bus\":%.2f,\"charger\":%.2f,\"hall\":%s}",
                  B.powered ? "true" : "false", B.batt_v, B.load_a, B.motion_a, B.temp_main, B.temp_bank,
-                 B.permit ? "true" : "false", B.chopper_works ? "true" : "false", B.switch_stuck ? "true" : "false", B.bus_v);
+                 B.permit ? "true" : "false", B.chopper_works ? "true" : "false", B.switch_stuck ? "true" : "false", B.bus_v,
+                 B.charge_a, B.hall_off ? "false" : "true");
     } else snprintf(reply, sizeof reply, "unbekannter Befehl");
     sendto(sock_ctl, reply, strlen(reply), 0, (struct sockaddr *)from, fl);
 }
@@ -238,6 +245,7 @@ int main(int argc, char **argv)
     fd_log = open_file("eventlog.bin", LOG_CAP * 32u);
     fd_trend = open_file("trend.bin", TREND_CAP * 32u);
     fd_rec = open_file("recordings.bin", REC_SLOTS * REC_SLOT_SIZE);
+    fd_bat = open_file("battery.bin", BAT_CAP * 32u);
     const pmu_rec_storage_t rec = {REC_SLOTS, REC_SLOT_SIZE, r_erase, r_write, r_read, NULL};
 
     sock_can = udp_bind(port);

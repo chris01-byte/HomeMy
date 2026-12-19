@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "pmu/battery.h"
 #include "pmu/events.h"
 #include "pmu/lifecycle.h"
 #include "pmu/measure.h"
@@ -78,11 +79,14 @@ typedef struct {
     uint16_t chop_switch_ons;
     bool chop_prev_active;
     pmu_delay_t chop_loss;
+    pmu_battery_t bat;       /* charging and state of charge */
     pmu_recorder_t rec;      /* about 53 KB: allocate pmu_app_t statically */
 } pmu_app_t;
 
+/* Storage: parameter set, event log, trend and battery record (flash areas, see firmware README). */
 void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
-                  pmu_can_send_fn send, void *send_ctx, uint32_t firmware_version, uint32_t now_ms);
+                  pmu_log_storage_t battery, pmu_can_send_fn send, void *send_ctx, uint32_t firmware_version,
+                  uint32_t now_ms);
 /* Writes a pending recording to flash (data recorder); returns the slot or -1. Not from the 10 ms cycle. */
 int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now_ms);
 /* Handles one received CAN frame. Frames outside the PMU range are ignored. */

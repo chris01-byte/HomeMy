@@ -113,6 +113,7 @@
       <label>Antriebsstrom (A) <input data-sim="current" type="number" step="0.5" value="0"></label>
       <label>Platinentemperatur (°C) <input data-sim="temp" type="number" step="1" value="32"></label>
       <label>Bremswiderstand (°C) <input data-sim="temp_bank" type="number" step="1" value="28"></label>
+      <label>Ladestrom (A) <input data-sim="charger" type="number" step="0.5" value="0"></label>
       <p class="muted">Werte werden beim Verlassen des Feldes übernommen.</p>
     </div>
     <div class="card">
@@ -123,6 +124,7 @@
       <label><input type="checkbox" data-simtoggle="fault motion_flt"> Überstrom Motion-Gate</label>
       <label><input type="checkbox" data-simtoggle="fault chop_fault"> Chopper-Fehler</label>
       <label><input type="checkbox" data-simtoggle="fault pc_efuse"> PC-Sicherung ausgelöst</label>
+      <label><input type="checkbox" data-simtoggle="hall" data-invert="1"> Ladestromsensor abgezogen</label>
       <button id="simButton">Taster drücken</button>
       <p id="simReply" class="muted mono"></p>
     </div>
