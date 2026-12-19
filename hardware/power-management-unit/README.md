@@ -7,6 +7,7 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 **Der Arbeitsstand ist Revision A3, 280 × 260 mm**, unter [`rev-a3-layout-280x260/`](rev-a3-layout-280x260/README.md). A3 ist eine Kopie von Revision A2 ([`rev-a2-layout-280x260/`](rev-a2-layout-280x260/README.md)), in die die beschlossenen Änderungen eingearbeitet werden; A2 bleibt unverändert als Vergleichsstand.
 
 - A3: in Arbeit seit 2026-12-07, Entwurf, **nicht bestellbar**. Alle Fertigungs-, Bestückungs-, Bestromungs- und Produktionsfreigaben sind `false`; maßgeblich ist `rev-a3-layout-280x260/release-status.json`. Was geändert und geprüft ist, steht in [`rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`](rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md).
+- Externe Prüfung von A3: Prüfkonzept für eine Fachperson und einen KI-Agenten (unabhängig, danach Abgleich), Auftrag für den Prüfagenten und Gesamtübersicht der PMU vom 2026-12-19: [`reviews/2026-12-19-pruefkonzept-extern/`](reviews/2026-12-19-pruefkonzept-extern/README.md). Noch nicht durchgeführt.
 - Auftrag für A3: [`reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`](reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md) mit den Entscheidungen E1 bis E13.
 - Die Gegenprüfung vom 2026-11-16 hat 25 Befunde (GP-01 bis GP-25) ergeben und empfiehlt, A2 nicht zu bestellen: [`reviews/2026-11-16-rev-a2-gegenpruefung/`](reviews/2026-11-16-rev-a2-gegenpruefung/README.md).
 - Bestandsaufnahme vom 2026-12-06 mit offenen Entscheidungen, Wertvorschlägen, Simulation und Kostenschätzung: [`reviews/2026-12-06-stand-simulation-kosten/`](reviews/2026-12-06-stand-simulation-kosten/README.md).
@@ -42,7 +43,7 @@ In dieser Reihenfolge lesen:
 
 ## Nächster Schritt
 
-Die Änderungsliste ist in `rev-a3-layout-280x260/` bis auf A3-36 umgesetzt (Stand im Arbeitsprotokoll); Fertigungsdaten liegen als Entwurf vor. Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch die Prüfung durch eine Fachperson, die Messungen an den Wandlern ohne Typenschild (`verification-plan.md`) und die ausdrückliche Bestellfreigabe.
+Die Änderungsliste ist in `rev-a3-layout-280x260/` bis auf A3-36 umgesetzt (Stand im Arbeitsprotokoll); Fertigungsdaten liegen als Entwurf vor. Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch die Prüfung durch eine Fachperson (Ablauf und Unterlagen: `reviews/2026-12-19-pruefkonzept-extern/`), die Messungen an den Wandlern ohne Typenschild (`verification-plan.md`) und die ausdrückliche Bestellfreigabe.
 
 ## Freigabestatus
 
