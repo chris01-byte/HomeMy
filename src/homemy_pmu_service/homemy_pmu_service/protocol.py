@@ -14,6 +14,7 @@ ID_EVENT, ID_HEARTBEAT, ID_STATUS, ID_COMMAND, ID_COMMAND_REPLY = 0x300, 0x301, 
 ID_TIME_SYNC = 0x308
 ID_MEAS_BATTERY, ID_MEAS_BUSES, ID_MEAS_TEMPERATURES, ID_MEAS_ENERGY, ID_MEAS_IO = 0x310, 0x311, 0x312, 0x313, 0x314
 ID_PARAM_REQUEST, ID_PARAM_REPLY = 0x320, 0x321
+ID_ISOTP_REQUEST, ID_ISOTP_RESPONSE = 0x330, 0x331
 PMU_RANGE = range(0x300, 0x340)
 
 INVALID_U16, INVALID_S16 = 0xFFFF, 0x7FFF
@@ -154,3 +155,47 @@ def encode_command(command, sequence, args=b""):
 
 def encode_param_request(op, seq, pid=0, value=0):
     return bytes([(op << 4) | (seq & 15), 0]) + struct.pack("<HI", pid, value & 0xFFFFFFFF)
+
+
+# ---- bulk services (ISO-TP) ------------------------------------------------------------------------------------
+UPDATE_STATUS_DE = ["in Ordnung", "Antriebe nicht gesperrt oder Arme nicht abgelegt", "Programm zu groß", "beschäftigt",
+                    "Flash-Fehler", "Prüfsumme falsch", "kein gültiges Programm", "Reihenfolge oder Versatz falsch"]
+APP_DESC_MAGIC = 0xABCD5432
+
+
+def version_text(v):
+    return f"{v >> 16}.{v >> 8 & 255}.{v & 255}"
+
+
+def parse_version(text):
+    a, b, c = (int(x) for x in str(text).strip().split("."))
+    if not all(0 <= x <= 255 for x in (b, c)) or not 0 <= a <= 65535:
+        raise ValueError("Version außerhalb des Bereichs")
+    return a << 16 | b << 8 | c
+
+
+def image_version(image):
+    """Version from the ESP-IDF app description in the image (offset 32 magic, offset 48 version text), or None."""
+    if len(image) < 80 or image[0] != 0xE9 or struct.unpack_from("<I", image, 32)[0] != APP_DESC_MAGIC:
+        return None
+    text = image[48:80].split(b"\0")[0].decode("ascii", "replace")
+    try:
+        return parse_version(text.split("-")[0].lstrip("v"))
+    except ValueError:
+        return None
+
+
+def decode_log_entry(d, events=None):
+    seq, unix_s, uptime_ms, code, sev, state = struct.unpack_from("<IIIHBB", d, 0)
+    meta = (events or {}).get(code, {})
+    e = {"seq": seq, "unix_s": unix_s, "uptime_ms": uptime_ms, "code": code, "severity": sev,
+         "severity_text": SEVERITY_DE[min(sev, 4)], "name": meta.get("name", hex(code)),
+         "text": meta.get("bezeichnung", ""), "pmu_state": state & 15, "led_state": state >> 4}
+    if meta.get("name") == "PARAM_CHANGED":
+        pid, old, new, source = struct.unpack_from("<HiiB", d, 16)
+        e.update(param_id=pid, old=old, new=new, source=source)
+    else:
+        bmv, bma, smv, mmv, mma, t20, t21, j15 = struct.unpack_from("<HhHHhhhh", d, 16)
+        e.update(batt_v=None if bmv == INVALID_U16 else bmv / 1000, batt_a=None if bma == INVALID_S16 else bma / 100,
+                 motion_v=None if mmv == INVALID_U16 else mmv / 1000, th20_c=None if t20 == INVALID_S16 else t20 / 10)
+    return e

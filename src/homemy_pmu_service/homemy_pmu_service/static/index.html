@@ -32,6 +32,7 @@
   <button data-tab="params">Einstellungen</button>
   <button data-tab="events">Ereignisse</button>
   <button data-tab="io">Ein-/Ausgänge</button>
+  <button data-tab="firmware">Firmware</button>
   <button data-tab="sim" id="simTab" class="hidden">Simulation</button>
 </nav>
 
@@ -81,7 +82,27 @@
 </section>
 
 <section id="events" class="tab hidden">
-  <div class="card"><h3>Ereignisse (seit dem Öffnen der Seite)</h3><table id="eventTable"></table></div>
+  <div class="card"><h3>Ereignisse (seit dem Start des Dienstes)</h3><table id="eventTable"></table></div>
+  <div class="card">
+    <div class="row"><h3>Protokoll im Speicher der PMU</h3><span class="spacer"></span>
+      <button id="loadLog">Letzte 200 Einträge laden</button></div>
+    <p class="muted">Bleibt auch erhalten, wenn Linux nicht lief. Zeit: Uhrzeit, sobald der Linux-PC sie gesendet hat, sonst Zeit seit dem Start der PMU.</p>
+    <p id="logMsg" class="muted"></p>
+    <table id="logTable"></table>
+  </div>
+</section>
+
+<section id="firmware" class="tab hidden">
+  <div class="card">
+    <h3>Firmware der PMU</h3>
+    <p>Laufende Version: <strong id="fwVersion">–</strong></p>
+    <p class="muted">Das Update läuft über das CAN-Kabel. Voraussetzung: Antriebe gesperrt, Arme abgelegt. Die PMU prüft die Prüfsumme, startet neu und läuft danach erst mit Bestätigung weiter; ohne Bestätigung kehrt sie zur vorherigen Version zurück.</p>
+    <label>Programmdatei (.bin) <input id="fwFile" type="file" accept=".bin,application/octet-stream"></label>
+    <label>Version (leer = aus der Datei) <input id="fwVersionIn" type="text" placeholder="1.2.3" size="10"></label>
+    <button id="fwStart" class="primary">Update starten</button>
+    <p><progress id="fwProgress" max="1" value="0"></progress></p>
+    <p id="fwState" class="muted"></p>
+  </div>
 </section>
 
 <section id="io" class="tab hidden">

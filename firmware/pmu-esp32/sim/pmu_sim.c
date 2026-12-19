@@ -9,7 +9,11 @@
  * "temp 75", "chopper 0", "stuck 1", "current 15", "charger 2" (charge current in A), "hall 0" (sensor cable
  * pulled), "fault motion_flt 1", "status".
  * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
- * trend, recordings and the battery record survive a restart of the simulator. Nothing here touches real hardware.
+ * trend, recordings, the battery record and the second program area survive a restart of the simulator.
+ * Firmware update: the image goes into ota.bin; it is "valid" if it starts with the ESP32 image byte 0xE9. Its
+ * version comes from the ESP-IDF app description inside the image (offset 32: magic 0xABCD5432, offset 48: version
+ * text "a.b.c"), otherwise from UPDATE_BEGIN. After PMU_RESTART the simulator runs as that version, pending
+ * verification, like the ESP-IDF boot loader with rollback enabled. Nothing here touches real hardware.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <arpa/inet.h>
@@ -33,7 +37,8 @@
 #define BAT_CAP 256u
 #define REC_SLOTS 16u
 #define REC_SLOT_SIZE 65536u
-#define FW_VERSION 0x000100u          /* 0.1.0, simulation */
+#define FW_VERSION 0x000100u          /* 0.1.0, simulation, until an update installs another version */
+#define OTA_SLOT_SIZE (2u * 1024u * 1024u)
 
 /* ---- board model ------------------------------------------------------------------------------------------ */
 typedef struct {
@@ -166,22 +171,90 @@ static int udp_bind(int port)
     return s;
 }
 
-static uint32_t now_ms(void)
+static uint32_t now_ms(void)                   /* time since the simulator started, like the ESP32 uptime */
 {
+    static uint64_t start;
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
+    uint64_t ms = (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
+    if (!start) start = ms - 1;
+    return (uint32_t)(ms - start);
 }
 
 static pmu_app_t APP;                                   /* static: contains the 53 KB recorder */
 static volatile sig_atomic_t stop;
 static void on_signal(int s) { (void)s; stop = 1; }
 
+/* ---- second program area and boot loader --------------------------------------------------------------------- */
+typedef struct { uint32_t magic, running, previous, selected_version, rejected; uint8_t selected, pending, rolled_back; } boot_t;
+static boot_t BOOT = {0x544F4F42u, FW_VERSION, 0, 0, 0, 0, 0, 0};
+static int fd_ota, fd_boot;
+static uint32_t image_version;
+
+static void boot_save(void) { if (pwrite(fd_boot, &BOOT, sizeof BOOT, 0) != (ssize_t)sizeof BOOT) perror("boot"); }
+static bool o_begin(void *c, uint32_t n)
+{
+    (void)c;
+    static uint8_t ff[4096];
+    memset(ff, 0xFF, sizeof ff);
+    for (uint32_t o = 0; o < n; o += sizeof ff)
+        if (pwrite(fd_ota, ff, sizeof ff, o) != (ssize_t)sizeof ff) return false;
+    return true;
+}
+static bool o_write(void *c, uint32_t o, const uint8_t *d, uint32_t n) { (void)c; return pwrite(fd_ota, d, n, o) == (ssize_t)n; }
+static bool o_finish(void *c)
+{
+    (void)c;
+    uint8_t h[80];
+    if (pread(fd_ota, h, sizeof h, 0) != (ssize_t)sizeof h || h[0] != 0xE9) return false;
+    unsigned a, b, v;
+    image_version = APP.up.version;
+    char text[33] = {0};
+    memcpy(text, h + 48, 32);
+    if (h[32] == 0x32 && h[33] == 0x54 && h[34] == 0xCD && h[35] == 0xAB && sscanf(text, "%u.%u.%u", &a, &b, &v) == 3)
+        image_version = a << 16 | b << 8 | v;
+    return true;
+}
+static bool o_select(void *c) { (void)c; BOOT.selected = 1; BOOT.selected_version = image_version; boot_save(); return true; }
+static void o_cancel(void *c) { (void)c; BOOT.selected = 0; boot_save(); }
+static bool o_confirm(void *c) { (void)c; BOOT.pending = 0; boot_save(); return true; }
+static const pmu_update_port_t OTA_PORT = {OTA_SLOT_SIZE, o_begin, o_write, o_finish, o_select, o_cancel, o_confirm, NULL};
+
+/* What the boot loader starts: a selected new image pending verification; an unconfirmed image that restarted
+ * goes back to the previous one. */
+static uint8_t boot_decide(void)
+{
+    uint8_t state = PMU_BOOT_NORMAL;
+    if (BOOT.pending) {
+        BOOT.rejected = BOOT.running;
+        BOOT.running = BOOT.previous;
+        BOOT.pending = 0;
+        BOOT.rolled_back = 1;
+    }
+    if (BOOT.selected) {
+        BOOT.previous = BOOT.running;
+        BOOT.running = BOOT.selected_version;
+        BOOT.selected = 0;
+        BOOT.pending = 1;
+        state = PMU_BOOT_PENDING_VERIFY;
+    } else if (BOOT.rolled_back) {
+        BOOT.rolled_back = 0;
+        state = PMU_BOOT_AFTER_ROLLBACK;
+    }
+    boot_save();
+    return state;
+}
+
 static void power_on(uint32_t t)
 {
+    uint8_t boot = boot_decide();
     pmu_app_init(&APP, (pmu_param_storage_t){p_load, p_save, NULL}, (pmu_log_storage_t){LOG_CAP, l_w, l_r, &fd_log},
                  (pmu_log_storage_t){TREND_CAP, l_w, l_r, &fd_trend}, (pmu_log_storage_t){BAT_CAP, l_w, l_r, &fd_bat},
-                 can_send, NULL, FW_VERSION, t);
+                 can_send, NULL, BOOT.running, t);
+    pmu_app_set_update(&APP, &OTA_PORT, boot, BOOT.rejected);
+    if (boot != PMU_BOOT_NORMAL)
+        printf("Start Version %u.%u.%u (%s)\n", BOOT.running >> 16, BOOT.running >> 8 & 255, BOOT.running & 255,
+               boot == PMU_BOOT_PENDING_VERIFY ? "neu, wartet auf Bestätigung" : "nach Rücknahme des Updates");
     B.powered = true;
     B.armed = false;
     printf("PMU an (Simulation)\n");
@@ -246,6 +319,10 @@ int main(int argc, char **argv)
     fd_trend = open_file("trend.bin", TREND_CAP * 32u);
     fd_rec = open_file("recordings.bin", REC_SLOTS * REC_SLOT_SIZE);
     fd_bat = open_file("battery.bin", BAT_CAP * 32u);
+    fd_ota = open_file("ota.bin", OTA_SLOT_SIZE);
+    fd_boot = open_file("boot.bin", sizeof BOOT);
+    boot_t stored;
+    if (pread(fd_boot, &stored, sizeof stored, 0) == (ssize_t)sizeof stored && stored.magic == BOOT.magic) BOOT = stored;
     const pmu_rec_storage_t rec = {REC_SLOTS, REC_SLOT_SIZE, r_erase, r_write, r_read, NULL};
 
     sock_can = udp_bind(port);
@@ -286,7 +363,13 @@ int main(int argc, char **argv)
             printf("Aufzeichnung gespeichert: Platz %d\n", slot);
             fflush(stdout);
         }
-        if (pins.restart_requested) { printf("Neustart der PMU\n"); power_on(t); }
+        if (pins.update_work) pmu_app_update_work(&APP);          /* worker task; here between two cycles */
+        if (pins.rollback) {
+            BOOT.selected = 0;                                      /* pending stays set: boot loader rolls back */
+            boot_save();
+            printf("Update nicht bestätigt: Neustart mit der vorherigen Version\n");
+            power_on(t);
+        } else if (pins.restart_requested) { printf("Neustart der PMU\n"); power_on(t); }
         if (!pins.main_hold) {
             B.powered = false;
             printf("PMU aus (Selbsthaltung gelöst). \"button\" schaltet wieder ein.\n");

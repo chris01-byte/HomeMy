@@ -9,6 +9,7 @@ import json
 import logging
 import mimetypes
 import secrets
+import threading
 import time
 from http import HTTPStatus
 from http.cookies import SimpleCookie
@@ -18,6 +19,7 @@ from pathlib import Path
 from . import protocol as P
 
 STATIC = Path(__file__).resolve().parent / "static"
+MAX_IMAGE = 2 * 1024 * 1024                     # size of one program area of the PMU
 log = logging.getLogger("pmu-service")
 
 
@@ -109,6 +111,18 @@ class Handler(BaseHTTPRequestHandler):
                                    "pmu_crc": b.pmu_table_crc()})
             except TimeoutError as e:
                 return self._json({"error": str(e)}, HTTPStatus.GATEWAY_TIMEOUT)
+        if path == "/api/log":
+            try:
+                count = min(2048, max(1, int(self.path.partition("count=")[2] or 200)))
+                return self._json({"entries": b.read_log(count)})
+            except (TimeoutError, RuntimeError) as e:
+                return self._json({"error": str(e)}, HTTPStatus.GATEWAY_TIMEOUT)
+        if path == "/api/update":
+            try:
+                version = P.version_text(b.param("READ", 0x0001)["value"])
+            except TimeoutError:
+                version = None
+            return self._json({"update": b.update_state, "firmware_version": version})
         if path == "/api/stream":
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream")
@@ -124,11 +138,48 @@ class Handler(BaseHTTPRequestHandler):
                 return
         return self._json({"error": "nicht gefunden"}, HTTPStatus.NOT_FOUND)
 
+    # ---- firmware update ---------------------------------------------------------------------------------------
+    def _update(self):
+        if not self._session():
+            return self._json({"error": "Anmeldung nötig"}, HTTPStatus.UNAUTHORIZED)
+        n = int(self.headers.get("Content-Length", "0") or 0)
+        if n <= 0 or n > MAX_IMAGE:
+            return self._json({"error": "Programmdatei fehlt oder ist zu groß"}, HTTPStatus.BAD_REQUEST)
+        image = self.rfile.read(n)
+        b = self.server.bridge
+        try:
+            text = self.headers.get("X-PMU-Version", "").strip()
+            version = P.parse_version(text) if text else P.image_version(image)
+        except ValueError:
+            return self._json({"error": "Version im Format 1.2.3 angeben"}, HTTPStatus.BAD_REQUEST)
+        if version is None:
+            return self._json({"error": "Version nicht im Programm gefunden; bitte angeben"}, HTTPStatus.BAD_REQUEST)
+        if b.update_state["state"] == "running":
+            return self._json({"error": "Ein Update läuft bereits"}, HTTPStatus.CONFLICT)
+        if image[:1] != b"\xe9":
+            return self._json({"error": "Das ist kein ESP32-Programm"}, HTTPStatus.BAD_REQUEST)
+        log.info("%s: Firmware-Update auf %s gestartet (%d Byte)", self.client_address[0], P.version_text(version), n)
+        b.update_state = {"state": "running", "step": "Start", "progress": 0.0, "message": "",
+                          "version": P.version_text(version)}
+
+        def run():
+            try:
+                b.update_firmware(image, version)
+                log.info("Firmware-Update auf %s bestätigt", P.version_text(version))
+            except Exception as e:                            # reported on the page through update_state
+                log.warning("Firmware-Update fehlgeschlagen: %s", e)
+                if b.update_state["state"] == "running":
+                    b.update_state = dict(b.update_state, state="failed", step="abgebrochen", message=str(e))
+        threading.Thread(target=run, daemon=True).start()
+        return self._json({"ok": True, "version": P.version_text(version)})
+
     # ---- POST ------------------------------------------------------------------------------------------------
     def do_POST(self):
         path = self.path.split("?")[0]
         if self.headers.get("X-PMU-Request") != "1":
             return self._json({"error": "Anfrage abgelehnt"}, HTTPStatus.FORBIDDEN)
+        if path == "/api/update":
+            return self._update()
         try:
             body = self._body()
         except (ValueError, json.JSONDecodeError):

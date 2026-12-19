@@ -3,6 +3,8 @@
 On Linux only this process sends the Linux -> PMU messages (contracts/hardware/pmu-can-interface.md, "Security").
 """
 import collections
+import hashlib
+import queue
 import socket
 import struct
 import threading
@@ -99,6 +101,9 @@ class PmuBridge:
         self.rx_frames = 0
         self.running = False
         self.req_lock = threading.RLock()      # one request at a time; sequence numbers stay unique
+        self.bulk_lock = threading.Lock()      # one ISO-TP request at a time (contract)
+        self.tp_frames = queue.Queue()
+        self.update_state = {"state": "idle", "step": "", "progress": 0.0, "message": ""}
 
     # ---- threads -----------------------------------------------------------------------------------------
     def start(self):
@@ -149,6 +154,8 @@ class PmuBridge:
                     self.events.appendleft(dict(e, time=now, name=meta.get("name", hex(e["code"])),
                                                 text=meta.get("bezeichnung", ""),
                                                 severity_text=P.SEVERITY_DE[min(e["severity"], 4)]))
+                elif can_id == P.ID_ISOTP_RESPONSE:
+                    self.tp_frames.put(bytes(d))
                 elif can_id in (P.ID_COMMAND_REPLY, P.ID_PARAM_REPLY):
                     self.replies[can_id] = bytes(d)
                     self.cv.notify_all()
@@ -214,6 +221,163 @@ class PmuBridge:
         if self.pmu_table_crc() != self.table_crc:
             raise RuntimeError("Parametertabelle der PMU passt nicht zum Vertrag; Schreiben gesperrt")
         return self.param("WRITE", pid, value)
+
+    # ---- ISO-TP (contracts/hardware/pmu-can-interface.md, "Bulk Transfer") -----------------------------------
+    def _tp_frame(self, timeout):
+        try:
+            return self.tp_frames.get(timeout=timeout)
+        except queue.Empty:
+            raise TimeoutError("PMU antwortet nicht (ISO-TP)") from None
+
+    def _tp_wait_fc(self):
+        while True:
+            f = self._tp_frame(1.0)
+            if f[0] >> 4 != 3:
+                continue
+            if f[0] & 15 == 1:                                   # wait
+                continue
+            if f[0] & 15 != 0:
+                raise RuntimeError("PMU kann die Anfrage nicht annehmen (Überlauf)")
+            st = f[2]
+            return f[1], (st / 1000 if st <= 0x7F else 0.001)
+
+    def bulk(self, request, timeout=2.0):
+        """Sends one request (up to 4095 bytes) and returns the response bytes."""
+        request = bytes(request)
+        pad = lambda b: b + b"\xcc" * (8 - len(b))
+        with self.bulk_lock:
+            while not self.tp_frames.empty():
+                self.tp_frames.get_nowait()
+            if len(request) <= 7:
+                self.t.send(P.ID_ISOTP_REQUEST, pad(bytes([len(request)]) + request))
+            else:
+                self.t.send(P.ID_ISOTP_REQUEST, bytes([0x10 | len(request) >> 8, len(request) & 255]) + request[:6])
+                bs, stmin = self._tp_wait_fc()
+                sent, sn, in_block = 6, 1, 0
+                while sent < len(request):
+                    time.sleep(max(stmin, 0.001))
+                    self.t.send(P.ID_ISOTP_REQUEST, pad(bytes([0x20 | sn]) + request[sent:sent + 7]))
+                    sent, sn, in_block = sent + 7, (sn + 1) & 15, in_block + 1
+                    if bs and in_block == bs and sent < len(request):
+                        bs, stmin = self._tp_wait_fc()
+                        in_block = 0
+            deadline = time.monotonic() + timeout
+            while True:
+                f = self._tp_frame(max(0.05, deadline - time.monotonic()))
+                if f[0] >> 4 == 0:
+                    return f[1:1 + (f[0] & 15)]
+                if f[0] >> 4 == 1:
+                    break
+            want = (f[0] & 15) << 8 | f[1]
+            data = bytearray(f[2:8])
+            self.t.send(P.ID_ISOTP_REQUEST, pad(bytes([0x30, 0, 1])))      # STmin 1 ms (contract)
+            sn = 1
+            while len(data) < want:
+                f = self._tp_frame(1.0)
+                if f[0] >> 4 != 2 or f[0] & 15 != sn:
+                    raise RuntimeError("ISO-TP: Rahmen fehlt")
+                data += f[1:1 + min(7, want - len(data))]
+                sn = (sn + 1) & 15
+            return bytes(data)
+
+    def read_log(self, count=200):
+        """The newest entries of the PMU event log (flash), oldest first."""
+        info = self.bulk(b"\x02")
+        oldest, newest, capacity = struct.unpack_from("<IIH", info, 2)
+        if newest == 0:
+            return []
+        first = max(oldest, newest - count + 1)
+        out = []
+        while first <= newest:
+            r = self.bulk(bytes([0x03]) + struct.pack("<IB", first, min(120, newest - first + 1)), timeout=5.0)
+            if r[1] != 0 or r[2] == 0:
+                break
+            out += [P.decode_log_entry(r[3 + 32 * i:3 + 32 * (i + 1)], self.events_table) for i in range(r[2])]
+            first += r[2]
+        return out
+
+    # ---- firmware update over CAN (FW-82, FW-83) ------------------------------------------------------------------
+    def _up(self, step, progress=None, state="running", message=""):
+        self.update_state = {"state": state, "step": step, "message": message,
+                             "progress": self.update_state["progress"] if progress is None else progress,
+                             "version": self.update_state.get("version")}
+
+    def _up_status(self, r, service):
+        if len(r) < 2 or r[0] != service | 0x80:
+            raise RuntimeError("unerwartete Antwort der PMU")
+        if r[1] != 0:
+            text = P.UPDATE_STATUS_DE[r[1]] if r[1] < len(P.UPDATE_STATUS_DE) else f"Status {r[1]}"
+            raise RuntimeError(text)
+
+    def update_firmware(self, image, version=None, confirm=True, restart_timeout=30.0):
+        """Transfers, installs, restarts and confirms a new PMU firmware. Raises on any failure; the PMU then keeps
+        or returns to the previous firmware."""
+        image = bytes(image)
+        version = version if version is not None else P.image_version(image)
+        if version is None:
+            raise ValueError("Version nicht im Programm gefunden; bitte angeben")
+        self.update_state = {"state": "running", "step": "Vorbereitung", "progress": 0.0, "message": "",
+                             "version": P.version_text(version)}
+        try:
+            st = self.status
+            if not st or st["motion_state"] != 0:
+                raise RuntimeError("Antriebe sind nicht gesperrt")
+            self._up("Programmbereich wird gelöscht")
+            r = self.bulk(bytes([0x10]) + struct.pack("<I", len(image)) + hashlib.sha256(image).digest()
+                          + struct.pack("<I", version), timeout=30.0)
+            self._up_status(r, 0x10)
+            offset = 0
+            while offset < len(image):
+                chunk = image[offset:offset + 4088]
+                for attempt in range(3):
+                    try:
+                        r = self.bulk(bytes([0x11]) + struct.pack("<I", offset) + chunk, timeout=5.0)
+                        break
+                    except TimeoutError:
+                        if attempt == 2:
+                            raise
+                nxt = struct.unpack_from("<I", r, 2)[0] if len(r) >= 6 else offset
+                if r[1] == 7 and nxt != offset:                      # block arrived before: continue there
+                    offset = nxt
+                    continue
+                self._up_status(r, 0x11)
+                offset = nxt
+                self._up("Übertragung", offset / len(image))
+            self._up("Prüfung", 1.0)
+            self._up_status(self.bulk(b"\x12", timeout=10.0), 0x12)
+            self._up("Neustart der PMU")
+            rep = self.command("PMU_RESTART")
+            if rep["result"] > 1:
+                raise RuntimeError("Neustart abgelehnt")
+            time.sleep(1.0)
+            deadline, running = time.monotonic() + restart_timeout, None
+            while time.monotonic() < deadline:                      # until the new image answers
+                try:
+                    running = self.param("READ", 0x0001)["value"]
+                    if running == version:
+                        break
+                except TimeoutError:
+                    pass
+                time.sleep(0.5)
+            if running != version:
+                raise RuntimeError(f"PMU meldet Version {P.version_text(running or 0)} statt {P.version_text(version)}; "
+                                   "ohne Bestätigung kehrt sie zur vorherigen Version zurück")
+            if not confirm:
+                self._up("installiert, nicht bestätigt", state="done",
+                         message="Ohne Bestätigung kehrt die PMU nach der Frist zur vorherigen Version zurück.")
+                return
+            self._up("Bestätigung")
+            for _ in range(20):                                     # self-test needs a fresh heartbeat
+                rep = self.command("UPDATE_CONFIRM")
+                if rep["result"] in (0, 1):
+                    break
+                time.sleep(0.5)
+            else:
+                raise RuntimeError("PMU nimmt die Bestätigung nicht an (Selbsttest)")
+            self._up("fertig", 1.0, state="done", message=f"Version {P.version_text(version)} läuft und ist bestätigt.")
+        except (RuntimeError, TimeoutError, ValueError) as e:
+            self._up("abgebrochen", state="failed", message=str(e))
+            raise
 
     def set_linux(self, state=None, flags=None):
         with self.lock:

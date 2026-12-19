@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "pmu/proto.h"
+
 static void put16(uint8_t *b, uint16_t v) { b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8); }
 static void put32(uint8_t *b, uint32_t v) { put16(b, (uint16_t)v); put16(b + 2, (uint16_t)(v >> 16)); }
 static uint32_t get32(const uint8_t *b)
@@ -23,6 +25,8 @@ int pmu_ev_index(uint16_t code)
 void pmu_ev_init(pmu_events_t *e, pmu_log_storage_t log, pmu_ev_notify_fn notify, void *notify_ctx)
 {
     memset(e, 0, sizeof *e);
+    e->snap = (pmu_snapshot_t){PMU_INVALID_U16, PMU_INVALID_U16, PMU_INVALID_U16, PMU_INVALID_S16, PMU_INVALID_S16,
+                               PMU_INVALID_S16, PMU_INVALID_S16, PMU_INVALID_S16, 0, 0};   /* nothing measured yet */
     e->log = log;
     e->notify = notify;
     e->notify_ctx = notify_ctx;

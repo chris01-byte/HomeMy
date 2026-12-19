@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "pmu/app.h"
+#include "pmu/sha256.h"
 
 static int failures, checks;
 #define CHECK(c)                                                                    \
@@ -14,14 +15,26 @@ static int failures, checks;
     } while (0)
 
 /* ---- CAN capture ------------------------------------------------------------------------------------------ */
-typedef struct { uint8_t last[0x40][8]; int count[0x40]; uint16_t events[256]; int n_events; } bus_t;
+typedef struct {
+    uint8_t last[0x40][8];
+    int count[0x40];
+    uint16_t events[256];
+    int32_t event_values[256];
+    int n_events;
+    uint8_t tp[800][8];                       /* ISO-TP frames from the PMU (0x331) in order */
+    int n_tp;
+} bus_t;
 static void on_send(void *ctx, uint16_t id, const uint8_t d[8])
 {
     bus_t *b = ctx;
     if (id < 0x300 || id > 0x33F) return;
     memcpy(b->last[id - 0x300], d, 8);
     b->count[id - 0x300]++;
-    if (id == PMU_ID_EVENT && b->n_events < 256) b->events[b->n_events++] = (uint16_t)(d[0] | d[1] << 8);
+    if (id == PMU_ID_EVENT && b->n_events < 256) {
+        b->event_values[b->n_events] = (int32_t)(d[4] | d[5] << 8 | d[6] << 16 | (uint32_t)d[7] << 24);
+        b->events[b->n_events++] = (uint16_t)(d[0] | d[1] << 8);
+    }
+    if (id == PMU_ID_ISOTP_RESPONSE && b->n_tp < 800) memcpy(b->tp[b->n_tp++], d, 8);
 }
 static bool saw(const bus_t *b, uint16_t code)
 {
@@ -81,14 +94,22 @@ typedef struct {
     pmu_pins_t pins;
     uint32_t t;
     uint8_t flash[PMU_PARAM_BLOB_MAX];
+    size_t flash_len;
     uint8_t log[64][PMU_LOG_ENTRY_SIZE];
     uint8_t trend[64][PMU_TREND_ENTRY_SIZE];
     uint8_t bat[16][PMU_BAT_ENTRY_SIZE];
 } world_t;
 
 static world_t W;
-static bool st_load(void *c, uint8_t *b, size_t cap, size_t *len) { (void)c; (void)b; (void)cap; (void)len; return false; }
-static bool st_save(void *c, const uint8_t *b, size_t len) { (void)c; memcpy(W.flash, b, len); return true; }
+static bool st_load(void *c, uint8_t *b, size_t cap, size_t *len)
+{
+    (void)c;
+    if (W.flash_len == 0 || W.flash_len > cap) return false;           /* a new PMU has no stored set */
+    memcpy(b, W.flash, W.flash_len);
+    *len = W.flash_len;
+    return true;
+}
+static bool st_save(void *c, const uint8_t *b, size_t len) { (void)c; memcpy(W.flash, b, len); W.flash_len = len; return true; }
 static bool lg_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.log[s], e, 32); return true; }
 static bool lg_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.log[s], 32); return true; }
 static bool tr_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.trend[s], e, 32); return true; }
@@ -130,6 +151,7 @@ static void run_ms(uint32_t ms)
         }
         pmu_raw_t r = board_raw(&W.board);
         pmu_app_step(&W.app, &r, W.t, &W.pins);
+        if (W.pins.update_work) pmu_app_update_work(&W.app);   /* worker task, here right after the cycle */
         board_step(&W.board, &W.pins, 10);
     }
 }
@@ -387,6 +409,265 @@ static void test_hall_and_soc_in_app(void)
     CHECK(!(inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
 }
 
+
+/* ---- firmware update over CAN ---------------------------------------------------------------------------------- */
+#define SLOT 65536u
+static struct { uint8_t slot[SLOT]; uint32_t size; bool selected, confirmed; int cancels, begins; bool fail_write; } OTA;
+static bool ota_begin(void *c, uint32_t n) { (void)c; memset(OTA.slot, 0xFF, SLOT); OTA.size = n; OTA.selected = false; OTA.begins++; return true; }
+static bool ota_write(void *c, uint32_t o, const uint8_t *d, uint32_t n)
+{
+    (void)c;
+    if (OTA.fail_write) return false;
+    memcpy(OTA.slot + o, d, n);
+    return true;
+}
+static bool ota_finish(void *c) { (void)c; return OTA.slot[0] == 0xE9; }                /* ESP-IDF image magic */
+static bool ota_select(void *c) { (void)c; OTA.selected = true; return true; }
+static void ota_cancel(void *c) { (void)c; OTA.selected = false; OTA.cancels++; }
+static bool ota_confirm(void *c) { (void)c; OTA.confirmed = true; return true; }
+static const pmu_update_port_t PORT = {SLOT, ota_begin, ota_write, ota_finish, ota_select, ota_cancel, ota_confirm, NULL};
+
+/* Linux side of ISO-TP: request out (first frame, wait for flow control, consecutive frames), response in. */
+static uint16_t bulk(const uint8_t *q, uint16_t len, uint8_t *resp, uint32_t timeout_ms)
+{
+    W.bus.n_tp = 0;
+    uint8_t f[8];
+    if (len <= 7) {
+        memset(f, 0xCC, 8);
+        f[0] = (uint8_t)len;
+        memcpy(f + 1, q, len);
+        tx(PMU_ID_ISOTP_REQUEST, f);
+    } else {
+        memset(f, 0xCC, 8);
+        f[0] = (uint8_t)(0x10 | len >> 8);
+        f[1] = (uint8_t)len;
+        memcpy(f + 2, q, 6);
+        tx(PMU_ID_ISOTP_REQUEST, f);
+        if (W.bus.n_tp != 1 || W.bus.tp[0][0] != 0x30) return 0;                 /* flow control from the PMU */
+        W.bus.n_tp = 0;
+        for (uint16_t sent = 6, sn = 1; sent < len; sn++) {
+            uint16_t n = (uint16_t)(len - sent < 7 ? len - sent : 7);
+            memset(f, 0xCC, 8);
+            f[0] = (uint8_t)(0x20 | (sn & 15));
+            memcpy(f + 1, q + sent, n);
+            tx(PMU_ID_ISOTP_REQUEST, f);
+            sent = (uint16_t)(sent + n);
+        }
+    }
+    uint16_t want = 0, got = 0;
+    int used = 0;
+    for (uint32_t waited = 0; waited <= timeout_ms; waited += 10) {
+        for (; used < W.bus.n_tp; used++) {
+            const uint8_t *g = W.bus.tp[used];
+            uint8_t type = g[0] >> 4;
+            if (type == 0) { memcpy(resp, g + 1, g[0] & 15); return g[0] & 15; }
+            if (type == 1) {
+                want = (uint16_t)((g[0] & 15) << 8 | g[1]);
+                memcpy(resp, g + 2, 6);
+                got = 6;
+                uint8_t fc[8] = {0x30, 0, 0, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
+                tx(PMU_ID_ISOTP_REQUEST, fc);
+            } else if (type == 2 && want) {
+                uint16_t n = (uint16_t)(want - got < 7 ? want - got : 7);
+                memcpy(resp + got, g + 1, n);
+                got = (uint16_t)(got + n);
+                if (got == want) return want;
+            }
+        }
+        run_ms(10);
+    }
+    return 0;
+}
+
+static uint8_t RESP[PMU_ISOTP_MAX];
+static uint8_t IMAGE[20000];
+static uint8_t image_sha[32];
+
+static uint8_t begin(uint32_t size, const uint8_t sha[32], uint32_t version)
+{
+    uint8_t q[41] = {0x10};
+    memcpy(q + 1, &size, 4);                   /* host is little endian like the bus */
+    memcpy(q + 5, sha, 32);
+    memcpy(q + 37, &version, 4);
+    return bulk(q, 41, RESP, 1000) == 2 && RESP[0] == 0x90 ? RESP[1] : 0xEE;
+}
+static uint8_t data(uint32_t offset, const uint8_t *d, uint16_t n, uint32_t *next)
+{
+    static uint8_t q[4093];
+    q[0] = 0x11;
+    memcpy(q + 1, &offset, 4);
+    memcpy(q + 5, d, n);
+    if (bulk(q, (uint16_t)(n + 5), RESP, 1000) != 6 || RESP[0] != 0x91) return 0xEE;
+    memcpy(next, RESP + 2, 4);
+    return RESP[1];
+}
+static uint8_t simple(uint8_t svc)
+{
+    uint8_t q[1] = {svc};
+    return bulk(q, 1, RESP, 1000) == 2 && RESP[0] == (svc | 0x80) ? RESP[1] : 0xEE;
+}
+static bool transfer_all(void)
+{
+    uint32_t next = 0;
+    for (uint32_t o = 0; o < sizeof IMAGE; o += 4088) {
+        uint16_t n = (uint16_t)(sizeof IMAGE - o < 4088 ? sizeof IMAGE - o : 4088);
+        if (data(o, IMAGE + o, n, &next) != 0 || next != o + n) return false;
+    }
+    return true;
+}
+static void make_image(void)
+{
+    for (uint32_t i = 0; i < sizeof IMAGE; i++) IMAGE[i] = (uint8_t)(i * 7 + 3);
+    IMAGE[0] = 0xE9;
+    pmu_sha256_t s;
+    pmu_sha256_init(&s);
+    pmu_sha256_update(&s, IMAGE, sizeof IMAGE);
+    pmu_sha256_final(&s, image_sha);
+}
+static int32_t event_value(uint16_t code)
+{
+    for (int i = W.bus.n_events - 1; i >= 0; i--) if (W.bus.events[i] == code) return W.bus.event_values[i];
+    return INT32_MIN;
+}
+
+/* Restart of the ESP32: flash (parameters, logs, battery record) and the board stay, RAM starts over. */
+static void reboot(uint32_t version, uint8_t boot, uint32_t other)
+{
+    W.bus.n_events = 0;
+    pmu_app_init(&W.app, (pmu_param_storage_t){st_load, st_save, NULL}, (pmu_log_storage_t){64, lg_w, lg_r, NULL},
+                 (pmu_log_storage_t){64, tr_w, tr_r, NULL}, (pmu_log_storage_t){16, bt_w, bt_r, NULL}, on_send, &W.bus,
+                 version, W.t);
+    pmu_app_set_update(&W.app, &PORT, boot, other);
+}
+
+static void test_bulk_reads(void)
+{
+    world_init();
+    pmu_app_set_update(&W.app, &PORT, PMU_BOOT_NORMAL, 0);
+    run_ms(300);
+    uint16_t n = bulk((const uint8_t[]){0x02}, 1, RESP, 500);                     /* LOG_INFO */
+    uint32_t oldest, newest;
+    memcpy(&oldest, RESP + 2, 4);
+    memcpy(&newest, RESP + 6, 4);
+    CHECK(n == 12 && RESP[0] == 0x82 && RESP[1] == 0 && oldest == 1 && newest >= 3 && (RESP[10] | RESP[11] << 8) == 64);
+    uint8_t q[6] = {0x03, 1, 0, 0, 0, 120};                                        /* LOG_READ from 1 */
+    n = bulk(q, 6, RESP, 500);
+    CHECK(n == 3 + 32u * RESP[2] && RESP[0] == 0x83 && RESP[1] == 0 && RESP[2] == newest);
+    CHECK((RESP[3 + 12] | RESP[3 + 13] << 8) == PMU_EV_POWER_ON);                  /* first entry: power on */
+    q[1] = 0;
+    CHECK(bulk(q, 6, RESP, 500) == 3 && RESP[1] == 1);                             /* sequence 0 does not exist */
+    n = bulk((const uint8_t[]){0x01}, 1, RESP, 1000);                              /* PARAM_TABLE */
+    CHECK(n == 4 + 11u * PMU_PARAM_COUNT && (RESP[2] | RESP[3] << 8) == PMU_PARAM_COUNT && RESP[4] == 0x01 && RESP[5] == 0x00);
+    CHECK(bulk((const uint8_t[]){0x55}, 1, RESP, 500) == 2 && RESP[1] == 0x7F);
+}
+
+static void test_update_transfer(void)
+{
+    world_init();
+    memset(&OTA, 0, sizeof OTA);
+    make_image();
+    pmu_app_set_update(&W.app, &PORT, PMU_BOOT_NORMAL, 0);
+    run_ms(700);
+    command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_NOT_LOCKED);        /* FW-82: motion runs */
+    command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
+    W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_LOCKED);
+    CHECK(begin(SLOT + 1, image_sha, 0x00010200) == PMU_US_TOO_LARGE);
+    CHECK(simple(0x12) == PMU_US_SEQUENCE);                                        /* END without BEGIN */
+
+    /* Wrong checksum: transfer completes, END refuses, nothing selected. */
+    uint8_t wrong[32];
+    memcpy(wrong, image_sha, 32);
+    wrong[0] ^= 1;
+    CHECK(begin(sizeof IMAGE, wrong, 0x00010200) == PMU_US_OK && saw(&W.bus, PMU_EV_UPDATE_STARTED));
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[3] == PMU_INH_UPDATE + 1);   /* refused at once, before the next cycle */
+    run_ms(20);
+    CHECK(inhibit() & 1u << PMU_INH_UPDATE);
+    CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_BUSY);
+    uint32_t next = 0;
+    CHECK(data(4088, IMAGE + 4088, 100, &next) == PMU_US_SEQUENCE && next == 0);   /* gap: PMU names the offset */
+    CHECK(simple(0x12) == PMU_US_SEQUENCE);                                        /* not complete yet */
+    CHECK(transfer_all());
+    CHECK(data(0, IMAGE, 10, &next) == PMU_US_SEQUENCE && next == sizeof IMAGE);   /* repeated block: refused */
+    CHECK(simple(0x12) == PMU_US_SHA_MISMATCH && event_value(PMU_EV_UPDATE_FAILED) == PMU_UF_SHA && !OTA.selected);
+    run_ms(100);
+    CHECK(!(inhibit() & 1u << PMU_INH_UPDATE));
+
+    /* Not an ESP32 image. */
+    IMAGE[0] = 0x00;
+    pmu_sha256_t s;
+    uint8_t sha0[32];
+    pmu_sha256_init(&s);
+    pmu_sha256_update(&s, IMAGE, sizeof IMAGE);
+    pmu_sha256_final(&s, sha0);
+    CHECK(begin(sizeof IMAGE, sha0, 0x00010200) == PMU_US_OK && transfer_all());
+    CHECK(simple(0x12) == PMU_US_INVALID_IMAGE && event_value(PMU_EV_UPDATE_FAILED) == PMU_UF_INVALID);
+    make_image();
+
+    /* Abort, and a transfer that Linux abandons. */
+    CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_OK && data(0, IMAGE, 4088, &next) == PMU_US_OK);
+    CHECK(simple(0x13) == PMU_US_OK && event_value(PMU_EV_UPDATE_FAILED) == PMU_UF_ABORTED);
+    CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_OK);
+    int cancels = OTA.cancels;
+    run_ms(PMU_UPDATE_IDLE_MS + 100);
+    CHECK(event_value(PMU_EV_UPDATE_FAILED) == PMU_UF_TIMEOUT && OTA.cancels == cancels + 1);
+    CHECK(!(inhibit() & 1u << PMU_INH_UPDATE));
+
+    /* Flash error while writing. */
+    CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_OK);
+    OTA.fail_write = true;
+    CHECK(data(0, IMAGE, 4088, &next) == PMU_US_FLASH && event_value(PMU_EV_UPDATE_FAILED) == PMU_UF_FLASH);
+    OTA.fail_write = false;
+
+    /* Good transfer: installed and selected, motion stays inhibited until the restart. */
+    CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_OK && transfer_all());
+    CHECK(simple(0x12) == PMU_US_OK && OTA.selected && !memcmp(OTA.slot, IMAGE, sizeof IMAGE));
+    CHECK(event_value(PMU_EV_UPDATE_INSTALLED) == 0x00010200);
+    run_ms(100);
+    CHECK((inhibit() & 1u << PMU_INH_UPDATE) && (status()[1] & 0x0F) == PMU_ST_UPDATING);
+    CHECK(command(PMU_CMD_PMU_RESTART, 0, 0)[2] == PMU_CR_DONE);
+    run_ms(10);
+    CHECK(W.pins.restart_requested && W.pins.main_hold);                  /* FW-83: self-hold kept for the restart */
+}
+
+static void test_update_confirm_and_rollback(void)
+{
+    /* The new image starts pending verification: motion inhibited, confirmation after the self-test. */
+    world_init();
+    memset(&OTA, 0, sizeof OTA);
+    W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    reboot(0x00010200, PMU_BOOT_PENDING_VERIFY, 0);
+    W.lx.alive = false;
+    run_ms(1000);
+    CHECK(command(PMU_CMD_UPDATE_CONFIRM, 0, 0)[2] == PMU_CR_REJECTED);              /* self-test: no heartbeat */
+    W.lx.alive = true;
+    run_ms(500);
+    CHECK((inhibit() & 1u << PMU_INH_UPDATE) && pmu_param_get(&W.app.params, PMU_P_FIRMWARE_VERSION) == 0x00010200);
+    CHECK(command(PMU_CMD_UPDATE_CONFIRM, 0, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(50);
+    CHECK(OTA.confirmed && event_value(PMU_EV_UPDATE_CONFIRMED) == 0x00010200 && !W.pins.rollback);
+    CHECK(!(inhibit() & 1u << PMU_INH_UPDATE));
+    CHECK(command(PMU_CMD_UPDATE_CONFIRM, 0, 0)[2] == PMU_CR_DONE);                  /* nothing left to confirm */
+    run_ms(200000);
+    CHECK(!W.pins.rollback);
+
+    /* No confirmation within update_confirm_s (120 s): restart into the previous image. */
+    reboot(0x00010300, PMU_BOOT_PENDING_VERIFY, 0);
+    run_ms(119000);
+    CHECK(!W.pins.rollback && (inhibit() & 1u << PMU_INH_UPDATE));
+    run_ms(1100);
+    CHECK(W.pins.rollback && W.pins.main_hold);
+    CHECK(command(PMU_CMD_UPDATE_CONFIRM, 0, 0)[2] == PMU_CR_REJECTED);              /* too late */
+    reboot(0x00010200, PMU_BOOT_AFTER_ROLLBACK, 0x00010300);
+    run_ms(100);
+    CHECK(event_value(PMU_EV_UPDATE_ROLLED_BACK) == 0x00010300 && !(inhibit() & 1u << PMU_INH_UPDATE));
+    CHECK(pmu_param_get(&W.app.params, PMU_P_FIRMWARE_VERSION) == 0x00010200);
+}
+
 int main(void)
 {
     test_start_enable_planned_stop();
@@ -398,6 +679,9 @@ int main(void)
     test_recorder_in_app();
     test_charging_in_app();
     test_hall_and_soc_in_app();
+    test_bulk_reads();
+    test_update_transfer();
+    test_update_confirm_and_rollback();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

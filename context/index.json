@@ -183,6 +183,12 @@
       "files": [
         "contracts/hardware/pmu-battery.md"
       ]
+    },
+    "pmu-update": {
+      "when": "PMU firmware update over CAN, ISO-TP, rollback, update status codes",
+      "files": [
+        "contracts/hardware/pmu-update.md"
+      ]
     }
   }
 }

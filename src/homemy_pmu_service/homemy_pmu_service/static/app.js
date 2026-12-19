@@ -73,6 +73,7 @@ $$("#tabs button").forEach((b) => b.addEventListener("click", () => {
   $$("#tabs button").forEach((x) => x.classList.toggle("active", x === b));
   $$(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== b.dataset.tab));
   if (b.dataset.tab === "params" && params.length === 0) loadParams();
+  if (b.dataset.tab === "firmware") pollUpdate();
 }));
 
 // ---- live state ----------------------------------------------------------------------------------------------
@@ -198,12 +199,15 @@ function renderEvents(events) {
   if (t.dataset.count === String(events.length) && t.dataset.first === String(events[0]?.time)) return;
   t.dataset.count = events.length; t.dataset.first = events[0]?.time;
   t.innerHTML = head;
+  const VERSION_EVENTS = ["UPDATE_INSTALLED", "UPDATE_CONFIRMED", "UPDATE_ROLLED_BACK"];
   events.forEach((e) => {
     const r = t.insertRow();
-    r.className = "sev" + e.severity;
+    const value = VERSION_EVENTS.includes(e.name) ? `Version ${e.value >> 16}.${(e.value >> 8) & 255}.${e.value & 255}`
+      : String(e.value);
     [new Date(e.time * 1000).toLocaleTimeString("de-DE"), e.severity_text,
-      `${e.text || e.name} (0x${e.code.toString(16).padStart(4, "0")})`, String(e.value)]
+      `${e.text || e.name} (0x${e.code.toString(16).padStart(4, "0")})`, value]
       .forEach((x) => { r.insertCell().textContent = x; });
+    r.cells[1].className = "sev" + e.severity;
   });
 }
 
@@ -311,6 +315,70 @@ $("#saveParams").addEventListener("click", () => paramOp("/api/params/save", "Al
 $("#revertParams").addEventListener("click", () => paramOp("/api/params/revert", "Ungespeicherte Änderungen verwerfen?"));
 $("#restoreParams").addEventListener("click", () => paramOp("/api/params/restore",
   "Alle Einstellungen auf die Startwerte setzen? Sie gelten erst nach „Speichern“ dauerhaft."));
+
+// ---- event log from the PMU flash ---------------------------------------------------------------------------
+$("#loadLog").addEventListener("click", async () => {
+  $("#logMsg").textContent = "Lese Protokoll von der PMU …";
+  try {
+    const r = await api("/api/log?count=200");
+    const t = $("#logTable");
+    t.innerHTML = "<tr><th>Nr.</th><th>Zeit</th><th>Schwere</th><th>Ereignis</th><th>Akku</th></tr>";
+    r.entries.slice().reverse().forEach((e) => {
+      const row = t.insertRow();
+      const when = e.unix_s ? new Date(e.unix_s * 1000).toLocaleString("de-DE")
+        : `${de(e.uptime_ms / 1000, 1)} s nach Start`;
+      const what = `${e.text || e.name} (0x${e.code.toString(16).padStart(4, "0")})` +
+        (e.param_id !== undefined ? `: 0x${e.param_id.toString(16).padStart(4, "0")} ${e.old} → ${e.new}` : "");
+      [String(e.seq), when, e.severity_text, what, e.batt_v != null ? `${de(e.batt_v, 2)} V` : "–"]
+        .forEach((x) => { row.insertCell().textContent = x; });
+      row.cells[2].className = "sev" + e.severity;
+    });
+    $("#logMsg").textContent = `${r.entries.length} Einträge`;
+  } catch (e) {
+    $("#logMsg").textContent = e.message;
+  }
+});
+
+// ---- firmware update ------------------------------------------------------------------------------------------
+let updateTimer = null;
+async function pollUpdate() {
+  clearTimeout(updateTimer);
+  try {
+    const r = await api("/api/update");
+    const u = r.update;
+    $("#fwVersion").textContent = r.firmware_version || "–";
+    $("#fwProgress").value = u.progress || 0;
+    const head = { idle: "", running: "läuft", done: "fertig", failed: "fehlgeschlagen" }[u.state] || u.state;
+    $("#fwState").textContent = u.state === "idle" ? "Kein Update gestartet."
+      : u.state === "running" ? `Update ${u.version || ""} ${head}: ${u.step}`
+      : `Update ${u.version || ""} ${head}. ${u.message}`;
+    $("#fwState").className = u.state === "failed" ? "error" : "muted";
+    $("#fwStart").disabled = u.state === "running";
+    if (u.state === "running" && !$("#firmware").classList.contains("hidden")) updateTimer = setTimeout(pollUpdate, 500);
+  } catch (e) {
+    $("#fwState").textContent = e.message;
+  }
+}
+$("#fwStart").addEventListener("click", async () => {
+  const f = $("#fwFile").files[0];
+  if (!f) { $("#fwState").textContent = "Bitte eine Programmdatei wählen."; return; }
+  if (!confirm(`Firmware „${f.name}“ (${f.size} Byte) auf die PMU übertragen? Die Antriebe bleiben während des ` +
+    "Updates gesperrt.")) return;
+  try {
+    const r = await fetch("/api/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream", "X-PMU-Request": "1",
+        "X-PMU-Version": $("#fwVersionIn").value.trim() },
+      body: await f.arrayBuffer(),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `Fehler ${r.status}`);
+    pollUpdate();
+  } catch (e) {
+    $("#fwState").textContent = e.message;
+    $("#fwState").className = "error";
+  }
+});
 
 // ---- simulation ----------------------------------------------------------------------------------------------
 async function sim(cmd) {

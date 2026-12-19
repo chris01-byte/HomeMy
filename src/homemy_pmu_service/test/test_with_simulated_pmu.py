@@ -3,8 +3,11 @@
 Needs the simulator binary:  cmake -S firmware/pmu-esp32/sim -B firmware/pmu-esp32/build/sim && cmake --build ...
 Skipped when it is missing. Uses only loopback UDP/HTTP on free ports and a temporary state directory.
 """
+import hashlib
 import json
+import random
 import socket
+import struct
 import subprocess
 import threading
 import time
@@ -66,6 +69,18 @@ class Client:
     def _decode(r):
         data = r.read()
         return json.loads(data or b"{}") if "json" in r.headers.get("Content-Type", "") else data.decode()
+
+    def upload(self, image, version=""):
+        req = urllib.request.Request(self.base + "/api/update", data=image, method="POST")
+        req.add_header("Content-Type", "application/octet-stream")
+        req.add_header("X-PMU-Request", "1")
+        req.add_header("X-PMU-Version", version)
+        req.add_header("Cookie", self.cookie)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
 
     def state(self):
         return self.call("/api/state")[1]
@@ -183,3 +198,82 @@ def test_charging_locks_and_releases(world):
     c.call("/api/sim", {"cmd": "hall 0"})                                         # sensor cable pulled
     s = c.wait(lambda s: "Fehler aktiv" in s["status"]["inhibit"])
     assert any(e["name"] == "HALL_SIGNAL_INVALID" for e in s["events"])
+
+
+def fake_image(version, size=30000):
+    """Looks like an ESP-IDF app image: magic byte, app description with the version text."""
+    img = bytearray(random.Random(version).randbytes(size))
+    img[0] = 0xE9
+    struct.pack_into("<I", img, 32, 0xABCD5432)
+    img[48:80] = version.encode().ljust(32, b"\0")
+    return bytes(img)
+
+
+def ready(c):
+    c.call("/api/login", {"password": PASSWORD})
+    c.wait(lambda s: s["connected"])
+    c.call("/api/params/save", {})
+    c.call("/api/command", {"command": "FAULT_ACKNOWLEDGE"})
+    c.wait(lambda s: s["status"]["led_name"] == "READY" and not s["status"]["inhibit"])
+
+
+def wait_update(c, timeout=60):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        u = c.call("/api/update")[1]
+        if u["update"]["state"] in ("done", "failed"):
+            return u
+        time.sleep(0.3)
+    raise AssertionError("update did not finish")
+
+
+def test_log_from_pmu_flash(world):
+    c, _, _ = world
+    ready(c)
+    status, r, _ = c.call("/api/log?count=50")
+    assert status == 200 and r["entries"] and r["entries"][0]["name"] == "POWER_ON"
+    names = [e["name"] for e in r["entries"]]
+    assert "PARAM_SAVED" in names and all(e["seq"] == i + 1 for i, e in enumerate(r["entries"]))
+
+
+def test_firmware_update_over_can(world):
+    c, _, bridge = world
+    ready(c)
+    assert c.call("/api/update")[1]["firmware_version"] == "0.1.0"
+    assert c.upload(b"\x00" * 100)[0] == 400                                 # not an ESP32 image
+    assert c.upload(b"\xe9" + b"\x00" * 100)[0] == 400                       # no version in it, none given
+
+    # Wrong checksum: the PMU refuses at the end and keeps the running firmware.
+    r = bridge.bulk(bytes([0x10]) + struct.pack("<I", 10) + bytes(32) + struct.pack("<I", 0x000200), timeout=10)
+    assert r[:2] == b"\x90\x00"
+    assert bridge.bulk(bytes([0x11]) + struct.pack("<I", 0) + b"\xe9" * 10)[:2] == b"\x91\x00"
+    assert bridge.bulk(b"\x12")[:2] == b"\x92\x05"
+
+    image = fake_image("0.2.0")
+    status, r = c.upload(image)
+    assert status == 200 and r["version"] == "0.2.0"
+    u = wait_update(c)
+    assert u["update"]["state"] == "done", u
+    assert u["firmware_version"] == "0.2.0"
+    s = c.state()
+    names = [e["name"] for e in s["events"]]
+    assert {"UPDATE_STARTED", "UPDATE_INSTALLED", "UPDATE_CONFIRMED"} <= set(names)
+    assert "Update läuft" not in s["status"]["inhibit"]
+
+
+def test_update_without_confirmation_rolls_back(world):
+    c, _, bridge = world
+    ready(c)
+    assert c.call("/api/param", {"id": 0x0804, "value": 30})[1]["status"] == 0      # update_confirm_s: 30 s
+    c.call("/api/params/save", {})
+    bridge.update_firmware(fake_image("0.3.0"), confirm=False)
+    assert c.call("/api/update")[1]["firmware_version"] == "0.3.0"
+    s = c.wait(lambda s: "Update läuft" in s["status"]["inhibit"])
+    r = c.call("/api/command", {"command": "MOTION_ENABLE"})[1]
+    assert r["result_text"] == "abgelehnt" and r["reason_text"] == "Update läuft"
+    end = time.monotonic() + 45
+    while time.monotonic() < end and c.call("/api/update")[1]["firmware_version"] != "0.1.0":
+        time.sleep(1)
+    assert c.call("/api/update")[1]["firmware_version"] == "0.1.0"
+    rolled = [e for e in c.state()["events"] if e["name"] == "UPDATE_ROLLED_BACK"]
+    assert rolled and rolled[0]["value"] == 0x000300

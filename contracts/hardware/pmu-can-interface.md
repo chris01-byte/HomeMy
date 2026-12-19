@@ -163,7 +163,7 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 
 ### Event Log Entry (32 bytes)
 
-The data recorder (fault recordings and trend) is described in `pmu-recorder.md`, charging and state of charge in `pmu-battery.md`.
+The data recorder (fault recordings and trend) is described in `pmu-recorder.md`, charging and state of charge in `pmu-battery.md`, the firmware update in `pmu-update.md`.
 
 Bytes 0–3 sequence (u32, continues across restarts), 4–7 Unix time in s (0 = unknown), 8–11 uptime in ms, 12–13 event code, 14 severity, 15 PMU state | LED state << 4. Bytes 16–31: for parameter events u16 id, s32 old value, s32 new value, u8 source (0 parameter access, 1 calibration command, 2 restore), 5 bytes 0; for all other events u16 battery mV, s16 battery current, u16 SYS mV, u16 MOTION mV, s16 motion current, s16 TH20, s16 TH21, s16 J15. The log keeps 2048 entries in its own flash area (64 KiB) and overwrites the oldest.
 
@@ -218,7 +218,7 @@ No test has been run on hardware or in simulation.
 
 ## Rollback
 
-The contract is proposed and nothing implements it. If ISO-TP proves unsuitable for the update, the same bulk services can run over the service UART J21 (decision 2026-12-18). Without any PMU traffic the PMU remains in its safe state: motion locked.
+The contract is proposed; `firmware/pmu-esp32` and `src/homemy_pmu_service` implement it except the recorder services 0x04–0x07, tested only on a PC and against the simulated PMU. If ISO-TP proves unsuitable for the update, the same bulk services can run over the service UART J21 (decision 2026-12-18). Without any PMU traffic the PMU remains in its safe state: motion locked.
 
 ## Open Items
 

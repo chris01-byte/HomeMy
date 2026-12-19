@@ -9,6 +9,7 @@
 
 #include "pmu/battery.h"
 #include "pmu/events.h"
+#include "pmu/isotp.h"
 #include "pmu/lifecycle.h"
 #include "pmu/measure.h"
 #include "pmu/monitor.h"
@@ -17,6 +18,7 @@
 #include "pmu/params.h"
 #include "pmu/proto.h"
 #include "pmu/recorder.h"
+#include "pmu/update.h"
 
 /* Raw input bits = MEAS_IO byte 0-1 (raw pin levels, 1 = high). */
 enum { PMU_IN_MAIN_FAULT_N = 1u << 0, PMU_IN_MOTION_FLT_N = 1u << 1, PMU_IN_MOTION_TEMP_FLT_N = 1u << 2,
@@ -42,6 +44,8 @@ typedef struct {
     uint8_t led_state;       /* PMU_LC_* to show */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
     bool rec_pending;        /* a recording waits for pmu_app_rec_flush (outside the 10 ms cycle) */
+    bool update_work;        /* an update job waits for pmu_app_update_work (worker task, outside the cycle) */
+    bool rollback;           /* new image not confirmed: hold ESP_MAIN_HOLD and restart into the previous image */
 } pmu_pins_t;
 
 typedef void (*pmu_can_send_fn)(void *ctx, uint16_t id, const uint8_t data[8]);
@@ -80,6 +84,9 @@ typedef struct {
     bool chop_prev_active;
     pmu_delay_t chop_loss;
     pmu_battery_t bat;       /* charging and state of charge */
+    pmu_isotp_t tp;          /* bulk transfer 0x330 / 0x331 */
+    pmu_update_t up;         /* firmware update over CAN */
+    uint8_t bulk_resp[PMU_ISOTP_MAX];
     pmu_recorder_t rec;      /* about 53 KB: allocate pmu_app_t statically */
 } pmu_app_t;
 
@@ -87,6 +94,13 @@ typedef struct {
 void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
                   pmu_log_storage_t battery, pmu_can_send_fn send, void *send_ctx, uint32_t firmware_version,
                   uint32_t now_ms);
+/* Program area access for the update over CAN and what the boot loader started; other_version is the rejected
+ * version after a rollback. Without this call the update services answer "flash error". */
+void pmu_app_set_update(pmu_app_t *a, const pmu_update_port_t *port, uint8_t boot_state, uint32_t other_version);
+/* Runs a pending update job (erase, write, check, select, confirm). Worker task, not the 10 ms cycle. */
+void pmu_app_update_work(pmu_app_t *a);
+/* Sends due ISO-TP frames; pmu_app_step does this too. Call it every millisecond for the full transfer rate. */
+void pmu_app_poll_bulk(pmu_app_t *a, uint32_t now_ms);
 /* Writes a pending recording to flash (data recorder); returns the slot or -1. Not from the 10 ms cycle. */
 int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now_ms);
 /* Handles one received CAN frame. Frames outside the PMU range are ignored. */

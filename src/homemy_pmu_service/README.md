@@ -15,7 +15,8 @@ Der Dienst läuft auf dem Linux-PC des Roboters. Er ist das einzige Programm, da
 
 - **Übersicht:** Zustand der PMU und der Antriebe, alle Sperrgründe im Klartext, Bitten der PMU an Linux, Messwerte (Spannungen, Ströme, Temperaturen, Energie), Verlauf der letzten Minute, Befehle (Antriebe freigeben mit Rückfrage, geordnet oder sofort stoppen, Fehler quittieren, Busspannung abgleichen, LED-Test, Herunterfahren).
 - **Einstellungen:** alle 76 Einstellungen mit aktivem, gespeichertem und Startwert, erlaubtem Bereich und Einheit (V, A, °C statt mV, mA, 0,1 °C). Ändern wirkt sofort, „Speichern“ macht es dauerhaft, „Zurück zum Gespeicherten“ und „Startwerte“ setzen zurück. Schutzgrenzen fragen vor dem Ändern nach. Die PMU prüft jeden Wert selbst und lehnt Werte außerhalb des Bereichs oder gegen eine Regel ab; die Seite zeigt den Grund. Passt die Tabelle der PMU nicht zum Vertrag (Prüfsumme), ist Ändern gesperrt.
-- **Ereignisse:** alle Meldungen der PMU seit dem Start des Dienstes, mit deutscher Bezeichnung.
+- **Ereignisse:** alle Meldungen der PMU seit dem Start des Dienstes, mit deutscher Bezeichnung; auf Knopfdruck die letzten 200 Einträge aus dem Protokoll im Speicher der PMU (auch aus Zeiten, in denen Linux nicht lief).
+- **Firmware:** laufende Version; neues Programm (.bin) wählen und über das CAN-Kabel aufspielen. Der Dienst überträgt, lässt die PMU neu starten, vergleicht die Version und bestätigt erst dann. Ohne Bestätigung kehrt die PMU von selbst zur vorherigen Version zurück (`contracts/hardware/pmu-update.md`).
 - **Ein-/Ausgänge:** Pegel der Eingänge und Ausgänge des ESP, Chopper-Zähler.
 - **Simulation** (nur mit `--sim`): Linux-Zustand und Kennzeichen setzen, Akkuspannung, Ströme, Ladestrom und Temperaturen vorgeben, Störungen auslösen (Not-Halt-Schleife, Chopper, klemmender Schalter, Überstrom, Sicherung, abgezogener Ladestromsensor), Taster drücken.
 
@@ -68,11 +69,11 @@ cd src/homemy_pmu_service
 python3 -m pytest -q test
 ```
 
-Stand: 11 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe) und abgezogener Ladestromsensor. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
+Stand: 14 Tests, 0 Fehler. `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
 
 ## Grenzen
 
-- Ereignisprotokoll, Aufzeichnungen und Verlauf aus dem Flash der PMU lassen sich noch nicht auslesen (ISO-TP-Dienste fehlen in Firmware und Dienst); die Seite zeigt nur Ereignisse seit dem Start des Dienstes.
-- Firmware-Update über CAN fehlt noch.
+- Aufzeichnungen und Verlauf aus dem Flash der PMU lassen sich noch nicht auslesen (Dienste 0x04–0x07 fehlen); das Ereignisprotokoll schon.
+- Beim Update meldet der Dienst „Arme abgelegt“ aus seinem eigenen Lebenszeichen; am Roboter muss diese Meldung später aus der Robotersoftware kommen (ROS-Anbindung offen).
 - Der Weg über SocketCAN ist geschrieben, aber noch nicht mit einem echten oder virtuellen CAN-Bus getestet.
 - Sitzungen liegen nur im Speicher; nach einem Neustart des Dienstes neu anmelden.

@@ -22,6 +22,8 @@ static void notify(void *ctx, uint16_t code, uint8_t sev, uint32_t seq, int32_t 
         pmu_rec_trigger(&a->rec, code, sev, seq, pmu_ev_unix_s(&a->ev, a->now), (uint8_t)P(REC_TRIGGER_SEVERITY), a->now);
 }
 
+static void isotp_out(void *ctx, const uint8_t f[8]) { send(ctx, PMU_ID_ISOTP_RESPONSE, f); }
+
 static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source)
 {
     pmu_app_t *a = ctx;
@@ -47,6 +49,8 @@ void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t l
     pmu_mo_init(&a->mo, now);
     pmu_hb_init(&a->hb);
     pmu_bat_init(&a->bat, battery, now);
+    pmu_isotp_init(&a->tp, isotp_out, a);
+    pmu_up_init(&a->up, firmware_version);
     pmu_ev_log(&a->ev, PMU_EV_POWER_ON, 0, now);
     if (a->params.migrated_count) pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.migrated_count, now);
 }
@@ -79,6 +83,14 @@ static uint8_t calibrate_bus(pmu_app_t *a, uint8_t *reason, uint32_t *detail)
     return PMU_CR_DONE;
 }
 
+/* Self-test of a new image before UPDATE_CONFIRM is accepted (FW-83): Linux heartbeat received, battery
+ * measurement working, parameter set valid, event log writable. */
+static bool self_test_ok(pmu_app_t *a)
+{
+    return pmu_hb_valid(&a->hb, a->now, (uint32_t)P(HEARTBEAT_STALE_MS)) && VALID(a->meas.batt_mv) &&
+           pmu_params_set_valid(&a->params) && a->ev.log_write_errors == 0;
+}
+
 static void handle_command(pmu_app_t *a, const uint8_t d[8])
 {
     if (a->have_cmd && memcmp(d, a->last_cmd, 8) == 0) {
@@ -89,7 +101,11 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
     pmu_decode_command(d, &c);
     pmu_command_reply_t r = {c.command, c.sequence, PMU_CR_DONE, 0, 0};
     switch (c.command) {
-    case PMU_CMD_MOTION_ENABLE: r.result = pmu_mo_enable(&a->mo, a->inhibit, &r.reason, a->now); break;
+    case PMU_CMD_MOTION_ENABLE: {                /* an update accepted since the last cycle inhibits at once */
+        uint16_t inh = (uint16_t)(a->inhibit | (pmu_up_active(&a->up) ? 1u << PMU_INH_UPDATE : 0u));
+        r.result = pmu_mo_enable(&a->mo, inh, &r.reason, a->now);
+        break;
+    }
     case PMU_CMD_MOTION_STOP_PLANNED: pmu_mo_stop_planned(&a->mo, a->now); r.result = PMU_CR_ACCEPTED; break;
     case PMU_CMD_MOTION_STOP_NOW: pmu_mo_stop_now(&a->mo, a->now); break;
     case PMU_CMD_SHUTDOWN_REQUEST: a->cmd_shutdown = true; r.result = PMU_CR_ACCEPTED; break;
@@ -118,7 +134,10 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
         a->led_test_state = c.args[0];
         a->led_test_until = a->now + 1000u * c.args[1];
         break;
-    case PMU_CMD_UPDATE_CONFIRM: break;          /* nothing pending until the update path exists */
+    case PMU_CMD_UPDATE_CONFIRM:                 /* FW-83: self-test passed and Linux has checked the version */
+        r.result = pmu_up_confirm(&a->up, self_test_ok(a), a->now);
+        if (r.result == PMU_CR_REJECTED) r.reason = PMU_REASON_STATE;
+        break;
     default: r.result = PMU_CR_UNKNOWN_COMMAND; break;
     }
     pmu_encode_command_reply(&r, a->last_cmd_reply);
@@ -126,6 +145,83 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
     a->have_cmd = true;
     send(a, PMU_ID_COMMAND_REPLY, a->last_cmd_reply);
 }
+
+/* ---- bulk services (ISO-TP) ------------------------------------------------------------------------------- */
+static void put16(uint8_t *b, uint16_t v) { b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8); }
+static void put32(uint8_t *b, uint32_t v) { put16(b, (uint16_t)v); put16(b + 2, (uint16_t)(v >> 16)); }
+static uint32_t get32(const uint8_t *b)
+{
+    return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+}
+
+static uint16_t bulk_param_table(pmu_app_t *a, uint8_t *o)
+{
+    put16(o + 2, PMU_PARAM_COUNT);
+    uint16_t n = 4;
+    for (int i = 0; i < PMU_PARAM_COUNT; i++) {
+        int64_t act = a->params.active[i], sto = a->params.stored[i];
+        put16(o + n, pmu_param_defs[i].id);
+        put32(o + n + 2, (uint32_t)act);
+        put32(o + n + 6, (uint32_t)sto);
+        o[n + 10] = (uint8_t)((act != pmu_param_defs[i].start ? 1u : 0u) | (act != sto ? 2u : 0u));
+        n = (uint16_t)(n + 11);
+    }
+    return n;
+}
+
+static uint16_t bulk_log_read(pmu_app_t *a, const uint8_t *q, uint16_t len, uint8_t *o)
+{
+    uint32_t first = len >= 6 ? get32(q + 1) : 0, oldest = pmu_log_oldest(&a->ev), newest = pmu_log_newest(&a->ev);
+    uint8_t want = len >= 6 ? q[5] : 0;
+    o[2] = 0;
+    if (want == 0 || want > 120 || newest == 0 || first < oldest || first > newest) { o[1] = 1; return 3; }
+    uint16_t n = 3;
+    for (uint32_t seq = first; seq <= newest && o[2] < want; seq++) {
+        if (!pmu_log_read(&a->ev, seq, o + n)) break;
+        n = (uint16_t)(n + PMU_LOG_ENTRY_SIZE);
+        o[2]++;
+    }
+    return n;
+}
+
+static void handle_bulk(pmu_app_t *a)
+{
+    const uint8_t *q = a->tp.rx;
+    uint16_t len = a->tp.rx_len, n = 2;
+    uint8_t *o = a->bulk_resp;
+    o[0] = (uint8_t)(q[0] | 0x80);
+    o[1] = 0;
+    bool now_reply = true;
+    switch (q[0]) {
+    case 0x01: n = bulk_param_table(a, o); break;
+    case 0x02:
+        put32(o + 2, pmu_log_oldest(&a->ev));
+        put32(o + 6, pmu_log_newest(&a->ev));
+        put16(o + 10, (uint16_t)a->ev.log.capacity);
+        n = 12;
+        break;
+    case 0x03: n = bulk_log_read(a, q, len, o); break;
+    case 0x10: case 0x11: case 0x12: case 0x13: {
+        bool hb = pmu_hb_valid(&a->hb, a->now, (uint32_t)P(HEARTBEAT_STALE_MS));
+        bool motion_ok = pmu_mo_locked(&a->mo) && hb && (a->hb.last.flags & PMU_HB_ARMS_PARKED);   /* FW-82 */
+        now_reply = pmu_up_request(&a->up, q, len, motion_ok, a->now, o, &n);
+        break;
+    }
+    default: o[1] = 0x7F; break;                 /* unknown service (0x04-0x07 recorder: not yet) */
+    }
+    pmu_isotp_request_done(&a->tp);
+    if (now_reply) pmu_isotp_send(&a->tp, o, n, a->now);
+}
+
+void pmu_app_set_update(pmu_app_t *a, const pmu_update_port_t *port, uint8_t boot_state, uint32_t other_version)
+{
+    pmu_up_set_port(&a->up, port, boot_state, a->now);
+    if (boot_state == PMU_BOOT_AFTER_ROLLBACK) pmu_ev_log(&a->ev, PMU_EV_UPDATE_ROLLED_BACK, (int32_t)other_version, a->now);
+}
+
+void pmu_app_update_work(pmu_app_t *a) { pmu_up_work(&a->up); }
+
+void pmu_app_poll_bulk(pmu_app_t *a, uint32_t now) { pmu_isotp_poll(&a->tp, now); }
 
 void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], uint32_t now)
 {
@@ -136,6 +232,9 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
     case PMU_ID_HEARTBEAT: pmu_hb_on_frame(&a->hb, d, now); break;
     case PMU_ID_TIME_SYNC: pmu_ev_set_time(&a->ev, pmu_decode_time_sync(d), now); break;
     case PMU_ID_COMMAND: handle_command(a, d); break;
+    case PMU_ID_ISOTP_REQUEST:
+        if (pmu_isotp_on_frame(&a->tp, d, (uint8_t)P(ISOTP_STMIN_MS), now)) handle_bulk(a);
+        break;
     case PMU_ID_PARAM_REQUEST: {
         uint8_t r[8];
         pmu_param_service_handle(&a->psvc, &a->params, d, pmu_mo_locked(&a->mo), r);
@@ -146,7 +245,7 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
             pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, 0, now);
         break;
     }
-    default: break;                              /* own frames, ISO-TP (not yet), reserved */
+    default: break;                              /* own frames, reserved */
     }
 }
 
@@ -307,6 +406,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if ((uint32_t)(now - a->start_ms) < (uint32_t)P(MOTION_START_DELAY_MS)) inh |= 1u << PMU_INH_START_DELAY;
     if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
     if (charging) inh |= 1u << PMU_INH_CHARGING;                  /* FW-91: no latch, no MOTION_REQUEST */
+    if (pmu_up_active(&a->up)) inh |= 1u << PMU_INH_UPDATE;       /* transfer, installed or not yet confirmed */
     if (a->lc.shutting_down) inh |= 1u << PMU_INH_SHUTDOWN;
     if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;
     a->inhibit = inh;
@@ -327,7 +427,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
 
     pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press,
                          .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,
-                         .motion_locked = pmu_mo_locked(&a->mo), .update_running = false,
+                         .motion_locked = pmu_mo_locked(&a->mo), .update_running = pmu_up_active(&a->up),
                          .shutdown_cause = sd_cause, .force_off = a->force_off};
     pmu_lc_update(&a->lc, &li, &a->params, &a->ev, now);
     a->cmd_shutdown = a->cmd_poweroff_ready = false;
@@ -370,6 +470,11 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->wdi_enable = hbv && !released;
     out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
     out->restart_requested = a->restart_requested;
+    uint16_t rl;
+    if (pmu_up_poll(&a->up, &a->ev, now, a->bulk_resp, &rl)) pmu_isotp_send(&a->tp, a->bulk_resp, rl, now);
+    pmu_isotp_poll(&a->tp, now);
+    out->update_work = pmu_up_work_pending(&a->up);
+    out->rollback = pmu_up_rollback_due(&a->up, now, (uint32_t)P(UPDATE_CONFIRM_S));
     out->rec_pending = pmu_rec_pending(&a->rec);
 }
 
