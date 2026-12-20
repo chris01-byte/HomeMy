@@ -76,7 +76,7 @@ Other results:
 - `contracts/hardware/obstacle-protection.md`: the 3D protection role assigned to a "future OAK 4D" moves to the L2. The STL-27L keeps the floor plane and the rear. The coverage boundary and its gaps are recorded there. Changed in a separate commit.
 - `contracts/hardware/navigation-commissioning.md`: L2 pose, masks, self filter and stale-data behaviour join the installation evidence. The footprint includes the housing, which protrudes about 4 to 8 cm from the tower front. Changed in a separate commit.
 - `contracts/hardware/lidar-commissioning.md`: the STL-27L mount facts from the CAD and the rule that the band between base and bell stays open. Changed in a separate commit.
-- Arm repository: the housing joins the robot body model used by arm planning. Not changed yet.
+- Arm repository: the housing is a fixed box in the planning test scene (`anbauten` in `src/roboterarm_planning/config/pruefszene.yaml`, `roboterarm-robstride` `main` at `d214efd`, 7 tests). No fixed pose, none of the 24 calibration poses and none of the 266 work poses at the table comes closer than 3 cm.
 - Power and wiring: the L2 needs Ethernet and its own supply. One retailer lists about 10 W. That figure is unverified and belongs in the 65 W compute and sensor budget (`PC-002`). The PMU requirements are not changed; this is an open decision in `CURRENT_STATE.md`.
 - Privacy: L2 point clouds of the home are environment data like maps and bags. They are never committed.
 

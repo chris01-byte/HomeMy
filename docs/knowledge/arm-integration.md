@@ -27,7 +27,7 @@ No motor, servo or camera has been read on hardware yet.
 
 ## Body model used by the arm planning
 
-The arm repository plans against a test scene modelled on HomeMy: base, the narrowed bell in six steps, the tower, the table and the floor. Since 2026-12-20 it also contains the L2 housing as an attachment (`anbauten` in `src/roboterarm_planning/config/pruefszene.yaml`). The real HomeMy body model belongs in this repository and will replace that scene.
+The arm repository plans against a test scene modelled on HomeMy: base, the narrowed bell in six steps, the tower, the table and the floor. Since 2026-12-20 it also contains the L2 housing as an attachment (`anbauten` in `src/roboterarm_planning/config/pruefszene.yaml`, arm `main` at `d214efd`). No checked pose comes closer than 3 cm to it. The real HomeMy body model belongs in this repository and will replace that scene.
 
 ## Open points that touch HomeMy
 
