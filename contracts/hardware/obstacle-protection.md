@@ -1,6 +1,6 @@
 # Obstacle Protection Contract
 
-Status: proposed for HomeMy; no perception or motion code has been copied.
+Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). No perception or motion code exists.
 
 Owner: HomeMy navigation and safety integration.
 
@@ -8,7 +8,7 @@ Owner: HomeMy navigation and safety integration.
 
 This contract defines the HomeMy obstacle-protection boundary after removal of the source VL53 assumptions. It assigns local sensing roles before real navigation or motion is accepted.
 
-The STL-27L is the primary local 2D protection input for the validated floor and near-field operating envelope. A future OAK 4D is a complementary local 3D depth input for larger or higher obstacles that can lie outside the STL scan plane. The OAK role is based on measured geometry, not object classification.
+The STL-27L is the primary local 2D protection input for the floor plane at about 0.15 m, all around the robot including the rear. A Unitree L2 4D LiDAR at the tower front is the local 3D protection input for larger or higher obstacles above the STL scan plane in front of the robot. Both roles rest on measured geometry, not object classification. OAK cameras are not protection inputs.
 
 This is an operational protection contract, not a claim that a camera or LiDAR is a certified functional-safety device. The independent emergency-stop and any required hardware safety controller remain separate from the ROS perception path.
 
@@ -17,7 +17,7 @@ This is an operational protection contract, not a claim that a camera or LiDAR i
 In scope:
 
 - local STL-27L scan health and protected floor/near-field geometry;
-- local OAK 4D depth health and protected 3D geometry above or outside the STL scan plane;
+- local Unitree L2 point-cloud health and protected 3D geometry above the STL scan plane;
 - HomeMy movement-gate inputs, conservative stop behavior, degraded operation, and test evidence.
 
 Out of scope:
@@ -35,20 +35,34 @@ The intended local inputs are:
 | Input | Intended role | Required condition |
 | --- | --- | --- |
 | STL-27L scan | Primary 2D floor and near-field obstacle protection | Commissioned frame, masks, direction, timestamp, diagnostics, and known blind zones |
-| OAK 4D depth | Complementary 3D protection for larger or higher obstacles | Commissioned mount, depth quality, camera-to-base_link transform, timestamp, and protected volume |
+| Unitree L2 point cloud | 3D protection in front of the robot, from the floor to above robot height | Commissioned mount, L2-to-base_link transform, self filter for body and arms, point age and density, and protected volume |
 | Independent emergency stop | Independent final hardware boundary | Available without ROS, camera, LiDAR, external AI, or network |
 
 The monitor evaluates local obstacle geometry inside measured HomeMy protection volumes. It must not require a model to identify an object before reacting. Unknown but valid occupied geometry inside an active protection volume is treated conservatively.
 
 Protection volumes, response distance, speed limits, and braking allowance must be derived from HomeMy measurements, verified stop behavior, end-to-end input age, and the intended operating environment. No source dimensions, costmaps, or timing values are portable defaults.
 
+## Coverage Boundary
+
+Simulated with the HomeMy STEP V2 and both arms; D1 confirms it on hardware.
+
+| Region | Covered by | Known limit |
+| --- | --- | --- |
+| Floor plane at 0.15 to 0.16 m, all around | STL-27L | 87 to 94 % of directions; rear diagonals blocked by posts and wheels; the band between base and bell must stay open |
+| Front, from 1 cm ahead of the base to above robot height | L2 | full up to ±60° from the driving direction, 84 % at ±75°, 42 % at ±90° |
+| Beside and behind the robot above the STL plane | nothing live | only obstacles kept in the costmap from earlier views |
+| Flat objects below about 3 cm, cables | nothing | not separable from the floor at 2 cm accuracy |
+| Glass, mirrors, black surfaces | uncertain | may return no points |
+
+Reverse motion and in-place rotation are allowed only where the costmap has seen the swept space free, and at reduced speed.
+
 ## Required Behavior
 
 - A detected obstacle in an active protected volume requests a zero-motion response and closes the movement gate according to the verified stop path.
 - A protection event does not resume motion automatically. A separate, explicit recovery path must confirm that inputs are healthy and the route is clear.
-- OAK depth processing runs locally on the on-board Linux computer. Remote AI availability cannot delay, permit, or veto an immediate protection response.
+- L2 and STL processing runs locally on the on-board Linux computer. Remote AI availability cannot delay, permit, or veto an immediate protection response.
 - External AI remains optional under the existing AI-health contract. Its outage is not an obstacle-protection input.
-- The STL and OAK roles must have a documented boundary with no unexamined gap between the STL-proven floor/near-field envelope and the OAK-proven 3D envelope.
+- The STL and L2 roles keep the documented boundary above. A new gap or a changed mount requires a new boundary analysis.
 
 ## Data Validity and Fail-Closed Rules
 
@@ -57,28 +71,28 @@ The following conditions keep movement closed in any operating region that depen
 | Condition | Required response |
 | --- | --- |
 | STL scan absent, stale, ambiguous, uncommissioned, or diagnostically unhealthy | Fault or closed gate; no assumed floor/near-field coverage |
-| OAK depth absent, stale, low quality, uncalibrated, missing camera-to-base_link transform, or diagnostically unhealthy | Fault or closed gate for any 3D-dependent operating region |
+| L2 point cloud absent, stale, too sparse, uncalibrated, missing L2-to-base_link transform, self filter inactive, or diagnostically unhealthy | Fault or closed gate for any 3D-dependent operating region |
 | Protection-volume configuration missing, incompatible with the measured chassis, or changed without review | Closed gate |
 | Conflicting or implausible protection input | Conservative stop and fault investigation |
-| OAK unavailable after a separately proven LiDAR-only operating envelope is selected | READY_LIMITED only within that documented envelope; no operation requiring OAK 3D coverage |
+| L2 unavailable after a separately proven STL-only operating envelope is selected | READY_LIMITED only within that documented envelope; no operation requiring L2 3D coverage |
 
-The system may not silently continue using cached scans, cached depth frames, permissive defaults, or source calibration. A LiDAR-only degraded mode is valid only after its geometry, speed, blind zones, obstacle cases, and stop behavior have been separately demonstrated for HomeMy.
+The system may not silently continue using cached scans, cached point clouds, permissive defaults, or source calibration. An STL-only degraded mode is valid only after its geometry, speed, blind zones, obstacle cases, and stop behavior have been separately demonstrated for HomeMy.
 
-## OAK 4D Commissioning Evidence
+## Unitree L2 Commissioning Evidence
 
-1. O0: use synthetic depth geometry and a closed movement gate to test volume occupancy, stop requests, timestamp bounds, and fault reporting.
-2. O1: measure the OAK mount, field of view, camera-to-base_link transform, chassis occlusion, and overlap or boundary with the STL-proven envelope.
-3. O2: validate depth quality, minimum and maximum usable distance, transparent or reflective material limits, lighting limits, USB/bandwidth behavior, and end-to-end latency without motion.
-4. O3: inject stale frames, device disconnects, invalid depth, invalid transforms, dropped data, and restart sequences while movement remains disabled.
-5. O4: after explicit human approval, test bounded low-speed physical stops against representative obstacles at several heights and distances under supervision.
-6. O5: record the accepted operating envelope, remaining blind zones, maximum permitted speed, recovery behavior, and rollback path before enabling customer navigation.
+1. D0: use synthetic point clouds and a closed movement gate to test volume occupancy, the self filter with moving arms, stop requests, point-age bounds, and fault reporting.
+2. D1: measure the L2 mount, L2-to-base_link transform, self-occlusion by tower and arms, and the boundary with the STL-proven envelope.
+3. D2: validate point density and noise over range, glass, mirror and black-surface limits, dust, the rotating head's health signals, Ethernet behavior, and end-to-end latency without motion.
+4. D3: inject stale clouds, device disconnects, invalid transforms, dropped packets, self-filter loss, and restart sequences while movement remains disabled.
+5. D4: after explicit human approval, test bounded low-speed physical stops against overhangs at several heights and distances (table top, shelf board, open drawer, chair seat) under supervision.
+6. D5: record the accepted operating envelope, remaining blind zones, maximum permitted speed, recovery behavior, and rollback path before enabling customer navigation.
 
 ## Navigation Integration
 
-Nav2 and robot_navigation may consume validated obstacle geometry only after this contract and the navigation commissioning contract have passed their applicable evidence. Planning success, a valid depth image, or a valid LiDAR scan never grants motion by itself.
+Nav2 and robot_navigation may consume validated obstacle geometry only after this contract and the navigation commissioning contract have passed their applicable evidence. Planning success, a valid point cloud, or a valid LiDAR scan never grants motion by itself.
 
-OAK depth may later be projected into a local 2D or voxel representation for navigation quality, but the immediate protection behavior must remain local, bounded, and independently testable from remote AI services.
+Navigation is hybrid: L2 points in a height band from 0.03 m to robot height enter the local obstacle layers and the collision monitor, while maps and localization stay 2D. The immediate protection behavior must remain local, bounded, and independently testable from remote AI services.
 
 ## Rollback
 
-Remove the OAK input from customer service composition and keep the movement gate closed unless a documented LiDAR-only operating envelope has already been validated. Do not restore VL53 layers, source collision settings, source camera calibration, or source navigation parameters as a shortcut.
+Remove the L2 input from customer service composition and keep the movement gate closed unless a documented STL-only operating envelope has already been validated. Returning the 3D role to an OAK camera needs a new decision. Do not restore VL53 layers, source collision settings, source camera calibration, or source navigation parameters as a shortcut.

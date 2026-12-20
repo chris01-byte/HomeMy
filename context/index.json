@@ -49,7 +49,7 @@
       ]
     },
     "obstacle-protection": {
-      "when": "STL-27L obstacle protection, OAK 4D depth, protection volumes, local safe stop, or OAK commissioning",
+      "when": "STL-27L obstacle protection, Unitree L2 3D protection, coverage boundary, protection volumes, local safe stop, or L2 commissioning",
       "files": [
         "contracts/hardware/obstacle-protection.md",
         "docs/decisions/2026-12-20-4d-lidar-on-tower.md"
