@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at commit `fdaed1b` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `fdaed1b` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Hardware
 
@@ -29,7 +29,7 @@ No motor, servo or camera has been read on hardware yet.
 
 ## Body model used by the arm planning
 
-The arm repository plans against a test scene modelled on HomeMy: base, the narrowed bell in six steps, the tower, the table and the floor. Since 2026-12-20 it also contains the L2 housing as an attachment (`anbauten` in `src/roboterarm_planning/config/pruefszene.yaml`, arm `main` at `d214efd`). No checked pose comes closer than 3 cm to it. The real HomeMy body model belongs in this repository and will replace that scene.
+The arm repository plans against a test scene modelled on HomeMy: base, the narrowed bell in six steps, the tower, the table and the floor. Since 2026-12-20 it also contains the L2 housing as an attachment (`anbauten` in `src/roboterarm_planning/config/pruefszene.yaml`, since arm commit `d214efd`). No checked pose comes closer than 3 cm to it. The real HomeMy body model belongs in this repository and will replace that scene.
 
 ## Open points that touch HomeMy
 
