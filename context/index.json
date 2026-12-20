@@ -51,7 +51,8 @@
     "obstacle-protection": {
       "when": "STL-27L obstacle protection, OAK 4D depth, protection volumes, local safe stop, or OAK commissioning",
       "files": [
-        "contracts/hardware/obstacle-protection.md"
+        "contracts/hardware/obstacle-protection.md",
+        "docs/decisions/2026-12-20-4d-lidar-on-tower.md"
       ]
     },
     "semantic-perception": {

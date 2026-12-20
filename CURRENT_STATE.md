@@ -31,6 +31,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The external 5 V converter is to provide at least 5 V/5 A continuous; no software current limit is credited as its protection.
 - The external AI server remains remote and optional. Its failure maps to READY_LIMITED only after local mandatory checks pass.
 - STL-27L is the primary planned local 2D source for the validated floor and near-field operating envelope. A future OAK 4D provides complementary local 3D depth geometry.
+- Proposed, not accepted: a Unitree L2 4D LiDAR at the tower front (optical centre about 0.96 m, axis 20° down) as the 3D obstacle source above the STL-27L plane and for measuring table edges; navigation would stay 2D with L2 points in the obstacle layers. Simulation evidence and alternatives: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
 - Power-on, restart, ready state, and fault recovery never authorize motion automatically.
 
