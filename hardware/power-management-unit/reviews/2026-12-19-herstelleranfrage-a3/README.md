@@ -9,9 +9,10 @@ Geprüfte Anforderungen (aus `../../rev-a3-layout-280x260/manufacturing/BESTELLP
 ## 1. Ergebnis in Kürze
 
 - **Kein Hersteller erfüllt nach seinen veröffentlichten Angaben alle Punkte.** Jeder braucht mindestens eine Rückfrage.
-- **Empfehlung: PCBWay anfragen.** Leiterplatte und Bestückung kommen aus einer Hand, und die Einpresslöcher (±0,05 mm, Hülse 25 µm wählbar) sind veröffentlicht. Offen sind zwei Punkte: Material Tg 140 statt 125–135 °C und die Bestückung bei 260 mm Breite (veröffentlicht sind 250 mm).
+- **Empfehlung: PCBWay anfragen.** Leiterplatte und Bestückung kommen aus einer Hand, und die Einpresslöcher (±0,05 mm, Hülse 25 µm wählbar) sind veröffentlicht. Offen sind zwei Punkte: Material Tg 140 statt 125–135 °C und die Größe für die Bestückung (die Angaben widersprechen sich: 250 × 500, 381 × 508 und 330 × 530 mm; berichtigt am 2026-12-20).
 - **JLCPCB ist bei der Leerplatine am günstigsten** (234 $ statt 482 $). Mit Bestückung schrumpft der Vorteil nach Schätzung auf rund 75 $ (≈ 80 € mit Einfuhrumsatzsteuer), weil die Bestückung dort teurer ist. Dagegen steht ein harter Punkt: JLCPCB nennt 18 µm Kupfer in der Hülse, die Einpressklemmen brauchen 25–60 µm. Nur sinnvoll, wenn JLCPCB das schriftlich bestätigt.
 - **Multi Circuit Boards (Deutschland)** erfüllt die Leerplatine fast vollständig (Tg 135, Einpresslöcher ±0,05 mm, 25 µm) für 344 € netto, verkauft aber nur an Firmen und bestückt nicht.
+- **Lötklemmen statt Einpressklemmen** sind geprüft: [LOETKLEMMEN.md](LOETKLEMMEN.md) (Nachtrag 2026-12-20). Ergebnis: Einpressen behalten; die einzige Lötklemme im Standardprozess eines Werks (Würth 7466205R, SMD, 70 A bei JLCPCB) spart rund 130 €, verlangt aber eine Layoutänderung und hat weniger Reserve.
 - **Nicht geeignet:** Eurocircuits (kein Tg 125–135, 70 µm außen nur mit 70 µm innen, 851 € netto), NextPCB (Einpresslöcher nur ±0,075 mm), ALLPCB (Webseite außer Betrieb).
 
 ## 2. Vergleich der Anforderungen
@@ -29,7 +30,7 @@ Geprüfte Anforderungen (aus `../../rev-a3-layout-280x260/manufacturing/BESTELLP
 | ENIG | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Vias abgedeckt | ✓ | „Plugged“ statt „Tented“, kostenlos | ✗ nur überdruckt, Vias können offen bleiben | ✓ | ? |
 | 2 Vias IPC-4761 III-a | ? Sonderwunsch | ? | ? „nicht empfohlen“ | ? | ? |
-| Bestückung 280 × 260 mm | ? veröffentlicht 250 × 500 mm | ✓ bis 460 × 500 mm | ✗ keine Bestückung | ? | ✓ bis 340 × 440 mm |
+| Bestückung 280 × 260 mm | ? widersprüchlich: 250 × 500 / 381 × 508 / 330 × 530 mm | ✓ bis 460 × 500 mm | ✗ keine Bestückung | ? | ✓ bis 340 × 440 mm |
 | Einpressen J1–J6 als Dienst | ✓ angeboten, Preis offen | – | – | – | – |
 | Verkauf an Privatpersonen | ✓ | ✓ | ✗ nur Firmen | ✓ | ✓ |
 

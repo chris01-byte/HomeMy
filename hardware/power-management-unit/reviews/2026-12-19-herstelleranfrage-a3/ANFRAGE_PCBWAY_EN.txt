@@ -32,7 +32,7 @@ Q6 Assembly: please list every BOM line you cannot source as specified. No subst
 Q7 Price and lead time for 5 bare boards with 2 assembled, and shipping to Germany (please state DAP or DDP).
 Q8 Can you press-fit the six terminals J1-J6 (Wuerth 7461103)? If yes, price and process.
 Q9 Hole copper: we selected 25 um hole copper. Please confirm 25-60 um in the press-fit holes and the price.
-Q10 Assembly size: your published maximum assembly size is 250 x 500 mm; this board is 280 x 260 mm. Can you
-   assemble it as a single board? Only 2 of the 5 boards are to be assembled.
+Q10 Assembly size: your pages state 250 x 500 mm, 15" x 20" and 330 x 530 mm as maximum assembly size; this
+   board is 280 x 260 mm. Can you assemble it as a single board? Only 2 of the 5 boards are to be assembled.
 
 Thank you.
