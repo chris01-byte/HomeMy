@@ -20,6 +20,10 @@ parallel. The project documents are in German.
   `export.py` (STEP/STL), `fertigung_spindel_pdf.py` (lathe PDF).
 - `varianten/Tr10x2_verworfen/`: a Tr10x2 alternative that was evaluated and dropped.
 
+## Driver
+
+Grasp check and grip-force feedback: [`src/homemy_gripper`](../../src/homemy_gripper/README.md), contract [`contracts/hardware/gripper-force-feedback.md`](../../contracts/hardware/gripper-force-feedback.md).
+
 ## Regenerating
 
 The scripts need Python 3 with `cadquery`, `matplotlib` and `trimesh` (the PDF script needs
