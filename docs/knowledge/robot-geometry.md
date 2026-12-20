@@ -1,0 +1,72 @@
+# Robot geometry
+
+Source: CAD (STEP V2) unless marked. Read and sliced with `tools/lidar_study/step_lesen.py` on 2026-12-20.
+
+## Frames
+
+- **base_footprint (ROS):** x forward, y left, z up. Origin on the floor below the robot centre. Metres.
+- **STEP:** x right, y forward, z up, millimetres. The floor lies at z = −42 mm.
+- **Conversion:** x_ros = y_step / 1000, y_ros = −x_step / 1000, z_ros = (z_step + 42) / 1000.
+- **Arm frame (arm repository):** x forward, y left, origin on the J1 axis of the right arm. The robot centre lies at +0.26 m in y.
+
+## Body by height
+
+| Height above floor | Part | Width × depth | Note |
+| --- | --- | --- | --- |
+| 0 to 0.13 m | base tray with drive | 0.50 × 0.40 m | |
+| 0.14 to 0.25 m | open band | posts and wheels only | the STL-27L scans through it; must stay open |
+| 0.25 to 0.49 m | bell | narrows from 0.50 × 0.40 to 0.354 × 0.278 m | STEP V2 bell; see below |
+| 0.53 to 1.016 m | tower shell | 0.35 × 0.276 m | front face at x = +0.138 m |
+| 1.016 to 1.148 m | removable top deck | 0.353 × 0.278 m | |
+| 1.15 to 1.20 m | OAK pod | | |
+| 1.20 to 1.29 m | OAK-D-S2 | | highest point, 1.291 m |
+
+**Narrowed bell:** the bell was made narrower after V2 to give the wrist camera room. The STEP still has the V2 bell, which is 15 to 33 mm wider at 0.30 to 0.42 m. The arm repository's test scene uses the narrowed half-widths:
+
+| Height | Half-width |
+| --- | --- |
+| 0.24 to 0.28 m | 0.250 m |
+| 0.28 to 0.32 m | 0.2415 m |
+| 0.32 to 0.36 m | 0.2229 m |
+| 0.36 to 0.40 m | 0.2009 m |
+| 0.40 to 0.44 m | 0.1825 m |
+| 0.44 to 0.52 m | 0.175 m |
+
+The STEP should be updated to the narrowed bell.
+
+## Drive and frame parts
+
+| Part | x | y | z |
+| --- | --- | --- | --- |
+| Drive wheels, tyre Ø 0.153 m | +0.013 to +0.168 m | ±0.186 to ±0.213 m | 0 to 0.153 m |
+| Aluminium posts 40 × 40 | −0.046 to −0.006 m | ±0.184 to ±0.224 m | 0.042 to 0.222 m |
+
+The drive wheels sit in the front half of the base. The STEP also contains two casters (Ø 30 mm); their position was not read out.
+
+## Sensors and their positions
+
+| Sensor | Position | Note |
+| --- | --- | --- |
+| STL-27L | housing x +0.133 to +0.179 m, centred, z 0.137 to 0.159 m | scan plane about 0.15 to 0.16 m |
+| OAK-D-S2 | x −0.004 to +0.039 m, y −0.056 to +0.051 m, z 1.198 to 1.291 m | on the top deck, looking forward |
+| Unitree L2, accepted, not mounted | optical centre (0.18, 0, 0.96) m, axis 20° down | housing box x 0.130 to 0.215 m, y ±0.045 m, z 0.915 to 1.005 m |
+
+## Arms
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Shoulders (J1 axes) | 0.26 m left and right of the centre, level with it front to back | arm test scene (the STEP V2 arm draft shows about 0.275 m) |
+| J1 base, lift at the top | 1.057 m above the floor | arm test scene |
+| Lift travel | at least 0.25 m down | arm studies use 0, 0.12 and 0.25 m |
+| Arm hanging in rest | from 1.114 m down to 0.349 m, 0.179 to 0.31 m beside the centre | simulation |
+| Clearance arm to tower in rest | 4 mm at the shoulder (z ≈ 1.07 m) | simulation |
+| Clearance arm to bell in rest | 7 mm (V2 bell), 11 mm (narrowed bell) | simulation |
+
+## Footprint
+
+| Configuration | x | y |
+| --- | --- | --- |
+| Body | −0.204 to +0.200 m | ±0.25 m |
+| With arms hanging | −0.204 to +0.200 m | ±0.31 m |
+
+The L2 housing reaches x = +0.215 m at 0.915 to 1.005 m. Arms in other poses reach further: the arm repository lists the poses.

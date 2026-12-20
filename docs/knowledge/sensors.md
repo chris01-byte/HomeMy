@@ -1,0 +1,58 @@
+# Sensors
+
+Roles are set in [`contracts/hardware/obstacle-protection.md`](../../contracts/hardware/obstacle-protection.md) and the [L2 decision](../decisions/2026-12-20-4d-lidar-on-tower.md). This file keeps the numbers behind them.
+
+## STL-27L
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Position | front of the base, about 0.156 m ahead of the centre, centred | CAD |
+| Scan plane | about 0.15 to 0.16 m above the floor | CAD |
+| Free directions | 87 % at 0.15 m, 94 % at 0.16 m | simulation |
+| Blind sectors at 0.15 m | 103 to 114°, 127 to 141°, 223 to 234°, 247 to 258° (0° forward, 90° left) | simulation |
+| Blind sectors at 0.16 m | 127 to 137°, 223 to 234° | simulation |
+
+The plane passes through the open band between base and bell, so the scanner also sees behind the robot. Posts and wheels block the rear diagonals; straight behind is free. With the lift lowered 0.25 m, free directions drop to 83 % at 0.15 m, because the hanging arms come into the plane.
+
+It sees no overhang. A table top, wall shelf, wall cabinet, open drawer or chair seat is invisible; of a chair it sees only the legs.
+
+## OAK-D-S2 (head camera)
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Height | 1.20 to 1.29 m | CAD |
+| Good depth range | from about 0.8 m | Luxonis |
+| Field of view, tilt | about 80 × 55°, 20° down | assumed |
+| Floor visible from | about 0.95 m ahead of the base | simulation with the assumed values |
+| Overhangs lost when close | last 0.05 to 0.65 m (table 0.30 m, chair seat 0.65 m) | simulation with the assumed values |
+
+With one fixed tilt it cannot hold a table edge directly in front and objects on the table at the standing position. With 20° tilt it sees neither; the edge leaves the image about 0.47 m ahead of the centre. With 55° tilt it sees both, but then it sees table height only within about 0.95 m and the floor only within about 2.4 m.
+
+Role: object detection, reporting a position to about 5 cm. It is no protection input.
+
+## Unitree L2 (accepted, not mounted)
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Field of view | 360 × 96°, a hemisphere around its axis plus 6° | Unitree |
+| Scan | head 5.55 Hz, mirror 216 Hz, 64 000 points/s, densest along the axis | Unitree |
+| Range, accuracy | 0.05 to 30 m, ≤ 2 cm | Unitree |
+| Size, weight | 75 × 75 × 65 mm, 230 g | Unitree |
+| Interface | Ethernet; ROS 2 driver `unilidar_sdk2` | Unitree |
+| Power, supply voltage | about 10 W in one retailer listing; voltage open | assumed |
+| Mount | optical centre 0.96 m, axis 20° down, front centre of the tower | decision |
+| Coverage at 0.6 m, 0.3 to 1.2 m high | full to ±60° from forward, 84 % at ±75°, 42 % at ±90°, none beyond ±105° | simulation |
+| Floor | visible from 1 cm ahead of the base | simulation |
+| Own body in the field of view | tower and base 7.4 %, arms 0 % in rest and up to 3.4 % in "bereit" or "tragen" | simulation |
+| Overhang cases, 2 m down to contact | all seen in every 0.1 s scan | simulation |
+| Shoe, 0.10 m high | seen with 0.3 s windows | simulation |
+| Table edge, 95 % error, 0.1 s | distance ≤ 9.2 mm, direction ≤ 1.9°, height ≤ 1.1 mm | simulation |
+| Arm reach into the housing | 0 of 266 work poses, 0 of 24 calibration poses, 0.8 % of random poses | simulation |
+
+No LiDAR in the study sees a cable on the floor: at 2 cm accuracy it cannot be separated from the floor. Glass, mirrors and black surfaces may return no points.
+
+The L1 PM gives 21 600 points/s. In 0.1 s it misses parts of shelf boards and shoes, and its table edge estimate scatters up to 19 mm and 24°. With 0.3 to 0.5 s it reaches the L2 values.
+
+## Gemini 305 (wrist camera)
+
+It measures the object at the spot the OAK reports. In simulation it finds the position within 1 mm. The depth scale must be right to 1 %: at 1 % the position stays within 2.6 mm, at 2 % it is off by up to 7 mm, mostly along the line of sight. Details are in the arm repository, `src/roboterarm_nachmessen`.

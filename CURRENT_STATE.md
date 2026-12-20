@@ -90,7 +90,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 14. `contracts/hardware/navigation-commissioning.md` for `robot_navigation` assessment.
 15. `integration/roboter_ws/TRANSFER_MANIFEST.md` for incoming transfers.
 16. `docs/decisions/2026-08-31-semantic-perception-and-grasping.md` for the proposed semantic perception and grasping pipeline.
-17. `docs/decisions/2026-12-20-4d-lidar-on-tower.md` for the L2 mount and hybrid navigation.
+17. `docs/knowledge/README.md` for facts on body, sensors, L2, arm and table approach.
 
 ## Open Decisions
 

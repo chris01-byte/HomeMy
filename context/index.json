@@ -124,6 +124,37 @@
         "docs/decisions/README.md",
         "CURRENT_STATE.md"
       ]
+    },
+    "robot-geometry": {
+      "when": "robot body dimensions, frames, wheels, sensor or arm positions, footprint, or the STEP model",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/robot-geometry.md"
+      ]
+    },
+    "sensor-facts": {
+      "when": "measured or simulated facts about STL-27L, OAK-D-S2, Unitree L2 or the wrist camera: placement, coverage, blind zones, accuracy",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/sensors.md",
+        "docs/decisions/2026-12-20-4d-lidar-on-tower.md"
+      ]
+    },
+    "table-approach": {
+      "when": "standing distance at a table, table edge measurement, grasping or carrying at a table",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/table-approach.md",
+        "docs/knowledge/sensors.md"
+      ]
+    },
+    "arm-integration": {
+      "when": "the shared arm repository, its interfaces, simulated capabilities or body model on the HomeMy side",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/arm-integration.md",
+        "docs/knowledge/robot-geometry.md"
+      ]
     }
   }
 }
