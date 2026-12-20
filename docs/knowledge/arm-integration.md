@@ -35,4 +35,5 @@ The arm repository plans against a test scene modelled on HomeMy: base, the narr
 
 - Power: current per arm and the lift bus are open in the PMU work.
 - Carrying at the table: see [table-approach.md](table-approach.md).
+- Gripper driver: HomeMy has `src/homemy_gripper` (`contracts/hardware/gripper-force-feedback.md`), the arm repository has `roboterarm_greifer`. Both drive the same XL330 gripper, with different settings (hold current 0.15 A here, 0.3 A there). Which one drives the gripper is open.
 - The arm repository's masterplan, sections C and D: section D needs HomeMy's navigation, the OAK and the lift.
