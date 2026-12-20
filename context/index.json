@@ -61,6 +61,13 @@
         "docs/decisions/2026-08-31-semantic-perception-and-grasping.md"
       ]
     },
+    "gripper": {
+      "when": "two-finger gripper, XL330 servo, grip force feedback, grasp check, gripper calibration, or gripper commissioning",
+      "files": [
+        "contracts/hardware/gripper-force-feedback.md",
+        "src/homemy_gripper/README.md"
+      ]
+    },
     "power": {
       "when": "battery, battery monitor, INA228, shunt, LM74930, MOSFET power path, power button, DC/DC converter, regeneration, brake chopper, LED status, CAN power telemetry, or shutdown hardware",
       "files": [

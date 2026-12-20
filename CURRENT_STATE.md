@@ -52,6 +52,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The default execution mode is simulation or motorless validation.
 - No systemd unit, actuator, sensor, PMU KiCad design, map, home data, or deployment configuration is tracked here.
 - No capability from roboter_ws has been copied into HomeMy code.
+- `src/homemy_gripper` (sensorless grasp check for the XL330 gripper) runs only in simulation and motorless tests; real use follows the G0-G5 stages in `contracts/hardware/gripper-force-feedback.md`.
 - The proposed transfer baseline is roboter_ws main commit `05439c7a13d7a92e69b9eb4663e3a2a1b44626a1`.
 - Customer mode is not enabled as the default boot target.
 - Battery/power values are architecture and initial commissioning thresholds only; no hardware protection validation has been performed.

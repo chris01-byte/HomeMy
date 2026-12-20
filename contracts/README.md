@@ -10,6 +10,7 @@ Contracts define boundaries before package code is accepted. They are the compat
 - [STL-27L LiDAR commissioning](hardware/lidar-commissioning.md): sensor-only startup, new mount validation, scan normalization, and L0-L6 evidence.
 - [Obstacle protection](hardware/obstacle-protection.md): STL-27L primary 2D coverage, local OAK 4D depth complement, fail-closed behavior, and O0-O5 evidence without external AI.
 - [Navigation geometry and safety commissioning](hardware/navigation-commissioning.md): HomeMy footprint, movement gate, and N0-N5 navigation evidence without VL53.
+- [Gripper force feedback](hardware/gripper-force-feedback.md): sensorless grasp check and grip-force estimate for the XL330 gripper, safe defaults, and G0-G5 evidence.
 - [External AI health](api/ai-server-health.md): bounded remote health checks, READY_LIMITED behavior, and customer-visible AI outage handling.
 
 ## Contract Areas
