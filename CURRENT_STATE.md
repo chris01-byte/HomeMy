@@ -30,9 +30,8 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The battery's external 60 A fuse is the only melting fuse. TPS26631 devices protect the PC and 5 V converter inputs; one TPS48110-Q1 motion gate protects passive arm, drive, and lift-converter outputs.
 - The external 5 V converter is to provide at least 5 V/5 A continuous; no software current limit is credited as its protection.
 - The external AI server remains remote and optional. Its failure maps to READY_LIMITED only after local mandatory checks pass.
-- STL-27L remains the primary local 2D source for the floor plane at about 0.15 m, including the rear through the open band between base and bell.
-- A Unitree L2 4D LiDAR at the tower front (optical centre about 0.96 m, axis 20° down) is the accepted local 3D obstacle source above the STL plane and measures table edges for the arm. It replaces the earlier "future OAK 4D" protection role.
-- Navigation is hybrid: maps, localization and the `robot_navigation` algorithms stay 2D; L2 points join the obstacle layers and the collision monitor. Full 3D navigation is not selected. Decision and simulation evidence: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
+- STL-27L stays the primary 2D source for the floor plane at about 0.15 m, rear included. An accepted Unitree L2 at the tower front (0.96 m, 20° down) adds 3D obstacles above that plane and measures table edges; it replaces the "future OAK 4D" role.
+- Navigation is hybrid: maps, localization and `robot_navigation` stay 2D; L2 points feed the obstacle layers and the collision monitor. Evidence: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
 - Power-on, restart, ready state, and fault recovery never authorize motion automatically.
 
@@ -41,7 +40,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - ESS23-RS drivebase behavior may be adapted from roboter_ws only through the non-moving HomeMy commissioning contract. All HomeMy vehicle measurements remain open.
 - STL-27L driver, scan normalization, and diagnostics may be adapted after new LiDAR frame and mount commissioning.
 - robot_navigation may be adapted only as a hardware-independent Nav2 and simulation candidate. Its real profile awaits HomeMy footprint, LiDAR, obstacle protection, movement gate, and safety commissioning.
-- The 3D obstacle-protection role belongs to a local Unitree L2 under `contracts/hardware/obstacle-protection.md`. It is new to HomeMy, not a transfer; no driver, bring-up or protection code exists yet. OAK depth stays a semantic-perception input.
+- The L2 protection role (`contracts/hardware/obstacle-protection.md`) is new to HomeMy, not a transfer; no driver or protection code exists yet. OAK depth stays a semantic-perception input.
 - Semantic perception and grasping are architecture-only. No YOLO, Grounding DINO, SAM2, grasp model, local camera bring-up, or manipulation code is selected for transfer.
 - VL53 near-field hardware, `vl53_near_field`, CH341/DKMS support, and source VL53-driven collision configuration are excluded from HomeMy.
 - `robot_interfaces` and `safety_monitor` are deferred until HomeMy has a separate need and contract for them.
@@ -66,7 +65,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 5. Define and simulate the ESP32 power/lifecycle state machine, button timing, heartbeat, hardware latches, event log, and LED behavior before connecting actuators.
 6. Design and test a hardware-independent HomeMy drivebase core using the commissioning contract and synthetic fixtures.
 7. Design and test LiDAR scan normalization and health behavior with synthetic variable-beam inputs.
-8. Test the L2 point-cloud path with synthetic clouds before buying hardware: self filter (body, moving arms), height band, obstacle layer, collision monitor, stale-data faults, table-edge estimate.
+8. Test the L2 point-cloud path with synthetic clouds before buying hardware: self filter incl. moving arms, height band, obstacle layer, collision monitor, stale data, table edge.
 9. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
 10. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
 11. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before L2 or STL-27L data can affect movement.
