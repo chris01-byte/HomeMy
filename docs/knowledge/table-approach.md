@@ -36,6 +36,13 @@ The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤
 
 ## Carrying at the table
 
-The fixed pose "tragen" (0, 0, 0, 90, 90, 0)° puts the gripper 1 cm below the table top when the robot stands at the table with the lift at the top. Either the robot drives away first, or a separate pose "carry at the table" is used. The simulation uses the proposal (−73, 78, 143, 112, 141, 40)°: object upright, 9 cm above the top, close to the shoulder.
+The owner decided on 2026-12-20: after lifting, the arm goes to its own fixed pose "carry at the table" (`tragen_am_tisch`, (−55, 88, 134, 107, 161, 41)°). The rules are in the arm repository's `contracts/gelenke.md`; the pose was computed there in commit `c59fff3`.
 
-This decision is open. It is listed in the arm repository's `CURRENT_STATE.md`.
+| Fact | Value | Source |
+| --- | --- | --- |
+| Object | upright, grasp point 14 cm above the table top, 0.32 m in front of the J1 axis, 3 cm towards the robot centre | Simulation |
+| Clearance | at least 8 cm to the table top with can, cup or box; 3.7 cm to the body and the L2 housing | Simulation |
+| Valid while | the table top lies at least 0.26 m below `arm_base_link`: tables up to 0.79 m with the lift at the top | Simulation |
+| Switch to "tragen" | after at least 0.22 m straight back; the J1 axis then stands 0.47 m in front of the table edge | Simulation |
+
+The fixed pose "tragen" (0, 0, 0, 90, 90, 0)° would put the gripper 1 cm below the table top at the standing distance. The arm moves only while the robot stands, so leaving a table starts with 0.22 m straight back, the object held in front. Higher tables such as kitchen worktops need their own pose (arm masterplan, D2).
