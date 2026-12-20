@@ -30,8 +30,9 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The battery's external 60 A fuse is the only melting fuse. TPS26631 devices protect the PC and 5 V converter inputs; one TPS48110-Q1 motion gate protects passive arm, drive, and lift-converter outputs.
 - The external 5 V converter is to provide at least 5 V/5 A continuous; no software current limit is credited as its protection.
 - The external AI server remains remote and optional. Its failure maps to READY_LIMITED only after local mandatory checks pass.
-- STL-27L is the primary planned local 2D source for the validated floor and near-field operating envelope. A future OAK 4D provides complementary local 3D depth geometry.
-- Proposed, not accepted: a Unitree L2 4D LiDAR at the tower front (optical centre about 0.96 m, axis 20° down) as the 3D obstacle source above the STL-27L plane and for measuring table edges; navigation would stay 2D with L2 points in the obstacle layers. Simulation evidence and alternatives: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
+- STL-27L remains the primary local 2D source for the floor plane at about 0.15 m, including the rear through the open band between base and bell.
+- A Unitree L2 4D LiDAR at the tower front (optical centre about 0.96 m, axis 20° down) is the accepted local 3D obstacle source above the STL plane and measures table edges for the arm. It replaces the earlier "future OAK 4D" protection role.
+- Navigation is hybrid: maps, localization and the `robot_navigation` algorithms stay 2D; L2 points join the obstacle layers and the collision monitor. Full 3D navigation is not selected. Decision and simulation evidence: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
 - Power-on, restart, ready state, and fault recovery never authorize motion automatically.
 
@@ -40,7 +41,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - ESS23-RS drivebase behavior may be adapted from roboter_ws only through the non-moving HomeMy commissioning contract. All HomeMy vehicle measurements remain open.
 - STL-27L driver, scan normalization, and diagnostics may be adapted after new LiDAR frame and mount commissioning.
 - robot_navigation may be adapted only as a hardware-independent Nav2 and simulation candidate. Its real profile awaits HomeMy footprint, LiDAR, obstacle protection, movement gate, and safety commissioning.
-- Local OAK 4D depth is a proposed complementary obstacle-protection candidate governed by `contracts/hardware/obstacle-protection.md`. It remains local; no camera bring-up or protection code has been copied.
+- The 3D obstacle-protection role belongs to a local Unitree L2 under `contracts/hardware/obstacle-protection.md`. It is new to HomeMy, not a transfer; no driver, bring-up or protection code exists yet. OAK depth stays a semantic-perception input.
 - Semantic perception and grasping are architecture-only. No YOLO, Grounding DINO, SAM2, grasp model, local camera bring-up, or manipulation code is selected for transfer.
 - VL53 near-field hardware, `vl53_near_field`, CH341/DKMS support, and source VL53-driven collision configuration are excluded from HomeMy.
 - `robot_interfaces` and `safety_monitor` are deferred until HomeMy has a separate need and contract for them.
@@ -65,10 +66,11 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 5. Define and simulate the ESP32 power/lifecycle state machine, button timing, heartbeat, hardware latches, event log, and LED behavior before connecting actuators.
 6. Design and test a hardware-independent HomeMy drivebase core using the commissioning contract and synthetic fixtures.
 7. Design and test LiDAR scan normalization and health behavior with synthetic variable-beam inputs.
-8. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
-9. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
-10. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before OAK or LiDAR data can affect movement.
-11. Use synthetic RGB-D fixtures to evaluate semantic perception and grasping before selecting model implementations or enabling manipulation.
+8. Test the L2 point-cloud path with synthetic clouds before buying hardware: self filter (body, moving arms), height band, obstacle layer, collision monitor, stale-data faults, table-edge estimate.
+9. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
+10. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
+11. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before L2 or STL-27L data can affect movement.
+12. Use synthetic RGB-D fixtures to evaluate semantic perception and grasping before selecting model implementations or enabling manipulation.
 
 ## Context Entry Points
 
@@ -84,10 +86,11 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 10. `contracts/ros/system-lifecycle.md` for appliance behavior.
 11. `contracts/hardware/drivebase-commissioning.md` for ESS23-RS adaptation.
 12. `contracts/hardware/lidar-commissioning.md` for STL-27L adaptation.
-13. `contracts/hardware/obstacle-protection.md` for STL-27L/OAK 4D protection roles and O0-O5 evidence.
+13. `contracts/hardware/obstacle-protection.md` for STL-27L/L2 protection roles, the coverage boundary and D0-D5 evidence.
 14. `contracts/hardware/navigation-commissioning.md` for `robot_navigation` assessment.
 15. `integration/roboter_ws/TRANSFER_MANIFEST.md` for incoming transfers.
 16. `docs/decisions/2026-08-31-semantic-perception-and-grasping.md` for the proposed semantic perception and grasping pipeline.
+17. `docs/decisions/2026-12-20-4d-lidar-on-tower.md` for the L2 mount and hybrid navigation.
 
 ## Open Decisions
 
@@ -99,6 +102,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
 - Final onboard Linux computer specification and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
+- L2 supply voltage, power within the 65 W budget (`PC-002`), Ethernet port, final mount and visor band.
 - Final RobStride joint selection/reduction, USB-CAN adapter, CAN identifiers/message contract, and RS485 addressing/update rates.
 - Exact local model implementations, accelerator, ROS interfaces, and validation thresholds for semantic perception and grasping.
 - External AI health endpoint, authentication storage, and capability protocol.

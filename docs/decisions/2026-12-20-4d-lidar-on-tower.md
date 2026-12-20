@@ -1,6 +1,6 @@
 # 4D LiDAR on the HomeMy tower
 
-Status: proposed. No sensor is purchased or mounted, no driver or runtime code exists, and no contract is changed yet.
+Status: accepted by the owner on 2026-12-20: Unitree L2 at mount A, hybrid navigation. No sensor is purchased or mounted yet, and no driver or runtime code exists.
 
 ## Context
 
@@ -12,7 +12,7 @@ The owner proposed a Unitree 4D LiDAR (L1 PM or L2) on the tower and asked which
 
 ## Decision
 
-Proposed, pending the owner's decision:
+Accepted:
 
 1. **Sensor:** Unitree 4D LiDAR L2. The L1 PM is not selected: it delivers a third of the points and needs about 0.3 to 0.5 s where the L2 needs 0.1 s.
 2. **Mount A, "Stirn":** front centre of the tower, optical centre about 0.96 m above the floor, housing just below the edge of the removable top deck (1.016 m), sensor axis tilted 20° down. A dark horizontal visor band across the tower front can hide most of the housing.
@@ -68,14 +68,16 @@ Other results:
 
   ![Today, A with visor band, A, B, C, D](2026-12-20-4d-lidar-on-tower/vergleich.png)
 
+- **Coverage boundary at mount A:** at 0.6 m from the centre and 0.3 to 1.2 m high, everything is visible up to ±60° from the driving direction, 84 % at ±75° and 42 % at ±90°. Nothing is visible beyond ±105° or behind the robot. Beside the tower, 49 to 67 % of the space is visible next to its front half and almost nothing next to its rear half.
 - **STL-27L rear view:** at 0.15 m, 87 % of directions are free (94 % at 0.16 m). Blind sectors lie only at the rear diagonals, where the aluminium posts and wheels stand. Straight behind is free.
 
 ## Impact
 
-- `contracts/hardware/obstacle-protection.md`: when accepted, the 3D protection role assigned to a "future OAK 4D" moves to the L2. The STL-27L keeps the floor plane and the rear.
-- `contracts/hardware/navigation-commissioning.md`: L2 pose, masks, self filter and stale-data behaviour join the installation evidence. The footprint includes the housing, which protrudes about 4 to 8 cm from the tower front.
-- Arm repository: the housing joins the robot body model used by arm planning.
-- Power and wiring: the L2 needs Ethernet and its own supply. One retailer lists about 10 W. That figure is unverified and belongs in the 65 W compute and sensor budget.
+- `contracts/hardware/obstacle-protection.md`: the 3D protection role assigned to a "future OAK 4D" moves to the L2. The STL-27L keeps the floor plane and the rear. The coverage boundary and its gaps are recorded there. Changed in a separate commit.
+- `contracts/hardware/navigation-commissioning.md`: L2 pose, masks, self filter and stale-data behaviour join the installation evidence. The footprint includes the housing, which protrudes about 4 to 8 cm from the tower front. Changed in a separate commit.
+- `contracts/hardware/lidar-commissioning.md`: the STL-27L mount facts from the CAD and the rule that the band between base and bell stays open. Changed in a separate commit.
+- Arm repository: the housing joins the robot body model used by arm planning. Not changed yet.
+- Power and wiring: the L2 needs Ethernet and its own supply. One retailer lists about 10 W. That figure is unverified and belongs in the 65 W compute and sensor budget (`PC-002`). The PMU requirements are not changed; this is an open decision in `CURRENT_STATE.md`.
 - Privacy: L2 point clouds of the home are environment data like maps and bags. They are never committed.
 
 ## Validation
@@ -87,6 +89,7 @@ Checks run, all in simulation, no hardware:
 - Detection over 0 to 2 m for 8 household cases × 4 mounts × 2 sensors × 2 time windows, with the arms in rest and in "tragen", 3 runs each.
 - Table edge estimate for 6 distances, 3 table rotations and 4 runs, for each mount, sensor and window.
 - Arm conflict on 20 000 random poses, 6 fixed poses and 266 work poses.
+- Coverage boundary around the robot for mount A: front corridor, both sides, rear, and directions in 15° steps.
 
 ## Risks and Rollback
 
