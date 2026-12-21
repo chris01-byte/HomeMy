@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at `main` `2446c72` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `888c735` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Hardware
 
@@ -29,7 +29,7 @@ No motor, servo or camera has been read on hardware yet.
 
 ## Body model used by the arm planning
 
-HomeMy's body model for the arm planning is [`hardware/arm-body-model/homemy.yaml`](../../hardware/arm-body-model/homemy.yaml), in format 1 of the arm repository (its `contracts/koerpermodell.md`). It holds the base, the narrowed bell in six steps, the tower, the top deck, the OAK, the L2 on its 20° wedge and both arms hanging in rest. The arm planning reads it through the parameter `koerpermodell` of its node `pruefszene` or the variable `ROBOTERARM_KOERPER` (arm milestone A9, branch `claude/a9-koerpermodell`, not yet in the arm's `main`). Sources and checks: [`hardware/arm-body-model/README.md`](../../hardware/arm-body-model/README.md).
+HomeMy's body model for the arm planning is [`hardware/arm-body-model/homemy.yaml`](../../hardware/arm-body-model/homemy.yaml), in format 1 of the arm repository (its `contracts/koerpermodell.md`). It holds the base, the narrowed bell in six steps, the tower, the top deck, the OAK, the L2 on its 20° wedge and both arms hanging in rest. The arm planning reads it through the parameter `koerpermodell` of its node `pruefszene` or the variable `ROBOTERARM_KOERPER` (arm milestone A9, in the arm's `main` since `888c735`). Sources and checks: [`hardware/arm-body-model/README.md`](../../hardware/arm-body-model/README.md).
 
 Checked against the arm on 2026-12-21 with the arm's `koerper_pruefen` (Simulation), lift at the top: no contact in 5 fixed poses and 24 calibration poses for either arm, and in 258 work poses at the table for the right arm (the body is symmetric). Closest: "camera front" 1 mm from the bell at 0.32 to 0.36 m, a grasp near the tower 27 mm.
 

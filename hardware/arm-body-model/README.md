@@ -26,7 +26,7 @@ In the arm repository, `src/roboterarm_planning`:
 python3 -m roboterarm_planning.koerper_pruefen <path>/hardware/arm-body-model/homemy.yaml
 ```
 
-Result on 2026-12-21 (Simulation, arm branch `claude/a9-koerpermodell`, lift at the top):
+Result on 2026-12-21 (Simulation, arm `main` `888c735`, lift at the top):
 
 | Poses | Count | Closest |
 | --- | --- | --- |
