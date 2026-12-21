@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at `main` `888c735` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `d6c5b60` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Hardware
 
@@ -24,6 +24,7 @@ Source: the arm repository at `main` `888c735` (its `CURRENT_STATE.md`, `docs/ma
 | Re-measuring with the Gemini | position within 1 mm at 8 of 8 places |
 | Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. The fake gives 13 % more force than the estimate until the G4 calibration |
 | First grasp (C5) | 10 of 10 grasps at one place with `homemy_gripper`, carried in "carry at the table"; empty grasp and loss detected |
+| Simulation clock | lockstep since 2026-12-21: the arm's motor fake drives the clock and waits each 10 ms control cycle for the set points; all nodes follow it except the gripper driver and its fake. On a loaded 4-core machine all six flow checks pass and grasping reaches 10 of 10 (8 of 10 without lockstep the same day) |
 
 No motor, servo or camera has been read on hardware yet.
 
