@@ -50,8 +50,15 @@ PHASE1 = [
     'contracts/hardware/pmu-',
 ]
 
+# Ältere Prüfergebnisse zu Rev A innerhalb von rev-a/: gehören nicht in Phase 1, sondern in Phase 2.
+FRUEHERE_PRUEFUNG = [
+    P + 'rev-a/evidence/power/INDEPENDENT_REVIEW.md',
+    P + 'rev-a/design/CIRCUIT_CROSS_REVIEW.md',
+    P + 'rev-a/design/CRITICAL_ROUTING_REVIEW.md',
+]
+
 # Phase 2: frühere Prüfungen und Vergleichsstand; erst nach Abgabe des eigenen Berichts (Abschnitt 4.3).
-PHASE2 = [
+PHASE2 = FRUEHERE_PRUEFUNG + [
     P + 'reviews/2026-11-16-rev-a2-gegenpruefung/',
     P + 'reviews/2026-12-07-vorpruefung-a3/',
     P + 'reviews/2026-12-06-stand-simulation-kosten/README.md',
@@ -88,7 +95,8 @@ MANIFEST.json nennt SHA-256 und Größe jeder Datei.
 ================================================
 
 Erst öffnen, wenn der eigene Prüfbericht abgegeben ist.
-Inhalt: Gegenprüfung A2 (2026-11-16), Vorprüfung A3 (2026-12-07), Status- und Kostenberichte, Vergleichsstand A2.
+Inhalt: Gegenprüfung A2 (2026-11-16), Vorprüfung A3 (2026-12-07), drei ältere Prüfdokumente zu Rev A,
+Status- und Kostenberichte, Vergleichsstand A2.
 Gebrauch: PRUEFKONZEPT.md, Abschnitt 10 (Abgleich). Commit {commit}.
 """,
 }
@@ -157,7 +165,12 @@ def main():
     a = ap.parse_args()
     root = wurzel()
     alle = verfolgte_dateien(root)
-    p1, p2 = auswahl(alle, PHASE1), auswahl(alle, PHASE2)
+    fehlt = [f for f in FRUEHERE_PRUEFUNG if f not in alle]
+    if fehlt:
+        print('Fehler: frühere Prüfdokumente nicht gefunden (Liste anpassen):', fehlt)
+        return 1
+    p1 = [f for f in auswahl(alle, PHASE1) if f not in FRUEHERE_PRUEFUNG]
+    p2 = auswahl(alle, PHASE2)
     doppelt = set(p1) & set(p2)
     if doppelt:
         print('Fehler: Dateien in beiden Phasen:', sorted(doppelt)[:5])

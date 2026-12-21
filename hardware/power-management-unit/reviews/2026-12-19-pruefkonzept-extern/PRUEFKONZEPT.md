@@ -90,7 +90,7 @@ Prüfer ohne Git-Zugang arbeiten nur mit den Zip-Dateien. Der KI-Agent arbeitet 
 | Zuordnung, Annahmen, Rev-B-Liste | `…/REQUIREMENTS_TRACEABILITY.md`, `…/REV_A_ASSUMPTIONS.md`, `…/REV_B_VALIDATION.md` | Soll und Lücken |
 | Prüf- und Inbetriebnahmestrategie | `…/verification-plan.md`, `…/DESIGN_REVIEW_AND_BRINGUP.md` | Prüftore |
 | Firmware-Anforderungen | `…/FIRMWARE_ANFORDERUNGEN.md` | Pins, Zeiten, Software-Schwellen |
-| Schaltungsauslegung, Rechnungen, Datenblätter | `…/rev-a/` (`design/`, `evidence/`, `manufacturing/`, `scripts/`) | Entwurfsnachweise |
+| Schaltungsauslegung, Rechnungen, Datenblätter | `…/rev-a/` (`design/`, `evidence/`, `manufacturing/`, `scripts/`), ohne die drei älteren Prüfdokumente aus Abschnitt 4.3 | Entwurfsnachweise |
 | KiCad-Projekt A3 | `…/rev-a3-layout-280x260/kicad/` | **Primärdaten** |
 | Stromlaufplan (lesbar, 13 Seiten; KiCad-Export, 17 Blätter) | `…/rev-a3-layout-280x260/stromlaufplan/` | Lesehilfe |
 | Fertigungsdaten (Entwurf), Stücklisten, Positionen, Fertigerangaben | `…/rev-a3-layout-280x260/manufacturing/` | Primärdaten Fertigung |
@@ -107,6 +107,7 @@ Datenblätter: Ein Teil liegt unter `rev-a/evidence/`. Prüfer beschaffen jedes 
 
 - `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung/` (Befunde GP-01 bis GP-25, `findings.json`)
 - `hardware/power-management-unit/reviews/2026-12-07-vorpruefung-a3/` (acht Teilprüfungen)
+- drei ältere Prüfdokumente zu Rev A (2026-09-10): `hardware/power-management-unit/rev-a/evidence/power/INDEPENDENT_REVIEW.md`, `rev-a/design/CIRCUIT_CROSS_REVIEW.md`, `rev-a/design/CRITICAL_ROUTING_REVIEW.md`
 - `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md`, `KOSTEN_PCBWAY.md`; `reviews/2026-12-11-kosten-a3/`, `reviews/2026-12-16-angaben-a1-a2-a4/`
 - der Bericht des jeweils anderen Prüfwegs
 
