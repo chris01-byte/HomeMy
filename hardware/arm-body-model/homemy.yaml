@@ -17,14 +17,37 @@ hubweg: 0.25
 koerper:
   # Base tray with drive, wheels, posts and the STL-27L (open band included). STEP V2, x +5 mm.
   - {name: sockel,   von: [-0.205, -0.2500, 0.00], bis: [0.205, 0.2500, 0.24]}
-  # Bell, narrowed after V2 for the wrist camera. Half-widths in y are the decided design values
-  # (docs/knowledge/robot-geometry.md), each band at its widest. Depth in x from STEP V2, +5 mm.
-  - {name: glocke_1, von: [-0.205, -0.2500, 0.24], bis: [0.205, 0.2500, 0.28]}
-  - {name: glocke_2, von: [-0.210, -0.2415, 0.28], bis: [0.200, 0.2415, 0.32]}
-  - {name: glocke_3, von: [-0.206, -0.2229, 0.32], bis: [0.190, 0.2229, 0.36]}
-  - {name: glocke_4, von: [-0.195, -0.2009, 0.36], bis: [0.180, 0.2009, 0.40]}
-  - {name: glocke_5, von: [-0.181, -0.1825, 0.40], bis: [0.165, 0.1825, 0.44]}
-  - {name: glocke_6, von: [-0.170, -0.1750, 0.44], bis: [0.155, 0.1750, 0.52]}
+  # Bell, narrowed after V2 for the hand, in 1 cm bands (tools/arm_body_model/bell_bands.py). Half-widths in y
+  # are the design limit of the bell (docs/knowledge/robot-geometry.md), each band at its widest. Depth in x
+  # from STEP V2, +5 mm.
+  - {name: glocke_01, von: [-0.205, -0.2500, 0.24], bis: [0.205, 0.2500, 0.25]}
+  - {name: glocke_02, von: [-0.205, -0.2479, 0.25], bis: [0.205, 0.2479, 0.26]}
+  - {name: glocke_03, von: [-0.205, -0.2457, 0.26], bis: [0.205, 0.2457, 0.27]}
+  - {name: glocke_04, von: [-0.205, -0.2436, 0.27], bis: [0.205, 0.2436, 0.28]}
+  - {name: glocke_05, von: [-0.210, -0.2415, 0.28], bis: [0.200, 0.2415, 0.29]}
+  - {name: glocke_06, von: [-0.210, -0.2369, 0.29], bis: [0.200, 0.2369, 0.30]}
+  - {name: glocke_07, von: [-0.210, -0.2322, 0.30], bis: [0.200, 0.2322, 0.31]}
+  - {name: glocke_08, von: [-0.210, -0.2276, 0.31], bis: [0.200, 0.2276, 0.32]}
+  - {name: glocke_09, von: [-0.206, -0.2229, 0.32], bis: [0.190, 0.2229, 0.33]}
+  - {name: glocke_10, von: [-0.206, -0.2174, 0.33], bis: [0.190, 0.2174, 0.34]}
+  - {name: glocke_11, von: [-0.206, -0.2119, 0.34], bis: [0.190, 0.2119, 0.35]}
+  - {name: glocke_12, von: [-0.206, -0.2064, 0.35], bis: [0.190, 0.2064, 0.36]}
+  - {name: glocke_13, von: [-0.195, -0.2009, 0.36], bis: [0.180, 0.2009, 0.37]}
+  - {name: glocke_14, von: [-0.195, -0.1963, 0.37], bis: [0.180, 0.1963, 0.38]}
+  - {name: glocke_15, von: [-0.195, -0.1917, 0.38], bis: [0.180, 0.1917, 0.39]}
+  - {name: glocke_16, von: [-0.195, -0.1871, 0.39], bis: [0.180, 0.1871, 0.40]}
+  - {name: glocke_17, von: [-0.181, -0.1825, 0.40], bis: [0.165, 0.1825, 0.41]}
+  - {name: glocke_18, von: [-0.181, -0.1806, 0.41], bis: [0.165, 0.1806, 0.42]}
+  - {name: glocke_19, von: [-0.181, -0.1787, 0.42], bis: [0.165, 0.1787, 0.43]}
+  - {name: glocke_20, von: [-0.181, -0.1769, 0.43], bis: [0.165, 0.1769, 0.44]}
+  - {name: glocke_21, von: [-0.170, -0.1750, 0.44], bis: [0.155, 0.1750, 0.45]}
+  - {name: glocke_22, von: [-0.170, -0.1750, 0.45], bis: [0.155, 0.1750, 0.46]}
+  - {name: glocke_23, von: [-0.170, -0.1750, 0.46], bis: [0.155, 0.1750, 0.47]}
+  - {name: glocke_24, von: [-0.170, -0.1750, 0.47], bis: [0.155, 0.1750, 0.48]}
+  - {name: glocke_25, von: [-0.170, -0.1750, 0.48], bis: [0.155, 0.1750, 0.49]}
+  - {name: glocke_26, von: [-0.170, -0.1750, 0.49], bis: [0.155, 0.1750, 0.50]}
+  - {name: glocke_27, von: [-0.170, -0.1750, 0.50], bis: [0.155, 0.1750, 0.51]}
+  - {name: glocke_28, von: [-0.170, -0.1750, 0.51], bis: [0.155, 0.1750, 0.52]}
   # Tower shell up to the removable top deck. STEP V2: x ±0.138, y ±0.175; x +2 mm.
   - {name: turm,     von: [-0.140, -0.1750, 0.52], bis: [0.140, 0.1750, 1.016]}
   # Removable top deck, 0.353 × 0.278 m.

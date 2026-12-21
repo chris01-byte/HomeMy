@@ -21,18 +21,20 @@ Source: CAD (STEP V2) unless marked. Read and sliced with `tools/lidar_study/ste
 | 1.15 to 1.20 m | OAK pod | | |
 | 1.20 to 1.29 m | OAK-D-S2 | | highest point, 1.291 m |
 
-**Narrowed bell:** the bell was made narrower after V2 to give the wrist camera room. The STEP still has the V2 bell, which is 15 to 33 mm wider at 0.30 to 0.42 m. The arm repository's test scene uses the narrowed half-widths:
+**Narrowed bell, design limit (owner's decision, 2026-12-21):** the bell was narrowed after V2 to give the hand room. It narrows evenly: at no height may it be wider than straight lines through these points.
 
-| Height | Half-width |
+| Height | Half-width, at most |
 | --- | --- |
-| 0.24 to 0.28 m | 0.250 m |
-| 0.28 to 0.32 m | 0.2415 m |
-| 0.32 to 0.36 m | 0.2229 m |
-| 0.36 to 0.40 m | 0.2009 m |
-| 0.40 to 0.44 m | 0.1825 m |
-| 0.44 to 0.52 m | 0.175 m |
+| 0.24 m | 0.2500 m |
+| 0.28 m | 0.2415 m |
+| 0.32 m | 0.2229 m |
+| 0.36 m | 0.2009 m |
+| 0.40 m | 0.1825 m |
+| 0.44 to 0.52 m | 0.1750 m |
 
-The STEP should be updated to the narrowed bell.
+HomeMy's body model for the arm follows this line in 1 cm bands ([`hardware/arm-body-model/`](../../hardware/arm-body-model/README.md)).
+
+The STEP still has the V2 bell. In 1 cm slices it is up to 21 mm wider than this line, most at 0.40 m. Built as V2, the hanging arm keeps about 6 mm on its exact surface, but only 0.3 mm in the shapes MoveIt plans with (gripper fully open). Planning out of rest would then have no margin. The STEP should be updated to the narrowed bell.
 
 ## Drive and frame parts
 
@@ -58,7 +60,7 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | Shoulders (J1 axes) | 0.26 m left and right of the centre, level with it front to back | arm test scene (the STEP V2 arm draft shows about 0.275 m) |
 | J1 base, lift at the top | 1.057 m above the floor | arm test scene |
 | Lift travel | at least 0.25 m down | arm studies use 0, 0.12 and 0.25 m |
-| Lift with arms hanging | rest: at most 0.05 m down; "camera front": not at all (1 mm to the bell at the top); "carry", "ready" and "carry at the table": whole travel, at least 36 mm clear | body-model check, 2026-12-21 |
+| Lift with arms down | rest: at most 0.05 m down (touches at 0.06 m); "camera front" (J4 50°): at most 0.15 m (touches at 0.185 m); "carry", "ready" and "carry at the table": whole travel | body-model check with the gripper open, 2026-12-21 |
 | Arm hanging in rest | from 1.114 m down to 0.349 m, 0.179 to 0.31 m beside the centre | simulation |
 | Clearance arm to tower in rest | 4 mm at the shoulder (z ≈ 1.07 m) | simulation |
 | Clearance arm to bell in rest | 7 mm (V2 bell), 11 mm (narrowed bell) | simulation |
