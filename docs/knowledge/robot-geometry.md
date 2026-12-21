@@ -49,7 +49,7 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | --- | --- | --- |
 | STL-27L | housing x +0.133 to +0.179 m, centred, z 0.137 to 0.159 m | scan plane about 0.15 to 0.16 m |
 | OAK-D-S2 | x −0.004 to +0.039 m, y −0.056 to +0.051 m, z 1.198 to 1.291 m | on the top deck, looking forward |
-| Unitree L2, accepted, not mounted | optical centre (0.18, 0, 0.96) m, axis 20° down | housing box x 0.130 to 0.215 m, y ±0.045 m, z 0.915 to 1.005 m |
+| Unitree L2, accepted, not mounted | scan point (0.18, 0, 0.96) m above the floor, axis 20° down; on its back on a 20° wedge, centre of the mounting face about 0.975 m high (Unitree's point cloud origin) | box with the wedge x 0.130 to 0.230 m, y ±0.045 m, z 0.915 to 1.015 m, below the top deck edge at 1.016 m |
 
 ## Arms
 
@@ -58,6 +58,7 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | Shoulders (J1 axes) | 0.26 m left and right of the centre, level with it front to back | arm test scene (the STEP V2 arm draft shows about 0.275 m) |
 | J1 base, lift at the top | 1.057 m above the floor | arm test scene |
 | Lift travel | at least 0.25 m down | arm studies use 0, 0.12 and 0.25 m |
+| Lift with arms hanging | rest: at most 0.05 m down; "camera front": not at all (1 mm to the bell at the top); "carry", "ready" and "carry at the table": whole travel, at least 36 mm clear | body-model check, 2026-12-21 |
 | Arm hanging in rest | from 1.114 m down to 0.349 m, 0.179 to 0.31 m beside the centre | simulation |
 | Clearance arm to tower in rest | 4 mm at the shoulder (z ≈ 1.07 m) | simulation |
 | Clearance arm to bell in rest | 7 mm (V2 bell), 11 mm (narrowed bell) | simulation |
@@ -69,4 +70,4 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | Body | −0.204 to +0.200 m | ±0.25 m |
 | With arms hanging | −0.204 to +0.200 m | ±0.31 m |
 
-The L2 housing reaches x = +0.215 m at 0.915 to 1.005 m. Arms in other poses reach further: the arm repository lists the poses.
+The L2 on its wedge reaches x = +0.230 m at 0.915 to 1.015 m. Arms in other poses reach further: the arm repository lists the poses.

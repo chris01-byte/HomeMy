@@ -160,7 +160,8 @@
       "files": [
         "docs/knowledge/README.md",
         "docs/knowledge/arm-integration.md",
-        "docs/knowledge/robot-geometry.md"
+        "docs/knowledge/robot-geometry.md",
+        "hardware/arm-body-model/README.md"
       ]
     }
   }

@@ -40,7 +40,7 @@ Role: object detection, reporting a position to about 5 cm. It is no protection 
 | Size, weight | 75 × 75 × 65 mm, 230 g | Unitree |
 | Interface | Ethernet; ROS 2 driver `unilidar_sdk2` | Unitree |
 | Power, supply voltage | about 10 W in one retailer listing; voltage open | assumed |
-| Mount | optical centre 0.96 m, axis 20° down, front centre of the tower | decision |
+| Mount | scan point 0.96 m above the floor, axis 20° down, front centre of the tower, on a 20° wedge; the point cloud origin is the centre of the mounting face, about 0.975 m | decision; origin: [unilidar_sdk2](https://github.com/unitreerobotics/unilidar_sdk2) |
 | Coverage at 0.6 m, 0.3 to 1.2 m high | full to ±60° from forward, 84 % at ±75°, 42 % at ±90°, none beyond ±105° | simulation |
 | Floor | visible from 1 cm ahead of the base | simulation |
 | Own body in the field of view | tower and base 7.4 %, arms 0 % in rest and up to 3.4 % in "bereit" or "tragen" | simulation |

@@ -1,0 +1,53 @@
+# HomeMy body model for arm planning, format 1 (arm repository: contracts/koerpermodell.md).
+#
+# Robot frame (ROS base_footprint): x forward, y left, z up, origin on the floor below the robot
+# centre. Metres. Lift at the top. Every box encloses the real part; sources per part below and in
+# README.md next to this file. Check it with the arm repository:
+#   python3 -m roboterarm_planning.koerper_pruefen <path to this file>
+
+format: 1
+roboter: HomeMy
+
+arme:
+  rechts: {fuss: [0.0, -0.260, 1.057]}                    # J1 base, lift at the top
+  links:  {fuss: [0.0, 0.260, 1.057], gespiegelt: true}  # mirror image of the arm repository's arm
+
+hubweg: 0.25
+
+koerper:
+  # Base tray with drive, wheels, posts and the STL-27L (open band included). STEP V2, x +5 mm.
+  - {name: sockel,   von: [-0.205, -0.2500, 0.00], bis: [0.205, 0.2500, 0.24]}
+  # Bell, narrowed after V2 for the wrist camera. Half-widths in y are the decided design values
+  # (docs/knowledge/robot-geometry.md), each band at its widest. Depth in x from STEP V2, +5 mm.
+  - {name: glocke_1, von: [-0.205, -0.2500, 0.24], bis: [0.205, 0.2500, 0.28]}
+  - {name: glocke_2, von: [-0.210, -0.2415, 0.28], bis: [0.200, 0.2415, 0.32]}
+  - {name: glocke_3, von: [-0.206, -0.2229, 0.32], bis: [0.190, 0.2229, 0.36]}
+  - {name: glocke_4, von: [-0.195, -0.2009, 0.36], bis: [0.180, 0.2009, 0.40]}
+  - {name: glocke_5, von: [-0.181, -0.1825, 0.40], bis: [0.165, 0.1825, 0.44]}
+  - {name: glocke_6, von: [-0.170, -0.1750, 0.44], bis: [0.155, 0.1750, 0.52]}
+  # Tower shell up to the removable top deck. STEP V2: x ±0.138, y ±0.175; x +2 mm.
+  - {name: turm,     von: [-0.140, -0.1750, 0.52], bis: [0.140, 0.1750, 1.016]}
+  # Removable top deck, 0.353 × 0.278 m.
+  - {name: deck,     von: [-0.140, -0.1765, 1.016], bis: [0.140, 0.1765, 1.148]}
+  # OAK pod and OAK-D-S2 up to the highest point, 1.291 m. STEP V2, +5 mm.
+  - {name: oak,      von: [-0.040, -0.0700, 1.148], bis: [0.070, 0.0700, 1.296]}
+  # Unitree L2 at the tower front on a 20° wedge: scan point (0.18, 0, 0.96), centre of the mounting
+  # face about 0.975 m. Encloses a 75 × 75 × 65 mm body tilted 20° with its wedge, 5 to 10 mm margin;
+  # stays below the deck edge at 1.016 m.
+  - {name: l2,       von: [0.130, -0.0450, 0.915], bis: [0.230, 0.0450, 1.015]}
+  # Both arms hanging in rest, per link, 10 mm margin (tools/arm_body_model/rest_boxes.py). An arm's
+  # own boxes are hidden from its own planning; they move with the lift.
+  - {name: arm_rechts_base_link, von: [-0.052, -0.312, 1.053], bis: [0.052, -0.169, 1.124], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_rechts_link1, von: [-0.051, -0.314, 0.953], bis: [0.053, -0.218, 1.082], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_rechts_link2, von: [-0.052, -0.320, 0.884], bis: [0.053, -0.208, 1.036], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_rechts_link3, von: [-0.052, -0.299, 0.664], bis: [0.052, -0.221, 0.923], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_rechts_link4, von: [-0.039, -0.298, 0.594], bis: [0.038, -0.221, 0.743], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_rechts_link5, von: [-0.034, -0.298, 0.517], bis: [0.042, -0.221, 0.614], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_rechts_link6, von: [-0.058, -0.288, 0.339], bis: [0.059, -0.176, 0.584], mit_hub: true, gehoert_zu: rechts}
+  - {name: arm_links_base_link, von: [-0.052, 0.169, 1.053], bis: [0.052, 0.312, 1.124], mit_hub: true, gehoert_zu: links}
+  - {name: arm_links_link1, von: [-0.051, 0.218, 0.953], bis: [0.053, 0.314, 1.082], mit_hub: true, gehoert_zu: links}
+  - {name: arm_links_link2, von: [-0.052, 0.208, 0.884], bis: [0.053, 0.320, 1.036], mit_hub: true, gehoert_zu: links}
+  - {name: arm_links_link3, von: [-0.052, 0.221, 0.664], bis: [0.052, 0.299, 0.923], mit_hub: true, gehoert_zu: links}
+  - {name: arm_links_link4, von: [-0.039, 0.221, 0.594], bis: [0.038, 0.298, 0.743], mit_hub: true, gehoert_zu: links}
+  - {name: arm_links_link5, von: [-0.034, 0.221, 0.517], bis: [0.042, 0.298, 0.614], mit_hub: true, gehoert_zu: links}
+  - {name: arm_links_link6, von: [-0.058, 0.176, 0.339], bis: [0.059, 0.288, 0.584], mit_hub: true, gehoert_zu: links}

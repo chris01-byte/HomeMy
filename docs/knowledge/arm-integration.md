@@ -29,7 +29,11 @@ No motor, servo or camera has been read on hardware yet.
 
 ## Body model used by the arm planning
 
-The arm repository plans against a test scene modelled on HomeMy: base, the narrowed bell in six steps, the tower, the table and the floor. Since 2026-12-20 it also contains the L2 housing as an attachment (`anbauten` in `src/roboterarm_planning/config/pruefszene.yaml`, since arm commit `d214efd`). No checked pose comes closer than 3 cm to it. The real HomeMy body model belongs in this repository and will replace that scene.
+HomeMy's body model for the arm planning is [`hardware/arm-body-model/homemy.yaml`](../../hardware/arm-body-model/homemy.yaml), in format 1 of the arm repository (its `contracts/koerpermodell.md`). It holds the base, the narrowed bell in six steps, the tower, the top deck, the OAK, the L2 on its 20° wedge and both arms hanging in rest. The arm planning reads it through the parameter `koerpermodell` of its node `pruefszene` or the variable `ROBOTERARM_KOERPER` (arm milestone A9, branch `claude/a9-koerpermodell`, not yet in the arm's `main`). Sources and checks: [`hardware/arm-body-model/README.md`](../../hardware/arm-body-model/README.md).
+
+Checked against the arm on 2026-12-21 with the arm's `koerper_pruefen` (Simulation), lift at the top: no contact in 5 fixed poses and 24 calibration poses for either arm, and in 258 work poses at the table for the right arm (the body is symmetric). Closest: "camera front" 1 mm from the bell at 0.32 to 0.36 m, a grasp near the tower 27 mm.
+
+The lift must not go down while an arm hangs: in rest at most 0.05 m, in "camera front" not at all. Before lowering, both arms go to "carry", "ready" or "carry at the table"; these stay at least 36 mm clear over the whole travel. The lift control and the movement gate must enforce this; both are still open.
 
 ## Open points that touch HomeMy
 
