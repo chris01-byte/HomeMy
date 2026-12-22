@@ -1,6 +1,6 @@
 # The robot may release itself after an obstacle stop
 
-Status: accepted by the owner on 2026-12-22. Tested in simulation only.
+Status: replaced on the same day by [self-healing](2026-12-22-self-healing.md).
 
 ## Context
 

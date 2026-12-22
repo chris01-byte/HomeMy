@@ -33,7 +33,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - STL-27L stays the primary 2D source for the floor plane at about 0.15 m, rear included. An accepted Unitree L2 at the tower front (0.95 m, 20° down) adds 3D obstacles above that plane and measures table edges; it replaces the "future OAK 4D" role.
 - Navigation is hybrid: maps, localization and `robot_navigation` stay 2D; L2 points feed the obstacle layers and the collision monitor. Evidence: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
-- Power-on, restart, ready state, and fault recovery never authorize motion automatically.
+- Power-on, ready state, and power or E-stop recovery never authorize motion. After L2 or software faults the robot heals itself (`docs/decisions/2026-12-22-self-healing.md`).
 
 ## Active Transfer Scope
 

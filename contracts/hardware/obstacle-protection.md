@@ -24,7 +24,7 @@ Out of scope:
 
 - external AI server, network transport, remote image relay, off-board inference, LLM planning, and semantic object classification;
 - source VL53 layers, collision-monitor configuration, OAK-D-S2 calibration, chassis geometry, or live navigation tuning;
-- automatic motion authorization, and automatic resume after a fault, a restart or an emergency stop.
+- automatic motion authorization, and automatic resume after switching on or an emergency stop.
 
 ## Local Protection Model
 
@@ -62,7 +62,7 @@ Reverse motion and in-place rotation are allowed only where the costmap has seen
 ## Required Behavior
 
 - A detected obstacle in an active protected volume requests a zero-motion response and closes the movement gate according to the verified stop path.
-- After a stop for an obstacle the robot may continue by itself once its inputs are healthy and the way for the present command has been clear for 5 s without a break ([decision](../../docs/decisions/2026-12-22-self-release-after-stop.md)). After start, restart, a configuration change, a sensor or monitor fault, or an emergency stop, only a person releases it.
+- After a stop for an obstacle the robot may continue by itself once its inputs are healthy and the way for the present command has been clear for 2.5 s without a break; the same holds after a sensor, monitor or program fault ([decision](../../docs/decisions/2026-12-22-self-healing.md)). After switching on, a configuration change or an emergency stop, only a person releases it.
 - L2 and STL processing runs locally on the on-board Linux computer. Remote AI availability cannot delay, permit, or veto an immediate protection response.
 - External AI remains optional under the existing AI-health contract. Its outage is not an obstacle-protection input.
 - The STL and L2 roles keep the documented boundary above. A new gap or a changed mount requires a new boundary analysis.

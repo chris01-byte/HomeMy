@@ -8,7 +8,7 @@ Der feste Plan von der Bestellung bis zur Abnahme. Die Stufen D0 bis D5 stehen i
 
 ## D0: Ohne Gerät
 
-Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund vier Minuten):
+Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund sieben Minuten):
 
 | Fall aus dem Vertrag | Geprüft in |
 | --- | --- |
@@ -18,7 +18,7 @@ Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund vier Minuten):
 | Fehlende Armstellung | `test_filter_node.py`, `test_nav2.py` |
 | Gegenstand im Greifer, auch wenn der Greifer nichts mehr meldet | `test_obstacles.py`, `test_filter_node.py`, `test_nav2.py` |
 | Neustart, Anlaufzeit, stehender Kopf, falsche Betriebsart | `test_stream.py`, `test_check.py` |
-| Freigabe nach einem Halt | `test_latch.py`, `test_nav2.py` |
+| Freigabe nach einem Halt, Selbstheilung nach Störungen und Abstürzen | `test_latch.py`, `test_nav2.py`, `test_healing.py` |
 | Fehlermeldungen | `test_check.py`, `test_driver_node.py`, `test_filter_node.py` |
 
 Offen in D0: nichts.
@@ -99,6 +99,14 @@ Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten ·
 | --- | --- |
 | Jeder Fall, dreimal | Halt, passende Meldung, kein Weiterfahren von selbst |
 
+Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt soll sich der Roboter selbst helfen:
+
+| Abnahme Selbstheilung | Soll |
+| --- | --- |
+| Jede Störung, dreimal | Null während der Störung, danach von selbst wieder ein Fahrbefehl |
+| Jedes Programm einmal hart beenden (`kill -9`) | dasselbe innerhalb von 30 s |
+| Kopf 15 s anhalten | der L2 startet neu und meldet sich zurück |
+
 ## D4: Erste Fahrt mit Halt
 
 **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person.
@@ -124,7 +132,7 @@ Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten ·
 
 ## D5: Abnahme
 
-Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach einem Halt selbst freigeben (`self_release_after: 5.0`).
+Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben (`self_release_after: 2.5`).
 
 ## Danach
 
