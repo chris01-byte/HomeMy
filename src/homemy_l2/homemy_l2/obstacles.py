@@ -179,6 +179,7 @@ def arms_free(obstacles, moving):
 REACHING_OUT = 0.40             # m from the robot's centre; what stays within turns inside the stop zones
 VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
 FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
+FLOOR_START = 0.036             # m within 0.6 m: 2 degrees and 15 mm, the tolerance of the mount (calibrate.py)
 FLOOR_DOUBT = 2.5               # s of a floor that differs until the obstacles are no longer trusted
 FLOOR_ADOPT = 10.0              # s until such a floor is taken over; the stop latch waits for a person by then
 SEEN_SHARE = 0.5                # of the outer corners of arm and object that must be visible at an angle
@@ -256,6 +257,8 @@ class ObstacleFilter:
         """
         if plane is None:
             pass
+        elif self.floor is None and stamp is not None and _height(plane) > FLOOR_START:
+            self.floor, self.other_floor = np.zeros(3), (stamp, plane)      # switched on in front of a platform?
         elif self.floor is None or _height(plane) < _height(self.floor) - 0.01:
             self.floor, self.other_floor = plane, None
         elif _height(plane - self.floor) < FLOOR_JUMP:

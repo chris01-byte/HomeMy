@@ -328,3 +328,15 @@ def test_gripped_object_is_forgotten_as_an_obstacle():
     after = f.process(seen, CARRY, 0.0, ("rechts",), 10.1, (0.0, 0.0, 0.0))
     assert before.arms_free[0] < 0.25               # an obstacle in front of the open hand
     assert after.arms_free[0] == LOOK_AHEAD and len(after.obstacles) > 10       # the table stays
+
+
+def test_switched_on_right_in_front_of_a_low_platform():
+    found = drive_past([((0.28, -1, 0), (1.4, 1, 0.04))], 2.5, seconds=2.4)
+    assert np.mean([len(points) > 20 for _, points in found]) > 0.95
+
+
+def test_tilted_from_the_start_is_followed_after_a_while():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    assert not feed(f, floor_points(5.0), 0.0, 5.0).floor_sure
+    result = feed(f, floor_points(5.0), 5.0, 8.0)
+    assert result.floor_sure and result.floor[0] == pytest.approx(5.0, abs=0.3) and len(result.obstacles) == 0

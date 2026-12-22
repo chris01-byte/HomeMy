@@ -105,8 +105,8 @@ drawer, chair and shoe keep at least three points in every cloud from 2 m down t
 Known limits:
 
 - Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
-- A 4 cm platform is found while driving towards it, but not reliably when the robot is switched on
-  right in front of it. Up to 2 cm counts as floor.
+- Up to 2 cm counts as floor. Switched on in front of a wide 4 cm platform, the filter reports
+  `floor_differs` and takes the platform for the floor after 10 s: look before you release the robot.
 - **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
   9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
   choice of 2026-12-22: up to a 30 cm bottle), plus the 5 cm of an arm. Real obstacles in that room
