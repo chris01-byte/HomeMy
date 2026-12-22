@@ -1,0 +1,115 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "S04",
+ "umfang": "Empfohlene Betriebsbedingungen, Pegel, Layoutvorgaben und Anlaufverhalten aller aktiven Bausteine",
+ "vorgehen": "Datenblattwerte Zeile fuer Zeile gegen Netzliste und Platine gerechnet; Zwischenstand vor dem Abgleich mit den bekannten Befunden.",
+ "bemerkung": "ZWISCHENSTAND, noch nicht mit bekannt.md abgeglichen.",
+ "befunde": [
+  {
+   "id": "S04-01",
+   "bereich": "B04",
+   "pruefpunkt": "B04.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "MAIN_EN hochohmig, ohne Kondensator und 35,8 mm unter SYS_BUS_P gefuehrt",
+   "ort": {
+    "refdes": [
+     "U1",
+     "R417",
+     "R29"
+    ],
+    "netze": [
+     "MAIN_EN",
+     "SYS_BUS_P"
+    ]
+   },
+   "beschreibung": "Siehe Notizen.",
+   "nachweis": "rechnungen/S04_main_en.txt",
+   "empfehlung": "10 bis 100 nF an U1 Pin 6/7.",
+   "auswirkung": "Hauptschalter kann bei einem Zweigkurzschluss kurz abschalten.",
+   "klaerung": "MAIN_EN bei der Kurzschlusspruefung messen."
+  },
+  {
+   "id": "S04-02",
+   "bereich": "B04",
+   "pruefpunkt": "B04.8",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Mindest- und Empfehlungswerte der Stuetzkondensatoren mit DC-Bias nicht eingehalten",
+   "ort": {
+    "refdes": [
+     "C1",
+     "C2",
+     "C21",
+     "C26",
+     "C300"
+    ]
+   },
+   "beschreibung": "Siehe Notizen.",
+   "nachweis": "rechnungen/S04_betriebsbedingungen.txt",
+   "empfehlung": "Groessere Werte.",
+   "auswirkung": "Reserve fehlt."
+  },
+  {
+   "id": "S04-03",
+   "bereich": "B04",
+   "pruefpunkt": "B04.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "U30 wird bei jedem harten Kurzschluss des Motion-Bus ausserhalb seiner absoluten Grenzwerte betrieben",
+   "ort": {
+    "refdes": [
+     "U30",
+     "D64",
+     "D60"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_10V"
+    ]
+   },
+   "beschreibung": "Siehe Notizen.",
+   "nachweis": "rechnungen/S04_negativ.txt",
+   "empfehlung": "Reihendiode vor U30.",
+   "auswirkung": "Chopperversorgung kann ausfallen."
+  },
+  {
+   "id": "S04-04",
+   "bereich": "B05",
+   "pruefpunkt": "B05.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Flanke an VS/CS/ISCP von U2 ueber 60 V/us",
+   "ort": {
+    "refdes": [
+     "U2"
+    ],
+    "netze": [
+     "SYS_BUS_P"
+    ]
+   },
+   "beschreibung": "Siehe Notizen.",
+   "nachweis": "rechnungen/S04_kurzschluss_flanke.txt",
+   "empfehlung": "Mehr Keramik an SYS_BUS_P.",
+   "auswirkung": "Grenzwert ueberschritten."
+  }
+ ],
+ "bekannte_bestaetigt": [],
+ "bekannte_widersprochen": [],
+ "unauffaellig": [],
+ "nicht_geprueft": [
+  "Abgleich mit den bekannten Befunden"
+ ],
+ "fragen": [],
+ "annahmen": [
+  "Zwischenstand"
+ ],
+ "dateien": [
+  "rechnungen/S04_pegel.csv",
+  "rechnungen/S04_betriebsbedingungen.csv"
+ ]
+}

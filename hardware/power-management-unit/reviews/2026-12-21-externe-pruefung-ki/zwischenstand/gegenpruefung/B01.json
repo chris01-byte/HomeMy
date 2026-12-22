@@ -1,0 +1,352 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B01",
+ "urteile": [
+  {
+   "befund": "B01-01",
+   "urteil": "bestaetigt",
+   "schwere": "H",
+   "sicherheit": "sicher",
+   "begruendung": "Die Tatsachen stimmen. Die Fertigerangaben nennen in Zeile 6 nur „finished thickness 1.6 mm“. Zeile 11 nennt den Nennaufbau 1,60 mm und bittet um den Lagenaufbau mit Toleranzen, setzt aber keinen Grenzwert. Die eigene Press-fit-Unterlage (Z. 7) erklärt ±10 % ausdrücklich für unzulässig. Der Nennaufbau liegt genau auf der Untergrenze der eigenen Vorgabe; ohne Sollmitte 1,65 mm und Untergrenze ist eine Unterschreitung gut möglich. Angriff: Die Rückfrage in Zeile 11 und das Prüftor D6 könnten den Fehler vor der Fertigung abfangen. Das README des Bestellpakets verlangt unter Punkt 3 auch die Rückmeldung „Lagenaufbau mit gepressten Dicken“, nennt aber weder die Grenze 1,60 bis 1,70 mm noch den Grund; im MANIFEST.json fehlt der Punkt ganz. Würth sagt nicht, ob 1,6 mm Nenn- oder Istmaß ist; das räumt der Prüfer ein. Eine zu dünne Platine ist nicht nacharbeitbar, deshalb passt H (vor der Bestellung beheben).",
+   "eigener_nachweis": "Selbst gelesen: Fertigerangaben Z. 6, 11 und 12; PCB_STACKUP_PRESSFIT.md Z. 7; DESIGN_REVIEW_AND_BRINGUP.md Z. 21; REV_A_ASSUMPTIONS.md Z. 24; Gerber-Jobdatei („BoardThickness“ 1.6 ohne Toleranz). Würth 7461103, Rev. 001.005 (nachgereicht), S. 1: PCB Thickness min 1.6 mm, max 3.2 mm; S. 3 ohne Aussage zur Toleranz. JLCPCB (Seite vom 2026-12-21): ±10 %, „1.44mm … to 1.76mm“; PCBWay: ±10 % ab 1,0 mm. 70+150+35+1090+35+150+70 = 1600 µm (rechnungen/B01X_kernzahlen.txt)."
+  },
+  {
+   "befund": "B01-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Beide Nummern lassen sich beim Hersteller nicht belegen, und die Ersatznummern des Prüfers stimmen. Die Unsicherheit (Murata-Katalog von 2017, Produktsuche nur mittelbar) ist richtig als „wahrscheinlich“ gekennzeichnet. M passt, weil ein anderes Teil gleicher Größe bestückt werden kann. Angriff auf die übrigen Nummern: Alle Halbleiter-, Stecker- und Sonderteile außer D64 sind im Herstellerdatenblatt belegt, meist wörtlich, sonst über den Bestellschlüssel oder den Grundtyp ohne Verpackungszusatz. Kleine Genauigkeit: Die Werksstückliste hat 143 Zeilen, aber 132 verschiedene Teilenummern.",
+   "eigener_nachweis": "Murata C02E vom 27.11.2017, PDF-S. 95: GRM31A5C3A endet bei 470 pF (GRM31A5C3A471JWA1#); S. 97: 1000 pF nur als GRM31C5C3A102JWA3# in der 1,8-mm-Spalte. Vishay 86406 Rev. 1.1, S. 1: BAT46W-E3-08/-18, Gehäuse SOD-123. vishay.com/docs/85662/bat46ws.pdf liefert die Seite „Page Not Found“. Netzliste: D64 auf Diode_SMD:D_SOD-323, Kathode MOTION_BUS_P, Anode CHOP_10V; C245 von CHASSIS nach LOGIC_GND. Übrige Nummern: rechnungen/B01X_bestellnummern.txt; Zählung: B01X_abgleich.txt."
+  },
+  {
+   "befund": "B01-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Widerspruch besteht: TOP-005 (LOCKED) verlangt branch_melting_fuses: false und nur die Akkusicherung, CHOP-001 populated_branch_fuse: false; die externe Stückliste führt trotzdem eine 15-A-Sicherung im Bankkabel. „CH-04“ steht sonst nur im Arbeitsprotokoll Z. 380. Eine Entscheidung dazu gibt es nicht. Falsch ist die Aussage, eine offene Bank zeige sich über CHOP_DUTY_WARN. M ist richtig: Auf der Platine ist nichts verletzt, der Posten ist noch „offen“, und die Klärung gehört vor den Anschluss der Bank.",
+   "eigener_nachweis": "requirements.yaml Z. 86 bis 89 und 228; A3_EXTERNE_STUECKLISTE.csv Z. 3; Suche nach „CH-04“ und „15 A“ über das ganze Paket. pmu-parameters.yaml Z. 87: chop_warn_duty_permille, Startwert 0 (= aus). Suche im Firmware-Quelltext (components, main, sim, test_host): keine Auswertung der Einschaltdauer, app.c Z. 415 bis 422 zählt nur und sendet MEAS_IO (rechnungen/B01X_vertrag_firmware.txt).",
+   "berichtigung": "Eine offene Bank (Sicherung ausgelöst, Kabel ab) meldet die PMU gar nicht: Das Ereignis 0x0306 steht nur im Vertrag, der Schwellwert ist ab Werk 0 (aus), und die Firmware enthält keine Auswertung. Sichtbar wird der Fehler erst beim nächsten Bremsen: Warnung ab 43,5 V, Sofort-Stopp der Firmware bei 45,0 V, Hardware-Stopp bei 46 V."
+  },
+  {
+   "befund": "B01-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Alle Fundstellen und Zahlen sind nachvollzogen. Die Tabelle 3.1 nennt für das Motion-Gate 0,35 bis 0,68 s und „unverändert“, obwohl C10 seit A3 10 µF hat. Auch „sofort“ für die Überspannung (C7: 0,99 ms), 8,6 A Bankstrom, B = 3380 für den Fühler an J15 (84 °C werden als 97 °C gelesen) und der Kopf „Revision A2“ sind veraltet. Schief ist die Begründung zu FW-51. M passt, weil eine Firmware-Anforderung nicht erfüllbar ist und vor der Bestromung mit Parametern oder einer geänderten Anforderung zu klären ist.",
+   "eigener_nachweis": "TPS4811-Q1, SLUSEE5E, S. 9: 73/82/91 µA; 1,03/1,1/1,2 V; 1,112/1,2/1,3 V. t = −R·C·ln(1 − V/(I·R)) mit R33 = 100 kΩ. FIRMWARE_ANFORDERUNGEN.md Z. 76, 77, 99, 135, 139, 178; ENTSCHEIDUNGEN.md Z. 415; MOT-004 requested_delay_s 0.16. Rechnung mit den nachgereichten PET-Daten (TDK, S. 10 bis 13): rechnungen/B01X_kernzahlen.py.",
+   "berichtigung": "FW-51 war schon mit der alten Zeit nicht erfüllbar: FW-50 stoppt nach 2 s, das Gate löst mit 33 µF nach 0,35 bis 0,68 s aus. Die Änderung von C10 verschärft den Widerspruch, sie verursacht ihn nicht. Mit Temperatur, Feuchte und Drift des PET-Kondensators schaltet das Gate nach 0,117/0,158/0,228 s ab (Prüfer: 0,121/0,158/0,213 s); das deckt sich mit 0,12 bis 0,23 s in der Gesamtübersicht. Die Kennwerte stehen auf S. 9 des Datenblatts."
+  },
+  {
+   "befund": "B01-05",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Die Abweichungen sind richtig gefunden: R400 1 kΩ statt 10 Ω, R406 22 kΩ statt 10 kΩ, R410 330 kΩ und R411 bis R413 100 kΩ statt 10 kΩ. Die Rechnung zur Klemmdiode stimmt (39 mA bei 1 kΩ, 3,9 A bei 10 Ω). Die Platine trägt aber die gewollten Werte; falsch sind nur Texte. Das ist nach 6.2 „Widerspruch in Unterlagen“, also I.",
+   "eigener_nachweis": "Netzliste je Bauteil (rechnungen/B01X_a3_punkte.txt); AENDERUNGSLISTE_A3.md Z. 51, 58, 194; ENTSCHEIDUNGEN.md Z. 69, 426, 434, 487, 491; POWER_STAGE.md Z. 16; a3_schritt1_schaltplan.py Z. 84, 121 und 127 bis 130; A3_ARBEITSPROTOKOLL.md Z. 15 und 529.",
+   "berichtigung": "Schweregrad I statt N. Ergänzungen: Das Arbeitsprotokoll erklärt in Zeile 15 die Listen des Skripts a3_schritt1_schaltplan.py zur maßgeblichen Aufstellung; die Werte sind also festgehalten, nur nicht in den Unterlagen, die Prüfer und Monteure lesen. ENTSCHEIDUNGEN.md Z. 491 nennt R400 = 0 Ω als Rückfallweg nur zusammen mit unbestückter D415. Diese Bedingung gehört in den Nachtrag: Mit bestückter D415 steigt ihr Strom bei 10 Ω rechnerisch auf 3,9 A, und dafür gibt es keinen Nachweis."
+  },
+  {
+   "befund": "B01-06",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Die eigene Differenzliste A2 → A3 ergibt dieselben Zahlen: 52 neue Bauteile, 23 geänderte Werte, 26 geänderte Anschlüsse. Alle vom Prüfer genannten Teile fehlen in den A3-Abschnitten. Auch die beiden schon für A2 falschen Angaben in WAKE_IO.md (224 kΩ und 29,06 V; 70/85/95 °C) sind belegt. Es fehlt nur Text; die Platine ist davon nicht betroffen.",
+   "eigener_nachweis": "rechnungen/B01X_diff_a2_a3.txt (assembled-parts.json gegen Netzliste, dazu die in beiden Abschnitten genannten Bezeichner); POWER_STAGE.md Z. 7 bis 27; WAKE_IO.md Z. 9 bis 25, 34, 38, 89, 91, 119; TPS3839 SBVS193D, S. 7 (K33 2,857/2,93/2,974 V). Suche: SW_POWER_CLK, R204 und R263 in keiner Markdown-Datei des Pakets.",
+   "berichtigung": "Schweregrad I statt N (Widerspruch in Unterlagen). Die genannte Zeitkonstante 0,45 s gilt nur für den Nennwert von C406. Nach der nachgereichten Kennlinie hat C406 bei 28 bis 42 V Bus noch 37,5 bis 32,8 µF; die Zeitkonstante beträgt 0,36 bis 0,31 s, mit ±20 % Toleranz und −15 % Temperaturgang 0,21 bis 0,43 s. Mit diesen Werten sollte der A3-Abschnitt ergänzt werden."
+  },
+  {
+   "befund": "B01-07",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Richtig ist: CHOPPER_MECHANICS.md, PCB-006 und die weiteren genannten Unterlagen rechnen mit 5 Ω, beschlossen sind 4,1 Ω. J12 führt bei 46 V bis 11,33 A. Nicht haltbar ist der Vergleich des Rippelstroms, weil der angenommene Fall nicht möglich ist. Eine zu knappe Reserve ist damit nicht gezeigt; der Prüfer schreibt selbst „keine erkannte Überlast“.",
+   "eigener_nachweis": "CHOPPER_MECHANICS.md Z. 25 bis 29, 37 bis 41, 53 und 55; requirements.yaml Z. 452 bis 457; KYC-Datenblatt S. 2: 3,3 A bei 100 kHz, Faktor 0,85 bei 1 kHz und 0,94 bei 10 kHz; Phoenix-Kurven (nachgereicht): zweipolig 12 A bis mindestens 66 °C Umgebung, die genaue Paarung mit 1777989 ist nicht dabei. Rechnung: rechnungen/B01X_kernzahlen.txt.",
+   "berichtigung": "Getaktet wird nur bis zur höchsten Einschaltschwelle 43,32 V; bei 46 V ist Q40 dauernd ein, und es gibt keinen Taktrippel. Der größte Rippel beträgt 10,67 A / 4 = 2,67 A je Kondensator bei höchstens 6,15 kHz. Das liegt unter der eigenen Grenze 2,7 A und unter dem Nennwert bei dieser Frequenz (rund 3,0 A; 2,805 A gilt für 1 kHz). Dafür fehlt die wichtigste Folge: Die Zeittafel für den 500-J-Puls (Z. 39: 1,339 s bei 43 V) ergibt mit der neuen Bank 610 J, also 22 % zu viel; richtig sind 1,10 s. Schweregrad N statt M; die Umrechnung muss trotzdem vor dem Prüfschritt T5 vorliegen."
+  },
+  {
+   "befund": "B01-08",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle 56 Kennungen und Status sind selbst verglichen, und alle 56 Zeilen sind gelesen. Die sieben genannten Zeilen und der Kopf beschreiben A2. AENDERUNGSLISTE_A3.md Z. 108 nennt die Matrix als Teil von A3-53, Z. 367 meldet A3-53 als umgesetzt, und ENTSCHEIDUNGEN.md Z. 104 verlangt auch die Annahme A04. Es ist ein reiner Widerspruch in Unterlagen.",
+   "eigener_nachweis": "rechnungen/B01X_matrix.txt (56/56, 27 LOCKED, Status überall gleich); REQUIREMENTS_TRACEABILITY.md Z. 5, 36, 38, 51, 60, 81, 83, 85; REV_A_ASSUMPTIONS.md Z. 14 bis 24.",
+   "berichtigung": "Schweregrad I statt N. Zusätzlich nennen LIFT-001 und PC-001 noch die geplanten Wandler (10 A Typenschild, 8 bis 55 V Eingang). Die externe Stückliste (Z. 25 und 26) nennt die vorhandenen: Lift 24 V/20 A mit Eingang bis 90 V, PC 200 W mit Eingang bis 60 V. Auch diese Zeilen gehören nachgeführt."
+  },
+  {
+   "befund": "B01-09",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "PCB-002 (LOCKED) nennt weiter calculated_copper_strip_or_busbar, E1 streicht alle Schienen und erwähnt PCB-002 nicht. Wörtlich genommen wäre das eine verletzte gesperrte Anforderung (H). Der Projektinhaber hat den Wegfall aber ausdrücklich entschieden, und das Prüfkonzept führt ihn in Abschnitt 7; offen ist nur der nicht nachgeführte Text. Deshalb ist I richtig.",
+   "eigener_nachweis": "requirements.yaml Z. 4, 5, 299 und 417 bis 423; ENTSCHEIDUNGEN.md, Abschnitt E1 vollständig gelesen (kein Verweis auf PCB-002); Netzliste ohne BB, BC und NB (rechnungen/B01X_diff_a2_a3.txt: BC1 bis BC15 entfallen)."
+  },
+  {
+   "befund": "B01-10",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle genannten Fehler stehen so im PDF. Die übrigen Zahlen in den Texten der 13 Seiten habe ich gelesen und gegen Netzliste und Datenblätter gehalten; weitere Fehler habe ich nicht gefunden. Die im PDF genannte Schaltplan-Prüfsumme stimmt mit der Datei überein. Es ist ein Widerspruch in Unterlagen, auf Seite 6 sogar innerhalb derselben Seite.",
+   "eigener_nachweis": "pdftotext: S. 1 „2 × 10 Ω“, S. 2 und 3 „47µF 3V“, S. 6 zweimal „46,1 V“ neben „49,4 V“ im Fließtext, S. 10 „22µF 3V“. 1,2 V · 41,2 = 49,44 V. spl.py: Ausdruck (\\d+)\\s*V. Netzliste: C401 liegt an R62/R63, R416 dahinter am Eingang U5.3. SHA-256 des Wurzelblatts 2b9de0bf9d31….",
+   "berichtigung": "Schweregrad I statt N. Zur Seite 3: Mit der nachgereichten Kennlinie hat C401 bei 28 bis 42 V Bus 14,3 bis 13,2 µF; die Zeitkonstante beträgt 0,137 bis 0,126 s statt 0,144 s."
+  },
+  {
+   "befund": "B01-11",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Die drei Fehler sind belegt: 31,4 V gehört zu 68 kΩ, die Serienwiderstände sind 330 und 100 kΩ, und 17/5/4 sind Zeilen statt Teile. Nicht richtig ist der Zusatz, alle übrigen Zahlen der Gesamtübersicht seien bestätigt.",
+   "eigener_nachweis": "TPS2663 SLVSE94G, S. 7: V(SHUTR) höchstens 2 V. PRUEFKONZEPT.md Z. 308, 350, 382, 432; GESAMTUEBERSICHT.md Z. 31, 58, 105. LM74930-Q1 SNOSDF6, S. 7: V(OVR) 0,585/0,6/0,63 V, Leckstrom 200 nA; R27 = 732 kΩ, R28 = 10 kΩ. Zählung 378 + 19 + 6 + 5 = 408 (rechnungen/B01X_abgleich.txt).",
+   "berichtigung": "Zwei weitere Angaben der Gesamtübersicht sind falsch. Zeile 105 nennt für den Hauptschalter „44–45 V“; mit Datenblatt-Grenzen sind es 43,2/44,5/47,0 V (FIRMWARE_ANFORDERUNGEN.md Z. 135 nennt das richtig). Zeile 58 nennt „Sternpunkt NT9/NT10“; NT10 liegt nicht am Sternpunkt, sondern bei Q40 (228,3 | 174,2 mm) und verbindet CHOP_GND mit CHOPPER_N. Zur Freigabe: 26,4 V gelten für Nennwiderstände, mit ±1 % sind es bis 26,9 V."
+  },
+  {
+   "befund": "B01-12",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Beide Fehler stimmen. R243, R244 und C244 sind unbestückt, die PMU schließt den Bus nicht ab. Der Ersatzteiler liefert 1,571 V. Der Fall ist sogar deutlicher als beschrieben: Die Firmware lehnt den Abgleich in Schritt B6 ab, weil der scheinbare Strom von −0,60 A über der Schwelle von 0,30 A liegt. N passt: Mit dem echten Sensor oder kleineren Widerständen ist der Schritt durchführbar.",
+   "eigener_nachweis": "Netzliste: R403 = 100 kΩ von HALL_SIGNAL nach LOGIC_GND; DNP bei R243, R244, C244. 3,3 V · 9,09/19,09 = 1,5714 V; (1,5714 − 1,65) V / 132 mV/A = −0,60 A. app.c, PMU_CMD_CALIBRATE_HALL_ZERO: Ablehnung bei |charge_ma| > charge_threshold_ma (300); pmu-battery.md Z. 13 bestätigt das. Mit 1-kΩ-Widerständen 1,6418 V."
+  },
+  {
+   "befund": "B01-13",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Angaben sind bestätigt: keine Herstellerspalte in den drei Listen, falsche Verweise bei C202, C244, C247, C249, C300, C301, D65 und D66, Murata-Status „To Be Discontinued“ für GRM188R71H104KA93D und NRND für NCP18XH103F03RB. Die Aussage zu den E192-Werten ist unvollständig. N passt.",
+   "eigener_nachweis": "Kopfzeilen der drei CSV-Dateien; Datenblattfelder aller Bauteile aus der Netzliste ausgelesen; Reihenprüfung aller 180 Widerstände gegen E24/E96/E192 (rechnungen/B01X_ereihe.txt); Yageo RT V.17, S. 5, Fußnote 2.",
+   "berichtigung": "Nicht nur R26 (10,1 kΩ), auch R31 (39,7 kΩ, RT0805BRD0739K7L) ist ein E192-Wert, den Yageo nur auf Anfrage liefert. R31 stellt die Überstromschwelle des Motion-Gates ein; ein Ersatz mit 39,2 kΩ ergäbe rund 60,7 A statt 59,95 A. Die E192-Werte R325 und R331 (Vishay TNPW, 0,1 %) gehören zur Standardreihe."
+  },
+  {
+   "befund": "B01-14",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle Punkte stimmen. Der Verweis auf release.json steht nicht nur im Wurzelblatt, sondern im Schriftfeld von 16 der 17 Blätter; nur das Blatt „Ergänzungen A3“ nennt release-status.json. Der Abschnitt vorgaben_fuer_den_fertiger des Entwurfsmanifests widerspricht der Gerber-Jobdatei desselben Satzes, die „FR4 Tg125-135“ nennt.",
+   "eigener_nachweis": "title_block aller 17 Schaltplandateien (alle 2026-12-07, Rev A3); ENTWURF_MANIFEST.json; SHA-256 selbst gerechnet: Platine 3082e9aa…b952, 447 von 447 Paketdateien und 16 von 16 Entwurfsdateien gleich; engstellen_a3.json, erwaermung_a3.json und stromverteilung_a3.json ohne Prüfsumme; Arbeitsprotokoll, Schritt 3c (2026-12-11, BC1 bis BC15 aus dem Schaltplan entfernt)."
+  },
+  {
+   "befund": "B01-15",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle 28 Signale liegen am genannten Pin; vier Netze heißen am ESP32 anders, vier Symbolpins tragen alte Namen, und die Haltelaschen von J16 und J17 haben kein Netz. Der Firmware-Vertrag pmu-can-interface.md verwendet bereits die richtigen Namen. Der Hinweis zu internen Pull-ups ist berechtigt; die Firmware schaltet keine ein.",
+   "eigener_nachweis": "rechnungen/B01X_esp32_pins.txt (Pads aus dem Espressif-Datenblatt gegen Netzliste); zeige.py für J15, J16, J17, J22, J24; board.c ohne Pull-Einstellung für Eingänge; rechnungen/B01X_abgleich.txt (Pad MP von J16 und J17 ohne Pin und ohne Netz)."
+  },
+  {
+   "befund": "B01-16",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Die Rangfolge steht so in README.md und in requirements.yaml, und die Gesamtübersicht verweist darauf. ENTSCHEIDUNGEN.md kommt in beiden Listen nicht vor. Der Handoff und die Schnittstellenunterlage enthalten die genannten überholten Werte. Auch der Widerspruch zu Arbeitsprotokoll Z. 527 ist belegt: Die Press-fit-Unterlage nennt in Z. 11, 19 und 30 Schienen, Folie und 31 Schraublöcher.",
+   "eigener_nachweis": "README.md Z. 30 bis 43; requirements.yaml, source_precedence; GESAMTUEBERSICHT.md Z. 5; ASTRA_PCB_HANDOFF.md Z. 122, 124, 181; interfaces-and-layout.md Z. 27, 33, 65, 80; PCB_STACKUP_PRESSFIT.md. Zählung der Aussagenliste des Prüfers nachgezählt: 26 + 55 + 9 + 120 = 210 (rechnungen/B01X_stichprobe.txt)."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B01.1",
+   "ergebnis": "haelt",
+   "begruendung": "Prüfsummen selbst gerechnet: Platine gleich release-status.json und beiden Manifesten, 447 von 447 Paketdateien und 16 von 16 Entwurfsdateien gleich. Alle 17 Blätter tragen Rev A3, die Platine und die Gerber-Jobdatei A.3-280x260. Die Schaltplan-Prüfsumme im lesbaren PDF stimmt mit der Datei überein."
+  },
+  {
+   "pruefpunkt": "B01.2",
+   "ergebnis": "haelt",
+   "begruendung": "56 Kennungen in requirements.yaml und Matrix, Status überall gleich, 27 LOCKED-Punkte alle zugeordnet. Alle 56 Zeilen gelesen; außer den sieben genannten beschreibt keine Zeile einen für A3 falschen Schaltungsstand. LIFT-001 und PC-001 nennen noch die geplanten statt der gekauften Wandler."
+  },
+  {
+   "pruefpunkt": "B01.3",
+   "ergebnis": "haelt",
+   "begruendung": "Netzliste neu exportiert (kicad-cli 10.0.9) und mit eigenem Leser gegen Schaltplan, Platine, drei Stücklisten und zwei Positionsdateien gehalten: 458 Bauteile, 274 Netze, 408 Teile (378/19/6/5), 0 Abweichungen bei Wert, Footprint, Teilenummer, Bestückung, Netz je Pad, Lage und Drehung. Die entschlüsselten R- und C-Nummern passen zum Wert, und alle Sondernummern außer D64 sind wörtlich, über den Bestellschlüssel oder über den Grundtyp im Herstellerdatenblatt belegt (rechnungen/B01X_abgleich.txt, B01X_teilenummern.txt, B01X_bestellnummern.txt)."
+  },
+  {
+   "pruefpunkt": "B01.4",
+   "ergebnis": "haelt",
+   "begruendung": "A3-01 bis A3-07 und A3-10 bis A3-22 einzeln mit Wert, Teilenummer und Anschlussnetzen in der Netzliste nachgewiesen (rechnungen/B01X_a3_punkte.txt). Abweichend sind nur die in B01-05 genannten Widerstände; der andere Typ von C10 (TDK statt WIMA) ist in AENDERUNGSLISTE_A3.md Z. 334 vermerkt."
+  },
+  {
+   "pruefpunkt": "B01.5",
+   "ergebnis": "haelt",
+   "begruendung": "Padnummern des ESP32-S3-WROOM-1 aus dem Espressif-Datenblatt gelesen und alle 28 Signale gegen die Netzliste gehalten: Pin und Richtung stimmen, vier Netznamen weichen ab wie in B01-15 beschrieben. Die Konstanten in board.h und board.c passen dazu."
+  },
+  {
+   "pruefpunkt": "B01.6",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Drei Einzelaussagen halten nicht. Die Gesamtübersicht enthält weitere falsche Zahlen (Hauptschalter-Überspannung 44–45 V statt 43,2 bis 47,0 V). Die als stimmig gemeldete Fertigerangabe „zwei zu verschließende Vias“ übersieht sechs weitere offene Vias in Lötflächen (B01X-02). Die Entscheidung F6 stützt sich auf eine Firmware-Prüfung, die es nicht gibt (B01X-01). Die übrigen Texte des lesbaren Stromlaufplans halten der Nachprüfung stand, ebenso acht zufällig gezogene Einträge aus der Liste „veraltet ohne Kennzeichnung“."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B01X-01",
+   "bereich": "B01",
+   "pruefpunkt": "B01.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Firmware-Prüfung „Bus über 43,5 V, Chopper nicht aktiv“, auf die sich die Entscheidung zum Chopper-Bereitsignal stützt, gibt es nicht",
+   "ort": {
+    "refdes": [
+     "U32",
+     "U33",
+     "U35",
+     "U400",
+     "U10"
+    ],
+    "netze": [
+     "CHOP_REQUEST",
+     "CHOP_ACTIVE_N",
+     "CHOP_READY_N"
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Zeile 442 (E13, F6); hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md, Zeile 197; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-73 und FW-74; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 404 bis 422, und monitor.c"
+   },
+   "beschreibung": "Das Bereitsignal über U400 prüft nur Versorgung und Referenz des Choppers, nicht den Komparator U32. Diese Grenze ist in der Entscheidung F6 genannt und gilt dort als abgedeckt durch „die Plausibilitätsprüfung“ der Firmware: Bus über 43,5 V, Chopper nicht aktiv. Diese Prüfung steht weder in FIRMWARE_ANFORDERUNGEN.md noch im Vertrag, und die Firmware enthält sie nicht. Sie zählt CHOP_ACTIVE_N nur und sendet die Zahlen über CAN. Auch die Warnung für lange Einschaltdauer (0x0306) ist nicht umgesetzt.",
+   "nachweis": "app.c wertet für den Chopper nur CHOP_READY_GPIO_N aus (chop_lost, ov_no_chop); chop_active geht nur in chop_switch_ons und chop_on_ms ein. monitor.c kennt für die Überspannung die Warnung bei 43,5 V und den Stopp bei 45,0 V, ohne Bezug zum Chopper. pmu-events.yaml hat kein Ereignis dafür. Die Suche nach CHOP_ACTIVE über Firmware, Verträge und den nachgereichten Linux-Dienst findet nur Übertragung und Anzeige. Gegenprobe: Ein Ausfall mit dauernd gesperrtem Chopper bleibt durch die Stopps bei 45,0 V (Firmware) und 46 V (K2, ebenfalls in U32) begrenzt. Der umgekehrte Fall ist schlechter abgedeckt: R307 zieht CHOP_REQUEST nach CHOP_10V. Ist der Ausgang von U32 (Pin 2) offen, bleibt Q40 dauernd ein; bei 36 V sind das 8,8 A und 316 W in zwei 100-W-Widerständen, bis die NTC-Abschaltung an J14 bei rund 84 °C eingreift. Fehlt U32 die Versorgung (Pin 3), sind voraussichtlich auch NTC-Abschaltung und 46-V-Meldung ohne Wirkung (Annahme: offene Kollektoren stromlos; das Datenblatt sagt dazu nichts). Die Ruhestromprüfung der Firmware greift erst über 12 A.",
+   "empfehlung": "Zwei Prüfungen als Anforderung mit eigener Kennung aufnehmen und umsetzen: Motion-Bus länger als eine kurze Zeit über 43,5 V bei inaktivem Chopper, und Chopper aktiv bei einem Bus deutlich unter 42 V oder länger als die zulässige Pulsdauer. Beide sollen Motion geordnet stoppen und die Freigabe sperren. Bis dahin in ENTSCHEIDUNGEN.md den Satz „Diesen deckt die Plausibilitätsprüfung ab“ berichtigen.",
+   "auswirkung": "Ein defekter Komparator wird erst beim nächsten kräftigen Bremsen durch einen Sofort-Stopp sichtbar, bei dem die Arme fallen. Ein dauernd eingeschalteter Chopper heizt die Widerstandsbank, ohne dass die Firmware eingreift; sie zeigt nur die Einschaltdauer und eine Temperaturwarnung an.",
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E13, F6",
+    "firmware/pmu-esp32, app.c und monitor.c",
+    "contracts/hardware/pmu-events.yaml und pmu-parameters.yaml",
+    "rechnungen/B01X_vertrag_firmware.txt"
+   ]
+  },
+  {
+   "id": "B01X-02",
+   "bereich": "B01",
+   "pruefpunkt": "B01.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die Fertigerangaben lassen nur zwei Vias verschließen; sechs weitere offene 0,3-mm-Vias liegen in bestückten Lötflächen, darunter die Gate-Klemmdiode D415",
+   "ort": {
+    "refdes": [
+     "D415.1",
+     "R408.1",
+     "R408.2",
+     "U10.24",
+     "U56.4",
+     "J16.3"
+    ],
+    "netze": [
+     "MOTION_GATE_DRIVE",
+     "V3V3",
+     "PC_EFUSE_FAULT_N",
+     "MOTION_PERMIT_SENSE",
+     "SW_RESET_ASSERTED",
+     "CAN_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     186.7,
+     103.2
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Zeilen 16 und 29 bis 31; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/README.md, Zeile 36"
+   },
+   "beschreibung": "Die Fertigerangaben begründen das Verschließen der beiden Vias unter U3 und U4 damit, dass sie in Lötflächen liegen, und lassen alle anderen Vias nur mit Lack abdecken. In Lötflächen ist oben aber kein Lack. Vier weitere Vias liegen vollständig in bestückten Pads (D415.1, R408.1, R408.2, U10.24), zwei zu rund zwei Dritteln (U56.4, J16.3). Sie sind unten abgedeckt und oben offen. Beim Reflow kann das Lot in die Bohrung laufen. Der Prüfer B01 hat die Angabe „zwei zu verschließende Vias“ als stimmig gemeldet.",
+   "nachweis": "Nur aus den Fertigungsdaten gerechnet (PTH-Bohrdatei gegen F_Mask und F_Paste, rechnungen/B01X_via_gerber.txt) und mit pcbnew bestätigt (B01X_via_in_pad_detail.txt). Bohrung in der Öffnung: D415.1 bei (186,70 | 103,20), R408.1 bei (251,50 | 217,30), R408.2 bei (253,40 | 217,30) und U10.24 bei (239,60 | 219,80) je 100 %, U56.4 bei (130,00 | 233,70) 74 %, J16.3 bei (35,90 | 251,60) 63 %. Hülsenvolumen 0,113 mm³; Lot aus der 0,15-mm-Schablone bei 50 % Metallanteil: D415.1 0,078, R408 je 0,104, U10.24 0,101, U56.4 0,058, J16.3 0,075 mm³. Die Bohrung kann also mehr Lot aufnehmen, als gedruckt wird. Vier weitere bestückte Pads werden nur angeschnitten (R421.1 27 %, R410.1 12 %, U400.3 10 %, R258.1 7 %). Eine Suche in den A3-Unterlagen und den Prüfordnern findet keine Erwähnung dieser Stellen. Wie viel Lot tatsächlich abläuft, ist nicht berechnet.",
+   "empfehlung": "Vor der Bestellung die sechs Vias aus den Lötflächen schieben oder als gefüllt und überplattiert vorgeben (IPC-4761 Typ VII) und in Zeile 29 der Fertigerangaben aufnehmen. Bleibt es beim jetzigen Stand, die sechs Lötstellen nach der Bestückung unter der Lupe prüfen, nachlöten und D415 mit dem Messgerät auf Durchgang prüfen.",
+   "auswirkung": "Magere oder offene Lötstellen. Ist D415 nicht verbunden, fehlt die 15-V-Klemme zwischen Gate-Leitung und Source von Q7 bis Q10 für den Kurzschlussfall. Ein Funktionstest zeigt das nicht, weil die Diode im Normalbetrieb nicht leitet. An U56.4 betrifft es die Fehlererkennung der 3,3-V-Versorgung, an U10.24 das Rücklesen des Not-Halts.",
+   "klaerung": "Bestücker oder Fertiger zur Lötbarkeit dieser sechs Pads befragen (DFM).",
+   "quellen": [
+    "Gerber- und Bohrdaten im Entwurfssatz vom 2026-12-18",
+    "rechnungen/B01X_via_gerber.txt",
+    "rechnungen/B01X_via_in_pad_detail.txt"
+   ]
+  },
+  {
+   "id": "B01X-03",
+   "bereich": "B01",
+   "pruefpunkt": "B01.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der Firmware-Vertrag bietet Einstellungen und Ereignisse an, die keine Wirkung haben, darunter die Kalibrierung des Hauptshunts",
+   "ort": {
+    "refdes": [
+     "RSH1",
+     "U11",
+     "U10"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, Zeilen 86, 87 und 123; contracts/hardware/pmu-events.yaml, Zeilen 31, 72 und 73; firmware/pmu-esp32/main/board.c, Zeile 101"
+   },
+   "beschreibung": "Der Parameter shunt_main_uohm (0x0609, „Hauptshunt RSH1“, Klasse Kalibrierung, 450 bis 550 µΩ) wird in der Firmware nirgends ausgewertet. Die Strommessung rechnet fest mit 0,5 mΩ. Ebenso wirkungslos ist chop_warn_duty_permille (0x0307). Die Ereignisse CHOP_DUTY_WARN (0x0306), CAN_BUS_OFF (0x0901) und SELF_TEST_FAILED (0x0902) kann die Firmware nicht auslösen. Die Warnung für den Bremswiderstand steht auf 100 °C, die analoge Abschaltung über J14 greift schon bei rund 84 °C; bei gleicher Fühlertemperatur kommt die Warnung also zu spät.",
+   "nachweis": "Suche nach allen 77 Parametern und 56 Ereignissen in components und main (rechnungen/B01X_vertrag_firmware.txt). board.c Z. 101: ina_ma = vsh · 5/8, das sind 312,5 nV geteilt durch 0,5 mΩ. FW-32 verlangt Kalibrierwerte für den Strom als Parameter. RSH1 hat ±1 %; bei 50 A sind das 0,5 A, die sich nicht abgleichen lassen. NTC: 1100 Ω sind 84 °C; die Anzeige 100 °C entspricht 1024 Ω, also rund 86 °C am Fühler.",
+   "empfehlung": "shunt_main_uohm in der Strommessung verwenden oder aus dem Vertrag nehmen. Nicht umgesetzte Ereignisse und Schwellen im Vertrag als „noch nicht umgesetzt“ kennzeichnen. Die Warnschwelle des Bremswiderstands unter 84 °C legen.",
+   "auswirkung": "Wer den Shunt über die Service-Seite abgleicht, sieht die Eingabe gespeichert, die Messung ändert sich aber nicht. Fehlende Meldungen werden als „kein Fehler“ gelesen.",
+   "quellen": [
+    "contracts/hardware/pmu-parameters.yaml und pmu-events.yaml",
+    "firmware/pmu-esp32/main/board.c",
+    "CHOPPER_MECHANICS.md, Zeile 45 (1100 Ω, 84 °C)"
+   ]
+  },
+  {
+   "id": "B01X-04",
+   "bereich": "B01",
+   "pruefpunkt": "B01.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die externe Stückliste enthält keine M5-Schrauben für J1 bis J6 und keine Gegenstecker für J20 bis J23",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J20",
+     "J21",
+     "J22",
+     "J23"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P",
+     "MOTION_PERMIT_CONNECTOR"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeilen 16, 17, 21 und 22"
+   },
+   "beschreibung": "Für die sechs Klemmen mit M5-Innengewinde nennt die Liste nur Ringkabelschuhe, keine Schrauben und Scheiben. CONNECTOR_ASSEMBLY.md verlangt eine zur Gewindetiefe passende Schraubenlänge und höchstens 2,2 Nm. Für die Stiftleisten J20 (Taster), J21, J22 (Not-Halt) und J23 fehlen Gegenstecker und Verriegelung; die Zeilen EXT_BUTTON und EXT_PERMISSION sagen nur „mit Kabel“. Die Annahme A14 verlangt für J20 und J22 gesicherte, beschriftete Kabel.",
+   "nachweis": "Alle 25 Zeilen der Liste gelesen; Suche nach „M5“ und J20 bis J23 in rev-a/manufacturing und rev-a3-layout-280x260: Schrauben M5 kommen nur als Auswahlhinweis in CONNECTOR_ASSEMBLY.md Z. 22 vor. Der mechanische Katalog (MECHANICAL_CATALOG_BOM.json) enthält nur M3-Teile der entfallenen Schienen.",
+   "empfehlung": "Sechs Schrauben M5 mit Länge, Werkstoff, Scheibe und Sicherung festlegen und eintragen; dazu Gegenstecker mit Verriegelung oder Zugentlastung für J20 und J22 sowie Buchsen für J21 und J23.",
+   "auswirkung": "Beim Zusammenbau werden Schrauben und Stecker aus dem Bestand genommen. Eine zu lange Schraube kann aufsetzen, bevor der Kabelschuh klemmt; eine zu kurze greift zu wenig vom 5 mm dicken Gewinde. Beides erhöht am 50-A-Anschluss den Übergangswiderstand.",
+   "quellen": [
+    "A3_EXTERNE_STUECKLISTE.csv",
+    "CONNECTOR_ASSEMBLY.md, Zeilen 20 bis 22",
+    "REV_A_ASSUMPTIONS.md, A14",
+    "Würth 7461103, Rev. 001.005, S. 1 (M5, 2,2 Nm)"
+   ]
+  }
+ ],
+ "bemerkung": "Im Bereich B01 ist kein Prüfpunkt als „bestanden“ gemeldet; die Stichproben greifen deshalb die positiven Aussagen in den Nachweisen der sechs Prüfpunkte an. Einige Skripte mit dem Namensanfang B01X_ stammen aus einem früheren, abgebrochenen Lauf dieser Gegenprüfung. Sie wurden gelesen, neu ausgeführt und mit gleichem Ergebnis bestätigt; die tragenden Zahlen sind in B01X_kernzahlen.py, B01X_diff_a2_a3.py, B01X_ereihe.py, B01X_a3_punkte.py und B01X_via_gerber.py eigenständig gerechnet. Die Schweregrade von B01-05, B01-06, B01-08 und B01-10 sind von N auf I gesetzt, weil Prüfkonzept 6.2 Widersprüche in Unterlagen ausdrücklich als Hinweis führt. Hinweis für B10: Verliert U32 seine Versorgung (Pin 3 offen), fehlen voraussichtlich NTC-Abschaltung und 46-V-Meldung gleichzeitig, während R307 den Chopper einschaltet; das Verhalten des LM339B ohne Versorgung ist hier nicht am Datenblatt belegt.",
+ "dateien": [
+  "rechnungen/B01X_kernzahlen.py",
+  "rechnungen/B01X_kernzahlen.txt",
+  "rechnungen/B01X_diff_a2_a3.py",
+  "rechnungen/B01X_diff_a2_a3.txt",
+  "rechnungen/B01X_ereihe.py",
+  "rechnungen/B01X_ereihe.txt",
+  "rechnungen/B01X_a3_punkte.py",
+  "rechnungen/B01X_a3_punkte.txt",
+  "rechnungen/B01X_via_gerber.py",
+  "rechnungen/B01X_via_gerber.txt",
+  "rechnungen/B01X_via_in_pad_detail.py",
+  "rechnungen/B01X_via_in_pad_detail.txt",
+  "rechnungen/B01X_vias_in_pads.py",
+  "rechnungen/B01X_vias_in_pads.txt",
+  "rechnungen/B01X_abgleich.py",
+  "rechnungen/B01X_abgleich.txt",
+  "rechnungen/B01X_teilenummern.py",
+  "rechnungen/B01X_teilenummern.txt",
+  "rechnungen/B01X_bestellnummern.py",
+  "rechnungen/B01X_bestellnummern.txt",
+  "rechnungen/B01X_matrix.py",
+  "rechnungen/B01X_matrix.txt",
+  "rechnungen/B01X_esp32_pins.py",
+  "rechnungen/B01X_esp32_pins.txt",
+  "rechnungen/B01X_vertrag_firmware.py",
+  "rechnungen/B01X_vertrag_firmware.txt",
+  "rechnungen/B01X_stichprobe.py",
+  "rechnungen/B01X_stichprobe.txt",
+  "rechnungen/B01X_ergebnis_schreiben.py"
+ ]
+}

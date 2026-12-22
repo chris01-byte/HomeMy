@@ -8,8 +8,8 @@ A = Path(__file__).resolve().parent.parent
 P = A.parent / 'paket'
 Z = Path(sys.argv[1])
 ERSATZ = [(str(P), 'P'), (str(A), 'A'), (str(A.parent.parent), 'SCRATCH'), ('~/.claude', '~/.claude'), ('REPO', 'REPO')]
-WAS = {'ergebnisse': ('.json',), 'gegenpruefung': ('.json',), 'auftrag': ('.md',), 'werkzeuge': ('.py',), 'laeufe': ('.json', '.log'),
-       'rechnungen': ('.py', '.txt', '.cir', '.json', '.md', '.lib', '.sh', '.c'), 'notizen': ('.md',)}
+WAS = {'ergebnisse': ('.json',), 'gegenpruefung': ('.json',), 'zusatz': ('.json',), 'auftrag': ('.md',), 'werkzeuge': ('.py',), 'laeufe': ('.json', '.log'),
+       'rechnungen': ('.csv', '.py', '.txt', '.cir', '.json', '.md', '.lib', '.sh', '.c'), 'notizen': ('.md',)}
 n = b = aus = 0
 for ordner, endungen in WAS.items():
     for f in sorted((A / ordner).rglob('*')):

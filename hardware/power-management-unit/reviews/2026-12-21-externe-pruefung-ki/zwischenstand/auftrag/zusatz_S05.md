@@ -1,0 +1,5 @@
+# Zusatzprüfung S05: Jede Anforderung rückwärts
+
+Lies zuerst `A/auftrag/GEMEINSAM.md`, `A/auftrag/NACHGEREICHT.md` und `A/auftrag/ZUSATZRUNDE.md`. Ergebnis: `A/zusatz/S05.json`, Befunde `S05-01` …
+
+Nimm **jede** Anforderung einzeln und entscheide, ob A3 sie erfüllt: alle Kennungen in `requirements.yaml` (mit jedem Unterpunkt), alle FW-Nummern in `FIRMWARE_ANFORDERUNGEN.md` (soweit sie die Hardware betreffen oder die vorhandene Firmware sie schon umsetzen soll), die Abnahmetabelle und Prüftore in `DESIGN_REVIEW_AND_BRINGUP.md`, die V0-Liste in `verification-plan.md`, die Layoutregeln in `interfaces-and-layout.md` und `rev-a/design/HIGH_CURRENT_RULES.md`, die Entscheidungen E1–E13 mit Nachträgen. Tabelle nach `A/rechnungen/S05_anforderungen.csv`: Kennung; Kurztext; erfüllt / teilweise / nicht erfüllt / nicht prüfbar / erst später messbar; Beleg aus Netzliste, Platine, Datenblatt oder Code (nicht aus Texten des Entwurfs); bekannter Befund oder neu. Suche besonders nach Anforderungen, die sich widersprechen, die unerfüllbar sind oder die zwar im Text als erledigt gelten, es in der Hardware aber nicht sind.

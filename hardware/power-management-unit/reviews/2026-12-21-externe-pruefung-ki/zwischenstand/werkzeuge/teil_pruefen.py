@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Formprüfung der Teilergebnisse.  teil_pruefen.py <datei.json> [...]   Rückgabe 0 = gültig.
 
-Erkennt die Art am Feld "art_der_datei": "bereich" (Ergebnis eines Prüfbereichs) oder "gegenpruefung" (Urteile dazu).
+Erkennt die Art am Feld "art_der_datei": "bereich" (Ergebnis eines Prüfbereichs) "gegenpruefung" (Urteile dazu) oder "zusatz" (Ergebnis einer Zusatzprüfung).
 """
 import copy
 import json
@@ -38,6 +38,14 @@ GEGEN = {'type': 'object', 'additionalProperties': False, 'required': ['art_der_
                                         'properties': {'pruefpunkt': {'type': 'string'}, 'ergebnis': {'enum': ['haelt', 'haelt_nicht', 'unklar']}, 'begruendung': TEXT}}},
                         'neue_befunde': {'type': 'array', 'items': BEFUND}, 'bemerkung': {'type': 'string'}, 'dateien': {'type': 'array', 'items': {'type': 'string'}}}}
 
+ZUSATZ = {'type': 'object', 'additionalProperties': False, 'required': ['art_der_datei', 'kennung', 'umfang', 'vorgehen', 'befunde', 'bekannte_bestaetigt', 'annahmen', 'dateien'],
+          'properties': {'art_der_datei': {'const': 'zusatz'}, 'kennung': {'type': 'string'}, 'umfang': TEXT, 'vorgehen': TEXT, 'bemerkung': {'type': 'string'},
+                         'befunde': {'type': 'array', 'items': BEFUND}, 'bekannte_bestaetigt': {'type': 'array', 'items': {'type': 'string'}},
+                         'bekannte_widersprochen': {'type': 'array', 'items': {'type': 'object', 'required': ['befund', 'grund'], 'properties': {'befund': {'type': 'string'}, 'grund': TEXT}}},
+                         'unauffaellig': {'type': 'array', 'items': {'type': 'string'}}, 'nicht_geprueft': {'type': 'array', 'items': {'type': 'string'}},
+                         'fragen': {'type': 'array', 'items': {'type': 'object', 'required': ['frage', 'annahme'], 'properties': {'frage': TEXT, 'annahme': TEXT}}},
+                         'annahmen': {'type': 'array', 'items': {'type': 'string'}}, 'dateien': {'type': 'array', 'items': {'type': 'string'}}}}
+
 
 def befunde_regeln(liste, fehler):
     ids = [b['id'] for b in liste]
@@ -63,7 +71,7 @@ for pfad in sys.argv[1:]:
         rc = 1
         continue
     art = d.get('art_der_datei')
-    bp.schema_pruefen(d, BEREICH if art == 'bereich' else GEGEN, '$', f)
+    bp.schema_pruefen(d, {'bereich': BEREICH, 'zusatz': ZUSATZ}.get(art, GEGEN), '$', f)
     if not f and art == 'bereich':
         befunde_regeln(d['befunde'], f)
         ids = {b['id'] for b in d['befunde']}
@@ -90,6 +98,8 @@ for pfad in sys.argv[1:]:
             f.append('Status %s ohne Bemerkung' % d['status'])
     if not f and art == 'gegenpruefung':
         befunde_regeln(d['neue_befunde'], f)
+    if not f and art == 'zusatz':
+        befunde_regeln(d['befunde'], f)
     for datei in d.get('dateien', []):
         if not (A / datei).exists():
             f.append('Datei fehlt: %s (Pfad relativ zum Arbeitsordner angeben)' % datei)
