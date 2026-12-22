@@ -1,0 +1,337 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W12",
+ "umfang": "Räumlicher Aufbau der bestückten Platine mit Gegensteckern, M5-Kabelschuhen für 6 und 4 mm² in allen Drehlagen, Schrauben, Isolierkappen, hohen Bauteilen, Klebeflächen, M3-Befestigung, Lötstiften auf der Unterseite, Werkzeugwegen, 40 Messpunkten und Biegeradien; daraus Vorgaben für die offenen Posten der externen Stückliste.",
+ "vorgehen": "Quader- und Zylindermodell mit rund 1690 Körpern aus Platinendatei und Herstellerzeichnungen, größte Maße mit Toleranz; Abstände konvexer Körper mit eigenem GJK-Verfahren (Selbsttest 6e-7 mm). Kabelschuhe einzeln (280 Stellungen) und gemeinsam, Winkelbereiche mit Toleranz, Werkzeuge als Körper, Stiftüberstände mit dem Plattenmodell der Gegenprüfung. Bekannte Befunde vorab gelesen; Abhilfen aus B03B-01 und B18-03 mitgerechnet.",
+ "bemerkung": "Haupttabellen: rechnungen/W12_raum.csv (Umriss und Höhe je Bauteil), W12_paare_gesamt.csv (alle Paare unter 5 mm), W12_engste30.csv, W12_klemmen.csv, W12_vorgaben.csv; Bild rechnungen/W12_ansichten.png. Erlaubte Einbaurichtungen (Schraubenkopf außen; 0° = nach rechts bzw. bei J4/J6 nach unten, 90° = senkrecht nach oben, 180° = nach links bzw. nach oben zum Rand): J1 20–180°, J2 jede, J3 25–180°, J5 5–45° (0° nur mit Kunststoffschraube in H2), J4 100–160°, J6 25–155°; empfohlen 180 / 180 / 180 / 10 / 135 / 135° (J1, J2, J3, J5, J4, J6). Abstandshalter: kleinste Länge 8 mm und nur mit isolierender Lage (Rest 1,0 mm an J14, 2,7 mm an MOTION_BUS_P bei 30 N auf J24); empfohlen 10 mm mit Lage oder 12 mm ohne.",
+ "befunde": [
+  {
+   "id": "W12-01",
+   "bereich": "B18",
+   "pruefpunkt": "B18.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Armkabel an J3 bis J6 passen mit geraden Kabelschuhen nicht flach über den Rand: J6 ist nach oben durch J4 und nach unten durch J7 versperrt; Richtung, Winkel und Schraubseite sind nirgends festgelegt",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J7",
+     "H2"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     263.0,
+     82.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_LUG_ARMS"
+   },
+   "beschreibung": "Der Kabelschuh liegt immer in der Ebene quer zur M5-Schraube. An J3 und J5 zeigt er deshalb am oberen, an J4 und J6 am rechten Rand entlang, nie über den Rand hinaus. Waagerecht passt J3 nur nach links, J5 nur nach rechts und J4 nur nach oben. J6 stößt nach oben an J4 (Lücke 23,0 mm) und nach unten an die Grundleiste J7 (Lücke 8,8 mm). Sobald die Leitung hinter der Hülse 5 mm gerade läuft, gibt es keine Anordnung mit vier waagerechten Kabelschuhen; nur mit 2 mm und dem engsten Bogen (3 x Durchmesser) bleiben 1,0 bis 2,4 mm zwischen der Leitung von J6 und der Schraube von J4. J5 liegt waagerecht nur 2,9 mm (blank) oder 2,0 mm (mit Schrumpfschlauch) über der M3-Schraube in H2; dreht er sich beim Anziehen um rund 5° mit, berührt er sie. Die Abhilfe aus B03B-01 und B18-03, die Klemmen im Layout um 90° zu drehen, führt die Kabel flach über den Rand, verlangt aber eine bestimmte Kopfseite: Zeigt der Schraubenkopf von J6 nach unten, sitzt er an J7; zeigt er nach oben, sind bis J4 nur 13,6 mm frei, ein Winkelschlüssel braucht 26,5 mm. Keine Unterlage nennt Richtung, Winkel oder Kopfseite.",
+   "nachweis": "Körpermodell aus Herstellermaßen und Platinendatei. Klemme: Achse 9,0 mm über der Platine, Wand 5,0 mm, Viererreihen parallel zur Schraube, also Schraubachse an J3/J5 entlang y, an J4/J6 entlang x. Kabelschuhe: DIN 46234 M5 (10 mm breit, 15 mm bis Hülsenende) und Klauke 94R5 (9,0 und 18 mm), Leitung 4,2 bis 5,5 mm. 280 Stellungen einzeln: rechnungen/W12_klemmen.csv. Gemeinsam: 0 waagerechte von 300 Richtungskombinationen (W12_kombi_Rohr4_*.txt), Grenzfälle in W12_flach.txt. Zulässige Winkel, wenn die übrigen in der empfohlenen Lage stehen (90° = senkrecht): J3 25–180°, J5 5–45°, J4 100–160°, J6 25–155° (W12_winkel.txt). Gedrehte Klemmen, 16 Kopfstellungen (W12_gedreht.txt, W12_gedreht_kugel.txt): in keiner sind alle vier Schrauben mit Winkelschlüssel oder geradem Schraubendreher erreichbar, mit 30° geneigtem Kugelkopf-Bit (Schaft 7,4 mm) in genau einer (J3 links, J5 rechts, J4 und J6 zum oberen Rand), mit einer 4,5 mm dicken Klinge in dreien. Empfohlene Lage mit ±10° an allen vier Klemmen: blanke Teile fremder Netze mindestens 12,0 mm, Leitungen mindestens 6,5 mm auseinander (W12_toleranz.txt). Bild: rechnungen/W12_ansichten.png.",
+   "empfehlung": "Vor der Bestellung zwischen zwei Wegen wählen und das Ergebnis in Bestückungsdruck, externe Stückliste und Montageanleitung aufnehmen. Weg 1, Layout unverändert: Schraubenkopf an allen Klemmen außen; J3 waagerecht nach links; J5 rund 10° über der Platine nach rechts über den Rand; J4 und J6 45° über der Platine schräg zum oberen Rand, die Leitung dann über den rechten Rand biegen (je ±10°). Soll es flacher sein: J4 und J6 30°, dann nur ±5°. Hülsen ganz mit Schrumpfschlauch, Kunststoffschraube in H2, Zugentlastung für J4 und J6 in 35 bis 50 mm Höhe. Plus und Minus je Arm unmittelbar neben der Platine zusammenführen (die Schleife bis dahin hat rund 0,1 bis 0,2 µH und liegt innerhalb der Randbedingungen). Weg 2, Layout ändern: J3 bis J6 um 90° drehen, die Kabel liegen dann flach (14 mm statt 39 bis 56 mm hoch); Schraubenkopf J3 links, J5 rechts, J4 und J6 zum oberen Rand, J4 und J6 mit Kugelkopf-Bit 30° geneigt anziehen, J6 nie mit dem Kopf zu J7.",
+   "auswirkung": "Ohne Vorgabe wird beim Einbau improvisiert: Der Schuh von J6 drückt auf J7 oder auf die Schraube von J4, und J5 kann den Motion-Bus (bis 50 V) an die M3-Schraube und damit an den Träger legen. Wird das Layout gedreht, ohne die Kopfseite vorzugeben, sitzt die Schraube von J6 an J7 oder ist mit üblichem Werkzeug nicht erreichbar.",
+   "quellen": [
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1",
+    "Phoenix Contact, C-RC 6/M5 DIN (3240084), DIN 46234, S. 1–2",
+    "Klauke, Rohrkabelschuhe Cu 0,75–6 mm² für feindrähtige Leiter, Katalog S. 20",
+    "Phoenix Contact, Serienzeichnung 00855760/06 (MSTB 2,5/..-GF-5,08)",
+    "Lapp, ÖLFLEX HEAT 180 SiF, Artikelseite 0047000 (Durchmesser, Biegeradius)"
+   ]
+  },
+  {
+   "id": "W12-02",
+   "bereich": "B18",
+   "pruefpunkt": "B18.2",
+   "schwere": "M",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "Länge der Abstandshalter und der gekürzten Drähte ist nicht festgelegt: bis 5 mm Abstand können Stifte mit Motion-Bus-Spannung den Träger berühren; mindestens 8 mm, empfohlen 10 mm mit isolierender Lage oder 12 mm ohne",
+   "ort": {
+    "refdes": [
+     "H1",
+     "H2",
+     "H9",
+     "C312",
+     "C313",
+     "D63",
+     "J1",
+     "J12",
+     "J14",
+     "C3",
+     "C10",
+     "C246"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_DRAIN",
+     "BATT_FUSED_P"
+    ],
+    "lage": "B.Cu",
+    "koordinate_mm": [
+     255.0,
+     195.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_ABSTANDSHALTER"
+   },
+   "beschreibung": "Unter der Platine ragen 92 Stifte und Drähte heraus. Fest liegen nur die Maße der Einpressklemmen (1,9 mm, höchstens 2,3 mm), der Phoenix-Leisten (1,6 mm, höchstens 2,0 mm) und der Stiftleisten (0,9 mm, höchstens 1,2 mm). Für die Drähte der handgelöteten Teile gibt es keine Grenze: Ungekürzt stehen C312 und C313 mindestens 13 mm, C246 12 mm, D63 8 bis 9 mm, C3 und C10 3 bis 4 mm über. Mit 2,5 mm (übliche Obergrenze) gilt: Bei 3 mm Abstand bleiben unbelastet 0,5 mm, und 10 N am Stift reichen bei weicher Platine zur Berührung. Bei 5 mm bleiben an C313.1 (MOTION_BUS_P) +0,9 bis −0,3 mm und an J14 +0,3 bis −2,0 mm, wenn J24 mit 30 N gesteckt wird; negativ heißt Berührung. Bei 8 mm sind es 2,7 bis 4,0 und 1,0 bis 3,3 mm, bei 10 mm 4,7 bis 6,0 und 3,0 bis 5,3 mm, bei 12 mm überall mindestens 5,0 mm. Die Stückliste nennt weder die Länge der Abstandshalter noch den Werkstoff des Trägers.",
+   "nachweis": "rechnungen/W12_unterseite.csv: alle Stifte mit Netz, Überstand, Durchbiegung und Luft bei 3, 5, 6, 8, 10, 12 und 15 mm. Überstand: Würth 3,5 ±0,2 mm, Phoenix 3,23 ±0,2 mm, Samtec 2,54 ±0,13 mm, Platine 1,6 mm −10 %. Durchbiegung mit dem Plattenmodell der Gegenprüfung (B18X), Steifigkeit 14 und 7,7 N·m; 30 N Steckkraft an J24 ist die Annahme aus B18-02. A3_EXTERNE_STUECKLISTE.csv, EXT_ABSTANDSHALTER: „nicht ausgewählt“; assembly_notes und README des Bestellpakets nennen keine Drahtlänge.",
+   "empfehlung": "Zehn Abstandshalter M3 x 10 mm aus Kunststoff mit höchstens 6,0 mm Durchmesser, Schrauben mit höchstens 5,7 mm Kopf ohne Metallscheibe. Ist der Träger leitfähig, zusätzlich eine isolierende Lage von mindestens 0,5 mm unter die ganze Platine; ohne Lage 12 mm lange Abstandshalter. 8 mm sind die Untergrenze und nur mit Lage zulässig. Die Lage ersetzt die Höhe nicht, bei 3 und 5 mm drücken die Stifte auf sie. Drähte nach dem Löten auf höchstens 2,5 mm kürzen und das in die Liste der Handlötteile schreiben. Stütze an der Ecke unten rechts nach B18-02.",
+   "auswirkung": "Ein leitender Träger verbindet MOTION_BUS_P oder CHOP_DRAIN mit Masse oder Chassis, bei 3 mm Abstand auch die ungeschalteten Stifte von J1 (BATT_FUSED_P). Das geschieht beim Stecken oder Andrücken und kann danach unbemerkt bleiben, bis der Motion-Bus einschaltet.",
+   "quellen": [
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1",
+    "Phoenix Contact, 1776508, Katalogblatt vom 21.12.2026, S. 3",
+    "Samtec, TSW/HTSW, F-226, S. 1",
+    "Vishay, MBR10100-M3, Dok. 89193, S. 3",
+    "Nippon Chemi-Con, KYC, CAT. E1001A, Maßbild"
+   ]
+  },
+  {
+   "id": "W12-03",
+   "bereich": "B18",
+   "pruefpunkt": "B18.4",
+   "schwere": "N",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "Für Abdeckung, Isolierkappen, M5-Schrauben und Gehäuse fehlen Einbaumaße; das einzige Deckelmaß (42 mm, Annahme A13) ist für die Armkabel zu klein, und eine Kappe an J1 verdeckt TP1",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J4",
+     "J6",
+     "C312",
+     "C313",
+     "TP1",
+     "RSH1",
+     "J7",
+     "J18"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "koordinate_mm": [
+     29.0,
+     56.0
+    ],
+    "datei": "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A13; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   },
+   "beschreibung": "A13 verlangt mindestens 42 mm von der Platinenoberseite bis zur Abdeckung und stützt sich auf die Elkos (36,5 mm). Die Armkabel an J4 und J6 müssen aber schräg nach oben: Ihre Oberkante liegt je nach Kabelschuh und Bogen bei 27 bis 42 mm (30° Neigung), 34 bis 55 mm (45°) oder 44 bis 73 mm (senkrecht). Seitlich stehen die gesteckten Phoenix-Stecker 8,9 mm über den Rand; mit Leitungsbogen sind 23 bis 36 mm nötig, an J1 und J2 18 bis 51 mm. Die Flanschschrauben der Phoenix-Stecker werden von außen angezogen und brauchen mit gewöhnlichem Schraubendreher 170 bis 210 mm Werkzeugweg oder eine abnehmbare Wand. Eine Kappe nur über dem Kabelschuh lässt den blanken 14 mm hohen Klemmenkörper offen; eine Kappe über alles (innen rund 28 x 21 x 16 mm) stößt an J1 an TP1: Zwischen Scheibe (x = 25,0) und TP1 (x = 28,0) liegen 3,0 mm, bis zum blanken RSH1 4,65 mm.",
+   "nachweis": "rechnungen/W12_abhilfe.txt (Höhen und seitlicher Platz als min/typ/max), W12_kappen.txt (Kappe in allen fünf Richtungen je Klemme), W12_messpunkte.csv (TP1), W12_kraefte.txt (Schraubenlänge, Kabelzug). Bogen: Lapp SiF 6 x d fest, 3 x d einmalig am Aderende, d = 4,2 bis 5,5 mm. Alle hergeleiteten Vorgaben je Stücklistenposten: rechnungen/W12_vorgaben.csv (15 Zeilen).",
+   "empfehlung": "Die Maße aus rechnungen/W12_vorgaben.csv in die externe Stückliste übernehmen, vor allem: Abdeckung isolierend mit 60 mm Innenhöhe über der Platine (50 mm bei 30° Neigung, nie unter 45 mm); seitlich mindestens 35 mm, links 50 mm; Kappen über die ganze Klemme, an J1 mit Außenkante höchstens x = 27,0 mm; ISO 4762 M5x10 (Lasche 1 mm) oder M5x12 (Lasche 2 mm); 6-mm²-Kabelschuhe auf der glatten Rückseite der Klemme. Leitungen von J7 bis J18 innerhalb von 50 mm abfangen und nicht nach oben ziehen: Zug nach oben wirkt 5,5-fach auf jeden der beiden Lötstifte.",
+   "auswirkung": "Eine 42 mm hohe Abdeckung drückt auf die Armkabel und hebelt an den Einpressklemmen; Kappen, die nur den Kabelschuh umschließen, erfüllen die Maßnahme aus E6 nicht, und mit einer passenden Kappe fällt TP1 als Messpunkt weg.",
+   "quellen": [
+    "Nippon Chemi-Con, KYC, CAT. E1001A (L + 1,5 mm, D + 0,5 mm)",
+    "Panasonic, FR, Montagehinweise (2 mm Freiraum über dem Ventil bei 6,3 bis 16 mm Durchmesser)",
+    "Phoenix Contact, 1777989 und 1777992, Maßbilder",
+    "Lapp, ÖLFLEX HEAT 180 SiF, Artikelseite 0047000"
+   ]
+  },
+  {
+   "id": "W12-04",
+   "bereich": "B18",
+   "pruefpunkt": "B18.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Akku-Minus J2 ist mit einem geraden Drehmoment-Schraubendreher nicht erreichbar: außen steht J20 im Weg, innen der Akku-Pluspol J1",
+   "ort": {
+    "refdes": [
+     "J2",
+     "J20",
+     "J1"
+    ],
+    "netze": [
+     "BATT_N",
+     "BATT_FUSED_P",
+     "PB_CONNECTOR"
+    ],
+    "koordinate_mm": [
+     20.0,
+     125.9
+    ],
+    "datei": "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Hochstrom J1..J6"
+   },
+   "beschreibung": "Die Schraubachse liegt 9 mm über der Platine, der Griff eines Drehmoment-Schraubendrehers ist rund 37 mm dick. Der Griff muss also außerhalb der Platine liegen. An J3 bis J6 reicht dafür jeder Schaft ab 25 mm, an J1 ab 40 mm. Bei J2 sind es nach außen 134 mm bis zum unteren Rand, und ein 7 mm dicker Schaft trifft dort den Stift J20.1 oder die Buchse auf J20; nur eine blanke 4-mm-Sechskantklinge von mindestens 140 mm Länge käme bei abgezogenem J20 mit 0,3 mm Luft an den Stiften vorbei. Zeigt der Schraubenkopf nach innen, wie es der Pfeil an J2 nahelegt, liegt nach 43,6 mm die blanke Klemme J1 mit Akku-Plus in der Verlängerung. Eine 1/4-Zoll-Knarre passt an J2 wegen ihres Kopfes ebenfalls nicht.",
+   "nachweis": "rechnungen/W12_werkzeug.csv, W12_j2_gerade.txt und W12_kugelkopf.txt, Werkzeugmaße: Schraubendreher 155 x 37 mm, Winkelschlüssel 4 mm 74 x 29 mm, Gabelschlüssel 8 x 9 nach DIN 3110 mit 20 und 22 mm Maulbreite und 4 mm Dicke. Um 25 bis 30° geneigt ist der Weg an J2 mit Schäften ab 50 mm frei. Der Gegenhalter SW 9 passt an allen Klemmen von oben über die 5 mm dicke Wand.",
+   "empfehlung": "In die Montageanleitung: Zylinderschrauben ISO 4762 M5 und ein Bit 4 mm mit Kugelkopf, Schaft mindestens 75 mm, an J2 um 25 bis 30° geneigt, 2,2 N·m; Gegenhalter Gabelschlüssel SW 9 von oben. Schraubenkopf an J2 nach außen, nie zu J1.",
+   "auswirkung": "An J2 fließt der gesamte Akkustrom. Wer das vorgeschriebene Drehmoment dort nicht aufbringen kann, zieht nach Gefühl an oder dreht die Klemme um und arbeitet dann mit dem Werkzeug auf den Akku-Pluspol zu.",
+   "quellen": [
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1 und 3",
+    "Hoffmann Group, Doppelmaulschlüssel 610700 8X9, Datenblatt 06.03.2020"
+   ]
+  },
+  {
+   "id": "W12-05",
+   "bereich": "B19",
+   "pruefpunkt": "B19.4",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Prüfstand-Anleitung Stufe A: Der Massestift J21.1 wird für Adapter, Boot-Brücke und Neustart dreimal zugleich gebraucht",
+   "ort": {
+    "refdes": [
+     "J21"
+    ],
+    "netze": [
+     "LOGIC_GND",
+     "ESP_BOOT_N",
+     "ESP_CHIP_EN"
+    ],
+    "koordinate_mm": [
+     178.0,
+     255.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitt 3, Schritt 2"
+   },
+   "beschreibung": "Der UART-Adapter belegt J21.1 (Masse), J21.2 und J21.3. Schritt 2 verlangt zusätzlich eine Brücke von J21.4 nach J21.1 und einen kurzen Kontakt von J21.5 nach J21.1. Auf einen 5,84 mm langen Stift passt nur eine Buchse; der Ablauf ist mit gewöhnlichen Steckleitungen so nicht ausführbar.",
+   "nachweis": "PRUEFSTAND_ANLEITUNG.md, Geräteliste und Abschnitt 3; Samtec TSW-105-07: Stift 5,84 mm über dem Isolierkörper, Raster 2,54 mm. LOGIC_GND liegt auch an J20.2, J22.3, J23.3 und TP16.",
+   "empfehlung": "In der Anleitung für Brücke und Neustart andere Massestifte nennen, zum Beispiel J23.3 und J22.3, oder eine Leitung mit zwei Buchsen und einem Taster für J21.5 vorsehen.",
+   "auswirkung": "Beim ersten Aufspielen wird mit losen Drähten an den Nachbarstiften gearbeitet; möglich ist ein Fehlkontakt auf TX oder BOOT, gefährlich ist das bei 3,3 V nicht.",
+   "quellen": [
+    "Samtec, TSW/HTSW, F-226, S. 1"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01X-04",
+  "N27-01",
+  "B19-02"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B18-03",
+   "grund": "Der Befund gilt, die Abhilfe ist zu ergänzen: Drehen der Footprints J3 bis J6 um 90° allein genügt nicht. J6 stößt mit dem Schraubenkopf nach unten an J7 (0 bis 0,4 mm), nach oben bleiben 13,6 mm bis J4 statt der 26,5 mm für einen Winkelschlüssel; von 16 Kopfstellungen geht nur J3 links, J5 rechts, J4 und J6 zum oberen Rand, und das nur mit 30° geneigtem Kugelkopf-Bit (Schaft 7,4 mm; mit einer 4,5 mm dicken Klinge gehen drei Stellungen). Ohne Layoutänderung geht es mit J4 und J6 45° schräg (W12-01)."
+  },
+  {
+   "befund": "B03B-01",
+   "grund": "Der Befund gilt, die Abhilfe ist wie bei B18-03 zu ergänzen: Gedrehte Footprints lassen an J6 nur 13,6 mm statt 26,5 mm Werkzeugweg und verlangen eine feste Kopfseite. Ohne Layoutänderung geht es mit J3 waagerecht links, J5 10° rechts, J4 und J6 45° schräg zum oberen Rand (blank mindestens 12 mm, Leitungen mindestens 6,5 mm auseinander, je ±10°)."
+  },
+  {
+   "befund": "B18-04",
+   "grund": "Der Befund gilt, der Satz „Kabelschuhe breiter als rund 11 mm passen nicht“ ist zu berichtigen: Auf der Fußseite sind 5,5 bis 6,3 mm unter der Achse frei, begrenzend ist bei geneigtem oder senkrechtem Kabelschuh der Abstand Lochmitte bis Vorderkante (Klauke 95R5 6,0 mm, DIN 46235 rund 6,5 mm); solche 6-mm²-Schuhe passen dort nur waagerecht. Auf der glatten Rückseite der Klemme sind 9 mm frei."
+  },
+  {
+   "befund": "B18-02",
+   "grund": "Der Befund gilt, die Abhilfe „mindestens 10 mm hohe Abstandshalter oder eine Isolierfolie“ ist zu ergänzen: Folie allein hilft bei 3 und 5 mm nicht, weil Stifte mit 2,0 bis 2,5 mm Überstand und bis 5,0 mm Durchbiegung (30 N an J24) auf sie drücken; bei 10 mm bleiben 3,0 bis 4,7 mm, deshalb bei leitfähigem Träger 10 mm und Lage, ohne Lage 12 mm (W12-02)."
+  }
+ ],
+ "unauffaellig": [
+  "Feste Teile mit allen Gegensteckern: kein Zusammenstoß; engstes blankes Paar verschiedener Netze 1,1 mm (J24.3 gegen D402, 3,3 V)",
+  "Über 30 V gegen fremdes blankes Metall unter 5 mm nur an sechs Stellen: H9-D61 2,0 mm, H10-R43 2,2 mm, H10-R41 4,1 mm, H10-R45 4,2 mm (jeweils M3-Scheibe 7 mm), Fahne D63-D61 3,7 mm, Fahne D63-R332 5,0 mm",
+  "J1 und J2 mit Kabelschuh waagerecht nach links: nächstes fremdes Metall RSH1 5,3 mm, kein Bauteil unter Schuh oder Kabel; J1 nach rechts dagegen nur 1,9 bis 2,9 mm bis zum blanken RSH1",
+  "Phoenix-Stecker J7 bis J15 liegen gesteckt 5,8 mm auseinander und stehen 8,9 mm über den Rand; Klemmschrauben von oben (mindestens 11 mm frei) und Flanschschrauben von vorn (6,2 mm frei) sind mit allen Kabeln erreichbar",
+  "J16, J17, J24 und J20 bis J23: senkrechter Steckweg frei, kein Nachbar höher als 5 mm im Umkreis von 4 mm; J21 und J22 auch mit allen Leistungssteckern zugänglich",
+  "35 von 40 Messpunkten sind mit gesteckten Kabeln senkrecht erreichbar, TP31, TP32, TP35 und TP36 nur schräg neben den Buchsen von J23, J21 und J20, TP1 nur ohne Kappe an J1",
+  "C312 und C313: 3,8 mm zueinander, 5,4 mm bis J15, Klebeflächen frei zugänglich (rechte Raupe 1,1 mm neben J15); D63 mit 1 mm Isolierhülle hält 2,5 mm bis D61",
+  "Die Grundleisten enden 0,95 mm vor dem Rand, die Unterkante der gesteckten Stecker liegt bündig auf der Platinenoberfläche, wie in der Phoenix-Zeichnung",
+  "Im 15-mm-Freiraum der ESP32-Antenne liegt kein Bauteil und kein Stecker; Funk ist nach Entscheidung aus",
+  "Abstandshalter bis 6,35 mm über Ecken halten auf der Unterseite mindestens 8,4 mm zu jedem Lötstift",
+  "Kabelschuhe nach DIN 46234 und Klauke 94R5 (4 mm²) passen auf beiden Seiten der Klemme in jeder Richtung"
+ ],
+ "nicht_geprueft": [
+  "Wirkliche Kabelschuhe, Kappen, Abdeckung, Träger und Gehäuse sind nicht ausgewählt; gerechnet ist mit Normmaßen und benannten Annahmen",
+  "Werkzeuge nur mit Katalog- oder Händlermaßen (Ringschlüsselkopf 13,5 mm und Knarrenkopf 25 mm sind Annahmen)",
+  "Schiefstand von Hand gelöteter Teile (C312, C313, D63) über die Gehäusetoleranz hinaus nicht gerechnet",
+  "Festigkeit der Lötstellen von J7 bis J18 gegen Zug nach oben: nur die Hebelwirkung, kein Festigkeitswert",
+  "Keine STEP-Modelle der Hersteller verwendet, Rundungen und Fasen fehlen (Quader und umschriebene Zylinder, sichere Seite)",
+  "Klauke-Maße aus einer Katalogkopie bei einem Händler, nicht aus dem heutigen Herstellerkatalog; bei DIN 46235 sind Vorderkante und Laschendicke Annahmen"
+ ],
+ "fragen": [
+  {
+   "frage": "Über welchen Rand sollen die Armkabel J3 bis J6 die Platine verlassen, und wie hoch darf der Aufbau werden?",
+   "annahme": "Oberer und rechter Rand; Innenhöhe bis 60 mm über der Platine möglich."
+  },
+  {
+   "frage": "Ist die Trägerplatte leitfähig (Aluminium), und ragt sie über den Platinenrand hinaus?",
+   "annahme": "Leitfähig und größer als die Platine."
+  }
+ ],
+ "annahmen": [
+  "Randbedingungen aus stand/randbedingungen.json (Fassung 1) beachtet: Querschnitte 6, 4, 1,5, 1,0 und 0,75 mm²; Durchmesser und Biegeradien stehen dort nicht und stammen aus dem Lapp-Datenblatt (SiF 4,2 und 5,0 mm) mit Zuschlag bis 5,5 und 6,5 mm",
+  "Schrumpfschlauch 0,8 mm Wand bis 10 mm hinter die Hülse; Leitung dort gerade, dann Bogen 12,6 bis 25,2 mm (4 mm²) und 15 bis 39 mm (6 mm²)",
+  "M3-Schraube mit Kopf bis 6,0 x 3,0 mm und Scheibe 7,0 x 0,6 mm; Sechskantabstandshalter 6,35 mm über Ecken",
+  "Buchsengehäuse auf J20 bis J23 14 mm lang mit 10 mm Leitungsbogen, weil kein Gegenstück festgelegt ist",
+  "Tastspitze: Nadel 2 mm Durchmesser und 19 mm lang, Griff 8 mm, Fingerschutz 18 mm",
+  "Gekürzte Drähte höchstens 2,5 mm unter der Platine; Steckkraft 30 N an J24 aus B18-02 übernommen",
+  "Metall eines SMD-Anschlusses reicht im Modell bis zur vollen Bauhöhe (sichere Seite)"
+ ],
+ "dateien": [
+  "rechnungen/W12_abhilfe.py",
+  "rechnungen/W12_abhilfe.txt",
+  "rechnungen/W12_ansichten.png",
+  "rechnungen/W12_bild.py",
+  "rechnungen/W12_empfehlung.py",
+  "rechnungen/W12_empfehlung.txt",
+  "rechnungen/W12_engste30.csv",
+  "rechnungen/W12_ergebnis_schreiben.py",
+  "rechnungen/W12_final.py",
+  "rechnungen/W12_flach.py",
+  "rechnungen/W12_flach.txt",
+  "rechnungen/W12_fp.json",
+  "rechnungen/W12_fp_lesen.py",
+  "rechnungen/W12_gedreht.py",
+  "rechnungen/W12_gedreht.txt",
+  "rechnungen/W12_gedreht_kugel.py",
+  "rechnungen/W12_gedreht_kugel.txt",
+  "rechnungen/W12_geo.py",
+  "rechnungen/W12_geo.txt",
+  "rechnungen/W12_gesamt.py",
+  "rechnungen/W12_gesamt.txt",
+  "rechnungen/W12_hoehe.py",
+  "rechnungen/W12_hoehe.txt",
+  "rechnungen/W12_j2_gerade.py",
+  "rechnungen/W12_j2_gerade.txt",
+  "rechnungen/W12_kappen.py",
+  "rechnungen/W12_kappen.txt",
+  "rechnungen/W12_klemmen.csv",
+  "rechnungen/W12_klemmen.py",
+  "rechnungen/W12_klemmen.txt",
+  "rechnungen/W12_koerper.csv",
+  "rechnungen/W12_kombi.py",
+  "rechnungen/W12_kombi_DIN46234_R12.6_g2.txt",
+  "rechnungen/W12_kombi_Rohr4_R12.6_g10.txt",
+  "rechnungen/W12_kombi_Rohr4_R25.2_g10.txt",
+  "rechnungen/W12_kraefte.py",
+  "rechnungen/W12_kraefte.txt",
+  "rechnungen/W12_kugelkopf.py",
+  "rechnungen/W12_kugelkopf.txt",
+  "rechnungen/W12_messpunkte.csv",
+  "rechnungen/W12_modell.py",
+  "rechnungen/W12_paare.py",
+  "rechnungen/W12_paare_gesamt.csv",
+  "rechnungen/W12_paare_grundmodell.csv",
+  "rechnungen/W12_paare_grundmodell.txt",
+  "rechnungen/W12_plan.py",
+  "rechnungen/W12_plan.txt",
+  "rechnungen/W12_raum.csv",
+  "rechnungen/W12_raum_grundmodell.csv",
+  "rechnungen/W12_robust.py",
+  "rechnungen/W12_robust.txt",
+  "rechnungen/W12_toleranz.py",
+  "rechnungen/W12_toleranz.txt",
+  "rechnungen/W12_unterseite.csv",
+  "rechnungen/W12_unterseite.py",
+  "rechnungen/W12_unterseite.txt",
+  "rechnungen/W12_vorgaben.csv",
+  "rechnungen/W12_vorgaben.py",
+  "rechnungen/W12_werkzeug.csv",
+  "rechnungen/W12_werkzeug.py",
+  "rechnungen/W12_werkzeug.txt",
+  "rechnungen/W12_winkel.py",
+  "rechnungen/W12_winkel.txt",
+  "rechnungen/W12_zugang.csv",
+  "rechnungen/W12_zugang.py",
+  "rechnungen/W12_zugang.txt",
+  "notizen/W12.md"
+ ]
+}

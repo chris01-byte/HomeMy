@@ -1,0 +1,153 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZT5",
+ "runde": "3",
+ "urteile": [
+  {
+   "befund": "T08-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Voraussetzung: bestimmungsgemäßer Betrieb ohne Fehler, sobald der Kontakt bei Erschütterung kurz öffnet; wie oft das im fahrenden Roboter geschieht, ist nicht belegt. Die Zitate stimmen: Omron nennt für A22NE-PD, A22NE-P und A22E „contact separation within 1 ms“ als Prüfgrenze bei 10 bis 55 Hz mit 1,5 mm Doppelamplitude (bis 9,1 g) und bei 250 m/s² (S. 6, 22, 39), für den A165E „malfunction within 1 ms“ (S. 4). Das ist eine Obergrenze der Prüfung, keine Aussage, dass der Kontakt im Betrieb so lange öffnet. Die Schleife überbrückt nach eigener Rechnung 0,067/0,116/0,181 ms, mit 1 µF 0,67/1,16/1,81 ms; in der ungünstigen Ecke wird das Freigabe-Latch also auch mit 1 µF gelöscht, und die Arme fallen (E4a). Schwere M: Der Toleranzfall ist nicht abgedeckt und durch Bestückung lösbar; der Not-Halt selbst bleibt wirksam, deshalb nicht H. Das ist auch der Grad von B03B-03 und B18-05, und die erste Gegenprüfung zu B08-06 hatte für einen solchen Beleg ausdrücklich M vorgesehen. Betroffen sind Bestückung (C243) und Kabelbaum (Tasterwahl). C243 ist vor der Bestellung der Werksbestückung festzulegen, der Taster kann danach gewählt werden.",
+   "eigener_nachweis": "Netzliste selbst verfolgt: V3V3 – R401 220 Ω – J22.1 – Kontakt – J22.2 – R239 220 Ω – MOTION_PERMIT_RAW (R238 1,5 kΩ, C243 100 nF, U61.2) – U29.6 – U50.1 – U27.6 – U54.3 – U2.3; außer C243 gibt es keine Zeitkonstante. rechnungen/ZT5_j22.txt (Schwellen SCES351Y S. 6, X7R 0,73 bis 1,27, V3V3 3,2 bis 3,4 V, ±5 µA Eingangsstrom). Zweiter Weg, ngspice mit 1 ms Kontaktöffnung in der ungünstigen Ecke (rechnungen/ZT5_sim/j22_ergebnis.txt): U61.4 fällt heute nach 0,067 ms, mit 1 µF nach 0,68 ms, mit 2,2 µF gar nicht (tiefster Wert an U61.2 1,66 V). Mindestlast nachgelesen: Omron A22NE-PD S. 5 (5 V/1 mA), A22NE-P S. 21 und A22E S. 39 (5 V/10 mA), IDEC XW S. 3 (5 V/1 mA, Richtwert), Eaton M22-KC01 S. 2 (Fehlerrate für 5 V/1 mA); keine Reihe nennt einen Wert unter 5 V. AENDERUNGSLISTE_A3.md Zeile 169 verlangt „etwa 1 mA bei 3,3 V“. J20: 3,34 V über 11 kΩ ergibt 0,30 mA.",
+   "berichtigung": "DOPPELT ZU B08-06 (auch B03B-03 und B18-05). Neu sind der Herstellerbeleg für Öffnungen bis 1 ms, der Nachweis, dass 1 µF nicht in jedem Fall reicht, und die fehlende Zusage einer Mindestlast unter 5 V. Ergänzungen: (1) Typisch überbrückt 1 µF 1,16 ms; richtig ist „reicht nicht sicher“. (2) Der A165E mit getrenntem Kontaktblock braucht laut Omron S. 3 mindestens 5 V/150 mA und scheidet für J22 aus; nur die einteilige Ausführung ist ab 5 V/1 mA geeignet. (3) Bei offenem R238 steigt der Knoten auf 3,3 V; 2,2 µF halten dann rund 50 s statt 40 s. EMPFEHLUNG: wirkt mit Änderung. Es genügt, allein C243 auf 2,2 µF zu ändern: Mit unverändertem R401 und R239 überbrückt die Schleife 1,47/2,55/3,98 ms. Der Typ GRM21BR71E225KA73L (0805, −1,3 % bei 2,5 V) steht schon als C303 in der Stückliste, es entsteht keine neue Position, und die Widerstandswerte aus E13 (F3) bleiben. R401 = R239 = 120 Ω wird nur gebraucht, wenn der Abgriff für IO47 nach F06-01 vor U61 gelegt wird. Der Not-Halt verzögert sich um höchstens 4,5 ms; der Prüfschritt „TP21 in weniger als 0,2 ms“ aus B08-02 ist dann gegen R402.1 zu messen (T08-02 h)."
+  },
+  {
+   "befund": "T08-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Es geht nicht um einen Fehler der Platine, sondern um Empfehlungen dieser Prüfung; schädlich wird es nur, wenn jemand sie unverändert umsetzt. Neun der zehn Punkte habe ich nachgerechnet und bestätigt, Punkt (g) nennt selbst noch zu große Widerstände. (a) Ohne Abgleich zeigt SYS_BUS_ADC bis ±1,96 V falsch, dazu 0,15 V echter Abfall; von 2,5 V bleiben 0,39 V, beim Wert ±2,3 V aus B11-04 nur 0,05 V. (c) 470 Ω bis 1 kΩ lassen EN auf 1,05 bis 1,74 V statt unter 0,825 V. (d) Mit 47 kΩ und 2,5 dB gilt ein offener Fühler als −0,3 °C. (e) Mit 47 oder 33 kΩ an J15 gilt der Fühler ab 113 oder 127 °C als ungültig, und die Warnung erlischt. (f) Die beiden Ortsangaben widersprechen sich. (h) Mit größerem C243 dauert der Weg über J22 länger als die geforderten 0,2 ms. (i) und (j) stimmen. Schwere N wie bei S06-03 und N21-01, weil nur Empfehlungen zu berichtigen sind. Betroffen ist nur das Dokument; vor der Bestellung zählt es nur für die Werte, die in die Bestückungsliste gehen sollen (R252, R256, R260, R261, R324, R202).",
+   "eigener_nachweis": "rechnungen/ZT5_abhilfen.txt aus Netzliste, ESP32-S3 v2.2 S. 65 und 66 (VIL_nRST 0,25 × VDD; ADC-Fehler ±50/±10/±6 mV), SCES487J S. 5 (Eingangsstrom ±5 µA, Ioff ±10 µA), SCDS390B S. 4 (3,6 V ohne Versorgung). rechnungen/ZT5_fw_ntc.txt mit unveränderter measure.c: 47 kΩ, 1250 mV → −0,3 °C gültig, 32 mV → ungültig, 33 mV → Anzeige 135 °C (Umrechnung mit B = 3380 wie in B20-10; am Fühler NTCLE100E3103 mit B = 3977 sind es 113 °C); monitor.c Zeile 88 setzt die Warnung bei ungültigem Wert zurück. main.c Zeile 106 und lifecycle.c Zeile 13 setzen HOLD beim Start. WAKE_RAW_EN in der Netzliste: U23.6, U25.1, U55.6, U63.1 und über R262 auch U62.2.",
+   "berichtigung": "DOPPELT ZU N21-01 in Teil (b), zur Gegenprüfung ZP4 von F05-04 in Teil (g) und von F06-01 in Teil (i); neu sind (a), (c) bis (f), (h) und (j). Zu berichtigen ist (g): An WAKE_RAW_EN liegt über R262 auch der Eingang U62.2; das sind 25 µA und bei offener VCC-Lötstelle von U64 mit Ioff 35 µA. 39 kΩ ergeben damit 0,98 bis 1,37 V statt höchstens 0,8 V. 75 kΩ an PB_PRESSED ergeben mit Ioff von U20 1,5 V. Sicher sind höchstens 22 kΩ an WAKE_RAW_EN und 33 kΩ an AON_RESET_N, PB_PRESSED und STARTUP_GRANT, wie ZP4 sie nennt. EMPFEHLUNG: wirkt mit Änderung, nur (g) ist auf 22 und 33 kΩ zu ändern. Zu (d): Mit der Prüfung am Rohwert 4095 funktioniert auch 2,5 dB und misst genauer (±2,1 statt ±3,6 K bei 80 °C), hält aber einen gesunden Fühler unter etwa 0 °C für gebrochen; 6 dB ist deshalb die robustere Wahl. Die Teilpunkte gehören in die Empfehlungen der betroffenen Befunde und brauchen im Bericht keinen eigenen Platz."
+  },
+  {
+   "befund": "N24-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Voraussetzung: ein Einzelfehler im laufenden Betrieb, zum Beispiel eine gequetschte Tasterleitung, ein klemmender Taster, ein durchlegierter C202 oder D407. Der Ablauf stimmt in allen Schritten: PB_LTC_N fällt, U16 meldet INT nach 26 bis 41 ms und nimmt EN nach Ablauf von PDT weg; über U64 und U25 fällt AON_WAKE_EN, und damit sperren der Hauptschalter (MAIN_EN) und das Motion-Gate (U54) gleichzeitig. Die Firmware wertet nur die Flanke aus. Solange der Schluss besteht, fehlt U16 die neue fallende Flanke, der Roboter lässt sich also nicht einschalten. Schwere M: Der Fehlerfall ist nicht abgedeckt, Rechner und Antriebe fallen hart aus, und er ist durch Kabelführung und Firmware zu mildern; so sind auch F05-01, F07-02 und S02-09 bewertet. Nicht H, weil „aus“ der sichere Zustand ist und E4a den Sofort-Stopp beim langen Druck ausdrücklich in Kauf nimmt. Betroffen sind Kabelbaum und Firmware, bei C202 die Bestückung; vor der Bestellung ist nur die Ausführung von C202 zu entscheiden.",
+   "eigener_nachweis": "Eigene Kosimulation rechnungen/ZT5_kosim.c (Wecklogik aus der Netzliste, unveränderter pmu_core), Ergebnis rechnungen/ZT5_n24.txt: Schluss an J20.1 bei 8,00 s, INT low 8,03 s, Ereignis 0x0504 bei 8,04 s, EN low bei 11,94/14,46/18,18 s für PDT min/typ/max, Hauptschalter und Motion-Gate im selben Schritt aus, Tastendruck bei 20 s ohne Folge. Zeit nach Datenblatt mit C204 0,73 bis 1,27 µF und 2,4 bis 3,6 µA: 3,9/6,5/10,2 s (LTC2954 2954fb S. 3 und 6). C204 oder U16.7 offen: 0,2 s Druck trennt nach 64 ms (52 bis 82 ms, S. 3 und 6). app.c Zeilen 424 bis 426, motion.c Zeilen 164 bis 168, pmu-parameters.yaml 0x0405 gelesen.",
+   "berichtigung": "DOPPELT ZU F05-01 und F07-02 in der Ursache (gleiche Leitung, dort im Aus-Zustand) und zu S02-09 in der Folge (gleiche Firmware-Abhilfe); neu ist der Eintritt im laufenden Betrieb. Im Bericht zusammenfassen. Abgrenzung: Klemmt der Taster schon seit dem Einschaltdruck, bleibt der Roboter an, wie F07-02 sagt (eigener Lauf in rechnungen/ZT5_n24.txt); hart aus geht er nur, wenn die Leitung danach neu auf low fällt. Ergänzung: Nach dem Abschalten stehen im Protokoll hinter „Taster“ (0x0504) noch 0x0407 „Freigabe von der Hardware gelöscht“ und meist 0x040A „PC-Sicherung hat abgeschaltet“ (N37-01); der Dauerschluss ist auch daraus nicht zu erkennen. EMPFEHLUNG: wirkt mit Änderung. Verhindern kann die Firmware das harte Aus nicht; sie hat ungünstig nur 3,9 s ab dem Schluss. Ist die Ablage der Arme nach höchstens 3,5 s fertig, sperrt sie das Motion-Gate noch geordnet (eigener Lauf mit 3 s Ablagezeit: Gate aus bei 11,2 s, Hauptschalter aus frühestens bei 11,9 s). Diese Ablagezeit sollte deshalb als Anforderung an die Armsteuerung festgehalten werden, und Linux sollte beim Dauer-Low sofort die Dateisysteme sichern. C204 nicht vergrößern (siehe S02-09)."
+  },
+  {
+   "befund": "T02-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Voraussetzung: ein örtlicher leitfähiger Rest an genau diesen Lötflächen; Schaden entsteht erst mit einem zweiten Fehler. Der Kern stimmt: MAIN_EN wird im Aus-Zustand nur mit 50 kΩ nach Masse gezogen und liegt neben SYS_BUS_P, WAKE_PDT wird nur mit 3 µA umgeladen und liegt zwischen zwei Pins mit rund 3 V; beide Knoten kippen zur unsicheren Seite. Zu weit geht der Satz über das Wiedereinschalten nach einem Hauptfehler. Schwere N: Die beiden Knoten versagen erst bei 4 bis 10 MΩ je Quadrat, also bei einem rund zehnmal leitfähigeren Belag als die Knoten aus B15-05 (M), deren Abhilfe sie mit abdeckt; den Leckpfad an MAIN_EN bemerkt man außerdem beim ersten Ausschalten. Betroffen sind Montage (Reinigung, Sichtprüfung) und wahlweise die Bestückung; vor der Bestellung sind nur die Werte von R417 und R29 zu entscheiden, wenn man sie ändern will.",
+   "eigener_nachweis": "Eigener Feldlöser (rechnungen/ZT5_belag.txt): Leitwert mal Flächenwiderstand R417.2 gegen SYS_BUS_P 1,01, gegen SYS_DIV_MID 1,30, WAKE_PDT gegen KILL 7,6, gegen EN 7,2, gegen Masse 2,9. MAIN_EN bleibt hoch unter 2,5 MΩ (36 V, 0,7 V) bis 5,0 MΩ (42 V, 0,41 V) oder unter 4,0 bis 8,2 MΩ je Quadrat; der Zeitgeber steht unter 0,57 bis 0,97 MΩ oder unter 6,7 bis 10 MΩ je Quadrat. SNOSDF6 S. 6: V(ENF) mindestens 0,41 V, typisch 0,7 V, dazu 155 nA in EN und MODE; LTC2954 S. 3: 2,4 bis 3,6 µA. Kosimulation mit Leckpfad (rechnungen/ZT5_leck_sim.txt): Ab 2,7 MΩ bei 40 V bleiben langer Druck und 3,3-V-Einbruch ohne Wirkung.",
+   "berichtigung": "DOPPELT ZU B15-05 im Kern (E8, Kriechstrom an hochohmigen Knoten); neu sind die Knoten MAIN_EN und WAKE_PDT. Zu berichtigen: „Unter rund 1 MΩ … schaltet U1 nach einem Hauptfehler selbst wieder ein“ gilt nur, wenn der Fehler von selbst verschwindet, solange der Systembus noch über rund 15 V steht, praktisch also nach einer kurzen Überspannung. Nach Überstrom oder Kurzschluss verriegelt U1 wegen R24 selbst (SNOSDF6 S. 18 und 19), und nach einer Unterspannung gibt er wegen C6 erst nach 0,15 bis 0,5 s wieder frei; bis dahin ist der Bus und mit ihm der Leckstrom weg, außer wenn am 5-V-Zweig nur rund 1 W hängt. In der Kosimulation bleibt der Hauptschalter bei verriegeltem Fehler mit jedem Leckwert bis 0,3 MΩ aus. EMPFEHLUNG: wirkt. Mit R417 = R29 = 22 kΩ sinkt der kritische Leckwiderstand auf 1,1 MΩ (42 V, 0,41 V) und 0,55 MΩ (36 V, 0,7 V), das verträgt sich mit den 10 nF aus B16X-01. Die Messung an R29.1 mit 36 V an TP6 zeigt bei 0,1 V einen Leckwiderstand von 18 MΩ, also mit reichlich Abstand zur Grenze. Die Prüfung des langen Tastendrucks deckt beide Knoten ab."
+  },
+  {
+   "befund": "N26-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Voraussetzung: ein Einzelfehler im Kabelbaum, Plus gegen Plus zwischen Akku- oder Ladeleitung und der Leitung zu J9 oder J10. Der Kern stimmt: B_GATE und DRV von U3 und U4 sind offen, ein äußerer Sperr-FET fehlt, und TI verlangt ihn für die Rückstromsperre (SLVSE94G S. 21, 22 und 27). Der Systembus steht dann auf Akkuspannung minus Diodenspannung, ESP32 und Rechner laufen ohne Tastendruck, und Ausschalten bleibt wirkungslos, weil der Hauptschalter nicht im Stromweg liegt. Das Motion-Gate bleibt gesperrt, solange U16 aus ist. Falsch sind die Einschaltgrenze von U4 und die Aussage „keine Meldung“. Schwere M wie F07-01: Der Einzelfehler ist nicht abgedeckt und wird durch Kabelführung und Messung gelöst; nicht H, weil die Stoppkette der Antriebe wirksam bleibt. Betroffen sind Kabelbaum und Montage; für die Bestellung der Platine ist nichts zu entscheiden, vor der ersten Verdrahtung schon.",
+   "eigener_nachweis": "Netzliste: U3.1/2/5 SYS_BUS_P, U3.17/18 PC_BUCK_IN_P mit J9.1, U3.3 und U3.4 offen, U4 ebenso mit J10.1; U50.6 und U54.6 an AON_WAKE_EN mit R216 10 kΩ nach Masse. rechnungen/ZT5_rueckspeisung.txt: Bei 42/30/28,5 V Akku stehen 41,4/29,4/27,9 V am Systembus, der Rückstrom beträgt 0,06 bis 1,2 A. SHDN mit 1 MΩ/82 kΩ: sicher ein ab 25,7 bis 26,9 V; UVLO 24,1 V. Kosimulation mit fremd gespeistem Bus: Firmware startet ohne Tastendruck, die Freigabe scheitert mit LATCH_CLEARED(1), nach POWER_OFF bleibt der Bus auf 41,3 V. Lage aus der Platinendatei: J2 (20 | 112), J9 (11 | 159), J10 (11 | 185), die Akkukabel gehen nach links (E6, Nachtrag 2026-12-18).",
+   "berichtigung": "Zu berichtigen: (1) U4 schaltet nicht erst „ab rund 32 V Akkuspannung“ ein. Die 31,4 V aus dem Prüfkonzept gelten für den alten Wert 68 kΩ (B01-11, B09-09); mit 82 kΩ genügen am Systembus 25,7 bis 26,9 V. Der Selbststart ist also über den ganzen Akkubereich ab rund 28 V zu erwarten, bei einem Schluss an J10.1 ohne diese Bedingung. (2) Bei J9.1 gibt es eine Meldung, aber eine irreführende: U3 zieht FLT bei dauerndem Rückstrom nach 0,5 bis 0,8 ms auf low (S. 9 und 27), und die Firmware trägt über IO15 „PC-Sicherung hat abgeschaltet“ (0x040A) ein. Stumm ist nur der Schluss an J10.1, weil FLT von U4 nur an TP39 liegt. (3) Der Rückstrom fließt dauernd über die Körperdiode, weil U3 den inneren FET bei Rückstrom abschaltet (S. 22). Verwandt mit F07-01 (gleiche Schadensart, andere Leitung) und S06-01 (fehlender Sperr-FET). EMPFEHLUNG: wirkt mit Änderung. Getrennte Führung und Ohmmessung mit Sollwert über 5 kΩ treffen den Fehler, und die Meldung aus F05-02 erkennt ihn, weil der Systembus 2 s nach dem Lösen von HOLD noch Spannung führt. Die Anweisung „Akku trennen“ genügt aber nicht, wenn die Ladeleitung den Schluss hat: Der Ladestrom läuft über einen getrennten Anschluss (ENTSCHEIDUNGEN.md, Zeile 343), und am Ladekontakt speist das Ladegerät allein weiter. Richtig ist: vom Ladekontakt nehmen, dann Entlade- und Ladeanschluss des Akkus trennen, am besten über die gemeinsame Trennstelle aus F07-01. In die Fehlersuche aufnehmen: Meldet die PMU bei laufendem Rechner dauernd „PC-Sicherung hat abgeschaltet“, die Leitungen an J9 auf Schluss gegen Akku- oder Ladeplus prüfen."
+  },
+  {
+   "befund": "T01-01",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Voraussetzung: ein Einzelfehler, der Riss eines Vias; bei den vier Vias an U61, R238 und U54 und bei den zwölf Signalvias kann er im Betrieb unbemerkt bleiben, je nach Pegel des abgetrennten Eingangs. Mein eigener Kupfergraph bestätigt alle 44 Stellen und die Aussagen (1) bis (5), auch die gemeinsame Masse von U51.4 und U51.9 und den eigenen 3,3-V-Abzweig von U27 und U50. Schwere N: Die Wirkungen selbst sind mit B08-01 (M), B08-08, F05-02 und F05-04 bewertet; hier geht es um weitere, unwahrscheinliche Ursachen derselben Ausfälle und um den richtigen Ort ohnehin vorgeschlagener Widerstände. L04-02 und L04-03 sind für einzelne Vias ebenfalls mit N eingestuft. Betroffen ist das Layout. Ob es vor der Bestellung noch einmal geöffnet wird, muss vorher entschieden sein; der elektrische Test der Leerplatte und die Selbstprüfung der Löschkette durch die Firmware gehen auch ohne Layoutänderung.",
+   "eigener_nachweis": "rechnungen/ZT5_vias.py (Pads, Bahnen, Vias und gefüllte Flächen aus der Platinendatei, Berührung mit der Geometriefunktion von pcbnew, ohne KiCads Verbindungsrechnung) und rechnungen/ZT5_vias_abgleich.txt: 44 von 44 Vias trennen genau die genannten Anschlüsse; MOTION_PERMIT 4, ESP_WDO_N, MOTION_LOCAL_OK, MOTION_FAULTS_OK und MOTION_ARMED je 2 Einzelvias, MOTION_CLEAR_N keines. Kosimulation mit abgetrenntem Eingang: U25.1 auf high → nach POWER_OFF und HOLD = 0 bleibt der Hauptschalter ein, im Aus-Zustand schaltet er ohne Tastendruck ein; U29.6 auf high → der Not-Halt wirkt nur noch über die Firmware nach 7 ms statt sofort. ESP_WDO_N mit 10 kΩ und 100 kΩ: 3,0 V gegen 2,0 V, nach einem Riss höchstens 0,5 V gegen 0,8 V.",
+   "berichtigung": "Grundsätzlich verwandt mit B08-08 und F05-04 (Pull-downs an denselben Netzen) sowie L04-02 und L04-03; neu sind die vollständige Ortsliste und die Aussage, dass die Widerstände am Empfänger sitzen müssen. Ergänzungen: (1) Der empfohlene Bereich „10 bis 39 kΩ“ gilt nicht für U25.1: An WAKE_RAW_EN sind wegen U62.2 und Ioff von U64 höchstens 22 kΩ zulässig (siehe T08-02 g). (2) Derselbe Aufbaufehler besteht schon an WAKE_KILL: R214 (100 kΩ) sitzt bei R213, 51 mm Bahn und zwei Einzelvias, (116,61 | 220,50) und (72,17 | 217,26), vom Eingang U16.8 entfernt (rechnungen/ZT5_wege.txt); nach einem Riss schwebt KILL, und das Lösen von HOLD kann wirkungslos bleiben (Folge wie F05-02). Bei einer Layoutänderung R214 an U16.8 setzen. EMPFEHLUNG: wirkt mit Änderung. Zweite Vias und Pull-downs am Empfänger beseitigen die genannten Einzelstellen ohne Nebenwirkung; im Aus-Zustand kostet nur ein Widerstand an AON_RESET_N Ruhestrom (0,1 mA bei 33 kΩ)."
+  },
+  {
+   "befund": "B07X-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der bisher offene Punkt, ob FLT mit EN low frei wird, lässt sich jetzt mit einer Herstellerunterlage entscheiden: Das unverschlüsselte Simulationsmodell von TI für genau diesen Baustein (SNOM787) enthält eine Zustandsmaschine, in der jeder der elf Fehlerzustände bei EN unter 0,7 V ohne Entprellzeit in den Zustand SHUTDOWN wechselt, und dort ist FLT als „FLOAT“, also freigegeben, modelliert. Die Modelle der Schwesterbausteine LM74900, LM74910, LM74912 und LM74910H verhalten sich ebenso. Dagegen steht nur Bild 7-6 des Datenblatts, das FLT bis zur steigenden Flanke an EN low zeichnet. Ein Modell ist keine Zusicherung, deshalb „wahrscheinlich“; der Messschritt aus dem Befund bleibt nötig. Voraussetzung ist jede Abschaltung durch U1 im sonst fehlerfreien Gerät. Schwere N: Es leidet nur das Protokoll nach FW-72, keine Schutzfunktion; nach dem Hauptfehler ist das Gerät aus und braucht ohnehin einen Tastendruck. Betroffen ist die Firmware; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZT5_flt_modell.txt, ausgewertet aus datenblaetter/nachgeladen/ZT5/snom787_neu/aus/lm74930_a.lib (Übergänge Zeilen 709 bis 1225, Ausgang FLTB Zeilen 2125 bis 2141). Bild 7-6 (SNOSDF6 S. 19) im Original angesehen. Impulslänge: EN fällt in 1,0 bis 2,4 µs unter die Schwelle, MAIN_FAULT_N steigt danach mit 42 bis 46 µs; IO35 liegt 14 µs sicher low und 75 bis 90 µs unter VIH, Treffer bei 10-ms-Abfrage also 0,14 bis 0,90 %. Kosimulation mit unverändertem pmu_core: Wird FLT frei, fehlt 0x0401 in 100 von 100 Läufen, und nur 0x0407 erscheint; bleibt FLT low, wird 0x0401 in 10 von 10 Läufen eingetragen. Netzliste: MAIN_FAULT_LATCHED nur U23.5 und Q20.1.",
+   "berichtigung": "Sicherheit wahrscheinlich statt Verdacht. Ergänzung zur Auswirkung: Das Protokoll bleibt nicht leer, sondern nennt etwas Falsches. Waren die Antriebe freigegeben, steht dort 0x0407 „Freigabe von der Hardware gelöscht“, und beim Auslaufen der Versorgung kommt meist 0x040A „PC-Sicherung hat abgeschaltet“ hinzu (N37-01). EMPFEHLUNG: wirkt mit Änderung. Der Flankeninterrupt an IO35 erfasst den Impuls (Zeitkonstante hinter R410 1,6 bis 5 µs); er darf nur die Ursache festhalten, nicht selbst stoppen, weil IO35 störempfindlich ist (B12-09). Einfacher und unabhängig vom Verhalten von FLT ist eine zweite Erkennung: Fällt der Systembus bei gesetztem ESP_MAIN_HOLD, während der INA228 normale Akkuspannung misst, hat der Hauptschalter ohne Befehl geöffnet. Dafür bleiben bei 5 W am 5-V-Zweig rund 14 ms, bei weniger Last mehr, bei 25 W nur rund 3 ms; dort hilft der Interrupt (rechnungen/ZT5_ausschalten.txt)."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N37-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Beim Ausschalten trägt die Firmware voraussichtlich „PC-Sicherung hat abgeschaltet“ als letzte Meldung ein; auch nach einer Schutzabschaltung des Hauptschalters steht damit eine falsche Ursache im Protokoll",
+   "ort": {
+    "refdes": [
+     "U3.14",
+     "U3.6",
+     "R408",
+     "R409",
+     "U10.8",
+     "U5.1",
+     "U10.29"
+    ],
+    "netze": [
+     "PC_EFUSE_FAULT_N",
+     "PC_EFUSE_FAULT_GPIO_N",
+     "PC_UVLO",
+     "SYS_BUS_P",
+     "MOTION_FLT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 397 bis 403; lifecycle.c, Zeile 33"
+   },
+   "beschreibung": "Öffnet der Hauptschalter, fällt der Systembus je nach Last in 3 bis 415 ms unter 22,6 V. U3 trennt dann wegen Unterspannung und zieht seinen Fehlerausgang auf low, bei starkem Rückstrom aus dem PC-Wandler schon vorher. Die 3,3 V stehen zu diesem Zeitpunkt noch, weil der 5-V-Wandler aus seinem Eingangskondensator weiterläuft. Die Firmware arbeitet nach dem Lösen von ESP_MAIN_HOLD weiter und wertet IO15 ohne Bezug zum Systembus aus. Sie schreibt deshalb in der Grundeinstellung (rund 2 bis 4 W am 5-V-Zweig) rechnerisch bei jedem Ausschalten die Warnung 0x040A „PC-Sicherung hat abgeschaltet“ in den Flash, obwohl keine Sicherung ausgelöst hat; bei 10 und 25 W, also langen oder hellen LED-Streifen, noch in 69 und 27 % der Fälle. Zieht der 5-V-Zweig nur rund 1 W, kommt über U5 auch noch 0x0402 „Motion-Gate: Überstrom (Hardware)“ dazu. Gravierender ist die Wirkung nach einer Abschaltung durch U1 oder durch den Zwangs-Aus: Das richtige Ereignis fehlt dann (B07X-02, N24-01). Nach einer Abschaltung durch U1 stehen im Protokoll nur „Freigabe von der Hardware gelöscht“ und die falsche Angabe zur PC-Sicherung, nach dem Zwangs-Aus davor noch „Taster“, aber kein Hinweis auf das harte Ausschalten. Wer danach sucht, prüft den falschen Abgang. B09 hat das nur als Hinweis an B20 vermerkt, ein Befund ist daraus nicht entstanden; S06-01 und die Gegenprüfung zu F04-02 nennen Fehleinträge derselben Meldung nur bei Lastsprüngen.",
+   "nachweis": "rechnungen/ZT5_ausschalten.txt (30, 36 und 42 V; SYS_BUS_P 12 µF, Eingang des 5-V-Wandlers 680 µF, C246 1000 µF): Zwischen FLT low und dem Reset des ESP32 liegen 69/34/23/17/14 ms bei 1/2/3/4/5 W am 5-V-Zweig, also mindestens eine 10-ms-Abfrage; bei 10 und 25 W sind es 6,9 und 2,7 ms. Die Annahme von 680 µF passt zum Prüfbericht von Mean Well (48 V, Volllast: gerechnet 19 bis 20 ms, typisch 18 ms, gemessen 21,8 ms). Die LED-Leiste zieht beim Herunterfahren (violett, 40 %, 60 LEDs) im Mittel rund 2 bis 3 W. rechnungen/ZT5_protokoll_nach_aus.txt (unveränderter pmu_core; belegt nur, welche Einträge in welcher Reihenfolge entstehen, nicht die Dauer der Versorgung): geordnetes Ausschalten 0x0504, 0x040C, 0x0506, danach 0x040A; Hauptfehler: nur 0x0407 und 0x040A; Schluss der Tasterleitung: 0x0504, 0x0407, 0x040A. Netzliste: U3.14 – PC_EFUSE_FAULT_N (R408 an V3V3) – R409 – U10.8. SLVSE94G S. 6 und 8: Unterspannung an UVLO (191 kΩ/10 kΩ, 22,55 V) setzt FLT nach 9 bis 16 µs; S. 9 und 27: ebenso Rückstrom nach 0,5 bis 0,8 ms. app.c Zeile 402 wertet nur den Pegel, events.c emit() schreibt jeden neuen Eintrag sofort. Gegenprobe der Abhilfe: In allen 84 gerechneten Fällen liegt der Systembus 50 ms nach dem Ansprechen unter 20 V, oder der ESP32 ist schon zurückgesetzt; kein Fehleintrag bliebe übrig. Widerlegungsversuch: lifecycle.c kehrt nach dem Lösen zwar zurück (Zeile 33), die Ereignisse werden aber davor in pmu_app_step() gesetzt; eine Sperre gibt es nicht.",
+   "empfehlung": "Firmware: Den Eintrag von 0x040A und 0x0402 ins Protokoll erst schreiben, wenn der Systembus 50 ms nach dem Ansprechen über rund 25 V liegt; Stopp, Sperre und Quittung bleiben unverändert und sofort. Eine Bedingung vor dem Ansprechen wäre falsch, weil ein echter Kurzschluss den Bus ebenfalls kurz einbrechen lässt. Zusätzlich ein eigenes Ereignis eintragen, wenn der Systembus bei gesetztem ESP_MAIN_HOLD und normaler Akkuspannung am INA228 für einige Millisekunden unter rund 25 V fällt: „Hauptschalter hat ohne Befehl geöffnet“; war BUTTON_INT_N davor mehrere Sekunden low, als Ursache den langen Tastendruck angeben. Das schließt auch die Lücke aus B07X-02, solange der 5-V-Zweig höchstens rund 5 W zieht. Die Fälle „geordnetes Ausschalten“, „Hauptfehler“ und „Zwangs-Aus“ mit auslaufender Versorgung in test_app.c aufnehmen.",
+   "auswirkung": "Das Protokoll nennt nach dem Ausschalten und nach einer Schutzabschaltung in der Regel eine falsche Ursache (FW-72), und ein wirkliches Auslösen der PC-Sicherung geht zwischen den Fehleinträgen unter. Außerdem fällt so beim Ausschalten ein zusätzlicher Schreibvorgang in die letzten 3 bis 70 ms der Versorgung; im Mittel löscht jeder 128. davon vorher einen Sektor, was typisch 45 bis 70 ms dauert und dann meist nicht mehr fertig wird. Damit kann der Protokollschaden aus T03-06, dort nur für harte Abschaltungen angenommen, auch beim normalen Ausschalten entstehen. Schutzfunktionen sind nicht betroffen.",
+   "klaerung": "Am Prüfstand (Stufe T3) geordnet ausschalten, dabei SYS_BUS_P, IO15 an R409 und V3V3 mit dem Oszilloskop aufzeichnen und danach das Protokoll über CAN lesen; mit dunklem und mit hellem LED-Streifen wiederholen.",
+   "quellen": [
+    "Netzliste A3: PC_EFUSE_FAULT_N, PC_UVLO, SYS_BUS_P",
+    "Texas Instruments, TPS2663, SLVSE94G (6/2024), S. 6, 8, 9 und 27",
+    "Mean Well, Prüfbericht DDR-30L-5, PDF-Seiten 3 und 5",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, lifecycle.c und events.c",
+    "contracts/hardware/pmu-events.yaml, 0x040A und 0x0402",
+    "ergebnisse/B09.json, Hinweis an B20; gegenpruefung/ZP5.json zu F04-02; zusatz/T03.json, T03-06"
+   ]
+  }
+ ],
+ "bemerkung": "Eigene Kosimulation: Weck-, Fehler- und Freigabelogik von Hand aus der Netzliste, dazu der unveränderte Firmwarekern (rechnungen/ZT5_kosim.c, .sh). Nachgeladene Unterlagen: datenblaetter/nachgeladen/ZT5/QUELLEN.txt. Hinweis zu B04-08 und B16X-01: Im TI-Modell SNOM787 wechselt U1 bei EN unter 0,7 V ohne Entprellzeit (0,0 µs) nach SHUTDOWN; das stützt den dortigen Verdacht, dass schon ein sehr kurzer Einbruch an MAIN_EN den Hauptschalter öffnet. Hinweis zu B04-03: Im selben Modell führt VS unter 2,1 V aus jedem Zustand nach POWEROFF mit freiem FLT, die Verriegelung geht also verloren. Das Modell ist nicht in allem verlässlich (der Übergang UV_state nach CP_LOW hat offenbar ein falsches Vorzeichen) und ersetzt keine Messung. Eine Forumsantwort von TI zum Schwesterbaustein LM74912 war nicht abrufbar (Zugriff verweigert) und ist nicht verwendet.",
+ "dateien": [
+  "rechnungen/ZT5_j22.py",
+  "rechnungen/ZT5_j22.txt",
+  "rechnungen/ZT5_sim/j22_ergebnis.txt",
+  "rechnungen/ZT5_abhilfen.py",
+  "rechnungen/ZT5_abhilfen.txt",
+  "rechnungen/ZT5_fw_ntc.c",
+  "rechnungen/ZT5_fw_ntc.txt",
+  "rechnungen/ZT5_kosim.c",
+  "rechnungen/ZT5_kosim.sh",
+  "rechnungen/ZT5_n24.txt",
+  "rechnungen/ZT5_belag.py",
+  "rechnungen/ZT5_belag.txt",
+  "rechnungen/ZT5_leck_sim.sh",
+  "rechnungen/ZT5_leck_sim.txt",
+  "rechnungen/ZT5_rueckspeisung.py",
+  "rechnungen/ZT5_rueckspeisung.txt",
+  "rechnungen/ZT5_vias.py",
+  "rechnungen/ZT5_vias_stop.txt",
+  "rechnungen/ZT5_vias_wecken.txt",
+  "rechnungen/ZT5_vias_v3.txt",
+  "rechnungen/ZT5_vias_gnd.txt",
+  "rechnungen/ZT5_vias_abgleich.txt",
+  "rechnungen/ZT5_wege.py",
+  "rechnungen/ZT5_wege.txt",
+  "rechnungen/ZT5_flt_modell.py",
+  "rechnungen/ZT5_flt_modell.txt",
+  "rechnungen/ZT5_ausschalten.py",
+  "rechnungen/ZT5_ausschalten.txt",
+  "rechnungen/ZT5_protokoll_nach_aus.txt",
+  "notizen/ZT5.md",
+  "datenblaetter/nachgeladen/ZT5/QUELLEN.txt"
+ ]
+}

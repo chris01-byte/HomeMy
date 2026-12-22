@@ -1,0 +1,307 @@
+{
+ "luecken": [
+  {
+   "nr": 1,
+   "gewicht": "hoch",
+   "was": "Die Fehlerartenlisten F01 bis F07 (10 432 Zeilen) und die 330 Aussagen „unauffällig“ der zweiten und dritten Runde hat niemand ein zweites Mal geprüft. Gegengeprüft wurden nur die daraus gemeldeten Befunde, also keine der 7 428 Zeilen, die als sicher (S) eingestuft sind. U01 bis U09, T09 und ZT1 bis ZT8 holen das nicht nach.",
+   "warum_wichtig": "Ein Fehler, der irrtümlich als „sicher“ oder „wird erkannt“ eingestuft ist, taucht in keinem Befund und in keiner Gegenprüfung auf. Der Bericht würde trotzdem sagen, alle Einzelfehler seien untersucht. T01 hat die Klasse jedes Einzelanschlusses schon aus diesen Listen übernommen.",
+   "beleg": "rechnungen/LUECKEN1_statistik.txt: 144 Fälle (Bauteil, Fehler, Zustand) stehen in zwei Listen; in 43 davon (30 %) ist die Klasse verschieden, in 24 steht S gegen V oder G. Teils liegt das am Maßstab (ESD-Dioden, Telemetrie), teils an der Sache: Bei R405 kurz bleibt laut F03 „bereit“ stehen, obwohl Chopper und 46-V-Stufe tot sind (V und G), laut F07 folgen CHOP_NOT_READY und ein Stopp (E). J12 kurz ergibt 1,8 bis 2,4 kA (F03) oder rund 0,6 kA (F07). Der Schluss der Tasterleitung im Betrieb ist in F05 S, in F07 E und wurde in der Gegenprüfung zu N24-01 (M). Zum Gate-Drain-Schluss an Q7 nennt F02 als Erkennung „Firmware FW-65: MOTION_SWITCH_DEFECT 5 s nach dem nächsten Stopp“; N22-01 zeigt, dass diese Prüfung ab rund 0,3 A Last trotz des Fehlers besteht. In der ersten Runde hielten 15 von 111 Stichproben auf Positivaussagen nicht (13,5 %); GEGENPRUEFUNG_RUNDE2.md Nr. 5 hat die Stichproben danach abgeschafft. Beispiele für widersprüchliche Positivaussagen: S01 „Kontaktprellen bis 100 µs stört nicht“ gegen B08-06 und T08-01 (Auslösung ab 65 bis 70 µs); S04 „der Systembus wird dabei nicht negativ“ (kleinste Kurzschlussinduktivität dort 50 nH) gegen B16-06 (bei 20 nH bis −6,5 V). Die Fehlerkataloge sind ungleich: Teilschlüsse von Kondensatoren fehlen in F03 (0 von 14) und F05 (0 von 26), in F04 (13 von 15) und F06 (24 von 24) sind sie enthalten; Wackelkontakte sind laut nicht_geprueft von F03, F06 und T02 nicht gerechnet.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W01.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W01-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W01_*. Aufgabe: Zweitbewertung der Fehlerartenlisten A/rechnungen/F01_fmea.csv bis F07_fmea.csv. (1) Lege vor dem Öffnen der Listen den Maßstab S/E/V/G schriftlich fest, auch für Grenzfälle: ESD-Dioden, reine Telemetrie, Fehler mit Meldung, fallende Arme. (2) Ziehe mit festem Startwert eine geschichtete Stichprobe von 300 S- und 100 E-Zeilen (je Liste, Schwerpunkt Schutz-, Stopp-, Mess- und Versorgungspfade in den Zuständen „freigegeben“ und „Rückspeisung“), blende Klasse, Wirkung und „erkannt durch“ aus und bewerte jede Zeile selbst aus Netzliste, Datenblatt und unverändertem Firmware-Kern; vergleiche erst danach. Bei E-Zeilen ist vor allem zu zeigen, dass die genannte Erkennung wirklich kommt. (3) Entscheide alle 43 widersprüchlichen Paare aus A/rechnungen/LUECKEN1_statistik.txt an den Primärdaten. (4) Schließe Kataloglücken in allen sieben Listen: Teilschluss von 100 Ω bis 100 kΩ und Leckstrom für jeden Kondensator, Unterbrechungen von 10 µs, 1 ms, 20 ms und 100 ms für jeden Stecker, jede Mess-, Stopp-, Reset- und Fehlerleitung; bei schwellen- und zeitbestimmenden Teilen den Einzelfehler zusammen mit der ungünstigen Toleranz der übrigen Teile. (5) Prüfe 60 zufällig gezogene Aussagen aus den Feldern unauffaellig in A/zusatz/*.json, dazu zwei Widersprüche: S01 „Kontaktprellen bis 100 µs stört nicht“ gegen B08-06 und T08-01 (Auslösung ab 65 bis 70 µs); S04 „der Systembus wird dabei nicht negativ“ gegen B16-06 (bei 20 nH bis −6,5 V). (6) Gib die Fehlerquote mit 95-%-Vertrauensbereich je Liste an. Liegt sie bei S-Zeilen über 5 %, bewerte alle S-Zeilen der betroffenen Liste in den Zuständen „freigegeben“ und „Rückspeisung“ neu. Tabelle A/rechnungen/W01_zweitbewertung.csv (Liste, Zeile, alte Klasse, neue Klasse, Grund, Nachweis)."
+  },
+  {
+   "nr": 2,
+   "gewicht": "hoch",
+   "was": "Für die Größen außerhalb der Platine gibt es keinen gemeinsamen Satz von Randbedingungen. Jeder Prüfer hat Akkuschleife, Wandlereingänge und Buskapazität selbst angenommen, und niemand hat bestimmt, ab welchem Wert eine Aussage kippt. Die Aufträge U01, U02 und ZT1 geben keine Werte vor, sondern lassen wieder jeden eine eigene Spanne begründen.",
+   "warum_wichtig": "Auf diesen Annahmen stehen drei H-Einträge (T04-01, B05-01, B06-01) und 13 Einträge der Schwere M im Leistungsteil. Schon heute führen verschiedene Annahmen zu Aussagen, die sich widersprechen und im Bericht nebeneinander stünden. Mit Kipppunkten könnte der Projektinhaber mehrere Fragen vor der Bestellung durch einfache Messungen entscheiden; PC- und Lift-Wandler sind laut externer Stückliste vorhanden.",
+   "beleg": "rechnungen/LUECKEN1_randbedingungen.csv (23 Prüfer): typischer Widerstand der Akkuschleife 25 mΩ (B08), 40 (B03a, B13), 45 (B16), 60 (B04, B05, S06, T07), 80 (B03c, B11, F01, F02, F07) und 120 mΩ (T08); Induktivität 0,4 bis 5 µH; Eingangskapazität des PC-Wandlers 10 bis 2200 µF oder gar nicht angesetzt. Folgen: B05 rechnete ohne die Kapazität des PC-Wandlers −14 bis −18,5 V am SRC-Pin von U2 und 68 V an Q7, die Gegenprüfung mit ihr typisch bis −38 V, ungünstig −78 V und 106 V (Urteil zu B05-06). Zum Not-Halt aus rund 60 A sagt S01 „eFuses lösen dabei nicht aus“, B16X-02 rechnet 6 bis 7 µs über der Schwelle (nötig sind 8,5 µs, also kein Ansprechen), T04-02 findet bei 60 A ein Ansprechen in 21 % der Stopps. T04-01 tritt laut eigenem Text bei 0,8 µH, bei 90 mΩ und bei 42 V Akkuspannung nicht ein (11 von 23 Einzelfällen unter −1 V, 12 nicht). B09_anlauf.py enthielt eine fest eingebaute Neustartpause von 50 ms, ohne die das Ergebnis umschlägt (Urteil zu B09-02).",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W02.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W02-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W02_*. Aufgabe: ein verbindliches Randbedingungsblatt und die Kipppunkte. (1) Lege für jede Größe außerhalb der Platine kleinsten, wahrscheinlichen und größten Wert mit Begründung fest: Akkuschleife getrennt für Mikrosekunden (Wechselstromwiderstand der 10s7p-18650-Zellen, BMS, Sicherung, 2 × 0,6 m Kabel, Induktivität) und für Sekunden (Gleichstromwiderstand, Kälte, Alter); Eingangskapazität, ESR, Drossel und Einschaltschwelle von PC-, 5-V- und Lift-Wandler; Kapazität und Leitungen je Antrieb; Kabellängen; Lufttemperatur. Ausgangspunkt ist A/rechnungen/LUECKEN1_randbedingungen.csv. Ergebnis: A/stand/randbedingungen.json und eine lesbare Tabelle. (2) Rechne mit genau diesem Satz und einem einzigen Rechengerüst alle davon abhängigen Aussagen neu, mindestens T04-01, T04-02, B05-01 mit B06-01, B05-06 mit B16-01, B16-06 mit B03X-01, B04-01, B04-02, B04-03, B05-05 mit B06-04, B06-02, B09-01, B09-02, B16X-02, S06-01. (3) Gib je Aussage an, bei welchem Wert welcher Größe sie kippt, welche zwei Größen das Ergebnis beherrschen und welche Schwere auf beiden Seiten gilt. (4) Löse zwei Widersprüche mit Grund auf: die Spannung am SRC-Pin von U2 beim Klemmenkurzschluss (B05-06 gegen das Urteil in A/gegenpruefung/B05.json) und das Ansprechen der eFuse-Überspannungsabschaltung beim Stopp (S01 nie, B16X-02 bei 61 A nicht, T04-02 in 21 % der Stopps aus 60 A). (5) Schreibe für jede beherrschende Größe eine Messvorschrift, die eine technisch versierte Einzelperson vor der Bestellung sicher ausführen kann (Gerät, Aufbau, Energiegrenze, Rechenweg), mit der Entscheidung: Messwert unter x bedeutet Befund entfällt, über y bedeutet Abhilfe nötig. Tabelle A/rechnungen/W02_kipppunkte.csv."
+  },
+  {
+   "nr": 3,
+   "gewicht": "hoch",
+   "was": "Kein Rechenmodell der Schaltvorgänge ist an einem gemessenen Vorgang geprüft. U1, U2, die MOSFETs und die Schutzdioden sind aus typischen Datenblattwerten nachgebaut; ein Herstellermodell hat keine dieser Rechnungen benutzt. Die Aufträge U01, U02 und ZT1 verlangen keinen Abgleich.",
+   "warum_wichtig": "Alle Befunde zu Spannungsspitzen unter einigen Mikrosekunden hängen an diesen Modellen, darunter T04-01 (H), B16-01, B05-06, B16-06, B04-02, B04-03 und B09-01. Stimmen Verzug oder Flankensteilheit nicht, sind alle zusammen zu streng oder zu milde. Dabei liegen gemessene Oszillogramme mit lesbaren Maßstäben in den vorhandenen TI-Unterlagen.",
+   "beleg": "ergebnisse/B05.json, bemerkung: TI-Modell verschlüsselt, kein Nexperia-Modell; S06 und T07, nicht_geprueft: PSpice-Modelle von TI nicht benutzt. S01 verglich sein Modell in 20 Punkten mit Handrechnungen, nicht mit Messungen. Die Gegenprüfer von B16 haben ihr MOSFET-Modell nur gegen Gate-Ladung und Verzugszeit des Datenblatts geprüft. Der einzige Abgleich mit einer Messkurve (B09X an Bild 8-4 des TPS2663) hat das Ergebnis stark verschoben: zulässige Startlast 6,3/4,4/3,0 W statt 3,0/2,5/2,1 W (B09X-03). Eine Suche in ergebnisse, gegenpruefung, zusatz, notizen und rechnungen findet bis zum Stand dieser Kritik keinen Abgleich eines Modells mit SLUSEE5E Bild 9-4, 9-5, 9-9 oder 9-13, SLUUCO3 Bild 5-4 oder 5-5, SNOSDF6 Bild 8-5, 8-6 oder 8-13, SLUUCW6 Bild 2-7 oder SLVSE94G Bild 8-11 oder 8-16. Bild 9-13 zeigt zum Beispiel den Kurzschluss am TPS48110 mit 1 µs, 20 A und 30 V je Teilung. Neu ist seit heute: ZT5 hat das unverschlüsselte TI-Modell des LM74930 geladen (SNOM787, datenblaetter/nachgeladen/ZT5), aber nur für die Frage nach FLT gelesen. Es ersetzt den Abgleich nicht: Den Abschaltweg am DGATE bildet es mit 1 kΩ nach, mit 10 nF also rund 24 µs statt höchstens 0,95 µs nach Datenblatt (rechnungen/LUECKEN1_ti_modell.txt). Das Modell des TPS2663 (SLVMD03) ist verschlüsselt.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W03.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W03-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W03_*. Aufgabe: Modelle an Messkurven des Herstellers eichen. (1) Stelle mit den vorhandenen Modellen (B04_*, B16_*, B16X_*, T04_spice, S06_*, soweit fertig ZT1*) die Messaufbauten von TI nach, mit Beschaltung und Stückliste der Evaluationsplatinen: TPS48110 Einschalten, Ausschalten, Überstrom, Kurzschluss (SLUSEE5E Bild 9-4, 9-5, 9-9, 9-13; SLUUCO3 Bild 5-4 bis 5-8), LM74930 Unterbrechung des Eingangs, Rückstrom, negativer Impuls, Anlauf auf Kurzschluss, Kurzschluss im Betrieb (SNOSDF6 Bild 8-5, 8-6, 8-12, 8-13 und 6-16 bis 6-19; SLUUCW6 Bild 2-7), TPS2663 Kurzschluss an Ein- und Ausgang (SLVSE94G Bild 8-10, 8-11, 8-16, 8-17). Die Bilder mit mindestens 200 dpi rendern und mit ihren Maßstäben ablesen. Für Zustände, Schwellen und Reihenfolge des LM74930 zusätzlich das TI-Modell A/datenblaetter/nachgeladen/ZT5/snom787_neu/aus/lm74930_a.lib heranziehen (Klartext; Grenzen in A/rechnungen/LUECKEN1_ti_modell.txt); prüfe auch, ob es weitere unverschlüsselte Modelle gibt, vor allem für die MOSFETs und die Schutzdioden. (2) Vergleiche Verzug, Stromspitze, Flanke, Unterschwinger und Verhalten danach. Passe nur Größen an, die das Datenblatt offenlässt oder nur typisch nennt; was übrig bleibt, ist die Modellunsicherheit. (3) Rechne mit den geeichten Modellen und dieser Unsicherheit T04-01, T04-02, B05-06, B16-01, B16-06, B03X-01, B04-02, B04-03, B09-01 und S06-01 neu. (4) Urteil je Befund: bleibt, verschiebt sich (neue Zahl), oder rechnerisch nicht entscheidbar. Tabelle A/rechnungen/W03_eichung.csv (Bild, Größe, gemessen, Modell vorher, Modell nachher, betroffene Befunde)."
+  },
+  {
+   "nr": 4,
+   "gewicht": "hoch",
+   "was": "Die Antriebe sind nirgends mit ihren wirklichen Kennlinien gerechnet. Es gibt kein Lastprofil für den normalen Betrieb, die vorausgesetzte Begrenzung auf 45 A Akkustrom hat niemand hinterfragt, die Rückspeisung von höchstens 8,6 A ist eine ungeprüfte Vorgabe, und der pulsierende Eingangsstrom der Umrichter fehlt ganz. U02 verlangt Rückspeisung „bis Hardware-Grenze“, nennt aber weder die Stromhöhe noch ein Lastprofil; U05 rechnet den Rippelstrom der Elkos, ohne die Umrichter zu nennen; ZT1 fragt nach dem bestimmungsgemäßen Strom, verweist dafür aber nicht auf die Handbücher der Antriebe.",
+   "warum_wichtig": "Davon hängt ab, wie oft 45 A beim Stopp überhaupt vorkommen (Schwere von T04-01 und T04-02), ob Überstrom- und Unterspannungsstufen im normalen Betrieb auslösen und die Arme fallen lassen, und ob Chopper und Bank reichen. Die Antwort kann in beide Richtungen ausfallen: Bei langsamen Bewegungen speisen die Gelenke kaum zurück, an ihrer Kennliniengrenze reichen rechnerisch zwei bis sieben gleichzeitig bremsende RS02 (je nach Wicklungswiderstand) für mehr als 8,6 A.",
+   "beleg": "Der Entwurf setzt voraus, dass ein „global motion power/torque coordinator“ den Akkustrom im normalen Betrieb bei höchstens 45 A hält (ASTRA_PCB_HANDOFF.md, Zeile 104). Seine eigenen Planwerte (Zeilen 95 und 96: 8 × 170 W und 4 × 160 bis 190 W) ergeben zusammen 2,0 bis 2,1 kW, also 56 bis 59 A bei 36 V; der Strom-Stopp liegt bei 50 A, das Motion-Gate trennt ab 57 A. Weder diese Summe noch der Koordinator kommt in einem Ergebnis vor. S01: Antriebe als eingeprägter Strom; B06, fragen: „Keine Messwerte vorhanden; Spitzen über 57 A dauern höchstens 0,11 s“; F01, fragen: 15 bis 25 A im Mittel angenommen; T07, nicht_geprueft: wirkliche Leistungsaufnahme unbekannt. Die Handbücher RS02 und RS00 liegen seit der zweiten Runde vor (datenblaetter/nachgeladen/F07), ihre Drehmoment-Drehzahl-Kurven hat aber niemand ausgewertet. Überschlag in rechnungen/LUECKEN1_antriebe.txt: Kennliniensumme der zwölf Gelenke rund 3 kW, also rund 80 A bei 36 V; bei 2 rad/s und 6 Nm je Gelenk nur rund 11 A für alle zwölf. S05-03 wurde mit N bestätigt, weil oberhalb von 10,5 A die 46-V-Stufe trenne; nach B16-09 trennt das Öffnen des Motion-Schalters die Rückspeisung aber nicht, weil sie auf der Motorseite entsteht. Ohne Bank nimmt D60 in S01 bei 8,6 A 241 J auf (S01_ablaeufe.csv), nach B16-09 hält sie nur rund 9 ms. Umrichter-Rippel: Er kommt in keinem Ergebnis als Stromquelle am Bus vor; grob geschätzt 0,6 bis 1,2 A je Elko zusätzlich zu 2,6 A bei zulässigen 2,8 A (B10.3). Falsche Typen: B08, B10, B12, B20, F02 und T04 rechnen mit RS03 oder RS04 (40 mA Ruhestrom, zulässige Werte), eingebaut werden acht RS02 und vier RS00 (höchstens 18 mA, ASTRA_PCB_HANDOFF.md).",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W04.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W04-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W04_*. Aufgabe: Lastmodell der wirklichen Antriebe und seine Folgen. Quellen: A/datenblaetter/nachgeladen/F07/rs02.pdf und rs00.pdf, Handbücher ESS23 und ESS17 in A/datenblaetter/mechanik_extern, P/…/ASTRA_PCB_HANDOFF.md Abschnitt 4, Kapazitäten aus ENTSCHEIDUNGEN.md E2a, Überschlag A/rechnungen/LUECKEN1_antriebe.py. (1) Stelle zuerst die Planwerte aus ASTRA_PCB_HANDOFF.md, Zeilen 95 bis 104, den Stromstufen gegenüber: Was geschieht, wenn es die dort vorausgesetzte Begrenzung auf 45 A nicht gibt? Dann Gleichstrom je Antrieb über Drehmoment und Drehzahl mit Kupferverlusten (Strangwiderstand 0,15 bis 0,55 Ω als Spanne). (2) Drei Zeitverläufe des Bus- und Akkustroms: ruhiges Arbeiten, zügige Bewegung beider Arme mit Fahren und Heben, größtmöglich nach Kennlinie. Gib Mittelwert, 1-s- und 0,1-s-Spitzen an und wie oft 45, 50, 57 und 86 A sowie 31,0 V erreicht werden, jeweils mit vollem und fast leerem Akku. (3) Rückspeisung derselben Bewegungen, dazu fallende Arme und Schieben von Hand; Vergleich mit 8,6 A und 10,5 A. (4) Folgen bei 8,6, 15 und 30 A mit und ohne Bank: Busspannung bis zum Ende der Bewegungsenergie, Zerstörung und Verhalten von D60, Grenzen der Antriebe (ESS23 50 V, RobStride 60 V). (5) Eingangsrippel der Umrichter: Strom in C312 und C313, Eigenfrequenzen der Kabel mit den Kondensatoren, Wirkung auf Strommessung und Lebensdauer. (6) Bewerte danach neu: Eintritt von T04-01, T04-02 und B06X-01, dazu B14-02, B06-02, B10-03, B16-09, S05-03; rechne die mit RS03 oder RS04 ermittelten Zahlen in B08, B10, B12, B20, F02 und T04 nach. (7) Liste, welche Angaben der Projektinhaber liefern muss (Massen, Geschwindigkeiten, Hubhöhe) und welche eine einfache Messung ersetzt."
+  },
+  {
+   "nr": 5,
+   "gewicht": "hoch",
+   "was": "Mehrere wichtige Befunde und Entwarnungen beruhen auf Verhalten von Bausteinen, das kein Hersteller zusichert. 50 Einträge nennen im Feld klaerung eine Messung oder eine Rückfrage, aber kein Auftrag sammelt sie, bewertet sie oder macht daraus einen Versuchsplan.",
+   "warum_wichtig": "Diese Fragen lassen sich nicht wegrechnen; ohne Antwort bleiben T04-01, B04-03, B04-08, N22-02, S06-01 und B16-11 dauerhaft „wahrscheinlich“ oder „verdacht“. Viele ließen sich vor der Bestellung an käuflichen Evaluationsplatinen klären, ohne die eigene Platine. Das würde entscheiden, ob vor der Bestellung ein Layoutschritt nötig ist.",
+   "beleg": "rechnungen/LUECKEN1_ic_verhalten.csv: 18 nicht zugesicherte Eigenschaften mit den daran hängenden Einträgen und der Stelle, an der die Prüfung sie selbst als offen nennt, zum Beispiel Verhalten des LM74930 bei VS unter der Rücksetzschwelle und unter −1 V für unter 1 µs, Entprellzeit an EN, Rückstromerkennung bei wenigen Millivolt (zugesichert 0,5/0,95 µs nur für +30 auf −100 mV und 10 nF, SNOSDF6 S. 8), PD des TPS48110 ohne Bootstrap-Spannung, Rückstrom und Fallzeit des TPS26631, Haltespannung der PTVS1. Dass sich die Suche lohnt, zeigt ZT5: Das TI-Modell SNOM787 beantwortet drei der 18 Fragen wenigstens teilweise. Im Modell verliert U1 bei VS unter 2,1 V und bei EN unter 0,7 V ohne Entprellzeit den Fehlerzustand und schaltet später von selbst wieder ein. Ein Modell ist keine Zusicherung, stützt aber B04-03, B04-08 und B16X-01; bisher steht das nur in der Bemerkung von ZT5. stand/eintraege.json: 50 Einträge mit klaerung, rund 40 davon nennen eine Messung, rund 15 eine Rückfrage beim Hersteller. Keiner der Aufträge zur Endredaktion verlangt eine Liste der Herstellerfragen oder einen Versuchsplan. Handbücher der Evaluationsplatinen liegen vor (SLUUCW6 LM74930Q1EVM, SLUUCO3 TPS48110Q1EVM, SLVUBI8A TPS26630-33EVM).",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W05.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W05-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W05_*. Aufgabe: offene Bausteinfragen entscheidungsreif machen. (1) Ergänze A/rechnungen/LUECKEN1_ic_verhalten.csv aus allen Feldern klaerung, nicht_geprueft und bemerkung in A/ergebnisse, A/gegenpruefung und A/zusatz, bis nichts mehr fehlt. (2) Je Eigenschaft: günstigste und ungünstigste denkbare Antwort, welche Befunde dadurch entfallen oder schwerer werden, ob die Abhilfe davon abhängt. (3) Suche die Antwort in öffentlichen Herstellerquellen: Datenblätter verwandter Bausteine (LM74800, LM74810, LM74900, LM74910, TPS4810, TPS1211), unverschlüsselte Simulationsmodelle (für LM74930 liegt SNOM787 vor, Nutzen und Grenze in A/rechnungen/LUECKEN1_ti_modell.txt), Anwendungsberichte, ohne Anmeldung lesbare Antworten von TI im eigenen Forum; jede Fundstelle mit Seite oder Link und dem Vorbehalt, ob sie für diesen Typ gilt. (4) Für den Rest: fertige Fragen auf Englisch an TI, Analog Devices, Bourns und Espressif, ohne jede Projektangabe. (5) Versuchsplan mit LM74930Q1EVM, TPS48110Q1EVM und TPS26630-33EVM (dort TPS26631 einsetzen) und einem Muster der PTVS1, ausführbar vor der Bestellung: Aufbau, Änderungen an der Evaluationsplatine, Energiegrenze, Messpunkte, erwartete Werte beider Antworten, Entscheidungsregel, Gefahren. (6) Rangfolge: Welche drei bis fünf Versuche entscheiden, ob vor der Bestellung am Layout oder nur an der Bestückung etwas zu ändern ist? Lesbare Fassung A/rechnungen/W05_versuchsplan.md als Anlage für den Bericht."
+  },
+  {
+   "nr": 6,
+   "gewicht": "mittel",
+   "was": "Viele Bestätigungen sind nur beim Rechenweg unabhängig. Finder und Gegenprüfer haben dieselben Eingangswerte, dieselbe Kurve oder dasselbe fremde Modell benutzt, ohne dass das im Ergebnis steht.",
+   "warum_wichtig": "Im Bericht heißt „sicher“ dann mehr, als es bedeutet. Ein falscher gemeinsamer Eingangswert würde alle Bestätigungen zugleich entwerten, ausgerechnet bei den H-Befunden.",
+   "beleg": "B05-01 und Urteil: beide 42 V, 60 mΩ, 0,3 V Schwellenunterschied, 65 °C und dieselben drei Kurven des PSMN1R4-100ASE (Bild 3, 5 und 10); 5,4 und 3,5 J gegen 5,4 und 3,4 J, Ausnutzung 1,23 gegen 1,22, 237 gegen 235 °C. B06-01 und Urteil: 173/207/247 °C in beiden. S06, T04 und ZP2 benutzen dieselben Kurven. Temperaturen übernehmen B03a, B03c, B04, B05, B12, S03, S05 und S06 aus dem Wärmemodell des Entwurfs; dieses hat laut B14-06 einen Rasterfehler, und alle Wärmemodelle nehmen als Nennfall 40 °C und 5 W/(m²·K). Normwerte: B15 „aus Fachkenntnis“, die Gegenprüfung aus einem Fachartikel, NEU2 „Nach meiner Kenntnis“; die Norm selbst lag niemandem vor. F07 übernahm das Modell der Gegenprüfung B07; darin war eine Zeit um den Faktor 1000 falsch (0,125 statt 125 ms), was erst F07 bemerkte (notizen/F07.md, Zeile 77; laut F07 ohne Folge für deren Ergebnis). L02 übernahm Kondensatorwerte aus B03c, T08 die Störfestigkeit aus B16 und S04.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W06.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W06-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W06_*. Aufgabe: Unabhängigkeit der Bestätigungen feststellen und wo nötig herstellen. (1) Stelle für alle Einträge der Schwere H und alle M-Einträge im Leistungs-, Stopp- und Abschaltpfad eine Tabelle auf: tragende Eingangswerte, Quelle, Modell bei Finder und Gegenprüfer. Stufe ein: nur Rechenweg unabhängig, Quelle unabhängig, Methode unabhängig. (2) Leite jede H-Aussage und die zehn wichtigsten M-Aussagen, die nur im Rechenweg unabhängig bestätigt sind, auf einem anderen Weg her. Beispiel B05-01 und B06-01: Verlustenergie aus Gate-Ladung und Energieerhaltung statt aus der Übertragungskennlinie, dazu Schranken aus der 125-°C-Kurve und den Grenzen der Schwellenspannung; Ergebnis als Spanne, die ohne die Annahme zum Schwellenunterschied auskommt. (3) Prüfe die Wärme mit einem anderen Verfahren (Energiebilanz der ganzen Platine mit freier Konvektion und Strahlung nach Lehrbuch, dazu eine Einbaulage mit weiteren Wärmequellen im Gehäuse) und gib an, welche Befunde bei 3, 5, 8 und 12 W/(m²·K) und 40 bis 60 °C Luft bestehen. (4) Belege jede Normzahl mit zwei unabhängigen, öffentlich lesbaren Quellen oder kennzeichne sie als unbelegt. (5) Liste der Aussagen, die im Bericht nicht „sicher“ heißen dürfen, und der höchstens zehn Aussagen, die beim Abgleich die Fachperson von Hand nachprüfen soll. Tabelle A/rechnungen/W06_unabhaengigkeit.csv."
+  },
+  {
+   "nr": 7,
+   "gewicht": "mittel",
+   "was": "Schwellen und Zeiten werden als min/typ/max angegeben, ohne zu sagen, welche Grenzen der Hersteller wirklich zusichert. Der Auftrag U07 verlangt zwar Rechenweg und Quelle, aber nicht die Angabe, ob ein Wert zugesichert, nur typisch oder angenommen ist, ob die Prüfbedingung des Herstellers zum Betriebsfall passt und welche Verteilung hinter den 100 000 Ziehungen steht.",
+   "warum_wichtig": "Der Bericht soll „eine einzige, richtige Tabelle“ enthalten. Stehen darin angenommene Grenzen neben zugesicherten, hält der Leser die Staffelung der Schutzstufen für nachgewiesen, auch wo sie es nicht ist.",
+   "beleg": "auftrag/zusatz_U07.md Nr. 1. LM74930 (SNOSDF6 S. 6 bis 8): Tabellenkopf VS = 12 V, die Platine arbeitet mit 28 bis 42 V; Messverstärker für 6 bis 30 mV angegeben, die Überstromschwelle liegt bei 40 mV; Kurzschlussschwelle mit Widerstand an ISCP nur typisch (31 mV bei 1 kΩ); Senkenstrom an DGATE nur typisch (2,67 A). TPS4811-Q1 (SLUSEE5E S. 8 bis 10): Senkenstrom von PD und die Abschaltzeit bei VS-Einbruch (54 µs) nur typisch. PTVS1: Klemmspannung nur typisch. ESP32-S3: Pegel nur bei 25 °C (S04, nicht_geprueft). B04 und B06 setzen die Toleranz des Überstromzweigs ersatzweise wie beim Ausgang IMON an; die Spanne 60 bis 101 A steht danach in B04, F01, S05 und T07 wie ein Datenblattwert. Prüfpunkt B04.7 ist „bestanden“, obwohl die Gegenprüfung für OUT gegen VS −66 V bei erlaubten −65 V findet und die Klemmspannung nur typisch bekannt ist.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W07.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W07-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W07_*. Aufgabe: Beweiskraft der Schwellentabelle (nach Abschluss von U07 beginnen). (1) Ergänze A/rechnungen/U07_schwellen.csv um je eine Spalte für jeden tragenden Eingangswert: zugesichert im Betriebsfall, zugesichert unter anderer Bedingung (welche), nur typisch, aus Kurve gelesen, angenommen; dazu Seite. (2) Rechne jedes Band zweimal: einmal nur mit zugesicherten Grenzen, einmal mit begründeten Zuschlägen für alles, was nur typisch ist (nenne die Zuschläge, sonst Faktor 0,5 bis 2). Lege für die Streuungsrechnung die Verteilungen offen und zeige, wie sich die Ergebnisse mit Gleichverteilung und mit Normalverteilung unterscheiden. (3) Prüfe besonders U1 bei 28 bis 42 V Gleichtakt und 40 mV, U2 beim Einbruch von VS, D1, D2 und D60 bei ihrem wirklichen Strom, C6 und C401 mit Leckstrom und Kleinsignalkapazität, U10 bei 60 °C. (4) Markiere jede Stufe, deren Reihenfolge oder Abstand zur Bauteilgrenze nur mit nicht zugesicherten Werten hält. (5) Gehe die 30 Prüfpunkte durch, die in A/ergebnisse „bestanden“ heißen, und schreibe je Punkt einen Satz, ob das Urteil auf zugesicherten Werten, auf Annahmen oder auf einer fehlenden Unterlage beruht; die Liste ist Vorlage für den Auftrag pruefpunkte_abschluss.md. (6) Lesbare Fassung mit einer Spalte „belegt durch“ für den Bericht. Befund nur, wo sich eine Reihenfolge oder ein Urteil ändert."
+  },
+  {
+   "nr": 8,
+   "gewicht": "mittel",
+   "was": "Störfestigkeit gegen äußere und dauernde Störungen hat niemand untersucht. Bereich B16 heißt „Transienten, EMV, ESD“, gerechnet wurden aber nur Entladungen auf die Stecker und die Einkopplung eigener Schaltvorgänge.",
+   "warum_wichtig": "Die Stopp- und Rücksetzleitungen reagieren sehr schnell und ungefiltert. Eine Störung lässt dann nicht nur Messwerte zappeln, sondern schaltet die Antriebe oder den ganzen Roboter ab, und die Arme fallen. In einer Wohnung sind Entladungen am Gehäuse und Schaltstörungen anderer Geräte alltäglich.",
+   "beleg": "In ergebnisse, gegenpruefung und zusatz kommen Burst, Einstrahlung, eingestrahlt, leitungsgeführt und die Prüfnormen IEC 61000-4-3, -4-4 und -4-6 kein einziges Mal vor, in notizen nur in zwei Datenblattauszügen (TPS2663, TCAN1042). T05, nicht_geprueft: Störfestigkeit und Entladungen; T08 übernahm sie aus B16 und S04. Bekannt ist die Empfindlichkeit: SW_RESET_N 332 mm und ESP_CHIP_EN 285 mm ohne Kondensator, 124 bis 161 pC und wenige Nanosekunden genügen (Urteil zu B16-04), MAIN_EN 130 mm an 50 kΩ (B04-08, B16X-01), Not-Halt-Schleife ab 65 bis 70 µs (B08-06, T08-01), eine Abtastung an BUTTON_INT_N (T08-03). Überschlag in rechnungen/LUECKEN1_antriebe.txt: Eine Entladung mit 30 A in 10 cm Abstand induziert in SW_RESET_N rund 4 V für knapp 1 ns, bei einer Schwelle von 0,95 bis 1,29 V. U03 fragt nach dem Störabstand, nennt aber keine Störquelle.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W08.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W08-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W08_*. Aufgabe: Störfestigkeit der Stopp-, Rücksetz-, Fehler- und Messleitungen. (1) Störquellen mit Zahlen: Entladung 4 und 8 kV direkt auf Kabelschirm, Gehäuse und Bedienteile und indirekt in 10 cm Abstand; schnelle Schaltstörungen ±0,5 und ±1 kV, eingekoppelt über die Kabel an J3 bis J12 und J16 bis J24; hochfrequente Gleichtaktspannung 1 und 3 V von 0,15 bis 80 MHz auf denselben Kabeln; Feld 3 V/m; Umrichter der Antriebe (20 bis 40 kHz und Oberwellen) auf Bus, Armkabel und Schirm; Chopperflanken auf dem Bankkabel. (2) Empfänger: Not-Halt-Schleife J22 bis U29, Taster J20, SW_RESET_N, ESP_CHIP_EN, MAIN_EN, MOTION_FLT_N, MOTION_TEMP_FLT_N, CHOP_FAULT_N, BUTTON_INT_N, MAIN_FAULT_ESP_N, I²C, Analogeingänge, CAN. Länge, Lage, Schleifenfläche, Quellwiderstand, Kapazität und Ansprechzeit aus Platine und Netzliste; vorhandene Koppeldaten in A/rechnungen/S04_kopplung* und B16X_scan* darfst du nach eigener Nachrechnung an zwei Beispielen benutzen. (3) Je Paar: eingekoppelte Ladung oder Spannung gegen die nötige, mit Spanne; Folge am Roboter (nichts, Meldung, Antriebe aus, Hauptschalter aus, Sperre bis Tastendruck). (4) Reichen die schon empfohlenen Kondensatoren und Filter, auch gegen wiederholte Impulse, und verzögern sie den Stopp unzulässig? (5) Trenne: für den beaufsichtigten Prototyp nötig, erst für das Produkt. Tabelle A/rechnungen/W08_stoerfestigkeit.csv."
+  },
+  {
+   "nr": 9,
+   "gewicht": "mittel",
+   "was": "Teile des Sicherheitskonzepts liegen in Robotersoftware, die dem Paket nicht beiliegt. Was die Platine von ihr erwartet, steht verstreut in Befunden, Annahmen und Fragen; eine Liste dieser Pflichten gibt es nicht. U04 verlangt Nachweise „an Netzliste oder Code“ und wird diese Lücke deshalb nur streifen.",
+   "warum_wichtig": "Bleibt eine Pflicht unausgesprochen, gilt sie als erfüllt. Betroffen sind gerade die Punkte, die eine Person treffen können: Wiederanlauf nach dem Not-Halt, Ablegen der Arme, Begrenzung von Akkustrom und Rückspeisung, neue Grenzwerte nach jedem Stopp.",
+   "beleg": "F07, T05, T07 (nicht_geprueft) und ZP8 (bemerkung): Bewegungssteuerung, homemy_boot_manager und homemy_pmu_bridge liegen nicht vor. Annahmen über ihr Verhalten tragen B08-03 (sofortige Freigabe nach Entriegeln), B06 (Feld fragen: „Automatisch alle 2 s nach DIP_STOP“), T05-01, T07-02 (Antriebe nach jedem Stopp neu einrichten), F07-04 und N26-01 (Ausfall von CAN oder RS485), S05-03 (8,6 A), E4a (Arme ablegen in höchstens 10 s). Auch der Prüfpunkt B10.2 ist „bestanden“, weil die Firmware die Antriebe erst nach der Bereitmeldung freimeldet; dass die Robotersoftware sich daran hält, ist angenommen. Die nachgereichten Verträge (nachgereicht/contracts/ros) enthalten keine Grenze der Rückspeisung und keine Pflicht zum Neueinrichten. Auch die wichtigste Pflicht fehlt dort: Die Begrenzung des Akkustroms auf 45 A soll eine Software leisten (ASTRA_PCB_HANDOFF.md, Zeile 104; Architekturbeschluss vom 2026-09-10, Zeile 156: „commanded torque/power reduction“). In P/contracts und nachgereicht/contracts kommen „coordinator“, „derat“ und „torque“ nicht vor, S05 hat SW-001 nur an den Parametern der PMU geprüft.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W09.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W09-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W09_*. Aufgabe: Pflichtenliste der nicht vorliegenden Software. (1) Sammle aus allen Ergebnissen, aus ENTSCHEIDUNGEN.md, FIRMWARE_ANFORDERUNGEN.md, P/contracts/hardware und A/nachgereicht/contracts jede Eigenschaft, die Hardware oder PMU-Firmware von Bewegungssteuerung, Ablaufverwaltung, Brücke und Linux-Dienst voraussetzt. (2) Je Pflicht: Quelle, wo sie verbindlich steht (Vertrag mit Abschnitt) oder dass sie fehlt; was geschieht, wenn sie verletzt wird, nachgewiesen mit dem unveränderten Firmware-Kern oder der Schaltung; ob die PMU es bemerkt; welche Person oder Sache gefährdet ist. (3) Prüfe Widersprüche zwischen den Verträgen und dem vorliegenden Dienst A/nachgereicht/src/homemy_pmu_service. (4) Formuliere je Pflicht ein Abnahmekriterium und einen Versuch, der ohne bewegte Antriebe auskommt (Nachbildung am CAN, loses Gelenk). (5) Welche dieser Pflichten könnte die Platine oder ihre Firmware selbst durchsetzen, mit welchem Aufwand? Tabelle A/rechnungen/W09_pflichten.csv und eine lesbare Fassung für den Bericht. Befunde nur für fehlende oder widersprüchliche Pflichten, die noch in keinem Eintrag stehen."
+  },
+  {
+   "nr": 10,
+   "gewicht": "mittel",
+   "was": "Hinweise und Bemerkungen der Prüfer fallen durch das Raster. Die Eintragsliste der Endredaktion enthält nur befunde, neue_befunde und urteile; die 179 Hinweise an andere Bereiche und die 69 Bemerkungen (Stand vor ZT1 bis ZT8) liest kein Auftrag. Dazu kommen 19 Einträge der ersten Gegenprüfung ohne jedes Urteil.",
+   "warum_wichtig": "Darin stecken Widersprüche und Teilbefunde, die niemand entschieden hat. Zehn der 19 ungeprüften Einträge haben die Schwere M und kämen ohne die verlangte zweite Prüfung in den Bericht.",
+   "beleg": "werkzeuge/endredaktion.py, Funktion eintraege(); in allen Aufträgen und Werkzeugen kommt das Feld hinweise_andere_bereiche nur in GEMEINSAM.md und teil_pruefen.py vor, und kein Auftrag der Endredaktion nennt die Bemerkungen der Prüfer. Beispiel Prüfpunkt B14.6: Der Finder rechnet nach 150 A für 3 s 193 °C in Q7 (Grenze 175 °C, „hält nicht aus“), der Gegenprüfer 135 bis 160 °C („hält aus“); ASTRA_PCB_HANDOFF.md Zeile 84 führt diesen Fall als Überlebensfall. Der Gegenprüfer erklärt das mit der Wärmekapazität der Bauteile, die der Finder weggelassen hat; der Punkt heißt „bestanden“, die Stichprobe „haelt“, und kein Eintrag hält fest, welche Zahl gilt. Frisches Beispiel: ZT5 nennt nur in seiner Bemerkung, dass ein TI-Modell die Verdachtsfälle B04-08, B16X-01 und B04-03 stützt. Ohne Urteil und in keinem laufenden Auftrag: B02X-01, B03X-01, B03X-42, B05X-01, B10X-01, B10X-02, B12X-01, B12X-02, B13X-01, B15X-01 (alle M), B05X-04, B06X-03, B11X-01, B17X-05, B20X-02 (N), B02X-03, B03X-22, B06X-05, B12X-03 (I); sie sehen nach Doppeln aus, belegt ist das nicht. Manche Klärung ist inzwischen möglich: B13-02 verlangt die Handbücher von RS02 und RS00; das RS02-Handbuch S. 12 zeigt vier Kontakte ohne CAN-Masse.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W10.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W10-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W10_*. Aufgabe: Nebenfelder abarbeiten. (1) Erzeuge aus A/ergebnisse, A/gegenpruefung und A/zusatz eine Liste aller Hinweise, Bemerkungen (in einzelne Aussagen zerlegt), Einträge nicht_geprueft, Klärungen und Fragen. (2) Ordne jede Zeile einem Ergebnis zu: in welchem Eintrag enthalten (Kennung und Textstelle), überholt (wodurch), neuer Befund, offene Frage an den Projektinhaber, oder Grenze der Prüfung. Nichts ohne Zuordnung lassen. (3) Entscheide an den Primärdaten: 150 A für 1 bis 3 s (B14.6, Finder gegen Gegenprüfer), J12 kurz (1,8 bis 2,4 kA gegen 0,6 kA), R405 kurz (F03 gegen F07), negative Spannung am Systembus (S04 gegen B16-06); überschneidet sich das mit einer Zweitbewertung der Fehlerartenlisten, übernimm deren Ergebnis. (4) Weise für jeden der 19 Einträge ohne Urteil (B02X-01, B02X-03, B03X-01, B03X-22, B03X-42, B05X-01, B05X-04, B06X-03, B06X-05, B10X-01, B10X-02, B11X-01, B12X-01, B12X-02, B12X-03, B13X-01, B15X-01, B17X-05, B20X-02) nach, dass er vollständig in einem gegengeprüften Eintrag enthalten ist, oder prüfe ihn nach GEGENPRUEFUNG.md und GEGENPRUEFUNG_RUNDE2.md; die Urteile gehören nach A/gegenpruefung/W10.json (Form der Gegenprüfung). (5) Beantworte alle Klärungen, für die inzwischen eine Unterlage vorliegt, mit Seite. Tabelle A/rechnungen/W10_nebenfelder.csv."
+  },
+  {
+   "nr": 11,
+   "gewicht": "mittel",
+   "was": "Wie gut die Prüfung Fehler findet und wie gut die Gegenprüfung falsche Befunde erkennt, ist nicht gemessen. Es gibt keinen Lauf mit absichtlich eingebauten Fehlern und keine Schätzung, wie viel noch unentdeckt ist.",
+   "warum_wichtig": "Ohne eine solche Zahl kann der Bericht nicht sagen, was „nichts gefunden“ wert ist. Die Zahlen legen nahe, dass die Suche noch nicht gesättigt ist und dass Gegenprüfer eher berichtigen als widerlegen.",
+   "beleg": "rechnungen/LUECKEN1_statistik.txt: 327 Urteile (Stand vor ZT1 bis ZT8), davon 174 bestätigt, 152 teilweise, 1 unklar, 0 widerlegt. Das kann an guten Findern liegen, ist aber nicht belegt. Die dritte Runde lieferte aus 8 Prüfungen noch 1 H und 9 M (vor der Gegenprüfung). Zwei unabhängige Prüfer desselben Gebiets mit verschiedenem Verfahren (freie Suche und Vergleichsentwurf) haben wenig gemeinsam: T04 und T07 zusammen 38 Einträge ab M, davon 5 bei beiden; T05 und T08 zusammen 34, davon 5 bei beiden. Ein einzelner Prüfer findet demnach ab M nur etwa ein Fünftel bis ein Drittel dessen, was der andere findet. Alle Prüfer sind KI-Agenten mit demselben Rahmenauftrag und denselben Unterlagen; gemeinsame blinde Flecken sind deshalb möglich.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md. Aufgabe: Kontrollversuch in zwei getrennten Schritten. Alles, was dabei entsteht, bleibt in A/kopie/W11/ und kommt nie nach A/ergebnisse, A/gegenpruefung oder A/zusatz, damit kein eingebauter Fehler in den Bericht gerät. Schritt 1, Vorbereiter (Kennung W11): Lege unter A/kopie/W11/ eine eigene, deutlich als Versuch gekennzeichnete Kopie von Netzliste, Stückliste, Platinendatei und Firmware an und baue 20 wirklichkeitsnahe Fehler ein, je zwei bis drei aus den Klassen: vertauschte Pins, Polarität, falscher Wert oder falsche Bestellnummer, fehlender Pull-up, falsches Netz an einem Schutzbaustein, dünne oder fehlende Verbindung, zu kleiner Abstand, falsche Umrechnung oder Schwelle in der Firmware, vertauschter Pegel, fehlende Verriegelung. Schreibe Schlüssel und Fundort nach A/stand/W11_schluessel.json. Stelle außerdem eine Liste aus 12 echten und 12 einleuchtenden, aber falschen Befunden zusammen, alle in derselben Form. Schritt 2, drei frische Prüfer: Sie wissen, dass es eine Kontrollprüfung an einer veränderten Kopie ist, aber nicht, wie viele Änderungen es gibt und welcher Art sie sind; Schlüssel und Vergleich mit dem Paket sind ihnen nicht erlaubt. Zwei suchen in der Kopie mit den Aufträgen U08, U09, U03 und T05 (Pfade angepasst), einer bearbeitet die Befundliste nach GEGENPRUEFUNG_RUNDE3.md. Auswertung: Trefferquote je Fehlerklasse mit Vertrauensbereich (wegen der erhöhten Aufmerksamkeit eine obere Grenze), Anteil falscher Befunde, die widerlegt wurden, und eine Fang-Wiederfang-Schätzung je Gebiet aus allen Runden. Für jede Klasse unter 80 % Trefferquote: welches Verfahren sie besser findet, und dieses Verfahren einmal auf die echte Platine anwenden. Ergebnis A/stand/W11_wirksamkeit.md als Absatz für den Abschnitt „Grenzen dieser Prüfung“."
+  },
+  {
+   "nr": 12,
+   "gewicht": "gering",
+   "was": "Der räumliche Aufbau ist nur in der Ebene geprüft. Kabelschuhe, Schraubwege, Stecker mit Gegenstück, Klebestellen, Stiftüberstände und Träger hat niemand gemeinsam im Raum betrachtet. U09 verlangt Höhe, Körperabstände und Zugänglichkeit je Teil, aber keine Betrachtung mit Kabelschuhen, Werkzeug und Unterseite.",
+   "warum_wichtig": "Ein Kabelschuh oder Schlüssel an J1 berührt ungeschaltetes Akkuplus, und auf der Unterseite stehen Stifte mit 42 V über. Solche Fehler zeigen sich sonst erst beim Einbau.",
+   "beleg": "nicht_geprueft in L01 (kein 3-D-Modell), L02 (Bauhöhen, Kabelschuhe, Schraubweg an J3 bis J6), L04 (Höhen gegen Gehäuse und Gegenstecker) und T06 (Kollisionen im Roboter). T02 hat nur den Abstand der Kabelschuhe an J4 und J5 für Längen bis 20 mm gerechnet. ergebnisse/B15.json, Hinweis an B18: Stifte von J1, J3 und J5 stehen unten rund 1,9 mm über und führen 42 V; Länge der Abstandshalter und isolierende Lage sind nicht festgelegt.",
+   "auftrag": "Ordner: A = A, P = P. Lies nichts unter REPO und nichts unter ~/.claude. Lies zuerst A/auftrag/GEMEINSAM.md, A/auftrag/NACHGEREICHT.md und A/auftrag/ZUSATZRUNDE.md; arbeite nur unter A, das Paket P nur lesen. Ergebnis: A/zusatz/W12.json (mit teil_pruefen.py prüfen, bis GÜLTIG), neue Befunde W12-01 fortlaufend, Skripte und Ausgaben A/rechnungen/W12_*. Aufgabe: räumliche Prüfung mit einem einfachen Hüllkörpermodell. (1) Lege für jedes Bauteil Umriss und größte Höhe oben und unten aus dem Datenblatt an, für die bedrahteten Teile auch den Stiftüberstand, für J7 bis J18 den gesteckten Gegenstecker mit Kabelbogen. (2) Füge für J1 bis J6 M5-Ringkabelschuhe für 6 mm² und 4 mm² in allen möglichen Drehlagen hinzu (Länge und Breite nach DIN 46234 und einem Presskabelschuh für feindrähtige Leiter), Isolierkappe, Schraube mit Scheiben, Schlüssel zum Drehen und zum Gegenhalten. (3) Prüfe auf Berührung und auf weniger als 2 mm Abstand zwischen Metall verschiedener Netze: Kabelschuh gegen Nachbarbauteil, Schlüssel gegen Nachbarklemme, Stiftüberstand gegen Träger bei 3, 5, 8 und 10 mm Abstandshaltern, C312, C313 und D63 mit Klebung, Zugang zu Messpunkten und zu J20 bis J23 mit gesteckten Leistungssteckern. (4) Gib die erlaubten Einbaurichtungen von J1 bis J6 an, die kleinste Länge der Abstandshalter und ob eine isolierende Lage nötig ist. Bild und Tabelle A/rechnungen/W12_raum.csv."
+  }
+ ],
+ "gut_abgedeckt": [
+  "Gemeinsames Datenmodell: eigener Neuexport der Netzliste und Vergleich mit A/modell ergeben 274 von 274 Netzen und 1374 Knoten ohne Abweichung, auch gegen die Platinenpads (rechnungen/LUECKEN1_modell.txt). Das Modell, auf das sich fast alle stützen, ist keine gemeinsame Fehlerquelle.",
+  "Kupfer und Fertigungsdaten: L03, T02 und T06 haben die Netzliste unabhängig aus Gerber- und Bohrdaten zurückgewonnen, T01 den Kupfergraph aller Netze mit KiCad abgeglichen; übereinstimmend kein offenes Netz und kein ungewollter Schluss.",
+  "Gleichstromverteilung und Masseversatz: acht eigene Löser (B13, B14, zwei Gegenprüfungen, L01, L02, L04, T01) stimmen auf wenige Prozent überein.",
+  "Statische Rechenwege der Schwellen: Haupt-Überstrom, beide Kurzschlussstufen, Motion-Überstrom, Unter- und Überspannung, Chopper und 46-V-Stufe wurden von vier bis sechs Prüfern unabhängig gerechnet; die typischen Werte sind gleich, die Grenzen weichen um höchstens rund 5 % ab. Offen ist nur, welche Eingangswerte zugesichert sind (Lücke 7).",
+  "Fehlerfreie Steuerlogik: sieben voneinander getrennte Modelle aus der Netzliste (B07 mit Gegenprüfung, F05, F06, S05, T02, T05) und der unveränderte Firmware-Kern mit Zufallsläufen; T09 durchsucht zusätzlich alle Zustände.",
+  "Pinbelegungen der ICs: dreimal geprüft (B03 mit Gegenprüfung, T07 und T08 gegen einen eigenen Entwurf, S04); U08 läuft als vierte.",
+  "Hardwarenaher Teil der Firmware: T03 hat gebaut, im Emulator gemessen, Stromausfälle beim Schreiben und Zufallseingaben gefahren.",
+  "Teilenummern, Lebenszyklus und Bestand: S03 und ZP9 mit getrennten Abfragen vom selben Tag.",
+  "Vorgeschlagene Abhilfen: in ZP1 bis ZP10, S06, T04 und T08 bereits mehrfach nachgerechnet und berichtigt; die Aufträge abhilfe.md und abhilfe_gesamt.md setzen das fort."
+ ],
+ "unbewiesene_annahmen": [
+  {
+   "annahme": "Akkuschleife mit 25 bis 120 mΩ und 0,4 bis 5 µH, für Vorgänge von Mikrosekunden bis Sekunden derselbe Widerstand.",
+   "betrifft": [
+    "T04-01",
+    "T04-02",
+    "B04-01",
+    "B04-02",
+    "B04-03",
+    "B05-01",
+    "B05-05",
+    "B06-04",
+    "B16-01",
+    "B16X-02",
+    "L01-01"
+   ],
+   "wie_klaeren": "Wechselstromwiderstand und Spannungseinbruch am Akku messen, Induktivität der verlegten Leitung aus einem kleinen Schaltversuch bestimmen; bis dahin Kipppunkte angeben (Lücke 2)."
+  },
+  {
+   "annahme": "Das BMS trennt bei 150 A frühestens nach 1 s und bei 27,5 V Packspannung, sonst greift es nicht ein.",
+   "betrifft": [
+    "B06-05",
+    "B06X-04",
+    "B04.6",
+    "S05-01",
+    "F07-06"
+   ],
+   "wie_klaeren": "Angabe des Lieferanten verlangen; am Prototyp mit elektronischer Last stufenweise prüfen, was zuerst trennt und wie es sich zurücksetzt."
+  },
+  {
+   "annahme": "PC-Wandler: 10 bis 2200 µF am Eingang, keine Drossel, kein Verpolschutz, Leistungsaufnahme ab 8 V, 25 bis 70 W.",
+   "betrifft": [
+    "B05-06",
+    "B09-02",
+    "B16X-02",
+    "S02-02",
+    "S06-01",
+    "T04-01",
+    "T04-02"
+   ],
+   "wie_klaeren": "Am vorhandenen Modul messen: Kapazität und ESR, Einschaltschwelle, Anlaufstrom, Drossel in Augenschein nehmen."
+  },
+  {
+   "annahme": "Alle Antriebe zusammen speisen höchstens 8,6 A zurück, und Stromspitzen über 57 A dauern höchstens 0,11 s.",
+   "betrifft": [
+    "B06-03",
+    "B10.1",
+    "B10.2",
+    "B10.4",
+    "B10.5",
+    "B10-03",
+    "B16-09",
+    "F03-04",
+    "S05-03",
+    "B06-08"
+   ],
+   "wie_klaeren": "Lastmodell aus den Handbüchern RS02, RS00 und ESS23 (Lücke 4), danach Messung je Antrieb nach Stufe V5."
+  },
+  {
+   "annahme": "Im normalen Betrieb bleibt der Akkustrom unter 45 A, weil eine Bewegungssteuerung Drehmoment und Leistung aller Antriebe gemeinsam begrenzt.",
+   "betrifft": [
+    "T04-01",
+    "T04-02",
+    "B06X-01",
+    "B14-02",
+    "B06.2"
+   ],
+   "wie_klaeren": "Pflicht mit Abnahmekriterium in einen Vertrag aufnehmen (Lücke 9), Lastmodell rechnen (Lücke 4), danach Akkustrom bei gleichzeitigem Fahren, Heben und Bewegen beider Arme messen (verification-plan.md, Zeile 162)."
+  },
+  {
+   "annahme": "Die Kapazität am Motion-Bus beträgt mit allen Antrieben 3921 µF und mit dem Lift-Wandler rund 4,34 mF; der Messbericht liegt nicht im Paket.",
+   "betrifft": [
+    "B05.1",
+    "B05.7",
+    "B20.6",
+    "T07-01",
+    "F02-02",
+    "B05-04"
+   ],
+   "wie_klaeren": "Messverfahren, Messspannung und Frequenz beim Projektinhaber erfragen; falls die Antriebe Keramikkondensatoren haben, ist sie bei 42 V deutlich kleiner."
+  },
+  {
+   "annahme": "Parallele MOSFETs haben 0,2 bis 0,5 V Schwellenunterschied, und die typische Übertragungskennlinie gilt auch für das gelieferte Los.",
+   "betrifft": [
+    "B05-01",
+    "B06-01",
+    "B04-01",
+    "S06-04",
+    "T04-03"
+   ],
+   "wie_klaeren": "Schwellenspannung der gelieferten Teile messen und paarweise bestücken; im Bericht das Ergebnis für „ein MOSFET trägt alles“ mit angeben."
+  },
+  {
+   "annahme": "D1 und D2 klemmen wie eine Zenerdiode mit 50,5 V und 5,5 mΩ, ohne Rückfall der Kennlinie; angegeben ist nur 56 V typisch bei 1 kA.",
+   "betrifft": [
+    "B04.7",
+    "B16-11",
+    "F01-04",
+    "L01-01",
+    "T04-01"
+   ],
+   "wie_klaeren": "Rückfrage bei Bourns und Messung an einem Muster mit strombegrenzter Quelle bei 42,5 V und niedriger Temperatur (Lücke 5)."
+  },
+  {
+   "annahme": "Der Überstromzweig von U1 ist bei 40 mV und 42 V so genau wie der Ausgang IMON bei 6 bis 30 mV und 12 V.",
+   "betrifft": [
+    "B04-05",
+    "B06-04",
+    "B04.4",
+    "B06.1"
+   ],
+   "wie_klaeren": "Schwelle auf der Evaluationsplatine bei 42 V messen; im Bericht als angenommen kennzeichnen (Lücken 5 und 7)."
+  },
+  {
+   "annahme": "Die Schnellabschaltung des TPS26631 fällt mit 200 bis 1000 A/µs, begrenzt vorher auf 60 bis 100 A und verträgt 85 bis 250 A Rückstrom für 10 bis 25 µs.",
+   "betrifft": [
+    "B09-01",
+    "B09X-02",
+    "B16-02",
+    "B03X-42",
+    "S02-02",
+    "S06-01",
+    "T04-02"
+   ],
+   "wie_klaeren": "Frage an TI und Versuch auf der TPS26630-33EVM mit eingesetztem TPS26631."
+  },
+  {
+   "annahme": "Eingebaut gelten 40 °C Luft und 5 W/(m²·K) je Seite; PC, Wandler und Bremswiderstände heizen die Platine nicht mit.",
+   "betrifft": [
+    "B14-02",
+    "B14-03",
+    "B14-04",
+    "B11-10",
+    "B06X-05",
+    "F01-05",
+    "B05-03"
+   ],
+   "wie_klaeren": "Einbauplan und Lufttemperatur im Gehäuse festlegen, Erwärmung bei gestuftem Strom messen; bis dahin Ergebnisse über der Lufttemperatur angeben."
+  },
+  {
+   "annahme": "Streuinduktivitäten auf der Platine sind aus der Geometrie auf Faktor 2 bekannt, der Weg von D1 zum VS-Pin von U1 hat 5 bis 12 nH.",
+   "betrifft": [
+    "B04.7",
+    "B04-02",
+    "B05-06",
+    "B16-01",
+    "T04-01"
+   ],
+   "wie_klaeren": "Alle Leistungsschleifen mit einem der vorhandenen Feldlöser (B16_peec.py, B16X, ZT1a) einheitlich rechnen und dieselben Werte in allen Modellen verwenden."
+  },
+  {
+   "annahme": "Die Robotersoftware legt die Arme in höchstens 10 s ab, gibt nach einem Not-Halt nicht von selbst frei, richtet die Antriebe nach jedem Stopp neu ein und bewegt sie erst nach der Bereitmeldung des Choppers.",
+   "betrifft": [
+    "B08-03",
+    "T05-01",
+    "T07-02",
+    "F07-04",
+    "N26-01",
+    "S02-09",
+    "B10.2"
+   ],
+   "wie_klaeren": "Pflichtenliste mit Abnahmekriterien (Lücke 9); Quelltext anfordern."
+  },
+  {
+   "annahme": "Startzeit des ESP32 0,3 bis 1,9 s und Löschzeit des Flash 45 bis 500 ms je Sektor; der verbaute Flash-Baustein ist nicht bekannt.",
+   "betrifft": [
+    "B07.2",
+    "B20-08",
+    "B20.2",
+    "T03-04",
+    "T05-05"
+   ],
+   "wie_klaeren": "An einem gekauften Modul ESP32-S3-WROOM-1-N8 mit der vorhandenen Firmware messen; das geht ohne die Platine."
+  },
+  {
+   "annahme": "Der Isolationswiderstand von C6 (47 µF, X5R) beträgt warm ein Zehntel des Werts bei 25 °C.",
+   "betrifft": [
+    "B03C-04",
+    "B04-06",
+    "B04.5",
+    "B06-06"
+   ],
+   "wie_klaeren": "An fünf gekauften Kondensatoren Leckstrom bei 0,6 V und 70 °C messen."
+  },
+  {
+   "annahme": "Fertiges Kupfer 70/35/35/70 µm und 20 bis 25 µm in den Hülsen, wie bestellt.",
+   "betrifft": [
+    "B14.1",
+    "B14.2",
+    "T01-02",
+    "T01-03",
+    "B17-05"
+   ],
+   "wie_klaeren": "Schriftliche Zusage und Schliffbild des Fertigers; nach den Hinweisen aus B14 und B17 sonst rund 9 K mehr an der wärmsten Stelle und bis 46 % mehr Leiterwiderstand."
+  }
+ ]
+}

@@ -1,0 +1,463 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W09",
+ "umfang": "Pflichten der Robotersoftware gegenüber Platine und PMU-Firmware: 64 Pflichten von Bewegungssteuerung, Ablaufverwaltung, Brücke, Linux-Dienst und Rechner mit Quelle, Vertragsstand, Folge, Abnahme und Versuch; Abgleich des vorliegenden Dienstes mit zehn Verträgen; Erprobung, was die PMU selbst durchsetzen könnte.",
+ "vorgehen": "Alle Unterlagen, Verträge und bisherigen Ergebnisse maschinell nach Voraussetzungen an Linux durchsucht (1036 Fundstellen) und zu 64 Pflichten verdichtet; jede Fundstelle maschinell nachgeschlagen (151 in der Pflichtenliste, 144 im Vertragsabgleich, 0 Fehler). Verletzungen in 15 Abläufen mit dem unveränderten Firmware-Kern, der Freigabekette aus der Netzliste und der unveränderten Dienstklasse gerechnet; der echte Dienst lief in Echtzeit gegen die nachgebildete PMU (D1 bis D8 und zwei Sender). Vier Maßnahmen in einer Prüfversion der Firmware erprobt (15 Zeilen).",
+ "befunde": [
+  {
+   "id": "W09-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Hängt die Bewegungssteuerung oder stürzt sie ab, bleiben die Antriebe freigegeben: Sie ist kein Glied der Lebenszeichenkette, und kein Vertrag nennt sie als Pflichtdienst",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 18 bis 27 und 52; contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 14"
+   },
+   "beschreibung": "pmu-linux.md verspricht, dass das Lebenszeichen für die ganze Kette steht (Zeile 18). Die Kette umfasst aber nur Ablaufverwaltung, Brücke und Dienst (Zeilen 22 bis 27). Das Programm, das die zwölf Gelenke, den Fahrantrieb und den Lift bewegt, kommt darin nicht vor. Es liefert nur /homemy/motion_flags; dafür nennt der Vertrag weder Takt noch Höchstalter (Zeile 52), die Brücke darf also beliebig alte Kennzeichen weiterreichen. Bemerkt wird sein Ausfall nur, wenn jemand es in mandatory_diagnostics einträgt (lifecycle-manager.md Zeile 14). Namen stehen dort nicht, und das Höchstalter ist für alle Dienste 5 s. Startet systemd das Programm nach einem Absturz früher neu (Vorgabe 0,1 s), erfährt es niemand, obwohl system-lifecycle.md Zeile 65 dann SELF_TEST und ein geschlossenes Gate verlangt. Die PMU kann den Fehler nicht sehen. F07-04 und N26-01 behandeln gebrochene Leitungen; hier sind alle Leitungen und alle übrigen Programme in Ordnung.",
+   "nachweis": "rechnungen/W09_szenarien.txt, P2 und P3: unveränderter Firmware-Kern, unveränderte Klasse des Dienstes, Brücke und Ablaufverwaltung nach Vertrag nachgebildet; für die Wege sind 0,5 m/s und 1 rad/s angenommen. (a) Als Pflichtdiagnose eingetragen: Gate zu nach 4,0 bis 5,0 s, rechnerisch bis 5,4 s (W09_zahlen.txt); die Basis fährt 2,0 bis 2,5 m, ein Gelenk dreht sich 4 bis 5 rad. (b) Nicht eingetragen: nach 60 s und nach 10 min noch offen, kein Ereignis der PMU, die LED zeigt „in Betrieb“. (c) Absturz und Neustart nach 2,0 oder 3,9 s: nie gestoppt, Zustand weiter OPERATING, 1,0 und 1,95 m ohne Steuerung. (d) Danach kurzer Tastendruck: Gate erst nach 10,0 s zu. Zum Vergleich: Fallen Ablaufverwaltung, Brücke oder Dienst aus, schließt das Gate nach 0,42 bis 0,60 s. Widerlegungsversuch: CAN_TIMEOUT mit 0,3 s beendet die Gelenkbewegung nach 0,30 rad; der Werkswert ist aber 0 (aus), kein Vertrag verlangt etwas anderes (W09_textsuche.txt), und Fahrantrieb und Lift haben keine solche Überwachung.",
+   "empfehlung": "Im Vertrag festlegen: motion_flags mindestens mit 10 Hz und einer Laufnummer senden, die nur die Regelschleife selbst erhöht; ist die Meldung älter als 0,3 s, setzt die Brücke alle Kennzeichen auf 0 und meldet FAULT. Nach Absturz oder Neustart erst SELF_TEST, dann eine neue Freigabe. Pflichtdiagnosen namentlich nennen (Bewegungssteuerung, zwölf Gelenke, zwei Fahr- und zwei Liftmotoren), Höchstalter 0,5 s. Zusätzlich in der Firmware ein Kennzeichen „Bewegungssteuerung lebt“ (Bit 4 im Lebenszeichen) auswerten: In einer Prüfversion mit wenigen geänderten Zeilen schließt das Gate dann nach 0,31 bis 0,39 s (W09_durchsetzen.txt), der Normalablauf bleibt gleich. CAN_TIMEOUT 0,2 bis 0,5 s in den Gelenken als zweite Ebene. Abnahme ohne Antriebe: Programm mit kill -STOP anhalten, Gate zu nach höchstens 0,5 s; nach kill -9 und Neustart ist eine neue Freigabe nötig. Der Sofort-Stopp lässt die Arme fallen; das ist hier nicht zu vermeiden, weil niemand sie mehr ablegen kann.",
+   "auswirkung": "Der Roboter fährt oder greift ohne Steuerung weiter, rund 5 s lang oder bis jemand den Not-Halt drückt. Not-Halt sowie die Strom- und Spannungsstufen der PMU wirken weiter, der Taster erst nach 10 s.",
+   "quellen": [
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 18 bis 27 und 52",
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 14 und 24",
+    "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 50 und 65",
+    "systemd-system.conf, DefaultRestartSec 100 ms (datenblaetter/nachgeladen/W09)",
+    "RobStride RS02 User Manual 260713, PDF-S. 22 (CAN_TIMEOUT 0)"
+   ]
+  },
+  {
+   "id": "W09-02",
+   "bereich": "B06",
+   "pruefpunkt": "B06.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die 45-A-Begrenzung des Akkustroms, auf der Entwurf und Stromstufen beruhen, ist keinem Programm zugewiesen; bei schwachem oder kaltem Akku ist der feste Wert außerdem zu hoch",
+   "ort": {
+    "refdes": [
+     "U11",
+     "RSH1"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "datei": "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 104"
+   },
+   "beschreibung": "Das Übergabedokument setzt eine gemeinsame Begrenzung von Leistung und Drehmoment voraus, die den Akkustrom im Betrieb bei höchstens 45 A hält, weil schon die Nennlast der Arme über 50 A liegen kann. In den zehn Verträgen kommt sie nicht vor: Es fehlt, welches Programm begrenzt, auf welchen Wert und wie er sich auf die Arme (höchstens 25 A je Arm, PCB-005), den Fahrantrieb und den Lift (je 12 A am Stecker) verteilt. Die PMU ersetzt das nicht. Sie bittet erst nach 1 s über 45 A um weniger Last und stoppt nach 2 s über 50 A, und das nur bei ununterbrochener Überschreitung (B06X-01). Ein fester Wert genügt auch nicht: Ab der Stufe, bei der der Roboter zur Station fahren soll (33,0 V ohne Last), sinkt die Spannung schon unterhalb von 45 A unter 31,0 V, mit gealtertem oder kaltem Akku schon bei 21 bis 32 A, und die PMU stoppt nach 20 ms sofort.",
+   "nachweis": "Textsuche in allen zehn Verträgen und im Dienst: kein Treffer außer dem Parameter i_warn_ma (W09_textsuche.txt). W09_szenarien.txt P6: 54 A gleichmäßig, Warnung nach 1,00 s, Gate zu nach 2,00 s, die Arme fallen. P13, größter Akkustrom ohne Einbruch-Stopp bei 33,0 V Leerlaufspannung, Quellwiderstand nach stand/randbedingungen.json: 43 A (neu, 25 °C, 46 mΩ), 32 A (gealtert, 25 °C, 61 mΩ), 21 A (gealtert, 0 °C, 95 mΩ); bei 34,0 V über 59, 49 und 31 A. Mit 0,5 V Abstand und dem höheren Widerstand bei sekundenlanger Last bleiben bei 33,0 V nur 27, 20 und 12 A (W09_zahlen.txt). Der Zuschlag für niedrigen Ladezustand (Faktor 1,3 bis 2) ist nicht enthalten, die Werte sind also eher zu hoch. Die Anforderungsprüfung W14 führt Zeile 104 als nicht erfüllt. Offen: Wie oft das Lastprofil 45 A wirklich erreicht, rechnet W04.",
+   "empfehlung": "Im Vertrag eine Stelle benennen (Vorschlag: Bewegungssteuerung), die die Summe aller Antriebe vorausschauend aus Drehmoment und Drehzahl begrenzt. Erlaubter Akkustrom ist der kleinere Wert aus 45 A und (Leerlaufspannung aus 0x311 minus 31,5 V) geteilt durch den Quellwiderstand; diesen am echten Akku messen und mit der Alterung nachführen (U05-01). Dazu höchstens 25 A je Arm, 12 A an J7 und an J8, Spitzen am Motion-Bus über 57 A kürzer als 0,1 s, Rückspeisung höchstens 8,6 A (S05-03). i_warn_delay_ms auf 100 bis 300 ms senken, damit die Bitte REDUCE_LOAD rechtzeitig kommt, aber nur zusammen mit einer Wiederholsperre im Protokoll (F04-02): Sonst schreibt ein Strom, der einmal je Sekunde über 45 A geht, die 2048 Einträge in 34 min voll (W09_warnverzoegerung.txt). Die PMU kennt Leerlaufspannung, Strom und Innenwiderstand und könnte den erlaubten Strom in einer neuen Nachricht senden (geschätzt 20 Zeilen); begrenzen kann nur die Robotersoftware. Abnahme: nachgebildete Antriebe speisen die nachgebildete PMU, 30 min Mischbetrieb bei 33,0 V ohne I_WARN und ohne DIP_STOP.",
+   "auswirkung": "Kräftiges Arbeiten mit beiden Armen endet in einem Sofort-Stopp mit fallenden Armen, bei schwachem Akku schon ab rund 20 bis 40 A. Schwankt der Strom, stoppt nichts, und Akku und Leitungen laufen über ihrer Dauerlast.",
+   "quellen": [
+    "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 104",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 155 und 156",
+    "hardware/power-management-unit/requirements.yaml, SW-001 und PCB-005",
+    "hardware/power-management-unit/verification-plan.md, Zeile 162"
+   ]
+  },
+  {
+   "id": "W09-03",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fünf der sechs Bitten der PMU an Linux haben keinen Empfänger: Arme ablegen, Antriebe aus, zur Ladestation, Last verringern und Laden stehen nur als Bits im Vertrag",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 77; contracts/ros/pmu-linux.md (nachgereicht), Zeile 54; contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 26 bis 35"
+   },
+   "beschreibung": "Die Entscheidungen E4a, E4b, E10 und E11 beruhen darauf, dass Linux eine Bitte der PMU ausführt. pmu-linux.md reicht alle sechs auf /pmu/status weiter; ein Empfänger mit Pflicht, Reihenfolge und Frist steht nur für SHUTDOWN_PENDING fest. E4a nennt die Schnittstelle zum Ablegen der Arme selbst noch offen; zu den übrigen vier fand sich kein solcher Vermerk. Bei GO_TO_DOCK widersprechen sich die Verträge: Die PMU meint „keine neuen Aufträge“ (Zeile 77, E11), die Ablaufverwaltung nimmt in READY jeden Auftrag an (Zeile 26). DRIVES_OFF kennt die Ablaufverwaltung nicht: Bei leitendem Motion-Schalter meldet die PMU trotzdem LOCKED, die Ablaufverwaltung fährt deshalb sofort herunter, das Lebenszeichen endet, und die Bestätigung geht verloren (N35-01).",
+   "nachweis": "Unveränderter Firmware-Kern (W09_szenarien.txt). P7: PARK_ARMS unbeantwortet, Gate zu nach 10,0 s bei erhobenen Armen. P6: REDUCE_LOAD kommt über Dienst (alle 0,2 s) und Brücke (5 Hz) 1,01 bis 1,39 s nach dem Stromanstieg an, bis zum Sofort-Stopp bleiben 0,61 bis 0,99 s. P12: Laden beginnt in der Fahrt; ohne Reaktion fährt die Basis 10,5 s und 5,2 m weiter, mit Reaktion 0,34 m (bei 0,5 m/s). P8: Schalter leitet, Not-Halt gedrückt; Hauptschalter 7,0 s später aus und Rechner hart getrennt, mit und ohne DRIVES_OFF. W09_dienst.txt D5: Der Dienst wertet nur das Herunterfahren aus, und nur mit --poweroff-on-request. Widerlegungsversuch: Die PMU hat für jede Bitte eine eigene Rückfallstufe; sie wirkt, endet aber mit fallenden Armen oder mit hart getrenntem Rechner.",
+   "empfehlung": "Je Bitte im Vertrag festlegen, wer sie bis wann ausführt und wie er antwortet. PARK_ARMS: Bewegungssteuerung hält zuerst die Basis an, legt dann die Arme ab, fertig in höchstens 8 s. REDUCE_LOAD: Bewegungssteuerung, unter 45 A in höchstens 0,5 s. CHARGING: Basis steht in höchstens 1 s. DRIVES_OFF: Bewegungssteuerung schaltet alle 16 Antriebe ab (W09-04), die Ablaufverwaltung wartet darauf und fährt erst dann herunter. GO_TO_DOCK: Ablaufverwaltung lehnt neue Aufträge ab, die Auftragsebene fährt zur Station. Dienst und Brücke geben Änderungen sofort weiter statt im 0,2-s-Takt. Abnahme je Bitte mit der nachgebildeten PMU, siehe Pflichten BS-06, BS-07, BS-10, BS-20, BS-21, AV-08 und AV-11.",
+   "auswirkung": "Die geordneten Reaktionen finden nicht statt. Es bleiben die harten Stufen der PMU: Sofort-Stopp mit fallenden Armen oder hartes Trennen des Rechners.",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 77, 112 und 178",
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeile 54",
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 26 bis 35",
+    "ENTSCHEIDUNGEN.md, E4a (Zeilen 187 und 197), E4b (Zeile 205), E10 (Zeile 337), E11 (Zeile 377)"
+   ]
+  },
+  {
+   "id": "W09-04",
+   "bereich": "B20",
+   "pruefpunkt": "B20.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fahrantrieb und Lift (RS485, vier von 16 Antrieben) kommen in keinem Vertrag vor; „Antriebe aus“ gilt nur für CAN, deshalb kann die Basis bei klebendem Motion-Schalter trotz Not-Halt und gemeldetem „aus“ weiterfahren",
+   "ort": {
+    "refdes": [
+     "J7",
+     "J8",
+     "Q7",
+     "Q8"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 60; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-66"
+   },
+   "beschreibung": "Zwölf Gelenke hängen am CAN, die zwei Fahr- und zwei Liftmotoren an zwei RS485-Adaptern des Rechners (Beschluss vom 2026-09-10, Zeilen 238 und 239). In den zehn Verträgen kommt RS485 nicht vor. DRIVES_OFF heißt dort „all drives disabled over CAN“, ebenso FW-66 und E4b. Eine Software, die das wörtlich erfüllt, meldet „Antriebe aus“, während Fahrantrieb und Lift versorgt bleiben und den letzten Befehl weiter ausführen (N26-01). Das zählt genau dann, wenn der Motion-Schalter durchlegiert ist und das Gate nichts mehr trennt. Außerdem fehlen für diese vier Antriebe Regeln zum aktiven Anhalten beim Verlassen von ENABLED, zum Stillhalten während der Rampe (E2a setzt höchstens 5 A voraus) und zur Prüfung beim Start, ob der richtige Adapter am richtigen Antrieb hängt; die beiden Adapter sind baugleich, und Linux vergibt ihre Gerätenamen nach der Reihenfolge des Erkennens.",
+   "nachweis": "W09_textsuche.txt: kein Treffer für RS485 oder Modbus in zehn Verträgen und im Dienst. W09_szenarien.txt P15 und W09_n35.txt, unveränderter Kern: Schalter leitet, Not-Halt gedrückt, Fahrantrieb im Drehzahlbetrieb (0,5 m/s angenommen). Hauptschalter aus nach 7,0 s und 3,5 m, mit und ohne DRIVES_OFF. Merkt sich die Firmware die Bestätigung, wie N35-01 es empfiehlt (eine Zeile), werden daraus 20,3, 27,3 oder 45,3 s und 10, 14 oder 23 m, je nachdem, ob Linux 5, 12 oder 30 s zum Herunterfahren braucht. Schaltet die Software auf die Bitte hin alle 16 Antriebe ab, sind es in jedem Fall 2,7 m, denn die Bitte kommt erst nach 5 s. Widerlegungsversuch: Die PMU kann den Fahrantrieb weder ansprechen noch erkennen, ihre Messung des Motion-Stroms ist nur auf rund ±5 bis 6 A genau (B05X-01, B11-03).",
+   "empfehlung": "Am wirksamsten ist die Pflicht BS-01: Verlässt die PMU ENABLED, hält die Bewegungssteuerung alle 16 Antriebe sofort aktiv an; dann steht die Basis auch bei klebendem Schalter, ohne auf die Bitte zu warten. DRIVES_OFF neu festlegen: alle 16 Antriebe abgeschaltet und die Rückmeldung gelesen, Gelenke mit Nachrichtentyp 4, Schrittmotoren über Modbus. Erst danach die Abhilfe zu N35-01 umsetzen. Einen Abschnitt für Fahrantrieb und Lift in den Vertrag aufnehmen (Pflichten BS-01, BS-10, BS-13, BS-14, BS-22, BS-25). Adapter über ihre Seriennummer ansprechen, vier verschiedene Modbus-Adressen vergeben und beim Start prüfen. Für die zwölf Gelenke könnte die PMU den Stopprahmen (Typ 4, 29 bit) beim Verlassen von ENABLED selbst senden, denn sie hängt am selben CAN; das wäre ein zweiter Weg, der weder den Motion-Schalter noch Linux braucht (geschätzt 30 Zeilen und eine Vertragsänderung, zuerst an einem losen Gelenk zu prüfen). Fahrantrieb und Lift erreicht sie so nicht.",
+   "auswirkung": "Bei einem durchlegierten Motion-Schalter, für den E4b diese Rückfallebene vorsieht, bleibt der Fahrantrieb nach dem Not-Halt mindestens 7 s versorgt. Gefährdet ist, wer im Fahrweg steht.",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeile 60",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-66",
+    "ENTSCHEIDUNGEN.md, E4b, Zeile 205",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 238 und 239",
+    "StepperOnline ESS-RS, Modbus Series Bus Type Driver Features Manual, PDF-S. 17, 18 und 25",
+    "RobStride RS02 User Manual 260713, PDF-S. 43 (Nachrichtentyp 4)"
+   ]
+  },
+  {
+   "id": "W09-05",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Kennzeichen „Arme abgelegt“ und „keine Bewegung“ sind mehrdeutig festgelegt und werden ungeprüft geglaubt: Ein veraltetes Kennzeichen lässt die Arme beim geordneten Stopp fallen, und das Protokoll nennt sie „abgelegt“",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 60; contracts/ros/pmu-linux.md (nachgereicht), Zeile 52; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeile 101"
+   },
+   "beschreibung": "Zwei Schutzfunktionen der Firmware hängen allein an Kennzeichen von Linux. (1) ARMS_PARKED: Kein Vertrag sagt, woraus es gebildet wird und wann es erlischt. Steht es noch vom letzten Ablegen, schließt jeder geordnete Stopp das Gate sofort. N38-01 beschreibt den Fall wirklich abgelegter Arme bei fahrender Basis; hier sind die Arme oben. (2) MOTION_IDLE: Der CAN-Vertrag verlangt Stillstand der Antriebe (Zeile 60), pmu-linux.md nur „no motion requested“ (Zeile 52), FW-52 „keine Bewegung angefordert“. Nach der zweiten Fassung ist es auch gesetzt, wenn die Arme eine Last halten; dann löst die Ruhestromprüfung aus. Fehlt es oder hat es Lücken, ist dieselbe Prüfung ohne Hinweis abgeschaltet. (3) Der Dienst behauptet beide Kennzeichen fest, wenn er mit --linux-state oder im Aufruf „update“ läuft; seine README nennt das für das Update als offenen Punkt.",
+   "nachweis": "Unveränderter Kern (W09_szenarien.txt). P4: ARMS_PARKED veraltet, Arme in Bewegung, kurzer Tastendruck: Gate zu nach 0,02 s, die Bitte PARK_ARMS wird nie gesendet, MOTION_STOPPED_PLANNED trägt den Wert 0, also „Ablage gemeldet“. Ein einziges Lebenszeichen mit diesem Bit mitten im Ablegen genügt (0,01 s). DRIVES_OFF, ARMS_PARKED und MOTION_IDLE zugleich bei 9 A und laufender Bewegung bleiben 10 s ohne jede Reaktion. P5: MOTION_IDLE bei 14 A Haltestrom führt nach 2,08 s zum Sofort-Stopp; nie gesetzt, fließen 25 A Fehlerstrom 10 min ohne Ereignis; fällt es alle 0,6 bis 2 s für 0,1 s weg, ebenso. W09_dienst.txt D3 und D4: feste Kennzeichen des Dienstes, Weitergabe ohne Alter. Widerlegungsversuch: Eine sorgfältige Bewegungssteuerung setzt das Bit rechtzeitig zurück; der Vertrag verlangt es nur nicht, und die PMU merkt den Fehler nicht.",
+   "empfehlung": "Im Vertrag festlegen: ARMS_PARKED heißt, die gelesenen Lagen aller zwölf Gelenke liegen in der Ablage; es erlischt vor dem ersten Sollwert und nach jedem Neustart der Software. MOTION_IDLE heißt gemessener Stillstand aller 16 Antriebe, lückenlos gemeldet. Firmware: den geordneten Stopp erst beenden, wenn beide Kennzeichen zusammen stehen (eine Zeile, dieselbe wie für N38-01); im Versuch schließt das Gate dann nach 4,27 s mit abgelegten Armen statt nach 0,02 s (W09_durchsetzen.txt). Lücken von MOTION_IDLE unter 0,3 s überbrücken und warnen, wenn 10 min lang freigegeben ist und es nie kam (U04-05). Dienst: Bei festem Zustand alle Kennzeichen 0; für das Update am Prüfstand eine eigene, ausdrückliche Bestätigung.",
+   "auswirkung": "Ein Programmfehler in der Robotersoftware nimmt dem geordneten Stopp seine Wirkung: Die Arme fallen beim Ausschalten, beim Laden oder bei leerem Akku, und das Protokoll weist in die falsche Richtung.",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeile 60",
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeile 52",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-52 und FW-64",
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 155 bis 172",
+    "src/homemy_pmu_service/README.md, Abschnitt Grenzen"
+   ]
+  },
+  {
+   "id": "W09-06",
+   "bereich": "B08",
+   "pruefpunkt": "B08.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Gibt jemand die Antriebe auf der Service-Seite frei, kann ein liegengebliebener Auftrag sofort anlaufen: Keine Regel verlangt, ihn nach einem Stopp zu verwerfen, und das Kennzeichen für eine offene Service-Sitzung wird nie gesetzt",
+   "ort": {
+    "refdes": [
+     "U10",
+     "J22"
+    ],
+    "netze": [
+     "ESP_MOTION_RESET",
+     "ESP_MOTION_REQUEST",
+     "MOTION_PERMIT_SENSE"
+    ],
+    "datei": "contracts/ros/pmu-linux.md (nachgereicht), Zeile 45; contracts/hardware/pmu-can-interface.md, Zeilen 60, 111 und 204"
+   },
+   "beschreibung": "Robotersoftware und Service-Seite dürfen jederzeit freigeben (Beschluss vom 2026-12-19). pmu-linux.md nennt das Restrisiko (Zeile 45), aber keine Pflicht, die es begrenzt. Nach einem Not-Halt zeigt die Ablaufverwaltung weiter OPERATING (T05-04), und die Bewegungssteuerung darf laut CAN-Vertrag fahren, sobald der Zustand ENABLED ist, gleich wer freigegeben hat (Zeile 111). Gibt eine Servicekraft auf der Seite frei, zum Beispiel für den Abgleich nach FW-34, der eingeschaltete Antriebe verlangt, kann der alte Auftrag anlaufen, während sie am Roboter arbeitet. Das Kennzeichen SERVICE_SESSION (Zeile 60) setzt der Dienst nie, die PMU wertet es nicht aus, und in ihrem Protokoll steht zur Freigabe nichts. Der Dienst hält statt des Benutzers (Zeile 204) nur die Absenderadresse fest, über den empfohlenen SSH-Tunnel immer 127.0.0.1.",
+   "nachweis": "W09_szenarien.txt P9: Not-Halt 3 s, entriegelt, Freigabe über die Seite; die Bewegung beginnt 0,09 s nach dem Klick. W09_dienst.txt D3 und D5, echter Dienst gegen die nachgebildete PMU: Anmeldung setzt Bit 3 nicht, Freigabe angenommen, kein Ereignis zur Freigabe, keine Benutzernamen im Dienst. Unsicher ist nur das Verhalten der Robotersoftware, die nicht vorlag: Verwirft sie den Auftrag von sich aus, geschieht nichts. Kein Doppel zu B08-03 (die Software gibt selbst wieder frei) und U04-05 (Quittung).",
+   "empfehlung": "Am Beschluss für zwei Quellen muss sich nichts ändern. In den Vertrag aufnehmen: Nach jedem Verlassen von ENABLED verwirft die Bewegungssteuerung Auftrag und Sollwerte; sie bewegt nur nach einer Freigabe, die sie selbst angefordert hat, und nie bei offener Service-Sitzung (last_motion_enable nennt die Quelle). Dienst: SERVICE_SESSION setzen, solange eine Sitzung offen ist, nach 5 min ohne Eingabe löschen, Benutzer festhalten. Weiter ginge die Firmware (in der Prüfversion rund 6 Zeilen): Quelle im Befehl mitschicken, Freigabe der Seite nur bei offener Sitzung und nicht in OPERATING annehmen; dazu jede Freigabe mit Quelle ins Protokoll schreiben (nicht erprobt). Das ändert den Beschluss und braucht den Projektinhaber. Abnahme: Auftrag starten, Not-Halt, Freigabe über die Seite; es darf kein Einschaltbefehl an einen Antrieb gehen.",
+   "auswirkung": "Eine Person, die am Roboter arbeitet, löst durch ihre eigene Freigabe eine Bewegung aus, die sie nicht erwartet.",
+   "quellen": [
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeile 45",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 60, 111 und 204",
+    "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-34",
+    "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 235 und 242"
+   ]
+  },
+  {
+   "id": "W09-07",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Nichts verhindert zwei Melder zugleich: Ein vergessenes Programm an der lokalen Schnittstelle verdeckt den Ausfall der Brücke, und der Aufruf „update“ bei laufendem Dienst stoppt freigegebene Antriebe sofort",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "CAN_RX",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 84 und 85; __main__.py, Zeilen 46 und 171"
+   },
+   "beschreibung": "Laut Vertrag bestimmt nur die Ablaufverwaltung den Zustand, und nur der Dienst sendet an die PMU. Beides ist nicht abgesichert. An der lokalen Schnittstelle darf jede Verbindung „lifecycle“ senden, der letzte Melder gewinnt, und das Alter gilt für alle gemeinsam. Bleibt nach einem Versuch ein Programm übrig, das weiter READY meldet, fällt der Tod der Brücke nicht mehr auf. Am CAN gibt es drei sendende Aufrufe: Dienst, „update“ und „poweroff-ready“. Eine gegenseitige Sperre fehlt; der Hilfetext sagt nur, der Dienst müsse vorher beendet werden. „update“ sendet sein eigenes Lebenszeichen mit SELF_TEST, bevor es prüft, ob die Antriebe gesperrt sind.",
+   "nachweis": "Echter Dienst gegen die nachgebildete PMU in Echtzeit. W09_dienst.txt D1: Brücke stirbt, einzige Quelle: Antriebe gesperrt nach 0,41 s; mit zweitem Melder: in 15 s nicht. D2: Brücke meldet FAULT, ein zweites Programm OPERATING: Stopp nach 0,3 bis 1,2 s bei 50 ms Takt, bei 10 ms Takt zufällig nach 0,02 s bis über 12 s. W09_zwei_sender.txt: „update“ bei laufendem Dienst sperrt die Antriebe nach 0,02 s ohne Ablegen der Arme und ohne Eintrag im Protokoll (S01-04). Widerlegungsversuch: Die Schnittstelle ist nur für das Dienstkonto und seine Gruppe offen (Rechte 0660); es braucht also ein eigenes, vergessenes Programm oder einen Bedienfehler.",
+   "empfehlung": "Die Rolle des Melders an eine Verbindung binden: Die erste Meldung belegt sie, weitere Verbindungen erhalten eine Fehlerantwort; endet die Verbindung, sofort FAULT statt nach 0,5 s (rund 10 Zeilen). Dienst, „update“ und „poweroff-ready“ über eine gemeinsame Sperrdatei ausschließen; „update“ sendet erst, wenn der Status LOCKED zeigt. Beides im Vertrag festhalten.",
+   "auswirkung": "Im ersten Fall bleibt eine Ausfallerkennung ohne Wirkung, auf die sich pmu-linux.md verlässt; im zweiten fallen die Arme durch einen Bedienfehler.",
+   "quellen": [
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 11, 24 und 37",
+    "contracts/hardware/pmu-can-interface.md, Zeile 203",
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 7",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 196 bis 213"
+   ]
+  },
+  {
+   "id": "W09-08",
+   "bereich": "B12",
+   "pruefpunkt": "B12.3",
+   "schwere": "N",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "Offene Annahme zum Gelenkprotokoll beantwortet: Das private Protokoll stört die PMU nicht; im MIT- oder CANopen-Betrieb treffen Gelenkrahmen den Bereich 0x300 bis 0x33F und wirken als Lebenszeichen oder Befehl",
+   "ort": {
+    "refdes": [
+     "U13",
+     "J16",
+     "J17"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeilen 26 und 225"
+   },
+   "beschreibung": "Der CAN-Vertrag nennt als zu prüfende Annahme, dass die Gelenke nur 29-bit-Kennungen benutzen. Die Handbücher beantworten das: Ab Werk läuft das private Protokoll mit 29 bit, die PMU nimmt nur 11-bit-Rahmen an, es gibt keine Überschneidung. Die Gelenke lassen sich aber auf MIT oder CANopen mit 11 bit umschalten. Im MIT-Betrieb trägt „Parameter lesen“ die Kennung 0x300 plus Motor-ID, Anfrage und Antwort gleich: Motor 1 trifft das Lebenszeichen (0x301), Motor 3 den Befehl (0x303). Bei CANopen liegt die zweite Empfangsnachricht nach CiA 301 auf 0x300 plus Knotennummer.",
+   "nachweis": "RS02 PDF-S. 71 und 77, RS00 PDF-S. 75 und 76. W09_szenarien.txt P11 mit dem unveränderten Kern: Lage von Gelenk 1 lesen schließt das Gate nach 0,01 s; cur_kp (0x7010) von Gelenk 3 lesen wird als SHUTDOWN_REQUEST angenommen, der Roboter fährt herunter; 0x7011 wäre POWEROFF_READY; spd_ki (0x7020) wirkt als FAULT_ACKNOWLEDGE und löscht eine offene Quittung. Widerlegungsversuch: Das geschieht nur nach bewusster Umschaltung; deshalb N.",
+   "empfehlung": "Im Vertrag das private Protokoll vorschreiben und die Kennungen beim Start prüfen. Sollte doch ein 11-bit-Protokoll gewählt werden, Motor-IDs nur von 64 bis 75 vergeben (0x340 bis 0x34B). Die Firmware kann Lebenszeichen mit einem Zustand über 7 verwerfen (eine Zeile, in der Prüfversion erprobt); gegen falsche Befehle hilft nur ein Schlüsselbyte im Befehl, also eine neue Hauptversion des Vertrags. Abnahme: 10 min mitschneiden, keine fremde 11-bit-Kennung im Bereich.",
+   "auswirkung": "Wer die Gelenke auf MIT oder CANopen umstellt, löst mit einfachen Lesebefehlen Stopps, Abschalten oder Quittungen aus.",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 21, 26 und 225",
+    "RobStride RS02 User Manual 260713, PDF-S. 71 und 77",
+    "RobStride RS00 User Manual 260713, PDF-S. 75 und 76",
+    "CiA 301, vordefinierte Kennungen (nach en.wikipedia.org/wiki/CANopen, datenblaetter/nachgeladen/W09)"
+   ]
+  },
+  {
+   "id": "W09-09",
+   "bereich": "B07",
+   "pruefpunkt": "B07.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Herunterfahren: Die Fristen von Ablaufverwaltung, PMU und systemd passen nicht zusammen, und Linux schaltet sich auch dann ab, wenn der Halt der Antriebe nicht nachgewiesen ist",
+   "ort": {
+    "refdes": [
+     "U10",
+     "U22"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "ESP_MAIN_HOLD_AON"
+    ],
+    "datei": "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 34 bis 37; contracts/hardware/pmu-parameters.yaml, Zeilen 92 bis 94"
+   },
+   "beschreibung": "Vier Punkte, von denen S01-02 nur die Parameterregel in der PMU nennt. (a) Die Ablaufverwaltung wartet fest 20 s auf LOCKED, die PMU darf den Armen bis zu 30 s geben. (b) systemd wartet ohne eigene Einstellung 90 s auf einen einzelnen Dienst, die PMU trennt 90 s nach dem Tastendruck; nach 10 s Ablegen bleiben Linux 79,8 s. Kein Vertrag der Linux-Seite nennt diese Grenze. (c) Bleibt LOCKED aus, meldet die Ablaufverwaltung E-SAFE-002 und schaltet Linux trotzdem ab, ohne vorher die Antriebe abzuschalten. Auch LOCKED beweist den Halt nicht: Bei leitendem Schalter meldet es die PMU mit rund 40 V am Motion-Bus. customer-power-on.md Zeile 48 und system-lifecycle.md Zeile 81 verlangen dagegen, den Halt zu prüfen. (d) Das Herunterfahren übernimmt die Brücke für 60 s, ausführen muss es aber die Ablaufverwaltung.",
+   "nachweis": "Unveränderter Kern (W09_szenarien.txt P10): arms_park_max_ms 30 s und Arme, die 25 s brauchen: Die Ablaufverwaltung gibt nach 20,09 s auf, das Gate schließt nach 20,90 s mitten im Ablegen. Ein hängender Dienst mit der systemd-Vorgabe: hartes Trennen bei 90,01 s, Linux läuft noch. P8: LOCKED sofort, Schalterdefekt erst nach 5,01 s. W09_dienst.txt D7, echter Dienst: Ablaufverwaltung tot, die Brücke hat übernommen; der Dienst fährt Linux erst nach 60,6 s herunter, es bleiben 29 s. Widerlegungsversuch: Mit den Startwerten (10 s Ablegen) tritt (a) nicht ein, und die Motorspannung fällt nach dem Ende des Lebenszeichens auch ohne LOCKED weg, wenn der Schalter öffnet; deshalb N.",
+   "empfehlung": "Wartezeit der Ablaufverwaltung aus arms_park_max_ms plus 2 s ableiten (Parameter lesen). TimeoutStopSec 10 s je Dienst, vom Tastendruck bis POWEROFF_READY höchstens 75 s. Als Halt gilt: LOCKED, Motion-Bus unter 12 V und kein Sperrgrund „Motion-Schalter defekt“; sonst vor dem Ausschalten alle 16 Antriebe abschalten und den Fehler melden. shutdown_takeover sendet die Ablaufverwaltung selbst und erneuert es alle 2 s, gültig 10 s. Abnahme: 20-mal herunterfahren, einmal mit einem Dienst, der SIGTERM ignoriert.",
+   "auswirkung": "In seltenen Fällen fallen die Arme mitten im Ablegen, oder der laufende Rechner wird hart getrennt.",
+   "quellen": [
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 34 bis 37 und 47",
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 40 und 63",
+    "contracts/hardware/customer-power-on.md (nachgereicht), Zeile 48",
+    "contracts/ros/system-lifecycle.md (nachgereicht), Zeile 81",
+    "contracts/hardware/pmu-parameters.yaml, Zeilen 92 bis 94",
+    "systemd-system.conf, DefaultTimeoutStopSec 90 s (datenblaetter/nachgeladen/W09)"
+   ]
+  },
+  {
+   "id": "W09-10",
+   "bereich": "B07",
+   "pruefpunkt": "B07.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Drei Einstellungen des Rechners setzt der Einschalt- und Ausschaltablauf still voraus: Start bei Spannungswiederkehr im BIOS, das Recht des Dienstkontos zum Ausschalten und kein Ruhezustand oder selbsttätiger Neustart",
+   "ort": {
+    "refdes": [
+     "J9"
+    ],
+    "netze": [
+     "PC_BUCK_IN_P"
+    ],
+    "datei": "contracts/hardware/customer-power-on.md (nachgereicht), Zeilen 12 und 37; contracts/ros/system-lifecycle.md (nachgereicht), Zeile 25; contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 35"
+   },
+   "beschreibung": "(1) Der Kunde soll keinen Rechner starten müssen (customer-power-on.md Zeile 12). Die Platine schaltet aber nur dessen Versorgung ein; keiner der 23 Stecker führt zu seinem Einschaltanschluss. Ob er anläuft, entscheidet die BIOS-Einstellung für die Rückkehr der Spannung. Steht sie auf „aus“ oder „letzter Zustand“, bleibt er nach jedem geordneten Ausschalten aus. (2) Die Dienste laufen unter einem Konto ohne Anmeldung (system-lifecycle.md Zeile 25) und rufen „systemctl poweroff“ auf. Nach der Vorgabe von systemd darf das ohne Passwort nur, wer am Gerät angemeldet ist. Ohne eigene Regel scheitert der Aufruf, und der Dienst versucht es nicht noch einmal. (3) Ruhezustand oder ein selbsttätiger Neustart nach Updates beendet das Lebenszeichen, und die Arme fallen. Gefordert ist bisher nur die 65-W-Grenze in BIOS oder Linux (PC-002).",
+   "nachweis": "Netzliste A3: alle 23 Stecker (J1 bis J18, J20 bis J24) durchgesehen. org.freedesktop.login1.policy, systemd 255, Zeilen 168 bis 175: allow_any und allow_inactive auth_admin_keep, allow_active yes. __main__.py Zeilen 134 bis 137: Rückgabewert wird nicht geprüft, danach endet die Überwachung. Textsuche in den zehn Verträgen: kein Treffer zu BIOS (W09_textsuche.txt). Folgen mit dem unveränderten Kern: Linux meldet sich nie: LINUX_START_TIMEOUT nach 120 s (S05_firmware.txt); Linux schaltet nicht aus: hartes Trennen nach 90 s (W09_szenarien.txt P10 b). Unsicher: Mainboard, BIOS-Vorgabe und systemd-Einheiten lagen nicht vor.",
+   "empfehlung": "Eine Einrichtungsliste für den Rechner anlegen und auf sie im Einschaltvertrag verweisen: BIOS „bei Spannungswiederkehr immer einschalten“; Recht zum Ausschalten für das Dienstkonto; kein Ruhezustand, keine selbsttätigen Updates und Neustarts; can0 mit 1 Mbit/s und restart-ms (N28-04); 65-W-Grenze bei jedem Start gesetzt und geprüft. Der Dienst prüft den Rückgabewert und meldet das Scheitern. Abnahme ohne Platine: Rechner an einem schaltbaren Netzteil zehnmal geordnet aus und wieder an, Lebenszeichen jedes Mal in höchstens 60 s.",
+   "auswirkung": "Der Rechner startet nach dem ersten geordneten Ausschalten nicht mehr von selbst, oder jedes Ausschalten endet mit hartem Trennen des Rechners. Bemerkt wird das spätestens bei der Inbetriebnahme.",
+   "quellen": [
+    "contracts/hardware/customer-power-on.md (nachgereicht), Zeilen 12, 37 und 40",
+    "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 19 und 25",
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 35",
+    "https://raw.githubusercontent.com/systemd/systemd/v255/src/login/org.freedesktop.login1.policy, Zeilen 168 bis 188",
+    "hardware/power-management-unit/requirements.yaml, PC-002"
+   ],
+   "klaerung": "Handbuch des Mainboards zur BIOS-Einstellung lesen, systemd-Einheiten und polkit-Regeln des Projekts ansehen."
+  },
+  {
+   "id": "W09-11",
+   "bereich": "B01",
+   "pruefpunkt": "B01.6",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Weitere Widersprüche und Lücken in den Verträgen zur Linux-Seite, darunter ein Vertrag über Sicherheit und Aufträge, auf den dreimal verwiesen wird und der in den Unterlagen fehlt",
+   "ort": {
+    "datei": "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 44, 46, 63 und 81; contracts/hardware/customer-power-on.md (nachgereicht), Zeile 18; contracts/hardware/pmu-can-interface.md, Zeilen 61, 103, 114 und 146; contracts/hardware/pmu-recorder.md, Zeile 5"
+   },
+   "beschreibung": "(1) system-lifecycle.md (Zeilen 44 und 46) und customer-power-on.md (Zeile 18) überlassen die Freigabe von Bewegung „separate safety and mission contracts“. Kein Pfad, keine Datei; Grenzen für Kraft, Geschwindigkeit und Arbeitsraum stehen damit nirgends. (2) Der Hauptschalter öffnet laut system-lifecycle.md Zeile 81 nur nach Bestätigung, laut customer-power-on.md Zeile 51 und CAN-Vertrag Zeile 174 auch nach Ablauf der Frist. (3) Fehler der PMU heißen E-PWR-001, E-PWR-xxxx oder E-PWR-<code>, ohne Angabe, ob der Code hexadezimal ist. (4) Zwei Felder haben weder Sender noch Empfänger: die Betriebsart im Lebenszeichen (Zeile 61) und der Grund im SHUTDOWN_REQUEST (Zeile 114). (5) pmu-recorder.md Zeile 5 setzt eigene, längere Aufzeichnungen von Linux voraus; der Dienst behält nur 300 Ereignisse und den letzten Messwert im Arbeitsspeicher, und kein Vertrag nennt eine andere Stelle. (6) Bei falscher Tabellenprüfsumme sperrt der Dienst nur einzelne Werte; Startwerte, Verwerfen, Speichern und Abgleich gehen durch, obwohl die Seite „Ändern ist gesperrt“ anzeigt. (7) Gültiges JSON, das kein Objekt ist, beendet die lokale Verbindung ohne die zugesagte Fehlerantwort.",
+   "nachweis": "W09_vertragsabgleich.csv: 51 Aussagen der Verträge zur Linux-Seite, davon im Dienst 22 erfüllt, 13 teilweise, 9 nicht, 7 nicht prüfbar; dazu 13 Widersprüche zwischen den Verträgen; alle 144 Fundstellen maschinell nachgeschlagen. W09_dienst.txt D6 und D8 für (6) und (7); app.c Zeile 111 und proto.c Zeile 85 für (4). (6) ist unschädlich, weil diese Befehle keine Kennungen oder Werte aus der Linux-Tabelle mitschicken. E-SYS-001 mit zwei Bedeutungen steht schon in W14-06.",
+   "empfehlung": "Projektinhaber: Den Vertrag über Sicherheit und Aufträge vorlegen oder schreiben, bevor sich ein Antrieb unter Softwarekontrolle bewegt; er muss mindestens Kraft, Geschwindigkeit, Arbeitsraum und das Verhalten bei Annäherung einer Person mit Zahlen festlegen. Die übrigen Punkte bei der nächsten Überarbeitung der Verträge bereinigen und festlegen, welches Programm Messwerte dauerhaft mitschreibt.",
+   "auswirkung": "Nach (1) ist offen, wer Personen vor Kraft und Geschwindigkeit der Arme schützt; Platine und Firmware tun es nicht. Die übrigen Punkte erschweren nur Umsetzung und Fehlersuche.",
+   "quellen": [
+    "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 44, 46, 63 und 81",
+    "contracts/hardware/customer-power-on.md (nachgereicht), Zeilen 18 und 51",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 61, 103, 114, 146 und 174",
+    "contracts/hardware/pmu-recorder.md, Zeile 5",
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeile 41",
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 48"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B06-02",
+  "B08-03",
+  "B08-04",
+  "F07-04",
+  "N26-01",
+  "N28-05",
+  "N35-01",
+  "N38-01",
+  "S01-04",
+  "S05-03",
+  "T05-04",
+  "T07-02",
+  "U04-01",
+  "U04-04",
+  "U04-05"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "N35-01",
+   "grund": "Die Abhilfe (letzten Stand von DRIVES_OFF nach dem Ende des Lebenszeichens behalten) darf nicht allein umgesetzt werden. DRIVES_OFF gilt laut Vertrag nur „over CAN“, Fahrantrieb und Lift hängen aber an RS485. Leitet der Motion-Schalter wirklich dauernd, verlängert die Abhilfe die Zeit mit versorgtem Fahrantrieb von 7,0 s (3,5 m bei 0,5 m/s) auf 20,3, 27,3 oder 45,3 s (10, 14 oder 23 m), je nachdem, ob Linux 5, 12 oder 30 s zum Herunterfahren braucht (rechnungen/W09_n35.txt, Kern mit genau dieser Änderung). Zuerst DRIVES_OFF als „alle 16 Antriebe aus und zurückgelesen“ festlegen (W09-04), dann merken; damit sind es in allen Fällen 2,7 m. Schwere N bleibt."
+  },
+  {
+   "befund": "F07-04",
+   "grund": "Zur Ergänzung (b) der Gegenprüfung: Der allgemeine Mechanismus „Pflichtdiagnose fehlt 5 s, dann FAULT“ greift nur, wenn der Dienst in mandatory_diagnostics eingetragen ist und länger ausfällt. Gerechnet mit dem unveränderten Kern: eingetragen 4,0 bis 5,0 s (rechnerisch bis 5,4 s), nicht eingetragen nie (60 s und 10 min), Neustart nach 2,0 oder 3,9 s nie (rechnungen/W09_szenarien.txt P2). Kein Vertrag nennt Namen. Schwere M bleibt."
+  },
+  {
+   "befund": "N26-01",
+   "grund": "Dieselbe Einschränkung zur Berichtigung (1) der Gegenprüfung: 5 s gelten nur für eingetragene Dienste und Ausfälle über 5 s, sonst bemerkt es niemand (rechnungen/W09_szenarien.txt P2). Dazu sind die RS485-Antriebe auch von der Bitte DRIVES_OFF nicht erfasst (W09-04). Schwere M bleibt."
+  },
+  {
+   "befund": "N38-01",
+   "grund": "Die Ausweichlösung ohne Firmwareänderung (Vertragsregel, ARMS_PARKED nur bei stehender Basis zu melden) schützt nicht vor einem veralteten Kennzeichen: Mit erhobenen, bewegten Armen schließt das Gate dann weiter nach 0,02 s, mit der empfohlenen Zeile in motion.c erst nach 4,27 s mit abgelegten Armen (rechnungen/W09_durchsetzen.txt P4a). Beides umsetzen, nicht eines von beiden. Schwere N bleibt."
+  }
+ ],
+ "unauffaellig": [
+  "Normalablauf mit erfüllten Pflichten: Taster, Arme ablegen, Gate zu nach 4,19 s, Hauptschalter aus nach 26,3 s, 10 s nach POWEROFF_READY.",
+  "Ausfall von Ablaufverwaltung, Brücke oder Dienst wird erkannt: Gate zu nach 0,42 bis 0,60 s (Nachbildung) und 0,41 s (echter Dienst).",
+  "Der Dienst erfüllt 22 von 51 Vertragsaussagen vollständig: Rahmenaufbau, Lebenszeichen-Zähler, Zustände, FAULT nach dem Verstummen der einzigen Quelle, nur sechs erlaubte Befehle, Rechte 0660, Anmeldung, ISO-TP, Prüfsummen der Aufzeichnungen.",
+  "Kein Zustand gibt von selbst frei: Nach Laden, Neustart, FAULT und READY braucht die PMU immer ein neues MOTION_ENABLE.",
+  "Privates Protokoll der Gelenke (29 bit, Werkseinstellung): keine Überschneidung mit 0x300 bis 0x33F, die Firmware verwirft 29-bit-Rahmen im Filter und im Programm.",
+  "Laden in der Fahrt: Reagiert die Bewegungssteuerung, endet die Fahrt nach 0,34 m, Gate zu nach 4,79 s.",
+  "Vertragstabellen und Firmware stimmen überein: 77 Parameter, 13 Regeln, 56 Ereignisse, gleiche Prüfsumme; Hosttests des Projekts am unveränderten Kern 487 Prüfungen, 0 Fehler.",
+  "Verworfen, weil schon bekannt oder widerlegt: fehlendes restart-ms (N28-04), Blockade der Befehle durch eine offene Einstellungsseite (widerlegt in ZT4_sperre), Neustart der Folgenummer (N28-05), Neustart von Linux lässt Arme fallen (U04-04)."
+ ],
+ "nicht_geprueft": [
+  "Bewegungssteuerung, homemy_boot_manager, homemy_pmu_bridge und deployment/systemd lagen nicht vor. Ihr Verhalten ist nach dem Wortlaut der Verträge nachgebildet, nicht am Code geprüft.",
+  "Echter oder virtueller CAN (SocketCAN), echte Gelenke, RS485-Antriebe und Adapter: nichts davon stand zur Verfügung; alle Läufe mit UDP-Nachbildung oder als Rechnung.",
+  "Wege und Winkel beruhen auf angenommenen 0,5 m/s und 1 rad/s; die Zeiten nicht.",
+  "Wie oft das wirkliche Lastprofil 45 A oder 50 A erreicht (Auftrag W04, bei Abgabe noch in Arbeit).",
+  "BIOS, Mainboard, Betriebssystem und Dienstkonto des Roboterrechners.",
+  "Bei 9 der 64 Pflichten (BS-14, BS-23, BS-24, BS-25, AV-13, LD-07, LD-09, LS-02, LS-03) ist die Folge einer Verletzung nur aus Code, Handbuch oder Unterlage abgeleitet, nicht gerechnet oder versucht; bei 41 mit dem unveränderten Firmware-Kern, bei 11 mit dem echten Dienst oder aus der Schaltung, bei 3 anders gerechnet.",
+  "Von zwölf Vorschlägen zum Durchsetzen in der Firmware sind vier erprobt; die übrigen, darunter der Stopprahmen der PMU an die Gelenke und eine Nachricht mit dem erlaubten Strom, sind nur beschrieben und ihr Umfang geschätzt.",
+  "Die Prüfversion der Firmware wurde nur auf dem PC erprobt; drei Prüfungen in test_app.c (Zeilen 193, 195, 251) sind anzupassen, wie N38-01 es vorhersagt."
+ ],
+ "fragen": [
+  {
+   "frage": "Gibt es die „safety and mission contracts“, auf die system-lifecycle.md (Zeilen 44 und 46) und customer-power-on.md (Zeile 18) verweisen?",
+   "annahme": "Nein. Grenzen für Kraft, Geschwindigkeit und Arbeitsraum sind nirgends festgelegt."
+  },
+  {
+   "frage": "Welches Programm begrenzt den Akkustrom auf 45 A, und wie verteilt sich der Wert auf Arme, Fahrantrieb und Lift?",
+   "annahme": "Keines; die Aufgabe ist offen."
+  },
+  {
+   "frage": "In welchem Protokoll und mit welchen Motor-IDs laufen die zwölf Gelenke?",
+   "annahme": "Privates Protokoll mit 29 bit, Motor-IDs 1 bis 12."
+  },
+  {
+   "frage": "Welche Namen stehen im echten Projekt in mandatory_diagnostics?",
+   "annahme": "Keine festgelegt; beide Fälle wurden gerechnet."
+  },
+  {
+   "frage": "Welches Mainboard hat der Rechner, und wie steht seine Einstellung für die Rückkehr der Spannung?",
+   "annahme": "Unbekannt; „aus“ oder „letzter Zustand“ ist möglich."
+  },
+  {
+   "frage": "Soll die Service-Seite auch während eines laufenden Auftrags freigeben dürfen (Beschluss vom 2026-12-19)?",
+   "annahme": "Ja, der Beschluss gilt weiter; die Robotersoftware muss den Fall auffangen."
+  }
+ ],
+ "annahmen": [
+  "Randbedingungen aus stand/randbedingungen.json (W02): Quellwiderstand, Buskapazität, Ruhestrom der Antriebe; keine Abweichung.",
+  "Basis 0,5 m/s, Gelenk 1 rad/s, 100 W Entnahme der Antriebe in Bewegung nach dem Öffnen des Gates; nur für Wege und Nachlauf.",
+  "Brücke meldet alle 0,1 s, Ablaufverwaltung 10 Hz, Diagnose 1 Hz; Linux braucht 12 s vom Ausschaltbefehl bis POWEROFF_READY, in W09_n35.txt auch 5 und 30 s.",
+  "Schrittmotoren führen im Drehzahlbetrieb den letzten Befehl weiter aus (N26-01) und arbeiten bis 20 V.",
+  "Linux vergibt die Namen baugleicher USB-Adapter nach der Reihenfolge des Erkennens (Fachwissen)."
+ ],
+ "dateien": [
+  "rechnungen/W09_pflichten.csv",
+  "rechnungen/W09_pflichten.md",
+  "rechnungen/W09_pflichten.py",
+  "rechnungen/W09_pflichten_daten.py",
+  "rechnungen/W09_vertragsabgleich.py",
+  "rechnungen/W09_vertragsabgleich.csv",
+  "rechnungen/W09_vertragsabgleich.txt",
+  "rechnungen/W09_sammlung.py",
+  "rechnungen/W09_sammlung.csv",
+  "rechnungen/W09_kern.c",
+  "rechnungen/W09_pruefstand.py",
+  "rechnungen/W09_szenarien.py",
+  "rechnungen/W09_szenarien.txt",
+  "rechnungen/W09_szenarien.json",
+  "rechnungen/W09_dienst.py",
+  "rechnungen/W09_dienst.txt",
+  "rechnungen/W09_zwei_sender.py",
+  "rechnungen/W09_zwei_sender.txt",
+  "rechnungen/W09_durchsetzen.py",
+  "rechnungen/W09_durchsetzen.txt",
+  "rechnungen/W09_kern_neu.diff",
+  "rechnungen/W09_n35.py",
+  "rechnungen/W09_n35.txt",
+  "rechnungen/W09_rampe.py",
+  "rechnungen/W09_rampe.txt",
+  "rechnungen/W09_pflichten_pruefung.txt",
+  "rechnungen/W09_textsuche.py",
+  "rechnungen/W09_textsuche.txt",
+  "rechnungen/W09_zahlen.py",
+  "rechnungen/W09_zahlen.txt",
+  "rechnungen/W09_warnverzoegerung.py",
+  "rechnungen/W09_warnverzoegerung.txt",
+  "rechnungen/W09_json.py",
+  "notizen/W09.md",
+  "datenblaetter/nachgeladen/W09/QUELLEN.txt"
+ ],
+ "bemerkung": "Für den Bericht: rechnungen/W09_pflichten.md (zehn Regeln vor dem ersten Versuch mit Antrieben, danach je Programm zwei Tabellen). Kürzel der Verträge am Ende der Datei. 26 Pflichten gefährden bei Verletzung eine Person oder führen zu einem Brand, stehen in keinem Vertrag ausreichend und werden von der PMU nicht bemerkt."
+}

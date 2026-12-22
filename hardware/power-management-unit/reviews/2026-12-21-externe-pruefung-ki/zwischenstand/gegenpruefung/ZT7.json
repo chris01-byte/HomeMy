@@ -1,0 +1,167 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZT7",
+ "urteile": [
+  {
+   "befund": "T06-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Bestellt wird ENIG, und Würth schreibt zu dieser Klemmenfamilie wörtlich „ENIG can be used but not recommended for Press-Fit technology“. Zwei weitere Hersteller stützen das: TE nennt für dieselbe Lochvorgabe und ebenfalls massive Stifte chemisch Zinn und bleifreies HAL als bevorzugte Oberflächen, der Leiterplattenhersteller KSG hält ENIG wegen der harten, spröden Nickelschicht für die Einpresstechnik nur für eingeschränkt geeignet. Verboten ist ENIG nicht: Würth hat die Oberfläche geprüft, und das neuere Datenblatt der bestellten Klemme lässt „chemical surfaces“ ohne Einschränkung zu. Überzeichnet ist die Auswirkung. Die 100 bis 200 µOhm gelten je Einpressstift, nicht je Klemme; der Finder setzt sie für die ganze Klemme an. 1 mOhm für J1 hieße 8 mOhm an jedem der acht Stifte, das Achtfache der üblichen Abnahmegrenze. Eintritt: Die Abweichung betrifft jede Platine ohne weiteren Fehler; ein Schaden entsteht nur, wenn die Verbindung wirklich schlecht ausfällt, und das ist offen. M, weil die Güte der 50-A-Verbindung vor jedem elektronischen Schutz nicht belegt ist und sich mit einem Einpressversuch klären lässt. Nicht H, weil ENIG geprüft und verwendbar ist, die Fertigung also nicht wahrscheinlich fehlerhaft wird. Betrifft die Leiterplatte (Bestelltext, Lagenaufbau); muss vor der Bestellung entschieden sein.",
+   "eigener_nachweis": "ENIG selbst gelesen in den Fertigerangaben („Surface finish: ENIG.“), in HomeMy_PMU_RevA-job.gbrjob Zeile 22, in der Platinendatei Zeile 106 und in der Beschreibung des Footprints Wurth_7461103; PCB-001 steht auf PROVISIONAL („Baseline Tg 125–135 and ENIG“), ENTSCHEIDUNGEN.md, Nachtrag Basismaterial, erwähnt die Oberfläche nicht. Würth, REDCUBE Terminals – Application Note, S. 5 (Oberflächen) und S. 3 („contact resistance less than 200 µOhm“ zwischen Stift und Hülse); Würth 7461103 Rev. 001.005, S. 1. TE Connectivity, PowerElemente, 2022-09-13, PDF S. 3: Rohbohrung 1,6 −0,03, fertig 1,475 ± 0,05 mm, 25 bis 60 µm Cu, „Chemisch Zinn und HAL bleifrei sind hierbei die bevorzugten Leiterplattenoberflächen“. Tranitz u. a., PLUS 5/2015, S. 3 und 5: Vierpunktmessung je Verbindung nach IEC 60352-5, Abnahme höchstens 1 mOhm, Änderung höchstens 0,5 mOhm, Mittel unter 100 µOhm. Eigenes Plattenmodell (rechnungen/ZT7_t0601_j1.txt): Einpresszone J1 gegen Luft 13,6 K/W eingebaut (Finder 15,4). 200 µOhm je Stift ergeben 25 µOhm für die Klemme und +0,9 K bei 50 A, 1 mOhm je Stift +4,3 K; +42 K (88 auf 130 °C) erst bei 9,9 mOhm je Stift. Eigenes Widerstandsnetz J1–RSH1 (ZT7_t0601_vierleiter.txt): Klemme gegen TP1 bei 10 A 0,81 bis 0,95 mV, wenn alle acht Stifte gut tragen, 1,2 bis 1,6 mV bei vier und 1,8 mV bei zwei tragenden Stiften.",
+   "berichtigung": "Die Temperaturen 95/107/126/165 °C gelten für Übergangswiderstände der ganzen Klemme; je Stift sind das 1,6/4/8/16 mOhm. Der Satz, ab etwa 1 mOhm Übergang erreiche der Lochbereich von J1 die Glasübergangstemperatur, ist zu ändern: Eine einzelne mäßige Einpresszone erwärmt J1 nicht nennenswert, nur ein weitgehendes Versagen fast aller Stifte. Das Argument „Toleranz leichter einzuhalten“ vergleicht bei Würth chemisch Zinn mit HAL; gegen ENIG nennt die Schrift keinen Grund. Die spröde Nickelschicht ist nur bei KSG und im Fachartikel der Elektronikpraxis belegt, der ENIG für flexible Einpresszonen trotzdem für brauchbar hält. Späne lässt das Datenblatt auf S. 3 in jedem Fall zu. EMPFEHLUNG: wirkt mit Änderung. Chemisch Zinn passt zum Lochmaß und beseitigt die Abweichung. Ergänzen: (1) Es schränkt die Fertigerwahl ein. JLCPCB führt kein chemisch Zinn und bietet Einpresslöcher mit ±0,05 mm nur auf ENIG-Platinen an; PCBWay bietet beides. (2) Der Abnahmewert 200 µOhm (2 mV bei 10 A) taugt nicht: Er lässt eine Klemme durch, an der nur zwei von acht Stiften tragen. Sinnvoll sind höchstens 1,1 mV zwischen Klemme J1 und TP1 bei 10 A nach RSH1, dazu der Vergleich gleichartiger Klemmen, und am Muster höchstens 1 mOhm je Stift und 0,5 mOhm Änderung nach Alterung. (3) Bleibt es bei ENIG, gehört der Einpressversuch aus B17-10 als Bedingung in die Bestellung."
+  },
+  {
+   "befund": "T06-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Drei Werte sind veröffentlicht und fehlen in PCB_STACKUP_PRESSFIT.md: höchstens 250 N je Stift, rund 0,1 mm Luft unter der Klemme, 100 bis 250 mm/min. Die Vorschrift sagt sogar, eine Höchstkraft lasse sich nicht ableiten, und verweist für die Sitzhöhe auf eine Zeichnung ohne solches Maß. Falsch ist der Vorwurf zum Abstand: Das neuere, artikelbezogene Datenblatt verlangt 3 mm zu anderen Bauteilen oder zum Rand, genau wie die Vorschrift; nur die ältere allgemeine Schrift nennt 4 mm. N, weil die Vorschrift die Höchstkraft vor dem ersten bestückten Einpressen an Mustern bestimmen lässt, der Weg also sicher ist und nur eine Vorgabe fehlt. Eintritt: nur bei unsachgemäßem Einpressen oder zu engem Loch. Betrifft die Montageunterlage, nicht die Platine; kann nach der Bestellung ergänzt werden, muss aber vor dem Einpressen feststehen.",
+   "eigener_nachweis": "Würth, REDCUBE Terminals – Application Note, S. 7 (40 bis 250 N, bei 1,6 mm üblich 100 bis 150 N je Stift, 0,1 mm Abstand, 4 mm zu Bauteilen, 3 mm zum Rand) und S. 9 (100 bis 250 mm/min); TE Connectivity, PowerElemente, PDF S. 3: ebenfalls 40 bis 250 N. Würth 7461103 Rev. 001.005 vom 2025-09-11, S. 3: „at least 3 mm away from the other components or the edge of the PCB“. Zeichnung auf S. 1 selbst angesehen: 14,0 mm Körperhöhe, 3,5 ± 0,2 mm Stiftlänge, kein Sitzmaß. PCB_STACKUP_PRESSFIT.md, Ablauf 1 bis 3. Eigene Abstandsrechnung (rechnungen/ZT7_t0602_abstand.txt): nächste fremde Lötfläche eines Bauteils 5,15 mm vom Lochrand (RSH1 an J1), an J2 bis J6 mehr als 11 mm, Lochmitte zum Plattenrand mindestens 13,19 mm; 3 und 4 mm sind eingehalten. Acht Stifte: 0,32 kN mindestens, 0,8 bis 1,2 kN üblich, 2,0 kN höchstens.",
+   "berichtigung": "Den Satz zum 4-mm-Abstand streichen: Die 3 mm der Vorschrift entsprechen dem aktuellen Datenblatt. Ergänzen: CONNECTOR_ASSEMBLY.md verlangt, Kräfte und Vierleiter-Kontaktwiderstände der Klemmen zu protokollieren, ebenfalls ohne Grenzwerte. EMPFEHLUNG: wirkt mit Änderung. 2,0 kN je Klemme als harte Grenze ist richtig. 0,8 bis 1,2 kN sind aber nur der übliche Bereich, zulässig sind 0,32 bis 2,0 kN. Eine Klemme mit zum Beispiel 0,6 kN ist nicht fehlerhaft, sondern ein Anlass, Lochmaß und Kraftverlauf zu prüfen; wer sie als Fehler wertet, verwirft gute, fertig bestückte Platinen. Die 0,1 mm besser mit einem Höhenanschlag am Stempel einhalten, eingestellt auf die gemessene Klemmenhöhe plus 0,1 mm (Nennmaß 14,0 mm, Allgemeintoleranz ± 0,2 mm), und mit der Fühlerlehre nur nachmessen, weil eine untergelegte Lehre eingeklemmt wird. Grenzwert für den Kontaktwiderstand siehe T06-01."
+  },
+  {
+   "befund": "T06-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Unabhängig bestätigt: Beide Typen haben dasselbe Gehäuse SOT8000A und dieselbe Anschlussfolge, der Unterschied steht nur im Aufdruck, und weder Bestückungsangaben noch Prüfplan nennen Codes oder einen Sollwert. Meine Digitalisierung der SOA-Kurven trifft die Zahlen des Finders. Der Entwurf hat die Folge sogar selbst gerechnet: AENDERUNGSLISTE_A3.md, Abschnitt 6, führt PSMN1R0-100ASF im Motion-Schalter mit 47 nF als „1,71 (überlastet)“; in die Unterlagen für Bestückung und Prüfung ist das nicht übernommen. N, weil der Entwurf richtig ist und beide Typen mit eigener Teilenummer und eigenen Plätzen in der Stückliste stehen: Es braucht einen Bestückungsfehler (Einzelfehler, im gewöhnlichen Betrieb unbemerkt) und danach einen Hochlauf an der oberen Grenze. Stufe V1 verlangt das Identifizieren der MOSFETs bereits, es fehlt nur das Vergleichsmaß. Betrifft Bestückung und Prüfunterlage; muss nicht vor der Bestellung der Leiterplatte, aber vor dem Bestückungsauftrag ergänzt sein.",
+   "eigener_nachweis": "Nexperia PSMN1R0-100ASF und PSMN1R4-100ASE, beide 2025-10-20: S. 2 (Anschlüsse, „XP1F0S10A“ und „XP1E4S10A“), S. 6 (RDS(on) 0,78/0,99 und 1,07/1,36 mOhm). SOA aus den Vektordaten von Fig. 3, S. 4 (rechnungen/ZT7_t0603_soa.txt; Kontrolle: Impulsgrenzen 3296 und 2186 A genau getroffen), 42 V, 25 °C: 100 ms 3,30 gegen 13,04 A, 10 ms 7,49 gegen 25,9 A, 1 ms 20,4 gegen 55,0 A. Eigene Rampenrechnung aus R34 180 kOhm und C400 47 nF, 946 V/s (ZT7_t0603_unterscheidung.txt), ein FET trägt alles, falscher Typ bei 25/125 °C (125 °C mit dem Faktor 0,75 des ASE-Typs, für den ASF gibt es keine Kurve): 4,33 mF 0,54/0,72; 5,2 mF, schnelle Rampe, 5 A 1,35/1,80; richtiger Typ 0,16/0,21 und 0,40/0,54. Netzliste: Q7 Drain an MOTION_SENSED_P, Q9 Drain an MOTION_BUS_P, beide Source an MOTION_COMMON; ein durchlegierter Q7 speist den Bus also über die Dioden von Q9/Q10. Prüfplan Zeilen 64 und 98, Bestückungsangaben und README des Bestellpakets selbst gelesen: keine Codes, kein Sollwert; RSH1, RSH2 und Q40 fehlen in der Lageliste. TPS3839 „PYYI“/„PYZI“ (TI, Anhang), BSS138BK „%SB“, 2N7002 „12%“ (Tabelle 4) stimmen.",
+   "berichtigung": "Zu ergänzen: die eigene Rechnung des Entwurfs (0,47 ohne Last und Lift-Wandler, 1,71 im ungünstigsten Fall bei 125 °C) und dass der falsche Typ bei Pulsen bis 0,1 ms sogar 1,8-mal so viel verträgt wie der richtige. Die Schwäche betrifft also nur den linearen Hochlauf, nicht das schnelle Abschalten eines Kurzschlusses. Bei durchlegiertem Q7 oder Q8 bleibt nach E4b und E4c der Hauptschalter über die Firmware als letzter Weg. EMPFEHLUNG: wirkt mit Änderung. Die Codetabelle und der Blick mit der Lupe auf Q1 bis Q10 lösen das Problem vollständig und kosten nichts. Die Schwelle 1,0 mOhm ist dagegen unsicher: Der falsche Typ hat bis 0,99 mOhm bei 25 °C und erreicht schon bei 45 °C 1,11 mOhm, dazu kommt Kupfer; für den richtigen Typ nennt Nexperia kein Minimum. Verlässlicher ist das Verhältnis der Spannungsabfälle beider Schalter bei gleichem Strom: Motion zu Hauptschalter 2,06 bei richtiger und 1,09 bei vertauschter Rolle (ungünstigste Paarung 1,62 gegen 1,39)."
+  },
+  {
+   "befund": "T06-04",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: C3.2 entzieht dem Lötkolben von den Handlötpins mit großem Kupferanschluss am meisten Wärme, die vier kurzen Stege je Lage bremsen kaum, und der Pin fehlt in der Liste der kritischen Pins. Mein eigenes Wärmemodell trifft die Zeiten des Finders bis auf den Faktor 1,7, nur J20.2 ist darin deutlich schwerer (5,1 statt 1,1 s); C3.2 bleibt der schwerste Pin. Falsch dargestellt ist die Herstellergrenze. TDK nennt 360 °C und 3 s als „one recommended condition“; verbindlich ist die Körpertemperatur von höchstens 120 °C. Drei Seiten davor steht die Lötwärmeprüfung für diese Bauform: Lotbad 260 °C, 10 s, Kapazitätsänderung höchstens 2 %. Damit ist auch die Folge falsch zugeordnet: An C3.2 bleibt das bauteilseitige Lochende unter 250 °C, dort droht eine kalte Lötstelle und kein überhitzter Kondensator. Heiß wird der Draht eher an C3.1 und C10.1, die nur an dünnen Bahnen hängen (290 bis 330 °C nach 3 s); nur dort ist die 3-s-Empfehlung wirklich maßgebend. Dass der Überstromschutz durch einen leckenden Kondensator versagt, ist praktisch ausgeschlossen. Eintritt: nur nach einer schlechten Handlötung (Einzelfehler); eine offene C3.2 lässt den Hauptschalter zu früh abschalten, also zur sicheren Seite. N, weil eine Lötanweisung und eine Messung genügen. Betrifft die Montage; kann nach der Bestellung geregelt werden.",
+   "eigener_nachweis": "TDK, B32520…B32529, September 2019, S. 34 (Resistance to soldering heat: MKT boxed 260 ± 5 °C, 10 ± 1 s), S. 35 (ΔC/C höchstens 2 %) und S. 37 (Handlöten), selbst gelesen. A3_ARBEITSPROTOKOLL.md, Schritt 3e, Zeilen 150 bis 161. 44 Lötstellen an 19 Handlötteilen selbst gezählt. Stege aus der Platinendatei (rechnungen/ZT7_t0604_stege.txt): C3.2 auf F.Cu und B.Cu je vier mit 1,24 mm, C10.2 nur auf B.Cu, C3.1 nur eine 0,2-mm-Bahn auf In1. Eigenes dreidimensionales Wärmemodell mit 0,1-mm-Raster am Pin (ZT7_t0604_loeten_a.txt und _b.txt, ZT7_t0604_folge.txt), Spitze 360 °C, Zeit bis 222 °C in 75 % der Lochtiefe: C3.2 bei 8 K/W über 6 s kalt und 3,9 s mit 100 °C Vorwärmung, bei 4 K/W 4,2 s und 0,3 s (Finder über 12, 3,0, 2,5 und 0,3 s). Kalt bei 8 K/W danach J20.2 5,1 s, J12.1 4,0 s, C313.1 2,4 s, J8.2 2,2 s, J7.1 1,7 s, J21.1 1,5 s, J7.2 1,4 s, J22.3 1,2 s, D63.1 1,0 s (18 der 44 Lötstellen gerechnet, die übrigen davon unter 1 s). Bauteilseitiges Lochende nach 3 s: C3.2 167 bis 238 °C, auch nach 6 s höchstens 246 °C; C3.1 302 bis 326 °C, C10.1 287 bis 315 °C. LM74930, Kennwerte zu TMR: 65/85/97 µA und 1,1/1,2/1,4 V; der Schutz versagt erst, wenn das Leck unter 16 kOhm (typisch) bis 27 kOhm (ungünstig) fällt. TDK S. 19 sichert neu mindestens 1250 s zu, das sind 38 MOhm bei 33 µF.",
+   "berichtigung": "DOPPELT ZU B14-08 in dem Punkt, dass eine Lötvorschrift fehlt; neu sind C3.2 als schwerster Pin und die TDK-Angaben. In die Liste der kritischen Pins gehört auch J20.2. Titel ändern: TDK empfiehlt höchstens 3 s und unter 360 °C, es ist keine Grenze. Die Auswirkung auf „kalte Lötstelle an C3.2, Hauptschalter löst ohne Verzögerung aus“ beschränken; der Hinweis auf Überhitzung gehört zu C3.1 und C10.1. EMPFEHLUNG: wirkt mit Änderung. Vorwärmen auf 80 bis 100 °C und eine breite Spitze sind für C3.2 nötig und zulässig. „Höchstens 3 s je Lötstelle“ ist für C3.2 aber die falsche Vorgabe: Dort darf es länger dauern, bis das Lot oben sichtbar ist, solange der Kondensatorkörper unter 120 °C bleibt; ein Abbruch nach 3 s hinterlässt gerade die kalte Lötstelle. Streng gelten die 3 s an C3.1 und C10.1. Dort steigt das Lot schon nach 0,1 bis 0,3 s durch, und der Draht wird bauteilseitig 290 bis 330 °C heiß; diese Pins ohne Vorwärmen und mit kleiner Spitze löten. Der Isolationswiderstand von C3 und C10 lässt sich eingelötet nicht messen, weil R24 und R33 mit je 100 kOhm parallel liegen. Stattdessen TP20 und TP24 gegen J2 messen: 99 bis 101 kOhm, abgelesen nach mindestens 20 s, dazu die Kapazität. Das deckt Leckwiderstände unter etwa 5 MOhm und eine Lötbrücke nach L03-01 auf; U1 und U2 müssen stromlos sein und können den Wert bei hoher Messspannung verfälschen."
+  },
+  {
+   "befund": "T06-05",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Nachgerechnet und bestätigt: Bei 1,600 mm Rohbohrung liegt das Fertigloch mit 25 µm Kupfer bei 1,54 bis 1,55 mm statt höchstens 1,525 mm; nötig sind 31 bis 35 µm mit ENIG und 37 µm mit chemisch Zinn. Das Nennmaß 1,475 mm verlangt sogar rund 50 µm. Der Bestelltext nennt keinen Zielwert. Er ist aber nicht falsch: Er sagt ausdrücklich „All three values apply together“, bindend ist damit das Fertigmaß, und er verlangt eine Rückmeldung zur Fertigbarkeit. Deshalb N und nicht M: Der Fertiger muss die Kombination selbst passend wählen; fehlt ihm der Hinweis, droht eine Rückfrage oder eine nicht vertragsgemäße Platine, kein Fehler im Entwurf. Eintritt: nur wenn der Fertiger vom Bestelltext abweicht und niemand misst. Betrifft den Bestelltext; muss vor der Bestellung ergänzt sein.",
+   "eigener_nachweis": "Rechnung rechnungen/ZT7_t0605_lochmass.txt mit ENIG 3 bis 6 µm und chemisch Zinn 1 µm. Vorgaben aus Würth 7461103, S. 1, und gleichlautend TE PowerElemente, PDF S. 3 („zwingend erforderlich, dass sowohl der Bohr- als auch der Enddurchmesser eingehalten werden“). In der Würth-Zeichnung steht die Rohbohrung als Klammermaß „(Ø 1,60 −0,03)“, also als Hilfsmaß, Fertigmaß und Kupferdicke nicht. Preisabfrage selbst ausgewertet: 46 Einträge, alle „Standard (20um)“, davon 12 mit press_fit_holes = True. PCBWay, Capabilities (Stand 2026-12-21), Nr. 21: Hülsenkupfer 18 bis 25 µm normal, 30 bis 50 µm mittlere Schwierigkeit, über 50 µm nur nach Sonderprüfung; JLCPCB 18 µm im Mittel. PCB_STACKUP_PRESSFIT.md, Drei getrennte Bohrklassen.",
+   "berichtigung": "DOPPELT ZU B17-10, soweit es um das Rechenfenster geht: 32 bis 60 µm bei 1,600 mm stehen schon in dessen Gegenprüfung und im Kern auch in PCB_STACKUP_PRESSFIT.md. Neu sind der fehlende Zielwert im Bestelltext und die Frage nach dem Aufbau der 70 µm. EMPFEHLUNG: wirkt mit Änderung. Der Zielwert 40 bis 55 µm hält das Fertigmaß in allen Fällen ein (1,448 bis 1,518 mm), überschreitet aber die 50 µm, die PCBWay noch ohne Sonderprüfung fertigt, und bringt mit 35-µm-Folie bis zu 90 µm auf die Außenlagen, was den 0,20-mm-Abständen schadet (B17-05). Besser 38 bis 50 µm, Ziel 40 µm: Das genügt für ENIG und chemisch Zinn bei jeder zulässigen Rohbohrung. Der Ersatzweg „25 bis 30 µm mit Rohbohrung 1,570 bis 1,575 mm“ ist nicht fertigbar, das Fenster wäre 5 µm breit; er sollte entfallen. Kann der Fertiger 38 µm nicht, ist vor der Bestellung ein anderer Fertiger oder ein Einpressversuch mit dem wirklichen Loch nötig."
+  },
+  {
+   "befund": "T01-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Geometrie stimmt auf zwei unabhängigen Wegen: Ohne die Hülse von C313.1 sind genau D63.1 und R332.1 vom Motion-Bus getrennt. Überzeichnet ist die Auswirkung. Die 2 bis 8 W an D61 gelten nur für die 940 µF der Platine; Rückspeisung gibt es aber nur mit angeschlossenen Antrieben, und dafür nennt der Entwurf gemessene 3921 µF. Damit schaltet der Chopper viermal seltener, und D61 nimmt 0,5 W (5 µH) bis 1,9 W (20 µH) auf. Überhitzen kann sie dann nur bei großer Leitungsinduktivität und langem Bremsen. Eintritt: erst nach einem Einzelfehler, einem Riss der Hülse oder ihres Innenlagenanschlusses an einem von Hand gelöteten Loch, der unbemerkt bleibt; Lot und Draht überbrücken die meisten Risse. N als Verbesserung: Im fehlerfreien Zustand reicht der Weg, und der Chopper begrenzt die Spannung auch ohne D63. Betrifft die Platine; muss nicht vor der Bestellung entschieden sein, sollte aber mitgemacht werden, wenn das Layout ohnehin geändert wird.",
+   "eigener_nachweis": "Weg 1: eigener Lagengraph aus der Platinendatei (rechnungen/ZT7_t0102_graph.txt), 333 Teile, jede Hülse einzeln geöffnet; C313.1 trennt D63.1, R332.1, die Fläche A2/CHOPPER_POSITIVE_5 (195 mm²) und den In2-Streifen ab. Weg 2: Gerberbilder F_Cu und In2_Cu mit 1000 dpi (ZT7_t0102_gerber.txt): Auf F.Cu liegen D63.1 und R332.1 in einer Insel von 198 mm², C313.1, D60.1, J12.1 und Randschiene in einer anderen; auf In2 hängen nur D63.1 und C313.1 am Streifen. D61: geschlossene Formel (ZT7_t0102_d61.txt) ergibt für 940 µF 2,0 und 7,8 W bei 4,6 kHz, wie die zitierte Simulation (2,1 und 8,2 W, ohne Antriebskapazität); mit 3921 µF 0,5 und 1,9 W bei 1,1 kHz, mit 4,33 mF 0,4 und 1,7 W. Buskapazität: ENTSCHEIDUNGEN.md, E2a. Littelfuse SMCJ: 75 K/W gegen Luft. Vishay 89193, S. 1: Kühlfahne der MBR10100 liegt an Stift 1 (Kathode).",
+   "berichtigung": "Zahlen zur Auswirkung ändern: 0,5 bis 1,9 W statt 2 bis 8 W bei 5 A Rückspeisung mit angeschlossenen Antrieben, bei 8,6 A 0,3 bis 1,1 W. Ergänzen: R332 hängt zusätzlich an der Hülse von D63.1, also an zwei Handlötstellen hintereinander. Das eine Via im Streifen (249,1|203,6) führt über eine 0,2-mm-Bahn auf In1 nur zu D63.1 zurück und ist kein Ersatzweg. EMPFEHLUNG: wirkt. Im Graphen nachgestellt (ZT7_t0102_pruefung_abhilfe.txt): Mit einem In2-Streifen x 250 bis 255, y 207,5 bis 213 mm und drei Vias bei x = 254,2 mm trennt ein Riss an C313.1 nichts mehr ab. Der Platz ist frei: auf In2 mindestens 1,0 mm bis V3V3, auf F.Cu 1,2 mm bis CHOPPER_N, auf In1 und B.Cu sind LOGIC_GND und CHOPPER_N auszusparen. Den Streifen nicht über y = 213 mm führen. Für A3 ist der Diodentest zwischen J12.2 und J12.1 einfacher als die Messung an der Kühlfahne, die nach dem Isolieren der D63 nicht mehr zugänglich ist."
+  },
+  {
+   "befund": "T01-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Unabhängig bestätigt: Die Fläche an D1.1 berührt die Eingangsfläche nur über Eck, der Strom muss durch 3,54 mm F.Cu. Mein eigenes gekoppeltes Modell ergibt 13 bis 29 % längere Trennzeiten als das des Finders, die Schlussfolgerung bleibt. Der Entwurf hat die Stelle übersehen: Sein Protokoll nennt für D1 eine 7,1 mm breite Anbindung und führt die Schutzdioden nicht unter den Engstellen. Eintritt: erst wenn D1 durchlegiert ist (Einzelfehler), der Akku mehr als rund 400 A liefert und das BMS nicht innerhalb weniger Millisekunden trennt. Oberhalb von rund 400 A öffnen heute noch vor dem Hals die vier Vias an D1.2 (Gegenprüfung NEU1 zu B14X-01: 450 A 51 bis 69 ms); darunter ist der Hals schon jetzt die schwächste Stelle, dort trennt eine typische Sicherung aber vorher. Er zählt also vor allem, sobald B14X-01 umgesetzt ist, und ebenso, wenn nach T06-05 dickeres Hülsenkupfer bestellt wird: Mit 35 µm halten die vier Vias laut NEU1 bei 525 A 102 ms, der Hals nur 49 bis 56 ms. Deshalb N und kein eigener M-Befund. „Wahrscheinlich“, weil Sicherungstyp, Quellwiderstand und BMS offen sind. Betrifft die Platine; zusammen mit B14X-01 vor der Bestellung entscheiden, danach ist die Fläche nicht mehr zu ändern.",
+   "eigener_nachweis": "Geometrie auf zwei Wegen: Platinendatei (rechnungen/ZT7_t0103_geom.txt: gemeinsame Kanten 2 × 2,5 mm zwischen (33,0|58,5) und (30,5|61,0), kein Via, B.Cu nicht beteiligt) und Gerber F_Cu mit 1000 dpi (ZT7_t0103_gerber.txt: 3,55 mm, zusammen 510 mm²). Eigenes Strom-Wärme-Modell mit Schmelzwärme, Prepreg und Innenlage In1 (ZT7_t0103_hals.py, Start 60 °C, Raster 0,25 und 0,17 mm, Unterschied 2 bis 5 %), Schmelzbeginn bis Trennung: 300 A 390 bis 422 ms, 360 A 185 bis 201 ms, 420 A 104 bis 115 ms, 525 A 49 bis 56 ms, 700 A 20 bis 25 ms, 1000 A 7,7 bis 9,8 ms. MIDI 70 V, 60 A, Kennlinie selbst aus den Vektordaten gelesen (ZT7_t0103_sicherung.txt): 124, 77, 52, 31, 16 und 7,2 ms. BF1: nur I²t typisch 16,2 kA²s (92, 59, 33, 16 ms bei 420 bis 1000 A). Garantierte Höchstzeiten: MIDI 0,7 s bei 360 A, beide 1 s bei 300 A (Littelfuse 4998, S. 3; BF1, S. 3).",
+   "berichtigung": "Gehört zu B14X-01 (gleiches Fehlerbild) und sollte mit ihm zusammengeführt werden; neu ist die Engstelle auf der Plusseite. Zahlen ändern: Die Sicherungszeiten 39/25/14/6,8 ms sind I²t durch I², nicht die Kennlinie; abgelesen sind es 52/31/16/7,2 ms. Der Abstand des Halses zur typischen MIDI beträgt damit das 1,1- bis 2,2-Fache. Bei 300 A trennt er schon nach 0,39 bis 0,42 s (Finder: länger als 0,5 s). Gegen die garantierten Höchstzeiten reicht er nicht: Bei 360 A trennt er nach 0,2 s, eine zulässig langsame MIDI erst nach bis zu 0,7 s. EMPFEHLUNG: wirkt mit Änderung. Die Verlängerung nach oben bis y = 54,5 mm bringt 264 bis 288, 128 bis 150, 55 bis 70 und 20 bis 30 ms bei 420, 525, 700 und 1000 A. Das genügt gegen beide typischen Kennlinien, bei 360 A mit 0,45 bis 0,48 s aber nicht gegen die Höchstzeit; außerdem rückt die Fläche auf 0,4 mm an BATT_SENSED_P. Besser die Fläche nach links verbreitern (x 23 bis 30,5 mm, y 61 bis 67,8 mm). Dort ist F.Cu frei, das nächste fremde Kupfer ist ein BATT_N-Via in 0,7 mm. Gerechnet hält sie 507 bis 616, 212 bis 278, 80 bis 117 und 27 bis 45 ms, bei 360 A 1,0 bis 1,2 s und bei 300 A mehr als 1,6 s, also auch länger als die garantierten Höchstzeiten. Wie lange die durchlegierte D1 selbst durchhält, bleibt offen. Siehe auch N39-01: Unter der Fläche liegen Logikmasse und Messleitungen."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N39-01",
+   "bereich": "B11",
+   "pruefpunkt": "B11.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Alle vier Messleitungen von RSH1 und die Logikmasse laufen unter der Schutzdiode D1 hindurch; brennt D1 durch, können Überstrom- und Kurzschlussschutz von U1 und die Strommessung unbemerkt mit ausfallen",
+   "ort": {
+    "refdes": [
+     "D1",
+     "RSH1",
+     "U1.19",
+     "R21",
+     "R23",
+     "R223",
+     "R224"
+    ],
+    "netze": [
+     "MAIN_KELVIN_P",
+     "MAIN_KELVIN_N",
+     "LOGIC_GND",
+     "BATT_FUSED_P"
+    ],
+    "lage": "In1.Cu und In2.Cu unter F.Cu",
+    "koordinate_mm": [
+     35.0,
+     67.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "D1 ist das Opferbauteil am Akkueingang: Sie nimmt die Spitzen beim Anstecken auf und legiert bei Überlast üblicherweise durch. Unter ihrem Gehäuse und ihrer Plusfläche kreuzen beide Leitungspaare von RSH1. Auf In1, nur 0,15 mm unter der 42-V-Fläche, liegt das Paar zum INA228, eingebettet in LOGIC_GND; auf In2 liegt das Paar zu R21, R23 und CS–, über das U1 Überstrom und Kurzschluss erkennt. Brennt an D1 etwas ab, ob die Diode selbst, die vier Vias an D1.2 (B14X-01) oder der Hals an D1.1 (T01-03), können diese Leitungen miteinander verbunden, aufgetrennt oder mit der Logikmasse oder 42 V verbunden werden. Verbundene oder offene Messleitungen bedeuten für U1 „kein Strom“, ohne Meldung (F01-03). Der Ausfall der Diode ist auffällig, der Folgeschaden nicht: Wer danach nur D1 und die Sicherung tauscht, betreibt die Platine womöglich ohne Überstrom- und Kurzschlussschutz.",
+   "nachweis": "Platinendatei (rechnungen/ZT7_t0103_unter_d1.txt): D1 steht bei x 31,4 bis 38,5 und y 65,4 bis 74,6 mm. Auf In1 laufen MAIN_KELVIN_P bei x = 34,3 mm und MAIN_KELVIN_N bei x = 34,95 mm von y = 45 bis 70 mm darunter durch zu R223 und R224; auf In2 MAIN_KELVIN_P bei x = 35,5 mm und MAIN_KELVIN_N bei x = 36,15 mm bis y = 92 mm zu U1. Unter der Plusfläche von 66 mm² sind 53 mm² LOGIC_GND auf In1, unter dem Hals 100 %. Lagenaufbau: 0,15 mm Prepreg zwischen F.Cu und In1. Überschlag mit Annahmen: Eine durchlegierte D1 mit 1 bis 5 mOhm setzt bei 525 A in 31 ms (typische MIDI) 9 bis 43 J um; das Laminat unter dem Gehäuse und die Diode nehmen zusammen rund 0,3 J/K auf, das sind 30 bis 145 K; ein Lichtbogen mit 25 V und 400 A setzt schon in 5 ms 50 J auf wenigen Quadratmillimetern um. Widerlegungsversuch: Im normalen Klemmbetrieb (Mikrosekunden) bleibt D1 kühl, ohne Ausfall der Diode hat die Lage keine Wirkung; daher N. In den bisherigen Befunden ist die Lage unter D1 nicht genannt.",
+   "empfehlung": "Zusammen mit der Änderung zu B14X-01 und T01-03, die ohnehin diese Stelle betrifft: beide Leitungspaare aus dem Bereich x 30 bis 39, y 58 bis 75 mm herausführen und LOGIC_GND auf In1 unter D1 und ihren Kupferflächen aussparen (freier Weg nicht geprüft). Für A3 ohne Layoutänderung: Eine Platine, auf der D1 ausgefallen ist, nicht reparieren, oder nach dem Tausch vor dem Anschluss an den Akku alle Stufen von U1 nach F01-03 nachweisen und den INA228 bei 5 bis 10 A mit einem Messgerät vergleichen. Ein Ohmmeter genügt nicht, weil RSH1 beide Leitungen ohnehin mit 0,5 mOhm verbindet.",
+   "auswirkung": "Ein sichtbarer Fehler hinterlässt einen unsichtbaren: Nach dem Tausch von D1 und Sicherung läuft der Roboter normal, dem Hauptschalter fehlen aber Überstrom- und Kurzschlussabschaltung.",
+   "quellen": [
+    "Platinendatei HomeMy_PMU_RevA.kicad_pcb, Bahnen MAIN_KELVIN_P und MAIN_KELVIN_N auf In1.Cu und In2.Cu",
+    "PCB_STACKUP_PRESSFIT.md, Lagenaufbau",
+    "Littelfuse, MIDI 70 V 4998, 11/2024, S. 3"
+   ]
+  }
+ ],
+ "bemerkung": "Für die dritte Runde entfallen Stichproben. Nicht ladbar und nicht umgangen: Würth SN025 und Design Guide (we-online.com, 403), Kopien bei Mouser (Verbindungsabbruch), ZVEI-Empfehlung Einpresstechnik 2021 (429); sie werden nicht als Nachweis benutzt. Neu geladen nach datenblaetter/nachgeladen/ZT7/: te_powerelemente_rs.pdf (https://docs.rs-online.com/5970/A700000011223302.pdf), diehl_cu_osp.pdf (https://www.diehl.com/cms/files/Artikel_Einpresstechnik_in_Cu_OSP-Oberflaechen.pdf), Artikel der Elektronikpraxis (https://www.elektronikpraxis.de/anforderungen-an-leiterplattendesign-und-fertigung-fuer-die-einpresstechnik-a-121982/) und von KSG (https://www.ksg-pcb.com/en/soldering-surfaces-electroless-nickel-gold/) als Text. Die Wärmemodelle sind nicht gemessen: Lötspitzenübergang 4 und 8 K/W, Laminatwerte und Starttemperaturen sind Annahmen; belastbar sind Rangfolge und Verhältnis, nicht die einzelne Sekunde.",
+ "dateien": [
+  "rechnungen/ZT7_gerberbild.py",
+  "rechnungen/ZT7_kupfer.py",
+  "rechnungen/ZT7_raster.py",
+  "rechnungen/ZT7_svgkurven.py",
+  "rechnungen/ZT7_t0102_abhilfe.py",
+  "rechnungen/ZT7_t0102_abhilfe.txt",
+  "rechnungen/ZT7_t0102_d61.py",
+  "rechnungen/ZT7_t0102_d61.txt",
+  "rechnungen/ZT7_t0102_gerber.py",
+  "rechnungen/ZT7_t0102_gerber.txt",
+  "rechnungen/ZT7_t0102_graph.py",
+  "rechnungen/ZT7_t0102_graph.txt",
+  "rechnungen/ZT7_t0102_pruefung_abhilfe.py",
+  "rechnungen/ZT7_t0102_pruefung_abhilfe.txt",
+  "rechnungen/ZT7_t0103_geom.py",
+  "rechnungen/ZT7_t0103_geom.txt",
+  "rechnungen/ZT7_t0103_gerber.py",
+  "rechnungen/ZT7_t0103_gerber.txt",
+  "rechnungen/ZT7_t0103_hals.py",
+  "rechnungen/ZT7_t0103_hals_A3_60.txt",
+  "rechnungen/ZT7_t0103_hals_A3_60_fein.txt",
+  "rechnungen/ZT7_t0103_hals_A3_90.txt",
+  "rechnungen/ZT7_t0103_hals_finder_60.txt",
+  "rechnungen/ZT7_t0103_hals_links_60.txt",
+  "rechnungen/ZT7_t0103_midi.json",
+  "rechnungen/ZT7_t0103_sicherung.py",
+  "rechnungen/ZT7_t0103_sicherung.txt",
+  "rechnungen/ZT7_t0103_unter_d1.py",
+  "rechnungen/ZT7_t0103_unter_d1.txt",
+  "rechnungen/ZT7_t0601_j1.py",
+  "rechnungen/ZT7_t0601_j1.txt",
+  "rechnungen/ZT7_t0601_vierleiter.py",
+  "rechnungen/ZT7_t0601_vierleiter.txt",
+  "rechnungen/ZT7_t0602_abstand.py",
+  "rechnungen/ZT7_t0602_abstand.txt",
+  "rechnungen/ZT7_t0603_soa.py",
+  "rechnungen/ZT7_t0603_soa.txt",
+  "rechnungen/ZT7_t0603_unterscheidung.py",
+  "rechnungen/ZT7_t0603_unterscheidung.txt",
+  "rechnungen/ZT7_t0604_folge.py",
+  "rechnungen/ZT7_t0604_folge.txt",
+  "rechnungen/ZT7_t0604_loeten.py",
+  "rechnungen/ZT7_t0604_loeten_a.txt",
+  "rechnungen/ZT7_t0604_loeten_b.txt",
+  "rechnungen/ZT7_t0604_sprung_a.json",
+  "rechnungen/ZT7_t0604_sprung_b.json",
+  "rechnungen/ZT7_t0604_stege.py",
+  "rechnungen/ZT7_t0604_stege.txt",
+  "rechnungen/ZT7_t0605_lochmass.py",
+  "rechnungen/ZT7_t0605_lochmass.txt",
+  "notizen/ZT7.md"
+ ]
+}

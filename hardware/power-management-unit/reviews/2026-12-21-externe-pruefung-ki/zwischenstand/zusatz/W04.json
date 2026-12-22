@@ -1,0 +1,223 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W04",
+ "umfang": "Lastmodell der wirklichen Antriebe (8 × RobStride RS02, 4 × RS00, 2 × ESS23-RS20, 2 × ESS17) und seine Folgen: Planwerte gegen Stromstufen, drei Zeitverläufe des Akkustroms mit vollem und fast leerem Akku, Rückspeisung, Überspannung mit und ohne Bank, Eingangsrippel, Neubewertung von 13 bekannten Befunden, Ersatz aller Zahlen aus den Handbüchern von RS03 und RS04, Liste der fehlenden Angaben.",
+ "vorgehen": "Kennwerte selbst aus den Handbüchern gelesen, Kennlinien aus den Bildern ausgemessen und daraus Strangwiderstand und Spannungsgrenze bestimmt; mit Gegenspannung, Drehmomentkonstante und Überlastzeiten gegengeprüft. Armdynamik nach Newton-Euler mit angenommenen Massen (Energiebilanz auf 0,1 % gleich), 160 zufällige Roboter für die Streuung. Akku, Leitungen und Kapazitäten nach stand/randbedingungen.json. Stromstufen mit dem unveränderten Firmware-Kern, U1 und U2 nach den bekannten Zeit-Strom-Werten. Jede Neubewertung wurde erst zu widerlegen versucht; die Annahme „dauernd über 50 A ist unmöglich“ ist dabei gescheitert und durch Zeitgrenzen aus den Überlasttabellen ersetzt.",
+ "bemerkung": "ZEITVERLÄUFE (rechnungen/W04_verlaeufe.txt, Bild W04_verlaeufe.png; Akkustrom Mittel / größtes 1-s- / 0,1-s-Mittel in A, je voll und bei 33,0 V, 25 °C, neu): ruhig 3,4/4,0/4,3 und 4,3/5,1/5,5; zügig mit mittlerem Arm 5,5/7,8/10,9 und 7,0/10,0/14,0; zügig mit schwerem Arm 10,3/19,1/33,0 und 13,3/24,9/43,8 (dort 12-mal je Minute unter 31,0 V, erster Einbruch-Stopp nach 0,24 s); größtmöglich nach Kennlinie, alle zwölf Gelenke 43/45/107 und 52/54/125, Augenblick 135 und 176, kleinste Spannung 35,3 und 22,3 V, jede Anfahrt über 45, 50, 57 und 86 A. OHNE DIE 45-A-BEGRENZUNG: Mit den Planwerten allein überschreiten die zwölf Gelenke 50 A bei jedem Ladezustand; damit 45 A und 31,0 V eingehalten werden, dürfen alle Antriebe zusammen 1676 W (41,5 V), 1474 W (37,0 V), 734 W (33,0 V, neu) oder 512 W (33,0 V, gealtert) aufnehmen. B06-02: Mit 6 bis 11 A (ruhig) kommt der Einbruch-Stopp bei 31,4 bis 31,9 V Leerlaufspannung, mit 14 A bei 31,8 bis 32,2 V, mit 50 A bei 34,0 bis 35,1 V; M bleibt. ABWEICHUNG VON DEN RANDBEDINGUNGEN: I_RUECK steht dort mit 0/3/8,6 A als Vorgabe; gerechnet ergeben sich typisch 0 A und höchstens 14,8 A. RS03/RS04: rechnungen/W04_rs03_rs04_ersatz.csv, 22 Zeilen mit altem und neuem Wert und Seite. Steckerbelegung, 60-V- und 12-V-Grenze, CAN-Abschluss und CAN_TIMEOUT sind gleich; es ändern sich Ruhestrom (höchstens 18 statt 40 mA) und Drehzahl bei 43 V (409 und 320 statt 180 1/min). Keine Schwere ändert sich dadurch, wohl aber die Abhilfe in B08-04. FEHLENDE ANGABEN: rechnungen/W04_angaben.csv, neun Angaben des Projektinhabers und acht einfache Messungen; am meisten bringen Messung 2 (Strangwiderstand über den Haltestrom) und Messung 7 (Akkustrom aufzeichnen).",
+ "befunde": [
+  {
+   "id": "W04-01",
+   "bereich": "B06",
+   "pruefpunkt": "B06.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Mit den Werksgrenzen der Gelenke zieht schon ein blockierter Arm 55 bis 72 A; die Planwerte von 160 bis 190 W je Gelenk sind keine Obergrenze, und keine Unterlage verlangt eine kleinere Grenze im Antrieb selbst",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "U2",
+     "U11"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "BATT_SENSED_P"
+    ],
+    "datei": "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeilen 95, 96 und 104"
+   },
+   "beschreibung": "Das Übergabedokument plant 170 W je RS02 („conservative planning value“) und 160 bis 190 W je RS00 und überlässt die Einhaltung von 45 A einer Leistungsverteilung in der Robotersoftware, die keinem Programm zugewiesen ist (W09-02). Ab Werk dürfen die Gelenke aber bis 17 Nm und 14 Nm arbeiten. Dabei nimmt ein RS02 im Stillstand 324 W und in Bewegung bis 607 W auf, ein RS00 376 W und 455 W, also bis zum 3,6-Fachen des Planwerts. Drückt ein Arm mit allen sechs Gelenken gegen ein Hindernis, fließen 55 A (Akku voll) bis 72 A (33,0 V Leerlaufspannung); fahren alle zwölf Gelenke zugleich an, sind es für Sekundenbruchteile 135 bis 176 A. Die PMU antwortet darauf nur mit einem Sofort-Stopp, bei dem beide Arme fallen: nach 2 s durch den Strom-Stopp, nach 0,11 bis 0,20 s durch U2 oder nach 20 ms durch den Einbruch-Stopp. Bei 33,0 V genügen dafür drei blockierte RS02. Die in W09-02 empfohlene Begrenzung in der Bewegungssteuerung hilft nicht, wenn dieses Programm hängt (W09-01) oder ein Regler gegen das Hindernis hochläuft. Es fehlt eine Grenze, die in jedem Gelenk selbst wirkt; sie begrenzt zugleich die Kraft auf Personen. Solange nichts blockiert, treten die Stufen selten auf: In 160 zufällig gewählten Robotern wurden beim ruhigen Arbeiten höchstens 11 A und beim zügigen Arbeiten im Median 15 bis 20 A über 0,1 s erreicht.",
+   "nachweis": "RS02 User Manual 260713, PDF-S. 9 bis 12: 17 Nm, 23 A Spitze, 1,22 Nm/A, Kennlinien bei 36 und 48 V, Überlast im Stillstand 17 Nm für 6 s; RS00, PDF-S. 8 bis 11: 14 Nm, 15,5 A Spitze, 1,48 Nm/A, 14 Nm für 1,5 s. Strangwiderstand aus den abgelesenen Kennlinien 0,40 Ω (0,37 bis 0,45) und 1,04 Ω (0,95 bis 1,19), mit den Überlastzeiten verträglich (rechnungen/W04_motor_fit.txt). Quelle nach stand/randbedingungen.json. rechnungen/W04_groesstlast.txt und W04_groesstlast_spanne.txt mit unverändertem Firmware-Kern: ein Arm blockiert, 70 W übrige Last, voll 55 A, Strom-Stopp nach 2,0 s; 33,0 V 72 A, Einbruch-Stopp nach 20 ms, U2 nach 0,11 s; zwölf Gelenke zugleich 135/176 A, 0,1-s-Mittel 107/125 A. Mit dem größten Widerstand 71/88 A, mit 0,15 Ω nur 16/21 A und kein Stopp; deshalb „wahrscheinlich“. Planwerte wörtlich genommen: zwölf Gelenke 2000 bis 2120 W = 52 bis 55 A (voll), 59 bis 63 A (halb), mit allen übrigen Verbrauchern 2608 W = 69/80/104 A (rechnungen/W04_planwerte.txt). Widerlegungsversuch: Der Temperaturschutz der Gelenke begrenzt erst nach 1,5 s (RS00) und 6 s (RS02), der Strom-Stopp kommt also meist vorher. Suche nach einer Momentgrenze der Gelenke im Paket und in den Verträgen: kein Treffer (auch T07-02).",
+   "empfehlung": "Zusätzlich zu W09-02: (1) Planwerte durch die Handbuchwerte ersetzen. (2) In jedem Gelenk eine Grenze setzen, die ohne Robotersoftware wirkt. Startwerte aus rechnungen/W04_grenzen.txt: für die ersten Versuche das Nennmoment (6 Nm am RS02, 5 Nm am RS00; beide Arme blockiert höchstens 21 A), danach höchstens rund 60 % (10 Nm und 8 Nm; beide Arme 35 bis 40 A, ein Arm 19 bis 21 A mit neuem Akku ab 37 V), ab Stufe 2 (33,0 V) höchstens 40 % (17 bis 26 A). 60 % genügen für ruhiges Arbeiten in allen gerechneten Fällen, zügige Bewegungen brauchen bei der Hälfte der Roboter kurz mehr. (3) limit_cur wirkt laut Handbuch nur im Drehzahl- und Lagebetrieb, limit_torque in den übrigen; vom Ändern des zweiten rät RobStride ab (RS02 PDF-S. 21, RS00 PDF-S. 20), also vorher anfragen. Die Handbücher widersprechen sich auch bei den Vorgaben (RS00: Parameterliste 17 Nm und 23 A, PDF-S. 20 und 21, gegen 14 Nm und 15,5 A, PDF-S. 9; RS02: Laufzeitliste 0 bis 14 Nm und 0 bis 16 A, PDF-S. 49); die gespeicherten Werte jedes Gelenks auslesen. (4) Grenzen nach jeder Freigabe zurücklesen, weil der Stopp die Antriebe stromlos macht (T07-02). (5) Anläufe der Gelenke um mindestens 0,1 s staffeln. Abnahme vor Versuchen mit beiden Armen: ein Arm gegen einen Anschlag am strombegrenzten Netzteil, höchstens 25 A (PCB-005).",
+   "auswirkung": "Bleibt ein Arm an einem Hindernis hängen, drückt er bis zu 2 s mit voller Kraft; dann stoppt der ganze Roboter, und beide Arme fallen. Bei schwachem Akku geschieht das schon nach 20 ms, auch durch eine schnelle gemeinsame Anfahrt.",
+   "klaerung": "Ein Gelenk je Typ am Labornetzteil ein bekanntes Gewicht halten lassen und den Strom ablesen: RS02 bei 6 Nm 32 W (0,40 Ω) statt 13 W (0,15 Ω), RS00 bei 5 Nm 39 W (1,04 Ω) statt 7 W; dazu die gespeicherten Grenzen auslesen.",
+   "quellen": [
+    "RobStride RS02 User Manual 260713, PDF-S. 9 bis 12, 21 bis 23 und 49",
+    "RobStride RS00 User Manual 260713, PDF-S. 8 bis 11, 20 und 21",
+    "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeilen 95 bis 104",
+    "hardware/power-management-unit/requirements.yaml, PCB-005"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B06-02",
+  "B10-03",
+  "W09-03",
+  "W09-05",
+  "T07-02",
+  "N34-01",
+  "F07-04",
+  "B03B-04",
+  "B12-02",
+  "B12-03",
+  "B12X-01",
+  "B13-02",
+  "B16-08"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "T04-01",
+   "grund": "Nur Eintritt und Schwere: M statt H. Beim ruhigen Arbeiten fließen zu einem zufälligen Zeitpunkt 4 bis 5 A (99 % unter 9 A); ein Not-Halt führt dann in 0,00 % der Fälle unter −1 V. Beim zügigen Arbeiten sind es 0,02 bis 0,12 % (Akku voll) und 0,11 bis 0,58 % (33,0 V), gerechnet mit den Häufigkeiten von W02 und ZT1c. In den kritischen Bereich führen nur Stopps, die die Last selbst auslöst: Einbruch-Stopp bei 33,0 V aus 20 bis 38 A (davon 2 bis 34 % unter −1 V), ein blockierter Arm mit 55 A (30 bis 44 %) und der Überstrom von U2 mit 61 A (25 bis 40 %). Einbruch-Stopps hatten beim zügigen Arbeiten mit 33,0 V 30 % der gerechneten Roboter mit neuem und 50 % mit gealtertem Akku. Über die Lebensdauer kommt der Fall also vor, aber nicht im gewöhnlichen Betrieb. M gilt, weil C1 = 1 µF/100 V (Bestückung, ZT1c: kein Fall mehr unter 0 V) genügt; wird C1 nicht vor der Bestellung geändert, bleibt H angemessen (rechnungen/W04_neubewertung.txt, 1 und 2)."
+  },
+  {
+   "befund": "T04-02",
+   "grund": "Nur Eintritt und Schwere: N statt M. Ein zufälliger Not-Halt löst die Überspannungsabschaltung der eFuses in höchstens 0,05 % der Fälle aus, ein Einbruch-Stopp bei 33,0 V in 0 bis 4 %. Es bleiben Überlaststopps: blockierter Arm (55 A) 17 bis 31 %, U2 (61 A) 24 bis 37 %, über 100 A 54 bis 55 %. Die Antriebe sind dann schon getrennt, und ausfallen kann nur der Rechner für 3 bis 8 ms (ZT1c); eine Gefahr entsteht daraus nicht. Der gedämpfte Kondensator am Systembus bleibt eine sinnvolle Verbesserung (rechnungen/W04_neubewertung.txt, 1 und 2)."
+  },
+  {
+   "befund": "B06X-01",
+   "grund": "Nur Eintritt und Schwere: N statt M. Über 50 A im Mittel zieht der Akku mit diesen Antrieben nur, wenn alle zwölf Gelenke zugleich an ihrer Überlastgrenze arbeiten, und dann höchstens 100 bis 224 s (voll) oder 184 bis 500 s (halb voll); danach begrenzt der Temperaturschutz der Gelenke das Moment (Überlasttabellen RS02 PDF-S. 11, RS00 PDF-S. 10 und 11). Sind nur die vom Gewicht belasteten Gelenke J2, J3 und J5 an der Grenze, sind es höchstens 17 bis 50 s. In 160 zufälligen Robotern lag der Mittelwert bei höchstens 19 A und das größte 1-s-Mittel bei 32 A. Einen dauernden Strom über 50 A gibt es damit nicht. Dass jeder Messwert unter 50 A die Zeit zurücksetzt, bleibt richtig, und ein gleitender Mittelwert bleibt sinnvoll; ein Fehlerstrom neben den Antrieben steht in B04X-01 (rechnungen/W04_dauergrenze.txt, W04_streuung.txt)."
+  },
+  {
+   "befund": "B14-02",
+   "grund": "Nur Schwere: N statt M; das gilt auch für B06X-05 und B11-10. Der Befund misst die Temperaturstufen an 45 A Normalstrom, den es dauernd nicht gibt. Im Mittel fließen beim ruhigen Arbeiten 3 bis 8 A und beim zügigen 4 bis 19 A; haltende Arme an der Grenze ihrer Dauerbelastung kommen auf 15 bis 22 A, alle zwölf Gelenke dauernd an der Grenze auf 26 bis 40 A. Der Stopp bei 70 °C kommt nach W10 typisch ab 46 A und im ungünstigsten Einbau (60 °C Luft) ab 22 A. Bei 15 A wird TH21 nur 3 bis 5 K wärmer als die Luft. Der Stopp trifft also höchstens dauernd voll ausgelastete Arme in einem sehr warmen Gehäuse und betrifft die Verfügbarkeit (rechnungen/W04_neubewertung.txt, 3; W04_dauergrenze.txt)."
+  },
+  {
+   "befund": "B16-09",
+   "grund": "Nur Eintritt, Schwere M bleibt; dasselbe gilt für B10-03. „Beim nächsten starken Bremsen“ ist zu eng: Bremsen alle zwölf Gelenke aus 2,5 rad/s, steigt der Bus auch ohne Bank auf höchstens 42,2 V, weil Kupferverluste und Verbraucher die Energie aufnehmen. 50 V werden erst erreicht, wenn alle Gelenke zugleich aus 4 bis 6 rad/s bremsen (49 bis 55 V) oder die Antriebe nach einem Stopp sinkende Arme weiter halten (48 bis 58 V); 1,4 bis 2,9 J genügen dafür. Mit den Kennwerten von W16 übersteht D60 5 J immer, 10 J bei 8,6 A in den meisten Fällen; ab 18 J ist sie nach 17 bis 53 ms zerstört, oder der Bus erreicht 60 V, und die Gelenke schalten ab. Weil der Chopper beim gewöhnlichen Arbeiten nie anspricht, bleibt sein Ausfall dauerhaft unbemerkt; die Prüfung vor der Bewegung wird dadurch wichtiger (rechnungen/W04_bremsfaelle.txt, W04_ueberspannung_d60.txt)."
+  },
+  {
+   "befund": "S05-03",
+   "grund": "Nur die offene Frage, Schwere N bleibt: Die in V0 verlangte Abschätzung der Bremsenergie liegt jetzt vor, mit angenommenen Massen. Bis 4 rad/s wird netto nichts zurückgespeist. 8,6 A entstehen erst, wenn alle zwölf Gelenke zugleich ab 11,5 rad/s am Antriebsabtrieb bestmöglich bremsen, 10,5 A ab 12,8 rad/s; größtmöglich sind es 637 W = 14,8 A und 53 J. Auch dann hält die Bank den Bus bei 43,2 bis 43,5 V. Nur mit 0,15 Ω Strangwiderstand (aus den Kennlinien folgen 0,37 bis 0,45 Ω) wären es 39,8 A und 51 bis 57 V. Fallende Arme bringen 10 bis 33 J je Arm. Die Vorgabe ist kein Engpass, gehört aber weiter in den Vertrag (rechnungen/W04_rueckspeisung.txt, W04_bremsfaelle.txt)."
+  },
+  {
+   "befund": "W09-02",
+   "grund": "Ergänzung, Schwere M bleibt. (a) Die offene Frage ist beantwortet: Beim ruhigen Arbeiten werden 45 A nie erreicht; beim zügigen erreicht sie 1 % der gerechneten Roboter mit vollem Akku und 10 % bei 33,0 V, 50 A 0 und 8 bis 9 %, 57 A 0 und 1 bis 4 %, 86 A keiner; 31,0 V für 20 ms unterschreiten bei 33,0 V 30 % (neu) bis 50 % (gealtert). (b) „Schwankt der Strom, stoppt nichts, und Akku und Leitungen laufen über ihrer Dauerlast“ trifft nur für höchstens 100 bis 500 s zu, wenn alle zwölf Gelenke zugleich an der Überlastgrenze arbeiten (siehe B06X-01). (c) Zur Abhilfe gehört eine Grenze in jedem Gelenk, die ohne Bewegungssteuerung wirkt (W04-01); bei 33,0 V halten erst 40 % der Werksgrenze mit beiden Armen den Abstand zu 31,0 V (rechnungen/W04_streuung.txt, W04_grenzen.txt)."
+  },
+  {
+   "befund": "B08-04",
+   "grund": "Nur Zahlen und Abhilfe, Schwere M bleibt. Die 26 ms für 3 V Abfall gelten für 40 mA je Gelenk (RS03/RS04). RS02 und RS00 nehmen höchstens 18 mA auf (PDF-S. 12 und 11): 49 bis 86 ms, Spanne 29 bis 293 ms; mit 2,2 V Messfehler bis 0,51 s, nach einem Stopp aus dem Bremsen 0,22 bis 0,44 s und ungünstig 1,5 s. Die empfohlenen 0,5 s und die Obergrenze von 1000 ms für switch_check_time_ms würden einen gesunden Schalter dann als defekt melden und den Rechner hart ausschalten. Mindestens 2 s ansetzen oder besser das Verfahren aus N34-01 verwenden, das mit den neuen Zahlen hält (rechnungen/W04_buszeiten.txt)."
+  },
+  {
+   "befund": "T07-01",
+   "grund": "Nur Zahlen, Schwere M bleibt. (a) Haltende Arme (94 W) lassen den Bus in 37 ms unter 12 V fallen, zügige Bewegung (155 W) in 12 bis 31 ms. Senken beide Arme mit 2 bis 4 rad/s und ziehen die Schrittmotoren keinen Haltestrom, versorgt die Bewegung die Antriebe selbst; dann laufen sie bis zu 0,9 s weiter. (b) In Ruhe liegt der Bus nach 0,19 bis 3,0 s unter 12 V, nicht nach 0,3 bis 0,7 s (ZT6), weil der Ruhestrom nur nach oben mit 18 mA angegeben ist (Randbedingungen 5 bis 18 mA, 2,51 bis 6,67 mF); eine Freigabesperre bis 12 V muss so lange warten dürfen (rechnungen/W04_nachlauf_senken.txt, W04_buszeiten.txt)."
+  },
+  {
+   "befund": "B11-03",
+   "grund": "Nur die Abhilfe, Schwere M bleibt; gilt auch für B05X-01. Ein genauerer Messwert reicht nicht, weil schon der Haltestrom über 12 A liegen kann: gestreckte Arme halten 4,4 bis 5,6 A (mittlerer Arm), 12,3 bis 15,8 A (schwerer Arm mit 2 kg) oder 21 bis 28 A (mittlerer Arm ohne die geplante Zusatzuntersetzung). Die Ruhestromprüfung würde dann nach 2 s die Antriebe sperren, und die Arme fielen. MOTION_IDLE deshalb nur mit abgelegten Armen melden (W09-05) und idle_current_ma erst nach Messung des Haltestroms festlegen (rechnungen/W04_haltestrom.txt)."
+  },
+  {
+   "befund": "F02-01",
+   "grund": "Nur die Schadensgrenze, Schwere M bleibt. Die Antriebe ziehen feste Leistung, nicht festen Strom; je Transistor fallen rund 0,34 J je Watt Antriebsleistung an: 20 J bei 60 W, 34 J bei 100 W, 53 J bei 155 W, 122 J bei 360 W. Die Grenze von ZP2 (60 bis 90 J) entspricht 180 bis 270 W. Ruhiges Arbeiten (rund 70 bis 190 W) übersteht Q7/Q8 damit meist, zügiges Arbeiten mit schweren Armen (im Mittel rund 350 W) nicht (rechnungen/W04_neubewertung.txt, 5)."
+  },
+  {
+   "befund": "F07-01",
+   "grund": "Nur eine Zahl, Schwere M bleibt: 33 h bis zum leeren Akku gelten für 19 W (RS03/RS04). Mit 12 bis 18 mA je Gelenk sind es 61 bis 109 h; halten die vier Schrittmotoren ihren Werks-Haltestrom (zusammen rund 40 W), rund 13 h (rechnungen/W04_buszeiten.txt)."
+  },
+  {
+   "befund": "W14-01",
+   "grund": "Nur die Stromannahme, Schwere M bleibt: 45 A über 18,7 min kommen nicht vor; mehr als 45 A im Mittel lässt der Überlastschutz der Gelenke höchstens 171 bis 410 s (voll) oder 257 bis 997 s (halb voll) zu, und nur mit allen zwölf Gelenken zugleich an der Grenze. Beim zügigen Arbeiten fließen im Mittel 4 bis 19 A. Die 60 °C beim Entladen drohen deshalb nur mit dauernd voll belasteten Armen (15 bis 22 A) und 40 °C Umgebung. Die Ladegrenze von 45 °C bleibt erreichbar, denn sie verlangt nach W14 bei 40 °C nur 8 bis 10 A (rechnungen/W04_dauergrenze.txt, W04_streuung.txt)."
+  }
+ ],
+ "unauffaellig": [
+  "Strom je Arm: im Betrieb Mittel höchstens 5,3 A, Effektivwert höchstens 6,8 A, 0,1-s-Spitze höchstens 34 A gegen 25 A dauernd (PCB-005); blockierter Arm 53 bis 74 A höchstens 6 s, das erwärmt 4 mm² um rund 10 K (rechnungen/W04_abgaenge.txt).",
+  "J7 (Fahrantrieb) höchstens 2,9 A im Modell und 8,4 A am Leistungsende der Motoren, J8 (Lift) höchstens 1,8 und 2,2 A, je gegen 12 A am Stecker.",
+  "Eingangsrippel in C312 und C313: ruhig und zügig 0,3 bis 0,7 A je Kondensator, ungünstig 2,3 A, dauernd Nennmoment bis 2,6 A gegen 3,3 A zulässig; nur an der Werksgrenze für Sekunden bis 9,3 A. Erwärmung höchstens 3 K, Lebensdauer über 113 000 h bei 60 °C (rechnungen/W04_rippel.txt, Taktfrequenz 10 bis 40 kHz angenommen).",
+  "Eigenfrequenzen: Gelenkkabel mit den Eingangskondensatoren 7,2 kHz (3,5 bis 13 kHz), Akkuschleife 2,5 kHz; beide liegen unter dem Umrichterrippel und sind gedämpft, keine Überhöhung.",
+  "Strommessung: Rippel an RSH2 höchstens 0,9 A, am Akku höchstens 0,5 A; das verschiebt weder die Schwellen von U2 noch den Mittelwert des INA228.",
+  "Bremsbank bei 8,6 A: Bus 43,0 V. Bei 15 A bis zum Ende der Bewegungsenergie 45 bis 51 V, D60 bleibt heil; bei 30 A 48 bis 60 V, D60 ab 18 J ungünstig nach 10 ms zerstört. 15 und 30 A erreicht das Modell nur an der Kennliniengrenze.",
+  "Von Hand bewegte Arme: höchstens 17 V am Bus bei 2 m/s und 26 V bei 3 m/s am Armende; 43 V entstehen erst bei 409 1/min (RS02) oder 320 1/min (RS00). Stromlos fallende Arme höchstens 17 V. B10.5 bleibt bestanden, mit mehr Reserve als angegeben.",
+  "Fahrantrieb und Lift speisen nicht zurück: selbsthemmendes 10:1-Getriebe (nur 0,9 J Rotorenergie) und selbsthemmende Spindel hinter einem Abwärtswandler.",
+  "Prüfzeit von 5 s für den Motion-Schalter (FW-65) reicht mit angeschlossenen Antrieben auch ohne ADC-Abgleich: ungünstig 0,51 s im Stillstand und 1,5 s nach dem Bremsen (B05.7, B20.6)."
+ ],
+ "nicht_geprueft": [
+  "Alle mechanischen Größen (Massen, Längen, Geschwindigkeiten, Hubhöhe, Untersetzung an J2 und J3) sind angenommen; das Paket nennt keine. Die Ergebnisse gelten für die angegebenen Spannen, nicht für den wirklichen Roboter.",
+  "Kein Antrieb wurde gemessen. Strangwiderstand und Spannungsgrenze stammen aus gedruckten Kennlinien; Eingangskapazität, Induktivität des RS00, Taktfrequenz und Schaltverluste nennen die Handbücher nicht.",
+  "Verhalten der Gelenke beim Abriss der Versorgung und bei Überspannung unter 60 V, zum Beispiel ob sie ihre Rückspeisung selbst begrenzen; für den RS02 fehlt auch die Beschreibung der Dämpfung ohne Strom.",
+  "Überspannungsschwelle und Drehmomentkennlinie des ESS23-RS20; für den ESS17-RS07 lag nur das Datenblatt des ESS17-RS04 vor, für den 24-V-Wandler keines.",
+  "BMS des Akkus: Die Schwellen in den Tafeln sind ein Beispiel (60/70/80 A nach 7 bis 13 s).",
+  "Robotersoftware und ihre wirklichen Sollwerte; ob Bewegungen gestaffelt oder begrenzt werden, ist unbekannt.",
+  "Rippel der Umrichter bei gleichlaufender Taktung, Einfluss auf Funkstörungen und das Zusammenspiel mit dem Chopper nur überschlägig.",
+  "Wärmewerte der Platine und Häufigkeiten zu T04-01 und T04-02 wurden aus W10, W02 und ZT1c übernommen, nicht neu gerechnet."
+ ],
+ "fragen": [
+  {
+   "frage": "Wie schwer und wie lang sind die Armglieder, welche Last sollen die Greifer tragen, und welche Untersetzung bekommen J2 und J3 zusätzlich?",
+   "annahme": "Arm 2,5 bis 5,0 kg ohne Last, Reichweite 0,65 bis 0,84 m, Last 0 bis 2 kg, Untersetzung 2 bis 4 an J2 und 1,5 bis 3 an J3."
+  },
+  {
+   "frage": "Welche Geschwindigkeiten und Beschleunigungen sind für Arme, Basis und Lift erlaubt, und welche Bewegungen dürfen zugleich laufen?",
+   "annahme": "Gelenke 0,4 bis 4 rad/s und 1 bis 20 rad/s², Basis 0,15 bis 1,0 m/s, Lift 0,01 bis 0,08 m/s, alles zugleich möglich."
+  },
+  {
+   "frage": "In welcher Betriebsart laufen die Gelenke, und welche Grenzen sind gespeichert (limit_torque, limit_cur, vel_max, CAN_TIMEOUT)?",
+   "annahme": "Werkswerte: 17 Nm am RS02, 14 Nm am RS00, keine Überwachung der CAN-Verbindung."
+  },
+  {
+   "frage": "An RobStride: Darf limit_torque kleiner gesetzt werden, welche Werksgrenze gilt für den RS00 (17 Nm und 23 A oder 14 Nm und 15,5 A), und welche Eingangskapazität, Taktfrequenz und welchen Strangwiderstand haben RS02 und RS00?",
+   "annahme": "Kleinere Grenzen sind zulässig; 286 µF (RS02) und 72 µF (RS00) laut Entwurf, 10 bis 40 kHz, 0,40 und 1,04 Ω aus den Kennlinien."
+  },
+  {
+   "frage": "An StepperOnline: Bei welcher Spannung schaltet der ESS23-RS20 wegen Überspannung ab?",
+   "annahme": "Unbekannt; als Grenze gelten 50 V aus dem Hardware-Handbuch."
+  }
+ ],
+ "annahmen": [
+  "Akku und Leitungen nach stand/randbedingungen.json: 46 mΩ (neu) und 61 mΩ (gealtert) für Millisekunden, 56 und 76 mΩ für Sekunden bei 25 °C; bei 33,0 V Zellwiderstand mal 1,45 (F_SOC_DC).",
+  "„Voll“ heißt 41,5 V, „fast leer“ 33,0 V Leerlaufspannung, weil dort Stufe 2 den Roboter zur Ladestation schickt (E11).",
+  "Rechner 35 bis 65 W, 5-V-Zweig 12 bis 34 W; Schrittmotoren mit 4 A und 2 A Strangspitze und dem Werks-Haltestrom von 100 %.",
+  "Elektronik je Gelenk im Betrieb 1,5 W, Reibung aus dem Leerlaufstrom 0,5 A, keine Feldschwächung (Werkswert I_FW_MAX = 0).",
+  "Stufen der PMU: Firmware 45 A nach 1 s, 50 A nach 2 s, 31,0 V nach 20 ms; U2 57,3/61,2/64,2 A nach 0,11/0,14/0,20 s und 86 bis 115 A in Mikrosekunden; U1 61,3/79,8/102,5 A nach 0,33/0,50/0,78 s (B05, B06).",
+  "D60 mit den Kennwerten aus W16 (drei Hersteller, 25 bis 64 °C, Rechteckpuls 0,35 bis 1,4 mal Pulsdauer des Datenblatts)."
+ ],
+ "dateien": [
+  "notizen/W04.md",
+  "rechnungen/W04_abgaenge.py",
+  "rechnungen/W04_abgaenge.txt",
+  "rechnungen/W04_angaben.csv",
+  "rechnungen/W04_antriebe.py",
+  "rechnungen/W04_antriebe.txt",
+  "rechnungen/W04_bewegung.py",
+  "rechnungen/W04_bewegung.txt",
+  "rechnungen/W04_bild_verlaeufe.py",
+  "rechnungen/W04_bremsfaelle.py",
+  "rechnungen/W04_bremsfaelle.txt",
+  "rechnungen/W04_buszeiten.py",
+  "rechnungen/W04_buszeiten.txt",
+  "rechnungen/W04_dauergrenze.py",
+  "rechnungen/W04_dauergrenze.txt",
+  "rechnungen/W04_ergebnis_schreiben.py",
+  "rechnungen/W04_firmware_stufen.c",
+  "rechnungen/W04_grenzen.py",
+  "rechnungen/W04_grenzen.txt",
+  "rechnungen/W04_groesstlast.py",
+  "rechnungen/W04_groesstlast.txt",
+  "rechnungen/W04_groesstlast_reihe.npz",
+  "rechnungen/W04_groesstlast_spanne.py",
+  "rechnungen/W04_groesstlast_spanne.txt",
+  "rechnungen/W04_haltestrom.py",
+  "rechnungen/W04_haltestrom.txt",
+  "rechnungen/W04_kennlinie_ablesen.py",
+  "rechnungen/W04_kennlinie_ablesen.txt",
+  "rechnungen/W04_kennlinien.json",
+  "rechnungen/W04_motor_fit.py",
+  "rechnungen/W04_motor_fit.txt",
+  "rechnungen/W04_motorwerte.json",
+  "rechnungen/W04_nachlauf_senken.py",
+  "rechnungen/W04_nachlauf_senken.txt",
+  "rechnungen/W04_neubewertung.py",
+  "rechnungen/W04_neubewertung.txt",
+  "rechnungen/W04_planwerte.py",
+  "rechnungen/W04_planwerte.txt",
+  "rechnungen/W04_rippel.py",
+  "rechnungen/W04_rippel.txt",
+  "rechnungen/W04_rs03_rs04_ersatz.csv",
+  "rechnungen/W04_rueckspeisung.py",
+  "rechnungen/W04_rueckspeisung.txt",
+  "rechnungen/W04_streuung.json",
+  "rechnungen/W04_streuung.py",
+  "rechnungen/W04_streuung.txt",
+  "rechnungen/W04_tabellen.py",
+  "rechnungen/W04_ueberspannung.py",
+  "rechnungen/W04_ueberspannung.txt",
+  "rechnungen/W04_ueberspannung_d60.py",
+  "rechnungen/W04_ueberspannung_d60.txt",
+  "rechnungen/W04_verlaeufe.csv",
+  "rechnungen/W04_verlaeufe.json",
+  "rechnungen/W04_verlaeufe.png",
+  "rechnungen/W04_verlaeufe.py",
+  "rechnungen/W04_verlaeufe.txt",
+  "rechnungen/W04_verlaeufe_reihen.npz"
+ ]
+}

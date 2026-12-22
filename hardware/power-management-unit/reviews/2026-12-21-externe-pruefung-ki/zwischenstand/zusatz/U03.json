@@ -1,0 +1,215 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "U03",
+ "umfang": "Alle Netze des Steuerteils an Always-on 3,3 V, geschalteter 3,3 V, 5 V und Chopper 10 V/2,5 V sowie alle Signale zwischen diesen Bereichen und zu den Steckern J11, J14 bis J18 und J20 bis J24: 148 Netze in 22 Versorgungszuständen (3256 Zellen) und 21 Rampen (3108 Zellen), 87 Treiber-Empfänger-Paare, 28 Flanken, 32 benutzte Pins des ESP32-S3 in sechs Phasen (192 Zeilen) und 19 Schwellen- und Bilanzzeilen. Zusammen 6690 Zeilen in rechnungen/U03_matrix.csv, keine leere Zelle.",
+ "vorgehen": "Grenzwerte, Schwellen und Leckströme jedes Anschlusses aus dem Datenblatt der bestellten Variante (U03_grenzen.py). Eigenes Netzwerkmodell aus der Netzliste mit Schutzdioden, Ioff-Verhalten, Reglern und Zustandslogik (U03_sim.cpp); jeder Zustand in fünf Versorgungsecken (Always-on und 3,3 V auch gegenläufig), dazu Widerstandstoleranz und Leckstrom bei 85 °C. Pegel bei Normalbetrieb getrennt davon mit geschlossenen Formeln (U03_pegel.py). Alle Zellen mit weniger als 10 % Reserve ein zweites Mal mit anderem Weg gerechnet (U03_nachrechnung.txt). Dazu 120 Zufallsfolgen aus Akku-, 5-V-, 3,3-V-, EN-, J22- und Fehlerleitungsstörungen gegen zwei Sicherheitsregeln (kein Selbststart, keine Freigabe ohne neue Flanke). Danach Abgleich mit den bekannten Befunden; U03-02 ist beim Auswerten der Zufallsfolgen, also nach diesem Abgleich, entstanden.",
+ "bemerkung": "Ergebnis: Kein Zustand speist Always-on zurück, und in keinem Zustand und keiner Rampe entsteht eine ungewollte Freigabe. Unter 10 % Reserve liegen 121 Zellen; sie gehören zu bekannten Befunden oder sind eingehaltene, aber knappe Grenzen (siehe unauffaellig). Ergänzungen ohne eigenen Befund: (1) B12-09: Mit Temperaturgang der Teiler (±1,6 % statt ±1 %) und Höchstwert des Leckstroms von U53 beträgt der High-Pegel an IO35 mindestens 2,512 V gegen 2,528 V, also 15 mV zu wenig statt 27 mV Reserve; ohne diesen Höchstwert 9 % Reserve. Ein kleinerer R410 ändert daran nichts, nur ein kleinerer R215. (2) B07-02 und B20-09: Meine Zeile „Absturz“ in Teil E ging zunächst von einem Core-Reset aus und wurde nach dem Lesen der beiden Befunde anhand der ESP-IDF-Unterlagen berichtigt; sie zählt deshalb nicht als unabhängige Bestätigung.",
+ "befunde": [
+  {
+   "id": "U03-01",
+   "bereich": "B10",
+   "pruefpunkt": "B10.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "U36 sperrt die Störmeldung des Choppers erst ab 0,8 V an der Referenz: Beim Hochlauf des Motorbusses kann ein Fehlimpuls das Motion-Latch löschen, die Freigabe scheitert dann ohne erkennbare Ursache",
+   "ort": {
+    "refdes": [
+     "U36",
+     "R327",
+     "R328",
+     "R329",
+     "Q44",
+     "Q43",
+     "U34",
+     "U28.6",
+     "U27.6"
+    ],
+    "netze": [
+     "CHOP_REF2V5",
+     "CHOP_REF_READY",
+     "CHOP_QUALIFY_BASE",
+     "CHOP_QUALIFY_N",
+     "CHOP_FAULT_N",
+     "MOTION_CLEAR_N",
+     "MOTION_GATE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     211.5,
+     207.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 119 bis 123"
+   },
+   "beschreibung": "Solange die Referenz CHOP_REF2V5 nicht steht, soll U36 (TPS3808G01) über Q44 und Q43 die LED von U34 stromlos halten. Das ist nötig, weil der Fühlerknoten wegen C307 nachläuft und U32 deshalb in den ersten 0,2 ms Übertemperatur meldet. U36 wird aber aus derselben Referenz versorgt, die er überwacht, und unter 0,8 V ist sein Ausgang laut Datenblatt nicht definiert. In diesem Bereich zieht R327 (10 kΩ) CHOP_REF_READY hoch. Q44 leitet dann schon ab 0,51 V (85 °C) bis 0,62 V (25 °C) an der Referenz, weil R329 mit 100 kΩ fast nichts ableitet. Bis die Referenz 0,8 V überschritten hat, ist die Störmeldung für 12 bis 45 µs freigeschaltet, und durch die LED fließen 0,3 bis 0,9 mA. Ob CHOP_FAULT_N dabei unter die Schaltschwelle von U28 fällt, hängt vom Exemplar ab. Geschieht es, löscht U28 über U50 das Latch U27, und das Motion-Gate schließt 7 bis 8 ms nach der Freigabe wieder. Die Firmware fragt CHOP_FAULT_N nur alle 10 ms ab und meldet allein „Latch von der Hardware gelöscht“ (LATCH_CLEARED, Wert 2). Ein neuer Versuch endet voraussichtlich gleich, sobald sich die Referenz wieder entladen hat.",
+   "nachweis": "Datenblatt TPS3808 SBVS050N: VPOR höchstens 0,8 V bei nur 15 µA (S. 6), darunter „RESET is undefined, do not rely on RESET for proper device function“ (S. 13, 7.4.3; ebenso S. 14); R327 liefert bei 0,8 V aber bis zu 80 µA. Netzliste: U36.6 an CHOP_REF2V5; R327 10 kΩ, R328 1 kΩ, R329 100 kΩ, R330 100 kΩ. ngspice mit Kennwerten der Datenblätter und der Trägheit des Optokopplers (U03_chopper_hochlauf.txt, U03_chopper_extrem.txt): Mit üblichem U36 (Ausgang wirkt ab 0,60 V) entsteht in keiner von 36 Ecken ein Impuls. Liegt U36 an der Datenblattgrenze, fließt immer LED-Strom, und CHOP_FAULT_N sinkt mit mittleren Werten (U31 lädt mit 20 mA, U30 begrenzt bei 117 mA) nur auf 3,0 bis 3,3 V. Unter 1,4 V fällt es in 11 von 36 Ecken, für 2,5 bis 54 µs, und zwar nur, wenn U31 schwach lädt (12 mA) oder U30 viel Strom liefert (309 mA, typischer Wert aus dem Text); trifft nur eines davon zu, gehört ein Übertragungsfaktor von 200 % dazu. Gegenprobe mit dem unabhängig entstandenen Netzlistenmodell aus F03 (U03_chopper_gegenprobe.txt): LED-Impuls 17 bis 38 µs, CHOP_FAULT_N 3,30/3,01/1,73/0,79/0,13 V je nach Ecke. Im ursprünglichen F03-Modell zog U36 schon bei 0,6 V mit rund 0,2 mA, deshalb fiel der Impuls dort nicht auf. Rampentabelle U03_matrix.csv, Teil B, Spalten RC1-aufG bis RC3-aufG: Latch gelöscht 0,3/1,0/78 ms nach Beginn der Busrampe von 0,1 ms/10 ms/1 s; mit üblichem U36 bleibt es in allen sechs Chopper-Rampen gesetzt.",
+   "empfehlung": "R329 von 100 kΩ auf 10 kΩ ändern (gleiche Bauform, reine Bestückungsänderung). Q44 leitet dann erst ab rund 0,97 V (85 °C) bis 1,18 V (25 °C) an der Referenz, also wenn U36 zugesichert arbeitet. Im Betrieb bleiben mindestens 74 µA Basisstrom für rund 1,1 mA Kollektorstrom; nötig ist eine Stromverstärkung von 15, zugesichert sind mindestens 80 bei 1 mA. In beiden Modellen verschwindet der Impuls damit in allen Ecken (U03_chopper_abhilfe.txt). Wird R329 nicht geändert, die unten genannte Messung in die Stufe aufnehmen, in der die Antriebe zum ersten Mal freigegeben werden.",
+   "auswirkung": "Der Fehler wirkt nur zur sicheren Seite: Die Antriebe bleiben aus, keine Schutzfunktion fällt weg. Eine betroffene Platine ließe sich nicht oder nur gelegentlich freigeben, und die Meldung weist nicht auf den Chopper hin. Das kostet bei der Inbetriebnahme Zeit und verleitet zu Eingriffen an der falschen Stelle.",
+   "klaerung": "Bei der Freigabe CHOP_FAULT_N (TP29), CHOP_REF2V5 und CHOP_QUALIFY_N mit 5 µs je Teil aufnehmen, Auslösung auf CHOP_FAULT_N unter 2,5 V, Platine kalt und bei rund 60 °C. Zusätzlich an der stromlosen Platine CHOP_REF2V5 langsam von außen hochfahren und an R328 ablesen, ab welcher Spannung U36 seinen Ausgang auf low zieht. Liegt sie über rund 0,65 V, ist R329 zu ändern.",
+   "quellen": [
+    "TI TPS3808 SBVS050N, S. 6, 13 und 14",
+    "TI REF5025 SBOS410O, S. 7, 12 und 13 (Kurzschlussstrom, Anlauf mit 1 und 10 µF)",
+    "TI TPS7A4001 SBVS162B, S. 5 (51/117/200 mA) und S. 8 (309 mA typisch)",
+    "Vishay VOS618A 83465 Rev. 1.6, S. 5 und 6, Bild 11, 13, 14 und 16",
+    "Nexperia MMBT3904, Kennwerttabelle (Stromverstärkung)",
+    "rechnungen/U03_chopper_hochlauf.txt",
+    "rechnungen/U03_chopper_extrem.txt",
+    "rechnungen/U03_chopper_gegenprobe.txt",
+    "rechnungen/U03_chopper_abhilfe.txt",
+    "rechnungen/U03_matrix.csv"
+   ]
+  },
+  {
+   "id": "U03-02",
+   "bereich": "B04",
+   "pruefpunkt": "B04.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Fehler am Systembus wird am strombegrenzten Labornetzteil (Stufe B) nicht verriegelt: Der Hauptschalter schaltet drei- bis achtmal je Sekunde von selbst wieder auf den Fehler, das Netzteil zeigt dabei im Mittel nur 20 bis 310 mA",
+   "ort": {
+    "refdes": [
+     "U17",
+     "U16",
+     "U25",
+     "U23",
+     "U1.4",
+     "C6",
+     "R200",
+     "R201",
+     "J1",
+     "J11"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "SYS_BUS_P",
+     "AON_3V3",
+     "AON_RESET_N",
+     "AON_WAKE_EN",
+     "MAIN_UVLO",
+     "MAIN_FAULT_N",
+     "ESP_MAIN_HOLD"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     48.0,
+     195.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Zeilen 26, 97, 115 und 116"
+   },
+   "beschreibung": "In Stufe B speist ein Netzteil mit 36 V und 1 A Strombegrenzung den Akkueingang, 5 V liegen dauernd an J11. Zieht ein Fehler am Systembus mehr als 1 A (rund 0,3 bis 8 Ω), bricht die Akkuseite auf wenige Volt ein. Unter rund 8 V reicht die Speisung über R200/R201 nicht mehr für AON_3V3: Nach 3 bis 27 ms ist die Schwelle von U17 (2,93 V) unterschritten, und AON_RESET_N öffnet den Hauptschalter. Damit fällt die Last weg, und das Netzteil erholt sich, lange bevor U16 (LTC2954) unter 2,2 bis 2,5 V seinen Einschaltzustand verliert. Nach der Haltezeit von U17 (120 bis 350 ms) schaltet U25 ohne Tastendruck wieder ein, und zwar auf denselben Fehler. Das wiederholt sich ohne Ende, weil ESP_MAIN_HOLD durch die 5 V an J11 stehen bleibt; ohne diese 5 V endet es mit dem Startfenster nach rund 5 s. Gespeichert wird kein Fehler: Die mindestens 60 A, auf die U1 anspricht, liefert das Netzteil nicht, und die Unterspannungserkennung ist seit A3 mit C6 = 47 µF um 0,10 bis 0,13 s verzögert, also langsamer als der Abwurf durch U17. Mit 1 nF (A2) hätte sie nach rund 10 µs das Hauptfehler-Latch gesetzt. Die Ursache ist dieselbe Lücke zwischen U17 und U16 wie in B07-01. Neu ist, dass es dazu keine Unterbrechung in einem engen Zeitfenster braucht, wie die Gegenprüfung dort annimmt, sondern nur eine Überlast, dass der Hauptschalter auf einen bestehenden Fehler schaltet und dass der Vorgang nicht von selbst endet. Am Akku tritt er nicht auf, weil dessen Spannung bei einer solchen Last nicht auf 8 V einbricht.",
+   "nachweis": "PRUEFSTAND_ANLEITUNG.md Zeilen 26 und 97: 36,0 V, 1,0 A an J1/J2 und 5 V an J11. Netzlistenmodell (U03_ueberlast.txt, 36 V mit 36 Ω): bei 3,0/4,7/6,0/7,5/10 Ω Last Abwurf nach 4,6/4,8/5,4/7,4/14,2 ms, wieder ein jeweils 200 ms später, bis zum Ende der Rechnung; kleinster Wert von AON_3V3 2,89 bis 2,92 V, also immer über der Schwelle von U16. Ohne 5 V an J11 bleibt der Schalter aus, wenn die 3,3 V schon einmal gut waren; liegt die Überlast (6 Ω) schon vor dem Tastendruck an, schaltet er in den 5 s des Startfensters 25-mal ein. Zweites, unabhängiges Modell mit Strombegrenzung, 100 oder 1000 µF am Netzteilausgang und den Schutzstufen von U1 (U03_ueberlast_netzteil.txt): 2,6 bis 7,5 Wiedereinschaltungen je Sekunde bei 120 bis 350 ms Haltezeit, Netzteilstrom im Mittel 18 bis 311 mA, Spitzen 6 bis 87 A; nur eine von 18 Ecken verriegelt nach 1,1 s über die Unterspannungsstufe. Ab 10 Ω (bei 3 A Begrenzung ab 3 Ω) bleibt die Akkuseite über 8 V, und U1 verriegelt wie vorgesehen nach 0,14 bis 0,23 s. Zeitkonstante am UVLO-Pin: 523 kΩ parallel 10,1 kΩ mal 47 µF = 0,466 s. Drei von 60 Zufallsfolgen mit Akkueinbrüchen auf 3 bis 7 V zeigen denselben Selbststart (U03_zufall2.txt). requirements.yaml, MAIN-001 (LOCKED): fault_retry: deliberate_power_button_only. Firmware: main_hold wird nur beim Herunterfahren zurückgenommen (lifecycle.c Zeile 86), der Messwert des Systembusses dient nur Anzeige, Abgleich und Überspannungsüberwachung.",
+   "empfehlung": "Die Regel aus B07-01 umsetzen (ESP_MAIN_HOLD lösen, wenn der Systembus nach dem Hochlauf mehrmals nacheinander deutlich unter der Akkuspannung liegt, Schwelle nach T08-02). Sie deckt auch diesen Fall ab: Zwischen zwei Versuchen liegt der Systembus 120 bis 350 ms nahe 0 V und die Akkuseite bei 36 V. Im Startfenster wirkt sie nicht, dort begrenzen nur die 5 s die Dauer. Vor Schritt B2 in die Prüfstand-Anleitung aufnehmen: beim ersten Einschalten den Systembus (TP6) mit dem Oszilloskop beobachten und bei pulsierender Spannung beide Netzteile abschalten; die Anzeige des Netzteils genügt nicht. In den zu B07-01 empfohlenen Prüfschritt neben Unterbrechungen auch eine Überlast von 3 bis 6 Ω am Systembus aufnehmen. Für Rev B sollte AON_RESET_N bei eingeschaltetem U16 das Hauptfehler-Latch setzen (wie in B07-01 empfohlen).",
+   "auswirkung": "Ein Bestückungs- oder Bauteilfehler am Systembus, den Stufe B gerade aufdecken soll, wird mehrmals je Sekunde neu belastet, bei 1000 µF Ausgangskondensator mit bis zu 0,65 J je Versuch, und ist am Netzteil kaum zu erkennen. Die gesperrte Vorgabe MAIN-001 (neuer Versuch nach einem Fehler nur mit dem Taster) ist in diesem Aufbau nicht erfüllt. Die Antriebe bleiben gesperrt, weil AON_WAKE_EN dabei das Latch U27 löscht.",
+   "klaerung": "Offen ist nur, ob U1 beim Aufwachen kurz FLT zieht; dann setzt U23 und der Schalter bleibt nach dem ersten Abwurf aus (wie bei B07-01). Messung: 36 V/1 A an J1, 5 V an J11, nach dem Einschalten einen Leistungswiderstand von 5 Ω an den Systembus legen, TP6 (Systembus), TP18 (AON_WAKE_EN) und TP19 (MAIN_FAULT_N) aufnehmen.",
+   "quellen": [
+    "TI TPS3839 SBVS193D, S. 7 (2,857/2,93/2,974 V; 120/200/350 ms)",
+    "ADI LTC2954 2954fb, S. 3 (Unterspannung 2,2/2,3/2,5 V)",
+    "ADI LT3014B 3014bfb, S. 3 und 4",
+    "TI LM74930-Q1 SNOSDF6 (UVLO, VS-POR 2,1 bis 2,9 V, FLT)",
+    "rechnungen/U03_ueberlast.txt",
+    "rechnungen/U03_ueberlast_netzteil.txt",
+    "rechnungen/U03_zufall2.txt"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B07-01",
+  "B07-07",
+  "B07-09",
+  "B08-09",
+  "B10-02",
+  "B12-04",
+  "B12-06",
+  "B12-09",
+  "B12X-04",
+  "B20-12",
+  "S04-02"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B07-01",
+   "grund": "Der Befund selbst ist bestätigt (eigenes Modell: Selbststart nach Unterbrechungen von 4,2 bis 24 ms). Widersprochen wird nur Nr. 4 der Berichtigung in der Gegenprüfung, der Wiederanlauf setze in Stufe B eine Unterbrechung des Labornetzteils in genau diesem Fenster voraus: Es genügt eine Überlast, die das auf 1 A begrenzte Netzteil länger als 3 bis 27 ms unter rund 8 V zieht, und der Vorgang wiederholt sich dann alle 0,13 bis 0,39 s (U03-02)."
+  },
+  {
+   "befund": "N23-02",
+   "grund": "Nicht der Befund, sondern die Aussage in seiner Gegenprüfung, U36 halte die Störmeldung beim Hochlauf 12 bis 28 ms zurück: Unter 0,8 V an der Referenz ist der Ausgang von U36 nicht definiert, die Störmeldung kann dort für 12 bis 45 µs frei sein (U03-01)."
+  }
+ ],
+ "unauffaellig": [
+  "Rückspeisung in Always-on: AON_3V3 bleibt in allen elf Zuständen ohne Akku bei 0,00 V, auch mit 5 V an J11, Adaptern an J21/J23, fremdversorgtem LED-Streifen, CAN-Bus oder rückgespeistem Motorbus.",
+  "Freigaben: AON_WAKE_EN, MAIN_EN und MOTION_GATE_EN liegen in allen Zuständen ohne Tastendruck bei 0,00 V. Beim Einschalten von Always-on, 5 V und 3,3 V mit 0,1 ms, 10 ms und 1 s entsteht kein Impuls. Beim Abfallen mit freigegebenen Antrieben geht MOTION_GATE_EN genau einmal auf low und kommt nicht wieder; bei Rampen von 0,1 und 10 ms nach 3 bis 13 ms (Always-on) und nach 0,1 bis 4,2 ms (3,3 V).",
+  "Nur 5 V an J11 oder an J18.1: V3V3 3,20 bis 3,37 V, der ESP32 läuft, Hauptschalter und Motion-Gate bleiben gesperrt.",
+  "Nur CAN-Bus versorgt: V3V3 und V5V bleiben bei 0,00 V, U13 belastet den Bus nur mit Leckstrom.",
+  "LED-Datenleitung an 5 V bei ausgeschalteter PMU: 4,0 mA (Anfang 12 mA) über R249 und die Ausgangsklemmung von U14, zulässig ±20 mA; V5V steigt auf 2,9 bis 3,2 V, alle Freigaben bleiben low.",
+  "Chopper aus der Rückspeisung versorgt, Logik aus: Die Optokoppler trennen, V3V3 und AON_3V3 bleiben bei 0,00 V; bei 45 V Bus schaltet der Chopper bestimmungsgemäß.",
+  "Eingänge der LVC-Bausteine und von U16 und U51 sehen auch stromlos höchstens 3,52 V bei zulässigen 5,5 bis 7 V; MAIN_FAULT_N an U60.12 (ohne 3,3 V) 3,524 V gegen 3,6 V, Reserve 2,1 %.",
+  "Pegel bei Normalbetrieb, Always-on 3,169 bis 3,524 V und 3,3 V 3,20 bis 3,37 V gegenläufig: 82 von 87 Paaren mit mindestens 10 % Reserve. Knapp nur an Prüfgrenzwerten mit voller Last: CAN_RX und zwei Rücklesungen am eigenen Pin 6,7 %, ESP_WDI 0 %; bei wirklicher Last sind es 33 % und 25 %. Ausnahme ist IO35 (B12-09).",
+  "Überwacher: V3V3 mindestens 3,210 V gegen 3,157 V Freigabe und 3,126 V Abschalten von U26 (1,7 % und 2,7 %); AON_3V3 mindestens 3,169 V gegen 3,003 V von U17 (5,5 %); Referenz 2,498 V gegen 2,425 bis 2,430 V von U36 (3 %).",
+  "Strombilanz Always-on bei 27,5 V: Bedarf 0,57 mA typisch, 0,90 mA höchstens, verfügbar über R200/R201 2,33 mA.",
+  "ESP32-S3: Alle Ausgänge zur Sicherheitskette liegen im Reset über 100 kΩ auf low (höchstens 0,61 V gegen 0,8 V, Reserve 24 %), CAN_STB auf high, LED-Puffer gesperrt. Die Einschaltimpulse nach Datenblatt (60 µs low, an IO18 auch high) setzen weder Request, Reset, HOLD noch WDI; U27 wird dabei über ESP_CHIP_EN gelöscht gehalten.",
+  "Rückwärtsdiode von U12: Fällt die 5 V in 0,1 ms zusammen, fließen kurz 0,63 A aus den 3,3-V-Kondensatoren zurück, unter dem Nennstrom von 1 A.",
+  "Restladungen beim Abschalten (SYS_BUS_ADC, TEMP_MAIN_ADC, TEMP_MOTION_ADC, CHOP_TEMP_ADC, WAKE_RAW_EN) überschreiten VCC + 0,3 V nur für Mikrosekunden mit höchstens 0,35 mA.",
+  "Zufallsfolgen (60 mit harten Unterbrechungen, 60 mit schrägen und teilweisen Einbrüchen, zusammen über 120 Einschaltvorgänge): keine Motion-Freigabe ohne neue Reset-Flanke und keine bei offener J22-Schleife. Vier Folgen mit selbsttätigem Wiedereinschalten des Hauptschalters, alle nach Akkueinbrüchen (B07-01, U03-02)."
+ ],
+ "nicht_geprueft": [
+  "Verhalten der Bausteine unter ihrer Mindestversorgung (LVC unter 1,65 V, TMUX1511 unter 1,5 V, LTC2954 unter 2,7 V): in den Datenblättern nicht beschrieben; gerechnet mit hochohmigem Ausgang und den äußeren Widerständen.",
+  "Leckströme und innere Pull-ups des ESP32-S3 bei 85 °C: kein Datenblattwert, angenommen 1 µA und 45 kΩ.",
+  "LM339B mit beiden Eingängen über dem Gleichtaktbereich beim Auslaufen der Chopper-Versorgung (N23-02) ist im Modell nicht nachgebildet.",
+  "Einkopplung aus dem Leistungsteil und Entladungen an Steckern: nicht Teil der Matrix, siehe B16.",
+  "Einzelfehler von Bauteilen und Lötstellen: nicht Teil der Matrix, siehe F01 bis F07."
+ ],
+ "fragen": [],
+ "annahmen": [
+  "5-V-Schiene 4,75 bis 5,25 V; Always-on 3,169 bis 3,524 V (LT3014B 1,18 bis 1,26 V, R202/R203 je 1 % und 100 ppm/K über 60 K); geschaltete 3,3 V 3,197 bis 3,37 V (TLV1117LV ±1,5 %, Last- und Netzregelung, 0,5 % Temperaturgang).",
+  "Akku 27,5, 36 und 43 V; für Zustände mit freigegebenen Antrieben mindestens 31 V, weil U5 darunter sperrt; Motorbus bis 45 V.",
+  "Service-Adapter mit 3,0 bis 3,6 V Pegel (Fehlgebrauch 5 V) und 50 bis 100 Ω Ausgangswiderstand; I²C-Pull-ups am Adapter 2,2 kΩ.",
+  "Leitungskapazität 1,15 pF/cm typisch, 1,3 pF/cm ungünstig (0,2 mm Bahn, 70 µm Kupfer, 0,15 mm FR-4).",
+  "Für U36 gilt als üblich, dass der Ausgang ab 0,55 bis 0,60 V zieht; das Datenblatt nennt nur den Höchstwert 0,8 V. Mindestwerte für den Ladestrom von U31 und die Unterspannungsschwelle von U30 nennt das Datenblatt nicht; angesetzt sind 12 mA und 5 bis 6 V."
+ ],
+ "dateien": [
+  "notizen/U03.md",
+  "rechnungen/U03_akkudip.py",
+  "rechnungen/U03_akkudip.txt",
+  "rechnungen/U03_chopper_abhilfe.py",
+  "rechnungen/U03_chopper_abhilfe.txt",
+  "rechnungen/U03_chopper_extrem.py",
+  "rechnungen/U03_chopper_extrem.txt",
+  "rechnungen/U03_chopper_gegenprobe.py",
+  "rechnungen/U03_chopper_gegenprobe.txt",
+  "rechnungen/U03_chopper_hochlauf.py",
+  "rechnungen/U03_chopper_hochlauf.txt",
+  "rechnungen/U03_d416_leck.py",
+  "rechnungen/U03_d416_leck.txt",
+  "rechnungen/U03_grenzen.py",
+  "rechnungen/U03_matrix.csv",
+  "rechnungen/U03_matrix.py",
+  "rechnungen/U03_matrix.txt",
+  "rechnungen/U03_matrix_teile.py",
+  "rechnungen/U03_nachlauf.log",
+  "rechnungen/U03_nachlauf.py",
+  "rechnungen/U03_nachlauf2.log",
+  "rechnungen/U03_nachlauf2.py",
+  "rechnungen/U03_nachrechnung.py",
+  "rechnungen/U03_nachrechnung.txt",
+  "rechnungen/U03_netz_kompakt.py",
+  "rechnungen/U03_netzwerk.py",
+  "rechnungen/U03_pegel.py",
+  "rechnungen/U03_pegel.txt",
+  "rechnungen/U03_schreiben.py",
+  "rechnungen/U03_sim.cpp",
+  "rechnungen/U03_ueberlast.py",
+  "rechnungen/U03_ueberlast.txt",
+  "rechnungen/U03_ueberlast_netzteil.py",
+  "rechnungen/U03_ueberlast_netzteil.txt",
+  "rechnungen/U03_zufall.py",
+  "rechnungen/U03_zufall.txt",
+  "rechnungen/U03_zufall2.py",
+  "rechnungen/U03_zufall2.txt",
+  "rechnungen/U03_zustaende.py",
+  "rechnungen/U03_zustaende_dc.json",
+  "rechnungen/U03_zustaende_dc.log",
+  "rechnungen/U03_zustaende_rampen.json",
+  "rechnungen/U03_zustaende_rampen.log"
+ ]
+}

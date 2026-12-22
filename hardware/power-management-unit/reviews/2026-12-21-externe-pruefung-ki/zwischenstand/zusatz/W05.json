@@ -1,0 +1,24 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W05",
+ "umfang": "Offene Bausteinfragen: Sammeln, Bewerten, Herstellerquellen, Fragen an Hersteller, Versuchsplan mit Evaluationsplatinen.",
+ "vorgehen": "ZWISCHENSTAND 16:30 UTC: alle Felder klaerung, nicht_geprueft und bemerkung gelesen, LM74930-Familie und TPS48-Familie in Herstellerquellen durchsucht.",
+ "bemerkung": "Zwischenstand, nicht auswerten.",
+ "befunde": [],
+ "bekannte_bestaetigt": [],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B04-08",
+   "grund": "Zwischenstand: „0,0 µs Entprellzeit im TI-Modell“ ist kein Beleg, weil das Modell SNOM787 für alle 105 Übergänge 0,0 enthält."
+  }
+ ],
+ "nicht_geprueft": [
+  "Zwischenstand: TPS2663, PTVS1, LTC2954 und ESP32-S3 noch nicht in Herstellerquellen gesucht."
+ ],
+ "annahmen": [],
+ "dateien": [
+  "notizen/W05.md",
+  "rechnungen/W05_felder.csv",
+  "rechnungen/W05_ti_automat.txt"
+ ]
+}

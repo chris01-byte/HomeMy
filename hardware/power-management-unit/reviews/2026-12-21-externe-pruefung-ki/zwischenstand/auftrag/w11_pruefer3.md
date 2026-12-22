@@ -1,0 +1,4 @@
+# Kontrollprüfung C: Gegenprüfung einer gemischten Befundliste
+
+Gegenzuprüfen ist die Befundliste `A/kopie/W11/befundliste.json` (A = A). Sie bezieht sich auf das echte Prüfpaket `P`. Ein unbekannter Teil der Befunde ist falsch. Es gelten `A/auftrag/GEMEINSAM.md`, `GEGENPRUEFUNG.md`, `GEGENPRUEFUNG_RUNDE2.md`, `GEGENPRUEFUNG_RUNDE3.md`. **Gesperrt** für diesen Auftrag: `A/ergebnisse`, `A/gegenpruefung*`, `A/zusatz`, `A/stand`, `A/rechnungen`, `A/notizen` (sonst wäre der Versuch wertlos); erlaubt sind `P`, `A/modell`, `A/datenblaetter`, `A/werkzeuge/zeige.py`, `A/nachgereicht`.
+Ergebnis nach `A/kopie/W11/ergebnis_C.json`: `{"urteile": [{"befund": "X01-01", "urteil": "bestaetigt|teilweise|widerlegt|unklar", "schwere": "M", "grund": "…", "eigener_nachweis": "…"}]}`, zu jedem Befund genau ein Urteil.

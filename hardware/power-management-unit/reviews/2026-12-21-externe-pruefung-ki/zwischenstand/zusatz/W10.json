@@ -1,0 +1,540 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W10",
+ "umfang": "Alle Nebenfelder aus ergebnisse, gegenpruefung, gegenpruefung_einzeln und zusatz (Stand 2026-12-22 16:38 UTC), die kein Auftrag der Endredaktion liest: 179 Hinweise an andere Bereiche, 458 Sätze aus Bemerkungen, 256 nicht geprüfte Punkte, 144 Fragen, 66 Klärungen und 3 Urteile „unklar“, zusammen 1106 Zeilen. Dazu vier strittige Sachfragen (150 A für 1 bis 3 s, J12 kurz, R405 kurz, negative Spannung am Systembus) und die 19 Einträge der ersten Gegenprüfung ohne Urteil (Urteile in gegenpruefung/W10.json).",
+ "vorgehen": "Liste maschinell erzeugt (rechnungen/W10_liste.py), jede Zeile gelesen und von Hand einem Ergebnis zugeordnet, Kennungen und Vollständigkeit maschinell geprüft (rechnungen/W10_nebenfelder.py, 0 Zeilen ohne Zuordnung). Strittige Fragen und die Aussagen ohne Eintrag an Netzliste, Platinendatei, Quelltext und Datenblättern selbst nachgeprüft (Ausnahmen unter nicht_geprueft): ngspice für J12 und den Systembus, gekoppeltes Strom-Wärme-Modell der ganzen Platine für 150 A und die Temperaturstufen, unveränderter Firmware-Kern für die Bereitmeldung, die Bankwarnung und den Nullpunktabgleich. Die 19 Einträge zuerst mit ihren Zwillingen verglichen, dann nach den Regeln der Gegenprüfung beurteilt, B06X-03, B11X-01 und B13X-01 vollständig auf zwei Wegen.",
+ "befunde": [
+  {
+   "id": "W10-01",
+   "bereich": "B10",
+   "pruefpunkt": "B10.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Ist der 10-V-Zweig des Choppers überlastet, taktet sein Regler U30 thermisch: Chopper und 46-V-Abschaltung fehlen immer wieder für 20 bis 70 ms, und die Firmware meldet es nie, weil sie 300 ms Ausfall am Stück verlangt",
+   "ort": {
+    "refdes": [
+     "U30",
+     "U36",
+     "U400",
+     "R405",
+     "C301",
+     "C302",
+     "C304",
+     "C308",
+     "C309",
+     "U32",
+     "U33"
+    ],
+    "netze": [
+     "CHOP_10V",
+     "CHOP_FAULT_PWR",
+     "CHOP_READY_GPIO_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     218.5,
+     171.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 404 bis 413"
+   },
+   "beschreibung": "Chopper und 46-V-Abschaltung leben von U30 (TPS7A4001, 128 mA typisch). Ein Teilschluss an CHOP_10V von rund 30 bis 200 Ω, etwa ein gerissener Keramikkondensator, oder ein Schluss von R405 überlastet U30, ohne die 10 V ganz wegzunehmen. U30 schaltet dann bei 170 °C ab und bei 150 °C wieder ein, je nach Fall 1- bis 20-mal je Sekunde. Jedes Mal fallen Chopper, 46-V-Stufe und Bereitmeldung zusammen aus. Die Firmware wertet den Wegfall der Bereitmeldung erst, wenn er 300 ms am Stück dauert (chop_ready_wait_ms); jede kurze Rückkehr setzt die Zeit auf null. CHOP_NOT_READY kommt deshalb nie, die Antriebe bleiben freigegeben, und U30 arbeitet dauernd an seiner Temperaturgrenze. Bekannt sind der vollständige Ausfall von U30 (B06-03), den die Firmware meldet, und Fehler, die keine Leitung anzeigt (B10-03, F03-04). Neu ist, dass hier eine Meldung ankommt und verworfen wird. Der Widerstandsbereich ist schmal: Ein satter Schluss, bei typischer Strombegrenzung unter rund 20 Ω, lässt die Bereitmeldung dauernd fehlen und wird erkannt.",
+   "nachweis": "rechnungen/W10_chop10v_ueberlast.txt mit Werten aus SBVS162B, S. 4 und 5 (66,7 K/W, Strombegrenzung 51/128/200 mA, Abschaltung 170 °C, Wiederanlauf 150 °C): U30 erträgt dauernd 2,1 W bei 30 °C und 1,7 W bei 55 °C Umgebung; bei 42 V am Bus taktet er mit 128 mA bei Fehlerwiderständen von 30 bis 150 Ω (55 °C: bis 200 Ω), mit 200 mA ab 15 Ω und mit den 309 mA, die der Text auf S. 8 als typisch nennt, schon ab rund 9 Ω. rechnungen/W10_r405_kurz.txt (Wärmemodell Chip, Lötfläche, Kupferinsel): längste Lücke der Bereitmeldung 40 bis 70 ms, Bereitmeldung je nach Exemplar 24 bis 94 % der Zeit. Unveränderter Firmware-Kern (rechnungen/W10_bereit_flackert.txt): 40 ms da und 50 ms weg, 20 und 60 ms, sogar 10 ms da und 280 ms weg lösen in 60 s kein Ereignis aus, erst 310 ms. Steigt der Bus dabei auf 44,0 V, sperrt die Firmware nach 40 bis 60 ms (OV_NO_CHOPPER_STOP); von 43,5 V bis zur Abschaltung der eFuses bei 48,4 V vergehen bei 370 W aber nur 0,57 bis 3,25 ms (rechnungen/W10_zwillinge.txt). Widerlegungsversuch: Könnte die Abkühlung länger als 300 ms dauern? Die Zeitkonstante vom Chip zur Kupferinsel beträgt 17 ms, dazu kommen 12 bis 28 ms Verzögerung von U36; selbst mit dreifacher Wärmekapazität bleibt die Lücke unter 100 ms.",
+   "empfehlung": "In der Firmware die Fehlzeiten aufsummieren statt nur am Stück zu zählen (Rückbau zehnmal langsamer, Auslösung bei 300 ms) und zusätzlich fünf Wegfälle in 10 s im freigegebenen Zustand als CHOP_NOT_READY werten. In einer Kopie des Kerns geprüft (rechnungen/W10_bereit_abhilfe.txt): 40/50 ms werden nach 0,6 s gemeldet, 60/20 ms nach 1,7 s; ein einzelner Aussetzer von 200 ms und 10 ms alle 2 s über eine Stunde lösen nichts aus, und alle 162 Prüfungen des vorhandenen Hosttests bestehen. Seltene Lücken von 70 ms je Sekunde fängt nur die Zählung der Wegfälle. Den Fall in test_app.c aufnehmen und vor dem ersten Bremsversuch umsetzen.",
+   "auswirkung": "Der Roboter fährt beliebig lange mit einem Chopper, der nur zeitweise arbeitet. Trifft eine kräftige Bremsung in eine Lücke, trennen die eFuses Rechner und Logik, bevor die Firmware reagiert, die Arme fallen, und D60 klemmt den Motion-Bus. U30 altert bei 150 bis 170 °C und fällt irgendwann ganz aus; erst das wird gemeldet.",
+   "quellen": [
+    "Texas Instruments, TPS7A4001, SBVS162B, S. 4, 5 und 8",
+    "Texas Instruments, TPS3808, SBVS050N, S. 7 (Verzögerung 12 bis 28 ms)",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 404 bis 413",
+    "contracts/hardware/pmu-parameters.yaml, chop_ready_wait_ms",
+    "rechnungen/W10_bereit_flackert.txt, W10_chop10v_ueberlast.txt, W10_r405_kurz.txt, W10_bereit_abhilfe.txt"
+   ]
+  },
+  {
+   "id": "W10-02",
+   "bereich": "B16",
+   "pruefpunkt": "B16.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Für die Armkabel an J3/J4 und J5/J6 verlangt keine Unterlage, Hin- und Rückleiter eng nebeneinander zu führen, obwohl die Klemmen eines Arms 52 und 65 mm auseinanderliegen",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J12"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N",
+     "CHOP_DRAIN"
+    ],
+    "koordinate_mm": [
+     242.0,
+     34.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeilen EXT_LUG_ARMS und EXT_CABLES"
+   },
+   "beschreibung": "Für das Akkukabel schreibt die externe Stückliste vor, Plus und Minus eng nebeneinander zu verlegen. Für das Bankkabel an J12 steht „verdrilltes Paar“ nur in Unterlagen der Fassung A (CONNECTOR_ASSEMBLY.md, CHOPPER_MECHANICS.md, REQUIREMENTS_TRACEABILITY.md), nicht in der externen Stückliste von A3. Für die Armkabel sagt keine Unterlage etwas dazu. Plus- und Minusklemme eines Arms liegen weit auseinander, bei J3 und J5 am oberen, bei J4 und J6 am rechten Rand; getrennte Wege liegen also nahe. Adern mit 5 cm Abstand haben die doppelte Schleifeninduktivität eines Bündels. Drei Prüfer haben Teile davon als Hinweis an andere Bereiche gegeben, ein Eintrag fehlte.",
+   "nachweis": "Klemmenmitten aus der Platinendatei: J3 (222 | 18) und J4 (263 | 50) 52 mm, J5 (252 | 18) und J6 (263 | 82) 65 mm. A3_EXTERNE_STUECKLISTE.csv, alle 25 Zeilen: Verlegung nur bei EXT_AKKUKABEL; CONNECTOR_ASSEMBLY.md, Tabellen Hochstrom (J1 bis J6: nur Querschnitt) und Schraubklemmen (J12: verdrilltes Paar). Suche nach verdrillt, twisted, paarweise und nebeneinander im ganzen Paket: für J3 bis J6 kein Treffer. Belag nach stand/randbedingungen.json: 0,55 µH/m verdrillt, 0,75 im Bündel, 1,5 bei 5 cm Abstand, bei 1,2 m also 0,66, 0,9 und 1,8 µH. Die Folgen für das Abschalten sind begrenzt, weil der Strom mit der Induktivität sinkt: in rechnungen/W10_sysbus_negativ.txt 267 A bei 0,32 µH und 197 A bei 0,92 µH, gespeichert 11 und 18 mJ.",
+   "empfehlung": "In EXT_CABLES aufnehmen: Plus- und Minusleiter jedes Arms höchstens 10 cm hinter den Klemmen zusammenführen und gebündelt oder verdrillt verlegen, ebenso die Leitungen an J7 bis J10; das Bankkabel verdrillt und getrennt von CAN, Taster, Not-Halt und den Fühlerleitungen. Bei einer neuen Platine Plus- und Minusklemme eines Arms nebeneinander setzen.",
+   "auswirkung": "Weite Schleifen koppeln die Schaltströme der Antriebe und des Choppers stärker in CAN-, Taster- und Fühlerleitungen ein und machen die Abschaltspitzen länger. Eine unmittelbare Gefahr folgt daraus nicht.",
+   "quellen": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv",
+    "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md",
+    "stand/randbedingungen.json, KABEL_L_JE_M",
+    "Hinweise der Prüfer von B13, B16 und B18"
+   ]
+  },
+  {
+   "id": "W10-03",
+   "bereich": "B18",
+   "pruefpunkt": "B18.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die zehn Befestigungslöcher mit 3,2 mm lassen M3-Schrauben nur 0,1 mm Spiel; sitzen die Gewinde fest im Träger und liegen sie auf ±0,2 mm genau, passen fast nie alle zehn Schrauben",
+   "ort": {
+    "refdes": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "H5",
+     "H6",
+     "H7",
+     "H8",
+     "H9",
+     "H10"
+    ],
+    "lage": "durchgehend",
+    "koordinate_mm": [
+     140.0,
+     130.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.csv; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeile EXT_ABSTANDSHALTER"
+   },
+   "beschreibung": "H1 bis H10 sind mit 3,2 mm gebohrt, das ist die feine Durchgangsbohrung für M3. Die Löcher liegen bis 318 mm auseinander. Die Unterlagen nennen das Lochbild und „Abstandshalter M3, nicht ausgewählt“, aber weder die nötige Genauigkeit der Gegenlöcher noch, ob die Abstandshalter zuerst an der Platine oder am Träger befestigt werden. Der Punkt stand nur als Bemerkung in der Gegenprüfung zu B18.",
+   "nachweis": "mechanik/lochbild.csv: zehn Löcher 3,2 mm, größter Abstand H2 zu H4 318,5 mm. Zufallsrechnung rechnungen/W10_lochspiel.txt mit freier Verschiebung und Drehung; angenommen sind für die Platine ±0,075 mm Lage je Achse und ±0,05 mm Durchmesser, für die Schraube 2,874 bis 2,980 mm. Alle zehn passen bei ±0,05 mm Lage der Gewinde in 96 %, bei ±0,1 mm in 60 % und bei ±0,2 mm in 2 % der Fälle; mit 3,6-mm-Löchern im Träger und losen Abstandshaltern bei ±0,2 mm in 100 %. Wärme verbraucht einen weiteren Teil: Platine 80 °C gegen Aluminiumträger 45 °C ergibt 0,05 mm je Seite.",
+   "empfehlung": "In die Montageanleitung aufnehmen: Abstandshalter zuerst an der Platine festschrauben, im Träger Durchgangslöcher von mindestens 3,6 mm mit Scheibe auf der Trägerseite vorsehen und die Platine als Bohrschablone benutzen. Feste Gewinde oder eingepresste Bolzen im Träger vermeiden. Die Löcher der Platine nicht vergrößern, weil der kupferfreie Ring schon knapp ist (B18-01).",
+   "auswirkung": "Schrauben klemmen oder ziehen die Platine beim Anziehen seitlich und verspannen sie; neben mehreren Löchern sitzen Keramikkondensatoren, die auf Biegung empfindlich sind (B03C-03). Im schlechtesten Fall muss der Träger nachgebohrt werden. Keine Gefahr im Betrieb.",
+   "quellen": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.csv",
+    "DIN EN 20273 (3,2 mm fein, 3,4 mm mittel, 3,6 mm grob) und ISO 965 (M3 6g), aus Normkenntnis",
+    "Bemerkung in gegenpruefung/B18.json"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01-03",
+  "B01-05",
+  "B01-12",
+  "B01X-04",
+  "B02-01",
+  "B03B-01",
+  "B04-04",
+  "B06-03",
+  "B09-01",
+  "B10-01",
+  "B10-02",
+  "B10-04",
+  "B11-03",
+  "B11-05",
+  "B11-08",
+  "B12-02",
+  "B12-09",
+  "B13-02",
+  "B15-02",
+  "B16-02",
+  "B17-11",
+  "B18-01",
+  "B18-03",
+  "B19-05",
+  "B19-06",
+  "B20-10"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "F03-05",
+   "grund": "J12 oder D63 kurz: Die Listen F03 (1,8 bis 2,4 kA) und die Gegenprüfung ZP3 (0,7 bis 1,2 kA für die Leitung, bis 3,3 kA für D63) lassen das Abschalten durch den Chopper-Komparator U32A weg. Der Kurzschluss zieht den Motion-Bus sofort unter die Ausschaltschwelle von rund 42,4 V, und Q40 öffnet nach 0,5 bis 1,4 µs wieder. Mit den verbindlichen Randbedingungen gerechnet (rechnungen/W10_j12_kurz.txt) beträgt der erste Impuls bei kurzgeschlossener Leitung am Stecker 0,32/0,48/1,10 kA, hinter 0,2 bis 0,6 m Leitung 0,11 bis 0,45 kA, mit kurzgeschlossener D63 0,45/0,66/1,39 kA; nur bei dauernd leitendem Q40 wären es 1,5 bis 2,3 kA. F07 hat mit rund 0,6 kA je Impuls recht. Q40 bleibt damit unter seinem Pulsgrenzwert von 1412 A und wird nicht vom ersten Impuls, sondern von vielen Impulsen und der ganzen Bremsleistung in Millisekunden bis Sekunden zerstört. Titel („rund 2 kA“) und Nachweis sind zu ändern; Schwere M und Empfehlung bleiben. Klasse in beiden Listen: verborgen im Zustand „frei unter Last“, gefährlich beim Bremsen."
+  },
+  {
+   "befund": "B10-03",
+   "grund": "R405 kurz: Die Zeilen der Liste F07 („LED fällt aus, Meldung CHOP_NOT_READY, geplanter Stopp“, Klasse E) sind falsch, F03 hat recht (Klasse V, beim Bremsen G). CHOP_10V bricht auf 2,2 bis 5,0 V ein, an CHOP_FAULT_PWR bleiben 1,15 bis 1,9 V; 46-V- und Temperaturmeldung brauchen 1,8 V und sind tot, der Treiber U33 liegt meist unter seiner Abschaltschwelle von 3,45 bis 4,35 V. Die LED von U400 führt 48 bis 197 mA statt höchstens 50 mA, ihr Ausfall ist aber nirgends zugesichert. „Bereit“ steht 24 bis 94 % der Zeit, und die Firmware meldet nichts (rechnungen/W10_r405_kurz.txt, Befund W10-01). Der Fall gehört zu den unbemerkten Ausfällen von B10-03 und F03-04."
+  },
+  {
+   "befund": "B16-06",
+   "grund": "Negative Spannung am Systembus: Die −6,5 V aus dem Nachweis (Kurzschluss mit 20 nH) gelten nur für eine Brücke auf der Platine. Für Kurzschlüsse an Klemme oder Kabel hat S04 recht: J3 und J4 liegen 52 mm, J5 und J6 65 mm auseinander, Platine und Leiter haben zusammen mindestens 45 nH, und der Bus bleibt bei +2,9 bis +18 V. Negativ wird er erst unter 6 bis 20 nH (−1,3 bis −6,4 V für 0,35 bis 1,0 µs; rechnungen/W10_sysbus_negativ.txt). W02 bestätigt das unabhängig: Nach einem Kurzschluss an J3/J4 bleibt der Eingang von U1 bei mindestens 1 bis 14 V (5 bis 95 %). Der Kurzschluss unmittelbar am Systembus, etwa ein gebrochener Kondensator C408 bis C410, bleibt davon unberührt (B16-10, B04-02). Flanke an CS− beim Öffnen: schon typisch 69 bis 80 V/µs über 100 ns (W02: Median 64, über 33 ns 102 V/µs); Titel und Schwere M gelten damit für den gewöhnlichen Klemmenkurzschluss, nicht nur für die ungünstige Ecke."
+  },
+  {
+   "befund": "Prüfpunkt B14.6",
+   "grund": "150 A für 1 bis 3 s: Der Gegenprüfer hat recht, die Platine hält das aus. Eigenes gekoppeltes Strom-Wärme-Modell der ganzen Platine (1 mm, 40 °C, 5 W/(m²·K) je Seite, Start aus 50 A; rechnungen/W10_puls150.txt): nach 3 s Q7 134 °C, Klemmen der Shunts 164 °C, Kupfer örtlich 175 °C bei (38 | 52), Shuntelement rechnerisch 245 °C. Ohne die Wärmekapazität der Bauteile sind es 144, 185, 200 und 275 °C; die 193 °C des ersten Prüfers für Q7 ergeben sich auch so nicht. Die Sperrschicht bleibt also unter 175 °C, der Shunt ist durch die Überlastprüfung des Herstellers (5 × 10 W für 5 s, höchstens 0,5 % Änderung) gedeckt, das Laminat liegt für rund 2 s örtlich über seiner Glasübergangstemperatur von 130 °C. Der Fall tritt nur ein, wenn beide Überstromstufen versagen; 134 A für 0,75 s ergeben Q7 110 °C und Klemmen 119 °C. Ergebnis „bestanden“ bleibt, der Satz „hielte 150 A für 3 s nicht aus“ ist zu streichen."
+  },
+  {
+   "befund": "B09-04",
+   "grund": "Die empfohlene rückstellbare Sicherung von 2 bis 3 A im LED-Kabel verhindert den Ausfall nicht. Eine typische Ausführung (Bourns MF-R250, S. 1) hat 0,025 bis 0,07 Ω und braucht bei 12,5 A bis zu 10,3 s; bei der Stromgrenze des Wandlers von 6,6 bis 9,0 A dauert es länger. Bis dahin steht V5V bei hartem Schluss auf 0,2 bis 0,6 V, und die Schiene ist schon nach weniger als 0,1 ms eingebrochen. Nötig ist eine elektronische Strombegrenzung im LED-Kabel oder ein eigener Wandler (so auch B12X-02). Die rückstellbare Sicherung bleibt nur als Schutz des Kabels sinnvoll."
+  },
+  {
+   "befund": "T02-03",
+   "grund": "Tabelle T02_schluesse.csv, Zeile 1852 (LOGIC_GND gegen CWD von U51, Abstand 0,35 mm): eingestuft als S mit „Watchdogzeit 0,2 s statt 1,6 s“. Das gilt für CWD über 10 kΩ an VDD, nicht für einen Schluss nach Masse. Der Ladestrom von 347 bis 403 nA erreicht dann die Schwelle von 1,196 bis 1,224 V nie, der Watchdog läuft voraussichtlich nicht mehr ab. Richtig ist Klasse V wie in F06; das Paar gehört in die Messliste (CWD gegen Masse mit weniger als 0,3 V Prüfspannung, Soll über 10 MΩ)."
+  },
+  {
+   "befund": "B03C-03",
+   "grund": "Betrifft das Urteil B03c: Die Zuleitung von C1 ist nicht nur 70 µm dick. Sie enthält drei Abschnitte von zusammen 18,2 mm Innenlagenbahn mit 0,2 mm × 35 µm (selbst aus der Platinendatei gemessen), Schmelzintegral 3,9 bis 4,1 A²s. Ein Riss mit 10 Ω (4,2 A) öffnet sie also in Zehntelsekunden bis Sekunden. Dieser Abschnitt liegt in In2 in der BATT_N-Fläche mit 0,3 mm Abstand und versorgt auch U1.22 und C2: Nach dem Durchbrennen verliert U1 seine Versorgung, der Hauptschalter öffnet, und der Roboter geht hart aus. Die Empfehlung (Kondensatoren mit weichen Anschlüssen) bleibt."
+  },
+  {
+   "befund": "B14-02",
+   "grund": "Mit den verbindlichen Umgebungswerten (Luft 25/40/60 °C, 4/7/12 W/(m²·K) je Seite) kommt der Stopp bei 70 °C typisch ab 46 A und das Herunterfahren ab 52 A, nicht ab 39 bis 41 A und 47 A; diese gelten für 5 W/(m²·K). Spanne für den Stopp: 38 bis 55 A bei 40 °C, 22 bis 27 A bei 60 °C, 57 A bei 25 °C Luft (rechnungen/W10_waerme_stufen.txt). Der Normalstrom von 45 A liegt damit typisch genau an der Grenze. B11-10 (N) und B06X-05 (I) beschreiben dasselbe; einheitlich M."
+  },
+  {
+   "befund": "B11-04",
+   "grund": "Betrifft die Ergänzung in der Bemerkung von U07 (auch zu B20-03): Dort heißt es, eine zu hohe Busanzeige von mehr als 43,5 V sperre vor dem Abgleich jede Freigabe, weil der Chopper erst 17 bis 61 ms nach dem Öffnen des Motion-Gates bereit ist. Das trifft nicht zu. Die Prüfung ov_no_chopper_stop wirkt nur in den Zuständen ENABLED und PARKING (motion.c, Zeile 191; app.c, Zeile 411); vorher wartet die Firmware im Zustand WAIT_CHOPPER auf die Bereitmeldung. Mit dem unveränderten Kern gelingt die Freigabe auch bei 44,3 V Anzeige und Bereitmeldung nach 60 ms, es erscheint nur die Warnung OV_WARN (rechnungen/W10_anzeige_hoch.txt). Die Abhilfe, den ersten Abgleich mit höchstens 40 V zu machen, ist dafür nicht nötig. Der Befund B11-04 selbst bleibt richtig."
+  },
+  {
+   "befund": "B07-06",
+   "grund": "Ergänzung, kein Widerspruch: Der Watchdog U51 hat eine eigene stille Ausfallursache. Pin 2 (CWD) ist offen und liegt 0,35 mm neben der Kühlfläche an Masse. Ein Schluss oder ein Kriechweg unter 2,97 bis 3,53 MΩ (1,196 bis 1,224 V geteilt durch 347 bis 403 nA, SNVSB66A S. 5) verhindert, dass das Zeitglied seine Schwelle erreicht; ab dem nächsten Einschalten läuft der Watchdog voraussichtlich nie ab. Das Datenblatt beschreibt den Fall nicht. Die dort empfohlene Prüfung bei jedem Stopp deckt ihn auf, ebenso die Messung an R233 aus W13-02. Ein Widerstand von 10 kΩ nach 3,3 V wäre keine Abhilfe, weil die Zeit dann nur 170 bis 230 ms beträgt. Beim Löschen im Flash vergehen schon mit 45 ms je Sektor bis 188 ms zwischen zwei Bedienungen (rechnungen/T03_aufzeichnung.txt), und das Moduldatenblatt nennt 70 ms typisch und 500 ms höchstens (S. 30, Tab. 6-8)."
+  },
+  {
+   "befund": "B10-04",
+   "grund": "Ergänzung, kein Widerspruch: Hat Q40 einen Schluss vom Gate zum Drain, arbeitet er als Diode. Dann setzt er selbst 24 bis 34 W auf der Platine um, dazu 2 bis 5 W in R320 (2,2 Ω), die Bank 356 bis 455 W (rechnungen/W10_ergaenzungen2.txt). Der Fühler an der Bank braucht mehrere Minuten bis 84 °C, Q40 überhitzt in Sekunden bis einigen zehn Sekunden. Die empfohlene Stromprüfung zwischen Hochlauf und Freigabemeldung erkennt auch diesen Fall."
+  },
+  {
+   "befund": "B10-01",
+   "grund": "Ergänzung, kein Widerspruch: Ein Bruch der Fühlerleitung wirkt erst nach 3,9 bis 4,5 ms, weil C307 (100 nF) über R311 (10 kΩ) auf 2,475 V geladen werden muss (bei 25 °C 3,9 ms, bei 80 °C 4,5 ms). Danach erreicht der Bus bei 370 W mit 0,94 mF in 0,8 ms 50 V."
+  },
+  {
+   "befund": "B07-08",
+   "grund": "Ergänzung, kein Widerspruch: Der Fehler fällt auf: Steigt AON_3V3 über rund 6,0 bis 6,7 V, liest U22 die 3,0 V von ESP_MAIN_HOLD nicht mehr als high, der Hauptschalter öffnet, und jeder Neustart bricht nach 5 s ab. Die Versorgungsgrenze von U22 (6,5 V) ist dann schon erreicht; vorgeschädigte Bausteine bleiben unbemerkt. Ist der Fehler an R202 behoben, alle Bausteine an AON_3V3 prüfen oder tauschen."
+  },
+  {
+   "befund": "B19X-02",
+   "grund": "Ergänzung, kein Widerspruch: Die Prüfstand-Anleitung sieht die Fehlereingänge IO36 bis IO38 nur im Ruhezustand 1 (Schritt B9). Offene Pins oder Brücken an U10, Pin 29 bis 31, fallen erst auf, wenn TP22, TP23 und TP29 einzeln über 1 kΩ auf Masse gelegt und MOTION_FLT, MOTION_TEMP_FLT und CHOP_FAULT dabei auf der Seite abgelesen werden (Netze in rechnungen/W10_ergaenzungen.txt geprüft)."
+  },
+  {
+   "befund": "B04-08",
+   "grund": "Ergänzung, kein Widerspruch: (1) Bei gesperrten Antrieben genügt auch ein Kurzschluss am PC-Abgang J9: MAIN_EN liegt 0,5 bis 1,3 µs unter 0,7 V (S04). (2) Das Modell des Herstellers (SNOM787) schaltet bei EN unter 0,7 V ohne Entprellzeit ab; der verwandte LM7480-Q1 entprellt dagegen 3/4,6/6 µs (Datenblatt S. 7), länger als jeder gerechnete Einbruch. Die Frage bleibt offen, eine Zusicherung für den LM74930 fehlt. (3) 1 nF auf R29 macht sie gegenstandslos: Zeitkonstante 50 µs, der Einbruch beträgt höchstens 74 mV, die gewollte Abschaltung verzögert sich um rund 70 µs. 10 nF verzögern sie um 0,7 ms und sind nicht nötig. Gilt auch für B16X-01."
+  },
+  {
+   "befund": "B04-03",
+   "grund": "Ergänzung, kein Widerspruch: Im Modell des Herstellers (SNOM787) führt VS unter 2,1 V aus jedem Zustand nach POWEROFF, FLT wird frei, und danach läuft U1 ohne Fehlerspeicher neu an. Die vermutete verlorene Verriegelung ist damit wahrscheinlich; das Modell ist keine Zusicherung, die Messung bleibt. W02 beziffert den Einbruch auf 1,0/1,8/2,9 µs bei gesperrtem Motion-Gate."
+  },
+  {
+   "befund": "B05-01",
+   "grund": "Ergänzung, kein Widerspruch: TI rät von der Rampe am Gate paralleler Haupt-MOSFETs ausdrücklich ab, weil sich der Einschaltstrom ungleich verteilt, und empfiehlt einen eigenen Vorlade-FET (TPS4811-Q1, SLUSEE5E, S. 20 und 21). Das stützt auch B06-01 und gehört in die Überlegung für die nächste Platine."
+  },
+  {
+   "befund": "S05-01",
+   "grund": "Ergänzung, kein Widerspruch: Welche Schwelle beim ersten Einschalten gilt, ist offen. Die Kennwerttabelle nennt 0,585/0,600/0,630 V steigend (SNOSDF6 S. 6), das sind 30,9/31,7/33,3 V am Akku; damit rechnen S05-01, S01-03, B07-03 und U07. Die Pinbeschreibung (S. 3, gleichlautend bei LM74900, LM74910 und LM74912) sagt dagegen, HGATE schalte über der fallenden Schwelle ein, und in den Modellen des Herstellers (SNOM787, SNOM786, SNOM817) genügen beim Start 0,55 V. Dann startet U1 schon ab 28,1/29,0/30,2 V: Der erste Fall (Start, nach 15 s hart abgeschaltet) träte häufiger auf, der dritte Fall und S01-03 (kein Start bis 33,3 V) gar nicht. Das Modell ist bei Unterspannung unsicher (falsches Vorzeichen beim Verlassen des Unterspannungszustands, siehe ZT5). Entscheiden kann nur die Messung der kleinsten Startspannung am Muster (rechnungen/W10_ti_start.txt). An der Empfehlung, 32,0 V in der Firmware zu prüfen, ändert das nichts; sie wird eher wichtiger."
+  },
+  {
+   "befund": "B09-02",
+   "grund": "Ergänzung, kein Widerspruch: TI hat den Anlauf des TPS2663 in reine Kapazität gemessen (SLVAEB9A, Tab. 4-1, S. 9): 32 V auf 32 mF in 2,14 s bei 25 °C und auf 16 mF in 2,62 s bei 105 °C, auf dem Prüfboard. Energiegleich sind das bei 42 V rund 19 und 9 mF. Unsicher ist also nicht die Kapazität allein, sondern die Last während der Rampe; die Empfehlung (Leistungsaufnahme erst nach der Rampe) trifft den Kern."
+  },
+  {
+   "befund": "B03A-01",
+   "grund": "Ergänzung, kein Widerspruch: Eine Auslegungsregel des Herstellers bestätigt den Befund: Die negative Klemmspannung am Eingang darf 85 V minus Ausgangsspannung nicht überschreiten (SNOSDF6, S. 32), hier 85 − 42 = 43 V. D1 klemmt bei 48 bis 56 V."
+  },
+  {
+   "befund": "B11-04",
+   "grund": "Ergänzung, kein Widerspruch: Ein einmaliger Abgleich hält nicht. Driften die beiden 1-%-Widerstände eines Teilers um je 0,5 % gegeneinander, verschiebt sich die Anzeige bei 42 V um ±0,4 V, bei je 1 % um ±0,8 V; U05 erwartet das nach rund einem und fünf Jahren. FW-34 verlangt ±0,2 V. Nötig ist ein laufender Vergleich mit dem INA228 bei geschlossenem Schalter."
+  },
+  {
+   "befund": "F01-04",
+   "grund": "Ergänzung, kein Widerspruch: Nach dem Lötstellenmodell aus U05 sind D1 und D2 (DFN 8 × 6 mm) die ersten Kandidaten für einen stillen Bruch: 1 % Ausfall nach rund 750 vollen oder 5 300 kleinen Temperaturhüben, Unsicherheit Faktor 3 bis 10. Übernommen, nicht selbst nachgerechnet."
+  },
+  {
+   "befund": "T03-06",
+   "grund": "Ergänzung, kein Widerspruch: Trägt ein halb gelöschter Eintrag eine Nummer ab 0xFFFFF800, zählt die Firmware bis 0xFFFFFFFF, läuft über und beginnt bei jedem Einschalten wieder dort, weil pmu_ev_init() die größte passende Nummer nimmt (events.c, Zeilen 32 bis 40, selbst gelesen). Lesbar bleiben dann dauerhaft nur die Einträge seit dem letzten Einschalten."
+  },
+  {
+   "befund": "B17-11",
+   "grund": "Ergänzung, kein Widerspruch: In der Liste fehlen die Sternpunktdioden D411 bis D414. Je ein Anschluss liegt mit 73 bis 100 % des Umfangs massiv in der 4436 mm² großen BATT_N-Fläche, der andere auf 7 bis 25 mm² mit zwei bis fünf Vias (rechnungen/W10_sternpunktdioden.txt). Elektrisch lassen sie sich auf der fertigen Platine nicht prüfen, weil NT9 beide Netze verbindet; ihre acht Lötstellen gehören in die Sichtkontrolle."
+  },
+  {
+   "befund": "B14-01",
+   "grund": "Ergänzung, kein Widerspruch: Für die Steckplätze J7 bis J15 gibt es laut Beschreibung des Footprints auch eine 16-A-Ausführung mit gleichem Landmuster (Phoenix 1924088 statt 1776508 mit 12 A). An J8 und J12 senkt sie die Erwärmung, wenn der Gegenstecker ebenfalls dafür ausgelegt ist; für die 19 bis 20 A des Lift-Wandlers reicht auch sie nicht, und Leitung und Leiterbahn schützt sie nicht."
+  },
+  {
+   "befund": "B17-17",
+   "grund": "Ergänzung, kein Widerspruch: Zum Bestellpaket gehört keine Prüfnetzliste (IPC-D-356): Im ganzen Prüfpaket gibt es keine Datei dieser Art, auch nicht unter den sieben Dateien in BESTELLPAKET_KANDIDAT. Der Fertiger kann die Platine nur gegen die Gerberdaten prüfen; ein Fehler beim Erzeugen der Gerberdaten fiele nicht auf. Die Datei mitliefern und den Netzlistentest dagegen verlangen (siehe auch T02-03)."
+  },
+  {
+   "befund": "B11-11",
+   "grund": "Berichtigung eines Nebensatzes: Die Aussage, TP7 und TP8 lägen geschützt hinter dem Hauptschalter, ist falsch. S02-01 und das Urteil ZP7 zeigen, dass die Messleitung an TP7 nach 3 bis 8 ms schmilzt, während der Hauptschalter unter 103 bis 133 A frühestens nach 0,33 s trennt."
+  },
+  {
+   "befund": "B11-12",
+   "grund": "Berichtigung der Empfehlung: Der Vergleich, „sobald IMON mehr als etwa 15 A meldet“, erkennt gerade den Ausfall IMON = 0 nicht. Bedingung muss der Strom des INA228 sein: Fließen dort mehr als etwa 15 A, gehen nach Abzug von Rechner und 5-V-Zweig (höchstens rund 3,5 A) mindestens 11,5 A in den Motion-Zweig, und IMON muss trotz seines Messfehlers von ±4,8 A mehr als rund 5 A zeigen (B11-03); zeigt er weniger, ist der Messweg gestört."
+  },
+  {
+   "befund": "B07-04",
+   "grund": "Ergänzung, kein Widerspruch: Je nach Startdauer der Firmware (0,9/1,5/2,5 s) scheitern 25/36/54 % der zweiten Startversuche, die 0,5 bis 6 s nach einem fehlgeschlagenen ersten kommen (T05, übernommen). Für den langen Druck gilt: Mit dem Temperaturgang von C204 dauert das harte Ausschalten bis 10,6 s; in Anleitungen 11 s nennen (T09)."
+  },
+  {
+   "befund": "N28-04",
+   "grund": "Ergänzung, kein Widerspruch: Auch ein gebrochenes CAN-Kabel zwischen Rechner und PMU führt dazu, dass die PMU den laufenden Rechner nach 10 min und 10 s ohne Herunterfahren trennt. Der Linux-Dienst sollte in dieser Zeit selbst herunterfahren."
+  },
+  {
+   "befund": "T05-03",
+   "grund": "Ergänzung, kein Widerspruch: Eine Störung von 12, 15 und 20 ms stoppt die Antriebe in 2, 5 und 10 von 10 Lagen zum Regeltakt (T03, unveränderter Kern). Das passt zur berichtigten Grenze von gut 10 ms im Urteil ZT3."
+  },
+  {
+   "befund": "N36-01",
+   "grund": "Ergänzung, kein Widerspruch: can_error_count zählt nach jedem normalen Start rund 2000, weil bis zum Hochlaufen von Linux niemand die Rahmen bestätigt (35 Rahmen je Sekunde über 60 s), und taugt deshalb nicht zur Fehlersuche am CAN-Bus (T03, übernommen)."
+  },
+  {
+   "befund": "B05-02",
+   "grund": "Ergänzung, kein Widerspruch: Auch eine Überspannung am Chopper (89 % der Fälle), eine Öffnung der Not-Halt-Schleife von 0,3 bis 5 ms (74 %) und der Watchdog (100 %) erscheinen nur als „Freigabe von der Hardware gelöscht“ (rechnungen/T09_ursache.txt, übernommen). Die Flankenerfassung sollte deshalb IO38 und IO47 einschließen. Gilt auch für B20-07."
+  },
+  {
+   "befund": "B12-09",
+   "grund": "Ergänzung, kein Widerspruch: Mit ±1,6 % statt ±1 % für die Widerstände und den Höchstwerten der Leckströme liegt der High-Pegel an IO35 bei 2,519 V, 9 mV unter der Schwelle von 2,528 V (selbst gerechnet, rechnungen/W10_ergaenzungen2.txt; U03 nennt 15 mV); die 27 mV Reserve sind also aufgebraucht. Ein kleinerer R410 ändert daran fast nichts (17 mV), wohl aber ein kleinerer R215."
+  },
+  {
+   "befund": "B13-02",
+   "grund": "Klärung beantwortet: Auch die gewählten Antriebe haben keinen Anschluss für eine CAN-Masse. RS02-Handbuch S. 12 (PDF 13) und RS00-Handbuch S. 11 (PDF 12): Stecker XT30PB(2+2) mit VBAT+, GND, CAN-L und CAN-H; eine galvanische Trennung nennt keines der beiden. CAN_GND kann am Arm nur am Motorminus enden oder offen bleiben. Offen ist nur noch der Kabelbaumplan."
+  },
+  {
+   "befund": "B07-02",
+   "grund": "Klärung beantwortet: Der ROM-Code schreibt beim Start aus dem Flash keine Ausgangsregister (rechnungen/T03_rom_gpio.txt), Bootloader und Startcode ebenso wenig; nur ein Core Reset setzt die GPIO zurück (ESP32-S3 TRM v1.8, S. 526 bis 528). IO11 bis IO14 behalten nach einem Absturz ihren Pegel. Gilt auch für B20-09. Die Messung in Stufe C bleibt als Abnahme."
+  },
+  {
+   "befund": "B07X-02",
+   "grund": "Klärung beantwortet: Im Modell des Herstellers (SNOM787) wird FLT bei EN low sofort freigegeben (Urteil ZT5); das Datenblatt zeichnet es in Bild 7-6 (SNOSDF6 S. 19) anders. Die Ursache geht also wahrscheinlich verloren. Für B19-05 folgt daraus, dass MAIN_FAULT_N am Prüfstand mit Akku an J1 high ist und nur ohne Akku low bleibt."
+  },
+  {
+   "befund": "B01-02",
+   "grund": "Klärung beantwortet: Beide Nummern gibt es nicht: Das Vishay-Datenblatt 86406 (Rev. 1.1) führt nur BAT46W in SOD-123, und die Murata-Reihe GRM31A5C3A endet unter 1 nF. Lieferbarer Ersatz mit Bestand steht in rechnungen/S03_teile.csv (GRM31C5C3A102JWA3L, CC1206JKNPOCBN102; BAT46WJ, BAT46WS-TP)."
+  },
+  {
+   "befund": "B03B-07",
+   "grund": "Klärung beantwortet: PCBWay bohrt 0,2 mm nur bis 1,6 mm und 0,25 mm bis 2,0 mm Platinendicke (Fähigkeitenseite, Stand 2026-12-21). Bei den für die Einpressklemmen nötigen 1,60 bis 1,70 mm ist die 0,2-mm-Bohrung also nicht Standard (siehe B17X-03). Der Fertiger ist noch nicht gewählt."
+  },
+  {
+   "befund": "F07-04",
+   "grund": "Klärung beantwortet: Teilweise: CAN_TIMEOUT steht ab Werk auf 0, das heißt abgeschaltet (RS02 S. 21 und 30, RS00 S. 27). Mit einem anderen Wert schaltet der Antrieb ab, wenn Befehle ausbleiben. Ein geschriebener Wert geht beim Abschalten verloren, wenn er nicht mit der eigenen Speichernachricht (Typ 22) gesichert wird (RS02 S. 44 und 45, RS00 S. 41 und 42). Er muss also gespeichert oder nach jedem Einschalten neu gesetzt werden; ob die Robotersoftware das tut, ist offen."
+  },
+  {
+   "befund": "F07-06",
+   "grund": "Klärung beantwortet: Teilweise: Laut Produktseite des Akkus (akkushop24, Artikel 36175) sind Laden und Entladen getrennt, die Ladebuchse ist XLR 3-polig, und das Anschlusskabel enthält eine 60-A-Sicherung. Eine innere Sicherung und die Frage, ob die Ladebuchse Strom abgibt, nennt sie nicht; das bleibt am Gerät zu messen."
+  },
+  {
+   "befund": "S05-03",
+   "grund": "Klärung beantwortet: Keiner der vier nachgereichten Verträge (pmu-linux.md, lifecycle-manager.md, system-lifecycle.md, customer-power-on.md) nennt 8,6 A, eine Rückspeisung oder eine Begrenzung der Bremsleistung. Der Befund bleibt."
+  },
+  {
+   "befund": "T07-02",
+   "grund": "Klärung beantwortet: Teilweise: Die nachgereichten Verträge verlangen kein Neueinrichten der Antriebe nach einem Stopp; system-lifecycle.md, Zeile 52, sagt nur, dass READY nie von selbst freigibt. Das Programm der Gelenksteuerung liegt nicht vor."
+  },
+  {
+   "befund": "U07, nicht_geprueft Nr. 6",
+   "grund": "Klärung beantwortet: Teilweise: Bei vollem Akku (42,0 V) liegen am Überspannungseingang von U1 0,566 V, also zwischen fallender (0,55 V) und steigender Schwelle (0,60 V); U07 fragt, ob U1 dann startet. Im Modell des Herstellers (SNOM787) fragt der Start die Überspannung nicht ab, und eingeschaltet löst erst 0,6 V aus. U1 startet also (rechnungen/W10_ti_start.txt). Das ist keine Zusicherung; am Muster einmal mit 42,0 V einschalten."
+  },
+  {
+   "befund": "B14X-01",
+   "grund": "Klärung beantwortet: Teilweise: Für Akku und Sicherung gelten jetzt verbindliche Spannen (stand/randbedingungen.json): Kurzschlussabschaltung des BMS 560/700/840 A nach 70/200/400 µs, Schmelzintegral der 60-A-Sicherung 6 800 bis 16 200 A²s, 0,3 bis 4 s bei 180 A. Beide Teile sind nicht festgelegt. W02 hat den Fall damit neu gerechnet: Ein übliches BMS trennt, bevor die Durchkontaktierungen schmelzen; der Befund gilt nur noch in einem schmalen Fenster (Sicherheit dort Verdacht). Die Werte gelten ebenso für B13-06 und T01-03."
+  }
+ ],
+ "unauffaellig": [
+  "Q4 bis Q6 bei einer Unterbrechung am Akkueingang (Hinweis an B03a): 95 bis 101 V zwischen Drain und Source bei 100 V Nennspannung, höchstens 32 mJ, davon das meiste in D1; der PSMN1R0-100ASF verträgt 1630 mJ (S. 4). Kein eigener Befund.",
+  "Dauernd leitender Chopper während der Rampe des Motion-Gates (Hinweis an B10): höchstens rund 190 W und 3,4 J zusätzlich auf zwei FET; kritisch werden erst Lasten unter 0,42 Ω (B05-01).",
+  "MOT-002 (Durchlasswiderstand warm 2,0 bis 2,5 mΩ): 3,1 mΩ gelten erst bei 175 °C; bei den gerechneten 97 bis 134 °C sind es rund 2,2 bis 2,6 mΩ.",
+  "Schwelle von U2 bei R32 = 2,74 kΩ: 15,6 µA · (2740 + 464) Ω = 50,0 mV, also 100 A; die seit Fassung E berichtigte Zahl 464 statt 600 ist in allen Rechnungen der Prüfung schon benutzt.",
+  "Versatz im Chopper-Kreis (Hinweis an B13): 136 mV bei 11,2 A verkleinern die Hysterese von 0,6 auf 0,46 V; Abstand zur 46-V-Stufe weiter 2,5 V.",
+  "134 A für 0,75 s, der höchste Strom unter der Kurzschlussschwelle von U1: Q7 110 °C, Klemmen der Shunts 119 °C, Shuntelement 163 °C.",
+  "Eigene Masserechnung (0,5 mm): Bei 50 A liegt NT9 11,6 mV und H8 19,9 mV über J2; beim Bremsen mit 11,3 A fließt über einen leitenden Träger weniger als 0,1 A.",
+  "Prüfpaket unverändert: 447 von 447 Dateien stimmen mit den Prüfsummen in MANIFEST.json überein (rechnungen/W10_paket_unveraendert.txt). Der neue Zeitstempel des Ordners kicad, den S06 bemerkt hat, hat keinen Inhalt verändert.",
+  "Von den 179 Hinweisen an andere Bereiche stehen 163 schon in Einträgen, 7 sind hier bewertet und ohne Befund, 5 überholt oder beantwortet, 1 gehört in einen laufenden Auftrag (W08), 3 führten zu W10-02."
+ ],
+ "nicht_geprueft": [
+  "Keine Messung an Hardware. Alle Aussagen beruhen auf Netzliste, Platinendatei, Quelltext, Datenblättern und Rechnung.",
+  "Die Zweitbewertung der Fehlerartenlisten (W01) lag bei Abschluss nicht vor. R405 kurz, J12 kurz und die negative Spannung am Systembus sind deshalb hier selbst entschieden; weicht W01 ab, sind die Rechnungen zu vergleichen.",
+  "Aufträge ohne abgeschlossene Ergebnisdatei bei Abschluss (W01, W03, W04, W05, W06, W07, W08, W11, W17, W21, W22, W23, U01, U02, Schiedsspruch ZT1) können weitere Bemerkungen und Fragen enthalten. rechnungen/W10_liste.py und W10_nebenfelder.py lassen sich erneut ausführen; neue Zeilen erscheinen dann als „ohne Zuordnung“.",
+  "Übernommen und nicht selbst nachgerechnet sind die Ergänzungen zu F01-04 (Lötstellenmodell), B07-04 (Anteil gescheiterter Startversuche), B05-02 (Anteile je Ursache), T05-03, N28-04 und N36-01.",
+  "W10-01: Ob ein Teilschluss gerade im Bereich von 30 bis 200 Ω liegt und wie lange die LED von U400 bei einem Schluss von R405 überlebt, geben die Hersteller nicht an.",
+  "W10-03: Lage- und Durchmessertoleranz der Löcher sind übliche Werte, keine Zusage des noch nicht gewählten Fertigers; der Träger ist nicht gezeichnet.",
+  "Reaktionszeit des LM339B bei großer Übersteuerung ist nur typisch angegeben (SLCS006Z S. 12); die Stromspitzen bei J12 kurz sind deshalb mit 0,3, 0,5 und 1,0 µs gerechnet.",
+  "Wirkung kürzester Störungen auf Komparatoren und Latches: rechnerisch im Auftrag W08."
+ ],
+ "fragen": [
+  {
+   "frage": "Soll die 15-A-Sicherung im Kabel der Widerstandsbank eingebaut werden, obwohl TOP-005 (gesperrt) und CHOP-001 sie ausschließen? Wenn ja: Wo wird die Entscheidung festgehalten, und wie wird eine offene Bank erkannt?",
+   "annahme": "TOP-005 und CHOP-001 gelten unverändert, die Sicherung ist nur ein Vorschlag (B01-03, B02-01, B10X-01, B10-03)."
+  },
+  {
+   "frage": "Gilt E1 (keine Kupferschienen) als Änderung der Vorgabe PCB-002, und sind R400 = 1 kΩ, R406 = 22 kΩ, R410 = 330 kΩ und R411 bis R413 = 100 kΩ die gewollten Werte? Sollen die überholten Dateien der Fassung A im Projekt bleiben?",
+   "annahme": "Zweimal ja, nur die Texte sind nicht nachgeführt (B01-05, B01-09, B02-04); die alten Dateien bleiben mit dem Vermerk, dass sie für A3 nicht gelten (W15-01)."
+  },
+  {
+   "frage": "Soll die Firmware auch über 57 A vor dem Motion-Gate abschalten (FW-51), obwohl die Hardware mit 10 µF an C10 schon nach 0,11 bis 0,21 s auslöst?",
+   "annahme": "Nein. FW-51 gilt für 50 bis 57 A, darüber schützt die Hardware (B01-04, B06-08, B20-04)."
+  },
+  {
+   "frage": "Welcher Hersteller wird für D60 und D61 (SMCJ43A) bestellt, und welche Teile ersetzen C245 und D64, deren Nummern es nicht gibt?",
+   "annahme": "Offen. Gerechnet ist mit dem ungünstigsten Wert aus Littelfuse, Vishay und Bourns; Ersatz mit Bestand nennt rechnungen/S03_teile.csv (B01-02, B03C-01, B17-06)."
+  },
+  {
+   "frage": "An den Lieferanten des Akkus 36175: Typ und Kennlinie der 60-A-Sicherung im Anschlusskabel; Überstrom-, Kurzschluss-, Unterspannungs- und Temperaturschwellen, Eigenverbrauch und Wiedereinschalten des BMS; innere Sicherung und Stromabgabe der Ladebuchse; Laden und Entladen zugleich; Zulassung eines stärkeren Ladegeräts. Dazu vom Projektinhaber: Führung der Akkuleitung.",
+   "annahme": "Es gelten die Spannen in stand/randbedingungen.json; kein Schutz durch das BMS wird angerechnet (B04-01, B06-05, B14X-01, F07-06, W14-01, W14-02)."
+  },
+  {
+   "frage": "Länge, Querschnitt, Isolierung und Führung aller Kabel an J3 bis J10, J12, J14 und J15: Werden Hin- und Rückleiter eng nebeneinander geführt, laufen Bankfühler und Bankleitung getrennt, und ist eine Kodierung der Gegenstecker noch möglich?",
+   "annahme": "Noch nicht gebaut; Längen nach stand/randbedingungen.json, Kodierung möglich (W10-02, F03-01, N26-02, B14-01, B06-09)."
+  },
+  {
+   "frage": "Auf welcher Seite liegt bei J1 bis J6 die Schraube, in welche Richtung gehen die Kabel ab, wie hoch darf der Aufbau werden, wer presst die Klemmen womit und nach welcher Zeichnung ein, und wird die Akkusicherung erst danach eingesetzt?",
+   "annahme": "J1 und J2 werden voneinander weg verschraubt (Richtungstabelle der Fassung A umgerechnet), Armkabel gehen über den oberen und rechten Rand, der Projektinhaber presst selbst ein (B03B-01, B18-03, B15X-01, B17-07, W12-01)."
+  },
+  {
+   "frage": "Welcher Not-Halt und welcher Taster mit welchen Kabeln, Gegensteckern und Verriegelungen kommen an J22 und J20, wo sitzen sie, und laufen ihre Leitungen mit CAN, LED oder 42 V in einem Strang?",
+   "annahme": "Ein Öffner mit bis zu 10 m Leitung, gemeinsame Verlegung möglich, Buchsen ohne Rastung (B08-01, B02-02, B03B-03, B18-05, F05-01, F06-01, T08-01, U05-03)."
+  },
+  {
+   "frage": "Liegt die PMU in der Mitte oder am Ende des CAN-Busses, welche Teile bilden die zwei Abschlüsse, wohin führt CAN_GND an den Armen, und wo wird der Schirm aufgelegt?",
+   "annahme": "PMU in der Mitte; Abschlüsse fehlen noch; CAN_GND naheliegend auf Motorminus, weil RS02 und RS00 keinen Anschluss dafür haben (B12-02, B13-02, B12X-01, L03-02, N25-02)."
+  },
+  {
+   "frage": "Soll das Motion-Gate das Einschalten auf einen bestehenden Kurzschluss unbeschadet überstehen, darf nach einem gemeldeten defekten Motion-Schalter noch einmal eingeschaltet werden, und darf bei hartem Kurzschluss der Rechner ohne Herunterfahren ausgehen?",
+   "annahme": "Ja, ja und für den Prototyp ja (B05-01, B06-01, B04-01, B05X-03, B06-04)."
+  },
+  {
+   "frage": "Darf Robotersoftware Fehler quittieren und die Antriebe nach einem Sicherheitsstopp selbst wieder freigeben, oder ist das immer eine Handlung eines Menschen?",
+   "annahme": "Gemeint ist ein Mensch; der Vertrag erlaubt es heute aber jeder Software (pmu-linux.md, Zeilen 43 und 45; B08-03, U04-05)."
+  },
+  {
+   "frage": "Welche Ströme ziehen Arme, Fahrantrieb und Lift wirklich (Mittel, Spitze, Dauer, Halten), wie groß sind Massen, Geschwindigkeiten und Hubhöhe, und wie verhalten sich ESS23 und RobStride, wenn beim Bremsen der Bus abgetrennt wird?",
+   "annahme": "Rechenwerte aus stand/randbedingungen.json und W04; Bremsleistung 370 W nach Vorgabe (S05-03, B14-01, B11-03, F01-01)."
+  },
+  {
+   "frage": "Soll der Roboter eingeschaltet bleiben: nach einem Absturz der PMU-Firmware, bei wiederholten Abstürzen, wenn der Rechner nie startet und wenn die Startprüfung nicht besteht?",
+   "annahme": "Einmal ja; bei wiederholten Abstürzen und fast leerem Akku nein (B07-02, B20-09, S05-06, W14-05)."
+  },
+  {
+   "frage": "Eingangskapazität, Einschaltverhalten, Trennung und Überspannungsschutz des vorhandenen PC-Wandlers und des Lift-Wandlers, dazu Spitzenleistung des PC.",
+   "annahme": "C_PC 100/470/1000 µF, 25/35/65 W; nicht getrennt, kein Überspannungsschutz. Vor der Bestellung am vorhandenen Gerät messbar (B09-02, B09-03, S06-01, T04-02, F07-05)."
+  },
+  {
+   "frage": "Werden J21 und J23 im Roboter benutzt, bleibt ein USB-Adapter dauernd gesteckt, und sind beide nach außen geführt?",
+   "annahme": "Nein; nur bei geöffnetem Gehäuse (B07-09, B12-06, B16-05)."
+  },
+  {
+   "frage": "Mit welchem Bauteil werden Akku und Antriebe bei Versuchen unabhängig von der PMU getrennt?",
+   "annahme": "E2 verlangt eine Trennung, das Bauteil ist nicht festgelegt; ohne sie kein Versuch mit Antrieben (B08X-02, W16-02)."
+  },
+  {
+   "frage": "Welche LED-Leiste (Typ, Zahl, Kabellänge) wird verbaut, muss ein Kurzschluss daran ohne Folge für die Logik bleiben, und darf die Anzeige READY geändert werden?",
+   "annahme": "Bis 5 A nach LOGIC-001; Trennung nötig (B09-04, B12X-02, F04-03)."
+  },
+  {
+   "frage": "Wo sitzen die beiden Fühler der Widerstandsbank (J14, J15), und wie sind sie befestigt?",
+   "annahme": "J14 isoliert am Gehäuse eines der beiden Widerstände (F07-08, B10-02, B06X-03)."
+  },
+  {
+   "frage": "Womit lädt die Station (mitgeliefertes Gerät 42 V, 2 A oder stärker), wird nur dort geladen, und darf der Roboter ohne Ladestromsensor fahren?",
+   "annahme": "Mitgeliefertes Gerät; nur Station; Rückfallweg ohne Sensor nach E10 gilt (W14-02, U05-01, S05-04)."
+  },
+  {
+   "frage": "Ist die Vorgabe von Espressif zu den ADC-Eingängen beim Chipstart (Hardware Design Guidelines v1.9, S. 21) bekannt und mit dem Hersteller geklärt?",
+   "annahme": "Nicht bekannt; die Anfrage bereitet W05 vor (B11-01, B12-01)."
+  },
+  {
+   "frage": "Wie wird die Platine eingebaut (Gehäuse, Abdeckung, Luftbewegung, Feuchte), wie warm wird die Luft dort, und wo sitzt der Akku?",
+   "annahme": "Luft 25/40/60 °C, 4/7/12 W/(m²·K) je Seite, Innenraum ohne Betauung (B14-02, B06X-05, B15-10, W14-01)."
+  },
+  {
+   "frage": "Welche Schrauben, Scheiben und Abstandshalter (Werkstoff, Durchmesser, Höhe) kommen an H1 bis H10, ist der Träger aus Metall, ragt er über die Platine hinaus, und wie genau liegen seine Löcher?",
+   "annahme": "Metallträger größer als die Platine, M3-Stahlschrauben, 7-mm-Scheiben möglich (B13X-01, B18-01, B15-02, W12-02, W10-03)."
+  },
+  {
+   "frage": "Fertiger, Bestücker, Stückzahl mit unbestückter Musterplatine, bleifreies Lot, Oberfläche ENIG oder chemisch Zinn, Netzlistentest, stromlose Messung nach der Bestückung; und: Darf vor der Bestellung noch am Layout und an der Bestückung geändert werden, zum Beispiel ein leckstromarmes Diodenpaar für D416?",
+   "annahme": "PCBWay oder JLCPCB, bleifrei, eine bis zwei Platinen; Layout und Bestückung dürfen noch geändert werden (B10-02, U09-01, B17-10, B17-17, T06-01, B17-02, F06-01, L02-01)."
+  },
+  {
+   "frage": "Welche Prüfmittel stehen bereit (Netzteile mit Überspannungsschutz und kleiner Strombegrenzung, Aufbau für die Überstromschwellen von U1)?",
+   "annahme": "Zwei erdfreie Netzteile ab 0,1 A; ein Aufbau für die Schwellen fehlt (B19-03, S02-06, F01-03)."
+  },
+  {
+   "frage": "Verhalten der Firmware: Sofortstopp bei eingebrochenem Motion-Bus und bei reinem Messausfall; Tastendruck während des Ablegens, während Linux startet und gleich nach dem Einschalten; Abbruch nach UPDATE_END; Dauerbetrieb über Wochen; Grenzen der Kalibrierwerte; Dauer des Ablegens.",
+   "annahme": "Annahmen der Prüfer: Sofortstopp ja; langer Druck genügt; Abbruch erlaubt; Dauerbetrieb ja; Ablegen bis 10 s (F02-01, F07-11, U04-01, S02-09, N24-01, T03-01, T05-02, U06-01, T09-01)."
+  },
+  {
+   "frage": "Wer montiert und wartet die Platine, und wie oft werden J1 und J2 gelöst?",
+   "annahme": "Eine technisch versierte Person allein, mehrfach (S02-05, B18-04)."
+  },
+  {
+   "frage": "Richtet die Robotersoftware Antriebe, Grenzen und Überwachung nach jedem Stopp neu ein, wie sind Übersetzung und Arbeitsbereich der Gelenke, und welche Stoppzeit ist nach einem Not-Halt zulässig?",
+   "annahme": "Nein oder nicht festgelegt; bewertet gegen die Aussage „sofort“ in E4a und E4c (T07-01, T07-02, N38-02)."
+  },
+  {
+   "frage": "Kann der Projektinhaber die 2026 geänderten Datenblätter aus rechnungen/W16_abrufliste.csv im Browser laden, weil die Server automatische Abrufe ablehnen?",
+   "annahme": "Bis dahin gelten die benutzten Ausgaben (rechnungen/W16_vergleichswerte.csv)."
+  },
+  {
+   "frage": "Robotersoftware und Rechner: Gibt es die in den Verträgen genannten „safety and mission contracts“ mit Grenzen für Kraft, Geschwindigkeit und Arbeitsraum? Welches Programm begrenzt den Akkustrom auf 45 A? In welchem Protokoll und mit welchen Nummern laufen die Gelenke, was steht in mandatory_diagnostics, und wie sind BIOS, Dienstkonto und Ruhezustand des Rechners eingestellt?",
+   "annahme": "Keine festgelegt; privates Protokoll mit 29 bit und Nummern 1 bis 12 (W09-01, W09-02, W09-08, W09-10, W09-11)."
+  },
+  {
+   "frage": "An den Bestücker: Welche Nulllage und Drehrichtung gelten für die Positionsdatei, wird der Korrekturwinkel je Teilenummer geführt, und wie liegen D1, D2, J16, J17, J24, D40, Q1 bis Q10 und der Ersatz für D64 im Gurt?",
+   "annahme": "Beide üblichen Nulllagen sind gerechnet; die Lage dieser Teile ist nicht veröffentlicht (W13-01, W13-02, B03C-07)."
+  }
+ ],
+ "annahmen": [
+  "Umgebungswerte nach stand/randbedingungen.json (Fassung 1). Abweichung: Für 150 A (B14.6) sind 40 °C und 5 W/(m²·K) wie in beiden verglichenen Rechnungen angesetzt, damit die Ergebnisse vergleichbar sind.",
+  "Bremsleistung 370 W (8,6 A bei 43 V) nach Vorgabe des Projektinhabers.",
+  "Ein Satz einer Bemerkung gilt als eine Aussage; Sätze ohne Aussage zur Platine (Vorgehen, Offenlegungen, Zählungen) sind als Angabe zum Verfahren geführt.",
+  "Die Textstelle in rechnungen/W10_nebenfelder.csv ist der Satz des Eintrags, der dem Hinweis am ähnlichsten ist; bei Sammelhinweisen deckt sie nicht jedes Wort ab. Die Zuordnung selbst ist von Hand getroffen.",
+  "Schwere bei Zwillingen: Es gilt der Grad des gegengeprüften Eintrags, wenn die eigene Prüfung ihn trägt."
+ ],
+ "dateien": [
+  "rechnungen/W10_liste.py",
+  "rechnungen/W10_nebenfelder_roh.json",
+  "rechnungen/W10_nebenfelder.py",
+  "rechnungen/W10_nebenfelder.csv",
+  "rechnungen/W10_nebenfelder.txt",
+  "rechnungen/W10_bereit_flackert.c",
+  "rechnungen/W10_bereit_flackert.txt",
+  "rechnungen/W10_bereit_abhilfe.c",
+  "rechnungen/W10_bereit_abhilfe.diff",
+  "rechnungen/W10_bereit_abhilfe.txt",
+  "rechnungen/W10_chop10v_ueberlast.py",
+  "rechnungen/W10_chop10v_ueberlast.txt",
+  "rechnungen/W10_r405_kurz.py",
+  "rechnungen/W10_r405_kurz.txt",
+  "rechnungen/W10_j12_kurz.py",
+  "rechnungen/W10_j12_kurz.txt",
+  "rechnungen/W10_sysbus_negativ.py",
+  "rechnungen/W10_sysbus_negativ.txt",
+  "rechnungen/W10_puls150.py",
+  "rechnungen/W10_puls150.txt",
+  "rechnungen/W10_waerme_stufen.py",
+  "rechnungen/W10_waerme_stufen.txt",
+  "rechnungen/W10_lochspiel.py",
+  "rechnungen/W10_lochspiel.txt",
+  "rechnungen/W10_ergaenzungen.py",
+  "rechnungen/W10_ergaenzungen.txt",
+  "rechnungen/W10_ergaenzungen2.py",
+  "rechnungen/W10_ergaenzungen2.txt",
+  "rechnungen/W10_sternpunktdioden.py",
+  "rechnungen/W10_sternpunktdioden.txt",
+  "rechnungen/W10_masse_netz.py",
+  "rechnungen/W10_masse_netz_05mm.txt",
+  "rechnungen/W10_loecher.py",
+  "rechnungen/W10_loecher.txt",
+  "rechnungen/W10_paket_unveraendert.py",
+  "rechnungen/W10_paket_unveraendert.txt",
+  "rechnungen/W10_anzeige_hoch.c",
+  "rechnungen/W10_anzeige_hoch.txt",
+  "rechnungen/W10_ti_start.py",
+  "rechnungen/W10_ti_start.txt",
+  "rechnungen/W10_zwillinge.py",
+  "rechnungen/W10_zwillinge.txt",
+  "gegenpruefung/W10.json",
+  "notizen/W10.md",
+  "notizen/W10/fragenkatalog.json",
+  "datenblaetter/nachgeladen/W10/mf-r.pdf"
+ ],
+ "bemerkung": "Aufbau von bekannte_widersprochen: zuerst neun Berichtigungen mit Zahl und Grund, dann Ergänzungen („Ergänzung, kein Widerspruch“) und zwei Berichtigungen einzelner Sätze (B11-11, B11-12), die bisher nur in Bemerkungen standen, zuletzt Klärungen, die eine inzwischen vorhandene Unterlage beantwortet. Die Fragen fassen 144 Einzelfragen zu 30 zusammen; die Nummer FQ01 bis FQ30 in rechnungen/W10_nebenfelder.csv ist ihre Reihenfolge. Für die Zusammenführung: B02X-01, B10X-02 mit B04-04 und B06-03; B03X-01, B05X-04 mit B16-06; B03X-42 mit B09-01 und B16-02; B05X-01 mit B11-03; B06X-05 und B11-10 mit B14-02; B10X-01 mit B01-03 und B02-01; B12X-01 mit B13-02; B12X-02 mit B09-04; B12X-03 mit B19-05, B19-06 und B01-12; B02X-03 mit B12-02 und B01-12; B13X-01 mit B18-01 und B15-02; B15X-01 mit B03B-01 und B18-03; B03X-22, B17X-05 mit B01X-04; B20X-02 mit B11X-01. W10-01 gehört neben B06-03 und F03-04. Außer den 19 hier beurteilten hatten bei Abschluss noch weitere Einträge späterer Runden kein Urteil (N34-01 bis N40-02, T04-01, T04-02, T09, U03 bis U09 und W)."
+}

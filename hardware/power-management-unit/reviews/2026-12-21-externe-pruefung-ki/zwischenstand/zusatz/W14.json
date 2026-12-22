@@ -1,0 +1,308 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W14",
+ "umfang": "ASTRA_PCB_HANDOFF.md, Beschlüsse vom 2026-09-10 und 2026-12-06, customer-power-on.md, system-lifecycle.md und die Produktseite des Akkus, zerlegt in 470 Aussagen mit Zeilennummer; dazu Akkutemperatur, Ladevorgaben, Umbaupunkte für eine Vorladung, Leitung zur Bremsbank sowie alle Forderungen nach Verriegelung, Messpunkten und Beschriftung.",
+ "vorgehen": "Jede Aussage gegen Netzliste, Platine, Programmtext, Stücklisten und Entscheidungen geprüft; schon in S05 oder B01 behandelte Aussagen nur verwiesen. Topologie und Signale mit einem eigenen Skript aus der Netzliste bestätigt, Drucktexte und Abstände aus der Platinendatei gelesen, der unveränderte Firmware-Kern mit vier eigenen Abläufen gefahren, Temperaturen von Akku und Bremsbank gerechnet, zuletzt mit den verbindlichen Randbedingungen aus W02. Danach Abgleich mit allen bekannten Einträgen. Ergebnis: 257 Aussagen erfüllt, 94 teilweise, 38 nicht erfüllt, 22 durch spätere Entscheidungen ersetzt, 59 nicht prüfbar.",
+ "befunde": [
+  {
+   "id": "W14-01",
+   "bereich": "B11",
+   "pruefpunkt": "B11.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die Akkutemperatur misst niemand, obwohl der Beschluss vom 2026-09-10 einen Fühler verlangt: Im erlaubten Betrieb kann der Akku die Entladegrenze von 60 °C überschreiten, und nach längerer Fahrt kann er für das Laden zu warm sein (Grenze 45 °C)",
+   "ort": {
+    "refdes": [
+     "U10",
+     "TH20",
+     "TH21",
+     "J15",
+     "J24"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N"
+    ],
+    "datei": "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 25 bis 38 und 266; hardware/power-management-unit/requirements.yaml, BAT-001 bis BAT-004; hardware/power-management-unit/REV_B_VALIDATION.md; contracts/hardware/pmu-parameters.yaml"
+   },
+   "beschreibung": "Der Lieferant erlaubt das Entladen nur bis 60 °C und das Laden nur bei 0 bis 45 °C. Der Beschluss vom 2026-09-10 verlangt in Zeile 266, einen Temperaturfühler für den Akku auszuwählen und anzubringen. Beides ist danach verloren gegangen: Die Akkudaten im selben Beschluss (Zeilen 25 bis 38), requirements.yaml, die Firmware-Anforderungen, der Prüfplan V3 bis V6 und die Rev-B-Nachweise B01 bis B14 nennen keine Akkutemperatur. A3 hat nur Fühler auf der Platine und an der Bremsbank, und kein freier Eingang des ESP32 ist auf einen Stecker geführt. Strom bis 45 A gilt nach SW-001 als Normalbetrieb. Er erwärmt den Akku je nach Innenwiderstand, Alter und Umgebung bis an die Entladegrenze oder darüber, ohne dass etwas gemeldet wird. Kommt der Roboter danach zur Station (E10), beginnt das Laden auch mit einem zu warmen Akku. Ob das BMS bei Übertemperatur abschaltet, ist unbekannt; tut es das, verliert der Roboter ohne Vorwarnung den Strom. U04-03 behandelt nur das Laden selbst. Neu sind die Entladegrenze, die Erwärmung im Betrieb und die verlorene Vorgabe aus Zeile 266.",
+   "nachweis": "rechnungen/W14_akku_temperatur.txt (konzentrierte Masse 3,4 kJ/K, Oberfläche 0,126 m²). (1) Mit 60/80/100 mΩ: nach 30 min bei 25 A 41/46/51 °C bei 25 °C Umgebung und 56/61/66 °C bei 40 °C. 30 min bei 45 A sind nicht möglich (22,5 Ah bei 17,5 Ah Kapazität); bis 20 % Ladung (18,7 min) werden es 59/71/82 °C bzw. 74/86/97 °C. (2) Mit den verbindlichen Randbedingungen, Widerstand des Akkus allein, typisch 50 mΩ neu und 70 mΩ gealtert: 25 A über 30 min 38/42 °C (25 °C Umgebung) und 52/56 °C (40 °C); 45 A über 18,7 min 52/62 °C und 66/76 °C; 60 °C werden bei 40 °C Umgebung nach 14 min (neu) oder 10 min (gealtert) erreicht, bei 25 °C nur gealtert, nach 18 min. Günstigster Fall höchstens 51 °C, ungünstigster über 90 °C. (3) Kippwerte im Dauerbetrieb, typisch neu/gealtert: 45 °C bei 20/17 A (25 °C Umgebung) und 10/8 A (40 °C); 60 °C bei 27/23 A und 20/17 A. (4) Abkühlen von 60 auf 45 °C dauert 25 bis 125 min. rechnungen/W14_firmware.txt, unveränderter Kern: S2, 44,9 A über 18,7 min und 25 A über 33,6 min ohne jedes Ereignis; S3, Laden mit 2 A unmittelbar danach wird ohne Bedingung angenommen. rechnungen/W14_netzpruefung.txt, AB.266: Temperatureingänge nur IO1, IO2 und IO4; frei nur IO3, IO19, IO20, IO45 und IO46, alle offen.",
+   "empfehlung": "Vor dem ersten Betrieb der Antriebe am Akku: Fühler außen am Akku anbringen, den der Rechner selbst liest (zum Beispiel über USB). Nicht an J23 anschließen: Eine Störung auf dem I²C-Bus legt den INA228 still und stoppt die Antriebe sofort (T05-03, B12-06). Startwerte, zu bestätigen: ab 50 °C Meldung und weniger Last, ab 55 °C keine neuen Aufträge, ab 60 °C geordneter Stopp. Bis der Fühler sitzt, nur Versuche mit geringem Dauerstrom (Richtwert 10 A) und Handmessung am Akku. Vor dem ersten Laden an der Station: Öffner-Thermostat 45 °C am Akku in die Ladeleitung, zugelassen für 42 V Gleichspannung und den Ladestrom; den Rückschaltpunkt beachten, er liegt üblich 10 bis 15 K tiefer und wird an einem warmen Einbauort sonst nie erreicht. Nicht unter 0 °C laden. Wartezeit an der Station einplanen, denn der Roboter entnimmt dabei weiter 25 bis 65 W. Den Akku nicht neben Bremsbank, Wandler oder Rechner einbauen: Nahe der Platine sind nach W02 bis 60 °C Lufttemperatur anzusetzen, dort wäre er ohne jeden Strom schon an der Grenze. Akkutemperatur bei 10, 25 und 45 A in V3, V6 und REV_B_VALIDATION aufnehmen. Rev B: eigener Eingang für einen Akkufühler. Die vollständige Liste, was Station und Roboter prüfen müssen, steht in notizen/W14.md, Abschnitt 4.",
+   "auswirkung": "Bei gealtertem Akku, warmem Einbauort oder hohem Dauerstrom arbeitet der Akku (630 Wh) außerhalb der Grenzen des Lieferanten, und niemand erfährt es. Folgen sind schnelle Alterung und in den ungünstigsten Fällen ab rund 90 °C beginnende Selbsterwärmung der Zellen. Schaltet das BMS vorher ab, fallen die Arme ohne Vorwarnung und der Rechner geht hart aus.",
+   "klaerung": "Am echten Akku mit elektronischer Last 25 A über 30 min fahren, Temperatur außen und Innenwiderstand messen. Lieferanten fragen, ob das BMS einen Temperaturfühler hat und bei welchen Werten es Laden und Entladen sperrt. Einbauort des Akkus festlegen.",
+   "quellen": [
+    "akkushop-24.de, Produktseite Artikel 36175, abgerufen 2026-12-22 (datenblaetter/nachgeladen/F07): Zeilen 175 bis 179 und 356 bis 359 (Laden 0 bis 45 °C, Entladen −20 bis +60 °C), Zeilen 341 bis 343 (BMS)",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 266",
+    "hardware/power-management-unit/requirements.yaml, SW-001",
+    "stand/randbedingungen.json (W02, Fassung 1)"
+   ]
+  },
+  {
+   "id": "W14-02",
+   "bereich": "B01",
+   "pruefpunkt": "B01.6",
+   "schwere": "I",
+   "art": "widerspruch_entscheidung",
+   "sicherheit": "sicher",
+   "titel": "Das selbstständige Laden an einer Station (E10) steht gegen drei Vorgaben, die nie aufgehoben wurden: nur das mitgelieferte Ladegerät, Rev A nicht unbeaufsichtigt, Versuche nur unter Aufsicht",
+   "ort": {
+    "refdes": [
+     "J24"
+    ],
+    "netze": [
+     "HALL_ADC"
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10, Zeilen 333 bis 366; docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 21 und 75; hardware/power-management-unit/verification-plan.md, Zeile 197; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   },
+   "beschreibung": "E10 lässt den Roboter selbstständig eine Station anfahren und dort eingeschaltet laden. Der Beschluss vom 2026-09-10 erlaubt am Ladeanschluss nur das mitgelieferte 42-V-Ladegerät (Zeile 75) und schließt für Rev A unbeaufsichtigten Betrieb aus (Zeile 21); der Prüfplan verlangt Aufsicht, bis der Rev-B-Nachweis vorliegt. Auch der Lieferant verlangt zweimal, immer das mitgelieferte Gerät zu benutzen. E10 hebt keine dieser Vorgaben auf und nennt kein Ladegerät; die externe Stückliste hat weder für das Gerät noch für die Station eine Zeile. Die Vorgaben passen auch zahlenmäßig nicht zusammen: Mit dem mitgelieferten 2-A-Gerät dauert das Laden im eingeschalteten Zustand 10 bis 45 h und läuft damit zwangsläufig ohne Aufsicht. Naheliegend wäre dann das 5-A-Gerät, das derselbe Händler anbietet; ob es für diesen Akku zugelassen ist, sagt er nicht. Offen ist außerdem, ob der Akku gleichzeitig laden und entladen darf: Der Händler schreibt „Ladung und Entladung erfolgen getrennt voneinander“, was sich auf die Anschlüsse oder auf die Zeit beziehen kann.",
+   "nachweis": "20 auf 95 % sind 13,1 Ah. Bei 25/45/65 W aus 38 V bleiben von 2 A netto 1,34/0,82/0,29 A, also 9,8/16/45 h; ausgeschaltet 6,6 h ohne die Nachladephase. Mit 5 A wären es 3,0/3,4/4,0 h (0,29 C je Zelle). Suche nach „charger“ und „Ladegerät“ im ganzen Paket: Eine Vorgabe zum Gerät steht nur im Beschluss, Zeile 75; seine Ladeschlussspannung steht in WERTVORSCHLAEGE.md Zeile 43 noch als offene Angabe des Projektinhabers. Tabelle rechnungen/W14_vorgaben_rang2.csv, Zeilen zu AB 21, AB 75, AK 174, AK 205, AK 210 und AK 496.",
+   "empfehlung": "Der Projektinhaber legt eine Regel fest und trägt sie in E10 und requirements.yaml (CTRL-006) ein. Bis dahin für den Prototyp: laden nur mit dem mitgelieferten Gerät, unter Aufsicht und mit ausgeschaltetem Roboter; das Ausschalten sieht der Rückfallweg in E10 schon vor. Der Stromsensor an J24 bleibt dabei angeschlossen, sonst sperrt die Firmware die Antriebe (S05-04), und E10 verlangt dann R304 = 9,76 kΩ. Soll die Station kommen, das mitgelieferte Gerät in sie einbauen oder ein stärkeres schriftlich vom Lieferanten freigeben lassen, zusammen mit der Auskunft zum gleichzeitigen Laden und Entladen. Die Zeilen 21 und 75 des Beschlusses und Zeile 197 des Prüfplans entweder ausdrücklich ändern oder einhalten. Ladegerät und Station in die externe Stückliste aufnehmen.",
+   "auswirkung": "Ohne Festlegung wird die Station mit einem beliebigen Ladegerät gebaut. Der Händler schließt die Haftung bei anderer Verwendung aus, und der unbeaufsichtigte Ladefall aus U04-03 tritt ein, ohne dass ihn jemand freigegeben hat.",
+   "quellen": [
+    "akkushop-24.de, Produktseite Artikel 36175, abgerufen 2026-12-22 (datenblaetter/nachgeladen/F07): Zeilen 174, 205, 210, 385, 387, 425, 427 und 496",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 21 und 75",
+    "hardware/power-management-unit/verification-plan.md, Zeile 197"
+   ]
+  },
+  {
+   "id": "W14-03",
+   "bereich": "B04",
+   "pruefpunkt": "B04.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die geforderten Umbaupunkte für eine spätere Vorladung am Hauptschalter gibt es auf A3 nicht; die Anforderungsmatrix behauptet das Gegenteil",
+   "ort": {
+    "refdes": [
+     "U1.14",
+     "R1",
+     "R2",
+     "R3",
+     "TP2",
+     "TP6"
+    ],
+    "netze": [
+     "MAIN_HGATE",
+     "BATT_SENSED_P",
+     "SYS_BUS_P"
+    ],
+    "lage": "zwischen U1 und den Gate-Widerständen R1 bis R3",
+    "koordinate_mm": [
+     66.7,
+     89.4
+    ],
+    "datei": "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 158; hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, Zeile 22 (TOP-004)"
+   },
+   "beschreibung": "Der Handoff verlangt für Rev A keine Vorladung, aber Umbaupunkte, damit eine spätere Fassung sie ergänzen kann. Die Anforderungsmatrix nennt diese Vorgabe erfüllt: „U1/U2 gate slew parts remain configurable“. Das stimmt nur für das Motion-Gate mit R400 und C400. Am Hauptschalter liegt an MAIN_HGATE nichts außer U1 und den Reihenwiderständen R1 bis R3 (je 10 Ω). Mit ihnen lässt sich die Rampe nicht sinnvoll ändern: An 10 Ω fallen bei 55 µA Ladestrom höchstens 0,6 mV ab, und große Werte würden das Abschalten bei Kurzschluss verzögern. Zwischen BATT_SENSED_P und SYS_BUS_P gibt es auch keinen Platz für einen Widerstand mit Schalter. Auch die Notlösungen sind schlecht: MAIN_HGATE und BATT_N kommen sich nur an U1 und an R3/R26 nahe, und TP2 und TP6 sind 2 mm große Flächen ohne Loch. B05X-03 empfiehlt für Rev B genau den Kondensator, für den hier der Platz fehlt.",
+   "nachweis": "rechnungen/W14_vorladung_stellen.txt: unbestückte Plätze der ganzen Platine sind nur C244, J13, R243, R244 und R415. Nächste Lötflächen für einen Kondensator mit Widerstand nach TI SNOSDF6, Bild 7-2 und Gleichung 2: R3.1 (66,7/89,4) zu R26.2 (63,0/96,1), 5,9 mm zwischen den Flächen. TP2 (58/90) zu TP6 (102/113): 49,6 mm. Der Bedarf ist heute klein: am Systembus liegen vor den eFuses nur 14,3 µF, der Einschaltstrom beträgt nach B04.1 0,8 A typisch und höchstens 10,8 A.",
+   "empfehlung": "Bei der nächsten Änderung am Layout zwei unbestückte Plätze 0805 (Widerstand und Kondensator in Reihe) von MAIN_HGATE nach BATT_N neben R3 vorsehen und einen Messpunkt an MAIN_HGATE, der nach B19-01 ohnehin fehlt. Ohne Layoutänderung den Drahtweg R3.1 nach R26.2 in REV_B_VALIDATION B01 beschreiben. In beiden Fällen warnen: Eine langsamere Rampe verlängert den Linearbetrieb von Q1 bis Q3 beim Start in einen Kurzschluss (B04-01) und darf nur mit neuer SOA-Rechnung bestückt werden. Zeile 22 der Matrix berichtigen.",
+   "auswirkung": "Zeigt die Messung B01, dass der Einschaltstrom oder die FET-Belastung zu hoch ist, lässt sich auf A3 kein sauberer Versuch mit langsamerer Rampe machen; das Ergebnis verschiebt sich auf eine neue Platine.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, Bild 7-2 und Gleichung 2",
+    "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 158",
+    "hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, Zeile 22"
+   ]
+  },
+  {
+   "id": "W14-04",
+   "bereich": "B10",
+   "pruefpunkt": "B10.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Montagevorgaben für die Bremsbank stehen nicht dort, wo eingekauft und gebaut wird: hitzefeste Leitung, Abstand zu gedrucktem Kunststoff und passende Kabelschuhe fehlen in Stückliste und Steckerunterlage",
+   "ort": {
+    "refdes": [
+     "J12",
+     "J14",
+     "J15"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_DRAIN",
+     "CHOP_NTC",
+     "CHOP_TEMP_ADC"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_RBANK, EXT_CABLES und EXT_NTC; CONNECTOR_ASSEMBLY.md, Zeilen 37 bis 40; hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 186"
+   },
+   "beschreibung": "Der Handoff und der Beschluss verlangen den Einbau der Widerstände auf Metall mit Abstand zum gedruckten Kunststoffgehäuse. Die Schnittstellenunterlage, CHOPPER_MECHANICS.md und die Anforderungsmatrix verlangen für J12 eine hitzefeste Leitung 1,5 mm². In den Unterlagen, nach denen eingekauft und verkabelt wird, fehlt beides: Die externe Stückliste kennt nur „Übriger Kabelbaum“, die Steckerunterlage nur „1.5 mm², verdrilltes Paar“. Auch die Fühlerleitungen zu J14 und J15 (0,25 mm²) enden am heißen Gehäuse; die Steckerunterlage verlangt nur für Befestigung und Isolierung der Fühler, dass sie dessen Temperatur vertragen, für die Leitungen nennt sie nichts. Für die Bank sind keine Kabelschuhe aufgeführt, obwohl der Anschluss ein Zollgewinde ist, auf das ein M5-Kabelschuh nicht passt. Der Rev-B-Nachweis B13 prüft Isolierung und Temperatur des Kabelbaums erst nach dem Aufbau.",
+   "nachweis": "Vishay, RH/NH, Dok. 30201 (02-Sep-2026): Betriebstemperatur bis 250 °C, Anschlussbolzen 12-24 UNC, 5,49 mm. rechnungen/W14_bank_temperatur.txt: Im geschützten Dauerbetrieb (J14 bei 84 °C, mit warmer Platine nach B10-02 bis 96 °C) hat das Gehäuse 84 bis 96 °C und das Element 106 bis 285 °C; der Bolzen liegt dazwischen. Ist J14 wirkungslos (F07-08, F03-01) und die Bank dauernd ein, erreicht das Gehäuse bei 42 V nach 5 min 74 bis 116 °C, nach 10 min 104 bis 163 °C und rechnerisch im Endwert 152 bis 378 °C. PVC-Leitung ist für 70 °C gebaut, wärmebeständiges PVC für 90 °C, Silikon für 180 °C. Üblicher Druckkunststoff erweicht je nach Sorte ab rund 55 bis 100 °C. Suche nach „high-temperature“, „hitzefest“ und „Kunststoff“ in A3-Ordner, Stückliste und Steckerunterlage: keine Fundstelle.",
+   "empfehlung": "In der externen Stückliste eigene Zeilen anlegen: Bankleitung 1,5 mm² Silikon (180 °C) oder PTFE, verdrillt, mit Schutzschlauch; Ringkabelschuhe für 1,5 mm² mit Loch 6,4 mm (M6), die für diese Temperatur zugelassen sind; Fühlerleitungen 0,25 mm² aus PTFE. Bei EXT_RBANK und EXT_AL_PANELS den Abstand zu gedrucktem Kunststoff und die Abschirmung nach CHOPPER_MECHANICS.md Zeile 35 eintragen. Den Bankanschluss gegen Berühren und gegen das Lösen der Muttern sichern. CONNECTOR_ASSEMBLY.md Zeile 37 berichtigen, dort steht noch die 5-Ω-Bank.",
+   "auswirkung": "Mit gewöhnlicher PVC-Leitung wird die Isolierung an der Bank weich. Ein Schluss von J12.2 gegen J12.1 bleibt nach F03-05 bis zum ersten Bremsen unbemerkt, ein Schluss gegen Masse schaltet die Bank dauernd ein (B10-04).",
+   "quellen": [
+    "Vishay, RH/NH, Dok. 30201 (02-Sep-2026), S. 1, 3, 4 und 5",
+    "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 186",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 176",
+    "hardware/power-management-unit/interfaces-and-layout.md, Zeile 33",
+    "CHOPPER_MECHANICS.md, Zeilen 35 und 78",
+    "hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, Zeile 85"
+   ]
+  },
+  {
+   "id": "W14-05",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Firmware übernimmt die Selbsthaltung vor jeder Startprüfung statt danach; das Startfenster der Hardware beendet deshalb nur noch einen Start ohne laufenden ESP32, keinen misslungenen",
+   "ort": {
+    "refdes": [
+     "U10.22",
+     "U21",
+     "U22"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "firmware/pmu-esp32/main/main.c, Zeile 106; firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 13; docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 202; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-10"
+   },
+   "beschreibung": "Der Beschluss vom 2026-09-10 legt fest, dass der ESP32 die Selbsthaltung nach erfolgreichen Startprüfungen übernimmt. FW-10 gibt davon nur die Frist weiter (4,7 s). Die Firmware setzt ESP_MAIN_HOLD als erste Handlung, noch vor dem Öffnen des Speichers und vor der ersten Messung, und nimmt es bei keinem Prüfergebnis zurück. Das Startfenster von 4,80 bis 5,27 s, das einen misslungenen Start von selbst beenden soll, greift damit nur noch, wenn der ESP32 gar nicht anläuft. Ein Roboter ohne INA228, mit defekten Fühlern, ungültigem Einstellungssatz und ohne Rechner bleibt unbegrenzt eingeschaltet, ebenso einer, dessen Firmware beim Start immer wieder abbricht. Zwei Einzelfolgen sind bekannt: der Start mit fast leerem Akku (S05-01) und die Absturzschleife (B20-09). Die gemeinsame Ursache, die nicht umgesetzte Vorgabe, steht in keinem Ergebnis.",
+   "nachweis": "main.c, Zeilen 104 bis 108: board_keep_main_hold(), dann storage_init() und board_init(). storage.c, Zeilen 28 bis 33: ESP_ERROR_CHECK bei einem Fehler des Speichers führt zum Abbruch und Neustart, der Ausgang bleibt dabei gesetzt (B20-09). rechnungen/W14_firmware.txt, S1, unveränderter Kern: alle Messwerte ungültig, Fühler offen, Einstellungssatz ungültig, kein Lebenszeichen; ESP_MAIN_HOLD ist nach 0,01 s, 5,3 s, 130 s und 24 h gesetzt, PMU-Zustand FAULT, LED rot.",
+   "empfehlung": "Beim Einschalten mit dem Taster zuerst prüfen und ESP_MAIN_HOLD erst danach setzen, spätestens nach rund 4 s. Nicht halten, wenn die Akkuspannung ohne Last unter dem Wert für den Wiederanlauf liegt (S05-01) oder wenn der Neustartgrund zeigt, dass die Firmware mehrmals hintereinander abgestürzt ist. Fehlt nur ein Messwert, weiter halten und den Fehler zeigen, sonst ist keine Diagnose möglich. Nach einem gewollten Neustart (Update, E12) sofort halten wie bisher. FW-10 um diese Bedingungen ergänzen und den Fall in die Prüfstand-Anleitung aufnehmen.",
+   "auswirkung": "Ein fehlerhaft gestarteter Roboter steht mit gesperrten Antrieben und eingeschaltetem Rechner da, bis ihn jemand lange drückt oder der Akku bis zur Hardware-Unterspannung leer ist. Gefährlich ist das nicht, es belastet aber den Akku und verdeckt den Fehler.",
+   "quellen": [
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 202",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-10",
+    "firmware/pmu-esp32/main/main.c und storage.c"
+   ]
+  },
+  {
+   "id": "W14-06",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die zugesagte Diagnose ist unvollständig: Keine Meldung der PMU sagt, was zu tun ist und welches Teil betroffen ist, und Restzeit, Leistung und Ladung fehlen in der Anzeige",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "CAN_TX",
+     "CAN_RX"
+    ],
+    "datei": "contracts/hardware/pmu-events.yaml; contracts/ros/system-lifecycle.md, Zeilen 56, 61 und 87 (nachgereicht); contracts/ros/lifecycle-manager.md, Zeilen 23, 24 und 41 (nachgereicht); src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 104 bis 110"
+   },
+   "beschreibung": "Der Ablaufvertrag verlangt zu jedem Fehler einen festen Code, Schwere, betroffenes Teil, kurze Meldung, empfohlene Handlung, Zeit und Softwarestand; der Vertrag des Ablaufverwalters wiederholt das. Die einzige Quelle für die Meldungen der PMU, pmu-events.yaml, hat für keinen der 56 Einträge ein Feld für das betroffene Teil oder die empfohlene Handlung. Der Ablaufverwalter und die Service-Seite können sie deshalb nicht liefern. Bei zwei Meldungen ist die Handlung wichtig: Nach MOTION_SWITCH_DEFECT und nach einem Kurzschluss am Hauptschalter darf niemand einfach wieder einschalten, weil der Hauptschalter dabei Schaden nehmen kann (B05X-03, B04-01); beide Befunde empfehlen einen solchen Hinweis, es gibt aber keinen Platz dafür. Die Texte heißen nur „Motion-Schalter defekt“ und „Hauptschalter hat abgeschaltet“. Der Beschluss vom 2026-09-10 und der Ablaufvertrag verlangen außerdem die Anzeige von Leistung, geladener und entnommener Ladung und Restzeit; keine davon steht auf der Service-Seite, und eine Restzeit rechnet kein Programm und kein Vertrag. Schließlich ist der Code E-SYS-001 doppelt belegt: im Ablaufvertrag für einen nicht gestarteten Dienst, im Vertrag des Ablaufverwalters für eine im Betrieb ausgefallene Prüfung.",
+   "nachweis": "pmu-events.yaml: Felder code, name, bezeichnung, stufe, loeschen, wert und quelle. Protokolleintrag im Flash 32 Byte ohne Softwarestand (protocol.py, decode_log_entry); nur der Kopf einer Aufzeichnung enthält ihn (pmu-recorder.md, Zeile 36). app.js, Zeilen 104 bis 110: 13 Messwerte, darunter Energie seit dem Start, aber keine Leistung, Ladung oder Restzeit. Suche nach „remaining“, „Restzeit“ und „time_to_empty“ in allen Verträgen und Programmen: nur die Forderung selbst. lifecycle-manager.md, Zeilen 23 und 24 gegen system-lifecycle.md, Zeile 61.",
+   "empfehlung": "In pmu-events.yaml zwei Felder ergänzen: betroffenes Teil und Handlung, für alle Einträge ab Stufe „stopp“; Dienst und Ablaufverwalter zeigen sie an. Für HW_MAIN_FAULT und MOTION_SWITCH_DEFECT: „Nicht wieder einschalten. Akku trennen, Platine prüfen lassen.“ Weil der Roboter nach beiden aus ist, gehört derselbe Satz in die Bedienungsunterlage und an das Gerät. Leistung und Ladung aus den vorhandenen Messwerten anzeigen. Restzeit erst zeigen, wenn die Kapazität gelernt ist (U05-01), sonst als unbekannt; oder die Forderung streichen. E-SYS-001 und E-SYS-002 in beiden Verträgen gleich festlegen.",
+   "auswirkung": "Der Benutzer drückt nach einer Schutzabschaltung wieder den Taster, wie es CTRL-003 vorsieht, und schaltet im Fehlerfall erneut auf den Kurzschluss. Ohne Restzeit bleibt nur der Ladezustand in Prozent, der nach U04-07 falsch springen kann.",
+   "quellen": [
+    "contracts/ros/system-lifecycle.md, Zeilen 56, 61 und 87 (nachgereicht)",
+    "contracts/ros/lifecycle-manager.md, Zeilen 23, 24 und 41 (nachgereicht)",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 230",
+    "contracts/hardware/pmu-events.yaml und pmu-recorder.md"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01-03",
+  "B01-16",
+  "B03B-03",
+  "B11X-02",
+  "B12-02",
+  "B12X-01",
+  "B13-02",
+  "B17-08",
+  "B18-05",
+  "B18-06",
+  "B19-01",
+  "B20-09",
+  "B20-11",
+  "S05-01",
+  "S05-04",
+  "S05-06",
+  "U04-03"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "U04-03",
+   "grund": "Der Nachweis nennt „keine Fundstelle zu Akku- oder Zelltemperatur“ in Paket und Verträgen. Es gibt genau eine: Beschluss vom 2026-09-10, Zeile 266, verlangt Auswahl und Einbauort eines Temperaturfühlers am Akku. Schwere M bleibt; die Empfehlung ist damit keine neue Forderung, sondern eine verlorene Vorgabe. Zu ergänzen ist die Ausgangstemperatur: Nach 30 min bei 25 A hat ein typischer Akku bei 40 °C Umgebung 52 bis 56 °C und darf erst nach dem Abkühlen geladen werden (W14-01)."
+  },
+  {
+   "befund": "B01-16",
+   "grund": "Die Aufzählung der überholten Stellen im Handoff ist unvollständig: Neben 65 A, 33,0/31,5/30,5 V und 2 × 10 Ω sind auch die mitgelieferte Akkuleitung mit Sicherung (Zeile 86), J22 nur für die Inbetriebnahme (Zeile 167) und 8,6 A mit 370 W (Zeile 189) ersetzt; im Beschluss vom 2026-09-10, den B01-16 nicht aufzählt, sind es 10 Aussagen (Zeilen 62, 69, 108, 142 bis 145, 159, 170 und 178). Schwere I bleibt. Liste: rechnungen/W14_vorgaben_rang2.csv, Stand „ersetzt“."
+  }
+ ],
+ "unauffaellig": [
+  "Topologie nach Handoff Zeilen 32 bis 74: J1, RSH1, Q1 bis Q3, Q4 bis Q6, Systembus, RSH2, Q7/Q8, Q9/Q10, Motion-Bus; acht getrennte Rückleiter NT1 bis NT8; LOGIC_GND nur über NT9 und D411 bis D414 an BATT_N (W14_netzpruefung.txt).",
+  "Ausschlüsse nach Handoff Zeilen 41 bis 50: keine Schmelzsicherung, kein Schütz, keine Vorladung, kein RS485, kein USB, kein Wandlermodul, keine Anzeige auf der Platine.",
+  "Akkudaten in Anforderungen und Beschluss stimmen mit der Produktseite überein: 36 V, 42 V, 27,5 V, 17,5 Ah, 630 Wh, 50 A dauernd, 150 A für 1 bis 3 s, 10S7P, 290 × 118 × 70 mm, 3,8 kg; es fehlen nur die Temperaturgrenzen und die Regel zum Ladegerät.",
+  "Zahlen zum Messwiderstand (22,5/25/30/60/75 mV; 1,01/1,25/1,80/7,20/11,25 W) und zum Hauptpfad (1,67 mΩ; 1,04/4,17/6,00/37,5 W) nachgerechnet und richtig.",
+  "Anzeigetabelle mit acht Zuständen: led.c Zeilen 47 bis 62 entspricht Handoff, Beschluss und beiden Verträgen in Farbe und Muster.",
+  "CAN: Stichleitung vom Rückgrat J16–J17 zu U13 42,5 mm (CAN_H) und 2,7 mm (CAN_L), Rückgrat 18,5 und 41,1 mm; für 1 Mbit/s kurz genug (W14_can_stich.txt).",
+  "Einschaltstrom am Hauptschalter auch ohne Vorladung klein: 14,3 µF am Systembus vor den eFuses, höchstens 10,8 A nach B04.1; ein Umbau ist voraussichtlich nicht nötig.",
+  "Verriegelung: J1 bis J6 M5-Schraubklemmen, J7 bis J12, J14, J15 und J18 Phoenix mit Schraubflansch, J16, J17 und J24 JST GH mit Rastung; nur J20 bis J23 sind Stiftleisten ohne Verriegelung (B03B-03, B18-05).",
+  "Ladeverluste mit 2 oder 5 A sind klein (höchstens 2,5 W, unter 4 K); beim Laden zählt nur die Ausgangstemperatur des Akkus und die Umgebung.",
+  "Leitung 1,5 mm² zur Bank: 10,5 A erzeugen 1,9 W je Meter und Ader bei 100 °C; der Querschnitt genügt, nur die Isolierung ist nicht festgelegt."
+ ],
+ "nicht_geprueft": [
+  "59 Aussagen sind mit den Unterlagen nicht prüfbar: Ablaufverwalter, ROS-Brücke und systemd-Vorlagen (liegen nicht vor), Mechanik der Arme und des Fahrantriebs, Verhalten von BMS und Akkusicherung, Prüfergebnisse an Hardware. Einzelne Zeilen in rechnungen/W14_vorgaben_rang2.csv.",
+  "ASTRA_START_PROMPT.md, auf das der Beschluss vom 2026-09-10 in Zeile 285 verweist, liegt nicht im Paket.",
+  "Akkutemperatur nur mit einer konzentrierten Masse gerechnet; der Kern des Akkus wird wärmer als die Oberfläche, bei 45 A nahezu wie ohne Kühlung (40 bis 67 K in 18,7 min mit 60 bis 100 mΩ). Wärmeleitung im Akku, Diffusion über 10 s hinaus und Reaktionswärme sind nicht enthalten.",
+  "Mittlerer Akkustrom im Alltag: nicht bekannt, gehört zu W04. Die Kippwerte in W14-01 sind deshalb als Dauerstrom angegeben.",
+  "Temperatur am Anschlussbolzen des RH100 nennt das Datenblatt nicht; gerechnet ist nur der Bereich zwischen Gehäuse und Element.",
+  "Eignung handelsüblicher Thermostate für 42 V Gleichspannung und 2 bis 5 A nicht ausgesucht."
+ ],
+ "fragen": [
+  {
+   "frage": "Welches Ladegerät soll in die Station: das mitgelieferte (42 V, 2 A) oder ein stärkeres?",
+   "annahme": "Das mitgelieferte, weil Lieferant und Beschluss vom 2026-09-10 nur dieses erlauben."
+  },
+  {
+   "frage": "An den Lieferanten: Darf der Akku gleichzeitig geladen und mit 25 bis 65 W entladen werden, und ist das Ladegerät 42 V 5 A für Artikel 36175 zugelassen?",
+   "annahme": "Beides nicht zugesagt; bis zur schriftlichen Antwort nur ausgeschaltet und mit dem mitgelieferten Gerät laden."
+  },
+  {
+   "frage": "An den Lieferanten: Hat das BMS einen Temperaturfühler, und bei welchen Werten sperrt es Laden und Entladen?",
+   "annahme": "Unbekannt; es wird kein Schutz angerechnet."
+  },
+  {
+   "frage": "Wo sitzt der Akku im Roboter, und wie warm wird es dort?",
+   "annahme": "25 bis 40 °C Umgebung, Wärmeabgabe über die ganze Oberfläche."
+  },
+  {
+   "frage": "Soll der Roboter eingeschaltet bleiben, wenn die Startprüfung der PMU nicht besteht?",
+   "annahme": "Bei fast leerem Akku und nach wiederholten Abstürzen nicht, bei fehlenden Messwerten ja, mit Fehleranzeige."
+  }
+ ],
+ "annahmen": [
+  "Akku: Wärmekapazität 3,0/3,4/3,8 kJ/K (3,8 kg mit 0,8 bis 1,0 kJ/(kg K)), Oberfläche 0,126 m²; im ersten Rechengang 5 bis 10 W/(m² K), im zweiten 4/7/12 W/(m² K) nach stand/randbedingungen.json.",
+  "Die 60 bis 100 mΩ des Auftrags sind ganz im Akku gerechnet; rund 6 mΩ davon (Leitung, Sicherung, Klemmen) liegen außerhalb. Der zweite Rechengang verwendet die verbindlichen Werte aus W02 nur für Zellen, BMS und Verbinder: 25/50/112 mΩ neu und 25/70/209 mΩ gealtert.",
+  "Bremsbank: 2,25 K/W zwischen Element und Umgebung aus dem Datenblatt, davon 1,34 bis 1,57 K/W zwischen Element und Gehäuse; Platte 305 × 305 × 3,2 mm frei angeströmt.",
+  "Temperaturklassen von Leitungen und Druckkunststoffen sowie der Beginn der Selbsterwärmung von Lithium-Zellen (rund 80 bis 120 °C) aus Fachkenntnis.",
+  "Eigenverbrauch beim Laden 25 bis 65 W nach E10, Akkuspannung dabei 38 V.",
+  "Eine Aussage gilt als „ersetzt“, wenn eine spätere Entscheidung des Projektinhabers einen anderen Wert oder Weg festlegt, auch wenn die alte Unterlage das nicht kennzeichnet."
+ ],
+ "dateien": [
+  "rechnungen/W14_vorgaben_rang2.csv",
+  "rechnungen/W14_vorgaben_tabelle.py",
+  "rechnungen/W14_vorgaben_tabelle.txt",
+  "rechnungen/W14_tab/ho.txt",
+  "rechnungen/W14_tab/ab.txt",
+  "rechnungen/W14_tab/rest.txt",
+  "rechnungen/W14_werte.py",
+  "rechnungen/W14_werte.txt",
+  "rechnungen/W14_netzpruefung.py",
+  "rechnungen/W14_netzpruefung.txt",
+  "rechnungen/W14_aufdruck.py",
+  "rechnungen/W14_aufdruck.txt",
+  "rechnungen/W14_akku_temperatur.py",
+  "rechnungen/W14_akku_temperatur.txt",
+  "rechnungen/W14_bank_temperatur.py",
+  "rechnungen/W14_bank_temperatur.txt",
+  "rechnungen/W14_vorladung_stellen.py",
+  "rechnungen/W14_vorladung_stellen.txt",
+  "rechnungen/W14_can_stich.py",
+  "rechnungen/W14_can_stich.txt",
+  "rechnungen/W14_firmware/w14_szenarien.c",
+  "rechnungen/W14_firmware/bauen.sh",
+  "rechnungen/W14_firmware.txt",
+  "rechnungen/W14_eintrag.py",
+  "notizen/W14.md"
+ ]
+}

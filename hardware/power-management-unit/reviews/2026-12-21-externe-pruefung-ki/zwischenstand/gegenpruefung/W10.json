@@ -1,0 +1,197 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "W10",
+ "urteile": [
+  {
+   "befund": "B02X-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Ursache, Wirkung und Schwere stimmen mit den gegengeprüften Einträgen B06-03 und B04-04 überein. An der Netzliste selbst nachgelesen: Der Überspannungsteiler R27/R28 von U1 liegt an BATT_SENSED_P, der Überspannungseingang von U2 an BATT_N, und Chopper und 46-V-Stufe hängen gemeinsam an U30 und U31. Voraussetzung ist ein Einzelfehler (U30, U31 oder ein Kondensator an CHOP_10V) und danach eine Bremsung während des geplanten Stopps. Die Firmware bemerkt den Ausfall und sperrt über 43,5 V, ihr Takt von 10 ms ist aber länger als der Anstieg bis 46 V. M ist richtig: ein Einzelfehler ohne Rückfallebene in Hardware, an A3 durch Firmware und eine neue Entscheidung zu behandeln. Es betrifft ein Dokument (Entscheidung vom 2026-12-19) und die Firmware; vor der Bestellung ist nur zu entscheiden, ob der unabhängige Abschaltweg schon in A3 kommen soll, denn er verlangt neues Kupfer.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: R27.1 = BATT_SENSED_P, U1.3 (SW) offen, U1.5 = MAIN_OV, U2.2 = BATT_N, U30.8 = MOTION_BUS_P, U32.3 = CHOP_10V, U32.4 und U32.7 = CHOP_REF2V5, Q43.2 = CHOP_10V, R322.1 und R405.1 = CHOP_FAULT_PWR. Anstieg bei 370 W Rückspeisung (8,6 A bei 43 V): von 43,5 auf 46,0 V in 0,28 ms mit C312/C313 allein (0,94 mF, keine Last) und in 1,62 ms mit 4,33 mF und 70 W Last; auf 48,4 V, die Abschaltung der eFuses, in 0,57 und 3,25 ms.",
+   "berichtigung": "DOPPELT ZU B06-03 und B04-04. Der Zwilling enthält nicht: die Zeiten bis 46 V und 48,4 V und den Vorschlag, CHOP_READY in das Freigabe-Latch einzubeziehen. Die Zeiten im Befund (1,3 und 3 ms) gelten nur mit der Kapazität aller Antriebe; mit C312/C313 allein sind es 0,28 und 0,57 ms. EMPFEHLUNG: wirkt mit Änderung. Sofortiges Sperren schützt Rechner und Logik, nicht die Antriebe: Sie speisen nach dem Öffnen des Motion-Gates in den abgetrennten Bus, dort begrenzt nur D60. Zuerst gehört deshalb die Bremsrampe begrenzt (Meldung an Linux beim Wegfall der Bereitmeldung). CHOP_READY im Latch hebt das geordnete Ablegen der Arme aus FW-74 auf und muss neu entschieden werden. Der Eingang OV von U2 taugt nur zusammen mit einer Speicherung."
+  },
+  {
+   "befund": "B02X-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Aussage der Anleitung ist falsch, R243, R244 und C244 sind unbestückt. Derselbe Satz steht in B01-12 (N), die weitergehende Folge für den Roboter in B12-02 (M); beide sind gegengeprüft. Die Schwere dieses Eintrags ist N wie bei B01-12, weil die Anleitung zu berichtigen ist. Voraussetzung ist kein Fehler, sondern der Aufbau nach Anleitung. Es betrifft ein Dokument und den Kabelbaum, vor der Bestellung ist nichts nötig.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: R243 und R244 (60,4 Ω) von CAN_H und CAN_L nach CAN_TERM_MID und C244 (10 nF) nach LOGIC_GND, alle drei mit Kennzeichen unbestückt. PRUEFSTAND_ANLEITUNG.md, Zeile 29, selbst gelesen. Handbücher RS02, S. 13, und RS00, S. 12: ein schaltbarer 120-Ω-Abschluss ist nur am USB-CAN-Modul genannt.",
+   "berichtigung": "DOPPELT ZU B12-02 und B01-12. Der Zwilling enthält alles. Schwere N statt I. EMPFEHLUNG: wirkt. Für den Prüfstand ist ein steckbarer 120-Ω-Abschluss am freien Stecker J17 einfacher als das Bestücken (Empfehlung aus B12-02)."
+  },
+  {
+   "befund": "B03X-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Auf zwei Wegen nachgerechnet, Handrechnung und Schaltungssimulation mit den verbindlichen Werten für Akku und Kabel. Derselbe Mangel mit derselben Ursache steht in B16-06, dessen Schwere die Gegenprüfung schon auf M gesetzt hat. Voraussetzung ist ein Einzelfehler, der Kurzschluss an einer Armklemme oder im Armkabel. Der Grenzwert wird dabei nicht erst im ungünstigen Fall überschritten, sondern beim Klemmenkurzschluss schon mit typischen Werten. Wahrscheinlich statt sicher bleibt es, weil TI weder Messzeit noch Richtung der Flanke nennt und keine Folge angibt. M ist richtig: Reserve an einem Schutzbaustein zu klein, durch Bestückung lösbar. Es betrifft die Bestückung (R7 bis R10) und sollte vor der Bestellung der Bestückung entschieden sein; danach geht es noch durch Umlöten von vier Widerständen.",
+   "eigener_nachweis": "Weg 1, I/C (rechnungen/W10_zwillinge.txt): 60 V/µs mal 5,2 µF = 312 A; mit 311 A sind es 60 bis 70 V/µs, mit 30 % weniger Kapazität 84 bis 98 V/µs, bei typischen 136 A nur 24 bis 28 V/µs. Weg 2, ngspice (rechnungen/W10_sysbus_negativ.txt, Flanke an CS− über 100 ns nach dem Öffnen von Q9/Q10): Klemmenkurzschluss 69 bis 80 V/µs mit den typischen Werten, 124 bis 146 V/µs mit dem Satz KS_HART und 30 % weniger Kapazität, 37 bis 41 V/µs mit KS_WEICH; Kurzschluss hinter 0,9 µH Armkabel 38, 72 und 30 V/µs. Höher als die Handrechnung, weil die Eingangskondensatoren der Wandler an J9 und J10 mitspeisen. W02 bestätigt das unabhängig mit denselben Eingangswerten, alle gestreut (rechnungen/W02_studie_mitausloesen.txt): an der Klemme 36/64/90 V/µs über 100 ns und 55/103/174 V/µs über 33 ns (5/50/95 %), über 60 V/µs in 61 und 93 % der Fälle. Netzliste: U2.17 liegt mit RSH2.3 auf MOTION_KELVIN_N ohne Widerstand, C11 und C12 liegen nur zwischen den Messpins. Grenzwert SLUSEE5E S. 7, neu laut S. 42.",
+   "berichtigung": "DOPPELT ZU B16-06 (Urteil B16: M). Der Zwilling enthält nicht: die Empfehlung, 5 µF nahe RSH2 zu ergänzen, und den Beitrag der Wandlerkondensatoren an J9 und J10, der den typischen Klemmenkurzschluss über den Grenzwert hebt. EMPFEHLUNG: wirkt mit Änderung. Mehr Kapazität am Systembus senkt die Flanke, erhöht aber den Einschaltstrom von Q1 bis Q3 (B04-01) und verlangt Platz. Einfacher und mit den Nachbarbefunden verträglich ist der Tausch von R7 bis R10 auf 47 Ω aus B16-01 und B16-06. Ferrite in CS+ und CS− brauchen ein neues Layout."
+  },
+  {
+   "befund": "B03X-22",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Lücke besteht: In der externen Stückliste kommt M5 nur bei den Kabelschuhen vor. Derselbe Mangel steht in B01X-04, das gegengeprüft und mit N eingestuft ist, und in B17X-05. Voraussetzung ist kein Fehler, sondern der normale Zusammenbau. Die Schwere ist N statt I, weil ein Teil im 50-A-Pfad fehlt, das vor dem Zusammenbau ausgewählt werden muss; es ist mehr als eine Unklarheit. Es betrifft den Kabelbaum und die Montage; vor der Bestellung der Platine muss nichts entschieden sein.",
+   "eigener_nachweis": "A3_EXTERNE_STUECKLISTE.csv, alle 25 Zeilen gelesen: M5 nur in EXT_LUG_BATT und EXT_LUG_ARMS, das Wort Schraube kommt nicht vor (rechnungen/W10_zwillinge.txt). Würth 7461103, Rev. 001.005, S. 1: Gewinde durchgehend in 5,0 ± 0,2 mm Wand. Nötige Länge aus Gewinde, Kabelschuh 1,0 bis 1,5 mm und Scheibe 1,0 mm: 6,8 bis 7,7 mm, mit Federring 8,0 bis 9,3 mm.",
+   "berichtigung": "DOPPELT ZU B01X-04 und B17X-05. Der Zwilling enthält alles aus diesem Eintrag; neu wäre nur der Hinweis auf die Festigkeitsklasse. Schwere N statt I. EMPFEHLUNG: wirkt mit Änderung. M5 × 10 passt rechnerisch; statt Federring gehört nach U05-02 eine Spannscheibe unter den Schraubenkopf, weil die nur 2 bis 3 mm lange Verschraubung sonst durch Setzen den größten Teil ihrer Vorspannung verliert."
+  },
+  {
+   "befund": "B03X-42",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Lage und Beschaltung stimmen, und der Mangel ist mit gleicher Ursache, Wirkung und Schwere in B09-01 und B16-02 beschrieben; beide sind unabhängig bestätigt. Voraussetzung ist ein Einzelfehler, ein harter Kurzschluss am PC- oder 5-V-Abgang. Offen ist nur, wie schnell der innere FET abschaltet; das nennt TI nicht, deshalb wahrscheinlich und nicht sicher. M ist richtig: Fehlerfall an einem Schutzbaustein nicht abgedeckt, Abhilfe auf dem vorhandenen Bauplatz möglich. Es betrifft die Bestückung (C21, C26) und ist vor der Bestellung der Bestückung zu entscheiden.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: am Knoten SYS_BUS_P bei U3 und U4 nur C21 und C26, D2 und C408 bis C410 am Anfang der Leitung; Luftlinie U3 zu D2 114 mm, zu C410 101 mm, zu C21 8,6 mm; U4 zu D2 93 mm. Gleichung 14 (SLVSE94G S. 37) mit 38 nH, 67 nF und 45, 60, 96 A: 76, 87 und 114 V; mit 1 µF (0,49 µF bei 42 V) 55, 59 und 69 V. Grenze 67 V (S. 5). Mit den 62 bis 66 nH aus der Gegenprüfung zu B09-01 sind es 87, 102 und 137 V.",
+   "berichtigung": "DOPPELT ZU B09-01 und B16-02. Der Zwilling enthält alles; dieser Eintrag trägt nur die Simulation für 0,1 bis 0,5 µs Abschaltzeit bei (59 bis 180 V). Sicherheit wahrscheinlich statt Verdacht. EMPFEHLUNG: wirkt. 1 µF/100 V auf C21 und C26 bringt die Spitze bis rund 60 A unter 67 V; bei 96 A bleiben 69 V, deshalb gehört die eigene Klemmdiode an U3 und U4 in die nächste Layoutänderung."
+  },
+  {
+   "befund": "B05X-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Zahlen selbst nachgerechnet, sie decken sich mit B11-03, das mit derselben Ursache (12 dB Dämpfung, ±50 mV), derselben Wirkung und der Schwere M gegengeprüft ist. Der Fall tritt im bestimmungsgemäßen Betrieb ohne Fehler ein: Die Schwelle von 12 A liegt mitten im Messfehler. M ist richtig, weil FW-52 diese Prüfung den einzigen Schutz gegen einen schleichenden Leitungsfehler unter 50 A nennt und der Toleranzfall nicht abgedeckt ist. Es betrifft die Firmware und den Prüfplan; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: 10,465 mV/A am ADC; ±50 mV = ±4,78 A (ESP32-S3-Datenblatt v2.2, S. 66, Tab. 5-6, 12 dB nach Kalibrierung). Mit Offset und Verstärkung von U2 und dem Shunt zeigen wahre 12 A 6,5 bis 17,8 A; die Schwelle spricht bei wahren 6,2 bis 17,5 A an. Mit 6 dB (±10 mV) 10,0 bis 13,7 A, mit 2,5 dB (±6 mV) 10,4 bis 13,3 A.",
+   "berichtigung": "DOPPELT ZU B11-03. Der Zwilling enthält nicht: den Vorschlag 6 dB (Bereich bis 153 A) und den Hinweis, dass auch die in B05-04 vorgeschlagene Erkennung über 2 A mit 12 dB nicht funktioniert. EMPFEHLUNG: wirkt mit Änderung. 6 oder 2,5 dB genügen, der Nullpunkt darf aber nicht bei 0 A abgeglichen werden, weil negative Fehler dort bei 0 mV abgeschnitten sind; besser zwei Punkte bei rund 5 und 12 A gegen den INA228 (Urteil zu B11-03). Bei 2,5 dB endet der Bereich bei 105 A, für die Anzeige darüber bleibt der INA228."
+  },
+  {
+   "befund": "B05X-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt und ist mit B03X-01 und B16-06 derselbe. Die Schwere ist M statt N und die Sicherheit wahrscheinlich statt Verdacht, wie im Urteil zu B16-06: Mit den verbindlichen Werten für Akku und Kabel überschreitet schon der typische Klemmenkurzschluss die 60 V/µs. Voraussetzung ist ein Einzelfehler (Kurzschluss an J3 bis J6 oder im Armkabel). Dass das Datenblatt weder Zeitfenster noch Richtung nennt, bleibt richtig. Es betrifft die Bestückung (R7 bis R10); zu entscheiden vor der Bestellung der Bestückung, danach noch durch Umlöten möglich.",
+   "eigener_nachweis": "rechnungen/W10_sysbus_negativ.txt: Klemmenkurzschluss 69 bis 80 V/µs typisch, 124 bis 146 V/µs ungünstig, 37 bis 41 V/µs mit weicher Quelle; hinter 0,9 µH Armkabel 38, 72 und 30 V/µs. W02 kommt mit gestreuten Werten auf 36/64/90 V/µs über 100 ns (5/50/95 %). Handrechnung I/C in rechnungen/W10_zwillinge.txt: 60 bis 70 V/µs bei 311 A und 4,4 bis 5,2 µF. Netzliste: U2.17 = MOTION_KELVIN_N direkt an RSH2.3, C11 und C12 nur gegen diesen Knoten. SLUSEE5E S. 7 und 42 selbst gelesen.",
+   "berichtigung": "DOPPELT ZU B16-06 und B03X-01. Der Zwilling enthält nicht: die Rechnung mit 33 Ω. Sie zeigt, dass 33 Ω nicht genügen (64 V/µs in diesem Eintrag); 47 Ω senken den Wert nach dem Urteil zu B16-06 auf höchstens 42 V/µs. EMPFEHLUNG: wirkt mit Änderung, nämlich mit 47 Ω statt 33 Ω für R7 bis R10. Die Messung an TP8 mit begrenzter Energie bleibt nötig, weil der Hersteller keine Messzeit nennt."
+  },
+  {
+   "befund": "B06X-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Auf zwei Wegen geprüft: mit den Kennlinien beider Fühler und mit dem unveränderten Firmware-Kern. Richtig ist, dass die Firmware den Bankfühler mit dem falschen B-Wert umrechnet und die Warnung bei angezeigten 100 °C erst bei wahren 86,4 °C kommt. Die Aussage „kommt nach der Hardware-Abschaltung“ gilt aber nur, wenn die Klemmdiode D416 kühler als rund 40 °C ist. Ihr Leckstrom (B10-02) hebt die Abschaltschwelle mit der Platinentemperatur an; bei warmer Platine kommt die Warnung vor der Abschaltung. Mit dem ADC-Fehler liegt sie zwischen 79 und 95 °C, die Reihenfolge ist also zufällig. Neu ist, dass die Warnung auch rechtzeitig nichts bewirkt: Das Ereignis fordert von der Robotersoftware nichts. Der Fall tritt im Betrieb ohne Fehler ein, sobald die Bank heiß wird. N ist richtig: Die Abschaltung selbst arbeitet, es fehlt nur die Vorwarnung; das Abschalten der Antriebe bei Übertemperatur der Bank ist in CHOPPER_MECHANICS.md so beabsichtigt (zu den Folgen siehe B10-01). Es betrifft die Firmware und die Einstellwerte, vor der Bestellung ist nichts nötig.",
+   "eigener_nachweis": "rechnungen/W10_bankwarnung.txt (Widerstandstabelle NTCLE100E3103, Vishay 29049; R311 10 kΩ, Teiler R312/R313; Leckstrom BAT54S nach Nexperia, Bild 2): Schwelle an J14 ohne Leckstrom 84,1 °C (82,5 bis 85,8), mit D416 bei 25/40/55/70 °C an der Diode 85,0/86,6/91,2/104 °C. Warnung nominal bei wahren 86,4 °C, mit R25 ±2 %, B ±0,75 % und ±50 mV am ADC 79,3 bis 94,7 °C; Vorlauf −1,4 K bei 25 °C und +4,8 K bei 55 °C an D416; U07 findet unabhängig dasselbe (bei 25 °C kommt die Warnung in 62 bis 76 % der Exemplare zu spät). rechnungen/W10_firmware.txt, Abschnitt 4: Ereignis 0x0305 bei wahren 88 °C (Anzeige 102,1 °C), bei 86 °C noch nicht; Forderungen an Linux bleiben 0x00.",
+   "berichtigung": "Titel und Auswirkung einschränken: Die Warnung kommt nur bei einer kühlen Platine (D416 unter rund 40 °C) nach der Abschaltung, sonst zufällig davor oder danach. Zu ergänzen: Das Ereignis 0x0305 setzt keine Forderung an die Robotersoftware (REDUCE_LOAD bleibt aus), die Warnung ist also nur eine Anzeige. Der falsche B-Wert steht auch in B11-05 und B20-10, die Verschiebung der Schwelle durch D416 in B10-02. EMPFEHLUNG: wirkt mit Änderung. Mit einem eigenen B-Wert von 3977 K zeigt die Firmware bei wahren 84 °C 84,0 °C an. Die Warnung auf wahre 65 bis 70 °C legen; ohne Programmänderung sind das angezeigte 73 bis 79 °C. Sie hilft aber nur, wenn das Ereignis zugleich REDUCE_LOAD setzt und die Robotersoftware darauf die Bremsrampen verringert."
+  },
+  {
+   "befund": "B06X-05",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Derselbe Sachverhalt mit derselben Ursache steht in B14-02 (Urteil M) und in B11-10 (Urteil N). Mit eigenem Strom-Wärme-Modell und den verbindlichen Umgebungswerten nachgerechnet: Der Stopp bei 70 °C kommt typisch bei 46 A, also gerade am Normalstrom von 45 A, bei schlechter Kühlung oder warmem Gehäuse deutlich früher. Der Fall tritt im Betrieb ohne Fehler ein, wenn der Roboter warm eingebaut ist und lange viel Strom zieht. Die Schwere ist M wie bei B14-02, weil die Reserve zum Normalstrom fehlt und nur Messung und Einstellwerte helfen; eine Gefahr entsteht nicht, der Stopp wirkt zur sicheren Seite. Ein Verstoß gegen eine gesperrte Vorgabe ist es nicht: SW-001 ist vorläufig, und BAT-002 nennt eine Obergrenze. Es betrifft die Einstellwerte der Firmware und den Einbau; vor der Bestellung ist nichts nötig.",
+   "eigener_nachweis": "rechnungen/W10_waerme_stufen.txt (gekoppeltes Modell der ganzen Platine, 1 mm, Höchstwerte des Durchlasswiderstands). Strom, bei dem der wärmere Fühler 60/70/80 °C erreicht: 39/46/52 A bei 40 °C Luft und 7 W/(m²·K) je Seite, 32/38/43 A bei 4 W/(m²·K), 46/55/62 A bei 12 W/(m²·K); bei 60 °C Luft Stopp ab 27 A, mit 4 W/(m²·K) ab 22 A; bei 25 °C Luft ab 57 A. Mit den 5 W/(m²·K) des Entwurfs 34/41/46 A.",
+   "berichtigung": "DOPPELT ZU B14-02 und B11-10. Der Zwilling enthält alles; aus diesem Eintrag stammt nur der Hinweis, die Temperatur in die gemeinsame Darstellung der Schutzstufen aufzunehmen. „Rund 39 A“ gilt für 5 W/(m²·K); mit den verbindlichen Werten sind es typisch 46 A, Spanne 22 bis 57 A. Für B14-02 (M) und B11-10 (N) ist dieselbe Schwere zu wählen, nämlich M. EMPFEHLUNG: wirkt mit Änderung. Vor dem Anheben der Stufen die Wärmeabgabe im eingebauten Zustand messen und einen Ausfall eines der beiden parallelen MOSFETs einrechnen (Urteil zu B14-02)."
+  },
+  {
+   "befund": "B10X-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Widerspruch ist selbst nachgelesen und in B01-03 und B02-01 mit gleicher Ursache, Wirkung und Schwere gegengeprüft. Voraussetzung ist, dass die externe Stückliste so umgesetzt wird; eine ausgelöste oder vergessene Sicherung ist dann ein Einzelfehler, den nichts meldet. M statt H, weil nur ein noch nicht ausgewähltes Teil im Kabel betroffen ist und die Platine gleich bleibt. Es betrifft den Kabelbaum und ein Dokument; vor der Bestellung der Platine muss es nicht entschieden sein, aber vor dem Bau des Bankkabels.",
+   "eigener_nachweis": "requirements.yaml TOP-005 (LOCKED, branch_melting_fuses: false, only_melting_fuse: external_battery_60a) und CHOP-001 (populated_branch_fuse: false) gegen A3_EXTERNE_STUECKLISTE.csv, Zeile EXT_RBANK_SICHERUNG. rechnungen/W10_zwillinge.txt: Bankstrom 6,8 A bei 28 V, 10,2 A bei 42 V, 11,2 A bei 46 V, also 46 bis 75 % von 15 A.",
+   "berichtigung": "DOPPELT ZU B01-03 und B02-01. Der Zwilling enthält nicht: die Abgrenzung, dass die Sicherung nur bei einem Fehlerstrom zwischen rund 17 und 57 A im Bankkabel nützt, weil darüber U2 abschaltet, und dass der Architekturbeschluss vom 2026-09-10 den Grund für das Verbot nennt. EMPFEHLUNG: wirkt. Ohne Sicherung ist das Kabel für 57 A Dauerstrom oder kurz und geschützt auszulegen; mit Sicherung ist die Erkennung der offenen Bank Pflicht (B10-03)."
+  },
+  {
+   "befund": "B10X-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Deckt sich mit B06-03 und B04-04 und mit dem oben geprüften B02X-01. Netzliste und Datenblattstellen selbst gelesen. Voraussetzung ist ein Einzelfehler in U30 oder U31 und danach eine kräftige Bremsung. Eigens geprüft ist die Zusatzaussage, dass eine zu hohe Referenz unbemerkt bleibt: Sie stimmt. M ist richtig: Einzelfehler ohne Rückfallebene in Hardware, mit Firmware und neuer Entscheidung zu behandeln. Es betrifft Dokumente, Firmware und den Prüfplan; vor der Bestellung ist nur zu entscheiden, ob ein unabhängiger Abschaltweg schon in A3 kommen soll.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: U36 schaltet erst unter 0,405 V · (117 + 24,9)/24,9 = 2,308 V an der Referenz, nach oben prüft nichts. Eine Referenz um 5 oder 10 % zu hoch verschiebt den Chopper auf 45,1 oder 47,3 V und die 46-V-Stufe auf 48,3 oder 50,6 V; dann stoppt nur noch die Firmware bei 45,0 V, und zwar bevor der Chopper überhaupt einschaltet. Bus von 43,5 auf 48,4 V in 0,57 ms (0,94 mF) bis 3,25 ms (4,33 mF, 70 W Last).",
+   "berichtigung": "DOPPELT ZU B06-03 und B04-04 sowie B02X-01. Der Zwilling enthält nicht: die unbemerkt zu hohe Referenz, die Fundstellen, an denen die Unterlagen K2 unabhängig nennen (REV_A_ASSUMPTIONS A03 und A07, CHOPPER_MECHANICS.md, Stromlaufplan Seite 5), und den Versuch in T5 mit ausfallender CHOP_10V. EMPFEHLUNG: wirkt mit Änderung. Eine schnellere Auswertung hilft nur mit angeschlossenen Antrieben, denn bei 0,94 mF vergehen bis zur Abschaltung der eFuses 0,57 ms. Die in E13 (F6) zugesagte Prüfung „Bus hoch und Chopper nicht aktiv“ erkennt auch die zu hohe Referenz und gehört vor den ersten Bremsversuch; ihre Schwelle muss nach dem Busabgleich bei rund 44,2 V statt 43,5 V liegen, sonst löst sie bei gesunder Platine aus (Urteil zu B01X-01)."
+  },
+  {
+   "befund": "B11X-01",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Dieser Eintrag ist eigenständig: B19-06 und B01-12 behandeln nur den Ersatzteiler am Prüfstand, nicht die Ablehnung des Abgleichs im Roboter. Mit dem unveränderten Firmware-Kern nachgespielt und aus dem Quelltext bestätigt: Ein Nullpunktfehler ab +40 mV meldet dauernd „Laden“, sperrt die Freigabe und lässt gerade dann den Abgleich nicht zu; ab −40 mV wird er ebenfalls abgelehnt. Voraussetzung ist kein Fehler, sondern ein Sensor und ein ADC innerhalb ihrer zugesicherten Grenzen. N ist richtig: Die Wirkung geht zur sicheren Seite, und ein Handeintrag hilft. Es betrifft die Firmware und die Prüfstand-Anleitung; vor der Bestellung ist nichts nötig, aber vor der ersten Inbetriebnahme.",
+   "eigener_nachweis": "rechnungen/W10_firmware.txt, Abschnitt 1: +39 mV angenommen, +40 mV Zustand Laden, Sperrgrund 0x0008, Abgleich REJECTED (Grund 0x41), Freigabe abgelehnt (Grund 4); −39 mV angenommen, −40 mV abgelehnt. Schwelle 0,30 A · 132 mV/A = 39,6 mV. Zulässig sind ±50 mV am ADC (ESP32-S3 v2.2, S. 66) und ±28 mV Nullpunktfehler des ACS71240 über die Lebensdauer (Rev. 16, S. 10), zusammen ±78 mV. Abschnitt 2: Bei +50 mV zählt die PMU in 60 s scheinbar 22,5 As Ladung. Der Handeintrag 0x0506 = 1700 hebt Laden und Sperre auf. app.c, Zeilen 117 bis 127, selbst gelesen.",
+   "berichtigung": "Zu ergänzen: In diesem Zustand zählt die Firmware auch Ladung, die es nicht gibt (bei +50 mV rund 0,37 A), der Ladestand läuft also zu hoch; dass jeder positive Wert gezählt wird, steht in B11-08. EMPFEHLUNG: wirkt mit Änderung. Den Abgleich im ganzen Bereich von hall_zero_mv zuzulassen genügt; dazu muss er auch im Zustand Laden erlaubt sein, aber nur, wenn ein Mensch den abgezogenen Ladestecker bestätigt, sonst gleicht die PMU einen echten Ladestrom weg. Für den Prüfstand sind zwei Widerstände mit 470 Ω sicherer als 1 kΩ, weil 1 kΩ bei −2 % an 3,3 V mit −0,31 A schon abgelehnt wird."
+  },
+  {
+   "befund": "B12X-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Netzliste, Platine und Rechnung stimmen mit B13-02 überein, das mit gleicher Schwere gegengeprüft ist. Der Schaden setzt zwei Dinge voraus: CAN_GND ist im Kabelbaum an beiden Armen auf Motorminus gelegt, und ein Arm-Rückleiter löst sich. Das erste ist keine Störung, sondern naheliegende Verdrahtung: Nach den jetzt vorliegenden Handbüchern haben auch die gewählten Antriebe RS02 und RS00 keinen Anschluss für eine CAN-Masse. Es ist damit ein Einzelfehler, und er bleibt unerkannt. M ist richtig, weil eine Verdrahtungsregel genügt. Es betrifft den Kabelbaum und ist vor dessen Bau zu entscheiden, nicht vor der Bestellung der Platine; die getrennten Widerstände brauchen ein neues Layout.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: Netz CAN_GND = J16.3, J17.3, R419.1; J16.3 bis J17.3 rund 19 mm × 0,2 mm × 70 µm = 23 mΩ, Schmelzintegral 15,8 A²s, also 0,16 s bei 10 A und 0,025 s bei 25 A; 42 V an R419 sind 17,6 W. RobStride RS02, S. 12 (PDF 13, Tabelle), und RS00, S. 11 (PDF 12, Bild): Stecker XT30PB(2+2) mit den vier Kontakten Plus, Minus, CAN_L und CAN_H; eine CAN-Masse oder galvanische Trennung nennt keines der Handbücher.",
+   "berichtigung": "DOPPELT ZU B13-02. Der Zwilling enthält nicht: die Verlustleistung in den Adern (13 bis 21 W je Meter bei 10 A) und den Prüfschritt, vor dem Anstecken CAN-Masse gegen Motorminus zu messen. Dessen offene Klärung zu RS02 und RS00 ist hiermit beantwortet. EMPFEHLUNG: wirkt. Am einfachsten CAN_GND an den Armen offen lassen; U13 verträgt den dabei möglichen Versatz der Massen (±30 V). Die Messung vor dem Anstecken in die Montageanweisung aufnehmen."
+  },
+  {
+   "befund": "B12X-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste und Rechnung bestätigt; B09-04 beschreibt denselben Mangel mit gleicher Ursache, Wirkung und Schwere und ist gegengeprüft. Voraussetzung ist ein Einzelfehler, der Kurzschluss an einem Kabel, das aus dem Gehäuse führt. M ist richtig: nicht abgedeckter Einzelfehler mit Ausfall des ganzen Roboters, durch eine Begrenzung im LED-Kabel lösbar. Dieser Eintrag hat in einem Punkt recht gegen seinen Zwilling: Eine Sicherung, auch eine rückstellbare, verhindert den Ausfall nicht. Es betrifft den Kabelbaum; vor der Bestellung ist nichts nötig, ein Schalter auf der Platine gehört in Rev B.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: V5V verbindet J11.1, J18.1, U12.3, U13.3 und U14.5 ohne Trennstelle. Konstantstrom des DDR-30L-5 7,65 A (Prüfbericht des Herstellers), Spanne 6,6 bis 9,0 A: V5V fällt unter 3,23 V bei Fehlerwiderständen unter 0,42 Ω (0,36 bis 0,49 Ω); C246 mit 1000 µF ist über 0,05 Ω nach 24 µs auf 3,1 V. Gegenprobe zur Empfehlung in B09-04 mit Bourns MF-R250 (datenblaetter/nachgeladen/W10/mf-r.pdf, S. 1): 0,025 bis 0,07 Ω und bis zu 10,3 s Auslösezeit bei 12,5 A. Bis dahin steht V5V bei einem harten Schluss auf 0,2 bis 0,6 V; eingebrochen ist die Schiene nach weniger als 0,1 ms.",
+   "berichtigung": "DOPPELT ZU B09-04. Der Zwilling enthält nicht: den Vergleich mit den Entscheidungen E4c und E10, die für die Kabel an J22 und J24 Strombegrenzungen verlangen, und den Hinweis, dass eine Schmelzsicherung nicht genügt. Dafür enthält B09-04 den zu hohen LED-Strom bei 300 LED. EMPFEHLUNG: wirkt. Nötig ist eine elektronische Begrenzung im LED-Kabel, die in Mikrosekunden wirkt, oder ein eigener Wandler für die Leiste. Die in B09-04 vorgeschlagene rückstellbare Sicherung schützt nur das Kabel und ist dort zu berichtigen."
+  },
+  {
+   "befund": "B12X-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Beide Aussagen stimmen; der Teiler an J24 steht in B19-06 und B01-12, die Meldung 0x0401 ohne Akkuspannung in B19-05, alle drei gegengeprüft. Die Schwere ist N statt I, wie dort: Schritt B6 ist mit dem beschriebenen Ersatz nicht zu bestehen, das ist mehr als eine Unklarheit. Der Fall tritt ohne Fehler bei jeder Prüfung nach der Anleitung ein. Es betrifft nur ein Dokument und ist vor der ersten Inbetriebnahme zu berichtigen, nicht vor der Bestellung.",
+   "eigener_nachweis": "rechnungen/W10_firmware.txt: Abschnitt 1, Teiler 2 × 10 kΩ 1571 mV, Anzeige −0,60 A, Abgleich REJECTED mit Grund 0x41, auch bei 3,3 V ±2 % (1539 und 1604 mV). Abschnitt 3, Stufe A nur mit J11: Ereignisse 0x0401, 0x0402 und 0x0104; nach Rückkehr der Leitungen und Quittung bleibt 0x0401 aktiv. Netzliste: R403 100 kΩ von HALL_SIGNAL nach LOGIC_GND, R215.1 an AON_3V3.",
+   "berichtigung": "DOPPELT ZU B19-06 und B01-12 (Teiler) und B19-05 (Meldung). Der Zwilling enthält nicht: die Streuung mit 5-%-Widerständen (1,47 bis 1,68 V); nur am oberen Rand läge der Abgleich zufällig im Bereich. Schwere N statt I. EMPFEHLUNG: wirkt mit Änderung. Zwei Widerstände mit 470 Ω statt 1 kΩ nennen, weil 1 kΩ bei −2 % an 3,3 V abgelehnt wird (1609 mV, −0,31 A). Ob FLT von U1 bei ausgeschaltetem Hauptschalter freigegeben ist, beantwortet das Modell von TI (SNOM787) mit ja; in Stufe B ist die Meldung 0x0401 danach nicht zu erwarten, eine Messung an TP19 bleibt nötig."
+  },
+  {
+   "befund": "B13X-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Am Kupfer um die Löcher selbst gemessen und den Strom über einen leitenden Träger mit einem eigenen Netz aller Masseflächen (0,5 mm) gerechnet. Zwei verschiedene Fälle sind zu trennen. Erstens H8: Dort liegt BATT_N unter dem Rand einer 7-mm-Scheibe. Über den Träger entsteht eine zweite Masseverbindung, sie führt bei 50 A 0,4 bis 2,2 A und hebt die Masse des ESP32 um 1,4 bis 7,2 mV; beim Bremsen fließen weniger als 0,1 A. Das ist eine kleine Verfälschung, keine Gefahr. TOP-006 (LOCKED) verbietet Rückstrom über LOGIC_GND und ist damit nur geringfügig verletzt. Zweitens H9: Dort liegt oben CHOP_DRAIN und unten LOGIC_GND. Eine einzige Metallschraube mit Scheiben kann beide verbinden, dann fließen 10,2 A und 430 W durch die Bank und über die Logikmasse zurück; das verletzt TOP-006 wesentlich. Voraussetzung ist beide Male eine Metallscheibe oder ein Metallbolzen von 7 mm und durchgedrückter Lötstopplack, also ein Montagefehler, den keine Unterlage ausschließt. M ist richtig: Folge erheblich, durch Wahl der Schrauben und Abstandshalter vollständig vermeidbar, und der Bankfühler begrenzt die Dauer. Es betrifft die Montage; vor der Bestellung muss nichts geändert werden, vor dem Einbau aber das Material festliegen.",
+   "eigener_nachweis": "Weg 1, Geometrie (rechnungen/W10_loecher.txt): Scheibe 7,0 mm mittig überdeckt H8 BATT_N auf F.Cu und B.Cu je 0,57 mm² (0,1 mm versetzt 0,88 mm²), H9 CHOP_DRAIN auf F.Cu 0,57 mm², LOGIC_GND auf B.Cu an H3, H4 und H9 je 8,25 mm². Köpfe bis 6,0 mm liegen überall frei. Weg 2, Strom (rechnungen/W10_masse_netz_05mm.txt): H8 liegt bei 50 A 8,3 bis 9,0 mV über NT9. Schleifenstrom 0,42 A mit 20 mΩ je Stelle, 2,18 A bei satter Auflage; bei 150 A 1,26 bis 6,55 A. Änderung an den Massepins von U10 +1,4 bis +7,2 mV. Bremsen mit 11,3 A in der Bank: höchstens 0,05 A. H9 überbrückt: 10,2 A über LOGIC_GND und NT9, die Masse von U10 liegt dann 29 mV über BATT_N am Sternpunkt NT9 (40 mV über J2).",
+   "berichtigung": "DOPPELT ZU B18-01 und B15-02 in deren berichtigter Fassung (H9 allein genügt; LOGIC_GND an drei Stellen und H8 über den Rahmen). Der Zwilling enthält nicht: die Größe des Stroms über den Träger und die Abgrenzung gegen TOP-006. Zu berichtigen: Bei 50 A fließen über LOGIC_GND 0,4 bis 2,2 A, die im Befund genannten 5 A gibt es nur bei 150 A und satter Auflage. Der Versatz am ESP32 im Fall H9 beträgt 29 mV gegen den Sternpunkt statt 34 mV. EMPFEHLUNG: wirkt. Kunststoff oder Metallteile bis 6,0 mm mit Isolierscheibe schließen beide Fälle aus. Die Messung Träger gegen LOGIC_GND, BATT_N und CHOP_DRAIN vor der Bestromung ist die wirksamste Prüfung und gehört in die Montageanleitung."
+  },
+  {
+   "befund": "B15X-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Lage und Bedeutung des Pfeils stimmen, Ursache, Wirkung und Schwere sind dieselben wie in B03B-01 und B18-03, beide gegengeprüft. Falsch ist, dass eine falsch eingepresste Klemme verloren ist: Das Gewinde geht durch die ganze Wand, die Schraube lässt sich auch von der anderen Seite ansetzen. Voraussetzung ist eine Montage nach dem Aufdruck, also kein Fehler des Ausführenden. M ist richtig, weil der Aufdruck die Maßnahme aus E6 aufhebt und ein Schlüssel Akku-Plus und Akku-Minus überbrücken kann, begrenzt nur durch die 60-A-Sicherung. Es betrifft den Bestückungsdruck der Platine und die Montage; der Druck ist vor der Bestellung zu ändern, sonst genügt eine Montagevorgabe.",
+   "eigener_nachweis": "rechnungen/W10_zwillinge.txt: Text KABEL bei (8,5 | 42,3) an J1 und (8,5 | 104,3) an J2, J1 Mitte (20 | 50) mit 0°, J2 Mitte (20 | 112) mit 180°, Körper 9 × 9 mm. Der Pfeil liegt also an beiden Klemmen oberhalb, an J2 auf der Seite, die zu J1 zeigt. Würth 7461103, Rev. 001.005, S. 1, Schnitt A–A: Gewinde M5 durch die 5,0-mm-Wand.",
+   "berichtigung": "DOPPELT ZU B03B-01 und B18-03. Der Zwilling enthält nicht: die Ursache im Skript (der Pfeil wird auf den ersten freien Versatz ab −6,0 mm gesetzt, ohne die Drehung abzufragen). Streichen: „Eine eingepresste Klemme lässt sich nicht mehr drehen“ als Folge; drehen lässt sie sich nicht, sie ist aber von der Rückseite verschraubbar. EMPFEHLUNG: wirkt. Pfeil an J2 auf y ≈ 118 mm setzen; ohne Änderung des Drucks in der Montagezeichnung festhalten, von welcher Seite geschraubt wird (J1 vom oberen, J2 vom unteren Rand). Der Werkzeugzugang an J2 verlangt dabei einen geneigten Schaft, weil J20 im Weg steht (W12-04)."
+  },
+  {
+   "befund": "B17X-05",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Bestätigt und in B01X-04 mit gleicher Ursache, Wirkung und Schwere gegengeprüft; B03X-22 ist derselbe Mangel. Voraussetzung ist der normale Zusammenbau. N ist richtig: ein fehlender Eintrag für ein Teil, das vor dem Zusammenbau ausgewählt werden muss. Es betrifft den Kabelbaum und die Montage, vor der Bestellung ist nichts nötig.",
+   "eigener_nachweis": "A3_EXTERNE_STUECKLISTE.csv (25 Zeilen) und HomeMy_PMU_A3_Teile_nicht_vom_Werk.csv gelesen: M5 nur bei Kabelschuhen und Klemmen, keine Schraube (rechnungen/W10_zwillinge.txt). Eigene Länge: Gewinde 5,0 ± 0,2 mm, Kabelschuh 1,0 bis 1,5 mm, Scheibe 1,0 mm ergibt 6,8 bis 7,7 mm, mit Federring 8,0 bis 9,3 mm.",
+   "berichtigung": "DOPPELT ZU B01X-04 und B03X-22. Der Zwilling enthält nicht: die Prüfung des überstehenden Endes gegen Nachbarteile. Die untere Länge ohne Federring ist 6,8 mm statt 7,2 mm. EMPFEHLUNG: wirkt mit Änderung. M5 × 10 mit Spannscheibe statt Federring (U05-02), Schraube nach dem Anziehen markieren."
+  },
+  {
+   "befund": "B20X-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern ist derselbe wie in B11X-01, das hier als eigenständiger Eintrag geprüft und bestätigt ist; der Teil zum Ersatzteiler steht in B19-06. Ursache, Wirkung und Schwere stimmen überein. Voraussetzung sind Bauteile innerhalb ihrer Grenzen, kein Fehler. N ist richtig, die Wirkung geht zur sicheren Seite. Es betrifft die Firmware und die Prüfstand-Anleitung; vor der ersten Inbetriebnahme zu klären, nicht vor der Bestellung.",
+   "eigener_nachweis": "rechnungen/W10_firmware.txt: +40 mV Zustand Laden, Sperrgrund 0x0008, Abgleich und Freigabe abgelehnt; −40 mV Abgleich abgelehnt; Handeintrag 0x0506 = 1700 mV hebt beides auf. Teiler 2 × 10 kΩ 1571 mV abgelehnt, 2 × 1 kΩ 1642 mV angenommen, bei −2 % an 3,3 V 1609 mV abgelehnt.",
+   "berichtigung": "DOPPELT ZU B11X-01 und B19-06. Der Zwilling enthält nicht: die Lösung, den Annahmebereich auf ±150 mV zu legen. Die Fehlersumme ist mit ±78 mV statt ±65 mV anzusetzen, weil der Sensor über die Lebensdauer ±28 mV abweichen darf. EMPFEHLUNG: wirkt mit Änderung. ±150 mV genügen für ±78 mV; der Abgleich im Zustand Laden darf nur nach Bestätigung durch einen Menschen laufen, dass der Ladestecker abgezogen ist. Ersatzteiler besser 2 × 470 Ω."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [],
+ "bemerkung": "Urteile zu den 19 Einträgen der ersten Gegenprüfung, die bisher keines hatten. 17 Einträge sind Zwillinge gegengeprüfter Einträge; was der Zwilling nicht enthält, steht jeweils in der Berichtigung. B11X-01 ist eigenständig, B06X-03 hat einen eigenen Kern (Zeitpunkt und Wirkungslosigkeit der Bankwarnung). Für die Schwere wurde bei Zwillingen der Grad des gegengeprüften Eintrags übernommen, wo die eigene Prüfung ihn trägt; geändert sind B05X-04 (M statt N), B06X-05 (M statt I) und B02X-03, B03X-22, B12X-03 (N statt I). Alle Rechnungen sind eigene; die Rechenskripte der Finder dienten nicht als Nachweis. Firmware: unveränderte Kopie unter kopie/W10. Umgebungswerte aus stand/randbedingungen.json. Neue Befunde dieser Prüfung stehen in zusatz/W10.json.",
+ "dateien": [
+  "rechnungen/W10_zwillinge.py",
+  "rechnungen/W10_zwillinge.txt",
+  "rechnungen/W10_bankwarnung.py",
+  "rechnungen/W10_bankwarnung.txt",
+  "rechnungen/W10_firmware.c",
+  "rechnungen/W10_firmware.txt",
+  "rechnungen/W10_loecher.py",
+  "rechnungen/W10_loecher.txt",
+  "rechnungen/W10_masse_netz.py",
+  "rechnungen/W10_masse_netz_05mm.txt",
+  "rechnungen/W10_sysbus_negativ.py",
+  "rechnungen/W10_sysbus_negativ.txt",
+  "rechnungen/W10_waerme_stufen.py",
+  "rechnungen/W10_waerme_stufen.txt",
+  "datenblaetter/nachgeladen/W10/mf-r.pdf"
+ ]
+}

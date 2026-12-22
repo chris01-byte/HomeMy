@@ -1,0 +1,5 @@
+# Auftrag: Nachweistexte der 132 Prüfpunkte berichtigen
+
+Lies zuerst `A/auftrag/ENDREDAKTION.md` und `A/auftrag/GEMEINSAM.md` (Orte, Verbote, Hilfsmittel). Notizen und Skripte mit dem Namensanfang `W25_`.
+
+Gehe die Nachweistexte aller 132 Prüfpunkte in A/ergebnisse Satz für Satz durch. Halte jede Zahl und jede Entwarnung gegen alle späteren Quellen: nicht gehaltene Stichproben und Berichtigungen in A/gegenpruefung, alle Einträge aus A/zusatz samt `unauffaellig` und `bekannte_widersprochen`, auch der Runde U. Entscheide jeden Widerspruch an Primärdaten. Ergebnis `A/stand/pruefpunkte_berichtigt.json`: Prüfpunkt, überholter Satz, richtiger Satz mit Zahl, Grund, Fundstelle; Prüfpunkte ohne Änderung ausdrücklich als „unverändert gültig“. Bearbeite danach jeden Einwand aus `bekannte_widersprochen` (alle Dateien in A/zusatz) und schreibe das Ergebnis nach `A/stand/einwaende_entschieden.json`: gilt / gilt teilweise / gilt nicht, mit Nachweis, und das betroffene Thema, damit Endfassung und Abhilfe ihn übernehmen. Ändere keine fremden Dateien.

@@ -12,6 +12,7 @@ import copy
 import glob
 import json
 import os
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -25,6 +26,7 @@ SCHEMA = bp.lade_schema()
 PUNKTE = bp.lade_pruefpunkte()
 TEXT = {'type': 'string', 'minLength': 5}
 GRAD = {'enum': ['K', 'H', 'M', 'N', 'I']}
+KUERZEL = re.compile(r'(?<![\w.])(?:[BFLSTUNVW]\d\d[a-cA-CX]{0,2}-\d\d|Z[PTW]\d+|NEU[12]|Finder|Gegenprüfer|Suchrunde)(?!\w)')
 WANN = {'enum': ['vor_bestellung', 'vor_bestromung', 'vor_antrieben', 'im_betrieb', 'rev_b', 'unterlagen']}
 WEG = {'enum': ['layout', 'bestueckung', 'fertigungsangaben', 'firmware', 'montage', 'messung', 'kabel_extern', 'unterlage', 'entscheidung', 'keine']}
 
@@ -38,6 +40,11 @@ def eintraege():
     for f in sorted(glob.glob(str(A / 'gegenpruefung/*.json'))):
         for x in lade(f)['urteile']:
             urteil.setdefault(x['befund'], []).append(dict(x, geprueft_in=os.path.basename(f)))
+    einwand = {}
+    for f in sorted(glob.glob(str(A / 'zusatz/*.json'))):
+        for w in lade(f).get('bekannte_widersprochen', []):
+            for k in re.findall(r'[A-Z]\d\d[A-CX]?-\d\d', w['befund']):
+                einwand.setdefault(k, []).append({'von': os.path.basename(f)[:-5], 'grund': w['grund']})
     out = []
     for ordner, feld in (('ergebnisse', 'befunde'), ('gegenpruefung', 'neue_befunde'), ('zusatz', 'befunde')):
         for f in sorted(glob.glob(str(A / ordner / '*.json'))):
@@ -45,6 +52,8 @@ def eintraege():
                 x = dict(b)
                 x['fundstelle'] = '%s/%s' % (ordner, os.path.basename(f))
                 x['urteile'] = urteil.get(b['id'], [])
+                if b['id'] in einwand:
+                    x['einwaende'] = einwand[b['id']]
                 out.append(x)
     ids = [x['id'] for x in out]
     doppelt = [i for i, n in Counter(ids).items() if n > 1]
@@ -57,7 +66,8 @@ def eintraege():
                                                   ', '.join((o.get('refdes') or [])[:8] + (o.get('netze') or [])[:5])))
     (A / 'stand/eintraege.md').write_text('\n'.join(z) + '\n', encoding='utf-8')
     ohne = [x['id'] for x in out if not x['urteile']]
-    print(len(out), 'Einträge |', 'doppelte Kennungen', doppelt, '| ohne Urteil', len(ohne), ohne)
+    fremd = sorted(k for k in einwand if k not in ids)
+    print(len(out), 'Einträge |', 'doppelte Kennungen', doppelt, '| ohne Urteil', len(ohne), ohne, '| mit Einwand', len(einwand) - len(fremd), '| Einwand ohne Eintrag', fremd)
     return 1 if doppelt else 0
 
 
@@ -90,9 +100,10 @@ def themen(pfad):
 
 BEF = copy.deepcopy(SCHEMA['properties']['befunde']['items'])
 del BEF['properties']['id']
-BEF['required'] = [x for x in BEF['required'] if x != 'id'] + ['thema', 'mitglieder', 'pruefpunkt', 'auswirkung', 'abgleich']
+BEF['required'] = [x for x in BEF['required'] if x != 'id'] + ['thema', 'mitglieder', 'pruefpunkt', 'auswirkung', 'abgleich', 'massnahme_kurz', 'wege', 'eintritt']
 BEF['properties'].update({'thema': {'type': 'string', 'pattern': r'^TH[0-9]{3}$'}, 'mitglieder': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1},
-                          'weitere_pruefpunkte': {'type': 'array', 'items': {'type': 'string'}}, 'abgleich': TEXT, 'nachweisdateien': {'type': 'array', 'items': {'type': 'string'}}})
+                          'weitere_pruefpunkte': {'type': 'array', 'items': {'type': 'string'}}, 'abgleich': TEXT, 'massnahme_kurz': TEXT,
+                          'wege': {'type': 'array', 'items': WEG, 'minItems': 1}, 'eintritt': {'enum': ['normalbetrieb', 'bedienung', 'einzelfehler', 'mehrfachfehler', 'fertigung', 'dokument']}, 'nachweisdateien': {'type': 'array', 'items': {'type': 'string'}}})
 ENDF = {'type': 'object', 'additionalProperties': False, 'required': ['art_der_datei', 'kennung', 'befunde'],
         'properties': {'art_der_datei': {'const': 'endfassung'}, 'kennung': {'type': 'string'}, 'befunde': {'type': 'array', 'items': BEF}, 'bemerkung': {'type': 'string'}}}
 PANEL = {'type': 'object', 'additionalProperties': False, 'required': ['art_der_datei', 'bewerter', 'urteile'],
@@ -102,8 +113,8 @@ PANEL = {'type': 'object', 'additionalProperties': False, 'required': ['art_der_
 ABH = {'type': 'object', 'additionalProperties': False, 'required': ['art_der_datei', 'kennung', 'abhilfen'],
        'properties': {'art_der_datei': {'const': 'abhilfe'}, 'kennung': {'type': 'string'}, 'bemerkung': {'type': 'string'}, 'dateien': {'type': 'array', 'items': {'type': 'string'}},
                       'abhilfen': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
-                                   'required': ['thema', 'ergebnis', 'empfehlung', 'wege', 'wann', 'nachweis'],
-                                   'properties': {'thema': {'type': 'string'}, 'ergebnis': {'enum': ['wirkt', 'wirkt_mit_aenderung', 'wirkt_nicht', 'nicht_nachrechenbar']},
+                                   'required': ['thema', 'ergebnis', 'empfehlung', 'massnahme_kurz', 'wege', 'wann', 'nachweis'],
+                                   'properties': {'thema': {'type': 'string'}, 'massnahme_kurz': TEXT, 'ergebnis': {'enum': ['wirkt', 'wirkt_mit_aenderung', 'wirkt_nicht', 'nicht_nachrechenbar']},
                                                   'empfehlung': TEXT, 'wege': {'type': 'array', 'items': WEG, 'minItems': 1}, 'wann': WANN, 'nachweis': TEXT,
                                                   'konflikte': {'type': 'array', 'items': {'type': 'string'}}, 'nebenwirkungen': {'type': 'string'}}}}}}
 
@@ -167,6 +178,15 @@ def z_endfassung(d, f):
                 f.append('%s: absoluter Pfad in %s' % (b['thema'], feld))
         if len(b['titel']) > 170:
             f.append('%s: Titel zu lang (%d Zeichen, höchstens 170)' % (b['thema'], len(b['titel'])))
+        if len(b['massnahme_kurz']) > 170:
+            f.append('%s: massnahme_kurz zu lang (%d Zeichen, höchstens 170)' % (b['thema'], len(b['massnahme_kurz'])))
+        for v in re.findall(r'\[(TH\d{3})\]', ' '.join(b.get(x, '') for x in ('beschreibung', 'nachweis', 'empfehlung', 'auswirkung', 'klaerung'))):
+            if v not in th:
+                f.append('%s: Verweis auf unbekanntes Thema %s' % (b['thema'], v))
+        for feld in ('titel', 'beschreibung', 'nachweis', 'empfehlung', 'auswirkung', 'klaerung', 'massnahme_kurz'):
+            m = KUERZEL.search(b.get(feld, ''))
+            if m:
+                f.append('%s: Arbeitskürzel „%s“ in %s' % (b['thema'], m.group(0), feld))
 
 
 def z_liste(feld, name):

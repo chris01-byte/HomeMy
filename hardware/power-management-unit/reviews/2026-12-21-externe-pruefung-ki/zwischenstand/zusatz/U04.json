@@ -1,0 +1,346 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "U04",
+ "umfang": "Systematische Gefährdungsanalyse über Hardware A3, unveränderten Firmware-Kern, Linux-Dienst, Verträge und den Umgang im Haushalt: 23 Steueraktionen mal vier Fragen (118 Zeilen), Leitwortverfahren über Spannung, Strom, Temperatur, Energie, Information und Zeit (34 Knoten mal 7 Leitwörter, 238 Zellen), 8 Personenkreise und Tätigkeiten mal 7 Leitwörter (56 Zellen), Zuordnung aller 397 bekannten und 6 weiteren Befunde zu 7 Schäden und 10 Gefährdungen, 51 Paare aus unbemerktem Fehler und alltäglichem Ereignis.",
+ "vorgehen": "Schäden und Gefährdungen festgelegt, Regelstruktur aus Netzliste, Programm und Verträgen gezeichnet, je Verbindung Befehl, Rückmeldung, Verzug und Ausfallverhalten bestimmt (notizen/U04.md). Jede Steueraktion und jeden Knoten ohne Kenntnis der Befundliste bearbeitet (notizen/U04/U04_stpa_eigene_fassung_vor_abgleich.csv), unsichere Aktionen mit dem unveränderten pmu_core gegen ein eigenes Platinenmodell nachgestellt (Abläufe S01 bis S50), Zeiten, Energien und Ströme gerechnet (Z1 bis Z16). Erst danach mit stand/bekannt.md abgeglichen, eigene Fehler berichtigt, 6 Zeilen ergänzt und die Kombinationen gebildet. Skripte prüfen, dass keine Zelle leer ist und jede Kennung existiert.",
+ "befunde": [
+  {
+   "id": "U04-01",
+   "bereich": "B07",
+   "pruefpunkt": "B07.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der einzige Bedienknopf hält den Roboter nicht an: Ein kurzer Druck lässt die Arme noch rund 8 bis 10 s (einstellbar bis 30 s) unter Strom in die Ablage fahren, auch wenn jemand ihn wegen einer eingeklemmten Person drückt",
+   "ort": {
+    "refdes": [
+     "J20",
+     "U16.5",
+     "U10.23",
+     "U10.19",
+     "U54.1"
+    ],
+    "netze": [
+     "BUTTON_INT_N",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "contracts/hardware/customer-power-on.md, „Shutdown Path“; firmware/pmu-esp32/components/pmu_core/src/app.c (short_press, stop_planned) und motion.c (Ablegen); contracts/hardware/pmu-parameters.yaml, 0x0405"
+   },
+   "beschreibung": "Nach der Entscheidung vom 2026-09-10 hat der Roboter für Kunden einen einzigen Bedienknopf und keinen mechanischen Hauptschalter. Ein kurzer Druck leitet das geordnete Herunterfahren ein. Seit E4a fahren die Arme dafür zuerst in die Ablage; die Antriebe bleiben versorgt, bis Linux ARMS_PARKED meldet oder arms_park_max_ms abläuft (Startwert 10 s, erlaubt 1 bis 30 s). Klemmt ein Arm oder Greifer eine Person ein, ist der Griff zu diesem Knopf die naheliegende Reaktion. Er löst dann eine neue Bewegung aus, die mit der Lage der Person nichts zu tun hat. Dieselbe Bewegung beginnt ohne Vorwarnung auch bei Ladebeginn, bei 70 °C an der Platine und ohne Bereitmeldung des Choppers. Ein zweiter Druck ändert nichts, und wer den Knopf festhält, lässt die Arme nach 4,1 bis 9,5 s fallen (S02-09, N24-01). Der Vertrag customer-power-on nennt nur „The motion gate closes“, nicht die Bewegung davor. Keine Entscheidung, kein Restrisiko und kein Vertrag erwähnt das Einklemmen, und für die Ablage gibt es keine Vorgabe zu Kraft, Geschwindigkeit oder Abbruch bei Widerstand. Am Roboter selbst anhalten kann nur der Not-Halt an J22; sein Typ und sein Einbauort sind offen (EXT_PERMISSION „nicht ausgewählt“).",
+   "nachweis": "Unveränderte Firmware gegen eigenes Platinenmodell: rechnungen/U04_fw_szenarien.txt, S01: Druck bei OPERATING und 15 A, Gate erst nach 8,09 s zu (Ablage 8 s angenommen), spätestens nach 10 s. rechnungen/U04_fw_szenarien2.txt, S39: zweiter Druck 2 s später ohne Wirkung. app.c wertet nur die Flanke von BUTTON_INT_N aus und setzt stop_planned. Zum Vergleich der Not-Halt: Gate zu nach 0,10 bis 0,19 ms (rechnungen/U04_zahlen.txt, Z1). Die vorgesehenen RS02 leisten bis 17 N·m am Abtrieb, bei 0,3 m Hebelarm rund 57 N, an J2 und J3 mit der Zusatzuntersetzung entsprechend mehr. Volltextsuche in Paket und nachgereichten Verträgen: kein Treffer zu Einklemmen oder Quetschen.",
+   "empfehlung": "(1) Vor Versuchen mit Personen im Arbeitsraum den Not-Halt-Taster auswählen, von allen Seiten erreichbar anbringen und an J20 beschriften: „Ausschalten – Arme bewegen sich noch bis 10 s. Anhalten: Not-Halt.“ Denselben Satz in Bedien- und Prüfstandanleitung aufnehmen. (2) Vertrag zu PARK_ARMS ergänzen: Nach dem Tastendruck hält Linux die Arme zuerst an, fährt dann mit begrenzter Kraft und Geschwindigkeit ab und bleibt bei Widerstand stehen. (3) Zusammen mit S02-09 und N24-01 entscheiden, was ein zweiter Druck und das Halten während der Ablage bedeuten; ein zweiter Druck als Sofort-Stopp ist eine reine Firmware-Änderung, dabei fallen die Arme.",
+   "auswirkung": "Eine eingeklemmte Person wird bis zu 10 s weiter bewegt oder stärker gequetscht, obwohl der Helfer den Roboter gerade ausgeschaltet hat.",
+   "quellen": [
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, „Customer Power Button and Shutdown“",
+    "ENTSCHEIDUNGEN.md, E4a und E4c",
+    "Analog Devices, LTC2954, Rev. fb, S. 9 (INT folgt dem Taster)",
+    "RobStride RS02, Handbuch, S. 9 (Spitzenmoment 17 N·m)"
+   ]
+  },
+  {
+   "id": "U04-02",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Eine Freigabe endet nie von selbst und ist am Roboter nicht zu erkennen: READY leuchtet mit gesperrten und mit scharfen Antrieben gleich grün, und das Abschalten bei Nichtgebrauch wirkt nur bei gesperrten Antrieben",
+   "ort": {
+    "refdes": [
+     "U10.11",
+     "U10.19",
+     "J18"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "LED_DATA_3V3"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c (idle) und motion.c (Zustand ENABLED); contracts/hardware/pmu-can-interface.md, „Displayed LED state“; contracts/ros/lifecycle-manager.md"
+   },
+   "beschreibung": "Nach MOTION_ENABLE bleibt die PMU ohne Zeitgrenze freigegeben, solange das Lebenszeichen kommt, auch wenn Linux seit Stunden READY und „keine Bewegung angefordert“ meldet. Das Abschalten bei Nichtgebrauch, das S02-08 einzuschalten empfiehlt, zählt nur bei gesperrten Antrieben. Es wirkt also gerade dann nicht, wenn jemand die Freigabe vergessen hat. Auch die Verträge auf der Linux-Seite verlangen nicht, nach einem Auftrag wieder zu sperren. Am Roboter ist der Unterschied nicht zu sehen: Die LED zeigt den Linux-Zustand, READY ist in beiden Fällen dauernd grün, und vor dem Öffnen des Gates gibt es keine Vorwarnung. Nur Service-Seite und /pmu/status zeigen ihn. T05-04 behandelt die Anzeige nach einem Stopp, S05-04 die Akkuwarnung.",
+   "nachweis": "rechnungen/U04_fw_szenarien2.txt, S32, idle_poweroff_min = 30: Mit gesperrten Antrieben beginnt das Abschalten nach 30 min (Hauptschalter aus nach 31,5 min), mit freigegebenen steht die PMU nach 24 h auf FREIGEGEBEN, Gate offen, LED grün, kein Ereignis. rechnungen/U04_fw_szenarien.txt, S26: LED vor und nach der Freigabe READY (grün). lifecycle.c verlangt in->motion_locked; motion.c kennt in ENABLED keine Frist.",
+   "empfehlung": "Firmware: neuer Parameter für den Leerlauf mit Freigabe, zum Beispiel 5 min MOTION_IDLE, danach geordneter Stopp (Arme ablegen, sperren); dann greift auch idle_poweroff_min. Anzeige: READY mit scharfen Antrieben sichtbar anders darstellen und 1 bis 2 s vor dem Öffnen des Gates blinken; die PMU kennt beide Zustände. Im Vertrag des Lebenszyklusverwalters festlegen, dass er nach OPERATING sperren lässt.",
+   "auswirkung": "Personen greifen in den Arbeitsraum eines Roboters, der jederzeit anfahren kann und wie gesperrt aussieht. Bleibt er so stehen, leert er den Akku, bis die Arme bei Stufe 3 fallen (N28-01).",
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 („Abschalten bei längerem Nichtgebrauch wird eingebaut“)",
+    "contracts/hardware/pmu-parameters.yaml, 0x040B"
+   ]
+  },
+  {
+   "id": "U04-03",
+   "bereich": "B11",
+   "pruefpunkt": "B11.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Das Laden an der Station überwacht im Roboter niemand: keine Grenze für Zeit, Akkuspannung oder Akkutemperatur, keine Meldung unter 43,5 V (4,35 V je Zelle), und keine Unterlage stellt Anforderungen an Station, Ladegerät und BMS",
+   "ort": {
+    "refdes": [
+     "J24",
+     "U10.12",
+     "U11"
+    ],
+    "netze": [
+     "HALL_ADC",
+     "BATT_SENSED_P"
+    ],
+    "datei": "ENTSCHEIDUNGEN.md, E10; contracts/hardware/pmu-battery.md; contracts/hardware/pmu-events.yaml, 0x0601 bis 0x0605; firmware/pmu-esp32/components/pmu_core/src/battery.c"
+   },
+   "beschreibung": "E10 lässt den Roboter selbstständig und eingeschaltet an einer Station laden. Einziges Ladeende ist eine Spannungsschwelle in der noch nicht gebauten Station. Das Ladegerät selbst erkennt das Ende voraussichtlich nicht, weil übliche Geräte es am kleinen Strom erkennen und der eingeschaltete Roboter dauernd 0,6 bis 1,5 A abnimmt (25 bis 65 W nach E10). Versagt die Schwelle, zum Beispiel durch ein klebendes Relais, hält das Gerät die Zellen unbegrenzt auf 4,20 V; versagt auch seine Regelung, bleibt nur das BMS; seine Spannungs- und Temperaturgrenzen nennt keine Unterlage, seine Abschaltdaten sind nach A21 nicht zu bekommen. Die PMU misst Akkuspannung, Ladestrom und Ladung, meldet aber nur Beginn und Ende. Eine Höchstdauer, eine Spannungsgrenze beim Laden und eine Akkutemperatur gibt es nicht; der Lieferant erlaubt das Laden nur bei 0 bis 45 °C. Beenden könnte die PMU das Laden ohnehin nicht, weil der Ladepfad an ihr vorbeiführt. F07-06 behandelt nur Absicherung und Spannung der Ladekontakte, U05-01 nur den Zellausgleich.",
+   "nachweis": "rechnungen/U04_fw_szenarien2.txt, S33 (unveränderte Firmware): 24 h bei 42,0 V und 1,7 A Ladestrom, 40,7 Ah geladen bei 17,5 Ah Nennkapazität, einziges Ereignis CHARGING_START, LED grün. Je 10 min bei 42,3 bis 43,3 V ohne Meldung; erst bei 43,6 V kommt OV_WARN, die allgemeine Warnung vor Überspannung am Bus. U1 trennt ab rund 43,3 bis 47,0 V nur den Roboter vom Akku, nicht den Akku vom Ladegerät. rechnungen/U04_zahlen.txt, Z16: Mit dem mitgelieferten 2-A-Gerät bleiben bei 25/45/65 W netto 1,34/0,82/0,29 A, 20 auf 95 % dauern 10/16/45 h. S34: Braucht der Roboter 2,6 A, entlädt er sich an der Station weiter und schaltet bei 31,5 V aus. Suche in Paket und Verträgen: keine Fundstelle zu Akku- oder Zelltemperatur.",
+   "empfehlung": "Vor dem ersten unbeaufsichtigten Laden ein Anforderungsblatt für Station, Ladegerät und BMS schreiben: zwei unabhängige Ladeenden (Spannung sowie Zeit oder Ladung), Kontakte ohne Roboter spannungslos, Temperaturfühler am Akku mit Sperre unter 0 und über 45 °C, Grenzen des BMS je Zelle belegt oder gemessen. Firmware, ohne Platinenänderung: drei Meldungen ergänzen – Akku beim Laden über 42,5 V, Laden zu lange (netto über 110 % der Kapazität oder über 48 h) und Akku entlädt sich trotz Ladestrom. Bis dahin nur unter Aufsicht laden. Rev B: Eingang für einen Akkufühler und eine Abschaltleitung zur Station vorsehen.",
+   "auswirkung": "Ein einzelner Fehler an Station oder Ladegerät bleibt beim unbeaufsichtigten Laden ohne Meldung. Versagt dazu das BMS, können überladene oder zu warm geladene Zellen den Akku mit 630 Wh in Brand setzen.",
+   "quellen": [
+    "akkushop-24.de, Artikel 36175, abgerufen 2026-12-22: Arbeitstemperatur Ladung 0–45 °C, Ladegerät 42 V 2 A, „Laden Sie den Akku immer mit dem mitgelieferten Ladegerät“",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 75",
+    "REV_A_ASSUMPTIONS.md, A21"
+   ],
+   "klaerung": "Vom Lieferanten oder durch Messung: Überspannungsgrenze je Zelle, Temperaturfühler und Verhalten des BMS beim Laden unter 0 und über 45 °C; Abschaltstrom des mitgelieferten Ladegeräts. Von der Station: Schaltung des Ladeendes."
+  },
+  {
+   "id": "U04-04",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Vorhersehbare, ungefährliche Ereignisse auf dem Rechner lassen beide Arme fallen: Neustart von Linux oder des PMU-Dienstes, Ausschalten außerhalb des Lebenszyklusverwalters und eine ausgefallene Pflichtprüfung",
+   "ort": {
+    "refdes": [
+     "U10.9",
+     "U10.19",
+     "U54.1"
+    ],
+    "netze": [
+     "CAN_RX",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "contracts/ros/pmu-linux.md, „Shutdown and Restart“; contracts/ros/lifecycle-manager.md, „States“; src/homemy_pmu_service/homemy_pmu_service/__main__.py; firmware/pmu-esp32/components/pmu_core/src/app.c (linux_down)"
+   },
+   "beschreibung": "E4a nimmt das Fallen der Arme für dringende Stopps in Kauf und verlangt für geplantes Abschalten das Ablegen; genannt sind Herunterfahren, Laden und Unterspannung. Auf dem Rechner gibt es weitere vorhersehbare Fälle, die heute wie ein Notfall enden. (a) Neustart von Linux: Der Vertrag legt fest „nothing is sent“; nach 0,5 s ohne Lebenszeichen ist das Gate zu. (b) Neustart oder Update des Dienstes homemy-pmu und jedes Ausschalten, das nicht über /homemy/shutdown läuft (Konsole, Netztaster des Rechners, automatische Updates): Der Dienst behandelt SIGTERM nicht und bittet die PMU nicht um einen geordneten Stopp. (c) Eine Pflichtprüfung des Lebenszyklusverwalters meldet einen Fehler oder ist älter als 5 s: Er meldet FAULT, und die PMU sperrt sofort, obwohl Rechner und Gelenksteuerung noch laufen und die Arme ablegen könnten. In keinem Fall sendet die PMU die Bitte PARK_ARMS.",
+   "nachweis": "rechnungen/U04_fw_szenarien.txt, S28: vom Zustand FAULT bis Gate zu 0,09 s. rechnungen/U04_fw_szenarien2.txt, S40: Dienst beendet, Gate zu nach 0,50 s. app.c: linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN) geht unmittelbar in stop_now. __main__.py fängt nur KeyboardInterrupt ab, ein Signalhandler fehlt; die Vorlagen der systemd-Einheiten lagen nicht vor. Die Antriebe laufen aus dem Bus noch 9 bis 350 ms nach (rechnungen/U04_zahlen.txt, Z2), danach fallen Arme von angenommen 3 bis 5 kg mit 7 bis 17 J (Z4).",
+   "empfehlung": "Vertrag pmu-linux.md: vor jedem Neustart und Ausschalten geordneter Stopp. Dienst: bei SIGTERM MOTION_STOP_PLANNED senden und das Lebenszeichen weiter geben, bis die PMU LOCKED meldet, höchstens arms_park_max_ms; die systemd-Einheiten so ordnen, dass Gelenksteuerung und Dienst erst danach enden (Frist über 15 s). Lebenszyklusverwalter: für „Pflichtprüfung ausgefallen, Arme noch steuerbar“ zuerst /pmu/motion_stop_planned rufen und FAULT erst nach LOCKED oder Ablauf der Frist melden. Bis dahin in die Anleitung: Neustarts, Updates und Dienststopps nur mit abgelegten Armen.",
+   "auswirkung": "Bei jedem Neustart mit erhobenen Armen fallen sie ohne Anlass, in Entwicklung und Betrieb viel häufiger als bei den Notfällen, für die E4a das Restrisiko annimmt.",
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E4a",
+    "contracts/ros/pmu-linux.md, Zeile „Linux reboots“",
+    "contracts/ros/lifecycle-manager.md, Tabellen „Checks“ und „States“"
+   ],
+   "klaerung": "Vorlagen in deployment/systemd ansehen: Steht dort ein ExecStop, der die Arme ablegen lässt, entfällt Fall (b) für den Dienststopp."
+  },
+  {
+   "id": "U04-05",
+   "bereich": "B08",
+   "pruefpunkt": "B08.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Ruhestromprüfung FW-52, laut Unterlagen der einzige Schutz gegen schleichende Leitungsfehler, hält nur bis zur nächsten Quittung: Software darf selbst quittieren und freigeben, ohne Zähler und Sperrzeit; im Versuch floss der Fehlerstrom 86 % der Zeit",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J5",
+     "J7",
+     "J8",
+     "U10.19",
+     "U10.20",
+     "U10.5"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "MOTION_IMON_ADC",
+     "ESP_MOTION_RESET",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "contracts/ros/pmu-linux.md, „Local Interface“ und /pmu/fault_acknowledge; contracts/hardware/pmu-events.yaml, 0x0203; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-52 und FW-62; firmware/pmu-esp32/components/pmu_core/src/app.c"
+   },
+   "beschreibung": "E3 verzichtet auf Sicherungen in den Abgängen und verlässt sich bei schleichenden Fehlern unter 50 A allein auf FW-52. Das Ereignis IDLE_CURRENT verlangt eine Quittung. Der Vertrag gibt FAULT_ACKNOWLEDGE aber ausdrücklich auch der Robotersoftware frei, und keine Unterlage verlangt dafür eine Person oder eine Prüfung der Leitung. Nach der Quittung nimmt die PMU die nächste Freigabe sofort an, beliebig oft. Dasselbe gilt für I_STOP, LATCH_CLEARED, RAMP_TIMEOUT und die Fehlermeldungen von U2 und Chopper; DIP_STOP und HEARTBEAT_LOST brauchen gar keine Quittung. Die gesperrten Regeln MOT-001 (FW-62: nur nach bewusster Anforderung, nie in einer Schleife) und SW-003 (kein Wiederanlauf nach Fehler) gelten damit nur innerhalb der PMU; ob eine Anforderung bewusst ist, kann sie nicht erkennen, und der Vertrag verlangt es von der Robotersoftware nicht. B06-01 und B08-03 nennen die Wiederholung nur für Kurzschluss und Not-Halt. Außerdem wirkt FW-52 nur, solange Linux MOTION_IDLE setzt; bleibt das Kennzeichen aus, ist die Prüfung ohne Meldung tot.",
+   "nachweis": "rechnungen/U04_fw_szenarien.txt, S09: 25 A Fehlerstrom im Stillstand, Software quittiert und gibt frei: 260 Freigaben in 10 min, Strom 517 s lang. S22: nach Spannungseinbruch 261 Freigaben in 60 s. rechnungen/U04_fw_szenarien2.txt, S44: MOTION_IDLE nie gesetzt, 1 h mit 25 A ohne Ereignis. rechnungen/U04_zahlen.txt, Z15 (30 °C, Belastbarkeit nach E3): Die Lift-Leitung 1,0 mm² erwärmt sich bei einmaligem Ansprechen um 2 K, bei Wiederholung auf 70 °C nach 51 s, 105 °C nach 108 s und 160 °C nach 247 s. An der Fehlerstelle selbst fallen bis 950 W an, in 10 min 491 kJ statt 1,9 kJ bei einmaligem Abschalten.",
+   "empfehlung": "Firmware: Ereignisse mit Quittung zählen; nach dem zweiten gleichen Ereignis in 10 min nur noch nach Quittung über die Service-Seite (angemeldete Person) oder nach Aus- und Einschalten freigeben. FAULT_ACKNOWLEDGE über die lokale Schnittstelle für IDLE_CURRENT, I_STOP und RAMP_TIMEOUT ablehnen oder die Quelle im Befehl mitschicken und in der PMU prüfen. Mindestabstand zwischen zwei Freigaben, zum Beispiel 5 s. Warnung, wenn die Antriebe 10 min freigegeben sind und MOTION_IDLE nie kam. Im Vertrag festhalten: Quittieren ist die Handlung einer Person, die die Ursache geprüft hat.",
+   "auswirkung": "Ein üblicher Wiederanlauf in der Robotersoftware (quittieren, freigeben, weiter) macht aus der einzigen Schutzabschaltung einen dauernden Heizstrom in einer Scheuerstelle; Brandgefahr ohne weiteren Fehler.",
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E3",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-52: „diese Prüfung ist der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A“",
+    "requirements.yaml, SW-003 (LOCKED)"
+   ]
+  },
+  {
+   "id": "U04-06",
+   "bereich": "B20",
+   "pruefpunkt": "B20.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Kalibrierwerte umgehen die festen Grenzen der Schutzwerte: Innerhalb der erlaubten Bereiche werden Schalterprüfung, Ladesperre und Ruhestromprüfung blind, und die Übertemperatur-Abschaltung kommt bei 108 statt 81 °C; die Service-Seite fragt dabei nicht nach",
+   "ort": {
+    "refdes": [
+     "U10.6",
+     "U10.5",
+     "U10.12",
+     "TH20",
+     "TH21"
+    ],
+    "netze": [
+     "MOTION_BUS_ADC",
+     "MOTION_IMON_ADC",
+     "HALL_ADC",
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0506, 0x0507 und 0x0601 bis 0x0608; src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeile 291"
+   },
+   "beschreibung": "FW-03 hält jeden Schutzwert in festem Abstand zur Hardware-Grenze (hw-Vermerk). Dieselben Messwerte laufen aber vorher durch Werte der Klasse „kalibrierung“. Für diese gibt es keinen hw-Vermerk, ihre Bereiche reichen teils weit über die möglichen Toleranzen hinaus (IMON 8 bis 13 statt rund 10,5 mV/A, Hall 50 bis 400 statt 132 mV/A, NTC-B 3000 bis 4500 statt 3380 K), die Service-Seite fragt nur bei der Klasse „schutz“ nach, und protection_change_motion_off gilt nicht für sie. Bekannt waren Einzelfälle: der gemeinsame B-Wert für J15 (B20-10), der Quellwiderstand (B06-07) und das Zurücksetzen der Abgleiche (S05-02). U06-01 hat denselben Weg in derselben Runde unabhängig und ausführlicher untersucht (auch Überspannungsstopp, Abgleichbefehl und Zufallssätze); beide Einträge sind zusammenzuführen.",
+   "nachweis": "rechnungen/U04_fw_szenarien2.txt, unveränderte Firmware, Werte an der erlaubten Grenze: S41 (Motion-Bus 0,95 und −1000 mV): Ein durchlegierter Q7 bleibt nach dem Not-Halt bei 33,5 und 38 V Akkuspannung unerkannt; mit Startwerten meldet ihn die PMU; über rund 40 V scheitert schon die Freigabe. S42 (Hall-Nullpunkt 1800 mV, 400 mV/A): 2,0 A Ladestrom liest sie als 0,28 A, erkennt kein Laden und gibt die Antriebe frei. S43 (IMON 13 mV/A, +200 mV): Die Ruhestromgrenze von 12 A wirkt erst ab 35 A. S35 (NTC-B 4500 K, R25 9000 Ω): Stopp bei wirklich 93 statt 71 °C, Herunterfahren bei 108 statt 81 °C; der hw-Vermerk zu t_shutdown_dc lässt am Fühler höchstens 86 °C zu.",
+   "empfehlung": "Die Klasse „kalibrierung“ wie „schutz“ behandeln: Rückfrage, hw-Vermerk, Sperre bei laufenden Antrieben. Bereiche auf die wirklichen Toleranzen begrenzen und J15 eigene NTC-Werte geben; Zahlen und Gegenrechnung stehen in U06-01. Wo der ADC-Fehler einen weiten Bereich erzwingt, den Abgleich an einer zweiten Messung prüfen (Busse gegen INA228, Motion-Strom bei gesperrtem Schalter gegen null).",
+   "auswirkung": "Ein Tippfehler oder ein gut gemeinter Abgleich nimmt eine Schutzfunktion weg, ohne dass Bereichsprüfung, Regel oder Rückfrage ihn aufhält; gemeldet wird nichts.",
+   "quellen": [
+    "contracts/hardware/pmu-parameters.yaml, Klassen und hw-Vermerke",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-03"
+   ]
+  },
+  {
+   "id": "U04-07",
+   "bereich": "B20",
+   "pruefpunkt": "B20.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Der Ladezustand springt unter Last fälschlich auf 95 %: Die Firmware setzt den Vollpunkt aus der errechneten Ruhespannung, mit neuem Akku schon bei wirklich 78 bis 87 %; die Rückfahrschwelle von 20 % spricht dann erst bei 12 oder 7 % oder gar nicht an",
+   "ort": {
+    "refdes": [
+     "U11",
+     "U10"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/battery.c (full_cond); contracts/hardware/pmu-battery.md, „State of Charge“; pmu-parameters.yaml, 0x0109, 0x010A und 0x010C"
+   },
+   "beschreibung": "Der Vollpunkt gilt, wenn 10 s lang nicht geladen wird und die Spannung ohne Lasteinbruch mindestens 40,8 V beträgt. Eine Bedingung für den Laststrom fehlt. Die Ruhespannung wird als Akkuspannung plus Strom mal source_resistance_mohm gerechnet (Startwert 80 mΩ). Hat der neue Akku mit Leitung nur 56 mΩ, liegt sie bei 25 A um 0,6 V und bei 45 A um 1,1 V zu hoch. Jeder Laststoß über 10 s setzt den Zähler dann wieder auf 95 %, bis der Akku deutlich leerer ist. Danach zeigt die PMU dauernd zu viel an, und ein Einlernlauf misst zu wenig Kapazität. B11-08 behandelt nur den Nullpunktfehler des Ladestroms, U05-01 den mit dem Alter steigenden Widerstand, der hier in die sichere Richtung wirkt.",
+   "nachweis": "Unveränderte Firmware, rechnungen/U04_fw_szenarien2.txt. S49: Vollpunkt schon ab 40,60 V (10 A), 40,20 V (25 A) und 39,75 V (45 A) wirklicher Ruhespannung. S50: Fahrbetrieb aus 60 s mit 4 A und 12 s Laststoß, Akku 17,5 Ah, Kapazität eingetragen: Mit Stößen von 10/25/40 A wird der Vollpunkt 4-, 9- und 10-mal gesetzt, zuletzt bei wirklich 87/82/78 %; SOC_DOCK (20 %) kommt bei wirklich 12 und 7 %, mit 40-A-Stößen bis 3 % Rest gar nicht; Spannungsstufe 2 (33,0 V) kommt bei 4 %. Annahmen: 56 mΩ und typische Ruhekennlinie wie in rechnungen/U05_akku.py.",
+   "empfehlung": "Firmware und Vertrag: Vollpunkt nur bei einem Akkustrom unter rund 3 A und frühestens 60 s nach der letzten höheren Last setzen; Host-Test mit abweichendem Quellwiderstand ergänzen. Den Quellwiderstand am echten Akku vor dem Einlernlauf messen und eintragen; bis dahin gelten für die Rückfahrt nur die Spannungsstufen.",
+   "auswirkung": "Die nach E11 vorgesehene Rückfahrt bei 20 % verliert ihre Reserve; der Roboter kommt erst mit der Spannungsstufe 2 oder gar nicht zur Station und erreicht den Bereich, in dem Lastspitzen die Arme fallen lassen (B06-02).",
+   "quellen": [
+    "contracts/hardware/pmu-battery.md, „Full point“",
+    "requirements.yaml, return_to_dock_state_of_charge_below_percent: 20",
+    "rechnungen/U05_akku.py (Kennlinie, 56 mΩ)"
+   ],
+   "klaerung": "Am neuen Akku mit Leitung den Innenwiderstand messen (Spannungssprung bei 10 und 25 A) und die Ruhespannung bei 80, 90 und 95 % Ladung bestimmen."
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "N28-01",
+  "B06-02",
+  "B20-02",
+  "T05-02",
+  "T05-04",
+  "B20-13",
+  "S02-09",
+  "N24-01",
+  "B08-03",
+  "B07-06",
+  "B20-06",
+  "B08-02",
+  "S05-02",
+  "B10-04",
+  "N28-04",
+  "F07-11",
+  "B06X-01",
+  "N28-03",
+  "B11-06",
+  "B20X-03",
+  "B12-09",
+  "B20-08",
+  "B20-05",
+  "F01-02",
+  "T04-02",
+  "T07-01",
+  "S01-02",
+  "N38-01",
+  "B11-12",
+  "B20X-05",
+  "B20-01",
+  "B10-03",
+  "S02-08",
+  "B20-10",
+  "F07-05",
+  "S01-03",
+  "U06-01"
+ ],
+ "annahmen": [
+  "Arm 3 bis 5 kg (davon Antriebe 4 × RS02 und 2 × RS00 = 2,14 kg), Schwerpunkt in halber Länge von 0,5 bis 0,7 m.",
+  "Ablegen der Arme dauert 8 s; Linux meldet ARMS_PARKED richtig.",
+  "Kapazität am Motion-Bus 4,33 mF (3921 µF gemessen nach E2a und 404 bis 416 µF Lift-Wandler), Ruheaufnahme der Gelenke 10 W.",
+  "Quelle mit Leitung 80 mΩ, im Alltag 60 bis 180 mΩ; neuer Akku 56 mΩ wie in U05.",
+  "Kabelinduktivität 0,5 bis 2 µH; Körperdiode 0,6 bis 0,75 V.",
+  "Leitungserwärmung mit der Belastbarkeit aus E3 (1,0 mm² 13 A, 1,5 mm² 17 A), 30 °C Umgebung, PVC-Isolierung 0,7 mm.",
+  "Der Roboter zieht beim Laden 25 bis 65 W (E10); übliche Ladegeräte erkennen das Ende am kleinen Strom.",
+  "Robotersoftware mit üblichem Wiederanlauf: quittieren und freigeben, sobald die PMU es annimmt (S09, S22).",
+  "Umgebung 0 bis 40 °C, trockener Haushalt, Bedienung auch durch Personen ohne Einweisung."
+ ],
+ "dateien": [
+  "rechnungen/U04_stpa.csv",
+  "rechnungen/U04_zuordnung.csv",
+  "rechnungen/U04_kombinationen.csv",
+  "rechnungen/U04_pruefliste.csv",
+  "rechnungen/U04_fw_szenarien.c",
+  "rechnungen/U04_fw_szenarien.txt",
+  "rechnungen/U04_fw_szenarien2.c",
+  "rechnungen/U04_fw_szenarien2.txt",
+  "rechnungen/U04_fw_bauen.sh",
+  "rechnungen/U04_zahlen.py",
+  "rechnungen/U04_zahlen.txt",
+  "rechnungen/U04_stpa_daten.py",
+  "rechnungen/U04_leitwort_daten.py",
+  "rechnungen/U04_bedienung_daten.py",
+  "rechnungen/U04_tabellen.py",
+  "rechnungen/U04_bekannt.py",
+  "rechnungen/U04_bekannt.json",
+  "rechnungen/U04_zuordnung.py",
+  "rechnungen/U04_zuordnung.txt",
+  "rechnungen/U04_kombinationen.py",
+  "rechnungen/U04_lebenszeichen.py",
+  "rechnungen/U04_lebenszeichen.txt",
+  "rechnungen/U04_netz.py",
+  "rechnungen/U04_suche.py",
+  "notizen/U04.md",
+  "notizen/U04/U04_stpa_eigene_fassung_vor_abgleich.csv"
+ ],
+ "bemerkung": "Die sieben Befunde sind das, was nach dem Abgleich übrig blieb; alle 120 Tabellenzeilen mit einer Lücke sind einem Befund zugeordnet. Von 403 zugeordneten Befunden beschreiben 225 Zustände, die im Betrieb niemand bemerkt; 144 davon können zu Verletzung oder Brand beitragen, und jeder von ihnen steht in mindestens einem Paar. Kombinationen (rechnungen/U04_kombinationen.csv, geordnet nach Dauer der Unbemerktheit): 22 von 51 Paaren bleiben unbegrenzt unbemerkt, an der Spitze der überbrückte Not-Halt, der unerkannt leitende Motion-Schalter und der Schluss Plus gegen Plus im Kabelbaum. 34 Paare lassen sich mit 13 Handgriffen aufdecken, zwölf davon dauern zusammen rund eine Stunde, der dreizehnte ist eine Werkstattmessung (rechnungen/U04_pruefliste.csv mit Sollwerten und Abständen); 17 Paare brauchen eine Änderung an Entwurf, Programm oder Vertrag. U04-06 und U06-01 beschreiben denselben Weg und sind zusammenzuführen. S02-08 empfiehlt idle_poweroff_min über null; das wirkt nur zusammen mit U04-02. Die Empfehlungen aus S02-09, N24-01 und U04-01 zum Tastendruck widersprechen sich teilweise und brauchen eine gemeinsame Entscheidung.",
+ "bekannte_widersprochen": [],
+ "unauffaellig": [
+  "Start: Taster beim Anstecken gedrückt ergibt keinen Start; Selbsthaltung mit mehr als 3 s Reserve gegen das Startfenster (Kette 0,4 bis 1,5 s gegen 4,80 bis 5,27 s).",
+  "Not-Halt-Kette in Hardware: Gate zu 0,10/0,13/0,19 ms nach dem Öffnen von J22 (Z1); Schleife offen, Kabel ab oder Masseschluss führen immer zum Halt.",
+  "Reihenfolge bei Überlast: Motion-Gate nach 0,12 bis 0,23 s, Hauptschalter erst nach 0,33 bis 0,77 s.",
+  "Quittung bei noch bestehender Ursache wird abgelehnt; Freigabe bei jedem der 15 Sperrgründe abgelehnt (Ausnahme beim Start: S01-01); kein Ablauf S01 bis S50 öffnet das Gate ohne Freigabebefehl.",
+  "Ende des Ladens gibt die Antriebe nicht frei; Losfahren braucht einen neuen Befehl (FW-92 erfüllt).",
+  "Parameterregeln weisen vertauschte Schwellen ab; ein nicht gespeicherter Wert ist nach dem Ausschalten wieder weg.",
+  "Bankfühler J14 vollständig offen oder kurz: Chopper gesperrt und Gate zu, also sichere Richtung.",
+  "Abgebrochenes oder unbestätigtes Update: Antriebe bleiben gesperrt, altes Programm kehrt nach 120 s zurück.",
+  "Lebenszeichen neben der Service-Seite: Abstand höchstens 288 ms beim Abruf von 8000 Verlaufseinträgen, der größten Auswahl der Seite, und 355 ms bei vier Abrufen zugleich (stark belasteter Prüfrechner, Grenze 500 ms); nur ein Abruf aller 32 768 Einträge an der Seite vorbei erreicht 546 ms (U04_lebenszeichen.txt). Mit der erlaubten Untergrenze von 200 ms würde schon ein Abruf die Antriebe stoppen (siehe U06-03).",
+  "Lift und Fahrantrieb ohne Strom: selbsthemmende Trapezspindel und 10:1-Untersetzung mit geprüfter Selbsthemmung laut Entscheidung 2026-09-10; Wegrollen in der Ebene nicht zu erwarten.",
+  "Heiße Bremsbank: CHOPPER_MECHANICS.md verlangt die Abschirmung der heißen Flächen; die Abdeckung selbst ist noch nicht ausgewählt.",
+  "Schieben des ausgeschalteten Roboters: Der Chopper versorgt sich ab rund 11 V aus dem Bus und hält 43 V, sofern die Bank angeschlossen ist."
+ ],
+ "nicht_geprueft": [
+  "Masse, Schwerpunkt und Reibung der Arme: in keiner Unterlage; Fallenergie nur mit angenommenen 3 bis 5 kg gerechnet.",
+  "Robotersoftware: Quelltext von Lebenszyklusverwalter, pmu_bridge, Gelenk- und Fahrsteuerung lag nicht vor; ob sie selbsttätig quittiert, freigibt oder beim Ablegen auf Widerstand reagiert, ist offen.",
+  "systemd-Vorlagen in deployment/systemd: nicht im Paket; mögliche ExecStop-Schritte deshalb unbekannt.",
+  "BMS: Grenzen je Zelle, Temperaturfühler, Verhalten am Ladeanschluss und ob es nach einer Überstromabschaltung bei der bleibenden Last der Platine (rund 0,4 mA) wieder freigibt.",
+  "Ladestation, mitgeliefertes Ladegerät (Abschaltstrom), Not-Halt-Gerät mit Einbauort, Abdeckungen: noch nicht ausgewählt oder ohne Unterlage.",
+  "main/ der Firmware (board.c, can.c, storage.c) lief in den Abläufen nicht mit; Flash-Sperren und Neustarts sind nur aus dem Quelltext und den Befunden B07-02 und B20-08 übernommen.",
+  "Löschzeit des Flash im Modul (45 bis 400 ms angenommen) und Eingangskapazität von PC- und Lift-Wandler.",
+  "Häufigkeit und Wahrscheinlichkeit der Fehler wurden nicht berechnet; die Dauer der Unbemerktheit ist in fünf Klassen geschätzt.",
+  "Keine Messung und kein Versuch an Hardware; Bedienung, Reinigung und Transport nur gedanklich durchgespielt."
+ ],
+ "fragen": [
+  {
+   "frage": "Was sollen ein zweiter kurzer Druck und das Festhalten des Tasters während des Ablegens bewirken: sofort anhalten (Arme fallen) oder weiter ablegen?",
+   "annahme": "Bis zur Entscheidung gilt nur der Not-Halt als Anhalten; der Taster ist kein Notbedienteil."
+  },
+  {
+   "frage": "Darf die Robotersoftware Ereignisse mit Quittung selbst quittieren, oder ist das immer eine Handlung einer Person?",
+   "annahme": "Eine Quittung ist als Handlung einer Person gemeint; der Vertrag erlaubt es heute aber jeder Software."
+  }
+ ]
+}

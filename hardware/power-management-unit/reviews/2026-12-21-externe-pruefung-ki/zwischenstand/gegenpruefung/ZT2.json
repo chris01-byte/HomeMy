@@ -1,0 +1,149 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZT2",
+ "runde": "3",
+ "urteile": [
+  {
+   "befund": "T04-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Lücke besteht, und ihre Zahlen stimmen. Mein eigenes elektrothermisches Modell der Rampe kommt für zwei MOSFETs auf wenige Kelvin zum selben Ergebnis; trägt ein MOSFET alles, liegt es ab 0,2 Ohm bis 40 K höher, also ungünstiger. Der Grund ist einfach: „Strom über der Schwelle, solange der Bus unter 3 V liegt“ ist nicht mehr erfüllbar, sobald der Fehlerwiderstand größer ist als rund 3 V geteilt durch den Schwellenstrom. Kein anderes Bauteil fängt den Fall ab: Die Kurzschlussabschaltung greift erst bei rund 100 A, das Überstromzeitglied braucht 0,11 bis 0,21 s, und die Firmware prüft in der Rampe nur Latch, Busspannung und Frist (motion.c Z. 119 bis 132). Eintritt: ein Einzelfehler, nämlich ein Teilkurzschluss von etwa 0,2 bis 0,5 Ohm in einem Antriebsabgang bei einer Freigabe. M nach 6.2, weil ein Fehlerfall nicht abgedeckt und durch Firmware lösbar ist; der eigentliche Mangel bleibt B05-01 (H). Betrifft nur die Firmware-Abhilfe zu B05-01, nicht die Platine selbst. Vor der Bestellung muss entschieden sein, ob B05-01 allein durch Firmware oder zusätzlich durch einen größeren MOSFET gelöst wird; die Regel selbst lässt sich danach schreiben.",
+   "eigener_nachweis": "rechnungen/ZT2_rampe.txt (Fig. 5 und 10 des PSMN1R4-100ASE selbst digitalisiert; SLUSEE5E S. 8 bis 10; Netzliste: R34 180 kOhm, C400 47 nF, Filter 0,77 ms für IMON und 0,88 ms für den Motion-Bus; 42 V, 4,34 mF). Höchste Sperrschichttemperatur für zwei MOSFETs mit 0,2 V Schwellenunterschied / einen MOSFET, zulässig 175 °C: heute bei 60 °C Fahne 198/310 °C bei 0,2 Ohm, 142/204 °C bei 0,4 Ohm, 129/180 °C bei 0,5 Ohm. Mit 15 A ohne Busbedingung und 0,2 ms Takt höchstens 102/124 °C, bei 97 °C Fahne 138/163 °C; mit 0,5 ms 146/171 °C, mit 1 ms 154/181 °C. Grenze der Busbedingung (ZT2_rampe_grenze.txt): Der Abbruch kommt mit 15 A und 1 ms nur bis 0,21 Ohm, mit 10 A und 0,2 ms nur bis 0,44 Ohm; zeigt der ADC 1 A zu wenig, bis 0,18 und 0,38 Ohm. Normaler Hochlauf: 4,4 A ohne Last, 9,3 A mit 5 A Last, 10,2 A bei 5,2 mF, 13,1 A mit 8 A Last.",
+   "berichtigung": "DOPPELT ZU S06-04: Schon die Gegenprüfung dazu (ZP2) stellt fest, dass die Busbedingung entfallen muss, weil der Abbruch sonst ab rund 0,15 bis 0,25 Ohm nie kommt; der Mangel selbst ist B05-01/B06-01. Neu sind hier die Schwelle von 15 A, die gerechneten Abtastzeiten und der Hinweis, dass 10 A ohne Busbedingung schon den normalen Hochlauf mit 5 A Last treffen (9,3 bis 10,2 A, dazu rund 1 A Messfehler). Die Grenzen 0,2 und 0,4 Ohm gelten für genaue Messung; ohne Nullabgleich (bis 4,8 A zu wenig) sind es 0,15 und 0,25 Ohm. EMPFEHLUNG: wirkt. Brauchbar sind 12 bis 17 A bei 0,2 ms Takt und 12 bis 15 A bei 0,5 ms (ZT2_rampe_fenster.txt, ein MOSFET, 97 °C Fahne, ADC 1 A zu klein). Der 1-ms-Takt reicht nicht (183 °C), und ohne Nullabgleich reichen auch 0,2 ms nicht (181 °C). Abgeschaltet wird bei 16 bis 27 A (mit R34 39 kOhm bis 29 A), also noch unter den 30 A, ab denen T04-01 negative Spannungen am Akkueingang erwartet. Mit R34 39 kOhm und C400 220 nF (L02-01, B05X-05) muss der Takt 0,2 ms betragen (167 °C, bei 0,5 ms 179 °C). Eine auf 60 A verkleinerte Kurzschlussschwelle ersetzt den Abbruch nicht: Bei 0,2 Ohm und 60 °C Fahne bleiben 174/264 °C (ZT2_rampe_scp.txt). Vor dem Festlegen den Hochlaufstrom mit Antrieben und Lift-Wandler messen."
+  },
+  {
+   "befund": "T05-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Programm und eigener Versuch zeigen genau das beschriebene Verhalten. pmu_mo_enable() löscht post_check in Zeile 45, und lock() setzt es nur, wenn das Gate offen war (Zeilen 17 bis 24). Ein Stopp in der Phase CHECK hinterlässt deshalb den Zustand LOCKED ohne laufende Prüfung, und dort geschieht nichts mehr (Zeilen 91 und 92). Der Linux-Dienst wertet das ebenfalls nicht aus; die Service-Seite zeigt die Spannung des Motion-Busses nur als Zahl. Eintritt: ein Einzelfehler (Q7 oder Q8 durchlegiert); danach genügt normale Bedienung, nämlich eine Freigabe innerhalb von 5 s nach dem Stopp und ein weiterer Stopp innerhalb von 5 s danach. Das ist kein zweiter Fehler, und die Prüfung nach E4b ist die einzige Erkennung des ersten. M nach 6.2: Fehlerfall nicht abgedeckt, durch Firmware lösbar; mit gesundem Schalter wirken alle Stopppfade. Betrifft nur die Firmware. Vor der Bestellung muss nichts entschieden sein, vor dem ersten Versuch mit Antrieben muss es behoben sein.",
+   "eigener_nachweis": "rechnungen/ZT2_firmware.c mit unverändertem Kern (Kopie mit diff geprüft), Ausgabe ZT2_firmware_t05.txt, Akku 40 V, Kanal 2 mOhm: ohne Freigabe Defekt nach 5,0 s, Hauptschalter aus nach 7,0 s. Not-Halt, nach 1 s entriegelt, 0,5 s später Freigabe (angenommen, Zustand CHECKING), 1,5 s später wieder Not-Halt: 1 h danach LOCKED, 39,1 V am Motion-Bus, LED READY, kein Ereignis 0x0408, Hauptschalter ein. Ebenso mit MOTION_STOP_NOW, mit MOTION_STOP_PLANNED und mit zwei Aussetzern des Lebenszeichens von je 0,7 s. PMU_RESTART wird 1 s nach dem Stopp angenommen, während die Prüfung läuft (app.c Z. 128 bis 131). Erst eine ungestörte neue Freigabe findet den Defekt nach 5,0 s.",
+   "berichtigung": "TEILWEISE DOPPELT ZU B08X-01 (ebenso B20X-01, B05X-02): gleiche Ursache, im gesperrten Zustand prüft nichts dauernd. Neu ist, dass die Prüfung auch nach einem Stopp aus dem Betrieb verloren geht. Zwei Angaben sind zu berichtigen. (1) Die Anteile 60/22/5/1 % gelten, wenn jede der vier Handlungsarten für sich alle 2/5/10/20 s vorkommt, also insgesamt alle 0,5 bis 5 s eine Handlung. Bei einer Handlung alle 2, 5 oder 10 s sind es in meinem Lauf 7, 1 und unter 1 % (ZT2_firmware_zufall.txt). Als Häufigkeit im Betrieb taugt keine der beiden Reihen. (2) Die dauernde Prüfung aus B20X-01 deckt den Fall auch dann ab, wenn eine Freigabe sie neu startet; die Meldung kommt dann 5 s nach dem letzten Stopp (bei mir 8,0 statt 5,0 s nach dem ersten). EMPFEHLUNG: wirkt. In fünf geänderten Kopien des Kerns ging in je 2000 Zufallsfolgen keine Prüfung mehr verloren (ZT2_firmware_zufall_abhilfe.txt, ZT2_firmware_t05_abhilfe.txt). Besser als die Ablehnung ist es, MOTION_ENABLE anzunehmen und die Prüfung weiterlaufen zu lassen: Sonst weist die PMU ohne angeschlossene Antriebe jede Freigabe 1,6 s lang ab, mit den Werten aus N22-01 4 s lang (ZT2_firmware_dauer.txt). PMU_RESTART muss eigens abgelehnt werden; Zeile 45 zu streichen genügt dafür nicht. Das Kriterium selbst ist ebenfalls zu wechseln, siehe N34-01."
+  },
+  {
+   "befund": "N22-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste, Kennlinie und Programm führen unabhängig zum selben Ergebnis. Liegt das Gate von Q7 über einen Schluss am Drain, arbeitet Q7 als Diode mit VDS = VGS, denn PD zieht nur die Sammelleitung hinter R7 herunter. Zusammen mit den Körperdioden von Q9/Q10 fehlen dem Motion-Bus dann fast unabhängig vom Strom 3 bis 6 V, und genau das wertet switch_open() (motion.c Z. 61 bis 65) als offenen Schalter. Das gilt auch im Stillstand: Allein die zwölf Gelenke dürfen laut Handbuch zusammen 0,22 A Bereitschaftsstrom ziehen, dazu kommen Fahrantrieb und Lift-Wandler. Eintritt: ein Einzelfehler am MOSFET, naheliegend nach einer Überlastung (B05-01, F02-01); danach bleibt er unbemerkt. M nach 6.2: Fehlerfall nicht abgedeckt, durch Parameter und Firmware lösbar. Betrifft die Firmware und ihre Startwerte, nicht die Platine; das geht auch nach der Bestellung, muss aber vor dem ersten Versuch mit Antrieben erledigt sein.",
+   "eigener_nachweis": "rechnungen/ZT2_gd_schluss.txt (Fig. 10 und 16 selbst digitalisiert; PSMN1R4-100ASE S. 6: VGS(th) 2,0/2,64/3,6 V; R7 10 Ohm; R(PD) 0,69 Ohm, SLUSEE5E S. 8). Abfall bei 25 °C für kleinste/typische/größte Schwellenspannung: 0,3 A 2,95/3,49/3,76 V; 0,5 A 3,08/3,70/4,61 V; 10 A 3,88/4,51/5,47 V; 50 A 5,13/5,77/6,73 V; R7 nimmt dabei 0,75 bis 2,2 W auf. Das trifft die Werte des Befunds auf 0,15 V. Unveränderter Kern (ZT2_firmware_n22.txt): mit 0,3, 0,47, 2, 10 und 25 A 10 min nach dem Not-Halt LOCKED, LED READY, Hauptschalter ein, 36,5 bis 33,0 V am Bus, kein Ereignis 0x0408; mit 0,1 A und heilem R7 Meldung nach 5,0 s, mit durchgebranntem R7 auch dort keine. Neue Freigabe: angenommen, nach 0,5 s RAMP_TIMEOUT bei 36,3 V. Bereitschaftsstrom: RobStride RS00, PDF-S. 11, und RS02, PDF-S. 12, je höchstens 18 mA.",
+   "berichtigung": "TEILWEISE DOPPELT ZU F02-02: gleiche Ursache, das Kriterium „3 V unter dem Akku“ in switch_open(). Neu ist ein Defekt, dessen Abfall kaum vom Strom abhängt und der deshalb auch im Stillstand durchrutscht. Zum Titel: „schon ab rund 0,3 A“ gilt für typische und hohe Schwellenspannung. Mit der kleinsten (2,0 V) sind es 0,35 A bei 25 °C, 0,95 A bei 60 °C und 2,6 A bei 100 °C; ist R7 durchgebrannt, genügen typisch wenige Milliampere. EMPFEHLUNG: wirkt mit Änderung. Mit 8 V und 10 s erkennt der unveränderte Kern alle gerechneten Gate-Drain-Schlüsse nach 10 s, ohne Fehlalarm bei üblicher Grundlast (ZT2_firmware_n22_abhilfe.txt). Zu beachten: (1) Zuerst die Zeit, dann die Schwelle ändern; mit 8 V und noch 5 s meldet ein gesunder Bus ohne Last (5,2 mF, 6 mA) einen Defekt und die PMU schaltet ab (ZT2_firmware_reihenfolge.txt). (2) Ein satter Schluss wird damit erst nach 12 statt 7 s abgeschaltet; das widerspricht B08-04 und B05-04. (3) Teilschlüsse mit mehr als 8 V Abfall bleiben verborgen, zum Beispiel 0,5 Ohm bei 15 A. (4) Der vorgeschlagene Inbetriebnahmetest braucht einen Auslöser: Nur im gesperrten Zustand meldet der Kern nichts, erst mit MOTION_ENABLE (ZT2_firmware_dauer.txt). Für die nächste Firmware ist das Kriterium aus N34-01 besser."
+  },
+  {
+   "befund": "N22-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Ablauf ist schlüssig und hängt nur an einer Annahme über das Innere von U2. Mein eigener Kupfergraph trennt beim Entfernen der beiden Vias genau die genannten Anschlüsse, und mein ngspice-Modell öffnet das Gate bei INP = low ohne Freigabe. Rückwärts geprüft: Ein anderer Rückweg für den Ladestrom müsste in der Netzliste als Verbindung vom abgetrennten Knoten nach Masse oder Source zu sehen sein; dort hängen nur D415 und über den PD-Ausgang die Gate-Leitung. Blockbild und Text (SLUSEE5E S. 16 bis 18) zeigen die 100 µA als Strom aus VS nach BST ohne Rückweg im Baustein, sind aber vereinfacht; deshalb wahrscheinlich und nicht sicher. Eintritt: ein Einzelfehler (offenes Via, gerissene Bahn oder Lötstelle). Danach wirkt nur noch der Hauptschalter, und die Firmware meldet ein von Anfang an leitendes Gate nicht (B05X-02). M nach 6.2: Einzelfehler nicht abgedeckt, durch Messung und Draht beherrschbar; mit heiler Verbindung arbeitet die Stufe zuverlässig. Betrifft die Platine. Die Layoutlösung muss vor der Bestellung entschieden sein; Messung und Draht gehen auch danach.",
+   "eigener_nachweis": "rechnungen/ZT2_kupfer.txt (Graph aus der Platinendatei, jedes Via und jede Bahn einzeln entfernt): ohne Via (182,27|84,38) sind C9.2, C29.2, D415.2 und U2.13 getrennt; ohne Via (182,28|101,21) sind es C9.2/D415.2 und U2.13, C29.2 bleibt an der Fläche. rechnungen/ZT2_src_offen.txt (ngspice, INP low, Pumpe 100 µA): erstes Via: VGS über 3 V 3 ms nach Erreichen von 42 V, Motion-Bus über 30 V nach 0,020 s, Gate in der ersten Minute je nach Annahme zu BST-Kapazität und Ruhestrom 23 bis 60 s offen; zweites Via: Bus voll nach 0,15 s; heile Verbindung: 0 V. Toleranzen (ZT2_src_offen2.txt): Pumpe 80 µA und VGS(th) 3,6 V ergeben 0,026 s. Das Gate bleibt nur zu, wenn mehr als 90 bis 95 % des Pumpenstroms im Baustein zurückfließen. Sollwiderstand C9.2 gegen die Fläche 50 mOhm (In1 35 µm laut Lagenaufbau, ZT2_lage.txt).",
+   "berichtigung": "TEILWEISE DOPPELT ZU L02-01: Abgriff, Fehlerstelle und die Folge „Gate geht von selbst auf“ stehen schon dort, aber nur über den kleinen BST-Ruhestrom, dessen Weg offen ist. Neu ist der rund 25-mal größere Ladestrom, der die Folge davon unabhängig macht. Zahl: Die Grenze für den Rückfluss im Baustein liegt bei mir bei 90 bis 95 % statt rund 98 %, wenn der Ruhestrom nach Masse fließt. EMPFEHLUNG: wirkt. Mit dem Draht von C9.2 zur Fläche bleibt das Gate beim Riss am ersten Via ganz zu; am zweiten Via ist dann nur noch Pin 13 offen, und es gilt L02-01. R18.2 ist 29 mm entfernt, TP9 45 mm. Die Wartezeit von 10 s beim ersten Einschalten reicht, weil der Bus schon nach 0,02 bis 0,15 s steht. Die Bestückung aus L02-01 allein genügt nicht (Bus voll nach 0,09 bzw. 0,32 s). Wird das Layout wegen anderer Befunde ohnehin geöffnet, ist die eigene Fläche mit mindestens zwei Vias die richtige Lösung."
+  },
+  {
+   "befund": "N25-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Die Rechnung stimmt: R418 begrenzt den Strom eines teilweise leitenden C8, brennt aber erst weit über seiner Nennleistung durch. Bis rund 1,3 W in C8 bleibt der Zustand ohne Zeitgrenze und ohne Meldung. Der zweite Teil ist dagegen nicht belegt. TI schreibt, VS müsse für richtige Funktion über V(VS_PORR) bleiben (höchstens 3,2 V), und empfiehlt selbst rund 100 Ohm mit 0,1 bis 10 µF in dieser Leitung (SLUSEE5E S. 38 und 39). In Tab. 9-3 bezieht sich der Satz auf Störungen der Zuleitung; einen zulässigen Dauerunterschied zwischen VS und CS+ nennt TI nirgends. V(VS) = V(CS+) = V(CS−) ist eine Messbedingung, kein Grenzwert. Dass Überstrom- oder Kurzschlussabschaltung falsch arbeiten, ist also weder gezeigt noch ausgeschlossen. Es bleibt eine örtliche Erwärmung: Mehr als 4,4 W können in C8 nie entstehen, und dabei brennt R418 durch; an den ungeschützten Plätzen aus B03C-03 sind es Hunderte Watt. Eintritt: ein Einzelfehler am Kondensator, 35 mm vom nächsten Befestigungsloch; für den Verlust einer Schutzfunktion gibt es keinen Nachweis. Deshalb N statt M: eine Verbesserung der Bestückung. Betrifft nur die Bestückung; zweckmäßig wird der Kondensatortyp zusammen mit B03C-03 vor der Bestellung festgelegt, zwingend ist das nicht.",
+   "eigener_nachweis": "rechnungen/ZT2_c8.txt, 42 V, 0,8 mA Eigenverbrauch: 1,1 kOhm: 34,9 mA, VS 3,57 V unter dem Bus, 1,34 W in C8, 0,128 W in R418 (Nennwert 0,125 W); 4,1 kOhm: 1,08 V und 0,41 W; 375 Ohm: 8,9 V und 2,92 W, R418 6-fach überlastet; Höchstwert 4,41 W bei 100 Ohm. Netzliste: MOTION_VS nur an C8.1, R418.2 und U2.20. Lage: 35,1 mm zu H8, 8,6 mm zu U2. SLUSEE5E S. 8 (POR 2,65 bis 3,2 V), S. 8 bis 10 (Messbedingungen), S. 38 und 39 (VS muss über V(VS_PORR) bleiben, RVS 100 Ohm).",
+   "berichtigung": "TEILWEISE DOPPELT ZU B03C-03 und F04-01 (gleicher Vorgang an anderen Kondensatoren, dort mit 10 Ohm vor C242); neu ist nur, dass auch C8 nicht ganz frei davon ist. Schwere N statt M. „R418 schützt nicht“ ist zu scharf: Gegen Brandlast schützt er, gegen dauernde örtliche Erwärmung bis rund 1,3 W nicht. Den Satz zur Strommessung auf „nicht ausdrücklich zugesichert“ abschwächen und die Aussage von TI auf S. 38 nennen. EMPFEHLUNG: wirkt. Weiche Endkontaktierung passt zu B03C-03. Bei der Messung SYS_BUS_P gegen MOTION_VS sind 61 bis 70 mV zu erwarten, bei laufender Ladepumpe rund 90 mV; 0,2 V entsprechen einem Fehlerwiderstand von rund 35 kOhm, der Fehler wird also früh sichtbar."
+  },
+  {
+   "befund": "N23-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "verdacht",
+   "begruendung": "Der Auslöser ist richtig beschrieben: Liegen beide Eingänge des Vergleichers für den Fühlerbruch über dem Gleichtaktbereich, geht ein LM339B der neuen Fertigung auf low, und eine einzige Abtastung genügt der Firmware für eine Quittungspflicht. Die Dauer „für Sekunden“ stimmt aber nicht. U30 hat eine Unterspannungssperre, die den Regler unterhalb der Mindestspannung abschaltet (SBVS162B S. 8 Blockbild, S. 9 Abschnitt 7.3.4). Die 10-V-Schiene folgt dem Motion-Bus deshalb nicht bis 3 V hinab, sondern entlädt sich aus ihren eigenen Kondensatoren und durchläuft den kritischen Bereich in höchstens rund 4 ms. Selbst ohne Sperre wären es 0 bis rund 2 s, weil der Befund nur R332 als Last ansetzt und die 3 bis 4 mA der Chopper-Steuerung auslässt. Eintritt: im bestimmungsgemäßen Betrieb ohne Fehler, aber nur mit neuer Fertigung des LM339B, kühlem Fühler oder ungünstigen Toleranzen, und nur, wenn eine Abtastung in diese Millisekunden fällt. N bleibt richtig: eine seltene Fehlmeldung auf der sicheren Seite. Betrifft nur die Firmware; vor der Bestellung muss nichts entschieden werden.",
+   "eigener_nachweis": "rechnungen/ZT2_chopper_auslauf.txt, Zeit unter 1,5 V an CHOP_FAULT_N: mit Sperre 0 bis 3,7 ms, also 0 bis 37 % Trefferwahrscheinlichkeit der 10-ms-Abtastung, bei 20 °C und mittleren Werten 0 %; ohne Sperre mit mittleren Werten 0 s bei 20 °C und bis 0,48 s bei 0 °C, in der ungünstigsten Ecke bis 2,1 s. LM339B SLCS006Z S. 7 (Grenze VCC − 1,5 V bei 25 °C, VCC − 2,0 V über Temperatur, Fußnote 1); SNOAA35F S. 6, Tab. 3-1 (alte Fertigung high, neue low); VOS618A S. 4 Fig. 5 und S. 6 Fig. 13; U36 meldet unter 2,31 V Referenz nicht mehr „gut“ (0,405 V, R325/R326). Unveränderter Kern (ZT2_firmware_n23.txt): 10 ms low bei gesperrten Antrieben ergeben Ereignis 0x0404, MOTION_ENABLE wird mit Grund 3 abgelehnt und nach Quittung angenommen.",
+   "berichtigung": "Nicht doppelt. Im Titel „für Sekunden“ durch „für Millisekunden“ ersetzen. Die Zeiten 6 bis 29 s und der Beginn 52 bis 273 s nach dem Stopp gelten nur für R332 allein; mit dem wirklichen Verbrauch sind es rund 5 bis 25 s bis 3,4 V. Die erwartete Falschmeldung beim langsamen Hochfahren in T5 entfällt voraussichtlich: U30 startet erst oberhalb seiner Sperre, und U36 hält die Meldung danach noch 12 bis 28 ms zurück. Den Wert der Sperrschwelle nennt das Datenblatt nicht; läge sie unter rund 3,5 V, gälten die längeren Zeiten. Zu klären bleiben also diese Schwelle und die Fertigung des LM339B. EMPFEHLUNG: wirkt mit Änderung. In einer geänderten Kopie des Kerns entsteht kein Ereignis mehr, aber mit einer Nebenwirkung: Liegt CHOP_FAULT_N dauernd auf low, etwa durch den Schluss TP28–TP29 aus F07-07, nimmt die Firmware die Freigabe an und endet mit der irreführenden Meldung LATCH_CLEARED. Besser die Leitung unter 10 V erst werten, wenn sie 3 s ununterbrochen low ist: Dann entfallen die kurzen Falschmeldungen, und der Dauerfehler wird weiter richtig gemeldet (im selben Lauf geprüft)."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N34-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Empfehlungen zur Prüfung des Motion-Schalters (FW-65) widersprechen sich: Schwellen von 3, 8 und 12 V, Prüfzeiten von höchstens 1 s bis über 20 s; jede für sich übersieht Defekte, schaltet einen gesunden Roboter ab oder braucht über 10 s, und eine Dauerprüfung beendet die Prüfstufe T5",
+   "ort": {
+    "refdes": [
+     "Q7",
+     "Q8",
+     "Q9",
+     "Q10",
+     "U10.6",
+     "U10.22"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "MOTION_BUS_ADC",
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 61 bis 101; contracts/hardware/pmu-parameters.yaml, 0x0406 und 0x0407; hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T5"
+   },
+   "beschreibung": "Zur Schalterprüfung nach E4b liegen mehrere Abhilfen vor, die einzeln begründet, aber nie zusammen gerechnet sind. B08-04 begrenzt die Prüfzeit auf 1 s und will bei offenem J22 schon nach 0,5 s abschalten; B20-03 nennt 3,5 V und 3,5 s; B20X-01, B08X-01 und B05X-02 wollen dauernd mit 3 V und 5 s prüfen; N22-01 und F02-02 nennen übergangsweise 8 V und 10 s, F02-02 endgültig einen Endwert von 12 V in mindestens 20 s. Wer nur eine davon umsetzt, behält oder schafft eine Lücke. Kurze Zeiten schalten einen gesunden Roboter ohne angeschlossene Antriebe nach jedem Stopp hart aus, weil der Motion-Bus dort nur mit rund 2 V je Sekunde fällt. Die 3-V-Schwelle übersieht Teilschlüsse und Gate-Drain-Schlüsse. Der Endwert erkennt alle gerechneten Defekte, lässt die Antriebe nach einem Not-Halt aber 22 bis 32 s versorgt. Außerdem verlangt die Prüfstufe T5, den Motion-Bus bei gesperrtem Gate aus einer äußeren Quelle zu speisen. Eine Dauerprüfung hält das für einen durchlegierten Schalter und schaltet die PMU ab. Wird der Defekt nach FW-66 gespeichert, bleibt die PMU danach gesperrt, und einen Befehl für die Quittung gibt es nicht (N30-01).",
+   "nachweis": "Unveränderter Kern und geänderte Kopien gegen dasselbe eigene Platinenmodell, je 11 gesunde und 16 defekte Fälle (satter Schluss, 0,2 bis 1,5 Ohm, Gate-Drain-Schluss, wechselnde Last, ADC ±5 %, Rückspeisung 1 bis 6 s), rechnungen/ZT2_firmware_vergleich.txt. Gesunde fälschlich abgeschaltet / Defekte übersehen / Hauptschalter spätestens aus: heute 2/10/7,0 s; 3 V und 1 s 9/10/3,0 s; 3,5 V und 3,5 s 4/10/5,5 s; dauernd 3 V und 5 s 2/10/7,0 s; 8 V und 10 s 1/2/12 s; Endwert 12 V in 20 s 2/0/22 s, in 30 s 1/0/32 s; Kriterium aus der Empfehlung 2/0/6,7 s. Die Fallauswahl ist meine; die Zahlen vergleichen die Verfahren und sind keine Häufigkeiten. T5 (ZT2_firmware_t5.txt): Quelle 41 oder 43 V am Motion-Bus, Akku 40 V, Antriebe gesperrt: Die Dauerprüfung mit 3 V und 5 s meldet einen Schalterdefekt, die PMU ist nach 7,0 s aus; mit dem Kriterium unten nach 6,0 s. DESIGN_REVIEW_AND_BRINGUP.md, T5: „motion gate OFF, use a controlled source on the motion bus“. Eigener Widerlegungsversuch: Eine erste Fassung meines Kriteriums (zwei Fenster zu 2 s ohne 1 V Abfall) übersah drei Defekte bei wechselnder Last und ist verworfen. Fällt der INA228 im Betrieb aus, meldet der heutige Kern bei gesundem Schalter einen Defekt (B20-02), das neue Kriterium nicht.",
+   "empfehlung": "Ein einziges Kriterium festlegen und die Einzelempfehlungen darauf beziehen: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er mindestens alle 4 s einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Dauernd prüfen, auch nach dem Einschalten und in der Phase CHECK; eine Freigabe darf die Zeit nicht zurücksetzen (T05-01). Freigeben erst, wenn der Bus unter 12 V liegt oder seit mindestens 3 s stetig fällt; ohne angeschlossene Antriebe dauert eine neue Freigabe damit rund 3 s. Das Verfahren vergleicht den Bus nur mit sich selbst, Abgleichfehler des ADC (B11-04) stören es deshalb nicht. Grenzen: Rückspeisung über mehr als 4 s löst einen Fehlalarm aus (heute ab 5 s), und die Grundlast muss über rund 1,3 mA liegen. Für T5 und jede andere Fremdspeisung des Motion-Busses eine ausdrückliche Prüfbetriebsart vorsehen, die nur über den Service-Zugang einschaltbar ist und die Freigabe sperrt. Den schnellen Zweig bei Not-Halt (B08-04) erst nach Messung der Entladekurve mit Antrieben festlegen. Bis zur neuen Firmware gilt die Übergangslösung 8 V und 10 s aus N22-01, wobei zuerst die Zeit zu ändern ist.",
+   "auswirkung": "Wird nur eine der Empfehlungen umgesetzt, gilt E4b als abgesichert, obwohl je nach Wahl Defekte übersehen werden, ein gesunder Roboter hart abschaltet oder der Not-Halt bei defektem Schalter erst nach 12 bis 32 s wirkt. Betrifft nur die Firmware; vor dem ersten Versuch mit Antrieben entscheiden, nicht vor der Bestellung.",
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 15 bis 101",
+    "contracts/hardware/pmu-parameters.yaml, 0x0406 bis 0x0408",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66",
+    "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T5",
+    "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 6, 7 und 9",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8"
+   ]
+  }
+ ],
+ "bemerkung": "Alle Rechnungen sind eigene (Dateinamen ZT2_*). Ergebnisse der Finder und früherer Gegenprüfer wurden nur zum Vergleich gelesen. Der Firmware-Kern ist eine mit diff geprüfte, unveränderte Kopie; geänderte Fassungen dienen nur zum Prüfen der Empfehlungen, ihre Unterschiede liegen in rechnungen/ZT2_kern_varianten/. Grenzen: keine Messung an Hardware; das Innere von U2 (N22-02) und die Sperrschwelle von U30 (N23-02) sind nicht dokumentiert; Ruhestrom und Kapazität der Antriebe sind Annahmen nach Handbuch und nach der in den Unterlagen genannten Messung.",
+ "dateien": [
+  "notizen/ZT2.md",
+  "rechnungen/ZT2_svgpfade.py",
+  "rechnungen/ZT2_fet_daten.py",
+  "rechnungen/ZT2_fet_daten.json",
+  "rechnungen/ZT2_gd_schluss.py",
+  "rechnungen/ZT2_gd_schluss.txt",
+  "rechnungen/ZT2_firmware.c",
+  "rechnungen/ZT2_szenarien.inc",
+  "rechnungen/ZT2_firmware.sh",
+  "rechnungen/ZT2_firmware_t05.txt",
+  "rechnungen/ZT2_firmware_t05_abhilfe.txt",
+  "rechnungen/ZT2_firmware_zufall.txt",
+  "rechnungen/ZT2_firmware_zufall_abhilfe.txt",
+  "rechnungen/ZT2_firmware_n22.txt",
+  "rechnungen/ZT2_firmware_n22_abhilfe.txt",
+  "rechnungen/ZT2_firmware_n23.txt",
+  "rechnungen/ZT2_firmware_dauer.txt",
+  "rechnungen/ZT2_firmware_reihenfolge.txt",
+  "rechnungen/ZT2_firmware_vergleich.txt",
+  "rechnungen/ZT2_firmware_kriterium.txt",
+  "rechnungen/ZT2_firmware_t5.txt",
+  "rechnungen/ZT2_kern_varianten",
+  "rechnungen/ZT2_rampe.c",
+  "rechnungen/ZT2_rampe.py",
+  "rechnungen/ZT2_rampe.txt",
+  "rechnungen/ZT2_rampe_wechsel.py",
+  "rechnungen/ZT2_rampe_wechsel.txt",
+  "rechnungen/ZT2_rampe_grenze.py",
+  "rechnungen/ZT2_rampe_grenze.txt",
+  "rechnungen/ZT2_rampe_fenster.py",
+  "rechnungen/ZT2_rampe_fenster.txt",
+  "rechnungen/ZT2_rampe_scp.py",
+  "rechnungen/ZT2_rampe_scp.txt",
+  "rechnungen/ZT2_kupfer.py",
+  "rechnungen/ZT2_kupfer.txt",
+  "rechnungen/ZT2_src_offen.py",
+  "rechnungen/ZT2_src_offen.txt",
+  "rechnungen/ZT2_src_offen2.py",
+  "rechnungen/ZT2_src_offen2.txt",
+  "rechnungen/ZT2_lage.py",
+  "rechnungen/ZT2_lage.txt",
+  "rechnungen/ZT2_c8.py",
+  "rechnungen/ZT2_c8.txt",
+  "rechnungen/ZT2_chopper_auslauf.py",
+  "rechnungen/ZT2_chopper_auslauf.txt"
+ ]
+}

@@ -1,0 +1,6 @@
+# Kontrollprüfung A: Schaltung, Pins und Steuerteil einer Versuchskopie
+
+Dies ist eine Kontrollprüfung an einer **veränderten Versuchskopie** der Platine. Du weißt nicht, ob, wie viele und welche Änderungen es gibt. Dein Prüfgegenstand ist ausschließlich `K = A/kopie/W11` (A = A): `K/paket`, `K/modell`, `K/werkzeuge/zeige.py`. **Gesperrt** sind das echte Paket, `A/modell`, `A/ergebnisse`, `A/gegenpruefung*`, `A/zusatz`, `A/stand`, `A/rechnungen`, `A/notizen`, `REPO`, `~/.claude`, `phase2_gesperrt`; Datenblätter unter `A/datenblaetter` darfst du lesen. Lies zuerst `A/auftrag/GEMEINSAM.md` (Regeln und Arbeitsweise; die Orte ersetzt du durch `K`).
+
+Prüfe vollständig: (1) alle ICs, Transistoren und Module Pin für Pin gegen das Datenblatt der bestellten Variante, mit Pflichtbeschaltung; (2) alle Netze des Steuerteils auf Pegel, Pull-ups, Polarität, Rückspeisung; (3) Schwellen und Zeiten der Schutzfunktionen gegen `requirements.yaml` und die Auslegung; (4) Verbindungen der Schutzbauteile auf der Platine (Breite, Länge, Vias).
+Ergebnis: `K/ergebnis_A.json`: `{"befunde": [{"nr": 1, "ort": "Bauteil, Pin, Netz, Datei", "was": "…", "folge": "…", "nachweis": "…", "sicherheit": "sicher|wahrscheinlich|verdacht"}], "umfang": "was vollständig geprüft wurde", "nicht_geprueft": ["…"]}`. Melde alles, was falsch ist, auch wenn es wie ein Entwurfsfehler des Originals wirkt.

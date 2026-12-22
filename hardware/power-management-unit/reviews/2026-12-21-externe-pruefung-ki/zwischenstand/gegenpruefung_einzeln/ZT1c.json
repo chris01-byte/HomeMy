@@ -1,0 +1,109 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZT1c",
+ "urteile": [
+  {
+   "befund": "T04-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern hält dem Angriff stand, Höhe, Stromschwelle und Schweregrad nicht. MECHANISMUS: Q4 bis Q6 haben die Source an MAIN_COMMON und den Drain an SYS_BUS_P; U1 sperrt mit DGATE den Rückstrom vom Bus zum Akku (MODE liegt an EN, die Sperre ist immer ein). Danach bleibt am Akkueingang nur C1 (72 nF bei 38 V) mit der Ausgangskapazität von Q4 bis Q6. D1 leitet nach unten erst ab −48 V. VS und CS− liegen ohne Widerstand daran, CS+ über 49,9 Ω, ISCP über 3,65 kΩ, U11 über je 10 Ω. RÜCKWÄRTS GEPRÜFT: An BATT_FUSED_P, BATT_SENSED_P und MAIN_COMMON liegt laut Netzliste außer der beidseitigen D1 keine Diode nach Masse. TI legt VS hinter 10 kΩ mit 1 µF und Zenerdiode, den Messwiderstand hinter die Rückstromsperre und 100 µF an den Ausgang (Bild 8-1, Bild 8-14, Prüfboard SLUUCW6 S. 11); nichts davon ist hier vorhanden. GEGENARGUMENTE, die nicht tragen: Q7 bis Q10 schalten den Strom in rund 0,09 µs ab; erst ab etwa 20 µs würde das helfen. Mehr Dämpfung hilft wenig: Selbst mit 200 mΩ Akkuschleife bleiben 18 % (45 A) und 10 % (60 A) der Stopps unter −1 V. Eine kürzere Akkuschleife (0,7 bis 1,5 µH statt 0,9 bis 2,3 µH) senkt die Spitzen, lässt bei 30 bis 60 A aber noch 23 bis 38 % übrig. Q4 bis Q6 brechen nicht durch (höchstens 60 bis 96 V), D2 begrenzt nur den Bus. Das Datenblatt nennt für die Grenze von −1 V keine Pulsausnahme. GEGENARGUMENTE, die tragen: U1 sieht wegen der wirklichen Lage seiner Abgriffe mehr als angenommen und sperrt deshalb früher. Im Mittelfall bleibt VS bei rund +5 V. Unterschritten wird −1 V in rund einem Viertel bis gut der Hälfte der Stopps aus 30 bis 60 A, im Median auf −5 bis −11 V, in jedem zehnten dieser Fälle auf −12 bis −23 V oder tiefer, für 0,35 bis 0,55 µs. Bei 20 A sind es nur 1 % (mit der längeren Akkuschleife des Finders 15 %). Auch die Rücksetzschwelle von VS (2,1 bis 2,7 V) wird bei 30 bis 60 A in 36 bis 66 % der Stopps kurz unterschritten; ob U1 darauf reagiert und den Hauptschalter öffnet, gibt TI nicht an. VORAUSSETZUNG: Der Fall tritt ohne Bauteilfehler ein, aber nur bei einem Sofort-Stopp aus etwa 25 A und mehr. Geplante Stopps legen zuerst die Arme ab (E4a) und sollten deshalb wenig Strom führen. Not-Halt an J22, fehlendes Lebenszeichen, Strom-Stopp über 50 A und Überstromabschaltung ab 57 A öffnen das Gate dagegen sofort und ohne Absenkung (motion.c, lock()); erlaubt sind im Betrieb bis 45 A (SW-001). SCHWERE M statt H, weil die Unterschreitung durch Bestückung lösbar ist: C1 mit 1 µF/100 V auf derselben Lötfläche beseitigt sie in allen gerechneten Fällen. Ein Schaden an U1 ist möglich, aber nicht belegt. Dieselben ungeschützten Pins sind in B03A-01 und B04-02 ebenfalls mit M bewertet. Wird mit 100 nF bestellt und keine Abhilfe nachgerüstet, wäre H richtig. BETRIFFT Bestückung (C1) und Schaltung mit Layout (kein gedämpfter Kondensator am Systembus). Der neue Wert für C1 gehört vor der Bestellung in die Stückliste; notfalls lassen sich C1 tauschen oder der Kondensator nachrüsten.",
+   "eigener_nachweis": "Drei eigene Wege, keine Skripte des Finders. (1) Messstrecke von U1 aus dem Layout: Feldrechnung mit Teilelementen aus den Kupferflächen der Platinendatei und dem wirklichen Verlauf der Leitungen zu A und C (Abgriffe bei 65,3|91,9 und 88,9|90,3). Ergebnis 0,41 mΩ bei Gleichstrom, 0,61 mΩ + j0,36 mΩ (0,78 nH) bei 73 kHz und 25 °C, 0,75 mΩ bei 100 °C; die Induktivitätsformel ist an bekannten Fällen geprüft (ZT1c_messschleife.txt, ZT1c_pruefung_teilinduktivitaet.txt). Der Finder schätzt 0,30 bis 0,58 mΩ und 0,4 bis 1,5 nH; die Induktivität passt, der Widerstand ist zu klein. (2) Zeitschrittmodell mit Gate-Entladung, Miller-Kapazität, Kennlinien von C1 und C408 bis C410, D2 mit ihrer dünnen Masse, eFuse- und Wandlerzweigen. Mit den Werten des Finders ergibt es bei 45 A −16 A und −21 V (Finder −15,8 A und −27 V), das Verfahren stimmt also überein. Streuung mit 600 Ziehungen je Strom, Anteil unter −1 V bei 20/30/45/60/80 A: 1/23/38/26/10 % mit 0,7/0,95/1,5 µH, 15/56/48/33/18 % mit 0,9/1,5/2,3 µH, 10/40/42/29/16 % mit 0,5/1,0/2,5 µH. Mit den 2 µH, die der Entwurf selbst für die Zuleitung ansetzt (POWER_STAGE.md), sind es bei 30/45/60 A 65/54/39 % (ZT1c_c1.txt). Reagiert U1 wegen der kleinen Übersteuerung doppelt so langsam, sind es 2/43/81/77/58 %. U1 sperrt bei 30 A in 86 %, ab 45 A in 99 % der Stopps (ZT1c_streuung.txt). (3) ngspice mit eigenem Netz für beide Abschnitte. Schwingphase: Die Schwelle wird auf 0,15 µs genau zur selben Zeit unterschritten, der Akkustrom weicht dabei höchstens 0,7 A vom Zeitschrittmodell ab (ZT1c_ngspice_stufeA.txt). Abriss mit der wirklichen Zuleitung von C1: Rückstrom −8/−12 A beim Abschaltbefehl ergibt −9/−21 V an VS und −11/−23 V am Kupfer, 2 bis 3 V tiefer als das Zeitschrittmodell (ZT1c_ngspice.txt). Akkuschleife aus der Geometrie (0,6 m Silikonkabel 6 mm² eng geführt, 62 mm Abstand J1–J2, Halter, Pack 10s7p): 0,70/0,90/1,32 µH und 40/53/81 mΩ bei 73 kHz (ZT1c_akkuschleife.txt). Klemmen U1 und U11 innen (angenommen 0,3 Ω), führt U1 im Median 4 bis 6 A, bei 90 % 7 bis 9 A für 0,5 bis 3 µC; die ESD-Prüfung mit 2 kV entspricht 1,33 A und 0,2 µC (ZT1c_belastung.txt). Selbst gelesen: SNOSDF6 S. 5 (C, VS, CS+, CS−, ISCP −1 bis 70 V; C gegen A 85 V; OUT gegen VS −65 V), S. 8 (−16/−10,5/−5 mV; 0,5/0,95 µs), S. 12 Bild 6-16 (0,68 bis 0,71 µs bei 25 bis 120 °C), S. 24, 31 und 32; INA228 SLYS021A S. 3 (−0,3 V, 5 mA); PSMN1R0-100ASF S. 6 bis 8; PSMN1R4-100ASE S. 6 (29 nC); TPS4811 S. 8 (0,69 Ω); PTVS1 S. 2 und 3.",
+   "berichtigung": "Titel: statt „ab rund 45 A, ungünstig ab 30 A … −20 bis −40 V für rund 0,7 µs“ besser „ab rund 25 bis 30 A, am häufigsten bei 30 bis 60 A, meist auf −5 bis −20 V für rund 0,35 bis 0,55 µs“; −20 bis −50 V sind der ungünstige Rand. „Bis 30 A spricht U1 im Mittelfall nicht an“ stimmt mit der wirklichen Messstrecke nicht: U1 sperrt schon bei 25 A im Mittelfall. Umgekehrt sinkt die Häufigkeit oberhalb von 60 A deutlich (110 A: 2 %), weil U1 dann vor dem Nulldurchgang sperrt. Der Abrissstrom beträgt 8 bis 16 A statt 8 bis 20 A. Nicht bestätigt sind zwei Aussagen zu Abhilfen: Mit der wirklichen Messstrecke verschlimmern zusätzliche 5 µF Keramik den Fall nicht, sie helfen nur kaum (45 A: 37 auf 28 % bzw. 54 auf 51 %), und 100 µF ohne Dämpfung senken den Anteil bei 60 A von 26 auf 4 %, statt ihn zu erhöhen. Der Einwand gegen B03X-01 entfällt damit. Bestätigt ist, dass ein Prüfstandslauf ohne Wandler kein Gegenbeweis ist; er ist sogar der strengere Test (30 A: 52 statt 23 %). EMPFEHLUNG: wirkt mit Änderung. Der gedämpfte Kondensator wirkt, am besten mit 0,2 bis 0,4 Ω: Mit 100 µF und 0,3 Ω sperrt U1 bei 45/60/80 A nur noch in 0/1/8 % der Stopps, und −1 V wird nie unterschritten. Er braucht aber Platz im Layout oder Handarbeit zwischen TP6 und TP15. Einfacher und für diesen Befund ausreichend ist C1 = 1 µF/100 V in 0805, dasselbe Teil, das B09-01 für C21 und C26 nennt: 0 % unter −1 V in allen Rechnungen, kleinster Wert +1 V auch bei 2,3 µH, −20 % Kapazität und doppelter Reaktionszeit (Kennlinie angenommen: 0,41 µF bei 40 V; das ngspice-Netz liegt 2 bis 3 V tiefer). 470 nF reichen nicht sicher (bis 13 %). Beim Anstecken des Akkus steigt die Energie in D1 auf rund 3 mJ, unkritisch; wegen B03C-03 möglichst ein Typ mit weicher Kontaktierung. Die Diode aus B03A-01 allein genügt auch nach eigener Rechnung nicht (je nach Ort −2,5 bis −12 V). Nicht allein umsetzen: Vorwiderstand und Kondensator an VS. VS bliebe dann bei Akkuspannung stehen, während OUT und A dem Kupfer nach unten folgen; unter −27 V am Kupfer ist die Grenze OUT gegen VS von −65 V verletzt, und CS+, CS−, ISCP und U11 bleiben ungeschützt. Messung am Prototyp wie vorgeschlagen, zusätzlich am Kupfer von BATT_SENSED_P (TP2), nicht nur an VS."
+  },
+  {
+   "befund": "T04-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt und tritt eher häufiger auf als gemeldet; eine der beiden Abhilfen wirkt aber nur unter einer Annahme, der Bild 8-16 des Datenblatts widerspricht. MECHANISMUS: Nach dem Stopp steigt der Bus bis an die Klemmspannung von D2 (48 bis 53 V). U1 sperrt den Rückweg zum Akku, meist noch bevor der Bus wieder fällt. An rund 5 µF hängen dann nur 5,1 mA, der Bus sinkt um rund 1 V je Millisekunde, und U3 und U4 geben erst unter 46,2 V (44,9 bis 47,4 V) wieder frei. GEGENARGUMENTE, die nicht tragen: Der Bus entlädt sich nicht rasch über die eFuses, denn beide haben sich schon 4 bis 6 µs nach dem Stopp durch ihre Schnellabschaltung getrennt. Der Text auf S. 24 sagt zwar, sie leite nach „a few microseconds“ langsam wieder; Bild 8-16 derselben Seite zeigt aber rund 0,8 ms ohne Strom. Der Leckstrom von D2 kurz unter der Durchbruchspannung kürzt nur die ersten Zehntelmillisekunden. GEGENARGUMENT, das trägt: Schaden entsteht nicht. Der 5-V-Wandler überbrückt typisch 18 ms (bei 48 V Eingang), ESP32 und Freigabekette laufen also weiter. Der PC-Wandler überbrückt 4,5 bis 6,5 ms bei 45 W, wenn er mindestens 320 bis 460 µF am Eingang hat; das ist bei einem 200-W-Wandler gut möglich, aber nicht bekannt. VORAUSSETZUNG: Sofort-Stopp ohne Bauteilfehler aus etwa 45 A und mehr. SCHWERE M: Der Fall ist nicht abgedeckt, die Entscheidung E4c (der Rechner läuft weiter) ist nicht gesichert, und er lässt sich durch Bestückung, Messung oder einen Kondensator am Wandlereingang lösen. BETRIFFT Bestückung und Kabelbaum (Wandlereingang), bei der bevorzugten Lösung auch das Layout. Vor der Bestellung ist nur zu entscheiden, ob ein Platz für den gedämpften Kondensator vorgesehen wird; alles andere geht danach.",
+   "eigener_nachweis": "Eigene Fortsetzung des Zeitschrittmodells mit gesperrter Diode (rechnungen/ZT1c_ovp.txt), je 150 Ziehungen, Akku 33 bis 41,5 V, Akkuschleife 0,7/0,95/1,5 µH. Leitet die eFuse nach 4 bis 40 µs wieder, spricht die Überspannungsabschaltung bei 45/60/80/110 A in 21/36/47/54 % der Stopps an; leitet sie erst nach 0,5 bis 1 ms wieder (Bild 8-16), in 36/62/77/83 %. Bei 25 und 30 A nie, mit der längeren Akkuschleife des Finders in 5 und 10 %. Dauer im Median 4,2 bis 5,1 ms, 90-%-Wert 6,0 bis 6,8 ms, höchstens 8,1 ms; Busspannung dabei im Median 50,4 bis 51,5 V. Mit angenommenen 47 bis 1000 µF und 25 bis 70 W fällt der Eingang des PC-Wandlers in 17 bis 69 % der Stopps aus 45 bis 110 A unter 15 V. Quellen selbst gelesen: TPS2663 SLVSE94G S. 6 (1,176/1,2/1,224 V und 1,09/1,122/1,15 V, mal 41,2; Eigenverbrauch 1,38 mA), S. 7 (Schnellabschaltung bei 3 x I(OL), also 8,9 und 5,9 A), S. 8 (8,5/11/14 µs und 58/129/225 µs), S. 9 (2,2/3,2/4,5 µs), S. 24 mit Bild 8-16 (5 ms je Teilung; Strom kehrt rund 0,8 ms nach dem Kurzschluss zurück); TPS4811 S. 8 (0,61 mA); DDR-30L-5 S. 2 (18 ms). Netzliste: PC_OVP und LOGIC_OVP haben nur R43/R44 und R53/R54, keinen Kondensator.",
+   "berichtigung": "DOPPELT ZU B16X-02 im Mechanismus (Überspannungsabschaltung von U3/U4 ohne Filter, gleiche Teiler). Neu sind der Auslöser (jeder Sofort-Stopp aus hohem Strom statt nur ein Armkurzschluss) und die Dauer in Millisekunden, weil U1 den Bus vom Akku trennt; die 58 bis 225 µs aus B16X-02 gelten nur, wenn der Bus sofort auf die Akkuspannung zurückfällt. Zahlen: Dauer 3 bis 8 ms, im Median rund 4,5 ms, statt 5 bis 8 ms. Häufigkeit bei 45/60/80/110 A 21/36/47/54 bis 36/62/77/83 % statt 11/21/31/39 %, weil U1 mit der wirklichen Messstrecke fast immer und früher sperrt. EMPFEHLUNG: wirkt mit Änderung. 10 nF an R44 und R54 (Zeitkonstante 98 µs) genügen nur, wenn die eFuse den Bus innerhalb einiger zehn Mikrosekunden wieder entlädt. Bleibt sie nach der Schnellabschaltung rund 0,8 ms gesperrt, steigt die gefilterte Spannung trotzdem über die Schwelle, und die Abschaltung kommt in 29/55/68/72 % der Fälle. Sicher wirkt der gedämpfte Kondensator am Systembus mit 100 µF und rund 0,3 Ω (0/0/0/1 %); mit 0,7 Ω bleiben ab 60 A 4 bis 35 %. C1 = 1 µF aus T04-01 hilft hier kaum (17/49/71/77 %). Ohne Layoutänderung: Eingangskapazität des PC-Wandlers messen und auf zusammen mindestens 680 µF bei 45 W oder 820 µF bei 65 W ergänzen (überbrückt 8 ms von 38 auf 13 V). Das liegt nahe an der Anlaufgrenze der eFuse aus B09-02 (rund 0,7 bis 1 mF) und ist deshalb nur die zweite Wahl."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N33-01",
+   "bereich": "B09",
+   "pruefpunkt": "B09.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Schon ein Sofort-Stopp aus rund 20 A löst voraussichtlich die Schnellabschaltung beider eFuses aus; wie lange PC- und 5-V-Wandler dann ohne Versorgung sind, gibt das Datenblatt widersprüchlich an",
+   "ort": {
+    "refdes": [
+     "U3",
+     "U4",
+     "R40",
+     "R50",
+     "J9",
+     "J10"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "PC_BUCK_IN_P",
+     "LOGIC_BUCK_IN_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Beim Öffnen des Motion-Gates treibt die Akkuleitung ihren Strom in den Systembus und über U3 und U4 in die Eingangskondensatoren der Wandler. Der Strom übersteigt dabei die Schwelle der Schnellabschaltung (dreifacher Grenzstrom, 8,9 A bei U3 und 5,9 A bei U4) länger als deren Verzug von 2,2 bis 4,5 µs. Beide eFuses trennen dann, schon bei viel kleineren Strömen als in T04-02 und unabhängig davon, ob U1 sperrt. Der Text des Datenblatts nennt für das Wiedereinschalten „a few microseconds“, das Bild 8-16 auf derselben Seite zeigt rund 0,8 ms ohne Strom. Hat ein Wandler eine Eingangsdrossel, tritt der Fall an ihm nicht oder erst bei größerem Strom auf.",
+   "nachweis": "rechnungen/ZT1c_schnellabschaltung.txt, 250 Ziehungen je Strom: Beide eFuses trennen bei 15/20/30 A in 8/82/100 % der Stopps, 4 bis 6 µs nach dem Öffnen; bei 10 A nie. Angenommen sind 47 bis 1000 µF am PC-Wandler, 47 bis 330 µF am 5-V-Wandler und Leitungen von 0,25 bis 0,9 µH ohne Drossel. Eine Pause von 0,8 ms überbrückt der PC-Wandler bei 45 W ab rund 60 µF, der 5-V-Wandler typisch 18 ms. Praktische Folgen sind deshalb nur bei kleiner Eingangskapazität zu erwarten.",
+   "empfehlung": "Beim ersten Stoppversuch (10 A in Stufen erhöhen) den Strom in J9 und J10 und die Spannung hinter U3 und U4 mitschreiben und die Pause ausmessen. Eingangskapazität und Eingangsdrossel beider Wandler feststellen.",
+   "auswirkung": "Bei kleiner Eingangskapazität des PC-Wandlers kann der Rechner schon bei einem Not-Halt aus mittlerem Strom ausgehen. Außerdem hängt davon ab, ob der Filterkondensator aus T04-02 wirkt.",
+   "klaerung": "Messung der Pause am Prototyp oder Anfrage bei TI, wie lange der TPS26631 nach der Schnellabschaltung bei vorhandener Ausgangsspannung sperrt.",
+   "quellen": [
+    "TI TPS2663, SLVSE94G, S. 7 (I(FASTRIP)), S. 9 (tFASTTRIP(dly)), S. 24 mit Bild 8-16",
+    "Mean Well DDR-30L-5, S. 2 (Überbrückungszeit)",
+    "rechnungen/ZT1c_schnellabschaltung.txt"
+   ]
+  }
+ ],
+ "bemerkung": "Weg: Gegenanwalt. Alle vorgeschlagenen Gegenargumente (Stromabfall der Antriebe, Dämpfung, langsames Abschalten, Ansprechverzug, Streuung, Kupfer, Durchbruch der FETs) sind gerechnet; keines hebt den Kern von T04-01 auf. Offen bleiben die wirkliche Induktivität der Akkuschleife, die Reaktionszeit von U1 bei wenigen Millivolt Übersteuerung und ob U1 so kurze Pulse unter −1 V verträgt oder sich dabei zurücksetzt; dazu gibt es keine Herstellerangabe. Drei Beiträge im TI-Forum und die Nexperia-Schrift AN90046 waren gesperrt (HTTP 403) und sind nicht verwendet.",
+ "dateien": [
+  "notizen/ZT1c.md",
+  "rechnungen/ZT1c_kupfer_auslesen.py",
+  "rechnungen/ZT1c_messschleife.py",
+  "rechnungen/ZT1c_messschleife.txt",
+  "rechnungen/ZT1c_messschleife_vorlauf.py",
+  "rechnungen/ZT1c_messschleife_vorlauf.txt",
+  "rechnungen/ZT1c_pruefung_teilinduktivitaet.py",
+  "rechnungen/ZT1c_pruefung_teilinduktivitaet.txt",
+  "rechnungen/ZT1c_ac_ersatz.py",
+  "rechnungen/ZT1c_ac_ersatz.txt",
+  "rechnungen/ZT1c_stopp.py",
+  "rechnungen/ZT1c_gegenprobe_finder.py",
+  "rechnungen/ZT1c_gegenprobe_finder.txt",
+  "rechnungen/ZT1c_empfindlichkeit.py",
+  "rechnungen/ZT1c_empfindlichkeit.txt",
+  "rechnungen/ZT1c_streuung.py",
+  "rechnungen/ZT1c_streuung.txt",
+  "rechnungen/ZT1c_ngspice_stufeA.py",
+  "rechnungen/ZT1c_ngspice_stufeA.txt",
+  "rechnungen/ZT1c_ngspice.py",
+  "rechnungen/ZT1c_ngspice.txt",
+  "rechnungen/ZT1c_akkuschleife.py",
+  "rechnungen/ZT1c_akkuschleife.txt",
+  "rechnungen/ZT1c_belastung.py",
+  "rechnungen/ZT1c_belastung.txt",
+  "rechnungen/ZT1c_abschaltzeit.py",
+  "rechnungen/ZT1c_abschaltzeit.txt",
+  "rechnungen/ZT1c_abhilfe.py",
+  "rechnungen/ZT1c_abhilfe.txt",
+  "rechnungen/ZT1c_c1.py",
+  "rechnungen/ZT1c_c1.txt",
+  "rechnungen/ZT1c_diode.py",
+  "rechnungen/ZT1c_diode.txt",
+  "rechnungen/ZT1c_ovp.py",
+  "rechnungen/ZT1c_ovp.txt",
+  "rechnungen/ZT1c_ovp_abhilfe.py",
+  "rechnungen/ZT1c_ovp_abhilfe.txt",
+  "rechnungen/ZT1c_schnellabschaltung.py",
+  "rechnungen/ZT1c_schnellabschaltung.txt"
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W17",
+ "umfang": "ZWISCHENSTAND: Neubewertung der 322 Zeilen „erfüllt“ in S05_anforderungen.csv nach allen Runden.",
+ "vorgehen": "In Arbeit: Unterlagen gelesen; Layoutprüfung nach der Funktion, Firmwareläufe und Abgleich mit den Einträgen folgen.",
+ "befunde": [],
+ "bekannte_bestaetigt": [],
+ "bekannte_widersprochen": [],
+ "unauffaellig": [],
+ "nicht_geprueft": [
+  "Zwischenstand, Bearbeitung läuft noch."
+ ],
+ "fragen": [],
+ "annahmen": [],
+ "dateien": [
+  "notizen/W17.md"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZT1b",
+ "urteile": [
+  {
+   "befund": "T04-01",
+   "urteil": "bestaetigt",
+   "schwere": "H",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "ZWISCHENSTAND, Rechnung läuft noch. Die eigene Zeitschrittrechnung (Python) und eine zweite Rechnung mit anderem Integrationsverfahren zeigen den beschriebenen Ablauf unabhängig: Bus schwingt an die Klemmspannung, Strom kehrt um, U1 sperrt Q4 bis Q6 bei 12 bis 27 A Rückstrom, BATT_SENSED_P fällt für rund 0,6 µs unter −1 V.",
+   "eigener_nachweis": "rechnungen/ZT1b_modell.py, ZT1b_streuung.py, ZT1b_gegenrechnung.py; LM74930-Q1 SNOSDF6 S. 5, 8, 24, 31; LM5050-1 SNVS629F S. 16 und 17."
+  },
+  {
+   "befund": "T04-02",
+   "urteil": "unklar",
+   "schwere": "M",
+   "sicherheit": "verdacht",
+   "begruendung": "ZWISCHENSTAND: noch nicht zu Ende gerechnet.",
+   "eigener_nachweis": "Rechnung folgt."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [],
+ "bemerkung": "Zwischenstand, wird überschrieben.",
+ "dateien": [
+  "rechnungen/ZT1b_modell.py",
+  "rechnungen/ZT1b_streuung.py",
+  "rechnungen/ZT1b_gegenrechnung.py",
+  "notizen/ZT1b.md"
+ ]
+}

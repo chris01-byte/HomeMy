@@ -1,0 +1,222 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZT4",
+ "urteile": [
+  {
+   "befund": "T03-01",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Vertrag lässt UPDATE_ABORT auch nach UPDATE_END zu und sagt zu, dass das laufende Programm gewählt bleibt (pmu-update.md Z. 30). update.c Z. 103 nimmt den Abbruch im Zustand INSTALLED an, und ota_cancel() (storage.c Z. 172 bis 178) wählt das laufende Programm mit esp_ota_set_boot_partition() neu. ESP-IDF überschreibt dabei gerade den Eintrag, in dem die frühere Bestätigung VALID stand, mit NEW (esp_ota_ops.c Z. 113 bis 121 und 570 bis 615). Alles Weitere folgt aus der Auswahl im Bootloader. Eintritt: nur mit einem Werkzeug, das den Abbruch nach dem Ende der Übertragung sendet, dann ohne weiteren Fehler; der vorhandene Dienst tut das nicht. Zeitüberschreitung, falsche Prüfsumme und Flash-Fehler führen nicht dahin, weil dann noch das laufende Programm gewählt ist. N passt deshalb: Eine zugesagte, heute nicht benutzte Funktion ist falsch umgesetzt, und während der beiden Fristen sperrt Bit 12 die Antriebe. Simulation und Tests des Projekts zeigen den Fehler nicht: o_cancel() löscht dort nur ein Merkfeld (pmu_sim.c Z. 221), und der Test bricht nur während der Übertragung ab (test_app.c Z. 613). Betroffen ist nur die Firmware. Vor der Bestellung der Platine muss nichts entschieden werden.",
+   "eigener_nachweis": "Eigener Aufbau rechnungen/ZT4_welt mit unveränderter main.c, storage.c und pmu_core, dem echten Quelltext esp_ota_ops.c und den wortgleich gezogenen Bootloader-Funktionen aus ESP-IDF v5.5.7; jeder Start in einem eigenen Prozess, Übertragung über ISO-TP (ZT4_update_abbruch.c und .txt). Fall 1, gutes Programm in ota_0: nach dem Abbruch Folge 3 -> ota_0 NEW und Folge 2 -> ota_1 NEW; Start 2 mit ota_0, gesperrt, nach 120 s Start 3 mit dem verworfenen Programm, gesperrt, nach weiteren 120 s ab Start 4 dauerhaft ota_0. Fall 2, gutes Programm in ota_1: Start 3 mit ota_1, Start 4 mit dem verworfenen Programm in ota_0, Meldung „Rollback is not possible“, ab Start 5 dauerhaft das verworfene Programm (ABORTED) mit Sperrgründen 0x0000. Alle Angaben des Befunds treffen zu. Suche nach Dienst 0x13 im Linux-Dienst: kein Treffer.",
+   "berichtigung": "EMPFEHLUNG: wirkt mit Änderung. (1) Die zusätzliche Bestätigung hält in beiden Fällen das gute Programm (erprobt). Fällt die Versorgung in den rund 50 ms zwischen Auswahl und Bestätigung aus, ist der Fehler aber wieder da (erprobt). Sicherer ist es, statt der Neuauswahl nur den neuen otadata-Eintrag im Zustand NEW zu löschen: Der alte Eintrag mit VALID bleibt unberührt, beide Fälle bleiben beim guten Programm, Bit 12 bleibt frei (erprobt). (2) „Rücknahme nicht möglich melden, statt neu zu starten“ genügt so nicht: pins.rollback bleibt gesetzt, main.c Z. 90 bis 94 würde die Funktion dann in jedem Takt mit voller Prüfung des Abbilds wieder aufrufen, und pmu_up_confirm() lehnt wegen u->rollback jede spätere Bestätigung ab (update.c Z. 206). Das Kennzeichen muss dabei zurückgesetzt werden."
+  },
+  {
+   "befund": "T03-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "update_firmware() verlässt die Warteschleife, sobald die gemeldete Nummer der erwarteten gleicht (bridge.py Z. 441 bis 448), und nimmt die Antwort DONE auf UPDATE_CONFIRM als Bestätigung (Z. 457 bis 460); das alte Programm antwortet genau so, wenn nichts zu bestätigen ist (update.c Z. 205). CMakeLists.txt Z. 7 bis 9 gibt ohne Angabe 0.1.0 vor, und der Bauaufruf im README und der erste in der Prüfstand-Anleitung machen keine. Eintritt: nach einem Einzelfehler, nämlich wenn das neue Programm nicht über den Start hinauskommt, und nur bei nicht erhöhter Nummer, was beim Entwickeln der Regelfall ist. Die Tests des Dienstes benutzen nur verschiedene Nummern. N passt: Das alte, bestätigte Programm schützt weiter, und beim ersten Mal steht „Update zurückgenommen“ in der Ereignisliste; falsch ist die Erfolgsmeldung. Betroffen sind Firmware-Bau und Linux-Dienst, nicht die Platine. Vor der Bestellung muss nichts entschieden werden.",
+   "eigener_nachweis": "Eigener Bau mit ESP-IDF v5.5.7: Abbild 346 752 Byte, Version „0.1.0“ bei Versatz 48. Unveränderter Dienst gegen die unveränderte Nachbildung des Projekts mit echtem Kern, neues Programm 50 ms nach dem Neustart hart beendet (rechnungen/ZT4_version.py und .txt). Datei 0.1.0: Anzeige „Version 0.1.0 läuft und ist bestätigt.“, PMU im Zustand RUN, Ereignisse UPDATE_INSTALLED und UPDATE_ROLLED_BACK. Datei 0.1.1: richtige Fehlermeldung.",
+   "berichtigung": "Ergänzung: Wird dieselbe Datei ein zweites Mal aufgespielt, fehlt auch das Ereignis „Update zurückgenommen“ (N36-01); dann weist nichts mehr auf das gescheiterte Update hin. EMPFEHLUNG: wirkt, es geht aber einfacher. Ein neues, unbestätigtes Programm meldet in PMU_STATUS den Zustand UPDATING (5), das zurückgekehrte alte nicht (lifecycle.c Z. 95). Verlangt der Dienst diesen Zustand, bevor er UPDATE_CONFIRM sendet, erkennt er den Fall ohne Änderung der Firmware (erprobt, letzter Abschnitt von ZT4_version.txt). Das eigene Ergebnis für „nichts zu bestätigen“ schließt den Rest. Ein neuer Lesewert ändert die Prüfsumme der Parametertabelle, Dienst und Firmware müssen dann aus demselben Stand kommen. Bricht der Bau ohne Versionsangabe ab, sind README („ESP32 bauen“) und Prüfstand-Anleitung (Abschnitt 2) anzupassen."
+  },
+  {
+   "befund": "T03-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Der Ausschaltwunsch steht nur im Arbeitsspeicher, PMU_RESTART prüft nur, ob Motion gesperrt ist (app.c Z. 128 bis 131), die Frist der Rücknahme läuft unabhängig weiter (update.c Z. 211 bis 217, app.c Z. 533), und ESP_MAIN_HOLD bleibt über den Neustart gehalten. „Rechner aus, Roboter bleibt eingeschaltet“ folgt daraus aber nur, wenn der Neustart nach der letzten Meldung von Linux liegt. Nach pmu-linux.md (Z. 14 und 64) sendet Linux am Ende jedes Herunterfahrens SHUTDOWN_REQUEST und POWEROFF_READY; die neu gestartete PMU nimmt beides an und schaltet ab. Eintritt also: nach einem Einzelfehler (Absturz) oder beim Ablauf der Bestätigungsfrist, jeweils in einem Fenster von 10 s; ohne die Einheit homemy-pmu-poweroff (heute nur eine Vorlage) in einem größeren. Deshalb N: Die Antriebe bleiben gesperrt, und bei 31,5 V schaltet die PMU ab. Betroffen ist nur die Firmware. Vor der Bestellung der Platine muss nichts entschieden werden.",
+   "eigener_nachweis": "rechnungen/ZT4_aus_neustart.c und .txt, unveränderte main.c und Kern. Linux beendet den Dienst 10 s nach dem Taster und meldet sich nach 12 s ab. Absturz 0,5 bis 12,0 s nach dem Taster: aus nach 22,0 bis 23,5 s, wie ohne Absturz. Absturz 12,1 bis 21,9 s: nach 30 min noch ein, HOLD 1, LED FAULT. Unbestätigtes Update: Taster 98,5 bis 108 s nach dem ersten Start des neuen Programms bleibt ein, 20 bis 97 s und ab 109 s geht aus. Ohne Abmeldung von Linux: Absturz 9,6 bis 89 s bleibt ein, Taster 31 bis 110 s bleibt ein; bei früherem Absturz oder Taster ab 115 s schaltet LINUX_LOST_POWEROFF nach rund 620 s ab.",
+   "berichtigung": "DOPPELT ZU N30-02 (gleiche Ursache, gleiche Codestellen); neu ist hier der Weg über den Absturz und die Folge ohne Linux. Dieser Befund sollte führen, mit folgenden Berichtigungen: (1) Meldet sich Linux wie vorgesehen ab, beträgt das Fenster 10 s (poweroff_after_ready_ms); bei der Rücknahme trifft es einen Tastendruck 98 bis 108 s nach dem ersten Start. Die genannten 30 bis 120 s gelten nur ohne diese Meldung. (2) PMU_RESTART am Ende eines Updates führt nicht zu diesem Ergebnis, weil der Dienst dann noch läuft und Linux sich erst später abmeldet (Neustart nach 2 s: aus nach 22,1 s). (3) Kommt nach dem Neustart noch ein Lebenszeichen an, schaltet die PMU spätestens nach linux_lost_poweroff_min (10 min) ab. EMPFEHLUNG: wirkt mit Änderung. Beide Sperren sind an einer Kopie erprobt (Abschnitt „Abhilfe“ der Ausgabe): In allen 14 Fällen geht die PMU nach 22,0 oder 90,0 s aus. Das Kennzeichen im RTC-Speicher muss beim Lösen der Selbsthaltung gelöscht werden, sonst fährt die PMU am Prüfstand, wo der ESP32 aus J11 weiterläuft, nach dem nächsten Reset sofort wieder herunter."
+  },
+  {
+   "befund": "T03-04",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "main.c Z. 68 leert die Empfangsschlange ohne Obergrenze, und SAVE_ALL sowie jeder Eintrag PARAM_CHANGED schreiben dabei sofort in den Flash. Der Weg über SAVE_ALL ist sicher belegt. Beim Weg über Parameter-Schreiber hängt die Schwelle an der Schreibzeit des Flash-Bausteins, und der Befund übergeht, dass während jeder Sektorlöschung die meisten Rahmen verloren gehen: Die Empfangs-ISR liegt im Flash (eigener Bau, twai_intr_handler_main bei 0x42019948), und der Empfangspuffer fasst 64 Byte, also 5 Rahmen (ESP32-S3 TRM v1.8, S. 1205). Eintritt: nach einem Einzelfehler, einem Programm oder Teilnehmer, der ständig wechselnde Befehle sendet; gleiche Rahmen beantwortet die PMU ohne Flash-Zugriff. Watchdog U51, Not-Halt und Kurzschlussschutz wirken weiter, deshalb N. Betroffen ist nur die Firmware. Vor der Bestellung der Platine muss nichts entschieden werden.",
+   "eigener_nachweis": "rechnungen/ZT4_flut.c und .txt: unveränderte main.c, storage.c und Kern, Antriebe freigegeben, je 20 s. SAVE_ALL bei 45 ms je Sektor: 17/s größter Schrittabstand 234 ms, 20/s 8 s, ab 22/s noch 4 bis 5 Schritte in 20 s, U51 nimmt die Freigabe nach 1,64 s, MOTION_STOP_NOW erreicht ESP_MOTION_REQUEST nicht. Bei 400 ms je Sektor genügen 3/s. Schreiber mit 0,16 ms je Eintrag: 2000/s noch 1953 von 2000 Schritten, größter Abstand 0,55 s; 5000/s 399 Schritte. Mit 0,5 ms je Eintrag: 2000/s kein Schritt mehr. Gegenprobe 7000 Lebenszeichen/s: 10,2 ms.",
+   "berichtigung": "(1) Die Grenze für SAVE_ALL liegt bei rund 21 je Sekunde (1/46,6 ms). (2) „2000 Schreiber je Sekunde“ gilt nur bei rund 0,5 ms Schreibzeit; bei 0,16 ms liegt die Schwelle bei rund 5000 bis 5700 je Sekunde. (3) 2000 Schreiber je Sekunde belegen mit Antwort und Ereignis 67 bis 81 % des Busses, nicht 25 %. (4) Mehr als rund 21 SAVE_ALL je Sekunde führt die PMU nicht aus; die zwei Parametersektoren sind frühestens nach 2,6 h verbraucht. EMPFEHLUNG: wirkt mit Änderung. Höchstens 8 Rahmen je Runde und Vorrang des Regelschritts halten den Watchdog bedient; bei 25 SAVE_ALL/s bleiben aber nur 414 von 2000 Schritten, und MOTION_STOP_NOW wartet 1,2 s. Bei einer Schreiberflut geht MOTION_STOP_NOW in der vollen Schlange verloren. Entscheidend ist die ebenfalls vorgeschlagene Begrenzung auf ein SAVE_ALL je Sekunde (erprobt: alle Schritte, Stopp nach 5 ms), und dieselbe Begrenzung brauchen die Protokolleinträge über Änderungen. Das Verlagern in die Flash-Aufgabe hilft allein nicht, weil jeder Flash-Vorgang beide Kerne anhält (ESP-IDF, cache_utils.c Z. 139 ff.). Befehle und Lebenszeichen sollten vor den Parameterzugriffen drankommen."
+  },
+  {
+   "befund": "T03-05",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "app.c Z. 526 bedient ESP_WDI nur bei gültigem Lebenszeichen. Fehlt es länger als 0,5 s plus tWD, zieht U51 ESP_WDO_N immer wieder für tRST low; über U29 und U50 liegt dann U27.CLR auf low, und die einzige Reset-Flanke von 10 ms (motion.c Z. 93 bis 118) geht verloren. WDI ist in dieser Zeit wirkungslos (TPS3431, S. 3). Eintritt: nach einem Einzelfehler, einem Ausfall des Lebenszeichens ab rund 1,8 s, wenn ein Programm binnen rund 0,2 s nach der Rückkehr freigibt. Mit dem Ablaufverwalter des Projekts ist das selten, weil er nach einem erkannten Ausfall erst nach settle_s (2 s) wieder READY meldet; Ausfälle unter 2 s erkennt er aber nicht. N passt: Der Fehler wirkt zur sicheren Seite und kostet eine Quittung. Wichtig ist der Hinweis für die Abhilfe zu B07-06. Betroffen ist nur die Firmware. Vor der Bestellung der Platine muss nichts entschieden werden.",
+   "eigener_nachweis": "TI SNVSB66A, S. 6: tRST 170/200/230 ms, tWD 1360/1600/1840 ms für CWD offen und SET1 = 1. Netzliste: U51.2 offen, U51.5 an V3V3, U51.7 -> U29.3, U29.4 -> U50.1, U50.4 -> U27.6. tRST/(tWD + tRST) = 8,5/11,1/14,5 %. Lauf mit unveränderter Firmware (rechnungen/ZT4_rueckkehr.c, .py und .txt), Freigabe 30 ms nach der Rückkehr: LATCH_CLEARED(1) bei 7 von 109 (6,4 %), 9 von 98 (9,2 %) und 12 von 86 (14,0 %). Ausfälle bis 1,3 s: kein Fehlschlag. Größter Verzug nach der Rückkehr mit Fehlschlag: 220 ms.",
+   "berichtigung": "EMPFEHLUNG: wirkt. Beide Wege sind im ungünstigsten Fall (tRST 230 ms) erprobt (ZT4_rueckkehr_abhilfe.txt): Mit einer Sperre von 250 ms nach der ersten Flanke an ESP_WDI scheitert keine von 52 Freigaben (unverändert 16 von 52), ebenso mit drei Reset-Flanken im Abstand von rund 0,1 s, dort aber fast ohne Reserve. Die Sperre ist vorzuziehen, weil FW-62 (MOT-001, gesperrt) das wiederholte Setzen des Latch in einer Schleife ausschließt. Dieselbe Sperre gehört in die Abhilfen zu B07-06 und B20-06."
+  },
+  {
+   "befund": "T03-06",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Mechanismus stimmt: pmu_ev_init() und pmu_rec_init() übernehmen jede Nummer, die zu ihrem Platz passt (events.c Z. 35 bis 39, recorder.c Z. 46 bis 50), und der Eintrag hat keinen Prüfwert. Setzt ein abgebrochenes Löschen die Nummer hoch, sind die alten Einträge über CAN nicht mehr abrufbar. Wie oft das geschieht, hängt vom Löschverfahren ab. NOR-Flash programmiert vor dem Löschen üblicherweise alle Zellen auf 0 (Fachwissen, der Baustein im Modul ist nicht bekannt); dann ist die alte Nummer schon weg, und der Sprung wird rund zwanzigmal seltener als im Nachweis. Eintritt: Zwei Ereignisse müssen zusammentreffen, eine harte Abschaltung und eine Sektorlöschung (45 ms), die nur bei jedem 128. Eintrag vorkommt. N passt: selten, ohne Wirkung auf eine Schutzfunktion, FW-72 ist keine gesperrte Anforderung. Betroffen ist nur die Firmware. Vor der Bestellung der Platine muss nichts entschieden werden.",
+   "eigener_nachweis": "rechnungen/ZT4_halbgeloescht.c und .txt, unveränderter Kern, 300 Versuche je Zeile. Modell des Finders (alte 0-Bit werden unabhängig 1): Sprung in 96 bis 100 % bei 2 bis 50 % gelöschten Zellen, 12 % bei 90 %. Modell mit Vorprogrammierung auf 0: 1,7 bis 5,3 %; Abbruch in der Vorprogrammierung: 0. Nach einem Sprung sind alle 1920 unversehrten alten Einträge unlesbar, und eine Abfrage liest 2047 Plätze; bei 25 bis 60 µs je Zugriff sind das 51 bis 123 ms, beim Verlauf 0,8 bis 2,0 s.",
+   "berichtigung": "(1) Die Häufigkeit ist im Nachweis vermutlich stark überschätzt (siehe oben); gemessen ist sie nicht. (2) Verloren sind die alten Einträge nicht: Der Bereich eventlog (0x414000, 64 KiB) lässt sich über J21 auslesen. (3) Zusätzlich gehen die nächsten bis zu 127 neuen Einträge verloren, weil sie ohne neues Löschen in den halb gelöschten Sektor geschrieben werden (0 von 10 lesbar). (4) Beim Verlauf wird nur alle 21 min gelöscht; ein zufälliger Abbruch trifft das mit rund 1 : 28 000. EMPFEHLUNG: wirkt mit Änderung. Der Vergleich mit dem Vorgänger versagt im Modell des Finders bei wenigen gelöschten Zellen (2 bis 10 %) in 21 bis 39 % der Fälle, weil Nachbarn dasselbe Bit verlieren. Fehlt der vorletzte Eintrag nach einem Schreibfehler, liefert er eine zu kleine Nummer, und der übernächste Eintrag ginge auf einen belegten Platz. Besser ist ein Prüfwert je Eintrag, zusammen mit dem Ereigniswert aus N28-02 in einem neuen Eintragsformat. Die Begrenzung der Suche auf 128 Plätze ist davon unabhängig richtig."
+  },
+  {
+   "befund": "T05-06",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Richtig ist: „events and heartbeat come first“ (pmu-can-interface.md Z. 30) gilt nur innerhalb des Bereichs 0x300 bis 0x33F, und der Abschnitt „Bus Load“ nennt den Anteil der Gelenke nicht. Beim geplanten Takt bleibt das ohne Folge: Ein Stoß von 24 Rahmen dauert 3,84 ms, die Grenze liegt bei 500 ms. Der Titel ist aber zu weit gefasst, und die Grenze für die Buslast steht zwar in keinem Vertrag, aber als gesperrte Anforderung COM-001, auf die der Vertrag verweist. Eintritt: nur wenn jemand vom geplanten Takt abweicht. I passt: Unklarheit in einer Unterlage. Betroffen ist nur ein Dokument. Vor der Bestellung muss nichts entschieden werden.",
+   "eigener_nachweis": "RobStride RS02, Handbuch, PDF-S. 41 bis 48 selbst gelesen; daraus die oberen 11 bit gerechnet (rechnungen/ZT4_buslast.py und .txt): Typ 1 0x040 bis 0x07F, Typ 2 0x080 bis 0x0BF, Typ 3 0x0C0, Typ 4 0x100, dagegen Typ 17 0x440, Typ 18 0x480, Typ 21 0x540, Typ 24 0x600. Rahmenlänge höchstens 160 bit. Buslast mit PMU: 39 % bei 100 Hz, 77 % bei 200 Hz, 97 % bei 250 Hz. requirements.yaml Z. 385 bis 393.",
+   "berichtigung": "(1) „Alle Befehle und Antworten“ gilt nur in der Betriebsart Operation control. Im Strom-, Drehzahl- und Lagebetrieb kommen die Sollwerte als Parameterschreiben (Typ 18, PDF-S. 45 und 55) mit 0x480 und verlieren gegen die PMU. (2) Eine Obergrenze gibt es: COM-001 (LOCKED) nennt planned_joint_rate_hz 100 und measured_bus_load_target_percent_max 50, und der CAN-Vertrag verweist auf COM-001 (Z. 20). (3) Die Messung der Buslast mit allen zwölf Gelenken verlangt der Vertrag unter „Validation“ schon (Z. 215). (4) „under 1 %“ meint laut Vertrag ausdrücklich den Verkehr von PMU und Linux (Z. 184). EMPFEHLUNG: wirkt mit Änderung. „Höchstens rund 200 Hz“ wären 77 % und verletzten COM-001. Mit 160 bit je Rahmen sind 50 % bei 128 Hz erreicht; in den Vertrag gehören deshalb 100 Hz und höchstens 125 Hz, mit Verweis auf COM-001."
+  },
+  {
+   "befund": "N28-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "emit() gibt den Wert nur an notify() weiter, write_entry() erhält ihn nicht (events.c Z. 57 bis 91); auch der Kopf einer Aufzeichnung enthält ihn nicht (recorder.c Z. 116 bis 138). Das Eintragsformat im Vertrag sieht keinen Platz vor, obwohl derselbe Vertrag den vollständigen Eintrag im Protokoll verspricht (Z. 103). Den Grund aus SHUTDOWN_REQUEST wertet app.c Z. 111 nicht aus, und ein Ereignis für Schreibfehler fehlt in pmu-events.yaml, obwohl der Vertrag es in Z. 194 nennt. Eintritt: im bestimmungsgemäßen Betrieb, sobald Linux beim Vorfall nicht mitschreibt. N passt: Es fehlt Auswertung, keine Schutzfunktion. Eine Aussage im Titel geht zu weit (siehe Berichtigung). Betroffen sind Firmware, Vertrag und Dienst. Vor der Bestellung muss nichts entschieden werden.",
+   "eigener_nachweis": "rechnungen/ZT4_protokollwert.c und .txt, unveränderter Kern: UPDATE_FAILED mit 5 und mit 2 sowie UPDATE_ROLLED_BACK mit 258 ergeben im Flash dieselben Byte 16 bis 31, ebenso LATCH_CLEARED mit 1 und 2; auf CAN stehen die Werte. SHUTDOWN_REQUEST mit Grund 5 endet mit POWER_OFF(0). Bei nicht beschreibbarem Protokoll gehen zwei Einträge verloren, gemeldet wird nichts. Schritt B17 der Prüfstand-Anleitung (Z. 131) verlangt „Update zurückgenommen mit Version 0.1.2“ im Protokoll; decode_log_entry() kann keine Version liefern.",
+   "berichtigung": "(1) Die Ursache des Abschaltens ist meist doch feststellbar: Taster, Unterspannung, Übertemperatur, Schalterdefekt, ausgefallenes Linux und Nichtgebrauch schreiben vor POWER_OFF einen eigenen Eintrag (lifecycle.c Z. 55 bis 72). Nur ein von Linux verlangtes Abschalten hinterlässt keinen. Wirklich verloren sind Fehlergrund und Version eines Updates. (2) LATCH_CLEARED 1 und 2 unterscheidet auch die Aufzeichnung, die ab Stufe „stopp“ entsteht (Ausgänge und Motion-Zustand alle 10 ms), solange sie nicht überschrieben ist. (3) Teilweise bekannt aus S01-04 (geplante Stopps ohne Ursache) und B20-09 (Neustartgrund). EMPFEHLUNG: wirkt mit Änderung. Kennzeichen im Stufen-Byte zeigt ein alter Dienst als „Abschalten“ an (protocol.py Z. 196), und der Dienst prüft die Protokollversion nicht (N28-05); diese Prüfung gehört zuerst hinein. Im selben Schritt den Prüfwert aus T03-06 aufnehmen, damit das Format nur einmal wechselt."
+  },
+  {
+   "befund": "N28-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: _tx_loop() hat keine Fehlerbehandlung (bridge.py Z. 131 bis 143), und recv() fängt nur die Zeitüberschreitung ab (Z. 73 bis 78), sodass auch der Empfangsfaden bei jedem anderen Fehler endet. Der Befund unterschätzt die Empfindlichkeit, weil er nur den Verkehr des Dienstes rechnet. Nach COM-001 und der Entscheidung vom 2026-09-10 (Communication Assumptions) teilen sich die zwölf Gelenke den Bus und den einen USB-CAN-Adapter mit dem Dienst; dann füllen auch ihre 1200 Rahmen je Sekunde dieselbe Sendeschlange. Eintritt: nach einem Einzelfehler, einer kurzen Störung, bei der niemand quittiert; mit sehr kleinem Adapterpuffer schon im bestimmungsgemäßen Betrieb. M, nicht N: Der Fehlerfall ist nicht abgedeckt und durch Software lösbar; eine Störung von 0,1 bis 0,2 s, die heartbeat_stale_ms (500 ms) überbrücken soll, wird zum Sofort-Stopp mit fallenden Armen und nach zehn Minuten zum harten Abschalten eines laufenden Rechners. Höher nicht, weil die Antriebe sicher stehen. Betroffen ist der Linux-Dienst, nicht die Platine. Vor der Bestellung muss nichts entschieden werden, vor dem ersten Betrieb mit Antrieben schon.",
+   "eigener_nachweis": "Unveränderte Sendeschleife an einer nachgebildeten Schnittstelle mit künstlicher Uhr, 100 Phasenlagen je Fall (rechnungen/ZT4_dienst_can.py und .txt). Nur der Dienst: Lebenszeichen endgültig weg nach 1,5 s (11 Rahmen Puffer), 2,0 s (20) oder 2,5 s (26). Mit Gelenkverkehr, 12 Rahmen je 10 ms: bei 20 Rahmen Puffer nach 50 ms in 35 %, nach 100 ms in 85 %, nach 200 ms in 100 % der Fälle; bei 1010 Rahmen nach 1 s; bei nur 11 Rahmen auch ohne Störung. Lokale Schnittstelle (ZT4_dienst_api.py und .txt): MOTION_STOP_NOW bei voller Schlange bekommt keine Antwort, der Dienst schließt die Verbindung zur Robotersoftware ohne Meldung (local_api.py Z. 106). PMU: Hauptschalter rund 610 s nach dem letzten Lebenszeichen aus (ZT4_aus_neustart.txt: 620,5 s nach dem Taster, Dienst nach 10 s beendet).",
+   "berichtigung": "(1) „Nach rund 1 bis 2 s“ gilt nur ohne Gelenkverkehr auf derselben Schnittstelle, sonst genügen 0,05 bis 0,2 s. (2) Sendet der Gelenktreiber auch bei gesperrten Antrieben, sind die Gelenke stromlos und nur die PMU quittiert; dann reicht jeder Neustart der PMU (rund 0,5 s), auch der am Ende eines Updates, das danach mangels Lebenszeichen nicht bestätigt werden kann. (3) Schlangenlänge 10 und der Fehler ENOBUFS sind Linux-Vorgaben aus Fachwissen; ein echter Adapter ist nicht geprüft. EMPFEHLUNG: wirkt mit Änderung. Abfangen und weiterlaufen behebt den Abbruch. Dazu gehören eine längere Sendeschlange oder ein Vorrang für das Lebenszeichen (zum Beispiel höhere SO_PRIORITY, zu erproben) und in local_api.py eine Fehlerantwort statt des Verbindungsabbruchs. Geht der Adapter durch einen Schluss in den Zustand Bus-Off, hilft das Neuöffnen des Sockets nicht; die Schnittstelle braucht restart-ms, das im Befehl der Prüfstand-Anleitung (Z. 86) fehlt. Den Versuch auch mit laufendem Gelenkverkehr machen."
+  },
+  {
+   "befund": "N28-05",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "app.c Z. 96 bis 99 beantwortet einen in allen acht Byte gleichen Rahmen mit der vorigen Antwort, und der Vertrag verlangt deshalb für jeden neuen Befehl eine neue Folgenummer (Z. 107). PmuBridge beginnt nach jedem Start mit cmd_seq = 0 (bridge.py Z. 110 und 226). Eintritt: im bestimmungsgemäßen Betrieb nach einem Neustart des Dienstes, wenn der letzte Befehl der vorigen Sitzung die Nummer 1 trug, also ihr einziger war, und der erste der neuen ihm gleicht. Ein verschluckter Stopp ist ohne Folge, weil seit dem gleichen Stopp keine Freigabe gekommen sein kann; jede Freigabe hätte den gemerkten Rahmen ersetzt. Die Vertragsregel zur Hauptversion (Z. 209) setzt der Dienst nicht um. N passt: Bedienfehler zur sicheren Seite. Betroffen sind Linux-Dienst und Firmware. Vor der Bestellung muss nichts entschieden werden.",
+   "eigener_nachweis": "Unveränderter Dienst gegen die unveränderte Nachbildung mit echtem Kern (rechnungen/ZT4_folgenummer.py und .txt): 1. Sitzung MOTION_ENABLE Nr. 1, Zustand ENABLED; Dienst 3 s weg; 2. Sitzung MOTION_ENABLE Nr. 1, Antwort „angenommen“, Zustand LOCKED, die Seite führt die Freigabe als erfolgt (last_enable); Nr. 2 gibt frei. MOTION_STOP_NOW Nr. 1 in zwei Sitzungen: beide Male gesperrt. Suche nach protocol_version und 0x0004 im ganzen Dienst: kein Treffer.",
+   "berichtigung": "EMPFEHLUNG: wirkt. Die Zeitgrenze in der PMU ist an einer Kopie erprobt: Mit 2 s wird der erste Befehl der neuen Sitzung ausgeführt. Der Zufallswert allein ließe 1 von 256 Fällen übrig, die Zeitgrenze allein einen Neustart binnen 2 s; beides zusammen lässt praktisch nichts übrig. Der Satz im Vertrag (Z. 107) ist um die Zeitgrenze zu ergänzen."
+  },
+  {
+   "befund": "N30-01",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "FW-66 (FIRMWARE_ANFORDERUNGEN.md Z. 90) verlangt, den gespeicherten Defekt nur durch eine bewusste Service-Quittung zu löschen, und E4b hält den Roboter bis zur Reparatur gesperrt (ENTSCHEIDUNGEN.md Z. 205). pmu-events.yaml gibt MOTION_SWITCH_DEFECT dagegen „neustart“ (Z. 40), also „nur neuer Start mit bestandener Prüfung“ (Z. 6). Beides kann nicht zugleich gelten. Der Befehl 0x20 löscht nur Ereignisse der Art „quittung“ (Vertrag Z. 116, events.c Z. 130 bis 141); für den Defekt gibt es keinen Befehl. Dass der Service-Zugang noch festzulegen ist, steht als offener Punkt in Z. 191, der Widerspruch steht dort nicht. I passt: Widerspruch in Unterlagen. Betroffen sind nur Dokumente und die spätere Firmware. Vor der Bestellung muss nichts entschieden werden.",
+   "eigener_nachweis": "Alle genannten Zeilen selbst gelesen. B08X-01 und B20X-01 zitieren beide Stellen, ohne den Widerspruch zu benennen. Gegenprobe im Code: MOTION_SWITCH_DEFECT wird nur in motion.c Z. 82 und 99 gesetzt; das Kennzeichen steht nur im Arbeitsspeicher, im Flash bleibt allein der Protokolleintrag, und pmu_mo_init() beginnt wieder mit switch_defect = false.",
+   "berichtigung": "EMPFEHLUNG: wirkt mit Änderung. „Nur über die Service-Seite“ kann die PMU nicht durchsetzen, weil CAN den Absender nicht kennt (Vertrag Z. 202); das leistet nur die Befehlsliste im Linux-Dienst (local_api.py Z. 24). Eine bestandene Prüfung beweist die Reparatur nicht, weil FW-65 einen teilweise leitenden Schalter durchlässt (F02-02, N22-01); die Quittung muss also zusätzlich zur Prüfung nötig sein, nicht statt ihrer."
+  },
+  {
+   "befund": "N30-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Beide Codestellen sind richtig gelesen: app.c Z. 128 bis 131 prüft nur die Sperre von Motion, und die Rücknahme (update.c Z. 211 bis 217) kennt das Herunterfahren nicht. Der Vertrag nennt für 0x40 nur „Only with motion locked“ (Z. 119). Eintritt: bei Fehlbedienung oder durch ein fehlerhaftes Programm, das PMU_RESTART während des Herunterfahrens sendet; im vorhandenen Dienst sendet ihn nur das Update. Meldet sich Linux danach wie vorgesehen ab, ist der Neustart ohne Folge, wie der Befund selbst sagt. Nur bei nicht mitwirkendem Linux verlängern sich die Fristen. N passt. Betroffen ist nur die Firmware. Vor der Bestellung der Platine muss nichts entschieden werden.",
+   "eigener_nachweis": "rechnungen/ZT4_frist_neu.c und .txt, unveränderte Firmware, Linux reagiert nicht: 85 °C ohne PMU_RESTART aus nach 92,0 s, mit einem nach 152,5 s, mit drei im Abstand von 60 s nach 272,5 s; 31,0 V 95,0 und 155,4 s (Befund: 94, 276, 97 und 158 s, dort ab dem Einschalten gezählt). Antwort jeweils DONE im Zustand SHUTTING_DOWN. Fährt Linux mit herunter, geht die PMU nach 32,3 beziehungsweise 35,3 s aus, mit und ohne PMU_RESTART gleich.",
+   "berichtigung": "DOPPELT ZU T03-03 (gleiche Ursache, gleiche Abhilfe). Neu ist hier die Fristverlängerung bei Übertemperatur und leerem Akku; T03-03 hat zusätzlich den Absturz. Der Hinweis, dass die Abmeldung von Linux den Wunsch erneuert, fehlt in T03-03 und muss dort übernommen werden. EMPFEHLUNG: wirkt. Ablehnen und Zurückstellen der Rücknahme sind an einer Kopie erprobt (rechnungen/ZT4_aus_neustart.txt, Abschnitt „Abhilfe“): in allen 14 Fällen aus nach 22,0 oder 90,0 s. Der Bootloader verwirft das unbestätigte Programm beim nächsten Einschalten."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N36-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Wird dieselbe fehlerhafte Firmware ein zweites Mal aufgespielt, meldet die PMU ihre Rücknahme nicht mehr, weder auf CAN noch im Protokoll",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "firmware/pmu-esp32/main/storage.c, Zeilen 210 bis 225; contracts/hardware/pmu-update.md, Zeilen 15 und 35"
+   },
+   "beschreibung": "Der Vertrag sagt zu, dass nach jeder Rücknahme eines Updates UPDATE_ROLLED_BACK mit der verworfenen Version im Protokoll steht. storage_boot_state() merkt sich dazu in NVS den Anfang der Programmprüfsumme des zuletzt gemeldeten Programms („rb_seen“), damit nicht jeder weitere Start dieselbe Rücknahme meldet. Das Merkmal wird nie zurückgesetzt. Spielt jemand dieselbe Datei noch einmal auf und scheitert sie wieder, gilt die Rücknahme als schon gemeldet; die PMU startet „normal“ und ohne Eintrag. Zusammen mit T03-02 (gleiche Versionsnummer) zeigt dann nichts mehr an, dass das Update gescheitert ist: Der Dienst meldet Erfolg, und in der Ereignisliste fehlt die Rücknahme. Voraussetzung ist ein zweiter Versuch mit derselben Datei, also ein naheliegender Handgriff nach einem Fehlschlag.",
+   "nachweis": "storage.c Z. 213 bis 223: „Report a rollback once“, Vergleich seen != id, geschrieben nur bei einer neuen Prüfsumme. Lauf mit unveränderter main.c, storage.c und Kern, echtem esp_ota_ops.c und den Bootloader-Funktionen aus ESP-IDF v5.5.7 (rechnungen/ZT4_ruecknahme_zweimal.c und .txt): Drei Updates mit derselben Datei, die beim Start abstürzt, enden dreimal beim alten Programm; UPDATE_ROLLED_BACK erscheint nur nach dem ersten, das Protokoll enthält am Ende einen Eintrag. Dasselbe mit einem Programm, das nicht bestätigt wird (Rücknahme nach 120 s).",
+   "empfehlung": "Beim ersten Start eines neuen Programms (Zustand PENDING_VERIFY) „rb_seen“ auf 0 setzen; dann wird jede Rücknahme genau einmal gemeldet. An einer Kopie erprobt: drei Rücknahmen, drei Einträge. Am Prüfstand Schritt B17 zweimal mit derselben Datei ausführen.",
+   "auswirkung": "Ein wiederholt gescheitertes Update bleibt unbemerkt oder wird falsch gedeutet. Wird Schritt B17 der Prüfstand-Anleitung mit derselben Datei wiederholt, fehlt der verlangte Eintrag „Update zurückgenommen“.",
+   "quellen": [
+    "firmware/pmu-esp32/main/storage.c",
+    "contracts/hardware/pmu-update.md, Sequence Nr. 7 und Platform Duties",
+    "ESP-IDF v5.5.7, components/app_update/esp_ota_ops.c",
+    "PRUEFSTAND_ANLEITUNG.md, B17 und B18"
+   ]
+  },
+  {
+   "id": "N36-02",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Kommt die Antwort auf PMU_RESTART nicht binnen 0,3 s an, wiederholt der Dienst den Befehl; das neue Programm führt ihn beim Start aus und wird dadurch zurückgenommen, obwohl es fehlerfrei ist",
+   "ort": {
+    "refdes": [
+     "U10",
+     "U13"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L"
+    ],
+    "datei": "firmware/pmu-esp32/main/main.c, Zeilen 68 und 112; components/pmu_core/src/app.c, Zeilen 96 bis 99 und 128 bis 131; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 177 bis 190 und 436"
+   },
+   "beschreibung": "Der Linux-Dienst wiederholt jeden Befehl bis zu zweimal im Abstand von 0,3 s mit demselben Rahmen. Bei anderen Befehlen erkennt die PMU die Wiederholung. Nach PMU_RESTART ist ihr Speicher aber leer. Ein CAN-Adapter sendet einen Rahmen, den niemand quittiert, von selbst weiter, bis die PMU ihn beim Hochlaufen annimmt. Das neue Programm nimmt ihn als ersten Befehl entgegen, bevor sein erster Regelschritt läuft, und startet sofort noch einmal. Weil es noch nicht bestätigt ist, nimmt der Bootloader es zurück. Voraussetzung ist, dass die erste Antwort verloren geht oder der Dienst sie länger als 0,3 s nicht verarbeitet; das ist selten. S01-01 beschreibt dieselbe Lücke beim Start für MOTION_ENABLE. Die dort geprüfte Abhilfe, vorbelegte Sperrgründe, deckt PMU_RESTART nicht ab, weil dieser Befehl keine Sperrgründe prüft.",
+   "nachweis": "Lauf mit unveränderter main.c, storage.c und Kern und echtem ESP-IDF-Quelltext (rechnungen/ZT4_restart_wdh.c und .txt), fehlerfreies neues Programm 0.1.1. Antwort kommt an: 8 s später läuft 0.1.1 und wartet auf die Bestätigung. Antwort auf den ersten Rahmen unterdrückt: Der zweite wartet 0,1 s im Adapter, das neue Programm beantwortet ihn 1,05 s nach seinem Start mit DONE und startet neu; danach läuft 0.1.0, Eintrag UPDATE_ROLLED_BACK. bridge.py Z. 223: timeout=0.3, retries=2. Das Verhalten des Adapters ist nachgebildet, nicht gemessen.",
+   "empfehlung": "Im Dienst PMU_RESTART nur einmal senden und danach weder eine fehlende noch eine ablehnende Antwort als Abbruch werten, sondern Version und Zustand UPDATING abwarten; das genügt allein. In der PMU zusätzlich Befehle ablehnen, die vor dem ersten Regelschritt eingetroffen sind (zusammen mit S01-01), und PMU_RESTART auch in der ersten Sekunde danach. Die Änderung in der PMU ist an einer Kopie erprobt: Das neue Programm läuft weiter und wartet auf die Bestätigung.",
+   "auswirkung": "Ein gutes Update scheitert scheinbar grundlos. Der Dienst meldet „PMU antwortet nicht“ oder die alte Version, und die Fehlersuche richtet sich gegen das neue Programm. Die PMU bleibt dabei in einem sicheren Zustand.",
+   "klaerung": "Am Prüfstand beim Update die erste Antwort 0x304 auf PMU_RESTART unterdrücken (Filter im Dienst) und mit candump die Wiederholung und den zweiten Neustart beobachten.",
+   "quellen": [
+    "firmware/pmu-esp32/main/main.c",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c",
+    "nachgereicht: src/homemy_pmu_service/homemy_pmu_service/bridge.py",
+    "contracts/hardware/pmu-can-interface.md, Commands"
+   ]
+  }
+ ],
+ "bemerkung": "Zwölf Befunde geprüft: sechs bestätigt, sechs teilweise, keiner widerlegt, keiner unklar. T03-03 und N30-02 sind Doppel; T03-03 soll führen. Höher eingestuft ist nur N28-04 (N auf M), weil der geplante Gelenkverkehr auf derselben CAN-Schnittstelle die Sendeschlange schon bei Störungen von 0,05 bis 0,2 s füllt. Alle Läufe benutzen die unveränderte Firmware aus dem Prüfpaket und den Quelltext von ESP-IDF v5.5.7; geänderte Kopien dienen nur der Prüfung der Empfehlungen. Die Vermutung, eine geöffnete Einstellungsseite blockiere Befehle der Robotersoftware, hat sich nicht bestätigt (rechnungen/ZT4_sperre.txt). Nicht geprüft: Zeiten auf der echten Platine, echter USB-CAN-Adapter, Verhalten halb gelöschter Flash-Zellen, die Vorlagen für systemd und der ROS-Knoten homemy_pmu_bridge (beide lagen nicht vor).",
+ "dateien": [
+  "rechnungen/ZT4_aus_neustart.c",
+  "rechnungen/ZT4_aus_neustart.txt",
+  "rechnungen/ZT4_buslast.py",
+  "rechnungen/ZT4_buslast.txt",
+  "rechnungen/ZT4_dienst_api.py",
+  "rechnungen/ZT4_dienst_api.txt",
+  "rechnungen/ZT4_dienst_can.py",
+  "rechnungen/ZT4_dienst_can.txt",
+  "rechnungen/ZT4_ergebnis_schreiben.py",
+  "rechnungen/ZT4_flut.c",
+  "rechnungen/ZT4_flut.txt",
+  "rechnungen/ZT4_folgenummer.py",
+  "rechnungen/ZT4_folgenummer.txt",
+  "rechnungen/ZT4_frist_neu.c",
+  "rechnungen/ZT4_frist_neu.txt",
+  "rechnungen/ZT4_halbgeloescht.c",
+  "rechnungen/ZT4_halbgeloescht.txt",
+  "rechnungen/ZT4_protokollwert.c",
+  "rechnungen/ZT4_protokollwert.txt",
+  "rechnungen/ZT4_restart_wdh.c",
+  "rechnungen/ZT4_restart_wdh.txt",
+  "rechnungen/ZT4_rueckkehr.c",
+  "rechnungen/ZT4_rueckkehr.py",
+  "rechnungen/ZT4_rueckkehr.txt",
+  "rechnungen/ZT4_rueckkehr_abhilfe.py",
+  "rechnungen/ZT4_rueckkehr_abhilfe.txt",
+  "rechnungen/ZT4_ruecknahme_zweimal.c",
+  "rechnungen/ZT4_ruecknahme_zweimal.txt",
+  "rechnungen/ZT4_sperre.py",
+  "rechnungen/ZT4_sperre.txt",
+  "rechnungen/ZT4_update_abbruch.c",
+  "rechnungen/ZT4_update_abbruch.txt",
+  "rechnungen/ZT4_version.py",
+  "rechnungen/ZT4_version.txt",
+  "rechnungen/ZT4_welt/esp_rom_crc_stub.h",
+  "rechnungen/ZT4_welt/idf_auszug.h",
+  "rechnungen/ZT4_welt/idf_auszug_boot.h",
+  "rechnungen/ZT4_welt/linux.c",
+  "rechnungen/ZT4_welt/linux.h",
+  "rechnungen/ZT4_welt/main_huelle.c",
+  "rechnungen/ZT4_welt/ota_huelle.c",
+  "rechnungen/ZT4_welt/welt.c",
+  "rechnungen/ZT4_welt/welt.h",
+  "rechnungen/ZT4_welt/auszug.py",
+  "rechnungen/ZT4_welt/bau.sh",
+  "notizen/ZT4.md"
+ ]
+}

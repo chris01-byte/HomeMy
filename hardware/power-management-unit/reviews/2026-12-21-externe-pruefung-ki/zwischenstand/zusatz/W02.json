@@ -1,0 +1,227 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W02",
+ "umfang": "Teil 1: verbindlicher Satz Randbedingungen außerhalb der Platine, 92 Größen mit min, typ, max, Zeitbereich, Herkunft und Rechenweg (stand/randbedingungen.json, .md, .csv). Teil 2: Neuberechnung aller 17 genannten Aussagen mit diesem Satz und einem einzigen Rechengerüst, Kippwert, beherrschende Größen und Schwere auf beiden Seiten (rechnungen/W02_kipppunkte.csv, 29 Zeilen), Auflösung der zwei Widersprüche, Messvorschriften M1 bis M6 mit Entscheidungsgrenzen, dazu Kippwerte für alle 48 Einträge der Stufen H und M, deren Nachweis Werte in mΩ, µH oder µF der Quelle, Leitung oder Wandler enthält, und für zwei neue Einträge der fünften Runde (stand/kippwerte.csv).",
+ "vorgehen": "Teil 1: Zellwiderstände aus acht Datenblättern und zwei Arbeiten der TU München nach Zeitbereich, Temperatur und Alter getrennt; Schleifeninduktivität aus der Geometrie (Neumann); Wandler aus Prüfbericht, Haltezeit und gemessenen Werten des Projekts. Teil 2: Für Mikrosekunden ein Maschenstrommodell mit 20 Maschen und der vollen Induktivitäts- und Widerstandsmatrix der Platine aus der Feldrechnung U02 (2 MHz und 50 kHz) und ZT1a, Halbleitern nach Datenblattkurven und der Schutzlogik von U1, U2, U3 und U4; für Millisekunden ein elektrothermisches Modell mit Rückwirkung der Temperatur. Geprüft gegen ngspice-Ergebnisse von U02, B16X, ZP5, T04, B05X und B06X: Abschaltspitzen meist innerhalb von 15 %, einzelne bis 7 V daneben, Rückströme innerhalb von 6 %, Sperrschichttemperaturen innerhalb von 2 K. Beim Rückstromabriss nach einem Stopp entscheidet die Phase der Schwingung; deshalb wurde der Kippwert zusätzlich mit dem unabhängigen Schnellmodell von T04 und demselben Satz geprüft: Es ergibt 3/12/23/25 % statt 5/24/34/32 % (30/45/60/80 A) und bis 0,40 µH ebenfalls höchstens 1 %. Der Zeitschritt ist so gewählt, dass eine weitere Verfeinerung weniger als 1 V und 1 A und rund 1 V/µs ändert. Je Aussage: Einzelwirkung jeder äußeren Größe von min bis max, Kippsuche weit über den Bereich hinaus mit günstigen, typischen und ungünstigen Bausteinen, Streuungsrechnung mit 150 bis 1500 Ziehungen. Jede Aussage wurde vor der Übernahme zu widerlegen versucht; drei eigene Zwischenergebnisse sind daran gescheitert und stehen in notizen/W02.md.",
+ "befunde": [
+  {
+   "id": "W02-01",
+   "bereich": "B09",
+   "pruefpunkt": "B09.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Neun Befunde kippen an vier unbekannten Werten (Induktivität und Widerstand der Akkuschleife, Eingang des PC- und des 5-V-Wandlers); keine Messliste verlangt sie vor der Bestellung, obwohl sie ohne Platine messbar sind",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J9",
+     "J10"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "SYS_BUS_P"
+    ],
+    "datei": "hardware/power-management-unit/verification-plan.md"
+   },
+   "beschreibung": "Die Annahme A20 hält fest, dass Innenwiderstand des Akkus und Induktivität der Leitungen nicht bekannt sind, und die Gesamtübersicht führt Akku und Wandler als offene Punkte. Eine Messung vor der Bestellung ist aber nirgends vorgesehen. Das Prüftor E0 verlangt Sicherung, BMS-Angaben und Verdrahtung, die Punkte B07 und B08 messen erst an der fertigen Platine. Die Messliste für die Wandler ohne Typenschild nennt Spannungsfestigkeit, Ein- und Ausschaltschwelle, Verzug, Leerlaufstrom, Überschwinger und Masseverbindung, aber weder Eingangskapazität noch Serienwiderstand oder Eingangsdrossel. Gerade diese Werte entscheiden über neun Befunde der Stufen H und M: T04-01, T04-02, B06-04 und S02-01 hängen an der Akkuschleife, B09-07 und B04X-02 am Akkuwiderstand unter Last, B09-02, S06-01 und S02-02 am Eingang des PC-Wandlers; der Eingang des 5-V-Wandlers wirkt stark auf T04-01. B09-02 nennt bisher nur die fehlende Eingangskapazität.",
+   "nachweis": "Kippwerte aus einem gemeinsamen Rechengerüst (rechnungen/W02_kipppunkte.csv, stand/kippwerte.csv). T04-01: Akkuschleife 0,40 µH 0 und 1 % der Stopps aus 45 und 60 A mit weniger als −1 V am Akkueingang, 0,56 µH 0 und 11 %, 0,75 µH 12 und 30 %, 0,955 µH 26 und 39 % (Gegenprobe mit dem Modell von T04: bis 0,56 µH 0 %, 0,75 µH 3 und 6 %, 0,955 µH 8 und 15 %); mit 3 statt 0,3 µH Drossel im 5-V-Wandler 9 statt 44 %. T04-02 (60 A): 2 % bei 0,56 µH, 22 % bei 0,955 µH, 48 % bei 2,22 µH. B06-04: Mitauslösen typisch nur unter 1,24 µH und 94 mΩ. S02-01: 36 mΩ. B09-07: 96 mΩ bei 45 A. B04X-02: 79 bis 153 mΩ. B09-02: größte Kapazität 2464, 742 oder 98 µF, wenn der Wandler in der Rampe 2, 10 oder 25 W zieht. S06-01: Eingangsdrossel 4,8 µH an J3/J4 und 0,83 µH am Armkabel. S02-02: 0,20 bis 0,70 µH. Die Annahmen streuen dagegen von 0,56 bis 2,22 µH, von 25 bis 364 mΩ und von 0,02 bis 5 µH (stand/randbedingungen.md). Textsuche im Prüfplan: Zeilen 124 bis 137 enthalten die Messliste, „capacitance“ steht nur in Zeile 108 als Prüflast. Widerlegungsversuch: POWER_STAGE.md verlangt in Zeile 110, die Wandler erst anzuschließen, wenn ihre Kapazität und ihr Anlauf eingegrenzt sind; das ist aber keine Messvorschrift, und Drossel, Serienwiderstand und Akkuschleife kommen auch dort nicht vor.",
+   "empfehlung": "Vor der Bestellung die Messungen M1 bis M4 aus rechnungen/W02_messvorschriften.md ausführen (Oszilloskop, LCR-Meter, Labornetzteil, zwei Drahtwiderstände 8,2 Ω; höchstens 2 J je Puls bei M1, 420 J bei M2, 18 mJ bei M3) und die Ergebnisse in REV_A_ASSUMPTIONS.md, in die externe Stückliste und in stand/randbedingungen.json eintragen. Entscheidung: Akkuschleife unter 0,40 µH: T04-01 und T04-02 entfallen; über 0,75 µH: Abhilfe nötig, dazwischen vorsehen. Rückstromprobe am PC-Wandler mit 6 V unter 8 A: S06-01 entfällt; über 25 A: Schottky-Diode oder Drossel im PC-Kabel. Befunde, die von der Streuung der Bausteine abhängen (B05-01, B06-01, B05-06, B16-01, B03X-01), nicht vertagen: Keine dieser Messungen hebt sie auf.",
+   "auswirkung": "Ohne die Werte lässt sich vor der Bestellung nicht entscheiden, ob Abhilfen am Akkueingang, am PC-Abgang und gegen den Rückstrom nötig sind und wie groß sie werden müssen. Sie werden dann entweder weggelassen oder falsch bemessen, und der Fehler zeigt sich erst an der bestückten Platine.",
+   "quellen": [
+    "hardware/power-management-unit/verification-plan.md, Zeilen 19, 102 bis 111 und 124 bis 137",
+    "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A09, A20 und A21",
+    "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, E0 und T8",
+    "hardware/power-management-unit/REV_B_VALIDATION.md, B01, B07 und B08",
+    "hardware/power-management-unit/rev-a/design/POWER_STAGE.md, Zeile 110",
+    "reviews/2026-12-19-pruefkonzept-extern/GESAMTUEBERSICHT.md, Abschnitt 9, Nr. 2 und 3"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "T04-01",
+  "T04-02",
+  "B05-01",
+  "B06-01",
+  "B16-01",
+  "B16-06",
+  "B04-01",
+  "B05X-03",
+  "B04-02",
+  "B05-05",
+  "B06-02",
+  "B06-05",
+  "B09-01",
+  "B16-02",
+  "B03X-42",
+  "B09-02",
+  "B16-10",
+  "B03A-01",
+  "B04X-02",
+  "S02-01",
+  "S02-02",
+  "F01-04",
+  "U05-01"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B05-06",
+   "grund": "Widerspruch gelöst: Beide Zahlenreihen sind zu günstig, die Gegenprüfung liegt aber in der Richtung richtig. Mit einem gemeinsamen Satz fällt SRC beim Kurzschluss an J3/J4 auf −77/−55/−28 V (5/50/95 %) und in 93 % der Fälle unter −30 V, statt −14 bis −18,5 V (B05) oder typisch −13 bis −38 V (Gegenprüfung). Gründe: Erstens setzen B05 5 nH und B05X 13 nH zwischen J3 und C312/C313 an, die Feldrechnungen B16, B16X und U02 ergeben 46 bis 57 nH; im unveränderten ngspice-Modell der Gegenprüfung sinkt SRC allein dadurch von −38 auf −83 V. Zweitens fehlt bei B05 der Eingangskondensator des PC-Wandlers; er hebt den Abschaltstrom im selben Modell von 189 auf 343 A. Keine äußere Größe im angenommenen Bereich hebt die Verletzung auf, nur günstige Bausteine (−7 V). Zusätzlich erreicht Q7 in 21 % der Fälle mehr als 100 V. Schwere M bleibt (rechnungen/W02_src_widerspruch.txt, W02_studie_kurz.txt)."
+  },
+  {
+   "befund": "B16X-02",
+   "grund": "Widerspruch gelöst: Die Aussage, die Überspannungsabschaltung spreche beim Not-Halt mit 61 A nicht an (ebenso S01, höchstens 50,4 V), gilt nur, solange U1 den Rückweg zum Akku nicht sperrt. Dieselben Ziehungen ergeben beim Stopp aus 60 A ohne Sperren 0,0 % (600 Fälle), mit dem Sperren von U1, das in 60 % der Stopps eintritt, 42 %, zusammen 25 % (1500 Fälle). Das stützt T04-02 (21 %). Nach einem Kurzschluss an J3/J4, im Arm- oder im Liftkabel spricht sie in 77 % der Fälle an, und U1 sperrt danach immer: Der Systembus bleibt auf rund 51 V stehen, die eFuses kommen erst nach 5 bis 8 ms zurück und nicht nach 58 bis 225 µs. Schwere N bleibt (rechnungen/W02_studie_stopp_kipp.txt, letzter Abschnitt)."
+  },
+  {
+   "befund": "B06-04",
+   "grund": "Die Häufigkeiten der Gegenprüfung für das Mitauslösen des Hauptschalters (21 bis 56 % am Armkabelende, 8 bis 26 % am Liftkabel) sind zu hoch: Mit PC-Wandler am Bus sind es unter 0,5 %, ohne ihn 1 bis 7 % am Armkabelende. Der Akkustrom erreicht dort 48/67/98 A (5/50/95 %) gegen eine Schwelle von 102 bis 134 A, weil der Eingangskondensator des PC-Wandlers mitspeist und die Akkuschleife typisch 0,955 statt 0,4 bis 1,2 µH hat. An J3/J4 bleiben 2 % (3,5 µs als Entprellung gelesen) oder 31 % (als Laufzeit). Kippwert an J3/J4: 1,24 µH oder 94 mΩ. Der Kurzschlussteil ist damit nur noch wahrscheinlich; die Überlappung der Überstromstufen bleibt sicher und trägt die Schwere M."
+  },
+  {
+   "befund": "S06-01",
+   "grund": "Der Titel „rund 85 bis 250 A“ liegt für das Armkabel zu hoch: Mit gemeinsamen Randbedingungen fließen durch U3 rückwärts 56/118/183 A beim Kurzschluss an J3/J4 und 29/50/83 A am Ende eines Armkabels von typisch 1 m (5/50/95 %). Beherrschend ist die Eingangsdrossel des PC-Wandlers: Ab 4,8 µH bleiben an J3/J4 typisch weniger als 45 A, ab 0,83 µH am Armkabelende. Schwere M und Verdacht bleiben, weil TI keinen zulässigen Wert nennt."
+  },
+  {
+   "befund": "B03X-01",
+   "grund": "Zu günstig: Die Grenze von 60 V/µs wird beim Kurzschluss an J3/J4 nicht erst im ungünstigen Fall überschritten (dort typisch 34 bis 47 V/µs), sondern schon typisch mit 102 V/µs im 33-ns-Fenster und 64 V/µs im 100-ns-Fenster, in 94 und 61 % der Fälle. Grund ist der Eingangskondensator des PC-Wandlers, der den Abschaltstrom im Median auf 283 A hebt; ohne ihn sind es 63 und 42 V/µs. Schwere M bleibt."
+  },
+  {
+   "befund": "B04-03",
+   "grund": "Der Einbruch von VS unter die Rücksetzschwelle ist bestätigt, aber kürzer als angegeben: 1,0/1,8/2,9 µs bei gesperrtem Motion-Gate (100 % der Fälle) und 0/0,7/0,8 µs bei freigegebenem (75 %) statt 2,6 bis 11 µs. Die Eingangskondensatoren beider Wandler speisen rückwärts durch U3 und U4 in den Fehler und heben den Bus danach auf 3 bis 8 V; bei freigegebenem Gate kommt über 1 kA aus dem Motion-Bus dazu. Wie U1 auf 2 µs unter 2,1 V reagiert, bleibt offen; Schwere M und Verdacht bleiben."
+  },
+  {
+   "befund": "B03A-02",
+   "grund": "Für den Betrieb mit angeschlossenen Antrieben zu ungünstig: IN von U30 fällt nach einem Kurzschluss im Armkabel auf höchstens −0,8 V und nur bei einem Fehlerwiderstand bis 3 mΩ unter die Grenze von −0,3 V, statt auf −0,9 bis −3,1 V (Gegenprüfung mit 2000 bis 3500 µF am Bus). Dort fehlen der Gleichstromwiderstand des Wegs von C312/C313 zu J3 (rund 10 mΩ, davon 7,6 mΩ in der 3 mm breiten Randschiene) und die Kabel der übrigen Antriebe. Ohne Antriebe, also am Prüfstand, bleiben −0,1 bis −4,2 V. Die zweite Verletzung, OUT mehr als 0,3 V über IN, ist in allen Fällen bestätigt und trägt den Befund; Schwere M bleibt."
+  },
+  {
+   "befund": "B14X-01",
+   "grund": "Der Befund gilt nur in einem schmalen Fenster: Über rund 93 mΩ Schleifenwiderstand (unter 450 A) öffnet die Sicherung zuerst; ein neuer Akku liefert mit typisch 41 mΩ rund 950 A, und dabei trennt ein übliches 50-A-BMS (Beispiel JBD SP22S003: 700 ± 140 A, 70 bis 400 µs), bevor die Durchkontaktierungen nach rund 2 ms schmelzen. Sicherheit deshalb „verdacht“ statt „wahrscheinlich“; die Abhilfe (mehr Durchkontaktierungen) bleibt sinnvoll, weil das BMS des Akkus unbekannt ist."
+  },
+  {
+   "befund": "B09-07",
+   "grund": "Die 100 mΩ Quellwiderstand gelten nur für einen gealterten oder kalten Akku. Ein neuer, warmer Akku hat im Millisekundenbereich typisch 46 mΩ (25 bis 102 mΩ); aus 31,5 V Ruhespannung wird die SHDN-Grenze von 27,2 V dann erst mit 93 A erreicht, mit 61 bis 95 mΩ (gealtert oder 0 °C) mit 45 bis 70 A. Kippwert 96 mΩ bei 45 A. Sicherheit „wahrscheinlich“ statt „sicher“, Schwere M bleibt."
+  },
+  {
+   "befund": "F01-03",
+   "grund": "Der Kurzschlussstrom ohne die Kurzschlussstufe von U1 ist mit 440 bis 490 A zu niedrig angesetzt: Mit 24/41/148 mΩ Quellwiderstand sind es 1556/955/278 A. Typisch öffnet dann eine 60-A-Sicherung nach rund 7 ms (MIDI 70 V, 6800 A²s) oder 18 ms (BF1, 16 200 A²s), lange vor der Überstromstufe nach 0,33 bis 0,77 s. Der Kern des Befunds, die stummen Ausfälle, bleibt unverändert."
+  },
+  {
+   "befund": "F07-06",
+   "grund": "Der Kurzschlussstrom der Ladeleitung ist zu niedrig angesetzt: Statt 315 bis 450 A (60 bis 100 mΩ Akku) fließen in 2 x 1 m mit 1,5 mm² typisch 609 A (239 bis 808 A), und die Leitung erreicht 160 °C schon nach typisch 0,06 s statt 0,2 bis 0,4 s. Der Befund ist damit eher zu mild; Schwere M bleibt."
+  }
+ ],
+ "unauffaellig": [
+  "Nach dem Trennen eines Kurzschlusses an J3/J4 bleibt der Akkueingang von U1 positiv (kleinster Wert 1 bis 14 V, 5 bis 95 %), und zwischen C und A liegen höchstens 38 V (Grenze 85 V). Die Verletzung aus T04-01 tritt nach dieser Abschaltung nicht auf, obwohl U1 in allen 150 Fällen rückwärts sperrt (W02_studie_nachlauf.txt).",
+  "Kurzschluss am Systembus bei freigegebenem Motion-Gate: Der Motion-Bus speist mit 1,7 kA (überschlägig mit Gleichstromwiderständen bis 2,6 kA) rückwärts durch Q7 bis Q10 und RSH2, rund 120 µs lang mit über 500 A. Je Transistor sind das höchstens 1,3 kA (Pulsgrenze 2186 A bis 10 µs) und 0,09 bis 0,14 J, also eine Erwärmung unter rund 50 K. An RSH2 stehen dabei bis −1,3 V; das liegt über den 0,3 V, die zwischen CS+ und CS− von U2 zulässig sind, der Strom bleibt durch 100 Ω aber unter 13 mA (zulässig 100 mA für 1 ms).",
+  "U1 erkennt jeden harten Kurzschluss am Systembus: in allen 800 Ziehungen Abschaltung, Abschaltstrom 153 bis 287 A (5 bis 95 %).",
+  "Die Kapazität des PC-Wandlers hat zwischen 10 und 1000 µF kaum Einfluss auf T04-01 (28 bis 39 % beim Stopp aus 60 A); eine Drossel ab 5 µH senkt den Anteil auf 14 %.",
+  "Akkuwiderstand und Akkuschleife ändern die Spitze an U3 beim Kurzschluss im J9-Kabel um weniger als 1 V.",
+  "Ohne C400 oder R400 bleibt das Laden der Buskapazität im Kanalmodell innerhalb der SOA (höchstens 0,78 bei 6670 µF, 97 °C und 0,4 V Schwellenunterschied); der stille Ausfall nach F07-09 bleibt davon unberührt."
+ ],
+ "nicht_geprueft": [
+  "Keine Größe wurde wirklich gemessen; alle Werte für Akku, Leitungen und PC-Wandler bleiben Annahmen oder Rechnungen, bis M1 bis M6 ausgeführt sind.",
+  "Verhalten von U1 unterhalb seiner Rücksetzschwelle und bei negativem VS, zulässiger Rückstrom durch U3/U4 und Abschaltzeit der eFuses: Dazu gibt es keine Herstellerangabe, geprüft ist nur die Überschreitung der Grenzwerte.",
+  "BMS des Akkus: Typ und Kennwerte unbekannt; in allen Kurzschlussrechnungen greift es nicht ein.",
+  "Stopp während der Rückspeisung (Bremsen) und gleichzeitige Fehler an zwei Stellen wurden nicht gerechnet.",
+  "Temperaturabhängigkeit der schnellen Vorgänge ist nur über die Streuung von Durchlasswiderstand und Durchbruchspannung erfasst, nicht als eigener Fall bei 0 °C oder 85 °C.",
+  "Einträge der Stufen N und I sowie H- und M-Einträge ohne mΩ, µH oder µF der Quelle, Leitung oder Wandler sind nicht auf Kippwerte untersucht; ebenso nicht die Wirkung der vorgeschlagenen Abhilfen mit dem neuen Satz."
+ ],
+ "fragen": [
+  {
+   "frage": "Wie lang wird die Akkuleitung je Ader, und liegen Hin- und Rückleiter bis zu J1 und J2 direkt nebeneinander?",
+   "annahme": "0,6 m je Ader, eng verlegt, Sicherungshalter in der Leitung; zusammen mit dem Akku typisch 0,955 µH (0,56 bis 2,22 µH)."
+  },
+  {
+   "frage": "Bei welcher Eingangsspannung beginnt der PC-Wandler zu arbeiten, und wie viel Leistung nimmt er dabei auf?",
+   "annahme": "Beginn bei 8 V laut Anforderung PC-001, Leistung 2 bis 25 W; Eingang 470 µF, 50 mΩ, 0,05 µH."
+  },
+  {
+   "frage": "Kann der Akkulieferant wenigstens Hersteller und Typ des BMS nennen?",
+   "annahme": "Nein (Annahme A21); als Beispiel dient ein übliches 50-A-BMS mit 700 ± 140 A Kurzschlussschwelle."
+  }
+ ],
+ "annahmen": [
+  "Alle äußeren Größen streuen unabhängig voneinander und dreieckig zwischen min, typ und max (logarithmisch); die Prozentwerte sind Anteile dieser Ziehungen und keine Häufigkeiten im Betrieb.",
+  "Kurzschlüsse sind metallisch: 0,5 bis 10 mΩ und 5 bis 100 nH an den Klemmen, 5 mΩ zusätzlich zur Leitung im Kabel, 1 bis 15 mΩ und 2 bis 100 nH auf der Platine. Ein Lichtbogen wäre milder.",
+  "U2 und U1: Datenblattgrenzen der Schwellen und Zeiten; ob die Verzögerungszeit eine Laufzeit oder eine Entprellzeit ist, wird je zur Hälfte angenommen und getrennt ausgewiesen, wo es entscheidet.",
+  "Bandbreite der Transistoren: Gate-Ladung 0,75- bis 1,3-fach, Rückwirkung 0,6- bis 1,6-fach, Schwellenunterschied paralleler Transistoren 0 bis 0,4 V (ungünstig 0,6 V).",
+  "eFuses U3/U4: innerer Transistor schaltet in 100 bis 400 ns ab (typisch 200 ns), Körperdiode 0,7 V und 8 mΩ.",
+  "Schutzdioden D1 und D2: 48 bis 53 V, 5,5 mΩ, Rücksprung 0 bis 2 V nach dem Durchbruch.",
+  "Stromverdrängung in der Platine: ein Anteil mit 210 kHz Eckfrequenz zwischen den Feldrechnungen bei 50 kHz und 2 MHz; für Vorgänge über 50 µs wurde deshalb getrennt mit Gleichstromwiderständen gerechnet.",
+  "Kapazität der Antriebe: ESS23 gemessen, RS02 und RS00 nach dem Entwurfsskript a3_einschalten_asf_ase.py, Zeile 45, dort nicht belegt; Summe passt zu den gemessenen 3921 µF."
+ ],
+ "dateien": [
+  "datenblaetter/nachgeladen/W02/QUELLEN.txt",
+  "notizen/W02.md",
+  "rechnungen/W02_L_quelle.json",
+  "rechnungen/W02_L_quelle.py",
+  "rechnungen/W02_L_quelle.txt",
+  "rechnungen/W02_anlauf_pc.json",
+  "rechnungen/W02_anlauf_pc.py",
+  "rechnungen/W02_anlauf_pc.txt",
+  "rechnungen/W02_auswahl.py",
+  "rechnungen/W02_c/geruest.c",
+  "rechnungen/W02_c/langsam.c",
+  "rechnungen/W02_eintrag.py",
+  "rechnungen/W02_gegenprobe_L.py",
+  "rechnungen/W02_gegenprobe_L.txt",
+  "rechnungen/W02_geruest.py",
+  "rechnungen/W02_j9.py",
+  "rechnungen/W02_kipp_kurz.py",
+  "rechnungen/W02_kipppunkte.csv",
+  "rechnungen/W02_kurz.py",
+  "rechnungen/W02_langsam.py",
+  "rechnungen/W02_langsam_abgleich.txt",
+  "rechnungen/W02_messformeln.py",
+  "rechnungen/W02_messformeln.txt",
+  "rechnungen/W02_messvorschriften.md",
+  "rechnungen/W02_mitausloesen.py",
+  "rechnungen/W02_nachlauf.py",
+  "rechnungen/W02_probe.py",
+  "rechnungen/W02_probe.txt",
+  "rechnungen/W02_randbedingungen.py",
+  "rechnungen/W02_randbedingungen.txt",
+  "rechnungen/W02_rest.py",
+  "rechnungen/W02_rest.txt",
+  "rechnungen/W02_schreiben.py",
+  "rechnungen/W02_src_widerspruch.py",
+  "rechnungen/W02_src_widerspruch.txt",
+  "rechnungen/W02_stecken.py",
+  "rechnungen/W02_stopp.py",
+  "rechnungen/W02_stopp_kipp.py",
+  "rechnungen/W02_studie.py",
+  "rechnungen/W02_studie_j9.json",
+  "rechnungen/W02_studie_j9.txt",
+  "rechnungen/W02_studie_kipp_kurz.json",
+  "rechnungen/W02_studie_kipp_kurz.txt",
+  "rechnungen/W02_studie_kurz.json",
+  "rechnungen/W02_studie_kurz.txt",
+  "rechnungen/W02_studie_langsam.json",
+  "rechnungen/W02_studie_langsam.py",
+  "rechnungen/W02_studie_langsam.txt",
+  "rechnungen/W02_studie_mitausloesen.json",
+  "rechnungen/W02_studie_mitausloesen.txt",
+  "rechnungen/W02_studie_nachlauf.txt",
+  "rechnungen/W02_studie_stecken.json",
+  "rechnungen/W02_studie_stecken.txt",
+  "rechnungen/W02_studie_stopp.json",
+  "rechnungen/W02_studie_stopp.txt",
+  "rechnungen/W02_studie_stopp_kipp.json",
+  "rechnungen/W02_studie_stopp_kipp.txt",
+  "rechnungen/W02_studie_sys.json",
+  "rechnungen/W02_studie_sys.txt",
+  "rechnungen/W02_studie_sys_gesperrt.json",
+  "rechnungen/W02_studie_sys_gesperrt.txt",
+  "rechnungen/W02_studie_weitere.json",
+  "rechnungen/W02_studie_weitere.txt",
+  "rechnungen/W02_sys.py",
+  "rechnungen/W02_sys_gesperrt.py",
+  "rechnungen/W02_tabellen.py",
+  "rechnungen/W02_weitere.py",
+  "rechnungen/W02_zeig.py",
+  "stand/kippwerte.csv",
+  "stand/randbedingungen.csv",
+  "stand/randbedingungen.json",
+  "stand/randbedingungen.md"
+ ]
+}

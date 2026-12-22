@@ -1,0 +1,8 @@
+# Auftrag: Fehlerbaum über alle Befunde
+
+Lies `A/auftrag/ENDREDAKTION.md`, `A/stand/themen.json`, `A/endfassung/*.json`, `A/rechnungen/U04_stpa.csv` und `A/rechnungen/U04_zuordnung.csv`.
+
+1. Baue für diese Schadensereignisse je einen Fehlerbaum aus den bestätigten Befunden: (a) Antriebe bewegen sich ungewollt oder lassen sich nicht stoppen; (b) Arme fallen; (c) Brand oder Verbrennung; (d) Akku überladen, tiefentladen, kurzgeschlossen; (e) Platine zerstört; (f) Roboter schaltet sich von selbst ein oder lässt sich nicht ausschalten; (g) ein Schutz fehlt unbemerkt.
+2. Suche: Einzelfehler, die allein zum Ereignis führen; gemeinsame Ursachen (ein Bauteil, eine Leitung, eine Versorgung, ein Bestückfehler), die zwei Schutzwege zugleich treffen; Paare aus einem **unbemerkten** Fehler und einem alltäglichen Ereignis oder zweiten Einzelfehler. Weise jede gemeinsame Ursache an Netzliste, Layout oder Code nach.
+3. Prüfe, ob eine Kombination eine höhere Schwere rechtfertigt als ihre Teile (Prüfkonzept 6.2), und ob eine kleine Maßnahme mehrere Äste zugleich schließt.
+4. Ergebnis: `A/stand/fehlerbaum.md` (lesbar, je Ereignis ein Absatz und eine Tabelle, für Fachperson und Projektinhaber) und `A/stand/fehlerbaum.json`: `{"ereignisse": [{"ereignis": "…", "einzelfehler": [{"themen": ["TH001"], "weg": "…"}], "gemeinsame_ursachen": [{"themen": ["…"], "ursache": "…", "nachweis": "…"}], "paare": [{"themen": ["…"], "ausloeser": "…", "bemerkt": "ja|nein|spaet"}]}], "hebel": [{"massnahme": "…", "themen": ["…"], "wirkung": "…"}], "neue_befunde": [], "schwere_hinweise": [{"thema": "TH001", "vorschlag": "H", "grund": "…"}]}`. `neue_befunde` in der Form aus GEMEINSAM.md Abschnitt 5, Kennung `V01-01` fortlaufend, nur wenn eine Kombination in keinem Befund steht.
