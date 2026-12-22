@@ -49,7 +49,7 @@ The angles hold at 0.6 m from the centre, 0.3 to 1.2 m high.
 ## Impact
 
 - The housing lies inside the L2 box of `hardware/arm-body-model/homemy.yaml` or inside the tower. The file needs no change; the box could end at x = 0.185 m instead of 0.230 m.
-- The front segment of the tower shell gets the opening and an inside holder, both in `hardware/l2-mount/`. `homemy.step` is unchanged and shows no fixing for this segment; the pose of the L2 depends on it.
+- The front segment of the tower shell gets the opening and an inside holder, both in `hardware/l2-mount/`. `homemy.step` is unchanged. The owner designs how the segment is fixed to the robot; the pose of the L2 depends on it.
 - To the side the L2 sees nothing beyond about ±75 to 80°. Turning on the spot depends on what the costmap has seen before, as the obstacle-protection contract already requires.
 - The L2 gives off part of its 10 W inside the tower. The manual allows at most 85 °C at its bottom.
 

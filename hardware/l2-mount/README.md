@@ -48,7 +48,7 @@ Die STEP-Dateien haben die Koordinaten von `homemy.step`: am Ursprung einfügen,
 ## Offen
 
 - Lochbild, Kabelabgang und Gehäusemaße stammen aus dem Handbuch v1.1. Vor dem Druck des ganzen Segments am echten Gerät prüfen, mit Halter und Probestück.
-- **Im CAD ist das Segment nirgends befestigt.** Es muss fest und immer gleich sitzen, sonst stimmt die eingemessene Lage des L2 nicht mehr. Nach jedem Abnehmen neu prüfen.
+- Die Befestigung des Segments am Roboter plant der Eigentümer, sie gehört nicht zu diesen Teilen. Für den L2 zählt: Es muss fest und immer gleich sitzen. Nach jedem Abnehmen die Lage neu prüfen.
 - PC, Akku und Kabel sind im CAD nicht gezeichnet. Hinter der Front 75 mm frei halten.
 
 ## Neu erzeugen
