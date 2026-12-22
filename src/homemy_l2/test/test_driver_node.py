@@ -16,6 +16,7 @@ try:
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
+from homemy_l2 import driver_node
 from homemy_l2.driver_node import L2Driver
 from homemy_l2.scene import Boxes, Pose, room, table
 from homemy_l2.sim import Faults, SimulatedL2
@@ -109,3 +110,24 @@ def test_network_problem_is_reported_and_retried(ros, on_network):
         drive(2.2, listener, lidar, host)
     assert listener.states[0][1:] == ("no_network", DiagnosticStatus.ERROR, "false")
     assert listener.states[-1][1] == "ok"
+
+
+@pytest.mark.parametrize("trouble, state", [
+    (dict(mode=0), "narrow_view"), (dict(faults=Faults(no_points=((0.0, 2.5),))), "no_points"),
+    (dict(faults=Faults(head_held=((0.0, 2.5),))), "head_stopped")])
+def test_repairs_the_sensor_by_a_restart(ros, on_network, monkeypatch, trouble, state):
+    monkeypatch.setattr(driver_node, "REPAIR_AFTER", dict.fromkeys(("narrow_view", "no_points", "head_stopped"), 1.0))
+    listener, sensor = Listener(), SimulatedL2(Boxes(room()), Pose.mounted(), warmup=0.5, **trouble)
+    with on_network(sensor) as (lidar, host):
+        drive(6.0, listener, lidar, host, repair_pause=2.0)
+    assert state in [s for _, s, _, _ in listener.states]
+    assert listener.states[-1][1] == "ok" and listener.clouds
+    assert sensor.powered_at > 0.5
+
+
+def test_self_repair_can_be_switched_off(ros, on_network, monkeypatch):
+    monkeypatch.setattr(driver_node, "REPAIR_AFTER", {"narrow_view": 0.5})
+    listener, sensor = Listener(), SimulatedL2(Boxes(room()), Pose.mounted(), mode=0)
+    with on_network(sensor) as (lidar, host):
+        drive(2.0, listener, lidar, host, self_repair=False)
+    assert sensor.powered_at == 0 and listener.clouds == []

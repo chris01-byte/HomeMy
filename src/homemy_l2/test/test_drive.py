@@ -9,6 +9,7 @@ from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, table
 from homemy_l2.shapes import Shape, Solids
+from homemy_l2.sim import Faults
 from homemy_l2.zones import FRONT
 
 BODY = load_body(BODY_MODEL)
@@ -76,13 +77,13 @@ def test_monitor_needs_two_points():
 
 @pytest.mark.parametrize("speed", [0.05, 0.3, 0.5])
 def test_stops_in_front_of_a_table(speed):
-    outcome = without_arms(table(0.0), speed).drive(speed)
+    outcome = without_arms(table(0.0), speed, governor=False).drive(speed)
     assert outcome.stopped and outcome.gap > 0.03
     assert outcome.fastest == pytest.approx(speed, abs=0.01)
 
 
 def test_bottle_in_the_hand_does_not_touch():
-    outcome = with_bottle(POST, -FRONT - 0.65).drive(0.3)
+    outcome = with_bottle(POST, -FRONT - 0.65, governor=False).drive(0.3)
     assert outcome.stopped and outcome.gap > 0.05
     assert "gripper" in outcome.reason
 
@@ -90,13 +91,54 @@ def test_bottle_in_the_hand_does_not_touch():
 def test_bottle_does_not_touch_while_turning():
     a = math.radians(-100)
     post = [((0.4 * math.cos(a), 0.4 * math.sin(a), 0), (0.4 * math.cos(a) + 0.025, 0.4 * math.sin(a) + 0.025, 1.1))]
-    outcome = with_bottle(post, 0.0).drive(0.0, -0.8, limit=4.0)
+    outcome = with_bottle(post, 0.0, governor=False).drive(0.0, -0.8, limit=4.0)
     assert outcome.stopped and outcome.gap > 0.02
 
 
-def test_weak_brakes_and_a_hidden_obstacle_do_not_start_it_again():
-    """The bottle ends so close to the post that the filter hides it. A clear way then proves nothing."""
-    robot = with_bottle(POST, -FRONT - 0.45, drivetrain=Drivetrain(braking=0.085))
-    outcome = robot.drive(0.15, insist=7.0)
-    assert outcome.stopped and robot.latch.needs_person and 0 < outcome.gap < 0.05
-    assert robot.latch.arms_free[0] > 0.1                      # the filter sees nothing any more
+def test_weak_brakes_and_a_hidden_obstacle():
+    """The bottle ends so close to the post that the filter hides it. The robot goes back and sees it again."""
+    robot = with_bottle(POST, -FRONT - 0.45, governor=False, drivetrain=Drivetrain(braking=0.085))
+    closest = robot.drive(0.15).gap
+    assert 0 < closest < 0.05
+    for _ in range(round(6.0 / 0.005)):
+        robot.step(0.15, 0.0)
+        assert robot.gap(coarse=True) > 0
+    assert robot.gap() > 0.10 and not robot.latch.needs_person
+
+
+def go_on(robot, speed, seconds, change=()):
+    """x of the robot every 0.05 s while the command goes on; change: {time: function} for the surroundings."""
+    start, places, change = robot.now, [], dict(change)
+    while robot.now - start < seconds:
+        for at in [at for at in change if robot.now - start >= at]:
+            change.pop(at)()
+        for _ in range(10):
+            robot.step(speed, 0.0)
+        assert robot.gap(coarse=True) > 0
+        places.append(robot.x)
+    return places
+
+
+def released(**more):
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=-1.5, limits=LatchLimits(check_arms=False), **more)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    return robot
+
+
+def test_somebody_walks_past_and_the_robot_goes_on():
+    robot, person = released(), [((-0.65, -0.2, 0), (-0.35, 0.2, 1.7))]
+    x = go_on(robot, 0.3, 11.0, {1.0: lambda: robot.place(person, Boxes(person)), 4.0: lambda: robot.place([], Boxes([]))})
+    assert x[75] < -0.85 - 0.05                              # held its distance after 3.75 s
+    assert x[-1] > 0.0 and not robot.latch.closed           # goes on by itself, without a hard stop
+    assert x[150] > x[79]                                   # at the latest 3.5 s after the way got clear
+
+
+@pytest.mark.parametrize("trouble", [
+    dict(mute={"clouds": ((2.0, 4.0),)}), dict(mute={"monitor": ((2.0, 4.0),)}),
+    dict(faults=Faults(unplugged=((2.0, 4.0),))), dict(faults=Faults(no_points=((2.0, 6.0),)))])
+def test_heals_after_a_fault_without_anybody(trouble):
+    robot = released(**trouble)
+    x = go_on(robot, 0.2, 11.5)
+    assert max(np.diff(x[40:58])) < 1e-9                     # stands during the fault
+    assert x[-1] > x[60] + 0.2 and not robot.latch.closed

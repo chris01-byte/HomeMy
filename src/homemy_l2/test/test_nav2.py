@@ -35,6 +35,7 @@ from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import ARMS_FREE as NAMES
 from homemy_l2.filter_node import cloud_message
 from homemy_l2.frames import Pose, quaternion_wxyz, rpy
+from homemy_l2.governor_node import SpeedGovernor
 from homemy_l2.latch import LatchLimits
 from homemy_l2.latch_node import StopLatch
 from homemy_l2.obstacles import ObstacleFilter
@@ -58,7 +59,7 @@ def with_room(boxes=()):
 class World:
     """A robot in the odom frame that sees its surroundings through the synthetic L2 and the filter."""
 
-    def __init__(self):
+    def __init__(self, in_use):
         self.start, self.yaw, self.rate, self.since = time.time(), 0.0, 0.0, 0.0
         self.x, self.drivetrain, self.stepped = 0.0, None, 0.0
         self.scene, self.clouds, self.stream, self.arms = with_room(), True, Stream(), ARMS_FREE
@@ -68,8 +69,11 @@ class World:
         self.moving, self.fixed = TransformBroadcaster(self.node), StaticTransformBroadcaster(self.node)
         self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", self.sensor.pose))
         pub, sub = self.node.create_publisher, self.node.create_subscription
+        self.near = pub(PointCloud2, "/l2/obstacles_near", 5)
         self.obstacles, self.clearing = pub(PointCloud2, "/l2/obstacles", 5), pub(PointCloud2, "/l2/clearing", 5)
-        self.request, self.arms_free = pub(Twist, "cmd_vel_smoothed", 1), pub(JointState, "l2/arms_free", 5)
+        self.planner, self.direct = pub(Twist, "cmd_vel_smoothed", 1), pub(Twist, "cmd_vel_limited", 1)
+        self.request = self.direct                          # past the governor, to try the stop behind it
+        self.arms_free = pub(JointState, "l2/arms_free", 5)
         self.release = self.node.create_client(Trigger, "stop_latch/release")
         self.map, self.monitored, self.protected, self.stops = None, [], [], []
         sub(OccupancyGrid, "/costmap", lambda m: setattr(self, "map", m),
@@ -78,9 +82,10 @@ class World:
         sub(Twist, "cmd_vel_protected", self.on_protected, 10)
         sub(CollisionMonitorState, "collision_monitor_state",
             lambda m: self.stops.append((m.action_type, m.polygon_name)), 10)
-        self.latch = StopLatch()
+        self.latch = StopLatch(parameter_overrides=[Parameter("in_use_file", value=str(in_use))])
+        self.governor = SpeedGovernor()
         self.executor = SingleThreadedExecutor()
-        for node in (self.node, self.latch):
+        for node in (self.node, self.latch, self.governor):
             self.executor.add_node(node)
 
     def on_protected(self, msg):
@@ -145,7 +150,8 @@ class World:
                         rolling = self.drivetrain.linear if self.drivetrain else 0.0
                         where = self.x - rolling * age, 0.0, self.yaw + self.rate * (t - age - self.since)
                         result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0, (), cloud.stamp, where)
-                        for pub, part in ((self.obstacles, result.obstacles), (self.clearing, result.clearing)):
+                        for pub, part in ((self.obstacles, result.obstacles), (self.near, result.obstacles),
+                                          (self.clearing, result.clearing)):
                             pub.publish(cloud_message(part, "base_footprint", to_stamp(cloud.stamp)))
                         if self.arms:
                             msg = JointState(name=list(NAMES), position=[*self.arms, 1.3, 1.3])
@@ -197,7 +203,7 @@ def world(tmp_path_factory):
             "autostart": True, "node_names": ["collision_monitor", "costmap"]}}}}
     running = []
     rclpy.init()
-    w = World()
+    w = World(folder / "in_use")
     try:
         for program, (name, content) in zip(PROGRAMS, files.items()):
             path = folder / f"{name}.yaml"
@@ -220,6 +226,7 @@ def fresh(world):
     world.scene, world.clouds, world.arms = with_room(), True, ARMS_FREE
     world.x, world.drivetrain = 0.0, None
     world.filter.kept.clear()
+    world.request = world.direct
     world.run(1.5)                      # sees an empty room again, which clears the map in front
     yield
 
@@ -280,9 +287,8 @@ def test_stop_in_front_of_a_table_and_waiting_afterwards(world):
     world.monitored.clear()
     assert not world.passes(0.25)
     assert 0.25 in world.monitored                                  # Nav2 alone would drive on here
-    assert not world.ask_release()[0]                               # still commanded to move
-    # 5 s after it got clear, which the filter believes after 2.5 s
-    assert 1.5 < world.until(lambda: not world.latch.latch.closed, 8, speed=0.25)
+    # 2.5 s after it got clear, which the filter believes after 2.5 s
+    assert 0.5 < world.until(lambda: not world.latch.latch.closed, 8, speed=0.25)
     assert world.passes(0.25)
 
 
@@ -307,6 +313,8 @@ def test_stops_when_the_clouds_end(world):
     world.clouds = True
     world.run(1.0, 0.2)
     assert not world.passes(0.2)
+    world.until(lambda: not world.latch.latch.closed, 6, speed=0.2)
+    assert world.passes(0.2)
 
 
 def test_monitor_alone_also_stops_without_clouds(world):
@@ -319,9 +327,13 @@ def test_monitor_alone_also_stops_without_clouds(world):
     assert world.stops[-1] == (CollisionMonitorState.STOP, "invalid source")
 
 
-def test_reverse_is_refused_without_a_sensor_to_the_rear(world):
+def test_reverse_goes_back_the_way_it_came_and_no_further(world):
     world.open_latch()
-    assert not world.passes(-0.1) and set(world.protected) == {(0.0, 0.0)}
+    assert not world.passes(-0.1) and set(world.protected) == {(0.0, 0.0)}      # it has not driven yet
+    world.run(1.0, 0.2)
+    world.protected.clear()
+    world.run(3.0, -0.1)
+    assert (-0.1, 0.0) in world.protected and world.protected[-1] == (0.0, 0.0)
 
 
 def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):
@@ -340,7 +352,9 @@ def test_stops_when_the_arms_are_unknown(world):
     assert world.passes(0.2)
     world.arms = None
     assert world.until(lambda: world.latch.latch.closed, 1.0, speed=0.2) <= 0.8
-    assert world.latch.latch.needs_person and not world.passes(0.2)
+    assert not world.passes(0.2) and "arms unknown" in world.latch.latch.doing
+    world.arms = ARMS_FREE
+    world.until(lambda: not world.latch.latch.closed, 6, speed=0.2)
 
 
 @pytest.mark.parametrize("speed", [0.05, 0.15, 0.3])
@@ -354,7 +368,7 @@ def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     assert world.ask_release()[0]
     real = 1.2 - world.drive_until_stop(speed, start)
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), table(1.2), room_and_table, {}, x=start,
-                         limits=LatchLimits(check_arms=False))
+                         limits=LatchLimits(check_arms=False), governor=False)
     robot.drive(speed)
     virtual = 1.2 - robot.x - FRONT
     print(f"{speed} m/s: real {100 * real:.1f} cm, virtual {100 * virtual:.1f} cm")
@@ -369,3 +383,48 @@ def test_whole_numbers_are_accepted_as_parameters():
     node = StopLatch(parameter_overrides=[Parameter("self_release_after", value=0)])
     assert node.latch.limits.self_release_after == 0.0
     node.destroy_node()
+
+
+def test_the_governor_stops_gently_and_goes_on_without_the_latch(world):
+    world.request = world.planner
+    world.open_latch()
+    assert world.passes(0.3)
+    world.scene = with_room(table(0.32))
+    world.until(lambda: world.protected and world.protected[-1] == (0.0, 0.0), 2, speed=0.3)
+    world.run(2.0, 0.3)
+    world.scene = with_room()
+    assert world.until(lambda: world.protected[-1][0] > 0.2, 5, speed=0.3) > 1.0
+    assert not world.latch.latch.needs_person
+
+
+@pytest.mark.parametrize("speed", [0.15, 0.3])
+def test_governor_and_real_monitor_together(world, speed):
+    """Straight at a table: the monitor's hard stop is not needed."""
+    world.request, world.scene = world.planner, with_room(table(1.2))
+    world.x = 1.2 - FRONT - start_gap(speed)
+    world.run(1.5)
+    assert world.ask_release()[0]
+    world.stops.clear()
+    world.drivetrain, world.stepped = Drivetrain(), time.time() - world.start
+    world.run(6.0, speed)
+    gap = 1.2 - FRONT - world.x
+    assert world.drivetrain.linear == 0 and 0.05 < gap < 0.16
+    assert not world.latch.latch.closed and all(action != CollisionMonitorState.STOP for action, _ in world.stops)
+
+
+def test_latch_remembers_its_release_over_a_crash_only(world, tmp_path):
+    file = tmp_path / "in_use"
+
+    def start():
+        return StopLatch(parameter_overrides=[Parameter("in_use_file", value=str(file))])
+
+    first = start()
+    assert first.latch.needs_person
+    first.latch.on_obstacles(time.monotonic(), False)
+    assert first._release(None, Trigger.Response()).success and file.exists()
+    after_crash = start()
+    assert after_crash.latch.closed and not after_crash.latch.needs_person
+    after_crash.destroy_node()                                      # a proper exit
+    assert start().latch.needs_person
+    file.write_text("another boot")
+    assert start().latch.needs_person

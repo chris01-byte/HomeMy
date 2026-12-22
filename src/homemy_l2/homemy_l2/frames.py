@@ -31,6 +31,12 @@ def quaternion_wxyz(m):
     return q if q[0] >= 0 else -q
 
 
+def rotation_of(w, x, y, z):
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+                     [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                     [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+
+
 SCAN_HEIGHT = 0.0445            # m from the mounting face to the optical centre
 
 
@@ -42,6 +48,10 @@ class Pose:
 
     def to_base(self, points):
         return np.asarray(points) @ self.rotation.T + self.position
+
+    def up(self, w, x, y, z):
+        """Direction away from the earth in base_footprint, from the attitude of the L2's IMU."""
+        return self.rotation @ rotation_of(w, x, y, z)[2]
 
     @classmethod
     def mounted(cls, scan_point=(0.155, 0.0, 0.95), tilt_deg=20.0, scan_height=SCAN_HEIGHT, yaw_deg=0.0, roll_deg=0.0):

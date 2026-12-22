@@ -22,6 +22,7 @@ FIELDS = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count
 TICK = 0.05                     # s between two looks at the status and at ROS
 REPORT = 1.0                    # s between two reports of an unchanged status
 WARM_UP = 120.0                 # s; longer without points is an error
+REPAIR_AFTER = {"narrow_view": 3.0, "head_stopped": 10.0, "no_points": WARM_UP}     # s until the L2 is restarted
 
 
 def to_stamp(seconds):
@@ -69,6 +70,8 @@ class L2Driver(Node):
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self.link, self.next_try, self.link_error = None, 0.0, ""
         self.next_tick, self.next_report, self.reported = 0.0, 0.0, None
+        self.self_repair, self.repair_pause = param("self_repair", True), param("repair_pause", 180.0)
+        self.state, self.state_since, self.next_repair, self.repairs = None, 0.0, 0.0, 0
 
     def step(self):
         """Handles one datagram or waits at most one tick; looks at the status every tick."""
@@ -88,6 +91,21 @@ class L2Driver(Node):
             self._report(now)
             rclpy.spin_once(self, timeout_sec=0)
 
+    def _repair(self, now, state):
+        """A restart of the L2 cures a wrong work mode, a blocked head and a warm-up that never ends."""
+        if state != self.state:
+            self.state, self.state_since = state, now
+        patience = REPAIR_AFTER.get(state)
+        if (not self.self_repair or patience is None or self.link is None or now < self.next_repair
+                or now - self.state_since < patience):
+            return
+        self.next_repair, self.repairs = now + self.repair_pause, self.repairs + 1      # it needs time to warm up
+        self.get_logger().error(f"L2 {state} for {patience:.0f} s: restarting it, attempt {self.repairs}")
+        if state == "narrow_view":
+            self.link.send(p.work_mode(p.MODE_WIDE))
+            time.sleep(0.2)
+        self.link.send(p.command(p.CMD_RESET, 1))
+
     def _connect(self):
         now = time.monotonic()
         if now < self.next_try:
@@ -103,6 +121,7 @@ class L2Driver(Node):
         state, text = status.state, status.text
         if self.link is None:
             state, text = "no_network", self.link_error
+        self._repair(now, state)
         if state == self.reported and now < self.next_report:
             return
         warming = state == "starting" or (state == "no_points" and status.values["waiting_s"] < WARM_UP)
@@ -115,7 +134,7 @@ class L2Driver(Node):
                 self.get_logger().warning(f"L2 {state}: {text}")
         self.reported, self.next_report = state, now + REPORT
         values = {"state": state, "usable": str(status.usable).lower()}
-        values.update({name: f"{value:.4g}" for name, value in status.values.items()})
+        values.update({name: f"{value:.4g}" for name, value in {**status.values, "repairs": self.repairs}.items()})
         msg = DiagnosticArray(status=[DiagnosticStatus(
             level=level, name="l2_driver: point cloud", message=text, hardware_id="unitree_l2",
             values=[KeyValue(key=key, value=value) for key, value in values.items()])])

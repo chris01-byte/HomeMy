@@ -13,6 +13,7 @@ import numpy as np
 
 from . import protocol as p
 from .frames import SCAN_HEIGHT, Pose, rpy
+from .governor import Governor
 from .latch import BODY_CLOSE, Latch
 from .obstacles import ObstacleFilter
 from .shapes import Shape, Solids
@@ -116,20 +117,25 @@ def _visible(shapes, pose):
 
 @dataclass
 class Outcome:
-    stopped: bool               # the latch closed and the robot stands
+    stopped: bool               # the robot stands, held by the governor or the latch
     reason: str
     gap: float                  # m, smallest distance to an obstacle during the drive; 0 or less: contact
     ahead: float                # m from the base's front to x = 0 in the end
     turned: float               # rad
     fastest: float              # m/s
     seconds: float
+    person: bool                # the latch waits for a person
 
 
 class VirtualRobot:
-    """boxes: obstacles in the world; the robot starts at (x, 0) looking along +x."""
+    """boxes: obstacles in the world; the robot starts at (x, 0) looking along +x.
+
+    governor: slow down in front of obstacles; without it only the hard stop is tried.
+    mute: {"clouds", "arms" or "monitor": ((from, to), ...)} in seconds, for faults inside the computer.
+    """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
-                 latency=LATENCY, limits=None, **sensor):
+                 latency=LATENCY, limits=None, governor=True, mute=None, **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
@@ -147,11 +153,20 @@ class VirtualRobot:
                                  np.array([0.0375, 0.065])))                        # the real L2, manual v1.1
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
-        self.monitor, self.latch = Monitor(), Latch(limits)
+        self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
+        self.governor = Governor(self.latch.limits.check_arms) if governor else None
         self.drivetrain = drivetrain or Drivetrain()
-        self.obstacles, self.coarse = surface(boxes), surface(boxes, 0.05)
+        self.place(boxes, scene)
         self.track, self.waiting, self.seen = [(0.0, x, 0.0, 0.0)], deque(), None
         self.next_command = 0.0
+
+    def place(self, boxes, scene):
+        """Other obstacles from now on, such as somebody who steps in or leaves."""
+        self.scene = scene
+        self.obstacles, self.coarse = (surface(boxes), surface(boxes, 0.05)) if boxes else (np.empty((0, 3)),) * 2
+
+    def _silent(self, part):
+        return any(start <= self.now < end for start, end in self.mute.get(part, ()))
 
     def cast(self, origins, directions):
         """The scene of the synthetic L2: the robot itself and the world around it."""
@@ -177,7 +192,10 @@ class VirtualRobot:
 
     def _sense(self):
         for arrival, datagram in self.sensor.advance(self.now):
-            for cloud in self.stream.feed(datagram, arrival)[0]:
+            clouds, imus = self.stream.feed(datagram, arrival)
+            for imu in imus:
+                self.filter.on_gravity(self.sensor.pose.up(*imu["quaternion"].astype(float)))
+            for cloud in clouds:
                 if self.stream.status(arrival).usable:
                     points = self.sensor.pose.to_base(cloud.points)
                     result = self.filter.process(points, self.angles, self.lowered, self.holding,
@@ -186,22 +204,31 @@ class VirtualRobot:
                         self.waiting.append((arrival + self.latency, cloud.stamp, result))
         while self.waiting and self.waiting[0][0] <= self.now:
             _, stamp, result = self.waiting.popleft()
+            if self._silent("clouds"):
+                continue
             self.seen = stamp, result.obstacles
             near = result.obstacles[result.obstacles[:, 0] < 0.5]
             closest = self.monitor.zones[0]
             self.latch.on_obstacles(stamp, sum(closest.holds(x, y) for x, y, _ in near) >= MIN_POINTS,
                                     (body_distance(result.obstacles) < BODY_CLOSE).sum() >= MIN_POINTS)
-            self.latch.on_arms(stamp, *result.arms_free, *result.turns_seen)
+            if self.governor:
+                self.governor.on_obstacles(stamp, result.obstacles)
+            if not self._silent("arms"):
+                for user in filter(None, (self.latch, self.governor)):
+                    user.on_arms(stamp, *result.arms_free, *result.turns_seen)
 
     def _control(self, linear, turning):
+        if self.governor:
+            linear, turning = self.governor.limit(linear, turning, self.now)
         self.latch.on_request(linear, turning, self.now)
         if self.seen is None or self.now - self.seen[0] > SOURCE_TIMEOUT:
             zone = "invalid source"
         else:
             zone = self.monitor.stops(linear, turning, self._to_now(self.seen[1], self.seen[0]))
         if zone:
-            self.latch.on_stop(zone)
-        self.latch.on_command(*((0.0, 0.0) if zone else (linear, turning)), self.now)
+            self.latch.on_stop(zone, self.now)
+        if not self._silent("monitor"):
+            self.latch.on_command(*((0.0, 0.0) if zone else (linear, turning)), self.now)
         self.drivetrain.command(*self.latch.output(self.now), self.now)
 
     def step(self, linear, turning):
@@ -229,7 +256,7 @@ class VirtualRobot:
         self.wait(0.9)                      # the stream needs 0.5 s until it is usable
         done, why = self.latch.release(self.now)
         if not done:
-            return Outcome(False, why, self.gap(), -self.x - FRONT, self.yaw, 0.0, 0.0)
+            return Outcome(False, why, self.gap(), -self.x - FRONT, self.yaw, 0.0, 0.0, True)
         start, closest, fastest, still = self.now, (self.gap(coarse=True), None), 0.0, 0
         while self.now - start < limit and still < 5 and closest[0] > 0:
             for _ in range(10):
@@ -238,7 +265,7 @@ class VirtualRobot:
             fastest = max(fastest, abs(v))
             if (gap := self.gap(coarse=True)) < closest[0]:
                 closest = gap, (self.x, self.y, self.yaw)
-            still = still + 1 if self.latch.closed and v == 0 and w == 0 else 0
+            still = still + 1 if v == 0 and w == 0 and self.now - start > 0.5 else 0
         stopped, end = still >= 5, self.now + insist
         while stopped and self.now < end and closest[0] > 0:
             for _ in range(10):
@@ -246,7 +273,9 @@ class VirtualRobot:
             if (gap := self.gap(coarse=True)) < closest[0]:
                 closest = gap, (self.x, self.y, self.yaw)
         gap = min(self.gap(closest[1]), self.gap())
-        return Outcome(stopped, self.latch.reason, gap, -self.x - FRONT, self.yaw, fastest, self.now - start)
+        reason = self.latch.reason or ("governor" if stopped else "")
+        return Outcome(stopped, reason, gap, -self.x - FRONT, self.yaw, fastest, self.now - start,
+                       self.latch.needs_person)
 
 
 def start_gap(speed, acceleration=0.5):

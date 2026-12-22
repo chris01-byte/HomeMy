@@ -12,6 +12,7 @@ import numpy as np
 
 from .frames import SCAN_HEIGHT, Pose
 from .shapes import Shape, Solids
+from .zones import MIN_POINTS
 
 
 @dataclass
@@ -148,20 +149,22 @@ def arms_free(obstacles, moving):
     """How far the robot can drive forward or turn before an arm or a held object touches an obstacle.
 
     The stop zones of the collision monitor begin at the base, but arms and objects reach beyond it.
-    Heights count: an arm may pass above a table.
+    Heights count: an arm may pass above a table. One point alone may be noise, as in the zones.
     """
-    forward, turns = LOOK_AHEAD, [LOOK_ROUND, LOOK_ROUND]
+    turns, ways = [LOOK_ROUND, LOOK_ROUND], np.full(len(obstacles), LOOK_AHEAD)      # way of every point
     r, angles = np.hypot(obstacles[:, 0], obstacles[:, 1]), np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
     for s in moving:
         grown = Shape(s.kind, s.rotation, s.centre, s.size + REACH_MARGIN * (2 if s.kind == "box" else np.array([1, 2])))
         reach = grown.reach()
         level_with = np.abs(obstacles[:, 2] - s.centre[2]) < reach
-        ahead = obstacles[level_with & (np.abs(obstacles[:, 1] - s.centre[1]) < reach)
-                          & (obstacles[:, 0] > s.centre[0] - reach) & (obstacles[:, 0] < s.centre[0] + reach + LOOK_AHEAD)]
+        those = np.flatnonzero(level_with & (np.abs(obstacles[:, 1] - s.centre[1]) < reach)
+                               & (obstacles[:, 0] > s.centre[0] - reach)
+                               & (obstacles[:, 0] < s.centre[0] + reach + LOOK_AHEAD))
+        ahead = obstacles[those]
         if len(ahead):
             way = grown.cast(ahead, np.tile([-1.0, 0.0, 0.0], (len(ahead), 1)))
             way[grown.inside(ahead)] = 0.0                  # from inside, cast gives the way out
-            forward = min(forward, float(way.min()))
+            ways[those] = np.minimum(ways[those], way)
         around = obstacles[level_with & (np.abs(r - math.hypot(s.centre[0], s.centre[1])) < reach)]
         for i, side in enumerate((1, -1)):
             tried = angles[angles < turns[i] + 1e-6]
@@ -170,9 +173,10 @@ def arms_free(obstacles, moving):
             c, n = np.cos(side * tried)[:, None], np.sin(side * tried)[:, None]
             x, y = around[:, 0], around[:, 1]               # the obstacles as seen after turning
             seen = np.stack([c * x + n * y, c * y - n * x, np.broadcast_to(around[:, 2], (len(tried), len(x)))], axis=-1)
-            hit = grown.inside(seen.reshape(-1, 3)).reshape(len(tried), -1).any(axis=1)
+            hit = grown.inside(seen.reshape(-1, 3)).reshape(len(tried), -1).sum(axis=1) >= MIN_POINTS
             if hit.any():
                 turns[i] = float(tried[np.argmax(hit)] - TURN_STEP)
+    forward = float(np.partition(ways, MIN_POINTS - 1)[MIN_POINTS - 1]) if len(ways) >= MIN_POINTS else LOOK_AHEAD
     return forward, turns[0], turns[1]
 
 
@@ -181,7 +185,8 @@ VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
 FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
 FLOOR_START = 0.036             # m within 0.6 m: 2 degrees and 15 mm, the tolerance of the mount (calibrate.py)
 FLOOR_DOUBT = 2.5               # s of a floor that differs until the obstacles are no longer trusted
-FLOOR_ADOPT = 10.0              # s until such a floor is taken over; the stop latch waits for a person by then
+FLOOR_ADOPT = 10.0              # s until such a floor is taken over without an IMU that could decide
+LEVEL_ERROR = math.tan(math.radians(1.5))       # allowed between a floor and the direction of gravity
 SEEN_SHARE = 0.5                # of the outer corners of arm and object that must be visible at an angle
 
 
@@ -245,6 +250,7 @@ class ObstacleFilter:
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
         self.other_floor = None                     # (since when, plane) of one that differs
+        self.level = None                           # slope of a level floor as the IMU feels it
         self.holding = ()
         self.kept = deque()                         # (stamp, position of the robot, obstacles)
 
@@ -252,7 +258,7 @@ class ObstacleFilter:
         """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
 
         The floor does not jump. A plane that does is a low platform in front of the wheels, or the robot
-        stands tilted on something. Only the second one lasts, and only a person can tell them apart.
+        stands tilted on something. The IMU of the L2 tells them apart: a tilted robot feels it.
         A plane closer to a flat floor under the wheels always wins, so that a wrong start is corrected.
         """
         if plane is None:
@@ -267,9 +273,21 @@ class ObstacleFilter:
             if self.other_floor is None or _height(plane - self.other_floor[1]) > FLOOR_JUMP \
                     or stamp < self.other_floor[0]:
                 self.other_floor = stamp, plane
-            elif stamp - self.other_floor[0] > FLOOR_ADOPT:
+            elif stamp - self.other_floor[0] > (FLOOR_DOUBT if self._is_level(plane) else FLOOR_ADOPT) \
+                    and not (self._is_level(self.floor) and not self._is_level(plane)):
                 self.floor, self.other_floor = plane, None
-        return self.other_floor is None or stamp is None or stamp - self.other_floor[0] < FLOOR_DOUBT
+        return (self.other_floor is None or stamp is None or stamp - self.other_floor[0] < FLOOR_DOUBT
+                or self._is_level(self.floor))
+
+    def on_gravity(self, up, share=0.01):
+        """up: direction away from the earth in base_footprint, from the IMU; averaged over some 0.4 s."""
+        slope = -np.array(up[:2]) / up[2]
+        self.level = slope if self.level is None else self.level + share * (slope - self.level)
+
+    def _is_level(self, plane):
+        """Can this be the floor under the wheels? Only the IMU knows; without it the answer is no."""
+        return (self.level is not None and np.hypot(*(plane[:2] - self.level)) < LEVEL_ERROR
+                and abs(plane[2]) < FLOOR_JUMP)
 
     def _remember(self, obstacles, stamp, where):
         """Obstacles of the last clouds, seen from where the robot is now."""

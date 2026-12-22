@@ -22,7 +22,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `zones.py` | stop zones from speed, reaction and braking |
-| `latch.py`, `latch_node.py` | keeps the robot stopped until it is released |
+| `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
+| `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |
 | `scene.py` | boxes on a floor for the synthetic L2 |
 | `sim.py` | synthetic L2 in virtual time: the device's packets, answers to commands, and faults |
 | `server.py` | sends the synthetic L2 in real time over UDP |
@@ -48,6 +49,9 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
   mounting face, +z along the axis, +x away from the cable outlet.
 - Lost cable, missing network address and a restart of the L2 are retried without a restart of
   the driver.
+- **Self-repair:** after 3 s without wide-angle mode it sets that mode, and after 10 s with a blocked
+  head or 120 s without points it restarts the L2; at most every 3 minutes, `self_repair: false`
+  switches it off.
 
 | `state` | Meaning | Usable |
 | --- | --- | --- |
@@ -72,6 +76,7 @@ shapes in the arm's URDF.
 | Output | Content |
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
+| `l2/obstacles_near` | the same up to 1.7 m, small and quick, for the protection |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
 | `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm or a held object comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all |
@@ -87,9 +92,9 @@ shapes in the arm's URDF.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s.
-- The floor does not jump: a low platform in front of the wheels does not become the floor. If it
-  differs for more than 2.5 s, nothing is published (`floor_differs`); after 10 s the new floor is
-  taken over. By then the stop latch waits for a person.
+- The floor does not jump: a low platform in front of the wheels does not become the floor. The
+  IMU of the L2 decides: a tilted robot feels it. Without `l2/imu` nothing is published after 2.5 s
+  (`floor_differs`), and the new floor is taken over after 10 s.
 
 | `state` | Usable |
 | --- | --- |
@@ -105,8 +110,7 @@ drawer, chair and shoe keep at least three points in every cloud from 2 m down t
 Known limits:
 
 - Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
-- Up to 2 cm counts as floor. Switched on in front of a wide 4 cm platform, the filter reports
-  `floor_differs` and takes the platform for the floor after 10 s: look before you release the robot.
+- Up to 2 cm counts as floor.
 - **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
   9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
   choice of 2026-12-22: up to a 30 cm bottle), plus the 5 cm of an arm. Real obstacles in that room
@@ -143,43 +147,7 @@ For the last centimetres the robot should creep or stand.
 
 ## Navigation and protection
 
-[`config/nav2_l2.yaml`](config/nav2_l2.yaml) holds the parts for Nav2 (Jazzy):
-
-- **Local costmap:** a 3D voxel layer, because the L2 sees the floor below a table and a 2D layer
-  would then erase the table. `l2/obstacles` marks, `l2/clearing` clears.
-- **Collision monitor:** stops for two points inside a zone that grows with speed.
-
-| Speed | Zone ahead of the base |
-| --- | --- |
-| up to 0.05 m/s | 4 cm: the robot can creep to a table |
-| up to 0.15 m/s | 9 cm |
-| up to 0.30 m/s | 20 cm |
-| up to 0.50 m/s | 42 cm |
-
-Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
-than the stopping distance or angle, or older than 0.5 s. Heights count: the arm may pass above a
-table. `check_arms: false` is only for a robot without arms; the launch file sets it from `arms`.
-
-- **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
-  The latch refuses turns towards that arm that are faster than the visible part allows: about
-  0.4 rad/s in "carry", none in "carry at the table". The planner must stay below that.
-- **What vanishes is not gone.** The filter hides everything within 5 cm of an arm and 3 cm of the
-  body. If an obstacle came that close, the robot does not release itself; a person has to look.
-
-- **Stop latch:** Nav2's monitor lets the robot continue the moment the zone is clear. The latch
-  behind it waits. After a stop for an obstacle the robot releases itself once the monitor has let
-  its command through for 5 s without a break (`self_release_after`, 0 switches this off). After the
-  start, and after missing clouds or a silent monitor, only a person can release it, through the
-  service `stop_latch/release`: with present clouds, nothing right in front and no command to move
-  ([decision](../../docs/decisions/2026-12-22-self-release-after-stop.md)). It refuses to reverse
-  until a sensor covers the rear. It stands in until HomeMy has its movement gate and is no safety
-  device.
-
-`cmd_vel_smoothed` goes to the monitor, `cmd_vel_monitored` to the latch, `cmd_vel_protected` to
-the drive. No drive is connected.
-
-Provisional: footprint from the CAD with hanging arms, 0.1 s reaction and 0.5 m/s² braking of the
-drive are assumed ([`zones.py`](homemy_l2/zones.py)). The STL-27L is not a source yet.
+Speed governor, stop zones, stop latch and how the robot helps itself: [`PROTECTION.md`](PROTECTION.md).
 
 ## Use
 
@@ -231,6 +199,7 @@ For a larger simulation, such as MuJoCo with the STEP model and whole homes:
 | Sending | `server.py` over UDP to the real driver, or `Stream.feed()` without ROS |
 | Joint, lift and gripper states, TF `odom` to `base_footprint` | from the simulation, as listed above |
 | Motion | obey `cmd_vel_protected`; the planner sends to `cmd_vel_smoothed` |
+| Communication | set `FASTDDS_BUILTIN_TRANSPORTS=UDPv4` for all programs, see [`PROTECTION.md`](PROTECTION.md) |
 
 ## What the synthetic L2 is based on
 

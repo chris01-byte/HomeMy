@@ -51,18 +51,16 @@ def test_after_a_stop_the_robot_continues_once_the_way_was_clear_long_enough(mov
     moving.latch.on_stop("stop_zone")
     assert set(moving.run(10.0, **HELD)) == {(0.0, 0.0)}
     assert moving.latch.reason == "stopped: stop_zone"
-    assert set(moving.run(4.9, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert set(moving.run(2.4, (0.2, 0.0))) == {(0.0, 0.0)}
     assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
 def test_every_interruption_starts_the_waiting_again(moving):
     for interruption in (HELD, dict(request=(0.2, 0.0), blocked=True), dict(request=(0.0, 0.0))):
         moving.latch.on_stop("stop_zone")
-        moving.run(4.0, (0.2, 0.0))
+        moving.run(2.0, (0.2, 0.0))
         moving.run(0.1, **interruption)
-        assert set(moving.run(4.0, (0.2, 0.0))) == {(0.0, 0.0)}
-    moving.latch.on_stop("stop_zone")
-    assert set(moving.run(4.9, (0.2, 0.0))) == {(0.0, 0.0)}
+        assert set(moving.run(2.0, (0.2, 0.0))) == {(0.0, 0.0)}
 
 
 def test_without_a_command_it_stays_closed(moving):
@@ -71,22 +69,52 @@ def test_without_a_command_it_stays_closed(moving):
     assert moving.latch.closed
 
 
-def test_only_a_person_after_start_and_faults(moving):
+def test_only_a_person_after_the_start():
     d = Drive()
-    d.run(20.0, (0.2, 0.0))
-    assert d.latch.closed and d.latch.needs_person
-    for fault in (dict(clouds=False), dict(monitor=False)):
-        moving.run(1.0, (0.2, 0.0), **fault)
-        assert set(moving.run(20.0, (0.2, 0.0))) == {(0.0, 0.0)}
-        moving.run(1.0)
-        assert moving.latch.release(moving.now)[0]
+    assert set(d.run(20.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert d.latch.closed and d.latch.needs_person and d.latch.doing == "needs a person"
 
 
-def test_a_fault_during_a_stop_needs_a_person(moving):
+@pytest.mark.parametrize("fault, reason", [
+    (dict(clouds=False), "no present obstacle cloud"), (dict(monitor=False), "collision monitor is silent")])
+def test_heals_by_itself_after_a_fault_but_not_during_it(moving, fault, reason):
+    moving.run(1.0, (0.2, 0.0), **fault)
+    assert moving.latch.reason == reason and not moving.latch.needs_person
+    assert set(moving.run(30.0, (0.2, 0.0), **fault)) == {(0.0, 0.0)}
+    assert reason in moving.latch.doing
+    assert set(moving.run(2.4, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_a_fault_during_a_stop_heals_as_well(moving):
     moving.latch.on_stop("stop_zone")
-    moving.run(1.0, clouds=False, **HELD)
-    assert moving.latch.reason == "no present obstacle cloud" and moving.latch.needs_person
-    assert set(moving.run(20.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert set(moving.run(5.0, clouds=False, **HELD)) == {(0.0, 0.0)}
+    assert set(moving.run(2.3, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.4, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_a_flapping_fault_makes_it_wait_longer_each_time(moving):
+    waits = []
+    for _ in range(6):
+        moving.run(1.0, (0.2, 0.0), clouds=False)
+        start = moving.now
+        while moving.latch.closed:
+            moving.run(0.05, (0.2, 0.0))
+        waits.append(round(moving.now - start, 1))
+    assert waits == pytest.approx([2.6, 5.1, 10.1, 20.1, 30.1, 30.1], abs=0.2)
+    moving.run(11.0, (0.2, 0.0))
+    moving.run(1.0, (0.2, 0.0), clouds=False)
+    assert moving.latch.patience == 2.5
+
+
+def test_restart_of_the_program_is_a_fault_and_not_a_start():
+    d = Drive()
+    d.latch.restarted()
+    assert set(d.run(2.4, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert d.run(0.4, (0.2, 0.0))[-1] == (0.2, 0.0)
+    d = Drive(self_release_after=0.0)
+    d.latch.restarted()
+    assert d.latch.needs_person
 
 
 def test_self_release_can_be_switched_off():
@@ -132,9 +160,30 @@ def test_no_release_with_an_obstacle_in_front_or_without_clouds(moving):
     assert moving.latch.release(moving.now)[0]
 
 
-def test_reverse_only_where_allowed(moving):
-    assert moving.run(0.2, (-0.1, 0.0))[-1] == (0.0, 0.0)
+def way(outputs):
+    """(m, rad) that these commands move the robot."""
+    return sum(v for v, _ in outputs) * 0.05, sum(w for _, w in outputs) * 0.05
+
+
+def test_reverse_only_on_the_way_it_has_just_come(moving):
+    forward = way(moving.run(1.0, (0.2, 0.1)))              # 0.10 m from the fixture and 0.20 m now
+    back = moving.run(20.0, (-0.1, 0.0))
+    assert way(back)[0] == pytest.approx(-0.3, abs=0.02) and way(back)[1] < -0.9 * forward[1]
+    assert min(back) >= (-0.1, -0.2) and back[-1] == (0.0, 0.0)
     assert not moving.latch.closed
+
+
+def test_no_way_back_after_a_long_stand_or_a_release(moving):
+    moving.run(61.0)
+    assert set(moving.run(1.0, (-0.1, 0.0))) == {(0.0, 0.0)}
+    moving.run(1.0, (0.2, 0.0))
+    moving.latch.on_stop("stop_zone")
+    moving.run(1.0)
+    assert moving.latch.release(moving.now)[0]
+    assert set(moving.run(1.0, (-0.1, 0.0))) == {(0.0, 0.0)}
+
+
+def test_reverse_with_a_sensor_to_the_rear():
     d = Drive(allow_reverse=True)
     d.run(1.0)
     d.latch.release(d.now)
@@ -156,7 +205,7 @@ def test_way_in_front_of_the_arm_must_stay_clear_before_it_continues(moving):
     assert set(moving.run(10.0, (0.2, 0.0))) == {(0.0, 0.0)}
     assert "arm" in moving.latch.reason and not moving.latch.needs_person
     moving.arms = (0.8, 1.0, 1.0)
-    assert set(moving.run(4.9, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert set(moving.run(2.4, (0.2, 0.0))) == {(0.0, 0.0)}
     assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
@@ -166,7 +215,7 @@ def test_arms_unknown_or_absent():
     d.run(1.0)
     d.latch.closed = False
     d.run(0.2)
-    assert d.latch.reason == "position of the arms unknown" and d.latch.needs_person
+    assert d.latch.closed and "position of the arms unknown" in d.latch.doing
     d = Drive(check_arms=False)
     d.latch.on_arms = lambda *_: None
     d.run(1.0)
@@ -185,22 +234,49 @@ def test_arms_need_more_room_the_older_the_measurement(moving):
     assert not d.latch._arms_stop(0.3, 0.0, d.now) and d.latch._arms_stop(0.3, 0.0, d.now + 0.2)
 
 
-@pytest.mark.parametrize("arms, person", [((0.05, 1.3, 1.3), False), ((0.03, 1.3, 1.3), True), ((0.8, 0.0, 1.3), True)])
-def test_something_next_to_an_arm_may_vanish_and_needs_a_person(moving, arms, person):
+@pytest.mark.parametrize("arms", [(0.03, 1.3, 1.3), (0.8, 0.0, 1.3)])
+def test_goes_back_to_look_again_when_something_next_to_an_arm_may_vanish(moving, arms):
+    moving.run(1.0, (0.2, 0.0))
     moving.arms = arms
-    moving.run(0.3, (0.2, 0.5))
-    assert moving.latch.closed and moving.latch.needs_person == person
-    moving.arms = (0.8, 1.3, 1.3)                   # hidden by the filter, or really gone
-    moving.run(6.0, (0.2, 0.5))
-    assert moving.latch.closed == person
-    assert ("too close" in moving.latch.reason) == person
+    out = moving.run(0.5, (0.2, 0.1))
+    assert moving.latch.doing == "goes back to look again" and out[-1][0] == pytest.approx(-0.05)
+    moving.arms = (0.8, 1.3, 1.3)                   # out of sight, not out of the way
+    out += moving.run(2.0, (0.2, 0.1))
+    assert way(out)[0] == pytest.approx(-0.12, abs=0.01) and out[-1] == (0.0, 0.0)
+    assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
 
 
-def test_something_next_to_the_body_needs_a_person(moving):
+def test_after_turning_it_turns_back_to_look_again(moving):
+    moving.run(62.0)
+    moving.run(1.5, (0.0, 0.4))
+    moving.arms = (0.8, 0.0, 1.3)
+    out = moving.run(0.5, (0.0, 0.4))
+    moving.arms = (0.8, 1.3, 1.3)
+    linear, turning = way(out + moving.run(2.0, (0.0, 0.4)))
+    assert linear == 0 and turning == pytest.approx(-0.26, abs=0.03)        # 15 degrees
+
+
+def test_looks_again_only_while_somebody_asks_for_motion(moving):
     moving.latch.on_stop("creep")
     moving.latch.on_obstacles(moving.now, False, close_by=True)
     moving.latch.output(moving.now)
-    assert moving.latch.closed and moving.latch.needs_person
+    assert moving.latch.hidden
+    moving.run(1.0)
+    assert set(moving.run(5.0)) == {(0.0, 0.0)}
+
+
+def test_does_not_go_back_while_it_is_blind(moving):
+    moving.run(1.0, (0.2, 0.0))
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(0.2, (0.2, 0.0))
+    assert set(moving.run(2.0, (0.2, 0.0), clouds=False)[12:]) == {(0.0, 0.0)}
+
+
+def test_without_a_way_back_a_person_has_to_look(moving):
+    moving.run(62.0)
+    moving.arms = (0.03, 1.3, 1.3)
+    assert set(moving.run(5.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.latch.needs_person and "no way back" in moving.latch.reason
 
 
 @pytest.mark.parametrize("rate, stops", [(0.3, False), (-0.3, False), (0.5, False), (-0.5, True)])
@@ -217,19 +293,19 @@ def test_a_command_the_latch_refuses_does_not_prove_a_clear_way(moving):
     moving.latch.on_stop("stop_zone")
     moving.run(7.0, (-0.1, 0.0))
     assert moving.latch.closed
-    assert set(moving.run(4.8, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert set(moving.run(2.3, (0.2, 0.0))) == {(0.0, 0.0)}
     assert moving.run(0.4, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
 def test_another_direction_starts_the_waiting_again(moving):
     moving.latch.on_stop("turn")
-    moving.run(4.0, (0.0, 0.3))
-    assert set(moving.run(4.8, (0.2, 0.0))) == {(0.0, 0.0)}
+    moving.run(2.0, (0.0, 0.3))
+    assert set(moving.run(2.3, (0.2, 0.0))) == {(0.0, 0.0)}
     assert moving.run(0.4, (0.2, -0.05))[-1] == (0.2, -0.05)
 
 
 def test_steering_corrections_do_not_start_the_waiting_again(moving):
     moving.latch.on_stop("stop_zone")
-    for i in range(26):
+    for i in range(14):
         out = moving.run(0.2, (0.2, 0.05 * (-1) ** i))
     assert out[-1] == (0.2, -0.05)

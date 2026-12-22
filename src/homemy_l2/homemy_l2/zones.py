@@ -17,7 +17,8 @@ MONITOR = 0.05                  # s until the monitor sees the next command at 2
 DRIVE = 0.10                    # s until the drive reacts (assumed)
 BRAKING = 0.5                   # m/s^2 (assumed)
 MARGIN = 0.02                   # m in the direction of travel
-SIDE_MARGIN = 0.05              # m
+SIDE_MARGINS = {"creep": 0.02, "slow": 0.03, "normal": 0.05, "fast": 0.05}      # m; slowly through a narrow door
+SIDE_MARGIN = SIDE_MARGINS["normal"]
 MIN_POINTS = 2
 
 SPEEDS = (0.05, 0.15, 0.30, 0.50)       # m/s, upper ends of the forward bands
@@ -73,7 +74,8 @@ def zones():
     turn = (-TURNING, TURNING)
     found, slower = [], 0.0
     for name, speed in zip(("creep", "slow", "normal", "fast"), SPEEDS):
-        found.append(Zone(name, rectangle(up(FRONT + stopping_distance(speed)), -up(-REAR + MARGIN)),
+        found.append(Zone(name, rectangle(up(FRONT + stopping_distance(speed)), -up(-REAR + MARGIN),
+                                          SIDE + SIDE_MARGINS[name]),
                           (slower, speed), turn))
         slower = speed
     radius = up(math.hypot(REAR, SIDE) + SIDE_MARGIN) / math.cos(math.pi / 8)

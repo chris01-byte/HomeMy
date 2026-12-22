@@ -17,7 +17,7 @@ from geometry_msgs.msg import TransformStamped
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
-from sensor_msgs.msg import JointState, PointCloud2, PointField
+from sensor_msgs.msg import Imu, JointState, PointCloud2, PointField
 from std_msgs.msg import String
 from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
@@ -29,6 +29,7 @@ from .robot_model import ArmModel, HeldObject, RobotModel, load_body
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
 ARMS_FREE = ("forward", "left", "right", "left_seen", "right_seen")    # names in l2/arms_free, m and rad
+NEAR = 1.7                      # m; as far as the largest zone of the collision monitor. Small and therefore quick
 CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
 GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper: the object becomes an obstacle
 
@@ -114,6 +115,7 @@ class L2Filter(Node):
         if self.lift:
             self.create_subscription(JointState, lift_topic, self.lift.add, 50)
 
+        self.near_pub = self.create_publisher(PointCloud2, "l2/obstacles_near", 5)
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
         self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
         self.surroundings_pub = self.create_publisher(PointCloud2, "l2/surroundings", 5)
@@ -121,6 +123,7 @@ class L2Filter(Node):
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
+        self.create_subscription(Imu, "l2/imu", self._imu, 50)
         self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
         self.listener = TransformListener(self.buffer, self)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
@@ -172,6 +175,8 @@ class L2Filter(Node):
         if not result.floor_sure:
             self._report("floor_differs", "the robot stands tilted, or on or in front of something flat: check it", False)
             return
+        near = np.hypot(result.obstacles[:, 0], result.obstacles[:, 1]) < NEAR
+        self.near_pub.publish(cloud_message(result.obstacles[near], self.frame, msg.header.stamp))
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
         if self.arms:
@@ -190,6 +195,11 @@ class L2Filter(Node):
             self._report("no_odometry", "the robot is taken for standing still while obstacles are remembered", True, values)
         else:
             self._report("ok", "obstacles without robot and floor", True, values)
+
+    def _imu(self, msg):
+        q = msg.orientation
+        if q.w or q.x or q.y or q.z:
+            self.filter.on_gravity(self.pose.up(q.w, q.x, q.y, q.z))
 
     def _where(self, stamp):
         """(x, y, yaw) of the robot in the odometry frame, None without odometry."""

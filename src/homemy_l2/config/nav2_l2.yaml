@@ -61,7 +61,7 @@ collision_monitor:
   ros__parameters:
     base_frame_id: base_footprint
     odom_frame_id: odom
-    cmd_vel_in_topic: cmd_vel_smoothed
+    cmd_vel_in_topic: cmd_vel_limited   # from the speed governor
     cmd_vel_out_topic: cmd_vel_monitored
     state_topic: collision_monitor_state
     transform_tolerance: 0.2
@@ -79,13 +79,13 @@ collision_monitor:
       holonomic: false
       velocity_polygons: [creep, slow, normal, fast, turn, back, other]
       creep:                            # also while standing; slow enough to reach a table
-        points: "[[0.24, -0.36], [0.24, 0.36], [-0.23, 0.36], [-0.23, -0.36]]"
+        points: "[[0.24, -0.33], [0.24, 0.33], [-0.23, 0.33], [-0.23, -0.33]]"
         linear_min: 0.0
         linear_max: 0.05
         theta_min: -0.3
         theta_max: 0.3
       slow:
-        points: "[[0.29, -0.36], [0.29, 0.36], [-0.23, 0.36], [-0.23, -0.36]]"
+        points: "[[0.29, -0.34], [0.29, 0.34], [-0.23, 0.34], [-0.23, -0.34]]"
         linear_min: 0.05
         linear_max: 0.15
         theta_min: -0.3
@@ -123,7 +123,7 @@ collision_monitor:
     observation_sources: [l2]
     l2:
       type: pointcloud
-      topic: /l2/obstacles
+      topic: /l2/obstacles_near
       min_height: 0.0
       max_height: 1.4
       enabled: true
@@ -134,7 +134,7 @@ stop_latch:
     hold_time: 0.2
     obstacle_timeout: 0.5
     quiet_time: 0.5
-    self_release_after: 5.0             # s of a clear way after a stop for an obstacle; 0: only a person
+    self_release_after: 2.5             # s of healthy inputs and a clear way after any stop; 0: only a person
                                         # use 0 in stages D3 and D4
-    allow_reverse: false                # true only with a commissioned sensor to the rear
+    allow_reverse: false                # true only with a commissioned sensor to the rear; else only back the way it came
     check_arms: true                    # false only while no arm is mounted; the launch file sets it

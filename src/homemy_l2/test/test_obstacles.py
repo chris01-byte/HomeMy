@@ -164,7 +164,13 @@ def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
 
 
 def reach(points, angles=CARRY, holding=("rechts",)):
-    return arms_free(np.array(points, float), CARRYING.moving(angles, 0.0, holding))
+    return arms_free(np.repeat(np.array(points, float), 2, axis=0), CARRYING.moving(angles, 0.0, holding))
+
+
+def test_one_point_alone_does_not_stop_an_arm():
+    moving = CARRYING.moving(CARRY, 0.0, ("rechts",))
+    assert arms_free(np.array([[0.60, -0.26, 0.757]]), moving)[0] == LOOK_AHEAD
+    assert arms_free(np.array([[0.60, -0.26, 0.757], [0.65, -0.26, 0.757]]), moving)[0] == pytest.approx(0.275, abs=0.002)
 
 
 def test_way_ahead_of_arm_and_object():
@@ -191,7 +197,7 @@ def test_look_ahead_agrees_with_a_simple_search():
         moving = CARRYING.moving({n: dict(zip(("shoulder", "elbow"), rng.uniform(0, 2, 2))) for n in ROBOT.arms}, 0.0, ["links"])
         points = rng.uniform([-0.5, -0.9, 0.3], [1.2, 0.9, 1.3], (30, 3))
         points = points[~np.any([s.inside(points, 0.06) for s in moving], axis=0)]
-        forward, left, right = arms_free(points, moving)
+        forward, left, right = arms_free(np.repeat(points, 2, axis=0), moving)
 
         def touches(moved):
             return any(s.inside(moved, 0.015).any() for s in moving)
@@ -340,3 +346,21 @@ def test_tilted_from_the_start_is_followed_after_a_while():
     assert not feed(f, floor_points(5.0), 0.0, 5.0).floor_sure
     result = feed(f, floor_points(5.0), 5.0, 8.0)
     assert result.floor_sure and result.floor[0] == pytest.approx(5.0, abs=0.3) and len(result.obstacles) == 0
+
+
+def up(tilt_deg):
+    """What the IMU feels when the floor slopes by this angle in the robot's frame."""
+    a = math.radians(tilt_deg)
+    return np.array([-math.sin(a), 0.0, math.cos(a)])
+
+
+def test_the_imu_tells_a_tilted_robot_from_a_platform():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    f.on_gravity(up(0.0))
+    feed(f, floor_points(), 0.0, 3.0)
+    assert feed(f, floor_points(2.5), 3.0, 20.0).floor_sure             # looks tilted, but the robot stands level
+    assert abs(f.floor[0]) < 0.01
+    f.on_gravity(up(2.5), share=1.0)
+    result = feed(f, floor_points(2.5), 23.0, 4.0)
+    assert result.floor_sure and result.floor[0] == pytest.approx(2.5, abs=0.3) and len(result.obstacles) == 0
+

@@ -1,0 +1,90 @@
+import math
+
+import numpy as np
+import pytest
+
+from homemy_l2.governor import CREEP, Governor
+from homemy_l2.zones import BRAKING, DRIVE, FRONT, MONITOR, zones
+
+FREE = (0.8, 1.3, 1.3, 1.3, 1.3)
+
+
+def governor(ahead=None, y=0.0, arms=None, at=10.0):
+    g = Governor(check_arms=arms is not None)
+    g.on_obstacles(at, np.empty((0, 3)) if ahead is None else np.array([[FRONT + ahead, y, 0.5]] * 3))
+    if arms:
+        g.on_arms(at, *arms)
+    return g
+
+
+def test_a_free_way_changes_nothing():
+    assert governor(arms=FREE).limit(0.5, 0.2, 10.1) == (0.5, 0.2)
+    assert governor(2.0).limit(0.5, 0.0, 10.1) == (0.5, 0.0)
+    assert governor(0.2, y=0.5).limit(0.5, 0.0, 10.1) == (0.5, 0.0)         # beside its way
+
+
+def test_slower_the_closer_and_a_gentle_stop_in_the_end():
+    speeds = [governor(d).limit(0.5, 0.0, 10.1)[0] for d in (1.5, 0.6, 0.45, 0.35, 0.26, 0.2, 0.12, 0.07)]
+    assert speeds == sorted(speeds, reverse=True) and speeds[0] == 0.5 and speeds[-1] == 0.0
+    assert len(set(speeds)) >= 5
+
+
+def test_keeps_out_of_the_stop_zones_of_the_monitor():
+    bands = [z for z in zones() if z.name in ("creep", "slow", "normal", "fast")]
+    for ahead in np.arange(0.10, 1.0, 0.01):
+        v, _ = governor(ahead).limit(0.5, 0.0, 10.1)
+        zone = next(z for z in bands if z.linear[0] <= v <= z.linear[1])
+        assert not zone.holds(FRONT + ahead - 0.03, 0.0), (ahead, v)
+
+
+@pytest.mark.parametrize("speed", [0.15, 0.3, 0.5])
+def test_the_brakes_can_follow_it(speed):
+    """Speed and place of a robot that follows with delay and brakes no harder than BRAKING."""
+    g, x, v, waiting = Governor(check_arms=False), -1.2, speed, []
+    g.speed = speed
+    for i in range(600):
+        now = 0.02 * i
+        if i % 6 == 0:
+            g.on_obstacles(now - 0.15, np.array([[FRONT - x + 0.15 * v, 0.0, 0.5]] * 3))
+        waiting.append((now + MONITOR + DRIVE, g.limit(speed, 0.0, now)[0]))
+        while waiting[0][0] <= now:
+            target = waiting.pop(0)[1]
+            v = max(target, v - BRAKING * 0.02) if target < v else min(target, v + 0.01)
+        x += v * 0.02
+    assert v == 0 and 0.05 < -x < 0.12
+
+
+def test_who_asks_for_creeping_may_get_close():
+    assert governor(0.05).limit(CREEP, 0.0, 10.1) == (CREEP, 0.0)
+    assert governor(0.05).limit(-0.1, 0.0, 10.1) == (-0.1, 0.0)
+
+
+def test_arm_and_object_slow_it_down_as_well():
+    assert governor(arms=(0.5, *FREE[1:])).limit(0.5, 0.0, 10.1)[0] == pytest.approx(0.4, abs=0.1)
+    assert governor(arms=(0.1, *FREE[1:])).limit(0.5, 0.0, 10.1) == (0.0, 0.0)
+
+
+def test_turns_only_as_fast_as_the_way_of_the_arm_is_seen():
+    g = governor(arms=(0.8, 1.3, 1.3, 1.3, math.radians(24)))
+    assert g.limit(0.0, 0.9, 10.1)[1] == pytest.approx(0.9, abs=0.03)
+    assert -0.45 < g.limit(0.0, -0.9, 10.1)[1] < -0.2
+    assert governor(arms=(0.8, 1.3, 1.3, 1.3, 0.0)).limit(0.0, -0.9, 10.1) == (0.0, 0.0)
+
+
+def test_same_curve_when_slower():
+    v, w = governor(0.3).limit(0.5, 0.25, 10.1)
+    assert 0 < v <= 0.3 and w / v == pytest.approx(0.5)
+
+
+def test_turns_slowly_when_something_is_around():
+    g = Governor(check_arms=False)
+    g.on_obstacles(10.0, np.array([[-0.1, 0.40, 0.5]] * 2))
+    assert g.limit(0.0, 1.0, 10.1) == (0.0, pytest.approx(0.3))
+
+
+def test_stops_gently_without_present_data():
+    assert governor().limit(0.3, 0.0, 10.4) == (0.0, 0.0)
+    assert Governor(check_arms=False).limit(0.3, 0.0, 0.0) == (0.0, 0.0)
+    g = governor(arms=FREE)
+    g.on_obstacles(11.0, np.empty((0, 3)))
+    assert g.limit(0.3, 0.0, 11.1) == (0.0, 0.0)                    # the arms are old

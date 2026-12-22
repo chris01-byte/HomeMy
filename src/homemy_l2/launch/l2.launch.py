@@ -11,10 +11,13 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction, SetEnvironmentVariable
 from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
 
 
 def start(context):
@@ -27,7 +30,7 @@ def start(context):
         synthetic = str(Path(get_package_prefix("homemy_l2")) / "lib" / "homemy_l2" / "homemy_l2")
         actions.append(ExecuteProcess(cmd=[synthetic, "kuenstlich"], output="screen"))
         local = {"lidar_ip": "127.0.0.1", "host_ip": "127.0.0.1"}
-    actions.append(Node(package="homemy_l2", executable="l2_driver", name="l2_driver", output="screen",
+    actions.append(Node(package="homemy_l2", executable="l2_driver", name="l2_driver", **HEAL,
                         parameters=[config, local]))
     if is_true("filter"):
         robot = {"body_model": LaunchConfiguration("body_model"), "with_arms": is_true("arms")}
@@ -39,24 +42,28 @@ def start(context):
         mount = Path(LaunchConfiguration("mount_file").perform(context)).expanduser()
         measured = [str(mount)] if mount.is_file() and not is_true("sim") else []
         actions.append(LogInfo(msg=f"L2 mount: {'measured, ' + str(mount) if measured else 'planned, not measured'}"))
-        actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", output="screen",
+        actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", **HEAL,
                             parameters=[config, *measured, robot]))
-        actions.append(Node(package="homemy_l2", executable="table_edge", name="table_edge", output="screen",
+        actions.append(Node(package="homemy_l2", executable="table_edge", name="table_edge", **HEAL,
                             parameters=[config]))
     if is_true("protection"):
         nav2 = str(Path(get_package_share_directory("homemy_l2")) / "config" / "nav2_l2.yaml")
         actions += [
             Node(package="nav2_collision_monitor", executable="collision_monitor", name="collision_monitor",
-                 output="screen", parameters=[nav2]),
+                 parameters=[nav2], **HEAL),
             Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
-                 output="screen", parameters=[{"autostart": True, "node_names": ["collision_monitor"]}]),
-            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", output="screen",
-                 parameters=[nav2, {"check_arms": is_true("arms")}])]
+                 parameters=[{"autostart": True, "node_names": ["collision_monitor"]}], **HEAL),
+            Node(package="homemy_l2", executable="speed_governor", name="speed_governor",
+                 parameters=[{"check_arms": is_true("arms")}], **HEAL),
+            Node(package="homemy_l2", executable="stop_latch", name="stop_latch",
+                 parameters=[nav2, {"check_arms": is_true("arms")}], **HEAL)]
     return actions
 
 
 def generate_launch_description():
     return LaunchDescription([
+        # Shared memory of Fast DDS stays blocked for the others when a program is killed: no healing then.
+        SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4"),
         DeclareLaunchArgument("sim", default_value="false"),
         DeclareLaunchArgument("arms", default_value="true"),
         DeclareLaunchArgument("filter", default_value="true"),
