@@ -31,6 +31,7 @@ class Faults:
     no_echo: float = 0.0            # share of samples without echo: dirty or covered window
     unplugged: tuple = ()           # nothing arrives, in either direction
     head_held: tuple = ()           # head blocked by force: every sweep looks the same way
+    no_points: tuple = ()           # only IMU packets arrive, as while warming up
     clock_jumps: tuple = ()         # (time, seconds) added to the internal clock
 
 
@@ -121,6 +122,8 @@ class SimulatedL2:
                 break
             if t == self.next_sweep:
                 datagram = self._sweep(t)
+                if _inside(self.faults.no_points, t):
+                    datagram = None
                 self.next_sweep += MIRROR_PERIOD
             else:
                 datagram = None if self.mode & p.MODE_IMU_OFF else self._imu(t)

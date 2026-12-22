@@ -67,3 +67,13 @@ def test_driver_still_running(on_network, capsys):
 def test_command_line_without_an_l2(capsys):
     assert main(["pruefen", "--host", "192.0.2.77", "--lidar", "192.0.2.78"]) == 1
     assert "Kein Anschluss" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("faults, hint", [
+    (Faults(head_held=((0.9, 99),)), "Kopf"), (Faults(no_points=((1.0, 99),)), "IMU"),
+    (Faults(unplugged=((0.6, 0.9),)), "Verlust")])
+def test_faults_in_the_middle_of_the_measurement(on_network, capsys, faults, hint):
+    with on_network(SimulatedL2(Boxes(room()), Pose.mounted(), faults=faults)) as (lidar, host):
+        assert not run(lidar, host, 2.0, 2.5, HERE)
+    out = capsys.readouterr().out
+    assert any(hint in line for line in out.splitlines() if line.startswith("FEHLER")), out

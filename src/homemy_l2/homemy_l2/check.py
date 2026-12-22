@@ -13,6 +13,7 @@ from .link import Link
 from .stream import Limits, Stream
 
 SIOCGIFADDR, SIOCGIFNETMASK = 0x8915, 0x891B
+PAUSE = 0.3                     # s ohne Punkte, ab da gilt der Datenstrom als abgerissen
 
 
 @dataclass
@@ -64,16 +65,21 @@ def check_ports(found, host, lidar):
 
 
 def check_stream(link, wait, seconds):
-    """[(in Ordnung, Text)] zum Datenstrom. Wartet höchstens wait Sekunden auf die ersten Punkte."""
+    """[(in Ordnung, Text)] zum Datenstrom. Wartet höchstens wait Sekunden auf die ersten Punkte.
+
+    Verlust und Pausen zählen über die ganze Messung, bei den übrigen Werten gilt die schlechteste Sekunde.
+    """
     stream, start = Stream(Limits(cloud_turn=1.0)), time.monotonic()
-    first, clouds = {}, []
+    first, clouds, samples, count = {}, [], [], dict(received=0, missing=0, pause=0.0)
 
     def listen(duration, done=lambda: False):
-        end = time.monotonic() + duration
-        while time.monotonic() < end and not done():
+        begin = time.monotonic()
+        next_sample = begin + 1.0
+        while time.monotonic() < begin + duration and not done():
             got = link.receive(0.1)
             if got:
                 before = stream.last_points
+                seq = 0 if stream.latest is None else int(stream.latest["seq"])
                 found, imus = stream.feed(*got)
                 clouds.extend(found)
                 now = time.monotonic() - start
@@ -82,6 +88,13 @@ def check_stream(link, wait, seconds):
                     first.setdefault("imu", now)
                 if stream.last_points != before:
                     first.setdefault("points", now)
+                    count["received"] += 1
+                    if before is not None:
+                        count["missing"] += max(0, int(stream.latest["seq"]) - seq - 1)
+                        count["pause"] = max(count["pause"], stream.last_points - before)
+            if time.monotonic() >= next_sample:
+                next_sample += 1.0
+                samples.append(stream.status(time.time()))
 
     listen(wait, lambda: "points" in first)
     if "packet" not in first:
@@ -92,23 +105,33 @@ def check_stream(link, wait, seconds):
                         "länger warten (--warten).")]
     lines = [(True, f"Erste Punkte nach {first['points']:.0f} s.")]
     clouds.clear()
+    samples.clear()
+    count.update(received=0, missing=0, pause=0.0)
     listen(seconds)
-    status = stream.status(time.time())
-    v = status.values
+    samples.append(stream.status(time.time()))
+    pause = max(count["pause"], time.time() - stream.last_points)
+    if pause > PAUSE:
+        only_imu = any(s.state == "no_points" for s in samples)
+        lines.append((False, f"Der Datenstrom war {pause:.1f} s lang abgerissen. Abhilfe: "
+                             + ("Nur die IMU sendet weiter, dreht sich der Kopf frei?" if only_imu
+                                else "Stecker und Kabel an L2 und PC prüfen.")))
+    v = [s.values for s in samples if "loss" in s.values]
     if not v:
-        return lines + [(False, f"Der Datenstrom ist abgerissen: {status.text}.")]
-    lines += [
-        (v["loss"] < 0.01 and not v["damaged_total"],
-         f"Pakete: {v['packets_per_s']:.0f}/s, Verlust {100 * v['loss']:.1f} %, beschädigt {v['damaged_total']}."),
-        (v["head_hz"] >= 3.0, f"Kopf: {v['head_hz']:.2f} Umdrehungen/s (Datenblatt 5,55; aufgezeichnetes Gerät 4,36)."),
-        (v["sweep_deg"] >= 190, f"Blickwinkel: {v['sweep_deg']:.0f} Grad."
-                                + ("" if v["sweep_deg"] >= 190 else " Abhilfe: homemy_l2 modus --weitwinkel")),
-        (v["echo_share"] >= 0.2, f"Messungen mit Echo: {100 * v['echo_share']:.0f} %, Schmutzwert {v['dirty_index']:.0f}."),
-        (v["imu_per_s"] > 100, f"IMU: {v['imu_per_s']:.0f}/s."),
-        (True, f"Temperaturen: Empfänger {v['apd_temperature']:.0f} °C, IMU {v['imu_temperature']:.0f} °C."),
+        return lines
+    loss = count["missing"] / max(1, count["missing"] + count["received"])
+    head, sweep, echo, imu = (min(x[name] for x in v) for name in ("head_hz", "sweep_deg", "echo_share", "imu_per_s"))
+    last = v[-1]
+    return lines + [
+        (loss < 0.01 and not last["damaged_total"],
+         f"Pakete: {count['received'] / seconds:.0f}/s, Verlust {100 * loss:.1f} %, beschädigt {last['damaged_total']}."),
+        (head >= 3.0, f"Kopf: {head:.2f} Umdrehungen/s (Datenblatt 5,55; aufgezeichnetes Gerät 4,36)."),
+        (sweep >= 190, f"Blickwinkel: {sweep:.0f} Grad."
+                       + ("" if sweep >= 190 else " Abhilfe: homemy_l2 modus --weitwinkel")),
+        (echo >= 0.2, f"Messungen mit Echo: {100 * echo:.0f} %, Schmutzwert {max(x['dirty_index'] for x in v):.0f}."),
+        (imu > 100, f"IMU: {imu:.0f}/s."),
+        (True, f"Temperaturen: Empfänger {last['apd_temperature']:.0f} °C, IMU {last['imu_temperature']:.0f} °C."),
         (bool(clouds), f"Punkte je ganzer Umdrehung: {sum(len(c.points) for c in clouds) // max(1, len(clouds))}."),
     ]
-    return lines
 
 
 def run(lidar, host, wait, seconds, found=None):
