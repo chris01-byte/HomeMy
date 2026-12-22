@@ -5,7 +5,7 @@ import os
 import time
 from pathlib import Path
 
-from . import calibrate, check
+from . import calibrate, check, measure
 from . import protocol as p
 from .link import Link
 from .robot_model import load_body
@@ -138,6 +138,72 @@ def calibrate_command(args):
     return 0
 
 
+def add_measurements(commands):
+    group = commands.add_parser("messen", help="Stufe D2: messen, was der L2 kann; der Treiber muss dafür aus sein")
+    kinds = group.add_subparsers(dest="was", required=True)
+    for what, seconds, text in (
+            ("rauschen", 10, "Streuung gegen eine freie, glatte Wand"),
+            ("erkennen", 20, "wird ein Gegenstand gemeldet? 1 m dahinter frei lassen"),
+            ("boden", 60, "freier Boden, 2 m vor dem Roboter leer: Hindernisse aus dem Nichts?"),
+            ("kante", 10, "Tischkante gegen das Maßband"), ("dauer", 3600, "Dauerlauf: Verlust, Pausen, Kopf, Temperatur"),
+            ("bericht", 0, "alle Ergebnisse als Tabelle und was noch fehlt")):
+        kind = kinds.add_parser(what, help=text)
+        kind.add_argument("--datei", default=str(measure.LOCAL))
+        kind.set_defaults(run=measure_command, name="", abstand=None)
+        if what == "bericht":
+            continue
+        if what in ("rauschen", "erkennen", "kante"):
+            kind.add_argument("--abstand", type=float, required=True, help="ab der Vorderkante des Sockels (m)")
+        if what == "erkennen":
+            kind.add_argument("--breite", type=float, default=0.7, help="Bereich, in dem der Gegenstand steht (m)")
+        if what in ("erkennen", "boden", "dauer"):
+            kind.add_argument("--name", required=what == "erkennen", default="", help="zum Beispiel 'Glastür schräg'")
+        kind.add_argument("--dauer", type=float, default=seconds, help="Sekunden Messung")
+        kind.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
+        kind.add_argument("--einbau", default=str(calibrate.LOCAL), help="Ergebnis von 'einmessen'")
+        kind.add_argument("--koerper", default=os.environ.get("ROBOTERARM_KOERPER", ""),
+                          help="hardware/arm-body-model/homemy.yaml")
+        add_addresses(kind)
+
+
+def measure_command(args):
+    """Stufe D2. Ändert nichts am L2 und schreibt nur Kennzahlen in die Datei auf diesem Rechner."""
+    if args.was == "bericht":
+        print(measure.report(measure.load(args.datei)))
+        return 0
+    try:
+        body = load_body(args.koerper)
+        link = Link((args.lidar, args.lidar_port), (args.host, args.host_port))
+    except (OSError, ValueError) as error:
+        print(f"Geht nicht: {error}")
+        return 1
+    try:
+        mount = calibrate.load(args.einbau)
+        print(f"Einbau: {'eingemessen' if mount else 'nach Plan, noch nicht eingemessen'}. Messe {args.dauer:.0f} s, "
+              "der Roboter steht still, beide Arme hängen.", flush=True)
+        if args.dauer >= 120:
+            print(time.strftime("Fertig gegen %H:%M Uhr.", time.localtime(time.time() + args.dauer)), flush=True)
+        if args.was == "dauer":
+            result = measure.Result("dauer", args.name, None, check.check_stream(link, args.warten, args.dauer))
+        else:
+            pose = (mount or calibrate.PLAN).pose()
+            recording = measure.record(link, args.dauer, args.warten, pose)
+            result = {"rauschen": lambda: measure.noise(recording, args.abstand, pose, body.boxes),
+                      "erkennen": lambda: measure.see(recording, args.name, args.abstand, body, args.breite),
+                      "boden": lambda: measure.floor(recording, args.name, body),
+                      "kante": lambda: measure.edge(recording, args.abstand, body)}[args.was]()
+    except measure.MeasureError as error:
+        print(f"FEHLER  {error}")
+        return 1
+    finally:
+        link.close()
+    for good, text in result.lines:
+        print({True: "ok      ", False: "FEHLER  ", None: "        "}[good] + text)
+    measure.save(result, args.datei)
+    print(f"Kennzahlen gespeichert in {args.datei}. Bericht: homemy_l2 messen bericht")
+    return 0 if result.good else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="homemy_l2", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -169,6 +235,7 @@ def main(argv=None):
                        help="hardware/arm-body-model/homemy.yaml")
     add_addresses(mount)
     mount.set_defaults(run=calibrate_command)
+    add_measurements(commands)
     args = parser.parse_args(argv)
     return args.run(args)
 

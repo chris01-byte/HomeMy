@@ -103,7 +103,8 @@ def check_stream(link, wait, seconds):
     if "points" not in first:
         return [(False, f"Der L2 sendet, aber in {wait:.0f} s keine Punkte. Abhilfe: Dreht sich der Kopf? Ist er kalt, "
                         "länger warten (--warten).")]
-    lines = [(True, f"Erste Punkte nach {first['points']:.0f} s.")]
+    warm = first["points"] - first["packet"]
+    lines = [(True, f"Erste Punkte nach {first['points']:.0f} s, davon {warm:.0f} s nach dem ersten Lebenszeichen.")]
     clouds.clear()
     samples.clear()
     count.update(received=0, missing=0, pause=0.0)
@@ -129,7 +130,8 @@ def check_stream(link, wait, seconds):
                        + ("" if sweep >= 190 else " Abhilfe: homemy_l2 modus --weitwinkel")),
         (echo >= 0.2, f"Messungen mit Echo: {100 * echo:.0f} %, Schmutzwert {max(x['dirty_index'] for x in v):.0f}."),
         (imu > 100, f"IMU: {imu:.0f}/s."),
-        (True, f"Temperaturen: Empfänger {last['apd_temperature']:.0f} °C, IMU {last['imu_temperature']:.0f} °C."),
+        (True, f"Höchste Temperaturen: Empfänger {max(x['apd_temperature'] for x in v):.0f} °C, "
+               f"IMU {max(x['imu_temperature'] for x in v):.0f} °C."),
         (bool(clouds), f"Punkte je ganzer Umdrehung: {sum(len(c.points) for c in clouds) // max(1, len(clouds))}."),
     ]
 

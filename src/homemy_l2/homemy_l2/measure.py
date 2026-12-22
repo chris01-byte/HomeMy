@@ -1,0 +1,220 @@
+"""Stufe D2: misst ohne ROS, was der echte L2 kann, und vergleicht es mit den Sollwerten.
+
+Abstände gelten ab der Vorderkante des Sockels. Der Roboter steht still, beide Arme hängen. Gespeichert
+werden nur Kennzahlen auf diesem Rechner, keine Punktwolken.
+"""
+
+import json
+import math
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .edge import find_edge
+from .obstacles import FilterLimits, ObstacleFilter, outside
+from .robot_model import RobotModel
+from .stream import Stream
+from .zones import FRONT, MIN_POINTS
+
+LOCAL = Path.home() / ".config" / "homemy" / "l2_messungen.jsonl"
+
+# Sollwerte; mit * in der Anleitung, weil sie Annahmen sind
+NOISE = 0.010                   # m, damit rechnen Simulation und Schutz
+OUTLIER, OUTLIERS = 0.03, 0.01  # m neben der Wand, und welcher Anteil der Punkte so weit daneben liegen darf
+LONGEST_GAP = 0.5               # s, die ein Gegenstand aus der Hindernismeldung verschwinden darf
+EDGE_ERROR, EDGE_ANGLE, EDGE_FOUND = 0.015, 3.0, 0.8        # m, Grad, Anteil
+FLOOR_SEEN = 0.95               # Anteil der Messungen mit erkanntem Boden
+
+# Was Stufe D2 verlangt: Messung und Abstände (m)
+WANTED = {"rauschen": (0.5, 1.0, 2.0, 4.0), "kante": (0.10, 0.30, 0.80), "boden": (None,), "dauer": (None,)}
+
+
+class MeasureError(ValueError):
+    pass
+
+
+@dataclass
+class Recording:
+    clouds: list                # [(Zeit, Punkte in base_footprint)]
+    up: np.ndarray              # Richtung nach oben laut IMU, None ohne IMU
+
+
+@dataclass
+class Result:
+    what: str
+    name: str = ""
+    distance: float = None
+    lines: list = field(default_factory=list)       # (True in Ordnung, False nicht, None nur ein Wert; Text)
+    values: dict = field(default_factory=dict)
+
+    @property
+    def good(self):
+        return all(good is not False for good, _ in self.lines)
+
+
+def record(link, seconds, wait, pose):
+    stream, clouds, ups = Stream(), [], []
+    end, started = time.monotonic() + wait, False
+    while time.monotonic() < end:
+        got = link.receive(0.1)
+        if not got:
+            continue
+        found, imus = stream.feed(*got)
+        ups += [pose.up(*imu["quaternion"].astype(float)) for imu in imus]
+        for cloud in found:
+            if stream.status(got[1]).usable:
+                if not started:
+                    started, end = True, time.monotonic() + seconds
+                clouds.append((cloud.stamp, pose.to_base(cloud.points)))
+    if len(clouds) < 5:
+        raise MeasureError("Keine brauchbaren Daten vom L2. Zuerst 'homemy_l2 pruefen' ausführen.")
+    return Recording(clouds, np.mean(ups, axis=0) if ups else None)
+
+
+def noise(recording, wall, pose, body):
+    """Streuung entlang der Strahlen gegen eine ebene Wand."""
+    p = np.vstack([points for _, points in recording.clouds])
+    p = p[outside(p, body, 0.03)]
+    p = p[(np.abs(p[:, 0] - FRONT - wall) < 0.15) & (np.abs(p[:, 1]) < 0.5) & (p[:, 2] > 0.35) & (p[:, 2] < 1.8)]
+    if len(p) < 300:
+        raise MeasureError(f"Bei {wall:.2f} m vor dem Sockel ist keine Wand zu sehen. Abstand nachmessen.")
+    rows = np.column_stack([np.ones(len(p)), p[:, 1], p[:, 2] - 1.0])
+    a = np.array([np.median(p[:, 0]), 0.0, 0.0])
+    for allowed in (0.12, 0.06, 0.04, 0.04):
+        near = np.abs(p[:, 0] - rows @ a) < allowed
+        a = np.linalg.lstsq(rows[near], p[near, 0], rcond=None)[0]
+    eye = pose.position + 0.0445 * pose.rotation[:, 2]
+    ray = p - eye
+    r = np.linalg.norm(ray, axis=1)
+    ray /= r[:, None]
+    slope = ray[:, 0] - a[1] * ray[:, 1] - a[2] * ray[:, 2]
+    steep = slope / math.sqrt(1 + a[1] ** 2 + a[2] ** 2) > 0.5          # höchstens 60 Grad schräg getroffen
+    error = (r - (a[0] + a[1] * eye[1] + a[2] * (eye[2] - 1.0) - eye[0]) / slope)[steep]
+    far = np.abs(error) > OUTLIER
+    if far.mean() > 0.3:
+        raise MeasureError("Vor dem Roboter ist keine ebene Wand. Bilder, Möbel oder Leisten stören.")
+    sigma, off, share = float(error[~far].std()), float(a[0] - FRONT - wall), float(far.mean())
+    return Result("rauschen", distance=wall, values=dict(sigma=sigma, versatz=off, ausreisser=share), lines=[
+        (sigma <= NOISE, f"Rauschen {1000 * sigma:.1f} mm, Soll höchstens {1000 * NOISE:.0f} mm."),
+        (share <= OUTLIERS, f"Ausreißer über {100 * OUTLIER:.0f} cm: {100 * share:.1f} %, Soll höchstens {100 * OUTLIERS:.0f} %."),
+        (None, f"Wand {1000 * off:+.0f} mm neben dem Maßband, {len(error) // len(recording.clouds)} Punkte je Messung.")])
+
+
+def _filtered(recording, body, memory):
+    """[(Zeit, Ergebnis)] des Hindernisfilters für den stehenden Roboter."""
+    f = ObstacleFilter(RobotModel(body, None), FilterLimits(memory=memory))
+    if recording.up is not None:
+        f.on_gravity(recording.up)
+    return [(stamp, f.process(points, {}, 0.0, stamp=stamp)) for stamp, points in recording.clouds]
+
+
+def _longest_gap(times, seen):
+    """Längste Zeit ohne Treffer, am Anfang und am Ende mitgezählt."""
+    hits = [t for t, hit in zip(times, seen) if hit]
+    return float(max(np.diff([times[0], *hits, times[-1]]))) if hits else float(times[-1] - times[0])
+
+
+def see(recording, name, distance, body, width=0.7, depth=0.30):
+    """Wird ein Gegenstand erkannt? Je Messung einzeln und so, wie ihn der Schutz mit Gedächtnis sieht."""
+    def there(result):
+        o = result.obstacles
+        return o[(o[:, 0] > FRONT + distance - 0.10) & (o[:, 0] < FRONT + distance + depth) & (np.abs(o[:, 1]) < width / 2)]
+
+    single = [there(result) for _, result in _filtered(recording, body, 0.0)]
+    times = [stamp for stamp, _ in recording.clouds]
+    kept = [len(there(result)) >= MIN_POINTS for _, result in _filtered(recording, body, FilterLimits().memory)]
+    share, gap = float(np.mean([len(points) >= MIN_POINTS for points in single])), _longest_gap(times, kept)
+    found = [points for points in single if len(points)]
+    front = float(np.median([points[:, 0].min() for points in found])) - FRONT if found else None
+    lines = [(gap <= LONGEST_GAP, (f"Wird zuverlässig gemeldet, längste Lücke {gap:.1f} s." if gap <= LONGEST_GAP else
+                                   f"Wird NICHT zuverlässig gemeldet, längste Lücke {gap:.1f} s, Soll höchstens {LONGEST_GAP} s.")),
+             (None, f"In {100 * share:.0f} % der einzelnen Messungen zu sehen, "
+                    f"im Mittel mit {np.mean([len(points) for points in single]):.0f} Punkten.")]
+    if front is not None:
+        lines.append((None, f"Vorderster Punkt {100 * front:.0f} cm vor dem Sockel."))
+    return Result("erkennen", name, distance, lines, dict(anteil=share, luecke=gap, vorne=front))
+
+
+def floor(recording, name, body, ahead=2.0, width=1.2):
+    """Freier Boden: Hindernisse aus dem Nichts? Der Bereich vor dem Roboter muss leer sein."""
+    results = [result for _, result in _filtered(recording, body, 0.0)]
+    ghosts = []
+    for result in results:
+        o = result.obstacles
+        ghosts.append(o[(o[:, 0] > FRONT) & (o[:, 0] < FRONT + ahead) & (np.abs(o[:, 1]) < width / 2)])
+    share = float(np.mean([len(points) >= MIN_POINTS for points in ghosts]))
+    seen = float(np.mean([result.floor_seen for result in results]))
+    lines = [(share == 0, f"Hindernisse aus dem Nichts in {100 * share:.1f} % der Messungen, Soll 0 %."),
+             (seen >= FLOOR_SEEN, f"Boden erkannt in {100 * seen:.0f} % der Messungen, Soll mindestens {100 * FLOOR_SEEN:.0f} %.")]
+    many = np.vstack(ghosts)
+    if len(many):
+        lines.append((None, f"Meist bei {100 * (np.median(many[:, 0]) - FRONT):.0f} cm vor dem Sockel, "
+                            f"{100 * np.median(many[:, 2]):.0f} cm hoch."))
+    return Result("boden", name, None, lines, dict(geister=share, boden=seen))
+
+
+def edge(recording, distance, body):
+    """Tischkante gegen das Maßband; der Roboter steht gerade davor."""
+    clouds = [result.surroundings for _, result in _filtered(recording, body, 0.0)]
+    found = [e for e, _ in (find_edge(np.vstack(pair)) for pair in zip(clouds, clouds[1:])) if e]
+    share = len(found) / (len(clouds) - 1)
+    if not found:
+        return Result("kante", "", distance, [(False, "Keine Tischkante gefunden. Steht etwas davor?")], dict(anteil=0.0))
+    d = np.array([e.distance for e in found]) - FRONT
+    angle = np.degrees([e.angle for e in found])
+    off, turned = float(d.mean() - distance), float(angle.mean())
+    return Result("kante", "", distance, values=dict(anteil=share, fehler=off, streuung=float(d.std()), winkel=turned), lines=[
+        (share >= EDGE_FOUND, f"Gefunden in {100 * share:.0f} % der Messungen, Soll mindestens {100 * EDGE_FOUND:.0f} %."),
+        (abs(off) <= EDGE_ERROR, f"Abstand {1000 * off:+.0f} mm neben dem Maßband, Soll höchstens {1000 * EDGE_ERROR:.0f} mm; "
+                                 f"Streuung {1000 * d.std():.0f} mm."),
+        (abs(turned) <= EDGE_ANGLE, f"Winkel {turned:+.1f} Grad, Soll höchstens {EDGE_ANGLE:.0f} Grad."),
+        (None, f"Höhe {100 * np.mean([e.height for e in found]):.1f} cm.")])
+
+
+def save(result, path):
+    """Eine Zeile je Messung. Dieselbe Messung noch einmal ersetzt im Bericht die alte."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    entry = dict(zeit=time.strftime("%Y-%m-%d %H:%M"), was=result.what, name=result.name, abstand=result.distance,
+                 ok=result.good, werte=result.values, text=[text for _, text in result.lines])
+    with path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def load(path):
+    path = Path(path)
+    if not path.is_file():
+        return []
+    latest = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        entry = json.loads(line)
+        latest[entry["was"], entry["name"], entry["abstand"]] = entry
+    return list(latest.values())
+
+
+def report(entries):
+    """Bericht als Markdown und was in Stufe D2 noch fehlt."""
+    order = ("rauschen", "erkennen", "kante", "boden", "dauer")
+    entries = sorted(entries, key=lambda e: (order.index(e["was"]), e["name"], e["abstand"] or 0))
+    out = ["| Messung | Abstand | Urteil | Ergebnis |", "| --- | --- | --- | --- |"]
+    for e in entries:
+        far = "" if e["abstand"] is None else f"{e['abstand']:.2f} m"
+        out.append(f"| {e['was']}{' ' + e['name'] if e['name'] else ''} | {far} | {'ok' if e['ok'] else 'NICHT ok'} | {' '.join(e['text'])} |")
+    sigmas = [e["werte"]["sigma"] for e in entries if e["was"] == "rauschen"]
+    out.append("")
+    if sigmas:
+        worst = max(sigmas)
+        out.append(f"Größtes Rauschen {1000 * worst:.1f} mm, gerechnet wurde mit {1000 * NOISE:.0f} mm. Testfahrten damit "
+                   f"wiederholen: `python testfahrten.py alles <arm.urdf> --rauschen {worst:.4f}`")
+    unseen = sorted({f"{e['name']} ({e['abstand']:.2f} m)" for e in entries if e["was"] == "erkennen" and not e["ok"]})
+    if unseen:
+        out.append("Nicht zuverlässig erkannt: " + ", ".join(unseen) + ".")
+    done = {(e["was"], e["abstand"]) for e in entries}
+    missing = [f"{what}" + ("" if at is None else f" {at:.2f} m") for what, ats in WANTED.items() for at in ats
+               if not any(w == what and (at is None or abs(d - at) < 0.05) for w, d in done)]
+    if not any(e["was"] == "erkennen" for e in entries):
+        missing.append("erkennen (Glas, Spiegel, schwarze Fläche, Stuhlbein, Haushalt)")
+    out.append("Es fehlt noch: " + ", ".join(missing) + "." if missing else "Alle Messungen dieses Programms liegen vor.")
+    return "\n".join(out)

@@ -46,20 +46,21 @@ HINDERNISSE = {
 HALTUNGEN = {'ohne Last': ((0, 0, 0, 0, 0, 0), ()), 'Flasche rechts': ((0, 0, 0, 90, 90, 0), ('rechts',))}
 UEBER_SOCKEL = 0.20         # m, so weit ragt die Flasche vor die Sockelvorderkante
 NACHHAKEN = 12.0            # s, so lange kommt der Fahrbefehl in Fahrt 0 nach dem Halt weiter: 2,5 s Gedächtnis, dann gibt er sich nach 5 s freiem Weg frei
+_rauschen = 0.01             # m
 _regler = True               # ohne ihn wird nur der harte Halt dahinter geprüft
 _modell, _kopf = None, 4.36        # Kopfdrehungen je Sekunde: aufgezeichnet 4,36, laut Unitree 5,55
 
 
-def vorbereiten(urdf, kopf=4.36, regler=True):
-    global _modell, _kopf, _regler
-    _kopf, _regler = kopf, regler
+def vorbereiten(urdf, kopf=4.36, regler=True, rauschen=0.01):
+    global _modell, _kopf, _regler, _rauschen
+    _kopf, _regler, _rauschen = kopf, regler, rauschen
     _modell = RobotModel(load_body(REPO / 'hardware' / 'arm-body-model' / 'homemy.yaml'), ArmModel(Path(urdf).read_text()))
 
 
 def roboter(kaesten, haltung, x, seed, **mehr):
     winkel, haelt = HALTUNGEN[haltung]
     angles = {arm: dict(zip(_modell.arm.names, np.radians(winkel))) for arm in _modell.body.arms}
-    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, governor=_regler, **mehr)
+    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, noise=_rauschen, governor=_regler, **mehr)
 
 
 def geradeaus(auftrag):
@@ -174,12 +175,13 @@ def main():
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=3)
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
+    parser.add_argument('--rauschen', type=float, default=0.01, help='Messrauschen in m, aus homemy_l2 messen bericht')
     parser.add_argument('--ohne-regler', action='store_true', help='nur den harten Halt prüfen')
     parser.add_argument('--json')
     args = parser.parse_args()
     fahrten, alles, start = range(args.fahrten), {}, time.time()
     will = lambda was: args.was in (was, 'alles')
-    with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf, not args.ohne_regler)) as pool:
+    with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf, not args.ohne_regler, args.rauschen)) as pool:
         if will('hindernisse'):
             e = alles['hindernisse'] = pool.map(geradeaus, [(n, h, v, s, 0.5, 0.1) for h in HALTUNGEN for n in HINDERNISSE
                                                             for v in SPEEDS for s in fahrten], chunksize=1)

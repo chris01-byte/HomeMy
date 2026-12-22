@@ -73,20 +73,27 @@ Misst der Sensor alle Abstände um 1 cm zu lang, erscheint er 9 mm weiter hinten
 
 ## D2: Messen, was der Sensor wirklich kann
 
-Weiter ohne Bewegung.
+Weiter ohne Bewegung, Treiber aus, beide Arme hängen. Vorher einmessen (D1b). Das Programm vergleicht jede Messung mit dem Soll und speichert nur Kennzahlen auf dem PC, keine Punktwolken. Alle Abstände gelten ab der Vorderkante des Sockels.
+
+| Messung | Befehl `python3 -m homemy_l2 messen …` | Soll |
+| --- | --- | --- |
+| Rauschen: freie, glatte Wand in 0,5, 1, 2 und 4 m | `rauschen --abstand 0.5` | höchstens 1 cm*, sonst Testfahrten wiederholen |
+| Glas, Spiegel, schwarze Fläche, je in 0,3, 0,5 und 1 m, gerade und schräg | `erkennen --name "Glastür schräg" --abstand 0.5` | aufschreiben, ab wann sie nicht erkannt werden |
+| Dünnes Stuhlbein in 0,1, 0,2 und 0,4 m | `erkennen --name Stuhlbein --abstand 0.2 --dauer 60` | nie länger als 0,5 s verschwunden |
+| Haushalt: Stuhl, Regalbrett, offene Schublade, Schuh, Kabel in 0,3 und 1 m | `erkennen --name Schuh --abstand 0.3` | alles bis auf das Kabel erkannt |
+| Freier Boden, 2 m leer, bei Tageslicht und mit Lampe | `boden --name "Parkett Lampe"` | kein Hindernis aus dem Nichts |
+| Tischkante in 0,1, 0,3 und 0,8 m | `kante --abstand 0.3` | höchstens 1,5 cm* und 3°* daneben |
+| 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | `dauer` | ohne Fehler; unter 60 °C am Halter*, Unitree erlaubt 85 °C an der Unterseite |
+
+Hinter dem Gegenstand muss bei `erkennen` 1 m frei sein. Zum Schluss zeigt `messen bericht` alles als Tabelle und nennt, was noch fehlt. **Diese Tabelle gehört ins Repo**, aber ohne Angaben zu deiner Wohnung in den Namen.
+
+Von Hand, mit laufendem Treiber und Filter:
 
 | Messung | So geht es | Soll |
 | --- | --- | --- |
-| Rauschen | Wand in 0,5, 1, 2 und 4 m, je 10 s | Streuung höchstens 1 cm*, sonst Filtergrenzen anpassen |
-| Schwarze Fläche, Glas, Spiegel | je in 0,3, 0,5 und 1 m, gerade und schräg | aufschreiben, ab wann sie nicht erkannt werden |
-| Glänzender Boden | bei Tageslicht und mit Lampe | kein Hindernis aus dem Nichts |
-| Dünnes Stuhlbein | 10, 20 und 40 cm vor dem Sockel, je 1 Minute stehen lassen, `/l2/obstacles` ansehen | nie länger als 0,5 s verschwunden |
-| Tischkante | Abstand 0,30, 0,50 und 1,00 m mit dem Maßband | höchstens 1,5 cm* und 3°* daneben |
-| Haushalt | Stuhl, Regalbrett, offene Schublade, Schuh, Kabel | alles bis auf das Kabel erkannt |
 | Gegenstand im Greifer | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
-| Temperatur | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | unter 60 °C am Halter*; Unitree erlaubt 85 °C an der Unterseite |
-| Anlaufzeit | kalt einschalten, dreimal | aufschreiben, für den Start des Roboters |
-| Alter der Daten | `ros2 topic delay /l2/obstacles` | unter 0,2 s |
+| Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
+| Alter der Daten | `ros2 topic delay /l2/obstacles_near` | unter 0,2 s |
 | Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
 
 ## D3: Fehler erzwingen

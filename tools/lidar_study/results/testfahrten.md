@@ -171,4 +171,4 @@ Alles davon ist behoben:
 - Glas, Spiegel und schwarze Flächen fehlen. Das misst Stufe D2.
 - Der nachgebildete Kollisionswächter hielt im Vergleich höchstens 2,3 cm neben dem echten von Nav2 (bis 0,3 m/s geprüft).
 
-Wiederholen: `python testfahrten.py alles <arm.urdf>`, für den harten Halt allein mit `--ohne-regler`, siehe [README](../README.md).
+Wiederholen: `python testfahrten.py alles <arm.urdf>`, für den harten Halt allein mit `--ohne-regler`, mit dem gemessenen Rauschen des echten L2 mit `--rauschen 0.007`, siehe [README](../README.md).

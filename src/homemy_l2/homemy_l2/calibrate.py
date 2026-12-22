@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 from .frames import SCAN_HEIGHT, Pose, rpy
 from .obstacles import FilterLimits, _least_squares, fit_floor, level, outside
@@ -133,6 +134,15 @@ def report(first, second, plan=PLAN):
         lines.append(text)
     return (Mount((mean["nach vorn"], 0.0, mean["Höhe"]), mean["Neigung"], mean["zur Seite gedreht"],
                   mean["um die Achse gedreht"]), lines, good)
+
+
+def load(path=LOCAL):
+    """The measured mount from the file of 'einmessen', or None."""
+    path = Path(path)
+    if not path.is_file():
+        return None
+    found = yaml.safe_load(path.read_text(encoding="utf-8"))["l2_filter"]["ros__parameters"]["mount"]
+    return Mount(tuple(found["scan_point"]), found["tilt_deg"], found["yaw_deg"], found["roll_deg"])
 
 
 def as_yaml(mount):
