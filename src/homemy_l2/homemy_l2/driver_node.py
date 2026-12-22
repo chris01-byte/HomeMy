@@ -13,6 +13,7 @@ from sensor_msgs.msg import Imu, PointCloud2, PointField
 
 from . import protocol as p
 from .link import Link
+from .parameters import parameter
 from .stream import Limits, Stream
 
 POINT = np.dtype([(name, "<f4") for name in ("x", "y", "z", "intensity", "time")])
@@ -55,7 +56,7 @@ class L2Driver(Node):
         super().__init__("l2_driver", **kwargs)
 
         def param(name, default):
-            return self.declare_parameter(name, default).value
+            return parameter(self, name, default)
 
         self.lidar = param("lidar_ip", p.LIDAR_IP), param("lidar_port", p.LIDAR_PORT)
         self.host = param("host_ip", p.HOST_IP), param("host_port", p.HOST_PORT)

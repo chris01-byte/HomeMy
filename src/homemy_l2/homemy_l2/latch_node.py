@@ -14,13 +14,14 @@ from std_srvs.srv import Trigger
 
 from .filter_node import ARMS_FREE, read_cloud, seconds
 from .latch import BODY_CLOSE, Latch, LatchLimits
+from .parameters import parameter
 from .zones import MIN_POINTS, body_distance, zones
 
 
 class StopLatch(Node):
     def __init__(self, **kwargs):
         super().__init__("stop_latch", **kwargs)
-        self.latch = Latch(LatchLimits(**{name: self.declare_parameter(name, value).value
+        self.latch = Latch(LatchLimits(**{name: parameter(self, name, value)
                                           for name, value in vars(LatchLimits()).items()}))
         self.closest = zones()[0]
         self.state = None

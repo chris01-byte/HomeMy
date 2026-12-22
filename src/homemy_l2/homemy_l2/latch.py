@@ -41,7 +41,7 @@ class Latch:
         self.limits = limits or LatchLimits()
         self.closed, self.reason = True, "start"
         self.needs_person = True
-        self.clear_since = None
+        self.clear_since = self.clear_for = None    # since when and for which kind of command
         self.command, self.commanded_at = (0.0, 0.0), None
         self.requested_at = None                    # last request to move
         self.held_since = None
@@ -127,9 +127,13 @@ class Latch:
             self.held_since = None
         if self.closed and not self.needs_person and self._too_close():
             self.close(f"{self.reason}; too close to be seen reliably")
+        refused = linear < -STILL and not limits.allow_reverse
+        kind = "ahead" if linear > STILL else "back" if linear < -STILL else "left" if turning > 0 else "right"
+        if kind != self.clear_for:                  # a clear way to one side says nothing about another
+            self.clear_since, self.clear_for = None, kind
         self._release_itself(now, clear=self._requested(now, 0.1) and not still and not self.blocked
-                             and not arms_stop)
-        if self.closed or (linear < -STILL and not limits.allow_reverse):
+                             and not arms_stop and not refused)
+        if self.closed or refused:
             return 0.0, 0.0
         return linear, turning
 

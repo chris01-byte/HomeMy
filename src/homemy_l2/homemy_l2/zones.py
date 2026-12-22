@@ -27,8 +27,9 @@ TURNING = 0.3                   # rad/s; faster turns need the round zone
 FASTEST_TURN = 1.0
 
 
-# Two boxes around base and tower: (low corner, high corner)
-BODY = [((REAR, -0.25, 0.0), (0.205, 0.25, 0.53)), ((-0.145, -0.18, 0.53), (0.14, 0.18, 1.30))]
+# Boxes around base, tower and L2, as in the body model: (low corner, high corner)
+BODY = [((REAR, -0.25, 0.0), (0.205, 0.25, 0.53)), ((-0.145, -0.18, 0.53), (0.14, 0.18, 1.30)),
+        ((0.13, -0.045, 0.915), (0.23, 0.045, 1.015))]
 
 
 def stopping_distance(speed, age=DATA_AGE):
@@ -41,7 +42,7 @@ def stopping_angle(rate, age=DATA_AGE):
 
 
 def body_distance(points):
-    """Distance of every point (x, y, z) to base and tower."""
+    """Distance of every point (x, y, z) to base, tower and L2."""
     return np.min([np.linalg.norm(np.maximum(np.maximum(np.array(lo) - points, points - np.array(hi)), 0), axis=1)
                    for lo, hi in BODY], axis=0)
 

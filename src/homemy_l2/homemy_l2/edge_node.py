@@ -14,6 +14,7 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .edge import EdgeLimits, find_edge
+from .parameters import parameter
 from .filter_node import read_cloud, seconds
 
 GAP = 0.3                       # s between two clouds that still belong together
@@ -34,7 +35,7 @@ def edge_message(edge, header):
 class TableEdge(Node):
     def __init__(self, **kwargs):
         super().__init__("table_edge", **kwargs)
-        self.limits = EdgeLimits(**{name: self.declare_parameter(name, value).value
+        self.limits = EdgeLimits(**{name: parameter(self, name, value)
                                     for name, value in vars(EdgeLimits()).items()})
         self.odom = self.declare_parameter("odom_frame", "odom").value
         self.clouds = deque(maxlen=self.declare_parameter("clouds", 2).value)

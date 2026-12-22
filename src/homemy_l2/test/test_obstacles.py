@@ -273,3 +273,58 @@ def test_memory_follows_a_turning_robot_and_ends():
 def test_low_platform_does_not_become_the_floor():
     found = drive_past([((0.35, -1, 0), (1.4, 1, 0.04))], 1.5, speed=0.1, seconds=5.0)
     assert np.mean([len(points) > 20 for _, points in found[10:]]) > 0.95
+
+
+def floor_points(tilt_deg=0.0, n=4000):
+    """Floor ahead of a robot that is pitched by this angle (positive: it looks up from the floor)."""
+    rng = np.random.default_rng(5)
+    xy = np.column_stack([rng.uniform(0.25, 2.0, n), rng.uniform(-1.2, 1.2, n)])
+    return np.column_stack([xy, math.tan(math.radians(tilt_deg)) * xy[:, 0] + rng.normal(0, 0.005, n)])
+
+
+def feed(f, points, start, seconds, **more):
+    for i in range(round(seconds / 0.115)):
+        result = f.process(points, {}, 0.0, stamp=start + 0.115 * i, **more)
+    return result
+
+
+@pytest.mark.parametrize("tilt", [2.5, -2.5])
+def test_lasting_tilt_is_reported_and_then_followed(tilt):
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    assert feed(f, floor_points(), 0.0, 3.0).floor_sure
+    assert feed(f, floor_points(tilt), 3.0, 1.0).floor_sure          # a bump or a short look at a platform
+    assert not feed(f, floor_points(tilt), 4.0, 3.0).floor_sure
+    result = feed(f, floor_points(tilt), 7.0, 15.0)
+    assert result.floor_sure and result.floor[0] == pytest.approx(tilt, abs=0.3) and len(result.obstacles) == 0
+
+
+def test_unseen_floor_keeps_the_measured_one():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    slope = math.tan(math.radians(-1.5))
+    feed(f, floor_points(-1.5), 0.0, 2.0)
+    rng = np.random.default_rng(1)
+    box = np.column_stack([rng.uniform(0.80, 0.85, 40), rng.uniform(-0.1, 0.1, 40), np.full(40, 0.05 + 0.82 * slope)])
+    result = f.process(box, {}, 0.0, stamp=2.1)
+    assert not result.floor_seen and len(result.obstacles)
+
+
+def test_a_cloud_without_odometry_does_not_travel_with_the_robot():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    chair, nothing = np.array([[1.0, 0.0, 0.5]]), np.empty((0, 3))
+    f._remember(chair, 10.0, (0.0, 0.0, 0.0))
+    f._remember(chair, 10.1, None)
+    turned = f._remember(nothing, 10.2, (0.0, 0.0, math.pi / 2))
+    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]]))
+
+
+def test_gripped_object_is_forgotten_as_an_obstacle():
+    box = grasp_points()
+    rng = np.random.default_rng(2)
+    bottle = box.centre + rng.uniform([-0.04, -0.04, -0.12], [0.04, 0.04, 0.16], (300, 3))
+    table_edge = np.array([[0.7, y, 0.6] for y in np.arange(-0.5, 0.5, 0.02)])
+    f = ObstacleFilter(CARRYING)
+    seen = np.vstack([bottle, table_edge])
+    before = f.process(seen, CARRY, 0.0, (), 10.0, (0.0, 0.0, 0.0))
+    after = f.process(seen, CARRY, 0.0, ("rechts",), 10.1, (0.0, 0.0, 0.0))
+    assert before.arms_free[0] < 0.25               # an obstacle in front of the open hand
+    assert after.arms_free[0] == LOOK_AHEAD and len(after.obstacles) > 10       # the table stays

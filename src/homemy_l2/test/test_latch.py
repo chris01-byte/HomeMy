@@ -211,3 +211,25 @@ def test_turning_only_as_fast_as_the_way_of_the_arm_is_seen(moving, rate, stops)
     moving.run(0.3, (0.0, rate))
     assert moving.latch.closed == stops and not (stops and moving.latch.needs_person)
     assert ("sees" in moving.latch.reason) == stops
+
+
+def test_a_command_the_latch_refuses_does_not_prove_a_clear_way(moving):
+    moving.latch.on_stop("stop_zone")
+    moving.run(7.0, (-0.1, 0.0))
+    assert moving.latch.closed
+    assert set(moving.run(4.8, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.4, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_another_direction_starts_the_waiting_again(moving):
+    moving.latch.on_stop("turn")
+    moving.run(4.0, (0.0, 0.3))
+    assert set(moving.run(4.8, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.4, (0.2, -0.05))[-1] == (0.2, -0.05)
+
+
+def test_steering_corrections_do_not_start_the_waiting_again(moving):
+    moving.latch.on_stop("stop_zone")
+    for i in range(26):
+        out = moving.run(0.2, (0.2, 0.05 * (-1) ** i))
+    assert out[-1] == (0.2, -0.05)

@@ -81,19 +81,21 @@ shapes in the arm's URDF.
 - **No joint state, no output.** Without a position of every arm and of the lift within 0.1 s of
   the cloud, nothing is published. `arms:=false` is only for a robot without arms.
 - The floor is measured in every cloud, starting at the wheels and following it outwards while it
-  continues. It follows a tilt of up to 6 degrees. With too little floor in view a flat floor is
-  assumed (`floor_unseen`), which rather gives too many obstacles.
+  continues. It follows a tilt of up to 6 degrees. With too little floor in view the last
+  known one is used (`floor_unseen`).
 - Below 8 cm an obstacle needs three points close together, above it one is enough.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s.
-- The floor does not jump: a low platform in front of the wheels does not become the floor.
+- The floor does not jump: a low platform in front of the wheels does not become the floor. If it
+  differs for more than 2.5 s, nothing is published (`floor_differs`); after 10 s the new floor is
+  taken over. By then the stop latch waits for a person.
 
 | `state` | Usable |
 | --- | --- |
 | `ok`, `floor_unseen` | yes |
 | `no_odometry` | yes; the robot is taken for standing still |
-| `no_cloud`, `no_joint_state`, `bad_joint_state` | no |
+| `no_cloud`, `no_joint_state`, `bad_joint_state`, `floor_differs` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes
 ([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py)): in 68 arm poses, 60 of them

@@ -182,7 +182,8 @@ class VirtualRobot:
                     points = self.sensor.pose.to_base(cloud.points)
                     result = self.filter.process(points, self.angles, self.lowered, self.holding,
                                                  cloud.stamp, self._where(cloud.stamp))
-                    self.waiting.append((arrival + self.latency, cloud.stamp, result))
+                    if result.floor_sure:
+                        self.waiting.append((arrival + self.latency, cloud.stamp, result))
         while self.waiting and self.waiting[0][0] <= self.now:
             _, stamp, result = self.waiting.popleft()
             self.seen = stamp, result.obstacles

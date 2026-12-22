@@ -40,6 +40,7 @@ class Result:
     surroundings: np.ndarray        # the same with every point, for measuring
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
     floor_seen: bool
+    floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
     arms_free: tuple                # (forward in m, turning left in rad, turning right in rad) before an arm touches
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
     counts: dict = field(default_factory=dict)
@@ -178,6 +179,8 @@ def arms_free(obstacles, moving):
 REACHING_OUT = 0.40             # m from the robot's centre; what stays within turns inside the stop zones
 VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
 FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
+FLOOR_DOUBT = 2.5               # s of a floor that differs until the obstacles are no longer trusted
+FLOOR_ADOPT = 10.0              # s until such a floor is taken over; the stop latch waits for a person by then
 SEEN_SHARE = 0.5                # of the outer corners of arm and object that must be visible at an angle
 
 
@@ -240,28 +243,50 @@ class ObstacleFilter:
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
+        self.other_floor = None                     # (since when, plane) of one that differs
+        self.holding = ()
         self.kept = deque()                         # (stamp, position of the robot, obstacles)
 
-    def _steady_floor(self, plane):
-        """The floor does not jump. A plane that does is a low platform in front of the wheels.
+    def _steady_floor(self, plane, stamp):
+        """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
 
+        The floor does not jump. A plane that does is a low platform in front of the wheels, or the robot
+        stands tilted on something. Only the second one lasts, and only a person can tell them apart.
         A plane closer to a flat floor under the wheels always wins, so that a wrong start is corrected.
         """
-        if plane is not None:
-            if self.floor is None or _height(plane) < _height(self.floor) - 0.01:
-                self.floor = plane
-            elif _height(plane - self.floor) < FLOOR_JUMP:
-                self.floor = self.floor + 0.3 * (plane - self.floor)
-        return self.floor
+        if plane is None:
+            pass
+        elif self.floor is None or _height(plane) < _height(self.floor) - 0.01:
+            self.floor, self.other_floor = plane, None
+        elif _height(plane - self.floor) < FLOOR_JUMP:
+            self.floor, self.other_floor = self.floor + 0.3 * (plane - self.floor), None
+        elif stamp is not None:
+            if self.other_floor is None or _height(plane - self.other_floor[1]) > FLOOR_JUMP \
+                    or stamp < self.other_floor[0]:
+                self.other_floor = stamp, plane
+            elif stamp - self.other_floor[0] > FLOOR_ADOPT:
+                self.floor, self.other_floor = plane, None
+        return self.other_floor is None or stamp is None or stamp - self.other_floor[0] < FLOOR_DOUBT
 
     def _remember(self, obstacles, stamp, where):
         """Obstacles of the last clouds, seen from where the robot is now."""
         if self.kept and not 0 <= stamp - self.kept[-1][0] < self.limits.memory:
             self.kept.clear()
+        if where is None and self.kept:             # one missed lookup: the last known position
+            where = self.kept[-1][1]
+        elif where is not None:                     # points without a position would travel with the robot
+            self.kept = deque(old for old in self.kept if old[1] is not None)
         self.kept.append((stamp, where, obstacles))
         while stamp - self.kept[0][0] > self.limits.memory:
             self.kept.popleft()
         return thin(np.vstack([_seen_from(where, *old) for _, *old in self.kept]), self.limits.voxel)
+
+    def _forget_gripped(self, moving, holding, where):
+        """What the gripper has just closed around was an obstacle a moment ago."""
+        if tuple(holding) != self.holding:
+            self.holding = tuple(holding)
+            self.kept = deque((stamp, then, points[outside(_seen_from(where, then, points), moving, self.limits.arm_margin)])
+                              for stamp, then, points in self.kept)
 
     def _seen_turns(self, moving, angles, lowered, holding):
         """The arms mostly stand still while the robot drives, so the last answer is kept."""
@@ -285,8 +310,8 @@ class ObstacleFilter:
 
         plane = fit_floor(rest, limits, self.rng)
         seen = plane is not None
-        plane = self._steady_floor(plane)
-        plane = plane if seen else np.zeros(3)      # flat floor under the wheels: rather too many obstacles
+        sure = self._steady_floor(plane, stamp)     # without a floor in view the last one stays
+        plane = np.zeros(3) if self.floor is None else self.floor
         rest = level(rest, plane)
         # The clearing cloud keeps far points: a ray must pass over a table that is gone to erase it.
         r = np.hypot(rest[:, 0], rest[:, 1])
@@ -298,9 +323,10 @@ class ObstacleFilter:
             candidates = candidates[~low | (counts[index] >= limits.low_points)]
         obstacles = thin(candidates, limits.voxel)
         if stamp is not None:
+            self._forget_gripped(moving, holding, where)
             obstacles = self._remember(obstacles, stamp, where)
         return Result(obstacles, thin(rest, limits.voxel), rest,
-                      (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen,
+                      (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
                       arms_free(obstacles, moving), self._seen_turns(moving, angles, lowered, holding),
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

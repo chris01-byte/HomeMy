@@ -17,6 +17,7 @@ try:
     from nav2_msgs.msg import CollisionMonitorState
     from nav_msgs.msg import OccupancyGrid
     from rclpy.executors import SingleThreadedExecutor
+    from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from sensor_msgs.msg import JointState, PointCloud2
     from std_srvs.srv import Trigger
@@ -359,3 +360,12 @@ def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     print(f"{speed} m/s: real {100 * real:.1f} cm, virtual {100 * virtual:.1f} cm")
     assert real > 0.03 and virtual > 0.03
     assert real == pytest.approx(virtual, abs=0.01 + 0.12 * speed)      # one cloud earlier or later
+
+
+def test_whole_numbers_are_accepted_as_parameters():
+    """'self_release_after: 0' in a YAML file is an integer."""
+    if not rclpy.ok():
+        rclpy.init()
+    node = StopLatch(parameter_overrides=[Parameter("self_release_after", value=0)])
+    assert node.latch.limits.self_release_after == 0.0
+    node.destroy_node()

@@ -23,6 +23,7 @@ from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, Tran
 
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
+from .parameters import parameter
 from .robot_model import ArmModel, HeldObject, RobotModel, load_body
 
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
@@ -89,7 +90,7 @@ class L2Filter(Node):
         super().__init__("l2_filter", **kwargs)
 
         def param(name, default):
-            return self.declare_parameter(name, default).value
+            return parameter(self, name, default)
 
         self.frame = param("base_frame", "base_footprint")
         self.pose = Pose.mounted(param("mount.scan_point", [0.155, 0.0, 0.95]), param("mount.tilt_deg", 20.0),
@@ -168,6 +169,9 @@ class L2Filter(Node):
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
+        if not result.floor_sure:
+            self._report("floor_differs", "the robot stands tilted, or on or in front of something flat: check it", False)
+            return
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
         if self.arms:
@@ -181,7 +185,7 @@ class L2Filter(Node):
                   "holding": len(holding), "arms_free_m": result.arms_free[0],
                   "milliseconds": 1000 * (time.perf_counter() - started)}
         if not result.floor_seen:
-            self._report("floor_unseen", "too little floor in view: a flat floor is assumed", True, values)
+            self._report("floor_unseen", "too little floor in view: the last known one is used", True, values)
         elif where is None:
             self._report("no_odometry", "the robot is taken for standing still while obstacles are remembered", True, values)
         else:
