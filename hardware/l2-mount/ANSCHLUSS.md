@@ -51,7 +51,7 @@ Zurück: `sudo nmcli connection delete l2`.
 **Eigener fester Wandler nur für den L2**, zum Beispiel Mean Well DDR-30L-12: Eingang 18 bis 75 V, Ausgang fest 12 V bis 2,5 A, Wirkungsgrad 89 %, 35 × 90 × 58 mm. Er hängt hinter der Sicherung des PC-Zweigs (TPS26631), parallel zum Wandler des PCs. So geht der L2 mit dem PC an und aus, und an der PMU ändert sich nichts.
 
 - **Warum nicht am 12-V-Wandler des PCs?** Der ist bis 36 V verstellbar und noch ungeprüft. Ein verdrehter Regler oder ein Fehler könnte den Sensor zerstören.
-- **Bedarf auf der Akkuseite:** 11 bis 15 W, bei leerem Akku (27,5 V) höchstens 0,55 A. Das zählt in die 65 W für PC und Sensoren (`PC-002`). Neben den gemessenen 25 W bleiben rund 26 bis 29 W für den Rest.
+- **Bedarf auf der Akkuseite:** 11 bis 15 W, bei leerem Akku (27,5 V) höchstens 0,55 A. Das zählt in die 65 W für PC und Sensoren (`PC-002`). Neben den gemessenen 25 W bleiben rund 25 bis 29 W für den Rest.
 - **Leitung:** 0,5 mm² oder mehr. Keine Schmelzsicherung, die PMU-Vorgabe lässt nur die 60-A-Sicherung am Akku zu. Den Überlastschutz des Wandlers vor dem Kauf im Datenblatt prüfen.
 
 Vor dem ersten Einstecken, ohne L2:
