@@ -25,7 +25,7 @@ Offen in D0: nichts.
 
 ## Einkaufen
 
-- Unitree L2, vor dem Kauf nach dem Lieferumfang fragen: Netzteil, Adapter, Datenkabel, Gummimatte.
+- Unitree L2: bestellt (Stand 22.12.2026). Beim Auspacken prüfen, was dabei ist: Netzteil, Adapter, Datenkabel, Gummimatte.
 - Fester Wandler auf 12 V, mindestens 2 A, Eingang mindestens 27 bis 46 V ([ANSCHLUSS.md](ANSCHLUSS.md)).
 - Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,5 mm².
 - 8 × M3×10 Zylinderkopf, 4 × M3-Einschmelzgewinde (Bohrung Ø 4,0 × 7), Kabelbinder.
