@@ -8,11 +8,11 @@ Der feste Plan von der Bestellung bis zur Abnahme. Die Stufen D0 bis D5 stehen i
 
 ## D0: Ohne Gerät
 
-Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund drei Minuten):
+Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund vier Minuten):
 
 | Fall aus dem Vertrag | Geprüft in |
 | --- | --- |
-| Hindernis in der Schutzzone, Halt | `test_nav2.py`, `test_zones.py` |
+| Hindernis in der Schutzzone, Halt | `test_nav2.py`, `test_zones.py`, `test_drive.py`, [virtuelle Testfahrten](../../tools/lidar_study/results/testfahrten.md) |
 | Eigener Körper und bewegte Arme | `test_obstacles.py`, `tools/lidar_study/filterpruefung.py` |
 | Alte oder fehlende Wolken, abgezogenes Kabel, verlorene Pakete | `test_stream.py`, `test_driver_node.py`, `test_nav2.py` |
 | Fehlende Armstellung | `test_filter_node.py`, `test_nav2.py` |
@@ -45,7 +45,7 @@ Mit dem mitgelieferten Netzteil, der L2 liegt auf der Gummimatte. Den PC nach [A
 | --- | --- |
 | `pruefen` | „Alles in Ordnung.“ dreimal nacheinander, je nach Aus- und Einschalten |
 | Paketverlust in 10 Minuten (`--dauer 600`) | unter 1 % |
-| Kopfdrehung | notieren; unter 4 pro Sekunde die Tischkante neu bewerten |
+| Kopfdrehung | notieren; unter 4 pro Sekunde die Tischkante neu bewerten, über 6 die Testfahrten wiederholen (`testfahrten.py --kopf`) |
 | Abstand zu Unitrees Programm | unter 1 cm |
 | Halter und Probestück | passen ohne Nacharbeit, sonst Maße in `tools/l2_mount/l2_halter.py` ändern |
 
@@ -80,6 +80,7 @@ Weiter ohne Bewegung.
 | Rauschen | Wand in 0,5, 1, 2 und 4 m, je 10 s | Streuung höchstens 1 cm*, sonst Filtergrenzen anpassen |
 | Schwarze Fläche, Glas, Spiegel | je in 0,3, 0,5 und 1 m, gerade und schräg | aufschreiben, ab wann sie nicht erkannt werden |
 | Glänzender Boden | bei Tageslicht und mit Lampe | kein Hindernis aus dem Nichts |
+| Dünnes Stuhlbein | 10, 20 und 40 cm vor dem Sockel, je 1 Minute stehen lassen, `/l2/obstacles` ansehen | nie länger als 0,5 s verschwunden |
 | Tischkante | Abstand 0,30, 0,50 und 1,00 m mit dem Maßband | höchstens 1,5 cm* und 3°* daneben |
 | Haushalt | Stuhl, Regalbrett, offene Schublade, Schuh, Kabel | alles bis auf das Kabel erkannt |
 | Gegenstand im Greifer | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
@@ -102,7 +103,17 @@ Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten ·
 
 **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person.
 
-1. Zuerst Bremsweg und Reaktionszeit messen und in `homemy_l2/zones.py` eintragen. Heute stehen dort Annahmen: 0,5 m/s² und 0,1 s.
+1. Zuerst Bremsweg und Reaktionszeit messen und in `homemy_l2/zones.py` eintragen. Heute stehen dort Annahmen: 0,5 m/s² und 0,1 s. Nach den virtuellen Testfahrten gilt, bis neu gerechnet ist:
+
+   | Gemessene Bremse | Reaktion | Höchstens |
+   | --- | --- | --- |
+   | ab 0,5 m/s² | bis 0,25 s | 0,50 m/s |
+   | ab 0,35 m/s² | bis 0,1 s | 0,50 m/s |
+   | ab 0,35 m/s² | bis 0,25 s | 0,15 m/s |
+   | ab 0,25 m/s² | bis 0,1 s | 0,15 m/s |
+   | ab 0,15 m/s² | bis 0,25 s | 0,05 m/s |
+
+   Mit ausgestrecktem Arm dreht der Roboter höchstens mit 0,4 rad/s zu dieser Seite, in „Tragen am Tisch“ gar nicht.
 2. Mit 0,05 m/s gegen einen weichen Karton fahren, dann mit 0,15 und 0,30 m/s.
 3. Dasselbe mit Tischplatte, Regalbrett, offener Schublade und Stuhl. Schaumstoff an die Kante.
 

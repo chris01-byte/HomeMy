@@ -26,6 +26,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `scene.py` | boxes on a floor for the synthetic L2 |
 | `sim.py` | synthetic L2 in virtual time: the device's packets, answers to commands, and faults |
 | `server.py` | sends the synthetic L2 in real time over UDP |
+| `drive.py` | virtual robot that drives towards obstacles and must be stopped; virtual time, no ROS |
 | `calibrate.py` | measures the real mount at floor and wall |
 | `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
@@ -73,7 +74,7 @@ shapes in the arm's URDF.
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
-| `l2/arms_free` | `geometry_msgs/Vector3Stamped`: x metres the robot can drive forward, y and z radians it can turn left and right, before an arm or a held object comes within 3 cm of an obstacle; up to 0.8 m and 60 degrees |
+| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm or a held object comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -83,10 +84,15 @@ shapes in the arm's URDF.
   continues. It follows a tilt of up to 6 degrees. With too little floor in view a flat floor is
   assumed (`floor_unseen`), which rather gives too many obstacles.
 - Below 8 cm an obstacle needs three points close together, above it one is enough.
+- **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
+  One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
+  the head at 5.55 Hz it can be missing for 2.4 s.
+- The floor does not jump: a low platform in front of the wheels does not become the floor.
 
 | `state` | Usable |
 | --- | --- |
 | `ok`, `floor_unseen` | yes |
+| `no_odometry` | yes; the robot is taken for standing still |
 | `no_cloud`, `no_joint_state`, `bad_joint_state` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes
@@ -97,8 +103,8 @@ drawer, chair and shoe keep at least three points in every cloud from 2 m down t
 Known limits:
 
 - Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
-- The edge of a 4 cm platform is found from 0.8 m away, but not reliably when it first appears
-  only 20 cm ahead of the base. Up to 2 cm counts as floor.
+- A 4 cm platform is found while driving towards it, but not reliably when the robot is switched on
+  right in front of it. Up to 2 cm counts as floor.
 - **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
   9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
   choice of 2026-12-22: up to a 30 cm bottle), plus the 5 cm of an arm. Real obstacles in that room
@@ -138,7 +144,7 @@ For the last centimetres the robot should creep or stand.
 [`config/nav2_l2.yaml`](config/nav2_l2.yaml) holds the parts for Nav2 (Jazzy):
 
 - **Local costmap:** a 3D voxel layer, because the L2 sees the floor below a table and a 2D layer
-  would then erase the table. `l2/obstacles` marks, `l2/clearing` clears. Marks last 1 s.
+  would then erase the table. `l2/obstacles` marks, `l2/clearing` clears.
 - **Collision monitor:** stops for two points inside a zone that grows with speed.
 
 | Speed | Zone ahead of the base |
@@ -151,6 +157,12 @@ For the last centimetres the robot should creep or stand.
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle, or older than 0.5 s. Heights count: the arm may pass above a
 table. `check_arms: false` is only for a robot without arms; the launch file sets it from `arms`.
+
+- **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
+  The latch refuses turns towards that arm that are faster than the visible part allows: about
+  0.4 rad/s in "carry", none in "carry at the table". The planner must stay below that.
+- **What vanishes is not gone.** The filter hides everything within 5 cm of an arm and 3 cm of the
+  body. If an obstacle came that close, the robot does not release itself; a person has to look.
 
 - **Stop latch:** Nav2's monitor lets the robot continue the moment the zone is clear. The latch
   behind it waits. After a stop for an obstacle the robot releases itself once the monitor has let
@@ -195,10 +207,28 @@ The tests of the nodes are skipped where ROS 2 is not sourced, those with Nav2 w
 Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 clouds/s with about
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
 most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
-both arms, and 18 ms; its obstacles are then at most 150 ms old.
+both arms, and 18 ms; its obstacles are then at most 150 ms old. This was before it remembered
+obstacles: now it needs about 27 ms per cloud in a furnished room.
 
 The household scenes and the robot model of the mounting study are available through
 [`tools/lidar_study/kuenstlicher_l2.py`](../../tools/lidar_study/README.md).
+
+## Virtual test drives
+
+[`testfahrten.py`](../../tools/lidar_study/testfahrten.py) lets a virtual robot drive at household
+obstacles, with and without a bottle in the hand, and measures the gap. Stream, filter, zones and
+latch are the real code. The stand-in for Nav2's monitor stops within 2.5 cm of the real one
+(`test_nav2.py`). Results: [`testfahrten.md`](../../tools/lidar_study/results/testfahrten.md).
+
+For a larger simulation, such as MuJoCo with the STEP model and whole homes:
+
+| Needed there | Connection |
+| --- | --- |
+| What the L2 sees | any object with `cast(origins, directions)`, giving distances (inf: nothing hit) in `base_footprint`, as scene of `SimulatedL2`; without the shapes of the L2 itself |
+| Robot turning | set `SimulatedL2.turning` (rad/s), otherwise the clouds smear |
+| Sending | `server.py` over UDP to the real driver, or `Stream.feed()` without ROS |
+| Joint, lift and gripper states, TF `odom` to `base_footprint` | from the simulation, as listed above |
+| Motion | obey `cmd_vel_protected`; the planner sends to `cmd_vel_smoothed` |
 
 ## What the synthetic L2 is based on
 
