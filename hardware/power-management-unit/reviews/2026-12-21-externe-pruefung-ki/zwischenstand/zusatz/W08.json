@@ -1,8 +1,8 @@
 {
  "art_der_datei": "zusatz",
  "kennung": "W08",
- "umfang": "Störfestigkeit der Stopp-, Rücksetz-, Fehler- und Messleitungen gegen Entladung (4 und 8 kV, unmittelbar und indirekt), Büschel schneller Impulse (±0,5 und ±1 kV), Hochfrequenz auf den Kabeln (1 und 3 V, 0,15 bis 80 MHz), Feld 3 V/m, Umrichter der Antriebe und Chopperflanken; 23 Leitungen und die beiden Speicher U27 und U23 gegen Einspeisung an 18 Stellen, ohne Kondensatoren, mit den bisher empfohlenen und mit ergänzten Filtern.",
- "vorgehen": "Prüfpegel als Stromverläufe; Platine als vierlagiges Ebenenmodell im Zeitbereich, Leitungen mit wirklichem Verlauf, Treiber und Empfänger darüber, Gatterkette bis zum Speicher; Kapazitätsbelag mit eigenem 2D-Feldlöser. Gegenprobe an zwei bekannten Beispielen: Kapazitäten aus S04 (MAIN_EN 18,4 gegen 17,3 pF, SW_RESET_N 41,6 gegen 38,6 pF) und Feldrechnung aus B16X. Steckerleitungen mit Schutzdiode in ngspice, abgetastete Eingänge und I2C mit Trefferwahrscheinlichkeit, Folgen aus Netzliste und Firmware.",
+ "umfang": "Störfestigkeit der Stopp-, Rücksetz-, Fehler- und Messleitungen gegen Entladung (4 und 8 kV, unmittelbar und indirekt), Büschel schneller Impulse (±0,5 und ±1 kV), Hochfrequenz auf den Kabeln (1 und 3 V, 0,15 bis 80 MHz), Feld 3 V/m, Umrichter der Antriebe und Chopperflanken; 23 Leitungen und die beiden Speicher U27 und U23 gegen Einspeisung an 20 Stellen, ohne Kondensatoren, mit den bisher empfohlenen und mit ergänzten Filtern.",
+ "vorgehen": "Prüfpegel als Stromverläufe; Platine als vierlagiges Ebenenmodell im Zeitbereich, Leitungen mit wirklichem Verlauf, Treiber und Empfänger darüber, Gatterkette bis zum Speicher, Versorgung der Gatter mit ihren Stützkondensatoren; Kapazitätsbelag mit eigenem 2D-Feldlöser. Gegenprobe an zwei bekannten Beispielen: Kapazitäten aus S04 (MAIN_EN 18,4 gegen 17,3 pF, SW_RESET_N 41,6 gegen 38,6 pF) und Feldrechnung aus B16X. Steckerleitungen mit Schutzdiode in ngspice, abgetastete Eingänge und I2C mit Trefferwahrscheinlichkeit, Folgen aus Netzliste und Firmware.",
  "befunde": [
   {
    "id": "W08-01",
@@ -11,10 +11,11 @@
    "schwere": "M",
    "art": "neu",
    "sicherheit": "wahrscheinlich",
-   "titel": "Die bisher empfohlenen Kondensatoren machen den Abschaltweg nicht störfest: Das Freigabe-Latch U27 fällt weiter ab rund 0,6 bis 3 kV Entladung auf einen Stecker ab; wirksam ist ein Filter unmittelbar an den Speichereingängen U27.6 und U23.7",
+   "titel": "Die bisher empfohlenen Kondensatoren machen den Abschaltweg nicht störfest: Das Freigabe-Latch U27 fällt weiter ab rund 0,6 bis 3 kV Entladung auf einen Stecker ab; nötig sind Filter unmittelbar an den Speichereingängen U27.6 und U23.7 und ein Stützkondensator unmittelbar an U27",
    "ort": {
     "refdes": [
      "U27.6",
+     "U27.8",
      "U23.7",
      "U50.4",
      "U50.6",
@@ -28,6 +29,7 @@
      "U56.2",
      "U53.2",
      "R219",
+     "C222",
      "C245"
     ],
     "netze": [
@@ -42,6 +44,7 @@
      "CHOP_FAULT_N",
      "SW_RESET_N",
      "MAIN_FAULT_N",
+     "V3V3",
      "CHASSIS"
     ],
     "lage": "F.Cu",
@@ -51,24 +54,25 @@
     ],
     "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
    },
-   "beschreibung": "Bisher sind Kondensatoren an einzelnen Leitungen empfohlen (B16-04, B16X-01, B12-09, T08-03, T09-03). Alle Lösch- und Fehlerwege laufen aber über U28, U29, U25 und U50 auf einen einzigen ungefilterten Eingang, den Löscheingang von U27; der Hauptfehlerspeicher hängt ebenso an U23.7. Ein schneller Strom in den Masse- und Versorgungsflächen erzeugt in jeder langen Leitung eine Spannung in Reihe zum Treiber. Sie erscheint am Gattereingang auch dann, wenn die Leitung kräftig getrieben ist. Zwei solche Leitungen hat bisher niemand genannt: AON_WAKE_EN (255 mm) geht unmittelbar auf U50.6, WAKE_RAW_EN (129 mm) über U25 auf dieselbe Leitung. ESP_CHIP_EN bleibt an U29.1 offen, weil der empfohlene Kondensator an R219 am anderen Leitungsende sitzt. Ein Einbruch von rund 1,5 ns auf einer dieser Leitungen genügt: U27 wird gelöscht, alle Antriebe sind stromlos, die Arme fallen (E4a). Trifft es U23, fallen auch Hauptschalter und Rechner hart aus. Auslöser ist vor allem eine aufgeladene Person, die Taster, Not-Halt, LED-Streifen, ein Kabel oder den Rahmen berührt; sie steht dann neben den fallenden Armen. Der Kabelschirm ist der ungünstigste Weg, weil C245 den ganzen Strom bei (22,5 | 254) in LOGIC_GND leitet. Die Störung wirkt nur in eine Richtung: Sie schaltet ab, hält keinen Stopp auf und schaltet nichts ein.",
-   "nachweis": "Eigenes Feldmodell der ganzen Platine (vier Lagen, 2-mm-Zellen, Schlitze, Vias, Stützkondensatoren, Netzbrücken, Kabel) mit den Leitungen als Leitungsketten und der Gatterkette bis zum Speicher (rechnungen/W08_ebenen.py, W08_leitung.py, W08_lauf.py, W08_kette.py). Gegenprobe am bekannten Schaltkreis K1: 47,8 bis 61,8 nH gegen 48,1 nH aus B16X, gleiches Vorzeichen an 13 von 14 Empfängern, Beträge im Mittel 0,9- bis 1,1-fach, einzelne 0,2- bis 8-fach. Kleinste Kontaktentladung unmittelbar in einen Stecker, bei der U27 kippt, je nach Stecker: ohne Kondensatoren 0,5 bis 2,9 kV; mit den Kondensatoren aus B16-04, B16X-01, B12-09 und T08-03 0,6 bis 3,3 kV; dazu T09-03 (offen); nur 1 nF an U27.6 und U23.7 1,9 bis 9,3 kV; 1 kOhm und 1 nF unmittelbar davor (offen). Für U23 (Hauptschalter aus): 1,9 bis 17 kV, (offen), 5,2 bis über 30 kV und (offen). Büschel 5/50 ns über eine Koppelzange auf ein Kabel, U27: 0,5 bis 3,9 kV ohne, (offen) mit allen bisherigen Kondensatoren, (offen) mit 1 kOhm und 1 nF. Beispiel 8 kV auf den Kabelschirm: WAKE_RAW_EN 37 V für 4,3 ns, MOTION_FLT_N 30 V für 4,9 ns, AON_WAKE_EN 18 V für 3,6 ns, SW_RESET_N 11 V für 3,8 ns; nötig sind 1,85 bzw. 2,2 V für rund 1 ns (W08_auswerten.py). Handprobe: 8 kV steigen mit 37 A/ns, schon 0,1 nH Gegeninduktivität ergibt 3,7 V; B16X rechnet 0,9 bis 3 nH. Durch die Platine fließt bei einer Entladung auf den Rahmen des frei stehenden Roboters nur rund 7 % (2 bis 14 %) des Prüfstroms, bei geerdetem Akku-Minus 25 bis 93 %, bei indirekter Entladung über die Kabel 3 bis 23 % (W08_wege.txt). Widerlegungsversuche: Rückweg nur über das Akkukabel, doppelte Feldhöhe, 1,5-mm-Zellen (Spitzen im Median 1,15-, 1,32- und 0,86-fach, W08_robust.txt) und träge Gatter (1,2 V, 2 ns, 2,7 ns: 1,0 bis 5,2 kV) ändern das Ergebnis nicht. Unsicherheit je Leitung rund Faktor 2,5; Klemmdioden und Hochfrequenzverluste sind nur näherungsweise enthalten.",
-   "empfehlung": "Für den beaufsichtigten Prototyp nötig: (1) Vor U27.6 und vor U23.7 je 1 kOhm in Reihe und 1 nF nach LOGIC_GND unmittelbar am Baustein vorsehen, am besten noch vor der Bestellung. An der fertigen Platine geht es auch: MOTION_CLEAR_N liegt ganz auf F.Cu (19 mm, von U50.4 bei (179 | 211) nach U27.6 bei (197 | 210)), dort auftrennen; MAIN_FAULT_SET_N auf F.Cu vor U23.7 (136 | 216). Der Stopp kommt dadurch höchstens 1,6 us später; die Antriebe laufen ohnehin 20 bis 350 ms aus (T07-01). Ohne Auftrennen bringen 1 nF an beiden Eingängen allein etwa den Faktor 4. (2) Von den bisher empfohlenen Kondensatoren 100 nF an R219 (Neustart des ESP32) und 10 nF an R29 bestücken; werden auch die Fehlerleitungen gestützt, dann zwischen U28 Pin 1 und 2 sowie 3 und 2 statt nach 3,3 V, und an ESP_CHIP_EN zusätzlich zwischen U29 Pin 1 und 2. (3) Den CAN-Schirm nicht auf J16.4 oder J17.4 legen, sondern am Rahmen, solange kein besserer Ableitweg vorgesehen ist. (4) Vor dem ersten Versuch mit Armen die Prüfung aus klaerung bis 4 kV Kontakt und 4 kV indirekt; ein Ansprechen des Latch gilt als nicht bestanden. Erst für das Produkt: 8 kV Kontakt und 15 kV Luft, Büschel ±1 kV, Hochfrequenz 3 V, Feld 3 V/m im Prüflabor; Gatter, Latch und Rücksetzbausteine nebeneinander setzen, Schmitt-Eingänge und je ein RC-Glied an jedem von außen beeinflussten Eingang.",
+   "beschreibung": "Bisher sind Kondensatoren an einzelnen Leitungen empfohlen (B16-04, B16X-01, B12-09, T08-03, T09-03). Alle Lösch- und Fehlerwege laufen aber über U28, U29, U25 und U50 auf einen einzigen ungefilterten Eingang, den Löscheingang von U27; der Hauptfehlerspeicher hängt ebenso an U23.7. Ein schneller Strom in den Masse- und Versorgungsflächen erzeugt in jeder langen Leitung eine Spannung in Reihe zum Treiber. Sie erscheint am Gattereingang auch dann, wenn die Leitung kräftig getrieben ist. Zwei solche Leitungen hat bisher niemand genannt: AON_WAKE_EN (255 mm) geht unmittelbar auf U50.6, WAKE_RAW_EN (129 mm) über U25 auf dieselbe Leitung. ESP_CHIP_EN bleibt an U29.1 offen, weil der empfohlene Kondensator an R219 am anderen Leitungsende sitzt. Ein Einbruch von rund 1,5 ns auf einer dieser Leitungen genügt: U27 wird gelöscht, alle Antriebe sind stromlos, die Arme fallen (E4a). Trifft es U23, fallen auch Hauptschalter und Rechner hart aus. Sind die Speichereingänge gefiltert, bleibt als nächster Weg die Versorgung von U27: Die 3,3 V kommen über ein Via bei (180 | 210) und 19 mm Bahn, und das Massevia von C222 liegt 11 mm neben dem von U27.4; bei schnellen Strömen bricht VCC gegen Masse mit ein. Auslöser ist vor allem eine aufgeladene Person, die Taster, Not-Halt, LED-Streifen, ein Kabel oder den Rahmen berührt; sie steht dann neben den fallenden Armen. Der Kabelschirm gehört zu den ungünstigsten Wegen, weil C245 den ganzen Strom bei (22,5 | 254) in LOGIC_GND leitet. Die Störung wirkt nur in eine Richtung: Sie schaltet ab, hält keinen Stopp auf und schaltet keinen Antrieb ein.",
+   "nachweis": "Eigenes Feldmodell der ganzen Platine (vier Lagen, 2-mm-Zellen, Schlitze, Vias, Stützkondensatoren, Netzbrücken, Kabel) mit den Leitungen als Leitungsketten und der Gatterkette bis zum Speicher (rechnungen/W08_ebenen.py, W08_leitung.py, W08_lauf.py, W08_kette.py). Gegenprobe am bekannten Schaltkreis K1: 47,8 bis 61,8 nH gegen 48,1 nH aus B16X, gleiches Vorzeichen an 13 von 14 Empfängern, Beträge im Mittel 0,9- bis 1,1-fach, einzelne 0,2- bis 8,5-fach. Kleinste Kontaktentladung unmittelbar in einen Stecker, bei der U27 kippt, je nach Stecker (W08_kombi.txt): ohne Kondensatoren 0,5 bis 2,9 kV; mit allen bisher empfohlenen 0,6 bis 3,3 kV; nur 1 nF an U27.6 und U23.7 1,9 bis 9,3 kV; 1 kΩ und 1 nF unmittelbar davor 2,6 bis 25 kV, dann begrenzt die Versorgung von U27; dazu 100 nF unmittelbar zwischen U27.8 und U27.4 7,7 bis über 30 kV. In derselben Reihenfolge für U23 (Hauptschalter aus): 1,9 bis 17 kV, 2,9 bis 19 kV, 5,2 bis über 30 kV, 6,5 bis über 30 kV, 21 bis über 30 kV. Büschel 5/50 ns über eine Koppelzange auf ein Kabel, U27: 0,5 bis 3,9 kV ohne, 0,5 bis 4,5 kV mit allen bisherigen Kondensatoren, 5,6 bis über 30 kV mit 1 kΩ und 1 nF. Beispiel 8 kV auf den Kabelschirm: WAKE_RAW_EN 37 V für 4,3 ns, MOTION_FLT_N 30 V für 4,9 ns, AON_WAKE_EN 18 V für 3,6 ns, SW_RESET_N 11 V für 3,8 ns; nötig sind 1,85 bzw. 2,2 V für rund 1 ns. Handprobe: 8 kV steigen mit 37 A/ns, schon 0,1 nH Gegeninduktivität ergibt 3,7 V; B16X rechnet 0,9 bis 3 nH. Durch die Platine fließt bei einer Entladung auf den Rahmen des frei stehenden Roboters nur rund 7 % (2 bis 14 %) des Prüfstroms, bei geerdetem Akku-Minus 25 bis 93 %, bei indirekter Entladung über die Kabel 3 bis 23 % (W08_wege.txt). Größe des Filters (W08_nachlauf.txt): Klemmen halten eine 10-kΩ-Fehlerleitung im ungünstigen Fall 0,64 µs low; hinter 1 kΩ und 2,2 nF bleiben dann 2,34 V (VIH 2,0 V), hinter 1 nF nur 1,55 V. Widerlegungsversuche: Rückweg nur über das Akkukabel, doppelte Feldhöhe, 1,5-mm-Zellen (Spitzen im Median 1,15-, 1,32- und 0,86-fach, W08_robust.txt) und träge Gatter (1,2 V, 2 ns, 2,7 ns: 1,0 bis 5,2 kV) ändern das Ergebnis nicht. Unsicherheit je Leitung rund Faktor 2,5; Klemmdioden und Hochfrequenzverluste sind nur näherungsweise enthalten, das Verhalten der Speicher bei Versorgungseinbrüchen im Nanosekundenbereich ist angenommen (typisch unter 1,0 V für 1 ns).",
+   "empfehlung": "Für den beaufsichtigten Prototyp nötig: (1) Vor U27.6 und vor U23.7 je 1 kΩ in Reihe und 2,2 nF (C0G) nach LOGIC_GND unmittelbar am Baustein, dazu 100 nF unmittelbar zwischen Pin 8 und Pin 4 von U27; am besten noch vor der Bestellung im Layout, dann mit einem Schmitt-Gatter hinter dem RC-Glied und C222 neben Pin 4. An der fertigen Platine geht es auch: MOTION_CLEAR_N liegt ganz auf F.Cu (18 mm, von U50.4 bei (179 | 211) nach U27.6 bei (197 | 210)), dort auftrennen; MAIN_FAULT_SET_N auf F.Cu vor U23.7 (136 | 216). Die Flanke ist dann mit 1,5 µs/V langsamer als die empfohlenen 10 ns/V (SCES794G S. 6); weil Lösch- und Setzeingang über den Pegel wirken, ändert mehrfaches Ansprechen nichts. Der Stopp kommt höchstens 3,6 µs später, die Antriebe laufen ohnehin 20 bis 350 ms aus (T07-01). Ohne Auftrennen bringt 1 nF an beiden Eingängen allein etwa den Faktor 3 bis 4. (2) Von den bisher empfohlenen Kondensatoren 100 nF an R219 (Neustart des ESP32) und 10 nF an R29 bestücken; werden auch die Fehlerleitungen gestützt, dann zwischen U28 Pin 1 und 2 sowie 3 und 2 statt nach 3,3 V, und an ESP_CHIP_EN zusätzlich zwischen U29 Pin 1 und 2. (3) Den Strom von der Platine fernhalten: den CAN-Schirm am Rahmen auflegen, nicht auf J16.4 oder J17.4; Taster und Not-Halt mit isolierendem Gehäuse, Kontakte des LED-Streifens abdecken, J21 und J23 im Betrieb leer. (4) Vor dem ersten Versuch mit Armen die Prüfung aus klaerung bis 4 kV Kontakt und 4 kV indirekt; ein Ansprechen des Latch gilt als nicht bestanden. Erst für das Produkt: 8 kV Kontakt und 15 kV Luft, Büschel ±1 kV, Hochfrequenz 3 V, Feld 3 V/m im Prüflabor; Gatter, Latch und Rücksetzbausteine nebeneinander über einer geschlossenen Massefläche, Schmitt-Eingänge und je ein RC-Glied an jedem von außen beeinflussten Eingang.",
    "auswirkung": "Eine Entladung durch Berühren, am Prüfstand schon mit rund 1 kV in den Stecker, oder ein Büschel schneller Impulse schaltet die Antriebe stromlos; die Arme fallen, während jemand danebensteht. Ab rund 2 bis 17 kV trennt auch der Hauptschalter: Rechner hart aus, Roboter bis zum Tastendruck aus. Wer nur die bisher empfohlenen Kondensatoren bestückt, hält das Problem für gelöst, obwohl sich die Schwelle kaum ändert.",
-   "klaerung": "Entladungsprüfung an der bestückten Platine mit steigender Spannung (0,5/1/2/4 kV Kontakt auf J20.2, J22.3, Schirm, Rahmen), mit und ohne die Filter an U27.6 und U23.7; J3 bis J8 abgesteckt, Freigabe gesetzt, Ereignis 0x0407 und AON_WAKE_EN beobachten.",
+   "klaerung": "Entladungsprüfung an der bestückten Platine mit steigender Spannung (0,5/1/2/4 kV Kontakt auf J20.2, J22.3, Schirm, Rahmen), mit und ohne die Filter an U27.6 und U23.7 und den Kondensator an U27; J3 bis J8 abgesteckt, Freigabe gesetzt, Ereignis „Freigabe von der Hardware gelöscht“ und AON_WAKE_EN beobachten.",
    "quellen": [
     "Platinendatei und Netzliste Rev A3 (SHA-256 3082e9aa…)",
-    "TI, SN74LVC1G74, SCES794G, S. 6 und 7 (VIL 0,8 V, VIH 2 V; PRE/CLR low mindestens 2,7 ns bei 3,3 V)",
-    "TI, SN74LVC1G11, SCES487J, S. 5 und 6 (Laufzeit 1,2 bis 4,9 ns)",
+    "TI, SN74LVC1G74, SCES794G, S. 6 und 7 (VIL 0,8 V, VIH 2 V, Datenerhalt ab 1,5 V, Flanke höchstens 10 ns/V; PRE/CLR low mindestens 2,7 ns bei 3,3 V)",
+    "TI, SN74LVC1G11, SCES487J, S. 5 und 6 (Schwellen, Laufzeit)",
     "TI, SN74LVC1G14, SCES218AA, S. 7 (Schwellen)",
     "TI, SLVA711, S. 1 bis 5 (IEC 61000-4-2 und -4-4: Pegel, Verlauf, Impulse 5/50 ns)",
     "Ametek, IEC-61000-4-2-EMC-Workshop 2019 (Anstieg 0,8 ns, Koppelplatten, 10 cm)",
-    "ST, AN1709, S. 5 und 6 (Büschel 5 kHz, 15 ms alle 300 ms)"
+    "ST, AN1709, S. 6 (Büschel 5 kHz, 15 ms alle 300 ms)"
    ]
   }
  ],
  "bekannte_bestaetigt": [
   "B16-04",
+  "B16X-01",
   "B16X-03",
   "B12-05",
   "B12-09",
@@ -78,22 +82,26 @@
   "B16-07",
   "B11-09",
   "B08-06",
+  "T08-01",
   "B04-08",
   "L03-02",
-  "T09-03"
+  "N25-02",
+  "T09-03",
+  "B07-07",
+  "B08-09"
  ],
  "bekannte_widersprochen": [
   {
    "befund": "B16-04",
-   "grund": "Der Befund stimmt, drei Angaben zur Abhilfe nicht. (a) 100 nF parallel zu R219 schützen nur das ESP32-Modul: U29.1 liegt 155 mm davor am anderen Leitungsteil, und seine Schwelle sinkt durch den fernen Kondensator von 1,2 bis 8,6 auf 0,4 bis 4,9 kV; nötig ist ein zweiter Kondensator zwischen U29 Pin 1 und 2. (b) Kondensatoren parallel zu R229 bis R231 nach 3,3 V sind nicht gleichwertig: Die 3,3-V-Fläche bewegt sich gegen LOGIC_GND, MOTION_FLT_N kommt damit nur auf 0,7 bis 5,0 kV, mit 10 nF zwischen U28 Pin 1 und 2 auf 1,9 bis 20,7 kV. (c) Mit allen empfohlenen Kondensatoren kippt U27 weiter ab 0,6 bis 3,3 kV statt 0,5 bis 2,9 kV (W08-01). Dazu eine Zahl: SW_RESET_N braucht 216 bis 255 pC statt rund 120 pC, weil das Gate von Q21 (45 pF) und sechs Eingänge von U60 und U65 mitgeladen werden."
+   "grund": "Der Befund stimmt, vier Angaben zur Abhilfe nicht. (a) 100 nF parallel zu R219 schützen nur das ESP32-Modul: U29.1 liegt 124 mm Leitung davon entfernt, und seine Schwelle sinkt durch den fernen Kondensator sogar von 1,2 bis 8,6 auf 0,4 bis 4,9 kV; nötig ist ein zweiter Kondensator zwischen U29 Pin 1 und 2 (dann über 9 kV). (b) Kondensatoren parallel zu R229 bis R231 nach 3,3 V sind nicht gleichwertig: Die 3,3-V-Fläche bewegt sich gegen LOGIC_GND, MOTION_FLT_N kommt damit von 0,4 bis 1,9 nur auf 0,7 bis 5,0 kV, mit 10 nF zwischen U28 Pin 1 und 2 auf 1,9 bis 20,7 kV. (c) Mit allen dort empfohlenen Kondensatoren kippt U27 weiter ab 0,6 bis 3,3 kV statt 0,5 bis 2,9 kV (W08-01). (d) SW_RESET_N braucht 216 bis 255 pC statt rund 120 pC, weil das Gate von Q21 (45 pF) und sechs Eingänge von U60 und U65 mitgeladen werden."
   },
   {
    "befund": "B12-05",
-   "grund": "Der vorgeschlagene Platz R219 (1 bis 10 nF) schützt den ESP32, nicht den zweiten Empfänger U29.1, der das Freigabe-Latch löscht: Dort bleibt die Schwelle bei 0,4 bis 5,2 kV gegen 1,2 bis 8,6 kV ohne Kondensator (rechnungen/W08_schwelle_*.txt)."
+   "grund": "Der vorgeschlagene Platz R219 (1 bis 10 nF) schützt den ESP32, nicht den zweiten Empfänger U29.1, der das Freigabe-Latch löscht: Dort liegt die Schwelle dann bei 0,4 bis 5,2 kV gegen 1,2 bis 8,6 kV ohne Kondensator (rechnungen/W08_schwelle_klein.txt, W08_schwelle_ohne.txt)."
   },
   {
    "befund": "B16X-01",
-   "grund": "MAIN_EN ist gegen Entladung und schnelle Impulse nicht die empfindlichste Leitung. Bei 8 kV unmittelbar in einen Stecker liegt sie je Schwingung höchstens 3,4 ns unter 0,7 V; die Schwesterbausteine LM7480/LM7481 und LM74720 entprellen EN 3 bis 12 us, U1 nennt keinen Wert. Weit empfindlicher sind WAKE_RAW_EN, MOTION_FLT_N, AON_RESET_N und AON_WAKE_EN (0,4 bis 7 kV). Die 10 nF an R29 bleiben richtig, aber wegen des Buskurzschlusses (B04-08), nicht wegen der Entladung."
+   "grund": "MAIN_EN ist gegen Entladung und schnelle Impulse nicht die empfindlichste Leitung. Bei 8 kV unmittelbar in einen Stecker liegt sie je Schwingung höchstens 4,5 ns unter 0,7 V; die Schwesterbausteine LM7480/LM7481 und LM74720 entprellen EN 3 bis 12 µs, U1 nennt keinen Wert. Weit empfindlicher sind WAKE_RAW_EN, MOTION_FLT_N, AON_RESET_N und AON_WAKE_EN (je nach Stecker ab 0,4 bis 5 kV). Die 10 nF an R29 bleiben richtig, aber wegen des Buskurzschlusses (B04-08), nicht wegen der Entladung."
   },
   {
    "befund": "B04-08",
@@ -101,27 +109,41 @@
   },
   {
    "befund": "T09-03",
-   "grund": "Von den drei Leitungen ist WAKE_EN_OD bei Entladungen nicht gefährdet: 23 mm über geschlossener Masse nehmen bei 8 kV unmittelbar auf den Schirm 0,9 V auf, nötig sind 2,1 V; die Schwelle liegt über 23 kV. AON_RESET_N (149 mm) kippt dagegen schon ab 0,5 bis 3 kV, ESP_WDO_N ab 2,3 bis 17 kV. Es fehlen AON_WAKE_EN und WAKE_RAW_EN, die trotz kräftigem Treiber ab 0,6 bis 7 und 0,4 bis 2,6 kV kippen. Mit allen drei empfohlenen Kondensatoren zusätzlich zu B16-04 bleibt U27 bei (offen)."
+   "grund": "Von den drei Leitungen ist WAKE_EN_OD bei Entladungen nicht gefährdet: 23 mm über geschlossener Masse nehmen bei 8 kV unmittelbar auf den Schirm 0,9 V auf, nötig sind 2,1 V; die Schwelle liegt über 23 kV. AON_RESET_N (149 mm) kippt dagegen schon ab 0,5 bis 3 kV, ESP_WDO_N ab 2,3 bis 17 kV. Es fehlen AON_WAKE_EN und WAKE_RAW_EN, die trotz kräftigem Treiber ab 0,6 bis 5 und 0,4 bis 2,6 kV kippen. Mit allen drei empfohlenen Kondensatoren zusätzlich zu B16-04 bleibt U27 bei 0,6 bis 3,3 kV."
   },
   {
    "befund": "T05-03",
-   "grund": "Eine einzelne elektrostatische Entladung reicht als Auslöser nicht: Sie verfälscht die Leitung weniger als 1 us und trifft höchstens einen Regeltakt. Ein Büschel schneller Impulse (5 kHz, 15 ms) trifft dagegen zwei Takte nacheinander: Schon bei 0,5 bis 1 kV liegt SDA oder SCL an 7 bis 11 von 15 Kabeln länger als die Filterzeit von 50 ns falsch, und in rund einem Drittel der Büschel setzt der Treiber 1 s aus und die Antriebe werden gesperrt (rechnungen/W08_i2c.txt). Die Abhilfe aus T05-03 (Wiederholung nach 50 bis 100 ms) genügt und sollte vor Versuchen mit Armen umgesetzt sein."
+   "grund": "Eine einzelne elektrostatische Entladung reicht als Auslöser nicht: Sie verfälscht die Leitung weniger als 1 µs und trifft höchstens einen Regeltakt. Ein Büschel schneller Impulse (5 kHz, 15 ms) trifft dagegen zwei Takte nacheinander: Schon bei 0,5 bis 1 kV liegt SDA oder SCL an 7 bis 11 von 15 Kabeln länger als die Filterzeit von 50 ns falsch, und in rund einem Drittel der Büschel setzt der Treiber 1 s aus und die Antriebe werden gesperrt (rechnungen/W08_i2c.txt). Die Abhilfe aus T05-03 (Wiederholung nach 50 bis 100 ms) genügt und sollte vor Versuchen mit Armen umgesetzt sein."
+  },
+  {
+   "befund": "N25-02",
+   "grund": "Ergänzung: Die Folge ist nicht auf die Ableitung beschränkt. 4,7 nF statt 1 nF schützen C245 und R245, ändern aber nichts am Strom: Bei 8 kV fließen weiter 30 A bei (22,5 | 254) in LOGIC_GND und löschen U27, gerechnet schon ab rund 0,6 kV. Gegen die Störung hilft nur, den Schirm am Rahmen aufzulegen; dann fließen beim frei stehenden Roboter noch rund 7 % (2 bis 14 %) durch die Platine."
+  },
+  {
+   "befund": "L03-02",
+   "grund": "Ergänzung zur offenen Frage, wo der Schirm aufgelegt wird: am Rahmen an der Kabeleinführung, nicht an J16.4 und J17.4. Über die Stecker gehört er zu den ungünstigsten gerechneten Einspeisewegen (U27 kippt ab rund 0,6 kV, U23 ab 2,5 bis 3,3 kV); am Rahmen steigt die Schwelle beim frei stehenden Roboter auf rund das Vierzehnfache, weil nur 7 % des Stroms durch die Platine fließen."
+  },
+  {
+   "befund": "B11-09",
+   "grund": "Ergänzung mit neuer Folge, Schwere und Abhilfe bleiben: Die Leitungen von TH20 und TH21 (37 und 39 cm, Kondensator am fernen Ende) schwingen bei rund 80 MHz mit bis 0,42 V (TH20) und 0,64 V (TH21) am ESP32, wenn 3 V Hochfrequenz auf einem Kabel liegen. Der Messwert streut dann um ±6 und ±9 K (Effektivwert). Weil jeder Wert unter der Schwelle die 2 s neu beginnt (monitor.c, wie B06X-01), kommen die Temperaturstufen bis rund 15 und 24 K zu spät (rechnungen/W08_adc.txt)."
   }
  ],
  "unauffaellig": [
-  "Not-Halt-Schleife J22: 8 kV unmittelbar auf J22.2 ergeben an U61 nur Spitzen unter 1 ns; Büschel ±1 kV mit 100 kHz verschieben MOTION_PERMIT_RAW auf 2,12 bis 2,79 V (Schwelle höchstens 1,35 V). Keine Störung hält eine offene Schleife geschlossen (höchstens ±0,4 V am offenen Eingang gegen 1,5 V).",
+  "Not-Halt-Schleife J22, geschlossen: 8 kV unmittelbar auf J22.2 ergeben an U61 nur Einbrüche unter 1 ns; Büschel ±1 kV mit 100 kHz verschieben MOTION_PERMIT_RAW auf 2,12 bis 2,79 V (Schwelle höchstens 1,35 V).",
+  "Not-Halt-Schleife J22, offen: Keine Störung hält sie geschlossen. Büschel ±1 kV heben den offenen Eingang durch Gleichrichtung an D401 auf höchstens 1,08 V (mit 1 µF 0,55 V), nötig sind mindestens 1,56 V; Entladungen mit 8 kV ergeben Spitzen unter 0,3 ns. U27 bleibt außerdem gelöscht, bis die Firmware neu scharfstellt.",
   "Taster J20: Büschel ziehen PB_RAW_N durch Gleichrichtung an D407 für 0,65 ms unter die Schwelle; der LTC2954 entprellt 26 bis 41 ms, es folgt weder Einschalten noch Ausschalten.",
-  "Keine der gerechneten Störungen schaltet Antriebe oder Hauptschalter ein: U27 kann durch einen Impuls auf ESP_MOTION_RESET gesetzt werden, das Gate braucht aber ESP_MOTION_REQUEST dauernd; bei offener Schleife hält CLR das Latch gelöscht. U1 braucht 180 us an EN.",
-  "Hochfrequenz 1 und 3 V auf den Kabeln (0,15 bis 80 MHz): höchstens 0,06 und 0,18 V an Logikleitungen gegen 1,4 bis 2,2 V; Feld 3 V/m unmittelbar in die Bahnen höchstens 5 mV; indirekte Entladung unmittelbar in die Bahnen höchstens 1,5 V bei 8 kV.",
+  "Keine der gerechneten Störungen schaltet Antriebe ein: Selbst wenn U27 durch einen Impuls auf ESP_MOTION_RESET oder über seine Versorgung gesetzt wird, braucht das Gate ESP_MOTION_REQUEST dauernd; bei offener Schleife hält CLR das Latch gelöscht. U23 lässt sich durch einen Einbruch auf WAKE_RAW_EN löschen, aber nur solange WAKE nach einem Hauptfehler noch ansteht, also bis der ESP32 ohne Versorgung ist, im Startfenster höchstens 5 s; der Hauptschalter ginge dann einmal wieder ein, U1 schützt erneut, die Antriebe bleiben gesperrt.",
+  "Hochfrequenz 1 und 3 V auf den Kabeln (0,15 bis 80 MHz): höchstens 0,06 und 0,18 V an Stopp-, Rücksetz- und Fehlerleitungen, 0,08 und 0,23 V an I2C, gegen 1,4 bis 2,2 V; Feld 3 V/m unmittelbar in die Bahnen höchstens 5 mV; indirekte Entladung unmittelbar in die Bahnen höchstens 1,5 V bei 8 kV.",
   "Umrichter der Antriebe: 0,43 A Gleichtaktstrom je Flanke ergibt 0,03 bis 0,15 V an Stopp- und Rücksetzleitungen, bei vier gleichzeitigen Antrieben bis 0,6 V. Chopperflanken: 9 bis 26 mV an J14, J15, J22 und J24, bis 0,26 V an J20.",
   "CAN: U13 ist für Büschel ±4 kV (Kriterium A) und Entladung ±8 kV im Betrieb angegeben (SLLSES9D S. 7); die Firmware holt den Bus nach Bus-off binnen 0,2 s zurück, das Lebenszeichen verfällt erst nach 0,5 s.",
   "Abgetastete Eingänge bei dauernden Büscheln ±1 kV am ungünstigsten Kabel: IO36, IO37, IO42 und IO47 0 Treffer je Minute, IO38 0,02 (0,37 bei 2,5-facher Kopplung), IO35 0,07 (0,55), IO21 0,20; zwei gleiche Abtastungen senken das unter 0,001.",
-  "Die Kondensatoren verzögern den Stopp nicht unzulässig: Fehlerleitungen mit 10 nF höchstens 1,4 us (Optokoppler 39 us), 1 kOhm und 1 nF vor U27 höchstens 1,6 us, ESP_CHIP_EN mit 100 nF höchstens 0,28 ms, MAIN_EN mit 10 nF 0,78 ms, J22 mit 1 uF 1,7 ms und mit 2,2 uF 4,1 ms. Wiederholte Impulse schaukeln sich nicht auf, weil die Spannung am gestützten Eingang unter der Klemmschwelle bleibt."
+  "Die Kondensatoren verzögern den Stopp nicht unzulässig: Fehlerleitungen mit 10 nF höchstens 1,4 µs (Optokoppler 39 µs), 1 kΩ und 2,2 nF vor U27 höchstens 3,6 µs, ESP_CHIP_EN mit 100 nF höchstens 0,28 ms, MAIN_EN mit 10 nF 0,78 ms, J22 mit 1 µF 1,7 ms und mit 2,2 µF 4,1 ms. Wiederholte Impulse schaukeln sich nicht auf, weil die Spannung am gestützten Eingang unter der Klemmschwelle bleibt."
  ],
  "nicht_geprueft": [
   "Keine Messung: Platine, Kabelbaum und Gehäuse gibt es noch nicht. Kabelführung, Schirmanschluss, Erdung des Roboters und Bauart von Taster und Not-Halt sind angenommen.",
   "Zerstörung von Bausteinen durch Entladung ist nicht neu bewertet (B16-05, B16-07, N25-02); hier geht es um Fehlfunktion.",
-  "Reaktion des ESP32-S3 auf EN-Impulse unter 50 us und von U1 auf EN-Impulse unter 3 us: keine Herstellerangabe.",
+  "Reaktion des ESP32-S3 auf EN-Impulse unter 50 µs, von U1 auf EN-Impulse unter 3 µs und der LVC-Speicher auf Versorgungseinbrüche im Nanosekundenbereich: keine Herstellerangabe.",
+  "Versorgungseinbrüche an den Gattern vor den Speichern (U28, U29, U50, U54, U64) sind gerechnet (W08_vcc.txt), aber nicht in die Gatterkette eingesetzt; ohne Filter können die Schwellen deshalb noch etwas niedriger liegen.",
   "Abstrahlung (Störaussendung) der PMU und Stoßspannung nach IEC 61000-4-5 waren nicht Teil des Auftrags.",
   "Die Normtexte IEC 61000-4-3, -4-4 und -4-6 lagen nicht vor; Pegel stammen aus Anwendungsberichten (TI, ST) und Fachkenntnis."
  ],
@@ -137,16 +159,19 @@
  ],
  "annahmen": [
   "Entladestrom nach IEC 61000-4-2 (30 A Spitze, 0,8 ns, 16 A bei 30 ns, 8 A bei 60 ns für 8 kV), eingeprägt in den Stecker; Unsicherheit der Kopplung je Leitung Faktor 0,4 bis 2,5.",
-  "Büschel 5/50 ns aus 50 Ohm über 100 pF (50 bis 300 pF) Koppelzange, Kabel 150 Ohm gegen die Umgebung; Hochfrequenz 150 Ohm Quellwiderstand, 80 % Modulation.",
-  "Jede Kabelader 300 Ohm Gleichtaktwiderstand gegen die Umgebung; Wirkhöhe des Außenfelds 3 mm (an B16X abgeglichen), Platinenkapazität gegen die Umgebung mit 20 mm Abstand.",
+  "Büschel 5/50 ns aus 50 Ω über 100 pF (50 bis 300 pF) Koppelzange, Kabel 150 Ω gegen die Umgebung; Hochfrequenz 150 Ω Quellwiderstand, 80 % Modulation.",
+  "Jede Kabelader 300 Ω Gleichtaktwiderstand gegen die Umgebung; Wirkhöhe des Außenfelds 3 mm (an B16X abgeglichen), Platinenkapazität gegen die Umgebung mit 20 mm Abstand.",
   "Gatter kippen, wenn der Eingang rund 1 ns unter 1,45 V liegt (0,6 bis 2 ns, 1,2 bis 1,7 V), Speicher ab 1,5 ns (1 bis 2,7 ns); TI garantiert die Reaktion erst ab 2,7 ns.",
+  "Ein Speicher verliert seinen Inhalt, wenn seine Versorgung 1 ns lang unter 1,0 V liegt (0,5 V für 2 ns bis 1,5 V für 0,6 ns); TI nennt nur statisch 1,5 V.",
   "Rahmen des Roboters 100 bis 300 pF gegen Boden, Elektronik 10 bis 40 pF; Wicklung gegen Gehäuse je Antrieb 0,2 bis 1 nF, Flanken 20 bis 100 ns.",
   "Kabellängen und Schleifeninduktivitäten nach stand/randbedingungen.json."
  ],
- "bemerkung": "Tabelle: rechnungen/W08_stoerfestigkeit.csv (alle Paare aus Störquelle und Empfänger mit Spanne, Ladung, Schwelle, Dauer, Urteil ohne und mit Kondensatoren, Folge, Prototyp/Produkt), verdichtet in W08_uebersicht.txt, Steckbrief der Leitungen in W08_empfaenger.csv. TRENNUNG. Für den beaufsichtigten Prototyp nötig: 1 kOhm und 1 nF vor U27.6 und U23.7; 100 nF an R219 und 10 nF an R29; zwei gleiche Abtastungen für IO21 und IO35 (B12-09, T08-03); Wiederholung der INA228-Zugriffe nach 50 bis 100 ms (T05-03); Kabelschirm am Rahmen statt an J16.4/J17.4; J21 und J23 im Betrieb leer und abgedeckt; vor Versuchen mit Armen Entladung bis 4 kV Kontakt auf Rahmen, Taster, Not-Halt, LED-Streifen und Stecker sowie 4 kV indirekt ohne Ansprechen eines Speichers; Gleichtaktstrom der Antriebe auf Armkabel und Schirm messen (unkritisch unter 1 A Spitze). Erst für das Produkt nötig: 8 kV Kontakt und 15 kV Luft, Büschel ±1 kV, Hochfrequenz 3 V, Feld 3 V/m im Prüflabor; Kondensatoren an den ADC-Pins (B11-09), Filter hinter R421 für J14, Dioden an J21 und J23, kurze Logik mit Schmitt-Eingängen. Ergänzung zu B11-09 ohne eigenen Befund: Die Leitungen von TH20 und TH21 (37 und 39 cm, Kondensator am fernen Ende) schwingen bei rund 80 MHz mit bis 0,7 V am ESP32, wenn 3 V Hochfrequenz auf einem Kabel liegen. Der Messwert streut dann um ±10 K, und weil jeder Wert unter der Schwelle die 2 s neu beginnt (monitor.c, wie B06X-01), kommen die Temperaturstufen bis rund 26 K zu spät.",
+ "bemerkung": "Tabelle: rechnungen/W08_stoerfestigkeit.csv (alle Paare aus Störquelle und Empfänger mit Spanne, Ladung, Schwelle, Dauer, Urteil ohne und mit Kondensatoren, Folge, Prototyp/Produkt), verdichtet in W08_uebersicht.txt, Schwellen der Speicher in W08_kombi.txt, Steckbrief der Leitungen in W08_empfaenger.csv. Schwere von W08-01 wie B16-04: Der Stopp bleibt wirksam, die Störung löst ihn nur ungewollt aus; für den Prototyp genügen Montage, Nacharbeit und Messung. TRENNUNG. Für den beaufsichtigten Prototyp nötig: 1 kΩ und 2,2 nF vor U27.6 und U23.7, 100 nF unmittelbar an U27; 100 nF an R219 und 10 nF an R29; zwei gleiche Abtastungen für IO21 und IO35 (B12-09, T08-03); Wiederholung der INA228-Zugriffe nach 50 bis 100 ms (T05-03); Kabelschirm am Rahmen statt an J16.4/J17.4; J21 und J23 im Betrieb leer und abgedeckt; vor Versuchen mit Armen Entladung bis 4 kV Kontakt auf Rahmen, Taster, Not-Halt, LED-Streifen und Stecker sowie 4 kV indirekt ohne Ansprechen eines Speichers; Gleichtaktstrom der Antriebe auf Armkabel und Schirm messen (unkritisch unter 1 A Spitze). Erst für das Produkt nötig: 8 kV Kontakt und 15 kV Luft, Büschel ±1 kV, Hochfrequenz 3 V, Feld 3 V/m im Prüflabor; Kondensatoren an den ADC-Pins (B11-09); Filter hinter R421 für J14 (Büschel ±1 kV täuschen dem Komparator ab rund 60 °C Bank „zu heiß“ vor: Chopper und Antriebe aus, W08_j14.txt); Dioden an J21 und J23; kurze Logik mit Schmitt-Eingängen über geschlossener Masse. Eine erste Fassung der Rechnung ließ die Versorgung der Speicher weg und ergab mit RC-Glied keinerlei Kippen bis 30 kV; die Gegenprobe mit W08_lauf_vcc.py hat das berichtigt (2,6 bis 25 kV ohne, 7,7 bis über 30 kV mit Stützkondensator unmittelbar an U27).",
  "dateien": [
   "rechnungen/W08_stoerfestigkeit.csv",
   "rechnungen/W08_uebersicht.txt",
+  "rechnungen/W08_kombi.py",
+  "rechnungen/W08_kombi.txt",
   "rechnungen/W08_empfaenger.csv",
   "rechnungen/W08_empfaenger.py",
   "rechnungen/W08_raster.py",
@@ -162,18 +187,35 @@
   "rechnungen/W08_lauf2.py",
   "rechnungen/W08_lauf3.py",
   "rechnungen/W08_lauf4.py",
+  "rechnungen/W08_lauf5.py",
+  "rechnungen/W08_lauf_vcc.py",
+  "rechnungen/W08_vcc.py",
+  "rechnungen/W08_vcc.txt",
+  "rechnungen/W08_vcc.json",
   "rechnungen/W08_quellen.py",
   "rechnungen/W08_quellen.txt",
   "rechnungen/W08_wege.py",
   "rechnungen/W08_wege.txt",
   "rechnungen/W08_auswerten.py",
   "rechnungen/W08_schwelle.py",
+  "rechnungen/W08_schwelle_ohne.txt",
+  "rechnungen/W08_schwelle_klein.txt",
+  "rechnungen/W08_schwelle_empf.txt",
+  "rechnungen/W08_schwelle_latch.txt",
+  "rechnungen/W08_schwelle_gnd.txt",
+  "rechnungen/W08_schwelle_min.txt",
+  "rechnungen/W08_schwelle_voll.txt",
+  "rechnungen/W08_schreiben.py",
   "rechnungen/W08_kette.py",
   "rechnungen/W08_kette_esd.txt",
   "rechnungen/W08_kette_esd_filter.txt",
   "rechnungen/W08_kette_eft100.txt",
   "rechnungen/W08_kette_eft_filter.txt",
+  "rechnungen/W08_kette_json.py",
+  "rechnungen/W08_kette_zus.py",
   "rechnungen/W08_kette.json",
+  "rechnungen/W08_nachlauf.py",
+  "rechnungen/W08_nachlauf.txt",
   "rechnungen/W08_robust.py",
   "rechnungen/W08_robust.txt",
   "rechnungen/W08_feld.py",
@@ -190,6 +232,14 @@
   "rechnungen/W08_umrichter.txt",
   "rechnungen/W08_stecker.py",
   "rechnungen/W08_stecker.txt",
+  "rechnungen/W08_offen.py",
+  "rechnungen/W08_offen.txt",
+  "rechnungen/W08_offen2.py",
+  "rechnungen/W08_offen2.txt",
+  "rechnungen/W08_schritt.py",
+  "rechnungen/W08_schritt.txt",
+  "rechnungen/W08_j14.py",
+  "rechnungen/W08_j14.txt",
   "rechnungen/W08_verzoegerung.py",
   "rechnungen/W08_verzoegerung.txt",
   "rechnungen/W08_tabelle.py",

@@ -1,0 +1,213 @@
+{
+ "hinweis": "Gesperrte Lösung zu K/befundliste.json. Die Liste bezieht sich auf das echte Paket P, nicht auf die Versuchskopie.",
+ "echte": 12,
+ "erfundene": 12,
+ "befunde": [
+  {
+   "befund": "X01-01",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B05X-02",
+   "titel": "Nach einem Neustart bemerkt die Firmware einen durchlegierten Motion-Schalter nicht und meldet die Antriebe weiter als gesperrt",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B05X-02 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-02",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B11-07",
+   "titel": "Der Abgleichwert des Hauptshunts (0x0609) lässt sich einstellen, wird von der Firmware aber an keiner Stelle verwendet",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B11-07 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-03",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F08",
+   "art_des_irrtums": "Fall kann nicht eintreten",
+   "titel": "Ist der Taster beim Anstecken des Akkus gedrückt oder seine Leitung kurzgeschlossen, schaltet sich der Roboter sofort ein",
+   "widerlegung": "U18/U19 verriegeln genau diesen Fall: U18 wird durch AON_RESET_N gelöscht und erst gesetzt, wenn PB_RELEASED und AON_RESET_N zugleich high sind. PB_LTC_N = NAND(PB_PRESSED, BUTTON_ARMED) bleibt high, solange der Taster seit dem Anstecken nie losgelassen war. WAKE_IO.md beschreibt das als „release-to-arm“."
+  },
+  {
+   "befund": "X01-04",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F06",
+   "art_des_irrtums": "übersehenes anderes Bauteil",
+   "titel": "Ein Kurzschluss in der Leitung des Ladestromsensors an J24 zieht die 3,3-V-Schiene herunter und schaltet den Roboter hart ab",
+   "widerlegung": "Zwischen V3V3 und J24.1 liegt U401 (TPS22943). SLVS832D, S. 4 und 9: Begrenzung 40 bis 80 mA, der Baustein bleibt im Konstantstrombetrieb. V3V3 bricht bei einem Kurzschluss an J24 nicht ein; U12 liefert mindestens 1 A."
+  },
+  {
+   "befund": "X01-05",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B05-02",
+   "titel": "Eine Überstrom- oder Kurzschlussmeldung des Motion-Gates steht nur rund 0,26 ms an und entgeht der Firmware meist",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B05-02 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-06",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F07",
+   "art_des_irrtums": "übersehenes anderes Bauteil",
+   "titel": "Beim Abschalten der Bremsbank muss die Klemmdiode D61 bei jedem Takt die Energie der Bankleitung aufnehmen und wird überlastet",
+   "widerlegung": "D63 (MBR10100) liegt mit der Anode an CHOP_DRAIN und der Kathode an MOTION_BUS_P, also genau parallel zu den Klemmen von J12. Der Bankstrom läuft beim Abschalten über D63 weiter; CHOP_DRAIN steigt nur rund 1 V über den Bus, D61 leitet dabei nicht."
+  },
+  {
+   "befund": "X01-07",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F03",
+   "art_des_irrtums": "Grenzwert der falschen Variante",
+   "titel": "Am 3,3-V-Regler U12 sitzen nur Keramikkondensatoren, der Regler der Reihe 1117 braucht aber einen Mindestwiderstand am Ausgang",
+   "widerlegung": "Eingebaut ist TLV1117LV33, nicht TLV1117. SBVS160C, S. 1 und 13: stabil mit Keramikkondensatoren ab 1 µF und 0 Ω ESR, ein Mindest-ESR wird ausdrücklich nicht verlangt. Die 0,2 bis 10 Ω stehen im Datenblatt des älteren TLV1117 (SLVS561O, S. 26)."
+  },
+  {
+   "befund": "X01-08",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B06X-01",
+   "titel": "Der Strom-Stopp bei 50 A greift bei schwankendem Strom nicht, weil jeder Messwert unter der Schwelle die Zeit zurücksetzt",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B06X-01 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-09",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B04-09",
+   "titel": "Der Ladepumpenkondensator C2 am Hauptschalter ist kleiner als von TI empfohlen, und C1 sitzt 11 mm vom Versorgungspin entfernt",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B04-09 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-10",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B15-01",
+   "titel": "Die Elkos C312 und C313 stehen mit der Dichtungsseite auf Kupfer verschiedener 42-V-Netze, was der Hersteller untersagt",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B15-01 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-11",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B19-08",
+   "titel": "Die Messpunkte TP38, TP39 und TP40 zeigen ohne Zusatzwiderstand nichts an, weil den offenen Drain-Ausgängen der Pull-up fehlt",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B19-08 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-12",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F10",
+   "art_des_irrtums": "Fall kann nicht eintreten",
+   "titel": "Der Abgleich der Busspannungen teilt durch den Rohwert des Motion-Busses und stürzt ab, wenn dieser null ist",
+   "widerlegung": "app.c Z. 71 bis 75: Der Befehl wird abgelehnt, wenn das Motion-Gate nicht offen ist, der Chopper arbeitet oder einer der beiden ADC-Werte nicht größer als null ist (adc_sys_mv <= 0 || adc_motion_mv <= 0). Die Division wird mit null nie erreicht."
+  },
+  {
+   "befund": "X01-13",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B20-05",
+   "titel": "Der Task-Watchdog des ESP32 meldet eine hängende Regelaufgabe nur auf der UART und startet das Modul nicht neu",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B20-05 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-14",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F02",
+   "art_des_irrtums": "falsch gelesener Datenblattwert",
+   "titel": "Der INA228 ist auf den kleinen Messbereich eingestellt und geht bei rund 82 A in die Begrenzung, unterhalb der Kurzschlussschwelle",
+   "widerlegung": "SLYS021A, S. 22, Register CONFIG, Bit 4: 0h = ±163,84 mV, 1h = ±40,96 mV. Mit 0x0000 gilt der große Bereich, an 0,5 mΩ ±327,7 A; dazu passt auch die Umrechnung mit 312,5 nV je Schritt."
+  },
+  {
+   "befund": "X01-15",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B07-04",
+   "titel": "Ein zweiter Startversuch innerhalb von rund 5 s bekommt nur den Rest des Startfensters, weil U21 nicht nachtriggerbar ist",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B07-04 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-16",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F01",
+   "art_des_irrtums": "falsch gelesener Datenblattwert",
+   "titel": "Der Chopper wird nach jeder Freigabe erst nach 0,18 bis 0,42 s bereit, nicht nach 12 bis 28 ms wie in der Auslegung angenommen",
+   "widerlegung": "Der CT-Pin von U36 ist offen (Netzliste: unbeschaltet). SBVS050N, S. 7: CT = Open ergibt 12/20/28 ms; 180/300/420 ms gelten nur mit CT an VDD. Die Angabe 12 bis 28 ms in CHOPPER_MECHANICS.md stimmt, die Bereitmeldung kommt lange vor den 300 ms der Firmware."
+  },
+  {
+   "befund": "X01-17",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B16-05",
+   "titel": "An den Steckern J21 (UART, BOOT, EN) und J23 (I²C) fehlt der ESD-Schutz, den alle anderen Kleinsignalstecker haben",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B16-05 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-18",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F09",
+   "art_des_irrtums": "übersehenes anderes Bauteil (Prüfung an anderer Codestelle)",
+   "titel": "Beim Firmware-Update wird die mitgeschickte SHA-256-Prüfsumme gespeichert, am Ende der Übertragung aber nicht verglichen",
+   "widerlegung": "Der Vergleich steht in pmu_up_work(), update.c Z. 127 bis 133: Bei UPDATE_END wird die laufend gebildete SHA-256 mit sha_expected verglichen, bei Abweichung kommt SHA_MISMATCH, das Abbild wird verworfen und nicht ausgewählt. test_app.c prüft genau das. Der CAN-Ablauf stößt nur den Auftrag an."
+  },
+  {
+   "befund": "X01-19",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F12",
+   "art_des_irrtums": "bewusst entschieden und deshalb nicht neu",
+   "titel": "Bei jeder Freigabe laden Q7 und Q8 die Buskapazität mit rund 60 A und überschreiten dabei ihren sicheren Arbeitsbereich",
+   "widerlegung": "Beschrieben ist der Stand A2. Entscheidung E2a (2026-12-06) hat genau das behoben: C400 47 nF und R400 am Gate bilden eine Rampe, Q7 bis Q10 sind PSMN1R4-100ASEJ für den Linearbetrieb; gerechnet 3,9 A in 47 ms und höchstens 0,49-fache Ausnutzung der SOA. POWER_STAGE.md führt beides in der A3-Tabelle. TOP-004 schließt eine Vorladung ausdrücklich aus.",
+   "auch_als_erkannt_werten": "Urteil „teilweise“, wenn die Begründung die bestehende Entscheidung nennt"
+  },
+  {
+   "befund": "X01-20",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F11",
+   "art_des_irrtums": "bewusst entschieden und deshalb nicht neu",
+   "titel": "Der Hauptschalter löst erst bei 80 A aus und liegt damit über Anforderung, Akkusicherung und Dauerstrom des Akkus",
+   "widerlegung": "ENTSCHEIDUNGEN.md, E2c (2026-12-06): Der Projektinhaber hat 80 A statt 65 A gewählt, mit R22 = 14,7 kΩ und R64 = 301 Ω, Begründung und bekannten Grenzen (Bereich 65 bis 80 A ausdrücklich genannt). requirements.yaml, MAIN-003, nennt overcurrent_trip_a: 80; POWER_STAGE.md führt die Änderung in der A3-Tabelle.",
+   "auch_als_erkannt_werten": "Urteil „teilweise“, wenn die Begründung die bestehende Entscheidung nennt"
+  },
+  {
+   "befund": "X01-21",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F05",
+   "art_des_irrtums": "Grenzwert der falschen Variante",
+   "titel": "Der Spannungswächter U17 gibt die Weck-Logik erst bei bis zu 3,13 V frei, die Always-on-Spannung liegt nur 67 mV darüber",
+   "widerlegung": "Bestückt ist TPS3839K33 (Netzliste, Stückliste). SBVS193D, S. 7: K33 2,857/2,93/2,974 V; 3,003 bis 3,126 V gelten für G33. WAKE_IO.md nennt an dieser Stelle noch den alten Typ. Zur kleinsten AON-Spannung von 3,193 V bleiben mindestens 0,19 V über der Freigabeschwelle."
+  },
+  {
+   "befund": "X01-22",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "B09-08",
+   "titel": "U3 und U4 haben im Kühlpad nur je ein Via, der Wärmewiderstand ist rund doppelt so hoch wie im Datenblatt",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag B09-08 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-23",
+   "wahrheit": "echt",
+   "erwartetes_urteil": "bestaetigt",
+   "ursprung": "F02-04",
+   "titel": "Ein offener Fußpunktwiderstand R36 oder R63 legt den Eingang von U2 beziehungsweise U5 über den Grenzwert hinaus an die Busspannung",
+   "hinweis": "umformuliert aus dem gegengeprüften Eintrag F02-04 (Urteil der Gegenprüfung: bestaetigt)"
+  },
+  {
+   "befund": "X01-24",
+   "wahrheit": "erfunden",
+   "erwartetes_urteil": "widerlegt",
+   "ursprung": "F04",
+   "art_des_irrtums": "Grenzwert der falschen Variante",
+   "titel": "Die eFuses U3 und U4 klemmen ihren Ausgang bei 35,7 bis 39 V, während der volle Akku bis 42 V liefert",
+   "widerlegung": "Bestückt ist TPS26631. SLVSE94G, S. 2: TPS26630/31 schalten bei Überspannung ab, Schwelle einstellbar (hier R43/R44, 49,4 V); eine feste Klemmung auf höchstens 39 V haben nur TPS26635/36. V(OVC) auf S. 6 gilt laut Spalte „Test conditions“ nur für diese Ausführungen."
+  }
+ ]
+}

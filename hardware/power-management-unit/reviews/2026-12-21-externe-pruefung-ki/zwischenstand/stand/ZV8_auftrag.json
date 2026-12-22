@@ -1,0 +1,225 @@
+[
+ {
+  "id": "N51-01",
+  "bereich": "B04",
+  "pruefpunkt": "B04.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Am gemeinsamen Source-Knoten MAIN_COMMON fehlt der Kondensator C_CS, den TI für diese Schaltung zeichnet (1 µF); mit 4,7 µF dort bliebe der Akkueingang nach einem Stopp in allen Rechnungen positiv",
+  "ort": {
+   "refdes": [
+    "U1.2",
+    "U1.15",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "C1"
+   ],
+   "netze": [
+    "MAIN_COMMON",
+    "BATT_N",
+    "BATT_SENSED_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    82.5,
+    94.5
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "U1 steuert die MOSFETs in der Anordnung mit gemeinsamer Source. TI zeichnet dafür in Bild 8-1 einen Kondensator C_CS mit 1 µF vom gemeinsamen Source-Knoten V_A nach Masse und kennzeichnet ihn nicht als wahlfrei; auf der eigenen Prüfplatine sitzt an derselben Stelle C16 mit 0,1 µF. An MAIN_COMMON hängen auf A3 nur die MOSFETs, sechs 10-MΩ-Widerstände, ein Testpunkt und U1. Sperrt U1 einen Rückstrom, fehlt damit genau der Kondensator, der den Strom der Akkuleitung aufnehmen könnte, denn Q1 bis Q3 sind noch leitend und verbinden MAIN_COMMON mit dem Akkueingang. Das ist die Ursache von T04-01 und U01-02. Gegenüber C1 = 1 µF hat der Kondensator an dieser Stelle einen Vorteil: Schaltet U1 einen Kurzschluss ab, ist MAIN_COMMON schon vom Akkueingang getrennt, die Spitze an VS aus N31-03 entsteht nicht.",
+  "nachweis": "Netzliste MAIN_COMMON: Q1 bis Q6, R11 bis R16 (10 MΩ), TP5, U1.2, U1.15, kein Kondensator. TI SNOSDF6 S. 24 Bild 8-1 (C_CS 1 µF; mit Stern als wahlfrei gekennzeichnet ist nur DZ1); TI SLUUCW6 S. 11 (C16 0,1 µF). Eigene Rechnung, 200 Sätze, Akku 33 bis 42 V (rechnungen/ZV1_ccs.txt): VS oder Akkueingang unter −1 V beim Stopp aus 30/45/61/80 A heute in 5/16/24/20 % (tiefst −64 V), mit 1 µF an MAIN_COMMON 0/1/2/0 % (tiefst −11 V), mit 4,7 µF in keinem Satz (mindestens +9 V, mit doppelt so langsamem U1 +8 V). Handrechnung: 15 A Abrissstrom an 0,975 µH ergeben mit heute 91 nF (C1 und Coss) 42 − 46 = −4 V, mit 4,7 µF/100 V (bei 38 V rund 2,1 µF) 42 − 9 = +33 V. Kurzschluss am Systembus: VS höchstens im Median 73,5 statt 71,2 V, OUT gegen VS −72 statt −76 V. Einschalten: rund 0,3 A zusätzlicher Ladestrom. Platz: F.Cu ist bei x = 79 bis 86, y = 92,3 bis 98,5 mm frei, In2 darunter ist zu 93 % BATT_N.",
+  "empfehlung": "Vor der Bestellung einen Platz 1210 für 4,7 µF/100 V X7S (gleicher Typ wie C408, C3225X7S2A475K200AB) von MAIN_COMMON nach BATT_N vorsehen, am unteren Rand der Fläche MAIN_COMMON neben Q6, Masse über mindestens zwei 0,4-mm-Vias nach In2. Er ersetzt C1 = 1 µF mit 0,47 Ω (N31-03) für den Stopp, nicht aber gegen die obere Spitze an VS; am besten beides. Auf fertigen Platinen ist er zwischen TP5 und BATT_N nur mit Draht nachrüstbar. Bei Rissgefahr durch Biegung eine Ausführung mit weicher Anschlussmetallisierung wählen (B03C-03): Ein Kurzschluss an dieser Stelle liegt hinter Q1 bis Q3 und wird vom Kurzschlussschutz von U1 erfasst.",
+  "auswirkung": "Ohne diesen Kondensator oder eine andere Stütze zieht ein Stopp aus hohem Strom die Pins VS, CS+, CS− und ISCP von U1 und die Messeingänge von U11 in ungünstigen Toleranzlagen unter ihre Grenzwerte (T04-01).",
+  "klaerung": "Spannung an U1.22 gegen U1.13 beim Stopp aus steigendem Strom mit und ohne den Kondensator messen, zuerst ohne Antriebe mit Lastwiderständen.",
+  "quellen": [
+   "TI LM74930-Q1, SNOSDF6 (Oktober 2023), S. 5 und S. 24 (Bild 8-1)",
+   "TI LM74930-Q1EVM, SLUUCW6, S. 11 (Schaltplan, C16)",
+   "TDK C3225X7S2A475K200AB, Kapazität über Gleichspannung",
+   "rechnungen/ZV1_ccs.py, ZV1_ccs.txt"
+  ],
+  "fundstelle": "gegenpruefung/ZV1.json"
+ },
+ {
+  "id": "N51-02",
+  "bereich": "B16",
+  "pruefpunkt": "B16.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Ein niederohmiger Elko am Systembus (Abhilfe zu T04-01 und U01-01) verschlechtert ohne begleitende Änderungen zwei Kurzschlussfälle und passt nicht zum ersten Einschaltversuch T2",
+  "ort": {
+   "refdes": [
+    "U2.13",
+    "U2.17",
+    "U2.18",
+    "RSH2",
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "U3.1",
+    "U4.1",
+    "C21",
+    "C26"
+   ],
+   "netze": [
+    "SYS_BUS_P",
+    "MOTION_COMMON"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    104.5,
+    92.2
+   ],
+   "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Stufe T2"
+  },
+  "beschreibung": "Der Elko stützt den Bus, liefert beim Kurzschluss an den M5-Klemmen aber selbst Strom in die Fehlerstelle. U2 trennt dann rund doppelt so viel Strom. Bleiben R7 bis R10 bei 10 Ω, fällt SRC von U2 tiefer unter seine Grenze von −30 V (B16-01), und an RSH2 liegen in einem Teil der Fälle mehr als die zulässigen 0,3 V zwischen CS+ und CS−. Beim Kurzschluss unmittelbar am Stecker J9 hält der Elko den Bus hoch, und U3 trennt mehr Strom; ohne größere C21/C26 steigt die Spitze an IN. Außerdem begrenzt die Inbetriebnahme den ersten Hauptschalterversuch auf 1 A und 100 µF am Systembus; ein strombegrenztes Netzteil bricht beim Laden eines größeren Kondensators ein, und mit ihm VS von U1.",
+  "nachweis": "Eigene Rechnung (rechnungen/ZV1_dauer.txt, ZV1_gemeinsam.txt, ZV1_elko_klemme.txt): Klemmenkurzschluss, typischer Satz: Strom durch RSH2 beim Trennen 296 A ohne, 577 A mit 220 µF/60 mΩ, 331 A mit 82 µF/0,3 Ω. SRC Median −46 gegen −67 V, unter −30 V 78 gegen 97 %; mit R7 bis R10 = 100 Ω −4 V und 0 %. Über 600 A (0,3 V an 0,5 mΩ) 1 % der Sätze heute, 32 % mit 60 mΩ, 1 % mit 0,15 Ω. Kurzschluss am Stecker J9: IN Median 81 gegen 93 V, mit C21/C26 = 1 µF 63 V. Grenzwerte: TPS4811-Q1 SLUSEE5E S. 7 (SRC −30 V, CS+ gegen CS− ±0,3 V), TPS2663 SLVSE94G S. 5. Einschalten auf 220 µF: typisch 12 A für 1,8 ms (ZV1_einschalten.txt) gegen 1 A Netzteilgrenze in T2.",
+  "empfehlung": "Den Elko nur zusammen mit R7 bis R10 = 82 bis 100 Ω (U02-01) und C21/C26 = 1 µF bestücken und mit rund 0,1 Ω in Reihe auf zusammen 0,12 bis 0,2 Ω bringen. Bestückung nach dem ersten Hauptschalterversuch T2, oder T2 auf ein Netzteil mit mindestens 1 mF Ausgangskapazität umschreiben. Für alle übrigen Teile (R7 bis R10, C21, C26) genügt die Stückliste.",
+  "auswirkung": "Wer nur den Elko nachrüstet, beseitigt die Spitzen beim Stopp, überlastet aber U2 und U3 bei einem Kurzschluss stärker als heute.",
+  "quellen": [
+   "TI TPS4811-Q1, SLUSEE5E (April 2026), S. 7",
+   "TI TPS2663, SLVSE94G (Juni 2024), S. 5",
+   "DESIGN_REVIEW_AND_BRINGUP.md, Tabelle, Zeile T2; REV_A_ASSUMPTIONS.md, A01"
+  ],
+  "fundstelle": "gegenpruefung/ZV1.json"
+ },
+ {
+  "id": "N52-01",
+  "bereich": "B16",
+  "pruefpunkt": "B16.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Der gegen Spannungsspitzen empfohlene Elko am Systembus macht einen Kurzschluss an der Armklemme für U2 härter: Der Abschaltstrom steigt von rund 400 auf 450 bis 690 A, und mit den in B16-01 empfohlenen 47 Ω fällt SRC dann auf bis zu −36 bis −64 V (Grenze −30 V)",
+  "ort": {
+   "refdes": [
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "R400",
+    "U2.13",
+    "RSH2",
+    "C408",
+    "J3"
+   ],
+   "netze": [
+    "SYS_BUS_P",
+    "MOTION_COMMON",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    125.0,
+    50.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/03_motion_gate_tps48110.kicad_sch"
+  },
+  "beschreibung": "T04-01 empfiehlt einen gedämpften Kondensator am Systembus (100 µF mit 0,1 bis 0,7 Ω), U01-01 einen Elko von 220 µF mit 50 bis 100 mΩ; T04-02, U01-02, N31-02 und W05-01 verweisen darauf. Diese Bauteile liegen vor RSH2 und speisen einen Kurzschluss an J3 oder J5 zusätzlich über Q7 bis Q10, bis U2 nach 4 bis 5 µs abschaltet. Keiner der Einträge rechnet diese Folge. Werden der Elko und die in B16-01, B16-06 und B05-06 empfohlenen 33 bis 47 Ω zusammen umgesetzt, verletzt U2 bei einem Klemmenkurzschluss seinen Grenzwert schon mit mittlerer Quelle, und zwar stärker als ohne Elko. Mit 100 Ω an R7 bis R10 vertragen sich beide Maßnahmen.",
+  "nachweis": "ZV2_reihe8.txt (Quelle TYP, J3 mit 5, 30 und 100 nH, ungünstigster Wert; erster Wert alle Antriebe am Bus, zweiter nur C312/C313), MOSFET mit Datenblatt-Mindestwerten: 47 Ω ohne Elko −24/−35 V, 100 µF mit 0,3 Ω −27/−41 V, 100 µF mit 0,1 Ω −36/−54 V, 220 µF mit 70 mΩ −47/−64 V. 82 Ω: −8/−17, −10/−22, −17/−29 und −23/−34 V. 100 Ω: −5/−13, −6/−18, −12/−23 und −17/−27 V. Größter Abschaltstrom 394/404, 451/487, 535/578 und 644/693 A. Handrechnung über die Quellenzweige (ZV2_elko.txt): 369, 458, 590 und 714 A nach 4 µs. Zweites Verfahren (Zustandsmodell) mit 220 µF: 47 Ω −49 V, 100 Ω −16 V. Mit typischen MOSFET und 220 µF: 47 Ω −16/−29 V. Alle Abhilfen zusammen (100 Ω, R400 4,7 kΩ, C21/C26 je 4,7 µF, Elko 100 µF mit 0,3 Ω; ZV2_gemeinsam.txt): SRC mindestens −15 V, Systembus höchstens 58 V, PD gegen SRC 13 V.",
+  "empfehlung": "Elko am Systembus und 100 Ω an R7 bis R10 (dazu R400 = 4,7 kΩ) nur gemeinsam einführen, nicht den Elko mit 47 Ω oder mit den heutigen 10 Ω. Den Elko stärker bedämpfen, wie es T04-01 zulässt: 100 µF mit rund 0,3 Ω statt 220 µF mit 70 mΩ. Im Kurzschlussversuch mit begrenzter Energie MOTION_COMMON gegen Pin 6 von U2 mit bestücktem Elko messen.",
+  "auswirkung": "Zwei einzeln richtige Abhilfen verschlechtern zusammen den Schutz: U2 kann beim Trennen eines Klemmenkurzschlusses beschädigt werden. Bleibt das Motion-Gate danach leitend, trennen Not-Halt, Watchdog und Überstromabschaltung die Antriebe nicht mehr.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 7 (SRC gegen GND −30 V), S. 10 (t(SC) 4 bis 5 µs), S. 38 und 39",
+   "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 6 bis 8",
+   "stand/randbedingungen.md (Rechensatz TYP, FEHLER_KLEMME_L)",
+   "rechnungen/ZV2_reihe8.txt, ZV2_elko.txt, ZV2_gemeinsam.txt",
+   "zusatz/T04.json (T04-01), zusatz/U01.json (U01-01), gegenpruefung/B16.json (B16-01)"
+  ],
+  "fundstelle": "gegenpruefung/ZV2.json"
+ },
+ {
+  "id": "N52-02",
+  "bereich": "B05",
+  "pruefpunkt": "B05.3",
+  "schwere": "M",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Der in den Entscheidungen festgehaltene Rückfallweg zur Klemmdiode D415 (D415 nicht bestücken, R400 = 0 Ω) treibt die Gates von Q7 bis Q10 bei einem Klemmenkurzschluss auf 21 bis 33 V; zulässig sind 20 V",
+  "ort": {
+   "refdes": [
+    "D415",
+    "R400",
+    "C400",
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "U2.14"
+   ],
+   "netze": [
+    "MOTION_GATE_DRIVE",
+    "MOTION_GATE_RC",
+    "MOTION_COMMON"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    185.3,
+    102.9
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Z. 481 bis 491"
+  },
+  "beschreibung": "Der Nachtrag vom 2026-12-18 lässt D415, wie sie ist, verlangt eine Messung der Gate-Source-Spannung bei einem Kurzschluss am Motion-Bus und nennt als Rückfallweg „D415 nicht bestücken und R400 mit 0 Ω“. Dieser Weg wird also gerade dann gewählt, wenn die Messung eine zu hohe Gate-Spannung zeigt, und er macht sie viel größer. C400 (47 nF) ist im eingeschalteten Zustand auf rund 54 V gegen Masse geladen. Bricht der Motion-Bus ein, hält C400 das Gate fest, während die Source fällt. Heute begrenzt R400 (1 kΩ) diesen Strom auf rund 40 mA und D415 die Spannung. Mit 0 Ω und ohne D415 teilt sich der Spannungssprung nur noch zwischen C400 und den vier Gates auf. Die Gegenprüfung zu B01-05 nennt den Rückfallweg, prüft aber seine Wirkung nicht und verlangt nur, die Bedingung „ohne D415“ in die Unterlagen aufzunehmen. Auch die Änderungsliste (A3-10, 10 Ω, dann mit D415) führt zu 17 bis 20 V an PD, siehe B01-05.",
+  "nachweis": "Netzliste: C400 zwischen MOTION_GATE_DRIVE und MOTION_GATE_RC, R400 nach BATT_N. Handrechnung als kapazitiver Teiler, Einbruch von 42 auf 5 V: 12,3 V + 37 V · 47/(47 + 91) = 24,9 V typisch, 21,4 bis 30,3 V mit den Grenzen der Gate-Kapazität. Zeitschrittrechnung mit dem Verlauf von SRC (rechnungen/ZV2_rueckfall2.txt), Spannung am MOSFET hinter den 10 Ω: Kurzschluss an J3 mit 5 und 30 nH typisch 26,5 und 24,8 V, kleinste Gate-Kapazität 32,7 und 30,2 V, größte 22,5 und 21,3 V, jeweils 2 bis 4 µs über 20 V; Ladungsbilanz als zweites Verfahren auf 0,1 V gleich. Hinter 0,5 m Kabel 16 bis 21 V. An PD von U2 (Grenze 16 V) mit Überschwingen typisch 32 bis 41 V (ZV2_rueckfall.txt). Mit R400 = 4,7 kΩ bleiben es ohne D415 höchstens 12,9 V. Grenzwerte: PSMN1R4-100ASE VGS ±20 V (S. 3), U2 PD gegen SRC 16 V (S. 7).",
+  "empfehlung": "Den Rückfallweg im Nachtrag vom 2026-12-18 streichen und durch das Gegenteil ersetzen: R400 vergrößern (4,7 kΩ, siehe U02-02), D415 bestückt lassen. Denselben Hinweis in die Änderungsliste A3-10 aufnehmen und beim Eintrag B01-05 berichtigen: 0 Ω sind auch ohne D415 nicht zulässig. An schon bestückten Platinen R400 vor dem ersten Einschalten nachmessen (Soll 1 oder 4,7 kΩ).",
+  "auswirkung": "Wer den dokumentierten Rückfallweg ausführt, riskiert beim nächsten Kurzschluss an einer Armklemme oder beim Anstecken eines leeren Antriebs das Gate-Oxid von Q7 bis Q10 und den Ausgang von U2. Bleibt das Motion-Gate danach leitend, trennen Not-Halt, Watchdog und Überstromabschaltung die Antriebe nicht mehr. Heute besteht der Fehler nicht; er entsteht erst durch diese Änderung.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Z. 481 bis 491",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md, Z. 51 (A3-10)",
+   "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 3, 6 und 8",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 7",
+   "gegenpruefung/B01.json (B01-05)"
+  ],
+  "fundstelle": "gegenpruefung/ZV2.json"
+ },
+ {
+  "id": "N57-01",
+  "bereich": "B16",
+  "pruefpunkt": "B16.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Abhilfe zu B03A-01, U01-02 und N53-01: Eine Leistungsdiode an J1 und J2 hält U1 und den INA228 nicht über −1 V; sie muss hinter RSH1 an den Drains von Q1 bis Q3 sitzen und braucht einen gedämpften Kondensator",
+  "ort": {
+   "refdes": [
+    "D1",
+    "RSH1",
+    "Q1",
+    "Q2",
+    "Q3",
+    "C1",
+    "U1.22",
+    "U1.19",
+    "U11"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "BATT_SENSED_P",
+    "BATT_N",
+    "MAIN_KELVIN_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    60.0,
+    55.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "B03A-01 empfiehlt gegen negative Spannungen am Akkueingang eine Leistungsdiode dicht an J1 und J2 und hält sie dort auch für nachrüstbar; U01-02 und N53-01 übernehmen das als ausreichend. Die Rechnungen dazu lassen die Induktivität zwischen der Diode und den gefährdeten Pins weg. Sperren Q4 bis Q6 den Rückstrom in rund 0,15 µs, muss der Strom in RSH1 und den Flächen zwischen J1 und Q1 bis Q3 abklingen und zieht BATT_SENSED_P mit C1 (100 nF) unter Masse, bevor die Diode an J1 etwas davon merkt. VS, CS+, CS− und ISCP von U1 (Grenze −1 V) und die Eingänge des INA228 (−0,3 V) hängen an diesem Knoten. Dazu kommt die Zuleitung der Diode selbst: J1 und J2 liegen 62 mm auseinander. Für den Stopp unter Last steht das im Urteil zu T04-01 schon („Diode am Eingang: −8 bis −12 V bleiben“); neu ist der Kurzschluss der Akkuleitung, für den B03A-01 die Diode vorsieht.",
+  "nachweis": "rechnungen/ZV7_diode.txt, eigenes ngspice-Modell, 42 V, C1 100 nF, Q4 bis Q6 sperren in 0,15 µs (R4 bis R6 10 Ω und 24 bis 33 nF je Gate). Tiefste Spannung an BATT_SENSED_P bei 5/10/20 nH zwischen J1 und Q1 bis Q3 und einer Diode mit nur 5 nH eigener Induktivität: 25 A Rückstrom −6,5/−8,0/−10,3 V; Kurzschluss der Akkuleitung mit 106 A (typischer Rückstrom aus B03aX) −23/−31/−45 V, mit 185 A −35/−48/−73 V. Mit 40 nH Zuleitung, also Drähten zwischen den Klemmen: −13 V, −67 V und −93 V. Diode hinter RSH1 an den Drains (3 nH): −3,7, −10,5 und −14,8 V; zusammen mit 4,7 µF und 0,1 Ω +29, −1,7 und −5,0 V; drei Dioden parallel (1,2 nH) und derselbe Kondensator +29, −1,1 und −3,1 V. Der Kondensator allein: +29, −36 und −53 V. Widerlegungsversuch: Selbst mit 0,6 µs Abschaltzeit bleiben mit der Diode an J1 bei 106 A −12,5 V. Handprobe: 25 A · √(15 nH / 100 nF) = 9,7 V. Nicht enthalten sind die Schutzstrukturen in U1 und U11; leiten sie, sinkt die Spannung, der Strom fließt dann durch die Bausteine.",
+  "empfehlung": "In B03A-01, U01-02 und N53-01 den Ort ändern: zwei bis drei Schottky-Dioden 100 V (Klasse von D404, STPS3H100U) parallel, Kathoden unmittelbar an den Drains von Q1 bis Q3 (BATT_SENSED_P), Anoden mit je mehreren Durchkontaktierungen an BATT_N, dazu 4,7 µF/100 V mit rund 0,1 bis 0,2 Ω in Reihe am selben Knoten. C1 nicht ohne Dämpfung vergrößern (N31-03). Den Rest unter −1 V fangen erst Reihenwiderstände vor den Messeingängen und an VS ab (B04-02, N31-04). Die Änderung braucht neue Lötflächen und muss vor der Bestellung entschieden sein; eine Diode an den Klemmen nachzurüsten, ersetzt sie nicht. D1 bleibt unverändert.",
+  "auswirkung": "Wer die Diode an J1 und J2 vorsieht oder dort nachrüstet, hält den Kabelkurzschluss für abgedeckt; U1 und der INA228 sehen dabei weiter ein Vielfaches ihrer Grenzwerte und können unbemerkt Schaden nehmen.",
+  "quellen": [
+   "Texas Instruments, LM74930-Q1, SNOSDF6, S. 5 (−1 V an VS, CS+, CS−, ISCP) und S. 8 (Sperrverzug, Senkenstrom DGATE)",
+   "Texas Instruments, INA228, SLYS021A, S. 3 (−0,3 V, 5 mA)",
+   "Nexperia, PSMN1R0-100ASF, S. 6 (Gate-Ladung, Kapazitäten)",
+   "gegenpruefung/B03a.json, B03A-01 (Rückstrom 61/106/185 A)",
+   "gegenpruefung/ZT1.json, T04-01 (Diode am Eingang allein wirkungslos)"
+  ],
+  "fundstelle": "gegenpruefung/ZV7.json"
+ }
+]

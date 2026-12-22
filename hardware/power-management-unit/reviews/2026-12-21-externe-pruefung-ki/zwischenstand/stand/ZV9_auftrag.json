@@ -1,0 +1,57 @@
+[
+ {
+  "id": "N54-01",
+  "bereich": "B08",
+  "pruefpunkt": "B08.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ist die Service-Seite acht Stunden ohne Klick offen, lehnt sie „Sofort stoppen“ mit „Anmeldung nötig“ ab, zeigt aber weiter Live-Werte: Die Antriebe laufen weiter",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "src/homemy_pmu_service/homemy_pmu_service/web.py (nachgereicht), Zeilen 103 bis 110, 165 bis 177, 239 und 240; contracts/ros/pmu-linux.md (nachgereicht), Zeile 45"
+  },
+  "beschreibung": "Eine Anmeldung gilt 8 h ab der letzten Anfrage. Der Live-Strom der Seite prüft sie nur beim Öffnen und verlängert sie nicht. Bleibt die Seite offen, ohne dass jemand klickt, läuft die Anmeldung unbemerkt ab, während Messwerte und Zustand weiterlaufen. Der nächste Klick auf „Sofort stoppen“ oder „Geordnet stoppen“ wird dann abgelehnt. Erst nach dem Passwort und einem zweiten Klick geht der Stopp hinaus. Nach dem Beschluss vom 2026-12-19 ist das Stoppen von beiden Quellen immer erlaubt.",
+  "nachweis": "Unveränderter Dienst gegen die nachgebildete PMU (rechnungen/ZV4_sitzung.txt): Antriebe freigegeben, Ablaufzeit der Sitzung in die Vergangenheit gesetzt. Die Seite zeigt weiter „freigegeben“, „Sofort stoppen“ ergibt 401 „Anmeldung nötig“, die Antriebe bleiben freigegeben. Code: web.py Z. 108 (8 h, nur durch Anfragen verlängert), Z. 165 bis 177 (Strom ohne weitere Prüfung), Z. 239 und 240 (Prüfung vor jedem Befehl); app.js Z. 44 bis 47 und 86. Widerlegungsversuch: app.js sendet von sich aus keine Anfrage, die die Sitzung verlängert; reißt der Strom ab, erscheint das Anmeldefenster sofort, dann ist der Zustand wenigstens sichtbar. Suche nach Sitzung, Anmeldung und 401 in 500 bekannten Einträgen: nicht gemeldet. Eintritt: bestimmungsgemäßer Betrieb ohne Fehler. Schwere M wie bei N41-01: Ein Stoppbefehl wird ohne Defekt nicht ausgeführt, und Software löst es; abgefangen wird der Fall nur durch den Not-Halt am Roboter. Betrifft allein den Linux-Dienst, nichts vor der Bestellung.",
+  "empfehlung": "Stoppbefehle auch mit einer abgelaufenen, aber einmal gültigen Anmeldung annehmen, alles andere weiter ablehnen. An einer Kopie erprobt (ZV4_dienst_stopp.diff, weniger als zehn Zeilen): Der Stopp wirkt, Freigabe und fremde Sitzungen bleiben abgelehnt. Läuft die Anmeldung ab, soll die Seite das sofort zeigen und den Stoppknopf neben dem Anmeldefenster behalten. Wird die Anmeldedauer verkürzt (W09-06 schlägt 5 min für das Kennzeichen der Sitzung vor), muss diese Ausnahme vorher bestehen, sonst fällt der Stopp schon nach Minuten aus. Testfall in test_with_simulated_pmu.py ergänzen.",
+  "auswirkung": "Wer in einer gefährlichen Lage auf der Seite stoppt, verliert die Zeit für Passwort und zweiten Klick; so lange bewegen sich Arme und Basis weiter.",
+  "quellen": [
+   "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 103 bis 110, 165 bis 177, 239 und 240 (nachgereicht)",
+   "src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 36 bis 56 und 80 bis 93 (nachgereicht)",
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeile 45",
+   "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11"
+  ],
+  "fundstelle": "gegenpruefung/ZV4.json"
+ },
+ {
+  "id": "W11-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Das Ereignis „Lebenszeichen von Linux fehlt“ meldet als Wert immer 0 statt der zugesagten Zeit seit dem letzten Lebenszeichen",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 38; contracts/hardware/pmu-events.yaml, Ereignis 0x0501"
+  },
+  "beschreibung": "Der Vertrag pmu-events.yaml sagt für HEARTBEAT_LOST (0x0501) als Wert die Zeit seit dem letzten gültigen Lebenszeichen in Millisekunden zu. Der Kern übergibt dort fest die Null; die Ablaufsteuerung bekommt den Zeitpunkt des letzten Lebenszeichens gar nicht. Der Ereignisrahmen 0x300 und die Ereignisliste der Service-Seite zeigen deshalb 0. Ähnlich ist es bei HW_MOTION_OVERCURRENT (0x0402): Zugesagt ist der Motion-Strom vorher, übergeben wird der Messwert aus demselben Takt, also nach der Abschaltung.",
+  "nachweis": "Alle 56 Ereignisse verglichen (rechnungen/W11_ereigniswerte.csv): zugesagter Wert gegen das Argument im Kern. Neu ist nur 0x0501; die Abweichungen bei POWER_ON, MOTION_STOPPED_PLANNED und INA_ALERT stehen schon in B20-09, S01-04 und B11X-02. Lauf mit dem unveränderten Kern und board.c (rechnungen/W11_e2e.txt, Abschnitt C): HEARTBEAT_LOST nach Ablauf der Frist von 0,5 s, Wert 0. Widerlegungsversuche: Es gibt keinen zweiten Aufruf; die Hosttests prüfen nur, dass das Ereignis kommt (test_logic.c Z. 273, test_app.c Z. 209); der Linux-Dienst gibt den Wert unverändert weiter (static/app.js Z. 208 und 209). Zu 0x0402: Quellwiderstand am ADC 6,98 kΩ, C251 100 nF, Zeitkonstante 0,70 ms; bei Abfrage 0,4 bis 0,9 ms nach der Abschaltung sind noch rund 30 bis 55 % des Stroms zu sehen. Diese Zahl ist gerechnet, die Abfragezeit aus der Angabe „etwa 1,5 ms“ in board.h geschätzt.",
+  "empfehlung": "In der Ablaufsteuerung die Zeit seit dem letzten gültigen Lebenszeichen mitgeben und als Wert übergeben, dazu einen Hosttest, der den Wert prüft. Der Wert läge immer knapp über heartbeat_stale_ms; ist er deshalb entbehrlich, stattdessen den Vertrag auf „-“ ändern. Bei HW_MOTION_OVERCURRENT den Messwert des vorigen Takts verwenden. Beides zusammen mit den bekannten Abweichungen aus B20-09 und S01-04 erledigen.",
+  "auswirkung": "Nur die Diagnose ist betroffen. Wer die Ereignisliste liest, hält 0 ms für einen gemessenen Wert, und ein Überstrom erscheint kleiner, als er war. Die Sperre der Antriebe und der Hardware-Watchdog arbeiten richtig.",
+  "quellen": [
+   "contracts/hardware/pmu-events.yaml, Zeilen zu 0x0501 und 0x0402",
+   "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Z. 38, und app.c, Z. 398",
+   "rechnungen/W11_ereigniswerte.csv",
+   "rechnungen/W11_e2e.txt"
+  ],
+  "fundstelle": "zusatz/W11.json"
+ }
+]

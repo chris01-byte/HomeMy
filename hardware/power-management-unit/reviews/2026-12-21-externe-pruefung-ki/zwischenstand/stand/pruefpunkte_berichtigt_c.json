@@ -1,0 +1,1092 @@
+[
+ {
+  "id": "B11.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Gleichtakt bis 85 V gegen typisch 56 V Klemmspannung von D1 (PTVS1-043C-H).",
+    "richtig": "Der INA228 verträgt an seinen Messeingängen −0,3 bis +85 V. Bei einem harten Kurzschluss am Systembus und D1 am oberen Ende ihrer Kennlinie erreicht der Messpunkt am Shunt rechnerisch 69 bis 78 V, mit allen Zuschlägen bis 83 V; die Reserve beträgt also 2 bis 7 V statt 29 V. Nach unten fehlt der Schutz: Ein Stopp der Antriebe aus mehr als rund 25 A kann den Akkueingang für etwa 0,5 µs auf typisch −7 bis −18 V ziehen, ungünstig auf −30 V und tiefer; auch ein Kurzschluss an einer Armklemme kann das auslösen. Alles hängt an D1: Ist sie unbemerkt offen, bringt schon das nächste Anstecken des Akkus 108 bis 113 V an U1, INA228 und C1.",
+    "grund": "Der alte Satz vergleicht nur mit dem typischen Klemmwert und betrachtet die untere Grenze nicht. Zahlen nach der dreifachen Gegenprüfung von T04-01 (ZT1, dazu W03, W23), nicht nach dem ursprünglichen Titel (−20 bis −40 V).",
+    "fundstelle": "zusatz/W07.json (bekannte_widersprochen zu B11.1), W23-01, W23 U01.u08; T04-01 mit Urteil ZT1.json und Einwänden W03, W04, W23; U01-02 (M wahrscheinlich, ZV1); N51-01 (gemeinsame Ursache, fehlender Kondensator an MAIN_COMMON) und N57-01; B03A-01; B04-02; F01-04 (M wahrscheinlich, ZP1); TI INA228 SLYS021A S. 3 (Grenzwerte)"
+   },
+   {
+    "ueberholt": "I2C mit 0,48 m Leitung: Anstiegszeit rund 230 ns bei erlaubten 300 ns; mit Servicekabel an J23 wäre sie überschritten (B11_i2c.txt).",
+    "richtig": "Die Anstiegszeit der 0,48 m langen I²C-Leitungen beträgt typisch 277 bis 311 ns und ungünstig bis 394 ns (SDA) und 410 ns (SCL) bei erlaubten 300 ns; die Reserve ist also schon ohne Kabel aufgebraucht. Mit 0,5 m Kabel an J23 sind es 470 bis 650 ns. Außerdem ist der Takt nur 1,25 µs low, der INA228 verlangt mindestens 1,30 µs.",
+    "grund": "Die alte Rechnung setzte für die Außenlagen 65 pF/m an. Bei 0,15 mm Prepreg sind es 111 bis 129 pF/m, an den Leitungslängen und am Lagenaufbau selbst nachgeprüft.",
+    "fundstelle": "rechnungen/B12X_i2c.py; rechnungen/U03_nachrechnung.txt (277 ns); B12-06, B20-12 mit Urteilen; Lagenaufbau der Platinendatei; TI INA228 SLYS021A S. 7"
+   },
+   {
+    "ueberholt": "VBUS-Fehler ±3 mV bei 0 V, ±0,05 V bei 30 V, ±0,06 V bei 42 V und ±0,07 V bei 46 V;",
+    "richtig": "Der Fehler der Akkuspannung beträgt bei 25 °C ±0,02 V (33 V) und mit einem bis 85 °C warmen Baustein ±0,06 V bei 33 V, ±0,075 V bei 42 V und ±0,08 V bei 46 V.",
+    "grund": "Kleine Abweichung: Bei 50 A ist die Platine an U11 rund 76 °C warm, die alte Rechnung setzte einen kühleren Baustein an. Ohne Folge für die Schwellen.",
+    "fundstelle": "rechnungen/U07_schwellen.csv (H20); rechnungen/W25_c_kleinpruefung.txt, Abschnitt 7; Hinweis aus B14 (Platinentemperatur an U11)"
+   },
+   {
+    "ueberholt": "Register und Umrechnung in board.c stimmen.",
+    "richtig": "Messbereich und Umrechnung in der Firmware stimmen. Die Alarmgrenzen des INA228 richtet sie aber nie ein, INA_ALERT_N kann deshalb nicht ansprechen. Einen Rückstrom in den Akku misst sie, wertet ihn aber nicht aus; fällt die Rückstromsperre Q4 bis Q6 aus, fließt Bremsenergie unbemerkt in den Akku. Einen stehenden oder falschen Messwert bemerkt sie nicht, weil kein zweiter Wert zum Vergleich dient.",
+    "grund": "Der alte Satz deckt nur die Umrechnung. Mit einem Eintrag der Stufe M (Rückstrom) und weiteren der Stufe N ist der Prüfpunkt nicht mehr „bestanden“.",
+    "fundstelle": "B11X-02 (N), B20-11 (N), B11X-04 und B04X-02 (M nach ZP10), B20X-05 (M), B20-02 (M), T05-03 und N35-02 (N)"
+   }
+  ],
+  "eintraege": [
+   "B11X-02",
+   "B11X-04",
+   "B04X-02",
+   "B02X-02",
+   "B20-11",
+   "B20-12",
+   "B12-06",
+   "B20-02",
+   "B20X-05",
+   "T05-03",
+   "N35-02",
+   "B11-12",
+   "T04-01",
+   "U01-02",
+   "B03A-01",
+   "B04-02",
+   "N51-01",
+   "F01-04",
+   "N53-01",
+   "N57-01",
+   "F04-01",
+   "B15-04",
+   "T02-03",
+   "S02-05",
+   "N39-01",
+   "W23-01"
+  ],
+  "nachweis_neu": "Der Strommesser U11 (INA228) ist Pin für Pin gegen das Datenblatt geprüft; Adresse 0x40, Richtung, Anschluss vor dem Hauptschalter, Messbereich ±327,7 A und Nullpunktfehler unter 4 mA sind in Ordnung. Knapp ist die Spannungsfestigkeit: Bei einem harten Kurzschluss am Systembus liegen am Messeingang rechnerisch 69 bis 78 V, mit allen Zuschlägen bis 83 V, erlaubt sind 85 V; ist die Schutzdiode D1 unbemerkt offen, bringt schon das Anstecken des Akkus 108 bis 113 V. Nach unten fehlt der Schutz: Ein Stopp der Antriebe aus mehr als rund 25 A kann den Eingang für etwa 0,5 µs auf typisch −7 bis −18 V ziehen, erlaubt sind −0,3 V. Der I²C-Bus hat keine Zeitreserve, denn die 0,48 m langen Leitungen brauchen typisch 277 bis 311 ns für die steigende Flanke, ungünstig bis 410 ns, bei erlaubten 300 ns. Die Firmware richtet die Alarmgrenzen des Bausteins nie ein und wertet einen Rückstrom in den Akku nicht aus, ein Ausfall der Rückstromsperre bliebe also unbemerkt. Die Spannungsspitzen sind mit angenommenen Leitungsinduktivitäten gerechnet und nicht gemessen."
+ },
+ {
+  "id": "B11.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Beide Paare zweigen erst am Fühlerpad ab.",
+    "richtig": "RSH2 hat ein Paar, RSH1 zwei. Die beiden Paare an RSH1 (zum INA228 und zu U1) hängen gemeinsam an den Fühlerpads und teilen sich auf der Plusseite zusätzlich die Durchkontaktierung (31,5 | 45,0); auf der Minusseite berührt die Bahn des INA228 die Durchkontaktierung (38,5 | 45,0) des anderen Paars. Gemeinsam sind rund 1,8 mΩ, das verfälscht die Messung um höchstens 5 µV. Reißt aber der Anschluss RSH1.2 ab, fehlen beide Messungen zugleich.",
+    "grund": "Widerspruch zwischen zwei späteren Prüfungen (W17: kein gemeinsames Bahnstück; W21: gemeinsame Durchkontaktierung), an den Bahn- und Viadaten selbst entschieden: W21 hat recht.",
+    "fundstelle": "modell/platine_bahnen.json, platine_vias.json; rechnungen/W25_c_wege.txt; zusatz/W21.json (F01-U07, F01-U08); F01-03; B11-12 (Urteil)"
+   },
+   {
+    "ueberholt": "Fühlerpads 2,55 x 0,80 mm getrennt von den Strompads (Lücke 0,90 mm, wie Bourns S. 2).",
+    "richtig": "Die Fühlerflächen sind 0,80 mm breit bei 0,90 mm Lücke; Bourns nennt umgekehrt 0,90 mm Fläche und 0,80 mm Lücke. Mittig bestückt überdecken sich Messfahne und Lötfläche um 0,35 statt 0,45 mm.",
+    "grund": "Beide Maße waren vertauscht gelesen; zweifach bestätigt (B03X-41, NEU2).",
+    "fundstelle": "B03X-41; Bourns CSS4J-4026 REV. 01/26 S. 2; modell/platine_bauteile.json (RSH1, RSH2)"
+   },
+   {
+    "ueberholt": "Die Kelvin-Führung erfüllt die Anforderung; bemängelt wird nur der fehlende Schutz der Leitungen.",
+    "richtig": "Getrennt und stromlos sind die Messleitungen, kurz sind sie nicht: Das Paar von RSH2 zu U2 ist 114 und 113 mm lang bei 66 mm Luftlinie, TI verlangt den Messwiderstand nahe am Baustein. Bei schnellen Stromänderungen messen Messwiderstand und Leitungspaar zusammen 1,1 bis 2,1 nH mit, davon 0,3 bis 0,4 nH aus dem langen Paar: Bei 10 A/µs sind das 11 bis 21 mV gegen 50 mV Schwelle, beim Anstieg zur sicheren Seite. Bei einem Stopp aus mehr als rund 23 A liegt CS+ gegen CS− von U2 deshalb für Bruchteile einer Mikrosekunde außerhalb der erlaubten ±0,3 V; ein Schaden ist nicht zu erwarten. Dazu trägt je Schalter eine einzige Plusleitung Überstrom- und Kurzschlussschutz; ist sie offen, fallen beide ohne Meldung aus.",
+    "grund": "Die Stichprobe der Gegenprüfung hielt nicht: „kurz“ gehört zum Prüfpunkt und ist nicht erfüllt. Die Werte 1,8 und 0,9 nH der ersten beiden Rechnungen sind durch eine feinere Feldrechnung mit dem Messwiderstand als eigener Lage ersetzt. Die gemeinsame Leitung als Einzelfehler kam erst später hinzu.",
+    "fundstelle": "B11X-03 (N, NEU1); U02-03 (N, ZV2; rechnungen/ZV2_shunt.py, ZV2_cs.txt); TI SLUSEE5E Abschn. 9.6.1; F01-03 (M, ZP1), F02-03 (M); rechnungen/W25_c_wege.txt (114,1 und 113,0 mm)"
+   },
+   {
+    "ueberholt": "Kein Laststrom in den Messleitungen, Paarabstand 0,65 mm, keine Parallelführung zu dauernd schaltenden Netzen;",
+    "richtig": "Kein Laststrom fließt im Betrieb in den Messleitungen. Beim Messen kann er aber hineingelangen: TP7 liegt nur 1,52 mm neben dem Masseanschluss von C406. Ein Abrutscher schmilzt die Messleitung in 2 bis 8 ms, danach sind Überstrom- und Kurzschlussabschaltung des Motion-Schalters ohne Meldung außer Funktion. Ein Vielfachmessgerät in Stellung Strommessung oder ein angelöteter Draht zwischen TP2 und TP3 hebt die Überstromschwelle des Hauptschalters auf mehrere hundert Ampere (318 bis 1423 A bei 50 bis 5 mΩ), auch das ohne Meldung.",
+    "grund": "Der Hauptschalter schützt TP7 und TP8 nicht, wie zunächst angenommen; das ist zweifach widerlegt.",
+    "fundstelle": "S02-01 (M, ZP7); W22-02 (N, ZV7); B19-02 (M); T02-01 (M); B11-11 (N)"
+   }
+  ],
+  "eintraege": [
+   "B11-11",
+   "B11X-03",
+   "N39-01",
+   "B03X-41",
+   "F01-03",
+   "F02-03",
+   "B11-12",
+   "S02-01",
+   "B19-02",
+   "T02-01",
+   "W22-02",
+   "U02-03",
+   "W13-02"
+  ],
+  "nachweis_neu": "Alle Messleitungen zwischen den Messwiderständen RSH1 und RSH2 und ihren Bausteinen sind in der Platinendatei nachverfolgt: Sie führen keinen Laststrom, und ihr Widerstand verschiebt die Schwellen von U1 und U2 nur um höchstens 0,6 %. Nicht erfüllt ist die Forderung „kurz“: Das Paar von RSH2 zu U2 ist 114 und 113 mm lang, der Hersteller verlangt den Messwiderstand nahe am Baustein. Bei beiden Schaltern trägt eine einzige Leitung den Überstrom- und den Kurzschlussschutz; ist sie unterbrochen, fallen beide ohne Meldung aus. An RSH1 hängen außerdem Strommesser und Hauptschalter an denselben zwei Fühlerflächen, ein Riss dort nimmt beide Messungen zugleich weg. Rutscht eine Messspitze von TP7 auf den 1,5 mm entfernten Masseanschluss von C406 ab, schmilzt die Messleitung des Motion-Schalters in 2 bis 8 ms, und sein Kurzschlussschutz ist danach still außer Funktion. Die Fühlerflächen sind 0,1 mm schmaler, als Bourns sie vorgibt (0,80 statt 0,90 mm)."
+ },
+ {
+  "id": "B11.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Auffällig sind das Startfenster des ESP32-S3, die 12-dB-Dämpfung bei allen Kanälen, die Lage der Filterkondensatoren und die fehlende Erkennung ausgefallener Kanäle.",
+    "richtig": "Fünf der sieben Eingänge (beide Schaltertemperaturen, Bankfühler, Ladestrom, Systembus) liegen beim Start zwischen 1,4 und 2,0 V, die Temperaturfühler zwischen rund 14 und 33 °C, der Systembus oberhalb von 32,2 V; Espressif schließt diesen Bereich für die ersten 5 ms aus, der Start kann misslingen. Mit der eingestellten Dämpfung von 12 dB zeigt die Firmware die Busspannung bei 45 V ohne Abgleich um ±2,0 bis 2,3 V falsch an (25 °C) und um bis zu ±2,9 V über 0 bis 60 °C, den Motion-Strom bei 12 A um ±5,5 A und ±6,5 A. Der Abgleich hilft nur nahe der Temperatur, bei der er gemacht wird (danach noch ±1,1 bis 1,8 V bei 36 V). Fällt ein Messweg auf null, gilt der Wert als gültig.",
+    "grund": "Der alte Satz nennt die Mängel ohne Zahl. Sicher ist die Verletzung der Startvorgabe, ein tatsächlicher Fehlstart ist ein Verdacht. Schwere nach der Gegenprüfung M, nicht H.",
+    "fundstelle": "B11-01 und B12-01 (M); B11-03 und B05X-01 (M); B11-04 (M) mit Einwänden W07 und W10; B11-12 (M); B11-09 (N); rechnungen/U07_schwellen.csv (H04, H05, H09, H12); rechnungen/W07_schwellen.md (H04, H05)"
+   },
+   {
+    "ueberholt": "Bereich: Busteiler 1/23, 46 V = 2,00 V, 70 V Klemmspannung = 3,04 V, damit unter 3,3 V;",
+    "richtig": "Der Bereich reicht: 46 V ergeben 2,00 V, 70 V ergeben 3,04 V am Pin. Linear misst der Wandler nur bis 2,9 V, das sind 66,7 V am Bus.",
+    "grund": "Ergänzung: Der Pin bleibt geschützt, oberhalb von 66,7 V stimmt aber die Anzeige nicht mehr.",
+    "fundstelle": "rechnungen/U07_schwellen.csv (H07); Espressif ESP32-S3 v2.2 S. 66"
+   }
+  ],
+  "eintraege": [
+   "B11-01",
+   "B12-01",
+   "B11-03",
+   "B05X-01",
+   "B11-04",
+   "B20-03",
+   "B11-09",
+   "B11-12",
+   "B20X-05",
+   "U06-01",
+   "U04-06",
+   "B15-08",
+   "B03X-21",
+   "T08-02",
+   "T02-01",
+   "W01-02",
+   "B13-03"
+  ],
+  "nachweis_neu": "Die sieben Analogeingänge des ESP32 sind aus der Netzliste aufgenommen und mit Toleranzen gerechnet; Teiler, Messbereich (70 V am Bus ergeben 3,04 V am Pin), Quellwiderstand und Filter passen. Bei Raumtemperatur liegen fünf Eingänge beim Einschalten aber zwischen 1,4 und 2,0 V; der Hersteller schließt diesen Bereich für die ersten 5 ms aus, der Start kann deshalb misslingen. Ohne Abgleich zeigt die Firmware die Busspannung um bis zu ±2,3 V bei 25 °C und ±2,9 V über 0 bis 60 °C falsch an, der Software-Stopp bei 45 V kann dadurch schon beim normalen Bremsen ansprechen. Beim Motion-Strom sind es ±5,5 A und ±6,5 A, die Ruhestromprüfung bei 12 A ist damit nicht belastbar. Fällt ein Messweg aus und liefert null, gilt der Wert trotzdem als gültig, ein Vergleich mit den übrigen Messungen fehlt. Den Fehler des Wandlers sichert der Hersteller nur bei 25 °C zu (±50 mV), die Werte darüber sind angenommen."
+ },
+ {
+  "id": "B11.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Rückstand nach laeufe/erwaermung.json: TH20 24 K unter RSH1 und 6 K unter dem wärmsten Q1 bis Q6, TH21 14 bis 15 K unter Q7/Q8 und 14 bis 16 K unter RSH2; die Angaben des Entwurfs sind nachvollziehbar.",
+    "richtig": "Der Rückstand von 24 K zu RSH1 beruht auf einem Rasterfehler des Entwurfsmodells (110 °C an RSH1 statt 84 bis 100 °C). In fünf unabhängigen Modellen ist RSH1 bei 50 A, 40 °C Luft und 5 W/(m²·K) je Seite nur 3 bis 14 K wärmer als TH20, die wärmste Stelle der Platine 8 bis 14 K wärmer als TH21 und 10 bis 17 K wärmer als TH20. Leitet einer der beiden parallelen Motion-MOSFETs nicht, zeigt TH21 bei 45 bis 50 A 25 bis 50 K zu wenig.",
+    "grund": "Die Zahl war nachvollziehbar im Sinn von „mit dem Skript reproduzierbar“, sachlich ist sie falsch.",
+    "fundstelle": "B14-06 (I) mit Urteil; rechnungen/B14X_waerme.txt; W10_waerme_stufen.txt; W06_waerme.txt; W23_waerme.txt; B14X_fet_offen.txt; B14-02 (Urteil)"
+   },
+   {
+    "ueberholt": "Anzeigefehler mit Datenblatttoleranzen: 25 °C ±3,3 K, 70 °C -4,9/+6,7 K, 80 °C -5,6/+8,6 K (B11_fehlerbilanz.txt).",
+    "richtig": "Der Anzeigefehler beträgt über 0 bis 60 °C Umgebung −3,3/+4,0 K bei 25 °C, −5,3/+7,9 K bei 70 °C und −6,2/+10,0 K bei 80 °C; steht die Platine auf 25 °C, sind es −2,9/+3,6, −4,6/+6,9 und −5,3/+8,8 K. Der Stopp bei angezeigten 70 °C kommt also ungünstig erst bei rund 75 °C, das Herunterfahren bei 80 °C erst bei rund 86 °C.",
+    "grund": "Die alten Zahlen gelten nur, wenn ESP32 und Teiler auf 25 °C stehen.",
+    "fundstelle": "rechnungen/U07_schwellen.csv (H14, H16, H17); B20X-04 (N, NEU2)"
+   },
+   {
+    "ueberholt": "Kurzschluss wird erkannt, Bruch nicht.",
+    "richtig": "Ein Kurzschluss wird an TH20 und TH21 erkannt, am Bankfühler J15 nicht, denn dessen Gültigkeit prüft die Firmware überhaupt nicht. Ein Bruch gilt bei 232 von 256 möglichen Kalibrierwerten des ESP32 als gültiger Wert von −17 bis −50 °C; bei den übrigen 24 wird er nur zufällig durch einen Zahlenüberlauf erkannt. Weil J15 nicht geprüft wird, fällt auch ein Vertauschen der baugleichen Stecker J12 (Bremsbank) und J15 nicht auf; der Chopper hat dann keine Bank.",
+    "grund": "Zwei Prüfer nannten verschiedene Zahlen (0 und 24 von 256); die Nachrechnung mit dem Originalcode einschließlich Überlauf ergibt 24.",
+    "fundstelle": "B11-02 und B20-01 (M) mit Urteilen B11.json und B20.json; rechnungen/B20X_adc_bruch.txt, B11X_adc_vollausschlag.txt; F07-03 und S02-03 (M, ZP6)"
+   }
+  ],
+  "eintraege": [
+   "B11-02",
+   "B20-01",
+   "B11-05",
+   "B20-10",
+   "B06X-03",
+   "B11-10",
+   "B14-02",
+   "B06X-05",
+   "B20X-04",
+   "B14-06",
+   "F01-05",
+   "W14-01",
+   "W06-01",
+   "B11-09",
+   "U06-01",
+   "U04-06",
+   "B17-12",
+   "F07-03",
+   "S02-03",
+   "B15-08",
+   "B03X-21",
+   "B11-01"
+  ],
+  "nachweis_neu": "Lage und Wärmekopplung der Fühler TH20 und TH21 sind aus der Platinendatei bestimmt und mit fünf unabhängigen Wärmemodellen verglichen. Bricht ein Fühler oder seine Leitung, liest die Firmware bei 232 von 256 möglichen Kalibrierwerten des ESP32 −17 bis −50 °C und hält das für gültig, die Überwachung dieser Stelle fällt also unbemerkt aus. Am Bankfühler J15 prüft sie weder Bruch noch Kurzschluss, deshalb fällt auch ein Vertauschen der Stecker J12 und J15 nicht auf; und weil sie mit der Kennlinie eines anderen Typs rechnet, sind angezeigte 100 °C wirklich 86 °C. Bei 50 A, 40 °C Luft und 5 W/(m²·K) Wärmeabgabe je Seite ist die wärmste Stelle 8 bis 17 K wärmer als die Fühler; die 24 K des Entwurfs beruhen auf einem Rasterfehler, und leitet ein Motion-MOSFET nicht, fehlen 35 bis 50 K. Der Anzeigefehler beträgt bei 70 °C −5,3 bis +7,9 K, der Stopp bei 70 °C kommt also ungünstig erst bei rund 75 °C. Die Temperatur des Akkus misst niemand."
+ },
+ {
+  "id": "B11.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Signal 0,33 bis 2,97 V für ±10 A, R403 100 kOhm Pull-down, D402/D403 5,5 V, R404 1 kOhm, C404 100 nF 3 mm vom Pin.",
+    "richtig": "Das Signal liegt für ±10 A zwischen 0,33 und 2,97 V. Die Schutzdiode D402 sitzt nicht im Leitungsweg: Von J24.2 sind es 10,0 mm bis R404 und 12,4 mm bis D402. Gegen Akkuspannung schützen D402 und D403 nicht: Berührt J24.1 die Ladeleitung, gelangt sie rückwärts über U401 in die 3,3-V-Versorgung, die nach 3 bis 28 µs über 6 V steigt; der ESP32 verträgt 3,6 V.",
+    "grund": "Der alte Text zählt die Schutzteile auf, ohne ihre Lage und ohne den Fall der Berührung mit 42 V.",
+    "fundstelle": "B16-07 (N); B03X-21 (M, NEU1); rechnungen/NEU1_j24.txt"
+   },
+   {
+    "ueberholt": "Fehlender Sensor liest 0 V und wird gemeldet.",
+    "richtig": "Ein fehlender Sensor oder ein Kabelbruch liest 0 V. Die Firmware meldet das und sperrt die Antriebe nach 0,2 s sofort, dabei fallen die Arme, obwohl nur die Ladeerkennung ausgefallen ist. Einen Betrieb ohne Sensor, den die Entscheidungen als Rückfallweg vorsehen, gibt es in der Firmware nicht.",
+    "grund": "Die Folge der Meldung fehlte.",
+    "fundstelle": "F07-11 (N, ZP6); S05-04 (N, ZP8)"
+   },
+   {
+    "ueberholt": "Lücken: Schwelle, Stromrichtung, Schluss nach 3,3 V und das Startfenster des ESP32.",
+    "richtig": "Der Nullpunkt darf ohne Abgleich um ±0,49 A (25 °C) bis ±0,68 A (0 bis 60 °C) abweichen, Laden gilt aber schon ab 0,30 A als erkannt. Der Abgleich wird ab ±39,6 mV abgelehnt, also gerade dann, wenn er nötig ist; zulässig sind über die Lebensdauer zusammen ±78 mV. Ein verdreht eingebauter Sensor bleibt unbemerkt, ein Schluss des Signals nach 3,3 V bei 80 von 256 Kalibrierwerten. Das Startfenster lässt sich entgegen der ersten Aussage mit reiner Bestückung einhalten (R404 47 kΩ, C404 10 µF).",
+    "grund": "Die Lücken waren ohne Zahlen genannt; der Satz, am Hall-Eingang seien Drahtbrücken nötig, ist widerlegt.",
+    "fundstelle": "B11-06 und B20X-03 (N); B11X-01 und B20X-02 (N, W10); B11-01 (Urteil B11.json); rechnungen/U07_schwellen.csv (H25)"
+   }
+  ],
+  "eintraege": [
+   "B11-06",
+   "B20X-03",
+   "B11X-01",
+   "B20X-02",
+   "B11-08",
+   "U06-01",
+   "U04-06",
+   "B19-06",
+   "B01-12",
+   "B12X-03",
+   "F07-11",
+   "S05-04",
+   "U04-03",
+   "B03X-21",
+   "F07-06",
+   "B16-07",
+   "B03B-06",
+   "B11-01"
+  ],
+  "nachweis_neu": "Der Eingang J24 für den Ladestromsensor ist gegen die Datenblätter von U401 und eines angenommenen Sensors ACS71240 (132 mV/A) geprüft; Versorgung (Begrenzung 40 bis 80 mA), Signalbereich und Filter passen. Der Nullpunkt darf ohne Abgleich aber um bis zu ±0,7 A abweichen, während die Firmware schon ab 0,3 A „Laden“ erkennt, und sie lehnt den Abgleich ab 40 mV Abweichung ab, also gerade dann, wenn er nötig ist. Einen verdreht eingebauten Sensor bemerkt sie nicht. Fehlt der Sensor oder bricht sein Kabel, sperrt sie die Antriebe nach 0,2 s, und die Arme fallen. Berührt die Versorgung des Sensors (J24 Pin 1) die Ladeleitung, gelangt die Akkuspannung rückwärts über U401 in die 3,3-V-Versorgung, die dann nach 3 bis 28 µs über 6 V steigt; der ESP32 verträgt 3,6 V. Grenzen für Ladezeit und Akkutemperatur gibt es im Roboter nicht."
+ },
+ {
+  "id": "B11.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Fehlerbilanz INA228 an RSH1 über Temperatur: Nullpunkt ±3,7 mA (0,09 Ah am Tag), Verstärkung rund ±3,6 % im ungünstigsten Fall, RSS ±2 % (Shunt 1 %, 100 ppm/K bis 110 °C, Drift 1,5 %), also bis 0,6 Ah je 17,5 Ah.",
+    "richtig": "Bei 50 A beträgt der zugesicherte Fehler ±0,54 A (25 °C) und ±0,78 A (0 bis 60 °C), mit der Eigenerwärmung des Shunts ±1,1 A, also 1,1 bis 2,2 %. ±3,6 % (±1,8 A) gelten nur, wenn dazu 1,5 % Drift durch Löten und Alterung und 110 °C am Shunt zusammenkommen; die 110 °C sind ein Rasterfehler des Entwurfs, wirklich sind es im selben Fall 84 bis 100 °C. Der Nullpunktfehler von 0,09 Ah am Tag gilt weiter.",
+    "grund": "Die ±3,6 % sind als obere Schranke richtig, aber kein zugesicherter Wert.",
+    "fundstelle": "rechnungen/U07_schwellen.csv und W07_schwellen.md (H18, H19); Bourns CSS4J-4026 S. 1 (Löten 0,5 %, Dauerlast 1,0 %); B11-07 (Urteil); B14-06"
+   },
+   {
+    "ueberholt": "Ladestrom über Hall-Sensor nach Nullpunktabgleich ±0,3 A bei 5 A.",
+    "richtig": "Nach dem Nullpunktabgleich sind ±0,3 A bei 5 A wahrscheinlich, aber nicht zugesichert: Für die Drift des ESP32-Wandlers über den Bereich nennt Espressif keinen Wert. Weil die Firmware jeden positiven Wert als Ladung zählt, wird aus 10 mV Restfehler 1,8 Ah am Tag.",
+    "grund": "Einschränkung aus der Stichprobe der Gegenprüfung.",
+    "fundstelle": "gegenpruefung/B11.json (stichproben, B11.6); B11-08 (N)"
+   },
+   {
+    "ueberholt": "Zählverfahren in battery.c geprüft; Vollpunkt und Spannungsstufen fangen Fehler auf, der Shuntabgleich wirkt nicht und der Hall-Nullpunkt läuft auf.",
+    "richtig": "Nur die Spannungsstufen fangen Zählfehler auf. Der Vollpunkt wird unter Last selbst falsch gesetzt, weil die Firmware mit festen 80 mΩ statt typisch 56,5 mΩ Quellwiderstand rechnet: Ein Laststoß von 12 s setzt 95 % schon bei wirklich 83 bis 92 %, die Rückfahrschwelle von 20 % kommt dann erst bei 8 bis 17 %. Der umgekehrte Fall kommt auch vor: Hat der Akku mehr als 80 mΩ (gealtert oder kalt) und fährt der Roboter gleich nach dem Laden los, wird der Vollpunkt meist gar nicht gesetzt. Der Abgleichwert für den Shunt wirkt nicht, der Hall-Nullpunkt läuft auf, und ab Werk ist die Kapazität 0 eingetragen, also gibt es zunächst keine Prozentanzeige.",
+    "grund": "Die Entwarnung zum Vollpunkt ist mit dem unveränderten Firmware-Kern widerlegt. Zahlen nach der Gegenprüfung mit Entladekurven zweier Zellhersteller.",
+    "fundstelle": "U04-07 (N, ZU4); U05-01 (N, ZU4); N44-01 (M, ZV5); N44-02 (N, ZV5); B11-07, B20-11, B01X-03; contracts/hardware/pmu-parameters.yaml (0x010B, Startwert 0)"
+   }
+  ],
+  "eintraege": [
+   "B11-07",
+   "B20-11",
+   "B01X-03",
+   "B11-08",
+   "U04-07",
+   "U05-01",
+   "N44-01",
+   "N44-02",
+   "S02-08",
+   "U06-01"
+  ],
+  "nachweis_neu": "Die Messfehler sind aus den Datenblättern gerechnet, das Zählverfahren ist mit der unveränderten Firmware nachgespielt. Der Akkustrom ist bei 50 A auf ±0,8 A genau (0 bis 60 °C), mit Eigenerwärmung, Löten und Alterung des Messwiderstands bis ±1,8 A; über eine volle Akkuladung sind das höchstens 0,6 von 17,5 Ah. Falsch wird der Ladezustand vor allem durch den Punkt „voll“: Die Firmware rechnet mit 80 mΩ Akkuwiderstand statt typisch 56,5 mΩ, ein Laststoß von 12 s setzt deshalb 95 % schon bei wirklich 83 bis 92 %, und die Bitte zur Rückfahrt bei 20 % kommt erst bei 8 bis 17 %. Beim Laden zählt jeder positive Nullpunktfehler als Ladung, 10 mV ergeben 1,8 Ah am Tag. Ab Werk ist keine Akkukapazität eingetragen; der vorgeschriebene Lauf zum Einmessen nimmt freigegebenen Antrieben am Ende den Strom, bevor die Arme abgelegt sind. Die Zahlen gelten für einen typischen neuen Akku mit den Entladekurven vergleichbarer Zellen."
+ },
+ {
+  "id": "B12.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Einschaltpulse (typ. 60 µs, low an IO1 bis IO17, low und high an IO18 bis IO20) lösen nichts aus: Pull-downs an IO11-IO14 halten höchstens 0,51 V gegen VIL 0,8 V, STB von U13 bleibt high.",
+    "richtig": "An den Freigabe- und Haltesignalen lösen die Einschaltpulse nichts aus: IO11 bis IO14 bleiben bei höchstens 0,61 V gegen 0,8 V, STB von U13 bleibt high. An IO16 arbeitet der rund 60 µs lange Low-Puls aber gegen den High-Ausgang RXD von U13; geschätzt fließen 4 bis 6 mA, empfohlen sind höchstens 2 mA, der Grenzwert ist 8 mA. Die Aussage gilt für das Einschalten und einen Reset über EN: Nach einem Absturz oder Software-Neustart behalten die Ausgänge ihren letzten Pegel, die Antriebe bleiben dann bis zu 1,84 s freigegeben.",
+    "grund": "0,51 V enthält nur 50 nA Leckstrom des ESP32, 0,61 V rechnet mit 1 µA; an den Folgen ändert das nichts. Der Treiberkonflikt an IO16 war übersehen, ein Schaden ist nicht zu erwarten (Verdacht).",
+    "fundstelle": "rechnungen/B12_pegel.txt; rechnungen/U03_matrix.csv (Zeilen 6541 bis 6552); rechnungen/W25_c_kleinpruefung.txt, Abschnitt 5; B12X-04 (N, NEU1); B07-02 (M) mit Einwand W10, B20-09 (N)"
+   },
+   {
+    "ueberholt": "Download über Brücke J21.4-J21.1 und Reset J21.5-J21.1 (3,4 mA aus U26, SW_RESET_N bleibt high) funktioniert nach Tab. 4-3.",
+    "richtig": "Download-Modus und Reset über J21 funktionieren. SW_RESET_N bleibt dabei typisch bei 2,8 V; streng zugesichert sind nur rund 1,7 V, die Schwelle von U56 liegt bei höchstens 1,36 V, die Folgerung hält also.",
+    "grund": "Genauere Zahl zur Aussage „bleibt high“.",
+    "fundstelle": "zusatz/W23.json (T05.u08, B07.6.d); rechnungen/W25_c_kleinpruefung.txt, Abschnitt 4"
+   },
+   {
+    "ueberholt": "Nicht eingehalten: Spannungsbedingung an ADC-GPIO beim Start, kurze EN-Leitung.",
+    "richtig": "Nicht eingehalten sind zwei Vorgaben von Espressif: Fünf Analogeingänge liegen in den ersten 5 ms zwischen 1,4 und 2,0 V, und die EN-Leitung ist 283 mm lang ohne Kondensator, obwohl sie möglichst kurz sein und ein RC-Glied haben soll. Ein Störimpuls auf EN schaltet den ganzen Roboter ab. Ein Kondensator am Platz von R219 schützt nur den ESP32; das Freigabe-Latch, das über dieselbe Leitung gelöscht wird, braucht ein eigenes Filter unmittelbar an U27 Pin 6.",
+    "grund": "Zahlen und Folge ergänzt; die vorgeschlagene Abhilfe deckt nur einen der beiden Empfänger.",
+    "fundstelle": "B11-01 und B12-01 (M); B12-05 (N) mit Einwand W08; B16-04 (M); W08-01 (M wahrscheinlich, ZV7); B12-08 (N)"
+   }
+  ],
+  "eintraege": [
+   "B12-01",
+   "B11-01",
+   "B12-05",
+   "B16-04",
+   "B16X-03",
+   "W08-01",
+   "B12-08",
+   "B12X-04",
+   "B07-02",
+   "B20-09",
+   "W12-05"
+  ],
+  "nachweis_neu": "Alle 41 Pins des ESP32-Moduls U10 und die Pins, die beim Einschalten die Startart festlegen, sind gegen die Datenblätter von Espressif geprüft; Startart, Download-Modus und Reset über J21 sind richtig beschaltet. Verletzt ist eine Startvorgabe: Bei Raumtemperatur liegen fünf Analogeingänge in den ersten 5 ms zwischen 1,4 und 2,0 V, der Start kann dadurch misslingen. Die Leitung zum Reset-Eingang EN ist 283 mm lang und hat keinen Kondensator; ein kurzer Störimpuls darauf schaltet den ganzen Roboter ab. Die kurzen Impulse an den Ausgängen beim Einschalten lösen an den Freigabesignalen nichts aus (höchstens 0,61 V gegen 0,8 V); nach einem Absturz der Firmware behalten die Ausgänge dagegen ihren letzten Pegel, die Antriebe bleiben bis zu 1,84 s freigegeben. Nur an IO16 arbeitet ein solcher Impuls rund 60 µs lang gegen den Ausgang des CAN-Bausteins U13; geschätzt fließen 4 bis 6 mA bei 8 mA Grenzwert. Das Ergebnis beruht auf Unterlagen und Rechnung, ein Start an Hardware ist noch nicht erprobt."
+ },
+ {
+  "id": "B12.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Pegel aller Fehler- und Meldeleitungen mit Toleranz, Leckstrom und Serienwiderstand gerechnet (rechnungen/B12_pegel.py).",
+    "richtig": "Die Pegel sind gerechnet und bis auf IO35 in Ordnung. Die Dauer reicht an zwei Leitungen aber nicht: Die Überstrom- und Kurzschlussmeldung von U2 steht nur rund 0,26 ms an, die Meldung des Hauptschalters nach einer Abschaltung wahrscheinlich höchstens 0,1 ms; die Firmware fragt nur alle 10 ms ab und verpasst beide fast immer. Abgeschaltet wird trotzdem in Hardware, nur die Ursache geht verloren.",
+    "grund": "Der alte Text prüft den Pegel, nicht die Dauer.",
+    "fundstelle": "B05-02 (M) mit Einwand W10, B20-07 (N); B07X-02 (N wahrscheinlich, ZT5)"
+   },
+   {
+    "ueberholt": "IO35 2,54/2,93/3,07 V gegen 2,52 V.",
+    "richtig": "IO35 (Fehler des Hauptschalters) liegt typisch bei 2,93 V. Im ungünstigsten Fall bleiben nur bei 25 °C und ±1 % Widerstandstoleranz 27 bis 31 mV Reserve; mit dem Temperaturgang der Teiler fehlen 1 bis 15 mV (2,519 gegen 2,528 V). Bei 60 °C fehlen 0,19 V, wenn sich der nur bei 25 °C zugesicherte Leckstrom des ESP32 je 10 K verdoppelt. Betroffen sind rechnerisch höchstens 0,03 % der Exemplare.",
+    "grund": "Drei spätere Rechnungen mit dem Temperaturgang der Widerstände ergeben −1, −9 und −15 mV; die Reserve ist also aufgebraucht. Die Bestätigung in W23 (2,55 gegen 2,52 V) rechnet ohne Temperaturgang.",
+    "fundstelle": "B12-09 (N) mit Einwänden U07, W07 und W10; rechnungen/U03_nachrechnung.txt; rechnungen/W10_ergaenzungen2.txt"
+   },
+   {
+    "ueberholt": "R411-R413 begrenzen den Strom in den ESP32 selbst bei einem 42-V-Durchschlag des Leistungsbausteins auf unter 0,4 mA;",
+    "richtig": "R411 bis R413 begrenzen den Strom in den ESP32 bei einem 42-V-Durchschlag von U2 auf 0,38 mA. Die Leitungen MOTION_GATE_EN, MOTION_FLT_N und MOTION_TEMP_FLT_N haben an U2 selbst aber keinen Widerstand, obwohl TI 1 bis 10 kΩ vorsieht: Ein Durchschlag trifft die Stoppkette und hebt die 3,3-V-Versorgung auf bis zu 5,7 V, der ESP32 verträgt 3,6 V.",
+    "grund": "Der alte Satz stimmt für die Fehlereingänge des ESP32, nicht für seine Versorgung.",
+    "fundstelle": "S04-01 (N, ZP2); W23 B12.2.c (0,38 mA); TI SLUSEE5E S. 39"
+   },
+   {
+    "ueberholt": "IO39, IO40, IO21 und I²C haben keinen Serienwiderstand, ihre Quellen liegen aber an 3,3 V oder hinter Optokopplern (INA228 bis 85 V Gleichtakt).",
+    "richtig": "Das gilt, solange der INA228 heil ist: Sein Anschluss VBUS liegt nur über 10 Ω (R225) am Akku; ein innerer Schluss zur 3,3-V-Versorgung gäbe die Akkuspannung auf ESP32 und Logik weiter. 15 kΩ an R225 würden den Strom auf 2,8 mA begrenzen.",
+    "grund": "Die Entwarnung setzt einen heilen Baustein voraus.",
+    "fundstelle": "F04-01 (M, Empfehlung zu R225); B15-04 (Urteil B15.json)"
+   }
+  ],
+  "eintraege": [
+   "B12-09",
+   "B05-02",
+   "B20-07",
+   "B07X-02",
+   "B01-05",
+   "B01-11",
+   "S04-01",
+   "F04-01",
+   "B15-08",
+   "N27-01",
+   "B08-09",
+   "B07-07",
+   "B16-04",
+   "W21-02",
+   "T02-03",
+   "W08-01"
+  ],
+  "nachweis_neu": "Die Pegel aller Fehler- und Meldeleitungen am ESP32 sind mit Toleranzen, Leckströmen und den eingebauten Widerständen gerechnet (100 kΩ und 330 kΩ statt der in den Unterlagen genannten 10 kΩ); bis auf eine liegen sie mindestens 0,7 V über der Schaltschwelle. Die Ausnahme ist die Leitung für Fehler des Hauptschalters (IO35): Typisch sind es 2,93 V, im ungünstigsten Fall 2,519 V gegen 2,528 V Schwelle. Ein zu niedriger Pegel dort stoppt die Antriebe schon nach einer einzigen Abtastung; betroffen sind rechnerisch höchstens 0,03 % der Exemplare, angenommen ist ein mit der Temperatur steigender Leckstrom des ESP32. Die Fehlereingänge selbst sind gut geschützt: Schlägt der Motion-Controller U2 mit 42 V durch, fließen höchstens 0,4 mA in den ESP32. An U2 fehlen dagegen die vom Hersteller vorgesehenen Schutzwiderstände, ein Durchschlag kann die 3,3-V-Versorgung deshalb auf rund 5,7 V heben; der ESP32 verträgt 3,6 V. Die Überstrommeldung von U2 steht nur rund 0,26 ms an, die Firmware fragt aber nur alle 10 ms ab; sie verpasst die Ursache deshalb fast immer, abgeschaltet wird trotzdem in Hardware."
+ },
+ {
+  "id": "B12.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Stichlänge J16 bis U13 24 und 43 mm (Grenze 0,3 m), Durchleitung J16-J17 auch bei stromloser PMU.",
+    "richtig": "24 und 43 mm sind die Wege von J16 bis U13. Der Abzweig vom durchgehenden Bus ist 42,5 mm (CAN_H) und 2,7 mm (CAN_L) lang, der Bus zwischen J16 und J17 18,5 und 41,1 mm. Die Grenze von 0,3 m ist mit großem Abstand eingehalten.",
+    "grund": "Begriff berichtigt, an den Leiterbahnen selbst nachgemessen; Ergebnis unverändert.",
+    "fundstelle": "rechnungen/W25_c_wege.txt; rechnungen/W14_can_stich.txt"
+   },
+   {
+    "ueberholt": "Terminierung R243/R244/C244 unbestückt; sie lässt sich von Hand nachbestücken (1206, 0805).",
+    "richtig": "Der Abschluss ist unbestückt und keinem anderen Teil zugeordnet, obwohl COM-002 genau zwei Abschlüsse verlangt; die Handbücher der Antriebe nennen keinen eingebauten. Die Prüfstand-Anleitung behauptet, die PMU schließe den Bus fest ab. Am Prüfstand liegen deshalb nur 120 statt 60 Ω am Bus.",
+    "grund": "Der alte Satz nennt nur die Bestückbarkeit, nicht den offenen Abschluss.",
+    "fundstelle": "B12-02 (M); B01-12 (N); B02X-03 (N, W10); B19-09"
+   },
+   {
+    "ueberholt": "CAN-Masse über R419 100 Ω, Schirm nur über C245 1 nF/1 kV und R245 1 MΩ an LOGIC_GND.",
+    "richtig": "Zwischen J16 Pin 3 und J17 Pin 3 ist die CAN-Masse direkt verbunden (0,2 mm breite Bahn, 23 mΩ); R419 liegt nur zur Logikmasse. Löst sich der Rückleiter eines Arms, fließt dessen Strom über diese Bahn, sie schmilzt bei 10 A nach rund 0,2 s, und keine Schutzstufe erkennt es. Der Schirmkondensator C245 ist mit 1 nF klein: Bei 8 kV Entladung liegen bis 1,04 kV an ihm und an R245 (zulässig 300 V). Die für C245 angegebene Teilenummer gibt es beim Hersteller nicht.",
+    "grund": "Die Beschreibung ließ die direkte Verbindung der beiden Stecker aus.",
+    "fundstelle": "B12X-01 und B13-02 (M); N25-02 und L03-02 (N); B01-02, B03C-01 und B17-06 (M)"
+   },
+   {
+    "ueberholt": "Gleichtaktbereich ±30 V reicht für den Masseversatz.",
+    "richtig": "Im fehlerfreien Betrieb reicht er weit: Der Versatz beträgt höchstens 0,5 V bei 50 A und 1,6 V bei 150 A. Bei 42 V auf einer CAN-Ader oder gelöstem Arm-Rückleiter leitet die Schutzdiode D40 (Durchbruch 25,5 bis 35,5 V) vor U13 und wird zerstört, obwohl U13 selbst ±70 V verträgt.",
+    "grund": "Die Entwarnung gilt nur ohne Fehler im Kabelbaum.",
+    "fundstelle": "ergebnisse/B16.json (B16.5); B12-03 (M), B03B-04 und B16-08 (N)"
+   }
+  ],
+  "eintraege": [
+   "B12-02",
+   "B01-12",
+   "B02X-03",
+   "B19-09",
+   "B12-03",
+   "B03B-04",
+   "B16-08",
+   "B12-07",
+   "B16-07",
+   "B12X-01",
+   "B13-02",
+   "N25-02",
+   "L03-02",
+   "B01-02",
+   "B03C-01",
+   "B17-06",
+   "F07-10",
+   "W08-01",
+   "F07-04",
+   "N43-02",
+   "N36-01",
+   "T05-06",
+   "W09-08",
+   "B03B-06"
+  ],
+  "nachweis_neu": "Pinbelegung, Versorgung und Ruhezustand des CAN-Bausteins U13 sind gegen das Datenblatt geprüft und richtig; der Abzweig vom Bus ist höchstens 43 mm lang, erlaubt sind 0,3 m. Offen ist der Busabschluss: Verlangt sind zwei Abschlusswiderstände, auf der Platine sind sie unbestückt, kein anderes Teil übernimmt sie, und die Prüfstand-Anleitung behauptet das Gegenteil. Die CAN-Masse verbindet J16 und J17 direkt; löst sich der Rückleiter eines Arms, fließt dessen Strom über eine 0,2 mm breite Bahn, die bei 10 A nach rund 0,2 s schmilzt, ohne dass eine Schutzstufe es bemerkt. Gerät eine CAN-Ader an 42 V, zerstört das die Schutzdiode D40, obwohl U13 selbst ±70 V aushält. Sitzt die PMU zwischen Rechner und Armen und reißt die CAN-Leitung hinter J17, bleiben die Antriebe unter Strom, und die Gelenke führen in der Werkseinstellung ihren letzten Befehl weiter aus. Im fehlerfreien Betrieb ist der Masseversatz unkritisch (höchstens 0,5 V bei 50 A, gerechnet für 2 m Armkabel mit 4 mm², gegen ±30 V)."
+ },
+ {
+  "id": "B12.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "VCC = V5V, VIH 2,0 V gegen mindestens 2,57 V vom ESP32, VOH mindestens 4,4 V bei 4,5 V.",
+    "richtig": "VCC = V5V; U14 braucht 2,0 V, der ESP32 liefert mindestens 2,57 V. Zugesichert ist das nur bei 25 °C, die Reserve von 0,57 V ist aber groß genug.",
+    "grund": "Einschränkung aus der Durchsicht der zugesicherten Werte.",
+    "fundstelle": "rechnungen/W07_pruefpunkte.md (B12.4); Espressif ESP32-S3 v2.2 S. 65"
+   },
+   {
+    "ueberholt": "Laststrom des Streifens läuft über LOGIC_5V_N, nicht über LOGIC_GND; Fehler offener Rückleiter: höchstens 13 mA über R248 in U14 (Grenze 25 mA).",
+    "richtig": "Das gilt weiter. Es fehlt der Kurzschluss: J18 Pin 1 hängt ohne Trennstelle an der 5-V-Schiene der Logik. Unter 0,36 bis 0,49 Ω Fehlerwiderstand fällt V5V unter rund 3,2 V, die 3,3 V brechen ein, und der ganze Roboter schaltet hart ab; solange der Schluss besteht, lässt er sich nicht wieder einschalten. Ein schleichender Schluss von 0,7 bis 2 Ω setzt 36 bis 12 W frei, ohne dass etwas abschaltet oder meldet.",
+    "grund": "Mit zwei Einträgen der Stufe M ist der Prüfpunkt nicht mehr „bestanden“.",
+    "fundstelle": "B12X-02 und B09-04 (M, W10); B09X-01 (M, NEU1); rechnungen/W10_zwillinge.txt"
+   },
+   {
+    "ueberholt": "Der einzelne High-Puls von typ. 60 µs an IO18 beim Start ergibt höchstens ein Bit statt 24 Bit je LED und damit kein gültiges Farbwort.",
+    "richtig": "Das gilt weiter. Reißt im Betrieb die Datenleitung, bleibt wahrscheinlich das letzte Bild stehen, auch ein dauernd grünes; weder PMU noch Benutzer können das erkennen.",
+    "grund": "Ergänzung; der Leistentyp ist noch nicht gewählt, deshalb „wahrscheinlich“.",
+    "fundstelle": "F04-03 (N, ZP5); S04-02 (I)"
+   }
+  ],
+  "eintraege": [
+   "B12X-02",
+   "B09-04",
+   "B09X-01",
+   "F04-03",
+   "S04-02",
+   "B16-07"
+  ],
+  "nachweis_neu": "Der Datenausgang für die LED-Leiste (U14, R248 mit 330 Ω, D409) ist gegen die Datenblätter geprüft; Pegel, Serienwiderstand und Schutzdiode passen, und beim Start entsteht kein gültiges Farbwort. Die Versorgung der Leiste hängt aber ohne Trennstelle an derselben 5-V-Schiene wie die Logik. Ein Kurzschluss an J18 mit weniger als rund 0,4 Ω zieht deshalb die 5 V und die 3,3 V mit; der ganze Roboter schaltet hart ab und lässt sich erst nach Beseitigen des Schlusses wieder einschalten. Ein schleichender Schluss von 0,7 bis 2 Ω erzeugt 36 bis 12 W Wärme, ohne dass etwas abschaltet oder meldet. Reißt die Datenleitung, bleibt wahrscheinlich das letzte Bild stehen, auch ein grünes. Gerechnet ist mit dem vorgesehenen 5-V-Wandler DDR-30L-5, der auf 6,6 bis 9 A begrenzt."
+ },
+ {
+  "id": "B12.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "J21.1 muss dabei zwei Verbindungen aufnehmen.",
+    "richtig": "J21.1 wird bis zu dreimal zugleich gebraucht: für den Adapter, die Boot-Brücke und den Neustart. Eine Buchse belegt den 5,84 mm langen Stift schon ganz. Freie Massestifte sind J22.3 (33 mm entfernt) und J23.3 (55 mm).",
+    "grund": "Eine Verbindung war übersehen.",
+    "fundstelle": "W12-05 (I, ZU7); PRUEFSTAND_ANLEITUNG.md Zeilen 28, 39, 64 und 75"
+   },
+   {
+    "ueberholt": "I²C an J23 geprüft.",
+    "richtig": "I²C an J23 führt ohne Trennung, Serienwiderstand und ESD-Schutz auf ESP32 und INA228; auch J21 hat keinen ESD-Schutz. Schon ohne Kabel ist die erlaubte Anstiegszeit von 300 ns ausgeschöpft (typisch 277 bis 311 ns), mit 0,5 m Kabel sind es 470 bis 650 ns. Das Kabel passt außerdem auf die baugleiche Stiftleiste J22 und kann dort die Freigabeschleife ohne Not-Halt schließen.",
+    "grund": "Die Bewertung fehlte.",
+    "fundstelle": "B12-04, B16-05 und B07-09 (N); B12-06 und B20-12 (N); W21-01 (N, ZV6), B08-06 (N)"
+   },
+   {
+    "ueberholt": "Kein ungewollter Reset, solange nur GND, RX und TX angeschlossen sind, wie es PRUEFSTAND_ANLEITUNG.md vorschreibt.",
+    "richtig": "Das gilt weiter für einen Adapter mit 3,3-V-Pegel. Der von Espressif empfohlene Widerstand von 499 Ω in der Sendeleitung sitzt schon im Modul. Ein Schutzwiderstand in EN darf höchstens rund 250 Ω haben, sonst gelingt der Reset über J21 nicht mehr.",
+    "grund": "Berichtigung zweier Angaben aus dem zugehörigen Eintrag.",
+    "fundstelle": "B12-04 (Urteil B12.json, Einwand T08); T08-02"
+   },
+   {
+    "ueberholt": "Der Ablauf des ersten Aufspielens (5 V an J11, Brücke J21.4-1, Reset J21.5-1, esptool ohne automatischen Reset, Brücke entfernen, Reset) passt zur Netzliste und zu den Strapping-Bedingungen; der Hauptpfad bleibt aus, weil AON_3V3 fehlt.",
+    "richtig": "Der Ablauf passt. Die Anleitung sagt aber nicht vorher, dass ohne Akkuspannung ein Hauptschalterfehler (0x0401) und weitere Meldungen erscheinen, und der beschriebene Ersatz für den Ladestromsensor ergibt 1,57 statt 1,65 V, der Nullpunktabgleich wird damit abgelehnt.",
+    "grund": "Ergänzung zur Durchführbarkeit der Prüfschritte.",
+    "fundstelle": "B19-05, B19-06, B12X-03, B01-12 (N); B19-07 (N)"
+   }
+  ],
+  "eintraege": [
+   "B12-04",
+   "B16-05",
+   "B07-09",
+   "B12-06",
+   "B20-12",
+   "W21-01",
+   "B08-06",
+   "B12X-03",
+   "B19-05",
+   "B19-06",
+   "B19-07",
+   "B19-09",
+   "B01-12",
+   "W12-05",
+   "T08-02"
+  ],
+  "nachweis_neu": "Die Trennung des Servicesteckers J21 durch U65 ist für vier Versorgungszustände mit angestecktem 3,3-V-Adapter durchgespielt: Es gibt keine nennenswerte Rückspeisung (höchstens 2 µA) und keinen ungewollten Reset, solange nur Masse, RX und TX angeschlossen sind. Der beschriebene Ablauf zum ersten Aufspielen der Firmware passt zur Netzliste. Er braucht den einzigen Massestift J21.1 aber bis zu dreimal zugleich, eine Buchse belegt ihn schon ganz. J21 und J23 haben keinen Schutz gegen elektrostatische Entladung, und BOOT, EN und I²C führen ungetrennt auf den ESP32. Mit einem 0,5 m langen Kabel an J23 steigt die Anstiegszeit des I²C-Busses auf 470 bis 650 ns, erlaubt sind 300 ns. Die Prüfstand-Anleitung kündigt außerdem Fehlermeldungen nicht an, die ohne Akku immer erscheinen, und ihr Ersatz für den Ladestromsensor liefert 1,57 statt 1,65 V."
+ },
+ {
+  "id": "B12.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "damit 72 bis 74 °C typisch und 101 bis 106 °C ungünstig bei 63 und 70 °C Plattentemperatur (Grenze 125 °C).",
+    "richtig": "Diese Werte gelten für 40 °C Luft. Bei 60 °C Luft und 50 A wären es typisch 86 bis 103 °C und im ungünstigsten Fall (Kurzschluss an J22 und J24 zugleich, 5,25 V) 108 bis 126 °C. So weit kommt es nicht, weil die Firmware die Antriebe bei 60 °C Luft schon ab 22 bis 27 A sperrt und die Platine am Regler dann nur rund 5 bis 6 K wärmer als die Luft ist.",
+    "grund": "Die verbindlichen Randbedingungen reichen bis 60 °C Luft; eigene Überschlagsrechnung mit dem Wärmemodell der Platine.",
+    "fundstelle": "rechnungen/W25_c_kleinpruefung.txt, Abschnitt 2; rechnungen/W23_waerme.txt (U12); rechnungen/W10_waerme_stufen.txt; stand/randbedingungen.json"
+   },
+   {
+    "ueberholt": "Pinbelegung DCY richtig (1 GND, 2 und Fahne OUT, 3 IN).",
+    "richtig": "Die Pinbelegung ist richtig. Pin 1 ist aber der einzige Masseanschluss und hängt an einer 1,7 mm langen, 0,2 mm breiten Bahn und einer einzigen Durchkontaktierung mit 0,3 mm Bohrung. Ist er offen, liegen wahrscheinlich 4,9 V am ESP32 (erlaubt 3,6 V); kein Wächter erkennt die Überspannung.",
+    "grund": "Einzelfehler, der erst in der späteren Fehleruntersuchung betrachtet wurde.",
+    "fundstelle": "F06-02 (N, ZP5)"
+   },
+   {
+    "ueberholt": "Stabil: mindestens 0,5 µF wirksam gefordert, vorhanden rund 15 bis 30 µF Keramik, kein Elko am Ausgang; Eingang 10 µF und 100 nF.",
+    "richtig": "Der Regler ist stabil. Hinter ihm ist die Verteilung schwach: ESP32, Freigabespeicher und Watchdog hängen an einer einzigen Durchkontaktierung mit 0,3 mm Bohrung, zwischen U12 und ESP32 liegen 116 bis 130 mΩ. Am Eingang verträgt U12 höchstens 6 V, die Überspannungsabschaltung des vorgesehenen Wandlers greift erst zwischen 5,75 und 7 V.",
+    "grund": "Ergänzung; mit Einträgen der Stufe N ist der Prüfpunkt nicht mehr „bestanden“.",
+    "fundstelle": "L04-02 (N, ZP5); B09-06 (N); B08-07 (N)"
+   }
+  ],
+  "eintraege": [
+   "F06-02",
+   "L04-02",
+   "B09-06",
+   "B08-07",
+   "B12X-02",
+   "F06-03",
+   "S03-03",
+   "S04-01"
+  ],
+  "nachweis_neu": "Strombedarf, Verlust und Kühlung des 3,3-V-Reglers U12 sind gerechnet und reichen: rund 100 mA typisch und höchstens 280 mA gegen mindestens 1,1 A Grenze, 0,2 W typisch und 0,57 W ungünstig, bei 40 °C Luft höchstens 106 °C gegen erlaubte 125 °C. Das gilt nur bei ausgeschaltetem Funk, wie entschieden. Ein einzelner Fehler hebt die Spannung aber unbemerkt an: Ist der einzige Masseanschluss des Reglers offen, liegen wahrscheinlich 4,9 V am ESP32, der höchstens 3,6 V verträgt. Dieser Anschluss hängt an einer 0,2 mm breiten Bahn und einer einzigen Durchkontaktierung. Auch ESP32, Freigabespeicher und Watchdog werden über eine einzige 0,3-mm-Durchkontaktierung versorgt. Am Eingang verträgt der Regler höchstens 6 V, der vorgesehene 5-V-Wandler schaltet bei Überspannung aber erst zwischen 5,75 und 7 V ab."
+ },
+ {
+  "id": "B12.7",
+  "stand": "unverändert gültig",
+  "ergebnis": "bestanden",
+  "aenderungen": [],
+  "eintraege": [],
+  "nachweis_neu": "Die Sperrfläche unter der Antenne des ESP32-Moduls (48 × 21 mm) ist auf allen vier Lagen frei von Kupfer, Bahnen, Durchkontaktierungen und Bauteilen; mehrere unabhängige Auswertungen der Platinendatei stimmen überein. Die Antenne liegt rund 15 mm innerhalb des Platinenrands, und das Basismaterial darunter ist nicht ausgeschnitten; Espressif rät davon ab. Solange der Funk ausgeschaltet bleibt, wie entschieden, hat das keine Folge. Für einen späteren Funkbetrieb wäre die Lage ungünstig."
+ },
+ {
+  "id": "B13.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Platine: NT1-NT8 je 20 x 10 mm auf F.Cu mit neun Bohrungen je Seite,",
+    "richtig": "NT1 bis NT8 haben nur auf F.Cu eine gezeichnete Brücke von 20 × 10 mm. Auf In1, In2 und B.Cu stoßen die 10 × 10 mm großen Flächen beider Netze genau aneinander (Abstand 0, Überlappung 0); leiten sie dort mit, sind die Rückleiter 2 bis 16 % niederohmiger. Elektrisch schadet das nicht, die Fertigerangaben müssen die gewollten Verbindungen aber nennen.",
+    "grund": "Die drei anderen Lagen fehlten.",
+    "fundstelle": "gegenpruefung/B13.json (stichproben, B13.1); B17-14 (I); rechnungen/B17_netzbruecken.txt"
+   },
+   {
+    "ueberholt": "Kein Laststrom über LOGIC_GND, TOP-006 insoweit erfüllt.",
+    "richtig": "Auf der Platine selbst ist TOP-006 erfüllt, nach dem Einbau nur mit passendem Schraubmaterial. Eine Metallschraube mit 7-mm-Scheiben oder einem metallischen Abstandshalter an H9 verbindet CHOP_DRAIN auf der Oberseite mit LOGIC_GND auf der Unterseite, sobald der Lötstopplack durchgedrückt ist: Dann fließen 10,2 A über Logikmasse und NT9, und in der Bremsbank entstehen 430 W. Über H8 (BATT_N) und einen leitenden Träger sind es bei 50 A 0,4 bis 2,2 A.",
+    "grund": "Die Befestigungslöcher waren nicht betrachtet. Zahlen nach der Nachrechnung von W10; die früher genannten 5 A gibt es nur bei 150 A.",
+    "fundstelle": "B13X-01 (M, W10), B18-01 und B15-02 (M); rechnungen/W10_loecher.txt, W10_masse_netz_05mm.txt"
+   },
+   {
+    "ueberholt": "Offen ist die direkte Verbindung der CAN-Massen beider Stecker (Befund).",
+    "richtig": "CAN_GND verbindet J16 Pin 3 und J17 Pin 3 direkt (23 mΩ). Bei ungleicher Last fließen dort schon 0,3 bis 0,9 A Ausgleichsstrom (Kontakt für 1,0 A), bei gelöstem Arm-Rückleiter der ganze Armstrom; bei 10 A schmilzt die Bahn nach rund 0,2 s. Außerdem ist nicht festgelegt, ob das Gestell des Roboters schwimmt oder an einer Stelle mit Minus verbunden ist.",
+    "grund": "Zahlen und Folge ergänzt; die Klärung zu den Antrieben ist beantwortet (kein Anschluss für eine CAN-Masse).",
+    "fundstelle": "B13-02 (M) mit Einwand W10; B12X-01 (M); F07-10 (N, ZP6)"
+   }
+  ],
+  "eintraege": [
+   "B13-02",
+   "B12X-01",
+   "B13X-01",
+   "B18-01",
+   "B15-02",
+   "F07-10",
+   "W17-01",
+   "B17-14"
+  ],
+  "nachweis_neu": "Alle Verbindungen zwischen den Massen sind in der Netzliste und auf der Platine nachverfolgt: Die Logikmasse hängt nur über NT9 am Akku-Minus, die Masse der Chopper-Steuerung nur über NT10 am Rückleiter des Choppers. Über die Logikmasse fließen auf der Platine nur 26 bis 265 mA Versorgungsstrom, die Forderung „kein Laststrom über die Logikmasse“ ist dort erfüllt. Nach dem Einbau gilt das nur mit passendem Schraubmaterial: Drückt eine Metallschraube mit 7-mm-Scheiben an H9 den Lötstopplack durch, verbindet sie den Chopper-Ausgang mit der Logikmasse, und es fließen dauernd 10,2 A darüber (430 W in der Bremsbank). An H8 liegt unter einer solchen Scheibe Akku-Minus; über einen leitenden Träger fließen dann bei 50 A 0,4 bis 2,2 A durch die Logikmasse. Die CAN-Masse verbindet beide Armstecker direkt; löst sich der Rückleiter eines Arms, fließt dessen Strom über eine nur 0,2 mm breite Bahn. Ob das Robotergestell mit Minus verbunden ist, legt keine Unterlage fest."
+ },
+ {
+  "id": "B13.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "INP von U2 liest dann höchstens 0,50 V (sicher low bis 0,80 V), EN von U1 höchstens 0,23 V (sicher aus unter 0,41 V), offene Drain-Leitungen liegen bei -0,43 V gegen LOGIC_GND (zulässig bis -0,5 V): keine Leitung liest falsch 'ein', Abschalten bleibt möglich.",
+    "richtig": "Mit dem ungünstigsten Versatz (0,47 V bei −40 °C) sind es an INP höchstens 0,57 V gegen 0,80 V, an EN 0,29 V gegen 0,41 V und an den offenen Drain-Leitungen −0,47 V gegen −0,5 V. Keine Leitung liest falsch „ein“, das Abschalten bleibt möglich. Der Fehler bleibt aber unbemerkt, und die Anzeige des Motion-Stroms liegt 17 bis 45 A zu niedrig.",
+    "grund": "Ungünstigster Versatz aus der Gegenprüfung; die falsche Stromanzeige fehlte.",
+    "fundstelle": "gegenpruefung/B13.json (stichproben, B13.2); B13-03 (N)"
+   },
+   {
+    "ueberholt": "NT10 offen: D411-D414 wirken nicht, Q40 geht dauerhaft in Leitung (Befund).",
+    "richtig": "NT10 offen: Q40 beginnt nach rund 0,25 ms zu leiten, seine Gate-Spannung überschreitet nach 1,9 ms den Grenzwert von 20 V und läuft bis auf die Busspannung (42 V). In der Bremsbank fließen 10,2 A (430 W), bis die Firmware nach spätestens 10,3 s stoppt (4,4 kJ), mit dem höchsten erlaubten Einstellwert nach 30,3 s (13 kJ), bei hängender Firmware durch den Watchdog nach 1,84 s (0,8 kJ). Fehlt NT10 schon vor der ersten Freigabe, endet jeder Versuch nach 0,35 s (150 J).",
+    "grund": "Der erste Prüfer rechnete C300 mit 1 µF; bei 42 V sind es 0,52 µF.",
+    "fundstelle": "B13-01 (M) mit Urteil B13.json; rechnungen/B02X_nt10_offen.txt"
+   },
+   {
+    "ueberholt": "Grenze der Schottky-Paare: Sie tragen den Logikstrom, nicht aber einen Fehlerstrom von Akku-Plus auf LOGIC_GND (Befund B13-06).",
+    "richtig": "Bei einem Schluss von Akku-Plus auf LOGIC_GND schmilzt NT9 bei 420 A nach 18 ms, bei 700 A nach 4 ms und bei 1000 A nach 2 ms. Die 60-A-Sicherung öffnet typisch erst nach 39, 14 und 7 ms (MIDI) oder 92, 33 und 16 ms (BF1). Um 300 A und darunter ist die Reihenfolge offen.",
+    "grund": "Zeiten aus dem gekoppelten Strom-Wärme-Modell der Gegenprüfung statt der ersten Abschätzung.",
+    "fundstelle": "B13-06 (N) mit Urteil; rechnungen/B02X_nt9_schmelzen.txt"
+   }
+  ],
+  "eintraege": [
+   "B13-01",
+   "B13-03",
+   "B13-06",
+   "B13X-02",
+   "F03-01"
+  ],
+  "nachweis_neu": "Jede Masseverbindung ist einzeln als unterbrochen angenommen und die Folge gerechnet. Reißt NT9, bleibt die Schutzschaltung wirksam: Die Dioden D411 bis D414 begrenzen den Versatz auf höchstens 0,47 V, und keine Freigabe liest fälschlich „ein“. Der Fehler bleibt aber unbemerkt, und die Anzeige des Motion-Stroms liegt dann 17 bis 45 A zu niedrig. Reißt NT10, schaltet der Chopper-Transistor Q40 nach rund 0,25 ms dauerhaft ein, und seine Gate-Spannung läuft über den Grenzwert von 20 V bis auf 42 V. In der Bremsbank entstehen dann 430 W, bis die Firmware nach spätestens 10,3 s stoppt; mit dem höchsten erlaubten Einstellwert sind es 30,3 s. Bei einem Schluss von Akku-Plus auf die Logikmasse schmilzt NT9 oberhalb von etwa 420 A vor der Akkusicherung (18 ms gegen typisch 39 bis 92 ms)."
+ },
+ {
+  "id": "B13.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Unzutreffend ist nur die Schätzung des Entwurfs für Q11 (Befund).",
+    "richtig": "An der Temperaturdiode Q11 sind es gegen den Massepin von U2 2,2 bis 3,7 mV bei 50 A und 8,3 bis 11,2 mV bei 150 A statt der 1 bis 2 mV des Entwurfs. Ein Stromsprung um 100 A zwischen zwei Messphasen täuscht 26 bis 31 K vor (bei warmem Kupfer bis 39 K); bis zur Abschaltung bleiben 51 K Abstand.",
+    "grund": "Zahlen der Gegenprüfung mit feinerem Raster; der erste Prüfer nannte 2,7 bis 4,1 mV.",
+    "fundstelle": "B13-05 (I) mit Urteil; rechnungen/B02X_q11.txt"
+   },
+   {
+    "ueberholt": "Haupt-Unterspannung +0,16 V / +0,49 V höher,",
+    "richtig": "Die Unterspannungsabschaltung des Hauptschalters liegt um 0,16 bis 0,17 V (50 A) und 0,49 bis 0,54 V (150 A) höher.",
+    "grund": "Zwei unabhängige Widerstandsmodelle; alle übrigen Potenziale stimmen auf 1,5 mV überein.",
+    "fundstelle": "gegenpruefung/B13.json (stichproben, B13.3); rechnungen/B11X_massepotential.txt"
+   },
+   {
+    "ueberholt": "1000 A Kurzschluss: U2 +190 mV, U1 -82 mV, keine Schaltschwelle (0,41 V und 0,80 V) erreicht, D411-D414 leiten nicht (5 mV).",
+    "richtig": "Das gilt für den ohmschen Anteil. Der induktive Anteil beim Kurzschluss ist nicht gerechnet; er hebt die Masse von U2 gegen LOGIC_GND an und wirkt an INP zur sicheren Seite. Die Masse des Stützkondensators C8 erreicht U2 erst nach 31 bis 34 mm und vier Durchkontaktierungen.",
+    "grund": "Einschränkung aus der Stichprobe und aus der späteren Layoutprüfung.",
+    "fundstelle": "gegenpruefung/B13.json (stichproben, B13.3); L02-02 (N, ZP2)"
+   }
+  ],
+  "eintraege": [
+   "B13-05",
+   "L02-02",
+   "B11-03"
+  ],
+  "nachweis_neu": "Die Potenziale aller Massepunkte sind mit zwei unabhängigen Widerstandsmodellen der Platine für 50 A und 150 A bei 20 °C gerechnet. Gegen die Logikmasse liegt der Controller des Hauptschalters U1 bei −3,9 und −12 mV und der des Motion-Schalters U2 bei +9 und +28 mV; Strommesser und ESP32 liegen darauf (Unterschied unter 1 mV). Eine Schaltschwelle erreicht der Versatz auch bei 1000 A Kurzschlussstrom nicht: Er beträgt höchstens 0,19 V, die niedrigste Schwelle liegt bei 0,41 V. Bei 50 A steigt die Anzeige des Motion-Stroms dadurch um 0,9 A, und die Unterspannungsabschaltung des Hauptschalters liegt 0,16 V höher. An der Temperaturdiode Q11 sind es 2,2 bis 3,7 mV statt der 1 bis 2 mV des Entwurfs; ein Stromsprung um 100 A täuscht dort 26 bis 31 K vor, bis zur Abschaltung bleiben aber 51 K. Gerechnet ist nur der ohmsche Anteil, der induktive Anteil bei schnellen Stromänderungen nicht."
+ },
+ {
+  "id": "B13.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Chopper: Q40 -> CHOPPER_N (B.Cu) -> NT7, 64 mV und 0,71 W bei 11,2 A.",
+    "richtig": "Der gesamte Chopper-Strom läuft auf B.Cu durch einen 1,37 bis 1,45 mm breiten und 3,9 mm langen Hals der Fläche CHOPPER_N bei (240,3 | 167). Bei 10,5 bis 11,2 A sind das 107 bis 116 A/mm², wegen der Kürze aber nur 1 bis 4 K Erwärmung. Die Breiten- und Engstellenregeln erfassen CHOPPER_N, CHOP_DRAIN, DRIVE_N, LIFT_N und die 5-V-Netze nicht.",
+    "grund": "Der Hals stand im Befund, nicht im Nachweistext.",
+    "fundstelle": "B13-04 (N), B14-05 (N) mit Urteilen; rechnungen/W22_waerme2.txt"
+   },
+   {
+    "ueberholt": "Jeder Pfad mündet einzeln in BATT_N, keiner führt über LOGIC_GND.",
+    "richtig": "Das gilt für alle Abgänge. Nicht tragfähig ist dagegen der Rückleiter der Schutzdiode D2 am Systembus: Ihre Masse endet auf einer 82 mm² großen Insel auf In2 und führt nur über eine 33 mm lange, 0,2 mm breite Bahn auf In1 weiter (82 mΩ). Beim Abschalten hoher Ströme klemmt D2 deshalb schlechter als vorgesehen.",
+    "grund": "Rückleiter der Schutzdioden waren nicht betrachtet; mehrfach unabhängig aus Platinendatei und Gerberdaten bestätigt.",
+    "fundstelle": "L01-01 (H, ZP1); rechnungen/L01_inseln.txt, ZP1_d2_masse.py, ZV1_d2masse.txt; W17-01 (N)"
+   },
+   {
+    "ueberholt": "Gegenprobe Verlust BATT_N bei 2 x 25 A: 1,62 W eigenes Modell, 1,625 W zentraler Lauf",
+    "richtig": "Der Verlust in BATT_N beträgt bei 2 × 25 A 1,54 bis 1,70 W (fünf Rechnungen).",
+    "grund": "Weitere Rechnungen; ohne Folge.",
+    "fundstelle": "gegenpruefung/B13.json (stichproben, B13.4); zusatz/W22.json (L01.03); laeufe/stromverteilung.log"
+   }
+  ],
+  "eintraege": [
+   "B13-04",
+   "B14-05",
+   "L01-01",
+   "T01-02",
+   "B10-05",
+   "L04-04",
+   "W10-02",
+   "W17-01"
+  ],
+  "nachweis_neu": "Die Rückleiter aller Abgänge sind auf der Platine nachverfolgt und mit zwei unabhängigen Modellen gerechnet: Bis zum Akku-Minus sind es 1,3 bis 6,5 mΩ, die Modelle weichen höchstens 4 % ab. Rechner, 5-V-Wandler, Lift, Fahrantrieb und Chopper münden einzeln in das Akku-Minus, keiner führt über die Logikmasse. Der gesamte Chopper-Strom läuft aber durch einen nur 1,4 mm breiten Hals seiner Rückleiterfläche; weil er kurz ist, wird er bei 11 A nur 1 bis 4 K wärmer. Die Breitenregeln der Platine gelten für diese Nebennetze nicht, der Hals fiel deshalb in keiner Prüfung des Entwurfs auf. Die Schutzdiode D2 am Systembus hat keinen brauchbaren Rückleiter, denn ihre Masse führt nur über eine 33 mm lange und 0,2 mm breite Bahn mit 82 mΩ. Gerechnet ist mit 25 A je Arm, den Planströmen der Abgänge und 20 °C Kupfertemperatur."
+ },
+ {
+  "id": "B13.5",
+  "stand": "unverändert gültig",
+  "ergebnis": "bestanden",
+  "aenderungen": [],
+  "eintraege": [
+   "B10X-04",
+   "B13X-01"
+  ],
+  "nachweis_neu": "Die Logikmasse liegt als Fläche auf In1 und auf der Unterseite; geteilt wird sie nur durch die 5-V-Zuleitungen, die Masse der Chopper-Steuerung und den 5-V-Rückleiter der LED-Leiste. Leistungsstrom wird nicht durch diese Engen gezwungen, weil NT9 die einzige Verbindung zum Akku-Minus ist. Von den Bausteinen bis NT9 sind es in zwei unabhängigen Rechnungen 1,2 bis 9,2 mΩ; mit angenommenen 120 mA für den ESP32 und 110 mA für den CAN-Baustein ergibt das weniger als 1 mV Versatz. Das Ergebnis gilt, solange kein metallisches Schraubmaterial an den Befestigungslöchern eine zweite Verbindung zur Logikmasse herstellt; dieser Fall ist bei den Verbindungsstellen der Massen als Befund geführt."
+ },
+ {
+  "id": "B14.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Hauptpfad 50 A, engste Stelle | Breite × Lagen | mm² | A/mm² | IPC-2152-Näherung: BATT_FUSED_P 22,1 mm × F+B | 3,09 | 16 | 37 K (engster Abschnitt des Hauptpfads);",
+    "richtig": "Die Querschnitte und Stromdichten gelten weiter. Die Spalte nach IPC-2152 ist für den Hauptpfad aber kein Nachweis: Die Kurven enden bei 700 mil² (0,45 mm²), der Hauptpfad hat 2,9 bis 12 mm² (4 500 bis 18 500 mil²), und auch die Rückleiter der Arme liegen mit 1,5 und 1,7 mm² darüber. Den Nachweis trägt das Wärmemodell der ganzen Platine. An den Lötflächen der Messwiderstände sind örtlich nur 0,55 bis 0,61 mm² wirksam; das Kupfer schmilzt dort ab 25 kA²s, bis zur Abschaltung fließen höchstens 13 bis 16 kA²s.",
+    "grund": "Gültigkeitsbereich der Norm überschritten; Kurzschlussfall ergänzt. Die im Prüfkonzept verlangte Tabelle (Abschnitt, Strom, engste Stelle, Bewertung) liegt mit 26 Abschnitten zusammengeführt vor.",
+    "fundstelle": "rechnungen/W25_c_b14_tabelle.csv; zusatz/W16.json (bekannte_widersprochen zu B14.1); zusatz/W22.json (T01.04); rechnungen/B14_schnitte.txt; rechnungen/W25_c_kleinpruefung.txt, Abschnitt 3"
+   },
+   {
+    "ueberholt": "Kupferverlust 4,58 W, Entwurf 4,69 W; je Abschnitt 0–7 % Unterschied. Hauptpfad ausreichend.",
+    "richtig": "Der Kupferverlust beträgt bei 50 A und 20 °C 4,3 bis 4,7 W (mehrere unabhängige Rechnungen, Entwurf 4,69 W). Der Hauptpfad reicht, wenn die 70 und 35 µm als fertige Mindestdicke geliefert werden. Der Bestelltext ist dazu widersprüchlich; mit den Mindestdicken der Norm IPC-6012 (47,9 und 24,9 µm) wären es 6,7 W und an RSH1 und RSH2 14 bis 16 K mehr.",
+    "grund": "Voraussetzung ergänzt, die nirgends zugesichert ist.",
+    "fundstelle": "B17-05 (M) mit Urteil; laeufe/stromverteilung.log; rechnungen/B14X_waerme.txt; W17 (4,36 W)"
+   },
+   {
+    "ueberholt": "Kleine Abgänge: Randschiene 3 mm × F+B (B14-04); Zweignetze ohne Regelprüfung (B14-05).",
+    "richtig": "Die Randschiene MOTION_BUS_P für J7, J8 und J12 ist nur 3 mm auf zwei Lagen breit. Bei 26 A (Fahrantrieb 8 A, Lift-Wandler mit voller Leistung) wird sie bei 40 °C Luft und 5 W/(m²·K) je Seite 105 bis 108 °C warm (bei 40 bis 60 °C Luft und 12 bis 3 W/(m²·K) 74 bis 175 °C) und ist damit die heißeste Stelle, rund 100 mm von den Fühlern entfernt. Mit den wirklichen Lasten (J7 höchstens 8,4 A, J8 höchstens 2,2 A) ist sie unkritisch. Die Engstellenregel in KiCad ist nicht wiederholbar: Je nach Reihenfolge der Elemente meldet sie an R33 und C6 nichts oder einen Fehler.",
+    "grund": "Zahlen und Bedingung ergänzt.",
+    "fundstelle": "B14-04 (M) mit Urteil; rechnungen/W06_waerme_befunde.txt; zusatz/W04.json; B14-05 (N); W15-04 (I)"
+   }
+  ],
+  "eintraege": [
+   "B14-04",
+   "B14-05",
+   "T01-03",
+   "W15-04",
+   "L01-01",
+   "B13-04",
+   "B17-05",
+   "T06-05"
+  ],
+  "nachweis_neu": "Die Querschnitte aller Leistungsabschnitte und Rückleiter sind mit eigenen Programmen aus der Platinendatei bestimmt; die drei Rechenskripte des Entwurfs liefern bei Wiederholung genau die abgelegten Werte. Im Hauptpfad ist die Strecke von J1 zum Messwiderstand RSH1 am engsten (20 bis 22 mm auf zwei Lagen, 3 mm², 16 bis 17 A/mm² bei 50 A), alle übrigen Abschnitte haben 4,8 bis 12 mm² und die Rückleiter der Arme 1,5 und 1,7 mm² bei 25 A. Das reicht nach dem Wärmemodell der ganzen Platine; die Kurven der Norm IPC-2152 enden weit unterhalb dieser Querschnitte und taugen dafür nicht als Nachweis. Zu knapp ist die 3 mm breite Randschiene des Motion-Busses für J7, J8 und J12: Bei 26 A wird sie eingebaut 105 bis 108 °C warm und damit zur heißesten Stelle, weit entfernt von den Temperaturfühlern. Breitenregeln gibt es nur für zehn Hauptnetze; die Nebenabgänge sind einzeln nachgemessen und reichen für ihre Planströme. Alle Werte setzen fertige Kupferdicken von 70 µm außen und 35 µm innen voraus, die der Bestelltext nicht eindeutig verlangt."
+ },
+ {
+  "id": "B14.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Hülse 0,4 mm mit 25 µm = 0,033 mm²: 3,1 A sind 93 A/mm²; Übertemperatur in der Hülsenmitte J²ρL²/(8k) unter 0,2 K bei 50 A und unter 1,5 K bei 150 A.",
+    "richtig": "Das gilt für 25 µm Hülsenkupfer, das keine Fertigungsunterlage zusichert; die Fertiger rechnen mit 18 bis 20 µm. Auch mit 18 µm bleibt die Erwärmung in der Hülse bei 50 A unter 0,5 K.",
+    "grund": "Annahme offengelegt.",
+    "fundstelle": "rechnungen/W07_pruefpunkte.md (B14.2); T06-05 (N)"
+   },
+   {
+    "ueberholt": "In den FET-Fahnen selbst sitzen keine Vias; die Wärme läuft über F.Cu, das Prepreg und die Viafelder daneben und ist so gerechnet.",
+    "richtig": "Das ist an der Platinendatei bestätigt. Für den Fehlerfall reichen die Durchkontaktierungen an den Schutzdioden aber nicht: Schlägt D1 vor dem Hauptschalter durch, schmelzen ihre vier Durchkontaktierungen ab rund 450 bis 500 A vor der 60-A-Sicherung; trennt das BMS vorher, tritt der Fall nicht ein. Die vier Durchkontaktierungen von D2 enden in einer 82 mm² großen Insel, die nur eine 0,2 mm breite Bahn mit Masse verbindet. Unter den Kühlflächen von U3 und U4 sitzt je eine einzige Durchkontaktierung (60 bis 83 statt 31 K/W).",
+    "grund": "Geprüft waren nur die Betriebsströme. Mit Einträgen der Stufen M und N zu Durchkontaktierungen ist der Prüfpunkt nicht mehr „bestanden“.",
+    "fundstelle": "B14X-01 (M, NEU1; Sicherheit nach W02 Verdacht) mit Einwänden L01, W02, W10; L01-01 (H, ZP1); B03A-03 und B09-08 (N); rechnungen/W25_c_kleinpruefung.txt, Abschnitt 1"
+   }
+  ],
+  "eintraege": [
+   "B14X-01",
+   "L01-01",
+   "B03A-03",
+   "B09-08",
+   "T01-02",
+   "T01-03",
+   "T06-05",
+   "B17X-04"
+  ],
+  "nachweis_neu": "Anzahl und Stromverteilung der Durchkontaktierungen sind mit einem eigenen Feldmodell gerechnet: Bei 50 A trägt keine mehr als 3,1 A, und ihre Erwärmung bleibt unter 0,5 K, selbst wenn die Hülse statt der angenommenen 25 µm nur 18 µm Kupfer hat. Für den Fehlerfall reichen sie an den Schutzdioden nicht. Schlägt D1 vor dem Hauptschalter durch, schmelzen ihre vier Durchkontaktierungen ab rund 450 bis 500 A vor der Akkusicherung; das geschieht nur, wenn das BMS des Akkus nicht vorher trennt, und gilt deshalb als Verdacht. Die vier Durchkontaktierungen von D2 am Systembus enden in einer 82 mm² großen Kupferinsel, die nur eine 0,2 mm breite Bahn mit Masse verbindet. Unter den Kühlflächen von U3 und U4 sitzt nur je eine Durchkontaktierung; der Wärmewiderstand beträgt dort 60 bis 83 statt 31 K/W, im ungünstigsten Dauerbetrieb bleiben die Bausteine bei 40 °C Luft trotzdem unter 115 °C (empfohlen höchstens 125 °C)."
+ },
+ {
+  "id": "B14.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Höchste Temperatur bei 50 A und 40 °C, günstig/Nennfall/ungünstig: 76 / 100 / 112 °C, bei 55 °C Innenluft 120 °C.",
+    "richtig": "Über den verbindlichen Bereich der Einbaubedingungen beträgt die höchste Temperatur bei 50 A 71 °C (25 °C Luft, 7 W/(m²·K) je Seite), 75, 89 und 112 °C (40 °C Luft, 12, 7 und 4 W/(m²·K)) sowie 112 und 138 °C (60 °C Luft, 7 und 4 W/(m²·K)). Der Vergleichsfall des Entwurfs (40 °C, 5 W/(m²·K)) ergibt in fünf unabhängigen Modellen 91 bis 101 °C.",
+    "grund": "Seit den verbindlichen Randbedingungen gelten 25 bis 60 °C Luft und 4 bis 12 W/(m²·K) je Seite.",
+    "fundstelle": "stand/randbedingungen.json; rechnungen/W10_waerme_stufen.txt; B14_waerme_stationaer.txt; B14X_waerme.txt; W06_waerme.txt; W23_waerme.txt"
+   },
+   {
+    "ueberholt": "Tg 125–135 °C bei 50 A nicht überschritten.",
+    "richtig": "Bei 40 °C Luft wird die Glasübergangstemperatur (125 bis 135 °C) in keiner Einbaulage erreicht. Bei 60 °C Luft und engem Einbau wären es 138 °C; dort sperrt die Firmware die Antriebe aber schon ab 22 A. Zwischen rund 57 und 64 A schützt bei engem Einbau (unter rund 6 W/(m²·K)) oder warmer Luft (ab 50 °C) nur die Firmware: Bei 64 A hat der heißeste MOSFET 148 bis 162 °C, die Diode Q11 aber erst 123 bis 129 °C, und U2 schaltet erst bei 140 bis 160 °C ab.",
+    "grund": "Die Entwarnung galt nur bis 55 °C Luft und nur bis 50 A.",
+    "fundstelle": "B14-03 und B05-03 (M) mit Einwänden W06; rechnungen/W06_waerme_befunde.txt; rechnungen/W10_waerme_stufen.txt"
+   },
+   {
+    "ueberholt": "RSH1 im Nennfall: Klemme 98–100 °C, zulässig 7,0 W, Last 1,25 W, Element höchstens 113 °C (Grenze 170 °C).",
+    "richtig": "An RSH1 sind es im selben Fall 84 bis 100 °C; die 110 °C des Entwurfs sind ein Rasterfehler. Die zulässige Leistung von 7,0 W liegt weit über den 1,25 W. Eine schlechte Lötstelle an RSH1 mit 1 mΩ würde dagegen bei 50 A 160 bis 176 °C heiß, ohne dass U1 oder der INA228 sie bemerken; eingebaut begrenzt der Temperaturstopp sie auf rund 110 °C, im offenen Laboraufbau nicht (121 °C).",
+    "grund": "Unabhängige Modelle; Fehlerfall ergänzt.",
+    "fundstelle": "B14-06 (I); F01-05 (N, ZP1)"
+   },
+   {
+    "ueberholt": "Nicht enthalten sind im Entwurf Klemmen- und Kabelwärme, Abgänge und Ströme über 50 A.",
+    "richtig": "Zusätzlich fehlt eine Vorgabe für die Wärmeabfuhr des Gehäuses: In einem geschlossenen Gehäuse liegt die Luft an der Platine beim zügigen Arbeiten bei 34 bis 57 °C (25 °C Raum) oder 44 bis 67 °C (35 °C Raum). Der Temperaturstopp bei 70 °C begrenzt den Dauerstrom typisch auf rund 46 A, je nach Einbau auf 20 bis 61 A; mit den wirklichen Lasten (im Mittel höchstens 19 A) trifft das nur dauernd voll ausgelastete Arme in warmer Luft.",
+    "grund": "Zahlen aus den späteren Prüfungen.",
+    "fundstelle": "W06-01 (N, ZV3); B14-02 (M) mit Einwänden W04, W06 und W10"
+   }
+  ],
+  "eintraege": [
+   "B14-02",
+   "B14-03",
+   "B05-03",
+   "B14-06",
+   "F01-05",
+   "W06-01",
+   "B06X-05",
+   "B11-10",
+   "B17-05",
+   "B17X-04"
+  ],
+  "nachweis_neu": "Die Wärmerechnung des Entwurfs ist wiederholt und mit mehreren eigenen Modellen der ganzen Platine verglichen. Bei 50 A, 40 °C Luft und 5 W/(m²·K) Wärmeabgabe je Seite ist die wärmste Stelle 91 bis 101 °C warm; die 110 °C des Entwurfs am Messwiderstand RSH1 sind ein Rasterfehler. Über den angenommenen Einbaubereich (25 bis 60 °C Luft, 4 bis 12 W/(m²·K)) sind es 71 bis 138 °C; die Glasübergangstemperatur des Basismaterials (125 bis 135 °C) wird also nur bei sehr warmer Luft und engem Einbau erreicht, und dort sperrt die Firmware die Antriebe schon ab 22 A. Dieser Stopp bei 70 °C begrenzt den Dauerstrom typisch auf rund 46 A, je nach Einbau auf 20 bis 61 A; im Betrieb fließen nach eigener Rechnung im Mittel höchstens 19 A. Zwischen etwa 57 und 64 A schützt bei engem Einbau oder ab 50 °C Luft nur die Firmware die Platine: Bei 64 A hat der heißeste MOSFET 148 bis 162 °C, die Temperaturdiode Q11 aber erst 123 bis 129 °C, und abgeschaltet wird erst bei 140 bis 160 °C an Q11. Eine Vorgabe für die Wärmeabfuhr des Gehäuses fehlt; gerechnet sind 34 bis 57 °C Luft an der Platine bei 25 °C Raumtemperatur."
+ },
+ {
+  "id": "B14.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Temperatur bei 50 A, 40 °C: J1 86 °C, mit angenommenen 0,1 mOhm Klemmenwiderstand und Kabelwärme 89 °C (Entwurf 88 °C), J2 63–69 °C, J3–J6 63–75 °C; ein Arm mit 50 A: J3 91 °C, J4 89 °C.",
+    "richtig": "Bei 50 A, 40 °C Luft und 5 W/(m²·K) je Seite wird J1 82 bis 89 °C warm. Über 7 bis 4 W/(m²·K) sind es 78 bis 98 °C bei 40 °C Luft und 98 bis 118 °C bei 60 °C Luft; die Klemme ist bis 150 °C zugelassen. J2 60 bis 69 °C, J3 bis J6 63 bis 75 °C, bei 50 A in einem Arm J3 91 und J4 89 °C.",
+    "grund": "Auf die verbindlichen Randbedingungen erweitert.",
+    "fundstelle": "rechnungen/B14X_waerme.txt; rechnungen/W23_waerme.txt (J1 38, 49 und 58 K über der Luft); Würth 7461103 Rev. 001.005 S. 1"
+   },
+   {
+    "ueberholt": "Klemme und Anbindung reichen; offen ist die Temperaturfestigkeit des Zubehörs.",
+    "richtig": "Thermisch reichen Klemme und Anbindung. Offen sind neben dem Zubehör zwei Punkte: Mit der vorgeschriebenen glatten Scheibe verliert die nur 2 bis 3 mm lange Verschraubung durch Setzen 20 bis 100 % ihrer Vorspannung, der Übergangswiderstand kann dadurch steigen, und an J2 fällt das kaum auf. Und bestellt wird die Oberfläche ENIG, die der Klemmenhersteller für Einpresstechnik zulässt, aber nicht empfiehlt (empfohlen: chemisch Zinn).",
+    "grund": "Spätere Einträge zur Verbindung selbst. Die Spanne 20 bis 100 % folgt der Berichtigung der Gegenprüfung, nicht dem Titel (64 bis 100 %).",
+    "fundstelle": "B14-07 (N); U05-02 (M wahrscheinlich, ZU8); T06-01 (M, ZT7); B18-04 (M)"
+   }
+  ],
+  "eintraege": [
+   "B14-07",
+   "U05-02",
+   "T06-01",
+   "B18-04",
+   "B17-10",
+   "B01-01",
+   "B17-01",
+   "T06-05",
+   "B17X-05",
+   "B01X-04",
+   "B03X-22"
+  ],
+  "nachweis_neu": "Strombelastbarkeit, Anbindung und Erwärmung der Einpressklemmen J1 bis J6 sind gerechnet; der Hersteller lässt 160 A bei 20 °C und bis 150 °C zu. An J1 trägt der am stärksten belastete Stift 16 bis 17 A von 50 A, und die Klemme wird je nach Einbau bei 40 °C Luft 78 bis 98 °C und bei 60 °C Luft 98 bis 118 °C warm; das ist zulässig. Unsicher ist die Schraubverbindung: Mit der vorgeschriebenen glatten Scheibe verliert sie durch Setzen wahrscheinlich 20 bis 100 % ihrer Vorspannung, der Übergangswiderstand kann steigen, und an J2 fiele das kaum auf. Bestellt wird die Oberfläche ENIG, die der Klemmenhersteller für Einpresstechnik zwar zulässt, aber nicht empfiehlt. Kappen, Kabelschuhe und Schrumpfschläuche für diese warmen Stellen sind ohne Temperaturangabe ausgeschrieben. Angenommen sind 0,1 mΩ Klemmenwiderstand und 4 bis 7 W/(m²·K) Wärmeabgabe je Seite."
+ },
+ {
+  "id": "B14.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Stecker MSTB 2,5: 12 A bis etwa 65 °C, dann fallend auf 0 A bei 100 °C; bei 8 A und 10,5 A 16–27 K Eigenerwärmung, zulässig bis etwa 73–84 °C Umgebung; an J8 sind mit dem 20-A-Wandler bis 19 A möglich (158 % des Nennstroms).",
+    "richtig": "Der Stecker trägt 12 A je nach Gegenstecker bis 66 bis 90 °C Umgebung, 10,5 A (Bremsbank) mindestens bis rund 74 °C. Zieht der 20-A-Wandler des Lifts an J8 volle Leistung (19 A), wird der Stecker bei 40 °C Luft 90 bis 122 °C warm, erlaubt sind 100 °C. Mit den wirklichen Lasten fließen an J7 höchstens 8,4 A und an J8 höchstens 2,2 A.",
+    "grund": "Kurven des Herstellers nachgereicht; Lasten aus der eigenen Untersuchung der Antriebe.",
+    "fundstelle": "B14-01 (Urteil B14.json); B10-07 (Urteil); zusatz/W23.json (B10.4.d); zusatz/W04.json"
+   },
+   {
+    "ueberholt": "Leitungen 1,0/1,5/4 mm² sind gegen Ströme unter 50 A nicht geschützt.",
+    "richtig": "Zwischen etwa 13 und 50 A schaltet in einem Abgang keine Stufe ab: Der Motion-Schalter löst ab 57 bis 64 A aus, die Firmware ab 50 A. Eine 1,0-mm²-Leitung erreicht bei 35 A 105 °C nach 23 bis 29 s und 160 °C nach 44 bis 77 s; die Randschiene der Platine erreicht bei 35 A an J8 im Endwert 165 °C.",
+    "grund": "Zahlen ergänzt; Schwere nach der Gegenprüfung M, nicht H.",
+    "fundstelle": "B14-01 (M), B06-09 (M); rechnungen/B14X_abgaenge.txt (Fall F); rechnungen/U07_schwellen.csv (B01)"
+   }
+  ],
+  "eintraege": [
+   "B14-01",
+   "B06-09",
+   "B14-04",
+   "W14-04",
+   "B10-07",
+   "B01-07",
+   "F07-05",
+   "B09X-01"
+  ],
+  "nachweis_neu": "Leiterbahnen, Stecker und Leitungen der Abgänge J7 bis J12 sind für ihre Planströme gerechnet und reichen; der Stecker trägt 12 A je nach Gegenstecker bis 66 bis 90 °C Umgebung. Ein Fehlerstrom zwischen etwa 13 und 50 A in einem Abgang schaltet dagegen keine Stufe ab, denn der Motion-Schalter löst erst ab 57 bis 64 A aus und die Firmware erst ab 50 A. Eine Leitung mit 1,0 mm² erreicht dann bei 35 A nach rund 25 s 105 °C und nach 44 bis 77 s 160 °C. Zieht der vorgesehene 20-A-Wandler des Lifts an J8 seine volle Leistung (19 A), wird der Stecker 90 bis 122 °C warm, erlaubt sind 100 °C. Mit den geplanten Lasten fließen an J7 höchstens 8,4 A und an J8 höchstens 2,2 A, es geht also um Fehlerfälle und nicht um den Betrieb. Die Kennlinie genau der verwendeten Steckerpaarung liegt nicht vor; gerechnet ist mit benachbarten Paarungen und 40 °C Luft."
+ },
+ {
+  "id": "B14.6",
+  "stand": "berichtigt",
+  "ergebnis": "bestanden",
+  "aenderungen": [
+   {
+    "ueberholt": "Die Platine hielte 150 A für 3 s nicht aus: RSH1-Klemme 161–175 °C, F.Cu bis 189 °C, Widerstandselement rechnerisch bis 287 °C (Grenze 170 °C), Q7 Tj 193 °C (Grenze 175 °C).",
+    "richtig": "Die Platine hält 150 A für 3 s aus. Aus dem warmen 50-A-Zustand erreichen nach 3 s die MOSFETs 133 bis 135 °C, nach dem strengsten Kontrollmodell höchstens 160 °C (Grenze 175 °C), und die Klemmen der Messwiderstände 148 bis 164 °C; das Kupfer wird örtlich 151 bis 175 °C warm und liegt dabei rund 2 s über der Glasübergangstemperatur. Das Widerstandselement erreicht rechnerisch 240 bis 250 °C; gedeckt ist das durch die Überlastangabe von Bourns (50 W für 5 s bei höchstens 0,5 % Änderung, Bedarf 11,25 W).",
+    "grund": "Der alte Rechenweg ließ die Wärmekapazität der Bauteile weg. Zwei unabhängige Modelle mit Wärmekapazität stimmen überein; selbst ohne sie ergeben sich an Q7 144 und nicht 193 °C.",
+    "fundstelle": "gegenpruefung/B14.json (stichproben, B14.6); zusatz/W10.json (bekannte_widersprochen); rechnungen/B14X_puls.txt, B14X_puls_fein.txt, W10_puls150.txt"
+   },
+   {
+    "ueberholt": "Bei den ungünstigsten Werten des Entwurfs für den Hauptschalter (97 A für 0,77 s) liegen RSH1 bei höchstens 119 °C und das Element bei höchstens 169 °C;",
+    "richtig": "Der ungünstigste Hauptschalter lässt nicht 97, sondern 102 bis 105 A für 0,76 bis 0,82 s zu; das Element von RSH1 erreicht dabei rechnerisch 171 bis 176 °C. Knapp unter der Kurzschlussschwelle (134 A für 0,75 s) sind es 160 bis 187 °C am Element, 115 bis 126 °C an den Klemmen und höchstens 117 °C an Q7. Über 170 °C sinkt die zulässige Dauerleistung auf null; auch hier trägt nur die Überlastangabe des Herstellers.",
+    "grund": "Überstromschwelle und Zeit streuen weiter, als der Entwurf angibt; der Hersteller sichert sie am Arbeitspunkt nicht zu.",
+    "fundstelle": "rechnungen/W07_pruefpunkte.md und zusatz/W07.json (B14.6); gegenpruefung/B14.json (stichproben); rechnungen/W10_puls150.txt; rechnungen/B14X_puls_ohne.txt; B04-05"
+   },
+   {
+    "ueberholt": "dokumentiert sind 5 × 10 W für 5 s = 250 J bei höchstens 0,5 % Änderung (Bourns CSS4J-4026, Rev. 01/26, Seite 1), MON-002 ist damit erfüllt.",
+    "richtig": "MON-002 (mindestens 34 J dokumentiert) ist formal erfüllt. Die Angabe gilt aber nur bis 70 °C Klemmentemperatur, hier sind es 90 bis 100 °C. Schreibt man die Pulskurven für 1 und 2 mΩ auf 0,5 mΩ und 110 °C fort, bleiben bei 3 s 13,3 W gegen 11,4 W Bedarf, also 17 % Reserve ohne Zusicherung.",
+    "grund": "Einschränkung aus der Durchsicht des ganzen Datenblatts.",
+    "fundstelle": "zusatz/W16.json (bekannte_widersprochen); rechnungen/W16_shunt_impuls.txt"
+   }
+  ],
+  "eintraege": [
+   "B04-05",
+   "B04X-01",
+   "B06X-01",
+   "W04-01"
+  ],
+  "nachweis_neu": "Eine Spitze von 150 A für 3 s ist mit zwei unabhängigen Strom- und Wärmemodellen der ganzen Platine aus dem warmen 50-A-Zustand gerechnet (40 °C Luft, 5 W/(m²·K) je Seite); die Platine hält sie aus. Die MOSFETs erreichen dabei 133 bis 135 °C, nach dem strengsten Kontrollmodell höchstens 160 °C bei erlaubten 175 °C, die Klemmen der Messwiderstände 148 bis 164 °C, und das Basismaterial liegt örtlich rund 2 s lang über seiner Glasübergangstemperatur. Der Messwiderstand nimmt in 3 s höchstens 34 J auf; der Hersteller dokumentiert 250 J in 5 s, die Anforderung von 34 J ist damit erfüllt. Zugesichert ist das nur bis 70 °C an den Klemmen, hier sind es zu Beginn 90 bis 100 °C, und eine Pulskurve für 0,5 mΩ gibt es nicht; rechnerisch bleiben 17 % Reserve. Bei einer Überlast, die der Hauptschalter noch selbst abschaltet (bis 134 A für höchstens rund 0,8 s), erreicht das Widerstandselement rechnerisch 160 bis 187 °C und die MOSFETs höchstens 117 °C. So lange dauern 150 A nur, wenn beide Überstromabschaltungen versagen."
+ },
+ {
+  "id": "B14.7",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "18 Pins mit Wärmefalle (Leistungspins 1,0–1,2 mm, Signalpins 0,5 mm Stegbreite, 0,3–0,4 mm Spalt), zehn massiv.",
+    "richtig": "Zwölf Pins hängen ohne Wärmefalle an breitem Kupfer: zu den zehn bewusst massiven (J7.1, J7.2, J8.1, J12.1, J12.2, J14.2, J18.1, J22.3, C312.1, C313.1) kommen J9.1 und J10.1 an 6 mm breiten Bahnen. Dazu haben 17 kleine SMD-Teile und die Sternpunktdioden D411 bis D414 an je einer Lötfläche keine wirksame Wärmefalle.",
+    "grund": "Zählung der Gegenprüfung; J9.1 und J10.1 fehlten.",
+    "fundstelle": "B14-08 (N) mit Urteil; B17-11 (N) mit Einwand W10; rechnungen/B14X_stege.txt"
+   },
+   {
+    "ueberholt": "Die massiven Pins sind von Hand nur mit Vorwärmen lötbar; die dafür angekündigte Lötvorschrift fehlt.",
+    "richtig": "Das gilt weiter. Am schwersten zu löten ist aber ein Pin mit Wärmefallen, der in keiner Liste steht: C3 Anschluss 2 am Überstrom-Zeitglied des Hauptschalters braucht mit üblicher Spitze kalt mehr als 6 s und mit 100 °C Vorwärmung 3 bis 4 s, danach folgt J20 Anschluss 2 mit 5 s kalt. TDK empfiehlt höchstens 3 s unter 360 °C. Eine kalte Lötstelle an C3 lässt den Hauptschalter ohne Verzögerung auslösen.",
+    "grund": "Eigene dreidimensionale Wärmerechnungen von zwei Prüfern.",
+    "fundstelle": "T06-04 (N, ZT7); rechnungen/ZT7_t0604_loeten_a.txt"
+   },
+   {
+    "ueberholt": "Höchste mittlere Stegbelastung 53 A/mm² an J11.1 (5,6 A, drei Stege auf In1), J8.2 36 A/mm² bei 10 A und 64 A/mm² bei 17,8 A, D63.2 37 A/mm²; bei 0,4 mm Länge sind das höchstens 8 mW je Pin und thermisch bedeutungslos.",
+    "richtig": "Die Stege führen höchstens 64 A/mm² auf 0,4 mm Länge (J8.2 bei 17,8 A); das ist thermisch bedeutungslos.",
+    "grund": "Vereinfacht; der höchste Wert ist der an J8.2, nicht der an J11.1.",
+    "fundstelle": "rechnungen/B14_waermefallen.txt; rechnungen/B14X_stege.txt"
+   }
+  ],
+  "eintraege": [
+   "B14-08",
+   "T06-04",
+   "B17-11",
+   "L03-01",
+   "T01-02",
+   "S02-07"
+  ],
+  "nachweis_neu": "Die Anbindung aller bedrahteten Pins ist je Lage aus der Platinendatei ausgewertet; für den Strom reichen die Stege der Wärmefallen überall. Zwölf Pins hängen ohne Wärmefalle an breitem Kupfer und sind von Hand nur mit Vorwärmen sicher zu löten; die im Arbeitsprotokoll angekündigte Lötvorschrift gibt es nicht. Am schwersten zu löten ist ein Pin, der in keiner Liste steht: Anschluss 2 von C3 am Überstrom-Zeitglied des Hauptschalters braucht mit üblicher Lötspitze kalt mehr als 6 s und mit 100 °C Vorwärmung 3 bis 4 s. Eine kalte Lötstelle dort lässt den Hauptschalter ohne Verzögerung auslösen. An drei anderen Handlötstellen (J22 Anschluss 2, C3 Anschluss 1, C10 Anschluss 1) schaltet umgekehrt eine Lötbrücke eine Schutzfunktion unbemerkt aus. Die Lötzeiten sind gerechnet und nicht erprobt."
+ },
+ {
+  "id": "B15.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "IPC-2221B: B4 (Lack, 0,13 mm) auf Außenlagen überall eingehalten, kleinster Wert 0,202 mm;",
+    "richtig": "Der Vergleichswert von 0,13 mm unter Lack stammt aus der abgelösten Ausgabe B. Die seit Dezember 2023 gültige Ausgabe IPC-2221C verlangt unter Lötstopplack bei 31 bis 100 V 0,30 mm; 16 Stellen der Außenlagen liegen mit 0,20 bis 0,30 mm darunter, der kleinste Abstand ist 0,202 mm (MAIN_CAP gegen SYS_BUS_P). Die eigene Regel nimmt Bahnen und Durchkontaktierungen unter Lack ganz aus.",
+    "grund": "Falsche Normausgabe; Werte und Stellen zweifach unabhängig nachgemessen.",
+    "fundstelle": "W16-01 (N, ZU10); B15-10 (I); Einwände W16 zu B15-07 und B15-08; rechnungen/W16_lack_abstand.txt, ZU10_lack_abstand.txt"
+   },
+   {
+    "ueberholt": "A6 (blanke Anschlüsse, 0,40 mm bei 31 bis 50 V) außerhalb der ICs eingehalten, kleinster Wert 0,400 mm.",
+    "richtig": "Die Kategorie für blanke Anschlüsse heißt in Ausgabe C A7, der Wert von 0,40 mm bleibt. Eingehalten ist er nur im Nennmaß: 41 Paare liegen bei 0,400 bis 0,405 mm. Verkleinert die Fertigung den Abstand um 20 oder 30 %, liegen 57 oder 73 Paare darunter, der kleinste bei 0,32 oder 0,28 mm; der Bestelltext nennt weder Abnahmeklasse noch Mindestabstand.",
+    "grund": "Die Fertigungstoleranz fehlte in der Bewertung.",
+    "fundstelle": "B15X-02 (N, NEU2) mit Einwand W16; B17-17 (N)"
+   },
+   {
+    "ueberholt": "Nicht eingehalten: A6 0,50 mm an drei Pads mit 55 V und B2 0,60 mm an sieben Messpunkten.",
+    "richtig": "Nicht eingehalten sind 0,50 mm an drei Lötflächen mit bis zu 55 V (C29.1, R34.1, R34.2 je 0,40 mm) und der Abstand für blankes Kupfer an sieben Messpunkten (0,40 bis 0,56 mm gegen 0,60 mm nach Ausgabe B), nach Ausgabe C an acht (gegen 0,64 mm).",
+    "grund": "Auf die geltende Ausgabe umgestellt.",
+    "fundstelle": "B15-07 (N) mit Einwand W16; rechnungen/ZU10_messpunkte.txt"
+   }
+  ],
+  "eintraege": [
+   "B15-06",
+   "B15-07",
+   "B15-10",
+   "B15X-02",
+   "W16-01",
+   "B15-08",
+   "B17-05",
+   "B17-17",
+   "W22-02"
+  ],
+  "nachweis_neu": "Die Abstandsregel der Platine (0,4 mm an 42-V-Netzen) ist gelesen und mit zwei eigenen Geometrieauswertungen und strengeren KiCad-Läufen nachgeprüft; ihre sieben Ausnahmen liegen an Bausteinen mit feinem Pinraster und sind begründet. Sie gilt aber nur für offene Lötflächen auf den Außenlagen und nimmt Bahnen und Durchkontaktierungen unter Lötstopplack ganz aus. Nach der seit Dezember 2023 gültigen Norm IPC-2221C sind auch dort 0,30 mm nötig; 16 Stellen liegen mit 0,20 bis 0,30 mm darunter. An blankem Kupfer fehlen 0,1 mm an drei Lötflächen mit 55 V und bis zu 0,24 mm an acht Messpunkten. Die 0,40 mm sind außerdem nur ein Nennmaß: Verkleinert die Fertigung die Abstände um 20 %, liegen 57 Paare darunter, und der Bestelltext begrenzt das nicht. Der Normtext lag nicht vor; die Werte sind aus übereinstimmenden Zweitquellen entnommen."
+ },
+ {
+  "id": "B15.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Der Ring reicht aber nur für Schraubenköpfe bis rund 6,2 mm Durchmesser.",
+    "richtig": "Der Ring reicht nur für Schraubenköpfe bis rund 6,2 mm Durchmesser. Eine Scheibe oder ein Abstandshalter von 7 mm, wie in der Änderungsliste angenommen, liegt an H9 oben auf CHOP_DRAIN und unten auf LOGIC_GND, an H3 und H4 auf LOGIC_GND und an H8 auf BATT_N. An H9 genügt eine einzige Metallschraube mit solchen Scheiben, die den Lötstopplack durchdrückt, für einen Dauerstrom von 10,2 A (430 W in der Bremsbank) über die Logikmasse; der Übertemperaturfehler an J14 nimmt danach den Antrieben die Freigabe.",
+    "grund": "Die Folge fehlte; dreifach unabhängig gemessen.",
+    "fundstelle": "B15-02, B18-01 und B13X-01 (M); rechnungen/W10_loecher.txt; W15-03 (I)"
+   },
+   {
+    "ueberholt": "Innenlagen: kleinster Abstand bei mehr als 30 V 0,200 mm (Bahn gegen Via), Flächen gegen Vias und Pads 0,300 mm, Lochwand zu Fremdkupfer mindestens 0,30 mm, Einpresslöcher mindestens 0,55 mm; IPC-2221B B1 verlangt 0,10 mm.",
+    "richtig": "Die Maße gelten weiter, die 0,10 mm stehen unverändert auch in IPC-2221C. An einigen Stellen wiegt ein Schluss trotzdem schwer: V3V3 und die Leitung von TH20 laufen 0,20 bis 0,29 mm neben 42-V-Kupfer (die Leitung von TH20 ohne Widerstand vor dem ESP32), und AON_WAKE_EN liegt auf allen vier Lagen 0,34 mm neben SYS_BUS_P; ein Schluss dort kann den Hauptschalter eingeschaltet halten. Auf der ganzen Platine heben 26 bisher nirgends genannte Netzpaare bei einer Brücke eine Schutzfunktion auf; 80 weitere waren zu milde eingestuft, 32 davon lassen sich beim Bestücken überbrücken, 9 sind gefährlich. Eine Messliste mit Sollwerten dafür fehlt in den Prüfunterlagen.",
+    "grund": "Ergänzung zur Bedeutung der Nachbarschaften. Zahlen nach den Gegenprüfungen (26 statt 31, 32 statt 53, 9 statt 14).",
+    "fundstelle": "B15-08 (N), B15X-03 (N), B15-09 und B02-03 (N), T02-03 (N, ZT8), W22-01 (N, ZV7), B13-06 (N)"
+   }
+  ],
+  "eintraege": [
+   "B15-02",
+   "B18-01",
+   "B13X-01",
+   "B15-08",
+   "B15-09",
+   "B02-03",
+   "B15X-03",
+   "T02-03",
+   "W22-01",
+   "B13-06",
+   "W15-03",
+   "W12-02"
+  ],
+  "nachweis_neu": "Innenlagen, Platinenrand und Befestigungslöcher sind mit zwei Verfahren vermessen und halten die Vorgaben ein: mindestens 0,20 mm auf den Innenlagen (Norm 0,10 mm), 2,00 mm vom Motion-Bus zum Rand und 1,50 mm kupferfreier Ring an allen zehn Löchern. Der Ring genügt aber nur für Schraubenköpfe bis 6,2 mm Durchmesser. Übliche Metallscheiben von 7 mm liegen an H9 oben auf dem Chopper-Ausgang und unten auf der Logikmasse; drückt eine einzige solche Schraube den Lötstopplack durch, fließen dauernd 10,2 A durch Bremsbank und Logikmasse. An H8 berührt eine solche Scheibe Akku-Minus. Knapp ist auch die Nachbarschaft einiger Kleinsignale: Die 3,3-V-Versorgung und die Leitung des Temperaturfühlers TH20 laufen 0,20 bis 0,29 mm neben 42-V-Kupfer, und das Einschaltsignal AON_WAKE_EN liegt 0,34 mm neben dem Systembus; ein Schluss dort kann den Hauptschalter eingeschaltet halten. Eine Messliste für solche Brücken nach der Bestückung fehlt in den Prüfunterlagen."
+ },
+ {
+  "id": "B15.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Kritischer Oberflächenwiderstand je Quadrat: Hauptschalter schaltet bei 42,0 V ab unter 96 bis 117 MOhm (Schwelle Minimum) und 52 bis 64 MOhm (typisch); Übertemperaturabschaltung über Q11 10 K zu spät bei 106 MOhm; Startzeitglied U21 verlässt das zugesicherte Fenster bei 62 bis 80 MOhm, mit Toleranzen schon bei 116 bis 150 MOhm; Chopper schaltet bei 42,0 V ein unter 26 bis 32 MOhm; eFuse-Überspannung unter 43,5 V ab 8 bis 11 MOhm.",
+    "richtig": "Zwei unabhängige Feldlöser ergeben als kritischen Oberflächenwiderstand je Quadrat: Hauptschalter schaltet bei 42,0 V ab unter 96 bis 117 MΩ (kleinste Schwelle) oder 52 bis 64 MΩ (typisch); Übertemperaturabschaltung über Q11 10 K zu spät bei 106 bis 114 MΩ; Startzeitglied U21 verlässt sein Fenster bei 51 bis 80 MΩ, mit Toleranzen bei 95 bis 150 MΩ; Chopper schaltet bei 42,0 V ein unter 21 bis 32 MΩ; eFuse-Überspannung unter 43,5 V ab 8 bis 11 MΩ. Dazu kommen zwei Knoten, die zur unsicheren Seite versagen: Unter 4 bis 10 MΩ an MAIN_EN und unter 7 bis 15 MΩ an WAKE_PDT gehen das harte Ausschalten und der lange Tastendruck verloren.",
+    "grund": "Spannen aus beiden Lösern (Abweichung höchstens rund 20 %); MAIN_EN und WAKE_PDT waren übersehen.",
+    "fundstelle": "gegenpruefung/B15.json (stichproben, B15.3); B15-05 (M) mit Urteil; T02-02 (N, ZT5); rechnungen/B15X_schwellen.txt, ZT5_belag.txt; rechnungen/U07_schwellen.csv (A09: 43,2 bis 47,1 V sauber)"
+   },
+   {
+    "ueberholt": "Leckpfade mit einem Feldlöser aus der wirklichen Padgeometrie berechnet (Selbsttest gegen die Kreisformel, Abweichung rund 4 %) und in die Schaltung jedes Teilers eingesetzt.",
+    "richtig": "Leckpfade sind mit zwei Feldlösern berechnet und in die Schaltung eingesetzt. Ob ein solcher Belag entsteht, ist eine Annahme: Eine saubere, trockene Platine liegt um Größenordnungen darüber, ein 5 µm dünner Film aus verunreinigtem Wasser hat 40 bis 200 MΩ je Quadrat. Die Reinigung, die den Schutzlack ersetzen soll, verlangt kein Bestell- oder Montagetext für A3.",
+    "grund": "Eintrittsannahme und fehlende Reinigung ergänzt.",
+    "fundstelle": "B15-05 (M), B15-04 (M), B17-09 (M)"
+   }
+  ],
+  "eintraege": [
+   "B15-04",
+   "B17-09",
+   "B15-05",
+   "T02-02",
+   "B05X-05",
+   "B17X-01"
+  ],
+  "nachweis_neu": "Für alle hochohmigen Teiler an 42 V ist mit zwei unabhängigen Feldlösern gerechnet, ab welchem Oberflächenwiderstand Flussmittelreste oder Feuchte die Schutzschwellen verschieben. Schon bei rund 100 MΩ je Quadrat sinkt die Überspannungsschwelle des Hauptschalters im ungünstigsten Fall unter 42 V, er schaltet dann bei vollem Akku ab, und die Übertemperaturabschaltung über Q11 kommt 10 K zu spät. Unter etwa 4 bis 15 MΩ je Quadrat gehen an zwei weiteren Knoten (MAIN_EN und WAKE_PDT) das harte Ausschalten und der lange Tastendruck verloren. Eine saubere, trockene Platine liegt um Größenordnungen darüber, ein dünner Film aus verunreinigtem Wasser erreicht 40 bis 200 MΩ je Quadrat; ob er am Einsatzort entsteht, ist eine Annahme. Auf Schutzlack wurde verzichtet und dafür Reinigung empfohlen, aber kein Bestell- oder Montagetext für diese Fassung der Platine verlangt sie."
+ },
+ {
+  "id": "B15.4",
+  "stand": "unverändert gültig",
+  "ergebnis": "befund",
+  "aenderungen": [],
+  "eintraege": [
+   "B15-01",
+   "B10X-04",
+   "L04-04"
+  ],
+  "nachweis_neu": "Die Abstände zwischen Chopper-Bereich und Logik sind von zwei Prüfern vermessen und genügen für die auftretenden Spannungen: mindestens 0,40 mm auf der Bestückseite und 0,30 mm unter Lack und auf den Innenlagen. Die Optokoppler U34, U35 und U400 trennen nur die Funktion, denn beide Massen treffen sich im Sternpunkt; so ist es auch vorgesehen. Nicht zulässig ist das Kupfer unter den Elkos C312 und C313: Dort liegen Flächen von Motion-Bus und Chopper-Ausgang (bis 46 V) unter der Dichtungsseite, obwohl der Hersteller dort jedes Kupfer verbietet und den Schrumpfschlauch nicht als Isolation gelten lässt. Tritt Elektrolyt aus oder scheuert der Schlauch durch, kann das die Bremsbank dauernd einschalten (rund 430 W) oder den Motion-Bus kurzschließen. Maße und Kupferflächen (25 und 30 mm² unter C312, 6 und 30 mm² unter C313) stammen aus der Platinendatei."
+ },
+ {
+  "id": "B15.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Die Einbaurichtung der Klemmen steht weder im Aufdruck noch in Gerber, Bohrdaten, Stückliste oder Montagetext.",
+    "richtig": "Im Aufdruck steht an J1 und J2 ein Pfeil „KABEL“. An J2 liegt er bei y = 106 mm auf der Seite von J1 und legt damit die Schraubseite nahe, die mit der beschlossenen Drehung (E6) gerade vermieden werden sollte. In Bohrdaten, Stückliste und Montagetext steht keine Richtung; das Lochbild passt in beiden Lagen, die Maßnahme „J2 gedreht“ wirkt deshalb an der gefertigten Platine nicht.",
+    "grund": "Die Stichprobe der Gegenprüfung hielt nicht: Es gibt einen Hinweis im Aufdruck, und er ist irreführend.",
+    "fundstelle": "B15X-01 (M, W10), B15-03, B03B-01, B17-07 und B18-03 (M); rechnungen/B15X_klemmen.txt"
+   },
+   {
+    "ueberholt": "Aufdruck „BATT +“ und „BATT -“ stimmt mit der Netzliste überein (J1 = BATT_FUSED_P, J2 = BATT_N) und ist vor dem Anschließen sichtbar.",
+    "richtig": "Der Aufdruck stimmt. Er ist der einzige Schutz gegen Verpolung: E6 verzichtet auf einen Verpolschutz mit der Begründung, der Akku werde nur einmal von Fachpersonal angeschlossen; im Lebenslauf der Platine werden J1 und J2 aber mehrfach gelöst. Eine Verpolung zerstört U1, U11 und die Widerstände R223 bis R225, ohne dass die Sicherung anspricht. Auch die Prüfstand-Anleitung verlangt vor dem ersten Einschalten keine Polaritätsprüfung.",
+    "grund": "Die Voraussetzung der Entscheidung trifft nicht zu.",
+    "fundstelle": "S02-05 (M, ZP6); B19-03 (M); rechnungen/ZP6_verpolung.txt"
+   },
+   {
+    "ueberholt": "J1 (20 | 50) und J2 (20 | 112): Mittenabstand 62 mm, Abstand der 9 mm breiten Messingkörper 53 mm, beide Schraubachsen liegen auf derselben Geraden x = 20 (Datenblatt 7461103, Seite 1, und F.Fab).",
+    "richtig": "Die Maße gelten weiter. Mit einem geraden Drehmoment-Schraubendreher ist J2 nicht erreichbar: Von außen steht J20 im Weg, von innen liegt J1 in der Achse. Mit einem 11 bis 18° geneigten Schaft und Kugelkopf-Bit geht es, solange J20 nicht gesteckt ist.",
+    "grund": "Werkzeugzugang war nicht geprüft.",
+    "fundstelle": "W12-04 (N, ZU8); rechnungen/ZU8_j2.txt"
+   }
+  ],
+  "eintraege": [
+   "B15-03",
+   "B03B-01",
+   "B17-07",
+   "B18-03",
+   "B15X-01",
+   "S02-05",
+   "B19-03",
+   "S02-04",
+   "W12-04",
+   "B18-04",
+   "W15-01"
+  ],
+  "nachweis_neu": "Abstand, Kennzeichnung und Werkzeugzugang der Akkuklemmen J1 und J2 sind an Platinendatei, Druckbild und Klemmenzeichnung geprüft: Die Polarität ist richtig aufgedruckt, und zwischen den Klemmenkörpern liegen 53 mm. Die beschlossene Drehung von J2, die ein Abrutschen des Werkzeugs auf den Pluspol verhindern soll, wirkt an der gefertigten Platine nicht: Das Lochbild passt in beiden Lagen, und keine Fertigungsunterlage nennt die Richtung. Der aufgedruckte Pfeil „KABEL“ steht an J2 sogar auf der Seite von J1 und legt die falsche Lage nahe; rutscht das Werkzeug dann ab, schließt es den Akku über die 60-A-Sicherung kurz. In der richtigen Lage steht J20 im Weg, J2 ist dann nur mit geneigtem Schaft und Kugelkopf-Bit zu erreichen. Einen Verpolschutz gibt es nicht, weil der Akku nur einmal angeschlossen werde; im Lebenslauf der Platine wird er aber mehrfach gelöst, und eine Verpolung zerstört U1 und U11, ohne dass die Sicherung anspricht."
+ }
+]

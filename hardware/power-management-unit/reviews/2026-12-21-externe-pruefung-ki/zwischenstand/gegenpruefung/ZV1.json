@@ -1,0 +1,244 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZV1",
+ "urteile": [
+  {
+   "befund": "U01-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: Zwischen Hauptschalter und Motion-Gate liegen nur C408 bis C410 (14,1 µF, bei 50 V rund 4,5 µF). Trennt das Motion-Gate einen großen Strom, springt der Bus auf 51 bis 57 V, die Wandler ziehen über U3 und U4 Strom nach, beide eFuses trennen schnell, und der unterbrochene Strom der Zuleitung hebt IN an. EINTRITT: (a) Stopp der Antriebe. Mit den verbindlichen Randbedingungen überschreitet kein typischer Fall bis 100 A die 67 V, und bis 50 A tut es höchstens jeder zweihundertste Parametersatz. Betroffen sind Ströme ab rund 60 A in ungünstigen Toleranzlagen. Beim ruhigen (3 bis 8 A) und zügigen Arbeiten (im Mittel 4 bis 19 A, Spitzen bis rund 45 A, W04) kommt das nicht vor, sondern nur, wenn U2 bei blockiertem Arm, gemeinsamer Anfahrt aller Gelenke oder einem Fehler mit 57 bis 125 A abschaltet. (b) Kurzschluss an den M5-Klemmen J3/J4 (Einzelfehler, zum Beispiel ein Werkzeug): Dann liegt IN in rund 80 % der Sätze über 67 V, deutlich häufiger als im Befund. Ursache ist dort vor allem der Rückstrom, den die Wandlereingänge während des Kurzschlusses rückwärts durch U3 und U4 treiben (S06-01). SCHWERE M nach 6.2: Toleranz- und Fehlerfall nicht abgedeckt, für den Stopp durch Bestückung lösbar. H ist nicht begründet, weil der bestimmungsgemäße Betrieb den Fall nicht erreicht und ein Schaden an U3 oder U4 die Antriebe nicht freigibt. BETRIFFT Schaltung und Platine. Vor der Bestellung ist nur zu entscheiden, ob ein Platz für den Elko (und größere C21/C26) ins Layout kommt; C21/C26 = 1 µF und R7 bis R10 = 100 Ω gehen auch danach.",
+   "eigener_nachweis": "WEG 1, eigene Rechnung. (a) Eigener Feldlöser (rechnungen/ZV1_peec.py, Raster 0,5 mm; Selbsttest gegen die Mikrostreifenformel 19,8 gegen 19,9 nH und 4,2 gegen 4,4 nH): Schleife C408–C410 bis C21 33,9 nH/65 mΩ, bis C26 32,3 nH/63 mΩ, gemeinsam 26,6 nH bei 1 MHz; 41/39/33 nH bei 0,3 MHz; 32/30/25 nH bei 4 MHz (ZV1_feld_efuse.txt). (b) Eigener Zeitschrittkern (ZV1_sim2/zv1sim.c) mit FET-Kennlinien, C(V), Bausteinlogik und der wirklichen, nur 0,2 mm breiten Massebahn von D2; ngspice gibt in sechs Fällen an IN von U3 und U4 dieselben Spitzen auf 0,2 bis 3,7 V (ZV1_spice.txt). Stopp mit 42 V Akku, 400 Sätze: IN über 67 V bei 50/61/80/100/150 A in 0,5/1,5/4/9/25 % (ZV1_stopp.txt); ohne jede Eingangsdrossel in beiden Wandlern bei 45/61/80/100/150 A 0/7/19/31/63 % (ZV1_abhilfen_stopp.txt). Typischer Satz 53 bis 57 V bei 50 A und 60 bis 65 V bei 100 A; ungünstigste Ecke 57 bis 59 V bei 50 A, 76 bis 88 V bei 61 A, 77 bis 91 V bei 80 A (ZV1_ecken2.txt). Klemmenkurzschluss J3/J4: Median 71 V, höchstens 92 V, 80 % über 67 V; Kurzschluss am Ende des Armkabels 0 bis 3 %; Wackelkontakt am Akku 12 %; Kurzschluss an J9 am Kabelende 23 %, direkt am Stecker 83 % (ZV1_abhilfen_kurz.txt). Mit gedachten Sperrdioden an J9 und J10 sinken die 80 % auf 11 % (ZV1_sperrdiode.txt). WEG 2, Primärquellen selbst gelesen: Netzliste und Pads von U3, U4, C21, C26, C408–C410, D2 (Masse von D2 nur über 33 mm Bahn 0,2 mm, ZV1_d2masse.txt); TI SLVSE94G S. 5 (IN und OUT −0,3 bis 67 V; IN 75 V für 10 ms nur bei 25 °C), S. 7 und 9 (3 × I(OL), 45 A, 2,2/3,2/4,5 µs und 1 µs), S. 24, S. 37–38 (mindestens 1 µF, wenn Transienten zu begrenzen sind); TI SLVUBQ5A S. 10 Bild 7: Der innere FET des TPS26633 führt beim Trennen von 50 A nach höchstens 40 ns nur noch rund 14 A und sperrt 0,28 µs später ganz (ZV1_evm_abfall.py); TI SNOSDF6 S. 25 und 27; Bourns PTVS1-xxxC-H S. 2; TDK-Kurve C3225X7S2A475K200AB; Murata-Kurve GCM21BR72A104KA37.",
+   "berichtigung": "DOPPELT ZU N31-02 (derselbe Vorgang beim Stopp; hier umfassender beschrieben). GLEICHE URSACHE WIE: B09-01, B16-02, B03X-42, S02-02 (C21/C26 zu klein, D2 weit weg), S06-01 (Rückstrom durch U3), T04-01 und T04-02 (Bus ohne gedämpften Kondensator), L01-01 (D2). Berichtigte Zahlen: (1) Zuleitung 34 nH bis U3, 32 nH bis U4, davon 27 nH gemeinsam, statt 25/22/16 nH. (2) Die Ausschaltzeit ist nicht unbekannt: TI SLVUBQ5A Bild 7 belegt rund 70 % Abfall in höchstens 40 ns; die angenommenen 80 bis 500 ns sind zu langsam. (3) Trotzdem sind die Anteile beim Stopp kleiner als angegeben: 0,5 statt 0/4 % bei 50 A, 1,5 statt 5/10 % bei 62 A, 9 statt 21/29 % bei 100 A, weil die verbindlichen Wandlerdaten (680 µF mit 0,3 bis 10 µH am 5-V-Wandler) den Nachladestrom begrenzen; ohne Drosseln ergeben sich die Zahlen des Finders. (4) Beim Klemmenkurzschluss dagegen 80 statt 12/47 %. (5) OUT unter −0,3 V beim Stopp aus 100 A in 43 statt 61/69 %, aus 61 A in 7 %. (6) Der Titel gilt so nur ab rund 60 A. STRITTIGE ZAHL Zuleitung: B09 44,5/37,6, B16 38/34, B09X 62–66, U01 25/22, U02 23, ZT1 48/46 (0,3 MHz) und 42/41 nH (2 MHz), W03 13 bis 25 nH; maßgeblich sind 32 bis 41 nH je nach Frequenz. EMPFEHLUNG: wirkt mit Änderung. „1 µF an C21 und C26 genügt nicht“ stimmt nicht für den Stopp (0 % über 67 V bis 80 A, 0,3 % bei 100 A; ungünstigste Ecke 64 bis 69 V) und kaum für den Kurzschluss an J9 (Kabelende 1 %, am Stecker 8 % und höchstens 73 V statt der behaupteten 35 %), wohl aber für den Klemmenkurzschluss (75 statt 80 %). Dort hilft nur der Kondensator am Bus. Der Elko 220 µF ist unempfindlicher gegen seinen Widerstand als die 68 bis 82 µF aus T04-01: In allen Ecken gut sind 220 µF mit 0,03 bis 0,5 Ω und 150 µF ab 0,075 Ω, 82 µF nur mit rund 0,3 Ω (ZV1_elko.txt). Er darf aber nicht so niederohmig sein wie empfohlen und nicht allein kommen: Mit 60 mΩ steigt der Strom, den U2 beim Klemmenkurzschluss trennt, typisch von 300 auf 580 A, in 32 % der Sätze liegen über 600 A (0,3 V an RSH2, Grenze CS+ gegen CS− von U2), SRC fällt von −46 auf −67 V, und beim Kurzschluss am Stecker J9 steigt IN von 81 auf 93 V. GEMEINSAME ABHILFE, geprüft in ZV1_vorschlag.txt und ZV1_elko_klemme.txt: (1) C21, C26 = 1 µF/100 V X7S in 0805 (nur Bestückung). (2) R7 bis R10 = 100 Ω (nur Bestückung, aus U02-01; an U3/U4 ohne Wirkung, aber nötig, sobald der Elko kommt). (3) Elko 220 µF/100 V, zum Beispiel NCC EKYC101ELL221MK20S (12,5 × 20 mm, höchstens 50 mΩ), mit 0,1 Ω impulsfest in Reihe, zusammen 0,12 bis 0,2 Ω, von SYS_BUS_P nach BATT_N bei C409; das ändert Kupfer. Auf fertigen Platinen lässt er sich zwischen TP6 und TP15 löten (11 mm Abstand; die 0,2-mm-Bahn zu TP6 bringt rund 28 mΩ mit und hält die Stöße aus). Damit bleibt IN beim Stopp bis 100 A unter 58 V, und beim Klemmenkurzschluss sinkt der Anteil über 67 V von 78 auf 9 %, mit Sperrdiode in der Leitung zum PC-Wandler (S06-01) weiter. (4) C1 siehe N31-03. NEBENWIRKUNG: Einschalten auf 220 µF kostet typisch 12 A, ungünstig 32 A, SOA-Ausnutzung höchstens 0,24 (ZV1_einschalten.txt). Der erste Hauptschalterversuch T2 verlangt höchstens 100 µF und 1 A; den Elko deshalb erst nach T2 bestücken oder ein Netzteil mit großem Ausgangskondensator verwenden. 4,7 kΩ an R400 hat auf diesen Vorgang keinen Einfluss."
+  },
+  {
+   "befund": "U01-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Mechanismus und zwei der drei Auslöser sind bestätigt: Nach einem Armkurzschluss oder einem wieder schließenden Wackelkontakt am Akku ist der Systembus beim Öffnen des Motion-Gates überladen, Strom kehrt um, U1 sperrt Q4 bis Q6, und der Akkueingang hat keinen Weg nach unten außer C1 (bei 42 V rund 67 nF) und D1 (ab −48 V). Bestätigt ist auch, dass U1 bei kleinem Strom Q4 bis Q6 nur teilweise aufsteuert (Regelwert 10,4 mV). NICHT bestätigt sind drei Aussagen: Der Akkueingang ist beim Armkurzschluss typisch nicht negativ (Median +4 bis +5 V), der Leerlauf ist nicht der schlimmere Fall (18 gegen 19 %), und die Rückspeisung kommt als Auslöser mit diesen Antrieben nicht in Frage. Erst 20 bis 30 A bei noch voll offenen Gates ziehen den Eingang unter Masse; erreichbar sind höchstens 14,8 A (W04), und nach kleinem Strom sperrt U1 schon bei 1 bis 2 A. EINTRITT: Einzelfehler (Kurzschluss an J3 bis J6 oder im Armkabel, Wackelkontakt am Akku), nicht im fehlerfreien Betrieb. SCHWERE M: Fehlerfall nicht abgedeckt; betroffen sind die Grenzwerte von U1 (VS, CS+, CS−, ISCP −1 V) und U11 (−0,3 V, 5 mA), ein Schaden fiele nicht auf. BETRIFFT Schaltung und Layout. Die Abhilfe gehört zu T04-01 und ist mit ihr vor der Bestellung zu entscheiden.",
+   "eigener_nachweis": "WEG 1, eigene Rechnung (ZV1_dauer.txt, je 250 Sätze, 42 V): VS oder Eingang unter −1 V beim Kurzschluss an der Klemme aus 5/50 A in 18/19 %, in diesen Sätzen Median −2,5 V für 0,2 bis 0,3 µs, tiefst −33 V, höchstens 1,0 µs; über ein Armkabel 2/2 %, Median −7/−26 V, tiefst −39 V; Wackelkontakt 2 %, Median −10 V, tiefst −14 V. Rückspeisung als Sprung (ZV1_rueck.txt), Ecke 2,24 µH, 33 V, U1 langsam und empfindlich, FET heiß: 8,6 bis 14,8 A höchstens −0,1 V; Streuung 14,8 A 2 %, 30 A mit voll offenen Gates 68 %, mit geregelten Gates 0 %. Handrechnung: U0 − 0,93·I·√(L/C) mit 0,975 µH und 91 nF (C1 und Coss) verlangt für −1 V bei 42 V Akku 14 A Abrissstrom. WEG 2, selbst gelesen: SNOSDF6 S. 5 (VS, CS+, CS−, ISCP mindestens −1 V), S. 8 (V(AC_REG) 3,6/10,4/13,7 mV, V(AC_REV) −16/−10,5/−5 mV, V(AC_FWD) 150/177/200 mV, Verzug 0,5/0,95 µs), S. 17; Netzliste (an BATT_SENSED_P keine Diode nach Masse); INA228 SLYS021A S. 3; Nexperia PSMN1R0-100ASF S. 6 bis 8.",
+   "berichtigung": "DOPPELT ZU T04-01 (gleicher Vorgang, andere Auslöser). GLEICHE URSACHE WIE: B03A-01, B04-02, B16-10. Neu bleiben die Auslöser Armkurzschluss und Wackelkontakt; der Auslöser Rückspeisung ist zu streichen. Berichtigte Zahlen: Klemme Median +4,5 V statt −14,5/−4,6 V, unter −1 V 18 statt 6/24 %; Kabel 2 statt 2/25 %; Wackelkontakt 2 statt 4/15 %. Zu B04-02 und B16-10: Dass „Fehler hinter U2 milder“ sind, stimmt für den Einbruch, nicht für die Zeit nach dem Öffnen; das ist richtig ergänzt. EMPFEHLUNG: wirkt mit Änderung. Die Diode am Akkueingang deckt die Auslöser nicht ab: Sie begrenzt die Tiefe auf −6 bis −11 V, der Anteil unter −1 V bleibt beim Stopp gleich (30/45/61/80 A: 5/16/24/20 %), weil Strom und Induktivität zwischen D1 und Q1 bis Q3 (RSH1 und Kupfer, rund 6 bis 9 nH) weiter wirken (ZV1_ccs.txt). Wirksam sind C1 = 1 µF/100 V mit 0,33 bis 1 Ω in Reihe oder ein Kondensator an MAIN_COMMON wie in TI Bild 8-1 (N51-01) und der Elko am Systembus: Mit C1 = 1 µF + 0,47 Ω, C21/C26 = 1 µF, R7 bis R10 = 100 Ω und dem Elko bleibt VS beim Armkurzschluss in allen Sätzen über +6 V (ZV1_gemeinsam.txt). Den Versuch „aus dem Leerlauf“ kann man sich sparen; wichtiger ist die Messung mit und ohne angeschlossene Wandler."
+  },
+  {
+   "befund": "U01-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der erste Teil ist genau bestätigt: Bei jeder Überstromabschaltung durch U1 (70 bis 110 A) springt CS+ gegen CS− hinter R21/C4 auf typisch −0,7 bis −0,9 V und damit über die Grenze von ±0,3 V, für höchstens 0,5 µs und mit höchstens rund 35 mA durch 49,9 Ω. Der zweite Teil ist richtig, aber zu milde: Beim Kurzschluss am Systembus liegt OUT nicht knapp bei −65 V gegen VS, sondern im Median bei −76 V, weil auch der VS-Pin über D1 hinausschwingt; CAP gegen A überschreitet 85 V nicht in Einzelfällen, sondern in 65 % der Sätze. EINTRITT: Teil 1 nach einer Überlast, die der Hauptschalter statt U2 abschaltet (U2 löst früher aus), also nach einem Einzelfehler; Teil 2 nur beim harten Kurzschluss zwischen Hauptschalter und Motion-Gate (gerissener Kondensator, durchlegierte D2). SCHWERE N für CS+ gegen CS−, weil Strom und Dauer klein sind. Der zweite Teil ist derselbe Fall wie B04-02 (M) und dort zu bewerten. BETRIFFT Bestückung (C4) und mit B04-02 das Layout; geht auch nach der Bestellung.",
+   "eigener_nachweis": "WEG 1: ZV1_u1_grenzen.txt. Abschalten von 85 A: CS+ gegen CS− Median −0,77 V, 95 % −1,5 V, tiefst −1,8 V, außerhalb ±0,3 V in 100 % der Sätze (RSH1 mit 0,8 bis 3 nH). Kurzschluss am Systembus: CS+ gegen CS− Median −2,5 V; OUT gegen VS Median −76 V, 81 % unter −65 V; CAP gegen A Median 89 V, 65 % über 85 V; mit Elko am Bus unverändert (−75 V, 65 %), mit C1 = 1 µF + 0,47 Ω −58 V, 9 und 0 %. Handrechnung: 1,5 nH · 85 A / 0,15 µs = 0,85 V. WEG 2: SNOSDF6 S. 5 (ISCP, CS+ gegen CS− ±0,3 V; OUT gegen VS −65 bis 16,5 V; CAP gegen A, OUT −0,3 bis 85 V), S. 24; Bourns CSS4J-4026 S. 1 (Ausführung R unter 3 nH); Netzliste R21, C4, R23, C5; TI-Prüfplatine SLUUCW6 S. 11: R4 50 Ω mit C4 10 nF zwischen CS+ und CS−, C3 3,3 nF an ISCP.",
+   "berichtigung": "GLEICHE URSACHE WIE: B04-02 und B16-10 (Teil 2 ist DOPPELT ZU B04-02), N31-03 und N31-04 für die Abhilfe. Berichtigungen: OUT gegen VS typisch −76 statt −65 V, CAP gegen A in 65 % statt in einem von 33 Sätzen über 85 V. „Der Elko aus U01-01 senkt sie auf typisch −62 V“ ist nicht bestätigt. EMPFEHLUNG: wirkt. Die offene Frage nach der Stabilität ist weitgehend beantwortet, denn TI bestückt auf der eigenen Prüfplatine 10 nF an dieser Stelle. Mit C4 = 10 nF bleiben 28 % der Sätze außerhalb (höchstens −0,5 V), mit 22 nF keiner (höchstens −0,22 V; ZV1_c4.txt). C4 = 22 nF C0G in 0805 ändert kein Kupfer; die Zeitkonstante von 1,1 µs ist gegen die 0,5 s der Überstromzeit bedeutungslos, und der Kurzschlussvergleicher hängt an ISCP mit eigenem Filter. Gegen OUT/VS und CAP/A hilft C1 = 1 µF mit 0,47 Ω (N31-03), nicht der Elko."
+  },
+  {
+   "befund": "N31-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Bestätigt ist, dass schon ein Stopp aus rund 20 bis 30 A die Schnellabschaltung von U3 und U4 auslöst, rund 5 bis 6 µs nach dem Stopp, ohne Fehler und ohne Meldung (FLT folgt erst nach 1,1 bis 1,6 ms). Mit den verbindlichen Wandlerdaten geschieht es etwas seltener als angegeben. Auch die Pause ist richtig eingeordnet: Das einzige Bild von TI zeigt rund 0,7 bis 0,85 ms ohne Strom, aber bei kurzgeschlossenem Ausgang. EINTRITT: bestimmungsgemäßer Betrieb, jedoch selten. Beim ruhigen Arbeiten (3 bis 8 A) nie, beim zügigen mit schwerem Arm fließen nur 0,2 bis 1,6 % der Zeit mehr als 30 A; dazu Einbruch-Stopps aus 20 bis 38 A bei fast leerem Akku und Stopps wegen eines blockierten Arms. SCHWERE N: Es droht keine Gefahr, die Antriebe sind getrennt, und der Rechner geht nur bei kleiner Eingangskapazität, fast leerem Akku und hoher Last zugleich aus. BETRIFFT den PC-Wandler und eine Messung, nicht die Platine; geht nach der Bestellung.",
+   "eigener_nachweis": "WEG 1: ZV1_stopp.txt, 42 V, 400 Sätze: U3/U4 trennen bei 15/20/25/30/38/45 A in 19/11, 46/32, 63/48, 75/66, 84/79, 91/88 %, Median 5,1 bis 5,7 µs nach dem Stopp; typischer Satz: U3 ab 20 A (Spitze 15 A), U4 ab 30 A. Überbrückung 0,75 ms: 100 µF und 45 W fallen von 34 auf 21,9 V, 100 µF und 65 W von 34 auf 13,4 V, 100 µF und 35 W von 34 auf 25,1 V; Grenze für den schnellen Wiederanlauf 1,122 V · 20,1 = 22,6 V an R47/R48. WEG 2: SLVSE94G S. 7 (3 × I(OL)), S. 9 (2,2/3,2/4,5 µs; FLT 1,09/1,3/1,6 ms), S. 24 mit Bild 8-16 (selbst ausgemessen: 8 Bildpunkte zu 0,105 ms); Netzliste R40 6,04 kΩ (8,9 A), R50 9,09 kΩ (5,9 A), R47/R48.",
+   "berichtigung": "GLEICHE URSACHE WIE: T04-02 und B16X-02 (Unterbrechung des PC-Abgangs), U01-01/N31-02 (Nachladestrom der Wandler). Berichtigte Zahlen: 46/32 statt 48/70 % bei 20 A, 75/66 statt 96/97 % bei 30 A, 84/79 statt 100 % bei 38 A (U3/U4); U4 spricht wegen der 0,3 bis 10 µH im 5-V-Wandler seltener an als U3, nicht häufiger. Die Unterspannung am PC-Wandler tritt nur bei höchstens rund 100 µF und mindestens 45 W auf. EMPFEHLUNG: wirkt. 220 bis 470 µF am PC-Wandler überbrücken 0,75 ms bei 65 W und 34 V (V bleibt über 27 V). Der Elko am Systembus (U01-01) beseitigt die Auslösung nicht, macht sie aber seltener (45 A: 62 statt 90 %) und lässt die Überspannungsabschaltung ganz entfallen. Ein größerer Eingangskondensator am Wandler erhöht den Rückstrom durch U3 beim Armkurzschluss (S06-01); deshalb zusammen mit der dort empfohlenen Sperrdiode ausführen."
+  },
+  {
+   "befund": "N31-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Vorgang ist bestätigt, die Häufigkeit nicht. Ein Stopp ab rund 55 bis 60 A treibt IN von U3 oder U4 nur in der ungünstigsten Ecke über 67 V (harte Wandlereingänge ohne Drossel, lange Akkuschleife, kleine Kondensatoren); mit typischen Werten bleibt IN bis 100 A unter 65 V. Zwei Annahmen des Prüfers heben sich teilweise auf: Der innere FET schaltet schneller, als er annimmt, die Wandler ziehen weniger Strom, als er annimmt. EINTRITT: Überstromabschaltung durch U2 (57 bis 64 A, bei schnellem Anstieg bis 125 A) bei blockiertem Arm, gemeinsamer Anfahrt aller Gelenke oder Fehlern; nicht beim ruhigen oder zügigen Arbeiten. SCHWERE M: Reserve zu knapp, Toleranzfall nicht abgedeckt, durch Bestückung lösbar. SICHERHEIT: nicht mehr Verdacht, weil TI die Abschaltgeschwindigkeit in SLVUBQ5A Bild 7 zeigt; offen bleibt nur die Eingangsschaltung des PC-Wandlers. BETRIFFT Bestückung; geht nach der Bestellung.",
+   "eigener_nachweis": "WEG 1: ZV1_stopp.txt (42 V, 400 Sätze, verbindliche Randbedingungen): über 67 V bei 45/50/61/80 A in 0,2/0,5/1,5/4 %, höchstens 75/69/76/90 V; ohne Drosseln in beiden Wandlern 0/–/7/19 % (ZV1_abhilfen_stopp.txt). Ecke mit 2,24 µH: 50 A 57 bis 59 V, 61 A 76 bis 88 V, 80 A 77 bis 91 V (ZV1_ecken2.txt); ngspice bestätigt die Ecke auf 1 bis 3 V (ZV1_spice.txt). Zuleitung aus eigener Feldrechnung 34/32 nH, 65/63 mΩ bei 1 MHz (ZV1_feld_efuse.txt). WEG 2: SLVSE94G S. 5, 7, 9, 24; SLVUBQ5A S. 10 Bild 7 (eigene Auswertung ZV1_evm_abfall.py); Netzliste und Platinendatei (Rückweg über In2, Steg x = 6 bis 31 mm bei y = 144 bis 159 mm).",
+   "berichtigung": "DOPPELT ZU U01-01 (dort mitführen). GLEICHE URSACHE WIE: B09-01, B16-02, B03X-42, S02-02. Berichtigte Zahlen: Zuleitung 32 bis 41 nH statt 41 bis 48 nH (das 1-mm-Raster des Prüfers war zu grob); Anteile 0,2/1,5/4 statt 1/23/62 % bei 45/60/80 A; Fallzeit rund 40 ns für die ersten 70 % statt 50 bis 400 ns. EMPFEHLUNG: wirkt. Mit C21/C26 = 1 µF bleibt IN beim Stopp in der Streuung bis 80 A unter 65 V und in der ungünstigsten Ecke bei 64 bis 69 V; „unter 63 V“ gilt also nur ohne diese Ecke. Die genannte Nebenwirkung (67 bis 82 V ohne Wandler nach hartem Kurzschluss) ist nicht bestätigt: In meiner Rechnung liegt IN in diesem Fall mit 100 nF ebenso hoch (Ecke 81,5 gegen 80,4 V, Anteil über 67 V 12 gegen 8 %, ZV1_ohne_wandler.txt). Der Reihenwiderstand von 0,47 Ω bringt nur 3 bis 4 V und ist entbehrlich; wichtiger ist der Kondensator am Bus. Die Wirkung des Kondensators aus T04-01 (82 µF, 0,3 Ω) reicht allein nur bis rund 60 A (Ecke 58 V, bei 80 A 66 bis 73 V)."
+  },
+  {
+   "befund": "N31-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Unabhängig bestätigt: C1 = 1 µF ohne Widerstand auf der heutigen Lötfläche hebt die Spitze am VS-Pin beim Abschalten eines Kurzschlusses am Systembus deutlich über 70 V, weil C1 an rund 30 mm Bahn von 0,2 mm Breite hängt und VS dazwischen abgreift. EINTRITT: nur nach der empfohlenen Änderung und nur bei einem harten Kurzschluss zwischen Hauptschalter und Motion-Gate (Einzelfehler, selten). SCHWERE N statt M: Die Platine selbst hat 100 nF und damit diesen Mangel nicht; der Eintrag berichtigt eine Empfehlung dieser Prüfung, wie S06-03, N21-01 und N31-04, die ebenfalls N sind. Er ist erledigt, sobald C1 = 1 µF ohne Widerstand aus B03C-05 und T04-01 gestrichen ist. Diese Streichung ist wichtig: W04 stuft T04-01 auf M herab, weil C1 = 1 µF als Bestückung genüge; diese Begründung entfällt. BETRIFFT die Empfehlungen; mit Widerstand braucht C1 einen zweiten Platz, also eine Entscheidung vor der Bestellung oder Handarbeit.",
+   "eigener_nachweis": "WEG 1: Eigene Feldrechnung der Anbindung (Raster 0,2 mm, ZV1_feld_c1.txt): 33,6 nH und 82 mΩ bei 1 MHz, VS-Pin bei 60 % der Induktivität. Kurzschluss am Systembus, U1 schaltet ab, 120 Sätze (ZV1_c1.txt): VS höchstens 5 %/Median/95 %/max mit 100 nF 64/71/82/87 V, 220 nF 67/77/88/92 V, 470 nF 69/78/92/96 V, 1 µF 74/88/103/107 V, 1 µF + 0,33 Ω 57/63/70/73 V, + 0,47 Ω 52/57/62/66 V, + 1 Ω 50/52/55/56 V. Handrechnung: 34 nH und 0,3 µF wirksam schwingen mit 0,6 µs, die Flanke dauert 0,3 µs, der Überschwinger ist damit rund die Hälfte des Sprungs. WEG 2: SNOSDF6 S. 5 (VS höchstens 70 V), S. 7 und 8 (HGATE-Senke 128/180 mA, Kurzschlussverzug 3,5/5,5 µs); Platinendatei, Bahnen von BATT_SENSED_P zu U1.22 und C1.",
+   "berichtigung": "GLEICHE URSACHE WIE: B03C-05 (Empfehlung zu C1), T04-01, B04-02, B04-09. Zusätzliche Berichtigung: Schon mit 100 nF liegt VS in 57 % der Sätze über 70 V; das gehört zu B04-02. „Höchstens auf 220 nF erhöhen (praktisch gleiche Spitze)“ ist nicht bestätigt, 220 nF kosten im Median 6 V; also bei 100 nF bleiben. EMPFEHLUNG: wirkt. C1 = 1 µF/100 V X7S mit 0,33 bis 1 Ω in Reihe (am besten 0,47 Ω) ist die wirksamste Einzelabhilfe an U1: Sie senkt nicht nur die obere Spitze (57 statt 71 V), sondern auch OUT gegen VS (−58 statt −76 V) und CAP gegen A (71 statt 89 V) und beseitigt den negativen Akkueingang nach einem Stopp (30 bis 80 A: 0 statt 5 bis 24 % der Sätze, bei doppelt so langsamem U1 höchstens 1 %; ZV1_ccs.txt). Eine kürzere Leitung allein genügt nicht (halbe Induktivität ohne Widerstand 80 V). Bauform 0805 für C1 bleibt, für den Widerstand (0,47 Ω, 0805, impulsfest) ist ein Platz nötig: Das ändert Kupfer. Auf fertigen Platinen lässt sich beides hochkant auf die Lötfläche von C1 setzen."
+  },
+  {
+   "befund": "N31-04",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Bestätigt: Ein RC-Glied nur vor VS hält VS auf Akkuspannung, während A und OUT über die leitenden Q1 bis Q3 mit dem Akkueingang ins Negative gehen. OUT gegen VS (−65 V) ist dann ab −23 V, CAP gegen A und OUT (85 V) ab rund −30 V am Eingang verletzt, und CS+, CS− und ISCP hängen weiter ungeschützt am Messwiderstand. EINTRITT: nur nach Umsetzung einer Empfehlung aus B04-02 oder T04-01, dann bei Stopps aus hohem Strom in ungünstigen Toleranzlagen und beim Kurzschluss der Akkuzuleitung. SCHWERE N: betrifft eine Empfehlung, nicht die Platine. BETRIFFT Schaltung (Abhilfe); mit T04-01 vor der Bestellung zu entscheiden.",
+   "eigener_nachweis": "WEG 1: Grenzwerte gegeneinander gerechnet: 42 − 65 = −23 V; 42 + 13,2 − 85 = −29,8 V (V(CAP) − V(VS) 11,9 bis 14,1 V: −31,1 bis −28,9 V); mit 38 V an VS −27 V. Eigene Streuung beim Stopp, Akku 33 bis 42 V (ZV1_ccs.txt): tiefster Wert an VS oder Eingang heute −44/−63/−64/−63 V bei 30/45/61/80 A, also jenseits beider Grenzen. WEG 2: SNOSDF6 S. 5 und 7, S. 24 Bild 8-1 (RVS 10 kΩ, CVS 1 µF, DZ 60 V, D1 85 V vom gemeinsamen Source-Knoten nach VS, Messwiderstand hinter Q2), S. 31 Bild 8-14 (ohne D1); Netzliste U1.2, U1.15, U1.18 bis U1.20, U1.22.",
+   "berichtigung": "GLEICHE URSACHE WIE: S06-03 (a) und N21-01 (a), dieselbe Empfehlung in Gegenrichtung; alle drei in einem Eintrag zusammenfassen. EMPFEHLUNG: wirkt. Den Knoten selbst stützen: C1 = 1 µF mit 0,47 Ω (N31-03) oder 4,7 µF an MAIN_COMMON (N51-01), dazu der Elko am Systembus. Mit C1 = 1 µF + 0,47 Ω ist ein Vorwiderstand vor VS für diesen Vorgang entbehrlich; gegen den Einbruch von VS (B04-03) bleibt er sinnvoll, dann mit der Diode von MAIN_COMMON nach VS wie D1 in Bild 8-1."
+  },
+  {
+   "befund": "N31-05",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Messwerte der Strecke sind unabhängig bestätigt: U1 sieht zwischen A und C nicht 0,26 mΩ, sondern langsam 0,39 mΩ und bei 70 kHz rund 0,66 mΩ und 0,63 bis 0,77 nH; der Abgriff A sitzt bei (65,26|91,92) an der Source-Seite von Q3, rund 19 mm von den Source-Anschlüssen von Q4 bis Q6 (x = 84,33 mm) entfernt. Nicht bestätigt ist die Folgerung, eine bessere Messleitung allein verschärfe T04-01. In meiner Rechnung ist es umgekehrt: Dicht an Q4 bis Q6 gemessen spricht U1 bei den meisten Stopps gar nicht erst an, und der Anteil unter −1 V sinkt. Das Ergebnis hängt am Vergleichermodell und ist deshalb keine Grundlage für eine Reihenfolge. EINTRITT: immer vorhanden, ohne eigene Schadensfolge. SCHWERE N: Verbesserung für Rev B. BETRIFFT Layout; muss nicht vor der Bestellung entschieden sein.",
+   "eigener_nachweis": "WEG 1: eigene Feldrechnung mit geschlossenen Stromschleifen, Bauteilen als Bügel 0,9 mm über F.Cu und den wirklichen Messleitungen (ZV1_feld_ac5.py): Raster 0,5/1,0 mm, 1 kHz 0,386/0,391 mΩ; 70 kHz 0,660/0,669 mΩ und 0,63/0,76 nH; 1 MHz 0,86/0,93 mΩ und 0,41/0,46 nH, jeweils mit 0,26 mΩ Kanal. Daraus Ansprechstrom bei −10,5 mV: langsam −27 A, bei −10 A/µs rund −5 bis −6 A. Wirkung (ZV1_ac_wirkung.txt, Akku 33 bis 42 V, 130 Sätze): unter −1 V bei 45/61 A heute 18/20 %, mit 0,56 mΩ und 0,62 nH 12/19 %, dicht an Q4 bis Q6 4/8 %, auch wenn der Vergleicher kurze Impulse speichert (18/22 gegen 4/8 %). WEG 2: SNOSDF6 S. 8 (V(AC_REV)), S. 28, S. 32 Abschnitt 8.5.1 (A, DGATE und C dicht an Source, Gate und Drain); Platinendatei: Bahnen MAIN_COMMON (In1/In2 ab 65,26|91,92) und SYS_BUS_P (B.Cu ab 88,91|90,27).",
+   "berichtigung": "GLEICHE URSACHE WIE: B04-07 (Ansprechstrom der Rückstromsperre), T04-01. Berichtigungen: 0,39 statt 0,36 mΩ langsam, 0,66 mΩ und 0,63 bis 0,77 nH statt 0,63 mΩ und 0,7 nH bei 60 bis 70 kHz (im Rahmen der Rechengenauigkeit gleich). Die Aussage „hebt den Anteil von 25 auf 46 %“ und der Satz zur Auswirkung sind zu streichen oder als ungeklärt zu kennzeichnen. EMPFEHLUNG: wirkt, mit einer Klarstellung: A und C dicht an Q4 bis Q6 anzuschließen ist richtig und schadet nach meiner Rechnung auch ohne vorherige Abhilfe nicht. Es ersetzt die Abhilfe zu T04-01 aber nicht, weil 4 bis 8 % der ungünstigen Sätze übrig bleiben."
+  },
+  {
+   "befund": "W03-01",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Bestätigt: Das Kurzschlussbild 9-13 im Datenblatt des TPS4811 („TPS48110Q1 Device“) ist dieselbe Aufnahme wie Bild 5-9 der Anleitung zur Prüfplatine des schnelleren TPS48111; die Anleitung zur Prüfplatine des TPS48110 enthält kein Kurzschlussbild, und einen Mindestwert nennt TI nicht. Bei den Schwestern ist dieselbe Verwechslung belegt. Zu weit geht nur der Titel: Ganz ohne Herstellerangabe ist der Verzug nicht. Die Tabelle nennt 4 µs typisch und 5 µs höchstens, und Bild 6-12 zeigt eine Kennlinie genau für den TPS48110 über der Temperatur (3,6 µs bei −40 °C bis 4,0 µs bei 150 °C). Es fehlt ein Oszillogramm und die Abhängigkeit von der Übersteuerung. EINTRITT: Dokumentfehler, keine Wirkung auf die Schaltung. SCHWERE I. BETRIFFT ein Dokument von TI und die Rechenannahmen; geht nach der Bestellung.",
+   "eigener_nachweis": "Eigener Bildvergleich der eingebetteten Bilder (ZV1_bildvergleich.txt): SLUSEE5E Bild 9-13 gegen SLUUCK8A Bild 5-9 mittlere Abweichung 1,1 von 255, 0,2 bis 1,0 % der Kurvenpunkte ohne Partner; SLUUCO4 Bild 5-9 gegen SLUSEQ9E Bild 9-12 0,9 und höchstens 0,1 %; sicher verschiedene Bilder 5,3 bis 7,1 und 97 bis 100 %. Im Bild beginnt das Gate 0,38 µs nach Kurzschlussbeginn zu fallen und ist nach 0,55 µs zur Hälfte unten; das passt nur zur schnellen Variante. Wirkung in meiner Rechnung (ZV1_u2_verzug.txt, je 150 Sätze): 2,7/3,8/5,0 µs gegen 0,4 µs: Rückstrom durch U3 an der Klemme im Median 86 gegen 32 A; SRC am Armkabel im Median −29 gegen −15 V, unter −30 V in 49 gegen 24 %, an der Klemme 81 gegen 75 %. Quellen selbst gelesen: SLUSEE5E S. 4, 10, 12 (Bild 6-12), 25, 34; SLUUCK8A S. 10; SLUUCO3A Abbildungsverzeichnis; SLUUCO4 S. 4 und 16 (bestückt TPS12110-Q1); SLUSEQ9E S. 8 und 35.",
+   "berichtigung": "Berichtigungen: Titel besser „… ist durch kein Oszillogramm belegt“; Tabelle und Bild 6-12 gelten für den TPS48110. Zahlen der Wirkung bei mir 86 gegen 32 A (statt 118 gegen 39 A) und −29 gegen −15 V (statt −23 gegen −8 V); der Faktor von rund 2,7 beim Rückstrom ist bestätigt. EMPFEHLUNG: wirkt. Mit 2,7 bis 5 µs rechnen und beim ersten Kurzschlussversuch mit begrenzter Energie messen. Für die Messung genügt PD gegen SRC und die Spannung an TP7/TP8; sie passt in denselben Versuch, der für U02-01 und S06-01 ohnehin nötig ist."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N51-01",
+   "bereich": "B04",
+   "pruefpunkt": "B04.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Am gemeinsamen Source-Knoten MAIN_COMMON fehlt der Kondensator C_CS, den TI für diese Schaltung zeichnet (1 µF); mit 4,7 µF dort bliebe der Akkueingang nach einem Stopp in allen Rechnungen positiv",
+   "ort": {
+    "refdes": [
+     "U1.2",
+     "U1.15",
+     "Q3",
+     "Q4",
+     "Q5",
+     "Q6",
+     "C1"
+    ],
+    "netze": [
+     "MAIN_COMMON",
+     "BATT_N",
+     "BATT_SENSED_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     82.5,
+     94.5
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "U1 steuert die MOSFETs in der Anordnung mit gemeinsamer Source. TI zeichnet dafür in Bild 8-1 einen Kondensator C_CS mit 1 µF vom gemeinsamen Source-Knoten V_A nach Masse und kennzeichnet ihn nicht als wahlfrei; auf der eigenen Prüfplatine sitzt an derselben Stelle C16 mit 0,1 µF. An MAIN_COMMON hängen auf A3 nur die MOSFETs, sechs 10-MΩ-Widerstände, ein Testpunkt und U1. Sperrt U1 einen Rückstrom, fehlt damit genau der Kondensator, der den Strom der Akkuleitung aufnehmen könnte, denn Q1 bis Q3 sind noch leitend und verbinden MAIN_COMMON mit dem Akkueingang. Das ist die Ursache von T04-01 und U01-02. Gegenüber C1 = 1 µF hat der Kondensator an dieser Stelle einen Vorteil: Schaltet U1 einen Kurzschluss ab, ist MAIN_COMMON schon vom Akkueingang getrennt, die Spitze an VS aus N31-03 entsteht nicht.",
+   "nachweis": "Netzliste MAIN_COMMON: Q1 bis Q6, R11 bis R16 (10 MΩ), TP5, U1.2, U1.15, kein Kondensator. TI SNOSDF6 S. 24 Bild 8-1 (C_CS 1 µF; mit Stern als wahlfrei gekennzeichnet ist nur DZ1); TI SLUUCW6 S. 11 (C16 0,1 µF). Eigene Rechnung, 200 Sätze, Akku 33 bis 42 V (rechnungen/ZV1_ccs.txt): VS oder Akkueingang unter −1 V beim Stopp aus 30/45/61/80 A heute in 5/16/24/20 % (tiefst −64 V), mit 1 µF an MAIN_COMMON 0/1/2/0 % (tiefst −11 V), mit 4,7 µF in keinem Satz (mindestens +9 V, mit doppelt so langsamem U1 +8 V). Handrechnung: 15 A Abrissstrom an 0,975 µH ergeben mit heute 91 nF (C1 und Coss) 42 − 46 = −4 V, mit 4,7 µF/100 V (bei 38 V rund 2,1 µF) 42 − 9 = +33 V. Kurzschluss am Systembus: VS höchstens im Median 73,5 statt 71,2 V, OUT gegen VS −72 statt −76 V. Einschalten: rund 0,3 A zusätzlicher Ladestrom. Platz: F.Cu ist bei x = 79 bis 86, y = 92,3 bis 98,5 mm frei, In2 darunter ist zu 93 % BATT_N.",
+   "empfehlung": "Vor der Bestellung einen Platz 1210 für 4,7 µF/100 V X7S (gleicher Typ wie C408, C3225X7S2A475K200AB) von MAIN_COMMON nach BATT_N vorsehen, am unteren Rand der Fläche MAIN_COMMON neben Q6, Masse über mindestens zwei 0,4-mm-Vias nach In2. Er ersetzt C1 = 1 µF mit 0,47 Ω (N31-03) für den Stopp, nicht aber gegen die obere Spitze an VS; am besten beides. Auf fertigen Platinen ist er zwischen TP5 und BATT_N nur mit Draht nachrüstbar. Bei Rissgefahr durch Biegung eine Ausführung mit weicher Anschlussmetallisierung wählen (B03C-03): Ein Kurzschluss an dieser Stelle liegt hinter Q1 bis Q3 und wird vom Kurzschlussschutz von U1 erfasst.",
+   "auswirkung": "Ohne diesen Kondensator oder eine andere Stütze zieht ein Stopp aus hohem Strom die Pins VS, CS+, CS− und ISCP von U1 und die Messeingänge von U11 in ungünstigen Toleranzlagen unter ihre Grenzwerte (T04-01).",
+   "klaerung": "Spannung an U1.22 gegen U1.13 beim Stopp aus steigendem Strom mit und ohne den Kondensator messen, zuerst ohne Antriebe mit Lastwiderständen.",
+   "quellen": [
+    "TI LM74930-Q1, SNOSDF6 (Oktober 2023), S. 5 und S. 24 (Bild 8-1)",
+    "TI LM74930-Q1EVM, SLUUCW6, S. 11 (Schaltplan, C16)",
+    "TDK C3225X7S2A475K200AB, Kapazität über Gleichspannung",
+    "rechnungen/ZV1_ccs.py, ZV1_ccs.txt"
+   ]
+  },
+  {
+   "id": "N51-02",
+   "bereich": "B16",
+   "pruefpunkt": "B16.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Ein niederohmiger Elko am Systembus (Abhilfe zu T04-01 und U01-01) verschlechtert ohne begleitende Änderungen zwei Kurzschlussfälle und passt nicht zum ersten Einschaltversuch T2",
+   "ort": {
+    "refdes": [
+     "U2.13",
+     "U2.17",
+     "U2.18",
+     "RSH2",
+     "R7",
+     "R8",
+     "R9",
+     "R10",
+     "U3.1",
+     "U4.1",
+     "C21",
+     "C26"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "MOTION_COMMON"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     104.5,
+     92.2
+    ],
+    "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Stufe T2"
+   },
+   "beschreibung": "Der Elko stützt den Bus, liefert beim Kurzschluss an den M5-Klemmen aber selbst Strom in die Fehlerstelle. U2 trennt dann rund doppelt so viel Strom. Bleiben R7 bis R10 bei 10 Ω, fällt SRC von U2 tiefer unter seine Grenze von −30 V (B16-01), und an RSH2 liegen in einem Teil der Fälle mehr als die zulässigen 0,3 V zwischen CS+ und CS−. Beim Kurzschluss unmittelbar am Stecker J9 hält der Elko den Bus hoch, und U3 trennt mehr Strom; ohne größere C21/C26 steigt die Spitze an IN. Außerdem begrenzt die Inbetriebnahme den ersten Hauptschalterversuch auf 1 A und 100 µF am Systembus; ein strombegrenztes Netzteil bricht beim Laden eines größeren Kondensators ein, und mit ihm VS von U1.",
+   "nachweis": "Eigene Rechnung (rechnungen/ZV1_dauer.txt, ZV1_gemeinsam.txt, ZV1_elko_klemme.txt): Klemmenkurzschluss, typischer Satz: Strom durch RSH2 beim Trennen 296 A ohne, 577 A mit 220 µF/60 mΩ, 331 A mit 82 µF/0,3 Ω. SRC Median −46 gegen −67 V, unter −30 V 78 gegen 97 %; mit R7 bis R10 = 100 Ω −4 V und 0 %. Über 600 A (0,3 V an 0,5 mΩ) 1 % der Sätze heute, 32 % mit 60 mΩ, 1 % mit 0,15 Ω. Kurzschluss am Stecker J9: IN Median 81 gegen 93 V, mit C21/C26 = 1 µF 63 V. Grenzwerte: TPS4811-Q1 SLUSEE5E S. 7 (SRC −30 V, CS+ gegen CS− ±0,3 V), TPS2663 SLVSE94G S. 5. Einschalten auf 220 µF: typisch 12 A für 1,8 ms (ZV1_einschalten.txt) gegen 1 A Netzteilgrenze in T2.",
+   "empfehlung": "Den Elko nur zusammen mit R7 bis R10 = 82 bis 100 Ω (U02-01) und C21/C26 = 1 µF bestücken und mit rund 0,1 Ω in Reihe auf zusammen 0,12 bis 0,2 Ω bringen. Bestückung nach dem ersten Hauptschalterversuch T2, oder T2 auf ein Netzteil mit mindestens 1 mF Ausgangskapazität umschreiben. Für alle übrigen Teile (R7 bis R10, C21, C26) genügt die Stückliste.",
+   "auswirkung": "Wer nur den Elko nachrüstet, beseitigt die Spitzen beim Stopp, überlastet aber U2 und U3 bei einem Kurzschluss stärker als heute.",
+   "quellen": [
+    "TI TPS4811-Q1, SLUSEE5E (April 2026), S. 7",
+    "TI TPS2663, SLVSE94G (Juni 2024), S. 5",
+    "DESIGN_REVIEW_AND_BRINGUP.md, Tabelle, Zeile T2; REV_A_ASSUMPTIONS.md, A01"
+   ]
+  }
+ ],
+ "bemerkung": "Reihenfolge: Netzliste, Platinendatei und Datenblätter selbst gelesen, eigene Feld- und Zeitrechnung, erst danach die Rechnungen der Finder angesehen. Alle Prozentwerte sind Anteile gezogener Parametersätze (je Größe zur Hälfte zwischen kleinstem und typischem und zwischen typischem und größtem Wert), keine Wahrscheinlichkeiten. Randbedingungen nach stand/randbedingungen.md, Akku 42 V, für negative Spitzen zusätzlich 33 bis 42 V. ENTSCHIEDENE ZAHLEN: Zuleitung zu U3/U4 34/32 nH bei 1 MHz (U01 zu klein, ZT1 zu groß); Abschalten des inneren eFuse-FET 70 % in höchstens 40 ns (TI SLVUBQ5A Bild 7); Messstrecke A–C 0,66 mΩ und 0,63 bis 0,77 nH bei 70 kHz; C1-Anbindung 34 nH und 82 mΩ. ZU T04-01 (nicht zugeteilt): Mein Modell ergibt unabhängig 5/16/24/20 % der Sätze unter −1 V bei 30/45/61/80 A (Akku 33 bis 42 V), bei doppeltem Verzug von U1 5/16/24/26 %. Die Begründung von W04 für M („C1 = 1 µF als Bestückung genügt“) trägt wegen N31-03 nicht; M lässt sich nur noch mit dem seltenen Eintritt begründen. GEMEINSAME ABHILFE (ZV1_vorschlag.txt): nur Stückliste: C21, C26 = 1 µF/100 V X7S 0805; R7 bis R10 = 100 Ω; C4 = 22 nF. Mit Kupferänderung: Platz für 0,47 Ω in Reihe zu C1 = 1 µF, Platz 1210 an MAIN_COMMON (N51-01), Platz für Elko 220 µF/100 V mit 0,1 Ω am Systembus, D2 breit an Masse (L01-01). 4,7 kΩ an R400 ist für diese Vorgänge ohne Bedeutung und schadet nicht. KLEINERE BEOBACHTUNGEN: (1) 4,7 µF ungedämpft an C21/C26 heben den Anteil von T04-01 leicht (45 A 5 auf 12 %, 100 A 10 auf 16 %, 42 V), 1 µF nicht. (2) Bei Stopps ab 100 A fällt SRC von U2 mit R7 bis R10 = 10 Ω in 14 % der Sätze unter −30 V, mit 100 Ω nie. (3) Die Überspannungsabschaltung der eFuses (T04-02) hat beim Stopp aus 61/100 A in rund 30/60 % der Sätze genug Zeit; mit dem Elko 220 µF/0,15 Ω in keinem. GRENZEN: nichts gemessen; das Verhalten von U1 bei wenigen Millivolt Übersteuerung, die Eingangsschaltung des PC-Wandlers und der Sättigungsstrom des eFuse-FET (gerechnet mit 200 A) sind nicht belegt; SLVUBQ5A zeigt den TPS26633 im PWP-Gehäuse, nicht den TPS26631 im QFN.",
+ "dateien": [
+  "notizen/ZV1.md",
+  "rechnungen/ZV1_kupfer.py",
+  "rechnungen/ZV1_peec.py",
+  "rechnungen/ZV1_peec5.py",
+  "rechnungen/ZV1_peec_test.py",
+  "rechnungen/ZV1_peec_test2.txt",
+  "rechnungen/ZV1_feld_efuse.py",
+  "rechnungen/ZV1_feld_efuse.txt",
+  "rechnungen/ZV1_feld_haupt.py",
+  "rechnungen/ZV1_feld_haupt.txt",
+  "rechnungen/ZV1_feld_ac5.py",
+  "rechnungen/ZV1_feld_ac_A1_10.txt",
+  "rechnungen/ZV1_feld_ac_A1_05.txt",
+  "rechnungen/ZV1_feld_motion.py",
+  "rechnungen/ZV1_feld_motion.txt",
+  "rechnungen/ZV1_feld_c1.py",
+  "rechnungen/ZV1_feld_c1.txt",
+  "rechnungen/ZV1_d2masse.py",
+  "rechnungen/ZV1_d2masse.txt",
+  "rechnungen/ZV1_sim2/zv1sim.c",
+  "rechnungen/ZV1_sim3/zv1sim.c",
+  "rechnungen/ZV1_kern.py",
+  "rechnungen/ZV1_streuung.py",
+  "rechnungen/ZV1_spice.py",
+  "rechnungen/ZV1_spice.txt",
+  "rechnungen/ZV1_stopp.py",
+  "rechnungen/ZV1_stopp.txt",
+  "rechnungen/ZV1_ecken.py",
+  "rechnungen/ZV1_ecken2.py",
+  "rechnungen/ZV1_ecken2.txt",
+  "rechnungen/ZV1_abhilfen_stopp.txt",
+  "rechnungen/ZV1_kurz.py",
+  "rechnungen/ZV1_abhilfen_kurz.py",
+  "rechnungen/ZV1_abhilfen_kurz.txt",
+  "rechnungen/ZV1_c1.py",
+  "rechnungen/ZV1_u1_grenzen.py",
+  "rechnungen/ZV1_u1_grenzen.txt",
+  "rechnungen/ZV1_c4.py",
+  "rechnungen/ZV1_c4.txt",
+  "rechnungen/ZV1_elko.py",
+  "rechnungen/ZV1_elko.txt",
+  "rechnungen/ZV1_elko_klemme.py",
+  "rechnungen/ZV1_elko_klemme.txt",
+  "rechnungen/ZV1_einschalten.py",
+  "rechnungen/ZV1_einschalten.txt",
+  "rechnungen/ZV1_ohne_wandler.py",
+  "rechnungen/ZV1_ohne_wandler.txt",
+  "rechnungen/ZV1_sperrdiode.py",
+  "rechnungen/ZV1_sperrdiode.txt",
+  "rechnungen/ZV1_rueck.py",
+  "rechnungen/ZV1_rueck.txt",
+  "rechnungen/ZV1_dauer.py",
+  "rechnungen/ZV1_dauer.txt",
+  "rechnungen/ZV1_ccs.py",
+  "rechnungen/ZV1_ccs.txt",
+  "rechnungen/ZV1_ac_wirkung.py",
+  "rechnungen/ZV1_ac_wirkung.txt",
+  "rechnungen/ZV1_gemeinsam.py",
+  "rechnungen/ZV1_gemeinsam.txt",
+  "rechnungen/ZV1_vorschlag.py",
+  "rechnungen/ZV1_vorschlag.txt",
+  "rechnungen/ZV1_evm_abfall.py",
+  "rechnungen/ZV1_bildvergleich.py",
+  "rechnungen/ZV1_bildvergleich.txt",
+  "rechnungen/ZV1_u2_verzug.txt"
+ ]
+}

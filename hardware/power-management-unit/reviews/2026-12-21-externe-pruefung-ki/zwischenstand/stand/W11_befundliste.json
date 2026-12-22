@@ -1,0 +1,786 @@
+[
+ {
+  "id": "X01-01",
+  "bereich": "B05",
+  "pruefpunkt": "B05.8",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Nach einem Neustart bemerkt die Firmware einen durchlegierten Motion-Schalter nicht und meldet die Antriebe weiter als gesperrt",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "U10.6"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_BUS_ADC"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, pmu_mo_init(), lock(), pmu_mo_update(); hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-66"
+  },
+  "beschreibung": "FW-66 verlangt, einen erkannten Defekt des Motion-Schalters nichtflüchtig zu speichern, beim nächsten Einschalten neu zu prüfen und nur nach einer Service-Quittung zu löschen. Der Kern hält den Defekt nur im Arbeitsspeicher und prüft den Schalter nur nach einem Stopp und vor einer Freigabe. Nach dem Aus- und Einschalten liegt der Motion-Bus über den defekten FET und die Dioden von Q9/Q10 sofort an Spannung. Die PMU meldet trotzdem LOCKED, ohne Sperrgrund und ohne Ereignis. Not-Halt an J22, Watchdog und Software-Stopp wirken in diesem Zustand nicht.",
+  "nachweis": "motion.c: pmu_mo_init() löscht alle Kennzeichen, die Nachprüfung wird nur in lock() nach offenem Gate gesetzt, im Zustand LOCKED geschieht nichts; motion.h sagt „latched until the next start“. Mit dem unveränderten Kern und einem Platinenmodell nachgespielt: Defekt im Betrieb nach rund 5 s gemeldet, nach dem Neustart 10 min lang LOCKED bei vollem Motion-Bus; die Meldung kommt erst rund 5 s nach einer Freigabeanforderung.",
+  "empfehlung": "Im gesperrten Zustand dauernd prüfen, ob der Motion-Bus um weniger als switch_check_drop_mv unter der Akkuspannung liegt. Den Defekt wie verlangt im Flash führen und nur nach Quittung löschen.",
+  "auswirkung": "Nach einem Schalterdefekt und erneutem Einschalten arbeiten Personen an einem Roboter, dessen Antriebe versorgt sind, obwohl die Anzeige „gesperrt“ meldet.",
+  "quellen": [
+   "firmware/pmu-esp32/components/pmu_core/src/motion.c und include/pmu/motion.h",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66"
+  ]
+ },
+ {
+  "id": "X01-02",
+  "bereich": "B11",
+  "pruefpunkt": "B11.6",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Abgleichwert des Hauptshunts (0x0609) lässt sich einstellen, wird von der Firmware aber an keiner Stelle verwendet",
+  "ort": {
+   "refdes": [
+    "RSH1",
+    "U11"
+   ],
+   "netze": [
+    "MAIN_KELVIN_P",
+    "MAIN_KELVIN_N"
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml, 0x0609; firmware/pmu-esp32/main/board.c, ina_measure()"
+  },
+  "beschreibung": "Der Vertrag führt den Parameter shunt_main_uohm mit 450 bis 550 µΩ als Kalibrierwert. Die Firmware rechnet den Akkustrom dagegen fest mit 0,5 mΩ und liest den Parameter nirgends. Ein Abgleich auf der Service-Seite wird angenommen, gespeichert und protokolliert, ändert den Messwert aber nicht. FW-32 verlangt, dass Kalibrierwerte für den Strom Parameter sind; das ist nur dem Anschein nach erfüllt. Es bleibt bei der Genauigkeit ohne Abgleich, das sind rund ±3,6 % bei 50 A.",
+  "nachweis": "Suche nach shunt_main, SHUNT_MAIN und 0x0609 in allen Quelldateien der Firmware ohne Treffer; einziger Fundort ist die Parametertabelle. board.c Z. 101: raw->ina_ma = vsh * 5 / 8, also fest 0,625 mA je Schritt. Fehleranteile bei 50 A: Shunt ±1 % = ±0,50 A, Drift durch Löten und Alterung ±0,75 A, Temperaturgang ±0,43 A, INA228 ±0,09 A.",
+  "empfehlung": "Den Parameter in die Umrechnung übernehmen und die Wirkung mit einem Referenzstrom zwischen 25 und 45 A prüfen. Bis dahin das Feld auf der Service-Seite als unwirksam kennzeichnen.",
+  "auswirkung": "Wer den Shunt abgleicht, verlässt sich auf eine Korrektur, die es nicht gibt. Der Stopp bei 50 A greift zwischen 48,2 und 51,8 A.",
+  "quellen": [
+   "Bourns, CSS4J-4026 Series, S. 1",
+   "Texas Instruments, INA228, SLYS021A, S. 5",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-32"
+  ]
+ },
+ {
+  "id": "X01-03",
+  "bereich": "B07",
+  "pruefpunkt": "B07.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ist der Taster beim Anstecken des Akkus gedrückt oder seine Leitung kurzgeschlossen, schaltet sich der Roboter sofort ein",
+  "ort": {
+   "refdes": [
+    "J20",
+    "U20",
+    "U16.2",
+    "C202"
+   ],
+   "netze": [
+    "PB_CONNECTOR",
+    "PB_RAW_N",
+    "PB_PRESSED",
+    "PB_LTC_N"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p1.kicad_sch"
+  },
+  "beschreibung": "U16 wertet den Pegel am PB-Eingang aus. Der Baustein unterscheidet nicht, ob der Taster nach dem Anstecken gedrückt wurde oder schon vorher geschlossen war. Beim Akkuwechsel wird der Roboter aber oft am Gehäuse gehalten, und die Tasterleitung an J20 ist eine einfache Stiftleiste, die sich verbiegen oder mit einer Schraube überbrücken lässt. Sobald die Always-on-Versorgung steht, läuft die Entprellzeit ab, und U16 gibt den Hauptschalter frei. Der Roboter fährt hoch, während noch jemand am Akkuanschluss arbeitet.",
+  "nachweis": "Signalweg nach Netzliste: J20.1 über R205 an PB_RAW_N, U20 invertiert zu PB_PRESSED, von dort über U19 an U16.2 (PB). LTC2954, S. 3 und 6: Einschalten nach 32 ms Entprellung und der mit C203 = 22 nF eingestellten Zeit von 142 ms, zusammen 174 ms. U17 gibt die Versorgung nach 120 bis 350 ms frei. Vom Anstecken bis zum Einschalten vergehen damit rund 0,3 bis 0,5 s.",
+  "empfehlung": "In der Montageanleitung vorschreiben, die Tasterleitung vor dem Anstecken abzuziehen. In der nächsten Revision eine Flanke statt eines Pegels auswerten.",
+  "auswirkung": "Rechner und Logik starten ohne Absicht der Person am Akku. Die Antriebe bleiben gesperrt, bis Linux sie ausdrücklich freigibt.",
+  "quellen": [
+   "Analog Devices, LTC2954, S. 3 und 6",
+   "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p1.kicad_sch"
+  ]
+ },
+ {
+  "id": "X01-04",
+  "bereich": "B11",
+  "pruefpunkt": "B11.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ein Kurzschluss in der Leitung des Ladestromsensors an J24 zieht die 3,3-V-Schiene herunter und schaltet den Roboter hart ab",
+  "ort": {
+   "refdes": [
+    "J24.1",
+    "C403",
+    "D403",
+    "U12",
+    "U26"
+   ],
+   "netze": [
+    "HALL_SUPPLY",
+    "V3V3"
+   ],
+   "koordinate_mm": [
+    269.9,
+    231.7
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/10_a3_ergaenzungen.kicad_sch"
+  },
+  "beschreibung": "J24 Pin 1 speist den Ladestromsensor aus der 3,3-V-Schiene. Die Leitung verlässt die Platine und läuft bis zur Ladebuchse, also über eine bewegte und schlecht einsehbare Strecke. Wird sie gequetscht oder der Stecker verkantet, entsteht ein Kurzschluss gegen Masse. Am Stecker sitzen nur ein 100-nF-Kondensator und eine ESD-Diode, beide begrenzen keinen Strom. Die 3,3 V brechen ein, und mit ihnen fallen ESP32, Freigabe-Latch und Watchdog aus. Für J22 wurde genau dieser Fall mit einem Schutzwiderstand abgefangen, für J24 nicht.",
+  "nachweis": "Netzliste: J24.1 mit C403 (100 nF) und D403 (TPD1E10B06), Einspeisung aus V3V3. U12 begrenzt nach Datenblatt frühestens bei 1,1 A; ein Kurzschluss über 1 m Leitung mit 0,14 mm² hat rund 0,25 Ω und würde 13 A ziehen. U26 löst unter 3,0 bis 3,1 V den Reset aus, danach fällt ESP_MAIN_HOLD, und der Hauptschalter öffnet nach Ablauf der Verzögerung.",
+  "empfehlung": "In die Zuleitung zu J24.1 eine Strombegrenzung oder einen Widerstand von 47 Ω legen; der Sensor braucht rund 5 mA. Bis dahin die Leitung zusätzlich schützen und zugentlasten.",
+  "auswirkung": "Ein Schaden an einer Nebenleitung schaltet den ganzen Roboter im Betrieb hart ab. Die Arme haben keine Bremsen und fallen.",
+  "quellen": [
+   "Texas Instruments, TLV1117LV, SBVS160C, S. 1",
+   "hardware/power-management-unit/rev-a3-layout-280x260/kicad/10_a3_ergaenzungen.kicad_sch"
+  ]
+ },
+ {
+  "id": "X01-05",
+  "bereich": "B05",
+  "pruefpunkt": "B05.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Eine Überstrom- oder Kurzschlussmeldung des Motion-Gates steht nur rund 0,26 ms an und entgeht der Firmware meist",
+  "ort": {
+   "refdes": [
+    "U2.5",
+    "U28.1",
+    "U27.6",
+    "U54.4",
+    "U2.3",
+    "U10.29"
+   ],
+   "netze": [
+    "MOTION_FLT_N",
+    "MOTION_CLEAR_N",
+    "MOTION_GATE_EN",
+    "MOTION_FLT_ESP_N"
+   ],
+   "datei": "firmware/pmu-esp32/main/main.c (Takt 10 ms); firmware/pmu-esp32/components/pmu_core/src/app.c, Z. 398"
+  },
+  "beschreibung": "Meldet U2 einen Überstrom, zieht FLT_I die Leitung MOTION_FLT_N auf low. Über U28 und U50 wird sofort das Freigabe-Latch U27 gelöscht, und U54 nimmt den Eingang INP von U2 weg. Damit endet auch die Meldung: U2 gibt FLT_I nach rund 260 µs wieder frei. Die Firmware liest den Eingang nur alle 10 ms und ohne Interrupt, sie sieht den Puls also in rund 3 von 100 Fällen. Im Protokoll steht dann nur LATCH_CLEARED. Umgekehrt hält U5 dieselbe Leitung bei Unterspannung dauernd auf low; die Firmware meldet das als HW_MOTION_OVERCURRENT.",
+  "nachweis": "Netzliste: U2.5 an U28.1, U28.4 an U50.3, U50.4 an U27.6 (CLR_N), U27.5 an U54.3, U54.4 an U2.3; U5.1 hängt am selben Netz wie U2.5. TPS4811-Q1, SLUSEE5E, S. 10: t(FLT_I_DEASSERT) typisch 260 µs. main.c Z. 70: Eingänge und Messwerte nur bei jedem zehnten Tick; app.c Z. 398 wertet den Augenblickspegel aus. 0,26 ms / 10 ms = 2,6 %.",
+  "empfehlung": "Die fallende Flanke an IO36 mit einem Interrupt erfassen und bis zur Quittung merken. Unterspannung (U5) und Überstrom (U2) über die Systembusspannung unterscheiden. In einer späteren Revision beide Meldungen auf getrennte Eingänge legen.",
+  "auswirkung": "Nach einer Kurzschlussabschaltung fehlt die Ursache im Protokoll. Wer nur die gelöschte Freigabe quittiert, schaltet erneut auf den Fehler.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 10",
+   "firmware/pmu-esp32/main/main.c, firmware/pmu-esp32/components/pmu_core/src/app.c"
+  ]
+ },
+ {
+  "id": "X01-06",
+  "bereich": "B10",
+  "pruefpunkt": "B10.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Beim Abschalten der Bremsbank muss die Klemmdiode D61 bei jedem Takt die Energie der Bankleitung aufnehmen und wird überlastet",
+  "ort": {
+   "refdes": [
+    "Q40",
+    "D61",
+    "J12",
+    "U33"
+   ],
+   "netze": [
+    "CHOP_DRAIN",
+    "MOTION_BUS_P",
+    "CHOPPER_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    225.0,
+    189.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/04_brake_chopper_p1.kicad_sch"
+  },
+  "beschreibung": "Die Bremsbank sitzt außerhalb der Platine an J12. Zwei gewickelte 100-W-Widerstände und rund 1 m Leitung je Ader haben zusammen einige Mikrohenry. Öffnet Q40, muss der Bankstrom von rund 10 A weiterfließen. Zwischen CHOP_DRAIN und CHOPPER_N liegt dafür nur D61, eine Schutzdiode für einzelne Stöße. Sie klemmt bei 48 bis 69 V und übernimmt neben der gespeicherten Energie auch den Anteil, den der Bus während des Abklingens nachliefert. Der Chopper arbeitet hysteretisch und kann bei längerem Bremsen viele Male je Sekunde schalten.",
+  "nachweis": "Annahme 10 µH und 10,5 A (4,1 Ω bei 43 V): 0,55 mJ je Abschaltung in der Induktivität. Bei 58 V an D61 und 43 V am Bus kommt der Faktor 58 / 15 = 3,9 hinzu, zusammen 2,1 mJ. Bei 5 kHz sind das 10,7 W. SMCJ43A, Littelfuse: Dauerleistung 6,5 W bei 50 °C Anschlusstemperatur auf unendlicher Kühlfläche, auf der Platine deutlich weniger. V(BR) 47,8 bis 52,8 V.",
+  "empfehlung": "Eine schnelle Diode mit 100 V und 10 A als Freilauf parallel zur Bank vorsehen, Anode an CHOP_DRAIN. Am Prototyp Spannung und Temperatur von D61 beim Bremsen messen.",
+  "auswirkung": "D61 altert oder fällt durchlegiert aus. Dann liegt die Bank dauernd am Motion-Bus und wird mit rund 450 W beheizt.",
+  "quellen": [
+   "Littelfuse, SMCJ-Reihe, Tabellen „Maximum Ratings“ und „Electrical Characteristics“",
+   "eigene Rechnung, Annahmen im Text"
+  ]
+ },
+ {
+  "id": "X01-07",
+  "bereich": "B12",
+  "pruefpunkt": "B12.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Am 3,3-V-Regler U12 sitzen nur Keramikkondensatoren, der Regler der Reihe 1117 braucht aber einen Mindestwiderstand am Ausgang",
+  "ort": {
+   "refdes": [
+    "U12.2",
+    "C238",
+    "C239",
+    "C405"
+   ],
+   "netze": [
+    "V3V3",
+    "V5V"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06c_esp32_p1.kicad_sch"
+  },
+  "beschreibung": "Regler der Reihe 1117 sind nur stabil, wenn der Ausgangskondensator einen Ersatzwiderstand zwischen 0,2 und 10 Ω hat. An V3V3 liegen ausschließlich Keramikkondensatoren: zweimal 10 µF, einmal 22 µF und zahlreiche Stützkondensatoren mit 100 nF. Ihr Ersatzwiderstand beträgt wenige Milliohm, also rund ein Hundertstel des geforderten Mindestwerts. Der Regler kann deshalb schwingen, vor allem bei kleinem Strom und kalter Platine. Die 3,3 V versorgen ESP32, Freigabe-Latch, Watchdog und den Strommonitor. Ein Elko oder Tantalkondensator ist nicht vorgesehen.",
+  "nachweis": "Netzliste V3V3: C238 und C239 je GRM21BR61A106KE19L (10 µF), C405 GRM21BR60J226ME39L (22 µF), C402 1 µF, sonst 100 nF, alle Keramik. TLV1117, SLVS561O, S. 26: Ausgangskondensator mit einem ESR zwischen 0,2 Ω und 10 Ω. Der ESR von 10-µF-Keramik liegt bei 100 kHz bis 1 MHz unter 5 mΩ, mit drei Kondensatoren parallel unter 2 mΩ.",
+  "empfehlung": "Einen Tantalkondensator 22 µF mit 0,3 bis 1 Ω an U12.2 bestücken oder in Reihe zu C238 einen Widerstand von 0,47 Ω vorsehen. Am Prototyp die 3,3 V bei Lastsprüngen mit dem Oszilloskop prüfen.",
+  "auswirkung": "Schwingt die 3,3-V-Schiene, kann der ESP32 im Betrieb neu starten. Dann fällt die Selbsthaltung, und der Hauptschalter trennt den ganzen Roboter hart.",
+  "quellen": [
+   "Texas Instruments, TLV1117, SLVS561O, S. 26",
+   "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_STUECKLISTE_PLATINE.csv"
+  ]
+ },
+ {
+  "id": "X01-08",
+  "bereich": "B06",
+  "pruefpunkt": "B06.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Strom-Stopp bei 50 A greift bei schwankendem Strom nicht, weil jeder Messwert unter der Schwelle die Zeit zurücksetzt",
+  "ort": {
+   "refdes": [
+    "U11",
+    "RSH1",
+    "U2.9",
+    "C10"
+   ],
+   "netze": [
+    "BATT_SENSED_P",
+    "MOTION_TMR"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/measure.c, pmu_delay_update(); firmware/pmu-esp32/components/pmu_core/src/monitor.c, Z. 62 bis 66"
+  },
+  "beschreibung": "Warnung und Stopp verlangen, dass der Akkustrom 1 s beziehungsweise 2 s lang ununterbrochen über der Schwelle liegt. Ein einziger Messwert unter 50 A beginnt die 2 s von vorn. Fahrantrieb, Arme und Lift ziehen aber schwankenden Strom; ein Mittelwert deutlich über 50 A führt dann nie zum Stopp. Auch dahinter begrenzt keine Stufe den Mittelwert: Das Motion-Gate spricht erst ab rund 57 A an und entlädt sein Zeitglied ebenfalls bei jeder Unterschreitung. Der nach BAT-002 festgelegte Dauerstrom von 50 A ist damit nur bei gleichmäßiger Last überwacht, obwohl FW-50 das Gegenteil sagt.",
+  "nachweis": "measure.c: Stimmt die Bedingung nicht mehr, setzt pmu_delay_update() den Startzeitpunkt neu; monitor.c nutzt das für 45 A und 50 A. Mit dem unveränderten Firmware-Kern und Startwerten über je 600 s nachgespielt: 51 A gleichmäßig führt nach 2,0 s zum Stopp, 55 ± 6 A bei 0,7 Hz und 60 A mit 50 ms langen Einbrüchen auf 45 A alle 2 s (Mittel 59,6 A) führen nicht dazu.",
+  "empfehlung": "Den Akkustrom zusätzlich über 2 bis 10 s mitteln oder als I²t gegen 50 A prüfen und die bestehende Prüfung für schnelle Fälle behalten. Testfälle mit schwankendem Strom ergänzen.",
+  "auswirkung": "Der Akku kann auf Dauer über seinem zugelassenen Strom belastet werden, ohne dass die Firmware stoppt. Es bleiben die Temperaturstufen und die 60-A-Sicherung.",
+  "quellen": [
+   "firmware/pmu-esp32/components/pmu_core/src/measure.c, monitor.c",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 23",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-50"
+  ]
+ },
+ {
+  "id": "X01-09",
+  "bereich": "B04",
+  "pruefpunkt": "B04.9",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Der Ladepumpenkondensator C2 am Hauptschalter ist kleiner als von TI empfohlen, und C1 sitzt 11 mm vom Versorgungspin entfernt",
+  "ort": {
+   "refdes": [
+    "C2",
+    "C1",
+    "U1.22",
+    "U1.23"
+   ],
+   "netze": [
+    "MAIN_CAP",
+    "BATT_SENSED_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    72.0,
+    95.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "TI empfiehlt für den Kondensator der Ladepumpe mindestens das Zehnfache der Summe der Eingangskapazitäten beider FET-Bänke und den Stützkondensator am VS-Pin nahe am Baustein. Eingebaut ist 1 µF, das bei 12,7 V noch rund 0,8 µF hat. Mit sechs PSMN1R0-100ASF wären typisch 1,4 µF nötig, mit dem Höchstwert der Eingangskapazität 2,0 µF. C1 hängt zudem über eine 0,2-mm-Bahn und drei Vias am VS-Pin. Beides verkleinert die Reserve der Gate-Versorgung, stellt die Funktion im Normalbetrieb aber nicht in Frage.",
+  "nachweis": "LM74930-Q1, SNOSDF6, S. 25, Abschnitt 8.2.2.2. PSMN1R0-100ASF, S. 6: C(iss) typisch 24,0 nF, höchstens 33,6 nF; 6 × 24,0 nF × 10 = 1,44 µF, mit dem Höchstwert 2,02 µF. Beim schnellen Laden der Gates sinkt die Ladepumpenspannung um 1,3 bis 2,0 V und bleibt über der Unterspannungsschwelle. Bahn von U1.22 bis C1: 11,3 mm mit Vias bei (69,87 | 100,34), (75,47 | 100,05) und (75,09 | 97,51).",
+  "empfehlung": "C2 auf 2,2 µF/25 V in derselben Bauform erhöhen und die etwas längere Startverzögerung gegen die Fehlermaske prüfen. C1 bei der nächsten Layoutänderung direkt an die Pins setzen.",
+  "auswirkung": "Geringere Reserve beim Einschalten der FET-Bänke und schlechtere Entstörung von U1. Eine Fehlfunktion ist im Normalbetrieb nicht zu erwarten.",
+  "quellen": [
+   "Texas Instruments, LM74930-Q1, SNOSDF6, S. 25 und 33",
+   "Nexperia, PSMN1R0-100ASF, S. 6"
+  ]
+ },
+ {
+  "id": "X01-10",
+  "bereich": "B15",
+  "pruefpunkt": "B15.4",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Elkos C312 und C313 stehen mit der Dichtungsseite auf Kupfer verschiedener 42-V-Netze, was der Hersteller untersagt",
+  "ort": {
+   "refdes": [
+    "C312",
+    "C313"
+   ],
+   "netze": [
+    "CHOP_DRAIN",
+    "MOTION_BUS_P",
+    "CHOPPER_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    255.0,
+    175.5
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Unter dem Becher von C312 (12,5 mm Durchmesser, Mitte 255,0 | 175,5) liegen auf F.Cu rund 25 mm² CHOP_DRAIN und 30 mm² MOTION_BUS_P, unter C313 rund 6 mm² und 30 mm². Der Hersteller verbietet Leiterbahnen unter der Dichtungsseite und verlangt mindestens 1 mm Abstand zum Becher. Der Schlauch gilt ausdrücklich nicht als Isolierung. Hier trennen nur Schlauch und Lötstopplack den Becher von Kupfer, das im Bremsbetrieb verschiedene Spannungen führt. Der Abstand der beiden Flächen zueinander ist in Ordnung, die Lage unter den Bauteilen nicht.",
+  "nachweis": "Flächenverschnitt aus der Platinendatei: CHOP_DRAIN reicht bis 3,25 mm unter den Becherrand von C312. Nippon Chemi-Con, Precautions and Guidelines, CAT. No. E1001A, S. 1: „Do not print any copper trace under the seal (terminal) side of a capacitor“ und „The outer sleeve of a capacitor does not assure electrical insulation“. E7 regelt nur das Festkleben, nicht das Kupfer unter dem Becher.",
+  "empfehlung": "CHOP_DRAIN unter beiden Bechern und 1 mm darüber hinaus entfernen. Bleibt die Platine unverändert, beide Elkos auf eine isolierende Unterlage von 0,5 bis 1 mm setzen und das in die Montageanweisung aufnehmen.",
+  "auswirkung": "Austretender Elektrolyt oder ein durchgescheuerter Schlauch kann MOTION_BUS_P mit CHOP_DRAIN oder CHOPPER_N verbinden, bis hin zum Kurzschluss des Motion-Busses.",
+  "quellen": [
+   "Nippon Chemi-Con, Precautions and Guidelines, CAT. No. E1001A 2026, S. 1 und 2",
+   "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  ]
+ },
+ {
+  "id": "X01-11",
+  "bereich": "B19",
+  "pruefpunkt": "B19.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Messpunkte TP38, TP39 und TP40 zeigen ohne Zusatzwiderstand nichts an, weil den offenen Drain-Ausgängen der Pull-up fehlt",
+  "ort": {
+   "refdes": [
+    "TP38",
+    "TP39",
+    "TP40",
+    "U3.16",
+    "U4.14",
+    "U4.16"
+   ],
+   "netze": [
+    "PC_EFUSE_PGOOD",
+    "LOGIC_EFUSE_FAULT_N",
+    "LOGIC_EFUSE_PGOOD"
+   ],
+   "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Stufe T4"
+  },
+  "beschreibung": "PGOOD von U3 und U4 sowie der Fehlerausgang von U4 führen nur zu je einem Messpunkt. Die Ausgänge ziehen aktiv nur nach Masse, einen Widerstand nach 3,3 V gibt es an keinem der drei Netze. Im guten Zustand schwebt die Leitung und liegt am Messgerät nahe 0 V; das sieht genauso aus wie der Fehlerzustand. Nur der Fehlerausgang von U3 hat mit R408 einen Pull-up. Die Prüfunterlagen lassen die Zweige in Stufe T4 beurteilen und weisen auf diese Eigenheit nicht hin.",
+  "nachweis": "Netzliste: Jedes der drei Netze hat genau zwei Anschlüsse, den IC-Pin und den Messpunkt. TPS2663, SLVSE94G, S. 8 und 19: PGOOD und FLT mit offenem Drain, 36 bis 130 Ω nach Masse, Leckstrom höchstens 150 nA. Mit 10 kΩ nach 3,3 V fallen im guten Zustand höchstens 1,5 mV ab, im Fehlerfall stehen 0,01 bis 0,04 V an.",
+  "empfehlung": "In T4 vorgeben, beim Messen 10 kΩ vom Messpunkt nach TP14 (3,3 V) zu legen. Bei einer Layoutänderung drei Pull-ups ergänzen.",
+  "auswirkung": "Ein ausgelöster oder nicht freigegebener 5-V-Zweig wird am Messpunkt falsch beurteilt. Der Betrieb ist nicht betroffen.",
+  "quellen": [
+   "Texas Instruments, TPS2663x, SLVSE94G, S. 8 und 19"
+  ]
+ },
+ {
+  "id": "X01-12",
+  "bereich": "B20",
+  "pruefpunkt": "B20.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Abgleich der Busspannungen teilt durch den Rohwert des Motion-Busses und stürzt ab, wenn dieser null ist",
+  "ort": {
+   "refdes": [
+    "U10.6",
+    "U10.7",
+    "U60"
+   ],
+   "netze": [
+    "MOTION_BUS_ADC",
+    "SYS_BUS_ADC"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Z. 76 bis 78, calibrate_bus()"
+  },
+  "beschreibung": "Der Befehl CALIBRATE_BUS_ADC berechnet die Verstärkung beider Busspannungen aus der Akkuspannung des INA228, geteilt durch den Rohwert des ADC. Bei gesperrten Antrieben ist der Motion-Bus entladen, der Rohwert also null. Auch ein offener Analogschalter U60 oder eine unterbrochene Leitung liefert null. Die Firmware führt dann eine Ganzzahldivision durch null aus. Der ESP32-S3 löst dabei eine Ausnahme aus und startet neu; die Selbsthaltung fällt, sofern sie den Neustart nicht übersteht. Der Dienst am Rechner bietet den Befehl als normale Wartungsfunktion an.",
+  "nachweis": "app.c Z. 76 bis 78: g_sys und g_mot werden mit adc_sys_mv × PMU_BUS_DIVIDER beziehungsweise adc_motion_mv × PMU_BUS_DIVIDER im Nenner gebildet. Bei gesperrtem Gate entladen die Antriebe den Bus, nach einigen Sekunden steht er unter 1 V, das sind weniger als 43 mV am Eingang und je nach Nullpunkt des ADC auch 0 mV. Xtensa LX7: Ganzzahldivision durch null führt zur Ausnahme IntegerDivideByZero.",
+  "empfehlung": "Vor der Rechnung prüfen, ob beide Rohwerte größer als null sind, und den Befehl sonst mit REJECTED beantworten. Einen Hosttest mit entladenem Motion-Bus ergänzen.",
+  "auswirkung": "Ein Wartungsbefehl zur falschen Zeit startet die PMU neu und kann den laufenden Rechner stromlos machen.",
+  "quellen": [
+   "firmware/pmu-esp32/components/pmu_core/src/app.c",
+   "contracts/hardware/pmu-can-interface.md, Befehl 0x30"
+  ]
+ },
+ {
+  "id": "X01-13",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Task-Watchdog des ESP32 meldet eine hängende Regelaufgabe nur auf der UART und startet das Modul nicht neu",
+  "ort": {
+   "refdes": [
+    "U10",
+    "J21"
+   ],
+   "netze": [
+    "ESP_MAIN_HOLD",
+    "ESP_WDI"
+   ],
+   "datei": "firmware/pmu-esp32/sdkconfig.defaults, Z. 14 und 15; firmware/pmu-esp32/main/main.c, Z. 62 und 100"
+  },
+  "beschreibung": "Die Regelaufgabe meldet sich beim Task-Watchdog an, und das README nennt sie deshalb überwacht. Gesetzt ist aber nur die Zeit von 2 s. Der Schalter CONFIG_ESP_TASK_WDT_PANIC bleibt auf seiner Vorgabe „aus“. Läuft die Zeit ab, schreibt ESP-IDF eine Meldung auf die UART und arbeitet weiter; ein Neustart findet nicht statt. Die Entscheidungen nennen diese Folge nur für ein hängendes neues Programm nach einem Update. U51 sperrt die Antriebe unabhängig davon, alles andere fällt bei einer hängenden Regelaufgabe still aus.",
+  "nachweis": "sdkconfig.defaults enthält nur CONFIG_ESP_TASK_WDT_TIMEOUT_S=2. ESP-IDF v5.5, components/esp_system/Kconfig: ESP_TASK_WDT_PANIC mit default n; task_wdt.c löst nur bei gesetztem Schalter eine Panic aus. main.c Z. 62 und 100 rufen allein esp_task_wdt_add() und esp_task_wdt_reset() auf. Ein eigener Bau mit den Dateien des Pakets bestätigt: „CONFIG_ESP_TASK_WDT_PANIC is not set“.",
+  "empfehlung": "Die Panic beim Ablauf einschalten, damit die PMU nach 2 bis 3 s neu startet, und am Prüfstand mit absichtlich blockierter Regelaufgabe prüfen. Das Durchsuchen der Flash-Bereiche beim Start darf den Watchdog dabei nicht auslösen.",
+  "auswirkung": "Hauptschalter und Rechner bleiben an, während Akku- und Temperaturüberwachung, CAN-Meldungen und der kurze Tastendruck ausfallen, bis jemand eingreift.",
+  "quellen": [
+   "Espressif, ESP-IDF v5.5, components/esp_system/Kconfig und task_wdt/task_wdt.c",
+   "firmware/pmu-esp32/README.md, Abschnitt „ESP32 bauen“"
+  ]
+ },
+ {
+  "id": "X01-14",
+  "bereich": "B11",
+  "pruefpunkt": "B11.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der INA228 ist auf den kleinen Messbereich eingestellt und geht bei rund 82 A in die Begrenzung, unterhalb der Kurzschlussschwelle",
+  "ort": {
+   "refdes": [
+    "U11",
+    "RSH1"
+   ],
+   "netze": [
+    "MAIN_KELVIN_P",
+    "MAIN_KELVIN_N"
+   ],
+   "datei": "firmware/pmu-esp32/main/board.c, Z. 79, ina_setup()"
+  },
+  "beschreibung": "Die Firmware beschreibt das Konfigurationsregister des INA228 mit 0x0000. Damit steht das Bit ADCRANGE auf 0, und der Baustein misst am Shunt nur bis ±40,96 mV. An RSH1 mit 0,5 mΩ endet der Messbereich bei ±82 A. Der Hauptschalter löst aber erst bei rund 80 A nach 0,5 s und bei Kurzschluss ab 102 bis 134 A aus, und als Bezug für den Akku gelten 150 A für 1 bis 3 s. In allen diesen Fällen zeigt die Messung nur den Anschlagwert. Auch der Datenschreiber hält dann nicht fest, wie groß der Strom wirklich war.",
+  "nachweis": "board.c Z. 79: ina_write16(INA_CONFIG, 0x0000). INA228, SLYS021A, S. 22, Register CONFIG, Bit 4: Wahl zwischen ±163,84 mV und ±40,96 mV. 40,96 mV / 0,5 mΩ = 81,9 A, im großen Bereich wären es 327,7 A. MON-003 geht von ±163,84 mV aus. Der Parameter i_stop_ma reicht bis 56 A und liegt noch im Bereich, die Stufen der Firmware sind deshalb nicht betroffen.",
+  "empfehlung": "ADCRANGE auf den großen Bereich stellen und die Umrechnung in board.c daran anpassen. Am Prototyp mit einem Strompuls über 100 A prüfen, ob die Aufzeichnung den Scheitelwert zeigt.",
+  "auswirkung": "Nach einer Abschaltung lässt sich aus der Aufzeichnung nicht erkennen, ob eine Überlast oder ein harter Kurzschluss vorlag. Der Schutz selbst ist nicht betroffen.",
+  "quellen": [
+   "Texas Instruments, INA228, SLYS021A, S. 5 und 22",
+   "firmware/pmu-esp32/main/board.c"
+  ]
+ },
+ {
+  "id": "X01-15",
+  "bereich": "B07",
+  "pruefpunkt": "B07.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ein zweiter Startversuch innerhalb von rund 5 s bekommt nur den Rest des Startfensters, weil U21 nicht nachtriggerbar ist",
+  "ort": {
+   "refdes": [
+    "U21.1",
+    "U21.6",
+    "U22.1"
+   ],
+   "netze": [
+    "WAKE_RAW_EN",
+    "STARTUP_GRANT",
+    "WAKE_KILL"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p2.kicad_sch"
+  },
+  "beschreibung": "U21 (LTC6993-1) gibt nach jedem Start ein Fenster von 5,03 s frei, in dem der ESP32 die Selbsthaltung setzen muss. Bricht der erste Start ab, etwa durch das Hauptfehler-Latch, läuft dieses Fenster weiter. Eine zweite Flanke an WAKE_RAW_EN startet es nicht neu, der zweite Versuch muss mit der Restzeit auskommen. Von der Freigabe bis zur Selbsthaltung vergehen je nach Wandler und Bootzeit rund 0,5 bis 2,3 s. Ein Druck später als etwa 2,5 s nach dem ersten kann deshalb scheitern. Der lesbare Stromlaufplan sagt auf Seite 8 dagegen, jede steigende Flanke starte das Monoflop.",
+  "nachweis": "LTC6993, Rev. F, S. 14, Tabelle 2: Die Ausführung -1 löst auf die steigende Flanke aus und ist nicht nachtriggerbar, die Ausführung -2 ist nachtriggerbar. Teiler 1 MΩ/887 kΩ und R208 = 120 kΩ ergeben 2^21 × 2,4 µs = 5,03 s, mit Toleranz 4,80 bis 5,27 s. TRIG hängt nur an WAKE_RAW_EN. Zeitkette: 5-V-Wandler bis 0,4 s, U26 0,12 bis 0,35 s, Start des ESP32 0,3 bis 1,5 s.",
+  "empfehlung": "LTC6993-2 im selben Gehäuse bestücken; Anschlüsse und Teiler bleiben gleich. Sonst den Text auf Seite 8 berichtigen und nach einem Fehlstart 5 s Wartezeit vorgeben.",
+  "auswirkung": "Der Roboter geht beim zweiten Versuch kurz an und wieder aus, der dritte gelingt. Die Wirkung geht in die sichere Richtung.",
+  "quellen": [
+   "Analog Devices, LTC6993-1/-2/-3/-4, Rev. F, S. 4 und 14",
+   "hardware/power-management-unit/rev-a3-layout-280x260/stromlaufplan/HomeMy_PMU_RevA3_Stromlaufplan_lesbar.pdf, Seite 8"
+  ]
+ },
+ {
+  "id": "X01-16",
+  "bereich": "B10",
+  "pruefpunkt": "B10.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Chopper wird nach jeder Freigabe erst nach 0,18 bis 0,42 s bereit, nicht nach 12 bis 28 ms wie in der Auslegung angenommen",
+  "ort": {
+   "refdes": [
+    "U36.4",
+    "U36.1",
+    "Q44",
+    "Q43",
+    "U33.5"
+   ],
+   "netze": [
+    "CHOP_REF_READY",
+    "CHOP_QUALIFY_N",
+    "CHOP_DISABLE"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/04_brake_chopper_p1.kicad_sch"
+  },
+  "beschreibung": "U36 (TPS3808G01) gibt die Steuerung des Choppers frei, sobald die Referenz steht und eine feste Verzögerung abgelaufen ist. Der Pin CT ist nicht beschaltet, damit gilt die voreingestellte Verzögerung von 300 ms. Die Auslegung rechnet dagegen mit 12 bis 28 ms. Bis zum Ablauf sperrt Q44 den Treiber U33 und die Fehlermeldung über Q43. Wer unmittelbar nach der Freigabe bremst, trifft auf einen wirkungslosen Chopper. Außerdem wartet die Firmware nur 300 ms auf die Bereitmeldung und nimmt die Freigabe danach mit CHOP_NOT_READY zurück.",
+  "nachweis": "Netzliste: U36.4 (CT) ohne Anschluss. TPS3808, SBVS050N, S. 7: Verzögerung t(d) 180/300/420 ms. Parameter 0x040D chop_ready_wait_ms: Startwert 300 ms, erlaubt 100 bis 2000 ms. Der Motion-Bus läuft in rund 47 ms hoch, die Bereitmeldung kommt also 0,23 bis 0,47 s nach der Freigabe. Bei rund der Hälfte der Bausteine läuft die Frist der Firmware vorher ab.",
+  "empfehlung": "CT mit einem kleinen Kondensator nach CHOP_GND auf rund 20 ms einstellen oder chop_ready_wait_ms auf 600 ms erhöhen. CHOPPER_MECHANICS.md berichtigen und die Zeit am Prototyp messen.",
+  "auswirkung": "Freigaben brechen je nach Exemplar ab. In den ersten Zehntelsekunden nach der Freigabe wird Bremsenergie nicht abgebaut, der Bus kann über 43 V steigen.",
+  "quellen": [
+   "Texas Instruments, TPS3808, SBVS050N, S. 7",
+   "contracts/hardware/pmu-parameters.yaml, 0x040D",
+   "hardware/power-management-unit/rev-a/design/CHOPPER_MECHANICS.md"
+  ]
+ },
+ {
+  "id": "X01-17",
+  "bereich": "B16",
+  "pruefpunkt": "B16.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "An den Steckern J21 (UART, BOOT, EN) und J23 (I²C) fehlt der ESD-Schutz, den alle anderen Kleinsignalstecker haben",
+  "ort": {
+   "refdes": [
+    "J21.2",
+    "J21.3",
+    "J21.4",
+    "J21.5",
+    "J23.1",
+    "J23.2",
+    "U65",
+    "U10",
+    "U11"
+   ],
+   "netze": [
+    "UART_RX_CONNECTOR",
+    "UART_TX_CONNECTOR",
+    "ESP_BOOT_N",
+    "ESP_CHIP_EN",
+    "I2C_SDA",
+    "I2C_SCL"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    178.0,
+    255.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "An J21 liegen die beiden UART-Leitungen, BOOT und die Freigabe ESP_CHIP_EN offen, an J23 SDA und SCL. Von dort laufen die Bahnen ohne Schutzdiode bis zu U65, U29, zum ESP32-Modul und zum Strommonitor U11. Die übrigen Kleinsignalstecker sind geschützt. WAKE_IO.md nennt D400 bis D403 und D407 bis D410 als Schutz der äußeren Kleinspannungsstecker und erwähnt die Lücke nicht. Im fertigen Roboter sitzen beide Stecker innen, gesteckt wird aber gerade bei Inbetriebnahme und Wartung.",
+  "nachweis": "Netzliste: An den sechs genannten Netzen hängt kein Schutzbauteil. Leiterwege bis zum ersten Baustein: J21.2 und J21.3 nach U65 rund 59 und 55 mm, J21.4 nach U10 80 mm, J21.5 nach U29 32 mm, J23.1 nach U10 185 mm. ESP32-S3, INA228 und TMUX1511 sind für ±2 kV nach dem Human-Body-Model angegeben, nicht für eine Entladung am Stecker nach IEC 61000-4-2.",
+  "empfehlung": "In dieser Revision beide Stecker nur am ESD-Arbeitsplatz benutzen und im Betrieb abdecken. In der nächsten je Signal eine Schutzdiode unmittelbar am Stecker vorsehen.",
+  "auswirkung": "Eine Entladung beim Stecken kann das ESP32-Modul, U65 oder U11 beschädigen. U11 liefert die Messwerte für die Stromgrenzen der Firmware.",
+  "quellen": [
+   "Texas Instruments, INA228, SLYS021A, S. 4",
+   "Texas Instruments, TMUX1511, SCDS390B, S. 4",
+   "hardware/power-management-unit/rev-a/design/WAKE_IO.md, Z. 24"
+  ]
+ },
+ {
+  "id": "X01-18",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Beim Firmware-Update wird die mitgeschickte SHA-256-Prüfsumme gespeichert, am Ende der Übertragung aber nicht verglichen",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "CAN_H",
+    "CAN_L"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/update.c, Z. 68 bis 101; contracts/hardware/pmu-update.md, Schritt 4"
+  },
+  "beschreibung": "Der Vertrag verlangt, dass die PMU am Ende eines Updates die SHA-256 aller empfangenen Bytes prüft und das neue Programm erst danach auswählt. Die Firmware legt die erwartete Prüfsumme bei UPDATE_BEGIN ab. Bei UPDATE_END fragt sie aber nur, ob ein Empfang läuft und ob so viele Bytes angekommen sind wie angekündigt. Ein richtig langes, aber falsches Abbild gilt damit als vollständig und wird für den nächsten Start vorgemerkt. Dagegen steht nur die Prüfung des Abbildformats durch ESP-IDF, die ein passendes Abbild einer anderen Version nicht erkennt.",
+  "nachweis": "update.c Z. 76: sha_expected wird aus UPDATE_BEGIN übernommen. Z. 97 bis 101, Behandlung von UPDATE_END: Bedingung state != RECEIVING oder received != size, danach Übergabe des Auftrags; ein Vergleich mit sha_expected steht dort nicht. pmu-update.md, Schritt 4, nennt den Vergleich als Voraussetzung, Status 5 ist für die Abweichung vorgesehen. Die CRC des CAN-Rahmens sichert nur den einzelnen Rahmen.",
+  "empfehlung": "Die Prüfsumme bei UPDATE_END mit der empfangenen vergleichen und bei Abweichung mit Status 5 abbrechen. Einen Hosttest mit einem verfälschten Block ergänzen.",
+  "auswirkung": "Ein beschädigtes oder verwechseltes Abbild wird gestartet. Der Rückfall auf das alte Programm hilft nur, wenn das neue nicht bis zur Bestätigung kommt.",
+  "quellen": [
+   "contracts/hardware/pmu-update.md, Schritt 4 und Statuswerte",
+   "firmware/pmu-esp32/components/pmu_core/src/update.c"
+  ]
+ },
+ {
+  "id": "X01-19",
+  "bereich": "B05",
+  "pruefpunkt": "B05.1",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Bei jeder Freigabe laden Q7 und Q8 die Buskapazität mit rund 60 A und überschreiten dabei ihren sicheren Arbeitsbereich",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "U2.15",
+    "R34",
+    "C312",
+    "C313"
+   ],
+   "netze": [
+    "MOTION_GATE_DRIVE",
+    "MOTION_COMMON",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    155.0,
+    35.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/03_motion_gate_tps48110.kicad_sch"
+  },
+  "beschreibung": "Hinter dem Motion-Gate liegen 940 µF auf der Platine und die Eingangskapazitäten der Antriebe, zusammen knapp 4 mF. Eine Vorladung gibt es nicht. Die Einschaltflanke bestimmt allein R34 mit 180 kΩ zusammen mit der Gate-Kapazität der FETs. Der Bus läuft dadurch in rund 2 bis 3 ms auf 42 V hoch, und in dieser Zeit fließt ein Ladestrom von rund 60 A. Q7 und Q8 stehen dabei im Linearbetrieb und tragen die volle Spannung. Dieser Vorgang wiederholt sich bei jeder Freigabe, also viele Male am Tag, und ist in keiner Unterlage als Grenze genannt.",
+  "nachweis": "Buskapazität nach der Messung vom 2026-12-06 rund 3921 µF ohne Lift-Wandler. I = C × dU/dt = 3,9 mF × 42 V / 2,7 ms = 61 A, Energie in den FETs rund 3,5 J. Nach dem SOA-Diagramm des PSMN1R0-100ASF ist bei 21 V mittlerer Spannung und 3 ms Dauer nur rund das 0,6-Fache dieses Stroms je Schalterpaar zulässig, die Ausnutzung liegt also beim 1,7-Fachen.",
+  "empfehlung": "Einen Kondensator von 47 nF mit Reihenwiderstand vom Gate nach BATT_N vorsehen, der den Hochlauf auf rund 50 ms streckt, und FETs mit ausgewiesener Eignung für den Linearbetrieb wählen.",
+  "auswirkung": "Die FETs altern bei jeder Freigabe und können durchlegieren. Dann wirkt kein Stopp mehr, der über das Motion-Gate geht.",
+  "quellen": [
+   "Nexperia, PSMN1R0-100ASF, SOA-Diagramm",
+   "hardware/power-management-unit/rev-a/design/POWER_STAGE.md",
+   "hardware/power-management-unit/requirements.yaml, TOP-004"
+  ]
+ },
+ {
+  "id": "X01-20",
+  "bereich": "B06",
+  "pruefpunkt": "B06.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Hauptschalter löst erst bei 80 A aus und liegt damit über Anforderung, Akkusicherung und Dauerstrom des Akkus",
+  "ort": {
+   "refdes": [
+    "U1.11",
+    "R22",
+    "R64",
+    "RSH1"
+   ],
+   "netze": [
+    "MAIN_ILIM",
+    "MAIN_ILIM_TAIL"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/02_main_switch_lm74930.kicad_sch; hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, MAIN-003"
+  },
+  "beschreibung": "Die Anforderungsmatrix führt für den Überstrom des Hauptschalters 65 A. Bestückt sind 14,7 kΩ und 301 Ω, das ergibt rechnerisch 80 A. Die Akkusicherung hat 60 A Nennstrom, der Akku darf dauernd 50 A liefern. Zwischen 65 und 80 A fehlt damit die elektronische Abschaltung des Hauptschalters. Die Sicherung trägt solche Ströme minuten- bis stundenlang. Eine Begründung für den höheren Wert fehlt in den Unterlagen. Vermutlich wurde R22 beim Übergang auf die neue Platine geändert, ohne die Anforderung nachzuführen; bis A2 waren 18,2 kΩ bestückt.",
+  "nachweis": "Netzliste: U1.11 (ILIM) über R22 = 14,7 kΩ und R64 = 301 Ω an BATT_N, zusammen 15,0 kΩ. Umrechnung mit dem Verhältnis zu A2: 65 A × 18,4 kΩ / 15,0 kΩ = 79,8 A. REQUIREMENTS_TRACEABILITY.md, MAIN-003: „OC 65.09 A equation“. Littelfuse MIDI 70 V, 60 A: Bei 80 A öffnet die Sicherung erst nach mehr als 6 Minuten.",
+  "empfehlung": "R22 = 18,2 kΩ und R64 = 200 Ω bestücken, der Footprint bleibt gleich. Danach die Selektivität zum Motion-Gate neu rechnen und in der Matrix festhalten.",
+  "auswirkung": "Eine Überlast zwischen 65 und 80 A vor dem Motion-Gate wird vom Hauptschalter nicht getrennt; Leitungen und Akku werden über das Zulässige belastet.",
+  "quellen": [
+   "hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, MAIN-003",
+   "Littelfuse, MIDI 70 V, 4998, Zeit-Strom-Tabelle"
+  ]
+ },
+ {
+  "id": "X01-21",
+  "bereich": "B07",
+  "pruefpunkt": "B07.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Der Spannungswächter U17 gibt die Weck-Logik erst bei bis zu 3,13 V frei, die Always-on-Spannung liegt nur 67 mV darüber",
+  "ort": {
+   "refdes": [
+    "U17.3",
+    "U17.2",
+    "U15",
+    "R202",
+    "R203",
+    "C201"
+   ],
+   "netze": [
+    "AON_3V3",
+    "AON_RESET_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    48.0,
+    195.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p1.kicad_sch"
+  },
+  "beschreibung": "U17 überwacht die Always-on-Versorgung und hält die Weck-Logik zurück, solange die Spannung unter seiner Schwelle liegt. Diese Schwelle beträgt 3,08 V und mit Toleranz bis 3,126 V. Die Versorgung selbst erreicht im ungünstigsten Fall nur 3,193 V, weil Referenz von U15 und Teiler R202/R203 zugleich nach unten abweichen können. Es bleiben 67 mV Reserve, von denen die Hysterese von 31 mV noch abgeht. Ein kurzer Einbruch beim Umladen der Eingänge oder ein Leckstrom am Teiler genügt, um AON_RESET_N auszulösen und die Tasterlogik zurückzusetzen.",
+  "nachweis": "TPS3839, SBVS193D, S. 7: Schwelle 3,003/3,08/3,126 V, Hysterese typisch 31 mV. WAKE_IO.md nennt für U17 denselben Wert und für die Versorgung 3,193 bis 3,499 V. Rechnung: 1,18 V × (1 + 174 kΩ × 0,99 / (100 kΩ × 1,01)) = 3,19 V; 3,193 V - 3,126 V = 67 mV. An AON_3V3 stützt nur C201 mit 1 µF neben den 100-nF-Kondensatoren der Gatter.",
+  "empfehlung": "R202 auf 178 kΩ erhöhen; die Versorgung liegt dann im Mittel bei 3,39 V und bleibt unter 3,6 V. Alternativ einen Wächter mit niedrigerer Schwelle bestücken.",
+  "auswirkung": "Bei ungünstigen Bauteilen reagiert der Taster gelegentlich nicht, und der Start muss wiederholt werden. Gefährlich ist das nicht.",
+  "quellen": [
+   "Texas Instruments, TPS3839, SBVS193D, S. 7",
+   "hardware/power-management-unit/rev-a/design/WAKE_IO.md, Z. 34"
+  ]
+ },
+ {
+  "id": "X01-22",
+  "bereich": "B09",
+  "pruefpunkt": "B09.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "U3 und U4 haben im Kühlpad nur je ein Via, der Wärmewiderstand ist rund doppelt so hoch wie im Datenblatt",
+  "ort": {
+   "refdes": [
+    "U3.25",
+    "U4.25"
+   ],
+   "netze": [
+    "BATT_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    90.0,
+    176.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Das freiliegende Pad der beiden eFuses misst 2,7 × 2,7 mm. Auf F.Cu schließt keine Kupferfläche daran an, und nach unten führt nur ein einziges Via zur Fläche BATT_N auf In2. Das Landmuster des Herstellers zeigt fünf Vias. Fast die ganze Wärme muss also durch eine Hülse. Im Dauerbetrieb reicht das, weil je Baustein nur 0,1 bis 0,6 W anfallen. Beim Hochfahren großer Wandlerkapazitäten und bei Überlast spricht die Temperaturbegrenzung aber deutlich früher an, als man nach dem Datenblatt erwartet.",
+  "nachweis": "Platinendatei: U3 ein Via 0,8/0,4 mm bei (40,0 | 176,0), U4 ein Via 0,6/0,3 mm bei (90,0 | 176,0), an Pad 25 kein weiteres Kupfer auf F.Cu. TPS2663, SLVSE94G, S. 6: R(θJA) 31,4 K/W im Gehäuse RGE; S. 53: fünf Vias mit 0,2 mm. Ein eigenes Wärmemodell über alle vier Lagen ergibt 60 bis 80 K/W, mit neun Vias rund 35 K/W.",
+  "empfehlung": "Bei der nächsten Layoutänderung das Pad auf F.Cu verbreitern und mindestens fünf verschlossene Vias mit 0,2 bis 0,3 mm setzen. Die Regel für dünne Abgriffe braucht dafür eine benannte Ausnahme.",
+  "auswirkung": "Weniger Reserve beim Einschalten großer Lasten und frühere Abschaltung bei Überlast. Im Normalbetrieb keine Folge.",
+  "quellen": [
+   "Texas Instruments, TPS2663x, SLVSE94G, S. 6 und 53",
+   "eigene Wärmerechnung, Zahlen im Text"
+  ]
+ },
+ {
+  "id": "X01-23",
+  "bereich": "B03",
+  "pruefpunkt": "B03.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Ein offener Fußpunktwiderstand R36 oder R63 legt den Eingang von U2 beziehungsweise U5 über den Grenzwert hinaus an die Busspannung",
+  "ort": {
+   "refdes": [
+    "R36",
+    "R35",
+    "U2.1",
+    "C406",
+    "R63",
+    "R62",
+    "C401",
+    "U5.3"
+   ],
+   "netze": [
+    "MOTION_UVLO",
+    "MOTION_LATCH_UV_SENSE",
+    "MOTION_LATCH_UV_IN",
+    "SYS_BUS_P"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/03_motion_gate_tps48110.kicad_sch"
+  },
+  "beschreibung": "Die Unterspannungsteiler vor U2 und U5 haben je einen einzelnen Widerstand nach Masse und keine Klemmung. Öffnet R36 durch eine schlechte Lötstelle, laufen der Freigabepin U2.1 und C406 (47 µF, 6,3 V) über 226 kΩ in Richtung Systembusspannung, also bis 42 V. Bei R63 geschieht dasselbe mit C401 und über R416 mit dem Eingang U5.3. Die zugehörige Unterspannungsstufe fällt dabei ohne Meldung weg, und ein Schutzbaustein arbeitet außerhalb seines Grenzwerts. Der Strom ist auf 0,19 mA begrenzt, eine sofortige Zerstörung ist deshalb nicht zu erwarten.",
+  "nachweis": "Netzliste: MOTION_UVLO nur an U2.1, R35.2, R36.1 und C406.1; MOTION_LATCH_UV_SENSE nur an R62.2, R63.1, C401.1 und R416.1. TPS4811-Q1, SLUSEE5E, S. 7: EN/UVLO höchstens 20 V. TLV3011B, SBOS300C, S. 4: Eingänge höchstens 7 V. 42 V / 226 kΩ = 186 µA; Zeitkonstante 226 kΩ × 47 µF = 10,6 s, 20 V sind nach rund 7 s überschritten.",
+  "empfehlung": "Bei einer Layoutänderung R36 und R63 aus je zwei parallelen 20-kΩ-Widerständen mit eigenem Masseanschluss aufbauen. Bis dahin beide Pinspannungen bei der Inbetriebnahme messen.",
+  "auswirkung": "Ein einzelner Lötfehler nimmt eine Unterspannungsstufe weg und betreibt U2 oder U5 oberhalb des Grenzwerts. Hauptschalter und Firmware fangen die Unterspannung weiter ab.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 7",
+   "Texas Instruments, TLV3011B, SBOS300C, S. 4"
+  ]
+ },
+ {
+  "id": "X01-24",
+  "bereich": "B09",
+  "pruefpunkt": "B09.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die eFuses U3 und U4 klemmen ihren Ausgang bei 35,7 bis 39 V, während der volle Akku bis 42 V liefert",
+  "ort": {
+   "refdes": [
+    "U3",
+    "U4",
+    "R43",
+    "R44",
+    "R53"
+   ],
+   "netze": [
+    "SYS_BUS_P",
+    "PC_BUCK_IN_P",
+    "LOGIC_BUCK_IN_P",
+    "PC_OVP"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/05_pc_and_5v_efuses.kicad_sch"
+  },
+  "beschreibung": "Die Bausteine der Reihe TPS2663x begrenzen die Ausgangsspannung bei zu hoher Eingangsspannung auf einen festen Wert von typisch 36,6 V. Der Akku liegt geladen bei 42 V und damit über weite Teile der Entladung oberhalb dieser Grenze. Beide eFuses arbeiten dann nicht als Schalter, sondern im Linearbetrieb und setzen die Differenz in Wärme um. Der Teiler an OVP, der auf 49,4 V eingestellt ist, wirkt erst weit darüber und ändert daran nichts. Die Auslegung behandelt nur diesen Teiler; die Klemmung kommt in keiner Unterlage vor.",
+  "nachweis": "TPS2663x, SLVSE94G, S. 6: V(OVC) 35,7/36,6/39 V. Bei 42 V Eingang bleiben 5,4 V am Baustein. Der PC-Zweig nimmt bei 65 W rund 1,6 A auf, das sind 8,6 W in U3; mit 31,4 K/W aus dem Datenblatt ergibt sich eine Übertemperatur von 270 K. U3 schaltet also nach kurzer Zeit thermisch ab. Der 5-V-Zweig an U4 zieht rund 0,7 A und setzt 3,8 W um.",
+  "empfehlung": "Eine Ausführung ohne feste Klemmung im selben Gehäuse bestücken und die Schwelle über R43/R44 und R53/R54 einstellen. Bis dahin am Prototyp mit 42 V nur ohne PC-Last messen.",
+  "auswirkung": "Mit vollem Akku fallen der Rechner und nach einiger Zeit die 5-V-Versorgung aus. Der Roboter startet dann nur mit teilweise entladenem Akku zuverlässig.",
+  "quellen": [
+   "Texas Instruments, TPS2663x, SLVSE94G, S. 6",
+   "hardware/power-management-unit/rev-a/design/POWER_STAGE.md"
+  ]
+ }
+]

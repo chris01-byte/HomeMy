@@ -8,7 +8,7 @@ A = Path(__file__).resolve().parent.parent
 P = A.parent / 'paket'
 Z = Path(sys.argv[1])
 ERSATZ = [(str(P), 'P'), (str(A), 'A'), (str(A.parent.parent), 'SCRATCH'), ('~/.claude', '~/.claude'), ('REPO', 'REPO')]
-WAS = {'ergebnisse': ('.json',), 'gegenpruefung': ('.json',), 'zusatz': ('.json',), 'gegenpruefung_einzeln': ('.json',), 'stand': ('.json', '.md', '.txt'), 'endfassung': ('.json', '.md'), 'panel': ('.json',), 'abhilfe': ('.json',), 'bericht': ('.json', '.md', '.csv', '.txt'), 'auftrag': ('.md',), 'werkzeuge': ('.py',), 'laeufe': ('.json', '.log'),
+WAS = {'ergebnisse': ('.json',), 'gegenpruefung': ('.json',), 'zusatz': ('.json',), 'gegenpruefung_einzeln': ('.json',), 'stand': ('.json', '.md', '.txt'), 'endfassung': ('.json', '.md'), 'panel': ('.json',), 'abhilfe': ('.json', '.md'), 'bericht': ('.json', '.md', '.csv', '.txt'), 'auftrag': ('.md',), 'werkzeuge': ('.py',), 'laeufe': ('.json', '.log'),
        'rechnungen': ('.csv', '.py', '.txt', '.cir', '.json', '.md', '.lib', '.sh', '.c'), 'notizen': ('.md',)}
 n = b = aus = 0
 for ordner, endungen in WAS.items():

@@ -1,0 +1,111 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W11",
+ "umfang": "Auswertung des Kontrollversuchs (20 eingebaute Fehler, vier Finder, zwei Gegenprüfer mit 24 gemischten Befunden), Fang-Wiederfang-Schätzung für Themen ab M und vollständige Nachprüfung der echten Platine mit drei Verfahren: Pinvergleich aus dem Text der Datenblätter (586 Pins), Kupferweg der Schutz- und Leistungsanschlüsse (191 Anschlüsse, dazu Inselsuche in 23 Netzen) und Ende-zu-Ende-Probe der Messwege, Schwellen und Pegel mit dem unveränderten Firmware-Kern und board.c.",
+ "vorgehen": "Alle 127 Meldungen und 48 Urteile vollständig gelesen und einzeln zugeordnet; ein Treffer zählt nur bei richtigem Ort und richtiger Art, Bereiche nach Clopper-Pearson. Meldungen ohne eingebauten Fehler gegen alle 511 Einträge abgeglichen und, wo nötig, an der echten Platine geprüft. Für die Schätzung 138 Themen ab M von Hand gebildet und nur 57 Durchgänge gezählt, die erst selbst suchen mussten; dazu eine Rückprobe je Runde. Jedes der drei Verfahren wurde zuerst an der Versuchskopie geeicht und fand dort alle Fehler seiner Art.",
+ "bemerkung": "Die bekannten Einträge waren vor den eigenen Verfahren gelesen. „bekannte_bestaetigt“ heißt hier: durch ein eigenes Skript an P nachgestellt, nicht blind gefunden. Alle vier Finder haben durch eine automatisch eingeblendete Aufgabenliste die Zahl 20 der eingebauten Fehler gesehen und das offengelegt; die Trefferquoten sind deshalb obere Grenzen. Übersicht für den Projektinhaber: stand/W11_wirksamkeit.md.",
+ "befunde": [
+  {
+   "id": "W11-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Das Ereignis „Lebenszeichen von Linux fehlt“ meldet als Wert immer 0 statt der zugesagten Zeit seit dem letzten Lebenszeichen",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 38; contracts/hardware/pmu-events.yaml, Ereignis 0x0501"
+   },
+   "beschreibung": "Der Vertrag pmu-events.yaml sagt für HEARTBEAT_LOST (0x0501) als Wert die Zeit seit dem letzten gültigen Lebenszeichen in Millisekunden zu. Der Kern übergibt dort fest die Null; die Ablaufsteuerung bekommt den Zeitpunkt des letzten Lebenszeichens gar nicht. Der Ereignisrahmen 0x300 und die Ereignisliste der Service-Seite zeigen deshalb 0. Ähnlich ist es bei HW_MOTION_OVERCURRENT (0x0402): Zugesagt ist der Motion-Strom vorher, übergeben wird der Messwert aus demselben Takt, also nach der Abschaltung.",
+   "nachweis": "Alle 56 Ereignisse verglichen (rechnungen/W11_ereigniswerte.csv): zugesagter Wert gegen das Argument im Kern. Neu ist nur 0x0501; die Abweichungen bei POWER_ON, MOTION_STOPPED_PLANNED und INA_ALERT stehen schon in B20-09, S01-04 und B11X-02. Lauf mit dem unveränderten Kern und board.c (rechnungen/W11_e2e.txt, Abschnitt C): HEARTBEAT_LOST nach Ablauf der Frist von 0,5 s, Wert 0. Widerlegungsversuche: Es gibt keinen zweiten Aufruf; die Hosttests prüfen nur, dass das Ereignis kommt (test_logic.c Z. 273, test_app.c Z. 209); der Linux-Dienst gibt den Wert unverändert weiter (static/app.js Z. 208 und 209). Zu 0x0402: Quellwiderstand am ADC 6,98 kΩ, C251 100 nF, Zeitkonstante 0,70 ms; bei Abfrage 0,4 bis 0,9 ms nach der Abschaltung sind noch rund 30 bis 55 % des Stroms zu sehen. Diese Zahl ist gerechnet, die Abfragezeit aus der Angabe „etwa 1,5 ms“ in board.h geschätzt.",
+   "empfehlung": "In der Ablaufsteuerung die Zeit seit dem letzten gültigen Lebenszeichen mitgeben und als Wert übergeben, dazu einen Hosttest, der den Wert prüft. Der Wert läge immer knapp über heartbeat_stale_ms; ist er deshalb entbehrlich, stattdessen den Vertrag auf „-“ ändern. Bei HW_MOTION_OVERCURRENT den Messwert des vorigen Takts verwenden. Beides zusammen mit den bekannten Abweichungen aus B20-09 und S01-04 erledigen.",
+   "auswirkung": "Nur die Diagnose ist betroffen. Wer die Ereignisliste liest, hält 0 ms für einen gemessenen Wert, und ein Überstrom erscheint kleiner, als er war. Die Sperre der Antriebe und der Hardware-Watchdog arbeiten richtig.",
+   "quellen": [
+    "contracts/hardware/pmu-events.yaml, Zeilen zu 0x0501 und 0x0402",
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Z. 38, und app.c, Z. 398",
+    "rechnungen/W11_ereigniswerte.csv",
+    "rechnungen/W11_e2e.txt"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "L01-01",
+  "T01-02",
+  "B09-08",
+  "B03A-03",
+  "L04-02",
+  "B12-07",
+  "B16-07",
+  "B11-05",
+  "B20-10",
+  "B20-11",
+  "B11X-02"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B03A-03",
+   "grund": "Nur Punkt 1 der Berichtigung aus der Gegenprüfung ist falsch: Das Via unter U3 endet nicht auf einer Insel. Die Fläche A2/U3_EXPOSED_PAD_GROUND (63,8 mm²) stößt auf In2 mit Abstand 0,0000 mm und 59,3 mm gemeinsamem Rand an die große Fläche BATT_N (2006 mm²), in der Platinendatei und im Gerber gleich (rechnungen/W11_u3_flaeche.txt). Die Empfehlung, Insel und Fläche erst zu verbinden, entfällt. Das deckt sich mit der Berichtigung zu W15-03."
+  }
+ ],
+ "unauffaellig": [
+  "Pins: 586 Pins von 39 Teilenummern, Soll-Belegung maschinell aus dem Text der Datenblätter gelesen (zwei Teile aus dem Bild), kein vertauschter Pin (rechnungen/W11_pins.txt). Eichung an der Versuchskopie: genau die beiden eingebauten Vertauschungen an U16 und U51 und der Typwechsel an U5. Dazu die Netze aller 49 Bausteine einmal nach Funktion gelesen, ohne Abweichung.",
+  "Kupferwege: Von 191 Anschlüssen an Schutz- und Leistungsteilen hängt nur D2.2 an einer 0,20-mm-Bahn, obwohl er in einer Fläche mit vier Vias liegt (bekannt, L01-01); die übrigen 54 dünnen Anschlüsse führen nur kleine Ströme (Steuer-, Mess-, Stütz- und ESD-Anschlüsse). D63 hängt am Motion-Bus allein an der Lochhülse von C313.1 (bekannt, T01-02). Eichung an der Versuchskopie: genau D2, D60 und D404 (rechnungen/W11_kupferweg.txt).",
+  "Inselsuche in allen 23 Netzen mit Flächen (rechnungen/W11_inseln.txt): außer D2 nur C9.2/D415.2 (L02-01), die 3,3-V-Fläche am ESP32 (L04-02), ein Teil mit C225 und ein kleines Stück Logikmasse am Massevia von D400. Dieses Stück ist unkritisch: Der Weg zur Hauptfläche führt über 2,2 mm Bahn und die Rückseite, und hinter D400 liegen 220 Ω.",
+  "Messwege: Akkuspannung, Akkustrom, beide Busse, Motion-Strom, Ladestrom, TH20, TH21 und INA228-Temperatur stimmen von 28 bis 46 V, −20 bis 150 A und 10 bis 105 °C auf höchstens 0,04 A, 0,011 V und 0,1 °C mit dem Hardwaremodell überein (ohne Bauteiltoleranz). Nur J15 weicht ab: 92 °C erscheinen als 107 °C (bekannt, B11-05).",
+  "Schwellen in physikalischen Einheiten: Überspannung 43,5 und 45,0 V, Unterspannung 33,5, 33,0 und 31,5 V, Einbruch 31,0 V, Akkustrom 45 und 50 A, Platine 60, 70 und 80 °C, Ruhestrom 12,0 A, Laden 0,30 A; alle wie gefordert (Raster der Probe 0,02 V, 0,05 V, 0,25 A und 0,25 °C). Warnung am Bremswiderstand bei wirklich 86,5 statt 100 °C (bekannt).",
+  "Pegel und Verriegelungen: CAN_STB low, Watchdog nur mit gültigem Lebenszeichen bedient, Not-Halt, FLT_I, FLT_T, CHOP_FAULT und Hauptschalterfehler nehmen die Anforderung innerhalb von 0,1 s zurück; die PC-eFuse warnt nur, fehlende Bereitschaft des Choppers führt wie gefordert zum geplanten Stopp. Eichung an der Versuchskopie: alle fünf Fehler in diesem Weg sofort sichtbar (Teiler, INA228-Schritt, CAN_STB, Watchdog, R60).",
+  "Zusatzmeldungen der vier Kontrollprüfer: 34 verschiedene echte Einzelpunkte, davon 33 schon bekannt, einer neu (W11-01). Eine Teilaussage war falsch (2,8 A Rippelstrom bei 46 V) und wiederholt einen Fehler, den die Gegenprüfung schon zu B01-07 berichtigt hat.",
+  "Schutzdioden an den Kleinsignalsteckern: Masse-Pad bis zum ersten Via 0,9 bis 1,7 mm; Weg vom Stecker 2,8 bis 11,8 mm, bei D40 17 bis 42 mm und bei D407 21 mm (bekannt, B12-07 und B16-07)."
+ ],
+ "nicht_geprueft": [
+  "Bauteiltoleranzen und ADC-Fehler in der Ende-zu-Ende-Probe; sie sind in B11-03, B11-04 und B20-03 behandelt. Die Probe rechnet mit einem idealen ADC und mit Nennwerten.",
+  "Zeitverhalten des echten ESP32 (Abfragezeit, Aufgabenplanung); die Probe läuft auf dem PC im 10-ms-Raster.",
+  "Gesprächsverläufe der Kontrollprüfer: gesperrt. Ob sie die Sperren eingehalten haben, ist nur an ihren Skripten, Notizen und Ergebnissen geprüft, dort ohne Hinweis auf einen Verstoß.",
+  "Ob einzelne Bestätigungen in bekannte_bestaetigt der anderen Durchgänge wirklich vor dem Lesen der bekannten Befunde entstanden sind. Davon hängt die Fang-Wiederfang-Schätzung ab; sie schätzt sonst zu niedrig.",
+  "Einträge, die nach der Datenbank von 18:48 UTC (511 Einträge) dazugekommen sind."
+ ],
+ "fragen": [],
+ "annahmen": [
+  "Themen ab M nach der Schwere der Gegenprüfung, ohne Gegenprüfung nach der des Finders; Themenbildung von Hand, nicht die endgültige Zählung des Berichts.",
+  "Hall-Sensor 1,65 V und 132 mV/A, Fühler an J15 mit B = 3977 K, 3,3-V-Schiene genau 3,300 V."
+ ],
+ "dateien": [
+  "rechnungen/W11_treffer.py",
+  "rechnungen/W11_treffer.txt",
+  "rechnungen/W11_treffer.csv",
+  "rechnungen/W11_gegenpruefung.py",
+  "rechnungen/W11_gegenpruefung.txt",
+  "rechnungen/W11_themen.py",
+  "rechnungen/W11_fang.py",
+  "rechnungen/W11_fang.txt",
+  "rechnungen/W11_echte.py",
+  "rechnungen/W11_echte.txt",
+  "rechnungen/W11_meldungen.csv",
+  "rechnungen/W11_echte_themen.csv",
+  "rechnungen/W11_pins.py",
+  "rechnungen/W11_pins.txt",
+  "rechnungen/W11_pins_versuchskopie.txt",
+  "rechnungen/W11_kupferweg.py",
+  "rechnungen/W11_kupferweg.txt",
+  "rechnungen/W11_kupferweg_versuchskopie.txt",
+  "rechnungen/W11_inseln.py",
+  "rechnungen/W11_inseln.txt",
+  "rechnungen/W11_esd_wege.py",
+  "rechnungen/W11_esd_wege.txt",
+  "rechnungen/W11_d400.py",
+  "rechnungen/W11_d400.txt",
+  "rechnungen/W11_u3_flaeche.py",
+  "rechnungen/W11_u3_flaeche.txt",
+  "rechnungen/W11_e2e.py",
+  "rechnungen/W11_e2e/e2e.c",
+  "rechnungen/W11_e2e.txt",
+  "rechnungen/W11_e2e_versuchskopie.txt",
+  "rechnungen/W11_ereigniswerte.py",
+  "rechnungen/W11_ereigniswerte.csv",
+  "stand/W11_wirksamkeit.md",
+  "notizen/W11.md"
+ ]
+}

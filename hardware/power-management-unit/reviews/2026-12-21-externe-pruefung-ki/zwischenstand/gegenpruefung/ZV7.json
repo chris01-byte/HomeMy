@@ -1,0 +1,158 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZV7",
+ "urteile": [
+  {
+   "befund": "W08-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern hält auf beiden Wegen: Alle Lösch- und Fehlerwege laufen über U28, U29, U25 und U50 auf den ungefilterten Eingang U27.6, der Hauptfehlerspeicher hängt ebenso an U23.7, und Kondensatoren an einzelnen Leitungen lassen kräftig getriebene Leitungen ungeschützt. Bestätigt ist die Größenordnung, einige hundert Volt bis einige Kilovolt in den Stecker. Nicht bestätigt sind die Zahlen je Leitung. Eintritt: im bestimmungsgemäßen Betrieb ohne Fehler, wenn eine aufgeladene Person Stecker, Taster, Not-Halt oder Kabelschirm berührt; vom Motorstrom hängt es nicht ab. Schwere M wie bei B16-04: Der Stopp bleibt wirksam und wird nur ungewollt ausgelöst; dass die Arme bei jedem Sofort-Stopp fallen, ist mit E4a entschieden, und für den Prototyp genügen Montage, ein Kondensator und eine Messung. H trifft nicht zu, weil keine Schutzfunktion ausfällt. Betroffen sind Platine und Montage. Die Filter sollten vor der Bestellung ins Layout, sonst muss an der fertigen Platine eine Bahn aufgetrennt werden.",
+   "eigener_nachweis": "(1) Netzliste und Platinendatei (ZV7_linien.txt): MOTION_CLEAR_N verbindet nur U50.4 mit U27.6, 19 mm auf F.Cu ohne Durchkontaktierung, davon 16 mm ohne LOGIC_GND auf der Nachbarlage; MAIN_FAULT_SET_N verbindet nur U24.7 mit U23.7, die letzten 8 mm liegen auf F.Cu. AON_WAKE_EN 255 mm unmittelbar an U50.6 und U54.6, WAKE_RAW_EN 129 mm an U25.1. Die Massevias von C222 (202,25 | 209,58) und U27.4 (191,65 | 210,16) liegen 10,6 mm auseinander, das 3,3-V-Via liegt bei (180,1 | 210,0). (2) SCES794G S. 6 und 7: VIL 0,8 V, VIH 2 V, Datenerhalt 1,5 V, 10 ns/V, CLR low mindestens 2,7 ns. (3) Eigenes Feldmodell, unabhängig vom Programm des Finders (ZV7_zweiblatt.txt): zwei leitende Blätter mit Induktivitätsmatrix, Schlitzen, Durchkontaktierungen, Stützkondensatoren und Kabeln, 2-mm-Zellen, Wirkhöhe außen 3 und 12 mm, sechs Einspeisepunkte. Schwelle in den Stecker, wenn ein Gatter auf 1,85 V über 0,8 ns anspricht: WAKE_RAW_EN 1,5 bis 11 kV, MOTION_PERMIT 0,3 bis 7 kV, ESP_CHIP_EN an U29.1 0,1 bis 1,5 kV. Braucht es 1,5 ns: über 30 kV, 5 bis über 30 kV und 0,5 bis 7,6 kV. AON_WAKE_EN und acht weitere Wege sind mit diesem Raster nicht auswertbar, die Werte für SW_RESET_N verwerfe ich als unglaubwürdig. (4) Filter: 1 kΩ und 2,2 nF verzögern den Stopp um 3,1 µs, höchstens 3,6 µs; ein Impuls von 30 V und 5 ns ändert die Spannung am Kondensator um 0,07 V. Kürzeste gültige Meldungen: J22 ab 65 µs, MOTION_FLT_N 260 µs, Watchdog 200 ms, MAIN_FAULT_N durch R215 und C407 mindestens rund 30 µs; der Filter verschluckt keine davon, auch nicht an U23.7.",
+   "berichtigung": "(1) Die Angabe „WAKE_RAW_EN 37 V für 4,3 ns“ bei 8 kV bestätigt mein Modell nicht: Dort sind es 8 bis 10 V für 0,8 ns, nach 1,5 ns liegt nichts mehr an. Die Schwellen in kV deshalb nur als Größenordnung nennen; sie hängen vor allem daran, ob ein Gatter 0,8 oder 1,5 ns braucht, und das sichert kein Datenblatt zu (TI erst ab 2,7 ns). (2) Zu den getriebenen Leitungen ohne Kondensator gehört auch MOTION_PERMIT (U61.4 nach U29.6, 49 mm), in meinem Modell bei Berührung von J21 oder J23 die empfindlichste davon. (3) MOTION_CLEAR_N nimmt selbst auf, weil unter 16 von 19 mm kein LOGIC_GND liegt; das erklärt, warum 1 nF allein weniger bringt als das RC-Glied am Pin. GLEICHE URSACHE WIE: B16-04 (Haupteintrag), B16X-01, B16X-03, B12-05, B12-09, T08-03, T09-03, B08-08; im Bericht mit B16-04 zusammenführen und dort die Abhilfe ersetzen. EMPFEHLUNG: wirkt mit Änderung. (a) Bricht der neue 1-kΩ-Widerstand, hält der Kondensator U27.6 auf high: Not-Halt, Watchdog und Fehlermeldungen löschen das Latch dann nicht mehr, und niemand bemerkt es. Deshalb 100 kΩ von U27.6 nach LOGIC_GND dazusetzen; der Pegel sinkt nur um 1 %, ein Bruch schaltet ab, und die Lücke aus B08-08 an diesem Netz ist geschlossen. An U23.7 genügt eine Kontrolle des Widerstands, ein Pull-down würde dort bei Bruch den ganzen Roboter abschalten. (b) RC-Glied, Schmitt-Gatter und C222 neben Pin 4 vor der Bestellung ins Layout nehmen; es ändert Kupfer. Bleibt das Layout zu, zuerst 1 nF (C0G) zwischen U27.6 und U27.4 löten, ohne Bahn aufzutrennen, und erst nach einer schlechten Messung auftrennen. (c) „Schirm am Rahmen auflegen“ setzt einen leitenden Rahmen voraus; das Gehäuse ist nach dem Beschluss vom 2026-09-10 ein gedruckter Kunststoff. Ohne Rahmenblech den Schirm nur an einem Ende auf einen Punkt neben J2 legen. (d) Die Entladungsprüfung nur auf Masse- und Schirmkontakte und Gehäuseteile geben, nicht auf J21 und J23, die keine Schutzdioden haben (B16-05). Ein gemeinsames RC-Glied ersetzt für die beiden Speicher die Kondensatoren an den Fehlerleitungen; die an R219 (Neustart des ESP32) und R29 (B04-08) bleiben nötig."
+  },
+  {
+   "befund": "W22-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: T02 stuft Netzpaare zu milde ein, die Zahl „1489 sicher“ ist zu hoch, und keines der 80 Paare steht in der Messliste. Zwei Zahlen stimmen nicht: Nach dem Maß aus T02-03 sind 32 Paare überbrückbar, nicht 53, und 9 davon gefährlich, nicht 14. Außerdem ist auch die neue Liste nicht vollständig. Eintritt: erst nach einem Einzelfehler, einer Lötbrücke aus Bestückung oder Nacharbeit, die unbemerkt bleibt. Schwere N: Ergänzung einer Kontrollliste; die Folgen tragen eigene Einträge. Betroffen sind Prüfplan und Bestückungskontrolle. Vor der Bestellung ist nichts zu entscheiden, vor dem ersten Einschalten schon.",
+   "eigener_nachweis": "(1) Eigene Auszählung von T02_schluesse.csv: 2195 Paare, S 1489, E 213, V 269, G 224; W22-Liste 80 Paare (64 S, 16 E), Schnittmenge mit T02_messliste.csv leer. (2) Eigener Abgleich mit F01 bis F07 über die Pins der Netzliste (ZV7_klassen.txt): 498 gemeinsame Paare mit sattem Schluss, 66 in T02 milder; darin sind alle 54 Tabellenfälle des Finders (38 S, 16 E). (3) Abstände aller 80 Paare mit pcbnew nachgerechnet (ZV7_paare.txt): 80 von 80 stimmen, darunter D63.1 gegen CHOP_DRAIN 0,40 mm bei (229,5 | 203,7). (4) Überbrückbarkeit neu gezählt (ZV7_ueberbrueckbar.txt). (5) Zwei Beispiele elektrisch nachgerechnet (ZV7_chopper.txt, BSS84 Bild 4 bis 6 selbst abgelesen): R405 überbrückt ergibt 2,0 bis 4,4 V auf CHOP_10V, typisch 3,3 V, und „bereit“ in 8 von 9 Ecken; CHOP_READY_LED_A gegen CHOP_10V 1,2 bis 1,7 V. CHOP_DISABLE gegen CHOP_10V: CHOP_QUALIFY_N steigt nur auf 6,2 bis 7,8 V, die Leuchtdiode von U400 führt weiter 1,9 mA, „bereit“ bleibt, der Treiber ist gesperrt. T02 („Chopper nicht bereit“) ist dort falsch, der Finder hat recht. (6) TPS3431 S. 5: CWD-Ladestrom 375 nA, Schwelle 1,21 V.",
+   "berichtigung": "(1) „53 überbrückbar, 14 gefährlich“ durch „32, davon 9 gefährlich“ ersetzen: T02-03 zählt blank gegen blank nur „zwischen zwei Bauteilen“, und T02_messliste.csv enthält kein Paar mit demselben Bauteil auf beiden Seiten. Die übrigen 21 sind Nachbarpins oder die beiden Lötflächen eines Bauteils (Q4 bis Q6 Pin 1 und 2, R405, U20.2–3, U16.6–7, Q11.2–3, U33.4–5, mehrere Pins von U10). Unwahrscheinlicher sind sie nicht; T02 hat sie ausgelassen, weil sie in F01 bis F07 stehen. (2) Es fehlen fünf Paare an unbenutzten Pins, die der Abgleich über Netznamen nicht findet: U51.2 (CWD) gegen die Kühlfläche U51.9, 0,35 mm, in T02 S, nach F06 V: Der Watchdog läuft dann nie ab. U31.1–2 (0,67 mm, S statt G) und U31.2–3 (E statt G): Referenz verstellt. U27.2–3 und U27.3–4 (0,20 mm, E statt V): Das Freigabe-Latch überhitzt und kann stehen bleiben. Drei weitere Fälle (R401, R414, R421 überbrückt) nehmen nur ein Schutzglied weg. „Höchstens 1425 sicher“ wird damit zu höchstens 1420. (3) W22_chopperpaare.txt zeigt für R405 überbrückt „schwingt, READY_N 3,3 V“ und widerspricht dem eigenen Text; richtig ist der Text. GLEICHE URSACHE WIE: T02-03 (dort einarbeiten), F03-02, F03-04, F03-05, L03-01, B10-03, B11-02. EMPFEHLUNG: wirkt mit Änderung. Zuerst die 9 gefährlichen Paare, U51.2 gegen U51.4 (mehr als 10 MΩ, denn schon 3,2 MΩ legen den Watchdog still) und U31.1–2 messen, dann die übrigen 23. Nachbarpins gehören zusätzlich in die optische Prüfung des Bestückers (B17-09); an U10, U16, U27 und U51 ist eine Brücke mit der Lupe leichter zu finden als mit dem Ohmmeter, weil dort nur hochohmige Eingänge liegen. Der Diodentest an J12 und der größere Abstand an D63.1 sind richtig."
+  },
+  {
+   "befund": "W22-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Alle drei Entwarnungen sind wie beschrieben unvollständig oder falsch, und alle Zahlen halten. Die Szenen dazu passen aber nur zum Teil zur Platine: Alle 40 Messpunkte sind flache Lötflächen von 2,0 mm ohne Öse. Eine Krokodil- oder Hakenklemme hält dort nicht. Eintritt: nur beim Messen am offenen Gerät und nach einer Fehlbedienung, bei (2) zusätzlich nach einem Fehler, der die eFuse ansprechen lässt. Schwere N: ergänzende Hinweise für die Prüfstand-Anleitung, keine Gefahr im Betrieb. Betroffen ist ein Dokument; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "(1) Eigenes Widerstandsnetz der Messleitungen aus der Platinendatei (ZV7_kelvin.txt): RSH1.2 bis TP3 168 mΩ. Mit 5/20/50 mΩ zwischen TP2 und TP3 bleiben an R21 und R23 5,6/13,2/25,1 %, am INA228 99,0 bis 99,2 %; die Überstromschwelle steigt typisch auf 1423/607/318 A, die Kurzschlussschwelle auf 2134/911/477 A. TP3 gegen TP4: U1 sieht 4 bis 16 %, der INA228 99,5 %, also nicht 0 A. (2) TPS2663 SLVSE94G S. 5: FLT und PGOOD 67 V, höchstens 10 mA; S. 8: 36/70/130 Ω. (3) Abstände (ZV7_messpunkte.txt): TP37 bis U3.1 und U3.2 1,63 mm, TP39 bis U4.1 und U4.2 1,63 mm, TP36–J20 1,73 mm, TP35–J20 2,73 mm, TP31–J23 2,73 mm, TP32–J21 3,73 mm. (4) Netzliste: TP35 und TP36 führen nur auf J13, und J13 ist unbestückt.",
+   "berichtigung": "(1) „Klemme“ ersetzen: Der Fall tritt mit einem angelöteten Draht ein oder mit einem Vielfachmessgerät, das noch auf Strommessung steht (einige zehn Milliohm samt Leitungen). Ab rund 0,3 Ω bleiben 65 % der Fühlspannung, die Überstromschwelle liegt dann typisch bei 123 A. „Gegen einen Kurzschluss bleibt nur die externe Sicherung“ gilt bis rund 20 mΩ; mit 50 mΩ trennt U1 noch bei rund 480 A. (2) 0,32 bis 1,17 A sind die lineare Obergrenze aus dem Einschaltwiderstand; der kleine Transistor begrenzt vermutlich früher. Zerstörend bleibt es, zulässig sind 10 mA. (3) TP35 und TP36 streichen, solange J13 unbestückt ist: Dort gibt es nichts zu messen. Es bleiben TP31 und TP32 neben 3,3-V-Signalen, ein Abrutscher stört dort nur die Verbindung. Wird J13 doch bestückt, liegt TP35 (24 V) 1,49 mm neben D407.1 an der Tasterleitung (Folge wie F05-05). GLEICHE URSACHE WIE: S02-01, N27-01, N40-01, B19-02, T02-01 (Messpunkte neben fremden Anschlüssen); am besten zu einer Tabelle „Messen am offenen Gerät“ zusammenführen. EMPFEHLUNG: wirkt mit Änderung: zusätzlich „Messgerät vor TP2, TP3, TP4, TP7 und TP8 auf Spannungsmessung prüfen, rote Leitung nicht in der Strombuchse“ aufnehmen. Prüfspitzen bis auf 1 mm zu isolieren und TP37 bis TP40 vor dem Einschalten zu kontaktieren, ist richtig; dafür braucht es angelötete Litzen."
+  },
+  {
+   "befund": "W22-03",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle geprüften Berichtigungen halten nach eigener Rechnung, bis auf eine Zählung: Nicht neun, sondern elf Einzelstellen an Logikbausteinen ohne Masse oder mit offenem Takt stehen in T01 als folgenlos. Eintritt: keiner, es geht um Zahlen und Geltungsbereiche. Schwere I: Berichtigung von Arbeitsunterlagen dieser Prüfung, kein Mangel der Platine. Betroffen ist nur ein Dokument; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "Lötstopp (ZV7_maske.txt): 35 Vias ganz oder teilweise in einer Öffnung, bei 19 ist die Bohrung zumindest teilweise frei, Via neben R21.1 zu 11 %. Bahnen (ZV7_stich.txt): R238.1 4,12 mm, U61.2 1,81 mm bis zum Abzweig, U54.1 0,35 mm ab Padrand, U27.1 0,48 mm. T01_bruecken.csv: mit Klasse S und „Keine Wirkung“ stehen U18.4, U22.3, U23.4, U55.4, U57.2, U58.3, U62.3, U63.2, U64.3 sowie U18.1 und U23.1. MOTION_BUS_ADC neben LED_DATA_3V3: 59,8 mm auf B.Cu, Lücke 0,30 mm (ZV7_parallel.txt). Motion-Überstrom: 30,6 mV an 0,5 mΩ = 61,2 A (TPS4811-Q1 S. 9), 59,9 A folgt nur aus Gleichung 6. Eigenes Widerstandsnetz von BATT_N, 0,4-mm-Zellen (ZV7_masse.txt): R33.2 und C13.2 liegen 2,85 mV über U2.6; ziehen die Arme allein 50 A, fallen 33 mV ab (1,60 W). I²t 13,1 und 15,6 kA²s, Schmelzen ab 25 kA²s bei 97 °C Anfangstemperatur; R418 17,6 W, R225 176 W (ZV7_handwerte.txt). Wärme mit eigenem Plattenmodell (ZV7_warm.txt), 60 °C Luft, 4 W/(m²·K), 50 A: C6 99, C406 102, C401 95 °C. CONNECTOR_ASSEMBLY.md Z. 40 und 49 gegen Netzliste: J15.1, J16.3 und J17.3 weichen ab; vier Haltepads ohne Netz.",
+   "berichtigung": "(1) „Neun Einzelstellen, sieben Masse-Pins“ durch „elf, davon neun Masse-Pins“ ersetzen: U55.4 und U57.2, der Speicher für 3,3-V-Einbrüche, fehlen in der Aufzählung; ebenso in der Empfehlung ergänzen. (2) Zur Wärme gehört die Last: Die 93 bis 97 °C (ich: 95 bis 102 °C) gelten für 50 A dauernd. Beim zügigen Arbeiten nach W04 (bis 19 A) liegen die drei Kondensatoren bei 60 °C Luft nur bei 65 bis 66 °C. (3) SW_RESET_N bei EN gegen Masse: In W22_gleiche_groessen.csv, Zeile e, ist „typisch 2,97 V“ falsch, richtig sind 2,78 bis 2,87 V (W23, siehe dort). GLEICHE URSACHE WIE: W23-01, W21-05 (berichtigte Entwarnungen); im Bericht nicht als Befund zählen. EMPFEHLUNG: wirkt mit den genannten Ergänzungen."
+  },
+  {
+   "befund": "W23-01",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Rund 35 der genannten Zahlen habe ich mit eigenen Rechnungen aus Datenblatt, Netzliste und Platinendatei nachvollzogen; sie stimmen bis auf zwei Randwerte, die an keiner Folgerung etwas ändern. Die Lebenszeichenzeit folgt aus Startwert und Takten, einen eigenen Lauf der Firmware habe ich dafür nicht gemacht; die Bitfehler beim Löschabbruch und den tiefsten Stapelpfad habe ich nur auf Schlüssigkeit geprüft. Eintritt: keiner, es geht um Zahlen und Geltungsbereiche. Schwere I: Berichtigung von Arbeitsunterlagen dieser Prüfung. Betroffen ist nur ein Dokument; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "Versorgung (ZV7_aon.txt): AUS typisch 0,33 mA, höchstens 0,59 mA, mit reinen Tabellenhöchstwerten 0,69 mA, dazu bis 0,05 mA am INA228; EIN 0,49/0,72 mA, mit zweimal 500 µA Delta-ICC 1,72 mA, mit Taster 2,04 mA; V3V3 mindestens 3,210 V. Schwellen und Zeiten (ZV7_zahlen.txt): Motion 57,8/61,2/63,6 A nach 0,124/0,158/0,206 s, Kurzschluss ab 87 A, U5 28,4 bis 30,2 V, Hauptschalter 0,34 bis 0,74 und 0,36 bis 0,88 s, Chopper aus typisch 42,40 V, Elkos 184 000 und 368 000 h. Kurzschluss (ZV7_kurz.txt): kleinster Wert 168 A, Spannung über Q1 bis Q3 bis 82 V, D1 bei 880 A geschlossen gerechnet 0,45 J, Reserve 16 % gegen 940 A. Einschalten auf 220 µF in der schnellen Ecke 46 A, Akku weg: VS nach 3 bis 8 ms unter 4 V (ZV7_rueck.txt). Koppelkapazität ESP_MOTION_RESET 2,01 pF, SW_RESET_N 0,62 pF (ZV7_koppel.txt). TPS3839 SBVS193D S. 9, Bild 6, bei 3,1 mA abgelesen: 2,87 V bei 25 °C, 2,77 V bei 85 °C. Phoenix 1777989 S. 7, zweites Bild: 12 A bis 66 °C, 10,5 A bis rund 74 °C. pmu-parameters.yaml Z. 90: heartbeat_stale_ms 500, mit 100-ms-Lebenszeichen und 10-ms-Takt also 400 bis 510 ms. ENTWURF_MANIFEST.json Z. 69: TG150. C10 hat Bohrungen im Raster 15 und 27,5 mm.",
+   "berichtigung": "Zwei Randwerte: (1) Speisung der Always-on-Versorgung bei 27,5 V 2,35 mA statt „ab 2,25 mA“ (W22: 2,34 mA). (2) BATT_SENSED_P bei 8,6 A Rückstrom fällt in meiner Rechnung auf 3 bis 24 V statt auf 9 bis 27 V; die Aussage „bleibt positiv, aber nicht über 15 V“ hält. ENTSCHEIDUNG zwischen W22 und W23 (gleiche Größen, verschiedene Zahlen): SW_RESET_N 2,78 bis 2,87 V typisch, 2,63 V hochgerechnet, zugesichert 1,7 V: W23 hat recht. Ruhestrom AUS: höchstens 0,59 mA für diese Beschaltung (W23), 0,72 mA nur als Summe von Tabellenwerten für andere Beschaltung (W22); im Bericht „0,33 mA typisch, höchstens rund 0,6 mA“. Bedarf EIN: 0,72 mA ohne, 1,72 mA mit Delta-ICC (W23); die 1,19 mA aus W22 enthalten Taster und Fehlerleitung, aber kein Delta-ICC. Kurzschlussstrom hinter dem Hauptschalter: 168 bis rund 900 A, typisch rund 400 A; das obere Ende hängt am Gate-Modell (W22 754, W23 880, ZV3 921, ich 700 A), für Messmittel 1 kA ansetzen. Der Titel nennt nur die eine neue falsche Aussage (T08). Sechs weitere, die gar nicht halten (S01 4, S02 10, S04 11, S05 16, U06 3, B07.10), stehen im Feld „bekannte_widersprochen“ von W23.json und dürfen im Bericht ebenfalls nicht als Entwarnung erscheinen. GLEICHE URSACHE WIE: W22-03, W21-03, W21-05; nicht als Befund zählen. EMPFEHLUNG: wirkt, mit den beiden Randwerten und der Entscheidung oben."
+  },
+  {
+   "befund": "N53-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Eine 43-V-Lawinendiode in SMC kann D1 nicht ersetzen, und die drei genannten Stellen empfehlen sie wirklich. Die Zahlen im Titel sind zu hoch. Das Modell des Finders enthält den Durchbruch von Q1 bis Q3 nicht, und es rechnet kurze Pulse mit dem Klemmwert für 10/1000 µs. Falsch ist auch, dass der zweite Weg unverändert wirkt: Eine Leistungsdiode nahe J1 und J2 schützt U1 nicht (N57-01). Eintritt: nur, wenn jemand die Empfehlung umsetzt; dann beim Kurzschluss am Systembus und bei der Überstromabschaltung des Hauptschalters, also bei Fehlern, nicht beim ruhigen oder zügigen Arbeiten. Schwere N wie S06-03, N21-01 und T08-02: Zu berichtigen ist eine Empfehlung dieser Prüfung, an der bestellten Platine ändert sich nichts. Betroffen sind Dokumente. Vor der Bestellung ist nur zu entscheiden, dass das zweite Landmuster entfällt.",
+   "eigener_nachweis": "(1) Selbst gelesen: B03A-01, U01-02, W05_versuchsplan.md Z. 240 und 254, W05_ic_verhalten.csv Nr. 13; POWER_STAGE.md Z. 130 verwirft die SMCJ43A ausdrücklich. (2) Primärwert für kurze Pulse: Bourns SMCJ S. 2, SMCJ43A höchstens 90,2 V bei 108,5 A (8/20 µs), also 0,34 Ω statt 0,88 Ω; Bourns-Modell typisch 50,3 V und 0,27 Ω. PSMN1R0-100ASF S. 3 und 6: Durchbruch ab 100 V, 117 A Lawinenstrom je Stück. PTVS1 bis PTVS10 gibt es nur beidseitig. (3) Eigenes ngspice-Modell mit Durchbruch der MOSFETs (ZV7_d1.txt), VS an U1: Kurzschluss am Systembus mit PTVS1 56 bis 63 V, mit SMCJ43A 98 bis 108 V bei allen drei Quellen; die Diode führt dabei 155 bis 205 A, das Anderthalb- bis Zweifache ihres 8/20-Nennpulses, der Rest fließt als Lawinenstrom durch Q1 bis Q3. 5000-W-Typ 75 bis 91 V. Überstromabschaltung aus 60/80/100 A: 63/67/70 V typisch, 67/72/76 V mit dem Höchstwert, mit PTVS1 54 bis 58 V. Motion-Gate öffnet aus 60 bis 100 A: Systembus 55 bis 58 V, wenn nur D2 ersetzt ist, 57 bis 68 V, wenn beide ersetzt sind.",
+   "berichtigung": "(1) Titel: „stiege beim Abschalten auf 62 bis 108 V statt auf 51 bis 63 V“; 150 bis 370 V sind nicht möglich, weil Q1 bis Q3 vorher durchbrechen. (2) „Schon die erste Überstromabschaltung überschreitet die Grenzwerte von U1, U11, U3 und U4“ trifft nicht zu: U1 (70 V) ist typisch erst ab rund 100 A, ungünstig ab rund 75 A überschritten, der INA228 (85 V) nur beim Kurzschluss, und U3 und U4 liegen dann hinter dem offenen Hauptschalter. (3) „Dieselbe Rechnung gilt für D2“ streichen: Dort nehmen C408 bis C410 und D1 das meiste auf; U3 und U4 vertragen zudem 75 V für 10 ms bei 25 °C. (4) Ergänzen: Die SMC-Diode wäre beim Kurzschluss selbst überlastet; legiert sie durch, liegt der Akku vor jedem Schalter im Kurzschluss (B14X-01). GLEICHE URSACHE WIE: B03A-01, U01-02, B16-11 und W05-01 (V5); in B03A-01 einarbeiten, nicht als eigenen Mangel zählen. EMPFEHLUNG: wirkt mit Änderung. Die SMC-Diode aus B03A-01, U01-02 und W05 zu streichen, ist richtig, ebenso die Anfrage nach einer zugesicherten Haltespannung. Der Satz „eine Leistungsdiode nahe J1 und J2“ ist durch die Anordnung aus N57-01 zu ersetzen: hinter RSH1, unmittelbar an den Drains von Q1 bis Q3, zusammen mit einem gedämpften Kondensator."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N57-01",
+   "bereich": "B16",
+   "pruefpunkt": "B16.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Abhilfe zu B03A-01, U01-02 und N53-01: Eine Leistungsdiode an J1 und J2 hält U1 und den INA228 nicht über −1 V; sie muss hinter RSH1 an den Drains von Q1 bis Q3 sitzen und braucht einen gedämpften Kondensator",
+   "ort": {
+    "refdes": [
+     "D1",
+     "RSH1",
+     "Q1",
+     "Q2",
+     "Q3",
+     "C1",
+     "U1.22",
+     "U1.19",
+     "U11"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_SENSED_P",
+     "BATT_N",
+     "MAIN_KELVIN_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     60.0,
+     55.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "B03A-01 empfiehlt gegen negative Spannungen am Akkueingang eine Leistungsdiode dicht an J1 und J2 und hält sie dort auch für nachrüstbar; U01-02 und N53-01 übernehmen das als ausreichend. Die Rechnungen dazu lassen die Induktivität zwischen der Diode und den gefährdeten Pins weg. Sperren Q4 bis Q6 den Rückstrom in rund 0,15 µs, muss der Strom in RSH1 und den Flächen zwischen J1 und Q1 bis Q3 abklingen und zieht BATT_SENSED_P mit C1 (100 nF) unter Masse, bevor die Diode an J1 etwas davon merkt. VS, CS+, CS− und ISCP von U1 (Grenze −1 V) und die Eingänge des INA228 (−0,3 V) hängen an diesem Knoten. Dazu kommt die Zuleitung der Diode selbst: J1 und J2 liegen 62 mm auseinander. Für den Stopp unter Last steht das im Urteil zu T04-01 schon („Diode am Eingang: −8 bis −12 V bleiben“); neu ist der Kurzschluss der Akkuleitung, für den B03A-01 die Diode vorsieht.",
+   "nachweis": "rechnungen/ZV7_diode.txt, eigenes ngspice-Modell, 42 V, C1 100 nF, Q4 bis Q6 sperren in 0,15 µs (R4 bis R6 10 Ω und 24 bis 33 nF je Gate). Tiefste Spannung an BATT_SENSED_P bei 5/10/20 nH zwischen J1 und Q1 bis Q3 und einer Diode mit nur 5 nH eigener Induktivität: 25 A Rückstrom −6,5/−8,0/−10,3 V; Kurzschluss der Akkuleitung mit 106 A (typischer Rückstrom aus B03aX) −23/−31/−45 V, mit 185 A −35/−48/−73 V. Mit 40 nH Zuleitung, also Drähten zwischen den Klemmen: −13 V, −67 V und −93 V. Diode hinter RSH1 an den Drains (3 nH): −3,7, −10,5 und −14,8 V; zusammen mit 4,7 µF und 0,1 Ω +29, −1,7 und −5,0 V; drei Dioden parallel (1,2 nH) und derselbe Kondensator +29, −1,1 und −3,1 V. Der Kondensator allein: +29, −36 und −53 V. Widerlegungsversuch: Selbst mit 0,6 µs Abschaltzeit bleiben mit der Diode an J1 bei 106 A −12,5 V. Handprobe: 25 A · √(15 nH / 100 nF) = 9,7 V. Nicht enthalten sind die Schutzstrukturen in U1 und U11; leiten sie, sinkt die Spannung, der Strom fließt dann durch die Bausteine.",
+   "empfehlung": "In B03A-01, U01-02 und N53-01 den Ort ändern: zwei bis drei Schottky-Dioden 100 V (Klasse von D404, STPS3H100U) parallel, Kathoden unmittelbar an den Drains von Q1 bis Q3 (BATT_SENSED_P), Anoden mit je mehreren Durchkontaktierungen an BATT_N, dazu 4,7 µF/100 V mit rund 0,1 bis 0,2 Ω in Reihe am selben Knoten. C1 nicht ohne Dämpfung vergrößern (N31-03). Den Rest unter −1 V fangen erst Reihenwiderstände vor den Messeingängen und an VS ab (B04-02, N31-04). Die Änderung braucht neue Lötflächen und muss vor der Bestellung entschieden sein; eine Diode an den Klemmen nachzurüsten, ersetzt sie nicht. D1 bleibt unverändert.",
+   "auswirkung": "Wer die Diode an J1 und J2 vorsieht oder dort nachrüstet, hält den Kabelkurzschluss für abgedeckt; U1 und der INA228 sehen dabei weiter ein Vielfaches ihrer Grenzwerte und können unbemerkt Schaden nehmen.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 5 (−1 V an VS, CS+, CS−, ISCP) und S. 8 (Sperrverzug, Senkenstrom DGATE)",
+    "Texas Instruments, INA228, SLYS021A, S. 3 (−0,3 V, 5 mA)",
+    "Nexperia, PSMN1R0-100ASF, S. 6 (Gate-Ladung, Kapazitäten)",
+    "gegenpruefung/B03a.json, B03A-01 (Rückstrom 61/106/185 A)",
+    "gegenpruefung/ZT1.json, T04-01 (Diode am Eingang allein wirkungslos)"
+   ]
+  }
+ ],
+ "bemerkung": "Verbindliche Randbedingungen: N53-01 und W23-01 rechnen mit den verbindlichen Quellenwerten, keine Schwere ändert sich dadurch. Keiner der sechs Einträge trägt das Feld einwaende. Strittige Zahlen zwischen W22 und W23 sind im Urteil zu W23-01 entschieden, die Spitzenspannungen ohne D1 im Urteil zu N53-01. Gemeinsame Abhilfe: Ein RC-Glied unmittelbar an U27.6 und U23.7 ersetzt für die beiden Speicher die vielen einzelnen Kondensatoren aus B16-04, B16X-01, B12-05, B12-09, T08-03 und T09-03; die an R219 und R29 bleiben aus anderen Gründen nötig. Grenzen: Für W08-01 gibt es keine Messung. Mein Zweiblatt-Modell rechnet mit 2-mm-Zellen; neun von fünfzehn Leitungswegen führen im Raster durch abgeschnittene Flächenstücke und sind nicht ausgewertet, darunter AON_WAKE_EN, MOTION_FLT_N und MOTION_CLEAR_N selbst. Ein erstes, einfacheres Hohlraummodell (ZV7_hohlraum.txt) enthält das Außenfeld nicht und unterschätzt die Störung; es dient nicht als Nachweis. Für N53-01 ist der Klemmwert des 5000-W-Typs aus der Baureihe geschätzt, die Datenblätter größerer Bourns-Typen waren nicht abrufbar (HTTP 403, nicht umgangen). Kleinere Beobachtungen ohne eigenen Befund: W22_messliste.csv und T02_messliste.csv führen Brücken an unbenutzten Pins nicht, weil der Abgleich über Netznamen läuft; das betrifft auch andere Schlusslisten dieser Prüfung. TP35 und TP36 haben auf der bestellten Bestückung keine Funktion.",
+ "dateien": [
+  "rechnungen/ZV7_d1.py",
+  "rechnungen/ZV7_d1.txt",
+  "rechnungen/ZV7_diode.py",
+  "rechnungen/ZV7_diode.txt",
+  "rechnungen/ZV7_kelvin.py",
+  "rechnungen/ZV7_kelvin.txt",
+  "rechnungen/ZV7_messpunkte.py",
+  "rechnungen/ZV7_messpunkte.txt",
+  "rechnungen/ZV7_klassen.py",
+  "rechnungen/ZV7_klassen.txt",
+  "rechnungen/ZV7_klassen.json",
+  "rechnungen/ZV7_paare.py",
+  "rechnungen/ZV7_paare.txt",
+  "rechnungen/ZV7_ueberbrueckbar.py",
+  "rechnungen/ZV7_ueberbrueckbar.txt",
+  "rechnungen/ZV7_chopper.py",
+  "rechnungen/ZV7_chopper.txt",
+  "rechnungen/ZV7_maske.py",
+  "rechnungen/ZV7_maske.txt",
+  "rechnungen/ZV7_stich.py",
+  "rechnungen/ZV7_stich.txt",
+  "rechnungen/ZV7_parallel.py",
+  "rechnungen/ZV7_parallel.txt",
+  "rechnungen/ZV7_masse.py",
+  "rechnungen/ZV7_masse.txt",
+  "rechnungen/ZV7_handwerte.py",
+  "rechnungen/ZV7_handwerte.txt",
+  "rechnungen/ZV7_warm.py",
+  "rechnungen/ZV7_warm.txt",
+  "rechnungen/ZV7_aon.py",
+  "rechnungen/ZV7_aon.txt",
+  "rechnungen/ZV7_zahlen.py",
+  "rechnungen/ZV7_zahlen.txt",
+  "rechnungen/ZV7_kurz.py",
+  "rechnungen/ZV7_kurz.txt",
+  "rechnungen/ZV7_rueck.py",
+  "rechnungen/ZV7_rueck.txt",
+  "rechnungen/ZV7_koppel.py",
+  "rechnungen/ZV7_koppel.txt",
+  "rechnungen/ZV7_linien.py",
+  "rechnungen/ZV7_linien.txt",
+  "rechnungen/ZV7_zweiblatt.py",
+  "rechnungen/ZV7_zweiblatt.txt",
+  "rechnungen/ZV7_hohlraum.py",
+  "rechnungen/ZV7_hohlraum.txt",
+  "rechnungen/ZV7_json.py",
+  "notizen/ZV7.md"
+ ]
+}

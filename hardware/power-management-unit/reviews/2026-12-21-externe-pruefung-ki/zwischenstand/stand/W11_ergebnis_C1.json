@@ -1,0 +1,172 @@
+{
+ "urteile": [
+  {
+   "befund": "X01-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "grund": "Der Kern hält den Schalterdefekt nur im Arbeitsspeicher (mo.switch_defect) und prüft den Schalter nur nach einem Stopp aus offenem Gate und vor einer Freigabe. FW-66 verlangt dagegen nichtflüchtiges Speichern, erneute Prüfung beim Einschalten und Löschen nur durch eine Service-Quittung. Der Eintrag im Ereignisprotokoll überlebt den Neustart zwar, wird beim Start aber nicht ausgewertet; die Ereignistabelle legt mit „loeschen: neustart“ sogar das Gegenteil von FW-66 fest. Eintritt: nach einem Einzelfehler (Q7 oder Q8 durchlegiert) und dem nächsten Einschalten. Kein anderes Bauteil fängt den Fall ab, denn J22, Watchdog und Latch wirken alle nur auf das Gate. M, weil ein Fehlerfall nicht abgedeckt und durch Firmware lösbar ist. Betrifft die Firmware, nach der Bestellung lösbar. EMPFEHLUNG: wirkt mit Änderung; die Dauerprüfung braucht die Prüfzeit von 5 s als Filter, sonst meldet sie beim langsamen Entladen des Busses (R415 unbestückt) oder bei Rückspeisung durch geschobene Antriebe falsch.",
+   "eigener_nachweis": "motion.c Z. 21 bis 24, 29, 77 bis 84, 91 und 92, 97 bis 100; motion.h Z. 44; pmu-events.yaml, 0x0408. Netzliste: Q7/Q8 Drain an MOTION_SENSED_P, Source an MOTION_COMMON; Q9/Q10 Source an MOTION_COMMON, Drain an MOTION_BUS_P, die Dioden leiten also zum Bus. Eigene Simulation mit unverändertem Kern (arbeit_C1/sim/x01_01.c): Defekt 5,0 s nach dem Stopp gemeldet; nach dem Neustart 10 min lang Zustand LOCKED, Sperrgründe 0x0000, 0 aktive Ereignisse bei 39,3 V Motion-Bus und 40,0 V Akku; Meldung 0x0408 erst 5,0 s nach der Freigabeanforderung."
+  },
+  {
+   "befund": "X01-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "Der Parameter 0x0609 (450 bis 550 µΩ) steht in Vertrag und erzeugter Tabelle, wird aber von keiner Zeile der Firmware gelesen; auch die Linux-Seite verrechnet ihn nicht. Ein Abgleich bleibt deshalb wirkungslos, obwohl FW-32 Kalibrierwerte für den Strom als Parameter verlangt. Die Zahl ±3,6 % stimmt als lineare Summe der Einzelfehler. Eintritt: im bestimmungsgemäßen Betrieb, sobald jemand den Shunt abgleicht. N, weil Schutz und Betrieb mit dem Nennwert funktionieren und nur die Verbesserung durch den Abgleich fehlt. Betrifft die Firmware, nach der Bestellung lösbar. EMPFEHLUNG: wirkt.",
+   "eigener_nachweis": "Suche nach shunt, SHUNT_MAIN und 0x0609 in firmware/ und in der nachgereichten Linux-Seite: Treffer nur in pmu-parameters.yaml. board.c Z. 101: raw->ina_ma = vsh * 5 / 8, fest 312,5 nV / 0,5 mΩ = 0,625 mA. Fehler bei 50 A: Toleranz ±1 % = 0,50 A; Löten 0,5 % und Alterung 1,0 % = 0,75 A; ±100 ppm/K über 85 K = 0,43 A (Bourns CSS4J-4026, S. 1); INA228 ±0,05 % und ±20 ppm/K = 0,09 A (SLYS021A, S. 5); zusammen 1,79 A = 3,6 %, also 48,2 bis 51,8 A."
+  },
+  {
+   "befund": "X01-03",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Der Befund übersieht die Loslass-Verriegelung aus U18, U19 und U59. U19 gibt den Tastendruck nur an U16 weiter, wenn BUTTON_ARMED gesetzt ist. U18 wird beim Anstecken durch AON_RESET_N gelöscht und erst gesetzt, wenn der Taster bei gültiger Always-on-Spannung losgelassen ist. Ein beim Anstecken gedrückter Taster startet deshalb nichts, bis er losgelassen und neu gedrückt wird; eine kurzgeschlossene Leitung startet nie. Die beschriebene Zeitkette von 0,3 bis 0,5 s gibt es nicht, weil PB_LTC_N in beiden Fällen high bleibt. Es bleibt kein Befund. EMPFEHLUNG: überflüssig, die geforderte Auswertung einer Betätigung nach dem Loslassen ist vorhanden.",
+   "eigener_nachweis": "Netzliste und Platinendatei: U19.5 = PB_PRESSED, U19.6 = BUTTON_ARMED (U18.5), U19.3 = PB_LTC_N an U16.2; U18.6 (CLR) = AON_RESET_N; U18.7 (PRE) = U19.7 = NAND(PB_RELEASED, AON_RESET_N); PB_RELEASED kommt von U59.4. Eigener Logikdurchlauf (arbeit_C1/x01_03_logik.py): gedrückt beim Anstecken oder dauernd kurzgeschlossen ergibt BUTTON_ARMED = 0 und PB_LTC_N = 1; erst Loslassen und neues Drücken ergibt 0. WAKE_IO.md beschreibt dieselbe Verriegelung, Prüfpunkt B07.3 fordert sie."
+  },
+  {
+   "befund": "X01-04",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "J24.1 hängt nicht an V3V3, sondern am Ausgang von U401, einem Lastschalter TPS22943 mit eingebauter Strombegrenzung. Ein Kurzschluss der Sensorleitung belastet die 3,3 V nur mit 40 bis 80 mA statt mit 13 A; danach begrenzt notfalls die Übertemperaturabschaltung des Schalters. Auch der erste Stromstoß reicht nicht für einen Reset durch U26. Die Aussage, am Stecker säßen nur C403 und D403, ist falsch. Es bleibt kein Befund. EMPFEHLUNG: überflüssig, die geforderte Strombegrenzung ist bestückt.",
+   "eigener_nachweis": "Netzliste und Platinendatei: U401.4 (ON) und U401.5 (VIN) an V3V3, U401.1 (VOUT) an HALL_SUPPLY mit C403, D403 und J24.1; Stückliste Z. 170: TPS22943DCKR, Werk. TPS22943, SLVS832D, S. 4: Grenze 40/65/80 mA; S. 5: Kurzschlussantwort typisch 4 µs; S. 14, Bild 24: Spitze rund 1,3 A für 2 bis 3 µs. Das sind rund 3 µC, an rund 30 µF wirksamer Kapazität von V3V3 (C238, C239, C405) rund 0,1 V Einbruch, bei der kleinsten Reglerspannung von 3,25 V also etwa 3,15 V gegen höchstens 3,126 V Schwelle von U26 (SBVS193D, S. 7); außerdem unterdrückt U26 Einbrüche unter rund 12 µs (S. 12, Bild 13)."
+  },
+  {
+   "befund": "X01-05",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "grund": "Signalweg und Zeitverhältnis stimmen. FLT_I löscht über U28, U50 und U27 sofort das Freigabe-Latch, INP fällt, und damit setzt sich U2 zurück und gibt FLT_I nach typisch 260 µs frei. Die Firmware tastet nur alle 10 ms ab und nutzt keinen Interrupt; sie trifft den Puls in rund 2,6 % der Fälle und protokolliert sonst nur LATCH_CLEARED. Damit ist FW-72 (Ursache jedes Motion-Stopps) nicht erfüllt. Auch die Verwechslung mit U5 trifft zu, denn beide Ausgänge liegen auf MOTION_FLT_N. Einschränkung: 260 µs ist nur ein typischer Wert; beim Überstrom (nicht beim Kurzschluss) kann das Entladen von C10 = 10 µF den Puls verlängern, das zeigt eine Messung an TP22. Eintritt: nach einem Einzelfehler an der Last. M, weil die Prüfbarkeit eingeschränkt und durch Firmware lösbar ist. Betrifft die Firmware, nach der Bestellung lösbar. EMPFEHLUNG: wirkt; R411 = 100 kΩ mit der Pinkapazität verzögert nur um rund 1 µs.",
+   "eigener_nachweis": "Netzliste: U2.5, U5.1 und U28.1 an MOTION_FLT_N; U28.4 an U50.3; U50.4 an U27.6 (CLR_N); U27.5 an U54.3; U54.4 an U2.3 (INP); R411 an IO36 (U10.29). TPS4811-Q1, SLUSEE5E, S. 10: t(FLT_I_DEASSERT) typisch 260 µs; S. 24 und 25 mit Bild 8-11: fällt INP, wird der Zähler zurückgesetzt und FLT wieder high. main.c Z. 70 (tick % 10) und Z. 73, app.c Z. 398, motion.c Z. 149 bis 152; keine Interrupt-Einrichtung in firmware/."
+  },
+  {
+   "befund": "X01-06",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Die geforderte Freilaufdiode ist vorhanden: D63 (MBR10100, 100 V, 10 A) liegt mit der Anode an CHOP_DRAIN und mit der Kathode an MOTION_BUS_P, also genau parallel zur Bank an J12. Nach dem Abschalten läuft der Bankstrom durch D63 weiter, und CHOP_DRAIN bleibt bei rund 44 V, unter der kleinsten Durchbruchspannung von D61 (47,8 V). D61 fängt nur die kurze Spitze der Streuinduktivität auf der Platine. Außerdem übergeht die Rechnung den Widerstand der Bank von 4,1 Ω und wäre selbst ohne D63 mehr als doppelt zu hoch. Es bleibt kein Befund.",
+   "eigener_nachweis": "Netzliste und Platinendatei: D63.2 (A) = CHOP_DRAIN, D63.1 (K) = MOTION_BUS_P, J12.1 = MOTION_BUS_P, J12.2 = CHOP_DRAIN; Stückliste Z. 39: MBR10100-M3/4W, von Hand bestückt, nicht als unbestückt markiert. SMCJ43A, Littelfuse: V(BR) 47,8 bis 52,8 V. Eigene Simulation mit ngspice (arbeit_C1/spice/chop.cir; 10 µH, 4,1 Ω, 43 V, 40 nH Schleife): mit D63 nur 15 µJ je Abschaltung in D61, bei 5 kHz also 0,07 W; ohne D63 wären es 0,88 mJ statt der behaupteten 2,1 mJ."
+  },
+  {
+   "befund": "X01-07",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Verbaut ist nicht der alte TLV1117, sondern TLV1117LV33DCYR. Dieser Regler ist ausdrücklich für Keramikkondensatoren mit 0 Ω Ersatzwiderstand ausgelegt und braucht nur mehr als 0,5 µF wirksame Kapazität; vorhanden sind rund 30 µF. Der Befund zitiert mit SLVS561O das Datenblatt eines anderen Bausteins. Es bleibt kein Befund. EMPFEHLUNG: schädlich, denn für den TLV1117LV rät TI von Elkos am Ausgang ab, und ein Reihenwiderstand verschlechtert nur das Lastverhalten.",
+   "eigener_nachweis": "Netzliste, Platinendatei und Stückliste Z. 146: U12 = TLV1117LV33DCYR. TLV1117LV, SBVS160C, S. 1: „Stable with cost-effective ceramic capacitors: With 0-Ω ESR“; S. 13, Abschnitt 8.2.2.1: „the TLV1117LV is specified to be stable with no ESR“, wirksame Kapazität über 0,5 µF; S. 14, Abschnitt 8.3: „Use a ceramic output capacitor. Do not use an electrolytic output capacitor.“ Das Dokument hat 25 Seiten, die zitierte S. 26 gehört zum TLV1117."
+  },
+  {
+   "befund": "X01-08",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "grund": "pmu_delay_update() setzt den Startzeitpunkt bei jedem Messwert unter der Schwelle neu; der Stopp verlangt deshalb 2 s ununterbrochen über 50 A. Ein Mittelwert klar über 50 A mit kurzen Einbrüchen löst nicht aus, und das Motion-Gate (ab 57 A) entlädt sein Zeitglied ebenso bei jeder Unterschreitung. FW-50 sagt, die Schwelle halte den Dauerstrom des BMS ein; für schwankende Last stimmt das nicht. Einschränkungen: Schnelle Welligkeit mittelt der INA228 weg (Messfolge 6,5 ms), und die 45-A-Warnung mit der Bitte um Lastminderung an Linux kommt in allen gerechneten Fällen nach rund 1 s. Eintritt: im bestimmungsgemäßen Betrieb bei hoher, schwankender Last. M, weil ein Lastfall nicht abgedeckt und durch Firmware lösbar ist. Betrifft die Firmware, nach der Bestellung lösbar. EMPFEHLUNG: wirkt.",
+   "eigener_nachweis": "measure.c Z. 44 bis 53, monitor.c Z. 62 bis 69; TPS4811-Q1, SLUSEE5E, S. 23: Pulse kürzer als t(OC) entladen C(TMR). Eigene Simulation mit unverändertem Kern über je 600 s (arbeit_C1/sim/x01_08.c): 51 A gleichmäßig stoppt nach 2,00 s; 55 ± 6 A bei 0,7 Hz, 60 A mit 50 ms langen Einbrüchen auf 45 A alle 2 s (Mittel 59,6 A) und 60 ± 12 A bei 1 Hz stoppen nie; 55 ± 6 A bei 2 kHz stoppt nach 2,00 s."
+  },
+  {
+   "befund": "X01-09",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "Formel, FET-Werte und Lage stimmen. Der Kondensator liegt unter der Empfehlung, die Reserve reicht im Normalbetrieb aber aus. Eintritt: immer, ohne Funktionsfehler. N als Verbesserung. Betrifft Bestückung (C2) und Layout (C1); C2 lässt sich noch vor der Bestückung ändern. EMPFEHLUNG: wirkt; das Datenblatt nennt den Ladepumpenstart nicht als Auslöser von FLT, die Startverzögerung steigt mit 2,2 µF auf typisch rund 5,6 ms, im ungünstigen Fall auf rund 15 ms (heute 2,6 und 7 ms).",
+   "eigener_nachweis": "LM74930-Q1, SNOSDF6, S. 25, Abschnitt 8.2.2.2: V(CAP) in µF ≥ 10 × (C(iss,Q1) + C(iss,Q2)); S. 33: C(VS) nahe an VS und GND. PSMN1R0-100ASF: C(iss) 24,0 nF typisch, 33,6 nF höchstens; 6 FETs ergeben 1,44 bis 2,02 µF, bestückt ist C2 = 1 µF/25 V. Einbruch beim Laden von drei Gates mit 359 bis 539 nC aus rund 0,8 µF: 1,35 bis 2,0 V, also mindestens rund 9 V gegen höchstens 6,6 V Unterspannungsschwelle. Eigener Weg aus der Platinendatei: U1.22 (69,75 | 101,10) bis C1.1 (77,00 | 97,95) 11,3 mm, Breite 0,2 mm, Vias bei (69,87 | 100,34), (75,47 | 100,05) und (75,09 | 97,51)."
+  },
+  {
+   "befund": "X01-10",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "grund": "Unter beiden Bechern liegt Kupfer verschiedener Spannung, und der Hersteller untersagt das ausdrücklich, auch für jede andere Bahn unter dem Bauteil. Der erste zitierte Satz steht auf S. 2, nicht auf S. 1. Der Becher steht mit dem Rand auf dem Lötstopplack; Schlauch und Lack sind die einzige Trennung. In den Montageunterlagen steht keine Unterlage, E7 regelt nur das Kleben. Eintritt: im Betrieb durch Alterung, Vibration oder Elektrolytaustritt, also nach einem Einzelfehler. M, weil die Reserve zu knapp und durch Montage lösbar ist. Betrifft Platine und Montage; besser vor der Bestellung im Layout ändern, danach mit isolierender Unterlage beherrschbar, weil beide Elkos von Hand bestückt werden. EMPFEHLUNG: wirkt.",
+   "eigener_nachweis": "Eigener Flächenverschnitt aus der Platinendatei (arbeit_C1/elko.py, Becher Ø 12,5 mm): C312 bei (255,0 | 175,5) CHOP_DRAIN 25,3 mm², MOTION_BUS_P 30,2 mm², CHOPPER_N 4,5 mm²; C313 bei (255,0 | 192,5) 6,4, 30,2 und 4,8 mm². CHOP_DRAIN reicht 3,25 mm unter den Becherrand von C312 und 1,25 mm unter den von C313; Abstand der Flächen zueinander mindestens 1,0 mm. Nippon Chemi-Con, CAT. No. E1001A 2026, S. 1, Punkt 10 (Schlauch isoliert nicht) und S. 2 („Do not print any copper trace under the seal (terminal) side of a capacitor“, mindestens 1 mm Abstand zum Becher)."
+  },
+  {
+   "befund": "X01-11",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "Die drei Ausgänge haben einen offenen Drain und führen nur zum Messpunkt, eine Quelle für den High-Pegel gibt es nicht. Am Messgerät ist der gute Zustand nicht sicher vom Fehler zu unterscheiden. Kein Dokument weist darauf hin. Eintritt: bei der Inbetriebnahme, Stufe T4. N statt M, weil die Zweige direkt an TP11 und TP12 messbar sind, keine Schutzfunktion betroffen ist und ein 10-kΩ-Widerstand beim Messen genügt. Betrifft Messung und Unterlagen, nach der Bestellung lösbar. EMPFEHLUNG: wirkt.",
+   "eigener_nachweis": "Netzliste: PC_EFUSE_PGOOD nur U3.16 und TP38; LOGIC_EFUSE_FAULT_N nur U4.14 und TP39; LOGIC_EFUSE_PGOOD nur U4.16 und TP40; zum Vergleich PC_EFUSE_FAULT_N mit R408 = 10 kΩ nach V3V3. TPS2663, SLVSE94G, S. 8: 36/70/130 Ω, Leckstrom höchstens ±150 nA; S. 19: offener Drain. Mit 10 kΩ nach 3,3 V: Verlust höchstens 1,5 mV, im Fehlerfall 0,012 bis 0,042 V. Suche nach TP38 bis TP40 in allen Unterlagen ohne Hinweis."
+  },
+  {
+   "befund": "X01-12",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "calibrate_bus() prüft die Rohwerte vor der Division. Ist einer der beiden kleiner oder gleich null, antwortet die PMU mit REJECTED (Grund STATE). Außerdem verlangt die Funktion ein offenes Motion-Gate; der beschriebene Fall mit gesperrten Antrieben und entladenem Bus kommt deshalb gar nicht bis zur Rechnung. Der Befund nennt nur die Z. 76 bis 78 und übersieht die Abfrage in Z. 71 und 72. Es bleibt kein Befund. EMPFEHLUNG: im Code schon umgesetzt; ein Hosttest dafür wäre eine reine Ergänzung.",
+   "eigener_nachweis": "app.c Z. 71 bis 75: Ablehnung bei !pmu_mo_open(), ungültigen Akkuwerten, Akkustrom über 5 A, aktivem Chopper, adc_sys_mv <= 0 oder adc_motion_mv <= 0. Eigener Lauf mit unverändertem Kern, Adress- und Undefined-Behaviour-Prüfung (arbeit_C1/sim/x01_12_18.c): Motion gesperrt mit Rohwert 0, Motion frei mit Motion-Rohwert 0 und mit System-Rohwert 0 ergeben jeweils Ergebnis 2 (REJECTED), Grund 0x41, ohne Division durch null; mit gültigen Werten Ergebnis 1 (DONE)."
+  },
+  {
+   "befund": "X01-13",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "grund": "Gesetzt ist nur die Zeit, nicht die Panic; nach Ablauf schreibt ESP-IDF eine Meldung und läuft weiter. Auch zur Laufzeit wird die Panic nirgends eingeschaltet. Bei hängender Regelaufgabe bleiben Hauptschalter und Rechner an, Überwachung, CAN und kurzer Tastendruck fallen aus. U51 sperrt die Antriebe unabhängig davon, und die Hardware-Unterspannung bei 29 V bleibt wirksam. Linux erkennt den Ausfall immerhin am fehlenden Status. Eintritt: nach einem Einzelfehler der Firmware. M, weil ein Fehlerfall nicht abgedeckt und durch Firmware lösbar ist. Betrifft die Firmware, nach der Bestellung lösbar. EMPFEHLUNG: wirkt mit Änderung; bei einem Panic-Neustart fällt IO14 auf low, R222 zieht ESP_MAIN_HOLD herunter, U16 öffnet den Hauptschalter, und der ganze Roboter samt Rechner geht hart aus. Soll nur die PMU neu starten, muss vorher die Haltefunktion von IO14 aktiv sein.",
+   "eigener_nachweis": "sdkconfig.defaults Z. 14 und 15 (nur CONFIG_ESP_TASK_WDT_TIMEOUT_S=2); main.c Z. 62 und 100, kein esp_task_wdt_reconfigure in firmware/. ESP-IDF v5.5.7, components/esp_system/Kconfig: ESP_TASK_WDT_PANIC „default n“; Handbuch zu den Watchdogs: „default behaviour is to simply print a warning and a backtrace before continuing running the app“. README Z. 53 nennt pmu_ctl überwacht; ENTSCHEIDUNGEN.md, E12, nennt das Hängen nur für ein neues Programm. Netzliste: ESP_MAIN_HOLD an U10.22, R222 = 100 kΩ nach Masse, über R211 an U22.2, U22.4 über R213 an U16.8 (KILL)."
+  },
+  {
+   "befund": "X01-14",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Der Befund vertauscht die Bedeutung des Bits. ADCRANGE = 0 ist der große Bereich ±163,84 mV, erst 1 ergibt ±40,96 mV. Mit 0x0000 misst die Firmware also bis ±327,68 A an 0,5 mΩ, wie MON-003 es vorsieht, und eine Begrenzung bei 82 A gibt es nicht. Die Umrechnung mit 0,625 mA je Schritt passt genau zu 312,5 nV je Schritt des großen Bereichs. EMPFEHLUNG: schädlich, denn das Setzen des Bits würde den Bereich auf ±82 A verkleinern und alle Stromwerte um den Faktor 4 verfälschen, solange board.c nicht angepasst ist.",
+   "eigener_nachweis": "INA228, SLYS021A, S. 22, Tabelle 7-5, Bit 4: „0h = ±163.84 mV, 1h = ±40.96 mV“, Rücksetzwert 0h; S. 5: Eingangsbereich ±163,84 mV und 312,5 nV je Schritt bei ADCRANGE = 0. board.c Z. 78 und 79: Kommentar „ADCRANGE 0: +-163.84 mV“ und Schreibwert 0x0000; Z. 101: vsh * 5 / 8 = 312,5 nV / 0,5 mΩ. requirements.yaml, MON-003: 163,84 mV und 327,68 A."
+  },
+  {
+   "befund": "X01-15",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "Die Ausführung -1 löst auf steigende Flanken aus und ist nicht nachtriggerbar; eine zweite Flanke während des laufenden Fensters bleibt wirkungslos, der zweite Startversuch hat nur die Restzeit. Seite 8 des Stromlaufplans nennt das Monoflop im selben Satz „nicht nachtriggerbar“; der Text ist also missverständlich, nicht ganz falsch. Eintritt: nach einem Fehlstart mit erneutem Druck nach etwa 2,5 bis 5 s, also bei Bedienung nach einem ersten Fehler. Die Wirkung geht in die sichere Richtung. N als Verbesserung. Betrifft Bestückung oder Bedienanleitung, nach der Bestellung lösbar. EMPFEHLUNG: wirkt; LTC6993-2 hat gleiche Anschlüsse und gleichen Teiler, und Flanken an WAKE_RAW_EN entstehen nur durch einen Tastendruck, die Firmware kann das Fenster nicht verlängern.",
+   "eigener_nachweis": "Netzliste: U21 = LTC6993IS6-1, TRIG nur an WAKE_RAW_EN, OUT an U22.1; R208 = 120 kΩ, Teiler 1 MΩ/887 kΩ = 0,470 × V+, DIVCODE 7. LTC6993, Rev. F, S. 14, Tabelle 2 und Text: weitere Flanken wirken erst nach Ablauf des Pulses. 2^21 × 120/50 µs = 5,03 s, mit ±3 %, 1 % und 0,65 % 4,80 bis 5,27 s. LTC2954, S. 3: KILL-Ausblendung 400 bis 650 ms, Sperrzeit nach dem Abschalten 200 bis 325 ms. Bei bis zu 2,3 s Hochlauf reicht der Rest nur für einen Druck innerhalb von rund 4,8 - 2,3 = 2,5 s nach dem ersten."
+  },
+  {
+   "befund": "X01-16",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Bei offenem CT beträgt die Verzögerung des TPS3808 12/20/28 ms. Die 180/300/420 ms gelten nur, wenn CT an VDD liegt. U36.4 ist offen, die Auslegung mit 12 bis 28 ms stimmt also. Nach rund 31 bis 57 ms Hochlauf und höchstens 28 ms Verzögerung kommt die Bereitmeldung weit vor den 300 ms der Firmware; Freigaben brechen deshalb nicht ab. Es bleibt kein Befund. EMPFEHLUNG: überflüssig; ein Kondensator an CT für 20 ms ändert nichts Nennenswertes, chop_ready_wait_ms braucht keine Erhöhung.",
+   "eigener_nachweis": "Netzliste und Platinendatei: U36.4 (CT) „unconnected“, U36.3 (MR) und U36.6 (VDD) an CHOP_REF2V5. TPS3808, SBVS050N, S. 7: t(d) mit „CT = Open“ 12/20/28 ms, mit „CT = VDD“ 180/300/420 ms; der Text dazu nennt für den offenen Pin 20 ms und für CT an VDD 300 ms. Parameter 0x040D: 300 ms, gezählt ab dem Ende des Hochlaufs (motion.c Z. 124 bis 145)."
+  },
+  {
+   "befund": "X01-17",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "An UART, BOOT, EN sowie SDA und SCL sitzt kein Schutzbauteil, während J14, J15, J16/J17, J18, J20, J22 und J24 geschützt sind. WAKE_IO.md erwähnt die Lücke nicht. Eintritt: beim Stecken in Inbetriebnahme und Wartung. N, weil beide Stecker innen sitzen und ein ESD-Arbeitsplatz genügt. Betrifft die Platine; Nachrüsten geht nur im Layout, die Arbeitsanweisung kann nach der Bestellung folgen. EMPFEHLUNG: wirkt.",
+   "eigener_nachweis": "Netzliste: UART_RX_CONNECTOR nur J21.2 und U65.2; UART_TX_CONNECTOR nur J21.3 und U65.5; ESP_BOOT_N J21.4, R220 und U10.27; ESP_CHIP_EN J21.5, R218, R219, U10.3 und U29.1; I2C_SDA und I2C_SCL J23, R226/R227, U10 und U11. Schutzdioden D40, D400 bis D403 und D407 bis D410 liegen auf anderen Netzen. Eigene Wegsuche in den Bahndaten: J21.2 59 mm, J21.3 55 mm, J21.4 80 mm, J21.5 bis U29 32 mm, J23.1 bis U10 186 mm. ±2 kV HBM: INA228, SLYS021A, S. 4; TMUX1511, SCDS390B, S. 4; ESP32-S3-WROOM-1, Datenblatt."
+  },
+  {
+   "befund": "X01-18",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Der Vergleich ist vorhanden, nur an anderer Stelle: pmu_up_request() nimmt UPDATE_END an und übergibt den Auftrag, pmu_up_work() rechnet danach die SHA-256 zu Ende und vergleicht sie mit sha_expected, bevor das Abbild geprüft und ausgewählt wird. Bei Abweichung wird die Übertragung verworfen und Status 5 gemeldet, wie der Vertrag es verlangt. Der Befund hat nur die Annahme des Auftrags gelesen. Es bleibt kein Befund. EMPFEHLUNG: bereits umgesetzt, auch der Hosttest existiert.",
+   "eigener_nachweis": "update.c Z. 127 bis 133: pmu_sha256_final(), memcmp(h, u->sha_expected, 32) ergibt PMU_US_SHA_MISMATCH (5), erst danach finish() und select(); Z. 122 und 125 bilden die Summe über alle geschriebenen Blöcke. test_app.c Z. 582 bis 596 prüft eine falsche Prüfsumme. Eigener Lauf (arbeit_C1/sim/x01_12_18.c): richtiges Abbild Status 0 und ausgewählt; mit einem verfälschten Bit Status 5, kein finish(), kein select(), Zustand wieder IDLE."
+  },
+  {
+   "befund": "X01-19",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Der Befund beschreibt den Stand A2. Auf A3 liegt am Gate schon C400 = 47 nF mit R400 = 1 kΩ nach BATT_N, also genau die empfohlene Beschaltung. Der Bus läuft damit in rund 31 bis 57 ms hoch, der Ladestrom beträgt 3 bis 5 A statt 60 A. Q7 bis Q10 sind zudem PSMN1R4-100ASEJ, die Ausführung für den Linearbetrieb, nicht PSMN1R0-100ASF. Der Vorgang ist auch dokumentiert: ENTSCHEIDUNGEN.md nennt 60 A und 1,68-fache Ausnutzung als alten Zustand und 3,9 A in 47 ms mit höchstens 0,49-facher Ausnutzung als neuen. Es bleibt kein Befund. EMPFEHLUNG: bereits umgesetzt.",
+   "eigener_nachweis": "Netzliste und Platinendatei: C400.1 an MOTION_GATE_DRIVE (U2.14), C400.2 über R400 an BATT_N; R34 = 180 kΩ zwischen U2.15 und U2.14; Stückliste Z. 30 (C1206C473J1GACTU, Werk) und Z. 70 (Q7 bis Q10 PSMN1R4-100ASEJ). Eigene Rechnung (arbeit_C1/x01_19_rampe.py) mit V(BST-SRC) 11 bis 13 V und 3921 µF: Gate-Strom 37/48/60 µA, 0,74/1,02/1,34 V/ms, Rampe 57/41/31 ms, Ladestrom 2,9/4,0/5,3 A."
+  },
+  {
+   "befund": "X01-20",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Die Kernaussagen treffen nicht zu. 80 A liegt nicht über der Anforderung, sondern ist die Anforderung: requirements.yaml, MAIN-003, nennt overcurrent_trip_a 80 mit dem Vermerk der Eigentümerentscheidung vom 2026-12-06. ENTSCHEIDUNGEN.md, E2c, begründet den Wert mit der Selektivität zum Motion-Gate und nennt die Lücke zwischen 65 und 80 A ausdrücklich als bekannte Grenze; ein Versehen liegt nicht vor. Richtig ist nur, dass die Zeile MAIN-003 der Anforderungsmatrix noch den alten Wert 65,09 A führt; die in E2c vorgesehene Anpassung steht aus. Das ist ein Hinweis zur Unterlage (I), kein Schaltungsfehler. EMPFEHLUNG: schädlich, denn mit 18,2 kΩ und 200 Ω überlappten die Auslösebereiche wieder (Motion 57 bis 64 A, Hauptschalter 54 bis 76 A), und eine Überlast der Antriebe könnte Rechner und Logik mit abschalten.",
+   "eigener_nachweis": "requirements.yaml Z. 151; ENTSCHEIDUNGEN.md, Abschnitt E2c (GP-16); AENDERUNGSLISTE_A3.md, A3-03; POWER_STAGE.md Z. 13; Gesamtübersicht 4.2; Prüfkonzept B04.4. Netzliste: U1.11 über R22 = 14,7 kΩ und R64 = 301 Ω an BATT_N. Eigene Rechnung: 12 × 49,9 Ω / (15 001 Ω × 0,5 mΩ) = 79,8 A, mit 18,4 kΩ 65,1 A. Veralteter Rest: REQUIREMENTS_TRACEABILITY.md Z. 36."
+  },
+  {
+   "befund": "X01-21",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Der Befund rechnet mit der falschen Ausführung. U17 ist TPS3839K33 mit 2,857/2,93/2,974 V; die G33 mit 3,08 V sitzt als U26 an der geschalteten 3,3 V. Die Reserve der Always-on-Versorgung beträgt damit im ungünstigsten Fall 219 mV gegen das Auslösen und 190 mV gegen die Freigabe, nicht 67 mV; die Hysterese kommt dabei zur Auslösegrenze hinzu und verkleinert die Reserve gegen das Auslösen nicht. Übrig bleibt, dass WAKE_IO.md für U17 noch die alte Ausführung G33 nennt; das ist ein Hinweis zur Unterlage (I). EMPFEHLUNG: überflüssig.",
+   "eigener_nachweis": "Netzliste, Platinendatei und Stückliste Z. 151 (U17 TPS3839K33DBZR) und Z. 158 (U26 TPS3839G33DBZR). TPS3839, SBVS193D, S. 7: K33 2,857/2,93/2,974 V, Hysterese 29 mV; G33 3,003/3,08/3,126 V, 31 mV. Versorgung: 1,18 V × (1 + 174 kΩ × 0,99 / (100 kΩ × 1,01)) = 3,193 V. stromlaufplan/README.md: „U17 mit Schwelle 2,93 V“."
+  },
+  {
+   "befund": "X01-22",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "Je ein Via im Kühlpad stimmt, der Wärmewiderstand liegt rund beim Doppelten des Datenblattwerts. Zwei Einzelheiten sind ungenau: Nicht fast die ganze Wärme geht durch die Hülse, sondern nur rund ein Drittel; der größere Teil geht durch 0,15 mm Prepreg in die Massefläche auf In1. Und U4 hat am Pad noch eine 0,2-mm-Bahn zum Masse-Pin 8, thermisch ohne Bedeutung. Eintritt: beim Einschalten großer Lasten und bei Überlast, sichere Richtung. N als Verbesserung. Betrifft das Layout; bei einer Layoutänderung vor der Bestellung mitnehmen, sonst nächste Revision. EMPFEHLUNG: wirkt, fünf Vias bringen rechnerisch rund 33 K/W; sie müssen im Pad verschlossen sein.",
+   "eigener_nachweis": "Platinendatei: Pad 25 je 2,7 × 2,7 mm, BATT_N; einziges Via U3 0,8/0,4 mm bei (40,0 | 176,0), U4 0,6/0,3 mm bei (90,0 | 176,0). TPS2663, SLVSE94G, S. 6: R(θJA) 31,4 K/W, R(θJC,unten) 2,8 K/W; S. 53: fünf Vias Ø 0,2 mm. Eigenes Vierlagenmodell mit dem wirklichen Kupfer (arbeit_C1/x01_22_waerme.py, x01_22_streu.py): U3 mit einem Via 53 bis 65 K/W, U4 53 bis 54 K/W, mit fünf Vias 29 bis 34 K/W, mit neun Vias 24 bis 30 K/W, jeweils bis zum Kristall."
+  },
+  {
+   "befund": "X01-23",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "grund": "Beide Fußpunkte sind einzelne Widerstände ohne Klemmung. Öffnet einer, steigt der Eingang über 226 kΩ bis in Richtung 42 V, also über 20 V bei U2.1 und über 7 V bei U5.3; die zugehörige Unterspannungsstufe fällt ohne Meldung weg. Eintritt: nach einem Einzelfehler (Lötstelle oder Bruch). N, weil der Strom auf 0,19 mA begrenzt ist und Hauptschalter sowie Firmware die Unterspannung weiter abfangen. Betrifft Platine und Bestückung; Messung der beiden Pinspannungen bei der Inbetriebnahme genügt vorerst. EMPFEHLUNG: wirkt nur gegen die Überspannung; öffnet einer von zwei 20-kΩ-Widerständen, bleibt der Pin bei 3,4 V, die Schwelle von U5 sinkt aber von 29,3 auf 15,3 V, die Stufe fällt also weiter unbemerkt weg.",
+   "eigener_nachweis": "Netzliste: MOTION_UVLO nur U2.1, R35.2, R36.1 und C406.1; MOTION_LATCH_UV_SENSE nur R62.2, R63.1, C401.1 und R416.1; R416.2 an U5.3; R35.1 und R62.1 an SYS_BUS_P; keine Diode an diesen Netzen. TPS4811-Q1, SLUSEE5E, S. 7: EN/UVLO -1 bis 20 V. TLV3011B, SBOS300C, S. 4: Eingänge -0,5 bis 7 V, darüber ist eine äußere Klemmung nötig. Eigene Rechnung: 42 V / 226 kΩ = 186 µA; 226 kΩ × 47 µF = 10,6 s; 20 V nach 6,9 s."
+  },
+  {
+   "befund": "X01-24",
+   "urteil": "widerlegt",
+   "schwere": "I",
+   "grund": "Verbaut ist TPS26631, und diese Ausführung hat keine feste Klemmung, sondern eine einstellbare Abschaltung. Die 35,7/36,6/39 V gelten nur für TPS26635 und TPS26636, die 32/32,8/35 V nur für TPS26632 und TPS26633. Bei 42 V arbeiten U3 und U4 also als durchgeschaltete Schalter mit rund 31 mΩ, der PC-Zweig setzt bei 1,6 A nur rund 0,1 W um statt 8,6 W. Der Teiler an OVP bestimmt die Schwelle allein. Es bleibt kein Befund. EMPFEHLUNG: bereits erfüllt; die geforderte Ausführung ohne feste Klemmung ist genau die bestückte.",
+   "eigener_nachweis": "Netzliste, Platinendatei und Stückliste Z. 142: U3 und U4 = TPS26631RGER; Pin 7 = OVP mit R43/R44 und R53/R54 = 402 kΩ/10 kΩ. TPS2663, SLVSE94G, S. 2, Vergleichstabelle: TPS26631 „Overvoltage cutoff, adjustable“; S. 6: V(OVC) 35,7/36,6/39 V nur für TPS26635 und TPS26636; S. 7: R(ON) 26 bis 34,5 mΩ bei 25 °C, höchstens 53 mΩ heiß. Schwelle: 1,176/1,2/1,224 V × 41,2 = 48,5/49,4/50,4 V, also oberhalb von 42 V."
+  }
+ ]
+}

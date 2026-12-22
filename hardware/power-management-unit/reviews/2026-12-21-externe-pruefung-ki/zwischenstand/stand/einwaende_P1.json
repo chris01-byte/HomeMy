@@ -1,0 +1,1367 @@
+{
+ "feld": "P1",
+ "eintraege": [
+  {
+   "id": "L01-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP1",
+     "worum": "Schwere H statt M",
+     "gilt": "ja",
+     "nachweis": "Prüfkonzept 6.2, H: „Nacharbeit an der fertigen Platine nötig“ und unzuverlässige Schutzfunktion. Eigene Trennprobe an der Platinendatei: Ohne die 33,22 mm lange 0,2-mm-Bahn ist D2.2 als einziger von 77 BATT_N-Anschlüssen getrennt (rechnungen/EF_P1_d2.txt). Bestückung, Firmware oder Montage beheben das nicht."
+    },
+    {
+     "von": "Gegenprüfung ZP1",
+     "worum": "Auch mit breiter Masse liegt der Systembus teils über 60 V; der Draht an der fertigen Platine ist nur ein Notbehelf",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W07_dioden2.txt, Kurzschluss an J3/J4: mit richtig angeschlossener D2 Systembus 56 V (25 °C) und 58 V (60 °C) im Median, über 60 V in 2 und 20 % der Fälle. Bei 307 A Abschaltstrom wie gezeichnet 60,9 V, mit Draht 58,2 V, breit 56,2 V (gegenpruefung/ZP1.json, rechnungen/ZP1_d2_spice.txt)."
+    },
+    {
+     "von": "W07",
+     "worum": "Der Eingang von U3 oder U4 überschreitet 67 V in 33 % (25 °C) und 47 % (60 °C) der Fälle, mit richtig angeschlossener D2 in 3 und 11 %; die Abhilfe an U3/U4 bleibt nötig",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W07_dioden2.txt, je 200 Ziehungen, nachgelesen. Einschränkung: Das gilt nur für einen Kurzschluss unmittelbar an den Klemmen J3/J4 (Abschaltstrom im Median 289 A). Am Ende des Armkabels (141 A) liegt der Anteil bei 0 %, der 95-%-Wert bei 60 bis 62 V. Grenzwerte: TPS2663 SLVSE94G S. 5, IN 67 V, 75 V nur für 10 ms bei 25 °C."
+    },
+    {
+     "von": "W23",
+     "worum": "Anbindung über 82,2 mΩ, vier Vias enden in einer Insel von 82 mm²; die Aussage „A3-01 bis A3-52 Zeile für Zeile nachgewiesen“ fällt",
+     "gilt": "ja",
+     "nachweis": "Eigene Rechnung: 1,7241e-8 Ω·m · 33,22 mm / (0,2 mm · 35 µm) = 81,8 mΩ bei 20 °C für die Bahn allein; Insel 82,3 mm². Mit 30 µm Kupfer und 60 °C sind es 110 mΩ."
+    },
+    {
+     "von": "W06",
+     "worum": "„Sicher“ nur für die Anbindung, die Überschreitung von 67 V nur „wahrscheinlich“",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W06_nicht_sicher.csv; die Geometrie ist mehrfach unabhängig belegt, zuletzt mit eigenem Kupfergraphen; die Höhe der Spitze hängt an angenommenen Induktivitäten."
+    },
+    {
+     "von": "Gegenprüfung ZT1 (zu T04-01)",
+     "worum": "Eine breite Masse von D2 verschlechtert für sich den Stoppfall am Akkueingang",
+     "gilt": "ja",
+     "nachweis": "Anteil der Fälle mit VS von U1 unter −1 V beim Stopp aus 60 A 49 statt 38 % (gegenpruefung_einzeln/ZT1a.json). Folge: nur zusammen mit dem gedämpften Kondensator am Systembus umsetzen; mit ihm trägt D2 kaum noch Strom."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Ursache der Insel und einfachste Abhilfe",
+     "gilt": "ja",
+     "nachweis": "Nicht der Abstand (0,30 mm) schließt den Ring, sondern die Mindestbreite 1,2 mm der Fläche A2/BATTERY_CONTROL_REFERENCE: Zwischen Vias von 0,8 mm im 2-mm-Raster bleiben Stege von 0,6 mm, und die lässt KiCad weg. Probe an einer eigenen Kopie: zusätzliche BATT_N-Fläche auf In2, x 100 bis 116 mm, y 76 bis 92 mm, Mindestbreite 0,5 mm, dünne Bahn und ihre zwei Vias gelöscht: alle 77 Anschlüsse verbunden, 0,25 mΩ von den vier Vias bis zum Rand eines 20 × 20 mm großen Ausschnitts, DRC 0 Fehler und 0 offene Verbindungen (rechnungen/EF_P1_d2_kicad.txt, EF_P1_d2_drc.json)."
+    }
+   ],
+   "gilt_jetzt": "Der Masseanschluss der Schutzdiode D2 am Systembus endet auf In2 in einer Kupferinsel von 82 mm² und hängt nur über eine 0,2 mm breite, 33,2 mm lange Bahn auf In1 (82 mΩ) an der Akkumasse; der Änderungsauftrag A3-30 ist für D2 nicht umgesetzt, aber als erledigt gemeldet. Ursache ist die Mindestbreite von 1,2 mm der Massefläche, die die 0,6 mm breiten Stege zwischen den Vias von SYS_BUS_P weglässt. Trennt das Motion-Gate einen Kurzschluss unmittelbar an J3/J4, übersteigt der Eingang von U3 oder U4 rechnerisch in 33 % der Fälle (60 °C: 47 %) den Grenzwert von 67 V, mit breit angeschlossener D2 in 3 % (11 %); die nur für 10 ms bei 25 °C zulässigen 75 V werden in 0 bis 4 % überschritten, und beim Kurzschluss am Ende eines Armkabels bleibt der Eingang in jedem gerechneten Fall unter 67 V. Reißt die Bahn, ist D2 ohne Anzeige wirkungslos.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "H",
+   "sicherheit": "sicher",
+   "abhilfe": "Vor der Bestellung D2.2 breit an die BATT_N-Hauptfläche anbinden. Am einfachsten auf In2 rund um D2 (x 100 bis 116 mm, y 76 bis 92 mm) eine eigene BATT_N-Fläche mit höherer Priorität anlegen: Abstand 0,3 mm wie bisher, Mindestbreite 0,5 mm statt 1,2 mm. Dann bleiben die Stege zwischen den Vias stehen, und weder ein Via noch ein Bauteil muss weichen; D2 nicht drehen. Danach die 0,2-mm-Bahn auf In1 mit den Vias (111,27 | 83,66) und (110,58 | 116,36) löschen und nach dem Füllen prüfen, dass D2.2 ohne dünne Bahn mit J2 verbunden ist (Ziel höchstens 2 mΩ); die Lochzahl im Bestelltext nachführen [N49-01]. Zusammen mit dem gedämpften Kondensator am Systembus umsetzen [T04-01]; die Abhilfe an den Eingängen von U3 und U4 bleibt zusätzlich nötig [B09-01, B16-02]. Die Zeilen zu A3-30 in Arbeitsprotokoll und Änderungsliste berichtigen. Schon gefertigte Platinen: isolierter Draht ab 1 mm² von D2.2 nach C409.2 oder D404.2 (rund 10 mm) als Notbehelf; er bringt gut die Hälfte der Verbesserung.",
+   "offen": "Die Höhe der Spitzen (an U3 und U4 im Median 65 bis 67 V, 95-%-Wert 72 bis 74 V) ist gerechnet. Nur eine Messung am Prototyp beim Abschalten eines energiebegrenzten Kurzschlusses an J3/J4 klärt sie."
+  },
+  {
+   "id": "W15-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "„Restspanne von 85,8 × 63,2 mm“ ist falsch gelesen",
+     "gilt": "ja",
+     "nachweis": "a3_platzanalyse.py Z. 173 bis 176 selbst gelesen: span() gibt den größten Abstand eines Platinenpunkts zum nächsten Loch und den 90-%-Wert zurück, keine Länge und Breite. Der Satz entfällt."
+    },
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "Das Via in der Kühlfläche von U3 sitzt nicht in einer Insel",
+     "gilt": "ja",
+     "nachweis": "Eigene Geometrie: Die 64 mm² große Teilfläche unter U3 grenzt auf 59,2 mm Länge mit Abstand 0 an die Fläche A2/EFUSE_BATTERY_REFERENCE; vereinigt ist In2 dort ein Stück (rechnungen/EF_P1_u3.txt). Die gegenteilige Angabe der Gegenprüfung B03a beruht auf einer Abtastung im 0,2-mm-Raster."
+    },
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "inspect_power_islands.py listet nur die Inseln von BATT_N",
+     "gilt": "ja",
+     "nachweis": "rev-a/scripts/inspect_power_islands.py Z. 7 und 13: Filter auf den Netznamen BATT_N."
+    },
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "fill_main() allein genügt als Absicherung nicht",
+     "gilt": "ja",
+     "nachweis": "Eigene Inselliste: Auf B.Cu liegt eine BATT_N-Insel von 281,5 mm² (x 163,6 bis 206,5 mm, y 104,0 bis 110,9 mm) an einem einzigen Via mit 0,3 mm Bohrung bei (164,05 | 108,15); die Grenze von 200 mm² ließe sie gelten (rechnungen/EF_P1_inseln.txt)."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Weitere Mitursache: Mindestbreite 1,2 mm der BATT_N-Fläche auf In2",
+     "gilt": "ja",
+     "nachweis": "Stege zwischen 0,8-mm-Vias im 2-mm-Raster sind bei 0,3 mm Abstand 0,6 mm breit und fallen unter die Mindestbreite; mit 0,5 mm schließt die Fläche (rechnungen/EF_P1_d2_abhilfe.txt)."
+    }
+   ],
+   "gilt_jetzt": "Zwei Layoutfehler gehen auf Prüflücken in den Zeichenwerkzeugen zurück. vias_fest() setzt Vias an vorgegebenen Stellen und prüft nur Abstände, nicht, ob sie eine zusammenhängende Fläche treffen; von 1283 Vias ab 0,4 mm Bohrung enden deshalb die vier an D2.2 in einer Insel. a3_platzanalyse.py prüft Kupfer an den Befestigungslöchern nur bis 3,3 mm Radius, die selbst genannte Scheibe von 7 mm nur gegen Bauteilumrisse. Mitursache der Insel ist die Mindestbreite von 1,2 mm der Massefläche, die schmale Stege zwischen Vias ohne Meldung weglässt.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Beim Beheben von D2 und der Befestigungslöcher [L01-01, B18-01, B15-02] die Prüfung ergänzen: nach jedem Füllen alle Kupferinseln der Leistungsnetze auf allen vier Lagen mit ihrer Viazahl auflisten und Flächen desselben Netzes vorher vereinigen. Eine Mindestfläche allein genügt nicht; entscheidend sind Zahl und Größe der Vias je Insel. inspect_power_islands.py dafür auf alle Leistungsnetze erweitern, vias_fest() mit derselben Prüfung absichern. An jedem Befestigungsloch einen Kreis von 7,2 mm Durchmesser gegen Kupfer aller Netze auf F.Cu und B.Cu prüfen.",
+   "offen": ""
+  },
+  {
+   "id": "W17-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZV6",
+     "worum": "Alle 223 Stücke stehen in PWR_TAP_CONTROL, auch In2.Cu ist betroffen",
+     "gilt": "ja",
+     "nachweis": "Eigene Zählung aus der Platinendatei: 178 Bahnen (F.Cu 87, In1 46, In2 40, B.Cu 5) und 45 Vias von BATT_N, alle in PWR_TAP_CONTROL; PWR_SYS_BRANCH_SPINE (16) und _FANOUT (6) enthalten nur SYS_BUS_P (rechnungen/EF_P1_d2.txt)."
+    },
+    {
+     "von": "Gegenprüfung ZV6",
+     "worum": "Sechs statt elf Stützkondensatoren; U2.2 und U1.16 sind keine Massepins",
+     "gilt": "ja",
+     "nachweis": "Jedes Stück einzeln entfernt: 84 tragen allein eine Verbindung, 37 Anschlüsse sind betroffen (rechnungen/EF_P1_einzelvias.txt). Darunter C1, C8, C21, C22, C26, C27 (Stützung) und C6, C7, C20, C25, C28 (Filter, Zeitglied). Netzliste: U2.2 ist OV, U1.16 ist OVCLAMP, beide auf Masse gelegt."
+    },
+    {
+     "von": "Gegenprüfung ZV6",
+     "worum": "Der Widerspruch ist milder als im Titel",
+     "gilt": "ja",
+     "nachweis": "hardware/power-management-unit/AGENTS.md Z. 25 spricht von „neuen Mitgliedern“ der Ausnahmegruppen; Zeile 35 des Arbeitsprotokolls stimmt nur für die 19 dort neuen Stücke."
+    },
+    {
+     "von": "Gegenprüfung ZV6",
+     "worum": "Die Liste der zweiten Vias ist falsch gewählt",
+     "gilt": "ja",
+     "nachweis": "U2.2 braucht keines: Ein offener OV-Eingang wird im Baustein mit 60 nA nach Masse gezogen (TI SLUSEE5E S. 5). R26.2 hängt an einem einzigen Via (60,91 | 94,60), R36.2 an (162,19 | 92,18); ihr Abriss schaltet die Unterspannungsstufe von U1 oder U2 ohne Meldung ab."
+    },
+    {
+     "von": "Gegenprüfung ZV6",
+     "worum": "Folge für die Entscheidung zu A3-36",
+     "gilt": "ja",
+     "nachweis": "ENTSCHEIDUNGEN.md, Nachtrag zu F9, lehnt den Rückleiter für Q11 mit der Gruppenregel ab; Q11.2 hängt aber schon an einem Mitglied der Gruppe, Via (174,00 | 77,93)."
+    }
+   ],
+   "gilt_jetzt": "223 der 458 Stücke in den Ausnahmegruppen für dünnes Leistungskupfer gehören zu BATT_N, alle in PWR_TAP_CONTROL. 84 davon sind die einzige Verbindung eines Masseanschlusses; betroffen sind D2.2 und 36 weitere, darunter die Masse von U1, U2, U3 und U4, sechs Stützkondensatoren und die Fußpunkte R26.2 und R36.2 der Unterspannungsteiler. Im heilen Zustand genügt das (0,9 bis 12 mΩ). Der Nachteil liegt in der Prüfung: Die DRC meldet eine falsch angebundene Schutzdiode nicht, so blieb der Fehler an D2 unbemerkt.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Die BATT_N-Stücke in eine eigene, benannte Gruppe für Bezugs- und Signalmassen legen (218 Stücke ohne die fünf an D2.2), mit einer Liste der erlaubten Anschlüsse; Schutzdioden, eFuse-Masse und Kühlflächen ausschließen. An einer Kopie erprobt meldet die DRC dann genau die dünne Anbindung von D2. Nach jeder Kupferänderung zusätzlich jede Kupferinsel mit Viazahl prüfen [W15-03]. Wird das Layout ohnehin geöffnet, zweite Vias setzen: zuerst an R26.2 und R36.2, dann an U1.13, U2.6, U3.8 und an U4.8 mit U4.25. Zeile 35 des Arbeitsprotokolls auf die dort neuen Stücke einschränken.",
+   "offen": ""
+  },
+  {
+   "id": "B14X-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung NEU1",
+     "worum": "Schmelzzeiten der Vias: 300 A 0,3 bis 0,9 s statt 14 bis 18 ms, 525 A 6 bis 24 ms",
+     "gilt": "ja",
+     "nachweis": "Schmelzzeiten der Vias aus rechnungen/NEU1_d1_tabelle.txt gegen die selbst abgelesene MIDI-Kennlinie (300/450/525/700/1000 A: 124/44/31/16/7,2 ms) und BF1 (I²t typ. 16,2 kA²s), rechnungen/EF_P1_d1_vias.txt: Die Vias öffnen erst ab 496 A vor einer MIDI und ab 438 A vor einer BF1 (25 µm Hülse), mit 20 µm Hülse ab 354 und 328 A. Darunter öffnet die Sicherung zuerst."
+    },
+    {
+     "von": "Gegenprüfung NEU1",
+     "worum": "Acht Vias genügen statt 13 bis 20",
+     "gilt": "teilweise",
+     "nachweis": "Acht genügen bei 25 µm Hülse gegen eine MIDI immer, gegen eine BF1 nur bis 1240 A; mit 20 µm Hülse nur bis 1030 und 830 A. Die steifste Quelle liefert 1757 A (23,9 mΩ). Erst 16 Vias genügen für beide Hülsendicken und beide Sicherungen; mit 35 µm Hülse genügen acht (rechnungen/EF_P1_d1_vias.txt)."
+    },
+    {
+     "von": "L01",
+     "worum": "Der Nebensatz „D2 hat dieselbe Anbindung“ wie D1 stimmt nicht",
+     "gilt": "ja",
+     "nachweis": "D1.2 trifft auf In2 die 37 259 mm² große BATT_N-Fläche, D2.2 eine Insel von 82 mm² (rechnungen/EF_P1_d2.txt, EF_P1_d1.txt). Der Nebensatz entfällt."
+    },
+    {
+     "von": "W02",
+     "worum": "Der Fall tritt nur in einem Fenster ein; Sicherheit „verdacht“",
+     "gilt": "ja",
+     "nachweis": "Quelle nach stand/randbedingungen.json 23,9/40,8/147,9 mΩ, das sind 1757/1029/284 A. Ein übliches 50-A-BMS (Beispiel JBD SP22S003, 560/700/840 A nach 70 bis 400 µs) trennt bei Schleifen unter 75 bis 50 mΩ, bevor die Vias nach 2 bis 6 ms schmelzen. Der Kippwert liegt mitten in der Spanne."
+    },
+    {
+     "von": "W10",
+     "worum": "Klärung teilweise beantwortet: verbindliche Spannen für BMS und Sicherung, beide Teile nicht festgelegt",
+     "gilt": "ja",
+     "nachweis": "stand/randbedingungen.json, BMS_SC und SICHERUNG_I2T. Weil das BMS des Akkus unbekannt ist, wird sein Schutz nicht angerechnet (so auch die Annahme in zusatz/W10.json, Fragen); deshalb bleibt die Schwere M."
+    }
+   ],
+   "gilt_jetzt": "Der Minusanschluss der Schutzdiode D1 am Akkueingang hängt nur über vier Vias 0,8/0,4 mm an der Akkumasse. Legiert D1 durch, schmelzen diese Hülsen bei Kurzschlussströmen ab rund 440 bis 500 A früher, als eine 60-A-Sicherung öffnet (Schleife unter 85 bis 96 mΩ; mit dünnen 20-µm-Hülsen schon ab rund 330 bis 350 A); darunter öffnet die Sicherung zuerst. Ein neuer Akku liefert typisch rund 1000 A. Ein übliches BMS trennt dann in weniger als 0,4 ms und damit vorher, das BMS dieses Akkus ist aber unbekannt; bleibt es aus, droht ein Lichtbogen an 42 V neben der Akkuklemme.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "verdacht",
+   "abhilfe": "Vor der Bestellung zwölf weitere Vias 0,8/0,4 mm für D1.2 in die BATT_N-Fläche auf In2 setzen, zusammen 16. Platz ist links von D1: Die F.Cu-Fläche von D1.2 auf x 25 bis 31,2 mm und y 68,4 bis 76 mm erweitern; dort liegen auf F.Cu und B.Cu keine fremden Netze, auf In1 ist nur LOGIC_GND auszusparen, und im Raster 1,3 × 1,35 mm sind 28 Plätze frei. Acht Vias genügen nur, wenn die Hülsen mindestens 35 µm Kupfer haben, oder ab 25 µm mit einer flinken Sicherung (Schmelzintegral höchstens 6,8 kA²s). Die Plusseite im selben Schritt verbreitern [T01-03] und die Messleitungen unter D1 beachten [N39-01]. Bei der Wahl der Akkusicherung Schmelzintegral und Kennlinie mit diesem Weg vergleichen; die Kurzschlussabschaltung des BMS beim Hersteller erfragen, nicht am Akku ausprobieren. Die Lochzahl im Bestelltext nachführen [N49-01].",
+   "offen": "Kurzschlussabschaltung des BMS, Typ der Akkusicherung (BAT-004) und die Haltezeit einer durchlegierten D1 selbst: Das wissen nur die Hersteller, oder es klärt ein Laborversuch."
+  },
+  {
+   "id": "T01-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZT7",
+     "worum": "Sicherungszeiten 52/31/16/7,2 ms statt 39/25/14/6,8 ms; der Hals trennt bei 300 A nach 0,39 bis 0,42 s",
+     "gilt": "ja",
+     "nachweis": "Die alten Werte sind I²t durch I²; aus der Kennlinie abgelesen sind es 52/31/16/7,2 ms bei 420/525/700/1000 A (rechnungen/ZT7_t0103_sicherung.txt). Hals aus der Platinendatei selbst gemessen: 3,53 mm, 0,247 mm², kein Via (rechnungen/EF_P1_d1b.txt)."
+    },
+    {
+     "von": "Gegenprüfung ZT7",
+     "worum": "Besser nach links verbreitern als nach oben verlängern",
+     "gilt": "ja",
+     "nachweis": "Eigene Geometrie: Das Feld x 23 bis 30,5 mm, y 61 bis 67,8 mm ist auf F.Cu frei, nächstes fremdes Kupfer ist ein BATT_N-Via in 0,70 mm. Nach oben bliebe zu BATT_SENSED_P 0,50 mm, und bei 360 A hielte der Weg nur 0,45 bis 0,48 s gegen eine zulässige Höchstzeit der Sicherung von 0,7 s."
+    },
+    {
+     "von": "Gegenprüfung ZT7",
+     "worum": "Gehört zu B14X-01; zählt erst, wenn die Minusseite verstärkt ist",
+     "gilt": "ja",
+     "nachweis": "Gegen eine typische MIDI öffnet der Hals nie zuerst, gegen eine BF1 ab 460 A (rechnungen/EF_P1_d1_vias.txt). Bei diesen Strömen öffnen heute die vier Vias an D1.2 noch früher."
+    },
+    {
+     "von": "W10 (Einwand zu B14X-01)",
+     "worum": "Die verbindlichen Werte für BMS und Sicherung gelten auch hier",
+     "gilt": "ja",
+     "nachweis": "Gleicher Fehlerfall und gleiche Unbekannte wie B14X-01; der Kippwert (BMS trennt unter 50 bis 75 mΩ) liegt in der Spanne der Quelle. Deshalb Sicherheit „verdacht“ statt „wahrscheinlich“; sicher ist nur die Engstelle selbst."
+    }
+   ],
+   "gilt_jetzt": "Die 7,1 mm breite Fläche am Plusanschluss von D1 stößt nur über Eck an die Eingangsfläche; der Strom muss durch 3,5 mm F.Cu (0,25 mm²), ein Via gibt es dort nicht. Bei durchlegierter D1 trennt dieser Hals nach 104 bis 115, 49 bis 56, 20 bis 25 und 8 bis 10 ms bei 420, 525, 700 und 1000 A. Eine MIDI-Sicherung öffnet typisch knapp vorher (52, 31, 16 und 7 ms), eine träge BF1 ab rund 460 A erst danach. Die Stelle zählt, sobald die Minusseite von D1 verstärkt ist.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "verdacht",
+   "abhilfe": "Zusammen mit der Minusseite [B14X-01] die Fläche BATT_FUSED_P an D1.1 auf F.Cu nach links verbreitern: zusätzlich x 23 bis 30,5 mm, y 61 bis 67,8 mm. Gerechnet hält der Weg dann 507 bis 616, 212 bis 278, 80 bis 117 und 27 bis 45 ms und bei 360 A rund 1 s, also länger als beide Sicherungstypen einschließlich der garantierten Höchstzeiten. Die Verlängerung nach oben bis y = 54,5 mm genügt nicht. Nur die Minusseite zu verstärken reicht bei einer trägen Sicherung nicht aus.",
+   "offen": "Wie bei der Minusseite: BMS, Typ und Streuung der Akkusicherung und die Haltezeit der durchlegierten D1."
+  },
+  {
+   "id": "N39-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "Das Paar zu U1 liegt auf In2, 1,275 mm tief hinter dem Kern; nur ein Lichtbogen durch den Kern kann es treffen",
+     "gilt": "ja",
+     "nachweis": "Platinendatei: MAIN_KELVIN_P und _N auf In2 bei x = 35,50 und 36,15 mm, auf In1 bei x = 34,30 und 34,95 mm (rechnungen/EF_P1_d1.txt). Wärmerechnung rechnungen/ZU10_d1_waerme.txt: In2 höchstens 171 °C (MIDI) oder 224 °C (BF1), FR-4 zersetzt sich ab rund 300 °C."
+    },
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "„Verbundene oder offene Messleitungen bedeuten kein Strom“ ist für die Minusleitung falsch",
+     "gilt": "ja",
+     "nachweis": "TI SFFS950, Tabellen der Pin-Fehler, selbst gelesen: CS− offen: „Device is in overcurrent protection mode and HGATE drive is turned off“; CS+ offen oder CS− mit CS+ verbunden: kein Überstromschutz."
+    },
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "Der vorgeschlagene Nachweis taugt nicht; nötig ist eine Messung zwischen R21.1 und C4.2",
+     "gilt": "ja",
+     "nachweis": "Netzliste: R21.1 liegt an MAIN_KELVIN_P, C4.2 an MAIN_KELVIN_N, beide am Leitungsende bei U1. 10 A · 0,5 mΩ = 5,0 mV; mit einer Brücke von 10 mΩ 25 mm hinter RSH1 bleiben 0,33 mV."
+    },
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "Umverlegen rechts von D1 ist möglich",
+     "gilt": "ja",
+     "nachweis": "Eigene Prüfung: Zwischen x 39,6 und 42,4 mm stehen auf In1 (y 60 bis 74 mm) und In2 (y 60 bis 79 mm) keine fremden Bahnen oder Vias; auf In2 kreuzt erst bei y = 80,3 mm eine LOGIC_GND-Bahn (rechnungen/EF_P1_korridor.txt)."
+    }
+   ],
+   "gilt_jetzt": "Unter D1 laufen beide Messleitungspaare von RSH1 hindurch: auf In1, 0,15 mm unter der 42-V-Fläche und eingebettet in LOGIC_GND, das Paar zum INA228; auf In2, hinter dem 1,09 mm dicken Kern, das Paar zu U1. Brennt an D1 etwas ab, fallen eher die Strommessung des INA228 und die Logikmasse aus; das Paar zu U1 trifft nur ein Lichtbogen, der durch den Kern brennt. Dann können Überstrom- und Kurzschlussschutz von U1 ohne Meldung fehlen, nämlich bei gerissener Plusleitung oder einer Brücke unter rund 0,1 Ω; eine gerissene Minusleitung schaltet U1 dagegen ab. Gefährlich ist das erst, wenn danach nur D1 und die Sicherung getauscht werden.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "verdacht",
+   "abhilfe": "Eine Platine, auf der D1 ausgefallen ist, nicht reparieren. Geschieht es doch, vor dem Anschluss an den Akku bei 10 A Last zwischen R21.1 und C4.2 messen: 5,0 mV bei heiler Leitung, rund 0,3 mV bei einer Brücke; dazu den INA228 mit einem Messgerät vergleichen. Der Zellentest an U1 zeigt eine Brücke nicht, dort ist diese Messung zu ergänzen [F01-03]. Nur wenn D1 im Layout ohnehin geändert wird [B14X-01, T01-03]: beide Paare zwischen y 58 und 75 mm rechts an D1 vorbeiführen (x 39,6 bis 42,4 mm, auf In2 die LOGIC_GND-Bahn bei y = 80 mm versetzen) und LOGIC_GND auf In1 unter D1 aussparen.",
+   "offen": "Ob ein Lichtbogen an D1 den Kern durchbrennt, bevor Sicherung oder BMS trennen, ist nicht rechenbar."
+  },
+  {
+   "id": "B13-06",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "NT9 schmilzt bei 300/420/700/1000 A nach 58/18/4/2 ms; die Vergleichssicherung MIDI 498 ist eine 32-V-Sicherung",
+     "gilt": "ja",
+     "nachweis": "Gekoppeltes Modell rechnungen/B02X_nt9_schmelzen.txt. Überdeckung selbst nachgerechnet: BATT_FUSED_P 373 mm², BATT_SENSED_P 1540 mm² über LOGIC_GND auf In1; an J1 0,301 mm zum Padring (rechnungen/EF_P1_d1.txt)."
+    },
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Vorsprung von NT9 vor der Sicherung Faktor 1,3 bis 3 (MIDI) und 3 bis 7 (BF1)",
+     "gilt": "teilweise",
+     "nachweis": "Diese Faktoren vergleichen mit I²t durch I². Mit der abgelesenen MIDI-Kennlinie (124/52/16/7,2 ms) sind es 2,1 bis 4,0, gegen BF1 3,1 bis 8,3 (rechnungen/EF_P1_d1_vias.txt). NT9 öffnet damit voraussichtlich auch bei 300 A zuerst; darunter bleibt die Reihenfolge offen, weil das Modell den Wärmefluss nach In1 vernachlässigt."
+    },
+    {
+     "von": "W10 (Einwand zu B14X-01)",
+     "worum": "Die verbindlichen Werte für BMS und Sicherung gelten auch hier",
+     "gilt": "ja",
+     "nachweis": "Ein übliches BMS trennt erst ab 560 bis 840 A (Schleife unter 50 bis 75 mΩ) binnen 0,4 ms, also vor NT9. Zwischen 300 A und diesem Wert öffnet NT9 in jedem Fall vor der Sicherung; das Fenster ist breiter als bei den Vias von D1. Die Sicherheit bleibt deshalb „wahrscheinlich“."
+    }
+   ],
+   "gilt_jetzt": "LOGIC_GND liegt auf In1 nur 0,15 mm unter den ungeschalteten Akkuflächen (373 mm² BATT_FUSED_P, 1540 mm² BATT_SENSED_P) und an den Stiften von J1 0,30 mm neben dem Innenlagenring. Bei einem Schluss dorthin fließt der Strom über die Netzbrücke NT9; sie schmilzt bei 300, 420, 700 und 1000 A nach 58, 18, 4 und 2 ms, zwei- bis viermal schneller als eine MIDI-Sicherung und drei- bis achtmal schneller als eine BF1. Danach liegt LOGIC_GND auf Akku-Plus, die Logik ist zerstört, und Freigaben werden unkontrolliert angehoben. Der Isolationsfehler selbst ist bei einer elektrisch geprüften Platine sehr unwahrscheinlich.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Die unbestückte Platine beim Fertiger mit mindestens 100 V auf Isolation zwischen BATT_FUSED_P, BATT_SENSED_P, LOGIC_GND und BATT_N prüfen lassen. Nach dem Einpressen von J1 den Widerstand BATT_FUSED_P gegen LOGIC_GND und gegen BATT_N messen, mit weniger als 40 V, damit D1 nicht leitet. Rev B: unter dem ungeschalteten Akkukupfer BATT_N statt LOGIC_GND als erste Innenlage führen oder In1 dort aussparen, die Freistellung um J1 auf rund 1 mm vergrößern und NT9 stärker ausführen.",
+   "offen": "Kennlinie der gewählten Akkusicherung (BAT-004), Kurzschlussstrom und Kurzschlussabschaltung des Akkus."
+  },
+  {
+   "id": "B14-05",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B14",
+     "worum": "Die Grenzen des Engstellenskripts sind bekannt offen; neu sind nur die fehlenden Netzklassen und der Hals in CHOPPER_N",
+     "gilt": "ja",
+     "nachweis": "A3_ARBEITSPROTOKOLL.md nennt die Beschränkung im Abschnitt „Engstellen-Regeln durchgesehen“ selbst. Eigene Auszählung: zehn Netze in den Klassen PWR_BATTERY, PWR_SYS, PWR_MOTION und PWR_ARM; DRIVE_N, LIFT_N, CHOPPER_N, CHOP_DRAIN, V5V, LOGIC_5V_N, PC_N, PC_BUCK_IN_P, LOGIC_BUCK_N und LOGIC_BUCK_IN_P stehen in „Default“ (rechnungen/EF_P1_chopper.txt)."
+    },
+    {
+     "von": "Gegenprüfung ZU9 (zu W15-04)",
+     "worum": "Auch für die zehn Netze ist „DRC 0“ kein Beleg der Verbindungsbreiten",
+     "gilt": "ja",
+     "nachweis": "Fünf Kopien mit gleichem Kupfer ergaben 0, 1 oder 2 Meldungen (rechnungen/ZU9_drc_misch_lauf.txt)."
+    }
+   ],
+   "gilt_jetzt": "Mindestbreiten gelten nur für die zehn Netze der Klassen PWR_*. Die Zweignetze DRIVE_N, LIFT_N, CHOPPER_N, CHOP_DRAIN, V5V, LOGIC_5V_N und die Wege der beiden eFuses stehen in der Klasse Default mit 0,2 mm Mindestbahn und ohne Mindestverbindungsbreite. Das Engstellenskript prüft dieselben zehn Netze nur auf den Außenlagen; das nennt der Entwurf selbst als Grenze. Die heutigen Breiten reichen für die Planströme, engste Stelle ist der 1,40 mm breite Hals in CHOPPER_N.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Die Zweignetze in eigene Netzklassen mit Mindestverbindungsbreite aufnehmen. a3_engstellen.py auf alle Leistungsnetze und auf In1 und In2 erweitern und ein Annahmekriterium je Abschnitt festlegen, zum Beispiel höchstens 20 K Übertemperatur beim Planstrom. Dieses Skript als Nachweis führen, nicht die Null der DRC [W15-04]. Den Hals in CHOPPER_N bei der nächsten Layoutänderung verbreitern [B13-04].",
+   "offen": ""
+  },
+  {
+   "id": "W15-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "Nicht nur R33, auch C6 wird gemeldet",
+     "gilt": "ja",
+     "nachweis": "Fünf Kopien, in denen nur die Reihenfolge der 4709 Bahnblöcke gemischt war: keine, eine (C6 Pad 2, 0,9074 mm), zwei, keine, eine Meldung (R33 Pad 2, 0,2107 mm); rechnungen/ZU9_drc_misch_lauf.txt und _lauf2.txt."
+    },
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "„Der Beleg liegt jetzt vor“ ist zu stark",
+     "gilt": "ja",
+     "nachweis": "A3_ARBEITSPROTOKOLL.md Z. 43 berichtet für gleiches Kupfer schon 0 und 2 Meldungen und schließt, dass eine einzelne Null kein sicherer Beleg ist. Neu ist nur der Nachweis am fertigen Stand."
+    },
+    {
+     "von": "Gegenprüfung ZU9",
+     "worum": "Abhilfe erweitern: R33 und C6 eintragen, übrige 17 Bauteile beurteilen",
+     "gilt": "ja",
+     "nachweis": "Für 19 Bauteile wurde die Ausnahmeregel am 2026-12-18 gelöscht, darunter R33 und C6; an beiden fließt höchstens rund 12 µA."
+    }
+   ],
+   "gilt_jetzt": "Die KiCad-Prüfung der Mindestverbindungsbreite ist nicht wiederholbar: Bei gleichem Kupfer ergibt sie je nach Reihenfolge der Bahnen in der Datei 0, 1 oder 2 Meldungen, an R33 (0,21 mm) und an C6 (0,91 mm). Beide Stellen sind harmlos, denn dort fließen höchstens rund 12 µA. Das Arbeitsprotokoll nennt die Eigenheit schon, neu ist der Nachweis am fertigen Stand. „DRC 0“ belegt für diese Regel nichts.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Engstellen nach jeder Änderung mit dem erweiterten Skript a3_engstellen.py prüfen [B14-05]. R33 und C6 mit Ort und Breite als bekannte Falschmeldungen im Arbeitsprotokoll festhalten. An den übrigen 17 Bauteilen, deren Ausnahmeregel am 2026-12-18 gelöscht wurde, eine Meldung nicht übergehen, sondern Ort und Breite vergleichen. Wer die DRC-Regel doch als Nachweis braucht, lässt sie an drei bis fünf Kopien mit gemischter Reihenfolge laufen und wertet alle Meldungen zusammen aus.",
+   "offen": ""
+  },
+  {
+   "id": "B13-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B13 und B14",
+     "worum": "Breite des Halses 1,40 statt 1,38 mm",
+     "gilt": "ja",
+     "nachweis": "Eigene Schnitte durch die Fläche auf B.Cu: x 239,60 bis 241,00 mm zwischen y = 165,0 und 168,9 mm, also 1,40 mm; die 1,38 mm sind ein Rasterwert (rechnungen/EF_P1_chopper.txt). 11,2 A ergeben 114 A/mm²."
+    },
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Auch bei einem Kurzschluss der Bank unkritisch",
+     "gilt": "ja",
+     "nachweis": "Ohne den Hals sind Q40.2 und NT10.2 vom übrigen CHOPPER_N getrennt, er ist also der einzige Weg. Die Elkoenergie von 0,87 J reicht nicht, ihn zu schmelzen."
+    }
+   ],
+   "gilt_jetzt": "Der ganze Strom von Q40 fließt auf B.Cu durch einen 1,40 mm breiten und 3,9 mm langen Hals der Fläche CHOPPER_N (x 239,6 bis 241,0 mm, y 165,0 bis 168,9 mm), eingeengt durch die Bahn CHOP_REQUEST; einen zweiten Weg gibt es nicht. Bei 10,5 bis 11,2 A sind das 107 bis 114 A/mm² und 0,7 bis 0,85 mΩ. Wegen der Kürze erwärmt sich die Stelle nur um 1 bis 2 K. Sie erhöht Widerstand und Induktivität im Source-Kreis und wird von keiner Regel erfasst.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung CHOP_REQUEST bei x = 239 mm auf eine andere Lage legen oder um die Source-Insel herumführen, damit die Fläche auf mindestens 10 mm Breite anschließt. CHOPPER_N und die übrigen Zweignetze in Breitenregel und Engstellenprüfung aufnehmen [B14-05]. Für A3 allein ist nichts zu tun.",
+   "offen": ""
+  },
+  {
+   "id": "B14-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W06",
+     "worum": "Temperatur nur „wahrscheinlich“ und als Spanne",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W06_waerme_befunde.csv: bei 25,8 A und 50 A Gesamtstrom 74 bis 175 °C über 3 bis 12 W/(m²·K) und 40 bis 60 °C Luft. Eigener Lauf mit den verbindlichen Werten: 104 °C (5 W/(m²·K), 40 °C), 89 °C (7, 40 °C), 113 °C (7, 60 °C) bei Fahrantrieb 8 A und Lift 17,8 A (rechnungen/EF_P1_waerme.txt)."
+    },
+    {
+     "von": "Lasten aus W04",
+     "worum": "Welche Ströme fließen auf der Schiene wirklich?",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W04_abgaenge.txt: J7 höchstens 8,4 A, J8 höchstens 2,2 A. Damit 53 °C (5 W/(m²·K), 40 °C). Mit dauernd leitendem Chopper (21 A) 79 °C (5, 40 °C), 70 °C (7, 40 °C), 93 °C (7, 60 °C) und 110 °C im ungünstigsten Einbau (4, 60 °C). Erst ein zusätzlich voll ausgelasteter Lift-Wandler überschreitet die selbst gesetzte Grenze von 110 °C; deshalb Vorschlag N statt M."
+    },
+    {
+     "von": "Gegenprüfung B14",
+     "worum": "Auch das Zuleitungsstück muss breiter werden; der Platz ist frei",
+     "gilt": "ja",
+     "nachweis": "Zuleitung x 262 bis 275 mm ist 4,0 mm hoch (y 27 bis 31 mm). Im Streifen x 271,6 bis 275 mm, y 31 bis 154 mm liegt auf F.Cu und B.Cu nur MOTION_BUS_P, kein Pad und kein fremdes Via (rechnungen/EF_P1_chopper.txt)."
+    }
+   ],
+   "gilt_jetzt": "Fahrantrieb, Lift-Wandler und Bremschopper hängen gemeinsam an einer nur 3,0 mm breiten Schiene MOTION_BUS_P auf F.Cu und B.Cu am rechten Platinenrand (x 275 bis 278 mm, erst ab y = 108 mm auch auf In2); sie ist nicht nachgerechnet, und TH21 liegt 108 mm entfernt. Mit den wirklichen Lasten (Fahrantrieb höchstens 8,4 A, Lift höchstens 2,2 A) bleibt sie bei 40 °C Luft bei rund 53 °C, mit dauernd leitendem Chopper bei 70 bis 79 °C und im ungünstigsten Einbau bei rund 110 °C. Erst wenn der Lift-Wandler voll ausgelastet ist (17,8 A), steigt sie auf 89 bis 113 °C und gehört zu den heißesten Stellen. Kommt dann noch ein dauernd leitender Chopper dazu, sind es über 150 °C, ohne dass ein Fühler es sieht.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Wird das Layout ohnehin geöffnet, die Schiene auf F.Cu und B.Cu nach innen auf rund 6 mm verbreitern (x 271,6 bis 278 mm, y 31 bis 154 mm) und das 4 mm hohe Zuleitungsstück x 262 bis 275 mm (y 27 bis 31 mm) mitverbreitern. Bleibt sie schmal, den Lift-Zweig an J8 auf höchstens 10 A dauernd begrenzen und die Stelle (276,5 | 60) in die Temperaturmessung bei 18 und 26 A aufnehmen.",
+   "offen": "Temperatur der Schiene im eingebauten Zustand bei 18 A und bei 26 A messen."
+  },
+  {
+   "id": "T01-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZT7",
+     "worum": "D61 nimmt 0,5 bis 1,9 W statt 2 bis 8 W auf, weil es Rückspeisung nur mit angeschlossenen Antrieben gibt",
+     "gilt": "ja",
+     "nachweis": "Verlust ist umgekehrt proportional zur Buskapazität: 940 µF der Platine ergeben 2,0 und 7,8 W, die gemessenen 3921 µF 0,5 und 1,9 W bei 5 A (rechnungen/ZT7_t0102_d61.txt). Beim gewöhnlichen Arbeiten spricht der Chopper gar nicht an (zusatz/W04.json)."
+    },
+    {
+     "von": "Gegenprüfung ZT7",
+     "worum": "R332 hängt zusätzlich an der Hülse von D63 Pin 1",
+     "gilt": "ja",
+     "nachweis": "Eigener Kupfergraph: Ohne die Hülse von C313.1 sind genau D63.1 und R332.1 getrennt, ebenso ohne die Hülse von D63.1 (rechnungen/EF_P1_chopper2.txt)."
+    },
+    {
+     "von": "Gegenprüfung ZT7",
+     "worum": "Diodentest an J12 statt Messung an der Kühlfahne; Streifen höchstens bis y = 213 mm",
+     "gilt": "ja",
+     "nachweis": "Die Kühlfahne ist nach dem Isolieren von D63 nicht mehr zugänglich; J12.2 ist CHOP_DRAIN, J12.1 MOTION_BUS_P, dazwischen liegt D63 (Netzliste)."
+    }
+   ],
+   "gilt_jetzt": "Die Freilaufdiode D63 der Bremsbank und der Entladewiderstand R332 hängen am Motion-Bus nur über einen In2-Streifen, der an der Lochhülse von C313 Pin 1 endet; R332 zusätzlich über die Hülse von D63 Pin 1. Reißt eine dieser von Hand gelöteten Hülsen, ist der Freilauf offen, nichts meldet es, und D61 übernimmt ihn bei jedem Abschalten von Q40. Mit angeschlossenen Antrieben nimmt D61 dabei nur 0,5 bis 1,9 W auf (5 A Rückspeisung); überlastet wird sie erst bei großer Leitungsinduktivität und langem Bremsen. Im heilen Zustand reicht der Weg.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung eine zweite Verbindung schaffen: den In2-Streifen x 250 bis 255 mm von y = 207,5 bis höchstens 213 mm verlängern und neben D60.1 mindestens drei Vias 0,8/0,4 mm bei x = 254,2 mm setzen; auf In1 und B.Cu LOGIC_GND und CHOPPER_N dort aussparen. Ein Riss an C313.1 trennt dann nichts mehr ab. Für A3: nach jedem Löten an C313 oder D63 und vor dem ersten Chopperversuch den Diodentest an der abgezogenen J12 machen, Plus an J12.2 und Minus an J12.1: 0,2 bis 0,4 V sind richtig, „offen“ heißt Hülse oder Diode unterbrochen [F03-05].",
+   "offen": ""
+  },
+  {
+   "id": "B02-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B02",
+     "worum": "Vergleichssicherung ersetzen: 6,8 kA²s (MIDI 70 V) und 16,2 kA²s (BF1 58 V) statt 21,7 kA²s (32-V-Sicherung)",
+     "gilt": "ja",
+     "nachweis": "Bahn 4,0 mm × 35 µm: rund 1,63 kA²s ab 25 °C; Verhältnis 4,2 und 9,9. Littelfuse MIDI 70 V S. 2, BF1 58 V S. 2."
+    },
+    {
+     "von": "Gegenprüfung B02",
+     "worum": "Fehlerströme zwischen 40 und 80 A überhitzen die Bahn, ohne dass die Sicherung auslöst",
+     "gilt": "ja",
+     "nachweis": "Bei 135 % (81 A) braucht die MIDI 300 bis 3600 s (Littelfuse MIDI 70 V S. 3); 4 mm × 35 µm auf In1 sind für solche Ströme nicht ausgelegt."
+    },
+    {
+     "von": "U03 und W21 (Strombilanz)",
+     "worum": "„Höchstens rund 0,5 mA“ für den Always-on-Zweig ist zu klein",
+     "gilt": "ja",
+     "nachweis": "Ruhestrom 0,35 bis 0,9 mA, im Betrieb höchstens rund 1,9 mA; R200 und R201 (zusammen 9,98 kΩ) lassen höchstens 3,8 bis 4,2 mA zu (zusatz/U03.json, W21.json, W22.json)."
+    }
+   ],
+   "gilt_jetzt": "Der Always-on-Zweig zieht im Betrieb höchstens rund 2 mA. Seine Zuleitung BATT_SENSED_P läuft aber vor dem Hauptschalter als 4 mm breite und 238 mm lange Bahn auf In1 am linken Rand entlang (2,0 mm zur Kante, beidseitig 0,30 mm zu LOGIC_GND); die strombegrenzenden Widerstände R200 und R201 sitzen erst am Ende. Einen Schluss auf dieser Strecke trennt keine Schutzstufe der Platine. Die Bahn schmilzt bei rund 1,6 kA²s, vier- bis zehnmal früher als eine 60-A-Sicherung, und Fehlerströme zwischen etwa 40 und 80 A überhitzen sie, ohne dass die Sicherung auslöst.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung R200 (4,99 kΩ) unmittelbar an die Fläche BATT_SENSED_P bei RSH1/Q1 setzen. Dahinter fließen auch im Fehlerfall höchstens 8,4 mA (0,35 W in R200, Baugröße 2010), und eine schmale Bahn genügt. Bis dahin den linken Platinenrand frei halten: keine Klemmung und keine Schiene an der Kante.",
+   "offen": ""
+  },
+  {
+   "id": "B15-09",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Mit R200 am Anfang der Leitung fließen höchstens 8,4 mA",
+     "gilt": "ja",
+     "nachweis": "42 V / 4,99 kΩ = 8,4 mA. Verlauf, Länge 238,2 mm und Randabstand 2,00 mm bestätigt (rechnungen/B15X_orte.txt)."
+    },
+    {
+     "von": "Gegenprüfung B02 (Zwilling B02-03)",
+     "worum": "Die Bahn schmilzt vor der Akkusicherung",
+     "gilt": "ja",
+     "nachweis": "Doppelt zu B02-03: gleiche Leitung, gleiche Abhilfe. Schmelzintegral 1,63 kA²s gegen 6,8 und 16,2 kA²s der Sicherungen."
+    }
+   ],
+   "gilt_jetzt": "Der Always-on-Zweig zieht im Betrieb höchstens rund 2 mA. Seine Zuleitung BATT_SENSED_P läuft aber vor dem Hauptschalter als 4 mm breite und 238 mm lange Bahn auf In1 am linken Rand entlang (2,0 mm zur Kante, beidseitig 0,30 mm zu LOGIC_GND); die strombegrenzenden Widerstände R200 und R201 sitzen erst am Ende. Einen Schluss auf dieser Strecke trennt keine Schutzstufe der Platine. Die Bahn schmilzt bei rund 1,6 kA²s, vier- bis zehnmal früher als eine 60-A-Sicherung, und Fehlerströme zwischen etwa 40 und 80 A überhitzen sie, ohne dass die Sicherung auslöst.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung R200 (4,99 kΩ) unmittelbar an die Fläche BATT_SENSED_P bei RSH1/Q1 setzen. Dahinter fließen auch im Fehlerfall höchstens 8,4 mA (0,35 W in R200, Baugröße 2010), und eine schmale Bahn genügt. Bis dahin den linken Platinenrand frei halten: keine Klemmung und keine Schiene an der Kante.",
+   "offen": ""
+  },
+  {
+   "id": "B03A-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B03a",
+     "worum": "Das Via unter U3 ende auf einer eigenen Insel, die erst mit der Fläche verbunden werden müsse",
+     "gilt": "nein",
+     "nachweis": "Eigene Geometrie: Die 64 mm² große Teilfläche A2/U3_EXPOSED_PAD_GROUND grenzt auf 59,2 mm Länge ohne Spalt an A2/EFUSE_BATTERY_REFERENCE; vereinigt ist BATT_N auf In2 dort ein Stück (rechnungen/EF_P1_u3.txt). Die Flutfüllung im Gerberbild bestätigt das (rechnungen/ZU9_u3_gerber.txt: 1178 mm² zusammenhängend). Der behauptete Spalt von 0,2 mm ist die Schrittweite der damaligen Abtastung."
+    },
+    {
+     "von": "Gegenprüfung B03a",
+     "worum": "Prepreg 0,15 statt 0,2025 mm, damit 59 bis 66 K/W statt 67 bis 76 K/W und höchstens 93 bis 97 °C an U3",
+     "gilt": "ja",
+     "nachweis": "Lagenaufbau der Platinendatei und Fertigerangaben: 70/150/35/1090/35/150/70 µm. Die unabhängige Rechnung zu B09-08 ergibt 60 bis 63 K/W (rechnungen/B09X_waerme.py)."
+    },
+    {
+     "von": "Gegenprüfung B03a",
+     "worum": "TI verlangt, dass das PowerPAD nicht die einzige Masseverbindung ist",
+     "gilt": "ja",
+     "nachweis": "TI SLVSE94G S. 4 und S. 39. Eigene Trennprobe: Ohne das Via (90,0 | 176,0) verlieren U4.8 und U4.25 zugleich die Masse; U3.8 hat ein eigenes Via (35,12 | 180,77) (rechnungen/EF_P1_einzelvias.txt)."
+    }
+   ],
+   "gilt_jetzt": "Die freiliegenden Pads von U3 und U4 haben auf F.Cu keine Kupferfläche und hängen nur an je einem Via (U3 0,8/0,4 mm, U4 0,6/0,3 mm) an der BATT_N-Fläche auf In2; das Landmuster von TI zeigt fünf Vias. Der Wärmewiderstand beträgt deshalb rund 59 bis 66 K/W statt 31,4 K/W. Im ungünstigsten Dauerfall erreicht die Sperrschicht an U3 93 bis 97 °C und an U4 74 bis 76 °C, empfohlen sind höchstens 125 °C. An U4 läuft auch die Masse von Pin 8 nur über dieses eine Via; reißt es, verliert die eFuse des 5-V-Zweigs ihre Masse.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung unter jedem der beiden freiliegenden Pads vier bis acht weitere Vias von 0,2 bis 0,3 mm in die BATT_N-Fläche auf In2 setzen; damit sinkt der Wärmewiderstand auf rund 30 bis 39 K/W. Die Vias wie die beiden vorhandenen verschließen lassen und die Zahl im Bestelltext nachführen [N49-01]. Pin 8 von U4 zusätzlich über ein eigenes Via an BATT_N legen, wie es an U3 schon gelöst ist. Für die Vias in der Kühlfläche eine benannte Ausnahme von der Breitenregel anlegen [W17-01].",
+   "offen": ""
+  },
+  {
+   "id": "B09-08",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B09",
+     "worum": "Wärmewiderstand 60 bis 63 K/W statt 70 bis 83 K/W",
+     "gilt": "ja",
+     "nachweis": "Am zweilagigen TI-Board geeichtes Modell (rechnungen/B09X_waerme.py); die davon unabhängige Rechnung zu B03A-03 ergibt 59 bis 66 K/W. Der höhere Wert des Finders beruht auf einem Wärmenetz ohne diese Eichung. Es gelten 59 bis 66 K/W."
+    },
+    {
+     "von": "Gegenprüfung B09",
+     "worum": "Der Punkt wirkt auch auf die Startlast des 5-V-Zweigs",
+     "gilt": "ja",
+     "nachweis": "rechnungen/B09X_u4_grenzlast.py: 4,4 W statt 7,2 W zulässige Startlast an U4 bei 63 °C Platine."
+    },
+    {
+     "von": "W06",
+     "worum": "125 °C werden nur in der ungünstigsten Einbaulage überschritten",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W06_waerme_befunde.csv rechnet mit 83 K/W und erreicht 130 bis 132 °C nur bei 3 W/(m²·K) und 60 °C Luft; mit 59 bis 66 K/W liegt U3 dort rund 11 bis 15 K tiefer, also unter 125 °C."
+    }
+   ],
+   "gilt_jetzt": "Weil unter U3 und U4 nur je ein Via sitzt, beträgt der Wärmewiderstand zur Umgebung rund 59 bis 66 K/W statt der 31,4 K/W des Datenblatts. Im Dauerbetrieb reicht das, es fallen nur 0,1 bis 0,6 W an. Im Anlauf und bei Überlast greift die Wärmeregelung der eFuse aber deutlich früher als nach dem Datenblatt; an U4 sinkt die zulässige Startlast bei 63 °C warmer Platine von 7,2 auf 4,4 W.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung unter jedem der beiden freiliegenden Pads vier bis acht weitere Vias von 0,2 bis 0,3 mm in die BATT_N-Fläche auf In2 setzen; damit sinkt der Wärmewiderstand auf rund 30 bis 39 K/W. Die Vias wie die beiden vorhandenen verschließen lassen und die Zahl im Bestelltext nachführen [N49-01]. Pin 8 von U4 zusätzlich über ein eigenes Via an BATT_N legen, wie es an U3 schon gelöst ist. Für die Vias in der Kühlfläche eine benannte Ausnahme von der Breitenregel anlegen [W17-01].",
+   "offen": ""
+  },
+  {
+   "id": "B12-08",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B12",
+     "worum": "Die 25 mil gelten für das Layout im Modul, nicht für die Trägerplatte",
+     "gilt": "ja",
+     "nachweis": "Espressif, ESP32-S3 Hardware Design Guidelines v1.9, Abschnitt 1.4.2 (Layout um den Chip); im Abschnitt 1.4.7 zur Modulplatzierung steht keine Bahnbreite."
+    },
+    {
+     "von": "Gegenprüfung B12",
+     "worum": "C405 an anderer Stelle ist ohne Nachteil, solange der Funk aus bleibt",
+     "gilt": "ja",
+     "nachweis": "Das Modul enthält am 3,3-V-Eingang selbst 10 µF, 1 µF und 0,1 µF (Datenblatt ESP32-S3-WROOM-1 v1.8 S. 39). Eigene Wege: U10.2 bis C205.1 1,9 mm, C239.1 7,7 mm, C240.1 21,2 mm, überall 0,2 mm breit (rechnungen/EF_P1_wege.txt)."
+    },
+    {
+     "von": "L04 und Gegenprüfung ZP5 (zu L04-02)",
+     "worum": "Das Verbreitern der letzten Bahn allein hilft wenig",
+     "gilt": "ja",
+     "nachweis": "Von den 116 bis 130 mΩ zwischen U12 und U10 liegen nur rund 27 mΩ in den letzten 22 mm auf F.Cu."
+    }
+   ],
+   "gilt_jetzt": "Der 3,3-V-Pin des Moduls U10 hängt an einer 0,2 mm breiten und 22,6 mm langen Bahn auf F.Cu (28 mΩ, 4 mV bei 151 mA); C405 (22 µF) liegt nicht an dieser Bahn, sondern über ein eigenes Via an der 3,3-V-Fläche. Espressif nennt für die Trägerplatte keine Bahnbreite, eine Vorgabe ist also nicht verletzt. Der Strapping-Pin IO3 ist offen; das wirkt nur, wenn die eFuse EFUSE_STRAP_JTAG_SEL gebrannt ist. Bei ausgeschaltetem Funk ist keine Störung zu erwarten.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung zuerst die 3,3-V-Insel des ESP32 breit anbinden [L04-02], dann die Zuleitung an U10.2 auf mindestens 0,6 mm verbreitern und C405 an U10.2 setzen. IO3 mit 10 kΩ festlegen oder in der Firmware den internen Widerstand einschalten. Den Funk ausgeschaltet lassen.",
+   "offen": ""
+  },
+  {
+   "id": "L04-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP5",
+     "worum": "Zwei weitere Engstellen auf In2: 0,38 mm bei (199,8 | 216,4) und 0,28 mm bei (236,5 | 229,5)",
+     "gilt": "ja",
+     "nachweis": "rechnungen/ZP5_hals.txt und ZP5_hals2.txt. Eigener Kupfergraph: Ohne das Via (202,33 | 220,49) sind 25 Anschlüsse getrennt, ohne (206,23 | 236,96) 15 um U10 und 4 an U51 (rechnungen/EF_P1_v3v3.txt)."
+    },
+    {
+     "von": "Gegenprüfung ZP5",
+     "worum": "Von den zwei Abhilfen ist das Freiräumen von In2 die bessere; eine der beiden CAN-Bahnen genügt",
+     "gilt": "ja",
+     "nachweis": "Neu gefüllt mit dem Füller von KiCad wächst die Insel ohne CAN_TX oder ohne CAN_RX auf In2 mit der Hauptfläche zusammen, engste Stelle 0,94 mm (rechnungen/ZP5_trenner.txt). Drei Vias am linken Rand ließen den ESP32 hinter dem Hals von 0,28 mm."
+    },
+    {
+     "von": "T01",
+     "worum": "Es gibt einen dritten Abzweig nur für U27 und U50; reißt er, wirkt die Folge nicht in die sichere Richtung",
+     "gilt": "ja",
+     "nachweis": "Selbst nachgerechnet: Ohne das Via (201,54 | 207,39) oder (180,10 | 210,00) sind genau C222.1, C225.1, U27.2, U27.7, U27.8 und U50.5 getrennt, U10 und U51 bleiben versorgt (rechnungen/EF_P1_v3v3.txt). U27 liefert MOTION_ARMED, U50 dessen Löschsignal (Netzliste); beide sind dann ohne Versorgung, der Pegel ist unbestimmt."
+    }
+   ],
+   "gilt_jetzt": "Die 3,3-V-Fläche des ESP32 ist auf In2 eine Insel: ESP32, Freigabe-Latch U27, Gatter U50 und Watchdog U51 hängen an einem einzigen Via (202,3 | 220,5), der ESP32 dazu an einer 0,2 mm breiten und 18 mm langen In1-Bahn; von U12 bis U10 sind es 116 bis 130 mΩ. Im Neuzustand ist das ohne Folge (rund 13 mV bei 100 mA). Reißt das gemeinsame Via oder die In1-Bahn, gehen die Antriebe aus. Reißt dagegen der Abzweig über die Vias (201,5 | 207,4) und (180,1 | 210,0), verlieren nur U27 und U50 die Versorgung: Der ESP32 läuft weiter, MOTION_ARMED ist unbestimmt, und Not-Halt, Watchdog und Fehlerleitungen wirken nur noch über die Firmware.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung CAN_TX oder CAN_RX im Bereich um x = 219 mm von In2 nehmen; eine der beiden Bahnen genügt, dann wächst die Insel mit der Hauptfläche zusammen. Unverändert auf B.Cu passt die Bahn nicht, dort kreuzen Bahnen von sieben anderen Netzen; der neue Weg ist zu suchen. Drei zusätzliche Vias am linken Rand der Insel genügen nicht. U27 und U50 ein zweites Via an der 3,3-V-Fläche geben [T01-01]. Danach die Zuleitung an U10.2 verbreitern [B12-08].",
+   "offen": ""
+  },
+  {
+   "id": "B13-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Zeiten: C300 hat bei 42 V nur 0,52 µF; Q40 leitet nach 0,25 ms, 20 V nach 1,9 ms, Endwert bis 42 V",
+     "gilt": "ja",
+     "nachweis": "Zweiter Weg über die Ladungsbilanz (rechnungen/W06_m_wege.txt): 6,6 bis 7,2 mA an 0,52 bis 0,60 µF ergeben 3 V nach 0,22 bis 0,27 ms und 20 V nach 1,4 bis 1,8 ms."
+    },
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Fehlt NT10 von Anfang an, schließt die Firmware das Gate nach rund 0,35 s (150 J je Versuch)",
+     "gilt": "ja",
+     "nachweis": "app.c Z. 405 bis 411 und motion.c Z. 142 selbst gelesen: Ohne CHOP_READY wird ENABLED nie gemeldet, nach chop_ready_wait_ms schließt das Gate."
+    },
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Im Betrieb endet der Zustand nach höchstens 10,3 s (4,4 kJ), mit größtem Parameterwert nach 30,3 s (13 kJ)",
+     "gilt": "ja",
+     "nachweis": "Wegfall von CHOP_READY löst nach 300 ms einen geplanten Stopp aus (app.c Z. 408 und 412), höchstens arms_park_max_ms (Startwert 10 s). 430 W auf zwei RH100 sind 215 W je Stück; zulässig ist kurz das Fünffache der Nennlast für 5 s, also 2,5 kJ je Stück (Vishay RH/NH, „Short time overload“). Mit 2,2 kJ je Stück bleibt die Bank heil, Schaden nimmt Q40."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Empfehlung des Finders: Wegfall von CHOP_READY mit rund 10 A mehr Motion-Strom als Sofort-Stopp behandeln",
+     "gilt": "nein",
+     "nachweis": "Ein Sofort-Stopp ließe die Arme fallen und rettet Q40 nicht, denn dessen Grenzwert ist nach 1,4 bis 1,9 ms überschritten. Die Bank hält den geplanten Stopp aus (siehe oben). Die Maßnahme entfällt; entscheidend ist die Messung vor der Bestromung."
+    },
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "T0 verlangt schon die Durchsicht der „power-star connections“; NT9 und NT10 dort namentlich aufnehmen",
+     "gilt": "ja",
+     "nachweis": "DESIGN_REVIEW_AND_BRINGUP.md Z. 38 (T0, „shorts, isolation and power-star connections“); Namen und Messwert fehlen dort."
+    }
+   ],
+   "gilt_jetzt": "Die ganze Chopper-Steuerung hat nur über die Netzbrücke NT10 Verbindung zum Source-Potenzial von Q40; Treiber U33, Ableitwiderstand R321 und Zenerdiode D62 beziehen sich alle auf CHOP_GND, und die Dioden D411 bis D414 sichern nur NT9. Fehlt NT10, wandert das Gate mit CHOP_GND nach oben: Q40 leitet nach rund 0,25 ms, die zulässigen 20 V zwischen Gate und Source sind nach 1,4 bis 1,9 ms überschritten, am Ende stehen bis rund 42 V an. Die Bremsbank nimmt dann 10,2 A und 430 W auf, ohne dass Motion-Überstrom oder CHOP_FAULT_N ansprechen. Erst die Firmware beendet das über den Wegfall von CHOP_READY nach höchstens 10,3 s (4,4 kJ); Q40 ist bis dahin voraussichtlich zerstört.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Vor der ersten Bestromung die Netzbrücken NT9 (LOGIC_GND gegen BATT_N) und NT10 (CHOP_GND gegen CHOPPER_N) mit dem Ohmmeter messen, je unter 0,1 Ω nach Abzug der Messleitungen, und mit Messwert namentlich in T0 aufnehmen. In die Fertigerangaben schreiben, dass NT1 bis NT10 gewollte Verbindungen verschiedener Netze sind und nicht getrennt werden dürfen [B17-14]. arms_park_max_ms nicht über den Startwert von 10 s stellen, solange die Bank nicht für längere Dauerlast nachgewiesen ist. Rev B: R321 und D62 unmittelbar an die Source von Q40 legen und CHOP_GND ein zweites Mal oder über antiparallele Dioden mit CHOPPER_N verbinden.",
+   "offen": ""
+  },
+  {
+   "id": "B13-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Fehlbetrag höchstens rund 45 A, typisch 26 A",
+     "gilt": "ja",
+     "nachweis": "onsemi MBR140SFT1/D Rev. 7 S. 2: 0,36 V bei 0,1 A und 25 °C, 0,30 V bei 85 °C; bei −40 °C und 132 mA rund 0,47 V, geteilt durch 10,465 mV/A."
+    },
+    {
+     "von": "Gegenprüfung ZP10 (zu B04X-01)",
+     "worum": "Schwelle und Verzögerung des Vergleichs von Akku- und Motion-Strom",
+     "gilt": "ja",
+     "nachweis": "rechnungen/ZP10_abhilfe.txt: 12 A Differenz bei freien Antrieben mit rund 1 s Verzögerung lösen in vier gesunden Grenzfällen nicht aus; ohne Abgleich von IMON beträgt die Differenz bis 12,1 A. Dieselbe Prüfung erkennt den Bruch von NT9, sobald die Antriebe mehr als rund 10 A ziehen; „etwa 10 A“ ist durch diese Werte ersetzt."
+    }
+   ],
+   "gilt_jetzt": "Ist die Netzbrücke NT9 unterbrochen, führen D411 und D413 den Logikstrom, und LOGIC_GND liegt um deren Flussspannung über BATT_N. Der ADC des ESP32 liest den Motion-Strom dadurch um 17 bis 45 A zu klein, typisch um 26 A, und zeigt darunter null; keine Meldung weist darauf hin. Damit ist die Ruhestromprüfung (Schwelle 12 A) blind. Akkustrom, Hauptschalter und Überstromschutz des Motion-Gates sind nicht betroffen.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "NT9 vor der ersten Bestromung niederohmig messen und in T0 aufnehmen [B13-01]. In der Firmware bei freigegebenen Antrieben den Akkustrom des INA228 mit dem Motion-Strom vergleichen und eine Differenz über 12 A nach rund 1 s als Fehler melden. Es ist dieselbe Prüfung wie gegen Teilkurzschlüsse am Systembus [B04X-01]; IMON vorher abgleichen [B05X-01].",
+   "offen": ""
+  },
+  {
+   "id": "B13X-02",
+   "stand": "unverändert",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung NEU2",
+     "worum": "Ein Paar zu versetzen bringt wenig; wichtiger ist der Vermerk",
+     "gilt": "ja",
+     "nachweis": "Platinendaten: D411 bis D414 4,9 bis 12,4 mm von NT9 (rechnungen/EF_P1_chopper2.txt). LOGIC_GND ist auf In1 eine Fläche; bei einem Fehler, der NT9 zerstört, führte auch ein entferntes Paar denselben Fehlerstrom und überlebte ihn nicht."
+    }
+   ],
+   "gilt_jetzt": "Entschieden sind zwei antiparallele Schottky-Paare zwischen LOGIC_GND und BATT_N an zwei Stellen, als Beispiel bei U1 und U2 (E13/F7, A3-21). Gebaut sind beide Paare innerhalb von 13 mm am Sternpunkt NT9, und keine Unterlage vermerkt das als Abweichung. Für den einfachen Bruch von NT9 genügt die Lage.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Die Abweichung in der Änderungsliste (A3-21 und Abschnitt 4.5) vermerken und vom Projektinhaber bestätigen lassen. An der Platine ist nichts zu ändern.",
+   "offen": ""
+  },
+  {
+   "id": "B17-14",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B17",
+     "worum": "Ergänzung: 144 Löcher mit 0,40 mm in NT1 bis NT8 sind als Bauteillöcher ausgegeben",
+     "gilt": "ja",
+     "nachweis": "rechnungen/B17X_via_pad.txt: 18 Löcher je Netzbrücke in PTH.drl, Werkzeug T4, Kennung ComponentDrill, alle unter Lötstopp."
+    },
+    {
+     "von": "Gegenprüfung B17",
+     "worum": "Berührung ohne Überlappung auf In1, In2 und B.Cu",
+     "gilt": "ja",
+     "nachweis": "rechnungen/B17X_spalt_nt.txt: gemeinsame Kante 10,00 mm, Überlappung 0 mm² je Netzbrücke und Lage."
+    }
+   ],
+   "gilt_jetzt": "An den Netzbrücken NT1 bis NT8 stoßen die 10 × 10 mm großen Flächen der beiden Netze auf In1, In2 und B.Cu genau aneinander, ohne Spalt und ohne Überlappung; nur auf F.Cu ist die Brücke gezeichnet. Ihre 144 Löcher mit 0,40 mm sind als Bauteillöcher ausgegeben. Dazu wird Lotpaste auf NT9, NT10 und die vier unbestückten Plätze C244, R243, R244 und R415 gedruckt. Elektrisch schadet das nicht, es kann aber Rückfragen des Fertigers wegen vermeintlicher Kurzschlüsse auslösen.",
+   "eintritt": "fertigung",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "NT1 bis NT10 in den Fertigerangaben als gewollte Verbindungen verschiedener Netze mit BATT_N oder CHOPPER_N nennen, einschließlich der 144 Löcher, und verbieten, sie zu trennen. In den Bestückerangaben erklären, warum auf sechs Plätzen Paste ohne Bauteil liegt. Bei der nächsten Layoutänderung die Flächen auf den drei Lagen 0,1 mm überlappen lassen.",
+   "offen": ""
+  },
+  {
+   "id": "B13-05",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "2,2 bis 3,7 mV bei 50 A und 8,3 bis 11,2 mV bei 150 A statt 2,7 bis 4,1 und 8,4 bis 12,9 mV",
+     "gilt": "ja",
+     "nachweis": "rechnungen/B02X_q11.txt, Raster 0,2 mm: +2,15 (gemischte Last), +3,03 (beide Arme), +2,33 (links), +3,73 mV (rechts) bei 50 A; +8,25, +9,08 und +11,18 mV bei 150 A, 20 °C. Das 0,5-mm-Raster des Finders bildet die dünne Anbindung von U2.6 zu grob ab."
+    },
+    {
+     "von": "Gegenprüfung B13",
+     "worum": "Eine Änderung um 100 A zwischen zwei Messphasen entspricht 26 bis 31 K statt 24 bis 37 K",
+     "gilt": "ja",
+     "nachweis": "6,1 bis 7,5 mV geteilt durch 0,239 mV/K (Diodenströme 160 und 10 µA, TI SLUSEE5E S. 9 und S. 27)."
+    },
+    {
+     "von": "Gegenprüfung ZV6 (zu W17-01)",
+     "worum": "Auch die Regelbegründung der Entscheidung stimmt nicht",
+     "gilt": "ja",
+     "nachweis": "ENTSCHEIDUNGEN.md, Nachtrag zu F9: Der Rückleiter sei unzulässig, weil dünne Massebahnen nicht in die Ausnahmegruppe dürften. Die Masse von Q11 läuft bereits über ein Mitglied der Gruppe, Via (174,00 | 77,93)."
+    }
+   ],
+   "gilt_jetzt": "Die Begründung zu A3-36 stimmt in zwei Punkten nicht. Der Masseversatz zwischen Q11 und dem Messeingang von U2 beträgt 2,2 bis 3,7 mV bei 50 A und 8,3 bis 11,2 mV bei 150 A (20 °C, warm rund ein Viertel mehr) statt 1 bis 2 mV. Außerdem wertet U2 die Differenz zweier Messphasen aus: Ein ruhender Versatz hebt sich auf, eine Änderung dazwischen zählt mit 4,2 K je Millivolt; 100 A Sprung entsprechen 26 bis 31 K. Die Entscheidung, die Leitung zu lassen, bleibt vertretbar, weil Q11 bei 50 A und 40 °C Luft noch rund 50 K unter der Schwelle bleibt.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Die Zahlen und die Begründung in Arbeitsprotokoll, Entscheidungen und Gesamtübersicht berichtigen; die Messleitung in A3 so lassen. Bei der Erprobung mit pulsierendem Motorstrom beobachten, ob MOTION_TEMP_FLT_N kurz anspricht. Das vorgemerkte eigene Messnetz für Rev B beibehalten.",
+   "offen": ""
+  },
+  {
+   "id": "B10X-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung NEU1",
+     "worum": "Drainfläche 963 statt 988 mm², davon 322 statt 344 mm² über CHOP_GND",
+     "gilt": "ja",
+     "nachweis": "Eigener Verschnitt: CHOP_DRAIN 963 mm², über LOGIC_GND 546 mm² (57 %, 139 pF, 6,0 nC bei 43 V), über CHOP_GND 322 mm² (82 pF) (rechnungen/EF_P1_chopper2.txt)."
+    },
+    {
+     "von": "W04 (Lastverläufe)",
+     "worum": "Wann tritt es ein?",
+     "gilt": "ja",
+     "nachweis": "Beim ruhigen und zügigen Arbeiten bleibt der Bus unter 42,2 V, der Chopper schaltet nicht (rechnungen/W04_bremsfaelle.txt). Die Störung gibt es nur beim starken Bremsen und im Chopperversuch T5."
+    }
+   ],
+   "gilt_jetzt": "Die Kühlfläche des Drains von Q40 (963 mm² auf F.Cu) springt bei jedem Schaltvorgang des Choppers um rund 43 V und liegt zu 57 % (546 mm²) nur 0,15 mm über der Logikmasse auf In1. Jede Flanke treibt über 139 pF rund 6 nC und etwa 0,3 A Spitze in LOGIC_GND. Das kann Messwerte und Störaussendung verschlechtern, eine Schutzfunktion ist nicht betroffen. Es geschieht nur, während der Chopper arbeitet, beim gewöhnlichen Arbeiten also nicht.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Rev B: unter CHOP_DRAIN auf In1 CHOPPER_N oder CHOP_GND führen und LOGIC_GND dort aussparen. Für A3 zuerst die Zusatzimpulse des Choppers mit einem größeren C305 beseitigen [B10X-03]. In T5 prüfen, ob Messwerte des ESP32 und CAN während des Chopperbetriebs ruhig bleiben; nur sonst R320 vergrößern und danach Drainspitze und Erwärmung von Q40 neu messen.",
+   "offen": ""
+  },
+  {
+   "id": "L04-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP3",
+     "worum": "Die Leitung zu Q42 zweigt erst an R305 Pad 1 ab; der Widerstand gehört hinter diesen Abzweig",
+     "gilt": "ja",
+     "nachweis": "Eigene Wege: R320.2 bis R305.1 rund 12 mm auf F.Cu, von dort bis Q42.1 104 mm, davon 99 mm auf In2 (rechnungen/EF_P1_wege.txt). R305 führt die Hysterese; ein Widerstand davor verzögerte sie um 0,5 bis 3 µs, obwohl sie schon rund 3 µs zu spät kommt."
+    },
+    {
+     "von": "Gegenprüfung ZP3",
+     "worum": "C304 versetzen und die In1-Bahn löschen wirkt ohne Nebenwirkung",
+     "gilt": "ja",
+     "nachweis": "Eigener Weg U32.3 bis C304.1: 23,2 mm mit zwei Vias bei 7,0 mm Luftlinie. Die Bahn (220,09 | 158,19) bis (246,66 | 159,00) trennt beim Entfernen keinen Anschluss ab (rechnungen/ZP3_layout.txt)."
+    }
+   ],
+   "gilt_jetzt": "Im Steuerteil des Choppers weichen drei Stellen von guter Praxis ab, keine ist für sich kritisch. C304 steht 7 mm neben U32, ist aber über zwei Vias und 23 mm Bahn angeschlossen und stützt nur bis rund 5 MHz. Eine überflüssige 0,2-mm-Bahn MOTION_BUS_P auf In1 schlitzt CHOP_GND unter U33 und verlängert den Masseweg des Treibers zu seinen Stützkondensatoren von 4,6 auf 11,6 mm. Vom Gate-Knoten läuft eine 104 mm lange Leitung ohne Serienwiderstand zur Statusanzeige Q42 und dabei 0,225 mm neben einem Via von MOTION_GATE_EN.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung C304 direkt an U32.3 und U32.12 setzen. Die In1-Bahn MOTION_BUS_P von (220,1 | 158,2) nach (246,7 | 159,0) mit dem Via an ihrem rechten Ende löschen. In die Leitung zu Q42 einen Widerstand von 10 bis 47 kΩ einfügen, und zwar hinter dem Abzweig zu R305 und TP26, nicht unmittelbar an R320, damit die Hysterese nicht langsamer wird.",
+   "offen": ""
+  },
+  {
+   "id": "L02-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP2",
+     "worum": "Kleine Abweichungen: Masseweg 31 mm, Bootstrapwege 16,4 und 20,2 mm, Freigabeschwelle bis +0,26 V",
+     "gilt": "ja",
+     "nachweis": "Eigener Weg C8.2 bis U2.6 über Bahnen: 30,8 mm mit vier Vias (165,03 | 99,15), (160,52 | 99,16), (162,19 | 92,18), (176,65 | 92,73); C9.2 bis U2.13 16,3 mm (rechnungen/EF_P1_wege.txt). An R36 rechnen die Modelle 6 und 11 mV bei 150 A; das sind höchstens 0,26 V am Systembus."
+    }
+   ],
+   "gilt_jetzt": "Das Umfeld von U2 weicht von den Layoutregeln von TI ab. Die Masse der VS-Stütze C8 erreicht den Massepin von U2 trotz 11 mm Luftlinie erst nach 31 mm und vier Vias, und die Massen von C8, C13, R33 und R36 hängen an Teilen der Fläche, die den Rückstrom der Arme führen. Bei 150 A verschiebt das die Freigabeschwelle von U2 um höchstens 0,26 V, Zeitglied und Strommessung um weniger als 1 %. VS ist zusätzlich über R418 (100 Ω) entkoppelt; im Betrieb ist die Folge gering.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Nur deswegen nichts ändern. Wird das Layout geöffnet, einen zweiten Kondensator 100 nF/100 V unmittelbar zwischen Pin 20 und Pin 6 von U2 setzen und die Hilfsmassen als kleine eigene Fläche an Pin 6 sammeln, die an einer Stelle auf BATT_N geht. Bei der Kurzschlusserprobung die Spannung an U2 zwischen Pin 20 und Pin 6 mit ansehen.",
+   "offen": ""
+  },
+  {
+   "id": "B11X-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung NEU1",
+     "worum": "Die eingekoppelte Induktivität ist nur halb so groß (0,9 statt 1,8 nH)",
+     "gilt": "teilweise",
+     "nachweis": "Die Richtung stimmt, der Wert ist etwas zu klein, weil das Modell weder die Wege vor Q4 bis Q6 noch den Rückstrom enthält. Die genaueste Feldrechnung mit dem Messwiderstand als eigener Lage ergibt zwischen den Fühlanschlüssen wirksam 1,07 nH (50 ns) bis 1,40 nH (0,5 µs), mit den senkrechten Anschlüssen 1,8 bis 2,1 nH; davon entfallen nur 0,3 bis 0,4 nH auf das Leitungspaar (Gegenprüfung ZV2 zu U02-03, rechnungen/ZV2_cs.txt). Es gelten 1,1 bis 2,1 nH, höchstens 3 nH (Bourns CSS4J-4026 S. 1)."
+    },
+    {
+     "von": "U02 und Gegenprüfung ZV2 (zu U02-03)",
+     "worum": "Einfang der Messleitungen (1,4 bis 2,1 nH) und Eigeninduktivität des Messwiderstands (2 nH) sind zu addieren",
+     "gilt": "nein",
+     "nachweis": "Beide Werte beschreiben großenteils denselben Fluss unter der Brücke des Messwiderstands; addiert würde doppelt gezählt."
+    },
+    {
+     "von": "Gegenprüfung NEU1",
+     "worum": "Das Vorzeichen geht zur sicheren Seite; bei gewöhnlichen Lastsprüngen löst nichts falsch aus",
+     "gilt": "ja",
+     "nachweis": "Bei rund 1 A/µs sind es höchstens 3 mV. 50 A erzeugen 25 mV an RSH2, die Kurzschlussschwelle liegt bei 43 bis 57 mV (U07_schwellen.csv, B04: 86,5/100/113,7 A)."
+    }
+   ],
+   "gilt_jetzt": "RSH2 sitzt 66 mm Luftlinie von U2 entfernt, jede Messleitung ist rund 114 mm lang und läuft auf In2 zwischen den Leistungsflächen; TI verlangt den Messwiderstand nahe am Baustein. Statisch verschiebt das die Schwellen um höchstens 0,4 %. Bei steilem Stromanstieg misst U2 zu viel: Wirksam sind zusammen 1,1 bis 2,1 nH, bei 10 A/µs also 11 bis 21 mV gegen eine Kurzschlussschwelle von 43 bis 57 mV; der größte Teil stammt vom Messwiderstand selbst, nicht von den langen Leitungen. Der Schutz spricht dann früher an, das geht zur sicheren Seite; bei gewöhnlichen Lastsprüngen ist keine Fehlauslösung zu erwarten.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Für A3 nichts ändern. Bei der Inbetriebnahme die Spannung an C11 und C12 bei einem steilen, energiebegrenzten Stromsprung mit einem Differenztastkopf messen. Nur bei einer Fehlauslösung C12 vergrößern und die Abschaltzeit bei Kurzschluss neu nachweisen. Bei der nächsten Layoutänderung RSH2 nahe an U2 setzen oder beide Messleitungen übereinander auf benachbarten Lagen führen; viel gewinnt man damit nicht, weil der Messwiderstand den größten Anteil hat.",
+   "offen": ""
+  },
+  {
+   "id": "B14-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W04",
+     "worum": "Schwere N statt M, weil 45 A dauernd nicht vorkommen; gilt auch für B06X-05 und B11-10",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W04_dauergrenze.txt und W04_streuung: ruhig 3 bis 8 A, zügig 4 bis 19 A im Mittel, haltende Arme an ihrer Dauergrenze 15 bis 22 A, alle zwölf Gelenke dauernd an der Grenze 26 bis 40 A. Bei 19 A wird der wärmere Fühler 4,4 K, bei 40 A 22 K wärmer als 40 °C Luft. Der Stopp wirkt zur sicheren Seite, betroffen ist nur die Verfügbarkeit; eine Lücke im Schutz entsteht nicht (Prüfkonzept 6.2: N)."
+    },
+    {
+     "von": "W06",
+     "worum": "39 bis 41 A gelten nur für 5 W/(m²·K) und 40 °C; über alle Einbaulagen 20 bis 61 A",
+     "gilt": "ja",
+     "nachweis": "Mit den verbindlichen Grenzen (4 bis 12 W/(m²·K), 25 bis 60 °C) sind es 22 bis 57 A; die 20 und 61 A schließen 3 W/(m²·K) und typische Transistorwerte ein. Der Titel darf nur die Spanne nennen, Sicherheit „wahrscheinlich“."
+    },
+    {
+     "von": "W10",
+     "worum": "Stopp typisch ab 46 A, Herunterfahren ab 52 A; einheitlich M",
+     "gilt": "teilweise",
+     "nachweis": "rechnungen/EF_P1_stufen.txt, aus rechnungen/W10_waerme_stufen.txt mit dem Fühlerfehler aus U07_schwellen.csv (I18: wahre 63,2/69,5/75,8 °C beim Stopp): Stopp 41/46/50 A und Herunterfahren 47/52/56 A bei 7 W/(m²·K) und 40 °C, Stopp 13 bis 33 A bei 60 °C Luft. Die Zahlen gelten, die drei Einträge beschreiben dasselbe und bekommen dieselbe Schwere. Diese ist aber N, weil der Maßstab 45 A Normalstrom mit den wirklichen Lasten entfällt."
+    },
+    {
+     "von": "Gegenprüfung B14",
+     "worum": "Beim Anheben der Stufen zählt der Ausfall eines der beiden parallelen MOSFETs",
+     "gilt": "ja",
+     "nachweis": "Eigener Lauf mit offenem Q8, 45 A, 5 W/(m²·K), 40 °C: Q7 127 °C, TH21 91 °C, Q11 88 °C; bei 40 A 103 und 77 °C (rechnungen/EF_P1_waerme_q8.txt). Die Gegenprüfung nennt 118 bis 125 °C."
+    }
+   ],
+   "gilt_jetzt": "Die Firmware stoppt die Antriebe, sobald der wärmere der Fühler TH20 und TH21 70 °C zeigt. Eingebaut bei 40 °C Luft und 7 W/(m²·K) je Seite ist das bei typisch 46 A Dauerstrom der Fall, mit dem Fühlerfehler bei 41 bis 50 A; über die angenommenen Einbaulagen (25 bis 60 °C Luft, 4 bis 12 W/(m²·K)) reicht die Spanne von 22 bis 57 A. Keine Unterlage nennt, dass 45 A Normalstrom und 50 A Dauerstrom damit eingebaut nicht gesichert sind. Im Mittel fließen aber nur 3 bis 19 A; der Stopp trifft höchstens dauernd voll belastete Arme (15 bis 40 A) in einem sehr warmen Gehäuse, wirkt zur sicheren Seite und kostet nur Verfügbarkeit.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "TH20, TH21, RSH1, RSH2, Q7, J1 und die Stelle (276,5 | 60) im eingebauten Zustand bei 20, 30, 40 und 50 A bis zur Beharrung messen. Danach Temperaturstufen und zulässigen Dauerstrom gemeinsam festlegen und in Gesamtübersicht und Anforderungen nennen; bis dahin mit höchstens 35 A Dauerstrom planen. Die Stufen erst nach der Messung anheben und dabei den Ausfall eines der beiden parallelen Motion-MOSFETs einrechnen: Bei 45 A wird der andere dann 118 bis 127 °C warm, während TH21 nur rund 90 °C zeigt.",
+   "offen": "Temperaturen im eingebauten Zustand; der Wärmeübergang im Gehäuse lässt sich nur messen."
+  },
+  {
+   "id": "B06X-05",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung W10",
+     "worum": "Doppelt zu B14-02 und B11-10; „rund 39 A“ gilt für 5 W/(m²·K), typisch sind es 46 A",
+     "gilt": "ja",
+     "nachweis": "rechnungen/EF_P1_stufen.txt, aus rechnungen/W10_waerme_stufen.txt mit dem Fühlerfehler aus U07_schwellen.csv (I18: wahre 63,2/69,5/75,8 °C beim Stopp). Aus diesem Eintrag stammt nur der Hinweis, die Temperatur in die gemeinsame Darstellung der Schutzstufen aufzunehmen."
+    },
+    {
+     "von": "Gegenprüfung W10",
+     "worum": "Schwere M statt I",
+     "gilt": "nein",
+     "nachweis": "Der Maßstab war der Normalstrom von 45 A. rechnungen/W04_dauergrenze.txt und W04_streuung: ruhig 3 bis 8 A, zügig 4 bis 19 A im Mittel, haltende Arme an ihrer Dauergrenze 15 bis 22 A, alle zwölf Gelenke dauernd an der Grenze 26 bis 40 A. Bei 19 A wird der wärmere Fühler 4,4 K, bei 40 A 22 K wärmer als 40 °C Luft. Einheitlich mit B14-02 deshalb N."
+    },
+    {
+     "von": "W04 (Einwand zu B14-02)",
+     "worum": "Schwere N",
+     "gilt": "ja",
+     "nachweis": "Siehe B14-02."
+    }
+   ],
+   "gilt_jetzt": "Die Firmware stoppt die Antriebe, sobald der wärmere der Fühler TH20 und TH21 70 °C zeigt. Eingebaut bei 40 °C Luft und 7 W/(m²·K) je Seite ist das bei typisch 46 A Dauerstrom der Fall, mit dem Fühlerfehler bei 41 bis 50 A; über die angenommenen Einbaulagen (25 bis 60 °C Luft, 4 bis 12 W/(m²·K)) reicht die Spanne von 22 bis 57 A. Keine Unterlage nennt, dass 45 A Normalstrom und 50 A Dauerstrom damit eingebaut nicht gesichert sind. Im Mittel fließen aber nur 3 bis 19 A; der Stopp trifft höchstens dauernd voll belastete Arme (15 bis 40 A) in einem sehr warmen Gehäuse, wirkt zur sicheren Seite und kostet nur Verfügbarkeit.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "TH20, TH21, RSH1, RSH2, Q7, J1 und die Stelle (276,5 | 60) im eingebauten Zustand bei 20, 30, 40 und 50 A bis zur Beharrung messen. Danach Temperaturstufen und zulässigen Dauerstrom gemeinsam festlegen und in Gesamtübersicht und Anforderungen nennen; bis dahin mit höchstens 35 A Dauerstrom planen. Die Stufen erst nach der Messung anheben und dabei den Ausfall eines der beiden parallelen Motion-MOSFETs einrechnen: Bei 45 A wird der andere dann 118 bis 127 °C warm, während TH21 nur rund 90 °C zeigt. Die Temperaturstufen in die gemeinsame Darstellung der Schutzstufen aufnehmen, weil sie im warmen Gehäuse vor den Stromstufen von 45 und 50 A wirken.",
+   "offen": "Temperaturen im eingebauten Zustand; nur messbar."
+  },
+  {
+   "id": "B11-10",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B11",
+     "worum": "Art bekannt_offen; BAT-002 ist eine Obergrenze des Akkus, Maßstab ist SW-001 mit 45 A",
+     "gilt": "ja",
+     "nachweis": "requirements.yaml Z. 43 bis 45 („maximum_continuous_discharge_a: 50“) und Z. 194 bis 201 (SW-001, Status PROVISIONAL). Dass die Stufen nach der Messung zu bestätigen sind, steht in ENTSCHEIDUNGEN.md, Nachträge 2026-12-18."
+    },
+    {
+     "von": "W04, W06 und W10 (Einwände zu B14-02)",
+     "worum": "34 bis 39 A gelten nur für 5 W/(m²·K); einheitliche Schwere",
+     "gilt": "ja",
+     "nachweis": "rechnungen/EF_P1_stufen.txt, aus rechnungen/W10_waerme_stufen.txt mit dem Fühlerfehler aus U07_schwellen.csv (I18: wahre 63,2/69,5/75,8 °C beim Stopp): 41 bis 50 A bei 7 W/(m²·K), 37 bis 44 A bei 5 W/(m²·K), jeweils 40 °C Luft. Schwere N wie B14-02."
+    },
+    {
+     "von": "Gegenprüfung ZT5 (zu T08-02) und Entscheidung zu B11-01",
+     "worum": "NTC-Kanäle oberhalb 56 °C mit 0 dB messen",
+     "gilt": "nein",
+     "nachweis": "Der Vorschlag gilt nur mit 10 kΩ Teilerwiderstand. Werden R260 und R261 wie empfohlen auf 47 kΩ geändert, legt [B11-01] die Dämpfung fest; der Vorschlag entfällt."
+    }
+   ],
+   "gilt_jetzt": "Die Firmware stoppt die Antriebe, sobald der wärmere der Fühler TH20 und TH21 70 °C zeigt. Eingebaut bei 40 °C Luft und 7 W/(m²·K) je Seite ist das bei typisch 46 A Dauerstrom der Fall, mit dem Fühlerfehler bei 41 bis 50 A; über die angenommenen Einbaulagen (25 bis 60 °C Luft, 4 bis 12 W/(m²·K)) reicht die Spanne von 22 bis 57 A. Keine Unterlage nennt, dass 45 A Normalstrom und 50 A Dauerstrom damit eingebaut nicht gesichert sind. Im Mittel fließen aber nur 3 bis 19 A; der Stopp trifft höchstens dauernd voll belastete Arme (15 bis 40 A) in einem sehr warmen Gehäuse, wirkt zur sicheren Seite und kostet nur Verfügbarkeit.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "TH20, TH21, RSH1, RSH2, Q7, J1 und die Stelle (276,5 | 60) im eingebauten Zustand bei 20, 30, 40 und 50 A bis zur Beharrung messen. Danach Temperaturstufen und zulässigen Dauerstrom gemeinsam festlegen und in Gesamtübersicht und Anforderungen nennen; bis dahin mit höchstens 35 A Dauerstrom planen. Die Stufen erst nach der Messung anheben und dabei den Ausfall eines der beiden parallelen Motion-MOSFETs einrechnen: Bei 45 A wird der andere dann 118 bis 127 °C warm, während TH21 nur rund 90 °C zeigt.",
+   "offen": "Temperaturen im eingebauten Zustand; nur messbar."
+  },
+  {
+   "id": "W06-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZV3",
+     "worum": "Luft beim zügigen Arbeiten 34 bis 57 °C (25 °C Raum) und 44 bis 67 °C (35 °C Raum) statt 48 bis 70 °C",
+     "gilt": "ja",
+     "nachweis": "Der Finder rechnet mit 15 und 25 A; verbindlich sind im Mittel 3 bis 8 A und 4 bis 19 A (zusatz/W04.json), und der Chopper spricht beim gewöhnlichen Arbeiten nicht an. Energiebilanz rechnungen/ZV3_gehaeuse.txt; mit den Annahmen des Finders kommt sie auf dessen Werte."
+    },
+    {
+     "von": "Gegenprüfung ZV3",
+     "worum": "Das Gehäuse ist ein gedrucktes Kunststoffgehäuse, auch sein Werkstoff braucht eine Grenze",
+     "gilt": "ja",
+     "nachweis": "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md Z. 176 („printed polymer enclosure“). PLA erweicht ab rund 55 bis 60 °C (Fachkenntnis)."
+    },
+    {
+     "von": "Gegenprüfung ZV3",
+     "worum": "„Keine Unterlage nennt eine höchste Lufttemperatur“ einschränken",
+     "gilt": "ja",
+     "nachweis": "REV_A_ASSUMPTIONS.md A04 setzt an den Zeitgliedern 0 bis 60 °C voraus, A07 nennt 70 °C als Grenze der Platine; das sind Rechenannahmen, keine Vorgabe für das Gehäuse. requirements.yaml PCB-004 führt enclosure_airflow nur als Eingabe für Rev B."
+    },
+    {
+     "von": "Gegenprüfung ZV3",
+     "worum": "Stopps ab 20 bis 35 A nur bei rund 60 °C Luft und dauernd voll belasteten Armen",
+     "gilt": "ja",
+     "nachweis": "rechnungen/EF_P1_stufen.txt, aus rechnungen/W10_waerme_stufen.txt mit dem Fühlerfehler aus U07_schwellen.csv (I18: wahre 63,2/69,5/75,8 °C beim Stopp): Stopp bei 60 °C Luft ab 22 bis 26 A, mit Fühlerfehler ab 13 A."
+    }
+   ],
+   "gilt_jetzt": "Für das Robotergehäuse gibt es weder eine höchste Lufttemperatur noch eine abzuführende Leistung, einen Lüfter oder einen Mindestabstand der Platine; der Punkt steht nur als offen für Rev B. Der Wärmenachweis setzt 40 °C Luft und 5 W/(m²·K) voraus. In einem geschlossenen Gehäuse liegt die Luft beim ruhigen Arbeiten bei 32 bis 43 °C und beim zügigen bei 34 bis 57 °C, wenn der Raum 25 °C hat; bei 35 °C Raum sind es bis 67 °C. Die Wärme kommt vor allem vom Rechner und vom Akku, nicht von der Platine; die Folgen treffen Temperaturstopp, Hardware-Abschaltung über Q11, Bremsbank und Akku.",
+   "eintritt": "normalbetrieb",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Eine Grenze festlegen, zum Beispiel höchstens 40 °C Luft neben TH21 bei 30 °C Raum und nie über 60 °C. Dafür Lüfter oder Öffnungen für rund 35 m³/h vorsehen (nötig sind 11 bis 28 m³/h). Die Platine nicht auf beiden Seiten eng zwischen Wänden einbauen: eine Seite frei zur Gehäuseluft oder senkrecht mit mindestens 25 mm Spalt, gemessen ab den höchsten Bauteilen (36,5 mm). Auch für den Gehäusekunststoff eine Temperaturgrenze festlegen und den Akku in einen eigenen Luftraum oder außerhalb des Luftwegs der Platine setzen. Bis zur Messung mit laufendem Rechner offen betreiben.",
+   "offen": "Abmessungen des Gehäuses, Lage der Wärmequellen und Lüfter sind nicht bekannt. Ein Thermoelement neben TH21 bei laufendem Rechner entscheidet."
+  },
+  {
+   "id": "B14-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W06",
+     "worum": "Die Bedingung enger Einbau oder warme Luft gehört in den Titel",
+     "gilt": "ja",
+     "nachweis": "Eigener Lauf der ganzen Platine mit RDS(on)-Höchstwerten (rechnungen/EF_P1_waerme.txt), 64,2 A: 5 W/(m²·K), 40 °C: Q7 153, RSH2 157, Q11 132 °C; 7 W/(m²·K), 40 °C: 123, 129, 106 °C; 7 W/(m²·K), 60 °C: 152, 157, 134 °C. Über 130 °C steigt das Kupfer also nur bei 40 °C Luft und weniger als rund 6 bis 7 W/(m²·K) oder bei entsprechend wärmerer Luft (W06: bis 9,3 W/(m²·K) bei 60 °C)."
+    },
+    {
+     "von": "W06",
+     "worum": "Bestätigung der Zahlen auf anderem Weg (Q7 148, Q11 123 °C)",
+     "gilt": "ja",
+     "nachweis": "Vier eigenständige Rechnungen für 64 A, 5 W/(m²·K), 40 °C: Q7 148 bis 162 °C, Q11 123 bis 132 °C. Die höheren Werte in B05-03 stammen aus dem Wärmemodell des Entwurfs und gelten nicht."
+    },
+    {
+     "von": "U07 und W04",
+     "worum": "Wie wahrscheinlich ist der Fall?",
+     "gilt": "ja",
+     "nachweis": "Überstromschwelle von U2 57,2/61,2/64,3 A (U07_schwellen.csv, B01). Die Antriebe allein halten im Mittel über 57 A höchstens 60 bis 227 s durch (rechnungen/W04_dauergrenze.txt, voller bis halb voller Akku); bis 130 °C dauert es bei 64 A 7,5 bis 10 min aus dem kalten und 3 bis 5 min aus dem warmen Zustand (B14_zeitverlauf, B14X_langzeit). Nötig sind also zwei Fehler zugleich: Die Firmware begrenzt weder Strom noch Temperatur, und ein Fehlerstrom hält an."
+    },
+    {
+     "von": "Gegenprüfung B14",
+     "worum": "Die Akkusicherung hilft nicht",
+     "gilt": "ja",
+     "nachweis": "Littelfuse BF1 58 V, 60 A: bei 110 % frühestens nach 14 400 s; MIDI 70 V, 60 A: bei 135 % erst nach 300 bis 3600 s. 64 A sind 107 %."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Schwere M bleibt, obwohl zwei Fehler nötig sind",
+     "gilt": "ja",
+     "nachweis": "Der beschlossene Grundsatz nennt die Hardware als feste Rückfallebene (docs/decisions/2026-12-06-pmu-software-first-protection.md); für die Erwärmung fehlt sie. Ein Ausfall der Überwachung in der Firmware bliebe unbemerkt, bis der Fehlerstrom kommt. Zu klären ist das durch Messung und Einbau vor dem Betrieb im geschlossenen Gehäuse (Prüfkonzept 6.2, M). Bei nachgewiesen guter Kühlung wäre N angemessen."
+    }
+   ],
+   "gilt_jetzt": "Zwischen 50 A und der Überstromschwelle des Motion-Gates (57 bis 64 A) schaltet keine Hardware ab, bevor die Platine überhitzt: Die Akkusicherung hält diesen Strom stundenlang, und die Temperaturabschaltung über Q11 spricht erst bei 140 bis 160 °C an. Bei 64 A dauernd, 40 °C Luft und engem Einbau (5 W/(m²·K)) erreichen Q7 148 bis 162 °C und RSH2 rund 150 bis 157 °C, Q11 aber nur 123 bis 132 °C; das Basismaterial erweicht ab 125 bis 135 °C. Bei üblichem Einbau (7 W/(m²·K)) liegt die heißeste Stelle mit 129 bis 131 °C gerade an dieser Grenze, bei guter Kühlung darunter. Eintreten kann das nur, wenn die Firmware weder Strom noch Temperatur begrenzt und zugleich minutenlang ein Fehlerstrom fließt, denn die Antriebe allein halten über 57 A höchstens 1 bis 4 Minuten durch.",
+   "eintritt": "mehrfachfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Q11 in den Unterlagen und im Prüfplan nicht als Schutz der Platine führen; Schutzstufen gegen Überhitzung sind die Fühler TH20 und TH21, der Strom-Stopp der Firmware und der Watchdog, und ihre Wirkung bei hängender Firmware ist nachzuweisen. Den Fall 57 bis 64 A in den Wärmenachweis aufnehmen und am Prototyp mit Abbruch bei 110 °C messen. Das Gehäuse so kühlen, dass 40 °C Luft und mindestens 7 W/(m²·K) je Seite erreicht werden [W06-01]. Bleibt bei 60 A eine Stelle über 120 °C, die Überstromschwelle des Motion-Gates mit einem größeren R31 senken (kostet Reserve für Stromspitzen) oder das Restrisiko ausdrücklich annehmen. Rev B: Q11 zwischen Q7 und Q8 setzen und die Schwelle senken, überschlägig mit 64 Ω in Reihe zur Diode für 110 °C (mit TI abklären), oder einen eigenen Temperaturschalter bei rund 110 °C vorsehen.",
+   "offen": "Beharrungstemperatur bei 57 bis 60 A am Prototyp und der Wärmeübergang im Gehäuse sind nur messbar."
+  },
+  {
+   "id": "B05-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W06",
+     "worum": "Finder und Gegenprüfung skalierten dasselbe Modell; andere Modelle ergeben Q7 148 bis 162 und Q11 123 bis 129 °C",
+     "gilt": "ja",
+     "nachweis": "Eigener Lauf der ganzen Platine mit RDS(on)-Höchstwerten (rechnungen/EF_P1_waerme.txt), 64,2 A: 5 W/(m²·K), 40 °C: Q7 153, RSH2 157, Q11 132 °C; 7 W/(m²·K), 40 °C: 123, 129, 106 °C; 7 W/(m²·K), 60 °C: 152, 157, 134 °C. Die Werte 172/137 °C (Finder) und 178/143 °C (Gegenprüfung) entfallen: Das Entwurfsmodell rechnet RSH1 und RSH2 schon bei 50 A rund 10 K zu heiß und Q7 mit 105 statt 94 bis 96 °C."
+    },
+    {
+     "von": "W06",
+     "worum": "Bedingung: enger Einbau oder warme Luft",
+     "gilt": "ja",
+     "nachweis": "Mit den Höchstwerten der Transistoren bis 6,1 (40 °C), 7,4 (50 °C) und 9,3 W/(m²·K) (60 °C); im eigenen Lauf liegt die Grenze bei 40 °C nahe 7 W/(m²·K) (F.Cu an RSH2 131 °C)."
+    },
+    {
+     "von": "Gegenprüfung B05",
+     "worum": "Löst Q11 bei 140/150/160 °C aus, liegt Q7 bei 174/187/201 °C",
+     "gilt": "teilweise",
+     "nachweis": "Mit dem Verhältnis der Übertemperaturen aus dem eigenen Lauf (Q7 113 K, RSH2 117 K, Q11 92 K) sind es 162/175/187 °C an Q7 und 167/180/193 °C an RSH2. Der Grenzwert von 175 °C wird damit ab der typischen Schwelle erreicht."
+    },
+    {
+     "von": "Gegenprüfung L02",
+     "worum": "Q11 liegt 11,7 mm von Q10, aber 45,6 mm von Q7",
+     "gilt": "ja",
+     "nachweis": "Bauteilmitten aus der Platinendatei: Q11 (175 | 76), Q10 (185 | 70), Q7 (155 | 35), Q8 (155 | 70), 20,9 mm entfernt."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Ein FET trägt allein",
+     "gilt": "ja",
+     "nachweis": "Q8 offen, 45 A, 5 W/(m²·K), 40 °C: Q7 127 °C, Q11 88 °C, TH21 91 °C statt 137 bis 164 °C an Q7; die Firmware stoppt vorher bei rund 36 A (TH21 70 °C) mit rund 91 °C an Q7 (rechnungen/EF_P1_waerme_q8.txt)."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Schwere M bleibt, obwohl zwei Fehler nötig sind",
+     "gilt": "ja",
+     "nachweis": "Der beschlossene Grundsatz nennt die Hardware als feste Rückfallebene (docs/decisions/2026-12-06-pmu-software-first-protection.md); für die Erwärmung fehlt sie. Ein Ausfall der Überwachung in der Firmware bliebe unbemerkt, bis der Fehlerstrom kommt. Zu klären ist das durch Messung und Einbau vor dem Betrieb im geschlossenen Gehäuse (Prüfkonzept 6.2, M). Bei nachgewiesen guter Kühlung wäre N angemessen."
+    }
+   ],
+   "gilt_jetzt": "Die feste Schwelle von U2 (140 bis 160 °C) gilt am Ort von Q11, und der liegt neben Q10, 46 mm von Q7 und 56 mm von RSH2 entfernt. Spricht sie an, hat Q7 rechnerisch schon 162 bis 187 °C (zulässig 175 °C) und das Kupfer an RSH2 167 bis 193 °C; bis zur Überstromschwelle von 57 bis 64 A löst sie außer bei sehr schlechter Kühlung gar nicht aus. Gefährlich wird das nur bei engem Einbau (unter rund 7 W/(m²·K) je Seite) oder Luft ab 50 °C. Die Stufe schützt damit weder Platine noch MOSFETs; der Schutz hängt an den Fühlern, der Firmware und dem Watchdog.",
+   "eintritt": "mehrfachfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Q11 in den Unterlagen und im Prüfplan nicht als Schutz der Platine führen; Schutzstufen gegen Überhitzung sind die Fühler TH20 und TH21, der Strom-Stopp der Firmware und der Watchdog, und ihre Wirkung bei hängender Firmware ist nachzuweisen. Den Fall 57 bis 64 A in den Wärmenachweis aufnehmen und am Prototyp mit Abbruch bei 110 °C messen. Das Gehäuse so kühlen, dass 40 °C Luft und mindestens 7 W/(m²·K) je Seite erreicht werden [W06-01]. Bleibt bei 60 A eine Stelle über 120 °C, die Überstromschwelle des Motion-Gates mit einem größeren R31 senken (kostet Reserve für Stromspitzen) oder das Restrisiko ausdrücklich annehmen. Rev B: Q11 zwischen Q7 und Q8 setzen und die Schwelle senken, überschlägig mit 64 Ω in Reihe zur Diode für 110 °C (mit TI abklären), oder einen eigenen Temperaturschalter bei rund 110 °C vorsehen.",
+   "offen": "Beharrungstemperatur bei 57 bis 60 A am Prototyp und der Wärmeübergang im Gehäuse sind nur messbar."
+  },
+  {
+   "id": "B14-06",
+   "stand": "unverändert",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B14",
+     "worum": "RSH2 und nicht RSH1 ist die heißeste Stelle",
+     "gilt": "ja",
+     "nachweis": "Eigener Lauf und W10 bei 50 A, 5 W/(m²·K), 40 °C: RSH1 94 °C, RSH2 99,5 °C, F.Cu höchstens 101 °C bei (128 | 50) (rechnungen/W10_waerme_stufen.txt)."
+    },
+    {
+     "von": "W06",
+     "worum": "Der Entwurf liegt an RSH1 und RSH2 auf der sicheren Seite",
+     "gilt": "ja",
+     "nachweis": "Vier andere Rechnungen ergeben an RSH1 84 bis 100 °C statt 110 °C; 9 bis 11 K davon erklärt der Randeffekt des 1-mm-Rasters."
+    }
+   ],
+   "gilt_jetzt": "Der Entwurfswert von 110 °C an RSH1 (50 A dauernd, eingebaut, 40 °C) ist rund 10 K zu hoch, weil das Skript die Wärme gleichmäßig auf alle berührten 1-mm-Zellen verteilt, auch auf eine nur zu einem Viertel bedeckte Randzelle. Andere Rechnungen mit denselben Annahmen ergeben 84 bis 100 °C, und RSH2 ist dort etwas wärmer als RSH1. Der Abstand vom Fühler zur wärmsten Stelle beträgt gerechnet 12 bis 14 K statt 24 K. Der Fehler liegt auf der sicheren Seite.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Beim Auswerten der Erwärmungsmessung berichtigen und den Abstand der Fühler zur wärmsten Stelle aus der Messung bestimmen. Bis dahin die Werte des Entwurfs weiterverwenden.",
+   "offen": ""
+  },
+  {
+   "id": "F01-05",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP1",
+     "worum": "Eingebaut begrenzt der Temperaturstopp die Lötstelle bis rund 2 mΩ auf 109 bis 133 °C; gefährlicher ist der offene Laboraufbau",
+     "gilt": "ja",
+     "nachweis": "rechnungen/ZP1_f0105_grenze.txt: 37,3 A und 109 °C (1 mΩ), 34,5 A und 133 °C (2 mΩ), 32,2 A und 151 °C (3 mΩ); offen bei 25 °C und 50 A 121 und 184 °C bei TH20 54 und 59 °C."
+    },
+    {
+     "von": "Gegenprüfung ZP1",
+     "worum": "Die Grenze 2 mV ist für TP4 gegen TP2 zu eng",
+     "gilt": "ja",
+     "nachweis": "Eine einwandfreie Platine zeigt bei 10 A zwischen TP1 und RSH1.1 0,35 mV, zwischen RSH1.4 und TP2 aber 1,5 mV (rechnungen/ZP1_messpunkte_rsh1.txt). Neue Grenzen 1,5 und 3 mV; 1 mΩ Fehler ergibt 10 mV."
+    },
+    {
+     "von": "W04 (Lastverläufe)",
+     "worum": "Welche Rolle spielen die 50 A?",
+     "gilt": "ja",
+     "nachweis": "1 mΩ ergibt bei 50 A 72 K, bei 19 A nur rund 10 K zusätzlich (72 K · (19/50)²). Gefährlich ist die Stelle deshalb vor allem im Belastungsversuch."
+    },
+    {
+     "von": "W06",
+     "worum": "Gerechnete Temperaturen heißen höchstens „wahrscheinlich“",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W06_waerme_befunde.csv: 135 bis 208 °C bei 1 mΩ und 50 A je nach Einbau. Sicher ist nur, dass U1, U2 und INA228 innerhalb der Messwiderstände abgreifen und nichts merken."
+    }
+   ],
+   "gilt_jetzt": "Eine gerissene oder schlecht benetzte Lötstelle an einem Kraftanschluss von RSH1 oder RSH2 bleibt unbemerkt: U1, U2 und der INA228 greifen innerhalb des Messwiderstands ab, und TH20 wird nur 9 bis 16 K wärmer. 1 mΩ Übergangswiderstand ergibt bei 50 A dauernd und 5 W/(m²·K) rund 160 bis 175 °C. Eingebaut begrenzt der Temperaturstopp die Stelle bis rund 2 mΩ auf 109 bis 133 °C, im offenen Laboraufbau nicht (184 °C bei 2 mΩ und 50 A). Mit den wirklichen Lasten von im Mittel höchstens 19 A bleiben bei 1 mΩ rund 10 K.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Bei der ersten Belastung mit mindestens 10 A messen: TP1 gegen TP3 höchstens 1,5 mV, TP4 gegen TP2 höchstens 3 mV; jedes zusätzliche Milliohm ergibt 10 mV. Sinngemäß an RSH2. Die Werte notieren und nach Transport, Umbau und bei jeder Wartung wiederholen. RSH1 und RSH2 bei der Abnahme an allen vier Anschlüssen auf Benetzung ansehen und beim ersten 50-A-Lauf mit der Wärmebildkamera beobachten, vor allem im offenen Aufbau.",
+   "offen": ""
+  },
+  {
+   "id": "B15-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Ergänzung: Unter C313 liegt zusätzlich ein Via von CHOPPER_N; bei durchgescheuertem Schlauch überbrückt der Becher die Bank",
+     "gilt": "ja",
+     "nachweis": "Eigener Verschnitt: C312 25,3 mm² CHOP_DRAIN und 30,2 mm² MOTION_BUS_P, C313 6,4 und 30,2 mm² und ein Via CHOPPER_N unter dem Becher (rechnungen/EF_P1_chopper2.txt). Herstellertext selbst gelesen: „Do not print any copper trace under the seal (terminal) side“ (Nippon Chemi-Con, Precautions and Guidelines, E1001A 2026, S. 1 und 2)."
+    },
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Die isolierende Unterlage darf die Gasaustrittsrippen nicht verschließen",
+     "gilt": "ja",
+     "nachweis": "KYC Series S. 1: „Gas escape end seal“. Höhe 36,5 mm plus höchstens 1 mm bleibt unter den 42 mm aus REV_A_ASSUMPTIONS.md A13."
+    }
+   ],
+   "gilt_jetzt": "C312 und C313 stehen auf 42-V-Kupfer, das der Hersteller unter der Dichtungsseite ausdrücklich verbietet: Unter C312 liegen 25 mm² CHOP_DRAIN und 30 mm² MOTION_BUS_P, unter C313 6 und 30 mm² und ein Via von CHOPPER_N. Den Becher trennen davon nur der Schlauch, der nicht als Isolierung gilt, und der Lötstopplack. Austretender Elektrolyt ist leitfähig und brennbar; er kann den Motion-Bus kurzschließen oder die Bremswiderstände dauernd an den Bus legen (rund 430 W). Scheuert der Schlauch durch, kann der Becher beide Flächen verbinden und damit die Bremswiderstände überbrücken; der nächste Chopperimpuls schließt den Motion-Bus dann kurz.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Ohne Layoutänderung: beide Elkos auf eine isolierende, gelochte Scheibe von 0,5 bis 1 mm setzen, die die Rippen der Gummidichtung nicht verschließt, und mit halogenfreiem Kleber nur seitlich sichern [B18-04]; beides in die Montageanweisung aufnehmen. Wird das Layout geöffnet: CHOP_DRAIN unter und mindestens 1 mm neben beiden Bechern entfernen, das Via von CHOPPER_N unter C313 versetzen und MOTION_BUS_P auf den Anschluss von Pad 1 beschränken. Unter C246 die Bahn I2C_SCL herausnehmen.",
+   "offen": ""
+  },
+  {
+   "id": "B15-06",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Zählung: 34 Paare gegen Kleinspannung und D63.1 gegen CHOP_DRAIN, zusammen 35; fünf davon sind handgelötete Stifte",
+     "gilt": "ja",
+     "nachweis": "rechnungen/B15X_regelwirkung.txt, zwei neu gefüllte Kopien mit und ohne den Regelabschnitt."
+    },
+    {
+     "von": "Gegenprüfung B15 und B15X-02",
+     "worum": "0,5 mm genügen nur bis 20 % Fertigungsverringerung",
+     "gilt": "ja",
+     "nachweis": "0,40/0,8 = 0,50 mm, 0,40/0,7 = 0,57 mm; IPC-6012 erlaubt ohne Vorgabe 30 % (Klasse 2)."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "„26 Paare“ aus Pad und Bahn oder Via zwischen 0,4 und 0,5 mm",
+     "gilt": "teilweise",
+     "nachweis": "Eigene Zählung außerhalb der sieben ICs: 19 Paare mit mehr als 30 V Unterschied (rechnungen/EF_P1_rest.txt). Für die Abhilfe genügt „rund 20“."
+    },
+    {
+     "von": "Gegenprüfung ZU10 (zu W16-01)",
+     "worum": "Eine ausdrückliche Abstandsregel ersetzt in KiCad den Flächenabstand; das gilt auch für jede neue Regel",
+     "gilt": "ja",
+     "nachweis": "rechnungen/ZU10_regel_flaechen.txt: Mit einer 0,30-mm-Regel rückten 65 von 76 Bahnen und Vias näher an drei 42-V-Flächen heran, 52 davon auf 0,30 mm."
+    }
+   ],
+   "gilt_jetzt": "Die 42-V-Regel hat Abstände verkleinert statt vergrößert, anders als E8 schreibt: Seit dem Neufüllen liegen 35 Pads 0,40 statt 0,50 mm neben 42-V-Flächen, darunter Anschlüsse von V3V3, Eingänge des ESP32 und fünf von Hand gelötete Stifte (J7.1, J8.1, J15.2, C312.1, C313.1). Ursache ist, dass eine ausdrückliche Abstandsregel in KiCad den eigenen Abstand der Fläche ersetzt. Der Normwert von 0,40 mm ist im Nennmaß eingehalten, aber ohne Reserve. Eine unmittelbare Gefahr besteht nicht.",
+   "eintritt": "fertigung",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Für die Flächen der 42-V-Netze eine eigene Regel mit mindestens 0,50 mm anlegen, besser 0,57 mm, wenn 0,40 mm auch bei 30 % Fertigungsverringerung bleiben sollen, und neu füllen. Die rund 20 Pads außerhalb der ICs, neben denen eine Bahn oder ein Via mit 0,40 bis 0,50 mm Abstand liegt, einzeln prüfen oder benennen. Nach jeder Änderung einer Abstandsregel die Füllung vorher und nachher vergleichen. Den Satz in E8, die Regel schwäche keine bestehende Prüfung ab, berichtigen.",
+   "offen": ""
+  },
+  {
+   "id": "B15-07",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W16",
+     "worum": "„Vias unter Lack auch B4 (0,13 mm)“ gilt nur nach der abgelösten Ausgabe B; nach IPC-2221C sind 0,30 mm verlangt, blankes Kupfer 0,64 mm",
+     "gilt": "ja",
+     "nachweis": "Abdruck der Tabelle 6-1 der IPC-2221C (S. 58, Siemens, 2025-04-29) und KiCad-Quelltext nennen dieselben Werte. Eigene Messung: 16 Netzpaare unter Lack mit 0,202 bis 0,298 mm (rechnungen/EF_P1_abstand.txt); acht Messpunkte unter 0,64 mm: TP6, TP30, TP37, TP39 0,40, TP10 0,50, TP12 0,55, TP11 0,56, TP40 0,61 mm (EF_P1_korridor.txt)."
+    },
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Dass Bahnen und Vias unter Lack ausgenommen sind, ist bewusst entschieden (E13/F8)",
+     "gilt": "ja",
+     "nachweis": "AENDERUNGSLISTE_A3.md, Abschnitt 4.6. Neu sind die Spannungsklasse der Gate-Netze, die Messpunkte und die fehlenden Regeln für Rand und Innenlagen."
+    },
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Neben den drei Pads fehlen die Messpunkte in der Auswirkung",
+     "gilt": "ja",
+     "nachweis": "C29.1, R34.1 und R34.2 haben je 0,400 mm zu BATT_N bei rund 55 V; verlangt sind 0,50 mm."
+    }
+   ],
+   "gilt_jetzt": "Die 42-V-Regel hat Lücken, heute ohne unmittelbare Gefahr. Gate-, Bootstrap- und Ladepumpennetze liegen bei vollem Akku 51 bis 56,5 V über Masse; dafür verlangt die Norm an blanken Anschlüssen 0,50 mm, C29.1, R34.1 und R34.2 haben nur 0,40 mm zu BATT_N. Acht Messpunkte aus blankem Kupfer liegen mit 0,40 bis 0,61 mm unter den geltenden 0,64 mm. Bahnen und Vias unter Lack nimmt die Regel bewusst aus, 16 Stellen unterschreiten dort die 0,30 mm der geltenden Norm; für Rand und Innenlagen fehlt eine Regel ganz, sodass ein späterer Rückschritt unbemerkt bliebe.",
+   "eintritt": "fertigung",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung die Regel aufteilen: 42-V-Netze an offenen Pads 0,50 mm, Gate- und Bootstrapnetze 0,63 mm, Messpunkte 0,80 mm (diese Werte decken 20 % Fertigungsverringerung ab; für 30 % sind es 0,57, 0,71 und 0,91 mm), Bahnen und Vias unter Lack 0,30 mm mit benannten Ausnahmen an den Feinraster-ICs. Für Flächen eine eigene Regel mit 0,50 mm behalten [B15-06]. Dazu je eine Regel für den Rand (2 mm) und die Innenlagen (0,2 mm).",
+   "offen": ""
+  },
+  {
+   "id": "B15-08",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W16",
+     "worum": "„IPC-2221B ist eingehalten (B4 0,13 mm)“ gilt nur für die abgelöste Ausgabe",
+     "gilt": "ja",
+     "nachweis": "Eigene Messung: V3V3 auf F.Cu 0,212 mm neben MAIN_COMMON (71,00 | 58,49) und 0,282 mm neben MOTION_COMMON (182,27 | 84,82), verlangt sind 0,30 mm. Auf In2 0,200 mm neben MAIN_KELVIN_P und 0,214 mm neben MOTION_KELVIN_P; innen gelten weiter 0,10 mm (rechnungen/EF_P1_abstand.txt)."
+    },
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Die Schutzwiderstände gehören an den ESP32, nicht an die Fühler",
+     "gilt": "ja",
+     "nachweis": "Netzliste und Wege: Zwischen TH20 und U10.39 liegen rund 375 mm Leitung, zwischen TH21 und U10.38 rund 405 mm; alle Engstellen liegen dazwischen, C252 und C253 sitzen am Fühler (rechnungen/EF_P1_wege.txt)."
+    },
+    {
+     "von": "Gegenprüfung ZT5 (zu T08-02)",
+     "worum": "Widerspruch zu B11-09 über den Ort der Widerstände",
+     "gilt": "ja",
+     "nachweis": "Gelöst: 10 kΩ und dahinter 100 nF unmittelbar an U10.38 und U10.39 erfüllen beide Zwecke; so auch die Entscheidung zu [B11-09]."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "„Zehn Stellen unter 0,3 mm“ an TEMP_MAIN_ADC",
+     "gilt": "teilweise",
+     "nachweis": "Zehn ist die Zahl der Paare aus Bahnstück und Via. Es sind fünf Vias von MAIN_COMMON und eines von MAIN_DGATE unter 0,30 mm, kleinster Abstand 0,207 mm bei (75,5 | 65,0) (rechnungen/EF_P1_abstand2.txt)."
+    }
+   ],
+   "gilt_jetzt": "Die 3,3-V-Schiene läuft auf F.Cu 0,21 mm neben einem Via von MAIN_COMMON und 0,28 mm neben MOTION_COMMON, auf In2 0,20 mm neben MAIN_KELVIN_P, also neben ungeschaltetem Akku-Plus. TEMP_MAIN_ADC führt auf In1 an sechs 42-V-Vias mit weniger als 0,30 mm vorbei (kleinster Abstand 0,207 mm), und beide NTC-Leitungen gehen nach rund 40 cm ohne Serienwiderstand auf den ESP32. Innen ist die Norm eingehalten, auf F.Cu sind die geltenden 0,30 mm an V3V3 unterschritten. Ein einzelner Isolationsfehler legt 42 V auf die ganze 3,3-V-Logik oder den ESP32; Firmware, Watchdog, Motion-Freigabe und Not-Halt-Auswertung fallen dann gemeinsam aus.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung V3V3 und die NTC-Leitungen mit mindestens 0,5 mm an 42-V-Vias und 42-V-Bahnen vorbeiführen; das Viaraster von 2 mm lässt das zu. Unmittelbar an U10.39 und U10.38 je 10 kΩ in Reihe und dahinter 100 nF am Pin vorsehen, nicht am Fühler [B11-09]. Gegen einen Schluss auf V3V3 selbst helfen die Widerstände nicht, dort zählt nur der Abstand.",
+   "offen": ""
+  },
+  {
+   "id": "B15-10",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W16",
+     "worum": "Die Ablösung durch IPC-2221C ist belegt und die Werte sind bekannt",
+     "gilt": "ja",
+     "nachweis": "Seit Dezember 2023: Kupfer unter Lötstopplack 0,30 statt 0,13 mm, blankes Kupfer 0,64 statt 0,60 mm bei 31 bis 100 V; blanke Anschlüsse (0,40/0,50 mm) und Innenlagen (0,10 mm) unverändert, aber die Spalten heißen anders (rechnungen/W16_normwerte.csv, Zeile 2)."
+    },
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Mit unbeschalteten Pins 72 statt 68 Paare",
+     "gilt": "teilweise",
+     "nachweis": "Beide Zahlen stimmen, je nachdem, ob U1.3, U3.3, U3.4, U4.3 und U4.4 als 42-V-Pins zählen. Ohne unbeschaltete Pins sind es 27 Pads in 44 Paaren (rechnungen/B15X_vias.txt)."
+    },
+    {
+     "von": "Gegenprüfung B15",
+     "worum": "Das Protokoll nennt seine Zahl selbst eine Mindestzahl",
+     "gilt": "ja",
+     "nachweis": "A3_ARBEITSPROTOKOLL.md, Einordnung unter der Vergleichstabelle vom 2026-12-18: Der Lauf endete bei 499 Meldungen."
+    }
+   ],
+   "gilt_jetzt": "Die Grundlage für die Bewertung der Abstände ist unvollständig. requirements.yaml nennt weder Feuchte noch Betauung, Verschmutzungsgrad oder Höhe. Der Entwurf stützt sich auf IPC-2221B von 2012; seit Dezember 2023 gilt IPC-2221C. Das Arbeitsprotokoll nennt 8 Pads unter 0,4 mm zu fremden Netzen an 42 V, nachgezählt sind es 27 Pads in 44 Paaren an U1, U3, U4, U11 und U15, alle an benannten Ausnahmen.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Umgebungsbedingungen für Prototyp und Serie festlegen (Temperatur, Feuchte, Betauung, Verschmutzungsgrad) und danach entscheiden, ob der Verzicht auf Schutzlack trägt. Die Abstände gegen IPC-2221C bewerten und in Unterlagen, Regeldatei und Bestelltext immer die Ausgabe nennen [W16-01]. Die Zahl im Arbeitsprotokoll berichtigen.",
+   "offen": ""
+  },
+  {
+   "id": "W16-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "Der Entwurf hat die Abstände unter Lack nie nach einer Norm bewertet",
+     "gilt": "ja",
+     "nachweis": "ENTSCHEIDUNGEN.md E8 selbst gelesen: IPC-2221B wird nur für Bauteilanschlüsse angeführt (0,4 mm ohne, 0,13 mm mit Lack). Der Vergleich der Bahnen mit 0,13 mm stammt aus dieser Prüfung; der Titel ist zu ändern."
+    },
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "Die ersten Stellen für Kriechstrom sind nicht diese 16, sondern blanke IC-Anschlüsse",
+     "gilt": "ja",
+     "nachweis": "rechnungen/ZU10_blank_abstand.txt: 18 Paare beschalteter blanker Kontakte an U1, U3, U4 und U11 mit mehr als 30 V und 0,20 bis 0,275 mm Lücke."
+    },
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "45 und 61 statt 43 und 58 Stellen bei 20 und 30 % Verringerung",
+     "gilt": "teilweise",
+     "nachweis": "Die Zahl der Stellen hängt davon ab, wie nahe Orte zusammengefasst werden; eigene Zählung mit 1,5 mm Umkreis: 51 und 69. Eindeutig ist die Zahl der Netzpaare: 29 bis 30 und 36 bis 37 (rechnungen/EF_P1_zaehlen.txt). In der Endfassung nur die Netzpaare nennen."
+    },
+    {
+     "von": "Gegenprüfung ZU10",
+     "worum": "Die 0,30-mm-Regel nur für Bahnen und Vias, Flächen mit eigener Regel 0,5 mm",
+     "gilt": "ja",
+     "nachweis": "rechnungen/ZU10_regel_flaechen.txt: Mit der Regel auch für Flächen rückten nach dem Füllen 65 von 76 Bahnen und Vias näher heran."
+    }
+   ],
+   "gilt_jetzt": "IPC-2221C verlangt seit Dezember 2023 für Kupfer unter Lötstopplack bei 31 bis 100 V 0,30 mm; an 16 Stellen der Außenlagen sind es nur 0,20 bis 0,30 mm. Darunter sind V3V3 neben MAIN_COMMON (0,21 mm), Steuerleitungen der eFuses neben SYS_BUS_P (0,23 bis 0,26 mm), das Gate des Hauptschalters neben dem Überspannungsteiler (0,20 mm) und Akku-Plus neben Akku-Minus (0,27 mm). Die 42-V-Regel nimmt Bahnen und Vias bewusst aus, einen Normbezug dafür gibt es in den Unterlagen nicht. Im trockenen Betrieb ist das ohne Folge (42 V auf 0,2 mm); bei Betauung oder einem Fertigungsfehler fehlt die Reserve.",
+   "eintritt": "fertigung",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Für den Prototyp im trockenen Innenraum die 16 Stellen als bewusste Abweichung festhalten. Wird das Layout ohnehin geöffnet, die Bahnen um 0,001 bis 0,10 mm verschieben; an 15 der 16 Stellen ist Platz. Dazu eine Regel mit 0,30 mm nur für Bahnen und Vias anlegen (0,43 mm, wenn der Wert auch bei 30 % Fertigungsverringerung gelten soll), mit benannten Ausnahmen für die Anschlussbahnen der Feinraster-ICs, und für Flächen eine eigene Regel mit 0,5 mm behalten [B15-06]. In E8, Regeldatei und Bestelltext die Ausgabe der Norm nennen. Vor der Serie den Verzicht auf Schutzlack mit den neuen Werten neu entscheiden.",
+   "offen": ""
+  },
+  {
+   "id": "B15X-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung NEU2",
+     "worum": "Ein Kurzschluss durch einen Ätzfehler fiele schon beim Fertiger auf",
+     "gilt": "ja",
+     "nachweis": "PCBWay gibt an, jede Platine elektrisch gegen die Daten zu prüfen. Unbemerkt bliebe nur ein verkleinerter Abstand ohne Kurzschluss. Der Bestelltext verlangt den Test aber nicht."
+    },
+    {
+     "von": "Gegenprüfung NEU2",
+     "worum": "40 Lötflächen mit 41 Paaren; bei 30 % 73 statt 71 Paare",
+     "gilt": "ja",
+     "nachweis": "Eigene Zählung: 41 Paare an 40 Lötflächen mit 0,400 bis 0,405 mm; 57 Paare bei 20 %, 72 bei 30 % Verringerung, kleinster Rest 0,32 und 0,28 mm (rechnungen/EF_P1_zaehlen.txt). Für 30 % gilt „rund 70“."
+    },
+    {
+     "von": "W16",
+     "worum": "Die 30 % für Klasse 1 und 2 sind belegt; Sicherheit „sicher“",
+     "gilt": "ja",
+     "nachweis": "IPC-6012, Abschnitt 3.5.2, im Wortlaut bei San Francisco Circuits, dazu Gatema und PCBWorld (rechnungen/W16_normwerte.csv, Zeile 3). Tragend sind Geometrie und Textsuche im Bestelltext, beide mehrfach bestätigt."
+    },
+    {
+     "von": "W16",
+     "worum": "„Unter Lack auch bei 30 % über 0,13 mm“ gilt nur nach Ausgabe B",
+     "gilt": "ja",
+     "nachweis": "Nach IPC-2221C liegen schon im Nennmaß 16 Netzpaare unter 0,30 mm, bei 20 und 30 % Verringerung 29 bis 30 und 36 bis 37 [W16-01]."
+    }
+   ],
+   "gilt_jetzt": "Regel und Layout nutzen den Normwert von 0,40 mm für blanke 42-V-Anschlüsse ohne Zuschlag aus: 41 Paare an 40 Lötflächen haben genau 0,40 mm, acht davon sind von Hand zu lötende Stifte. Der Bestelltext nennt weder eine Abnahmeklasse noch einen Mindestabstand am fertigen Stück, weder die Lackdicke noch einen elektrischen Test. Ohne Vorgabe darf der Abstand nach IPC-6012 um 20 % (Klasse 3) oder 30 % (Klassen 1 und 2) kleiner ausfallen; dann liegen 57 oder rund 70 Paare unter 0,40 mm, im ungünstigsten Fall bei 0,28 mm. Eine Durchschlaggefahr bei 42 V entsteht daraus nicht.",
+   "eintritt": "fertigung",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "In die Fertigerangaben aufnehmen: Abnahmeklasse nach IPC-6012, mindestens 0,40 mm am fertigen Stück zwischen blanken 42-V-Anschlüssen und fremdem Kupfer, die Lackdicke auf den Kupferkanten und einen vollständigen elektrischen Test jeder Platine gegen die Netzliste [B17-17]. Soll 0,40 mm ohne Sondervorgabe gesichert sein, bei der nächsten Layoutänderung 0,50 mm (20 %) oder 0,57 mm (30 %) Nennabstand vorsehen [B15-06].",
+   "offen": ""
+  },
+  {
+   "id": "B15X-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung NEU1",
+     "worum": "Abstände und Folge bestätigt",
+     "gilt": "ja",
+     "nachweis": "Eigene Messung: 0,335 mm zwischen den Vias von AON_WAKE_EN und SYS_BUS_P auf allen vier Lagen bei (117,32 | 158,35); R250.1 gegen R417.2 0,73 mm, gegen R417.1 0,88 mm (rechnungen/EF_P1_abstand.txt)."
+    },
+    {
+     "von": "T02 (T02-02)",
+     "worum": "Der satte Schluss ist nicht der ungünstigste Fall",
+     "gilt": "ja",
+     "nachweis": "MAIN_EN liegt zum Abschalten nur mit 50 kΩ an Masse. Schon 2,3 MΩ von SYS_BUS_P (36 V, typische Schwelle 0,7 V) oder 5 MΩ (42 V, 0,41 V) halten EN über der Abschaltschwelle; Flussmittelreste zwischen R250.1 und R417.2 (0,73 mm) genügen dafür."
+    }
+   ],
+   "gilt_jetzt": "AON_WAKE_EN schaltet über R417 den Hauptschalter ein und ist zugleich Eingang der Motion-Gatter U50 und U54. Sein Via steht auf allen vier Lagen 0,335 mm neben einem Via von SYS_BUS_P, und das blanke Pad R250.1 an SYS_BUS_P liegt 0,73 mm neben MAIN_EN an R417. Bei einem Schluss im Betrieb stehen bis 21 V an MAIN_EN: Der Hauptschalter bleibt ein, Taster und Hauptlatch sind wirkungslos, und U25, U50 und U54 (höchstens 6,5 V) werden überlastet; schon ein leitfähiger Belag von wenigen Megaohm hält ihn ein. Ähnlich eng (0,25 und 0,28 mm) laufen MOTION_TEMP_FLT_N und MOTION_FLT_N neben Gate-Netzen mit rund 55 V.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Bei der nächsten Layoutänderung eines der beiden Vias um mindestens 0,5 mm versetzen oder R250 so legen, dass Pad 1 ohne Via an der 1,3 mm entfernten Fläche SYS_BUS_P hängt, und R417 abrücken. Für Freigabe-, Halte- und Stoppsignale eine eigene Abstandsregel anlegen, zum Beispiel 0,8 mm zu 42 V. Für A3: die Stelle zwischen R250 und R417 nach der Bestückung auf Flussmittelreste prüfen und reinigen [T02-02].",
+   "offen": ""
+  }
+ ]
+}

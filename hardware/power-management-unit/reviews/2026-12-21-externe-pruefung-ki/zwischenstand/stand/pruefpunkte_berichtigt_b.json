@@ -1,0 +1,1750 @@
+[
+ {
+  "id": "B05.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "U2 ist erst 0,6 bis 2,7 s nach dem Einschalten von SYS_BUS bereit (EN/UVLO 0,24-1,63 s und BST 0,34-1,05 s).",
+    "richtig": "U2 ist 0,41/0,85/1,74 s nach dem Einschalten des Systembusses bereit (36 V, 0 bis 60 °C), bei 30 V nach 0,50/0,93/1,98 s; mit Zuschlägen für nicht zugesicherte Werte sind es 0,35 bis 2,13 s.",
+    "grund": "Beide Zeiten waren addiert. Die Ladepumpe von U2 läuft aber schon ab V(ENF) am Pin EN/UVLO (höchstens 0,9 V), Bootstrap-Kondensatoren und UVLO-Filter laden deshalb zum Teil gleichzeitig.",
+    "fundstelle": "TI TPS4811-Q1 (SLUSEE5E) S. 8 und 17; rechnungen/U07_schwellen.csv B09, B21, B26, B27; rechnungen/W07_schwellen.csv B26, B27"
+   },
+   {
+    "ueberholt": "Gate-Netzwerk entspricht Bild 8-6 (R34 180 kΩ an PU, PD direkt, C400 47 nF + R400 1 kΩ nach BATT_N).",
+    "richtig": "Das Gate-Netzwerk entspricht Bild 8-6. TI rät von dieser Rampe über die Haupt-MOSFETs aber ab, sobald mehrere parallel liegen, weil sich der Ladestrom ungleich aufteilt. Maßgebend ist deshalb der gerechnete Fall, in dem ein einziger MOSFET alles trägt; er hält.",
+    "grund": "Der Hinweis des Herstellers fehlte. Er ändert das Ergebnis nicht, weil die Rechnung den ungünstigsten Fall schon enthält.",
+    "fundstelle": "TI TPS4811-Q1 (SLUSEE5E) S. 20, Bild 8-6 und Abschnitt 8.3.2.2, selbst nachgelesen"
+   },
+   {
+    "ueberholt": "mit Lift-Wandler (410 µF) und Antrieben (2981 µF, Angabe im Entwurfsskript) 4,33 mF 4,3 A und 3,8 J, höchstens 165 W.",
+    "richtig": "Mit angeschlossenen Antrieben sind 2,5/4,3/6,7 mF anzusetzen. Die Werte der Gelenkantriebe stammen aus dem Entwurf, ihre Herkunft ist nicht belegt. Mit 6,7 mF, schnellster Rampe und 5 A Last trägt ein einzelner MOSFET 15 A und 641 W Spitze, das sind 79 % der zulässigen Belastung bei 97 °C Lötfläche; über alle gerechneten Fälle mit 5 A Last sind es 40 bis 79 %.",
+    "grund": "Verbindliche Spanne der Buskapazität; der erste Nachweis rechnete nur mit 4,33, 5,2 und 10 mF.",
+    "fundstelle": "stand/randbedingungen.json C_MOTORBUS, C_RS02, C_RS00; rechnungen/W17_startrampe.txt"
+   },
+   {
+    "ueberholt": "Nicht bestanden ist das Einschalten auf einen vorhandenen Kurzschluss (Befund).",
+    "richtig": "Nicht bestanden ist die Freigabe auf einen bestehenden Kurzschluss: Je MOSFET sind es bei gleicher Aufteilung 97 bis 115 % und mit 0,25 V Schwellenunterschied 116 bis 129 % der bei 25 °C zulässigen Belastung, die Sperrschicht erreicht bei 65 °C Lötfläche 190 bis 245 °C. Sicher ist das Erreichen oder Überschreiten der Datenblattgrenze, das Durchlegieren nur wahrscheinlich. Auch ein Teilkurzschluss mit 0,2 Ω führt rechnerisch auf 202 bis 270 °C.",
+    "grund": "Zweiter, unabhängiger Rechenweg über Gate-Ladung und Energieerhaltung; die Teilkurzschlüsse kamen später hinzu.",
+    "fundstelle": "rechnungen/W06_kurzschluss_ladung.txt; zusatz/W06.json zu B05-01; T04-03"
+   }
+  ],
+  "eintraege": [
+   "B05-01",
+   "B06-01",
+   "F07-09",
+   "S06-04",
+   "T04-03",
+   "S06-02",
+   "U02-01",
+   "B01-05",
+   "T06-03",
+   "W21-03"
+  ],
+  "nachweis_neu": "Geprüft wurden alle 19 Anschlüsse des Gate-Treibers U2 gegen das Datenblatt und die Belastung von Q7 bis Q10 beim Laden des Motion-Busses, gerechnet und mit einer Schaltungssimulation nachgestellt. R34 und C400 ergeben eine Rampe von 671 bis 1279 V/s, der Bus erreicht 42 V also nach 33 bis 63 ms. Trägt ein einziger MOSFET den ganzen Ladestrom, nutzt er bei 4,3 mF Buskapazität 19 % (25 °C) oder 26 % (125 °C) der im Datenblatt zugelassenen Belastung; im ungünstigsten Fall mit 6,7 mF, 5 A Last und 97 °C warmer Lötfläche sind es 79 %. Das normale Einschalten ist damit in Ordnung, unter der Annahme, dass die Kapazitätswerte der Gelenkantriebe aus dem Entwurf stimmen. Bereit ist U2 erst 0,4 bis 2,0 s nach dem Einschalten des Systembusses. Nicht in Ordnung ist die Freigabe auf einen bestehenden Kurzschluss: Q7 und Q8 erreichen oder überschreiten dann ihre Datenblattgrenzen (97 bis 129 % bei 25 °C) und können durchlegieren."
+ },
+ {
+  "id": "B05.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Überstrom 60/80/101 A nach 327/457/763 ms, Abstand mindestens 132 ms, also zeitlich selektiv, solange der Motion-Strom über 64 A liegt.",
+    "richtig": "Der Hauptschalter spricht bei 61,4/81,2/102,3 A an (mit Zuschlägen 59,4 bis 104,7 A) und trennt nach 330/457/762 ms. Der Abstand zum Motion-Gate beträgt mindestens 136 ms, mit Zuschlägen für die Folienkondensatoren 99 ms. Er gilt nur, solange der Strom über beiden Schwellen bleibt: Zwischen 61,4 und 64,1 A kann der Hauptschalter allein ansprechen, rechnerisch in höchstens rund 1 % der Exemplare, und sein Zeitglied läuft weiter, bis der Strom unter 57,7/76,5/97,1 A fällt.",
+    "grund": "Der typische Schwellenwert ist 1,22 V statt der gerundeten 1,2 V aus Gleichung 3, der Kleinstwert lag dadurch zu tief. Die Genauigkeit am Pin ILIM sichert TI nicht zu. Die Rückfallschwelle von 1,02/1,15/1,25 V fehlte.",
+    "fundstelle": "TI LM74930-Q1 (SNOSDF6) S. 7 und 17; rechnungen/W25_b_kern.txt Abschnitt 1; rechnungen/U07_schwellen.csv A13, A14, A34; rechnungen/W07_staffelung.txt X32, X34, X40; U07-01"
+   },
+   {
+    "ueberholt": "in der Simulation Abschaltbefehl 9,5-11 µs nach einem Klemmenkurzschluss, Strom unter 10 % nach weiteren 0,4 µs.",
+    "richtig": "Das Motion-Gate öffnet 5 bis 23 µs nach einem Kurzschluss an J3 oder J4 und 16 bis 41 µs nach einem am Ende des Armkabels.",
+    "grund": "Gerechnet mit den verbindlichen Werten für Akku, Leitungen und Fehlerstelle statt mit einer einzigen Quelle. Die Laufzeit von U2 (4 µs typisch, 5 µs höchstens) belegt TI mit Tabelle und Kennlinie, aber mit keinem Oszillogramm: Das Kurzschlussbild im Datenblatt stammt vom schnelleren TPS48111. Einen Kleinstwert nennt TI nicht.",
+    "fundstelle": "rechnungen/W23_motionkurz3.txt; rechnungen/W23_entwarnungen.csv S01.u07; TI SLUSEE5E S. 10 und 12; W03-01 mit Gegenprüfung (gegenpruefung/ZV1.json)"
+   },
+   {
+    "ueberholt": "Kurzschluss Hauptschalter 102/120/134 A: Bereiche überlappen, bei satten Kurzschlüssen lösen beide aus.",
+    "richtig": "Die Kurzschlussbereiche überlappen (Motion-Gate 86 bis 114 A, Hauptschalter 103 bis 134 A). Bei einem satten Kurzschluss an J3 oder J4 löst der Hauptschalter in 2 % der gerechneten Fälle mit aus, wenn seine 3,5 µs als Entprellung wirken, und in 31 %, wenn sie eine Laufzeit sind. Am Ende des Armkabels sind es mit angeschlossenem PC-Wandler unter 0,5 %, ohne ihn 1 bis 7 %. Typisch öffnet U2 1 bis 6 µs vor U1, in der ungünstigsten Paarung U1 bis 3 µs früher.",
+    "grund": "Der Eingangskondensator des PC-Wandlers liefert einen Teil des Kurzschlussstroms und entlastet so den Messwiderstand des Hauptschalters.",
+    "fundstelle": "zusatz/W02.json zu B06-04; zusatz/W23.json zu B05-05; rechnungen/W02_studie_mitausloesen.txt"
+   },
+   {
+    "ueberholt": "mit RSH2 1 % und 100 ppm/K 57,3/61,2/64,2 A.",
+    "richtig": "57,4/61,2/64,1 A, mit Zuschlägen 57,1 bis 64,5 A.",
+    "grund": "Gemeinsame Schwellentabelle; die Abweichung ist unbedeutend.",
+    "fundstelle": "TI SLUSEE5E S. 9; rechnungen/U07_schwellen.csv B01; rechnungen/W07_schwellen.csv B01"
+   }
+  ],
+  "eintraege": [
+   "B05-02",
+   "B05-05",
+   "B05-07",
+   "F02-03",
+   "W03-01",
+   "B06-04",
+   "U07-01",
+   "B04-05",
+   "B01-04",
+   "B06-08",
+   "L03-01",
+   "B06X-01",
+   "B20-07",
+   "F01-03"
+  ],
+  "nachweis_neu": "Geprüft wurden Schwellen und Zeiten beider Abschaltstufen von U2 und der Zeitabstand zum Hauptschalter, gerechnet aus Netzliste und Datenblattgrenzen für 0 bis 60 °C. Das Motion-Gate trennt bei 57,4 bis 64,1 A nach 112 bis 194 ms und bei 86 bis 114 A nach 3 bis 8 µs; das entspricht den verlangten 60 und 100 A, nur die kürzeste Zeit liegt etwas unter den angegebenen 0,12 s. Der Hauptschalter trennt bei 61,4 bis 102,3 A (mit Zuschlägen 59 bis 105 A) frühestens 136 ms später, wenn der Strom über beiden Schwellen bleibt; diese Stromgrenzen sind nicht zugesichert, weil der Hersteller den Messfehler nur für einen anderen Anschluss angibt. Nicht in allen Toleranzfällen ist die Reihenfolge gesichert: Zwischen 61,4 und 64,1 A kann der Hauptschalter in höchstens rund 1 % der Exemplare allein ansprechen, und bei einem satten Kurzschluss an J3 oder J4 löst er in 2 bis 31 % der gerechneten Fälle mit aus. Die Fehlermeldung von U2 steht typisch nur 0,26 ms an, die Firmware fragt sie alle 10 ms ab und verpasst sie meist. Außerdem setzen 53 bis 58 einzelne Bauteil- oder Lötfehler eine Schutzstufe oder die Strommeldung von U2 unbemerkt außer Kraft."
+ },
+ {
+  "id": "B05.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Kurzschluss im Betrieb an J3/J4 (15-40 nH): 194-211 A beim Abschalten, VDS(Q7) höchstens 54 V, ungünstig 68 V, also kein Avalanche-Betrieb (100 V); V(SYS) höchstens 53,6 V.",
+    "richtig": "Beim Kurzschluss an J3 oder J4 schaltet Q7 im Median 283 A ab. Seine Drain-Source-Spannung erreicht in 21 % der gerechneten Fälle den Durchbruch bei 100 V. Die Energie dabei bleibt mit höchstens 2,5 mJ je MOSFET weit unter den zulässigen 1130 mJ, nur bei sehr niederohmigem Akku oder in der schnellsten Bauteilecke übersteigt der Durchbruchstrom die zulässigen 99 A. Der Systembus springt im Median auf 62 V (5 bis 95 % der Fälle: 56 bis 68 V), die Eingänge der eFuses U3 und U4 am Ende ihrer langen Zuleitung liegen im Median bei 71 V und in rund 80 % der Fälle über dem Dauergrenzwert von 67 V.",
+    "grund": "Es fehlten der Eingangskondensator des PC-Wandlers und die wirkliche Schleifeninduktivität von 46 bis 57 nH zwischen J3 und C312/C313 (angesetzt waren 5 nH). D2 hängt mit der Masse nur an einer 33 mm langen und 0,2 mm breiten Bahn (82 mΩ) und klemmt deshalb schlechter. Die eFuses trennen nach einem Messbild des Schwestertyps TPS26633 in rund 40 ns; eine Zwischenrechnung mit langsamerer Abschaltung (0,2 µs) ergab an ihren Eingängen nur 33 %.",
+    "fundstelle": "zusatz/W02.json zu B05-06; zusatz/U02.json; Nexperia PSMN1R4-100ASE S. 3; rechnungen/W07_dioden2.txt; U01-01 mit Gegenprüfung (gegenpruefung/ZV1.json); rechnungen/ZV1_abhilfen_kurz.txt; TI SLVUBQ5A S. 10; L01-01"
+   },
+   {
+    "ueberholt": "V(MOTION_COMMON) fällt auf -14 bis -18,5 V, im Grenzfall auf -33 V (Befund).",
+    "richtig": "Der Anschluss SRC von U2 (Netz MOTION_COMMON) fällt beim Kurzschluss an J3 oder J4 im Median auf −46 bis −50 V und in 78 bis 88 % der Fälle unter die Grenze von −30 V (zwei unabhängige Rechnungen). Am Ende eines Armkabels sind es im Median −23 bis −30 V und 32 bis 50 % der Fälle.",
+    "grund": "Gleiche Ursachen wie oben. Der Abschaltpfad des Modells ist an Messbildern des Herstellers geeicht.",
+    "fundstelle": "rechnungen/W03_eichung.csv; zusatz/W03.json zu B16-01 und B05-06; rechnungen/ZV1_abhilfen_kurz.txt, ZV1_u2_verzug.txt; TI SLUSEE5E S. 7"
+   },
+   {
+    "ueberholt": "VGS am Treiber höchstens 14,8-15,1 V, im Grenzfall 15,7 V (D415 am oberen Rand und heiß); Grenzen 16 V (PD gegen SRC) und ±20 V (MOSFET) eingehalten.",
+    "richtig": "Mit typischen Teilen sind es 13 bis 15 V. Im ungünstigsten Fall liegt der Anschluss PD von U2 bei einem Kurzschluss unmittelbar an J3 oder J4 um 16,3 V über SRC (0,5 µs lang), oder um 16,7 V (bis 4 µs lang), falls U2 den Kurzschluss erst entprellt; zulässig sind 16 V. Hinter einem Armkabel bleiben es höchstens 15,5 V. PU und BST sind nicht betroffen. Die Grenze von ±20 V der MOSFETs hält.",
+    "grund": "C400 schiebt beim Einbruch des Motion-Busses rund 40 mA in das Gate-Netz; das hatte die erste Simulation nicht in der ungünstigsten Ecke gerechnet. Dafür müssen D415 an der oberen Toleranzgrenze und warm und die Gate-Kapazität am kleinsten sein. PU hängt über R34 (180 kΩ) am Gate-Netz, BST halten C9 und C29.",
+    "fundstelle": "U02-02 mit Gegenprüfung (gegenpruefung/ZV2.json); rechnungen/ZV2_klemme2.txt, ZV2_klemme3.txt; TI SLUSEE5E S. 7; Netzliste U2.12 bis U2.15"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Der festgehaltene Rückfallweg zur Klemmdiode D415 (nicht bestücken, R400 mit 0 Ω) ist falsch. Er treibt die Gates von Q7 bis Q10 bei einem Kurzschluss an der Klemme auf 21 bis 33 V; zulässig sind 20 V.",
+    "grund": "C400 hält das Gate gegen Masse fest, während die Source fällt. Ohne R400 und ohne D415 begrenzt nichts die Spannung dazwischen.",
+    "fundstelle": "N52-02; ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 zu D415; Nexperia PSMN1R4-100ASE S. 3; rechnungen/ZV2_rueckfall2.txt"
+   },
+   {
+    "ueberholt": "Abschalten über INP unter 50/80 A: Strom unter 10 % nach 0,4 µs, V(SYS) 50,7/51,1 V (D2 klemmt), VDS(Q7) höchstens 31 V, der Motion-Bus bleibt durch C312/C313 positiv.",
+    "richtig": "Diese Werte halten im typischen Fall; mit der dünnen Masseleitung von D2 sind es am Systembus 51 bis 53 V, höchstens 56 V. Zu ergänzen ist: Bei Stopps ab typisch 23 A, ungünstig ab 15 A, liegt CS+ gegen CS− kurz außerhalb der zulässigen ±0,3 V (typisch −0,6 V bei 50 A), und der Akkueingang vor dem Hauptschalter kann bei Stopps ab rund 25 bis 30 A für 0,4 bis 0,5 µs unter −1 V fallen, nach einem Kurzschluss an J3 oder J4 in rund 18 % der Fälle.",
+    "grund": "Die Messleitungen von U2 und der Rückweg zum Akku waren nicht mitgerechnet.",
+    "fundstelle": "rechnungen/ZV1_stopp.txt; U02-03 mit Gegenprüfung (gegenpruefung/ZV2.json); rechnungen/ZV2_cs.txt; T04-01 mit den Einwänden der späteren Rechnungen; U01-02 mit Gegenprüfung (gegenpruefung/ZV1.json)"
+   },
+   {
+    "ueberholt": "Die Versorgung von U2 hält beim Zusammenbruch von SYS_BUS 21/28/32 µs gegen 10-12 µs Bedarf (C8 hat bei 42 V nur 67 nF).",
+    "richtig": "Die Versorgung von U2 hält mindestens 15,8 µs, U2 trennt spätestens nach 10,1 µs.",
+    "grund": "Gerechnet mit Zuschlägen für nicht zugesicherte Werte; die Folgerung bleibt.",
+    "fundstelle": "rechnungen/W07_u2_einbruch.txt (X71)"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Die Flanke an CS− überschreitet beim Kurzschluss an J3 oder J4 die Grenze von 60 V/µs in 88 % der Fälle, gemessen über 33 ns, und in 49 %, gemessen über 100 ns. Im 20-ns-Fenster wird sie schon bei gewöhnlichen Stopps ab rund 20 bis 35 A erreicht.",
+    "grund": "TI nennt den Grenzwert seit April 2026, aber kein Zeitfenster; ob ein Verstoß vorliegt, hängt deshalb am Fenster.",
+    "fundstelle": "TI SLUSEE5E S. 7; zusatz/W03.json und zusatz/U02.json zu B16-06; rechnungen/U02_flanke.txt; B05X-04, B03X-01"
+   }
+  ],
+  "eintraege": [
+   "B05-06",
+   "B05X-04",
+   "N52-02",
+   "U02-02",
+   "U02-03",
+   "B16-01",
+   "B16-06",
+   "N52-01",
+   "B03X-01",
+   "U02-01",
+   "U02-04",
+   "L01-01",
+   "U01-01",
+   "U01-02",
+   "T04-01",
+   "T04-02",
+   "S06-01",
+   "B16X-03",
+   "B16-10",
+   "B03A-02"
+  ],
+  "nachweis_neu": "Geprüft wurden Spannungen und Flanken beim Öffnen des Motion-Gates unter Last und bei einem Kurzschluss an den Armklemmen, mit Schaltungssimulation und einem an Messbildern des Herstellers geeichten Zeitschrittmodell; Akku, Leitungen und Wandlereingänge sind angenommene Spannen. Beim normalen Stopp aus 50 oder 80 A bleiben Q7 mit höchstens 31 V, der Systembus mit 51 bis 53 V und der Motion-Bus unkritisch. Beim Kurzschluss an J3 oder J4 fällt der Anschluss SRC von U2 dagegen im Median auf −46 bis −50 V und in 78 bis 88 % der gerechneten Fälle unter die Grenze von −30 V. Q7 erreicht dabei in 21 % der Fälle den Durchbruch bei 100 V, die Energie von höchstens 2,5 mJ hält er aus (zulässig 1130 mJ). Die Klemmdiode D415 lässt im ungünstigsten Fall 16,3 bis 16,7 V statt höchstens 16 V zwischen Gate-Ausgang und SRC zu; der für sie festgehaltene Rückfallweg (D415 weglassen, R400 mit 0 Ω) würde die Gates sogar auf 21 bis 33 V statt höchstens 20 V treiben. Schon bei Stopps ab 15 bis 25 A überschreiten außerdem die Messanschlüsse CS+ und CS− kurz ihre Grenze von ±0,3 V, ab 20 bis 35 A erreicht die Flanke an CS− die Grenze von 60 V/µs, und ab rund 25 bis 30 A kann der Akkueingang vor dem Hauptschalter kurz unter seine Grenze von −1 V fallen."
+ },
+ {
+  "id": "B05.4",
+  "stand": "berichtigt",
+  "ergebnis": "bestanden",
+  "aenderungen": [
+   {
+    "ueberholt": "darüber klemmt D60 bei 47,8-52,8 V.",
+    "richtig": "darüber begrenzt D60: Der Durchbruch liegt bei 47,8 bis 52,8 V (1 mA, 25 °C), beim Bremsfall mit 8,6 A stehen typisch 58 V und ungünstig 61,5 V an, bei erwärmter Diode bis 66 V. Diesen Strom hält D60 nur 1,5 bis 23 ms aus.",
+    "grund": "47,8 bis 52,8 V sind die Durchbruchspannung bei 1 mA und nicht die Klemmspannung.",
+    "fundstelle": "Datenblatt SMCJ43A (Vishay 88394 S. 2); rechnungen/W16_tvs_vergleich.txt; rechnungen/W07_u1_d60.txt (X70); gegenpruefung/B05.json, Stichprobe B05.4"
+   },
+   {
+    "ueberholt": "VDS an Q9/Q10 höchstens 53 V bei stromlosem Systembus, Grenze 100 V.",
+    "richtig": "An Q9 und Q10 stehen bei ausgefallenem Chopper bis rund 66 bis 69 V, weiter unter der Grenze von 100 V.",
+    "grund": "Folgt aus der Klemmspannung von D60.",
+    "fundstelle": "Datenblatt SMCJ43A (69,4 V bei 21,6 A); gegenpruefung/B05.json, Stichprobe B05.4"
+   },
+   {
+    "ueberholt": "höchstens rund 1,4 V, unter VGS(th) min 2,0 V; R17-R20 entladen mit 0,3 s.",
+    "richtig": "höchstens rund 1,4 V gegen mindestens 2,0 V Schwellenspannung. Zugesichert ist dieser Abstand nur bei 25 °C; bei 97 °C bleiben mit dem typischen Temperaturgang rund 0,1 V.",
+    "grund": "Die Schwellenspannung sinkt mit der Temperatur, der Hersteller nennt dafür nur eine typische Kurve.",
+    "fundstelle": "Nexperia PSMN1R4-100ASE S. 6; rechnungen/W07_pruefpunkte.md, B05.4"
+   },
+   {
+    "ueberholt": "Bei eingeschaltetem Gate folgt SYS_BUS dem Motion-Bus; der Hauptschalter sperrt in den Akku.",
+    "richtig": "Bei eingeschaltetem Gate folgt der Systembus dem Motion-Bus. Nach hohem Strom sperrt der Hauptschalter erst ab typisch 27 bis 35 A Rückstrom schnell (Grenzen 10 und 79 A); bei kleineren Strömen, auch bei 8,6 A, vergehen typisch 56 ms (18 bis 240 ms). Nach kleinem Strom sperrt er schon nach rund 20 µs, weil seine Transistoren dann nur teilweise aufgesteuert sind.",
+    "grund": "Die Schwelle des schnellen Vergleichers liegt über dem größten vorgesehenen Bremsstrom.",
+    "fundstelle": "TI LM74930-Q1 (SNOSDF6) S. 8; rechnungen/U07_schwellen.csv A18, A21; B04-07; gegenpruefung/ZV1.json, Urteile zu U01-02 und N31-05; rechnungen/ZV1_rueck.txt"
+   }
+  ],
+  "eintraege": [
+   "B16-09",
+   "B06-03",
+   "B10-01",
+   "B10X-02",
+   "B04-07",
+   "B02X-02",
+   "B04X-02",
+   "F02-03"
+  ],
+  "nachweis_neu": "Geprüft wurde an Netzliste und Platinendaten, wohin Bremsenergie bei gesperrtem Motion-Gate fließt. Q9 und Q10 liegen mit dem Drain am Motion-Bus, ihre Dioden sperren also zum Systembus; die Energie bleibt in C312, C313 und den Antrieben und geht ab 43 V in den Bremschopper. Fällt der Chopper aus, begrenzt nur noch D60 den Bus, bei 8,6 A auf typisch 58 V und ungünstig bis 66 V und höchstens 23 ms lang; Q9 und Q10 vertragen 100 V. Von Hand bewegte oder fallende Arme erreichen rechnerisch höchstens 26 V, 43 V entstehen erst bei 320 bis 409 1/min am Gelenk. Ohne Versorgung von U2 bleibt das Gate zu: Eingekoppelt werden höchstens 1,4 V, die Schwelle beträgt bei 25 °C mindestens 2,0 V und bei 97 °C nach typischer Kurve rund 0,1 V mehr als die Einkopplung. Die Sperrwirkung und der Energieweg sind damit bestätigt; Ausfälle des Choppers und die Spannungsfestigkeit der Fahrantriebe von nur 50 V sind als eigene Befunde zum Bremschopper und zu D60 behandelt."
+ },
+ {
+  "id": "B05.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Wärmekopplung mit dem Modell des Entwurfs (eingebaut, 40 °C) nachgerechnet: Q11 erwärmt sich nur um 4,3-6,5 K je Watt in einem FET, der FET selbst um 16 K. Schwelle 140/150/160 °C. Folge siehe Befund.",
+    "richtig": "Im Dauerbetrieb mit 64,2 A, also knapp unter der größten Überstromschwelle, erreichen Q7 148 bis 172 °C und Q11 123 bis 137 °C (vier Wärmemodelle, 40 °C Luft, 5 W/(m²·K)). U2 schaltet erst bei 140 bis 160 °C an Q11 ab. Die Leiterplatte überschreitet ihre Glasübergangstemperatur von 130 °C vorher, wenn der Wärmeübergang höchstens 6,1 (40 °C Luft), 7,4 (50 °C) oder 9,3 W/(m²·K) (60 °C) beträgt.",
+    "grund": "Drei unabhängige Modelle ergänzen das Modell des Entwurfs. Der Befund hängt vom Einbau ab, diese Bedingung fehlte.",
+    "fundstelle": "zusatz/W06.json zu B05-03; rechnungen/W06_unabhaengigkeit.csv; B14-03"
+   }
+  ],
+  "eintraege": [
+   "B05-03",
+   "B14-03",
+   "B14-02",
+   "F02-03"
+  ],
+  "nachweis_neu": "Geprüft wurden Beschaltung und Lage des Temperaturfühlers Q11 an U2 und die Frage, ob er die MOSFETs rechtzeitig schützt, mit vier Wärmemodellen der Platine. Die Beschaltung entspricht dem Datenblatt, und der Masseversatz von 3,8 mV bei 50 A stört nicht, weil U2 Differenzen misst. Q11 liegt 12 mm neben Q10, aber 46 mm von Q7 entfernt und bleibt deshalb 25 bis 35 K kühler als Q7. U2 trennt erst bei 140 bis 160 °C an Q11; Q7 liegt dann schon nahe an oder über seiner Grenze von 175 °C. Die Leiterplatte überschreitet ihre Grenze von 130 °C vor dem Auslösen, wenn der Einbau eng ist (Wärmeübergang unter rund 6 W/(m²·K) bei 40 °C Luft) oder die Luft wärmer als 50 °C wird. Die Übertemperaturstufe wirkt also je nach Einbau zu spät; zwischen 50 und 64 A schützt nur die Firmware die Platine vor Überhitzung."
+ },
+ {
+  "id": "B05.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Die Stichprobe der Gegenprüfung hielt nicht: Die Genauigkeit war nur bis zum Ausgang von U2 gerechnet, der Wandler des ESP32 fehlte. Dazu gehört ein Befund mittlerer Schwere.",
+    "fundstelle": "gegenpruefung/B05.json, Stichprobe B05.6; B05X-01"
+   },
+   {
+    "ueberholt": "Genauigkeit mit Offset ±0,2 mV, Verstärkung ±1,27 %, RSH2 ±1 % und 100 ppm/K: bei 13 A 12,2-13,9 A, bei 45 A 43,1-46,9 A, bei 60 A 57,6-62,5 A.",
+    "richtig": "Diese Grenzen gelten nur bis zum Ausgang von U2. Die Firmware misst mit dem Wandler des ESP32, dessen Gesamtfehler bei der eingestellten Dämpfung ±50 mV beträgt, das sind ±4,8 A. Zusammen sind es bei 12 A ±5,5 A (25 °C), ±6,5 A (0 bis 60 °C) und mit Zuschlägen ±8,1 A, mit abgeglichenem Nullpunkt ±3,3 A (mit Zuschlägen ±5,8 A).",
+    "grund": "Der Fehler des Wandlers im ESP32 fehlte in der Kette.",
+    "fundstelle": "ESP32-S3 Datenblatt v2.2 S. 66; rechnungen/U07_schwellen.csv H09, H12, I15, I16; rechnungen/W07_schwellen.csv H09; gegenpruefung/B05.json, Stichprobe B05.6"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Die Ruhestromprüfung mit der Einstellung 12 A löst ohne Abgleich bei wahren 5,7 bis 18,7 A aus, mit abgeglichenem Nullpunkt bei 8,8 bis 15,4 A.",
+    "grund": "Folge des Messfehlers für die einzige Prüfung, die sich auf diesen Messwert stützt.",
+    "fundstelle": "rechnungen/U07_schwellen.csv I15, I16; B05X-01"
+   }
+  ],
+  "eintraege": [
+   "B05X-01",
+   "B11-03",
+   "B20-03",
+   "B11-12",
+   "F02-03",
+   "B05-04"
+  ],
+  "nachweis_neu": "Geprüft wurden Skalierung, Bereich, Filter und Genauigkeit der Strommessung über den Ausgang IMON von U2, gerechnet aus Netzliste und Datenblättern. Skalierung und Bereich stimmen: 11,25 mV/A ohne und 10,465 mV/A mit R258, linear bis 164 A, Filterzeit 0,77 ms bei 10 ms Abtastung. Am Ausgang von U2 ist der Strom bei 45 A auf rund ±4 % genau, zugesichert allerdings nur bei 48 V und bis 60 A. In der Firmware kommt der Fehler des ESP32-Wandlers von ±50 mV dazu, das sind allein ±4,8 A. Bei 12 A misst die Kette deshalb ohne Abgleich nur auf ±5,5 A (25 °C) bis ±6,5 A (0 bis 60 °C) genau, mit abgeglichenem Nullpunkt auf ±3,3 A. Die Ruhestromprüfung bei 12 A, die schleichende Leitungsfehler finden soll, spricht damit irgendwo zwischen 5,7 und 18,7 A an."
+ },
+ {
+  "id": "B05.7",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Die Entladezeit genügt der Prüfzeit weiterhin. Die Folgen, nach denen der Prüfpunkt fragt, sind aber nicht beherrscht: Die Schalterprüfung übersieht Teilschlüsse, die Antriebe laufen nach dem Stopp weiter, und die genannte Wartezeit von 1 min reicht nicht immer.",
+    "fundstelle": "S02-04, T07-01, F02-02, N22-01"
+   },
+   {
+    "ueberholt": "Restspannung 12 V nach höchstens 34 s, 5 V nach 48 s, 1 V nach 73 s; Energie 0,8 J (Platine) bis 3,8 J.",
+    "richtig": "Diese Zeiten gelten nur, solange die Chopper-Steuerung arbeitet und bis zu 8 mA zieht. Mit 3 mA sind es bis 5 V 58 s (4,3 mF) bis 89 s (6,7 mF). Fällt die Steuerung aus, entladen nur 16,3 kΩ den Bus, und 5 V stehen erst nach 150 s (4,3 mF) bis 231 s (6,7 mF) an; gespeichert sind 3,8 bis 5,9 J.",
+    "grund": "Der Ausfall der Chopper-Steuerung war nicht betrachtet. S02-04 nennt bis 290 s, zählt die Kapazität der Arme dabei aber doppelt; mit der verbindlichen Spanne sind es höchstens 231 s.",
+    "fundstelle": "rechnungen/W25_b_kern.txt Abschnitt 6; stand/randbedingungen.json C_MOTORBUS; S02-04; REV_A_ASSUMPTIONS.md A08"
+   },
+   {
+    "ueberholt": "42 V Gleichspannung ist berührungssicher, ein Kurzschluss beim Arbeiten gibt aber einen Funken; vor Arbeiten rund 1 min warten und an TP10 messen.",
+    "richtig": "Ein Werkzeugschluss am geladenen Motion-Bus führt rechnerisch auf 1,9 bis 2,1 kA. Vor Arbeiten den Akku trennen, 5 min warten und an TP10 messen; die Akkuseite bleibt auch nach dem Ausschalten unter Spannung.",
+    "grund": "Eine Minute genügt bei ausgefallener Chopper-Steuerung nicht.",
+    "fundstelle": "S02-04; rechnungen/S02_restladung.txt"
+   },
+   {
+    "ueberholt": "mit allen angenommenen Kapazitäten (4,33 mF, +20 %) höchstens 2,9 s; die Prüfzeit beträgt 5 s.",
+    "richtig": "mit 4,3 mF höchstens 2,9 s und mit 6,7 mF höchstens 3,7 s, wenn die Antriebe keinen Strom ziehen; die Prüfzeit beträgt 5 s. Mit den Ruheströmen der Antriebe sind es typisch 49 bis 86 ms. Ohne Abgleich der Spannungsmessung können 5,6 V Abfall nötig sein, dann reichen die 5 s nur, weil die Antriebe selbst Strom ziehen.",
+    "grund": "Größere verbindliche Buskapazität und Messfehler des ESP32-Wandlers.",
+    "fundstelle": "rechnungen/W07_pruefpunkte.md, B05.7; rechnungen/W04_buszeiten.txt; rechnungen/W25_b_kern.txt Abschnitt 6"
+   },
+   {
+    "ueberholt": "Die Unterscheidung vom defekten Schalter (Abfall nur 0,5-1 V) gelingt also ohne R415.",
+    "richtig": "Das gelingt nur bei einem satt durchlegierten Schalter. Ein Restwiderstand ab 0,22 Ω bei 10 A und jeder Schluss zwischen Gate und Drain ab rund 0,3 A Last senken den Bus um mehr als 3 V und gelten der Firmware als „offen“.",
+    "grund": "Das Kriterium wertet einen einzigen Messwert 3 V unter der Akkuspannung.",
+    "fundstelle": "firmware motion.c Z. 77 bis 84; F02-02, N22-01, N34-01, T05-01"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Nach dem Öffnen des Motion-Gates laufen die Antriebe aus der Buskapazität weiter: haltende Arme 19 bis 52 ms, bei zügiger Bewegung 12 bis 31 ms, in Ruhe 0,19 bis 3,0 s bis 12 V.",
+    "grund": "Folge der Restladung für den Nachlauf, in keiner Unterlage genannt.",
+    "fundstelle": "rechnungen/W04_nachlauf_senken.txt, W04_buszeiten.txt; T07-01"
+   }
+  ],
+  "eintraege": [
+   "S02-04",
+   "T07-01",
+   "F02-02",
+   "N22-01",
+   "T05-01",
+   "N34-01",
+   "B11-04",
+   "B08-04"
+  ],
+  "nachweis_neu": "Gerechnet wurde, wie schnell sich der Motion-Bus nach dem Öffnen des Motion-Gates entlädt und ob die Firmware daran einen defekten Schalter erkennt; die Kapazität der Antriebe ist eine Angabe des Entwurfs. Der verlangte Abfall um 3 V dauert ohne Strom der Antriebe höchstens 2,9 s (4,3 mF) bis 3,7 s (6,7 mF), die Prüfzeit von 5 s reicht nach dem Abgleich der Spannungsmessung also auch ohne den Widerstand R415. Die Prüfung erkennt aber nur einen satt durchlegierten Schalter: Teilschlüsse ab 0,22 Ω bei 10 A und Schlüsse zwischen Gate und Drain gelten ihr als offen. Auf 5 V sinkt der Bus mit arbeitender Chopper-Steuerung in 1 bis 1,5 min, bei ausgefallener Steuerung erst in 2,5 bis 4 min. Vor Arbeiten an den Antrieben sind deshalb 5 min Wartezeit und eine Messung an TP10 nötig. Bis der Bus unter 12 V fällt, laufen die Antriebe weiter, bei haltenden Armen 19 bis 52 ms, in Ruhe bis zu 3 s."
+ },
+ {
+  "id": "B05.8",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Unterbrochener Einzel-FET: der verbleibende erreicht bei 45 A 137-168 °C.",
+    "richtig": "Ist ein MOSFET unterbrochen, erreicht der verbleibende bei 45 A je nach Wärmemodell 118 bis 168 °C (eingebaut, 40 °C Luft, 5 W/(m²·K)).",
+    "grund": "Die Zahl beruhte allein auf dem Wärmemodell des Entwurfs; ein unabhängiges Modell ergibt 118 bis 125 °C.",
+    "fundstelle": "rechnungen/B05_temperatur.py; Gegenprüfung zu B14-02 (rechnungen/B14X_fet_offen.py)"
+   },
+   {
+    "ueberholt": "Gate-Source-Schluss eines FET schaltet alle ab (sicher).",
+    "richtig": "Ein satter Schluss zwischen Gate und Source schaltet alle vier MOSFETs ab. Ein Teilschluss von rund 62 bis 190 kΩ senkt die Gate-Spannung dagegen nur, die MOSFETs laufen dann unbemerkt im Linearbetrieb. Gegen Masse genügen dafür 1,3 bis 1,6 MΩ.",
+    "grund": "Die Ansteuerung über 180 kΩ ist sehr hochohmig.",
+    "fundstelle": "B05X-05; rechnungen/B05X_gate_leck.txt"
+   },
+   {
+    "ueberholt": "es wirkt nur noch der Hauptschalter.",
+    "richtig": "es wirkt nur noch der Hauptschalter, und der öffnet erst 7 bis 95 s nach dem Not-Halt. Nach einem Neustart prüft die Firmware einen schon leitenden Schalter gar nicht.",
+    "grund": "Prüfzeit 5 s und Frist 2 s; bestätigt Linux das Abschalten der Antriebe, dauert es länger.",
+    "fundstelle": "rechnungen/B08_fw_szenarien.txt, Szenario 5 und 6; B08-04, B08X-01, B05X-02"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Weitere Einzelfehler können zum selben Zustand führen: Ist R34 oder der Anschluss PU von U2 offen, laufen Q7 und Q8 rund 1 s im Linearbetrieb und können durchlegieren. Der Source-Anschluss von U2 hängt an einer Kette einzelner Durchkontaktierungen; reißt sie, kann U2 das Gate voraussichtlich nicht mehr sperren. Ungeklärt ist, ob ein plötzlicher harter Schluss an C9 oder C29 im Betrieb das Gate offen lässt; dazu fehlt eine Angabe des Herstellers.",
+    "grund": "Spätere vollständige Fehlerartenlisten.",
+    "fundstelle": "F02-01, L02-01, N22-02; W01-03 mit Gegenprüfung (gegenpruefung/ZV2.json)"
+   }
+  ],
+  "eintraege": [
+   "B05-04",
+   "B05-01",
+   "B05X-02",
+   "B05X-03",
+   "B05X-05",
+   "N22-01",
+   "N22-02",
+   "F02-01",
+   "F02-02",
+   "F02-03",
+   "L02-01",
+   "S04-01",
+   "W01-03",
+   "W01-01",
+   "T05-01",
+   "N34-01",
+   "B08-01",
+   "B08-04",
+   "B08X-01",
+   "B20X-01",
+   "B04-01"
+  ],
+  "nachweis_neu": "Geprüft wurde für jeden Ausfall von Q7 bis Q10, welche Stopppfade noch wirken, anhand von Netzliste, Ausfallanalyse des Herstellers und Läufen der unveränderten Firmware. Alle Stopppfade wirken nur über U2 und damit nur über Q7 und Q8. Leitet einer der beiden dauernd, bleiben die Antriebe über die Dioden von Q9 und Q10 versorgt, und nur der Hauptschalter kann sie trennen. Die Firmware erkennt einen satten Schluss nach jedem Stopp in 5 s und öffnet den Hauptschalter nach 7 bis 95 s; nach einem Neustart und bei Teilschlüssen erkennt sie ihn nicht. Leitet Q9 oder Q10 dauernd, fehlt nur die Rücksperre des Motion-Gates, auch das bleibt unbemerkt. Ein satter Schluss zwischen Gate und Source schaltet alles ab, ein hochohmiger bringt die MOSFETs dagegen in den Linearbetrieb."
+ },
+ {
+  "id": "B06.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Haupt-Unterspannung 28,0/29,06/30,5 V, dazu Leckstrom von C6 (Annahme) bis +1,4 V;",
+    "richtig": "Haupt-Unterspannung 28,03/29,06/30,46 V fallend und 30,76/31,70/33,48 V steigend; der Leckstrom von C6 hebt sie bei zugesicherter Isolation um höchstens 0,14 V, mit der angenommenen Abnahme bei Wärme um 0,57 V (60 °C) oder 1,5 V (85 °C);",
+    "grund": "Der Isolationswiderstand ist nur bei 25 °C zugesichert; die Einschaltschwelle fehlte.",
+    "fundstelle": "TI SNOSDF6 S. 7; TDK C2012X5R0J476M125AC; rechnungen/U07_schwellen.csv A01 bis A03; rechnungen/W07_schwellen.csv A03"
+   },
+   {
+    "ueberholt": "Motion-Latch U5 28,2/29,3/30,4 V;",
+    "richtig": "Motion-Latch U5 28,35/29,24/30,14 V fallend, Freigabe 28,47/29,38/30,26 V;",
+    "grund": "30,4 V war die Freigabeschwelle mit zusätzlichen Zuschlägen, nicht die Abschaltschwelle.",
+    "fundstelle": "rechnungen/U07_schwellen.csv B10, B11"
+   },
+   {
+    "ueberholt": "Haupt-Überstrom 59,9/79,8/101,4 A nach 0,326/0,457/0,761 s;",
+    "richtig": "Haupt-Überstrom 61,4/81,2/102,3 A nach 0,330/0,457/0,762 s, Rückfallschwelle 57,7/76,5/97,1 A;",
+    "grund": "Typischer Schwellenwert 1,22 V statt 1,2 V; der Fehler am Pin ILIM ist von TI nicht zugesichert.",
+    "fundstelle": "TI SNOSDF6 S. 7 und 17; rechnungen/W25_b_kern.txt Abschnitt 1; rechnungen/U07_schwellen.csv A13, A14, A34"
+   },
+   {
+    "ueberholt": "Motion-Überstrom 57,1/61,2/64,5 A nach 0,111/0,144/0,194 s;",
+    "richtig": "Motion-Überstrom 57,4/61,2/64,1 A nach 0,112/0,144/0,194 s, mit Zuschlägen 57,1 bis 64,5 A;",
+    "grund": "Gemeinsame Schwellentabelle; Unterschied unbedeutend.",
+    "fundstelle": "rechnungen/U07_schwellen.csv B01, B02; rechnungen/W07_schwellen.csv B01"
+   },
+   {
+    "ueberholt": "Chopper ein 42,66/43,00/43,34 V, aus 42,05/42,40/42,76 V; Motion aus 45,64/46,00/46,36 V;",
+    "richtig": "Chopper ein 42,72/43,00/43,28 V, aus 42,10/42,40/42,69 V; Motion aus 45,70/46,00/46,30 V (0 bis 60 °C, mit Zuschlägen je rund 0,03 V weiter);",
+    "grund": "Gemeinsame Temperaturspanne 0 bis 60 °C statt 0 bis 70 °C.",
+    "fundstelle": "rechnungen/U07_schwellen.csv D01, D02, D04; rechnungen/W07_schwellen.csv"
+   },
+   {
+    "ueberholt": "eFuse-Freigabe 25,9/26,4/26,9 V;",
+    "richtig": "die eFuses sind über den Pin SHDN erst ab 27,1 V am Bus sicher eingeschaltet, eine untere Grenze ist nicht zugesichert; ihre Unterspannungsabschaltung liegt bei 21,8/22,55/23,2 V;",
+    "grund": "TI nennt für SHDN nur „sicher aus“ unter 0,8 V und „sicher ein“ über 2,0 V. Die 31,4 V des Prüfkonzepts gehören zum früheren Widerstand von 68 kΩ. Die Unterspannungsabschaltung fehlte.",
+    "fundstelle": "TI TPS2663 (SLVSE94G) S. 7; rechnungen/W25_b_kern.txt Abschnitt 4; rechnungen/U07_schwellen.csv C10, C14; B09-09"
+   },
+   {
+    "ueberholt": "Chopper-NTC 82/84/86 °C;",
+    "richtig": "Chopper-NTC 82/84/86 °C nur bei kühler Platine; mit dem Leckstrom der bestellten Diode D416 sind es typisch rund 90 °C bei 55 °C und 100 °C bei 70 °C Platinentemperatur;",
+    "grund": "Die nachgerüstete Schutzdiode verschiebt den Messpunkt.",
+    "fundstelle": "rechnungen/B10X_bank_ntc.txt; rechnungen/U07_schwellen.csv D12, D13; B10-02"
+   }
+  ],
+  "eintraege": [
+   "B06-10",
+   "B06X-03",
+   "B09-09",
+   "B01-11",
+   "B04-05",
+   "B04-06",
+   "B03C-04",
+   "B10-02",
+   "W01-02",
+   "S05-05"
+  ],
+  "nachweis_neu": "Alle Hardware-Schwellen und -Zeiten wurden aus Netzliste und Datenblattgrenzen gerechnet und als Tabelle mit Rechenweg abgelegt, zuletzt für 0 bis 60 °C und mit Angabe, welcher Wert zugesichert ist. Unterspannung: Hauptschalter 28,0 bis 30,5 V, Motion-Latch 28,4 bis 30,1 V; Überspannung: Chopper ein 42,7 bis 43,3 V, Motion aus 45,7 bis 46,3 V, Hauptschalter 43,2 bis 47,1 V, eFuses 48,2 bis 50,7 V. Strom: Motion-Gate 57,4 bis 64,1 A und 86 bis 114 A, Hauptschalter 61,4 bis 102,3 A (mit Zuschlägen 59 bis 105 A) und 103 bis 134 A. Die eFuses sind erst ab 27,1 V am Bus sicher eingeschaltet, die im Prüfkonzept genannten 31,4 V gehören zu einem früheren Widerstandswert. Von 261 gerechneten Größen sind 56 für den wirklichen Betriebsfall zugesichert und 40 durch Programm oder Netzliste festgelegt; die übrigen beruhen ganz oder teilweise auf anderen Prüfbedingungen, typischen Werten, Kurven oder Annahmen. Die Werte stimmen mit dem Entwurf im Wesentlichen überein; abweichende Angaben stehen noch in mehreren Unterlagen."
+ },
+ {
+  "id": "B06.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Zeit-Strom-Darstellung rechnungen/B06_strom_zeit.png und Tabelle in B06_koordination.txt mit benannter Annahme für die Sicherung (Littelfuse MIDI 498, 60 A) und das BMS (150 A, 1–3 s).",
+    "richtig": "Es gilt die neue Zeit-Strom-Darstellung rechnungen/W07_bilder/W07_zeit_strom.png. Sie zeigt zwei Sicherungen als Muster, Littelfuse BF1 58 V und MIDI 70 V mit je 60 A; ausgewählt ist noch keine. Für das BMS gilt nur die Angabe des Händlers (150 A für 1 bis 3 s).",
+    "grund": "Die zuvor eingezeichnete MIDI 498 ist nur bis 32 V zugelassen.",
+    "fundstelle": "rechnungen/W07_zeitstrom.txt; Littelfuse BF1 und MIDI 70 V, S. 1 und 3; B06-05"
+   },
+   {
+    "ueberholt": "Firmware 45 A/1 s und 50 A/2 s liegt unter allen Hardware-Schwellen (kleinste Motion-Schwelle 57,1 A).",
+    "richtig": "Das gilt nur für gleichmäßigen Strom. Jeder Messwert unter 50 A setzt die Zeit zurück; bei schwankendem Strom mit 52 bis 60 A Mittelwert löst der Stopp in 10 min nie aus.",
+    "grund": "Lauf mit der unveränderten Firmware.",
+    "fundstelle": "rechnungen/B06X_firmware_strom_spannung.txt; B06X-01; gegenpruefung/B06.json, Stichprobe B06.2"
+   },
+   {
+    "ueberholt": "Bei gleichem Beginn trennt Motion mindestens 0,132 s vor dem Hauptschalter; Überlappung im Strom 60–64,5 A und 102–115 A.",
+    "richtig": "Bei gleichem Beginn trennt das Motion-Gate mindestens 0,136 s vor dem Hauptschalter (mit Zuschlägen 0,099 s), solange der Strom über beiden Schwellen bleibt; die Stromschwellen überlappen von 61,4 bis 64,1 A und von 103 bis 114 A.",
+    "grund": "Neue Schwelle des Hauptschalters und dessen Rückfallschwelle.",
+    "fundstelle": "rechnungen/W25_b_kern.txt Abschnitt 1; rechnungen/W07_staffelung.txt X32, X36, X40"
+   },
+   {
+    "ueberholt": "Hauptschalter bleibt mit 134 A und 0,76 s unter der BMS-Vorgabe.",
+    "richtig": "Der Hauptschalter bleibt mit 134 A und 0,76 s (mit Zuschlägen 136 A und 0,82 s) unter der BMS-Vorgabe. Vor ihm schmelzen kann eine MIDI 70 V schon ab 128 bis 132 A, die BF1 58 V behält mindestens 0,67 s Reserve.",
+    "grund": "Die Sicherung war nicht in die Reihenfolge eingerechnet.",
+    "fundstelle": "zusatz/W07.json zu B06-05; rechnungen/W07_zeitstrom.txt"
+   },
+   {
+    "ueberholt": "Zwischen 13 und 50 A schützt keine Stufe die einzelnen Abgänge.",
+    "richtig": "Zwischen 13 und 50 A schützt keine Stufe die einzelnen Abgänge. Die Temperaturstufen der Firmware begrenzen den Dauerstrom im eingebauten Zustand typisch auf rund 46 A (je nach Einbau 20 bis 61 A). Ein blockierter Arm zieht mit den Werksgrenzen seiner Gelenke bei vollem Akku meist nur 9 bis 30 A und wird deshalb von keiner Stufe bemerkt.",
+    "grund": "Ergänzt um die Temperaturstufen, die im Dauerbetrieb zuerst wirken, und um den Strom eines blockierten Arms.",
+    "fundstelle": "B06X-05, B14-02 mit den Einwänden aus zusatz/W06.json und zusatz/W10.json; W04-01 mit Gegenprüfung (gegenpruefung/ZV3.json); rechnungen/ZV3_arm.txt, ZV3_blockiert.txt"
+   }
+  ],
+  "eintraege": [
+   "B06-04",
+   "B06-05",
+   "B06-08",
+   "B06-09",
+   "B06X-01",
+   "B06X-05",
+   "U07-01",
+   "W04-01",
+   "W09-02",
+   "B14-01",
+   "B14-02",
+   "B04-05",
+   "B05-05",
+   "B01-04",
+   "B14X-01",
+   "B20-04"
+  ],
+  "nachweis_neu": "Geprüft wurde die Reihenfolge von Firmware, Motion-Gate, Hauptschalter, Sicherung und BMS mit einer Zeit-Strom-Darstellung aus Datenblattgrenzen und mit Läufen der unveränderten Firmware. Bei gleichmäßigem Strom ist die Reihenfolge gewahrt: Firmware 50 A nach 2 s, Motion-Gate ab 57,4 A nach 0,11 bis 0,19 s, Hauptschalter ab 61,4 A nach 0,33 bis 0,76 s und damit unter der BMS-Angabe von 1 s bei 150 A. Schwankt der Strom, setzt jeder Messwert unter 50 A die Zeit der Firmware zurück, und ihr Stopp kann ausbleiben. Motion-Gate und Hauptschalter überlappen von 61,4 bis 64,1 A und von 103 bis 114 A. Die 60-A-Sicherung ist nicht ausgewählt und die Kennlinie des BMS nicht bekannt; beide sind Annahmen, und je nach Typ kann die Sicherung ab 128 A vor dem Hauptschalter schmelzen. Zwischen 13 und 50 A schützt keine Stufe die Leitungen der einzelnen Abgänge, und ein blockierter Arm bleibt mit meist 9 bis 30 A unbemerkt."
+ },
+ {
+  "id": "B06.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Bänder in B06_koordination.txt und B06_spannung.png.",
+    "richtig": "Es gelten die Darstellungen rechnungen/U07_bilder/U07_spannung_oben.png und U07_spannung_unten.png mit den Bändern aus rechnungen/U07_schwellen.csv.",
+    "grund": "Neue gemeinsame Schwellentabelle.",
+    "fundstelle": "rechnungen/U07_bilder/; rechnungen/W07_staffelung.txt"
+   },
+   {
+    "ueberholt": "Der 45-V-Stopp liegt ohne Abgleich des ADC zwischen 43,0 und 47,0 V, mit Abgleich (±0,2 V, FW-34) sauber dazwischen.",
+    "richtig": "Der 45-V-Stopp der Firmware liegt ohne Abgleich zwischen 42,5 und 47,6 V, mit Abgleich zwischen 43,5 und 46,6 V (0 bis 60 °C) und mit Zuschlägen zwischen 42,8 und 47,3 V. Mit Abgleich bleibt er 0,2 V über der Einschaltschwelle des Choppers, kann aber erst nach der 46-V-Stufe ansprechen. Ohne Abgleich oder mit den Zuschlägen spricht er auch schon vor dem Chopper an.",
+    "grund": "±0,2 V ist nur die Forderung an den Abgleichpunkt. Temperaturgang und Restfehler des ESP32-Wandlers kommen dazu, sie sind nicht zugesichert.",
+    "fundstelle": "rechnungen/U07_schwellen.csv I11, I12, H06; rechnungen/W07_schwellen.csv I12; rechnungen/W07_staffelung.txt X20, X21, X25"
+   },
+   {
+    "ueberholt": "Akku voll mit Ladegerät +1 % (42,42 V) liegt im Band „Chopper aus\" (ab 42,05 V);",
+    "richtig": "Akku voll mit Ladegerät +1 % (42,42 V) liegt im Band „Chopper aus“ (42,10 bis 42,69 V); der volle Akku ohne Ladegerät liegt mit 42,0 V 0,10 V darunter, mit Zuschlägen 0,07 V, bei 85 °C 0,02 V;",
+    "grund": "Der Abstand zum vollen Akku war nicht beziffert.",
+    "fundstelle": "rechnungen/U07_schwellen.csv D02; rechnungen/W07_staffelung.txt X17, X18; rechnungen/W25_b_kern.txt Abschnitt 3"
+   },
+   {
+    "ueberholt": "ohne Ladegerät schaltet der Chopper ab 28 mΩ Quellwiderstand trotzdem ab,",
+    "richtig": "ohne Ladegerät schaltet der Chopper mit jedem Quellwiderstand ab, weil schon die Leerlaufspannung von 42,0 V unter der kleinsten Ausschaltschwelle liegt,",
+    "grund": "Die Bedingung „ab 28 mΩ“ ist unnötig; nur nach langer Alterung der Bauteile trägt allein der Spannungsfall des Bankstroms.",
+    "fundstelle": "rechnungen/W25_b_kern.txt Abschnitt 3; rechnungen/W07_staffelung.txt X17"
+   },
+   {
+    "ueberholt": "Chopper ein bis Motion aus: mindestens 2,3 V. Motion aus bis eFuse-Überspannung: mindestens 1,8 V.",
+    "richtig": "Chopper ein bis Motion aus: mindestens 2,4 V. Motion aus bis zur Überspannungsabschaltung der eFuses: mindestens 1,9 V.",
+    "grund": "Gemeinsame Schwellentabelle für 0 bis 60 °C; Unterschied unbedeutend.",
+    "fundstelle": "rechnungen/U07_schwellen.csv C11, D01, D04"
+   },
+   {
+    "ueberholt": "Die Haupt-Überspannung (43,2–47,1 V) misst nur die Akkuseite und liegt 0,8 V über dem vollen Akku.",
+    "richtig": "Die Haupt-Überspannung (43,2 bis 47,1 V) misst nur die Akkuseite. Sie liegt 1,2 V über dem vollen Akku (42,0 V) und 0,8 V über dem Ladegerät mit +1 % (42,42 V). Beim Bremsen wirkt sie nicht, weil die Rückstromsperre den Akku vom Bus trennt.",
+    "grund": "Die 0,8 V gelten für das Ladegerät, nicht für den Akku.",
+    "fundstelle": "rechnungen/W25_b_kern.txt Abschnitt 2; rechnungen/W07_staffelung.txt X19; B04-04"
+   }
+  ],
+  "eintraege": [
+   "B06-03",
+   "F03-03",
+   "B10X-02",
+   "B11-04",
+   "U06-01",
+   "B16-09",
+   "B04-04",
+   "B02X-01",
+   "B20-03"
+  ],
+  "nachweis_neu": "Geprüft wurden die Toleranzbänder aller Spannungsstufen zwischen vollem Akku und Überspannungsabschaltung, gerechnet aus Datenblattgrenzen für 0 bis 60 °C. Die Hardware-Stufen liegen richtig: Akku 42,0 V, Chopper aus 42,10 bis 42,69 V, ein 42,72 bis 43,28 V, Motion aus 45,70 bis 46,30 V, eFuses ab 48,2 V. Der volle Akku liegt nur 0,10 V unter der kleinsten Ausschaltschwelle des Choppers, ein Ladegerät mit 42,42 V liegt mitten in ihrem Band; beim Laden sind die Antriebe deshalb gesperrt. Der 45-V-Stopp der Firmware streut auch nach dem Abgleich von 43,5 bis 46,6 V und kann damit erst nach der 46-V-Stufe kommen, ohne Abgleich auch schon vor dem Chopper; die Spanne beruht auf nicht zugesicherten Angaben zum ESP32-Wandler. Die Überspannungsabschaltung des Hauptschalters (43,2 bis 47,1 V) misst nur die Akkuseite und hilft beim Bremsen nicht. Chopper und 46-V-Stufe teilen sich Referenz, Versorgung und Messweg, ein einzelner Fehler kann daher beide ausschalten."
+ },
+ {
+  "id": "B06.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Stufen auf Ruhespannung und unter Last für 60/80/100 mΩ gerechnet (B06_koordination.txt), dazu der unveränderte Firmware-Kern mit fallender Ruhespannung (B06_firmware_stufen.txt) und 144 Lastsprünge.",
+    "richtig": "Maßgebend ist für Einbrüche ein Innenwiderstand von 25/46/102 mΩ (neuer Akku, 25 °C) bis 364 mΩ (gealtert, 0 °C) und für Sekunden von 56 mΩ (neu) oder 76 mΩ (gealtert) bis 452 mΩ.",
+    "grund": "Verbindliche Werte für Akku, Leitung, Sicherung und BMS.",
+    "fundstelle": "stand/randbedingungen.json R_QUELLE_MS, R_QUELLE_S"
+   },
+   {
+    "ueberholt": "Ohne nennenswerte Last stimmt die Reihenfolge 33,5/33,0/31,5/31,0 V, U5, Hauptschalter, BMS 27,5 V.",
+    "richtig": "Ohne nennenswerte Last stimmt die Reihenfolge der Firmware-Stufen. Danach folgen bei langsamer Entladung U5 (28,4 bis 30,1 V) und der Hauptschalter (28,0 bis 30,5 V) in zufälliger Folge: In 35 bis 50 % der Exemplare trennt der Hauptschalter zuerst. Bei plötzlichen Einbrüchen trennt U5 in rund 99 % der Exemplare zuerst.",
+    "grund": "Beide Bänder überlappen vollständig.",
+    "fundstelle": "rechnungen/W07_staffelung.txt X05, X11 bis X13; zusatz/U07.json zu B06-06"
+   },
+   {
+    "ueberholt": "bei 45 A und 80 mΩ sperrt er schon bei 34,6 V Ruhespannung.",
+    "richtig": "bei 45 A und 80 mΩ sperrt er schon bei 34,6 V Ruhespannung. Bis rund 5 A, wie meist beim ruhigen Arbeiten, hält die Reihenfolge der Stufen. Spitzen von 6 bis 11 A lösen ihn dagegen schon bei 31,4 bis 31,9 V aus, 50 A bei 34,0 bis 35,1 V. Mit schwerem Arm sperrt er bei zügiger Arbeit ohne vorherige Warnung bei 34,0 V (neuer Akku) bis 35,7 V (0 °C).",
+    "grund": "Eingeordnet mit den gerechneten Lasten des Roboters.",
+    "fundstelle": "zusatz/W04.json, Bemerkung zu B06-02; rechnungen/W04_neubewertung.txt; rechnungen/W17_uv_verlauf.txt"
+   },
+   {
+    "ueberholt": "Abstand Haupt-Unterspannung (min 28,0 V) zum BMS 0,5 V; die Verzögerung des BMS ist unbekannt.",
+    "richtig": "Der Hauptschalter trennt mindestens 0,53 V über der BMS-Schwelle von 27,5 V, aber nur bei gleich geladenen Zellen; eine einzelne schwache Zelle kann das BMS vorher auslösen. Toleranz und Verzögerung des BMS sind unbekannt.",
+    "grund": "Das BMS überwacht jede Zelle einzeln, der Hauptschalter nur die Summe.",
+    "fundstelle": "rechnungen/W07_staffelung.txt X09; B06X-04"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Der Einbruchstopp der Firmware (31,0 V) liegt mindestens 0,76 V über U5 und 0,34 V über dem Hauptschalter, bei 50 A wegen des Masseversatzes 0,17 V. Darin sind die Leckströme von C401 und C6 enthalten, die der Hersteller nur bei 25 °C zusichert; mit dem für 60 °C angenommenen Höchstwert trennt der Hauptschalter in höchstens 0,05 % der Exemplare vor dem Einbruchstopp. Die Verzögerung des Hauptschalters beträgt je nach Tiefe des Einbruchs 0,07 bis 1,4 s statt fester 0,5 s.",
+    "grund": "Abstände und Zeiten mit den gemeinsamen Schwellen.",
+    "fundstelle": "rechnungen/W07_staffelung.txt X01 bis X04; rechnungen/U07_schwellen.csv A05 bis A07, A32"
+   }
+  ],
+  "eintraege": [
+   "B06-02",
+   "B06-06",
+   "B06X-04",
+   "N44-02",
+   "S05-01",
+   "U05-01",
+   "B09-07",
+   "S01-03",
+   "B04-06",
+   "W09-02"
+  ],
+  "nachweis_neu": "Geprüft wurde die Reihenfolge der Unterspannungsstufen mit Datenblattgrenzen, mit der unveränderten Firmware bei fallender Akkuspannung und mit 144 Lastsprüngen; der Innenwiderstand des Akkus ist eine Annahme (typisch 46 mΩ, gealtert und kalt bis 364 mΩ). Bis rund 5 A Akkustrom, wie meist beim ruhigen Arbeiten, kommen die Stufen 33,5, 33,0 und 31,5 V in der gewollten Folge. Bei mehr Last kehrt sich die Folge um: Ab rund 6 A sperrt der schnelle Einbruchstopp (31,0 V in 20 ms) die Antriebe, bevor die Stufe zum Herunterfahren erreicht ist, bei 45 A schon bei 34,6 V Ruhespannung. Der Einbruchstopp liegt mindestens 0,76 V über dem Motion-Latch U5 und 0,34 V über dem Hauptschalter, bei 50 A noch 0,17 V; darin stecken Leckströme von Kondensatoren, die der Hersteller nur bei 25 °C zusichert. U5 und Hauptschalter überlappen vollständig, bei langsamer Entladung trennt deshalb in 35 bis 50 % der Exemplare zuerst der Hauptschalter. Der Abstand zum BMS beträgt mindestens 0,53 V, gilt aber nur bei gleich geladenen Zellen."
+ },
+ {
+  "id": "B06.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Motion-Bus und Lift-Eingang: Motion-Gate nach 5–83 µs, Hauptschalter in einem Teil der Fälle mit aus.",
+    "richtig": "Kurzschluss an J3 oder J4: Das Motion-Gate öffnet nach 5 bis 23 µs, am Ende des Armkabels nach 16 bis 41 µs. Der Hauptschalter löst an der Klemme in 2 bis 31 % der Fälle mit aus, am Kabelende mit angeschlossenem PC-Wandler in unter 0,5 %.",
+    "grund": "Verbindliche Werte für Akku, Leitungen und Wandlereingänge.",
+    "fundstelle": "rechnungen/W23_motionkurz3.txt; zusatz/W02.json zu B06-04"
+   },
+   {
+    "ueberholt": "U1 bleibt zu (Filter höchstens 17 mV von 52 mV), U2 kann bei einem Kurzschluss direkt an der Klemme durch das Zurückschwingen des Busses mit auslösen.",
+    "richtig": "U1 bleibt eingeschaltet, sein Filter erreicht höchstens 42,6 von mindestens 52,1 mV. U2 kann bei einem Kurzschluss direkt an der Klemme durch das Zurückschwingen des Busses mit auslösen.",
+    "grund": "Die Eigeninduktivität des Messwiderstands bis 3 nH fehlte, die Reserve ist deshalb kleiner.",
+    "fundstelle": "rechnungen/B06X_kurzschluss_pc.txt; gegenpruefung/B06.json, Stichprobe B06.5"
+   },
+   {
+    "ueberholt": "U3/U4 schalten kurz ab und nach 70–251 µs wieder ein, die Wandler überbrücken das (Einbruch 1–2 V).",
+    "richtig": "Nach einem Kurzschluss am Motion-Bus spricht in 77 % der Fälle zusätzlich die Überspannungsabschaltung von U3 und U4 an, und U1 trennt den aufgeladenen Systembus vom Akku. PC- und 5-V-Zweig kehren dann erst nach mehreren Millisekunden zurück (im Median 3,4 bis 3,9 ms, längster Fall 8,7 ms), sonst nach 0,65 bis 0,87 ms. Dass der PC-Wandler das überbrückt, ist nicht belegt: Er braucht dafür bei 45 W rund 400 µF am Eingang.",
+    "grund": "Die Sperre von U1 und die Überspannungsabschaltung der eFuses waren nicht berücksichtigt.",
+    "fundstelle": "zusatz/W02.json zu B16X-02; zusatz/W03.json zu T04-02; rechnungen/W03_efuse_pause.txt"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Beim Kurzschluss am Motion-Bus fließen aus dem Eingangskondensator des PC-Wandlers im Median 86 bis 118 A und bis zu 200 A rückwärts durch U3. Ob der Baustein das verträgt, gibt der Hersteller nicht an. Ein Teilkurzschluss am Systembus bis rund 80 A wird von keiner Stufe abgeschaltet.",
+    "grund": "Spätere Rechnungen; auf der Prüfplatine des Herstellers verhindert ein äußerer Transistor diesen Rückstrom.",
+    "fundstelle": "S06-01; zusatz/W03.json; rechnungen/ZV1_u2_verzug.txt; B04X-01, B06X-02; TI SLVUBI8A"
+   }
+  ],
+  "eintraege": [
+   "B06-01",
+   "B06-04",
+   "B05-01",
+   "B06X-02",
+   "B04X-01",
+   "B05-05",
+   "B09-04",
+   "S06-01",
+   "T04-02",
+   "N31-01",
+   "B16X-02",
+   "B09-01",
+   "U07-01",
+   "B12X-02"
+  ],
+  "nachweis_neu": "Kurzschlüsse an Motion-Bus, Lift-, PC- und 5-V-Abgang wurden mit Schaltungssimulation und gestreuten Werten für Akku und Leitungen durchgespielt. An J3 oder J4 öffnet das Motion-Gate nach 5 bis 23 µs, der Hauptschalter löst dabei in 2 bis 31 % der Fälle mit aus und nimmt den Rechner mit. Auch ohne Mitauslösen fehlt PC- und 5-V-Wandler danach die Versorgung, in 77 % der Fälle im Median 3,4 bis 3,9 ms und längstens 8,7 ms, sonst 0,65 bis 0,87 ms; ob der PC-Wandler das überbrückt, ist nicht belegt. Ein Kurzschluss am PC-Abgang J9 lässt den Hauptschalter geschlossen, einer am 5-V-Zweig schaltet den ganzen Roboter ab. Hinter dem Lift-Wandler wirkt nur dessen eigene Strombegrenzung, für die ein Datenblatt fehlt. Nicht beherrscht werden die Freigabe auf einen bestehenden Kurzschluss und Teilkurzschlüsse am Systembus bis rund 80 A."
+ },
+ {
+  "id": "B06.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Abstand i_stop 1,05 A, dip_stop 0,5 V, ov_stop 0,14 V, Lebenszeichen 0,36 s.",
+    "richtig": "Zwischen dem äußersten erlaubten Wert und der Hardware bleiben beim Strom-Stopp (56 A) 1,4 A, beim Einbruchstopp (31,0 V) 0,54 V zum Hauptschalter (mit Messfehler und Leckstrom 0,34 V), beim Überspannungsstopp (45,5 V) 0,20 V und beim Lebenszeichen (1,0 s) 0,36 s. Der Überspannungsabstand ist kleiner als der Messfehler von bis zu 1,6 V, dort kann also auch die Hardware zuerst wirken.",
+    "grund": "Gemeinsame Schwellentabelle; der Messfehler der Busspannung war nicht dagegengehalten.",
+    "fundstelle": "contracts/hardware/pmu-parameters.yaml 0x0107, 0x0111, 0x0203, 0x0401; rechnungen/W25_b_kern.txt Abschnitt 7; rechnungen/U07_schwellen.csv H06"
+   },
+   {
+    "ueberholt": "Die Hardware bleibt damit bei hängender Firmware und bei jedem Parameterwert wirksam.",
+    "richtig": "Die Hardware bleibt bei hängender Firmware und bei jedem Parameterwert wirksam. Nach einem Absturz der Firmware bleibt ein offenes Motion-Gate allerdings bis zu 1,84 s offen, bis der Watchdog es sperrt.",
+    "grund": "Der Prozessor behält nach einem Absturz seine Ausgangspegel.",
+    "fundstelle": "B07-02; ESP32-S3 Technical Reference Manual v1.8 S. 527"
+   },
+   {
+    "ueberholt": "Fünf Fälle sind nicht abgedeckt.",
+    "richtig": "Fünf Fälle sind nicht abgedeckt; dazu kommen erlaubte Kalibrierwerte, die Ruhestromprüfung, Schalterprüfung, Überspannungsstopp und Temperaturstufen der Firmware unwirksam machen. Der Vertrag nennt außerdem 0,1 s als kürzeste Reaktion des Motion-Latch U5; gerechnet sind es 36 bis 65 ms und bei einem Einbruch auf 10 V 23 ms.",
+    "grund": "Spätere Prüfung der Kalibrierwerte; Reaktionszeit mit der Abschaltschwelle statt der Freigabeschwelle gerechnet.",
+    "fundstelle": "U06-01; zusatz/U07.json zu B06-07; rechnungen/U07_schwellen.csv B16"
+   }
+  ],
+  "eintraege": [
+   "B06-07",
+   "B06-08",
+   "U06-01",
+   "U06-03",
+   "B07-02",
+   "F02-03",
+   "F01-03",
+   "F03-04",
+   "B20-04",
+   "B20-03",
+   "B01-04"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob die Hardware-Stufen von Firmware und Einstellungen unabhängig sind, durch Verfolgen aller Schwellennetze in der Netzliste und durch Rechnen aller erlaubten Grenzwerte gegen die Hardware. Kein Schwellennetz hängt an einem Ausgang des ESP32, das Freigabe-Latch U27 löscht vorrangig, und der Watchdog U51 sperrt die Antriebe spätestens 1,84 s nach einem Stillstand der Firmware. Die Hardware bleibt damit bei jedem Parameterwert wirksam. Die Einstellgrenzen lassen aber Werte zu, bei denen die Software kaum oder nicht vor der Hardware wirkt: Beim Überspannungsstopp bleiben 0,20 V Abstand bei bis zu 1,6 V Messfehler, beim Strom-Stopp 1,4 A. Über 57 A trennt das Motion-Gate nach 0,11 bis 0,19 s, der Software-Stopp mit dem kleinsten erlaubten Wert nach 0,12 s und mit dem Startwert erst nach 2 s. Erlaubte Kalibrierwerte können zudem mehrere Software-Prüfungen ganz unwirksam machen."
+ },
+ {
+  "id": "B07.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Speisung bis 2,38 mA bei 27,5 V gegen rund 0,52 mA Bedarf im Ein-Zustand.",
+    "richtig": "Durch R200 und R201 fließen bei 27,5 V mindestens 2,35 mA; nach Abzug des Eigenverbrauchs von U15 sind 2,25 mA nutzbar. Der Bedarf im Ein-Zustand beträgt typisch 0,50 mA, mit allen Höchstwerten 1,72 mA und mit gedrücktem Taster 2,04 mA. Die Speisung reicht also auch dann, mit rund 0,2 mA Rest; eine weitere Rechnung mit etwas höherem Bedarf lässt 0,08 mA übrig.",
+    "grund": "Der Vergleich nannte den typischen Bedarf. Die Höchstwerte enthalten den Zusatzstrom der Logikeingänge, die nicht genau auf Versorgungspegel liegen; zugleich treten sie kaum auf.",
+    "fundstelle": "ADI LT3014B Rev. B S. 4; rechnungen/W23_aon.txt; rechnungen/ZV7_aon.txt; gegenpruefung/ZV7.json, Urteil zu W23-01; zusatz/W21.json, unauffaellig"
+   },
+   {
+    "ueberholt": "293/326/717 µA bei 42 V, 274/306/691 µA bei 36 V, 254/287/664 µA bei 30 V;",
+    "richtig": "Bei 42 V sind es typisch 0,33 mA und in dieser Beschaltung höchstens rund 0,6 mA; 0,72 mA ergibt nur die Summe von Tabellenhöchstwerten, die für andere Beschaltungen gelten. Bei 30 V sind es typisch 0,29 mA.",
+    "grund": "Zwei spätere, unabhängige Aufstellungen beziehen die Höchstwerte von U15 und U21 auf die Beschaltung. Die Lagerzeiten gelten weiter auf der sicheren Seite.",
+    "fundstelle": "rechnungen/W23_aon.txt; rechnungen/ZV7_aon.txt; gegenpruefung/ZV7.json, Urteil zu W23-01"
+   },
+   {
+    "ueberholt": "AON_3V3 3,19/3,34/3,50 V; U17 (K33) gibt spätestens bei 3,00 V frei, Reserve 0,19 V.",
+    "richtig": "Die Dauerversorgung liegt bei 3,18/3,34/3,51 V (0 bis 60 °C). U17 gibt spätestens bei 3,00 V frei, die Reserve beträgt 0,18 V, mit Zuschlägen 0,17 V.",
+    "grund": "Gemeinsame Schwellentabelle; Unterschied unbedeutend.",
+    "fundstelle": "rechnungen/U07_schwellen.csv E01, E02; rechnungen/W07_schwellen.csv E01"
+   },
+   {
+    "ueberholt": "Bis zur BMS-Abschaltung: voll 17,5 Ah typ. 2380 Tage, mindestens 922 Tage (mit 100 µA für das BMS angenommen); 2 % Rest nach Unterspannungsabschaltung typ. 51 Tage, mindestens 19 Tage.",
+    "richtig": "Bis zur Abschaltung durch das BMS vergehen mit vollem Akku typisch 2080 bis 2380 Tage und mindestens 911 Tage, mit 2 % Rest typisch 42 bis 51 Tage und mindestens 18 Tage. Der Eigenverbrauch des BMS ist mit höchstens 0,1 mA angenommen.",
+    "grund": "Zweite, unabhängige Rechnung; die Folgerung bleibt.",
+    "fundstelle": "rechnungen/W23_aon.txt; rechnungen/W23_entwarnungen.csv B07.1.c"
+   }
+  ],
+  "eintraege": [
+   "B07-08",
+   "S02-08",
+   "S04-02"
+  ],
+  "nachweis_neu": "Geprüft wurden die Dauerversorgung der Wecklogik durch U15 und ihr Stromverbrauch, Posten für Posten aus Netzliste und Datenblättern. U15 liefert 3,18 bis 3,51 V und liegt damit mindestens 0,18 V über der Freigabeschwelle von U17, unter der die Logik gesperrt bleibt. Ausgeschaltet zieht die Platine typisch 0,33 mA und in dieser Beschaltung höchstens rund 0,6 mA. Ein voller Akku mit 17,5 Ah hält damit typisch 2080 bis 2380 Tage bis zur Abschaltung durch das BMS und im ungünstigsten Fall, gerechnet mit 0,7 mA und angenommenen 0,1 mA für das BMS, 911 Tage. Nach einer Abschaltung wegen leerem Akku mit 2 % Rest sind es typisch 42 bis 51 Tage und mindestens 18 Tage, einen Hinweis zur Lagerung gibt es nicht. Fehlt der Widerstand R202 durch einen Riss oder Lötfehler, steigt die Dauerversorgung ungebremst über die Grenzwerte der gesamten Wecklogik."
+ },
+ {
+  "id": "B07.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Entprellung 132/174/216 ms.",
+    "richtig": "Entprellung 138/174/235 ms (0 bis 60 °C), mit Zuschlägen 131 bis 250 ms.",
+    "grund": "Der garantierte Tabellenpunkt des LTC2954 (9 bis 13,5 ms bei 1,5 nF) ist breiter als die Formel.",
+    "fundstelle": "LTC2954 Rev. fb S. 3; rechnungen/U07_schwellen.csv F01; rechnungen/W07_schwellen.csv F01"
+   },
+   {
+    "ueberholt": "Startkette EN bis HOLD 0,48/1,04/2,34 s, darin DDR-30L-5 (Muster laut Prüfbericht 27 + 7 ms, Grenzwert 120 + 85 ms, vorsorglich verdoppelt), U26 120 bis 350 ms und ESP32 0,3 bis 1,5 s mit Bootloader-Prüfung des 340-KB-Abbilds (Annahme): Das Fenster reicht mit mindestens 2,4 s Reserve;",
+    "richtig": "Startkette bis zur Selbsthaltung 0,45/0,93/2,40 s. Das Fenster reicht mit mindestens 2,4 s Reserve, mit Zuschlägen für die nicht zugesicherten Zeiten 1,9 s. Angenommen sind der Start des ESP32 mit 0,25 bis 1,5 s und der Anlauf des 5-V-Wandlers.",
+    "grund": "Gemeinsame Zeittabelle; die Folgerung bleibt.",
+    "fundstelle": "rechnungen/U07_schwellen.csv F06, F08; rechnungen/W07_staffelung.txt X43"
+   },
+   {
+    "ueberholt": "Abweichungen in Sonderfällen: Start kurz nach dem Anstecken und zweiter Start innerhalb von 5 s.",
+    "richtig": "Zwei Sonderfälle weichen ab. Nach dem Anstecken muss sich C6 erst laden: Ein Tastendruck vor Ablauf von 0,37 bis 0,99 s (42 V) oder 0,54 bis 1,65 s (36 V) bricht den Start ab, bei 34 V sogar bis 2,6 s. Ein zweiter Start innerhalb von 5 s erhält nur die Restzeit und gelingt sicher nur, wenn er spätestens 2,4 s nach dem ersten kommt.",
+    "grund": "Zeiten der Sonderfälle ergänzt; die Restzeit folgt aus dem kürzesten Startfenster (4,82 s) und der längsten Startkette (2,40 s).",
+    "fundstelle": "rechnungen/U07_schwellen.csv A29 bis A31; B07-03, B07-04"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Ob der ESP32 überhaupt sicher startet, ist offen: Fünf seiner Analogeingänge liegen beim Einschalten zwischen 1,4 und 2,0 V, und der Hersteller schließt diesen Bereich aus.",
+    "grund": "Betrifft die angenommene Startzeit unmittelbar.",
+    "fundstelle": "B11-01, B12-01"
+   }
+  ],
+  "eintraege": [
+   "B07-03",
+   "B07-04",
+   "W09-10",
+   "S01-03",
+   "S05-01",
+   "B11-01",
+   "B12-01",
+   "T09-01"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob der ESP32 die Selbsthaltung rechtzeitig übernimmt, mit einem Zustandsmodell aus der Netzliste und den Zeitgrenzen der Datenblätter. Ein Tastendruck schaltet nach 138 bis 235 ms ein, danach bleiben 4,8 bis 5,3 s Startfenster. Bis die Firmware die Selbsthaltung setzt, vergehen 0,45 bis 2,4 s, das Fenster reicht also mit mindestens 2,4 s Reserve; die Startzeit des ESP32 von 0,25 bis 1,5 s einschließlich der Prüfung des Programms ist angenommen und am Gerät zu messen. Wird der Taster in den ersten 0,4 bis 1,7 s nach dem Anstecken eines Akkus mit 36 bis 42 V gedrückt, bricht der Start ohne Anzeige ab. Ein zweiter Start innerhalb von 5 s erhält nur die Restzeit und gelingt sicher nur, wenn er spätestens 2,4 s nach dem ersten kommt. Offen ist außerdem, ob der ESP32 immer startet, weil fünf Analogeingänge beim Einschalten in einem vom Hersteller ausgeschlossenen Spannungsbereich liegen."
+ },
+ {
+  "id": "B07.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Die gefragte Bedingung ist erfüllt und zweifach bestätigt. Ein Befund mit mittlerer Schwere gehört aber zu diesem Prüfpunkt: Derselbe Schluss an der Tasterleitung startet den Roboter, wenn er erst nach dem Anstecken entsteht.",
+    "fundstelle": "F05-01, F07-02; rechnungen/F05_einzellaeufe.txt; rechnungen/ZP4_sim/laeufe_f0501.aus"
+   },
+   {
+    "ueberholt": "EN von U16 bleibt ab VIN rund 1 V low (2954fb S. 5, Kennlinie G13).",
+    "richtig": "EN von U16 bleibt ab rund 1 V Versorgung low; das zeigt der Hersteller nur in einer typischen Kurve und sichert es nicht zu.",
+    "grund": "Einordnung der Quelle.",
+    "fundstelle": "LTC2954 Rev. fb S. 5; rechnungen/W07_pruefpunkte.md, B07.3"
+   }
+  ],
+  "eintraege": [
+   "F05-01",
+   "F07-02",
+   "W22-01",
+   "T09-02"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob ein beim Anstecken des Akkus gedrückter Taster den Roboter einschaltet, mit der Netzliste, einem Zustandsmodell mit zufälligen Zeiten und einer Laufzeitsimulation der Logikbausteine. Die Sperre aus U18 und U19 hält: In 1400 Einschaltvorgängen mit gehaltenem Taster gab es keinen Start ohne Loslassen und neuen Druck. Dass der Taster-Baustein U16 beim Hochlaufen der Versorgung ausgeschaltet bleibt, zeigt der Hersteller nur in einer typischen Kurve. Die Sperre wirkt allerdings nur beim Anstecken. Entsteht ein Schluss an der Tasterleitung später, wertet U16 ihn als Tastendruck, und der Hauptschalter geht nach rund 0,17 s ohne Zutun ein. 22 der untersuchten Einzelfehler haben diese Wirkung, darunter ein gequetschtes Kabel an J20 und ein gerissener Kondensator C202."
+ },
+ {
+  "id": "B07.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Kurzer und langer Druck wirken wie verlangt, aber es gibt Fälle ohne Wirkung und Folgen, die niemand erwartet; mehrere Befunde mittlerer und kleiner Schwere gehören zu diesem Prüfpunkt.",
+    "fundstelle": "F05-02, F07-02, N24-01, S02-09, U04-01, T09-01, B07X-01"
+   },
+   {
+    "ueberholt": "Rechnerische Grenzen mit C204 X7R über Toleranz, Temperatur und Alterung 3,7/6,5/9,6 s; die Angabe 4,1 bis 9,5 s ist an beiden Enden etwas zu eng (als Prüfgrenze 3,6 bis 9,7 s verwenden).",
+    "richtig": "Der lange Druck schaltet nach 4,0/6,5/10,6 s ab (0 bis 60 °C), mit Zuschlägen nach 3,8 bis 11,5 s. Die Angabe 4,1 bis 9,5 s ist vor allem oben zu eng; in Anleitungen gehören 11 bis 12 s.",
+    "grund": "Der garantierte Tabellenpunkt des LTC2954 gilt für 1,5 nF und ist breiter als die Formel; auf die bestückte 1 µF ist er nur hochgerechnet.",
+    "fundstelle": "LTC2954 Rev. fb S. 3 und 6; rechnungen/U07_schwellen.csv F03; rechnungen/W07_schwellen.csv F03; rechnungen/ZU1_taster.txt"
+   },
+   {
+    "ueberholt": "Langer Druck schaltet unabhängig von KILL ab: Modell S09 mit hängendem HOLD 6,49 s, danach kein Wiederanlauf trotz gehaltenem Taster; ein nach dem Start weiter gehaltener Taster schaltet nicht ab (S06).",
+    "richtig": "Der lange Druck schaltet unabhängig von KILL ab, mit drei Ausnahmen: Beginnt er in den ersten 0,43 bis 0,69 s nach dem Einschalten, bleibt er wirkungslos und die Firmware sieht ihn nicht. Ist der Ausgang EN von U16 offen oder U16 stromlos, schaltet weder der lange Druck noch die Firmware ab. Ist die Tasterleitung gebrochen, kommt der Druck nicht an.",
+    "grund": "Vollständige Zustandssuche und Einzelfehler kamen später hinzu.",
+    "fundstelle": "T09-01 mit Gegenprüfung; B07X-01; F07-02"
+   }
+  ],
+  "eintraege": [
+   "B07X-01",
+   "N30-02",
+   "N24-01",
+   "N24-02",
+   "F05-02",
+   "F05-03",
+   "F07-02",
+   "S02-09",
+   "T03-03",
+   "T05-05",
+   "T08-03",
+   "T09-01",
+   "U04-01",
+   "W09-09",
+   "B20-13",
+   "F01-02"
+  ],
+  "nachweis_neu": "Geprüft wurden kurzer und langer Tastendruck mit einem Zustandsmodell aus der Netzliste und den Zeitgrenzen des Taster-Bausteins U16. Ein kurzer Druck meldet sich nach 26 bis 41 ms bei der Firmware und schaltet selbst nichts ab. Ein langer Druck öffnet den Hauptschalter ohne Firmware nach 4,0 bis 10,6 s, mit Zuschlägen nach 3,8 bis 11,5 s, auch wenn die Selbsthaltung hängt; zugesichert ist diese Zeit nur für 1,5 nF statt der bestückten 1 µF. Wirkungslos bleibt er, wenn er in den ersten 0,4 bis 0,7 s nach dem Einschalten beginnt, wenn der Ausgang von U16 offen ist oder wenn die Tasterleitung gebrochen ist. Klemmt der Taster im Betrieb, trennt derselbe Weg Rechner und Antriebe nach dieser Zeit hart, auch mitten im Ablegen der Arme. Ein kurzer Druck hält den Roboter zudem nicht an: Die Arme fahren danach bis zu 10 s weiter in die Ablage."
+ },
+ {
+  "id": "B07.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Setzen und Rücksetzen arbeiten wie verlangt. Zum Prüfpunkt gehören aber zwei Befunde kleiner Schwere und ein Hinweis.",
+    "fundstelle": "B07X-02, F05-03, T09-02"
+   },
+   {
+    "ueberholt": "U23 wird nur bei MAIN_CAPTURE_EN gesetzt, nur durch WAKE_RAW_EN = low gelöscht; das verlangt einen neuen, entprellten Tastendruck.",
+    "richtig": "U23 wird nur bei MAIN_CAPTURE_EN gesetzt und nur durch WAKE_RAW_EN = low gelöscht. Das geschieht nach dem Fehler von selbst: U23 zieht KILL low, U16 schaltet nach höchstens 0,65 s aus, und damit löscht sich U23. Das bleibende Aus steht danach in U16, der erst auf einen neuen Tastendruck wieder einschaltet.",
+    "grund": "Die Wirkung ist gleich, der Speicherort ein anderer. Für die Firmware geht dadurch die Ursache der Abschaltung verloren.",
+    "fundstelle": "Netzliste (U23, Q20, U16, U64); LTC2954 Rev. fb S. 3 und 11; B07X-02, T09-02"
+   },
+   {
+    "ueberholt": "Startmaske R262/C254/U62: 2,3/3,8/6,0 ms, länger als die FLT-Freigabe von U1 (4 µs) und das RC an MAIN_FAULT_N (47 µs).",
+    "richtig": "Startmaske 2,4/3,9/6,0 ms, mit Zuschlägen 2,2 bis 6,1 ms, rund fünfzigmal länger als die langsamste Meldung (47 µs). Die Meldezeiten von U1 (3 und 4 µs) nennt TI nur typisch. Nach einer kurzen Akku-Unterbrechung fehlt die Maske, weil C254 geladen bleibt.",
+    "grund": "Einordnung der Quellen; die Folgerung bleibt.",
+    "fundstelle": "rechnungen/U07_schwellen.csv F07; rechnungen/W07_pruefpunkte.md, B07.5; Gegenprüfung zu B07-01"
+   }
+  ],
+  "eintraege": [
+   "B07X-02",
+   "F05-03",
+   "T09-02",
+   "B04-03",
+   "B07-01"
+  ],
+  "nachweis_neu": "Geprüft wurden Setzen, Halten und Löschen des Hauptfehler-Speichers mit einem Zustandsmodell aus der Netzliste, 15 gestreuten Parametersätzen und Zufallsfolgen. Fehler beim Einschalten, im Startfenster und im Betrieb führen zum bleibenden Aus; in 5464 Einschaltvorgängen gab es keinen Wiederanlauf ohne neuen Tastendruck. Die Startmaske von 2,2 bis 6,1 ms ist rund fünfzigmal länger als die langsamste Fehlermeldung des Hauptschalters (47 µs), deren Zeiten der Hersteller nur typisch angibt. Dauerhaft gespeichert ist das Aus im Taster-Baustein U16, das Flipflop U23 löscht sich nach höchstens 0,65 s selbst. Fällt der Fehlerspeicher durch einen Bauteil- oder Lötfehler aus, bemerkt es niemand. Die Firmware erfährt den Grund einer solchen Abschaltung wahrscheinlich fast nie, weil die Meldung nur rund 0,1 ms ansteht und alle 10 ms abgefragt wird."
+ },
+ {
+  "id": "B07.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "U26 TPS3839G33 (3,003 bis 3,126 V) gegen U12 (3,21 bis 3,35 V): Reserve mindestens 85 mV, Ansprechzeit rund 20 µs.",
+    "richtig": "Bis zur Ansprechschwelle von U26 (höchstens 3,126 V) bleiben 79 bis 85 mV. Damit U26 nach dem Einschalten freigibt, muss die 3,3 V aber um dessen Hysterese höher steigen. Bei der typischen Hysterese von 31 mV bleiben dafür 48 mV (0 bis 60 °C), bei angenommenen 50 mV noch 29 mV und mit allen Zuschlägen 11 mV.",
+    "grund": "Die Hysterese fehlte; der Hersteller nennt sie nur als typischen Wert.",
+    "fundstelle": "TPS3839 (SBVS193D) S. 7; rechnungen/W25_b_kern.txt Abschnitt 8; rechnungen/U07_schwellen.csv E09; rechnungen/W07_schwellen.csv E09; zusatz/U07.json zu B07.6"
+   },
+   {
+    "ueberholt": "Ein Service-Reset an J21.5 löst den Pfad nicht aus (SW_RESET_N bleibt mindestens 2,78 V).",
+    "richtig": "Ein Service-Reset an J21.5 löst den Pfad nicht aus. SW_RESET_N bleibt typisch auf 2,78 bis 2,87 V; streng zugesichert sind nur 1,7 V, die Schwelle von U56 liegt aber bei höchstens 1,36 V.",
+    "grund": "2,78 V ist ein typischer Wert.",
+    "fundstelle": "rechnungen/W23_entwarnungen.csv B07.6.d; gegenpruefung/ZV7.json, Urteil zu W23-01"
+   }
+  ],
+  "eintraege": [
+   "B07-05",
+   "T08-02",
+   "N47-01",
+   "B16X-03",
+   "B16-04",
+   "W08-01",
+   "F05-03"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob ein Einbruch der 3,3 V den Roboter dauerhaft ausschaltet, mit dem Zustandsmodell aus der Netzliste und einer Laufzeitsimulation der Logik. Fällt die 3,3 V nach dem Start unter 3,00 bis 3,13 V, setzt U26 den Hauptfehler-Speicher, der Hauptschalter öffnet, und ein Neustart aus dem Rest des Startfensters ist ausgeschlossen. Zur Freigabeschwelle von U26 bleiben der 3,3-V-Versorgung im ungünstigen Fall nur 48 mV, mit größerer als der typischen Hysterese 29 mV und mit allen Zuschlägen 11 mV. Ein Reset über den Servicestecker J21 löst die Abschaltung nicht aus, auch nicht mit den zugesicherten Grenzwerten. Unwirksam ist die Überwachung, wenn die 3,3 V schon vor dem Tastendruck ansteht, etwa bei Fremdspeisung über J11 am Prüfstand oder bei sehr schnellem Wiedereinschalten."
+ },
+ {
+  "id": "B07.7",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Die Firmware bedient WDI alle 20 ms aus der Regelschleife.",
+    "richtig": "Die Firmware bedient WDI alle 20 ms aus der Regelschleife. Löscht sie dabei im Flash, vergehen bis 188 ms und mit dem Höchstwert des Datenblatts rund 0,5 s, weiter unter der Frist von 1,36 s.",
+    "grund": "Die Regelaufgabe steht während einer Flash-Löschung.",
+    "fundstelle": "rechnungen/T03_aufzeichnung.txt; ESP32-S3-WROOM-1 v1.8 S. 30; B20-08; Einwand zu B07-06"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Der offene Anschluss CWD von U51 liegt 0,35 mm neben einer Massefläche. Ein Schluss oder ein Kriechweg unter 3,0 bis 3,5 MΩ hindert das Zeitglied am Ablaufen, der Watchdog wirkt dann voraussichtlich nie, und nichts zeigt es.",
+    "grund": "Eigene stille Ausfallursache, im Datenblatt nicht beschrieben.",
+    "fundstelle": "TPS3431 (SNVSB66A) S. 5; Einwand zu B07-06; W13-02"
+   }
+  ],
+  "eintraege": [
+   "B07-06",
+   "T03-05",
+   "B20-06",
+   "B20-08",
+   "W13-02",
+   "T02-03",
+   "T01-01"
+  ],
+  "nachweis_neu": "Geprüft wurden Frist, Startverhalten und Wirkung des Watchdogs U51 an Netzliste, Datenblatt und Zustandsmodell. Bleibt die Bedienung 1,36 bis 1,84 s aus, löscht U51 das Freigabe-Latch U27; ein dauernd high oder low hängendes Taktsignal wirkt genauso, und die Antriebe kommen nicht von selbst wieder. Die Firmware bedient ihn alle 20 ms, beim Löschen im Flash vergehen höchstens rund 0,5 s, die Frist reicht also. Ein Ausfall des Watchdogs bliebe unbemerkt, weil keine wiederkehrende Prüfung vorgesehen ist. Eine mögliche Ursache liegt auf der Platine: Der offene Anschluss CWD liegt 0,35 mm neben Masse, und schon ein Kriechweg unter rund 3 MΩ setzt den Watchdog voraussichtlich außer Kraft. Nach einem Software-Stopp bleibt U27 zudem gesetzt, dann hält allein das Anforderungssignal das Motion-Gate geschlossen."
+ },
+ {
+  "id": "B07.8",
+  "stand": "unverändert gültig",
+  "ergebnis": "befund",
+  "aenderungen": [],
+  "eintraege": [
+   "B07-02",
+   "B20-09",
+   "B08-08",
+   "F05-04",
+   "B12-08",
+   "B11-01",
+   "B12-01",
+   "S01-01"
+  ],
+  "nachweis_neu": "Geprüft wurde der Pegel jedes Steuer- und Freigabesignals bei fehlender 3,3 V, im Reset, beim Start, ohne Firmware und nach einem Absturz, an Netzliste, Datenblatt und Programmtext. Im Reset, beim Einschalten und ohne Firmware sind IO11 bis IO14 hochohmig, und Widerstände nach Masse halten Anforderung, Reset-Flanke, Watchdog-Takt und Selbsthaltung low; beim Einschalten treten dort nur Low-Impulse von rund 60 µs auf. Fehlt die 3,3 V, bleibt das Motion-Gate zu, und ohne Firmware schaltet sich der Roboter nach dem Startfenster ab. Nicht sicher ist der Zustand nach einem Absturz oder Software-Neustart, denn der ESP32 behält dann seine Ausgangspegel. Ein offenes Motion-Gate bleibt dadurch bis zu 1,84 s offen, bis der Watchdog es sperrt, und der Hauptschalter bleibt eingeschaltet."
+ },
+ {
+  "id": "B07.9",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Nicht getrennt ist J23.",
+    "richtig": "Nicht getrennt ist J23. Außerdem leiten die eFuses U3 und U4 rückwärts: Berührt Akku- oder Ladeplus die Leitung an J9.1 oder J10.1, steht der Systembus auf rund 41 V, der Roboter läuft ohne Tastendruck an und lässt sich nicht ausschalten.",
+    "grund": "Der äußere Sperr-MOSFET an U3 und U4 fehlt, die Körperdiode leitet vom Ausgang zum Eingang. Dieser Übergang zwischen zwei Bereichen fehlte in der Liste.",
+    "fundstelle": "TI TPS2663 (SLVSE94G) Abschnitt 8.3.6; Netzliste U3.3, U3.4, U4.3, U4.4 offen; N26-03"
+   },
+   {
+    "ueberholt": "MAIN_FAULT_N über U60 (Trennung bis 3,6 V gegen AON höchstens 3,50 V, Leckstrom höchstens 2 µA).",
+    "richtig": "MAIN_FAULT_N über U60 (Trennung bis 3,6 V gegen Dauerversorgung höchstens 3,51 V, mit Zuschlägen 3,53 V; Leckstrom höchstens 2 µA).",
+    "grund": "Etwas größerer Höchstwert der Dauerversorgung; die Trennung hält.",
+    "fundstelle": "rechnungen/U07_schwellen.csv E01; rechnungen/W07_schwellen.csv E01"
+   }
+  ],
+  "eintraege": [
+   "B07-09",
+   "N26-03",
+   "B12-04"
+  ],
+  "nachweis_neu": "Geprüft wurden alle Netze, die zwei Versorgungsbereiche verbinden, durch eine Suche in der Netzliste und gegen die Datenblätter der beteiligten Bausteine. Zwischen dauernd versorgter Logik, 3,3 V, stromlosem ESP32, Servicestecker J21, CAN-Baustein und LED-Treiber fließt kein schädlicher Strom; der Trennschalter U60 ist zum Beispiel bis 3,6 V ausgelegt, und an ihm liegen höchstens 3,53 V. Nicht getrennt ist der I²C-Stecker J23: Ein fremdversorgtes Gerät speist dort direkt in den ESP32 und den Strommesser U11, die Freigaben von Haupt- und Motion-Schalter bleiben davon aber unberührt. Eine gefährlichere Rückspeisung gibt es im Leistungsteil: Berührt Akku- oder Ladeplus die Leitung zum PC- oder 5-V-Wandler, leiten U3 und U4 rückwärts auf den Systembus. Der Roboter läuft dann ohne Tastendruck an und lässt sich nicht ausschalten."
+ },
+ {
+  "id": "B07.10",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Einzelfehlerlauf über 35 Netze: Nur ein dauernd high liegendes AON_WAKE_EN bewirkt einen Selbststart.",
+    "richtig": "Das gilt nur für Fehler, die schon beim Anstecken des Akkus bestehen. Treten sie später auf, starten auch PB_RAW_N oder PB_LTC_N dauernd low und WAKE_EN_OD oder WAKE_RAW_EN dauernd high den Roboter ohne Tastendruck. Insgesamt haben 22 Einzelfehler diese Wirkung.",
+    "grund": "Der erste Lauf setzte alle Fehler vor dem Anstecken ein.",
+    "fundstelle": "rechnungen/W23_entwarnungen.csv B07.10.d; rechnungen/ZP4_sim/fmea.txt; F05-01"
+   },
+   {
+    "ueberholt": "Lücke bei kurzer Akku-Unterbrechung und langsame Flanken: siehe Befunde.",
+    "richtig": "Lücke bei kurzer Akku-Unterbrechung: Sie öffnet sich typisch bei 10 bis 26 ms, über alle Ecken bei 5 bis 47 ms Dauer. Neun Logikeingänge sehen zu langsame Flanken (20 bis 5300 ns/V statt höchstens 10 ns/V), ohne dass daraus eine falsche Freigabe folgt.",
+    "grund": "Zeitfenster einschließlich der Zeit bis zur Rückstromsperre; drei weitere Eingänge gefunden.",
+    "fundstelle": "Gegenprüfung zu B07-01 und B07-07; rechnungen/B07X_akku_unterbrechung.py"
+   },
+   {
+    "ueberholt": "11 Übergänge mit je 4000 zufälligen Laufzeitsätzen: Endzustand immer wie erwartet,",
+    "richtig": "11 Übergänge mit je 4000 zufälligen Laufzeitsätzen und später 1,02 Millionen Läufe auf Gatterebene: Endzustand immer wie erwartet,",
+    "grund": "Unabhängige Bestätigung.",
+    "fundstelle": "rechnungen/W23_entwarnungen.csv B07.10.c"
+   }
+  ],
+  "eintraege": [
+   "B07-01",
+   "B07-07",
+   "N47-01",
+   "F05-04",
+   "S04-02",
+   "F05-01",
+   "F07-02",
+   "U03-02",
+   "T08-02",
+   "T09-03",
+   "B16-04"
+  ],
+  "nachweis_neu": "Geprüft wurden Einschaltzustand, Vorrang und Flanken der Flipflops U18, U23, U27 und U55 und der Zeitglieder, mit der Netzliste und über einer Million Läufen auf Gatterebene mit zufälligen Laufzeiten. Alle vier Flipflops starten gelöscht, und der Endzustand war in jedem Lauf richtig. Eine Lücke bleibt bei kurzen Akku-Unterbrechungen von typisch 10 bis 26 ms (Ecken 5 bis 47 ms): Der Hauptschalter öffnet und geht nach 0,1 bis 0,35 s ohne Tastendruck wieder ein. An einem strombegrenzten Labornetzteil kann sich das bei einer Überlast drei- bis achtmal je Sekunde wiederholen. 22 Einzelfehler, die erst nach dem Anstecken auftreten, schalten den Roboter ebenfalls ohne Tastendruck ein. Neun Logikeingänge ohne Schmitt-Trigger sehen Flanken von 20 bis 5300 ns/V statt höchstens 10 ns/V, nach der Rechnung ohne falsche Freigabe."
+ },
+ {
+  "id": "B08.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "kleinster Abstand zur oberen Schwelle 0,44 V, zulässiger Zusatzwiderstand 413 Ω;",
+    "richtig": "kleinster Abstand zur oberen Schwelle 0,43 V, zulässiger Zusatzwiderstand 405 Ω;",
+    "grund": "Mit dem zugelassenen Eingangsstrom von U61 (±5 µA); die Folgerung bleibt.",
+    "fundstelle": "SN74LVC1G17 (SCES351Y) S. 6; rechnungen/W25_b_kern.txt Abschnitt 5; rechnungen/B08X_schleife.txt"
+   },
+   {
+    "ueberholt": "Ein falsches 'geschlossen' durch Einkopplung bräuchte über 1,1 mA Gleichanteil oder rund 20 mA bei 20 kHz.",
+    "richtig": "Ein falsches „geschlossen“ durch Einkopplung bräuchte über 1,0 mA Gleichanteil oder 15 mA bei 20 kHz.",
+    "grund": "Kleinste Kapazität von C243 und größter Widerstand R238 angesetzt; die Folgerung bleibt.",
+    "fundstelle": "rechnungen/B08X_schleife.txt; gegenpruefung/B08.json, Stichprobe B08.1"
+   },
+   {
+    "ueberholt": "Stecker gedreht, versetzt oder mit J23 vertauscht: Antriebe aus.",
+    "richtig": "Das gilt nur für den Stecker des Not-Halts selbst. Ein fremder Stecker auf J22 kann die Schleife schließen: Ein UART-Adapter mit 3,3 V Ruhepegel ergibt 2,8 bis 2,9 V an U61 und gilt sicher als geschlossen, ein I²C-Kabel mit Pull-ups bis 2,9 kΩ an 5 V oder 1,3 kΩ an 3,3 V möglicherweise, mit Gegentaktausgang sicher.",
+    "grund": "J22 und J23 sind gleiche, unverriegelte Stiftleisten ohne Aufdruck der Funktion.",
+    "fundstelle": "rechnungen/W25_b_kern.txt Abschnitt 5; W21-01 mit Gegenprüfung; Gegenprüfung zu B08-06"
+   },
+   {
+    "ueberholt": "Danach fällt der Motion-Bus mit angeschlossenen Antrieben (4337 µF, 19 W) in rund 0,13 s auf 24 V und in rund 60 s auf 5 V, nur mit der Platine in 2,1 s bzw. 15 s.",
+    "richtig": "Danach laufen die Antriebe aus der Buskapazität weiter: Bis der Bus unter 12 V fällt, vergehen bei haltenden Armen 19 bis 52 ms und in Ruhe 0,19 bis 3,0 s. Auf 5 V sinkt er erst in 1 bis 1,5 min, bei ausgefallener Chopper-Steuerung in 2,5 bis 4 min.",
+    "grund": "Die 19 W stammen aus dem Handbuch anderer Antriebe (RS03/RS04). Geplant sind RS02 und RS00 mit 5 bis 18 mA je Gelenk.",
+    "fundstelle": "rechnungen/W04_buszeiten.txt; rechnungen/W25_b_kern.txt Abschnitt 6; T07-01"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Schon ein Nebenschluss von rund 3 kΩ über dem offenen Kontakt, etwa durch Nässe, kann die Schleife geschlossen halten. Eine Lötbrücke zwischen J22.2 und der 0,28 mm entfernten Rückleseleitung hält sie über R402 selbst geschlossen.",
+    "grund": "Fehlerfälle, die in der Tabelle fehlten.",
+    "fundstelle": "rechnungen/W25_b_kern.txt Abschnitt 5; B02-02, U05-03; L04-01, L03-01"
+   }
+  ],
+  "eintraege": [
+   "B08-05",
+   "B08-06",
+   "B08-01",
+   "L03-01",
+   "L04-01",
+   "T08-01",
+   "U05-03",
+   "W21-01",
+   "B02-02",
+   "B03B-03",
+   "B18-05",
+   "B17-08",
+   "T07-01"
+  ],
+  "nachweis_neu": "Geprüft wurde die Not-Halt-Schleife an J22 in 14 Fehlerfällen, gerechnet mit allen Toleranzecken und mit einer Schaltungssimulation nachgestellt. Offene Schleife, abgezogener Stecker und Schluss nach Masse sperren die Antriebe nach 72 bis 182 µs, ohne Schaden und ohne Einbruch der 3,3 V; der Kontaktstrom beträgt 1,6 bis 1,8 mA. Verbinden sich dagegen die beiden Adern, berührt die Rückleitung 3,3 oder 5 V oder überbrückt Nässe den Kontakt mit weniger als rund 3 kΩ, bleiben die Antriebe freigegeben, und das Rücklesen zeigt es nicht. 42 V an der Schleife zerstören Schutzdioden und Eingangsbaustein, der Zustand ist dann nicht vorhersagbar. Auch ein fremder Stecker auf der unverriegelten Leiste J22 kann die Schleife schließen, etwa der eines UART-Adapters. Umgekehrt löst schon eine Unterbrechung ab rund 70 µs den Sofort-Stopp aus, während ein Hersteller für seine Not-Halt-Taster bei Erschütterung Öffnungen bis 1 ms zulässt."
+ },
+ {
+  "id": "B08.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "erst eine neue steigende Flanke an IO12 setzt das Latch (Netzmodell, 4608 Fälle und 14 Abläufe ohne Abweichung).",
+    "richtig": "erst eine neue steigende Flanke an IO12 setzt das Latch; das bestätigen 4608 Zustände, 14 Abläufe und eine Million Zufallsschritte in einem zweiten Modell. Eine Lücke liegt hinter dem Latch: Setzt der Weg von U27 zu U2 für kurze Zeit aus, gehen die Antriebe aus und ohne neue Freigabe wieder ein. Beim ruhigen Arbeiten geschieht das ab rund 20 ms, bei hoher Last schon ab 5 ms, und bis rund 0,2 s meldet es nichts.",
+    "grund": "Der Wackelkontakt zwischen Latch und Gate-Treiber war nicht betrachtet; das Latch merkt sich nur Fehler, die über seinen Löscheingang laufen.",
+    "fundstelle": "gegenpruefung/B08.json, Stichproben B08.2 und B08.6; W01-01 mit Gegenprüfung (gegenpruefung/ZV2.json); rechnungen/ZV2_fw.txt"
+   }
+  ],
+  "eintraege": [
+   "B08-03",
+   "W01-01",
+   "S01-01",
+   "N41-01",
+   "T07-01",
+   "N50-01"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob die Antriebe nach dem Schließen der Not-Halt-Schleife von selbst wieder anlaufen, mit zwei Logikmodellen aus der Netzliste und mit der unveränderten Firmware. In der Hardware ist die Bedingung erfüllt: In 4608 Zuständen und einer Million Zufallsschritten blieb das Freigabe-Latch U27 gelöscht, bis eine neue Flanke an IO12 und eine Anforderung an IO11 kamen. Beide Signale erzeugt aber die Firmware auf ein einziges Kommando, und dieses Kommando darf die Robotersoftware jederzeit senden. Wiederholt sie es, stehen die Antriebe 83 bis 140 ms nach dem Entriegeln wieder unter Spannung, ohne Quittung und ohne Bedienhandlung. Ein Wackelkontakt von 5 oder 20 ms (je nach Last) bis rund 0,2 s zwischen Latch und Gate-Treiber schaltet die Antriebe zudem ab und ohne neue Freigabe und ohne Meldung wieder ein."
+ },
+ {
+  "id": "B08.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Pegel, Polarität und Schutz sind richtig:",
+    "richtig": "Pegel und Polarität sind richtig. Der Schutzwiderstand R402 von 1 kΩ schützt den ESP32, ist für die Schleife aber zu klein: Berührt die Rückleseleitung den 0,28 mm entfernten Stift J22.2, hält der Ausgang von U61 seinen eigenen Eingang mit 1,74 bis 1,86 V über der unteren Schwelle (höchstens 1,39 V). Mit 10 kΩ wäre der Schluss unschädlich.",
+    "grund": "Lötbrücke am handgelöteten Stift, im ersten Nachweis nicht betrachtet.",
+    "fundstelle": "rechnungen/ZP4_nothalt_pegel.txt; rechnungen/ZP4_gerber_j22.txt; L04-01, L03-01"
+   },
+   {
+    "ueberholt": "Es fehlt der Vergleich beider Signale; siehe Befund.",
+    "richtig": "Es fehlt der Vergleich beider Signale. IO47 greift außerdem erst hinter U61 ab; sechs Einzelfehler an U61 und U29 machen den Not-Halt dadurch in Hardware und Firmware zugleich wirkungslos.",
+    "grund": "Gemeinsame Ursache mehrerer Einzelfehler, später gefunden.",
+    "fundstelle": "rechnungen/ZP4_abgriff_io47.txt; F06-01"
+   }
+  ],
+  "eintraege": [
+   "B08-02",
+   "F06-01",
+   "L04-01",
+   "L03-01",
+   "B20-07",
+   "B20-06"
+  ],
+  "nachweis_neu": "Geprüft wurden Pegel, Polarität und Schutzwiderstände der beiden Rückleseleitungen an Netzliste, Datenblättern und Programmtext. IO47 meldet die geschlossene Schleife und IO42 das gesetzte Freigabe-Latch, mit mindestens 3,1 V gegen höchstens 2,5 V Schwelle; ein falsch als Ausgang gesetzter Pin verstellt die Kette nicht. Die Firmware vergleicht beide Signale aber nicht, ein Ausfall des Löschwegs bleibt deshalb unbemerkt. IO47 greift außerdem erst hinter dem Eingangsbaustein U61 ab: Sechs Einzelfehler machen den Not-Halt dadurch in Hardware und Firmware zugleich wirkungslos. Die Leitung zu IO47 führt 0,28 mm am handgelöteten Stift J22.2 vorbei, und eine Lötbrücke dort hält die Schleife über R402 selbst geschlossen."
+ },
+ {
+  "id": "B08.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Unterspannung U5.1 und Motion-Fehler U2.5 an U28.1 (U5: 28,4/29,3/30,2 V, Filter rund 0,14 s);",
+    "richtig": "Unterspannung U5.1 und Motion-Fehler U2.5 an U28.1 (U5: 28,35/29,24/30,14 V, Verzögerung je nach Tiefe des Einbruchs 0,02 bis 0,36 s);",
+    "grund": "Gemeinsame Schwellentabelle. Der Filter hat 0,09 bis 0,20 s Zeitkonstante, daraus folgt keine feste Verzögerung.",
+    "fundstelle": "rechnungen/U07_schwellen.csv B10, B13 bis B16"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Der Stoppweg läuft über 26 einzelne Durchkontaktierungen ohne Ersatzweg. Reißt eine, fällt eine Schutzfunktion ohne Meldung aus.",
+    "grund": "Jede Stelle wurde aus der Platinendatei entfernt und der Zusammenhang neu geprüft.",
+    "fundstelle": "rechnungen/T01_vias_schutzwege.csv; rechnungen/ZT5_vias_abgleich.txt; T01-01"
+   }
+  ],
+  "eintraege": [
+   "B08-09",
+   "T01-01",
+   "F02-03",
+   "F03-04",
+   "W10-01",
+   "W08-01",
+   "B07-02",
+   "U03-01",
+   "B08-08",
+   "B16-04",
+   "T09-03"
+  ],
+  "nachweis_neu": "Alle Löschpfade des Freigabe-Latch U27 wurden in Netzliste und Platinendatei verfolgt und in einem Logikmodell einzeln geprüft. Not-Halt-Schleife, Watchdog, Reset des ESP32, Überstrom und Unterspannung, Übertemperatur, Chopper-Fehler und Hauptfreigabe löschen das Latch, jede für sich genügt. Nach dem Einschalten ist das Latch gelöscht, und auch ohne 3,3 V oder ohne Dauerversorgung bleibt das Motion-Gate zu. Der Weg läuft aber über 26 einzelne Durchkontaktierungen, deren Riss eine Schutzfunktion still wegnimmt. U28 und U29 sehen Flanken von 80 bis 4200 ns/V statt höchstens 10 ns/V; eine falsche Freigabe folgt daraus nicht, weil zusätzliche Impulse nur löschen. Ist die Chopper-Steuerung stromlos, meldet ihr Löschpfad keinen Fehler."
+ },
+ {
+  "id": "B08.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: Ohne Fehler wirkt der Not-Halt schnell und unabhängig von der Firmware; er ist aber weder gegen Einzelfehler sicher noch wird ein Ausfall erkannt.",
+    "richtig": "Ohne Fehler sperrt der Not-Halt die Antriebe nach 72 bis 182 µs (mit Zuschlägen 67 bis 187 µs) unabhängig von der Firmware. Von 138 Einzelfehlern lassen ihn 103 wirksam, 21 fängt nur die Firmware ab, 14 heben ihn auf oder lassen ihn nicht mehr sicher wirken. Ein Ausfall wird nicht erkannt.",
+    "grund": "Zahlen nach der Gegenprüfung ergänzt; ein Fehler (U27, Anschluss PRE offen) war falsch als wirksam gezählt.",
+    "fundstelle": "rechnungen/B08X_logik.txt; Gegenprüfung zu B08-01; rechnungen/W07_schwellen.csv G07"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "EN ISO 13850 verlangt für einen Not-Halt mindestens Performance Level c. Eine einkanalige elektronische Kette ohne Selbsttest erreicht nach DGUV höchstens Level b. Für diesen Roboter ist nach der Schrift der BG RCI voraussichtlich Level d nötig.",
+    "grund": "Zielniveau in keiner Unterlage genannt; belegt aus Sekundärquellen, der Normtext lag nicht vor.",
+    "fundstelle": "BG RCI, Not-Halt-Befehlsgeräte, S. 10 und 11; DGUV Test Information 06, S. 1; W16-02"
+   }
+  ],
+  "eintraege": [
+   "B08-01",
+   "B08-04",
+   "B08-07",
+   "B08-08",
+   "B08X-01",
+   "B08X-02",
+   "N26-01",
+   "N50-01",
+   "F07-01",
+   "T01-01",
+   "W16-02",
+   "L02-01",
+   "F02-01",
+   "F06-01",
+   "W09-04"
+  ],
+  "nachweis_neu": "138 Einzelfehler der Not-Halt-Kette und des Kabels wurden mit einem Modell aus der Netzliste einzeln durchgespielt und unabhängig nachgerechnet. Ohne Fehler sperrt der Not-Halt die Antriebe nach 72 bis 182 µs (mit Zuschlägen 67 bis 187 µs) unabhängig von der Firmware. 103 Einzelfehler lassen ihn wirksam, 21 fängt nur die Firmware ab, und 14 heben ihn auf oder lassen ihn nicht mehr sicher wirken, ohne dass etwas es meldet. Damit ist er einkanalig und erreicht das für Not-Halt verlangte Mindestniveau (Performance Level c nach EN ISO 13850) nach Unterlagen von BG RCI und DGUV nicht; der Normtext selbst lag nicht vor. Bei durchlegiertem Motion-Schalter trennt erst der Hauptschalter, 7 bis 95 s nach dem Not-Halt. Für beaufsichtigte Tests mit Antrieben ist die Schleife nur geeignet, wenn eine unabhängige Trennung des Akkus in Reichweite ist und der Not-Halt vor jeder Versuchsreihe erprobt wird."
+ },
+ {
+  "id": "B08.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Die gefragte Umgehung der Hardware ist ausgeschlossen und zweifach bestätigt. Vier Befunde mittlerer Schwere gehören aber zu diesem Prüfpunkt: Drei betreffen die jederzeit erlaubte Freigabe, einer einen abgelehnten Stopp auf der Service-Seite.",
+    "fundstelle": "N41-01 und N54-01 (gegenpruefung/ZV4.json); web.py Z. 103 bis 110, 165 bis 177 und 239; U04-05, W09-06; gegenpruefung/B08.json, Stichprobe B08.6"
+   }
+  ],
+  "eintraege": [
+   "N41-01",
+   "N54-01",
+   "U04-05",
+   "W09-06",
+   "B08-03",
+   "S01-01",
+   "T07-02",
+   "T05-04",
+   "N50-01"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob eine fehlerhafte oder böswillige Software die Antriebe bei offener Not-Halt-Schleife einschalten kann, mit zwei Logikmodellen aus der Netzliste und einer Million Zufallsschritten. Das ist ausgeschlossen: Bei offener Schleife bleibt das Freigabe-Latch U27 für jede Folge an IO11 und IO12 gelöscht, und auch falsch als Ausgang gesetzte Leseleitungen ändern daran nichts. Bei geschlossener Schleife darf Software die Antriebe nach der Entscheidung vom 2026-12-19 aber jederzeit freigeben und auch Fehler, die eine Quittung verlangen, selbst quittieren; ein Fehlerstrom im Stillstand floss im Versuch dadurch 40 bis 93 % der Zeit weiter. Ein Stopp über die Service-Seite hält deshalb nicht: Gibt die Robotersoftware sofort wieder frei, sind die Antriebe nach 0,07 bis 0,15 s, höchstens nach 0,39 s, wieder eingeschaltet, und der Robotersoftware wird der Stopp nicht gemeldet. Ist die Service-Seite acht Stunden ohne Klick offen, lehnt sie einen Stopp sogar ab, bis das Passwort neu eingegeben ist, zeigt aber weiter Live-Werte. Gibt jemand die Antriebe auf der Service-Seite frei, kann ein liegengebliebener Auftrag sofort anlaufen."
+ },
+ {
+  "id": "B09.1",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "I(OL) = 18/R: U3 (6,04 kΩ) 2,75/2,98/3,21 A, U4 (9,09 kΩ) 1,82/1,98/2,14 A;",
+    "richtig": "I(OL) = 18/R: U3 (6,04 kΩ) 2,77/2,98/3,19 A, U4 (9,09 kΩ) 1,82/1,98/2,14 A (0 bis 60 °C);",
+    "grund": "Gemeinsame Schwellentabelle; Unterschied unbedeutend.",
+    "fundstelle": "TI TPS2663 (SLVSE94G) S. 7; rechnungen/W25_b_kern.txt Abschnitt 4; rechnungen/U07_schwellen.csv C01, C02"
+   },
+   {
+    "ueberholt": "5-V-Zweig: DDR-30L-5 braucht bei 30 W und 86 % höchstens 1,27 A bei 27,5 V, Reserve 43 %.",
+    "richtig": "Der 5-V-Wandler braucht bei 30 W höchstens 1,27 A bei 27,5 V, Reserve 43 %. Läuft er in seine eigene Strombegrenzung, zieht er 1,62 A und am Datenblattende 1,90 A, das ist mehr als die garantierten 1,82 A von U4.",
+    "grund": "Überlast am 5-V-Ausgang war nicht betrachtet; dann kann U4 vor dem Wandler verriegeln.",
+    "fundstelle": "Mean Well, Prüfbericht DDR-30L-5 S. 4; gegenpruefung/B09.json, Stichprobe B09.1"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "PC- und Lift-Wandler sind weder getrennt noch gegen Überspannung am Ausgang geschützt. Legiert ihr Schalttransistor durch, liegen bis 42 V am 12-V-Eingang des Rechners oder bis 46 V an den 24-V-Antrieben des Lifts, und keine eFuse bemerkt es.",
+    "grund": "U3 und das Motion-Gate sehen nur den Strom, nicht die Ausgangsspannung.",
+    "fundstelle": "F07-05; Handbuch ESS17-RS S. 5 und 7"
+   }
+  ],
+  "eintraege": [
+   "B09-03",
+   "F07-05",
+   "S02-03",
+   "F04-04"
+  ],
+  "nachweis_neu": "Alle 25 Anschlüsse von U3 und U4 wurden mit dem Datenblatt verglichen und ihre Stromgrenzen gegen den Bedarf gerechnet; die Beschaltung stimmt. U3 begrenzt den PC-Zweig auf 2,77 bis 3,19 A und U4 den 5-V-Zweig auf 1,82 bis 2,14 A, danach verriegeln beide in höchstens 0,23 s. Für den PC mit 65 W reicht das bei 27,5 V mit 16 % Reserve, die verlangten 3,0 A bei schwachem Akku sind aber nicht garantiert. Der 5-V-Wandler braucht bei voller Last 1,27 A; in seiner eigenen Strombegrenzung zieht er bis 1,90 A, dann kann U4 vor ihm abschalten. Die Leitungen mit 0,75 bis 1,0 mm² sind damit geschützt. Offen ist der Ausfall der Wandler selbst: Ein durchlegierter Schalttransistor legt bis zu 42 V an den 12-V-Eingang des Rechners oder an die 24-V-Antriebe des Lifts, ohne dass die eFuse es bemerkt."
+ },
+ {
+  "id": "B09.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Löst die OVP doch aus, verriegelt sie nicht: Rückkehr 0,06 bis 0,23 ms nach dem Absinken, der DDR-30L-5 überbrückt rund 18 ms.",
+    "richtig": "Löst die Überspannungsabschaltung aus, verriegelt sie nicht, und die eFuse kehrt 0,06 bis 0,23 ms nach dem Absinken des Busses zurück. Nach einem Stopp unter Last sinkt der Bus aber nicht sofort, weil U1 ihn vom Akku trennt: Dann fehlen PC- und 5-V-Zweig im Median 3,4 bis 3,9 ms, längstens 8,7 ms. Das trifft Stopps aus 45/60/80/100 A in 7 bis 10, 24 bis 30, 38 bis 50 und 50 bis 60 % der gerechneten Fälle (zwei Rechnungen). Der 5-V-Wandler überbrückt das, beim PC-Wandler ist es nicht belegt.",
+    "grund": "Rückstromsperre des Hauptschalters und Überspannungsabschaltung wirken hier zusammen; das war nicht betrachtet.",
+    "fundstelle": "zusatz/W02.json zu B16X-02; zusatz/W03.json zu T04-02; rechnungen/W03_efuse_pause.txt; rechnungen/ZV1_stopp.txt; T04-02"
+   },
+   {
+    "ueberholt": "Die Werte sind in Ordnung; die Angabe 31,4 V ist falsch, und die UVLO/PGTH-Schwellen liegen unnötig hoch.",
+    "richtig": "Überspannungs- und Unterspannungsschwelle sind richtig gewählt; die Angabe 31,4 V ist falsch. Sicher eingeschaltet sind U3 und U4 aber erst über 27,1 V am Bus (Pin SHDN), nicht bis hinab zu 23,2 V. Bei tiefen Einbrüchen schalten sie deshalb vor dem Hauptschalter ab: Mit neuem Akku wird die Grenze bei 31,5 V Ruhespannung erst mit 93 A erreicht, mit gealtertem oder kaltem Akku mit 45 bis 70 A.",
+    "grund": "TI sichert „ein“ am Pin SHDN nur ab 2,0 V zu.",
+    "fundstelle": "TI SLVSE94G S. 7; rechnungen/W25_b_kern.txt Abschnitt 4; zusatz/W02.json zu B09-07; B09-07"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Schon ein Sofort-Stopp aus 20 bis 30 A löst in 32 bis 75 % der gerechneten Fälle die Schnellabschaltung von U3 und U4 aus, einer aus 45 A in rund 90 %; beide Zweige sind dann 0,65 bis 0,87 ms stromlos, ohne Meldung. Über ihre Grenze von 67 V steigen die Eingänge von U3 und U4 bei Stopps bis 50 A fast nie (höchstens 0,5 % der Fälle), aus 61 A in 1,5 % und aus 100 A in 9 %, bei einem Kurzschluss an J3 oder J4 dagegen in rund 80 %.",
+    "grund": "Wechselwirkung mit dem Motion-Gate, nach der dieser Prüfpunkt ausdrücklich fragt.",
+    "fundstelle": "N31-01 und U01-01 mit Gegenprüfung (gegenpruefung/ZV1.json); rechnungen/ZV1_stopp.txt, ZV1_abhilfen_kurz.txt; TI SLVSE94G S. 5, 9 und 24"
+   },
+   {
+    "ueberholt": "Abstand der OVP zur Motion-Abschaltung (bis 46,34 V laut Entwurf) mindestens 1,8 V und zur Wandlergrenze 55 V mindestens 4,2 V;",
+    "richtig": "Abstand der Überspannungsabschaltung (48,2 bis 50,7 V) zur Motion-Abschaltung (bis 46,3 V) mindestens 1,9 V und zur Wandlergrenze von 55 V mindestens 4,3 V;",
+    "grund": "Gemeinsame Schwellentabelle; Unterschied unbedeutend.",
+    "fundstelle": "rechnungen/W07_staffelung.txt X28; rechnungen/U07_schwellen.csv C11"
+   }
+  ],
+  "eintraege": [
+   "B09-07",
+   "B09-09",
+   "N31-01",
+   "T04-02",
+   "U01-01",
+   "B16X-02",
+   "L01-01",
+   "B01-11",
+   "B09-01"
+  ],
+  "nachweis_neu": "Geprüft wurden die Spannungsschwellen von U3 und U4 und ihr Zusammenspiel mit Motion-Gate und Chopper, gerechnet aus Netzliste, Datenblattgrenzen und angenommenen Spannen für Akku und Wandler. Die Überspannungsabschaltung liegt mit 48,2 bis 50,7 V richtig: mindestens 1,9 V über der Motion-Abschaltung und 4,3 V unter der Grenze des PC-Wandlers. Sicher eingeschaltet sind beide eFuses erst ab 27,1 V am Bus; die im Prüfkonzept genannten 31,4 V gehören zu einem früheren Widerstandswert. Bei einem tiefen Einbruch können sie deshalb vor dem Hauptschalter abschalten, mit gealtertem oder kaltem Akku ab 45 bis 70 A. Öffnet das Motion-Gate unter Last, trennen sie bei 20 bis 30 A in 32 bis 75 % und bei 45 A in rund 90 % der gerechneten Fälle für 0,65 bis 0,87 ms; ab 45 A dauert die Pause in 7 bis 60 % der Fälle mehrere Millisekunden, längstens 8,7 ms. Im normalen Betrieb mit 3 bis 19 A im Mittel ist das selten; ob der PC-Wandler die Pause überbrückt, ist nicht belegt."
+ },
+ {
+  "id": "B09.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "hält der DDR-30L-5 die Logik je nach Last noch 6 bis 150 ms, dann fällt V3V3 unter 3,08 V.",
+    "richtig": "hält der 5-V-Wandler die Logik je nach Last und Akkuspannung noch 6 bis 171 ms, dann fällt die 3,3 V unter 3,08 V.",
+    "grund": "Eingangskondensator 680 µF laut Prüfbericht statt geschätzter 623 µF; bei 42 V 171 ms (2,5 W) und 16 ms (27,5 W), bei 29 V 63 und 6 ms.",
+    "fundstelle": "Mean Well, Prüfbericht DDR-30L-5 S. 3 und 5; gegenpruefung/B09.json, Stichprobe B09.3"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Fällt die Schutzwirkung von U3 oder U4 selbst aus (Transistor durchlegiert oder überbrückt), arbeitet der Zweig unverändert weiter, und nichts meldet es. Dann schützt die 0,75-mm²-Leitung nur noch der Hauptschalter mit nominell 80 A.",
+    "grund": "Stromausgang und Überspannung der eFuses misst niemand.",
+    "fundstelle": "TI SFFS689 S. 6; F04-04"
+   }
+  ],
+  "eintraege": [
+   "B09-03",
+   "B09-04",
+   "F04-04"
+  ],
+  "nachweis_neu": "Geprüft wurden Abschaltverhalten und Meldung von U3 und U4 in Netzliste und Datenblatt, dazu die ganze Kette nach einem Ausfall der 5 V. Beide verriegeln nach einer Überlast und lassen sich nur über den Hauptschalter zurücksetzen; U3 meldet das an IO15, U4 nur an einen Messpunkt. Schaltet U4 ab, trägt der 5-V-Wandler die Logik je nach Last und Akkuspannung noch 6 bis 171 ms, dann öffnet der Hauptschalter und bleibt aus. Das ist beabsichtigt und elektrisch der sichere Zustand, die Arme verlieren dabei aber ihr Moment, und die Ursache wird nicht aufgezeichnet. Fällt die Schutzwirkung von U3 oder U4 selbst aus, bemerkt es niemand, und eine Prüfung nach einem Kurzschluss ist nicht vorgesehen."
+ },
+ {
+  "id": "B09.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "U4 mit DDR-30L-5 (623 µF geschätzt, auch 1500 µF, 30 W Last) läuft immer hoch, höchstens 350 ms.",
+    "richtig": "Der 5-V-Wandler hat 680 µF am Eingang und startet ohne Verzug, sobald 18 bis 19 V anliegen, also mitten in der Rampe von U4. Mit der erwarteten Startlast von 1 bis 2,5 W läuft der Zweig in höchstens 110 ms hoch. Bei 42 V verriegelt U4 im ungünstigen Fall schon ab 6,3/4,4/3,0 W Startlast (55/63/70 °C Platine), typisch erst ab 15 bis 34 W.",
+    "grund": "Der Prüfbericht des Herstellers zeigt keinen Startverzug; angenommen waren 120 ms.",
+    "fundstelle": "Mean Well, Prüfbericht DDR-30L-5 S. 2 und 5; rechnungen/B09X_u4_grenzlast.txt; rechnungen/NEU1_u4_anlauf.txt; B09X-03"
+   },
+   {
+    "ueberholt": "U3 mit PC-Wandler (Annahme 470 bis 2200 µF, Lastbeginn 8 V): 470 µF immer, ab 1000 µF abhängig von der Last in der Rampe, 10 mF auch ohne Last nicht.",
+    "richtig": "U3 mit PC-Wandler (kein Datenblatt; angenommen 100/470/1000 µF, Lastbeginn 8 V): 470 µF laufen typisch bis 10 W und ungünstig bis 5 W Last in der Rampe hoch, 1000 µF typisch bis 5 W und ungünstig bis 2 W; darüber verriegelt U3. Ohne Last sind erst 7,5 mF (ungünstig) bis 13 mF (typisch) zu viel.",
+    "grund": "„470 µF immer“ setzte voraus, dass der Wandler nach jedem Einbruch 50 ms wartet; diese Annahme war nicht genannt.",
+    "fundstelle": "Gegenprüfung zu B09-02 (rechnungen/B09X_anlauf.py); TI SLVAEB9A Tab. 4-1; stand/randbedingungen.json C_PC"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Unter dem Kühlpad von U3 und U4 sitzt je nur eine Durchkontaktierung. Der Wärmewiderstand beträgt 60 bis 83 K/W statt 31,4 K/W, das verkleinert die Reserve im Anlauf. Wird ein leerer PC-Wandler bei laufender PMU an J9 gesteckt, wirkt er wie ein harter Kurzschluss, und der Eingang von U3 kann über 67 V steigen.",
+    "grund": "Beide Punkte bestimmen den Anlauf mit und fehlten.",
+    "fundstelle": "rechnungen/B09X_waerme.py; B09-08, B03A-03; S02-02"
+   }
+  ],
+  "eintraege": [
+   "B09-02",
+   "B09-08",
+   "B09X-03",
+   "S02-02",
+   "W02-01",
+   "B03A-03",
+   "B16-02"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob U3 und U4 die Eingangskondensatoren der Wandler laden können, mit einem Modell aus Rampe, Strombegrenzung und Wärmeregelung, geeicht an einem Messbild des Herstellers. C20 und C25 ergeben eine Rampe von 15 bis 23 ms auf 42 V. Der 5-V-Wandler hat 680 µF und startet schon bei 18 bis 19 V: Mit der erwarteten Startlast von 1 bis 2,5 W läuft er in höchstens 110 ms hoch, bei vollem Akku und warmer Platine kann U4 aber schon ab 3 bis 6 W verriegeln. Für den PC-Wandler gibt es kein Datenblatt; mit angenommenen 470 µF läuft er nur sicher hoch, wenn er während der Rampe höchstens 5 W zieht, mit 1000 µF höchstens 2 W. Seine Eingangskapazität und sein Startverhalten sind deshalb noch zu messen. Auf einen Kurzschluss verriegelt U3 nach 2,3 bis 2,9 s; gefährlicher ist es, einen leeren Wandler unter Spannung an J9 zu stecken, dabei kann der Eingang von U3 über 67 V steigen."
+ },
+ {
+  "id": "B09.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Beim Abschalten von 80 A mit 0,7 µH Kabel bleibt OUT bei rund -3 V für einige 10 µs (B09_kurzschluss.txt); den Grenzwert -0,3 V hält keine Schottky-Diode ein, der Hersteller empfiehlt die Diode trotzdem (S. 37).",
+    "richtig": "OUT liegt nach dem Abschalten zu Beginn bei −3,0 bis −3,3 V und klingt in 20 bis 25 µs auf −0,6 V ab, insgesamt rund 40 µs unter der Grenze von −0,3 V. Davor sind es für Bruchteile einer Mikrosekunde −7 bis −10 V. Auch nach einem Stopp der Antriebe liegt OUT kurz unter −0,3 V, aus 61 A in rund 5 % und aus 100 A in rund 43 % der gerechneten Fälle. TI verlangt in einem Fachartikel, dass die Diode beim Abschaltstrom innerhalb des Grenzwerts bleibt.",
+    "grund": "Zeitverlauf und kurze Spitze ergänzt.",
+    "fundstelle": "rechnungen/B09X_kurzschluss.txt; rechnungen/NEU1_out_negativ.txt; rechnungen/ZV1_stopp.txt; TI SLYT862 S. 8; B09X-02"
+   },
+   {
+    "ueberholt": "D404 (STPS3H100U, 75 A für 10 ms) am SYS_BUS_P bei (111|96) neben D2 ist ausreichend, weil die Lasten am Bus kapazitiv puffern.",
+    "richtig": "D404 genügt für Kurzschlüsse an Kabeln und bei typischer Fehlerstelle an J3 oder J4, der Bus bleibt dann positiv. Bei einem Schluss unmittelbar an den Klemmen schwingt er für 1,4 bis 2,2 µs auf −8 bis −11 V, bei einem Schluss auf der Platine für 0,1 bis 1,5 µs auf −1 bis −14 V. D404 führt dabei bis 380 und 560 A, ohne den Bus auf der Grenze von −1 V zu halten.",
+    "grund": "Eine 3-A-Diode kann einen Strom von mehreren hundert Ampere nicht auf −1 V klemmen.",
+    "fundstelle": "rechnungen/W23_motionkurz4.txt; rechnungen/B16X_sysbus_kurz.txt; B16-10"
+   },
+   {
+    "ueberholt": "Die negative Seite ist in Ordnung; auf der positiven Seite fehlt an den IN-Pins eine wirksame Begrenzung.",
+    "richtig": "Auch die negative Seite hält die Grenzwerte nicht ein. Auf der positiven Seite steigt der Eingang von U3 beim Abschalten eines Kurzschlusses direkt an J9 im Median auf 82 V (83 % der Fälle über 67 V). Am Ende eines 0,2 bis 1 m langen Kabels sind es im Median 61 V und in 23 % der Fälle mehr als 67 V.",
+    "grund": "Die Stichprobe hielt nicht. Eine Zwischenrechnung mit langsamerer Abschaltung (0,13 bis 0,45 µs) ergab kleinere Werte, mit 0,3 m Kabel höchstens 59 V. Das Messbild von TI zum Schwestertyp TPS26633 zeigt aber, dass der Strom in höchstens 40 ns um rund 70 % fällt; aus den Bildpunkten nachgerechnet.",
+    "fundstelle": "gegenpruefung/B09.json, Stichprobe B09.5; gegenpruefung/ZV1.json, Urteil zu U01-01; rechnungen/ZV1_abhilfen_kurz.txt; TI SLVUBQ5A S. 10 Bild 7; TI SLVSE94G S. 5"
+   }
+  ],
+  "eintraege": [
+   "B09-01",
+   "B09X-02",
+   "S06-01",
+   "B16-02",
+   "B03X-42",
+   "U01-01",
+   "B16-10",
+   "L01-01"
+  ],
+  "nachweis_neu": "Geprüft wurden die Dioden D405 und D406 an den Ausgängen der eFuses und D404 am Systembus gegen die Spannungsspitzen nach einem Kurzschluss, mit Schaltungssimulation und Datenblattwerten. Nach dem Abschalten eines Kurzschlusses am Kabelende liegt der Ausgang von U3 oder U4 rund 40 µs unter Masse, zuerst kurz bei −7 bis −10 V und dann bei −3 V; zugelassen sind −0,3 V. D404 genügt für Kurzschlüsse an Kabeln, bei einem Schluss unmittelbar an den Klemmen oder auf der Platine schwingt der Systembus aber kurz auf bis zu −14 V bei einer Grenze von −1 V an U1. Am Eingang fehlt eine Begrenzung nahe am Baustein: Beim Abschalten eines Kurzschlusses direkt an J9 steigt die Spannung an U3 im Median auf 82 V, erlaubt sind 67 V. Am Ende eines 0,2 bis 1 m langen Kabels sind es im Median 61 V, in 23 % der gerechneten Fälle aber mehr als 67 V. Die Dioden selbst werden dabei nicht überlastet, ob die Bausteine die kurzen Überschreitungen vertragen, gibt der Hersteller nicht an."
+ },
+ {
+  "id": "B09.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Verpolung treibt 6,6 bis 9 A durch die Substratdioden;",
+    "richtig": "Verpolung treibt 6,6 bis 9 A durch die Substratdioden, je Einschaltversuch nur rund 5 s lang, weil die Logik nicht anläuft und der Hauptschalter danach öffnet;",
+    "grund": "Dauer ergänzt.",
+    "fundstelle": "Mean Well, Prüfbericht DDR-30L-5 S. 4; Gegenprüfung zu B09-05"
+   },
+   {
+    "ueberholt": "Ihre zweite Voraussetzung, die Kodierung, ist nirgends umgesetzt, und die Verpolung ist nicht behandelt.",
+    "richtig": "Ihre zweite Voraussetzung, die Kodierung, ist nirgends umgesetzt, und die Verpolung ist nicht behandelt. Mit den vorgesehenen zweipoligen Steckern lassen sich zudem höchstens zwei Anschlüsse gegenseitig ausschließen; J9, J10 und J11 untereinander zu trennen geht nicht.",
+    "grund": "Vollständige Suche über alle Kodierungen der Steckerreihe.",
+    "fundstelle": "rechnungen/ZT6_kodierung.txt; Phoenix 1776524 S. 7 und 20; N26-02"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Vier Vertauschungen bleiben beim Einschalten unbemerkt. Die wahrscheinlichste ist J9 gegen J10: Der PC hängt dann an der eFuse mit 1,82 A und verriegelt bei schwachem Akku ab rund 50 W ohne Meldung. J12 gegen J15 nimmt dem Bremschopper die Bank.",
+    "grund": "Matrix aller 56 Vertauschungen.",
+    "fundstelle": "rechnungen/S02_steckertausch.csv; S02-03, F07-03"
+   }
+  ],
+  "eintraege": [
+   "B09-05",
+   "B09-06",
+   "N26-02",
+   "S02-03",
+   "F07-03",
+   "B03B-02",
+   "B18-06",
+   "B08-07",
+   "B17-08"
+  ],
+  "nachweis_neu": "Geprüft wurden Fremdspannung und Verpolung an J11 und alle 56 Vertauschungen der acht gleichen zweipoligen Stecker anhand von Netzliste und Grenzwerten der Bausteine. J11 liegt ohne Diode, Sicherung oder Schalter an der 5-V-Schiene: Über 6 V sind der 3,3-V-Regler U12 und über 7 V auch CAN-Baustein und LED-Treiber gefährdet, der gewählte Wandler schaltet bei einem Regelfehler aber erst bei 5,75 bis 7 V ab. Bei Verpolung fließen 6,6 bis 9 A durch die Bausteine, je Einschaltversuch rund 5 s lang. Werden J10 und J11 vertauscht, liegen 42 V am Ausgang des 5-V-Wandlers und zerstören ihn voraussichtlich, die Platine bleibt heil. Der Verzicht auf einen Überspannungsschutz stützt sich auf die Trennung des Wandlers und auf kodierte Stecker; die Kodierung ist nicht festgelegt, und der Aufdruck nennt weder Spannung noch Polarität. Mit den vorgesehenen Steckern lassen sich höchstens zwei Anschlüsse gegenseitig ausschließen."
+ },
+ {
+  "id": "B09.7",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Einbruch bei einem Sprung von 5 A: V5V 3,7 bis 4,7 V je nach unbekannter Regelung; V3V3 bleibt stehen, der CAN-Baustein kann unter 4,25 V kurz aussetzen; mit den Startwerten der Firmware (unter 0,8 A) unkritisch.",
+    "richtig": "Bei einem Sprung von 5 A bleibt die 5-V-Schiene bei mindestens rund 4,5 V; der Wandlerhersteller hat zwischen Voll- und Leerlast 261 mV Spitze-Spitze gemessen. 3,3 V und CAN-Baustein arbeiten weiter.",
+    "grund": "Messwert des Herstellers statt angenommener Regelung.",
+    "fundstelle": "Mean Well, Prüfbericht DDR-30L-5 S. 3; gegenpruefung/B09.json, Stichprobe B09.7"
+   },
+   {
+    "ueberholt": "Leistung: 5 A LED und rund 0,5 A Logik gegen 6 A.",
+    "richtig": "Leistung: 5 A LED und rund 0,5 A Logik gegen 6 A. Die Einstellgrenzen der Firmware (300 LEDs, 100 % Helligkeit) erlauben aber 5,9 bis 9,8 A.",
+    "grund": "Erlaubte Parameterwerte gegen die Wandlerleistung gehalten.",
+    "fundstelle": "led.c; contracts/hardware/pmu-parameters.yaml; Gegenprüfung zu B09-04"
+   },
+   {
+    "ueberholt": "Offen bleibt die fehlende Trennung zwischen Leiste und Logik.",
+    "richtig": "Nicht in Ordnung ist die fehlende Trennung zwischen Leiste und Logik. Ein harter Kurzschluss an J18 schaltet den ganzen Roboter ab. Ein Teilkurzschluss von 0,7 bis 3 Ω setzt dauernd 8 bis 36 W um, ohne dass etwas abschaltet oder meldet. Eine rückstellbare Sicherung im LED-Kabel verhindert den Ausfall nicht, sie braucht bis zu 10 s.",
+    "grund": "Folgen beziffert und Abhilfe geprüft.",
+    "fundstelle": "rechnungen/B09X_5v_weg.txt; rechnungen/NEU1_led_kurz.txt; B09-04, B09X-01, B12X-02"
+   }
+  ],
+  "eintraege": [
+   "B09-04",
+   "B09X-01",
+   "B12X-02",
+   "F06-03"
+  ],
+  "nachweis_neu": "Gerechnet wurden Kupfer, Pufferkondensator und Spannungseinbruch auf dem Weg von J11 zur LED-Leiste an J18 bei 5 A, aus der Platinendatei und dem Prüfbericht des Wandlerherstellers. Hin- und Rückweg haben 9,7 und 3,7 mΩ, bei 5,3 A fallen also rund 70 mV ab; der LED-Strom fließt nicht über die Logikmasse. C246 mit 1000 µF und 10 V erfüllt die Anforderung, und bei einem Lastsprung von 5 A bleibt die 5-V-Schiene bei mindestens rund 4,5 V. Nicht in Ordnung ist, dass die Leiste ohne Schalter oder Sicherung an der Versorgung der Logik hängt: Ein harter Kurzschluss an J18 schaltet den ganzen Roboter ab. Ein Teilkurzschluss von 0,7 bis 3 Ω setzt dauernd 8 bis 36 W um, ohne dass etwas abschaltet oder meldet. Die Einstellgrenzen der Firmware erlauben zudem bis 9,8 A LED-Strom, mehr als der Wandler liefert."
+ },
+ {
+  "id": "B10.1",
+  "stand": "berichtigt",
+  "ergebnis": "bestanden",
+  "aenderungen": [
+   {
+    "ueberholt": "Chopper ein 42,65 / 43,00 / 43,34 V, aus 42,04 / 42,40 / 42,76 V, Hysterese 0,57 / 0,60 / 0,62 V, Motion-Abschaltung (K2) 45,63 / 46,00 / 46,37 V.",
+    "richtig": "Chopper ein 42,72/43,00/43,28 V, aus 42,10/42,40/42,69 V, Hysterese 0,58/0,60/0,62 V, Motion-Abschaltung 45,70/46,00/46,30 V (0 bis 60 °C; mit Zuschlägen für nicht zugesicherte Bedingungen je rund 0,03 V weiter).",
+    "grund": "Gemeinsame Temperaturspanne 0 bis 60 °C statt 0 bis 70 °C und getrennt ausgewiesene Zuschläge.",
+    "fundstelle": "TI REF5025 (SBOS410O) S. 5, LM339B (SLCS006Z) S. 7; rechnungen/W25_b_kern.txt Abschnitt 3; rechnungen/U07_schwellen.csv D01 bis D04; rechnungen/W07_schwellen.csv"
+   },
+   {
+    "ueberholt": "Die kleinste Ausschaltschwelle liegt 40 mV über 42,0 V.",
+    "richtig": "Die kleinste Ausschaltschwelle liegt 0,10 V über 42,0 V, mit Zuschlägen 0,07 V, bei 85 °C 0,02 V. Nach 8000 h Alterung von Widerständen und Referenz bleibt im ungünstigsten Fall nichts.",
+    "grund": "Der Offset des Vergleichers ist nur bei Gleichtakt null zugesichert, die Referenz nur vor dem Löten.",
+    "fundstelle": "rechnungen/W07_staffelung.txt X17; rechnungen/W07_pruefpunkte.md, B10.1; gegenpruefung/B10.json, Stichprobe B10.1"
+   },
+   {
+    "ueberholt": "Einrasten am vollen Akku ist ab 30 mΩ Quellwiderstand ausgeschlossen: Mit 10,3 A Bank und 3 A Systemlast fällt der Bus auf 40,7 bis 41,6 V;",
+    "richtig": "Einrasten am vollen Akku ist mit jedem Innenwiderstand ausgeschlossen, weil schon die Leerlaufspannung von 42,0 V unter der kleinsten Ausschaltschwelle liegt. Mit 13,3 A Last und typisch 46 mΩ fällt der Bus auf 41,4 V;",
+    "grund": "Die Bedingung „ab 30 mΩ“ ist unnötig; der verbindliche Widerstand reicht von 25 mΩ an aufwärts.",
+    "fundstelle": "stand/randbedingungen.json R_QUELLE_MS; rechnungen/W25_b_kern.txt Abschnitt 3"
+   },
+   {
+    "ueberholt": "K2 liegt 2,3 V über der höchsten Einschaltschwelle.",
+    "richtig": "Die Motion-Abschaltung liegt mindestens 2,4 V über der höchsten Einschaltschwelle.",
+    "grund": "Gemeinsame Schwellentabelle für 0 bis 60 °C; Unterschied unbedeutend.",
+    "fundstelle": "rechnungen/U07_schwellen.csv D01, D04"
+   }
+  ],
+  "eintraege": [],
+  "nachweis_neu": "Alle Schwellen des Bremschoppers wurden zweimal unabhängig aus Netzliste und Datenblattgrenzen gerechnet, zuletzt für 0 bis 60 °C. Er schaltet bei 42,72 bis 43,28 V ein und bei 42,10 bis 42,69 V aus, die Motion-Abschaltung folgt mindestens 2,4 V darüber bei 45,70 bis 46,30 V. Die kleinste Ausschaltschwelle liegt 0,10 V über dem vollen Akku mit 42,0 V, mit Zuschlägen für nicht zugesicherte Bedingungen 0,07 V und bei 85 °C 0,02 V; nach 8000 h Alterung bleibt im ungünstigsten Fall nichts davon übrig. Einrasten kann der Chopper am Akku trotzdem nicht, weil die Bank die Busspannung sofort weiter senkt. Halten könnte ihn nur ein Ladegerät mit 42,4 V; beim Laden sperrt die Firmware deshalb die Antriebe. Tragend sind zugesicherte Werte, der Offset des Vergleichers und die Referenz allerdings nur unter anderen Prüfbedingungen."
+ },
+ {
+  "id": "B10.2",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Die Antwort auf die Frage hält, ein Befund kleiner Schwere gehört aber zu diesem Prüfpunkt.",
+    "fundstelle": "U03-01"
+   },
+   {
+    "ueberholt": "Bei einer Rampe von 47 ms auf 40 V und 4,33 mF ist die Steuerung nach 20,5 bis 36,9 ms frei, also bevor der Bus oben ist (rechnungen/B10_anlauf_fehler.txt, Teil A).",
+    "richtig": "Die Steuerung ist 17 bis 61 ms nach dem Öffnen des Motion-Gates bereit, mit Zuschlägen bis 76 ms. Die Rampe dauert 27 bis 53 ms, mit Zuschlägen 26 bis 58 ms (36 V). Der Chopper kann also auch erst nach dem Ende der Rampe bereit sein.",
+    "grund": "Streuung der Rampe und der Hochlaufzeit fehlte. Rampe und Buskapazität sind Annahmen.",
+    "fundstelle": "rechnungen/U07_schwellen.csv B19, D18; rechnungen/W07_schwellen.csv B19, D18; rechnungen/W07_pruefpunkte.md, B10.2"
+   },
+   {
+    "ueberholt": "Rückspeisung ist in diesem Fenster nicht zu erwarten: Die Firmware meldet die Antriebe erst nach der Bereitmeldung frei (motion.c, Phase WAIT_CHOPPER, 300 ms).",
+    "richtig": "Rückspeisung ist in diesem Fenster nicht zu erwarten, und zwar allein wegen der Firmware: Sie meldet die Antriebe erst frei, wenn der Chopper bereit ist, und wartet darauf höchstens 300 ms.",
+    "grund": "Der Zeitvorsprung trägt nicht, damit bleibt nur diese Verriegelung.",
+    "fundstelle": "firmware motion.c, Phase WAIT_CHOPPER; gegenpruefung/B10.json, Stichprobe B10.2"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Unter 0,8 V an der Referenz ist der Ausgang von U36 nicht definiert. In dieser Zeit könnte die Störmeldung kurz ansprechen und das Freigabe-Latch löschen; die Freigabe scheitert dann ohne erkennbare Ursache.",
+    "grund": "Herstellerangabe; mit üblichem U36 (Ausgang wirkt ab 0,60 V) tritt es in der Rechnung nicht auf.",
+    "fundstelle": "TI TPS3808 (SBVS050N) S. 6 und 13; U03-01"
+   }
+  ],
+  "eintraege": [
+   "U03-01",
+   "N23-02"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob zwischen dem Zuschalten des Motion-Busses und der Bereitschaft des Choppers Bremsenergie anfallen kann, mit Datenblattwerten, Zeitrechnung und dem Programmtext. In dieser Zeit ist der Chopper wirkungslos: U36 gibt die Referenz erst 12 bis 28 ms nach ihrem Hochlauf frei, vom Öffnen des Motion-Gates an vergehen 17 bis 61 ms, mit Zuschlägen bis 76 ms. Der Bus kann nach 26 bis 58 ms schon oben sein, der Zeitvorsprung schützt also nicht. Das Ergebnis trägt allein die Firmware: Sie meldet die Antriebe erst frei, wenn der Chopper bereit ist. Rampe und Buskapazität sind dabei Annahmen. Eine kleine Lücke bleibt, weil der Ausgang von U36 unter 0,8 V nicht definiert ist: Ein kurzer Fehlimpuls könnte die Freigabe ohne erkennbare Ursache abbrechen."
+ },
+ {
+  "id": "B10.3",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Flattern erst ab rund 110 mΩ je Elko, das ist mehr als das Vierfache des Datenblattwerts von 25 mΩ.",
+    "richtig": "Der Vergleicher schaltet schon mit neuen Elkos an jeder Ausschaltflanke ein- bis fünfmal nach. Dauernd flattert er ab 75 bis 90 mΩ je Elko, mit rund 300 000 bis 440 000 Einschaltungen je Sekunde.",
+    "grund": "Die Leitungskapazität von 2,2 und 8,6 pF an der Rückkopplung verzögert die Hysterese um rund 3 µs; der erste Nachweis rechnete mit einem idealen Widerstand.",
+    "fundstelle": "rechnungen/B10X_regelkreis.txt, B10X_hysterese_verzug.txt; rechnungen/NEU1_chopper.txt; gegenpruefung/B10.json, Stichprobe B10.3; B10X-03"
+   },
+   {
+    "ueberholt": "Schaltfrequenz 3,0 kHz bei 8,6 A und 5,1 kHz bei 4,3 A mit 0,94 mF, 1,0 bis 1,8 kHz mit Antrieben, 12 kHz mit gealterten Elkos (282 µF und 50 mΩ je Stück).",
+    "richtig": "Diese Werte gelten im Nennfall. Mit 20 % kleinerer Kapazität sind es ohne Antriebe bis 7,4 kHz, mit gealterten Elkos bis 12,8 kHz.",
+    "grund": "Toleranz der Kondensatoren ergänzt.",
+    "fundstelle": "rechnungen/W21_f03_dynamik.txt; rechnungen/W21_entwarnungen.csv F03-U06"
+   },
+   {
+    "ueberholt": "Verluste Q40 0,03 bis 0,13 W, D63 unter 0,1 W, Elkostrom höchstens 2,6 A gegen 2,8 A zulässig (3,3 A bei 105 °C mal 0,85 bei 1 kHz).",
+    "richtig": "Verluste an Q40 0,03 bis 0,27 W. Der Elkostrom beträgt 2,6 A je Stück nur bei gleichen Kapazitäten, bei 20 % Ungleichheit 3,1 A gegen rund 3,0 A zulässig bei 105 °C; kühlere Elkos vertragen mehr.",
+    "grund": "Ungleiche Aufteilung auf C312 und C313 ergänzt.",
+    "fundstelle": "rechnungen/W21_f03_dynamik.txt; rechnungen/W21_entwarnungen.csv F03-U06; NCC KYC S. 2"
+   },
+   {
+    "ueberholt": "Drainspitze 55 bis 58 V bei 100 V Sperrspannung, keine Avalanche, SOA unkritisch (10,5 A für unter 0,1 µs).",
+    "richtig": "An D61 stehen 51 bis 58 V, am Transistor selbst 63 bis 85 V (typisch 69 bis 78 V), weiter unter 100 V. D61 leitet bei jedem Abschalten; das ist unschädlich, macht das Abnahmekriterium „keine Schutzdiode leitet im Normalbetrieb“ aber unerfüllbar.",
+    "grund": "Zwischen D61 und Q40 liegen Leitungsinduktivitäten; das Kriterium steht in Prüfplan und Stufe T5.",
+    "fundstelle": "rechnungen/B10X_abschaltspitze.txt; zusatz/U02.json, unauffaellig; B10-05"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Freilaufdiode D63 und Entladewiderstand R332 hängen nur über eine Lochhülse am Motion-Bus. Reißt sie, nimmt D61 die Energie der Bankleitung auf: 0,3 bis 1,9 W mit angeschlossenen Antrieben und bis 8 W ohne sie, zulässig sind im Einbau 1,9 bis 4,2 W.",
+    "grund": "Einzelne Verbindung ohne Ersatzweg.",
+    "fundstelle": "rechnungen/ZT7_t0102_d61.txt; zusatz/W16.json zu B10-05; T01-02"
+   }
+  ],
+  "eintraege": [
+   "B10-05",
+   "B10X-03",
+   "L04-04",
+   "T01-02",
+   "F03-05",
+   "B01-07"
+  ],
+  "nachweis_neu": "Geprüft wurden Schaltfrequenz, Verluste, Abschaltspitze und Freilauf von Q40 mit einem geschlossenen Simulationsmodell, zweimal unabhängig. Der Chopper schaltet mit 1 bis 7 kHz, mit gealterten Kondensatoren mit bis zu 13 kHz, und Q40 setzt dabei höchstens rund 0,3 W um. Beim Abschalten erreicht Q40 63 bis 85 V und bleibt unter 100 V, weil D61 die Spitze abfängt; das Abnahmekriterium, im Normalbetrieb dürfe keine Schutzdiode leiten, ist deshalb nicht erfüllbar. Der Vergleicher bekommt seine Hysterese durch Leitungskapazität rund 3 µs zu spät: Schon mit neuen Kondensatoren schaltet er an jeder Flanke ein- bis fünfmal nach, ab 75 bis 90 mΩ Ersatzwiderstand je Kondensator flattert er dauernd. Die Freilaufdiode D63 hängt nur über eine einzige Lochhülse am Motion-Bus; reißt sie, muss D61 die Energie der Bankleitung aufnehmen und kann überlastet werden."
+ },
+ {
+  "id": "B10.4",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Die 8,6 A sind eine Vorgabe an die Bewegungssteuerung und noch nicht gemessen;",
+    "richtig": "Die 8,6 A sind eine Vorgabe an die Bewegungssteuerung, stehen aber in keinem Vertrag. Abgeschätzt ist die Rückspeisung jetzt mit angenommenen Massen: In den gerechneten Bewegungen wird netto nichts zurückgespeist, 8,6 A entstehen erst, wenn alle zwölf Gelenke zugleich aus hoher Drehzahl bestmöglich bremsen, größtmöglich sind 14,8 A und 53 J.",
+    "grund": "Rechnung mit den Kennlinien der geplanten Antriebe RS02 und RS00; Messwerte fehlen weiter.",
+    "fundstelle": "rechnungen/W04_rueckspeisung.txt, W04_bremsfaelle.txt; S05-03"
+   },
+   {
+    "ueberholt": "J12 trägt 12 A bis rund 77 °C, 1,5 mm² sind für 10,5 A ausreichend.",
+    "richtig": "J12 trägt 12 A bis 66 °C und 10,5 A bis rund 74 °C Umgebung, die Leitung mit 1,5 mm² genügt.",
+    "grund": "77 °C gilt für ein anderes Gegenstück. Für die Paarung mit dem bestellten Stecker 1777989 nennt der Hersteller keine Kurve, angesetzt ist die ungünstigste belegte.",
+    "fundstelle": "Phoenix, Kurven zu 1776508; rechnungen/W23_entwarnungen.csv B10.4.d; Gegenprüfung zu B10-07"
+   },
+   {
+    "ueberholt": "Offen ist die Sicherung im Bankkabel.",
+    "richtig": "Die vorgesehene 15-A-Sicherung im Bankkabel widerspricht der gesperrten Anforderung TOP-005 und der Anforderung CHOP-001. Löst sie aus, meldet es nichts, und der Chopper ist bis zum nächsten Bremsen unbemerkt wirkungslos.",
+    "grund": "Widerspruch zwischen Stückliste und Anforderungen gefunden.",
+    "fundstelle": "requirements.yaml TOP-005, CHOP-001; A3_EXTERNE_STUECKLISTE.csv; B01-03, B02-01, B10X-01"
+   }
+  ],
+  "eintraege": [
+   "B10-07",
+   "B10X-01",
+   "B01-03",
+   "B02-01",
+   "S05-03",
+   "W14-04",
+   "B01-07",
+   "B10-03"
+  ],
+  "nachweis_neu": "Geprüft wurden Strom, Leistung und Energie der Bremsbank von 4,1 Ω sowie Stecker und Leitung, gerechnet aus Datenblättern. Bei 43 V nimmt die Bank 10,0 bis 11,0 A und 451 W auf, mehr als die vorgegebenen 8,6 A; vom verlangten Puls mit 500 J entfallen 250 J auf jeden Widerstand, der kurzzeitig 2500 J verträgt. Dauernd sind es höchstens 200 W, und das nur auf zwei großen Aluminiumplatten bei 25 °C. Die wirkliche Bremsleistung ist nur mit angenommenen Massen abgeschätzt: Im normalen Betrieb wird netto nichts zurückgespeist, größtmöglich sind 14,8 A und 53 J. Stecker J12 trägt 10,5 A bis rund 74 °C Umgebung, die Leitung mit 1,5 mm² genügt. Nicht in Ordnung ist die geplante 15-A-Sicherung im Bankkabel: Sie widerspricht zwei Anforderungen, und wenn sie auslöst, meldet es nichts."
+ },
+ {
+  "id": "B10.5",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Die Antwort auf die Frage hält, mit mehr Reserve als angegeben. Der Satz zum Schutz durch D64 im selben Nachweis ist aber falsch, dahinter steht ein Befund mittlerer Schwere; dazu kommt ein Hinweis zu den Kondensatoren.",
+    "fundstelle": "B03A-02, B16-03, U02-04"
+   },
+   {
+    "ueberholt": "das ist praktisch nicht zu erwarten, weil stromlose Antriebe nur gleichrichten und 43 V Gegenspannung erst bei rund 180 1/min am Abtrieb der RS03/RS04 entstehen (Leerlaufdrehzahl 200 1/min an 48 V).",
+    "richtig": "das ist praktisch nicht zu erwarten, weil stromlose Antriebe nur gleichrichten. 43 V Gegenspannung entstehen bei den geplanten Antrieben erst bei 409 1/min (RS02) und 320 1/min (RS00). Von Hand bewegte Arme erreichen höchstens 26 V, stromlos fallende 17 V.",
+    "grund": "Der erste Nachweis benutzte die Handbücher anderer Antriebe.",
+    "fundstelle": "Handbücher RobStride RS02 und RS00; zusatz/W04.json, unauffaellig; rechnungen/W07_pruefpunkte.md, B10.5"
+   },
+   {
+    "ueberholt": "Für die ESS23 fehlt die Angabe;",
+    "richtig": "Für die Fahrantriebe ESS23 fehlt die Gegenspannung weiterhin. Ihr Getriebe mit 10:1 ist laut Architekturbeschluss selbsthemmend, von außen drehen sie also nicht; beim Bremsen bringen sie rechnerisch nur 0,9 J.",
+    "grund": "Milderung ergänzt.",
+    "fundstelle": "Architekturbeschluss 2026-09-10; zusatz/W04.json, unauffaellig"
+   },
+   {
+    "ueberholt": "D64 schützt U30 beim schnellen Zusammenbruch des Busses.",
+    "richtig": "D64 schützt U30 nicht ausreichend. Bricht der Bus bei einem Kurzschluss im Armkabel zusammen, liegt der Ausgang von U30 für 0,06 bis 0,4 ms um 1,2 bis 8,4 V über seinem Eingang (Grenze 0,3 V), und D64 führt 0,4 bis 4 A statt höchstens 0,75 A. Die bestellte Teilenummer von D64 gibt es beim Hersteller nicht.",
+    "grund": "Drei unabhängige Rechnungen mit Armkabel und Buskondensatoren.",
+    "fundstelle": "TI TPS7A4001 (SBVS162B) S. 4; rechnungen/B03aX_motion_u30.py; rechnungen/B16X_nachlauf2.txt; rechnungen/ZP3_d64.txt; B03A-02, B16-03, B01-02"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Ein Kurzschluss am Ende eines Armkabels polt die Elkos C312 und C313 kurz um, aber nur, wenn sonst keine Antriebe am Motion-Bus hängen, also vor allem am Prüfstand (typisch −0,4 bis −1,8 V für rund 0,6 ms). Der Hersteller lässt keine Umpolung zu, die Elkos sind nach einem solchen Versuch zu prüfen.",
+    "grund": "Der Bus schwingt mit der Leitungsinduktivität unter null; angeschlossene Antriebe dämpfen das.",
+    "fundstelle": "U02-04 mit Gegenprüfung (gegenpruefung/ZV2.json); rechnungen/ZV2_umpolung.txt"
+   }
+  ],
+  "eintraege": [
+   "U02-04",
+   "B03A-02",
+   "B16-03",
+   "B01-02",
+   "F03-02"
+  ],
+  "nachweis_neu": "Geprüft wurde, ob die Chopper-Steuerung bei offenem Motion-Gate und allein aus Bremsenergie arbeitet, mit Netzliste, Zeitrechnung und den Handbüchern der Antriebe. U30 hängt auf der Motorseite des Motion-Gates und bleibt versorgt, solange der Bus über 7 bis 10 V liegt; der Chopper regelt dann unverändert weiter. Aus einem leeren Bus ist die Steuerung nach 12 bis 28 ms bereit. Das genügt, weil stromlose Antriebe den Bus nur auf ihre Gegenspannung heben: Bewegte oder fallende Arme erreichen höchstens 26 V, 43 V entstehen erst bei 320 bis 409 1/min; für den Fahrantrieb fehlt die Angabe, sein Getriebe ist aber selbsthemmend. Nicht in Ordnung ist der Schutz von U30 bei einem Kurzschluss im Armkabel: Sein Ausgang liegt dann bis zu 0,4 ms lang um 1,2 bis 8,4 V über dem Eingang, erlaubt sind 0,3 V, und D64 führt bis 4 A statt höchstens 0,75 A."
+ },
+ {
+  "id": "B10.6",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Q40 dauernd leitend: nur der NTC an J14 nach Minuten, nicht bei einem Fehler in U32.",
+    "richtig": "Q40 dauernd leitend: Nur der Fühler an J14 schaltet ab, nach 2,6 bis 8,5 min und bei dann 280 bis 390 °C am Widerstandselement. Er wirkt nicht bei einem Fehler in U32, wenn seine Rückleitung die Bankklemme berührt, wenn er sich löst oder wenn sein Kontakt mehr als rund 1 kΩ hat.",
+    "grund": "Weitere Fehler am Fühlerweg gefunden.",
+    "fundstelle": "rechnungen/B10X_bank_ntc.txt; rechnungen/ZP3_fuehler.txt; B10-04, F03-01, F07-08"
+   },
+   {
+    "ueberholt": "NTC offen oder kurz: Hardware erkennt es sofort, öffnet das Gate und sperrt dabei den Chopper.",
+    "richtig": "NTC kurz: Hardware erkennt es sofort. NTC offen: Sie erkennt es nach 3,3 bis 5,3 ms, weil C307 erst laden muss. In beiden Fällen öffnet das Motion-Gate, und der Chopper sperrt zugleich; während einer Bremsung steigt der Bus dann in 0,8 bis 3,6 ms über 50 V.",
+    "grund": "Ladezeit des Filters und Folge für die laufende Bremsung ergänzt.",
+    "fundstelle": "zusatz/W23.json und W21.json, unauffaellig; Einwand zu B10-01; rechnungen/B10X_ausfall_versorgung.txt; B10-01"
+   },
+   {
+    "ueberholt": "Versorgung U30 oder Referenz U31 fehlt: Treiber gesperrt, Bereitmeldung fällt weg, die Firmware verweigert die Freigabe oder stoppt (FW-74).",
+    "richtig": "Das gilt nur bei dauerndem Ausfall. Ist der 10-V-Zweig überlastet, taktet U30 thermisch: Chopper und 46-V-Abschaltung fehlen immer wieder für 20 bis 100 ms, und die Firmware meldet es nicht. „Bereit“ steht außerdem bis hinab zu rund 2,4 V Hilfsspannung, obwohl der Treiber schon unter 3,5 bis 4,4 V abschaltet. Fällt U30 oder U31 beim Bremsen aus, sind Chopper und 46-V-Stufe zugleich tot, und der Bus steigt vor jeder Reaktion der Firmware über 48 V.",
+    "grund": "Zeitweise Ausfälle und die Unterspannung der Hilfsschiene waren nicht betrachtet.",
+    "fundstelle": "rechnungen/ZU6_u30_takt.txt, ZU6_fw_flackern.txt; rechnungen/ZV5_bereit.txt; W10-01, N46-01, B10X-02"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Die Temperaturabschaltung der Bank bei 84 °C gilt nur bei kühler Platine. Mit der bestellten Diode D416 von Nexperia sind es typisch rund 90 °C bei 55 °C und 100 °C bei 70 °C Platinentemperatur; mit den Dioden anderer Hersteller bleibt es bei 85 bis 86 °C.",
+    "grund": "Leckstrom der nachgerüsteten Schutzdiode.",
+    "fundstelle": "rechnungen/B10X_bank_ntc.txt; zusatz/W06.json zu B10-02; B10-02"
+   }
+  ],
+  "eintraege": [
+   "B10-01",
+   "B10-02",
+   "B10-03",
+   "B10-04",
+   "B10X-02",
+   "F03-01",
+   "F03-02",
+   "F03-04",
+   "F03-05",
+   "F07-03",
+   "F07-08",
+   "L04-03",
+   "U09-01",
+   "W10-01",
+   "W21-04",
+   "N46-01",
+   "F07-07",
+   "W21-02",
+   "B06-03",
+   "F03-03",
+   "B01X-01"
+  ],
+  "nachweis_neu": "Für die Fehler des Bremschoppers wurde bestimmt, was Hardware und Firmware erkennen, zuerst in einer Tabelle mit 18 Zeilen, dann für 458 Fehlerarten mit Netzliste, Simulation und Läufen der unveränderten Firmware. Ist die Bank nicht angeschlossen oder Q40 offen, bemerkt es niemand, bis der Bus beim Bremsen 45 oder 46 V erreicht. Leitet Q40 dauernd, nimmt die Bank bis 430 W auf, und nur der Fühler an J14 schaltet nach 2,6 bis 8,5 min ab; bei einem Fehler in U32 oder am Fühlerweg gar nicht. Ein offener oder kurzgeschlossener Fühler sperrt nach höchstens 5,3 ms das Motion-Gate und zugleich den Chopper, während einer Bremsung steigt der Bus dann über 50 V. Fehlt die Versorgung des Choppers dauernd, verweigert die Firmware die Freigabe, Aussetzer von 20 bis 100 ms meldet sie dagegen nicht. Mindestens 79 Fehlerarten nehmen eine Schutz- oder Meldefunktion weg, ohne dass es auffällt, und eine wiederkehrende Prüfung fehlt."
+ },
+ {
+  "id": "B10.7",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Nötig für 0,4 V: 0,30 mA an 10 kΩ, 0,14 mA an 22 kΩ. Bei 85 °C und 50 % Alterung bleibt das 1,7-, 2,1- und 4,6-Fache (rechnungen/B10_optokoppler_versorgung.txt).",
+    "richtig": "Bei 85 °C und 50 % Alterung bleibt bei U34 das 1,7-Fache gegen die Schaltschwelle von 0,8 V an U28, gegen 0,4 V nur das 1,2- bis 1,4-Fache. Zugesichert ist bei 0,4 V nur ein Viertel des LED-Stroms; die Temperatur- und Sättigungskurven sind typisch.",
+    "grund": "Die Reserve war auf die falsche Spannung bezogen.",
+    "fundstelle": "Vishay VOS618A Rev. 1.6 S. 3 und 4 bis 6; rechnungen/W23_entwarnungen.csv B10.7.a"
+   },
+   {
+    "ueberholt": "Ruhestromprinzip der Bereitmeldung stimmt: Ausfall von Versorgung, Referenz, LED oder Transistor meldet „nicht bereit“.",
+    "richtig": "Das Ruhestromprinzip der Bereitmeldung stimmt für den vollen Ausfall von Versorgung, Referenz, LED oder Transistor. Es hat zwei Lücken: „Bereit“ steht bis hinab zu rund 2,4 V an der 10-V-Hilfsspannung, und eine auf low hängende Meldeleitung gilt immer als „bereit“, weil die Firmware den Wechsel nie prüft.",
+    "grund": "U36 überwacht nur die Referenz, nicht die Hilfsspannung.",
+    "fundstelle": "rechnungen/ZV5_bereit.txt; rechnungen/ZP3_firmware.txt; N46-01, F07-07"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Ein Widerstand R231 mit 1 kΩ statt 10 kΩ nimmt der Störmeldung den Pegel (1,2 bis 2,1 V statt höchstens 0,8 V), ohne dass es auffällt. Beim Auslaufen der Versorgung nach einem Stopp kann U32 für Millisekunden einen offenen Fühler vortäuschen.",
+    "grund": "Spätere Fehlerartenprüfung.",
+    "fundstelle": "W21-02, N23-02"
+   }
+  ],
+  "eintraege": [
+   "B10-06",
+   "N23-02",
+   "N46-01",
+   "F07-07",
+   "W21-02",
+   "W10-01",
+   "F03-04"
+  ],
+  "nachweis_neu": "Geprüft wurden LED-Ströme, Übertragungsverhältnis und Ruhepegel der drei Optokoppler über Temperatur und Alterung, gerechnet aus Netzliste und Datenblattkurven. Bei 85 °C und halbiertem Übertragungsverhältnis genügt der Strom überall; am knappsten ist die Störmeldung über U34 mit dem 1,7-Fachen des Nötigen gegen die Schaltschwelle von 0,8 V. Diese Reserve beruht auf typischen Kurven, zugesichert ist weniger. Die Bereitmeldung arbeitet im Ruhestromprinzip und meldet den vollen Ausfall von Versorgung, Referenz oder LED; sie bleibt aber bis hinab zu rund 2,4 V Hilfsspannung auf bereit, obwohl der Treiber schon unter 3,5 bis 4,4 V abschaltet. Hängt die Meldeleitung auf low, gilt der Chopper immer als bereit, denn die Firmware prüft den Wechsel nie. Als Messgröße für Dauer und Häufigkeit der Choppereinsätze taugt CHOP_ACTIVE_N nicht, weil der Optokoppler rund 70 µs zum Abschalten braucht."
+ },
+ {
+  "id": "B10.8",
+  "stand": "berichtigt",
+  "ergebnis": "befund",
+  "aenderungen": [
+   {
+    "ueberholt": "Ergebnis: bestanden",
+    "richtig": "Ergebnis: befund",
+    "grund": "Leitungsgebunden fließt kein Chopperstrom über die Logikmasse, das ist zweifach bestätigt. Ein Befund kleiner Schwere betrifft aber die kapazitive Einkopplung in dieselbe Masse.",
+    "fundstelle": "B10X-04"
+   },
+   {
+    "ueberholt": "(bisher nicht genannt)",
+    "richtig": "Die geschaltete Drainfläche von Q40 (963 mm²) liegt zu 57 % über LOGIC_GND. Das sind 139 pF; jede Schaltflanke treibt 6 nC mit rund 0,3 A Spitze in die Logikmasse.",
+    "grund": "CHOP_GND spart auf der Lage In1 den Bereich unter dem Drain aus, dort füllt LOGIC_GND.",
+    "fundstelle": "rechnungen/B10X_kopplung.txt; rechnungen/NEU1_geo.txt; B10X-04"
+   }
+  ],
+  "eintraege": [
+   "B10X-04",
+   "L04-04"
+  ],
+  "nachweis_neu": "Geprüft wurde an Netzliste und Platinendaten, ob Strom des Bremschoppers über die Logikmasse fließen kann. Leitungsgebunden ist das ausgeschlossen: CHOP_GND hängt nur über NT10 an CHOPPER_N und dieses nur über NT7 am Akkuminus, und alle Meldungen laufen über Optokoppler. Der Bankstrom fließt von J12 über Q40 und die Rückseite der Platine zu C312, C313 und zum Sternpunkt; über CHOP_GND fließen nur Steuer- und Gate-Strom. Kapazitiv koppelt der Chopper dagegen in die Logikmasse: Die geschaltete Drainfläche liegt zu 57 % über LOGIC_GND, und jede Schaltflanke treibt rund 6 nC mit etwa 0,3 A Spitze hinein. Die Fühler an J14 und J15 haben verschiedene Massen und dürfen am Einbauort nicht verbunden werden."
+ }
+]

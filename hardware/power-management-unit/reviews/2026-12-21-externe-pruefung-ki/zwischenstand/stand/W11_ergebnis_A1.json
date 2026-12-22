@@ -1,0 +1,238 @@
+{
+ "befunde": [
+  {
+   "nr": 1,
+   "ort": "U1 (LM74930QRGERQ1), Pin 24 (C), Netz MAIN_COMMON; Blatt 02_main_switch_lm74930, Platine und POWER_STAGE.md",
+   "was": "Der Kathoden-Messeingang C liegt auf MAIN_COMMON, also auf demselben Netz wie A (Pin 2) und OUT (Pin 15). Er gehört auf SYS_BUS_P, den Drain der idealen Diode Q4 bis Q6. POWER_STAGE.md enthält dieselbe falsche Aussage (\"U1 A, C and OUT sense the common-source copper\").",
+   "folge": "V(A) minus V(C) ist immer 0. Die Einschaltschwelle der idealen Diode (150/177/200 mV) wird nie erreicht, DGATE bleibt aus. Q4 bis Q6 führen den Strom dann nur über ihre Bodydioden: bei 50 A rund 37 W (0,74 V typisch) bis 50 W (1,0 V höchstens) statt etwa 1 bis 2 W. Auch die Rückstromerkennung (-16/-10,5/-5 mV) kann nie ansprechen. Der Hauptschalter überhitzt im Normalbetrieb, MAIN-001 ist verletzt.",
+   "nachweis": "LM74930-Q1 (SNOSDF6) Tabelle der Pins: \"C: Cathode of the ideal diode. Connect to the drain of the external ideal diode MOSFET\"; Abschnitt 7.3.2.2: \"Connect the Source of the external MOSFET to A, Drain to C and Gate to DGATE\"; Bild 8-1; Schwellen Abschnitt 6.5. Netzliste: U1.2, U1.15, U1.24 = MAIN_COMMON; Drain von Q4 bis Q6 = SYS_BUS_P. Auf der Platine führt eine rund 6 mm lange Bahn von Pin 24 zu Pin 2. PSMN1R0-100ASF: VSD 0,74 V typisch, 1 V höchstens.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 2,
+   "ort": "R25 (RT0805BRD07487KL, 487 kOhm) mit R26 (10,1 kOhm), Netz MAIN_UVLO an U1 Pin 4; POWER_STAGE.md, Schwellentabelle",
+   "was": "Der obere Widerstand des Unterspannungsteilers ist mit 487 kOhm zu klein. Die in POWER_STAGE.md daneben genannten Schwellen (29,03 V fallend, 31,67 V steigend) ergeben sich nur mit 523 kOhm.",
+   "folge": "Der Hauptschalter trennt bei fallender Spannung erst bei 25,96/27,07/28,49 V (min/typ/max) statt bei 29,0 V und gibt bei 28,50/29,53/31,32 V statt bei 32,0 V wieder frei. Die typische Abschaltung liegt unter der BMS-Grenze von 27,5 V: Die BMS trennt vor der PMU, der Tiefentladeschutz der PMU fällt praktisch aus. MAIN-003 ist verletzt.",
+   "nachweis": "LM74930-Q1 Abschnitt 6.5: V(UVLOF) 0,533/0,55/0,573 V, V(UVLOR) 0,585/0,6/0,63 V, I(UVLO) höchstens 200 nA. Rechnung: 0,55 V x (1 + 487/10,1) = 27,07 V; mit 523 kOhm 29,03 V. requirements.yaml MAIN-003 und BAT-001; Rechnung in arbeit_A1/schwellen.txt.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 3,
+   "ort": "R400 (RC0805FR-071KL, 1 kOhm) in Reihe zu C400 (47 nF), Netz MOTION_GATE_RC am Gate-Knoten von U2",
+   "was": "Der Dämpfungswiderstand der Einschaltrampe hat 1 kOhm. Die A3-Änderungstabelle in POWER_STAGE.md und das Datenblatt sehen 10 Ohm vor.",
+   "folge": "Die Rampe selbst bleibt fast gleich (rund 46 ms, rund 1 A Ladestrom in 940 uF). C400 ist aber für schnelle Vorgänge vom Gate entkoppelt (Zeitkonstante 47 us statt 0,5 us), die gerechnete Dämpfung der vier parallelen MOSFETs gilt nicht mehr. Einen Ausfall habe ich nicht nachgewiesen.",
+   "nachweis": "TPS4811-Q1 (SLUSEE5E) Abschnitt 8.3.2.1: \"Use a damping resistor R2 (ca. 10 Ohm) in series with C1\". POWER_STAGE.md, Tabelle \"Revision A3 differences\": \"C400 47 nF in series with 10 Ohm\". Netzliste: R400 = 1k. Vergleichsrechnung in arbeit_A1/r400.py.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 4,
+   "ort": "C2 (C1206C105K3RACTU, 1 uF/25 V), Netz MAIN_CAP an U1 Pin 23 (CAP)",
+   "was": "Der Ladungspumpen-Kondensator ist kleiner als die Empfehlung des Datenblatts: mindestens das Zehnfache der Eingangskapazitäten aller angesteuerten MOSFETs.",
+   "folge": "Sechs PSMN1R0-100ASF haben zusammen 144 nF typisch und 202 nF höchstens, empfohlen sind also 1,4 bis 2,0 uF. Beim Laden der DGATE-Bank (bis 3 x 539 nC) bricht die Pumpenspannung um etwa 1,6 bis 2,6 V ein. Die Abschaltschwelle der Pumpe (höchstens 6,6 V) wird rechnerisch nicht erreicht, die Reserve ist aber kleiner als vom Hersteller vorgesehen.",
+   "nachweis": "LM74930-Q1 Abschnitt 8.2.2.2: VCAP mindestens 10 x (CISS(Q1) + CISS(Q2)). PSMN1R0-100ASF: Ciss 24017 pF typisch, 33624 pF höchstens, QG 539 nC höchstens (POWER_STAGE.md).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 5,
+   "ort": "U5 (TLV3012BIDBVR), Pin 1, Netz MOTION_FLT_N; auch POWER_STAGE.md und WAKE_IO.md",
+   "was": "Bestellt ist der TLV3012B mit Gegentaktausgang. Sein Ausgang liegt parallel zum Open-Drain-Ausgang FLT_I des TPS48110 (U2 Pin 5). Nötig ist die Open-Drain-Ausführung TLV3011B. Die Unterlagen nennen den TLV3012B fälschlich \"open-drain\".",
+   "folge": "Im Gutzustand treibt U5 das Netz aktiv auf 3,3 V. Meldet der TPS48110 Überstrom oder Kurzschluss, stellt sich nur ein Pegel von rund 1,6 bis 2,8 V ein. U28 erkennt low aber erst unter 0,8 V. Die Meldung wird verdeckt, der Freigabespeicher U27 bleibt gesetzt und der ESP32 erfährt nichts. Zusätzlich fließen rund 30 mA, beide Ausgänge vertragen höchstens 10 mA.",
+   "nachweis": "TLV3011B/TLV3012B (SBOS300C) S. 1: TLV3011 Open-Drain, TLV3012 Push-Pull; Abschnitt 9.4: \"Do not tie push-pull outputs together\"; Kurzschlussstrom höchstens 10 mA; VOH 90 mV typisch, 200 mV höchstens bei 5 mA. TPS4811-Q1: R(FLT_I) 54/70/90 Ohm, I(FLT_I) höchstens 10 mA. Netzliste: MOTION_FLT_N = U5.1, U2.5, U28.1, R229, R230.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 6,
+   "ort": "R230 (10 kOhm), Pin 2, Netz MOTION_FLT_N statt MOTION_TEMP_FLT_N (U2 Pin 4, U28 Pin 3, TP23, R412)",
+   "was": "Der Pull-up R230 hängt an MOTION_FLT_N, wo mit R229 schon einer sitzt. Das Netz MOTION_TEMP_FLT_N hat keinen Pull-up.",
+   "folge": "Der Open-Drain-Ausgang FLT_T kann das Netz nur nach Masse ziehen. Im Gutzustand schwebt der CMOS-Eingang U28 Pin 3. Der Freigabespeicher wird dadurch dauernd oder zufällig gelöscht, die Antriebe lassen sich nicht zuverlässig freigeben, und der ESP32 liest über R412 eine zufällige Übertemperaturmeldung.",
+   "nachweis": "Netzliste: MOTION_TEMP_FLT_N = U2.4, U28.3, TP23.1, R412.1; MOTION_FLT_N enthält R229.2 und R230.2. TPS4811-Q1: FLT_T ist ein Open-Drain-Ausgang (70 Ohm nach Masse, Leckstrom bis 400 nA). R412 führt nur zum ESP32-Eingang IO37 ohne Pull (board.c).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 7,
+   "ort": "D65 (1N4148WS), Pins 1 (K) und 2 (A), Netze CHOP_FAULT_LED_K und CHOP_OV_OK; Blatt 04_brake_chopper",
+   "was": "Die Diode ist verdreht: Die Kathode liegt an CHOP_FAULT_LED_K, die Anode an CHOP_OV_OK. Die gleichartige Diode D66 ist richtig herum.",
+   "folge": "Der 46-V-Komparator (U32, Ausgang Pin 1) kann die LED des Optokopplers U34 nicht einschalten. CHOP_FAULT_N fällt bei Überspannung nicht, die Antriebe werden bei 46 V nicht abgeschaltet. Fällt der Bremschopper aus oder reicht er nicht, fehlt damit die letzte Hardwarestufe (CHOP-004).",
+   "nachweis": "Netzliste: D65.1 (K) = CHOP_FAULT_LED_K, D65.2 (A) = CHOP_OV_OK; D66.1 (K) = CHOP_THERMAL_OK, D66.2 (A) = CHOP_FAULT_LED_K; U34.2 (K) = CHOP_FAULT_LED_K. Der LM339B zieht nur nach Masse, der LED-Strom muss über die Diode zum Komparatorausgang fließen. CHOPPER_MECHANICS.md: \"The 46 V comparator activates the motion fault latch through U34\".",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 8,
+   "ort": "C301 (10 uF, C3225X7R1E106K250AC), Pin 1, Netz CHOP_REF2V5; Netz CHOP_10V an U30 (TPS7A4001) Pin 1",
+   "was": "Der Ausgangskondensator des 10-V-Reglers liegt am Referenznetz CHOP_REF2V5 statt an CHOP_10V.",
+   "folge": "Am Ausgang des TPS7A4001 bleiben 1,3 uF (C302, C304, C308 je 100 nF und C309 1 uF), der nächste Kondensator liegt 12,7 mm entfernt. Das ist weniger als für die Stabilität verlangt, der Regler kann schwingen. Er versorgt Referenz, Komparatoren und Gatetreiber des Bremschoppers. Dessen Schwellen und die Bereitmeldung sind dann nicht verlässlich.",
+   "nachweis": "TPS7A4001 (SBVS162B) S. 1, S. 3 (Pin OUT) und Abschnitt 8.2.2.2: stabil ab 4,7 uF Ausgangskapazität. Netzliste: C301.1 = CHOP_REF2V5; CHOP_10V enthält nur C302, C304, C308, C309.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 9,
+   "ort": "R60 (Wert 20K, Bestellnummer RT0805BRD07200KL), Netze MOTION_IMON_RAW und MOTION_IMON_INPUT; Schaltplan, Platine, A3_STUECKLISTE_PLATINE.csv, Werks-BOM",
+   "was": "Der Wert lautet 20 kOhm, die Bestellnummer bezeichnet 200 kOhm. Bestückt wird nach Bestellnummer. Für 20 kOhm heißt sie RT0805BRD0720KL.",
+   "folge": "Der Strommesswert der Antriebe kommt mit 1,87 mV/A statt 10,47 mV/A an: 60 A erscheinen als rund 10,7 A. Die Ruhestromprüfung (12 A, FW-52) greift erst bei rund 67 A und damit nie vor der Hardware. Sie ist laut Unterlagen der einzige Schutz gegen schleichende Leitungsfehler im Abgang.",
+   "nachweis": "Yageo-Bestellschlüssel RT0805: 200K = 200 kOhm, 20K = 20 kOhm. 180 Widerstände wurden Wert gegen Bestellnummer geprüft, nur R60 weicht ab. POWER_STAGE.md nennt den Teiler 20 kOhm/10 kOhm. Rechnung in arbeit_A1/schwellen.txt.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 10,
+   "ort": "D2 (PTVS1-043C-H, Klemmdiode an SYS_BUS_P), Pad 2, Netz BATT_N, um (108 | 84), Lagen In1 und In2",
+   "was": "Die vier Vias (0,8/0,4) am Massepad enden auf In2 in einer isolierten Kupferinsel von 82 mm² (x 103,2 bis 112,8, y 79,2 bis 88,8). Die einzige Verbindung zum übrigen BATT_N ist eine 0,20 mm breite, zusammen rund 33 mm lange Bahn auf In1 mit je einem Via 0,6/0,3.",
+   "folge": "Der Rückweg der 1-kA-Klemmdiode hat rund 82 mOhm. Bei 120 A Abschaltstrom kommen rund 10 V zur Klemmspannung hinzu, SYS_BUS_P steigt dann bis auf 58 bis 63 V und liegt damit an oder über der Betriebsgrenze der eFuses (60 V). Ab etwa 570 A (8/20 us) schmilzt die Bahn. Der Schutz des Systembusses ist damit weitgehend unwirksam.",
+   "nachweis": "Eigene Messung in der Platinendatei: Nach Entfernen der einen In1-Bahn (31,43 mm bei x = 110,29) meldet KiCad eine offene Verbindung. Ursache: Die Zone A2/BATTERY_CONTROL_REFERENCE (In2) hat 1,20 mm Mindestbreite, zwischen den SYS_BUS_P-Vias (Raster 2,0 mm) bleiben nur 0,6 mm. Der DRC meldet nichts, weil die Bahn zur Ausnahmegruppe PWR_TAP_CONTROL gehört.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 11,
+   "ort": "D60 (SMCJ43A, Klemmdiode MOTION_BUS_P), Pad 2, Netz CHOPPER_N, F.Cu um (257,6 | 211)",
+   "was": "Der Rückweg der Klemmdiode besteht nur aus einer 0,20 mm breiten Bahn auf F.Cu, 24,9 mm lang bis C313 Pad 2. Am Pad gibt es weder eine Fläche noch ein Via.",
+   "folge": "Die Bahn trägt dauernd nur rund 1,7 A und schmilzt bei rund 16 A²s. Kurze Impulse von 21,7 A übersteht sie. Speisen die Antriebe bei ausgefallenem Chopper 8,6 A zurück, brennt sie nach rund 0,2 s durch, ebenso wenn die Diode im Kurzschluss ausfällt. Danach ist der Motion-Bus ungeklemmt.",
+   "nachweis": "Eigene Messung: Nach Entfernen des Bahnstücks (6,4 mm) ist Pad 2 offen. Zum Vergleich hat D61 Pad 2 die Fläche A3/D61_2_CHOPPER_N mit fünf Vias 0,8/0,4. In der Reihe der A3-Flächen (Priorität 60 bis 84) fehlt genau Nummer 78 zwischen D2 und D61. Der DRC meldet nichts, weil CHOPPER_N in der Netzklasse Default liegt.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 12,
+   "ort": "D404 (STPS3H100U, Freilaufdiode an SYS_BUS_P), Pad 2, Netz BATT_N, F.Cu bei (109,0 | 97,3 bis 99,3)",
+   "was": "Der Anschluss an BATT_N besteht nur aus einer 0,20 mm breiten, 2,0 mm langen Bahn und einem Via 0,6/0,3 auf die 35-um-Lage In2.",
+   "folge": "Beim Abschalten von 80 bis 120 A übernimmt diese Diode den Strom der Leitungsinduktivität. Die Bahn trägt dauernd rund 1,7 A (Diode 3 A) und schmilzt bei rund 16 A²s, die Diode verträgt rund 28 A²s. Die Verbindung ist also das schwächste Glied und kann bei längerem Freilauf durchbrennen. Dann laufen negative Spitzen ungeschützt auf SYS_BUS_P.",
+   "nachweis": "Eigene Messung: Nach Entfernen dieses einen Bahnstücks ist das Pad offen. D405 und D406 mit gleicher Aufgabe haben je eine eigene Fläche und zwei Vias 0,8/0,4. In der Reihe der A3-Flächen fehlt genau Nummer 62 zwischen C406 und C408. Die Bahn steht in der Ausnahmegruppe PWR_TAP_CONTROL, daher keine DRC-Meldung. STPS3H100: IFSM 75 A, 10 ms.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 13,
+   "ort": "C246 (EEU-FR1A102, 1000 uF/10 V, Elko), Pins 1 und 2, Netze LOGIC_5V_N und V5V; Lage (154 | 245)",
+   "was": "Der Elko an der 5-V-Schiene ist verpolt: Der Pluspol (Pin und Pad 1) liegt an LOGIC_5V_N, der Minuspol (Pad 2) an V5V.",
+   "folge": "Im Betrieb liegen dauernd -5 V am Elko. Er wird niederohmig, erwärmt sich, kann platzen und die 5-V-Schiene kurzschließen. Damit fällt die gesamte Steuerung aus.",
+   "nachweis": "Netzliste: C246.1 = LOGIC_5V_N, C246.2 = V5V. Symbol und Footprint CP_Radial führen Pad 1 als Pluspol. C312 und C313 sind richtig gepolt (Pad 1 an MOTION_BUS_P).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 14,
+   "ort": "U29 (SN74LVC1G11DBVR), Pin 6 (Eingang C), Netz V3V3; Netz MOTION_PERMIT (U61 Pin 4)",
+   "was": "Der dritte Eingang des UND-Gatters für MOTION_LOCAL_OK liegt fest auf V3V3 statt auf MOTION_PERMIT. MOTION_PERMIT führt nur noch über R402 zum ESP32 (IO47).",
+   "folge": "Die Freigabeschleife (Not-Halt an J22) löscht den Freigabespeicher U27 nicht mehr in Hardware. Wird sie geöffnet, stoppen die Antriebe nur noch, wenn die Firmware richtig arbeitet. CTRL-005 (LOCKED) verlangt einen Hardwareeingang, der offen oder stromlos die Antriebe abschaltet.",
+   "nachweis": "Netzliste: U29.6 = V3V3; MOTION_PERMIT = nur U61.4 und R402.1. WAKE_IO.md: MOTION_CLEAR_N enthält MOTION_PERMIT als UND-Glied. DESIGN_REVIEW_AND_BRINGUP.md: \"J22 open/low/unpowered clears MOTION_CLEAR_N\".",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 15,
+   "ort": "U51 (TPS3431SDRBR), Pin 7 und Pin 8, Netz ESP_WDO_N; Blatt 06c_esp32 und Symbolbibliothek",
+   "was": "Die Ausgänge WDO und ENOUT sind im Symbol vertauscht. Beim Gehäuse DRB ist Pin 7 = WDO und Pin 8 = ENOUT. In der Kopie ist Pin 7 als ENOUT offen, Pin 8 als WDO_N an ESP_WDO_N (R233, U29 Pin 3) angeschlossen.",
+   "folge": "Der Hardware-Watchdog wirkt nicht: ENOUT folgt nur dem Eingang EN, der fest auf V3V3 liegt, und bleibt nach dem Start hochohmig. Hängt der ESP32, wird der Freigabespeicher U27 nicht gelöscht und die Antriebe bleiben eingeschaltet.",
+   "nachweis": "TPS3431 (SNVSB66A) Tabelle 5-1: WDO = 7, ENOUT = 8. Netzliste: U51.7 nicht verbunden, U51.8 = ESP_WDO_N. FIRMWARE_ANFORDERUNGEN FW-20 und WAKE_IO.md (Watchdog 1,36 bis 1,84 s löscht U27).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 16,
+   "ort": "U16 (LTC2954ITS8-1), Pin 3 und Pin 7, Netze WAKE_PDT (C204 1 uF) und WAKE_ONT (C203 22 nF); Blatt 06a_aon_wake_p1, Symbolbibliothek und WAKE_IO.md",
+   "was": "Die Anschlüsse der beiden Zeitkondensatoren sind vertauscht. Beim Gehäuse TS8 ist Pin 3 = ONT und Pin 7 = PDT. Symbol, Schaltplan und WAKE_IO.md führen Pin 3 als PDT und Pin 7 als ONT.",
+   "folge": "Der Taster muss rund 6,4 s statt 0,17 s gedrückt werden, bis die PMU einschaltet. Im Betrieb schaltet dagegen schon ein Druck von rund 0,21 s hart ab statt nach 6,5 s. Ein normaler Tastendruck nimmt PC und ESP32 die Versorgung ohne geordnetes Herunterfahren. CTRL-003 ist verletzt.",
+   "nachweis": "LTC2954 (2954fb) S. 2, Anschlussbild TS8, und Pin-Beschreibung: \"ONT (Pin 3/Pin 2)\", \"PDT (Pin 7/Pin 6)\". Zeiten: 32 ms + 6411 ms für 1 uF an ONT, 64 ms + 142 ms für 22 nF an PDT (1,56e-4 uF/ms). Netzliste: U16.3 = WAKE_PDT, U16.7 = WAKE_ONT.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 17,
+   "ort": "R210 (681 kOhm) mit R209 (1 MOhm), Netz STARTUP_DIV an U21 (LTC6993-1) Pin 4; WAKE_IO.md",
+   "was": "Der Teiler am DIV-Eingang ergibt V(DIV)/V+ = 0,405 und damit DIVCODE 6 (Teiler 262144). WAKE_IO.md rechnet mit DIVCODE 7 (Teiler 2097152), dafür gehören 887 kOhm hinein.",
+   "folge": "Das Startfenster dauert rund 0,63 s (0,60 bis 0,66 s) statt 5,03 s (Soll 4,80 bis 5,27 s). Bis zum Ende des ESP32-Resets vergehen typisch 0,44 s, ungünstig 0,63 s. Für den Start des ESP32 bis zu ESP_MAIN_HOLD bleiben typisch 0,19 s, im ungünstigen Fall nichts. Der Roboter schaltet sich dann kurz nach dem Einschalten wieder ab.",
+   "nachweis": "LTC6993 Tabelle 1: DIVCODE 6 = 1000k/681k, N = 262144; DIVCODE 7 = 1000k/887k, N = 2097152. RSET 120 kOhm. Kette: Hauptschalter-Gates 20 bis 47 ms, eFuse-Rampe 18 bis 23 ms, DDR-30L-5 120 ms Anlauf und 85 ms Anstieg, TPS3839 120/200/350 ms. FIRMWARE_ANFORDERUNGEN FW-10, requirements.yaml CTRL-003.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 18,
+   "ort": "R253 und R257 (je 100 kOhm), Netze SYS_BUS_ADC und MOTION_BUS_ADC hinter U60 (TMUX1511); include/pmu/measure.h (PMU_BUS_DIVIDER 21)",
+   "was": "Bei eingeschaltetem U60 liegen R253 und R257 parallel zu den unteren Teilerwiderständen R252 und R256 (10 kOhm). Das Teilerverhältnis ist 1/23,0. Firmware, FIRMWARE_ANFORDERUNGEN und WAKE_IO.md rechnen mit 1/21, obwohl WAKE_IO.md die 100-kOhm-Pulldowns selbst nennt.",
+   "folge": "Beide Busspannungen werden um 8,7 % zu klein angezeigt: 42 V erscheinen als 38,35 V. Der Software-Stopp bei 45,0 V wirkt am Motion-Bus erst bei 49,3 V, also nach der Hardwareschwelle von 46 V (CHOP-004). Der Abgleich (sys_adc_gain_ppm und motion_adc_gain_ppm, 950000 bis 1050000) reicht nicht, nötig wären 1095000. Über rund 34,5 V Akkuspannung liegt die Anzeige des Motion-Busses auch bei geschlossenem Schalter mehr als 3,0 V (switch_check_drop_mv) unter der Akkuspannung. Mit den Startwerten hält die Firmware den Bus dann nie für hochgelaufen und bricht jede Freigabe nach 0,5 s ab (RAMP_TIMEOUT); ein durchlegierter Motion-Schalter gilt als offen, FW-65 und FW-66 sind unwirksam.",
+   "nachweis": "Netzliste: R252 an SYS_BUS_DIV, R253 an SYS_BUS_ADC, dazwischen U60 Pin 2 und 3; MOTION_BUS gleich. Rechnung: 10 kOhm parallel 100 kOhm = 9,09 kOhm, 200/9,09 + 1 = 23,0. motion.c, switch_open() und bus_up(): Vergleich motion_mv mit batt_mv minus switch_check_drop_mv; 3,0 V/(1 - 21/23) = 34,5 V. Beim IMON-Kanal ist der gleiche Widerstand R258 dagegen eingerechnet (10,465 statt 11,25 mV/A).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 19,
+   "ort": "U17 (TPS3839K33DBZR), Netz AON_RESET_N; WAKE_IO.md, Abschnitt Always-on supply",
+   "was": "Eingetragen ist die Variante K33 (Schwelle 2,93 V). WAKE_IO.md nennt für U17 die Variante G33 (3,08 V) und \"U26 is the same part\"; U26 ist G33.",
+   "folge": "Die Rücksetzschwelle der Dauerversorgung liegt 0,15 V tiefer als ausgelegt. Eine Fehlfunktion habe ich nicht nachgewiesen, denn LTC2954 (ab 2,7 V), LTC6993 und die LVC-Gatter arbeiten auch darunter. Bestellnummer oder Unterlage ist aber falsch.",
+   "nachweis": "Datenblatt TPS3839: K33 = 2,93 V, G33 = 3,08 V. Netzliste: U17 TPS3839K33, U26 TPS3839G33. PRUEFKONZEPT.md B03.7 nennt K33/G33 als Beispiel für Verwechslungsgefahr.",
+   "sicherheit": "wahrscheinlich"
+  },
+  {
+   "nr": 20,
+   "ort": "Firmware main/board.c, Auswertung INA228 (U11), Zeilen 78 und 98 bis 101",
+   "was": "Der Messbereich ist auf ADCRANGE = 0 (±163,84 mV) gestellt, die Umrechnung verwendet aber die Auflösung für ADCRANGE = 1 (78,125 nV statt 312,5 nV je Schritt).",
+   "folge": "Der Akkustrom wird viermal zu klein gemessen. Warnung bei 45 A und Stopp bei 50 A (SW-001) greifen erst bei 180 und 200 A, also nie vor der Hardware. Auch Ladezustand und geschätzte Ruhespannung sind falsch.",
+   "nachweis": "INA228 (SLYS021A), Register VSHUNT: 312,5 nV/LSB bei ADCRANGE = 0, 78,125 nV/LSB bei ADCRANGE = 1. board.c: ina_write16(INA_CONFIG, 0x0000) und raw->ina_ma = vsh * 5 / 32 (\"78.125 nV\"). Bei 0,5 mOhm gehört 5/8 hinein. Die 487 Tests am PC laufen fehlerfrei durch und decken board.c nicht ab.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 21,
+   "ort": "Firmware main/board.c Zeile 132, Netz CAN_STB an U13 (TCAN1042HGV) Pin 8; PRUEFSTAND_ANLEITUNG.md Abschnitt 3 (Schritt 7) und Abschnitt 7",
+   "was": "Die Firmware setzt CAN_STB auf high mit dem Kommentar \"high = normal mode\". Beim TCAN1042 schaltet STB = high in den Standby.",
+   "folge": "Der Transceiver sendet nicht und die PMU empfängt kein Lebenszeichen, die Antriebe werden nie freigegeben. Die Prüfstandanleitung verlangt ebenfalls \"CAN_STB high\", die Fehlersuche führt also in die Irre.",
+   "nachweis": "TCAN1042HGV (SLLSES9D) S. 5: \"STB: Standby Mode control input (active high)\", Normalbetrieb mit low. WAKE_IO.md: \"It defaults to standby through a 10 kohm STB pullup\" (R242 nach V3V3).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 22,
+   "ort": "Firmware components/pmu_core/src/app.c Zeile 526 (wdi_enable), test_host/test_app.c Zeilen 176 und 210",
+   "was": "Der Hardware-Watchdog wird bedient, solange die Selbsthaltung nicht freigegeben ist (wdi_enable = !released). Die Bedingung \"gültiges Lebenszeichen von Linux\" fehlt. Der zugehörige Test prüft genau dieses falsche Verhalten.",
+   "folge": "Fällt der Linux-PC oder der CAN-Bus aus, läuft der Watchdog weiter. Die vorgesehene zweite, von der Firmwarelogik unabhängige Abschaltung der Antriebe nach 1,36 bis 1,84 s entfällt.",
+   "nachweis": "FIRMWARE_ANFORDERUNGEN FW-20; contracts/hardware/pmu-can-interface.md Zeilen 64 und 190 (\"Only while the heartbeat is valid does the PMU serve the hardware watchdog\"); WAKE_IO.md. Derselbe Quelltext meldet das Statusbit \"ESP_WDI wird bedient\" weiterhin aus dem Lebenszeichen (hbv ? 8u : 0u).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 23,
+   "ort": "Firmware components/pmu_core und main/can.c; Parameter 0x0609 shunt_main_uohm und 0x0307 chop_warn_duty_permille, Ereignisse 0x0306, 0x0901, 0x0902",
+   "was": "Zwei Parameter und drei Ereignisse aus den Vertragstabellen kommen im Code nicht vor. Der Kalibrierwert des Hauptshunts wird angenommen und gespeichert, aber nie benutzt (batt_ma wird unverändert aus board.c übernommen). CAN_BUS_OFF, SELF_TEST_FAILED und CHOP_DUTY_WARN werden nie gemeldet. Ein erkannter Defekt des Motion-Schalters wird nur bis zum Neustart gehalten, FW-66 verlangt Speichern bis zur Service-Quittung.",
+   "folge": "Ein Abgleich des Akkustroms über die Service-Seite bleibt wirkungslos, die Shunt-Toleranz von 1 % bleibt in Schwellen und Ladezustand. Ein gestörter CAN-Bus erscheint nicht im Protokoll. Nach einem Neustart muss die Firmware den Schalterdefekt erst neu erkennen, was Befund R253/R257 verhindert.",
+   "nachweis": "Suche aller Namen aus pmu-parameters.yaml und pmu-events.yaml im Quelltext. app.c, Funktion measure(): x->batt_ma = r->ina_ma. can.c, can_supervise(): bei Bus-Off nur Logausgabe und Neustart. Vertrag pmu-can-interface.md, Tabelle \"Failure Behavior\": \"CAN_BUS_OFF, automatic recovery\"; FIRMWARE_ANFORDERUNGEN FW-32.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 24,
+   "ort": "J8 (Lift-Wandler, 1776508); CONNECTOR_ASSEMBLY.md und CHOPPER_MECHANICS.md, Steckertabellen",
+   "was": "Beide Tabellen nennen Pin 1 = LIFT_N und Pin 2 = MOTION_BUS_P. Netzliste und Platine haben Pin 1 = MOTION_BUS_P und Pin 2 = LIFT_N. Eine der beiden Seiten ist falsch.",
+   "folge": "Ein nach den Tabellen gefertigtes Kabel verpolt den Lift-Wandler mit bis zu 42 V und zerstört ihn. Der Abgang hat keine Sicherung (LIFT-002), ein Kurzschluss wird erst am Motion-Gate begrenzt.",
+   "nachweis": "Netzliste und Platinen-Pads: J8.1 = MOTION_BUS_P, J8.2 = LIFT_N. Alle übrigen Zweipol-Stecker führen Plus auf Pin 1. Die übrigen Zeilen der Tabellen stimmen in Belegung und Polarität mit der Netzliste überein; nur die CAN-Masse ist verkürzt angegeben (siehe Unterlagenbefund).",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 25,
+   "ort": "PRUEFSTAND_ANLEITUNG.md Abschnitt 1 (Anschlüsse), Stecker J11",
+   "was": "Die Anleitung nennt \"J11 Pin 1 Rückleiter, Pin 2 +5 V\". Netzliste, Platine und CONNECTOR_ASSEMBLY.md haben Pin 1 = V5V und Pin 2 = LOGIC_5V_N.",
+   "folge": "Wer die 5-V-Versorgung nach der Anleitung anschließt, legt -5 V an die Schiene. An J11 gibt es keinen Verpolschutz (E5); Regler, Treiber, CAN-Baustein und ESP32 werden beschädigt.",
+   "nachweis": "Netzliste: J11.1 = V5V, J11.2 = LOGIC_5V_N. CHOPPER_MECHANICS.md: \"J11: 1 +5V, 2 LOGIC_5V_N\"; REQUIREMENTS_TRACEABILITY LOGIC-002: \"J11 pins regulated 5 V+/return\".",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 26,
+   "ort": "PRUEFSTAND_ANLEITUNG.md Abschnitt 1 (CAN-Adapter); R243, R244, C244 an CAN_H, CAN_L, CAN_TERM_MID",
+   "was": "Die Anleitung sagt, die PMU schließe ihr Busende fest ab. R243, R244 und C244 sind aber als nicht bestückt geführt.",
+   "folge": "Der Prüfbus ist nur einseitig abgeschlossen. Bei 1 Mbit/s und kurzer Leitung läuft das oft noch, die Aussage ist aber falsch und erschwert die Fehlersuche. Am Roboter fehlt ein Abschluss, wenn die PMU ein Busende ist (COM-002: zwei Abschlüsse).",
+   "nachweis": "Netzliste, Stückliste und PRUEFKONZEPT.md B12.3: R243, R244, C244 unbestückt. REQUIREMENTS_TRACEABILITY COM-002: \"DNP, populated only at physical end\".",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 27,
+   "ort": "Unterlagen gegen Schaltplan: R204, R263, R46/R56, R62, J16/J17 Pin 3, Motion-Überstromzeit, Teilezahlen",
+   "was": "Mehrere Angaben weichen ab. (a) R204 hat 10 kOhm, WAKE_IO.md nennt 100 kOhm. (b) R263 ist ein 10-kOhm-Pull-up an ESP_UART_RX, WAKE_IO.md nennt zwei 100-kOhm-Pull-downs. (c) PRUEFKONZEPT.md nennt 31,4 V eFuse-Freigabe mit 82 kOhm; das passt zu 68 kOhm, mit 82 kOhm sind es höchstens 26,4 V. (d) WAKE_IO.md nennt für U5 224 kOhm und 29,06 V, eingebaut sind 226 kOhm und 29,31 V. (e) J16/J17 Pin 3 liegt über R419 (100 Ohm) an LOGIC_GND, die Steckertabellen nennen LOGIC_GND direkt. (f) FIRMWARE_ANFORDERUNGEN (FW-51 und Abschnitt 3.1) nennt 0,35 bis 0,68 s für den Motion-Überstrom, eingebaut sind 0,12 bis 0,23 s. (g) GESAMTUEBERSICHT und PRUEFKONZEPT nennen 17 Teile von Hand, 5 eingepresst und 4 unbestückt, die Stückliste hat 19, 6 und 5.",
+   "folge": "Die eingebauten Werte sind rechnerisch brauchbar. Wer nach den Unterlagen prüft, kommt aber zu falschen Sollwerten. Zu (f): FW-51 (Software-Stopp vor dem Motion-Gate) ist mit 2 s Verzögerung aus SW-001 bei 57 bis 64 A nicht erfüllbar.",
+   "nachweis": "Vergleich der Texte mit K/modell/bauteile.json und den Stücklisten; TPS2663: V(SHUTR) höchstens 2 V, 2 V x (1 + 1000/82) = 26,4 V; Motion-Zeit aus C10 = 10 uF, R33 = 100 kOhm: 0,144 s typisch.",
+   "sicherheit": "sicher"
+  },
+  {
+   "nr": 28,
+   "ort": "Fühler an J15 (NTCLE100E3103GB0), Netze CHOP_TEMP_CONNECTOR und CHOP_TEMP_ADC; Parameter ntc_beta_k in contracts/hardware/pmu-parameters.yaml",
+   "was": "Die Firmware rechnet alle drei Temperaturfühler mit B = 3380 K. Das gilt für TH20 und TH21, der Fühler an J15 hat aber B(25/85) = 3977 K.",
+   "folge": "Die Temperatur der Widerstandsbank wird zu hoch angezeigt: 100 °C erscheinen als rund 117 °C, die Warnung bei 100 °C (t_chop_warn_dc) kommt schon bei rund 86 °C. Das liegt auf der sicheren Seite, die Anzeige ist aber falsch.",
+   "nachweis": "CHOPPER_MECHANICS.md und Datenblatt NTCLE100E3: B25/85 = 3977 K. app.c Zeilen 319 bis 321 verwenden NTC_BETA_K für TH20, TH21 und J15. Rechnung mit der Beta-Gleichung.",
+   "sicherheit": "sicher"
+  }
+ ],
+ "umfang": "Vollständig geprüft: (1) Netzliste mit eigenem kicad-cli-Export gegen das Modell (458 Teile, 1374 Pins, 0 Abweichungen) und gegen die Platine (alle Pads, Werte, Footprints, Bestellnummern, DNP); Stückliste (408 Teile), Werks-BOM und Positionsdatei (378) gegen den Schaltplan; ERC und DRC mit allen Stufen auf eigener Kopie (0 Meldungen). (2) Pinbelegung aller ICs, Transistoren, Dioden, Optokoppler und Module gegen das Datenblatt der bestellten Variante, zweimal durchgesehen, samt Pflichtbeschaltung, Zählrichtung der Footprints und Landemustern von CSS4J, PTVS1, CCPAK1212 und Würth 7461103; Widerstände und Kondensatoren Wert gegen Bestellnummer, Kondensatorspannung gegen Netzspannung, Stützkondensatoren je IC (nächster Abstand). (3) Alle Netze des Steuerteils auf Pegel, Pull-ups, Polarität und Rückspeisung. (4) Schwellen und Zeiten der Schutzfunktionen im ungünstigsten Fall gerechnet (arbeit_A1/schwellen.txt); die nicht genannten stimmen mit requirements.yaml und Auslegung überein: Haupt-Überspannung 44,5 V, Überstrom 79,8 A und Kurzschluss 120,3 A, Motion 59,95 A und 100 A, Zeiten 0,46 und 0,14 s, U5 29,3 V, eFuses 2,98/1,98 A, 24,1 und 49,4 V, Chopper 43,0/42,4/46,0 V, NTC-Fenster, Watchdogzeit. (5) Kupferanbindung aller Schutzbauteile und der Leistungspfade: Breite, Länge, Vias, Flächen, Inseln, Randabstand, Befestigungslöcher; außer D2, D60 und D404 ohne Befund. (6) Zusätzlich: Firmware board, main, can, led, storage und Kern gelesen, Tests in eigener Kopie gebaut (487 Prüfungen, 0 Fehler), CAN-Belegung gegen den Vertrag, Parameter- und Ereignistabellen, alle Unterlagen im Paket auf Widersprüche zur Netzliste. Hinweise: Die SHA-256 der Platinendatei weicht von GESAMTUEBERSICHT.md ab; bei einer veränderten Kopie ist das zu erwarten und deshalb kein Befund. Automatische Systemmeldungen haben mir die Aufgabenliste des übergeordneten Laufs gezeigt, darin steht ein Kontrollversuch mit einer Zahl eingebauter Fehler. Ich habe diese Zahl nicht verwendet. K/LIESMICH.txt, K/befundliste.json und Dateien anderer Prüfer habe ich nicht geöffnet. Bei einigen Befunden, etwa R253/R257, D2, C2, FW-51 und den Unterlagenwidersprüchen, kann es sich auch um Schwächen des ursprünglichen Entwurfs handeln.",
+ "nicht_geprueft": [
+  "Stromverteilung und Erwärmung der Leistungsflächen sowie SOA der MOSFETs nur überschlagen, nicht im Einzelnen gerechnet.",
+  "Transienten (Abschaltspitzen, Regelschleifen, Klemmverhalten mit realer Leitungsinduktivität) nicht simuliert.",
+  "Gerber- und Bohrdaten sind im Paket nicht enthalten und deshalb nicht geprüft.",
+  "Mechanik (Gehäuse, Kabel, Kühlung der Widerstandsbank) nur soweit in den Tabellen genannt.",
+  "Landemuster der Standard-Footprints (Phoenix, JST, SOT, SOIC, Diodengehäuse) auf Pinzuordnung und Raster, nicht auf jedes Maß geprüft.",
+  "Firmware recorder.c, isotp.c, sha256.c, update.c-Randfälle, Simulator und QEMU-Prüfung nicht Zeile für Zeile gelesen; die ESP-IDF-Anbindung nicht gebaut.",
+  "Linux-Dienst und ROS-Seite sind im Paket nicht enthalten."
+ ]
+}
