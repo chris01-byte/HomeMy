@@ -10,7 +10,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Active Architecture
 
-- HomeMy uses an onboard Linux computer as the only computer required for customer startup.
+- One onboard computer with Ubuntu 24.04 and ROS 2 Jazzy is all that customer startup requires.
 - Developer mode keeps normal Ubuntu login and HDMI desktop through `graphical.target`.
 - Customer mode will use `homemy.target` without a customer Ubuntu login, GUI, terminal, or manual ROS command.
 - systemd starts and supervises product services; it does not supply the customer interface.
@@ -100,7 +100,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Final production mechanics: enclosure, component-height envelope, airflow, service access, busbar geometry, battery enclosure/venting, and chassis heat-spreader interface.
 - Exact Power-button timing, heartbeat, non-volatile logging, and temperature thresholds start as configurable Revision-A choices and become production limits only after validation.
 - Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
-- Final onboard Linux computer specification and measured ROS power budget.
+- Final onboard computer hardware and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
 - L2 supply voltage, power within the 65 W budget (`PC-002`), Ethernet port, final mount and visor band.
 - Final RobStride joint selection/reduction, USB-CAN adapter, CAN identifiers/message contract, and RS485 addressing/update rates.

@@ -2,6 +2,8 @@
 
 This directory will contain HomeMy-owned ROS 2 packages. It starts deliberately empty: package names and boundaries follow accepted contracts, not a bulk import.
 
+Target platform: Ubuntu 24.04 with ROS 2 Jazzy ([decision](../docs/decisions/2026-12-22-ros-2-jazzy.md)).
+
 ## Intended Roles
 
 - homemy_interfaces: stable messages, services, and actions.
