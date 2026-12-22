@@ -1,17 +1,17 @@
-"""Narrow the V2 bell of hardware/cad/homemy.step to its design limit and write it as STEP. No ROS.
+"""Build the narrowed bell from the V2 bell in hardware/cad/homemy.step and write it as STEP. No ROS.
 
-    python3 tools/bell_shape/narrow_bell.py hardware/cad/homemy.step hardware/bell/homemy_glocke_schmal.step
+    python3 tools/bell_shape/narrow_bell.py hardware/cad/homemy.step hardware/bell
+
+Writes two files into the given folder:
+    homemy_glocke_schmal.step             four quarter shells that meet in flat faces, without any joint
+    homemy_glocke_schmal_einteilig.step   the same bell in one piece
 
 STEP frame of the assembly, millimetres: x right, y forward, z up, floor at z = -42.
 
-At every height the V2 bell is a rectangle with corner arcs, and its wall faces end exactly where the arcs begin.
-Every point of a V2 part is moved, the topology stays:
-  middle, front and rear   stays: service window, seams, tabs
-  side walls               move inward by delta(z)
-  corners                  quarter ellipse instead of quarter circle, half-axes r - delta across and r along
-A point keeps its distance to the outer face and its way along the wall. Up to 133 mm beside the centre it even keeps
-its x (window edge at 130 mm, screws at 124 mm); there the wall only follows in depth, at most 0.6 mm.
-Faces and edges that do not move are kept as they are in V2.
+V2 is a rectangle with corner arcs at every height. Depth, wall and service window stay; the sides move inward by
+delta(z), and the corners become quarter ellipses with half-axes r - delta across and r along. The shell is built new
+from one smooth face per wall section. All joints of V2 are left out: the lap strips at the four upright seams and the
+tongue with its support at the upper edge.
 """
 import argparse
 import math
@@ -23,46 +23,65 @@ import numpy as np
 from scipy.interpolate import BSpline, make_lsq_spline
 from scipy.optimize import linprog
 
-from OCP.BRep import BRep_Builder, BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Curve2d, BRepAdaptor_Surface
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Defeaturing
+from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeSolid, \
+    BRepBuilderAPI_MakeWire, BRepBuilderAPI_Sewing
 from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
-from OCP.BRepLib import BRepLib
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
-from OCP.Geom import Geom_BSplineCurve, Geom_BSplineSurface
-from OCP.GeomAbs import GeomAbs_BSplineCurve, GeomAbs_BSplineSurface, GeomAbs_Cylinder, GeomAbs_Plane
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+from OCP.Geom import Geom_BSplineSurface
+from OCP.GeomAbs import GeomAbs_BSplineSurface
+from OCP.gp import gp_Ax2, gp_Dir, gp_Pln, gp_Pnt
 from OCP.GProp import GProp_GProps
-from OCP.OCP.collections import Array1_double, Array1_gp_Pnt, Array1_int, Array2_gp_Pnt
+from OCP.OCP.collections import Array1_double, Array1_int, Array2_gp_Pnt
 from OCP.STEPCAFControl import STEPCAFControl_Writer
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader
 from OCP.TCollection import TCollection_ExtendedString
 from OCP.TDataStd import TDataStd_Name
 from OCP.TDocStd import TDocStd_Document
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_FORWARD, TopAbs_REVERSED, TopAbs_SHELL, TopAbs_SOLID, TopAbs_WIRE
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_REVERSED, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import (TopoDS, TopoDS_Edge, TopoDS_Face, TopoDS_Iterator, TopoDS_Shell, TopoDS_Solid, TopoDS_Vertex,
-                        TopoDS_Wire)
+from OCP.TopoDS import TopoDS
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'arm_body_model'))
 from bell_bands import LIMIT  # noqa: E402  the owner's design limit: height above the floor, half-width, metres
 
 FLOOR = 42.0                                # z_floor = z_step + 42
-BOTTOM, TOP = 189.0, 475.0                  # outer face of the bell in the STEP frame
+BOTTOM, TOP = 189.0, 475.0                  # lower and upper edge in the STEP frame
 NARROW = 175.0                              # half-width at the tower, as in V2
+WALL = 3.2                                  # wall, measured level; as in V2
 MARGIN = 0.03                               # stay this far below the limit
-KEEP_X, KEEP_WAY = 133.0, 150.0             # keep x up to here; keep the way along the wall up to here
-FACE_TOL, EDGE_TOL = 0.004, 0.002           # allowed error of the new surfaces and curves
 NAMES = {(-1, 1): 'Glocke_schmal_vorn_links', (1, 1): 'Glocke_schmal_vorn_rechts',
          (-1, -1): 'Glocke_schmal_hinten_links', (1, -1): 'Glocke_schmal_hinten_rechts'}
-GAUSS_X, GAUSS_W = np.polynomial.legendre.leggauss(24)
+
+# Service window and its four screw tabs, read off V2. The window is a prism: |x| <= 130, WINDOW_LOW <= n * p <= WINDOW_HIGH.
+WINDOW_HALF, WINDOW_LOW, WINDOW_HIGH = 130.0, 190.0, 330.0
+WINDOW_UP = np.array([0.0, 0.3104, 0.9506]) / np.hypot(0.3104, 0.9506)
+TAB_AXIS = np.array([0.0, 0.9671, -0.2545]) / np.hypot(0.9671, 0.2545)
+TAB_RADIUS, TAB_FILLET, HOLE_RADIUS = 15.0, 3.0, 4.0
+# centre of the inner end face, a point on the axis of the hole
+TABS = [((130.0, -141.6149, 393.6027), (124.3431, -152.7253, 390.6771)),
+        ((-130.0, -141.6149, 393.6027), (-124.3431, -152.7253, 390.6771)),
+        ((129.9986, -183.0131, 259.8727), (124.3418, -185.4417, 266.3613)),
+        ((-129.9903, -183.0098, 259.8854), (-124.4765, -185.4029, 266.5089))]
+HOLE_SHIFT = 0.1                            # V2 drills the holes exactly tangent to the fillet; keep them clear of it
 
 
 def xyz(p):
     return p.X(), p.Y(), p.Z()
+
+
+def point(p):
+    return gp_Pnt(*map(float, p))
+
+
+def direction(p):
+    return gp_Dir(*map(float, p))
 
 
 def explore(shape, kind, cast):
@@ -73,69 +92,26 @@ def explore(shape, kind, cast):
     return out
 
 
-def children(shape):
-    out, it = [], TopoDS_Iterator(shape, False)
-    while it.More():
-        out.append(it.Value())
-        it.Next()
-    return out
-
-
 def properties(shape, volume=True):
     g = GProp_GProps()
     (BRepGProp.VolumeProperties_s if volume else BRepGProp.SurfaceProperties_s)(shape, g)
     return g.Mass(), np.array(xyz(g.CentreOfMass()))
 
 
-# --- V2 parts ---------------------------------------------------------------------------------------------------------
+# --- V2 ---------------------------------------------------------------------------------------------------------------
 
-def read_quarters(path):
-    """The four quarter shells of the V2 bell, by the signs of x and y of their centre."""
+def read_solids(path):
     reader = STEPControl_Reader()
     if reader.ReadFile(str(path)) != 1:
         raise SystemExit(f'cannot read {path}')
     reader.TransferRoots()
-    out = {}
-    for solid in explore(reader.OneShape(), TopAbs_SOLID, TopoDS.Solid):
-        mass, c = properties(solid)
-        if not (250e3 < mass < 400e3 and 250 < c[2] < 400 and abs(c[0]) < 200):
-            continue
-        walls = [f for f in explore(solid, TopAbs_FACE, TopoDS.Face)
-                 if BRepAdaptor_Surface(f).GetType() == GeomAbs_BSplineSurface]
-        if len(walls) > 20:
-            out[(int(np.sign(c[0])), int(np.sign(c[1])))] = solid
-    if sorted(out) != sorted(NAMES):
-        raise SystemExit(f'expected four quarter shells, found {sorted(out)}')
-    return out
+    return explore(reader.OneShape(), TopAbs_SOLID, TopoDS.Solid)
 
 
-def redrill_upper_tab(solid, radius=4.0, shift=0.1):
-    """V2 drills the screw hole exactly tangent to the edge of the tab. Close the upper one and drill it 0.1 mm further in."""
-    def cylinders(r):
-        return [(f, a.Cylinder().Axis()) for f in explore(solid, TopAbs_FACE, TopoDS.Face)
-                if (a := BRepAdaptor_Surface(f)).GetType() == GeomAbs_Cylinder and abs(a.Cylinder().Radius() - r) < 0.01
-                and a.Cylinder().Axis().Location().Z() > 350]
-    holes, tabs = cylinders(radius), cylinders(15.0)
-    if not holes:
-        return solid
-    tool = BRepAlgoAPI_Defeaturing()
-    tool.SetShape(solid)
-    for face, _ in holes:
-        tool.AddFaceToRemove(face)
-    tool.Build()
-    closed = explore(tool.Shape(), TopAbs_SOLID, TopoDS.Solid)[0]
-    d, a = np.array(xyz(holes[0][1].Direction())), np.array(xyz(holes[0][1].Location()))
-    v = np.array(xyz(tabs[0][1].Location())) - a
-    v -= v @ d * d
-    start = a + v / np.linalg.norm(v) * shift - 30 * d
-    drill = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(*map(float, start)), gp_Dir(*map(float, d))), radius, 60.0).Shape()
-    return explore(BRepAlgoAPI_Cut(closed, drill).Shape(), TopAbs_SOLID, TopoDS.Solid)[0]
-
-
-# --- Shape ------------------------------------------------------------------------------------------------------------
-
-def knots(n, degree=5):
-    return np.r_[[BOTTOM] * (degree + 1), np.linspace(BOTTOM, TOP, n + 1)[1:-1], [TOP] * (degree + 1)]
+def is_v2_bell(solid):
+    mass, c = properties(solid)
+    return 250e3 < mass < 400e3 and 250 < c[2] < 400 and abs(c[0]) < 200 and sum(
+        BRepAdaptor_Surface(f).GetType() == GeomAbs_BSplineSurface for f in explore(solid, TopAbs_FACE, TopoDS.Face)) > 20
 
 
 def outline(quarter):
@@ -161,27 +137,16 @@ def outline(quarter):
             y = at(p[1, :, 1])
             start = np.where(y > front, at(p[:, :, 0].max(axis=0)), start)
             front = np.maximum(front, y)
-    t = knots(13)
+    t = np.r_[[BOTTOM] * 6, np.linspace(BOTTOM, TOP, 14)[1:-1], [TOP] * 6]
     return [make_lsq_spline(grid, v, t, 5) for v in (side, front, side - start)]
 
 
-class Difference:
-    """a(z) - b(z) with derivatives; exactly zero towards the top where it falls below 0.1 micrometre."""
+# --- Shape ------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, a, b):
-        self.a, self.b = a, b
-
-    def __call__(self, z, nu=0):
-        d = self.a(z, nu) - self.b(z, nu)
-        return np.where((d < 1e-4) & (np.asarray(z) > 300), 0.0, d) if nu == 0 else d
-
-
-def narrowing(half_width):
-    """delta(z) = V2 - new half-width. The new half-width stays below the design limit, only falls towards the top, has a
-    single turning point, and its curvature goes up and down as little as possible: no waves in the wall.
-
-    Linear program over the coefficients of a spline, the largest third derivative and its absolute value per height.
-    """
+def narrowed(half_width):
+    """New half-width: below the design limit, only falling towards the top, one turning point, and a curvature that goes
+    up and down as little as possible: no waves in the wall. Linear program over the coefficients of a spline, the
+    largest third derivative and its absolute value per height."""
     lz, lw = np.array([z for z, _ in LIMIT]) * 1000 - FLOOR, np.array([w for _, w in LIMIT]) * 1000
     straight = lz[np.flatnonzero(lw > NARROW)[-1] + 1]              # from here on the limit is the tower's width
     t = np.r_[[BOTTOM] * 6, np.linspace(BOTTOM, straight, 17)[1:], np.linspace(straight, TOP, 7)[1:-1], [TOP] * 6]
@@ -194,7 +159,7 @@ def narrowing(half_width):
     def row(c, largest=0.0, each=None):
         return np.hstack([c, np.full((len(c), 1), largest), np.zeros((len(c), m)) if each is None else each])
     fixed = np.zeros((2, n))
-    fixed[0, 0] = fixed[1, -1] = 1                                  # 250 mm at the bottom, 175 mm at the top
+    fixed[0, 0] = fixed[1, -1] = 1                                  # V2's width at the bottom, the tower's at the top
 
     def solve(turn):
         low, high, each = g < turn, g > turn, np.eye(m)
@@ -207,287 +172,203 @@ def narrowing(half_width):
                        bounds=[(None, None)] * n + [(0, None)] * (m + 1), method='highs')
     best = min((s for s in map(solve, range(290, 331, 5)) if s.success), key=lambda s: s.fun)
     new = BSpline(t, best.x[:n], 5)
-    spare = np.interp(g, lz, lw)[limited] - new(g[limited])
-    print(f'new half-width: {spare.min():.2f} to {spare.max():.2f} mm below the limit, {spare.mean():.1f} mm on average')
-    return Difference(half_width, new)
+    spare, less = np.interp(g, lz, lw)[limited] - new(g[limited]), half_width(g) - new(g)
+    print(f'new half-width: {spare.min():.2f} to {spare.max():.2f} mm below the limit, up to {less.max():.1f} mm less than '
+          f'V2 at {g[less.argmax()] + FLOOR:.0f} mm above the floor')
+    return new
 
 
-def step(u):
-    u = np.clip(u, 0, 1)
-    return u ** 3 * (10 - 15 * u + 6 * u * u)
+class Shape:
+    """Wall sections of the first quadrant as functions of a way u in 0..1 and the height z, outside or `depth` inside."""
 
+    def __init__(self, v2_width, v2_depth, v2_radius, width):
+        self.v2_width, self.hy, self.r, self.w = v2_width, v2_depth, v2_radius, width
 
-def arc_length(angle, a, b):
-    h = angle / 2
-    q = h[:, None] * (1 + GAUSS_X)
-    return h * (np.hypot(a[:, None] * np.cos(q), b[:, None] * np.sin(q)) * GAUSS_W).sum(1)
-
-
-def arc_angle(length, a, b):
-    angle = length / np.sqrt((a * a + b * b) / 2)
-    for _ in range(12):
-        d = (arc_length(angle, a, b) - length) / np.hypot(a * np.cos(angle), b * np.sin(angle))
-        angle = np.clip(angle - d, 0, math.pi / 2 + 0.05)
-        if np.abs(d).max() < 1e-13:
-            break
-    return angle
-
-
-class Narrowing:
-    """The movement of every point: call it with an (n, 3) array in the STEP frame."""
-
-    def __init__(self, half_width, half_depth, radius, delta):
-        self.hx, self.hy, self.r, self.delta = half_width, half_depth, radius, delta
-
-    def __call__(self, points):
-        p = np.atleast_2d(np.asarray(points, float))
-        x, y, zc = p[:, 0], p[:, 1], np.clip(p[:, 2], BOTTOM - 2, TOP)   # faces reach a little below the edge
-        ax_, ay_ = np.abs(x), np.abs(y)
-        hx, hy, r, de = self.hx(zc), self.hy(zc), self.r(zc), self.delta(zc)
-        cx, cy = hx - r, hy - r                                     # centre of the corner arc
-        moved = np.abs(de) > 1e-9
-        side, corner = (ax_ > cx) & (ay_ <= cy) & moved, (ax_ > cx) & (ay_ > cy) & moved
+    def _parts(self, z, depth):
+        hx, hy, r, w = self.v2_width(z), self.hy(z), self.r(z), self.w(z)
         # the narrowed side is steeper: keep the wall as thick as in V2, measured square to its face
-        thick = np.sqrt((1 + (self.hx(zc, 1) - self.delta(zc, 1)) ** 2) / (1 + self.hx(zc, 1) ** 2))
-        thick = 1 + (thick - 1) * step(de)                          # starts smoothly where the narrowing starts
-        out = p.copy()
-        out[side, 0] = (np.sign(x) * (hx - de - (hx - ax_) * thick))[side]
-        if corner.any():
-            i = corner
-            nx, ny = self._corner(ax_[i], ay_[i], r[i], de[i], cx[i], cy[i], thick[i])
-            out[i, 0], out[i, 1] = np.sign(x[i]) * nx, np.sign(y[i]) * ny
-        return out
+        q = np.sqrt((1 + self.w(z, 1) ** 2) / (1 + self.v2_width(z, 1) ** 2))
+        s = np.clip(hx - w, 0, 1)
+        q = 1 + (q - 1) * s ** 3 * (10 - 15 * s + 6 * s * s)
+        return hx - r, hy - r, r - (hx - w), r, hy, w, depth * (q - 1), depth
 
-    @staticmethod
-    def _corner(x, y, r, de, cx, cy, thick):
-        dx, dy = x - cx, y - cy
-        a, b, way = r - de, r, r * np.arctan2(dx, dy)
-        full, new_full = r * math.pi / 2, arc_length(np.full_like(a, math.pi / 2), a, b)
-        keep = np.maximum(KEEP_WAY - cx, 0.0)
-        angle = arc_angle(way + (new_full - full) * step((way - keep) / (full - keep)), a, b)
-        nx, ny = b * np.sin(angle), a * np.cos(angle)
+    def front(self, u, z, depth):
+        cx, _, _, _, hy, _, _, t = self._parts(z, depth)
+        return cx * u, hy - t
+
+    def corner(self, u, z, depth):
+        cx, cy, a, b, _, _, extra, t = self._parts(z, depth)
+        s, c = np.sin(u * math.pi / 2), np.cos(u * math.pi / 2)
+        nx, ny = b * s, a * c
         n = np.hypot(nx, ny)
         nx, ny = nx / n, ny / n
-        depth = (r - np.hypot(dx, dy)) * (1 + (thick - 1) * nx ** 4)
-        ex, ey = cx + a * np.sin(angle) - depth * nx, cy + b * np.cos(angle) - depth * ny
-        w = step((x - KEEP_X) / (KEEP_WAY - KEEP_X))                # near the window: x stays, only the depth follows
-        k = np.minimum(dx, 0.98 * a)
-        drop = b * np.sqrt(1 - (k / a) ** 2) - np.sqrt(r ** 2 - np.minimum(dx, r) ** 2)
-        return x + w * (ex - x), y + w * (ey - y) + (1 - w) * drop
+        t = t + extra * nx ** 4
+        return cx + a * s - t * nx, cy + b * c - t * ny
+
+    def side(self, u, z, depth):
+        _, cy, _, _, _, w, extra, t = self._parts(z, depth)
+        return w - t - extra, cy * (1 - u)
 
 
-# --- Rebuilding a solid -----------------------------------------------------------------------------------------------
+# --- Solids -----------------------------------------------------------------------------------------------------------
 
-DEGREE = 3
-
-
-def knot_vector(a, b, n, old=None):
-    """n even spans on [a, b]; knots of the old geometry keep their continuity. old: (knots, multiplicities, degree)."""
-    inner = {t: 1 for t in np.linspace(a, b, n + 1)[1:-1]}
-    for t, m in zip(*old[:2]) if old else ():
-        if a + 1e-9 * (b - a) < t < b - 1e-9 * (b - a):
-            for q in [q for q in inner if abs(q - t) < 0.35 * (b - a) / n]:
-                del inner[q]
-            inner[t] = min(DEGREE, max(1, DEGREE - (old[2] - m)))
-    middle = [t for t in sorted(inner) for _ in range(inner[t])]
-    return np.array([a] * (DEGREE + 1) + middle + [b] * (DEGREE + 1))
+SPANS_Z, SPANS_U = 72, 18
 
 
-def collocation(k):
-    n = len(k) - DEGREE - 1
-    at = np.clip([k[i + 1:i + DEGREE + 1].mean() for i in range(n)], k[0], k[-1])
-    return at, np.linalg.inv(BSpline.design_matrix(at, k, DEGREE).toarray())
-
-
-def occ_knots(k):
+def spline_basis(a, b, spans, degree):
+    k = np.r_[[a] * (degree + 1), np.linspace(a, b, spans + 1)[1:-1], [b] * (degree + 1)]
+    n = len(k) - degree - 1
+    at = np.array([k[i + 1:i + degree + 1].mean() for i in range(n)])
     values, counts = np.unique(k, return_counts=True)
-    a, b = Array1_double(1, len(values)), Array1_int(1, len(values))
-    for i, (v, c) in enumerate(zip(values, counts)):
-        a.SetValue(i + 1, float(v))
-        b.SetValue(i + 1, int(c))
-    return a, b
+    v, c = Array1_double(1, len(values)), Array1_int(1, len(values))
+    for i, (x, y) in enumerate(zip(values, counts)):
+        v.SetValue(i + 1, float(x))
+        c.SetValue(i + 1, int(y))
+    return at, np.linalg.inv(BSpline.design_matrix(np.clip(at, a, b), k, degree).toarray()), k, v, c
 
 
-def moved_surface(trimmed, whole, move):
-    """A surface with the same parameters as the old one, through the moved points. Returns (surface, largest error)."""
-    u = [trimmed.FirstUParameter(), trimmed.LastUParameter()]
-    v = [trimmed.FirstVParameter(), trimmed.LastVParameter()]
-    trim_u, trim_v = tuple(u), tuple(v)
-    if not whole.IsUPeriodic():
-        d = (u[1] - u[0]) * 0.004
-        u = [max(whole.FirstUParameter(), u[0] - d), min(whole.LastUParameter(), u[1] + d)]
-    if not whole.IsVPeriodic():
-        d = (v[1] - v[0]) * 0.004
-        v = [max(whole.FirstVParameter(), v[0] - d), min(whole.LastVParameter(), v[1] + d)]
+def wall_face(section, signs, depth, u_range=(0.0, 1.0), degree=1):
+    """One wall section as a face. Every face uses the same heights, so neighbours share their edges exactly."""
+    at_z, inv_z, kz, vz, cz = spline_basis(BOTTOM, TOP, SPANS_Z, 3)
+    at_u, inv_u, ku, vu, cu = spline_basis(*u_range, SPANS_U if degree > 1 else 1, degree)
 
-    def points(us, vs):
-        return np.array([[xyz(trimmed.Value(a, b)) for b in vs] for a in us])
-    old_u = old_v = None
-    if trimmed.GetType() == GeomAbs_BSplineSurface:
-        s = trimmed.BSpline()
-        old_u = ([s.UKnot(i + 1) for i in range(s.NbUKnots())], [s.UMultiplicity(i + 1) for i in range(s.NbUKnots())],
-                 s.UDegree())
-        old_v = ([s.VKnot(i + 1) for i in range(s.NbVKnots())], [s.VMultiplicity(i + 1) for i in range(s.NbVKnots())],
-                 s.VDegree())
+    def values(us, zs):
+        u, z = np.meshgrid(us, zs, indexing='ij')
+        x, y = section(np.abs(u) if section.__name__ == 'front' else u, z, depth)
+        if u_range[0] < 0:                                          # a flat wall across the middle of the robot
+            x, y = (np.sign(u) * x, y) if section.__name__ == 'front' else (x, np.sign(u) * y)
+        return np.stack([signs[0] * x, signs[1] * y, z], axis=-1)
+    poles = np.einsum('ij,kl,jlm->ikm', inv_u, inv_z, values(at_u, at_z))
+    us, zs = np.linspace(*u_range, 40), np.linspace(BOTTOM, TOP, 200)
+    fit = np.einsum('ij,kl,jlm->ikm', BSpline.design_matrix(us, ku, degree).toarray(),
+                    BSpline.design_matrix(zs, kz, 3).toarray(), poles)
+    error = np.linalg.norm(fit - values(us, zs), axis=2).max()
+    if error > 0.002:
+        raise SystemExit(f'wall face fits only to {error:.4f} mm')
+    array = Array2_gp_Pnt(1, poles.shape[0], 1, poles.shape[1])
+    for i in range(poles.shape[0]):
+        for j in range(poles.shape[1]):
+            array.SetValue(i + 1, j + 1, point(poles[i, j]))
+    return BRepBuilderAPI_MakeFace(Geom_BSplineSurface(array, vu, vz, cu, cz, degree, 3), 1e-6).Face()
 
-    def fit(nu, nv):
-        ku, kv = knot_vector(*u, nu, old_u), knot_vector(*v, nv, old_v)
-        (gu, bu), (gv, bv) = collocation(ku), collocation(kv)
-        w = points(gu, gv)
-        c = np.einsum('ij,kl,jlm->ikm', bu, bv, move(w.reshape(-1, 3)).reshape(w.shape))
-        a = np.linspace(max(trim_u[0], u[0]), min(trim_u[1], u[1]), min(3 * nu, 130))
-        b = np.linspace(max(trim_v[0], v[0]), min(trim_v[1], v[1]), min(2 * nv, 60))
-        want = move(points(a, b).reshape(-1, 3)).reshape(len(a), len(b), 3)
-        have = np.einsum('ij,kl,jlm->ikm', BSpline.design_matrix(a, ku, DEGREE).toarray(),
-                         BSpline.design_matrix(b, kv, DEGREE).toarray(), c)
-        return ku, kv, c, np.linalg.norm(have - want, axis=2).max()
-    grid = points(np.linspace(*u, 13), np.linspace(*v, 13))
-    lengths = [np.linalg.norm(np.diff(grid, axis=k), axis=2).sum(k).max() for k in (0, 1)]
-    nu, nv = (int(np.clip(math.ceil(q / np.clip(q / 8, 0.6, 8.0)), 4, 60)) for q in lengths)
-    best = fit(nu, nv)
-    while best[3] > FACE_TOL and best[2].shape[0] * best[2].shape[1] < 9000:       # refine where it helps more
-        before, more_u, more_v = best[3], fit(int(nu * 1.6) + 1, nv), fit(nu, int(nv * 1.6) + 1)
-        if more_u[3] <= more_v[3]:
-            nu, best = int(nu * 1.6) + 1, more_u
-        else:
-            nv, best = int(nv * 1.6) + 1, more_v
-        if 0.8 * before < best[3] < 0.02:
+
+def closed_solid(faces):
+    """Sew the faces, close every open loop with a flat face, and return the solid."""
+    sewing = BRepBuilderAPI_Sewing(1e-4)
+    for f in faces:
+        sewing.Add(f)
+    sewing.Perform()
+    solid = BRepBuilderAPI_MakeSolid(TopoDS.Shell(explore(sewing.SewedShape(), TopAbs_SHELL, TopoDS.Shell)[0])).Solid()
+    return solid.Reversed() if properties(solid)[0] < 0 else solid
+
+
+def edges_in(faces, axis, value):
+    """Boundary edges of the faces that lie in the plane axis = value."""
+    out = []
+    for f in faces:
+        for e in explore(f, TopAbs_EDGE, TopoDS.Edge):
+            c = BRepAdaptor_Curve(e)
+            p = np.array([xyz(c.Value(t)) for t in np.linspace(c.FirstParameter(), c.LastParameter(), 7)])
+            if np.abs(p[:, axis] - value).max() < 1e-6:
+                out.append(e)
+    return out
+
+
+def flat_face(faces, axis, value):
+    """The flat ring or strip between the inner and outer edges of the wall in the plane axis = value."""
+    def with_ends(e):
+        c = BRepAdaptor_Curve(e)
+        return e, np.array(xyz(c.Value(c.FirstParameter()))), np.array(xyz(c.Value(c.LastParameter())))
+
+    def near(p, q):
+        return np.linalg.norm(p - q) < 1e-5
+    edges = [with_ends(e) for e in edges_in(faces, axis, value)]
+    ends = [p for e in edges for p in e[1:]]
+    lonely = [p for p in ends if sum(near(p, q) for q in ends) == 1]
+    while lonely:                                                   # a strip: join its open ends across the wall
+        p = lonely.pop(0)
+        q = lonely.pop(int(np.argmin([np.linalg.norm(q - p) for q in lonely])))
+        edges.append((BRepBuilderAPI_MakeEdge(point(p), point(q)).Edge(), p, q))
+    normal, loops = np.eye(3)[axis], []
+    while edges:                                                    # chain the edges to closed loops
+        e, _, end = edges.pop(0)
+        wire = BRepBuilderAPI_MakeWire(e)
+        while (i := next((i for i, (_, p, q) in enumerate(edges) if near(p, end) or near(q, end)), None)) is not None:
+            e, p, q = edges.pop(i)
+            end = q if near(p, end) else p
+            wire.Add(e)
+        loops.append(BRepBuilderAPI_MakeFace(gp_Pln(point(normal * value), direction(normal)), wire.Wire(), True).Face())
+    loops.sort(key=lambda f: -abs(properties(f, False)[0]))
+    if len(loops) == 1:
+        return loops[0]
+    return explore(BRepAlgoAPI_Cut(loops[0], loops[1]).Shape(), TopAbs_FACE, TopoDS.Face)[0]
+
+
+def quarter(shape, sx, sy):
+    walls = [wall_face(getattr(shape, name), (sx, sy), depth, degree=3 if name == 'corner' else 1)
+             for depth in (0.0, WALL) for name in ('front', 'corner', 'side')]
+    return closed_solid(walls + [flat_face(walls, axis, value) for axis, value in ((0, 0.0), (1, 0.0), (2, BOTTOM), (2, TOP))])
+
+
+def ring(shape, depth):
+    """All wall faces at one depth, flat walls in one piece."""
+    out = [wall_face(shape.front, (1, sy), depth, (-1.0, 1.0)) for sy in (1, -1)]
+    out += [wall_face(across, (sx, 1), depth, (-1.0, 1.0)) for sx in (1, -1) for across in [_side_across(shape)]]
+    return out + [wall_face(shape.corner, (sx, sy), depth, degree=3) for sx in (1, -1) for sy in (1, -1)]
+
+
+def _side_across(shape):
+    def side(u, z, depth):
+        return shape.side(1 - np.abs(u), z, depth)
+    return side
+
+
+def one_piece(shape):
+    outer, inner = ring(shape, 0.0), ring(shape, WALL)
+    return closed_solid(outer + inner + [flat_face(outer + inner, 2, v) for v in (BOTTOM, TOP)])
+
+
+def cavity(shape):
+    inner = ring(shape, WALL)
+    return closed_solid(inner + [flat_face(inner, 2, v) for v in (BOTTOM, TOP)])
+
+
+def window_prism():
+    across = np.cross(WINDOW_UP, [1.0, 0.0, 0.0])
+    corner = np.array([-WINDOW_HALF, 0, 0]) + WINDOW_LOW * WINDOW_UP - 295 * across
+    frame = gp_Ax2(point(corner), direction(WINDOW_UP), direction([1, 0, 0]))
+    return BRepPrimAPI_MakeBox(frame, 2 * WINDOW_HALF, 70.0, WINDOW_HIGH - WINDOW_LOW).Shape()
+
+
+def tab(end, hole, hollow):
+    """A screw tab: a disc with a rounded inner rim and a hole, cut off where it meets the inside of the wall."""
+    end, hole, length = np.array(end), np.array(hole), 14.0
+    disc = BRepPrimAPI_MakeCylinder(gp_Ax2(point(end - length * TAB_AXIS), direction(TAB_AXIS)), TAB_RADIUS, length).Shape()
+    fillet = BRepFilletAPI_MakeFillet(disc)
+    for e in explore(disc, TopAbs_EDGE, TopoDS.Edge):
+        c = BRepAdaptor_Curve(e)
+        p = np.array([xyz(c.Value(t)) for t in np.linspace(c.FirstParameter(), c.LastParameter(), 5)])
+        if np.abs((p - end) @ TAB_AXIS).max() < 1e-6:
+            fillet.Add(TAB_FILLET, e)
             break
-    ku, kv, c, error = best
-    poles = Array2_gp_Pnt(1, c.shape[0], 1, c.shape[1])
-    for i in range(c.shape[0]):
-        for j in range(c.shape[1]):
-            poles.SetValue(i + 1, j + 1, gp_Pnt(*map(float, c[i, j])))
-    (a, ma), (b, mb) = occ_knots(ku), occ_knots(kv)
-    return Geom_BSplineSurface(poles, a, b, ma, mb, DEGREE, DEGREE), error
+    in_plane = (end - hole) - (end - hole) @ TAB_AXIS * TAB_AXIS
+    start = hole + in_plane / np.linalg.norm(in_plane) * HOLE_SHIFT - 40 * TAB_AXIS
+    drill = BRepPrimAPI_MakeCylinder(gp_Ax2(point(start), direction(TAB_AXIS)), HOLE_RADIUS, 80.0).Shape()
+    body = BRepAlgoAPI_Common(BRepAlgoAPI_Cut(fillet.Shape(), drill).Shape(), hollow).Shape()
+    return max(explore(body, TopAbs_SOLID, TopoDS.Solid), key=lambda s: properties(s)[0])
 
 
-def moved_curve(curve, move):
-    a, b, old = curve.FirstParameter(), curve.LastParameter(), None
-
-    def points(ts):
-        return np.array([xyz(curve.Value(float(t))) for t in ts])
-    if curve.GetType() == GeomAbs_BSplineCurve:
-        s = curve.BSpline()
-        old = ([s.Knot(i + 1) for i in range(s.NbKnots())], [s.Multiplicity(i + 1) for i in range(s.NbKnots())], s.Degree())
-    ts = np.linspace(a, b, 401)
-    want = move(points(ts))
-    length = np.linalg.norm(np.diff(want[::12], axis=0), axis=1).sum()
-    n = int(np.clip(math.ceil(length / np.clip(length / 8, 0.4, 5.0)), 4, 60))
-    while True:
-        k = knot_vector(a, b, n, old)
-        at, inverse = collocation(k)
-        c = inverse @ move(points(at))
-        error = np.linalg.norm(BSpline.design_matrix(ts, k, DEGREE).toarray() @ c - want, axis=1).max()
-        if error <= EDGE_TOL or n > 400:
-            break
-        n = int(n * 1.5) + 1
-    poles = Array1_gp_Pnt(1, len(c))
-    for i, q in enumerate(c):
-        poles.SetValue(i + 1, gp_Pnt(*map(float, q)))
-    values, counts = occ_knots(k)
-    return Geom_BSplineCurve(poles, values, counts, DEGREE), error
+def with_window(solid, tabs):
+    out = BRepAlgoAPI_Cut(solid, window_prism()).Shape()
+    for t in tabs:
+        out = BRepAlgoAPI_Fuse(out, t).Shape()
+    solids = explore(out, TopAbs_SOLID, TopoDS.Solid)
+    if len(solids) != 1:
+        raise SystemExit(f'expected one solid, got {len(solids)}')
+    return solids[0]
 
 
-class Rebuild:
-    """The same topology with moved geometry. Edges keep their curves in the parameter space of the faces."""
-
-    def __init__(self, move):
-        self.move, self.make, self.here = move, BRep_Builder(), TopLoc_Location()
-        self.vertices, self.edges, self.error = [], [], 0.0
-
-    @staticmethod
-    def _known(table, shape):
-        return next((new for old, new in table if old.IsSame(shape)), None)
-
-    def vertex(self, old):
-        new = self._known(self.vertices, old)
-        if new is None:
-            new = TopoDS_Vertex()
-            p = self.move([xyz(BRep_Tool.Pnt_s(old))])[0]
-            self.make.MakeVertex(new, gp_Pnt(*map(float, p)), max(BRep_Tool.Tolerance_s(old), 1e-6))
-            self.vertices.append((old, new))
-        return new
-
-    def edge(self, old):
-        new = self._known(self.edges, old)
-        if new is not None:
-            return new
-        new, forward = TopoDS_Edge(), TopoDS.Edge(old.Oriented(TopAbs_FORWARD))
-        if BRep_Tool.Degenerated_s(old):
-            self.make.MakeEdge(new)
-            self.make.Degenerated(new, True)
-        else:
-            c = BRepAdaptor_Curve(forward)
-            ends = c.FirstParameter(), c.LastParameter()
-            p = np.array([xyz(c.Value(float(t))) for t in np.linspace(*ends, 41)])
-            if np.linalg.norm(self.move(p) - p, axis=1).max() < 1e-7:
-                curve = BRep_Tool.Curve_s(forward, 0.0, 1.0)
-            else:
-                curve, error = moved_curve(c, self.move)
-                self.error = max(self.error, error)
-            self.make.MakeEdge(new, curve, max(BRep_Tool.Tolerance_s(old), 1e-6))
-            self.make.Range(new, *ends)
-        for v in children(forward):
-            self.make.Add(new, self.vertex(TopoDS.Vertex(v)).Oriented(v.Orientation()))
-        self.edges.append((old, new))
-        return new
-
-    def face(self, old):
-        forward = TopoDS.Face(old.Oriented(TopAbs_FORWARD))
-        trimmed, whole = BRepAdaptor_Surface(forward, True), BRepAdaptor_Surface(forward, False)
-        tolerance, plane = max(BRep_Tool.Tolerance_s(old), 1e-6), trimmed.GetType() == GeomAbs_Plane
-        p = np.array([xyz(trimmed.Value(u, v))
-                      for u in np.linspace(trimmed.FirstUParameter(), trimmed.LastUParameter(), 9)
-                      for v in np.linspace(trimmed.FirstVParameter(), trimmed.LastVParameter(), 9)])
-        q = self.move(p)
-        keep = np.linalg.norm(q - p, axis=1).max() < 1e-7
-        if plane and not keep:                                      # moved within its own plane
-            n, o = np.array(xyz(trimmed.Plane().Axis().Direction())), np.array(xyz(trimmed.Plane().Location()))
-            keep = np.abs((q - o) @ n).max() < 1e-6
-        if keep:
-            surface = BRep_Tool.Surface_s(forward)
-        else:
-            surface, error = moved_surface(trimmed, whole, self.move)
-            self.error = max(self.error, error)
-        new = TopoDS_Face()
-        self.make.MakeFace(new, surface, self.here, tolerance)
-        for wire in children(forward):
-            if wire.ShapeType() != TopAbs_WIRE:
-                continue
-            loop, edges = TopoDS_Wire(), [TopoDS.Edge(e) for e in children(wire.Oriented(TopAbs_FORWARD))]
-            self.make.MakeWire(loop)
-            for e in edges:
-                edge = self.edge(e)
-                if not (plane and keep):                            # planes need no curves in their parameter space
-                    c1 = BRepAdaptor_Curve2d(TopoDS.Edge(e.Oriented(TopAbs_FORWARD)), forward)
-                    if any(o.IsSame(e) and o.Orientation() != e.Orientation() for o in edges):      # seam
-                        c2 = BRepAdaptor_Curve2d(TopoDS.Edge(e.Oriented(TopAbs_REVERSED)), forward)
-                        self.make.UpdateEdge(edge, c1.Curve(), c2.Curve(), surface, self.here, tolerance)
-                    else:
-                        self.make.UpdateEdge(edge, c1.Curve(), surface, self.here, tolerance)
-                    self.make.Range(edge, surface, self.here, c1.FirstParameter(), c1.LastParameter())
-                self.make.Add(loop, edge.Oriented(e.Orientation()))
-            loop.Closed(True)
-            self.make.Add(new, loop.Oriented(wire.Orientation()))
-        return new.Oriented(old.Orientation())
-
-    def solid(self, old):
-        new = TopoDS_Solid()
-        self.make.MakeSolid(new)
-        for shell in children(old):
-            if shell.ShapeType() != TopAbs_SHELL:
-                continue
-            s = TopoDS_Shell()
-            self.make.MakeShell(s)
-            for f in children(shell.Oriented(TopAbs_FORWARD)):
-                self.make.Add(s, self.face(TopoDS.Face(f)))
-            s.Closed(shell.Closed())
-            self.make.Add(new, s.Oriented(shell.Orientation()))
-        BRepLib.SameParameter_s(new, 1e-3, True)
-        BRepLib.UpdateTolerances_s(new, True)
-        return new
-
+# --- Output -----------------------------------------------------------------------------------------------------------
 
 def write_step(parts, path):
     doc = TDocStd_Document(TCollection_ExtendedString('bell'))
@@ -501,31 +382,33 @@ def write_step(parts, path):
     text = Path(path).read_text(encoding='utf-8')
     text = re.sub(r"FILE_NAME\('[^']*'", f"FILE_NAME('{Path(path).name}'", text, count=1)
     Path(path).write_text(text, encoding='utf-8')
+    print(f'{path}: {Path(path).stat().st_size / 1e6:.1f} MB')
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('assembly', help='hardware/cad/homemy.step (STEP V2)')
-    ap.add_argument('output')
+    ap.add_argument('folder', type=Path)
     args = ap.parse_args()
-    quarters = read_quarters(args.assembly)
-    hx, hy, r = outline(quarters[(-1, 1)])
-    move = Narrowing(hx, hy, r, narrowing(hx))
-    z = np.linspace(BOTTOM, TOP, 287)
-    print(f'narrowed by up to {move.delta(z).max():.1f} mm per side at {z[move.delta(z).argmax()] + FLOOR:.0f} mm above the '
-          f'floor; tightest corner radius {((r(z) - move.delta(z)) ** 2 / r(z)).min():.0f} mm')
+    front_left = next(s for s in read_solids(args.assembly) if is_v2_bell(s) and properties(s)[1][0] < 0 < properties(s)[1][1])
+    hx, hy, r = outline(front_left)
+    shape = Shape(hx, hy, r, narrowed(hx))
+    hollow = cavity(shape)
+    tabs = [tab(end, hole, hollow) for end, hole in TABS]
     parts = {}
-    for key, name in NAMES.items():
-        old = redrill_upper_tab(quarters[key]) if key[1] < 0 else quarters[key]
-        job = Rebuild(move)
-        parts[name] = job.solid(old)
-        ok = BRepCheck_Analyzer(parts[name]).IsValid()
-        print(f'{name}: valid {ok}, {properties(old)[0] / 1000:.1f} -> {properties(parts[name])[0] / 1000:.1f} cm3, '
-              f'largest fitting error {job.error:.4f} mm', flush=True)
+    for (sx, sy), name in NAMES.items():
+        parts[name] = quarter(shape, sx, sy)
+        if sy < 0:
+            parts[name] = with_window(parts[name], [t for t, (end, _) in zip(tabs, TABS) if end[0] * sx > 0])
+    whole = {'Glocke_schmal_einteilig': with_window(one_piece(shape), tabs)}
+    for name, solid in {**parts, **whole}.items():
+        ok = BRepCheck_Analyzer(solid).IsValid()
+        print(f'{name}: valid {ok}, {properties(solid)[0] / 1000:.1f} cm3, {len(explore(solid, TopAbs_FACE, TopoDS.Face))} faces')
         if not ok:
             raise SystemExit('invalid solid, nothing written')
-    write_step(parts, args.output)
-    print(f'{args.output}: {Path(args.output).stat().st_size / 1e6:.1f} MB')
+    args.folder.mkdir(parents=True, exist_ok=True)
+    write_step(parts, args.folder / 'homemy_glocke_schmal.step')
+    write_step(whole, args.folder / 'homemy_glocke_schmal_einteilig.step')
 
 
 if __name__ == '__main__':
