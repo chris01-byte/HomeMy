@@ -3,6 +3,7 @@
 import argparse
 import time
 
+from . import check
 from . import protocol as p
 from .link import Link
 from .scene import Boxes, Pose, room, table
@@ -89,6 +90,18 @@ def mode_command(args):
         link.close()
 
 
+def add_addresses(parser):
+    parser.add_argument("--lidar", default=p.LIDAR_IP)
+    parser.add_argument("--lidar-port", type=int, default=p.LIDAR_PORT)
+    parser.add_argument("--host", default=p.HOST_IP)
+    parser.add_argument("--host-port", type=int, default=p.HOST_PORT)
+
+
+def check_command(args):
+    good = check.run((args.lidar, args.lidar_port), (args.host, args.host_port), args.warten, args.dauer)
+    return 0 if good else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="homemy_l2", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -101,11 +114,14 @@ def main(argv=None):
     mode.add_argument("--weitwinkel", action="store_true", help="auf 192 Grad umstellen")
     mode.add_argument("--ja", action="store_true", help="ohne Rückfrage")
     mode.add_argument("--warten", type=int, default=20, help="Versuche nach dem Neustart, je 1 bis 2 s")
-    mode.add_argument("--lidar", default=p.LIDAR_IP)
-    mode.add_argument("--lidar-port", type=int, default=p.LIDAR_PORT)
-    mode.add_argument("--host", default=p.HOST_IP)
-    mode.add_argument("--host-port", type=int, default=p.HOST_PORT)
+    add_addresses(mode)
     mode.set_defaults(run=mode_command)
+    look = commands.add_parser("pruefen", help="Anschluss und Datenstrom prüfen, ändert nichts; "
+                                               "der Treiber muss dafür aus sein")
+    look.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
+    look.add_argument("--dauer", type=float, default=10.0, help="Sekunden Messung")
+    add_addresses(look)
+    look.set_defaults(run=check_command)
     args = parser.parse_args(argv)
     return args.run(args)
 

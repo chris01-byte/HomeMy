@@ -45,6 +45,8 @@ Die STEP-Dateien haben die Koordinaten von `homemy.step`: am Ursprung einfügen,
 3. Halter mit L2 von innen gerade durch die Öffnung schieben.
 4. Halter mit 4 × M3×10 an den Rahmen schrauben.
 
+Netzwerk und Strom: [ANSCHLUSS.md](ANSCHLUSS.md).
+
 ## Offen
 
 - Lochbild, Kabelabgang und Gehäusemaße stammen aus dem Handbuch v1.1. Vor dem Druck des ganzen Segments am echten Gerät prüfen, mit Halter und Probestück.

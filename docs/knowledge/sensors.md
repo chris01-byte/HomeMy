@@ -39,7 +39,7 @@ Role: object detection, reporting a position to about 5 cm. It is no protection 
 | Head speed of one real device | 4.36 Hz; half a turn, which covers every direction once, then takes 0.115 s | real recording (openl2) |
 | Range, accuracy | 0.05 to 30 m, ≤ 2 cm | Unitree |
 | Size, weight | round, Ø 75 mm, 65 mm high, 230 g; 4 × M3, 6 mm deep; scan point 44.5 mm above the mounting face | manual; 44.5 mm also in a real recording |
-| Interface | Ethernet, UDP: L2 192.168.1.62 port 6101 to host 192.168.1.2 port 6201, changeable | manual |
+| Interface | Ethernet, UDP: L2 192.168.1.62 port 6101 to host 192.168.1.2 port 6201, changeable; on a port of its own on the PC ([ANSCHLUSS.md](../../hardware/l2-mount/ANSCHLUSS.md)) | manual; decision of 2026-12-22 |
 | Data rate | about 2.5 Mbit/s: 216 point packets of 1044 bytes and 250 to 500 IMU packets of 80 bytes per second | calculated; sizes from a real recording ([openl2](https://github.com/exoad/openl2)) |
 | Driver | HomeMy's own, [`src/homemy_l2`](../../src/homemy_l2/README.md), tested only with a synthetic L2 ([decision](../decisions/2026-12-22-own-l2-driver.md)) | decision |
 | Internal clock | runs at about half real time in two independent measurements, so its time stamps need a correction | [Kovari fork](https://github.com/Kovari-Industries/unilidar_sdk2), [openl2](https://github.com/exoad/openl2) |

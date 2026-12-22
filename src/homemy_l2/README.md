@@ -26,6 +26,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `scene.py` | boxes on a floor for the synthetic L2 |
 | `sim.py` | synthetic L2 in virtual time: the device's packets, answers to commands, and faults |
 | `server.py` | sends the synthetic L2 in real time over UDP |
+| `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
 
 ## Driver interface
@@ -159,8 +160,11 @@ cd src/homemy_l2
 python3 -m pytest -q test
 python3 -m homemy_l2 kuenstlich --tisch 0.6            # table edge 0.6 m ahead of the robot centre
 python3 -m homemy_l2 kuenstlich --abgezogen 5-8        # cable off from second 5 to 8
+python3 -m homemy_l2 pruefen                           # check a real L2 and its connection; driver off
 python3 -m homemy_l2 modus                             # read the work mode of a real L2; driver off
 ```
+
+Connecting a real L2: [`hardware/l2-mount/ANSCHLUSS.md`](../../hardware/l2-mount/ANSCHLUSS.md).
 
 After `colcon build` (Ubuntu 24.04, ROS 2 Jazzy):
 
