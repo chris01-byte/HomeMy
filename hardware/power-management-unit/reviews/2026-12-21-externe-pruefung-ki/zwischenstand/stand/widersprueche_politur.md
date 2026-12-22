@@ -1,0 +1,21 @@
+# Widersprüche zwischen Themen, bei der Fertigstellung aufgefallen
+
+- (E01) TH063: Das Datenblatt des LM74930-Q1 widerspricht sich bei der Einschaltschwelle von U1 (Kennwerttabelle und Text: steigende Schwelle, 30,76/31,70/33,48 V am Akku; Pinbeschreibung und Simulationsmodell: fallende Schwelle, 28,1/29,0/30,2 V); nur eine Messung am Muster entscheidet.
+- (E01) TH295: Simulationsmodell und Bild 7-6 des Datenblatts zum LM74930-Q1 zeigen die Fehlermeldung bei EN low verschieden; nur die Messung an TP19 zeigt, ob Fall (b) zutrifft.
+- (E01) TH062 und TH098: Die Quittung wird hier erst nach dem dritten Einbruch-Stopp in 10 Minuten verlangt, in TH098 schon ab dem zweiten gleichen Ereignis; eine gemeinsame Regel muss noch festgelegt werden.
+- (E01) TH297 und TH285: Der Mindestwert 8000 ms für arms_park_max_ms lässt keine Reserve, wenn Linux bis zu 8 s ablegen darf; das entscheidet erst die gemessene Ablagezeit.
+- (E04) TH066: Das Rohmaterial verlangt mindestens 2500 A Schaltvermögen, die zugleich empfohlene Littelfuse BF1 58 V schaltet aber nur 2000 A (typischer Kurzschlussstrom 1161 A, ungünstigster angenommener Fall 2060 A direkt hinter der Sicherung), und die MIDI 70 V mit 2500 A trägt bei 65 °C nur 46 A; im Text ist die BF1 bevorzugt und der Grenzfall als Entscheidung offen genannt, klären kann das nur der gemessene Akkuinnenwiderstand oder ein anderer Sicherungstyp.
+- (E07) TH120: Ob die Kurzschlusszeit t(SC) von U2 eine Laufzeit (33 bis 53 % der gerechneten Toleranzfälle über 67 V) oder eine Entprellung (78 bis 90 %) ist, klärt nur TI oder eine Messung; das Datenblatt sagt „propagation delay“, beide Spannen stehen im Text.
+- (E07) TH087: Das Datenblatt des LM74930-Q1 widerspricht sich, ob beim ersten Einschalten die steigende (S. 6 und 16) oder die fallende Unterspannungsschwelle (S. 3) gilt; gerechnet ist mit der steigenden.
+- (E07) TH122: Der mittlere Rückstrom an J3/J4 liegt je nach angenommener Verteilung der unbekannten Eingangsdrossel des PC-Wandlers zwischen 70 und 118 A; nur eine Messung am Wandler entscheidet das.
+- (E08) Für den Abgang J8 (Lift) nennt [TH202] höchstens 10 A dauernd, solange die Schiene schmal bleibt, [TH064] dagegen je 12 A an J7 und J8 als Grenze der Bewegungssteuerung; welche Grenze im ganzen Bericht gilt, ist noch festzulegen.
+- (E10) TH104 gegen TH290: Bleibt der Motion-Bus nach einem Stopp unter Spannung, soll die Firmware ESP_MAIN_HOLD laut TH290 möglichst schnell lösen, laut TH104 erst nach dem Abschalten der Antriebe über Linux; die Ursachen kann sie vorher nicht unterscheiden.
+- (E10) TH235 und TH111 gegen TH117: Der Aufdruck an J22 soll einmal „NOT-HALT“ und einmal „Stopp-Eingang“ lauten; das muss der Projektinhaber festlegen.
+- (E10) TH254 gegen TH200: Eine geschlossene Abdeckung mit mindestens 43 mm Innenhöhe erfüllt die für die Wärmeabfuhr verlangte freie Seite oder rund 62 mm Innenhöhe nicht.
+- (E10) TH147 gegen TH015: Für die Bankleitung stehen 1,5 mm² gegen 2,5 mm² bei höchstens rund 0,6 m Länge; das hängt an der offenen Entscheidung über die gestrichene 15-A-Sicherung.
+- (E10) TH060 gegen TH218: Der leere Platz R415 ist als Entladewiderstand 4,7 kΩ und als Platz für eine Freilaufdiode verplant, beides zugleich geht nicht.
+- (E10) TH130 (ebenso TH162): pmu-events.yaml Z. 29 führt den Fühlerfehler an J15 als Fehler, pmu-can-interface.md Z. 176 ausdrücklich nicht; ob er die Freigabe sperrt, muss der Projektinhaber entscheiden.
+- (E11) Firmware-Schwelle für den Vergleich Akkustrom minus Motion-Strom: TH267 und TH163 nennen 13 A (nach Umstellen des Messbereichs 10 A), TH190 und TH038 nennen 12 A; im Text von TH267 steht 13 A mit dem Hinweis, den Wert gemeinsam festzulegen.
+- (E13) TH163 gegen TH038: Für Akkustrom minus Motion-Strom stehen zwei Grenzen und zwei Folgen nebeneinander (13 A mit geplantem Stopp, 12 A mit Öffnen des Hauptschalters); eine gemeinsame Regel ist festzulegen, ein Vorschlag steht in der Klärung von TH163.
+- (E13) TH293 gegen TH072: Die Obergrenze für source_resistance_mohm ist einmal fest 160 mΩ, einmal eine Regel, die je nach uv_shutdown_mv 160 bis 460 mΩ erlaubt; eine Lösung ist zu wählen.
+- (E13) TH075 gegen TH062 und TH063: Für Stufe 3 stehen 33,0 V gegen rund 32,6 V und für die Startsperre mindestens 33,5 V gegen 32,0 V; die Werte sind gemeinsam festzulegen.

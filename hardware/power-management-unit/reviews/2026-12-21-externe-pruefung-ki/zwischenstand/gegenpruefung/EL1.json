@@ -1,0 +1,39 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "EL1",
+ "urteile": [
+  {
+   "befund": "N51-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kondensator fehlt wirklich, und er würde den Akkueingang nach einem Abriss des Rückstroms stützen, weil Q1 bis Q3 dann noch leiten. Zu weit geht der Satz, sein Fehlen sei die Ursache: Ursache ist die fehlende Stützung des Knotens insgesamt; ein gedämpfter größerer C1 oder ein Kondensator am Systembus wirken ebenso.",
+   "eigener_nachweis": "Netzliste MAIN_COMMON selbst gelesen: Q1 bis Q6, R11 bis R16, TP5, U1.2, U1.15, kein Kondensator. SNOSDF6 S. 24 Bild 8-1 angesehen: C_CS 1 µF am Knoten V_A nach Masse, nur DZ1 mit Stern als wahlfrei. SLUUCW6 S. 11: C16 (0,1 µF laut Stückliste) zwischen Q1 und Q2. Handrechnung (rechnungen/EF_L1_hand.txt, Abschnitt A, 38 V, 0,975 µH, 23 A Abriss): −32 V mit 91 nF, +9 V mit zusätzlich 1 µF, +24 V mit 4,7 µF; Grenzstrom für −1 V 12,8/31/63 A. Die Häufigkeiten der Streuungsrechnung sind nicht nachgerechnet.",
+   "berichtigung": "GLEICHE URSACHE WIE: T04-01, U01-02; kein eigener Mangel, sondern eine von mehreren Abhilfen. Bild 8-1 zeigt eine 200-V-Schaltung, der Text nennt keinen Zweck von C_CS, und Abschnitt 8 ist laut TI nicht Teil der Spezifikation. EMPFEHLUNG: wirkt für den Stopp; Wert und Umfang legt der Schiedsspruch LA3 fest."
+  },
+  {
+   "befund": "N51-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: Ein niederohmiger Kondensator am Systembus speist den Kurzschluss mit und belastet U2 stärker, solange R7 bis R10 bei 10 Ω bleiben. Zu eng ist die Aussage zu T2: Der Konflikt besteht schon bei Werten unter 100 µF. Betroffen ist eine Empfehlung, nicht die Platine, daher N.",
+   "eigener_nachweis": "SLUSEE5E S. 7 selbst gelesen: SRC gegen Masse mindestens −30 V, CS+ gegen CS− ±0,3 V; an 0,5 mΩ sind das 600 A. Handrechnung (EF_L1_hand.txt, Abschnitte D und E): 42 V an 60 mΩ + 2 mΩ ergeben 677 A, an 0,15 Ω 276 A, an 0,3 Ω 139 A; Laden von 82 bis 100 µF in 0,8 bis 3,4 ms braucht 1,0 bis 5,3 A. DESIGN_REVIEW_AND_BRINGUP.md Z. 40 (T2): höchstens 1 A und 100 µF. Nicht nachgerechnet sind die Mediane an SRC und am Stecker J9.",
+   "berichtigung": "T2 braucht für jeden Wert ab rund 80 µF ein Netzteil mit genügend Ausgangskapazität oder eine spätere Bestückung. EMPFEHLUNG: wirkt mit Änderung; den Wert des Kondensators und seines Reihenwiderstands legt der Schiedsspruch LA3 fest."
+  },
+  {
+   "befund": "N57-01",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Die Diode an J1 und J2 wirkt nur bis zu ihrem Anschlusspunkt. Der Strom in RSH1 und den Flächen bis Q1 bis Q3 klingt in C1 ab und zieht den Knoten dahinter weiter unter Masse. Auch die Nebenwirkung bei Verpolung stimmt. Betroffen ist eine Empfehlung, daher N.",
+   "eigener_nachweis": "Platinenmodell: J1 (20|50), J2 (20|112), Abstand 62 mm; Q1 bis Q3 bei x = 60 mm. Handrechnung I·√(L/C) mit 91 nF und 5/10/20 nH (EF_L1_hand.txt, Abschnitt B): 25 A −5,9/−8,3/−11,7 V, 106 A −25/−35/−50 V, 185 A −43/−61/−87 V; das Modell des Eintrags liegt mit −6,5 bis −73 V gleich oder etwas milder. STPS3H100: 75 A für 10 ms sinusförmig, also 28 A²s je Stück und höchstens 253 A²s für drei, gegen 6800 bis 16 200 A²s der Sicherung. Die Rückströme 106 und 185 A sind übernommen."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [],
+ "bemerkung": "Zweitprüfung nur mit Primärdaten und Handrechnung; die Streuungsrechnungen wurden nicht wiederholt. Liegt die Gegenprüfung ZV8 vor, geht sie bei abweichenden Zahlen vor.",
+ "dateien": [
+  "rechnungen/EF_L1_hand.py",
+  "rechnungen/EF_L1_hand.txt"
+ ]
+}

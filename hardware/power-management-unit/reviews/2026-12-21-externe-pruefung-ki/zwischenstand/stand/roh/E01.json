@@ -1,0 +1,1400 @@
+{
+ "paket": "E01",
+ "themen": [
+  {
+   "thema": "TH001",
+   "mitglieder": [
+    "B01-04",
+    "B05-07",
+    "B06-08",
+    "B20-04"
+   ],
+   "schwere": "N",
+   "eintritt": "dokument",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B01.6",
+   "weitere_pruefpunkte": [
+    "B05.2",
+    "B06.6",
+    "B20.3"
+   ],
+   "ort": {
+    "refdes": [
+     "U2",
+     "C10",
+     "C7",
+     "R400",
+     "C406",
+     "R33",
+     "U2.9",
+     "U1.9",
+     "C3",
+     "R24"
+    ],
+    "netze": [
+     "MOTION_TMR",
+     "MAIN_OV"
+    ],
+    "datei": "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, Zeilen 77 (FW-51), 135 und 139 (Tabelle 3.1), 99, 178, 3 und 5"
+   },
+   "titel": "Grundlage der Firmware nennt für das Motion-Gate noch 0,35 bis 0,68 s statt 0,11 bis 0,21 s; FW-51 („die Software stoppt zuerst“) ist über 57 A mit keiner Einstellung erfüllbar",
+   "beschreibung": "FIRMWARE_ANFORDERUNGEN.md nennt in FW-51 (Z. 77) und in Tabelle 3.1 (Z. 139) für den Überstrom am Motion-Gate noch die Zeit der Revision A2, 0,35 bis 0,68 s, mit dem Vermerk „unverändert“. Seit Entscheidung E13 ist C10 aber 10 statt 33 µF. U2 meldet einen Strom über seiner Schwelle (57,4/61,2/64,1 A) schon nach 112/144/193 ms, mit Zuschlägen nach 105 bis 206 ms, und löscht damit die Freigabe. Dieselbe alte Zeit steht in ENTSCHEIDUNGEN.md bei E3 (Z. 168).",
+   "auswirkung": "FW-51 verlangt, dass der Software-Stopp vorher wirkt. Über 57 A geht das mit keiner erlaubten Einstellung: Der Startwert ist 2 s, und selbst der kleinste erlaubte Wert braucht bis 117 ms. Auch mit der alten Zeit war FW-51 nie erfüllbar. „Software zuerst“ gilt also nur zwischen 50 und 57 A. In der ungünstigsten Toleranzecke kann ab rund 60 A auch der Hauptschalter nach 332/457/757 ms vor der Software abschalten; dann ist der ganze Roboter aus. Beides ist mit E13 und E2c angenommen. Für den Roboter macht die Reihenfolge wenig Unterschied, denn beide Stopps sperren sofort, und die Arme fallen. Falsch ist die Grundlage: Wer danach Grenzen auslegt oder prüft, rechnet mit einer Reserve von mindestens 0,35 s, die es nicht gibt. Im selben Dokument sind weitere Angaben veraltet. Für die Überspannung des Hauptschalters steht dort „sofort“; mit C7 = 100 nF sind es 0,13/0,38/1,26 ms bei einem Sprung von 42 auf 50 V. FW-73 nennt für die Bank 8,6 statt 10,5 A bei 43 V. Für den Fühler an J15 gilt B = 3977 K, nicht 3380 K. Der Kopf spricht noch von „Revision A2“ und „Firmware gibt es noch nicht“. Bei i_stop_delay_ms (0x0204, bis 10 s) fehlt der Hinweis auf die Hardware-Grenze, obwohl FW-03 Werte dahinter ausschließt.",
+   "empfehlung": "(1) FW-51 neu fassen: „Zwischen 50 und 57 A stoppt die Software nach 2 s. Über 57 A schaltet das Motion-Gate nach 0,11 bis 0,21 s ab; die Software greift dort nicht vorher ein.“ (2) In Tabelle 3.1 und bei E3 eintragen: 57,4 bis 64,1 A nach 0,11 bis 0,21 s. In Tabelle 3.1 außerdem die Überspannung des Hauptschalters mit 0,1 bis 1,3 ms nach einem Sprung auf 50 V und eine neue Zeile „Hauptschalter, Einschaltschwelle 30,8/31,7/33,5 V“ [TH063]. (3) FW-73 auf 10,5 A bei 43 V ändern, Z. 178 um B = 3977 K für den Fühler an J15 ergänzen ([TH076] und den Kopf (Z. 3 und 5) auf Revision A3 und die vorhandene Firmware umstellen. (4) Bei 0x0204 vermerken, dass über 57 A die Hardware zuerst wirkt, und den Höchstwert auf 5 s senken [TH072]. (5) Keine zweite, schnelle Software-Stufe ergänzen. Auch sie ließe die Arme fallen, nur früher. Stattdessen begrenzt die Bewegungssteuerung die Leistung so, dass der Akkustrom unter 50 A bleibt ([TH064].",
+   "schluss": "Eintritt: Dokument. Schwere N, sicher. Art: neu; die kurze Duldung selbst ist entschieden (E13). Nicht hier: Zwei Punkte aus B05-07 führt Feld P4, nämlich 10 Ω statt 1 kΩ für R400 und „3V“ statt 6,3 V an C406 im lesbaren Stromlaufplan ([B01-05], [B01-10]).",
+   "einarbeiten": [],
+   "offen": "(1) Entscheidung des Projektinhabers: Gilt FW-51 nur für 50 bis 57 A? Das ist hier angenommen. (2) Messung am Prototyp (MOT-004): Höhe und Dauer der Stromspitzen der Antriebe über 57 A. (3) Dublette über die Feldgrenze: Dieselbe falsche Zeit steht in [TH077]), [TH077]. Vorschlag wie dort: Zahl und Folge hier führen, dort nur verweisen. Die Zeile „Hauptschalter Überstrom 80 A (58–97 A)“ derselben Tabelle berichtigt [TH077] (typisch 81 A, 59 bis 105 A). (4) Schwere: Die erste Gegenprüfung von [TH001] gab M, die zu [TH001] gaben N, die zu [TH001] gab I. Hier N, weil beide Stopps sofort sperren und nur Zahlen in der Grundlage falsch sind. (5) Für den Schreiber: Die Einträge nennen noch 0,117/0,158/0,228 s, 108/144/205 ms und für den Hauptschalter 0,36 bis 0,88 s. Es gelten die Zeiten bis zur Fehlermeldung: 112/144/193 ms und 332/457/757 ms (rechnungen/W07_schwellen.csv, Zeilen B02 und A14).",
+   "nachweis_roh": [
+    "TPS4811-Q1, SLUSEE5E, S. 9: 73/82/91 µA; 1,03/1,1/1,2 V; 1,112/1,2/1,3 V. t = −R·C·ln(1 − V/(I·R)) mit R33 = 100 kΩ. FIRMWARE_ANFORDERUNGEN.md Z. 76, 77, 99, 135, 139, 178; ENTSCHEIDUNGEN.md Z. 415; MOT-004 requested_delay_s 0.16. Rechnung mit den nachgereichten PET-Daten (TDK, S. 10 bis 13): rechnungen/B01X_kernzahlen.py.",
+    "entschieden: FW-51 war schon mit der alten Zeit nicht erfüllbar; C10 = 10 µF verschärft den Widerspruch, verursacht ihn aber nicht – FIRMWARE_ANFORDERUNGEN.md Z. 76 (Stopp erst nach 2 s) gegen Z. 77 (vor 0,35 bis 0,68 s). Mit 33 µF meldet U2 den Überstrom nach 0,38/0,48/0,62 s, mit 10 µF nach 0,11/0,14/0,19 s (EF_F1_zahlen.txt, Abschnitt 1).",
+    "entschieden: Das Gate schaltet mit Temperatur, Feuchte und Drift nach 0,117/0,158/0,228 s ab – W07_schwellen.csv, Zeilen B02 und B03: Wirksam ist schon FLT_I nach 112/144/193 ms (mit Zuschlägen 105 bis 206 ms), denn es löscht das Freigabe-Latch U27 über U28 und U50. U2 selbst schaltet erst nach 122/158/210 ms (114 bis 225 ms) ab.",
+    "entschieden: Weitere veraltete Stellen – ENTSCHEIDUNGEN.md Z. 168 (E3) nennt ebenfalls noch 0,35 bis 0,68 s. Tabelle 3.1, Z. 135: Überspannung des Hauptschalters „sofort“, mit C7 = 100 nF sind es bei einem Sprung von 42 auf 50 V 0,13/0,38/1,26 ms (W07, A11). Z. 99: 8,6 A Bankstrom statt 10,5 A bei 43 V (E2f, Nachtrag CH-01, Z. 53). Z. 178: B = 3380 auch für den Fühler",
+    "FIRMWARE_ANFORDERUNGEN.md Zeile FW-51 und Tabelle 3.1 (0,35–0,68 s, „unverändert“); POWER_STAGE.md, ENTSCHEIDUNGEN E2a und E13, AENDERUNGSLISTE_A3.md A3-10 (10 Ω); Netzliste R400 = RC0805FR-071KL (1 kΩ), C10 = B32522C0106J000; lesbarer Stromlaufplan Seite 3: C406 „47µF 3V“. Wirksame Zeit mit den nachgereichten TDK-Angaben für PET (+600 ppm/K, Feuchte, 3 % Drift): 108/144/205 ms (rechnungen/B05X_schwellen.txt).",
+    "entschieden: E3 nennt ebenfalls noch 0,35 bis 0,68 s – ENTSCHEIDUNGEN.md Z. 168, Wortlaut nachgelesen.",
+    "entschieden: Wirksame Zeit 108/144/205 ms – W07_schwellen.csv, Zeile B02: 112/144/193 ms zugesichert, 105 bis 206 ms mit Zuschlägen.",
+    "rechnungen/B06X_schwellen.txt: U2 bis FLT_I 0,111/0,144/0,198 s (R33 100 kΩ, C10 10 µF, 91/82/73 µA, 1,03/1,1/1,2 V). FLT_I löscht das Latch über U28 und U50 (Netzliste). Kürzester erlaubter Software-Stopp 100 ms, dazu 6,5 ms INA228 (4 × 540 µs je Kanal, board.c) und 10-ms-Takt, zusammen bis 116,5 ms. FIRMWARE_ANFORDERUNGEN.md, FW-51 und Abschnitt 3.1: weiter 0,35 bis 0,68 s.",
+    "entschieden: Neu ist nur der Widerspruch zu FW-51; die kurze Duldung ist entschieden; Stufe N – ENTSCHEIDUNGEN.md, E13, Z. 456. FW-51 war mit 2 s auch gegen 0,35 bis 0,68 s nie erfüllt. Software- und Hardware-Stopp sperren beide sofort (monitor.c, pmu_monitor_stop_now(); U28 löscht U27).",
+    "entschieden: U2 meldet nach 0,111/0,144/0,198 s; kürzester Software-Stopp bis 116,5 ms – Die Meldezeit beträgt nach W07 (Zeile B02) 112/144/193 ms, mit Zuschlägen 105 bis 206 ms. Der kürzeste erlaubte Software-Stopp stimmt: 100 ms, dazu höchstens 10 ms Takt und 6,5 ms Messfolge des INA228. Er liegt damit nicht sicher vor 105 ms.",
+    "Eigene Rechnung rechnungen/B20X_umrechnung.txt, Abschnitt 6: Motion-Schwelle 57,8 / 61,2 / 63,6 A; TMR_OC 0,124 / 0,158 / 0,206 s; FLT_I 0,114 / 0,144 / 0,189 s. Fundstellen: ENTSCHEIDUNGEN.md E13 F2 und Restrisiko F2, E2c „Bekannte Grenzen“; requirements.yaml MOT-004 und SW-001; GESAMTUEBERSICHT.md, Tabelle der Schutzfunktionen; AENDERUNGSLISTE_A3.md, C10.",
+    "entschieden: Stufe N statt M; im Kern ein Widerspruch zu einer Entscheidung – ENTSCHEIDUNGEN.md, E13, F2 (Z. 456) nimmt die kurze Duldung ausdrücklich an; E2c nennt die Überlappung mit dem Hauptschalter ab 58 A. Neu sind der veraltete Text und der fehlende Hinweis bei i_stop_delay_ms.",
+    "entschieden: Wirksam ist die Fehlermeldung vor der Abschaltschwelle: Motion 0,11/0,14/0,19 s, Hauptschalter 0,34/0,46/0,74 s – W07_schwellen.csv: B02 112/144/193 ms (105 bis 206 ms); A14 332/457/757 ms (305 bis 824 ms). FLT_N des Hauptschalters setzt über U53, U58 und U24 das Haupt-Latch U23. Die früher genannten 0,36 bis 0,88 s sind zu lang."
+   ],
+   "quellen_roh": [
+    "TI TPS4811-Q1, SLUSEE5E, Kennwerte TMR (S. 8 bis 10) und Abschnitt Überstromschutz",
+    "Vishay NTCLE100E3 (29049), Widerstandstabelle",
+    "TDK B32520 bis B32529, B32522C0106J000",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (Januar 2022, rev. April 2026), S. 24 Gl. 10",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8-10 und 22-26",
+    "TI, TPS4811-Q1, SLUSEE5E, S. 9 und 23-25",
+    "TI, LM74930-Q1, SNOSDF6, S. 7 und Abschnitt 7.3.4",
+    "hardware/power-management-unit/requirements.yaml, MOT-004 und SW-001"
+   ],
+   "dateien_roh": [
+    "rechnungen/B01_zahlenabgleich.py",
+    "rechnungen/B01X_kernzahlen.py",
+    "rechnungen/B05X_schwellen.txt",
+    "rechnungen/B06X_schwellen.txt",
+    "rechnungen/B20_schwellen.txt",
+    "rechnungen/B20X_umrechnung.txt"
+   ]
+  },
+  {
+   "thema": "TH048",
+   "mitglieder": [
+    "B05-02",
+    "B20-07"
+   ],
+   "schwere": "M",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B05.2",
+   "weitere_pruefpunkte": [
+    "B20.5"
+   ],
+   "ort": {
+    "refdes": [
+     "U2.5",
+     "U28.1",
+     "U27.6",
+     "U54.4",
+     "U2.3",
+     "U10.29",
+     "U5.1",
+     "R411"
+    ],
+    "netze": [
+     "MOTION_FLT_N",
+     "MOTION_CLEAR_N",
+     "MOTION_GATE_EN",
+     "MOTION_FLT_ESP_N"
+    ],
+    "koordinate_mm": [
+     166.8,
+     98.75
+    ],
+    "datei": "firmware/pmu-esp32/main/main.c (Takt 10 ms), main/board.c (Eingänge ohne Interrupt)"
+   },
+   "titel": "Überstrom oder Kurzschluss am Motion-Gate wird nur rund 0,26 ms gemeldet; die Firmware fragt alle 10 ms ab, verpasst die Ursache und nennt eine Unterspannung „Überstrom“",
+   "beschreibung": "Spricht U2 an, löscht seine Meldung FLT_I über U28 und U50 das Freigabe-Latch U27. Damit fällt INP von U2, und U2 nimmt die Meldung nach typisch 0,26 ms selbst zurück. Die Firmware liest den Eingang IO36 aber nur alle 10 ms und ohne Interrupt (main.c Z. 70, board.c Z. 178 bis 183). Außerdem hängt der Unterspannungswächter U5 an derselben Leitung MOTION_FLT_N, und die Firmware nennt jeden low-Pegel dort „Überstrom“ (app.c Z. 398).",
+   "auswirkung": "Die Firmware sieht einen Überstrom nur in 2,6 % der Fälle (1,3 bis 5,2 %). Im Protokoll steht fast immer nur „Freigabe von der Hardware gelöscht“. Eine Unterspannung an U5 (28,35/29,24/30,14 V) erscheint dagegen immer als Überstrom. Ebenso ohne Ursache bleiben kurze Fehlermeldungen des Choppers (89 % der Fälle), eine kurz geöffnete Not-Halt-Schleife (74 %) und der Hardware-Watchdog (100 %). Die Antriebe stoppen sicher und brauchen eine Quittung. Wer aber ohne Kenntnis der Ursache quittiert, schaltet womöglich wieder auf einen Kurzschluss, und das kann Q7 und Q8 zerstören ([TH047]. Ein Überstrom ist im Datenschreiber nachträglich zu erkennen, ein Kurzschluss von wenigen Mikrosekunden nicht.",
+   "empfehlung": "Nur Firmware. (1) Fallende Flanken an IO35 (Hauptfehler), IO36 (MOTION_FLT_N), IO37 (Übertemperatur U2), IO38 (Chopper) und IO47 (Freigabeschleife) mit einem GPIO-Interrupt festhalten und im nächsten Regelschritt auswerten. Der Interrupt hält nur die Ursache fest und stoppt nie selbst, sonst lösen einzelne Störungen neue Stopps aus ([TH182]. (2) Die Ursache zuordnen: IO36 bei einem Systembus unter rund 30,5 V heißt „Unterspannung am Systembus“, sonst „Überstrom oder Kurzschluss“ mit dem Motion-Strom aus dem Takt vor dem Ereignis. Stand die Regelaufgabe selbst länger als 1,3 s, heißt die Ursache „Watchdog“. (3) Nach Überstrom oder Kurzschluss eine neue Freigabe erst nach ausdrücklicher Prüfung des Motion-Busses zulassen ([TH047]. (4) Hosttest mit Impulsen von 0,1 bis 5 ms. (5) Rev B: FLT_I von U2 und den Ausgang von U5 auf getrennte Eingänge legen.",
+   "schluss": "Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) Messung am Prototyp: Dauer des Impulses an TP22. Das Datenblatt nennt nur den typischen Wert 260 µs (SLUSEE5E S. 10). (2) Schwere: [TH048] wurde mit N bewertet, [TH048] mit M. Hier M, weil Prüfkonzept 6.2 eingeschränkte Prüfbarkeit, die durch Firmware lösbar ist, als M nennt. (3) 30,5 V ist ein Richtwert und keine sichere Trennung: U5 spricht bei 28,35 bis 30,14 V an, und SYS_BUS_ADC zeigt bei 30 V ohne Abgleich um rund ±1,4 V falsch ([TH160]. (4) Abstimmung mit ([TH153]): Beim Auslaufen der Chopper-Versorgung kann IO38 bis 4 ms low sein, ohne dass ein Fehler vorliegt. Die heutige Abfrage trifft das in höchstens 37 % der Stopps, eine Flankenerfassung immer. Die dort verlangte Bedingung (Antriebe gesperrt und Motion-Bus unter 10 V: erst nach 3 s ununterbrochen low werten) muss deshalb auch für die festgehaltene Flanke gelten. (5) Abstimmung mit ([TH047]): Dort steht, was vor der nächsten Freigabe gilt. Ohne Quittung keine Wiederfreigabe, wenn der Motion-Bus nach dem Ansprechen sofort auf nahe 0 V gefallen ist ([TH047]); während der Rampe den Motion-Strom alle 0,2 ms auf mehr als 15 A überwachen ([TH047]). Dazu kommt die Prüfung von U30 und D64 nach jedem Kurzschluss ([TH019]. (6) Abstimmung mit ([TH182]): Zwei gleiche Abtastungen vor einem Stopp gelten dort nur für IO35 und den Taster. Auf IO36 bis IO38 darf die Regel nicht übertragen werden, weil die echten Meldungen dafür zu kurz sind.",
+   "nachweis_roh": [
+    "Netzliste mit eigenem Leseprogramm (rechnungen/B05X_netz.py): U2.5, U28.1/U28.4, U50.3/U50.4, U27.6/U27.5, U54.3/U54.4, U2.3 und U5.1 am Netz MOTION_FLT_N. SLUSEE5E S. 10 (t(FLT_I_DEASSERT) 260 µs), Bild 8-11 (S. 25) und Bild 9-12 (S. 34). Firmware: main/main.c (tick % 10), main/board.c (Eingänge ohne Interrupt), components/pmu_core/src/app.c (PMU_EV_HW_MOTION_OVERCURRENT aus dem Augenblickspegel), contracts/hardware/pmu-events.yaml 0x0407 (loeschen: quittung).",
+    "entschieden: Der Motion-Strom im Datenschreiber zeigt einen Überstrom nachträglich, einen Kurzschluss nicht; LATCH_CLEARED verlangt eine Quittung – Netzliste: U2.5 – U28 – U50 – U27.CLR – U54 – U2.3; pmu-events.yaml, 0x0407: loeschen: quittung. Der Datenschreiber hält 10-ms-Werte von MOTION_IMON; ein Kurzschluss ist nach 6,6 bis 9 µs abgeschaltet (W07, Zeile B05).",
+    "entschieden: Trefferquote 2,6 % – SLUSEE5E S. 10: t(FLT_I_DEASSERT) typisch 260 µs, ohne Grenzen; mit halbem und doppeltem Wert 130 bis 520 µs (W07), bei 10-ms-Abfrage also 1,3 bis 5,2 %. T09_ursache.txt: 2,0 % in 2000 Versuchen.",
+    "entschieden: Auch Chopper-Überspannung, kurze Unterbrechung der Freigabeschleife und Watchdog erscheinen nur als „Freigabe von der Hardware gelöscht“; IO38 und IO47 einschli – T09_ursache.txt, unveränderter Kern, je 2000 Versuche: 88,6 %, 73,8 % und 100 %. Der Watchdog hat keine Leitung zum ESP32 (Netz ESP_WDO_N: nur R233, U29, U51); die Firmware kann ihn aber an der eigenen Lücke von über 1,36 s erkennen.",
+    "TI TPS4811-Q1, SLUSEE5E, S. 10 (t(FLT_I_DEASSERT) typisch 260 µs) und S. 24-25, Bild 8-11 als Bild geprüft. Versuche X7 und X7b: verpasster Impuls ergibt nur LATCH_CLEARED mit Quittung; Unterspannung an U5 ergibt HW_MOTION_OVERCURRENT.",
+    "entschieden: Impuls rund 0,26 ms, meist verpasst; U5 wird als Überstrom gemeldet; nur das Protokoll leidet (N) – Verhalten richtig, siehe [TH048]. Die Stufe folgt [TH048] (M): Prüfkonzept 6.2 nennt eingeschränkte Prüfbarkeit, lösbar durch Firmware, ausdrücklich als M, und ohne die Ursache wird leicht auf einen Kurzschluss wiedereingeschaltet ([TH047]).",
+    "entschieden: IO38 und IO47 in die Flankenerfassung einschließen – T09_ursache.txt: Chopper 88,6 % und Freigabeschleife 73,8 % der kurzen Ereignisse ohne richtige Ursache."
+   ],
+   "quellen_roh": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (Januar 2022, rev. April 2026), S. 10, S. 24-25 Bild 8-11, S. 34 Bild 9-12",
+    "TI, TPS4811-Q1, SLUSEE5E, S. 10 und 24-25"
+   ],
+   "dateien_roh": [
+    "rechnungen/B05X_netz.py",
+    "rechnungen/T09_ursache.txt",
+    "rechnungen/B20_hosttest.txt"
+   ]
+  },
+  {
+   "thema": "TH062",
+   "mitglieder": [
+    "B06-02"
+   ],
+   "schwere": "M",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B06.4",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U11",
+     "RSH1"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "koordinate_mm": [
+     30.0,
+     80.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c (pmu_monitor_update); contracts/hardware/pmu-parameters.yaml, 0x0103 bis 0x0109; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E11"
+   },
+   "titel": "Einbruch-Stopp kommt unter Last vor der Stufe „Herunterfahren“: Schon ab 6,25 A Akkustrom fallen bei schwachem Akku die Arme, statt abgelegt zu werden",
+   "beschreibung": "Die drei Unterspannungsstufen (33,5/33,0/31,5 V) rechnen mit der Ruhespannung, also der gemessenen Spannung plus Akkustrom mal 80 mΩ. Der schnelle Einbruch-Stopp (31,0 V, 20 ms) wertet dagegen die gemessene Spannung unter Last aus. Ab 6,25 A Akkustrom (0,5 V durch 80 mΩ) erreicht deshalb die gemessene Spannung ihre Grenze zuerst.",
+   "auswirkung": "Die Antriebe sperren nach 20 ms, und die Arme fallen; abgelegt werden sie nicht. Nur beim ruhigen Arbeiten mit mittlerem Arm stimmt die Reihenfolge. Beim zügigen Arbeiten mit schwerem Arm kommt der harte Stopp ohne Warnung und ohne Ruf zur Station schon bei 33,8/35,0/35,5 V Ruhespannung (neuer Akku 76 mΩ, gealtert 105 mΩ, gealtert bei 0 °C 121 mΩ), also lange vor dem leeren Akku. Mit mittlerem Arm sind es 32,1 bis 32,7 V, nach dem Ruf. Das Ereignis löscht sich selbst. Gibt Linux danach wieder frei, wiederholt sich der Stopp viele Male. Die Platine ist nicht gefährdet. E11 hat die Schwellen so festgelegt und nennt den Einbruch bei hohem Strom als bekannte Grenze. Dass er zum gewöhnlichen Arbeiten gehört, war dabei nicht bekannt.",
+   "empfehlung": "(1) Die Stufen anheben, in dieser Reihenfolge: uv_warn_mv 35000, uv_dock_mv 34500, uv_shutdown_mv 33000 ([TH075]. Stufe 3 kommt dann bis 25 A vor dem Einbruch, in 9 von 12 gerechneten Lastfällen. Der Roboter fährt dafür früher zur Station zurück. (2) Zugleich [TH277] beheben, sonst lässt auch Stufe 3 die Arme fallen, und die Startsperre aus [TH063] einführen, sonst läuft der Rechner zwischen rund 31,7 und 33,0 V an und wird nach 15 s hart getrennt. (3) Beim zügigen Arbeiten mit schwerem Arm hilft keine Schwelle. Dort muss die Bewegungssteuerung die Leistung begrenzen: Bei 33,0 V Ruhespannung hält die Klemme 31,0 V nur bis rund 730 W für die Antriebe (neuer Akku) oder 510 W (gealtert) ([TH064]. (4) Nach einem Einbruch-Stopp die Bitte um weniger Last stehen lassen und Wiederholungen begrenzen,",
+   "schluss": "Vorschlag: nach dem dritten Einbruch in 10 Minuten eine Quittung verlangen. (5) source_resistance_mohm nach der Messung am Akku eintragen. Eintritt: Normalbetrieb mit schwachem Akku. Schwere M, sicher. Art: Widerspruch zu E11.",
+   "einarbeiten": [],
+   "offen": "(1) Messung am Prototyp: Quellwiderstand, Entladekurve und Stromspitzen; danach die Stufen endgültig festlegen. (2) Zustimmung des Projektinhabers, weil die Stufen in E11 stehen. (3) Verschiedene Zahlen für Stufe 3: Der Eintrag nennt 32,6 V (20 A, 80 mΩ), [TH075] 33,0 V. Es gelten 35,0/34,5/33,0 V, weil dieser Satz mit den Lastprofilen gerechnet ist (rechnungen/EF_F1_stufen.txt) und zur Startsperre passt. (4) NEU: Die neuen Stufen auch als Startwerte in pmu-parameters.yaml eintragen, nicht nur am Gerät. Sonst stellt „Startwerte laden“ sie wieder zurück, und mit mehr als 160 mΩ Quellwiderstand verletzt der Satz dann die neue Regel aus [TH072] (rechnungen/TF_F1_regeln.txt, siehe [TH298]). (5) Abstimmung mit ([TH064]): Die Bewegungssteuerung begrenzt den Akkustrom auf den kleinsten Wert aus 45 A, (Ruhespannung − 31,5 V) durch Quellwiderstand und der Temperaturgrenze. Ab Akkustufe 2 legt sie erst die Arme ab und erlaubt dann nur noch 40 % der Werksgrenze je Gelenk; mit den neuen Stufen gilt das schon ab 34,5 V. Robotersoftware und PMU müssen denselben Quellwiderstand einsetzen, sonst kommt der Einbruch-Stopp doch. (6) Zählregel für Wiederholungen: Hier verlangt die PMU nach dem dritten Einbruch in 10 Minuten eine Quittung. lässt ab dem zweiten gleichen Ereignis in 10 Minuten nur noch die Service-Seite quittieren ([TH098]). Eine gemeinsame Regel festlegen. (7) Fundstelle der 730 und 510 W: rechnungen/W04_planwerte.txt (734 W bei 76 mΩ, 512 W bei 105 mΩ).",
+   "nachweis_roh": [
+    "rechnungen/B06X_firmware_strom_spannung.c/.txt: eigener Lauf mit dem unveränderten Firmware-Kern (Dateien mit cmp gegen das Paket geprüft), 80 mΩ, Ruhespannung fällt um 20 mV/s. Stufe 3 kommt immer bei 31,40 V. DIP_STOP kommt bei 5 A gleichzeitig (31,40 V), bei 6/8/13/18/28/45 A Gesamtstrom bei 31,48/31,64/32,04/32,44/33,24/34,60 V, also vorher. Grenzstrom 0,5 V/80 mΩ = 6,25 A. DIP_STOP löscht sich laut pmu-events.yaml selbst.",
+    "entschieden: Art: Widerspruch zu E11 statt neu – ENTSCHEIDUNGEN.md, E11, legt 31,5 V (Ruhespannung) und 31,0 V (gemessen) fest und nennt als Grenze, dass der Einbruch bei hohem Strom ansprechen kann (Z. 385). Der Eintrag zeigt, dass das schon ab 0,5 V/80 mΩ = 6,25 A gilt.",
+    "entschieden: DIP_STOP bei 31,48/31,64/32,04/32,44/33,24/34,60 V mit 6/8/13/18/28/45 A – Eigener Lauf mit dem unveränderten Kern (EF_F1_kern.txt, Abschnitt 3): gleiche Werte; Stufe 3 nur mit 5 A (31,40 V). Der wirkliche Quellwiderstand kürzt sich beim Grenzstrom heraus, weil die Firmware mit festen 80 mΩ rechnet.",
+    "entschieden: Mit den wirklichen Stromverläufen arbeitet die Folge beim ruhigen Arbeiten, beim zügigen mit schwerem Arm sperrt der Einbruch-Stopp ohne Ruf schon bei 34,0/35,1 – Eigene Läufe mit denselben Lastprofilen und 76/105/121 mΩ (EF_F1_stufen.txt): zügig, schwerer Arm 33,8/35,0/35,5 V ohne Warnung und ohne Ruf; zügig, mittlerer Arm 32,1/32,5/32,7 V nach dem Ruf; ruhig, schwerer Arm 31,6/31,9/32,0 V; nur ruhig mit mittlerem Arm kommt Stufe 3 zuerst.",
+    "entschieden: Kurze Spitzen verzögern den Ruf zusätzlich – Ein einzelner Messwert startet die 5 s neu, wie in [TH070]; W17 nennt 0,24 V bei 36 mΩ.",
+    "entschieden: Stufe 3 auf 32,6 V anheben reicht – Mit 35,0/34,5/33,0 V (wie in [TH075]) kommt Stufe 3 in 9 von 12 Fällen zuerst, der Grenzstrom steigt auf (33,0 − 31,0) V/80 mΩ = 25 A. Beim zügigen Arbeiten mit schwerem Arm hilft keine Schwelle, dort muss die Leistung sinken (EF_F1_stufen.txt)."
+   ],
+   "quellen_roh": [
+    "Texas Instruments, INA228, SLYS021A, S. 5",
+    "Firmware-Quelltext des Prüfpakets, monitor.c und motion.c"
+   ],
+   "dateien_roh": [
+    "rechnungen/B06_koordination.txt",
+    "rechnungen/B06_firmware_stufen.c/.txt",
+    "rechnungen/B06X_firmware_strom_spannung.c/.txt",
+    "rechnungen/W17_uv_verlauf.txt"
+   ]
+  },
+  {
+   "thema": "TH063",
+   "mitglieder": [
+    "S05-01",
+    "S01-03"
+   ],
+   "schwere": "M",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B06.4",
+   "weitere_pruefpunkte": [
+    "B04.5"
+   ],
+   "ort": {
+    "refdes": [
+     "U1.4",
+     "R25",
+     "R26",
+     "C6",
+     "U10.22",
+     "U16.1",
+     "U15",
+     "U23"
+    ],
+    "netze": [
+     "MAIN_UVLO",
+     "BATT_SENSED_P",
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "hardware/power-management-unit/requirements.yaml (MAIN-003, restart_recovery_voltage_v); firmware/pmu-esp32/components/pmu_core/src/lifecycle.c"
+   },
+   "titel": "Einschalten mit schwachem Akku: Die Firmware prüft die Spannung nicht, der Rechner wird nach 15 s hart getrennt; bei noch weniger Spannung startet nichts, ohne jede Anzeige",
+   "beschreibung": "MAIN-003 und der Einschaltvertrag verlangen, dass ein nicht erholter Akku den Neustart verhindert (Wiederanlauf ab 32,0 V). Umgesetzt ist das nirgends. In der Hardware entscheidet nur die Einschaltschwelle von U1, je nach Exemplar 30,76/31,70/33,48 V am Akku. Die Firmware prüft beim Start keine Spannung.",
+   "auswirkung": "(a) Liegt die Ruhespannung über der Einschaltschwelle, aber unter Stufe 3 (31,5 V), läuft der Rechner an. Nach 5 s erkennt die Firmware Stufe 3, nach 15 s löst sie die Selbsthaltung, weil sich Linux noch nicht gemeldet hat. Der Rechner verliert mitten im Start die Versorgung, sein Dateisystem kann Schaden nehmen. Die LED zeigt dabei nur „startet“ und „fährt herunter“. Heute trifft das geschätzt ein Viertel der Exemplare, mit der empfohlenen Stufe 3 bei 33,0 V [TH062] fast alle. (b) Liegt die Spannung unter der Einschaltschwelle, sperrt nach 3 ms das Haupt-Latch. ESP32 und LED bekommen keinen Strom. Der Taster scheint tot, obwohl der Roboter bei derselben Spannung vorher noch lief. Sicher startet jedes Exemplar erst ab 33,5 V, mit dem Leckstrom von C6 ab rund 33,7 V. Personen sind nicht gefährdet, und der Akku bleibt vor weiterer Entladung geschützt. Nebenpunkt: Der Taster-Baustein U16 arbeitet zugesichert erst ab 3,20 V, die Dauerversorgung AON_3V3 liefert mindestens 3,18 V. Im ungünstigsten Paar fehlen 21 mV, typisch bleiben 0,64 V.",
+   "empfehlung": "Firmware, zusammen mit den angehobenen Stufen [TH062]: ESP_MAIN_HOLD weiter als Erstes setzen. Nach einem Kaltstart (Einschalten oder Reset über EN, nicht nach Update, Absturz oder esp_restart()) die Akkuspannung messen. Liegt der gültige INA228-Wert über 20 V und die Ruhespannung unter uv_shutdown_mv + 500 mV (heute 32,0 V, mit 33,0 V für Stufe 3 also 33,5 V), die Selbsthaltung wieder lösen, „Akku leer“ zeigen und danach ein Ereignis schreiben. Das Startfenster trennt dann nach 4,8 bis 5,3 s, bevor das Betriebssystem schreibt. Damit das früh genug geschieht, den Einstellungssatz vor der geschätzt 0,6 bis 4 s langen Suche in den Flash-Ringen laden; heute steht er dahinter (app.c Z. 38, 43 und 44). Damit man das Bild sieht, led_start() vor pmu_app_init() aufrufen; heute steht es in main.c Z. 127 hinter der Suche in Z. 116. Dieselbe Umstellung verlangt [TH090]. Den Grund im RTC-Speicher merken, damit ein Neustart nach [TH092] die Selbsthaltung nicht wieder setzt. Die Prüfung „Hauptschalter öffnet nicht“ erst 6,1 s nach dem letzten Anstieg des Systembusses werten ([TH042]. Unterlagen: In MAIN-003 und in Tabelle 3.1 der FIRMWARE_ANFORDERUNGEN die wirkliche Bandbreite eintragen. In die Bedienungsunterlage: „Keine Reaktion auf den Taster, oder der Start bricht ab: zuerst den Akku laden. Unter 33,7 V kann der Start ausbleiben.“ In den Versuchsstufen V3 und V6 das Einschalten zwischen 30,5 und 33,7 V prüfen. Rev B: eine sparsame Anzeige an der Dauerversorgung, die bei gesetztem Hauptfehler kurz blinkt, und R202 = 178 kΩ (AON_3V3 dann 3,24 bis 3,55 V; mehr als 3,6 V verträgt U60 nicht).",
+   "schluss": "Eintritt: Normalbetrieb mit fast leerem Akku. Schwere M; sicher für die fehlende Prüfung, wahrscheinlich für (b). Art: Die fehlende Prüfung ist neu, die Bandbreite der Hardware steht als offen in REV_A_ASSUMPTIONS.md (A02).",
+   "einarbeiten": [],
+   "offen": "(1) Welche Schwelle von U1 beim Einschalten gilt, entscheidet nur die Messung der kleinsten Startspannung am Muster. Kennwerttabelle und Text des Datenblatts nennen die steigende Schwelle (0,585/0,600/0,630 V, SNOSDF6 S. 6 und S. 16), das sind 30,76/31,70/33,48 V am Akku. Pinbeschreibung (S. 3) und Simulationsmodell des Herstellers sprechen für die fallende (0,55 V), das wären 28,1/29,0/30,2 V (rechnungen/W10_ti_start.txt). Gilt die fallende, entfällt (b) praktisch, und (a) trifft jedes Exemplar. (2) „Ein Viertel der Exemplare“ (26 %) beruht auf einer angenommenen Normalverteilung mit den Datenblattgrenzen als dreifacher Standardabweichung (rechnungen/EF_F1_zahlen.txt, Abschnitt 5). (3) NEU: Erprobt ist die Startsperre nur im ersten Regelschritt, also nach der Suche im Flash (rechnungen/EF_F1_startsperre.diff). Die frühere Prüfung braucht die geänderte Reihenfolge in pmu_app_init() und ist nicht erprobt. Das Ereignis lässt sich in jedem Fall erst nach der Suche schreiben; deshalb zuerst die Selbsthaltung lösen. (4) Startschwelle von U16 und die Spannung AON_3V3 am Muster messen; mit R202 = 178 kΩ entfällt dieser Punkt ([TH094]. (5) Abgleich mit: W07_schwellen.csv nennt 33,48 V ohne Leckstrom, [TH045] rechnet 33,64 V mit dem Leckstrom von C6. Vorschlag dort und hier: im Bedienhinweis überall 33,7 V. (6) Der Taster wirkt auch tot, wenn er kurz nach dem Anstecken des Akkus gedrückt wird ([TH087]. Ein gemeinsamer Bedienhinweis soll alles nennen: 3 s nach dem Anstecken warten, nach einem Fehlstart 6 s warten und noch einmal drücken, sonst laden.",
+   "nachweis_roh": [
+    "Eigener Lauf (ZP1_firmware.c, Fall 4; 100 mOhm, 1,5 A): Start bei 30,8 und 31,1 V Leerlaufspannung: DIP_STOP nach 20 ms, UV_SHUTDOWN nach 5,0 s, HOLD gelöst nach 15,0 s, Linux noch nicht gemeldet; 31,7 und 32,0 V bleiben ein, MOTION_ENABLE angenommen, Zustand freigegeben. lifecycle.c Z. 23 bis 26 und 60 bis 61 (ohne Linux kein Warten auf POWEROFF_READY) entspricht dem CAN-Vertrag, Abschnitt Controlled shutdown. Läufe in ZP1_firmware.txt; die Grenze liegt zwischen 31,5 und 31,6 V. Hardwareschwelle steigend 30,8/31,7/33,4 V (SNOSDF6 S. 6). requirements.yaml Z. 145 bis 149; REQUIREMENTS_TRACEABILITY.md, MAIN-003: „Documented deviations: … recovery windows are wider than nominal request“; REV_A_ASSUMPTIONS.md A02: „rising 31.67 V nominal, 30.71–33.42 V“. Textsuche: kein Parameter und keine Bedingung mit 32,0 V in Firmware und Verträgen.",
+    "entschieden: Art aufteilen: Bandbreite der Hardware bekannt offen, fehlende Prüfung in der Firmware neu; Stufe M – REV_A_ASSUMPTIONS.md A02 und REQUIREMENTS_TRACEABILITY.md, MAIN-003, nennen die Bandbreite. Textsuche: keine Bedingung mit 32,0 V in Firmware und Verträgen. customer-power-on.md verlangt „unrecovered low battery prevents restart“. Der Toleranzfall ist nicht abgedeckt und durch Firmware lösbar (Prüfkonzept 6.2: M).",
+    "entschieden: Die Grenze zwischen „nach 15 s aus“ und „bleibt ein“ ist die Ruhespannung 31,5 V – lifecycle.c: Stufe 3 nach 5 s, ohne Linux kein Warten, Selbsthaltung nach weiteren 10 s gelöst (15,0 s). Mit der auf 33,0 V angehobenen Stufe 3 ([TH075]) liegt die Grenze entsprechend bei 33,0 V.",
+    "entschieden: Selbsthaltung sofort setzen und wieder lösen; nur nach Kaltstart und nur mit Akku; Grund muss einen Neustart überdauern – U22 verknüpft Startfenster und Selbsthaltung als ODER; bis 4,82 bis 5,25 s (W07, F06) hält U21 ohnehin. Am Prüfstand läuft der ESP32 ohne Akku aus J11. Der Neustart nach dem Lösen steht in [TH092].",
+    "entschieden: Offen, welche Schwelle beim ersten Einschalten gilt: Kennwerttabelle 0,6 V steigend oder Pinbeschreibung und Modelle 0,55 V – Das Datenblatt (SNOSDF6) spricht an zwei Stellen für die steigende Schwelle: S. 6 (0,585/0,600/0,630 V) und S. 16, Abschnitt 7.3.2.1 („UVLO pin voltage must be higher than VUVLOR threshold“ vor dem Einschalten von HGATE). Dagegen stehen S. 3 und das Simulationsmodell, das bei Unterspannung unsicher ist. Es gilt deshalb 30,76/31,",
+    "entschieden: Startsperre mit fester Schwelle 32,0 V – Eine feste Schwelle passt nicht zu den angehobenen Stufen. Mit Stufe 3 bei 33,0 V schalten fast alle Exemplare (typische Einschaltschwelle 31,7 V) zwischen dieser Schwelle und 33,0 V ein und nach 15 s hart aus; nötig ist „uv_shutdown_mv + 500 mV“, also 33,5 V. Eigene Probe (EF_F1_start.txt, Kernstart 1,5 s nach dem Tastendruck a",
+    "Eigene Rechnung: 0,585/0,600/0,630 V × (1 + 523/10,1) = 30,8/31,7/33,4 V mit Teilertoleranz und 200 nA, bis 33,6 V mit Leckstrom von C6 (SNOSDF6 S. 6). Fundstellen in den Unterlagen: POWER_STAGE.md Z. 70 („Main UV rising 31.67 V, 30.71–33.42 V“), REV_A_ASSUMPTIONS.md A02, REQUIREMENTS_TRACEABILITY.md Zeile MAIN-003 („recovery 31.67 V“). Netzliste: U1.12 über U53, U58, U24 auf U23. LTC2954 Rev. B S. 3: V(UVL) fallend 2,2/2,3/2,5 V, Hysterese 50/40",
+    "entschieden: Der Satz „Die Unterlagen nennen nur die Abschaltschwelle“ ist falsch – POWER_STAGE.md Z. 70 („Main UV rising 31.67 V, 30.71–33.42 V“), REV_A_ASSUMPTIONS.md A02 und REQUIREMENTS_TRACEABILITY.md nennen die Einschaltschwelle. Sie fehlt nur in FIRMWARE_ANFORDERUNGEN.md, Tabelle 3.1.",
+    "entschieden: Doppelt zu [TH063], dritter Fall – Gleiche Schwelle, gleiche Wirkung; eigen sind nur die fehlende Anzeige und der formale Abstand zwischen LTC2954 und AON_3V3."
+   ],
+   "quellen_roh": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 6 (UVLO steigend), S. 7 (fallend)",
+    "hardware/power-management-unit/requirements.yaml, MAIN-003",
+    "contracts/hardware/customer-power-on.md, Required Button Behavior",
+    "contracts/hardware/pmu-can-interface.md, Controlled shutdown",
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 6 und 7",
+    "Analog Devices, LTC2954, 2954fb, S. 3",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, Abschnitt 3.1"
+   ],
+   "dateien_roh": [
+    "rechnungen/S05_schwellen.txt",
+    "rechnungen/S05_firmware.txt",
+    "rechnungen/W10_ti_start.txt",
+    "rechnungen/S01_ablaeufe.csv"
+   ]
+  },
+  {
+   "thema": "TH070",
+   "mitglieder": [
+    "B06X-01"
+   ],
+   "schwere": "N",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B06.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U11",
+     "RSH1",
+     "U2.9",
+     "C10",
+     "U1.9",
+     "C3"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "MOTION_TMR",
+     "MAIN_TMR"
+    ],
+    "koordinate_mm": [
+     30.0,
+     80.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/measure.c (pmu_delay_update) und monitor.c, Zeilen 62 bis 69; contracts/hardware/pmu-parameters.yaml, 0x0201 bis 0x0204; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-50"
+   },
+   "titel": "Strom-Stopp der Firmware (50 A, 2 s) greift nur bei gleichmäßigem Strom: Ein einziger Messwert unter der Schwelle startet die Zeit neu",
+   "beschreibung": "Warnung (45 A, 1 s) und Stopp (50 A, 2 s) verlangen einen lückenlos zu hohen Akkustrom. pmu_delay_update() setzt die Zeit zurück, sobald ein Messwert nicht über der Schwelle liegt (measure.c Z. 44 bis 53).",
+   "auswirkung": "Mit 52 bis 60 A im Mittel und etwas Schwankung kam in 600 s kein Stopp; mit 20 ms langen Lücken alle 0,92 s blieb auch die Warnung aus. FW-50 sagt dagegen zu, dass der Dauerstrom des Akkus von 50 A (BAT-002) eingehalten wird. Dahinter greifen erst das Motion-Gate ab 57,4 A, der Hauptschalter bei typisch 81 A, die Temperaturstufen und die 60-A-Sicherung. Die Überstromschwelle des BMS steht in keiner Unterlage. Im gewöhnlichen Betrieb kommt so viel Strom nicht dauernd vor. Über 50 A im Mittel ziehen die Antriebe nur, wenn alle zwölf Gelenke zugleich an ihrer Überlastgrenze arbeiten, und das höchstens 100 bis 500 s lang. Dazu kommen kann ein Fehlerstrom neben den Antrieben ([TH038].",
+   "empfehlung": "Nur Firmware. Zusätzlich zur heutigen Prüfung einen gleitenden Mittelwert des Akkustroms mit 5 s Zeitkonstante bilden: über 45 A warnen, über 50 A stoppen, unter 45 A wieder freigeben. Den Stopp aus dem Mittelwert geplant ausführen, mit abgelegten Armen. Die 2-s-Prüfung für gleichmäßigen Überstrom bleibt ein Sofort-Stopp. Fehlt ein Messwert, mit dem letzten weiterrechnen [TH294]. An einer geänderten Kopie der Firmware kam der Stopp bei 52 ± 3 A, 58 ± 9 A und 60 A mit kurzen Lücken nach 8 bis 15 s. Bei 49 ± 12 A und bei den gerechneten Bewegungsfolgen (größtes Mittel 13,4 A) kam er nicht. Diese Fälle als Hosttests aufnehmen.",
+   "schluss": "Eintritt: Einzelfehler; im gewöhnlichen Betrieb selten. Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) Zustimmung des Projektinhabers: geplanter statt sofortiger Stopp (E4a, FW-64); dieselbe Frage bei [TH166] und [TH294]. (2) Auskunft des Akkulieferanten: Überstromschwelle und Verzögerung des BMS (requirements.yaml, A21). (3) Abstimmung mit: [TH064] verlangt die Bitte um weniger Last nach 0,1 bis 0,3 s und mittelt Protokoll und Stopp getrennt davon. Beides passt zusammen: Die Bitte kommt aus dem Augenblickswert, Protokoll und Stopp aus dem Mittelwert, dazu die Wiederholsperre aus [TH307]. (4) Dieselbe Funktion pmu_delay_update() verspätet auch den Ruf zur Station [TH062], die Erkennung einer taktenden Chopper-Versorgung ([TH143] und den Stopp bei gestörter Messleitung ([TH171]. Auch die neuen Prüfungen aus („länger als 1 s über 13 A“ und „über 8 A“, [TH038]) dürfen nicht bei einem einzigen abweichenden Messwert von vorn beginnen. Vor der Änderung prüfen, ob eine gemeinsame Lösung reicht. (5) Am Prototyp mit Pulslast prüfen, wie sich die Zeitglieder der Hardware (C10 am Motion-Gate, C3 am Hauptschalter) bei schwankendem Strom verhalten; für den Hauptschalter siehe [TH065]. (6) Schwere: Eintrag und erste Gegenprüfung M, mit den wirklichen Lasten N (zusatz/W04.json); es gilt N.",
+   "nachweis_roh": [
+    "rechnungen/NEU2_firmware_strom.c/.txt, unveränderter Kern (measure.c, monitor.c), Startwerte, INA228 mit 6,48-ms-Zyklus nachgebildet, 600 s je Fall: 51 A gleichmäßig Stopp nach 2,00 s; kein Stopp bei 52 ± 3 A und 55 ± 6 A (0,7 Hz), 55 ± 6 A (5 Hz), 58 ± 9 A (1 Hz) und 60 A mit 50 ms auf 45 A alle 2 s (Mittel 59,6 A); 60 A für 0,9 s und 44 A für 20 ms auch ohne Warnung. Gegenproben 55 ± 4 A (0,7 Hz) und 55 ± 6 A (0,3 Hz) stoppen nach 2,00 s. rechnungen/NEU2_kleinrechnungen.txt: U2 0,11 bis 0,19 s, U1 0,34 bis 0,74 s, Sicherung bei 80 A frühestens nach 6,7 min (MIDI 70 V) oder 10,3 min (BF1 58 V). Die Grenze von 77 A gilt nur, wenn der innere Schalter C10 in 20 ms leert; über R33 allein entlädt er sich in dieser Zeit um 2 %. SLUSEE5E S. 9 und 23, SNOSDF6 S. 7, 17 und 18 selbst nachgelesen.",
+    "entschieden: Verhalten bestätigt; der Satz „Zellen und BMS überwacht dabei niemand“ ist nicht belegt – measure.c, pmu_delay_update(): Jeder Messwert, der nicht über der Schwelle liegt, setzt die Zeit zurück. Eigener Lauf mit dem unveränderten Kern, 600 s je Fall (EF_F1_kern.txt, Abschnitt 1): 51 A gleichmäßig 2,00 s; 52 ± 3, 55 ± 6 und 58 ± 9 A sowie 60 A mit Lücken von 50 ms kein Stopp; 60 A mit 20-ms-Lücken alle 0,92 s auch kei",
+    "entschieden: U1 entlädt sein Zeitglied erst unter einer Rückfallschwelle, nicht schon unter der Ansprechschwelle – W07_schwellen.csv, Zeile A34: 66,7/76,5/84,6 A (mit Zuschlägen 55,8 bis 99,4 A); Ansprechschwelle 59,4 bis 104,7 A (A13). An der Aussage zur Firmware ändert das nichts.",
+    "entschieden: Stufe N statt M, weil es im Normalbetrieb keinen dauernden Strom über 50 A gibt – W04_dauergrenze.txt: Über 50 A im Mittel nur, wenn alle zwölf Gelenke zugleich an der Überlastgrenze arbeiten, höchstens 100 bis 224 s (voller Akku) oder 184 bis 500 s (halb voll); mit J2, J3 und J5 allein 17 bis 50 s. W04_streuung.txt: 160 zufällige Roboter, Mittel höchstens 19 A, größtes 1-s-Mittel 32 A.",
+    "entschieden: Der empfohlene gleitende Mittelwert – EF_F1_mittel.txt, Kern mit Zusatz (Zeitkonstante 5 s, Grenze 50 A, Rücknahme bei 45 A, geplanter Stopp), vorher 30 s mit 10 A: 60 A mit Lücken 8,2 s, 58 ± 9 A 9,1 s, 55 ± 6 A 10,7 s, 52 ± 3 A 14,9 s; 49 ± 12 A kein Stopp; keine Auslösung mit den vier Bewegungsfolgen aus W04 (größtes Mittel 13,4 A). 51 A gleichmäßig stoppt weiter"
+   ],
+   "quellen_roh": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 9 und 23",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7, 17 und 18",
+    "Littelfuse, BF1 58 V, r4, S. 3; MIDI 70 V, r4, S. 3"
+   ],
+   "dateien_roh": [
+    "rechnungen/B06X_firmware_strom_spannung.c/.txt",
+    "rechnungen/NEU2_firmware_strom.c/.txt",
+    "rechnungen/NEU2_kleinrechnungen.txt",
+    "rechnungen/W04_dauergrenze.txt"
+   ]
+  },
+  {
+   "thema": "TH071",
+   "mitglieder": [
+    "N44-02"
+   ],
+   "schwere": "N",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B06.4",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10",
+     "U11"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 42 bis 47 und 95; app.c, Zeile 506; contracts/hardware/pmu-can-interface.md, „Threshold checks“"
+   },
+   "titel": "Bitte „zur Ladestation“ verschwindet wieder, sobald der Roboter anhält: Die Spannungsstufe 2 hat weder Rückschaltabstand noch Speicher",
+   "beschreibung": "Die Bitte folgt der Unterspannungsstufe 2 (33,0 V Ruhespannung) direkt. Gesetzt und gelöscht wird mit derselben Schwelle und denselben 5 s (monitor.c Z. 42 bis 47 und 95). Die Ruhespannung ist errechnet. Weicht der wirkliche Innenwiderstand von den eingetragenen 80 mΩ ab, steigt sie, sobald die Last wegfällt.",
+   "auswirkung": "Hält der Roboter auf der Rückfahrt an, kann die Bitte verschwinden, obwohl der Akku nicht voller geworden ist. Im Versuch geschah das in 14 von 15 Fällen ein- bis fünfmal, meist für rund eine Minute, bei kaltem Akku und 19 A bis zu 12 Minuten lang. Linux kann die Rückfahrt dann abbrechen und neue Aufträge annehmen; kein Vertrag regelt das ([TH285]. Im Protokoll steht dieselbe Warnung mehrfach. Stufe 3 und Einbruch-Stopp wirken unverändert.",
+   "empfehlung": "Firmware: Die Bitte nach Stufe 2 speichern und nur durch erkanntes Laden oder einen Neustart löschen; UV_DOCK dann auch nur einmal protokollieren. Ein Rückschaltabstand von 1 V genügt nicht: Mit der schlechtesten Zelle bei 0 °C steigt die errechnete Ruhespannung auf 34,1 bis 35,3 V. Vertrag (pmu-can-interface.md, „Threshold checks“ und „Planned stops“): Linux führt eine begonnene Rückfahrt bis zum Ladebeginn zu Ende. Hosttest mit wechselnder Last und 121 mΩ Quellwiderstand. Bis dahin battery_capacity_mah von Hand auf 14000 setzen [TH261]. Die Bitte kommt dann früher aus dem Ladezustand und bleibt bis zum Laden stehen.",
+   "schluss": "Eintritt: Normalbetrieb. Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "Mit der angehobenen Stufe 2 (34,5 V, [TH062]) ist das Verhalten nicht neu gerechnet; die Abhilfe hängt davon nicht ab. Den Empfänger legt fest (keine neuen Aufträge, zur Station fahren, [TH285]); ohne ihn bleibt auch eine gespeicherte Bitte ohne Wirkung.",
+   "nachweis_roh": [
+    "rechnungen/ZV5_einlernen.txt, Teil D: unveränderter Kern, eigenes Akkumodell, 60 s Fahrt mit 5, 10 oder 19 A und 30 s Halt mit 2 A, Kapazität 0. Weicht der Innenwiderstand von 80 mΩ ab, verschwindet die Bitte in 14 von 15 Fällen 1- bis 5-mal, bei genau 80 mΩ nie. UV_DOCK steht bis zu 6-mal im Protokoll. Die errechnete Ruhespannung steigt nach der ersten Bitte höchstens auf 33,73 V.",
+    "entschieden: Die Bitte kann bis 12 min am Stück fehlen, nicht nur 1 min – ZV5_einlernen.txt, Teil D: Mit 19 A und kaltem Akku nimmt der Einbruch-Stopp die Last immer wieder weg; die errechnete Ruhespannung erholt sich dabei über 33,0 V. monitor.c Z. 42 bis 47 und 95: gleiche Schwelle und gleiche 5 s in beide Richtungen, kein Speicher.",
+    "entschieden: 1 V Rückschaltabstand genügt nicht immer; besser nur durch Laden oder Neustart löschen – ZV5_einlernen2.txt, Teil F: Mit der schlechtesten Zelle bei 0 °C steigt die errechnete Ruhespannung nach der Bitte auf 34,1 bis 35,3 V, also über 33,0 V + 1 V.",
+    "entschieden: Eine eingetragene Kapazität verdeckt die Lücke – battery.c: SOC_DOCK löscht erst 1 % über der Schwelle; mit 14000 mAh kommt die Bitte vor Stufe 2 und steht bis zum Laden ([TH261]).",
+    "entschieden: Sicherheit – Verhalten im Code belegt und in zwei getrennten Läufen gezeigt: sicher."
+   ],
+   "quellen_roh": [
+    "contracts/hardware/pmu-can-interface.md, „Threshold checks“ und „Planned stops by the PMU“",
+    "contracts/hardware/pmu-battery.md, „State of Charge“",
+    "ENTSCHEIDUNGEN.md, E11"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZU4_dock.txt",
+    "rechnungen/ZV5_einlernen.txt"
+   ]
+  },
+  {
+   "thema": "TH072",
+   "mitglieder": [
+    "B06-07"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "widerspruch_entscheidung",
+   "pruefpunkt": "B06.6",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10",
+     "U11"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "MOTION_BUS_ADC"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0105, 0x0108, 0x0109, 0x0111, 0x0203; firmware/pmu-esp32/components/pmu_core/src/params.c; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18"
+   },
+   "titel": "Parametergrenzen lassen Werte zu, mit denen die Software-Stufe zu spät kommt: Strom-Stopp bis 56 A und 10 s, Quellwiderstand bis 300 mΩ, falsche Filterzeit im Vertrag",
+   "beschreibung": "Die am 2026-12-18 bestätigten Grenzen der Parametertabelle prüfen vier Fälle nicht gegen Akku und Hardware. (a) i_stop_ma darf auf 56 A und i_stop_delay_ms auf 10 s stehen, obwohl der Akku nach BAT-002 dauernd nur 50 A liefern darf. (b) source_resistance_mohm darf 300 mΩ sein, ohne Regel gegen die Hardware. Stufe 3 greift dann bei 4 A erst bei gemessenen 30,3 V, der Hauptschalter darf schon bei 30,5 V trennen. (c) uv_shutdown_mv darf auf 31,0 V stehen; das geordnete Herunterfahren endet dann rechnerisch bei rund 30,3 V und damit unter 30,5 V. (d) Für den Spannungseinbruch nennen Vertrag (0x0108) und FW-42 als kürzeste Hardware-Zeit 0,1 s. Der Filter von U5 ist aber ein RC-Glied und spricht bei tiefen Einbrüchen früher an: frühestens nach 59 ms (32,0 V Ruhespannung, 45 A, 80 mΩ), 31 ms (57 A, 100 mΩ) oder 23 ms (Einbruch auf 10 V). Die Firmware braucht mit dem Startwert 10 bis 43 ms, mit dem erlaubten Höchstwert von 50 ms bis 73 ms.",
+   "auswirkung": "Mit den Startwerten entsteht kein Problem, und alle Hardware-Stufen wirken unabhängig davon. Eine erlaubte Eingabe kann aber aus dem geordneten Herunterfahren ein hartes Ausschalten machen oder den Akku dauernd überlasten.",
+   "empfehlung": "i_warn_ma und i_stop_ma höchstens 50000 (oder der nachgewiesene Dauerstrom des Akkus), i_stop_delay_ms höchstens 5000, dip_stop_delay_ms höchstens 30 mit dem Vermerk „U5 spricht je nach Tiefe des Einbruchs ab 23 ms an“. FW-42 (Z. 67) ebenso berichtigen. Die Regel uv_shutdown_mv − 5 · source_resistance_mohm ≥ 30700 ergänzen ([TH293]; sie erledigt (b) und (c). Den Höchstwert 300 mΩ belassen, weil ein kalter, gealterter Akku wirklich so viel und mehr haben kann. Alle neuen Grenzen und Regeln in einem Schritt ändern: dieses Thema, [TH296], [TH297] und [TH301], dazu [TH293] und [TH292] und die Grenze für Anzahl mal Helligkeit der LED ([TH128]; zugleich die Prüfsumme der Tabelle erweitern [TH300]. Möglichst vor der ersten Einrichtung, sonst zuerst [TH299]. Der gemeinsame Satz ist ohne die LED-Regel an einer Kopie geprüft: Startwerte und empfohlene Einstellungen passen, die beanstandeten Eingaben werden abgelehnt. Nicht hier: Dass „Startwerte laden“ den Abgleich löscht, der fünfte Punkt des Eintrags, steht in [TH298].",
+   "schluss": "Eintritt: Bedienung. Schwere N, sicher. Art: Widerspruch zur Bestätigung der Grenzen vom 2026-12-18.",
+   "einarbeiten": [],
+   "offen": "(1) Zustimmung des Projektinhabers zu den neuen Grenzen; er hat die alten am 2026-12-18 bestätigt. (2) Dauerstrom des BMS erfragen. (3) Der Hardware-Vermerk zu 0x0108 (Hardware 100 ms, Abstand 50 ms) ist mit zu ändern. Bei einem Einbruch auf rund 10 V kann U5 auch mit der kürzesten Einstellung zuerst wirken; der Vermerk muss das sagen. (4) Quellwiderstand: Der Eintrag schlägt höchstens 160 mΩ vor eine Regel. Es gilt die Regel, weil ein fester Höchstwert den richtigen Eintrag für einen kalten Akku verbieten kann (bis 452 mΩ, stand/randbedingungen.json). Die Regel braucht aber eine Ergänzung in [TH298]. (5) Früheste Reaktion von U5: Der Eintrag nennt 24 bis 43 ms, ein späterer Einwand 36 bis 65 ms. Beides nicht übernehmen; mit den geltenden Schwellen (28,35 bis 30,14 V, Zeitkonstante 90 bis 183 ms) gelten die Werte oben (rechnungen/EF_F1_zahlen.txt, Abschnitt 4). (6) Nachweis des gemeinsamen Satzes mit 21 Regeln: rechnungen/EF_F1_grenzen.txt.",
+   "nachweis_roh": [
+    "pmu-parameters.yaml: i_stop_ma bis 56000, i_stop_delay_ms bis 10000, source_resistance_mohm 20 bis 300, uv_shutdown_mv ab 31000, dip_stop_delay_ms „kürzeste Zeit 0,1 s“; unter den 13 Regeln keine mit source_resistance_mohm. 300 mΩ und 4 A ergeben 1,2 V, Stufe 3 wirkt also erst bei gemessenen 30,3 V. Eigene Rechnung für U5 (86 ms, 30,25 V) bei 32,0 V Ruhespannung: 47 ms (45 A, 80 mΩ), 35 ms (57 A, 80 mΩ), 25 ms (57 A, 100 mΩ). params.c, set_starts() und Zeile 188: Beim Wiederherstellen gehen alle beschreibbaren Werte einschließlich 0x0601 bis 0x0609 auf den Startwert.",
+    "entschieden: Alle fünf Punkte treffen zu; Stufe N, Widerspruch zur Bestätigung der Grenzen vom 2026-12-18 – pmu-parameters.yaml: i_stop_ma bis 56000, i_stop_delay_ms bis 10000 (Z. 75, 76), source_resistance_mohm bis 300 ohne Regel (Z. 60), uv_shutdown_mv ab 31000 (Z. 56), dip_stop_delay_ms „kürzeste Zeit 0,1 s“ (Z. 59); FW-42 nennt ebenso „0,1–0,2 s Filter“. Mit den Startwerten tritt nichts davon ein.",
+    "entschieden: U5 spricht in den gerechneten Fällen nach 36 bis 65 ms an statt nach 24 bis 43 ms; bei einem Einbruch auf 10 V nach 23 ms – Richtig ist, dass die Abschaltschwelle gilt und nicht die Freigabeschwelle. Mit W07 (28,35 bis 30,14 V, Zeitkonstante 90 bis 183 ms) ergeben sich bei 32,0 V Ruhespannung frühestens 59 ms (45 A, 80 mΩ), 42 ms (57 A, 80 mΩ) und 31 ms (57 A, 100 mΩ), mit Zuschlägen 49, 35 und 25 ms; Sprung auf 10 V 23/40/64 ms (EF_F1_zahlen.txt, Ab"
+   ],
+   "quellen_roh": [
+    "Texas Instruments, INA228, SLYS021A, S. 5",
+    "Espressif, ESP32-S3 Datenblatt, Tabelle 5-6 (ADC ±50 mV bei ATTEN3)",
+    "Texas Instruments, TLV3011B, SBOS300C (April 2023), S. 8"
+   ],
+   "dateien_roh": [
+    "rechnungen/B06_koordination.txt"
+   ]
+  },
+  {
+   "thema": "TH078",
+   "mitglieder": [
+    "B07-02",
+    "B20-09"
+   ],
+   "schwere": "M",
+   "eintritt": "einzelfehler",
+   "sicherheit": "wahrscheinlich",
+   "art": "neu",
+   "pruefpunkt": "B07.8",
+   "weitere_pruefpunkte": [
+    "B20.5"
+   ],
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U10.22",
+     "U29.1",
+     "U27.6",
+     "U54.1",
+     "U22.2"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MAIN_HOLD",
+     "ESP_CHIP_EN",
+     "MOTION_ARMED",
+     "MOTION_GATE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     196.0,
+     210.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12; hardware/power-management-unit/rev-a/design/WAKE_IO.md, One button; firmware/pmu-esp32/main/main.c, app_main"
+   },
+   "titel": "Nach einem Absturz oder Software-Neustart behält der ESP32 seine Ausgänge: Das Motion-Gate bleibt 0,4 bis 1,3 s ohne Überwachung offen, der Hauptschalter bleibt ein; Unterlagen und Abnahme nehmen das Gegenteil an",
+   "beschreibung": "Beim ESP32-S3 enden esp_restart() und ein Absturz seit ESP-IDF 5.2 (hier 5.5.7) in einem reinen Neustart der Prozessorkerne. Die Ausgänge behalten dabei ihren Pegel; auch ROM-Code und Bootloader fassen sie nicht an. app_main() nimmt ESP_MOTION_REQUEST erst in board_init() zurück, nach storage_init() (main.c Z. 106 bis 108). E12 („Jeder Neustart des ESP32 schaltet deshalb den ganzen Roboter ab“) und WAKE_IO.md nehmen das Gegenteil an.",
+   "auswirkung": "War das Motion-Gate offen, bleibt es während Registerausgabe und Neustart geschätzt 0,4 bis 1,3 s offen, höchstens bis der Hardware-Watchdog U51 nach 1,36 bis 1,84 s abläuft. Sind Neustart und Suche im Flash schneller als er, bleibt auch das Freigabe-Latch U27 gesetzt, und nur noch ein einziger Ausgang hält das Gate geschlossen. ESP_MAIN_HOLD bleibt ebenfalls gesetzt, der Roboter bleibt also auch in einer Absturzschleife eingeschaltet. POWER_ON meldet als Grund immer 0 (app.c Z. 54); ein Absturz sieht im Protokoll aus wie ein normales Einschalten. Eine Abnahme nur mit dem Reset-Kontakt an J21 zeigt das alles nicht.",
+   "empfehlung": "Firmware, vor der ersten Fahrt mit Antrieben. (1) In app_main() unmittelbar nach board_keep_main_hold() und vor storage_init() ESP_MOTION_REQUEST (IO11), ESP_MOTION_RESET (IO12) und ESP_WDI (IO13) auf low setzen; im Absturzpfad IO11 sofort low ziehen. (2) ESP_WDI nach jedem Start erst bedienen, wenn MOTION_ARMED_SENSE einmal low war, so wie nach jedem Stopp ([TH112]. Steht das Latch noch, löscht es U51 nach höchstens 1,84 s. Danach 250 ms warten, bevor eine Freigabe angenommen wird ([TH323]. (3) Den Neustartgrund in POWER_ON melden. Nach wiederholten Abstürzen,",
+   "schluss": "Vorschlag drei in 10 Minuten, die Selbsthaltung lösen. (4) E12, WAKE_IO.md („A reset after grant expiry also shuts it off“) und die Abnahmetabelle nach Reset-Arten trennen. (5) Am Prüfstand ohne Antriebe absichtlichen Absturz und esp_restart() bei offenem Gate auslösen und TP21, TP33 und TP34 aufzeichnen; nach jedem Wechsel der ESP-IDF-Fassung wiederholen. Eintritt: Einzelfehler. Schwere M (am unteren Rand), wahrscheinlich: an Handbuch und Quelltext belegt, nicht gemessen. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) Messung an TP21, TP33 und TP34 bei absichtlichem Absturz. Neustartzeit (0,36/0,64/1,34 s) und Suche im Flash (0,6 bis 4 s) sind geschätzt. (2) Entscheidung des Projektinhabers: Soll der Roboter nach wiederholten Abstürzen eingeschaltet bleiben? (3) NEU: Wer dann nur die Selbsthaltung löst, trennt den Rechner hart. Solange die PMU nach dem Neustart lange genug läuft, ist geordnetes Herunterfahren vorzuziehen; das ist in der Abhilfe noch zu regeln. (4) Wird die Suche im Flash nach [TH279] unterteilt oder beschleunigt, bleibt das Latch häufiger gesetzt (rechnungen/EF_F1_zahlen.txt, Abschnitt 12). (5) Schwere: [TH078] M, [TH078] N. Hier M, weil das gesetzte Latch und die falsche Annahme der Abnahme nicht abgedeckt sind. (6) Die Regel zu ESP_WDI steht auch in [TH112] und [TH323]; einmal umsetzen. (7) Ein Neustart vergisst auch einen erkannten Schalterdefekt; speichert ihn getrennt im Flash ([TH103]).",
+   "nachweis_roh": [
+    "ESP-IDF v5.5 und installierte v5.5.7: esp_system.c, esp_restart() → esp_restart_noos(); panic_handler.c, panic_restart() → esp_restart_noos(); port/soc/esp32s3/system_internal.c → esp_rom_software_reset_cpu(1) und (0). v5.1 zum Vergleich: digital_reset_needed bei aktivem Speicherschutz → esp_restart_noos_dig() (Core-Reset). Kopien in datenblaetter/nachgeladen/B07X. TRM v1.8 S. 526 bis 528, Tabelle 7.1-1: Code 0x0C = CPU Reset, nur Core Reset setzt „digital GPIOs“ zurück. Kconfig: Vorgabe PRINT_REBOOT, ohne Wartezeit; sdkconfig.defaults ändert das nicht. main.c: board_keep_main_hold(), storage_init(), erst dann board_init() mit IO11 = 0. Netzliste: U29.1 an ESP_CHIP_EN (nur R218/U26 und J21.5). Neustartdauer eigene Schätzung 0,55 bis 0,8 s (rund 5 KB Text bei 115200 Bd, Prüfsumme über das Abbild), also kürzer als 1,36 s.",
+    "entschieden: Das Verhalten gilt erst ab ESP-IDF 5.2; bis 5.1 setzte der Absturz die Ausgänge zurück – Eigene Durchsicht von ESP-IDF v5.5.7: panic_restart() und esp_restart() enden in esp_restart_noos() und esp_rom_software_reset_cpu(); kein Zugriff auf die Ausgangsregister. ESP32-S3 TRM v1.8 S. 526 bis 528: Erst ein Core Reset setzt die digitalen GPIO zurück.",
+    "entschieden: M am unteren Rand – U51 begrenzt die Zeit auf höchstens 1,84 s (W07: 1360/1600/1840 ms). Nicht abgedeckt sind das gesetzte Freigabe-Latch und die falsche Annahme in E12 und der Abnahme; beides löst die Firmware (Prüfkonzept 6.2: M).",
+    "entschieden: Das Freigabe-Latch bleibt nach dem Neustart gesetzt – Nur wenn ESP_WDI kürzer als 1,36 bis 1,84 s ausbleibt. Zum Neustart (geschätzt 0,36 bis 1,34 s) kommt die Suche im Flash (0,6 bis 4 s) hinzu, bevor die Regelschleife ESP_WDI wieder bedient; das Latch bleibt also nur bei schnellem Neustart und schneller Suche gesetzt, sonst löscht es U51 (EF_F1_zahlen.txt, Abschnitt 12). Wird die",
+    "entschieden: Auch der ROM-Code schreibt beim Start keine Ausgangsregister; die Klärung ist beantwortet – T03_rom_gpio.txt: In den Startfunktionen des ROM kommen nur Lesezugriffe auf GPIO+0x38 (Strapping) vor, im Bootloader keiner auf IO11 bis IO14. Die Messung bleibt als Abnahme.",
+    "ESP-IDF 5.5.7: panic_handler.c panic_restart() ruft beim S3 immer esp_restart_noos() auf (der Weg über den digitalen Reset gilt nur für den ESP32); system_internal.c setzt nur einzelne Peripheriebausteine (Funk, USB, DMA, UART, Timer, SPI, PWM, Krypto) zurück, nicht die GPIO, und endet mit esp_rom_software_reset_cpu(). TRM v1.8 S. 526-527: CPU Reset setzt nur den Kern zurück, erst Core Reset die digitalen GPIOs. main.c Z. 106-108; app.c Z. 54 mel",
+    "entschieden: Stufe N – Gleiche Ursache und gleiche Wirkung wie [TH078]; die Stufe folgt diesem (M), weil das gesetzte Freigabe-Latch und die falsche Annahme der Abnahme nicht abgedeckt sind.",
+    "entschieden: Der ROM-Code ändert die Ausgänge nicht – T03_rom_gpio.txt, siehe [TH078]."
+   ],
+   "quellen_roh": [
+    "Espressif, ESP32-S3 Technical Reference Manual, Version 1.8, S. 481 (Pin Hold), S. 527-528 (Reset-Arten, Tabelle 7.1-1)",
+    "Espressif, ESP-IDF Programming Guide v5.5 (ESP32-S3), API Reference, Miscellaneous System APIs, esp_restart()",
+    "Espressif, ESP-IDF Programming Guide v5.5 (ESP32-S3), API Guides, Fatal Errors, Panic Handler",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 16-19 (Pin-Zustand, Einschaltimpulse)",
+    "Texas Instruments, TPS3431, SNVSB66A, S. 6",
+    "Espressif, ESP32-S3 Technical Reference Manual v1.8, S. 481 und 526-528",
+    "Espressif, ESP-IDF v5.5.7, components/esp_system/include/esp_system.h und port/soc/esp32s3/system_internal.c"
+   ],
+   "dateien_roh": [
+    "rechnungen/T03_rom_gpio.txt",
+    "rechnungen/B20_startzeit.txt"
+   ]
+  },
+  {
+   "thema": "TH083",
+   "mitglieder": [
+    "T03-03",
+    "N30-02"
+   ],
+   "schwere": "N",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B07.4",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10.22",
+     "U10"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "firmware/pmu-esp32/main/main.c, Zeilen 90 bis 99; components/pmu_core/src/app.c, Zeilen 128 bis 131"
+   },
+   "titel": "Neustart der PMU während des Herunterfahrens vergisst den Ausschaltwunsch: Der Rechner ist aus, der Roboter bleibt eingeschaltet; bei Übertemperatur und leerem Akku beginnt die Frist neu",
+   "beschreibung": "Der Ausschaltwunsch steht nur im Arbeitsspeicher der Firmware. PMU_RESTART prüft nur, ob die Antriebe gesperrt sind (app.c Z. 128 bis 131), und die selbsttätige Rückkehr zur alten Firmware (update_confirm_s) achtet nicht auf ein laufendes Herunterfahren (update.c Z. 211 bis 217).",
+   "auswirkung": "Startet die PMU in den letzten 10 s nach der Abmeldung von Linux neu, durch einen Absturz oder eine abgelaufene Bestätigungsfrist, ist der Rechner aus, und der Roboter bleibt eingeschaltet, bis jemand noch einmal drückt oder der Akku Stufe 3 erreicht. Meldet sich Linux danach noch ordnungsgemäß ab, schaltet die PMU trotzdem aus. Bei Übertemperatur oder leerem Akku erkennt die PMU die Ursache neu, die Frist von 90 s beginnt aber von vorn. Reagiert Linux nicht, schaltet sie bei 85 °C nach 152 statt 92 s ab, mit drei Befehlen nach 272 s. Die Antriebe bleiben in allen Fällen gesperrt. Im vorhandenen Dienst sendet nur das Firmware-Update den Befehl.",
+   "empfehlung": "Firmware. (1) PMU_RESTART im Zustand SHUTTING_DOWN mit REJECTED beantworten. (2) Die Rückkehr zur alten Firmware zurückstellen, solange heruntergefahren wird; der Bootloader verwirft ein unbestätigtes Programm beim nächsten Einschalten ohnehin. (3) Gegen den Absturz den Ausschaltwunsch mit Ursache, verstrichener Zeit und Prüfwort im RTC-Speicher ablegen und nach dem Neustart fortsetzen. Beim Lösen der Selbsthaltung löschen, sonst fährt die PMU am Prüfstand nach dem nächsten Reset sofort wieder herunter. (4) Die Bedingung im CAN-Vertrag bei 0x40 ergänzen. Hosttests: PMU_RESTART 2 s nach dem Taster, Absturz 13 und 21 s nach dem Taster, Bestätigungsfrist während des Herunterfahrens. Die PMU muss nach 22 s (mit Abmeldung von Linux) oder 90 s aus sein.",
+   "schluss": "Eintritt: Einzelfehler (Absturz) oder Bedienung. Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) Erprobt sind nur (1) und (2) (rechnungen/ZT4_aus_neustart.txt: 14 Fälle, aus nach 22,0 oder 90,0 s). NEU: (3) ist nirgends erprobt; ohne ihn bleibt der Roboter nach einem Absturz 13 oder 21 s nach dem Taster eingeschaltet (rechnungen/EF_F1_ablaeufe_abhilfe.txt, Abschnitt 2). (2) Der RTC-Speicher wird mehrfach gebraucht: hier, für die Startsperre [TH063], für die Zahl der Abstürze [TH078] sowie in [TH090] und [TH092]. Einen gemeinsamen Datensatz mit Prüfwort vorsehen. (3) Gemeinsame Bedingung mit: PMU_RESTART ist abzulehnen, solange heruntergefahren wird (hier), eine Prüfung des Motion-Schalters offen ist ([TH290]) oder ein Schalterdefekt erkannt ist ([TH103]).",
+   "nachweis_roh": [
+    "rechnungen/ZT4_aus_neustart.c und .txt, unveränderte main.c und Kern. Linux beendet den Dienst 10 s nach dem Taster und meldet sich nach 12 s ab. Absturz 0,5 bis 12,0 s nach dem Taster: aus nach 22,0 bis 23,5 s, wie ohne Absturz. Absturz 12,1 bis 21,9 s: nach 30 min noch ein, HOLD 1, LED FAULT. Unbestätigtes Update: Taster 98,5 bis 108 s nach dem ersten Start des neuen Programms bleibt ein, 20 bis 97 s und ab 109 s geht aus. Ohne Abmeldung von Linux: Absturz 9,6 bis 89 s bleibt ein, Taster 31 bis 110 s bleibt ein; bei früherem Absturz oder Taster ab 115 s schaltet LINUX_LOST_POWEROFF nach rund 620 s ab.",
+    "entschieden: Meldet sich Linux wie vorgesehen ab, beträgt das Fenster nur 10 s; PMU_RESTART am Ende eines Updates führt nicht dahin – Eigener Lauf mit dem unveränderten Kern, Linux meldet sich nach 12 s ab (EF_F1_ablaeufe.txt, Abschnitt 2): PMU_RESTART nach 2 s und Absturz nach 5 oder 11,5 s: aus nach 22,0 bis 22,2 s wie ohne Neustart; Absturz nach 13 oder 21 s: nach 30 min noch eingeschaltet, LED FAULT. pmu-linux.md Z. 14 und 64: Linux sendet am Ende SHUTDOWN",
+    "entschieden: Kommt nach dem Neustart noch ein Lebenszeichen, schaltet die PMU spätestens nach 10 min ab – Eigener Lauf: ohne Abmeldung, Absturz nach 5 s: aus nach 620,4 s; Absturz nach 40 s: bleibt eingeschaltet.",
+    "entschieden: Doppelt zu [TH083]; dieser Eintrag führt – Gleiche Codestellen: app.c Z. 128 bis 131, update.c Z. 211 bis 217; hier zusätzlich der Absturz.",
+    "entschieden: Das Kennzeichen im RTC-Speicher beim Lösen der Selbsthaltung löschen – Am Prüfstand läuft der ESP32 aus J11 weiter, wenn der Hauptschalter öffnet; ein stehengebliebenes Kennzeichen würde den nächsten Start sofort beenden.",
+    "rechnungen/ZT4_frist_neu.c und .txt, unveränderte Firmware, Linux reagiert nicht: 85 °C ohne PMU_RESTART aus nach 92,0 s, mit einem nach 152,5 s, mit drei im Abstand von 60 s nach 272,5 s; 31,0 V 95,0 und 155,4 s (Befund: 94, 276, 97 und 158 s, dort ab dem Einschalten gezählt). Antwort jeweils DONE im Zustand SHUTTING_DOWN. Fährt Linux mit herunter, geht die PMU nach 32,3 beziehungsweise 35,3 s aus, mit und ohne PMU_RESTART gleich.",
+    "entschieden: Doppelt zu [TH083]; eigen ist die Fristverlängerung – Gleiche Codestellen und gleiche Abhilfe wie [TH083].",
+    "entschieden: Zeiten: 92,0 s ohne, 152,5 s mit einem und 272,5 s mit drei PMU_RESTART bei 85 °C; 95,0 und 155,4 s bei 31,0 V – lifecycle.c: Die Frist shutdown_timeout_s (90 s) beginnt mit jeder neuen Erkennung (2 s bei Temperatur, 5 s bei Unterspannung); 60,5 s bis zum Neustart kommen je Befehl hinzu. Fährt Linux mit herunter, ändert sich nichts."
+   ],
+   "quellen_roh": [
+    "firmware/pmu-esp32/main/main.c",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, lifecycle.c, update.c",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-11, FW-12 und FW-83",
+    "ENTSCHEIDUNGEN.md, E12",
+    "rechnungen/T03_sim (Zeitmodell)",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, lifecycle.c, update.c (Paket, Commit 32620f5e)",
+    "contracts/hardware/pmu-can-interface.md, Befehl 0x40",
+    "nachgereicht/src/homemy_pmu_service/homemy_pmu_service/bridge.py, update_firmware(); __main__.py, poweroff_ready()"
+   ],
+   "dateien_roh": [
+    "rechnungen/T03_zeitmodell.txt",
+    "rechnungen/ZT4_aus_neustart.c",
+    "rechnungen/ZP10_firmware.txt",
+    "rechnungen/ZT4_frist_neu.c",
+    "rechnungen/ZT4_aus_neustart.txt"
+   ]
+  },
+  {
+   "thema": "TH166",
+   "mitglieder": [
+    "F07-11"
+   ],
+   "schwere": "N",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B11.5",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J24",
+     "U401",
+     "U10.12"
+    ],
+    "netze": [
+     "HALL_SIGNAL",
+     "HALL_ADC",
+     "HALL_SUPPLY"
+    ],
+    "lage": "F.Cu und Kabel zum Ladesensor",
+    "koordinate_mm": [
+     269.9,
+     231.7
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453 und 472; contracts/hardware/pmu-events.yaml, 0x0603"
+   },
+   "titel": "Fehlt das Signal des Ladestromsensors (J24), sperrt die Firmware die Antriebe: beim Kabelbruch sofort mit fallenden Armen, beim Betrieb ohne Sensor dauernd",
+   "beschreibung": "Ein Signal außerhalb der Grenzen löst HALL_SIGNAL_INVALID aus, ein Ereignis der Stufe „fehler“. Jedes Ereignis dieser Stufe stoppt sofort (app.c Z. 453 und 472).",
+   "auswirkung": "Bricht das Kabel an J24 oder löst sich ein Crimpkontakt, sperrt die Firmware die Antriebe nach 0,20 s, und die Arme fallen. Der Sensor wird während der Fahrt nicht gebraucht, er erkennt nur das Laden. Die Firmware folgt damit der Vorgabe, denn FW-64 führt den Ausfall eines Sensors nicht unter den geplanten Stopps auf. Es fehlt kein Schutz, die Folge ist aber unnötig hart.",
+   "empfehlung": "Zwei Fälle unterscheiden. (1) Liegt das Signal unter hall_valid_min_mv (0 V bei Leitungsbruch oder fehlender Versorgung), gilt der Ladezustand als unbekannt: Arme ablegen, geplant sperren und neue Freigaben über das vorhandene Sperrbit 3 (Laden) verhindern. Dafür ein eigenes Ereignis „Ladestromsensor ohne Signal“ der Stufe „stopp“ einführen, weil die Stufe fest zum Ereignis gehört. (2) Über hall_valid_max_mv bleibt es beim Sofort-Stopp, weil dort Fremdspannung vom Sensorkabel anliegen kann ([TH023]. E4a, FW-64, FW-93, pmu-events.yaml und pmu-can-interface.md Z. 178 ergänzen. Der Hosttest in test_app.c Z. 405 erwartet heute das Bit „Fehler aktiv“ und ist anzupassen. An einer geänderten Kopie sperrte die Firmware nach 4,2 s mit abgelegten Armen. Mitzunehmen ist hier ein selbständiger Teil aus [TH312] [TH312]: E10 und A3-14 erlauben als Rückfallweg den Betrieb ohne Ladestromsensor mit Laden nur im ausgeschalteten Zustand. Ohne Sensor liest die Firmware aber 0 V und sperrt die Antriebe dauernd; einen Parameter dafür gibt es nicht. Abhilfe dafür: einen Parameter „Ladestromsensor vorhanden“ ergänzen (Klasse „schutz“, Startwert 1, nur bei gesperrten Antrieben änderbar). Steht er auf 0, entfällt HALL_SIGNAL_INVALID, und PMU und Service-Seite melden, dass nur ausgeschaltet geladen werden darf. Dazu R304 = 9,76 kΩ bestücken (E10, E2f). Alternativ den Rückfallweg in E10 und A3-14 streichen.",
+   "schluss": "Eintritt: Einzelfehler. Schwere N, sicher. Art: neu; die Abhilfe ändert eine Vorgabe.",
+   "einarbeiten": [],
+   "offen": "(1) Zustimmung des Projektinhabers zum geplanten Stopp bei reinen Messausfällen (E4a, FW-64, FW-93). Dieselbe Frage stellt sich bei [TH070], [TH294], [TH162] und [TH163]: einmal gemeinsam entscheiden. (2) Entscheidung des Projektinhabers: Bleibt der Betrieb ohne Ladestromsensor möglich? (3) Der Sensor ist noch nicht endgültig gewählt ([TH159]. Das vorgeschlagene Modul lässt der Hersteller nur für Anwendungen unter 30 V zu ([TH172], gegengeprüft, noch ohne Feld). Mit einem Sensor mit 0,33 V Nullpunkt liegt hall_valid_min_mv bei rund 200 mV; die Unterscheidung gilt unverändert.",
+   "nachweis_roh": [
+    "pmu-events.yaml Zeile 57; battery.c Zeilen 98 bis 101 und PMU_HALL_FILTER_MS = 200; app.c Zeilen 453 und 472. FIRMWARE_ANFORDERUNGEN.md FW-64 und FW-93, requirements.yaml CTRL-006, pmu-can-interface.md Zeile 178. Eigene Simulation rechnungen/ZP6_firmware.txt, Z6 (Bruch bei 7,00 s, Anforderung weg bei 7,20 s).",
+    "entschieden: Stufe N statt I – Kein Widerspruch in Unterlagen, sondern eine Verbesserung der Firmware mit spürbarer Wirkung (Prüfkonzept 6.2). Schutz fehlt dabei nicht.",
+    "entschieden: Die Firmware verhält sich nach Vorgabe; eine Änderung braucht die Zustimmung des Projektinhabers – FIRMWARE_ANFORDERUNGEN.md Z. 88 (FW-64: „Alle anderen Stopps sperren sofort“) und Z. 112 (FW-93: „meldet einen Fehler und sperrt Motion“); pmu-can-interface.md Z. 178.",
+    "entschieden: Geplanter Stopp nur, wenn das Signal unter hall_valid_min_mv liegt; darüber weiter sofort sperren – Eigener Lauf mit dem unveränderten Kern: 0 V am Ladesensor, Sperre nach 0,20 s ohne Ablage. Mit geänderter Kopie (Ladezustand unbekannt: Sperrbit 3, geplanter Stopp) Sperre nach 4,2 s mit abgelegten Armen (EF_F1_kern.txt und EF_F1_kern_abhilfe.txt, Abschnitt 4). Eine Spannung über 3,0 V kann von einem Kurzschluss im Sensorkabel"
+   ],
+   "quellen_roh": [
+    "contracts/hardware/pmu-events.yaml, 0x0603",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c und battery.c",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-64, FW-93"
+   ],
+   "dateien_roh": [
+    "rechnungen/F07_firmware.txt",
+    "rechnungen/ZP6_firmware.txt"
+   ]
+  },
+  {
+   "thema": "TH261",
+   "mitglieder": [
+    "N44-01"
+   ],
+   "schwere": "M",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B19.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U54.1",
+     "U2",
+     "J3",
+     "J5"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN",
+     "MOTION_BUS_P"
+    ],
+    "datei": "contracts/hardware/pmu-battery.md, „Learning the Capacity“; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-45; ENTSCHEIDUNGEN.md, E11; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453, 472 und 475"
+   },
+   "titel": "Anleitung zum Einlernen der Akkukapazität führt planmäßig zu fallenden Armen: Der vorgeschriebene Lauf endet erst mit dem Herunterfahren bei leerem Akku",
+   "beschreibung": "pmu-battery.md („Learning the Capacity“), FW-45 und E11 lassen die Kapazität in einem Lauf messen, der vom vollen Akku bis zur Unterspannungsstufe 3 reicht. Genau dort sperrt die Firmware die Antriebe sofort [TH277], oder der Einbruch-Stopp kommt noch früher [TH062].",
+   "auswirkung": "Wer die Anleitung mit freigegebenen Antrieben und angehobenen Armen befolgt, erlebt am Ende fallende Arme. Beim ruhigen Arbeiten geschieht das einmal bei rund 3 bis 4 % Ladung, beim zügigen Arbeiten mit schwerem Arm schon ab 32 bis 35,5 V Ruhespannung und viele Male. Die Anleitung warnt nicht davor und verweist nicht auf Prüftor E2 (Halterungen, freier Arbeitsraum). Der gemessene Wert ist außerdem um 0 bis 8 % zu klein (15,6 bis 16,9 statt 16,8 bis 17,0 Ah). Der Lauf ist nach einem Akkutausch und mit der Alterung zu wiederholen. Liegen die Arme ab oder sind die Antriebe gesperrt, fällt nichts.",
+   "empfehlung": "(1) Für den Prototyp keinen Einlernlauf fahren, sondern battery_capacity_mah (0x010B) von Hand auf 14000 stellen (80 % von 17,5 Ah). Die Bitte „zur Station“ kommt dann bei wirklich 28 bis 35 % und in 16 von 16 Läufen vor dem ersten Abwurf. Den Wert mindestens jährlich und nach einem Akkutausch prüfen ([TH075]. (2) In pmu-battery.md, FW-45 und E11 den Lauf ändern: Bis zur Bitte „zur Station“ arbeiten, dann geplant stoppen und die Arme ablegen. Danach nur mit Rechner und Logik weiter entladen (1,6 bis 4,3 h). Oder den ganzen Lauf mit gesperrten Antrieben fahren (6 bis 21 h bei 99 bis 28 W). Beides unter Aufsicht, danach bald laden ([TH095]. (3) Solange [TH277] und [TH062] offen sind, nicht mit angehobenen Armen unter 33,0 V Ruhespannung arbeiten, mit schwerem Arm nicht unter 36 V.",
+   "schluss": "Eintritt: Normalbetrieb, beim Befolgen der Anleitung. Schwere M, sicher. Art: neu; die Ursachen selbst stehen in [F1-12] und [F1-03].",
+   "einarbeiten": [],
+   "offen": "(1) Wirkliche Kapazität und Entladekurve messen, zum Beispiel mit einer elektronischen Last bis zur Stufe 3; auch dieser Wert lässt sich von Hand eintragen. (2) NEU, Nebenwirkung der Zwischenlösung: Ist eine Kapazität eingetragen, zählt die PMU den Ladestand, aber nicht das Laden im ausgeschalteten Zustand (battery.c Z. 83 bis 90 und 167 bis 173; pmu-battery.md, „Limits“). Wer nur teilweise lädt, bekommt nach dem Einschalten sofort wieder die Bitte „zur Station“, zum Beispiel bei wirklich 70 % und angezeigten 17 % ([TH095], gegengeprüft, noch ohne Feld). Mit dem Startwert 0 tritt das nicht auf. Deshalb im ausgeschalteten Zustand immer voll laden; ab 40,8 V Ruhespannung setzt die PMU den Ladestand neu. (3) Mit Stufe 3 bei 33,0 V endet der Lauf bei rund 8 statt 3 % Restladung und misst rund 0,9 Ah weniger. Das ist die nutzbare Kapazität, kein Fehler. (4) Der Eintrag nennt 12,4 bis 16,0 Ah. Die 12,4 Ah gehören zu Stößen von 40 A über 12 s, die mit den wirklichen Lasten nicht vorkommen (zusatz/W04.json); es gelten 15,6 bis 16,9 Ah. (5) [TH324] empfiehlt dieselbe Einstellung 14000 mAh; im Bericht einmal führen.",
+   "nachweis_roh": [
+    "rechnungen/ZV5_einlernen.txt: unveränderter Firmware-Kern (Kopie gegen das Paket verglichen, keine Abweichung), eigenes Akkumodell mit der selbst abgelesenen Kennlinie der Sony VTC5 und den Widerständen aus randbedingungen.md, Lasten aus W04. In 16 von 16 Läufen öffnet das Motion-Gate mindestens einmal ohne ARMS_PARKED: ruhig mit mittlerem Arm genau einmal in Stufe 3 bei 2,8 bis 3,9 % Restladung, zügig mit mittlerem Arm 1- bis 83-mal ab 2,9 bis 8,5 %, zügig mit schwerem Arm 14- bis 292-mal ab 4,4 bis 27 % (neue Freigabe alle 5 s angenommen). Mit gesperrten Antrieben: kein Abwurf, Kapazität auf 0,02 Ah richtig, 21,1 / 12,6 / 6,0 h bei 28 / 47 / 99 W. ZV5_einlernen3.txt: Ist nur [TH277] behoben, bleiben in 12 von 16 Läufen Abwürfe durch den Einbruch-Stopp. Volltextsuche nach Einlernen, Kapazität, Ablegen und Abstützen in Paket und Nachreichung: notizen/ZV5_suche.txt.",
+    "entschieden: „Immer“ gilt nur mit freigegebenen Antrieben und nicht abgelegten Armen – app.c Z. 453/472 und motion.c Z. 86: Sperre in Stufe 3 im selben Takt; liegen die Arme schon ab oder sind die Antriebe gesperrt, fällt nichts. ZV5_einlernen.txt: ohne Ablage in 16 von 16 Läufen mindestens ein Abwurf.",
+    "entschieden: Der Lauf misst 15,6 bis 16,9 Ah statt 16,8 bis 17,0 Ah; 12,4 Ah gehören zu Lasten, die es so nicht gibt – zusatz/W04.json: Spitzen höchstens rund 40 A für Zehntelsekunden, nicht 12 s. battery.c rechnet entnommene Ladung × 1000/950.",
+    "entschieden: Die Zwischenregel „nicht unter 33,0 V“ reicht bei schwerem Arm nicht – ZV5_einlernen2.txt, Teil G: erster Abwurf bei 32,2/33,4/34,0/35,2 V Leerlaufspannung; eigene Läufe 33,8/35,0/35,5 V (EF_F1_stufen.txt).",
+    "entschieden: Für den Prototyp genügt die Kapazität 14000 mAh von Hand – ZV5_einlernen2.txt, Teil E: Die Bitte „zur Station“ kommt dann bei wirklich 28 bis 35 % und in 16 von 16 Läufen vor dem ersten Abwurf; mit einem auf 14 Ah gealterten Akku bei 13 bis 20 % und in 15 von 16. Der Parameter liegt in seinen Grenzen (EF_F1_grenzen.txt).",
+    "entschieden: Wirkung der angehobenen Stufe 3 – Mit uv_shutdown_mv 33000 endet der Lauf bei rund 8 statt 3 % Restladung; er misst dann rund 0,9 Ah weniger. Das ist die nutzbare Kapazität und kein Fehler."
+   ],
+   "quellen_roh": [
+    "contracts/hardware/pmu-battery.md, Abschnitte „State of Charge“ und „Learning the Capacity“",
+    "ENTSCHEIDUNGEN.md, E4a und E11",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453, 472, 475 und 476"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZU4_einlernen.txt",
+    "rechnungen/ZV5_einlernen.txt"
+   ]
+  },
+  {
+   "thema": "TH277",
+   "mitglieder": [
+    "N28-01"
+   ],
+   "schwere": "M",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U54.1"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453 und 472 bis 476; contracts/hardware/pmu-events.yaml, UV_SHUTDOWN und T_SHUTDOWN"
+   },
+   "titel": "Bei leerem Akku (Stufe 3) und bei 80 °C sperrt die Firmware die Antriebe sofort, statt erst die Arme abzulegen: Die Ereignisstufe „abschalten“ löst den Sofort-Stopp aus",
+   "beschreibung": "E4a, E11, FW-12, FW-40, FW-64 und der CAN-Vertrag (Controlled shutdown, Z. 174) verlangen bei Unterspannungsstufe 3 und Temperaturstufe 3, zuerst die Arme abzulegen. Die Ereignisse UV_SHUTDOWN und T_SHUTDOWN haben aber die Stufe „abschalten“. Alles ab der Stufe „fehler“ setzt in app.c (Z. 453 und 472) den Sofort-Stopp, und motion.c wertet ihn vor dem geplanten Stopp aus (Z. 86 und 87). Wirkung: Das Motion-Gate schließt im selben Takt, und die Arme fallen; die Bitte PARK_ARMS wird nie gesendet. Auch ein schon laufendes Ablegen bricht ab, wenn während der Stufe 2 die Stufe 3 erreicht wird. Solange es keine Ladestation gibt, ist das das normale Ende jeder Akkuladung. Abhilfe, vor dem ersten Versuch mit Armen: In app.c UV_SHUTDOWN, T_SHUTDOWN und IDLE_POWEROFF weder im Sofort-Stopp noch in Bit 14 („Fehler aktiv“) zählen; sie laufen nur über den geplanten Stopp. Setzten sie Bit 14, meldete der Ablaufmanager FAULT, und die PMU sperrte doch sofort. Neue Freigaben sperren weiter Bit 13 (Herunterfahren) und Bit 6 oder 8. pmu-can-interface.md Z. 178 um beide Stufen ergänzen. Im Vertrag des Ablaufmanagers SHUTTING_DOWN vor FAULT auswerten. Hosttest: Stufe 3 und 85 °C bei freigegebenen Antrieben müssen PARK_ARMS senden. Sperren dürfen sie erst, wenn Linux die Ablage neu gemeldet hat oder arms_park_max_ms abgelaufen ist. An einer geänderten Kopie sperrte die Firmware 9,0 s nach dem Unterschreiten und 6,0 s nach 85 °C, jeweils mit abgelegten Armen (Ablegen dauert 4 s); die vorhandenen Hosttests bestehen. Zusammen mit den angehobenen Stufen [TH062] umsetzen, sonst kommt beim Ablegen der Einbruch-Stopp zuvor. Zwei Voraussetzungen kommen aus. Linux muss die Bitte ausführen ([TH285]); ohne Empfänger schließt das Gate 10 s nach der Bitte, und die erhobenen Arme fallen doch. Und „Arme abgelegt“ muss nach der Bitte neu gemeldet sein ([TH289]); steht das Kennzeichen noch vom letzten Mal, schließt das Gate sofort. Beide Firmwareänderungen deshalb gemeinsam einbauen. Eintritt: Normalbetrieb. Schwere M, sicher. Art: neu.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "(1) Stand in: Linux legt in höchstens 8 s ab ([TH285]). Der Vertrag erlaubt dafür Bewegung im Zustand STOPPING_PLANNED ([TH316]). Das Gate schließt erst, wenn „Arme abgelegt“ seit der Bitte einmal gelöscht war und dann zusammen mit „Stillstand“ steht ([TH289]). (2) NEU, eigene Läufe zum Zusammenspiel: Ohne Empfänger wird PARK_ARMS gesendet, das Gate schließt 15,0 s nach dem Unterschreiten, und die Arme sind nicht abgelegt (rechnungen/TF_F1_wechsel.txt, Fall B). Mit veraltetem Kennzeichen fallen die Arme trotz der Abhilfe hier nach 5,0 s (Stufe 3) und 2,0 s (85 °C). Mit der Stoppregel aus [TH289] dazu sind sie in allen acht gerechneten Fällen abgelegt (rechnungen/TF_F1_ablage.txt). (3) [TH011] berichtigt in denselben Unterlagen den umgekehrten Fall (45,0 V und 50 A: sofort statt geordnet); beides in einem Schritt.",
+   "nachweis_roh": [
+    "Unveränderter Kern, eigenes Platinenmodell mit 80 mOhm (rechnungen/ZT3_bau/s6_leer.txt): Bei 31,3 V Ruhespannung und 2 A, 31,4 V und 4 A sowie 31,45 V und 5,5 A kommt UV_SHUTDOWN nach 5,00 s, und die Antriebe sind im selben Takt gesperrt; PARK_ARMS und STOPPING_PLANNED kommen nie. Bei 31,4 V und 6 A sperrt DIP_STOP schon nach 0,02 s. 85 °C schlagartig: Sperre im Takt von T_SHUTDOWN. Vergleich kurzer Tastendruck: Das Ablegen wird abgewartet (s5_int.txt). Die Hosttests des Entwurfs prüfen Stufe 3 nur in der Überwachung (test_logic.c Zeilen 160 bis 165). Selbst gelesen: ENTSCHEIDUNGEN.md, E4a und Tabelle in E11; FIRMWARE_ANFORDERUNGEN.md, FW-12, FW-40, FW-64.",
+    "entschieden: Auch ein schon laufendes Ablegen bricht ab – Eigener Lauf mit dem unveränderten Kern (EF_F1_kern.txt, Abschnitt 4): Bitte bei 72 °C, 1 s später 84 °C: Sperre sofort, Arme nicht abgelegt.",
+    "entschieden: Die drei Ereignisse dürfen auch Bit 14 nicht setzen, sonst meldet Linux FAULT, und die PMU sperrt doch sofort – app.c Z. 467 (Bit 14 aus faults) und Z. 471/472 (linux_down, stop_now); Vertrag des Ablaufmanagers: Bit 14 gilt als Ausfall einer Pflichtprüfung. Mit der geänderten Kopie bleibt Bit 14 = 0, und neue Freigaben sperren weiter Bit 13 sowie 6 oder 8 (EF_F1_stufen.txt, EF_F1_kern_abhilfe.txt).",
+    "entschieden: pmu-can-interface.md Z. 178 ist mit zu ändern – Wortlaut nachgelesen: Stufe 3 fehlt in der Liste der geplanten Stopps, und „All other stop reasons lock motion immediately“; Z. 174 verlangt für Stufe 3 dagegen „stops motion as planned“.",
+    "entschieden: Wirkung der Abhilfe – Geänderte Kopie, Ablegen dauert 4 s: Stufe 3 sperrt 9,0 s nach dem Unterschreiten, 85 °C nach 6,0 s, jeweils mit abgelegten Armen; mit 35,0/34,5/33,0 V geordnet in 9 von 12 Lastfällen. Hosttests des Entwurfs bestehen (EF_F1_stufen.txt, EF_F1_kern_abhilfe.txt)."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4a und E11",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-12, FW-40, FW-64",
+    "contracts/hardware/pmu-can-interface.md, Sequences, Controlled shutdown",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, monitor.c und motion.c"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZP8_stufe3.txt",
+    "rechnungen/ZP8_stufe3_hosttest.txt",
+    "rechnungen/ZT3_bau/s6_leer.txt"
+   ]
+  },
+  {
+   "thema": "TH278",
+   "mitglieder": [
+    "S01-01"
+   ],
+   "schwere": "M",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U10.20",
+     "U27",
+     "U54"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MOTION_RESET",
+     "MOTION_ARMED",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, handle_command() Zeile 105 und pmu_app_step() Zeile 468; firmware/pmu-esp32/main/main.c, Zeilen 66 bis 76 und 112 bis 116"
+   },
+   "titel": "Ein Freigabebefehl, der während des Starts der PMU eintrifft, wird ohne Prüfung der Sperrgründe angenommen und später ausgeführt, obwohl Linux ihn schon als gescheitert meldet",
+   "beschreibung": "main.c startet den CAN-Empfang (Z. 112) vor pmu_app_init() (Z. 116). Dort durchsucht die Firmware den Flash, geschätzt 0,6 bis 4 s lang (35 072 Lesezugriffe). Befehle aus dieser Zeit arbeitet die Regelaufgabe vor dem ersten Regelschritt ab; die Sperrgründe stehen dann noch auf 0.",
+   "auswirkung": "Ein MOTION_ENABLE aus dieser Zeit wird angenommen und 0,03 s nach dem ersten Regelschritt ausgeführt. Der Linux-Dienst wiederholt einen Befehl nur 0,9 s lang und hat dann meist schon „PMU antwortet nicht“ gemeldet; Bediener und Robotersoftware halten die Antriebe für gesperrt. Die Startverzögerung hält die Freigabe nicht auf, weil sie kein Stoppgrund ist (app.c Z. 462 und 472). Betroffen sind der Neustart nach einem Absturz, die Rückkehr zur alten Firmware und der Prüfstand. Not-Halt, fehlendes Lebenszeichen, ungültiger Einstellungssatz und Hardwarefehler verhindern die Freigabe weiterhin.",
+   "empfehlung": "Firmware, alle Teile zusammen. (1) In pmu_app_init() die Sperrbits 0 (kein Lebenszeichen) und 10 (Startverzögerung) vorbelegen und erst in pmu_app_step() berechnen. (2) MOTION_ENABLE erst annehmen, wenn nach dem ersten Regelschritt zwei Lebenszeichen in verschiedenen Takten eingetroffen sind und seit der ersten Flanke an ESP_WDI 250 ms vergangen sind ([TH323]. (3) motion_start_delay_ms ab dem späteren von erstem Regelschritt und gültigem Systembus zählen [TH301]. Den CAN-Empfang nur später zu starten genügt nicht, weil alte Rahmen dann beim Sender warten. Linux-Dienst: Nach einer Zeitüberschreitung bei MOTION_ENABLE sofort MOTION_STOP_NOW senden und den Zustand abfragen. Hosttest: Lebenszeichen und MOTION_ENABLE vor dem ersten pmu_app_step() müssen abgelehnt werden.",
+   "schluss": "Eintritt: Einzelfehler. Schwere M, sicher. Art: neu. SW-003 (keine selbsttätige Freigabe) ist nicht verletzt, weil ein Befehl vorliegt.",
+   "einarbeiten": [],
+   "offen": "(1) Dauer der Suche im Flash am echten Modul messen. (2) [TH281] und [TH314] ändern denselben Dienst: Sendefehler, Folgenummern, alte Rahmen nicht nachliefern. Zusätzlich möglich, aber nicht nötig: Der Befehl führt den letzten Statuszähler der PMU mit, damit veraltete Befehle auffallen. (3) Die Wartezeit von 250 ms steht auch in [TH323] und [TH078]; eine Änderung an einer Stelle.",
+   "nachweis_roh": [
+    "Eigener Prüfstand mit der Reihenfolge aus main.c und unverändertem Kern (rechnungen/ZP8_kern.c und .txt): MOTION_ENABLE vor der ersten Runde wird bei 300, 1000 und 3000 ms Durchsuchen angenommen, ESP_MOTION_REQUEST kommt nach 20 ms, ENABLED nach 80 ms. Ablauf mit den drei Versuchen des Linux-Dienstes: Liegt die erste Runde 1,15 s nach dem Neustart, meldet der Dienst für Befehle der ersten 0,2 s einen Fehlschlag, bei 1,85 s für die der ersten 0,9 s, bei 3,35 s immer; Motion geht jedes Mal trotzdem an. Netzliste: U27.6 (Löschen) hängt über U50, U29 und U28 nur an Watchdog, J22, ESP_CHIP_EN, AON_WAKE_EN und den drei Fehlerleitungen. TI TPS3431, SNVSB66A, S. 6: tRST 170/200/230 ms, tWD 1360/1600/1840 ms.",
+    "entschieden: (1) Das Durchsuchen des Flash dauert 0,6 bis 4 s, nicht 0,3 bis 1 s – 35072 Lesezugriffe zu 16 bis 114 µs (EF_F1_zahlen.txt, Abschnitt 9); für den ESP32-S3 nennt Espressif keinen Wert. Der Dienst wiederholt einen Befehl nur 0,9 s lang und meldet danach „PMU antwortet nicht“.",
+    "entschieden: (2) Beim Laden geht Motion ab rund 500 ms Suchzeit gar nicht erst an – charge_detect_ms = 500 zählt ab pmu_app_init().",
+    "entschieden: (3) Der Fall „Befehl 5 s vor dem Einschalten“ setzt eine unbegrenzte Sendeschlange voraus – Mit 10 Rahmen Puffer kommt ein Befehl nur in der ersten Sekunde nach dem Verstummen der PMU hinein; das Lebenszeichen des Dienstes bricht dabei ab ([TH281]).",
+    "entschieden: (4) Praktisch bleiben Absturz, Rücknahme eines Updates und Prüfstand – PMU_RESTART sendet nur die Update-Prozedur; danach sperrt Bit 12.",
+    "entschieden: Verhalten und Abhilfe – Unveränderter Kern: MOTION_ENABLE vor dem ersten Regelschritt angenommen, Anforderung nach 0,03 s, ENABLED; nach dem ersten Schritt abgelehnt (Grund 11); mit offenem Not-Halt bleibt gesperrt. Mit vorbelegten Sperrbits, zwei Lebenszeichen und Startverzögerung ab dem ersten Schritt abgelehnt (EF_F1_ablaeufe.txt und EF_F1_ablaeufe_"
+   ],
+   "quellen_roh": [
+    "firmware/pmu-esp32/main/main.c, Zeilen 59 bis 77 und 100 bis 130",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 33 bis 57, 93 bis 108, 440 bis 485",
+    "contracts/hardware/pmu-can-interface.md, Commands 0x01",
+    "requirements.yaml, SW-003",
+    "arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/bridge.py, _request() und command()"
+   ],
+   "dateien_roh": [
+    "rechnungen/S01_startbefehl.c",
+    "rechnungen/S01_ablaeufe.csv",
+    "rechnungen/ZP8_kern.c",
+    "rechnungen/ZP8_dienst.txt",
+    "rechnungen/ZP8_abhilfe.txt"
+   ]
+  },
+  {
+   "thema": "TH279",
+   "mitglieder": [
+    "B20-05"
+   ],
+   "schwere": "M",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10",
+     "J21"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "ESP_WDI"
+    ],
+    "datei": "firmware/pmu-esp32/sdkconfig.defaults Z. 14-15; firmware/pmu-esp32/main/main.c Z. 62 und 100; firmware/pmu-esp32/README.md, Abschnitt „ESP32 bauen“"
+   },
+   "titel": "Eine hängende Regelaufgabe startet nicht neu: Der Task-Watchdog meldet nur auf der seriellen Schnittstelle, Akku- und Temperaturüberwachung fallen still aus, und der Streifen bleibt grün",
+   "beschreibung": "Die Regelaufgabe ist beim Task-Watchdog des ESP32 angemeldet, aber CONFIG_ESP_TASK_WDT_PANIC steht auf der Vorgabe „nein“; sdkconfig.defaults setzt nur die Zeit (2 s). Läuft die Zeit ab, schreibt er nur eine Meldung auf die serielle Schnittstelle. Das README (Z. 53) stellt die Aufgabe trotzdem als überwacht dar.",
+   "auswirkung": "Hängt die Regelaufgabe, sperrt der Hardware-Watchdog U51 die Antriebe nach 1,36 bis 1,84 s. Hauptschalter und Rechner bleiben dauerhaft an, während Akku- und Temperaturüberwachung, CAN-Meldungen, kurzer Tastendruck und Selbstabschaltung ausfallen. Die LED-Aufgabe zeigt den letzten Zustand weiter, auch Grün. Es hilft nur ein langer Tastendruck oder die Unterspannungsabschaltung der Hardware.",
+   "empfehlung": "In sdkconfig.defaults CONFIG_ESP_TASK_WDT_PANIC=y setzen, damit die PMU nach rund 2 bis 3 s neu startet. Vorher oder zugleich [TH078] umsetzen, denn dieser Neustart ist ein Absturz und ließe das Motion-Gate sonst bis zu 1,84 s offen. Die Suche in den Flash-Ringen beim Start (geschätzt 0,6 bis 4 s) in Stücke unter 0,5 s teilen und dazwischen warten oder die Überwachung der Leerlaufaufgabe auf Kern 0 abschalten, sonst droht eine Neustartschleife. Die LED-Aufgabe auf FAULT schalten lassen, wenn die Regelaufgabe länger als 1 s keinen neuen Zustand liefert. README berichtigen. Am Prüfstand mit absichtlich angehaltener Regelaufgabe prüfen: Neustart, Gate zu, Selbsthaltung bleibt.",
+   "schluss": "Eintritt: Einzelfehler. Schwere M, sicher. Art: neu; E12 nennt die Folge nur für ein hängendes Programm nach einem Update.",
+   "einarbeiten": [],
+   "offen": "(1) Dauer der Suche im Flash am echten Modul messen; für den ESP32-S3 nennt Espressif keinen Wert, die Spanne stammt aus Werten für ESP32, C3 und S2. (2) NEU, Reihenfolge mit [TH303]: Eine Befehlsflut hält die Regelaufgabe ebenfalls an und führt mit dem eingeschalteten Neustart nach 2 s zum Absturz. Hält sie an, greift die Regel „drei Abstürze in 10 Minuten“ aus [TH078] und trennt den Rechner hart. Deshalb [TH303] vorher oder zugleich umsetzen. (3) Ist zugleich der Hardware-Watchdog still ausgefallen ([TH112], bleibt das Gate bei hängender Regelaufgabe heute offen. Mit dem Neustart und [TH078] schließt es nach rund 2 bis 3 s. Die eigene Prüfung des Watchdogs bleibt trotzdem nötig.",
+   "nachweis_roh": [
+    "Eigener Bau mit ESP-IDF 5.5.7, sdkconfig.defaults des Pakets und der nachgereichten Vertragsprüfung (rechnungen/B20X_bau_auszug.txt): „CONFIG_ESP_TASK_WDT_PANIC is not set“, Zeit 2 s, Abbild 346 752 Byte. ESP-IDF components/esp_system/Kconfig: default n; im Programm keine Laufzeiteinstellung des Watchdogs (main.c Z. 62 und 100 rufen nur add und reset). led.c: led_task liest nur den zuletzt gesetzten Wert.",
+    "entschieden: Bestätigt; zusätzlich zeigt die LED den letzten Zustand weiter, auch Grün – led.c: led_task liest nur den zuletzt gesetzten Wert; pmu-can-interface.md verlangt „Green (READY) is never shown without a valid heartbeat“. ESP-IDF v5.5.7, Kconfig: CONFIG_ESP_TASK_WDT_PANIC Vorgabe n; sdkconfig.defaults setzt nur die Zeit (2 s).",
+    "entschieden: Dauer der Suche im Flash beim Start – 35072 Lesezugriffe (2048 + 32768 + 256 Einträge); mit 16 bis 114 µs je Zugriff 0,6 bis 4,0 s (EF_F1_zahlen.txt, Abschnitt 9). Sie läuft in app_main auf Kern 0; CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0 ist ab Werk y. Mit eingeschaltetem Neustart und Suche über 2 s entstünde eine Neustartschleife.",
+    "entschieden: Reihenfolge mit [TH078] – Der Neustart nach Ablauf des Task-Watchdogs ist ein Absturz und lässt IO11 stehen; ohne [TH078] bliebe das Gate bis zu 1,84 s offen."
+   ],
+   "quellen_roh": [
+    "Espressif, ESP-IDF v5.5.7, components/esp_system/Kconfig und task_wdt/task_wdt.c",
+    "TI, TPS3431, SNVSB66A, S. 6 und 13"
+   ],
+   "dateien_roh": [
+    "rechnungen/B20_sdkconfig_auszug.txt",
+    "rechnungen/B20X_bau_auszug.txt"
+   ]
+  },
+  {
+   "thema": "TH280",
+   "mitglieder": [
+    "T05-02"
+   ],
+   "schwere": "M",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10.11",
+     "U10.17",
+     "U10.18",
+     "U11"
+    ],
+    "netze": [
+     "LED_DATA_3V3",
+     "I2C_SDA",
+     "I2C_SCL"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 527; firmware/pmu-esp32/main/board.c, Zeilen 31, 86 und 87"
+   },
+   "titel": "Nach 24,9 Tagen Dauerbetrieb bleibt der Streifen rund 25 Tage dunkel oder zeigt ein altes Grün, und der erste I²C-Fehler sperrt die Antriebe mit falscher Diagnose",
+   "beschreibung": "Die Firmware zählt Millisekunden mit 32 bit und vergleicht an zwei Stellen mit Vorzeichen (app.c Z. 527, LED-Test; board.c Z. 86 und 87, Wartezeit des INA228). Eine längst abgelaufene Frist gilt dadurch von 2^31 ms (24,855 Tage) bis 49,71 Tage wieder als zukünftig.",
+   "auswirkung": "(a) Der Streifen bleibt in dieser Zeit dunkel oder zeigt die Farbe des letzten LED-Tests, auch bei Fehlern und freigegebenen Antrieben; dunkel heißt laut Bedienungsunterlage „aus“. PMU_STATUS meldet weiter den richtigen Zustand, Linux bemerkt den Fehler also nicht. (b) Nach einem einzigen gestörten I²C-Takt fehlt der Messwert des INA228 dauernd, und die Antriebe sperren nach 1,0 s. Waren sie freigegeben, meldet die Firmware danach fälschlich „Motion-Schalter defekt“ und trennt den Rechner nach rund 8 s hart, wenn Linux „Antriebe aus“ nicht binnen 2 s bestätigt ([TH291]. Waren sie gesperrt, lassen sie sich bis zu 25 Tage lang nicht mehr freigeben, und der Streifen zeigt davon nichts. (c) uptime_s springt nach 49,7 Tagen auf 0. So lange Laufzeiten sind vorgesehen, weil der Roboter beim Laden eingeschaltet bleibt; am beaufsichtigten Prototyp sind sie selten.",
+   "empfehlung": "In app.c für den LED-Test Startzeit und Dauer mit einem Kennzeichen „läuft“ speichern, in board.c die Zeit seit dem letzten Versuch vorzeichenlos vergleichen. Besser durchgehend 64-bit-Zeit aus esp_timer_get_time() verwenden, dann stimmt auch uptime_s. Zusammen mit dem LED-Test [TH312] und dem INA228-Treiber [TH294] umsetzen. Hosttests mit einer Uhr kurz vor 2^31 und 2^32 ms; board.c gehört heute nicht zu den Hosttests und ist dafür mit Ersatzköpfen zu übersetzen. Bis dahin den Roboter spätestens alle drei Wochen aus- und wieder einschalten.",
+   "schluss": "Eintritt: Normalbetrieb, allein durch die Laufzeit; (b) braucht zusätzlich eine einzelne Störung. Schwere M, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "",
+   "nachweis_roh": [
+    "Eigener Prüfstand mit unverändertem pmu_core und unveränderter board.c (rechnungen/ZT3_bau, Prüfsummen gleich dem Paket), 50 Tage durchgehend ohne Zeitsprung gerechnet. s1_zeit_0.txt: Bis Tag 24,85 folgt die LED dem Kern, von Tag 24,86 bis 49,70 ist sie dunkel (bereit, freigegeben, Fühlerfehler, ohne Lebenszeichen, Herunterfahren), ab Tag 49,72 stimmt sie wieder. s1_zeit_1.txt: Nach einem LED-Test in Grün über 5 s zeigt sie in derselben Spanne nach dem Test immer Grün. Ein einziger gestörter Takt: An Tag 24,80 und 49,80 fehlt der Messwert 10 ms, an Tag 24,87, 40 und 49,70 dauernd; bei freigegebenen Antrieben folgen MEAS_INVALID nach 1,0 s, MOTION_SWITCH_DEFECT nach 6,0 s und ESP_MAIN_HOLD = 0 nach 8,0 s. led.c Zeile 62 und s12_ledc.txt: Zustand 0 ergibt R = G = B = 0. esp_log_timestamp() zählt 1-ms-Ticks und läuft ebenso bei 2^32 über (ESP-IDF 5.5.7, log_timestamp.c; CONFIG_FREERTOS_HZ=1000). Eigene Suche nach (int32_t) und nach allen Zeitvergleichen in components und main: nur diese zwei Stellen.",
+    "entschieden: (1) Hart getrennt wird nur, wenn die Antriebe freigegeben waren und Linux DRIVES_OFF nicht binnen 2 s bestätigt – monitor.c und app.c: Die Prüfung des Motion-Schalters läuft nur nach dem Sperren aus der Freigabe. Eigener Lauf mit unveränderter board.c: ein gestörter Takt nach 24,9 und 40 Tagen ergibt Sperre nach 1,00 s, MOTION_SWITCH_DEFECT und gelöste Selbsthaltung; nach 24,8 Tagen keine Folge (EF_F1_ina.txt, Teil e).",
+    "entschieden: (2) PMU_STATUS meldet weiter den richtigen Zustand; (3) uptime_s springt nach 49,7 Tagen auf 0 – app.c Z. 329 und 391. Eigener Lauf: uptime_s 7754 s am Tag 49,8 (EF_F1_ablaeufe.txt, Abschnitt 6).",
+    "entschieden: Vorzeichenlose Differenzen wirken; nur 64 bit berichtigt auch uptime_s; board.c gehört nicht zu den Hosttests – Eigene geänderte Kopien: LED an den Tagen 24,9 und 49,6 richtig rot (EF_F1_ablaeufe_abhilfe.txt), INA228 nach 24,9 und 40 Tagen ohne Folge (EF_F1_ina.txt, Fassung 3). 2^31 ms = 24,855 Tage, 2^32 ms = 49,710 Tage."
+   ],
+   "quellen_roh": [
+    "Prüfpaket, firmware/pmu-esp32 (app.c, board.c, led.c)",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt „Displayed LED state“",
+    "contracts/hardware/customer-power-on.md, Tabelle „Customer-Visible LED States“",
+    "contracts/hardware/pmu-parameters.yaml, 0x040B idle_poweroff_min"
+   ],
+   "dateien_roh": [
+    "rechnungen/T05_firmware_szenarien.txt",
+    "rechnungen/T05_firmware_szenarien2.txt"
+   ]
+  },
+  {
+   "thema": "TH294",
+   "mitglieder": [
+    "T05-03",
+    "N35-02"
+   ],
+   "schwere": "N",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U11.4",
+     "U11.5",
+     "U10.17",
+     "U10.18",
+     "J23"
+    ],
+    "netze": [
+     "I2C_SDA",
+     "I2C_SCL"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c, Zeilen 82 bis 96; firmware/pmu-esp32/components/pmu_core/include/pmu/monitor.h, Zeile 15; monitor.c, Zeilen 31 bis 35"
+   },
+   "titel": "Kurze Störungen am INA228 sperren die Antriebe oder verzögern Strom-Stopp und Unterspannungsstufen: Der Treiber wartet 1 s bis zum nächsten Versuch, und niemand meldet die Lesefehler",
+   "beschreibung": "Misslingt nach einem Lesefehler auch der nächste Takt, wartet der Treiber 1000 ms (board.c Z. 85 bis 89). Fehlen darf der Messwert laut Vertrag aber nur 1 s. Die Überwachung behandelt einen fehlenden Wert wie einen unauffälligen und setzt laufende Zeiten zurück (monitor.c Z. 44 und 65). Die Fehler werden gezählt, aber nirgends ausgegeben. Wirkung: (a) Jede Störung auf SDA oder SCL, die zwei Regeltakte trifft (ab gut 10 ms möglich, ab 20 ms immer), endet nach 1,00 s im Sofort-Stopp, und die Arme fallen, obwohl der Sensor längst wieder antwortet. Ein Büschel schneller Störimpulse von 15 ms genügt in rund einem Drittel der Fälle, eine einzelne elektrostatische Entladung nicht. (b) Zwei Einzelfehler im Abstand von 20 bis 900 ms machen die Messung bis 0,99 s blind, auch für den Einbruch-Stopp. (c) Bei 1 % zufällig gestörten Takten kommt der Strom-Stopp im Mittel nach 7 s (höchstens 38 s), Stufe 3 nach 49 s (höchstens 288 s). Motion-Gate und Unterspannungsabschaltung der Hardware bleiben wirksam. Abhilfe, beide Teile nur zusammen und vor den ersten Versuchen mit Armen. (1) In board.c nach einem Lesefehler im nächsten Takt einfach wieder lesen. Erst nach fünf Fehlern in Folge neu einrichten und das höchstens alle 100 ms wiederholen. Den letzten gültigen Wert bis 50 ms weitergeben und die Zeit vorzeichenlos vergleichen [TH280]. (2) Die Fehler je 10 s zählen und über CAN ausgeben, ab rund 1 % der Takte als Warnung und ab rund 10 % als MEAS_INVALID. An einer geänderten Kopie blieben Störungen bis 900 ms ohne Stopp, Strom-Stopp und Stufe 3 kamen bei bis zu 10 % Fehlern nach 1,9 und 4,9 s, und ein ausgefallener INA228 sperrte weiter nach 1,05 s. Nur die Wartezeit zu verkürzen ist gefährlich: Bei 5 % Fehlern kam dann in 267 von 300 Läufen über 600 s weder Strom-Stopp noch Meldung. Gleichzeitig den I²C-Bus umbauen (100 kHz, R226 und R227 = 2,2 kΩ, [TH184] und J23 im Betrieb leer lassen. Für den dauernden Ausfall des INA228 einen geplanten Stopp vorsehen. Hosttest mit board.c und nachgebildetem Bus: 12, 20, 200 und 900 ms ohne Stopp, 1100 ms mit Stopp; bei 0, 1, 5 und 10 % zufälligen Fehlern Strom-Stopp nach 2,0 s und Stufe 3 nach 5,0 s. Eintritt: Einzelfehler. Schwere N, sicher. Art: neu.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "(1) Messen: Häufigkeit der I²C-Fehler mit laufenden Antrieben und Verhalten des echten Treibers bei festhängendem Bus. (2) Zustimmung des Projektinhabers zum geplanten Stopp bei ausgefallener Messung (E4a, FW-64), gemeinsam mit [TH166] und [TH070]. (3) Abgleich mit: Nach dem Stopp meldet die Firmware bei fehlendem INA228 fälschlich einen defekten Motion-Schalter ([TH291]). Ohne die Abhilfe dort (Prüfung nur mit gültigen Messwerten werten) endet auch der geplante Stopp im harten Trennen. (4) Stehende oder falsche Werte ([TH163] erfasst diese Abhilfe nicht. (5) Der Vorschlag im Eintrag, SYS_BUS_ADC als Ersatz für den Einbruch-Stopp zu nehmen, entfällt: Ohne Abgleich zeigt er bei 31 V bis rund ±1,6 V falsch. (6) Mit 100 kHz dauert ein Regelschritt rund 3 statt 1,9 ms; deshalb zugleich die Pause aus [TH302] einbauen.",
+   "nachweis_roh": [
+    "Eigener Prüfstand mit unveränderter board.c, INA228 auf Registerebene nachgebildet, jede Fahrt in einem eigenen Prozess (rechnungen/ZT3_bau/s2_ina.txt). Störungen von 1 bis 10 ms: Messwert fehlt 10 ms, keine Folge. Störungen von 11 bis 1010 ms: Messwert fehlt immer 1010 ms, MEAS_INVALID und Sofort-Stopp nach 1,00 s; bei 1,5 s Störung fehlt er 2010 ms. Treiber selbst nachgelesen (ESP-IDF 5.5.7, i2c_master.c Zeilen 589 bis 612, 686 und 1044; i2c_ll.h des ESP32-S3, Zeile 824): Aufräumen ohne Wartezeit beim nächsten Zugriff; ein misslungener Zugriff dauert meist höchstens 5 ms, nach einem NACK mit blockiertem Bus rund 10 ms. Leitungen aus der Platinendatei: SDA 484 mm, SCL 481 mm.",
+    "entschieden: Die Grenze liegt bei gut 10 ms, nicht bei 20 ms – EF_F1_ina.txt, Fassung 0, Teil a: Störung 10 ms ohne Folge, ab 15 ms fehlt der Messwert 1000 ms und die Antriebe sperren nach 1,00 s.",
+    "entschieden: Allein umgesetzt verdeckt die Abhilfe eine schlechte Verbindung – EF_F1_ina.txt, Fassung 1 (nur Wiederholung alle 50 ms): bei 5 % gestörten Takten in 267 von 300 Läufen und bei 10 % in allen 300 Läufen über 600 s weder Strom-Stopp noch Meldung.",
+    "entschieden: SYS_BUS_ADC als Ersatz für den Einbruch-Stopp – Ohne Abgleich zeigt SYS_BUS_ADC bei 31 V bis rund ±1,6 V falsch (Messfehler ±2,0 V bei 45 V, [TH160]); 31,0 V sind so nicht sicher erkennbar. Erst nach dem Umbau aus [TH160] sinnvoll und mit der besseren Wiederholung nicht mehr nötig.",
+    "entschieden: Eine einzelne elektrostatische Entladung reicht nicht, ein Büschel schneller Impulse schon – W08_i2c.txt: Ein 15-ms-Büschel (5 kHz) stört schon bei 0,5 bis 1 kV SCL an 7 bis 11 von 15 Kabeln länger als 50 ns und trifft in 34 % der Fälle zwei Takte nacheinander.",
+    "entschieden: Die Wiederholung nach 50 bis 100 ms genügt – Gegen eine einzelne Störung bis 900 ms ja (EF_F1_ina.txt, Fassung 1, Teil a). Bei gehäuften Fehlern hebt sie den Schutz auf (siehe oben); nötig sind zusätzlich Halten und Zählen aus [TH294].",
+    "rechnungen/ZU5_ina.txt, I²C-Treiber nachgebildet, jeder einzelne Zugriff kann misslingen, jeder Lauf in einem eigenen Prozess. Regelmäßig: 55 A, ein Fehler alle 2,1 s: Stopp nach 2,0 s; alle 1,99 oder 1,9 s: in 600 s kein Stopp und keine Meldung. Ruhespannung 31,3 V: Stufe 3 nach 5,0 s, mit einem Fehler alle 4,9 s in 600 s keine Stufe. Zufällig, 55 A, je 500 Läufe, Zeit bis zur Sperre der Antriebe: bei 0,5 % je Takt im Mittel 3,8 s, bei 1 % 7,9 s",
+    "entschieden: „Gar nicht“ gilt nur für regelmäßig verteilte Fehler oder wenn die Wartezeit des Treibers allein geändert wird – Eigener Lauf mit unveränderter board.c, 300 Läufe je Fall (EF_F1_ina.txt): 55 A sperren immer; Mittel/95 %/größter Wert 7,2/19,6/38,3 s bei 1 %, 8,3/26,3/56,4 s bei 5 %, 4,3/12,3/23,2 s bei 10 % gestörten Takten. Nur bei einem Fehler genau alle 1,9 bis 1,99 s kommt in 600 s kein Stopp (EF_F1_kern.txt, Abschnitt 2).",
+    "entschieden: MEAS_INVALID kommt früher als angegeben, weil das Neueinrichten sieben Zugriffe braucht – board.c Z. 82 bis 105: Nach einem Lesefehler folgt board_ina_init() mit sieben Zugriffen; misslingt einer, wartet der Treiber 1000 ms. Bei 5 und 10 % sperrt deshalb MEAS_INVALID, nicht der Strom-Stopp."
+   ],
+   "quellen_roh": [
+    "Prüfpaket, firmware/pmu-esp32/main/board.c, monitor.c, monitor.h",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt „Threshold checks“",
+    "Espressif, ESP-IDF 5.5.7, components/esp_driver_i2c/i2c_master.c",
+    "Prüfpaket, firmware/pmu-esp32/components/pmu_core/src/monitor.c und measure.c; firmware/pmu-esp32/main/board.c",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-40 und FW-50"
+   ],
+   "dateien_roh": [
+    "rechnungen/T05_firmware_szenarien2.txt",
+    "rechnungen/ZT3_bau/s2_ina.txt",
+    "rechnungen/W08_i2c.txt",
+    "rechnungen/ZT3_bau/s9_verlust.txt",
+    "rechnungen/ZT3_verlust.txt",
+    "rechnungen/ZU5_ina.txt"
+   ]
+  },
+  {
+   "thema": "TH295",
+   "mitglieder": [
+    "N37-01",
+    "B07X-02"
+   ],
+   "schwere": "N",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "wahrscheinlich",
+   "art": "neu",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [
+    "B07.5"
+   ],
+   "ort": {
+    "refdes": [
+     "U3.14",
+     "U3.6",
+     "R408",
+     "R409",
+     "U10.8",
+     "U5.1",
+     "U10.29",
+     "U1.12",
+     "U23.5",
+     "U60.12",
+     "R410",
+     "U10.28",
+     "C407"
+    ],
+    "netze": [
+     "PC_EFUSE_FAULT_N",
+     "PC_EFUSE_FAULT_GPIO_N",
+     "PC_UVLO",
+     "SYS_BUS_P",
+     "MOTION_FLT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 397 bis 403; lifecycle.c, Zeile 33"
+   },
+   "titel": "Öffnet der Hauptschalter, steht die falsche Ursache im Protokoll: beim normalen Ausschalten „PC-Sicherung hat abgeschaltet“, nach einer Schutzabschaltung fehlt der wahre Grund",
+   "beschreibung": "(a) Nach dem Öffnen des Hauptschalters fällt der Systembus unter 22,6 V, während der ESP32 noch einige Millisekunden aus dem Kondensator des 5-V-Wandlers läuft. Die eFuse des PC-Zweigs (U3) meldet dann Unterspannung, und die Firmware wertet den Pegel ohne Bezug zum Systembus aus (app.c Z. 402). (b) Schaltet U1 selbst ab (Überstrom, Über- oder Unterspannung), sperrt das Haupt-Latch den Baustein nach rund 2 µs, und seine Fehlermeldung verschwindet dabei wahrscheinlich sofort wieder. Die Firmware fragt IO35 nur alle 10 ms ab und sieht den Impuls in unter 1 % der Fälle.",
+   "auswirkung": "Beim Ausschalten steht „PC-Sicherung hat abgeschaltet“ als letzte Meldung im Protokoll, bei 2 bis 4 W am 5-V-Zweig jedes Mal, bei 12 W in rund 70 % und bei 34 W in rund 30 % der Fälle. Nach einer Entladung bis Stufe 3 kommt oft noch „Motion-Gate: Überstrom“ dazu. Nach einer Schutzabschaltung des Hauptschalters stehen dort nur diese falsche Angabe und „Freigabe von der Hardware gelöscht“. Wer danach sucht, prüft den falschen Abgang. Schutzfunktionen sind nicht betroffen.",
+   "empfehlung": "Nur Firmware. (1) 0x040A erst melden, wenn der Pegel 50 ms lang low bleibt und der Systembus dann höchstens 3 V unter der INA228-Spannung liegt (auch für [TH122]. 0x0402 mit derselben Bedingung am Systembus ins Protokoll schreiben. Stopp, Sperre und Quittung bleiben sofort. (2) Ein Ereignis „Hauptschalter hat ohne Befehl geöffnet“ schreiben, wenn der Systembus bei gesetztem ESP_MAIN_HOLD mehr als 5 V unter der INA228-Spannung liegt. War der Taster davor mehrere Sekunden gedrückt, als Ursache den langen Tastendruck nennen ([TH079]. Scharf erst, wenn der Systembus nach dem Start einmal innerhalb von 3 V an der Akkuspannung lag. (3) Die fallende Flanke an IO35 mit dem Interrupt aus [TH048] festhalten, nie allein deswegen stoppen. (4) Hosttests: geordnetes Ausschalten, Hauptfehler und langer Tastendruck mit auslaufender Versorgung. (5) Bei der Inbetriebnahme TP19 (MAIN_FAULT_N) und TP18 nach einem ausgelösten Hauptfehler sowie Systembus, PC_EFUSE_FAULT_N (TP37) und 3,3 V beim Ausschalten aufzeichnen.",
+   "schluss": "Eintritt: (a) Normalbetrieb, (b) Einzelfehler. Schwere N, wahrscheinlich. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) NEU, Widerspruch in der Abhilfe: [TH295] verlangt für „ohne Befehl geöffnet“ zwei Takte nacheinander, [TH295] nennt keine Zahl. Bei 12 W am 5-V-Zweig bleiben unter „Akku minus 5 V“ aber nur 0 bis 1 Abfragen (30 V) oder 1 bis 2 (37 V), bei 34 W 0 bis 1 (rechnungen/ZU3_n3701_abhilfe.txt). Vorschlag: Für den Eintrag genügt eine Abtastung, denn 5 V liegen über dem größten Messfehler (2,96 V); stoppen oder die Selbsthaltung lösen darf erst die zweite. (2) Widerspruch beim Hersteller: Das Simulationsmodell (SNOM787) gibt FLT bei EN low frei, Bild 7-6 des Datenblatts (SNOSDF6 S. 19) zeichnet es anders. Die Messung an TP19 entscheidet; bleibt FLT low, entfällt (b). (3) Drei Regeln werten denselben Spannungsabstand aus. Hier gelten 5 V für den Eintrag. [TH163] wertet 3 V länger als 1 s als Messfehler. [TH092] löst die Selbsthaltung, wenn der Systembus zweimal nacheinander unter 15 V liegt und der Akkustrom unter rund 20 mA. Eine gemeinsame Auswertung mit gestuften Folgen vorsehen. (4) Häufigkeit: Der Eintrag sagt „bei jedem Ausschalten“, die Gegenprüfung 70 % bei 12 W und 30 % bei 34 W; es gilt die Gegenprüfung (eigene Nachrechnung 100/68/28 % bei 3/12/34 W). (5) Ändert die Teiler an U3 ([TH123]), gelten statt 22,6 V andere Werte (16,0 bis 16,9 V beim Abschalten); die Häufigkeiten sind dann neu zu rechnen, die Abhilfe bleibt.",
+   "nachweis_roh": [
+    "Eigene Rechnung (rechnungen/ZU3_n3701_auslauf.txt, C_5V 680 µF, C_PC 470 µF, 30 bis 41,8 V): Von FLT low bis zur Rücksetzung des ESP32 vergehen 56/35/24/17/10/6,9/2,9 ms bei 1/2/3/5/8/12/34 W am 5-V-Zweig; über die Toleranzen 16 bis 41 ms bei 3 W, 5 bis 80 ms bei 12 W, 1,7 bis 35 ms bei 34 W. Unveränderter Kern dazu, 20 Phasenlagen (ZU3_n3701_protokoll.txt): PC_EFUSE_FAULT als letzter Eintrag nach POWER_OFF in 20 von 20 (3 W), 13 von 20 (12 W) und 6 von 20 Fällen (34 W); nach einem Hauptfehler nur LATCH_CLEARED und PC_EFUSE_FAULT. SLVSE94G S. 6, 8 und 9; S. 16 Bild 8-1: FLT folgt SWEN, das UVLO und REVERSE wegnehmen. Netzliste: U3.14 mit R408 und R409 an U10.8 ohne Kondensator; AON_WAKE_EN low löscht über U50.6 das Freigabe-Latch und sperrt über U54.6 das Gate.",
+    "entschieden: (1) Häufigkeit: rund 70 % bei 12 W und 30 % bei 34 W am 5-V-Zweig; „bei jedem Ausschalten“ nur mit 2 bis 4 W – Eigene Rechnung (EF_F1_zahlen.txt, Abschnitt 7; 544/680/816 µF, 22,55 bis 17 V): 20 bis 31 ms bei 3 W, 5,6 bis 8,1 ms bei 12 W, 2,4 bis 3,2 ms bei 34 W gegen eine Abfrage alle 10 ms: 100, 68 und 28 %.",
+    "entschieden: (2) 0x0402 „Motion-Gate: Überstrom“ kommt bei 31,5 V bis 3 W sicher dazu – U5 spricht ab 28,35/29,24/30,14 V mit 90 bis 183 ms Filterzeit an (W07, B10 und B13); je niedriger der Akku beim Ausschalten, desto früher. app.c Z. 398 meldet den Pegel als Überstrom.",
+    "entschieden: Grenze gegen die INA228-Spannung statt fester 25 V; Ereignis „Hauptschalter ohne Befehl geöffnet“ bei Akku minus 5 V, erst scharf nach dem ersten Anliegen des S – ZU3_n3701_abhilfe.txt: Mit „nach 50 ms höchstens 3 V unter der INA228-Spannung“ bleibt in 9216 Eckfällen kein Fehleintrag, mit 25 V bleiben 48. Der INA228 misst vor dem Hauptschalter und zeigt weiter die Akkuspannung.",
+    "rechnungen/ZT5_flt_modell.txt, ausgewertet aus datenblaetter/nachgeladen/ZT5/snom787_neu/aus/lm74930_a.lib (Übergänge Zeilen 709 bis 1225, Ausgang FLTB Zeilen 2125 bis 2141). Bild 7-6 (SNOSDF6 S. 19) im Original angesehen. Impulslänge: EN fällt in 1,0 bis 2,4 µs unter die Schwelle, MAIN_FAULT_N steigt danach mit 42 bis 46 µs; IO35 liegt 14 µs sicher low und 75 bis 90 µs unter VIH, Treffer bei 10-ms-Abfrage also 0,14 bis 0,90 %. Kosimulation mit u",
+    "entschieden: Wahrscheinlich statt Verdacht; das Protokoll nennt dann etwas Falsches – Modell wie oben selbst nachgelesen. app.c Z. 398 bis 402: Ohne den Pegel an IO35 bleiben 0x0407 „Freigabe von der Hardware gelöscht“ und beim Auslaufen der Versorgung 0x040A „PC-Sicherung hat abgeschaltet“ übrig (siehe [TH295])."
+   ],
+   "quellen_roh": [
+    "Netzliste A3: PC_EFUSE_FAULT_N, PC_UVLO, SYS_BUS_P",
+    "Texas Instruments, TPS2663, SLVSE94G (6/2024), S. 6, 8, 9 und 27",
+    "Mean Well, Prüfbericht DDR-30L-5, PDF-Seiten 3 und 5",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, lifecycle.c und events.c",
+    "contracts/hardware/pmu-events.yaml, 0x040A und 0x0402",
+    "ergebnisse/B09.json, Hinweis an B20; gegenpruefung/ZP5.json zu F04-02; zusatz/T03.json, T03-06",
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 4 (FLT), S. 6 (I(SHDN), V(ENF)), S. 19 (Bild 7-6)",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 65 (VIL, VIH)"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZT5_ausschalten.txt",
+    "rechnungen/ZT5_protokoll_nach_aus.txt",
+    "rechnungen/ZU3_n3701_auslauf.txt",
+    "rechnungen/B07X_zeiten.txt",
+    "rechnungen/NEU2_wecklogik.txt",
+    "rechnungen/ZT5_flt_modell.txt",
+    "rechnungen/ZT5_ausschalten.txt"
+   ]
+  },
+  {
+   "thema": "TH296",
+   "mitglieder": [
+    "S01-02"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml (idle_poweroff_min, uv_shutdown_mv, shutdown_timeout_s, poweroff_after_ready_ms); firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 41 bis 45"
+   },
+   "titel": "Drei erlaubte Einstellungen brechen Abläufe ab: Abschalten bei Nichtgebrauch zählt auch in der Ladestation und im Update, Stufe 3 bis 38 V sperrt die Bedienung aus, Fristen beim Herunterfahren widersprechen sich",
+   "beschreibung": "",
+   "auswirkung": "(1) idle_poweroff_min zählt nur „Linux bereit, Antriebe gesperrt“ (lifecycle.c Z. 41 bis 45). Das gilt auch in der Ladestation und während eines Updates. Der Roboter schaltet sich dann in der Station aus, statt weiterzufahren (der Akku lädt weiter), oder das Update bricht ab, sobald die restliche Leerlaufzeit kürzer ist als seine Dauer (rund 1 min für 400 KB). (2) uv_shutdown_mv darf bis 38,0 V gestellt werden. Liegt der Akku darunter, ist das Gerät 15 s nach dem Start wieder aus, bevor Linux den Wert zurücknehmen kann. (3) shutdown_timeout_s (ab 10 s) darf kürzer sein als Ablegen, Nachlauf und das Herunterfahren von Linux zusammen. Dann wird der Rechner hart getrennt. Mit den Startwerten tritt keiner der Fälle ein, und kein Schutz fällt aus.",
+   "empfehlung": "In lifecycle.c den Leerlauf nur zählen, wenn weder geladen wird noch ein Update läuft; er beginnt danach neu. In pmu-parameters.yaml uv_shutdown_mv auf höchstens 34000 begrenzen und die Regel arms_park_max_ms + poweroff_after_ready_ms + 30000 < shutdown_timeout_s · 1000 ergänzen (Startwerte 50 s gegen 90 s), zusammen mit den übrigen Grenzen [TH072]. Bis dahin idle_poweroff_min auf 0 lassen. 300 min taugen nur, wenn zum Laden ausgeschaltet wird, weil das mitgelieferte Gerät bei eingeschaltetem Roboter 10 bis 53 h braucht ([TH095]. Hosttests: Laden und Update mit idle_poweroff_min = 1.",
+   "schluss": "Eintritt: Bedienung. Schwere N, sicher. Art: neu; für (2) Widerspruch zur Bestätigung der Grenzen vom 2026-12-18.",
+   "einarbeiten": [],
+   "offen": "(1) NEU, Widerspruch zu: Die Regel setzt für Linux 30 s an, [TH084] erlaubt vom Tastendruck bis zur Abmeldung bis zu 75 s ([TH084]). Mit der Regel hier wäre eine Frist von 51 s erlaubt, und der Rechner würde hart getrennt. Vorschlag: shutdown_timeout_s · 1000 ≥ 75000 + poweroff_after_ready_ms; die Startwerte erfüllen das (85 s gegen 90 s). Nicht erprobt. Endgültig entscheidet die gemessene Dauer am echten Rechner. (2) Zustimmung des Projektinhabers zu den neuen Grenzen. Der Vorschlag des Eintrags, Stufe 3 nach dem Start erst auszuwerten, wenn sich Linux gemeldet hat, entfällt mit dem Höchstwert 34,0 V. (3) NEU: stand/einwaende_F1.json nennt noch „oder auf mindestens 300 min setzen“ ohne die Bedingung aus [TH095]; es gilt der Wortlaut hier. (4) Dieselbe Stelle in lifecycle.c ändert [TH319]) in die andere Richtung: Der Leerlauf soll in jedem Zustand von Linux zählen, solange die Antriebe gesperrt sind, also auch im Selbsttest, in FAULT und bei gedrücktem Not-Halt. Beides verträgt sich, und die zwei Ausnahmen von hier (Laden, Update) sind dort schon genannt. Vorschlag: die gemeinsame Regel in [TH319] führen, hier nur die Grenzen. Der CAN-Vertrag (Controlled shutdown, Z. 174) ist mit zu ändern.",
+   "nachweis_roh": [
+    "rechnungen/ZP8_kern.txt, Abschnitt [TH296]: idle_poweroff_min = 1 bei 5 A Ladestrom ergibt IDLE_POWEROFF 61 s nach dem Start der Firmware. idle_poweroff_min = 10 und ein Update, das nach 9,5 min Leerlauf beginnt: IDLE_POWEROFF 30 s nach dem Beginn. uv_shutdown_mv = 37 800 bei 37,0 V: UV_SHUTDOWN nach 5,0 s, Hauptschalter aus nach 15,0 s, bis dahin kein Lebenszeichen von Linux. shutdown_timeout_s = 10 und poweroff_after_ready_ms = 60 000: Hauptschalter aus nach 10,0 s, obwohl POWEROFF_READY nach 5 s kam. Code: lifecycle.c Zeilen 41 bis 45 (weder Laden noch Update berücksichtigt), 60, 61 und 80 bis 86; Regeln in pmu-parameters.yaml Zeilen 25 bis 38.",
+    "entschieden: „Beendet Laden“ im Titel streichen; es endet nur der Betrieb in der Station – Geladen wird über den eigenen Ladeanschluss des BMS (BAT-003, E10); der Akku lädt bei ausgeschaltetem Roboter weiter. Eigener Lauf: idle_poweroff_min = 1 mit 5 A Ladestrom schaltet nach 60 s aus (EF_F1_ablaeufe.txt, Abschnitt 4).",
+    "entschieden: Ein Update bricht ab, sobald die restliche Leerlaufzeit kürzer ist als seine Dauer – lifecycle.c Z. 41 bis 45: Die Bedingung kennt weder Laden noch Update. 400 KB brauchen rund 1 min.",
+    "entschieden: Der zweite Fall widerspricht der Bestätigung der Grenzen vom 2026-12-18 – pmu-parameters.yaml Z. 56: uv_shutdown_mv bis 38000. Eigener Lauf: 37800 bei 37,0 V schaltet 15,0 s nach dem Start aus, Linux ist noch nicht da.",
+    "entschieden: Abhilfen wirken; die verzögerte Auswertung von Stufe 3 ist mit dem Höchstwert 34 V entbehrlich – EF_F1_grenzen.txt: 37800 mV und 10 s Frist werden abgelehnt, uv_shutdown 33000 und Ablage 30 s angenommen; Startwerte 50 s gegen 90 s. Mit geänderter Leerlaufbedingung kein Ausschalten beim Laden (EF_F1_ablaeufe_abhilfe.txt)."
+   ],
+   "quellen_roh": [
+    "contracts/hardware/pmu-parameters.yaml, 0x0105, 0x0403, 0x0404, 0x040B",
+    "contracts/hardware/pmu-can-interface.md, Controlled shutdown (Idle power-off)",
+    "ENTSCHEIDUNGEN.md, E10"
+   ],
+   "dateien_roh": [
+    "rechnungen/S01_ablaeufe.csv",
+    "rechnungen/ZP8_kern.txt",
+    "rechnungen/ZP8_einstellungen.txt"
+   ]
+  },
+  {
+   "thema": "TH297",
+   "mitglieder": [
+    "U06-03"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "widerspruch_entscheidung",
+   "pruefpunkt": "B20.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, Abschnitt regeln; 0x0103, 0x0105, 0x010B, 0x0110, 0x0302 bis 0x0304, 0x0401, 0x0504"
+   },
+   "titel": "Regeln zwischen den Parametern verlangen nur „größer als“, keine Mindestabstände: Erlaubte Einstellungen machen aus dem geordneten Stopp einen Sofort-Stopp, sperren dauernd oder überschreiben das Protokoll",
+   "beschreibung": "Die 13 Regeln der Parametertabelle und mehrere feste Grenzen lassen zu enge oder unsinnige Werte zu. Wirkung, jeweils mit erlaubten Einstellungen: Liegt t_stop_dc 0,1 K unter t_shutdown_dc, fallen die Arme 0,4 s nach der Bitte um Ablage. Liegt uv_dock_mv 1 mV über uv_shutdown_mv, bleibt zwischen „zur Station“ und „Herunterfahren“ bei langsam fallender Spannung (1 mV/s) nur eine Sekunde. t_stop_dc 45 °C mit 15 K Rückschaltabstand sperrt im warmen Gehäuse dauernd. Mit heartbeat_stale_ms 200 genügen ein verlorenes Lebenszeichen und 20 ms Verspätung zum Stopp. Mit ov_warn_mv 42,0 V überschreibt ein voller Akku das Protokoll in rund 80 s. Die Eingabe „17.500“ wird als 18 mAh gespeichert, ein leeres Feld als 0. Dazu kommen vier einzelne Grenzwerte: arms_park_max_ms 1000 (Sperre 1,0 s nach der Bitte), hall_valid_max_mv 1700 (2 A Ladestrom führen zum Sofort-Stopp), t_delay_ms 30000 (Temperaturstufen kommen 5,6 K später) und charge_detect_ms 10000 (Stopp beim Laden erst nach 20 s). Mit den Startwerten tritt nichts davon ein, außer der Überspannungswarnung bei fehlendem Abgleich. Ein Schutz fällt in keinem Fall aus.",
+   "auswirkung": "",
+   "empfehlung": "Regeln ergänzen: t_shutdown_dc ≥ t_stop_dc + 50; t_stop_dc ≥ t_warn_dc + 30; uv_dock_mv ≥ uv_shutdown_mv + 500; battery_capacity_mah · (battery_capacity_mah − 5000) ≥ 0; hall_zero_mv ≥ hall_valid_min_mv + 100; hall_valid_max_mv ≥ hall_zero_mv + 700. Grenzen: heartbeat_stale_ms mindestens 350; ov_warn_mv mindestens 43400, dazu 0,8 V Rückschaltabstand oder Rücknahme nach 1 s; arms_park_max_ms mindestens 8000; t_delay_ms höchstens 5000; charge_detect_ms höchstens 2000. Auf der Service-Seite Tausenderpunkte und leere Felder ablehnen und bei t_stop_dc − t_hysteresis_dc unter 62 °C auf die mögliche Dauersperre hinweisen. Alle Startwerte erfüllen diese Werte. Zusammen mit [TH072] umsetzen. Ist das Gerät schon eingerichtet, zuerst [TH299], sonst verwirft das Update den ganzen gespeicherten Satz, wenn er eine neue Regel verletzt.",
+   "schluss": "Eintritt: Bedienung. Schwere N, sicher. Art: Widerspruch zur Bestätigung der Grenzen vom 2026-12-18.",
+   "einarbeiten": [],
+   "offen": "(1) Zustimmung des Projektinhabers. (2) Gemessene Ablagezeit der Arme; danach arms_park_max_ms festlegen. (3) Hall-Grenzen: Die festen Werte des Eintrags (hall_valid_min_mv höchstens 1500, hall_valid_max_mv mindestens 2400) passen nur zum Sensor mit 1,65 V Nullpunkt. Wegen [TH159], Sensor mit 0,33 V) gelten die Regeln relativ zum Nullpunkt. (4) Rückschaltabstand der Überspannungswarnung: Eintrag 0,3 V, Gegenprüfung 0,8 V. Es gilt 0,8 V, weil die Spannung beim Schalten des Choppers um bis zu 0,62 V schwankt. (5) hall_zero_mv gehört zur Klasse „kalibrierung“, die beiden Grenzen daneben zur Klasse „schutz“; für „Startwerte laden“ gilt deshalb auch hier die Regelprüfung aus [TH298]. (6) NEU: gibt Linux für das Ablegen bis zu 8 s ([TH285]). Ein Mindestwert von 8000 für arms_park_max_ms ließe dann keine Reserve; beide Zahlen gemeinsam festlegen (der Startwert ist 10000).",
+   "nachweis_roh": [
+    "rechnungen/ZU5_regeln.txt, eigener Aufbau: (a) 0,42 s von der Bitte um Ablage bis zur Sperre bei 0,2 K/s; mit Startwerten werden die Arme abgelegt. (b) 1,0 s zwischen „zur Station“ und „Herunterfahren“ statt 1500 s. (c) nach 10 min bei 32 °C noch gesperrt, frei erst unter 30 °C. (d) Lücke 210 ms kein Stopp, 220 ms Stopp. (e) 1509 Einträge in 60 s, Protokoll nach 81 s überschrieben, 11 Sektorlöschungen. (f) mit 18 mAh und 1,5 A Bitte „zur Station“ 34 s nach dem Vollpunkt. (g) bei −51 mV ADC-Fehler HALL_SIGNAL_INVALID und Sperrbit 14, bei −40 mV nicht. Eingabe mit den unveränderten Funktionen aus app.js (ZU5_eingabe.txt): „17.500“ ergibt 18, ein leeres Feld 0. Jede der 69 einstellbaren Größen einzeln an beiden Grenzen, soweit die Regeln es zulassen, an 14 Merkmalen geprüft (ZU5_einzelgrenzen.txt).",
+    "entschieden: Für (e) reicht ohne Abgleich schon der Startwert – W07_schwellen.csv, Zeile I09: ov_warn_mv 43,5 V spricht ohne Abgleich ab 41,27 V an (0 bis 60 °C), also schon bei vollem Akku. Eigener Lauf mit 42,0 V Einstellung: 1493 Einträge in 60 s und 11 Sektorlöschungen (EF_F1_ablaeufe.txt).",
+    "entschieden: Drei weitere Werte: arms_park_max_ms 1000, hall_valid_max_mv 1700, t_delay_ms 30000 – Eigene Läufe: Sperre 1,00 s nach der Bitte um Ablage; 2 A Ladestrom ergeben mit 1700 mV nach 0,2 s einen Sofort-Stopp; 30 s Verzögerung heben die Temperaturstufen bei 0,2 K/s um 5,6 K (Rechnung 28 s · 0,2 K/s).",
+    "entschieden: Die Regel t_stop_dc − t_hysteresis_dc ≥ 450 hilft nur bis rund 43 °C Gehäuseluft – Bei 60 °C Umgebung wären 620 nötig, das schließt Stoppschwellen unter 64 °C aus. Die Sperre wirkt zur sicheren Seite; ein Hinweis auf der Service-Seite genügt.",
+    "entschieden: ov_warn: 300 mV Rückschaltabstand reichen nicht – Gegen die Welligkeit des Choppers (Ein 43,0 V, Aus 42,4 V, W07 D01 und D02) sind rund 0,8 V oder eine Rücknahme nach 1 s nötig ([TH304]).",
+    "entschieden: arms_park_max_ms 1000 sperrt 1,0 s nach dem Auftrag; charge_detect_ms 10000 stoppt beim Laden erst nach 20 s – Eigener Lauf mit dem unveränderten Kern: 1,00 s und 20,0 s (EF_F1_ablaeufe.txt, Abschnitt 4). Deshalb arms_park_max_ms mindestens 8000 und charge_detect_ms höchstens 2000."
+   ],
+   "quellen_roh": [
+    "contracts/hardware/pmu-parameters.yaml, Abschnitt regeln",
+    "ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 (Grenzen der Einstellungen bestätigt)",
+    "contracts/hardware/pmu-can-interface.md (Lebenszeichen alle 100 ms)",
+    "rechnungen/U06_regeln.txt, U06_sturm.txt"
+   ],
+   "dateien_roh": [
+    "rechnungen/U06_regeln.txt",
+    "rechnungen/U06_sturm.txt",
+    "rechnungen/U06_zufall.txt",
+    "rechnungen/U06_regeln.txt",
+    "rechnungen/ZU5_regeln.txt"
+   ]
+  },
+  {
+   "thema": "TH298",
+   "mitglieder": [
+    "S05-02"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/param_service.c (Operationen 8 und 9); firmware/pmu-esp32/components/pmu_core/src/params.c (pmu_params_revert, pmu_params_restore_start)"
+   },
+   "titel": "„Startwerte laden“ und „Zurück zum Gespeicherten“ umgehen den Schalter „Schutzgrenzen nur bei gesperrten Antrieben ändern“; „Startwerte laden“ löscht dabei auch den Abgleich der Messwerte",
+   "beschreibung": "Der Schalter protection_change_motion_off (Rückfallweg der Entscheidung vom 2026-12-18, FW-84) wird nur beim Schreiben einzelner Werte geprüft (param_service.c Z. 36). Die Sammelbefehle RESTORE_START und REVERT_ALL ändern alle Werte ohne Bedingung (params.c Z. 167 bis 190).",
+   "auswirkung": "Beide setzen auch bei laufenden Antrieben alle Schutzgrenzen sofort um. RESTORE_START stellt dabei den Schalter selbst auf 0 und löscht den Abgleich der Messwerte. Mit +4,9 % Fehler am Motion-ADC zeigt die PMU danach bei 43,0 V am Bus 45,1 V und stoppt sofort; mit 42 mV Nullpunktfehler am Ladesensor meldet sie 318 mA Ladestrom und stoppt geordnet. Auch ein einzelner Schreibbefehl kann den Schalter bei laufenden Antrieben ausschalten. Die Rückfrage der Service-Seite erwähnt weder laufende Antriebe noch Schutzgrenzen. Ab Werk steht der Schalter auf 0, und die Hardware-Grenzen bleiben wirksam. Wer ihn einschaltet, verlässt sich aber auf eine Sperre, die ein Knopfdruck umgeht.",
+   "empfehlung": "(1) In param_service.c bei gesetztem Schalter und nicht gesperrten Antrieben Status 6 (MOTION_ACTIVE) zurückgeben für REVERT_ALL, RESTORE_START und WRITE 0x040C = 0. (2) In params.c den Schalter und die Klasse „kalibrierung“ von RESTORE_START ausnehmen; das deckt auch den fünften Punkt aus [TH072]. Bei Bedarf einen eigenen Befehl „Abgleich löschen“ vorsehen. (3) RESTORE_START erst übernehmen, wenn der neue Satz alle Regeln erfüllt, und SAVE_ALL für einen Satz ablehnen, der eine Regel verletzt (Status 5). Sonst passt ein behaltener Quellwiderstand über 160 mΩ nicht zum Startwert 31,5 V der Stufe 3; der gespeicherte Satz würde beim nächsten Start ganz verworfen, samt Abgleich. (4) Im CAN-Vertrag alles festhalten („all active values“ ändern). (5) Auf der Service-Seite in der Rückfrage sagen, dass die Werte sofort gelten und dass Antriebe laufen. Hosttest: Schalter 1, i_stop 30 A, freigegeben; beide Befehle ändern nichts. Die Punkte (1) bis (3) sind an Kopien der Firmware erprobt.",
+   "schluss": "Eintritt: Bedienung. Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) NEU: Punkt (3) der Abhilfe stand in keinem Eintrag. Er löst einen Widerspruch zwischen dieser Abhilfe und der neuen Regel aus [TH072]. Eigener Versuch mit behaltenem Abgleich und 21 Regeln: bis 160 mΩ bleibt der Satz gültig, ab 161 mΩ wird er nach Speichern und Neustart verworfen und die Motion-Verstärkung steht wieder auf dem Startwert. Mit Regelprüfung bleibt alles erhalten; sind 35,0/34,5/33,0 V die Startwerte, tritt der Fall gar nicht auf (rechnungen/TF_F1_regeln.txt). (2) Abgleich mit: [TH292] verlangt, Abgleichwerte wie die Klasse „schutz“ zu behandeln (Rückfrage, Sperre bei gesetztem Schalter); in einem Schritt ändern.",
+   "nachweis_roh": [
+    "rechnungen/ZP8_kern.txt, Abschnitt [TH298], unveränderter Kern, Zustand ENABLED, Schalter = 1, i_stop = 30 A: WRITE auf 50 A liefert Status 6 und lässt 30 A stehen; RESTORE_START liefert Status 0, danach i_stop 50 A, i_warn 45 A und Schalter 0; REVERT_ALL liefert Status 0 und ändert ebenfalls drei Werte. Die Antriebe bleiben dabei freigegeben. Service-Seite: static/app.js Zeilen 318 bis 320.",
+    "entschieden: Der Schalter selbst lässt sich bei laufenden Antrieben mit einem einzigen Schreibbefehl aufheben – pmu-parameters.yaml, 0x040C: Klasse „betrieb“. Eigener Lauf mit dem unveränderten Kern: WRITE 0x040C = 0 bei freigegebenen Antrieben wird angenommen (EF_F1_ablaeufe.txt, Abschnitt 3).",
+    "entschieden: Der Verlust des Abgleichs wirkt sofort auf die Fahrt – params.c Z. 186 bis 190: RESTORE_START setzt alle beschreibbaren Werte zurück, auch 0x0601 bis 0x0609. Eigener Lauf: Motion-Verstärkung 980000 auf 1000000, i_stop 30 auf 50 A, Schalter 1 auf 0, Antriebe bleiben frei.",
+    "entschieden: Status 6 für die Operationen 8 und 9; zusätzlich WRITE 0x040C = 0 ablehnen – Mit geänderter Kopie liefern beide Sammelbefehle Status 6, 0 geänderte Werte, i_stop bleibt 30 A, der Schalter 1 und der Abgleich erhalten (EF_F1_ablaeufe_abhilfe.txt)."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-84",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 (Ändern von Grenzwerten, Rückfallweg)",
+    "contracts/hardware/pmu-can-interface.md, Parameter Access"
+   ],
+   "dateien_roh": [
+    "rechnungen/S05_firmware.txt",
+    "rechnungen/ZP8_kern.txt"
+   ]
+  },
+  {
+   "thema": "TH299",
+   "mitglieder": [
+    "U06-02"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "firmware/pmu-esp32/main/storage.c, newest_copy(), params_load(); firmware/pmu-esp32/components/pmu_core/src/params.c, load_blob(), pmu_params_save(); firmware/pmu-esp32/components/pmu_core/src/app.c, self_test_ok()"
+   },
+   "titel": "Parameterspeicher: Ein Bitfehler holt ohne Meldung den vorletzten Satz zurück, berichtigte Startwerte kommen auf eingerichteten Geräten nie an, und eine verletzte neue Regel verwirft alle Werte samt Abgleich",
+   "beschreibung": "Die zwei Kopien des Einstellungssatzes tragen eine Prüfsumme nur über die Daten, nicht über Folgenummer und Länge (storage.c Z. 38 bis 56). Gespeichert werden immer alle Werte, auch unveränderte Startwerte. Passt ein Satz nicht zu einer neuen Regel, verwirft die Firmware ihn ganz (params.c Z. 84 und 98 bis 102). Wirkung: (1) Ist die neueste Kopie beschädigt oder die Folgenummer der älteren verfälscht, gilt ohne Meldung der ältere Satz, und die Freigabe bleibt möglich. (2) Bringt eine neue Firmware berichtigte Startwerte mit, bleiben auf jedem eingerichteten Gerät die alten aktiv. Das betrifft jede Abhilfe, die einen Startwert ändert. (3) Verletzt der gespeicherte Satz eine neue Regel, stehen alle Werte und der Abgleich auf Startwerten. Die Firmware lehnt die Bestätigung des Updates ab und kehrt nach 120 s zur alten zurück. Wer dazwischen speichert, macht die Startwerte auch für die alte dauerhaft. (4) Mehr als acht zusätzliche Parameter passen nicht in den Ladepuffer der heutigen Firmware (482 Byte); nach einer Rücknahme sind die Einstellungen dann verloren. Bei ungültigem Satz bleiben die Antriebe gesperrt, und die Hardware-Grenzen wirken immer. Ein Stromausfall beim Speichern ist unkritisch. Abhilfe, vor dem ersten Update eines eingerichteten Geräts: (1) Prüfsumme über Folgenummer, Länge und Daten bilden. Eine Kopie mit Kopf, aber falscher Prüfsumme als Ereignis der Stufe „fehler“ melden und die Freigabe bis zur Quittung sperren; die Revision aus der höchsten Folgenummer weiterzählen. Kopien im bisherigen Format weiter annehmen. (2) Je Parameter merken, ob er bewusst geändert wurde; unveränderte Werte beim Update auf den neuen Startwert setzen. (3) Bei verletzter Regel nur die beteiligten Parameter ersetzen und ihre Kennungen melden. Liegt ein Abgleichwert außerhalb neuer Grenzen, die Freigabe sperren und einen neuen Abgleich verlangen. (4) Den Ladepuffer auf 4 KiB vergrößern und statisch anlegen, weil app_main nur 3584 Byte Stapel hat; unbekannte Kennungen überlesen. (5) Linux-Dienst: vor dem Update den Satz sichern und danach vergleichen. Nach misslungener Bestätigung sagen, dass bis zur Rückkehr der alten Firmware nicht gespeichert werden darf. Vor SAVE_ALL die Änderungen auflisten. Bis dahin jeden geänderten Startwert am Gerät von Hand nachziehen. Eintritt: Bedienung (Update) oder Einzelfehler (Bitfehler). Schwere N, sicher. Art: neu.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "(1) Reihenfolge: Werden die neuen Grenzen ([TH072], [TH297]) vor der ersten Einrichtung umgesetzt, ist dieses Thema dafür nicht nötig, sonst kommt es zuerst. (2) NEU, Übergang der Formate: Die neue Prüfsumme deckt mehr Bytes ab als die alte. Ohne eigene Kennung im Kopf hält die neue Firmware beide vorhandenen Kopien für beschädigt und verliert genau die Werte, die sie schützen soll. Umgekehrt muss die alte Firmware nach einer Rücknahme noch einen lesbaren Satz finden. Deshalb eine neue Kennung für das neue Format, alte Kopien weiter lesen und die Kennzeichen „bewusst geändert“ so ablegen, dass die alte Firmware sie überliest. Aus storage.c Z. 40 bis 46 und params.c Z. 56 bis 83 abgeleitet, nicht erprobt. (3) Aus (zu W23-01) kommt hinzu: Der Startaufgabe app_main bleiben im längsten Fehlerweg rechnerisch nur 16 von 3584 Byte Stapel (rechnungen/T03_stapel.txt), ein Unterbrechungsrahmen braucht rund 200 Byte. Im Emulator blieben 2016 Byte frei, der Weg ist also selten. Den Stapel in sdkconfig.defaults trotzdem vergrößern.",
+   "nachweis_roh": [
+    "rechnungen/ZU5_speicher.txt: Fassungen der Tabelle mit unverändertem C-Code gebaut, Flash als NOR nachgebildet. Stromausfall an 4547 Stellen des Speicherns: immer der vorherige oder der neue Satz. Jedes Bit der neuesten Kopie einzeln gekippt: in 3569 von 3600 Fällen gilt ohne jede Meldung der vorletzte Satz (48 statt 47 A), Freigabe möglich; das nächste Speichern vergibt wieder Revision 2. Beide Kopien defekt: Grund 1 „fehlt“. Neuer Startwert 10 700 µV/A: am Gerät bleibt 10 465, kein Ereignis. Neue Regel: Zustand 3, 50 statt 46 A, Abgleich 1,000 und 1650 mV, UPDATE_CONFIRM abgelehnt (0x41), Rücknahme nach 120,0 s; ohne Speichern findet die alte Firmware ihren Satz unversehrt wieder. Engere Grenze: ein Wert ersetzt, Ereignis nur mit der Anzahl. Acht zusätzliche Parameter (482 Byte) sind lesbar, neun (488 Byte) nach zweimaligem Speichern nicht. Fremde Probewerte: 56 A und 10 s gelten nach dem Neustart (ZU5_kleinproben.txt). Code: storage.c Z. 40 bis 79, params.c Z. 51 bis 106 und 141 bis 165, app.c Z. 88 bis 92.",
+    "entschieden: Auch ein gekipptes Bit in der Folgenummer der älteren Kopie macht diese zur neuesten; 31 von 32 Bits – storage.c Z. 38 bis 47: Der Kopf aus magic, seq, len und crc; die Prüfsumme deckt nur die Nutzdaten (pmu_crc32(buf, h->len)). newest_copy() (Z. 49 bis 57) wählt die größere Folgenummer.",
+    "entschieden: „Die Ursache steht allein im Protokoll“ stimmt nicht; die Übersicht zeigt „gesperrt: Einstellungssatz ungültig“ – Sperrbit 11 aus app.c Z. 463, Text in protocol.py Z. 34 bis 37.",
+    "entschieden: Wer nach misslungener Bestätigung speichert, macht die Startwerte auch für die alte Firmware dauerhaft – params.c Z. 100 bis 104: Bei ungültigem Satz sind Startwerte aktiv; SAVE_ALL schreibt sie über die ältere Kopie. ZU5_speicher.txt, Abschnitt 3c.",
+    "entschieden: Der 4-KiB-Puffer muss statisch sein – pmu_app_init() läuft in app_main; ESP-IDF v5.5.7 gibt dieser Aufgabe 3584 Byte Stapel (Vorgabe CONFIG_ESP_MAIN_TASK_STACK_SIZE, sdkconfig.defaults ändert sie nicht).",
+    "entschieden: Kalibrierwerte außerhalb neuer Grenzen lassen sich nicht behalten – params.c ersetzt sie heute durch den Startwert, zählt nur migrated_count und gibt die Antriebe frei; besser Freigabe sperren und neuen Abgleich verlangen."
+   ],
+   "quellen_roh": [
+    "FIRMWARE_ANFORDERUNGEN.md, FW-02, FW-04, FW-83, FW-84",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt Parameter Access (letzter Punkt)",
+    "contracts/hardware/pmu-events.yaml, 0x0703",
+    "contracts/hardware/pmu-update.md, Schritt 6",
+    "rechnungen/U06_speicher.txt, U06_ablaeufe.txt"
+   ],
+   "dateien_roh": [
+    "rechnungen/U06_speicher.txt",
+    "rechnungen/U06_ablaeufe.txt",
+    "rechnungen/U06_speicher.txt",
+    "rechnungen/ZU5_speicher.txt"
+   ]
+  },
+  {
+   "thema": "TH300",
+   "mitglieder": [
+    "N45-01"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "tools/contracts/check_pmu_parameters.py, table_crc32(); firmware/pmu-esp32/tools/gen_params.py, Zeile 50; src/homemy_pmu_service/homemy_pmu_service/protocol.py, Zeile 68, und bridge.py, Zeile 265"
+   },
+   "titel": "Prüfsumme der Parametertabelle erfasst die Regeln nicht: PMU und Linux-Dienst gelten als passend, obwohl die PMU andere Regeln prüft",
+   "beschreibung": "Über den Parameter 0x0002 erkennt Linux, ob die PMU dieselbe Parametertabelle benutzt. In diese Prüfsumme gehen nur neun Felder je Parameter ein (table_crc32() in check_pmu_parameters.py), nicht die 13 Regeln zwischen den Parametern. Die Ereignistabelle pmu-events.yaml fehlt ganz.",
+   "auswirkung": "Zwei Stände, die sich nur in einer Regel unterscheiden, melden beide 0xFD16FCF7. Nach einer Rücknahme prüft die PMU eine neue Regel nicht mehr, ohne dass Dienst oder Seite es zeigen. Auch die Firmware-Version hilft oft nicht, weil ohne Angabe jeder Bau 0.1.0 heißt [TH310]. Mindest- und Höchstwerte sowie die Hardware wirken weiter.",
+   "empfehlung": "In table_crc32() die Regeln und die Ereignistabelle (Code, Stufe, Löschart) in die kanonische Form aufnehmen und den Text „Canonical form“ anpassen. Generator und Dienst benutzen dieselbe Funktion und folgen automatisch. An einer Kopie änderte jede ergänzte oder entfernte Regel die Zahl, und der Kern baute unverändert. Zusammen mit den ersten neuen Regeln umsetzen ([TH072], [TH296], [TH297] und [TH293] und Firmware und Dienst aus demselben Stand einspielen. Gespeicherte Sätze bleiben gültig, solange sie keine neue Regel verletzen [TH299].",
+   "schluss": "Eintritt: Bedienung (Rücknahme oder gemischte Stände). Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "Mehrere Abhilfen ändern pmu-events.yaml: neue Ereignisse, unter anderem aus [TH063], [TH166], [TH295], [TH304] und [TH305], eine andere Löschart in ([TH137], [TH143]) und das Ereignis 0x0902 in ([TH112]). Erprobt ist die Prüfsumme nur mit den Regeln; die Ereignistabelle ist genauso aufzunehmen.",
+   "nachweis_roh": [
+    "rechnungen/ZV5_pruefsumme.txt: Eine Regel ergänzt, eine entfernt oder alle 13 entfernt lässt 0xFD16FCF7 unverändert; geänderter Startwert, Mindestwert oder Klasse ändert die Zahl. Zwei eigene Bauten des unveränderten C-Kerns mit 13 und 14 Regeln melden beide 0xFD16FCF7; uv_dock_mv = 31 600 nimmt der eine an (Status 0), der andere lehnt ab (Status 5). Den im ersten Bau gespeicherten Satz verwirft der zweite mit Grund 3 „Tabelle passt nicht“ trotz gleicher Prüfsumme (params.c Z. 84).",
+    "entschieden: Auch die Firmware-Version unterscheidet die Stände oft nicht – CMakeLists.txt: Ohne besondere Angabe trägt jeder Bau 0.1.0 ([TH310]).",
+    "entschieden: Die Ereignistabelle geht in gar keine Prüfsumme ein – table_crc32() in check_pmu_parameters.py liest nur die Liste „parameter“ (Kennung, Name, Einheit, Klasse, Zugriff, Typ, Min, Max, Start).",
+    "entschieden: Eine geänderte Zeile genügt – Eigene Kopie: Regeln in die kanonische Form aufgenommen; Prüfskript und Generator nennen dieselbe neue Zahl (0xE985D8F3 statt 0xFD16FCF7), nach dem Entfernen einer Regel eine andere (0xB42B48DD), und der Kern baut unverändert."
+   ],
+   "quellen_roh": [
+    "Nachreichung, tools/contracts/check_pmu_parameters.py (Kopftext und table_crc32())",
+    "Prüfpaket, firmware/pmu-esp32/tools/gen_params.py",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt Parameter Access",
+    "PRUEFSTAND_ANLEITUNG.md, Abschnitt 7",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-02 und FW-84"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZU5_tabellenpruefsumme.txt",
+    "rechnungen/ZU5_speicher.txt",
+    "rechnungen/ZV5_pruefsumme.txt"
+   ]
+  },
+  {
+   "thema": "TH301",
+   "mitglieder": [
+    "S06-02"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U2.1",
+     "U2.12",
+     "C406",
+     "C9",
+     "C29",
+     "R34"
+    ],
+    "netze": [
+     "MOTION_UVLO",
+     "MOTION_BST",
+     "MOTION_GATE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     169.0,
+     99.0
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0409 motion_start_delay_ms und 0x040A ramp_timeout_ms; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 462; motion.c, Zeilen 127 bis 130"
+   },
+   "titel": "Motion-Gate ist erst 0,4 bis 1,8 s nach dem Systembus bereit, die Firmware erlaubt die Freigabe schon nach 0,5 s: Am Prüfstand erscheint der falsche Fehler „Motion-Bus läuft nicht hoch“",
+   "beschreibung": "U2 kann das Motion-Gate erst treiben, wenn seine Freigabespannung (C406, 47 µF) und der Bootstrap-Kondensator (C9, C29) aufgebaut sind. Das dauert 0,43/0,90/1,61 s bei 36 V und 0,55/0,98/1,81 s bei 30 V, mit allen Zuschlägen bis 2,13 s. Der Parameter motion_start_delay_ms (Startwert 500 ms) nennt als Hardwaregrund nur U5 und zählt ab dem Start der Firmware, nicht ab dem Einschalten des Systembusses (app.c Z. 462).",
+   "auswirkung": "Am Prüfstand läuft der ESP32 über J11 schon, bevor der Systembus da ist. Wird dort oder in einem automatischen Test zu früh freigegeben, kommt nach 500 ms der quittungspflichtige Fehler RAMP_TIMEOUT. Er sieht aus wie ein Kurzschluss oder ein defekter Schalter und führt zu unnötiger Fehlersuche. Eine Gefahr entsteht nicht, und auf dem fertigen Roboter tritt der Fall nicht auf, weil Linux erst viel später bereit ist. Die kleinste erlaubte Rampenfrist von 100 ms reicht auch für eine gesunde erste Rampe nicht immer (64/69/91 ms, mit Zuschlägen bis 171 ms).",
+   "empfehlung": "In pmu-parameters.yaml motion_start_delay_ms (0x0409) mindestens 2000, Startwert 3000, Hardwaregrund „U2: Freigabespannung und Bootstrap bereit bis 1,81 s nach dem Systembus (30 V)“; ramp_timeout_ms (0x040A) mindestens 250. In app.c ab dem späteren von erstem Regelschritt und gültigem Systembus (über 25 V) zählen, gemeinsam mit [TH278]. In die Prüfstand-Anleitung 3 s Wartezeit nach dem Einschalten des Systembusses aufnehmen. Mit dem neuen Startwert sind 28 Prüfungen in test_app.c anzupassen, sie rechnen noch mit 500 ms.",
+   "schluss": "Eintritt: Bedienung am Prüfstand. Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) Messung: Bootstrap-Spannung (BST gegen SRC) und Spannung an C406 beim Einschalten. Der Eintrag schlägt dafür C9 vor; das gilt nicht. Dort kann ein Abrutscher den Motion-Bus am Schalter vorbei speisen ([TH268]. Nur an C29.1 gegen TP9 messen, über spannungsfrei angelötete Drähte ([TH265], [TH268]). (2) Zustimmung des Projektinhabers zum neuen Startwert und zu den Grenzen. (3) Der Mindestwert 2000 ms deckt unter rund 29 V nicht jeden Toleranzfall; dort sperrt die Firmware ohnehin wegen Unterspannung. (4) Ältere Zeiten im Eintrag (0,47/0,96/1,52 s bei 36 V, 0,58/1,08/1,73 s bei 30 V) nicht übernehmen; es gelten die Werte oben (rechnungen/W07_schwellen.csv, Zeilen B26 bis B28).",
+   "nachweis_roh": [
+    "rechnungen/ZP2_bereitschaft.txt (R35/R36, C406 25/43/54 µF wirksam, C9+C29 7,3/9,0/9,9 µF, SLUSEE5E S. 8 und 18): Gate möglich nach 0,46/0,91/1,40 s bei 42 V, 0,47/0,96/1,52 s bei 36 V, 0,58/1,08/1,73 s bei 30 V, 0,69/1,33/1,94 s bei 29 V, ungünstig 2,6 s bei 28,5 V. rechnungen/ZP2_rampe.txt: Hochlauf bis Akku minus 3 V 48 ms, mit 7,6 V am Bootstrapkondensator 94 ms, ungünstig 160 ms. app.c Z. 462 zählt ab start_ms; pmu-parameters.yaml 0x0409 (500 bis 5000 ms) und 0x040A (100 bis 2000 ms); pmu-events.yaml 0x0409 „quittung“; SLUSEE5E S. 39: CEN 1 bis 1000 nF.",
+    "entschieden: Zeiten 0,47/0,96/1,52 s bei 36 V und 0,58/1,08/1,73 s bei 30 V; Hochlauf ungünstig 160 ms – W07_schwellen.csv: Bereit nach 0,43/0,90/1,61 s bei 36 V (B26, mit Zuschlägen 0,35 bis 1,90 s) und 0,55/0,98/1,81 s bei 30 V (B27, 0,44 bis 2,13 s). Rampe bis 36 V mit gerade freigegebenem Bootstrap 64/69/91 ms, mit Zuschlägen 44 bis 171 ms (B28).",
+    "entschieden: 3000 ms Startwert und 250 ms Rampenfrist genügen; 2000 ms Mindestwert reicht unter 29 V nicht immer – 3000 ms liegen über 2,13 s, 250 ms über 171 ms. Unter 30 V sperrt die Firmware ohnehin wegen Unterspannung.",
+    "entschieden: Zählung ab gültigem Systembus – app.c Z. 462 zählt ab start_ms, also ab dem Start der Firmware; am Prüfstand läuft der ESP32 schon über J11. Zählbeginn muss der spätere von zwei Zeitpunkten sein: erster Regelschritt (die Startsuche im Flash dauert 0,6 bis 4 s, [TH278]) und Systembus über 25 V."
+   ],
+   "quellen_roh": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8 (V(UVLOR), I(BST), V(BST_UVLOR)), S. 18 (Gl. 1), S. 20 (Gl. 4), S. 39 (Tab. 9-3)",
+    "Texas Instruments, TPS4811-Q1 Design Calculator Rev. B (Tstartup)",
+    "contracts/hardware/pmu-parameters.yaml; contracts/hardware/pmu-events.yaml, 0x0409",
+    "KEMET C1206C475K3RACTU, TDK C2012X5R0J476M125AC (Kapazität über Gleichspannung)"
+   ],
+   "dateien_roh": [
+    "rechnungen/S06_bereitschaft_u2.txt",
+    "rechnungen/ZP2_bereitschaft.txt",
+    "rechnungen/ZP2_rampe.txt"
+   ]
+  },
+  {
+   "thema": "TH302",
+   "mitglieder": [
+    "B20-08"
+   ],
+   "schwere": "N",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "wahrscheinlich",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10",
+     "U51"
+    ],
+    "netze": [
+     "ESP_WDI"
+    ],
+    "datei": "firmware/pmu-esp32/main/storage.c Z. 106-113; firmware/pmu-esp32/main/main.c Z. 59-102; contracts/hardware/pmu-recorder.md, „Fault Recordings“"
+   },
+   "titel": "Löschen im Flash hält die Regelung an: Beim Speichern einer Aufzeichnung vergehen bis zu 150 ms statt 10 ms zwischen zwei Regelschritten, im ungünstigen Fall löst der Hardware-Watchdog aus",
+   "beschreibung": "Während der Flash einen Sektor löscht, stehen beide Prozessorkerne still, laut Moduldatenblatt typisch 70 ms, höchstens 500 ms; das README (Z. 61) rechnet mit 45 ms. Eine Aufzeichnung löscht 16 Sektoren und gibt dazwischen nur einen Tick frei (storage.c Z. 106 bis 112); ein Regelschritt braucht rund 1,9 ms. Auch die Regelaufgabe selbst löscht alle 21 Minuten einen Sektor des Verlaufs, und Ereignisse werden geschrieben, bevor die Ausgänge gesetzt sind.",
+   "auswirkung": "Zwischen zwei Regelschritten vergehen typisch bis 150 ms. So lange wirken Strom-, Einbruch- und Temperaturstopp der Software verspätet (FW-42 nennt als Zielwert höchstens 50 ms). Ab rund 350 ms Löschzeit kann der Hardware-Watchdog auslösen, bei 500 ms immer, und die Arme fallen. Meist sind die Antriebe beim Speichern schon gesperrt, weil die Aufzeichnung 5 s nach einem Stopp geschrieben wird; bei schneller neuer Freigabe laufen sie. Der Hardware-Schutz wirkt immer.",
+   "empfehlung": "Firmware. (1) Nach jedem gelöschten Sektor 25 ms Pause statt eines Ticks. Die größte Lücke sinkt auf rund 80 ms (510 ms bei 500 ms Löschzeit), und der Watchdog spricht nie an. Das gilt auch mit 100 kHz I²C, wo ein Regelschritt rund 3 ms dauert. (2) Nach einem Stopp eine neue Freigabe erst annehmen, wenn die Aufzeichnung geschrieben ist (typisch 7 s, höchstens 15 s nach dem Stopp); SAVE_ALL nur bei gesperrten Antrieben annehmen; beides im Vertrag festhalten. (3) Im Regelschritt zuerst die Ausgänge setzen, dann protokollieren. (4) Den nächsten Sektor von Protokoll und Verlauf vorab löschen, solange die Antriebe gesperrt sind. (5) Im README 45 ms durch 70 ms typisch und 500 ms höchstens ersetzen. (6) Vor oder zusammen mit der Umstellung auf 100 kHz I²C umsetzen ([TH184]. Ohne die Pause wächst die Lücke dort auf rund 220 ms, und der Watchdog spricht schon ab rund 300 ms Löschzeit an.",
+   "schluss": "Eintritt: Normalbetrieb. Schwere N, wahrscheinlich. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) Löschzeit des bestückten Moduls und Takt an ESP_WDI während einer Aufzeichnung messen. (2) Die Wechselwirkung mit 100 kHz I²C ist gerechnet und mit der Pause gelöst (rechnungen/TF_F1_flash_pause.txt); offen ist nur die Reihenfolge mit. (3) NEU, Wechselwirkung mit und L3: Die Überwachung der Rampe alle 0,2 ms ([TH047] und die Überspannungsprüfung jede Millisekunde ([TH067] stehen während eines Flash-Vorgangs ebenfalls still, auch in einer eigenen Aufgabe, weil beide Kerne halten. Während der Rampe darf deshalb nichts gelöscht oder geschrieben werden. Gerade nach einem Kurzschluss fiele sonst die nächste Freigabe in das Speichern der Aufzeichnung; Punkt (2) der Abhilfe ist damit Voraussetzung für [TH047]. (4) Die Bedingungen für eine neue Freigabe nach einem Stopp stehen in mehreren Feldern. Hier: Aufzeichnung geschrieben (7 bis 15 s).: Latch gelöscht und 250 ms Pause ([TH112] und [TH323], 1,6 bis 2,1 s).: Motion-Bus unter 12 V oder seit 3 s stetig fallend [TH290].: Motion-Bus unter 12 V oder „Antriebe aus“ von Linux gemeldet [TH049], dazu mindestens 5 s zwischen zwei Freigaben [TH098]. Vorschlag: eine gemeinsame Liste im CAN-Vertrag; die längste Zeit gilt. NEU, Widerspruch zwischen L2 und F2: [TH049] nennt für das Warten ohne Gelenke bis zu 34 s. Nach der Gegenprüfung zu [TH290] fällt der Bus dann aber mit 7 bis 15 V je Sekunde und ist nach rund 2 bis 4 s unter 12 V; die 34 s gehören zu einer Annahme mit angeschlossenen Antrieben ohne Ruhestrom. (5) NEU: Löst ein Sofort-Stopp durch Linux nach [TH304] künftig eine Aufzeichnung aus, gilt die Wartezeit von 7 bis 15 s auch nach jedem MOTION_STOP_NOW. (6) „Speichern nur bei gesperrten Antrieben“ schränkt die Entscheidung vom 2026-12-18 ein (Ändern im Betrieb bleibt möglich); dem Projektinhaber mitteilen.",
+   "nachweis_roh": [
+    "ESP-IDF 5.5.7, components/spi_flash/esp_flash_api.c (yield vor jedem Sektor) und spi_flash_os_func_app.c, on_spi_check_yield(); im eigenen Bau sind YIELD_DURING_ERASE, 20 ms und 1 Tick wirksam und die Funktionen enthalten. rechnungen/B20X_flash.txt: Ohne dieses Abgeben erhalte ich die 4 Schritte des ersten Prüfers, mit ihm 11,6. Versuch X8: Not-Halt 0,2 s offen, 0,8 s später neue Freigabe ohne Quittung; 5 s nach dem Auslösen steht die Aufzeichnung bei freigegebenen Antrieben zum Schreiben an.",
+    "entschieden: Der Flash-Treiber gibt selbst Rechenzeit ab: rund 12 statt 4 Regelschritte, längste Lücke 94 bis 97 ms statt 0,22 bis 0,36 s; U51 erst bei rund 400 ms je Sektor – Eigene Ablaufrechnung nach ESP-IDF v5.5.7 (esp_flash_api.c, spi_flash_os_func_app.c; EF_F1_flash.txt): bei 45 ms je Sektor 15,5 Schritte in 0,91 s, Lücke 94 bis 100 ms. U51 spricht ab rund 350 ms in etwa jedem vierten Fall an, bei 500 ms immer.",
+    "entschieden: Die Regelaufgabe löscht selbst alle 21 min einen Sektor des Verlaufs – 128 Einträge zu 10 s = 21,3 min; Stillstand 70 ms, höchstens 500 ms, auch bei laufenden Antrieben.",
+    "entschieden: Löschen dauert typisch 70 ms, höchstens 500 ms; Lücke wächst auf rund 150 ms – Moduldatenblatt ESP32-S3-WROOM-1, Tabelle 6-8, selbst nachgelesen: Sektor 4 KB löschen typisch 70 ms, höchstens 500 ms; Seite schreiben 0,8/5 ms. Eigene Rechnung: Lücke 143 bis 149 ms, eine Aufzeichnung dauert 1,30 s (EF_F1_flash.txt).",
+    "entschieden: Pause von 20 bis 30 ms zwischen den Sektoren – Mit 25 ms Pause: größte Lücke 80 ms, WDI-Pause 92 ms, Dauer 1,7 s; bei 500 ms je Sektor 510 und 520 ms, U51 spricht nie an (EF_F1_flash.txt)."
+   ],
+   "quellen_roh": [
+    "Espressif, ESP-IDF v5.5.7, docs/en/api-reference/peripherals/spi_flash/spi_flash_concurrency.rst, „Cache Disabled“",
+    "Espressif, ESP-IDF v5.5.7, components/spi_flash/spi_flash_chip_generic.c Z. 65-68",
+    "TI, TPS3431, SNVSB66A, S. 6"
+   ],
+   "dateien_roh": [
+    "rechnungen/B20_flash_takt.txt",
+    "rechnungen/B20X_flash.txt"
+   ]
+  },
+  {
+   "thema": "TH303",
+   "mitglieder": [
+    "T03-04"
+   ],
+   "schwere": "N",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10.9",
+     "U10.19",
+     "U51"
+    ],
+    "netze": [
+     "CAN_RX",
+     "ESP_MOTION_REQUEST",
+     "ESP_WDI"
+    ],
+    "datei": "firmware/pmu-esp32/main/main.c, Zeile 68"
+   },
+   "titel": "Zu viele Speicher- oder Parameterbefehle über CAN halten die Regelung ganz an: Kein Software-Stopp wirkt mehr, bis der Hardware-Watchdog sperrt",
+   "beschreibung": "Die Regelaufgabe leert in jedem Durchlauf die ganze Empfangsschlange, bevor sie misst und regelt (main.c Z. 68), ohne Obergrenze. SAVE_ALL und jeder geänderte Parameter schreiben dabei sofort in den Flash. Wirkung: Treffen rund 14 Speicherbefehle je Sekunde ein (bei langsamem Flash zwei) oder einige tausend geänderte Parameter, kommt die Regelung nicht mehr an die Reihe. Kein Messwert wird gelesen, und kein Software-Stopp wirkt, auch MOTION_STOP_NOW nicht, bis der Hardware-Watchdog nach 1,36 bis 1,84 s sperrt und die Arme fallen. Bei einer Flut von Parameterbefehlen kann MOTION_STOP_NOW auch in der vollen Schlange verloren gehen. Bei ununterbrochenen Befehlen sind die zwei Parametersektoren nach rund 4 h verbraucht. Der vorhandene Dienst sendet nie so schnell; nötig ist ein fehlerhaftes Programm oder ein anderer Teilnehmer am Bus. Not-Halt und Hardware-Schutz wirken weiter. Abhilfe, in main.c und param_service.c: Je Durchlauf höchstens 8 Rahmen annehmen und die Schleife verlassen, sobald ein Regelschritt fällig ist. Höchstens ein SAVE_ALL je Sekunde annehmen, sonst mit „beschäftigt“ antworten; das ist der entscheidende Teil. Protokolleinträge über Parameteränderungen auf wenige je Sekunde begrenzen und zusammenfassen. Lebenszeichen und Befehle vor Parameterzugriffen auswerten. SAVE_ALL bei freigegebenen Antrieben ablehnen [TH302]. Das Schreiben nur in eine andere Aufgabe zu verlagern hilft nicht, weil jeder Flash-Vorgang beide Kerne anhält. Im Vertrag für SAVE_ALL eine Antwortzeit von 1 s nennen statt 20 ms. Hosttest: 25 SAVE_ALL und 5000 Schreiber je Sekunde; alle Regelschritte laufen, und MOTION_STOP_NOW wirkt binnen 20 ms. Eintritt: Einzelfehler. Schwere N, sicher. Art: neu.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "Grenze: Der Eintrag nennt 25, die Gegenprüfung 21 SAVE_ALL je Sekunde, beide mit 45 ms je Sektor. Mit 70 ms (Moduldatenblatt) sind es rund 14, mit 500 ms rund 2 (rechnungen/EF_F1_flash.txt). Bei Parameter-Schreibern liegt die Schwelle je nach Schreibzeit bei 2000 (0,5 ms je Eintrag) oder rund 5000 je Sekunde (0,16 ms); gemessen ist die Schreibzeit nicht. Passende Rahmen können auch von Gelenken kommen, die auf MIT oder CANopen mit 11 bit umgestellt sind; im ausgelieferten Protokoll nicht ([TH178].",
+   "nachweis_roh": [
+    "rechnungen/ZT4_flut.c und .txt: unveränderte main.c, storage.c und Kern, Antriebe freigegeben, je 20 s. SAVE_ALL bei 45 ms je Sektor: 17/s größter Schrittabstand 234 ms, 20/s 8 s, ab 22/s noch 4 bis 5 Schritte in 20 s, U51 nimmt die Freigabe nach 1,64 s, MOTION_STOP_NOW erreicht ESP_MOTION_REQUEST nicht. Bei 400 ms je Sektor genügen 3/s. Schreiber mit 0,16 ms je Eintrag: 2000/s noch 1953 von 2000 Schritten, größter Abstand 0,55 s; 5000/s 399 Schritte. Mit 0,5 ms je Eintrag: 2000/s kein Schritt mehr. Gegenprobe 7000 Lebenszeichen/s: 10,2 ms.",
+    "entschieden: (1) Grenze für SAVE_ALL bei rund 21 je Sekunde – Bei 45 ms je Sektor richtig. Mit 70 ms (Moduldatenblatt) dauert ein SAVE_ALL 72,4 ms, die Grenze liegt bei rund 14 je Sekunde, bei 500 ms Löschzeit bei rund 2 (EF_F1_flash.txt).",
+    "entschieden: (2), (3) „2000 Schreiber je Sekunde“ gilt nur bei 0,5 ms je Eintrag; Buslast 67 bis 81 %, nicht 25 % – Mit 0,16 ms je Eintrag liegt die Schwelle bei rund 5000 je Sekunde; Antwort und Ereignis belegen den Bus mit (ZT4_flut.txt).",
+    "entschieden: (4) Die Parametersektoren sind frühestens nach 2,6 h verbraucht – Mit 70 ms je Löschvorgang und 100000 Zyklen je Sektor nach 4,0 h ununterbrochener Befehle (EF_F1_flash.txt).",
+    "entschieden: Entscheidend ist die Begrenzung auf ein SAVE_ALL je Sekunde; Verlagern in die Flash-Aufgabe hilft allein nicht – ESP-IDF, cache_utils.c: Jeder Flash-Vorgang hält beide Kerne an, gleich welche Aufgabe ihn auslöst.",
+    "entschieden: Löschen dauert typisch 70 ms, höchstens 500 ms – Moduldatenblatt ESP32-S3-WROOM-1, Tabelle 6-8, selbst nachgelesen: Sektor 4 KB löschen typisch 70 ms, höchstens 500 ms; Seite schreiben 0,8/5 ms. Der Eintrag wird dadurch stärker: Schon rund 14 statt 21 Befehle je Sekunde genügen."
+   ],
+   "quellen_roh": [
+    "firmware/pmu-esp32/main/main.c, storage.c",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, param_service.c, params.c",
+    "contracts/hardware/pmu-can-interface.md, Parameter Access",
+    "Texas Instruments, TPS3431, SNVSB66A, S. 6",
+    "rechnungen/T03_sim (Zeitmodell)"
+   ],
+   "dateien_roh": [
+    "rechnungen/T03_zeitmodell.txt",
+    "rechnungen/ZT4_flut.c"
+   ]
+  },
+  {
+   "thema": "TH304",
+   "mitglieder": [
+    "S01-04",
+    "W11-01"
+   ],
+   "schwere": "N",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 110; motion.c, Zeile 166; monitor.c, OV_WARN"
+   },
+   "titel": "Protokoll nennt die Ursache eines Stopps nicht: Sofort-Stopps durch Linux fehlen ganz, geplante Stopps und der Ausfall des Lebenszeichens tragen einen Wert ohne Aussage",
+   "beschreibung": "FW-72 verlangt, die Ursache jedes Stopps dauerhaft zu speichern, und pmu-events.yaml sagt zu diesen Ereignissen einen Wert zu. Die Firmware schreibt an mehreren Stellen keinen Eintrag oder einen festen Wert.",
+   "auswirkung": "Sofort-Stopps durch Linux (MOTION_STOP_NOW oder der Zustand FAULT, SELF_TEST oder BOOTING) hinterlassen weder Eintrag noch Aufzeichnung; das ist der vorgesehene Weg, wenn die Robotersoftware ausfällt. Geplante Stopps durch Linux, Laden, Temperatur oder Herunterfahren stehen alle gleich als MOTION_STOPPED_PLANNED da. Zugesagt ist als Wert der Ereigniscode der Ursache; gemeldet wird 0 oder, nach Ablauf der Höchstzeit, 1 (motion.c Z. 166). HEARTBEAT_LOST meldet immer 0 statt der Zeit seit dem letzten Lebenszeichen (lifecycle.c Z. 38). HW_MOTION_OVERCURRENT meldet den Motion-Strom aus demselben Takt, also nach der Abschaltung, und damit zu klein (app.c Z. 398), zum Beispiel rund 27 bis 38 statt 70 A. Der Eintrag im Flash enthält den richtigen Wert des vorigen Takts; der Linux-Dienst zeigt ihn aber nicht an (protocol.py Z. 202 bis 204). Umgekehrt senden LATCH_CLEARED und PARAM_DEFAULTS_RESTORED einen Wert, den der Vertrag mit „-“ angibt. Der Schutz arbeitet richtig; es fehlt die Auswertung nach einem Vorfall.",
+   "empfehlung": "Firmware. (1) Ein Ereignis „Sofort-Stopp durch Linux“ (Stufe „stopp“) mit dem Grund (Befehl, FAULT, SELF_TEST, BOOTING); es löst auch eine Aufzeichnung aus. (2) MOTION_STOPPED_PLANNED mit dem Ereigniscode der Ursache schreiben, sobald der Wert im Flash steht [TH305]; bis dahin je Ursache ein eigenes Ereignis. (3) Die Zeit seit dem letzten gültigen Lebenszeichen an lifecycle.c übergeben und als Wert verwenden. Ist sie entbehrlich (sie liegt immer knapp über heartbeat_stale_ms), stattdessen den Vertrag auf „-“ ändern. (4) Für 0x0402 den Motion-Strom des vorigen Takts verwenden; er zeigt einen Überstrom, einen Kurzschluss von wenigen Mikrosekunden nicht. (5) FW-75 klarstellen: Aufzeichnungen bei Sofort-Stopps und Fehlern, nicht bei jedem geplanten Stopp, sonst sind die 16 Plätze schnell belegt. (6) Im Linux-Dienst den Motion-Strom aus dem Protokoll lesen und zu jedem Wert Einheit und Bedeutung aus pmu-events.yaml zeigen; dort auch LATCH_CLEARED (1 oder 2) und PARAM_DEFAULTS_RESTORED (Anzahl) nachtragen. Hosttests für alle Stoppwege und beide Werte. Der dritte Teil von [TH304] (Überspannungswarnung ohne Rückschaltabstand) steht in [TH307], der Neustartgrund in POWER_ON in [TH078].",
+   "schluss": "Eintritt: Normalbetrieb. Schwere N, sicher. Art: neu.",
+   "einarbeiten": [],
+   "offen": "(1) [TH304] ist inzwischen gegengeprüft (gegenpruefung/ZV9.json, Urteil „teilweise“, N): Der Kern gilt, die Wirkung bei 0x0402 ist kleiner als im Eintrag, weil der Flash-Eintrag stimmt. Die Berichtigung ist hier eingearbeitet; stand/einwaende_F1.json kennt sie noch nicht. Beide Abhilfen sind zweifach erprobt (Wert 501 bis 510 ms und 70 A). (2) Die neue Aufzeichnung aus (1) der Abhilfe verlängert nach [TH302] die Wartezeit bis zur nächsten Freigabe; dort entscheiden. (3) INA_ALERT weicht ebenfalls vom zugesagten Wert ab ([TH325]. (4) führt einen Halt durch eine Person ein (Sperrbit 15, [TH096]). Das neue Ereignis soll deshalb auch nennen, ob eine Person oder die Software gestoppt hat.",
+   "nachweis_roh": [
+    "rechnungen/ZP8_stopps.txt, unveränderter Kern, freigegebene Antriebe: MOTION_STOP_NOW und die Linux-Zustände FAULT, SELF_TEST und BOOTING ergeben je 0 neue Einträge; Ausfall des Lebenszeichens, offener Not-Halt und MOTION_FLT_N low je 1. MOTION_STOP_NOW, Linux-Zustand FAULT, geplanter Stopp durch Linux, Laden und SHUTDOWN_REQUEST starten auch keine Aufzeichnung (Gegenprobe Not-Halt: ja). rechnungen/ZP8_kern.txt: geplanter Stopp durch Linux, Laden, 72 °C und Herunterfahren ergibt jedes Mal MOTION_STOPPED_PLANNED(0) mit gleichem Aufbau im Flash (1 steht nur für die abgelaufene Ablagezeit). rechnungen/ZP8_ovwarn.txt: typisch 43 OV_WARN je 3 s Bremsen bei +1,5 bis +2,4 % Anzeigefehler, höchstens 46 je Sekunde; 2048 Einträge sind frühestens nach 45 s Bremsen überschrieben. Code: app.c Zeilen 110 und 471, motion.c Zeile 166, monitor.c Zeile 57.",
+    "entschieden: (1) Auch die Sofort-Stopps durch den Linux-Zustand FAULT, SELF_TEST oder BOOTING hinterlassen weder Eintrag noch Aufzeichnung – Eigener Lauf mit dem unveränderten Kern (EF_F1_ablaeufe.txt, Abschnitt 5a): MOTION_STOP_NOW, FAULT und SELF_TEST je 0 Einträge, 0 Aufzeichnungen; geplanter Stopp, Laden und Herunterfahren MOTION_STOPPED_PLANNED(0) ohne Aufzeichnung.",
+    "entschieden: (2) Die Warnschwelle 43,5 V liegt schon bei +0,3 bis +3,4 % Anzeigefehler in der Welligkeit des Choppers – Mit W07 (ein 42,72 bis 43,27 V, aus 42,11 bis 42,69 V) sind es +0,5 bis +3,3 %. Ohne Abgleich beträgt der Fehler bis ±5,5 % ([TH160]).",
+    "entschieden: (3) Das 10-ms-Filter ist bei 10 ms Takt wirkungslos – monitor.c Z. 57 und measure.c, pmu_delay_update(): Ein einziger Messwert genügt.",
+    "entschieden: 0,3 V Rückschaltabstand reichen nicht; 0,8 V oder Rücknahme nach 1 s; eigenes Ereignis je Ursache, weil der Wert nicht im Flash steht – Welligkeit bis 0,62 V (W07, D03: Hysterese 0,58 bis 0,62 V) plus Spannungsabfall an den Kondensatoren. events.c Z. 57 bis 91: Der Wert geht nur in den CAN-Rahmen ([TH305]).",
+    "(1) Eigene Hülle um den unveränderten Kern, Empfang jede Millisekunde, Regeltakt 10 ms (rechnungen/ZV9_ereignis.txt): je 100 Phasenlagen bei heartbeat_stale_ms 200, 500 und 1000 sowie mit stehendem Zähler. Wirkliches Alter 201 bis 210, 501 bis 510 und 1001 bis 1010 ms, gemeldeter Wert immer 0. Dazu Überstrom 70 A mit Abschaltung durch U2 an 1000 Zeitpunkten eines Regeltakts. (2) Echte Seite (ZV9_e_ereignis_seite.txt): „Lebenszeichen von Linux feh",
+    "entschieden: Wert von HEARTBEAT_LOST – lifecycle.c Z. 38 übergibt fest 0; pmu-events.yaml, 0x0501, sagt die Zeit seit dem letzten Lebenszeichen zu. Eigener Lauf: Ausfall des Lebenszeichens, Sperre nach 0,43 s, HEARTBEAT_LOST(0); mit übergebener Zeit HEARTBEAT_LOST(510) (EF_F1_ablaeufe.txt und EF_F1_ablaeufe_abhilfe.txt, Abschnitt 5a).",
+    "entschieden: Wert von HW_MOTION_OVERCURRENT – app.c Z. 398 übergibt x->motion_ma aus demselben Takt, also nach dem Abschalten."
+   ],
+   "quellen_roh": [
+    "FIRMWARE_ANFORDERUNGEN.md, FW-72",
+    "contracts/hardware/pmu-events.yaml, MOTION_STOPPED_PLANNED und OV_WARN",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, motion.c, monitor.c, events.c",
+    "contracts/hardware/pmu-events.yaml, Zeilen zu 0x0501 und 0x0402",
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Z. 38, und app.c, Z. 398",
+    "rechnungen/W11_ereigniswerte.csv",
+    "rechnungen/W11_e2e.txt"
+   ],
+   "dateien_roh": [
+    "rechnungen/S01_ablaeufe.csv",
+    "rechnungen/ZP8_stopps.txt",
+    "rechnungen/ZP8_kern.txt",
+    "rechnungen/ZP8_ovwarn.txt",
+    "rechnungen/W11_ereigniswerte.csv",
+    "rechnungen/W11_e2e.txt",
+    "rechnungen/W11_ereigniswerte.csv",
+    "rechnungen/W11_e2e.txt"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,878 @@
+{
+ "feld": "L2",
+ "eintraege": [
+  {
+   "id": "B05-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "T04",
+     "worum": "Abbruchbedingung „Bus unter 3 V“ lässt Teilkurzschlüsse ab 0,2 Ω durch",
+     "gilt": "ja",
+     "nachweis": "Bei 15 A und R ab 3 V/15 A = 0,2 Ω liegt der Bus schon über 3 V; ZP2 und ZT2 kommen unabhängig auf 0,15 bis 0,25 Ω."
+    },
+    {
+     "von": "W06",
+     "worum": "Überschreitung der Grenze sicher, Zerstörung nur wahrscheinlich",
+     "gilt": "ja",
+     "nachweis": "W06_kurzschluss_ladung.txt: mit gleichen MOSFETs, 0,123 K/W und 25 °C bleiben 129 bis 149 °C, bei 0,25 V Schwellenunterschied und 65 °C Fahne 190 bis 245 °C; W06_nicht_sicher.csv."
+    },
+    {
+     "von": "W10",
+     "worum": "TI rät von der Rampe am Gate paralleler Haupt-MOSFETs ab und empfiehlt einen Vorlade-FET",
+     "gilt": "ja",
+     "nachweis": "SLUSEE5E S. 20 und 21; in die Abhilfe für Rev B übernommen."
+    }
+   ],
+   "gilt_jetzt": "Bei der Freigabe auf einen bestehenden Kurzschluss steigt das Gate wegen R34 (180 kΩ) und C400 nur mit rund 0,33 V/ms. 3 bis 9 ms lang liegt fast die ganze Akkuspannung an Q7/Q8, bis die Kurzschlussstufe bei 86 bis 115 A abschaltet. Sicher ist, dass die Datenblattgrenzen (SOA) erreicht oder überschritten werden: Ausnutzung 0,97 bis 1,15 kalt bei gleicher Aufteilung, rund 2,0 wenn ein MOSFET alles trägt, bei 125 °C 1,29 bis 1,54 und rund 2,7. Dass Q7 oder Q8 dabei durchlegiert, ist wahrscheinlich, nicht sicher.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "H",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Ab der Freigabe bis zum Ende der Rampe (Motion-Bus höchstens 3 V unter dem Systembus) den abgeglichenen Motion-Strom mindestens alle 0,2 ms in einer eigenen Aufgabe abtasten und das Gate sofort sperren, sobald er 15 A übersteigt, unabhängig von der Busspannung. Voraussetzung: Messbereich 2,5 dB und Zweipunktabgleich nach [B05X-01]. Vorher am Prototyp den Hochlaufstrom mit Antrieben und Lift-Wandler messen. Zusätzlich in Rev B oder, falls lieferbar, bei der Bestellung einen MOSFET mit größerer SOA (PSMN1R0-100ASE, rund 1,8-fach) oder einen eigenen Vorladezweig. Bis dahin den Motion-Bus vor jeder ersten Freigabe auf Kurzschluss messen und Kurzschlussversuche nur mit begrenzter Energie fahren.",
+   "offen": "Durchlegieren nur im Versuch klärbar. PSMN1R0-100ASEJ war am 22.12.2026 bei autorisierten Quellen nicht lieferbar ([S03-01])."
+  },
+  {
+   "id": "B06-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W06 (zu B05-01, gilt auch hier)",
+     "worum": "„sicher“ nur für das Überschreiten der Datenblattgrenze",
+     "gilt": "ja",
+     "nachweis": "Wie [B05-01]."
+    },
+    {
+     "von": "F02 (zu B05X-05)",
+     "worum": "R34 39 kΩ mit C400 220 nF verlängert den Fehlerfall „R34 oder PU offen“",
+     "gilt": "ja",
+     "nachweis": "F02_gate_passiv.txt und ZP2: 3,3 bis 3,9 s statt 0,8 bis 0,9 s; nur mit R17 bis R20 rund 1 MΩ zulässig."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B05-01]. Neu ist, dass C400 den Vorgang von 5,6 auf rund 10 ms verlängert und dass auch die Wiederfreigabe nach einem Kurzschluss-Abwurf betroffen ist.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "H",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Wie [B05-01]. Zusätzlich nach LATCH_CLEARED oder HW_MOTION_OVERCURRENT keine Wiederfreigabe ohne Quittung zulassen, wenn der Motion-Bus sofort auf nahe 0 V gefallen ist. R34 und C400 nicht einzeln ändern (Wechselwirkung mit [F02-01]).",
+   "offen": ""
+  },
+  {
+   "id": "S06-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP2",
+     "worum": "Die Bedingung „Bus unter 3 V“ muss entfallen",
+     "gilt": "ja",
+     "nachweis": "Fehler ab 0,15 bis 0,25 Ω würden nie erkannt; bestätigt durch ZT2."
+    },
+    {
+     "von": "T04",
+     "worum": "15 A ohne Busbedingung statt 10 A",
+     "gilt": "ja",
+     "nachweis": "ZT2_rampe_fenster.txt: brauchbar sind 12 bis 17 A bei 0,2 ms; der gesunde Hochlauf mit 5 A Last erreicht 9,2 bis 10,5 A und löste bei 10 A aus."
+    },
+    {
+     "von": "U07",
+     "worum": "Fehler des Motion-Stroms ±5,5 A statt ±4,8 A",
+     "gilt": "ja",
+     "nachweis": "U07_schwellen.csv: ±4,8 A ist nur der Anteil des Wandlers; mit Drift bis ±6,5 A."
+    },
+    {
+     "von": "W05",
+     "worum": "Schwellenunterschied paralleler MOSFETs 0,25 V, höchstens 0,42 V",
+     "gilt": "ja",
+     "nachweis": "Nexperia AN50005 (nur Suchauszug, anderer Typ); 0,2 bis 0,3 V sind ein vernünftiger, 0,5 bis 0,6 V ein sehr vorsichtiger Wert."
+    },
+    {
+     "von": "W07",
+     "worum": "Restfehler bei 0 bis 60 °C bis ±5,8 A statt ±3,3 A",
+     "gilt": "ja",
+     "nachweis": "W07_schwellen: Drift des Wandlers nicht zugesichert. Betrifft die Ruhestromprüfung, deshalb in [B05X-01] geführt."
+    },
+    {
+     "von": "Feld S2 ([B05X-01])",
+     "worum": "Nullabgleich vor jeder Freigabe",
+     "gilt": "nein",
+     "nachweis": "Der Wandler schneidet negative Fehler bei 0 A ab; Zweipunktabgleich bei rund 5 und 12 A und 2,5 dB, danach rund ±1,3 A."
+    }
+   ],
+   "gilt_jetzt": "Der Abbruch über IMON bei 15 A im 1-ms-Takt schaltet wegen Filter (0,77 ms) und Abtastung erst bei rund 29 bis 41 A ab. Mit 97 °C warmer Fahne und einem MOSFET, der alles trägt, reicht das nicht (183 °C). Mit 0,2 ms Takt und abgeglichener Messung bleiben es 165 °C bei höchstens 24 A.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Ab der Freigabe bis zum Ende der Rampe (Motion-Bus höchstens 3 V unter dem Systembus) den abgeglichenen Motion-Strom mindestens alle 0,2 ms in einer eigenen Aufgabe abtasten und das Gate sofort sperren, sobald er 15 A übersteigt, unabhängig von der Busspannung. Voraussetzung: Messbereich 2,5 dB und Zweipunktabgleich nach [B05X-01]. Vorher am Prototyp den Hochlaufstrom mit Antrieben und Lift-Wandler messen.",
+   "offen": "Hochlaufstrom mit allen Antrieben und Lift-Wandler messen."
+  },
+  {
+   "id": "T04-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZT2",
+     "worum": "Takt 0,2 ms statt 0,5 ms",
+     "gilt": "ja",
+     "nachweis": "ZT2_rampe_fenster.txt: 15 A und 0,5 ms ergeben 171 °C, 0,2 ms 165 °C; der engere Takt gilt, weil er auch mit geändertem R34/C400 ausreicht (167 °C)."
+    }
+   ],
+   "gilt_jetzt": "Eine Abbruchregel mit der Bedingung „Bus unter 3 V“ erkennt Teilkurzschlüsse ab 0,2 Ω (15 A) oder 0,4 Ω (10 A) nicht, ohne Abgleich schon ab 0,15 und 0,25 Ω. Q7 oder Q8 wird dann nach der Regel „ein MOSFET trägt alles“ bei 97 °C Fahne bis 270 °C heiß.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Ab der Freigabe bis zum Ende der Rampe (Motion-Bus höchstens 3 V unter dem Systembus) den abgeglichenen Motion-Strom mindestens alle 0,2 ms in einer eigenen Aufgabe abtasten und das Gate sofort sperren, sobald er 15 A übersteigt, unabhängig von der Busspannung. Voraussetzung: Messbereich 2,5 dB und Zweipunktabgleich nach [B05X-01]. Vorher am Prototyp den Hochlaufstrom mit Antrieben und Lift-Wandler messen. Im Versuch mit begrenzter Quelle neben dem harten Kurzschluss auch 0,2, 0,3 und 0,5 Ω prüfen.",
+   "offen": ""
+  },
+  {
+   "id": "F07-09",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP",
+     "worum": "Schwere M statt N; Grenze 20 ms statt 10 ms",
+     "gilt": "ja",
+     "nachweis": "Ohne C400 bis 16,6 ms, gesunder Hochlauf frühestens 22,5 ms (28 V); jede Freigabe belastet Q7/Q8 und Stecker neu."
+    }
+   ],
+   "gilt_jetzt": "Ist C400, R400 oder das Via (186,70|103,20) offen, fehlt die Einschaltrampe: Der Motion-Bus steht nach 4 bis 8 ms (höchstens 16,6 ms) statt rund 45 ms, und Q7/Q8 laden 4,34 mF mit 54 bis 104 A. Am Via hängt zugleich die Gate-Klemmung D415. Ist R416 offen, reagiert das Latch nicht mehr verlässlich auf Unterspannung. Nichts davon wird gemeldet.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Firmware: Steht der Bus spätestens im zweiten 10-ms-Takt (höchstens 20 ms) nach der Anforderung, Warnung mit Quittung und keine weitere Freigabe. Grenze nach jeder Änderung von R34 oder C400 neu bestimmen. Bei der Inbetriebnahme Rampe, Einschaltstrom und Ansprechen von U5 messen. Rev B: C400 aus zwei parallelen Kondensatoren mit eigenen Vias.",
+   "offen": ""
+  },
+  {
+   "id": "F02-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP",
+     "worum": "„Erst im Stillstand fällt er auf“ gilt nur für ohmsche Reste",
+     "gilt": "ja",
+     "nachweis": "Beim Gate-Drain-Schluss fallen schon ab rund 0,3 A mehr als 3 V ab ([N22-01])."
+    },
+    {
+     "von": "N34-01, Gegenprüfung ZU7",
+     "worum": "Endwert 12 V in mindestens 20 s als endgültiges Kriterium",
+     "gilt": "nein",
+     "nachweis": "Lässt die Antriebe 22 bis 32 s versorgt; das Tiefstwert-Kriterium erkennt alle 1500 gerechneten Defekte im Median nach 5,2 s (ZU7_schalterpruefung_fassung4.txt)."
+    }
+   ],
+   "gilt_jetzt": "Nach einem Stopp genügt ein einziger Messwert 3 V unter dem Akku, und die Prüfung gilt endgültig als bestanden. Ein teilweise durchlegierter Q7 oder Q8 besteht sie deshalb, solange die Antriebe Strom ziehen: 0,22 bis 0,25 Ω bei 10 A, 0,11 bis 0,12 Ω bei 20 A. Die Antriebe bleiben mit 34 bis 39 V versorgt, ohne Meldung.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Ein einziges Kriterium: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er innerhalb einer einstellbaren Zeit (Startwert 5 s, nach Messung längste Rückspeisung plus mindestens 2 s) einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Übergangsweise ohne neue Firmware: zuerst switch_check_time_ms auf 10000, danach switch_check_drop_mv auf 8000. Preis: Ein satter Schluss wird erst nach 12 statt 7 s getrennt.",
+   "offen": "Teilschlüsse mit mehr als 8 V Abfall bleiben in der Übergangslösung verborgen (0,5 Ω ab rund 15 A)."
+  },
+  {
+   "id": "N22-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZT2",
+     "worum": "Reihenfolge erst Zeit, dann Schwelle; Test braucht MOTION_ENABLE",
+     "gilt": "ja",
+     "nachweis": "ZT2_firmware_reihenfolge.txt: mit 8 V und noch 5 s meldet ein gesunder Bus ohne Last (5,2 mF, 6 mA) einen Defekt; ZT2_firmware_dauer.txt."
+    }
+   ],
+   "gilt_jetzt": "Bricht das Gateoxid von Q7 oder Q8 zum Drain durch, liegt der Motion-Bus trotz Stopp nur 3,1 bis 5,8 V unter dem Akku, fast unabhängig vom Strom. Die Prüfung wertet das als „Schalter offen“, typisch ab rund 0,3 A Last (mit kleinster Schwellenspannung 0,35 A bei 25 °C, 0,95 A bei 60 °C). Die Antriebe bleiben mit 34 bis 37 V versorgt.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Ein einziges Kriterium: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er innerhalb einer einstellbaren Zeit (Startwert 5 s, nach Messung längste Rückspeisung plus mindestens 2 s) einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Übergangsweise ohne neue Firmware: zuerst switch_check_time_ms auf 10000, danach switch_check_drop_mv auf 8000. Preis: Ein satter Schluss wird erst nach 12 statt 7 s getrennt. Test: Motion-Bus aus strombegrenztem Netzteil 4 V unter dem Akku halten und MOTION_ENABLE senden; die PMU muss einen Defekt melden.",
+   "offen": ""
+  },
+  {
+   "id": "N34-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZU7",
+     "worum": "5 s statt 4 s; 7 bis 15 V/s ohne Antriebe; T5 wird nicht beendet",
+     "gilt": "ja",
+     "nachweis": "Ohne Antriebe 0,75 bis 1,13 mF bei 8,5 bis 11,5 mA: 11,5 mA/0,75 mF = 15 V/s, 8,5 mA/1,13 mF = 7,5 V/s. T5 speist nur den Chopper, der die Firmware nicht braucht."
+    }
+   ],
+   "gilt_jetzt": "Die vorgeschlagenen Prüfwerte (3, 3,5, 8 und 12 V, 0,5 s bis über 20 s) schließen sich gegenseitig aus. Das Tiefstwert-Kriterium erkennt mit 5 s alle 1500 gerechneten Defekte (Median 5,2 s, 95 % bis 9,9 s); Fehlalarme beginnen erst bei 3 s Rückspeisung. Ohne angeschlossene Antriebe fällt der Bus mit 7 bis 15 V je Sekunde, nicht mit 2 V.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Ein einziges Kriterium: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er innerhalb einer einstellbaren Zeit (Startwert 5 s, nach Messung längste Rückspeisung plus mindestens 2 s) einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Dauernd prüfen; eine Freigabe setzt die Zeit nicht zurück. Freigeben erst, wenn der Bus unter 12 V liegt oder seit mindestens 3 s stetig fällt. Für T5 und jede Fremdspeisung eine ausdrückliche Prüfbetriebsart mit gesperrter Freigabe. Übergangsweise ohne neue Firmware: zuerst switch_check_time_ms auf 10000, danach switch_check_drop_mv auf 8000. Preis: Ein satter Schluss wird erst nach 12 statt 7 s getrennt.",
+   "offen": "Längste Rückspeisung nach einem Stopp messen und die Zeit danach festlegen."
+  },
+  {
+   "id": "T05-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZT2",
+     "worum": "Anteile 60/22/5/1 % gelten nur für viele Handlungen; Freigabe annehmen statt ablehnen",
+     "gilt": "ja",
+     "nachweis": "ZT2_firmware_zufall.txt; Ablehnen würde jede Freigabe ohne Antriebe 1,6 bis 4 s verzögern."
+    }
+   ],
+   "gilt_jetzt": "Eine neue Freigabe löscht die laufende Schalterprüfung, und ein Stopp in den 5 s danach startet sie nicht neu. Ein durchlegierter Schalter bleibt dann unbemerkt; die Antriebe hängen trotz Not-Halt weiter an rund 39 V. Vorausgesetzt ist ein schon defekter Schalter. Wie oft der Ablauf vorkommt, ist nicht belegt (7, 1 und unter 1 % bei einer Handlung alle 2, 5 oder 10 s).",
+   "eintritt": "bedienung",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Die Prüfung nur durch ein Ergebnis beenden: MOTION_ENABLE annehmen, die Prüfung aber weiterlaufen lassen; in lock() die Prüfung immer setzen, solange seit dem letzten Öffnen keine bestanden wurde. PMU_RESTART während einer offenen Prüfung ablehnen. Ein einziges Kriterium: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er innerhalb einer einstellbaren Zeit (Startwert 5 s, nach Messung längste Rückspeisung plus mindestens 2 s) einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Hosttests: Stopp, Freigabe, Stopp innerhalb von 5 s, je mit Befehl, Not-Halt und Ausfall des Lebenszeichens.",
+   "offen": ""
+  },
+  {
+   "id": "B08X-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP10",
+     "worum": "Der erste Start gelingt im Regelfall; Quittungsbefehl fehlt; getrennt speichern",
+     "gilt": "ja",
+     "nachweis": "Scheitert nur in der schnellen Ecke (103 A bei 4 V Bus); [N30-01], [F04-02]."
+    }
+   ],
+   "gilt_jetzt": "Der erkannte Defekt des Motion-Schalters steht nur im Arbeitsspeicher. Nach Aus- und Einschalten meldet die PMU „gesperrt“ ohne Hinweis, obwohl die Antriebe über den defekten Schalter und die Dioden von Q9/Q10 versorgt sind. FW-66 und E4b verlangen das Gegenteil. Der Neustart gelingt mit typischen Werten auch bei entladenem Bus (95 A Spitze gegen 120 A Schwelle).",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Kennzeichen „Motion-Schalter defekt“ getrennt im Flash speichern, nicht aus dem Ereignisprotokoll ableiten. Löschen nur durch eine eigene Service-Quittung zusätzlich zu einer bestandenen Prüfung; Neustart und PMU_RESTART löschen es nicht. PMU_RESTART bei aktivem Defekt und während des Herunterfahrens ablehnen. Nach jedem Start und dauernd im gesperrten Zustand nach dem Kriterium aus [N34-01] prüfen. Test: Defekt, Aus, neuer Start in test_app.c und am Prototyp mit überbrücktem Schalter ohne Antriebe.",
+   "offen": ""
+  },
+  {
+   "id": "B05X-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP10",
+     "worum": "Einmalige Prüfung beim Start genügt nicht",
+     "gilt": "ja",
+     "nachweis": "Ein später im gesperrten Zustand entstehender Defekt bliebe unbemerkt."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B08X-01]: Im Zustand LOCKED vergleicht die Firmware den Motion-Bus mit nichts.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Kennzeichen „Motion-Schalter defekt“ getrennt im Flash speichern, nicht aus dem Ereignisprotokoll ableiten. Löschen nur durch eine eigene Service-Quittung zusätzlich zu einer bestandenen Prüfung; Neustart und PMU_RESTART löschen es nicht. PMU_RESTART bei aktivem Defekt und während des Herunterfahrens ablehnen. Nach jedem Start und dauernd im gesperrten Zustand nach dem Kriterium aus [N34-01] prüfen. Eine einmalige Prüfung beim Start genügt nicht.",
+   "offen": ""
+  },
+  {
+   "id": "B20X-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP10",
+     "worum": "SYS_BUS_ADC allein als Bezug schafft einen neuen Fehlalarm",
+     "gilt": "ja",
+     "nachweis": "ZP10_abhilfe.txt, Abschnitt 1: Ein offener Teiler liest 0 V und meldet nach 5 s einen Defekt."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B08X-01]. Neu ist der Weg über PMU_RESTART, der den Defekt ebenfalls löscht.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Kennzeichen „Motion-Schalter defekt“ getrennt im Flash speichern, nicht aus dem Ereignisprotokoll ableiten. Löschen nur durch eine eigene Service-Quittung zusätzlich zu einer bestandenen Prüfung; Neustart und PMU_RESTART löschen es nicht. PMU_RESTART bei aktivem Defekt und während des Herunterfahrens ablehnen. Nach jedem Start und dauernd im gesperrten Zustand nach dem Kriterium aus [N34-01] prüfen. Als Bezug, soweit nötig, SYS_BUS_ADC nur verwenden, solange er und der INA228 auf 3 V übereinstimmen; sonst MEAS_INVALID melden und nur die Freigabe sperren.",
+   "offen": ""
+  },
+  {
+   "id": "N30-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung",
+     "worum": "„Nur über die Service-Seite“ kann die PMU nicht durchsetzen",
+     "gilt": "ja",
+     "nachweis": "Vertrag Z. 202; local_api.py Z. 24."
+    }
+   ],
+   "gilt_jetzt": "FW-66 lässt einen gespeicherten Schalterdefekt nur durch eine Service-Quittung löschen, der Ereignisvertrag durch einen Neustart mit bestandener Prüfung. Einen Befehl für diese Quittung gibt es nicht; FAULT_ACKNOWLEDGE wirkt hier nicht.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Eine eigene Löschart mit eigenem Befehl festlegen, der die Prüfung nicht ersetzt, sondern zusätzlich nötig ist. Den Zugang über die Befehlsliste des Linux-Dienstes beschränken, weil CAN den Absender nicht kennt. Vertrag, FW-66 und Tests angleichen.",
+   "offen": ""
+  },
+  {
+   "id": "B05-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B05",
+     "worum": "IMON 2 A unbrauchbar; E4b nennt FET und ESP32 als zwei Fehler; Lecks gegen Masse schon ab 1,3 bis 1,6 MΩ",
+     "gilt": "ja",
+     "nachweis": "ADC ±50 mV bei 10,465 mV/A = ±4,8 A; Wortlaut E4b; [B05X-05]."
+    },
+    {
+     "von": "F02",
+     "worum": "Vergleich IMON gegen INA228 zeigt nur einen Teil der Ausfälle",
+     "gilt": "ja",
+     "nachweis": "F02_latent.txt: 16 von 53 Fehlerarten."
+    },
+    {
+     "von": "L03",
+     "worum": "Er zeigt auch einen Ausfall an R31 oder TMR nicht",
+     "gilt": "ja",
+     "nachweis": "SLUSEE5E S. 25 und S. 6: IMON hängt nur von RSH2, R30 und dem Widerstand an IMON ab. Eigene Prüfung TP24 gegen J2, Soll rund 100 kΩ."
+    }
+   ],
+   "gilt_jetzt": "Ein durchlegierter Motion-Schalter wird nach einem Stopp erst nach 5 s gemeldet und nach 7 s getrennt, bei bestätigtem DRIVES_OFF noch später. Im eingeschalteten Zustand vergleicht die Firmware den Motion-Bus mit nichts. Eine Prüfung „IMON über 2 A“ ist mit der heutigen Messung (±5,5 A) nicht brauchbar.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Ein einziges Kriterium: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er innerhalb einer einstellbaren Zeit (Startwert 5 s, nach Messung längste Rückspeisung plus mindestens 2 s) einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Im Betrieb Motion-Bus gegen Systembus nach [F02-01] überwachen. IMON gegen INA228 nach [B11-12] vergleichen; das zeigt Ausfälle an RSH2, R30, C11 und U2.17/18, nicht an R31, R32, C12 und am Zeitglied. Dafür die Messreihe aus [F02-03]. Rev B: Not-Halt zusätzlich auf den Hauptschalter wirken lassen.",
+   "offen": ""
+  },
+  {
+   "id": "B08-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B08",
+     "worum": "0,5 s löst bei Rückspeisung falsch aus; 1 A liegt unter der Messgenauigkeit",
+     "gilt": "ja",
+     "nachweis": "25 bis 60 W Rückspeisung für 0,6 s melden einen Defekt (Fall J); ±4,8 A des Wandlers."
+    },
+    {
+     "von": "W04",
+     "worum": "Mindestens 2 s statt 0,5 bis 1 s, besser das Verfahren aus N34-01",
+     "gilt": "ja",
+     "nachweis": "W04_buszeiten.txt: 49 bis 86 ms, mit 2,2 V Messfehler bis 0,51 s, aus dem Bremsen 0,22 bis 0,44 s, ungünstig 1,5 s."
+    }
+   ],
+   "gilt_jetzt": "Leitet der Motion-Schalter trotz offenem J22, öffnet der Hauptschalter erst nach 7 s, bei bestätigtem DRIVES_OFF erst am Ende des Herunterfahrens (Frist 90 s). E4b und E4c nennen diese Zeiten nicht. Eine Prüfzeit von 0,5 oder 1 s ist aber zu kurz: Ein gesunder Bus braucht für 3 V Abfall bis 0,51 s, nach einem Stopp aus dem Bremsen ungünstig 1,5 s.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Ein einziges Kriterium: Solange das Gate gesperrt ist und der Motion-Bus über 12 V liegt, muss er innerhalb einer einstellbaren Zeit (Startwert 5 s, nach Messung längste Rückspeisung plus mindestens 2 s) einen um 1 V tieferen Tiefstwert erreichen, sonst gilt der Schalter als defekt. Einen schnellen Zweig bei offenem J22 (ESP_MAIN_HOLD sofort lösen, ohne auf Linux zu warten) erst nach Messung der Entladekurve mit Antrieben festlegen, Prüfzeit mindestens 2 s. Die Zeiten in E4b und E4c nennen.",
+   "offen": "Entladekurve des Motion-Busses mit angeschlossenen Antrieben messen."
+  },
+  {
+   "id": "B20-02",
+   "stand": "unverändert",
+   "entscheidungen": [],
+   "gilt_jetzt": "Fällt der INA228 bei freigegebenen Antrieben aus, meldet die PMU nach 1 s richtig MEAS_INVALID, 5 s später aber einen Defekt des gesunden Motion-Schalters. Bestätigt Linux DRIVES_OFF nicht binnen 2 s, wird der Roboter hart abgeschaltet; heute sendet diese Bestätigung kein Ablauf von selbst.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Schalterprüfung nur werten, wenn ihre Messwerte gültig sind; sonst „Prüfung nicht möglich“ melden und nur die Freigabe sperren. Als Bezug, soweit nötig, SYS_BUS_ADC nur verwenden, solange er und der INA228 auf 3 V übereinstimmen; sonst MEAS_INVALID melden und nur die Freigabe sperren. Das Tiefstwert-Kriterium aus [N34-01] braucht den INA228 nicht.",
+   "offen": ""
+  },
+  {
+   "id": "N35-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W09",
+     "worum": "Merken allein verlängert die Zeit mit versorgtem Fahrantrieb",
+     "gilt": "ja",
+     "nachweis": "W09_n35.txt: 20,3, 27,3 oder 45,3 s statt 7,0 s; Gegenprüfung ZU2 bestätigt 10, 14 und 23 m Fahrweg."
+    },
+    {
+     "von": "Gegenprüfung ZU2",
+     "worum": "Merken allein genügt auch für den Rechner nicht",
+     "gilt": "ja",
+     "nachweis": "5 von 24 Läufen endeten weiter hart, mit Warten 0 von 24."
+    }
+   ],
+   "gilt_jetzt": "Nach einem gemeldeten Schalterdefekt merkt sich die PMU die Bestätigung DRIVES_OFF nicht. Endet das Lebenszeichen beim Herunterfahren, trennt sie den Rechner 0,5 s später hart, frühestens 2,0 s nach der Defektmeldung. Für die Antriebe ist der Schnitt unschädlich.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "In dieser Reihenfolge: (1) DRIVES_OFF als „alle 16 Antriebe aus und zurückgelesen“ festlegen ([W09-04]). (2) Dann gemeinsam: den letzten gültigen Stand nach Ende des Lebenszeichens behalten, und Linux wartet mit dem Herunterfahren, bis die PMU die Bitte zurückzieht (höchstens 2 s). Ein schneller Weg bei Not-Halt geht vor.",
+   "offen": ""
+  },
+  {
+   "id": "F02-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W04",
+     "worum": "Schadensgrenze nach Leistung statt nach Strom",
+     "gilt": "ja",
+     "nachweis": "W04_neubewertung.txt, 5: Antriebe ziehen feste Leistung; 20 J bei 60 W, 53 J bei 155 W, 122 J bei 360 W."
+    },
+    {
+     "von": "W05",
+     "worum": "Satz „Ruhestrom von BST kann die Gates ohne Freigabe öffnen“ streichen",
+     "gilt": "ja",
+     "nachweis": "SLUSEE5E S. 33 Bild 9-2: SRC steigt in den Pumpenpausen um weniger als 0,4 V, nötig wären 2,0 V."
+    },
+    {
+     "von": "Feld S2 ([B11-12])",
+     "worum": "Schwelle 6 V, erst nach dem Umbau der Teiler 3 bis 4 V",
+     "gilt": "ja",
+     "nachweis": "Unabgeglichener Fehler der Busmessung bis ±2,9 V je Kanal."
+    }
+   ],
+   "gilt_jetzt": "Öffnet R34, der Pin PU von U2 oder eines der Einzelvias davor, sinkt das Gate nur über R17 bis R20, während C400 es festhält. Q7 und Q8 arbeiten dann 0,8 bis 1,1 s im Linearbetrieb. Je MOSFET fallen rund 0,34 J je Watt Antriebsleistung an; die Schadensgrenze (60 bis 90 J) entspricht 180 bis 270 W. Ruhiges Arbeiten (70 bis 190 W) wird meist überstanden, zügiges Arbeiten mit schweren Armen (rund 350 W) nicht. Die Firmware hält die Ansteuerung dabei bis zu 11 s eingeschaltet.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Im freigegebenen Zustand nach der Rampe, auch während des geplanten Stopps, den Motion-Bus mit dem Systembus vergleichen. Liegt er 20 ms lang mehr als 6 V darunter (3 bis 4 V nach dem Umbau der Teiler, [B11-04]), ESP_MOTION_REQUEST sofort wegnehmen, das Ereignis verriegeln und eine Quittung verlangen. Der MOSFET hat bis dahin höchstens 28,8 J (bei 3 V Schwelle 9,7 J) aufgenommen. Bleibt danach Strom oder Spannung, muss der Hauptschalter öffnen. R34 und C400 nur zusammen mit R17 bis R20 ändern. Platine, falls das Layout geöffnet wird: R34 aus zwei parallelen Widerständen, zweite Vias an PD, PU und in der Leitung zu R7/R8. U2, R34 und Gate-Lötstellen gezielt prüfen.",
+   "offen": "Ob der MOSFET im Einzelfall durchlegiert, ist nur gerechnet."
+  },
+  {
+   "id": "W01-01",
+   "stand": "berichtigt",
+   "entscheidungen": [],
+   "gilt_jetzt": "Ein Aussetzer der Gate-Ansteuerung bis rund 0,2 s schaltet die Antriebe ab und ohne neue Freigabe wieder ein. Bei hoher Last genügen 3 bis 5 ms; 14 bis 46 ms nach dem Wiederschließen liegt die Spannung wieder an. Latch und Gate-Befehl bleiben gesetzt, und es gibt keine Meldung. Die Antriebe haben danach ihre Grenzwerte und den Nullbezug verloren.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Im freigegebenen Zustand nach der Rampe, auch während des geplanten Stopps, den Motion-Bus mit dem Systembus vergleichen. Liegt er 20 ms lang mehr als 6 V darunter (3 bis 4 V nach dem Umbau der Teiler, [B11-04]), ESP_MOTION_REQUEST sofort wegnehmen, das Ereignis verriegeln und eine Quittung verlangen. Linux setzt danach Grenzwerte und Nullbezug neu ([T07-02]). Testfälle mit 20, 100, 200 und 300 ms Aussetzer. Aussetzer an einer einzelnen Klemme erkennt das nicht.",
+   "offen": ""
+  },
+  {
+   "id": "W01-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung (unklar)",
+     "worum": "Schwere N und Verdacht statt M; Grenze 10 bis 19 A",
+     "gilt": "ja",
+     "nachweis": "Kein Beleg für das Versagen von PD; Antriebe ziehen feste Leistung statt festen Strom."
+    }
+   ],
+   "gilt_jetzt": "Ein harter Kurzschluss von C9 oder C29 oder zwischen U2.12 und U2.13 nimmt dem Treiber im Betrieb die Bootstrap-Spannung. Zieht PD das Gate dann nicht mehr ab, laufen Q7 und Q8 60 bis 100 ms im Linearbetrieb und können ab rund 10 bis 19 A durchlegieren. Ob PD noch zieht, sagen die TI-Unterlagen nicht. Bei Teilschlüssen ab einigen Ohm schaltet U2 nach TI geordnet ab.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "verdacht",
+   "abhilfe": "Zuerst klären: an der Prüfplatine TPS48110Q1EVM bei eingeschaltetem Ausgang BST gegen SRC über 0,1, 1 und 10 Ω schließen und V(GS) aufzeichnen, oder TI fragen. Lötstellen U2.12/U2.13 unter Vergrößerung prüfen. Bestätigt sich der Verdacht: C9 und C29 mit weicher Anschlussmetallisierung; Rev B: Ableitweg mit PNP-Transistor und Diode in Reihe zur Basis.",
+   "offen": "Verhalten von PD bei zusammengebrochener Bootstrap-Spannung: Hersteller oder Messung."
+  },
+  {
+   "id": "B05X-05",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "F02",
+     "worum": "R34 39 kΩ mit C400 220 nF verschlimmert den Fehler „R34, PU oder PD offen“",
+     "gilt": "ja",
+     "nachweis": "3,3 bis 3,9 s statt 0,8 bis 0,9 s, 650 bis 1190 J; nur mit R17 bis R20 rund 1 MΩ (F02_gate_passiv.txt, von ZP2 bestätigt). Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest."
+    }
+   ],
+   "gilt_jetzt": "MOTION_GATE_DRIVE liegt im Betrieb auf rund 54 V und wird nur über 180 kΩ mit höchstens 67 µA gehalten. Ein Leckpfad von 1,3 bis 1,6 MΩ nach Masse bringt Q7 bis Q10 in den Linearbetrieb. Er entsteht nur bei Betauung oder ionischen Rückständen; ein trockener, sauberer Aufbau lässt über 11 V am Gate.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Platine nach dem Handlöten reinigen und die Gate-Source-Spannung im eingeschalteten Zustand messen (Soll über 10 V), auch nach Feuchtebelastung. Im freigegebenen Zustand nach der Rampe, auch während des geplanten Stopps, den Motion-Bus mit dem Systembus vergleichen. Liegt er 20 ms lang mehr als 6 V darunter (3 bis 4 V nach dem Umbau der Teiler, [B11-04]), ESP_MOTION_REQUEST sofort wegnehmen, das Ereignis verriegeln und eine Quittung verlangen. R34 und C400 nicht einzeln ändern. Rev B: Bereich lackieren oder Abstände vergrößern ([B15-05]).",
+   "offen": ""
+  },
+  {
+   "id": "L02-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZP2",
+     "worum": "Riss an den ersten beiden Vias schaltet das Gate selbst ein",
+     "gilt": "nein",
+     "nachweis": "Durch W05 überholt: SRC steigt in TI-Messbildern nur um 0,75 bis 1,3 V (SLUSEE5E S. 33, SLUUCO4 S. 9, SLUUCV8 S. 6), nötig sind mindestens 2,0 V."
+    },
+    {
+     "von": "Gegenprüfung ZP2",
+     "worum": "C400 = 220 nF gibt es nicht als C0G in 1206",
+     "gilt": "ja",
+     "nachweis": "KEMET C0G-Datenblatt, Tab. 1A, S. 6: höchstens 100 nF."
+    },
+    {
+     "von": "W05",
+     "worum": "Selbsteinschalten nach 0,6 s streichen; „does turn OFF“ ist nicht sicher ein Schreibfehler",
+     "gilt": "ja",
+     "nachweis": "Wie oben; W05_energie.txt: Über den inneren Weg könnte das Gate bei 100 µA in rund 11 ms abfallen. Fünf Schwesterdokumente sagen das Gegenteil."
+    }
+   ],
+   "gilt_jetzt": "Die Source-Anschlüsse der Gate-Treiber U2 (SRC, Pin 13) und U1 (OUT, Pin 15) hängen je an einer Kette einzelner 0,3-mm-Vias und 0,2-mm-Bahnen. Reißt sie, kann der Treiber sein Gate nicht mehr entladen; es klingt nur über 10-MΩ-Widerstände ab, und der Stopp wirkt nach 1 bis 2 s oder gar nicht. Für U1.OUT nennt TI diese Folge ausdrücklich, für U2.SRC widersprechen sich die TI-Dokumente. Ein Selbsteinschalten des Gates ist nicht zu erwarten.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Wird das Layout geöffnet: an jedem Lagenwechsel dieser Abgriffe mindestens zwei Vias, D415, C9 und C29 unmittelbar an MOTION_COMMON. Sonst: Draht von C9.2 (180,5|102,0) an R18.2 (165,2|77,6). In T0 vierdrähtig messen: U2.13 gegen TP9 sowie U1.15 und U1.2 gegen TP5 (Grenze 0,1 Ω), U1.24 gegen TP6 (Grenze 0,15 Ω). Erstes Einschalten mit offenem J22 mindestens 10 s: TP9 und Motion-Bus unter 1 V. R17 bis R20, R34 und C400 nur als abgestimmten Satz ändern.",
+   "offen": "Verhalten von U2 bei offenem SRC: Versuch V4, Schritt d."
+  },
+  {
+   "id": "N22-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "W05",
+     "worum": "N und Verdacht statt M und wahrscheinlich",
+     "gilt": "ja",
+     "nachweis": "SLUSEE5E S. 33 Bild 9-2: Die Pumpe liefert 52 ms lang rund 113 µA (5,9 µC, passt zu 470 nF auf 12,5 V), SRC steigt dabei nur um 0,75 V ±0,4 V, obwohl am Ausgang kein Weg bestückt ist. Damit ist die Annahme der Gegenprüfung (kein Rückweg im Baustein) widerlegt."
+    }
+   ],
+   "gilt_jetzt": "Reißt der gemeinsame Source-Abgriff von U2 (Via 182,27|84,38 oder 182,28|101,21), verlieren C9, C29 und D415 ihren Bezug. Dass der Pumpenstrom dann das Motion-Gate ohne Freigabe öffnet, ist nach drei Messbildern von TI sehr unwahrscheinlich: SRC steigt nur um 0,75 bis 1,3 V, das Gate braucht mindestens 2,0 V. Es bleibt der fehlende Abschaltweg aus [L02-01].",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "verdacht",
+   "abhilfe": "Wie [L02-01]: Doppelvias oder Draht von C9.2 zur Fläche MOTION_COMMON, Widerstand C9.2 und C29.2 gegen TP9 messen (Grenze 0,1 Ω), erstes Einschalten mit offenem J22 und mindestens 10 s Wartezeit. Den Vorgang an einem Muster mit begrenzter Quelle nachweisen.",
+   "offen": "Versuch V4 (Messung ohne Gefahr)."
+  },
+  {
+   "id": "B16-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B16",
+     "worum": "47 Ω statt 33 Ω",
+     "gilt": "teilweise",
+     "nachweis": "33 Ω reichen nicht; 47 Ω reichen nur bei geladenem Bus und mittlerer Quelle, siehe U02."
+    },
+    {
+     "von": "U02",
+     "worum": "82 bis 100 Ω statt 47 Ω",
+     "gilt": "ja",
+     "nachweis": "U02-01: mit 47 Ω in der schnellen Ecke −44 bis −61 V bei steifer Quelle und −28 bis −30 V bei Freigabe auf Kurzschluss; Gegenprüfung ZV2 bestätigt und wählt 100 Ω, weil 82 Ω auf −33 bis −44 V fallen können."
+    },
+    {
+     "von": "W03",
+     "worum": "88 % unter −30 V, Median −50 V; am Kabel 32 %",
+     "gilt": "ja",
+     "nachweis": "W03_eichung: geeicht an TI-Kurve Bild 9-5; ersetzt die älteren Spannen."
+    },
+    {
+     "von": "W03",
+     "worum": "47 Ω halten auch geeicht (0 % unter −30 V)",
+     "gilt": "teilweise",
+     "nachweis": "Gilt für geladenen Bus und typische Kennwerte; die Fälle aus U02-01 enthält diese Reihe nicht."
+    }
+   ],
+   "gilt_jetzt": "Beim Trennen eines Kurzschlusses an J3/J4 fällt SRC von U2 (Grenze −30 V) in 88 % der gerechneten Fälle unter die Grenze, im Median auf −50 V (5 bis 95 %: −74 bis −20 V). Am Ende eines Armkabels sind es im Median −23 V und 32 %. Grund ist die rund 46 bis 57 nH große Schleife: Nahe Q9/Q10 und den Armklemmen fehlen Kondensator und Freilaufdiode.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "R7 bis R10 auf 100 Ω und im selben Schritt R400 auf 4,7 kΩ (Bauform 0805 bleibt). Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest. Eine Diode auf dem Platz R415 nur zusammen mit den größeren Gate-Widerständen; allein bringt sie −19 bis −38 V und steilere Flanken. Im Kurzschlussversuch mit begrenzter Energie MOTION_COMMON (TP9) gegen Pin 6 von U2 messen. Rev B: Kondensator und Freilaufdiode unmittelbar an Q9/Q10 und J3/J5.",
+   "offen": "SRC am Muster messen; FET-Mindestwerte und Abschaltzeit sind nur gerechnet."
+  },
+  {
+   "id": "B05-06",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B05",
+     "worum": "M statt N; 33 Ω als Abhilfe",
+     "gilt": "teilweise",
+     "nachweis": "M gilt; 33 Ω genügen nicht (U02-01, W03_abhilfe.txt)."
+    },
+    {
+     "von": "W02",
+     "worum": "Beide Zahlenreihen zu günstig",
+     "gilt": "ja",
+     "nachweis": "W02_src_widerspruch.txt: 46 bis 57 nH statt 5 oder 13 nH; Abschaltstrom 343 statt 189 A."
+    },
+    {
+     "von": "W03",
+     "worum": "Median −50 V, 88 % unter −30 V",
+     "gilt": "ja",
+     "nachweis": "Geeichte Werte; sie ersetzen −77/−55/−28 V aus W02."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B16-01]. Die eigenen Zahlen (−14 bis −18,5 V) und die der ersten Gegenprüfung (typisch −13 bis −38 V) sind zu günstig, weil die Schleife zu klein und der Eingangskondensator des PC-Wandlers nicht angesetzt war. Zusätzlich erreicht Q7 in 21 % der Fälle mehr als 100 V.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Wie [B16-01].",
+   "offen": ""
+  },
+  {
+   "id": "U02-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZV2",
+     "worum": "100 Ω statt 82 bis 100 Ω, dazu R400 = 4,7 kΩ",
+     "gilt": "ja",
+     "nachweis": "ZV2_reihe5, 6, 7 und 9.txt; Teile stehen schon in der Stückliste (R418/R419, R405)."
+    }
+   ],
+   "gilt_jetzt": "47 Ω an R7 bis R10 schützen U2 nicht in jedem Fall. Bei der Freigabe auf einen Kurzschluss fällt SRC in der schnellen Ecke auf −28 bis −30 V, hinter 0,3 m Kabel auf −35 bis −36 V und bei steifer Quelle direkt an J3 auf −44 bis −61 V. Auch 82 Ω sind keine sichere Untergrenze (−33 bis −44 V); 100 Ω halten außer in der äußersten Ecke (−35 bis −48 V).",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "R7 bis R10 auf 100 Ω und im selben Schritt R400 auf 4,7 kΩ (Bauform 0805 bleibt). Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest. Größere Werte wie 150 Ω nicht: Mit 100 Ω erwärmt sich der stärker belastete MOSFET schon um bis zu 58 K, bleibt aber unter 175 °C. In der äußersten Ecke hilft zusätzlich eine Diode auf R415 (−1 bis −11 V). Beide Fälle im Kurzschlussversuch mit begrenzter Energie messen.",
+   "offen": "Kurzschlussversuch mit begrenzter Energie; Abschaltverzug von U2 siehe [W03-01]."
+  },
+  {
+   "id": "U02-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZV2",
+     "worum": "Nur PD, nicht PU und BST; Kabelfehler und leerer Arm unkritisch; mit C400 = 220 nF sinkt die Dämpfung",
+     "gilt": "ja",
+     "nachweis": "ZV2_leer.txt, ZV2_rampe.txt; PU hängt über 180 kΩ, BST wird von 9,4 µF gehalten."
+    }
+   ],
+   "gilt_jetzt": "Beim Kurzschluss unmittelbar an J3 schiebt C400 über R400 (1 kΩ) Strom in das Gate-Netz. D415 hält PD von U2 dann nicht sicher unter 16 V gegen SRC: ungünstig 16,3 V für 0,5 µs bis 16,9 V. Nur Pin 14 ist betroffen, PU und BST bleiben bei höchstens 13 V. Hinter 0,3 m Kabel und beim Anstecken eines leeren Arms bleiben es höchstens 15,5 V. Mit 100 Ω an R7 bis R10 steigt der Wert an J3 auf 16,5 V für 1,5 µs.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "R400 von 1 kΩ auf 4,7 kΩ (höchstens 14,5 V, Rampe unverändert 43 ms), D415 bestückt lassen. Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest.",
+   "offen": ""
+  },
+  {
+   "id": "B16-06",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung B16",
+     "worum": "M statt N; Abhilfe 47 Ω",
+     "gilt": "teilweise",
+     "nachweis": "M gilt; 47 Ω genügen an der Klemme nicht (W03)."
+    },
+    {
+     "von": "U02",
+     "worum": "Grenzwert schon bei Stopps ab rund 20 bis 35 A erreicht; Sprung beim Kurzschlusseintritt unabhängig vom Gate-Widerstand",
+     "gilt": "ja",
+     "nachweis": "Unabhängig bestätigt durch ZV2_flanke.txt: typisch 42/75/111/148 V/µs bei 19/33/55/113 A."
+    },
+    {
+     "von": "W03",
+     "worum": "An der Klemme hängt das Urteil am Zeitfenster; 47 Ω allein lassen 33 bis 39 % über der Grenze",
+     "gilt": "ja",
+     "nachweis": "W03_abhilfe_flanke.txt; mit zusätzlich 5 µF 0 %, 5 µF allein 30 bis 53 %."
+    },
+    {
+     "von": "W10",
+     "worum": "Systembus wird bei Klemmenkurzschluss nicht negativ",
+     "gilt": "ja",
+     "nachweis": "W10_sysbus_negativ.txt: mindestens 45 nH, Bus bleibt bei +2,9 bis +18 V; W02 unabhängig 1 bis 14 V."
+    }
+   ],
+   "gilt_jetzt": "Der seit Rev. E (April 2026) geltende Grenzwert von 60 V/µs an VS, CS+, CS− und ISCP kommt im Entwurf nicht vor. Mit den heutigen 10 Ω wird er an CS− typisch schon beim Stopp ab rund 27 A erreicht (75 V/µs bei 33 A, 111 V/µs bei 55 A). Beim Kurzschluss an J3/J4 liegen 88 % der Fälle darüber (33-ns-Fenster, Median 92 V/µs), im 100-ns-Fenster 49 %. Am Kabelende sind es 14 und 0 %.",
+   "eintritt": "bedienung",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "R7 bis R10 auf 100 Ω, zusammen mit R400 = 4,7 kΩ. An der Klemme braucht es zusätzlich rund 5 µF am Systembus nahe RSH2, die bei 45 V wirksam bleiben, und nur zusammen mit dem gedämpften Kondensator nach [U01-01]. Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest. Flanke an TP8 gegen den GND-Pin von U2 messen. Rev B: Filter an CS+ und CS− nach SLUSEE5E Abschnitt 9.4.",
+   "offen": "TI nennt weder Zeitfenster noch Hub für den Grenzwert; bei TI erfragen und an TP8 messen."
+  },
+  {
+   "id": "B03X-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung W10",
+     "worum": "47 Ω statt zusätzlicher Kapazität",
+     "gilt": "nein",
+     "nachweis": "W03_abhilfe_flanke.txt: 47 Ω allein lassen 33 bis 39 % der Klemmenfälle über 60 V/µs."
+    },
+    {
+     "von": "T04",
+     "worum": "5 µF Keramik ohne Dämpfung verschlechtern den Akkueingang",
+     "gilt": "ja",
+     "nachweis": "T04-01: Anteil unter −1 V steigt von 28/38/34 auf 42/56/58 % bei 45/60/80 A; nur mit gedämpftem Kondensator."
+    },
+    {
+     "von": "W02",
+     "worum": "Schon typisch über 60 V/µs",
+     "gilt": "ja",
+     "nachweis": "102 V/µs (33 ns) und 64 V/µs (100 ns); endgültig gelten die geeichten Werte aus W03."
+    },
+    {
+     "von": "W03",
+     "worum": "5 µF sind nötig und nicht durch 47 Ω ersetzbar",
+     "gilt": "ja",
+     "nachweis": "Beides zusammen 0 % über der Grenze, 95-%-Wert 47 V/µs."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B16-06]. Der Grenzwert wird beim Kurzschluss an J3/J4 schon typisch überschritten, nicht erst im ungünstigen Fall, weil der Eingangskondensator des PC-Wandlers den Abschaltstrom erhöht.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "R7 bis R10 auf 100 Ω, zusammen mit R400 = 4,7 kΩ. An der Klemme braucht es zusätzlich rund 5 µF am Systembus nahe RSH2, die bei 45 V wirksam bleiben, und nur zusammen mit dem gedämpften Kondensator nach [U01-01]. Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest. Flanke an TP8 gegen den GND-Pin von U2 messen. Rev B: Filter an CS+ und CS− nach SLUSEE5E Abschnitt 9.4.",
+   "offen": "TI nennt weder Zeitfenster noch Hub für den Grenzwert; bei TI erfragen und an TP8 messen."
+  },
+  {
+   "id": "B05X-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung W10",
+     "worum": "M statt N; 47 Ω statt 33 Ω",
+     "gilt": "teilweise",
+     "nachweis": "M gilt; 47 Ω gelten nur für Kabelfehler."
+    },
+    {
+     "von": "U02",
+     "worum": "Normaler Stopp 47 V/µs über 100 ns statt 22 V/µs bei 50 A",
+     "gilt": "ja",
+     "nachweis": "U02_flanke.txt; ZV2_flanke.txt 111 V/µs bei 55 A im kurzen Fenster."
+    },
+    {
+     "von": "W03",
+     "worum": "47 Ω halten 42 V/µs nur am Kabel",
+     "gilt": "ja",
+     "nachweis": "An der Klemme Median 55 V/µs, 33 bis 39 % über 60 V/µs."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B16-06]. 33 Ω an R7 bis R10 genügen nicht (64 V/µs schon in der eigenen Rechnung).",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "R7 bis R10 auf 100 Ω, zusammen mit R400 = 4,7 kΩ. An der Klemme braucht es zusätzlich rund 5 µF am Systembus nahe RSH2, die bei 45 V wirksam bleiben, und nur zusammen mit dem gedämpften Kondensator nach [U01-01]. Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest. Flanke an TP8 gegen den GND-Pin von U2 messen. Rev B: Filter an CS+ und CS− nach SLUSEE5E Abschnitt 9.4.",
+   "offen": "TI nennt weder Zeitfenster noch Hub für den Grenzwert; bei TI erfragen und an TP8 messen."
+  },
+  {
+   "id": "U02-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung ZV2",
+     "worum": "−0,6 und −1,2 V statt −0,99 und −2,08 V",
+     "gilt": "ja",
+     "nachweis": "Eigeninduktivität des Shunts und Einfang der Messleitung beschreiben großenteils denselben Fluss und dürfen nicht addiert werden."
+    }
+   ],
+   "gilt_jetzt": "Beim Stopp unter Last ab rund 15 bis 25 A liegt CS+ von U2 kurz mehr als 0,3 V unter CS−, typisch rund −0,6 V bei 50 A und −1,2 V bei 113 A. Der daneben genannte Stromgrenzwert (100 mA) hält mit höchstens 42 mA. Gewöhnliches Arbeiten liegt unter der Schwelle.",
+   "eintritt": "bedienung",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Kein eigener Schritt nötig, wenn R7 bis R10 auf 100 Ω geändert werden ([B16-01]). Sonst C11 auf 22 nF (höchstens 0,12 V, von TI bis 100 nF zugelassen). Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest.",
+   "offen": "Ob ±0,3 V auch für Impulse unter 1 µs gilt, sagt das Datenblatt nicht."
+  },
+  {
+   "id": "W03-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung",
+     "worum": "Titel und Zahlen der Wirkung",
+     "gilt": "ja",
+     "nachweis": "Tabelle und Bild 6-12 gelten für den TPS48110; 86/32 A und −29/−15 V statt 118/39 A und −23/−8 V."
+    }
+   ],
+   "gilt_jetzt": "Die Kurzschlusszeit des TPS48110 (4 µs typisch, 5 µs höchstens, kein Mindestwert) ist durch kein Oszillogramm belegt. Bild 9-13 im Datenblatt ist dieselbe Messung wie am schnelleren TPS48111 (1,16 µs). Der Unterschied ändert den Rückstrom durch U3 um den Faktor 2,7 (86 gegen 32 A) und die Spitze an SRC (−29 gegen −15 V).",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "I",
+   "sicherheit": "sicher",
+   "abhilfe": "Mit 2,7 bis 5 µs rechnen. Beim ersten Kurzschlussversuch mit begrenzter Energie die Zeit vom Überschreiten von 50 mV an RSH2 (TP7/TP8) bis zum Fallen von PD gegen SRC messen.",
+   "offen": "Kurzschlusszeit am Muster messen."
+  },
+  {
+   "id": "F02-03",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung",
+     "worum": "58 statt 53 Fehlerarten; Lötbrücke U2.3 zu U2.4 nur im eingeschalteten Zustand still",
+     "gilt": "ja",
+     "nachweis": "Die Zahl hängt an der Zählregel (W06_nicht_sicher.csv); sicher ist nur, dass es viele solcher Fehler gibt."
+    }
+   ],
+   "gilt_jetzt": "Zahlreiche einzelne Bauteil- oder Lötfehler (je nach Zählregel 53 bis 58 Fehlerarten) setzen Überstrom-, Kurzschluss-, Übertemperatur-, Unterspannungsstufe oder Strommeldung des Motion-Gates unbemerkt außer Kraft. Ein offener Messabgriff an RSH2 nimmt Überstrom, Kurzschluss und IMON zugleich weg. Eine wiederkehrende Prüfung ist nirgends vorgesehen. Der Vergleich IMON gegen INA228 zeigt nur 16 bis 18 dieser Fehler.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Messreihe bei Inbetriebnahme, nach Transport oder Reparatur und in festen Abständen: stromlos TP24 gegen BATT_N 100 kΩ; bei 10 A R31 0,20 V, TP25 0,105 V, R32 43 mV (38 bis 48), C13 rund 0,6 V, C406 Systembus × 0,0424, C31 1,24 V, Gate-Source-Spannung je MOSFET über 10 V; bei höchstens 36 V mit 33 kΩ parallel zu R63 muss TP22 low werden; bei ausgeschaltetem Hauptschalter 30 V strombegrenzt auf den Motion-Bus, SYS_BUS_P bleibt 0 V. Als gemeinsamen Wartungsprüfplan führen ([W01-02]). Vergleich IMON gegen INA228 nach [B11-12]. Pins U2.8 bis U2.10, U2.17 bis U2.20 und RSH2 nach dem Löten prüfen. Bis dahin die Hardware-Stufen nicht als dauerhaft vorhanden anrechnen.",
+   "offen": "Nicht erfasst bleiben der Meldeweg FLT_T an U2.4 und die inneren Vergleicher von U2. Auch ein offener Masseanschluss von U2 gehört in die Fehlerliste (Hinweis in Feld P4 zu [W21-05])."
+  },
+  {
+   "id": "F02-04",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung",
+     "worum": "Eigene Masse-Vias nötig; Stufe fällt trotz Verdopplung still aus",
+     "gilt": "ja",
+     "nachweis": "42 V · 20/246 = 3,4 V; die Schwelle sinkt bei einem offenen Widerstand auf rund 14,5 V."
+    }
+   ],
+   "gilt_jetzt": "Öffnet R36 oder sein einziges Masse-Via, laufen U2.1 (Grenzwert 20 V) und C406 (6,3 V) über 226 kΩ in Richtung 42 V. Öffnet R63 oder sein Via, geschieht dasselbe mit U5.3 (Grenzwert 7 V). Die Unterspannungsstufe fällt dabei still aus. Der Strom ist auf 186 µA begrenzt.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Rev B: R36 und R63 je aus zwei parallelen 20-kΩ-Widerständen (0,1 %) mit eigenen Masse-Vias; bei einem offenen Widerstand bleiben es 3,4 V. Bis dahin die Pinspannung in die Messreihe aus [F02-03] aufnehmen (Systembus × 0,0424).",
+   "offen": ""
+  },
+  {
+   "id": "S04-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung",
+     "worum": "„Ungebremst“ gilt nicht für VS",
+     "gilt": "ja",
+     "nachweis": "VS liegt hinter R418; SRC, PD und CS− liegen ohne Widerstand am Leistungskreis."
+    }
+   ],
+   "gilt_jetzt": "Die von TI als optional gezeigten Schutzwiderstände (1 bis 10 kΩ) an INP, FLT_I und FLT_T von U2 fehlen. Schlägt U2 von SRC, PD oder CS− auf INP durch, kann der Strom über U54 in die 3,3-V-Schiene fließen und Stoppkette und ESP32 mit beschädigen. Belegt ist das Fehlen der Widerstände, nicht der Durchschlag. Ein Schluss von VS ist durch R418 begrenzt.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "N",
+   "sicherheit": "sicher",
+   "abhilfe": "Rev B: 10 kΩ in INP, je 1 kΩ in FLT_I und FLT_T unmittelbar an U2. An A3 möglich: Bahn MOTION_GATE_EN auf B.Cu bei x = 163 mm zwischen y = 98,3 und 111,5 mm auftrennen und mit 10 kΩ überbrücken; TP21 zeigt danach nicht mehr den Pegel am Pin. Nach jedem Kurzschlussversuch U2, U54, U28 und V3V3 prüfen.",
+   "offen": ""
+  },
+  {
+   "id": "B06-09",
+   "stand": "berichtigt",
+   "entscheidungen": [],
+   "gilt_jetzt": "Hinter dem Motion-Gate hat kein Abgang einen eigenen Schutz. Ein Fehlerstrom zwischen rund 13 und 50 A in einem Abgang schaltet während einer Bewegung keine Stufe ab; die unterste Hardware-Stufe liegt bei 57 bis 64 A. J8 (12 A, Leitung rund 13 A) und J7 (rund 17 A) halten das nicht aus. Bei 30 bis 50 A bleiben 5 bis 33 s bis zum Versagen der Isolation. E3 nimmt das Risiko an, nennt diese Zeiten aber nicht.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Schmelzsicherungen im Kabelbaum, passend zu Leitung und Stecker und für mindestens 60 V Gleichspannung: Lift (J8) 10 A, Fahrantrieb (J7) 10 bis 15 A, Arme (J3, J5) 30 A, spätestens vor jedem Betrieb ohne ständige Aufsicht. J12 bleibt ohne Sicherung ([B02-01]). Dafür muss der Projektinhaber TOP-005, MOT-005 und LIFT-002 ändern oder E3 mit den hier genannten Zeiten ausdrücklich neu bestätigen. Bis dahin Motion-Strom mit den über CAN gemeldeten Antriebsströmen vergleichen und eine erreichbare Trennstelle am Akku vorsehen.",
+   "offen": ""
+  },
+  {
+   "id": "B14-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "Gegenprüfung",
+     "worum": "M statt H; 90 bis 122 °C statt pauschal 128 °C",
+     "gilt": "ja",
+     "nachweis": "Phoenix-Kurven, Knickstelle für 12 A zwischen 66 und 90 °C je nach Paarung; bewusst entschiedener Punkt (E3), durch Montage lösbar."
+    },
+    {
+     "von": "W10",
+     "worum": "16-A-Ausführung des Steckers mit gleichem Landmuster",
+     "gilt": "teilweise",
+     "nachweis": "Phoenix 1924088 senkt die Erwärmung an J8, reicht für 19 bis 20 A aber nicht und schützt die Leitung nicht; nur Ergänzung."
+    },
+    {
+     "von": "Feld L3 ([B02-01])",
+     "worum": "15-A-Sicherung an J12",
+     "gilt": "nein",
+     "nachweis": "TOP-005 und CHOP-001 schließen sie aus; ausgelöst machte sie den Bremschopper unbemerkt wirkungslos."
+    }
+   ],
+   "gilt_jetzt": "Inhaltsgleich mit [B06-09], dazu Stecker und Randschiene der Platine. 19 A an J8 bedeuten je nach Steckerpaarung 50 bis 82 K Eigenerwärmung, also rund 90 bis 122 °C bei 40 °C Luft (Grenze 100 °C). Schwere M, weil Sicherungen im Kabelbaum ohne Änderung der Platine genügen.",
+   "eintritt": "einzelfehler",
+   "schwere_vorschlag": "M",
+   "sicherheit": "sicher",
+   "abhilfe": "Schmelzsicherungen im Kabelbaum, passend zu Leitung und Stecker und für mindestens 60 V Gleichspannung: Lift (J8) 10 A, Fahrantrieb (J7) 10 bis 15 A, Arme (J3, J5) 30 A, spätestens vor jedem Betrieb ohne ständige Aufsicht. J12 bleibt ohne Sicherung ([B02-01]). Dafür muss der Projektinhaber TOP-005, MOT-005 und LIFT-002 ändern oder E3 mit den hier genannten Zeiten ausdrücklich neu bestätigen. Bis dahin Motion-Strom mit den über CAN gemeldeten Antriebsströmen vergleichen und eine erreichbare Trennstelle am Akku vorsehen.",
+   "offen": "Erwärmung der genauen Steckerpaarung J8 fehlt. Nennwert der Lift-Sicherung mit dem gemessenen Stromprofil des Lift-Wandlers abgleichen (Eingang bis 19 bis 20 A)."
+  },
+  {
+   "id": "N52-01",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "eigene Prüfung (Feld L2)",
+     "worum": "Schwere N statt M",
+     "gilt": "ja",
+     "nachweis": "EF_L2_n52.txt: Der Stromanstieg ist bestätigt (5 bis 6,7 µs nach Beginn 313 bis 341 A mit 0,3 Ω, 407 bis 425 A mit 0,1 Ω, 567 bis 575 A mit 220 µF und 70 mΩ, jeweils ohne Wandlerkondensator). N, weil der Eintrag eine Empfehlung berichtigt und die Platine den Mangel nicht hat, wie bei N31-03."
+    }
+   ],
+   "gilt_jetzt": "Ein großer Elko am Systembus, empfohlen gegen Spannungsspitzen, speist einen Kurzschluss an J3 oder J5 zusätzlich. Der Abschaltstrom von U2 steigt gegenüber höchstens rund 400 A je nach Elko auf 450 bis 490 A (100 µF, 0,3 Ω) oder 640 bis 690 A (220 µF, 70 mΩ). Mit 47 Ω an R7 bis R10 fällt SRC dann in der schnellen Ecke auf −27 bis −64 V. Der Mangel besteht heute nicht; er entsteht erst, wenn beide Empfehlungen ohne Abstimmung umgesetzt werden.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "N",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Kondensator am Systembus und größere Gate-Widerstände nur gemeinsam einführen: 100 µF mit rund 0,3 Ω, nicht 220 µF mit 70 mΩ, dazu 100 Ω an R7 bis R10 und R400 = 4,7 kΩ. Den endgültigen Bauteilsatz (R7 bis R10, R400, C400, Kondensatoren am Systembus) legt der Schiedsspruch LA3 fest. Im Kurzschlussversuch mit bestücktem Kondensator MOTION_COMMON gegen Pin 6 von U2 messen.",
+   "offen": "Die Gegenprüfung ZV8 lag bei Abschluss nicht vor. Höhe der SRC-Spitze, vor allem mit wenig Kapazität am Motion-Bus (nur C312 und C313), dort nachlesen und den Bauteilsatz aus LA3 übernehmen."
+  },
+  {
+   "id": "N52-02",
+   "stand": "berichtigt",
+   "entscheidungen": [
+    {
+     "von": "eigene Prüfung (Feld L2)",
+     "worum": "Höhe der Gate-Spannung",
+     "gilt": "ja",
+     "nachweis": "EF_L2_n52.txt, Ladungsteilung 12,3 V + ΔU · 47/(47 + C_Gate): 24,3 V typisch bei 37 V Einbruch, 19,6 bis 31,0 V über Gate-Kapazität und Einbruch; ENTSCHEIDUNGEN.md Z. 491; PSMN1R4-100ASE VGS ±20 V."
+    }
+   ],
+   "gilt_jetzt": "Der Nachtrag vom 2026-12-18 nennt als Rückfallweg „D415 nicht bestücken und R400 mit 0 Ω“. Dann teilt sich der Spannungssprung bei einem Klemmenkurzschluss zwischen C400 und den vier Gates auf: Q7 bis Q10 bekommen typisch 24 bis 27 V, je nach Gate-Kapazität 20 bis 33 V Gate-Spannung (zulässig 20 V). Heute besteht der Fehler nicht; der Weg würde gerade nach einer schlechten Messung gewählt.",
+   "eintritt": "dokument",
+   "schwere_vorschlag": "M",
+   "sicherheit": "wahrscheinlich",
+   "abhilfe": "Den Rückfallweg im Nachtrag vom 2026-12-18 streichen und durch „R400 = 4,7 kΩ, D415 bestückt“ ersetzen. Auch die 10 Ω der Änderungsliste A3-10 berichtigen. An bestückten Platinen R400 vor dem ersten Einschalten nachmessen (Soll 1 oder 4,7 kΩ).",
+   "offen": "Die Gegenprüfung ZV8 lag bei Abschluss nicht vor."
+  }
+ ]
+}

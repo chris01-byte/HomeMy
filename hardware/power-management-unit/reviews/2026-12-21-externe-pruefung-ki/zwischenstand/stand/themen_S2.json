@@ -1,0 +1,663 @@
+{
+ "feld": "S2",
+ "themen": [
+  {
+   "id": "S2-01",
+   "titel": "Laden an der Station (E10) steht gegen drei geltende Vorgaben: nur mitgeliefertes Ladegerät, kein unbeaufsichtigter Betrieb, Versuche nur unter Aufsicht",
+   "bereich": "B01",
+   "mitglieder": [
+    "W14-02"
+   ],
+   "leit": "W14-02",
+   "kern": "Ursache: E10 lässt den Roboter selbstständig und eingeschaltet an einer Station laden, hebt aber drei ältere Vorgaben nicht auf: nur das mitgelieferte 42-V-Gerät, Rev A nicht unbeaufsichtigt, Versuche nur unter Aufsicht. Wirkung: Die Vorgaben schließen sich auch rechnerisch aus. Mit dem mitgelieferten 2-A-Gerät dauert das Laden von 20 auf 95 % bei eingeschaltetem Roboter 10 bis 18 h, bei 65 W Last 45 bis 53 h; ab 76 W lädt der Akku gar nicht. Ein stärkeres Gerät ist nicht freigegeben, und Ladegerät und Station fehlen in der externen Stückliste. Abhilfe: Der Projektinhaber legt eine Regel fest, trägt sie in E10, requirements.yaml (CTRL-006) und die externe Stückliste ein und ändert die drei Vorgaben ausdrücklich oder hält sie ein. Bis dahin nur mit dem mitgelieferten Gerät, unter Aufsicht und mit ausgeschaltetem Roboter laden (rund 7 h bis 95 %), und erst, wenn die Ladeleitung geschützt ist ([F07-06]). Der Sensor an J24 bleibt angeschlossen, sonst sperrt die Firmware die Antriebe; der Ladezustand stimmt danach erst ab dem nächsten Vollpunkt. Eintritt: Dokument. Vorschlag: Schwere I, sicher, Art neu, denn der Eintrag hält E10 selbst nicht für falsch.",
+   "verwandt": [
+    "S2-11",
+    "S2-12"
+   ],
+   "offen": "Auskunft des Lieferanten: Darf der Akku gleichzeitig geladen und entladen werden, und ist ein stärkeres Ladegerät zugelassen? Danach Regel des Projektinhabers für die Ladestation. Womit die Ladeleitung geschützt wird, ist noch nicht einheitlich: Der Eintrag hier nennt nur die Sicherung, die Gegenprüfung zu [F07-06] (gegenpruefung/ZP6.json, Feld L1) bevorzugt eine Sperrdiode mit 100 V am Ladeanschluss, am besten beides. Es gilt, was Feld L1 entscheidet."
+  },
+  {
+   "id": "S2-02",
+   "titel": "Berührt die Sensorversorgung an J24 die Ladeleitung, gelangt die Akkuspannung rückwärts über U401 in die 3,3-V-Schiene und zerstört die Logik",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03X-21"
+   ],
+   "leit": "B03X-21",
+   "kern": "Ursache: Der Sensor an J24 sitzt in der Ladeleitung (27,5 bis 42 V). Zwischen seiner Versorgung und der 3,3-V-Schiene liegt nur der Lastschalter U401, und der sperrt nicht rückwärts. Am Signal von J24 und am Bankfühler J15 (bis rund 46 V) begrenzt nur je 1 kΩ den Strom. Wirkung: Scheuert die Isolierung durch, liegen nach 2 bis 133 µs mehr als 6 V auf der 3,3-V-Schiene (Grenzwert des ESP32-Moduls 3,6 V), und die 5-V-Schiene steigt mit. ESP32, INA228 und die Logik für Not-Halt, Watchdog und Freigabe werden zerstört; der Zustand der Antriebsfreigabe ist danach nicht mehr definiert. Über das Signal oder J15 fließen 38 mA in den ESP32. Abhilfe: Vor dem ersten Anschluss Sensormodul und Sensorleitung isoliert umhüllen, zugentlasten und getrennt von der Ladeleitung führen, die Bankfühler ebenso getrennt von der Bankleitung. Einen Sensor mit fester Isolation wählen, zum Beispiel den TMCS1101 (600 V). Vor der Bestellung der Bestückung R404 von 1 auf 47 kΩ und R414 von 1 auf 22 kΩ ändern. Rev B: Sensorversorgung gegen Rückspeisung und Überspannung sperren. Eintritt: Einzelfehler. Vorschlag: Schwere M, sicher.",
+   "verwandt": [
+    "S2-06",
+    "S2-14"
+   ],
+   "offen": "Nicht festgelegt ist, ob der Sensor in der Plus- oder Minusleitung der Ladeleitung sitzt und welcher Typ beschafft wird. NEU: Der Rat, den Sensor möglichst in die Minusleitung zu setzen, passt nur, wenn Lade- und Entlademinus des BMS gleiches Potential haben; das ist laut E10 unbekannt. Ein Isolationsfehler dort verbindet das Lademinus über LOGIC_GND und NT9 mit BATT_N, und genau das soll nach der Gegenprüfung zu [F07-06] (Feld L1) bis zur Klärung unterbleiben. R404 = 47 kΩ steht auch in [S2-06]; beide Themen müssen denselben Wert nennen."
+  },
+  {
+   "id": "S2-03",
+   "titel": "Akkualterung erfasst niemand: Innenwiderstand und Kapazität stehen fest, ungleiche Zellgruppen bleiben unsichtbar; das BMS kann vor dem Herunterfahren trennen",
+   "bereich": "B06",
+   "mitglieder": [
+    "U05-01",
+    "B06X-04"
+   ],
+   "leit": "U05-01",
+   "kern": "Ursache: Die PMU misst nur Packspannung und Packstrom; Quellwiderstand (80 mΩ) und Kapazität stehen fest in den Parametern. Wirkung: Überwacht das BMS jede Zellgruppe mit 2,75 V (üblich, aber nicht belegt), trennt es vor dem Hauptschalter, sobald eine Gruppe 0,17 V zurückliegt, und vor der Stufe „Herunterfahren“ ab 0,44 V, je nach Zelltyp 2 bis 6,5 % Ladungsunterschied. Rechner und Antriebe fallen dann gleichzeitig ohne Meldung aus. Steigt der Quellwiderstand mit Alter und Kälte von 56 auf 121 mΩ, sperrt der Einbruch-Stopp bei 45 A schon unterhalb von 39 bis 48 % Ladung; unter 79 % Restkapazität wird die Rückfahrschwelle von 20 % nie erreicht. Mit neuem Akku ist das zunächst ohne Bedeutung. Abhilfe: Das BMS beim Händler klären, sonst den neuen Akku mit elektronischer Last bis zur Abschaltung entladen (Rückstand der schwächsten Gruppe = (Packspannung − 27,5 V) / 9), jährlich wiederholen und den Akku nicht öffnen. Bis dahin etwa monatlich mit dem mitgelieferten Gerät ganz laden. Die Stufen auf 35,0, 34,5 und 33,0 V anheben, dazu die Startsperre auf mindestens 33,5 V. Quellwiderstand und Kapazität jährlich messen und eintragen; in der Firmware den Widerstand nachführen und einen deutlichen Anstieg melden. Eintritt: Normalbetrieb, erst nach Monaten bis Jahren. Vorschlag: Schwere N (die Frage zum BMS allein I), wahrscheinlich.",
+   "verwandt": [
+    "S2-05",
+    "S2-12",
+    "S2-21"
+   ],
+   "offen": "Auskunft zum BMS: Überwachung je Zelle, Einsatzspannung des Ausgleichs, Rücksetzen nach Unterspannung; sonst Messung mit elektronischer Last. Die Werte der Stufen sind mit Feld F1 abzustimmen: hier Stufe 3 bei 33,0 V und Startsperre ab 33,5 V, in [B06-02] rund 32,6 V für Stufe 3 (20 A, 80 mΩ), in [S05-01] Startsperre 32,0 V. NEU: Eine Sperrdiode in der Ladeleitung, wie zu [F07-06] vorgeschlagen, senkt die Endspannung am mitgelieferten 42-V-Gerät um rund 0,4 bis 0,55 V auf etwa 4,15 V je Zelle (rechnungen/TF_S2_pruef.txt, Abschnitt 7). Ein BMS, das erst bei 4,2 V ausgleicht, käme dann auch beim monatlichen Vollladen nicht zum Ausgleich."
+  },
+  {
+   "id": "S2-04",
+   "titel": "Vorwarnung für die Bremswiderstände (J15) steht auf 100 °C, meist hinter der Hardware-Abschaltung bei rund 84 °C; auch rechtzeitig bewirkt sie nichts",
+   "bereich": "B06",
+   "mitglieder": [
+    "B06X-03"
+   ],
+   "leit": "B06X-03",
+   "kern": "Ursache: Die Warnschwelle t_chop_warn_dc (0x0306) steht auf angezeigten 100 °C. Wegen des falschen B-Werts ([S2-16]) sind das wahre 86,4 °C, mit Toleranzen 79 bis 95 °C. Wirkung: Die Hardware schaltet über J14 schon bei wahren 83 bis 87 °C (Platine bei 25 °C) den Chopper ab und macht die Antriebe stromlos. Bei kühler Platine kommt die Warnung deshalb in rund 60 bis 75 % der Exemplare zu spät; auf einer warmen Platine hebt der Leckstrom von D416 die Abschaltung an, und die Reihenfolge wird zufällig. Das Ereignis 0x0305 setzt außerdem keine Bitte an die Robotersoftware, die Warnung ist nur eine Anzeige. Abhilfe: Sofort als Einstellung t_chop_warn_dc auf 730 bis 790 setzen (wahre 65 bis 70 °C). In der Firmware J15 mit B = 3977 K umrechnen und zugleich die Grenze auf 650 bis 700 legen; das Ereignis setzt dann REDUCE_LOAD, und die Robotersoftware verringert die Bremsrampen. Den Stopp bei weiter steigender Temperatur regelt [B10-04] (geplanter Stopp ab angezeigten 75 °C). Der Teil „Warnung kommt zu spät“ aus B01X-03 gehört hierher. Eintritt: Normalbetrieb. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-16",
+    "S2-22"
+   ],
+   "offen": "Temperatur an D416 im eingebauten Zustand messen; sie entscheidet heute, ob Warnung oder Abschaltung zuerst kommt. NEU: Wird D416 nach [B10-02] (Feld L3) durch eine leckstromarme Diode ersetzt, entfällt die Verschiebung, und die heutige Warnung käme auch bei warmer Platine in 66 bis 87 % der Exemplare zu spät (rechnungen/W07_staffelung.csv, X51). Diode und Warnschwelle deshalb zusammen ändern."
+  },
+  {
+   "id": "S2-05",
+   "titel": "Lagerung, Transport und Akkutausch sind nirgends beschrieben: Nach leerem Akku droht Tiefentladung, nach einem Tausch gilt der alte Ladezustand weiter",
+   "bereich": "B07",
+   "mitglieder": [
+    "S02-08"
+   ],
+   "leit": "S02-08",
+   "kern": "Ursache: Keine Unterlage beschreibt lange Pausen, Transport, Akkutausch und Außerbetriebnahme; die Firmware kennt keinen Akkutausch. Wirkung: Nach einer Abschaltung wegen leerem Akku trennt das BMS nach 24 bis 152 Tagen, und der Roboter lässt sich nicht mehr einschalten; nach insgesamt rund 110 bis 360 Tagen ist der Akku tiefentladen. Wer das Ausschalten vergisst, hat nach 6 bis 21 Stunden einen leeren Akku, denn die Abschaltung bei Nichtgebrauch ist ab Werk aus. Nach einem Akkutausch zählt die Firmware vom alten Stand weiter: Bei 90 % Anzeige und wirklich 40 % kommt die Rückfahrt erst nach 12,2 Ah, der Akku hat nur 7,0 Ah. Das fangen die Spannungsstufen auf. Abhilfe: Eine Seite Anleitung: vor längerer Pause auf rund 50 % laden und den Akku an der Sicherung oder Trennstelle abklemmen, nicht an J1 und J2; nach Unterspannung innerhalb von zwei Wochen laden; Kabelschuhe einzeln isolieren; Transportregeln für 630 Wh. idle_poweroff_min auf 0 lassen, oder mindestens 300 min, wenn zum Laden ausgeschaltet wird. Firmware: Zeit in der Station nicht zählen, Befehl „Akku getauscht“ ergänzen; bis dahin nach einem Tausch battery_capacity_mah auf 0 setzen und erst nach SOC_SET_FULL wieder eintragen. Eintritt: Bedienung. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-03",
+    "S2-21"
+   ],
+   "offen": "Eigenverbrauch des BMS im abgeschalteten Zustand (Datenblatt oder Messung; angenommen sind 20 bis 50 µA). idle_poweroff_min gemeinsam mit [S01-02] und [U04-02] (Feld F1) regeln. NEU: Abklemmen an der Sicherung genügt nicht, wenn die Ladeleitung mit dem Sensor am Akku bleibt; sie liegt außerhalb der Sicherung und steht voraussichtlich weiter unter Akkuspannung ([F07-06], Feld L1). Die Anleitung muss auch den Ladestecker am Akku trennen lassen."
+  },
+  {
+   "id": "S2-06",
+   "titel": "Fünf Analogeingänge des ESP32-S3 liegen beim Kaltstart im ausgeschlossenen Bereich 1,4 bis 2,0 V; der Start des Roboters kann dadurch misslingen",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-01",
+    "B12-01"
+   ],
+   "leit": "B11-01",
+   "kern": "Ursache: Espressif verlangt, dass alle als ADC benutzten Eingänge in den ersten 5 ms nach jedem Anstieg von CHIP_PU höchstens 1,4 V oder mindestens 2,0 V führen. TH20 und TH21 liegen von 13,8 bis 33,3 °C dazwischen, der Bankfühler J15 von 15,4 bis 32,1 °C, der Ladestromsensor mit seinem Ruhewert 1,65 V und der Systembus-Eingang ab 32,2 V. Keine Unterlage erwähnt die Bedingung; auch die Ersatzwiderstände am Prüfstand erzeugen Spannungen in diesem Bereich. Wirkung: Sicher ist die verletzte Vorgabe; Folge und Häufigkeit nennt der Hersteller nicht. Misslingt der Start, fällt der Hauptschalter nach 4,8 bis 5,3 s wieder ab, und die Antriebe bleiben gesperrt. Abhilfe vor der Bestellung der Bestückung, ohne Layoutänderung: R252 und R256 auf 6,98 kΩ, R260, R261, R324 und R404 auf 47 kΩ; für J24 ein Sensor mit Nullpunkt unter 1,4 V (zum Beispiel 0,1 × VS = 0,33 V) oder ein Teiler am Sensor, ersatzweise C404 = 10 µF, was nur beim Kaltstart hilft. Firmware im selben Schritt: Busse mit 6 dB und Teiler 31,65, Fühler mit 2,5 dB und 47 000 Ω, Bruch am Rohwert 4095, Kurzschlussgrenze für J15 10 mV, neue Grenzen für hall_zero_mv und hall_valid_min_mv. Am Prototyp mindestens 300 Kaltstarts bei 15 bis 33 °C und 33 bis 42 V. Eintritt: Normalbetrieb. Vorschlag: Schwere M; sicher für die verletzte Vorgabe, Verdacht für den misslungenen Start.",
+   "verwandt": [
+    "S2-02",
+    "S2-07",
+    "S2-08",
+    "S2-09",
+    "S2-13",
+    "S2-14",
+    "S2-17"
+   ],
+   "offen": "Auskunft von Espressif, ob die Vorgabe für das Modul ESP32-S3-WROOM-1-N8 ohne Ausnahme gilt und wie oft der Start misslingt; sonst nur die Kaltstartreihe. Die Dämpfung für die Fühler ist mit Feld S1 abzustimmen: hier 2,5 dB (die 80-°C-Stufe spricht bei wahren 74,9 bis 83,1 °C an, mit Drift 72,2 bis 86,6 °C), in [T08-02] und dessen Gegenprüfung 6 dB (73,7 bis 84,5 °C, mit Drift 70,0 bis 90,0 °C; rechnungen/EF_S2_adc.txt, Abschnitt 5). NEU: Mit 47 kΩ und 2,5 dB gilt ein gesunder kalter Fühler als offen: TH20 und TH21 unter −1 °C (ungünstig 3,6 °C), der Bankfühler J15 schon unter 2,7 °C (ungünstig 6,7 °C; rechnungen/TF_S2_pruef.txt, Abschnitt 1). Sperrt ein ungültiger Wert an J15 künftig die Freigabe ([S2-09]), lassen sich die Antriebe eines ausgekühlten Roboters nicht freigeben. NEU: Bei einem Sensor mit 100 mV/A ist die Ladeschwelle von 0,3 A nur noch 30 mV groß, der Wandler darf mit 12 dB aber ±50 mV (±0,5 A) abweichen. IO8 dann ebenfalls mit 2,5 dB messen (Bereich bis 7,7 A, Fehler ±0,06 A)."
+  },
+  {
+   "id": "S2-07",
+   "titel": "Busspannung am ESP32 ohne Abgleich um bis zu ±2 V falsch (mit Drift ±2,9 V): Der 45-V-Stopp kann im Regelbereich des Choppers auslösen",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-04"
+   ],
+   "leit": "B11-04",
+   "kern": "Ursache: Der Teiler 1/23 macht aus 45 V nur 1,96 V; der Wandler misst deshalb mit 12 dB und darf ±50 mV abweichen, das sind ±1,15 V am Bus. Dazu kommen 1-%-Widerstände. FW-34 nennt nur den Teilerfehler. Wirkung: Der 45-V-Stopp spricht ohne Abgleich schon bei wahren 43,0 V an (25 °C), bei 42,7 V (0 bis 60 °C) oder mit angenommener Drift bei 42,2 V, also im Regelbereich des Choppers bis 43,3 V; dann sperrt die PMU beim Bremsen sofort, und die Arme fallen. Das betrifft höchstens 0,24 % der Exemplare und nur starkes gemeinsames Bremsen. Ein voller Akku kann dauernd die Warnung ab 43,5 V auslösen. Der Abgleich wird nicht erzwungen, sein Fehlen nicht gemeldet (Teil aus B20-03), er geht mit „Startwerte laden“ verloren und lässt bei 45 V noch ±0,5 bis ±1,3 V übrig statt ±0,2 V. Abhilfe vor der Bestellung: R252 und R256 auf 6,98 kΩ, R250 bis R252 und R254 bis R256 mit 0,1 % und 25 ppm/K; Firmware mit 6 dB und Teiler 31,65 (PMU_BUS_DIVIDER ist heute eine ganze Zahl). Der Fehler sinkt auf ±0,4 V (25 °C) und ±0,9 V (0 bis 60 °C). Bleibt es bei 1 %, bei Betriebstemperatur und 0,5 bis 10 A abgleichen, einen fehlenden Abgleich melden und laufend gegen den INA228 vergleichen. FW-34 um ±50 mV ergänzen. Eintritt: Normalbetrieb. Vorschlag: Schwere M; sicher als Zusicherung, das einzelne Exemplar ist meist besser.",
+   "verwandt": [
+    "S2-06",
+    "S2-10",
+    "S2-19",
+    "S2-20"
+   ],
+   "offen": "Die Drift des Wandlers über der Temperatur ist nicht zugesichert (angenommen 250 ppm/K); am Prototyp bei rund 10 und 50 °C gegen ein Multimeter messen. Verschiedene Zahlen ohne Abgleich: Feld L3 nennt zu [B10-03] 42,5 bis 47,6 V (U07), nach rechnungen/W07_schwellen.csv (I11) gelten für 0 bis 60 °C 42,7 bis 47,4 V (zugesichert) und 42,2 bis 48,0 V (mit Zuschlägen). Der Prüfpunkttext zu B11.3 nennt ±2,3 V bei 25 °C; das gilt für 0 bis 60 °C, bei 25 °C sind es ±2,0 V. NEU: Eine Abweichung über 0,6 V zwischen Systembus und INA228 kann auch bedeuten, dass der Hauptschalter nicht durchgesteuert ist (Körperdioden 0,65 bis 0,72 V, [F01-01], Feld L1). Meldet die PMU dann nur „Abgleich fällig“ und jemand gleicht neu ab, ist der Fehler weggerechnet. Vor jedem Abgleich deshalb den Abfall am Hauptschalter mit dem Multimeter messen."
+  },
+  {
+   "id": "S2-08",
+   "titel": "Motion-Strom am ESP32 nur auf ±5,5 A genau: Die Ruhestromprüfung mit 12 A, einziger Schutz gegen schleichende Leitungsfehler, löst bei 6,6 bis 17,6 A aus",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-03",
+    "B05X-01"
+   ],
+   "leit": "B11-03",
+   "kern": "Ursache: Vom Motion-Strom kommen nur 10,465 mV/A am ESP32 an; die Firmware misst trotzdem mit 12 dB, wofür der Hersteller ±50 mV angibt, das sind ±4,8 A. Mit den Fehlern von U2, RSH2 und Masseversatz sind es ±5,5 A bei 25 °C und mit angenommener Drift ±8 A. Ein Abgleich mit nennenswertem Strom fehlt im Prüfplan. Wirkung: Die Grenze von 12 A löst bei wahren 6,6 bis 17,6 A aus und liegt in 26 bis 40 % der Exemplare über den 13 A, die FW-52 für die dünnste Leitung nennt. Umgekehrt genügen gut 6 A Haltestrom für eine falsche Auslösung; mit gestreckten schweren Armen (12 bis 16 A) löst die Prüfung auch bei genauer Messung aus. Nach 2 s sperrt die PMU dann sofort, und die Arme fallen. Abhilfe: IO5 mit 2,5 dB messen (Bereich bis 105 A); 12 A lösen dann bei 10,6 bis 13,3 A aus, 11 A bei 9,6 bis 12,3 A. Start- und Höchstwert von idle_current_ma (0x0205) auf 11 000 senken. An zwei Punkten bei rund 5 und 12 A gegen den INA228 abgleichen, nicht bei 0 A, weil der Wandler dort negative Fehler abschneidet; Stufe C der Prüfstandanleitung braucht dafür eine Last. MOTION_IDLE nur mit abgelegten Armen melden ([W09-05]). Eintritt: Normalbetrieb. Vorschlag: Schwere M; sicher als Zusicherung, das einzelne Exemplar ist meist besser.",
+   "verwandt": [
+    "S2-06",
+    "S2-10",
+    "S2-19",
+    "S2-20"
+   ],
+   "offen": "Haltestrom der Arme am Roboter messen, bevor idle_current_ma endgültig festgelegt wird; gerechnet sind 1,4 bis 1,8 A hängend und 12 bis 16 A mit gestreckten schweren Armen. Wirklichen Fehler des Wandlers am Prototyp bestimmen. Die Prüfungen mit rund 2 A in [F02-02] und [B05-04] (Feld L2) setzen in ihren Gegenprüfungen 6 dB voraus; es gilt einheitlich 2,5 dB. Der Prüfpunkttext zu B11.3 nennt über 0 bis 60 °C ±6,5 A (U07), nach rechnungen/W07_schwellen.csv (H09) sind es ±5,6 A zugesichert und ±8,1 A mit Zuschlägen."
+  },
+  {
+   "id": "S2-09",
+   "titel": "Abgerissener Temperaturfühler TH20 oder TH21 gilt meist als gültige Messung von −17 bis −50 °C; der Fühler an J15 wird gar nicht geprüft",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-02",
+    "B20-01"
+   ],
+   "leit": "B11-02",
+   "kern": "Ursache: Die Firmware meldet einen Bruch erst ab 3267 mV, der Wandler endet mit 12 dB aber je nach Exemplar bei 2851 bis 3229 mV. Nur bei 24 von 256 Kalibrierwerten fällt der Bruch durch einen Zahlenüberlauf auf. Der Hosttest prüft mit 3295 mV einen Wert, den der Wandler nie liefert. J15 wird weder auf Bruch noch auf Kurzschluss geprüft. Wirkung: Die Übertemperaturstufen für RSH1 und Q1 bis Q6 fallen ohne Meldung aus; einen Schutz in der Hardware gibt es dort nicht. Der Vertrag verlangt für diesen Fall T_SENSOR_INVALID und gesperrte Antriebe. Abhilfe vor der ersten Bestromung, nur Firmware: Mit der heutigen Beschaltung die Bruchgrenze auf 2750 mV senken (−12 °C), mit 47 kΩ und 2,5 dB aus [S2-06] stattdessen den Rohwert 4095 auswerten. J15 ebenso prüfen und bei ungültigem Wert keine Freigabe erteilen ([F07-03]). TH20, TH21 und die Chiptemperatur des INA228 gegeneinander prüfen. Den Hosttest mit 2851, 3089 und 3229 mV wiederholen, am Prüfstand den Bruch über 1 kΩ an 3,3 V nachbilden. Eintritt: Einzelfehler. Vorschlag: Schwere M, sicher.",
+   "verwandt": [
+    "S2-06",
+    "S2-10",
+    "S2-16",
+    "S2-17"
+   ],
+   "offen": "NEU: Wird der Ausfall von TH20 oder TH21 erkannt (heute ein Kurzschluss, nach der Abhilfe auch ein Bruch), sperrt T_SENSOR_INVALID die Antriebe nach 2 s sofort und ohne die Bitte, die Arme abzulegen (monitor.c Z. 111, app.c Z. 453 und 472); die Arme fallen. Ein geplanter Stopp braucht die Zustimmung des Projektinhabers und eine Ergänzung von E4a und FW-64, wie bei [F07-11] (Feld F1). Der Projektinhaber muss außerdem entscheiden, ob ein fehlender Fühler an J15 künftig die Freigabe sperrt: pmu-events.yaml (0x0304) führt den Wert 3 = J15, pmu-can-interface.md Z. 176 sagt „an unplugged J15 sensor is not a fault“. Die Sperre soll nur vor der Freigabe wirken, nicht im Lauf; so sieht es auch Feld P3 zu [F07-03]. Zur Brucherkennung bei Kälte siehe [S2-06]."
+  },
+  {
+   "id": "S2-10",
+   "titel": "Messwerte werden nur auf Lesbarkeit geprüft: Fällt ein Kanal auf 0 oder bleibt er stehen, versagen 50-A-Stopp und Unterspannungsstufen ohne Meldung",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-12",
+    "B20X-05"
+   ],
+   "leit": "B11-12",
+   "kern": "Ursache: 50-A-Stopp, Einbruch-Stopp und Unterspannungsstufen stützen sich allein auf den INA228, dessen Einstellung nie zurückgelesen wird. Geprüft wird nur, ob ein Wert gelesen werden konnte; Akku- und Motion-Strom sowie die drei Spannungen werden nie miteinander verglichen. Wirkung: Ein offener Widerstand, eine gebrochene Fühlerleitung oder ein kurzgeschlossener Kondensator liefert 0 und gilt als richtig; ein gekipptes Bit in ADC_CONFIG lässt die Werte stehen. Im Versuch lief der Antrieb mit 55 A und offener Fühlerleitung 5 s weiter und mit wirklichen 29,0 V (Anzeige 40,0 V) 30 s. Es bleiben nur die harten Abschaltungen der Hardware bei 57 bis 64 A und 28,3 bis 30,2 V, bei denen die Arme fallen. Auch ein toter Überstromschutz von U2 bleibt verborgen. Abhilfe in der Firmware: (1) Bei geschlossenem Hauptschalter ist ein Systembus, der länger als 1 s mehr als 3 V unter dem INA228 liegt, ein Messfehler; nur einseitig prüfen, weil der Bus beim Bremsen steigt. (2) Bei freigegebenen Antrieben Akkustrom minus Motion-Strom über 13 A oder umgekehrt über 10 A länger als 1 s, nach dem Umstellen auf 2,5 dB ([S2-08]) 10 und 6 A, erst nach dem Zweipunktabgleich scharf. (3) Motion-Bus gegen Systembus 6 V, nach dem Umbau der Teiler 3 bis 4 V ([F02-01]). (4) CONFIG und ADC_CONFIG jede Sekunde zurücklesen (0x0000 und 0xF921). (5) Übersteuerte Werte und Rückstrom unter −0,5 A melden ([B04X-02]). Reaktion: geplanter Stopp; nur (3) sperrt sofort. Eintritt: Einzelfehler. Vorschlag: Schwere M, sicher.",
+   "verwandt": [
+    "S2-07",
+    "S2-08",
+    "S2-09",
+    "S2-18",
+    "S2-22"
+   ],
+   "offen": "Unentschieden zwischen S2, L1 und P1: Dieselbe Größe Akkustrom minus Motion-Strom hat zwei Grenzen und zwei Folgen, hier 13 A und geplanter Stopp, in [B04X-01] (Feld L1) 12 A und Hauptschalter öffnen; [B13-03] (Feld P1) nennt ebenfalls 12 A. Aus der Differenz allein lässt sich ein toter Messweg nicht von einem Teilkurzschluss am Systembus unterscheiden. Vorschlag: eine Grenze, zuerst geplanter Stopp; bleibt der Akkustrom danach bei gesperrten Antrieben länger als 1 s über 8 A, den Hauptschalter öffnen (Regel aus [B06X-02]). Nachteil: Ein Teilkurzschluss brennt dann bis zu 10 s länger. Grenzen am Prototyp mit dem wirklichen Messfehler prüfen. NEU: Mit 2,5 dB halten 10 A nur nach dem Abgleich: Ohne Abgleich und ohne Fehler sind 8,6 A möglich, mit beiden eFuses an ihrer Grenze 10,5 A (rechnungen/EF_S2_vergleich.txt, Abschnitt 1), nach dem Abgleich höchstens rund 10 A (rechnungen/TF_S2_pruef.txt, Abschnitt 8, mit angenommenem Restfehler). Ohne Abgleich deshalb 11 A einstellen. NEU: Fällt SYS_BUS_ADC auf 0, löst die zu [B07-01] (Feld S1) vorgeschlagene Regel „Systembus zweimal unter 15 V“ schon nach rund 20 ms die Selbsthaltung, und der Roboter geht hart aus statt geordnet zu stoppen. Bei einem wirklichen Abwurf fällt auch der Akkustrom auf rund 0 A; mit diesem Zusatz oder mit U17 = TPS3839G18 ([N47-01]) entfällt der Widerspruch. Der geplante Stopp weicht vom Vertrag ab (MEAS_INVALID sperrt sofort, FW-64) und braucht die Zustimmung des Projektinhabers."
+  },
+  {
+   "id": "S2-11",
+   "titel": "Die Akkutemperatur misst niemand: Nach einer Fahrt in warmer Luft ist der Akku wärmer als die 45 °C, bis zu denen er geladen werden darf",
+   "bereich": "B11",
+   "mitglieder": [
+    "W14-01"
+   ],
+   "leit": "W14-01",
+   "kern": "Ursache: A3 hat Fühler nur auf der Platine und an der Bremsbank. Firmware, Prüfpläne V3 bis V6 und REV_B_VALIDATION.md nennen keine Akkutemperatur, obwohl der Beschluss vom 2026-09-10 (Z. 266) sie für die Rev-B-Nachweise aufführt. Wirkung: Der Lieferant erlaubt das Laden nur bei 0 bis 45 °C und das Entladen bis 60 °C. Bei 40 °C Luft am Akku, die ein geschlossenes Gehäuse schon bei 25 °C im Raum erreicht ([W06-01]), ist der Akku nach einer Fahrt mit im Mittel 9 bis 13 A wärmer als 45 °C und dürfte nicht geladen werden; bei 25 °C Luft braucht es dafür dauernd rund 25 A oder mehr. Die 60 °C erreichen diese Antriebe kaum, nahe der Platine (bis 60 °C Luft) läge der Akku aber schon ohne Strom daran. Abhilfe vor dem ersten Fahrbetrieb: den Akku an einem Platz mit höchstens 30 °C Luft einbauen, nicht neben Bremsbank, Wandler oder Rechner. Einen Fühler außen am Akku an den Rechner anschließen, nicht an J23: ab 50 °C Last verringern, ab 55 °C keine neuen Aufträge, ab 60 °C geordnet stoppen, erst unter 45 °C andocken, unter 0 °C nicht laden. Bis dahin höchstens 10 A Dauerstrom und Handmessung. Akkutemperatur bei 10, 25 und 45 A in die Prüfpläne aufnehmen; Rev B: eigener Eingang. Eintritt: Normalbetrieb in warmer Luft. Vorschlag: Schwere M, wahrscheinlich.",
+   "verwandt": [
+    "S2-01",
+    "S2-12"
+   ],
+   "offen": "Einbauort des Akkus und Lufttemperatur dort sind nicht festgelegt. Lieferant: Hat das BMS einen Temperaturfühler, bei welchen Werten sperrt es Laden und Entladen, und gelten 45 und 60 °C für die Umgebung oder die Zelle? Erwärmung mit 25 A über 30 min am echten Akku messen. Vor der Bestellung ist nur zu entscheiden, ob A3 bei einer ohnehin nötigen Layoutänderung einen Eingang für den Akkufühler bekommt; frei ist nur IO3, ein Strapping-Pin ohne Leitung. Wer auf die Meldungen des Fühlers reagiert, ist offen ([W09-03], Feld F2); für den Prototyp genügt eine Meldung an die anwesende Person."
+  },
+  {
+   "id": "S2-12",
+   "titel": "Das Laden überwacht im Roboter niemand: keine Grenze für Zeit, Spannung oder Temperatur, unter 43,5 V keine Meldung; Daten zum Überladeschutz des BMS fehlen",
+   "bereich": "B11",
+   "mitglieder": [
+    "U04-03"
+   ],
+   "leit": "U04-03",
+   "kern": "Ursache: E10 überlässt das Ladeende allein einer Spannungsschwelle in der noch nicht gebauten Station. Firmware und Vertrag melden nur Beginn und Ende des Ladens. Wirkung: Klebt das Relais der Station, bleibt der Akku unbemerkt dauernd auf 4,20 V je Zelle; er altert dann schneller, wird aber nicht überladen. Überladen wird er erst, wenn zwei Teile versagen, zum Beispiel die Regelung des Ladegeräts und das BMS; im Versuch blieb das bis 43,4 V (4,34 V je Zelle) ohne Meldung. Der Hauptschalter trennt ab 43,2 bis 47,1 V nur den Roboter, nicht den Akku vom Ladegerät. Abhilfe vor dem ersten Laden an der Station: Station mit einer zweiten, unabhängigen Spannungsabschaltung bei rund 42,6 V, Kontakte ohne Roboter spannungslos. Drei Meldungen der Firmware, alle aus dem INA228: Akku beim Laden über 42,6 V; Ladestrom fließt, und der Akku liegt länger als 2 h über 41,5 V; Akku entlädt sich trotz Ladestrom. Nicht unter 0 und über 45 °C laden ([S2-11]). Bis dahin nur mit dem mitgelieferten Gerät und unter Aufsicht laden, am besten mit ausgeschaltetem Roboter. Rev B: Abschaltleitung zur Station. Eintritt: Mehrfachfehler, aber der erste bleibt unbemerkt, deshalb keine Herabstufung. Vorschlag: Schwere M, sicher.",
+   "verwandt": [
+    "S2-01",
+    "S2-03",
+    "S2-11"
+   ],
+   "offen": "Lieferant: Überspannungsgrenze je Zelle, Temperaturfühler und Verhalten des BMS beim Laden unter 0 und über 45 °C; die Grenze nicht durch Überladen des eigenen Akkus messen. Schaltung des Ladeendes der Station. Mit einer Sperrdiode in der Ladeleitung ([F07-06], Feld L1) misst die Station die Akkuspannung nur bei fließendem Strom und um den Diodenabfall zu hoch; ihre Schwelle für 95 % danach bestimmen."
+  },
+  {
+   "id": "S2-13",
+   "titel": "Nullabgleich des Ladestromsensors wird ab ±40 mV abgelehnt, gerade wenn er nötig ist; Schritt B6 der Prüfstandanleitung scheitert schon im Nennfall",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11X-01",
+    "B20X-02"
+   ],
+   "leit": "B11X-01",
+   "kern": "Ursache: CALIBRATE_HALL_ZERO wird nur angenommen, solange die Anzeige unter der Ladeschwelle von 0,3 A (39,6 mV) liegt. Sensor und Wandler dürfen zusammen aber ±78 mV (±0,59 A) abweichen; dass die Ladeschwelle kleiner ist als dieser Messfehler, steht auch in B11-06 und gehört hierher. Wirkung: Liegt der Nullpunkt 40 mV oder mehr zu hoch, meldet die PMU ohne Ladegerät dauernd „Laden“, sperrt die Antriebe, zählt Ladung, die es nicht gibt, und verweigert zugleich den Abgleich. Am Prüfstand liefert der Ersatz aus zwei 10-kΩ-Widerständen wegen R403 nur 1571 statt 1650 mV (−0,60 A), auch das wird abgelehnt. Die Wirkung geht zur sicheren Seite. Abhilfe: Die Firmware nimmt den Abgleich im ganzen zulässigen Bereich von hall_zero_mv an (beim ACS71240 1570 bis 1730 mV, [S2-19]), auch im Zustand „Laden“, aber nur, wenn der Bediener bestätigt, dass der Ladestecker abgezogen ist. Die Prüfstandanleitung nennt zwei Widerstände mit je 470 Ω und als Sollwert die Hälfte der gemessenen 3,3 V. Bis dahin den gemessenen Nullpunkt von Hand in hall_zero_mv (0x0506) schreiben. Eintritt: Normalbetrieb. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-06",
+    "S2-14",
+    "S2-15",
+    "S2-19"
+   ],
+   "offen": "Derselbe Fehler der Prüfstandanleitung steht in [B19-06], [B01-12] und [B12X-03] (Feld P4), dort mit 2 × 1 kΩ. Beim Zusammenführen einen Wert nennen: 470 Ω ergeben 1645 mV, 1 kΩ 1641 mV; an der unteren Toleranz der 3,3 V werden heute beide abgelehnt (1601 und 1597 mV). NEU: Fällt die Wahl auf einen Sensor mit Nullpunkt 0,33 V ([S2-06]), muss auch der Ersatz am Prüfstand rund 0,33 V liefern, zum Beispiel 4,7 kΩ nach 3,3 V und 510 Ω nach Masse (0,32 V). 1,645 V lägen sonst selbst im ausgeschlossenen Startbereich des ESP32."
+  },
+  {
+   "id": "S2-14",
+   "titel": "Verdreht eingebauter Ladestromsensor bleibt unbemerkt, die Ladesperre fehlt; ein Schluss des Signals nach 3,3 V erscheint oft als 9 bis 10 A Laden",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-06",
+    "B20X-03"
+   ],
+   "leit": "B11-06",
+   "kern": "Ursache: Die Firmware wertet nur Ströme über +0,3 A aus; einen negativen Ladestrom prüft sie nicht. Die obere Gültigkeitsgrenze hall_valid_max_mv (3000 mV) liegt über dem kleinsten Vollausschlag des Wandlers von 2851 mV. Wirkung: Bei verdrehtem Sensor erscheinen 2 A Ladestrom als −2,0 A. Die PMU erkennt kein Laden, meldet nichts und gibt die Antriebe an der Ladestation frei; die Ladesperre aus E10 (CTRL-006) fehlt ohne Hinweis. Liegt das Signal auf 3,3 V, meldet sie bei 80 von 256 Kalibrierwerten 9 bis 10 A Laden statt eines Sensorfehlers; die Antriebe bleiben dabei gesperrt. Abhilfe: Sofort als Einstellung hall_valid_max_mv (0x0505) auf 2800 setzen. Firmware: Ladestrom unter −1 A länger als 0,5 s als HALL_SIGNAL_INVALID melden, keine neue Freigabe erteilen, laufende Antriebe geordnet stoppen; −0,3 A wäre zu eng. In der Prüfstandanleitung nach B6 und B7 die Richtung mit einem echten Ladestrom von rund 2 A prüfen und vorher den Nullpunkt abgleichen ([S2-13]). Ein Sensor mit Nullpunkt 0,33 V meldet eine Verdrehung von selbst. Eintritt: Einzelfehler beim Einbau. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-02",
+    "S2-06",
+    "S2-13",
+    "S2-15"
+   ],
+   "offen": "HALL_SIGNAL_INVALID löst heute den Sofort-Stopp aus. Der geordnete Stopp gehört zu [F07-11] (Feld F1) und braucht eine Ergänzung von E4a, FW-64 und FW-93; ein Signal über hall_valid_max_mv soll dort weiter sofort sperren, weil es Fremdspannung am Sensorkabel anzeigen kann ([S2-02]). Mit C404 = 10 µF die neue Regel erst 3 s nach dem Einschalten anwenden. NEU: Wird IO8 mit 2,5 dB gemessen (siehe [S2-06]), greift hall_valid_max_mv nicht mehr: Der Vollausschlag liegt dann bei 1,09 bis 1,44 V, der kleinste einstellbare Wert ist 1700 mV. Den Schluss nach 3,3 V dann am Rohwert 4095 erkennen."
+  },
+  {
+   "id": "S2-15",
+   "titel": "Ladungszählung addiert jeden positiven Wert des Ladestromsensors auch ohne Laden: 10 mV Nullpunktfehler täuschen 1,8 Ah am Tag vor",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-08"
+   ],
+   "leit": "B11-08",
+   "kern": "Ursache: battery.c zählt jeden positiven Ladestrom mit und setzt negative Werte auf null. Restnullpunkt und Rauschen werden so gleichgerichtet und aufsummiert. Wirkung: 10 mV Nullpunktfehler (76 mA) ergeben 1,8 Ah am Tag, der größte unbemerkte Fehler (39 mV, 0,30 A) 1,8 bis 6,2 Ah je Akkuladung. Der angezeigte Ladezustand ist dann zu hoch, und die Rückfahrschwelle von 20 % spricht zu spät an. Die Spannungsstufen fangen das auf, der nächste Vollpunkt nur, wenn er selbst richtig gesetzt wird ([S2-21]). Abhilfe: Den Ladestrom nur im erkannten Zustand „Laden“ zählen oder Werte unter charge_threshold_ma als 0 werten. Den Nullpunkt bei sicher getrenntem Ladegerät abgleichen ([S2-13]). Eintritt: Normalbetrieb. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-13",
+    "S2-14",
+    "S2-21"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "S2-16",
+   "titel": "Fühler der Bremswiderstände (J15) wird mit dem B-Wert der Platinenfühler umgerechnet: Wahre 80 °C erscheinen als 92 °C, wahre 100 °C als 118 °C",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-05",
+    "B20-10"
+   ],
+   "leit": "B11-05",
+   "kern": "Ursache: Für alle drei Fühler gilt derselbe Parameter ntc_beta_k = 3380 K. An J15 sitzt laut externer Stückliste aber ein Vishay NTCLE100E3103GB0 mit 3977 K. Wirkung: Wahre 80 °C erscheinen als 91,8 °C, wahre 100 °C als 117,9 °C. Der Fehler geht zur sicheren Seite und betrifft nur Anzeige und Warnung, nicht die analoge Abschaltung über J14. Gefährlich ist der naheliegende Ausweg: Wird der gemeinsame Wert auf 3977 K gestellt, zeigen TH20 und TH21 bei wahren 80 °C nur noch 71,2 °C, und die Temperaturstufen der Platine kommen 9 bis 14 K zu spät. Abhilfe: Eigene Kennwerte für J15 einführen (B = 3977 K, R25 = 10 kΩ) und ntc_beta_k und ntc_r25_ohm ausdrücklich nur für TH20 und TH21 verwenden. Zusammen mit der neuen Warnschwelle umsetzen ([S2-04]), sonst kommt die Warnung erst bei wahren 100 °C. Bis dahin gilt für die Anzeige von J15: 66,7, 79,1, 91,8 und 117,9 °C bei wahren 60, 70, 80 und 100 °C. Eintritt: Normalbetrieb. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-04",
+    "S2-09",
+    "S2-19"
+   ],
+   "offen": "Feld L3 nennt in den Abhilfen zu [B10-04] und [F07-08] als heutigen B-Wert 3435 K. In pmu-parameters.yaml (0x0607, Startwert) gelten 3380 K, und app.c Z. 319 bis 321 verwendet diesen Wert für alle drei Fühler; dort berichtigen."
+  },
+  {
+   "id": "S2-17",
+   "titel": "Filterkondensatoren von fünf Analogeingängen sitzen 123 bis 238 mm vom ESP32 entfernt; TH20 und TH21 ohne Vorwiderstand dicht neben 42 V",
+   "bereich": "B11",
+   "mitglieder": [
+    "B11-09"
+   ],
+   "leit": "B11-09",
+   "kern": "Ursache: Bei TH20, TH21, Motion-Strom, Motion-Bus und Systembus sitzt der 100-nF-Kondensator 123 bis 238 mm vom ESP32 entfernt statt am Pin, wie Espressif es vorgibt. Die Leitungen von TH20 und TH21 haben keinen Vorwiderstand und laufen 0,21 mm (TH20) und 0,40 mm (TH21) neben 42 V führendem Kupfer. Wirkung: Im Betrieb streuen die Messwerte etwas stärker. Ein Schluss zum 42-V-Kupfer zerstört den ESP32. Liegen 3 V Hochfrequenz auf einem Kabel, schwankt die Temperaturanzeige um rund ±6 K (TH20) und ±9 K (TH21); weil jeder Wert unter der Schwelle die 2 s neu beginnt, kommen die Temperaturstufen bis rund 15 und 24 K zu spät. Abhilfe am Prototyp: die Temperaturstufen auf einen Mittelwert über 1 bis 2 s beziehen und die Streuung aller sieben Kanäle mit LED-Streifen und schaltendem Chopper messen. Bei der nächsten Layoutänderung oder in Rev B: 10 kΩ in Reihe und dahinter 100 nF unmittelbar an U10.38 und U10.39, je 100 nF unmittelbar an U10.5, U10.6 und U10.7, mindestens 0,5 mm Abstand zum 42-V-Kupfer. Eintritt: Einzelfehler. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-06",
+    "S2-09"
+   ],
+   "offen": "Wirkliche Streuung am Prototyp messen. NEU: Die 47 kΩ aus [S2-06] senken das Signal bei 80 °C von 11,2 auf 3,0 mV/K. Dieselbe Störung verfälscht die Temperatur dann 3,7-mal so stark, aus ±6 und ±9 K werden rund ±22 und ±33 K. Die Mittelung über 1 bis 2 s gehört deshalb zur selben Firmwareänderung. Dieselbe Layoutmaßnahme steht zu [B15-08] (Feld P1); sie soll im Bericht nur einmal geführt werden."
+  },
+  {
+   "id": "S2-18",
+   "titel": "I²C-Bus zum INA228 läuft mit 400 kHz ohne zugesicherte Zeitreserve (48 cm Leitung, 4,7 kΩ); ein Kabel an J23 überschreitet die Grenzen deutlich",
+   "bereich": "B12",
+   "mitglieder": [
+    "B12-06",
+    "B20-12"
+   ],
+   "leit": "B12-06",
+   "kern": "Ursache: SDA und SCL sind je 48 cm lang und haben 4,7 kΩ (R226, R227) als Pull-up; der Treiber teilt die Periode bei 400 kHz hälftig. Wirkung: Die Anstiegszeit beträgt typisch 250 ns und ungünstig bis 340 ns, erlaubt sind 300 ns; mit 0,5 m Kabel an J23 sind es 430 bis 580 ns. SCL liegt nur 1,25 bis 1,27 µs auf low, verlangt sind 1,30 µs. Ohne Kabel sind trotzdem kaum Fehler zu erwarten, weil der INA228 schon ab 1,2 V high liest. Über diesen Bus kommt aber die einzige genaue Messung von Akkuspannung und Akkustrom; zwei Lesefehler innerhalb einer Sekunde setzen sie bis zu 1 s aus. Abhilfe: R226 und R227 von 4,7 auf 2,2 kΩ ändern (Bestückung; Anstiegszeit dann höchstens 157 ns, mit Kabel rund 270 ns) und den Takt in board.c auf 100 kHz senken; beides zusammen ist nötig. J23 am Roboter unbenutzt lassen oder in Rev B über einen Puffer führen. Zusammen mit [T05-03] und [N35-02] umsetzen. Eintritt: Normalbetrieb. Vorschlag: Schwere N, wahrscheinlich.",
+   "verwandt": [
+    "S2-10"
+   ],
+   "offen": "Flanken und Lesefehler am Prototyp mit laufenden Antrieben messen, auch mit Kabel an J23. Verschiedene Zahlen: Die Gegenprüfung (gegenpruefung/B12.json, rechnungen/B12X_i2c.py) und die Prüfpunkttexte zu B11.1 und B12.5 nennen typisch 277 bis 311 ns, ungünstig bis 410 ns und mit Kabel 470 bis 650 ns. Die Feldrechnung mit dem wirklichen Kupfer über und unter jedem Bahnstück ergibt typisch 243 bis 249 ns, ungünstig bis 336 ns und mit Kabel 432 bis 577 ns (rechnungen/EF_S2_i2c.txt); sie gilt. Die Aussage bleibt gleich, die Prüfpunkttexte sind anzupassen."
+  },
+  {
+   "id": "S2-19",
+   "titel": "Erlaubte Abgleichwerte heben Ruhestromprüfung, Schalterprüfung, Überspannungsstopp, Temperaturstufen und Ladesperre auf, ohne Rückfrage oder Warnung",
+   "bereich": "B20",
+   "mitglieder": [
+    "U06-01",
+    "U04-06"
+   ],
+   "leit": "U06-01",
+   "kern": "Ursache: Die 15 Werte der Klasse „kalibrierung“ und charge_threshold_ma verschieben dieselben Schwellen, die FW-03 absichern soll. Sie haben aber weite Grenzen ohne hw-Vermerk, ohne Regel und ohne Rückfrage, und protection_change_motion_off gilt für sie nicht. Wirkung bei unveränderten Schwellen: Die Ruhestromprüfung wirkt erst ab 31 bis 34 A statt 12 A (21,6 A schon bei falschem Vorzeichen), ein durchlegierter Motion-Schalter bleibt ab rund 33 bis 35 V Akkuspannung unerkannt, der Überspannungsstopp kommt bei 48,2 statt 45,0 V, Temperaturstopp und Abschaltung bei 91 und 105 °C am Fühler statt 70 und 79 °C, Laden wird erst ab 2,05 A erkannt. CALIBRATE_BUS_ADC wird auch beim Bremsen angenommen (Akku über rund 40,3 V, auch bei leitendem Chopper) und übernimmt bei einem Teilfehler nur einen von zwei Werten. Protokolliert wird die Änderung, nicht der Verlust der Schutzstufe; ein Schaden braucht einen zweiten, unabhängigen Fehler. Abhilfe vor der ersten Einrichtung: Diese Werte wie „schutz“ behandeln (Rückfrage, hw-Vermerk, Sperre), nur der Abgleichbefehl bleibt ausgenommen. Grenzen: imon_offset_mv ±60, imon_uv_per_a ±8 %, ntc_beta_k 3300 bis 3460, ntc_r25_ohm ±2 %, hall_zero_mv ±80 mV um den Nullpunkt des Sensors, hall_sensitivity_uv_per_a ±6 %, charge_threshold_ma höchstens 500. CALIBRATE_BUS_ADC nur bei 0,5 bis 10 A Akkustrom und nur beide Werte zusammen. Den Abgleich an einer zweiten Messung prüfen: Busse höchstens 0,6 V, Motion-Strom bei gesperrtem Schalter 0 ± 1,5 A (erst mit 2,5 dB). Bis zur neuen Firmware nach jedem Abgleich von Hand prüfen. Eintritt: Bedienung. Vorschlag: Schwere M, sicher, Art Widerspruch zur Entscheidung vom 2026-12-18.",
+   "verwandt": [
+    "S2-07",
+    "S2-08",
+    "S2-13",
+    "S2-16",
+    "S2-20"
+   ],
+   "offen": "Der Projektinhaber muss sagen, ob seine Bestätigung der Grenzen vom 2026-12-18 auch die weiten Bereiche der Abgleichwerte meinte; neue Grenzen brauchen seine Zustimmung. Enge Grenzen für die Busse (±1 % und ±200 mV) sind erst nach dem Umbau mit 0,1-%-Widerständen und 6 dB möglich ([S2-07]). Wärmste Stelle bei verstellten Fühlerwerten: Die Einträge nennen 115 und 129 °C (24 K Abstand) oder 110 und 125 °C (19,5 K). Nach fünf Wärmerechnungen liegt sie nur 8 bis 14 K über TH21 (siehe [S2-20]); dann sind es 99 bis 105 und 113 bis 119 °C. NEU: Der Vergleich Systembus gegen INA228 mit 0,6 V darf nicht nur „Abgleich fällig“ melden; ein nicht durchgesteuerter Hauptschalter ergibt 0,65 bis 0,72 V ([F01-01], Feld L1)."
+  },
+  {
+   "id": "S2-20",
+   "titel": "Feste Grenzen der Schutzwerte ohne Zuschlag für den Messfehler: ov_stop_mv, idle_current_ma, Schalterprüfung, Quellwiderstand und t_shutdown_dc",
+   "bereich": "B20",
+   "mitglieder": [
+    "B20-03",
+    "B20X-04"
+   ],
+   "leit": "B20-03",
+   "kern": "Ursache: Die am 2026-12-18 bestätigten Grenzen sind ohne den Fehler der Messung festgelegt. Der Wandlerfehler von ±50 mV fehlt in FW-34, und keine Regel schließt ungünstige Kombinationen aus. Wirkung: 45,0 V sprechen ohne Abgleich bei wahren 42,7 bis 47,4 V an (0 bis 60 °C), eine Ruhestromgrenze von 13 A bei 7,4 bis 18,6 A. Mit dem erlaubten Abfall von 1,0 V bleibt ein durchlegierter Motion-Schalter schon bei −0,5 V Messfehler unerkannt; die erlaubte Prüfzeit von 0,5 s ist kürzer als die Entladezeit von bis zu 3,3 s. Mit 300 mΩ Quellwiderstand und 5 A Last steht die Akkuklemme beim Ansprechen von Stufe 3 nur noch bei 30,0 V, unter der oberen Toleranz des Hauptschalters von 30,5 V. t_shutdown_dc spricht mit 80 °C bei wahren 72,6 bis 85,8 °C an, mit dem Höchstwert 86 °C erst bei bis zu 92,4 °C am Fühler. Das wiegt weniger als bisher beschrieben: Die wärmste Stelle liegt nur 8 bis 14 K darüber, nicht 24 K wie im Vertrag angenommen, und bleibt damit unter den angesetzten 110 °C. Abhilfe: Zuerst den Messfehler verkleinern ([S2-07] und [S2-08]). Dann ov_stop_mv auf 44200 bis 45000, idle_current_ma auf Start- und Höchstwert 11000, switch_check_time_ms auf mindestens 3500 und t_shutdown_dc auf höchstens 800 begrenzen, hw-Vermerke anpassen und die Regel uv_shutdown_mv − 5 · source_resistance_mohm ≥ 30700 ergänzen. Die Schalterprüfung folgt dem Kriterium aus [N34-01]; bis dahin zuerst switch_check_time_ms auf 10000, dann switch_check_drop_mv auf 8000. Grenzen und Regel in einem Schritt und vor der ersten Einrichtung ändern ([N45-01]). Eintritt: Bedienung. Vorschlag: Schwere M (t_shutdown_dc allein N), sicher als Zusicherung, Art Widerspruch zur Entscheidung vom 2026-12-18; neu sind nur der fehlende Wandlerfehler in FW-34 und die fehlende Meldung eines ausgebliebenen Abgleichs ([S2-07]).",
+   "verwandt": [
+    "S2-07",
+    "S2-08",
+    "S2-19"
+   ],
+   "offen": "Zustimmung des Projektinhabers zu den neuen Grenzen. Temperaturgang des Wandlers und Quellwiderstand des echten Akkus messen. Die endgültigen Werte der Schalterprüfung legt Feld L2 zu [N34-01] fest. Entschieden zum Abstand Fühler – wärmste Stelle, gegen stand/einwaende_S2.json (B20X-04): Dort und im Vertrag stehen 24 K (TH20 gegen RSH1, laeufe/erwaermung.json) und rund 20 K (TH21). Die 24 K sind ein Rasterfehler: Feld P1 nennt zu [B14-06] 12 bis 14 K, der Prüfpunkttext zu B11.4 nach fünf Wärmerechnungen 8 bis 14 K gegen TH21, zum Beispiel 87,9 und 100,8 °C (rechnungen/W10_waerme_stufen.txt, 50 A, 5 W/(m²·K), 40 °C). Die wärmste Stelle erreicht damit beim Startwert höchstens 100 °C und beim Höchstwert höchstens 106 °C statt 110 und 116 °C, mit angenommener Drift 103 und 110 °C (rechnungen/TF_S2_pruef.txt, Abschnitt 3). Mehr als 110 °C sind nur möglich, wenn einer der beiden Motion-MOSFETs nicht leitet (Abstand 25 bis 50 K). Obergrenze für source_resistance_mohm: [B06-07] (Feld F1) nennt fest 160 mΩ, die Regel hier ergibt 160 mΩ bei 31,5 V und 460 mΩ bei 33,0 V; eine Lösung wählen."
+  },
+  {
+   "id": "S2-21",
+   "titel": "Falscher Vollpunkt unter Last: Noch bei wirklich 87 bis 91 % Ladung setzt die Firmware 95 %, die Rückfahrt zur Station beginnt einige Prozent zu spät",
+   "bereich": "B20",
+   "mitglieder": [
+    "U04-07"
+   ],
+   "leit": "U04-07",
+   "kern": "Ursache: Die Firmware setzt den Ladezustand auf 95 %, sobald die errechnete Ruhespannung 10 s lang über 40,8 V liegt, auch unter Last. Gerechnet wird mit festen 80 mΩ. Wirkung: Ist der Akku besser, setzt sie den Vollpunkt unter Last erneut, beim besten Akku (29 mΩ) noch bei wirklich 87,5 %, beim typischen neuen (56 mΩ) bei 91,4 %. Die Rückfahrt bei 20 % beginnt dann bei wirklich 12,5 bis 19,9 % Ladung; die Spannungsstufen wirken unverändert weiter. Liegt der wirkliche Widerstand deutlich über dem eingetragenen (kalter, gealterter Akku, 121 mΩ) und fährt der Roboter sofort los, kann der Vollpunkt ganz fehlen, und es gibt keinen brauchbaren Ladezustand. Abhilfe: Sofort als Einstellung battery_capacity_mah (0x010B, ab Werk 0 = keine Anzeige) von Hand auf 14 000 und nach der Messung source_resistance_mohm (0x0109) auf den gemessenen Wert setzen. Firmware: den Vollpunkt nur unter 3 A Akkustrom und frühestens 60 s nach der letzten höheren Last setzen, zusätzlich am Ende des Ladens, oder die Abfahrt erst nach dem Ereignis SOC_SET_FULL zulassen. Eintritt: Normalbetrieb, aber nur mit eingetragener Kapazität. Vorschlag: Schwere N, wahrscheinlich.",
+   "verwandt": [
+    "S2-03",
+    "S2-05",
+    "S2-15"
+   ],
+   "offen": "Innenwiderstand und Ruhespannung bei 80, 90 und 95 % Ladung am echten Akku messen. Verschiedene Zahlen: Die Gegenprüfung (gegenpruefung/ZU4.json) und der Prüfpunkttext zu B11.6 nennen 83 bis 92 % und Rückfahrt bei 8 bis 17 % (Stöße von 25 und 40 A über 12 s); mit den verbindlichen Lasten (rechnungen/EF_S2_soc.txt) gelten 87,5 bis 91,4 % und 12,5 bis 19,9 %. NEU: Der Zusatz „am Ende des Ladens“ braucht eine Spannungsbedingung (mindestens soc_full_mv). CHARGING_END kommt auch, wenn das Laden abbricht; ohne die Bedingung stünde ein halb voller Akku auf 95 %."
+  },
+  {
+   "id": "S2-22",
+   "titel": "Vertrag bietet Einstellungen und Meldungen an, die die Firmware nicht kennt: Shuntabgleich, Chopper-Einschaltdauer, INA_ALERT_N, CAN_BUS_OFF, SELF_TEST_FAILED",
+   "bereich": "B20",
+   "mitglieder": [
+    "B20-11",
+    "B01X-03",
+    "B11-07",
+    "B11X-02"
+   ],
+   "leit": "B20-11",
+   "kern": "Ursache: Die Parameter shunt_main_uohm (0x0609) und chop_warn_duty_permille (0x0307) werden angenommen und gespeichert, aber nirgends ausgewertet. Die Ereignisse CHOP_DUTY_WARN, CAN_BUS_OFF und SELF_TEST_FAILED kann das Programm nicht melden. INA_ALERT_N spricht nie an, weil im INA228 keine Grenzwerte gesetzt werden, obwohl FW-30 und FW-70 die Auswertung verlangen; auch das Bit MEMSTAT (beschädigter Abgleichspeicher) wird nicht gelesen. Wirkung: Wer den Hauptshunt abgleicht, sieht eine Bestätigung, die Messung ändert sich aber nicht. Der Akkustrom bleibt so genau wie das Bauteil: neu ±1,1 % (25 °C) und ±2,1 % (warme Platine), über die Lebensdauer rund ±3,5 %; der 50-A-Stopp greift bei 48,2 bis 51,8 A. Fehlende Meldungen werden als „kein Fehler“ gelesen. Eine Schutzfunktion hängt nicht daran. Abhilfe: shunt_main_uohm in measure() verwenden (ina_ma · 500 / shunt_main_uohm) oder streichen. CAN_BUS_OFF umsetzen; SELF_TEST_FAILED umsetzen oder als „nicht umgesetzt“ kennzeichnen. INA_ALERT_N mit SLOWALERT = 1 und SOVL über 64 A einrichten (35 mV = 70 A, Registerwert 7000) und MEMSTAT beim Start prüfen, oder die Anforderung streichen. chop_warn_duty_permille streichen oder erst nach einer echten Messung der Einschaltdauer auswerten ([B10-06]). Die in B01X-03 mitgenannte späte Warnung für die Bremswiderstände steht in [S2-04]. Eintritt: Bedienung. Vorschlag: Schwere N, sicher.",
+   "verwandt": [
+    "S2-04",
+    "S2-10"
+   ],
+   "offen": "Entschieden gegen den Wortlaut in stand/einwaende_S2.json: Dort sollte die Einschaltdauer je Sekunde gegen chop_warn_duty_permille ausgewertet werden. Die Firmware tastet CHOP_ACTIVE_N aber nur alle 10 ms ab (app.c Z. 415 bis 423), der Chopper schaltet mit 1 bis 12 kHz, und U35 braucht rund 70 µs zum Abschalten; der Wert wäre falsch. Es gilt die Abhilfe zu [B10-06] (Feld L3). SELF_TEST_FAILED ist in [B07-06] (Feld S1) als Meldung für die Prüfung der Watchdog-Kette vorgesehen; dort entscheiden, ob das Ereignis bleibt."
+  }
+ ],
+ "verworfen": [],
+ "querverweise": [
+  {
+   "eintrag": "W14-02",
+   "gehoert_auch_zu": "Feld L1: Schutz der Ladeleitung (F07-06)",
+   "grund": "Werte abstimmen: Beide Einträge regeln, was vor dem ersten Laden im Roboter fertig sein muss; Sicherung oder Sperrdiode muss einheitlich entschieden werden."
+  },
+  {
+   "eintrag": "W14-02",
+   "gehoert_auch_zu": "Feld F1: Betrieb ohne Ladestromsensor (S05-04)",
+   "grund": "Verwandt: Der Rückfallweg aus E10 (nur ausgeschaltet laden) braucht einen Parameter „kein Sensor“ und R304 = 9,76 kΩ; beides fehlt."
+  },
+  {
+   "eintrag": "W14-02",
+   "gehoert_auch_zu": "Feld P4: Rangfolge und veraltete Texte (B01-16)",
+   "grund": "Verwandt: Gleiche Ursache: Eine neue Entscheidung hebt ältere Vorgaben nicht ausdrücklich auf."
+  },
+  {
+   "eintrag": "B03X-21",
+   "gehoert_auch_zu": "Feld S1: Fremdspannung an J22 und J20 (B08-05, F05-05)",
+   "grund": "Gleiche Abhilfe: Derselbe Mangel an anderen Kleinsignalsteckern (nur ESD-Dioden gegen 42 V); die Verlegeregel im Kabelplan soll J20, J22, J24, J14 und J15 zusammen nennen."
+  },
+  {
+   "eintrag": "B03X-21",
+   "gehoert_auch_zu": "Feld L1: Ladeleitung mit dem Sensor (F07-06)",
+   "grund": "Werte abstimmen: Dieselbe Leitung: Sicherung oder Sperrdiode dort begrenzt auch den Fehlerstrom am Sensor, und der Rat zur Minusleitung hängt an der offenen Frage zum BMS."
+  },
+  {
+   "eintrag": "B03X-21",
+   "gehoert_auch_zu": "Feld F1: Reaktion auf ein zu hohes Sensorsignal (F07-11)",
+   "grund": "Werte abstimmen: Der geordnete Stopp darf nur für ein Signal nahe 0 V gelten; ein zu hohes Signal kann Fremdspannung sein und muss weiter sofort sperren."
+  },
+  {
+   "eintrag": "B06X-04",
+   "gehoert_auch_zu": "Feld L1: BMS und Sicherung ohne Kennlinie (B06-05)",
+   "grund": "Verwandt: Dieselbe fehlende Unterlage; die Fragen an den Lieferanten in einem Schreiben zusammenfassen."
+  },
+  {
+   "eintrag": "B06X-04",
+   "gehoert_auch_zu": "Feld L4: Reihenfolge der Unterspannungsstufen (B06-06)",
+   "grund": "Verwandt: Der Abstand Hauptschalter gegen BMS gehört zur selben Darstellung; er gilt nur bei gleich geladenen Zellgruppen."
+  },
+  {
+   "eintrag": "U05-01",
+   "gehoert_auch_zu": "Feld F1: Unterspannungsstufen, Startsperre, Einlernen (B06-02, N28-01, S05-01, N44-01)",
+   "grund": "Werte abstimmen: Dieselben Parameter mit anderen Zahlen (32,6 und 32,0 V gegen 33,0 und 33,5 V); ein gemeinsamer Satz von Werten ist nötig."
+  },
+  {
+   "eintrag": "U05-01",
+   "gehoert_auch_zu": "Feld F2: Strombegrenzung und Anzeige (W09-02, W14-06)",
+   "grund": "Verwandt: Der erlaubte Akkustrom hängt am selben Quellwiderstand, der mit Alter und Kälte steigt; die Anzeige von Restzeit und Ladung setzt eine gemessene Kapazität voraus."
+  },
+  {
+   "eintrag": "B06X-03",
+   "gehoert_auch_zu": "Feld L3: J15 als zweite Überwachung der Bremswiderstände (B10-02, B10-04, F07-08)",
+   "grund": "Gleiche Abhilfe: B10-04 und F07-08 verlangen ab angezeigten 75 °C einen geplanten Stopp, B10-02 rückt die Hardwareschwelle zurecht; Warnung, Stopp, B-Wert und Diode gehören in einen Satz."
+  },
+  {
+   "eintrag": "S02-08",
+   "gehoert_auch_zu": "Feld F1: Abschalten bei Nichtgebrauch (S01-02, U04-02)",
+   "grund": "Gleiche Abhilfe: Der Rat zu idle_poweroff_min überschneidet sich; der Zähler läuft in der Station mit und wirkt nur bei gesperrten Antrieben."
+  },
+  {
+   "eintrag": "S02-08",
+   "gehoert_auch_zu": "Feld L1: Abklemmen des Akkus (S02-05, F07-06)",
+   "grund": "Werte abstimmen: Abklemmen an J1 und J2 bringt bei jeder Pause das Verpolrisiko; die Ladeleitung bleibt beim Abklemmen an der Sicherung unter Spannung."
+  },
+  {
+   "eintrag": "B11-01",
+   "gehoert_auch_zu": "Feld S1: Abhilfen zu den Fühlereingängen (Teile d und e) (T08-02)",
+   "grund": "Werte abstimmen: T08-02 empfiehlt 6 dB, hier gelten 2,5 dB mit Auswertung des Rohwerts; beide Felder müssen dasselbe nennen."
+  },
+  {
+   "eintrag": "B12-01",
+   "gehoert_auch_zu": "Feld P4: Ersatzwiderstände am Prüfstand (B19-06, B01-12, B12X-03)",
+   "grund": "Verwandt: Die 10-kΩ-Ersatzwiderstände an J15 und J24 erzeugen 1,65 und 1,57 V und damit den ungünstigsten Fall für den Start des ESP32."
+  },
+  {
+   "eintrag": "B11-04",
+   "gehoert_auch_zu": "Feld L2: Prüfung des Motion-Schalters (N34-01, F02-01)",
+   "grund": "Teil gehört dorthin: Der Teil „durchlegierter Motion-Schalter bleibt unerkannt“ wird mit dem gemeinsamen Kriterium dort gelöst, nicht mit dem Abgleich."
+  },
+  {
+   "eintrag": "B11-04",
+   "gehoert_auch_zu": "Feld L1: Prüfung des Hauptschalters auf Körperdioden (F01-01)",
+   "grund": "Werte abstimmen: F01-01 braucht höchstens ±0,2 V Messfehler und warnt, dass ein Abgleich gegen den INA228 genau diesen Fehler wegrechnet."
+  },
+  {
+   "eintrag": "B11-04",
+   "gehoert_auch_zu": "Feld S1: Vergleich Akku gegen Systembus (Teil a) (T08-02, B07-01)",
+   "grund": "Werte abstimmen: Die Regel mit 2,5 V Abstand taugt erst nach dem Umbau der Teiler; die feste Schwelle von 15 V verträgt sich nicht mit einem ausgefallenen Messweg."
+  },
+  {
+   "eintrag": "B11-04",
+   "gehoert_auch_zu": "Feld L3: Überspannungsstopp als Zeichen für einen wirkungslosen Chopper (B10-03, B01X-01)",
+   "grund": "Werte abstimmen: Die Abhilfe dort setzt eine abgeglichene Busmessung voraus; die Zahlen für den Ansprechbereich müssen gleich sein."
+  },
+  {
+   "eintrag": "B11-04",
+   "gehoert_auch_zu": "Feld F1: Verlust des Abgleichs und Flut von OV_WARN (S05-02, U06-03, S01-04)",
+   "grund": "Verwandt: „Startwerte laden“ löscht den Abgleich im Betrieb; ein zu hoch anzeigender Bus schreibt das Protokoll mit OV_WARN voll."
+  },
+  {
+   "eintrag": "B11-03",
+   "gehoert_auch_zu": "Feld F2: Ruhestromprüfung nach der Quittung und Kennzeichen MOTION_IDLE (U04-05, W09-05)",
+   "grund": "Verwandt: Gleiche Schutzfunktion: Dort geht es um Wiederholung und um die Bedeutung von MOTION_IDLE, hier um die Genauigkeit."
+  },
+  {
+   "eintrag": "B11-03",
+   "gehoert_auch_zu": "Feld L2: Leitungen ohne Schutz zwischen 13 und 50 A (B06-09, B14-01)",
+   "grund": "Verwandt: Die Ruhestromprüfung ist der einzige Schutz dieser Leitungen; wie schwer der Mangel dort wiegt, hängt an der Genauigkeit der Messung."
+  },
+  {
+   "eintrag": "B11-03",
+   "gehoert_auch_zu": "Feld P1: Unterbrochene Netzbrücke NT9 (B13-03)",
+   "grund": "Verwandt: Auch dieser Fehler verfälscht den Motion-Strom (17 bis 45 A zu klein); derselbe Vergleich mit dem INA228 deckt ihn auf."
+  },
+  {
+   "eintrag": "B05X-01",
+   "gehoert_auch_zu": "Feld L2: Prüfungen mit kleinen Motion-Strömen (B05-04, F02-02, S06-04)",
+   "grund": "Werte abstimmen: Die dort vorgeschlagenen Schwellen von 2 bis 15 A setzen die kleinere Dämpfung und den Abgleich voraus; einheitlich 2,5 dB verwenden."
+  },
+  {
+   "eintrag": "B11-02",
+   "gehoert_auch_zu": "Feld P3: Ungültiger Fühler an J15 und vertauschte Stecker (F07-03, S02-03)",
+   "grund": "Gleiche Abhilfe: Die Sperre bei ungültigem J15 ist dieselbe Vertragsänderung und braucht dieselbe Entscheidung des Projektinhabers."
+  },
+  {
+   "eintrag": "B11-02",
+   "gehoert_auch_zu": "Feld F1: Sofort-Stopp bei reinem Messausfall (F07-11, N28-01)",
+   "grund": "Gleiche Abhilfe: Ein erkannter Fühlerausfall sperrt sofort und lässt die Arme fallen; den geplanten Stopp für Messausfälle nur gemeinsam regeln."
+  },
+  {
+   "eintrag": "B20-01",
+   "gehoert_auch_zu": "Feld S1: Brucherkennung nach dem Umbau (Teil d) (T08-02)",
+   "grund": "Werte abstimmen: Mit 47 kΩ werden 2,75 und 2,80 V nie erreicht; dann gilt nur die Auswertung des Rohwerts."
+  },
+  {
+   "eintrag": "B11-12",
+   "gehoert_auch_zu": "Feld L1: Teilkurzschluss am Systembus (B04X-01, B06X-02)",
+   "grund": "Werte abstimmen: Derselbe Vergleich Akkustrom gegen Motion-Strom, dort mit 12 A und Öffnen des Hauptschalters; Grenze und Folge sind noch zu vereinheitlichen."
+  },
+  {
+   "eintrag": "B11-12",
+   "gehoert_auch_zu": "Feld L1: Rückstrom in den Akku (B04X-02, B02X-02, B11X-04)",
+   "grund": "Teil gehört dorthin: Der Teil „negativer Akkustrom“ hat dort seine eigene Ursache und Abhilfe."
+  },
+  {
+   "eintrag": "B11-12",
+   "gehoert_auch_zu": "Feld L1: Gemeinsame Fühlerflächen von RSH1 (F01-03)",
+   "grund": "Verwandt: Reißt eines der gemeinsamen Pads, fehlen Hauptschutz und Strommessung zugleich; der Vergleich hier deckt das nur bei laufenden Antrieben auf."
+  },
+  {
+   "eintrag": "B11-12",
+   "gehoert_auch_zu": "Feld P1: Vergleich gegen IMON mit 12 A (B13-03)",
+   "grund": "Werte abstimmen: Dieselbe Prüfung mit anderer Grenze."
+  },
+  {
+   "eintrag": "B11-12",
+   "gehoert_auch_zu": "Feld L2: Motion-Bus gegen Systembus, stille Ausfälle am Motion-Schalter (F02-01, W01-01, F02-03)",
+   "grund": "Gleiche Abhilfe: Der Vergleich der Ströme und der Busspannungen ist dort Teil der Abhilfe; Grenzen gleich halten (6 V, nach dem Umbau 3 bis 4 V)."
+  },
+  {
+   "eintrag": "B11-12",
+   "gehoert_auch_zu": "Feld S1: Regel „Systembus zweimal unter 15 V“ (B07-01, N47-01)",
+   "grund": "Werte abstimmen: Ein auf 0 gefallener Messweg würde den Roboter nach rund 20 ms hart ausschalten, statt als Messfehler zu gelten."
+  },
+  {
+   "eintrag": "B20X-05",
+   "gehoert_auch_zu": "Feld F1: Verlorene Messwerte des INA228 (N35-02, T05-03)",
+   "grund": "Verwandt: Verwandte Ursache mit anderer Abhilfe: dort fehlende, hier stehende oder falsche Werte; gemeinsam umsetzen."
+  },
+  {
+   "eintrag": "B20X-05",
+   "gehoert_auch_zu": "Feld L2: Falsche Deutung eines INA228-Ausfalls (B20-02)",
+   "grund": "Verwandt: Ein gemeldeter Messfehler darf nicht als defekter Motion-Schalter enden."
+  },
+  {
+   "eintrag": "W14-01",
+   "gehoert_auch_zu": "Feld P1: Lufttemperatur im Gehäuse (W06-01)",
+   "grund": "Gleiche Abhilfe: Die Luft am Akku entscheidet über die 45 °C; Einbauort des Akkus und Lüftung gehören zusammen."
+  },
+  {
+   "eintrag": "W14-01",
+   "gehoert_auch_zu": "Feld F2: Empfänger für Bitten und Meldungen (W09-03)",
+   "grund": "Verwandt: Der Fühler am Rechner wirkt nur, wenn ein Programm oder eine Person darauf reagiert."
+  },
+  {
+   "eintrag": "U04-03",
+   "gehoert_auch_zu": "Feld L1: Absicherung und Spannung der Ladekontakte (F07-06)",
+   "grund": "Werte abstimmen: Spannungslose Kontakte und der Schutz der Leitung gehören in dasselbe Anforderungsblatt; eine Sperrdiode verändert die Messung der Station."
+  },
+  {
+   "eintrag": "U04-03",
+   "gehoert_auch_zu": "Feld F2: Bitte „Laden“ ohne Empfänger (W09-03)",
+   "grund": "Verwandt: Auch die drei neuen Meldungen brauchen jemanden, der darauf handelt."
+  },
+  {
+   "eintrag": "B11X-01",
+   "gehoert_auch_zu": "Feld P4: Ersatz für den Ladestromsensor am Prüfstand (B19-06, B01-12, B12X-03)",
+   "grund": "Dublette: Der Teil zu Schritt B6 steht dort ebenfalls; im Bericht nur einmal führen, mit 470 Ω und dem gemessenen Sollwert."
+  },
+  {
+   "eintrag": "B20X-02",
+   "gehoert_auch_zu": "Feld P4: Ersatz für den Ladestromsensor am Prüfstand (B19-06)",
+   "grund": "Dublette: Gleicher Teil zu Schritt B6."
+  },
+  {
+   "eintrag": "B11-06",
+   "gehoert_auch_zu": "Feld F1: Reaktion auf HALL_SIGNAL_INVALID (F07-11)",
+   "grund": "Gleiche Abhilfe: Geordneter statt sofortiger Stopp ist dort zu entscheiden."
+  },
+  {
+   "eintrag": "B11-06",
+   "gehoert_auch_zu": "Feld L1: Strom rückwärts durch den Sensor (F07-06)",
+   "grund": "Verwandt: Ein Rückstrom kann auch ein Kurzschluss der Ladeleitung sein; die neue Meldung unter −1 A erfasst beides."
+  },
+  {
+   "eintrag": "B11-05",
+   "gehoert_auch_zu": "Feld L3: Eigener B-Wert für J15 (B10-04, F07-08)",
+   "grund": "Gleiche Abhilfe: Dieselbe Änderung; dort steht als heutiger Wert 3435 K, richtig sind 3380 K."
+  },
+  {
+   "eintrag": "B11-09",
+   "gehoert_auch_zu": "Feld P1: Leitungen der Fühler neben 42 V (B15-08)",
+   "grund": "Gleiche Abhilfe: Gleiche Leitungen und gleiche Layoutmaßnahme (10 kΩ und 100 nF unmittelbar an U10.38 und U10.39); Zusammenlegen prüfen."
+  },
+  {
+   "eintrag": "B11-09",
+   "gehoert_auch_zu": "Feld F1: Zeitglied beginnt bei jedem Wert unter der Schwelle neu (B06X-01)",
+   "grund": "Gleiche Abhilfe: Dieselbe Funktion pmu_delay_update() verspätet dort den Strom-Stopp; eine gemeinsame Lösung mit Mittelwert liegt nahe."
+  },
+  {
+   "eintrag": "B12-06",
+   "gehoert_auch_zu": "Feld F1: Wiederholung nach einem I²C-Fehler (T05-03, N35-02)",
+   "grund": "Gleiche Abhilfe: Die fehlende Zeitreserve ist ein Auslöser dafür; Takt, Pull-up und Wiederholung zusammen ändern."
+  },
+  {
+   "eintrag": "B12-06",
+   "gehoert_auch_zu": "Feld S1: Stecker J23 (B07-09, B12-04, B16-05, W21-01)",
+   "grund": "Gleiche Abhilfe: Nutzung, ESD-Schutz und Verwechslung von J23 sind dort geregelt; der Rat, J23 frei zu lassen, muss gleich lauten."
+  },
+  {
+   "eintrag": "U06-01",
+   "gehoert_auch_zu": "Feld F1: Grenzen, Regeln und Sammelbefehle der Parameter (B06-07, U06-03, S05-02, N45-01, U06-02)",
+   "grund": "Gleiche Abhilfe: Gleiche Tabelle und gleicher Schritt: Grenzen, Regeln und Prüfsumme gemeinsam und vor der ersten Einrichtung ändern."
+  },
+  {
+   "eintrag": "B20-03",
+   "gehoert_auch_zu": "Feld L2: Schwelle und Zeit der Schalterprüfung (N34-01, F02-02)",
+   "grund": "Teil gehört dorthin: Die Teile b und c werden dort mit einem gemeinsamen Kriterium gelöst."
+  },
+  {
+   "eintrag": "B20-03",
+   "gehoert_auch_zu": "Feld F1: Quellwiderstand und fehlende Regeln (B06-07, U06-03, N45-01)",
+   "grund": "Werte abstimmen: Teil e ist dort ebenfalls beanstandet, mit einer festen Obergrenze von 160 mΩ statt einer Regel."
+  },
+  {
+   "eintrag": "B20X-04",
+   "gehoert_auch_zu": "Feld P1: Abstand der Fühler zur wärmsten Stelle (B14-06, B11-10, B14-02)",
+   "grund": "Werte abstimmen: Der Abstand von 24 K ist dort als Rasterfehler erkannt; davon hängt ab, wie viel der Teil zu t_shutdown_dc noch wiegt."
+  },
+  {
+   "eintrag": "U04-07",
+   "gehoert_auch_zu": "Feld F1: Einlernlauf der Kapazität (N44-01)",
+   "grund": "Gleiche Abhilfe: Der falsche Vollpunkt verfälscht auch die gemessene Kapazität; dieselbe Zwischenlösung (14 000 mAh von Hand)."
+  },
+  {
+   "eintrag": "B20-11",
+   "gehoert_auch_zu": "Feld L3: Einschaltdauer des Choppers (B10-06)",
+   "grund": "Gleiche Abhilfe: Die Messung taugt dafür nicht; der Parameter soll gestrichen oder erst mit einer echten Messung benutzt werden."
+  },
+  {
+   "eintrag": "B20-11",
+   "gehoert_auch_zu": "Feld S1: Ereignis SELF_TEST_FAILED (B07-06)",
+   "grund": "Werte abstimmen: Dort ist das Ereignis als Meldung für die Prüfung der Watchdog-Kette vorgesehen."
+  },
+  {
+   "eintrag": "B20-11",
+   "gehoert_auch_zu": "Feld F2: Ereignis CAN_BUS_OFF und Fehlerzähler (N43-02)",
+   "grund": "Verwandt: Beim Umsetzen von CAN_BUS_OFF mitlösen: Nach jedem normalen Start stehen rund 2000 falsche CAN-Fehler im Zähler."
+  },
+  {
+   "eintrag": "B11X-02",
+   "gehoert_auch_zu": "Feld L1: SUVL als Rückstrommeldung (B04X-02)",
+   "grund": "Verwandt: Der Alarmausgang könnte den Rückstrom melden; ob er gebraucht wird, entscheidet sich dort."
+  }
+ ]
+}

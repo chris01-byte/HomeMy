@@ -1,0 +1,794 @@
+{
+ "feld": "S1",
+ "themen": [
+  {
+   "id": "S1-01",
+   "titel": "Stopp-Schleife J22 und Taster J20 sitzen auf unverriegelten, verwechselbaren Stiftleisten ohne festgelegtes Gegenstück: Ein Aussetzer lässt die Arme fallen, ein fremdes Kabel auf J22 gibt die Antriebe ohne Stopp-Taster frei",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03B-03",
+    "B18-05",
+    "W21-01"
+   ],
+   "leit": "B03B-03",
+   "kern": "Ursache: J22 (Stopp-Schleife) und J20 (einziger Taster) sind einfache 2,54-mm-Stiftleisten ohne Rastung und Verdrehschutz. J23 (I²C) ist gleich gebaut wie J22, und im Druck steht nur die Nummer. Der eigene Schnittstellenplan verlangt für beide Funktionen verriegelte Stecker, Annahme A14 gesicherte, beschriftete Kabel. Die externe Stückliste nennt für J20 bis J23 weder Gegenstück noch Sicherung. Wirkung: (1) Ein loser Stecker oder ein Aussetzer ab 0,07 ms an J22 löst den Sofort-Stopp aus, und die Arme fallen; der Stopp selbst bleibt wirksam. (2) Rutscht der Stecker von J20 ab, fällt das nicht auf, und auch das harte Ausschalten mit dem Taster ist weg. (3) Steckt ein fremdes Kabel auf J22, kann es die Freigabeschleife schließen, obwohl kein Stopp-Taster angeschlossen ist. Sicher tut das eine Steckbrücke auf Pin 1–2, der dreiadrige Stecker eines UART-Adapters oder ein I²C-Adapter mit Gegentaktausgang (rund 2,8 V an U61, Einschaltschwelle höchstens 2,08 V); je nach Exemplar tun es auch I²C-Pull-ups bis 2,9 kΩ an 5 V oder 1,3 kΩ an 3,3 V. Übliche 4,7 kΩ genügen nicht. Sind die Kabel an J22 und J23 vertauscht, wirkt der Not-Halt bei starken Pull-ups sogar verkehrt herum. Das Kabel des Stopp-Tasters selbst ist gedreht oder versetzt unkritisch, die Schleife bleibt dann offen. Abhilfe: Wird das Layout vor der Bestellung geöffnet, J22 und J20 mit verriegelten Steckern ausführen, die mit keinem anderen Stecker der Platine verwechselbar sind. JST GH geht nur mit einer Polzahl, die J24 (3-polig) sowie J16 und J17 (4-polig) nicht benutzen; J22 braucht drei Adern [S1-19]. Bleibt das Layout zu, J22 als dreipolige Schraubklemme im Raster 2,54 mm von Hand bestücken (Lochdurchmesser 1,0 mm vorher mit der Klemme prüfen) und an J20 Buchsengehäuse, mechanische Sicherung und Zugentlastung festlegen. Beides in die externe Stückliste aufnehmen. J22 mit „STOPP 3,3 V“ beschriften [S1-26], J23 nicht bestücken [S1-28]. Nach jeder Arbeit an den Kabeln den Stopp-Taster drücken und die Antriebe erst freigeben, wenn die Service-Seite „Not-Halt-Schleife offen“ gemeldet hat. In WAKE_IO.md (Z. 91) und A14 streichen, dass an J22 Pin 2 aktive 3,3 V eingespeist werden dürfen; zugelassen bleibt nur ein potentialfreier Öffner. Kurze Aussetzer überbrückt der größere Kondensator aus [S1-21]. Eintritt: Normalbetrieb (Erschütterung), beim fremden Kabel Bedienung. Schwere M, sicher; das fremde Kabel allein N. Art: bekannt offen (A14), neu ist das fremde Kabel. Mitzunehmen aus B08-06 [S1-21]: Steckbrücke und UART-Stecker heben den Not-Halt auf.",
+   "verwandt": [
+    "S1-02",
+    "S1-04",
+    "S1-16",
+    "S1-17",
+    "S1-19",
+    "S1-21",
+    "S1-26",
+    "S1-28"
+   ],
+   "offen": "(1) Ein breiterer Stecker oder eine Klemme an J20 verschärft die Kollision mit dem Schraubwerkzeug an J2: J20 Pin 1 steht schon heute 2,75 mm neben der Achse der Schraube (W12-04, Feld P3). Beim Layoutschritt J20 mit versetzen, sonst J2 weiter vor J20 anschließen. (2) Ob eine Schraubklemme im Raster 2,54 mm in die 1,0-mm-Löcher passt, ist nicht geprüft. (3) Gegenstücke für J20 bis J23 verlangt auch B01X-04 (Feld P3); nur einmal in die externe Stückliste. (4) Samtec gibt TSW nur für das Schwalllöten frei, für das Handlöten HTSW (B14-08, Feld P2); mit Klemme oder Rastleiste entfällt das. (5) Die Zeile EXT_PERMISSION bekommt Angaben aus [S1-16], [S1-19] und [S1-21] und aus N50-01 (Feld F2: Funk-Not-Halt nur zusätzlich und in Reihe): einen gemeinsamen Wortlaut bilden."
+  },
+  {
+   "id": "S1-02",
+   "titel": "Die Taster-Ader an J20 verträgt keine Akkuspannung: 42 V zerstören die Schutzdiode D407 und die Wecklogik, und ein Tastendruck schließt den Akku über die dünne Tasterleitung kurz",
+   "bereich": "B03",
+   "mitglieder": [
+    "F05-05"
+   ],
+   "leit": "F05-05",
+   "kern": "Ursache: Der Taster sitzt außen am Roboter, und seine Leitung führt an Leitungen mit bis zu 42 V vorbei. J20 Pin 1 liegt ohne Vorwiderstand an der ESD-Diode D407, die nur für 5,5 V ausgelegt ist. Wirkung: Scheuert die Ader an einer 42-V-Leitung durch, wird D407 zerstört. Danach können U20 und über R204 die Always-on-Versorgung ausfallen, und der Zustand des Hauptschalters ist unbestimmt. Drückt dann jemand den Taster, fließen rund 100 bis 160 A über die dünne Tasterleitung, die meist vor der 60-A-Sicherung durchbrennt. Ob zuerst Diode, Leiterbahn oder Ader versagt, lässt sich nicht vorhersagen. Abhilfe: Für A3 die Tasterleitung mit eigener Isolierung und getrennt von allen 42-V- und 24-V-Leitungen führen und das im selben Kabelplan festschreiben wie die Regel für J22 [S1-20]. J13 unbestückt lassen, weil der Messpunkt TP35 (24 V) nur 1,5 mm neben D407 liegt. Keinen Widerstand vor D407 setzen, solange R204 = 10 kΩ bleibt: 1,5 kΩ schützen die Diode nicht (rund 153 °C bei zulässigen 125 °C), 2,2 kΩ lassen für den Tastendruck nur 0,11 V Reserve. Zweite Wahl ist R204 = 22 kΩ (RC0805FR-0722KL) mit 3,3 kΩ/1 W in der Ader zu J20 Pin 1 und 1,5 kΩ/2 W in der Rückader; bei 42 V fließen dann 11 mA, mit gedrücktem Taster 28 mA. Nach jeder Berührung mit 42 V die Wecklogik als beschädigt behandeln. Eintritt: Einzelfehler (Isolationsschaden im Kabelbaum). Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "S1-01",
+    "S1-04",
+    "S1-19",
+    "S1-20",
+    "S1-21"
+   ],
+   "offen": "(1) Vor der Bestellung der Werksbestückung zu entscheiden, weil das Werk R204 bestückt. Empfohlen sind R204 = 10 kΩ und die getrennte Verlegung: Mit 22 kΩ und Vorwiderständen sinkt der Kontaktstrom des Tasters von 0,30 auf 0,12 mA, und ein Nebenschluss kann den Roboter schon unter 8,4 statt 5,4 kΩ einschalten (rechnungen/EF_S1_taster.txt). Das arbeitet gegen [S1-21] (Mindestlast des Kontakts), [S1-19] (Nässe) und [S1-04] (Selbststart). (2) Derselbe Mangel besteht an J22 [S1-20], an J24 (B03X-21, Feld S2), am CAN-Bus (B12-03, Feld F2) und am Bankfühler J14 (F03-01, Feld L3): Themen wegen verschiedener Folgen getrennt lassen, aber eine gemeinsame Verlegeregel in den Kabelplan (F07-01, Feld P3) schreiben."
+  },
+  {
+   "id": "S1-03",
+   "titel": "Die Freigabeleitung MAIN_EN des Hauptschalters ist 130 mm lang, hochohmig und ungefiltert: Ein Kurzschluss zieht sie kurz unter die Abschaltschwelle",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04-08",
+    "B16X-01"
+   ],
+   "leit": "B04-08",
+   "kern": "Ursache: Der Teiler R417/R29 (je 100 kΩ) legt EN und MODE von U1 auf 1,65 V bei 50 kΩ Quellwiderstand. Die hochohmige Seite ist die 130 mm lange Leitung, ein Kondensator fehlt, und 35 mm laufen 0,15 mm unter der Fläche SYS_BUS_P. Wirkung: Bricht der Systembus bei einem Kurzschluss an den Armklemmen, am PC-Abgang J9 oder am Bus selbst ein, ziehen 3,5 pF Koppelkapazität die Leitung für 0,5 bis 3 µs unter die Abschaltschwelle (0,70 V typisch, 0,41 V mindestens). Reagiert U1 so schnell, öffnet er den Hauptschalter für einige Millisekunden mit, oder er verliert seine Verriegelung und schaltet erneut in den Kurzschluss. TI nennt für diesen Eingang keine Reaktionszeit; verwandte Bausteine brauchen 5,9 bis 8,1 µs, der Fall ist deshalb unwahrscheinlich. Auch eine Entladung kann die Leitung schon mit 23 bis 42 pC unter die Schwelle ziehen; sie erholt sich aber in 0,4 bis 0,7 µs. Abhilfe: Vor der ersten Bestromung mit hoher Energie 10 nF (C0G, 0805, C0805C103J5GACTU wie C28) auf R29 bei (65,0 | 106,0) löten. 1 nF genügt gegen die Kopplung, 10 nF hilft auch gegen Entladungen und verzögert das Abschalten um höchstens 0,8 ms. Danach stromlos R29 Pin 1 gegen BATT_N messen: rund 52 kΩ, mit R417 = R29 = 22 kΩ [T02-02] rund 13 kΩ; der Aufdruck führt an dieser Stelle in die Irre [L01-02]. Beim nächsten Layoutschritt einen eigenen Platz am Pin vorsehen und die Leitung nicht unter SYS_BUS_P führen. Eintritt: Einzelfehler (Kurzschluss). Schwere N, Verdacht. Art: neu.",
+   "verwandt": [
+    "S1-29"
+   ],
+   "offen": "(1) Reaktionszeit von EN: bei TI erfragen oder am Prototyp EN über 1 kΩ für 0,2/0,5/1/2/5 µs auf 0 V ziehen und HGATE beobachten. Dabei auch den Abfall von HGATE nach EN low unter Last aufzeichnen; das Datenblatt nennt dafür weder Verzögerung noch Gate-Strom, und das Hauptfehler-Latch schaltet U1 über diesen Weg ab. Ist die Reaktionszeit kürzer als 3 µs, wäre M statt N richtig. (2) Zwei Gegenprüfungen hatten M vergeben; entschieden ist N, weil alle bekannten Reaktionszeiten verwandter Bausteine länger sind als der längste gerechnete Einbruch. (3) Mit T02-02 (Feld P2: R417 und R29 je 22 kΩ) als eine Bestückungsänderung führen; der Kondensator bleibt auch dann nötig (EN sonst bis 0,8 µs unter 0,70 V). (4) Reagiert U1 doch so schnell, ist die Leitung eine zweite Ursache für B04-03 (Feld L1)."
+  },
+  {
+   "id": "S1-04",
+   "titel": "Ein Schluss an der Tasterleitung J20, ein klemmender Taster oder eine offene Lötstelle an U16 schaltet den Roboter von selbst ein; entsteht der Schluss im Betrieb, geht der Roboter nach 4 bis 10,6 s hart aus",
+   "bereich": "B07",
+   "mitglieder": [
+    "F05-01",
+    "F07-02",
+    "N24-01"
+   ],
+   "leit": "F05-01",
+   "kern": "Ursache: Der Taster-Baustein U16 wertet jeden anhaltenden low-Pegel an der Tasterleitung als Tastendruck, und seine Freigabe WAKE_EN_OD liegt im Ruhezustand auf high. Ein Schluss der Leitung oder ein offener Anschluss an U16 bedeutet deshalb „ein“. Die Sperre „erst loslassen“ wirkt nur beim Anstecken des Akkus. Wirkung im Aus-Zustand: 22 der untersuchten Einzelfehler schalten den Roboter ohne Tastendruck ein. Elf täuschen einen gedrückten Taster vor, zum Beispiel ein gequetschtes Kabel, ein gerissener C202 oder ein Nebenschluss (sicher unter 3,0 kΩ, möglich unter 5,4 kΩ). Vier entstehen, wenn die Taster-Ader eine LED- oder Stopp-Ader berührt; je nach Restlast geht der Roboter dann nach jedem Ausschalten wieder an, auch nach einer Fehlerabschaltung. Sieben sitzen in der Freigabekette ab U16; dort hilft nur das Trennen des Akkus. Hängt der Ausgang von U25 auf high, startet der Roboter schon beim Anstecken des Akkus. Rechner und 5 V laufen unbeaufsichtigt, die Antriebe bleiben gesperrt, bis die Robotersoftware sie freigibt. Klemmt der Taster schon beim Einschaltdruck, ist er danach wirkungslos. Wirkung im Betrieb: Entsteht der Schluss erst jetzt oder klemmt der Taster, nimmt U16 nach 4,0 bis 10,6 s (typisch 6,5 s) die Freigabe weg. Hauptschalter und Motion-Gate öffnen zugleich, nicht abgelegte Arme fallen, der Rechner geht hart aus und lässt sich nicht wieder einschalten, solange der Schluss besteht. Das Protokoll nennt nur „Taster“. Berührt die Taster-Ader im Betrieb die Stopp-Ader, löst jeder Tastendruck zugleich den Not-Halt aus; an einer 5-V-Ader schließt er die 5 V kurz. Reißt die Leitung, fällt das harte Ausschalten ohne Meldung weg. Ist C204 oder Pin 7 von U16 offen, trennt schon ein kurzer Druck nach 52 bis 82 ms. Abhilfe: (1) Tasterleitung doppelt isoliert und getrennt von LED-, Stopp- und 42-V-Leitungen führen, im Kabelplan festschreiben; verriegelter Stecker [S1-01]. (2) Vor der Bestellung C202 (10 nF) mit weicher Anschlussmetallisierung festlegen, damit ein Riss offen statt kurz endet. (3) Nach dem Handlöten J20 Pin 1 gegen J20 Pin 2 und gegen J23 Pin 1 auf Durchgang prüfen [S1-23]. (4) Vor jeder Versuchsreihe erproben: kurzer Druck löst das Herunterfahren aus, langer Druck schaltet bei Raumtemperatur nach 4,4 bis 10,0 s hart ab [S1-10]. Die Abnahmetabelle um „J20 Pin 1 im Aus-Zustand gegen Masse“ und „gegen J22 Pin 1“ ergänzen. (5) Firmware: Bleibt BUTTON_INT_N länger als 1 s low, warnen [S1-07], ein eigenes Ereignis „Taster dauernd gedrückt“ speichern und Linux melden, dass die Versorgung gleich hart endet; Linux sichert dann sofort die Dateisysteme. Das Ablegen der Arme dabei nicht beschleunigen [S1-06]. Der Armsteuerung als Ziel vorgeben, die Ablage in höchstens 3,5 s abzuschließen, soweit das mit begrenzter Kraft geht; dann sperrt die Firmware das Motion-Gate noch geordnet. (6) Anleitung: Geht der Roboter von selbst an oder nach dem Ausschalten wieder an, zuerst vom Ladekontakt nehmen, dann Entlade- und Ladeanschluss trennen; am Roboter nur mit getrenntem Akku arbeiten. Geht er von selbst aus und nicht mehr an, die Tasterleitung prüfen. (7) Rev B: Start erst durch das Loslassen innerhalb einer Höchstzeit auslösen, offener Anschluss bedeutet „aus“ [B07X-01], Tastersignal über einen Open-Drain-Transistor an IO19 oder IO20 melden. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "S1-01",
+    "S1-02",
+    "S1-06",
+    "S1-07",
+    "S1-10",
+    "S1-19",
+    "S1-23",
+    "S1-24"
+   ],
+   "offen": "(1) Ob der Roboter bei einem Schluss zu einer geschalteten Ader wieder angeht, hängt von der Restlast am 5-V-Zweig ab: Die 3,3 V halten bei 1 W 0,23 bis 0,34 s, bei 3 W 0,08 bis 0,11 s gegen 0,20 bis 0,33 s Sperrzeit von U16. Abfallzeit mit echtem Wandler und LED messen. (2) Eine Ausführung von C202 (heute C0805C103K5RACTU) mit weicher Anschlussmetallisierung ist nicht ausgesucht und ihre Lieferbarkeit nicht geprüft; W01-02 (Feld P4) verlangt dasselbe für C204. (3) Ein Teilschluss von C204 oder ein Belag an WAKE_PDT unter rund 0,4 bis 1 MΩ macht den langen Druck wirkungslos (W01-02, Feld P4; T02-02, Feld P2): Den Versuch (4) auch deshalb wiederholen. (4) Ereignis „Taster dauernd gedrückt“ mit „Hauptschalter hat ohne Befehl geöffnet“ aus N37-01 und B07X-02 (Feld F1) abstimmen. (5) Dieselben offenen Anschlüsse an U16 im laufenden Betrieb stehen in B07X-01 (Feld L1). (6) Das Zusammenlegen mit N24-01 verlangt die Gegenprüfung ausdrücklich; beide Zustände gehören in den Titel. (7) Von den 22 Fehlern wirken 15 unabhängig vom Pegel offener Eingänge, bei 7 entscheidet der Leckstrom."
+  },
+  {
+   "id": "S1-05",
+   "titel": "Der Überwacher U17 sperrt früher, als der Taster-Baustein U16 seinen Zustand verliert: Nach einem Aussetzer am Akku oder bei Überlast am Labornetzteil schaltet der Hauptschalter ohne Tastendruck wieder ein",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07-01",
+    "U03-02",
+    "N47-01"
+   ],
+   "leit": "B07-01",
+   "kern": "Ursache: U17 sperrt die Wecklogik schon, wenn die Always-on-Spannung unter 2,86 bis 2,97 V fällt. U16 behält seinen Einschaltzustand aber bis 2,2 bis 2,5 V, und die Sperre durch U17 wird nirgends gespeichert. Erholt sich die Spannung in dieser Lücke, gibt U17 nach 0,12 bis 0,35 s wieder frei. Wirkung: (1) Fällt der Akku für rund 10 bis 25 ms aus (über alle Toleranzen 5 bis 48 ms), schaltet der Hauptschalter ohne Tastendruck wieder ein. Das geschieht, wenn der Rechner aus ist und hinter U3 und U4 nur wenige Watt gezogen werden (typisch unter 2 bis 4 W), im Startfenster und am Prüfstand mit 5 V an J11. Bei laufendem Rechner bleibt der Roboter wie vorgesehen aus. (2) In Stufe B der Inbetriebnahme (Netzteil 36 V/1 A, 5 V dauernd an J11) genügt ein Fehler am Systembus von 0,3 bis rund 7 Ω: Der Hauptschalter schaltet drei- bis achtmal je Sekunde erneut auf den Fehler, bis U1 nach 0,2 bis 2,8 s verriegelt, oder ohne Ende. Das Netzteil zeigt dabei im Mittel nur 20 bis 310 mA. Am Akku selbst tritt das nur bei einem stark gealterten, kalten Akku auf (364 mΩ). Die gesperrte Vorgabe MAIN-001 (neuer Versuch nur mit dem Taster) ist in diesem Aufbau nicht erfüllt. Die Antriebe bleiben in beiden Fällen gesperrt. Abhilfe: (1) Vor der Bestellung der Werksbestückung U17 von TPS3839K33DBZR auf TPS3839G18DBZR ändern (1,63 bis 1,70 V, gleiches Gehäuse, gleiche Pins). U16 verliert seinen Zustand dann zuerst, und der Roboter bleibt bis zum nächsten Tastendruck aus, auch im Startfenster und ohne Firmware; nur bei Fehlern unter rund 2 Ω schaltet U1 noch bis 0,6 s nach. Die Wecklogik überbrückt Aussetzer dann typisch bis 16 statt 12 ms (8 bis 30 statt 6 bis 24 ms), und so lange bleibt auch die Freigabe der Antriebe gesetzt; bei 100 W sinkt der Motion-Bus dabei auf rund 20 V. (2) Zwingend dazu die zwei Abtastungen an IO35 [S1-27]: Sonst meldet die Firmware beim Überbrücken in bis zu 62 % der Fälle einen falschen Hauptfehler und sperrt bis zum Neustart. (3) Aufdruck prüfen: PZAI an U17, PYZI an U26. Beide haben dasselbe Gehäuse; ein G18 an U26 würde einen 3,3-V-Einbruch nicht mehr erkennen. (4) Prüfstand-Anleitung vor Schritt B2: stromlos TP6 gegen TP15 messen (Soll rund 34 kΩ, nicht einige Ohm), das erste Einschalten ohne 5 V an J11 ausführen (jeder Fehlversuch endet dann spätestens nach 5,3 s), TP6 mit dem Oszilloskop beobachten und bei pulsierender Spannung abschalten; die Anzeige des Netzteils genügt nicht. (5) In T1 und Stufe B Unterbrechungen von 2, 5, 10, 20, 30 und 50 ms und eine Überlast von 3 bis 6 Ω am Systembus prüfen, mit und ohne 5 V an J11 und auch mit gedrücktem Taster: Nach einem Ausschalten darf der Hauptschalter nie von selbst wieder einschalten. (6) Nur wenn U17 unverändert bleibt, die Firmwareregel: ESP_MAIN_HOLD lösen, wenn der Systembus nach dem Hochlauf zweimal nacheinander unter 15 V liegt und der Akkustrom am INA228 zugleich unter rund 20 mA, und zusätzlich, wenn der Systembus zweimal binnen 3 s von unter 1,5 V auf über 3 V steigt; jede Prüfung des Hauptschalters frühestens 6,1 s nach dem letzten Anstieg des Systembusses. Den ersten Teil dieser Regel braucht [S1-11] in jedem Fall. Die Regel ist nur zweite Wahl: Besteht der Fehler schon beim ersten Einschalten, steht der Systembus je Versuch nur 0,1 bis 5 ms über 15 V, und der erste Teil greift bei 10 ms Abtastung erst nach bis zu 38 s oder gar nicht; im Startfenster wirkt das Lösen erst nach 4,8 bis 5,3 s. Eine Schwelle von 2,5 V unter der Akkuspannung ist wegen des Messfehlers von bis zu ±2,3 V zu knapp. (7) Die Aussage zum Wiederanlauf in WAKE_IO.md (Z. 68) berichtigen. Rev B: AON_RESET_N bei eingeschaltetem U16 das Hauptfehler-Latch setzen lassen; U63 darf dafür nicht mehr von AON_RESET_N gesperrt werden. Eintritt: Einzelfehler (Kontaktaussetzer, Fehler am Systembus). Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "S1-08",
+    "S1-11",
+    "S1-12",
+    "S1-27"
+   ],
+   "offen": "(1) Nur Messung: Ob U1 beim Aufwachen kurz FLT zieht und den Selbststart damit schon heute verhindert (TP6, TP18 und TP19 bei 5 Ω Überlast aufnehmen). (2) NEU: Mit TPS3839G18 wird die Loslass-Sperre U18 bei Einbrüchen der Always-on-Versorgung auf 1,7 bis 2,2 V (Unterbrechungen von rund 10 bis 55 ms) nicht mehr zurückgesetzt. Ist der Taster dabei gedrückt oder liegt seine Leitung an Masse, sieht U16 beim Wiederkehren einen gedrückten Taster und kann den Roboter von selbst einschalten; das Datenblatt sagt nicht, ob U16 diesen Fall als Tastendruck wertet. Deshalb der Versuch mit gedrücktem Taster in (5). (3) Widerspruch zu Feld S2 entschieden: Ohne die Bedingung am Akkustrom würde ein auf 0 gefallener Messweg SYS_BUS_ADC den Roboter nach rund 20 ms hart ausschalten (B11-12). Der INA228 misst an RSH1 vor dem Hauptschalter (Netzliste); bei offenem Schalter zeigt er rund 0 A, bei gestörtem Messweg den wirklichen Verbrauch. Die 20 mA sind am Prototyp zu prüfen (F01-02, Feld L1). (4) Lieferbarkeit des TPS3839G18DBZR ist nicht abgefragt (S03-01, Feld P2); die kleine Rolle heißt TPS3839G18DBZT und trägt denselben Aufdruck (SBVS193D, Bestelltabelle). (5) Typ, Schwelle und Aufdruck auch in B03B-05 (Feld P4) und T06-03 (Feld P2) nachführen. (6) Der Sollwert TP6 gegen TP15 steht als 33,5 kΩ auch in B19-03 (Feld P4); nur einmal in die T0-Messliste."
+  },
+  {
+   "id": "S1-06",
+   "titel": "Der einzige Bedienknopf hält den Roboter nicht an: Ein kurzer Druck lässt die Arme noch bis zu 10 s unter Strom weiterfahren, auch wenn jemand ihn wegen einer eingeklemmten Person drückt",
+   "bereich": "B07",
+   "mitglieder": [
+    "U04-01"
+   ],
+   "leit": "U04-01",
+   "kern": "Ursache: Der Roboter hat für Kunden einen einzigen Knopf. Ein kurzer Druck leitet das geordnete Ausschalten ein, und seit E4a fahren die Arme dafür zuerst in die Ablage. Die Antriebe bleiben versorgt, bis Linux die Ablage meldet oder arms_park_max_ms abläuft (Startwert 10 s, einstellbar bis 30 s). Wirkung: Klemmt ein Arm eine Person ein, ist der Griff zu diesem Knopf naheliegend. Er löst dann eine neue Bewegung aus, statt anzuhalten. Ein zweiter Druck ändert nichts, und wer den Knopf festhält, lässt die Arme nach 4,0 bis 10,6 s fallen. Dieselbe Bewegung beginnt ohne Vorwarnung bei Ladebeginn, bei Übertemperatur der Platine und beim Wegfall der Chopper-Bereitmeldung. Sofort anhalten kann nur der Stopp-Taster an J22, dessen Typ und Einbauort noch offen sind. Weder Schild noch Anleitung oder Service-Seite sagen das, und keine Entscheidung nennt das Einklemmen. Abhilfe: (1) Vor Versuchen mit Personen im Arbeitsraum den Stopp-Taster auswählen und von allen Seiten erreichbar anbringen. Am Bedienknopf, in Anleitung und Service-Seite derselbe Text: „Kurz drücken: Ausschalten, die Arme bewegen sich noch bis zu 10 s. Nicht festhalten, sonst fallen die Arme. Sofort anhalten: Stopp-Taster.“ Die Zeit muss zum eingestellten arms_park_max_ms passen. (2) Vertrag zu PARK_ARMS [W09-03]: Linux hält die Arme zuerst an, legt sie dann mit begrenzter Kraft und Geschwindigkeit ab und weicht bei Widerstand zurück, statt stehen zu bleiben. Bleibt der Arm nur stehen, läuft die Höchstzeit weiter, und er fällt danach auf das Hindernis. (3) Eine Regel für den Taster, gemeinsam mit [S1-07] und [S1-04]: kurzer Druck = geordnet ausschalten; zweiter Druck = Linux hält an und hält die Stellung, und die PMU hält die Höchstzeit an; Festhalten = Warnung, dann hartes Ausschalten. Der zweite Druck darf das Motion-Gate nicht schließen: Ein ungeduldiger Doppeldruck ließe die Arme aus fast voller Höhe fallen. Der Projektinhaber bestätigt die Regel und trägt das Risiko in E4a ein. Eintritt: Bedienung (vorhersehbare Fehlbedienung). Schwere M, sicher. Art: Widerspruch zur Entscheidung E4a und FW-12, die dieses Risiko nicht nennen.",
+   "verwandt": [
+    "S1-04",
+    "S1-07",
+    "S1-09",
+    "S1-27"
+   ],
+   "offen": "(1) NEU: „Zweiter Druck hält die Stellung“ wirkt nur, wenn die Firmware dann auch arms_park_max_ms anhält; sonst schließt das Motion-Gate trotzdem 10 s nach dem ersten Druck, und die Arme fallen (motion.c Z. 164 bis 168). Wie lange die Stellung höchstens gehalten wird und wer danach entscheidet, ist mit festzulegen, sonst bleiben die Antriebe unbegrenzt versorgt. (2) Bevor ein zweiter Druck etwas auslöst, müssen zwei gleiche Abtastungen am Taster gelten [S1-27]; heute zählt schon ein gestörter Abtastwert als Druck. (3) PARK_ARMS hat heute keinen Empfänger (W09-03, Feld F2): Der begonnene Auftrag läuft dann bis zu 10 s weiter, danach fallen die Arme. Feld F2 übernimmt „erst alles anhalten, dann mit begrenzter Kraft ablegen“ und setzt dafür höchstens 8 s; das Zurückweichen bei Widerstand steht dort noch nicht und ist zu ergänzen. (4) Der CAN-Vertrag erlaubt Bewegung nur im Zustand ENABLED, das Ablegen läuft aber in STOPPING_PLANNED (N41-02, Feld F2); dieselbe Vertragsänderung braucht das Halten der Stellung. Der dort vorgeschlagene Satz erlaubt in STOPPING_PLANNED nur das Ablegen; „oder nach dem zweiten Druck die Stellung halten“ ist zu ergänzen. (5) Regel, Text am Knopf und Auswahl des Stopp-Tasters entscheidet der Projektinhaber. (6) X04-02 (Feld F2) ergänzt: Der Stopp-Taster hält Lift und Fahrwerk nur an und gibt dort niemanden frei, weil beide selbsthemmend sind. Die Anleitung für eingeklemmte Personen gemeinsam mit dem dort verlangten Verfahren schreiben."
+  },
+  {
+   "id": "S1-07",
+   "titel": "Wer den Taster zum Ausschalten festhält, trennt nach 4 bis 10,6 s die ganze Versorgung, während die Arme noch in die Ablage fahren; Warnanzeige und Bedienhinweis fehlen, und FW-15 beschreibt den Ablauf anders",
+   "bereich": "B07",
+   "mitglieder": [
+    "S02-09",
+    "B20-13"
+   ],
+   "leit": "S02-09",
+   "kern": "Ursache: Ein Tastendruck startet das geordnete Ausschalten; die Arme dürfen dafür bis zu 10 s in die Ablage fahren. Unabhängig davon trennt U16 bei gehaltenem Taster nach 4,0 bis 10,6 s (typisch 6,5 s) die Versorgung. Die Firmware wertet nur den Beginn des Drucks aus. Wirkung: Wer den Taster festhält, wie am Handy oder PC gewohnt, lässt die Arme aus halber Höhe neben sich fallen, und der Rechner geht hart aus. Die Anzeige ist bei kurzem und langem Druck gleich violett, eine Bedienungsanleitung gibt es nicht. FW-15 und der Vertrag customer-power-on.md verlangen, dass die Firmware die Antriebe vor der Hardware sperrt; das geschieht nicht sicher, denn ohne Ablagemeldung bleibt ESP_MOTION_REQUEST bis zu 10 s gesetzt. Praktisch ist das gleichgültig, weil Hauptschalter und Motion-Gate gemeinsam öffnen. Abhilfe: (1) Firmware: Bleibt BUTTON_INT_N länger als 1 s low, auf eine eindeutige Warnanzeige umschalten, solange der Taster gehalten wird. Das Ablegen nicht beschleunigen [S1-06] und die Antriebe nicht schon nach 3 s sperren, weil die Arme dann früher fielen als nötig. (2) Am Taster und in der Anleitung der gemeinsame Text aus [S1-06]. (3) Die Ablage möglichst in 3,5 s abschließen [S1-04]. (4) C204 = 1 µF nicht vergrößern: Der Zwangs-Aus ist die einzige Abschaltung ohne Firmware und käme mit 2,7 µF erst nach 10,7 bis 28,6 s. (5) FW-15 und customer-power-on.md anpassen: Der lange Druck ist ein Sofort-Stopp durch die Hardware, die Firmware warnt nach 1 s und meldet ihn. Eintritt: Bedienung (naheliegende Fehlbedienung). Schwere M, sicher; der Widerspruch in FW-15 allein I. Art: neu; E4a nimmt das Fallen beim langen Druck in Kauf, nennt das versehentliche Festhalten aber nicht.",
+   "verwandt": [
+    "S1-04",
+    "S1-06",
+    "S1-09",
+    "S1-10"
+   ],
+   "offen": "(1) Die Warnanzeige steht in der gemeinsamen Rangfolge der LED-Bilder an erster Stelle (T05-04, U04-02, S05-04 und F04-03, Feld F1): einmal festlegen. (2) E4a behält den langen Druck als Sofort-Stopp; der Projektinhaber bestätigt die Anpassung von FW-15. (3) Für das Ablegen nennt W09-03 (Feld F2) höchstens 8 s; das ist die Obergrenze unter den 10 s der PMU. Die 3,5 s hier sind das Ziel, damit der Zwangs-Aus nach frühestens 4 s nicht in die Bewegung fällt."
+  },
+  {
+   "id": "S1-08",
+   "titel": "Vier Schutzfunktionen der Wecklogik können unbemerkt ausfallen; die Prüfstand-Anleitung prüft davon nur den langen Tastendruck",
+   "bereich": "B07",
+   "mitglieder": [
+    "F05-03",
+    "T09-02"
+   ],
+   "leit": "F05-03",
+   "kern": "Ursache: Vier Schutzfunktionen der Wecklogik werden im normalen Betrieb nie benutzt, und nichts meldet ihren Ausfall: das Hauptfehler-Latch, der Speicher für 3,3-V-Einbrüche, das harte Ausschalten mit dem Taster und die Sperre gegen einen beim Anstecken gedrückten Taster. Die Abnahmetabelle für Stufe T1 verlangt alle vier Prüfungen, die ausführbare Prüfstand-Anleitung nur den langen Tastendruck (B12). Ganz ungeprüft ist, dass U16 bei stehendem Hauptfehler und gehaltenem Taster nicht wieder einschaltet. Das sagt sein Datenblatt nur im Text zu; sonst schaltete der Hauptschalter alle 0,7 bis 1,2 s erneut auf den Fehler und überlastete Q1 bis Q3. Wirkung: Fehlt das Latch, schaltet U1 nach einer Unterspannung von selbst wieder ein, sobald sich der Akku über rund 31,7 V erholt. Die gesperrten Anforderungen MAIN-001 und SW-003 gelten dann nicht mehr, ohne dass es jemand weiß. Schaden entsteht erst mit einem zweiten Fehler. Abhilfe: In Stufe B und bei jeder Wartung prüfen: (1) TP19 über 1 kΩ unmittelbar an TP16 legen, nicht über den Messdraht mit 100 kΩ [B19-02]: Der Hauptpfad muss sofort ausgehen und ohne neuen Tastendruck ausbleiben. (2) Taster bei gesetzter Selbsthaltung lang halten: aus nach 4,4 bis 10,0 s bei Raumtemperatur [S1-10]; danach noch 2 s halten, der Systembus muss aus bleiben. (3) 3,3-V-Einbruch im Startfenster nach [S1-11]. (4) Netzteil mit gedrücktem Taster anstecken und TP18 aufzeichnen: Es muss bis zum Loslassen und erneuten Drücken low bleiben. In T1 zusätzlich, am einfachsten mit gesperrtem Hauptschalter [B19-04], TP19 über 1 kΩ an TP16 legen und den Taster 10 s halten: An TP18 darf genau ein Impuls von 2,4 bis 6,0 ms erscheinen. Strombegrenztes Netzteil, keine Last am Systembus, danach den ESP32 neu starten. Firmware, wirksam nur bei Unterspannung: Meldet IO35 einen Hauptfehler und liegt der Systembus 2 s danach noch oder wieder an, melden und die Antriebe bis zur Quittung sperren. Eintritt: Mehrfachfehler (stiller Ausfall und zweiter Fehler). Schwere N, sicher; der fehlende Prüfschritt für U16 allein I. Art: neu.",
+   "verwandt": [
+    "S1-05",
+    "S1-10",
+    "S1-11",
+    "S1-25",
+    "S1-30"
+   ],
+   "offen": "(1) Dieselbe Lücke besteht an anderen Baugruppen: F01-03 (Feld L1), F02-03 (Feld L2), F03-04 (Feld L3) und W01-02 (Feld P4). Einen gemeinsamen Wartungsprüfplan bilden, die Themen aber getrennt lassen. Das Ende des Startfensters ohne Selbsthaltung (nach 4,80 bis 5,27 s) prüft Feld L1 (F05-02); es gehört in denselben Plan. (2) Für die Startmaske nennen Abnahmetabelle (Z. 60) und WAKE_IO.md (Z. 66) 1 bis 5,5 ms; es gelten 2,4 bis 6,0 ms (W07_schwellen.csv, F07, 0 bis 60 °C), bei Raumtemperatur 2,6 bis 5,3 ms. (3) Die Gesamtzahl „78 von 410 Fehlerarten“ entfällt, sie hängt an der Zählweise; belegt sind 27 Fehler für das Latch und 3 für den Zwangs-Aus."
+  },
+  {
+   "id": "S1-09",
+   "titel": "Ein Tastendruck, bevor sich Linux gemeldet hat, trennt den hochfahrenden Rechner nach 10 s hart; dazu verleitet, dass die LED nach dem Einschalten bis rund 6,5 s dunkel bleibt",
+   "bereich": "B07",
+   "mitglieder": [
+    "N24-02",
+    "T05-05"
+   ],
+   "leit": "N24-02",
+   "kern": "Ursache: Ob Linux vorhanden ist, entscheidet die Firmware nur im Augenblick des Tastendrucks. Vor dem ersten Lebenszeichen wertet sie den Rechner als nicht vorhanden und löst die Selbsthaltung fest nach 10 s. Das gilt auch, wenn Linux inzwischen fertig ist und gerade geordnet herunterfährt. Außerdem startet led_start() erst nach dem Durchsuchen des Flash-Speichers. Wirkung: Ein zweiter kurzer Druck während des Starts, auch einer, der vor dem ersten Regeltakt beginnt und dann noch anhält, schaltet den Rechner mitten im Schreiben hart ab; das Dateisystem kann Schaden nehmen. Der Druck liegt nahe, weil der Streifen nach dem Einschalten 1 bis 6,5 s dunkel bleibt. Ein Druck während eines Linux-Neustarts kann ebenso nach 90 s hart enden. Die Antriebe sind in dieser Zeit gesperrt. Abhilfe in der Firmware: (1) Linux erst nach Ablauf von linux_start_timeout_s (120 s) als nicht vorhanden werten. Vorher den Ausschaltwunsch merken, SHUTDOWN_PENDING setzen und wie im Normalfall auf POWEROFF_READY oder shutdown_timeout_s (90 s) warten. Drücke nicht einfach ignorieren, das verleitet zum Festhalten [S1-07]. (2) Kommt das erste Lebenszeichen während des Herunterfahrens oder nach einem Linux-Neustart, poweroff_ready zurücksetzen und die Frist einmal neu beginnen; sonst trennt die PMU bei einem Lebenszeichen nach 85 s schon bei 95 s. (3) Für Unterspannung Stufe 3 und Übertemperatur bleibt die kurze Wartezeit. (4) led_start() vor pmu_app_init() aufrufen, damit BOOTING sofort erscheint. (5) Testfall in test_app.c ergänzen, das Verhalten in pmu-can-interface.md und customer-power-on.md festhalten und in die Anleitung schreiben: Wer ohne Rechner sofort ausschalten will, hält den Taster. Eintritt: Bedienung. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-06",
+    "S1-07",
+    "S1-10",
+    "S1-12"
+   ],
+   "offen": "(1) Dauer der Suche im Flash am ESP32-S3 am Prototyp messen; die 0,6 bis 4 s stammen aus Werten für ESP32 und ESP32-S2. (2) Preis der Abhilfe: Ohne Rechner dauert das Ausschalten vor Ablauf der Startfrist 90 s statt 10 s. (3) Der gemerkte Ausschaltwunsch gehört in denselben RTC-Speicher wie in T03-03 und N30-02 (Feld F1); S05-01 (Feld F1) verlangt ebenfalls led_start() vor der Suche. Eine gemeinsame Änderung."
+  },
+  {
+   "id": "S1-10",
+   "titel": "Ein langer Tastendruck, der in den ersten 0,7 s nach dem Einschalten beginnt, schaltet den Roboter nie ab; Anleitung und Prüfschritt nennen weder die Wartezeit noch das richtige Zeitfenster",
+   "bereich": "B07",
+   "mitglieder": [
+    "T09-01"
+   ],
+   "leit": "T09-01",
+   "kern": "Ursache: U16 beachtet den Taster nach dem Einschalten 400 bis 650 ms lang nicht, entprellt danach zuerst das Loslassen und wartet dann auf eine neue fallende Flanke. Wirkung: Beginnt jemand den langen Druck in den ersten 0,43 bis 0,69 s nach dem Einschalten, schaltet der Roboter nie ab, gleich wie lange der Taster gehalten wird; auch die Firmware sieht den Druck nicht. Loslassen und neu drücken hilft immer, das Abschalten dauert dann 4,0/6,5/10,6 s (0 bis 60 °C). Die Antriebe sind in dieser Zeit noch gesperrt. Außerdem ist das Prüffenster von 4,1 bis 9,5 s in Schritt B12 und in der Abnahmetabelle zu eng: Ein Exemplar mit 9,7 s wäre einwandfrei. Abhilfe: In Bedien- und Prüfstand-Anleitung: Zum harten Ausschalten den Taster loslassen, 1 s warten, neu drücken und 12 s halten. Geht der Roboter dann nicht aus, vom Ladekontakt nehmen und Entlade- und Ladeanschluss trennen. Im Prüfschritt B12 und in der Abnahmetabelle den Druck frühestens 1 s nach dem Einschalten beginnen; Soll 4,4 bis 10,0 s bei Raumtemperatur. An der Schaltung ändert sich nichts. Eintritt: Bedienung. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-04",
+    "S1-07",
+    "S1-08",
+    "S1-09",
+    "S1-12"
+   ],
+   "offen": "(1) Fenster des langen Drucks für alle Themen einheitlich: 4,4 bis 10,0 s bei Raumtemperatur (W07_schwellen.csv, F03, 25 °C mit Zuschlägen: 4,42 bis 9,98 s) und 4,0 bis 10,6 s über 0 bis 60 °C (U07 4,01 bis 10,62 s; W07 zugesichert 4,13 bis 10,62 s, mit Zuschlägen 3,76 bis 11,47 s). W01-02 (Feld P4) und B08-07 (Feld L4) haben das übernommen. Nur T02-02 (Feld P2) nennt als Prüfwert noch 4,1 bis 10,6 s; das ist das Band über die Temperatur, nicht das Prüffenster bei Raumtemperatur. (2) Öffnet der Kontakt während des langen Drucks länger als 0,05 bis 0,11 ms, beginnt die Zeit von vorn; wie U16 Öffnungen unter 32 ms wertet, sagt das Datenblatt nicht. Am Prototyp prüfen. (3) Wartezeiten in einem Bedienhinweis zusammenfassen: 3 s nach dem Anstecken des Akkus (B07-03, Feld L4), 6 s nach einem Fehlstart [S1-12], 12 s halten zum harten Ausschalten. (4) NEU: Feld L1 lässt den Taster nur 10 s halten, bevor der Akku getrennt werden soll (F05-02, B07X-01). Ein einwandfreies Exemplar kann aber bis 10,6 s brauchen; dort 12 s einsetzen."
+  },
+  {
+   "id": "S1-11",
+   "titel": "Steht die 3,3 V schon vor dem Tastendruck an, ist der Speicher für 3,3-V-Einbrüche nicht scharf: Der Abnahmetest am Prüfstand prüft dann nichts, und ein schneller neuer Start bricht nach 5 s ab",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07-05",
+    "B19-07"
+   ],
+   "leit": "B07-05",
+   "kern": "Ursache: Der Merker U55 braucht eine steigende Flanke von SW_RESET_N nach dem Einschalten. Steht die 3,3 V schon vorher, fehlt sie. Am Prüfstand mit 5 V an J11 ist das immer so, am Roboter nur, wenn der Rechner aus ist und der Taster gleich nach dem Ausschalten wieder gedrückt wird. Außerdem bleibt eine Firmware, die die Selbsthaltung gelöst hat, ohne Neustart im Endzustand. Wirkung: Der erste Einbruch der 3,3 V setzt das Hauptfehler-Latch dann nicht; im Startfenster startet der ESP32 ohne Abschaltung neu, danach schaltet der KILL-Weg trotzdem ab. Der Abnahmetest „Switched 3.3 V brownout“ sieht deshalb bestanden aus, ohne das Latch geprüft zu haben. Und ein schneller neuer Start geht nach rund 5 s wieder aus, weil niemand die Selbsthaltung übernimmt. Die Schaltung selbst ist für den normalen Start richtig. Abhilfe: (1) Den Test in T1 und in der Prüfstand-Anleitung so beschreiben: Hauptpfad mit dem Taster einschalten, 1 s später 5 V an J11 zuschalten, nach weiteren 1 bis 2 s wieder abschalten; der Hauptpfad muss sofort ausgehen, vor dem Ende des Startfensters bei 4,8 s, und ohne neuen Tastendruck aus bleiben. Die 5 V müssen spätestens 2,9 s nach dem Einschalten anliegen. (2) Firmware: ESP_MAIN_HOLD auch lösen, wenn der Systembus nach dem Hochlauf zweimal nacheinander unter 15 V liegt und der Akkustrom am INA228 zugleich unter rund 20 mA, auch während des Herunterfahrens. 2 s nach dem Lösen prüfen, ob der Hauptschalter geöffnet hat (Systembus unter 15 V, Akkustrom unter rund 20 mA), das Ergebnis nichtflüchtig speichern und erst dann neu starten; hat er nicht geöffnet, die Selbsthaltung gelöst lassen, den Fehler melden und die Antriebe bis zur Quittung sperren [F01-02]. Im Startfenster erst 6,1 s nach dem letzten Anstieg des Systembusses prüfen. (3) Bis dahin am Prüfstand wie vorgeschrieben den ESP32 vor jedem Einschalten von Hand neu starten (J21 Pin 5). (4) Rev B: U55 über den Pegel statt über die Flanke setzen. Eintritt: Bedienung (Prüfstand, schnelles Wiedereinschalten). Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-05",
+    "S1-08",
+    "S1-12"
+   ],
+   "offen": "(1) Zeitpunkt und Reihenfolge der Prüfung „Hauptschalter geöffnet“ legt Feld L1 mit F01-02, F05-02, N21-01 und N40-02 fest (2 s nach dem Lösen, 100 ms über den INA228, 6,1 s im Startfenster); der Wortlaut dort gilt auch hier. (2) main.c Z. 106 setzt die Selbsthaltung als erste Anweisung. Damit der Neustart den Roboter nicht wieder einschaltet, muss der Grund im RTC-Speicher stehen (S05-01 und T03-03, Feld F1). (3) Die Bedingung am Akkustrom ist gegenüber dem Eintrag neu und löst den Widerspruch zu B11-12 (Feld S2): Ein auf 0 gefallener Messweg SYS_BUS_ADC darf den Roboter nicht nach 20 ms hart ausschalten. Am Prüfstand liegt der Eigenverbrauch hinter dem INA228 unter 20 mA; dort entscheidet allein der Systembus, das schadet nicht. (4) „2,9 s“ enthält 1,5 s Startzeit des ESP32 als Annahme."
+  },
+  {
+   "id": "S1-12",
+   "titel": "Ein zweiter Startversuch innerhalb von 5 s bekommt nur den Rest des Startfensters und scheitert je nach Startdauer in 25 bis 54 % der Fälle",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07-04"
+   ],
+   "leit": "B07-04",
+   "kern": "Ursache: Das Startzeitglied U21 (LTC6993-1) nimmt während seines Laufs keinen neuen Auslöser an. Nach einem abgebrochenen Start läuft das Fenster von 4,8 bis 5,3 s deshalb weiter. Wirkung: Ein zweiter Tastendruck bekommt nur die Restzeit. Sicher gelingt er nur, wenn er spätestens rund 2,5 s oder frühestens rund 5,5 s nach dem ersten kommt. Dazwischen scheitern je nach Startdauer der Firmware 25 bis 54 % der Versuche: Der Roboter geht kurz an und wieder aus. Das wirkt zur sicheren Seite. Der lesbare Stromlaufplan sagt auf Seite 8 das Gegenteil. Abhilfe: Vor der Bestellung der Werksbestückung wahlweise U21 von LTC6993IS6-1 auf LTC6993IS6-2 ändern (gleiches Gehäuse, gleiche Anschlüsse und Teiler, nachtriggerbar) und die Änderung in WAKE_IO.md begründen, weil dort „nonretriggerable“ als Absicht steht. Einen neuen Weg öffnet das nicht: Der Auslöser hängt nur an WAKE_RAW_EN, und eine neue Flanke braucht einen neuen Tastendruck. Bleibt U21, den Satz auf Seite 8 berichtigen und in die Anleitungen schreiben: nach einem Fehlstart 6 s warten. Eintritt: Bedienung. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-05",
+    "S1-09",
+    "S1-10",
+    "S1-11"
+   ],
+   "offen": "(1) Lieferbarkeit des LTC6993IS6-2 ist nicht geprüft; schon der heutige Typ ist knapp (S03-01, Feld P2). (2) Die Anteile 25/36/54 % gelten für 0,9/1,5/2,5 s Startdauer und Abstände von 0,5 bis 6 s; sie stammen aus einer Quelle und sind nicht nachgerechnet."
+  },
+  {
+   "id": "S1-13",
+   "titel": "Neun Logikeingänge der Stopp- und Weckkette sehen viel langsamere Flanken, als der Hersteller erlaubt; gefährlich ist das nicht",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07-07",
+    "B08-09"
+   ],
+   "leit": "B07-07",
+   "kern": "Ursache: U28, U29 und U22 haben keine Schmitt-Eingänge und verlangen Flanken von höchstens 10 ns/V. Sie hängen aber an langen Leitungen mit 10-kΩ-Pull-ups, an einem Serienwiderstand oder an einem Optokoppler. MOTION_FLT_N und MOTION_TEMP_FLT_N steigen mit rund 210 bis 320 ns/V, ESP_WDO_N mit 74 bis 114, U22 Pin 2 mit 36 bis 60, ESP_CHIP_EN mit 17 bis 30 und CHOP_FAULT_N vom Optokoppler mit rund 1900 bis 5300 ns/V. Wird der ESP32 beim Reset hochohmig, kommen U54 Pin 1, U27 Pin 1 und U51 Pin 6 mit 1300 bis 1750 ns/V dazu. Wirkung: Die Ausgänge können in der Schwellenzone mehrfach schalten. Gefährlich ist das nicht: Zusätzliche Impulse löschen das Freigabe-Latch nur, und an KILL bleiben sie unter der Mindestbreite von 30 µs. Es bleibt ein Betrieb außerhalb der Herstellervorgabe. Abhilfe: An A3 nichts ändern. Für Rev B anstelle von U28, U29 und U22 Gatter mit Schmitt-Eingängen verwenden; kleinere Pull-ups allein genügen nicht (1 kΩ ergibt an 280 mm Leitung noch 21 bis 30 ns/V). In den Not-Halt-Zweig von MOTION_PERMIT bis MOTION_CLEAR_N keine zusätzlichen Puffer einfügen, weil jeder ein weiteres Glied der einkanaligen Kette wäre [S1-15]. Der Kondensator an ESP_CHIP_EN aus [S1-29] verlangsamt die Flanke an U29 weiter auf rund 60 µs/V; auch das löscht nur. Eintritt: Normalbetrieb. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-14",
+    "S1-15",
+    "S1-29",
+    "S1-30"
+   ],
+   "offen": "Widerspruch zu Feld P4, gelöst: Beide Einträge wollen in Stufe T3 MOTION_CLEAR_N an U50 Pin 4 über einen vorher angelöteten Draht aufzeichnen. B19-01 rät von diesem Kontakt ab, weil 0,35 mm daneben 3,3 V liegt und eine Brücke den Löscheingang des Latch festhält. Die Messung entfällt, weil zusätzliche Impulse nur löschen; Feld P4 hat das übernommen. Mittelbar über MOTION_ARMED sind Mehrfachimpulse nicht zu sehen. Wer die Messung doch macht, lötet den Draht spannungsfrei an, prüft danach U50 Pin 4 gegen Pin 5 auf Schluss und erprobt den Not-Halt [S1-30]."
+  },
+  {
+   "id": "S1-14",
+   "titel": "Vier weitere Herstellervorgaben an U14, U16, U25, U51 und U54 sind formal nicht eingehalten, nach Rechnung ohne Folge",
+   "bereich": "B07",
+   "mitglieder": [
+    "S04-02"
+   ],
+   "leit": "S04-02",
+   "kern": "Ursache: Vier Vorgaben aus den Datenblättern sind formal verletzt. (1) Die Eingänge von U14 verlangen Flanken von höchstens 20 ns/V; LED_OE_N steigt mit 37 bis 118 ns/V, LED_DATA_3V3 fällt beim Reset des ESP32 mit 2300 bis 3000 ns/V. (2) TI empfiehlt für die LVC-Ausgänge Leitungen unter 120 mm ohne Abzweig; AON_WAKE_EN, MOTION_GATE_EN und WAKE_RAW_EN sind 255, 237 und 129 mm lang und nicht abgeschlossen. (3) Die Einschaltschwelle von U16 kann im ungünstigsten Fall 7 mV über der Always-on-Spannung liegen (3,200 gegen 3,193 V). (4) Für den Pegel an ESP_WDI sichern beide Hersteller nur denselben Wert zu (0,8 × VDD); typisch bleiben 0,66 V Reserve. Wirkung: Nach Rechnung keine Funktionsstörung; das Überschwingen bleibt mit höchstens 5,0 V unter 5,5 V, an U14 sind nur kurze Störimpulse auf der LED-Datenleitung beim Abschalten möglich. Abhilfe: In A3 nichts ändern und die Punkte in der Liste der Abweichungen festhalten. In Rev B 33 Ω in Reihe zu U25 Pin 4 und U54 Pin 4 vorsehen und R246 auf 1 kΩ verkleinern (2,2 kΩ genügen nicht). Mit R202 = 178 kΩ, wie für Rev B vorgeschlagen [S01-03], liegt die Always-on-Spannung mindestens bei 3,24 V, und Punkt (3) entfällt. Eintritt: Normalbetrieb. Schwere I, sicher. Art: neu.",
+   "verwandt": [
+    "S1-13"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "S1-15",
+   "titel": "Der Not-Halt an J22 ist einkanalig: 13 bis 14 einzelne Fehler heben ihn auf oder machen ihn unsicher, ohne dass Hardware oder Firmware es bemerken; das festgehaltene Restrisiko nennt davon nur zwei",
+   "bereich": "B08",
+   "mitglieder": [
+    "B08-01"
+   ],
+   "leit": "B08-01",
+   "kern": "Ursache: Der Not-Halt an J22 wirkt über eine einzige Kette aus U61, U29, U50, U27, U54 und dem Gate-Treiber U2. Die Einkanaligkeit ist in E4c bewusst entschieden. Das in E4c und E13 festgehaltene Restrisiko nennt aber nur den defekten Motion-Schalter und den Schluss zwischen den Adern. Wirkung: Ohne Fehler schaltet die Kette zuverlässig und unabhängig von der Firmware in 0,07 bis 0,18 ms ab. Je nach Fehlerliste heben aber 13 bis 14 einzelne Fehler den Not-Halt auf oder machen ihn unsicher, ohne dass Hardware oder Firmware das abfängt: U61 (Ausgang hängt auf 1, Pin 2, 3, 4 oder 5 offen), Lötbrücke U29 Pin 5–6, U54 (Ausgang hängt auf 1, Pin 4–5 verbunden, Masse offen), R238 offen, Schluss zwischen den Adern, Ader an 3,3 oder 5 V. Bei zwei davon schaltet das Motion-Gate sogar ohne Freigabe ein. Im Leistungsteil kommen ein durchlegierter Q7 oder Q8, ein hängender Gate-Ausgang und offene Anschlüsse PD oder SRC an U2 dazu; dort öffnet die Firmware den Hauptschalter erst nach 7 bis 95 s. Arme, Fahrantrieb und Lift bleiben dann trotz gedrücktem Not-Halt versorgt. Abhilfe: (1) Vor jedem Versuch mit Antrieben eine von der Platine unabhängige, unter Last schaltbare Trennung am Akku bereithalten [S1-16]. (2) Vor der Bestellung R402 auf 10 kΩ ändern [S1-18]. Wird das Layout geöffnet, IO47 vor U61 abgreifen und die Eingänge an U29 tauschen [S1-17]; dann bleiben 5 bis 6 der 13 bis 14 Fehler. (3) Ableitwiderstände an den Empfängern [S1-24] und Vergleich von Schleife und Latch in der Firmware [S1-22]. (4) Den Not-Halt vor jeder Versuchsreihe erproben [S1-30]. (5) In E4c das Restrisiko vervollständigen: Ausfall eines Bausteins der Kette, Lötbrücke an J22 Pin 2, offener Anschluss PD oder SRC an U2, durchlegierter Q7 oder Q8 und Ausfall der ganzen Kette über die gemeinsame 3,3-V-Schiene [B08-07]; vom Projektinhaber bestätigen lassen. (6) Für Rev B einen zweiten Weg vorsehen, der von U61 bis U54 und von der 3,3-V-Schiene [B08-07] unabhängig ist. Ein zweiter Öffner in der 5-V-Rückführung vor J11 Pin 1 wäre schon an A3 möglich, schaltet aber den Rechner hart aus und ist die in E4c nicht gewählte Variante B; darüber entscheidet der Projektinhaber. Eintritt: Einzelfehler. Schwere M; sicher ist, dass es solche Fehler gibt, nicht ihre genaue Zahl. Art: Widerspruch zur Entscheidung E4c (unvollständiges Restrisiko).",
+   "verwandt": [
+    "S1-13",
+    "S1-16",
+    "S1-17",
+    "S1-18",
+    "S1-19",
+    "S1-20",
+    "S1-21",
+    "S1-22",
+    "S1-24",
+    "S1-25",
+    "S1-26",
+    "S1-29",
+    "S1-30"
+   ],
+   "offen": "(1) Ob das Motion-Gate bei offenem Anschluss SRC von U2 noch sperrt, klärt nur ein Versuch an der TI-Platine oder eine Auskunft von TI (L02-01, Feld L2). (2) Die Zahl hängt an der Fehlerliste: 14 von 138 (Eintrag und Gegenprüfung), 13 von 187 (F06-01), 13 in einer Liste mit 88 Fehlern. Im Bericht „13 bis 14“ schreiben. (3) Die Zeit von 7 bis 95 s und die Prüfung des Motion-Schalters behandelt Feld L2 (B08-04, F02-02, T05-01, N22-01, W01-03): 7 s, bei bestätigtem Abschalten der Antriebe über CAN erst am Ende des Herunterfahrens. Als zweiten Weg in Rev B schlägt Feld L2 vor, den Not-Halt zusätzlich auf den Hauptschalter wirken zu lassen; das ist dieselbe Maßnahme wie (6) der Abhilfe. (4) Über den zweiten Öffner und das ergänzte Restrisiko entscheidet der Projektinhaber. (5) B08-07 (Feld L4) bleibt dort Thema: 42 V an J11 oder ein Regelfehler des 5-V-Wandlers zwischen 6,5 und 7 V kann alle Glieder der Kette zugleich außer Kraft setzen, der Zustand von U54 ist dann unbestimmt. Hier steht dieser Fall nur im Restrisiko und in der Forderung an den zweiten Weg."
+  },
+  {
+   "id": "S1-16",
+   "titel": "Die unabhängige Trennung des Akkus vor Versuchen mit Antrieben ist verlangt, aber nicht umgesetzt: Der Prüfplan lässt J22 allein genügen, ein Bauteil fehlt, und die Drahtbrücke an J22 wird nie entfernt",
+   "bereich": "B08",
+   "mitglieder": [
+    "B08X-02"
+   ],
+   "leit": "B08X-02",
+   "kern": "Ursache: Weil J22 nicht einzelfehlersicher ist, verlangen requirements.yaml, Annahme A14 und die Nachverfolgung vor Versuchen mit Antrieben zusätzlich eine erreichbare Trennung des Akkus; A14 und E2 verbieten auch eine dauerhafte Brücke an J22. Die Anforderung ist also eindeutig. Umgesetzt ist das nicht: Prüfplan V5 lässt Not-Halt oder Trennung genügen, E2 schreibt mehrdeutig „reachable service disconnect/stop“, die Prüfstand-Anleitung verlangt nur einen erreichbaren Not-Halt, und die externe Stückliste mit 25 Positionen enthält kein Trennteil. Ihre Zeile für den Kontakt an J22 nennt weder Zwangsöffnung noch Kontakte für kleine Ströme, obwohl E4c und E13 beides verlangen. Stufe B der Anleitung setzt eine Drahtbrücke auf J22 und verlangt nirgends, sie wieder zu entfernen. Wirkung: Nach dem Wortlaut des Prüfplans können Versuche mit J22 als einzigem Stopp beginnen. Ein Einzelfehler der Kette ließe sich dann nur durch den langen Tastendruck nach mehreren Sekunden oder durch Abziehen des Akkus beherrschen. Abhilfe: (1) In V5, E2 und Anleitung einheitlich fordern: Stopp-Taster an J22 und zusätzlich eine von der Platine unabhängige Trennung in Reichweite. (2) Eigene Position in der externen Stückliste: Gleichstromschalter oder Schütz für mindestens 60 V und 60 A dauernd, Abschalten unter Last bei 42 V im Datenblatt zugesichert, unmittelbar am Akku vor der Verzweigung zur Ladeleitung. Ein Steckverbinder ohne angegebenes Schaltvermögen genügt nicht. (3) Zeile EXT_PERMISSION ergänzen: Öffner mit Zwangsöffnung, vergoldete Kontakte für 1,6 bis 2,0 mA bei 3,3 V, Schutzart mindestens IP65 [S1-19], Kontakt und Kabel zusammen höchstens 400 Ω; wird das Rücklesen nach [S1-17] vor U61 gelegt, höchstens 240 Ω. (4) Als letzten Schritt von Stufe B und ersten von Stufe C aufnehmen: Brücke an J22 entfernen, Stopp-Taster anschließen und nach [S1-30] erproben. Eintritt: Dokument. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "S1-01",
+    "S1-15",
+    "S1-17",
+    "S1-19",
+    "S1-21",
+    "S1-26",
+    "S1-30"
+   ],
+   "offen": "(1) Das Trennteil wählt der Projektinhaber aus. (2) Dieselbe Trennstelle verlangen F07-01 und S02-04 (Feld P3): eine Position, unmittelbar am Akku, für Entlade- und Ladeanschluss zugleich. Der verpolsichere Stecker aus S02-05 (Feld L1) taugt dafür nur mit zugesichertem Trennvermögen. Den fehlenden Kurzschlussschutz der Ladeleitung (F07-06, Feld L1) ersetzt sie nicht. (3) Wird ein Schütz vor J1 benutzt, gelten die Folgen aus [S1-26]. (4) Den Abbau der Brücke nennt auch S02-10 (Feld P4) in seiner Abbauliste; nur dort ausführen und hier verweisen. (5) Weitere Kontakte in derselben Schleife verlangt Feld F2: Funk-Not-Halt nur zusätzlich und in Reihe (N50-01) und, falls der eingeschaltete Roboter mit Kabel geladen werden soll, einen Schalter an der Klappe der Ladebuchse (X04-01). Der zulässige Widerstand gilt für alle Kontakte und das Kabel zusammen, und jeder Kontakt muss die Bedingungen aus [S1-21] erfüllen. (6) Der Grenzwert 240 Ω ist neu gerechnet (rechnungen/TF_S1_pruef.txt, Abschnitt 1), siehe [S1-17]. (7) Das Öffnen unter Last ist für den Notfall. Prellt der Trennkontakt dabei, gilt U01-02 (Feld L1): Ein wieder schließender Kontakt am Akku kann den Akkueingang in seltenen Fällen unter Masse ziehen. Nach einem solchen Trennen die Schutzfunktionen von U1 und die Messwerte des INA228 prüfen."
+  },
+  {
+   "id": "S1-17",
+   "titel": "Das Rücklesen des Not-Halts (IO47) greift erst hinter U61 ab: Sechs Einzelfehler täuschen Hardware und Firmware zugleich eine geschlossene Schleife vor",
+   "bereich": "B08",
+   "mitglieder": [
+    "F06-01"
+   ],
+   "leit": "F06-01",
+   "kern": "Ursache: Der Leseeingang IO47 hängt über R402 am Ausgang des Eingangspuffers U61 und nicht an der Schleife selbst. E13 legt den Abgriff so fest, nennt aber nicht, dass er der einzige zweite Weg des Not-Halts ist. An U29 und U28 liegt außerdem gerade das wichtigste Signal, MOTION_PERMIT und CHOP_FAULT_N, 0,35 mm neben 3,3 V. Wirkung: Sechs Einzelfehler (Ausgang von U61 hängt auf 1, U61 Pin 2, 3, 4 oder 5 offen, Lötbrücke U29 Pin 5–6) täuschen Hardware und Firmware zugleich eine geschlossene Schleife vor. Der Not-Halt wirkt dann nicht mehr sicher, und nichts meldet es. Eine Lötbrücke an U28 Pin 5–6 nimmt die 46-V-Abschaltung über das Latch und ihre Meldung zugleich weg; es bleibt der Firmware-Stopp bei 45 V. Abhilfe: Wird das Layout vor der Bestellung geöffnet: (1) R402 Pin 1 an MOTION_PERMIT_RAW legen, R402 = 10 kΩ, R401 und R239 je 120 Ω; R238 bleibt bei 1,5 kΩ, am besten aus zwei parallelen Widerständen mit 3,0 kΩ [S1-21]. IO47 sieht dann 2,75 bis 2,90 V und hat mindestens 0,35 V Reserve. Kontakt und Kabel dürfen dann zusammen höchstens rund 240 Ω haben. Die Variante R238 = 2,7 kΩ nicht verwenden, sie macht die Schleife empfindlicher gegen Nässe [S1-19] und fremde Kabel [S1-01]. (2) An U29 und U28 die Eingänge Pin 1 und Pin 6 tauschen und die Bahn MOTION_PERMIT von U29 Pin 4 und 5 wegführen (heute 0,20 mm). (3) In der Firmware IO47 erst nach zwei gleichen Abtastungen als offen werten; der Hardwareweg über U61 bleibt davon unberührt. Bleibt das Layout zu, nur R402 = 10 kΩ bestücken [S1-18] und R401 und R239 bei 220 Ω lassen. An einer fertigen Platine lässt sich R402 hochstellen und mit einem Draht an C243 Pin 1 legen; dann müssen auch R401 und R239 auf 120 Ω geändert werden, sonst hat IO47 nur 0,06 V Reserve, und (3) gilt ebenso. Nach dem Umbau ist der Ausgang von U61 an U61 Pin 4 zu messen, nicht mehr an R402. Eintritt: Einzelfehler. Schwere M, sicher. Art: Widerspruch zur Entscheidung E13 (F3).",
+   "verwandt": [
+    "S1-01",
+    "S1-15",
+    "S1-16",
+    "S1-18",
+    "S1-19",
+    "S1-21",
+    "S1-22",
+    "S1-24",
+    "S1-27",
+    "S1-30"
+   ],
+   "offen": "(1) NEU: Ohne die zwei Abtastungen hebt der Abgriff einen Teil der Prellfestigkeit aus [S1-21] wieder auf: Bei 1 ms Kontaktöffnung liegt der Knoten rund 0,9 ms unter der Schwelle des ESP32, die Firmware sperrt dann in bis zu rund 10 % der Fälle, obwohl U61 die Öffnung überbrückt. (2) NEU: Mit dem Abgriff vor U61 sinkt der zulässige Widerstand von Kontakt und Kabel von 400 auf rund 240 Ω, weil der ESP32 erst ab 0,75 × VDD sicher high liest (rechnungen/TF_S1_pruef.txt: 247 Ω im ungünstigsten Fall, U61 selbst 605 Ω). Die 400 Ω aus B08X-02 [S1-16] gelten nur für den heutigen Abgriff. (3) NEU: Ein schlechter Kontakt ab rund 0,25 kΩ kann dann „IO47 low, Latch gesetzt“ ergeben, obwohl U61 heil ist; U61 selbst schaltet erst ab rund 2 bis 3 kΩ ab. Der Vergleich aus [S1-22] meldet das als Selbsttestfehler; Text und Anleitung müssen den schlechten Kontakt als Ursache nennen. (4) Mit 120 Ω steigt der Strom beim Schluss von J22 Pin 1 nach Masse von 15 auf 28 mA (95 mW in R401): Sollwert im Prüfschritt aus B19-09 (Feld P4) anpassen; R402 Pin 2 ist dann kein Kontakt für MOTION_PERMIT mehr (B19-01, Feld P4). (5) Ob das Layout vor der Bestellung geöffnet wird, entscheidet der Projektinhaber."
+  },
+  {
+   "id": "S1-18",
+   "titel": "Eine Lötbrücke am handgelöteten Stift J22 Pin 2 zur 0,28 mm entfernten Rückleseleitung hält die Freigabe über R402 selbst fest; der Not-Halt wirkt dann nicht",
+   "bereich": "B08",
+   "mitglieder": [
+    "L04-01"
+   ],
+   "leit": "L04-01",
+   "kern": "Ursache: Die Rückleseleitung MOTION_PERMIT_SENSE läuft auf der Lötseite 0,28 mm neben dem Stift J22 Pin 2, der von Hand gelötet wird. R402 ist mit 1 kΩ so klein, dass der Ausgang von U61 über eine Brücke seinen eigenen Eingang halten kann. Wirkung: Verbindet Lot über beschädigtem Lötstopp beide, bleiben an U61 bei offener Schleife rund 1,8 V stehen, die Abschaltschwelle liegt bei 1,01 bis 1,35 V. Nach dem ersten Schließen der Schleife bleibt die Freigabe dann stehen, auch wenn der Not-Halt gedrückt ist, und zwar bis die 3,3 V ausfallen. Das Rücklesen zeigt mit 2,0 bis 2,1 V keinen zugesicherten Pegel. Das gilt sicher bis 0,9 kΩ Übergangswiderstand, je nach Exemplar bis 2,1 kΩ. Beim Schließen der Schleife fällt der Fehler nicht auf. Weitere enge Stellen mit derselben Folge sind weniger wahrscheinlich, weil sie innen liegen oder abgedeckt sind: ESP_MOTION_REQUEST 0,32 mm unter J22 Pin 2, MOTION_PERMIT_CONNECTOR 0,23 mm neben J22 Pin 1 und 0,27 mm neben einem 3,3-V-Via; die drei Freigabeleitungen laufen 37 bis 60 mm in der 3,3-V-Fläche. Abhilfe: Vor der Bestellung der Werksbestückung R402 von 1 kΩ auf 10 kΩ ändern (RC0805FR-0710KL, schon in der Stückliste). Eine Brücke hält dann nur noch 0,4 V an U61, und der Not-Halt wirkt. Bei der nächsten Layoutänderung MOTION_PERMIT_SENSE, ESP_MOTION_REQUEST, INA_ALERT_N und MOTION_BUS_ADC von J22 weglegen, J22 nur mit LOGIC_GND umgeben und die Freigabeleitungen in LOGIC_GND statt in der 3,3-V-Fläche führen, mit mindestens 0,5 mm Abstand zu Netzen, die im Betrieb high sind. Nach dem Handlöten stromlos zwischen J22 Pin 2 und R402 Pin 2 messen: kein Durchgang [S1-23]. Bleibt R402 bei 1 kΩ, zeigt auch die Spannung an J22 Pin 2 nach dem Öffnen der Schleife die Brücke (Soll unter 0,1 V, mit Brücke rund 2,1 V). Den Not-Halt mit eingeschaltetem Motion-Bus erproben [S1-30]. Eintritt: Fertigung (Handlöten). Schwere M, sicher. Art: neu. Mitzunehmen aus L03-01 [S1-23]: Teil (a) beschreibt denselben Fehler.",
+   "verwandt": [
+    "S1-15",
+    "S1-17",
+    "S1-20",
+    "S1-23",
+    "S1-30"
+   ],
+   "offen": "Wird der Abgriff nach [S1-17] vor U61 gelegt, ist die Brücke ohnehin unschädlich; R402 = 10 kΩ gilt in beiden Fällen. B17-16 (Feld P2) will im selben Layoutschritt das Via an J22 Pin 1 versetzen."
+  },
+  {
+   "id": "S1-19",
+   "titel": "Schluss oder Nässe zwischen den Adern der Stopp-Schleife hält die Freigabe trotz gedrücktem Not-Halt; für Stopp-Taster und Einschalttaster ist keine Schutzart festgelegt",
+   "bereich": "B08",
+   "mitglieder": [
+    "B02-02",
+    "U05-03"
+   ],
+   "leit": "B02-02",
+   "kern": "Ursache: Die Freigabeschleife ist ein einfacher Schließkreis zwischen J22 Pin 1 und Pin 2 ohne Überwachung auf Schluss. U61 schaltet erst sicher ab, wenn über dem offenen Kontakt mehr als rund 3 kΩ liegen. Wirkung: Verbinden sich die beiden Adern, etwa durch Quetschen, bleibt die Freigabe auch bei gedrücktem Not-Halt stehen (2,46 bis 2,61 V an U61, Einschaltschwelle höchstens 2,08 V). Das Rücklesen zeigt ebenfalls „geschlossen“, die Firmware kann es nicht erkennen. Ein satter Schluss ist nicht nötig: Dringt Flüssigkeit in den Stopp-Taster ein, liegen nach Überschlag mit Putzwasser 0,1 bis 0,3 kΩ, mit Leitungswasser 0,7 bis 1,6 kΩ über dem Kontakt. Eine hochohmigere Schleife verschlimmert das: Mit R238 = 2,7 kΩ steigt die Grenze auf 5,7 kΩ, mit 3,3 kΩ je Ader und R238 = 32 kΩ auf 66 bis 82 kΩ. Für Stopp-Taster und Einschalttaster ist keine Schutzart festgelegt; Nässe am Taster J20 kann den Roboter ein- oder hart ausschalten [S1-04]. Die gesperrte Anforderung CTRL-005 (offen oder stromlos: aus) ist erfüllt. Abhilfe: (1) In die externe Stückliste: Stopp-Taster und Einschalttaster mindestens IP65, auch auf der Anschlussseite, Kabel von unten eingeführt. Die Abdichtung ist die maßgebende Maßnahme, über Widerstandswerte allein geht es nicht. (2) Die beiden Adern einzeln isoliert und getrennt voneinander führen, nicht als Flachleitung. (3) Die Schleife niederohmig lassen: R238 = 1,5 kΩ, R401 und R239 je 220 Ω oder mit [S1-17] 120 Ω. (4) Masse von J22 Pin 3 als dritte Ader an eine Klemme unmittelbar neben der Signalader legen, höchstens so weit vom Signal entfernt wie die 3,3-V-Klemme; an U61 bleiben dann nach Rechnung höchstens 0,8 bis 1,0 V. Sitzt ein zweiter Kontakt mit 42 V im selben Gehäuse, gehört die Masseklemme zwischen beide. (5) U61 nur als SN74LVC1G17 von Texas Instruments bestücken und den Hersteller nennen; mit vergleichbaren Teilen von Diodes oder onsemi steigt die Grenze auf 3,7 oder 5,3 kΩ. (6) Abnahme: Der gedrückte, mit Leitungs- und Putzwasser übergossene Taster an der PMU muss an C243 Pin 1 weniger als 0,8 V ergeben. Den Not-Halt vor jedem Versuch mit Antrieben und nach jedem Verschütten erproben [S1-30] und die unabhängige Trennung bereithalten [S1-16]. (7) Rev B: zweikanalig mit wechselndem Prüfsignal, das einen Schluss zwischen den Adern erkennt. Eintritt: Einzelfehler (gequetschtes Kabel, Flüssigkeit). Schwere M; sicher für den Schluss, wahrscheinlich für die Nässe. Art: Der Schluss ist als Restrisiko in E13 bewusst angenommen (Widerspruch zur Entscheidung), Nässe und fehlende Schutzart sind neu.",
+   "verwandt": [
+    "S1-01",
+    "S1-02",
+    "S1-04",
+    "S1-15",
+    "S1-16",
+    "S1-17",
+    "S1-20",
+    "S1-21",
+    "S1-26",
+    "S1-30"
+   ],
+   "offen": "(1) Widerstand der nassen Kontakte: nur am gewählten Taster messbar; Leitwerte, Geometrie und Elektrodenspannung sind Annahmen. (2) Bei JLCPCB ist unter der Nummer von U61 nur ein Teil eines anderen Herstellers mit ungeprüften Schwellen am Lager; S03-03 (Feld P2) empfiehlt, U61, U62 und U64 beizustellen. (3) Bereich B08 gewählt, weil Kette und Abhilfe dort liegen; B02-02 gehört zusätzlich zu Prüfpunkt B02.5. Dessen Erwartung „kurzgeschlossen: Motion aus“ ist mit einer statischen einkanaligen Schleife nicht erreichbar. (4) Die Grenze am Taster J20 beträgt 3,0 bis 5,4 kΩ; bei Klemmen aus Kupfer oder Messing wirkt Nässe dort meist nicht als Tastendruck."
+  },
+  {
+   "id": "S1-20",
+   "titel": "J22 verträgt keine Fremdspannung: 42 V auf einer Ader zerstören die Schutzdioden und U61 und können den Not-Halt überbrücken",
+   "bereich": "B08",
+   "mitglieder": [
+    "B08-05"
+   ],
+   "leit": "B08-05",
+   "kern": "Ursache: Die Leitung zum Stopp-Taster führt durch den Roboter, in dem auch 42-V-Leitungen liegen, die nur die 60-A-Sicherung schützt. Die ESD-Dioden D400 und D401 sitzen ohne Vorwiderstand am Stecker und sind nur für 5,5 V ausgelegt. Wirkung: Berührt eine Ader 24 oder 42 V, fließen rechnerisch 3 bis 22 A, und die Dioden werden zerstört. An U61 liegen 8,7 bis 12,2 V statt höchstens 6,5 V, und der Eingang kann auch bei gedrücktem Not-Halt „geschlossen“ melden. An J22 Pin 1 kann die Spannung nach dem Ausfall von D400 die 3,3-V-Schiene anheben und die Steuerlogik zerstören. 5 V an J22 Pin 2 schaden nicht, überbrücken den Not-Halt aber unbemerkt. Abhilfe: (1) A3: Leitung zu J22 mit eigener Isolierung und getrennt von allen 42-V- und 24-V-Leitungen verlegen, im Kabelplan festschreiben und den Stecker mit „STOPP 3,3 V, nur potentialfreier Kontakt“ kennzeichnen. (2) R402 = 10 kΩ [S1-18] begrenzt den Strom in den ESP32 auf rund 0,9 mA. (3) Keine hochohmigen Vorwiderstände vor D400 und D401 vorsehen: Mit 3,3 kΩ je Ader fiele der Kontaktstrom von 1,7 auf 0,09 mA, und schon ein feuchter Film hielte die Schleife geschlossen [S1-19]. (4) Rev B: den Eingang so auslegen, dass er 42 V dauernd aushält und zugleich mindestens 1 mA Kontaktstrom liefert, zum Beispiel galvanisch getrennt mit eigener Schleifenspannung oder über ein Not-Halt-Schaltgerät. (5) Nach jeder Berührung mit Fremdspannung die ganze Logik als defekt behandeln. Eintritt: Einzelfehler (Isolationsschaden im Kabelbaum). Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "S1-02",
+    "S1-15",
+    "S1-18",
+    "S1-19"
+   ],
+   "offen": "(1) Ausfallreihenfolge von Diode und U61: Versuch an einem Muster des Eingangs mit 42 V aus strombegrenzter Quelle. (2) Der Vorschlag, die Schleife in Rev B aus 5 V über 2 × 1,2 kΩ zu speisen (T08-02), gilt nicht: Bei 42 V würde die Schutzdiode rund 181 °C heiß. (3) Dieselbe Verlegeregel an J20 [S1-02], J24 (B03X-21, Feld S2) und CAN (B12-03, Feld F2): ein Kabelplan (F07-01, Feld P3)."
+  },
+  {
+   "id": "S1-21",
+   "titel": "Die Stopp-Schleife wertet schon 0,07 ms Kontaktöffnung als Not-Halt, ein zugelassener Stopp-Taster darf bei Erschütterung aber bis 1 ms öffnen: ungewollte Stopps mit fallenden Armen",
+   "bereich": "B08",
+   "mitglieder": [
+    "T08-01",
+    "B08-06"
+   ],
+   "leit": "T08-01",
+   "kern": "Ursache: C243 (100 nF) und R238 überbrücken Unterbrechungen der Schleife nur 0,07/0,12/0,18 ms lang, kurze Prellpakete addieren sich. Omron lässt seine Not-Halt-Taster A22NE, A22E und A165E bei der Schwing- und Stoßprüfung bis zu 1 ms öffnen; Eaton und IDEC machen dazu keine Angabe. Die nachgesehenen Reihen sichern ihre Kontakte außerdem erst ab 5 V zu. Die Schleife liefert 3,3 V und 1,63 bis 1,75 mA, der Einschalttaster nur 0,3 mA, und für ihn ist gar keine Mindestlast festgelegt. Wirkung: Ein einwandfreier Stopp-Taster kann bei Stößen das Freigabe-Latch löschen, und die Arme fallen (E4a). Unterbrechungen unter 10 ms sieht die Firmware meist nur als „Freigabe von der Hardware gelöscht“ ohne Ursache und verlangt eine Quittung. Ungeeignete Kontakte schließen die Schleife nicht sicher oder machen den Taster unzuverlässig. Der Not-Halt selbst bleibt wirksam. Abhilfe: (1) Vor der Bestellung der Werksbestückung C243 auf 2,2 µF X7R 25 V in 0805 ändern (GRM21BR71E225KE11L). Die Schleife überbrückt dann 1,5/2,5/4,0 ms, der Stopp kommt höchstens 4 ms später; R401, R239 und R238 bleiben. 1 µF genügt nicht in jedem Fall (0,67/1,15/1,81 ms). (2) Stopp-Taster: Öffner mit Zwangsöffnung, vergoldete Kontakte, zugesicherte Mindestlast höchstens 5 V/1 mA, Eignung für 3,3 V beim Hersteller erfragen; der A165E mit getrenntem Kontaktblock (5 V/150 mA) scheidet aus. Einschalttaster: vergoldeter Kontakt, geeignet für 0,3 mA bei 3,3 V. Beides in die externe Stückliste. (3) Firmware: die Flanke an IO47 zusätzlich per Interrupt festhalten, nur zur Anzeige der Ursache, nicht zum Stoppen [B05-02]. (4) Bei der nächsten Layoutänderung R238 aus zwei parallelen Widerständen ausführen, weil der größere C243 bei offenem R238 den Zustand „geschlossen“ bis rund 50 s hält. (5) Prüfschritte für den Not-Halt auf die längere Zeit umstellen [S1-30]. (6) Am Prototyp die Spannung an C243 Pin 1 bei Fahrt über Schwellen und beim Klopfen auf den Taster aufzeichnen. Eintritt: Normalbetrieb (Erschütterung). Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "S1-01",
+    "S1-02",
+    "S1-15",
+    "S1-16",
+    "S1-17",
+    "S1-19",
+    "S1-30"
+   ],
+   "offen": "(1) Wie oft und wie lange der gewählte Taster im fahrenden Roboter öffnet, zeigt nur die Messung. Die 1 ms sind eine Angabe von Omron, keine Norm; der Wortlaut von IEC 60947-5-1 und -5-5 lag nicht vor. (2) Teilenummer berichtigt: Die Einträge nennen GRM21BR71E225KA73L (wie C303). Diesen Typ lässt Murata auslaufen (B03C-08, Feld P2); Murata nennt selbst GRM21BR71E225KE11 als Nachfolger, gleiche Bauform und Werte, bei JLCPCB 155 828 Stück am 22.12.2026. Die Gleichspannungskennlinie des Nachfolgers ist nicht nachgeprüft; für 1 ms genügen 1,55 µF. (3) Mit C243 = 2,2 µF gilt die Grenze „TP21 unter 1 ms“ in T02-03 (Feld P4) nicht ab dem Öffnen des Kontakts, sondern ab MOTION_PERMIT; P4 hat das übernommen."
+  },
+  {
+   "id": "S1-22",
+   "titel": "Fällt die Hardware-Löschkette der Freigabe aus, merkt es niemand: Die Firmware vergleicht Schleife und Latch nicht, und nach einem Software-Stopp bleibt das Latch gesetzt",
+   "bereich": "B08",
+   "mitglieder": [
+    "B08-02",
+    "B20-06",
+    "B07-06"
+   ],
+   "leit": "B08-02",
+   "kern": "Ursache: Not-Halt, Watchdog U51 und Fehlerleitungen löschen das Freigabe-Latch U27 über U28, U29 und U50. Die Firmware liest Schleife (IO47) und Latch (IO42), vergleicht sie aber nicht. Bei einem Software-Stopp nimmt sie nur ESP_MOTION_REQUEST weg und bedient den Watchdog weiter, solange Linux ein Lebenszeichen sendet. Das Latch bleibt dann gesetzt, auch beim Laden, und ein Ausfall von U51 oder seines Löschwegs fällt nie auf: ESP_WDO_N führt weder zum ESP32 noch zu einem Messpunkt. Wirkung: 21 der untersuchten Einzelfehler hängen allein an der Firmware. Bei sechs davon (U29, U50 oder U27 hängen auf 1, Lötbrücken U29 Pin 4–5, U50 Pin 4–5, U27 Pin 6–7) steht das Latch eindeutig auf 1, während die Schleife offen ist. Die Firmware meldet nur „Not-Halt-Schleife offen“, sperrt selbst und nimmt danach jede neue Freigabe an. Hängt dann auch der ESP32, wirken Not-Halt und Watchdog nicht mehr. Nach einem Software-Stopp steht zwischen Stillstand und offenem Gate nur noch ein Signal. Eine eigene stille Ursache hat U51: Ein Kriechweg unter rund 3 MΩ oder eine Lötbrücke am offenen Anschluss CWD, 0,35 mm neben der Kühlfläche, lässt ihn voraussichtlich nie ablaufen. Abhilfe in der Firmware: (1) Liest IO47 low und IO42 in zwei aufeinanderfolgenden Zyklen weiter high, „Selbsttest fehlgeschlagen“ (0x0902) melden und die Freigabe bis zum Neustart sperren. (2) Nach jedem Stopp ESP_WDI aussetzen, bis MOTION_ARMED_SENSE fällt; Soll 1,36 bis 1,84 s. Steht es nach 2,0 s noch auf 1, ebenfalls 0x0902 melden und sperren. Danach 250 ms warten, bevor eine Freigabe angenommen wird [S1-31]; eine neue Freigabe ist dann frühestens 1,6 bis 2,1 s nach dem Stopp möglich. Das löscht das Latch und prüft bei jedem Stopp U51, U29, U50 und U27. (3) Die Rückmeldung nach der Setzflanke nur werten, wenn das Latch vorher als gelöscht gelesen wurde. (4) Die Ausgänge setzen, bevor Ereignisse in den Flash geschrieben werden; heute steht board_write() hinter pmu_app_step(), und eine Sektorlöschung kann 70 bis 500 ms dauern. Keinen Selbsttest beim Start, der das Latch setzt, weil FW-62 (gesperrt) das ausschließt. Bei der Inbetriebnahme: ESP_WDO_N an R233 Pin 2 messen, ohne Lebenszeichen alle 1,53 bis 2,07 s ein Impuls von 170 bis 230 ms; stromlos U51 Pin 2 gegen Pin 4 mehr als 10 MΩ; CWD offen lassen. Einen Ausfall von U61 erkennt der Vergleich nur zusammen mit dem Abgriff aus [S1-17]. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "S1-15",
+    "S1-17",
+    "S1-25",
+    "S1-27",
+    "S1-29",
+    "S1-30",
+    "S1-31"
+   ],
+   "offen": "(1) NEU: Mit Regel (2) fällt MOTION_ARMED_SENSE nach jedem Stopp spätestens nach 1,85 s, auch wenn der Weg von J22 zum Latch unterbrochen ist. Handversuche am Not-Halt [S1-30] und die Funktionsproben aus T02-03 (Feld P4) müssen deshalb innerhalb der ersten Sekunde ablesen. (2) NEU: Steht die Regelaufgabe während einer Flash-Löschung bis 0,5 s still (B20-08, Feld F1), sieht sie den Abfall verspätet. Die Firmware muss deshalb zuerst den Pegel und dann die Zeit auswerten: 0x0902 nur, wenn das Latch nach 2,0 s noch gesetzt gelesen wird, nicht wegen einer gemessenen Zeit über 1,84 s. (3) Das Ereignis 0x0902 kann die Firmware heute nicht melden (B20-11, Feld S2). Entscheidung hier: Es bleibt im Vertrag und wird umgesetzt; im Wertfeld die Nummer der Prüfung festlegen (Vergleich, Watchdog-Weg). (4) Dieselbe Regel nach jedem Neustart verlangen B07-02 und B20-09 (Feld F1), die Reihenfolge der Ausgänge auch B20-08 (Feld F1): eine Änderung. (5) B20-08 will eine neue Freigabe zusätzlich erst nach dem Schreiben der Aufzeichnung annehmen (typisch 7 s nach dem Stopp); die längere Zeit gilt."
+  },
+  {
+   "id": "S1-23",
+   "titel": "Fünf Handlötstellen, an denen eine Lötbrücke unbemerkt eine Schutzfunktion ausschaltet oder den Roboter einschaltet; keine Unterlage verlangt dort eine Messung",
+   "bereich": "B08",
+   "mitglieder": [
+    "L03-01"
+   ],
+   "leit": "L03-01",
+   "kern": "Ursache: J20, J22, C3, C10 und D63 werden von Hand gelötet, und neben ihren Lötflächen liegt in 0,28 bis 0,50 mm Abstand jeweils gerade das Netz, dessen Schluss eine Schutzfunktion ausschaltet. T0 und V1 verlangen nur allgemein die Kontrolle auf Kurzschlüsse. Wirkung einer Brücke: (1) J22 Pin 2 zur Rückleseleitung: Der Not-Halt hält sich selbst geschlossen [S1-18]. (2) C3 Pin 1 oder C10 Pin 1 zur umgebenden Fläche (BATT_N, am zweiten Loch von C10 CHOPPER_N): Der Anschluss TMR von U1 oder U2 liegt an Masse; nach beiden Datenblättern ist damit die Überstromabschaltung aus, und auch die Fehlermeldung bleibt weg. Es bleiben Kurzschlussschutz, die andere Schalterstufe, die Firmware und die Akkusicherung. (3) D63 Pin 1 zur Fläche CHOP_DRAIN: Die Freilaufdiode ist überbrückt, und Q40 schließt beim ersten Einschalten den Motion-Bus kurz. (4) J20 Pin 1 zu Masse oder I2C_SDA: Der Roboter schaltet von selbst ein [S1-04]. Dazwischen liegt Lötstopp, eine Brücke ist deshalb unwahrscheinlich, fällt aber ohne Prüfung erst im Fehlerfall auf. Abhilfe: (1) R402 = 10 kΩ beseitigt die Folge an J22 [S1-18]. (2) Nach dem Handlöten und nach jeder Nacharbeit stromlos messen und ins Protokoll eintragen: J22 Pin 2 gegen R402 Pin 2 kein Durchgang; TP20 gegen J2 und TP24 gegen J2 je 99 bis 101 kΩ, abgelesen nach mindestens 20 s; D63 im Diodentest zwischen J12 Pin 2 und Pin 1 bei abgezogener Bank; J20 Pin 1 gegen J20 Pin 2 und gegen J23 Pin 1 kein Durchgang. (3) Bei der nächsten Layoutänderung die Flächen an C3 Pin 1, an beiden Löchern von C10 Pin 1 und an D63 Pin 1 auf 0,8 bis 1,0 mm zurücknehmen und um J22 Pin 2 nur Masse führen. Eintritt: Fertigung (Handlöten). Schwere M wegen J22 Pin 2, solange R402 = 1 kΩ bleibt; für die übrigen Stellen allein N. Sicher. Art: neu.",
+   "verwandt": [
+    "S1-04",
+    "S1-18",
+    "S1-28"
+   ],
+   "offen": "(1) Schwere: Die Gegenprüfung begründet M allein mit Teil (a), der in [S1-18] steht; für C3 und C10 allein nennt sie N. Entscheidung nach dem Zusammenlegen aller Felder: M hier nur, wenn [S1-18] nicht als eigenes Thema bleibt. (2) Die Messungen gehören in die gemeinsame T0-Messliste von T02-03 und W22-01 (Feld P4), die Werte an TP20 und TP24 stehen auch in T06-04 (Feld P2), der Diodentest an D63 in F03-05 (Feld L3); je nur einmal ausführen. (3) „TMR an Masse“ führen auch F01-03 (Feld L1) und F02-03 (Feld L2) als stillen Ausfall; neu sind hier nur Ort und Messung."
+  },
+  {
+   "id": "S1-24",
+   "titel": "Neun innere Freigabe- und Wecknetze haben keinen Ableitwiderstand: Öffnet die Lötstelle des treibenden Bausteins, schwebt der nächste Eingang, statt sicher „aus“ zu bedeuten",
+   "bereich": "B08",
+   "mitglieder": [
+    "B08-08",
+    "F05-04"
+   ],
+   "leit": "B08-08",
+   "kern": "Ursache: An MOTION_PERMIT, MOTION_LOCAL_OK, MOTION_FAULTS_OK, MOTION_CLEAR_N und MOTION_ARMED in der Freigabekette und an WAKE_RAW_EN, AON_RESET_N, PB_PRESSED und STARTUP_GRANT in der Weckkette hängt je ein Ausgang direkt an CMOS-Eingängen, ohne Widerstand nach Masse. Wirkung: Öffnet die Lötstelle am Ausgang oder am Versorgungspin des treibenden Bausteins, ist der Pegel unbestimmt. In der Freigabekette kann der Not-Halt dann unwirksam werden. Am ungünstigsten in der Weckkette ist WAKE_RAW_EN: Öffnet U64 Pin 4 oder 5 im Betrieb, hält C254 das Netz je nach Leckstrom 0,08 s bis rund 3 Minuten auf high; so lange schalten weder Taster noch Firmware den Roboter ab, nur ein Hauptfehler noch. An PB_PRESSED kann ein offener Anschluss im Aus-Zustand einen Tastendruck vortäuschen [S1-04]. Mit Ableitwiderständen entfallen in der Freigabekette acht Einzelfehler, die auch mit Firmware nicht abgefangenen sinken im Modell von 14 auf 12. Abhilfe: Wird das Layout vor der Bestellung geöffnet, Widerstände nach LOGIC_GND unmittelbar am Empfänger vorsehen, nicht am Treiber [S1-25]: je 33 kΩ an U29 Pin 6, U50 Pin 1, U50 Pin 3, U54 Pin 3, U27 Pin 6 (dort hinter dem 1-kΩ-Widerstand aus [S1-29]), U25 Pin 6 (AON_RESET_N), U19 Pin 5 (PB_PRESSED) und U22 Pin 1 (STARTUP_GRANT), 22 kΩ an U25 Pin 1 (WAKE_RAW_EN). In der Freigabekette sind 10 bis 47 kΩ zulässig; 100 kΩ sind überall zu groß, weil im ungünstigsten Fall 15 bis 35 µA fließen und bis 3,5 V stehen bleiben. Wer nur einen Wert führen will, nimmt in der Weckkette überall 22 kΩ (RC0805FR-0722KL, schon in der Stückliste). An U29 Pin 3 zusätzlich 100 kΩ nach Masse, R233 bleibt an U51. Der Ruhestrom im Aus-Zustand steigt um 0,10 mA (mit 22 kΩ 0,15 mA). Bleibt das Layout zu, für Rev B vormerken. Eintritt: Einzelfehler (offene Lötstelle). Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-04",
+    "S1-15",
+    "S1-17",
+    "S1-25",
+    "S1-29"
+   ],
+   "offen": "Die früher vorgeschlagenen Werte 100 kΩ (F05-04), „10 bis 100 kΩ“ (B08-08) und 39 oder 75 kΩ (T08-02) sind überholt; maßgebend ist rechnungen/EF_S1_pulldown.txt. Den Ableitwiderstand an U27 Pin 6 nur einmal vorsehen (hier und in [S1-29])."
+  },
+  {
+   "id": "S1-25",
+   "titel": "Stopp- und Weckkette laufen über 44 einzelne Durchkontaktierungen ohne Ersatzweg; reißt eine davon, fallen Not-Halt, Watchdog oder Ausschalten still aus",
+   "bereich": "B08",
+   "mitglieder": [
+    "T01-01"
+   ],
+   "leit": "T01-01",
+   "kern": "Ursache: Stoppkette (26) und Weckkette (18) laufen über einzelne Durchkontaktierungen, für die es keinen zweiten Kupferweg gibt. Beide Masseanschlüsse des Watchdogs U51 hängen an demselben Via, und U27 mit U50 hat einen eigenen 3,3-V-Abzweig über zwei einzelne Vias. Wirkung: Reißt eines der vier Vias an Masse oder 3,3 V von U61, an Masse von R238 oder an Masse von U54, ist der Not-Halt unwirksam oder unsicher. Nach einem Riss an zwölf Signalvias schwebt der nächste Eingang. Reißt der Masseanschluss von U51, meldet die Leitung weiter „in Ordnung“. Auch einzelne letzte Bahnstücke wirken so, zum Beispiel vor U61 Pin 2 und zu R238 Pin 1; reißt die Bahn zu R238, bleibt die Freigabe nach dem Öffnen des Not-Halts stehen. Im Betrieb fällt das nicht auf. Die Wahrscheinlichkeit ist gering. Abhilfe: Wird das Layout ohnehin geöffnet: (1) Die Ableitwiderstände aus [S1-24] unmittelbar an die Empfänger setzen: Dort machen sieben Widerstände 21 der 44 Stellen ungefährlich, am Treiber nur 5. (2) Zweites Masse-Via an U61 Pin 3, R238 Pin 2, U54 Pin 2, U29 Pin 2, U28 Pin 2, U50 Pin 2 und U27 Pin 4, dazu eine zweite Masseverbindung für U51. (3) Für die 3,3 V von U27 und U50 ein zweites Via auf die Verbindung von U27 Pin 8 zu C222 setzen, bei (198,3 | 209,25), das die 3,3-V-Hauptfläche auf In2 trifft [L04-02]. (4) R214 (100 kΩ) von R213 an U16 Pin 8 versetzen; heute liegen 51 mm Bahn und zwei Einzelvias dazwischen. Für die jetzigen Platinen den vollständigen elektrischen Test gegen die Netzliste verlangen [B17-17] und die Löschkette durch die Firmware prüfen lassen [S1-22]. Eintritt: Einzelfehler (Riss im Kupfer). Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-08",
+    "S1-15",
+    "S1-22",
+    "S1-24",
+    "S1-29"
+   ],
+   "offen": "(1) Dieselbe Schwäche an anderen Stellen: 3,3-V-Insel des ESP32 (L04-02, Feld P1), Chopper und Fehlerleitungen (L04-03, Feld L3), Masseanschluss von U12 (F06-02, Feld L4). Der Eintrag wollte die 3,3 V für U27 und U50 an jedem Lagenwechsel doppelt führen; das eine Via bei U27 Pin 8 ersetzt das. Feld P1 hat es an einer Kopie der Platine ohne DRC-Fehler erprobt. Es liegt neben den Filterplätzen aus [S1-29], beides im selben Schritt setzen. (2) Arbeitsliste mit Koordinaten: rechnungen/T01_vias_schutzwege.csv. (3) SELBSTÄNDIGER TEIL, der hier nicht enthalten ist: Der Eintrag nennt in allen Schutzwegen 243 Einzelvias. Neun davon im Bremschopper sind sonst nirgends genannt: Nach einem Riss schaltet er nie ein, die Bereitmeldung bleibt aber gut, und es fällt erst beim nächsten Bremsen auf (Koordinaten im Querverweis zu Feld L3); drei weitere neue Stellen liegen an den Gate-Leitungen von U1 und U2 (Felder L1 und L2). (4) Die zwei Einzelvias zwischen R213 und U16 Pin 8 liegen bei (116,6 | 220,5) und (72,2 | 217,3). (5) Ergänzung aus W22-03 (Feld P4): Elf weitere Einzelstellen nehmen U18, U22, U23, U55, U57, U58, U62, U63 oder U64 die Masse oder einen fest auf Masse gelegten Takteingang. Die Liste führt sie als folgenlos; sie gelten als unbemerkt, weil kein Datenblatt den Betrieb ohne Masse zusichert. Alle liegen in der Weck- und Hauptfehlerlogik, nicht in der Stoppkette; betroffen sind überwiegend die Funktionen aus [S1-08]."
+  },
+  {
+   "id": "S1-26",
+   "titel": "Für den Not-Halt des späteren Produkts ist kein Sicherheitsniveau festgelegt; die einkanalige Kette an J22 erreicht das Mindestniveau der Norm nicht und ist deshalb als „Stopp“ zu beschriften",
+   "bereich": "B08",
+   "mitglieder": [
+    "W16-02"
+   ],
+   "leit": "W16-02",
+   "kern": "Ursache: EN ISO 13850 verlangt für die Not-Halt-Funktion eines Produkts mindestens Performance Level c, und zwar für die ganze Kette vom Taster bis zum Schalter. Die Unterlagen sagen richtig, dass J22 kein endgültiger Not-Halt ist, nennen aber kein Zielniveau. Wirkung: Die Kette an J22 ist einkanalige Elektronik ohne ausreichende Selbstprüfung und erreicht höchstens Performance Level b. Für einen Serviceroboter mit zwei Armen ist voraussichtlich sogar Performance Level d nötig, also zwei Kanäle oder eine ausreichende Testung. Fällt das erst nach Rev B auf, ist eine weitere Fassung nötig. Für den beaufsichtigten Prototyp entsteht keine zusätzliche Gefahr. Abhilfe: In E4c und beim Prüftor für die endgültige Stopp-Architektur das Ziel eintragen: Performance Level d zur Prüfung, mindestens c, dazu die Stopp-Kategorie, weil die Arme beim sofortigen Abschalten fallen. Norm und Niveau legt eine Fachkraft für funktionale Sicherheit fest. Für die Versuche am Prototyp genügt die unabhängige Trennung aus [S1-16]. Wird dafür ein Schütz vor J1 benutzt, einplanen: Auch die Wecklogik ist dann stromlos, eine Haltespule mit 2 bis 6 W (Annahme) leert den Akku in 13 bis 4 Tagen, der Rechner wird hart getrennt, jedes Schließen ist ein Anstecken unter Spannung, und Nässe am Steuerkontakt kann auch das Schütz halten [S1-19]. J22 auf Platine, Kabel und in der Anleitung einheitlich „STOPP 3,3 V“ nennen, weil er kein Not-Halt im Sinn der Norm ist. Eintritt: Dokument. Schwere N, sicher. Art: bekannt offen; neu ist nur das fehlende Zielniveau.",
+   "verwandt": [
+    "S1-01",
+    "S1-15",
+    "S1-16",
+    "S1-19"
+   ],
+   "offen": "(1) Welche Produktnorm gilt und welches Niveau sie verlangt: Die Texte von EN ISO 13850, EN ISO 13849-1 und ISO 13482 lagen nicht vor. Performance Level c stammt aus einer Schrift der BG RCI, Performance Level d für Serviceroboter nur aus einer Sekundärquelle. (2) Aufdruck an J22, entschieden: „STOPP 3,3 V“ statt „NOT-HALT“. Dieselbe Änderung brauchen B03B-02, B17-08, B18-06, B09-05, S02-03 und F07-03 (Feld P3), wo der Aufdruck noch „J22 NOT-HALT“ heißt. In Meldungen und Verträgen bleibt „Not-Halt-Schleife“ (0x0406) stehen, solange die Verträge nicht geändert werden. (3) Ein Funk-Not-Halt darf den Taster am Roboter nicht ersetzen (N50-01, Feld F2), und nach dem Entriegeln darf die Software nicht von selbst freigeben: Feld F2 verlangt dafür einen Halt in der PMU, den nur eine Person aufhebt (B08-03, N41-01). Beides gehört zur selben Stopp-Architektur."
+  },
+  {
+   "id": "S1-27",
+   "titel": "Die Firmware wertet einen einzigen Abtastwert als Hauptfehler oder Tastendruck und stoppt oder fährt herunter; der Hauptfehler-Eingang IO35 hat dazu keine Pegelreserve",
+   "bereich": "B12",
+   "mitglieder": [
+    "B12-09",
+    "T08-03"
+   ],
+   "leit": "B12-09",
+   "kern": "Ursache: Die Firmware fragt die Leitungen alle 10 ms ab und verlangt keinen zweiten gleichen Wert. Der Eingang IO35, der einen Fehler des Hauptschalters meldet, hängt außerdem an 371 kΩ ohne Kondensator. Sein High-Pegel liegt im ungünstigsten Fall bei 25 °C nur 0,07 bis 0,08 V über der Schwelle und kann sie bei 60 °C um 0,2 V verfehlen; betroffen sind höchstens 0,03 % der Exemplare. Die Taster-Meldung BUTTON_INT_N ist 215 mm lang und ungefiltert. Wirkung: Ein einziger falscher Wert an IO35 stoppt die Antriebe sofort und sperrt sie bis zum Neustart; die Arme fallen, ohne dass ein Fehler vorliegt. Ein einziger low-Wert am Taster-Eingang lässt den Roboter ohne Bedienung geordnet herunterfahren. Taster und Service-Seite können das nicht mehr abbrechen, und das Protokoll nennt als Ursache „Taster“. Die Wahrscheinlichkeit je Störung ist klein (0,04 % bei 4 µs Dauer). Am Prüfstand läuft der ESP32 schon, wenn der Hauptschalter einschaltet; die Hardware blendet dessen Fehlermeldung dann 2,4 bis 6,0 ms aus, die Firmware nicht. Abhilfe: (1) Vor der Bestellung der Werksbestückung R215 von 47 kΩ auf 10 kΩ ändern (RC0805FR-0710KL, schon in der Stückliste). Die Reserve an IO35 beträgt dann rund 0,5 V, bei 60 °C und ungünstigem Leckstrom noch 0,3 V. R410 = 330 kΩ nicht verkleinern: Sonst könnte ein fehlerhafter Pin IO35 das Hauptfehler-Latch setzen und den ganzen Roboter ausschalten. (2) Firmware: an IO35 und am Taster-Eingang IO21 zwei gleiche Abtastungen verlangen, am Taster nicht drei, weil seine Meldung nur mindestens 26 ms ansteht. Ein Flankeninterrupt an IO35 darf nur die Ursache festhalten, nicht stoppen. (3) Bei der nächsten Layoutänderung je 1 nF an U10 Pin 28 und Pin 23 vorsehen. Eintritt: Normalbetrieb (Störimpuls im Abtastzeitpunkt, Toleranzfall). Schwere N, sicher. Art: neu. Mitzunehmen: Mit U17 = TPS3839G18 [S1-05] und mit dem Abgriff vor U61 [S1-17] werden die zwei Abtastungen an IO35 und IO47 zwingend.",
+   "verwandt": [
+    "S1-05",
+    "S1-06",
+    "S1-17",
+    "S1-22",
+    "S1-29"
+   ],
+   "offen": "(1) Wechselwirkung mit B07X-02 und B05-02 (Feld F1): Echte Meldungen von U1 und U2 dauern nur Mikrosekunden bis rund 0,26 ms. Zwei Abtastungen machen den Interrupt für die Ursache deshalb nötig; auf IO36 bis IO38 die Regel nicht übertragen, dort löscht die Hardware das Latch ohnehin selbst. (2) Der Sollwert an TP19 ohne Fehler steigt mit R215 = 10 kΩ von rund 2,9 auf 3,2 V; B19-05 (Feld P4) nennt noch 2,9 V. (3) Die Pegelreserve von IO35 rechnen vier Stellen verschieden (+27, +14, −1, −15 mV), je nach Always-on-Spannung und Leckstrom; gemeinsam ist, dass sie im Eckfall aufgebraucht ist (rechnungen/EF_S1_io35.txt). Die frühere Empfehlung, R410 zu verkleinern, gilt nicht. (4) NEU: Zieht U1 im Aus-Zustand FLT auf low, steigt der Ruhestrom mit R215 = 10 kΩ um 0,26 mA (rund 190 mAh im Monat). Das Datenblatt lässt den Zustand offen (WAKE_IO.md Z. 66), das Modell von TI zeigt ihn hochohmig. TP19 bei ausgeschaltetem Hauptpfad messen, wie in B19-05 (Feld P4) verlangt, und nur bei low den Sollstrom in Schritt B1 (B19-03, Feld P4) anpassen."
+  },
+  {
+   "id": "S1-28",
+   "titel": "Service-Stecker J21 und I²C-Stecker J23 führen ohne Schutzdioden und Vorwiderstände auf ESP32 und INA228, und für J23 fehlt eine Nutzungsregel",
+   "bereich": "B12",
+   "mitglieder": [
+    "B12-04",
+    "B16-05",
+    "B07-09"
+   ],
+   "leit": "B12-04",
+   "kern": "Ursache: J21 (UART, BOOT, EN) und J23 (I²C) haben als einzige Kleinsignalstecker keine ESD-Schutzdioden. RX, BOOT, EN, SDA und SCL haben auch keinen Serienwiderstand; nur RX und TX sind über U65 getrennt, solange die 3,3 V fehlen. J23 hat keinen Versorgungsstift, jedes angeschlossene Gerät ist also fremdversorgt. WAKE_IO.md nennt die Lücke nicht. Wirkung: Ein Adapter mit 5-V-Pegeln oder mit angeschlossenen Steuerleitungen kann den ESP32 beschädigen oder zurücksetzen. Eine Entladung beim Stecken kann U65, das ESP32-Modul oder den Strommonitor U11 beschädigen, dessen Werte die Firmware für die Stromgrenzen braucht. Ein Gerät an J23 speist bei ausgeschalteter PMU die stromlose 3,3 V, und Pull-ups nach 5 V überschreiten die zulässige Eingangsspannung. Haupt- und Motion-Freigabe sind nicht betroffen. Mit dem vorgeschriebenen 3,3-V-Adapter und nur drei Adern geschieht nichts. Abhilfe: Rev A: J23 nicht bestücken; das vermeidet auch die Verwechslung mit J22 [S1-01]. J21 nur am ESD-Arbeitsplatz mit geerdeter Person, nur mit galvanisch getrenntem 3,3-V-Adapter und den drei Adern Masse, RX und TX benutzen, im Betrieb abdecken und nicht nach außen führen; Widerstände lassen sich so lange im Servicekabel unterbringen. Wird J23 doch gebraucht, in Steckertabelle und Prüfstand-Anleitung festlegen: nur Geräte mit 3,3-V-Pegeln, die aus der PMU versorgt werden. Beim nächsten Layoutschritt: je Signal eine Schutzdiode unmittelbar am Stecker, 470 Ω bis 1 kΩ in RX und BOOT, 100 Ω in SDA und SCL, in EN höchstens 220 Ω, Pinnamen im Bestückungsdruck; an J23 Versorgungsstift oder Puffer. In TX ist kein weiterer Widerstand nötig, 499 Ω sitzen im Modul. Eintritt: Bedienung (Service). Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-01",
+    "S1-23",
+    "S1-29"
+   ],
+   "offen": "B12-06 (Feld S2) senkt R226 und R227 auf 2,2 kΩ; die 100 Ω in SDA und SCL gelten damit (470 Ω ergäben 0,76 V, der INA228 verlangt höchstens 0,4 V). Der Rat, J23 frei zu lassen, steht auch dort. Buchsen für J21 und J23 führt B01X-04 (Feld P3); entfällt J23, entfällt dort auch die Buchse."
+  },
+  {
+   "id": "S1-29",
+   "titel": "Alle Lösch- und Fehlerwege enden an zwei ungefilterten Speichereingängen (U27 Pin 6 und U23 Pin 7): Eine Entladung an Taster, Not-Halt oder Kabel kann die Arme fallen lassen oder den ganzen Roboter abschalten",
+   "bereich": "B16",
+   "mitglieder": [
+    "W08-01",
+    "B16-04",
+    "B12-05",
+    "T09-03",
+    "B16X-03"
+   ],
+   "leit": "W08-01",
+   "kern": "Ursache: Die Löschwege der Antriebsfreigabe laufen über U28, U29, U25 und U50 auf den Eingang U27 Pin 6, die Hauptfehler auf U23 Pin 7. Beide Eingänge haben kein Filter und reagieren zugesichert ab 2,7 ns. Davor liegen lange, schwach getriebene Leitungen ohne Kondensator (SW_RESET_N 332 mm, MOTION_TEMP_FLT_N 293, ESP_CHIP_EN 285, MOTION_FLT_N 280, AON_RESET_N 149, CHOP_FAULT_N 106, ESP_WDO_N 49 und, am wenigsten gefährdet, WAKE_EN_OD 23 mm) und kräftig getriebene ohne Zwischenfilter (AON_WAKE_EN 255 mm, WAKE_RAW_EN 129, MOTION_PERMIT 49 mm). Zum Umschalten der schwach getriebenen genügen rund 20 bis 255 pC; eine Entladung mit 8 kV trägt 1,2 µC. Espressif verlangt für ESP_CHIP_EN eine möglichst kurze Leitung und ein RC-Glied am Pin. Wirkung: (1) Berührt eine aufgeladene Person Taster, Not-Halt, ein Kabel oder dessen Schirm, können die Antriebe stromlos werden, und die Arme fallen neben ihr. Trifft es U23 oder startet der ESP32 über ESP_CHIP_EN neu, geht der ganze Roboter samt Rechner hart aus. Rechnerisch genügen einige hundert Volt bis wenige Kilovolt, falls ein Gatter schon auf rund 1 ns reagiert; bei 2,7 ns spricht im zweiten Modell nichts an. (2) Trennt der Motion-Schalter einen Kurzschluss an einem Arm, zieht das SW_RESET_N und ESP_CHIP_EN für bis zu 50 und 200 ns nach unten; an U56 bleiben gerechnet 0,95 bis 1,8 V, die Schwelle liegt zwischen 0,95 und 1,29 V. Im ungünstigen Fall geht dann auch der Rechner aus. Beide Fälle wirken zur sicheren Seite: Sie halten keinen Stopp auf und schalten keinen Antrieb ein. Abhilfe: Kondensatoren an einzelnen Leitungen genügen nicht. (1) Wird das Layout vor der Bestellung geöffnet: vor U27 Pin 6 und vor U23 Pin 7 je 1 kΩ in Reihe und dahinter 2,2 nF (C0G) nach LOGIC_GND unmittelbar am Baustein; an U27 Pin 6 zusätzlich 33 kΩ (höchstens 47 kΩ) nach LOGIC_GND, damit ein gebrochener Widerstand das Latch löscht statt es zu halten; 100 nF unmittelbar zwischen U27 Pin 8 und Pin 4. Kein Gatter hinter dem RC-Glied, es wäre ein weiteres Glied der einkanaligen Kette. Der Stopp kommt höchstens 3,3 µs später. (2) Bleibt das Layout zu: 1 nF (C0G) zwischen U27 Pin 6 und Pin 4 löten, danach auf Schluss zwischen Pin 6 und Pin 7 prüfen und den Hardwareweg erproben [S1-30]; erst nach einer schlechten Messung MOTION_CLEAR_N auf F.Cu auftrennen und das RC-Glied einsetzen. Dazu 4,7 bis 10 nF zwischen die benachbarten Anschlüsse 2 und 3 von U56. (3) In jedem Fall vor der Bestellung der Werksbestückung R219 (100 kΩ) durch 100 nF X7R in 0805 ersetzen; das schützt den ESP32, nicht aber U29. In Rev B R218 und den Kondensator unmittelbar an U10 setzen. (4) Taster und Stopp-Taster mit isolierendem Gehäuse, Kontakte des LED-Streifens abdecken, J21 und J23 im Betrieb leer; den CAN-Schirm nicht an J16 Pin 4 oder J17 Pin 4, sondern am Rahmen auflegen, sofern dieser leitet. (5) Vor dem ersten Versuch mit Armen prüfen: Kontaktentladung 0,5/1/2/4 kV auf J20 Pin 2, J22 Pin 3, Schirm und Gehäuseteile, J3 bis J8 abgesteckt, Freigabe gesetzt, Hauptschalter mit beobachten; fällt das Latch bis 4 kV, gilt die Prüfung als nicht bestanden. Nicht auf J21 und J23 entladen. (6) Produkt: 8 kV Kontakt und 15 kV Luft, schnelle Impulse (±1 kV) und Hochfrequenz im Prüflabor. Wer nach einer schlechten Messung einzelne Leitungen zusätzlich stützen will: 330 pF zwischen U29 Pin 2 und Pin 3 (an ESP_WDO_N kein 1 nF), 1 nF (C0G) von U25 Pin 6 nach LOGIC_GND, an den Fehlerleitungen unmittelbar an U28 nach Pin 2 und nicht nach 3,3 V. Eintritt: Normalbetrieb (Entladung), beim Kurzschluss Einzelfehler. Schwere M, wahrscheinlich; ESP_CHIP_EN, die kürzeren Leitungen und der Kurzschluss allein N. Art: neu.",
+   "verwandt": [
+    "S1-03",
+    "S1-13",
+    "S1-15",
+    "S1-22",
+    "S1-24",
+    "S1-25",
+    "S1-27",
+    "S1-28",
+    "S1-30"
+   ],
+   "offen": "(1) Nur Messung: Ob das Latch unter 4 kV abfällt. Keine Schwelle in kV je Leitung nennen, die Modelle widersprechen sich (Eintrag 0,6 bis 3 kV; Gegenprüfung: bei 1,0 ns an 6 von 6 Steckern bis 8 kV, bei 1,5 ns an 3 bis 5, bei 2,7 ns an keinem). (2) NEU: Die Nachrüstung mit 1 nF ist heikel. U27 Pin 6 und Pin 4 liegen auf verschiedenen Seiten des Bausteins, 2,8 mm auseinander, und Pin 7 daneben führt 3,3 V in 0,20 mm Abstand. Eine Brücke zwischen Pin 6 und Pin 7 ist genau einer der Fehler, die den Löschweg unwirksam machen [S1-22]; deshalb die Prüfung danach (rechnungen/TF_S1_geom.txt). Auf derselben Seite wie Pin 6 liegt die Masse von C222 Pin 2 in 4,0 mm Abstand; das ist der einfachere Anschluss. Das spricht dafür, die Filterplätze vor der Bestellung ins Layout zu nehmen. (3) Teil (2) der Wirkung entfällt praktisch, wenn R7 bis R10 auf 100 Ω geändert werden, wie Feld L2 es verlangt (U02-01, B16-01; den endgültigen Bauteilsatz legt dort ein Schiedsspruch fest): An U56 bleiben dann mindestens 1,8 V; 47 Ω genügen dafür nicht (1,0 V). Beim Kurzschlussversuch SW_RESET_N an U56 Pin 2 mitmessen. (4) Auflage des Schirms und Bezug des Gestells legen F07-10 (Feld P3) und N25-02, L03-02 (Feld F2) fest; belegt sind bisher nur ein Kunststoffgehäuse und eine Kühlplatte aus Metall. (5) Der 100-nF-Typ GRM21BR71C104KA01L läuft aus und war nicht lieferbar (S03-01, Feld P2); für R219 denselben Ersatz nehmen wie für die übrigen. (6) Werden die Pull-ups der Fehlerleitungen an U28 versetzt (L04-03, Feld L3), Filter dort nach LOGIC_GND und nicht nach 3,3 V. (7) Nebenwirkungen eines Impulses an WAKE_EN_OD oder WAKE_RAW_EN, ohne eigene Abhilfe: U55 verliert seine Merkung, das Startfenster läuft 5 s neu, und in den ersten 0,4 bis 0,65 s nach einem Fehlstart kann der Hauptschalter einmal erneut schließen."
+  },
+  {
+   "id": "S1-30",
+   "titel": "Kein Prüfschritt der Inbetriebnahme zeigt, dass Not-Halt und Watchdog in der Hardware wirken; die Firmware sperrt im selben Moment und verdeckt einen Ausfall",
+   "bereich": "B19",
+   "mitglieder": [
+    "B19X-02"
+   ],
+   "leit": "B19X-02",
+   "kern": "Ursache: Öffnet J22, sperrt die Firmware im nächsten 10-ms-Schritt selbst. Schritt B8 der Prüfstand-Anleitung prüft nur den Leseeingang, Stufe C nennt den Not-Halt gar nicht, und in den Stufen T1 und B ist das Latch nie gesetzt. Die Abnahmetabelle in T1 verlangt zwar MOTION_CLEAR_N, dafür gibt es aber keinen Messpunkt. Wirkung: Ein Bestückungsfehler an U29, U50 oder U27 bleibt unbemerkt. Der Not-Halt hängt dann allein am ESP32; hängt dieser, bleiben die Antriebe versorgt. Eindeutig zeigt den heilen Hardwareweg nur MOTION_ARMED_SENSE: Es muss auf 0 gehen. Abhilfe: Als ersten Schritt von Stufe C und vor jeder Versuchsreihe aufnehmen, ohne angeschlossene Antriebe: (1) Antriebe freigeben, J22 öffnen und innerhalb einer Sekunde MOTION_ARMED_SENSE ablesen (0x314, Byte 0, Bit 6): Soll 0, spätestens einen Rahmen nach MOTION_PERMIT_SENSE (Bit 7). Bleibt es 1 oder fällt es erst nach 1,4 bis 1,9 s, hat nur die Firmware gesperrt. (2) Mit dem Oszilloskop TP21 gegen U61 Pin 4 messen (heute gleichwertig: R402 Pin 2): TP21 folgt in höchstens 10 µs. Vom Öffnen des Kontakts an vergehen mit C243 = 100 nF 0,07 bis 0,18 ms, mit 2,2 µF [S1-21] 1,5 bis 4,0 ms. TP10 mitschreiben, damit auch U2 geprüft ist. (3) Watchdog: Dienst beenden; MOTION_ARMED_SENSE muss 1,85 bis 2,35 s nach dem letzten Lebenszeichen auf 0 gehen. Den Text in Abschnitt 5 der Anleitung (Z. 147: 1,36 bis 1,84 s) entsprechend ändern. (4) TP22, TP23 und R233 Pin 2 nacheinander über 330 Ω und TP29 über 2,2 kΩ kurz an TP16 legen: TP21 muss in weniger als 1 ms fallen, MOTION_ARMED danach low bleiben und der Eingang auf der Service-Seite 0 zeigen (ESP_WDO_N hat dort keinen). (5) Die Tabellenzeilen zu ESP-Reset, Watchdog, J22 und Motion-Fehlern aus T1 nach T7 verschieben. Wer das Latch schon in T1 mit leerem ESP32 prüfen will, braucht 3,3 V an TP33, mindestens 33,5 V am Akkueingang und an R236 Pin 1 alle 1,3 s eine fallende Flanke; abgelesen wird MOTION_ARMED an R240 Pin 2. Eintritt: Dokument; wirksam bei einem Bestückungs- oder Bauteilfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "S1-08",
+    "S1-13",
+    "S1-15",
+    "S1-16",
+    "S1-17",
+    "S1-18",
+    "S1-19",
+    "S1-21",
+    "S1-22",
+    "S1-29"
+   ],
+   "offen": "(1) Ein Teil des Schritts steht auch in B08-02 [S1-22]; hier gilt der Prüfschritt, dort die Firmware. (2) Mit der Selbstprüfung aus [S1-22] fällt MOTION_ARMED_SENSE nach 1,37 bis 1,85 s auch bei totem Weg von J22; deshalb die Ablesung innerhalb einer Sekunde. Dasselbe gilt für die Funktionsproben in T02-03 (Feld P4). (3) Die Bitlage steht in pmu-can-interface.md Z. 92; 0x314 wird alle 500 ms und bei jeder Änderung gesendet. (4) Der Watchdog selbst (U51) wird nur durch (3) geprüft, nicht durch das Ziehen von ESP_WDO_N in (4); W13-02 (Feld P2) nennt denselben fehlenden Schritt als Folge einer verdrehten Bestückung. (5) Wird IO47 nach [S1-17] vor U61 abgegriffen, ist R402 Pin 2 kein Ersatz für U61 Pin 4 mehr."
+  },
+  {
+   "id": "S1-31",
+   "titel": "Eine Freigabe in den ersten 0,23 s nach Rückkehr des Lebenszeichens scheitert in 8,5 bis 14,5 % der Fälle und verlangt eine Quittung",
+   "bereich": "B20",
+   "mitglieder": [
+    "T03-05"
+   ],
+   "leit": "T03-05",
+   "kern": "Ursache: Fehlt das Lebenszeichen länger als rund 1,8 s, zieht der Watchdog U51 den Löscheingang des Freigabe-Latch immer wieder für 170 bis 230 ms auf low; in dieser Zeit lässt es sich nicht setzen. Kommt das Lebenszeichen zurück, nimmt die Firmware MOTION_ENABLE sofort an und gibt ihre einzige Setzflanke ohne Rücksicht auf diesen Impuls. Wirkung: Gibt ein Programm die Antriebe binnen 0,23 s nach der Rückkehr frei, scheitert das in 8,5/11,1/14,5 % der Fälle. Die Meldung „Freigabe von der Hardware gelöscht“ verlangt dann eine Quittung und lenkt die Fehlersuche auf Not-Halt und Latch. Der Fehler wirkt zur sicheren Seite. Mit der Selbstprüfung aus [S1-22] träfe er ohne Gegenmaßnahme jede schnelle Freigabe nach einem Stopp. Abhilfe: MOTION_ENABLE erst annehmen, wenn seit der ersten Flanke an ESP_WDI nach einer Pause 250 ms vergangen sind; bis dahin den Sperrgrund „Startverzögerung“ melden. Das gilt auch nach der Selbstprüfung aus [S1-22]. Die Setzflanke nicht wiederholen, weil FW-62 (gesperrt) das Setzen in einer Schleife ausschließt. Eintritt: Einzelfehler (Ausfall des Lebenszeichens). Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "S1-22"
+   ],
+   "offen": "Dieselbe Sperre von 250 ms verlangen S01-01 und B07-02 (Feld F1) nach jedem Start: eine Änderung an einer Stelle. Der Sperrgrund ist Bit 10 in PMU_STATUS (pmu-can-interface.md Z. 78); der Vertrag nennt dafür heute nur motion_start_delay_ms und ist zu ergänzen."
+  }
+ ],
+ "verworfen": [
+  {
+   "id": "T08-02",
+   "grund": "kein Mangel der Platine: Der Eintrag beschreibt zehn vorgeschlagene Abhilfen dieser Prüfung, die in ihrer ersten Fassung nicht gewirkt oder neue Fehler geschaffen hätten. Die Gegenprüfung bestätigt neun der zehn Punkte und sieht dafür keinen eigenen Platz im Bericht vor. Alle Teile sind dort berichtigt, wo die Abhilfe steht: (a) Schwelle 2,5 V unter der Akkuspannung in [S1-05] und B11-12 (Feld S2); (b) Neustart nach dem Lösen der Selbsthaltung in [S1-11] und N21-01 (Feld L1); (c) Widerstand in der EN-Leitung in [S1-28]; (d) und (e) Vorwiderstände und Grenzen der Temperaturfühler in B11-01 und B11-02 (Feld S2); (f) Ort der Vorwiderstände in B11-09 (Feld S2) und B15-08 (Feld P1); (g) Ableitwiderstände in [S1-24]; (h) Zeitgrenze an TP21 in [S1-30]; (i) Fremdspannung an J22 in [S1-20]; (j) Always-on-Spannung in S01-03 (Feld F1) und [S1-14]."
+  }
+ ],
+ "querverweise": [
+  {
+   "eintrag": "L03-01",
+   "gehoert_auch_zu": "Feld P4: T02-03, W22-01 (T0-Messliste, Thema P4-14); Feld P2: T06-04 (TP20 und TP24); Feld L3: F03-05 (Diodentest an D63); Feld L1: F01-03 und Feld L2: F02-03 (TMR an Masse)",
+   "grund": "Dieselben Messungen nach dem Löten. P4 hält sie in einer gemeinsamen T0-Messliste und verweist für die Handlötstellen hierher. Die Messung nur dort führen; hier bleiben Ort, Folge und die Abstände im Layout. „TMR an Masse“ ist in F01-03 und F02-03 als stiller Ausfall schon gezählt."
+  },
+  {
+   "eintrag": "L04-01",
+   "gehoert_auch_zu": "Feld P2: B17-16 (Via an J22 Pin 1); Feld P4: T02-03",
+   "grund": "Wird J22 im Layout angefasst, das Via an J22 Pin 1 im selben Schritt versetzen. Das Paar J22 Pin 2 gegen R402 Pin 2 steht auch in der T0-Messliste."
+  },
+  {
+   "eintrag": "B19X-02",
+   "gehoert_auch_zu": "Feld P4: T02-03 (Funktionsproben), B19-01 (Ersatzkontakte), B19-09 (Schluss an J22); Feld P2: W13-02 (Watchdog verdreht bestückt)",
+   "grund": "Derselbe fehlende Prüfschritt. T02-03 führt die Proben an TP22, TP23, R233 Pin 2 und TP29 und verweist für J22 hierher. W13-02 misst ESP_WDO_N an R233 und deckt damit U51 ab, den die Proben mit gezogener Leitung nicht prüfen. Eine gemeinsame Liste vor jeder Versuchsreihe bilden."
+  },
+  {
+   "eintrag": "B08-02",
+   "gehoert_auch_zu": "Feld F1: B20-08 (Ausgänge vor dem Flash-Eintrag setzen), B07-02 und B20-09 (Watchdog nach dem Start); Feld S2: B20-11 (SELF_TEST_FAILED); Feld P2: W13-02",
+   "grund": "Drei Teile der Firmware-Abhilfe stehen auch dort. Entscheidung für B20-11: Das Ereignis 0x0902 bleibt im Vertrag und bekommt hier seine Aufgabe (Vergleich von Schleife und Latch, Prüfung des Watchdog-Wegs)."
+  },
+  {
+   "eintrag": "B07-06",
+   "gehoert_auch_zu": "Feld F1: B20-08 (Stillstand der Regelaufgabe beim Löschen im Flash), B07-02",
+   "grund": "NEU: Die Regel „Latch muss nach 2,0 s gelöscht sein“ darf nicht an einer gemessenen Zeit hängen, weil die Regelaufgabe bis 0,5 s stehen kann. Zuerst den Pegel, dann die Zeit auswerten."
+  },
+  {
+   "eintrag": "T03-05",
+   "gehoert_auch_zu": "Feld F1: S01-01, B07-02, B20-09 (250 ms nach der ersten Flanke an ESP_WDI)",
+   "grund": "Dieselbe Sperre an derselben Stelle im Programm; nur einmal umsetzen und im Vertrag beschreiben."
+  },
+  {
+   "eintrag": "B03B-03",
+   "gehoert_auch_zu": "Feld P3: B01X-04 (Gegenstücke), W12-04 (J20 im Weg des Werkzeugs an J2), B17-08 und B03B-02 (Aufdruck); Feld P2: B14-08 (TSW nur für Schwalllöten)",
+   "grund": "Selbständiger Teil zur Mechanik: Ein breiterer Stecker an J20 verschärft die Kollision mit dem Schraubwerkzeug an J2. Gegenstücke und Aufdruck nur einmal beschreiben."
+  },
+  {
+   "eintrag": "W21-01",
+   "gehoert_auch_zu": "Feld P3: B17-08, B03B-02 (Aufdruck an J21 bis J23); Feld S2: B12-06 (J23 frei lassen)",
+   "grund": "Verwechslung gleicher Stiftleisten; Aufdruck und Verzicht auf J23 müssen gleich lauten."
+  },
+  {
+   "eintrag": "F05-05",
+   "gehoert_auch_zu": "Feld P3: F07-01 (Kabelplan); Feld S2: B03X-21 (J24); Feld F2: B12-03 (CAN); Feld L3: F03-01 (J14)",
+   "grund": "Derselbe Mangel an anderen Kleinsignalsteckern: ESD-Dioden halten 42 V nicht. Eine Verlegeregel für alle, die Themen wegen verschiedener Folgen getrennt lassen."
+  },
+  {
+   "eintrag": "B08-05",
+   "gehoert_auch_zu": "Feld P3: F07-01 (Kabelplan), B03B-02 und B17-08 (Aufdruck an J22); Feld S2: B03X-21; Feld F2: B12-03",
+   "grund": "Wie F05-05; Aufdruck an J22 einheitlich „STOPP 3,3 V, nur potentialfreier Kontakt“."
+  },
+  {
+   "eintrag": "B08X-02",
+   "gehoert_auch_zu": "Feld P3: F07-01, S02-04 (Trennstelle am Akku); Feld L1: S02-05 (Stecker im Akkukabel), F07-06 (Ladeleitung ungesichert), U01-02 (Kontakt am Akku prellt unter Last); Feld P4: S02-10 (Brücke an J22 entfernen); Feld F2: N50-01 (Funk-Not-Halt), X04-01 (Schalter an der Ladeklappe)",
+   "grund": "Eine Trennstelle unmittelbar am Akku für Entlade- und Ladeanschluss deckt F07-01, S02-04 und diesen Eintrag ab; nur eine Position in der externen Stückliste. Sperrdiode und Sicherung der Ladeleitung (F07-06) ersetzt sie nicht. Die Zeile EXT_PERMISSION bekommt Angaben aus fünf Einträgen (B08X-02, T08-01, U05-03, B03B-03, N50-01)."
+  },
+  {
+   "eintrag": "W16-02",
+   "gehoert_auch_zu": "Feld P3: B03B-02, B17-08, B18-06, B09-05, S02-03, F07-03 (Aufdruck „J22 NOT-HALT“); Feld F2: B08-03 und N50-01 (Wiederfreigabe nach dem Not-Halt)",
+   "grund": "Entschieden: Der Aufdruck lautet „STOPP 3,3 V“, weil J22 kein Not-Halt im Sinn der Norm ist; die Texte in Feld P3 ändern (dort in [P3-10] noch offen). B08-03 und N50-01 gehören zur selben Stopp-Architektur, haben aber eine andere Abhilfe."
+  },
+  {
+   "eintrag": "U05-03",
+   "gehoert_auch_zu": "Feld P2: S03-03 (Hersteller von U61, U62 und U64), B15-05 (Entscheidung E8 ohne Schutzlack)",
+   "grund": "Die Grenze, ab der ein nasser Kontakt die Freigabe hält, hängt am Hersteller von U61. Umgebungsbedingungen und Schutzart gemeinsam festlegen."
+  },
+  {
+   "eintrag": "T08-01",
+   "gehoert_auch_zu": "Feld P2: B03C-08 (Typ des Kondensators); Feld P4: T02-03 (Zeitgrenze an TP21); Feld F1: B05-02 (Interrupt an IO47)",
+   "grund": "C243 = GRM21BR71E225KE11L statt des auslaufenden GRM21BR71E225KA73L; der Bezug „wie C303“ gilt nur, wenn C303 mit umgestellt wird. Der Interrupt hält nur die Ursache fest und stoppt nicht."
+  },
+  {
+   "eintrag": "B07-01",
+   "gehoert_auch_zu": "Feld S2: B11-12, B11-04 (Messweg SYS_BUS_ADC); Feld L1: F01-02, F05-02, N40-02 (Prüfung des Hauptschalters); Feld P2: S03-01 (Lieferbarkeit), T06-03 (Aufdruck); Feld P4: B03B-05 (Typ von U17)",
+   "grund": "Die Regel „Systembus zweimal unter 15 V“ bekommt die Bedingung „Akkustrom am INA228 unter rund 20 mA“, damit ein ausgefallener Messweg den Roboter nicht abschaltet. Mit U17 = TPS3839G18 ändern sich Aufdruck (PZAI statt PYYI), Unterlagen und Stückliste."
+  },
+  {
+   "eintrag": "U03-02",
+   "gehoert_auch_zu": "Feld P4: B19-03, B19-04 (erstes Einschalten am Netzteil)",
+   "grund": "Dieselben Schritte vor B2: stromlos TP6 gegen TP15 messen, Netzteil begrenzen, TP6 mit dem Oszilloskop beobachten, das erste Einschalten ohne 5 V an J11."
+  },
+  {
+   "eintrag": "N47-01",
+   "gehoert_auch_zu": "Feld L1: F01-02, N40-02 (Prüfung frühestens 6,1 s nach dem letzten Anstieg des Systembusses)",
+   "grund": "Dieselbe Bedingung; der Wortlaut in Feld L1 gilt auch hier."
+  },
+  {
+   "eintrag": "B07-05",
+   "gehoert_auch_zu": "Feld L1: F01-02, F05-02, N21-01, N40-02; Feld F1: S05-01, T03-03, N30-02 (Grund im RTC-Speicher); Feld S2: B11-12",
+   "grund": "Selbständiger zweiter Teil: Neustart der Firmware nach dem Lösen der Selbsthaltung. Zeitpunkt der Prüfung und Verhalten nach dem Neustart entscheidet Feld L1."
+  },
+  {
+   "eintrag": "B07-04",
+   "gehoert_auch_zu": "Feld P2: S03-01 (Lieferbarkeit von U21); Feld L4: B07-03 (Wartezeit nach dem Anstecken)",
+   "grund": "Typwechsel und ein gemeinsamer Bedienhinweis mit allen Wartezeiten."
+  },
+  {
+   "eintrag": "T09-01",
+   "gehoert_auch_zu": "Feld P4: W01-02; Feld P2: T02-02; Feld L4: B08-07 und B07-03; Feld L1: F05-02 und B07X-01 (10 s halten)",
+   "grund": "Fenster des langen Tastendrucks: 4,4 bis 10,0 s bei Raumtemperatur, 4,0 bis 10,6 s über 0 bis 60 °C. W01-02 und B08-07 haben das übernommen; in T02-02 steht als Prüfwert noch 4,1 bis 10,6 s. In Prüfschritten bei Raumtemperatur das engere Fenster einsetzen. NEU: Feld L1 nennt in F05-02 und B07X-01 nur 10 s Haltezeit; wegen der Höchstzeit von 10,6 s sind 12 s nötig."
+  },
+  {
+   "eintrag": "F05-03",
+   "gehoert_auch_zu": "Feld P4: W01-02, B19-01; Feld L1: F01-03; Feld L2: F02-03; Feld L3: F03-04; Feld F1: B07X-02 (Ereignis „Hauptschalter ohne Befehl geöffnet“)",
+   "grund": "Dasselbe Muster: stille Ausfälle ohne wiederkehrende Prüfung. Ein gemeinsamer Wartungsprüfplan, Mängel getrennt."
+  },
+  {
+   "eintrag": "F05-01",
+   "gehoert_auch_zu": "Feld L1: B07X-01 (offene Anschlüsse an U16 im Betrieb); Feld P3: N26-03 (Anweisung „Akku trennen“); Feld P4: W01-02 (weiche Anschlussmetallisierung)",
+   "grund": "Gruppe 3 ist derselbe Fehler wie B07X-01, dort im Betrieb. „Akku trennen“ heißt überall: zuerst vom Ladekontakt nehmen, dann Entlade- und Ladeanschluss trennen."
+  },
+  {
+   "eintrag": "N24-01",
+   "gehoert_auch_zu": "Feld F1: N37-01, B07X-02 (Ursache im Protokoll), T05-04 (Rangfolge der LED-Bilder)",
+   "grund": "Langer Druck und Dauerschluss als Ursache im Protokoll und die Warnanzeige dort mit umsetzen."
+  },
+  {
+   "eintrag": "U04-01",
+   "gehoert_auch_zu": "Feld F2: W09-03 (PARK_ARMS ohne Empfänger), N41-02 (Bewegung nur im Zustand ENABLED), B08-03 (Bedeutung des Tasters), X04-02 (Befreien einer eingeklemmten Person)",
+   "grund": "Die Vertragsänderung zu PARK_ARMS ist dieselbe. B08-03 darf den Taster J20 nicht zur Quittung benutzen, weil ein Druck das Ausschalten auslöst. X04-02 behandelt, was nach dem Anhalten nötig ist: Lift und Fahrwerk sind selbsthemmend und geben eine eingeklemmte Person nicht frei."
+  },
+  {
+   "eintrag": "S02-09",
+   "gehoert_auch_zu": "Feld F1: T05-04, U04-02, S05-04, F04-03 (Rangfolge der LED-Bilder)",
+   "grund": "Die Warnung bei gehaltenem Taster steht dort an erster Stelle; einmal für alle festlegen."
+  },
+  {
+   "eintrag": "N24-02",
+   "gehoert_auch_zu": "Feld F1: T03-03, N30-02 (Ausschaltwunsch im RTC-Speicher), S05-01 (led_start() vor der Flash-Suche)",
+   "grund": "Dieselben Programmstellen; gemeinsam umsetzen."
+  },
+  {
+   "eintrag": "T01-01",
+   "gehoert_auch_zu": "Feld L3: L04-03, F03-03 (Einzelvias im Bremschopper); Feld L1: F01-01; Feld L2: F02-01, L02-01",
+   "grund": "SELBSTÄNDIGER TEIL, in Feld L3 mitzunehmen: Nach einem Riss an neun weiteren Einzelvias schaltet der Bremschopper nie ein; die Bereitmeldung bleibt gut, und es fällt erst beim nächsten Bremsen auf (dann 46-V-Stufe und Firmware-Stopp bei 45 V). Keines davon ist in einem anderen Eintrag mit Ort genannt: CHOP_10V (218,06 | 161,49) und (235,20 | 165,03), CHOP_GND (199,53 | 173,75), CHOP_QUALIFY_N (231,05 | 162,50), CHOP_REQUEST (170,74 | 169,87), (181,10 | 169,87) und (239,00 | 160,86), CHOP_THERMAL_OK (167,82 | 188,09) und (232,85 | 155,48). Drei neue Stellen liegen an den Gate-Leitungen: MAIN_DGATE (67,93 | 100,86) und (83,79 | 101,50), MOTION_GATE_DRIVE (175,89 | 100,88) an U2 Pin 14; dort schaltet nach einem Riss kein Stopp mehr sicher ab. Das zweite Via an U2 Pin 14 (PD) verlangt Feld L2 schon in F02-01. Quelle: rechnungen/T01_vias_schutzwege.csv, Klasse G, „Ort neu“. Abhilfe: zweites Via, wenn das Layout geöffnet wird."
+  },
+  {
+   "eintrag": "T01-01",
+   "gehoert_auch_zu": "Feld P1: L04-02 (3,3-V-Insel von ESP32, U27, U50 und U51), B15X-03 (AON_WAKE_EN neben SYS_BUS_P); Feld L3: L04-03 (Fehlerleitungen); Feld L4: F06-02 (Masseanschluss von U12); Feld P4: W22-03 (elf weitere Einzelstellen)",
+   "grund": "Dieselbe Layoutrunde. Das zweite Via bei U27 Pin 8 (198,3 | 209,25) aus L04-02 ersetzt doppelte Vias für U27 und U50 an jedem Lagenwechsel; so steht es jetzt auch in [S1-25]. Dazu Widerstände am Empfänger und ein zweites Masse-Via an U12."
+  },
+  {
+   "eintrag": "W08-01",
+   "gehoert_auch_zu": "Feld F2: N25-02, L03-02 (Schirm), B12-07 (CAN-Schutzdiode); Feld P3: F07-10 (Bezug des Gestells); Feld L3: L04-03 (Pull-ups an U28); Feld P2: S03-01 (100-nF-Typ)",
+   "grund": "Wo der Schirm aufliegt, bestimmt den Strom durch die Platine bei einer Entladung. Filter und Pull-ups an U28 gemeinsam festlegen."
+  },
+  {
+   "eintrag": "B16X-03",
+   "gehoert_auch_zu": "Feld L2: U02-01, B16-01 (R7 bis R10)",
+   "grund": "Entfällt praktisch mit R7 bis R10 = 100 Ω, wie Feld L2 es verlangt; 47 Ω genügen nicht."
+  },
+  {
+   "eintrag": "B04-08",
+   "gehoert_auch_zu": "Feld P2: T02-02 (R417 und R29 je 22 kΩ), L01-02 (Aufdruck an R29); Feld L1: B04-03 (Verlust der Verriegelung); Feld P1: B15X-03 (R250 neben R417)",
+   "grund": "R417, R29 und der Kondensator an R29 als eine Bestückungsänderung führen. B04-03 beschreibt dieselbe Folge mit anderer Ursache."
+  },
+  {
+   "eintrag": "B12-09",
+   "gehoert_auch_zu": "Feld F1: B07X-02, B05-02 (Interrupt für kurze Meldungen); Feld P4: B19-05 (Sollwert an TP19), B19-03 (Ruhestrom in Schritt B1)",
+   "grund": "Zwei Abtastungen und Interrupt gehören zusammen. Der Sollwert an TP19 steigt mit R215 = 10 kΩ von 2,9 auf 3,2 V."
+  },
+  {
+   "eintrag": "B12-04",
+   "gehoert_auch_zu": "Feld S2: B12-06 (R226 und R227 = 2,2 kΩ); Feld P3: B01X-04 (Buchsen für J21 und J23)",
+   "grund": "Die Vorwiderstände in SDA und SCL hängen an den Pull-ups; J23 frei lassen steht an beiden Stellen."
+  },
+  {
+   "eintrag": "B07-07",
+   "gehoert_auch_zu": "Feld P4: B19-01 (Kontakt U50 Pin 4)",
+   "grund": "Widerspruch gelöst: Hier sollte MOTION_CLEAR_N an U50 Pin 4 aufgezeichnet werden, dort wird von diesem Kontakt abgeraten. Die Messung entfällt; Feld P4 hat das übernommen."
+  },
+  {
+   "eintrag": "S04-02",
+   "gehoert_auch_zu": "Feld F1: S01-03 (R202 = 178 kΩ in Rev B)",
+   "grund": "Mit diesem Wert entfällt der Punkt zur Einschaltschwelle von U16."
+  },
+  {
+   "eintrag": "B08-01",
+   "gehoert_auch_zu": "Feld L2: B08-04, F02-02, T05-01, N22-01, W01-03, L02-01 (Fehler im Leistungsteil); Feld L4: B08-07 (gemeinsame 3,3-V-Schiene)",
+   "grund": "Die Fehler an U2, Q7 und Q8 sind dort mit eigener Abhilfe geführt; hier zählt nur, dass sie im Restrisiko von E4c fehlen. Der zweite Abschaltweg muss ohne die 3,3-V-Schiene wirken."
+  },
+  {
+   "eintrag": "F06-01",
+   "gehoert_auch_zu": "Feld P4: B19-01 (R402 Pin 2 als Kontakt), B19-09 (Schluss an J22: 28 statt 15 mA)",
+   "grund": "Nach dem Umbau des Abgriffs ändern sich Messkontakt und Sollwert."
+  }
+ ],
+ "bemerkung": "31 Themen aus 55 Einträgen, ein Eintrag (T08-02) verworfen. Zusammengelegt ist, was dieselbe Ursache und dieselbe Abhilfe hat; bewusst getrennt sind: Einkanaligkeit [S1-15], fehlende Trennung [S1-16] und Zielniveau [S1-26] (drei verschiedene Maßnahmen); Abgriff hinter U61 [S1-17] und Lötbrücke an J22 [S1-18] (Layout gegen Bestückung); Selbstprüfung in der Firmware [S1-22] und Prüfschritt am Prüfstand [S1-30]; Fremdspannung an J20 [S1-02] und J22 [S1-20] (verschiedene Folgen und Werte). Für die Maßnahmenliste: (A) Bestückung ohne Layoutänderung, vor der Bestellung der Werksbestückung zu entscheiden: R402 = 10 kΩ [S1-18]; C243 = 2,2 µF, GRM21BR71E225KE11L [S1-21]; U17 = TPS3839G18DBZR [S1-05]; R215 = 10 kΩ [S1-27]; R219 durch 100 nF ersetzen [S1-29]; C202 mit weicher Anschlussmetallisierung [S1-04]; U61 nur von Texas Instruments [S1-19]; R417 = R29 = 22 kΩ mit 10 nF an R29 (T02-02 und [S1-03]); wahlweise U21 = LTC6993IS6-2 [S1-12]; R204 bleibt 10 kΩ [S1-02]; J22 und J20 mit anderem Anschluss, J23 entfällt [S1-01], [S1-28]. (B) Nur wenn das Layout vor der Bestellung geöffnet wird: Abgriff vor U61 mit R401 = R239 = 120 Ω [S1-17]; Filter an U27 Pin 6 und U23 Pin 7 [S1-29]; Ableitwiderstände [S1-24]; zweite Vias [S1-25]; verriegelte Stecker [S1-01]; Abstände an Handlötstellen [S1-18], [S1-23]. (C) Diese Änderungen hängen voneinander ab: U17 = G18 verlangt zwei Abtastungen an IO35; der Abgriff vor U61 verlangt zwei Abtastungen an IO47 und höchstens 240 Ω in Kontakt und Kabel; C243 = 2,2 µF verlangt neue Zeitgrenzen im Prüfschritt; die Selbstprüfung des Watchdogs verlangt 250 ms Wartezeit und eine Ablesung innerhalb einer Sekunde. (D) Schwere je Thema: M 17, N 13, I 1. Abgeglichen sind die Entscheidungen der anderen elf Felder, soweit sie Einträge dieses Feldes berühren; die Themendatei von Feld F1 lag noch nicht vor."
+}

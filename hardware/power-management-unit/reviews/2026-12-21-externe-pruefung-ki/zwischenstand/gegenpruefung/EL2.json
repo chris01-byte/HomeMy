@@ -1,0 +1,30 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "EL2",
+ "urteile": [
+  {
+   "befund": "N52-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: Ein Elko vor RSH2 speist einen Kurzschluss an J3 oder J5 über Q7 bis Q10 mit, und U2 trennt einen höheren Strom. Die Schwere ist zu hoch angesetzt. Weder Elko noch 47 Ω sind heute bestückt; der Eintrag berichtigt zwei Empfehlungen dieser Prüfung. Die Höhe der negativen Spitze an SRC habe ich nicht unabhängig nachgerechnet, weil dafür ein geeichtes Schaltermodell nötig ist.",
+   "eigener_nachweis": "rechnungen/EF_L2_n52.txt: Zeitschrittrechnung der Schleife 57 nH plus 30 nH, Quelle 40,8 mΩ und 0,955 µH, 5,6 µF an C408 bis C410, ohne Wandlerkondensator. Strom 5 bis 6,7 µs nach Kurzschlussbeginn: 313 bis 341 A mit 100 µF und 0,3 Ω, 407 bis 425 A mit 0,1 Ω, 567 bis 575 A mit 220 µF und 70 mΩ. Ohne Elko schwingt der Strom, der höchste der gerechneten Werte ist 413 A bei 5 µs.",
+   "berichtigung": "Schwere N statt M, wie bei N31-03. Der Anstieg hängt stark am Reihenwiderstand: Mit 100 µF und 0,3 Ω liegt der Strom in dieser Rechnung nicht über dem Spitzenwert ohne Elko, mit 220 µF und 70 mΩ deutlich darüber. EMPFEHLUNG: wirkt; Elko, R7 bis R10 und R400 nur als abgestimmten Satz einführen."
+  },
+  {
+   "befund": "N52-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "ENTSCHEIDUNGEN.md nennt den Rückfallweg D415 nicht bestücken und R400 mit 0 Ω wörtlich (Z. 491). Nach der Netzliste liegt C400 dann unmittelbar zwischen Gate-Leitung und BATT_N. Bricht der Bus ein, teilt sich der Spannungssprung zwischen C400 und den vier Gates. Die Gate-Spannung überschreitet 20 V typisch deutlich. M bleibt, weil der Weg in den Entscheidungen des Projekts steht und nach seiner Umsetzung ein einziger Kurzschluss genügt.",
+   "eigener_nachweis": "rechnungen/EF_L2_n52.txt: Ladungsteilung 12,3 V + ΔU · 47 nF/(47 nF + C_Gate). C_Gate aus der Gate-Ladung 244 nC bei 10 V je MOSFET (PSMN1R4-100ASE), vier Stück 98 nF: 22,1, 24,3 und 26,0 V bei 30, 37 und 42 V Einbruch; mit 59 nF bis 31,0 V, mit 146 nF 19,6 bis 22,5 V. Grenzwert VGS ±20 V aus demselben Datenblatt."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [],
+ "bemerkung": "Prüfung der beiden Einträge ohne Urteil im Feld L2. Die Gegenprüfung ZV8 lag bei Abschluss nicht vor; liegt sie später vor, geht sie bei der Höhe der Spitze an SRC vor.",
+ "dateien": [
+  "rechnungen/EF_L2_n52.py",
+  "rechnungen/EF_L2_n52.txt"
+ ]
+}

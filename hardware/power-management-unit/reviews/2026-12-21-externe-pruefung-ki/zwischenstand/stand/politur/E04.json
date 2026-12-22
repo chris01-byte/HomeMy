@@ -1,0 +1,464 @@
+{
+ "paket": "E04",
+ "themen": [
+  {
+   "thema": "TH014",
+   "nachweis": "Die Produktseite des Akkus (Artikel 36175) nennt ein „Anschlusskabel inkl. 60A Sicherung“ und getrennte Wege für Laden und Entladen. Eine Sicherung in der Ladebuchse nennt sie nicht, und die externe Stückliste enthält keine. Der Kurzschlussstrom ist mit 2 × 1 m Leitung zu 1,5 mm² und einem Akkuinnenwiderstand von 24, 41 oder 148 mΩ gerechnet: 808, 609 oder 239 A. Beim typischen Wert erreicht die Leitung nach 0,06 s 160 °C. Rückstellbare Sicherungen für 60 und 72 V vertragen laut Littelfuse höchstens 40 A Fehlerstrom.",
+   "massnahme_kurz": "Sperrdiode (100 V) und 5-A-Schmelzsicherung (mindestens 58 V DC) direkt am Ladeanschluss des Akkus einbauen.",
+   "wege": [
+    "kabel_extern",
+    "messung",
+    "entscheidung",
+    "unterlage"
+   ],
+   "quellen": [
+    "Akkushop-24, Lerian Power 36175, Produktseite, abgerufen 22.12.2026",
+    "Beschluss 2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 35, 36 und 75",
+    "A3_EXTERNE_STUECKLISTE.csv, Zeilen 10 und 23",
+    "Littelfuse, PolySwitch Radial-Leaded, 2016, S. 7 bis 9",
+    "Allegro, ACS71240, S. 8"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP6_ladeleitung.txt",
+    "rechnungen/F07_kabel_plus.txt"
+   ],
+   "klaerung": "Am Akku messen oder beim Lieferanten erfragen: Spannung und Strom an der Ladebuchse, innere Sicherung, Trennung von Lade- und Entlademinus. Führt die Buchse keine Spannung, entfällt die Gefahr."
+  },
+  {
+   "thema": "TH017",
+   "nachweis": "Die Grenzwerte stehen in den Datenblättern: −1 V an VS, CS+, CS− und ISCP von U1, −0,3 V und 5 mA an U11. Eine Zeitschrittrechnung mit 0,1 bis 2 µH Kurzschlussschleife ergibt am Eingang −48 bis −57 V. Bei 0,5 µH fließen beim Öffnen von Q4 bis Q6 typisch 106 A und ungünstig 185 A zurück. Eine Diode an J1 und J2 liegt zu weit weg: Die Klemmen haben 62 mm Abstand, Q1 bis Q3 liegen weitere 40 mm entfernt. Bei Verpolung vertragen drei STPS3H100 zusammen höchstens 253 A²s, die Sicherung braucht zum Schmelzen 6800 bis 16 200 A²s.",
+   "massnahme_kurz": "Drei STPS3H100 an den Drains von Q1 bis Q3 nach BATT_N und gedämpften Kondensator vorsehen oder das Risiko annehmen.",
+   "wege": [
+    "layout",
+    "entscheidung",
+    "kabel_extern",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5, 8 und 32",
+    "Texas Instruments, INA228, SLYS021A, S. 3",
+    "Bourns, PTVS1-xxxC-H, Rev. 06/25, S. 1 und 2",
+    "STMicroelectronics, STPS3H100, DS6597 Rev. 3, S. 2"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B03aX_akkukabel.txt",
+    "rechnungen/B03aX_akkukabel.py",
+    "rechnungen/ZV3_d1_ersatz.txt"
+   ],
+   "empfehlung": "D1 behalten. Eine einseitige oder 43-V-Lawinendiode statt D1 ist falsch: VS stiege beim Abschalten auf 63 bis 108 V bei zulässigen 70 V. Auch eine Diode an J1 und J2 genügt nicht, dahinter bleiben −23 bis −73 V. Soll der Fall abgedeckt sein, vor der Bestellung drei STPS3H100 vorsehen: Kathoden an die Drains von Q1 bis Q3, Anoden an BATT_N. Dazu gehört ein gedämpfter Kondensator am selben Ort; es bleiben dann −2 bis −4 V. Den Wert des Kondensators legt der gemeinsame Bauteilsatz (Maßnahmenliste, Paket P1) fest. Bei Verpolung werden diese Dioden zerstört, deshalb gilt die Reihenfolge aus [TH206]. Sonst das Risiko annehmen, die Akkuleitung mechanisch schützen, J1 und J2 abdecken und nach einem solchen Kurzschluss U1 und U11 prüfen oder ersetzen. Ob der Fall abgedeckt wird, entscheidet der Projektinhaber."
+  },
+  {
+   "thema": "TH018",
+   "nachweis": "Die Leistungen folgen aus 42 V, dem Quellwiderstand und angenommenen Risswiderständen. 5 Ω an C408 bis C410 ergeben 8,3 A und 340 W. 100 Ω in C242 ergeben über R225 (10 Ω) 14,6 W, 366 Ω dauernd 4,6 W. An C22 und C27 begrenzt die eFuse auf 18/R, an den 5 V der Wandler erst bei gemessen 127,5 % Nennstrom. Die Firmware sperrt oberhalb von 50 A nur die Antriebe. Murata fordert für diese Kondensatoren eine Sicherung oder eine ähnliche Absicherung.",
+   "massnahme_kurz": "C408 bis C410 und übrige 42-V- und 5-V-Keramik mit weicher Anschlussmetallisierung bestücken; R225 = 15 kΩ mit Firmwarefaktor 1,015.",
+   "wege": [
+    "bestueckung",
+    "firmware",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Murata, GCM21BR72A104KA37 Reference Sheet, 10.04.2026, S. 21 und 24",
+    "Texas Instruments, TPS2663, SLVSE94G, S. 7",
+    "Mean Well, Test Report DDR-30L-5, S. 4",
+    "Texas Instruments, INA228, SLYS021A, S. 5",
+    "HomeMy_PMU_RevA.kicad_pcb, Anschlussbahnen der Kondensatoren"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP5_keramik_kurz.txt",
+    "rechnungen/B03cX_mlcc_lage.txt",
+    "rechnungen/F06_5v_teilschluss.txt"
+   ],
+   "klaerung": "Der Widerstand eines gerissenen Kondensators ist angenommen, die Leistungen sind deshalb Beispiele. Sicher ist nur, dass nichts abschaltet. Lieferbarkeit der Typen vor der Bestellung abfragen [TH234]."
+  },
+  {
+   "thema": "TH024",
+   "nachweis": "Nach der Murata-Kennlinie verlieren die 100-nF-Kondensatoren bei 42 V 32,9 %, es bleiben 67 nF. TI verlangt an VS von U1 und an den eFuses mindestens 0,1 µF. Für C2 verlangt TI das Zehnfache der Eingangskapazität: 10 × 6 × 24,0 nF = 1,44 µF, mit dem Höchstwert der MOSFETs 2,02 µF. C2 hat bei rund 13 V wirksam 0,8 bis 0,9 µF. Die Leitung von U1.22 zu C1 misst in der Platinendatei 11,3 mm. C8 an U2 ist in Ordnung, dort genügen 22 nF.",
+   "massnahme_kurz": "C2 auf 2,2 µF/25 V (1206), C21 und C26 auf 1 µF ändern; C1 nur mit Reihenwiderstand nach Maßnahmenliste, Paket P1.",
+   "wege": [
+    "bestueckung",
+    "layout",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5, 25 und 33",
+    "Texas Instruments, TPS2663, SLVSE94G, S. 5",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 7",
+    "Nexperia, PSMN1R0-100ASF, 20.10.2025, S. 6",
+    "KEMET, C1206C105K3RACTU, 21.12.2026, S. 2"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B03c_dcbias.txt"
+   ],
+   "empfehlung": "C2 auf 2,2 µF/25 V in 1206 ändern. Dabei prüfen, ob die Fehlermaske aus R262 und C254 die Startverzögerung von dann rund 5,5 ms abdeckt. C21 und C26 nach [TH119] auf 1 µF ändern. C1 nicht ohne Reihenwiderstand vergrößern; beide Werte legt der gemeinsame Bauteilsatz (Maßnahmenliste, Paket P1) fest. C8 und C200 bleiben. Bei einer Layoutänderung C1 direkt an U1.22 und U1.13 setzen."
+  },
+  {
+   "thema": "TH034",
+   "nachweis": "Eine eigene elektrothermische Rechnung benutzt die Kennlinien des PSMN1R0-100ASF und den Gate-Strom von U1 (39/55/75 µA). Bei 42 V erlaubt das Datenblatt 251 A für 100 µs, 20,4 A für 1 ms und 7,5 A für 10 ms. Gleiche MOSFETs erreichen im Kurzschluss bei 25 °C 0,33 bis 0,57 dieser Grenze. Mit 0,25 V Schwellenunterschied sind es 0,71 bis 1,10 bei 25 °C und 1,26 bis 1,95 bei 90 °C. Ein Kondensator von 47 nF an HGATE senkt die Belastung beim Laden von 1,83 auf 0,85, erhöht sie im Kurzschluss aber von 1,33 auf 2,50 (60 °C).",
+   "massnahme_kurz": "Q1 bis Q3 als PSMN1R0-100ASE bestücken; nach jeder Kurzschlussabschaltung erst messen, dann wieder einschalten.",
+   "wege": [
+    "bestueckung",
+    "unterlage",
+    "messung",
+    "entscheidung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 7, 8 und 20",
+    "Nexperia, PSMN1R0-100ASF, 20.10.2025, S. 4 bis 8",
+    "Nexperia, PSMN1R0-100ASE, 20.10.2025, S. 4",
+    "ENTSCHEIDUNGEN.md, E4b",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B04X_start_in_kurzschluss.txt",
+    "rechnungen/ZP10_neustart_q7_kurz.txt",
+    "rechnungen/ZP10_neustart_abhilfe.txt"
+   ],
+   "klaerung": "Lieferbarkeit des PSMN1R0-100ASE klären; die letzte Abfrage ergab keinen Bestand [TH234]. Der Start auf Widerstand und Kondensatorbank am Prototyp zeigt, wie sich der Strom auf Q1 bis Q3 verteilt."
+  },
+  {
+   "thema": "TH035",
+   "nachweis": "Laut Datenblatt darf VS −1 bis 70 V sehen, OUT gegen VS höchstens −65 V, CAP gegen OUT 85 V und CS+ gegen CS− ±0,3 V. Eine Schaltungssimulation mit streuenden Bauteilwerten ergibt an VS beim Abschalten im Median 62 bis 66 V. Der Gate-Strom von U1 ist dabei an zwei TI-Messbildern geeicht. Über 70 V liegen 0 bis 4 % der gerechneten Toleranzfälle mit leitendem und 5 bis 14 % mit gesperrtem Motion-Gate. Zwischen CS+ und CS− ergibt schon die Handrechnung 1,5 nH · 85 A / 0,15 µs = 0,85 V. Mit C4 = 22 nF bleiben höchstens 0,22 V.",
+   "massnahme_kurz": "C4 auf 22 nF C0G (0805) ändern, Akkueingang nach Maßnahmenliste (Paket P1) stützen, J3 bis J6 isoliert abdecken.",
+   "wege": [
+    "bestueckung",
+    "layout",
+    "montage",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5, 24 und 31",
+    "Texas Instruments, LM74930Q1EVM, SLUUCW6 (11/2023), S. 11",
+    "STMicroelectronics, STPS3H100, DS6597 Rev. 3, S. 2",
+    "Bourns, PTVS1-xxxC-H, Rev. 06/25, S. 2",
+    "Texas Instruments, INA228, SLYS021A, S. 3"
+   ],
+   "nachweisdateien": [
+    "rechnungen/W03_sys_streuung_q1.txt",
+    "rechnungen/ZV1_c4.txt",
+    "rechnungen/B04X_kurzschluss_im_betrieb.txt"
+   ],
+   "auswirkung": "Bricht C408 bis C410 oder berühren sich Klemmen, schwingt der Systembus für 0,3 bis 2,2 µs auf −2 bis −11 V, und VS fällt auf −4 bis −14 V. Beim Abschalten steigt VS auf typisch 62 bis 66 V. In 0 bis 14 % der gerechneten Toleranzfälle sind es mehr als die zulässigen 70 V. OUT gegen VS (−68 bis −74 V, Grenze −65 V) und CAP gegen OUT (81 bis 87 V, Grenze 85 V) erreichen oder überschreiten ihre Grenzen schon typisch. Zwischen CS+ und CS− entstehen schon bei einer Überstromabschaltung mehr als ±0,3 V. Versagt U1 dabei, trennt nur die 60-A-Sicherung.",
+   "empfehlung": "(1) Den Akkueingang gedämpft stützen; das senkt auch die obere Spitze. Umfang und Werte legt der gemeinsame Bauteilsatz (Maßnahmenliste, Paket P1) fest. (2) C4 auf 22 nF C0G in 0805 ändern. (3) Bei einer Layoutänderung D404 durch eine deutlich kräftigere Klemmdiode ersetzen und am C-Pin (U1.24) einen Serienwiderstand bis 22 Ω mit Klemme prüfen. (4) C1 und C408 bis C410 mit weicher Anschlussmetallisierung bestücken und J3 bis J6 vor dem Einschalten mit Isolierkappen abdecken. (5) Nach einem solchen Fehler die Platine nicht wieder anschließen und U1 bis U4 und U11 als beschädigt behandeln. (6) Am Prototyp VS, CS− und SYS_BUS_P direkt am Baustein messen, zuerst mit kleiner Energie.",
+   "klaerung": "Bei TI erfragen, ob die Grenze ±0,3 V zwischen CS+ und CS− auch für Impulse unter 1 µs gilt. Die Spitze an VS am Prototyp messen."
+  },
+  {
+   "thema": "TH036",
+   "nachweis": "Eine eigene Schaltungssimulation ergibt für den Einbruch von VS 1,0/1,8/2,9 µs, eine zweite 1,1/1,8/3,5 µs. C1 liefert bei 42 V nur 67 nF und sitzt 11,3 mm vom Pin entfernt. Im Simulationsmodell von TI führt VS unter 2,1 V aus jedem Zustand zum Rücksetzen, und die Fehlermeldung FLT wird frei; das ist keine Zusicherung. Ohne Diode läge OUT nach einem Motorkurzschluss 13 bis 27 V über VS, mit PMEG10020ELR 1,6 bis 3,4 V. Mit 10 kΩ in der VS-Leitung und 665 bis 780 µA Eigenverbrauch gingen 6,7 bis 7,8 V verloren.",
+   "massnahme_kurz": "VS von U1 über 100 Ω und mindestens 1 µF wirksam versorgen, dazu Diode PMEG10020ELR von MAIN_COMMON nach VS.",
+   "wege": [
+    "layout",
+    "bestueckung",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5, 6, 24 und 31",
+    "Texas Instruments, LM74930Q1EVM, SLUUCW6 (11/2023), S. 11",
+    "Texas Instruments, LM74930-Q1 PSpice-Modell, SNOM787",
+    "Nexperia, PMEG10020ELR, 01.01.2023, S. 5",
+    "requirements.yaml, MAIN-001"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT8_vs_diode.txt",
+    "rechnungen/ZP1_vs_abhilfe.txt",
+    "rechnungen/B04X_kurzschluss_im_betrieb.txt"
+   ],
+   "empfehlung": "(1) VS über 100 Ω (höchstens 220 Ω) und mindestens 1 µF wirksame Kapazität versorgen. Die Werte mit dem gemeinsamen Bauteilsatz (Maßnahmenliste, Paket P1) abgleichen. (2) Immer mit einer Schottkydiode 100 V/2 A (PMEG10020ELR) von MAIN_COMMON nach VS, sonst liegt OUT nach einem Motorkurzschluss weit mehr als 16,5 V über VS; eine Kleinsignaldiode reicht nicht. (3) C2 bleibt unmittelbar zwischen CAP und VS. (4) Keine 10 kΩ wie im Beispiel von TI: Die Gate-Spannung sänke von rund 11 auf 4,5 V, und U1 liefe womöglich nicht an. (5) Das RC-Glied ersetzt die Stützung des Akkueingangs nicht [TH216]. (6) Vor der Bestellung an der Prüfplatine nachweisen: Anlauf bei 28 bis 42 V und Verhalten bei 1 bis 5 µs Einbruch.",
+   "klaerung": "Bei TI erfragen oder messen, wie U1 auf 1 bis 3 µs unter 2,1 V an VS reagiert. Startet U1 danach ohne Fehlermeldung neu, wiegt der Befund schwerer (Schwere H)."
+  },
+  {
+   "thema": "TH037",
+   "nachweis": "Eine Schaltungssimulation mit 0,6 bis 4 µH und 60 bis 150 mΩ ergibt ohne D1 108,4 bis 112,7 V, davon 0,4 bis 1,0 µs über 70 V. Mit D1 bleiben 52,9 bis 56,9 V. Eine Ladungsbilanz ohne Verluste bestätigt das mit 114 V bei 42 V und 74 V bei 30 V Akkuspannung. Die Kabelwerte sind Annahmen, beeinflussen das Ergebnis aber kaum. Nach der Netzliste liegt am Akkueingang außer D1 und C1 keine weitere Klemmung.",
+   "massnahme_kurz": "D1 vor dem ersten Akkuanschluss und bei jeder Wartung mit 55 V/10 mA an J1/J2 prüfen; Spannung muss bei 48 bis 53 V stehen.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Bourns, PTVS1-xxxC-H, Rev. 06/25, S. 2 und 4",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5",
+    "Texas Instruments, INA228, SLYS021A, S. 3",
+    "Murata, GCM21BR72A104KA37, Kennlinie DC-Bias"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP1_anstecken.txt"
+   ],
+   "empfehlung": "Vor dem ersten Akkuanschluss, nach jedem Kurzschluss und bei der Wartung prüfen: Hauptschalter aus, Netzteil mit 10 mA Begrenzung an J1/J2 bis 55 V hochdrehen; die Spannung muss bei 48 bis 53 V stehen bleiben. Ebenso D2 an TP6 gegen TP15 prüfen. Den Schritt in die Liste wiederkehrender Prüfungen aufnehmen [TH271]. Rev B: RC-Glied aus 2,2 µF Folie und 2,2 Ω am Akkueingang, abgestimmt auf den gemeinsamen Bauteilsatz (Maßnahmenliste, Paket P1)."
+  },
+  {
+   "thema": "TH038",
+   "nachweis": "Die Überstromschwelle von U1 folgt aus R21, R22, R64 und RSH1: typisch rund 80 A, mit Toleranzen und Zuschlägen 59 bis 105 A. Eine 60-A-Sicherung BF1 58 V hält 66 A mindestens 14 400 s und 80 A mindestens 618 s. Der unveränderte Firmwarekern lief mit simulierten Fehlerströmen: 15 und 25 A neben 12 A Motion-Strom ergaben 10 min lang kein Ereignis. Bei 40, 55 und 75 A sperrte er nach 2 s die Antriebe, danach flossen 42 bis 78 A weiter. In lifecycle.c gibt es keinen Auslöser für Überstrom.",
+   "massnahme_kurz": "Firmware: Akku- minus Motion-Strom über 13 A für 1 s stoppt geplant; über 8 A bei gesperrten Antrieben Hauptschalter öffnen.",
+   "wege": [
+    "firmware",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 7 und 17",
+    "Littelfuse, BF1 58 V, r4, S. 3",
+    "lifecycle.c, Zeilen 53 bis 73",
+    "monitor.c, Zeilen 62 bis 69 und 109 bis 112",
+    "motion.c, Zeilen 155 bis 163"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP10_firmware.txt",
+    "rechnungen/ZP10_teilkurzschluss.txt",
+    "rechnungen/ZP10_abhilfe.txt"
+   ],
+   "klaerung": "Die Grenzen 13 A und 8 A am Prototyp gegen den Strom im fehlerfreien Betrieb prüfen."
+  },
+  {
+   "thema": "TH039",
+   "nachweis": "monitor.c prüft den Akkustrom nur auf „größer als“, und der Ereigniskatalog kennt keine Meldung für Rückstrom. Der unveränderte Firmwarekern meldete bei −8,6 A für 5 s nichts. TI nennt „DGATE bleibt eingeschaltet“ mit 11 % der Chipausfälle von U1. Bei leitender Sperre steigt der Bus mit 8,6 A nur auf 42,5 bis 42,9 V, der Chopper schaltet erst bei 42,7 bis 43,3 V ein. Eine gesunde Sperre leitet 14 bis 186 ms nach, deshalb sind 0,3 s Wartezeit nötig.",
+   "massnahme_kurz": "Firmware: Akkustrom unter −0,5 A für 0,3 s als Rückstrom melden und bei Wiederholung geplant stoppen.",
+   "wege": [
+    "firmware",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1 FIT/FMD/Pin-FMA, SFFS950 (10/2024), S. 4",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 4, 8 und 17",
+    "requirements.yaml, BAT-003",
+    "monitor.c, Zeilen 62 bis 69",
+    "contracts/hardware/pmu-events.yaml, Gruppe 0x02"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP10_firmware.txt",
+    "rechnungen/ZP10_rueckstrom.txt",
+    "rechnungen/ZP10_abhilfe.txt"
+   ],
+   "beschreibung": "Allein Q4 bis Q6 verhindern die Rückspeisung in den Akku. Legiert einer durch oder bleibt DGATE eingeschaltet, fällt das im Fahrbetrieb nicht auf. Eine weitere mögliche Ursache sind zwei einzelne Durchkontaktierungen der Gate-Leitung MAIN_DGATE bei (67,93 | 100,86) und (83,79 | 101,50): Reißt eine, schaltet U1 die Rückstromsperre nicht mehr sicher ab. Der INA228 misst den negativen Strom, die Firmware prüft nur obere Grenzen.",
+   "empfehlung": "Firmware: Akkustrom unter −0,5 A länger als 0,3 s als „Rückstrom in den Akku“ melden, Rückladung je Bremsvorgang protokollieren, bei Wiederholung geplant stoppen. Kürzere Zeiten lösen auch bei gesunder Sperre aus, weil sie bis 186 ms nachleitet. Einspeisetest nach [TH272] vor dem ersten Versuch mit Akku und Antrieben und nach jeder Überstrom- oder Kurzschlussabschaltung. Wird das Layout geöffnet, an beiden Stellen von MAIN_DGATE eine zweite Durchkontaktierung setzen."
+  },
+  {
+   "thema": "TH040",
+   "nachweis": "U1 meldet über FLT nur Unterspannung, Überspannung, Überstrom und Kurzschluss, nicht aber eine fehlende Gate-Spannung. Die Körperdiode hat 0,72 V bei 25 °C und 0,47 V bei 175 °C; 50 A ergeben 36 bis 24 W in einem MOSFET. Ein Wärmemodell mit 1-mm-Zellen aus der Platinendatei ergibt daraus 175 °C nach 11 bis 16 s, bei 35 A nach 30 bis 74 s. Der unveränderte Firmwarekern meldete bei 0,65 V Abfall und 40 A bis zur Temperaturwarnung nichts. Die Grenze von 0,45 V setzt eine Messung auf ±0,2 V voraus, heute sind es ±0,4 bis ±0,5 V.",
+   "massnahme_kurz": "Bei 10 A prüfen: TP5–TP6 unter 20 mV, HGATE 10 bis 14,5 V; Firmware: TH20 mehr als 8 K über TH21 als Fehler melden.",
+   "wege": [
+    "messung",
+    "firmware",
+    "fertigungsangaben",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 4 und 8",
+    "Texas Instruments, LM74930-Q1 FIT/FMD/Pin-FMA, SFFS950 (10/2024), S. 4 und 7",
+    "Nexperia, PSMN1R0-100ASF, 20.10.2025, S. 4, 6 und 9",
+    "motion.c, Zeilen 67 bis 71 und 124 bis 131"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP1_f0101_waerme.txt",
+    "rechnungen/F01_defektfet.txt",
+    "rechnungen/F01_firmware.txt"
+   ]
+  },
+  {
+   "thema": "TH041",
+   "nachweis": "TI beschreibt die Wirkung offener und verbundener Pins von U1 in der Ausfallanalyse; offene Pins 5, 12, 18 und 20 lösen nichts aus. Die gemeinsame Messleitung besteht nach der Platinendatei aus sechs Bahnstücken auf In2 mit zusammen 85,8 mm und zwei Durchkontaktierungen. Falsche Werte wirken ebenso: R23 = 10 kΩ hebt die Kurzschlussschwelle auf 223 bis 287 A. Der Kurzschlussstrom folgt aus 42 V und 24, 41 oder 148 mΩ Quellwiderstand samt Restkreis: 1556, 955 oder 278 A. Bei typisch 955 A schmilzt die Sicherung mit 6800 bis 16 200 A²s nach 7 bis 18 ms.",
+   "massnahme_kurz": "Vor dem ersten Akkubetrieb jede Schutzstufe von U1 bei 36 V/2 A mit 1,5-V-Zelle an C4 und C5 auslösen; Leitungen vorher messen.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1 FIT/FMD/Pin-FMA, SFFS950 (10/2024), S. 4 und 6 bis 8",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 7 und 17 bis 20",
+    "Littelfuse, MIDI 70 V, r4, S. 2 und 3",
+    "HomeMy_PMU_RevA.kicad_pcb, Netz MAIN_KELVIN_P"
+   ],
+   "nachweisdateien": [
+    "rechnungen/F01_fmea.csv",
+    "rechnungen/F01_rechnung.txt",
+    "rechnungen/F01_spice.txt"
+   ]
+  },
+  {
+   "thema": "TH042",
+   "nachweis": "Nach dem Lösen der Selbsthaltung kehrt lifecycle.c in Zeile 33 sofort zurück und prüft nichts mehr. Der unveränderte Firmwarekern zeigte 120 s nach dem Lösen weiter 37,84 V am Systembus und kein Ereignis nach POWER_OFF. Mit zusätzlich leitendem Motion-Schalter lagen die Antriebe 120 s später noch an 37,4 V. Der INA228 sitzt vor dem Hauptschalter: Sein Nullpunktfehler beträgt höchstens rund 4 mA, die ausgeschaltete Platine zieht höchstens 3,8 mA. Eine Grenze von 20 mA ist deshalb eindeutig. Die Wartezeit von 6,1 s deckt den ungünstigsten gerechneten Start von 5,61 s ab.",
+   "massnahme_kurz": "Firmware: 100 ms und 2 s nach Lösen von ESP_MAIN_HOLD Akkustrom (20 mA) und Systembus (15 V) prüfen, melden, Antriebe sperren.",
+   "wege": [
+    "firmware",
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "lifecycle.c, Zeilen 13, 33 und 83 bis 88",
+    "led.c, Zeile 61",
+    "Texas Instruments, LM74930-Q1 FIT/FMD/Pin-FMA, SFFS950 (10/2024), S. 4 und 7",
+    "Analog Devices, LTC2954, 2954fb, S. 6 und 9 bis 11",
+    "ENTSCHEIDUNGEN.md, E4b und E4c"
+   ],
+   "nachweisdateien": [
+    "rechnungen/F01_firmware.txt",
+    "rechnungen/ZP4_fw.txt",
+    "rechnungen/F05_fw_abschalten.txt"
+   ],
+   "klaerung": "Reststrom des Akkus kurz nach dem Lösen am Prototyp messen; davon hängt die Grenze von 20 mA ab."
+  },
+  {
+   "thema": "TH043",
+   "nachweis": "Nach Netzliste und Platinendatei hängen an MAIN_HGATE nur U1.14, R1.1, R2.1 und R3.1. Unbestückte Plätze gibt es auf der ganzen Platine nur für C244, J13, R243, R244 und R415. Zeile 158 der Übergabe verlangt die Umbaupunkte, Zeile 22 der Anforderungsmatrix behauptet die Einstellbarkeit. Als Anhalt: 10 nF am Gate ergeben 5,3 V/ms und nur 0,08 A Ladestrom in 14,3 µF.",
+   "massnahme_kurz": "Matrixzeile 22 (TOP-004) berichtigen; bei Layoutänderung zwei leere 0805-Plätze in Reihe von MAIN_HGATE nach BATT_N vorsehen.",
+   "wege": [
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "ASTRA_PCB_HANDOFF.md, Zeile 158",
+    "REQUIREMENTS_TRACEABILITY.md, Zeile 22",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 16, Bild 7-2 und Gl. 2"
+   ],
+   "nachweisdateien": [
+    "rechnungen/W14_vorladung_stellen.txt",
+    "rechnungen/ZU7_umbaupunkte.py"
+   ]
+  },
+  {
+   "thema": "TH044",
+   "nachweis": "U1 sperrt schnell erst bei −5, −10,5 oder −16 mV zwischen A und C. Eine Feldrechnung aus der Platinendatei ergibt zwischen den Messpunkten 0,39 mΩ bei langsamen und 0,66 mΩ bei schnellen Änderungen (70 kHz), dazu 0,63 bis 0,77 nH. Damit spricht die schnelle Sperre bei −10,5 mV langsam erst bei rund 27 A an; 8,6 A reichen nicht. Dann entlädt nur der kleine Regelstrom von typisch 13,5 µA die Gates, was 44 bis 186 ms dauert. Aus 8,6 A und 186 ms folgen rund 1,6 As.",
+   "massnahme_kurz": "BAT-003 um eine zulässige kurze Rückladung ergänzen (Vorschlag 3 As je Vorgang) und am Prototyp mit dem INA228 messen.",
+   "wege": [
+    "entscheidung",
+    "unterlage",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 8, 17 und 28",
+    "requirements.yaml, BAT-003 und CHOP-002",
+    "HomeMy_PMU_RevA.kicad_pcb, Netze MAIN_COMMON und SYS_BUS_P"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B04X_rueckstrom_teilkurzschluss.txt",
+    "rechnungen/B04_schwellen.txt",
+    "rechnungen/ZT1s/feld_konv.txt"
+   ],
+   "empfehlung": "Der Projektinhaber ergänzt BAT-003 um eine zulässige kurze Rückladung, Vorschlag 3 As je Vorgang. Die Rückladung am Prototyp mit dem INA228 messen. Rev B: A und C dicht an Source und Drain von Q4 bis Q6 anschließen, A und OUT getrennt führen. Das ersetzt die Abhilfe zu [TH216] nicht."
+  },
+  {
+   "thema": "TH065",
+   "nachweis": "Der Überstrom des Hauptschalters folgt aus 1,22 V Vergleicherschwelle, R22, R64 und RSH1: typisch 81,2 A, mit Toleranzen und Zuschlägen 59,4 bis 104,7 A. Aus dem Datenblatt belegt sind nur 70,6 bis 89,4 A. Die Rückfallschwelle liegt laut Datenblatt bei 1,15 V, also 5,7 % tiefer. Beim Kurzschluss am Armkabelende fließen aus dem Akku 48/67/98 A (5/50/95 % der Toleranzfälle) gegen 102 bis 134 A Schwelle. Direkt an J3 oder J4 löst U1 in 2 % der gerechneten Toleranzfälle mit aus, wenn seine 3,5 µs eine Entprellung sind, und in 31 %, wenn sie eine Laufzeit sind.",
+   "massnahme_kurz": "Ansprech- und Rückfallschwellen von U1 und U2 je Platine messen; Unterlagen auf „59 bis 105 A, nicht zugesichert“ berichtigen.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "entscheidung",
+    "bestueckung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 7 und 17 bis 21",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (04/2026), S. 8 bis 10 und 22 bis 26",
+    "Bourns, CSS4J-4026, Rev. 01/26, S. 1",
+    "AENDERUNGSLISTE_A3.md, Abschnitt 4.1",
+    "GESAMTUEBERSICHT.md, Abschnitt 4.2"
+   ],
+   "nachweisdateien": [
+    "rechnungen/U07_rueckfall.txt",
+    "rechnungen/B06X_kurzschluss.txt",
+    "rechnungen/B04X_schwellen.txt"
+   ],
+   "eintritt": "normalbetrieb",
+   "auswirkung": "Bei plötzlicher Überlast trennt das Motion-Gate zuerst. Bei langsam steigender Überlast kann der Hauptschalter schneller sein. Nach einer kurzen Spitze kann er in höchstens rund 6 % der gerechneten Toleranzfälle schon mit 58 bis 69 A abschalten. Beim Kurzschluss direkt an J3 oder J4 schaltet er in 2 oder 31 % der gerechneten Toleranzfälle mit ab, je nach Lesart des Datenblatts, am Armkabelende in unter 0,5 %. Dann gehen Rechner und Logik hart aus. Ein Kurzschluss hinter dem Hauptschalter treibt 176 bis 916 A, typisch 416 A; das Einschalten des Motion-Gates ohne Rampe 86 bis 357 A. Der Fehlerstrom selbst wird jeweils unterbrochen.",
+   "klaerung": "Bei TI erfragen oder messen, ob die 3,5 µs an U1 Laufzeit oder Entprellung sind und ob das Zeitglied bis zur Rückfallschwelle weiterläuft. Bis dahin ist der Kurzschlussteil nur wahrscheinlich."
+  },
+  {
+   "thema": "TH066",
+   "nachweis": "BAT-004 verlangt Typ und Kennlinie, die Stückliste führt EXT_FUSE als „nicht ausgewählt“. Die BF1 58 V mit 60 A trägt laut Datenblatt bei 65 °C 55 A und schmilzt bei 134 A frühestens nach 1,6 s; bei 90 A braucht sie 90 s bis 1 h. Die MIDI 70 V trägt bei 65 °C 46 A und schmilzt bei 136 A schon ab 0,69 s, der Hauptschalter braucht bis 0,82 s. Der Kurzschlussstrom beträgt typisch 1161 A, mit angenommenen Kleinstwerten des Akkus 1758 A an J1 und 2060 A direkt hinter der Sicherung. Die BF1 58 V schaltet höchstens 2000 A, die MIDI 70 V 2500 A.",
+   "massnahme_kurz": "Eine Akkusicherung festlegen, bevorzugt Littelfuse BF1 58 V/60 A direkt am Akku; BMS-Daten beim Lieferanten erfragen.",
+   "wege": [
+    "kabel_extern",
+    "unterlage",
+    "entscheidung",
+    "messung"
+   ],
+   "quellen": [
+    "Littelfuse, BF1 58 V, r4, S. 2 bis 4",
+    "Littelfuse, MIDI 70 V, r4, S. 2 und 3",
+    "Littelfuse, MIDI 498 (32 V), 13.09.2023, S. 1 bis 4",
+    "requirements.yaml, BAT-004",
+    "Beschluss 2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 36 und 69"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B06X_einzelpruefungen.txt",
+    "rechnungen/B06_koordination.txt",
+    "rechnungen/X07_urteile.py"
+   ],
+   "beschreibung": "BAT-004 verlangt vor der Bestromung Typ und Kennlinie der Akkusicherung; beides fehlt. Vom BMS ist nur 150 A für 1 bis 3 s bekannt. Welche Sicherung im mitgelieferten Akkukabel steckt, ist offen. Die Unterlagen widersprechen sich außerdem: Der Beschluss setzt das mitgelieferte Akkukabel mit 60-A-Sicherung voraus, die Stückliste ein eigenes Kabel mit eigener, nicht ausgewählter Sicherung. Folgt der Aufbau beiden, liegen zwei Sicherungen in Reihe.",
+   "empfehlung": "Eine Ausführung von Kabel und Sicherung festlegen und die andere streichen. Verlangt sind mindestens 58 V DC, Einbau direkt am Akku und ein benannter Akkustecker. Bevorzugt ist die Littelfuse BF1 58 V, 60 A: Sie trägt bei 65 °C 55 A und schmilzt mindestens 0,67 s nach dem Hauptschalter. Ihr Schaltvermögen von 2000 A deckt den typischen Kurzschlussstrom von 1161 A. Nur im ungünstigsten Rechenfall direkt hinter der Sicherung fehlen 3 %. Ein gleichwertiger Typ mit mindestens 2500 A schließt auch diesen Grenzfall; sonst den Grenzfall ausdrücklich annehmen. Die MIDI 70 V erfüllt zwar 2500 A, trägt bei 65 °C aber nur 46 A und kann ab 128 A vor dem Hauptschalter auslösen. Typ der mitgelieferten Sicherung ablesen und sie ersetzen, wenn sie unbekannt oder nur bis 32 V zugelassen ist. BMS-Verhalten samt Rücksetzen beim Lieferanten erfragen und gestuft messen. Bis dahin nur am strombegrenzten Netzteil arbeiten.",
+   "klaerung": "Beim Lieferanten erfragen: Typ der mitgelieferten Sicherung, Innenwiderstand des Akkus, Abschaltstrom, Abschaltzeit und Rücksetzen des BMS. Der Innenwiderstand entscheidet, ob 2000 A Schaltvermögen reichen."
+  },
+  {
+   "thema": "TH086",
+   "nachweis": "EN des LTC2954-1 ist laut Datenblatt ein Open-Drain-Ausgang, „high“ bedeutet „ein“. Bei offenem EN liegen 3,19 V an der Freigabe, der folgende Baustein erkennt schon ab höchstens 2,11 V „ein“. In einer Nachbildung der Wecklogik aus der Netzliste blieben das Lösen der Selbsthaltung und der lange Tastendruck danach ohne Wirkung. Hauptfehler und Ausfall der 3,3 V schalteten weiterhin ab. Besteht der Fehler schon beim Anstecken, verhindert der Fehlerspeicher U23 das Einschalten.",
+   "massnahme_kurz": "Anleitung ergänzen: Geht der Roboter 10 s nach Beginn eines langen Drucks nicht aus, Akku trennen; bei jeder Wartung prüfen.",
+   "wege": [
+    "unterlage",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Analog Devices, LTC2954, 2954fb, S. 6",
+    "Texas Instruments, SN74LVC1G17, SCES351Y, Abschnitt 5.5",
+    "Texas Instruments, TPS3839, SBVS193D, S. 8"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU2_wecklogik.txt",
+    "rechnungen/B07X_einzelfehler_betrieb.py"
+   ]
+  },
+  {
+   "thema": "TH206",
+   "nachweis": "E6 begründet den Verzicht mit einmaliger Montage; die Prüfstandanleitung und der Prüfplan verlangen mehrfaches Lösen. Laut Datenblatt vertragen VS, CS+, CS− und ISCP von U1 −1 V, die Eingänge von U11 −0,3 V und 5 mA. D1 sperrt in beide Richtungen bis über 42 V und schützt deshalb nicht. An R223 bis R225 (je 10 Ω) fließen bei Verpolung je 3,9 bis 4,1 A, sobald U1 durchgebrannt ist. Das sind je nach angenommener Eingangsstruktur von U11 154 bis 170 W je Widerstand; zusammen bleiben knapp 12 A, bei denen die Sicherung nicht auslöst. Ausgeschaltet nimmt die Platine höchstens 3,8 mA auf, deshalb genügen 20 mA Begrenzung am Netzteil.",
+   "massnahme_kurz": "E6 neu entscheiden: verpolsicherer Stecker (mindestens 60 V, 60 A) im Akkukabel; bis dahin Polarität messen, Sicherung zuletzt.",
+   "wege": [
+    "entscheidung",
+    "kabel_extern",
+    "unterlage",
+    "montage"
+   ],
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E6",
+    "PRUEFSTAND_ANLEITUNG.md, Zeile 97",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5",
+    "Texas Instruments, INA228, SLYS021A, S. 3"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP6_verpolung.txt",
+    "rechnungen/ZP6_ohmmessung.txt",
+    "rechnungen/S02_lebenslauf.csv"
+   ],
+   "auswirkung": "Eine einzige Vertauschung zerstört U1 und U11. An R223 bis R225 entstehen je rund 150 bis 170 W, während die 60-A-Sicherung bei rund 100 A bis zu Minuten hält. Das ist eine Brandgefahr.",
+   "klaerung": "Am mitgelieferten Akkukabel nachsehen, ob es schon einen verpolsicheren Stecker hat. Dann entfällt der zusätzliche Stecker."
+  },
+  {
+   "thema": "TH216",
+   "nachweis": "Nach der Netzliste liegt an MAIN_COMMON kein Kondensator; TI zeichnet dort 1 µF (Bild 8-1). Eine Handrechnung mit 38 V, 0,975 µH und 23 A Abrissstrom ergibt am Eingang −32 V mit den heutigen 91 nF, +9 V mit zusätzlich 1 µF und +24 V mit 4,7 µF. Heute genügen rechnerisch schon 12,8 A Abrissstrom für −1 V. Streuungsrechnungen mit verschiedenen Annahmen zum Verzug von U1 ergeben zwischen 45 und 80 A Anteile von rund 6 bis 40 % der gerechneten Toleranzfälle. In den schädlichen Fällen dauert die Unterschreitung im Median 0,4 bis 0,5 µs.",
+   "massnahme_kurz": "Akkueingang vor der Bestellung stützen: Kondensatoren an SYS_BUS_P, MAIN_COMMON und C1 nach Maßnahmenliste, Paket P1.",
+   "wege": [
+    "layout",
+    "bestueckung",
+    "messung",
+    "unterlage"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5, 8, 17, 24 und 32",
+    "Texas Instruments, LM74930Q1EVM, SLUUCW6 (11/2023), S. 11",
+    "Texas Instruments, INA228, SLYS021A, S. 3",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 7",
+    "DESIGN_REVIEW_AND_BRINGUP.md, Zeile 40"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV1_ccs.txt",
+    "rechnungen/U01_haeufigkeit.txt",
+    "rechnungen/ZT1s/feld_konv.txt"
+   ],
+   "auswirkung": "Der Akkueingang schwingt für rund 0,5 µs auf typisch −7 bis −18 V, im Einzelfall bis rund −50 V. U1 verträgt −1 V, U11 −0,3 V. Der Fall beginnt bei Stopps aus rund 25 bis 30 A. Zwischen 45 und 80 A tritt er je nach Rechenmodell in rund 6 bis 40 % der gerechneten Toleranzfälle auf. Im ruhigen Betrieb mit 4 bis 5 A kommt er nicht vor, wohl aber beim Überstrom des Motion-Gates, beim Einbruch-Stopp mit schwachem Akku und beim Not-Halt gegen einen blockierten Arm. Auch ein Kurzschluss an der Motion-Klemme (18 % der Toleranzfälle), am Armkabel (2 %) oder ein Wackelkontakt am Akku (2 %) löst ihn aus. Ein beschädigter U1 fällt nicht sofort auf; er trägt aber Überstrom-, Kurzschluss- und Unterspannungsschutz des ganzen Roboters.",
+   "empfehlung": "Vor der Bestellung den Eingang gegen den Abriss stützen. In Frage kommen ein gedämpfter Kondensator am Systembus, ein Kondensator an MAIN_COMMON und ein größerer C1 mit Reihenwiderstand. Umfang und Werte legt der gemeinsame Bauteilsatz (Maßnahmenliste, Paket P1) fest. Fest stehen die Bedingungen: C1 nie ohne Reihenwiderstand vergrößern, sonst steigt VS beim Abschalten eines Kurzschlusses um rund 17 V. Den Kondensator am Systembus nie ohne größere R7 bis R10 und nie unter rund 0,1 Ω Reihenwiderstand einsetzen, sonst trennt U2 bis doppelt so viel Strom. Die Inbetriebnahmestufe T2 (Netzteil 1 A, 100 µF) daran anpassen. Eine Diode am Eingang, kleinere R4 bis R6 oder ein RC-Glied nur an VS genügen allein nicht. Nachweis ohne Antriebe mit Lastwiderständen an J3 oder J5: Strom in 5-A-Stufen erhöhen, auch ohne Wandler und bei 34 bis 36 V, dabei VS und SYS_BUS_P messen.",
+   "klaerung": "Den Verzug der Rückstromsperre von U1 am Prototyp messen; er ist nicht zugesichert und bestimmt die Häufigkeit. Genügt eine reine Bestückungsänderung ohne neues Kupfer, wäre Schwere M angemessen."
+  }
+ ]
+}

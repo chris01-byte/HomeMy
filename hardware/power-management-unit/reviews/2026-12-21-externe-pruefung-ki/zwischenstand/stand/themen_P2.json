@@ -1,0 +1,801 @@
+{
+ "feld": "P2",
+ "themen": [
+  {
+   "id": "P2-01",
+   "titel": "A3-Bestellpaket ist unvollständiger als das der Fassung A: gemeinsame Ursache für zwölf Lücken in den Bestellunterlagen",
+   "bereich": "B01",
+   "mitglieder": [
+    "W15-01"
+   ],
+   "leit": "W15-01",
+   "kern": "Ursache: Der Paketgenerator der Fassung A schrieb Dickenbereich mit Bezugsfläche, Einpressmuster, elektrische Prüfung und Sauberkeitsprüfung, Reinigung vor dem Einpressen, Schraubseiten der Klemmen, Bestückungs- und Polaritätszeichnung, Hersteller und Nulllage der Drehung in die Bestellunterlagen. Beim Übergang auf A3 wurden diese Angaben nicht übernommen; erhalten sind Lochmaß, Rohbohrung und Hülsendicke. Wirkung: Keine eigene Gefahr, jede Lücke ist mit eigener Schwere geführt: [P2-09], [P2-11], [P2-13], [P2-17], [P2-19], [P2-21], [P2-24], im Feld P3 B03B-01, B15-03, B17-07, B18-03 und B17-08. Ohne diesen Hinweis entstehen die Texte neu und können wieder unvollständig werden. Abhilfe: Textbausteine und Zeichnungsfunktionen der Fassung A als Vorlage nehmen, aber berichtigt: Dicke 1,60 bis 1,86 statt 1,60 bis 1,70 mm, Hülsenkupfer der Einpresslöcher 38 bis 50 µm statt mindestens 25 µm, Oberfläche nach der Entscheidung zu [P2-12], D1 und D2 nicht als „no K/A polarity“ beschriften [P2-21]. Die Zeichenfunktion für die Schraubseiten bricht an gedrehten Klemmen ab (J2, J4, J6) und ist zu erweitern. Nicht übernehmen: Kupferschienen, Klemmlöcher, 360 × 300 mm und vier statt fünf leere Plätze. Eintritt: beim Ausarbeiten der Abhilfen (Dokument). Schwere I, sicher, neu.",
+   "verwandt": [
+    "P2-09",
+    "P2-11",
+    "P2-12",
+    "P2-13",
+    "P2-17",
+    "P2-19",
+    "P2-21",
+    "P2-24",
+    "P2-29"
+   ],
+   "offen": "Die umgerechneten Schraubseiten (J1, J3, J5 zum oberen Rand, J2 zum unteren, J4 und J6 zum rechten) stimmen mit dem Feld P3 (B03B-01) überein; der Projektinhaber muss sie noch bestätigen."
+  },
+  {
+   "id": "P2-02",
+   "titel": "C3 sowie C312 und C313: am Lager kein gleichwertiger Ersatz, obwohl die Abschaltzeit des Hauptschalters und der Bremschopper daran hängen",
+   "bereich": "B03",
+   "mitglieder": [
+    "S03-02"
+   ],
+   "leit": "S03-02",
+   "kern": "Ursache: C3 (33 µF, Verzögerung des Hauptschalters) steht bei den abfragbaren Händlern mit 0 Stück, 24 Wochen Lieferzeit und 1120 Stück Mindestmenge; die 100-V-Ausführung ist 18 mm breit und passt nicht auf den Platz. Für C312 und C313 (470 µF/100 V am Bremschopper) ist kein gleichwertiger Typ lagernd. Der lagernde 390-µF-Typ senkt die kleinste Buskapazität von 752 auf 624 µF, unter die eigene Vorgabe, und ist bei den 6 bis 7 kHz des Choppers voll ausgelastet (gerechnet bis 2,67 A, zulässig 2,63 A); der Typ von AISHI ist mit 1,45 A ungeeignet. Wirkung: Ohne C3 lässt sich der Hauptschalter nicht wie ausgelegt in Betrieb nehmen. Wird stillschweigend ersetzt, stimmen Abschaltzeiten oder Chopperauslegung nicht mehr. Für C10 genügt dagegen die lagernde 15-mm-Ausführung B32522C0106K000 mit ±10 %: Die Überstrommeldung des Motion-Gates, die dessen Freigabe löscht, kommt dann nach 106 bis 202 statt 112 bis 193 ms; der Abstand zur Meldung des Hauptschalters sinkt von 139 auf 130 ms. Der als Zweitquelle genannte Typ B32524Q1106K000 hat dasselbe Raster (27,5 mm) wie C3 und wäre beim Handlöten mit ihm vertauschbar: Dann käme diese Meldung am Motion-Gate erst nach 0,36 bis 0,65 s, am Hauptschalter aber schon nach 0,10 bis 0,22 statt 0,33 bis 0,76 s; eine Überlast der Antriebe schaltet dann den ganzen Roboter ab. Abhilfe: C3 (B32524R0336K000) zuerst beschaffen, bei element14, DigiKey und Mouser von Hand abfragen; keinen kleineren Wert als 33 µF ohne neue Zeitrechnung. Für C10 den 15-mm-Typ freigeben, den 27,5-mm-Typ nicht. Für C312 und C313 nur 470 µF/100 V mit mindestens 2,9 A Rippelstrom (100 kHz, 105 °C) und höchstens 26 mΩ; 390 µF nur für kurze Bremsimpulse am Prüfstand. Kapazität von C3 und C10 vor dem Einlöten und danach an TP20 und TP24 messen, beide Abschaltzeiten bei der Inbetriebnahme aufnehmen. Nummer und Lieferzeit der Lastwiderstände an J12 (2 × 8,2 Ω) festlegen. Der angekündigte Folienwechsel bei TDK ist für die Zeiten unerheblich (höchstens 2,2 %). Eintritt: Beschaffung und Bestückung (Fertigung). Schwere M, wahrscheinlich, neu.",
+   "verwandt": [
+    "P2-05",
+    "P2-08",
+    "P2-19",
+    "P2-20"
+   ],
+   "offen": "(1) Bestand von C3 bei element14 (Suchindex nennt 2337 Stück ohne Datum), DigiKey und Mouser. (2) Der Eintrag vergleicht 2,86 A zulässigen mit 2,67 A gerechnetem Rippelstrom des 390-µF-Typs. 2,86 A gelten bei 100 kHz; bei 5,7 bis 7,4 kHz sind es 2,63 A, die Auslastung beträgt also 102 % (rechnungen/ZP9_ersatzwerte.txt, Abschnitt 5). (3) AENDERUNGSLISTE_A3.md Z. 149 und 280 nennt B32524Q1106K000 als Zweitquelle für C10; dort streichen. Mit 27,5 mm Raster müsste C10 außerdem wie C3 am Gehäuse festgelegt werden (B18-07, Feld P3). (4) Zwei Zeitpunkte nicht vermischen (rechnungen/W07_schwellen.md, Zeilen A14, A15, B02 und B03): Maßgebend ist die Überstrommeldung nach 112/144/193 ms (Motion) und 332/457/757 ms (Haupt), denn sie schaltet über die Logik ab; der Baustein selbst öffnet nach 122/158/210 und 352/502/899 ms. Die Entscheidungsdatei nennt für die Vertauschung 0,39 bis 0,71 s und 0,11 bis 0,27 s, das sind die Zeiten bis zum Öffnen durch den Baustein (rechnungen/EF_P2_werte.txt, Abschnitt 9). Überholt sind 0,124 bis 0,206 s und 0,357 s."
+  },
+  {
+   "id": "P2-03",
+   "titel": "Q1 bis Q6 und Q7 bis Q10 sind verschiedene MOSFET-Typen im gleichen Gehäuse; keine Unterlage nennt die Aufdrucke, eine Vertauschung bliebe unbemerkt",
+   "bereich": "B03",
+   "mitglieder": [
+    "T06-03"
+   ],
+   "leit": "T06-03",
+   "kern": "Ursache: Im Hauptschalter (Q1 bis Q6) sitzt PSMN1R0-100ASFJ, im Motion-Schalter (Q7 bis Q10) PSMN1R4-100ASEJ. Gehäuse, Lötbild und Anschlussfolge sind gleich, nur der Aufdruck unterscheidet sie; weder Bestückerangaben noch Prüfplan nennen ihn. Wirkung: Säße der erste Typ im Motion-Schalter, wären Durchgang und Funktion unverändert. Beim langsamen Hochlauf mit hoher Last oder Buskapazität läge er aber beim 1,35- bis 1,8-Fachen der zulässigen Belastung statt beim 0,4- bis 0,5-Fachen; der Entwurf rechnet selbst 1,71 gegen 0,59. Das schnelle Abschalten eines Kurzschlusses ist nicht betroffen. Ebenso unbemerkt vertauschbar sind U17 und U26 (Überwacher mit 2,93 und 3,08 V) sowie Q20, Q21 und Q41, Q42. Abhilfe: Tabelle der Aufdrucke in Bestückerangaben und Prüfstufe V1: Q1 bis Q6 „XP1F0S10A“, Q7 bis Q10 „XP1E4S10A“, U17 „PYYI“, U26 „PYZI“, Q20 und Q21 „%SB“, Q41 und Q42 „12%“ (das Prozentzeichen steht für den Fertigungsort). Q1 bis Q10 vor dem ersten Hochlauf mit der Lupe prüfen und abhaken, Fotos der ersten Platine verlangen. In V3 die Spannungsabfälle beider Schalter bei gleichem Strom vergleichen: Motion- zu Hauptschalter rund 2,1; unter 1,5 ist eine Vertauschung wahrscheinlich. Unbedruckte Kondensatoren gleicher Bauform (C6, C401, C405, C406 gegen 100 nF) stichprobenweise stromlos messen oder die Rollenliste des Bestückers anfordern. RSH1, RSH2 und Q40 gehören in die Liste der Teile mit bestätigter Lage [P2-21]. Eintritt: Bestückungsfehler (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-19",
+    "P2-20",
+    "P2-21",
+    "P2-33"
+   ],
+   "offen": "(1) Die Tabelle muss zu den endgültigen Typen passen: N47-01 (Feld S1) schlägt für U17 den TPS3839G18DBZR vor, dessen Aufdruck ist „PZAI“ (TI SBVS193, Bestelltabelle); B04-01 und B05-01 (Felder L1, L2) schlagen andere MOSFETs vor. (2) Die Aufdrucke zum Erkennen fremder Teile aus [P2-19] in dieselbe Tabelle aufnehmen. (3) Die Grenze „unter 1,0 mΩ“ im Eintrag ist überholt, maßgebend ist das Verhältnis der Spannungsabfälle."
+  },
+  {
+   "id": "P2-04",
+   "titel": "RSH1 und RSH2: Lötflächen der vier Messanschlüsse sind 0,80 statt 0,90 mm hoch, weil Höhe und Abstand vertauscht gezeichnet sind",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03X-41"
+   ],
+   "leit": "B03X-41",
+   "kern": "Ursache: An RSH1 und RSH2 sind die schmalen Lötflächen der Messanschlüsse 0,80 mm hoch und 0,90 mm von der großen Fläche entfernt; Bourns gibt 0,90 mm Höhe und 0,80 mm Abstand vor. Wirkung: Die 0,70 mm breite Messfahne liegt nur 0,35 statt 0,45 mm auf ihrer Lötfläche, bei 0,15 mm Versatz 0,20 statt 0,30 mm. Die Lötstelle ist kleiner als vorgesehen, aber vorhanden. An ihr hängen Strommessung, Überstrom- und Kurzschlussabschaltung beider Schalter. Abhilfe: im Footprint die Messflächen zur großen Fläche hin auf 0,90 mm verlängern, so dass 0,80 mm Abstand bleiben. Unabhängig davon die vier Messlötstellen in der Eingangsprüfung einzeln ansehen und den Durchgang vom Messanschluss nach TP3, TP4, TP7 und TP8 messen. Eintritt: jede Platine (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-21",
+    "P2-33"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "P2-05",
+   "titel": "Neun Teilenummern laufen aus oder sind nicht für neue Entwürfe empfohlen (acht Murata-Typen und Q43); freigegebene Zweitnummern fehlen",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03C-08",
+    "B17-12",
+    "S03-04"
+   ],
+   "leit": "B03C-08",
+   "kern": "Ursache: Murata führt fünf Kondensatortypen mit zusammen 57 Stück je Platine als „To Be Discontinued“: GRM21BR71C104KA01 (46), GRM188R71H104KA93 (6), GRM21BR61A106KE19 (3), GRM21BR71E105KA99 (1) und GRM21BR71E225KA73 (1). Nicht für neue Entwürfe empfohlen sind GRM1885C1H101JA01 (C305, C306), GRM21BR72A103KA01 (C242) und der Temperaturfühler NCP18XH103F03RB (TH20, TH21), nach Auszügen im Suchindex auch Q43 (BSS84,215). Q43 schaltet die Versorgung der Fehler- und der Bereitmeldung des Choppers. Wirkung: Für den Prototyp sind die Teile bis auf die 46 Kondensatoren 100 nF noch zu bekommen [P2-20], der Typ an C303 womöglich nur als ganze Rolle; bei Q43 hatten Newark, Avnet und TME 0, JLCPCB 106 Stück. Eine Nachbestellung scheitert. Die von Murata genannten Nachfolger haben meist eine kleinere Bauform und passen nicht auf die Lötflächen. Abhilfe: vor der Anfrage je Typ eine Zweitnummer in derselben Bauform freigeben: 46 × 100 nF C0805C104K4RACTU (KEMET, 16 V) oder CC0805KRX7R9BB104 (YAGEO, 50 V); C302, C304, C307, C308, C310, C311 CC0603KRX7R9BB104; C303 GRM21BR71E225KE11L; C309 GRM21BR71H105KA12L; C237 bis C239 CL21A106KPFNNNE; C242 C0805C103K1RACTU (100 V). TH20 und TH21 mit dem vorhandenen Typ bestücken; beim Wechsel auf NCU18XH103F60RB die Kennlinie in Firmware und Rechnung vergleichen. Für Q43 BSS84AK,215, sobald die Anschlussfolge am Datenblatt verglichen ist (gebraucht: 1 Gate, 2 Source, 3 Drain); mehr ist nicht zu prüfen, Q43 führt nur rund 3,5 mA. Eintritt: Beschaffung (Fertigung). Schwere N, sicher (Q43 wahrscheinlich), bekannt offen.",
+   "verwandt": [
+    "P2-02",
+    "P2-19",
+    "P2-20"
+   ],
+   "offen": "(1) Anschlussfolge des BSS84AK: Das Datenblatt bei Nexperia war gesperrt (Fehler 403). (2) Den letzten Bestelltermin nennt Murata nicht. (3) Abhilfen anderer Felder berühren die Liste: C305 soll auf 2,2 nF geändert werden (B10X-03, Feld L3, GRM1885C1H222JA01), dann betrifft die Zweitnummer nur noch C306. T08-01 (Feld S1) nennt für C243 GRM21BR71E225KA73L, einen der fünf auslaufenden Typen; stattdessen GRM21BR71E225KE11L. (4) Überholt: „zwei“ oder „drei“ betroffene Typen; C405 (GRM21BR60J226ME39L) ist laut Murata in Produktion."
+  },
+  {
+   "id": "P2-06",
+   "titel": "Gleiche Werttexte „100n“ und „10n“ für Kondensatoren mit 16 oder 50 V und mit 100 V in derselben Bauform",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03C-09"
+   ],
+   "leit": "B03C-09",
+   "kern": "Ursache: C200 und C241 sind 100-V-Typen, heißen in Schaltplan, Stückliste und Positionsdatei aber „100n“ wie 46 Kondensatoren für 16 V in derselben Bauform 0805. Ebenso heißen C242 (100 V) und C202 (50 V) beide „10n“. An C200 und C242 liegt die volle Akkuspannung von bis zu 42 V. Wirkung: In der Werksbestückung entscheidet die Teilenummer. Bei Ersatz oder Reparatur kann aber ein 16-V-Teil an 42 V geraten; ein Kurzschluss ist an C200 durch R200 und R201 (zusammen 10 kΩ) begrenzt, an C242 nur durch R225 (10 Ω). Abhilfe: Nennspannung und Dielektrikum in den Werttext aufnehmen, mindestens bei C200, C241, C242 (100 V) und C245 (1 kV), und Schaltplan, Stücklisten und Positionsdatei gemeinsam neu ausgeben. Die Folge an C242 entfällt mit R225 = 15 kΩ [P2-09]. Eintritt: Ersatz oder Reparatur (Dokument). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-09",
+    "P2-19"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "P2-07",
+   "titel": "Lötflächen der 0805-Kondensatoren sind 29 bis 34 % größer als von Murata und TDK empfohlen; von Bedeutung nur an C1, C21 und C26",
+   "bereich": "B03",
+   "mitglieder": [
+    "U09-03"
+   ],
+   "leit": "U09-03",
+   "kern": "Ursache: Die Lötflächen der Bauform 0805 sind 1,00 × 1,45 mm groß und 0,90 mm voneinander entfernt, das sind 129 % (65 Kondensatoren von Murata) und 134 % (drei von TDK) der größten empfohlenen Fläche. Wirkung: Mehr Lot erhöht die Biegespannung im Bauteil und damit etwas die Rissgefahr. Ein Fehler ist es nicht, KEMET empfiehlt für dieselbe Bauform noch mehr Fläche. Von Bedeutung ist es nur an C1, C21 und C26, die ohne Vorwiderstand an Akku oder Systembus liegen. Abhilfe: am Kupfer der A3 nichts ändern. Werden C1, C21 und C26 nicht ohnehin mit weicher Endkontaktierung bestückt [B03C-03], ihre Pastenöffnungen um rund ein Viertel auf rund 1,1 mm² verkleinern. Bei einer späteren Layoutänderung die 0805-Plätze mit 0,8 mm langen Lötflächen zeichnen. Eintritt: jede Platine (Fertigung), eine Folge nur beim Biegen. Schwere I, sicher, neu. Widerlegt und nicht zu übernehmen ist der zweite Teil des Eintrags: Die Lötflächen von D60 und D61 sind 3,30 mm breit und 2,50 mm lang und erfüllen die Mindestbreiten.",
+   "verwandt": [
+    "P2-16",
+    "P2-19"
+   ],
+   "offen": "Ob die Maßnahme überhaupt nötig ist, entscheidet B03C-03 (Feld L1): Mit weicher Endkontaktierung an C1, C21 und C26 entfällt sie. An D60 und D61 weicht nur der Abstand der Lötflächen ab (4,30 mm gegen höchstens 4,20 mm bei Littelfuse, dem in [P2-19] gewählten Hersteller); die Anschlüsse liegen trotzdem voll auf, zu ändern ist nichts."
+  },
+  {
+   "id": "P2-08",
+   "titel": "Lötvorschrift für die 19 Handlötteile fehlt: An C3.2 und 16 weiteren Stiften in schweren Kupferflächen drohen kalte Lötstellen",
+   "bereich": "B14",
+   "mitglieder": [
+    "B14-08",
+    "T06-04"
+   ],
+   "leit": "B14-08",
+   "kern": "Ursache: Das Arbeitsprotokoll verlangt für massiv angebundene Stifte eine Lötvorschrift, es gibt aber keine. Zwölf bedrahtete Stifte hängen ohne Wärmefalle an breitem Kupfer: J7.1, J7.2, J8.1, J9.1, J10.1, J12.1, J12.2, J14.2, J18.1, J22.3, C312.1 und C313.1. Am meisten Wärme braucht C3.2 am Zeitglied des Hauptschalters, den das Arbeitsprotokoll nicht als kritisch führt: Er hängt auf zwei Lagen mit je vier kurzen, 1,2 mm breiten Stegen an der Fläche BATT_N. Gerechnet steigt das Lot dort mit üblicher Spitze und kalter Platine auch nach 6 s nicht durch, mit breiter Spitze und 100 °C Vorwärmung nach rund 0,3 s. J7.2 (8 A) und J12.2 (10,5 A) sind nur auf der Bestückseite angeschlossen, unter dem Steckergehäuse, wo man den Durchstieg nicht sieht. Wirkung: Eine nur unten benetzte, sonst gute Lötstelle ist unkritisch (0,24 mΩ, höchstens 26 mW). Eine kalte erwärmt sich und fällt später aus; an C3.2 schaltet der Hauptschalter dann ohne Verzögerung ab, also zur sicheren Seite. Abhilfe: Lötvorschrift für die 19 Teile (44 Lötstellen) schreiben. Zuerst C3.1 und C10.1 löten, die nur an dünnen Bahnen hängen: ohne Vorwärmung, kleine Spitze unter 360 °C, höchstens 3 s. Dann die Platine auf 80 bis 100 °C vorwärmen und mit breiter Meißelspitze hoher Nachheizleistung die zwölf Stifte sowie C3.2, J8.2, J20.2, D63.1 und D63.2 löten. C3.2 so lange löten, bis das Lot oben sichtbar ist, Kondensatorkörper unter 120 °C. Gefordert ist der Durchstieg bis zur Bestückseite (Lochfüllung mindestens 75 %, IPC-A-610 Klasse 2). An J7.2 und J12.2 den Spannungsabfall Stift gegen Fläche bei einigen Ampere messen und mit J7.1 und J12.1 vergleichen. Danach stromlos TP20 und TP24 gegen Minus messen (99 bis 101 kΩ, nach mindestens 20 s) und die Kapazität von C3 (33 µF) und C10 (10 µF) prüfen; das deckt auch ein Vertauschen auf. Aus B17-11 mitzunehmen: Samtec führt die Stiftleisten TSW als „Lead Wave Only“; für bleifreies Handlöten HTSW verwenden. Eintritt: Handlöten (Fertigung). Schwere N, sicher, neu (für zehn der zwölf Stifte bekannt offen).",
+   "verwandt": [
+    "P2-02",
+    "P2-09",
+    "P2-17",
+    "P2-27"
+   ],
+   "offen": "(1) In dieselbe Vorschrift gehören aus anderen Feldern: isolierende Scheiben unter C312 und C313 vor dem Einlöten (B15-01, Feld P1), Drähte auf höchstens 2,5 mm kürzen (W12-02, Feld P3), Diodentest an D63 vor dem Verkleben (S02-07, Feld L3) und die Messung J22.2 gegen R402.2 (L03-01, Feld S1); TP20 und TP24 misst auch L03-01, eine Messung genügt. (2) Der zweite Eintrag empfahl, C3 und C10 zuletzt zu löten; nach der Entscheidung gehören C3.1 und C10.1 vor das Vorwärmen. (3) Nach der Rechnung der Gegenprüfung ist auch J21.1 mit 1,5 s (kalt, übliche Spitze) schwerer als J7.2 (1,4 s) und J22.3 (1,2 s), nach der des Eintrags leicht (0,4 s); beim Schreiben der Liste mit aufnehmen (rechnungen/ZT7_t0604_folge.txt, T06_handloeten_alle.txt)."
+  },
+  {
+   "id": "P2-09",
+   "titel": "Reinigung nach dem Löten ist nicht vorgeschrieben, obwohl E8 sie statt Schutzlack empfiehlt; 42 V liegen dauernd an blanken Lücken von 0,20 mm",
+   "bereich": "B15",
+   "mitglieder": [
+    "B15-04"
+   ],
+   "leit": "B15-04",
+   "kern": "Ursache: Entscheidung E8 verzichtet auf Schutzlack und empfiehlt dafür, Flussmittelreste entfernen zu lassen. In den Angaben für den Bestücker, im Ablauf nach der Lieferung und in der Prüfstand-Anleitung zu A3 steht davon nichts, nur eine Montageunterlage der Fassung A nennt die Reinigung. Dabei liegen auch bei ausgeschaltetem Roboter 42 V an blanken Lötflächen im Abstand 0,20 mm (U11.8 neben U11.7), 210 V/mm gegen 25 V/mm in der üblichen Flussmittelprüfung. Wirkung: Ein Schluss dort wird nur durch R225 (10 Ω) begrenzt: 4,2 A und 176 W, ohne dass Hauptschalter oder Sicherung trennen. Leitfähige Reste an R27 senken die Überspannungsschwelle des Hauptschalters; mit 10 MΩ liegt sie bei 40,3/41,6/43,9 V, also bei den meisten Exemplaren unter dem vollen Akku (42,0 V) (aus B17-09). Mit rückstandsarmem Flussmittel und trockener Platine ist kein Fehler zu erwarten. Abhilfe in den Bestückerangaben: halogenfreies Flussmittel, Reinigung und Trocknung nach dem SMD-Löten, Sauberkeitsnachweis; kein Ultraschall, weil der Quarz im ESP32-Modul ausfallen kann (aus B17X-01). Nach dem Handlöten örtlich reinigen (C312 und C313 sind nicht lösungsmittelfest), nach dem Einpressen Späne absuchen und absaugen. R225 von 10 Ω auf 15 kΩ ändern und in der Firmware zugleich die Akkuspannung mit 1,015 multiplizieren [F04-01]; ein Schluss an U11.8 bleibt dann bei 2,8 mA und 0,12 W. Eintritt: Bestückung (Fertigung). Schwere M, sicher, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-06",
+    "P2-08",
+    "P2-10",
+    "P2-17"
+   ],
+   "offen": "(1) Reinigungsverfahren des gewählten Bestückers. (2) R225 gehört zugleich zu F04-01 (Feld L1): Widerstand und Firmwarefaktor als eine Maßnahme führen, sonst misst die PMU 1,5 % zu wenig. (3) Überholt: R225 = 1 kΩ (1,76 W im Schluss) und „nirgends verlangt“."
+  },
+  {
+   "id": "P2-10",
+   "titel": "E8 ohne Schutzlack: 0,4 mm Abstand schützt die hochohmigen Knoten nicht; ein leitfähiger Belag verschiebt Schutzschwellen und kann das Ausschalten verhindern",
+   "bereich": "B15",
+   "mitglieder": [
+    "B15-05",
+    "T02-02"
+   ],
+   "leit": "B15-05",
+   "kern": "Ursache: Die Abstandsregel aus E8 wirkt nicht gegen Kriechströme, denn der Leckstrom in MAIN_OV fließt zu 58 bis 69 % zwischen den eigenen Lötflächen von R27 (Lücke 0,8 mm). Wirkung: Ein Belag von 100 MΩ je Quadrat senkt die Überspannungsabschaltung des Hauptschalters von 43,2/44,6/47,1 auf 41,9/43,2/45,6 V; das kleinste Exemplar schaltet dann bei vollem Akku ab, ein typisches ab rund 53 MΩ. Q11 meldet Übertemperatur erst bei 161 statt 150 °C (50 MΩ: 171 bis 173 °C), also zur unsicheren Seite. Das Startzeitglied U21 verlässt sein Fenster je nach Toleranz ab 51 bis 150 MΩ, der Chopper schaltet ab 21 bis 32 MΩ schon bei 42,0 V ein. Zwei weitere Knoten versagen erst bei einem örtlichen Rest von 4 bis 10 MΩ je Quadrat, dann aber unsicher. MAIN_EN wird zum Abschalten nur mit 50 kΩ nach Minus gezogen und liegt an R417 0,73 mm neben SYS_BUS_P (R250): Ein Leckwiderstand unter 2,5 MΩ (36 V, typische Schwelle 0,7 V) bis 5,0 MΩ (42 V, 0,41 V) hält den Hauptschalter ein, obwohl langer Tastendruck, Firmware oder 3,3-V-Überwachung abschalten; unter 0,57 bis 0,97 MΩ an WAKE_PDT zählt der Zeitgeber von U16 nicht, und der lange Tastendruck schaltet nicht ab. Die Schutzfunktionen von U1 und der Not-Halt wirken weiter. Das alles ist gerechnete Empfindlichkeit; auf einer sauberen, trockenen Platine liegt der Wert um Größenordnungen höher. Abhilfe: E8 ergänzen: Betrieb bei Betauung ausschließen oder örtlich lackieren, und zwar U1 mit R25 bis R28, Q11, U21 mit R208 bis R210, U32 mit R302 bis R309, R417/R250 und U16 mit C204. Reinigung nach [P2-09]. R417 und R29 von je 100 auf je 22 kΩ ändern: Der kritische Leckwiderstand sinkt auf 0,55 bis 1,1 MΩ, und es verträgt sich mit dem Kondensator an R29 [B16X-01]. Überspannungsschwelle (43,2 bis 47,1 V) und Einschaltschwelle des Choppers (42,7 bis 43,3 V) an der fertigen Platine messen und nach einem Feuchteversuch (40 °C, 90 % relative Feuchte) wiederholen. Ohne Akku und Wandler 36 V, auf 20 mA begrenzt, an TP6 legen und R29.1 gegen TP15 messen; über 0,1 V die Stelle reinigen. Langen Tastendruck prüfen (Abschalten nach 4,1 bis 10,6 s). Für Rev B die Teiler niederohmiger auslegen. Eintritt: Einzelfehler (Betauung, Verschmutzung); an MAIN_EN und WAKE_PDT Schaden erst mit einem zweiten Fehler. Schwere M (MAIN_EN und WAKE_PDT allein N), sicher für die Empfindlichkeit, Widerspruch zur Entscheidung E8.",
+   "verwandt": [
+    "P2-09",
+    "P2-31"
+   ],
+   "offen": "(1) Ob ein solcher Belag im Gehäuse entsteht, zeigt nur ein Feuchteversuch. (2) Weiterer Knoten derselben Ursache in B05X-05 (Feld L2): Unter 1,3 bis 1,6 MΩ von der Gate-Ansteuerung (D415.1, R400.1, R34.2) nach Masse laufen Q7 bis Q10 im Linearbetrieb; in Lackstellen und Sichtprüfung aufnehmen. (3) Die Prüfgrenze 0,1 V an R29.1 (36 V, 20 mA an TP6, gegen TP15) entspricht 18 MΩ mit 100 kΩ und 4 MΩ mit 22 kΩ; beides liegt über der jeweiligen Grenze. (4) Überholt: 43,4 bis 46,9 V, 4,1 bis 9,5 s und „U1 schaltet nach einem Hauptfehler selbst wieder ein“ (gilt nur, wenn der Fehler von selbst verschwindet). (5) Umgebungsbedingungen für Prototyp und Serie fehlen auch in B15-10 (Feld P1)."
+  },
+  {
+   "id": "P2-11",
+   "titel": "Bestelltext nennt keine Mindestdicke: Die Platine darf dünner als die 1,60 mm geliefert werden, die das Datenblatt der Einpressklemmen J1 bis J6 verlangt",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-01",
+    "B01-01"
+   ],
+   "leit": "B17-01",
+   "kern": "Ursache: Bestelltext und Jobdatei nennen nur „finished thickness 1.6 mm“ und einen Nennaufbau von genau 1,60 mm; die eigene Grenze von 1,60 bis 1,70 mm (Prüftor D6) steht dort nicht. Vertragsgemäß wären damit 1,44 bis 1,76 mm (±10 %), bei PCBWay in der engeren Klasse 1,47 bis 1,73 mm. Würth verlangt für die Klemme mindestens 1,6 mm, und die eigene Einpressunterlage erklärt ±10 % deshalb für unzulässig. Wirkung: Ist die Platine dünner, sind die Klemmen des Hauptstroms (50 A dauernd, 150 A kurz) außerhalb der Herstellerangabe eingesetzt, und das lässt sich nicht nacharbeiten. Dass die Verbindung dann versagt, ist nicht belegt. Abhilfe: in den Bestelltext „Dicke zwischen den äußeren Kupferflächen, ohne Lötstopplack, an keiner Stelle unter 1,60 mm und höchstens 1,86 mm“ aufnehmen (Nennmaß 1,6 mm mit einseitiger Toleranz +0,26/−0 mm, so bietet es PCBWay an). Messwerte an den vier Ecken und neben J1 bis J6 mitliefern lassen und vor dem Einpressen nachmessen. Die interne Obergrenze von 1,70 auf 1,86 mm anheben, denn ein Band von 0,10 mm sagt kein Fertiger zu; die Klemme ist bis 3,2 mm zugelassen, ihr Stiftüberstand bleibt mindestens 1,34 mm. Gleichzeitig die 18 Bohrungen 0,20 mm auf 0,30 mm vergrößern [P2-25], sonst liegt jede dickere Platine bei PCBWay außerhalb der Grenze für 0,20-mm-Löcher. Die Angabe überall gleich ändern: Vorlage in a3_bestellpaket.py (Z. 47), manufacturing/README.md, Entwurfsmanifest, PCB_STACKUP_PRESSFIT.md, REQUIREMENTS_TRACEABILITY.md (PCB-001), REV_A_ASSUMPTIONS.md (A12) und DESIGN_REVIEW_AND_BRINGUP.md (D6). Ein Nennmaß von 2,0 mm ist nur ein Ausweichweg, er verlangt einen neuen Lagenaufbau. Eintritt: jede Bestellung (Fertigung). Schwere H, sicher für die fehlende Grenze, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-13",
+    "P2-14",
+    "P2-22",
+    "P2-23",
+    "P2-25"
+   ],
+   "offen": "(1) Ob Würth mit 1,6 mm das Nenn- oder das Istmaß meint, kann nur der Hersteller sagen. (2) Schriftliche Toleranzzusage des gewählten Fertigers. (3) Überholte Zahlen nicht übernehmen: ±0,18 mm (1,42 bis 1,78 mm) und das Band 1,60 bis 1,96 mm gelten erst für Nennmaße über 1,6 mm; „12 bis 50 % der Platinen zu dünn“ ist eine Annahme über die Verteilung."
+  },
+  {
+   "id": "P2-12",
+   "titel": "Bestellt ist die Oberfläche ENIG; der Hersteller der Einpressklemmen J1 bis J6 empfiehlt chemisch Zinn und rät für Einpresstechnik von ENIG ab",
+   "bereich": "B17",
+   "mitglieder": [
+    "T06-01"
+   ],
+   "leit": "T06-01",
+   "kern": "Ursache: Bestelltext, Jobdatei und Platinendatei verlangen ENIG. Würth schreibt zu dieser Klemmenfamilie „ENIG can be used but not recommended for Press-Fit technology“ und empfiehlt chemisch Zinn; TE nennt für dieselbe Lochvorgabe chemisch Zinn und bleifreies HAL als bevorzugt. Verboten ist ENIG nicht: Würth hat es geprüft, und das neuere Datenblatt verlangt nur eine chemische Oberfläche. Die Abweichung ist in den Unterlagen aber nirgends entschieden. Wirkung: Offen ist die Güte der Verbindung, die den Akku- und Armstrom führt; J1 und J2 liegen vor jedem elektronischen Schutz. Ein Versagen ist nicht belegt. Mit den üblichen 0,1 bis 0,2 mΩ je Stift erwärmt sich J1 bei 50 A um höchstens 1 K, gefährlich würde erst ein weitgehendes Versagen fast aller acht Stifte (rund 10 mΩ je Stift). Abhilfe: vor der Bestellung entscheiden, danach geht es nicht mehr. Bevorzugt chemisch Zinn (mindestens rund 1 µm) mit 38 bis 50 µm Hülsenkupfer [P2-13]; die Angabe in Lagenaufbau der Platinendatei, Jobdatei, Bestelltext, manufacturing/README.md, Footprint-Beschreibung und Skripten gleich ändern. PCBWay bietet beides an, JLCPCB kein chemisch Zinn und Einpresslöcher nur mit ENIG; HASL ist kein Ersatz (anderes Lochmaß 1,45 ± 0,05 mm). Bleibt es bei ENIG, das ausdrücklich annehmen und den Einpressversuch aus [P2-13] zur Bedingung machen. Abnahme am Muster: höchstens 0,2 mΩ je Stift, höchstens 0,5 mΩ Änderung je Prüfabschnitt. Abnahme an der Baugruppe: bei 10 A von J1 nach RSH1 höchstens 0,45 mV zwischen Klemmenkörper und jedem der acht Lötaugen auf der Rückseite (gerechneter Richtwert), an J2 bis J6 die acht Werte untereinander vergleichen. Nach dem Einpressen auf Späne absuchen und absaugen. Eintritt: jede Platine (Fertigung). Schwere M, sicher für die Abweichung, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-13",
+    "P2-15",
+    "P2-22",
+    "P2-23",
+    "P2-26"
+   ],
+   "offen": "(1) Ob die Verbindung mit ENIG dauerhaft hält, zeigt nur der Einpressversuch oder eine Auskunft von Würth (Schrift SN025c und Design Guide anfordern). (2) Bei chemisch Zinn mit dem Fertiger klären: zinnbeständiger Lötstopp, einseitig offene Vias [P2-15], Lagerzeit und zügiges Löten der Handlötteile nach dem Reflow. (3) Überholte Zahlen nicht übernehmen: Temperaturen 95/107/126/165 °C (gelten für den Widerstand der ganzen Klemme), „höchstens 1 mΩ“ als Normwert, Abnahme mit 2 mV oder 1,1 mV zwischen J1 und TP1 (hängt an der Kupferdicke; schon gute Klemmen zeigen 0,8 bis 1,2 mV). (4) Das Feld P3 (U05-02) verlangt 2 mV bei 10 A vom Kabelschuh zur Kupferfläche: Schraubkontakt getrennt messen, vom Kabelschuh zum Klemmenkörper."
+  },
+  {
+   "id": "P2-13",
+   "titel": "Einpresslöcher J1 bis J6: Bestelltext ohne Zielwert für das Hülsenkupfer, ohne Muster, Messprotokoll, Schliff und Kennzeichnung der 48 Löcher",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-10",
+    "T06-05"
+   ],
+   "leit": "B17-10",
+   "kern": "Ursache: Der Bestelltext nennt für die 48 Einpresslöcher drei Grenzen zugleich: fertig 1,475 ± 0,050 mm, Rohbohrung 1,600 +0/−0,030 mm und 25 bis 60 µm Kupfer in der Hülse. 1,600 mm mit 25 µm ergibt aber 1,54 bis 1,55 mm statt höchstens 1,525 mm. Für jede zulässige Rohbohrung sind mindestens 35 µm (ENIG) oder 37 µm (chemisch Zinn) nötig, üblich sind 18 bis 25 µm; ein Zielwert fehlt. Der Text verlangt weder ein Muster desselben Loses noch Messprotokoll oder Schliff, obwohl die eigene Einpressunterlage alle drei fordert, das Muster vor dem ersten Einpressen in eine bestückte Platine. In den Bohrdaten sind die Löcher nur am Werkzeug 1,475 mm erkennbar und wie Bauteillöcher gekennzeichnet; die Padeigenschaft „Press-fit“ ist nicht gesetzt, und im ZIP liegt keine Textangabe. Stempel und Stützmatrix fehlen in allen Stücklisten. Wirkung: Zu weite Löcher geben weniger Haltekraft und Kontaktfläche. Das fiele erst an der fertig bestückten Platine auf, und Muster desselben Loses lassen sich nicht nachbestellen. Abhilfe im Bestelltext: „copper in the barrel 38 to 50 um, target 40 um“ statt „25 to 60 um“; mindestens eine unbestückte Platine desselben Loses als Muster; alle 48 Löcher mit einem Lehrdorn (gut 1,425 mm, Ausschuss 1,525 mm) und die Dicke an den Ecken und neben J1 bis J6 messen und protokollieren; ein Schliff einer Hülse mit Kupferdicke; die Löcher im Auftrag einzeln nennen (JLCPCB verlangt das für ±0,05 mm) und in der Bestellmaske Einpresslöcher und dickere Hülse ankreuzen. In KiCad „Press-fit“ an J1 bis J6 setzen, neu ausgeben und den Bestelltext ins ZIP legen. Stempel und Stützmatrix (je Klemme acht Bohrungen 1,75 +0,10/−0 mm) beschaffen oder das Einpressen beauftragen. Vor der ersten bestückten Platine am Muster einpressen: Kraft-Weg-Kurve im Fenster aus [P2-22], Auszugskraft mindestens 30 N je Stift nach 24 h, Übergangswiderstand höchstens 0,2 mΩ je Stift. Kann der Fertiger 38 µm nicht, vor der Bestellung einen anderen wählen oder den Versuch mit seinem wirklichen Loch machen. Eintritt: jede Bestellung (Fertigung). Schwere M (Zielwert allein N), sicher, neu; Presse und Stützmatrix bekannt offen.",
+   "verwandt": [
+    "P2-01",
+    "P2-11",
+    "P2-12",
+    "P2-14",
+    "P2-22",
+    "P2-23",
+    "P2-25"
+   ],
+   "offen": "(1) Zusage des Fertigers zu 38 bis 50 µm (bei PCBWay mittlere Schwierigkeit, über 50 µm nur nach Sonderprüfung), zu Muster und Protokoll; Ergebnis des Einpressversuchs. (2) Oberhalb Tg 135 °C verlangt Würth eine eigene Vorprüfung, dann sind Muster zwingend [P2-23]. (3) Überholte Zahlen nicht übernehmen: „32 bis 60 µm“ (nur mit rund 5,5 µm ENIG), Zielwert 40 bis 55 µm, Ersatzweg „25 bis 30 µm mit Rohbohrung 1,570 bis 1,575 mm“. (4) Das dickere Hülsenkupfer hilft auch den Vias der Schutzdiode D1 (B14X-01, Feld P1: acht Vias genügen dort nur ab 35 µm). (5) Bei gleicher Galvanikdicke auf der Fläche ergibt der Zielwert 40 µm mit 35-µm-Folie außen nur rund 68 µm statt der verlangten 70 µm. 45 µm erfüllen beides und bleiben im Fenster 38 bis 50 µm (Vorschlag, rechnungen/TP2_kurz.txt); gemeinsam mit [P2-14] festlegen."
+  },
+  {
+   "id": "P2-14",
+   "titel": "Bestelltext verlangt 70 und 35 µm als fertige Mindestdicke, nennt aber Kupfergewichte, die das nicht sicher liefern; Startfolie und Bohrmaß der Vias fehlen",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-05"
+   ],
+   "leit": "B17-05",
+   "kern": "Ursache: Der Bestelltext verlangt außen 70 µm „(2 oz)“ und innen 35 µm „(1 oz)“ als fertige Mindestdicken. Das passt nicht zusammen: Nach IPC-6012 bleiben von 1 oz innen mindestens 24,9 µm und außen aus 1 oz Startfolie 47,9 µm. Auch das Bohrmaß der Vias ist nicht geregelt, denn nur für die Einpresslöcher steht im Text, dass die Bohrdatei das Fertigmaß nennt. Wirkung: Nimmt der Fertiger außen 2-oz-Folie, wird das Kupfer mit der Galvanik rund 90 bis 120 µm dick, und 0,20 mm Abstand sind dafür zu knapp (PCBWay bei 105 µm: mindestens 0,254 mm). Liefert er stillschweigend die dünne Lösung, steigt der gerechnete Kupferverlust im Hauptpfad bei 50 A von 4,7 auf 6,7 W und RSH1 im engen Einbau von 110 auf 124 °C, knapp unter den Glasübergang des bestellten Laminats; mit den geplanten Lasten (im Mittel 4 bis 19 A) bleibt das ohne Folge. Gälte 0,30 mm an den 766 Vias mit 0,60 mm Pad als Fertigmaß, blieben mit 25 bis 50 µm Hülsenkupfer nur 0,10 bis 0,125 mm Restring; PCBWay verlangt bei 70 µm Kupfer mindestens 0,152 mm. Abhilfe: Startfolie und fertige Mindestdicke getrennt vorgeben: außen 35-µm-Folie, galvanisch auf mindestens 70 µm fertig verstärkt (bringt zugleich das Hülsenkupfer der Einpresslöcher [P2-13]); innen 1 oz, fertig mindestens 25 µm nach IPC-6012 Klasse 2, das genügt (RSH1 3 K wärmer). Festlegen, dass 0,30 und 0,40 mm an den Vias der Bohrer sind und nicht das Fertigmaß. Schriftlich bestätigen lassen, dass damit 0,20 mm Bahn und Abstand und 0,15 mm Restring herstellbar sind (PCBWay: 0,178 mm normal, 0,152 mm mittlere Stufe). Bietet der Fertiger außen nur 47,9 µm Mindestdicke, den zulässigen Dauerstrom neu festlegen. Die Tabelle in PCB_STACKUP_PRESSFIT.md und den Text in manufacturing/README.md angleichen. Eintritt: jede Bestellung (Fertigung). Schwere M, sicher für den Widerspruch, neu.",
+   "verwandt": [
+    "P2-11",
+    "P2-13",
+    "P2-15",
+    "P2-23",
+    "P2-24"
+   ],
+   "offen": "(1) Die Entscheidungsdatei nennt 73 bis 85 µm Kupfer außen; das gilt nur nominell. Aus der NCAB-Tabelle folgen für die dünnste zulässige 35-µm-Folie nach Abtrag 27,9 µm; mit 38 bis 50 µm Galvanik bleiben 66 bis 78 µm. 70 µm sind erst ab 42 µm Galvanik auf der Fläche sicher (rechnungen/TP2_kurz.txt). Entweder so vorgeben oder 65 µm zulassen (Kupferverlust rund 5,1 statt 4,9 W, interpoliert). (2) PCB_STACKUP_PRESSFIT.md Z. 31 nennt die 0,40-mm-Vias „fertig“; die Rechenskripte setzen 0,40 mm als Bohrer an (a3_stromverteilung.py Z. 214, a3_erwaermung.py Z. 192). Die Unterlage ist zu ändern, nicht die Rechnung; als Fertigmaß hätten auch die 1283 Vias 0,80/0,40 mm bei 50 µm nur 0,150 mm Restring. (3) Dauerstrom: Die Entscheidungsdatei nennt die Stufe 80 °C (43 statt 45 A mit 70/24,9 µm, 40 A mit 47,9/24,9 µm, 5 W/(m²·K)). Die Antriebe stoppt aber schon die Stufe 70 °C (monitor.c, Stufe 2, FW-64): im selben Modell 37,5 statt 38,7 A und 34,8 A. Das Feld P1 (B14-02) rechnet mit 7 W/(m²·K) typisch 46 A; im gleichen Verhältnis sind das rund 45 und 41 A. In beiden Themen dieselbe Stufe und Einbaulage nennen. (4) Zusage des Fertigers; alle Temperaturen sind gerechnet."
+  },
+  {
+   "id": "P2-15",
+   "titel": "13 offene Vias ragen in Lötflächen bestückter SMD-Bauteile, sechs ganz oder überwiegend (D415, R408, U10.24, U56.4, J16.3); zum Verschließen bestellt sind nur zwei andere",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-02",
+    "B03C-02",
+    "B01X-02"
+   ],
+   "leit": "B17-02",
+   "kern": "Ursache: 13 offene Vias mit 0,30 mm Bohrung ragen in die Lötstoppöffnung bestückter SMD-Lötflächen: ganz bei D415.1, R408.1, R408.2 und U10.24, zu 71 % bei U56.4, zu 61 % bei J16.3, zu 28 bis 8 % bei R421.1, U400.3, R410.1 und R258.1, zu höchstens 2 % bei C402.2, D416.1 und R403.2. Der Bestelltext lässt nur die zwei Vias unter U3 und U4 verschließen und will alle anderen mit Lack abdecken, was in einer Lötfläche nicht geht. Wirkung: Die Vias sind unten abgedeckt, also Sacklöcher; ein Loch fasst 0,08 bis 0,11 mm³, das Lot der sechs betroffenen Flächen misst nur 0,06 bis 0,10 mm³. Magere oder offene Lötstellen sind möglich, aber sichtbar und nachlötbar. Am ungünstigsten ist D415, weil die fehlende 15-V-Klemme zwischen Gate und Source von Q7 bis Q10 bei keiner Funktionsprüfung auffällt; an U10.24 hängt das Rücklesen des Not-Halts, an U56.4 die Erkennung eines 3,3-V-Einbruchs. Abhilfe: vor der Bestellung alle 13 Vias aus den Lötflächen schieben; für die sechs gibt es 0,6 bis 1,4 mm daneben eine freie Stelle. Die zwölf Nachbarvias mit höchstens 0,10 mm Abstand mit versetzen, so dass überall mindestens 0,15 mm Lötstoppsteg bleiben, also 0,20 mm ab Lötfläche, wenn der Lack um 0,05 mm aufgeweitet wird [P2-26]. Füllen und Überplattieren (IPC-4761 Typ VII) nur, wo Verschieben nicht geht: Der weitere Plattiergang passt schlecht zu 70 µm Außenkupfer und zur Hülsenvorgabe der Einpresslöcher, und die Orte müssten einzeln im Bestelltext stehen [P2-29]. Auch die bestellte Art für U3 und U4 (Typ III-a, von der Rückseite mit Lack verschlossen) bietet JLCPCB nicht an, weil eine Seite offen liegt; dort bliebe nur gefüllt und überplattiert. In den Ablauf der Fertigungsdaten eine Prüfung „Bohrung in einer Lötstoppöffnung mit Lotpaste“ aufnehmen, weil die DRC das nicht meldet. Für Platinen ohne diese Änderung: D415, R408, U10.24, U56.4 und J16.3 unter der Lupe prüfen und nachlöten; D415 mit Durchgangsprüfung vom Kathodenbein nach C400.1 und vom Anodenbein zu einem Source-Anschluss von Q7, nicht mit dem Diodentest, denn die Body-Diode im Treiber U2 zeigt auch bei offener Lötstelle eine Flussspannung. Eintritt: jede Platine (Fertigung). Schwere M, sicher, neu.",
+   "verwandt": [
+    "P2-12",
+    "P2-14",
+    "P2-23",
+    "P2-25",
+    "P2-26",
+    "P2-28",
+    "P2-29"
+   ],
+   "offen": "(1) Wie viel Lot wirklich abfließt, zeigt nur das bestückte Muster. (2) Das Feld P1 (B03A-03, B09-08) empfiehlt vier bis acht weitere Vias von 0,2 bis 0,3 mm unter U3 und U4, „wie die vorhandenen verschlossen“: nur mit 0,30 mm [P2-25] und nur mit einem Fertiger, der Typ III-a anbietet (PCBWay), sonst gefüllt und überplattiert. (3) Überholte Zahlen nicht übernehmen: zehn oder 14 statt 13 Vias, 74 und 63 % statt 71 und 61 %. (4) Fünf Messpunkte und J22.1 mit angeschnittener Bohrung stehen in [P2-28], zwei 0,20-mm-Löcher von U30 in der Lötstoppöffnung in [P2-25]."
+  },
+  {
+   "id": "P2-16",
+   "titel": "Einheitliche Pastenschablone von 0,15 mm gibt an U1 (LM74930), U3 und U4 zu wenig Paste frei; TI legt 0,10 und 0,125 mm zugrunde",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-03"
+   ],
+   "leit": "B17-03",
+   "kern": "Ursache: Die Bestückerangaben schreiben 0,15 mm Schablonendicke für die ganze Platine vor. Für Q1 bis Q10 und Q40 ist das der Herstellerwert; für U1 legt TI das Pastenbild auf 0,10 mm aus, für U3, U4 und die übrigen TI-Gehäuse mit 0,5 mm Raster auf 0,125 mm. Wirkung: Mit 0,15 mm erreichen die 24 Anschlussfenster von U1 (0,25 × 0,60 mm) nur ein Flächenverhältnis von 0,59 und die 48 an U3 und U4 0,65; der Richtwert ist 0,66. Dort löst sich weniger Paste, während die großen Fenster unter der Mittelfläche von U1 vollständig auslösen und das Bauteil anheben können. Offene oder magere Anschlüsse sind möglich, aber nicht wahrscheinlich; U1 steuert den Hauptschalter und enthält dessen Schutzfunktionen. Abhilfe: in den Bestückerangaben das Ergebnis vorschreiben: Flächenverhältnis jedes Fensters mindestens 0,66 mit gelaserter oder 0,57 mit galvanisch geformter Nickelschablone. Zwei Wege erfüllen das: eine Stufenschablone mit 0,15 mm für Q1 bis Q10, Q40, D1, D2 und die Shunts, 0,10 mm an U1 und 0,125 mm an U3, U4, U2, U11 und den VSSOP-8-Bausteinen, oder eine Nickelschablone mit einheitlich 0,15 mm und an U1 verkleinerten Mittelfenstern (rund 0,8 statt 0,94 mm Kante). PCBWay arbeitet mit gelaserten Edelstahlschablonen, dort kommt nur der erste Weg in Frage. U1 am ersten Muster röntgen. Aus B17X-01 mitzunehmen: Die Liste der geteilten Pastenfenster, die nicht zusammengefasst werden dürfen, nennt nur Q1 bis Q10 und U1; geteilt sind auch Q40, U3, U4 (die Fenster sparen dort die Bohrung aus), U30 und U10, das Zusammenfassen deshalb allgemein untersagen. Eintritt: jede Platine (Fertigung). Schwere M, sicher, neu.",
+   "verwandt": [
+    "P2-07",
+    "P2-17",
+    "P2-25",
+    "P2-28"
+   ],
+   "offen": "(1) Schablonenverfahren des gewählten Bestückers. (2) Zwei Zahlen für U3 und U4: 0,65 gilt mit den gerundeten Ecken der Gerber-Daten, 0,62 nur für scharfe Ecken; 0,65 verwenden. (3) Weitere Pastenänderungen gehören in denselben Schritt: D1 und D2 in vier Fenster teilen [P2-28], C1, C21 und C26 verkleinern [P2-07], Fenster an U30 zurücknehmen [P2-25]. (4) Paste liegt auch auf sechs Plätzen ohne Bauteil (NT9, NT10, C244, R243, R244, R415; B17-14, Feld P1): in denselben Bestückerangaben erklären."
+  },
+  {
+   "id": "P2-17",
+   "titel": "Bestückerangaben ohne Lotlegierung, Lötprofil, Abnahmeklasse, optische Prüfung und Röntgen; auch die Löt- und Reinigungsgrenzen des ESP32-Moduls fehlen",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-09",
+    "B17X-01"
+   ],
+   "leit": "B17-09",
+   "kern": "Ursache: Die Bestückerangaben regeln Umfang, Schablone und Ersatzteile. Es fehlen Lotlegierung, ein Lötprofil für die schwere Platine, Abnahmeklasse, optische Prüfung und das Röntgen verdeckter Lötstellen, obwohl der Prüfplan (V1) Lunker und freiliegende Flächen kontrollieren lässt. Für das Modul U10 erlaubt Espressif nur einen Reflow-Durchlauf mit 235 bis 250 °C und schließt Ultraschallreinigung aus, weil der Quarz im Modul ausfallen kann; die Angaben nennen nur die Feuchteempfindlichkeit. Wirkung: Lötfehler unter Q1 bis Q10, Q40, D1, D2, U1, U3, U4, U30 und U51 bleiben unbemerkt, dort hilft nur Röntgen. Fällt der ESP32 aus, öffnet der Hauptschalter. Abhilfe in den Bestückerangaben: Lotlegierung (bleifrei, zum Beispiel SAC305), Abnahme nach IPC-A-610 Klasse 2, optische Prüfung aller Lötstellen und der Polarität [P2-33], Röntgen der genannten Bauteile mit vereinbarter Lunkergrenze, Lötprofil mit Thermoelementen an einem MOSFET und an U1, am Modul höchstens 250 °C und nur ein Durchlauf, kein Ultraschall, Baugruppe nicht einschalten. Die Economic-Linie von JLCPCB (255 ± 5 °C, nicht einstellbar) scheidet damit aus. Die acht Lötstellen von D411 bis D414 in die Sichtkontrolle aufnehmen, sie lassen sich auf der Platine elektrisch nicht prüfen. Reihenfolge festschreiben: SMD löten, reinigen, Handlötteile, örtlich reinigen, einpressen, Späne absaugen. Aus dem Eintrag gehört die Reinigung mit den Zahlen zu R27 in [P2-09], das Verbot, Pastenfenster zusammenzufassen, in [P2-16]. Eintritt: jede Bestückung (Fertigung). Schwere M (Modulgrenzen allein N), sicher, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-08",
+    "P2-09",
+    "P2-16",
+    "P2-21",
+    "P2-27",
+    "P2-30",
+    "P2-33"
+   ],
+   "offen": "(1) Die Lunkergrenze ist mit dem Bestücker zu vereinbaren. (2) In dieselbe Prüfliste gehören aus anderen Feldern: U2, R34 und die Gate-Lötstellen (F02-01, Feld L2), alle Pins von U1 (F01-01, Feld L1), Nachbarpins an U10, U16, U27 und U51 (W22-01, Feld P4). (3) Überholt: „Der Reinigungsschritt kommt nicht vor“; eine Montageunterlage der Fassung A nennt ihn."
+  },
+  {
+   "id": "P2-18",
+   "titel": "Zwei Teilenummern der Werksstückliste gibt es nicht: C245 (GRM31A5C3A102JW01D) und D64 (BAT46WS-E3-08)",
+   "bereich": "B17",
+   "mitglieder": [
+    "B01-02",
+    "B03C-01",
+    "B17-06"
+   ],
+   "leit": "B01-02",
+   "kern": "Ursache: Zwei Nummern der Werksstückliste gibt es bei den Herstellern nicht, zu deren Nummernschema sie gehören. C245: Bei Murata endet die Reihe GRM31A5C3A bei 470 pF; 1 nF mit 1 kV in 1206 heißt GRM31C5C3A102JWA3 und ist bis 1,8 mm hoch. D64: Vishay führt den BAT46W nur in SOD-123, die Platine hat Lötflächen für SOD-323, und die im Schaltplan hinterlegte Datenblattadresse gibt es nicht. Wirkung: Die Bestückerangaben verlangen genau diese Nummern und verbieten Ersatz ohne Zustimmung. Der Auftrag stockt also, ein Platz bleibt leer, oder es wird ein ungeprüfter Typ gesetzt. Ohne D64 fließt beim Zusammenbruch des Motion-Busses Strom rückwärts durch den Regler U30, ohne C245 fehlt die Ableitung des CAN-Schirms. Abhilfe für C245: GRM31BR73A472KW01L (4,7 nF, 1 kV, X7R, 1206) und zugleich R245 als spannungsfesten Typ (Vishay RCV0805, 1 MΩ, 400 V), weil 1 nF für die Ableitung ohnehin zu klein ist [N25-02]; soll 1 nF bleiben, GRM31C5C3A102JWA3L oder CC1206JKNPOCBN102. Abhilfe für D64 am heutigen Layout: eine 100-V-Schottkydiode in SOD-323 mit Herstellerangabe, BAT46WS-TP (MCC) oder BAT46JFILM (STMicroelectronics); BAT46WJ,115 (Nexperia, SOD-323F, flache Anschlüsse) nur, wenn die Lötflächen passen. Wird U30 nach [B03A-02] über eine Reihendiode gespeist, entfällt D64. Schaltplan, Datenblattfeld und Stücklisten gemeinsam ändern und danach alle 132 Teilenummern beim Bestücker abfragen. Dass SMCJ43A (D60, D61) keinen Hersteller nennt, steht in [P2-19]. Eintritt: jede Bestückung (Fertigung). Schwere M, sicher, neu.",
+   "verwandt": [
+    "P2-19",
+    "P2-20",
+    "P2-33"
+   ],
+   "offen": "(1) Passung der flachen Anschlüsse (SOD-323F) auf den vorhandenen Lötflächen, falls BAT46WJ gewählt wird. (2) Unter BAT46JFILM liegt bei JLCPCB fast nur ein gleichnamiges Teil von TECH PUBLIC [P2-19]. (3) Hängt an der Entscheidung zu B03A-02 (Feld L3: Diode 1N4148WS vor U30, D64 entfällt). Bliebe es bei einem Widerstand vor U30, reichte eine 100-V-Diode nicht (OUT 0,46 bis 0,55 V über IN, zulässig 0,3 V), und eine 60-V-Diode mit 330 Ω läge mit 0,33 V knapp darüber. (4) C245 und R245 stehen auch in N25-02 und L03-02 (Feld F2): nur einmal als Maßnahme führen."
+  },
+  {
+   "id": "P2-19",
+   "titel": "Stücklisten nennen weder Hersteller noch Ersatz: Unter sieben Nummern gibt es fremde Teile, an U30 mit 6,8 statt 10 V, in der Not-Halt-Schleife mit ungeprüfter Schwelle",
+   "bereich": "B17",
+   "mitglieder": [
+    "S03-03",
+    "B01-13",
+    "S03-05"
+   ],
+   "leit": "S03-03",
+   "kern": "Ursache: Keine der drei Stücklisten nennt den Hersteller, bei „SMCJ43A“ (D60, D61) wählt ihn also der Bestücker. Die eigene Vorgabe (interfaces-and-layout.md, Abschnitt 5) verlangt außerdem Lebenszyklus, Liefernachweis und für kritische Teile einen Ersatz; das steht verstreut in vier anderen Unterlagen und fehlt ganz für C3, D1, D2, D63, U11, U15, U16, U17, U21, U51 und U401. Wirkung: Unter sieben Nummern führt JLCPCB auch Teile anderer Hersteller: SMCJ43A, STPS3H100U, TLV1117LV33DCYR, SN74LVC1G14, 1G17 und 1G32, TPS7A4001DGNR. Am Regler U30 ergäbe das gleichnamige Teil von JSMSEMI 6,7 bis 6,9 V statt 9,7 bis 10,3 V auf CHOP_10V; der Chopper liefe weiter, mit 0,41 statt 0,60 V Hysterese und 1,7-facher Schaltfrequenz, und nichts meldete es. Vom Eingangspuffer der Not-Halt-Schleife (U61, dazu U62 und U64) hat JLCPCB kein TI-Teil, nur ein gleichnamiges mit ungeprüften Schaltschwellen. Bei U3 und U4 zeigt die Suche an erster Stelle ein Teil für höchstens 40 V, der volle Akku hat 42 V. Welches Teil ein Bestücker wirklich wählt, wurde nicht getestet. Fehlt ein Teil am Bestelltag, gibt es keine geprüfte Ausweichlösung. Abhilfe: je Zeile Hersteller, freigegebenen Ersatz, Lebenszyklus und Abfragezeitpunkt eintragen, bei JLCPCB zusätzlich die Katalognummer des Originals (U30 C55006, U3 und U4 C1850273, D60 und D61 C3720692, Littelfuse), und gleichnamige Teile anderer Hersteller in den Bestückerangaben ausschließen. SN74LVC1G17DBVR von TI für U61, U62 und U64 beistellen (TME 12 049 Stück). Für die elf genannten Positionen einen Ersatz oder „kein Ersatz, früh beschaffen“ festlegen. Nach der Lieferung die Aufdrucke vergleichen (U30 „QVQ“, U12 „TJ“, U61 „C17“ mit Zusatzzeichen, U3 und U4 „TPS 26631“). Entscheidend ist die Messung: Motion-Bus strombegrenzt auf 15 V bringen und TP27 gegen J14 Pin 2 messen, Soll 9,7 bis 10,3 V [F03-02]. Acht falsche Datenblattfelder im Schaltplan berichtigen (C202, C244, C247, C249, C300, C301, D65, D66). R26 (10,1 kΩ) und R31 (39,7 kΩ) fertigt Yageo nur auf Anfrage: früh bestellen (am 22.12.2026 bei JLCPCB 4932 und 3464 Stück); ersatzweise R31 mit 39,2 kΩ, der Überstrom des Motion-Gates steigt dann typisch von 61,2 auf 62,0 A. Eintritt: Beschaffung und Bestückung (Fertigung). Schwere M (die fehlenden Spalten und falschen Datenblattfelder allein N), sicher, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-02",
+    "P2-03",
+    "P2-05",
+    "P2-06",
+    "P2-07",
+    "P2-18",
+    "P2-20"
+   ],
+   "offen": "(1) Welches Teil der gewählte Bestücker bei bloßer Nummernangabe einsetzt. (2) Zu R31 stellt der Eintrag 57,4/61,2/64,1 A (mit Toleranz von R31) neben 58,6/62,0/64,4 A (ohne). Gleich gerechnet sind es 57,8/61,2/63,6 gegen 58,6/62,0/64,4 A (rechnungen/EF_P2_werte.txt, Abschnitt 4). (3) Aus rechnungen/S03_teile.csv vor der Übernahme berichtigen: U11 ist lieferbar, bei R325 nur 115 kΩ, bei R331 ist der Vermerk „weder E96 noch E192“ falsch, für C312 und C313 kein AISHI-Typ [P2-02]. (4) Überholt: 9,7 bis 10,2 V, 15 weitere Anbieter von SMCJ43A (es sind 17), 1,5-fache Schaltfrequenz. (5) Die Schaltschwelle von U61 hängt am Hersteller (VT− mindestens 1,01 V bei TI, 0,90 V bei Diodes, 0,68 V bei onsemi); sie bestimmt die Grenze für einen nassen Kontakt in U05-03 (Feld S1). (6) Ursache der falschen Datenblattfelder: a3_schritt1_schaltplan.py ändert in der Liste NUR_MPN nur die Teilenummer."
+  },
+  {
+   "id": "P2-20",
+   "titel": "Mit den festgelegten Nummern ist die Platine nicht vollständig bestellbar: 14 weitere Teilenummern ohne ausreichenden Bestand am 22.12.2026, kein Ersatz freigegeben",
+   "bereich": "B17",
+   "mitglieder": [
+    "S03-01"
+   ],
+   "leit": "S03-01",
+   "kern": "Ursache: Zwei Teilenummern gibt es nicht [P2-18], und für 14 weitere war am 22.12.2026 bei keinem abfragbaren autorisierten Händler ausreichender Bestand; zusammen betrifft das 63 von 403 bestückten Bauteilen. Die größte Gruppe sind 46 Kondensatoren 100 nF (GRM21BR71C104KA01L), die Murata auslaufen lässt [P2-05]. Dazu kommen C3, C10, C312 und C313 [P2-02], D63, U51 und neun Widerstände (R200, R201, R302, R303, R308, R320, R325, R331, R332). Die Bestückerangaben verbieten Ersatz ohne Zustimmung, und auch die Verpackungsvariante gehört zur Nummer. Wirkung: Der Bestücker fragt zurück, lässt Plätze leer oder setzt ungeprüften Ersatz ein; über den Hersteller kommen 8 bis 24 Wochen Lieferzeit und Mindestmengen von 1120 bis 5000 Stück dazu. Bei JLCPCB allein fehlt der Bestand für 32 der 132 Werksnummern (94 von 378 Teilen). Für alle Nummern außer C3, C312, C313 und U51 gibt es ein lagerndes Teil im gleichen Gehäuse. Abhilfe: vor der Angebotsanfrage je Nummer einen Ersatz freigeben und eintragen: 46 × 100 nF C0805C104K4RACTU oder CC0805KRX7R9BB104; R200, R201 AC2010FK-074K99L oder RC2010JK-074K7L; R302 RT0805BRD07160KL; R303 RT0805BRD071K4L; R308 RT0805BRD07174KL; R320 TNPW08052R20DEEA oder RC0805FR-072R2L; R325 nur 115 kΩ (RT0805BRD07115KL); R331 RT0805BRD07681KL (Hysterese +2 mV); R332 RT1206BRD0722KL; D63 MBR10100-E3/4W; C10 nach [P2-02]. Verpackungsvarianten ausdrücklich zulassen: U15 LT3014BIS5#TRMPBF, U17 TPS3839K33DBZT, U21 LTC6993IS6-1#TRMPBF, U30 TPS7A4001DGNT (nur von TI), U31 REF5025ID. C3, C312, C313, U2, U15, U16, U17, U21, U51, Q1 bis Q10, D1, D2, RSH1, RSH2 und J1 bis J6 früh sichern und nötigenfalls beistellen. DigiKey, Mouser, Farnell und Arrow von Hand abfragen und am Bestelltag alles wiederholen. Eintritt: Beschaffung (Fertigung). Schwere M, sicher für die abfragbaren Quellen, bekannt offen.",
+   "verwandt": [
+    "P2-02",
+    "P2-03",
+    "P2-05",
+    "P2-18",
+    "P2-19"
+   ],
+   "offen": "(1) Bestand bei DigiKey, Mouser, Farnell und Arrow, dort ist keine automatische Abfrage möglich; für U51 nennt der Suchindex rund 5000 Stück bei DigiKey ohne Datum. (2) Überholt: 17 Nummern mit 64 Bauteilen (U11 ist wieder lieferbar) und 121 kΩ für R325 (der Chopper bliebe im ungünstigsten Fall gesperrt). (3) SN74LVC1G17DBVT steht im Eintrag als Variante für U61, U62 und U64, hat bei JLCPCB aber ebenfalls 0 Stück; dort beistellen [P2-19]. (4) Abhilfen anderer Felder setzen Teile voraus, deren Bestand vorher zu prüfen ist: PSMN1R0-100ASEJ für Q1 bis Q3 oder Q7 bis Q10 (B04-01, B05X-03, B05-01, S06-04) hatte 0 Stück und war laut Änderungsliste erst ab April 2027 zu erwarten; TPS3839G18DBZR für U17 (N47-01) und LTC6993IS6-2 für U21 (B07-04) sind nicht abgefragt. (5) Einzelne Plätze sollen weiche Endkontaktierung bekommen (B03C-03, W01-02); C7 gehört zu den 46 Kondensatoren, Ersatznummer dort entsprechend wählen."
+  },
+  {
+   "id": "P2-21",
+   "titel": "Drehlagen sind für den Bestücker nicht festgelegt; D1 und D2 heißen „bidirectional“, schließen um 180 Grad gedreht aber Akku oder Systembus kurz",
+   "bereich": "B17",
+   "mitglieder": [
+    "W13-01",
+    "B03C-07"
+   ],
+   "leit": "W13-01",
+   "kern": "Ursache: Die Bestückerangaben sagen zur Drehung nur „rotation as exported by KiCad 10“; Nulllage, Drehsinn und Soll-Lage der 98 gepolten Teile fehlen. Üblich sind drei Nulllagen; nach der gebräuchlichsten (Pin 1 oben links) stimmt die Datei für 88 Teile, Q1 bis Q10 liegen 90 Grad daneben. Nach der Lage im Gurt braucht der Bestücker drei Korrekturwinkel, und der Gehäusename genügt nicht: U15 (LT3014B) heißt dort SOT-23-5 wie zehn TI-Bausteine, liegt aber um 180 Grad anders im Gurt; ebenso weichen U16 und U21 ab. Für D1, D2, J16, J17 und J24 veröffentlicht der Hersteller keine Lage. Bei D1 und D2 kommt hinzu, dass die Stückliste sie „43V bidirectional low-clamp TVS“ nennt. Elektrisch stimmt das, mechanisch nicht: Ein Anschluss ist 1,19 mm, der andere 5,04 mm breit. Wirkung: Um 180 Grad gedreht deckt der breite Anschluss beide Lötflächen ab und schließt bei D1 den Akku, bei D2 den Systembus kurz. Alle 98 Teile tragen eine Marke auf der Platine, und die Angaben bitten um Bestätigung der Polarität; im Regelfall entsteht nur eine Rückfrage. Ein Fehler an D1, D2, U15, U16 oder U21 fällt spätestens am strombegrenzten Netzteil auf und kostet Nacharbeit; die verborgenen Fälle stehen in [P2-33]. Abhilfe in den Bestückerangaben: Drehsinn (gegen den Uhrzeigersinn, von oben gesehen); Nulllage der KiCad-Bibliothek mit den Ausnahmen Q1 bis Q10, RSH1 und RSH2 und dem Hinweis, dass auch IPC-7351, IEC 61188-7 und die Gurtlage üblich sind; „Korrekturwinkel je Teilenummer, nicht je Gehäuse“ mit U15, U16 und U21 namentlich; Liste der Soll-Lagen aller 98 Teile. D1 und D2 namentlich nennen: elektrisch symmetrisch, Drehlage trotzdem zwingend, schmaler Anschluss zum Punkt (bei D1 oben, bei D2 unten); RSH1 und RSH2: schmale Messanschlüsse nach oben. Für D1, D2, J16, J17, J24, D64, Q40, RSH1, RSH2 und Q1 bis Q10 die Lage im Gurt schriftlich bestätigen lassen und Fotos der ersten Platine vor den übrigen verlangen. Für PCBWay die Datei mit Winkeln von 0 bis 360 Grad und Ursprung unten links ausgeben (34 Zeilen tragen −90 Grad). Das „K“ an D1 bei der nächsten Platinenänderung durch „1“ ersetzen. In T0 vor dem ersten Anschluss den Widerstand J1 gegen J2 und Systembus gegen Minus mit Sollwert messen. Eintritt: Bestückungsfehler (Fertigung). Schwere N, sicher, neu (Drehwinkel zum Teil bekannt offen).",
+   "verwandt": [
+    "P2-01",
+    "P2-03",
+    "P2-04",
+    "P2-17",
+    "P2-32",
+    "P2-33"
+   ],
+   "offen": "(1) Lage von D1, D2, J16, J17 und J24 im Gurt (Bestücker oder Hersteller). (2) Sollwerte für T0 aus der Gegenprüfung zu B19-03 (Feld P4): J1 gegen J2 höchstens 310 kΩ, Systembus gegen Minus 33,5 kΩ, Motion-Bus gegen Minus 16,3 kΩ. (3) Der Textvorschlag rechnungen/W13_text_bestuecker_EN.txt nennt 17 der 98 Teile nicht (D400 bis D403, D407 bis D410, D40, D416, Q11, Q20, Q21, Q41 bis Q44). (4) Die Polaritätszeichnung der Fassung A bezeichnet D1 und D2 als ungepolt und darf nicht übernommen werden [P2-01]. (5) Ein anderer Footprint für U15 schafft nur Ordnung und ist kein Grund für eine Platinenänderung. (6) Prüfliste und Soll-Bild im Maßstab 1:1 für die Vorschau liegen vor (rechnungen/W13_pruefliste.pdf, W13_sollbild.pdf). (7) Rückfrage auch zu D40: Die Gurttasche im Datenblatt (2,9 × 3,35 mm) nimmt das bis 3,04 mm lange Gehäuse nur um 90 Grad gedreht auf."
+  },
+  {
+   "id": "P2-22",
+   "titel": "Einpressvorschrift ohne Höchstkraft, Luftspalt und Hubgeschwindigkeit, obwohl Würth diese Werte veröffentlicht",
+   "bereich": "B17",
+   "mitglieder": [
+    "T06-02"
+   ],
+   "leit": "T06-02",
+   "kern": "Ursache: Die Einpressvorschrift (PCB_STACKUP_PRESSFIT.md) nennt nur die Mindestkraft von 40 N je Stift und sagt, eine Höchstkraft lasse sich nicht ableiten; für die Sitzhöhe verweist sie auf eine Zeichnung ohne solches Maß. Würth veröffentlicht die Werte: höchstens 250 N je Stift (2,0 kN je Klemme), bei 1,6 mm Dicke üblich 100 bis 150 N, rund 0,1 mm Luft zwischen Klemme und Platine, Hub 100 bis 250 mm/min. Wirkung: Wer ohne diese Werte presst, erkennt weder ein zu enges Loch noch ein aufgesetztes Bauteil an der Kraft. Sicher ist der Weg trotzdem, wenn die Höchstkraft wie vorgeschrieben zuerst am Muster bestimmt wird. Abhilfe in der Einpressvorschrift für A3: Abbruch bei 2,0 kN je Klemme; zulässig 0,32 bis 2,0 kN, üblich 0,8 bis 1,2 kN, bei dickerer Platine bis 1,86 mm etwas mehr; unter 0,8 kN Lochmaß und Kraftverlauf prüfen, nicht verwerfen. In einem Zug pressen. Die 0,1 mm Luft mit einem Höhenanschlag am Stempel einhalten (gemessene Klemmenhöhe plus 0,1 mm) und mit der Fühlerlehre nur nachmessen. Abstand zu Bauteilen und Rand mindestens 3 mm. In CONNECTOR_ASSEMBLY.md für Kraft und Übergangswiderstand dieselben Grenzen eintragen [P2-12]. Eintritt: jedes Einpressen (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-11",
+    "P2-12",
+    "P2-13"
+   ],
+   "offen": "Falsch und nicht zu übernehmen ist der Vorwurf, die Vorschrift nenne 3 statt 4 mm Abstand: Das neuere Datenblatt verlangt 3 mm; der kleinste vorhandene Abstand ist 5,15 mm (RSH1 an J1). Die Werte gehören auch in die Montageanleitung (B18-04, Feld P3)."
+  },
+  {
+   "id": "P2-23",
+   "titel": "Bestelltext nicht auf Machbarkeit abgefragt: Laminat mit Tg 125 bis 135 °C ist bei PCBWay für vier Lagen kein Standard; die Preisabfrage rechnet mit anderen Werten",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17X-04"
+   ],
+   "leit": "B17X-04",
+   "kern": "Ursache: Die einzige Preisabfrage rechnet mit Tg 140 bis 170 °C und 20 µm Hülsenkupfer, der Bestelltext verlangt Tg 125 bis 135 °C und mindestens 25 µm in allen Hülsen. Für vier Lagen bietet der Standardrechner von PCBWay nur Tg 150 und 170 °C an, der Sonderrechner Tg 140 °C. An den 48 Einpresslöchern sind rechnerisch sogar 38 bis 50 µm nötig [P2-13]. Ob ein Fertiger das alles zusammen liefert, ist nicht abgefragt. Wirkung: Der Auftrag stockt, oder es wird ein Laminat angeboten, für das der Klemmenhersteller oberhalb Tg 135 °C eine eigene Vorprüfung verlangt. Abhilfe: den vollständigen, berichtigten Bestelltext vor dem nächsten Layoutschritt bei mindestens zwei Fertigern schriftlich abfragen: Laminatname mit Tg und Td, Dicke 1,60 bis 1,86 mm, Startfolien und fertige Kupferdicken, Hülsenkupfer (38 bis 50 µm an den Einpresslöchern, sonst mindestens 25 µm), Oberfläche, Bohrung 0,30 oder 0,20 mm, Behandlung der Vias in Lötflächen, Muster und Messprotokoll. Ist nur Tg 140 °C oder mehr lieferbar, den Einpressversuch aus [P2-13] verbindlich machen und die Abweichung dem Projektinhaber vorlegen. Eintritt: Bestellung (Fertigung). Schwere N, sicher; das Laminat ist bekannt offen, die Hülsendicke neu.",
+   "verwandt": [
+    "P2-11",
+    "P2-12",
+    "P2-13",
+    "P2-14",
+    "P2-15",
+    "P2-24",
+    "P2-25",
+    "P2-26"
+   ],
+   "offen": "Rückmeldung der Fertiger zu Laminat und Hülsenkupfer. Die Abfrage ist der gemeinsame Schritt für [P2-11], [P2-12], [P2-13], [P2-14], [P2-15], [P2-24], [P2-25] und [P2-26]; diese Themen sollen darauf verweisen, statt sie je einzeln zu verlangen."
+  },
+  {
+   "id": "P2-24",
+   "titel": "Bestelltext ohne Abnahmeklasse, elektrische Prüfung, Prüfnetzliste, Verzugsgrenze, Lötstoppdicke und Laminateignung für bleifreies Löten",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-17"
+   ],
+   "leit": "B17-17",
+   "kern": "Ursache: Der Bestelltext nennt keine Abnahmeklasse, keine elektrische Prüfung, keine Verzugsgrenze, keine Mindestdicke des Lötstopps an den 70-µm-Kanten und keine Eignung des Laminats für bleifreies Löten. Eine Prüfnetzliste (IPC-D-356) liegt nicht bei. Wirkung: Der Fertiger kann die Platine nur gegen die Gerber-Daten prüfen und bemerkt einen Fehler bei deren Erzeugung nicht. Bei Mängeln fehlt die Grundlage für eine Beanstandung; PCBWay arbeitet allerdings ohnehin nach Klasse 2 und 0,75 % Verzug. Das Kupfer ist im Bereich y über 155 mm ungleich verteilt (Bestückseite 14 bis 15 %, Rückseite 75 %), die gerechnete Wölbung bleibt mit höchstens 0,5 % aber unter 0,75 %. Abhilfe im Bestelltext: Abnahme nach IPC-6012 Klasse 2; elektrische Prüfung jeder Platine gegen die mitgelieferte Netzliste IPC-D-356 (mit „kicad-cli pcb export ipcd356“ erzeugen und an die Prüfsumme der Platine binden); Verzug höchstens 0,75 %; Ausgleichskupfer nur nach Freigabe; Mindestdicke des Lötstopps auf den Leiterkanten; Laminat mit Td mindestens 310 °C. Die Lochmaße der Bauteil-, Einpress- und Befestigungslöcher sind Fertigmaße, an den Vias (0,30 und 0,40 mm) ist es der Bohrer [P2-14]. Aus dem Feld P1 gehören in denselben Text: mindestens 0,40 mm am fertigen Stück zwischen blanken 42-V-Anschlüssen und fremdem Kupfer [B15X-02], Isolationsprüfung mit mindestens 100 V zwischen BATT_FUSED_P, BATT_SENSED_P, LOGIC_GND und BATT_N [B13-06], NT1 bis NT10 als gewollte Verbindungen [B17-14]. Eintritt: jede Bestellung (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-14",
+    "P2-23",
+    "P2-29"
+   ],
+   "offen": "(1) B15X-02 (Feld P1) hat dieselbe Abhilfe bis auf den Mindestabstand am fertigen Stück; T02-03 (Feld P4) verlangt denselben Netzlistentest. Beim Zusammenführen entscheiden, ob beide hier aufgehen. (2) Überholt: „alle Lochdurchmesser als Fertigmaß bezeichnen“ und Wölbung höchstens 0,35 %."
+  },
+  {
+   "id": "P2-25",
+   "titel": "18 Bohrungen mit 0,20 mm in den Masseflächen von U10 und U30 passen nicht sicher zur Mindestdicke von 1,60 mm für die Einpressklemmen",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17X-03",
+    "B03B-07"
+   ],
+   "leit": "B17X-03",
+   "kern": "Ursache: Zwölf Bohrungen 0,20 mm in der Massefläche von U10 und sechs in der von U30 sind die kleinsten Löcher der Platine; alle 2049 Vias haben 0,30 oder 0,40 mm. PCBWay bohrt 0,20 mm nur bis 1,6 mm Plattendicke (0,30 mm bis 3,2 mm) und stuft ein Verhältnis von Dicke zu Bohrung über 8 als mittlere Schwierigkeit ein. Wirkung: Mit mindestens 1,60 mm für die Einpressklemmen liegt jede Platine an oder über dieser Grenze (8,0 bei 1,60 mm, 9,3 bei 1,86 mm); beide Vorgaben behindern einander. Zu erwarten ist eine Rückfrage oder ein Aufpreis, kein Funktionsfehler. JLCPCB bohrt mehrlagig ab 0,15 mm und ist nicht betroffen. Abhilfe: beim nächsten Layoutschritt alle 18 Bohrungen auf 0,30 mm vergrößern, auch weil mit 38 bis 50 µm Hülsenkupfer [P2-13] von einem 0,20-mm-Bohrer nur 0,10 bis 0,12 mm offen blieben. An U10 bleibt das Pad 0,60 mm, zwischen Lochrand und Pastenfenster bleiben 0,10 mm. An U30 das Pad von 0,50 auf 0,60 mm vergrößern; die zwei mittleren Löcher bei (217,95|171,0) und (219,05|171,0) liegen in der Lötstoppöffnung, und die Paste überdeckt ihren Rand schon heute um 0,035 mm (mit 0,30 mm um 0,085 mm). Deshalb die Pastenfenster dort um mindestens 0,1 mm zurücknehmen oder diese zwei Löcher weglassen. Ohne Layoutänderung die Kombination 0,20 mm bei 1,60 bis 1,86 mm Dicke schriftlich bestätigen lassen. Eintritt: jede Bestellung (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-11",
+    "P2-13",
+    "P2-15",
+    "P2-16",
+    "P2-23"
+   ],
+   "offen": "(1) Rückmeldung des gewählten Fertigers, falls die Bohrungen bleiben. (2) Das Feld P1 (B03A-03, B09-08) nennt für neue Vias unter U3 und U4 0,2 bis 0,3 mm; aus den hier genannten Gründen nur 0,30 mm verwenden. (3) Der Satz „auf 0,30 mm bei gleichem Pad 0,6 mm“ gilt nur für U10."
+  },
+  {
+   "id": "P2-26",
+   "titel": "Lötstoppöffnungen sind ohne Überstand gezeichnet (1:1 zum Pad); der Bestelltext sagt nicht, ob und wie weit der Fertiger sie aufweiten darf",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-04"
+   ],
+   "leit": "B17-04",
+   "kern": "Ursache: Die Lötstoppöffnungen sind genau so groß wie die Kupferpads (oben 1376 von 1380, unten alle 95). Der Entwurf verlässt sich darauf, dass der Fertiger sein eigenes Maß setzt; der Bestelltext verlangt für jede Änderung aber eine Freigabe und erwähnt den fehlenden Überstand nicht. Wirkung: Fertiger mit Direktbelichtung können 1:1 fertigen (JLCPCB lässt es ausdrücklich zu, TI erlaubt 0 bis 0,05 mm), andere brauchen 0,04 bis 0,05 mm je Seite. An 72 Stegen von zehn ICs mit 0,20 mm Padabstand bleiben dann 0,10 bis 0,12 mm Lack. Zu erwarten ist eine Rückfrage, kein Fertigungsfehler. Abhilfe im Bestelltext: Die Öffnungen sind 1:1 gezeichnet; bei Direktbelichtung bleiben sie so, sonst weitet der Fertiger sie um höchstens 0,05 mm je Seite auf, an U2, U11, U16, U18, U19, U23, U24, U27, U30 und U55 um höchstens 0,038 mm, damit mindestens 0,12 mm Lacksteg bleiben. Vorher die Vias neben Lötflächen abrücken [P2-15], denn bei 0,05 mm Aufweitung werden sieben weitere Bohrungen angeschnitten und vier genau erreicht. Eintritt: jede Bestellung (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-12",
+    "P2-15",
+    "P2-23"
+   ],
+   "offen": "Verfahren des gewählten Fertigers (Direktbelichtung oder Film). Bei chemisch Zinn [P2-12] muss der Lötstopp zinnbeständig sein."
+  },
+  {
+   "id": "P2-27",
+   "titel": "17 kleine SMD-Bauteile liegen mit einer Seite ohne Wärmefalle in großen 70-µm-Flächen, darunter R24, R29, R33 und R64",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-11"
+   ],
+   "leit": "B17-11",
+   "kern": "Ursache: Bei 17 zweipoligen Bauteilen (R11, R13 bis R20, R24, R29, R33, R64, R225, R332, R400, C13) liegt eine Lötfläche mit 76 bis 100 % ihres Umfangs massiv in einer 70-µm-Fläche von 195 bis 4714 mm², die andere hängt an einer schmalen Bahn. Gleiches gilt für je einen Anschluss der Sternpunktdioden D411 bis D414. Wirkung: Beim Löten heizen die beiden Seiten ungleich auf, kalte oder abgehobene Lötstellen werden wahrscheinlicher; ein gutes Lötprofil gleicht das weitgehend aus. R24 und R33 bestimmen Auslösezeiten, R64 die Überstromschwelle, R29 den Grundzustand des Hauptschalters. Abhilfe: beim nächsten Layoutschritt für die 17 Lötflächen Wärmefallen setzen, ihre Ströme liegen im Milliampere-Bereich. D411 bis D414 massiv lassen und ihre acht Lötstellen in die Sichtkontrolle aufnehmen [P2-17]. Bis dahin den Bestücker auf die Stellen hinweisen und das Lötprofil daran einmessen. Die bedrahteten Stifte des Eintrags, auch J22.3 und die Wahl von HTSW statt TSW, gehören in die Lötvorschrift [P2-08]. Eintritt: jede Bestückung (Fertigung). Schwere N, wahrscheinlich, neu.",
+   "verwandt": [
+    "P2-08",
+    "P2-17"
+   ],
+   "offen": "Lötqualität am ersten Muster. Eine Wärmefalle an J22.3 ist nicht zu verlangen: Nach dem Arbeitsprotokoll bliebe dort nur ein Steg oder eine Insel."
+  },
+  {
+   "id": "P2-28",
+   "titel": "Vier Layoutstellen, die ein Fertiger voraussichtlich beanstandet: Via an J22.1, Spalte unter 0,1 mm im selben Netz, ungeteilte Paste an D1 und D2, fünf Messpunkte mit Via",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-16"
+   ],
+   "leit": "B17-16",
+   "kern": "Ursache und Wirkung: (1) Ein Via bei (213,9|228,4) liegt 0,335 mm neben der Bohrung von J22.1 und ragt in deren Lötstoppöffnung; PCBWay führt das in der höchsten Schwierigkeitsstufe, JLCPCB verlangt 0,45 mm. (2) An rund 25 Stellen verlaufen Bahnen desselben Netzes mit nur 0,03 bis 0,09 mm Spalt neben sich selbst, am größten auf B.Cu bei (224,1|224,3); das ist in 70 µm Kupfer nicht sauber zu ätzen, und KiCad prüft Abstände im selben Netz nicht. (3) Die Hauptflächen von D1 und D2 haben je ein einziges Pastenfenster von 5,04 × 4,93 mm ohne Teilung; möglich sind große Lunker unter Bauteilen, die im Kurzschluss Pulsenergie aufnehmen. (4) In fünf Messpunkten (TP3, TP4, TP7, TP8, TP34) sitzt eine offene Viabohrung. Zu erwarten sind Rückfragen oder stillschweigende Änderungen. Abhilfe beim nächsten Layoutschritt: Via an J22.1 auf mindestens 0,45 mm Lochabstand versetzen; doppelt geführte Bahnstücke zusammenlegen oder auf mindestens 0,25 mm auseinanderziehen; Paste an D1 und D2 in vier Fenster mit 75 bis 85 % Deckung teilen; die Vias aus den fünf Messpunkten rücken. Eintritt: jede Platine (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-15",
+    "P2-16"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "P2-29",
+   "titel": "Skripte für das Bestellpaket lassen falsche Angaben durch: feste Zahlen im Bestelltext, Bohrköpfe und Jobdatei ungeprüft, Prüfbericht nicht an die Dateien gebunden",
+   "bereich": "B17",
+   "mitglieder": [
+    "N49-01",
+    "W15-02"
+   ],
+   "leit": "N49-01",
+   "kern": "Ursache: a3_bestellpaket.py erzeugt den Bestelltext aus einer festen Vorlage, in die nur der Status eingesetzt wird; Lochzahlen (2306 und 10), die 18 kleinsten Löcher, die 48 Einpresslöcher und die Orte der zwei verschlossenen Vias stehen wörtlich darin, ebenso die Pastenfenster in den Bestückerangaben. Nach einer Platinenänderung vergleicht nichts den Text mit der Platine. Die Gegenprüfung mit gerbv findet Geometriefehler ab rund 0,05 mm zuverlässig, wertet aber Bohrkopf (metallisiert oder nicht), unbekannte Bohrbefehle wie Schlitze, Jobdatei (Lagen, Dicke, Oberfläche), Werttexte, Gehäusenamen sowie Lagenkennung und Polarität der Gerber-Dateien nicht aus. Ihr Bericht enthält nur die Prüfsumme der Platine, nicht die der gelesenen Dateien. Wirkung: Für den heutigen Satz stimmen alle Angaben. Beim nächsten Paket können Bohrdaten und Text einander widersprechen, neu verschlossene oder gefüllte Vias im Text fehlen und ein Export mit falschen Einstellungen ohne neue Prüfung angenommen werden. Weil mehrere Abhilfen Vias ändern, tritt der erste Fall ein, wenn der Text nicht von Hand nachgeführt wird. Abhilfe: Lochzahlen, kleinste Bohrung, Zahl der Einpresslöcher, Plattenmaße und Vialiste aus der Platine in den Text einsetzen. Dafür muss das Entwurfsmanifest je Via Verschluss, Füllung und Deckel beider Seiten aufnehmen (heute nur Verschluss von hinten); das Paketskript soll abbrechen, wenn ein Via in einer Pastenfläche ohne solche Angabe bleibt. Im Prüfskript jede nicht erkannte Bohrzeile als Fehler behandeln, Kopf, FileFunction und FilePolarity gegen Dateinamen und Jobdatei prüfen, Lagenzahl, Dicke und Oberfläche gegen die Vorgaben sowie Werttexte und Gehäusenamen gegen den Schaltplan. Prüfsummen aller gelesenen Dateien in den Bericht schreiben und vom Paketskript mit dem Manifest vergleichen lassen. Dieselben festen Zahlen in a3_fertigungsdaten.py (Z. 172 bis 179) und manufacturing/README.md (Z. 22, 34, 36) mitführen und den alten Eintrag Tg 150 im Manifest berichtigen. Bis dahin den Text nach jeder Platinenänderung Zeile für Zeile gegen Manifest und Platine lesen, zuerst die Vias, und die Gegenprüfung nach jedem Export wiederholen. Eintritt: beim nächsten Bestellpaket (Dokument). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-01",
+    "P2-15",
+    "P2-24"
+   ],
+   "offen": "„Kein Skript bricht ab“ stimmt nicht ganz: Das Paketskript bricht nach einer Platinenänderung zunächst ab, weil der Name des gerbv-Berichts fest eingetragen ist (Z. 28); wer ihn anpasst, kommt ohne weiteren Vergleich durch. Die Kopfprüfung der Bohrdateien gibt es schon im Exportskript der Fassung A (rev-a/scripts/export_manufacturing.py Z. 247 bis 254). Die Lochzahl ändern auch L01-01, B14X-01, B03A-03 und B09-08 (Feld P1)."
+  },
+  {
+   "id": "P2-30",
+   "titel": "Transportrand und größtes Bestückungsmaß sind nicht geklärt: Kupfer reicht bis 1,0 mm an die Kante, und PCBWay nennt an zwei Stellen 250 × 500 mm als Grenze",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17X-02"
+   ],
+   "leit": "B17X-02",
+   "kern": "Ursache: Weder Daten noch Angaben für Fertiger und Bestücker legen einen Transportrand fest. Das Kupfer reicht bis 1,0 mm an die Kante, Lötflächen bis 2,64 mm rechts (R403) und 3,0 mm unten (TP33). PCBWay verlangt unter 3,5 mm abbrechbare Ränder an den langen Seiten, JLCPCB in der Standardbestückung immer. Wirkung: Rückfragen oder ein vom Werk gewählter Rand, dessen Trennstege stören; im ungünstigen Fall lehnt der Bestücker das Maß ab. PCBWay nennt an zwei Stellen 250 × 500 mm als größtes Bestückungsmaß, was die 280 × 260 mm große Platine überschreitet, an einer dritten 330 × 530 mm; JLCPCB lässt 460 × 500 mm zu. Abhilfe: mit dem Bestücker klären und in die Angaben schreiben: Ränder von mindestens 5 mm an den beiden 280-mm-Kanten mit eigenen Passermarken, Trennart, keine Trennstege bei J18 (x 102 bis 128 mm) und J21 (x 176 bis 190 mm) an der unteren Kante. Das größte Bestückungsmaß der vorgesehenen Linie schriftlich bestätigen lassen. Eintritt: Bestückungsauftrag (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-17"
+   ],
+   "offen": "Bestückungsmaß und Randvorgabe des gewählten Bestückers. J18 und J21 stören den Transport selbst nicht, weil sie erst nach der Werksbestückung von Hand gelötet werden."
+  },
+  {
+   "id": "P2-31",
+   "titel": "Bestückungsdruck führt an der Freigabe des Hauptschalters in die Irre: „C6“ steht neben R29, „R29“ unter C7; knapp 50 Bezeichner stehen näher an einem fremden Bauteil",
+   "bereich": "B17",
+   "mitglieder": [
+    "L01-02"
+   ],
+   "leit": "L01-02",
+   "kern": "Ursache: Der Text „C6“ steht mit 0,70 mm ebenso nah an R29 (65,0|106,0) wie an C6, und „R29“ steht 3,2 mm von R29 entfernt unter C7 und R28. Auf der ganzen Platine stehen knapp 50 der 468 Bezeichner näher an einem fremden als am eigenen Bauteil, 13 bis 15 davon deutlich versetzt (unter anderem D403, R238, D65, C3, C10, C312). Wirkung: Wer nach dem Druck geht, verwechselt den Freigabewiderstand R29 (100 kΩ) mit dem Filterkondensator C6 (47 µF) oder trifft C7. Der zu MAIN_EN empfohlene Kondensator [B16X-01], nach dem Text „R29“ aufgelötet, läge an C7, MAIN_EN bliebe ungefiltert, und niemand bemerkte es. Die Werksbestückung folgt der Positionsdatei und ist nicht betroffen. Abhilfe: beim nächsten Layoutschritt „C6“ etwa nach (66,1|102) und „R29“ rechts neben R29 etwa nach (67,4|106,5) setzen und die übrigen deutlich versetzten Texte mit bereinigen. Bis dahin der Inbetriebnahme einen Bestückungsplan mit Umrissen beilegen und bei jeder Nacharbeit an MAIN_EN den Ort nennen: Bauteil bei (65,0|106,0), Kontrolle stromlos rund 52 kΩ zwischen R29.1 und BATT_N (an C6.1 und C7.1 rund 10 kΩ). Eintritt: Messen und Nacharbeit (Bedienung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-10",
+    "P2-32"
+   ],
+   "offen": "Der Bestückungsplan wird auch im Feld P3 (B17-08) verlangt: nur einmal anfordern. Mit R417 und R29 = 22 kΩ [P2-10] ändert sich die Kontrolle an R29.1 auf rund 13 kΩ (22 kΩ parallel zu 32 kΩ), an C6.1 und C7.1 bleiben rund 10 kΩ; den Sollwert dann anpassen."
+  },
+  {
+   "id": "P2-32",
+   "titel": "Platine trüge dauerhaft den Aufdruck „DRAFT - NOT RELEASED“; 71 Bezeichner und alle Umrisslinien sind mit 0,12 mm dünner, als die Fertiger verlangen",
+   "bereich": "B17",
+   "mitglieder": [
+    "B17-13"
+   ],
+   "leit": "B17-13",
+   "kern": "Ursache: Der einzige Platinentitel lautet „PMU A.3 280x260 DRAFT - NOT RELEASED“. 71 Bezeichner haben nur 0,8 mm Höhe und 0,12 mm Strich, und auch alle rund 2000 Umriss- und Polaritätslinien der Footprints sind 0,12 mm breit; PCBWay und JLCPCB verlangen mindestens 0,15 mm Strich, JLCPCB auch 1,0 mm Höhe. Wirkung: Die gelieferte Platine trägt eine falsche Kennzeichnung, und einzelne Bezeichner oder Polaritätsstriche können fehlen; praktisch werden 0,12 mm meist noch gedruckt. Druck auf Lötflächen gibt es nicht, alle Pin-1- und Kathodenmarken sitzen richtig. Abhilfe: den Titel vor der Freigabe in eine neutrale Kennzeichnung ändern (zum Beispiel „HomeMy PMU Rev A3“ mit Datum). Die Strichbreite im ganzen Druck auf 0,15 mm und die 71 Texte auf mindestens 1,0 mm Höhe setzen oder sich 0,12 mm vom Fertiger bestätigen lassen. Zusammen mit den übrigen Layoutänderungen erledigen, weil jede Änderung die Prüfsumme der Platine und damit alle daran gebundenen Prüfungen ändert. Eintritt: jede Platine (Fertigung). Schwere N, sicher, neu.",
+   "verwandt": [
+    "P2-21",
+    "P2-31"
+   ],
+   "offen": "Alle Texte für den Druck in einem Zug festlegen: Funktionsangaben an den Steckern (B17-08), Schraubseiten und Pfeil an J2 (B03B-01), Kathode von D63 (S02-07), „1“ statt „K“ an D1 [P2-21], C6 und R29 [P2-31]. Überholt: „4859 Striche“ (gezeichnete Züge einschließlich der Buchstaben; es sind 1992 Linien an 423 Bauteilen)."
+  },
+  {
+   "id": "P2-33",
+   "titel": "Fünfzehn Teile lassen sich um 180 Grad verdreht bestücken, ohne dass ein Prüfschritt es zeigt; bei U51 bleibt der Hardware-Watchdog unbemerkt wirkungslos",
+   "bereich": "B19",
+   "mitglieder": [
+    "W13-02"
+   ],
+   "leit": "W13-02",
+   "kern": "Ursache: Bei fünfzehn Teilen sieht das Lötbild verdreht gleich aus oder die Platine arbeitet scheinbar normal, und keiner der Prüfschritte A1 bis B19 zeigt den Fehler. T0, T1, T3 und T5 nennen dafür nur Stichworte ohne Messpunkt und Sollwert. Wirkung: Dreizehn Teile verlieren eine Schutz- oder Meldefunktion. Am wichtigsten ist U51: Er bleibt versorgt, treibt ESP_WDO_N aber nicht mehr, die Leitung steht dauernd auf „gut“, und bei hängendem ESP32 bleibt das Motion-Gate offen. Bei U5 fehlt die Verriegelung nach Unterspannung, bei U34, D65 und D66 die Abschaltung durch den Chopper, bei Q4 bis Q6 die Rückstromsperre zum Akku; D62, D64 und U31 nehmen dem Chopper die Wirkung, U35 und U36 die Meldung oder die Prüfung der Referenz. RSH1 und RSH2 messen nur 8 bis 19 % zu viel, die Abschaltung kommt dann früher. Gefährlich wird das erst mit einem zweiten Ereignis, bleibt bis dahin aber unbemerkt. Abhilfe: vom Bestücker eine optische Prüfung der Polarität aller 98 gepolten Teile verlangen [P2-17]. In T0 und Stufe A diese Messungen mit Sollwert aufnehmen. U51: ESP_WDO_N an R233 (218,0|235,1) wird ohne Lebenszeichen alle 1,53 bis 2,07 s für 170 bis 230 ms low; bleibt die Leitung high, ist U51 verdreht oder defekt. U5: TP22 ohne Akku unter 0,4 V, die Firmware meldet 0x0402. Diodentest stromlos: U34 (R322.2 gegen D65.2) und U35 (R323.2 gegen Q42.3) 1,0 bis 1,3 V; D65 und D66 (Pin 2 gegen Pin 1) 0,5 bis 0,7 V; D64 (TP27 gegen TP10) 0,2 bis 0,4 V; D62 (TP26 gegen TP15) über 1 V oder offen, verdreht 0,6 bis 0,7 V. Q1 bis Q10: TP5 gegen TP2 und TP6, TP9 gegen TP8 und TP10 je 0,3 bis 0,5 V und umgekehrt offen; verdreht nahe 0 V in beiden Richtungen. RSH1 und RSH2: Aufdruck von oben nach unten lesbar. Beim ersten Hochfahren des Motion-Busses bei 15 V anhalten und TP27 (9,7 bis 10,3 V) und TP28 (2,50 V) messen. J14 offen lassen: Die Freigabe muss mit 0x0404 scheitern, das prüft D66 und U34 im Betrieb. Für die Meldung bei 46 V über D65 bleibt nur der Diodentest. Eintritt: Bestückungsfehler (Fertigung), gefährlich mit einem zweiten Ereignis. Schwere M, sicher, neu.",
+   "verwandt": [
+    "P2-03",
+    "P2-04",
+    "P2-17",
+    "P2-18",
+    "P2-21"
+   ],
+   "offen": "(1) Eine gemeinsame T0-Messliste aus mehreren Feldern bilden, nicht je Thema eine: S02-07 (Feld L3, Gate gegen Source mit Sollwerten, D63), B19-01 und B19-03 (Feld P4), T02-03 und W22-01 (Feld P4, Lötbrücken), F03-02 (Feld L3, Halt bei 15 V). Den fehlenden Prüfschritt für die Watchdog-Kette nennen auch B19X-02, B07-06, B20-06 und B08-02 (Feld S1). (2) Entfällt D64 nach B03A-02 [P2-18], entfällt auch ihr Diodentest. (3) Überholt: „15 Teile verlieren ihre Schutzfunktion“ und „schwächen den Chopper“; Q4 bis Q6 findet T0 schon heute, wenn die Gate-Source-Widerstände gemessen werden (0 Ω statt 3,3 MΩ). (4) Wer ESP_WDO_N zum Prüfen von Hand auf low zieht, prüft nur U29 und U50, nicht U51; in Stufe C sperrt die Firmware schon nach 0,5 s selbst und verdeckt den Fehler."
+  }
+ ],
+ "verworfen": [],
+ "querverweise": [
+  {
+   "eintrag": "W15-01",
+   "gehoert_auch_zu": "Feld P3: B03B-01, B15-03, B17-07, B18-03 (Schraubseiten der M5-Klemmen), B17-08 (Bestückungs- und Polaritätszeichnung); Feld P4: B17-15 (Widersprüche der Fertigungsunterlagen)",
+   "grund": "Nur die gemeinsame Ursache steht hier. Die Schraubseiten und Zeichnungen bleiben in P3; die umgerechnete Richtungstabelle ist in beiden Feldern gleich."
+  },
+  {
+   "eintrag": "S03-02",
+   "gehoert_auch_zu": "Feld L1: B04-05, B06-04 (Staffelung der Überstromstufen); Feld F1: B01-04, B06-08 (Abschaltzeiten in den Anforderungen); Feld P3: B18-07 (C3 am Gehäuse festlegen); Feld P4: B01-07 (Rippel- und Frequenzrechnung für die Bank 2 × 8,2 Ω)",
+   "grund": "Die Ersatzwerte ändern Abschaltzeiten und Rippelrechnung. Ein C10 mit 27,5 mm Raster fiele auch unter die Kleberpflicht aus B18-07. Keine Dublette, aber gleiche Zahlen verwenden (Motion 112/144/193 ms, Haupt 332/457/757 ms)."
+  },
+  {
+   "eintrag": "T06-03",
+   "gehoert_auch_zu": "Feld P4: B03B-05 (U17 und U26 mit fast gleicher Nummer); Feld S1: N47-01 (U17 soll TPS3839G18DBZR werden); Feld L1: B04-01, B05X-03; Feld L2: B05-01, S06-04 (andere MOSFETs)",
+   "grund": "B03B-05 verlangt dieselbe Aufdruckkontrolle an U17 und U26 und zusätzlich an den Bausteinen 1G14 und 1G17. Die Typwechsel ändern die Aufdrucktabelle, der Aufdruck des TPS3839G18DBZR ist „PZAI“."
+  },
+  {
+   "eintrag": "B03X-41",
+   "gehoert_auch_zu": "Feld L1: F01-03; Feld L2: F02-03 (offene Messanschlüsse schalten Überstrom- und Kurzschlussstufe aus)",
+   "grund": "Die zu kleine Lötfläche ist eine mögliche Ursache der dort bewerteten Fehler; Ursache und Abhilfe bleiben hier."
+  },
+  {
+   "eintrag": "B03C-08",
+   "gehoert_auch_zu": "Feld L3: B10X-03 (C305 von 100 pF auf 2,2 nF); Feld S1: T08-01 (C243 auf 2,2 µF); Feld S2: Umrechnung der Fühler TH20 und TH21",
+   "grund": "T08-01 nennt für C243 den Typ GRM21BR71E225KA73L, der selbst ausläuft und bei JLCPCB 0 Stück hatte; richtig ist GRM21BR71E225KE11L. C305 fällt nach B10X-03 aus der Liste."
+  },
+  {
+   "eintrag": "B03C-09",
+   "gehoert_auch_zu": "Feld L1: F04-01 (C242 hinter R225)",
+   "grund": "Die Folge einer Verwechslung an C242 entfällt mit R225 = 15 kΩ."
+  },
+  {
+   "eintrag": "U09-03",
+   "gehoert_auch_zu": "Feld L1: B03C-03 (weiche Endkontaktierung an C1, C21, C26 und C408 bis C410)",
+   "grund": "Gleiche Wirkung (Riss im Keramikkondensator), andere Ursache. Wird B03C-03 umgesetzt, entfällt die Maßnahme aus U09-03."
+  },
+  {
+   "eintrag": "B14-08",
+   "gehoert_auch_zu": "Feld P1: T01-02 (Freilaufdiode hängt an der Lochhülse von C313.1), B15-01 (Scheiben unter C312 und C313); Feld P3: B18-04 (Montageanleitung), W12-02 (Drähte höchstens 2,5 mm)",
+   "grund": "Die Lötvorschrift ist ein Teil der Montageanleitung aus B18-04; Reihenfolge und Drahtlänge gemeinsam festlegen. Die Lötstelle C313.1 trägt nach T01-02 auch den Freilaufstrom von D63."
+  },
+  {
+   "eintrag": "T06-04",
+   "gehoert_auch_zu": "Feld S1: L03-01 (Lötbrücken an C3.1, C10.1 und J22.2); Feld P4: W01-02 (Leckwiderstand an C3 und C10)",
+   "grund": "Gleiche Messung: TP20 und TP24 gegen Minus, 99 bis 101 kΩ nach 20 s. Nur einmal in T0 aufnehmen."
+  },
+  {
+   "eintrag": "B15-04",
+   "gehoert_auch_zu": "Feld L1: F04-01 (R225 = 15 kΩ und Faktor 1,015 in der Firmware), B03A-01 (Schutz des INA228 bei negativer Spannung); Feld P1: W16-01, B15-07 (Abstände unter 0,30 und 0,40 mm)",
+   "grund": "R225 ist dieselbe Bauteiländerung wie in F04-01. Beim Zusammenführen dort ausführen und hier verweisen oder umgekehrt."
+  },
+  {
+   "eintrag": "B15-05",
+   "gehoert_auch_zu": "Feld S1 (Nässe): U05-03; Feld P1: B15-10, W16-01 (Umgebungsbedingungen und Norm zur Entscheidung E8); Feld L2: B05X-05 (Leckpfad an der Gate-Ansteuerung); Feld L4: B03C-04, B04-06 (Leckstrom von C6)",
+   "grund": "Dieselbe Entscheidung E8. B15-10 verlangt, nach festgelegten Umgebungsbedingungen neu über den Lack zu entscheiden; B05X-05 nennt einen weiteren empfindlichen Knoten, der in die Liste der Lackstellen gehört."
+  },
+  {
+   "eintrag": "T02-02",
+   "gehoert_auch_zu": "Feld S1: B16X-01, B04-08 (Kondensator an R29); Feld L1: F05-02, B07X-01 (Abschalten bleibt wirkungslos); Feld P1: B15X-03 (R250 neben R417)",
+   "grund": "R417 und R29 = 22 kΩ und 10 nF an R29 als eine Bestückungsänderung führen. B15X-03 beschreibt denselben Ort als satten Schluss und verweist für die Reinigung hierher."
+  },
+  {
+   "eintrag": "B17-01",
+   "gehoert_auch_zu": "Feld P3: B18-02, W12-02 (Durchbiegung, Länge der Abstandshalter und Drähte)",
+   "grund": "Mit bis zu 1,86 mm Dicke ändern sich Biegesteifigkeit und Drahtüberstand geringfügig; die Rechnungen dort setzen 1,6 mm voraus."
+  },
+  {
+   "eintrag": "T06-01",
+   "gehoert_auch_zu": "Feld P3: U05-02 (Verschraubung, 2 mV bei 10 A), B18-04 (Gegenhalten, Belastung der Einpressstifte)",
+   "grund": "Zwei Abnahmemessungen am selben Strompfad. Den Schraubkontakt getrennt messen (Kabelschuh gegen Klemmenkörper), die Einpresszone zwischen Klemmenkörper und den acht Lötaugen auf der Rückseite."
+  },
+  {
+   "eintrag": "B17-10",
+   "gehoert_auch_zu": "Feld P3: B18-04 (Montageanleitung); Feld P1: B14X-01 (D1, acht Vias genügen nur ab 35 µm Hülsenkupfer)",
+   "grund": "Einpressen mit Stempel und Stützmatrix steht auch in der Montageanleitung. Das dickere Hülsenkupfer aus T06-05 wirkt auf alle Vias."
+  },
+  {
+   "eintrag": "T06-02",
+   "gehoert_auch_zu": "Feld P3: B18-04 (Montageanleitung), U05-02",
+   "grund": "Kraftgrenzen, Luftspalt und Hub gehören in dieselbe Anleitung."
+  },
+  {
+   "eintrag": "B17-05",
+   "gehoert_auch_zu": "Feld P1: B14-02, B06X-05, B11-10 (Temperaturstufen und Dauerstrom), B14X-01 (Hülsenkupfer), W06-01 (Luft im Gehäuse)",
+   "grund": "Die Folge dünneren Kupfers wird dort in Ampere ausgedrückt. P1 nennt die Stufe 70 °C (Stopp der Antriebe) bei 7 W/(m²·K), die Entscheidung zu B17-05 die Stufe 80 °C bei 5 W/(m²·K); auf dieselbe Stufe und Einbaulage bringen."
+  },
+  {
+   "eintrag": "B17-17",
+   "gehoert_auch_zu": "Feld P1: B15X-02 (Abnahmeklasse, 0,40 mm am fertigen Stück), B13-06 (Isolationsprüfung mit 100 V), B13-01, B17-14 (NT1 bis NT10); Feld P4: T02-03 (Netzlistentest jeder Platine)",
+   "grund": "B15X-02 ist eine Teildublette: Abnahmeklasse, Lackdicke und elektrische Prüfung stehen in beiden. Die übrigen liefern weitere Sätze für denselben Bestelltext."
+  },
+  {
+   "eintrag": "B17X-03",
+   "gehoert_auch_zu": "Feld P1: B03A-03, B09-08 (weitere Vias mit 0,2 bis 0,3 mm unter U3 und U4)",
+   "grund": "Widerspruch zwischen Abhilfen: Hier sollen alle 0,20-mm-Bohrungen verschwinden. Neue Vias unter U3 und U4 nur mit 0,30 mm."
+  },
+  {
+   "eintrag": "B17-02",
+   "gehoert_auch_zu": "Feld P1: B03A-03, B09-08 (Vias unter U3 und U4 verschließen); Feld L2: U02-02 (Klemmdiode D415); Feld P4: W22-03 (19 Vias mit freier Bohrung)",
+   "grund": "Die bestellte Verschlussart Typ III-a gibt es bei JLCPCB nicht; das gilt auch für die dort vorgeschlagenen weiteren Vias. Die 19 Vias aus W22-03 sind die 13 hier, fünf Messpunkte und J22.1."
+  },
+  {
+   "eintrag": "B17-03",
+   "gehoert_auch_zu": "Feld L1: F01-01, F01-03 (offene Anschlüsse an U1); Feld P1: B17-14 (Paste auf sechs Plätzen ohne Bauteil)",
+   "grund": "Die Schablone ist eine mögliche Ursache der dort bewerteten offenen Anschlüsse. Der Hinweis zur Paste ohne Bauteil gehört in dieselben Bestückerangaben."
+  },
+  {
+   "eintrag": "B17-09",
+   "gehoert_auch_zu": "Feld L1: F01-01 (U1 röntgen, Pins 13 bis 15 reinigen); Feld L2: F02-01 (U2, R34, Gate-Lötstellen); Feld P4: W22-01 (Nachbarpins in die optische Prüfung), B19-04; Feld P3: B18-04 (Reihenfolge)",
+   "grund": "Alle verlangen Prüfstellen für dieselbe Liste. Eine Prüfliste für den Bestücker und eine für T0 bilden."
+  },
+  {
+   "eintrag": "B17-11",
+   "gehoert_auch_zu": "Feld P1: B13X-02, B13-03 (D411 bis D414 an NT9)",
+   "grund": "Die Sternpunktdioden lassen sich elektrisch nicht prüfen; ihre Lötstellen stehen hier in der Sichtkontrolle."
+  },
+  {
+   "eintrag": "B17-16",
+   "gehoert_auch_zu": "Feld S1: L04-01, L03-01 (J22.2 neben MOTION_PERMIT_SENSE); Feld P4: B19-02, S02-01 (Messpunkte)",
+   "grund": "Wird J22 oder ein Messpunkt im Layout angefasst, Via an J22.1 und Vias in TP3, TP4, TP7, TP8 und TP34 im selben Schritt mit versetzen."
+  },
+  {
+   "eintrag": "N49-01",
+   "gehoert_auch_zu": "Feld P1: L01-01, B14X-01, B03A-03, B09-08, T01-02 (Vias kommen hinzu oder fallen weg), W15-03, W15-04 (Prüflücken in den Zeichenwerkzeugen); Feld P4: B17-15, B01-14 (Manifest mit Tg 150)",
+   "grund": "Jede dieser Layoutänderungen macht die festen Lochzahlen im Bestelltext falsch. Der alte Eintrag Tg 150 im Manifest steht auch in B17-15."
+  },
+  {
+   "eintrag": "W15-02",
+   "gehoert_auch_zu": "Feld P1: W15-03, W15-04 (Prüflücken in Zeichen- und Prüfwerkzeugen)",
+   "grund": "Verwandt, aber andere Skripte und andere Abhilfe; nur verweisen."
+  },
+  {
+   "eintrag": "B01-02",
+   "gehoert_auch_zu": "Feld F2: N25-02, L03-02 (C245 und R245); Feld L3: B03A-02, F03-02, B16-03 (D64); Feld L1: N21-01, S06-03 (100-V-Diode an U30)",
+   "grund": "C245 mit 4,7 nF und R245 spannungsfest ist dieselbe Bestückungsänderung wie in N25-02. Ob D64 bleibt, entscheidet B03A-02; kommt die dort beschlossene Reihendiode vor U30, entfällt D64, und Teil (c) von N21-01 ist gegenstandslos."
+  },
+  {
+   "eintrag": "S03-03",
+   "gehoert_auch_zu": "Feld L3: F03-02 (TP27 bei 15 V), B03A-02 (Flussspannung von D60 nur bei Littelfuse und Bourns zugesichert); Feld S1: U05-03 (Schaltschwelle von U61)",
+   "grund": "Dieselbe Messung an TP27. Der festgelegte Hersteller Littelfuse für D60 und D61 stützt die Rechnung in B03A-02."
+  },
+  {
+   "eintrag": "B01-13",
+   "gehoert_auch_zu": "Feld L1: B06-04 (Staffelung der Überstromstufen, R31 bestimmt die des Motion-Gates); Feld P4: B01-14, B01-15 (Angaben im Schaltplan)",
+   "grund": "Selbständiger Teil: acht falsche Datenblattfelder im Schaltplan sind eine Berichtigung der Unterlagen."
+  },
+  {
+   "eintrag": "S03-01",
+   "gehoert_auch_zu": "Feld L1: B04-01, B05X-03; Feld L2: B05-01, S06-04 (PSMN1R0-100ASEJ); Feld S1: N47-01 (U17), B07-04 (U21), T08-01 (C243); Feld P4: W01-02 (weiche Endkontaktierung); Feld L1: B03C-03 (ebenso)",
+   "grund": "Diese Abhilfen setzen Teile voraus, die am 22.12.2026 nicht lieferbar oder nicht abgefragt waren. PSMN1R0-100ASEJ: 0 Stück bei autorisierten Quellen."
+  },
+  {
+   "eintrag": "B03C-07",
+   "gehoert_auch_zu": "Feld P4: B19-03 (Widerstand J1 gegen J2 und Systembus gegen Minus vor dem ersten Anschluss); Feld P3: B17-08 (Polaritätszeichnung)",
+   "grund": "Selbständiger Teil: Die T0-Messung mit Sollwert (höchstens 310 kΩ und 33,5 kΩ) steht dort."
+  },
+  {
+   "eintrag": "W13-02",
+   "gehoert_auch_zu": "Feld P4: B19-01, B19-03, B19-05, B19X-03 (Messpunkte, Sollwerte, 0x0404 bei offenem J14); Feld L3: S02-07, F03-02, F03-05 (T0-Messliste, D63, TP27); Feld S1: B19X-02, B07-06, B08-02, B20-06, F05-03 (Watchdog- und Latchkette ohne Prüfschritt)",
+   "grund": "Der Kern ist eine Lücke im Prüfplan und könnte auch im Feld P4 stehen. Empfohlen wird eine gemeinsame T0-Messliste; hier bleibt der Bestückungsfehler als Ursache."
+  },
+  {
+   "eintrag": "L01-02",
+   "gehoert_auch_zu": "Feld P3: B17-08 (Bestückungszeichnung, Druck an den Steckern); Feld S1: B16X-01, B04-08 (Kondensator an R29 nachlöten)",
+   "grund": "Der Bestückungsplan wird in beiden Feldern verlangt. Die Nacharbeit aus B16X-01 trifft ohne Ortsangabe das falsche Bauteil."
+  },
+  {
+   "eintrag": "B17-13",
+   "gehoert_auch_zu": "Feld P3: B17-08, B03B-02, B18-06, B15X-01 (Druck an Steckern und Pfeil an J2); Feld L3: S02-07 (Kathode von D63)",
+   "grund": "Alle Druckänderungen in einem Schritt festlegen; jede ändert die Prüfsumme der Platine."
+  },
+  {
+   "eintrag": "B17-14",
+   "gehoert_auch_zu": "Feld P2: [P2-24] (NT1 bis NT10 und ihre 144 Löcher im Bestelltext als gewollt nennen) und [P2-16] (Paste auf NT9, NT10, C244, R243, R244, R415 erklären)",
+   "grund": "Eintrag des Feldes P1. Die Abhilfe besteht nur aus Sätzen in Bestelltext und Bestückerangaben; die Überlappung der Flächen bleibt in P1."
+  },
+  {
+   "eintrag": "B15X-02",
+   "gehoert_auch_zu": "Feld P2: [P2-24]",
+   "grund": "Eintrag des Feldes P1. Gleiche Abhilfe im Bestelltext (Abnahmeklasse, Lackdicke, elektrische Prüfung); eigenständig ist nur der Mindestabstand 0,40 mm am fertigen Stück."
+  },
+  {
+   "eintrag": "B13-06",
+   "gehoert_auch_zu": "Feld P2: [P2-24]",
+   "grund": "Eintrag des Feldes P1. Die Isolationsprüfung der leeren Platine mit mindestens 100 V muss im Bestelltext stehen."
+  },
+  {
+   "eintrag": "B17-15",
+   "gehoert_auch_zu": "Feld P2: [P2-29] und [P2-14]",
+   "grund": "Eintrag des Feldes P4. Tg 150 im Manifest, „Rohbohrer ist Sache des Fertigers“ und die alten Lochzahlen in PCB_STACKUP_PRESSFIT.md werden beim Nachführen des Bestelltexts mit berichtigt."
+  },
+  {
+   "eintrag": "B03B-05",
+   "gehoert_auch_zu": "Feld P2: [P2-03]",
+   "grund": "Eintrag des Feldes P4. Aufdruckkontrolle an U17, U26 und den Bausteinen 1G14 und 1G17 gehört in dieselbe Aufdrucktabelle."
+  },
+  {
+   "eintrag": "S02-07",
+   "gehoert_auch_zu": "Feld P2: [P2-08] und [P2-33]",
+   "grund": "Eintrag des Feldes L3. Bild zur Lage von D63 in die Lötvorschrift; Gate-Source-Sollwerte und Diodentests in die gemeinsame T0-Liste."
+  },
+  {
+   "eintrag": "T08-01",
+   "gehoert_auch_zu": "Feld P2: [P2-05]",
+   "grund": "Eintrag des Feldes S1. Der empfohlene Kondensator GRM21BR71E225KA73L läuft aus; GRM21BR71E225KE11L verwenden."
+  }
+ ],
+ "bemerkung": "49 Einträge ergeben 33 Themen, keiner ist verworfen. Zusammengelegt sind nur Einträge mit gleicher Ursache und gemeinsamer Abhilfe: Dicke (B17-01, B01-01), Einpresslöcher (B17-10, T06-05: derselbe Absatz des Bestelltexts, Zielwert und Nachweis), Vias in Lötflächen (B17-02, B03C-02, B01X-02), 0,20-mm-Bohrungen (B17X-03, B03B-07), Skripte des Bestellpakets (N49-01, W15-02: beide Gegenprüfer nennen gleiche Ursache), Bestückerangaben zum Löten und Prüfen (B17-09, B17X-01), Kriechstrom nach E8 (B15-05, T02-02), Lötvorschrift (B14-08, T06-04), Drehlagen (W13-01, B03C-07), nicht vorhandene Teilenummern (B01-02, B03C-01, B17-06), Angaben in den Stücklisten (S03-03, B01-13, S03-05), auslaufende Typen (B03C-08, B17-12, S03-04). Getrennt geblieben trotz Hinweis auf Dubletten: S03-02 von S03-01 (C3, C312 und C313 bestimmen Schutzfunktionen und haben keinen Ersatz), T06-01 und T06-02 von B17-10 (eigene Entscheidung, eigene Unterlage), B15-04 von B17-09 (Reinigung ist eine eigene Maßnahme mit R225), W13-02 von W13-01 (Lücke im Prüfplan statt in den Bestückerangaben), L01-02 von B17-13 (andere Folge: Nacharbeit am falschen Bauteil). Einzelne Teile stehen in einem anderen Thema als ihr Eintrag: Reinigung und die Zahlen zu R27 aus B17-09 in P2-09; geteilte Pastenfenster aus B17X-01 in P2-16; bedrahtete Stifte und Stiftleisten aus B17-11 in P2-08; der fehlende Hersteller von D60 und D61 aus B17-06 in P2-19; die Aufdrucke fremder Teile aus S03-03 auch in P2-03. Widerlegt ist nur Teil (b) von U09-03 (Breite der Lötflächen von D60 und D61); er steht als Hinweis in P2-07 und ist nicht zu übernehmen. Für die Felder L1, L2, L4, S1, F1, F2 und P4 lagen beim Schreiben (22.12.2026, 20:16 UTC) noch keine Entscheidungsdateien vor. Was hier aus ihren Einträgen zitiert ist (zum Beispiel R225 = 15 kΩ, R417 und R29 = 22 kΩ mit 10 nF, PSMN1R0-100ASEJ, TPS3839G18DBZR, weiche Endkontaktierung), ist beim Zusammenführen damit abzugleichen. Verweise [P2-xx] meinen Themen dieser Datei, Verweise wie [B03A-02] Einträge anderer Felder."
+}

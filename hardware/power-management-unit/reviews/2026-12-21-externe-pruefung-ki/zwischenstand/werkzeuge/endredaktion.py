@@ -26,7 +26,7 @@ SCHEMA = bp.lade_schema()
 PUNKTE = bp.lade_pruefpunkte()
 TEXT = {'type': 'string', 'minLength': 5}
 GRAD = {'enum': ['K', 'H', 'M', 'N', 'I']}
-KUERZEL = re.compile(r'(?<![\w.])(?:[BFLSTUNVW]\d\d[a-cA-CX]{0,2}-\d\d|Z[PTW]\d+|NEU[12]|Finder|Gegenprüfer|Suchrunde)(?!\w)')
+KUERZEL = re.compile(r'(?<![\w.])(?:[BFLSTUNVWXY]\d\d[a-cA-CX]{0,2}-\d\d|Z[PTW]\d+|NEU[12]|Finder|Gegenprüfer|Suchrunde)(?!\w)')
 WANN = {'enum': ['vor_bestellung', 'vor_bestromung', 'vor_antrieben', 'im_betrieb', 'rev_b', 'unterlagen']}
 WEG = {'enum': ['layout', 'bestueckung', 'fertigungsangaben', 'firmware', 'montage', 'messung', 'kabel_extern', 'unterlage', 'entscheidung', 'keine']}
 

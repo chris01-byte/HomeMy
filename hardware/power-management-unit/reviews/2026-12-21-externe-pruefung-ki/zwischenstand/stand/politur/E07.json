@@ -1,0 +1,433 @@
+{
+ "paket": "E07",
+ "themen": [
+  {
+   "thema": "TH045",
+   "titel": "Unterspannung am Hauptschalter: Der Leckstrom von C6 hebt die Schwelle an, und ein Einbruch auf 25 V wird typisch nur 0,35 s statt 0,5 s überbrückt",
+   "art": "bekannt_offen",
+   "nachweis": "Die Schwellen folgen aus dem Teiler R25/R26 und den Grenzen von U1 (0,533 / 0,55 / 0,573 V fallend, Datenblatt S. 6 bis 7). Der Leckstrom von C6 fließt durch R25: 0,55 V · 523 kΩ / 2 MΩ = 0,14 V bei 25 °C. Für die höchste Einschaltspannung gilt 33,48 V + 0,63 V · 523 kΩ / 2 MΩ = 33,64 V. Bei der kleinen Spannung am Teiler hat C6 nach der TDK-Kurve 27 bis 32 % weniger Kapazität; daraus folgt eine Zeitkonstante von typisch 0,35 s (0,19 bis 0,60 s mit allen Zuschlägen). Nach den Katalogen von TDK, Murata und Yageo endet X7R in 0805 bei 10 µF, 47 µF gibt es darin erst ab 1210.",
+   "klaerung": "Isolationswiderstand von C6 über Temperatur und Alterung: Auskunft von TDK oder Messung. Die 2 MΩ sind nur als Auszug der Produktseite belegt, der Temperaturgang ist von einem anderen Typ übernommen.",
+   "massnahme_kurz": "C6 (47 µF) behalten; Abschaltschwelle kalt und warm sowie die Überbrückung bei 36 auf 25 V messen, Werte in E2d berichtigen.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 6-7",
+    "TDK, MLCC-Katalog General (03/2023), S. 47, 51, 54, 55, 57",
+    "Murata, C02E (2017), PDF-Seite 107",
+    "Yageo, X7R 6,3 bis 250 V, V.29, S. 6 und 8",
+    "TDK, Produktdaten C2012X5R0J476M125AC, Isolationswiderstand (nur Auszug der Websuche)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B04X_schwellen.txt",
+    "rechnungen/B03cX_kapazitaeten.txt"
+   ]
+  },
+  {
+   "thema": "TH074",
+   "auswirkung": "Bei plötzlichen Einbrüchen schaltet trotzdem fast immer zuerst das Motion-Gate ab, weil sein Filter schneller ist (0,13 gegen 0,35 s). Vertauscht ist die Reihenfolge in höchstens 0,7 % der gerechneten Toleranzfälle. Bei langsamer Entladung ist der Hauptschalter in 36 bis 45 % der gerechneten Toleranzfälle zuerst dran und nimmt Rechner und Logik mit. Dazu kommt es nur, wenn zugleich die Firmware hängt: Sie hält die Antriebe schon bei 31,0 V an, und der Watchdog sperrt sie nach höchstens 1,84 s.",
+   "titel": "Abschaltschwellen von Motion-Gate (28,35 bis 30,14 V) und Hauptschalter (28,03 bis 30,46 V) überlappen; hängt die Firmware, kann der Rechner zuerst ausgehen",
+   "nachweis": "Die Schwellen folgen aus den Teilern R62/R63 an U5 und R25/R26 an U1 mit den Datenblattgrenzen beider Bausteine: U5 28,35 / 29,24 / 30,14 V, U1 28,03 / 29,06 / 30,46 V. Die Filterzeiten sind mit den Kapazitätskurven von C401 und C6 gerechnet: 0,13 s (0,08 bis 0,20 s) für U5 und 0,35 s (0,19 bis 0,60 s) für U1. Die Anteile stammen aus einer Streuungsrechnung über diese Toleranzen. Die Grenze von 1,84 s ist die längste Zeit des Watchdogs U51 (1,36 bis 1,84 s).",
+   "klaerung": "Entscheidung des Projektinhabers: Soll der Rechner auch bei hängender Firmware weiterlaufen und die Schwelle von U5 dafür angehoben werden? Eine Anhebung muss zu den Firmwarestufen in [TH062] passen.",
+   "massnahme_kurz": "E2d ergänzen: Schwellen von U5 und U1 überlappen; beide messen; R62/R63 nur nach Entscheidung um rund 1 V anheben.",
+   "wege": [
+    "unterlage",
+    "messung",
+    "entscheidung"
+   ],
+   "quellen": [
+    "Texas Instruments, TLV3011B, SBOS300C (April 2023), S. 8",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 6-9 und 17-21",
+    "ENTSCHEIDUNGEN.md, E2d"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B06X_schwellen.txt",
+    "rechnungen/B06_koordination.txt"
+   ]
+  },
+  {
+   "thema": "TH087",
+   "empfehlung": "In Bedien- und Prüfstandanleitung aufnehmen: nach dem Anstecken des Akkus 3 s warten, dann starten. Bleibt der Start aus, 6 s warten und noch einmal drücken; so lange läuft das Startfenster des ersten Versuchs noch ([TH093]). Den Satz in E2d berichtigen. C6 deshalb nicht verkleinern. In Stufe T1 mit dem Oszilloskop prüfen, ob FLT_N von U1 schon vor dem ersten Erreichen der Schwelle low ist und bei welcher Spannung am UVLO-Pin HGATE einschaltet.",
+   "nachweis": "C6 lädt sich über R25 auf und verliert bei der kleinen Spannung am Teiler 27 bis 32 % seiner Kapazität. Die Zeit bis zur Einschaltschwelle (30,76 bis 33,48 V) beträgt damit 0,54 s (0,27 bis 1,00 s) bei 42 V, 0,81 s (0,39 bis 1,70 s) bei 36 V und 1,03 s (0,48 bis 2,85 s) bei 34 V. Der Taster gibt U1 frühestens nach 0,25 bis 0,56 s frei. Laut Datenblatt S. 4 zieht U1 bei Unterspannung den Fehlerausgang auf low, und U23 speichert diesen Fehler nach der Startmaske.",
+   "klaerung": "Messung am Muster: Gilt beim ersten Einschalten die steigende oder schon die fallende Schwelle von U1? Das Datenblatt SNOSDF6 widerspricht sich (S. 3 gegen S. 6 und 16). Gerechnet ist mit der steigenden; gilt die fallende, sind Wartezeiten und Fehlstarts kleiner.",
+   "massnahme_kurz": "Bedienhinweis: nach dem Anstecken des Akkus 3 s warten, dann starten; Satz zum Taster in E2d berichtigen; C6 nicht verkleinern.",
+   "wege": [
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 3, 4, 6, 9 und 16",
+    "Analog Devices, LTC2954, 2954fb (Rev. B), S. 3",
+    "TDK, C2012X5R0J476M125AC, Kennlinie DC Bias (Produktseite)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B07X_zeiten.txt"
+   ]
+  },
+  {
+   "thema": "TH088",
+   "nachweis": "Laut Netzliste liegen an AON_3V3 nur Kondensatoren, Widerstände, TP17 und die Bausteine, keine Diode. Das Datenblatt des LT3014B (S. 11) nennt für den Fehlerfall einen ungeregelten hohen Ausgang. Der Strom durch R200 und R201 beträgt (42 − 6,5 − 0,35) V / 9,98 kΩ = 3,5 mA. Ab rund 6,0 bis 6,7 V Versorgung erkennt U22 die 3,0 V von ESP_MAIN_HOLD nicht mehr als high; deshalb öffnet der Hauptschalter erst, wenn der Grenzwert von 6,5 V etwa erreicht ist.",
+   "klaerung": "Wird R202 nach [TH063] geändert, verschiebt sich der Sollwert an TP17 auf 3,24 bis 3,55 V; die Klemmung muss dann dazu passen.",
+   "massnahme_kurz": "AON_3V3 an TP17 vor dem ersten Start messen (3,18 bis 3,51 V); Rev B: Klemmung bei 5,1 bis 5,6 V an AON_3V3.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Analog Devices, LT3014B, 3014bfb (Rev. B), S. 4, 8, 11",
+    "Texas Instruments, SN74LVC1G11, SCES487J, Abschnitt 5.1",
+    "Analog Devices, LTC6993-1/-2/-3/-4, Rev. F, S. 2",
+    "Texas Instruments, TPS3839, SBVS193D, S. 6"
+   ],
+   "nachweisdateien": []
+  },
+  {
+   "thema": "TH119",
+   "auswirkung": "(1) Kurzschluss unmittelbar am Stecker J9 oder J10: Der Eingang steigt typisch auf 80 bis 92 V. Mit 0,1 m Kabel bis zur Fehlerstelle sind es typisch 66 bis 73 V, ab rund 0,3 m unter 63 V. Zulässig sind 67 V, für 10 ms und nur bei 25 °C 75 V. Weil sich beide eFuses 27 nH der Zuleitung teilen, trifft ein Kurzschluss an J9 auch U4 und umgekehrt. (2) Stopp der Antriebe ohne Fehler an J9 oder J10: Beide eFuses trennen dabei den Nachladestrom der Wandler [TH121]. Der Eingang bleibt typisch bei 52 bis 58 V. Über 67 V kommt er nur in ungünstigen Toleranzfällen, bei Stopps aus 61, 80 und 100 A in rund 1, 2 bis 4 und 4 bis 9 % der gerechneten Toleranzfälle (ohne Eingangsdrosseln in beiden Wandlern bis 7, 19 und 31 %). So große Ströme trennt nur die Überstromabschaltung des Motion-Gates (57 bis 64 A, bei schnellem Anstieg bis 125 A), nicht das gewöhnliche Arbeiten. Ein Schaden an der eFuse ist möglich, aber nicht belegt. Legiert ihr Transistor durch, schützen den Abgang nur noch der Hauptschalter (nominell 80 A) und die 60-A-Sicherung, und niemand bemerkt es [TH127].",
+   "empfehlung": "(1) Nur Bestückung, vor deren Bestellung: C21 und C26 auf mindestens 1 µF/100 V X7S in 0805 ändern, zum Beispiel TDK C2012X7S2A105K125AB, besser die Ausführung mit weicher Anschlussmetallisierung ([TH018]). Bei Stopps bis 100 A und bei Fehlern ab 0,1 m Kabel bleibt der Eingang dann praktisch immer unter 67 V. Beim Kurzschluss unmittelbar am Stecker sinkt er typisch auf 53 bis 64 V, ein Teil der Toleranzfälle liegt weiter über 67 V. Den endgültigen Wert legt der gemeinsame Bauteilsatz fest (Maßnahmenliste, Paket P1). (2) Wird das Layout geöffnet: den gedämpften Kondensator am Systembus vorsehen [TH120]. Zusammen mit 1 µF liegen beim Kurzschluss am Stecker typisch 57 V an, und höchstens 8 % der Toleranzfälle bleiben über 67 V. Ganz sicher wird es mit je 4,7 µF/100 V X7S in 1210 (Typ wie C408) unmittelbar zwischen IN/IN_SYS und GND, mit höchstens rund 1 nH Anbindung (breite Flächen, je mindestens zwei Vias): dann höchstens 59 V. Gleichwertig ist eine Klemmdiode der Bauart von D2 (PTVS1-043C-H) unmittelbar an IN. Die 4,7 µF nicht ohne den Kondensator am Systembus einsetzen, sie können den Stoppfall am Akkueingang verschlechtern ([TH216]). Ein Reihenwiderstand zu C21 und C26 ist für diese Fälle nicht nötig. (3) In Stufe T4 den Kurzschluss zuerst mit 1 m Kabel und begrenzter Energie auslösen, die Spannung mit Differenztastkopf an U3.5 gegen U3.8 messen und danach prüfen, ob U3 noch sperrt [TH127]. Beim Stoppversuch mit steigendem Strom IN von U3 und U4 mitmessen.",
+   "nachweis": "Die Induktivität der Zuleitung (34 nH zu U3, 32 nH zu U4, davon 27 nH gemeinsam, bei 1 MHz) stammt aus einer Feldrechnung mit den Kupferflächen der Platinendatei. C21 und C26 haben bei 42 V nach der Murata-Kurve rund 67 nF. Eine Zeitschrittrechnung mit 0,35 und 1 µs Abschaltverzug ergibt beim Kurzschluss am Stecker J9 im Mittel 86 und 92 V, mit 0,1 m Kabel 66 und 73 V und mit 0,3 m 57 und 62 V; ngspice bestätigt die Schaltung auf 0,4 V. Den Grenzwert von 67 V und die Mindestkapazität von 0,1 µF nennt das Datenblatt SLVSE94G auf S. 5, Schutzmaßnahmen am Eingang auf S. 37 bis 38.",
+   "klaerung": "Verzug zwischen 45 A und dem Abschalten (Datenblatt nur typisch 1 µs) und Sättigungsstrom des inneren Transistors: Auskunft von TI oder Messung mit der Prüfplatine TPS26630-33EVM und einem TPS26631. Davon hängt ab, wie viele Toleranzfälle mit 1 µF über 67 V bleiben.",
+   "massnahme_kurz": "C21 und C26 von 100 nF auf mindestens 1 µF/100 V X7S (0805) ändern; Endwert nach Maßnahmenliste, Paket P1.",
+   "wege": [
+    "bestueckung",
+    "layout",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5, 7, 9, 24, 37-38",
+    "Texas Instruments, TPS26630-33EVM User’s Guide, SLVUBI8A (März 2019), S. 17-18",
+    "Texas Instruments, Transient protection design for power switches, SLYT862 (1Q 2025), S. 3 und 10",
+    "Murata, GCM21BR72A104KA37, Kapazität über Gleichspannung",
+    "TDK, C-Serie Mid Voltage (September 2023), C2012X7S2A105K125AB"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT1s/feld_efuse.txt",
+    "rechnungen/W10_zwillinge.txt",
+    "rechnungen/B03cX_efuse_eingang.txt"
+   ]
+  },
+  {
+   "thema": "TH120",
+   "auswirkung": "Beim Kurzschluss unmittelbar an J3/J4 speisen zusätzlich die Eingangskondensatoren der Wandler rückwärts durch U3 und U4 [TH122]. Nach dem Trennen liegen deren Eingänge typisch bei 65 bis 72 V, also rund am Grenzwert von 67 V. Ein Drittel bis drei Viertel der gerechneten Toleranzfälle liegen darüber, wenn die Kurzschlusserkennung von U2 nur eine Laufzeit hat. Reagiert U2 nur auf ein ununterbrochen anstehendes Signal, sind es rund 80 bis 100 %. Die Ausgänge liegen dabei 1 bis 3 V höher und haben denselben Grenzwert, ohne die Ausnahme von 75 V. Am Ende eines Armkabels sind es höchstens 3 % der Fälle, bei einem Wackelkontakt am Akku 9 bis 12 %. Wird U4 beschädigt, fällt die Steuerung aus, und die Antriebe bleiben gesperrt. Wird U3 beschädigt, verliert der Rechner Versorgung oder Schutz. Derselbe Spannungssprung löst die Pausen in [TH121] aus und zieht nach einem Stopp den Akkueingang unter Masse ([TH216]). Die Größe von C21 und C26 [TH119] deckt den Stopp ab, hilft aber gegen den Klemmenkurzschluss kaum (43 statt 53 % oder 88 statt 90 % über 67 V).",
+   "empfehlung": "(1) Nur Bestückung: C21 und C26 auf mindestens 1 µF [TH119], dazu R7 bis R10 = 100 Ω und R400 = 4,7 kΩ [TH218]. (2) Vor der Bestellung der Platine: D2 breit anschließen [TH217]. Das allein senkt den Anteil über 67 V auf 3 bis 18 %, je nach Verhalten von U2 auch nur auf 38 %, und verschlechtert den Stoppfall am Akkueingang [TH216]. Deshalb nur zusammen mit Punkt (3) umsetzen. (3) Im selben Schritt einen gedämpften Kondensator von SYS_BUS_P nach BATT_N bei C409 vorsehen. Die endgültigen Werte legt der gemeinsame Bauteilsatz fest (Maßnahmenliste, Paket P1). Gerechnet ist hier 220 µF/100 V (zum Beispiel NCC EKYC101ELL221MK20S) mit 0,1 Ω in Reihe, zusammen 0,12 bis 0,2 Ω. Damit liegt der Eingang beim Klemmenkurzschluss typisch bei 58 bis 62 V, rund 1 bis 10 % der Toleranzfälle bleiben über 67 V, und die Überspannungsabschaltung der eFuses nach einem Stopp entfällt [TH121]. Der Widerstand muss impulsfest sein (rund 3,5 kW, ungünstig 6 bis 9 kW, 20 bis 50 mJ in rund 5 µs). Drei Bedingungen gelten: Weniger als 0,1 Ω ist zu wenig, weil der Kondensator den Kurzschluss mitspeist; mit 60 mΩ fließen in 32 % der Toleranzfälle mehr als 600 A durch RSH2 (0,3 V zwischen CS+ und CS−, Grenzwert von U2). Nie ohne die 100 Ω an R7 bis R10 bestücken, sonst wird U2 stärker belastet als heute [TH218]. Nie ohne mindestens 1 µF an C21 und C26, sonst wird der Kurzschluss am Stecker J9 oder J10 schlimmer als heute (typisch 86 bis 93 statt 82 V) [TH119]. (4) Der Einschaltstrom beträgt mit diesem Kondensator typisch 12 A, ungünstig 32 A. Stufe T2 (höchstens 1 A und 100 µF) deshalb vorher fahren oder anpassen. (5) Fertige Platinen: Kondensator mit Widerstand zwischen TP6 und TP15 löten (11 mm Abstand). (6) Bleibt das Layout geschlossen, helfen Schottky-Dioden in den Leitungen zu beiden Wandlern [TH122]. In der Rechnung sinkt der Anteil über 67 V mit je einer Diode an J9 und J10 von rund 75 auf 11 %, mit einer nur an J9 auf 36 %. Der Akkueingang wird dabei etwas häufiger negativ (14 bis 15 statt 8 % der Toleranzfälle). (7) Beim Öffnen des Motion-Gates ab 10 A aufwärts IN und OUT von U3 und U4 unmittelbar am Baustein messen.",
+   "nachweis": "Die Leitungswerte stammen aus einer Feldrechnung der Platinenflächen: 34 nH und 65 mΩ bis C21, 32 nH und 63 mΩ bis C26, davon 27 nH gemeinsam. Eine Zeitschrittrechnung mit den Kennlinien der Bauteile ergibt beim Kurzschluss an J3/J4 die genannten 65 bis 72 V; ngspice bestätigt sie im Vergleichsfall mit 77,7 statt 76,7 V am Eingang und 80,2 statt 79,3 V am Ausgang. Der Anteil über 67 V beträgt 33 bis 53 %, bei 60 °C 47 bis 73 %, wenn die Kurzschlusszeit von U2 eine Laufzeit ist, und 78 bis 90 %, bei 60 °C 100 %, wenn sie eine Entprellung ist. Das Datenblatt des TPS4811 nennt sie „propagation delay“ (S. 10).",
+   "klaerung": "Auskunft von TI oder Messung: Ist die Kurzschlusszeit t(SC) von U2 eine Laufzeit oder eine Entprellung? Messung am PC-Wandler: Eingangskapazität und Eingangsdrossel. Beides bestimmt, wie oft der Grenzwert überschritten wird.",
+   "massnahme_kurz": "Gedämpften Kondensator an SYS_BUS_P bei C409 vorsehen, zusammen mit C21/C26 ≥ 1 µF; Werte nach Maßnahmenliste, Paket P1.",
+   "wege": [
+    "bestueckung",
+    "layout",
+    "kabel_extern",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5, 7, 9, 24, 37-38",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 10",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 25, Tabelle 8-1",
+    "Bourns, PTVS1-xxxC-H, Rev. 06/25, S. 1-3",
+    "TDK, C3225X7S2A475K200AB, Kapazität über Gleichspannung"
+   ],
+   "nachweisdateien": [
+    "rechnungen/U01_haeufigkeit.txt",
+    "rechnungen/ZV1_peec.py"
+   ]
+  },
+  {
+   "thema": "TH121",
+   "auswirkung": "Der 5-V-Wandler überbrückt die Pausen (typisch 18 ms), Logik und Freigabekette laufen weiter. Der Rechner kann dagegen hart ausgehen, wenn sein Wandler zu wenig Eingangskapazität hat, obwohl er beim Not-Halt weiterlaufen soll (E4c). Keine Meldung nennt die Ursache; die kurze Pause (a) wird gar nicht gemeldet, weil FLT erst nach 1,1 bis 1,6 ms fällt. Anteil der gerechneten Toleranzfälle: Weg (a) tritt bei Stopps aus 20 A in rund der Hälfte, aus 30 A in 75 bis 85 % und ab 45 A in fast allen Fällen auf. Weg (b) tritt bei Stopps aus 45, 60, 80 und 100 A in 7 bis 13, 24 bis 35, 41 bis 53 und 51 bis 66 % der Fälle auf, nach einem Kurzschluss an J3/J4 in rund drei Vierteln und am Ende eines Armkabels in 31 bis 77 %. Solche Ströme gibt es bei blockiertem Arm, Überstromabschaltung oder Einbruchstopp; ein zufälliger Not-Halt löst Weg (b) in höchstens 0,05 % der Fälle aus.",
+   "empfehlung": "(1) Vor dem Anschluss Eingangskapazität, Eingangsdrossel und Leistungsaufnahme des PC-Wandlers messen, zusammen mit [TH125], und die Kapazität auf zusammen 330 bis 470 µF (63 V) ergänzen, hinter der Schottky-Diode aus [TH122], falls sie nötig ist. Mehr als 470 µF stören den Anlauf [TH125]. U3 kehrt nur dann schnell zurück (0,06 bis 0,23 ms), wenn sein Ausgang über der Schwelle PGTH geblieben ist, heute 21,8 bis 23,2 V; darunter läuft er mit der langsamen Rampe hoch. Für 4 ms aus vollem Akku braucht das rund 310 µF bei 45 W und 440 µF bei 65 W, mit den Teilern aus [TH123] rund 260 und 370 µF. Für die kurze Pause (a) genügen rund 200 µF. (2) Der gedämpfte Kondensator am Systembus [TH120] verhindert Weg (b) und macht Weg (a) seltener. (3) Kommt er nicht: je 100 nF (X7R, mindestens 16 V) parallel zu R44 und R54; 10 nF genügen nicht. Eine echte Überspannung trennen die eFuses dann rund 0,8 ms später, bei Rückspeisung der Antriebe ungünstig erst bei rund 53 V. Die Eingangsprobe des PC-Wandlers mit 51 V [TH077] muss dafür auf 53 V steigen. (4) Beim Stoppversuch mit steigendem Strom und beim Kurzschlussversuch am Arm, beide mit angeschlossenen Wandlern, SYS_BUS_P, J9, den Strom durch U3 und FLT von U3 mitschreiben und die Pausen ausmessen.",
+   "nachweis": "Weg (a): Der dreifache Grenzstrom beträgt 8,9 A an U3 und 5,9 A an U4, die Ansprechzeit 2,2 bis 4,5 µs (SLVSE94G S. 7 und 9). Die Pause ist aus Bild 8-16 (S. 24) abgelesen, 0,65 bis 0,87 ms; das Bild zeigt allerdings einen kurzgeschlossenen Ausgang. Weg (b): Die Schwellen von 48,2 bis 50,7 V folgen aus den Teilern R43/R44 und R53/R54; laut Netzliste liegt dort kein Kondensator. Rund 5,2 mA entladen die wirksamen 5,0 µF am Bus von 50,5 auf 46,2 V in 4,1 ms, über alle Toleranzen höchstens in 8,8 ms.",
+   "klaerung": "Messung an der Prüfplatine TPS26630-33EVM oder Auskunft von TI: Wie lange sperrt U3 nach der Schnellabschaltung, wenn sein Ausgang geladen bleibt? Dazu Eingangskapazität und Leistungsaufnahme des vorhandenen PC-Wandlers messen; davon hängt ab, ob der Rechner die Pausen übersteht.",
+   "massnahme_kurz": "PC-Wandler ausmessen und Eingangskapazität auf 330 bis 470 µF (63 V) ergänzen; ohne Buskondensator 100 nF an R44 und R54.",
+   "wege": [
+    "kabel_extern",
+    "bestueckung",
+    "layout",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 6-9, 19, 24-25 (Bild 8-16)",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 8 und 17",
+    "TDK, C3225X7S2A475K200AB, Kennlinie DC Bias",
+    "Mean Well, DDR-30-SPEC (Überbrückung 18 ms bei 48 V)",
+    "ENTSCHEIDUNGEN.md, E2e und E4c"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT1s/ovp.txt",
+    "rechnungen/W05_bild_zeiten.txt",
+    "rechnungen/T04_ovp_dauer.txt"
+   ]
+  },
+  {
+   "thema": "TH122",
+   "empfehlung": "(1) Vor dem Anschluss am PC-Wandler Eingangskapazität, deren Innenwiderstand, Eingangsdrossel und Verpolschutz messen, zusammen mit [TH125], und die Rückstromprobe mit 6 V machen ([TH135]). Fließen nach 8 µs weniger als 8 A, bleibt der Rückstrom auch beim Kurzschluss an J3/J4 unter 45 A, und Punkt 2 entfällt. (2) Sonst vor dem ersten Kurzschlussversuch eine Schottky-Diode (100 V, mindestens 5 A) in die Plusleitung zwischen J9 und dem Wandler setzen. Sie hält den Rückstrom ganz ab und beseitigt die Fehlmeldung. Sie braucht eine Kühlfläche (1,1 bis 1,6 W bei 65 W, 2,4 W an der Stromgrenze). Zusatzkondensatoren gehören dahinter, auf die Wandlerseite. Eine Drossel ist nur gleichwertig, wenn sie ihre 10 µH bis 30 A behält. (3) Firmware: den Fehlereingang von U3 entprellen und erst melden, wenn der Pegel 50 ms lang low bleibt [TH295]. Die Meldung umbenennen, weil Unterspannung, Überspannung, Überlast und Rückstrom denselben Pegel erzeugen. (4) Nach dem ersten Kurzschlussversuch prüfen, ob U3 noch sperrt [TH127]. (5) Rev B: Sperr-MOSFET an U3 und U4 nach Bild 8-7 des Datenblatts; er verhindert auch die Rückwärtsspeisung aus [TH104].",
+   "nachweis": "Netzliste: B_GATE und DRV von U3 und U4 sind offen, ein Sperr-MOSFET fehlt; TI lässt das nur zu, wenn Rückstrom nicht gesperrt werden muss (SLVSE94G S. 21). Zwei Rechnungen mit denselben Randbedingungen ergeben 56/118/183 A und 53/118/200 A an J3/J4 sowie 29/50/83 A und 28/51/85 A am Ende eines Armkabels (kleinster, mittlerer, größter Wert). Andere Verteilungen der unbekannten Eingangsdrossel (0,02 bis 5 µH) verschieben den mittleren Wert an J3/J4 bis auf 70 A. Ab 4,8 µH am Wandlereingang bleiben dort typisch weniger als 45 A. Vor Schäden durch unbegrenzten Rückstrom warnt TI in SLVA862A, S. 6, Abschnitt 3.4.",
+   "klaerung": "Auskunft von TI: zulässiger Strom der Körperdiode von OUT nach IN für 5 bis 25 µs. Messung: Eingangskapazität, Innenwiderstand und Eingangsdrossel des PC-Wandlers sowie der Strom an J9 beim Kurzschlussversuch mit begrenzter Energie.",
+   "massnahme_kurz": "PC-Wandler ausmessen; bei Rückstrom ab 8 A in der 6-V-Probe Schottky-Diode (100 V, mindestens 5 A) zwischen J9 und Wandler.",
+   "wege": [
+    "messung",
+    "kabel_extern",
+    "firmware",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7, 9, 16, 20-22, 27",
+    "Texas Instruments, Basics of eFuses, SLVA862A (April 2018), S. 6, Abschnitt 3.4",
+    "Texas Instruments, TPS26630-33EVM User’s Guide, SLVUBI8A (März 2019), S. 16-17",
+    "POWER_STAGE.md, Zeile 124"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP5_rueckstrom.txt",
+    "rechnungen/ZP5_abhilfe_rueckstrom.txt",
+    "rechnungen/ZP5_lastsprung.txt"
+   ]
+  },
+  {
+   "thema": "TH123",
+   "empfehlung": "Nur Widerstandswerte ändern, vor der Bestellung der Bestückung. (1) R41, R47, R51 und R57 = 137 kΩ (0,1 %) statt 191 kΩ: U3 und U4 schalten dann bei 17,3 bis 18,0 V ein und erst bei 16,0 bis 16,9 V aus. (2) R46 und R56 = 100 kΩ statt 82 kΩ: SHDN ist dann ab 22,0 bis 22,4 V sicher ein. (3) R40 = 5,36 kΩ [TH124]. Die Teiler an SHDN nicht weglassen: Ein offener Pin kann durch Kriechstrom über seinen Grenzwert von 5,5 V steigen. Danach bleibt ein Restfall: Liegt der Bus länger als rund 0,15 s unter rund 21 V und zieht der PC 65 W, verriegelt U3. Eine höhere Abschaltstufe der Firmware (33,0 V, [TH062]) macht den ganzen Fall seltener: Dann erreichen erst 62 bis 97 A die 27,1 V. (4) In Stufe T4 einen Einbruch von 36 auf 22 V für 50 ms fahren und J9, J10 und beide FLT mitschreiben; TP39 braucht dafür 10 kΩ nach 3,3 V ([TH265]).",
+   "titel": "eFuses U3 und U4 sind erst über 27,1 V sicher ein und trennen unter 21,8 bis 23,2 V in 9 bis 16 µs; kurze Einbrüche schalten Rechner und Steuerung ab",
+   "nachweis": "Der Freigabeeingang SHDN gilt erst ab 2,0 V sicher als ein (SLVSE94G S. 7); mit dem Teiler 1 MΩ/82 kΩ und seinen Toleranzen sind das bis zu 27,1 V am Bus. Die Abschaltschwelle an R41/R42 liegt bei 21,8 bis 23,2 V. Aus 31,5 V Ruhespannung werden 27,2 V bei 45 A erreicht, wenn der Akkukreis (31,5 − 27,2) V / 45 A = 96 mΩ hat; ein neuer, warmer Akku mit 46 mΩ braucht dafür rund 93 A. U3 verriegelt frühestens nach 20 + 129 = 149 ms (S. 9 und 23), daher die Grenze von rund 0,15 s.",
+   "klaerung": "Messung: wirkliche Schaltschwelle von SHDN (TI nennt nur 0,8 und 2,0 V) und Innenwiderstand des Akkus im Millisekundenbereich [TH135]. Beides entscheidet, ab welchem Strom Rechner und Steuerung ausfallen.",
+   "massnahme_kurz": "R41, R47, R51, R57 = 137 kΩ (0,1 %) statt 191 kΩ und R46, R56 = 100 kΩ statt 82 kΩ bestücken.",
+   "wege": [
+    "bestueckung",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 6-9, 19, 23, 31-32 (Gl. 12)",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "ENTSCHEIDUNGEN.md, E2d; POWER_STAGE.md, Tabelle der Schwellen"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B09_schwellen.py",
+    "rechnungen/B09_ueberbrueckung.py"
+   ]
+  },
+  {
+   "thema": "TH124",
+   "nachweis": "Der Grenzstrom beträgt 18 / 6,04 kΩ = 2,98 A, mit ±7 % nach Datenblatt (SLVSE94G S. 7) und 1 % für R40 also 2,77 bis 3,19 A. 65 W sind 2,36 A bei 27,5 V und 2,24 A bei 29 V, das ergibt 17 und 24 % Reserve. Mit 5,36 kΩ sind es rechnerisch 3,12 / 3,36 / 3,59 A. Laut Netzliste ist MODE (U3.11) offen, und SHDN (U3.12) liegt nur an R45 und R46. Die beiden Zeiten (20 bis 31 ms und 129 bis 202 ms) folgen nach S. 9, 23 und 28 aufeinander, zusammen 149 bis 233 ms.",
+   "klaerung": "Messung: Spitzenleistung des Rechners beim Hochlauf und unter Last. Bleibt sie deutlich unter 65 W, genügt auch die heutige Grenze.",
+   "massnahme_kurz": "R40 von 6,04 kΩ auf 5,36 kΩ (1 %) ändern und die 65-W-Grenze im BIOS setzen; Spitzenleistung des Rechners messen.",
+   "wege": [
+    "bestueckung",
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7, 9, 22-24, 28 (Tab. 8-1)",
+    "requirements.yaml, PC-002 und PC-003",
+    "REV_A_ASSUMPTIONS.md, A10"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B09_schwellen.py"
+   ]
+  },
+  {
+   "thema": "TH125",
+   "beschreibung": "C20 (22 nF) gibt U3 eine rund 20 ms lange Einschaltrampe. In dieser Zeit muss U3 den Eingangskondensator des PC-Wandlers laden und zugleich die Leistung liefern, die der Wandler schon ab rund 8 V aufnimmt. Wird U3 dabei zu heiß, begrenzt er den Strom und schaltet nach 2,3 bis 2,9 s verriegelt ab. Auf dieser Platine geschieht das früher als auf der Prüfplatine von TI, weil unter U3 nur ein Via sitzt ([TH026]). Der Wandler hat kein Typenschild; Eingangskapazität, Einschaltschwelle und Anlaufverhalten sind unbekannt. Der Prüfplan (verification-plan.md V3) nennt die Kapazität nicht, und sein Kriterium EW-03 (30 ms Verzug oder Einschalten über 30 V) genügt nicht in jedem Fall.",
+   "art": "bekannt_offen",
+   "nachweis": "Das Wärmemodell von U3 ist an Bild 8-4 des Datenblatts geeicht (30 mF bei 24 V in rund 870 ms, Modell 814 ms). Bei 42 V lädt U3 damit typisch/ungünstig 2464/991 µF mit 2 W, 1122/533 µF mit 5 W, 742/324 µF mit 10 W und 98/unter 30 µF mit 25 W. Ohne Last sind es ungünstig noch rund 7,5 mF. Die Rampe dauert bei 42 V bis zu 23 ms, dazu kommen 0,9 bis 3,7 ms Verzug; 30 ms Wartezeit lassen deshalb kaum Reserve. Die offene Frage steht schon in requirements.yaml (PC-004) und verification-plan.md V3, Zeile 132.",
+   "klaerung": "Messung am vorhandenen PC-Wandler: Eingangskapazität, Einschaltschwelle und Eingangsstrom in den ersten 200 ms. Erfüllt er das Annahmekriterium, ist der Befund erledigt.",
+   "massnahme_kurz": "PC-Wandler vor Anschluss an J9 messen: Last erst nach 150 ms und höchstens 1000 µF, oder höchstens 470 µF und 5 W in der Rampe.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "kabel_extern"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7-9, 12 (Bild 6-18), 17-19 (Bild 8-4), 23, 28",
+    "Texas Instruments, SLVAEB9A, S. 9, Tab. 4-1",
+    "requirements.yaml, PC-004",
+    "verification-plan.md, V3, Zeile 132 (EW-03)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B09_anlauf.py",
+    "rechnungen/B09_zth_platine.py"
+   ]
+  },
+  {
+   "thema": "TH126",
+   "empfehlung": "(1) Regel in Montage- und Prüfstandanleitung aufnehmen und neben die Stecker drucken, ein Aufkleber genügt: „Nur bei ausgeschaltetem Roboter stecken oder ziehen“. Für J3 bis J8 und J12 zusätzlich: „Motion-Bus vorher unter 5 V“. (2) Größere C21 und C26 [TH119] und R7 bis R10 = 100 Ω [TH218] mindern die Folgen, ersetzen die Regel aber nicht. Die Werte stehen im gemeinsamen Bauteilsatz (Maßnahmenliste, Paket P1). (3) In Stufe T4 das Stecken des PC-Wandlers einmal bei rund 34 V mit 1 m Kabel, 100 µF und zunächst 1 Ω in Reihe nachstellen, den Widerstand dann schrittweise verkleinern und die Spannung an U3.5 gegen U3.8 messen.",
+   "nachweis": "Phoenix Contact verbietet für die Stecker 1776508 und 1777989 das Stecken und Trennen unter Spannung oder Last. Eine Textsuche in den Unterlagen fand Steckregeln nur zu J24 und zum Akku. Der Ladestoß am PC-Wandler ist mit 0,3 und 1 m Kabel und 10 bis 1000 µF Eingangskapazität simuliert; der Eingang von U3 liegt dabei typisch bei 55 V und in 0 bis 3 % der gerechneten Toleranzfälle über 67 V. Das geschieht erst unter rund 0,2 µH, also mit 0,2 m Kabel und ohne Drossel im Wandler. Der 5-V-Wandler DDR-30L-5 (680 µF) zieht in der Rechnung höchstens 16 A.",
+   "klaerung": "Messung: Eingangskapazität und Eingangsdrossel des PC-Wandlers. Sie bestimmen, wie hoch der Ladestoß an J9 wird.",
+   "massnahme_kurz": "Regel in Anleitung und Aufkleber: J3 bis J10 und J12 nur bei ausgeschaltetem Roboter stecken, Motion-Bus vorher unter 5 V.",
+   "wege": [
+    "unterlage",
+    "montage",
+    "bestueckung",
+    "messung"
+   ],
+   "quellen": [
+    "Phoenix Contact, 1776508, Ausdruck 2026-12-21, S. 3, und 1777989 (Notes on operation)",
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5, 7, 9 und 24",
+    "Mean Well, Test Report DDR-30L-5 (Einschaltstrom 10,4 A bei 48 V)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/S02_stecken_unter_spannung.txt",
+    "rechnungen/ZP5_stecken.txt",
+    "rechnungen/ZP5_stecken_probe.txt"
+   ]
+  },
+  {
+   "thema": "TH127",
+   "beschreibung": "U3 und U4 sind der einzige Schutz der 0,75-mm²-Leitungen zum PC- und zum 5-V-Wandler. Kein Eingang des ESP32 misst Strom oder Spannung hinter ihnen, IMON ist offen, SHDN liegt fest am Systembus, und der Fehlerausgang von U4 endet am Testpunkt TP39. Der Prüfplan (Stufe T4) misst Stromgrenze und Kurzschluss einmal, verlangt danach aber keine Kontrolle. Dabei löst gerade dieser Versuch den Vorgang aus, der die eFuse beschädigen kann ([TH119], [TH122], [TH133]).",
+   "nachweis": "Netzliste: SHDN beider Bausteine liegt nur an R45/R46 und R55/R56, IMON (U3.13, U4.13) ist unbeschaltet, und der Fehlerausgang von U4 führt nur zu TP39. TI gibt in SFFS689 (S. 6) für „OUT stuck on“ einen Anteil von 5 % der Ausfälle an. Eine Ader mit 0,75 mm² erwärmt sich rechnerisch bei 15 A um 111 K und bei 20 A um 289 K; bei 40 A steigt sie in 4,3 s von 70 auf 160 °C. In Stufe T4 von DESIGN_REVIEW_AND_BRINGUP.md stehen Stromgrenze und Kurzschluss nur einmal, ohne Kontrolle danach.",
+   "massnahme_kurz": "Nach jedem Kurzschluss und jährlich stromlos TP6 gegen TP11 und TP12 messen (unter 1 Ω = defekt); Grenzen von U3/U4 protokollieren.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, SFFS689 (Dezember 2023), S. 6 und 9",
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5-7",
+    "DESIGN_REVIEW_AND_BRINGUP.md, Stufe T4",
+    "FIRMWARE_ANFORDERUNGEN.md, Zeile 140"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP5_kleines.txt",
+    "rechnungen/F04_rechnung.txt"
+   ]
+  },
+  {
+   "thema": "TH128",
+   "empfehlung": "(1) In das LED-Kabel nahe der Platine einen elektronischen Begrenzer mit Abschaltung einbauen, zum Beispiel TI TPS2553-1 mit 20 kΩ an ILIM. Er begrenzt nach rund 2 µs auf 1,20 bis 1,38 A und schaltet nach 3 bis 11 ms ab, bis der Roboter neu eingeschaltet wird. Damit bleibt die 5-V-Schiene beim harten Kurzschluss stehen, und an einer Fehlerstelle entstehen dauernd höchstens rund 7 W. Das reicht für 60 LED bei 40 % Helligkeit (höchstens 0,8 A); ein Kondensator an der Leiste darf höchstens rund 470 µF haben. Für mehr LED die Grenze passend wählen oder die Leiste aus einem eigenen Wandler speisen. (2) Eine rückstellbare Sicherung verhindert den Ausfall nicht (bis zu 10 s Auslösezeit) und begrenzt den Teilkurzschluss nur grob. Eine Schmelzsicherung widerspricht TOP-005 und kommt ebenfalls zu spät. (3) Firmware: Anzahl mal Helligkeit so begrenzen, dass der LED-Strom unter dieser Grenze bleibt. (4) Leiste auf nicht brennbarem Träger verlegen, das Kabel geschützt führen und den Kurzschluss an der Leiste in Stufe T6 einmal auslösen. In E4c und E10 die Leiste an J18 ergänzen. Der Projektinhaber muss zustimmen, denn LOGIC-001 sieht 5 A dauernd ohne Begrenzung durch Software vor. Will er dabei bleiben, braucht die Leiste einen eigenen Wandler. (5) Rev B: zwei getrennt begrenzte Zweige hinter J11, die Leiste mit Schalter und Fehlermeldung an den ESP32, die Logik mit rund 1 A.",
+   "nachweis": "Netzliste: V5V verbindet J11.1, J18.1, U12.3 und U13.3 ohne Trennstelle. Der Wandler liefert im Kurzschluss 6,6 / 7,65 / 9,0 A (Mean Well, gemessen 7,65 A). V3V3 fällt aus, sobald V5V unter 3,10 bis 3,23 V sinkt, also unter 0,49 / 0,42 / 0,34 Ω Fehlerwiderstand. Die größte Wärme an der Fehlerstelle ist (7,65 − 0,4) A · 5 V = 36 W, mit 9,0 A 43 W. U4 begrenzt auf 18 / 9,09 kΩ = 1,98 A, mindestens 1,82 A; das sind 50 W bei 27,5 V und 77 W bei 42 V.",
+   "klaerung": "Zahl und Typ der LED festlegen (Strom je LED, eingebaute Kondensatoren); danach richtet sich die Grenze. Der Begrenzer TPS2553-1 ist nur anhand des Datenblatts gewählt und am Muster zu prüfen.",
+   "massnahme_kurz": "Elektronischen Begrenzer ins LED-Kabel an J18 setzen, z. B. TPS2553-1 mit 20 kΩ (1,2 bis 1,38 A); LED-Strom per Firmware begrenzen.",
+   "wege": [
+    "kabel_extern",
+    "firmware",
+    "messung",
+    "unterlage",
+    "entscheidung",
+    "layout"
+   ],
+   "quellen": [
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2; Test Report DDR-30L-5, S. 4",
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 5",
+    "Texas Instruments, TPS3839, SBVS193D, S. 7",
+    "Texas Instruments, TPS2553-1, SLVS841G, S. 5-7",
+    "firmware/pmu-esp32/main/led.c; pmu-parameters.yaml, Zeilen 126-127"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU1_led_kurz.txt",
+    "rechnungen/B09X_5v_weg.py",
+    "rechnungen/W10_zwillinge.txt"
+   ]
+  },
+  {
+   "thema": "TH129",
+   "auswirkung": "Legiert dort der Schalter durch, steigt der 12-V-Eingang des PC schon nach rund 70 µs über 15,5 V und nach rund 20 ms auf bis zu 42 V. An den Hubantrieben liegen kurz rund 46 V und dann dauernd 42 V; zulässig sind 24 V. Dasselbe kann ein verstellter Einsteller bewirken, falls das Modul einen hat. U3 begrenzt nur den Strom und lässt bei 42 V 116 bis 134 W durch (mit R40 = 5,36 kΩ nach [TH124] 130 bis 152 W), am Lift trennt erst das Motion-Gate. Der PC wird zerstört, mit Brandgefahr im Gehäuse, oder die Hubantriebe fallen aus. Ohne Rechner stoppen die Antriebe nach 0,5 s, und die Arme fallen.",
+   "empfehlung": "(1) Vor dem Anschluss von PC und Hubantrieben beide Module auf Trennung, Einsteller und Verhalten bei Überspannung prüfen. (2) Nicht getrennte Module nur mit einem Kurzschließer am Ausgang betreiben: rund 15 V am PC (muss 140 A Stoß aushalten; U3 verriegelt danach nach höchstens 0,23 s), rund 28 V am Lift (250 A Stoß; das Motion-Gate trennt sofort, die Arme fallen). Eine eigene Sicherung am Lift braucht der Kurzschließer nicht; TOP-005 und LIFT-002 lassen sie heute auch nicht zu (siehe [TH196]). (3) Besser sind getrennte Wandler mit eigenem Überspannungsschutz und einem Eingangsbereich, der 27,5 bis 46 V ohne Lücke abdeckt. Die Reihen DDR-120 und DDR-240 von Mean Well tun das nicht, DDR-60L (60 W) schon; für das PC-Budget von 65 W reicht sie aber nur knapp. (4) Einen Einsteller nach dem Abgleich sichern und die Spannung vor jedem Anstecken des PC messen. (5) E5 um beide Wandler ergänzen oder das Restrisiko vom Projektinhaber bestätigen lassen.",
+   "nachweis": "E5 verlangt die Trennung nur für den 5-V-Wandler; verification-plan.md V3 erwartet die beiden anderen als „non-isolated“. Netzliste: LIFT_24V_SAMPLE verbindet nur J13 und TP35. U3 begrenzt auf 2,77 bis 3,19 A, bei 42 V sind das 116 bis 134 W. Die 70 µs, 20 ms und 46 V stammen aus einer ngspice-Rechnung mit angenommenen 22 µH Drossel, 470 µF am Eingang und 1000 µF am Ausgang. Das Handbuch der Hubantriebe ESS17-RS lässt höchstens 24 V zu.",
+   "klaerung": "Messung nach verification-plan.md V3: Sind die vorhandenen Module getrennt und einstellbar, und wie reagieren sie auf einen Regelfehler? Danach Entscheidung des Projektinhabers zu E5.",
+   "massnahme_kurz": "Wandler an J8/J9 prüfen; nicht getrennte nur mit Kurzschließer (rund 15 V am PC, 28 V am Lift) oder durch getrennte ersetzen.",
+   "wege": [
+    "kabel_extern",
+    "messung",
+    "unterlage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E5 und E3 (Nachtrag 2026-12-16)",
+    "verification-plan.md, V3",
+    "StepperOnline, ESS17-RS Series User Manual V1.0, S. 3 und 5",
+    "A3_EXTERNE_STUECKLISTE.csv, Zeilen 25 und 26",
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7 und 9"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP6_wandler.txt"
+   ]
+  },
+  {
+   "thema": "TH132",
+   "beschreibung": "Der 5-V-Wandler DDR-30L-5 hat 680 µF am Eingang und beginnt laut Prüfbericht des Herstellers ohne Verzug, sobald sein Eingang 18 bis 19 V erreicht. U4 steht dann mitten in der Rampe und muss den Kondensator laden und zugleich den Wandler versorgen. Wegen des einzelnen Vias im Kühlpad ([TH026]) wird er früher zu heiß als auf der Prüfplatine von TI.",
+   "empfehlung": "(1) In den Stufen T4 und T6 den Hochlauf von U4 mit dem DDR-30L-5 und der vorgesehenen LED-Leiste bei 42 V und auf rund 60 °C erwärmter Platine aufzeichnen (LOGIC_BUCK_IN_P, V5V). (2) Als Annahmekriterium eintragen: Startlast am 5-V-Zweig vor dem Start der Firmware höchstens 2,5 W. (3) Bei einer Layoutänderung mehr Vias in das Kühlpad setzen ([TH026]); ein größerer C25 hilft nicht.",
+   "nachweis": "Der Prüfbericht des DDR-30L-5 zeigt den Anlauf ohne Verzug (S. 2 bis 3) und 680 µF am Eingang (S. 5). Ein Wärmemodell von U4, geeicht an Bild 8-4 des Datenblatts, ergibt bei 42 V als ungünstigste Startlast 5,7 bis 10,3 W bei 55 °C, 3,3 bis 7,8 W bei 63 °C und 2,5 bis 6,0 W bei 70 °C; genannt ist jeweils das untere Ende. Eine zweite Rechnung liegt mit 6,3, 4,4 und 3,0 W darin. Das Startfenster beträgt mit R208 = 120 kΩ 2^21 · 2,4 µs = 5,03 s.",
+   "klaerung": "Messung: wirkliche Startlast der LED-Leiste und Kapazität auf der Ausgangsseite des Wandlers. Liegt die Startlast sicher unter 2,5 W, ist der Befund erledigt.",
+   "massnahme_kurz": "Hochlauf von U4 mit DDR-30L-5 und LED-Leiste bei 42 V und 60 °C aufzeichnen; Startlast vor Firmwarestart höchstens 2,5 W.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Mean Well, Test Report DDR-30L-5, S. 2-3 und 5",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2",
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7-9, 12 (Bild 6-18), 18-19 (Bild 8-4), 23"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU1_u4_anlauf.txt",
+    "rechnungen/B09X_u4_grenzlast.py"
+   ]
+  },
+  {
+   "thema": "TH133",
+   "nachweis": "Gerechnet ist mit 1 m Kabel (0,75 µH), 45 bis 70 A Abschaltstrom und einer Diode mit 0,55 V und 30 bis 40 mΩ: zu Beginn −1,9 bis −3,4 V, nach 5 µs −1,3 bis −2,1 V, Strom null nach 19 bis 25 µs. Eine zweite Rechnung mit C22 und den Leitungen ergibt in den ersten Zehntelmikrosekunden −4 bis −8 V. In der Platinendatei liegt D405 10,6 mm (OUT) und 14,2 mm (Masse) von U3 entfernt, D406 8,1 und 10,6 mm von U4. Den Grenzwert von −0,3 V nennt SLVSE94G auf S. 5, die Diode unmittelbar am Baustein verlangen S. 37 bis 38.",
+   "klaerung": "Auskunft von TI: Sind kurze Impulse unter −0,3 V an OUT zulässig, und wie tief und wie lange?",
+   "massnahme_kurz": "In T4 OUT gegen GND am Baustein messen; bei Layoutänderung 10-A-Schottky (100 V) und C22/C27 mit eigenen Vias direkt an U3/U4.",
+   "wege": [
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5, 37-38",
+    "Texas Instruments, Transient protection design for power switches, SLYT862 (1Q 2025), S. 7-8 und 10",
+    "Texas Instruments, TPS26630-33EVM User’s Guide, SLVUBI8A (März 2019), S. 15 und 17",
+    "Nexperia, PMEG10020ELR, 1. Januar 2023, S. 2 und 5"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU1_out_negativ.txt",
+    "rechnungen/B09X_kurzschluss.py"
+   ]
+  },
+  {
+   "thema": "TH134",
+   "empfehlung": "(1) Den Satz „Motion bleibt gesperrt“ in E5 auf den Fall beschränken, dass der Wandler selbst abschaltet, und die beiden offenen Fälle nennen. (2) Die Entscheidung zu U12 noch einmal prüfen: LDL1117S33R (ST, gleiche Belegung, 20 V) bestücken und vorher am Muster zeigen, dass er mit den 42 µF an V3V3 (C238, C239, C405) stabil ist. Das ist nur eine andere Teilenummer und beseitigt den Fall des Regelfehlers. Bleibt U12, den Einsteller des Wandlers sichern. (3) Vor dem ersten Anschluss Belegung, Polung und Spannung am abgezogenen Stecker für J11 messen. (4) Den zweiten Abschaltweg ([TH105]) so auslegen, dass er ohne die 3,3-V-Schiene wirkt. (5) Rev B: Überspannungsschutz mit Klemmung vor der Logik, zum Beispiel TI TPS25200 (klemmt bei 5,25 bis 5,55 V, verträgt 20 V), und eine Fensterüberwachung der 3,3 V, die das Hauptlatch setzt [TH180].",
+   "nachweis": "U12 verträgt am Eingang höchstens 6 V (TLV1117LV, SBVS160C S. 4). Der Prüfbericht des DDR-30L-5 zeigt die Abschaltung bei 6,76 V (S. 4), das Datenblatt nennt 5,75 bis 7 V und danach dauerhaftes Aus (S. 2). U51 ist bis 6,5 V spezifiziert, und die Logikgatter der Freigabekette haben 6,5 V als Grenzwert. Laut Netzliste hängen alle Glieder der Kette an V3V3, und SW_RESET_N verbindet U26.2 direkt mit U56.2. Der LDL1117 hat dieselbe Belegung und verträgt 20 V; sein Stabilitätsbild reicht aber nur bis 22 µF (DS12022 S. 3, 5 und 12).",
+   "klaerung": "Versuch am Muster: Verhalten der Freigabekette zwischen 6,5 und 7 V und nach einer Zerstörung (U12, U27, U29, U50, U54, U61). Stabilität des LDL1117S33R mit 42 µF am Muster oder beim Hersteller klären. Danach Entscheidung des Projektinhabers zu U12 und zum Wortlaut von E5.",
+   "massnahme_kurz": "U12 durch LDL1117S33R (20 V) ersetzen, wenn er am Muster mit 42 µF stabil ist; Satz „Motion bleibt gesperrt“ in E5 einschränken.",
+   "wege": [
+    "entscheidung",
+    "bestueckung",
+    "unterlage",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2; Test Report DDR-30L-5, S. 4",
+    "STMicroelectronics, LDL1117, DS12022 Rev 7, S. 3, 5, 12",
+    "Texas Instruments, SNVSB66A, S. 5; SCES487J, S. 4; SCES794G, S. 5; SCES351Y, S. 4",
+    "ENTSCHEIDUNGEN.md, E5 mit Nachtrag 2026-12-16"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B08X_ergaenzung.txt"
+   ]
+  },
+  {
+   "thema": "TH180",
+   "nachweis": "Platinendatei: U12.1 hängt an einer 1,7 mm langen, 0,2 mm breiten Bahn und einem einzigen Via bei (78,28 | 145,96). Für einen vergleichbaren Regler nennt TI „Output high (following Input)“ mit 15 % der Ausfälle (SLVAEL1A S. 4). Von 5 V bleiben nach 90 mV Abfall bei 0,2 A (SBVS160C S. 5) rund 4,9 V. Der ESP32 verträgt höchstens 3,6 V (Datenblatt S. 27), und U26 hat nur eine untere Schwelle von 3,003 bis 3,126 V. Die Grenzwerte der übrigen Bausteine an V3V3 liegen laut Datenblättern bei 6 bis 7 V.",
+   "klaerung": "Versuch am Muster: Ausgangsspannung des TLV1117LV33 mit offenem Masseanschluss. TI nennt sie für diesen Typ nicht.",
+   "massnahme_kurz": "U12 Pin 1 auf Durchgang prüfen, J11 langsam von 3,4 auf 5,0 V hochfahren und TP14 beobachten (3,25 bis 3,35 V); zweites Masse-Via.",
+   "wege": [
+    "messung",
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 3-5",
+    "Texas Instruments, TPS7B82-Q1 FIT Rate, FMD and Pin FMA, SLVAEL1A, S. 4 und 6",
+    "Texas Instruments, TPS3839, SBVS193D, S. 7",
+    "Espressif, ESP32-S3-WROOM-1 Datasheet v1.8, S. 27"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP5_kleines.txt"
+   ]
+  }
+ ]
+}

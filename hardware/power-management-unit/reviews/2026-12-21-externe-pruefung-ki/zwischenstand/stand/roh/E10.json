@@ -1,0 +1,1629 @@
+{
+ "paket": "E10",
+ "themen": [
+  {
+   "thema": "TH242",
+   "mitglieder": [
+    "B17-11"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "wahrscheinlich",
+   "art": "neu",
+   "pruefpunkt": "B17.5",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "R11",
+     "R13",
+     "R14",
+     "R15",
+     "R16",
+     "R17",
+     "R18",
+     "R19",
+     "R20",
+     "R24",
+     "R29",
+     "R33",
+     "R64",
+     "R225"
+    ],
+    "netze": [
+     "BATT_N",
+     "MAIN_COMMON",
+     "MOTION_COMMON",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu"
+   },
+   "titel": "17 kleine SMD-Bauteile liegen mit einer Seite ohne Wärmefalle in großen 70-µm-Flächen, darunter R24, R29, R33 und R64",
+   "beschreibung": "Bei 17 zweipoligen Bauteilen (R11, R13 bis R20, R24, R29, R33, R64, R225, R332, R400, C13) liegt eine Lötfläche mit 76 bis 100 % ihres Umfangs massiv in einer 70-µm-Fläche von 195 bis 4714 mm², die andere hängt an einer schmalen Bahn. Gleiches gilt für je einen Anschluss der Sternpunktdioden D411 bis D414.",
+   "auswirkung": "Beim Löten heizen die beiden Seiten ungleich auf, kalte oder abgehobene Lötstellen werden wahrscheinlicher; ein gutes Lötprofil gleicht das weitgehend aus. R24 und R33 bestimmen Auslösezeiten, R64 die Überstromschwelle, R29 den Grundzustand des Hauptschalters.",
+   "empfehlung": "beim nächsten Layoutschritt für die 17 Lötflächen Wärmefallen setzen, ihre Ströme liegen im Milliampere-Bereich. D411 bis D414 massiv lassen und ihre acht Lötstellen in die Sichtkontrolle aufnehmen [TH231]. Bis dahin den Bestücker auf die Stellen hinweisen und das Lötprofil daran einmessen. Die bedrahteten Stifte des Eintrags, auch J22.3 und die Wahl von HTSW statt TSW, gehören in die Lötvorschrift [TH204].",
+   "schluss": "Eintritt: jede Bestückung (Fertigung). Schwere N, wahrscheinlich, neu.",
+   "einarbeiten": [],
+   "offen": "Lötqualität am ersten Muster. Eine Wärmefalle an J22.3 ist nicht zu verlangen: Nach dem Arbeitsprotokoll bliebe dort nur ein Steg oder eine Insel.",
+   "nachweis_roh": [
+    "rechnungen/B17X_waerme.txt: 17 zweipolige Teile mit 76 bis 100 % des Umfangs an Flächen von 195 bis 4714 mm², Gegenseite ohne Flächenanschluss; J7.1, J8.1 und J12.1 auf drei Lagen mit 72 bis 100 %, J7.2, C312.1 und C313.1 auf F.Cu mit 100 %. Samtec F-226, S. 1: „Lead-Free Solderable … TSW: No, Lead Wave Only“.",
+    "entschieden: In der Liste fehlen die Sternpunktdioden D411 bis D414; sie sind elektrisch nicht prüfbar und gehören in die Sichtkontrolle – Eigene Auswertung: je ein Anschluss zu 74 bis 100 % in der 4436 mm² großen BATT_N-Fläche, der andere in 7 bis 17 mm² (EF_P2_anbindung.txt); NT9 verbindet beide Netze.",
+    "entschieden: Die bedrahteten Pins sind nicht neu, sondern im Arbeitsprotokoll begründet; die Wärmefalle für J22.3 muss erklären, wie sie ohne Insel auskommt – A3_ARBEITSPROTOKOLL.md, Schritt 3e: J22.3 „mit Wärmefalle bliebe nur ein Steg oder eine Insel“; offen ist nur die fehlende Lötvorschrift [TH204]."
+   ],
+   "quellen_roh": [
+    "Samtec, TSW/HTSW, Katalogblatt F-226, S. 1"
+   ],
+   "dateien_roh": [
+    "rechnungen/B17_waermeanbindung.txt",
+    "rechnungen/B17X_waerme.txt",
+    "rechnungen/W10_sternpunktdioden.txt"
+   ]
+  },
+  {
+   "thema": "TH243",
+   "mitglieder": [
+    "B17-16"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B17.6",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J22.1",
+     "D1",
+     "D2",
+     "TP3",
+     "TP4",
+     "TP7",
+     "TP8",
+     "TP34"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     213.9,
+     228.4
+    ]
+   },
+   "titel": "Vier Layoutstellen, die ein Fertiger voraussichtlich beanstandet: Via an J22.1, Spalte unter 0,1 mm im selben Netz, ungeteilte Paste an D1 und D2, fünf Messpunkte mit Via",
+   "beschreibung": "(1) Ein Via bei (213,9|228,4) liegt 0,335 mm neben der Bohrung von J22.1 und ragt in deren Lötstoppöffnung; PCBWay führt das in der höchsten Schwierigkeitsstufe, JLCPCB verlangt 0,45 mm. (2) An rund 25 Stellen verlaufen Bahnen desselben Netzes mit nur 0,03 bis 0,09 mm Spalt neben sich selbst, am größten auf B.Cu bei (224,1|224,3); das ist in 70 µm Kupfer nicht sauber zu ätzen, und KiCad prüft Abstände im selben Netz nicht. (3) Die Hauptflächen von D1 und D2 haben je ein einziges Pastenfenster von 5,04 × 4,93 mm ohne Teilung; möglich sind große Lunker unter Bauteilen, die im Kurzschluss Pulsenergie aufnehmen. (4) In fünf Messpunkten (TP3, TP4, TP7, TP8, TP34) sitzt eine offene Viabohrung. Zu erwarten sind Rückfragen oder stillschweigende Änderungen. Abhilfe beim nächsten Layoutschritt: Via an J22.1 auf mindestens 0,45 mm Lochabstand versetzen; doppelt geführte Bahnstücke zusammenlegen oder auf mindestens 0,25 mm auseinanderziehen; Paste an D1 und D2 in vier Fenster mit 75 bis 85 % Deckung teilen; die Vias aus den fünf Messpunkten rücken. Eintritt: jede Platine (Fertigung). Schwere N, sicher, neu.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "",
+   "nachweis_roh": [
+    "rechnungen/B17X_kupfer.txt (Loch zu Loch (213,9|228,4) gegen J22.1), B17X_via_pad.txt (29 % der Bohrung in der Öffnung von J22.1; TP3, TP7, TP8 mit 88 %, TP34 mit 65 %, TP4 mit 10 %), B17X_spalt_nt.txt (größter Spalt B.Cu (224,11|224,25) mit rund 0,09 mm Breite, F.Cu (131,15|193,53) mit rund 0,05 mm), B17X_paste.txt (D1 und D2 je ein Fenster 24,85 mm², 100 %).",
+    "entschieden: Bestätigt ohne Berichtigung; Lochabstand liegt bei PCBWay in der höchsten Stufe, JLCPCB verlangt mehr – Eigene Messung 0,335 mm = 13,2 mil zwischen Via (213,9|228,4) und Bohrung J22.1 (EF_P2_druck_rand.txt); PCBWay Nr. 10: 13 bis 14 mil höchste Stufe, ab 16 mil normal; JLCPCB „Pad Hole-to-Hole Spacing 0.45mm“ und „Same-net track spacing 0.25mm“."
+   ],
+   "quellen_roh": [
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: Nr. 10",
+    "Texas Instruments, SLUA271C QFN and SON PCB Attachment, Rev. C (Dezember 2023), S. 11–12 (Pastenfenster freiliegender Flächen)"
+   ],
+   "dateien_roh": [
+    "rechnungen/B17_kupfer.txt",
+    "rechnungen/B17X_kupfer.txt"
+   ]
+  },
+  {
+   "thema": "TH244",
+   "mitglieder": [
+    "N49-01",
+    "W15-02"
+   ],
+   "schwere": "N",
+   "eintritt": "dokument",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B17.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U3",
+     "U4",
+     "D2"
+    ],
+    "netze": [
+     "BATT_N"
+    ],
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/werkzeuge/a3_bestellpaket.py, Z. 42–75 und 174; Ausgabe HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+   },
+   "titel": "Skripte für das Bestellpaket lassen falsche Angaben durch: feste Zahlen im Bestelltext, Bohrköpfe und Jobdatei ungeprüft, Prüfbericht nicht an die Dateien gebunden",
+   "beschreibung": "a3_bestellpaket.py erzeugt den Bestelltext aus einer festen Vorlage, in die nur der Status eingesetzt wird; Lochzahlen (2306 und 10), die 18 kleinsten Löcher, die 48 Einpresslöcher und die Orte der zwei verschlossenen Vias stehen wörtlich darin, ebenso die Pastenfenster in den Bestückerangaben. Nach einer Platinenänderung vergleicht nichts den Text mit der Platine. Die Gegenprüfung mit gerbv findet Geometriefehler ab rund 0,05 mm zuverlässig, wertet aber Bohrkopf (metallisiert oder nicht), unbekannte Bohrbefehle wie Schlitze, Jobdatei (Lagen, Dicke, Oberfläche), Werttexte, Gehäusenamen sowie Lagenkennung und Polarität der Gerber-Dateien nicht aus. Ihr Bericht enthält nur die Prüfsumme der Platine, nicht die der gelesenen Dateien.",
+   "auswirkung": "Für den heutigen Satz stimmen alle Angaben. Beim nächsten Paket können Bohrdaten und Text einander widersprechen, neu verschlossene oder gefüllte Vias im Text fehlen und ein Export mit falschen Einstellungen ohne neue Prüfung angenommen werden. Weil mehrere Abhilfen Vias ändern, tritt der erste Fall ein, wenn der Text nicht von Hand nachgeführt wird.",
+   "empfehlung": "Lochzahlen, kleinste Bohrung, Zahl der Einpresslöcher, Plattenmaße und Vialiste aus der Platine in den Text einsetzen. Dafür muss das Entwurfsmanifest je Via Verschluss, Füllung und Deckel beider Seiten aufnehmen (heute nur Verschluss von hinten); das Paketskript soll abbrechen, wenn ein Via in einer Pastenfläche ohne solche Angabe bleibt. Im Prüfskript jede nicht erkannte Bohrzeile als Fehler behandeln, Kopf, FileFunction und FilePolarity gegen Dateinamen und Jobdatei prüfen, Lagenzahl, Dicke und Oberfläche gegen die Vorgaben sowie Werttexte und Gehäusenamen gegen den Schaltplan. Prüfsummen aller gelesenen Dateien in den Bericht schreiben und vom Paketskript mit dem Manifest vergleichen lassen. Dieselben festen Zahlen in a3_fertigungsdaten.py (Z. 172 bis 179) und manufacturing/README.md (Z. 22, 34, 36) mitführen und den alten Eintrag Tg 150 im Manifest berichtigen. Bis dahin den Text nach jeder Platinenänderung Zeile für Zeile gegen Manifest und Platine lesen, zuerst die Vias, und die Gegenprüfung nach jedem Export wiederholen.",
+   "schluss": "Eintritt: beim nächsten Bestellpaket (Dokument). Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "„Kein Skript bricht ab“ stimmt nicht ganz: Das Paketskript bricht nach einer Platinenänderung zunächst ab, weil der Name des gerbv-Berichts fest eingetragen ist (Z. 28); wer ihn anpasst, kommt ohne weiteren Vergleich durch. Die Kopfprüfung der Bohrdateien gibt es schon im Exportskript der Fassung A (rev-a/scripts/export_manufacturing.py Z. 247 bis 254). Die Lochzahl ändern auch [TH217], [TH197], [TH026].",
+   "nachweis_roh": [
+    "rechnungen/ZV6_bestelltext.txt, mit wirklich neu erzeugten Fertigungsdaten (a3_fertigungsdaten.py, KiCad 10.0.9). Fall 0: 2306 und 2306. Fall 1: Abbruch bei altem Entwurfssatz und bei altem Prüfstatus. Fall 2: Abbruch, solange der gerbv-Bericht einen neuen Namen trägt. Fall 3 (alter Name, Prüfstatus und Bericht nur in der Prüfsumme nachgeführt): 2310 in der Bohrdatei, 2306 im Text, drittes Via fehlt im Text. ZV6_typ7.txt: Ein gefülltes und gedeckeltes Via (IPC-4761 Typ VII) erscheint nicht im Manifest; in allen Gerber-, Bohr- und Jobdateien steht auch zu den zwei verschlossenen Vias nichts. a3_bestellpaket.py Z. 28, 42 bis 98, 101 bis 135 und 174 sowie a3_fertigungsdaten.py Z. 97 bis 104 und 172 bis 179 gelesen; keine andere Datei unter werkzeuge/ öffnet den Bestelltext.",
+    "entschieden: „Kein Skript bricht ab“ stimmt so nicht: Das Paketskript bricht nach einer Platinenänderung zunächst ab, weil der Name des gerbv-Berichts fest eingetragen ist – a3_bestellpaket.py Z. 28 und 113–115 selbst gelesen. Wer den Namen anpasst, kommt ohne weiteren Vergleich durch; danach stehen 2310 Löcher in der Bohrdatei und 2306 im Text (ZV6_bestelltext.txt).",
+    "entschieden: Dieselben festen Angaben stehen auch in a3_fertigungsdaten.py und manufacturing/README.md; das Manifest nennt noch Tg 150 – a3_fertigungsdaten.py Z. 172–179 und README Z. 22, 32, 34 und 36 selbst gelesen; README Z. 32 vermerkt den alten Text im Manifest.",
+    "entschieden: Die Viabeschreibung aus dem Manifest zu nehmen genügt nicht, weil es gefüllte und überplattierte Vias nicht erfasst – a3_fertigungsdaten.py Z. 102 fragt nur GetBackPluggingMode ab; ein Via nach Typ VII erscheint weder im Manifest noch in Gerber-, Bohr- oder Jobdatei (ZV6_typ7.txt).",
+    "a3_gerber_gegenpruefung.py Z. 109–125 (nicht erkannte Zeilen werden übergangen), Z. 176 (verglichen werden nur Ort, Drehung und Seite), Z. 247–255 (Jobdatei gelesen, nicht im Urteil); a3_bestellpaket.py Z. 113–115. Probe B (ZU9_gerber_probeB_lauf.txt): PTH-Kopf „NonPlated“, Schlitz 1,475 mm × 8 mm in der Schreibweise „alternate“ (Vorgabe von kicad-cli 10.0.9), vier Löcher über einen Wiederholbefehl, Jobdatei mit 2 Lagen, 0,8 mm und HAL, vertausch",
+    "entschieden: Ungeprüft bleiben auch die Spalte Package der Positionsdatei und die X2-Kennungen der Gerber-Dateien (Lagenfunktion, Polarität) – Eigene Fehlerprobe der Gegenprüfung: vertauschte Kennung L2/L3 und In1 als Negativ gekennzeichnet ergeben „ohne Abweichung“, Rückgabewert 0 (ZU9_gerber_probeB_lauf.txt); im Skript werden Z. 176 nur Ort, Drehung und Seite verglichen.",
+    "entschieden: Die Kopfprüfung muss nicht neu geschrieben werden – rev-a/scripts/export_manufacturing.py Z. 247–254 selbst gelesen: prüft schon „TF.FileFunction,Plated“ und „NonPlated“."
+   ],
+   "quellen_roh": [
+    "rev-a3-layout-280x260/werkzeuge/a3_bestellpaket.py Z. 42–98 und 101–135",
+    "rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/ENTWURF_MANIFEST.json",
+    "rev-a3-layout-280x260/manufacturing/README.md, Abschnitte Inhalt und Vorgaben für den Fertiger",
+    "rev-a3-layout-280x260/werkzeuge/a3_gerber_gegenpruefung.py",
+    "rev-a3-layout-280x260/werkzeuge/a3_bestellpaket.py",
+    "rev-a3-layout-280x260/werkzeuge/a3_fertigungsdaten.py Z. 58–60",
+    "rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md Z. 531–550"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZU9_bestelltext_probe.txt",
+    "rechnungen/ZV6_bestelltext.txt",
+    "rechnungen/W15_gerber_probe_auswertung.txt",
+    "rechnungen/W15_paketbindung.txt"
+   ]
+  },
+  {
+   "thema": "TH245",
+   "mitglieder": [
+    "B17X-02"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B17.7",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J18",
+     "J21",
+     "R403",
+     "C245"
+    ],
+    "lage": "B.Cu",
+    "koordinate_mm": [
+     140.0,
+     259.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Abschnitt Board"
+   },
+   "titel": "Transportrand und größtes Bestückungsmaß sind nicht geklärt: Kupfer reicht bis 1,0 mm an die Kante, und PCBWay nennt an zwei Stellen 250 × 500 mm als Grenze",
+   "beschreibung": "Weder Daten noch Angaben für Fertiger und Bestücker legen einen Transportrand fest. Das Kupfer reicht bis 1,0 mm an die Kante, Lötflächen bis 2,64 mm rechts (R403) und 3,0 mm unten (TP33). PCBWay verlangt unter 3,5 mm abbrechbare Ränder an den langen Seiten, JLCPCB in der Standardbestückung immer.",
+   "auswirkung": "Rückfragen oder ein vom Werk gewählter Rand, dessen Trennstege stören; im ungünstigen Fall lehnt der Bestücker das Maß ab. PCBWay nennt an zwei Stellen 250 × 500 mm als größtes Bestückungsmaß, was die 280 × 260 mm große Platine überschreitet, an einer dritten 330 × 530 mm; JLCPCB lässt 460 × 500 mm zu.",
+   "empfehlung": "mit dem Bestücker klären und in die Angaben schreiben: Ränder von mindestens 5 mm an den beiden 280-mm-Kanten mit eigenen Passermarken, Trennart, keine Trennstege bei J18 (x 102 bis 128 mm) und J21 (x 176 bis 190 mm) an der unteren Kante. Das größte Bestückungsmaß der vorgesehenen Linie schriftlich bestätigen lassen.",
+   "schluss": "Eintritt: Bestückungsauftrag (Fertigung). Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "Bestückungsmaß und Randvorgabe des gewählten Bestückers. J18 und J21 stören den Transport selbst nicht, weil sie erst nach der Werksbestückung von Hand gelötet werden.",
+   "nachweis_roh": [
+    "rechnungen/NEU2_fertigung.txt: Kupfer zur Kante In1 und In2 ringsum 1,0 mm, B unten 1,0 mm, F unten 1,2 mm; Lötflächen rechts 2,64 mm (R403), unten 3,0 mm (TP33), 4,15 mm (J21) und 5,1 mm (C245), links 5,5 mm; J18 x 101,8 bis 128,3 mm, J21 x 176,2 bis 190,0 mm. pcbway_assembly_faq.txt Nr. 14, pcbway_assembly_cap.txt, pcbway_panel_assembly.txt und jlc_pcba_cap.txt selbst gelesen.",
+    "entschieden: J18 und J21 stören den Transport nicht, weil sie erst nach der Werksbestückung von Hand gelötet werden; es geht nur um Reste der Trennstege – Bestückerangaben Z. 11: bedrahtete Teile bestückt der Kunde. Körper J18 x 102,3 bis 127,8 mm, J21 x 176,7 bis 189,5 mm, bis 0,9 und 3,7 mm an die untere Kante (EF_P2_kleines.txt).",
+    "entschieden: Am unteren Rand liegt TP33 mit 3,0 mm noch näher als J21 – Eigene Messung: Lötflächen rechts 2,64 mm (R403), unten 3,00 mm (TP33), 4,15 mm (J21), 5,10 mm (C245); Kupfer innen ringsum 1,0 mm (EF_P2_druck_rand.txt, NEU2_fertigung.txt)."
+   ],
+   "quellen_roh": [
+    "PCBWay, Assembly FAQ, Assembly Capability und Panel Requirements for Assembly, abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17X",
+    "JLCPCB, PCB Assembly Capabilities, abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17X/jlc_pcba_cap.html"
+   ],
+   "dateien_roh": [
+    "rechnungen/B17X_rand.txt",
+    "rechnungen/NEU2_fertigung.txt"
+   ]
+  },
+  {
+   "thema": "TH246",
+   "mitglieder": [
+    "L01-02"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B17.7",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "R29",
+     "C6",
+     "C7",
+     "R28"
+    ],
+    "netze": [
+     "MAIN_EN",
+     "MAIN_UVLO"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     62.5,
+     105.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "titel": "Bestückungsdruck führt an der Freigabe des Hauptschalters in die Irre: „C6“ steht neben R29, „R29“ unter C7; knapp 50 Bezeichner stehen näher an einem fremden Bauteil",
+   "beschreibung": "Der Text „C6“ steht mit 0,70 mm ebenso nah an R29 (65,0|106,0) wie an C6, und „R29“ steht 3,2 mm von R29 entfernt unter C7 und R28. Auf der ganzen Platine stehen knapp 50 der 468 Bezeichner näher an einem fremden als am eigenen Bauteil, 13 bis 15 davon deutlich versetzt (unter anderem D403, R238, D65, C3, C10, C312).",
+   "auswirkung": "Wer nach dem Druck geht, verwechselt den Freigabewiderstand R29 (100 kΩ) mit dem Filterkondensator C6 (47 µF) oder trifft C7. Der zu MAIN_EN empfohlene Kondensator [TH046], nach dem Text „R29“ aufgelötet, läge an C7, MAIN_EN bliebe ungefiltert, und niemand bemerkte es. Die Werksbestückung folgt der Positionsdatei und ist nicht betroffen.",
+   "empfehlung": "beim nächsten Layoutschritt „C6“ etwa nach (66,1|102) und „R29“ rechts neben R29 etwa nach (67,4|106,5) setzen und die übrigen deutlich versetzten Texte mit bereinigen. Bis dahin der Inbetriebnahme einen Bestückungsplan mit Umrissen beilegen und bei jeder Nacharbeit an MAIN_EN den Ort nennen: Bauteil bei (65,0|106,0), Kontrolle stromlos rund 52 kΩ zwischen R29.1 und BATT_N (an C6.1 und C7.1 rund 10 kΩ).",
+   "schluss": "Eintritt: Messen und Nacharbeit (Bedienung). Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "Der Bestückungsplan wird auch ([TH235]) verlangt: nur einmal anfordern. Mit R417 und R29 = 22 kΩ [TH209] ändert sich die Kontrolle an R29.1 auf rund 13 kΩ (22 kΩ parallel zu 32 kΩ), an C6.1 und C7.1 bleiben rund 10 kΩ; den Sollwert dann anpassen.",
+   "nachweis_roh": [
+    "Platinendatei mit pcbnew selbst vermessen (ZP7_bezeichner.txt) und Gerber F_Silkscreen gerendert: Text C6 bei (62,5|105,0) liegt 0,70 mm von den Lötflächen von C6 und ebenfalls 0,70 mm von R29 (65,0|106,0); Text R29 bei (59,5|105,0) liegt 3,22 mm von R29, 0,70 mm von C7 und 0,76 mm von R28. Ganze Platine: 47 von 468 sichtbaren Bezeichnern liegen mehr als 0,15 mm näher an einem fremden Bauteil (Finder: 48, anderer Rand um den Text), davon 15 mehr als 1 mm vom eigenen entfernt, darunter D403, R238, D65, C3, C10 und C312.",
+    "entschieden: Wer den Kondensator zu MAIN_EN am Text „R29“ auflötet, trifft C7 und bemerkt es nicht – Text R29 bei (59,5|105,0): 3,22 mm von R29, 0,70 mm von C7 (MAIN_OV, 100 nF). Ein zusätzlicher Nanofarad wirkt dort nicht; stromlos misst man an R29.1 rund 52 kΩ, an C6.1 und C7.1 rund 10 kΩ gegen Minus.",
+    "entschieden: 47 statt 48 Bezeichner näher an einem fremden Bauteil – Die Zahl hängt nur am angenommenen Rand um den Text: 48, 47 und in eigener Zählung 45 von 468; eindeutig sind 13 bis 15, die zugleich mehr als 1 mm vom eigenen Bauteil entfernt stehen (EF_P2_druck_rand.txt)."
+   ],
+   "quellen_roh": [
+    "Platinendatei und Gerber F_Silkscreen aus dem Phase-1-Paket"
+   ],
+   "dateien_roh": [
+    "rechnungen/L01_beschriftung.txt"
+   ]
+  },
+  {
+   "thema": "TH247",
+   "mitglieder": [
+    "B17-13"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B17.7",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     144.0,
+     8.0
+    ],
+    "refdes": [
+     "D400",
+     "D411",
+     "D415",
+     "U51",
+     "U400",
+     "U401",
+     "J24",
+     "H5",
+     "NT9"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto"
+   },
+   "titel": "Platine trüge dauerhaft den Aufdruck „DRAFT - NOT RELEASED“; 71 Bezeichner und alle Umrisslinien sind mit 0,12 mm dünner, als die Fertiger verlangen",
+   "beschreibung": "Der einzige Platinentitel lautet „PMU A.3 280x260 DRAFT - NOT RELEASED“. 71 Bezeichner haben nur 0,8 mm Höhe und 0,12 mm Strich, und auch alle rund 2000 Umriss- und Polaritätslinien der Footprints sind 0,12 mm breit; PCBWay und JLCPCB verlangen mindestens 0,15 mm Strich, JLCPCB auch 1,0 mm Höhe.",
+   "auswirkung": "Die gelieferte Platine trägt eine falsche Kennzeichnung, und einzelne Bezeichner oder Polaritätsstriche können fehlen; praktisch werden 0,12 mm meist noch gedruckt. Druck auf Lötflächen gibt es nicht, alle Pin-1- und Kathodenmarken sitzen richtig.",
+   "empfehlung": "den Titel vor der Freigabe in eine neutrale Kennzeichnung ändern (zum Beispiel „HomeMy PMU Rev A3“ mit Datum). Die Strichbreite im ganzen Druck auf 0,15 mm und die 71 Texte auf mindestens 1,0 mm Höhe setzen oder sich 0,12 mm vom Fertiger bestätigen lassen. Zusammen mit den übrigen Layoutänderungen erledigen, weil jede Änderung die Prüfsumme der Platine und damit alle daran gebundenen Prüfungen ändert.",
+   "schluss": "Eintritt: jede Platine (Fertigung). Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "Alle Texte für den Druck in einem Zug festlegen: Funktionsangaben an den Steckern ([TH235]), Schraubseiten und Pfeil an J2 ([TH210]), Kathode von D63 ([TH141]), „1“ statt „K“ an D1 [TH236], C6 und R29 [TH246]. Überholt: „4859 Striche“ (gezeichnete Züge einschließlich der Buchstaben; es sind 1992 Linien an 423 Bauteilen).",
+   "nachweis_roh": [
+    "rechnungen/B17X_druck.txt (397 Bezeichner mit 1,0/0,15 mm, 71 mit 0,8/0,12 mm) und B17X_drucklinien.txt. Druck auf offenen Lötflächen 0 mm²; alle 56 Dreiecksmarken liegen an Pin 1 (rechnungen/B17X_marken.txt). PCBWay und JLCPCB: mindestens 0,15 mm Strichbreite.",
+    "entschieden: Nicht nur 71 Bezeichner, auch die Umrisse und Polaritätsstriche der Footprints sind nur 0,12 mm breit – Eigene Zählung: 71 Bezeichner 0,8/0,12 mm, 397 mit 1,0/0,15 mm; 1992 Grafiklinien an 423 Bauteilen mit 0,12 mm (EF_P2_druck_rand.txt).",
+    "entschieden: „4859 Striche an 424 Bauteilen“ – 4859 sind die gezeichneten Züge der Gerber-Datei einschließlich der Buchstaben; tatsächlich sind es 1992 Umriss- und Polaritätslinien an 423 Bauteilen."
+   ],
+   "quellen_roh": [
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: „Minimum Character Width/Height\"",
+    "JLCPCB, PCB Capabilities (jlcpcb.com/capabilities/pcb-capabilities), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/jlcpcb_capabilities_2026-12-21.html: Abschnitt „Legend\""
+   ],
+   "dateien_roh": [
+    "rechnungen/B17_druck.txt",
+    "rechnungen/B17X_druck.txt",
+    "rechnungen/B17X_marken.txt"
+   ]
+  },
+  {
+   "thema": "TH262",
+   "mitglieder": [
+    "W13-02"
+   ],
+   "schwere": "M",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B19.1",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "U51",
+     "U5",
+     "U34",
+     "D65",
+     "D66",
+     "Q4",
+     "Q5",
+     "Q6",
+     "RSH1",
+     "RSH2",
+     "D62",
+     "D64",
+     "U31",
+     "U35"
+    ],
+    "netze": [
+     "ESP_WDO_N",
+     "MOTION_FLT_N",
+     "CHOP_FAULT_N",
+     "MAIN_COMMON",
+     "SYS_BUS_P",
+     "MAIN_KELVIN_P",
+     "CHOP_GATE",
+     "CHOP_REF2V5"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     213.0,
+     239.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitte 3 bis 5; hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T0, T1, T3, T5 und Abnahmetabelle"
+   },
+   "titel": "Fünfzehn Teile lassen sich um 180 Grad verdreht bestücken, ohne dass ein Prüfschritt es zeigt; bei U51 bleibt der Hardware-Watchdog unbemerkt wirkungslos",
+   "beschreibung": "Bei fünfzehn Teilen sieht das Lötbild verdreht gleich aus oder die Platine arbeitet scheinbar normal, und keiner der Prüfschritte A1 bis B19 zeigt den Fehler. T0, T1, T3 und T5 nennen dafür nur Stichworte ohne Messpunkt und Sollwert.",
+   "auswirkung": "Dreizehn Teile verlieren eine Schutz- oder Meldefunktion. Am wichtigsten ist U51: Er bleibt versorgt, treibt ESP_WDO_N aber nicht mehr, die Leitung steht dauernd auf „gut“, und bei hängendem ESP32 bleibt das Motion-Gate offen. Bei U5 fehlt die Verriegelung nach Unterspannung, bei U34, D65 und D66 die Abschaltung durch den Chopper, bei Q4 bis Q6 die Rückstromsperre zum Akku; D62, D64 und U31 nehmen dem Chopper die Wirkung, U35 und U36 die Meldung oder die Prüfung der Referenz. RSH1 und RSH2 messen nur 8 bis 19 % zu viel, die Abschaltung kommt dann früher. Gefährlich wird das erst mit einem zweiten Ereignis, bleibt bis dahin aber unbemerkt.",
+   "empfehlung": "vom Bestücker eine optische Prüfung der Polarität aller 98 gepolten Teile verlangen [TH231]. In T0 und Stufe A diese Messungen mit Sollwert aufnehmen. U51: ESP_WDO_N an R233 (218,0|235,1) wird ohne Lebenszeichen alle 1,53 bis 2,07 s für 170 bis 230 ms low; bleibt die Leitung high, ist U51 verdreht oder defekt. U5: TP22 ohne Akku unter 0,4 V, die Firmware meldet 0x0402. Diodentest stromlos: U34 (R322.2 gegen D65.2) und U35 (R323.2 gegen Q42.3) 1,0 bis 1,3 V; D65 und D66 (Pin 2 gegen Pin 1) 0,5 bis 0,7 V; D64 (TP27 gegen TP10) 0,2 bis 0,4 V; D62 (TP26 gegen TP15) über 1 V oder offen, verdreht 0,6 bis 0,7 V. Q1 bis Q10: TP5 gegen TP2 und TP6, TP9 gegen TP8 und TP10 je 0,3 bis 0,5 V und umgekehrt offen; verdreht nahe 0 V in beiden Richtungen. RSH1 und RSH2: Aufdruck von oben nach unten lesbar. Beim ersten Hochfahren des Motion-Busses bei 15 V anhalten und TP27 (9,7 bis 10,3 V) und TP28 (2,50 V) messen. J14 offen lassen: Die Freigabe muss mit 0x0404 scheitern, das prüft D66 und U34 im Betrieb. Für die Meldung bei 46 V über D65 bleibt nur der Diodentest.",
+   "schluss": "Eintritt: Bestückungsfehler (Fertigung), gefährlich mit einem zweiten Ereignis. Schwere M, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "(1) Eine gemeinsame T0-Messliste aus mehreren Feldern bilden, nicht je Thema eine: [TH141], Gate gegen Source mit Sollwerten, D63), [TH265] und [TH263], [TH215], Lötbrücken), [TH142], Halt bei 15 V). Den fehlenden Prüfschritt für die Watchdog-Kette nennen auch [TH270], [TH112]. (2) Entfällt D64 nach [TH019] [TH232], entfällt auch ihr Diodentest. (3) Überholt: „15 Teile verlieren ihre Schutzfunktion“ und „schwächen den Chopper“; Q4 bis Q6 findet T0 schon heute, wenn die Gate-Source-Widerstände gemessen werden (0 Ω statt 3,3 MΩ). (4) Wer ESP_WDO_N zum Prüfen von Hand auf low zieht, prüft nur U29 und U50, nicht U51; in Stufe C sperrt die Firmware schon nach 0,5 s selbst und verdeckt den Fehler.",
+   "nachweis_roh": [
+    "ZU9_fehldrehung.txt (Anschlüsse aus der Platinendatei, um 180 Grad gedreht, mit Netzen). TPS3431, SNVSB66A S. 3 („thermal pad is internally connected to GND“, EN intern hochgezogen) und S. 6 (1360/1600/1840 ms, 170/200/230 ms); ESP_WDO_N verbindet nur R233.2, U29.3 und U51.7. TLV3011B, SBOS300C S. 22, Abschnitt 9.4.4: Eingänge bis 5,5 V hochohmig, auch ohne Versorgung. LM74930, SNOSDF6 S. 8: Bei V(A) − V(C) = 0 V zieht DGATE nur 13,5 µA ab, die Ladungspumpe bricht also nicht ein und HGATE schaltet normal. Eigenes ngspice-Netz des Meldewegs (ZU9_meldeweg.txt): Mit verdrehter D65, D66 oder U34 bleibt CHOP_FAULT_N in den zugehörigen Fehlerfällen bei 3,30 V. Messwiderstände (ZU9_shunt.txt): Strom um 8/12/19 % zu hoch gemessen (20 Grad C), Auslösung bei 74/71/67 A statt 80 A. app.c Z. 526; sdkconfig.defaults Z. 14–15. PRUEFSTAND_ANLEITUNG.md und DESIGN_REVIEW_AND_BRINGUP.md vollständig gelesen.",
+    "entschieden: D62, D64 und U31 schwächen den Chopper nicht nur, sie nehmen ihm die Wirkung – Verdrehte D62 klemmt das Gate von Q40 auf rund 0,7 V; verdrehte D64 legt die Busspannung auf CHOP_10V (Grenzwerte U31 18 V, U33 20 V, siehe [TH142]); hinter verdrehter U31 steigen die Schwellen (ZU9_fehldrehung.txt).",
+    "entschieden: Verdrehte D66 hat eine weitere Folge: Über 46 V schaltet sie den Treiber des Choppers ab – CHOP_THERMAL_OK sinkt auf 1,6 V; Q41 (2N7002, Schwelle 1,0/2,0/2,5 V) sperrt dann beim typischen und beim höchsten Exemplar.",
+    "entschieden: RSH1 und RSH2 verlieren keine Schutzfunktion; die Abschaltung kommt nur früher – 8 bis 19 % zu hohe Messung bei 20 °C (Kupferbeine mit geschätzter Länge); mit den geltenden Schwellen löst der Hauptschalter bei 68 bis 76 statt 81 A aus, das Motion-Gate bei 51 bis 57 statt 61 A (EF_P2_werte.txt, Abschnitt 14). Damit verlieren 13 Teile eine Schutz- oder Meldefunktion, zwei messen falsch.",
+    "entschieden: Q4 bis Q6 findet T0 schon heute, wenn die Gate-Source-Widerstände gemessen werden – DESIGN_REVIEW_AND_BRINGUP.md, T0: „Check gate-source pulldowns“; verdreht 0 Ω statt 3,3 MΩ, ein Sollwert steht dort nicht."
+   ],
+   "quellen_roh": [
+    "TI SNVSB66A (TPS3431) S. 3 (Pins, Wärmefläche), S. 6 (1360/1600/1840 ms, 170/200/230 ms)",
+    "TI SBOS300C (TLV3011B) S. 4, 22",
+    "TI SNOSDF6 (LM74930-Q1) S. 8, 16",
+    "Vishay 83465 Rev. 1.6 (VOS618A) S. 2, 3",
+    "Bourns CSS4J-4026 REV. 01/26 S. 2",
+    "PRUEFSTAND_ANLEITUNG.md, Abschnitte 3 bis 5; DESIGN_REVIEW_AND_BRINGUP.md, T0, T1, T3, T5 und Abnahmetabelle",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 526",
+    "requirements.yaml, BAT-003 (LOCKED)"
+   ],
+   "dateien_roh": [
+    "rechnungen/W13_fehldrehung.py",
+    "rechnungen/W13_netzprobe.txt",
+    "rechnungen/W13_meldeweg.txt",
+    "rechnungen/W13_shunt_verdreht.txt",
+    "rechnungen/W13_drehlage.csv",
+    "rechnungen/W13_pruefliste.pdf",
+    "rechnungen/W13_gegenproben.csv"
+   ]
+  },
+  {
+   "thema": "TH031",
+   "mitglieder": [
+    "B03B-06"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B03.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J16",
+     "J17",
+     "J24"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L",
+     "CAN_GND",
+     "HALL_SIGNAL"
+    ],
+    "datei": "hardware/power-management-unit/rev-a/design/CHOPPER_MECHANICS.md, Tabelle „Connector and harness pin table“"
+   },
+   "titel": "Für die CAN- und Hall-Stecker ist Leitung vorgesehen, die für den Crimpkontakt zu dick ist",
+   "beschreibung": "Für die CAN-Stecker J16 und J17 nennen die Unterlagen 0,14 bis 0,2 mm² als Crimpbereich (CHOPPER_MECHANICS.md Z. 82), für Kleinsignalstecker wie J24 0,14 bis 0,25 mm² (interfaces-and-layout.md Z. 38). Der Kontakt JST SSHL-002T-P0.2 ist nur für 0,05 bis 0,13 mm² (AWG 30 bis AWG 26) und 0,76 bis 1,0 mm Isolationsdurchmesser zugelassen; die externe Stückliste nennt keinen Leitungstyp.",
+   "auswirkung": "unzuverlässige Crimpung und damit Kontaktaussetzer am CAN-Bus der zwölf Gelenke oder am Ladestromsensor.",
+   "empfehlung": "Leitung AWG 26 mit höchstens 1,0 mm Isolationsdurchmesser, für CAN verdrillt, in die externe Stückliste aufnehmen; beide Unterlagen berichtigen; mit dem JST-Werkzeug crimpen und je ein Muster auf Auszug prüfen.",
+   "schluss": "Eintritt: Bau des Kabelbaums (Fertigung). Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "Länge und Typ der CAN-Leitung kennt nur der Projektinhaber.",
+   "nachweis_roh": [
+    "eGH S. 1 (Applicable wire range), S. 2 (Tabelle Contact) und S. 3 (GHR-03V-S, GHR-04V-S) selbst gelesen. Kleine Einschränkung: Die 0,14–0,25 mm² in interfaces-and-layout.md gelten dort für NTC- und Servicestecker; die CAN-Zeile nennt keinen Querschnitt. Für J24 trifft der Einwand zu, weil dort derselbe Kontakt sitzt.",
+    "entschieden: Die 0,14 bis 0,25 mm² in interfaces-and-layout.md gelten für NTC- und Servicestecker, nicht für CAN – interfaces-and-layout.md Z. 37 (CAN ohne Querschnitt) und Z. 38 (0,14 bis 0,25 mm²). Für J24 trifft der Einwand zu, dort sitzt derselbe Kontakt; für CAN bleibt CHOPPER_MECHANICS.md Z. 82 („0.14–0.2 mm² crimp contact range“)."
+   ],
+   "quellen_roh": [
+    "JST, eGH (GH Connector), PDF vom 2025-10-24, S. 1–3 und 6",
+    "rev-a/design/CHOPPER_MECHANICS.md; interfaces-and-layout.md, Abschnitt 2"
+   ],
+   "dateien_roh": []
+  },
+  {
+   "thema": "TH060",
+   "mitglieder": [
+    "S02-04"
+   ],
+   "schwere": "N",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B05.7",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J1",
+     "RSH1",
+     "Q1",
+     "Q2",
+     "Q3",
+     "D1",
+     "TP1",
+     "TP2",
+     "TP3",
+     "TP4",
+     "C312",
+     "C313",
+     "D63",
+     "J3"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_SENSED_P",
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     35.0,
+     50.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "titel": "Ausgeschaltet heißt nicht spannungsfrei: Akkuseite dauernd an bis zu 42 V, Motion-Bus bis rund 4 Minuten geladen, ohne Aufdruck und Arbeitsregel",
+   "beschreibung": "Der Hauptschalter trennt erst an Q1 bis Q3; alles davor, auch deren Kühlfahnen, bleibt am Akku. Den Motion-Bus entladen ohne laufende Verbraucher nur rund 16,3 kΩ. Aufdruck, Anzeige und eine Arbeitsregel für das eingebaute Gerät fehlen; A08 und T0 gelten nur für den Prüfstand.",
+   "auswirkung": "29 Bauteile (rund 400 mm² blanke Lötflächen) stehen auch bei „Aus“ dauernd an bis zu 42 V. Der Motion-Bus kann noch 1,5 bis rund 4 Minuten über 5 V bleiben (2 bis 6 J), wenn weder Chopper-Steuerung noch Antriebe Strom ziehen. Folge sind Funken, Verbrennungen durch Werkzeug oder Schmuck und zerstörte Bauteile, kein elektrischer Schlag.",
+   "empfehlung": "Arbeitsregel am Gerät: ausschalten, Akku an Trennstelle oder Sicherung trennen, fünf Minuten warten, J1 gegen J2 und TP10 gegen TP15 unter 5 V messen, sonst mit 100 Ω entladen. Warnungen an J1, Q1 bis Q3, C312 und C313 aufdrucken, Akkuseite abdecken. Kürzer wird die Wartezeit mit R332 = 10 statt 22 kΩ.",
+   "schluss": "Eintritt: Arbeiten am eingebauten Gerät (Bedienung). Schwere N, sicher, neu. Für die Steckregel in S02-02 (Feld L4) mitzunehmen: An J3 bis J8 und J12 gehört „und Motion-Bus unter 5 V“ dazu.",
+   "einarbeiten": [],
+   "offen": "Der leere Platz R415 ist doppelt verplant: als Entladewiderstand 4,7 kΩ ([TH060]) und als Platz für eine Freilaufdiode ([TH218]. Beides zugleich geht nicht; das ist in zuerst zu entscheiden. Ein kleinerer R332 verkürzt auch die Wartezeiten, auf denen die Firmwareprüfung in [TH144] aufbaut; dort angleichen.",
+   "nachweis_roh": [
+    "Eigene Auswertung rechnungen/ZP6_aus_zustand.py und .txt (Ausbreitung der Akkuspannung über Shunt und Widerstände aus der Netzliste, Padflächen aus der Platinendatei, Teilerketten R254, R302, R308 und R332). REV_A_ASSUMPTIONS.md A08 („always measure residual voltage“); DESIGN_REVIEW_AND_BRINGUP.md Zeilen 34, 38 und 48; PRUEFSTAND_ANLEITUNG.md Zeilen 19 und 133; A3_EXTERNE_STUECKLISTE.csv EXT_COVERS.",
+    "entschieden: Schwere N statt M – Es versagt keine Schutzfunktion und kein Fehlerfall der Schaltung bleibt offen; es fehlen Warnaufdruck und Arbeitsregel (Prüfkonzept 6.2: Verbesserung).",
+    "entschieden: Die Regel fehlt nicht ganz – REV_A_ASSUMPTIONS.md A08 („always measure residual voltage“), DESIGN_REVIEW_AND_BRINGUP.md Z. 34 und 38, PRUEFSTAND_ANLEITUNG.md Z. 19; sie gelten nur für den Prüfstand.",
+    "entschieden: Mit angeschlossenen, heilen Antrieben geht es schneller – W04_buszeiten.txt: 12 Gelenke mit 5 bis 18 mA ziehen den Bus in 0,2 bis 3,0 s unter 12 V; 5 V sind nach 31 bis 84 s erreicht, ohne Chopper-Steuerung nach höchstens rund 100 s.",
+    "entschieden: R415 ist doppelt verplant (Entladewiderstand hier, Freilaufdiode in [TH218]) – Der Platz kann nur eines aufnehmen. Ohne ihn verkürzt R332 = 10 kΩ statt 22 kΩ (1206, 0,21 W bei 46 V) die Zeiten von 150 auf 79 s und von 231 auf 122 s."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A08",
+    "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T0 und Abbruchregel",
+    "hardware/power-management-unit/rev-a/design/POWER_STAGE.md, Tabelle A3 (R415 unbestückt)"
+   ],
+   "dateien_roh": [
+    "rechnungen/S02_dauernd_spannung.txt",
+    "rechnungen/S02_restladung.txt",
+    "rechnungen/S02_klemmen_ausrichtung.txt",
+    "rechnungen/ZP6_aus_zustand.py"
+   ]
+  },
+  {
+   "thema": "TH104",
+   "mitglieder": [
+    "F07-01",
+    "N26-03"
+   ],
+   "schwere": "M",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B08.5",
+   "weitere_pruefpunkte": [
+    "B07.9"
+   ],
+   "ort": {
+    "refdes": [
+     "J3",
+     "J5",
+     "J7.1",
+     "J8.1",
+     "J12.1",
+     "J12.2",
+     "J9.1",
+     "J10.1",
+     "J1",
+     "U3.3",
+     "U3.4",
+     "U3.17",
+     "U4.17",
+     "U50.6"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "BATT_FUSED_P",
+     "PC_BUCK_IN_P",
+     "LOGIC_BUCK_IN_P",
+     "CHOP_DRAIN"
+    ],
+    "lage": "Kabelbaum, außerhalb der Platine",
+    "koordinate_mm": [
+     269.0,
+     134.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_CABLES"
+   },
+   "titel": "Kein Kabelplan mit Trennregel: Berührt Akku- oder Ladeplus eine andere Plusleitung, sind Not-Halt oder Ausschalten wirkungslos",
+   "beschreibung": "Für Akku-, Lade-, Antriebs- und Wandlerleitungen gibt es keinen Kabelplan und keine Trennregel. Berühren sich zwei Plusleitungen, fließt kein Fehlerstrom, die Brücke umgeht aber die Schalter der Platine. Wirkung: (1) Akku- oder Ladeplus an J3, J5, J7.1, J8.1 oder J12: Alle Antriebe hängen direkt am Akku; Not-Halt an J22, Watchdog, Freigabe-Latch und Hauptschalter trennen sie nicht mehr. Im Lauf bleibt das stumm; nach einem Stopp meldet die Firmware nach 5,0 s irreführend „Motion-Schalter defekt“ und schaltet nach weiteren 2 s ohne Bestätigung den Rechner ab, das einzige Gerät, das die Antriebe noch stoppen könnte. (2) Akku- oder Ladeplus an J9.1 oder J10.1: U3 oder U4 speist den Systembus rückwärts über die Körperdiode; ESP32 und Rechner laufen ohne Tastendruck an, Ausschalten bleibt wirkungslos, die Antriebe bleiben gesperrt. An J9.1 erscheint nur die irreführende Meldung „PC-Sicherung hat abgeschaltet“, an J10.1 keine. Abhilfe vor dem ersten Versuch mit Antrieben: Akku- und Ladeleitung getrennt von allen Leitungen an J3 bis J12 führen (eigene Hülle, keine gemeinsame Schelle, doppelte Isolierung an Kanten); Trennstelle am Akku für Entlade- und Ladeanschluss zugleich, Sperrdiode (100 V) am Ladeanschluss; vor jeder Versuchsreihe bei getrenntem Akku J1 und Ladeplus gegen J3, J9.1 und J10.1 sowie J9.1 und J10.1 gegen J3 messen (über 5 kΩ). Firmware: Motion-Bus auch gesperrt überwachen, zuerst „Akku trennen“ anzeigen und Linux die Antriebe abschalten lassen, erst dann ESP_MAIN_HOLD lösen; „Abschalten gescheitert“ melden. Bedienanleitung: erst vom Ladekontakt nehmen, dann Entlade- und Ladeanschluss trennen. Eintritt: Einzelfehler im Kabelbaum. Schwere M, sicher, neu; Auflage vor Versuchen mit Antrieben, nicht vor der Bestellung.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "(1) Führung der Akku- und Ladeleitung im Roboter kennt nur der Projektinhaber. (2) Zeitpunkt der Prüfung „Abschalten gescheitert“: [TH104] und [TH042] nennen 2 s nach dem Lösen von ESP_MAIN_HOLD; nach der Gegenprüfung zu [TH042] muss sie vor dem in [TH092] vorgeschlagenen Selbstneustart nach rund 1 s liegen, [TH042] und [TH080] nennen Fehlauslösungen. Das entscheidet; der Wortlaut dort gilt auch hier. (3) Widerspruch zu: Bleibt der Motion-Bus nach einem Stopp unter Spannung, soll die Firmware ESP_MAIN_HOLD nach [TH290] bei offenem J22 möglichst schnell lösen, ohne auf Linux zu warten; hier ([TH104]) soll sie zuerst „Akku trennen“ anzeigen und Linux die Antriebe abschalten lassen, weil das Lösen bei einer Brücke im Kabelbaum nichts trennt und den Rechner ausschaltet. Beide Ursachen kann die Firmware vorher nicht unterscheiden. Es braucht eine gemeinsame Reihenfolge, zum Beispiel Anzeige und Bitte „Antriebe aus“ sofort mit der Erkennung, Lösen nach einer kurzen festen Frist. (4) Weitere Trennregeln für denselben Kabelplan stehen in anderen Feldern (Querverweis zu [TH104]); es soll am Ende ein Plan sein.",
+   "nachweis_roh": [
+    "Netzliste (modell/netze.json): MOTION_BUS_P, BATT_FUSED_P, CHOP_DRAIN; D63 Pin 2 (Anode) an CHOP_DRAIN, Pin 1 (Kathode) an MOTION_BUS_P. Code: motion.c Zeilen 77 bis 84 und 93 bis 101, app.c Zeilen 443 bis 450. Eigene Simulation rechnungen/ZP6_firmware.txt: Z2 (Brücke von Anfang an, 10 min gesperrt, 41,3 V, kein Ereignis; nach dem Freigabewunsch Defektmeldung nach 5,0 s), Z3a bis Z3c (Hauptschalter öffnet 7,0 s, 95 s und 30 s nach dem Not-Halt, Bus bleibt), Z4 (Brücke J9.1: nach dem Öffnen des Hauptschalters fällt der Bus). ngspice rechnungen/ZP6_plus_an_bank.txt mit D63 nach Vishay 89193 S. 1 und 2. Sollwerte der Ohmmessung aus der Netzliste: rechnungen/ZP6_ohmmessung.txt.",
+    "entschieden: 33 Stunden bis zum leeren Akku gelten nicht für RS02 und RS00 – W04_buszeiten.txt und eigene Gegenrechnung: 630 Wh; 12 Gelenke mit 12 bis 18 mA 61 bis 109 h; halten die Schrittmotoren ihren Werks-Haltestrom (rund 40 W), 13 bis 14 h.",
+    "entschieden: „Nichts meldet es“ stimmt nicht ganz – motion.c: MOTION_SWITCH_DEFECT nach switch_check_time 5,0 s, nach jedem Stopp und vor jeder Freigabe, aber mit der Anzeige „Motion-Schalter defekt“. Stumm bleibt der Fehler im laufenden Betrieb und solange seit dem Start gesperrt ist.",
+    "entschieden: Akkuplus an J12.2 speist den Bus über D63, nicht durch die Bank – Netzliste: D63.2 (Anode) an CHOP_DRAIN, D63.1 (Kathode) an MOTION_BUS_P. Bus 41,3 V bei 1 A, 40,2 V bei 10 A; ab 3 bis 4 A dauernd überhitzt D63. Schaltet Q40 ein, schließt er den Akku mit 320 bis 460 A kurz.",
+    "entschieden: INA228, IMON und Software-Überstrom sehen den Antriebsstrom auch bei einer Brücke an der Akkuleitung nicht – Der Abgriff liegt vor RSH1.",
+    "entschieden: Die Reaktion nach FW-66 verschlechtert den Zustand – app.c: 2 s ohne DRIVES_OFF (U07 I47), dann force_off; damit ist der Rechner aus, der die Antriebe noch über CAN und RS485 stoppen könnte.",
+    "Netzliste: U3.1/2/5 SYS_BUS_P, U3.17/18 PC_BUCK_IN_P mit J9.1, U3.3 und U3.4 offen, U4 ebenso mit J10.1; U50.6 und U54.6 an AON_WAKE_EN mit R216 10 kΩ nach Masse. rechnungen/ZT5_rueckspeisung.txt: Bei 42/30/28,5 V Akku stehen 41,4/29,4/27,9 V am Systembus, der Rückstrom beträgt 0,06 bis 1,2 A. SHDN mit 1 MΩ/82 kΩ: sicher ein ab 25,7 bis 26,9 V; UVLO 24,1 V. Kosimulation mit fremd gespeistem Bus: Firmware startet ohne Tastendruck, die Freigabe sch",
+    "entschieden: U4 schaltet nicht erst ab rund 32 V Akkuspannung ein – R55/R56 = 1 MΩ/82 kΩ: SHDN spätestens bei 27,1 V, UVLO bei 23,5 bis 24,7 V am Systembus (U07_schwellen.csv C14, C09); mit 0,55 bis 0,67 V an der Körperdiode also sicher ab rund 27,8 V am Akku. 31,4 V gelten für den alten Wert 68 kΩ.",
+    "entschieden: Bei J9.1 gibt es eine Meldung, aber eine irreführende – U3 zieht FLT bei dauerndem Rückstrom nach 0,5 bis 0,8 ms auf low (SLVSE94G S. 9 und 27; U07 C29); die Firmware meldet „PC-Sicherung hat abgeschaltet“ (0x040A). FLT von U4 liegt nur an TP39, J10.1 bleibt stumm."
+   ],
+   "quellen_roh": [
+    "Netzliste (A/modell/netze.json): MOTION_BUS_P, BATT_FUSED_P",
+    "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_CABLES und EXT_AKKUKABEL",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b, E4c, E10",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65, FW-66",
+    "Texas Instruments, TPS2663, SLVSE94G (6/2024), Strombegrenzung nach R(ILIM)",
+    "Netzliste: PC_BUCK_IN_P, LOGIC_BUCK_IN_P, SYS_BUS_P, AON_WAKE_EN",
+    "Texas Instruments, TPS2663, SLVSE94G (6/2024), S. 21",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c und lifecycle.c"
+   ],
+   "dateien_roh": [
+    "rechnungen/F07_kabel_plus.txt",
+    "rechnungen/F07_firmware.txt",
+    "rechnungen/ZP6_firmware.txt",
+    "rechnungen/ZP6_plus_an_bank.txt",
+    "rechnungen/ZP6_ohmmessung.txt",
+    "rechnungen/F07_kabel_plus.txt",
+    "rechnungen/W04_buszeiten.txt",
+    "rechnungen/ZP6_rueckspeisung_u3.txt"
+   ]
+  },
+  {
+   "thema": "TH130",
+   "mitglieder": [
+    "S02-03",
+    "F07-03",
+    "N26-02"
+   ],
+   "schwere": "M",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B09.6",
+   "weitere_pruefpunkte": [
+    "B10.6"
+   ],
+   "ort": {
+    "refdes": [
+     "J7",
+     "J8",
+     "J9",
+     "J10",
+     "J12",
+     "J14",
+     "J15",
+     "U10.4",
+     "J11"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_DRAIN",
+     "CHOP_TEMP_CONNECTOR",
+     "PC_BUCK_IN_P",
+     "LOGIC_BUCK_IN_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     269.0,
+     160.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "titel": "Baugleiche, unkodierte Stecker J7 bis J15: Vier Verwechslungen bleiben beim Einschalten ohne Meldung, darunter ein Bremschopper ohne Widerstandsbank",
+   "beschreibung": "J7 bis J12, J14 und J15 sind derselbe zweipolige Stecker im Abstand von 26 mm. Kodierung und Kennzeichnung sind verlangt (E5), aber nicht ausgeführt, und einen ungültigen Wert an J15 wertet die Firmware ausdrücklich nicht als Fehler.",
+   "auswirkung": "Jeder dieser Fälle bleibt beim Einschalten ohne Meldung. (1) J12 gegen J15: Der Chopper hat keine Bank, alle Selbstprüfungen bestehen, die Antriebe werden freigegeben. Bei schnellem gemeinsamem Bremsen oder sinkenden Armen steigt der Motion-Bus dann über 46 V (Abschaltung) und kann 50 V überschreiten, die Grenze der Fahrantriebe. (2) Bank an J7 oder J8, andere Buchse leer: Sie heizt mit 242 bis 430 W, bis J14 nach 1,4 bis 12 Minuten die Freigabe löscht und die Arme fallen; das Element ist dann 260 bis 410 °C heiß, zulässig sind 250 °C. (3) J9 gegen J10: Der PC hängt an U4 (1,82 bis 2,14 A), 65 W sind erst ab 35,7 V gesichert, darunter kann er unter Last hart ausgehen. (4) Antrieb oder Lift-Wandler an J9 oder J10 (Prüfstand): Not-Halt und Motion-Gate trennen ihn nicht. Dazu der Fühler an J7 oder J8: Er liegt an 42 V und brennt, frei in Luft, nach rund 20 s durch.",
+   "empfehlung": "Kodierteile von Phoenix, CR-MSTB (1734401) in der Leiste, CP-MSTB (1734634) im Stecker: J7 und J8 Leiste Platz 1, Stecker Platz 2; J9 und J12 umgekehrt; J10 nur Leiste, beide Plätze; J11, J14 und J15 nur Stecker, beide Plätze (6 CR, 10 CP). Das erfüllt E5, sperrt 22 von 25 gefährlichen Steckrichtungen und jeden stillen Tausch. Mehr ist nicht möglich: Mit einem Platz je Pol lassen sich J9, J10 und J11 nicht alle gegenseitig sperren. Aufdruck [TH235]. Nach jedem Eingriff am abgezogenen Stecker messen (J12 rund 4,1 Ω, J14 und J15 rund 10 kΩ), Probe mit abgezogenem J9 und mit offenem J22; T5 mit eingebauter Bank wiederholen, in T7 den PC-Abgang mit 2,4 bis 2,6 A belasten. Firmware: Ein ungültiger oder unplausibel heißer Wert an J15 beim Einschalten sperrt die Freigabe. Rev B: verschiedene Polzahlen.",
+   "schluss": "Eintritt: Steckfehler (Bedienung). Schwere M, sicher; fehlende Kodierung bekannt offen, die stummen Fälle neu. Mitzunehmen: aus B09-05 der Tausch J9 gegen J10.",
+   "einarbeiten": [],
+   "offen": "(1) Entscheidung des Projektinhabers: Sperrt ein fehlender oder unplausibler Fühler an J15 künftig die Antriebe? pmu-events.yaml Z. 29 (0x0304, Wert „3 J15“) steht gegen pmu-can-interface.md Z. 176 („an unplugged J15 sensor is not a fault“); monitor.c Z. 86 bis 89 folgt dem zweiten Text. Dieselbe Maßnahme verlangen [TH162] und [TH139], [TH140] und [TH146], dort dazu ein geplanter Stopp ab angezeigten 75 °C); sie ist nur einmal auszuführen. Die Sperre gilt vor der Freigabe; fällt der Fühler im Betrieb aus, darf daraus kein Sofort-Stopp werden, denn T_SENSOR_INVALID sperrt heute sofort und lässt die Arme fallen ([TH162], offen). (2) Zeit, bis J14 die Bank abschaltet: hier 1,4 bis 7,4 min bei 42 V und 1,8 bis 12 min bei 36 V (rechnungen/EF_P3_bank.txt, 25 bis 60 °C Luft, 4 bis 12 W/(m²·K)); [TH139] in nennt 160 bis 350 s und 220 bis 510 s. Kein echter Widerspruch: Bei 40 °C und 7 W/(m²·K) ergibt auch die Rechnung hier 152 bis 311 s und 216 bis 448 s. Im Bericht überall dieselbe Spanne nennen, wegen der verbindlichen Randbedingungen die weitere; gemessen wird in T5. (3) Vor dem Kauf der Kodierteile an einem Muster prüfen, dass der Stecker 1777989 an beiden Polen eine Nut für CP-MSTB hat und die Teile sicher sperren.",
+   "nachweis_roh": [
+    "platine_bauteile.json und Netzliste J7 bis J15, U3, U4, R40, R50; IO15 überwacht nur U3.14 (PC_EFUSE_FAULT_N), U4.14 führt nur auf TP39. TI SLVSE94G S. 7: I(OL) bei 9 kΩ 1,84/2,00/2,16 A. Eigene Simulation rechnungen/ZP6_firmware.txt, Z1 und Z5; eigene Rechnungen rechnungen/ZP6_stecker.txt (Abschnitte 1 bis 3) und rechnungen/ZP6_kodierung.txt.",
+    "entschieden: Bank an J7 oder J8 ist nicht immer stumm – Bei gemeldetem Stillstand misst die Ruhestromprüfung mit; sie spricht ohne Abgleich bei 5,7 bis 18,7 A an, mit abgeglichenem Nullpunkt bei 8,8 bis 15,4 A (U07_schwellen.csv I15, I16). Der Bankstrom beträgt 7,7 bis 10,2 A, die Prüfung trifft ihn also nur zufällig.",
+    "entschieden: 4 bis 11 Minuten bis zur Abschaltung statt 3 bis 6, Element 190 bis 420 °C – Eigene Rechnung mit 25 bis 60 °C Luft und J14 bei 82 bis 97 °C: 1,4 bis 7,4 Minuten bei 42 V, 1,8 bis 12 Minuten bei 36 V, Element dann 260 bis 410 °C (rechnungen/EF_P3_bank.txt). Die Modelle unterscheiden sich in der Aufteilung der Wärmekapazität; gemeinsam ist: Minuten, und das Element liegt über 250 °C.",
+    "entschieden: Fall 2 und 4 bleiben nur unauffällig, wenn die andere Buchse leer ist – Beim vollen Tausch ist Fahrantrieb oder Lift stromlos und das fällt auf.",
+    "entschieden: Ausführbar sind nur zwei Klassen; J9 gegen J10 geht nicht zusammen mit E5 – Das gilt nur, wenn E5 in beiden Richtungen verlangt wird. Eigene vollständige Suche (rechnungen/EF_P3_kodierung.txt): 25 gefährliche Steckrichtungen aus der Netzliste; zwei Klassen sperren 17, das gestufte Schema 22, mehr ist mit zwei Plätzen nicht möglich. J9, J10 und J11 lassen sich nicht alle gegenseitig sperren. Mit dem gest",
+    "entschieden: 65 W in T7 unterscheiden U3 und U4 nicht sicher – 65 W bei 31,5 V sind 2,06 A, U4 begrenzt erst bei 1,82 bis 2,14 A, U3 bei 2,77 bis 3,19 A; 2,4 bis 2,6 A für mindestens 0,3 s (Abschaltzeit 129 bis 202 ms) trennen beide sicher.",
+    "platine_bauteile.json (Lage), Netzliste J12, J14, J15, R324, R414; monitor.c Zeilen 86 bis 89, measure.c Zeile 26; pmu-events.yaml Zeile 29, pmu-can-interface.md Zeile 176; ESS23-RS Hardware Manual PDF-Seite 7 („should not exceed 50V“). Eigene Simulation rechnungen/ZP6_firmware.txt, Z1 (J15 = 1 mV) und Z1b (45 mV). Eigene Rechnung rechnungen/ZP6_stecker.txt, Abschnitte 1 und 4 (Vishay 29049 S. 1: 7 mW/K, 15 s, B 3977 K).",
+    "entschieden: „J7, J14 und J15 fehlen überall“ ist falsch – CONNECTOR_ASSEMBLY.md Z. 43 verlangt für die ganze Tabelle J7 bis J15 Kennzeichnung und Fehlsteckvermeidung, external-integration-gates.json (EXT_CABLES) die Kodierung vor der Bestromung. Umgesetzt ist nichts; insoweit bekannt offen.",
+    "entschieden: Der Vertrag widerspricht sich; die Sperre bei ungültigem J15 wäre eine Vertragsänderung – pmu-events.yaml Z. 29 (0x0304, Wert „3 J15“) gegen pmu-can-interface.md Z. 176 („an unplugged J15 sensor is not a fault“); monitor.c Z. 86 bis 89 folgt dem zweiten Text.",
+    "Eigene vollständige Suche rechnungen/ZT6_kodierung.txt (ohne die Rechnung des Finders): größte Gruppe gegenseitig sperrender Anschlüsse 1/2/3/6 bei 1/2/3/4 Plätzen. Eigene Liste von 25 gefährlichen Steckrichtungen aus der Netzliste J7 bis J15: Das Zwei-Klassen-Schema des Befunds sperrt 17, das beste Schema mit E5 sperrt 22. Phoenix 1776524 Rev. 02 (gleiche Reihe -GF-5,08), S. 7 (Zeichnung 00855760/06, Maßtabelle ab 2 Polen) und S. 20 (CR-MSTB 173",
+    "entschieden: J9 anders als J10 zu kodieren geht zusammen mit E5 – E5 verlangt, dass sich der Stecker an J11 von allen Steckern mit Akkuspannung unterscheidet. Das gestufte Schema erfüllt das: Der Stecker von J11 passt in keine 42-V-Leiste. Eigene vollständige Suche (rechnungen/EF_P3_kodierung.txt): 25 gefährliche Steckrichtungen aus der Netzliste; zwei Klassen sperren 17, das gestufte Schema 2",
+    "entschieden: „Höchstens 12 von 16“ gilt nur für die Zählweise des Befunds – Der Befund verlangt E5 in beiden Richtungen. Nach der eigenen Liste sperren zwei Klassen 17 von 25, das gestufte Schema 22 von 25."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/requirements.yaml, PC-002 und PC-003",
+    "Phoenix Contact, 1776508 und 1777989",
+    "rechnungen/B09_schwellen.txt (Strombegrenzung U4 mit Toleranzen)",
+    "Netzliste und Lage aus der Platinendatei",
+    "firmware/pmu-esp32/components/pmu_core/src/monitor.c und motion.c",
+    "contracts/hardware/pmu-events.yaml, 0x0304",
+    "Vishay, NTCLE100E3, Dok. 29049",
+    "hardware/power-management-unit/rev-a/design/CHOPPER_MECHANICS.md, Zeile 85",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E5",
+    "Phoenix Contact, 1734634 CP-MSTB, Datenblatt vom 2025-04-01, S. 1 und 2"
+   ],
+   "dateien_roh": [
+    "rechnungen/S02_steckertausch.csv",
+    "rechnungen/S02_firmware_faelle.txt",
+    "rechnungen/B09_schwellen.txt",
+    "rechnungen/ZP6_firmware.txt",
+    "rechnungen/ZP6_stecker.txt",
+    "rechnungen/ZP6_kodierung.txt",
+    "rechnungen/F07_firmware.txt",
+    "rechnungen/ZP6_firmware.txt"
+   ]
+  },
+  {
+   "thema": "TH131",
+   "mitglieder": [
+    "B09-05"
+   ],
+   "schwere": "M",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B09.6",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J9",
+     "J10",
+     "J11",
+     "J13",
+     "U12",
+     "U13",
+     "U14",
+     "C246"
+    ],
+    "netze": [
+     "V5V",
+     "LOGIC_5V_N",
+     "LOGIC_BUCK_IN_P",
+     "PC_BUCK_IN_P"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     11.0,
+     211.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "titel": "5-V-Eingang J11 ohne Verpol- und Überspannungsschutz: Die Kodierung, auf die sich der Verzicht stützt (E5), gibt es nicht, und eine Verpolung verhindert sie nicht",
+   "beschreibung": "E5 verzichtet an J11 auf einen Überspannungsschutz und verlangt dafür kodierte Stecker. Kodierteile stehen in keiner Stückliste, die Gesamtübersicht nennt J11 trotzdem kodiert, und J9, J10, J11 und der leere Platz J13 sind gleiche Leisten im Abstand von 26 mm. Eine Verpolung an den Schraubklemmen des J11-Steckers behandelt E5 nicht, und eine Kodierung verhindert sie nicht.",
+   "auswirkung": "(1) 5-V-Wandler verpolt an J11: Er treibt je Einschaltversuch bis zu 5 s lang 6,6 bis 9 A rückwärts durch U12, U13 und U14 und verpolt C246. (2) J10 und J11 vertauscht: Bis 42 V liegen mit 1,8 bis 2,1 A am Ausgang des 5-V-Wandlers und zerstören ihn voraussichtlich. (3) Wandlerstecker mit noch geladenem Eingang (404 bis 416 µF) an J11: V5V steigt auf 10 bis 16 V, U12 verträgt höchstens 6 V.",
+   "empfehlung": "Aufdruck [TH235] und Kodierung [TH130]. J11 bei Arbeiten zuletzt lösen und zuerst stecken, weil in die Leiste J11 auch mit Kodierung alle 42-V-Stecker passen. Vor dem ersten Anstecken des Wandlers (T6) Polung und Leerlaufspannung am abgezogenen J11-Stecker messen (4,75 bis 5,25 V). Nächste Platine: Verpol- und Überspannungsschutz am 5-V-Eingang.",
+   "schluss": "Eintritt: Verdrahtungs- oder Steckfehler (Bedienung), nicht bei den ersten Stufen am strombegrenzten Netzteil. Schwere M, sicher; fehlende Kodierung bekannt offen, Aufdruck und Verpolung neu. Mitzunehmen: aus B03B-02 die Dauer von Fall (2), aus B18-06 der Fall (3).",
+   "einarbeiten": [],
+   "offen": "(1) Kodierteile vor dem Kauf an einem Muster prüfen, siehe [TH130]. (2) Ablauf der Messung am abgezogenen J11-Stecker festlegen: Ohne 5 V an J11 schaltet die PMU nach rund 5 s wieder ab; gemessen wird deshalb mit dem Wandler am Labornetzteil oder innerhalb dieses Startfensters.",
+   "nachweis_roh": [
+    "Platinendatei selbst ausgelesen: Auf F.Silkscreen stehen an J7 bis J18 nur die Bezeichner, die Funktionstexte sind unsichtbar auf F.Fab; Netzliste J11.1 = V5V, J11.2 = LOGIC_5V_N. Grenzwerte nachgelesen: U12 -0,3 bis 6 V, U13 -0,3 bis 7 V, U14 -0,5 bis 7 V. Offen genannt in: ENTSCHEIDUNGEN.md E5 (Passung der Kodierprofile vor der Bestellung prüfen), A3_EXTERNE_STUECKLISTE.csv EXT_CABLES, CHOPPER_MECHANICS.md Zeile 85, CONNECTOR_ASSEMBLY.md („Besonders J10 und J11 dürfen nicht vertauschbar frei nebenliegen“). PRUEFSTAND_ANLEITUNG.md: J11 am Labornetzteil mit 0,5 A (Stufe A) und 1,0 A (Stufe B), J9 und J10 bleiben leer; T6 verlangt, die Anschlüsse der Wandler vor dem Anstecken zu prüfen.",
+    "entschieden: Fehlende Kodierung und Kabelbeschriftung sind bekannt offen; neu sind der fehlende Aufdruck und die Verpolung von J11 – ENTSCHEIDUNGEN.md E5, A3_EXTERNE_STUECKLISTE.csv EXT_CABLES, CHOPPER_MECHANICS.md Z. 85, CONNECTOR_ASSEMBLY.md Z. 43.",
+    "entschieden: Die Gefahr besteht nicht bei der ersten Inbetriebnahme, sondern beim Anschluss des 5-V-Wandlers – PRUEFSTAND_ANLEITUNG.md Z. 18 und 27: J9 und J10 bleiben leer, J11 am Labornetzteil mit 0,5 A (Stufe A) oder 1,0 A.",
+    "entschieden: Verpolt liefert der Wandler 7,65 A, je Einschaltversuch höchstens bis zum Ende des Startfensters – U07_schwellen.csv E23 (6,6 / 7,65 / 9,0 A) und F06 (4,82 bis 5,25 s). Grenzwerte U12 und U13 −0,3 V, U14 −0,5 V.",
+    "entschieden: Der wahrscheinlichste Tausch J9 gegen J10 fehlt im Befund – Der PC hängt dann an U4 (1,82 bis 2,14 A): bei 27,5 V reicht das gesichert nur bis 50 W; FLT von U4 liegt nur an TP39, die Störung wird nicht gemeldet.",
+    "entschieden: J9, J10 und J11 lassen sich nicht alle verschieden kodieren – Eigene vollständige Suche (rechnungen/EF_P3_kodierung.txt): 25 gefährliche Steckrichtungen aus der Netzliste; zwei Klassen sperren 17, das gestufte Schema 22, mehr ist mit zwei Plätzen nicht möglich. J9, J10 und J11 lassen sich nicht alle gegenseitig sperren."
+   ],
+   "quellen_roh": [
+    "Phoenix Contact, 1776508 und 1777989, S. 2-4",
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4; TCAN1042HGV-Q1, SLLSES9D, S. 6; SN74AHCT1G125, S. 4",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "ENTSCHEIDUNGEN.md, E5; A3_EXTERNE_STUECKLISTE.csv; GESAMTUEBERSICHT.md, Abschnitt 3",
+    "Vishay, NTCLE100E3 (B 3977 K, 8,5 mW/K)",
+    "rechnungen/B09_fehlsteckung.py"
+   ],
+   "dateien_roh": [
+    "rechnungen/B09_fehlsteckung.py"
+   ]
+  },
+  {
+   "thema": "TH147",
+   "mitglieder": [
+    "W14-04"
+   ],
+   "schwere": "M",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B10.4",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J12",
+     "J14",
+     "J15"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_DRAIN",
+     "CHOP_NTC",
+     "CHOP_TEMP_ADC"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_RBANK, EXT_CABLES und EXT_NTC; CONNECTOR_ASSEMBLY.md, Zeilen 37 bis 40; hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 186"
+   },
+   "titel": "Montagevorgaben der Bremsbank fehlen dort, wo eingekauft und gebaut wird: hitzefeste Leitung, passende Kabelschuhe, Abstand zu gedrucktem Kunststoff",
+   "beschreibung": "Hitzefeste Leitung für die Bremsbank und Abstand der Widerstände zu gedrucktem Kunststoff sind in älteren Unterlagen gefordert, fehlen aber in der externen Stückliste A3 und in der Steckerunterlage. Kabelschuhe für den Bolzen 12-24 UNC (5,49 mm) sind nirgends aufgeführt, M5 passt nicht darauf.",
+   "auswirkung": "J14 schaltet erst bei 82 bis 97 °C am Gehäuse ab, für PVC-Leitung (70 °C) ist die Anschlussstelle also schon im geschützten Betrieb zu heiß. Leitet der Chopper durch einen Einzelfehler dauernd, dauert es bei 42 V 1,4 bis 7,4 Minuten bis zur Abschaltung; der Kabelschuh wird geschätzt 110 bis 210 °C heiß, und weiche Isolierung führt zum Schluss der Bankleitung.",
+   "empfehlung": "eigene Zeilen in der externen Stückliste: Bankleitung mit PTFE oder Silikon mit Glasseide, verdrillt, mit Schutzschlauch; unisolierte Ringkabelschuhe mit Loch 6,4 mm (M6) und Federscheibe gegen Losdrehen, unter 2,7 N·m; Fühlerleitungen 0,25 mm² aus PTFE; Platten auf Metall, nie an gedruckten Teilen, mindestens 20 mm Abstand zu Druckkunststoff, in der Umgebung kein Kunststoff, der unter 100 °C erweicht. CONNECTOR_ASSEMBLY.md Z. 37 und Z. 51 auf 2 × 8,2 Ω berichtigen.",
+   "schluss": "Eintritt: Einzelfehler am Chopper; vor Einkauf und erstem Betrieb der Bank zu klären. Schwere M, sicher; teils bekannt offen.",
+   "einarbeiten": [],
+   "offen": "(1) Querschnitt der Bankleitung: 1,5 mm² (CHOPPER_MECHANICS.md Z. 78, CONNECTOR_ASSEMBLY.md Z. 37, [TH147]) gegen 2,5 mm² und höchstens rund 0,6 m Länge: [TH015], dort als Ausgleich für die gestrichene 15-A-Sicherung). Der Querschnitt hängt an der Entscheidung über diese Sicherung; den Kabelschuh passend dazu wählen. (2) Hitzefestigkeit: verlangt mindestens 180 °C. Das erreicht einfache Silikonleitung, am Bolzen (geschätzt bis 210 °C) reicht es aber nicht sicher; deshalb hier PTFE oder Silikon mit Glasseide. (3) Die Temperatur des Kabelschuhs ist geschätzt; beim Bankversuch T5 messen. (4) Zeit bis zur Abschaltung siehe [TH130]. Fallen J14 und die Auswertung von J15 beide aus, hält auf Dauer keine dieser Leitungen.",
+   "nachweis_roh": [
+    "Suche in allen md-, csv-, yaml-, json- und txt-Dateien des Pakets nach „high-temperature“, „hitzefest“, „hitzebeständig“, „PTFE“, „silikon“, „polymer“, „kunststoff“, „gedruckt“, „PLA“, „PETG“; Fundstellen in notizen/ZU6.md. Vishay 30201 (02-Sep-2026) S. 1 (−55 bis +250 °C), S. 3 (Bolzen 12-24 UNC-2A, 5,49 mm; 100 W auf der Platte, 40 W ohne) und S. 5 selbst gelesen. rechnungen/ZU6_bank.txt mit Luft 25/40/60 °C und 4/7/12 W/(m²·K): größte Dauerlast, bei der J14 nicht abschaltet, 78 / 41 / 14 W je Widerstand mit 194 / 141 / 104 °C am Element. J14 wirkungslos und Bank dauernd ein bei 42 V: Gehäuse 82 bis 119 °C nach 5 min, 121 bis 171 °C nach 10 min, 187 bis 416 °C im Endwert.",
+    "entschieden: Schwere M statt N – Leitet der Chopper durch einen Einzelfehler dauernd, wird der Kabelschuh vor der Abschaltung so heiß, dass PVC versagt; kein Schritt vor dem ersten Betrieb der Bank fängt das ab (der Nachweis B13 kommt erst nach dem Aufbau). Das ist ein nicht abgedeckter Fehlerfall, den die Montage löst (Prüfkonzept 6.2, M).",
+    "entschieden: J14 schaltet nach 2 bis 5 Minuten ab – Eigenes Dreiknotenmodell mit den verbindlichen Randbedingungen: 1,4 bis 7,4 Minuten bei 42 V, 1,8 bis 12 Minuten bei 36 V; das Element erreicht dann 260 bis 410 °C, zulässig sind 250 °C (rechnungen/EF_P3_bank.txt).",
+    "entschieden: CONNECTOR_ASSEMBLY.md verlangt schon Abdeckung und Zugentlastung der Widerstandsanschlüsse – Z. 53; neu sind Leitungsart, Kabelschuh, Abstand zum Kunststoff und Losdrehsicherung.",
+    "entschieden: Teils bekannt offen – CHOPPER_MECHANICS.md Z. 85: „exact cable insulation/temperature rating … remain assembly selections“.",
+    "entschieden: Silikonleitung reicht nur knapp; 20 mm Abstand; Federscheibe; unter 2,7 N·m – Kabelschuh geschätzt 110 bis 210 °C (rechnungen/ZU6_bank.txt, Abschnitt 5), Silikon 180 °C; Vishay 30201 S. 5: Prüfwert 24 lbf·in = 2,7 N·m."
+   ],
+   "quellen_roh": [
+    "Vishay, RH/NH, Dok. 30201 (02-Sep-2026), S. 1, 3, 4 und 5",
+    "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeile 186",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 176",
+    "hardware/power-management-unit/interfaces-and-layout.md, Zeile 33",
+    "CHOPPER_MECHANICS.md, Zeilen 35 und 78",
+    "hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, Zeile 85"
+   ],
+   "dateien_roh": [
+    "rechnungen/W14_bank_temperatur.txt",
+    "rechnungen/ZU6_bank.txt"
+   ]
+  },
+  {
+   "thema": "TH194",
+   "mitglieder": [
+    "F07-10"
+   ],
+   "schwere": "N",
+   "eintritt": "mehrfachfehler",
+   "sicherheit": "wahrscheinlich",
+   "art": "neu",
+   "pruefpunkt": "B13.1",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "R245",
+     "C245",
+     "J16.4",
+     "J17.4",
+     "D63",
+     "J12"
+    ],
+    "netze": [
+     "CHASSIS",
+     "LOGIC_GND",
+     "MOTION_BUS_P",
+     "CHOP_DRAIN"
+    ],
+    "lage": "Kabelbaum, Aluminiumplatten der Bank, Gestell",
+    "datei": "hardware/power-management-unit/verification-plan.md, V1"
+   },
+   "titel": "Bezug des Metallgestells ist nicht festgelegt, und keine Prüfung sucht am eingebauten Kabelbaum nach Schlüssen gegen das Gestell",
+   "beschreibung": "Keine Unterlage legt fest, ob das Metallgestell schwimmt oder mit Minus verbunden ist. Auf der Platine hängt CHASSIS nur über R245 (1 MΩ) und C245 (1 nF) an LOGIC_GND, und der Prüfplan (V1) prüft nur die unbestromte Baugruppe.",
+   "auswirkung": "Schwimmt das Gestell, bleibt ein erster Schluss eines 42-V-Leiters unbemerkt (42 µA), und erst der zweite wird zum Kurzschluss über Trägerteile. Ist es, wie wahrscheinlich, über Rechner und PC-Wandler mit 0 V verbunden, ist schon der erste ein Kurzschluss über die dünne Rückleitung an J9.2.",
+   "empfehlung": "Bezug festlegen (schwimmend oder an genau einer Stelle mit Minus verbunden) und in CONNECTOR_ASSEMBLY.md eintragen. Nach dem Einbau und vor jeder Versuchsreihe bei getrenntem Akku Gestell gegen J2 messen, dann gegen J1, J3, J5, J7 bis J10 und J12. Sollwert beim schwimmenden Gestell über 0,5 MΩ; beim verbundenen zeigen die Leitungen am Motion-Bus auch ohne Fehler höchstens 16 kΩ, dort mit einmal am fehlerfreien Aufbau aufgenommenen Werten vergleichen.",
+   "schluss": "Eintritt: beim schwimmenden Gestell erst mit einem zweiten Fehler (Mehrfachfehler). Schwere N, wahrscheinlich, neu.",
+   "einarbeiten": [],
+   "offen": "Entscheidung des Projektinhabers: Schwimmt das Gestell, oder wird es an genau einer Stelle mit Minus verbunden? Wie Rechner und Wandler am Gestell befestigt sind, kennt nur er. Davon hängt auch ab, ob ein Schluss über den Träger in [TH251], [TH252] und [TH253] sofort ein Kurzschluss ist oder unbemerkt bleibt. Randbedingung aus [TH014]: Solange ungeklärt ist, ob das BMS zwischen Lade- und Entlademinus trennt, darf das Lademinus weder mit BATT_N noch mit dem Gestell verbunden werden.",
+   "nachweis_roh": [
+    "Netzliste CHASSIS (C245.1, R245.1, J16.4, J17.4). verification-plan.md V1 („no short between positive buses, returns, shield/chassis“) und V3 (PC- und Lift-Wandler „non-isolated expected“). CONNECTOR_ASSEMBLY.md Zeilen 49 und 53. Eigene Rechnung aus der Netzliste, rechnungen/ZP6_ohmmessung.txt: zwischen schwimmendem Gestell und J3, J5, J7, J8 oder J12 ohne Fehler 1,0 MΩ, gegen J1 1,0 bis 1,3 MΩ; ist das Gestell mit Minus verbunden, gegen J3 nur 16 kΩ.",
+    "entschieden: Dass das Gestell schwimmt, steht nirgends; wahrscheinlich liegt es an 0 V – verification-plan.md Z. 135: Minus von Ein- und Ausgang des PC-Wandlers „non-isolated expected“; sitzt der Rechner metallisch am Gestell, liegt es über PC_N an BATT_N. Dann ist der erste Plusschluss nicht still, sondern ein Kurzschluss über die dünne Leitung an J9.2.",
+    "entschieden: Der Sollwert „über 0,5 MΩ“ passt nur zum schwimmenden Gestell – Schwimmend 1,0 MΩ über R245 (CHASSIS: C245.1, R245.1, J16.4, J17.4). Mit Minus verbunden zeigen J3, J5, J7, J8 und J12 ohne Fehler nur 16,3 kΩ (R332 parallel zu drei Teilern, selbst gerechnet).",
+    "entschieden: Spannungsmessung Gestell gegen J2 nur beim schwimmenden Gestell aussagekräftig – Bei verbundenem Gestell sind es immer rund 0 V.",
+    "entschieden: Für die Messung in Rev B fehlt ein freier ESP32-Eingang – ENTSCHEIDUNGEN.md E13 (F6)."
+   ],
+   "quellen_roh": [
+    "Netzliste: CHASSIS",
+    "hardware/power-management-unit/verification-plan.md, V1",
+    "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Zeilen 49 und 53"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZP6_ohmmessung.txt"
+   ]
+  },
+  {
+   "thema": "TH210",
+   "mitglieder": [
+    "B03B-01",
+    "B15-03",
+    "B17-07",
+    "B18-03",
+    "B15X-01"
+   ],
+   "schwere": "M",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B15.5",
+   "weitere_pruefpunkte": [
+    "B03.1",
+    "B17.7",
+    "B18.4"
+   ],
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     20.0,
+     112.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/libraries/PMU.pretty/Wurth_7461103.kicad_mod"
+   },
+   "titel": "Schraubseite der M5-Klemmen J1 bis J6 ist nirgends festgelegt: Die beschlossene Drehung von J2 wirkt nicht, und der Kabelpfeil an J2 steht auf der Seite von J1",
+   "beschreibung": "Das Lochbild der Einpressklemme ist punktsymmetrisch, Footprint und Druck zeigen die Schraubseite nicht, und die Bestellunterlagen sagen nur „einpressen“. Die in E6 beschlossene Drehung von J2 um 180° ändert deshalb an der gefertigten Platine nichts, wird aber als umgesetzt geführt (A3-40). Der Pfeil „KABEL“ an J2 zeigt richtig nach links, steht aber bei y = 106 mm auf der J1 zugewandten Seite, weil das Zeichenskript die Drehung nicht abfragt. Wirkung: Wer danach montiert, schraubt in der 53,0 mm breiten Lücke auf den ungeschalteten Akkupluspol zu; ein abrutschendes Werkzeug schließt den Akku kurz, begrenzt nur durch die 60-A-Sicherung. Verloren ist eine falsch eingepresste Klemme nicht, sie lässt sich von beiden Seiten verschrauben. Abhilfe vor der Bestellung: an allen sechs Klemmen einen Strich an der Schraubseite drucken, den Pfeil an J2 auf y ≈ 118,5 mm setzen, den Schriftzug darunter (kein Kupfer betroffen), und eine bemaßte Montagezeichnung ins Bestellpaket legen: Schraubenkopf und Kabelschuh immer außen, an J1, J3 und J5 zum oberen, an J2 zum unteren, an J4 und J6 zum rechten Rand; an J1 und J2 gerade Kabelschuhe für feindrähtige 6 mm², waagerecht nach links. Vor dem Einpressen jede Klemme gegen die Zeichnung prüfen. Akkusicherung erst einsetzen, wenn beide Akkuklemmen angezogen sind und die Polarität gemessen ist. Bleibt der Druck, in der Zeichnung festhalten, dass J2 entgegen dem Pfeil vom unteren Rand her verschraubt wird. Eintritt: Montage nach dem Aufdruck (Bedienung). Schwere M, sicher; neu für J1 und J2, für J3 bis J6 bekannt offen. Nicht hierher: Kabelschuhe an J3 bis J6 [TH251], Arm und Polung [TH235], Kappen für J3 bis J6 [TH254], Werkzeugweg an J2 [TH249].",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "Entscheidung des Projektinhabers: Kopfseiten und Kabelrichtung bestätigen und den Pfeil an J2 versetzen lassen; der Nachtrag zu E6 vom 2026-12-18 hat ihn ausdrücklich über das Minuszeichen gesetzt (ENTSCHEIDUNGEN.md Z. 274). Die Kopfseiten „immer außen“ sind aus der Richtungstabelle der Fassung A umgerechnet (annotate_assembly.py Z. 30), nicht vom Projektinhaber festgelegt.",
+   "nachweis_roh": [
+    "Zeichnung 7461103, Rev. 001.005, S. 1 selbst gelesen. Die acht Löcher von J2 liegen nach der Drehung um 180° deckungsgleich. Druck selbst aus der Platinendatei und den Gerberdaten ausgelesen (rechnungen/B03bX_silk.txt): acht Texte, an J1/J2 nur Pfeil, „KABEL“, „BATT“ und Vorzeichen, kein Umriss. Zwischen den Körpern von J1 (bis y = 54,5 mm) und J2 (ab y = 107,5 mm) liegen 53 mm; beide sitzen auf x = 20 mm, beide Schraubachsen 9 mm über der Platine. Zeigt die Schraubseite von J2 zu J1, zielt ein gerader Schlüssel also genau auf den Akkupluspol.",
+    "entschieden: Der Pfeil „KABEL“ an J2 zeigt richtig nach links; irreführend ist nur seine Lage – Die Richtung entspricht der Entscheidung E6, Nachtrag 2026-12-18. Zur Lage: Pfeil (13,0 | 106,0) nach (4,0 | 106,0), Klemmenkörper von J2 y = 107,5 bis 116,5 mm, der Pfeil steht also auf der Seite von J1 (rechnungen/EF_P3_geometrie.txt).",
+    "entschieden: Fehlende Kabelrichtung an J3 bis J6 ist kein neuer Punkt – CONNECTOR_ASSEMBLY.md Z. 5 („die Ausrichtung der M5-Klemmen ist offen“) und Z. 24, requirements.yaml PCB-004 (connector_exit_directions). Neu ist nur J2: AENDERUNGSLISTE_A3.md Z. 360 führt A3-40 als umgesetzt.",
+    "entschieden: Abhilfe „Footprints J3 bis J6 um 90° drehen“ genügt nicht – Eigene Rechnung mit Schuh 1 bis 2 mm, Spannscheibe 1,2 bis 1,55 mm und Kopf 5 mm: Der Kopf von J6 sitzt nach unten 0,2 bis 1,6 mm vor J7, nach oben bleiben 14,4 bis 15,8 mm bis J4; ein Winkelschlüssel braucht 26,5 mm (rechnungen/EF_P3_klemmen.txt). Eine Layoutänderung ist auch unnötig, siehe nächster Punkt.",
+    "entschieden: Ersatzweg: J3 waagerecht nach links, J5 10°, J4 und J6 45° schräg zum oberen Rand – Der Weg ist ausführbar: Zwei getrennte Körpermodelle lassen bei ±10° mindestens 11,5 bis 12 mm zwischen blanken Teilen fremder Netze, er baut aber 39 bis 50 mm hoch. Einfacher sind abgewinkelte Kabelschuhe (Weidmüller KWN-M5/-4 90, Datenblatt 1495310000 S. 2 und 3: l 10,5 mm, b 10 mm, Hülse 5 mm). Eigene Rechnung: 14 mm hoch, fr",
+    "entschieden: Eine falsch herum eingepresste Klemme ist nicht verloren, sie lässt sich von der anderen Seite verschrauben – Würth 7461103 Rev. 001.005 S. 1, Schnitt A–A: Gewinde M5 durch die ganze 5,0 mm dicke Wand, Fase auf beiden Seiten. Umsetzen lässt sich die Klemme nicht, verschrauben lässt sie sich aber auch von der Sockelseite (dort 5,5 bis 6,3 mm frei unter der Achse).",
+    "rechnungen/B15X_klemmen.txt (Symmetrie, Grafik je Lage, lichter Abstand J1 zu J2 53,0 mm); Bild notizen/B15X_bilder/j1j2_druck.png aus den Gerberdaten; Würth 7461103, Rev. 001.005, S. 1 (Wand 5,0 mm, Lochmitte 5,0 mm unter der Oberkante, Stufe 10,9 mm unter der Oberkante).",
+    "entschieden: Fehlende Richtungsangabe ist bekannt offen; neu ist, dass A3-40 trotzdem als umgesetzt gilt – CONNECTOR_ASSEMBLY.md Z. 5 und Abschnitt Hochstrom; AENDERUNGSLISTE_A3.md Z. 342 und 360. Die Drehung steht außer im Arbeitsprotokoll in E6, A3-40 und der Gesamtübersicht, aber in keiner Bestellunterlage (manufacturing/README.md, Bestellpaket und Teileliste gelesen: nur „einpressen“).",
+    "entschieden: Der Footprint legt nicht fest, auf welcher Seite bei 0° die Schraubfläche liegt – Wurth_7461103.kicad_mod: auf F.Fab Quadrat 9 × 9 mm, Doppelpfeil und „M5 AXIS“, auf F.SilkS nur der Bezeichner.",
+    "Würth 7461103, S. 1: zwei Viererreihen im Abstand 7,62 mm, Schnitt A-A mit der 5,0 mm dicken Gewindeplatte auf einer Seite der 9 × 9 mm großen Grundfläche. Wurth_7461103.kicad_mod: außer dem Bezeichner nichts auf F.SilkS, auf F.Fab ein symmetrischer Doppelpfeil „M5 AXIS“. Platinendatei: J1 (20|50) 0°, J2 (20|112) 180°. Bild notizen/B17X_bilder/j1j2.png; Texte rechnungen/B17X_druck.txt.",
+    "entschieden: Für J3 bis J6 ist der Punkt bekannt offen, neu ist er für J2 – CONNECTOR_ASSEMBLY.md Z. 5; AENDERUNGSLISTE_A3.md Z. 360 (A3-40 „umgesetzt“).",
+    "entschieden: Folge „eine falsch eingepresste Klemme lässt sich nicht drehen“ – Drehen lässt sie sich nicht, das Gewinde geht aber durch die 5,0 mm dicke Wand (Würth 7461103 S. 1); entscheidend ist die Seite, von der geschraubt wird.",
+    "Würth 7461103, Rev. 001.005, S. 1, Schnitt A–A: Gewinde M5 mit Fase auf beiden Seiten, Wand 5,0 mm, Achse 9,0 mm über der Platine, Stufe 3,1 mm (Bild notizen/B18X_bilder/wz-1.png). Platinendatei: Lochbild punktsymmetrisch, F.Fab mit Doppelpfeil „M5 AXIS“, J1/J3/J5 mit 0°, J2 mit 180°, J4/J6 mit 90°; sichtbare Texte an J3 bis J6 nur die Referenz. rev-a/manufacturing/CONNECTOR_ASSEMBLY.md: „die Ausrichtung der M5-Klemmen ist offen“ (Stand A2); die",
+    "entschieden: Drehen der Footprints J3 bis J6 um 90° genügt nicht – Eigene Rechnung mit Schuh 1 bis 2 mm, Spannscheibe 1,2 bis 1,55 mm und Kopf 5 mm: Der Kopf von J6 sitzt nach unten 0,2 bis 1,6 mm vor J7, nach oben bleiben 14,4 bis 15,8 mm bis J4; ein Winkelschlüssel braucht 26,5 mm (rechnungen/EF_P3_klemmen.txt). Eine Layoutänderung ist auch unnötig, siehe nächster Punkt.",
+    "entschieden: Ohne Layoutänderung geht es mit J4 und J6 45° schräg – Der Weg ist ausführbar: Zwei getrennte Körpermodelle lassen bei ±10° mindestens 11,5 bis 12 mm zwischen blanken Teilen fremder Netze, er baut aber 39 bis 50 mm hoch. Einfacher sind abgewinkelte Kabelschuhe (Weidmüller KWN-M5/-4 90, Datenblatt 1495310000 S. 2 und 3: l 10,5 mm, b 10 mm, Hülse 5 mm). Eigene Rechnung: 14 mm hoch, fr"
+   ],
+   "quellen_roh": [
+    "Würth Elektronik, 7461103, Rev. 001.005 (2025-09-11), S. 1 und 3",
+    "A3_ARBEITSPROTOKOLL.md, Schritte 3b, 3d, 4b; werkzeuge/a3_schritt4_layout.py",
+    "ENTSCHEIDUNGEN.md, E6",
+    "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Einleitung und Abschnitt Hochstrom",
+    "Würth Elektronik, 7461103, Rev. 001.005 vom 2025-09-11, S. 1 und 3",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E6",
+    "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Zeile 83",
+    "Würth Elektronik, 7461103 WP-RATR REDCUBE PRESS-FIT, Rev. 001.005 vom 2025-09-11, S. 1 und S. 3",
+    "Würth Elektronik, Datenblatt 7461103 (WP-RATR REDCUBE PRESS-FIT), Rev. 001.005 vom 2025-09-11, S. 1 (Maße, Stiftraster, Schraubachse)",
+    "Würth Elektronik, 7461103, Rev. 001.005 vom 2025-09-11, S. 1"
+   ],
+   "dateien_roh": [
+    "rechnungen/B03b_pads.txt",
+    "rechnungen/B03b_beschriftung.txt",
+    "rechnungen/B03bX_silk.txt",
+    "rechnungen/B15X_klemmen.txt",
+    "rechnungen/B17_rest.txt",
+    "rechnungen/B17X_druck.txt",
+    "rechnungen/B18_klemmen_umfeld.py"
+   ]
+  },
+  {
+   "thema": "TH223",
+   "mitglieder": [
+    "W10-02"
+   ],
+   "schwere": "N",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B16.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J12"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N",
+     "CHOP_DRAIN"
+    ],
+    "koordinate_mm": [
+     242.0,
+     34.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeilen EXT_LUG_ARMS und EXT_CABLES"
+   },
+   "titel": "Für die Armkabel verlangt keine Unterlage, Plus- und Minusleiter eines Arms gemeinsam zu führen",
+   "beschreibung": "Die Klemmen eines Arms liegen 52,0 mm (J3 und J4) und 64,9 mm (J5 und J6) auseinander und an verschiedenen Rändern. Hin- und Rückleiter gemeinsam zu führen verlangt für die Armkabel keine Unterlage, für die Bankleitung nur die Steckerunterlage der Fassung A.",
+   "auswirkung": "Mit 5 cm Abstand hat eine 1,2 m lange Leitung 1,8 µH statt 0,66 µH (verdrillt) oder 0,90 µH (im Bündel) und koppelt Schaltströme stärker in CAN-, Taster- und Fühlerleitungen ein. Keine unmittelbare Gefahr, weil die Randbedingungen an J3 schon bis 3,75 µH abdecken.",
+   "empfehlung": "in EXT_CABLES und in die Montageanleitung: J3 mit J4 und J5 mit J6 höchstens 10 cm hinter den Klemmen zusammenführen, danach verdrillt oder gebündelt, mit Schutzschlauch oder doppelter Isolierung; J7 bis J10 ebenso paarweise; das Bankkabel an J12 verdrillt, kurz und getrennt von CAN, Taster, Not-Halt und Fühlern. Neue Platine: beide Klemmen eines Arms nebeneinander.",
+   "schluss": "Eintritt: Normalbetrieb bei getrennter Verlegung. Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "Kabellängen und Verlegung im Roboter kennt nur der Projektinhaber; gerechnet ist mit 1,2 m.",
+   "nachweis_roh": [
+    "Eigene Suche in allen Texten und Skripten des Pakets (verdrill, twist, paarweise, nebeneinander, Schleifenfläche, loop area, Bündel, gemeinsam führen): Treffer nur für das Akkukabel (A3_EXTERNE_STUECKLISTE.csv Z. 18), für J12 (CONNECTOR_ASSEMBLY.md Z. 37 und 53, CHOPPER_MECHANICS.md Z. 78, REQUIREMENTS_TRACEABILITY.md Z. 85) und für CAN. Klemmenmitten aus der Platinendatei: J3–J4 52,0 mm, J5–J6 64,9 mm. Zweidrahtleitung 4 mm² (Halbmesser 1,27 mm): 0,58 bis 0,69 µH/m mit aneinanderliegenden Adern, 1,57 µH/m bei 5 cm Abstand, also Faktor 2,3 bis 2,7; bei 1,2 m 0,7 bis 0,8 gegen 1,9 µH. Gespeicherte Energie 11,4 und 17,9 mJ nachgerechnet.",
+    "entschieden: Getrennte Adern haben die 2,3- bis 2,7-fache Induktivität, nicht die doppelte – Verbindlich sind 0,55 / 0,75 / 1,5 µH/m (randbedingungen.json, KABEL_L_JE_M: verdrillt / im Bündel / 5 cm auseinander), bei 1,2 m also 0,66 / 0,90 / 1,8 µH: das 2-Fache eines lockeren Bündels, das 2,7-Fache einer verdrillten Leitung.",
+    "entschieden: Für J12 gibt es die Forderung schon ausführlicher – CONNECTOR_ASSEMBLY.md Z. 37 („verdrilltes Paar“) und Z. 53 („kurz und gemeinsam führen, Schleifenfläche begrenzen, Abstand zu CAN/NTC“); in der externen Stückliste A3 fehlt sie.",
+    "entschieden: Zusammen gehören J3 mit J4 und J5 mit J6, höchstens 10 cm hinter den Klemmen; Schutz gegen Durchscheuern – Klemmenmitten J3–J4 52,0 mm, J5–J6 64,9 mm (rechnungen/EF_P3_geometrie.txt); mit 90°-Kabelschuhen treffen sich die Leitungen an der Ecke nach 62 bis 94 mm."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv",
+    "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md",
+    "stand/randbedingungen.json, KABEL_L_JE_M",
+    "Hinweise der Prüfer von B13, B16 und B18"
+   ],
+   "dateien_roh": [
+    "rechnungen/W10_sysbus_negativ.txt"
+   ]
+  },
+  {
+   "thema": "TH235",
+   "mitglieder": [
+    "B17-08",
+    "B03B-02",
+    "B18-06"
+   ],
+   "schwere": "M",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B17.7",
+   "weitere_pruefpunkte": [
+    "B03.1",
+    "B18.4"
+   ],
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J7",
+     "J8",
+     "J9",
+     "J10",
+     "J11",
+     "J12",
+     "J14",
+     "J15",
+     "J16",
+     "J17"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     11.0,
+     211.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto"
+   },
+   "titel": "An J3 bis J24 und an den Messpunkten stehen weder Funktion noch Spannung noch Polung, und eine Bestückungszeichnung fehlt",
+   "beschreibung": "21 der 23 Stecker und Klemmen und alle 40 Messpunkte tragen im Druck nur ihren Bezeichner, und eine Bestückungs- oder Anschlusszeichnung gibt es für A3 nicht. Der eigene Prüfschritt T0 (jeden Stecker mit seiner Beschriftung vergleichen) lässt sich so nicht ausführen. Wirkung: Verwechslungen fallen bei Aufbau, Prüfung und Tausch nicht auf. Acht gleiche zweipolige Stecker führen 2,5 bis 46 V (Folgen siehe [TH130] und [TH131]). Bei den Armen sind Plus (J3, J5) und Minus (J4, J6) gleiche M5-Klemmen, und benachbart sind gerade die gleich gepolten; ein verpolter Arm speist bis zu sechs Antriebe rückwärts und kann sie beschädigen. Abhilfe vor der Bestellung, ohne Kupferänderung: an jeden Stecker Funktion, Spannung, Richtung und Polung drucken (zum Beispiel „J3 ARM L +“, „J4 ARM L −“, „J10 → 5-V-WANDLER 42 V + −“, „J11 ← 5 V EIN + −“, „J12 BREMSWIDERSTAND“), Netz- oder Kurznamen an die Messpunkte, dazu eine neue Bestückungszeichnung mit Umrissen, Polung, Handlötteilen und Klemmen; die der Fassung A nicht übernehmen, sie bezeichnet D1 und D2 als ungepolt. Bleibt der Druck: feste Schilder an Platine und Kabeln vor der ersten Bestromung. Die Kodierung bleibt zusätzlich nötig; für die Armklemmen gibt es keine. Eintritt: Verwechslung (Bedienung). Schwere M, sicher, neu. Mitzunehmen: aus [TH210] die fehlende Angabe von Arm und Polung an J3 bis J6.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "(1) Wortlaut an J22: „NOT-HALT“ ([TH235], [TH111]) gegen „Stopp-Eingang“ ([TH117], weil der einkanalige Kreis das für einen Not-Halt verlangte Mindestniveau nicht erreicht). (2) Alle Texte für den Druck in einem Zug festlegen, denn andere Einträge verlangen weitere: „nur bei ausgeschaltetem Roboter stecken oder ziehen“ ([TH126]), Warnungen vor Dauerspannung und Restladung [TH060], Schraubseiten und Pfeil [TH210], Kathode von D63 ([TH141]), „nur potentialfreier Kontakt, 3,3 V“ an J22 ([TH110]), Pinnamen an J21 und J23 ([TH183]). Ob für alles zusammen Platz ist, wurde nur für die Texte dieses Themas geprüft.",
+   "nachweis_roh": [
+    "rechnungen/B17X_druck.txt (Textliste aus der Platinendatei). Lagen aus der Platinendatei: J10 (11|185) und J11 (11|211), J12 (269|160) und J15 (269|186), jeweils 26 mm auseinander und alle 1776508; J10.1 LOGIC_BUCK_IN_P, J11.1 V5V, J12.1 MOTION_BUS_P, J15.1 CHOP_TEMP_CONNECTOR. Im A3-Ordner liegt keine Bestückungszeichnung.",
+    "entschieden: Die alte Polaritätszeichnung der Fassung A darf nicht wörtlich übernommen werden – rev-a/scripts/build_prototype_package.py Z. 205 beschriftet D1 und D2 mit „Bidirectional TVS; no K/A polarity“; beide sind gepolt (PTVS1-043C-H).",
+    "entschieden: Inhaltsgleich mit [TH235]; eigen sind Messpunkte und Bestückungszeichnung – Im A3-Ordner liegt keine Bestückungs- oder Anschlusszeichnung; interfaces-and-layout.md Z. 74 verlangt „labelled test points“, DESIGN_REVIEW_AND_BRINGUP.md T0 „compare every connector against its label“, D6 „labels“.",
+    "rechnungen/B03bX_silk.txt: 468 Bezeichner und acht Texte, keiner davon an J3–J24. J10 (11 | 185) und J11 (11 | 211) liegen 26 mm auseinander. Vertauscht liegt U4 mit 18/9,09 kΩ = 1,98 A am 5-V-Ausgang des Wandlers; V5V bleibt stromlos, und die PMU schaltet nach 4,80–5,27 s ab. Zusätzlich legt die Anordnung der Armklemmen eine falsche Paarung nahe: Die Nachbarn J3/J5 (30 mm) sind zwei Pluspole, J4/J6 (32 mm) zwei Rückleiter. Die in E5 offene Frage",
+    "entschieden: Bei vertauschten J10 und J11 liegen 42 V nicht zwingend für das ganze Startfenster am Wandlerausgang – U4 begrenzt bei 1,82 / 1,98 / 2,14 A und verriegelt nach 129 bis 202 ms in der Begrenzung (U07_schwellen.csv C02, C07). Zieht der Wandlerausgang den Grenzstrom, endet der Fall also nach 0,13 bis 0,20 s, sonst spätestens mit dem Startfenster nach 4,8 bis 5,3 s (F06). Dass der Wandler voraussichtlich zerstört wird, bleibt.",
+    "entschieden: Passende Kodierteile gibt es – Phoenix 1776524 Rev. 02 S. 20 nennt CR-MSTB, Datenblatt 1777989 (2020-09) S. 10 CP-MSTB.",
+    "Texte auf Platinenebene: „K“, zweimal „KLEBER“, zweimal „KABEL“, „BATT +“, „BATT -“ und der Titel. Acht bestückte Stecker 1776508 (J7 bis J12, J14, J15). Rechnung: 404 bis 416 µF mit 36 bis 42 V, umgesteckt von J8 auf J11, ergeben an 1010 µF und 5 V zusammen 13,9 bis 15,8 V auf V5V; U12 verträgt 6 V, C246 ist für 10 V gebaut.",
+    "entschieden: Ein Tausch von J10 und J11 trifft den Wandler, nicht U12; gefährlich für U12 ist ein Kabel mit eigener Spannung – J7 bis J10 und J12 geben Spannung ab, J11 nimmt sie auf (Netzliste). 404 bis 416 µF mit 36 bis 42 V an J11 ergeben 14 bis 16 V auf V5V, wenn dort noch 5 V stehen; U12 verträgt 6 V.",
+    "entschieden: Schwere: hier N, bei den inhaltsgleichen [TH235] M – M gilt: Die Entschärfung durch E5 (kodierte Stecker, beschriftete Kabel) ist nicht ausgeführt, denn Kodierteile stehen in keiner Stückliste und EXT_CABLES ist offen; der Prüfschritt T0 ist ohne Beschriftung nicht ausführbar. Der Fehlerfall ist also nicht abgedeckt und vor der Bestromung zu klären (Prüfkonzept 6.2)."
+   ],
+   "quellen_roh": [
+    "Phoenix Contact, 1776508 (MSTB 2,5/2-GF-5,08)",
+    "Würth Elektronik, 7461103, S. 1",
+    "Phoenix Contact, 1776508 und 1777989, Katalogblätter vom 2026-12-21, S. 1–4",
+    "Platinendatei A3, Lage F.Silkscreen",
+    "ENTSCHEIDUNGEN.md, E5 und E6",
+    "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md; rev-a/design/CHOPPER_MECHANICS.md, Connector and harness pin table",
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4 (Grenzwert 6 V)"
+   ],
+   "dateien_roh": [
+    "rechnungen/B17_rest.txt",
+    "rechnungen/B17X_druck.txt",
+    "rechnungen/B03b_beschriftung.txt",
+    "rechnungen/B03bX_silk.txt"
+   ]
+  },
+  {
+   "thema": "TH249",
+   "mitglieder": [
+    "B18-04",
+    "W12-04"
+   ],
+   "schwere": "M",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "bekannt_offen",
+   "pruefpunkt": "B18.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "C312",
+     "C313",
+     "D63",
+     "J20"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/README.md, Abschnitt „Grenzen“; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   },
+   "titel": "Für A3 gibt es keine Montageanleitung: Ohne Gegenhalten überlastet das Anziehen der M5-Schrauben die Einpressstifte, und J2 ist mit geradem Werkzeug nicht erreichbar",
+   "beschreibung": "Für A3 gibt es keine Montageanleitung, das sagen die Fertigungsunterlagen selbst. Drehmoment (höchstens 2,2 N·m) und Gegenhalten stehen nur in Unterlagen der Fassung A, auf die sie nicht verweisen; Kabelschuhe, Schrauben, Abstandshalter, Kleber, Kappen und die Isolierung der Fahne von D63 sind nicht ausgewählt.",
+   "auswirkung": "Ohne Gegenhalten ziehen beim Anziehen 66 bis 72 N an jedem Einpressstift der angehobenen Reihe, zugesichert sind 30 N; gelockerte Stifte erhöhen den Übergangswiderstand im 50-A-Pfad. An J2 kommt ein gerader Drehmoment-Schraubendreher von außen nicht heran (der Stift J20.1 steht 2,75 mm neben der Achse, der Rand ist 135,5 mm entfernt), von innen zielt er nach 45 mm auf den Akkupluspol.",
+   "empfehlung": "vor dem ersten Anschrauben eine Montageanleitung schreiben, mindestens mit: löten, Drähte kürzen, reinigen, dann J1 bis J6 mit Stempel und Stützmatrix einpressen; Fahne von D63 isolieren, C312, C313, D63 und C3 [TH256] kleben; Abstandshalter und Stütze [TH252], [TH253], [TH255]; Kopfseiten und Kabelschuhe [TH210], [TH251]; Schraube mit Spannscheibe [TH250], 2,2 N·m, an den 9-mm-Flanken mit verstellbarem Schlüssel gegenhalten; J2 vor J20 anschließen, Kugelkopf-Bit 4 mm mit mindestens 75 mm Schaft, 11° geneigt (mit gestecktem J20 16°), dort 2,1 N·m einstellen, über 17° Neigung 1,9 N·m; Zugentlastung am Träger, Kappen [TH254]; Träger gegen LOGIC_GND, BATT_N und CHOP_DRAIN messen; Polarität messen, Akkusicherung zuletzt.",
+   "schluss": "Eintritt: jede Montage (Fertigung). Schwere M, sicher (Werkzeugweg an J2 allein N); bekannt offen, der Werkzeugweg neu.",
+   "einarbeiten": [],
+   "offen": "(1) Kabelschuhe, Schrauben, Kleber, Kappen und Träger wählt der Projektinhaber aus. (2) Reihenfolge mit den anderen Feldern abstimmen: isolierende Scheibe unter C312 und C313 vor dem Einlöten ([TH207]; Diodentest an J12 und Kapazität von C3 und C10 vor dem Verkleben messen ([TH141]; [TH204], das Bestellpaket (README, „Reihenfolge nach der Lieferung“) sieht Verkleben und Isolierkappen als Schritt 4 und die Prüfungen erst als Schritt 5 vor, Kappen über die ganze Klemme lassen sich aber erst nach dem Anschließen der Kabel aufsetzen; Einpresskraft, 0,1 mm Luft und Absaugen der Späne ([TH237], [TH231]; linken Platinenrand frei von Schienen und Klemmen halten ([TH016].",
+   "nachweis_roh": [
+    "Rechnung (rechnungen/B18X_klemme.py): 2,2 N·m / 7,62 mm = 289 N je Reihe; Kippen um die Körperkante 66 N je gezogenem Stift gegen 30 N garantierte Auspresskraft; garantiertes Haltemoment 1,00 bis 1,08 N·m, also 46 bis 49 % des Anzugsmoments. Dehnung 8 bis 12 mm neben J1 ohne Gegenhalten 1800 bis 2300 µm/m (D = 14 N·m) und 3200 bis 4200 µm/m (7,7 N·m). Würth S. 3: rechtwinklige Ausführung beim Anziehen festhalten. Kabelschuh höchstens 11,4 bis 11,8 mm breit (Achse 5,9 mm über der Stufe).",
+    "entschieden: Drehmoment und Gegenhalten sind festgelegt, nur nicht in einer für A3 gültigen Fassung – CONNECTOR_ASSEMBLY.md Z. 22 („höchstens 2.2 Nm“, „mechanisch gegenhalten“), REV_A_ASSUMPTIONS.md A13, CHOPPER_MECHANICS.md Z. 63 und 99. manufacturing/README.md Z. 50: „Eine eigene Montageanleitung für A3 gibt es nicht.“",
+    "entschieden: „Kabelschuhe breiter als rund 11 mm passen nicht“ gilt nur auf der Sockelseite – Würth S. 1: Stufe 10,9 mm, Achse 5,0 ± 0,2 mm unter der Oberkante, also 5,5 bis 6,3 mm frei; auf der glatten Seite sind es 8,8 bis 9,2 mm bis zur Platine. Geneigte Schuhe begrenzt der Abstand Lochmitte bis Vorderkante (Klauke 95R5 6,0 mm, DIN 46235 rund 6,5 mm).",
+    "entschieden: Dehnung ohne Gegenhalten 1800 bis 2300 statt 1800 bis 3100 µm/m – Der Wert hängt an der Plattensteifigkeit: 1800 bis 2300 µm/m mit 14 N·m, 3200 bis 4200 µm/m mit 7,7 N·m (rechnungen/B18X_klemme.py).",
+    "entschieden: Ohne Gegenhalten 66 N je gezogenem Stift, garantiertes Haltemoment 1,00 bis 1,08 N·m – Eigene Rechnung mit 7,62 mm Reihenabstand und 9 mm breitem Körper: 66 N und 1,00 bis 1,08 N·m, wenn sich der Körper auf der Platine abstützt; ohne diese Stütze 72 N und 0,91 N·m (rechnungen/EF_P3_klemmen.txt). Zugesichert sind 30 N je Stift (Würth S. 1).",
+    "rechnungen/ZU8_j2.txt: Kopfende an J2 bei y = 124,5 mm, bis zum unteren Rand 135,5 mm. Der Stift J20.1 (Kante x = 22,68 mm, 8,38 mm hoch, Samtec TSW -07) liegt 2,75 mm neben der Schraubachse: Ein 7-mm-Schaft (Halbmesser 3,5 mm) stößt an, eine blanke 4-mm-Sechskantklinge (2,31 mm über Ecken) hat 0,44 mm Luft (Finder 0,3 mm). Mit gesteckter Buchse sind es 1,73 mm, dann passt auch sie nicht. Nach innen 45,0 mm bis zum Klemmenkörper J1 (Finder 43,6 m",
+    "entschieden: Maße: 135,5 statt 134 mm bis zum Rand, 0,44 statt 0,3 mm Luft für eine blanke Sechskantklinge, 45,0 statt 43,6 mm bis J1 – Eigene Rechnung mit Nennmaßen: Kopfende y = 124,5 mm, Stift J20.1 (Kante x = 22,68 mm, 8,38 mm hoch) 2,75 mm neben der Achse; die kleineren Zahlen gelten mit Größtmaßen (rechnungen/EF_P3_klemmen.txt).",
+    "entschieden: Weniger Neigung genügt: 11° statt 25 bis 30° – Eigene Wegrechnung: Schaft 75 mm 11° (J20 frei) oder 16° (J20 gesteckt), 50 mm 17,5°, 150 mm 3 oder 7,5°."
+   ],
+   "quellen_roh": [
+    "Würth Elektronik, Datenblatt 7461103 (WP-RATR REDCUBE PRESS-FIT), Rev. 001.005 vom 2025-09-11, S. 1 (2,2 N·m, 40 N und 30 N je Stift) und S. 3 (Festhalten beim Anziehen, Stützmatrix)",
+    "Nippon Chemi-Con, Precautions and Guidelines (Aluminum Electrolytic Capacitors), CAT. No. E1001A 2026, Abschnitt „Adhesives and coating materials“",
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1 und 3",
+    "Hoffmann Group, Doppelmaulschlüssel 610700 8X9, Datenblatt 06.03.2020"
+   ],
+   "dateien_roh": [
+    "rechnungen/B18_kraefte.py",
+    "rechnungen/B18X_klemme.py",
+    "rechnungen/W12_werkzeug.csv",
+    "rechnungen/ZU8_j2.txt"
+   ]
+  },
+  {
+   "thema": "TH250",
+   "mitglieder": [
+    "U05-02",
+    "B01X-04",
+    "B03X-22",
+    "B17X-05"
+   ],
+   "schwere": "M",
+   "eintritt": "normalbetrieb",
+   "sicherheit": "wahrscheinlich",
+   "art": "neu",
+   "pruefpunkt": "B18.2",
+   "weitere_pruefpunkte": [
+    "B01.3",
+    "B03.7",
+    "B17.8"
+   ],
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "TH20",
+     "J20",
+     "J21",
+     "J22",
+     "J23"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "koordinate_mm": [
+     20.0,
+     50.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Abschnitt Hochstrom J1..J6 (Z. 22)"
+   },
+   "titel": "Verschraubung der M5-Klemmen J1 bis J6: Schrauben fehlen in allen Stücklisten, und mit der vorgeschriebenen glatten Scheibe geht die Vorspannung durch Setzen großenteils verloren",
+   "beschreibung": "Schrauben, Scheiben und Schraubensicherung für die sechs M5-Klemmen stehen in keiner Stückliste. Die einzige Vorgabe (CONNECTOR_ASSEMBLY.md Z. 22) verlangt eine glatte Scheibe; federndes Element und Nachziehen fehlen, und bei nur 2 bis 3 mm Klemmlänge dehnt sich die Schraube um 6 bis 15 µm.",
+   "auswirkung": "Durch Setzen gehen rechnerisch 58 bis 100 % der Vorspannung verloren (VDI 2230, nach deren älterer Formel 19 bis 43 %). Der Übergangswiderstand im 50-A-Pfad kann über Monate steigen: 2 mΩ erwärmen J1 bei 50 A um 49 bis 70 K und J2 um 41 bis 57 K. Bemerkt wird das kaum: TH20 zeigt davon nur 9 bis 22 oder 4 bis 12 K, und Strom- und Spannungsmessung sitzen hinter der Klemme. Eine zu kurze Schraube trägt nur auf wenigen Gängen.",
+   "empfehlung": "sechs Schrauben ISO 4762 M5, Festigkeitsklasse 8.8, und sechs Spannscheiben DIN 6796 M5 in die externe Stückliste: M5×12 für Rohrkabelschuhe, auch abgewinkelte (Lasche rund 2 mm), M5×10 nur für Quetschkabelschuhe DIN 46234 (1 mm). Spannscheibe unter den Kopf, Schuh direkt auf die Klemme, bei Laschen schmaler als 10 mm eine harte Scheibe dazwischen; weder glatte Scheibe noch Federring als Ersatz. Nach 24 Stunden und nach dem ersten warmen Lauf abgeschaltet und unter Gegenhalten nachziehen, Schraube markieren. Bei der Abnahme den Spannungsabfall vom Kabelschuh zur Kupferfläche messen (höchstens 2 mV bei 10 A), jährlich wiederholen, J1 und J2 beim ersten Lauf mit hohem Strom mit der Wärmebildkamera ansehen. Rev B: Temperaturfühler an J1 und J2.",
+   "schluss": "Eintritt: Normalbetrieb über Monate. Schwere M; fehlende Teile sicher (bekannt offen), Vorspannungsverlust wahrscheinlich (neu). Nicht hierher: fehlende Gegenstücke für J20 bis J23 aus B01X-04 (Feld S1).",
+   "einarbeiten": [],
+   "offen": "(1) Wie viel Vorspannung wirklich verloren geht, zeigt nur ein Versuch an einer Musterklemme: Kontaktwiderstand und Losdrehmoment nach 24 h, nach 50 Temperaturwechseln 20/90 °C und nach Rütteln, je mit glatter Scheibe und mit Spannscheibe. (2) Abnahmegrenzen aufeinander abstimmen: 2 mV bei 10 A vom Kabelschuh zur Kupferfläche ([TH250]) und 0,45 mV zwischen Klemmenkörper und jedem der acht Lötaugen ([TH226]. Vom Klemmenkörper bis TP1 fallen nach der Rechnung in schon an guten Stiften 0,8 bis 1,2 mV ab (rechnungen/EF_P2_j1.txt); die 2 mV hängen also am Messpunkt. Besser den Schraubkontakt getrennt messen, vom Kabelschuh zum Klemmenkörper.",
+   "nachweis_roh": [
+    "rechnungen/ZU8_m5_vorspannung.txt: 2,2 N·m ergeben bei Reibwert 0,08 bis 0,20 eine Vorspannung von 3610 bis 1650 N. Nachgiebigkeit 3,4 bis 4,0 nm/N (Messing 96 kN/mm², Würth-Applikationsschrift S. 8), elastischer Weg 5,6 bis 14,3 µm. Verlust mit 8,5 µm Setzen 59 bis 100 %, mit 10 µm 70 bis 100 %. rechnungen/ZU8_waerme.txt, eigenes Modell der ganzen Platine aus den gefüllten Kupferflächen bei 5 W/(m²·K) je Seite: J1 13,1 K/W, J2 10,7 K/W, TH20 3,7 und 1,9 K/W; 5 W ergeben also +65 K und +53 K an den Klemmen, +19 K und +10 K an TH20 (Finder +66, +54, +19, +10). Mit den verbindlichen 4 / 7 / 12 W/(m²·K): J1 14,0 / 11,7 / 9,8 K/W, J2 11,4 / 9,7 / 8,2 K/W; die Aussage ändert sich nicht. TH20 (73|55) liegt 53 und 78 mm entfernt. Schwellen 60, 70 und 80 °C in pmu-parameters.yaml Z. 81 bis 83. Würth 7461103, Rev. 001.005, S. 1 und 3 selbst gelesen; Suche nach nachziehen, Spannscheibe, Federring, Schraubensicherung und englischen Begriffen ohne Treffer für M5.",
+    "entschieden: Die Setzbeträge der VDI 2230 sind jetzt an frei lesbaren Stellen belegt – Nachgelesen: dswerk (VDI 2230 Blatt 1, Tabelle 5, Rz unter 10 µm: Gewinde 3, Kopfauflage 2,5, je Trennfuge 1,5 µm) und schweizer-fn (dieselbe Tabelle, als Mittelwert 10 µm, „gültig für Stahl“). Summe 8,5 µm.",
+    "entschieden: Mit glatter Scheibe und raueren Flächen (10 µm) sind es 75 bis 100 % Verlust – Eigene Rechnung mit weiter gefasster Reibung (0,08 bis 0,20): 58 bis 100 % bei 8,5 µm, 69 bis 100 % bei 10 µm; elastischer Weg 5,9 bis 14,6 µm (rechnungen/EF_P3_klemmen.txt).",
+    "entschieden: Nach der älteren Formel der VDI 2230 (1986) wären es nur 19 bis 43 % Verlust – 3,29 · (l/d)^0,34 = 2,4 bis 2,8 µm. Die heutige Richtlinie hat sie durch die Tabelle ersetzt; die Zahl zeigt, warum nur „wahrscheinlich“ zulässig ist.",
+    "entschieden: Die Spannscheibe ist mit 11 mm breiter als Klemme und Lasche – DIN 6796 M5: d2 = 11 mm; Klemme 9 mm, Lasche 9 bis 10 mm. Auf einer 10-mm-Lasche bleibt der Verlust bei 7 bis 13 %, auf schmaleren gehört eine harte Scheibe dazwischen.",
+    "A3_EXTERNE_STUECKLISTE.csv, Zeilen 2 bis 26; Volltextsuche nach M5 im Paket: nur CONNECTOR_ASSEMBLY.md (Zeilen 9 und 22), REV_A_ASSUMPTIONS A13 und Teilebeschreibungen; MECHANICAL_CATALOG_BOM.json enthält nur M3. Würth 7461103, Rev. 001.005, S. 1, Schnitt A-A als Bild geprüft: M5 geht durch die ganze 5,0 ± 0,2 mm dicke Wand, die Stufe dahinter liegt mit 3,1 mm Höhe unter der Schraubenachse (9,0 mm). external-integration-gates.json: EXT_LUG_BATT „",
+    "entschieden: Eine zu lange Schraube kann nicht aufsetzen, sie steht nur hinten über – Würth 7461103 S. 1: Gewinde durchgehend; die 3,1 mm hohe Stufe liegt unter der Schraubenachse (9,0 mm).",
+    "entschieden: Art bekannt offen statt neu – external-integration-gates.json, EXT_LUG_BATT („verify thread engagement“), EXT_BUTTON und EXT_PERMISSION („Select … mating harness“); REV_A_ASSUMPTIONS.md A14.",
+    "A3_EXTERNE_STUECKLISTE.csv, alle 25 Zeilen gelesen: M5 nur in EXT_LUG_BATT und EXT_LUG_ARMS, das Wort Schraube kommt nicht vor (rechnungen/W10_zwillinge.txt). Würth 7461103, Rev. 001.005, S. 1: Gewinde durchgehend in 5,0 ± 0,2 mm Wand. Nötige Länge aus Gewinde, Kabelschuh 1,0 bis 1,5 mm und Scheibe 1,0 mm: 6,8 bis 7,7 mm, mit Federring 8,0 bis 9,3 mm.",
+    "entschieden: Schwere N statt I – Es fehlt ein Teil im 50-A-Pfad, das vor dem Zusammenbau ausgewählt sein muss; das ist mehr als eine Unklarheit. [TH250] stehen mit derselben Lücke auf N.",
+    "entschieden: M5×10 mit Spannscheibe statt Federring – Die Spannscheibe ist richtig, die Länge hängt am Kabelschuh. Gewinde 4,8 bis 5,2 mm (Würth S. 1: 5,0 ± 0,2), Lasche 1 oder 2 mm, Spannscheibe DIN 6796 1,2 bis 1,35 mm: nötig 7,0 bis 7,6 oder 8,0 bis 8,6 mm; M5×10 steht 2,2 bis 3,3 mm, M5×12 3,1 bis 4,3 mm hinten über (rechnungen/EF_P3_klemmen.txt). Rohrkabelschuhe haben rund 2 m",
+    "A3_EXTERNE_STUECKLISTE.csv (25 Zeilen) und HomeMy_PMU_A3_Teile_nicht_vom_Werk.csv gelesen: M5 nur bei Kabelschuhen und Klemmen, keine Schraube (rechnungen/W10_zwillinge.txt). Eigene Länge: Gewinde 5,0 ± 0,2 mm, Kabelschuh 1,0 bis 1,5 mm, Scheibe 1,0 mm ergibt 6,8 bis 7,7 mm, mit Federring 8,0 bis 9,3 mm.",
+    "entschieden: Untere Länge ohne Federring 6,8 statt 7,2 mm – Für glatte Scheibe und 1 mm dicke Lasche stimmt 6,8 mm. Mit der jetzt empfohlenen Spannscheibe gilt: Gewinde 4,8 bis 5,2 mm (Würth S. 1: 5,0 ± 0,2), Lasche 1 oder 2 mm, Spannscheibe DIN 6796 1,2 bis 1,35 mm: nötig 7,0 bis 7,6 oder 8,0 bis 8,6 mm; M5×10 steht 2,2 bis 3,3 mm, M5×12 3,1 bis 4,3 mm hinten über (rechnungen/EF_P3_klem",
+    "entschieden: Spannscheibe statt Federring, Schraube nach dem Anziehen markieren – Siehe [TH250]: Bei 2 bis 3 mm Klemmlänge ersetzt nur ein federndes Element den Setzbetrag."
+   ],
+   "quellen_roh": [
+    "Würth Elektronik 7461103, Rev. 001.005 (2025-09-11), S. 1 (2,2 Nm, Gewindedicke 5,0 mm, Messing verzinnt) und S. 3 (festhalten beim Anziehen)",
+    "Würth Elektronik, REDCUBE Terminals Application Note (2020-02-17), S. 8 (E-Modul 96 kN/mm²)",
+    "VDI 2230 Blatt 1 (Setzbeträge) und DIN 6796 (Maße der Spannscheibe): aus Fachwissen, nicht nachgeladen",
+    "A3_EXTERNE_STUECKLISTE.csv",
+    "CONNECTOR_ASSEMBLY.md, Zeilen 20 bis 22",
+    "REV_A_ASSUMPTIONS.md, A14",
+    "Würth 7461103, Rev. 001.005, S. 1 (M5, 2,2 Nm)",
+    "Würth Elektronik, 7461103, Rev. 001.005 (2025-09-11), S. 1",
+    "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Abschnitt Hochstrom J1..J6",
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1 und S. 3"
+   ],
+   "dateien_roh": [
+    "rechnungen/U05_loetstellen.py",
+    "rechnungen/U05_waerme.txt",
+    "rechnungen/ZU8_m5_vorspannung.txt",
+    "rechnungen/ZU8_waerme.txt",
+    "rechnungen/W16_normwerte_nachrechnung.txt",
+    "rechnungen/W10_zwillinge.txt",
+    "rechnungen/B17X_dicke.txt",
+    "rechnungen/W10_zwillinge.txt"
+   ]
+  },
+  {
+   "thema": "TH251",
+   "mitglieder": [
+    "W12-01"
+   ],
+   "schwere": "M",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B18.4",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J7",
+     "H2"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     263.0,
+     82.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_LUG_ARMS"
+   },
+   "titel": "Armkabel an J3 bis J6: Richtung und Form der Kabelschuhe sind nicht festgelegt; mit geraden Schuhen ist J6 versperrt, und J5 liegt 3 mm über der Schraube in H2",
+   "beschreibung": "Keine Unterlage legt für die Armklemmen J3 bis J6 Kabelrichtung und Form des Kabelschuhs fest. Der Schuh liegt immer quer zur Schraube, an J3 und J5 also am oberen, an J4 und J6 am rechten Rand entlang.",
+   "auswirkung": "Mit geraden Schuhen auf der Außenseite geht das an J6 nicht (nach unten 8,8 mm bis J7, nach oben 23,0 mm bis J4). An J5 liegt der Schuh nach rechts nur 2,7 bis 3,0 mm über der M3-Schraube in H2; berührt er eine Metallschraube, kann der Motion-Bus am Träger liegen, bei einem mit Minus verbundenen Gestell ein Kurzschluss.",
+   "empfehlung": "Layout unverändert lassen. 90°-Rohrkabelschuhe 4 mm² M5 (zum Beispiel Weidmüller KWN-M5/-4 90, 1495310000), Schraubenkopf und Schuh außen, Lasche an J3 und J5 nach links, an J4 und J6 zum oberen Rand; die Leitungen laufen dann 9 mm über der Platine gerade über den nahen Rand, fremde blanke Teile liegen mindestens 13,5 mm auseinander. Hülsen ganz mit Schrumpfschlauch überziehen (unter den Leitungen von J4 und J6 liegt die Randschiene MOTION_BUS_P nur unter Lötstopplack), Schuhe beim Anziehen festhalten. Nur ersatzweise gerade Schuhe: J3 waagerecht nach links, J5 10°, J4 und J6 45° schräg zum oberen Rand, je ±10°, 39 bis 50 mm hoch, Kunststoffschraube in H2.",
+   "schluss": "Eintritt: Zusammenbau (Fertigung). Schwere M, sicher; dass die Ausrichtung offen ist, ist bekannt, Maße und Hindernisse sind neu. Mitzunehmen: aus B03B-01 und B18-03 die Teile zu J3 bis J6. Die dort empfohlene Drehung der Footprints um 90° ist hinfällig: Der Kopf von J6 säße 0,2 bis 1,6 mm vor J7 oder wäre mit üblichem Werkzeug nicht erreichbar.",
+   "einarbeiten": [],
+   "offen": "(1) Entscheidung des Projektinhabers: Kabelrichtung an J3 bis J6 bestätigen. (2) Der 90°-Kabelschuh hat 3,0 mm Innendurchmesser wie der gerade Schuh für feindrähtige 4 mm² (Klauke 94R5); trotzdem mit der gewählten Leitung ein Crimpmuster prüfen.",
+   "nachweis_roh": [
+    "Eigenes Körpermodell aus Würth-Zeichnung, Klauke S. 20, DIN 46234 (Phoenix 3240084) und Platinendatei. Lücken J6–J4 23,0 mm und J6–J7 8,8 mm sowie 2,7 bis 3,0 mm zwischen dem waagerechten Schuh von J5 und der Schraube in H2 bestätigt. Suche mit freier Führung in 9 mm Höhe über den oberen oder rechten Rand (rechnungen/ZU8_flach.txt): mit 5 mm geradem Stück und 3 × d 53 Stellungen (DIN 46234, Leitung 4,2 mm), 48 und 47 (94R5, 4,2 und 5,5 mm), mit 6 × d noch 3, mit 10 mm geradem Stück und 4 × d noch 2. Eine davon genau geprüft (ZU8_wegC.txt, Bild ZU8_flach_gerade.png): Kopf an J3 und J6 innen, an J4 und J5 außen, alle vier Leitungen flach über den oberen Rand, fremde blanke Teile 9,0 mm auseinander, Leitung von J4 2,8 mm über der Schraube in H2, die isolierten Leitungen von J4 und J6 mit 1,0 mm nebeneinander. Weg 1 des Finders nachgerechnet (ZU8_wege.txt): bei ±10 Grad blank mindestens 11,5 mm, Leitungen mindestens 7,7 mm, Höhe 39 bis 50 mm. Weg 2 nur überschlagen: Kopf von J6 nach unten 0,6 bis 1,8 mm bis J7, nach oben 15 bis 16 mm bis J4.",
+    "entschieden: Vier waagerechte gerade Kabelschuhe gehen doch, wenn die Leitungen frei geführt werden – Die gegenteilige Aussage des Befunds fällt weg: W12_kombi.py Z. 11 und 18 bis 20 lässt nur Leitungen zu, die gleich hinter dem Schuh zum eigenen Rand abbiegen. Mit freier Führung gibt es 47 bis 53 Stellungen (rechnungen/ZU8_flach.txt).",
+    "entschieden: J6 ist nach unten nur mit dem Schuh auf der Außenseite durch J7 versperrt – J7 beginnt bei x = 266,95 mm; auf der Außenseite liegt der Schuh ab x = 267,5 mm, auf der Innenseite endet er bei x = 262,5 mm und passt vorbei.",
+    "entschieden: Drehsinn: Anziehen hebt den nach rechts zeigenden Schuh von J5 an – Eigene Drehrichtungsprüfung (Kopf außen, Rechtsgewinde): J5 rechts hebt sich; Schuhe, die an J1, J3 und J5 nach links oder an J4 und J6 zum oberen Rand zeigen, drehen zur Platine.",
+    "entschieden: Einfachste Abhilfe sind 90°-Kabelschuhe, das Layout bleibt – Der Weg ist ausführbar: Zwei getrennte Körpermodelle lassen bei ±10° mindestens 11,5 bis 12 mm zwischen blanken Teilen fremder Netze, er baut aber 39 bis 50 mm hoch. Einfacher sind abgewinkelte Kabelschuhe (Weidmüller KWN-M5/-4 90, Datenblatt 1495310000 S. 2 und 3: l 10,5 mm, b 10 mm, Hülse 5 mm). Eigene Rechnung: 14 mm hoch, fr"
+   ],
+   "quellen_roh": [
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1",
+    "Phoenix Contact, C-RC 6/M5 DIN (3240084), DIN 46234, S. 1–2",
+    "Klauke, Rohrkabelschuhe Cu 0,75–6 mm² für feindrähtige Leiter, Katalog S. 20",
+    "Phoenix Contact, Serienzeichnung 00855760/06 (MSTB 2,5/..-GF-5,08)",
+    "Lapp, ÖLFLEX HEAT 180 SiF, Artikelseite 0047000 (Durchmesser, Biegeradius)"
+   ],
+   "dateien_roh": [
+    "rechnungen/W12_klemmen.csv",
+    "rechnungen/W12_ansichten.png",
+    "rechnungen/ZU8_flach.txt"
+   ]
+  },
+  {
+   "thema": "TH252",
+   "mitglieder": [
+    "B18-02",
+    "W12-02"
+   ],
+   "schwere": "M",
+   "eintritt": "bedienung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B18.2",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "J24",
+     "J14",
+     "J15",
+     "U10",
+     "C312",
+     "C313",
+     "H3",
+     "H9",
+     "H1",
+     "H2",
+     "D63",
+     "J1",
+     "J12",
+     "C3"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "koordinate_mm": [
+     269.9,
+     231.7
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/durchbiegung.json"
+   },
+   "titel": "Ecke unten rechts ohne Stütze und Abstandshalter ohne Längenangabe: Beim Stecken an J24 kann ein Stift des Motion-Busses den Träger berühren",
+   "beschreibung": "Die externe Stückliste nennt weder Länge noch Werkstoff der Abstandshalter, für die Drähte der Handlötteile fehlt ein Höchstmaß unter der Platine, und die Ecke unten rechts ist nicht abgestützt (nächste Löcher H9 und H3 69 und 71 mm von J24). Die Angabe „höchstens 0,34 mm bei 10 N“ gilt nur für elf ausgewählte Punkte.",
+   "auswirkung": "Mit 10 N sinkt die Platine an J24 um 1,1 bis 2,1 mm, an J14 um 0,8 bis 1,5 mm und an der Ecke um 2,5 bis 4,7 mm; J24 wird senkrecht von oben gesteckt, schon in Schritt B7 der Prüfstand-Anleitung. Bei 5 mm Abstand erreicht der Stift C313.1 (MOTION_BUS_P) den Träger ab 26 bis 48 N auf J24, bei 3 mm schon mit 5 bis 10 N; ungekürzt stehen die Drähte von C312 und C313 mindestens 13,4 mm über. Ist der Träger leitend und mit Minus verbunden, ist das ein Kurzschluss des Motion-Busses, sonst bleibt der Schluss unbemerkt. Eine Schädigung der Lötstellen durch normales Stecken ist nicht gezeigt.",
+   "empfehlung": "zehn runde Abstandshalter M3 × 15 mm aus Kunststoff (auch bei 30 N auf J24 8 mm Luft, keine isolierende Lage nötig); nichtmetallische Stütze gleicher Höhe ohne neues Loch bei x = 262 bis 274 mm, y ≈ 252 mm; Drähte auf höchstens 2,5 mm unter der Platine kürzen. Unter 8 mm Höhe sind unzulässig, eine Folie ersetzt die Höhe nicht. Bis dahin beim Stecken an J24, J14 und J15 von unten abstützen. Den Satz zu 0,34 mm in Gesamtübersicht und Änderungsliste (A3-43) auf die elf Punkte beschränken.",
+   "schluss": "Eintritt: Stecken oder Andrücken (Bedienung). Schwere M, sicher; die Höhe ist bekannt offen, fehlende Stütze und falsche Verallgemeinerung neu.",
+   "einarbeiten": [],
+   "offen": "(1) NEU, bisher in keinem Eintrag: MECHANICAL_BUILD.md Z. 52 („isolierende, unabhängig am Gehäuse abgestützte Trägerplatte“, mindestens 15 mm) und external-integration-gates.json, EXT_COVERS („insulating support … At least 15 mm below PCB“), verlangen für die Fassung A einen isolierenden Träger. Die A3-Unterlagen übernehmen das nicht und nennen zum Werkstoff des Trägers nichts. Als eigenen Aspekt aufnehmen: Mit einem isolierenden Träger entfallen die Kurzschlussfolgen hier und die Verbindungen über den Träger in [TH253]; der Schluss durch eine einzelne Metallschraube an H9 bleibt möglich. (2) Die Steckkraft von J24 nennt JST nicht, die 30 N sind eine Annahme; am Muster messen. (3) Erste Eigenfrequenz, falls genannt: 46 bis 95 Hz (berichtigter Prüfpunkt B18.3, rechnungen/W25_d_eigenfrequenz.txt) gegen rund 50 bis 100 Hz (rechnungen/EF_P3_eigenfrequenz.txt, B18X_ecke.txt). Der Unterschied kommt nur aus der angenommenen Steifigkeit und der Masse von Steckern und Kabeln am rechten Rand; dann 46 bis 100 Hz mit dieser Einschränkung schreiben.",
+   "nachweis_roh": [
+    "Ritz-Verfahren mit Legendre-Polynomen und Punktauflagern (rechnungen/B18X_platte.py, Selbsttest 0,01157 gegen Navier 0,01160; B18X_punkte.py), 10 N am jeweiligen Punkt, D = 14 / 7,7 N·m: J24 1,13 / 2,06 mm, J14 0,79 / 1,44 mm, J13-Platz 0,60 / 1,09 mm, J15 0,58 / 1,05 mm, J12 0,49 / 0,89 mm, Ecke (280|260) 2,53 / 4,59 mm, Ecke (0|260) 1,60 / 2,91 mm; an den elf Punkten des Entwurfs höchstens 0,002 mm Abweichung. 9 % der Platinenfläche liegen über 0,34 mm. Erste Eigenfrequenz 54 bis 94 Hz mit größtem Ausschlag an der Ecke (280|260) (B18X_ecke.py). Nächste Löcher zu J24: H9 69 mm, H3 71 mm.",
+    "entschieden: Eine Isolierfolie allein hilft bei 3 und 5 mm Abstand nicht – Eigene Plattenrechnung (rechnungen/EF_P3_platte.txt), 30 N auf J24, Steifigkeit 14 / 7,7 N·m, kleinste Luft unter C313.1 (MOTION_BUS_P) und J14.1: 5 mm +0,9 / −0,4 und +0,2 / −2,0 mm; 8 mm 3,9 / 2,6 und 3,2 / 1,0; 10 mm 5,9 / 4,6 und 5,2 / 3,0; 12 mm 7,9 / 6,6 und 7,2 / 5,0; 15 mm 10,9 / 9,6 und 10,2 / 8,0 mm. Stifte mit 2,0 bis",
+    "entschieden: Bei leitendem Träger 10 mm und Lage, ohne Lage 12 mm – Rechnerisch richtig, aber überholt: 15 mm stehen schon in zwei Unterlagen und brauchen keine Lage (siehe [TH252]).",
+    "entschieden: Schäden an Lötstellen durch normales Stecken sind nicht gezeigt – Bei 10 N unter den Lötreihen von U10 180 bis 330 µm/m und neben H9 260 bis 480 µm/m, erst bei 30 N 540 bis 980 und 790 bis 1440 µm/m; JST nennt für GH eine kleine Steckkraft ohne Zahl.",
+    "entschieden: Durchsenkung und Wirkung der Stütze – 10 N am jeweiligen Punkt, 14 / 7,7 N·m: J24 1,15 / 2,09 mm, J14 0,83 / 1,51 mm, Ecke (280 | 260) 2,6 / 4,7 mm; an allen elf Punkten des Entwurfs auf 3 % dieselben Werte wie durchbiegung.json (rechnungen/EF_P3_platte.txt). Mit Stütze bei (268 | 252) J24 0,11 / 0,20 mm.",
+    "entschieden: Erste Eigenfrequenz (Angaben von 46 bis 95 Hz widersprechen sich) – Sie hängt von Steifigkeit sowie Bauteil- und Kabelmasse ab: 74 bis 100 Hz ohne Kabel (rechnungen/EF_P3_eigenfrequenz.txt), 54 bis 73 Hz mit Kabelmassen (B18X_ecke.txt). Richtig ist rund 50 bis 100 Hz, größter Ausschlag an der Ecke (280 | 260).",
+    "rechnungen/ZU8_platte.txt, eigenes Finite-Elemente-Modell (bikubische Plattenelemente, Punktauflager; trifft mechanik/durchbiegung.json auf 3 % genau). 30 N auf J24, Steifigkeit 14 / 7,7 N·m, kleinste Luft: bei 3 mm Abstand −1,1 / −2,4 mm an C313.1; bei 5 mm +0,9 / −0,4 mm an C313.1 und +0,6 / −2,1 mm an J14; bei 8 mm 3,9 / 2,6 und 3,6 / 0,9 mm; bei 10 mm 5,9 / 4,6 und 5,6 / 2,9 mm; bei 12 mm alle Stifte mindestens 4,9 mm, bei 15 mm mindestens 7,",
+    "entschieden: „Keine Unterlage nennt ein Maß“ stimmt nicht – CONNECTOR_ASSEMBLY.md Z. 59 und MECHANICAL_BUILD.md Z. 52 verlangen mindestens 15 mm unter der Platine, external-integration-gates.json (EXT_COVERS) ebenso. In die A3-Stückliste (EXT_ABSTANDSHALTER) ist nichts davon übernommen.",
+    "entschieden: Restluft je Höhe, geringfügig andere Werte als im Befund – Eigene Plattenrechnung (rechnungen/EF_P3_platte.txt), 30 N auf J24, Steifigkeit 14 / 7,7 N·m, kleinste Luft unter C313.1 (MOTION_BUS_P) und J14.1: 5 mm +0,9 / −0,4 und +0,2 / −2,0 mm; 8 mm 3,9 / 2,6 und 3,2 / 1,0; 10 mm 5,9 / 4,6 und 5,2 / 3,0; 12 mm 7,9 / 6,6 und 7,2 / 5,0; 15 mm 10,9 / 9,6 und 10,2 / 8,0 mm. Alle drei Verfahre"
+   ],
+   "quellen_roh": [
+    "Phoenix Contact, MSTB 2,5/2-GF-5,08 (1776508), Ausdruck 2026-12-21, S. 3: Stiftlänge 3,23 mm",
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1",
+    "Phoenix Contact, 1776508, Katalogblatt vom 21.12.2026, S. 3",
+    "Samtec, TSW/HTSW, F-226, S. 1",
+    "Vishay, MBR10100-M3, Dok. 89193, S. 3",
+    "Nippon Chemi-Con, KYC, CAT. E1001A, Maßbild"
+   ],
+   "dateien_roh": [
+    "rechnungen/B18_platte.py",
+    "rechnungen/B18X_platte.py",
+    "rechnungen/W12_unterseite.csv",
+    "rechnungen/ZU8_platte.txt"
+   ]
+  },
+  {
+   "thema": "TH253",
+   "mitglieder": [
+    "B18-01",
+    "B15-02",
+    "B13X-01"
+   ],
+   "schwere": "M",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B18.1",
+   "weitere_pruefpunkte": [
+    "B15.2",
+    "B13.1"
+   ],
+   "ort": {
+    "refdes": [
+     "H8",
+     "H9",
+     "H10",
+     "H3",
+     "H4"
+    ],
+    "netze": [
+     "BATT_N",
+     "CHOP_DRAIN",
+     "LOGIC_GND",
+     "PC_OVP"
+    ],
+    "lage": "F.Cu und B.Cu",
+    "koordinate_mm": [
+     217.8,
+     186.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "titel": "Kupferfreier Ring der Befestigungslöcher ist kleiner als eine M3-Scheibe: An H9 kann eine einzige Metallschraube CHOP_DRAIN mit der Logikmasse verbinden, an H8 liegt Akku-Minus darunter",
+   "beschreibung": "Der kupferfreie Ring der zehn Befestigungslöcher reicht bis 3,1 mm ab Lochmitte (E7: etwa 1,5 mm), die Änderungsliste (Abschnitt 4.7) rechnet aber selbst mit Scheiben oder Abstandshaltern von 7 mm, also 3,5 mm Radius. Durchmesser und Werkstoff der Befestigungsteile stehen in keiner Stückliste.",
+   "auswirkung": "Eine Metallscheibe von 7 mm liegt an H9 oben auf CHOP_DRAIN (bis 46 V) und unten auf LOGIC_GND, an H8 beidseitig auf BATT_N, an H3 und H4 unten auf LOGIC_GND, getrennt nur durch Lötstopplack. An H9 genügt eine einzige Metallschraube mit solchen Scheiben: Ist der Lack durchgedrückt, fließen bei freigegebenen Antrieben und 42 V 10,2 A (430 W) an Q40 vorbei durch Bremsbank und Logikmasse, bis der Fühler J14 nach 1,4 bis 12 Minuten die Freigabe löscht; die gesperrte Anforderung TOP-006 schließt das aus. An H8 entsteht zusammen mit H3, H4 oder H9 über einen leitenden Träger nur eine kleine zweite Masseverbindung (0,4 bis 2,2 A bei 50 A, 1,4 bis 7,2 mV am ESP32).",
+   "empfehlung": "in EXT_ABSTANDSHALTER runde Abstandshalter M3 × 15 mm aus Kunststoff, Schrauben ohne Metallscheibe mit höchstens 5,7 mm Kopf, an H8 und H9 auch die Schraube aus Kunststoff (ein Metallkopf ließe an H9 nur 0,25 bis 0,35 mm zu CHOP_DRAIN, die eigene Regel verlangt 0,4 mm). Vor der Bestromung Träger gegen LOGIC_GND, BATT_N und CHOP_DRAIN sowie LOGIC_GND gegen CHOP_DRAIN messen. Nächste Layoutänderung: Ring mindestens 2,2 mm, an 42-V-Netzen (CHOP_DRAIN an H9, PC_OVP an H10) 2,5 mm.",
+   "schluss": "Eintritt: Einbau mit üblichem Schraubmaterial (Fertigung). Schwere M, die Überdeckung ist sicher gemessen; Widerspruch zur Entscheidung E7.",
+   "einarbeiten": [],
+   "offen": "(1) Werkstoff und Form von Schrauben, Scheiben, Abstandshaltern und Träger hat der Projektinhaber noch nicht gewählt; ob sich der Lack durchdrückt, hängt davon und vom Anzugsmoment ab. (2) verlangt für D2 eine Layoutänderung vor der Bestellung ([TH217]). Wird das Layout dafür geöffnet, den größeren Ring gleich mit umsetzen und mit einem Kreis von 7,2 mm gegen Kupfer prüfen ([TH192]). (3) Messanweisung vervollständigen, abgeleitet aus der Netzliste und noch nachzurechnen: LOGIC_GND gegen CHOP_DRAIN mit Plus an CHOP_DRAIN messen, weil andersherum die Körperdiode von Q40 leitet; ohne Fehler sind rund 16 kΩ zu erwarten (über D63 oder die Bank und die Entladewiderstände), aber erst, wenn C312 und C313 geladen sind; ein Schluss zeigt wenige Ohm. Ist das Gestell mit Minus verbunden [TH194], zeigt „Träger gegen BATT_N“ auch ohne Fehler wenige Ohm; dann vor dem Verbinden von Träger und Gestell messen. (4) Zeit bis zur Abschaltung durch J14 siehe [TH130].",
+   "nachweis_roh": [
+    "Eigene Messung aus der Platinendatei (Bahnen, Vias, Pads, gefüllte Zonen; rechnungen/B18X_loecher.py): Lochmitte bis Kupfer H8 3,20 mm BATT_N auf F.Cu und B.Cu, H9 3,20 mm CHOP_DRAIN (F.Cu) und 3,10 mm LOGIC_GND (B.Cu), H3 und H4 3,10 mm LOGIC_GND (B.Cu), H10 3,50 mm PC_OVP (F.Cu), alle Innenlagen mindestens 3,10 mm. Scheibe ISO 7089 M3: Radius 3,5 mm; Abstandshalter SW 5,5: Eckenradius 3,18 mm. Bank an Q40 vorbei: 42 V / 4,1 Ω = 10,2 A, 430 W.",
+    "entschieden: Art: Widerspruch zu einer Entscheidung – E7 legt „etwa 1,5 mm“ fest, A3-41 setzt das um. Der Widerspruch steckt in der Änderungsliste selbst: Abschnitt 4.7 rechnet mit „Unterlegscheibe oder Abstandshalter Ø 7 mm“.",
+    "entschieden: Metallkopf 5,7 mm lässt an H9 nur 0,25 bis 0,35 mm zu CHOP_DRAIN – 3,20 − 2,85 = 0,35 mm, mit 0,1 mm Versatz 0,25 mm; eigene 42-V-Regel 0,4 mm (E8).",
+    "entschieden: H9 allein genügt für den Kurzschluss, H8 wird nicht gebraucht – Eigene Messung aus der Platinendatei (rechnungen/EF_P3_loecher.txt), Lochmitte bis Kupfer: H8 BATT_N 3,20 mm auf F.Cu und B.Cu, H9 CHOP_DRAIN 3,20 mm (F.Cu) und LOGIC_GND 3,10 mm (B.Cu), H3 und H4 LOGIC_GND 3,10 mm (B.Cu), H10 PC_OVP 3,50 mm (F.Cu). Oben und unten liegen an H9 zwei verschiedene Netze unter einer 7-mm-Scheibe.",
+    "entschieden: Der Übertemperaturfehler an J14 beendet den Fall – J14 löscht über CHOP_FAULT_N das Freigabe-Latch U27; nach eigener Rechnung dauert das bei 36 bis 42 V 1,4 bis 12 Minuten (rechnungen/EF_P3_bank.txt).",
+    "rechnungen/B15X_orte.txt, Abschnitt Befestigungslöcher (Abstand je Netz und Lage, Kupfer unter 5,7, 6,0, 6,35, 7,0 und 9,0 mm); rechnungen/B15X_messpunkte.txt: Sperrkreis des Loch-Footprints H9 6,9 mm; AENDERUNGSLISTE_A3.md, Abschnitt 4.7.",
+    "entschieden: Die Unterlagen nennen doch einen Durchmesser (7 mm) – AENDERUNGSLISTE_A3.md, Abschnitt 4.7, Annahmen der Analyse; der Ring reicht nur für 6,2 mm. Zur Lage (217,8 | 186) steht dort „ohne Leistungsfläche“, gebaut ist CHOP_DRAIN ab 1,60 mm neben der Lochwand.",
+    "entschieden: Überdeckung CHOP_DRAIN 0,57 mm² zentrisch, 0,89 mm² mit 0,1 mm Lochspiel – Eigene Messung aus der Platinendatei (rechnungen/EF_P3_loecher.txt), Lochmitte bis Kupfer: H8 BATT_N 3,20 mm auf F.Cu und B.Cu, H9 CHOP_DRAIN 3,20 mm (F.Cu) und LOGIC_GND 3,10 mm (B.Cu), H3 und H4 LOGIC_GND 3,10 mm (B.Cu), H10 PC_OVP 3,50 mm (F.Cu). Kreisabschnitt r = 3,5 mm, Abstand 3,20 mm: 0,58 mm².",
+    "Weg 1, Geometrie (rechnungen/W10_loecher.txt): Scheibe 7,0 mm mittig überdeckt H8 BATT_N auf F.Cu und B.Cu je 0,57 mm² (0,1 mm versetzt 0,88 mm²), H9 CHOP_DRAIN auf F.Cu 0,57 mm², LOGIC_GND auf B.Cu an H3, H4 und H9 je 8,25 mm². Köpfe bis 6,0 mm liegen überall frei. Weg 2, Strom (rechnungen/W10_masse_netz_05mm.txt): H8 liegt bei 50 A 8,3 bis 9,0 mV über NT9. Schleifenstrom 0,42 A mit 20 mΩ je Stelle, 2,18 A bei satter Auflage; bei 150 A 1,26 bis",
+    "entschieden: Über LOGIC_GND fließen bei 50 A 0,4 bis 2,2 A, nicht bis 5 A – rechnungen/W10_masse_netz_05mm.txt: 0,42 A mit 20 mΩ, 2,18 A bei satter Auflage; 5 A erst bei 150 A. Bei den wirklichen Dauerlasten bis 22 A ist es weniger als die Hälfte. Die Masse des ESP32 hebt sich um 1,4 bis 7,2 mV (50 A).",
+    "entschieden: Versatz am ESP32 im Fall H9 29 statt 34 mV – Masse von U10 40,2 mV, Sternpunkt NT9 10,8 mV über J2 (gleiche Datei, Fall H9)."
+   ],
+   "quellen_roh": [
+    "Maße ISO 7089 M3 (Scheibe 7,0 mm), ISO 4762 M3 (Kopf 5,5 mm), ISO 7380-1 M3 (Kopf 5,7 mm), aus Normkenntnis",
+    "AENDERUNGSLISTE_A3.md, Abschnitt 4.7 (Annahmen der Lochanalyse)",
+    "rev-a/manufacturing/MECHANICAL_BUILD.md: „Lötstopp allein ist keine zulässige Isolation“",
+    "A3_EXTERNE_STUECKLISTE.csv, Zeilen EXT_RBANK, EXT_RBANK_SICHERUNG, EXT_ABSTANDSHALTER",
+    "IPC-2221B, Abschnitt 6.3 (liegt nicht vor, aus Fachkenntnis)",
+    "AENDERUNGSLISTE_A3.md, Abschnitt 4.7",
+    "requirements.yaml, TOP-006",
+    "ENTSCHEIDUNGEN.md, E7 und E13 (F7)"
+   ],
+   "dateien_roh": [
+    "rechnungen/B18_loecher.py",
+    "rechnungen/B18X_loecher.py",
+    "rechnungen/B15_rand_loecher.txt",
+    "rechnungen/B15X_orte.txt",
+    "rechnungen/B15X_messpunkte.txt",
+    "rechnungen/B02X_loecher.txt",
+    "rechnungen/B02X_traeger.txt",
+    "rechnungen/W10_loecher.txt"
+   ]
+  },
+  {
+   "thema": "TH254",
+   "mitglieder": [
+    "W12-03",
+    "B14-07"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "bekannt_offen",
+   "pruefpunkt": "B18.4",
+   "weitere_pruefpunkte": [
+    "B14.4"
+   ],
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J4",
+     "J6",
+     "C312",
+     "C313",
+     "TP1",
+     "RSH1",
+     "J7",
+     "J18"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "koordinate_mm": [
+     29.0,
+     56.0
+    ],
+    "datei": "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A13; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   },
+   "titel": "Berührschutz an Klemmen und Platine: Für Isolierkappen und Abdeckung fehlen Maße und Temperatur, und die Klemmen J3 bis J6 sind nicht vorgesehen",
+   "beschreibung": "Die externe Stückliste nennt für Isolierkappen, Kabelschuhe, Schrumpfschlauch und Abdeckung weder Maße noch Temperatur, und Kappen sind nur für J1 und J2 vorgesehen, obwohl J3 und J5 bei freigegebenen Antrieben dieselbe Spannung führen. Wirkung: Beim vorgegebenen Dauerstrom von 50 A und 40 °C Luft wird J1 62 bis 96 °C warm, bei 60 °C Luft bis 120 °C, das 6-mm²-Kabel selbst 74 bis 106 °C; einfache Weich-PVC-Kappen (60 bis 80 °C) können weich werden und abrutschen. Mit den berechneten Lasten der Antriebe (höchstens 22 A dauernd) bleibt J1 bei höchstens 70 °C. Eine Kappe nur über dem Kabelschuh lässt den blanken, 14 mm hohen Klemmenkörper offen. Die 42 mm Innenhöhe aus Annahme A13 reichen nur, wenn die Armkabel flach abgehen [TH251]; mit schräg geführten geraden Schuhen sind 60 mm nötig. Abhilfe in der externen Stückliste: Kappen für J1 bis J6 über die ganze Klemme samt Schraubenkopf, an J1 Außenkante höchstens x = 27,0 mm, damit TP1 zugänglich bleibt; Kappen, Schrumpfschlauch und Aderisolierung an J1 und J2 für 125 °C Dauertemperatur, kein Weich-PVC; isolierende Abdeckung (Höhe siehe offen), kein Kabel über den Ventilen von C312 und C313; seitlich frei links 50 mm, oben und rechts 45 mm, unten 35 mm, Seitenwände für die Flanschschrauben der Phoenix-Stecker abnehmbar; Leitungen von J7 bis J18 innerhalb von 50 mm am Träger abfangen und nicht nach oben ziehen. Eintritt: Zusammenbau, Erwärmung im Normalbetrieb. Schwere N; Temperatur wahrscheinlich und neu, die übrigen Punkte sicher und bekannt offen. Mitzunehmen: aus [TH210] und [TH249] die Kappen für J3 bis J6.",
+   "auswirkung": "",
+   "empfehlung": "",
+   "schluss": "",
+   "einarbeiten": [],
+   "offen": "(1) Innenhöhe der Abdeckung: 42 mm folgen aus 36,5 mm Elkohöhe plus 5 mm Ventilfreiraum (CONNECTOR_ASSEMBLY.md Z. 59). verlangt unter C312 und C313 eine isolierende Scheibe von 0,5 bis 1 mm ([TH207]); dann sind es 42,0 bis 42,5 mm, die Vorgabe muss also mindestens 43 mm lauten. (2) Abdeckung gegen Wärmeabfuhr: verlangt, die Platine nicht auf beiden Seiten eng einzubauen, sondern eine Seite frei zu lassen oder mindestens 25 mm Spalt ab den höchsten Bauteilen, also 61,5 mm ([TH200]). Eine geschlossene Abdeckung mit 42 bis 43 mm Innenhöhe und ein Träger 15 mm unter der Platine erfüllen das nicht. Zu klären: durchbrochene Abdeckung, Abdeckung nur über den spannungsführenden Teilen oder rund 62 mm Innenhöhe. (3) J1 bei 50 A und 40 °C Luft: 62 bis 96 °C (rechnungen/EF_P3_j1_temperatur.txt, 4 bis 12 W/(m²·K), 0,1 bis 0,2 mΩ) gegen 78 bis 98 °C (berichtigter Prüfpunkt B14.4, 4 bis 7 W/(m²·K), 0,1 mΩ); bei 60 °C Luft bis 120 gegen bis 118 °C. Der Unterschied kommt aus dem Bereich des Wärmeübergangs, die Forderung nach 125 °C bleibt. Im wirklichen Einbau mit Kabelschuh und Kappe bei 45 bis 50 A messen. (4) Der Werkzeugweg der Flanschschrauben ist nur überschlagen; Gehäuse und Träger sind nicht gezeichnet.",
+   "nachweis_roh": [
+    "Eigenes Körpermodell (rechnungen/ZU8_wege.txt): Weg 1 mit ±10 Grad 39 bis 50 mm hoch, abgewinkelte Kabelschuhe 14 mm. REV_A_ASSUMPTIONS.md A13 und CONNECTOR_ASSEMBLY.md Z. 59 (36,5 mm Elko plus 5 mm) gelesen. Platinendatei: Klemmenkörper J1 bis x = 24,5 mm, Scheibe bis 25,0 mm (10 mm) oder 25,5 mm (11 mm Spannscheibe), Messfläche TP1 x = 28,0 bis 30,0 und y = 55,0 bis 57,0 mm. Zug nach oben am Stecker J7: Stecker bis x = 288,9 mm, Drehkante 266,95 mm, Stifte 269,0 mm, also Faktor 4,4 bis 5,4 je Stift (Finder 5,5). Schraubenlänge mit Spannscheibe: 1 mm Lasche 7,4 bis 7,8 mm, 2 mm Lasche 8,4 bis 8,8 mm zuzüglich rund 1 mm unvollständiger Gewindespitze; M5 × 10 und M5 × 12 passen. Den Werkzeugweg der Flanschschrauben (170 bis 210 mm) habe ich nicht nachgerechnet, er ist plausibel.",
+    "entschieden: Die 42 mm aus A13 sind nur bei schräg nach oben geführten Armkabeln zu klein – Mit 90°-Kabelschuhen 14 mm hoch (rechnungen/EF_P3_klemmen.txt); dann bestimmen C312/C313 die Höhe: 36,5 mm plus 5 mm Ventilfreiraum (CONNECTOR_ASSEMBLY.md Z. 59) = 41,5 mm. Mit geraden Schuhen 45° schräg 39 bis 50 mm, dann 60 mm Innenhöhe.",
+    "entschieden: Eine passende Kappe verdeckt TP1 nicht – TP1-Fläche ab x = 28,0 mm, Klemmenkörper bis 24,5 mm, Spannscheibe bis 25,5 mm (rechnungen/EF_P3_geometrie.txt). Mit der Außenkante der Kappe bei höchstens x = 27,0 mm bleibt 1,0 mm.",
+    "entschieden: Zug nach oben wirkt 4,4- bis 5,4-fach statt 5,5-fach auf jeden Lötstift – Stecker bis x = 288,9 mm, Drehkante 266,95 mm, Stifte 269,0 mm: rund das Fünffache.",
+    "entschieden: Kappen für J1 und J2 mindestens 105 °C – J1 erreicht bei 50 A und 40 °C Luft bis 96 °C, bei 60 °C Luft bis 120 °C ([TH254]); besser 125 °C.",
+    "Eigenes Modell ohne Klemmenwiderstand und Kabelwärme: J1 82 °C, J2 60 °C bei 50 A und 40 °C; mit 55 °C Luft J1 99 °C. Akkukabel 6 mm² (3,30 mOhm/m): rund 9,9 W je Meter, Leiter 74 °C frei bis 106 °C eng verlegt (B14X_leitung.py). Stiftströme J1: Stift 8 15,6 A, Stifte 5–7 8,8–10,8 A, Stifte 1–4 zusammen 5,6 A (B14X_strom.py). Würth 7461103, Rev. 001.005, Seite 1: 160 A bei 20 °C, −55…+150 °C.",
+    "entschieden: J1 82 °C statt 86 °C bei 50 A und 40 °C Luft (ohne Klemme und Kabel) – Beide Zahlen gelten für 5 W/(m²·K). Mit den verbindlichen 4 / 7 / 12 W/(m²·K) sind es bei 40 °C Luft 86 / 67 / 57 °C, mit 0,1 bis 0,2 mΩ Übergang und Kabelwärme 93 bis 96 / 73 bis 76 / 62 bis 64 °C, bei 60 °C Luft bis 120 °C (rechnungen/EF_P3_j1_temperatur.txt).",
+    "entschieden: Über 70 °C kommt J1 nicht bei 12 W/(m²·K) und 40 °C Luft – Eigene Rechnung 62 bis 64 °C; in allen übrigen Fällen mit 50 A und mindestens 40 °C Luft liegt J1 über 70 °C."
+   ],
+   "quellen_roh": [
+    "Nippon Chemi-Con, KYC, CAT. E1001A (L + 1,5 mm, D + 0,5 mm)",
+    "Panasonic, FR, Montagehinweise (2 mm Freiraum über dem Ventil bei 6,3 bis 16 mm Durchmesser)",
+    "Phoenix Contact, 1777989 und 1777992, Maßbilder",
+    "Lapp, ÖLFLEX HEAT 180 SiF, Artikelseite 0047000",
+    "Würth Elektronik 7461103, Rev. 001.005 vom 2025-09-11, Seite 1 (160 A bei 20 °C, −55…+150 °C, Betriebsstrom hängt von Platine, Kabelschuh und Kabelquerschnitt ab)"
+   ],
+   "dateien_roh": [
+    "rechnungen/W12_abhilfe.txt",
+    "rechnungen/W12_vorgaben.csv",
+    "rechnungen/W12_vorgaben.csv",
+    "rechnungen/ZU8_wege.txt"
+   ]
+  },
+  {
+   "thema": "TH255",
+   "mitglieder": [
+    "W10-03"
+   ],
+   "schwere": "N",
+   "eintritt": "fertigung",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B18.1",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "H5",
+     "H6",
+     "H7",
+     "H8",
+     "H9",
+     "H10"
+    ],
+    "lage": "durchgehend",
+    "koordinate_mm": [
+     140.0,
+     130.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.csv; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeile EXT_ABSTANDSHALTER"
+   },
+   "titel": "Die zehn Befestigungslöcher lassen M3-Schrauben nur rund 0,1 mm Spiel: Mit festen Gewinden im Träger passen sie selten alle",
+   "beschreibung": "Die Befestigungslöcher haben 3,2 mm und lassen M3-Schrauben nur 0,085 bis 0,188 mm Spiel je Seite, bei bis zu 318,5 mm Abstand (H2 zu H4). Die Unterlagen nennen weder die nötige Genauigkeit der Gegenlöcher noch, welche Seite zuerst verschraubt wird.",
+   "auswirkung": "Mit festen Gewinden im Träger und ±0,10 mm Lagegenauigkeit passen alle zehn Schrauben nur in rund 60 % der Fälle, bei ±0,20 mm in höchstens 2 %. Im Betrieb folgt daraus keine Gefahr.",
+   "empfehlung": "Abstandshalter zuerst an der Platine festschrauben, im Träger Durchgangslöcher von 3,4 mm (bis ±0,2 mm Lagefehler) oder 3,6 mm (bis ±0,3 mm), keine festen Gewinde oder eingepressten Bolzen. Nach mechanik/lochbild.csv bohren, nie durch die bestückte Platine (Späne an Anschlüssen, die dauernd am Akku liegen). Die Löcher der Platine nicht vergrößern, der kupferfreie Ring ist schon knapp [TH253].",
+   "schluss": "Eintritt: Zusammenbau (Fertigung). Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "Lochtoleranzen des Fertigers sind angenommen (Lage ±0,075 mm, Durchmesser ±0,05 mm).",
+   "nachweis_roh": [
+    "rechnungen/ZU8_lochspiel.txt, eigene Zufallsrechnung mit linearer Optimierung über freie Verschiebung und Drehung: Alle zehn Schrauben passen bei ±0,05 mm Lage der Gewinde in 99 %, bei ±0,10 mm in 57 %, bei ±0,15 mm in 10 % und bei ±0,20 mm in 0 % der Fälle (Finder 96, 60 und 2 %). Größter Abstand H2–H4 318,5 mm; lochbild.csv stimmt an allen zehn Löchern mit der Platinendatei überein. Wärmedehnung 0,052 mm bestätigt; sie senkt die Quote bei ±0,10 mm auf 38 %.",
+    "entschieden: Die Normwerte sind belegt, „aus Normkenntnis“ entfällt – DIN EN 20273 (M3: 3,2 / 3,4 / 3,6 mm) und ISO 965-2 (M3 6g: 2,874 bis 2,980 mm) an mehreren frei lesbaren Stellen (datenblaetter/nachgeladen/W06/normen2). Die Zahlen des Befunds ändern sich nicht.",
+    "entschieden: Spiel je Seite 0,085 bis 0,188 mm statt „nur 0,1 mm“ – (3,15 − 2,98)/2 bis (3,25 − 2,874)/2; 0,1 mm ist das Nennmaß je Seite.",
+    "entschieden: Trefferquoten 99 / 57 / 10 / 0 % statt 96 / 60 / 2 % – Zwei getrennte Zufallsrechnungen mit angenommenen Lochtoleranzen; beide sagen dasselbe: bei ±0,05 mm fast immer, bei ±0,10 mm in rund 60 %, bei ±0,20 mm in höchstens 2 % der Fälle.",
+    "entschieden: Folge für Keramikkondensatoren überzeichnet – Näher als 11 mm sitzen nur C28 an H8 (5,2 mm) und C311 an H9 (8,4 mm); seitlicher Zug um 0,1 bis 0,2 mm biegt die Platine kaum.",
+    "entschieden: Platine nicht als Bohrschablone benutzen; 3,4 mm genügen – Aluminiumspäne an Anschlüssen, die dauernd am Akku liegen; 3,4 mm reichen bei ±0,2 mm, 3,6 mm bei ±0,3 mm."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.csv",
+    "DIN EN 20273 (3,2 mm fein, 3,4 mm mittel, 3,6 mm grob) und ISO 965 (M3 6g), aus Normkenntnis",
+    "Bemerkung in gegenpruefung/B18.json"
+   ],
+   "dateien_roh": [
+    "rechnungen/W10_lochspiel.txt",
+    "rechnungen/ZU8_lochspiel.txt"
+   ]
+  },
+  {
+   "thema": "TH256",
+   "mitglieder": [
+    "B18-07"
+   ],
+   "schwere": "N",
+   "eintritt": "einzelfehler",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B18.3",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "C3"
+    ],
+    "netze": [
+     "MAIN_TMR"
+    ],
+    "koordinate_mm": [
+     48.0,
+     151.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E7; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv (EXT_KLEBER)"
+   },
+   "titel": "C3 am Überstrom-Zeitglied des Hauptschalters hält nur an seinen zwei Drähten; Kleber oder Halter sind nur für C312, C313 und D63 vorgesehen",
+   "beschreibung": "TDK legt Folienkondensatoren ab 22,5 mm Rastermaß bei der Schwingprüfung auch am Gehäuse fest. C3 (33 µF, 27,5 mm) fällt darunter, Entscheidung E7 und die Position EXT_KLEBER nennen es aber nicht.",
+   "auswirkung": "Bricht ein Draht, schaltet U1 beim Erreichen der Überstromschwelle sofort statt nach 0,35 bis 0,91 s ab; eine kurze Stromspitze kann dann den ganzen Roboter abschalten. Der Schutz bleibt wirksam, es leidet nur die Verfügbarkeit.",
+   "empfehlung": "C3 in EXT_KLEBER und in die Montageanleitung aufnehmen, Kleberaupe an beiden Längsseiten, im selben Arbeitsgang wie C312, C313 und D63 [TH249].",
+   "schluss": "Eintritt: Einzelfehler durch Schwingungen. Schwere N, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "C10 hat mit 15 mm Rastermaß diese Pflicht nicht. Wird für C10 der als Ersatz genannte Typ mit 27,5 mm Rastermaß bestückt (B32524Q1106K000, [TH020] in, gilt sie auch dort.",
+   "nachweis_roh": [
+    "TDK Film Capacitors, General technical information, 10/2025, S. 37: ab 22,5 mm Rastermaß Befestigung an den Drähten und Gehäuse festgeklemmt; Prüfung 10 bis 500 Hz, 98 m/s². C3 = B32524R0336K000: 27,5 mm, 12,5 × 21,5 × 31,5 mm; C10 = B32522C0106J000 mit 15 mm ist nicht betroffen. LM74930-Q1 S. 7: 65 bis 97 µA an R24 = 100 kΩ ergäben 6,5 bis 9,7 V, die Schwelle liegt bei 1,1 bis 1,4 V; ohne C3 folgt die Abschaltung unmittelbar auf die Überstromschwelle.",
+    "entschieden: Schwere N statt M – TDK, General technical information 10/2025, S. 37: Die Festlegung ab 22,5 mm Rastermaß ist Bedingung der Schwingprüfung (10 bis 500 Hz, 98 m/s²); eine solche Belastung ist für den Roboter nicht angegeben. Der Fehler wirkt zur sicheren Seite.",
+    "entschieden: Verzögerung mit C3 – U07_schwellen.csv A15: 0,35 / 0,50 / 0,91 s bis zum Abschalten durch U1. Ohne C3 erzeugt der Timerstrom von 65 bis 97 µA an R24 (100 kΩ) rechnerisch 6,5 bis 9,7 V, die Schwelle liegt bei 1,1 bis 1,4 V."
+   ],
+   "quellen_roh": [
+    "TDK Electronics, Film Capacitors, General technical information, 10/2025, S. 37 (5.2 Resistance to vibration)",
+    "TDK Electronics, B32520…B32529, 09/2019, S. 2 und 15 (Rastermaß, Maße)",
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 7 (Timerstrom, Schwelle)"
+   ],
+   "dateien_roh": []
+  },
+  {
+   "thema": "TH259",
+   "mitglieder": [
+    "N48-01"
+   ],
+   "schwere": "I",
+   "eintritt": "dokument",
+   "sicherheit": "sicher",
+   "art": "neu",
+   "pruefpunkt": "B18.1",
+   "weitere_pruefpunkte": [],
+   "ort": {
+    "refdes": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "H5",
+     "H6",
+     "H7",
+     "H8",
+     "H9",
+     "H10"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.svg, erste Zeile; hardware/power-management-unit/rev-a3-layout-280x260/werkzeuge/a3_lochbild.py, Z. 37 und 39"
+   },
+   "titel": "Lochzeichnung für den Träger (lochbild.svg) hat keine Längeneinheit und wird je nach Programm mit 79 oder 106 % ausgegeben",
+   "beschreibung": "Die Datei gibt Breite und Höhe ohne Einheit an (990 × 930 bei einem Zeichenbereich von 330 × 310 mm).",
+   "auswirkung": "Browser drucken die Zeichnung mit 79 %, manche Grafik- und Laserprogramme mit 106 %; im zweiten Fall liegen H2 und H4 337 statt 318,5 mm auseinander, und ein danach gebohrter Träger passt nicht. Eine Gefahr entsteht nicht; die eingetragenen Maße und lochbild.csv stimmen mit der Platine überein.",
+   "empfehlung": "in a3_lochbild.py Breite und Höhe in mm ausgeben, den Rand oben und unten auf höchstens 13 mm kürzen (1:1 auf A3), eine Kontrollstrecke von 100 mm einzeichnen. Gebohrt wird nach lochbild.csv [TH255], der Ausdruck dient nur der Kontrolle.",
+   "schluss": "Eintritt: Fehler in einem Dokument. Schwere I, sicher, neu.",
+   "einarbeiten": [],
+   "offen": "",
+   "nachweis_roh": [
+    "rechnungen/ZV6_lochbild.txt: width 990, height 930, viewBox 330 × 310 mm. Mit 96, 90 und 72 Punkten je Zoll 79,4 %, 84,7 % und 105,8 %; H2 bis H4 dann 252,8, 269,6 und 337,0 mm statt 318,5 mm. Alle zehn Lagen in lochbild.csv gegen die Platinendatei: Abweichung 0,000 mm. Mit Breite und Höhe in mm druckt Chrome 279,5 × 260,0 mm (Auflösung der Messung 0,5 mm). a3_lochbild.py Z. 37 bis 46 gelesen. Verweise im Paket: A3-41 nennt die Zeichnung; EXT_ABSTANDSHALTER, manufacturing/README.md Z. 38 und das Prüfkonzept nennen nur die CSV-Datei.",
+    "entschieden: Zwei Milderungen fehlen – Der gezeichnete Umriss ist mit „Platine 280 × 260 mm“ beschriftet und taugt als Kontrollmaß; die Zeichnung verweist selbst auf lochbild.csv. Ohne Einheit ist nur die Blattgröße.",
+    "entschieden: 330 × 310 mm passen nicht auf A3, Rand kürzen – A3 ist 420 × 297 mm; „an Seite anpassen“ würde wieder verkleinern (93 bis 96 %). a3_lochbild.py Z. 37 bis 40: Rand 25 mm, Faktor 3.",
+    "entschieden: Auch 1:1 taugt der Ausdruck nur zur Kontrolle – 0,1 % Maßstabsfehler sind zwischen H2 und H4 0,32 mm, mehr als das Spiel einer M3-Schraube im 3,2-mm-Loch."
+   ],
+   "quellen_roh": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.svg und lochbild.csv",
+    "hardware/power-management-unit/rev-a/manufacturing/MECHANICAL_BUILD.md, Z. 12",
+    "Bildpunkt gleich 1/96 Zoll in Browsern und 1/72 Zoll in manchen Grafikprogrammen: aus Fachkenntnis"
+   ],
+   "dateien_roh": [
+    "rechnungen/ZV6_lochbild.txt"
+   ]
+  }
+ ]
+}

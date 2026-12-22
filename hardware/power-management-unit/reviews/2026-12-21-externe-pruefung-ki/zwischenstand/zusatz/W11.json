@@ -1,9 +1,9 @@
 {
  "art_der_datei": "zusatz",
  "kennung": "W11",
- "umfang": "Auswertung des Kontrollversuchs (20 eingebaute Fehler, vier Finder, zwei Gegenprüfer mit 24 gemischten Befunden), Fang-Wiederfang-Schätzung für Themen ab M und vollständige Nachprüfung der echten Platine mit drei Verfahren: Pinvergleich aus dem Text der Datenblätter (586 Pins), Kupferweg der Schutz- und Leistungsanschlüsse (191 Anschlüsse, dazu Inselsuche in 23 Netzen) und Ende-zu-Ende-Probe der Messwege, Schwellen und Pegel mit dem unveränderten Firmware-Kern und board.c.",
- "vorgehen": "Alle 127 Meldungen und 48 Urteile vollständig gelesen und einzeln zugeordnet; ein Treffer zählt nur bei richtigem Ort und richtiger Art, Bereiche nach Clopper-Pearson. Meldungen ohne eingebauten Fehler gegen alle 511 Einträge abgeglichen und, wo nötig, an der echten Platine geprüft. Für die Schätzung 138 Themen ab M von Hand gebildet und nur 57 Durchgänge gezählt, die erst selbst suchen mussten; dazu eine Rückprobe je Runde. Jedes der drei Verfahren wurde zuerst an der Versuchskopie geeicht und fand dort alle Fehler seiner Art.",
- "bemerkung": "Die bekannten Einträge waren vor den eigenen Verfahren gelesen. „bekannte_bestaetigt“ heißt hier: durch ein eigenes Skript an P nachgestellt, nicht blind gefunden. Alle vier Finder haben durch eine automatisch eingeblendete Aufgabenliste die Zahl 20 der eingebauten Fehler gesehen und das offengelegt; die Trefferquoten sind deshalb obere Grenzen. Übersicht für den Projektinhaber: stand/W11_wirksamkeit.md.",
+ "umfang": "Auswertung des Kontrollversuchs (20 eingebaute Fehler, vier Finder, zwei Gegenprüfer mit 24 gemischten Befunden), Fang-Wiederfang-Schätzung für Themen ab M und vollständige Nachprüfung der echten Platine mit vier Verfahren: Pinvergleich aus dem Text der Datenblätter (586 Pins), Kupferweg der Schutz- und Leistungsanschlüsse (191 Anschlüsse, dazu Inselsuche in 23 Netzen), Ende-zu-Ende-Probe der Messwege, Schwellen und Pegel mit dem unveränderten Firmware-Kern und board.c sowie Vergleich der Schaltbilder der Hersteller mit der Netzliste, Teil für Teil für alle 49 Bausteine.",
+ "vorgehen": "Alle 127 Meldungen und 48 Urteile vollständig gelesen und einzeln zugeordnet; ein Treffer zählt nur bei richtigem Ort und richtiger Art, Bereiche nach Clopper-Pearson. Meldungen ohne eingebauten Fehler gegen alle 511 Einträge abgeglichen und, wo nötig, an der echten Platine geprüft. Für die Schätzung 140 Themen ab M von Hand gebildet (Datenbank mit 518 Einträgen, 19:50 UTC) und nur 57 Durchgänge gezählt, die erst selbst suchen mussten; dazu eine Rückprobe je Runde. Die ersten drei Verfahren wurden zuerst an der Versuchskopie geeicht und fanden dort alle Fehler ihrer Art. Den Schaltbildvergleich habe ich ergänzt, weil N51-01 zeigt, dass die Klasse „fehlende Pflichtbeschaltung“ trotz 8 von 8 Treffern im Versuch an der echten Platine nicht sicher erfasst war.",
+ "bemerkung": "Die bekannten Einträge waren vor den eigenen Verfahren gelesen. „bekannte_bestaetigt“ heißt hier: durch eigene Prüfung an P nachgestellt, nicht blind gefunden; bitte nicht in weitere Fang-Wiederfang-Rechnungen aufnehmen. Bei N51-01, S04-01 und B12-05 ist nur bestätigt, dass das vom Hersteller gezeichnete Teil fehlt, nicht die dort gerechnete Folge. Alle vier Finder haben durch eine automatisch eingeblendete Aufgabenliste die Zahl 20 der eingebauten Fehler gesehen und das offengelegt; die Trefferquoten sind deshalb obere Grenzen. Übersicht für den Projektinhaber: stand/W11_wirksamkeit.md.",
  "befunde": [
   {
    "id": "W11-01",
@@ -29,10 +29,48 @@
     "rechnungen/W11_ereigniswerte.csv",
     "rechnungen/W11_e2e.txt"
    ]
+  },
+  {
+   "id": "W11-02",
+   "bereich": "B10",
+   "pruefpunkt": "B10.2",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "U36: Der von TI gezeichnete Kondensator (1 nF) am Überwachungseingang SENSE fehlt; nach Rechnung ohne Folge",
+   "ort": {
+    "refdes": [
+     "U36.5",
+     "R325",
+     "R326"
+    ],
+    "netze": [
+     "CHOP_REF_SENSE",
+     "CHOP_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     209.64,
+     195.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/04_brake_chopper_p1.kicad_sch"
+   },
+   "beschreibung": "U36 (TPS3808G01) überwacht die 2,5-V-Referenz des Bremschoppers über den Teiler R325/R326. TI zeichnet am Eingang SENSE 1 nF nach Masse und nennt 1 bis 10 nF gute Praxis gegen Störspitzen. Auf der Platine hängt an diesem Netz nur der Teiler mit 20,5 kΩ Quellwiderstand, und der Abstand zur Schwelle beträgt nur 34 mV, ungünstig 26 mV. Löst U36 fälschlich aus, sperrt er für 12 bis 28 ms den Chopper und nimmt zugleich der 46-V-Meldung und der Bereitmeldung die Versorgung.",
+   "nachweis": "Netzliste CHOP_REF_SENSE: nur U36.5, R325.2 und R326.1. C303 und C311 stützen die Referenz, nicht den Abgriff. Rechnung (rechnungen/W11_u36_sense.txt): Betriebswert 438,7 mV gegen 405 mV ±2 %. Eine Schaltflanke der nächsten geschalteten Fläche CHOP_DRAIN (6,5 mm entfernt, Bahn 12,3 mm lang und ganz über CHOP_GND) verschiebt das Netz um höchstens 20 bis 66 mV für 0,03 bis 0,09 µs. Zum Auslösen verlangt das Datenblatt (Bild 8-2) rund 1,6 µs bei 50 % und 10 µs bei 5 % Unterschreitung. Eine einzelne Flanke reicht also nicht. Folgekette aus der Netzliste: U36.1, Q44, Q41 mit U33.5 sowie Q43 mit U34 und U400. In S04 (rechnungen/S04_vorgaben.csv, Zeile U36) sind nur Pull-up und CT geprüft.",
+   "empfehlung": "Bei der nächsten Änderung des Layouts 1 nF (C0G) nahe an U36 zwischen Pin 5 und Pin 2 setzen; die Meldung verzögert sich dadurch nur um rund 20 µs. Für schon gefertigte Platinen ist nichts nötig.",
+   "auswirkung": "Im normalen Betrieb keine. Es fehlt nur Reserve gegen eingestrahlte Störungen; diese sind hier nicht gerechnet.",
+   "quellen": [
+    "TI TPS3808, SBVS050N (August 2026), S. 6, 10, 11 (Bild 7-1) und 15 (Bild 8-2)",
+    "rechnungen/W11_u36_sense.txt",
+    "rechnungen/W11_schaltbilder.csv"
+   ]
   }
  ],
  "bekannte_bestaetigt": [
   "L01-01",
+  "N51-01",
+  "S04-01",
+  "B12-05",
   "T01-02",
   "B09-08",
   "B03A-03",
@@ -58,14 +96,17 @@
   "Schwellen in physikalischen Einheiten: Überspannung 43,5 und 45,0 V, Unterspannung 33,5, 33,0 und 31,5 V, Einbruch 31,0 V, Akkustrom 45 und 50 A, Platine 60, 70 und 80 °C, Ruhestrom 12,0 A, Laden 0,30 A; alle wie gefordert (Raster der Probe 0,02 V, 0,05 V, 0,25 A und 0,25 °C). Warnung am Bremswiderstand bei wirklich 86,5 statt 100 °C (bekannt).",
   "Pegel und Verriegelungen: CAN_STB low, Watchdog nur mit gültigem Lebenszeichen bedient, Not-Halt, FLT_I, FLT_T, CHOP_FAULT und Hauptschalterfehler nehmen die Anforderung innerhalb von 0,1 s zurück; die PC-eFuse warnt nur, fehlende Bereitschaft des Choppers führt wie gefordert zum geplanten Stopp. Eichung an der Versuchskopie: alle fünf Fehler in diesem Weg sofort sichtbar (Teiler, INA228-Schritt, CAN_STB, Watchdog, R60).",
   "Zusatzmeldungen der vier Kontrollprüfer: 34 verschiedene echte Einzelpunkte, davon 33 schon bekannt, einer neu (W11-01). Eine Teilaussage war falsch (2,8 A Rippelstrom bei 46 V) und wiederholt einen Fehler, den die Gegenprüfung schon zu B01-07 berichtigt hat.",
+  "Schaltbilder der Hersteller gegen die Netzliste (rechnungen/W11_schaltbilder.csv): 40 von 49 Bausteinen vollständig beschaltet. Die Abweichungen an U1, U2, U3, U4, U10, U13, U15 und U30 sind bekannt, neu ist nur U36 (W11-02). Alle 51 Versorgungspins haben einen Stützkondensator, bei den Logikbausteinen in höchstens 2,0 mm Abstand (rechnungen/W11_stuetz.txt).",
   "Schutzdioden an den Kleinsignalsteckern: Masse-Pad bis zum ersten Via 0,9 bis 1,7 mm; Weg vom Stecker 2,8 bis 11,8 mm, bei D40 17 bis 42 mm und bei D407 21 mm (bekannt, B12-07 und B16-07)."
  ],
  "nicht_geprueft": [
+  "560 der 629 Aussagen in unauffaellig aus den Durchgängen F bis W (ohne diesen) hat niemand nachgeprüft (rechnungen/W11_entwarnungen.txt). Von den 69 aus F01 bis F07 hielten nach W21 fünf nicht, von 111 Stichproben an Runde 1 fünfzehn nicht.",
+  "Eingestrahlte Hochfrequenz an U36 (W11-02).",
   "Bauteiltoleranzen und ADC-Fehler in der Ende-zu-Ende-Probe; sie sind in B11-03, B11-04 und B20-03 behandelt. Die Probe rechnet mit einem idealen ADC und mit Nennwerten.",
   "Zeitverhalten des echten ESP32 (Abfragezeit, Aufgabenplanung); die Probe läuft auf dem PC im 10-ms-Raster.",
   "Gesprächsverläufe der Kontrollprüfer: gesperrt. Ob sie die Sperren eingehalten haben, ist nur an ihren Skripten, Notizen und Ergebnissen geprüft, dort ohne Hinweis auf einen Verstoß.",
   "Ob einzelne Bestätigungen in bekannte_bestaetigt der anderen Durchgänge wirklich vor dem Lesen der bekannten Befunde entstanden sind. Davon hängt die Fang-Wiederfang-Schätzung ab; sie schätzt sonst zu niedrig.",
-  "Einträge, die nach der Datenbank von 18:48 UTC (511 Einträge) dazugekommen sind."
+  "Einträge, die nach der Datenbank von 19:50 UTC (518 Einträge) dazugekommen sind."
  ],
  "fragen": [],
  "annahmen": [
@@ -105,6 +146,14 @@
   "rechnungen/W11_e2e_versuchskopie.txt",
   "rechnungen/W11_ereigniswerte.py",
   "rechnungen/W11_ereigniswerte.csv",
+  "rechnungen/W11_schaltbilder.py",
+  "rechnungen/W11_schaltbilder.csv",
+  "rechnungen/W11_stuetz.py",
+  "rechnungen/W11_stuetz.txt",
+  "rechnungen/W11_u36_sense.py",
+  "rechnungen/W11_u36_sense.txt",
+  "rechnungen/W11_entwarnungen.py",
+  "rechnungen/W11_entwarnungen.txt",
   "stand/W11_wirksamkeit.md",
   "notizen/W11.md"
  ]

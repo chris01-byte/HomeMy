@@ -1,0 +1,541 @@
+{
+ "paket": "E08",
+ "themen": [
+  {
+   "thema": "TH016",
+   "nachweis": "Die Platinendatei zeigt fünf Bahnstücke auf In1, alle 4 mm breit, zusammen 238,2 mm lang und 2,00 mm vom Rand entfernt; auf 475 von 486 mm Kantenlänge liegt LOGIC_GND im Abstand von 0,300 mm daneben. Für 4 mm × 35 µm Kupfer ergibt die Schmelzformel nach Onderdonk 1,63 kA²s ab 25 °C und 1,42 kA²s ab 85 °C. Die Datenblätter der 60-A-Sicherungen nennen typisch 6,8 kA²s (MIDI 70 V) und 16,2 kA²s (BF1 58 V). Bei 135 % des Nennstroms (81 A) braucht die MIDI-Sicherung 300 bis 3600 s. Mit R200 am Anfang der Leitung fließen höchstens 42 V / 4,99 kΩ = 8,4 mA.",
+   "massnahme_kurz": "R200 (4,99 kΩ) an den Anfang der Leitung BATT_SENSED_P bei RSH1 setzen; bis dahin den linken Platinenrand frei halten",
+   "wege": [
+    "layout",
+    "montage"
+   ],
+   "quellen": [
+    "Littelfuse, MIDI 70 V 4998, 11/2024, S. 2 und 3",
+    "Littelfuse, BF1 Series 58 V, 05/2026, S. 2 und 3",
+    "HomeMy_PMU_RevA.kicad_pcb, Bahnen BATT_SENSED_P auf In1.Cu"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B02X_ruhestrom_freigabe.txt",
+    "rechnungen/B15X_orte.txt"
+   ]
+  },
+  {
+   "thema": "TH026",
+   "nachweis": "In der Platinendatei hat U3 ein Via 0,8/0,4 mm bei (40,0 | 176,0) und U4 eines mit 0,6/0,3 mm bei (90,0 | 176,0); auf F.Cu liegt an beiden Pads kein weiteres Kupfer. Zwei unabhängige Wärmerechnungen ergeben 59 bis 66 K/W und 60 bis 63 K/W, das Datenblatt nennt 31,4 K/W. Der ungünstigste Dauerfall an U3 ist mit 3,19 A, 53 mΩ und 52 °C örtlicher Temperatur gerechnet. Entfernt man das Via unter U4 im Kupfermodell, verlieren Pin 8 und die Kühlfläche von U4 zugleich die Masse; U3 Pin 8 hat ein eigenes Via. Neben den kreuzenden Bahnen auf In2 passen je Pad fünf weitere Vias mit 0,3-mm-Bohrung, damit sinkt der Wert im selben Modell auf 34 bis 41 K/W.",
+   "massnahme_kurz": "Unter U3 und U4 je fünf weitere Vias 0,60/0,30 mm nach BATT_N auf In2 setzen; U4 Pin 8 mit eigenem Via an BATT_N legen",
+   "wege": [
+    "layout",
+    "fertigungsangaben"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS2663, SLVSE94G (06/2024), S. 4, 6, 39 und 53",
+    "HomeMy_PMU_RevA.kicad_pcb, Vias an U3 und U4"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B03aX_efuse_masse.py",
+    "rechnungen/B03aX_efuse_waerme.py",
+    "rechnungen/B09_waerme_efuse.py"
+   ],
+   "eintritt": "normalbetrieb"
+  },
+  {
+   "thema": "TH155",
+   "nachweis": "Der Kupfergraph aus der Platinendatei zeigt: Ohne die Lochhülse von C313 Pin 1 sind genau D63 Pin 1 und R332 Pin 1 vom Motion-Bus getrennt. Die Gerberbilder von F.Cu und In2 bestätigen das: Beide liegen auf F.Cu in einer eigenen Insel von 198 mm², und am Streifen auf In2 hängen nur D63 Pin 1 und C313 Pin 1. Die Verluste in D61 folgen aus der Leitungsinduktivität und der Buskapazität; mit den gemessenen 3921 µF der Antriebe sind es bei 5 A Rückspeisung 0,5 bis 1,9 W. An einer Kopie der Platine mit verlängertem Streifen bis y = 213 mm und drei Vias bei x = 254,2 mm trennt eine offene Hülse an C313 nichts mehr ab.",
+   "massnahme_kurz": "Nach jedem Löten an C313 oder D63 Diodentest an J12; bei Layoutänderung zweite Verbindung mit drei Vias 0,8/0,4 mm neben D60",
+   "wege": [
+    "layout",
+    "messung",
+    "fertigungsangaben"
+   ],
+   "quellen": [
+    "HomeMy_PMU_RevA.kicad_pcb, Zonen A2/CHOPPER_POSITIVE_5 und A2/D63_R332_POSITIVE_COUPLER",
+    "Littelfuse, SMCJ Series, Kennwerttabelle (75 K/W gegen Luft)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT7_t0102_graph.txt",
+    "rechnungen/T01_strompfade.csv"
+   ]
+  },
+  {
+   "thema": "TH156",
+   "nachweis": "Schnitte durch die Fläche CHOPPER_N auf B.Cu ergeben am Hals 1,40 mm Breite; ohne ihn ist Q40 Pin 2 vom übrigen CHOPPER_N getrennt. Die Drainfläche misst 963 mm², davon liegen 546 mm² (57 %) über LOGIC_GND. Mit 0,15 mm Abstand und εr 4,3 sind das 139 pF, bei 43 V also 6,0 nC und bei rund 20 ns Flankendauer etwa 0,3 A. Der Weg von U32 Pin 3 zu C304 ist 23 mm lang und führt über zwei Vias, die Luftlinie beträgt 7,0 mm; mit 9 bis 14 nH und 100 nF liegt die Resonanz bei 4,3 bis 5,3 MHz. Die Leitung zu Q42 ist ab R305 104 mm lang, davon 99 mm auf In2. Entfernt man die In1-Bahn MOTION_BUS_P im Kupfermodell, verliert kein Anschluss seine Verbindung.",
+   "massnahme_kurz": "A3 unverändert lassen und in T5 auf Störungen prüfen; später Hals in CHOPPER_N auf 7,4 mm verbreitern und C304 direkt an U32 setzen",
+   "wege": [
+    "layout",
+    "messung"
+   ],
+   "quellen": [
+    "Texas Instruments, LM339B, SLCS006Z, S. 22",
+    "Texas Instruments, UCC27511, SLUSAW9F, S. 27",
+    "Texas Instruments, TPS3808, SBVS050N (08/2026), S. 10, 11 und 15",
+    "Infineon, IPT015N10N5, Rev. 2.4, S. 1 und 4",
+    "HomeMy_PMU_RevA.kicad_pcb, Fläche CHOPPER_N auf B.Cu"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP3_wege.txt",
+    "rechnungen/ZP3_layout.txt",
+    "rechnungen/NEU1_geo.txt"
+   ],
+   "beschreibung": "Sechs Stellen im Umfeld des Bremschoppers weichen von guter Praxis ab. (1) Der ganze Strom von Q40 (10,5 bis 11,2 A) fließt auf B.Cu durch einen 1,40 mm breiten und 3,9 mm langen Hals der Fläche CHOPPER_N (x 239,6 bis 241,0 mm, y 165,0 bis 168,9 mm); einen zweiten Weg gibt es nicht. (2) Die Kühlfläche am Drain von Q40 liegt zu 57 % (546 mm²) nur 0,15 mm über der Logikmasse auf In1 statt über der Masse des Choppers. (3) Der Stützkondensator C304 steht 7 mm neben dem Vergleicher U32, ist aber über zwei Vias und 23 mm Bahn angeschlossen. (4) Eine überflüssige Bahn MOTION_BUS_P auf In1 schlitzt CHOP_GND unter dem Gate-Treiber U33. (5) Vom Gate-Knoten läuft eine 104 mm lange Leitung ohne Serienwiderstand zur Statusanzeige Q42 und dabei 0,225 mm neben einem Via der Freigabeleitung MOTION_GATE_EN. (6) Am Überwachungseingang SENSE von U36 (Pin 5) fehlt der Kondensator, den TI in der Schaltung zeichnet.",
+   "auswirkung": "Einzeln ist keine der Stellen kritisch. Der Hals erwärmt sich nur um 1 bis 2 K, erhöht aber Widerstand (0,7 bis 0,85 mΩ) und Induktivität im Source-Kreis. Jede Schaltflanke am Drain (rund 43 V) treibt über 139 pF rund 6 nC und etwa 0,3 A Spitze in die Logikmasse; das kann Messwerte unruhig machen und die Störaussendung erhöhen. C304 stützt U32 nur bis rund 5 MHz, und der Masseweg von U33 zu seinen Stützkondensatoren ist 11,6 statt 4,6 mm lang. Das verkleinert die Störreserve des Vergleichers, der an der Ausschaltflanke ohnehin mehrmals schaltet [TH149]. Ein Schluss zwischen Gate-Leitung und MOTION_GATE_EN legte beim Bremsen bis 10 V auf die Freigabeleitung; er setzt einen Fehler auf einer Innenlage voraus und ist unwahrscheinlich. Der fehlende Kondensator an U36 ist nach Rechnung ohne Folge. All das zählt nur, während der Chopper arbeitet, also beim starken Bremsen und in der Erprobung.",
+   "empfehlung": "Für A3 allein muss am Layout nichts geändert werden. In Stufe T5 prüfen, ob die Messwerte des ESP32 und die CAN-Verbindung während des Chopperbetriebs ruhig bleiben, und vorher C305 vergrößern [TH149]. Nur wenn Störungen bleiben, R320 vergrößern und danach Drainspitze und Erwärmung von Q40 neu messen. Bei der nächsten Layoutänderung: (1) auf B.Cu die Lücke in CHOPPER_N zwischen x = 241 und 249 mm (y 165 bis 184 mm) schließen, die heute LOGIC_GND füllt; der Weg ist dann 7,4 statt 1,4 mm breit, und keine Bahn muss weichen. (2) In Rev B unter der Drainfläche auf In1 CHOP_GND oder CHOPPER_N führen und LOGIC_GND dort aussparen. (3) C304 direkt an Pin 3 und Pin 12 von U32 setzen. (4) Die In1-Bahn MOTION_BUS_P von (220,1 | 158,2) nach (246,7 | 159,0) mit dem Via an ihrem rechten Ende löschen. (5) In die Leitung zu Q42 einen Widerstand von 10 bis 47 kΩ einfügen, und zwar hinter dem Abzweig zu R305 und TP26; davor würde er die Hysterese weiter verzögern. (6) 1 nF (C0G) nahe an U36 zwischen Pin 5 und Pin 2 setzen; an gefertigten Platinen ist das nicht nötig."
+  },
+  {
+   "thema": "TH167",
+   "nachweis": "Die Platinendatei zeigt das Paar zum INA228 auf In1 bei x = 34,30 und 34,95 mm und das Paar zu U1 auf In2 bei x = 35,50 und 36,15 mm, beide unter dem Gehäuse von D1 (x 31,9 bis 38,1 mm). Zwischen F.Cu und In2 liegen 0,15 mm Prepreg, 35 µm Kupfer und 1,09 mm Kern. Die Wärmerechnung mit 300 bis 1000 A bis zum Öffnen der Sicherung ergibt an In2 höchstens 171 °C (MIDI) oder 224 °C (BF1), an In1 bis 309 °C oder 424 °C. TI beschreibt die Fehlerfälle von U1: Bei offener Minusleitung schaltet das Gate ab; bei offener Plusleitung oder verbundenen Leitungen gibt es keinen Überstromschutz. Heile Leitungen ergeben bei 10 A an 0,5 mΩ genau 5,0 mV.",
+   "massnahme_kurz": "Platine mit ausgefallener D1 nicht reparieren; sonst vor dem Akku 10 A durch RSH1 schicken, an TP3/TP4 müssen 5,0 mV stehen",
+   "wege": [
+    "messung",
+    "layout",
+    "unterlage"
+   ],
+   "quellen": [
+    "Texas Instruments, SFFS950 (Pin-Fehler des LM74930-Q1), S. 6 bis 8",
+    "HomeMy_PMU_RevA.kicad_pcb, Bahnen MAIN_KELVIN_P und MAIN_KELVIN_N",
+    "PCB_STACKUP_PRESSFIT.md, Lagenaufbau",
+    "Littelfuse, MIDI 70 V 4998, 11/2024, S. 3"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU10_unter_d1.txt",
+    "rechnungen/ZU10_d1_waerme.txt",
+    "rechnungen/ZU10_korridor.txt"
+   ],
+   "klaerung": "Nicht berechenbar ist, ob ein Lichtbogen an D1 den Kern durchbrennt, bevor Sicherung oder BMS trennen. Das könnte nur ein zerstörender Laborversuch an einer Musterplatine mit der gewählten Akkusicherung zeigen."
+  },
+  {
+   "thema": "TH181",
+   "nachweis": "Nach der Platinendatei ist der Weg von U10 Pin 2 bis zu den Vias der 3,3-V-Fläche 22,6 mm lang und 0,2 mm breit; mit 70 µm Kupfer sind das 28 mΩ und bei 151 mA rund 4 mV. Zu C405 gibt es von diesem Pin keinen Weg, der nur über Bahnen führt. Das Datenblatt des Moduls nennt am 3,3-V-Eingang 10 µF, 1 µF und 0,1 µF im Modul selbst (S. 39) und für IO3 keine Wirkung, solange die eFuse nicht gebrannt ist (S. 16). Von 116 bis 130 mΩ zwischen U12 und U10 liegen nur rund 27 mΩ in dieser letzten Bahn.",
+   "massnahme_kurz": "Funk ausgeschaltet lassen; bei Layoutänderung Zuleitung zu U10 Pin 2 auf 0,6 mm verbreitern, C405 dorthin setzen, IO3 mit 10 kΩ festlegen",
+   "wege": [
+    "layout",
+    "firmware"
+   ],
+   "quellen": [
+    "Espressif, ESP32-S3-WROOM-1 Datasheet, v1.8, S. 16 und 39",
+    "Espressif, ESP32-S3 Hardware Design Guidelines, v1.9, Abschnitte 1.4.2 und 1.4.7"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B12X_wege.py",
+    "rechnungen/B12_versorgung_bus.py"
+   ],
+   "empfehlung": "Den Funk ausgeschaltet lassen. Bei der nächsten Layoutänderung zuerst die 3,3-V-Versorgung des ESP32 absichern [TH116], weil dort der größere Teil des Widerstands liegt. Danach die Zuleitung an U10 Pin 2 auf mindestens 0,6 mm verbreitern und C405 dorthin versetzen. IO3 mit 10 kΩ auf einen festen Pegel legen oder in der Firmware den internen Widerstand einschalten. Wird IO3 als Eingang für einen Fühler am Akku genutzt [TH164], legt die Fühlerschaltung den Pegel fest."
+  },
+  {
+   "thema": "TH189",
+   "nachweis": "Nach der Netzliste ist NT10 die einzige Verbindung zwischen CHOP_GND und CHOPPER_N. Ohne sie laden 6,6 bis 7,2 mA Steuerstrom die Kapazität C300, die bei 42 V nur 0,52 bis 0,60 µF hat. Die Ladungsbilanz ergibt 3 V am Gate nach 0,22 bis 0,27 ms und 20 V nach 1,4 bis 1,9 ms; das Datenblatt von Q40 erlaubt höchstens ±20 V. Nach dem Wegfall von CHOP_READY wartet die Firmware 300 ms und stoppt dann geplant in höchstens 10 s (app.c Zeilen 408 und 412); 430 W über 10,3 s sind 4,4 kJ. Je Bremswiderstand sind das 2,2 kJ, kurzzeitig zulässig sind 2,5 kJ.",
+   "massnahme_kurz": "Vor der ersten Bestromung NT9 (TP16–TP15) und NT10 (J14 Pin 2–TP15) messen: je unter 0,1 Ω; im Bestelltext das Trennen verbieten",
+   "wege": [
+    "messung",
+    "fertigungsangaben",
+    "unterlage",
+    "firmware",
+    "layout"
+   ],
+   "quellen": [
+    "Infineon, IPT015N10N5, Rev. 2.4, S. 3 und 4",
+    "Vishay, RH/NH, Abschnitt Short time overload",
+    "app.c, Zeilen 405 bis 412; motion.c, Zeile 142",
+    "pmu-parameters.yaml, arms_park_max_ms",
+    "DESIGN_REVIEW_AND_BRINGUP.md, Zeile 38"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B02X_nt10_offen.txt",
+    "rechnungen/B13_nt10_offen.cir"
+   ]
+  },
+  {
+   "thema": "TH190",
+   "nachweis": "Das Datenblatt der Dioden nennt höchstens 0,36 V Flussspannung bei 0,1 A und 25 °C; bei −40 °C und 132 mA sind es rund 0,47 V. Geteilt durch die Messempfindlichkeit von 10,465 mV/A ergibt das höchstens rund 45 A, typisch 26 A Fehlbetrag. Nach den Platinendaten sitzen D411 bis D414 nur 4,9 bis 12,5 mm von NT9 entfernt. Beide Paare sind nach der Netzliste richtig gepolt. Im Ereignisvertrag der Firmware gibt es keine Meldung für einen unglaubwürdigen Motion-Strom.",
+   "massnahme_kurz": "NT9 vor der ersten Bestromung messen; Firmware stoppt, wenn der Akkustrom länger als 1 s um mehr als 13 A über dem Motion-Strom liegt",
+   "wege": [
+    "firmware",
+    "messung",
+    "unterlage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "onsemi, MBR140SFT1/D, Rev. 7, S. 2 und 3",
+    "ENTSCHEIDUNGEN.md, E13 (F7)",
+    "A3_ARBEITSPROTOKOLL.md, Zeile 34",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-31 und FW-52"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU2_kleinrechnungen.txt"
+   ]
+  },
+  {
+   "thema": "TH191",
+   "nachweis": "Der Verschnitt der Kupferflächen ergibt 373 mm² BATT_FUSED_P und 1540 mm² BATT_SENSED_P über LOGIC_GND auf In1; an J1 sind es 0,30 mm zum Ring. Die Schmelzzeiten von NT9 stammen aus einem gekoppelten Strom-Wärme-Modell der Fläche auf F.Cu (Raster 0,1 mm, Start bei 60 °C); die engste Stelle ist rund 0,5 mm lang. Aus der Kennlinie der flinken MIDI-Sicherung abgelesen sind es bei 300, 420, 700 und 1000 A 124, 52, 16 und 7,2 ms. NT9 öffnet damit 2,1- bis 4,0-mal früher, gegen die träge BF1 3,1- bis 8,3-mal früher.",
+   "massnahme_kurz": "Unbestückte Platine mit mindestens 100 V auf Isolation prüfen lassen; nach dem Einpressen von J1 gegen LOGIC_GND und BATT_N messen",
+   "wege": [
+    "fertigungsangaben",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Littelfuse, MIDI 70 V 4998, 11/2024, S. 2 und 3",
+    "Littelfuse, BF1 Series 58 V, 05/2026, S. 2 und 3",
+    "HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Lagenaufbau"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B02X_ueberdeckung.txt",
+    "rechnungen/B02X_nt9_schmelzen.txt"
+   ],
+   "klaerung": "Offen sind die Kennlinie der gewählten Akkusicherung sowie Kurzschlussstrom und Kurzschlussabschaltung des BMS; beides kann nur der Hersteller nennen. Unterhalb von 300 A bleibt offen, ob NT9 oder eine flinke Sicherung zuerst öffnet, weil das Modell die Wärmeabgabe nach In1 vernachlässigt."
+  },
+  {
+   "thema": "TH192",
+   "nachweis": "Die Auszählung der Platinendatei ergibt 178 Bahnstücke und 45 Vias von BATT_N, alle in PWR_TAP_CONTROL; die drei Ausnahmegruppen haben zusammen 370 Bahnstücke und 88 Vias. Im Kupfermodell wurde jedes Massestück einzeln und danach alle zusammen entfernt: Beide Male verlieren dieselben 37 Anschlüsse ihre Verbindung. R26 Pin 2 hängt an einem einzigen Via bei (60,91 | 94,60), R36 Pin 2 an einem bei (162,19 | 92,18). Im Skript a3_layout_lib.py prüft vias_fest() nur Abstände (Zeilen 839 bis 861). An einer Kopie mit eigener Massegruppe meldet die DRC genau die dünne Anbindung von D2.",
+   "massnahme_kurz": "Nach jedem Füllen alle Kupferinseln der Leistungsnetze mit Viazahl auflisten; BATT_N-Stücke in eigene Gruppe; zweite Vias an R26 und R36",
+   "wege": [
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "hardware/power-management-unit/AGENTS.md, Zeile 25",
+    "A3_ARBEITSPROTOKOLL.md, Zeilen 35, 200 und 365",
+    "a3_layout_lib.py, Zeilen 839 bis 861",
+    "a3_platzanalyse.py, Zeilen 132 bis 140",
+    "HIGH_CURRENT_RULES.md, Zeilen 36 bis 48"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV6_gruppen_zaehlen.py",
+    "rechnungen/W17_gruppen.py",
+    "rechnungen/W15_vias_fest.txt"
+   ],
+   "empfehlung": "Nach jedem Füllen alle Kupferinseln der Leistungsnetze auf allen vier Lagen mit Zahl und Größe ihrer Vias auflisten und vorher Flächen desselben Netzes vereinigen; eine Mindestfläche als Kriterium genügt nicht. In diese Liste gehört auch die BATT_N-Fläche von 281,5 mm² auf B.Cu (x 163,6 bis 206,5 mm, y 104,0 bis 110,9 mm): Sie hängt nur an einem Via mit 0,3 mm Bohrung, führt keinen Strom und sieht aus wie ein Teil des Rückleiters. Dafür inspect_power_islands.py auf alle Leistungsnetze erweitern und vias_fest() mit derselben Prüfung absichern. Die BATT_N-Stücke in eine eigene, benannte Gruppe für Bezugs- und Signalmassen legen, mit einer Liste der erlaubten Anschlüsse; Schutzdioden, eFuse-Masse und Kühlflächen ausschließen. An einer Kopie erprobt, meldet die DRC dann genau die dünne Anbindung von D2. An jedem Befestigungsloch einen Kreis von 7,2 mm Durchmesser gegen Kupfer aller Netze auf F.Cu und B.Cu prüfen. Wird das Layout ohnehin geöffnet, zweite Vias setzen: zuerst an R26 Pin 2 und R36 Pin 2, dann an U1 Pin 13, U2 Pin 6, U3 Pin 8 und U4 Pin 8 [TH026]; mit den zweiten Vias aus [TH116] und [TH051] eine gemeinsame Liste führen. Zeile 35 des Arbeitsprotokolls („Schutzdioden und Masseverbindungen sind nicht in der Gruppe“) auf die dort neuen Stücke einschränken."
+  },
+  {
+   "thema": "TH193",
+   "nachweis": "Die Weglängen stammen aus der Platinendatei: RSH2 Pin 2 bis R30 114,1 mm und RSH2 Pin 3 bis U2 Pin 17 112,6 mm bei 65,9 mm Luftlinie; C8 Pin 2 bis U2 Pin 6 31 mm bei 10,9 mm Luftlinie. Ein Widerstandsnetz der Massefläche ergibt bei 150 A Armstrom 6 bis 11 mV Versatz an R36, das sind höchstens 0,26 V an der Freigabeschwelle. Zwei Feldrechnungen und die Herstellerangabe von unter 3 nH für den Messwiderstand begrenzen die wirksame Induktivität auf 1,1 bis 2,1 nH. Die Kurzschlussschwelle liegt mit 2,74 kΩ nominell bei 50 mV, also 100 A.",
+   "massnahme_kurz": "A3 so lassen; beim Kurzschlussversuch C11, C12 und U2 Pin 20–6 messen; bei Layoutänderung 100 nF/100 V direkt an U2 setzen",
+   "wege": [
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 9, 39 und 40 (Abschnitt 9.6.1)",
+    "Bourns, CSS4J-4026, Rev. 01/26, S. 1",
+    "HomeMy_PMU_RevA.kicad_pcb, Bahnen zu RSH2"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP2_masseweg.txt",
+    "rechnungen/ZP2_masseversatz.txt",
+    "rechnungen/NEU1_kelvin_m.txt"
+   ]
+  },
+  {
+   "thema": "TH195",
+   "nachweis": "Ein Widerstandsnetz des Massekupfers mit 0,2 mm Raster ergibt zwischen Q11 Pin 2 und U2 Pin 6 bei 50 A und 20 °C 2,2 bis 3,7 mV und bei 150 A 8,3 bis 11,2 mV, je nach Verteilung auf die Arme. U2 misst nacheinander mit 160 und 10 µA; daraus folgen 0,239 mV je Kelvin, also 4,2 K je Millivolt. Ein Sprung um 100 A ändert den Versatz um 6,1 bis 7,5 mV, das sind 26 bis 31 K. Die Masse von Q11 läuft über das Via (174,00 | 77,93), das schon Mitglied der Ausnahmegruppe ist.",
+   "massnahme_kurz": "Zahlen und Begründung zu A3-36 in Arbeitsprotokoll und Entscheidungen berichtigen; Messleitung zu Q11 in A3 so lassen",
+   "wege": [
+    "unterlage",
+    "messung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 9, 27 und 40",
+    "ENTSCHEIDUNGEN.md, Nachtrag zu F9",
+    "A3_ARBEITSPROTOKOLL.md, Abschnitt A3-36"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B02X_q11.txt",
+    "rechnungen/B13_masseversatz.txt"
+   ]
+  },
+  {
+   "thema": "TH197",
+   "nachweis": "Ein gekoppeltes Strom-Wärme-Modell der vier Vias (25 µm Hülsenkupfer) ergibt Schmelzbeginn nach 51 bis 69 ms bei 450 A, 22 bis 24 ms bei 525 A und 1,9 ms bei 1000 A. Die Kennlinie der flinken MIDI-Sicherung (60 A) zeigt dort 44, 31 und 7,2 ms; die Vias schmelzen deshalb ab 496 A vor ihr und ab 438 A vor der trägen BF1. Mit 20 µm Hülse sind es 354 und 328 A. Der Hals an der Plusseite misst nach Platinendatei 3,53 mm Breite und 0,247 mm² Querschnitt, ohne Via. Die Quelle liefert bei 42 V je nach Akku und Leitung 284, typisch 1029 und höchstens 1757 A (147,9, 40,8 und 23,9 mΩ).",
+   "massnahme_kurz": "Vor Bestellung D1 verstärken: 16 statt 4 Vias 0,8/0,4 mm an Pin 2 und BATT_FUSED_P-Fläche an Pin 1 auf 8,4 mm verbreitern",
+   "wege": [
+    "layout",
+    "fertigungsangaben",
+    "kabel_extern",
+    "unterlage"
+   ],
+   "quellen": [
+    "Littelfuse, MIDI 70 V 4998, 11/2024, S. 2 und 3 (60 A: I²t typ. 6 800 A²s)",
+    "Littelfuse, BF1 Series 58 V, 05/2026, S. 2 und 3 (60 A: I²t typ. 16 200 A²s)",
+    "Bourns, PTVS1-xxxC-H, S. 1",
+    "A3_ARBEITSPROTOKOLL.md, Zeilen 61 und 605"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU1_d1_vias.py",
+    "rechnungen/ZT7_t0103_geom.txt",
+    "rechnungen/T01_hals.py"
+   ],
+   "klaerung": "Beim Hersteller zu erfragen sind Schwelle und Zeit der Kurzschlussabschaltung des BMS sowie Typ und Kennlinie der Akkusicherung. Trennt das BMS schon ab rund 440 A schnell genug, tritt der Fall nicht ein. Wie lange eine durchlegierte D1 selbst hält, zeigt nur ein Laborversuch; mehr Kupfer beseitigt das Lichtbogenrisiko deshalb nicht sicher."
+  },
+  {
+   "thema": "TH198",
+   "nachweis": "Vier eigenständige Wärmerechnungen der ganzen Platine ergeben bei 64 A, 40 °C Luft und 5 W/(m²·K) an Q7 148 bis 162 °C und an Q11 123 bis 132 °C. Bei 7 W/(m²·K) sind es im eigenen Lauf 123 °C an Q7, 129 °C an RSH2 und 106 °C an Q11. Die Überstromschwelle von U2 liegt bei 57,2, typisch 61,2 und höchstens 64,3 A. Die BF1-Sicherung (60 A) öffnet bei 110 % frühestens nach 14 400 s; 64 A sind erst 107 %. Das Datenblatt von U2 nennt 140 bis 160 °C als Schwelle an der Diode.",
+   "massnahme_kurz": "Q11 nicht als Platinenschutz führen; Stopp über TH20/TH21 nachweisen, 57 bis 64 A messen (Abbruch 110 °C), notfalls R31 vergrößern",
+   "wege": [
+    "unterlage",
+    "firmware",
+    "messung",
+    "bestueckung",
+    "montage",
+    "entscheidung",
+    "layout"
+   ],
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (04/2026), S. 9 und 27",
+    "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 3 und 6",
+    "Littelfuse, BF1 Series 58 V, 05/2026, S. 3",
+    "Texas Instruments, SLVAFU3 (10/2024), S. 2 und 3",
+    "docs/decisions/2026-12-06-pmu-software-first-protection.md"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B14_ueberlast.py",
+    "rechnungen/B05_waerme.py",
+    "rechnungen/B05X_gate_leck.py"
+   ],
+   "klaerung": "Zu messen sind die Beharrungstemperaturen von Q7, RSH2 und Q11 bei 57 bis 60 A am Prototyp und die Wärmeabgabe im Gehäuse. Bei nachgewiesen guter Kühlung wäre Schweregrad N angemessen."
+  },
+  {
+   "thema": "TH199",
+   "nachweis": "Ein Wärmemodell der ganzen Platine mit den Höchstwerten der Transistoren ergibt bei 40 °C Luft und 7 W/(m²·K): Der wärmere Fühler erreicht 60, 70 und 80 °C bei 39, 46 und 52 A. Der Messfehler der Fühler verschiebt den Stopp bei 70 °C auf wahre 63,2 bis 75,8 °C, also auf 41 bis 50 A. Bei 60 °C Luft und 4 W/(m²·K) stoppt die Firmware ab 22 A, bei 25 °C Luft ab 57 A. Mit offenem Q8 erreicht Q7 bei 45 A 118 bis 127 °C, TH21 aber nur rund 90 °C (5 W/(m²·K), 40 °C).",
+   "massnahme_kurz": "Platine eingebaut bei 20, 30, 40 und 50 A messen, danach Temperaturstufen und Dauerstrom festlegen; bis dahin höchstens 35 A dauernd",
+   "wege": [
+    "messung",
+    "firmware",
+    "unterlage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "contracts/hardware/pmu-parameters.yaml, t_warn_dc, t_stop_dc, t_shutdown_dc",
+    "hardware/power-management-unit/requirements.yaml, SW-001 und BAT-002",
+    "A3_ARBEITSPROTOKOLL.md, Zeilen 479 bis 493"
+   ],
+   "nachweisdateien": [
+    "rechnungen/W10_waerme_stufen.txt",
+    "rechnungen/B14X_waerme.py",
+    "rechnungen/W04_neubewertung.txt"
+   ],
+   "klaerung": "Die Temperaturen im eingebauten Zustand sind nur gerechnet. Die Messung bei 20 bis 50 A entscheidet, welcher Dauerstrom wirklich möglich ist.",
+   "empfehlung": "TH20, TH21, RSH1, RSH2, Q7, J1 und die Stelle (276,5 | 60) auf der Platine im eingebauten Zustand bei 20, 30, 40 und 50 A bis zur Beharrung messen, J1 mit montiertem Kabelschuh und Kappe [TH254]. Danach Temperaturstufen und zulässigen Dauerstrom gemeinsam festlegen und in Gesamtübersicht und Anforderungen nennen; bis dahin mit höchstens 35 A Dauerstrom planen. Solange der Akku keinen Temperaturfühler hat, gilt die kleinere Grenze von 10 A aus [TH164]. Die Stufen erst nach der Messung anheben und dabei den Ausfall eines der beiden parallelen Motion-MOSFETs einrechnen: Bei 45 A wird der andere dann 118 bis 127 °C warm, während TH21 nur rund 90 °C zeigt. Die Temperaturstufen in die gemeinsame Darstellung der Schutzstufen aufnehmen, weil sie im warmen Gehäuse vor den Stromstufen von 45 und 50 A wirken."
+  },
+  {
+   "thema": "TH200",
+   "nachweis": "Eine Energiebilanz mit 30 bis 45 W für den Rechnerzweig, 0,58 bis 0,94 m² Gehäusefläche und 4,3 bis 5,5 W/(m²·K) Wärmedurchgang ergibt beim ruhigen Arbeiten (3 bis 8 A) 35 bis 45 W und 7 bis 18 K über dem Raum. Beim zügigen Arbeiten (5,5 bis 19 A) sind es 48 bis 80 W und 9 bis 32 K. Daraus folgen 34 bis 57 °C bei 25 °C und 44 bis 67 °C bei 35 °C Raumtemperatur. In requirements.yaml steht der Luftstrom im Gehäuse nur als offene Eingabe für Rev B; die 0 bis 60 °C und 70 °C in den Annahmen A04 und A07 sind Rechenwerte, keine Vorgabe.",
+   "massnahme_kurz": "Grenze festlegen (höchstens 40 °C Luft neben TH21 bei 30 °C im Raum) und Lüfter oder Öffnungen für rund 35 m³/h vorsehen",
+   "wege": [
+    "entscheidung",
+    "montage",
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "requirements.yaml, Zeilen 432 bis 442 und 484 bis 492",
+    "REV_A_ASSUMPTIONS.md, A04 und A07",
+    "nachweise/erwaermung_a3.json, Fall „eingebaut und warm“",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 176"
+   ],
+   "nachweisdateien": [
+    "rechnungen/W06_waerme.txt",
+    "rechnungen/W06_waerme_befunde.txt",
+    "rechnungen/W06_waerme.py"
+   ],
+   "klaerung": "Abmessungen des Gehäuses, Lage der Wärmequellen und Lüfter sind nicht festgelegt. Ein Thermoelement neben TH21 bei laufendem Rechner im geschlossenen Gehäuse entscheidet."
+  },
+  {
+   "thema": "TH201",
+   "nachweis": "Ein stationäres Wärmemodell der ganzen Platine (40 °C, 5 W/(m²·K), 50 A) ergibt an RSH1 Anschluss 1 92 °C ohne Fehler und 164 °C mit 1 mΩ zusätzlich; TH20 wird dabei nur 9 bis 14 K wärmer. Der Temperaturstopp begrenzt eingebaut auf 37,3 A und 109 °C bei 1 mΩ und auf 34,5 A und 133 °C bei 2 mΩ. Offen bei 25 °C und 50 A sind es 121 und 184 °C, während TH20 nur 54 und 59 °C zeigt. Bei 19 A bleiben von 72 K noch 72 K · (19/50)² = rund 10 K. Eine einwandfreie Platine zeigt bei 10 A 0,35 mV zwischen TP1 und RSH1 und 1,5 mV zwischen RSH1 und TP2; daraus folgen die Grenzwerte.",
+   "massnahme_kurz": "Bei 10 A messen: TP1–TP3 höchstens 1,5 mV, TP4–TP2 und die Stellen an RSH2 höchstens 3 mV; Lötstellen von RSH1 und RSH2 ansehen",
+   "wege": [
+    "messung",
+    "montage",
+    "unterlage"
+   ],
+   "quellen": [
+    "HomeMy_PMU_RevA.kicad_pcb, RSH1 Pads 1 und 4",
+    "Bourns, CSS4J-4026, Rev. 01/26, S. 1",
+    "verification-plan.md, V3"
+   ],
+   "nachweisdateien": [
+    "rechnungen/F01_rsh1.txt"
+   ],
+   "klaerung": "Die Temperaturen sind gerechnet. Die Spannungsmessung bei 10 A und die Wärmebildaufnahme beim ersten 50-A-Lauf zeigen, ob die Lötstellen in Ordnung sind."
+  },
+  {
+   "thema": "TH202",
+   "nachweis": "Ein Wärmelauf der ganzen Platine ergibt bei 8,4 A am Fahrantrieb und 2,2 A am Lift 53 °C (5 W/(m²·K), 40 °C). Mit dauernd leitendem Chopper (zusammen 21 A) sind es 70 bis 79 °C, bei 4 W/(m²·K) und 60 °C Luft 110 °C. Mit Fahrantrieb 8 A und Lift 17,8 A folgen 89 °C (7 W/(m²·K), 40 °C), 104 °C (5 W/(m²·K), 40 °C) und 113 °C (7 W/(m²·K), 60 °C). An einer Kopie mit verbreiterter Schiene und Zuleitung meldet die DRC keinen Fehler; im Streifen x 271,6 bis 275 mm liegt nur MOTION_BUS_P.",
+   "massnahme_kurz": "Schiene MOTION_BUS_P auf F.Cu und B.Cu von 3 auf rund 6 mm verbreitern; bis dahin den Lift-Zweig an J8 auf 10 A dauernd begrenzen",
+   "wege": [
+    "layout",
+    "kabel_extern",
+    "messung"
+   ],
+   "quellen": [
+    "HomeMy_PMU_RevA.kicad_dru, Regel PWR_MOTION",
+    "A3_ARBEITSPROTOKOLL.md, A3-51",
+    "GESAMTUEBERSICHT.md, Abschnitt 9, Punkt 4"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B14X_randschiene_geom2.py",
+    "rechnungen/B14_tabelle.py"
+   ],
+   "klaerung": "Die Temperatur der Schiene ist nur gerechnet. Eine Messung bei (276,5 | 60) im eingebauten Zustand mit 18 und 26 A entscheidet, ob die 3 mm genügen."
+  },
+  {
+   "thema": "TH203",
+   "nachweis": "Die Projektdatei ordnet nur zehn Netze den Klassen PWR_BATTERY, PWR_SYS, PWR_MOTION und PWR_ARM zu; alle genannten Zweignetze stehen in Default. Für die Prüfung der DRC wurde in fünf Kopien nur die Reihenfolge der 4709 Bahnblöcke gemischt. Die Kopien ergaben keine, eine (C6 Pad 2, 0,907 mm), zwei (C6 und R33), keine und eine Meldung (R33 Pad 2, 0,211 mm). Der Hals in CHOPPER_N hat 1,40 mm Breite und erwärmt sich bei 10,5 A rechnerisch nur um 1,2 K.",
+   "massnahme_kurz": "Zweignetze (DRIVE_N, LIFT_N, CHOPPER_N, V5V u. a.) in eigene Netzklassen aufnehmen; a3_engstellen.py auf alle Netze und Lagen erweitern",
+   "wege": [
+    "unterlage",
+    "layout"
+   ],
+   "quellen": [
+    "A3_ARBEITSPROTOKOLL.md, Zeilen 43, 337 und 554 bis 588",
+    "HomeMy_PMU_RevA.kicad_dru, Regel „PWR_BATTERY outer power connections“",
+    "a3_engstellen.py"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B14_flaschenhals.py",
+    "rechnungen/W15_drc_drc0.json"
+   ]
+  },
+  {
+   "thema": "TH205",
+   "nachweis": "Im Skript a3_erwaermung.py verteilt die Funktion quelle() die Wärme gleichmäßig auf alle berührten 1-mm-Zellen. Die Randzelle bei (37,5 | 49,5) kommt so auf 102,9 °C, die Nachbarzelle auf 91,9 °C; nach Fläche verteilt sind es 93,9 °C. Fünf weitere Rechnungen ergeben an RSH1 84 bis 100 °C statt 110 °C. Eine davon ergibt bei 50 A 94 °C an RSH1 und 99,5 °C an RSH2.",
+   "massnahme_kurz": "Randzellen in a3_erwaermung.py nach Fläche gewichten; Abstand der Fühler zur wärmsten Stelle aus der Messung bestimmen",
+   "wege": [
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "a3_erwaermung.py, Funktion quelle()"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B14X_randzelle.py",
+    "rechnungen/B14_randzelle.py"
+   ]
+  },
+  {
+   "thema": "TH207",
+   "nachweis": "Der Verschnitt der Kupferflächen mit den Bechern ergibt unter C312 25,3 mm² CHOP_DRAIN und 30,2 mm² MOTION_BUS_P, unter C313 6,4 und 30,2 mm² sowie ein Via von CHOPPER_N. Der Hersteller schreibt: „Do not print any copper trace under the seal (terminal) side“. Er nennt den Schlauch (PET) nicht als Isolierung. Die Reihe KYC bläst auf der Dichtungsseite ab, deshalb darf die Scheibe die Rippen nicht verschließen.",
+   "massnahme_kurz": "C312 und C313 vor dem Löten auf gelochte Isolierscheiben von 0,5 bis 1 mm setzen und seitlich halogenfrei verkleben",
+   "wege": [
+    "montage",
+    "layout"
+   ],
+   "quellen": [
+    "Nippon Chemi-Con, Precautions and Guidelines, CAT. No. E1001A 2026, S. 1 (Punkte 9, 10, 12) und S. 2",
+    "Nippon Chemi-Con, KYC Series, CAT. No. E1001A Ver. 2 2026, S. 1",
+    "Panasonic, FR-A series, ABA0000C1259, S. 11"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B15X_orte.txt",
+    "rechnungen/B15_elko_kupfer.txt"
+   ],
+   "empfehlung": "Ohne Layoutänderung beide Elkos vor dem Einlöten auf eine isolierende, gelochte Scheibe von 0,5 bis 1 mm setzen, die die Rippen der Gummidichtung nicht verschließt, und mit halogenfreiem Kleber nur seitlich sichern. Die Reihenfolge ist: Scheiben unterlegen, einlöten, den Lötdurchstieg an Pin 1 beider Elkos prüfen [TH204], den Diodentest an J12 machen [TH141], dann kleben. Das in die Montageanleitung aufnehmen [TH249] und die Innenhöhe der Abdeckung auf mindestens 43 mm festlegen, weil die Elkos höher stehen [TH254]. Wird das Layout geöffnet, C312 um 4,25 mm nach rechts setzen (Pin 1 auf 259,25 | 178,0 mm), samt der Sperrfläche für den Kleber und der Beschriftung; an einer Kopie der Platine erprobt, der Platz ist frei. Das Kupfer CHOP_DRAIN unter C312 nur zu entfernen geht nicht: Der 4 mm breite Streifen bei x 248 bis 252 mm ist die einzige Verbindung von Q40 zu den Bremswiderständen an J12. An C313 die Fläche CHOP_DRAIN bis 1 mm neben dem Becher zurücknehmen und das Via von CHOPPER_N versetzen. MOTION_BUS_P an beiden Elkos auf den Anschluss von Pin 1 beschränken und unter C246 die Bahn I2C_SCL herausnehmen."
+  },
+  {
+   "thema": "TH211",
+   "nachweis": "Zwei neu gefüllte Kopien der Platine, eine mit und eine ohne den Regelabschnitt, zeigen 34 Pads, deren Abstand zwischen 42 V und kleiner Spannung von 0,50 auf 0,40 mm sinkt; dazu kommt D63 Pin 1 gegen CHOP_DRAIN. Die Messung an den Messpunkten ergibt an TP6, TP30, TP37 und TP39 0,40 mm, an TP10 0,50 mm, an TP12 0,55 mm, an TP11 0,56 mm und an TP40 0,61 mm. Die empfohlenen Werte folgen aus der Norm geteilt durch die erlaubte Fertigungsverringerung: 0,40/0,8 = 0,50 mm und 0,40/0,7 = 0,57 mm. Gilt die Flächenregel nur für die 42-V-Flächen selbst, bleiben zwölf Pads bei 0,40 mm.",
+   "massnahme_kurz": "42-V-Abstandsregel aufteilen: Flächen und Pads 0,50 mm, Gate-Netze 0,63 mm, Messpunkte 0,80 mm, Rand 2 mm, Innenlagen 0,2 mm",
+   "wege": [
+    "layout",
+    "unterlage"
+   ],
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E8, Folgen für Revision A3",
+    "IPC-2221C, Tabelle 6-1, S. 58, Abdruck bei Siemens EDA (29.04.2025)",
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 8",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 8",
+    "AENDERUNGSLISTE_A3.md, Abschnitt 4.6"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B15X_regelwirkung.txt",
+    "rechnungen/B15X_paare.txt",
+    "rechnungen/B15X_messpunkte.txt"
+   ],
+   "titel": "42-V-Abstandsregel: Seit ihrer Einführung liegen 35 Pads 0,40 statt 0,50 mm neben Flächen; für Gate-Netze und Messpunkte zu klein, Rand und Innenlagen fehlen",
+   "beschreibung": "Die Regel für 42-V-Netze verlangt 0,40 mm, aber nur an offenen Pads. Nach der Entscheidung E8 sollte sie die Prüfung verschärfen und keine bestehende schwächen. In KiCad ersetzt eine ausdrückliche Abstandsregel jedoch den eigenen Abstand einer Fläche, und der betrug vorher 0,50 mm. Außerdem kennt die Regel nur eine Spannungsklasse: Gate-, Bootstrap- und Ladepumpennetze liegen bei vollem Akku 51 bis 56,5 V über Masse, dafür verlangt die Norm an blanken Anschlüssen 0,50 mm. Für den Platinenrand (2 mm, A3-35) und die Innenlagen gibt es gar keine Regel.",
+   "empfehlung": "Bei der nächsten Layoutänderung die Regel aufteilen. (1) Flächen an 42-V-Netzen auf F.Cu und B.Cu: 0,50 mm, besser 0,57 mm, und zwar in beide Richtungen, also auch für BATT_N, DRIVE_N, CHOPPER_N und LOGIC_GND neben 42-V-Pads. An Kopien neu gefüllt, bestehen beide Werte die DRC, und keine Verbindung reißt ab. (2) Offene Pads an 42 V 0,50 mm, an Gate- und Bootstrapnetzen 0,63 mm, Messpunkte 0,80 mm; diese Werte decken 20 % Fertigungsverringerung ab, für 30 % sind es 0,57, 0,71 und 0,91 mm. Gefahrloses Messen verlangt an Messpunkten zusätzlich 3 mm zu fremden Lötflächen [TH266]; gegen eine Lötbrücke an D63 Pin 1 sind dort mindestens 0,8 mm zu CHOP_DRAIN nötig [TH141]. (3) Rand 2 mm, Innenlagen 0,2 mm. (4) Bahnen und Vias unter Lack nach [TH212]. Die rund 20 Pads, neben denen eine Bahn oder ein Via mit 0,40 bis 0,50 mm Abstand liegt, einzeln prüfen oder benennen. Nach jeder Änderung einer Abstandsregel die Füllung vorher und nachher vergleichen. Den Satz in E8, die Regel schwäche keine bestehende Prüfung ab, berichtigen. Die Änderungen aus [TH212] und [TH239] betreffen dieselbe Regeldatei und gehören in denselben Schritt."
+  },
+  {
+   "thema": "TH212",
+   "nachweis": "Die Werte der IPC-2221C stammen aus einem Abdruck der Tabelle 6-1 bei Siemens und stimmen mit dem Quelltext von KiCad überein; die Norm selbst lag nicht vor. Die eigene Auswertung von Kupfer und Lack ergibt 16 Stellen mit 0,20 bis 0,30 mm, die kleinste mit 0,202 mm bei (68,2 | 100,1). Verringert die Fertigung die Abstände um 20 oder 30 %, sind 29 bis 30 oder 36 bis 37 Netzpaare betroffen. An U1, U3, U4 und U11 gibt es 18 Paare blanker Kontakte mit 0,20 bis 0,275 mm Lücke. Der Wert von 0,43 mm folgt aus 0,30/0,7.",
+   "massnahme_kurz": "Umgebungsbedingungen festlegen und Schutzlackverzicht nach IPC-2221C neu entscheiden; Bahnen und Vias an 42 V auf 0,30 mm bringen",
+   "wege": [
+    "entscheidung",
+    "unterlage",
+    "layout",
+    "fertigungsangaben"
+   ],
+   "quellen": [
+    "IPC-2221C, Tabelle 6-1, S. 58, Abdruck bei Siemens EDA (29.04.2025)",
+    "KiCad, panel_electrical_spacing_ipc2221.cpp",
+    "IPC-6012, Abschnitt 3.5.2, zitiert bei San Francisco Circuits",
+    "ENTSCHEIDUNGEN.md, E8; AENDERUNGSLISTE_A3.md, Abschnitt 4.6"
+   ],
+   "nachweisdateien": [
+    "rechnungen/W16_lack_abstand.txt",
+    "rechnungen/ZU10_blank_abstand.txt",
+    "rechnungen/B15X_vias.txt"
+   ],
+   "empfehlung": "Umgebungsbedingungen für Prototyp und Serie festlegen (Temperatur, Feuchte, Betauung, Verschmutzungsgrad) und danach mit den Werten der IPC-2221C neu entscheiden, ob der Verzicht auf Schutzlack trägt, gemeinsam mit [TH208] und [TH209]; E8 sieht das vor dem Einsatz beim Kunden ohnehin vor. Für den Prototyp im trockenen Innenraum die 16 Stellen als bewusste Abweichung festhalten. Wird das Layout ohnehin geöffnet, die Bahnen um 0,001 bis 0,10 mm verschieben; an 15 der 16 Stellen ist Platz. Dazu eine Regel mit 0,30 mm nur für Bahnen und Vias anlegen (0,43 mm, wenn der Wert auch bei 30 % Fertigungsverringerung gelten soll), mit benannten Ausnahmen für die Anschlussbahnen der Feinraster-ICs; Flächen behalten ihre eigene Regel [TH211]. In E8, Regeldatei und Bestelltext immer die Ausgabe der Norm nennen, weil dieselbe Spalte in beiden Ausgaben Verschiedenes bedeutet. Die Zahl im Arbeitsprotokoll berichtigen."
+  },
+  {
+   "thema": "TH213",
+   "nachweis": "Die Messung an der Platinendatei ergibt für V3V3 auf F.Cu 0,212 mm neben MAIN_COMMON bei (71,00 | 58,49) und 0,282 mm neben MOTION_COMMON. Auf In2 sind es 0,200 mm neben MAIN_KELVIN_P. TEMP_MAIN_ADC liegt auf In1 an fünf Vias von MAIN_COMMON und einem von MAIN_DGATE unter 0,30 mm, am engsten 0,207 mm bei (75,5 | 65,0). Nach der Netzliste hängen an TEMP_MAIN_ADC nur C252, R260, TH20 und U10 Pin 39; die Leitungen zum ESP32 sind rund 375 und 405 mm lang.",
+   "massnahme_kurz": "V3V3 und die Fühlerleitungen von TH20 und TH21 mit mindestens 0,5 mm Abstand an 42-V-Vias und 42-V-Bahnen vorbeiführen",
+   "wege": [
+    "layout",
+    "bestueckung"
+   ],
+   "quellen": [
+    "HomeMy_PMU_RevA.kicad_pcb, Bahnen V3V3 und TEMP_MAIN_ADC",
+    "IPC-2221C, Tabelle 6-1, S. 58, Abdruck bei Siemens EDA (29.04.2025)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B15X_orte.txt",
+    "rechnungen/B15_ipc.txt"
+   ]
+  },
+  {
+   "thema": "TH214",
+   "nachweis": "Die Messung an der Platinendatei ergibt auf allen vier Lagen 0,335 mm zwischen den Vias von AON_WAKE_EN und SYS_BUS_P bei (117,32 | 158,35) und 0,73 mm zwischen R250 Pin 1 und R417. MAIN_EN liegt zum Abschalten nur mit 50 kΩ an Masse. Schon 2,3 MΩ (36 V, Schwelle 0,7 V) bis 5 MΩ (42 V, Schwelle 0,41 V) vom Systembus halten den Hauptschalter ein. U25, U50 und U54 vertragen an den Eingängen höchstens 6,5 V. An einer Kopie mit gedrehtem R250 meldet die DRC zwölf Abstandsfehler; mit versetztem Via (0,84 mm Abstand) meldet sie keinen.",
+   "massnahme_kurz": "Stelle zwischen R250 und R417 reinigen und prüfen; bei Layoutänderung R250 in die Fläche SYS_BUS_P versetzen (Pin 1 ohne Via)",
+   "wege": [
+    "layout",
+    "montage"
+   ],
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 5 und 6",
+    "Texas Instruments, SN74LVC1G11, SCES487J, S. 4",
+    "HomeMy_PMU_RevA.kicad_pcb, Vias AON_WAKE_EN und SYS_BUS_P"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU1_abstand.txt",
+    "rechnungen/B15X_freigaben.txt"
+   ]
+  },
+  {
+   "thema": "TH217",
+   "nachweis": "Im Kupfermodell der Platine ist D2 Pin 2 ohne die 33,2 mm lange Bahn als einziger von 77 BATT_N-Anschlüssen von J2 getrennt; die Gerberdatei von In2 zeigt dieselbe Insel von 82,3 mm². Der Widerstand folgt aus 33,2 mm Länge, 0,2 mm Breite und 35 µm Kupfer: 82 mΩ bei 20 °C. Drei getrennte Rechnungen für den Kurzschluss an J3 oder J4 ergeben am Eingang von U3 oder U4 über 67 V in 33 bis 73 % der gerechneten Toleranzfälle. Muss das Signal an U2 ununterbrochen anstehen, sind es 80 bis 100 %. Der Systembus erreicht ohne wirksame D2 im Schaltungsmodell 57 bis 80 V, in einer zweiten Rechnung bis 90 V; zulässig sind 67 V an U3 und U4 und 70 V an U1.",
+   "massnahme_kurz": "Vor Bestellung D2 Pin 2 breit an BATT_N anbinden: eigene In2-Fläche mit 0,5 mm Mindestbreite, dünne In1-Bahn löschen",
+   "wege": [
+    "layout",
+    "fertigungsangaben",
+    "unterlage"
+   ],
+   "quellen": [
+    "Bourns, PTVS1-xxxC-H, REV. 06/25, S. 1 und 2",
+    "Texas Instruments, TPS2663x, SLVSE94G (06/2024), S. 5",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (10/2023), S. 5",
+    "AENDERUNGSLISTE_A3.md, A3-30, Zeilen 69 und 336",
+    "A3_ARBEITSPROTOKOLL.md, Zeilen 65 und 610"
+   ],
+   "nachweisdateien": [
+    "rechnungen/L01_inseln.txt",
+    "rechnungen/W07_dioden2.txt"
+   ],
+   "klaerung": "Sicher ist die fehlende Anbindung. Die Höhe der Spitzen an U3 und U4 ist gerechnet und lässt sich nur beim Abschalten eines energiebegrenzten Kurzschlusses an J3 oder J4 messen. TI kann sagen, ob U2 ein ununterbrochen anstehendes Kurzschlusssignal verlangt; davon hängt ab, wie oft 67 V überschritten werden.",
+   "auswirkung": "D2 klemmt nur zu einem Bruchteil. Trennt das Motion-Gate einen Kurzschluss unmittelbar an den Armklemmen J3 oder J4, liegt der Eingang der eFuses U3 oder U4 rechnerisch in einem Drittel bis drei Vierteln der gerechneten Toleranzfälle über dem Grenzwert von 67 V; mit breit angeschlossener D2 sind es 3 bis 18 %. Reagiert U2 nur auf ein ununterbrochen anstehendes Signal, sind es 80 bis 100 % und 38 %. Bei einem Kurzschluss am Ende eines Armkabels sind es höchstens 3 %. Werden die eFuses beschädigt, fällt die Steuerung aus, oder der Rechner verliert Versorgung oder Schutz [TH120]. Reißt die Bahn oder eines ihrer beiden Vias, ist D2 ohne jede Anzeige wirkungslos, und der Systembus steigt beim Abschalten eines Kurzschlusses auf bis zu 80 bis 90 V.",
+   "empfehlung": "Vor der Bestellung D2 Pin 2 breit an die Akkumasse anbinden; Bestückung, Firmware oder Montage beheben den Fehler nicht. Am einfachsten auf In2 rund um D2 (x 100 bis 116 mm, y 76 bis 92 mm) eine eigene BATT_N-Fläche mit höherer Priorität anlegen: Abstand 0,3 mm wie bisher, Mindestbreite 0,5 statt 1,2 mm. Dann bleiben die Stege stehen, und weder ein Via noch ein Bauteil muss weichen; an einer Kopie der Platine erprobt, die DRC bleibt ohne Fehler. D2 nicht drehen, denn um 180 Grad verdreht schließt sie den Systembus kurz [TH236]. Danach die dünne Bahn mit ihren Vias bei (111,27 | 83,66) und (110,58 | 116,36) löschen und nach dem Füllen prüfen, dass D2 Pin 2 auch ohne sie mit J2 verbunden ist (Ziel höchstens 2 mΩ). Nur zusammen mit der Stützung von Systembus und Akkueingang umsetzen (gemeinsamer Bauteilsatz, Maßnahmenliste, Paket P1), denn die breite Masse allein verschlechtert den Stopp aus hohem Strom für den Akkueingang [TH216], [TH120]. Die Abhilfe an den Eingängen von U3 und U4 bleibt zusätzlich nötig [TH119]. Die Angaben zu A3-30 in Änderungsliste und Arbeitsprotokoll berichtigen und die Lochzahl im Bestelltext nachführen [TH244]. Schon gefertigte Platinen: isolierter Draht ab 1 mm² von D2 Pin 2 nach C409 Pin 2 oder D404 Pin 2 (rund 10 mm). Das ist ein Notbehelf und bringt gut die Hälfte der Verbesserung."
+  }
+ ]
+}

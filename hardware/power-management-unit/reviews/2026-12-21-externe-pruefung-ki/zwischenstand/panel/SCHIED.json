@@ -1,0 +1,169 @@
+{
+ "art_der_datei": "panel",
+ "bewerter": "SCHIED",
+ "bemerkung": "Schiedsspruch nach 1.2 und 6.2, nicht nach Mehrheit. K, H, M, N und I nach dem Wortlaut von 6.2. „vor_bestellung“ nur, wenn Layout, Fertigungsangaben oder Werksbestückung betroffen sind oder sonst Nacharbeit an der Platine nötig wäre. Layoutverbesserungen, ohne die A3 brauchbar bleibt, stehen auf rev_b; sie können mitgehen, wenn das Layout wegen TH217 ohnehin geöffnet wird. Der Zeitpunkt nennt, wann die Maßnahme spätestens fällig ist. Davon unberührt bleibt die Folge aus 6.2: Themen der Stufe H (hier TH015 und TH139) sind vor der Bestellung zu beheben oder vom Projektinhaber ausdrücklich anzunehmen.",
+ "urteile": [
+  {
+   "thema": "TH015",
+   "schwere": "H",
+   "begruendung": "Gesperrte Anforderung TOP-005 verletzt: Die externe Stückliste sieht eine zweite Schmelzsicherung vor. Betroffen ist nur das selbst gebaute Bankkabel, nicht die Bestellung der Platine; die Entscheidung muss vor dem Bau des Kabels fallen.",
+   "wann": "vor_bestromung"
+  },
+  {
+   "thema": "TH016",
+   "schwere": "N",
+   "begruendung": "Verbesserung im Layout: Ein Schluss auf der Randleitung ist unwahrscheinlich, der Abstand dreimal so groß wie nach Norm verlangt. Für A3 genügt ein frei gehaltener Platinenrand.",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH025",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Die Diodentypen sind ein vertretbarer Kompromiss und bleiben. Über 43 V steigt der Bus erst beim Bremsen der Antriebe, deshalb ist der Strom bei 46 V vorher zu messen.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH026",
+   "schwere": "N",
+   "begruendung": "Verbesserung im Layout: Trotz doppelten Wärmewiderstands bleibt die Sperrschicht im Dauerbetrieb bei höchstens 97 °C. An der gelieferten Platine ist keine Nacharbeit nötig.",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH027",
+   "schwere": "N",
+   "begruendung": "Verbesserung der Prüfung gegen vertauschte Teile. Aufdrucke und Erstmusterprüfung gehören in die Angaben für die Werksbestückung, also in die Bestellung.",
+   "wann": "vor_bestellung"
+  },
+  {
+   "thema": "TH028",
+   "schwere": "N",
+   "begruendung": "Verbesserung im Footprint: Die Messflächen sind 0,1 mm zu kurz, die Lötstellen aber vorhanden. Für A3 genügen Sichtprüfung und Durchgangsmessung.",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH046",
+   "schwere": "N",
+   "begruendung": "Die Störung der Freigabeleitung ist nur ein Verdacht und unwahrscheinlich. Der vorsorgliche Kondensator auf R29 gehört vor die erste Bestromung mit hoher Energie, der feste Platz in Rev B.",
+   "wann": "vor_bestromung"
+  },
+  {
+   "thema": "TH053",
+   "schwere": "M",
+   "begruendung": "Toleranzfall nicht abgedeckt: PD kann bei einem Kurzschluss an J3 16 V knapp überschreiten, und der festgehaltene Rückfallweg überlastet die Gates. R400 wird im Werk bestückt; ein späterer Tausch wäre Nacharbeit an der Platine.",
+   "wann": "vor_bestellung"
+  },
+  {
+   "thema": "TH055",
+   "schwere": "N",
+   "begruendung": "Nur ein Verdacht, den eine Messung an der Prüfplatine oder TI klärt. Bestätigt er sich, trennt der Not-Halt die Antriebe nach diesem Fehler nicht mehr; deshalb vor den Antrieben klären.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH061",
+   "schwere": "I",
+   "begruendung": "Unklarheit: Die Abschaltzeit von U2 ist nicht belegt, gerechnet wird mit 2,7 bis 5 µs. Der Kurzschlussversuch mit begrenzter Energie gehört vor den Anschluss der Antriebe.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH074",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Die vertauschte Reihenfolge zählt nur bei zugleich hängender Firmware, und beide Stufen schalten ab. Beide Schwellen sind bei der Inbetriebnahme vor den Antrieben zu messen.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH085",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Es fehlt eine Einrichtungsliste für den Rechner. Ein selbsttätiger Neustart lässt die Arme fallen, deshalb muss sie vor dem Betrieb mit Antrieben abgearbeitet sein.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH115",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Es braucht eine offene Lötstelle am treibenden Baustein, und Ableitwiderstände senken die Zahl solcher Einzelfehler nur von 35 auf 27. Gleich eingestuft wie die einzelnen Vias derselben Stoppkette (TH116).",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH121",
+   "schwere": "M",
+   "begruendung": "Reserve zu knapp: Nach einem Stopp aus hohem Strom kann der Rechner ausgehen, die Logik läuft weiter. Lösbar durch Eingangskapazität am externen PC-Wandler; der Fall tritt erst mit Antrieben auf.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH139",
+   "schwere": "H",
+   "begruendung": "Schutzfunktion unzuverlässig: J14 ist der einzige Schutz gegen einen dauernd leitenden Chopper und trennt in allen gerechneten Fällen erst bei 260 bis 410 °C am Element, zulässig sind 250 °C; ohne Versorgung oder Masse von U32 trennt er gar nicht. Nicht K, weil es einen Bauteilfehler braucht und die Firmware den Fall vor den Antrieben beherrschbar macht.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH148",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Der Riss eines einzelnen Vias ist unwahrscheinlich und durch den Nachweis jeder Schwelle erkennbar. Der für A3 nötige elektrische Test der Leerplatte muss aber im Bestelltext stehen (TH239); zweite Vias sind Sache von Rev B.",
+   "wann": "vor_bestellung"
+  },
+  {
+   "thema": "TH172",
+   "schwere": "M",
+   "begruendung": "Reserve fehlt: Das Modul läge an der Ladeleitung im Normalbetrieb mit 42 V über den zugesagten 30 V, und Akkuvertrag und Prüfstand-Anleitung setzen es schon voraus. Lösbar durch ein anderes externes Modul vor dem Kauf; die Platine ist nicht betroffen.",
+   "wann": "vor_bestromung"
+  },
+  {
+   "thema": "TH183",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Mit 3,3-V-Adapter und drei Adern geschieht nichts. J23 ist ein Handlötteil; Weglassen und Nutzungsregel genügen vor der ersten Benutzung.",
+   "wann": "vor_bestromung"
+  },
+  {
+   "thema": "TH192",
+   "schwere": "N",
+   "begruendung": "Verbesserung der eigenen Prüfung, die Folge steht in TH217. Weil TH217 vor der Bestellung eine Layoutänderung verlangt, muss die Inselprüfung an genau diesen Fertigungsdaten laufen.",
+   "wann": "vor_bestellung"
+  },
+  {
+   "thema": "TH202",
+   "schwere": "N",
+   "begruendung": "Verbesserung im Layout: Mit den wirklichen Lasten bleibt die Schiene bei rund 53 °C. Für A3 genügen die Begrenzung des Lift-Zweigs auf 10 A und eine Messung.",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH204",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Die 19 Teile lötet der Auftraggeber selbst, die Lötvorschrift betrifft also nicht die Bestellung. Eine kalte Lötstelle an C3 wirkt zur sicheren Seite.",
+   "wann": "vor_bestromung"
+  },
+  {
+   "thema": "TH211",
+   "schwere": "N",
+   "begruendung": "Verbesserung der Abstandsregel: Es fehlt Reserve, eine unmittelbare Gefahr besteht nicht. An der gelieferten Platine ist keine Nacharbeit nötig.",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH212",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Im trockenen Innenraum bleiben die 16 Stellen ohne Folge. Normausgabe im Bestelltext und die bewusste Abweichung sind aber vor der Bestellung festzulegen, weil sie die Fertigungsangaben betreffen.",
+   "wann": "vor_bestellung"
+  },
+  {
+   "thema": "TH213",
+   "schwere": "N",
+   "begruendung": "Verbesserung im Layout: Es braucht einen Ätzfehler oder Span, und auf den Innenlagen ist die Norm eingehalten. Die Unterschreitung auf F.Cu gehört zu den in TH212 zu entscheidenden Stellen.",
+   "wann": "rev_b"
+  },
+  {
+   "thema": "TH237",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Die Klemmen presst der Auftraggeber selbst ein, die Vorschrift betrifft die Bestellung nicht. Die Herstellerwerte müssen vor dem Einpressen und damit vor der Bestromung vorliegen.",
+   "wann": "vor_bestromung"
+  },
+  {
+   "thema": "TH257",
+   "schwere": "N",
+   "begruendung": "Verbesserung: Für A3 genügt es, die Kabel vor der Platine abzufangen; Schraublöcher sind Sache von Rev B. Kabelzug entsteht erst im bewegten Roboter.",
+   "wann": "vor_antrieben"
+  },
+  {
+   "thema": "TH275",
+   "schwere": "M",
+   "begruendung": "Fehlerfall nicht abgedeckt: Ein vergessener Widerstand an J14 oder die Brücke an J22 setzt Temperaturabschaltung oder Not-Halt ohne Meldung außer Kraft. Das ist mehr als ein Widerspruch in Unterlagen und durch eine Abbauliste vor Stufe C lösbar.",
+   "wann": "vor_antrieben"
+  }
+ ]
+}

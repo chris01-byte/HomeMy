@@ -1,0 +1,587 @@
+{
+ "feld": "L3",
+ "themen": [
+  {
+   "id": "L3-01",
+   "titel": "Geplante 15-A-Schmelzsicherung im Bankkabel widerspricht der gesperrten Anforderung TOP-005; löst sie aus, ist der Bremschopper ohne Meldung wirkungslos",
+   "bereich": "B02",
+   "mitglieder": [
+    "B02-01",
+    "B01-03",
+    "B10X-01",
+    "B10-07"
+   ],
+   "leit": "B02-01",
+   "kern": "Ursache: Die externe Stückliste sieht im Kabel der Bremswiderstände (J12) eine träge 15-A-Schmelzsicherung vor (EXT_RBANK_SICHERUNG, Grundlage „CH-04“, Stand offen). Die gesperrte Anforderung TOP-005 lässt nur die 60-A-Akkusicherung zu. CHOP-001 und der Architekturbeschluss vom 2026-09-10 schließen eine Sicherung im Chopperzweig aus. Eine Entscheidung zu dieser Abweichung steht in keiner Unterlage; „CH-04“ kommt sonst nur im Arbeitsprotokoll vor. Wirkung: Ist die Sicherung ausgelöst, locker oder vergessen, nehmen die Bremswiderstände keine Energie mehr auf. Weder Hardware noch Firmware melden das, und beim gewöhnlichen Arbeiten fällt es nie auf [L3-05]. Der Nutzen der Sicherung ist klein: Bei dauernd leitendem Chopper fließen 10,2 A (42 V), dabei löst sie nicht aus. Ab 57 bis 64,5 A trennt das Motion-Gate nach 0,11 bis 0,21 s. Sie hilft also nur bei einem Fehlerstrom zwischen rund 17 und 57 A. Außerdem fehlen Angaben zu Gleichspannung, Einbauort und Erkennung des Auslösens. Der Motion-Bus liegt im Betrieb bei bis zu 43,3 V und bis zur Abschaltung bei 46,3 V; übliche Kfz-Sicherungen sind nur bis 32 V ausgelegt. Der Bankstrom beträgt 10,5 A bei 43 V und höchstens 11,4 A bei 46,3 V; der Stecker J12 trägt 12 A bis mindestens 66 °C. Abhilfe: Vor dem Bau des Bankkabels entscheiden und die Entscheidung mit Grund in ENTSCHEIDUNGEN.md festhalten. Empfohlen ist, die Sicherung aus der Stückliste zu streichen; TOP-005 und CHOP-001 bleiben dann unverändert. Das Bankkabel dafür kurz (höchstens rund 0,6 m), verdrillt, mechanisch geschützt und an den Widerständen hitzefest ausführen, mit 2,5 mm². Mehr nimmt der Stecker nicht auf; ein Querschnitt für 57 A Dauerstrom ist also nicht möglich. Bleibt die Sicherung, dann TOP-005 und CHOP-001 ausdrücklich ändern, einen trägen 15-A-Typ mit Halter für mindestens 60 V Gleichspannung wählen, ihn in die Leitung von J12.1 setzen und vor jeder Versuchsreihe am abgezogenen Stecker J12 rund 4,1 Ω nachmessen. In beiden Fällen die zwei Widerstände 8,2 Ω mit 1 % Toleranz bestellen; die Bank nimmt dann auch ungünstig 10,1 A auf. Eintritt: Dokument; wirksam, sobald nach der Stückliste gebaut wird. Schwere M, sicher. Art: neu; dass die Sicherung noch nicht ausgewählt ist, steht in den Unterlagen als offen.",
+   "verwandt": [
+    "L3-05",
+    "L3-08",
+    "L3-09"
+   ],
+   "offen": "(1) Entscheidung des Projektinhabers: Sicherung streichen oder TOP-005 und CHOP-001 ändern. (2) Widerspruch zu Feld L2: B14-01 empfiehlt die 15-A-Sicherung an J12 ausdrücklich („J12 wie vorgesehen 15 A“), weil kein Abgang Leitungsschutz hat; 1,5 mm² erreicht bei 45 A nach 28 bis 37 s 105 °C (B14_leitungsschutz.txt). Vorschlag für die Zusammenführung: Für J12 gilt die Streichung, weil dort ein unbemerkter Ausfall den Bremschopper trifft; für J3, J5, J7 und J8 bleibt B14-01 unberührt. (3) Widerspruch zu Feld P3: W14-04 nennt 1,5 mm² (CHOPPER_MECHANICS.md Z. 78, CONNECTOR_ASSEMBLY.md Z. 37, Stückliste „1,5 mm2“) und Leitung aus PTFE oder Silikon mit Glasseide; hier stehen 2,5 mm² und bisher „mindestens 180 °C“. Der Querschnitt hängt an der Entscheidung (1), der Kabelschuh muss dazu passen. Für die Leitungsart gilt der strengere Wortlaut aus P3, weil der Bolzen im Fehlerfall geschätzt bis 210 °C heiß wird."
+  },
+  {
+   "id": "L3-02",
+   "titel": "Kurzschluss am Armkabel überschreitet Grenzwerte des 10-V-Reglers U30 und der Chopper-Steuerung, weil U30 und D64 ungeschützt am Motion-Bus liegen",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03A-02",
+    "B16-03",
+    "U02-04"
+   ],
+   "leit": "B03A-02",
+   "kern": "Ursache: Der Regler U30 liegt mit IN und EN ohne Vorwiderstand, Diode oder Klemme am Motion-Bus. D64 leitet zusätzlich aus CHOP_10V in denselben Bus. Bei einem Kurzschluss im Armkabel öffnet das Motion-Gate zwar, der Bus bricht aber in Mikrosekunden zusammen, während CHOP_10V noch 10 V hält. Bei niederohmigem Fehler schwingt der Bus danach unter null. Wirkung: OUT von U30 liegt 1,7 bis 2,2 V über IN (mit angeschlossenen Antrieben, 0,3 bis 1 ms lang) oder 5,8 bis 7,5 V (Prüfstand ohne Antriebe); zulässig sind 0,3 V. IN fällt ohne Antriebe auf −2,5 bis −4,1 V, mit Antrieben höchstens auf −0,8 V, bei 2,5 m lose verlegtem Kabel bis −1,6 V; zulässig sind −0,3 V. D64 führt 0,7 bis 0,9 A mit und 3,1 bis 4,2 A ohne Antriebe, ihr Grenzwert ist 0,75 A. Sie zieht auch CHOP_10V unter null; davon sind U31, U32, U33 und D416 betroffen. Fällt U30 aus, fehlen Chopper und 46-V-Abschaltung; legiert er durch, liegt die ganze Steuerung an 42 V [L3-10]. Einen Ausfall der Versorgung meldet die Bereitmeldung. Ein Teilschaden, zum Beispiel am Treiber U33, fällt erst auf, wenn der Chopper gebraucht wird. Nebenaspekt, praktisch nur am Prüfstand ohne Antriebe: Die Elkos C312 und C313 werden kurz umgepolt, typisch um 1,4 bis 1,8 V für rund 0,6 ms, ungünstig um bis zu 4 V; der Hersteller schließt jede Umpolung aus. Abhilfe: (1) Nach jedem Kurzschluss am Motion-Bus vor der nächsten Freigabe: stromlos D64 im Diodentest zwischen TP27 und TP10 prüfen, dann den Bus strombegrenzt auf 15 V bringen und TP27 gegen J14 Pin 2 (9,97 V ± 0,3 V), TP28 (2,50 V) und die Bereitmeldung prüfen, danach beide Schwellen nach [L3-05], Schritt b. (2) Kurzschlussversuche am Motion-Bus mit rund 3,4 mF zusätzlich angeschlossener Kapazität (Antriebe oder Ersatz) oder mit begrenzter Energie machen. Nach jedem Versuch ohne diese Kapazität C312 und C313 prüfen: Kapazität, Innenwiderstand, Leckstrom bei 42 V. (3) Wird das Layout noch geöffnet, sonst in Rev B: U30 über eine Reihendiode 1N4148WS versorgen (Anode am Motion-Bus, Kathode an U30 Pin 5 und Pin 8 und an C300), C300 auf 4,7 µF/100 V in Bauform 1210 vergrößern (Typ wie C408) und D64 weglassen. Der größere Kondensator ist nötig, weil hinter der Diode die Elkos als Stütze fehlen: Verlangt ist mindestens 1 µF, die heutigen 1 µF behalten bei 42 V nur rund 0,5 µF. IN bleibt dann in allen gerechneten Fällen positiv und OUT unter IN. Auf der gefertigten A3 geht das nur mit Nacharbeit: die beiden F.Cu-Bahnen am Via (223,09 | 169,18) trennen, die Diode vom Via zu U30 und C300 legen, 4,7 µF parallel zu C300 löten. Ein Vorwiderstand mit D64 dahinter genügt nicht (47 Ω: OUT bis 1,0 V über IN). Rev B: eine kräftige Freilaufdiode vom Minuspol zum Motion-Bus nahe J3. Eintritt: Einzelfehler, der einfache Armkurzschluss, den das Motion-Gate nach MOT-004 beherrschen soll. Schwere M, wahrscheinlich: Die Überschreitung der Grenzwerte ist belegt, ein Schaden an U30 nicht. Art: neu. Mitzunehmen: Teil (c) aus S06-03 und aus N21-01 (Feld L1), beide berichtigen eine frühere Fassung dieser Abhilfe.",
+   "verwandt": [
+    "L3-04",
+    "L3-05",
+    "L3-10"
+   ],
+   "offen": "(1) Nur Hersteller oder Messung: ob U30 bis U33 die kurze Überschreitung überstehen (SBVS162B S. 4 nennt keinen zulässigen Strom) und wie die Elko-Reihe KYC einzelne kurze Umpolungen verträgt. (2) Abgleich mit Feld L1: S06-03 und N21-01 beschreiben Teil (c) noch mit einem Vorwiderstand von 100 bis 470 Ω und einer 60-V-Schottkydiode. Die Rechnungen dazu ergeben 0,24 bis 0,33 V gegen die Grenze von 0,3 V, also keine Reserve; eine 100-V-Diode käme dort auf 0,46 bis 0,55 V (ZP1_u30_widerstand.txt, Gegenprüfung zu N21-01, EF_L3_u30.txt). Deshalb gilt hier die Reihendiode (EF_L3_u30_reihe.txt). (3) Abgleich mit Feld P2: Mit der Reihendiode entfällt D64 und mit ihr die nicht auffindbare Teilenummer BAT46WS-E3-08 (B01-02, B03C-01, B17-06). Bleibt D64 am Motion-Bus, muss sie ein 100-V-Typ sein. (4) Die Freilaufdiode am Motion-Bus steht auch in B16-01 und B05-06 (Feld L2); gemeinsam auslegen."
+  },
+  {
+   "id": "L3-03",
+   "titel": "Schutzdioden D2, D60 und D61 haben 43 V Stehspannung, genau die Einschaltschwelle des Choppers: Beim kräftigen Bremsen arbeiten sie darüber",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03C-06"
+   ],
+   "leit": "B03C-06",
+   "kern": "Ursache: D2, D60 und D61 sind 43-V-Typen, der Chopper schaltet aber erst bei 42,7 bis 43,3 V ein. Wirkung: Beim kräftigen Bremsen liegt der Bus um bis zu rund 0,5 V über der Stehspannung. Bei mehr als 10,5 A Rückspeisung oder ausgefallenem Chopper steigt er bis zur Abschaltung bei 46,3 V. Den Leckstrom zwischen 43 V und dem Durchbruch nennt kein Datenblatt. Vorzeitig leiten die Dioden ab 0 °C nicht: Die kleinste Durchbruchspannung liegt bei 25 °C 1,6 V über der höchsten 46-V-Schwelle, über 0 bis 60 °C aber nur 0,3 V; unter 0 °C ist dieser Abstand aufgebraucht. Beim gewöhnlichen Arbeiten bleibt der Bus unter 42,0 V, dann ist nichts überschritten. Der nächste Typ der Reihe bricht erst bei 64 bis 70 V durch und würde die eFuses U3 und U4 (Grenze 67 V) nicht mehr schützen. Der gewählte Typ ist also ein vertretbarer Kompromiss. Abhilfe: Den Kompromiss mit seinem Temperaturbereich (Betrieb ab 0 °C) in den Unterlagen festhalten und bei der Inbetriebnahme den Strom von System- und Motion-Bus bei 46 V messen. Die Schwellen des Choppers und der 46-V-Stufe nicht anheben, ohne die Schutzdioden neu zu wählen. Eintritt: Normalbetrieb, nur bei kräftigem Bremsen. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L3-05",
+    "L3-17",
+    "L3-19"
+   ],
+   "offen": "Nur Messung: Leckstrom von D2, D60 und D61 zwischen 43 und 46,3 V."
+  },
+  {
+   "id": "L3-04",
+   "titel": "Ein einziger Fehler nimmt Bremschopper und 46-V-Abschaltung zugleich weg, und der als Restschutz genannte Überspannungsschutz des Hauptschalters wirkt dabei nicht",
+   "bereich": "B06",
+   "mitglieder": [
+    "B06-03",
+    "B04-04",
+    "B02X-01",
+    "B10X-02"
+   ],
+   "leit": "B06-03",
+   "kern": "Ursache: Der Chopper und die Abschaltung der Antriebe bei 46 V hängen an derselben Versorgung (U30), derselben Referenz (U31), demselben Wächter (U36) und demselben Vergleicherbaustein (U32). Die Unterlagen nennen die 46-V-Stufe trotzdem unabhängig (REV_A_ASSUMPTIONS.md A03 und A07, CHOPPER_MECHANICS.md Z. 7 und 29, Stromlaufplan Seite 5). Der Nachtrag vom 2026-12-19 nimmt den Ausfall während eines geplanten Stopps in Kauf und nennt als Restschutz den Überspannungsschutz des Hauptschalters. Dieser misst aber über R27 und R28 an BATT_SENSED_P, also vor dem Schalter (Schwelle 43,2 bis 47,1 V, typisch 44,6 V). Beim Rückspeisen sperren Q4 bis Q6; U1 sieht den Anstieg am Bus nicht und könnte ihn auch nicht begrenzen. Der Überspannungseingang von U2 liegt auf Masse. Wirkung: Fällt U30, U31 oder U36 aus oder hat ein Kondensator an CHOP_10V einen Kurzschluss, sind Chopper und 46-V-Abschaltung zugleich tot. CHOP_FAULT_N zeigt weiter „kein Fehler“; nur die fehlende Bereitmeldung verrät es der Firmware. Wird die Referenz dagegen zu hoch, bleibt auch die Bereitmeldung stehen: Bei +5 % schaltet der Chopper erst bei 45,1 V und die 46-V-Stufe erst bei 48,3 V. Speisen die Antriebe 370 W zurück, steigt der Bus von 43,5 V in 1,1 bis 3,0 ms auf 46 V, in 2,1 bis 5,7 ms auf 48,2 V (früheste Abschaltung der eFuses von Rechner und Logik) und in 3,0 bis 8,1 ms auf 50 V, die Grenze des Fahrantriebs. Die Firmware sperrt ohne Bereitmeldung erst 0 bis 15 ms nach dem Überschreiten von 43,5 V. Sie trennt damit nur Akku und Wandler; die Antriebe speisen weiter in den Motion-Bus. Abhilfe: (1) Den Nachtrag vom 2026-12-19 und die Tabellen 4.1 und 4.2 der Gesamtübersicht berichtigen, das Wort „unabhängig“ für die 46-V-Stufe streichen und das Restrisiko „kein Chopper während eines geplanten Stopps“ neu entscheiden. (2) Firmware, vor dem ersten Bremsversuch: Beim ersten Wegfall der Bereitmeldung sofort flache Bremsrampen von der Robotersoftware anfordern, die Arme ablegen und danach sperren. Über 43,5 V sofort sperren wie heute, die Busspannung dafür aber jede Millisekunde statt alle 10 ms prüfen; mit angeschlossenen Antrieben sperrt die PMU dann meist vor den eFuses. (3) Den Chopper vor den ersten Bremsversuchen und danach wiederkehrend prüfen [L3-05]; in T5 zusätzlich den Ausfall von CHOP_10V während eines kleinen Energieimpulses nachstellen. (4) Wird das Layout geöffnet oder in Rev B: Die Chopper-Steuerung zusätzlich über eine Diode aus dem Systembus versorgen, wie schon vorgemerkt; dann die Prüfung aus [L3-12] anpassen. Die 46-V-Stufe mit eigener Referenz und Versorgung ausführen. Dafür eignet sich zum Beispiel ein zweiter TLV3011B wie U5 an 3,3 V, mit Teiler vom Motion-Bus auf rund 47 V und offenem Ausgang auf MOTION_FLT_N. Den Überspannungseingang von U1 umzuhängen genügt nicht. Der freie Eingang von U2 genügt allein auch nicht, weil er sich selbst zurückstellt und nichts meldet. Eine solche Stufe schützt Systembus, Rechner und Logik, nicht die Antriebe; für diese zählen nur der arbeitende Chopper und begrenzte Rückspeisung. Eintritt: Einzelfehler, danach eine kräftige Bremsung. Schwere M, sicher. Art: Widerspruch zu einer Entscheidung (Nachtrag 2026-12-19 zu FW-74). Stille Ausfälle der 46-V-Stufe allein (U34, R322, D65, R231) stehen in [L3-12], gemeinsame Kupferstellen in [L3-15].",
+   "verwandt": [
+    "L3-02",
+    "L3-05",
+    "L3-06",
+    "L3-10",
+    "L3-11",
+    "L3-12",
+    "L3-15"
+   ],
+   "offen": "(1) Entscheidung des Projektinhabers: Restrisiko neu bewerten und festlegen, ob der unabhängige Abschaltweg schon in A3 kommt (neues Kupfer) oder erst in Rev B. (2) Beim Schreiben beachten: Die Einträge nennen verschiedene Zeiten bis 48,4 V, nämlich 0,57 bis 3,25 ms (W10_zwillinge.txt) und 1,9 bis 5,2 ms (Gegenprüfung zum Eintrag in [L3-11]). Es gelten die verbindlichen Kapazitäten 3,15 / 5,48 / 8,49 mF bei leitendem Gate und 50 W Verbraucher (EF_L3_anstieg.txt). Nur mit den Elkos der Platine am Prüfstand sind es 0,28 / 0,55 / 0,77 ms bis 46 / 48,2 / 50 V. (3) REQUIREMENTS_TRACEABILITY.md Z. 53 nennt nur den Spannungsteiler unabhängig („independent divider“). Das stimmt und braucht keine Berichtigung."
+  },
+  {
+   "id": "L3-05",
+   "titel": "Ein wirkungsloser Bremschopper bleibt unbemerkt: „Bereit“ prüft Bank und Transistor nicht, die zugesagte Firmware-Prüfung fehlt, und D60 schützt die Antriebe nicht",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10-03",
+    "B01X-01",
+    "B16-09"
+   ],
+   "leit": "B10-03",
+   "kern": "Ursache: Die Bereitmeldung prüft nur die Referenz der Chopper-Steuerung. Sie bleibt stehen, wenn J12 abgezogen, die Bank oder eine Sicherung offen, R405 überbrückt oder Q40, U33, R319, R302, R303 oder Q41 defekt ist. ENTSCHEIDUNGEN.md (E13, F6, Z. 442) und AENDERUNGSLISTE_A3.md (Z. 197) stützen sich auf eine Prüfung der Firmware „Bus über 43,5 V, Chopper nicht aktiv“. Sie steht weder in den Firmware-Anforderungen noch im Vertrag noch im Programm; CHOP_ACTIVE_N wird nur gezählt. Der Architekturbeschluss vom 2026-09-10 verlangt, dass ein offener Chopper die Antriebe sperrt. Wirkung: Beim gewöhnlichen Arbeiten (bis 3,5 rad/s) spricht der Chopper nie an, sein Ausfall bleibt also dauerhaft verborgen. Gebraucht wird er, wenn alle Gelenke zugleich aus mehr als rund 4,5 bis 6 rad/s bremsen oder die Antriebe nach einem Stopp sinkende Arme halten. Dann steigt der Motion-Bus ohne ihn über die 50 V, die der Fahrantrieb laut Handbuch höchstens verträgt. Die Stopps bei 45 und 46 V helfen den Antrieben nicht, sie trennen nur den Systembus. Es bleibt die Klemmdiode D60. Sie leitet erst ab 47,8 bis 52,8 V und klemmt bei 8,6 A typisch bei 58 V, ungünstig bei 61,5 V und nach Erwärmung bis 66 V; damit sind auch die 60 V der Gelenkantriebe erreichbar. D60 hält 8,6 A nur 1,5 bis 23 ms aus und schließt den Motion-Bus danach voraussichtlich kurz. Abhilfe: (1) In den Betriebsgrenzen festhalten: Antriebe nicht bewegen, solange der Chopper nicht mit angeschlossener Bank geprüft ist. (2) T5 in dieser Reihenfolge ausführen, bei getrenntem Akku und abgesteckten Antrieben (J3, J5, J7, J8): (a) J12 abziehen, Diodentest mit Plus an J12.2 und Minus an J12.1 (richtig 0,2 bis 0,4 V), am Bankstecker 4,1 Ω messen. (b) J12 bleibt ab, Fühler oder 10 kΩ an J14, 5 V an J11 für die 3,3-V-Schiene. Den Motion-Bus mit einem auf 0,2 A begrenzten Netzteil langsam von 0 auf 47 V stellen. Bei 15 V anhalten: TP27 gegen J14 Pin 2 muss 9,97 V ± 0,3 V zeigen. Danach muss TP26 bei 42,7 bis 43,3 V einschalten und beim Absenken bei 42,1 bis 42,7 V ausschalten; TP29 muss bei 45,7 bis 46,3 V auf höchstens 0,15 V fallen. (c) Bank anschließen und kleine Energieimpulse geben: Der Bus muss bei 43 V stehen bleiben. (3) Die Schritte a und b nach jedem Eingriff an der Bank, nach jedem Kurzschluss am Motion-Bus und wiederkehrend ausführen (Vorschlag: vor jeder Versuchsreihe mit schnellen Bewegungen, sonst halbjährlich). Nur diese Prüfung findet den Ausfall vor der Fahrt. (4) Firmware: jeden Überspannungsstopp (45,0 V, 43,5 V ohne Bereitmeldung oder CHOP_FAULT_N über 45 V) bei freigegebenen oder eben gestoppten Antrieben als „Chopper ohne Wirkung“ mit Quittung speichern und bis zur Quittung nicht freigeben. Dabei CHOP_ACTIVE_N mitspeichern: low weist auf Bank, Kabel, Q40 oder mehr als 10,5 A Rückspeisung, high auf U32, U33 oder den Teiler. Voraussetzung ist eine abgeglichene Busmessung [B11-04, Feld S2]. Das hält die Ursache fest, verhindert aber den ersten Schadensfall nicht: Bei 370 W steigt der Bus in 3,0 bis 8,1 ms von 43,5 auf 50 V, der Regeltakt beträgt 10 ms. Nach einem solchen Stopp D60 stromlos prüfen (TP10 gegen TP15 rund 16 kΩ, 0 Ω heißt durchlegiert). (5) E13 (F6), die Änderungsliste, FW-73 und FW-74 berichtigen: „bereit“ sagt nichts über Bank, Treiber und Transistor. Rev B: CHOP_DRAIN über einen Teiler zurücklesen; bei ausgeschaltetem Q40 muss dort die Busspannung stehen. Eintritt: Einzelfehler, der verborgen bleibt; die Folge tritt erst bei schnellem gemeinsamem Bremsen oder sinkenden Armen ein. Schwere M, sicher. Art: neu. Der umgekehrte Fall, ein dauernd eingeschalteter Chopper, steht in [L3-07].",
+   "verwandt": [
+    "L3-01",
+    "L3-02",
+    "L3-03",
+    "L3-04",
+    "L3-06",
+    "L3-07",
+    "L3-09",
+    "L3-10",
+    "L3-12",
+    "L3-15",
+    "L3-19"
+   ],
+   "offen": "(1) Ergänzt gegenüber einwaende_L3.json: „bei getrenntem Akku und abgesteckten Antrieben“. T5 verlangt „stationary/disconnected motors“ (DESIGN_REVIEW_AND_BRINGUP.md), und zwölf Gelenke ziehen in Ruhe bis 0,22 A (randbedingungen.json, I_ANTRIEB_RUHE); das auf 0,2 A begrenzte Netzteil erreichte sonst keine 47 V. (2) Abgleich mit Feld P4: N23-01 und B19-09 beschreiben denselben Ablauf für T5; er soll im Bericht nur einmal stehen. Aus dem Urteil zu N23-01 mitnehmen: Schritt c gelingt zum Beispiel mit 4,7 mF, geladen auf 52 bis 53,5 V, über 0,3 Ω; TP26 und TP29 dabei mit dem Oszilloskop aufnehmen, weil die Firmware so kurze Überschreitungen nicht sieht. (3) Abgleich mit Feld L2 (N34-01): In Schritt b liegt Fremdspannung am Motion-Bus, während das Gate gesperrt ist. Wird die Schalterprüfung wie dort vorgeschlagen dauernd ausgeführt und gespeichert, meldet sie fälschlich einen defekten Motion-Schalter. Entweder den ESP32 dabei im Reset halten oder die dort verlangte Prüfbetriebsart benutzen. (4) Schritt (4) braucht eine genaue Busmessung (B11-04, Feld S2). Ohne Abgleich spricht der 45-V-Stopp nach Feld S2 schon ab 43,0 V (25 °C), 42,7 V (0 bis 60 °C) oder 42,2 V (mit angenommener Drift) an (W07_schwellen.csv); die Vorstufe hier nennt 42,5 V (U07_schwellen.csv). Im Bericht gelten die Zahlen aus S2. (5) Nur Hersteller: Verhalten der ESS23- und RobStride-Antriebe, wenn der Bus über 50 oder 60 V steigt. (6) Rev B: Für CHOP_DRAIN ist heute kein Analogeingang frei (E13: alle GPIO belegt)."
+  },
+  {
+   "id": "L3-06",
+   "titel": "Ein Wackelkontakt am Bankfühler J14 schaltet den Bremschopper im selben Augenblick ab, in dem das Motion-Gate öffnet: Bremsende Antriebe haben keinen Abnehmer mehr",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10-01"
+   ],
+   "leit": "B10-01",
+   "kern": "Ursache: Meldet das Fühlerfenster an J14 „heiß“ oder „Fühler offen“, wirkt CHOP_THERMAL_OK zweifach. Q41 sperrt den Treiber U33, der Chopper ist aus. Zugleich löschen D66 und U34 die Freigabe, und das Motion-Gate öffnet. CHOPPER_MECHANICS.md (Z. 13) beschreibt das als Absicht. Bei der 46-V-Stufe lässt der Entwurf den Chopper dagegen ausdrücklich weiterarbeiten; die Folge der Fühlerabschaltung für bremsende Antriebe ist nirgends betrachtet. Wirkung: Speisen die Antriebe in diesem Augenblick zurück, ist der Motion-Bus vom Akku getrennt und hat keinen Abnehmer mehr. Es genügt ein Wackelkontakt oder Bruch an J14; er wirkt nach 3,9 bis 4,5 ms. Schon das Halten sinkender Arme treibt den Bus dann auf typisch 50 bis 52 V (ab 2 bis 2,5 rad/s) oder bis 59 V (3,5 bis 5 rad/s). Der Fahrantrieb verträgt höchstens 50 V, und D60 kann dabei zerstört werden. Eine echte Übertemperatur im Bremsbetrieb ist kaum zu erwarten: 84 °C am Gehäuse verlangen je nach Luft und Einbau dauernd 28 bis 174 W, die größte gerechnete Bremsenergie von 60 J erwärmt die Bank dagegen um rund 0,1 K. Die Treibersperre schützt die Bank in diesem Augenblick also vor nichts, weil das offene Gate sie schon vom Akku trennt. Abhilfe: Störmeldung und Treibersperre entkoppeln, als reine Bestückungsänderung: Q41 nicht bestücken und seine Pads 3 (CHOP_DISABLE) und 2 (CHOP_QUALIFY_N) verbinden, mit 0 Ω oder einer Drahtbrücke. Ein Fühlerfehler schaltet dann nur noch das Motion-Gate ab, und der Chopper nimmt die Bremsenergie weiter auf; die Freigabe des Treibers über U36 und Q44 bleibt erhalten. Die Temperaturabschaltung hängt danach allein an der Meldekette zum Motion-Latch. Die Änderung deshalb nur zusammen mit dem Firmware-Stopp über J15 [L3-07] und der wiederkehrenden Prüfung dieser Kette [L3-12] umsetzen. CHOPPER_MECHANICS.md entsprechend ändern. In T5 einen Fühlerbruch während eines Energieimpulses prüfen: Der Bus muss bei 43 V bleiben. Eintritt: Einzelfehler (Steckkontakt) während einer Rückspeisung. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L3-04",
+    "L3-05",
+    "L3-07",
+    "L3-12",
+    "L3-13",
+    "L3-14"
+   ],
+   "offen": "(1) Entscheidung des Projektinhabers: Die Entkopplung ändert eine dokumentierte Absicht. Wechselwirkung mit [L3-07]: Ohne Q41 sperrt bei hängendem Chopper und zugleich klemmendem Motion-Gate keine Hardware mehr den Treiber; diesen Doppelfehler deckt dann nur das Abschalten des Hauptschalters durch die Firmware (FW-66). (2) Berichtigt gegenüber der Vorstufe: 28 bis 174 W statt 101 bis 157 W, weil die verbindlichen Randbedingungen bis 60 °C Luft reichen (TF_L3_bank_waerme.txt); die Folgerung bleibt. (3) Nur Hersteller: Verhalten der Antriebe über 50 V (Fahrantrieb) oder 60 V (Gelenke)."
+  },
+  {
+   "id": "L3-07",
+   "titel": "Dauernd eingeschalteter Bremschopper (bis 430 W) wird nicht sicher beherrscht: J14 schaltet erst nach Minuten ab, hängt selbst an U32, und die Firmware greift nicht ein",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10-04",
+    "W21-04"
+   ],
+   "leit": "B10-04",
+   "kern": "Ursache: Leitet der Chopper dauernd (Q40 oder D61 durchlegiert, R304 offen, U32 oder U33 hängt), liegt die Bank am Akku. Schutz bietet allein der Fühler an J14, und seine Auswertung sitzt im selben LM339B (U32) wie der Chopper-Vergleicher. Die Firmware hätte mit dem Fühler J15, mit CHOP_ACTIVE_N und mit dem Akkustrom drei unabhängige Anzeigen. J15 löst aber nur eine Warnung aus, CHOP_ACTIVE_N wird nur gezählt, und die Ruhestromprüfung (12 A) liegt über dem Bankstrom. Der Architekturbeschluss vom 2026-09-10 verlangt für diesen Fall eine Abschaltung und einen unabhängigen Temperaturschutz. Wirkung: In der Bank werden 430 W bei 42 V (10,2 A) oder 316 W bei 36 V (8,8 A) umgesetzt; ihre Nennleistung ist 200 W. J14 schaltet erst nach 1,4 bis 7,4 Minuten (42 V) oder 1,8 bis 12 Minuten (36 V) ab. Das Widerstandselement ist dann 260 bis 410 °C heiß, zulässig sind 250 °C. Verliert U32 seine Versorgung (Pin 3) oder seine Masse (Pin 12), fällt auch diese Abschaltung aus: Ohne Versorgung sind die Ausgänge hochohmig, ohne Masse sinken sie nur auf 3,0 bis 3,4 V. In beiden Fällen bleibt der Treiber eingeschaltet, und „bereit“ steht weiter. Ob CHOP_FAULT_N den Fehler bei fehlender Masse meldet, ist nicht zugesichert. Das Element erreicht dann rechnerisch 370 °C bis weit über 500 °C, das Gehäuse je nach Einbau 130 bis über 400 °C. Hat Q40 einen Schluss vom Gate zum Drain, setzt er selbst 24 bis 34 W auf der Platine um und überhitzt lange vor dem Fühler an der Bank. Abhilfe, vor der ersten Bestromung mit angeschlossener Bank, in der Firmware: (1) Stromprobe vor der Freigabemeldung: den Akkustrom am INA228 vor dem Einschalten des Motion-Gates und rund 100 ms nach „Chopper bereit“ messen, solange die Antriebe stehen. Mehr als 5 A Unterschied heißt Bank dauernd ein; dann nicht freigeben und den Fehler mit Quittung speichern. Die Bank zieht 7,3 A bei 30 V bis 10,2 A bei 42 V; der Motion-Strom über IMON taugt dafür mit ±5,5 A Fehler (über Temperatur bis ±8 A) nicht. (2) CHOP_ACTIVE_N länger als 1 s low, während der INA228 mehr als 5 A Entladestrom misst, führt zum geplanten Stopp mit Quittung. (3) Den Fühler J15 mit eigenem B-Wert 3977 K auswerten; der gemeinsame Parameter ntc_beta_k (3380 K) bleibt für TH20 und TH21. Ab angezeigten 75 °C geplanter Stopp mit Quittung (Fehler rund ±4 K, also noch unter der Hardware-Schwelle von 82 bis 86 °C); ein ungültiger oder unplausibel heißer Wert sperrt die Freigabe. Für diese Sperre den Satz in pmu-can-interface.md Z. 176 ändern, dass ein fehlender Fühler J15 kein Fehler ist. Fällt der Fühler erst im Betrieb aus, darf daraus kein Sofort-Stopp werden, sonst fallen die Arme. Montage: J14 und J15 an verschiedene Widerstände setzen, nah am Gehäuse, elektrisch isoliert. In T5 den Dauerlastfall mit begrenzter Quelle nachweisen. Rev B: Temperaturschutz der Bank unabhängig von U32, zum Beispiel mit einem Thermoschalter am Widerstand. Eintritt: Einzelfehler. Schwere M, sicher; Zeiten und Temperaturen sind gerechnet und nur wahrscheinlich. Art: neu. Die Prüfungen (1) und (3) erkennen auch zwei Wege an Q40 vorbei: eine Schraube an H9 [B18-01, Feld P3] und die Bank an J7 oder J8 [S02-03, Feld P3]. Prüfung (2) erkennt auch einen um rund 2 % falschen Teilerwiderstand R302 oder R304 [W01-02, Feld P4], mit dem der Chopper bei vollem Akku nach der ersten Bremsung nicht mehr abschaltet.",
+   "verwandt": [
+    "L3-05",
+    "L3-06",
+    "L3-08",
+    "L3-13",
+    "L3-14",
+    "L3-15",
+    "L3-18"
+   ],
+   "offen": "(1) Berichtigt gegenüber einwaende_L3.json, Zeit bis zur Abschaltung über J14: dort 160 bis 350 s (42 V) und 220 bis 510 s (36 V), im Feld P3 (S02-03, W14-04) 1,4 bis 7,4 min und 1,8 bis 12 min. Kein echter Widerspruch: Die kürzere Spanne (B10X_bank_ntc.txt) rechnet nur mit 25 und 40 °C Luft, die weitere mit den verbindlichen 25 bis 60 °C und 4 bis 12 W/(m²·K) (EF_P3_bank.txt). Überall die weitere Spanne nennen. Aus demselben Grund die Endwerte 370 °C bis weit über 500 °C statt 380 bis 525 °C (TF_L3_bank_waerme.txt). (2) Berichtigt: Die Firmware rechnet J15 mit 3380 K (pmu-parameters.yaml Z. 121, ntc_beta_k), nicht mit 3435 K, wie die Vorstufe schreibt. Den gemeinsamen Wert nicht ändern, sonst zeigen TH20 und TH21 zu wenig (B11-05, B20-10, Feld S2). (3) Entscheidung des Projektinhabers: Sperrt ein fehlender oder unplausibler Fühler J15 künftig die Freigabe? pmu-events.yaml (0x0304, Wert 3 = J15) steht gegen pmu-can-interface.md Z. 176. Dieselbe Maßnahme verlangen B11-02 (Feld S2) und F07-03 (Feld P3), auch dort nur vor der Freigabe; nur einmal ausführen. T_SENSOR_INVALID sperrt heute sofort und ist für den Ausfall im Betrieb deshalb nicht zu benutzen. (4) Nur Messung: Wärmeweg der Bank im wirklichen Aufbau; Ruhestrom der Antriebe nach dem Hochlauf als Abstand zur 5-A-Grenze."
+  },
+  {
+   "id": "L3-08",
+   "titel": "Berührt die Fühler-Rückleitung (J14 Ader 2) die geschaltete Bankklemme, ist die Bremsbank dauernd ein und ihre Temperaturabschaltung zugleich wirkungslos",
+   "bereich": "B10",
+   "mitglieder": [
+    "F03-01"
+   ],
+   "leit": "F03-01",
+   "kern": "Ursache: Der Fühler an J14 sitzt am Gehäuse der Bremswiderstände, neben deren Klemmen. Seine Rückleitung (J14 Ader 2) führt CHOP_GND. Die Montagevorgaben verlangen eine isolierte Klemme mit Abstand zu spannungsführenden Teilen und eine Abdeckung der Widerstandsanschlüsse (CHOPPER_MECHANICS.md Z. 45, CONNECTOR_ASSEMBLY.md Z. 53). Eine Isolierung der Fühlerdrähte bis zum Kopf nennen sie nicht, und die Beschichtung des Fühlers sichert laut Datenblatt keine Isolation zu. Wirkung: Berührt Ader 2 die Klemme J12.2, fließen 10,1 A dauernd über die Fühlerader nach CHOP_GND, an Q40 vorbei. Das sind 411 bis 427 W bei 42 V in Widerständen für zusammen 200 W. Derselbe Strom hebt den Fußpunkt des Fühlers an; die Temperaturabschaltung spricht deshalb ab rund 0,2 bis 0,36 m Fühlerkabel nie mehr an. Gate, CHOP_ACTIVE_N, CHOP_FAULT_N und Bereitmeldung zeigen nichts, nur J15 löst eine Warnung aus. Das Widerstandselement überschreitet 250 °C nach 0,8 bis 8 Minuten. Die Leiterbahn an J14.2 wirkt nicht als Sicherung, sie erwärmt sich nur um 20 bis 40 K. Berührt Ader 2 von J15 dieselbe Klemme, ist die Bank ebenfalls dauernd ein, J14 schaltet dann aber noch ab. Abhilfe, Montage: beide Fühlerdrähte bis an den Fühlerkopf einzeln isolieren, das Fühlerkabel getrennt von der Bankleitung führen, die Anschlüsse der Widerstände abdecken. Vor dem Anstecken den Isolationswiderstand jeder Fühlerader gegen beide Bankklemmen und gegen das Gehäuse messen und das in T0 und T5 aufnehmen. Firmware: Stromprobe am INA228 und Stopp über J15 nach [L3-07]; nur diese beiden Prüfungen erkennen den Fall, CHOP_ACTIVE_N nicht. Wer mehr will, setzt in Ader 2 von J14 und J15 nahe am Stecker je eine flinke Feinsicherung von 63 bis 100 mA für mindestens 60 V Gleichspannung; nach dem Auslösen meldet das Fühlerfenster „offen“. Das ist eine Ausnahme zu TOP-005 und als solche festzuhalten. Rev B: Fühlerrückleitung über einen Sicherungswiderstand führen. Eintritt: Einzelfehler am Kabelbaum. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L3-01",
+    "L3-07",
+    "L3-14"
+   ],
+   "offen": "(1) Entscheidung des Projektinhabers nur, wenn die Feinsicherung gewünscht ist (Ausnahme zu TOP-005, gemeinsam mit [L3-01]). (2) Abgleich mit Feld P3: Die Trennregel für das Fühlerkabel gehört in denselben Kabelplan wie F07-01, die Fühlerleitung aus PTFE steht in W14-04."
+  },
+  {
+   "id": "L3-09",
+   "titel": "Ein Kurzschluss von D63 oder in der Bankleitung bleibt verborgen, bis der Chopper zum ersten Mal schaltet und Q40, D61 und D63 zerstört; T0 verlangt keine Messung dagegen",
+   "bereich": "B10",
+   "mitglieder": [
+    "F03-05",
+    "S02-07"
+   ],
+   "leit": "F03-05",
+   "kern": "Ursache: Die Freilaufdiode D63 liegt parallel zur Bank zwischen Motion-Bus und CHOP_DRAIN. Ist sie durchlegiert, überbrückt oder verdreht eingelötet oder sind die Adern der Bankleitung kurzgeschlossen, zeigt das bei ausgeschaltetem Chopper nichts an. Dafür gibt es mehrere Wege: D63 ist das einzige von Hand gelötete Halbleiterteil, trägt im Druck kein Kathodenzeichen und lässt sich um 180° verdreht einsetzen. Ihre Lötfläche D63.1 liegt nur 0,40 mm neben der Fläche CHOP_DRAIN. Die Isolierung der Bankleitung altert am heißen Widerstand. T0 verlangt nur allgemein, Polung und Kurzschlüsse zu prüfen, und nennt weder einen Diodentest noch Sollwerte. Wirkung: Beim ersten Einschalten schließt Q40 den Motion-Bus kurz. Der Vergleicher schaltet ihn nach 0,2 bis 1,5 µs wieder ab, weil der Bus sofort unter die Ausschaltschwelle fällt. Bis dahin fließen 0,2 bis 1,4 kA, hinter 0,2 bis 0,6 m Leitung 0,03 bis 0,45 kA. Das wiederholt sich, ohne dass etwas den Fehler meldet. Die ganze Bremsleistung landet in Q40, D61 und D63, die in Millisekunden bis Sekunden ausfallen; danach ist der Motion-Bus kurzgeschlossen. Abhilfe: In T0, vor dem Verkleben von D63, vor dem ersten Schalten des Choppers mit geladenem Bus, nach den ersten Wärmeversuchen, nach jedem Löten an D63 oder C313 und bei jeder Wartung: J12 abziehen und den Diodentest mit Plus an J12.2 und Minus an J12.1 machen. Richtig sind 0,2 bis 0,4 V; 0 V heißt Kurzschluss, „offen“ heißt D63 verdreht oder nicht verbunden. Am Bankstecker 4,1 Ω messen. An D63 „K“ und die Lage der Kühlfahne aufdrucken oder ein Bild in die Lötanweisung aufnehmen. Die Bankleitung am Widerstand hitzefest ausführen. Wird das Layout geöffnet, die Fläche CHOP_DRAIN mindestens 0,8 mm von D63.1 abrücken. Eintritt: Einzelfehler (Bauteil, Lötbrücke, Bestückung oder Leitung). Schwere M; sicher ist, dass der Fehler verborgen bleibt, Höhe und Dauer der Impulse sind gerechnet. Art: neu. Mitzunehmen in die Messliste für T0 (Felder P2 und P4): Auch Q1 bis Q10 haben ein punktsymmetrisches Lötbild und verbinden verdreht Drain und Source. Gate gegen Source höchstens 3,3 MΩ für Q1 bis Q3 (R1.2 gegen TP5) und Q4 bis Q6 (R4.2 gegen TP5), 2,5 MΩ für Q7 bis Q10 (R7.2 gegen TP9), 46 kΩ für Q40 (TP26 gegen TP15); 0 Ω heißt verdreht. Außerdem müssen TP2 gegen TP6 und TP6 gegen TP10 im Diodentest in beiden Richtungen offen sein.",
+   "verwandt": [
+    "L3-01",
+    "L3-05",
+    "L3-16",
+    "L3-17"
+   ],
+   "offen": "(1) Höhe des ersten Impulses und Zeit bis zur Zerstörung: Die Modelle unterscheiden sich bis zum Faktor 7 (U02_bankregel.txt, U02_bank_zweit.txt, W10_j12_kurz.txt, EF_L3_flattern.txt). Messen wäre zerstörend und ist nicht nötig, weil der Diodentest den Fall ausschließt. (2) Wechselwirkung mit [L3-16]: C305 = 2,2 nF verdoppelt bis vervierfacht den ersten Impuls; der Diodentest muss deshalb vor dem ersten Schalten stehen. (3) Reihenfolge: Das Bestellpaket verklebt D63 in Schritt 4 und prüft erst in Schritt 5 (README.md Z. 37 und 38); mit B18-04 (Feld P3) abgleichen. „Offen“ kann auch eine gerissene Lochhülse an C313 bedeuten (T01-02, Feld P1)."
+  },
+  {
+   "id": "L3-10",
+   "titel": "Die 10-V-Schiene der Chopper-Steuerung ist weder nach oben begrenzt noch überwacht: „Bereit“ steht bei voller Busspannung ebenso wie bei nur 2,4 V",
+   "bereich": "B10",
+   "mitglieder": [
+    "F03-02",
+    "N46-01"
+   ],
+   "leit": "F03-02",
+   "kern": "Ursache: CHOP_10V versorgt Referenz, Vergleicher, Treiber und Meldungen des Choppers. Die Schiene hat keine Klemmung nach oben, und der Wächter U36 prüft nur, ob die 2,5-V-Referenz zu klein ist. E13 (F6) und FW-74 sagen dagegen zu, dass „bereit“ die Versorgung prüft. Wirkung bei zu hoher Spannung: Eine durchlegierte oder verdreht bestückte D64, ein durchlegierter U30, ein offener oder zu großer R300 oder ein kurzer R301 legt die Schiene an die Busspannung. Beim Hochlauf werden dann nacheinander die Grenzwerte von U31 (18 V), U33 und Q43 (20 V), C301 (25 V), D416 (30 V) und U32 (38 V) überschritten, während „bereit“ schon ab 13 bis 28 V Bus erscheint. Danach können Chopper und 46-V-Abschaltung unbemerkt ausgefallen sein. Wirkung bei zu niedriger Spannung: Bei einem falschen Teilerwert, einem Schluss an R405 oder einem Teilschluss steht „bereit“ typisch bis hinab zu 2,4 V. Der Treiber U33 schaltet aber schon unter 3,45 bis 4,35 V ab, und U32 vergleicht erst ab 4,0 V (25 °C) oder 4,5 V zugesichert richtig. Zwischen rund 3,7 und 4,3 V kann Q40 nur halb durchsteuern und selbst heiß werden. Abhilfe: Beim ersten Hochfahren des Motion-Busses in T2 und T5, nach jedem Kurzschluss und bei jeder wiederkehrenden Prüfung bei 15 V anhalten und TP27 gegen J14 Pin 2 messen: 9,97 V ± 0,3 V, erst dann weiter erhöhen. Bei zu hoher Schiene stehen dort 14,5 bis 15,0 V, und noch kein Grenzwert ist überschritten; 6,7 bis 6,9 V weisen auf ein Ersatzteil eines anderen Herstellers an U30 hin [S03-03, Feld P2]. Die Einschaltschwelle des Choppers allein findet einen falschen Teilerwert nicht sicher. Nach einem Kurzschluss vorher stromlos D64 im Diodentest zwischen TP27 und TP10 prüfen. In E13 (F6) und FW-74 festhalten, dass „bereit“ die 10-V-Schiene nicht prüft. Wer mehr will, lötet eine Suppressordiode mit 12 V Sperrspannung in SOD-123FL parallel zu C301; sie hält die Schiene bei Teilerfehlern unter 18 V. Mit der Reihendiode aus [L3-02] entfällt D64 und damit eine der Ursachen. Rev B: die Schiene nach oben und nach unten überwachen, zum Beispiel mit einem zweiten TPS3808G01, versorgt aus CHOP_REF2V5, mit Teiler 200 kΩ / 10 kΩ an CHOP_10V (Schwelle 8,33 bis 8,68 V) und offenem Ausgang zusätzlich auf CHOP_REF_READY. Eintritt: Einzelfehler. Schwere M (zu niedrige Spannung allein N), wahrscheinlich: Grenzwerte und Meldung sind belegt, nicht aber, welche Bausteine danach noch arbeiten. Art: neu. Ist die Schiene nur zeitweise gestört, gilt [L3-11].",
+   "verwandt": [
+    "L3-02",
+    "L3-04",
+    "L3-05",
+    "L3-11",
+    "L3-12"
+   ],
+   "offen": "(1) Nur Hersteller oder Messung: welche Bausteine nach einer Überspannung noch arbeiten. (2) Abgleich mit Feld P2: Die Messung an TP27 bei 15 V ist dieselbe wie in S03-03 (Fremdteil an U30) und W13-02 (verdrehte D64 oder U31); Sollwert überall 9,7 bis 10,3 V."
+  },
+  {
+   "id": "L3-11",
+   "titel": "Taktet die überlastete 10-V-Versorgung des Choppers, fehlt er immer wieder für 30 bis 100 ms; die Firmware meldet es nie, weil sie 300 ms Ausfall am Stück verlangt",
+   "bereich": "B10",
+   "mitglieder": [
+    "W10-01"
+   ],
+   "leit": "W10-01",
+   "kern": "Ursache: Ist CHOP_10V überlastet (R405 überbrückt oder Teilschluss von rund 80 bis 160 Ω), schaltet der Regler U30 wegen Übertemperatur immer wieder ab und an. Die Firmware wertet den Wegfall der Bereitmeldung erst nach 300 ms am Stück (chop_ready_wait_ms), und jede einzelne Abtastung mit „bereit“ stellt die Zeit auf null (app.c Z. 408, pmu_delay_update). Wirkung: Chopper, 46-V-Abschaltung und Bereitmeldung fehlen jedes Mal für 30 bis 100 ms, am Rand des Bereichs bis 0,2 s. Bei überbrücktem R405 ist „bereit“ nur 17 bis 45 % der Zeit da, und auch dann reicht die Spannung für den Treiber meist nicht. Die Antriebe bleiben freigegeben, und nichts wird gemeldet. Trifft eine kräftige Bremsung (370 W) in eine Lücke, erreicht der Bus nach 2,1 bis 5,7 ms die früheste Abschaltung der eFuses; Rechner und Logik gehen aus. Unterhalb von rund 80 Ω fehlt „bereit“ dauernd und wird nach 0,3 bis 1 s gemeldet. Abhilfe in der Firmware, vor dem ersten Bremsversuch: (1) Die Fehlzeiten aufsummieren (Rückbau zehnmal langsamer, Auslösung bei 300 ms) und zusätzlich fünf Wegfälle in 10 s bei freigegebenen Antrieben als CHOP_NOT_READY werten. So werden alle gerechneten Fälle nach 0,2 bis 3 s gemeldet, einzelne Aussetzer bis 290 ms nicht. (2) CHOP_NOT_READY nur mit Quittung löschen (pmu-events.yaml Z. 37, heute „auto“); sonst nimmt die Firmware die nächste Freigabe trotz Flackern an. (3) Ab der Meldung bis zum Ablegen der Arme nur flache Rampen fahren, wie in [L3-04]. Den Fall in test_app.c aufnehmen. Eintritt: Einzelfehler in einem schmalen Bereich, der unbemerkt bleibt. Schwere M, wahrscheinlich. Art: neu. Steht „bereit“ trotz zu kleiner 10-V-Spannung dauernd, hilft die Zählung nicht; dafür gilt die Messung aus [L3-10].",
+   "verwandt": [
+    "L3-04",
+    "L3-10",
+    "L3-12"
+   ],
+   "offen": "(1) Nur Hersteller oder Messung: Verhalten eines wirklich überlasteten TPS7A4001 (die Taktzeiten sind gerechnet). (2) Abgleich mit Feld F1: Dieselbe Funktion pmu_delay_update (measure.c Z. 44 bis 53) setzt auch die Zeit des Strom-Stopps und der Unterspannungsstufen bei einem einzigen abweichenden Messwert zurück (B06X-01, N35-02); hier und dort zusammen ändern. Eine geänderte Löschart in pmu-events.yaml bemerkt die Prüfsumme der Tabellen nicht (N45-01)."
+  },
+  {
+   "id": "L3-12",
+   "titel": "Rückfallebenen des Choppers (46 V, Temperatur, Meldekette, Bereitmeldung) können unbemerkt ausfallen: Eine wiederkehrende Prüfung fehlt, auch in der Firmware",
+   "bereich": "B10",
+   "mitglieder": [
+    "F03-04",
+    "F07-07",
+    "W21-02"
+   ],
+   "leit": "F03-04",
+   "kern": "Ursache: Die Stufen hinter dem Chopper werden bei der Inbetriebnahme einmal geprüft (T5 und Schritt B9 der Prüfstand-Anleitung), danach nie wieder. Die Firmware wertet die Bereitmeldung nur beim Hochlauf und bei freigegebenen Antrieben aus und merkt nicht, wenn sie dauernd auf „bereit“ steht. Wirkung: 79 von 458 untersuchten Fehlerarten nehmen dem Chopper eine Rückfallebene oder Reserve, ohne dass Hardware oder Firmware es melden. Je 11 treffen die 46-V-Abschaltung (zum Beispiel D65, R308, C306), die ganze Meldekette zum Motion-Latch (U34, R322, R231, Q43) und die Temperaturabschaltung der Bank. Weitere 5 nehmen der Temperaturabschaltung eine ihrer beiden Wirkungen, 8 die Erkennung eines Fühlerbruchs, 5 die Überwachung der Referenz und 3 die Bereitmeldung. Die übrigen 25 verschieben Schwellen oder kosten Reserve. Drei Beispiele: Klebt CHOP_READY_N auf „bereit“ (U400 durchlegiert, R406 oder R407 offen), gibt die Firmware die Antriebe frei, obwohl die Chopper-Steuerung stromlos ist. Ein Schluss zwischen den Messpunkten TP28 und TP29 (lichter Abstand 1,20 mm) hält CHOP_FAULT_N auf 2,5 V; 46-V-Stufe, Übertemperatur und Fühlerfehler löschen die Freigabe dann nicht mehr, bis der Motion-Bus nach einem Stopp entladen ist. Sitzt an R231 1 kΩ statt 10 kΩ, bleibt CHOP_FAULT_N bei 0,2 bis 2,1 V statt unter 0,13 V; weder das Latch noch die Firmware erkennen die 46-V-Meldung oder die Übertemperatur dann sicher. Der Chopper selbst schaltet bei heißer Bank weiter ab. Schaden entsteht erst mit einem zweiten Fehler, zum Beispiel einer offenen Bank oder einem dauernd leitenden Chopper. Abhilfe: (1) Firmware: vor der ersten Freigabe nach dem Einschalten verlangen, dass CHOP_READY_N bei entladenem Motion-Bus (abgeglichen unter 2 V) high ist. Meldet die Leitung dort 1 s lang „bereit“, Fehler mit Quittung und keine Freigabe. Liegt der Bus nach einem Stopp noch über 2 V (allein über R332 dauert das Entladen 1 bis 7,5 min), die Prüfung überspringen und später nachholen. Den Fall in test_app.c aufnehmen. (2) Die Schritte a und b aus [L3-05] wiederkehrend ausführen und dabei zusätzlich Widerstände an J14 stecken: Offen und 1,0 kΩ müssen CHOP_FAULT_N auf low ziehen, 1,3 kΩ darf es nicht (mit der heutigen Diode D416 nur bis 35 °C Platinentemperatur aussagekräftig [L3-13]). Mit angeschlossener Bank an TP26 die Abschaltflanke ansehen (unter 1 µs). (3) Nach der Bestückung stromlos TP29 gegen 3,3 V messen: 9 bis 10 kΩ. (4) In der Prüfstand-Anleitung festhalten, dass TP28 und TP29 nie gemeinsam geklemmt werden. Rev B: 10 kΩ in die Leitung zu TP28, größerer Abstand der beiden Messpunkte, R231 nicht unter 2,8 kΩ. Eintritt: Mehrfachfehler; der erste bleibt verborgen. Schwere M, sicher; die Zahl 79 ist eine Größenordnung, sie hängt von der Einstufung ab. Art: neu.",
+   "verwandt": [
+    "L3-04",
+    "L3-05",
+    "L3-06",
+    "L3-10",
+    "L3-11",
+    "L3-13",
+    "L3-14",
+    "L3-15",
+    "L3-18",
+    "L3-20"
+   ],
+   "offen": "(1) Zählung: Ein späterer Einwand nennt 281 statt 151 von 458 Fehlerarten als verborgen oder gefährlich. Die 130 zusätzlichen werden gemeldet oder zeigen sich bei der Inbetriebnahme; sie gehören zu [L3-04] und [L3-06]. Für „ohne dass es auffällt“ bleiben es 79 (EF_L3_fmea_gruppen.txt). Der Einwand, R231 mit 1 kΩ fehle in der Liste und es seien 80, gilt nicht: Er steht in F03_fmea.csv Z. 1486 bis 1489. (2) Nur Messung: Schaltfrequenz des Choppers ohne Hysterese an TP26 (Modelle 107 bis 430 kHz); ab rund 300 kHz überlastet der Gate-Strom die 10-V-Versorgung. (3) Abgleich: Dasselbe Muster (stiller Ausfall, keine wiederkehrende Prüfung) steht bei U1 (F01-03, Feld L1), U2 (F02-03, Feld L2) und der Weckschaltung (F05-03, Feld S1); die Sollfenster stehen in FIRMWARE_ANFORDERUNGEN.md, Abschnitt 3.1, T3 und T5 verweisen nicht darauf (W01-02, Feld P4). Im Bericht ein gemeinsamer Wartungsprüfplan, die Mängel bleiben getrennt."
+  },
+  {
+   "id": "L3-13",
+   "titel": "Klemmdiode D416 verschiebt die Temperaturabschaltung der Bremsbank auf warmer Platine von 84 °C auf typisch 90 bis 92 °C, weil ihr Sperrstrom den Fühlerknoten anhebt",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10-02",
+    "U09-01"
+   ],
+   "leit": "B10-02",
+   "kern": "Ursache: Der in A3 ergänzte Eingangsschutz aus R421 (10 kΩ) und D416 sitzt am hochohmigen Fühlerknoten. Der Sperrstrom der Schottky-Doppeldiode hebt den Knoten an, und der Fühler erscheint kälter, als er ist. Wirkung: Die Stückliste nennt für D416 die Teilenummer BAT54S,215, die zu Nexperia gehört. Mit dieser Diode schaltet die Bank typisch erst bei 86 °C (40 °C an D416), 90 °C (55 °C) oder 92 °C (60 °C) ab, mit doppeltem Sperrstrom bei bis zu 103 °C. Zugesagt sind 84 ± 4 °C (REV_A_ASSUMPTIONS.md A07). Bei Raumtemperatur sind es 85 °C, dort fällt der Fehler nicht auf. Mit der BAT54S von onsemi, ST oder Diodes bliebe die Schwelle nach typischen Kurven auch bei 60 °C unter 85,3 °C; eine Spalte für den Hersteller hat die Stückliste nicht. Abhilfe: Vor der Bestellung der Bestückung an D416 ein leckstromarmes Diodenpaar mit gleicher Anschlussfolge (1 Anode, 2 Kathode, 3 Mitte, SOT-23) einsetzen, zum Beispiel BAV199LT1G von onsemi. Dessen Sperrstrom ist zugesichert (höchstens 80 nA bei 150 °C); die Schwelle bleibt damit bei höchstens 84,4 °C. R421 bei 10 kΩ lassen und D416 nicht weglassen. Beide naheliegenden Auswege nehmen den Schutz gegen Busspannung an der Fühlerader weg: Mit R421 = 1 kΩ stiege CHOP_10V auf 24 bis 25 V, sobald Ader J14.1 die Bankleitung berührt (Grenzen U31 18 V, U33 20 V). Ohne D416 lägen 42 bis 46,6 V an U32 (Grenze 38 V). In T5 die Schwelle bei warmer Platine mit Widerständen an J14 prüfen: 1,0 kΩ meldet, 1,3 kΩ meldet nicht. Eintritt: Normalbetrieb bei warmer Platine; die Folge zählt erst bei dauernd eingeschalteter Bank [L3-07]. Schwere M, wahrscheinlich, nur für die bestellte Diode von Nexperia und warme Platine. Art: neu.",
+   "verwandt": [
+    "L3-06",
+    "L3-07",
+    "L3-12",
+    "L3-14",
+    "L3-16",
+    "L3-21"
+   ],
+   "offen": "(1) Nur Messung, falls die BAT54S bleibt: Sperrstrom der gelieferten Diode bei 60 °C. (2) Wie warm D416 wird, hängt an der Luft im Gehäuse: beim zügigen Arbeiten 34 bis 57 °C, bei 35 °C Raum bis 67 °C (W06-01, Feld P1). (3) Die Bestückungsänderungen am Chopper in einem Schritt in die Stückliste nehmen: D416 (hier), C305 [L3-16], R329 [L3-21] und, wenn so entschieden, Q41 [L3-06]. (4) Wechselwirkung mit Feld S2: Nach dem Tausch von D416 kommt die heutige Warnung an J15 (100 °C angezeigt) auch bei warmer Platine meist erst nach der Abschaltung (B06X-03, Feld S2; W07_staffelung.csv). Diode und Warnschwelle deshalb zusammen ändern."
+  },
+  {
+   "id": "L3-14",
+   "titel": "Löst sich der Bankfühler an J14 oder hat sein Kontakt mehr als rund 1 kΩ, ist die einzige Temperaturabschaltung der Bremsbank ohne Meldung weg",
+   "bereich": "B10",
+   "mitglieder": [
+    "F07-08"
+   ],
+   "leit": "F07-08",
+   "kern": "Ursache: Der Fensterkomparator an J14 erkennt nur einen Kurzschluss und eine offene Schleife über rund 0,8 bis 1,3 MΩ. Ein Übergangswiderstand im Stecker oder Crimp zählt als kälterer Fühler. Löst sich der Fühler vom Widerstand, misst er die Luft. Der ESP32 liest das Signal an J14 nicht, und J15 löst nur eine Warnung aus. Wirkung: Mit 200 Ω Übergangswiderstand schaltet die Bank erst bei 91 °C ab, mit 500 Ω bei 104 °C, ab 1,1 kΩ nie. Beides meldet nichts. Schaden entsteht erst zusammen mit einem dauernd eingeschalteten Chopper; dann heizt die Bank mit bis zu 430 W ohne jede Abschaltung [L3-07]. Abhilfe: Am wirksamsten ist der Firmware-Stopp über J15 aus [L3-07]. Montage: den Fühler mechanisch klemmen und zugentlasten, J14 und J15 an verschiedene Widerstände setzen, die Klemmschrauben an J14 in die Drehmomentvorgabe aufnehmen. Prüfung bei der Montage und wiederkehrend: die beiden Adern am Fühlerkopf überbrücken und die Schleife am Stecker messen (höchstens 5 Ω, mit einer Feinsicherung nach [L3-08] zuzüglich deren Widerstand). Einen abgelösten Fühler zeigt keine Widerstandsmessung; dafür Sicht- und Zugprobe oder J14 und J15 an der erwärmten Bank vergleichen. Beide Fühler nur auf 10 % zu vergleichen ist zu grob, das ist schon fast die ganze Reserve von 1,1 kΩ. Rev B: Thermoschalter am Widerstand oder J14 zusätzlich auf den ESP32 führen. Eintritt: Mehrfachfehler; der erste, ein gewöhnlicher Montagefehler, bleibt verborgen. Schwere M, sicher; ist der Stopp über J15 umgesetzt, genügt N. Art: neu.",
+   "verwandt": [
+    "L3-06",
+    "L3-07",
+    "L3-08",
+    "L3-12",
+    "L3-13"
+   ],
+   "offen": "Abgleich mit Feld P3: Klemmen, Zugentlasten und Drehmoment gehören in die Montageanleitung (B18-04), die Angaben zur Fühlerleitung zu W14-04."
+  },
+  {
+   "id": "L3-15",
+   "titel": "Einzelne Vias und 0,2-mm-Bahnen tragen je zwei Schutzfunktionen: Reißt eine, fallen Chopper und 46-V-Stufe oder die Meldungen des Motion-Gates gemeinsam aus",
+   "bereich": "B10",
+   "mitglieder": [
+    "L04-03",
+    "F03-03"
+   ],
+   "leit": "L04-03",
+   "kern": "Ursache: An vier Stellen trifft eine einzige Unterbrechung im Kupfer zwei Funktionen. (1) R302 (Chopper) und R308 (46-V-Abschaltung) bekommen die Busspannung über dasselbe Via 0,8/0,4 mm bei (184,67 | 158,89) und dieselbe 5,9 mm lange In1-Bahn von 0,2 mm. (2) Die Referenz zu U32.4 und U32.7 läuft über eine einzige, 25 mm lange Bahn von 0,2 mm. (3) Beide Fühlervergleicher hängen an einem Via bei (179,65 | 174,94); auch Versorgung und Masse von U32 sind einzeln angebunden. (4) MOTION_FLT_N läuft über 160 bis 179 mm und sieben bis acht einzelne Vias zu U28, MOTION_TEMP_FLT_N über 181 mm und sechs Vias, und die Pull-ups R229 und R230 sitzen am Empfänger. Wirkung: Bei (1) und (2) schaltet der Chopper nie ein, die 46-V-Meldung kommt nie, und „bereit“ steht weiter. Es bleibt der Firmware-Stopp bei 45 V (0 bis 15, selten 25 ms), der die speisenden Antriebe nicht abtrennt. Bei (3) fehlt die Temperaturabschaltung der Bank; ein Bruch an Versorgung oder Masse von U32 schaltet den Chopper dauernd ein [L3-07]. Bei (4) liest sich der Bruch als „kein Fehler“: Die Verriegelung nach Übertemperatur von U2 und die 29,3-V-Stufe von U5 sind wirkungslos, der Überstromschutz bleibt erhalten. Der Bruch des Vias (166,00 | 213,67) in CHOP_FAULT_N nimmt nur den Hardwareweg zum Latch weg, die Firmware sieht den Fehler weiter. Abhilfe: Für A3 genügen der elektrische Test der Leerplatte gegen die Netzliste, der ausdrücklich zu bestellen ist, und der einzelne Nachweis jeder Schwelle in T3 und T5, die 46-V-Stufe mit abgezogener Bank [L3-05]. Wird das Layout geöffnet: R308 getrennt von R302 an die Bus-Fläche anschließen, die Referenz getrennt zu U32.4 und U32.7 führen und an allen genannten Stellen ein zweites Via setzen. Die Pull-ups (10 kΩ) von MOTION_FLT_N, MOTION_TEMP_FLT_N und CHOP_FAULT_N an das Quellenende legen und 100 kΩ nach Masse unmittelbar an U28 setzen; ein Bruch liest sich dann als Fehler. Wer A3 nacharbeiten will, verbindet R308 Pad 1 mit einem isolierten, befestigten Draht mit TP10; der Draht führt 42 V ohne Absicherung und ersetzt die Referenzbahn nicht. Das Wort „unabhängig“ in den Unterlagen berichtigen [L3-04]. Eintritt: Einzelfehler, nach bestandenem elektrischem Test und T5 unwahrscheinlich. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L3-04",
+    "L3-05",
+    "L3-07",
+    "L3-12"
+   ],
+   "offen": "Abgleich: Der elektrische Test der Leerplatte fehlt in den Fertigerangaben (B17-17, Feld P2). Punkt (4) gehört inhaltlich auch zum Meldeweg des Motion-Gates (F02-03, Feld L2) und zu den Einzelstellen der Stoppkette (T01-01, Feld S1); dort mit gleichem Wortlaut verweisen."
+  },
+  {
+   "id": "L3-16",
+   "titel": "Hysterese des Chopper-Vergleichers wirkt rund 3 µs zu spät: Q40 schaltet an jeder Ausschaltflanke mehrmals, mit gealterten oder kalten Elkos dauernd",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10X-03"
+   ],
+   "leit": "B10X-03",
+   "kern": "Ursache: Die Rückkopplung vom Gate zum Vergleicher U32 besteht aus zusammen 2,69 MΩ (R305, R306, R331) und muss die Leitungskapazität erst umladen. Das Eingangsfilter mit C305 = 100 pF (rund 1 µs) ist zu kurz, um das zu überbrücken. In dieser Zeit heben Innenwiderstand und Eigeninduktivität der Elkos C312 und C313 den Messeingang wieder über die Schwelle. Wirkung: Q40 schaltet an jeder Ausschaltflanke mehrmals. Mit neuen Elkos bei Raumtemperatur ist das unschädlich. Mit gealterten oder kalten Elkos (ab rund 75 mΩ je Stück) flattert der Chopper dauernd; der Gate-Strom überlastet dann die 10-V-Versorgung, und der Chopper kann während der Bremsung ausfallen. Abhilfe: C305 schon in der jetzigen Stückliste von 100 pF auf 2,2 nF ändern (C0G, 50 V, 5 %, Bauform 0603, zum Beispiel Murata GRM1885C1H222JA01); 1 nF genügt nicht. Damit treten nach den Rechnungen bis 50 mΩ je Elko (5 A) oder 25 mΩ (8,6 A, kleinste Kapazität) keine Zusatzimpulse mehr auf, und der Bus läuft zwischen 42,3 und 43,2 V. Vor dem ersten Schalten den Diodentest nach [L3-09] machen, weil der Vergleicher danach auch bei einem Kurzschluss später abschaltet. In T5 an TP26 die Ausschaltflanke mit hoher Zeitauflösung bei 1 bis 8 A Rückspeisung aufnehmen, auch mit 50 mΩ in Reihe zu jedem Elko; je Zyklus darf nur eine Ausschaltung erscheinen. Rev B: R305, R306 und R331 unmittelbar neben U32 setzen. Eintritt: Normalbetrieb beim Bremsen; schädlich erst mit gealterten oder kalten Elkos. Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L3-09",
+    "L3-13",
+    "L3-17"
+   ],
+   "offen": "Nur Messung an TP26: wirkliche Zahl der Zusatzimpulse; die Modelle nennen 1 bis 26 je Zyklus bei 25 mΩ (NEU1_chopper.txt, B10X_regelkreis.txt, EF_L3_flattern.txt). Für den Beginn des Dauerflatterns nennen sie 75 mΩ (NEU1_chopper.txt) und 80 bis 90 mΩ (B10X_regelkreis.txt); im Kern steht der ungünstigere Wert."
+  },
+  {
+   "id": "L3-17",
+   "titel": "D61 leitet voraussichtlich bei jedem Abschalten von Q40: Das Abnahmekriterium, dass im normalen Chopperbetrieb keine Schutzdiode leiten darf, ist so nicht erfüllbar",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10-05"
+   ],
+   "leit": "B10-05",
+   "kern": "Ursache: Beim Abschalten geht der Strom der Bank von Q40 auf D63 über. Bis dahin hält ihn die Streuinduktivität der Schleife (14 bis 20 nH), und der Drain schwingt über. Zwischen der Drainspannung im Betrieb (44,0 V) und der kleinsten Durchbruchspannung von D61 liegen nur 3,8 V bei 25 °C und 2,6 V bei 0 °C. Wirkung: D61 leitet jedes Mal für einen kurzen Augenblick. Das ist unschädlich: höchstens rund 0,3 W, und Q40 sieht 69 bis 78 V bei 100 V Grenze. Verifikationsplan (V3) und T5 werten aber jede Leitung einer Schutzdiode im normalen Chopperbetrieb als Fehler. Die Inbetriebnahme gälte damit als nicht bestanden, obwohl die Schaltung arbeitet. Oder ein wirklicher Fehler würde mit dem normalen Verhalten verwechselt: Ist D63 nicht verbunden, übernimmt D61 den Freilauf und nimmt am Prüfstand bis 8,7 W auf, mit angeschlossenen Antrieben 0,5 bis 1,9 W; eingebaut verträgt sie 1,9 bis 4,2 W. Abhilfe: Das Kriterium in V3 und T5 auf D60 beziehen. Für D61 stattdessen eine Grenztemperatur festlegen, Vorschlag: höchstens 25 K über der Umgebung nach 60 s mit 5 A Rückspeisung (zu erwarten sind 3 bis 14 K, ohne D63 am Prüfstand 65 K und mehr). D63 vor dem ersten Schalten mit dem Diodentest prüfen [L3-09]. In T5 die Drainspannung mit kurzer Masse und mindestens 100 MHz Bandbreite messen; liegt sie an Q40 über 85 V, R320 vergrößern oder ein RC-Glied vorsehen. Eintritt: Normalbetrieb; betroffen ist das Abnahmekriterium. Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L3-03",
+    "L3-09",
+    "L3-16"
+   ],
+   "offen": "Nur Messung: Drainspannung und Erwärmung von D61 an der bestückten Platine, Induktivität der wirklichen Bank. Der Wärmewiderstand von D61 im Einbau (25 bis 45 K/W) ist geschätzt."
+  },
+  {
+   "id": "L3-18",
+   "titel": "CHOP_ACTIVE_N taugt nicht zur Messung von Einschaltdauer und Häufigkeit des Choppers, wie FW-73 sie verlangt",
+   "bereich": "B10",
+   "mitglieder": [
+    "B10-06"
+   ],
+   "leit": "B10-06",
+   "kern": "Ursache: Der Fototransistor von U35 braucht an 10 kΩ rund 70 µs zum Abschalten, die Auszeit des Choppers ist bei 8,6 A aber nur 57 µs lang. Außerdem liest die Firmware den Pegel nur alle 10 ms, während der Chopper mit 1 bis 12 kHz schaltet. Wirkung: Gezählte Einschaltdauer und Häufigkeit wären falsch, meist zu hoch. Eine Schutzfunktion hängt nicht daran. Um einen dauernd eingeschalteten Chopper zu erkennen, reicht das Signal [L3-07]. Abhilfe: FW-73 auf „Chopper hat in den letzten 10 ms gearbeitet“ beschränken und den Parameter chop_warn_duty_permille streichen oder erst mit einer echten Messung benutzen. Die Belastung der Bank über J15 oder aus Busspannung und Bremsdauer schätzen. Wird die Einschaltdauer wirklich gebraucht, sie mit einem Zeitgeber des ESP32 messen und R232 auf 4,7 kΩ verringern, nicht weiter (Abschaltzeit dann rund 30 µs). Eintritt: Normalbetrieb beim Bremsen. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L3-07",
+    "L3-12"
+   ],
+   "offen": "Kein offener Widerspruch mehr: B20-11 und B01X-03 (Feld S2) empfahlen, chop_warn_duty_permille auszuwerten. Mit der heutigen Schaltung und Abtastung misst das falsch (VOS618A S. 6, Bild 16; main.c Z. 70). Das Themenblatt von Feld S2 hat die Abhilfe von hier übernommen: Parameter streichen oder erst nach einer echten Messung auswerten."
+  },
+  {
+   "id": "L3-19",
+   "titel": "Die Grenze „höchstens 8,6 A Rückspeisung“ steht in keiner Anforderung und keinem Vertrag; beim größtmöglichen gemeinsamen Bremsen reicht die Bremsbank nicht",
+   "bereich": "B10",
+   "mitglieder": [
+    "S05-03"
+   ],
+   "leit": "S05-03",
+   "kern": "Ursache: Der Bremschopper ist für höchstens 8,6 A (370 W) Rückspeisung aller Antriebe zusammen ausgelegt (Vorgabe vom 2026-12-07). Einhalten muss das die Bewegungssteuerung. Die Grenze steht aber nur in den Entscheidungen, in der Gesamtübersicht und in einem Kommentar in requirements.yaml, in keiner Anforderung, in keinem der vorliegenden Verträge und ohne Zahl im Prüfplan (V5, V6). Andere Stellen nennen 8,6 A nur als Strom der früheren 5-Ω-Bank, zum Beispiel PCB-006 und FW-73. Auch die für die Stufe V0 verlangte Abschätzung der Bremsenergie fehlt im Paket [S05-05, Feld P4]. Wirkung: Wer die Antriebe einstellt, erfährt die Grenze nicht. Bremsen alle zwölf Gelenke aus 6 rad/s, werden höchstens 7,8 A zurückgespeist. 8,6 A sind erreicht, wenn alle zugleich aus mehr als rund 9,8 rad/s am Antriebsabtrieb bestmöglich bremsen; größtmöglich sind mit den Werksgrenzen rund 18 bis 21 A und rund 60 J je Bremsung, gerechnet mit angenommenen Armmassen. Die Bank nimmt 10,5 A bei 43 V und 11,2 A bei 46 V auf. Sie hält den Bus dann nicht mehr sicher unter 46 V (gerechnet 45 bis 49 V); die Hardware trennt die Antriebe, und die Arme fallen. Abhilfe: Die Grenze als eigene Anforderung aufnehmen: Summe der Rückspeisung von Armen und Fahrantrieb höchstens 8,6 A (370 W) am Motion-Bus, dazu die größte Energie je Bremsvorgang (Vorschlag 60 J) und die Wiederholzeit. Sie in den Vertrag der Bewegungssteuerung übernehmen, zum Beispiel als Regel für gleichzeitiges Bremsen: über 6 rad/s mit versetzten oder flacheren Rampen. In V5 und V6 als Abnahmewert setzen und mit einer Stromzange an J3, J5 und J7 oder mit dem Tastgrad an TP26 (mal 10,5 A) messen; RSH2 und INA228 sehen diesen Strom nicht. Der Lift gehört nicht in die Summe, er hängt hinter einem 24-V-Abwärtswandler. Eintritt: Dokument; im Betrieb nur bei gleichzeitigem, sehr schnellem Bremsen aller Gelenke. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L3-03",
+    "L3-05"
+   ],
+   "offen": "(1) Schwere für die Bewertung offen: Die Vorstufe schlägt N vor, weil nur die Weitergabe einer Vorgabe fehlt. Neu ist, dass die Bank beim größtmöglichen Bremsen nicht reicht. Ein nicht abgedeckter Grenzfall wäre nach Prüfkonzept 6.2 M; er tritt aber nur auf, wenn alle Gelenke zugleich nahe ihrer Höchstdrehzahl bremsen. (2) Widersprüchliche Zahlen zur größten Rückspeisung: 637 W = 14,8 A und mit Bank 43,2 bis 43,5 V (W04_rueckspeisung.txt, W04_bremsfaelle.txt; Strangwiderstand 0,405 und 1,04 Ω aus der Kennlinie) gegen 757 bis 888 W = 17,6 bis 20,6 A und 45,2 / 46,0 / 48,6 V (EF_L3_rueckspeisung.txt, EF_L3_bremsfaelle.txt; 0,275 und 0,75 Ω). Entschieden zugunsten der Herstellerangabe: RobStride Product Specification 2025-06-26, PDF-S. 2 und 4, 0,55 und 1,5 Ω zwischen zwei Klemmen, also die Hälfte je Strang. Eine eigene, einfachere Gegenrechnung bestätigt die Größenordnung: 18,6 A (Wicklung 75 °C) bis 22,4 A (25 °C), Bus mit Bank 44,3 bis 45,9 V (warm) und 46,8 bis 50,6 V (kalt); bremsen die Gelenke aus höchstens 10 rad/s, bleibt der Bus unter 43,6 V (TF_L3_bank_grenze.txt). (3) Nur Messung in V5: wirkliche Rückspeisung mit den echten Massen; gerechnet ist mit angenommenen Armen. (4) Frage an den Projektinhaber: Gibt es außerhalb der vorliegenden Unterlagen einen Vertrag der Bewegungssteuerung mit dieser Grenze? (5) Abgleich mit Feld F2: W09-02 verlangt im selben Vertrag die Stromgrenzen und nennt die 8,6 A bereits mit, W04-01 eine Grenze in jedem Gelenk; prüfen, ob daraus ein gemeinsames Thema „Grenzen der Bewegungssteuerung“ wird. Die Unterlagen zur Bank rechnen teils noch mit 5 Ω und 8,6 A Aufnahme (B01-07, Feld P4)."
+  },
+  {
+   "id": "L3-20",
+   "titel": "Beim Auslaufen der Chopper-Versorgung kann U32 für Millisekunden „Fühler offen“ melden; die Firmware verlangt dann eine Quittung für einen Fehler, den es nicht gibt",
+   "bereich": "B10",
+   "mitglieder": [
+    "N23-02"
+   ],
+   "leit": "N23-02",
+   "kern": "Ursache: Sinkt CHOP_10V nach einem Stopp unter rund 2,8 bis 3,5 V, liegen beide Eingänge des Vergleichers für den Fühlerbruch über seinem zulässigen Bereich. Ein LM339B der neuen Fertigung schaltet dann auf „Fühler offen“, während U36 die Referenz noch für gut hält. Die Firmware wertet CHOP_FAULT_N auch bei gesperrten Antrieben aus, und eine einzige Abtastung genügt ihr. Wirkung: Die Falschmeldung dauert voraussichtlich höchstens rund 4 ms; die Abtastung alle 10 ms trifft sie je nach Exemplar in 0 bis 37 % der Stopps. Dann steht „Chopper meldet Fehler“ im Protokoll, und die nächste Freigabe wird ohne Quittung abgelehnt. Eine Gefahr besteht nicht. Abhilfe in der Firmware: CHOP_FAULT_N bei gesperrten Antrieben und weniger als 10 V am Motion-Bus erst werten, wenn die Leitung 3 s ununterbrochen low ist. Ganz ausblenden darf man sie nicht, sonst wird ein Dauerfehler wie der Schluss TP28–TP29 [L3-12] falsch gemeldet. Den Fall in test_app.c aufnehmen. Eintritt: Normalbetrieb nach einem Stopp, nur mit neuer Fertigung des LM339B und kühlem Fühler oder ungünstigen Toleranzen. Schwere N, Verdacht. Art: neu.",
+   "verwandt": [
+    "L3-12",
+    "L3-21"
+   ],
+   "offen": "Klärung: In T5 den Motion-Bus von 6 V auf 2 V auslaufen lassen und TP29 aufzeichnen, mit 10 kΩ und 20 kΩ an J14. Nur Hersteller oder Messung: Sperrschwelle von U30 (das Datenblatt nennt keinen Wert; läge sie unter rund 3,5 V, dauerte die Falschmeldung bis zu 2 s statt 4 ms) und die gelieferte Fertigung des LM339B."
+  },
+  {
+   "id": "L3-21",
+   "titel": "Beim Hochlauf des Motion-Busses kann ein Fehlimpuls der Chopper-Steuerung die Freigabe löschen, weil U36 seinen Ausgang erst ab 0,8 V sicher hält",
+   "bereich": "B10",
+   "mitglieder": [
+    "U03-01"
+   ],
+   "leit": "U03-01",
+   "kern": "Ursache: U36 soll die Störmeldung des Choppers sperren, bis die Referenz steht. Er wird aber aus derselben Referenz versorgt, und unter 0,8 V ist sein Ausgang laut Datenblatt nicht definiert. Q44 leitet schon ab 0,51 bis 0,71 V, weil R329 mit 100 kΩ fast nichts ableitet. Wirkung: Für 12 bis 45 µs kann die Störmeldung freigeschaltet sein, während U32 wegen des nachlaufenden Fühlerknotens „zu heiß“ meldet. Je nach Exemplar löscht der Impuls das Motion-Latch. Die Freigabe scheitert dann mit „Freigabe von der Hardware gelöscht“ (LATCH_CLEARED). Das weist nicht auf den Chopper hin, und der nächste Versuch wird ohne Quittung abgelehnt. Eine Schutzfunktion fällt nicht weg. Abhilfe: R329 in der Bestellstückliste von 100 kΩ auf 10 kΩ ändern (gleiche Bauform 0805, 0,1 oder 1 %). Q44 leitet dann erst ab 0,96 V (85 °C) bis 1,2 V (25 °C) Referenz, also oberhalb der 0,8 V. Den Satz in CHOPPER_MECHANICS.md Z. 9 berichtigen, ein Einschaltvorgang könne die Antriebe nicht sperren. Eintritt: Normalbetrieb bei jeder Freigabe, aber nur mit einem ungünstigen Exemplar von U36. Schwere N, Verdacht. Art: neu.",
+   "verwandt": [
+    "L3-13",
+    "L3-20"
+   ],
+   "offen": "Klärung: bei der ersten Freigabe TP29 und CHOP_REF2V5 mit 5 µs je Teil aufnehmen, kalt und bei 60 °C. Nur Hersteller oder Messung: Spannung, ab der der gelieferte TPS3808G01 seinen Ausgang wirklich hält (das Datenblatt nennt nur den Höchstwert 0,8 V, SBVS050N S. 6). Gegen die Falschmeldung beim Auslaufen [L3-20] hilft R329 = 10 kΩ nicht."
+  }
+ ],
+ "verworfen": [],
+ "querverweise": [
+  {
+   "eintrag": "B02-01",
+   "gehoert_auch_zu": "Feld L2: B14-01, B06-09 (Abgänge ohne Leitungsschutz)",
+   "grund": "Widerspruch in der Abhilfe: B14-01 empfiehlt die 15-A-Sicherung an J12, [L3-01] ihre Streichung. Vor dem Bericht entscheiden; Vorschlag: J12 nach [L3-01], die übrigen Abgänge nach B14-01."
+  },
+  {
+   "eintrag": "B01-03",
+   "gehoert_auch_zu": "Feld P3: W14-04 (Montagevorgaben der Bremsbank)",
+   "grund": "Dieselbe Zeile der externen Stückliste: Querschnitt 1,5 gegen 2,5 mm², Leitungsart und Kabelschuh. Gilt auch für B10X-01 und B10-07. Eine gemeinsame Vorgabe für das Bankkabel, abhängig von der Entscheidung über die Sicherung."
+  },
+  {
+   "eintrag": "B10-07",
+   "gehoert_auch_zu": "Feld P4: B01-07 (Nachweise zur Bank rechnen noch mit 2 × 10 Ω)",
+   "grund": "Steckerstrom an J12 (höchstens 11,4 A gegen 12 A) und Toleranz der 8,2-Ω-Widerstände gehören in dieselbe Neuberechnung."
+  },
+  {
+   "eintrag": "B03A-02",
+   "gehoert_auch_zu": "Feld L1: S06-03 (Teil c) und N21-01 (Teil c); Feld P2: B01-02, B03C-01, B17-06 (Teilenummer von D64)",
+   "grund": "Beide L1-Einträge berichtigen eine frühere Fassung dieser Abhilfe; ihr Teil (c) ist in [L3-02] eingearbeitet und dort zu führen. Mit der Reihendiode entfällt D64 und damit die nicht auffindbare Nummer; ohne sie bleibt der 100-V-Typ aus Feld P2 richtig."
+  },
+  {
+   "eintrag": "U02-04",
+   "gehoert_auch_zu": "Feld L2: B16-01, B05-06 (Freilauf nahe Q9, Q10 und den Armklemmen)",
+   "grund": "Die Freilaufdiode vom Minuspol zum Motion-Bus für Rev B ist dieselbe Maßnahme; einmal auslegen. Der leere Platz R415 ist schon doppelt verplant (S02-04, Feld P3)."
+  },
+  {
+   "eintrag": "B03C-06",
+   "gehoert_auch_zu": "Feld L1: D2 schützt zugleich den Systembus; Feld P4: W05-01 (nicht zugesicherte Eigenschaften von D1 und D2)",
+   "grund": "Die Wahl des 43-V-Typs betrifft auch den Hauptschalter und die eFuses. Kein Doppel: Dort geht es um Klemm- und Haltespannung, hier um den Leckstrom knapp über 43 V."
+  },
+  {
+   "eintrag": "B04-04",
+   "gehoert_auch_zu": "Feld L1: Überspannungseingang von U1; Feld P4: B06-10 (Unterlagen zur Schutzkoordination überholt)",
+   "grund": "Der Teiler an BATT_SENSED_P ist für den Hauptschalter richtig; falsch ist nur, ihn als Restschutz gegen Rückspeisung zu nennen. Die Tabellen 4.1 und 4.2 der Gesamtübersicht nur einmal berichtigen."
+  },
+  {
+   "eintrag": "B06-03",
+   "gehoert_auch_zu": "Feld F1: Überspannung jede Millisekunde auswerten; Feld F2: flache Bremsrampen nach Wegfall der Bereitmeldung",
+   "grund": "Selbständige Maßnahmen in Firmware und Robotersoftware. Die Bitte „flache Rampen“ braucht einen Empfänger; W09-03 (Feld F2) zeigt, dass fünf der sechs Bitten der PMU an Linux keinen haben."
+  },
+  {
+   "eintrag": "B10-03",
+   "gehoert_auch_zu": "Feld P4: N23-01, B19-09 (Ablauf von T5); Feld L2: N34-01 (Schalterprüfung bei Fremdspeisung des Motion-Busses)",
+   "grund": "N23-01 beschreibt dieselbe Prüfung der 46-V-Stufe mit abgezogener Bank; der Ablauf soll nur in [L3-05] stehen. Nach N34-01 hält eine Dauerprüfung des Motion-Schalters das Netzteil am Motion-Bus für einen Defekt."
+  },
+  {
+   "eintrag": "B10-03",
+   "gehoert_auch_zu": "Feld P3: S02-03, F07-03 (J12 und J15 vertauscht)",
+   "grund": "Weitere Ursache für einen Chopper ohne Bank, mit eigener Abhilfe (Kodierung, Aufdruck). Bleibt dort; in [L3-05] nur verweisen."
+  },
+  {
+   "eintrag": "B01X-01",
+   "gehoert_auch_zu": "Feld S2: B11-04, B20-03 (Genauigkeit der Busmessung); Feld F1: S01-04 (Ereignisprotokoll), N45-01 (Prüfsumme der Ereignistabelle)",
+   "grund": "Die neue Regel „Überspannungsstopp mit Quittung“ setzt eine genaue Busmessung voraus und ändert pmu-events.yaml. OV_WARN pendelt beim Bremsen und kann das Protokoll füllen; beide Änderungen zusammen ausführen."
+  },
+  {
+   "eintrag": "B16-09",
+   "gehoert_auch_zu": "Feld F2: T07-01 (Antriebe laufen nach dem Öffnen des Motion-Gates weiter)",
+   "grund": "Dort endet der Nachlauf, wenn die Restladung verbraucht ist (gerechnet 0,02 bis 0,35 s). Halten die Antriebe sinkende Arme, speisen sie sich selbst weiter; ohne Chopper steigt der Bus dabei über 50 V. Beide Themen sollten aufeinander verweisen."
+  },
+  {
+   "eintrag": "B10-01",
+   "gehoert_auch_zu": "Feld P4: B19X-03 (Stufe C scheitert bei offenem J14); Feld L2: Abschaltung über den Hauptschalter bei klemmendem Motion-Gate (B08X-01, N34-01)",
+   "grund": "Der Prüfschritt „J14 offen, Freigabe muss mit 0x0404 scheitern“ prüft D66 und U34 auch nach der Bestückungsänderung. Ohne Q41 hängt der Doppelfehler Chopper ein und Gate klemmt an der Schalterprüfung der Firmware."
+  },
+  {
+   "eintrag": "B10-04",
+   "gehoert_auch_zu": "Feld S2: B11-02, B11-05, B20-10, B06X-03 (Auswertung von J15); Feld P3: F07-03, S02-03",
+   "grund": "Eigener B-Wert, Gültigkeitsprüfung, Warnung bei wahren 65 bis 70 °C (B06X-03) und Stopp ab 75 °C (hier) gehören zu einer Änderung der Firmware; der Satz in pmu-can-interface.md Z. 176 wird nur einmal geändert."
+  },
+  {
+   "eintrag": "B10-04",
+   "gehoert_auch_zu": "Feld P1: B13-01 (Netzbrücke NT10 gerissen); Feld P3: B18-01, B15-02, B13X-01 (Schraube an H9), S02-03 (Bank an J7 oder J8); Feld P4: W01-02 (R302, R304)",
+   "grund": "Weitere Ursachen für eine dauernd bestromte Bank mit eigener Abhilfe; sie bleiben dort. Die Firmware-Prüfungen aus [L3-07] erkennen alle außer NT10; dort meldet sich der Fehler über die fehlende Bereitmeldung. Zeiten bis zur Abschaltung überall gleich nennen: 1,4 bis 7,4 min bei 42 V, 1,8 bis 12 min bei 36 V. Ebenso den Fehler des Motion-Stroms, hier nach B11-03 (Feld S2) ±5,5 A bei 25 °C und ±8 A mit Drift; der Querverweis in P3 nennt noch ±6,5 A."
+  },
+  {
+   "eintrag": "F03-01",
+   "gehoert_auch_zu": "Feld P3: F07-01 (Kabelplan mit Trennregeln), W14-04 (Fühlerleitungen aus PTFE)",
+   "grund": "Montageteil der Abhilfe; in denselben Kabelplan und dieselbe Stücklistenzeile aufnehmen. Der Mangel selbst bleibt in [L3-08]."
+  },
+  {
+   "eintrag": "F07-08",
+   "gehoert_auch_zu": "Feld P3: B18-04 (Montageanleitung), W14-04",
+   "grund": "Klemmen, Zugentlasten, Drehmoment an J14 und die Schleifenmessung sind Montageschritte."
+  },
+  {
+   "eintrag": "F03-05",
+   "gehoert_auch_zu": "Feld P1: T01-02 (D63 hängt an der Lochhülse von C313); Feld P4: W22-01, T02-03 (Lötbrücke D63.1 gegen CHOP_DRAIN); Feld S1: L03-01 (Handlötstellen)",
+   "grund": "Derselbe Diodentest an J12 findet alle drei Fälle. Er soll mit gleichem Wortlaut nur in [L3-09] stehen; der größere Abstand an D63.1 ist dieselbe Layoutänderung wie in W22-01."
+  },
+  {
+   "eintrag": "S02-07",
+   "gehoert_auch_zu": "Feld P2: W13-02, T06-03, B03C-07 (verdrehte oder vertauschte Teile); Feld P4: B19-03 (T0 ohne Sollwerte); Feld P3: B17-08 (Aufdruck), B18-04 (Diodentest vor dem Kleben)",
+   "grund": "Selbständiger Teil: Lage der MOSFETs Q1 bis Q10 und Messliste für T0 mit Sollwerten gehören zu P2 und P4. In L3 bleibt nur D63."
+  },
+  {
+   "eintrag": "F03-02",
+   "gehoert_auch_zu": "Feld P2: S03-03 (Ersatzteil an U30 liefert 6,7 bis 6,9 V), W13-02 (D64 oder U31 verdreht); Feld P4: W22-01 (Lötbrücken an R301 und R405)",
+   "grund": "Andere Ursachen, gleiche Messung: TP27 gegen J14 Pin 2 bei 15 V am Motion-Bus. Der Sollwert 9,7 bis 10,3 V muss überall gleich lauten."
+  },
+  {
+   "eintrag": "W10-01",
+   "gehoert_auch_zu": "Feld F1: B06X-01, N35-02 (pmu_delay_update setzt die Zeit bei einem Messwert zurück), N45-01",
+   "grund": "Dieselbe Programmstelle (measure.c Z. 44 bis 53) und dieselbe Art Abhilfe (Zeiten summieren statt am Stück zählen). Prüfen, ob daraus ein gemeinsames Firmware-Thema wird; die Folge am Chopper ist nur hier beschrieben."
+  },
+  {
+   "eintrag": "F03-04",
+   "gehoert_auch_zu": "Feld L1: F01-03; Feld L2: F02-03; Feld S1: F05-03; Feld P4: W01-02",
+   "grund": "Dasselbe Muster an anderen Baugruppen: stille Ausfälle, keine wiederkehrende Prüfung. Mängel getrennt lassen, aber eine gemeinsame Maßnahme „Wartungsprüfplan“ mit den Sollfenstern aus FIRMWARE_ANFORDERUNGEN.md, Abschnitt 3.1."
+  },
+  {
+   "eintrag": "F07-07",
+   "gehoert_auch_zu": "Feld P4: W22-02, S02-01 (Messpunkte, die beim Klemmen Schutzfunktionen wegnehmen)",
+   "grund": "TP28 und TP29 gehören in dieselbe Liste „nie gemeinsam klemmen“ der Prüfstand-Anleitung."
+  },
+  {
+   "eintrag": "W21-02",
+   "gehoert_auch_zu": "Feld P4: W01-02 (falsche Widerstandswerte und Teilschlüsse)",
+   "grund": "Stromlose Messung von R231 in dieselbe Messliste nach der Bestückung aufnehmen."
+  },
+  {
+   "eintrag": "B10-06",
+   "gehoert_auch_zu": "Feld S2: B20-11, B01X-03 (chop_warn_duty_permille ohne Wirkung)",
+   "grund": "Abgestimmt: S2 hat die Abhilfe von hier übernommen (Parameter streichen oder erst nach einer echten Messung auswerten). Die Änderung am Vertrag nur einmal ausführen."
+  },
+  {
+   "eintrag": "B10-02",
+   "gehoert_auch_zu": "Feld P1: W06-01 (Lufttemperatur im Gehäuse); Feld S2: B06X-03 (Warnschwelle an J15)",
+   "grund": "W06-01 bestimmt, wie weit sich die Schwelle verschiebt. Wird D416 getauscht, muss die Warnschwelle an J15 zugleich sinken, sonst kommt die Warnung meist erst nach der Abschaltung. Keine Doppel."
+  },
+  {
+   "eintrag": "L04-03",
+   "gehoert_auch_zu": "Feld L2: F02-03 (Meldeweg von U2); Feld S1: T01-01 (Einzelstellen der Stoppkette), B16-04, B08-09 (lange Fehlerleitungen)",
+   "grund": "Selbständiger Teil (Punkt 4): MOTION_FLT_N und MOTION_TEMP_FLT_N mit Pull-ups am Empfänger. Das Versetzen der Pull-ups mit den dort vorgeschlagenen Filtern an U28 abstimmen."
+  },
+  {
+   "eintrag": "F03-03",
+   "gehoert_auch_zu": "Feld P2: B17-17 (elektrische Prüfung der Leerplatte nicht bestellt)",
+   "grund": "Die Entwarnung für A3 setzt diese Prüfung voraus."
+  },
+  {
+   "eintrag": "B10-05",
+   "gehoert_auch_zu": "Feld P1: T01-02 (Freilauf offen); Feld P4: Kriterien für T5 und V3",
+   "grund": "Gleiche Zahlen für D61 ohne Freilauf (0,5 bis 1,9 W mit Antrieben, bis 8,7 W am Prüfstand)."
+  },
+  {
+   "eintrag": "B10X-03",
+   "gehoert_auch_zu": "Feld P1: L04-04 (Steuerteil des Choppers), B10X-04 (CHOP_DRAIN über der Logikmasse)",
+   "grund": "Der Widerstand in der Leitung zu Q42 darf nicht im Rückkopplungsweg liegen, sonst wird die Hysterese noch langsamer. B10X-04 verlangt den größeren C305 als erste Maßnahme."
+  },
+  {
+   "eintrag": "S05-03",
+   "gehoert_auch_zu": "Feld F2: W09-02, W04-01 (Grenzen für Strom und Moment ohne Vertrag); Feld P4: S05-05 (fehlende V0-Rechnungen), B01-07 (Bank noch mit 5 Ω gerechnet)",
+   "grund": "Gleiche Ursache wie W09-02: Grenzen, die die Bewegungssteuerung einhalten muss, stehen in keinem Vertrag; W09-02 nennt die 8,6 A schon mit. Hier bleibt die Seite des Choppers."
+  },
+  {
+   "eintrag": "N23-02",
+   "gehoert_auch_zu": "Feld F1: Auswertung der Fehlerleitungen bei gesperrten Antrieben; Feld P4: B19-05 (Fehlermeldungen am Prüfstand, die keine sind)",
+   "grund": "Reine Firmware-Änderung; die mögliche Falschmeldung gehört in die Liste der erwarteten Meldungen."
+  },
+  {
+   "eintrag": "U03-01",
+   "gehoert_auch_zu": "Feld P4: B19-05 (Fehlermeldungen am Prüfstand, die keine sind)",
+   "grund": "Bis R329 geändert ist, kann die erste Freigabe mit LATCH_CLEARED scheitern; das gehört in dieselbe Liste."
+  },
+  {
+   "eintrag": "S06-03",
+   "gehoert_auch_zu": "Feld L3: [L3-02]",
+   "grund": "Teil (c): Kondensator C300 hinter einem Vorwiderstand von U30. In [L3-02] eingearbeitet, in L1 nur (a) und (b) führen."
+  },
+  {
+   "eintrag": "N21-01",
+   "gehoert_auch_zu": "Feld L3: [L3-02]",
+   "grund": "Teil (c): 100-V-Schottkydiode an U30 ungeeignet hinter einem Vorwiderstand. In [L3-02] durch die Reihendiode erledigt."
+  },
+  {
+   "eintrag": "N23-01",
+   "gehoert_auch_zu": "Feld L3: [L3-05]",
+   "grund": "Ablauf von T5 für die 46-V-Stufe; Kern und Abhilfe stehen vollständig in [L3-05]. Vorschlag: dort als Mitglied oder als Verweis führen, nicht als eigenes Thema mit abweichendem Wortlaut."
+  },
+  {
+   "eintrag": "W01-02",
+   "gehoert_auch_zu": "Feld L3: [L3-05], [L3-07], [L3-12]",
+   "grund": "Teil Chopper: Teilschlüsse an C305 (unter 152 bis 176 kΩ) und C306 (unter 218 bis 269 kΩ) und um 1,7 bis 2,1 % falsche R302 oder R304. Der Prüfablauf aus [L3-05] zeigt sie."
+  },
+  {
+   "eintrag": "S02-03",
+   "gehoert_auch_zu": "Feld L3: [L3-05], [L3-07]",
+   "grund": "Fall 1 (J12 gegen J15) und Fall 2 (Bank an J7 oder J8) haben dieselben Folgen und dieselben Firmware-Prüfungen."
+  },
+  {
+   "eintrag": "B06X-03",
+   "gehoert_auch_zu": "Feld L3: [L3-07]",
+   "grund": "Warnung an J15; die Stufen Warnung (wahre 65 bis 70 °C) und Stopp (75 °C) zusammen festlegen."
+  }
+ ]
+}

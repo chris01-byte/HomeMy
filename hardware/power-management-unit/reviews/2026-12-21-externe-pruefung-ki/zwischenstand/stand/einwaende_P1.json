@@ -20,8 +20,8 @@
     {
      "von": "W07",
      "worum": "Der Eingang von U3 oder U4 überschreitet 67 V in 33 % (25 °C) und 47 % (60 °C) der Fälle, mit richtig angeschlossener D2 in 3 und 11 %; die Abhilfe an U3/U4 bleibt nötig",
-     "gilt": "ja",
-     "nachweis": "rechnungen/W07_dioden2.txt, je 200 Ziehungen, nachgelesen. Einschränkung: Das gilt nur für einen Kurzschluss unmittelbar an den Klemmen J3/J4 (Abschaltstrom im Median 289 A). Am Ende des Armkabels (141 A) liegt der Anteil bei 0 %, der 95-%-Wert bei 60 bis 62 V. Grenzwerte: TPS2663 SLVSE94G S. 5, IN 67 V, 75 V nur für 10 ms bei 25 °C."
+     "gilt": "teilweise",
+     "nachweis": "Die Aussage gilt, die Zahlen sind die untere Grenze. Drei getrennte Rechnungen für den Kurzschluss an den Klemmen J3/J4 ergeben heute 33 und 47 % (rechnungen/W07_dioden2.txt), 53 und 73 % (rechnungen/EF_L4_klemme.txt) und 80 % (gegenpruefung/ZV1.json zu U01-01). Der Unterschied kommt vor allem aus der Kurzschlusszeit von U2. Das Datenblatt nennt sie „propagation delay“ von der Schwelle bis zum Abschalten, 4 µs typisch, 5 µs höchstens (TI SLUSEE5E S. 10). Die 80 % und ein zweiter Lauf mit 90 und 100 % setzen dagegen voraus, dass das Signal ununterbrochen ansteht; davon steht dort nichts. Nach dem Wortlaut gelten 33 bis 73 %, mit breit angeschlossener D2 3 bis 18 %, sonst 80 bis 100 % und 38 %. Über 75 V (nur 10 ms bei 25 °C zulässig, TI SLVSE94G S. 5) liegen heute 0 bis 13 %, mit breiter D2 keiner."
     },
     {
      "von": "W23",
@@ -45,15 +45,15 @@
      "von": "eigene Prüfung",
      "worum": "Ursache der Insel und einfachste Abhilfe",
      "gilt": "ja",
-     "nachweis": "Nicht der Abstand (0,30 mm) schließt den Ring, sondern die Mindestbreite 1,2 mm der Fläche A2/BATTERY_CONTROL_REFERENCE: Zwischen Vias von 0,8 mm im 2-mm-Raster bleiben Stege von 0,6 mm, und die lässt KiCad weg. Probe an einer eigenen Kopie: zusätzliche BATT_N-Fläche auf In2, x 100 bis 116 mm, y 76 bis 92 mm, Mindestbreite 0,5 mm, dünne Bahn und ihre zwei Vias gelöscht: alle 77 Anschlüsse verbunden, 0,25 mΩ von den vier Vias bis zum Rand eines 20 × 20 mm großen Ausschnitts, DRC 0 Fehler und 0 offene Verbindungen (rechnungen/EF_P1_d2_kicad.txt, EF_P1_d2_drc.json)."
+     "nachweis": "Nicht der Abstand (0,30 mm) schließt den Ring, sondern die Mindestbreite 1,2 mm der Fläche A2/BATTERY_CONTROL_REFERENCE: Zwischen Vias von 0,8 mm im 2-mm-Raster bleiben Stege von 0,6 mm, und die lässt KiCad weg. Probe an einer eigenen Kopie: zusätzliche BATT_N-Fläche auf In2, x 100 bis 116 mm, y 76 bis 92 mm, Mindestbreite 0,5 mm, dünne Bahn und ihre zwei Vias gelöscht: alle 77 Anschlüsse verbunden, 0,25 mΩ von den vier Vias bis zum Rand eines 20 × 20 mm großen Ausschnitts, DRC mit unveränderter Projekt- und Regeldatei 0 Fehler und 0 offene Verbindungen (rechnungen/EF_P1_d2_kicad.txt, EF_P1_d2_drc.json)."
     }
    ],
-   "gilt_jetzt": "Der Masseanschluss der Schutzdiode D2 am Systembus endet auf In2 in einer Kupferinsel von 82 mm² und hängt nur über eine 0,2 mm breite, 33,2 mm lange Bahn auf In1 (82 mΩ) an der Akkumasse; der Änderungsauftrag A3-30 ist für D2 nicht umgesetzt, aber als erledigt gemeldet. Ursache ist die Mindestbreite von 1,2 mm der Massefläche, die die 0,6 mm breiten Stege zwischen den Vias von SYS_BUS_P weglässt. Trennt das Motion-Gate einen Kurzschluss unmittelbar an J3/J4, übersteigt der Eingang von U3 oder U4 rechnerisch in 33 % der Fälle (60 °C: 47 %) den Grenzwert von 67 V, mit breit angeschlossener D2 in 3 % (11 %); die nur für 10 ms bei 25 °C zulässigen 75 V werden in 0 bis 4 % überschritten, und beim Kurzschluss am Ende eines Armkabels bleibt der Eingang in jedem gerechneten Fall unter 67 V. Reißt die Bahn, ist D2 ohne Anzeige wirkungslos.",
+   "gilt_jetzt": "Der Masseanschluss der Schutzdiode D2 am Systembus endet auf In2 in einer Kupferinsel von 82 mm² und hängt nur über eine 0,2 mm breite, 33,2 mm lange Bahn auf In1 (82 mΩ) an der Akkumasse; der Änderungsauftrag A3-30 ist für D2 nicht umgesetzt, aber als erledigt gemeldet. Ursache ist die Mindestbreite von 1,2 mm der Massefläche, die die 0,6 mm breiten Stege zwischen den Vias von SYS_BUS_P weglässt. Trennt das Motion-Gate einen Kurzschluss unmittelbar an J3/J4, übersteigt der Eingang von U3 oder U4 rechnerisch in einem Drittel bis drei Vierteln der Fälle den Grenzwert von 67 V, mit breit angeschlossener D2 in 3 bis 18 %; spricht U2 nur auf ein ununterbrochen anstehendes Signal an, sind es 80 bis 100 und 38 %. Beim Kurzschluss am Ende eines Armkabels sind es höchstens 3 %; reißt die Bahn, ist D2 ohne Anzeige wirkungslos.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "H",
    "sicherheit": "sicher",
-   "abhilfe": "Vor der Bestellung D2.2 breit an die BATT_N-Hauptfläche anbinden. Am einfachsten auf In2 rund um D2 (x 100 bis 116 mm, y 76 bis 92 mm) eine eigene BATT_N-Fläche mit höherer Priorität anlegen: Abstand 0,3 mm wie bisher, Mindestbreite 0,5 mm statt 1,2 mm. Dann bleiben die Stege zwischen den Vias stehen, und weder ein Via noch ein Bauteil muss weichen; D2 nicht drehen. Danach die 0,2-mm-Bahn auf In1 mit den Vias (111,27 | 83,66) und (110,58 | 116,36) löschen und nach dem Füllen prüfen, dass D2.2 ohne dünne Bahn mit J2 verbunden ist (Ziel höchstens 2 mΩ); die Lochzahl im Bestelltext nachführen [N49-01]. Zusammen mit dem gedämpften Kondensator am Systembus umsetzen [T04-01]; die Abhilfe an den Eingängen von U3 und U4 bleibt zusätzlich nötig [B09-01, B16-02]. Die Zeilen zu A3-30 in Arbeitsprotokoll und Änderungsliste berichtigen. Schon gefertigte Platinen: isolierter Draht ab 1 mm² von D2.2 nach C409.2 oder D404.2 (rund 10 mm) als Notbehelf; er bringt gut die Hälfte der Verbesserung.",
-   "offen": "Die Höhe der Spitzen (an U3 und U4 im Median 65 bis 67 V, 95-%-Wert 72 bis 74 V) ist gerechnet. Nur eine Messung am Prototyp beim Abschalten eines energiebegrenzten Kurzschlusses an J3/J4 klärt sie."
+   "abhilfe": "Vor der Bestellung D2.2 breit an die BATT_N-Hauptfläche anbinden. Am einfachsten auf In2 rund um D2 (x 100 bis 116 mm, y 76 bis 92 mm) eine eigene BATT_N-Fläche mit höherer Priorität anlegen: Abstand 0,3 mm wie bisher, Mindestbreite 0,5 mm statt 1,2 mm. Dann bleiben die Stege zwischen den Vias stehen, und weder ein Via noch ein Bauteil muss weichen; D2 nicht drehen. Danach die 0,2-mm-Bahn auf In1 mit den Vias (111,27 | 83,66) und (110,58 | 116,36) löschen und nach dem Füllen prüfen, dass D2.2 ohne dünne Bahn mit J2 verbunden ist (Ziel höchstens 2 mΩ); die Lochzahl im Bestelltext nachführen [N49-01]. Zusammen mit dem gedämpften Kondensator am Systembus umsetzen [U01-01, T04-01]; die Abhilfe an den Eingängen von U3 und U4 bleibt zusätzlich nötig [B09-01, B16-02]. Die Zeilen zu A3-30 in Arbeitsprotokoll und Änderungsliste berichtigen. Schon gefertigte Platinen: isolierter Draht ab 1 mm² von D2.2 nach C409.2 oder D404.2 (rund 10 mm) als Notbehelf; er bringt gut die Hälfte der Verbesserung.",
+   "offen": "Die Höhe der Spitzen an U3 und U4 (im Median 65 bis 72 V, 95-%-Wert 72 bis 79 V) ist gerechnet. Nur eine Messung am Prototyp beim Abschalten eines energiebegrenzten Kurzschlusses an J3/J4 klärt sie; ob U2 ein ununterbrochenes Signal verlangt, kann TI sagen."
   },
   {
    "id": "W15-03",
@@ -123,7 +123,7 @@
      "von": "Gegenprüfung ZV6",
      "worum": "Die Liste der zweiten Vias ist falsch gewählt",
      "gilt": "ja",
-     "nachweis": "U2.2 braucht keines: Ein offener OV-Eingang wird im Baustein mit 60 nA nach Masse gezogen (TI SLUSEE5E S. 5). R26.2 hängt an einem einzigen Via (60,91 | 94,60), R36.2 an (162,19 | 92,18); ihr Abriss schaltet die Unterspannungsstufe von U1 oder U2 ohne Meldung ab."
+     "nachweis": "U2.2 braucht keines: Ein offener OV-Eingang wird im Baustein mit 60 nA nach Masse gezogen (TI SLUSEE5E S. 5). R26.2 hängt an einem einzigen Via (60,91 | 94,60), R36.2 an (162,19 | 92,18); ihr Abriss schaltet die Unterspannungsstufe von U1 oder U2 ohne Meldung ab. Für ein zweites Via ist je rund 1 mm neben dem Pad Platz (rechnungen/EF_P1_platz.txt)."
     },
     {
      "von": "Gegenprüfung ZV6",
@@ -172,13 +172,19 @@
      "worum": "Klärung teilweise beantwortet: verbindliche Spannen für BMS und Sicherung, beide Teile nicht festgelegt",
      "gilt": "ja",
      "nachweis": "stand/randbedingungen.json, BMS_SC und SICHERUNG_I2T. Weil das BMS des Akkus unbekannt ist, wird sein Schutz nicht angerechnet (so auch die Annahme in zusatz/W10.json, Fragen); deshalb bleibt die Schwere M."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Passen zwölf weitere Vias und beide breiteren Flächen zugleich?",
+     "gilt": "ja",
+     "nachweis": "Probe an einer Kopie: 16 Vias an D1.2, alle in der großen BATT_N-Fläche auf In2; kleinster Abstand der neuen Flächen zu fremdem Kupfer 0,57 mm; beide Messleitungspaare unverändert verbunden; DRC 0 Fehler, 0 offen (rechnungen/EF_P1_d1_probe.txt, EF_P1_d1_probe_drc.json)."
     }
    ],
    "gilt_jetzt": "Der Minusanschluss der Schutzdiode D1 am Akkueingang hängt nur über vier Vias 0,8/0,4 mm an der Akkumasse. Legiert D1 durch, schmelzen diese Hülsen bei Kurzschlussströmen ab rund 440 bis 500 A früher, als eine 60-A-Sicherung öffnet (Schleife unter 85 bis 96 mΩ; mit dünnen 20-µm-Hülsen schon ab rund 330 bis 350 A); darunter öffnet die Sicherung zuerst. Ein neuer Akku liefert typisch rund 1000 A. Ein übliches BMS trennt dann in weniger als 0,4 ms und damit vorher, das BMS dieses Akkus ist aber unbekannt; bleibt es aus, droht ein Lichtbogen an 42 V neben der Akkuklemme.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "M",
    "sicherheit": "verdacht",
-   "abhilfe": "Vor der Bestellung zwölf weitere Vias 0,8/0,4 mm für D1.2 in die BATT_N-Fläche auf In2 setzen, zusammen 16. Platz ist links von D1: Die F.Cu-Fläche von D1.2 auf x 25 bis 31,2 mm und y 68,4 bis 76 mm erweitern; dort liegen auf F.Cu und B.Cu keine fremden Netze, auf In1 ist nur LOGIC_GND auszusparen, und im Raster 1,3 × 1,35 mm sind 28 Plätze frei. Acht Vias genügen nur, wenn die Hülsen mindestens 35 µm Kupfer haben, oder ab 25 µm mit einer flinken Sicherung (Schmelzintegral höchstens 6,8 kA²s). Die Plusseite im selben Schritt verbreitern [T01-03] und die Messleitungen unter D1 beachten [N39-01]. Bei der Wahl der Akkusicherung Schmelzintegral und Kennlinie mit diesem Weg vergleichen; die Kurzschlussabschaltung des BMS beim Hersteller erfragen, nicht am Akku ausprobieren. Die Lochzahl im Bestelltext nachführen [N49-01].",
+   "abhilfe": "Vor der Bestellung zwölf weitere Vias 0,8/0,4 mm für D1.2 in die BATT_N-Fläche auf In2 setzen, zusammen 16. Platz ist links von D1: Die F.Cu-Fläche von D1.2 auf x 25 bis 31,2 mm und y 68,4 bis 76 mm erweitern; dort liegen auf F.Cu und B.Cu keine fremden Netze, auf In1 ist nur LOGIC_GND auszusparen, und im Raster 1,3 × 1,35 mm sind 28 Plätze frei. An einer Kopie zusammen mit der breiteren Plusseite erprobt: keine Bahn muss weichen, die DRC bleibt ohne Fehler. Acht Vias genügen nur, wenn die Hülsen mindestens 35 µm Kupfer haben, oder ab 25 µm mit einer flinken Sicherung (Schmelzintegral höchstens 6,8 kA²s). Die Plusseite im selben Schritt verbreitern [T01-03] und die Messleitungen unter D1 beachten [N39-01]. Bei der Wahl der Akkusicherung Schmelzintegral und Kennlinie mit diesem Weg vergleichen; die Kurzschlussabschaltung des BMS beim Hersteller erfragen, nicht am Akku ausprobieren. Die Lochzahl im Bestelltext nachführen [N49-01].",
    "offen": "Kurzschlussabschaltung des BMS, Typ der Akkusicherung (BAT-004) und die Haltezeit einer durchlegierten D1 selbst: Das wissen nur die Hersteller, oder es klärt ein Laborversuch."
   },
   {
@@ -208,13 +214,19 @@
      "worum": "Die verbindlichen Werte für BMS und Sicherung gelten auch hier",
      "gilt": "ja",
      "nachweis": "Gleicher Fehlerfall und gleiche Unbekannte wie B14X-01; der Kippwert (BMS trennt unter 50 bis 75 mΩ) liegt in der Spanne der Quelle. Deshalb Sicherheit „verdacht“ statt „wahrscheinlich“; sicher ist nur die Engstelle selbst."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Wie breit ist der Weg nach dem Verbreitern?",
+     "gilt": "ja",
+     "nachweis": "Probe an einer Kopie, zusammen mit den Vias der Minusseite: engste Stelle auf F.Cu zwischen D1.1 und der Eingangsfläche 8,4 statt 3,5 mm, DRC 0 Fehler, 0 offen (rechnungen/EF_P1_d1_probe.txt, EF_P1_d1_probe_drc.json)."
     }
    ],
    "gilt_jetzt": "Die 7,1 mm breite Fläche am Plusanschluss von D1 stößt nur über Eck an die Eingangsfläche; der Strom muss durch 3,5 mm F.Cu (0,25 mm²), ein Via gibt es dort nicht. Bei durchlegierter D1 trennt dieser Hals nach 104 bis 115, 49 bis 56, 20 bis 25 und 8 bis 10 ms bei 420, 525, 700 und 1000 A. Eine MIDI-Sicherung öffnet typisch knapp vorher (52, 31, 16 und 7 ms), eine träge BF1 ab rund 460 A erst danach. Die Stelle zählt, sobald die Minusseite von D1 verstärkt ist.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "N",
    "sicherheit": "verdacht",
-   "abhilfe": "Zusammen mit der Minusseite [B14X-01] die Fläche BATT_FUSED_P an D1.1 auf F.Cu nach links verbreitern: zusätzlich x 23 bis 30,5 mm, y 61 bis 67,8 mm. Gerechnet hält der Weg dann 507 bis 616, 212 bis 278, 80 bis 117 und 27 bis 45 ms und bei 360 A rund 1 s, also länger als beide Sicherungstypen einschließlich der garantierten Höchstzeiten. Die Verlängerung nach oben bis y = 54,5 mm genügt nicht. Nur die Minusseite zu verstärken reicht bei einer trägen Sicherung nicht aus.",
+   "abhilfe": "Zusammen mit der Minusseite [B14X-01] die Fläche BATT_FUSED_P an D1.1 auf F.Cu nach links verbreitern: zusätzlich x 23 bis 30,5 mm, y 61 bis 67,8 mm; die engste Stelle ist dann 8,4 statt 3,5 mm breit. Gerechnet hält der Weg dann 507 bis 616, 212 bis 278, 80 bis 117 und 27 bis 45 ms und bei 360 A rund 1 s, also länger als beide Sicherungstypen einschließlich der garantierten Höchstzeiten. Die Verlängerung nach oben bis y = 54,5 mm genügt nicht. Nur die Minusseite zu verstärken reicht bei einer trägen Sicherung nicht aus.",
    "offen": "Wie bei der Minusseite: BMS, Typ und Streuung der Akkusicherung und die Haltezeit der durchlegierten D1."
   },
   {
@@ -328,6 +340,12 @@
      "worum": "Abhilfe erweitern: R33 und C6 eintragen, übrige 17 Bauteile beurteilen",
      "gilt": "ja",
      "nachweis": "Für 19 Bauteile wurde die Ausnahmeregel am 2026-12-18 gelöscht, darunter R33 und C6; an beiden fließt höchstens rund 12 µA."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Zeigt sich das auch an anderen Kopien?",
+     "gilt": "ja",
+     "nachweis": "Neun eigene DRC-Läufe an Versuchskopien mit unveränderter Regeldatei oder nur einer zusätzlichen Abstandsregel: siebenmal keine Meldung, einmal eine (R33, 0,2107 mm), einmal zwei (R33 und C6, 0,9074 mm). Keine der Änderungen betraf R33 oder C6 (rechnungen/EF_P1_chopper_c_drc.json, EF_P1_cantx_drc.json)."
     }
    ],
    "gilt_jetzt": "Die KiCad-Prüfung der Mindestverbindungsbreite ist nicht wiederholbar: Bei gleichem Kupfer ergibt sie je nach Reihenfolge der Bahnen in der Datei 0, 1 oder 2 Meldungen, an R33 (0,21 mm) und an C6 (0,91 mm). Beide Stellen sind harmlos, denn dort fließen höchstens rund 12 µA. Das Arbeitsprotokoll nennt die Eigenheit schon, neu ist der Nachweis am fertigen Stand. „DRC 0“ belegt für diese Regel nichts.",
@@ -352,13 +370,19 @@
      "worum": "Auch bei einem Kurzschluss der Bank unkritisch",
      "gilt": "ja",
      "nachweis": "Ohne den Hals sind Q40.2 und NT10.2 vom übrigen CHOPPER_N getrennt, er ist also der einzige Weg. Die Elkoenergie von 0,87 J reicht nicht, ihn zu schmelzen."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Welche Änderung verbreitert den Hals wirklich?",
+     "gilt": "ja",
+     "nachweis": "Proben an Kopien: Fehlt nur das senkrechte Stück von CHOP_REQUEST bei x = 239 mm, bleibt es bei 1,4 mm, weil das waagerechte Stück bei y = 168,3 mm die Fläche ebenso durchschneidet (rechnungen/EF_P1_chopper_probe.txt). Rechts vom Hals endet der Umriss der Fläche bei x = 241 mm; bis x = 249 mm liegt dort LOGIC_GND. Schließt man diese Lücke (y 165 bis 184 mm), ist die engste Stelle zwischen Q40 und dem Rückleiter an C312 und C313 7,4 mm breit; LOGIC_GND bleibt zusammenhängend, die DRC meldet nur die bekannte Falschmeldung an R33 (rechnungen/EF_P1_chopper_hals.txt, EF_P1_chopper_c_drc.json)."
     }
    ],
    "gilt_jetzt": "Der ganze Strom von Q40 fließt auf B.Cu durch einen 1,40 mm breiten und 3,9 mm langen Hals der Fläche CHOPPER_N (x 239,6 bis 241,0 mm, y 165,0 bis 168,9 mm), eingeengt durch die Bahn CHOP_REQUEST; einen zweiten Weg gibt es nicht. Bei 10,5 bis 11,2 A sind das 107 bis 114 A/mm² und 0,7 bis 0,85 mΩ. Wegen der Kürze erwärmt sich die Stelle nur um 1 bis 2 K. Sie erhöht Widerstand und Induktivität im Source-Kreis und wird von keiner Regel erfasst.",
    "eintritt": "normalbetrieb",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung CHOP_REQUEST bei x = 239 mm auf eine andere Lage legen oder um die Source-Insel herumführen, damit die Fläche auf mindestens 10 mm Breite anschließt. CHOPPER_N und die übrigen Zweignetze in Breitenregel und Engstellenprüfung aufnehmen [B14-05]. Für A3 allein ist nichts zu tun.",
+   "abhilfe": "Bei der nächsten Layoutänderung auf B.Cu die Lücke in der Fläche CHOPPER_N zwischen x = 241 und 249 mm (y 165 bis 184 mm) schließen, die heute LOGIC_GND füllt. Dann ist die engste Stelle 7,4 statt 1,4 mm breit, der Weg zu C312 wird kürzer, und keine Bahn muss weichen. CHOP_REQUEST bei x = 239 mm zu verlegen genügt allein nicht. CHOPPER_N und die übrigen Zweignetze in Breitenregel und Engstellenprüfung aufnehmen [B14-05]. Für A3 allein ist nichts zu tun.",
    "offen": ""
   },
   {
@@ -382,13 +406,19 @@
      "worum": "Auch das Zuleitungsstück muss breiter werden; der Platz ist frei",
      "gilt": "ja",
      "nachweis": "Zuleitung x 262 bis 275 mm ist 4,0 mm hoch (y 27 bis 31 mm). Im Streifen x 271,6 bis 275 mm, y 31 bis 154 mm liegt auf F.Cu und B.Cu nur MOTION_BUS_P, kein Pad und kein fremdes Via (rechnungen/EF_P1_chopper.txt)."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Lässt sich die Schiene wirklich verbreitern?",
+     "gilt": "ja",
+     "nachweis": "Probe an einer Kopie: Schiene x 271,6 bis 278 mm und Zuleitung y 27 bis 33,4 mm auf F.Cu und B.Cu. Die engste Stelle zwischen der Zuflussfläche und der Schiene ist dann 6,4 statt 3,0 mm breit; DRC 0 Fehler, 0 offen (rechnungen/EF_P1_schiene.txt, EF_P1_schiene_drc.json)."
     }
    ],
    "gilt_jetzt": "Fahrantrieb, Lift-Wandler und Bremschopper hängen gemeinsam an einer nur 3,0 mm breiten Schiene MOTION_BUS_P auf F.Cu und B.Cu am rechten Platinenrand (x 275 bis 278 mm, erst ab y = 108 mm auch auf In2); sie ist nicht nachgerechnet, und TH21 liegt 108 mm entfernt. Mit den wirklichen Lasten (Fahrantrieb höchstens 8,4 A, Lift höchstens 2,2 A) bleibt sie bei 40 °C Luft bei rund 53 °C, mit dauernd leitendem Chopper bei 70 bis 79 °C und im ungünstigsten Einbau bei rund 110 °C. Erst wenn der Lift-Wandler voll ausgelastet ist (17,8 A), steigt sie auf 89 bis 113 °C und gehört zu den heißesten Stellen. Kommt dann noch ein dauernd leitender Chopper dazu, sind es über 150 °C, ohne dass ein Fühler es sieht.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "N",
    "sicherheit": "wahrscheinlich",
-   "abhilfe": "Wird das Layout ohnehin geöffnet, die Schiene auf F.Cu und B.Cu nach innen auf rund 6 mm verbreitern (x 271,6 bis 278 mm, y 31 bis 154 mm) und das 4 mm hohe Zuleitungsstück x 262 bis 275 mm (y 27 bis 31 mm) mitverbreitern. Bleibt sie schmal, den Lift-Zweig an J8 auf höchstens 10 A dauernd begrenzen und die Stelle (276,5 | 60) in die Temperaturmessung bei 18 und 26 A aufnehmen.",
+   "abhilfe": "Wird das Layout ohnehin geöffnet, die Schiene auf F.Cu und B.Cu nach innen auf rund 6 mm verbreitern (x 271,6 bis 278 mm, y 31 bis 154 mm) und das 4 mm hohe Zuleitungsstück x 262 bis 275 mm bis y = 33,4 mm mitverbreitern; an einer Kopie erprobt, DRC ohne Fehler. Bleibt sie schmal, den Lift-Zweig an J8 auf höchstens 10 A dauernd begrenzen und die Stelle (276,5 | 60) in die Temperaturmessung bei 18 und 26 A aufnehmen.",
    "offen": "Temperatur der Schiene im eingebauten Zustand bei 18 A und bei 26 A messen."
   },
   {
@@ -412,13 +442,19 @@
      "worum": "Diodentest an J12 statt Messung an der Kühlfahne; Streifen höchstens bis y = 213 mm",
      "gilt": "ja",
      "nachweis": "Die Kühlfahne ist nach dem Isolieren von D63 nicht mehr zugänglich; J12.2 ist CHOP_DRAIN, J12.1 MOTION_BUS_P, dazwischen liegt D63 (Netzliste)."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Genügt die vorgeschlagene zweite Verbindung?",
+     "gilt": "ja",
+     "nachweis": "Probe an einer Kopie: In2-Streifen bis y = 213 mm und drei Vias bei x = 254,2 mm, y = 210,4, 211,5 und 212,6 mm. Danach trennt eine offene Hülse C313.1 nichts mehr ab; bei offener Hülse D63.1 bleiben D63.1 und R332.1 getrennt (rechnungen/EF_P1_chopper_probe.txt)."
     }
    ],
    "gilt_jetzt": "Die Freilaufdiode D63 der Bremsbank und der Entladewiderstand R332 hängen am Motion-Bus nur über einen In2-Streifen, der an der Lochhülse von C313 Pin 1 endet; R332 zusätzlich über die Hülse von D63 Pin 1. Reißt eine dieser von Hand gelöteten Hülsen, ist der Freilauf offen, nichts meldet es, und D61 übernimmt ihn bei jedem Abschalten von Q40. Mit angeschlossenen Antrieben nimmt D61 dabei nur 0,5 bis 1,9 W auf (5 A Rückspeisung); überlastet wird sie erst bei großer Leitungsinduktivität und langem Bremsen. Im heilen Zustand reicht der Weg.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung eine zweite Verbindung schaffen: den In2-Streifen x 250 bis 255 mm von y = 207,5 bis höchstens 213 mm verlängern und neben D60.1 mindestens drei Vias 0,8/0,4 mm bei x = 254,2 mm setzen; auf In1 und B.Cu LOGIC_GND und CHOPPER_N dort aussparen. Ein Riss an C313.1 trennt dann nichts mehr ab. Für A3: nach jedem Löten an C313 oder D63 und vor dem ersten Chopperversuch den Diodentest an der abgezogenen J12 machen, Plus an J12.2 und Minus an J12.1: 0,2 bis 0,4 V sind richtig, „offen“ heißt Hülse oder Diode unterbrochen [F03-05].",
+   "abhilfe": "Bei der nächsten Layoutänderung eine zweite Verbindung schaffen: den In2-Streifen x 250 bis 255 mm von y = 207,5 bis höchstens 213 mm verlängern und neben D60.1 mindestens drei Vias 0,8/0,4 mm bei x = 254,2 mm setzen; auf In1 und B.Cu LOGIC_GND und CHOPPER_N dort aussparen. Ein Riss an C313.1 trennt dann nichts mehr ab; R332 hängt weiter am Stift D63.1. Für A3: nach jedem Löten an C313 oder D63 und vor dem ersten Chopperversuch den Diodentest an der abgezogenen J12 machen, Plus an J12.2 und Minus an J12.1: 0,2 bis 0,4 V sind richtig, „offen“ heißt Hülse oder Diode unterbrochen [F03-05].",
    "offen": ""
   },
   {
@@ -480,6 +516,12 @@
    "stand": "berichtigt",
    "entscheidungen": [
     {
+     "von": "W11",
+     "worum": "Das Via unter U3 endet nicht auf einer Insel; die Empfehlung, Insel und Fläche erst zu verbinden, entfällt",
+     "gilt": "ja",
+     "nachweis": "rechnungen/W11_u3_flaeche.txt: Abstand 0, 59,3 mm gemeinsamer Rand mit der großen Fläche BATT_N. Die eigene Messung ergibt dasselbe (59,2 mm, rechnungen/EF_P1_u3.txt)."
+    },
+    {
      "von": "Gegenprüfung B03a",
      "worum": "Das Via unter U3 ende auf einer eigenen Insel, die erst mit der Fläche verbunden werden müsse",
      "gilt": "nein",
@@ -496,13 +538,19 @@
      "worum": "TI verlangt, dass das PowerPAD nicht die einzige Masseverbindung ist",
      "gilt": "ja",
      "nachweis": "TI SLVSE94G S. 4 und S. 39. Eigene Trennprobe: Ohne das Via (90,0 | 176,0) verlieren U4.8 und U4.25 zugleich die Masse; U3.8 hat ein eigenes Via (35,12 | 180,77) (rechnungen/EF_P1_einzelvias.txt)."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Wie viele Vias passen unter die Pads?",
+     "gilt": "ja",
+     "nachweis": "Freiliegende Pads 2,70 × 2,70 mm. Neben den vorhandenen Vias und den kreuzenden In2-Bahnen sind frei: an U3 sieben Plätze für 0,2-mm-Bohrungen oder fünf für 0,3 mm, an U4 sechs oder fünf (rechnungen/EF_P1_platz.txt). Vier bis acht war zu grob."
     }
    ],
    "gilt_jetzt": "Die freiliegenden Pads von U3 und U4 haben auf F.Cu keine Kupferfläche und hängen nur an je einem Via (U3 0,8/0,4 mm, U4 0,6/0,3 mm) an der BATT_N-Fläche auf In2; das Landmuster von TI zeigt fünf Vias. Der Wärmewiderstand beträgt deshalb rund 59 bis 66 K/W statt 31,4 K/W. Im ungünstigsten Dauerfall erreicht die Sperrschicht an U3 93 bis 97 °C und an U4 74 bis 76 °C, empfohlen sind höchstens 125 °C. An U4 läuft auch die Masse von Pin 8 nur über dieses eine Via; reißt es, verliert die eFuse des 5-V-Zweigs ihre Masse.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung unter jedem der beiden freiliegenden Pads vier bis acht weitere Vias von 0,2 bis 0,3 mm in die BATT_N-Fläche auf In2 setzen; damit sinkt der Wärmewiderstand auf rund 30 bis 39 K/W. Die Vias wie die beiden vorhandenen verschließen lassen und die Zahl im Bestelltext nachführen [N49-01]. Pin 8 von U4 zusätzlich über ein eigenes Via an BATT_N legen, wie es an U3 schon gelöst ist. Für die Vias in der Kühlfläche eine benannte Ausnahme von der Breitenregel anlegen [W17-01].",
+   "abhilfe": "Bei der nächsten Layoutänderung unter jedem der beiden freiliegenden Pads fünf bis sieben weitere Vias von 0,2 bis 0,3 mm in die BATT_N-Fläche auf In2 setzen; damit sinkt der Wärmewiderstand auf rund 30 bis 39 K/W. Mehr passen nicht, solange auf In2 die Bahnen PC_EFUSE_FAULT_N und LOGIC_EFUSE_FAULT_N unter den Pads kreuzen. Die Vias wie die beiden vorhandenen verschließen lassen und die Zahl im Bestelltext nachführen [N49-01]. Pin 8 von U4 zusätzlich über ein eigenes Via an BATT_N legen, wie es an U3 schon gelöst ist. Für die Vias in der Kühlfläche eine benannte Ausnahme von der Breitenregel anlegen [W17-01].",
    "offen": ""
   },
   {
@@ -532,7 +580,7 @@
    "eintritt": "normalbetrieb",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung unter jedem der beiden freiliegenden Pads vier bis acht weitere Vias von 0,2 bis 0,3 mm in die BATT_N-Fläche auf In2 setzen; damit sinkt der Wärmewiderstand auf rund 30 bis 39 K/W. Die Vias wie die beiden vorhandenen verschließen lassen und die Zahl im Bestelltext nachführen [N49-01]. Pin 8 von U4 zusätzlich über ein eigenes Via an BATT_N legen, wie es an U3 schon gelöst ist. Für die Vias in der Kühlfläche eine benannte Ausnahme von der Breitenregel anlegen [W17-01].",
+   "abhilfe": "Bei der nächsten Layoutänderung unter jedem der beiden freiliegenden Pads fünf bis sieben weitere Vias von 0,2 bis 0,3 mm in die BATT_N-Fläche auf In2 setzen; damit sinkt der Wärmewiderstand auf rund 30 bis 39 K/W. Mehr passen nicht, solange auf In2 die Bahnen PC_EFUSE_FAULT_N und LOGIC_EFUSE_FAULT_N unter den Pads kreuzen. Die Vias wie die beiden vorhandenen verschließen lassen und die Zahl im Bestelltext nachführen [N49-01]. Pin 8 von U4 zusätzlich über ein eigenes Via an BATT_N legen, wie es an U3 schon gelöst ist. Für die Vias in der Kühlfläche eine benannte Ausnahme von der Breitenregel anlegen [W17-01].",
    "offen": ""
   },
   {
@@ -562,7 +610,7 @@
    "eintritt": "normalbetrieb",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung zuerst die 3,3-V-Insel des ESP32 breit anbinden [L04-02], dann die Zuleitung an U10.2 auf mindestens 0,6 mm verbreitern und C405 an U10.2 setzen. IO3 mit 10 kΩ festlegen oder in der Firmware den internen Widerstand einschalten. Den Funk ausgeschaltet lassen.",
+   "abhilfe": "Bei der nächsten Layoutänderung zuerst die 3,3-V-Versorgung des ESP32 absichern [L04-02], dann die Zuleitung an U10.2 auf mindestens 0,6 mm verbreitern und C405 an U10.2 setzen. IO3 mit 10 kΩ festlegen oder in der Firmware den internen Widerstand einschalten. Den Funk ausgeschaltet lassen.",
    "offen": ""
   },
   {
@@ -578,21 +626,33 @@
     {
      "von": "Gegenprüfung ZP5",
      "worum": "Von den zwei Abhilfen ist das Freiräumen von In2 die bessere; eine der beiden CAN-Bahnen genügt",
-     "gilt": "ja",
-     "nachweis": "Neu gefüllt mit dem Füller von KiCad wächst die Insel ohne CAN_TX oder ohne CAN_RX auf In2 mit der Hauptfläche zusammen, engste Stelle 0,94 mm (rechnungen/ZP5_trenner.txt). Drei Vias am linken Rand ließen den ESP32 hinter dem Hals von 0,28 mm."
+     "gilt": "teilweise",
+     "nachweis": "Für CAN_RX gilt das nur, wenn sie auf ihrer ganzen Länge (231 mm) von In2 verschwindet. Eigene Proben mit neu gefüllten Flächen: Fehlt CAN_TX nur zwischen x = 201 und 237 mm (37 mm), wächst die Insel mit der Hauptfläche zusammen; fehlt CAN_RX nur dort, bleibt sie getrennt (rechnungen/EF_P1_v3v3_kicad.txt). Drei Vias am linken Rand ließen den ESP32 hinter dem Hals von 0,28 mm."
+    },
+    {
+     "von": "Gegenprüfung ZP5",
+     "worum": "Auf B.Cu kreuzen im selben Verlauf Bahnen von sieben anderen Netzen",
+     "gilt": "teilweise",
+     "nachweis": "Sieben gelten für die ganze Länge. Im nötigen Stück sind es drei (MOTION_ARMED_SENSE, MOTION_BUS_ADC, MOTION_PERMIT_SENSE; rechnungen/EF_P1_cantx.txt). Ein Weg ist frei und erprobt: F.Cu bis (215,4 | 233,8), B.Cu bis (237,8 | 230,4), dann F.Cu, vier Vias, 0,2 mm Abstand; engste Stelle der 3,3-V-Fläche von U12 bis U10 danach 0,91 mm (rechnungen/EF_P1_cantx_kicad.txt). Die DRC meldet dafür nichts, nur die bekannten Falschmeldungen an C6 und R33 (rechnungen/EF_P1_cantx_drc.json)."
     },
     {
      "von": "T01",
      "worum": "Es gibt einen dritten Abzweig nur für U27 und U50; reißt er, wirkt die Folge nicht in die sichere Richtung",
      "gilt": "ja",
      "nachweis": "Selbst nachgerechnet: Ohne das Via (201,54 | 207,39) oder (180,10 | 210,00) sind genau C222.1, C225.1, U27.2, U27.7, U27.8 und U50.5 getrennt, U10 und U51 bleiben versorgt (rechnungen/EF_P1_v3v3.txt). U27 liefert MOTION_ARMED, U50 dessen Löschsignal (Netzliste); beide sind dann ohne Versorgung, der Pegel ist unbestimmt."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Einfachste Abhilfe und Nebenwirkung der breiten Anbindung",
+     "gilt": "ja",
+     "nachweis": "Ein einziges weiteres Via bei (198,3 | 209,25), auf der Verbindung von U27.8 zu C222.1, trifft die 3,3-V-Hauptfläche. Danach trennt keines der Vias (202,33 | 220,49), (201,54 | 207,39) und (180,10 | 210,00) mehr einen Baustein ab; DRC 0 Fehler, 0 offen (rechnungen/EF_P1_u27_kicad.txt, EF_P1_u27_drc.json). Dasselbe Via bei (196,7 | 207,8) träfe nur eine Teilfläche von 175 mm², und zwei der drei Vias blieben kritisch (rechnungen/EF_P1_u27.txt). Wird die Insel breit angebunden, hängt U51 allein am Via (206,23 | 236,96); ohne Versorgung hält R233 ESP_WDO_N auf 3,3 V, der Watchdog fiele ohne Meldung aus."
     }
    ],
    "gilt_jetzt": "Die 3,3-V-Fläche des ESP32 ist auf In2 eine Insel: ESP32, Freigabe-Latch U27, Gatter U50 und Watchdog U51 hängen an einem einzigen Via (202,3 | 220,5), der ESP32 dazu an einer 0,2 mm breiten und 18 mm langen In1-Bahn; von U12 bis U10 sind es 116 bis 130 mΩ. Im Neuzustand ist das ohne Folge (rund 13 mV bei 100 mA). Reißt das gemeinsame Via oder die In1-Bahn, gehen die Antriebe aus. Reißt dagegen der Abzweig über die Vias (201,5 | 207,4) und (180,1 | 210,0), verlieren nur U27 und U50 die Versorgung: Der ESP32 läuft weiter, MOTION_ARMED ist unbestimmt, und Not-Halt, Watchdog und Fehlerleitungen wirken nur noch über die Firmware.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung CAN_TX oder CAN_RX im Bereich um x = 219 mm von In2 nehmen; eine der beiden Bahnen genügt, dann wächst die Insel mit der Hauptfläche zusammen. Unverändert auf B.Cu passt die Bahn nicht, dort kreuzen Bahnen von sieben anderen Netzen; der neue Weg ist zu suchen. Drei zusätzliche Vias am linken Rand der Insel genügen nicht. U27 und U50 ein zweites Via an der 3,3-V-Fläche geben [T01-01]. Danach die Zuleitung an U10.2 verbreitern [B12-08].",
+   "abhilfe": "Bei der nächsten Layoutänderung ein zweites Via 0,6/0,3 mm auf die Verbindung von U27 Pin 8 zu C222 setzen, bei (198,3 | 209,25). Es muss die 3,3-V-Hauptfläche auf In2 treffen, nicht die kleine Teilfläche rund 2 mm daneben. Dann trennt keines der drei genannten Vias mehr einen Baustein ab; an einer Kopie erprobt, DRC ohne Fehler. Das ersetzt die doppelten Vias für U27 und U50 an jedem Lagenwechsel [T01-01]. Wer die Insel zusätzlich breit anbinden will, nimmt CAN_TX zwischen x = 203 und 238 mm von In2; über F.Cu und B.Cu ist ein Weg mit vier Vias frei. Dann braucht auch U51 ein zweites Via, an Pin 1 bei (211,6 | 237,4), sonst fällt bei einem Riss des Vias (206,2 | 237,0) nur der Watchdog aus, und nichts meldet es. CAN_RX nur örtlich zu verlegen oder drei Vias am linken Rand der Insel genügen nicht. Danach die Zuleitung an U10.2 verbreitern [B12-08].",
    "offen": ""
   },
   {
@@ -771,7 +831,7 @@
      "von": "Gegenprüfung ZP3",
      "worum": "C304 versetzen und die In1-Bahn löschen wirkt ohne Nebenwirkung",
      "gilt": "ja",
-     "nachweis": "Eigener Weg U32.3 bis C304.1: 23,2 mm mit zwei Vias bei 7,0 mm Luftlinie. Die Bahn (220,09 | 158,19) bis (246,66 | 159,00) trennt beim Entfernen keinen Anschluss ab (rechnungen/ZP3_layout.txt)."
+     "nachweis": "Eigener Weg U32.3 bis C304.1: 23,2 mm mit zwei Vias bei 7,0 mm Luftlinie. Die Bahn (220,09 | 158,19) bis (246,66 | 159,00) trennt beim Entfernen keinen Anschluss ab: rechnungen/ZP3_layout.txt und eigene Gegenprobe, alle 47 Anschlüsse bleiben in einer Gruppe (rechnungen/EF_P1_platz.txt)."
     }
    ],
    "gilt_jetzt": "Im Steuerteil des Choppers weichen drei Stellen von guter Praxis ab, keine ist für sich kritisch. C304 steht 7 mm neben U32, ist aber über zwei Vias und 23 mm Bahn angeschlossen und stützt nur bis rund 5 MHz. Eine überflüssige 0,2-mm-Bahn MOTION_BUS_P auf In1 schlitzt CHOP_GND unter U33 und verlängert den Masseweg des Treibers zu seinen Stützkondensatoren von 4,6 auf 11,6 mm. Vom Gate-Knoten läuft eine 104 mm lange Leitung ohne Serienwiderstand zur Statusanzeige Q42 und dabei 0,225 mm neben einem Via von MOTION_GATE_EN.",
@@ -1162,13 +1222,19 @@
      "worum": "Eine ausdrückliche Abstandsregel ersetzt in KiCad den Flächenabstand; das gilt auch für jede neue Regel",
      "gilt": "ja",
      "nachweis": "rechnungen/ZU10_regel_flaechen.txt: Mit einer 0,30-mm-Regel rückten 65 von 76 Bahnen und Vias näher an drei 42-V-Flächen heran, 52 davon auf 0,30 mm."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Welche Pads erfasst eine Regel nur für die 42-V-Flächen?",
+     "gilt": "ja",
+     "nachweis": "35 Pads: 25 kleiner Spannung neben 42-V-Flächen, neun 42-V-Pads neben Masseflächen (C29.1, C29.2, C312.1, C313.1, J7.1, J8.1, R34.1, R34.2, TP6.1) und D63.1 neben CHOP_DRAIN. Vier neu gefüllte Kopien: Gilt die Regel nur für die 42-V-Flächen selbst, bleiben zwölf Pads bei 0,40 mm, nämlich die neun sowie D63.1, D63.2 und J12.1 zu LOGIC_GND. Gilt sie in beide Richtungen, bleibt keines. Bei 0,50 und bei 0,57 mm meldet die DRC 0 Fehler und 0 offene Verbindungen; kein Netz wird getrennt, die Außenflächen verlieren 0,1 und 0,3 % (rechnungen/EF_P1_zone.txt, EF_P1_zone_beide_0_5_drc.json, EF_P1_zone_beide_0_57_drc.json)."
     }
    ],
-   "gilt_jetzt": "Die 42-V-Regel hat Abstände verkleinert statt vergrößert, anders als E8 schreibt: Seit dem Neufüllen liegen 35 Pads 0,40 statt 0,50 mm neben 42-V-Flächen, darunter Anschlüsse von V3V3, Eingänge des ESP32 und fünf von Hand gelötete Stifte (J7.1, J8.1, J15.2, C312.1, C313.1). Ursache ist, dass eine ausdrückliche Abstandsregel in KiCad den eigenen Abstand der Fläche ersetzt. Der Normwert von 0,40 mm ist im Nennmaß eingehalten, aber ohne Reserve. Eine unmittelbare Gefahr besteht nicht.",
+   "gilt_jetzt": "Die 42-V-Regel hat Abstände verkleinert statt vergrößert, anders als E8 schreibt: Seit dem Neufüllen liegen 35 Pads 0,40 statt 0,50 mm neben einer Fläche, gegen die 42 V anliegen. Es sind 25 Pads kleiner Spannung, darunter Anschlüsse von V3V3 und Eingänge des ESP32, und zehn Pads an 42 V; fünf sind von Hand gelötete Stifte (J7.1, J8.1, J15.2, C312.1, C313.1). Ursache ist, dass eine ausdrückliche Abstandsregel in KiCad den eigenen Abstand der Fläche ersetzt. Der Normwert von 0,40 mm ist im Nennmaß eingehalten, aber ohne Reserve; eine unmittelbare Gefahr besteht nicht.",
    "eintritt": "fertigung",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Für die Flächen der 42-V-Netze eine eigene Regel mit mindestens 0,50 mm anlegen, besser 0,57 mm, wenn 0,40 mm auch bei 30 % Fertigungsverringerung bleiben sollen, und neu füllen. Die rund 20 Pads außerhalb der ICs, neben denen eine Bahn oder ein Via mit 0,40 bis 0,50 mm Abstand liegt, einzeln prüfen oder benennen. Nach jeder Änderung einer Abstandsregel die Füllung vorher und nachher vergleichen. Den Satz in E8, die Regel schwäche keine bestehende Prüfung ab, berichtigen.",
+   "abhilfe": "Auf F.Cu und B.Cu eine eigene Regel für alle Flächen anlegen, die an ein 42-V-Netz grenzen: mindestens 0,50 mm, besser 0,57 mm, wenn 0,40 mm auch bei 30 % Fertigungsverringerung bleiben sollen. Sie muss in beide Richtungen gelten, also auch für BATT_N, DRIVE_N, CHOPPER_N und LOGIC_GND neben 42-V-Pads; sonst bleiben zwölf Pads bei 0,40 mm, darunter J7.1, J8.1, J12.1, C312.1 und C313.1. An Kopien neu gefüllt, bestehen beide Werte die DRC ohne Fehler, und keine Verbindung reißt ab. Die rund 20 Pads außerhalb der ICs, neben denen eine Bahn oder ein Via mit 0,40 bis 0,50 mm Abstand liegt, einzeln prüfen oder benennen. Nach jeder Änderung einer Abstandsregel die Füllung vorher und nachher vergleichen. Den Satz in E8, die Regel schwäche keine bestehende Prüfung ab, berichtigen.",
    "offen": ""
   },
   {
@@ -1354,13 +1420,19 @@
      "worum": "Der satte Schluss ist nicht der ungünstigste Fall",
      "gilt": "ja",
      "nachweis": "MAIN_EN liegt zum Abschalten nur mit 50 kΩ an Masse. Schon 2,3 MΩ von SYS_BUS_P (36 V, typische Schwelle 0,7 V) oder 5 MΩ (42 V, 0,41 V) halten EN über der Abschaltschwelle; Flussmittelreste zwischen R250.1 und R417.2 (0,73 mm) genügen dafür."
+    },
+    {
+     "von": "eigene Prüfung",
+     "worum": "Welche Änderung am Layout beseitigt die engen Stellen?",
+     "gilt": "ja",
+     "nachweis": "Drei Wege geprüft. R250 um 180° drehen verschlechtert es: MAIN_EN läge 0,30 mm neben dem 42-V-Pad, die DRC meldet zwölf Abstandsfehler (rechnungen/EF_P1_r250_drc.json). Das Via um 0,6 mm versetzen hilft: 0,84 mm zum Via von SYS_BUS_P, auf In2 wie heute 0,40 mm zur Fläche MOTION_BUS_P, DRC ohne Fehler (rechnungen/EF_P1_wake.txt, EF_P1_wake_drc.json); das Pad R250.1 bleibt aber neben MAIN_EN. Links davon ist am Rand der F.Cu-Fläche SYS_BUS_P reichlich Platz für R250, bis 12 mm von beiden Netzen entfernt (rechnungen/EF_P1_wake.txt)."
     }
    ],
    "gilt_jetzt": "AON_WAKE_EN schaltet über R417 den Hauptschalter ein und ist zugleich Eingang der Motion-Gatter U50 und U54. Sein Via steht auf allen vier Lagen 0,335 mm neben einem Via von SYS_BUS_P, und das blanke Pad R250.1 an SYS_BUS_P liegt 0,73 mm neben MAIN_EN an R417. Bei einem Schluss im Betrieb stehen bis 21 V an MAIN_EN: Der Hauptschalter bleibt ein, Taster und Hauptlatch sind wirkungslos, und U25, U50 und U54 (höchstens 6,5 V) werden überlastet; schon ein leitfähiger Belag von wenigen Megaohm hält ihn ein. Ähnlich eng (0,25 und 0,28 mm) laufen MOTION_TEMP_FLT_N und MOTION_FLT_N neben Gate-Netzen mit rund 55 V.",
    "eintritt": "einzelfehler",
    "schwere_vorschlag": "N",
    "sicherheit": "sicher",
-   "abhilfe": "Bei der nächsten Layoutänderung eines der beiden Vias um mindestens 0,5 mm versetzen oder R250 so legen, dass Pad 1 ohne Via an der 1,3 mm entfernten Fläche SYS_BUS_P hängt, und R417 abrücken. Für Freigabe-, Halte- und Stoppsignale eine eigene Abstandsregel anlegen, zum Beispiel 0,8 mm zu 42 V. Für A3: die Stelle zwischen R250 und R417 nach der Bestückung auf Flussmittelreste prüfen und reinigen [T02-02].",
+   "abhilfe": "Bei der nächsten Layoutänderung R250 nach links an den Rand der F.Cu-Fläche SYS_BUS_P versetzen, mit Pad 1 ohne Via in der Fläche; Platz ist dort reichlich. Dann entfallen das Via und das Pad an 42 V neben AON_WAKE_EN und MAIN_EN, also beide engen Stellen. R250 nur zu drehen genügt nicht, dann läge MAIN_EN 0,30 mm neben dem 42-V-Pad. Muss R250 bleiben, das Via von AON_WAKE_EN um 0,6 mm nach rechts auf (118,3 | 158,2) versetzen und R417 abrücken. Für Freigabe-, Halte- und Stoppsignale eine eigene Abstandsregel anlegen, zum Beispiel 0,8 mm zu 42 V. Für A3: die Stelle zwischen R250 und R417 nach der Bestückung auf Flussmittelreste prüfen und reinigen [T02-02].",
    "offen": ""
   }
  ]

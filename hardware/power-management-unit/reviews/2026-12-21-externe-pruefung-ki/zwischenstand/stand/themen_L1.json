@@ -1,0 +1,448 @@
+{
+ "feld": "L1",
+ "themen": [
+  {
+   "id": "L1-01",
+   "titel": "Ladeleitung liegt außerhalb der Akkusicherung und steht voraussichtlich auch bei ausgeschaltetem Roboter unter Spannung",
+   "bereich": "B02",
+   "mitglieder": [
+    "F07-06"
+   ],
+   "leit": "F07-06",
+   "kern": "Ursache: Die Leitung über den Hall-Sensor für J24 geht an der eigenen Ladebuchse des Akkus ab. Die 60-A-Sicherung sitzt nur im Entladekabel. Weder Stückliste noch Entscheidung sieht für die Ladeleitung einen Schutz vor, und auch der Einbauort der Akkusicherung ist offen. Wirkung: Führt die Buchse Akkuspannung, fließen bei einem Schluss typisch rund 600 A (239 bis 808 A). Eine Leitung mit 1,5 mm² erreicht nach rund 0,06 s 160 °C, auch unbeaufsichtigt und direkt neben dem Akku. Die Firmware meldet das nur bei eingeschaltetem Roboter und ab rund 10 A Rückwärtsstrom, den Strom unterbricht sie nicht. Abhilfe: Vor dem Einbau unmittelbar am Ladeanschluss des Akkus eine Sperrdiode (100 V, passend zum Ladestrom) in die Plusleitung setzen und zusätzlich eine 5-A-Schmelzsicherung für mindestens 58 V Gleichspannung. Die Diode lässt TOP-005 unberührt, für die Sicherung braucht es die Zustimmung des Projektinhabers. Keine rückstellbare Sicherung, sie verträgt höchstens 40 A Fehlerstrom. In E10 ergänzen, dass die Station die Akkuspannung nur bei fließendem Ladestrom sieht. Lademinus weder mit BATT_N noch mit dem Gestell verbinden, bis der Aufbau des BMS geklärt ist. Akkusicherung direkt am Akku einbauen, höchstens rund 0,2 m Leitung davor. Eintritt: Einzelfehler. Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L1-17",
+    "L1-19"
+   ],
+   "offen": "Am Akku messen oder Lieferanten fragen: Spannung und Strom an der Ladebuchse, innere Sicherung, Trennung von Lade- und Entlademinus. [W14-02] (Feld S2) und [F07-01] (Feld P3) auf Sperrdiode plus Sicherung abstimmen."
+  },
+  {
+   "id": "L1-02",
+   "titel": "Akkueingang ist gegen negative Spannung ungeschützt: Ein Kurzschluss der Akkuleitung im Betrieb zerstört voraussichtlich U1 und den INA228",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03A-01",
+    "N57-01",
+    "N53-01"
+   ],
+   "leit": "B03A-01",
+   "kern": "Ursache: D1 klemmt in beide Richtungen und begrenzt nach unten erst bei −48 bis −57 V. U1 verträgt an VS, CS+, CS− und ISCP nur −1 V, U11 nur −0,3 V. Eine Diode gegen negative Spannung fehlt am Akkueingang. Wirkung: Wird die Akkuleitung bei eingeschaltetem Roboter kurzgeschlossen, speisen die Buskapazitäten rund 106 bis 185 A zurück. U1 sperrt nach rund 1 µs, und der Eingang wird tief negativ. Danach sind Hauptschalter und Strommessung nicht mehr verlässlich. Abhilfe: D1 behalten. Eine einseitige oder 43-V-Lawinendiode statt D1 ist falsch: VS stiege beim Abschalten auf 63 bis 108 V bei zulässigen 70 V. Auch eine Diode an J1 und J2 genügt nicht, dahinter bleiben −23 bis −73 V. Soll der Fall abgedeckt sein, vor der Bestellung drei STPS3H100 mit den Kathoden an den Drains von Q1 bis Q3 und den Anoden an BATT_N vorsehen, dazu einen gedämpften Kondensator am selben Ort; es bleiben −2 bis −4 V. Den Wert des Kondensators legt der Schiedsspruch LA3 fest. Bei Verpolung werden diese Dioden zerstört, deshalb gilt die Reihenfolge aus [S02-05]. Sonst das Risiko annehmen, die Akkuleitung mechanisch schützen, J1 und J2 abdecken und nach einem solchen Kurzschluss U1 und U11 prüfen oder ersetzen. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-07",
+    "L1-09",
+    "L1-19",
+    "L1-20"
+   ],
+   "offen": "Werte (Kondensator am Systembus, Kondensator an MAIN_COMMON, C1 mit Reihenwiderstand) aus dem Schiedsspruch LA3 einsetzen und den Verweis im Bericht durch die Werte ersetzen. Entscheidung des Projektinhabers, ob der Kurzschluss der Akkuleitung abgedeckt werden soll."
+  },
+  {
+   "id": "L1-03",
+   "titel": "Gerissene Keramikkondensatoren an Akku, Systembus und 5 V heizen weiter, ohne dass etwas abschaltet; C242 auch bei ausgeschaltetem Roboter",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03C-03",
+    "F04-01",
+    "F06-03",
+    "N25-01"
+   ],
+   "leit": "B03C-03",
+   "kern": "Ursache: C1, C21, C26, C300 und C408 bis C410 (42 V), C22 und C27 (Ausgänge der eFuses), C242 (INA228), C8 (U2) sowie C207, C209, C236 und C237 (5 V) sind Keramikkondensatoren mit normalen Anschlüssen. Biegen beim Einpressen oder Verschrauben kann sie reißen lassen. Sie leiten dann oft teilweise statt satt kurzzuschließen. Wirkung: Der Strom bleibt unter allen Abschaltschwellen. An C408 bis C410 entstehen rund 90 W bis Kilowatt, an C22 und C27 bis rund 105 W, am 5-V-Netz bis 36 W (ungünstig 43 W). C242 setzt über R225 (10 Ω) bis 14,6 W um, dauernd bis 4,6 W, auch bei ausgeschaltetem Roboter. Das Basismaterial kann verkohlen. Bei C1, C21, C26 und C300 brennt eher die 0,2-mm-Zuleitung durch; bei C1 verliert U1 dabei die Versorgung, und der Roboter geht hart aus. C8 erreicht höchstens 1,4 W, stört aber die Messung von U2. Abhilfe: (1) Alle genannten Plätze in gleicher Bauform mit weicher Anschlussmetallisierung bestücken, zuerst C408 bis C410. (2) R225 von 10 Ω auf 15 kΩ ändern und zugleich in der Firmware die Akkuspannung mit 1,015 multiplizieren; in C242 entstehen dann höchstens 0,03 W. (3) R418 nicht vergrößern. (4) Nach dem Einpressen und nach dem Einbau messen: Leckstrom des Systembusses bei 36 bis 42 V (rund 1,2 mA durch die Teiler), Strom am Akkueingang im Zustand AUS, Strom an J11 ohne LED-Leiste, TP6 gegen C8.1 (unter 0,2 V). (5) Firmwareüberwachung nach [B04X-01]. (6) Rev B: zwei getrennt begrenzte 5-V-Zweige. Eintritt: Fertigung oder Montage. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-07",
+    "L1-10"
+   ],
+   "offen": "Die Leistungen sind Beispiele, der Risswiderstand ist angenommen; sicher ist nur, dass nichts abschaltet. R225 mit [B15-04] (Feld P2) nur einmal führen, Lieferbarkeit der Typen mit [S03-01] und [W01-02] abgleichen."
+  },
+  {
+   "id": "L1-04",
+   "titel": "Stützkondensatoren an U1, U3 und U4 und der Ladungspumpenkondensator C2 liegen unter der TI-Empfehlung",
+   "bereich": "B03",
+   "mitglieder": [
+    "B03C-05",
+    "B04-09"
+   ],
+   "leit": "B03C-05",
+   "kern": "Ursache: Die 100-nF-Kondensatoren C1, C21 und C26 behalten bei 42 V nur rund 67 nF. C2 an der Ladungspumpe hat wirksam 0,8 bis 0,9 µF statt 1,44 bis 2,02 µF. C1 sitzt 11 mm und drei Durchkontaktierungen vom VS-Pin entfernt. Wirkung: Die Reserve gegen Störspitzen und die Reserve der Gate-Versorgung sind kleiner als empfohlen. Im Normalbetrieb ist keine Fehlfunktion zu erwarten. Abhilfe: C2 auf 2,2 µF/25 V in 1206 ändern und die Fehlermaske aus R262 und C254 gegen rund 5,5 ms Startverzögerung prüfen. C21 und C26 nach [B09-01] auf 1 µF. C1 nicht ohne Reihenwiderstand vergrößern, seinen Wert legt der Schiedsspruch LA3 fest. C8 und C200 bleiben. Bei einer Layoutänderung C1 direkt an U1.22 und U1.13 setzen. Eintritt: Normalbetrieb. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L1-08",
+    "L1-20"
+   ],
+   "offen": "Werte (Kondensator am Systembus, Kondensator an MAIN_COMMON, C1 mit Reihenwiderstand) aus dem Schiedsspruch LA3 einsetzen und den Verweis im Bericht durch die Werte ersetzen."
+  },
+  {
+   "id": "L1-05",
+   "titel": "Hauptschalter kann beim Einschalten auf einen Kurzschluss oder mit durchlegiertem Q7 oder Q8 selbst zerstört werden",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04-01",
+    "B05X-03"
+   ],
+   "leit": "B04-01",
+   "kern": "Ursache: U1 lädt die Gates von Q1 bis Q3 nur mit 39 bis 75 µA. Sie arbeiten deshalb 0,1 bis 0,65 ms im Linearbetrieb, bis bei 102 bis 134 A abgeschaltet wird. Der bestückte PSMN1R0-100ASF hat dafür keine verstärkte Belastbarkeit. Ist Q7 oder Q8 durchlegiert, hängen beim nächsten Tastendruck rund 4,35 mF direkt am Hauptschalter, bevor die Firmware prüfen kann. Wirkung: Im Kurzschluss erreichen gleiche, kalte MOSFETs 0,33 bis 0,57 der zulässigen Belastung. Auf warmer Platine mit 0,25 V Schwellenunterschied sind es 1,26 bis 1,95. Beim Laden des Motion-Busses sind es 0,36 bis 0,68, für einen einzelnen MOSFET 1,1 bis 2,0. Legieren Q1 bis Q3 durch, fehlt der zweite Abschaltweg der Antriebe; es bleiben 60-A-Sicherung und BMS. Abhilfe: (1) Q1 bis Q3 als PSMN1R0-100ASE bestücken (0,28 bis 0,85 im Kurzschluss bei 60 °C); der Typ von Q7 bis Q10 genügt nicht. Ist er nicht lieferbar, das Restrisiko ausdrücklich annehmen lassen. (2) Bedienregel: Nach „Motion-Schalter defekt“ und nach jeder Kurzschlussabschaltung erst wieder einschalten, wenn die Antriebe abgesteckt und Motion-Bus, Q7 und Q8 gemessen sind; FW-66 entsprechend ändern. (3) Keinen Kondensator an HGATE ohne diese MOSFETs. (4) Start auf Widerstand und Kondensatorbank messen. Eintritt: Einzelfehler, mit defektem Motion-Schalter Mehrfachfehler. Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L1-06",
+    "L1-15"
+   ],
+   "offen": "Lieferbarkeit des PSMN1R0-100ASE nach [S03-01] (Feld P2): bei der letzten Abfrage kein Bestand."
+  },
+  {
+   "id": "L1-06",
+   "titel": "Umbaupunkte für eine spätere Vorladung am Hauptschalter fehlen, die Anforderungsmatrix behauptet das Gegenteil",
+   "bereich": "B04",
+   "mitglieder": [
+    "W14-03"
+   ],
+   "leit": "W14-03",
+   "kern": "Ursache: An MAIN_HGATE liegen nur U1 und R1 bis R3. Weder ein Platz für einen Kondensator noch einer für einen Vorladezweig ist vorhanden. Zeile 22 der Matrix nennt die Rampe trotzdem einstellbar; das gilt nur für das Motion-Gate. Wirkung: Ist der Einschaltstrom am Prototyp zu hoch, gibt es auf A3 nur einen behelfsmäßigen Versuch mit angelöteten Drähten. Abhilfe: Matrixzeile sofort berichtigen. Bei einer Layoutänderung zwei unbestückte Plätze 0805 in Reihe von MAIN_HGATE nach BATT_N (100 V) und einen Messpunkt an MAIN_HGATE vorsehen. Dazu warnen: Eine langsamere Rampe erhöht die Belastung beim Start in einen Kurzschluss und ist nur mit MOSFETs verstärkter SOA zulässig [B04-01]. Eintritt: Dokument. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L1-05"
+   ],
+   "offen": "Matrixzeile TOP-004 mit [B01-08] (Feld P4) nur einmal berichtigen."
+  },
+  {
+   "id": "L1-07",
+   "titel": "Harter Kurzschluss am Systembus bringt U1 und die Nachbarbausteine außerhalb ihrer Grenzwerte, gerade beim Abschalten",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04-02",
+    "B16-10",
+    "U01-03"
+   ],
+   "leit": "B04-02",
+   "kern": "Ursache: VS, CS+, CS− und ISCP von U1 hängen ohne Vorwiderstand am Akkueingang. D404 am Systembus ist nur eine 3-A-Diode. Das Filter an CS+ hat mit C4 = 1 nF nur 50 ns. Wirkung: Bricht C408 bis C410 oder berühren sich Klemmen, schwingt der Systembus für 0,3 bis 2,2 µs auf −2 bis −11 V, und VS fällt auf −4 bis −14 V. Beim Abschalten steigt VS auf typisch 62 bis 66 V; in 0 bis 14 % der Fälle sind es mehr als die zulässigen 70 V. OUT gegen VS (−68 bis −74 V, Grenze −65 V) und CAP gegen OUT (81 bis 87 V, Grenze 85 V) werden schon typisch erreicht. Zwischen CS+ und CS− entstehen schon bei einer Überstromabschaltung mehr als ±0,3 V. Versagt U1 dabei, trennt nur die 60-A-Sicherung. Abhilfe: (1) Den Akkueingang gedämpft stützen; das senkt auch die obere Spitze. Umfang und Werte legt der Schiedsspruch LA3 gemeinsam fest. (2) C4 auf 22 nF C0G in 0805 ändern. (3) Bei einer Layoutänderung D404 durch eine deutlich kräftigere Klemmdiode ersetzen und am C-Pin (U1.24) einen Serienwiderstand bis 22 Ω mit Klemme prüfen. (4) C1 und C408 bis C410 mit weicher Anschlussmetallisierung, Isolierkappen auf J3 bis J6 vor dem Einschalten. (5) Nach einem solchen Fehler die Platine nicht wieder anschließen und U1 bis U4 und U11 als beschädigt behandeln. (6) Am Prototyp VS, CS− und SYS_BUS_P direkt am Baustein messen, zuerst mit kleiner Energie. Eintritt: Einzelfehler. Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L1-03",
+    "L1-08",
+    "L1-17",
+    "L1-20"
+   ],
+   "offen": "Werte (Kondensator am Systembus, Kondensator an MAIN_COMMON, C1 mit Reihenwiderstand) aus dem Schiedsspruch LA3 einsetzen und den Verweis im Bericht durch die Werte ersetzen. TI: Gilt ±0,3 V auch für Impulse unter 1 µs? Die Spitze an VS steht in zwei Rechnungen verschieden: 71 V im Median mit konstanter Gate-Senke (rechnungen/ZV1_ccs.txt), 62 bis 66 V mit der an TI-Messbildern geeichten (rechnungen/W03_sys_streuung_q1.txt); hier gilt die geeichte."
+  },
+  {
+   "id": "L1-08",
+   "titel": "Kurzschluss am Systembus setzt U1 wahrscheinlich zurück; Verriegelung und Fehlermeldung können dabei verloren gehen",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04-03",
+    "N21-01",
+    "S06-03",
+    "N31-04"
+   ],
+   "leit": "B04-03",
+   "kern": "Ursache: VS von U1 hängt ohne Entkopplung am Akkueingang. Bei einem harten Kurzschluss fällt VS für 1 bis 3 µs unter die Rücksetzschwelle von 2,1 bis 2,7 V, bevor die Kurzschlussstufe anspricht. Wirkung: U1 verliert dann nach dem Modell des Herstellers seinen Fehlerspeicher. Zu vermuten ist ein selbsttätiger zweiter Anlauf nach 0,4 bis 10 ms. Besteht der Kurzschluss noch, schaltet U1 regulär ab. Ist er weggebrannt, läuft der Roboter ohne Meldung weiter; das widerspräche MAIN-001. Abhilfe: (1) VS über 100 Ω (höchstens 220 Ω) und mindestens 1 µF wirksame Kapazität versorgen. (2) Immer mit einer Schottkydiode 100 V/2 A (PMEG10020ELR) von MAIN_COMMON nach VS, sonst liegt OUT nach einem Motorkurzschluss weit mehr als 16,5 V über VS; eine Kleinsignaldiode reicht nicht. (3) C2 bleibt unmittelbar zwischen CAP und VS. (4) Keine 10 kΩ wie im Beispiel von TI: Die Gate-Spannung sänke von rund 11 auf 4,5 V, und U1 liefe womöglich nicht an. (5) Das RC-Glied ersetzt die Stützung des Akkueingangs nicht [T04-01]. (6) Vor der Bestellung an der Prüfplatine nachweisen: Anlauf bei 28 bis 42 V und Verhalten bei 1 bis 5 µs Einbruch. Eintritt: Einzelfehler. Schwere M, Verdacht. Art: neu.",
+   "verwandt": [
+    "L1-05",
+    "L1-07",
+    "L1-20"
+   ],
+   "offen": "Reaktion von U1 auf 1 bis 3 µs unter 2,1 V: TI oder Messung; Neustart in weniger als 3 µs ohne FLT hieße Schwere H. Aus [S06-03] und [N21-01] stehen Teil (b) unter [B09-07] (Feld L4) und [F01-02], Teil (c) unter [B03A-02] (Feld L3)."
+  },
+  {
+   "id": "L1-09",
+   "titel": "Offene Schutzdiode D1 bleibt unbemerkt; schon das nächste Anstecken des Akkus bringt rund 110 V an U1",
+   "bereich": "B04",
+   "mitglieder": [
+    "F01-04"
+   ],
+   "leit": "F01-04",
+   "kern": "Ursache: D1 ist die einzige Klemmung am Akkueingang und führt im Betrieb keinen Strom. Eine kalte oder gebrochene Lötstelle fällt nicht auf. Ohne D1 schwingt die Akkuleitung mit den kleinen Kapazitäten am Eingang. Wirkung: Beim normalen Anstecken steigt der Eingang auf 108 bis 113 V. U1 verträgt 70 V, U11 85 V und C1 100 V. Schon ein Akku mit 30 V erreicht 72 V. Danach ist der Zustand des Hauptschalters offen. Abhilfe: Vor dem ersten Akkuanschluss, nach jedem Kurzschluss und bei der Wartung prüfen: Hauptschalter aus, Netzteil mit 10 mA Begrenzung an J1/J2 bis 55 V hochdrehen; die Spannung muss bei 48 bis 53 V stehen bleiben. Ebenso D2 an TP6 gegen TP15. Rev B: RC-Glied aus 2,2 µF Folie und 2,2 Ω am Akkueingang. Eintritt: Mehrfachfehler (unbemerkter Vorfehler und normales Anstecken). Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L1-02",
+    "L1-21"
+   ],
+   "offen": "Rev-B-Vorschlag mit dem Schiedsspruch LA3 abgleichen. Prüfschritt mit dem Wartungsprüfplan [W01-02] (Feld P4) zusammenführen."
+  },
+  {
+   "id": "L1-10",
+   "titel": "Teilkurzschluss zwischen Hauptschalter und Abgängen wird nicht abgeschaltet: Hardware löst erst ab 59 bis 105 A aus, die Firmware stoppt nur die Antriebe",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04X-01",
+    "B06X-02"
+   ],
+   "leit": "B04X-01",
+   "kern": "Ursache: Fehlerströme am Systembus fließen nicht über Motion-Gate oder eFuses. U1 trennt erst ab 59 bis 105 A, die 60-A-Sicherung braucht Minuten bis Stunden. Die Firmware vergleicht Akku- und Motion-Strom nicht und kennt kein Abschalten wegen Überstroms. Wirkung: Unter 50 A bleibt der Fehler unbemerkt. Darüber sperrt die Firmware nur die Antriebe, und der Fehlerstrom fließt weiter. Am Fehlerort entstehen einige hundert Watt bis rund 2,5 kW, eine Brandgefahr. Erst die Temperaturstufe beendet den Fall nach rund 20 s bis 2,5 min. Abhilfe: Firmware in zwei Stufen: (1) Akkustrom minus Motion-Strom länger als 1 s über 13 A, nach Abgleich und Umstellung des ADC 10 A: geplanter Stopp. (2) Bei gesperrten Antrieben Akkustrom länger als 1 s über 8 A: ESP_MAIN_HOLD sofort lösen, ohne auf Linux zu warten, Fehler speichern und mit Stufe „fehler“ melden. Im Versuch öffnete der Hauptschalter bei 6,5 bis 40 A nach 1,0 s ohne Fehlalarm. Unter rund 5 A hilft nur die weiche Anschlussmetallisierung [B03C-03]. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-03",
+    "L1-16"
+   ],
+   "offen": "Stufe (1) stimmt mit [B11-12] (Feld S2) überein; [B13-03] (Feld P1) nennt 12 A und ist anzugleichen. Grenzen am Prototyp prüfen."
+  },
+  {
+   "id": "L1-11",
+   "titel": "Defekte Rückstromsperre bleibt unbemerkt: Die Firmware wertet negativen Akkustrom nicht aus, obwohl BAT-003 Rückspeisung verbietet",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04X-02",
+    "B02X-02",
+    "B11X-04"
+   ],
+   "leit": "B04X-02",
+   "kern": "Ursache: Allein Q4 bis Q6 verhindern die Rückspeisung in den Akku. Legiert einer durch oder bleibt DGATE eingeschaltet, fällt das im Fahrbetrieb nicht auf. Der INA228 misst den negativen Strom, die Firmware prüft nur obere Grenzen. Wirkung: Beim Bremsen fließen rund 6 bis 8 A über den Entladeanschluss in den Akku, und der Chopper schaltet meist nicht mehr ein. Die gesperrte Anforderung kann dauernd verletzt sein. Wegen der kleinen Ladung besteht keine unmittelbare Gefahr. Abhilfe: Firmware: Akkustrom unter −0,5 A länger als 0,3 s als „Rückstrom in den Akku“ melden, Rückladung je Bremsvorgang protokollieren, bei Wiederholung geplant stoppen. Kürzere Zeiten lösen auch bei gesunder Sperre aus, weil sie bis 186 ms nachleitet. Einspeisetest nach [B19-10] vor dem ersten Versuch mit Akku und Antrieben und nach jeder Überstrom- oder Kurzschlussabschaltung. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-12",
+    "L1-13"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "L1-12",
+   "titel": "Rückstromsperre spricht spät und je nach Stromverlauf verschieden an; kurze Rückladung widerspricht dem Wortlaut von BAT-003",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04-07",
+    "N31-05"
+   ],
+   "leit": "B04-07",
+   "kern": "Ursache: U1 braucht 5 bis 16 mV zwischen A und C, um schnell zu sperren. Q4 bis Q6 mit Kupfer ergeben nur rund 0,39 mΩ, bei schnellen Änderungen 0,66 mΩ und rund 0,7 nH, weil die Messpunkte rund 20 mm von den MOSFETs entfernt sitzen. Wirkung: Eine Rückspeisung von 8,6 A fließt nach hoher Last typisch 44 ms, ungünstig 186 ms in den Akku. Für den Akku ist das unbedeutend (höchstens rund 1,6 As), die gesperrte Anforderung ist aber wörtlich verletzt. Abhilfe: Der Projektinhaber ergänzt BAT-003 um eine zulässige kurze Rückladung, Vorschlag 3 As je Vorgang. Am Prototyp mit dem INA228 messen. Rev B: A und C dicht an Source und Drain von Q4 bis Q6 anschließen, A und OUT getrennt führen. Das ersetzt die Abhilfe zu [T04-01] nicht. Eintritt: Normalbetrieb. Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L1-11",
+    "L1-20"
+   ],
+   "offen": "Ob bessere Messpunkte den Stopp-Fall mildern oder verschärfen, ist zwischen zwei Rechnungen strittig: Anteil bei 45 A 25 auf 46 % (Beschreibung in Eintrag N31-05) gegen 18 auf 4 % (rechnungen/ZV1_ac_wirkung.txt). Die jüngere Rechnung gilt, eine Empfehlung zur Reihenfolge folgt daraus nicht."
+  },
+  {
+   "id": "L1-13",
+   "titel": "Fehlende Gate-Spannung am Hauptschalter bleibt unbemerkt; ein MOSFET erreicht bei 50 A nach 11 bis 16 s 175 °C",
+   "bereich": "B04",
+   "mitglieder": [
+    "F01-01"
+   ],
+   "leit": "F01-01",
+   "kern": "Ursache: Weder Hardware noch Firmware prüfen, ob Q1 bis Q6 durchgesteuert sind. 34 Einzelfehler, etwa eine offene Lötstelle an U1 oder ein durchlegierter MOSFET, nehmen einer Bank die Gate-Spannung. Der Strom fließt dann durch Körperdioden, im Linearbetrieb oder durch einen einzigen Chip. Wirkung: Der Roboter läuft scheinbar normal. Bei 50 A sind 175 °C nach 11 bis 16 s erreicht, bei 35 A nach 30 bis 74 s, bei 25 A nach 170 s oder gar nicht. TH20 kommt bei 50 A immer zu spät. Die Platine kann verkohlen, und Rückstromsperre oder Abschaltung gehen verloren. Abhilfe: (1) Inbetriebnahme bei rund 10 A: TP5 gegen TP6 unter 20 mV, TP2 gegen TP5 rund 3 bis 4 mV, HGATE gegen TP5 10 bis 14,5 V. Erst danach abgleichen, gegen ein Multimeter am Systembus. (2) Firmware sofort: TH20 mehr als 8 K über TH21 ist ein Fehler; RAMP_TIMEOUT mit Akku minus Systembus über 2 V als Fehler des Hauptschalters melden. (3) Akku minus Systembus über 0,45 V für 100 ms sperrt die Antriebe, aber erst, wenn die Spannungsmessung auf ±0,2 V genau ist [B11-04]. (4) U1 röntgen oder jeden Pin messen, Bereich der Pins 13 bis 15 reinigen. (5) Rev B: Spannungsabfall in Hardware überwachen, Pin 2 und Pin 15 getrennt führen. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-11",
+    "L1-14",
+    "L1-15"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "L1-14",
+   "titel": "Schutzstufen von U1 können stumm ausfallen; für den Nachweis an der fertigen Platine fehlt ein Verfahren",
+   "bereich": "B04",
+   "mitglieder": [
+    "F01-03"
+   ],
+   "leit": "F01-03",
+   "kern": "Ursache: Offene Verbindungen an ISCP, CS+, OV, TMR oder ILIM bedeuten für U1 „kein Fehler“. Überstrom- und Kurzschlussstufe hängen gemeinsam an einer 86 mm langen, 0,2 mm breiten Innenbahn. Verwechselte Widerstände wirken gleich. Wirkung: 44 Einzelfehler schalten eine Stufe ab, ohne dass es auffällt. Bei einem Fehler am Systembus bleibt dann nur die 60-A-Sicherung: Sie öffnet beim Kurzschluss (278 bis 1556 A) typisch nach 7 bis 18 ms, bei Überstrom erst nach Minuten. Abhilfe: Vor dem ersten Akkubetrieb, nach Reparaturen und bei der Wartung: (1) Stromlos TP1 gegen R21.1 und R23.1 unter 1 Ω, gegen C4.1 rund 50 Ω, gegen C5.1 rund 3,65 kΩ; ohne diesen Schritt bleibt die gemeinsame Leitung ungeprüft. (2) Bei 36 V und höchstens 2 A mit frei schwebender 1,5-V-Zelle: an C4 über 1,3 kΩ Abschaltung nach 0,3 bis 0,8 s, über 3 kΩ keine; an C5 über 68 kΩ sofort, über 120 kΩ nicht. (3) 3,3 MΩ parallel zu R27: Abschaltung bei 35,6 bis 38,4 V. (4) Auf 27,5 V senken: Abschaltung nach 0,3 bis 1,7 s. (5) Aufdruck von RSH1 und RSH2 prüfen, INA228 bei 5 bis 10 A vergleichen. Rev B: R21 und R23 getrennt anschließen, Messpunkte an CS+ und ISCP. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-13",
+    "L1-16"
+   ],
+   "offen": "Mit der gemeinsamen Liste wiederkehrender Prüfungen [W01-02] (Feld P4) abstimmen. Wird C4 auf 22 nF geändert [U01-03], bleiben die Sollwerte des Zellentests gleich."
+  },
+  {
+   "id": "L1-15",
+   "titel": "Hauptschalter öffnet nicht und niemand meldet es, obwohl er der zweite Abschaltweg der Antriebe ist",
+   "bereich": "B04",
+   "mitglieder": [
+    "F01-02",
+    "F05-02",
+    "N40-02"
+   ],
+   "leit": "F01-02",
+   "kern": "Ursache: Ein durchlegierter Q1 bis Q3, ein fehlender Gate-Rückweg (16 Fehlerarten) oder ein Fehler in der Wecklogik (24 Einzelfehler) macht das Lösen von ESP_MAIN_HOLD wirkungslos. Die Firmware trägt „PMU ausgeschaltet“ ein und prüft das Ergebnis nie. Entscheidung E4b verlässt sich auf diesen Schalter. Wirkung: Unterspannungs-, Temperatur- und Defektabschaltung bleiben ohne Folge, der Akku entlädt sich bis rund 29 V. Einziges Zeichen ist die weiter violett leuchtende LED. Versagt dann auch der Motion-Schalter, wirkt kein Not-Halt mehr; es bleibt das Abklemmen des Akkus. Abhilfe: Eine gemeinsame Firmwareprüfung: (1) 100 ms nach dem Lösen einmal den Akkustrom prüfen; über rund 20 mA heißt „öffnet nicht oder zu spät“. (2) Läuft der ESP32 nach 2 s noch, Akkustrom und Systembus prüfen; über 20 mA oder über 15 V heißt „Abschalten gescheitert“. (3) Ergebnis nichtflüchtig speichern, auf LED und CAN melden, Antriebe bis zur Quittung sperren und erst danach neu starten [B07-05]. (4) Nach dem Lösen im Startfenster erst 6,1 s nach dem letzten Anstieg des Systembusses werten und nur, wenn er seither nie unter 15 V lag; sonst meldet die Startsperre bei leerem Akku [S05-01] einen Defekt, den es nicht gibt. (5) Prüfstand und Wartung: Startfenster ohne Selbsthaltung muss nach 4,80 bis 5,27 s enden. (6) Bedienung: Geht der Roboter nicht aus, Taster 10 s halten, sonst Akku trennen. Rev B: zweiter Motion-Schalter und ein von U16 unabhängiger Abschaltweg. Eintritt: Einzelfehler. Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L1-05",
+    "L1-13",
+    "L1-18"
+   ],
+   "offen": "Reststrom kurz nach dem Lösen am Prototyp messen (Grenze 20 mA). [N26-03] (Feld P3) nennt nur die Prüfung nach 2 s und ist anzugleichen; Teil (b) aus [N21-01] ist hier eingearbeitet."
+  },
+  {
+   "id": "L1-16",
+   "titel": "Überstrom- und Kurzschlussstufen von Motion-Gate und Hauptschalter überlappen; der Rechner kann mit ausgehen",
+   "bereich": "B06",
+   "mitglieder": [
+    "B06-04",
+    "B04-05",
+    "U07-01",
+    "B05-05",
+    "W21-03"
+   ],
+   "leit": "B06-04",
+   "kern": "Ursache: Die Schwellen streuen: Überstrom am Motion-Gate 57 bis 64,5 A, am Hauptschalter 59 bis 105 A (typisch 81 A); Kurzschluss 85 bis 116 A gegen 101 bis 136 A. Der Vergleicher von U1 fällt zudem erst 5 bis 6 % unter seiner Ansprechschwelle zurück. Eine zugesicherte Grenze für den Überstrom des Hauptschalters gibt es nicht. Wirkung: Bei plötzlicher Überlast trennt das Motion-Gate zuerst. Bei langsam steigender Überlast kann der Hauptschalter schneller sein. Nach einer kurzen Spitze kann er bei höchstens rund 6 % der Exemplare schon mit 58 bis 69 A abschalten. Beim Kurzschluss direkt an J3 oder J4 fällt er in 2 oder 31 % der Fälle mit, je nach Lesart des Datenblatts, am Armkabelende in unter 0,5 %. Dann gehen Rechner und Logik hart aus. Ein Kurzschluss hinter dem Hauptschalter treibt 176 bis 916 A, typisch 416 A; das Einschalten des Motion-Gates ohne Rampe 86 bis 357 A. Der Fehlerstrom selbst wird jeweils unterbrochen. Abhilfe: (1) Ansprech- und Rückfallschwelle, Zeiten und Entladung von C3 an jeder Platine messen, bevor mit Akku und Antrieben gearbeitet wird. (2) In Unterlagen „59 bis 105 A, typisch 81 A, nicht zugesichert“ führen. (3) Anpassen nur über R22, R64 bewirkt höchstens 2 %; eine höhere Schwelle vergrößert aber die Lücke aus [B04X-01]. (4) Die Aussagen „trennt sicher zuerst“ und „endet vor dem Hauptschalter“ berichtigen. (5) Festhalten, ob der Rechner bei einem harten Kurzschluss mit ausgehen darf, und das Dateisystem darauf auslegen. (6) Für Kurzschlussversuche Strommessung bis 1 kA vorsehen. Eintritt: Normalbetrieb bei Lastspitzen, Kurzschlussteil nur bei Einzelfehler. Schwere M, sicher. Art: bekannt offen.",
+   "verwandt": [
+    "L1-08",
+    "L1-10",
+    "L1-17"
+   ],
+   "offen": "Ob 3,5 µs an U1 Laufzeit oder Entprellung sind und ob das Zeitglied bis zur Rückfallschwelle weiterläuft: TI oder Messung. Der Kurzschlussteil ist nur wahrscheinlich. Zweites Ausgehen des Rechners über U3 und U4 siehe [B16X-02] (Feld L4)."
+  },
+  {
+   "id": "L1-17",
+   "titel": "Akkusicherung und BMS sind nicht festgelegt; übliche 60-A-Sicherungen sind nur bis 32 V zugelassen",
+   "bereich": "B06",
+   "mitglieder": [
+    "B06-05"
+   ],
+   "leit": "B06-05",
+   "kern": "Ursache: BAT-004 verlangt vor der Bestromung Typ und Kennlinie der Akkusicherung; beides fehlt. Vom BMS ist nur 150 A für 1 bis 3 s bekannt. Welche Sicherung im mitgelieferten Akkukabel steckt, ist offen. Wirkung: Die Reihenfolge Hauptschalter, Sicherung, BMS ist nicht nachweisbar. Eine 32-V-Sicherung kann den Lichtbogen eines Kurzschlusses an 42 V nicht sicher löschen. Unterhalb der Schwelle des Hauptschalters trennt nur die Sicherung, bei 90 A erst nach 90 s bis 1 h. Abhilfe: Littelfuse BF1 58 V, 60 A oder gleichwertig festlegen: Sie trägt bei 65 °C 55 A und schmilzt mindestens 0,67 s nach dem Hauptschalter. Die MIDI 70 V trägt dort nur 46 A und kann ab 128 A vor ihm auslösen. Typ der mitgelieferten Sicherung ablesen und sie ersetzen, wenn sie unbekannt oder nur bis 32 V zugelassen ist. BMS-Verhalten samt Rücksetzen beim Lieferanten erfragen und gestuft messen. Bis dahin nur am strombegrenzten Netzteil arbeiten. Eintritt: Dokument; wirksam bei jedem Kurzschluss am Akku. Schwere M, sicher. Art: bekannt offen.",
+   "verwandt": [
+    "L1-01",
+    "L1-16"
+   ],
+   "offen": "Fragen an den Lieferanten mit [B06X-04] (Feld S2) und [F07-06] in einem Schreiben zusammenfassen."
+  },
+  {
+   "id": "L1-18",
+   "titel": "Offener Anschluss am Einschaltbaustein U16 lässt den Hauptschalter ein; weder Firmware noch Taster schalten ab",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07X-01"
+   ],
+   "leit": "B07X-01",
+   "kern": "Ursache: EN des LTC2954-1 ist ein Open-Drain-Ausgang, R206 zieht die Freigabe nach oben. Ein offener Anschluss an EN, Versorgung oder Masse bedeutet deshalb „ein“. Wirkung: Der Roboter lässt sich nicht mehr ausschalten und entlädt den Akku bis zur Hardware-Abschaltung bei rund 29 V. Die Antriebe bleiben gesperrt. Abhilfe: In Bedien- und Prüfstandanleitung: Geht der Roboter 10 s nach Beginn eines langen Drucks nicht aus, Akku trennen. Langen Druck bei jeder Wartung prüfen. Die Meldung liefert [F01-02]. Rev B: Freigabe so anordnen, dass ein offener Anschluss „aus“ bedeutet, oder einen zweiten Abschaltweg vorsehen. Eintritt: Einzelfehler. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L1-15"
+   ],
+   "offen": ""
+  },
+  {
+   "id": "L1-19",
+   "titel": "Verzicht auf Verpolschutz (E6) beruht auf einmaliger Montage; J1 und J2 werden aber mehrfach gelöst",
+   "bereich": "B15",
+   "mitglieder": [
+    "S02-05"
+   ],
+   "leit": "S02-05",
+   "kern": "Ursache: Beide Akkuklemmen sind gleich ausgeführt. E6 begründet das mit einmaliger Montage durch Fachpersonal. Netzteilbetrieb, erster Akku, Arbeiten an der eingebauten Platine und Akkutausch verlangen aber wiederholtes Lösen. Wirkung: Eine einzige Vertauschung zerstört U1 und U11. An R223 bis R225 entstehen je rund 170 W, während die 60-A-Sicherung bei rund 100 A bis zu Minuten hält. Das ist eine Brandgefahr. Abhilfe: E6 neu entscheiden, empfohlen ist ein verpolsicherer Stecker im Akkukabel für mindestens 60 V und 60 A; J1 und J2 bleiben danach zu. Als Trennstelle unter Last taugt er nur mit zugesichertem Trennvermögen [B08X-02]. Bis dahin verbindlich: Akkusicherung heraus, Polarität am Kabelende messen, anschrauben, an J1/J2 noch einmal messen, Sicherung zuletzt. Am Netzteil erst anklemmen, dann einschalten, auf 20 mA begrenzt. Die widersprüchlichen Regeln zur XT-Steckerreihe vereinheitlichen. Eintritt: Bedienung. Schwere M, sicher. Art: Widerspruch zu einer Entscheidung (E6).",
+   "verwandt": [
+    "L1-01",
+    "L1-02",
+    "L1-17"
+   ],
+   "offen": "Hat das mitgelieferte Akkukabel schon einen verpolsicheren Stecker? Wortlaut „Polarität messen, Sicherung zuletzt“ mit [B15-03] (Feld P3) und [B19-03] (Feld P4) einmal festlegen."
+  },
+  {
+   "id": "L1-20",
+   "titel": "Stopp der Antriebe aus hohem Strom zieht den Akkueingang unter Masse und kann U1 und den INA228 beschädigen",
+   "bereich": "B16",
+   "mitglieder": [
+    "T04-01",
+    "U01-02",
+    "N51-01",
+    "N51-02",
+    "N31-03"
+   ],
+   "leit": "T04-01",
+   "kern": "Ursache: Öffnet das Motion-Gate unter Last, lädt der Strom der Akkuleitung den Systembus auf, an dem nur rund 5 µF liegen. Der Strom kehrt um, U1 sperrt die Rückstromsperre bei typisch 8 bis 23 A, und für diesen Strom fehlt am Akkueingang ein Weg. C1 hat bei 42 V nur 67 nF. Den Kondensator, den TI am gemeinsamen Source-Knoten MAIN_COMMON zeichnet, gibt es nicht. Wirkung: Der Akkueingang schwingt für rund 0,5 µs auf typisch −7 bis −18 V, im Einzelfall bis rund −50 V. U1 verträgt −1 V, U11 −0,3 V. Der Fall beginnt bei Stopps aus rund 25 bis 30 A und trifft zwischen 45 und 80 A je nach Rechenmodell rund 6 bis 40 % der Stopps. Im ruhigen Betrieb mit 4 bis 5 A kommt er nicht vor, wohl aber beim Überstrom des Motion-Gates, beim Einbruch-Stopp mit schwachem Akku und beim Not-Halt gegen einen blockierten Arm. Auch ein Kurzschluss an der Motion-Klemme (18 %), am Armkabel (2 %) oder ein Wackelkontakt am Akku (2 %) löst ihn aus. Ein beschädigter U1 fällt nicht sofort auf; er trägt aber Überstrom-, Kurzschluss- und Unterspannungsschutz des ganzen Roboters. Abhilfe: Vor der Bestellung den Eingang gegen den Abriss stützen. In Frage kommen ein gedämpfter Kondensator am Systembus, ein Kondensator an MAIN_COMMON und ein größerer C1 mit Reihenwiderstand. Umfang und Werte legt der Schiedsspruch LA3 gemeinsam fest. Fest stehen die Bedingungen: C1 nie ohne Reihenwiderstand vergrößern, sonst steigt VS beim Abschalten eines Kurzschlusses um rund 17 V. Den Kondensator am Systembus nie ohne größere R7 bis R10 und nie unter rund 0,1 Ω Reihenwiderstand, sonst trennt U2 bis doppelt so viel Strom. Stufe T2 (1 A, 100 µF) anpassen. Eine Diode am Eingang, kleinere R4 bis R6 oder ein RC-Glied nur an VS genügen allein nicht. Nachweis ohne Antriebe mit Lastwiderständen an J3 oder J5: Strom in 5-A-Stufen erhöhen, auch ohne Wandler und bei 34 bis 36 V, dabei VS und SYS_BUS_P messen. Eintritt: Bedienung und Laststörungen, nicht im ruhigen Betrieb. Schwere H, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L1-02",
+    "L1-07",
+    "L1-08",
+    "L1-12"
+   ],
+   "offen": "Werte (Kondensator am Systembus, Kondensator an MAIN_COMMON, C1 mit Reihenwiderstand) aus dem Schiedsspruch LA3 einsetzen und den Verweis im Bericht durch die Werte ersetzen. Häufigkeit bei 45/60/80 A: 28/38/37 % (rechnungen/W03_*, Entprellung), 16/24/20 % (rechnungen/ZV1_ccs.txt), 5,8/12/17 bis 20 % (rechnungen/W23_stopp5.txt); entscheiden kann nur die Messung des Verzugs von U1. Schwere H, weil die Abhilfe Kupfer oder Nacharbeit braucht; genügte eine reine Bestückungsänderung, wäre M angemessen. Mit [U01-01] und [T04-02] (Feld L4) und [N52-01] (Feld L2) abstimmen."
+  },
+  {
+   "id": "L1-21",
+   "titel": "Kleinste Haltespannung der Schutzdioden D1 und D2 ist nicht angegeben",
+   "bereich": "B16",
+   "mitglieder": [
+    "B16-11"
+   ],
+   "leit": "B16-11",
+   "kern": "Ursache: Die Kennlinie der PTVS1-043C-H springt nach dem Durchbruch auf eine kleinere Spannung zurück. Bourns nennt den kleinsten Wert nicht. D1 liegt vor allen Schaltern am Akku und bricht beim Anstecken kurz durch. Wirkung: Läge die Haltespannung unter 42 V, bliebe D1 leitend und erhitzte sich am Akku. Das ist unwahrscheinlich, aber nicht ausgeschlossen. Abhilfe: Vor der Bestellung bei Bourns erfragen. Vor dem ersten Akkuanschluss an der kalten Platine mit strombegrenzten 42,5 V messen: Nach einem Ansteckimpuls muss der Strom auf den Sperrstrom zurückgehen. Kein Ersatz durch eine 43-V-Lawinendiode [N53-01]. Eintritt: Normalbetrieb (Anstecken). Schwere I, Verdacht. Art: neu.",
+   "verwandt": [
+    "L1-02",
+    "L1-09"
+   ],
+   "offen": "Haltespannung: Bourns oder Messung; gemeinsame Herstelleranfrage in [W05-01] (Feld P4)."
+  }
+ ],
+ "verworfen": [],
+ "querverweise": [
+  {
+   "eintrag": "S06-03",
+   "gehoert_auch_zu": "Feld L4: B09-07 (Teil b); Feld L3: B03A-02 (Teil c)",
+   "grund": "Beide Teile sind dort entschieden und hier nur verwiesen."
+  },
+  {
+   "eintrag": "N21-01",
+   "gehoert_auch_zu": "Feld L3: B03A-02 (Teil c); Feld S1: B07-05 und Feld F1: T08-02 (Teil b)",
+   "grund": "Teil (c) entfällt mit der Reihendiode vor U30; Teil (b) ist in der gemeinsamen Prüfung zu F01-02 aufgegangen."
+  },
+  {
+   "eintrag": "T04-01",
+   "gehoert_auch_zu": "Feld L4: U01-01, T04-02, N31-02; Feld L2: N52-01, U02-01; Feld P4: W05-01",
+   "grund": "Eine gemeinsame Maßnahme (Kondensator am Systembus); Werte nur aus dem Schiedsspruch LA3."
+  },
+  {
+   "eintrag": "N51-02",
+   "gehoert_auch_zu": "Feld L2: U02-01, N52-01; Feld P4: B19-03 (Stufe T2, Strombegrenzung)",
+   "grund": "Bedingungen für den Kondensator betreffen U2 und den Prüfplan."
+  },
+  {
+   "eintrag": "F04-01",
+   "gehoert_auch_zu": "Feld P2: B15-04, B03C-09; Feld L4: B09X-02",
+   "grund": "R225 = 15 kΩ ist dieselbe Bestückungsänderung; hier führen, dort verweisen."
+  },
+  {
+   "eintrag": "F06-03",
+   "gehoert_auch_zu": "Feld L4: B09X-01, B09-04",
+   "grund": "Gleiche Leistungsquelle, getrennte 5-V-Zweige für Rev B."
+  },
+  {
+   "eintrag": "B03C-03",
+   "gehoert_auch_zu": "Feld P2: U09-03, S03-01; Feld P4: W01-02",
+   "grund": "Weiche Anschlussmetallisierung einmal als Stücklistenänderung führen."
+  },
+  {
+   "eintrag": "B03C-05",
+   "gehoert_auch_zu": "Feld L4: B09-01",
+   "grund": "C21 und C26 werden dort mit 1 µF festgelegt."
+  },
+  {
+   "eintrag": "B04X-01",
+   "gehoert_auch_zu": "Feld S2: B11-12; Feld P1: B13-03; Feld P4: S02-01",
+   "grund": "Derselbe Stromvergleich; es gilt die zweistufige Regel mit 13 A und 8 A."
+  },
+  {
+   "eintrag": "B04X-02",
+   "gehoert_auch_zu": "Feld S2: B11-12, B11X-02; Feld P4: B19-10",
+   "grund": "Meldung unter −0,5 A länger als 0,3 s und Einspeisetest nur einmal festlegen."
+  },
+  {
+   "eintrag": "F01-01",
+   "gehoert_auch_zu": "Feld S2: B11-04; Feld P2: B17-03, B17-09",
+   "grund": "Genauigkeit der Spannungsmessung und Lötprüfung von U1 sind Voraussetzung."
+  },
+  {
+   "eintrag": "F01-03",
+   "gehoert_auch_zu": "Feld P4: W01-02; Feld L2: F02-03; Feld L3: F03-04; Feld S1: F05-03",
+   "grund": "Gemeinsamer Wartungsprüfplan für stille Schutzstufen."
+  },
+  {
+   "eintrag": "F01-02",
+   "gehoert_auch_zu": "Feld S1: B07-05, N47-01; Feld F1: S05-01; Feld P3: N26-03",
+   "grund": "Eine gemeinsame Prüfung nach dem Lösen von ESP_MAIN_HOLD."
+  },
+  {
+   "eintrag": "F07-06",
+   "gehoert_auch_zu": "Feld S2: W14-02, U04-03; Feld P3: F07-01",
+   "grund": "Schutz der Ladeleitung: Sperrdiode und Sicherung am Ladeanschluss."
+  },
+  {
+   "eintrag": "S02-05",
+   "gehoert_auch_zu": "Feld P3: B15-03; Feld P4: B19-03; Feld S1: B08X-02",
+   "grund": "Reihenfolge beim Anschließen und Trennstelle einmal festlegen."
+  },
+  {
+   "eintrag": "B06-04",
+   "gehoert_auch_zu": "Feld L4: B16X-02; Feld P4: B06-10",
+   "grund": "Rechner geht beim Armkurzschluss auch über U3 und U4 aus; Tabellen zur Schutzstaffelung."
+  },
+  {
+   "eintrag": "B04-01",
+   "gehoert_auch_zu": "Feld P2: S03-01, T06-03; Feld L2: B05-01, S06-04",
+   "grund": "Gleicher MOSFET-Typ, Lieferbarkeit und Aufdruck."
+  },
+  {
+   "eintrag": "W14-03",
+   "gehoert_auch_zu": "Feld P4: B01-08, B01-16",
+   "grund": "Dieselbe Matrixzeile TOP-004."
+  }
+ ]
+}

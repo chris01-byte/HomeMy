@@ -1,0 +1,476 @@
+{
+ "feld": "L4",
+ "themen": [
+  {
+   "id": "L4-01",
+   "titel": "Unterspannung am Hauptschalter: Leckstrom von C6 hebt die Schwelle an, und ein Einbruch wird typisch 0,35 s statt 0,5 s überbrückt; ein besserer Kondensator passt nicht",
+   "bereich": "B04",
+   "mitglieder": [
+    "B04-06",
+    "B03C-04",
+    "U09-02"
+   ],
+   "leit": "B04-06",
+   "kern": "Ursache: C6 (47 µF, 6,3 V, X5R, 0805) liegt parallel zu R26 am hochohmigen Teiler (R25 = 523 kΩ) der Unterspannungsabschaltung von U1. Sein Leckstrom hebt die Schwelle an. Bei der kleinen Spannung am Teiler hat er außerdem 27 bis 32 % weniger Kapazität als angegeben. Beides fehlt in den Zahlen des Entwurfs; E2d nennt Toleranz und Isolationswiderstand nur als bekannte Grenze. Wirkung: (1) Der Hauptschalter schaltet bei 28,03 bis 30,46 V ab (typisch 29,06 V). Dazu kommen durch C6 bis 0,14 V bei 25 °C und geschätzt 0,57 V bei 60 °C (1,5 V bei 85 °C). E2d nennt 27,97 bis 30,41 V. (2) Die Überbrückung ist nicht fest 0,5 s. Je tiefer der Einbruch, desto kürzer ist sie: von 36 auf 25 V typisch 0,35 s (0,13 bis 0,80 s), von 36 auf 10 V typisch 0,11 s (0,04 bis 0,22 s). Die 0,5 s aus MAIN-003 werden nur bei flachen Einbrüchen erreicht. (3) Ungünstige Exemplare lassen sich erst ab rund 33,7 V einschalten (Schwelle bis 33,48 V, dazu bis 0,16 V durch C6). Die Folge bleibt klein: Der Einbruchstopp der Firmware bei 31,0 V kommt bei 25 °C immer und bei 60 °C praktisch immer vor dem Hauptschalter. Nur am schwachen Akku kann der Rechner etwas früher hart ausgehen, oder das Einschalten bleibt aus. Abhilfe: Den bestellten Typ behalten. Einen besseren Kondensator gibt es auf diesem Platz nicht: In 0805 endet X7R bei 10 µF und X7S bei 22 µF; 47 µF gibt es dort nur in X5R, X6S und Klasse B bis 10 V. Bei der Inbetriebnahme die Abschaltschwelle kalt und nach einer Stunde bei Last messen; liegt sie mehr als 0,3 V über der Rechnung, C6 tauschen. Die Überbrückung einmal mit einem Einbruch von 36 auf 25 V messen. Die genannten Werte in E2d und FW-41 eintragen und bei MAIN-003 vermerken, dass 0,5 s nur bei flachen Einbrüchen gelten. In die Bedienhinweise: Unter rund 33,7 V (3,37 V je Zelle) kann das Einschalten ausbleiben, dann zuerst laden. C406, derselbe Typ an U2, braucht keine Änderung. Bei einer Layoutänderung den Platz für C6 auf 1210 vergrößern (47 µF/10 V X7R) oder den Teiler niederohmiger auslegen und die Verzögerung mit einem anderen Zeitglied erzeugen. Kleiner als 47 µF darf C6 am heutigen Teiler nicht werden. Eintritt: Normalbetrieb bei schwachem Akku. Schwere N, wahrscheinlich. Art: bekannt offen (E2d, Änderung A3-04).",
+   "verwandt": [
+    "L4-02",
+    "L4-03",
+    "L4-09"
+   ],
+   "offen": "(1) Nur TDK oder eine Messung: Isolationswiderstand von C6 über Temperatur und nach Alterung. Die 2 MΩ stammen von der TDK-Produktseite und sind nur als Suchauszug belegt; der Temperaturgang (Faktor 50 je 100 K) ist von einem anderen Typ übernommen. (2) Abgleich mit Feld F1: S05-01 und S01-03 nennen 33,5 V als sichere Einschaltgrenze (W07_schwellen.csv A02, ohne Leckstrom), hier sind es 33,7 V (33,48 V + 0,63 V · 523 kΩ / 2 MΩ = 33,64 V, TF_L4_pruef.txt). Vorschlag: überall 33,7 V. (3) Abgleich mit Feld P4: B06-10 und W01-02 nennen für die Zeitkonstante des Filters 0,24/0,35/0,48 s, einwaende_L4.json bei B04-06 0,35 s (0,19 bis 0,60 s). Beides steht in W07_schwellen.csv A04: Das enge Band enthält nur zugesicherte Werte, das weite auch die Zuschläge. Im Bericht ein Band verwenden und sagen, welches. (4) Ältere Zahlen zur Überbrückung in den Einträgen (0,16/0,24/0,33 s; 0,12/0,21/0,32 s; „rund 0,47 s“) nicht übernehmen; es gelten W07_schwellen.csv A05 bis A07."
+  },
+  {
+   "id": "L4-02",
+   "titel": "Unterspannungsschwellen von Motion-Gate (28,35 bis 30,14 V) und Hauptschalter (28,03 bis 30,46 V) überlappen; hängt die Firmware, kann der Rechner zuerst ausgehen",
+   "bereich": "B06",
+   "mitglieder": [
+    "B06-06"
+   ],
+   "leit": "B06-06",
+   "kern": "Ursache: Bei Unterspannung schaltet U5 das Motion-Gate typisch bei 29,24 V ab, U1 den Hauptschalter bei 29,06 V. Die Nennwerte liegen nur 0,2 V auseinander, und die Bänder decken sich fast ganz: 28,35 bis 30,14 V gegen 28,03 bis 30,46 V. E2d nennt die Überlappung und verlangt für A3 zu prüfen, ob die Schwelle von U5 höher gelegt wird. Ein Ergebnis steht in keiner Unterlage; R62 und R63 sind unverändert. Wirkung: Bei plötzlichen Einbrüchen schaltet trotzdem fast immer zuerst das Motion-Gate ab, weil sein Filter schneller ist (0,13 gegen 0,35 s). Vertauscht ist die Reihenfolge in höchstens 0,7 % der Exemplare. Bei langsamer Entladung ist der Hauptschalter in 36 bis 45 % der Exemplare zuerst dran und nimmt Rechner und Logik mit. Dazu kommt es nur, wenn zugleich die Firmware hängt: Sie hält die Antriebe schon bei 31,0 V an, und der Watchdog sperrt sie nach höchstens 1,84 s. Abhilfe: In E2d das Ergebnis der Prüfung nachtragen: Die Bänder überlappen, und die Reihenfolge stellen Firmware und Filterzeiten her. Beide Schwellen bei der Inbetriebnahme messen. Nur wenn der Rechner auch bei hängender Firmware weiterlaufen soll, die Schwelle von U5 (R62/R63) und den Einbruchstopp der Firmware gemeinsam um rund 1 V anheben. Eintritt: Mehrfachfehler (hängende Firmware bei fast leerem Akku). Schwere N, sicher. Art: bekannt offen (E2d).",
+   "verwandt": [
+    "L4-01",
+    "L4-09"
+   ],
+   "offen": "(1) Entscheidung des Projektinhabers: Soll die Schwelle von U5 angehoben werden? (2) Abgleich mit Feld F1: B06-02 hebt die drei Stufen auf 35,0/34,5/33,0 V, der Einbruchstopp bleibt dort bei 31,0 V. Eine Anhebung um 1 V müsste dort mitgeführt werden. (3) Für die langsame Entladung nennt U07 35 bis 50 %, W07_staffelung.csv (X05) 36 bis 45 %; es gilt W07. (4) B06-10 (Feld P4) verlangt eine gemeinsame Darstellung aller Schutzstufen; die Überlappung gehört hinein. Das BMS liegt nur bei gleich geladenen Zellgruppen darunter (B06X-04, Feld S2)."
+  },
+  {
+   "id": "L4-03",
+   "titel": "Tastendruck in den ersten 1 bis 3 s nach dem Anstecken des Akkus: Der Start bricht ohne Anzeige ab; die Entscheidung E2d behauptet das Gegenteil",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07-03"
+   ],
+   "leit": "B07-03",
+   "kern": "Ursache: Nach dem Anstecken des Akkus muss sich C6 erst über R25 aufladen, bevor U1 einschalten kann. Das dauert typisch 0,5 s bei 42 V, 0,8 s bei 36 V und 1,0 s bei 34 V, ungünstig 1,0, 1,7 und 2,9 s. Der Taster kann den Hauptschalter aber schon 0,25 bis 0,56 s nach dem Anstecken freigeben. Wirkung: Wer zu früh drückt, löst in U1 eine Unterspannungsmeldung aus. Nach der Startmaske (2,2 bis 6,1 ms) setzt sie den Fehlerspeicher U23, und der Start bricht ohne jede Anzeige ab. Der Druck muss wiederholt werden. E2d behauptet das Gegenteil („Der Taster ist davon nicht betroffen“). Bei der Inbetriebnahme sieht das wie ein Fehler der Weck-Logik aus; eine Gefahr entsteht nicht. Unter rund 33,7 V erreichen ungünstige Exemplare die Einschaltschwelle gar nicht, dann hilft nur Laden [L4-01]. Abhilfe: In Bedien- und Prüfstandanleitung aufnehmen: nach dem Anstecken des Akkus 3 s warten, dann starten. Bleibt der Start aus, 6 s warten und noch einmal drücken; so lange läuft das Startfenster des ersten Versuchs noch (B07-04, Feld S1). Den Satz in E2d berichtigen. C6 deshalb nicht verkleinern. In Stufe T1 mit dem Oszilloskop prüfen, ob FLT_N von U1 schon vor dem ersten Erreichen der Schwelle low ist und bei welcher Spannung am UVLO-Pin HGATE einschaltet. Eintritt: Bedienung. Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-01"
+   ],
+   "offen": "(1) Nur eine Messung klärt, ob beim ersten Einschalten die steigende oder schon die fallende Schwelle von U1 gilt. SNOSDF6 widerspricht sich: Die Pinbeschreibung S. 3 nennt die fallende (0,55 V), Text S. 16 und Tabelle S. 6 die steigende (0,585/0,600/0,630 V). Gerechnet ist mit der steigenden. Gilt die fallende, sind Wartezeiten und Fehlstarts kleiner, und auch die Einschaltgrenze in [L4-01] sinkt. Dieselbe Messung verlangen S05-01 und S01-03 (Feld F1). (2) Die Zeiten sind die Werte w07_typ und b_max aus W07_schwellen.csv A29 bis A31. Der Titel des Eintrags (0,4 bis 1,7 s) und die dort empfohlenen 2 s Wartezeit sind überholt. B19-04 (Feld P4) nennt ebenfalls 3 s."
+  },
+  {
+   "id": "L4-04",
+   "titel": "Weck-Logik an AON_3V3 ohne Überspannungsbegrenzung: Bricht R202 oder legiert der Regler U15 durch, liegen 16 Logikbausteine über ihrem Grenzwert von 6,5 V",
+   "bereich": "B07",
+   "mitglieder": [
+    "B07-08"
+   ],
+   "leit": "B07-08",
+   "kern": "Ursache: U15 ist ein einstellbarer Regler. Bricht sein Teilerwiderstand R202 oder legiert U15 durch, folgt der Ausgang dem Eingang. An AON_3V3 hängen nur Kondensatoren, Widerstände und die Bausteine, keine Klemmung. Wirkung: Die Schiene steigt über den Grenzwert der 16 Logikbausteine (6,5 V), von U17 (7 V) und U21 (6 V). R200 und R201 begrenzen den Strom auf rund 3,5 mA. Der Fehler fällt auf, weil der Hauptschalter ab rund 6,0 bis 6,7 V öffnet und jeder Neustart nach rund 5 s abbricht. Vorgeschädigte Bausteine bleiben aber unbemerkt, auch in der Freigabe der Antriebe (Eingänge U50.6 und U54.6). Abhilfe: (1) Vor dem ersten Start AON_3V3 an TP17 messen (Soll 3,18 bis 3,51 V) und die Messung in die wiederkehrende Prüfung aufnehmen. (2) Nach einem solchen Fehler alle Bausteine an AON_3V3 tauschen, nicht nur R202 oder U15. (3) Rev B: Klemmung bei 5,1 bis 5,6 V an AON_3V3 (3,7 mA, 21 mW; Leckstrom bei 3,3 V beachten). Ein Festspannungsregler allein genügt nicht, weil er den durchlegierten Regler nicht abdeckt. Eintritt: Einzelfehler. Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-18",
+    "L4-19"
+   ],
+   "offen": "Kein Widerspruch offen. Zwei Abgleiche: (1) S01-03 (Feld F1) schlägt für Rev B R202 = 178 kΩ vor; der Sollwert an TP17 wird dann 3,24 bis 3,55 V, und die Klemmung muss dazu passen. (2) F05-05 und F07-02 (Feld S1) nennen zwei weitere Wege, auf denen AON_3V3 über R204 angehoben wird (3,0 bis 3,5 mA). Dieselbe Klemmung deckt sie ab. Im Bericht nur einmal beschreiben."
+  },
+  {
+   "id": "L4-05",
+   "titel": "Eingänge der eFuses U3 und U4 nur mit je 67 nF gestützt: Beim Trennen eines Kurzschlusses an J9 oder J10 entstehen typisch 80 bis 92 V statt höchstens 67 V",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09-01",
+    "B16-02",
+    "B03X-42",
+    "N31-02"
+   ],
+   "leit": "B09-01",
+   "kern": "Ursache: Unmittelbar an U3 und U4 sitzen nur C21 und C26 mit je 100 nF, bei 42 V rund 67 nF wirksam, 8,7 mm entfernt und über 0,2 mm breite Bahnen angeschlossen. TI verlangt an diesen Anschlüssen mindestens 0,1 µF, bei langer Zuleitung mehr, und den Kondensator unmittelbar am Baustein; die TI-Prüfplatine hat dort 1 µF und eine Schutzdiode. Die Schutzdiode D2 und die großen Kondensatoren C408 bis C410 liegen am Anfang der Zuleitung, rund 165 mm (U3) und 115 mm (U4) entfernt. Die Zuleitung hat 34 und 32 nH. Trennt eine eFuse einen großen Strom, lädt diese Induktivität den kleinen Kondensator auf. Wirkung: (1) Kurzschluss unmittelbar am Stecker J9 oder J10: Der Eingang steigt typisch auf 80 bis 92 V. Mit 0,1 m Kabel bis zur Fehlerstelle sind es typisch 66 bis 73 V, ab rund 0,3 m unter 63 V. Zulässig sind 67 V, für 10 ms und nur bei 25 °C 75 V. Weil sich beide eFuses 27 nH der Zuleitung teilen, trifft ein Kurzschluss an J9 auch U4 und umgekehrt. (2) Stopp der Antriebe ohne Fehler an J9 oder J10: Beide eFuses trennen dabei den Nachladestrom der Wandler [L4-07]. Der Eingang bleibt typisch bei 52 bis 58 V. Über 67 V kommt er nur in ungünstigen Toleranzfällen, bei Stopps aus 61, 80 und 100 A in rund 1, 2 bis 4 und 4 bis 9 % (ohne Eingangsdrosseln in beiden Wandlern bis 7, 19 und 31 %). So große Ströme trennt nur die Überstromabschaltung des Motion-Gates (57 bis 64 A, bei schnellem Anstieg bis 125 A), nicht das gewöhnliche Arbeiten. Ein Schaden an der eFuse ist möglich, aber nicht belegt. Legiert ihr Transistor durch, schützen den Abgang nur noch der Hauptschalter (nominell 80 A) und die 60-A-Sicherung, und niemand bemerkt es [L4-13]. Abhilfe: (1) Nur Bestückung, vor deren Bestellung: C21 und C26 auf 1 µF/100 V X7S in 0805 ändern, zum Beispiel TDK C2012X7S2A105K125AB, besser die Ausführung mit weicher Anschlussmetallisierung (B03C-03, Feld L1). Bei Stopps bis 100 A und bei Fehlern ab 0,1 m Kabel bleibt der Eingang dann praktisch immer unter 67 V. Beim Kurzschluss unmittelbar am Stecker sinkt er typisch auf 53 bis 64 V, ein Teil der Toleranzfälle liegt weiter über 67 V. (2) Wird das Layout geöffnet: den gedämpften Kondensator am Systembus vorsehen [L4-06]. Zusammen mit 1 µF liegen beim Kurzschluss am Stecker typisch 57 V an, und höchstens 8 % der Fälle bleiben über 67 V. Ganz sicher wird es mit je 4,7 µF/100 V X7S in 1210 (Typ wie C408) unmittelbar zwischen IN/IN_SYS und GND, mit höchstens rund 1 nH Anbindung (breite Flächen, je mindestens zwei Vias): dann höchstens 59 V. Gleichwertig ist eine Klemmdiode der Bauart von D2 (PTVS1-043C-H) unmittelbar an IN. Die 4,7 µF nicht ohne den Kondensator am Systembus einsetzen, sie können den Stoppfall am Akkueingang verschlechtern (T04-01, Feld L1). Ein Reihenwiderstand zu C21 und C26 ist für diese Fälle nicht nötig. (3) In Stufe T4 den Kurzschluss zuerst mit 1 m Kabel und begrenzter Energie auslösen, die Spannung mit Differenztastkopf an U3.5 gegen U3.8 messen und danach prüfen, ob U3 noch sperrt [L4-13]. Beim Stoppversuch mit steigendem Strom IN von U3 und U4 mitmessen. Eintritt: Einzelfehler (Kurzschluss am Abgang); beim Stopp nur nach einer Überstromabschaltung in ungünstiger Toleranzlage. Schwere M, wahrscheinlich. Art: neu. Mitzunehmen: der Stoppteil aus U01-01, das sonst in [L4-06] steht, und der Teil zu C21 und C26 aus B03C-05 (Feld L1).",
+   "verwandt": [
+    "L4-06",
+    "L4-07",
+    "L4-12",
+    "L4-13",
+    "L4-17"
+   ],
+   "offen": "(1) Nur Hersteller oder Messung: Verzug zwischen 45 A und dem Abschalten (SLVSE94G S. 9: 1 µs typisch, ohne Grenzwerte) und Sättigungsstrom des inneren Transistors. Das einzige Bild mit genügender Auflösung (SLVUBQ5A S. 10 Bild 7) zeigt den TPS26633 bei 32 V. Messbar schon vor der Bestellung mit der Prüfplatine TPS26630-33EVM und einem TPS26631. (2) Rest beim Kurzschluss unmittelbar am Stecker mit 1 µF: 2 bis 8 % über 67 V (ZV1_vorschlag.txt, ZV1_abhilfen_kurz.txt, Verzug 0,7 bis 1,5 µs) gegen 5 % (Verzug 0,1 bis 1,0 µs wie in den TI-Bildern) oder 42 % (0,5 bis 1,5 µs) in EF_L4_j9.txt. Der Verzug erklärt den Unterschied nur zum Teil. Im Bericht „ein Teil der Toleranzfälle“, keine einzelne Prozentzahl. (3) Wirksame Kapazität von 1 µF X7S in 0805 bei 42 V: rund 0,39 bis 0,40 µF, aus der Kurvenform der TDK-X7S-Reihe angenommen (EF_L4_j9.py, ZP5_stecken.py). Die 0,49 µF in den Nachweisen zu B09-01 und B03X-42 gelten für einen X7R-Typ in 1210 (B09_kurzschluss.py). Nicht übernehmen; vor der Wahl die Kurve des Typs selbst ablesen. Die Ausführung mit weicher Anschlussmetallisierung (C2012X7S2A105K125AE) nennt nur gegenpruefung_einzeln/ZT1b.json, ein Datenblatt liegt nicht vor. (4) Nebenwirkung von 4,7 µF ohne Kondensator am Bus: Der Anteil der Stopps mit negativem Akkueingang steigt nach ZV1_abhilfen_stopp.txt von 8 bis 11 auf 11 bis 18 % (45 bis 100 A); die Gegenprüfung zu T04-01 (gegenpruefung/ZT1.json) fand bei 5 µF am Bus keinen Unterschied (63 statt 64 %). Deshalb „können verschlechtern“. (5) Abgleich mit Feld P4: W02-01 und W02_messvorschriften.md (M3) schreiben „die Klemme an U3/U4 ist unabhängig von der Messung nötig“ (Kippwerte 0,20 und 0,70 µH). Hier gilt: 1 µF ist ohne Messung nötig, Klemmdiode oder 4,7 µF nur bei einer Layoutänderung. (6) Abgleich mit Feld L1: B03C-05 übernimmt inzwischen 1 µF für C21 und C26. B03C-03 nennt für dieselben Plätze noch einen 100-nF-Typ mit weicher Anschlussmetallisierung (GCJ21BR72A104KA01); er passt nicht zu 1 µF und ist zu ersetzen. (7) Nicht übernehmen: 88 bis 230 V nach Gleichung 14 (B16-02), 59 bis 180 V (B03X-42) und Zuleitungen von 62 bis 66 oder 13 bis 23 nH. Es gelten 34 und 32 nH bei 1 MHz (ZV1_feld_efuse.txt). (8) Den endgültigen Wert von C21 und C26 (1 oder 4,7 µF, mit oder ohne Klemmdiode oder Reihenwiderstand) legt der gemeinsame Satz von Änderungen für den Leistungsteil fest (auftrag/abhilfe_leistung_schied.md, Ergebnis abhilfe/LA3, noch nicht fertig). Er betrachtet auch den Kurzschluss des Systembusses auf der Platine, der hier nicht gerechnet ist."
+  },
+  {
+   "id": "L4-06",
+   "titel": "Systembus ohne gedämpften Kondensator: Ein Kurzschluss unmittelbar an J3/J4 treibt Ein- und Ausgänge der eFuses U3 und U4 an ihren Grenzwert von 67 V",
+   "bereich": "B09",
+   "mitglieder": [
+    "U01-01"
+   ],
+   "leit": "U01-01",
+   "kern": "Ursache: Zwischen Hauptschalter und Motion-Gate liegen nur C408 bis C410 mit nominell 14,1 µF; bei 50 V wirken davon rund 4,5 µF. Trennt das Motion-Gate einen großen Strom, springt der Systembus in wenigen Mikrosekunden auf 51 bis 57 V. Wirkung: Beim Kurzschluss unmittelbar an J3/J4 speisen zusätzlich die Eingangskondensatoren der Wandler rückwärts durch U3 und U4 [L4-08]. Nach dem Trennen liegen deren Eingänge typisch bei 65 bis 72 V, also rund am Grenzwert von 67 V. Ein Drittel bis drei Viertel der Fälle liegen darüber; reagiert U2 nur auf ein ununterbrochen anstehendes Signal, sind es rund 80 bis 100 %. Die Ausgänge liegen dabei 1 bis 3 V höher und haben denselben Grenzwert, ohne die Ausnahme von 75 V. Am Ende eines Armkabels sind es höchstens 3 % der Fälle, bei einem Wackelkontakt am Akku 9 bis 12 %. Wird U4 beschädigt, fällt die Steuerung aus, und die Antriebe bleiben gesperrt. Wird U3 beschädigt, verliert der Rechner Versorgung oder Schutz. Derselbe Spannungssprung löst die Pausen in [L4-07] aus und zieht nach einem Stopp den Akkueingang unter Masse (T04-01, Feld L1). Die Größe von C21 und C26 [L4-05] deckt den Stopp ab, hilft aber gegen den Klemmenkurzschluss kaum (43 statt 53 % oder 88 statt 90 % über 67 V). Abhilfe: (1) Nur Bestückung: C21 und C26 = 1 µF [L4-05], dazu R7 bis R10 = 100 Ω und R400 = 4,7 kΩ (U02-01, Feld L2). (2) Vor der Bestellung der Platine: D2 breit anschließen (L01-01, Feld P1). Das allein senkt den Anteil auf 3 bis 18 %, je nach Verhalten von U2 auch nur auf 38 %, und verschlechtert den Stoppfall am Akkueingang (T04-01, Feld L1). Deshalb nur zusammen mit Punkt (3) umsetzen. (3) Im selben Schritt einen gedämpften Kondensator von SYS_BUS_P nach BATT_N bei C409 vorsehen. Den endgültigen Wert legt die gemeinsame Rechnung zum Leistungsteil fest; Vorschlag aus diesem Thema: 220 µF/100 V (zum Beispiel NCC EKYC101ELL221MK20S) mit 0,1 Ω in Reihe, zusammen 0,12 bis 0,2 Ω. Der Widerstand muss impulsfest sein (rund 3,5 kW, ungünstig 6 bis 9 kW, 20 bis 50 mJ in rund 5 µs). Damit liegt der Eingang beim Klemmenkurzschluss typisch bei 58 bis 62 V, rund 1 bis 10 % der Fälle bleiben über 67 V, und die Überspannungsabschaltung der eFuses nach einem Stopp entfällt [L4-07]. Drei Bedingungen: Weniger als 0,1 Ω ist zu wenig, weil der Kondensator den Kurzschluss mitspeist; mit 60 mΩ fließen in 32 % der Fälle mehr als 600 A durch RSH2 (0,3 V zwischen CS+ und CS−, Grenzwert von U2). Nie ohne die 100 Ω an R7 bis R10 bestücken, sonst wird U2 stärker belastet als heute (N52-01, Feld L2; N51-02, Feld L1). Und nie ohne 1 µF an C21 und C26, sonst wird der Kurzschluss am Stecker J9 oder J10 schlimmer als heute (typisch 86 bis 93 statt 82 V) [L4-05]. (4) Der Einschaltstrom beträgt damit typisch 12 A, ungünstig 32 A. Stufe T2 (höchstens 1 A und 100 µF) deshalb vorher fahren oder anpassen. (5) Fertige Platinen: Kondensator mit Widerstand zwischen TP6 und TP15 löten (11 mm Abstand). (6) Bleibt das Layout geschlossen, helfen Schottky-Dioden in den Leitungen zu beiden Wandlern [L4-08]: In der Rechnung sinkt der Anteil über 67 V mit je einer Diode an J9 und J10 von rund 75 auf 11 %, mit einer an J9 auf 36 %. (7) Beim Öffnen des Motion-Gates ab 10 A aufwärts IN und OUT von U3 und U4 unmittelbar am Baustein messen. Eintritt: Einzelfehler (Kurzschluss an der Armklemme, Wackelkontakt am Akku). Schwere M, wahrscheinlich. Art: neu. Der Stopp ohne Fehler steht in [L4-05].",
+   "verwandt": [
+    "L4-05",
+    "L4-07",
+    "L4-08",
+    "L4-12"
+   ],
+   "offen": "(1) Ein Kondensatorwert für den ganzen Bericht: Verbindlich wird der gemeinsame Satz von Änderungen für den Leistungsteil (auftrag/abhilfe_leistung_schied.md, Ergebnis abhilfe/LA3), der noch nicht vorliegt; darauf verweisen auch T04-01, U01-02 und N51-02 (Feld L1) sowie U02-01 und N52-01 (Feld L2). Bis dahin stehen vier Angaben gegeneinander. 220 µF mit zusammen 0,12 bis 0,2 Ω stehen hier (ZV1_elko_klemme.txt: 9 % über 67 V). 68 bis 82 µF mit 0,25 bis 0,5 Ω nennt gegenpruefung/ZT1.json zu T04-01, weil Annahme A01 und Stufe T2 höchstens 100 µF am Systembus zulassen und weniger als 0,25 Ω bei langer Akkuschleife nicht genügen. 100 µF mit rund 0,3 Ω nennt N52-01 (Feld L2): U2 trennt dann bei 450 bis 490 A, mit 220 µF und 70 mΩ bei 640 bis 690 A. Hier bleiben mit 0,3 Ω aber 24 % der Fälle über 67 V, und mit 220 µF und 0,15 Ω steigt der Strom in RSH2 im Median nur von 367 auf 420 A (ZV1_elko_klemme.txt). 100 bis 220 µF mit 50 bis 300 mΩ nennt W05-01 (Feld P4); unter 0,1 Ω wird U2 überlastet (ZV1_elko_klemme.txt: 32 % über 600 A). Gegen kleine Widerstände spricht auch der Kurzschluss am Stecker J9: Mit 220 µF und 60 bis 75 mΩ liegt der Eingang dort trotz 1 µF an C21 in 22 bis 29 % der Fälle über 67 V, mit 0,15 Ω in höchstens 8 % (ZV1_gemeinsam.txt, ZV1_abhilfen_kurz.txt, ZV1_vorschlag.txt). (2) Anteil beim Klemmenkurzschluss, je nach Lesart von t(SC) an U2. Als Laufzeit: 33 % (W07_dioden2.txt) und 53 % (EF_L4_klemme.txt), mit Dioden bei 60 °C 47 und 73 %. Als Entprellung: 78 bis 80 % (ZV1_elko_fenster.txt, gegenpruefung/ZV1.json) und 90 % (EF_L4_klemme.txt), bei 60 °C 100 %. SLUSEE5E S. 10 nennt t(SC) „propagation delay“, also Laufzeit. Dazu kommt, dass die Rechnungen die unbekannte Eingangsdrossel des PC-Wandlers verschieden verteilen [L4-08]. Die Fassung hier ist an L01-01 (Feld P1) angeglichen; einwaende_L4.json nennt noch „ein Drittel bis vier Fünftel“ und typisch 65 bis 70 V. Im Bericht beide Themen gleich schreiben. (3) Stufe (1) ohne geändertes C1 hilft dem Akkueingang nicht: Bei Stopps aus 61 A und 33 V Akkuspannung steigt der Anteil unter −1 V in ZV1_vorschlag.txt sogar von 32 auf 46 %; mit C1 = 1 µF und 0,47 Ω in Reihe sind es 1 %, mit dem Kondensator am Bus 0 %. Deshalb gemeinsam mit T04-01 und N31-03 (Feld L1) entscheiden. (4) Punkt (6) der Abhilfe beruht auf einer einzigen Rechnung (ZV1_sperrdiode.txt); der Anteil der Fälle mit negativem Akkueingang steigt dabei von 8 auf 14 bis 15 %. Er steht nicht in einwaende_L4.json. (5) Nur Hersteller oder Messung: Laufzeit oder Entprellung von t(SC); Eingangsschaltung des PC-Wandlers; Verzug und Sättigungsstrom der eFuse. (6) Rest mit dem Kondensator: einwaende_L4.json nennt 1 bis 9 % für zusammen 0,15 Ω; über die ganze Spanne von 0,12 bis 0,2 Ω sind es 0,5 bis 10 % (ZV1_elko_fenster.txt). Am Ausgang der eFuses bleiben mit 0,15 Ω bis rund 12 % der Fälle über 67 V."
+  },
+  {
+   "id": "L4-07",
+   "titel": "Nach einem Stopp aus hohem Strom oder einem Armkurzschluss bleiben PC- und 5-V-Abgang 0,7 bis 9 ms stromlos; der Rechner kann entgegen E4c hart ausgehen",
+   "bereich": "B09",
+   "mitglieder": [
+    "T04-02",
+    "B16X-02",
+    "N31-01"
+   ],
+   "leit": "T04-02",
+   "kern": "Ursache: Öffnet das Motion-Gate unter Last, treibt die Akkuleitung ihren Strom in den Systembus und in die Eingangskondensatoren der Wandler. Daraufhin trennen sich U3 und U4 ohne jeden Fehler an ihren Abgängen, auf zwei Wegen. (a) Schnellabschaltung: Fließen länger als 2,2 bis 4,5 µs mehr als 8,9 A (U3) oder 5,9 A (U4), trennen sie 4 bis 7 µs nach dem Stopp. Danach fließt nach dem einzigen Bild von TI 0,7 bis 0,9 ms kein Strom. (b) Überspannungsabschaltung: Liegt der Bus 8,5 bis 14 µs über 48,2 bis 50,7 V, trennen sie ebenfalls. Hat U1 den Rückweg zum Akku gesperrt, sinkt der Bus danach nur um rund 1 V je Millisekunde. Beide Abgänge bleiben dann typisch 4 ms, höchstens rund 9 ms aus. An den Teilern R43/R44 und R53/R54 sitzt kein Kondensator, der die Spitze ausblendet. Bei einem Kurzschluss am Arm entlädt sich der Eingang des PC-Wandlers vorher zusätzlich rückwärts durch U3 [L4-08]. Wirkung: Der 5-V-Wandler überbrückt die Pausen (typisch 18 ms), Logik und Freigabekette laufen weiter. Der Rechner kann dagegen hart ausgehen, wenn sein Wandler zu wenig Eingangskapazität hat, obwohl er beim Not-Halt weiterlaufen soll (E4c). Keine Meldung nennt die Ursache; die kurze Pause (a) wird gar nicht gemeldet, weil FLT erst nach 1,1 bis 1,6 ms fällt. Häufigkeit: Weg (a) tritt bei Stopps aus 20 A in rund der Hälfte, aus 30 A in 75 bis 85 % und ab 45 A in fast allen Fällen auf. Weg (b) tritt bei Stopps aus 45, 60, 80 und 100 A in 7 bis 13, 24 bis 35, 41 bis 53 und 51 bis 66 % der Fälle auf, nach einem Kurzschluss an J3/J4 in rund drei Vierteln und am Ende eines Armkabels in 31 bis 77 %. Solche Ströme gibt es bei blockiertem Arm, Überstromabschaltung oder Einbruchstopp; ein zufälliger Not-Halt löst Weg (b) in höchstens 0,05 % der Fälle aus. Abhilfe: (1) Vor dem Anschluss Eingangskapazität, Eingangsdrossel und Leistungsaufnahme des PC-Wandlers messen, zusammen mit [L4-11], und die Kapazität auf zusammen 330 bis 470 µF (63 V) ergänzen, hinter der Schottky-Diode aus [L4-08], falls sie nötig ist. Mehr als 470 µF stören den Anlauf [L4-11]. U3 kehrt nur dann schnell zurück (0,06 bis 0,23 ms), wenn sein Ausgang über der Schwelle PGTH geblieben ist, heute 21,8 bis 23,2 V; darunter läuft er mit der langsamen Rampe hoch. Für 4 ms aus vollem Akku braucht das rund 310 µF bei 45 W und 440 µF bei 65 W, mit den Teilern aus [L4-09] rund 260 und 370 µF. Für die kurze Pause (a) genügen rund 200 µF. (2) Der gedämpfte Kondensator am Systembus [L4-06] verhindert Weg (b) und macht Weg (a) seltener. (3) Kommt er nicht: je 100 nF (X7R, mindestens 16 V) parallel zu R44 und R54; 10 nF genügen nicht. Eine echte Überspannung trennen die eFuses dann rund 0,8 ms später. (4) Beim Stoppversuch mit steigendem Strom und beim Kurzschlussversuch am Arm, beide mit angeschlossenen Wandlern, SYS_BUS_P, J9, den Strom durch U3 und FLT von U3 mitschreiben und die Pausen ausmessen. Eintritt: Normalbetrieb, aber selten (Stopp aus hohem Strom); nach einem Armkurzschluss Einzelfehler. Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-05",
+    "L4-06",
+    "L4-08",
+    "L4-09",
+    "L4-11"
+   ],
+   "offen": "(1) Nur Hersteller oder Messung: Zeit, bis U3 nach der Schnell- oder Rückstromabschaltung bei geladenem Ausgang wieder leitet. SLVSE94G Bild 8-16 (Ablesungen 0,65 bis 0,87 ms) zeigt einen kurzgeschlossenen Ausgang. Messbar schon vor der Bestellung mit der Prüfplatine TPS26630-33EVM. (2) Berichtigt gegenüber einwaende_L4.json (T04-02): Dort genügen 240 µF (45 W) und 340 µF (65 W), „wenn der Wandler bis 13 V herunter arbeitet“. Das reicht nicht, denn unter der PGTH-Schwelle schaltet U3 nur mit der dVdT-Rampe wieder ein (SLVSE94G S. 19, Abschnitt 8.3.2.1). Bis 22,6 V sind es 307 und 444 µF, mit 137 kΩ an R47 bis 16,5 V 256 und 369 µF (TF_L4_pruef.txt, EF_L4_ovp.txt). 330 µF reichen also nur bis rund 45 W, 470 µF bis 65 W; bei fast leerem Akku reicht beides nicht. (3) Schwere: W04_neubewertung.txt schlägt für T04-02 N vor (selten, keine Gefahr); Gegenprüfung und einwaende_L4.json bleiben bei M (E4c verlangt den Weiterlauf, Kapazität unbekannt). (4) Häufigkeit von Weg (b): Es gelten die geeichten Werte (W03_stopp_zusatz.txt). Die höheren aus gegenpruefung/ZT1.json (6 bis 26/32 bis 56/55 bis 73 % bei 45/60/80 A) setzen voraus, dass U1 sofort sperrt. (5) Nebenwirkung der 100 nF, eigene Überschlagsrechnung: Speisen die Antriebe bei totem Chopper 370 W zurück, steigt der Bus um 0,8 bis 2,2 V je Millisekunde (Zeiten aus B06-03, Feld L3). Die eFuses trennen dann rund 0,8 bis 2,1 V höher, also ungünstig erst bei rund 53 V. Die Eingangsprobe des PC-Wandlers mit 51 V (verification-plan.md V3; B09-09, Feld P4) müsste dafür auf 53 V steigen. (6) 680 bis 820 µF am PC-Wandler (Vorschlag aus der Gegenprüfung ZT1c) nicht übernehmen, sie gefährden den Anlauf [L4-11]."
+  },
+  {
+   "id": "L4-08",
+   "titel": "Kein Schutz gegen Rückstrom: Ein Kurzschluss an einer Armklemme treibt 53 bis 200 A aus dem PC-Wandler rückwärts durch die für 6 A gebaute eFuse U3",
+   "bereich": "B09",
+   "mitglieder": [
+    "S06-01"
+   ],
+   "leit": "S06-01",
+   "kern": "Ursache: U3 und U4 haben keinen Sperr-MOSFET, B_GATE und DRV sind offen. POWER_STAGE.md (Zeile 124) nennt den fehlenden Schutz gegen Rückstrom, betrachtet aber nicht den Stoß bei einem Kurzschluss. Der Rückstromvergleicher nimmt dem inneren Transistor zwar das Einschaltsignal, dessen Körperdiode leitet aber weiter vom Ausgang zum Eingang. Wirkung: Schließt eine Motorklemme oder ein Armkabel kurz, bricht der Systembus in wenigen Mikrosekunden ein, und die Eingangskondensatoren des PC-Wandlers entladen sich rückwärts durch U3. An J3/J4 fließen 53 bis 200 A, am Ende eines Armkabels 28 bis 85 A, bis das Motion-Gate nach 5 bis 8 µs trennt. Einen zulässigen Stoß in dieser Richtung nennt TI nicht, warnt aber allgemein, dass unbegrenzter Rückstrom die innere Schaltung einer eFuse beschädigen kann. TI lässt die Schaltung ohne Sperr-MOSFET nur zu, wenn Rückstrom nicht gesperrt werden muss, und bestückt ihn auf der eigenen Prüfplatine. Die Erwärmung allein (1 bis 6 mJ) ist unkritisch. Bleibt U3 danach leitend, fehlt dem PC-Abgang unbemerkt der Schutz [L4-13]; bleibt er offen, startet der Rechner nicht mehr. Entscheidend ist die Eingangsdrossel des PC-Wandlers, die niemand kennt: Je nach Annahme liegt die Mitte an J3/J4 bei 70 bis 118 A, ab rund 5 µH typisch unter 45 A. Eine harmlose Nebenwirkung hat derselbe Vergleicher im Betrieb: Bei einem Lastsprung ab rund 17 A in 0,3 ms sperrt U3 für 1,0 bis 1,7 ms, und die Firmware meldet fälschlich „PC-Sicherung hat abgeschaltet“. Abhilfe: (1) Vor dem Anschluss am PC-Wandler Eingangskapazität, deren Innenwiderstand, Eingangsdrossel und Verpolschutz messen, zusammen mit [L4-11], und die Rückstromprobe mit 6 V machen (W02-01, Feld P4). Fließen nach 8 µs weniger als 8 A, bleibt der Rückstrom auch beim Kurzschluss an J3/J4 unter 45 A, und Punkt 2 entfällt. (2) Sonst vor dem ersten Kurzschlussversuch eine Schottky-Diode (100 V, mindestens 5 A) in die Plusleitung zwischen J9 und dem Wandler setzen. Sie hält den Rückstrom ganz ab und beseitigt die Fehlmeldung. Sie braucht eine Kühlfläche (1,1 bis 1,6 W bei 65 W, 2,4 W an der Stromgrenze). Zusatzkondensatoren gehören dahinter, auf die Wandlerseite. Eine Drossel ist nur gleichwertig, wenn sie ihre 10 µH bis 30 A behält. (3) Firmware: den Fehlereingang von U3 entprellen (Meldung erst, wenn der Pegel 50 ms lang low bleibt, wie in N37-01, Feld F1) und die Meldung umbenennen, weil Unterspannung, Überspannung, Überlast und Rückstrom denselben Pegel erzeugen. (4) Nach dem ersten Kurzschlussversuch prüfen, ob U3 noch sperrt [L4-13]. (5) Rev B: Sperr-MOSFET an U3 und U4 nach Bild 8-7 des Datenblatts; er verhindert auch die Rückwärtsspeisung aus N26-03 (Feld P3). Eintritt: Einzelfehler. Schwere M, Verdacht: Der Rückstrom ist mehrfach gerechnet, ein Schaden aber nicht belegt. Art: neu.",
+   "verwandt": [
+    "L4-06",
+    "L4-07",
+    "L4-09",
+    "L4-11",
+    "L4-12",
+    "L4-13"
+   ],
+   "offen": "(1) Nur TI: zulässiger Strom der Körperdiode von OUT nach IN für 5 bis 25 µs. Beim Kurzschlussversuch mit begrenzter Energie den Strom an J9 mit einer Stromzange aufzeichnen. (2) Nur Messung: Eingangsschaltung des PC-Wandlers. (3) Abgleich mit Feld P4: W02-01 und W02_messvorschriften.md (M3) verlangen die Diode erst über 25 A in der Rückstromprobe und nennen „Schottky-Diode oder Drossel“; hier gilt sie ab 8 A, und die Drossel nur mit 10 µH bei 30 A (ZP5_abhilfe_rueckstrom.txt: mit Sättigung ab 8 A fließen 103 bis 173 A). Zwischen 8 und 25 A fehlt dort eine Aussage. (4) Mit der Diode fällt der Hauptschalter bei einem harten Einschalten ohne Rampe öfter mit aus (20 bis 34 statt 3 bis 12 %, ZV3_harteinschalten2.txt, zu W21-03, Feld L1). Das ist hinzunehmen, der Fall setzt schon einen Fehler am Motion-Gate voraus. (5) Für U4 gibt es nur eine Rechnung (ZP5_rueckstrom.txt: 33 bis 46 A aus dem 5-V-Wandler). Eine eigene Maßnahme an J10 nennt außer dem Sperr-MOSFET nur [L4-06] Punkt (6). (6) Titel und Zahlen des Eintrags (85 bis 250 A, 414 A) sind durch die Werte mit den verbindlichen Randbedingungen ersetzt. (7) Mitte des Rückstroms an J3/J4: 118 A (W02_studie_kurz.txt, W03_auswertung.txt), 86 bis 88 A (ZV1_u2_verzug.txt, ZV1_out.txt; diese Zahl steht auch in W03-01, Feld L2) und 70 A (EF_L4_klemme.txt). Alle rechnen mit denselben Grenzen für die Eingangsdrossel (0,02/0,05/5 µH), verteilen die Werte dazwischen aber verschieden; das klärt nur die Messung. Wäre U2 so schnell wie der Schwesterbaustein TPS48111, wären es 32 bis 39 A (W03-01). Im Bericht in beiden Themen dieselben Zahlen verwenden."
+  },
+  {
+   "id": "L4-09",
+   "titel": "eFuses U3 und U4 sind erst über 27,1 V am Systembus sicher ein und trennen unter 21,8 bis 23,2 V in 9 bis 16 µs; kurze Einbrüche nehmen Rechner und Steuerung mit",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09-07"
+   ],
+   "leit": "B09-07",
+   "kern": "Ursache: Der Hauptschalter überbrückt kurze Einbrüche der Akkuspannung (36 auf 25 V typisch 0,35 s), damit bei einer Überlast nur die Antriebe abschalten (E2d). Die eFuses machen das nicht mit. Ihre Unterspannungsteiler (R41/R42, R51/R52) trennen ohne Filter schon 9 bis 16 µs nachdem der Bus unter 21,8 bis 23,2 V fällt. Ihr Freigabeeingang SHDN (R45/R46, R55/R56) gilt laut Datenblatt erst ab 2,0 V sicher als ein, das sind bis zu 27,1 V am Bus; darunter hängt es vom Exemplar ab. Wirkung: Bei 31,5 V Ruhespannung erreicht ein gealterter oder kalter Akku (61 bis 95 mΩ) die 27,1 V mit rund 45 bis 70 A, ein neuer warmer (46 mΩ) erst mit mehr als 90 A. Dann können Rechner und Steuerung ausgehen, obwohl ihre Wandler bis 8 V (PC) und 17 V (5 V) weiterarbeiten würden. Die Schwelle PGTH (R47/R48, R57/R58) liegt auf demselben Wert; TI empfiehlt dafür die Abschaltschwelle des nachgeschalteten Wandlers. Nach einem solchen Einbruch kommt die eFuse deshalb nicht in 0,07 bis 0,25 ms zurück, sondern erst mit der langsamen Rampe. Ein tieferer Einbruch zieht außerdem die Wandlereingänge über die Körperdioden mit nach unten [L4-08]. Abhilfe: Nur Widerstandswerte ändern, vor der Bestellung der Bestückung. (1) R41, R47, R51 und R57 = 137 kΩ (0,1 %) statt 191 kΩ: U3 und U4 schalten dann bei 17,3 bis 18,0 V ein und erst bei 16,0 bis 16,9 V aus. (2) R46 und R56 = 100 kΩ statt 82 kΩ: SHDN ist dann ab 22,0 bis 22,4 V sicher ein. (3) R40 = 5,36 kΩ [L4-10]. Die Teiler an SHDN nicht weglassen: Ein offener Pin kann durch Kriechstrom über seinen Grenzwert von 5,5 V steigen. Danach bleibt ein Restfall: Liegt der Bus länger als rund 0,15 s unter rund 21 V und zieht der PC 65 W, verriegelt U3. Eine höhere Abschaltstufe der Firmware (33,0 V; B06-02, Feld F1) macht den ganzen Fall seltener: Dann erreichen erst 62 bis 97 A die 27,1 V. (4) In Stufe T4 einen Einbruch von 36 auf 22 V für 50 ms fahren und J9, J10 und beide FLT mitschreiben; TP39 braucht dafür 10 kΩ nach 3,3 V (B19-08, Feld P4). Eintritt: Normalbetrieb bei schwachem oder kaltem Akku und hohem Strom. Schwere M, wahrscheinlich. Art: neu. Mitzunehmen: Teil (b) aus S06-03 (Feld L1), er berichtigt eine frühere Fassung dieser Abhilfe.",
+   "verwandt": [
+    "L4-01",
+    "L4-02",
+    "L4-07",
+    "L4-08",
+    "L4-10"
+   ],
+   "offen": "(1) Mit Feld L1 abgestimmt: S06-03, Teil (b), wollte UVLO und PGTH von U3 bei 22,6 V lassen, weil U3 unter 23,6 V die 65 W nicht mehr liefert und dann verriegelt. Es gilt die tiefere Schwelle für beide eFuses, zusammen mit R40 und R46; S06-03 verweist jetzt darauf. Grund: Heute fällt der Rechner bei jedem solchen Einbruch nach 9 bis 16 µs aus, verriegeln kann U3 dagegen erst nach mindestens 20 + 129 = 149 ms (SLVSE94G S. 9 und 23; gegenpruefung/ZP1.json). (2) Werden die Werte geändert, gelten an anderen Stellen neue Sollwerte: „sicher ab 27,1 V“ in B01-11, B06-10 und B09-09, die Strombegrenzung 2,8 bis 3,2 A in B19-04 (alle Feld P4) und die 22,6 V in N37-01 (Feld F1). (3) Nur Messung: wirkliche Schaltschwelle von SHDN (TI nennt nur 0,8 und 2,0 V) und Innenwiderstand des Akkus im Millisekundenbereich (W02-01, Feld P4). (4) Die 0,5 s im Titel des Eintrags sind überholt, siehe [L4-01]."
+  },
+  {
+   "id": "L4-10",
+   "titel": "PC-eFuse U3 sichert nur 2,77 A statt 3,0 A zu; nach einer Überlast bleibt der Rechner aus, bis der ganze Roboter aus- und eingeschaltet wird",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09-03"
+   ],
+   "leit": "B09-03",
+   "kern": "Ursache: R40 = 6,04 kΩ stellt U3 auf 2,98 A ein, mit Toleranz 2,77 bis 3,19 A; PC-003 nennt 3,0 A. MODE ist offen, also verriegelt U3 nach einer Überlast. SHDN liegt fest am Teiler R45/R46, der ESP32 kann U3 deshalb nicht zurücksetzen. Wirkung: Die 65 W des Leistungsbudgets brauchen 2,36 A bei 27,5 V und 2,24 A bei 29 V, das sind 17 und 24 % Reserve. Gemessen sind bisher nur 25 W. Der PC-Wandler nimmt konstante Leistung auf: Erreicht er die Grenze, bricht seine Eingangsspannung zusammen, statt dass der Strom begrenzt weiterfließt. U3 lässt zuerst 20 bis 31 ms lang höchstens den doppelten Strom zu, begrenzt dann auf den einfachen und verriegelt nach weiteren 129 bis 202 ms, bei Überhitzung früher. Der Rechner geht hart aus, die Antriebe werden ohne Lebenszeichen nach 0,5 s gesperrt, die Arme fallen, und nach 10 Minuten schaltet sich der Roboter ab. Zurücksetzen lässt sich U3 nur, indem der ganze Roboter aus- und eingeschaltet wird; die Firmware meldet nur eine Warnung. Abhilfe: (1) R40 auf 5,36 kΩ (1 %) ändern, dann begrenzt U3 auf 3,1 bis 3,6 A. Das ist nur eine Bestückungsänderung und passt zu [L4-09]; Kabel (0,75 mm²) und Stecker tragen das. (2) Die 65-W-Grenze im BIOS vor dem ersten Betrieb setzen und die Spitzenleistung beim Hochlauf und unter Last akkuseitig bei 29 bis 31,5 V messen. (3) In die Bedienhinweise: Nach einer Abschaltung des PC-Zweigs hilft nur Aus- und Einschalten. (4) Rev B: SHDN von U3 über einen Open-Drain-Transistor vom ESP32 schaltbar machen oder MODE für den selbsttätigen Wiederversuch an Masse legen. Eintritt: Normalbetrieb (Lastspitze des Rechners bei schwachem Akku). Schwere M, sicher. Art: bekannt offen (REV_A_ASSUMPTIONS.md, A10).",
+   "verwandt": [
+    "L4-09",
+    "L4-11",
+    "L4-13",
+    "L4-15"
+   ],
+   "offen": "(1) Nur Messung: Spitzenleistung des Rechners. (2) Berichtigt gegenüber einwaende_L4.json (B09-03): Dort verriegelt U3 „nach 20 bis 31 ms (doppelter Strom) oder 129 bis 202 ms (Grenzstrom)“. Nach SLVSE94G S. 9, 23 und 28 folgen beide Zeiten aufeinander, zusammen 149 bis 233 ms; so auch bei B09-07 und in ZP6_wandler.txt. (3) Kleine Unterschiede der Grenzwerte: 2,75 bis 3,21/3,22 A im Eintrag und in der Gegenprüfung, 2,77 bis 3,19 A in W07_schwellen.csv C01 (Tabellenpunkt 4,02 kΩ). Es gilt W07. (4) Mit R40 = 5,36 kΩ steigt auch die Leistung, die U3 dauernd in einen Fehler dahinter liefert: bei 42 V 130 bis 152 statt 116 bis 134 W (TF_L4_pruef.txt). Das betrifft [L4-15] und den gerissenen Kondensator C22: Dort steigt die Leistung von 91 bis 109 auf 104 bis 128 W (F04-01, Feld L1, nennt für heute bis rund 105 W). An der Abhilfe ändert es nichts. (5) Neue Sollwerte in B19-04 und F04-04 nachführen."
+  },
+  {
+   "id": "L4-11",
+   "titel": "Anlauf von U3 in den unbekannten PC-Wandler nicht nachgewiesen: Nimmt der Wandler schon in der Rampe Leistung auf, verriegelt U3 nach 2,3 bis 2,9 s",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09-02"
+   ],
+   "leit": "B09-02",
+   "kern": "Ursache: C20 (22 nF) gibt U3 eine rund 20 ms lange Einschaltrampe. In dieser Zeit muss U3 den Eingangskondensator des PC-Wandlers laden und zugleich die Leistung liefern, die der Wandler schon ab rund 8 V aufnimmt. Wird U3 dabei zu heiß, begrenzt er den Strom und schaltet nach 2,3 bis 2,9 s verriegelt ab. Auf dieser Platine geschieht das früher als auf der Prüfplatine von TI, weil unter U3 nur ein Via sitzt (B09-08, Feld P1). Der Wandler hat kein Typenschild; Eingangskapazität, Einschaltschwelle und Anlaufverhalten sind unbekannt. Der Prüfplan (verification-plan.md V3) nennt die Kapazität nicht, und sein Kriterium EW-03 (30 ms Verzug oder Einschalten über 30 V) genügt nicht in jedem Fall. Wirkung: Bei vollem Akku sind im ungünstigsten Fall 990 µF mit 2 W, 530 µF mit 5 W und 320 µF mit 10 W möglich, mit 25 W weniger als 30 µF. Wird das überschritten, startet der Rechner nicht oder nur manchmal. U3 bleibt dann verriegelt, bis der ganze Roboter aus- und eingeschaltet wird. Die Kapazität allein ist nicht das Problem, ohne Last lädt U3 auch mehrere Millifarad; entscheidend ist die Leistung während der Rampe. Abhilfe: Vor dem Anschluss an J9 am PC-Wandler Eingangskapazität, Einschaltschwelle und Eingangsstrom in den ersten 200 ms messen. In verification-plan.md V3 anstelle von EW-03 als Annahmekriterium eintragen: Leistungsaufnahme frühestens 150 ms nach dem Anlegen und höchstens 1000 µF, oder höchstens 470 µF und höchstens 5 W bis zum Ende der Rampe. Erfüllt der Wandler das nicht, ihn über PGOOD von U3 freigeben (TP38, braucht einen Pull-up) oder ersetzen. Mit dem Zusatzkondensator aus [L4-07] zusammen höchstens 470 µF. Ein größerer C20 hilft nur, wenn der Wandler erst nach der Rampe Leistung aufnimmt. Den Anlauf bei 42 V und warmer Platine am Prototyp aufzeichnen (J9, Eingangsstrom). Eintritt: Normalbetrieb (jedes Einschalten). Schwere M, wahrscheinlich. Art: bekannt offen (PC-004, verification-plan.md V3).",
+   "verwandt": [
+    "L4-07",
+    "L4-08",
+    "L4-10",
+    "L4-16"
+   ],
+   "offen": "(1) Nur Messung: Eingangskapazität, Einschaltschwelle und Anlaufleistung des PC-Wandlers. (2) Abgleich mit Feld P4: W02_messvorschriften.md (M3) nennt als Grenzen 990 µF bei 2 W, 530 µF bei Einschalten ab 30 V und 1400 µF bei 150 ms Verzug. Das sind die gerechneten Kippwerte ohne Reserve; als Annahmekriterium gelten die kleineren Werte hier. (3) Die Kapazitäten hängen am Wärmemodell: typisch 2464/1122/742/98 µF bei 2/5/10/25 W (W02_anlauf_pc.txt) gegen 2357/1359/980/0 µF (ZU4_w02.txt). Das Kriterium stützt sich auf die ungünstigen Werte 991/533/324 µF. (4) Die Aussage „470 µF läuft in allen Fällen bis 65 W hoch“ im Eintrag gilt nur mit einer fest eingebauten Neustartpause von 50 ms und ist zu streichen."
+  },
+  {
+   "id": "L4-12",
+   "titel": "Stecken unter Spannung ist nirgends verboten: Ein leerer PC-Wandler an J9 zieht 35 bis 130 A, ein leerer Arm oder Lift am freigegebenen Bus 230 bis 510 A",
+   "bereich": "B09",
+   "mitglieder": [
+    "S02-02"
+   ],
+   "leit": "S02-02",
+   "kern": "Ursache: J9 und J10 führen Akkuspannung, solange der Hauptschalter ein ist. J3, J5, J7, J8 und J12 führen sie bei freigegebenen Antrieben und danach noch bis zu rund 4 Minuten aus den Kondensatoren. Für diese Stecker verbietet keine Unterlage und kein Aufdruck das Stecken und Ziehen unter Spannung; der Steckerhersteller verbietet es ausdrücklich. Wirkung: Wer den PC-Wandler an J9 steckt, löst einen Ladestoß von 35 bis 130 A aus, den U3 abschaltet. Dessen Eingang bleibt dabei typisch bei 53 bis 58 V und überschreitet die zulässigen 67 V nur mit sehr kurzem Kabel in einzelnen Fällen [L4-05]. Der Rechner läuft danach an, und niemand merkt, dass der Vorgang riskant war. Naheliegend ist es zum Beispiel beim Versuch, eine ausgelöste eFuse durch Aus- und Einstecken zurückzusetzen; das wirkt nicht. Der 5-V-Wandler an J10 ist unkritisch (höchstens 16 A). Gefährlicher ist das Anschließen eines leeren Arms, des Fahrantriebs oder des Lift-Wandlers bei freigegebenen Antrieben. In den Stecker fließen 230 bis 510 A, und der Source-Anschluss von U2 fällt typisch auf −18 bis −43 V, zulässig sind −30 V. Das gilt, wenn sonst nur C312 und C313 am Bus hängen; mit allen übrigen Antrieben sind es typisch −1 bis −7 V, ungünstig aber auch dann unter −50 V. Wird U2 dabei beschädigt und das Motion-Gate bleibt leitend, trennen Not-Halt und Überstromabschaltung die Antriebe nicht mehr. Abhilfe: (1) Regel in Montage- und Prüfstandanleitung aufnehmen und neben die Stecker drucken, ein Aufkleber genügt: „Nur bei ausgeschaltetem Roboter stecken oder ziehen“. Für J3 bis J8 und J12 zusätzlich: „Motion-Bus vorher unter 5 V“. (2) C21 und C26 = 1 µF [L4-05] und R7 bis R10 = 100 Ω (U02-01, Feld L2) mindern die Folgen, ersetzen die Regel aber nicht. (3) In Stufe T4 das Stecken des PC-Wandlers einmal bei rund 34 V mit 1 m Kabel, 100 µF und zunächst 1 Ω in Reihe nachstellen, den Widerstand dann schrittweise verkleinern und die Spannung an U3.5 gegen U3.8 messen. Eintritt: Bedienung. Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-05",
+    "L4-06",
+    "L4-08"
+   ],
+   "offen": "(1) Nur Messung: Eingangskapazität und Drossel des PC-Wandlers. (2) Abgleich mit Feld P3: Regel und Aufdruck stehen auch in S02-04 (Arbeitsregel, Motion-Bus unter 5 V) und bei den Steckeraufdrucken (B03B-02, B17-08, B18-06). Im Bericht ein Wortlaut und eine Stelle. (3) Kippwert: W02 und die Gegenprüfung ZU4 nennen 0,2 bis 0,7 µH Kabel und Wandler, unter denen das Stecken an J9 gefährlich wird; mit der abgelesenen Abschaltkurve sind es rund 0,2 µH (EF_L4_stecken.txt). W02-01 (Feld P4) stützt darauf den Satz „Die Klemme an U3 und U4 ist ohne Messung nötig“, siehe [L4-05] Punkt (5). (4) Die 58 bis 267 V und „über 67 V in 14 bis 19 von 20 Fällen“ aus der ersten Gegenprüfung sind widerlegt und nicht zu übernehmen. (5) Der Versuch bei 33,5 V aus der Gegenprüfung kann an ungünstigen Exemplaren scheitern (Einschaltschwelle bis 33,5, mit C6 bis 33,7 V); deshalb 34 V."
+  },
+  {
+   "id": "L4-13",
+   "titel": "Verlieren die eFuses U3 oder U4 ihre Schutzwirkung, bemerkt es niemand; Kontrolle nach einem Kurzschluss und wiederkehrende Prüfung fehlen",
+   "bereich": "B09",
+   "mitglieder": [
+    "F04-04"
+   ],
+   "leit": "F04-04",
+   "kern": "Ursache: U3 und U4 sind der einzige Schutz der 0,75-mm²-Leitungen zum PC- und zum 5-V-Wandler. Kein Eingang des ESP32 misst Strom oder Spannung hinter ihnen, IMON ist offen, SHDN liegt fest am Systembus, und der Fehlerausgang von U4 endet am Testpunkt TP39. Der Prüfplan (Stufe T4) misst Stromgrenze und Kurzschluss einmal, verlangt danach aber keine Kontrolle. Dabei löst gerade dieser Versuch den Vorgang aus, der die eFuse beschädigen kann [L4-05, L4-08, L4-17]. Wirkung: Ist der innere Transistor durchlegiert oder eine Grenze für Strom oder Überspannung verstellt, arbeitet der Zweig unverändert weiter, und nichts meldet es. TI rechnet bei dieser Reihe 5 % der Ausfälle als „Ausgang bleibt an“. Ein zweiter Fehler im Wandler oder Kabel würde dann erst vom Hauptschalter (nominell 80 A) oder der 60-A-Sicherung getrennt. Eine Ader mit 0,75 mm² erwärmt sich schon bei 20 A um rund 290 K; die Leitung kann brennen. Abhilfe: (1) In Stufe T4 und in die wiederkehrende Prüfung aufnehmen: nach jedem Kurzschluss an J9 oder J10 und in festen Abständen, zum Beispiel jährlich, bei abgezogenem Akku und entladenen Kondensatoren den Widerstand von TP6 (Plus des Messgeräts) nach TP11 und nach TP12 messen. Ein heiler Zweig zeigt viele Kiloohm, ein durchlegierter unter 1 Ω. (2) Diese Messung findet keine verstellte Grenze. Deshalb bei der Inbetriebnahme beide Stromgrenzen mit elektronischer Last messen und protokollieren: U3 2,77 bis 3,19 A (mit R40 = 5,36 kΩ 3,1 bis 3,6 A, [L4-10]), U4 1,82 bis 2,14 A. Ebenso die Überspannungsabschaltung (48,2 bis 50,7 V) mit einem Netzteil. (3) Rev B: IMON beider Bausteine an ADC-Eingänge, FLT von U4 an einen Eingang des ESP32. SHDN nur bei U3 schaltbar machen, denn über U4 versorgt sich der ESP32 selbst. Eintritt: Mehrfachfehler (erst der stille Ausfall, dann ein Fehler im Wandler oder Kabel). Schwere M, sicher. Art: neu.",
+   "verwandt": [
+    "L4-05",
+    "L4-08",
+    "L4-10",
+    "L4-14",
+    "L4-15",
+    "L4-17"
+   ],
+   "offen": "Kein Widerspruch offen. Abgleiche: (1) Feld P4 sammelt Sollfenster und wiederkehrende Prüfungen (W01-02); diese Messung gehört in dieselbe Liste, zusammen mit F01-03, F02-03 und F03-04. (2) B19-02 und N40-01 (Feld P4) verlegen Spannungsmessungen hinter U3 und U4 von TP11 und TP12 an J9 und J10, weil TP12 dicht neben R54 liegt. Stromlos ist TP12 unkritisch; J9 Pin 1 und J10 Pin 1 sind dieselben Netze und genauso geeignet. (3) TP39 und TP40 zeigen ohne Pull-up nichts an (B19-08, Feld P4). (4) Die in B04X-01 und B06X-02 (Feld L1) verlangte Firmwareprüfung trennt einen zweiten Fehler über 8 A nach 1 s, solange die Antriebe gesperrt sind. Sie mildert die Folge, findet die stille Vorschädigung aber nicht. (5) T02-03 (Feld P4) führt die Messungen TP6 gegen TP11 und TP12 in der gemeinsamen Liste für Stufe T0; dort nur einmal beschreiben."
+  },
+  {
+   "id": "L4-14",
+   "titel": "LED-Leiste hängt ohne Strombegrenzung an den 5 V der Logik: Ein Kurzschluss schaltet den ganzen Roboter ab, ein Teilkurzschluss heizt unbemerkt mit bis zu 36 W",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09-04",
+    "B12X-02",
+    "B09X-01"
+   ],
+   "leit": "B09-04",
+   "kern": "Ursache: J18 liegt ohne Schalter und ohne Strombegrenzung an derselben 5-V-Schiene wie U12 (3,3 V für ESP32, Watchdog und Fehlerspeicher) und der CAN-Baustein U13. Den 5-V-Strom misst niemand, und der Fehlerausgang von U4 endet am Testpunkt TP39. Für die Kabel an J22 und J24 hat der Projektinhaber genau diese Folge ausgeschlossen (E4c, E10) und Strombegrenzungen eingebaut. An J18 fehlt sie, und keine Unterlage nennt den Unterschied. Wirkung: (1) Harter Kurzschluss in der Leiste oder ihrem Kabel (unter 0,34 bis 0,49 Ω): Der Wandler begrenzt auf 6,6 bis 9 A, die Schiene bricht in weniger als 0,1 ms ein, und der Hauptschalter öffnet. Rechner und Antriebe werden hart stromlos, die Arme fallen. Solange der Kurzschluss besteht, endet jeder Einschaltversuch nach rund 5 s ohne Anzeige. (2) Teilkurzschluss, etwa durch Quetschung oder Feuchte: Bei 0,6 bis 3 Ω setzt er dauernd 8 bis 36 W an einer Stelle um, ungünstig 43 W, während 5 V und Logik normal weiterlaufen. U4 trennt erst ab 1,82 A am Akkubus, das sind 50 bis 77 W. Ein Kunststoffträger kann sich entzünden. E3 und E5 nehmen diesen Fall nicht in Kauf. (3) Zu große Leiste: Die Parameter erlauben 300 LED bei voller Helligkeit. Das wären 5,9 bis 9,8 A und damit mehr, als der Wandler sicher liefert (6,6 A). Abhilfe: (1) In das LED-Kabel nahe der Platine einen elektronischen Begrenzer mit Abschaltung einbauen, zum Beispiel TI TPS2553-1 mit 20 kΩ an ILIM. Er begrenzt nach rund 2 µs auf 1,20 bis 1,38 A und schaltet nach 3 bis 11 ms ab, bis der Roboter neu eingeschaltet wird. Damit bleibt die 5-V-Schiene beim harten Kurzschluss stehen, und an einer Fehlerstelle entstehen dauernd höchstens rund 7 W. Das reicht für 60 LED bei 40 % Helligkeit (höchstens 0,8 A); ein Kondensator an der Leiste darf höchstens rund 470 µF haben. Für mehr LED die Grenze passend wählen oder die Leiste aus einem eigenen Wandler speisen. (2) Eine rückstellbare Sicherung verhindert den Ausfall nicht (bis zu 10 s Auslösezeit) und begrenzt den Teilkurzschluss nur grob. Eine Schmelzsicherung widerspricht TOP-005 und kommt ebenfalls zu spät. (3) Firmware: Anzahl mal Helligkeit so begrenzen, dass der LED-Strom unter dieser Grenze bleibt. (4) Leiste auf nicht brennbarem Träger verlegen, das Kabel geschützt führen und den Kurzschluss an der Leiste in Stufe T6 einmal auslösen. In E4c und E10 die Leiste an J18 ergänzen. (5) Rev B: zwei getrennt begrenzte Zweige hinter J11, die Leiste mit Schalter und Fehlermeldung an den ESP32, die Logik mit rund 1 A. Eintritt: Einzelfehler am Kabel oder an der Leiste. Schwere M, sicher (die Leistung am Teilkurzschluss ist ein Rechenbeispiel, der Fehlerwiderstand ist angenommen). Art: neu.",
+   "verwandt": [
+    "L4-13",
+    "L4-16",
+    "L4-18"
+   ],
+   "offen": "(1) Zahl und Typ der LED (Strom je LED, eingebaute Kondensatoren) sind nicht festgelegt; davon hängt die Grenze ab. (2) Entscheidung des Projektinhabers: LOGIC-001 (gesperrt) sieht 5 A dauernd ohne Strombegrenzung durch Software vor, verification-plan.md und Stufe T6 verlangen den Nachweis ausdrücklich ohne Helligkeitsgrenze. Ein Begrenzer mit 1,2 A und die Grenze in der Firmware weichen davon ab. Entweder die Leiste klein halten und beides festschreiben oder ein eigener Wandler. (3) Abgleich mit Feld L1: F06-03 beschreibt denselben Teilkurzschluss an C207, C209, C236 und C237 auf der Platine; dort hilft der Begrenzer im Kabel nicht. Die zwei getrennten Zweige in Rev B sind dieselbe Maßnahme, einmal beschreiben. (4) Die Empfehlungen „2 bis 3 A rückstellbar“ (B09-04) und „rund 1 A Haltestrom“ (B09X-01) sind gestrichen. (5) Der TPS2553-1 stammt aus der Vorstufe und hat noch keine zweite Prüfung. Im Datenblatt nachgelesen (SLVS841G S. 5 bis 7): 1200/1295/1375 mA bei 20 kΩ, 2 µs, 3/7,5/11 ms, Eingang höchstens 6,5 V empfohlen. Bei einem Regelfehler des Wandlers (bis 7 V, [L4-18]) liegt er an seiner Grenze. (6) Löst der Begrenzer aus, bleibt die Leiste dunkel, und weder PMU noch Benutzer erfahren den Grund; vergleiche F04-03 (Feld F1)."
+  },
+  {
+   "id": "L4-15",
+   "titel": "Wandler für PC und Lift ohne Vorgabe zu Trennung und Überspannungsschutz: Legiert ihr Schalter durch, liegen bis 42 V am 12-V-PC oder an den 24-V-Hubantrieben",
+   "bereich": "B09",
+   "mitglieder": [
+    "F07-05"
+   ],
+   "leit": "F07-05",
+   "kern": "Ursache: Der 5-V-Wandler muss galvanisch getrennt sein, damit ein durchlegierter Schalter nicht die Akkuspannung durchreicht (E5). Für die Wandler von PC (12 V, an J9) und Lift (24 V, an J8) gibt es diese Vorgabe nicht. Beide haben kein Typenschild und kein Datenblatt, und der Prüfplan (V3) erwartet sie als nicht getrennt. Ihre Ausgangsspannung misst niemand; J13, der Platz für die Messung der 24 V, ist unbestückt und führt auf keinen Eingang. Wirkung: Legiert dort der Schalter durch, steigt der 12-V-Eingang des PC schon nach rund 70 µs über 15,5 V und nach rund 20 ms auf bis zu 42 V. An den Hubantrieben liegen kurz rund 46 V und dann dauernd 42 V; zulässig sind 24 V. Dasselbe kann ein verstellter Einsteller bewirken, falls das Modul einen hat. U3 begrenzt nur den Strom und lässt bei 42 V 116 bis 134 W durch, am Lift trennt erst das Motion-Gate. Der PC wird zerstört, mit Brandgefahr im Gehäuse, oder die Hubantriebe fallen aus. Ohne Rechner stoppen die Antriebe nach 0,5 s, und die Arme fallen. Abhilfe: (1) Vor dem Anschluss von PC und Hubantrieben beide Module auf Trennung, Einsteller und Verhalten bei Überspannung prüfen. (2) Nicht getrennte Module nur mit einem Kurzschließer am Ausgang betreiben: rund 15 V am PC (muss 140 A Stoß aushalten; U3 verriegelt danach nach höchstens 0,23 s), rund 28 V am Lift (250 A Stoß; das Motion-Gate trennt sofort, die Arme fallen). Eine eigene Sicherung am Lift braucht der Kurzschließer nicht; TOP-005 und LIFT-002 lassen sie heute auch nicht zu. (3) Besser sind getrennte Wandler mit eigenem Überspannungsschutz und einem Eingangsbereich, der 27,5 bis 46 V ohne Lücke abdeckt. Die Reihen DDR-120 und DDR-240 von Mean Well tun das nicht, DDR-60L (60 W) schon. (4) Einen Einsteller nach dem Abgleich sichern und die Spannung vor jedem Anstecken des PC messen. (5) E5 um beide Wandler ergänzen oder das Restrisiko vom Projektinhaber bestätigen lassen. Eintritt: Einzelfehler im Wandler. Schwere M, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-10",
+    "L4-13",
+    "L4-18"
+   ],
+   "offen": "(1) Nur Messung nach verification-plan.md V3: ob die vorhandenen Module getrennt und einstellbar sind und wie sie auf einen Regelfehler reagieren. Das einstellbare Modul (1 bis 36 V) steht nur im Beschluss vom 2026-09-10; die externe Stückliste nennt es nicht. (2) Entscheidung des Projektinhabers zu E5. (3) Mit R40 = 5,36 kΩ [L4-10] lässt U3 bei 42 V 130 bis 152 W durch (TF_L4_pruef.txt); die Zahl im Bericht an den beschlossenen Wert anpassen. (4) DDR-60L liefert 60 W und reicht für das PC-Budget von 65 W (PC-002) nur knapp, am Lift nur für je einen Hubantrieb. (5) Abgleich mit Feld P4: B09-09 verlangt die Eingangsprobe des PC-Wandlers mit 51 V, dieselbe Messreihe. (6) Abgleich mit Feld L2: B06-09 und B14-01 empfehlen aus einem anderen Grund (Fehlerstrom unter der Auslöseschwelle) eine Schmelzsicherung mit 10 A im Lift-Kabel; dafür müsste der Projektinhaber TOP-005 und LIFT-002 ändern. Im Bericht nur dort empfehlen und hier darauf verweisen."
+  },
+  {
+   "id": "L4-16",
+   "titel": "5-V-Zweig: Bei vollem Akku und warmer Platine läuft U4 nur mit kleiner Startlast sicher hoch, weil der Wandler schon mitten in der Einschaltrampe startet",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09X-03"
+   ],
+   "leit": "B09X-03",
+   "kern": "Ursache: Der 5-V-Wandler DDR-30L-5 hat 680 µF am Eingang und beginnt laut Prüfbericht des Herstellers ohne Verzug, sobald sein Eingang 18 bis 19 V erreicht. U4 steht dann mitten in der Rampe und muss den Kondensator laden und zugleich den Wandler versorgen. Wegen des einzelnen Vias im Kühlpad (B09-08, Feld P1) wird er früher zu heiß als auf der Prüfplatine von TI. Wirkung: Bei vollem Akku verträgt U4 im ungünstigsten Fall nur 5,7 W Startlast bei 55 °C warmer Platine, 3,3 W bei 63 °C und 2,5 W bei 70 °C; typisch sind es 15 bis 34 W, und bei 30 V am Bus gelingt der Hochlauf mit jeder Last. Erwartet werden 1 bis 2,5 W, die Reserve ist also klein. Eine LED-Leiste, die beim Anlegen der 5 V aufleuchtet, kann den Start verhindern. Der Wandler taktet dann, U4 verriegelt nach 2,3 bis 2,9 s, und der Roboter geht nach rund 5 s wieder aus, ohne eine Ursache zu melden. Ein Schaden entsteht nicht. Abhilfe: (1) In den Stufen T4 und T6 den Hochlauf von U4 mit dem DDR-30L-5 und der vorgesehenen LED-Leiste bei 42 V und auf rund 60 °C erwärmter Platine aufzeichnen (LOGIC_BUCK_IN_P, V5V). (2) Als Annahmekriterium eintragen: Startlast am 5-V-Zweig vor dem Start der Firmware höchstens 2,5 W. (3) Bei einer Layoutänderung mehr Vias in das Kühlpad setzen (B09-08, B03A-03, Feld P1); ein größerer C25 hilft nicht. Eintritt: Normalbetrieb, aber selten (voller Akku und warme Platine zugleich beim Einschalten). Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-11",
+    "L4-14"
+   ],
+   "offen": "(1) Nur Messung: wirkliche Startlast der LED-Leiste und Kapazität auf der Ausgangsseite des Wandlers. (2) Zwei Rechnungen für die ungünstigste Startlast: 3,3 bis 7,8 W bei 63 °C (NEU1_u4_anlauf.txt, Eichfaktor 1,0 bis 0,8) und 4,4 W (B09X_u4_grenzlast.txt, geeicht), entsprechend 5,7 bis 10,3 gegen 6,3 W bei 55 °C und 2,5 bis 6,0 gegen 3,0 W bei 70 °C. Hier steht das untere Ende. B09-08 (Feld P1) nennt „von 7,2 auf 4,4 W“; im Bericht dieselbe Rechnung verwenden oder die Spanne nennen."
+  },
+  {
+   "id": "L4-17",
+   "titel": "Trennt U3 oder U4 einen Kabelkurzschluss, fällt der Ausgang auf −1,9 bis −3,4 V, anfangs kurz auf −4 bis −8 V; zulässig sind −0,3 V",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09X-02"
+   ],
+   "leit": "B09X-02",
+   "kern": "Ursache: Trennt U3 oder U4 einen Kurzschluss am Ende eines Kabels, fließt der Strom der Leitungsinduktivität durch D405 oder D406 weiter. Diese Dioden (PMEG10020ELR, 2 A) haben bei 50 bis 70 A selbst 2 bis 3 V Flussspannung und liegen 8 bis 14 mm vom Baustein entfernt. C22 und C27 sind auf der Masseseite nur über eine 0,2-mm-Bahn und ein Via angeschlossen. Wirkung: Der Ausgang fällt für Zehntelmikrosekunden auf −4 bis −5 V (Kurzschluss am Kabelende) oder −6 bis −8 V (Kurzschluss am Stecker), danach auf −1,9 bis −3,4 V. Mit 1 m Kabel ist der Strom nach 19 bis 25 µs null, am Stecker nach rund 3 µs. Erlaubt sind −0,3 V. TI verlangt die Diode unmittelbar am Baustein und warnt sonst vor Fehlfunktion oder Schaden. Dafür, dass es meist gut geht, spricht: Auf der eigenen Prüfplatine setzt TI ebenfalls nur eine 2-A-Diode ein, dort aber am Baustein. Zusammen mit der Überspannung am Eingang [L4-05] kann das die eFuse vorschädigen. Beim Stopp der Antriebe kommt es dazu kaum. Abhilfe: (1) Beim Kurzschlussversuch in Stufe T4 auch OUT gegen GND unmittelbar am Baustein messen, einmal mit dem Kurzschluss am Ende von 1 m Kabel, und danach prüfen, ob der Transistor noch sperrt [L4-13]. (2) Bei einer Layoutänderung eine größere Schottky-Diode (100 V, 10-A-Klasse) und C22, C27 mit eigenen Vias unmittelbar an OUT und GND setzen. Eintritt: Einzelfehler. Schwere N, sicher. Art: neu.",
+   "verwandt": [
+    "L4-05",
+    "L4-13"
+   ],
+   "offen": "(1) Nur TI: ob kurze Impulse unter −0,3 V an OUT zulässig sind. (2) Häufigkeit beim Stopp ohne Kurzschluss: OUT unter −0,3 V bei 61 und 100 A in 7 und 43 % der Fälle (gegenpruefung/ZV1.json zu U01-01) gegen 0 bis 1 % bei 100 A (EF_L4_stopp.txt). Es hängt an der unbekannten Eingangsdrossel des PC-Wandlers. Im Bericht nur „selten“, keine Zahl. (3) Die Aussage „rund 38 µs bei −3,0 bis −3,3 V“ im Eintrag ist berichtigt; 38 µs ist die Zeit unter −0,3 V. (4) Abgleich mit Feld P4: W17-02 berichtigt den Text der Änderungsliste zu D405 und D406. (5) Tiefste Spitze beim Kurzschluss unmittelbar am Stecker J9 oder J10: hier im Median −6 bis −8 V (EF_L4_j9.txt); die zwei noch laufenden Rechnungen zum gemeinsamen Satz von Änderungen nennen −11 bis −15 V (notizen/LA1.md) und −5 bis −17 V für weniger als 1 µs (notizen/LA2.md). Nach deren Abschluss angleichen; an Schwere und Abhilfe ändert es nichts."
+  },
+  {
+   "id": "L4-18",
+   "titel": "Überspannung auf der 5-V-Schiene: U12 verträgt 6 V, der Wandler schaltet erst bei 5,75 bis 7 V ab; ob die Antriebe dann gesperrt bleiben (E5), ist nicht belegt",
+   "bereich": "B09",
+   "mitglieder": [
+    "B09-06",
+    "B08-07"
+   ],
+   "leit": "B09-06",
+   "kern": "Ursache: Nach E5 hat die Platine keinen Überspannungsschutz am 5-V-Eingang J11. Der gewählte 5-V-Wandler schaltet bei einem Regelfehler erst zwischen 5,75 und 7 V ab, gemessen bei 6,76 V. U12 verträgt am Eingang höchstens 6 V; alle anderen Bauteile an der 5-V-Schiene decken dieses Fenster ab. Der Projektinhaber hat am 2026-12-16 entschieden, U12 zu behalten. Hinter U12 hängen ESP32, Not-Halt-Eingang, Watchdog und Freigabekette gemeinsam an der 3,3-V-Schiene. Wirkung: (1) U12 kann durchlegieren und bis 7 V auf die 3,3-V-Schiene geben; ESP32 und Logik wären zerstört. (2) E5 nimmt an, dass die Antriebe dabei gesperrt bleiben. Belegt ist das nicht. Bei einem Regelfehler führt der Weg nach den Datenblättern in den sicheren Zustand: Bis 6,5 V wirken Watchdog und Freigabekette weiter, spätestens bei 7 V schaltet der Wandler ab und bleibt aus, und ohne 5 V fallen Freigabe und Hauptschalter ab. Offen bleiben das schmale Fenster von 6,5 bis 7 V und 42 V an J11 durch einen Verdrahtungsfehler. Dann ist der Zustand von U54 unbestimmt, während U2 aus dem Systembus versorgt bleibt und schon 2 V an seinem Eingang als „ein“ wertet. Über 6,5 V liegt auch ein Eingang der Always-on-Logik (U56.2) ohne Widerstand an dieser Schiene. Es trennt nur noch der lange Tastendruck (4,0 bis 10,6 s) oder, sicher, das Abziehen des Akkus. Abhilfe: (1) Den Satz „Motion bleibt gesperrt“ in E5 auf den Fall beschränken, dass der Wandler selbst abschaltet, und die beiden offenen Fälle nennen. (2) Die Entscheidung zu U12 noch einmal prüfen: LDL1117S33R (ST, gleiche Belegung, 20 V) bestücken und vorher am Muster zeigen, dass er mit den 42 µF an V3V3 (C238, C239, C405) stabil ist. Das ist nur eine andere Teilenummer und beseitigt den Fall des Regelfehlers. Bleibt U12, den Einsteller des Wandlers sichern. (3) Vor dem ersten Anschluss Belegung, Polung und Spannung am abgezogenen Stecker für J11 messen. (4) Den zweiten Abschaltweg (B08-01, Feld S1) so auslegen, dass er ohne die 3,3-V-Schiene wirkt. (5) Rev B: Überspannungsschutz mit Klemmung vor der Logik, zum Beispiel TI TPS25200 (klemmt bei 5,25 bis 5,55 V, verträgt 20 V), und eine Fensterüberwachung der 3,3 V, die das Hauptlatch setzt [L4-19]. Eintritt: Einzelfehler (Regelfehler im Wandler oder falsche Verdrahtung). Schwere N; der Grenzwert von U12 ist sicher überschritten, das Verhalten der Stoppkette nur wahrscheinlich. Art: Widerspruch zu einer Entscheidung (E5 mit Nachtrag vom 2026-12-16).",
+   "verwandt": [
+    "L4-04",
+    "L4-14",
+    "L4-15",
+    "L4-19"
+   ],
+   "offen": "(1) Nur Muster oder Hersteller: Stabilität des LDL1117S33R mit 42 µF; DS12022 S. 12 zeigt den stabilen Bereich nur bis 22 µF. (2) Nur Versuch: Verhalten der Kette zwischen 6,5 und 7 V und nach einer Zerstörung (Muster mit U12, U27, U29, U50, U54 und U61). (3) Entscheidung des Projektinhabers zu U12 und zum Wortlaut von E5. (4) Zusammengelegt, weil beide Einträge dieselbe Entscheidung E5, denselben Auslöser und dieselbe Maßnahme für die nächste Platine betreffen. Soll die Stoppkette im Bericht bei B08-01 (Feld S1) stehen, dorthin nur den Teil (2) der Wirkung und Abhilfe (1) und (4) verschieben. (5) 42 V an J11 deckt auch der TPS25200 (20 V) nicht ab; dagegen helfen nur Kodierung, Aufdruck und Messung (B09-05, Feld P3). Der dort verlangte Verpol- und Überspannungsschutz am 5-V-Eingang ist dieselbe Maßnahme wie (5) hier. (6) Der lange Tastendruck kann selbst unbemerkt ausgefallen sein (F07-02, Feld S1)."
+  },
+  {
+   "id": "L4-19",
+   "titel": "Reißt der einzige Masseanschluss des 3,3-V-Reglers U12 oder legiert U12 durch, liegen rund 4,9 V am ESP32 (höchstens 3,6 V), und nichts erkennt es",
+   "bereich": "B12",
+   "mitglieder": [
+    "F06-02"
+   ],
+   "leit": "F06-02",
+   "kern": "Ursache: U12 hat nur einen Masseanschluss (Pin 1). Auf der Platine hängt er an einer einzigen, 1,7 mm langen und 0,2 mm breiten Bahn und einem einzigen Via bei (78,28 | 145,96). U26 überwacht die 3,3 V nur auf Unterspannung, und weder V3V3 noch V5V wird gemessen. Wirkung: Reißt Lötstelle, Bahn oder Via oder legiert der Regler durch, folgt der Ausgang voraussichtlich dem Eingang, und V3V3 steigt auf rund 4,9 V. Der ESP32 verträgt höchstens 3,6 V; er wird zerstört oder arbeitet unbemerkt außerhalb seiner Grenzwerte. Legiert er dabei nach Masse durch, liefert der 5-V-Wandler bis zu 7,65 A in die Fehlerstelle, bis die 3,3 V unter 3,08 V fallen. Die 5-V-Versorgung bleibt dabei gesund, die Überspannung steht also dauernd an. Die übrigen Bausteine an V3V3 vertragen 6 bis 7 V. Deshalb bleiben Not-Halt, Fehlerspeicher und Watchdog wirksam und die Antriebe abschaltbar. Abhilfe: (1) In Stufe T0 den Durchgang von U12 Pin 1 nach LOGIC_GND prüfen. (2) Beim ersten Einschalten jeder Platine das Netzteil an J11 auf 3,4 V stellen und langsam auf 5,0 V erhöhen, dabei TP14 beobachten: V3V3 muss bei 3,25 bis 3,35 V stehen bleiben; steigt sie über 3,45 V, sofort abschalten. Eine Messung erst bei 5 V käme zu spät. (3) Wird das Layout geöffnet, ein zweites Masse-Via und eine breitere Bahn an U12.1 vorsehen. (4) Rev B: Fensterwächter statt U26 mit oberer Schwelle bei rund 3,5 V. Er muss selbst mindestens 5,5 V vertragen und wie heute über SW_RESET_N das Hauptlatch setzen. Eintritt: Einzelfehler. Schwere N, wahrscheinlich. Art: neu.",
+   "verwandt": [
+    "L4-04",
+    "L4-18"
+   ],
+   "offen": "(1) Nur Versuch an einem Muster: Ausgangsspannung des TLV1117LV33 mit offenem Masse-Pin; TI nennt sie für diesen Typ nicht. (2) Abgleich mit Feld P4: Schritt (2) gehört in Stufe A der Prüfstand-Anleitung, zusammen mit der Grenze von 5,5 V am Netzteil (B19-03); TP14 nur über einen angelöteten Draht mit 10 kΩ messen (N27-01, B19-02). (3) Abgleich mit Feld P1 und S1: Das zweite Via an U12.1 in dieselbe Liste wie die Vias aus L04-02, B12-08 und T01-01 aufnehmen."
+  }
+ ],
+ "verworfen": [],
+ "querverweise": [
+  {
+   "eintrag": "B04-06",
+   "gehoert_auch_zu": "Feld F1: S05-01, S01-03 (Einschaltgrenze), B01-04 (Schwellentabelle); Feld P4: B06-10, W01-02, B19-04 (Schwellen und Zeitkonstante)",
+   "grund": "Werte abstimmen: sichere Einschaltgrenze 33,7 statt 33,5 V; für den Filter 0,24 bis 0,48 s (nur zugesicherte Werte) oder 0,19 bis 0,60 s (mit Zuschlägen). B19-04 nennt für das Absenken der Prüfspannung 31,0 V als untere Grenze, das passt zu [L4-01]."
+  },
+  {
+   "eintrag": "B03C-04",
+   "gehoert_auch_zu": "Feld P2: B15-05 (Kriechströme an R25 bis R28); Feld P4: W01-02 (Sollfenster der Haupt-Unterspannung)",
+   "grund": "Zweite Ursache für dieselbe Verschiebung: Verschmutzung und Feuchte an denselben hochohmigen Knoten. Kein Doppel; die Messung kalt und nach einer Stunde bei Last erfasst beides."
+  },
+  {
+   "eintrag": "U09-02",
+   "gehoert_auch_zu": "Feld P2: L01-02 (Druck C6 und R29 vertauscht lesbar)",
+   "grund": "Wer C6 tauscht, muss den Ort kennen: Der Bezeichner C6 steht ebenso nah an R29. Beim Tausch die Koordinate (64,0 | 102,0) nennen."
+  },
+  {
+   "eintrag": "B06-06",
+   "gehoert_auch_zu": "Feld F1: B06-02 (Stufen und Einbruchstopp); Feld S2: B06X-04, U05-01 (BMS und Alterung); Feld P4: B06-10 (Darstellung aller Schutzstufen)",
+   "grund": "Dieselbe Reihenfolge der Unterspannungsstufen aus drei weiteren Sichten; ein gemeinsames Bild mit allen Schwellen ersetzt vier einzelne Beschreibungen."
+  },
+  {
+   "eintrag": "B07-03",
+   "gehoert_auch_zu": "Feld P4: B19-04 (3 s warten nach dem Anstecken); Feld S1: B07-04, T09-01 (Wartezeiten nach einem Fehlstart und vor dem langen Druck); Feld F1: S01-03, S05-01 (Start bei schwachem Akku bricht ohne Anzeige ab)",
+   "grund": "Gleiches Bild für den Benutzer (Taster ohne Wirkung), andere Ursache. Ein gemeinsamer Bedienhinweis mit allen Wartezeiten: 3 s nach dem Anstecken warten, nach einem Fehlstart 6 s warten und noch einmal drücken, sonst laden."
+  },
+  {
+   "eintrag": "B07-08",
+   "gehoert_auch_zu": "Feld S1: F05-05, F07-02 (AON_3V3 wird über R204 angehoben); Feld F1: S01-03 (R202 = 178 kΩ in Rev B); Feld P4: W01-02 (Sollfenster 3,18 bis 3,51 V); Feld L2: F02-04 (offener Fußpunktwiderstand)",
+   "grund": "Andere Auslöser, gleiche Folge und gleiche Abhilfe in Rev B (Klemmung an AON_3V3). F02-04 ist dieselbe Schwäche an R36 und R63, dort eigenständig."
+  },
+  {
+   "eintrag": "B09-01",
+   "gehoert_auch_zu": "Feld L1: B03C-05 (C21 und C26 bei 42 V nur 67 nF), B03C-03 (weiche Anschlussmetallisierung); Feld P4: W05-01, W02-01 (offene Kennwerte der eFuse, Klemme an U3 und U4)",
+   "grund": "Dublette für C21 und C26: B03C-05 übernimmt 1 µF aus [L4-05] und behält U1 und U2. B03C-03 nennt für dieselben Plätze noch einen 100-nF-Typ und braucht einen 1-µF-Typ. Der Satz „Klemme ohne Messung nötig“ in W02-01 gilt so nicht mehr."
+  },
+  {
+   "eintrag": "B16-02",
+   "gehoert_auch_zu": "Feld P1: L01-01 (D2 breit anschließen)",
+   "grund": "D2 klemmt nur am Anfang der Zuleitung. Der breite Anschluss hilft beim Kurzschluss an J3/J4, beim Kurzschluss an J9 kaum (30 statt 32 % über 67 V mit 1 µF, EF_L4_stecken.txt). Beide Maßnahmen bleiben nötig."
+  },
+  {
+   "eintrag": "B03X-42",
+   "gehoert_auch_zu": "Feld L1: B03C-05",
+   "grund": "Aus diesem Eintrag abgetrennt; keine eigene Aussage mehr gegenüber B09-01."
+  },
+  {
+   "eintrag": "N31-02",
+   "gehoert_auch_zu": "Feld L1: T04-01 (derselbe Stopp, Wirkung am Akkueingang)",
+   "grund": "Gleicher Vorgang, andere Bauteile. 1 µF an C21 und C26 hilft U1 nicht; der Kondensator am Systembus hilft beiden."
+  },
+  {
+   "eintrag": "U01-01",
+   "gehoert_auch_zu": "Feld L1: T04-01, U01-02, N51-02, N31-03 (Kondensator am Systembus, C1); Feld L2: N52-01, U02-01, B16-01, B16-06 (Wirkung auf U2, R7 bis R10, zusätzliche 5 µF nahe RSH2); Feld P1: L01-01 (D2); Feld P4: W05-01 (Spanne 50 bis 300 mΩ)",
+   "grund": "Eine Maßnahme für mehrere Befunde: gedämpfter Kondensator am Systembus. Wert, Reihenwiderstand und Reihenfolge müssen einmal festgelegt werden; Vorschlag und Zahlen stehen in offen (1) zu [L4-06]. Vorschlag für die Zusammenführung: die Maßnahme bei T04-01 beschreiben, hier nur die Wirkung auf U3 und U4."
+  },
+  {
+   "eintrag": "T04-02",
+   "gehoert_auch_zu": "Feld L1: T04-01 (Auslöser und Kondensator); Feld L3: B06-03 (eFuses trennen bei Rückspeisung ab 48,2 V); Feld P4: W05-01, W02-01 (Pause der eFuse, Messung am PC-Wandler)",
+   "grund": "Dieselbe Überspannungsabschaltung der eFuses mit anderem Auslöser. Ein Filter an R44 und R54 verzögert sie auch dort, siehe offen (5) zu [L4-07]."
+  },
+  {
+   "eintrag": "B16X-02",
+   "gehoert_auch_zu": "Feld L1: B06-04, B05-05 (Rechner geht bei einem Armkurzschluss über den Hauptschalter aus)",
+   "grund": "Gleiche Wirkung, andere Ursache und Abhilfe: Dort löst U1 mit aus, hier trennen U3 und U4. Im Bericht gegenseitig verweisen, damit der Fall „Rechner überlebt den Armkurzschluss nicht“ vollständig ist."
+  },
+  {
+   "eintrag": "N31-01",
+   "gehoert_auch_zu": "Feld P4: W05-01 (Frage an TI zur Pause nach der Schnellabschaltung)",
+   "grund": "Dieselbe offene Eigenschaft des TPS26631; einmal fragen oder messen."
+  },
+  {
+   "eintrag": "S06-01",
+   "gehoert_auch_zu": "Feld P3: N26-03 (U3 und U4 leiten rückwärts auf den Systembus); Feld F1: N37-01, F04-02 (Meldung „PC-Sicherung hat abgeschaltet“); Feld L1: W21-03 (hartes Einschalten); Feld L2: W03-01 (Abschaltverzug von U2); Feld P4: W02-01, B09-09 (Rückstromprobe und Eingangsprobe am PC-Wandler)",
+   "grund": "Sperr-MOSFET in Rev B ist dieselbe Maßnahme wie in N26-03. Die Entprellung der Meldung (50 ms und Vergleich mit der INA228-Spannung) in N37-01 führen, hier nur verweisen. W03-01 nennt für den Rückstrom 86 gegen 32 A, siehe offen (7) zu [L4-08]."
+  },
+  {
+   "eintrag": "B09-07",
+   "gehoert_auch_zu": "Feld L1: S06-03, Teil (b); Feld F1: B06-02, N37-01; Feld P4: B01-11, B06-10, B09-09, B19-04, W01-02, B19-08",
+   "grund": "S06-03 (b) betrifft dieselbe Abhilfe und verweist jetzt auf die Festlegung hier. Werden die Teiler geändert, ändern sich die Sollwerte in den genannten Unterlagen, das Prüffenster in W01-02 und die 22,6 V in N37-01. Der Einbruchversuch in Stufe T4 braucht den Pull-up an TP39 aus B19-08."
+  },
+  {
+   "eintrag": "B09-03",
+   "gehoert_auch_zu": "Feld P3: S02-03, B09-05 (J9 und J10 vertauscht: PC an der kleineren eFuse); Feld F2: W09-10 (Einrichtungsliste des Rechners mit der 65-W-Grenze); Feld P4: B19-04 (Sollwerte für T4); Feld L1: F04-01 (Leistung in einem gerissenen C22)",
+   "grund": "Verwandt über denselben Strompfad. Die 65-W-Grenze im BIOS gehört in die Einrichtungsliste von W09-10, die sie auch bei jedem Start prüfen lässt; der neue Wert von R40 gehört in die Sollwerttabelle."
+  },
+  {
+   "eintrag": "B09-02",
+   "gehoert_auch_zu": "Feld P1: B09-08, B03A-03 (nur ein Via im Kühlpad); Feld P4: W02-01, B09-09 (Messreihe am PC-Wandler)",
+   "grund": "Mehr Vias verbessern den Anlauf, ersetzen das Annahmekriterium aber nicht. Die Messung steht als M3 in W02_messvorschriften.md, mit Grenzen ohne Reserve."
+  },
+  {
+   "eintrag": "S02-02",
+   "gehoert_auch_zu": "Feld P3: S02-04, B03B-02, B17-08, B18-06 (Arbeitsregel und Aufdrucke); Feld L2: U02-01, B16-01 (SRC von U2 unter −30 V); Feld P4: W02-01, B19-03",
+   "grund": "Regel und Aufdruck gehören zu den Steckeraufdrucken in P3; der leere Arm am freigegebenen Bus ist ein weiterer Auslöser des in U02-01 beschriebenen Mangels und dort zu nennen. B19-03 verlangt dieselbe Regel für den Prüfstand (spannungsfrei anschließen, Polarität vorher messen); einen Wortlaut für alle Anleitungen festlegen."
+  },
+  {
+   "eintrag": "F04-04",
+   "gehoert_auch_zu": "Feld P4: W01-02, B19-04, B19-08, B19-02, N40-01, T02-03 (wiederkehrende Prüfung, T4, TP39/TP40, TP12, T0-Messliste); Feld L1: F04-01, B04X-01, B06X-02 (Fehlerstrom vor dem Motion-Gate bleibt unerkannt); Feld L2: F02-03; Feld L3: F03-04",
+   "grund": "Eine gemeinsame Liste der wiederkehrenden Prüfungen für alle Schutzstufen. Die Firmwareprüfung des Grundstroms aus B06X-02 erkennt einen Fehler hinter einer durchlegierten eFuse nur oberhalb ihrer Schwelle."
+  },
+  {
+   "eintrag": "B09-04",
+   "gehoert_auch_zu": "Feld L1: F06-03 (zwei getrennt begrenzte 5-V-Zweige); Feld F1: F04-03, N28-03 (LED als einzige Anzeige); Feld P3: B03B-02 (Aufdruck an J18)",
+   "grund": "Dieselbe Maßnahme für Rev B. Fällt die Leiste aus, fehlt dem Benutzer die einzige Anzeige am Gerät."
+  },
+  {
+   "eintrag": "B12X-02",
+   "gehoert_auch_zu": "Feld S2: B03X-21 (Sensorversorgung an J24)",
+   "grund": "Verwandt: Der Vergleich mit E10 stützt sich auf die Begrenzung durch U401; sie sperrt nicht rückwärts, schützt also nur gegen den Kurzschluss, nicht gegen Fremdspannung."
+  },
+  {
+   "eintrag": "B09X-01",
+   "gehoert_auch_zu": "Feld L1: F06-03, F04-01, B03C-03 (Teilkurzschluss in Kondensatoren an der 5-V-Schiene)",
+   "grund": "Gleiche Leistungsquelle, andere Stelle. Der Begrenzer im LED-Kabel hilft den Kondensatoren auf der Platine nicht."
+  },
+  {
+   "eintrag": "F07-05",
+   "gehoert_auch_zu": "Feld P4: B09-09, W02-01 (Messungen an PC- und Lift-Wandler); Feld L2: B06-09, B14-01 (Abgang J8 ohne Leitungsschutz); Feld F2: W09-04 (Lift in keinem Vertrag)",
+   "grund": "Dieselben Module und dieselbe Messreihe V3. Der Kurzschließer am Lift stützt sich auf das Motion-Gate als einzige Trennung. Die Sicherung im Lift-Kabel nur in Feld L2 empfehlen, siehe offen (6) zu [L4-15]."
+  },
+  {
+   "eintrag": "B09X-03",
+   "gehoert_auch_zu": "Feld P1: B09-08, B03A-03 (Vias im Kühlpad)",
+   "grund": "Die Zahl „4,4 W bei 63 °C“ steht dort noch einmal; hier gilt die Spanne 3,3 bis 7,8 W. Im Bericht angleichen."
+  },
+  {
+   "eintrag": "B09X-02",
+   "gehoert_auch_zu": "Feld L1: F04-01 (C22 und C27 mit weicher Anschlussmetallisierung); Feld P4: W17-02 (Text zu D405 und D406)",
+   "grund": "Dieselben Bauteile am Ausgang der eFuses. Bei einer Layoutänderung C22, C27, D405 und D406 zusammen neu setzen."
+  },
+  {
+   "eintrag": "B09-06",
+   "gehoert_auch_zu": "Feld P3: B09-05 (5-V-Eingang J11 ohne Verpol- und Überspannungsschutz); Feld P2: S03-03 (gleichnamiges Fremdteil für U12)",
+   "grund": "Der Schutz am 5-V-Eingang für die nächste Platine ist dieselbe Maßnahme. Bleibt U12, muss der Hersteller in der Stückliste stehen."
+  },
+  {
+   "eintrag": "B08-07",
+   "gehoert_auch_zu": "Feld S1: B08-01 (Not-Halt nicht einzelfehlersicher, zweiter Abschaltweg), F07-02, T09-01 (langer Tastendruck); Feld P4: B19-03 (Polung und Spannung an J11 vor dem Anschluss)",
+   "grund": "Gemeinsame Ursache für den Ausfall aller Glieder der Stoppkette; in B08-01 als Fall aufnehmen, wenn dort das Restrisiko von E4c vervollständigt wird. Die Zeit des langen Drucks (4,0 bis 10,6 s) steht verbindlich in T09-01."
+  },
+  {
+   "eintrag": "F06-02",
+   "gehoert_auch_zu": "Feld P4: B19-03, N27-01, T02-03 (Stufe A, Messung an TP14, T0-Messliste); Feld P1: L04-02, B12-08 (3,3-V-Versorgung); Feld S1: T01-01 (einzelne Vias)",
+   "grund": "Der langsame Hochlauf an J11 ist ein Schritt der Stufe A. Das Masse-Via von U12 ist als gefährlich erfasst (T01_vias_schutzwege.csv, Gruppe „Messung, Meldung, ESD“), steht aber nicht unter den 44 Vias der Stopp- und Weckkette in T01-01."
+  }
+ ]
+}

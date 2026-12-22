@@ -119,7 +119,10 @@ def bauen(ziel):
             bef[b['thema']] = b
     abh = {}
     for f in sorted(glob.glob(str(A / 'abhilfe/*.json'))):
-        for a in lade(f)['abhilfen']:
+        d = lade(f)
+        if not isinstance(d, dict) or d.get('art_der_datei') != 'abhilfe':
+            continue
+        for a in d['abhilfen']:
             abh[a['thema']] = a
     fehlt = [t for t in themen if t not in bef or t not in schwer]
     if fehlt:

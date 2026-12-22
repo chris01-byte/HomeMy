@@ -1,0 +1,1150 @@
+{
+ "art_der_datei": "endfassung",
+ "kennung": "E03",
+ "befunde": [
+  {
+   "thema": "TH177",
+   "mitglieder": [
+    "B12X-04"
+   ],
+   "bereich": "B12",
+   "pruefpunkt": "B12.1",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "CAN_RX ohne Serienwiderstand: IO16 treibt beim Einschalten kurz gegen U13",
+   "ort": {
+    "refdes": [
+     "U10.9",
+     "U13.4"
+    ],
+    "netze": [
+     "CAN_RX"
+    ],
+    "lage": "In2.Cu",
+    "koordinate_mm": [
+     252.75,
+     227.1
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/08_can_led_io.kicad_sch"
+   },
+   "beschreibung": "IO16 des ESP32-S3 ist ohne Serienwiderstand mit dem Gegentaktausgang RXD von U13 verbunden und gibt beim Einschalten rund 60 µs lang low aus.",
+   "auswirkung": "Kurz arbeiten zwei Treiber gegeneinander, geschätzt mit 4 bis 6 mA. Das liegt über den empfohlenen 2 mA, aber unter dem Grenzwert von 8 mA.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Der Strom ist aus den Angaben zum Ausgang RXD geschätzt. Aus dem Garantiewert der V-Bauform (0,66 V Abfall bei 2 mA) folgen 4,1 bis 4,7 mA, aus dem typischen Wert der 5-V-Bauform 3,5 bis 4,3 mA. Aus der Anstiegszeit (10 ns an 15 pF) folgen 4,0 mA bei 3,3 V und 6,0 mA bei 5 V. Das TCAN1042-Datenblatt nennt ±8 mA als Grenzwert (S. 6) und empfiehlt höchstens 2 mA (S. 8). Den kurzen Low-Pegel an IO16 nennt das ESP32-S3-Datenblatt in Tabelle 2-2.",
+   "empfehlung": "Nächste Layoutrunde: 330 Ω bis 1 kΩ in CAN_RX nahe U13. Am Prototyp TP32 und V3V3 beim Einschalten aufnehmen.",
+   "massnahme_kurz": "Nächste Layoutrunde: 330 Ω bis 1 kΩ in CAN_RX nahe U13; am Prototyp Pegel an TP32 beim Einschalten messen.",
+   "wege": [
+    "layout",
+    "messung"
+   ],
+   "abgleich": "Zusammengeführt aus: B12X-04",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet, v2.2, S. 18-19 (Tabelle 2-2)",
+    "Espressif, ESP32-S3-WROOM-1 Datasheet, v1.8, S. 11 und 27",
+    "TI, TCAN1042-Q1, SLLSES9D, S. 6, 8, 10 und 12"
+   ],
+   "nachweisdateien": [
+    "rechnungen/NEU1_rxd.txt"
+   ],
+   "klaerung": "Pegel an TP32 und Spannung V3V3 beim Einschalten mit dem Oszilloskop aufnehmen. Daraus folgt, ob und wie stark die beiden Treiber gegeneinander arbeiten."
+  },
+  {
+   "thema": "TH178",
+   "mitglieder": [
+    "W09-08"
+   ],
+   "bereich": "B12",
+   "pruefpunkt": "B12.3",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "Gelenke im MIT- oder CANopen-Betrieb treffen die CAN-Kennungen der PMU; das private Protokoll ist nicht vorgeschrieben",
+   "ort": {
+    "refdes": [
+     "U13",
+     "J16",
+     "J17"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeilen 26 und 225"
+   },
+   "beschreibung": "Die Gelenke benutzen ab Werk ein privates Protokoll mit 29-bit-Kennungen und stören die PMU nicht. Sie lassen sich aber auf MIT oder CANopen mit 11 bit umschalten, und kein Vertrag verbietet das.",
+   "auswirkung": "Im MIT-Betrieb trifft „Parameter lesen“ den Bereich der PMU: Gelenk 1 wirkt als Lebenszeichen, Gelenk 3 als Befehl, Gelenk 2 und 4 täuschen dem Dienst Status und Antworten vor, Gelenk 8 verstellt die Uhrzeit.",
+   "eintritt": "bedienung",
+   "nachweis": "Alle Kennungen wurden durchgerechnet. MIT trifft den Bereich 0x300 bis 0x33F nur beim Lesen von Parametern mit Motor-IDs von 0 bis 63, CANopen nur mit RPDO2 und Knoten 1 bis 63. Die IDs 64 bis 75 treffen in beiden Betriebsarten nichts. Am unveränderten Firmware-Kern schließt das Lesen von mechPos oder VBUS an Gelenk 1 das Gate im nächsten Regeltakt; an Gelenk 3 startet das Lesen von cur_kp (0x7010) das Herunterfahren. Dass das private Protokoll ab Werk eingestellt und umschaltbar ist, steht im RS02-Handbuch, PDF-S. 48, 71 und 72.",
+   "empfehlung": "Im CAN-Vertrag das private Protokoll vorschreiben und die Kennungen beim Start prüfen. Muss doch ein 11-bit-Protokoll sein, Motor-IDs nur ab 64 vergeben. Zusätzlich in der Firmware Lebenszeichen mit einem Zustand über 7 verwerfen (eine Zeile, erprobt); gegen die anderen Kennungen hilft das nicht. Abnahme: 10 min mitschneiden, keine fremde 11-bit-Kennung zwischen 0x300 und 0x33F.",
+   "massnahme_kurz": "CAN-Vertrag: privates Protokoll der Gelenke vorschreiben, Kennungen beim Start prüfen; sonst Motor-IDs nur ab 64.",
+   "wege": [
+    "unterlage",
+    "firmware",
+    "messung"
+   ],
+   "abgleich": "Zusammengeführt aus: W09-08",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 21, 26 und 225",
+    "RobStride, RS02 User Manual, 260713, PDF-S. 48, 71, 72 und 77",
+    "RobStride, RS00 User Manual, 260713, PDF-S. 70, 75 und 76",
+    "CiA 301, vordefinierte Kennungen (nach en.wikipedia.org/wiki/CANopen)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU3_w0908_mit.txt"
+   ]
+  },
+  {
+   "thema": "TH179",
+   "mitglieder": [
+    "N43-02"
+   ],
+   "bereich": "B12",
+   "pruefpunkt": "B12.3",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Bis Linux am CAN lauscht, gehen Meldungen der PMU verloren, und der Fehlerzähler läuft hoch",
+   "ort": {
+    "refdes": [
+     "U10",
+     "U13"
+    ],
+    "netze": [
+     "CAN_TX",
+     "CAN_RX"
+    ],
+    "datei": "firmware/pmu-esp32/main/can.c, Zeilen 35 und 48 bis 54; contracts/hardware/pmu-parameters.yaml, 0x0007"
+   },
+   "beschreibung": "Bis Linux die CAN-Schnittstelle öffnet, quittiert niemand die Rahmen der PMU. Die Sendeschlange mit 64 Rahmen ist nach 1,8 s voll, danach wird jeder Rahmen verworfen und als Fehler gezählt.",
+   "auswirkung": "Der Zähler „CAN-Fehler seit dem Start“ steht nach 30 s bei rund 1000 und nach 60 s bei rund 2000 und taugt nicht zur Fehlersuche. Meldungen aus der Startphase erreichen Linux nicht; startet der Dienst nach dem Öffnen der Schnittstelle, fehlt auch POWER_ON.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Der unveränderte Firmware-Kern lief mit einer nachgebildeten Sendeschlange. Er sendet 35,1 Rahmen je Sekunde, also sind 64 Plätze nach rund 1,8 s belegt. Verworfen sind 992 Rahmen nach 30 s und 2042 nach 60 s. Zählt man nur bei gültigem Lebenszeichen, entstehen 0 falsche Fehler, und eine echte Störung von 5 s ergibt weiterhin 110. Dass ein Rahmen ohne Quittung den Sender nicht abschaltet, steht im Technical Reference Manual des ESP32-S3, PDF-S. 1194.",
+   "empfehlung": "Firmware: verworfene Rahmen nur bei gültigem Lebenszeichen zählen, Bus-Off immer. Dienst: beim ersten Kontakt das Protokoll der PMU ab der zuletzt übernommenen Folgenummer nachlesen und diese Nummer dauerhaft speichern. Der Ereigniswert fehlt im Flash noch [TH305].",
+   "massnahme_kurz": "Firmware: verworfene CAN-Rahmen nur bei gültigem Lebenszeichen zählen; Dienst: PMU-Protokoll beim ersten Kontakt nachlesen.",
+   "wege": [
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: N43-02",
+   "quellen": [
+    "firmware/pmu-esp32/main/can.c, Zeilen 32 bis 71",
+    "contracts/hardware/pmu-can-interface.md, Zeile 22",
+    "Espressif, ESP32-S3 Technical Reference Manual, v1.8, PDF-S. 1194",
+    "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 145 bis 150"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV4_n4302.txt",
+    "rechnungen/ZU3_startphase.txt"
+   ]
+  },
+  {
+   "thema": "TH187",
+   "mitglieder": [
+    "T05-06"
+   ],
+   "bereich": "B12",
+   "pruefpunkt": "B12.3",
+   "weitere_pruefpunkte": [],
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "CAN-Vertrag: Rangfolge der Rahmen und höchster Regeltakt stimmen nicht",
+   "ort": {
+    "refdes": [
+     "U13",
+     "J16",
+     "J17"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, „Identifier Allocation“ und „Bus Load“"
+   },
+   "beschreibung": "Der CAN-Vertrag sagt, Ereignisse und Lebenszeichen der PMU hätten Vorrang. Befehle und Antworten der zwölf Gelenke tragen aber im Betrieb „Operation control“ Kennungen, die gegen 0x300 und 0x301 gewinnen.",
+   "auswirkung": "Beim geplanten Takt von 100 Hz bleibt das ohne Folge, der Bus ist zu rund 40 % belegt. Bei 200 Hz wären es 77 %, mehr als die erlaubten 50 %; dann kann das Lebenszeichen ausbleiben, und die PMU sperrt.",
+   "eintritt": "dokument",
+   "nachweis": "Aus dem RS02-Handbuch (PDF-S. 41 bis 48) folgen die oberen 11 bit der Kennungen: Typ 1 0x040 bis 0x07F, Typ 2 0x080 bis 0x0BF, Typ 3 0x0C0 und Typ 4 0x100. Alle sind kleiner als 0x300 und gewinnen deshalb. Ein Rahmen hat höchstens 160 bit. Bei 100 Hz sind es 2400 Rahmen je Sekunde und mit der PMU rund 40 % Buslast, bei 200 Hz 4800 Rahmen und 77 %. Die Grenze von 50 % aus COM-001 ist bei rund 127 Hz erreicht.",
+   "empfehlung": "Im CAN-Vertrag den Satz zur Rangfolge berichtigen und 100 Hz als Takt, höchstens 125 Hz, mit Verweis auf COM-001 festschreiben. Die verlangte Messung der Buslast mit allen zwölf Gelenken um den größten Abstand der Lebenszeichen ergänzen.",
+   "massnahme_kurz": "CAN-Vertrag: Satz zur Rangfolge berichtigen, Regeltakt der Gelenke auf 100 Hz, höchstens 125 Hz, festschreiben.",
+   "wege": [
+    "unterlage",
+    "messung"
+   ],
+   "abgleich": "Zusammengeführt aus: T05-06",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Abschnitte „Identifier Allocation“ und „Bus Load“",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Abschnitt „Communication Assumptions“",
+    "RobStride, RS02 User Manual, 260713, PDF-S. 41 bis 48",
+    "requirements.yaml, Zeilen 385 bis 393 (COM-001)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT4_buslast.py",
+    "rechnungen/ZT4_buslast.txt"
+   ]
+  },
+  {
+   "thema": "TH188",
+   "mitglieder": [
+    "B13-02",
+    "B12X-01"
+   ],
+   "bereich": "B13",
+   "pruefpunkt": "B13.1",
+   "weitere_pruefpunkte": [
+    "B12.3"
+   ],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "CAN-Masse verbindet beide Arme direkt: Bei gelöstem Arm-Minus fließt der Armstrom über dünne Adern",
+   "ort": {
+    "refdes": [
+     "J16.3",
+     "J17.3",
+     "R419",
+     "J4",
+     "J6"
+    ],
+    "netze": [
+     "CAN_GND",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     43.0,
+     254.2
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "R419 trennt die CAN-Masse nur von der Logikmasse. J16.3 und J17.3 sind auf der Platine direkt mit einer 0,2 mm breiten Bahn verbunden. Die Antriebe haben keinen Anschluss für eine CAN-Masse, deshalb liegt es nahe, sie im Kabelbaum an beiden Armen auf das Motorminus zu legen.",
+   "auswirkung": "Löst sich ein Arm-Minus an J4 oder J6, fließt der ganze Strom dieses Arms über die dünnen CAN-Masseadern und die Bahn zum anderen Arm; bei 10 A entstehen 13 bis 21 W je Meter Ader.",
+   "eintritt": "einzelfehler",
+   "nachweis": "Laut Netzliste liegen nur J16.3, J17.3 und R419.1 am Netz CAN_GND. Die Bahn zwischen den Steckern ist rund 19 mm lang, 0,2 mm breit und 70 µm dick; das ergibt 23 mΩ. Ihr Schmelzintegral beträgt rund 16 A²s, sie schmilzt bei 10 A also nach etwa 0,16 s. Adern mit AWG 26 bis 28 haben 134 bis 213 mΩ je Meter, das sind bei 10 A 13 bis 21 W je Meter. Die Handbücher von RS00, RS02, RS03 und RS04 zeigen am Stecker nur Plus, Minus, CAN_L und CAN_H.",
+   "empfehlung": "Im Kabelplan festlegen: CAN_GND an den Armen offen lassen (U13 verträgt ±30 V Versatz) und vor dem Anstecken messen, dass die Ader nicht mit dem Motorminus verbunden ist. CONNECTOR_ASSEMBLY.md berichtigen (Pin 3 heißt dort noch LOGIC_GND) und die Schrauben an J4 und J6 sichern. Nächste Layoutrunde: je Stecker ein eigener Widerstand zur Logikmasse.",
+   "massnahme_kurz": "Kabelplan: CAN_GND (J16.3, J17.3) an den Armen offen lassen, vor dem Anstecken messen; Schrauben an J4 und J6 sichern.",
+   "wege": [
+    "kabel_extern",
+    "unterlage",
+    "montage",
+    "messung",
+    "layout"
+   ],
+   "abgleich": "Zusammengeführt aus: B13-02, B12X-01",
+   "quellen": [
+    "RobStride, RS02 User Manual, 260713, S. 12",
+    "RobStride, RS03 und RS04 User Manual, S. 14-15",
+    "JST, GH Connector, S. 1 (1,0 A bei AWG 26)",
+    "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md (J16/J17, Pin 3)",
+    "Netzliste und Platinendatei Rev A3"
+   ],
+   "nachweisdateien": [
+    "rechnungen/W10_zwillinge.txt",
+    "rechnungen/B13_masseausfall.txt",
+    "rechnungen/B12X_can_masse.py"
+   ],
+   "klaerung": "Kabelbaumplan: Wo endet CAN_GND an den Armen? Bleibt die Ader dort offen, tritt der Fehler nicht ein."
+  },
+  {
+   "thema": "TH221",
+   "mitglieder": [
+    "B16-07",
+    "B12-07"
+   ],
+   "bereich": "B16",
+   "pruefpunkt": "B16.3",
+   "weitere_pruefpunkte": [
+    "B12.3"
+   ],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Schutzdioden D40, D407 und D402 liegen nicht im Leitungsweg vom Stecker",
+   "ort": {
+    "refdes": [
+     "D40",
+     "D407",
+     "D402",
+     "J16",
+     "J17",
+     "J20",
+     "J24",
+     "U13",
+     "R205",
+     "R404"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L",
+     "PB_CONNECTOR",
+     "HALL_SIGNAL"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     25.0,
+     241.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Drei Schutzdioden liegen nicht im Weg vom Stecker zum geschützten Bauteil, sondern an einem Abzweig oder weiter entfernt. D40 ist an CAN_L betroffen: Von J17 erreicht die Bahn U13 nach 22,5 mm, die Diode erst nach 42,4 mm. Bei D407 erreicht die Bahn R205 nach 15,8 mm und die Diode nach 21,1 mm. Bei D402 sind es 10,0 mm bis R404 und 12,4 mm bis zur Diode.",
+   "auswirkung": "Eine Entladung erreicht das Bauteil vor der Diode. Der Widerstand von 1 kΩ an J20 und J24.2 und die Eigenfestigkeit von U13 mildern das. Bei D400 an J22 ist es ebenso, wegen 220 Ω an R401 aber unkritisch.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Die Bahnlängen stammen aus einer Wegsuche in der Platinendatei; bei CAN_H und CAN_L kommen zwei getrennte Auswertungen auf dieselben Werte. An CAN_L sind es von J17.2 nur 22,5 mm bis U13.6, aber 42,4 mm bis D40; von J16.2 sind es 24,1 mm bis U13.6 und 18,2 mm bis D40. An J20 sind es 15,8 mm bis R205 und 21,1 mm bis D407, an J24.2 10,0 mm bis R404 und 12,4 mm bis D402. Das TCAN1042-Datenblatt (S. 30) und das Datenblatt der Schutzdiode (S. 13) verlangen die Diode nahe am Stecker im Leitungsweg.",
+   "empfehlung": "Für Rev A annehmen und WAKE_IO.md berichtigen. Rev B: die Bahn vom Stecker zuerst über das Diodenpad und dann zum Baustein führen.",
+   "massnahme_kurz": "Rev A annehmen, WAKE_IO.md berichtigen; Rev B: Bahn vom Stecker zuerst über das Pad von D40, D407 und D402 führen.",
+   "wege": [
+    "unterlage",
+    "layout"
+   ],
+   "abgleich": "Zusammengeführt aus: B16-07, B12-07",
+   "quellen": [
+    "TI, TCAN1042-Q1, SLLSES9D, S. 7 und 30",
+    "TI, ESD2CAN24-Q1, SLVSFW5D, S. 13",
+    "TI, TPD1E10B06, SLLSEB1G",
+    "rev-a/design/WAKE_IO.md, Zeile 103",
+    "Platinendatei Rev A3"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B16X_esd.txt",
+    "rechnungen/B12X_wege.txt"
+   ]
+  },
+  {
+   "thema": "TH222",
+   "mitglieder": [
+    "L03-02",
+    "N25-02"
+   ],
+   "bereich": "B16",
+   "pruefpunkt": "B16.3",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Ableitung des CAN-Schirms: Werte zu schwach, Bauteile zu weit weg, Auflage am Rahmen nicht festgelegt",
+   "ort": {
+    "refdes": [
+     "J17.4",
+     "J17.1",
+     "J17.2",
+     "J16.4",
+     "C245",
+     "R245"
+    ],
+    "netze": [
+     "CHASSIS",
+     "CAN_H",
+     "CAN_L"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     48.75,
+     251.9
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "C245 (1 nF) und R245 (0805, höchstens 300 V) sind für die Ableitung einer Entladung zu schwach und sitzen 24 und 41 mm von den Schirmstiften entfernt. Die Schirmbahn läuft mit 0,20 mm Abstand zwischen CAN_H und CAN_L an J17 hindurch. Wo der Schirm am Rahmen aufliegt, ist nicht festgelegt.",
+   "auswirkung": "Bei 8 kV bleiben rund 1,04 kV an C245 und R245 stehen; R245 kann überschlagen. Ab rund 1,45 kV kann die Entladung auf die CAN-Leitungen überspringen. Der Strom fließt durch die Logikmasse und kann die Steuerung stören.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Ein Prüfimpuls speichert seine Ladung in 150 pF. An 1 nF bleiben davon 8 kV × 150 pF/(150 pF + 1 nF) = 1,04 kV; mit 4,7 nF sind es höchstens 284 V. R245 verträgt als RC0805 nur 300 V Überlast (Yageo, S. 5). Laut Platinendatei liegt die Bahn CHASSIS 0,202 mm neben J17.1 und J17.2; so viel Luft schlägt je nach Rechenansatz bei 1,35 bis 1,45 kV durch. Der Bahnweg beträgt 20,5 mm ab J16.4 und 38,1 mm ab J17.4, mit den Vias rund 24 und 41 mm.",
+   "empfehlung": "Sofort im Kabelplan: Schirm am Rahmen an der Kabeleinführung auflegen, nicht an J16.4 und J17.4; dazu den Bezug des Gestells nach [TH194] festlegen. Vor der Bestellung der Werksbestückung C245 = 4,7 nF, 1 kV, X7R, 1206 (GRM31BR73A472KW01L) und R245 = Vishay RCV0805, 1 MΩ, 400 V, wie in [TH232]. Nächste Layoutrunde: beide Teile mit eigenen Vias an die Schirmstifte und die Bahn mit mindestens 0,5 mm Abstand außen führen.",
+   "massnahme_kurz": "CAN-Schirm am Rahmen auflegen, nicht an J16.4/J17.4; C245 = 4,7 nF, 1 kV, 1206 und R245 = RCV0805, 1 MΩ, 400 V.",
+   "wege": [
+    "kabel_extern",
+    "bestueckung",
+    "layout",
+    "entscheidung"
+   ],
+   "abgleich": "Zusammengeführt aus: L03-02, N25-02",
+   "quellen": [
+    "TI, TCAN1042-Q1, SLLSES9D, S. 7",
+    "IEC 61000-4-2 (150 pF, 330 Ω)",
+    "Yageo, RC-Serie, 14.11.2025, S. 5",
+    "Murata, SMD-Kondensatorkatalog (GRM31BR73A472KW01)",
+    "Vishay, RCV, Dokument 20054, S. 1 und 5"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP5_schirm.txt",
+    "rechnungen/ZT8_schirm.txt",
+    "rechnungen/L03_chassis.txt"
+   ],
+   "klaerung": "Der Projektinhaber muss den Bezug des Gestells festlegen. Davon hängt ab, wohin der Schirmstrom fließt."
+  },
+  {
+   "thema": "TH281",
+   "mitglieder": [
+    "N28-04"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Linux-Dienst: Ein Sendefehler am CAN beendet das Lebenszeichen endgültig",
+   "ort": {
+    "refdes": [
+     "J16",
+     "U10",
+     "U13"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L"
+    ],
+    "datei": "src/homemy_pmu_service/homemy_pmu_service/bridge.py, _tx_loop() Zeilen 131 bis 143, SocketCanTransport Zeilen 70 bis 78"
+   },
+   "beschreibung": "Der Linux-Dienst fängt einen Sendefehler am CAN nicht ab. Läuft die Sendeschlange der Schnittstelle voll, endet der Faden für das Lebenszeichen endgültig, der Prozess läuft aber weiter, und systemd bemerkt nichts.",
+   "auswirkung": "Ohne Gegenstelle geschieht das nach 1 bis 2 s, mit Gelenkverkehr auf derselben Schnittstelle schon nach 0,05 bis 0,2 s. Auch ein Neustart der PMU kann genügen. Die PMU sperrt dann, erhobene Arme fallen, und nach 10 min trennt sie den laufenden Rechner hart.",
+   "eintritt": "einzelfehler",
+   "nachweis": "Die unveränderte Sendeschleife lief an einer nachgebildeten Schnittstelle, je Fall mit 100 Zeitlagen. Sendet nur der Dienst, endet das Lebenszeichen nach 1,5 bis 2,5 s, je nach Puffer von 11 bis 26 Rahmen. Mit Gelenkverkehr (12 Rahmen je 10 ms) und 20 Rahmen Puffer endet es nach 50 ms Störung in 35 %, nach 100 ms in 85 % und nach 200 ms in 100 % der gerechneten Fälle. Rund 610 s nach dem letzten Lebenszeichen öffnet die PMU den Hauptschalter.",
+   "empfehlung": "Im Dienst Fehler in Sende- und Empfangsfaden und in command() abfangen, den Rahmen verwerfen, anzeigen und weiterlaufen; endet ein Faden trotzdem, soll der Prozess enden, damit systemd ihn neu startet. Alte Rahmen nicht nachliefern. Sendeschlange verlängern oder dem Lebenszeichen Vorrang geben, restart-ms für can0 setzen, in local_api.py eine Fehlerantwort geben. Bleibt die PMU aus, soll Linux vor Ablauf der 10 min selbst herunterfahren. Versuch: J16 für 5 s abziehen, einmal mit laufendem Gelenkverkehr.",
+   "massnahme_kurz": "Linux-Dienst: Sendefehler am CAN in bridge.py abfangen und weiterlaufen; restart-ms für can0 setzen, Sendeschlange verlängern.",
+   "wege": [
+    "firmware",
+    "messung"
+   ],
+   "abgleich": "Zusammengeführt aus: N28-04",
+   "quellen": [
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 70 bis 78 und 131 bis 143",
+    "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeile 106",
+    "src/homemy_pmu_service/README.md, Abschnitt „Grenzen“",
+    "contracts/ros/pmu-linux.md, Abschnitt „Liveness Chain“",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt „Failure Behavior“"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT4_dienst_can.txt",
+    "rechnungen/ZT4_dienst_can.py",
+    "rechnungen/ZP8_kern.txt"
+   ],
+   "klaerung": "Verhalten des echten USB-CAN-Adapters bei voller Sendeschlange und bei Bus-Off prüfen. Davon hängt ab, wie schnell der Fehler eintritt."
+  },
+  {
+   "thema": "TH282",
+   "mitglieder": [
+    "W09-07",
+    "N43-01"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Linux-Dienst: Nichts verhindert zwei Melder oder zwei sendende Programme zugleich",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "CAN_RX",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 84 und 85; __main__.py, Zeilen 46 und 171"
+   },
+   "beschreibung": "Nichts verhindert, dass zwei Programme zugleich den Zustand melden oder an die PMU senden. An der lokalen Schnittstelle gilt der letzte Melder. Am CAN dürfen Dienst, „update“ und ein versehentlich zweimal gestarteter Dienst nebeneinander senden.",
+   "auswirkung": "Ein vergessenes Programm verdeckt den Ausfall der Brücke und überschreibt auch FAULT und „Arme abgelegt“. Ein zweiter Start des Dienstes oder „update“ stoppt freigegebene Antriebe sofort. Der zweite Dienst löscht zudem die Socketdatei des ersten; nach einem Neustart der Brücke bleibt der Roboter ohne Hinweis gesperrt.",
+   "eintritt": "bedienung",
+   "nachweis": "Der unveränderte Dienst lief als eigener Prozess gegen den unveränderten Firmware-Kern an einem nachgebildeten Bus. Stirbt die Brücke als einziger Melder, sperrt die PMU nach rund 0,5 s; mit einem zweiten Melder sperrt sie in 12 s nicht. „update“ bei laufendem Dienst sperrt die Antriebe 3 bis 11 ms nach dem ersten eigenen Lebenszeichen, ohne die Arme ablegen zu lassen. Ein zweiter Start des Dienstes endet mit „Address already in use“, sperrt aber zuvor die Antriebe; neue Verbindungen zum ersten Dienst scheitern danach. Mit der vorgeschlagenen Haltezeit von 1 s FAULT stoppte die PMU in 10 von 10 Läufen.",
+   "empfehlung": "Alle sendenden Aufrufe belegen vor dem ersten Rahmen eine gemeinsame Sperre, am besten einen abstrakten Socketnamen je CAN-Schnittstelle (erprobt); „poweroff-ready“ bleibt ausgenommen. „update“ wartet auf einen frischen Status LOCKED. An der lokalen Schnittstelle gehört die Melderrolle einer Verbindung; endet sie, hält der Dienst mindestens 1 s FAULT. Eine Socketdatei nur löschen, wenn dort niemand antwortet.",
+   "massnahme_kurz": "Linux-Dienst: vor dem ersten CAN-Rahmen eine gemeinsame Sperre belegen; nur eine Verbindung darf den Zustand melden.",
+   "wege": [
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: W09-07, N43-01",
+   "quellen": [
+    "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 32 bis 48, 84 und 85",
+    "src/homemy_pmu_service/homemy_pmu_service/__main__.py, Zeilen 46, 81 bis 119 und 171",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 101 und 196 bis 213",
+    "contracts/ros/pmu-linux.md, Zeilen 11, 24 und 37",
+    "contracts/hardware/pmu-can-interface.md, Zeile 203"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU3_w0907_echt.txt",
+    "rechnungen/ZU3_zweiter_dienst.txt",
+    "rechnungen/ZV4_n4301.txt"
+   ]
+  },
+  {
+   "thema": "TH283",
+   "mitglieder": [
+    "W09-01",
+    "X08-16"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [
+    "B20.5"
+   ],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ausfall der Bewegungssteuerung oder der Auftragsebene bleibt unbemerkt, die Antriebe bleiben freigegeben",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 18 bis 27 und 52; contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 14"
+   },
+   "beschreibung": "Die Bewegungssteuerung ist kein Glied der Lebenszeichenkette. Für ihre Meldung /homemy/motion_flags nennt kein Vertrag Takt oder Höchstalter, und keiner führt sie als Pflichtdienst. Auch die Auftragsebene überwacht niemand, denn der Vertrag verlangt für sie weder Frist noch Lebenszeichen.",
+   "auswirkung": "Hängt die Bewegungssteuerung oder stürzt sie ab, bleiben die Antriebe freigegeben. Der Fahrantrieb fährt im Drehzahlbetrieb weiter; Gelenke mit Kp > 0 bleiben nach 0,02 bis 0,05 rad stehen. Startet systemd das Programm schnell neu, bemerkt es niemand, und es darf sofort wieder bewegen. Stürzt die Auftragsebene ab, bleibt der Roboter dauerhaft in OPERATING.",
+   "eintritt": "einzelfehler",
+   "nachweis": "Die Abläufe wurden mit je 30 zufälligen Zeitlagen gerechnet. Fallen Ablaufverwaltung, Brücke oder Dienst aus, schließt das Gate nach 0,41 bis 0,69 s. Fällt die Bewegungssteuerung aus und ist sie keine Pflichtprüfung, ist das Gate nach 600 s noch offen, ohne Ereignis. Als Pflichtprüfung eingetragen, dauert es 4,2 bis 5,2 s, bei 0,5 m/s also 2,1 bis 2,6 m Weg. /homemy/operation ist ein einmaliger Dienstaufruf ohne Lebenszeichen; deshalb bemerkt auch den Ausfall der Auftragsebene niemand.",
+   "empfehlung": "Zuerst den Fahrantrieb nach [TH101] so führen, dass er ohne Befehle hält, und Gelenke nur mit Kp > 0 bewegen. Im Vertrag: motion_flags mit 20 Hz und einer Laufnummer aus der Regelschleife. Ist die Meldung älter als 0,5 s, springt die Nummer zurück oder ändert sich die Startkennung, meldet die Brücke FAULT, danach SELF_TEST und neue Freigabe. Pflichtdiagnosen namentlich nennen und die Auftragsebene darin aufnehmen (mandatory_diagnostics, Frist 5 s). FAULT ohne Ablegen nur beim Ausfall der Bewegungssteuerung selbst; sonst, auch beim Ausfall der Auftragsebene, zuerst die Arme ablegen [TH288]. Abnahme ohne Antriebe mit kill -STOP und kill -9.",
+   "massnahme_kurz": "Vertrag: motion_flags mit 20 Hz, Laufnummer und Höchstalter 0,5 s; Auftragsebene in die Pflichtprüfungen (5 s) aufnehmen.",
+   "wege": [
+    "unterlage",
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: W09-01, X08-16",
+   "quellen": [
+    "contracts/ros/pmu-linux.md, Zeilen 18 bis 27 und 52",
+    "contracts/ros/lifecycle-manager.md, Zeilen 14 und 24",
+    "contracts/ros/system-lifecycle.md, Zeilen 50 und 65",
+    "RobStride, RS02 User Manual, 260713, PDF-S. 22, 31 und 54",
+    "StepperOnline, ESS-RS Modbus-Handbuch, PDF-S. 13 bis 18"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU2_w0901.txt",
+    "rechnungen/W09_szenarien.txt",
+    "rechnungen/X01_ablauf_18e_absturz_mission.txt"
+   ],
+   "klaerung": "Das Programm der Bewegungssteuerung lag nicht vor. Zu prüfen ist, ob es eine eigene Überwachung enthält."
+  },
+  {
+   "thema": "TH284",
+   "mitglieder": [
+    "W09-04"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.6",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Fahrantrieb und Lift kommen in keinem Vertrag vor; „Antriebe aus“ gilt nur für CAN",
+   "ort": {
+    "refdes": [
+     "J7",
+     "J8",
+     "Q7",
+     "Q8"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 60; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-66"
+   },
+   "beschreibung": "Fahrantrieb und Lift (vier von 16 Antrieben, RS485) kommen in keinem Vertrag vor. Die Bitte DRIVES_OFF meint dort nur Antriebe am CAN. Zeile 111 des CAN-Vertrags erlaubt Bewegung nur im Zustand ENABLED, sagt aber nicht, dass laufende Antriebe aktiv zu stoppen sind.",
+   "auswirkung": "Klebt der Motion-Schalter, meldet Linux „Antriebe aus“, während Fahrantrieb und Lift versorgt bleiben und den letzten Befehl ausführen. Die beiden RS485-Adapter sind baugleich und können beim Start vertauscht werden.",
+   "eintritt": "mehrfachfehler",
+   "nachweis": "Gerechnet ist der Fall: Motion-Schalter leitet dauerhaft, Not-Halt gedrückt, Basis fährt mit angenommenen 0,5 m/s im Drehzahlbetrieb. Der Defekt wird nach 5,0 s gemeldet, der Hauptschalter öffnet nach 7,0 s; der Weg beträgt 3,5 m. Schalten alle 16 Antriebe auf die Bitte hin ab, sind es 2,6 m. Hält die Basis schon beim Verlassen von ENABLED an, sind es höchstens 0,22 m. Dass der Drehzahlbetrieb bis zum Stoppbefehl weiterläuft, steht im ESS-RS-Handbuch, PDF-S. 17 und 18.",
+   "empfehlung": "Im Vertrag: Sobald der Zustand weder ENABLED noch STOPPING_PLANNED ist, hält die Bewegungssteuerung alle 16 Antriebe aktiv an. DRIVES_OFF heißt: alle 16 abgeschaltet und zurückgelesen, oder ohne Versorgung, wenn der Motion-Bus unter 12 V liegt; die Brücke gibt diese Spannung dafür weiter. Abschnitt für Fahrantrieb und Lift ergänzen. Adapter über Seriennummer oder USB-Steckplatz zuordnen und vier verschiedene Modbus-Adressen beim Start prüfen. Nur zusammen mit [TH285] und [TH322] umsetzen.",
+   "massnahme_kurz": "CAN-Vertrag: „Antriebe aus“ für alle 16 Antriebe festlegen, auch Fahrantrieb und Lift; RS485-Adapter eindeutig zuordnen.",
+   "wege": [
+    "unterlage",
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: W09-04",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 60 und 111",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-66",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 238 und 239",
+    "StepperOnline, ESS-RS Modbus-Handbuch, PDF-S. 17, 18 und 25",
+    "RobStride, RS02 User Manual, 260713, PDF-S. 43"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU2_w0904_n35.txt"
+   ],
+   "klaerung": "Tragen beide RS485-Adapter eine eigene Seriennummer? Wenn nicht, bleibt nur die Zuordnung über den USB-Steckplatz."
+  },
+  {
+   "thema": "TH285",
+   "mitglieder": [
+    "W09-03"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fünf der sechs Bitten der PMU an Linux haben keinen Empfänger",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 77; contracts/ros/pmu-linux.md (nachgereicht), Zeile 54; contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 26 bis 35"
+   },
+   "beschreibung": "Die PMU kann Linux um sechs Dinge bitten. Nur für das Herunterfahren legt ein Vertrag fest, wer es bis wann tut. Für Arme ablegen, Antriebe aus, zur Ladestation, Last verringern und Laden gibt es keinen Empfänger.",
+   "auswirkung": "Die Schutzabläufe aus den Entscheidungen E4a, E4b, E10 und E11 führt niemand aus. Leitet der Motion-Schalter dauerhaft, fährt die Ablaufverwaltung sofort herunter, und die Bestätigung „Antriebe aus“ geht verloren. Beim Laden kann die Basis bis zu 10 s gegen die Station drücken.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Eine Textsuche in zehn Verträgen und im Dienst zeigt alle Fundstellen der sechs Bitten; nur das Herunterfahren hat einen Ausführenden und eine Frist. Der unveränderte Kern lief mit 40 Zeitlagen: Bleibt PARK_ARMS unbeantwortet, schließt das Gate nach 10,0 s. REDUCE_LOAD bei 54 A kommt erst nach 1,00 bis 1,20 s an, danach bleiben 0,8 bis 1,0 s. Beim Ladebeginn ohne Reaktion schließt das Gate nach 10,5 s.",
+   "empfehlung": "Je Bitte Ausführenden, Frist und Antwort festlegen. PARK_ARMS: erst alles anhalten, dann mit begrenzter Kraft ablegen, höchstens 8 s. REDUCE_LOAD: höchstens 0,5 s, auf den kleineren Wert aus Strom-, Spannungs- und Temperaturgrenze [TH064]. CHARGING: Basis steht in 1 s. DRIVES_OFF: nach [TH284]. GO_TO_DOCK: keine neuen Aufträge, zur Station fahren. Stufe und Grund als maschinenlesbare Schlüssel in /pmu/status, Änderungen sofort weitergeben. DRIVES_OFF nur zusammen mit der Firmwareänderung aus [TH322].",
+   "massnahme_kurz": "Verträge: für PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, REDUCE_LOAD und CHARGING je Ausführenden, Frist und Antwort festlegen.",
+   "wege": [
+    "unterlage",
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: W09-03",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 77, 112 und 178",
+    "contracts/ros/pmu-linux.md, Zeile 54",
+    "contracts/ros/lifecycle-manager.md, Zeilen 26 bis 35",
+    "ENTSCHEIDUNGEN.md, E4a, E4b, E10 und E11 (Zeilen 187, 205, 337 und 377)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU2_w0903_09.txt",
+    "rechnungen/ZU2_w0904_n35.txt"
+   ]
+  },
+  {
+   "thema": "TH286",
+   "mitglieder": [
+    "T07-02"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Jeder Stopp ist für die Antriebe ein Stromausfall: Grenzen, Überwachung und Nullbezug sind danach weg",
+   "ort": {
+    "refdes": [
+     "U2",
+     "J3",
+     "J5",
+     "J7",
+     "J8",
+     "J22"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 111; contracts/ros/pmu-linux.md; hardware/power-management-unit/verification-plan.md, V5 (Zeile 156); hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, E2"
+   },
+   "beschreibung": "Jeder Stopp über das Motion-Gate ist für die Antriebe ein Stromausfall. Zur Laufzeit gesetzte Grenzen, CAN-Überwachung und Nullbezug sind danach weg. Kein Vertrag verlangt, sie vor der nächsten Bewegung neu zu setzen.",
+   "auswirkung": "Eine für den Versuch verkleinerte Drehmomentgrenze gilt nach dem ersten Stopp nicht mehr. Ein Gelenk, das bei −0,3 rad stand, meldet danach 5,98 rad und kann mit altem Sollwert fast eine Umdrehung drehen. Der Lift hat ohne neue Referenzfahrt keine Wegbegrenzung. Ohne neuen Einschaltbefehl (Typ 3) bewegt sich kein Gelenk.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Die Netzliste zeigt J3, J5, J7 und J8 am geschalteten Netz MOTION_BUS_P; jeder Stopp nimmt den Antrieben also die Versorgung. Laut RS02-Handbuch gehen gesetzte Werte beim Ausschalten verloren (PDF-S. 45), die CAN-Überwachung steht ab Werk auf 0, also aus (PDF-S. 22), und die Lage wird mit zero_sta = 0 als 0 bis 2π gemeldet (PDF-S. 52). Aus −0,3 rad werden so 2π − 0,3 = 5,98 rad. Der Schrittmotor ESS23-RS20 hat nur einen inkrementellen Geber und verliert seine Lage ohne Strom. Die Verträge enthalten keine Vorschrift zur Neueinrichtung.",
+   "empfehlung": "Im Vertrag: Ist der Zustand weder ENABLED noch STOPPING_PLANNED, verwirft Linux alle Sollwerte und behandelt jeden Antrieb als neu gestartet. Einrichtung der Gelenke: zuerst Stoppbefehl (Typ 4) mit Fehlerlöschen, dann Lage, Betriebsart und Grenzen lesen und setzen, die Ist-Lage als Sollwert übernehmen, erst dann einschalten (Typ 3). Den Stopp aus Ereignissen oder last_motion_enable erkennen, weil der Status nur alle 0,2 s kommt. zero_sta = 1 oder einen positiven Arbeitsbereich verwenden, für die Gelenke J2 und J3 siehe [TH287]. Den Lift nach jedem Stopp referenzieren. Grenzen bis zur Antwort von RobStride nicht speichern, sondern nach jeder Freigabe mit dem Schreibbefehl (Typ 18) setzen und zurücklesen. Das alles in die Bedingungen des Prüftors E2 aufnehmen.",
+   "massnahme_kurz": "Vertrag: nach jedem Stopp Sollwerte verwerfen, Antriebe neu einrichten (Lage, Grenzen, Typ 3) und den Lift referenzieren.",
+   "wege": [
+    "unterlage",
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: T07-02",
+   "quellen": [
+    "RobStride, RS02 User Manual, 260713, PDF-S. 22, 23, 45, 46, 50, 52 und 54",
+    "RobStride, RS00 User Manual, 260713, PDF-S. 20, 21, 42, 43, 48 und 51",
+    "StepperOnline, ESS-RS Modbus-Handbuch, V1.0_1, PDF-S. 26, 28, 29 und 68",
+    "contracts/hardware/pmu-can-interface.md, Zeile 111",
+    "ENTSCHEIDUNGEN.md, E4a und E4c"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT6_gelenk_neustart.txt"
+   ],
+   "klaerung": "Auskunft von RobStride: Darf die Drehmomentgrenze dauerhaft verkleinert werden? Das Handbuch rät davon ab. Das Programm der Gelenksteuerung lag nicht vor; zu prüfen ist, ob es die Antriebe bereits neu einrichtet."
+  },
+  {
+   "thema": "TH287",
+   "mitglieder": [
+    "N38-02"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Armgelenke 2 und 3 können mit zusätzlicher Untersetzung nach einem Stopp ihre eindeutige Stellung verlieren",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J5"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 53; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4a (Zeile 185)"
+   },
+   "beschreibung": "Das RS02 kennt nach dem Einschalten nur die Stellung innerhalb einer Umdrehung seines Abtriebs. Für die Armgelenke 2 und 3 ist dahinter eine weitere Untersetzung geplant, und jeder Stopp ist für sie ein Stromausfall.",
+   "auswirkung": "Ist der Arbeitsbereich größer als 360° geteilt durch die Untersetzung, gehören nach einem Stopp mehrere Gelenkstellungen zum selben Messwert. Die letzte Stellung hilft nur, solange sich das Gelenk stromlos weniger als 180° geteilt durch die Untersetzung bewegt.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Das RS02 meldet nach dem Einschalten nur die Lage innerhalb einer Umdrehung (Handbuch, PDF-S. 49, 50 und 52). Mit der Untersetzung i ist die Gelenkstellung deshalb nur über 360°/i eindeutig: 240° bei 1,5, 180° bei 2, 120° bei 3 und 90° bei 4. Bei 240° Arbeitsbereich gibt es dann 1, 2, 2 oder 3 mögliche Stellungen. Die zusätzliche Untersetzung nennt der Beschluss vom 2026-09-10 in Zeile 53, ihren Wert aber nicht.",
+   "empfehlung": "Vor dem Bau der Arme: Untersetzung mal (Arbeitsbereich plus Reserve) höchstens 360°, mit je 15° Reserve also 2,0 bei 150° und 1,33 bei 240° Bereich, Umbruch außerhalb des Bereichs; oder ein absoluter Geber auf der Gelenkseite. Eine Referenzfahrt nur mit kleiner Kraft, freiem Arbeitsraum und anwesender Person. Bis dahin mechanische Anschläge innerhalb einer Umdrehung.",
+   "massnahme_kurz": "Armgelenke 2 und 3: Untersetzung × (Arbeitsbereich + Reserve) höchstens 360° oder absoluter Geber am Gelenk.",
+   "wege": [
+    "entscheidung",
+    "montage",
+    "messung"
+   ],
+   "abgleich": "Zusammengeführt aus: N38-02",
+   "quellen": [
+    "RobStride, RS02 User Manual, 260713, PDF-S. 12, 27, 28, 49, 50 und 52",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 53 und 57",
+    "ENTSCHEIDUNGEN.md, E4a"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU2_gelenke.txt",
+    "rechnungen/ZT6_gelenk_neustart.txt"
+   ],
+   "klaerung": "Untersetzung und Arbeitsbereich der Gelenke 2 und 3 festlegen. Versuch: Abtrieb stromlos um 60°, 120° und mehr als eine Umdrehung drehen und die gemeldete Lage vergleichen."
+  },
+  {
+   "thema": "TH288",
+   "mitglieder": [
+    "U04-04"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Harmlose Ereignisse am Rechner enden als Sofort-Stopp, und die Arme fallen",
+   "ort": {
+    "refdes": [
+     "U10.9",
+     "U10.19",
+     "U54.1"
+    ],
+    "netze": [
+     "CAN_RX",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "contracts/ros/pmu-linux.md, „Shutdown and Restart“; contracts/ros/lifecycle-manager.md, „States“; src/homemy_pmu_service/homemy_pmu_service/__main__.py; firmware/pmu-esp32/components/pmu_core/src/app.c (linux_down)"
+   },
+   "beschreibung": "Vorhersehbare, harmlose Ereignisse am Rechner enden wie ein Notfall: Neustart von Linux oder des PMU-Dienstes, Ausschalten außerhalb der Ablaufverwaltung, eine ausgefallene Pflichtprüfung. Niemand bittet die PMU vorher um einen geordneten Stopp.",
+   "auswirkung": "Nach höchstens rund 0,5 s ohne gültiges Lebenszeichen, bei FAULT oder SELF_TEST sofort, sperrt die PMU, und erhobene Arme fallen, obwohl sie noch abgelegt werden könnten.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Der echte Dienst lief gegen den unveränderten Firmware-Kern. Ein SIGTERM beendet ihn nach 0,02 s, die Antriebe sind nach 0,49 s gesperrt. In 25 Zeitlagen sperrt die PMU 0,41 bis 0,51 s nach dem Ende des Lebenszeichens und 0,01 bis 0,11 s nach FAULT oder SELF_TEST. Die Bitte PARK_ARMS kam in keinem Lauf. Fallende Arme mit 3 bis 5 kg aus 0,24 bis 0,35 m Höhe setzen 7 bis 17 J frei.",
+   "empfehlung": "Vertrag: vor jedem Neustart und Ausschalten geordneter Stopp. Auslösen muss ihn die systemd-Einheit, die als erste beendet wird (ExecStop ruft /pmu/motion_stop_planned und wartet auf LOCKED, Frist über 15 s); im SIGTERM-Handler des Dienstes kommt er zu spät. Ablaufverwaltung: Sind Gelenksteuerung und PMU-Verbindung in Ordnung, bei ausgefallener Pflichtprüfung erst ablegen, dann FAULT melden; system-lifecycle.md Z. 47 und 50 anpassen. Bis dahin Neustarts und Updates nur mit abgelegten Armen.",
+   "massnahme_kurz": "Vertrag und systemd: vor jedem Neustart oder Ausschalten /pmu/motion_stop_planned rufen und auf LOCKED warten (Frist über 15 s).",
+   "wege": [
+    "unterlage",
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: U04-04",
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E4a",
+    "contracts/ros/pmu-linux.md, Zeile 65",
+    "contracts/ros/lifecycle-manager.md, Zeile 24",
+    "src/homemy_pmu_service/homemy_pmu_service/__main__.py, Zeilen 104 bis 111",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 471 bis 474"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU1_dienst.txt",
+    "rechnungen/ZU1_szenarien.txt",
+    "rechnungen/ZU1_zahlen.txt"
+   ]
+  },
+  {
+   "thema": "TH289",
+   "mitglieder": [
+    "W09-05",
+    "N38-01",
+    "X08-04"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [
+    "B20.5"
+   ],
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Geordneter Stopp glaubt dem Kennzeichen „Arme abgelegt“ ungeprüft und wartet nicht auf den Stillstand",
+   "ort": {
+    "refdes": [
+     "U10",
+     "J7",
+     "J8"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 60; contracts/ros/pmu-linux.md (nachgereicht), Zeile 52; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeile 101"
+   },
+   "beschreibung": "Die PMU beendet den geordneten Stopp, sobald Linux „Arme abgelegt“ (ARMS_PARKED) meldet. Sie prüft weder, ob die Meldung frisch ist, noch ob Fahrantrieb und Lift stehen. Kein Vertrag sagt, woraus die Kennzeichen gebildet werden und wann sie erlöschen. Hinzu kommt: Die Gelenke hängen hinter dem Motion-Gate und können ihre Lage vor der ersten Freigabe nicht melden.",
+   "auswirkung": "Steht das Kennzeichen noch vom letzten Ablegen, schließt das Gate nach 0,02 s, und erhobene Arme fallen. Sind die Arme wirklich abgelegt und der Roboter fährt, verliert der Fahrantrieb sofort den Strom, obwohl FW-91 ein kontrolliertes Ende der Fahrt verlangt. Wird ARMS_PARKED nur aus gelesenen Lagen gebildet, fehlt es nach jedem Einschalten, und die PMU lehnt ein Firmware-Update ab.",
+   "eintritt": "einzelfehler",
+   "nachweis": "Der unveränderte Kern lief mit zehn Zeitlagen. Bei veraltetem Kennzeichen und erhobenen Armen schließt das Gate 0,011 bis 0,020 s nach dem Tastendruck, ohne die Bitte PARK_ARMS. Mit abgelegten Armen und 0,6 m/s Fahrt sperrt die PMU nach 11 bis 20 ms, die Basis fährt dabei noch 0,60 m/s. Meldet Linux die Arme richtig als erhoben, dauert der Stopp 4,12 bis 6,19 s, und PARK_ARMS kommt jedes Mal. Für das Firmware-Update verlangt app.c ARMS_PARKED; laut Netzliste sind die Gelenke an J3 und J5 vor der Freigabe stromlos.",
+   "empfehlung": "Firmware (rund vier Zeilen, erprobt): Der geordnete Stopp endet erst, wenn ARMS_PARKED seit der Bitte PARK_ARMS einmal gelöscht war und danach ARMS_PARKED und MOTION_IDLE zusammen stehen, spätestens nach arms_park_max_ms. Linux löscht ARMS_PARKED beim Empfang von PARK_ARMS und bildet es aus den gelesenen Lagen aller zwölf Gelenke neu; MOTION_IDLE heißt gemessener Stillstand aller 16 Antriebe. Lücken unter 0,3 s überbrücken. Der Dienst meldet bei festem Zustand keine Kennzeichen. 18 Prüfungen in test_app.c anpassen. PARK_ARMS im Vertrag als „Arme ablegen, Fahrantrieb und Lift anhalten“ beschreiben. Für das Update im Vertrag regeln: Hat die PMU seit dem Einschalten nie freigegeben, genügt für UPDATE_BEGIN eine Bestätigung auf der Service-Seite. Für den geordneten Stopp gilt diese Bestätigung nicht.",
+   "massnahme_kurz": "Firmware: geordneten Stopp erst beenden, wenn ARMS_PARKED nach der Bitte neu gemeldet ist und MOTION_IDLE steht.",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: W09-05, N38-01, X08-04",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 60, 112, 174 und 178",
+    "contracts/ros/pmu-linux.md, Zeile 52",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-52, FW-64 und FW-91",
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 155 bis 172",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Dienste 0x10 bis 0x13"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU1_szenarien.txt",
+    "rechnungen/W09_durchsetzen.txt",
+    "rechnungen/X01_ablauf_13a_firmware_update_nach_start.txt"
+   ]
+  },
+  {
+   "thema": "TH314",
+   "mitglieder": [
+    "N28-05"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Linux-Dienst: Folgenummer beginnt nach jedem Start bei 1, Protokollversion wird nicht geprüft",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 110, 111, 226 und 242; contracts/hardware/pmu-can-interface.md, Commands und Compatibility"
+   },
+   "beschreibung": "Der Dienst zählt die Folgenummer der Befehle nach jedem Start wieder ab 1 und liest die Protokollversion der PMU nie. Die PMU hält einen Befehl, der dem vorigen in allen acht Bytes gleicht, für eine Wiederholung.",
+   "auswirkung": "War die Freigabe der letzte Befehl vor dem Neustart des Dienstes, führt die PMU die nächste Freigabe nicht aus und meldet trotzdem „angenommen“; beim Quittieren ist es ebenso. Zur unsicheren Seite wirkt das nicht. Eine unpassende Protokollversion bliebe unbemerkt.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Der unveränderte Dienst lief gegen eine Nachbildung der PMU mit echtem Kern. In der ersten Sitzung gab MOTION_ENABLE Nr. 1 die Antriebe frei. Nach 3 s Pause sendete die zweite Sitzung wieder Nr. 1: Die Antwort lautete „angenommen“, der Zustand blieb LOCKED; erst Nr. 2 gab frei. MOTION_STOP_NOW Nr. 1 sperrte in beiden Sitzungen. Eine Suche nach protocol_version und 0x0004 im ganzen Dienst ergab keinen Treffer.",
+   "empfehlung": "Im Dienst die Folgenummer mit einem Zufallswert beginnen, in der PMU nur Rahmen binnen 2 s als Wiederholung werten (erprobt) und Zeile 107 des CAN-Vertrags ergänzen. Beim Verbinden protocol_version lesen, bei anderer Hauptversion keine Befehle senden und das anzeigen.",
+   "massnahme_kurz": "Linux-Dienst: Folgenummer mit Zufallswert beginnen und protocol_version prüfen; PMU: Wiederholung nur binnen 2 s werten.",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: N28-05",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeile 107, Abschnitte „Commands“ und „Compatibility“",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 96 bis 99",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 110, 111, 226 und 242"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT4_folgenummer.py",
+    "rechnungen/ZP8_schnittstelle.txt"
+   ]
+  },
+  {
+   "thema": "TH315",
+   "mitglieder": [
+    "N41-03"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Linux-Dienst: Ein wartender Befehl hält Zustandsmeldungen auf und kann einen Sofort-Stopp auslösen",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "src/homemy_pmu_service/homemy_pmu_service/local_api.py (nachgereicht), Zeilen 76 bis 95; bridge.py, Zeilen 17 und 192 bis 200"
+   },
+   "beschreibung": "Der Dienst bearbeitet jede lokale Verbindung nacheinander. Wartet ein Befehl auf die Antwort der PMU (höchstens dreimal 0,3 s), bleiben die Zustandsmeldungen auf derselben Verbindung liegen. Der Vertrag verlangt keine getrennten Verbindungen.",
+   "auswirkung": "Ab 0,35 bis 0,6 s Wartezeit meldet der Dienst FAULT, die PMU sperrt, und erhobene Arme fallen. Auslöser kann das Löschen eines Flash-Sektors sein, das laut Datenblatt typisch 70 ms und höchstens 500 ms dauert.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Der echte Dienst lief mit einer nachgebildeten PMU, je Fall mit 24 Befehlen. Kommt alle 0,1 s eine Zustandsmeldung, entsteht bis 0,40 s Antwortzeit kein FAULT, bei 0,50 s in 18 und bei 0,60 s in allen 24 Fällen. Bei 0,2 s Meldetakt, den der Vertrag erlaubt, sind es schon 2 Fälle bei 0,35 s. Mit getrennten Verbindungen trat FAULT nie auf. Das Löschen eines 4-KiB-Sektors dauert laut Datenblatt typisch 70 ms und höchstens 500 ms (S. 30).",
+   "empfehlung": "Im Vertrag getrennte Verbindungen für Zustandsmeldungen und Befehle verlangen, oder im Dienst Befehle je Verbindung über eine geordnete Warteschlange ausführen. Kein eigener Faden je Befehl: Im Versuch kam dann in 139 von 400 Fällen eine Freigabe nach dem folgenden Sofort-Stopp an.",
+   "massnahme_kurz": "Vertrag: getrennte Verbindungen zum Linux-Dienst für Zustandsmeldungen und für Befehle verlangen.",
+   "wege": [
+    "unterlage",
+    "firmware",
+    "messung"
+   ],
+   "abgleich": "Zusammengeführt aus: N41-03",
+   "quellen": [
+    "Espressif, ESP32-S3-WROOM-1 Datasheet, v1.8, S. 30 (Tabelle 6-8)",
+    "contracts/ros/pmu-linux.md, Zeilen 23, 24 und 33 bis 39",
+    "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 76 bis 95",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 17 und 192 bis 200"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV4_n4103.txt",
+    "rechnungen/ZU1_dienst.txt"
+   ],
+   "klaerung": "Dauer des Flash-Löschens am echten Modul messen. Bleibt die Antwortzeit der PMU sicher unter 0,35 s, tritt der Fehler nicht ein."
+  },
+  {
+   "thema": "TH316",
+   "mitglieder": [
+    "N41-02"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "CAN-Vertrag erlaubt Bewegung nur in ENABLED, das Ablegen läuft aber in STOPPING_PLANNED",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeilen 76, 111 und 112; firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 52 und 183"
+   },
+   "beschreibung": "Zeile 111 des CAN-Vertrags erlaubt Bewegung nur im Zustand ENABLED. Beim geordneten Stopp meldet die PMU aber sofort STOPPING_PLANNED, und genau dann soll Linux die Arme ablegen.",
+   "auswirkung": "Wer den Vertrag wörtlich umsetzt, legt nicht ab: Das Gate schließt nach 10 s, und die Arme fallen. Sendet Linux den Gelenken dabei den Stoppbefehl (Typ 4), verlieren sie sofort ihr Moment, und die Arme fallen gleich.",
+   "eintritt": "dokument",
+   "nachweis": "Am unveränderten Kern wurden vier Lesarten des Vertrags mit vier Auslösern gerechnet; das Ablegen dauert dabei 4 s. Wörtlich umgesetzt beginnt das Ablegen nie, und das Gate schließt nach 10,0 s mit erhobenen Armen, bei 75 °C nach 12,0 s. Mit der berichtigten Regel schließt es nach 4,1 bis 4,2 s (bei Temperatur 6,1 s) mit abgelegten Armen. Typ 4 nimmt dem Gelenk das Moment (RS02-Handbuch, PDF-S. 43).",
+   "empfehlung": "Zeile 111 ergänzen: „In STOPPING_PLANNED bewegt Linux nur, was PARK_ARMS verlangt: Basis und Lift anhalten, Arme ablegen.“ Alle Regeln zum Verwerfen und Anhalten gelten erst, wenn der Zustand weder ENABLED noch STOPPING_PLANNED ist. Ohne frischen Status: Basis und Lift anhalten, Arme halten, kein Typ 4. Abnahme: kein Typ 4, solange ein Arm nicht in der Ablage liegt.",
+   "massnahme_kurz": "CAN-Vertrag Zeile 111: In STOPPING_PLANNED Arme ablegen, Basis und Lift anhalten erlauben; dabei kein Stoppbefehl Typ 4.",
+   "wege": [
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: N41-02",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 76, 77, 111 und 112",
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 52 und 183",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-64",
+    "ENTSCHEIDUNGEN.md, E4a",
+    "RobStride, RS02 User Manual, 260713, PDF-S. 43, 54 und 60"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV4_n4102.txt",
+    "rechnungen/ZU1_szenarien.txt"
+   ]
+  },
+  {
+   "thema": "TH317",
+   "mitglieder": [
+    "N42-02"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Beginnt die Software das Herunterfahren, erfährt die PMU es erst am Ende",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "LED_DATA_3V3"
+    ],
+    "datei": "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 28 und 32 bis 35; contracts/ros/pmu-linux.md (nachgereicht), Zeile 64; firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 48 bis 51 und 101"
+   },
+   "beschreibung": "Beginnt die Robotersoftware das Herunterfahren, sendet sie der PMU nur den geplanten Stopp. Den Abschaltwunsch bekommt die PMU erst ganz am Ende.",
+   "auswirkung": "Die LED blinkt fast das ganze Herunterfahren rot statt violett. Hängt Linux dabei, bleibt der Roboter rund 10 min statt höchstens 90 s eingeschaltet.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "Gerechnet wurde mit sechs Dauern für das Ende von Linux. Die LED ist ab 0,6 s rot, bis die letzte Einheit das Ausschalten meldet: 7,6 s lang, wenn Linux 8 s braucht, und 99,6 s lang bei 100 s. Hängt Linux, öffnet der Hauptschalter nach 610,6 s; nach einem Tastendruck öffnet er nach 90,0 s, und die LED bleibt violett. Braucht Linux 100 s, würde die geänderte Reihenfolge ohne neue Fristen hart trennen; heute endet dieser Fall nach 110 s geordnet.",
+   "empfehlung": "Die Ablaufverwaltung sendet zu Beginn /pmu/shutdown (nicht beim Neustart); die PMU stoppt dann ebenfalls geordnet. Nur zusammen mit den Fristen aus [TH084] umsetzen, sonst trennt die PMU einen langsamen Rechner nach 90 s hart. Gleichwertig ist die Lösung in der Firmware, die [TH308] mit löst.",
+   "massnahme_kurz": "Ablaufverwaltung: /pmu/shutdown schon zu Beginn des Herunterfahrens senden, nur zusammen mit den neuen Fristen.",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: N42-02",
+   "quellen": [
+    "contracts/ros/lifecycle-manager.md, Zeilen 28 bis 35",
+    "contracts/ros/pmu-linux.md, Zeilen 43 und 64 bis 66",
+    "contracts/ros/system-lifecycle.md, Zeile 48",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 174 und 180",
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 48 bis 51 und 101"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV4_n4202.txt",
+    "rechnungen/ZU2_ausschalten.txt",
+    "rechnungen/ZU2_w0909b.txt"
+   ]
+  },
+  {
+   "thema": "TH318",
+   "mitglieder": [
+    "X04-04"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Arbeiten am Rechner ohne laufendes Linux beendet die PMU nach zehn Minuten hart",
+   "ort": {
+    "refdes": [
+     "U10",
+     "J9"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "PC_BUCK_IN_P"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 47 bis 51 und 66 bis 68; contracts/ros/pmu-linux.md, Zeilen 65 und 66"
+   },
+   "beschreibung": "Fehlt das Lebenszeichen 10 min, nachdem Linux einmal da war, schaltet die PMU den Roboter ohne Herunterfahren ab. Das trifft auch BIOS-Update, Neuinstallation und Speichertest. Der Vertrag nennt die Frist nur für ein abgestürztes Linux.",
+   "auswirkung": "Der Rechner verliert mitten in der Arbeit den Strom (610,5 s nach dem letzten Lebenszeichen); im ungünstigen Fall startet das Mainboard nicht mehr. Die LED blinkt schon nach 0,5 s rot, kündigt das Abschalten aber nur in den letzten 10 s violett an. Personen sind nicht gefährdet.",
+   "eintritt": "bedienung",
+   "nachweis": "In lifecycle.c läuft die Frist nur, wenn Linux seit dem Einschalten einmal da war. Der Startwert von linux_lost_poweroff_min ist 10 min, erlaubt sind 3 bis 120 min (pmu-parameters.yaml, 0x040E). Danach folgt das Ausschalten ohne Wartezeit für Linux mit 10 s Vorwarnung, zusammen rund 610 s. Die Rechnung mit dem Kern ergab 610,5 s nach dem letzten Lebenszeichen.",
+   "empfehlung": "In pmu-linux.md und in die Einrichtungsliste [TH085]: Vor solchen Arbeiten den Roboter aus- und wieder einschalten und den Rechner direkt in das BIOS oder vom USB-Stick starten; ohne ein erstes Lebenszeichen läuft die Frist nicht. Ersatzweise linux_lost_poweroff_min auf 120 stellen, ohne zu speichern; länger als 2 h darf die Arbeit dann nicht dauern. Später ein Knopf „Wartung am Rechner“, der die Antriebe sperrt und den Wert setzt.",
+   "massnahme_kurz": "Anleitung: vor Arbeiten am Rechner ohne Linux den Roboter aus- und einschalten und direkt in BIOS oder USB-Stick starten.",
+   "wege": [
+    "unterlage",
+    "firmware"
+   ],
+   "abgleich": "Zusammengeführt aus: X04-04",
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 47 bis 51 und 66 bis 68",
+    "contracts/hardware/pmu-parameters.yaml, 0x040E",
+    "contracts/ros/pmu-linux.md, Zeilen 65 und 66"
+   ],
+   "nachweisdateien": [
+    "rechnungen/X04_szenarien2.txt"
+   ]
+  },
+  {
+   "thema": "TH319",
+   "mitglieder": [
+    "X04-05"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Abschalten bei Nichtgebrauch greift im Selbsttest, in FAULT und bei gedrücktem Not-Halt nicht",
+   "ort": {
+    "refdes": [
+     "U10",
+     "J18"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "LED_DATA_3V3"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 41 bis 45; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 192 bis 200; contracts/ros/pmu-linux.md, Zeile 22"
+   },
+   "beschreibung": "Das Abschalten bei Nichtgebrauch zählt nur, solange Linux READY oder READY_LIMITED meldet. Im Selbsttest, in FAULT und in OPERATING mit gedrücktem Not-Halt zählt es nicht. Startet die Robotersoftware nie, sendet der Dienst ohne Frist SELF_TEST.",
+   "auswirkung": "Der Roboter bleibt an, bis der Akku leer ist, gerechnet nach 6 bis 20 h, auch wenn das Abschalten eingestellt ist (Vorgabe: aus). Fehlt die Robotersoftware, leuchtet er gelb und meldet nichts. Die Antriebe sind gesperrt.",
+   "eintritt": "bedienung",
+   "nachweis": "In lifecycle.c zählt die Leerlaufzeit nur bei gesperrten Antrieben und Linux-Zustand READY oder READY_LIMITED. bridge.py sendet SELF_TEST, bis sich die Robotersoftware zum ersten Mal meldet (Zeilen 94 und 200). Mit eingestellten 30 min war der Hauptschalter im Selbsttest nach 12 h noch ein. Bei 28, 47 und 99 W reichen 630 Wh × 0,9 rechnerisch 20,2, 12,1 und 5,7 h. Der Startwert 0 (0x040B) bedeutet, dass das Abschalten ausgeschaltet ist.",
+   "empfehlung": "Firmware: Die Leerlaufzeit zählt immer, wenn die Antriebe gesperrt sind und weder geladen noch aktualisiert wird [TH296]. Dienst: Meldet sich 120 s nach dem Start keine Robotersoftware, FAULT senden, „Robotersoftware nicht gestartet“ anzeigen und bei Bedarf selbst herunterfahren (--poweroff-on-request); nicht bei fest eingestelltem Zustand am Prüfstand. OPERATING nach einem Not-Halt verlassen [TH312]. In die Anleitung: Der Not-Halt schaltet nicht aus.",
+   "massnahme_kurz": "Firmware: Leerlaufzeit bei gesperrten Antrieben immer zählen; Dienst: nach 120 s ohne Robotersoftware FAULT senden.",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: X04-05",
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 41 bis 45",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 94 und 192 bis 200",
+    "contracts/ros/lifecycle-manager.md, Zeile 23",
+    "contracts/hardware/pmu-parameters.yaml, 0x040B",
+    "contracts/ros/pmu-linux.md, Zeile 22"
+   ],
+   "nachweisdateien": [
+    "rechnungen/X04_szenarien2.txt",
+    "rechnungen/X04_zahlen.txt"
+   ]
+  },
+  {
+   "thema": "TH320",
+   "mitglieder": [
+    "W14-06"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Meldungen der PMU nennen weder betroffenes Teil noch Handlung; Leistung, Ladung und Restzeit fehlen",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "CAN_TX",
+     "CAN_RX"
+    ],
+    "datei": "contracts/hardware/pmu-events.yaml; contracts/ros/system-lifecycle.md, Zeilen 56, 61 und 87 (nachgereicht); contracts/ros/lifecycle-manager.md, Zeilen 23, 24 und 41 (nachgereicht); src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 104 bis 110"
+   },
+   "beschreibung": "pmu-events.yaml hat für keines der 56 Ereignisse ein Feld für betroffenes Teil und empfohlene Handlung, obwohl der Ablaufvertrag beides verlangt. Leistung, Ladung und Restzeit fehlen in der Anzeige. E-SYS-001 ist doppelt belegt.",
+   "auswirkung": "Nach „Motion-Schalter defekt“ oder „Hauptschalter hat abgeschaltet“ sagt nichts, dass niemand wieder einschalten darf. Der Ablaufverwalter nimmt nur Ereignisse ab Stufe „fehler“ auf; die zwölf Ereignisse der Stufe „stopp“, darunter Überstrom und Kurzschluss, fehlen dort.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "pmu-events.yaml enthält 56 Einträge mit sieben Feldern, darunter keines für Teil oder Handlung. 26 Ereignisse stehen ab Stufe „stopp“, 14 ab Stufe „fehler“; die 12 dazwischen nimmt der Ablaufverwalter nicht auf. app.js zeigt 13 Werte (Zeilen 104 bis 110), Leistung, Ladung und Restzeit sind nicht dabei. E-SYS-001 steht in system-lifecycle.md, Zeile 61, und mit anderer Bedeutung in lifecycle-manager.md, Zeilen 45 und 46. Zwei zusätzliche Felder in einer Kopie der Tabelle ließen den erzeugten Programmteil und die Prüfsumme unverändert.",
+   "empfehlung": "Zwei Felder für alle Ereignisse ab Stufe „stopp“ ergänzen; Dienst und Ablaufverwalter zeigen sie an, dieser zeichnet ab Stufe „stopp“ auf. Für HW_MAIN_FAULT und MOTION_SWITCH_DEFECT: „Nicht wieder einschalten. Akku trennen, Platine prüfen lassen.“, auch in der Anleitung und am Gerät. Leistung und Ladung anzeigen, Restzeit erst nach gemessener Kapazität [TH075]. E-SYS-001 und E-SYS-002 in beiden Verträgen gleich festlegen.",
+   "massnahme_kurz": "pmu-events.yaml: Felder für Teil und Handlung ab Stufe „stopp“ ergänzen und anzeigen; E-SYS-001 eindeutig festlegen.",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: W14-06",
+   "quellen": [
+    "contracts/hardware/pmu-events.yaml",
+    "contracts/ros/system-lifecycle.md, Zeilen 56, 61 und 87",
+    "contracts/ros/lifecycle-manager.md, Zeilen 23, 24, 41, 45 und 46",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 230",
+    "src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 104 bis 110"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU3_w1406_diagnose.txt"
+   ]
+  },
+  {
+   "thema": "TH321",
+   "mitglieder": [
+    "X04-03"
+   ],
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "weitere_pruefpunkte": [],
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Aktive Störungen sind nicht vollständig erkennbar, und „Fehler quittieren“ meldet auch ohne Wirkung „erledigt“",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "contracts/hardware/pmu-can-interface.md, Zeile 80; firmware/pmu-esp32/components/pmu_core/src/events.c, Zeilen 93 bis 111; app.c, Zeilen 113 bis 115; src/homemy_pmu_service/…/static/app.js, Zeilen 130 und 224"
+   },
+   "beschreibung": "Die PMU meldet nur den Beginn eines Ereignisses, nicht sein Ende, und im Status nur die Zahl der aktiven Ereignisse ab Stufe „stopp“. Störungen mit eigenem Sperrgrund (etwa Not-Halt, Laden, Übertemperatur) sind erkennbar, die übrigen erscheinen nur als „Fehler wartet auf Quittung“ oder „Fehler aktiv“.",
+   "auswirkung": "Nach einem Neustart des Dienstes ist auch die Ereignisliste leer. Wer dann quittiert, solange die Ursache besteht, liest „erledigt“, obwohl die PMU mit der Zahl 0 antwortet; der Roboter bleibt richtig gesperrt. Hinweise geben nur noch die rohen Eingangspegel.",
+   "eintritt": "normalbetrieb",
+   "nachweis": "events.c meldet nur den Beginn einer Ursache (Zeilen 93 bis 110) und löscht den aktiven Zustand still. Die Zahl der quittierten Fehler steht nur im Antwortfeld detail (app.c, Zeile 114), und app.js zeigt dieses Feld nicht an (Zeile 224). Laut CAN-Vertrag, Zeilen 78 bis 80, nennen die Sperrbits 3 bis 9 und 11 bis 13 ihre Ursache, die Bits 2 und 14 nicht.",
+   "empfehlung": "Sofort auf der Service-Seite: die Zahl aus detail anzeigen, bei 0 „nichts quittiert, Ursache steht noch an“. Danach einen CAN-Rahmen (0x315 ist frei) mit einem Bit je Ereignis und Zähler einmal je Sekunde senden und in Seite und /pmu/status die aktiven Störungen mit Namen zeigen. Zusammen mit [TH320] umsetzen.",
+   "massnahme_kurz": "Service-Seite: Zahl aus detail zeigen, bei 0 „nichts quittiert“; danach CAN-Rahmen 0x315 mit einem Bit je Ereignis senden.",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "abgleich": "Zusammengeführt aus: X04-03",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, Zeilen 40 bis 44 und 78 bis 80",
+    "firmware/pmu-esp32/components/pmu_core/src/events.c, Zeilen 93 bis 111 und 130 bis 141",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 113 bis 115",
+    "src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 130, 152 und 224"
+   ],
+   "nachweisdateien": [
+    "rechnungen/X04_szenarien.txt"
+   ]
+  }
+ ]
+}

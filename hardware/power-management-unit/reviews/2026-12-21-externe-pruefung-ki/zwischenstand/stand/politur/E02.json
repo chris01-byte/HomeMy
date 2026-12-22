@@ -1,0 +1,578 @@
+{
+ "paket": "E02",
+ "themen": [
+  {
+   "thema": "TH305",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern ergeben UPDATE_FAILED mit den Werten 5 und 2 sowie UPDATE_ROLLED_BACK mit dem Wert 258 im Flash dieselben Byte 16 bis 31. Auf dem CAN-Bus stehen die Werte dagegen richtig. SHUTDOWN_REQUEST mit Grund 5 endet als POWER_OFF mit dem Wert 0. Die Byte 26 bis 31 tragen heute TH20, TH21 und J15 (pmu-can-interface.md Z. 168, events.c Z. 57 bis 91); ein Wert mit 4 Byte und eine CRC-16 mit 2 Byte passen genau hinein. Beim Wechsel des Formats ohne vorheriges Löschen waren im Versuch die ersten 52 bis 127 neuen Einträge nicht lesbar, mit gelöschtem Bereich waren alle lesbar.",
+   "massnahme_kurz": "Firmware U10: Protokolleintrag 2.0 mit Ereigniswert (Byte 26 bis 29) und CRC-16 (Byte 30 bis 31); Linux-Dienst prüft zuerst die Version",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/events.c, Zeilen 57 bis 91",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 91 und 111",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 103, 168 und 194",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-72",
+    "PRUEFSTAND_ANLEITUNG.md, B17 und B18"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT4_protokollwert.c",
+    "rechnungen/ZP8_schnittstelle.txt"
+   ],
+   "titel": "Flash-Protokoll speichert den Ereigniswert nicht: Fehlergrund und Version eines gescheiterten Updates gehen verloren, Schreibfehler bleiben ungemeldet",
+   "empfehlung": "(1) Zuerst muss der Linux-Dienst die Protokollversion prüfen [TH314], sonst deutet er das neue Format falsch. (2) Danach ein neues Eintragsformat für alle Ergänzungen gemeinsam festlegen (Protokollversion 2.0). Byte 26 bis 29 (heute TH20 und TH21) tragen den Ereigniswert, Byte 30 bis 31 (heute J15) eine CRC-16 über den Eintrag [TH306]. Die Temperaturen stehen weiter in den Aufzeichnungen und als Höchstwert im Verlauf. Bei Parameteränderungen bleibt die heutige Belegung, dort kommt nur die CRC hinzu. (3) Der Eintrag ist damit voll. Für den Zähler aus [TH307] eignet sich ein eigener Eintrag „Meldung wiederholt“, der Kennung (16 Bit) und Anzahl (16 Bit) im Ereigniswert trägt; das ist ein Vorschlag und nicht erprobt. (4) Beim Umstieg das alte Protokoll auslesen. Den Bereich erst nach UPDATE_CONFIRM löschen, sonst fehlt der Verlauf nach einer Rücknahme. Die Zählung mit der letzten alten Nummer fortsetzen, weil sich der Dienst nach [TH179] die zuletzt übernommene Nummer merken soll. Für den Verlauf gilt dasselbe. (5) Den Grund aus SHUTDOWN_REQUEST und den Neustartgrund [TH078] mitschreiben und ein Ereignis für Schreibfehler des Protokolls ergänzen. (6) Bis dahin B17 und B18 der Prüfstand-Anleitung auf die laufende Ereignisanzeige verweisen und den Dienst bei Updates mitlaufen lassen."
+  },
+  {
+   "thema": "TH306",
+   "nachweis": "Nachgestellt wurde der Abbruch mit dem unveränderten Firmwarekern, 300 Versuche je Fall. Programmiert der Flash-Baustein vor dem Löschen alles auf 0, wie bei NOR-Flash üblich, springt die Nummer in 1,7 bis 5,3 % der Versuche; ohne diesen Schritt in 96 bis 100 %, solange höchstens die Hälfte der Zellen gelöscht ist. Welcher Fall gilt, ist nicht gemessen. Nach einem Sprung sind alle 1920 unversehrten alten Einträge unlesbar. Eine Abfrage liest dann 2047 Plätze, bei 16 bis 114 µs je Zugriff also 33 bis 233 ms; beim Verlauf sind es 32 767 Plätze und 0,5 bis 3,7 s. Einen Sektor zu löschen dauert typisch 70 ms, höchstens 500 ms (Moduldatenblatt, Tabelle 6-8).",
+   "massnahme_kurz": "Firmware U10: Suche im Protokoll auf einen Sektor (128 Plätze) begrenzen; im neuen Eintragsformat CRC-16 je Eintrag prüfen",
+   "wege": [
+    "firmware",
+    "messung"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/events.c, Zeilen 33 bis 40 und 166 bis 189",
+    "firmware/pmu-esp32/components/pmu_core/src/recorder.c, Zeilen 44 bis 51 und 274 bis 282",
+    "firmware/pmu-esp32/main/storage.c, Zeilen 84 bis 101",
+    "Espressif, Datenblatt ESP32-S3-WROOM-1, Tabelle 6-8",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-72 und FW-75"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT4_halbgeloescht.c",
+    "rechnungen/T03_stromausfall.txt"
+   ],
+   "titel": "Ereignisprotokoll und Verlauf ohne Prüfwert: Nach abgebrochenem Löschen sind rund 1900 ältere Einträge verloren, und eine Abfrage kann die Antriebe stoppen",
+   "klaerung": "Am bestückten Flash-Baustein messen: Inhalt eines Sektors nach abgebrochenem Löschen und Dauer eines Lesezugriffs. Davon hängen Häufigkeit und Dauer des Stillstands ab."
+  },
+  {
+   "thema": "TH307",
+   "nachweis": "Der Ablauf wurde mit 2048 Einträgen und 16 Plätzen für Aufzeichnungen nachgestellt. Ist der Not-Halt-Stecker J22 alle 2 s für 20 ms offen, ist die Aufzeichnung des ersten Fehlers nach 95 s und sein Eintrag nach 51 min überschrieben. Meldet INA_ALERT_N in jedem Takt, ist der Eintrag nach 41 s weg; bei PC_EFUSE_FAULT im Halbsekundentakt nach 34 min. Ein Eintrag je 10 s allein genügt nicht, denn auch dann sind 2048 Einträge nach 5,7 h überschrieben. Der Linux-Dienst hält nur 300 Meldungen im Arbeitsspeicher (bridge.py Z. 107).",
+   "massnahme_kurz": "Firmware U10: je Meldung höchstens ein Flash-Eintrag in 10 s mit wachsendem Abstand; je Ursache eine neue Aufzeichnung erst nach 10 min",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/events.c, Zeilen 93 bis 110",
+    "firmware/pmu-esp32/components/pmu_core/src/recorder.c, Zeilen 96 bis 107",
+    "contracts/hardware/pmu-recorder.md",
+    "contracts/hardware/pmu-events.yaml",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeile 107"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP5_protokoll.c",
+    "rechnungen/F04_protokoll.c",
+    "rechnungen/ZP5_lastsprung.txt"
+   ],
+   "titel": "Protokoll ohne Wiederholsperre: Ein Wackelkontakt überschreibt die Aufzeichnung des eigentlichen Fehlers nach rund 1,5 min, seinen Eintrag nach 41 s bis 51 min",
+   "auswirkung": "Flattert eine Meldung, zum Beispiel wegen eines Wackelkontakts am Not-Halt-Stecker oder am CAN, ist die Aufzeichnung des eigentlichen Fehlers nach rund 1,5 Minuten überschrieben, sein Protokolleintrag nach 41 Sekunden bis 51 Minuten. Es braucht nicht einmal einen Defekt: Lastsprünge am PC-Abgang ab rund 17 A erzeugen eine solche Meldung [TH122]. Auch die Überspannungswarnung füllt das Protokoll im Normalbetrieb, weil sie keinen Rückschaltabstand hat [TH304]. Zeigt die Busmessung 0,5 bis 3,3 % zu viel an, erzeugt eine Bremsung mit vollem Akku bis zu 46 Einträge je Sekunde, und das Protokoll ist frühestens nach 45 s Bremsen überschrieben. Der Linux-Dienst sichert beides nicht dauerhaft. Der Schutz ist nicht betroffen, aber gerade schwer findbare Fehler lassen sich danach nicht mehr aufklären.",
+   "empfehlung": "(1) Nur das Schreiben in den Flash begrenzen, nicht die Meldung auf CAN. Je Meldung höchstens ein Eintrag in 10 s, nach fünf Wiederholungen in immer größerem Abstand (Vorschlag: verdoppeln bis 10 min). Alternativ Einträge ab der Stufe „stopp“ in einen eigenen Ring schreiben. (2) Eine Aufzeichnung derselben Ursache frühestens nach 10 min neu auslösen. Die erste jeder Ursache behalten, bis sie ausgelesen ist, dabei höchstens 8 der 16 Plätze binden. (3) OV_WARN erst 0,8 V unter der Schwelle oder nach 1 s zurücknehmen. (4) Die Zahl der Wiederholungen als eigenen Eintrag speichern, weil das neue Eintragsformat aus [TH305] keinen Platz für einen Zähler hat, und pmu-recorder.md anpassen. (5) Der Linux-Dienst soll neue Aufzeichnungen und Einträge selbst abholen und dauerhaft speichern; für die Einträge siehe auch [TH179]. (6) Das Kennzeichen „Motion-Schalter defekt“ getrennt im Flash ablegen und nicht aus dem Protokoll ableiten [TH103]."
+  },
+  {
+   "thema": "TH308",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern wurde ein Überstrom am Motion-Gate aufgezeichnet und danach normal ausgeschaltet. Nach dem 15. Ausschalten war die echte Aufzeichnung noch da, beim 16. war sie überschrieben, über Taster und Software gleich. HEARTBEAT_LOST kommt 0,6 bis 0,8 s nach dem Beginn, die gespeicherte Aufzeichnung nach rund 7 s, und der Hauptschalter öffnet erst nach 18,4 s. Mit der geänderten Kopie blieb die echte Aufzeichnung über 20 Ausschaltvorgänge erhalten. Fiel das Lebenszeichen bei freigegebenen Antrieben aus, kamen Meldung und Aufzeichnung weiterhin.",
+   "massnahme_kurz": "Firmware U10: HEARTBEAT_LOST nicht melden, wenn die Antriebe beim letzten Lebenszeichen gesperrt waren und das Ausschalten läuft",
+   "wege": [
+    "firmware"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 38",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 21 und 22",
+    "contracts/hardware/pmu-recorder.md, Zeilen 5, 12 und 19",
+    "contracts/hardware/pmu-events.yaml, Zeile 46",
+    "contracts/ros/pmu-linux.md, Zeilen 27 und 64"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV4_n4201.txt",
+    "rechnungen/ZU2_aufzeichnung.txt",
+    "rechnungen/ZU2_bau/kern_ausschalten.diff"
+   ],
+   "titel": "Jedes normale Ausschalten speichert eine falsche Aufzeichnung „Lebenszeichen fehlt“: Nach 16-mal ist die Aufzeichnung eines echten Fehlers überschrieben",
+   "empfehlung": "(1) In lifecycle.c HEARTBEAT_LOST nicht setzen, wenn das Ende erwartet ist: Beim letzten gültigen Lebenszeichen waren die Antriebe gesperrt, und die PMU fuhr herunter oder Linux meldete SHUTTING_DOWN. Den Sperrzustand beim Lebenszeichen merken, nicht im selben Takt lesen; sonst bliebe ein Absturz von Linux während des Ablegens ohne Meldung. (2) Für IDLE_POWEROFF keine Aufzeichnung auslösen. Die Sperre der Antriebe hängt nicht an diesem Ereignis und bleibt unverändert. (3) Nur zusammen mit [TH317] umsetzen: Fährt die Robotersoftware selbst herunter, kennt die PMU den Abschaltwunsch nicht. Mit dieser Abhilfe allein zeigt der Streifen dann das Blau für „startet“ statt des heutigen Rot. Richtig ist Violett, und die Frist von 90 s muss beginnen. Am einfachsten wertet die Firmware ein Ende des Lebenszeichens nach dem Zustand SHUTTING_DOWN bei gesperrten Antrieben als Abschaltwunsch (erprobt). Vor einem Neustart von Linux darf der Ablaufmanager diesen Zustand dann nicht melden. Die Fristen aus [TH084] gehören dazu, sonst trennt die PMU einen langsamen Rechner nach 90 s hart. (4) Hosttests: 17 normale Ausschaltvorgänge ohne Aufzeichnung; Ausfall des Lebenszeichens während des Ablegens mit Meldung und Aufzeichnung."
+  },
+  {
+   "thema": "TH309",
+   "nachweis": "Der Ablauf wurde mit den unveränderten Dateien main.c und storage.c, dem Quelltext esp_ota_ops.c und der Auswahl des Bootloaders aus ESP-IDF v5.5.7 nachgestellt. Lag das gute Programm in ota_0, sperrte es nach dem Abbruch 120 s, danach das verworfene noch einmal 120 s, und ab dem vierten Start lief wieder ota_0. Lag das gute Programm in ota_1, lief ab dem fünften Start dauerhaft das verworfene, ohne Sperrgrund (0x0000). Ursache ist esp_rewrite_ota_data(): Die Funktion schreibt den Zustand NEW über den Eintrag mit VALID. Der vorhandene Linux-Dienst enthält keinen Aufruf von UPDATE_ABORT.",
+   "massnahme_kurz": "Firmware U10: ota_cancel() löscht nur den neuen otadata-Eintrag und ruft esp_ota_set_boot_partition() nicht auf",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/main/storage.c, Zeilen 172 bis 178 und 228 bis 232",
+    "firmware/pmu-esp32/components/pmu_core/src/update.c, Zeilen 202 bis 217",
+    "contracts/hardware/pmu-update.md, Zeile 30",
+    "Espressif, ESP-IDF v5.5.7, components/app_update/esp_ota_ops.c",
+    "Espressif, ESP-IDF v5.5.7, components/bootloader_support/src/bootloader_utility.c"
+   ],
+   "nachweisdateien": [
+    "rechnungen/T03_update_emulator.txt"
+   ],
+   "titel": "Abbruch eines fertig übertragenen Updates löscht die Bestätigung des laufenden Programms: Antriebe zweimal 2 min gesperrt, danach läuft womöglich das verworfene"
+  },
+  {
+   "thema": "TH310",
+   "nachweis": "CMakeLists.txt (Z. 5 bis 9) setzt ohne Angabe die Version 0.1.0, und der Bauaufruf im README macht keine Angabe. Im Versuch mit unverändertem Dienst und Firmwarekern wurde das neue Programm 50 ms nach dem Neustart beendet. Mit einer Datei der Version 0.1.0 meldete der Dienst „Version 0.1.0 läuft und ist bestätigt.“, mit Version 0.1.1 kam die richtige Fehlermeldung. Dreimal dieselbe fehlerhafte Datei ergab 1, 0 und 0 Meldungen der Rücknahme. Wird rb_seen beim Auswählen gelöscht, sind es 1, 1 und 1.",
+   "massnahme_kurz": "Linux-Dienst: UPDATE_CONFIRM erst senden, wenn die PMU UPDATING (5) meldet; Firmware U10: rb_seen in ota_select() löschen",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/CMakeLists.txt, Zeilen 5 bis 9",
+    "firmware/pmu-esp32/components/pmu_core/src/update.c, Zeilen 202 bis 209",
+    "firmware/pmu-esp32/main/storage.c, Zeilen 210 bis 225",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, update_firmware()",
+    "contracts/hardware/pmu-update.md, Zeile 15"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT4_version.py",
+    "rechnungen/ZU3_ota_welt.c",
+    "rechnungen/T03_version.txt"
+   ],
+   "titel": "Gescheitertes Firmware-Update bleibt unerkannt: Bei gleicher Versionsnummer meldet der Dienst Erfolg, beim zweiten Versuch fehlt auch die Meldung der Rücknahme"
+  },
+  {
+   "thema": "TH311",
+   "nachweis": "Unveränderter Dienst und Firmwarekern liefen an einem nachgebildeten Bus mit einem fehlerfreien Programm 0.1.1. Kommt die Antwort an, läuft 0.1.1 und ist bestätigt. Wird die erste Antwort verworfen, folgt der zweite Rahmen nach 0,30 s; das neue Programm antwortet DONE, startet neu, und danach läuft wieder 0.1.0. Selten ist der Fall, weil die Antwort nur 0,14 ms dauert und bis zum Neustart mindestens 1,5 ms bleiben. Linux müsste sie also länger als 0,3 s liegen lassen.",
+   "massnahme_kurz": "Linux-Dienst: PMU_RESTART nur einmal senden; Firmware U10: in der ersten Sekunde nach dem Start mit DONE antworten, ohne neu zu starten",
+   "wege": [
+    "firmware"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/main/main.c, Zeilen 68, 75, 112 und 116",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 96 bis 99 und 128 bis 131",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 177 bis 190, 223 und 436",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt „Commands“"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU3_n3602_neustart.txt",
+    "rechnungen/ZT4_restart_wdh.c"
+   ],
+   "titel": "Wiederholter Neustartbefehl verwirft ein fehlerfreies Update: Fehlt die Antwort 0,3 s lang, startet das neue Programm noch einmal und wird zurückgenommen",
+   "klaerung": "Am Rechner messen, was der CAN-Adapter mit einem unbestätigten Rahmen macht und ob Antworten länger als 0,3 s liegen bleiben."
+  },
+  {
+   "thema": "TH312",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern blieb der Streifen nach Not-Halt, Kurzschlussmeldung, Strom-Stopp bei 58 A, Einbruch unter 31 V und Überspannung mit 45,6 V cyan, auch nach einer Stunde. Nach Kurzschluss und Strom-Stopp war dabei eine Quittung offen. Bei 33,2 V (Akkustufe 1) und 32,5 V (Stufe 2) zeigte er weiter READY. Mit LED_TEST grün für 255 s und Ausfall des Lebenszeichens nach 5 s war das Bild 249,5 s lang falsch; mit höchstens 10 s Dauer und den Abbruchbedingungen waren es 0,0 s. Der gerechnete Farbabstand von Grün und Orange sinkt von 101 bei normalem Sehen auf 20 bei Rotblindheit und 6 bei Grünblindheit.",
+   "massnahme_kurz": "Firmware U10 und Verträge: LED-Bilder an J18 neu festlegen, Bild „Antriebe gestoppt“ ergänzen, je Zustand ein eigenes bewegtes Muster",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "entscheidung",
+    "messung"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 91 bis 104",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 527",
+    "contracts/hardware/pmu-can-interface.md, „Displayed LED state“ und Zeile 180",
+    "ENTSCHEIDUNGEN.md, E11 (Zeile 376)",
+    "Worldsemi, WS2812B, S. 1"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT3_bau/s3_led_stopp.txt",
+    "rechnungen/ZT3_bau/s7_ledtest.txt",
+    "rechnungen/ZP8_kern.txt"
+   ],
+   "titel": "LED-Streifen, die einzige Kundenanzeige, zeigt oft ein falsches Bild: „in Betrieb“ nach Not-Halt, Grün bei schwachem Akku; drei Bildpaare trennt nur die Farbe",
+   "beschreibung": "Die Rangfolge der LED-Bilder kennt nur Herunterfahren, Fehler (ab der Stufe „fehler“) und den Zustand von Linux (lifecycle.c Z. 99 bis 104). Gestoppte Antriebe und Akkuwarnungen kommen darin nicht vor. Drei Paare von Bildern haben außerdem dasselbe Muster und unterscheiden sich nur in der Farbe: bereit und eingeschränkt (ruhig), startet und fährt herunter (pulsierend), Selbsttest und Betrieb (wandernd).",
+   "auswirkung": "(a) Nach Not-Halt, Kurzschluss, Überstrom, Spannungseinbruch oder Überspannung sind die Antriebe gesperrt und die Arme womöglich gefallen. Der Streifen zeigt aber weiter Cyan „in Betrieb“ oder Grün „bereit“, weil alle diese Stopps nur die Stufe „stopp“ haben. Bei Kurzschluss, Strom-Stopp, Übertemperatur des Gates, Chopperfehler und gelöschter Freigabe ist sogar eine Quittung offen, ohne dass der Streifen darauf hinweist. Auch der Ablaufmanager ändert nach seinem Vertrag den Zustand nicht; Linux erfährt den Stopp nur über Status und Ereignisse. (b) E11 verlangt bei der ersten Akkuwarnung eine Anzeige an der LED; der Streifen bleibt in Stufe 1 und 2 grün. (c) LED_TEST zeigt ein gewähltes Bild bis zu 255 s lang und überdeckt dabei Fehler und Herunterfahren (app.c Z. 527). Fällt in dieser Zeit das Lebenszeichen aus, leuchtet der Streifen bis zu 250 s weiter grün, obwohl der Vertrag das ausschließt. (d) Fällt die Datenleitung aus (U14, Q21, R248, Stecker J18 oder Kabel), behalten die vorgesehenen Leisten wahrscheinlich ihr letztes Bild, also auch das dauernde Grün; die PMU merkt es nicht. (e) Bei Rot-Grün-Schwäche sind Grün und Orange kaum zu trennen, und bei Rotblindheit rücken auch Blau und Violett zusammen. Wer „startet“ statt „fährt herunter“ liest, steht womöglich neben Armen, die sich noch bis zu 10 s bewegen. An der Anzeige hängt kein Schutz; Sperre und Quittung wirken.",
+   "empfehlung": "Die Anzeige einmal für alle Fälle neu festlegen und in den vier Verträgen (pmu-can-interface.md, lifecycle-manager.md, system-lifecycle.md, customer-power-on.md) gemeinsam ändern. (1) Rangfolge: Warnung bei gehaltenem Taster [TH082]; Herunterfahren; Fehler (rot blinkend); neues Bild „Antriebe gestoppt“; gelbes Blinken für Akkuwarnung Stufe 1 und 2; dann der Zustand von Linux. (2) „Antriebe gestoppt“ erscheint nach jedem Sofort-Stopp und bleibt, bis neu freigegeben wird oder Linux OPERATING verlässt. Ist eine Quittung offen, bleibt es bis dahin; hat eine Person gestoppt, bis eine Person den Halt aufhebt [TH096]. (3) Jedem Zustand ein eigenes, immer bewegtes Muster geben, das auch ohne Farbe erkennbar ist. Zum Beispiel wandert bei „eingeschränkt“ eine dunkle Lücke, und „fährt herunter“ ist ein kürzer werdender Balken. READY darf nicht einfach pulsieren, weil „startet“ das schon tut. Dann ist jedes stehende oder dunkle Bild ein Zeichen für eine Störung; dieser Satz gehört in die Bedienanleitung. Dunkel bleibt die Leiste auch, wenn der Strombegrenzer im LED-Kabel auslöst [TH128]. (4) LED_TEST ablehnen oder sofort beenden, wenn ein Fehler ansteht, das Herunterfahren läuft oder das Lebenszeichen fehlt; Dauer höchstens 10 s; Zeit vorzeichenlos vergleichen [TH280]; in der Prüfstand-Anleitung bei B5 vermerken. (5) Im Ablaufmanager OPERATING verlassen, sobald der Motion-Zustand nach einem ENABLED nicht mehr ENABLED ist, und quittungspflichtige Ereignisse in die Fehlerliste aufnehmen. Die Service-Seite muss die Ursache nennen können [TH321]. (6) Prüfstufe T7 ergänzen: J18.2 im Zustand READY unterbrechen. (7) Mit festlegen: das Bild „Akku leer“ [TH063], das eigene Bild für READY mit scharfen Antrieben [TH313], ein Bild für das Laden (pmu-battery.md Z. 52 nennt es als offen) und Violett beim Herunterfahren durch die Software [TH317].",
+   "klaerung": "Farben und Muster legt der Projektinhaber fest. Den Leistentyp auswählen und am Muster prüfen, was er bei offener Datenleitung zeigt; bei einem Bruch an J18.2 oder im Kabel sind auch zufällige Farben möglich. Der Quelltext des Ablaufmanagers lag nicht vor, die Aussagen über ihn folgen aus dem Vertrag."
+  },
+  {
+   "thema": "TH313",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern, 30 min Leerlaufzeit und Linux im Zustand READY begann das Abschalten bei gesperrten Antrieben nach 30,0 min. Mit freigegebenen Antrieben war das Gate nach 4 h noch offen, ohne Ereignis und mit demselben LED-Bild. In SELF_TEST, FAULT und OPERATING blieb die PMU auch gesperrt 12 h an (lifecycle.c Z. 42). Bei vergessener Freigabe nimmt der Roboter 53 bis 197 W auf; daraus folgen 3 bis 12 h bis zum leeren Akku.",
+   "massnahme_kurz": "Firmware U10: Frist für Leerlauf mit Freigabe (Startwert 5 min) und eigenes LED-Bild für READY mit freigegebenen Antrieben",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 41 bis 45 und 99 bis 104",
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 147 bis 169",
+    "contracts/ros/system-lifecycle.md, Zeile 44",
+    "contracts/ros/lifecycle-manager.md, Zeile 27",
+    "contracts/hardware/pmu-parameters.yaml, 0x040B"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU1_szenarien.txt",
+    "rechnungen/ZU1_zahlen.txt",
+    "rechnungen/U04_fw_szenarien2.txt"
+   ],
+   "empfehlung": "(1) Neuer Parameter für den Leerlauf mit Freigabe, Startwert 5 min ohne verlangte Bewegung: Liegen die Arme gemeldet ab, sofort sperren; sonst einige Sekunden sichtbar warnen, dann geplant stoppen, weil das Ablegen die Arme bewegt. Die Frist muss auch laufen, wenn Linux nach einem Absturz der Auftragsebene dauernd OPERATING meldet [TH283]. (2) Damit danach auch das Abschalten bei Nichtgebrauch greift, den Leerlauf in jedem Zustand von Linux zählen, solange die Antriebe gesperrt sind; die gemeinsame Regel steht in [TH319], dieselbe Codestelle betrifft [TH296]. (3) READY mit freigegebenen Antrieben bekommt ein eigenes Bild, und vor jedem Öffnen des Gates blinkt der Streifen 1 bis 2 s; beides mit der neuen LED-Tabelle [TH312]. (4) Voraussetzung ist ein eindeutiges Kennzeichen „keine Bewegung“ [TH289]. (5) Im Vertrag des Ablaufmanagers festlegen, dass er nach OPERATING sperren lässt.",
+   "klaerung": "Der Projektinhaber legt Bild, Vorwarnzeit und Frist fest. Der Vertrag über Sicherheit und Aufträge, auf den system-lifecycle.md für das offene Gate verweist, liegt nicht vor [TH002]."
+  },
+  {
+   "thema": "TH002",
+   "nachweis": "Die drei Verweise stehen in system-lifecycle.md Z. 44 und 46 und in customer-power-on.md Z. 18, jeweils ohne Pfad. Eine Suche nach Arbeitsraum, Drehmoment, Geschwindigkeitsgrenze, Risikobeurteilung und ISO-Nummern fand in den Unterlagen keinen solchen Vertrag. Am unveränderten Dienst wurde bei abweichender Parametertabelle nur der Einzelwert abgelehnt (409); Startwerte, Verwerfen, Speichern und Nullabgleich gingen durch. Die Zeilen „[1, 2]“, „42“ und „null“ schlossen die lokale Verbindung ohne Antwort. bridge.py hält nur 300 Ereignisse (Z. 107) und den letzten Messwert (Z. 160).",
+   "massnahme_kurz": "Vertrag über Sicherheit und Aufträge vorlegen oder schreiben: Kraft, Geschwindigkeit, Arbeitsraum und Verhalten bei Personen mit Zahlen",
+   "wege": [
+    "unterlage",
+    "entscheidung",
+    "firmware"
+   ],
+   "quellen": [
+    "contracts/ros/system-lifecycle.md, Zeilen 44, 46, 63 und 81",
+    "contracts/hardware/customer-power-on.md, Zeilen 18 und 51",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 61, 103, 114, 146 und 174",
+    "contracts/hardware/pmu-recorder.md, Zeile 5",
+    "contracts/ros/lifecycle-manager.md, Zeile 48"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU3_w0911_dienst.txt"
+   ],
+   "klaerung": "Frage an den Projektinhaber: Gibt es den Vertrag über Sicherheit und Aufträge bereits?"
+  },
+  {
+   "thema": "TH003",
+   "nachweis": "Eine Suche nach Nutzlast, Gewicht, Feuchte, Schutzart und Umgebung in requirements.yaml, den Dokumenten und den Verträgen ergab keinen Wert für den ganzen Roboter. Gefunden wurde nur „ambient_derating“ (requirements.yaml Z. 449). Die Not-Halt-Einrichtung EXT_PERMISSION ist in der externen Stückliste als „nicht ausgewählt“ geführt (Z. 22).",
+   "massnahme_kurz": "Seite „Kenndaten und Einsatzgrenzen“ ausfüllen, bevor andere Personen im Raum mit dem laufenden Roboter sind",
+   "wege": [
+    "unterlage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "hardware/power-management-unit/requirements.yaml, Zeile 449",
+    "A3_EXTERNE_STUECKLISTE.csv, Zeile 22 (EXT_PERMISSION)"
+   ],
+   "nachweisdateien": [
+    "rechnungen/X04_betriebsanleitung.md",
+    "rechnungen/X04_zahlen.txt"
+   ],
+   "klaerung": "Der Projektinhaber muss die acht genannten Angaben festlegen.",
+   "ort": {
+    "datei": "Betriebsanleitung (liegt nicht vor); hardware/power-management-unit/requirements.yaml, Zeile 449; A3_EXTERNE_STUECKLISTE.csv, Zeile 22"
+   }
+  },
+  {
+   "thema": "TH049",
+   "nachweis": "Die Energie zwischen 42 V und 12 V beträgt ½ · C · (42² − 12²), also 2,0, 3,5 und 5,4 J bei 2,5, 4,3 und 6,7 mF. Geteilt durch 10 W ergibt das 0,20 bis 0,54 s, durch 94 W 22 bis 58 ms; mit etwas kleinerer Startspannung sind es 19 bis 52 ms. Im Versuch mit dem unveränderten Firmwarekern (146 Fälle) stand LOCKED nach höchstens 9 ms im Status, DRIVES_OFF wurde nie angefordert. War die Not-Halt-Schleife 15 bis 200 ms offen, fiel der Bus bei 40 V und 10 W nur auf 35,7 bis 20,3 V, und nach 87 bis 287 ms war wieder freigegeben. Die Gelenke schalten laut Handbuch erst bei 12 V wegen Unterspannung ab.",
+   "massnahme_kurz": "Neue Freigabe erst, wenn MOTION_BUS_P unter 12 V lag oder Linux DRIVES_OFF meldet; Stoppzeit und Restweg je Antrieb messen",
+   "wege": [
+    "firmware",
+    "messung",
+    "unterlage"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 61 bis 65 und 94",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 442 bis 450",
+    "ENTSCHEIDUNGEN.md, E4a (Zeile 185) und E4c (Zeile 217)",
+    "RobStride, RS00 User Manual (13.07.2026), PDF-S. 11, 28 und 49",
+    "RobStride, RS02 User Manual (13.07.2026), PDF-S. 12, 31, 43 und 56"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT6_nachlauf.txt",
+    "rechnungen/ZT6_firmware_stopp.txt",
+    "rechnungen/W04_nachlauf_senken.txt"
+   ],
+   "klaerung": "Stoppzeit und Restweg je Antrieb messen. Dabei prüfen, ob der ESS23 nach einem kurzen Einbruch den alten Drehzahlbefehl fortsetzt."
+  },
+  {
+   "thema": "TH064",
+   "nachweis": "ASTRA_PCB_HANDOFF.md (Z. 104) setzt die Grenze von 45 A voraus, nennt aber kein Programm dafür. Im Versuch mit dem unveränderten Firmwarekern gaben 46 und 49 A nur eine Warnung nach 1,0 s; ab 51 A schloss das Gate nach 2,0 s. In der Streuungsrechnung wurden 45 A bei ruhigem Arbeiten nie erreicht, bei zügigem in 1 bis 10 % der gerechneten Toleranzfälle. Der Strom bis zum Einbruch-Stopp folgt aus (Leerlaufspannung − 31,0 V) / Quellwiderstand; mit dem Widerstand für Sekundenlast sind es bei 33,0 V typisch 35, 26 und 16 A. Bei rundum eingespannter Hand ergeben sich 39 bis 57 A mit vollem Akku und 52 bis 78 A bei 33,0 V.",
+   "massnahme_kurz": "Vertrag: Bewegungssteuerung begrenzt den Akkustrom auf höchstens 45 A; je Gelenk Momentgrenze beim 1,3-Fachen des Haltemoments",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeilen 95 bis 104",
+    "hardware/power-management-unit/requirements.yaml, SW-001 und PCB-005",
+    "contracts/hardware/pmu-parameters.yaml, Zeilen 58, 59 und 73 bis 76",
+    "RobStride, RS02 User Manual 260713, PDF-S. 9 bis 12, 21 bis 23 und 49",
+    "RobStride, RS00 User Manual 260713, PDF-S. 8 bis 11, 20 und 21"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU2_w0902.txt",
+    "rechnungen/W04_streuung.txt",
+    "rechnungen/W04_blockiert_zeit.txt"
+   ],
+   "auswirkung": "Ruhiges Arbeiten bleibt unter 45 A, zügiges überschreitet sie in 1 bis 10 % der gerechneten Toleranzfälle. Bei 33,0 V Leerlaufspannung stoppt der Spannungseinbruch schon ab typisch 16 bis 35 A Dauerlast, und die Arme fallen. Ein blockierter Arm zieht meist nur 9 bis 30 A und bleibt für die PMU unsichtbar; eine rundum eingespannte Hand zieht 39 bis 78 A.",
+   "klaerung": "Quellwiderstand am echten Akku messen. Bei RobStride erfragen, welche Grenze geändert werden darf, und die gespeicherten Werte jedes Gelenks auslesen."
+  },
+  {
+   "thema": "TH073",
+   "nachweis": "54,6 V verteilt auf zehn Zellen in Reihe ergeben 5,46 V je Zelle. Die Produktseite des Akkus nennt als Ladestecker „XLR/3Pin“. Der Ladeanschluss liegt laut Architekturbeschluss (Z. 75) getrennt vom Roboter, der Hauptschalter der PMU trennt ihn also nicht. Die Überspannungswarnung steht auf 43,5 V (pmu-parameters.yaml, 0x0110).",
+   "massnahme_kurz": "Ladebuchse und Ladegerät beschriften („Nur dieses Gerät, 42 V, 2 A“), danach unübliche Steckform mit festem Adapter am Ladegerät",
+   "wege": [
+    "kabel_extern",
+    "unterlage"
+   ],
+   "quellen": [
+    "akkushop-24.de, Produktseite Akku 36175, abgerufen 2026-12-22",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 75",
+    "contracts/hardware/pmu-parameters.yaml, 0x0110"
+   ],
+   "nachweisdateien": [
+    "rechnungen/X04_quellen.txt"
+   ],
+   "klaerung": "Überspannungsgrenze des BMS beim Lieferanten erfragen; Bauform und Belegung der Ladebuchse am fertigen Roboter feststellen."
+  },
+  {
+   "thema": "TH084",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern gab die Ablaufverwaltung bei 25 und 30 s Ablegezeit nach 20,1 s auf, und das Gate schloss nach 20,6 s mitten im Ablegen; bei 10 und 20 s nicht. Hing ein Dienst, wurde der Rechner nach 90,0 s hart getrennt; nach 10 s Ablegen blieben Linux davon 79,9 s. Bei leitendem Motion-Schalter kam LOCKED nach 0,01 s, obwohl 39,8 V am Motion-Bus lagen. systemd wartet laut Vorgabe 90 s je Dienst (DefaultTimeoutStopSec). Die 90 s der PMU gelten nur, wenn sie den Abschaltwunsch kennt; beginnt die Software und hängt Linux, trennt sie erst nach 611 s [TH317].",
+   "massnahme_kurz": "Fristen abstimmen: Ablaufverwaltung arms_park_max_ms + 2 s, TimeoutStopSec 10 s; Halt erst bei LOCKED und Motion-Bus unter 12 V",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "contracts/ros/lifecycle-manager.md, Zeilen 34 bis 37 und 47",
+    "contracts/ros/pmu-linux.md, Zeilen 40 und 63",
+    "contracts/hardware/customer-power-on.md, Zeile 48",
+    "contracts/hardware/pmu-parameters.yaml, Zeilen 92 bis 94",
+    "systemd, systemd-system.conf, DefaultTimeoutStopSec"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU2_w0903_09.txt"
+   ],
+   "klaerung": "Dauer des Herunterfahrens am echten Rechner messen."
+  },
+  {
+   "thema": "TH085",
+   "nachweis": "Die Vorgabe von systemd 255 verlangt ohne aktive Sitzung eine Anmeldung als Verwalter, um auszuschalten (org.freedesktop.login1.policy Z. 168 bis 175). Manche BIOS lassen den Rechner bei der Einstellung „Power Off“ nach Spannungswiederkehr aus; als Beispiel diente das Handbuch des ASRock B365M Pro4 (PDF-S. 75). In den Unterlagen kommt das BIOS nur zur 65-W-Grenze vor. Im Versuch mit dem unveränderten Firmwarekern löste die PMU die Selbsthaltung 90,01 s nach dem Taster, wenn Linux nicht herunterfuhr. Startet Linux nicht, meldet sie das nach 120,0 s.",
+   "massnahme_kurz": "Einrichtungsliste für den Rechner an J9: BIOS „bei Spannungswiederkehr einschalten“, Recht zum Ausschalten, kein Ruhezustand",
+   "wege": [
+    "unterlage",
+    "montage",
+    "firmware"
+   ],
+   "quellen": [
+    "contracts/hardware/customer-power-on.md, Zeilen 12, 37 und 40",
+    "contracts/ros/system-lifecycle.md, Zeilen 19 und 25",
+    "contracts/ros/lifecycle-manager.md, Zeile 35",
+    "systemd v255, org.freedesktop.login1.policy, Zeilen 168 bis 188",
+    "hardware/power-management-unit/requirements.yaml, PC-002"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU3_w0910_fristen.txt"
+   ],
+   "klaerung": "BIOS des vorhandenen Rechners prüfen und die drei systemd-Vorlagen vorlegen; beide lagen nicht vor."
+  },
+  {
+   "thema": "TH096",
+   "nachweis": "pmu-events.yaml gibt dem Ereignis 0x0406 die Löschart „auto“ (Z. 38). Im Versuch mit dem unveränderten Firmwarekern waren nach dem Entriegeln keine Sperrgründe gesetzt (0x0000), und eine wartende Freigabe wirkte nach 160 ms allein durch das Entriegeln. Nach einem Stopp über die Service-Seite war die Freigabe sofort wieder möglich: nach 71 bis 90 ms unter Last, nach 141 bis 150 ms im Stillstand, höchstens nach 390 ms (6,67 mF am Motion-Bus). Eine Veröffentlichung der BG RCI zu DIN EN 60204-1 verlangt „kein Wiederanlauf nach Zurücksetzen“ (S. 5).",
+   "massnahme_kurz": "Firmware U10: Halt einer Person als Sperrbit 15 speichern; lösen nur durch eine Person über „Halt aufheben“, ohne Freigabe",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "entscheidung",
+    "kabel_extern"
+   ],
+   "quellen": [
+    "contracts/hardware/pmu-events.yaml, Zeilen 38 und 39",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 78 und 111 bis 113",
+    "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11",
+    "ENTSCHEIDUNGEN.md, E4c, Zeile 228",
+    "BG RCI, Not-Halt-Befehlsgeräte, 2024-01-28, S. 5"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B08X_firmware.txt",
+    "rechnungen/ZV4_n4101_kern.txt",
+    "rechnungen/ZU10_funkhalt.txt"
+   ],
+   "klaerung": "Der Projektinhaber muss zustimmen, weil der Halt den Beschluss vom 2026-12-19 einschränkt. Das Datenblatt des gewählten Funkgeräts fehlt."
+  },
+  {
+   "thema": "TH097",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern (40 Phasenlagen) waren nach 3 s Not-Halt und Entriegeln keine Sperrgründe und keine Quittung offen. Die Antriebe waren 61 bis 70 ms nach dem Befehl freigegeben, ohne Ereignis. Mit gesetztem SERVICE_SESSION wurde die Freigabe ebenso angenommen, und der Dienst setzt das Kennzeichen nach der Anmeldung nicht. Der Beschluss vom 2026-12-19 hat die Service-Sitzung ausdrücklich verworfen; die Empfehlung ändert also eine Entscheidung.",
+   "massnahme_kurz": "Vertrag: Bewegungssteuerung verwirft Auftrag und Sollwerte nach jedem Stopp und fährt nur nach selbst angeforderter Freigabe",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "contracts/ros/pmu-linux.md, Zeile 45",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 60, 111 und 204",
+    "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-34",
+    "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 235 und 242"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU1_szenarien.txt"
+   ],
+   "art": "widerspruch_entscheidung",
+   "klaerung": "Am Programm der Bewegungssteuerung prüfen, ob es Aufträge nach einem Stopp verwirft; es lag nicht vor."
+  },
+  {
+   "thema": "TH098",
+   "nachweis": "Im Versuch mit dem unveränderten Firmwarekern und rund 25 A im Stillstand sprach die Prüfung einmal nach 2,00 s an, das sind 1,95 kJ an der Fehlerstelle. Quittiert die Software nach 0,1 s und bleibt der Zustand READY, folgen 274 Freigaben in 10 min; der Strom fließt 93 % der Zeit und setzt 541 kJ um. Bei Quittung nach 0,5 s sind es 79 % und 457 kJ. Geht die Ablaufverwaltung nach Vertrag in FAULT, sind es 40 bis 49 % und 233 bis 282 kJ. Eine Lift-Leitung mit 1,0 mm² erreicht dann bei 40 °C Luft nach 10 min 106 bis 124 °C. Ohne MOTION_IDLE gab es 1 h lang kein Ereignis.",
+   "massnahme_kurz": "Firmware U10: ab dem zweiten gleichen Ereignis in 10 min nur über die Service-Seite quittieren; mindestens 5 s zwischen Freigaben",
+   "wege": [
+    "firmware",
+    "unterlage"
+   ],
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E3",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-52, FW-62 und FW-66",
+    "hardware/power-management-unit/requirements.yaml, SW-003",
+    "contracts/ros/lifecycle-manager.md, Zeilen 24 und 25",
+    "contracts/hardware/pmu-events.yaml, 0x0203"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZU1_szenarien.txt",
+    "rechnungen/U04_zahlen.txt",
+    "rechnungen/U04_fw_szenarien.txt"
+   ],
+   "auswirkung": "Ein Fehlerstrom fließt dann im Versuch 40 bis 49 % der Zeit, wenn die Ablaufverwaltung nach Vertrag in FAULT geht. Bleibt der Zustand auf READY, sind es je nach Wartezeit vor dem Quittieren 79 bis 93 %. Die Lift-Leitung bleibt im ersten Fall unter 160 °C, aber über den 70 °C von PVC. Fehlt das Kennzeichen MOTION_IDLE, ist die Prüfung ohne Meldung abgeschaltet.",
+   "klaerung": "Am Programm der Ablaufverwaltung prüfen, ob es nach diesem Ereignis wirklich in FAULT geht; es lag nicht vor."
+  },
+  {
+   "thema": "TH099",
+   "nachweis": "Der Versuch lief in Chrome 158 mit dem unveränderten Dienst und einer nachgebildeten PMU; verschoben wurde nur die Uhr, die web.py sieht. Nach 7 h 59 min wirkte der Stopp. Nach 8 h 1 min kamen weiter 20 neue Bilder in 5 s, der Klick auf „Sofort stoppen“ ergab aber die Antwort 401, und die PMU blieb freigegeben. Erst der zweite Klick nach der Anmeldung stoppte. Eine Gegenprobe in echter Zeit mit einer auf 20 s verkürzten Frist ergab dasselbe.",
+   "massnahme_kurz": "Service-Dienst (web.py): Stopp und Anzeige auch mit abgelaufener Anmeldung zulassen; Stoppknöpfe auf jedem Reiter zeigen",
+   "wege": [
+    "firmware",
+    "entscheidung"
+   ],
+   "quellen": [
+    "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 103 bis 110, 165 bis 177, 239 und 240",
+    "src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 36 bis 56 und 80 bis 93",
+    "contracts/ros/pmu-linux.md, Zeile 45",
+    "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV9_a_ablauf.txt",
+    "rechnungen/ZV4_sitzung.txt"
+   ],
+   "klaerung": "Der Projektinhaber entscheidet, ob der Stopp ganz ohne Anmeldung gehen soll."
+  },
+  {
+   "thema": "TH100",
+   "nachweis": "app.js (Z. 86 bis 92) wertet nur ein neues Bild und eine geschlossene Verbindung aus, eine Zeitüberwachung fehlt. Befehle gehen ohne Zeitgrenze hinaus, und „PMU verbunden“ stammt aus dem letzten Bild (Z. 116). Der Dienst sendet alle 0,25 s ein Bild (web.py Z. 175); 1,5 s ohne Bild sind also ein klares Zeichen für eine Störung. Im Versuch mit Funkloch blieb die alte Anzeige 110 bis 216 s stehen. OpenSSH prüft die Verbindung nach Vorgabe nicht selbst (ServerAliveInterval 0).",
+   "massnahme_kurz": "Service-Seite (app.js): nach 1,5 s ohne neues Bild „Anzeige veraltet, Not-Halt benutzen“ zeigen; Befehle nach 2 s abbrechen",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 36 bis 49, 80 bis 93, 112 bis 117 und 218 bis 228",
+    "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 477 bis 498",
+    "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 165 bis 177",
+    "OpenSSH 9.6p1, Vorgabewerte laut „ssh -G“",
+    "ENTSCHEIDUNGEN.md, Zeile 228"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZV9_h_funkloch.txt"
+   ],
+   "klaerung": "Verhalten mit echtem SSH-Tunnel und mit anderen Browsern als Chrome prüfen."
+  },
+  {
+   "thema": "TH101",
+   "nachweis": "Das Modbus-Handbuch des Antriebs (V1.0_1) beschreibt den Drehzahlbetrieb bis zum Stoppbefehl; eine Suche nach Zeitüberwachung, Lebenszeichen und Verbindungsverlust blieb ohne Treffer. Der Weg folgt aus 0,5 m/s mal der Zeit bis zum Stillstand. Mit der vorhandenen Frist von 5 s sind das 2,5 bis 2,7 m, bei 0,2 bis 0,3 s Erkennung nur 0,12 bis 0,33 m. Die 5 s gelten nur für Dienste, die in der Ablaufverwaltung eingetragen sind. Der Befehl DRIVES_OFF erfasst die RS485-Antriebe nicht [TH284].",
+   "massnahme_kurz": "Fahrantrieb mit kurzen Lageschritten statt Drehzahl führen; ohne Antwort eines Antriebs nach höchstens 0,3 s MOTION_STOP_NOW senden",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "StepperOnline, Modbus Series Bus Type Driver Product Features Manual, V1.0_1 (2025), PDF-S. 17, 18, 25 und 68 bis 90",
+    "StepperOnline, ESS23-RS und ESS17-RS Hardware Manual, PDF-S. 3, 9 und 12",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 54 bis 64",
+    "contracts/ros/lifecycle-manager.md, Zeilen 14 und 24",
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 238, 239 und 269"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZT6_gelenk_neustart.txt",
+    "rechnungen/W09_szenarien.txt"
+   ],
+   "klaerung": "Am echten Gerät messen, wie sich der Antrieb ohne neue Befehle verhält."
+  },
+  {
+   "thema": "TH102",
+   "nachweis": "Der Architekturbeschluss (Z. 49, 56 und 246) nennt Lift und Fahrwerk selbsthemmend. Gerechnet wurde mit 0,72 Nm Haltemoment des Liftmotors, 30° Flankenwinkel und einem Reibwert von 0,10 bis 0,20. Daraus folgen 339 bis 1048 N Klemmkraft und 0,05 bis 0,34 Nm zum Lösen; alle acht gerechneten Fälle sind selbsthemmend. Das Wegschieben mit gleitenden Rädern braucht 147 bis 471 N bei angenommenen 30 bis 60 kg.",
+   "massnahme_kurz": "Je Liftspindel eine Handlösung ohne Werkzeug (0,05 bis 0,34 Nm) und ein Verfahren zum Befreien vorsehen",
+   "wege": [
+    "montage",
+    "unterlage",
+    "firmware",
+    "messung"
+   ],
+   "quellen": [
+    "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 49, 54 bis 57 und 246",
+    "ENTSCHEIDUNGEN.md, E4a (Zeile 185)",
+    "StepperOnline, ESS17-RS07, Zeichnung A4571, Rev. 0 vom 26.05.2025"
+   ],
+   "nachweisdateien": [
+    "rechnungen/EF_F2_x04.txt",
+    "rechnungen/X04_lift.txt",
+    "rechnungen/X04_textsuche.txt"
+   ],
+   "klaerung": "Gewinde, vorhandene Handlösung und Gewicht von Lift und Fahrwerk feststellen; die Mechanik lag nicht vor."
+  },
+  {
+   "thema": "TH158",
+   "nachweis": "battery.c (Z. 111 bis 134) erkennt das Laden nur an einem Strom über 300 mA und nimmt die Sperre nach 5000 ms ohne Strom zurück. 0 A gilt als gültiger Messwert, das gesteckte Kabel fällt also nicht auf. E10 beschreibt nur das Laden „über Kontakte, ohne Kabel“, und CTRL-006 nennt nur den Stromsensor. Der Architekturbeschluss (Z. 75) sieht dagegen das mitgelieferte 42-V-Ladegerät vor.",
+   "massnahme_kurz": "Regel in E10 und an der Ladebuchse: mit Kabel nur ausgeschaltet laden; Stromsensor an J24 direkt am Ladeanschluss des Akkus",
+   "wege": [
+    "unterlage",
+    "kabel_extern",
+    "montage",
+    "entscheidung"
+   ],
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/battery.c, Zeilen 111 bis 134",
+    "ENTSCHEIDUNGEN.md, E10 (Zeilen 336 bis 366)",
+    "hardware/power-management-unit/requirements.yaml, CTRL-006, Zeilen 374 bis 383",
+    "akkushop-24.de, Produktseite Akku 36175, abgerufen 2026-12-22",
+    "Handicare, VR2 Technical Manual, Abschnitt 9.2, S. 29"
+   ],
+   "nachweisdateien": [
+    "rechnungen/X04_szenarien.txt",
+    "rechnungen/X04_szenarien2.txt",
+    "rechnungen/X04_textsuche.txt"
+   ],
+   "klaerung": "Lage von Ladebuchse und Stromsensor im Kabelbaum feststellen; davon hängt nur ab, ob auch während des Ladens die Sperre fehlt."
+  },
+  {
+   "thema": "TH174",
+   "nachweis": "D40 arbeitet bis ±24 V, bricht zwischen 25,5 und 35,5 V durch und verträgt höchstens 210 W für 8/20 µs (SLVSFW5D S. 4 bis 6). Mit 30 V Haltespannung, 0,35 Ω dynamischem Widerstand und 0,5 bis 3 m Ader AWG 26 fließen bei 42 V 28 bis 14 A, das sind mindestens 430 bis 840 W in der Diode. Die Bahn zwischen J16 und D40 ist 0,2 mm breit und 16,6 bis 18,3 mm lang (Platinendatei). Sie schmilzt bei 15,7 A²s, die Ader erreicht erst bei 303 A²s 160 °C; der Schaden liegt also auf der Platine. U13 verträgt dagegen ±70 V am Bus (SLLSES9D S. 6).",
+   "massnahme_kurz": "D40 nicht bestücken oder durch zweikanaligen Typ in SOT-23 ab 48 V Arbeitsspannung ersetzen (Kandidat PESD2CANFD54LT-Q)",
+   "wege": [
+    "bestueckung",
+    "kabel_extern"
+   ],
+   "quellen": [
+    "Texas Instruments, ESD2CAN24-Q1, SLVSFW5D (2026-03), S. 4 bis 6",
+    "Texas Instruments, TCAN1042HGV-Q1, SLLSES9D, S. 6 und 7",
+    "RobStride, RS04 User Manual (260713), S. 14",
+    "REV_A_ASSUMPTIONS.md, A18"
+   ],
+   "nachweisdateien": [
+    "rechnungen/B03bX_can_weg.py",
+    "rechnungen/B12X_can_led.py"
+   ],
+   "klaerung": "Originaldatenblatt der Ersatzdiode beschaffen: Pinbelegung und Klemmspannung (Händlerangabe 73 V) gegen die ±70 V von U13 prüfen."
+  },
+  {
+   "thema": "TH175",
+   "nachweis": "CAN_TIMEOUT (0x200C und 0x7028) steht laut den Handbüchern ab Werk auf 0; 20 000 entspricht 1 s. Damit sind 4000 bis 10 000 gleich 0,2 bis 0,5 s, und gespeichert wird nur mit Typ 22. Die PMU wertet nur das Lebenszeichen von Linux aus und empfängt die Antworten der Gelenke nicht (can.c Z. 39 und 40). Im Versuch griff die Regel der Ablaufverwaltung für eingetragene Dienste nach 4,0 bis 5,0 s, für nicht eingetragene nie. Der Verlust der CAN-Verbindung kommt in den Prüfplänen nur als Stichwort ohne Kriterium vor.",
+   "massnahme_kurz": "CAN_TIMEOUT in allen zwölf Gelenken auf 4000 bis 10000 (0,2 bis 0,5 s) setzen, speichern und nach jedem Einschalten zurücklesen",
+   "wege": [
+    "firmware",
+    "unterlage",
+    "messung"
+   ],
+   "quellen": [
+    "RobStride, RS02 User Manual 260713, PDF-S. 22, 31 und 50",
+    "RobStride, RS00 User Manual 260713, PDF-S. 28",
+    "firmware/pmu-esp32/main/can.c, Zeilen 19, 39 und 40",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 284",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 21 und 54 bis 64"
+   ],
+   "nachweisdateien": [
+    "rechnungen/ZP6_firmware.txt",
+    "rechnungen/W09_szenarien.txt"
+   ],
+   "klaerung": "Lage der PMU am CAN-Bus im Kabelplan feststellen und prüfen, ob die Robotersoftware CAN_TIMEOUT setzt."
+  }
+ ]
+}
