@@ -1,0 +1,248 @@
+[
+ {
+  "id": "T06-01",
+  "bereich": "B17",
+  "pruefpunkt": "B17.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Bestellt wird die Oberfläche ENIG; der Hersteller der Einpressklemmen J1–J6 rät für Einpresstechnik davon ab und empfiehlt chemisch Zinn",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "BATT_N",
+    "MOTION_BUS_P",
+    "ARM_L_N",
+    "ARM_R_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    20.0,
+    50.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+  },
+  "beschreibung": "Alle Hochstromanschlüsse der Platine (Akku mit bis zu 50 A Dauer und 150 A kurz, beide Arme) laufen über sechs massive Einpressklemmen Würth 7461103. Die Fertigerangaben verlangen „Surface finish: ENIG“, die Gerber-Jobdatei ebenfalls. Würth schreibt in der Anwendungsschrift zu dieser Klemmenfamilie, ENIG sei geprüft und möglich, für Einpresstechnik aber nicht empfohlen; empfohlen wird chemisch Zinn, weil sich die Lochtoleranz damit leichter einhalten lässt und Späne vermieden werden. Unter dem Gold liegt eine harte, spröde Nickelschicht: Der Vierkantstift kann sie beim Einpressen abschaben, statt mit dem Kupfer kalt zu verschweißen. Folgen sind Metallspäne auf einer fertig bestückten Platine mit Anschlüssen im 0,5-mm-Raster und ein höherer oder streuender Übergangswiderstand. J1 und J2 liegen vor jedem elektronischen Schutz. Die Oberfläche ist nirgends als Entscheidung behandelt: PCB_STACKUP_PRESSFIT.md verlangt nur eine chemische Oberfläche und lässt die Art offen, REQUIREMENTS_TRACEABILITY.md führt ENIG als vorläufig, und ENTSCHEIDUNGEN.md begründet das weniger wärmefeste Laminat mit Tg um 130 °C ausdrücklich mit der Einpressfreigabe von Würth, ohne die Empfehlung desselben Herstellers zur Oberfläche zu erwähnen. Damit sind Plattendicke (B01-01, B17-01), Hülsenkupfer (T06-05, B17X-04), Oberfläche und Nachweis (B17-10) der Einpressverbindung offen, obwohl für dieselbe Verbindung beim Laminat bewusst Wärmereserve aufgegeben wurde.",
+  "nachweis": "Fertigerangaben, Abschnitt Board: „Surface finish: ENIG.“; HomeMy_PMU_RevA-job.gbrjob: „Finish“: „ENIG“; die Beschreibung des Footprints Wurth_7461103 setzt für diese Löcher sogar ausdrücklich ENIG an („FINISHED HOLE 1.475+/-0.05mm ENIG … qualified press-fit process“). Würth Elektronik eiSos, REDCUBE Terminals – Application Note, 14 Seiten, Fassung 2020-02-17, S. 5: „Tested surfaces are chemical tin, HAL and ENIG. The immersion tin coating process is recommended. … thus chip formation can be prevented. … ENIG can be used but not recommended for Press-Fit technology.“ Dieselbe Seite nennt 100 bis 200 µOhm für die Einpresszone. Die neuere Schrift SN025c (2026-03-17) ist nach dem Auszug der Suchmaschine noch deutlicher („ENIG surfaces are very hard and brittle … chip formation on the pin or … contact problems“); sie ließ sich nicht laden und trägt den Befund nicht. Datenblatt 7461103, S. 1: Lochmaß 1,475 ± 0,05 mm gilt für alle chemischen Oberflächen, also auch für Zinn; S. 3: „Chip formation due to material displacement is permitted“. PCBWay führt Immersion Tin als gewöhnliche Oberfläche; in den 46 Preisanfragen des Projekts kommt sie nicht vor. Wirkung des Übergangswiderstands aus eigener Wärmerechnung (rechnungen/T06_j1_kontakt.txt, Wärmewiderstand an J1 15,4 K/W eingebaut bei 40 °C, 50 A dauernd): 200 µOhm 95 °C, 500 µOhm 107 °C, 1 mOhm 126 °C, also am Tg des Laminats, 2 mOhm 165 °C. Gegenprobe: Die Suche nach ENIG, chemisch Zinn und immersion tin in ENTSCHEIDUNGEN.md, A3_ARBEITSPROTOKOLL.md und allen bisherigen Befunden ergab keine Abwägung der Oberfläche.",
+  "empfehlung": "Vor der Bestellung entscheiden, danach geht es nicht mehr. Bevorzugt chemisch Zinn (immersion tin, mindestens rund 1 µm) statt ENIG bestellen und die Angabe überall gleich ändern (Lagenaufbau der Platinendatei, Jobdatei, Bestelltext, manufacturing/README.md, Footprint-Beschreibung, Skripte). HASL, das in der Preisabfrage als Vergleich mitlief, ist kein Ersatz: Es verlangt ein anderes Lochmaß (1,45 ± 0,05 mm). Das Lochmaß des Datenblatts gilt weiter; weil Zinn nur rund 1 µm statt 3 bis 6 µm aufträgt, muss das Hülsenkupfer entsprechend dicker werden (T06-05). Mit dem Fertiger klären: zinnfeste Lötstoppmaske, einseitig offene Vias (eingeschlossene Chemie), Lagerzeit und zügiges Löten der bedrahteten Teile nach dem Reflow. Bleibt es bei ENIG, das ausdrücklich vom Inhaber annehmen lassen und an Platinen desselben Loses nachweisen: Einpressversuch mit Kraft-Weg-Kurve, Schliffbild, Auszugskraft mindestens 30 N je Stift nach 24 h und Vierleitermessung Klemme gegen Kupferfläche mit höchstens 200 µOhm (2 mV bei 10 A) vor und nach Temperaturwechseln. In beiden Fällen die Platine nach dem Einpressen unter Vergrößerung auf Späne absuchen und absaugen. Bei Würth die Schriften SN025c und Design Guide anfordern.",
+  "auswirkung": "Die Verbindung hält wahrscheinlich, ihre Güte ist aber nicht belegt: Späne können Kurzschlüsse auslösen, bei J1 und J2 vor jedem elektronischen Schutz, und ab etwa 1 mOhm Übergang erreicht der Lochbereich von J1 bei 50 A die Glasübergangstemperatur; dann lässt die Klemmkraft weiter nach. Nach der Bestellung lässt sich die Oberfläche nicht mehr ändern.",
+  "quellen": [
+   "Würth Elektronik eiSos, REDCUBE Terminals – Application Note, PDF 2017-12-08, geändert 2020-02-17, S. 3 und 5 (datenblaetter/nachgeladen/T06/we_appnote_digikey.pdf)",
+   "Würth Elektronik eiSos, Datenblatt 7461103, Rev. 001.005, 2025-09-11, S. 1 und 3",
+   "ENTSCHEIDUNGEN.md, Nachtrag vom 2026-12-18 zum Laminat",
+   "PCBWay, Capabilities, Stand 2026-12-21 (Immersion Tin als lieferbare Oberfläche)"
+  ]
+ },
+ {
+  "id": "T06-02",
+  "bereich": "B17",
+  "pruefpunkt": "B17.8",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Einpressvorschrift: höchste Einpresskraft, Luft unter der Klemme und Hubgeschwindigkeit sind vom Hersteller veröffentlicht, fehlen aber in PCB_STACKUP_PRESSFIT.md",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6"
+   ],
+   "datei": "hardware/power-management-unit/rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md, Einpresswerkzeuge und Ablauf"
+  },
+  "beschreibung": "Die Einpressvorschrift nennt nur die Mindestkraft von 40 N je Stift (320 N je Klemme) und sagt, eine erlaubte Höchstkraft lasse sich daraus nicht ableiten; die Sitzhöhe soll „gegen Herstellerzeichnung“ geprüft werden, die dafür kein Maß enthält. Würth veröffentlicht die fehlenden Werte: höchstens 250 N je Stift, bei 1,6 mm Platinendicke üblich 100 bis 150 N, das Bauteil nicht bis auf die Platine pressen, sondern rund 0,1 mm Luft lassen, Hub 100 bis 250 mm/min. Außerdem verlangt Würth 4 mm Abstand anderer Bauteile zum Einpressloch, die Vorschrift nur 3 mm. Wer ohne diese Werte presst, erkennt weder ein zu enges Loch noch ein aufgesetztes Bauteil an der Kraft.",
+  "nachweis": "Würth, REDCUBE Terminals – Application Note, S. 7: „The press-fit force per pin should be min. 40 N and max. 250 N. For 1.6mm PCB typically this force is about 100-150 N/pin.“ und „The components should not be pressed against the board. A separation of approx. 0.1 mm … is recommended.“, dazu „Other components should be spaced at least 4 mm away“; S. 9: „Force-fitting speed: 100 - 250 mm/min“. Umgerechnet auf acht Stifte: mindestens 0,32 kN, üblich 0,8 bis 1,2 kN, höchstens 2,0 kN. Lage an der Platine geprüft (rechnungen/T06_einpressen.txt): nächstes Bauteil RSH1 5,08 mm, Plattenrand mindestens 13,2 mm, beides in Ordnung.",
+  "empfehlung": "Werte in die Einpressvorschrift für A3 übernehmen: Pressgrenze 2,0 kN je Klemme als harter Abbruch, Sollfenster 0,8 bis 1,2 kN, 0,1-mm-Fühlerlehre als Anschlag unter dem Klemmenkörper, Hub 100 bis 250 mm/min, Abstand 4 mm. Eine Klemme außerhalb des Fensters gilt als Fehler und wird nicht nachgepresst.",
+  "auswirkung": "Zu hohe Kraft oder Aufsetzen belastet Hülse und Platine unmittelbar neben RSH1, ohne dass die Person an der Presse ein Abbruchmaß hat.",
+  "quellen": [
+   "Würth Elektronik eiSos, REDCUBE Terminals – Application Note, 2020-02-17, S. 7 und 9"
+  ]
+ },
+ {
+  "id": "T06-03",
+  "bereich": "B03",
+  "pruefpunkt": "B03.7",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Q1–Q6 und Q7–Q10 sind verschiedene Typen im selben Gehäuse; für eine vertauschte Rolle nennt keine Unterlage Aufdruck oder Sollwert, und sie nähme dem Motion-Gate die SOA-Reserve",
+  "ort": {
+   "refdes": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "U17",
+    "U26",
+    "Q20",
+    "Q21",
+    "Q41",
+    "Q42",
+    "RSH1",
+    "RSH2"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "SYS_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt"
+  },
+  "beschreibung": "Im Hauptschalter sitzt PSMN1R0-100ASFJ, im Motion-Schalter PSMN1R4-100ASEJ. Gehäuse, Lötbild und Anschlussfolge sind gleich, der Unterschied steht nur im Aufdruck. Der zweite Typ wurde wegen seiner größeren SOA gewählt. Sitzt nach einem Rollentausch der erste Typ im Motion-Schalter, sind Durchgang, Gate-Spannung und Funktion unverändert. Stufe V3 misst zwar den Durchgangswiderstand der Schalter, nennt aber keinen Sollwert, und der falsche Typ ist dort sogar niederohmiger, sieht also besser aus. Beim Hochlauf der Antriebe wird dann aber die SOA überschritten, sobald Last oder Buskapazität an der oberen Grenze liegen; ein durchlegierter Q7 oder Q8 hebt Not-Halt, Watchdog und Software-Stopp auf. Weder die Bestückungsangaben noch der Prüfplan nennen Aufdruckcodes, ein Erstmuster oder Fotos zur Freigabe. Stufe V1 verlangt, die MOSFETs zu identifizieren, und die README des Bestellpakets eine Sichtprüfung „vor allem MOSFETs, Messwiderstände“; beide sagen nicht, welcher Aufdruck wohin gehört. Ebenso stumm vertauschbar sind U17 und U26 (Überwacher mit 2,93 und 3,08 V) sowie Q20/Q21 und Q41/Q42 (BSS138BK und 2N7002), alle in SOT-23. In der Liste der Teile, deren Lage der Bestücker bestätigen soll, fehlen außerdem RSH1 und RSH2 (Messanschlüsse nur auf einer Seite) und Q40.",
+  "nachweis": "Aufdruck laut Nexperia: PSMN1R0-100ASF „XP1F0S10A“, PSMN1R4-100ASE „XP1E4S10A“ (jeweils S. 2). SOA aus den Vektordaten von Fig. 3, Tmb 25 °C, bei 42 V (rechnungen/T06_soa_werte.txt): 100 ms 3,3 A gegen 13,0 A, 10 ms 7,5 A gegen 25,9 A, 1 ms 20,4 A gegen 55,0 A; das Verhältnis beträgt 4,0, 3,5 und 2,7. Auch die Anstiegszeit des Motion-Busses verrät den Tausch nicht: C400 bestimmt sie mit 1,97 µC, die unterschiedliche Miller-Ladung ändert sie um 2,7 %. Mit den in B05.1 gerechneten Ausnutzungen des Hochlaufs von 0,19 (4,33 mF, ein FET trägt alles), 0,42 (5,2 mF, schnelle Rampe, 5 A) und 0,67 (Lift-Wandler startet belastet) ergeben sich mit dem falschen Typ rund 0,7, 1,6 und 2,5. Durchgangswiderstand des Motion-Schalters (je zwei FETs parallel, zwei Gruppen in Reihe) typisch 1,07 mOhm mit dem richtigen und 0,78 mOhm mit dem falschen Typ (Tabelle 7, 10 V, 25 °C). verification-plan.md, V1, Zeile 64: „Photograph and identify … MOSFETs“ ohne Codes; V3, Zeile 98: „Measure path resistance … across every parallel MOSFET“ ohne Sollwert; Bestückungsangaben, Abschnitt Scope: „pin 1 of all ICs, diodes, the MOSFETs Q1-Q10 and the polarised parts“. Weitere Codes: TPS3839K33 „PYYI“, TPS3839G33 „PYZI“ (TI, SBVS193, Anhang), BSS138BK „%SB“, 2N7002 „12%“. Bekannt war bisher nur die Verwechslung von Widerständen und Shunts (F01-03) und das Verdrehen (S02-07).",
+  "empfehlung": "Eine Tabelle der Aufdruckcodes in Bestückungsangaben und Stufe V1 aufnehmen (Q1–Q6, Q7–Q10, Q40, U17, U26, Q20/Q21, Q41/Q42, RSH1/RSH2) und vom Bestücker vor der Serie Fotos der ersten Platine verlangen; RSH1, RSH2 und Q40 in die Liste der Teile mit bestätigter Lage setzen. Vor dem ersten Motion-Hochlauf die Codes an Q7–Q10 mit der Lupe prüfen und abhaken; in V3 als Sollwert des Motion-Schalters 1,07 mOhm typisch und 1,36 mOhm höchstens bei 25 °C eintragen, weniger als 1,0 mOhm als Verdacht auf den falschen Typ werten. Unbedruckte Kondensatoren gleicher Baugröße (C6, C401, C405, C406 gegen 100 nF) stichprobenweise im spannungslosen Zustand messen oder die Rollenliste des Bestückers anfordern.",
+  "auswirkung": "Ein seltener, dann aber stummer Bestückungsfehler schaltet die wichtigste Reserve des Motion-Schalters ab; bemerkt wird er womöglich erst, wenn der Schalter durchlegiert.",
+  "quellen": [
+   "Nexperia PSMN1R0-100ASF, S. 2 und 4 (Fig. 3)",
+   "Nexperia PSMN1R4-100ASE, 2025-10-20, S. 2 und 4 (Fig. 3)",
+   "TI TPS3839, Package Option Addendum 2025-11-10",
+   "Nexperia BSS138BK und 2N7002, Tabelle Marking codes"
+  ]
+ },
+ {
+  "id": "T06-04",
+  "bereich": "B14",
+  "pruefpunkt": "B14.7",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "C3 am Überstrom-Zeitglied des Hauptschalters: C3.2 ist der am schwersten zu lötende Handlötpin der Platine, fehlt in der Liste der kritischen Pins, und TDK erlaubt dort nur 3 s bei unter 360 °C",
+  "ort": {
+   "refdes": [
+    "C3.2",
+    "C3",
+    "C10"
+   ],
+   "netze": [
+    "BATT_N",
+    "MAIN_TMR",
+    "MOTION_TMR"
+   ],
+   "lage": "B.Cu",
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Schritt 3e"
+  },
+  "beschreibung": "Die Folienkondensatoren C3 (33 µF am Hauptschalter) und C10 (10 µF am Motion-Schalter) bestimmen die Verzögerung des Überstromschutzes und werden von Hand gelötet. TDK erlaubt dafür eine Lötspitze unter 360 °C, höchstens 3 s je Lötstelle und höchstens 120 °C am Körper. C3.2 ist auf F.Cu und B.Cu mit je vier 1,2 mm breiten und 0,4 mm langen Stegen an die 70-µm-Flächen von BATT_N angeschlossen. Das Arbeitsprotokoll zählt den Pin deshalb zu den Pads mit Wärmefalle und nicht zu den kritischen; so breite und kurze Stege halten die Wärme aber kaum zurück. Von allen 44 Lötstellen, die von Hand entstehen, braucht diese am meisten Wärme. Mit einer üblichen Spitze und kalter Platine steigt das Lot in 3 s nicht durch; wer dann länger oder heißer lötet, überschreitet die Grenzen des Kondensators, ohne dass man es sieht. Das Protokoll vermerkt selbst, dass die Lötbarkeit in der Praxis nicht belegt ist; die Herstellergrenze nennt es ebenso wenig wie Befund B14-08.",
+  "nachweis": "TDK, Film Capacitors B32520…B32529, September 2019, S. 37: „the tip of the soldering iron should be <360 °C and the soldering contact time should be no longer than 3 seconds“, Körper höchstens 120 °C; C3 ist B32524R0336K000, C10 ist B32522C0106J000. Stege aus der Platinendatei: C3.2 und C10.2 Stegbreite 1,2 mm, Spalt 0,4 mm; vier solche Stege haben je Lage nur 3,1 K/W. Dreidimensionale Wärmerechnung mit dem Kupfer aus den Gerberdaten und einer Spitze von 360 °C (rechnungen/T06_handloeten.py): Zeit, bis 75 % der Lochtiefe 222 °C erreichen, an C3.2 mit üblicher Spitze (Übergang 8 K/W, Annahme) mehr als 12 s bei 25 °C Startwert und 3,0 s bei 100 °C Vorwärmung; mit kräftiger breiter Spitze (4 K/W, Annahme) 2,5 s und 0,3 s. Alle übrigen Handlötpins liegen bei üblicher Spitze ohne Vorwärmen darunter (rechnungen/T06_handloeten_alle.txt): C313.1 und J12.1 2,6 s, D63.2 2,0 s, J8.2 1,7 s, D63.1 1,5 s, J7.1 1,3 s, der Rest höchstens 1,1 s; C10.2 0,7 s. Beide Kondensatoren sind MKT (Polyester); dafür erlaubt TDK höchstens 125 °C beim Vorwärmen (S. 37).",
+  "empfehlung": "In die ohnehin fehlende Lötvorschrift (B14-08) aufnehmen: C3 und C10 zuletzt löten, breite Meißelspitze mit hoher Nachheizleistung unter 360 °C, Platine auf 80 bis 100 °C vorwärmen, höchstens 3 s je Lötstelle, abkühlen lassen vor einem zweiten Versuch. Die Liste der kritischen Pins um C3.2, D63.1, D63.2 und J8.2 ergänzen. Nach dem Löten Kapazität und Isolationswiderstand von C3 und C10 im spannungslosen Zustand messen und mit dem Neuwert vergleichen.",
+  "auswirkung": "Ein überhitzter Folienkondensator verliert Kapazität oder wird leckend; dann schaltet der Überstromschutz zu früh ab oder erreicht seine Schwelle nicht mehr. Eine kalte Lötstelle an C3.2 nimmt dem Hauptschalter die Verzögerung ganz.",
+  "quellen": [
+   "TDK, Film Capacitors B32520 … B32529, September 2019, S. 37",
+   "A3_ARBEITSPROTOKOLL.md, Schritt 3e"
+  ]
+ },
+ {
+  "id": "T06-05",
+  "bereich": "B17",
+  "pruefpunkt": "B17.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Einpresslöcher: Rohbohrung 1,600 mm und 25 µm Hülsenkupfer sind im Bestelltext beide erlaubt, ergeben zusammen aber ein zu großes Fertigloch; das nötige Kupfer (rund 35 µm) steht nirgends",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+  },
+  "beschreibung": "Der Bestelltext verlangt für die 48 Einpresslöcher drei Werte zugleich: fertig 1,475 ± 0,050 mm, Rohbohrung 1,600 +0,000/−0,030 mm und 25 bis 60 µm Kupfer in der Hülse. Das Fertigmaß folgt aus den beiden anderen. Mit 1,600 mm Rohbohrung und 25 µm Kupfer wird das Loch 1,541 mm weit und liegt über der Grenze von 1,525 mm; erst ab rund 35 µm Kupfer (ENIG) oder 37 µm (chemisch Zinn) passt es für jede zulässige Rohbohrung. So viel Hülsenkupfer ist kein Standard und entsteht nur auf ausdrückliche Forderung. Wer nach dem üblichen Verfahren arbeitet, liefert entweder zu weite Löcher oder nimmt einen kleineren Bohrer; beides verletzt die Vorgabe, und weil kein Messprotokoll verlangt ist (B17-10), erfährt es niemand. PCB_STACKUP_PRESSFIT.md kennt den Zusammenhang, der Bestelltext gibt aber keinen Zielwert.",
+  "nachweis": "Rechnung rechnungen/T06_lochmass.txt (Fertigmaß = Rohbohrung − 2 × (Kupfer + Oberfläche), ENIG 4,5 µm): 20 µm Kupfer ergeben 1,521 / 1,536 / 1,551 mm bei 1,570 / 1,585 / 1,600 mm Rohbohrung, 25 µm 1,511 / 1,526 / 1,541 mm, 30 µm 1,501 / 1,516 / 1,531 mm, 35 µm 1,491 / 1,506 / 1,521 mm. Alle 46 Preisanfragen bei PCBWay liefen mit „hole_copper: Standard (20um)“, auch die zwölf mit angekreuzter Einpressoption (Toleranz ±0,05 mm); JLCPCB nennt 18 µm im Mittel. PCB_STACKUP_PRESSFIT.md, Abschnitt Drei getrennte Bohrklassen: „RohØ1.60 und Cu25 µm ergeben allein Ø1.55, noch außerhalb des größten zulässigen PF-Fertigmaßes 1.525“. Die Gegenprüfung zu B17-10 nennt dasselbe Fenster (32 bis 60 µm bei 1,600 mm), zog daraus aber keine Folgerung für den Bestelltext.",
+  "empfehlung": "Einen Zielwert in den Bestelltext aufnehmen: für diese 48 Löcher 40 bis 55 µm Hülsenkupfer bei Rohbohrung 1,570 bis 1,600 mm; schafft der Fertiger nur 25 bis 30 µm, muss die Rohbohrung 1,570 bis 1,575 mm messen. Bohrer, Hülsenkupfer und Fertigmaß dieser Löcher schriftlich bestätigen und am Los messen lassen (Lehrdorn an allen 48 Löchern, ein Schliff). Vorab fragen, wie die 70 µm außen entstehen: 35-µm-Folie mit 35 µm Galvanik bringt die nötige Hülse fast von selbst, 70-µm-Folie mit 20 µm Galvanik nicht. In der Bestellmaske die Einpressoption und die dickere Hülse ankreuzen.",
+  "auswirkung": "Zu weite Löcher geben dem Stift weniger Übermaß: Auszugskraft und Kontaktfläche der sechs Hochstromklemmen sinken, ohne dass man es der Platine ansieht.",
+  "quellen": [
+   "Würth Elektronik eiSos, Datenblatt 7461103, Rev. 001.005, S. 1",
+   "PCB_STACKUP_PRESSFIT.md",
+   "reviews/2026-12-06-stand-simulation-kosten/daten/pcbway_preisabfrage_2026-12-06.json"
+  ]
+ },
+ {
+  "id": "T01-02",
+  "bereich": "B10",
+  "pruefpunkt": "B10.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Freilaufdiode D63 der Bremsbank und Entladewiderstand R332 hängen am Motion-Bus nur über die Lochhülse von Pin 1 des Elkos C313",
+  "ort": {
+   "refdes": [
+    "D63.1",
+    "R332.1",
+    "C313.1",
+    "D61"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "CHOP_DRAIN"
+   ],
+   "lage": "F.Cu (Insel A2/CHOPPER_POSITIVE_5) und In2.Cu (Streifen A2/D63_R332_POSITIVE_COUPLER)",
+   "koordinate_mm": [
+    255.0,
+    195.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Die Kathode von D63 liegt auf F.Cu auf einer eigenen Kupferinsel von 195 mm² ohne Via, auf der nur noch R332 sitzt. Zum Motion-Bus führt allein ein Streifen auf In2 (35 µm, engste Stelle 4,2 mm). Er endet an der durchkontaktierten Bohrung von C313 Pin 1; erst deren Hülse stellt die Verbindung zur F.Cu-Fläche und damit zur Randschiene her. Ein Via gibt es auf diesem Weg nicht. Der Freilauf für die Leitung zur Bremsbank hängt damit an der Hülse eines anderen Bauteils, das von Hand gelötet und als Elko am ehesten später getauscht wird. Sein Pin liegt auf F.Cu voll am Kupfer und braucht viel Lötwärme (B14-08, B17-11). Reißt die Hülse zwischen F.Cu und In2, etwa beim Auslöten, bleibt C313 selbst angeschlossen, D63 und R332 sind aber offen. Das meldet nichts: Der Chopper regelt weiter, und D61 übernimmt bei jedem Abschalten von Q40 den Freilauf. F03 und B10-05 beschreiben eine offene D63 nur als Fehler der Diode selbst.",
+  "nachweis": "(1) Kupfergraph: Ohne die Hülse von C313.1 sind genau D63.1 und R332.1 vom Netz getrennt (rechnungen/T01_starkgraph.txt). (2) KiCad: In einer eigenen Kopie (kopie/T01) wurde nur C313 Pin 1 von einer durchkontaktierten Bohrung zu einer reinen F.Cu-Fläche geändert; der DRC meldet dann genau eine offene Verbindung in MOTION_BUS_P, im Original null (ohne_huelse_drc.json, original_drc.json). (3) Bilder notizen/T01_bilder/d63_fcu.png und d63_in2.png. (4) Im fehlerfreien Zustand reicht der Weg: kleinster Querschnitt 0,091 mm² an den Wärmestegen von D63 (Schmelzintegral 690 A²s) gegen 10,5 A Spitze und 0,01 bis 0,2 A im Mittel (rechnungen/T01_strompfade.csv). (5) Folge eines Risses nach F03_dynamik.txt: D61 (SMCJ43A) nimmt bei 5 A Rückspeisung 2 W (Bank 5 µH) bis 8 W (20 µH) auf, die Drainspannung erreicht 52 V, nach B10_regelkreis.txt 60 V. Mit 75 K/W nach Datenblatt bedeuten schon 2 W bis zu 150 K Übertemperatur; die große Drain-Fläche verringert das. Widerlegungsversuch: Solange beide Lagen vom Lot benetzt sind, überbrücken Lot und Anschlussdraht einen Riss der Hülse. Der Fehler ist an einem gut gelöteten Teil deshalb unwahrscheinlich, daher N.",
+  "empfehlung": "Bei der nächsten Layoutänderung eine zweite Verbindung schaffen, die nicht durch C313 führt: den In2-Streifen zwischen x = 250 und 255 mm von y = 208 bis unter die F.Cu-Fläche von D60.1 (y = 210 bis 214) verlängern und dort mindestens drei Vias 0,8/0,4 mm neben dem Pad setzen. Auf In2 und F.Cu liegt dort kein fremdes Kupfer; auf In1 und B.Cu sind nur Flächen freizustellen. D63 hängt dann zugleich unmittelbar an D60. Für A3: nach jedem Löten an C313 und vor dem ersten Chopperversuch den Widerstand von der Kühlfahne der D63 nach TP10 messen (unter 0,1 Ω). Der in F03-05 empfohlene Diodentest an J12 zeigt denselben Fehler als „offen“ und sollte nach einem Tausch von C313 wiederholt werden.",
+  "auswirkung": "Unbemerkter Verlust des Freilaufs (Klasse V). Bei längerem Bremsen überhitzt D61. Legiert sie durch, liegt die Bremsbank dauernd am Motion-Bus (8,8 bis 10,2 A, 316 bis 430 W), bis das Motion-Gate öffnet. Die Restladung des Busses fällt unter rund 8 V langsamer ab, weil auch R332 fehlt.",
+  "quellen": [
+   "Platinendatei, Zonen A2/CHOPPER_POSITIVE_5 und A2/D63_R332_POSITIVE_COUPLER",
+   "Littelfuse, SMCJ Series, Kennwerttabelle (RθJA 75 °C/W, RθJL 15 °C/W)",
+   "rechnungen/F03_fmea.csv, D63 offen; F03_dynamik.txt; B10_regelkreis.txt, Fälle 15 und 16"
+  ]
+ },
+ {
+  "id": "T01-03",
+  "bereich": "B14",
+  "pruefpunkt": "B14.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Plusseite der Schutzdiode D1 hat einen 3,5 mm schmalen Hals; wird nach B14X-01 nur die Minusseite verstärkt, trennt bei durchlegierter D1 weiterhin das Kupfer und nicht eine träge Akkusicherung",
+  "ort": {
+   "refdes": [
+    "D1.1",
+    "J1"
+   ],
+   "netze": [
+    "BATT_FUSED_P"
+   ],
+   "lage": "F.Cu, Übergang der Zone A3/D1_1_BATT_FUSED_P zur Hauptfläche",
+   "koordinate_mm": [
+    31.7,
+    59.7
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Cu.gtl"
+  },
+  "beschreibung": "Die 7 mm breite Fläche an D1.1 hat kein Via und stößt nur mit einer Ecke an die Hauptfläche BATT_FUSED_P: Beide berühren sich an zwei Kanten von je 2,5 mm, der Strom muss schräg durch 3,54 mm F.Cu (0,248 mm²). B14X-01 behandelt nur die vier Vias der Minusseite. Werden sie wie dort empfohlen auf 13 bis 20 Stück verstärkt, ist der Hals auf der Plusseite die nächste schwächste Stelle. Für den Klemmbetrieb reicht er weit. Legiert D1 aber durch, begrenzt nur die externe 60-A-Sicherung den Strom, und bei einer trägen Ausführung schmilzt zuerst dieses Kupfer.",
+  "nachweis": "Engstelle 3,54 mm aus der Platinendatei (rechnungen/T01_hals.py) und unabhängig davon aus der Gerberdatei F_Cu (T01_d1_gerber.txt: zwei Flächen ohne Spalt, 66,2 und 444,1 mm²); Bild notizen/T01_bilder/d1_fcu.png. Schmelzintegral adiabatisch 5,1 kA²s, typische Sicherungen 6,8 kA²s (MIDI 70 V, 60 A) und 16,2 kA²s (BF1 58 V, 60 A). Gekoppelte Strom- und Wärmerechnung der Fläche mit Wärmeleitung im Kupfer und Abgabe ins Laminat (T01_d1_hals.txt, Start 60 °C, Raster 0,25 und 0,15 mm, Unterschied 2 bis 7 %): Trennung bei 420 / 525 / 700 / 1000 A nach 89 / 44 / 20 / 8,7 ms. Sicherung typisch: MIDI 39 / 25 / 14 / 6,8 ms, BF1 92 / 59 / 33 / 16 ms. Bei 300 A hält der Hals länger als 0,5 s (BF1 typisch 180 ms). Er öffnet also ab etwa 420 A vor der BF1 und hat gegenüber der MIDI nur den Faktor 1,2 bis 2,3, ohne Streuung der Sicherung. Vom Viafeld an D1.2 bis J2 ist In2 kein Engpass (17,9 mm, 32,5 kA²s). Erwarteter Strom 300 bis 840 A bei 50 bis 140 mΩ Quelle und Leitung (Annahme).",
+  "empfehlung": "Zusammen mit B14X-01 die Fläche an D1.1 um 4 mm in Richtung RSH1 bis y = 54,5 mm verlängern, so dass sich beide Flächen auf 6,5 mm Länge berühren; zwischen x = 33,0 und 37,5 mm liegt dort auf F.Cu kein fremdes Kupfer. Die Engstelle wächst auf 7,0 mm, die gerechnete Trennzeit auf 240 / 111 / 52 / 24 ms, das ist das 1,5- bis 2,6-Fache der BF1 und das 3,5- bis 6-Fache der MIDI. Soll wie in B14X-01 das Schmelzintegral das Doppelte der Sicherung erreichen, sind gegen die BF1 rund 9 mm nötig; dann die Fläche auch verbreitern.",
+  "auswirkung": "Tritt nur bei durchlegierter D1 am steifen Akku ein: Statt der Sicherung öffnet das Kupfer neben der Akkuklemme J1, mit möglichem Lichtbogen an 42 V. Ohne diesen Zusatz verfehlt die Abhilfe zu B14X-01 bei einer BF1-Sicherung ihr Ziel.",
+  "klaerung": "Typ der Akkusicherung (BAT-004) und Kurzschlussstrom des Akkus festlegen, dann die Trennzeit beider Seiten von D1 gegen die Kennlinie der Sicherung einschließlich Streuung prüfen.",
+  "quellen": [
+   "Gerberdatei HomeMy_PMU_RevA-F_Cu.gtl",
+   "Littelfuse, BF1 Series 58 V, 05/2026, S. 2 (60 A: I²t typ. 16 200 A²s)",
+   "Littelfuse, MIDI 70 V 4998, 11/2024, S. 2 (60 A: I²t typ. 6 800 A²s)"
+  ]
+ }
+]

@@ -1,0 +1,455 @@
+[
+ {
+  "id": "F02-01",
+  "bereich": "B05",
+  "pruefpunkt": "B05.8",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ein Kontaktfehler an R34 oder am PU-Pin von U2 zwingt Q7/Q8 im laufenden Betrieb rund 1 s in den Linearbetrieb und kann sie durchlegieren; die Firmware hält die Ansteuerung dabei bis zu 11 s eingeschaltet",
+  "ort": {
+   "refdes": [
+    "R34",
+    "U2.15",
+    "U2.13",
+    "U2.14",
+    "C400",
+    "R17",
+    "R18",
+    "R19",
+    "R20",
+    "Q7.1",
+    "Q8.1"
+   ],
+   "netze": [
+    "MOTION_PU",
+    "MOTION_GATE_DRIVE",
+    "MOTION_COMMON",
+    "MOTION_GATE_EN"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    177.0,
+    110.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c (ENABLED, PARKING) und app.c Z. 405-413, 475"
+  },
+  "beschreibung": "Im eingeschalteten Zustand hält allein der Ausgang PU die vier Gates, und zwar über den einen Widerstand R34 (180 kΩ). PD ist bei INP = high abgeschaltet. Öffnet eine Lötstelle an R34, der Pin U2.15 oder die Leitung MOTION_PU, entladen sich die Gates nur noch über 4 × 10 MΩ (R17 bis R20). Der in A3 ergänzte C400 (47 nF, vom Gate nach BATT_N) hält das Gate dabei fest, während die Source mit dem Bus absinken will: Q7 und Q8 arbeiten 0,8 bis 1,1 s lang als Sourcefolger mit dem vollen Laststrom und bis zu 27 V Drain-Source-Spannung. Ab rund 25 A, bei ungleichen Schwellen ab rund 10 A, liegt das bei heißer Lötfläche über ihrer Grenzkurve. Legiert einer von ihnen durch, ist der Motion-Bus dauernd versorgt, und kein Stopppfad des Motion-Gates wirkt mehr (E4b). Dafür ist kein Stoppbefehl nötig; der bekannte Fall B08-01 (PD offen beim Stopp) beschreibt nur die andere Hälfte. Die Firmware vergleicht den Motion-Bus im freigegebenen Zustand mit nichts. Sie bemerkt den Zusammenbruch erst am Ausfall der Chopper-Bereitmeldung nach rund 1,4 s und beginnt dann einen geplanten Stopp: ESP_MOTION_REQUEST bleibt high, bis Linux die Arme als abgelegt meldet oder 10 s vorbei sind. Der Befehl, mit dem PD die Gates in Mikrosekunden entladen und die FETs retten würde, kommt also nicht. Legiert der FET schon während des Absinkens durch, also in der Zeit der Überlastung, erholt sich der Bus, und die Firmware bleibt ohne jede Meldung im Zustand freigegeben. Gleichartig: Ist U2.13 (SRC) offen, hat PD keinen Bezug zur Source, der Stopp ist nicht mehr gesichert, und fließt der Ruhestrom von BST (rund 4 µA) über diesen Knoten, kann er die Gates an 2,5 MΩ sogar ohne Freigabe öffnen. Bricht die Gate-Lötstelle Q7.1 oder Q8.1 im Betrieb, bleibt die Gate-Ladung stehen (typisch rund eine Minute), und dieser FET leitet nach dem Not-Halt weiter. Q7 und Q8 hängen zudem gemeinsam hinter einer einzelnen 0,3-mm-Durchkontaktierung bei (163,2 | 44,0).",
+  "nachweis": "Netzliste: U2.15 nur an R34.1; MOTION_GATE_DRIVE an U2.14, R34.2, R7 bis R10, C400.1, D415.1; R17 bis R20 je 10 MΩ von Gate nach MOTION_COMMON; C400/R400 nach BATT_N. Simulation mit den digitalisierten Kennlinien des PSMN1R4-100ASE (rechnungen/F02_gate_passiv.txt), gegengerechnet mit ngspice (F02_gate_passiv_ngspice.txt: Energien auf 1 %, Zeiten auf 12 % gleich), SYS 42 V, Laststrom konstant bis 15 V: Bus beginnt nach 0,36 bis 0,5 s zu fallen und unterschreitet 15 V nach 1,2 bis 1,7 s. Je FET 62 J bei 10 A, 145 J bei 25 A, 271 J bei 50 A mit gleichen FETs; 144, 311 und 484 J bei ±0,5 V Schwellenunterschied. Verhältnis Strom zu zulässigem Strom (Fig. 3, Tmb 125 °C): 1,4 bei 25 A und 2,6 bei 50 A gleich verteilt, 1,2 / 2,7 / 4,3 bei 10 / 25 / 50 A ungünstig; bei 25 °C kalter Lötfläche 0,8 / 1,6 und 0,7 / 1,6 / 2,6. Nur mit rein ohmscher Last an 36 V bleibt es darunter (0,4 bei 25 A, 0,8 bei 50 A). Ohne C400 dauert der Linearbetrieb nur 0,05 bis 0,1 s. Ein zusätzlicher, im Datenblatt nicht genannter Leckstrom von PD (5 bis 11 µA) senkt das Verhältnis bei 50 A nur auf 3,2 bis 2,6. Die RobStride-Antriebe schalten laut Handbuch erst unter 12 V ab. Unveränderter Firmware-Kern (F02_firmware_erkennung.txt, Fall 4): einziges Ereignis CHOP_NOT_READY nach 1,40 s, Zustand PARKING, MOTION_REQUEST geht 11,4 s nach Fehlerbeginn auf low. Fall 4a (FET legiert nach 0,9 s durch): Zustand ENABLED, 120 s ohne Ereignis zum Schalter. Fall 4b (Durchlegieren nach 1,5 s): Hauptschalter öffnet nach 18,4 s. Fall 4c (wie 4b, Linux meldet die Arme sofort als abgelegt): FW-65 wertet den gerade zusammengebrochenen Bus als bestanden, der Hauptschalter bleibt ein. TI SFFS364, Tab. 4-3: PD offen „external FET does not turn OFF“, SRC offen Trennung vom inneren Pull-down.",
+  "empfehlung": "Firmware, ohne Platinenänderung: Im Zustand freigegeben (nach der Rampe, auch in PARKING) den Motion-Bus mit dem Systembus vergleichen; liegt er 20 ms lang mehr als 3 V darunter (6 V, solange die Busspannungen nicht abgeglichen sind, B11-04), ESP_MOTION_REQUEST sofort auf low, dann FW-65. Bei offenem R34 oder PU zieht PD dann wieder, und der FET hat bis dahin höchstens 9 J bei höchstens 150 W und 3,7 V aufgenommen (bei 6 V Schwelle 28 J, 270 W, 6,8 V), was er ohne Schaden verträgt. Einen Ausfall der Chopper-Bereitmeldung bei zusammengebrochenem Motion-Bus als Sofort-Stopp behandeln; ein Ablegen der Arme ist ohne Busspannung ohnehin nicht möglich. Platine, falls das Layout geöffnet wird: R34 aus zwei parallelen Widerständen, zweite Durchkontaktierung an PD, PU und in der Leitung zu R7/R8. Wechselwirkung beachten: Die in B05X-05, B06-01 und B05-01 vorgeschlagene Änderung (R34 39 kΩ, C400 220 nF) verlängert diesen Fehlerfall auf 3,3 bis 3,9 s (650 J je FET bei 25 A, 1190 J bei 50 A), wenn R17 bis R20 nicht zugleich auf rund 1 MΩ verkleinert werden (dann 0,33 bis 0,39 s, 65 und 119 J, Gate-Spannung statisch noch 10,4 V; bei 50 A und heißer Lötfläche bleibt es aber beim Doppelten der Grenzkurve, die schnelle Firmware-Reaktion ist also in jedem Fall nötig). U2, R34 und die Gate-Lötstellen in die Sicht- und Röntgenprüfung aufnehmen.",
+  "auswirkung": "Eine einzelne gerissene Lötstelle nimmt den Antrieben unter Last kurz die Versorgung (Arme sacken oder fallen) und zerstört dabei ab etwa 25 A wahrscheinlich den Motion-Schalter. Danach ist der Motion-Bus dauernd versorgt, ohne dass etwas gemeldet wird; der nächste Not-Halt bleibt wirkungslos, bis die Firmware nach 7 s oder später den Hauptschalter öffnet.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 6 (PU, PD, SRC), S. 11 Fig. 6-5, S. 17-20",
+   "Texas Instruments, SFFS364 (05/2022), S. 7, Tab. 4-3",
+   "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 4 Fig. 3, S. 6 Tab. 7, S. 7 Fig. 8-10, S. 8 Fig. 13 und 15",
+   "RobStride RS03 und RS04, Handbücher, S. 30 bzw. 32 (Unterspannungsschutz 12 V)",
+   "firmware/pmu-esp32/components/pmu_core/src/motion.c, app.c"
+  ]
+ },
+ {
+  "id": "F02-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Prüfung des Motion-Schalters (FW-65) gilt mit einem einzigen Messwert unter Akku minus 3 V als bestanden: Ein teilweise durchlegierter Q7 oder Q8 wird nach dem Stopp nie gemeldet, solange die Antriebe Strom ziehen",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "U10.6"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_BUS_ADC"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, switch_open() Z. 61-65, Nachprüfung Z. 77-84"
+  },
+  "beschreibung": "Nach jedem Stopp sucht die Firmware 5 s lang nach einem Messwert des Motion-Busses, der mindestens 3 V unter der Akkuspannung liegt. Der erste solche Wert beendet die Prüfung endgültig, gleichgültig was danach geschieht; einen Endwert oder ein weiteres Absinken verlangt sie nicht. Das erkennt nur einen satt durchlegierten Schalter. Ein im Linearbetrieb oder durch einen Kurzschluss geschädigter MOSFET kann aber einen Restwiderstand behalten. Ziehen die Antriebe beim Stopp noch Strom, fällt an diesem Widerstand und an den Dioden von Q9/Q10 leicht mehr als 3 V ab: Es genügen 0,22 bis 0,25 Ω bei 10 A, 0,11 bis 0,12 Ω bei 20 A und knapp 50 mΩ bei 50 A. Die Firmware wertet den Schalter dann als geöffnet und meldet nichts, obwohl die Antriebe mit 34 bis 39 V versorgt bleiben. Die Aussagen „nach 5 bis 7 s erkannt“ (B05-04, B08-04) und „mit 2 V Reserve erkennbar“ (Nachweis zu B20.6) gelten für diesen Fall nicht. Auch die in B05X-02, B08X-01 und B20X-01 vorgeschlagene dauernde Prüfung mit derselben Schwelle zeigt ihn nicht, solange Strom fließt; erst im Stillstand fällt er auf. Ebenso gilt die Prüfung als bestanden, wenn der Bus beim Sperren aus anderem Grund kurz eingebrochen ist und danach wieder steigt.",
+  "nachweis": "motion.c: Zeile 78 „if (switch_open(in, p)) m->post_check = false;“, switch_open = motion_mv <= batt_mv - 3000. Unveränderter Kern mit eigenem Platinenmodell (rechnungen/F02_firmware_erkennung.c, .txt), Akku 40 V, Stopp aus dem freigegebenen Zustand: Fall 3 (0,5 Ω, 10 A für 0,1 s, danach 0,3 A) Bus nach 10 min 39,1 V, kein Ereignis; Fall 3b (0,5 Ω, Antriebe laufen mit 10 A weiter) 34,3 V, kein Ereignis in 10 min; Fall 3c (0,12 Ω, 20 A) 36,9 V, kein Ereignis; Fall 4c (Bus beim Sperren kurz auf 0 V, danach durch den defekten FET wieder 39,2 V) kein Ereignis in 120 s. Zustand jeweils LOCKED, Hauptschalter bleibt ein. Rechnung der Grenzen: (3 V - 0,55 bis 0,80 V Diodenspannung nach Fig. 16) / Strom. Ein zu klein anzeigender ADC (B11-04, bis 2,3 V) verschiebt die Grenze weiter.",
+  "empfehlung": "Die Prüfung erst als bestanden werten, wenn der Motion-Bus unter einen festen kleinen Wert gefallen ist (zum Beispiel 12 V, Chopper-Steuerung aus) und IMON bei gesperrtem Gate unter rund 2 A liegt (dazu den Kanal mit kleinerer ADC-Dämpfung messen, B11-03, B20-03); bis dahin „Motion-Bus noch unter Spannung“ anzeigen und nach Ablauf der gemessenen Entladezeit Defekt melden. Der Abfall um 3 V in kurzer Zeit bleibt als frühe Fehlerschwelle, darf aber die Prüfung nicht beenden. Dasselbe Kriterium für die dauernde Prüfung im gesperrten Zustand verwenden. Fälle 3, 3b, 3c und 4c in test_app.c aufnehmen.",
+  "auswirkung": "Nach einem Not-Halt meldet die PMU gesperrte Antriebe, während Arme und Fahrantrieb weiter versorgt sind; niemand wird gewarnt, und der Hauptschalter bleibt eingeschaltet.",
+  "quellen": [
+   "firmware/pmu-esp32/components/pmu_core/src/motion.c Z. 61-84",
+   "contracts/hardware/pmu-parameters.yaml, 0x0406, 0x0407",
+   "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 9 Fig. 16"
+  ]
+ },
+ {
+  "id": "F02-03",
+  "bereich": "B05",
+  "pruefpunkt": "B05.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "53 einzelne Bauteil- oder Lötfehler setzen Überstrom-, Kurzschluss-, Übertemperatur-, Unterspannungsstufe oder Strommeldung des Motion-Gates unbemerkt außer Kraft, einige zwei oder drei davon zugleich; eine wiederkehrende Prüfung ist nirgends vorgesehen",
+  "ort": {
+   "refdes": [
+    "RSH2.2",
+    "R30",
+    "R31",
+    "R32",
+    "R33",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "Q11",
+    "C31",
+    "R35",
+    "R36",
+    "R62",
+    "R63",
+    "U2.4",
+    "U2.8",
+    "U2.9",
+    "U2.10",
+    "U2.18",
+    "U2.19",
+    "U2.20",
+    "U5",
+    "Q9",
+    "Q10"
+   ],
+   "netze": [
+    "MOTION_KELVIN_P",
+    "MOTION_CS_P",
+    "MOTION_ISCP",
+    "MOTION_IWRN",
+    "MOTION_TMR",
+    "MOTION_TEMP_DIODE",
+    "MOTION_TEMP_FLT_N",
+    "MOTION_UV_REF",
+    "MOTION_LATCH_UV_IN"
+   ],
+   "datei": "hardware/power-management-unit/verification-plan.md, V2/V3; hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T0-T3"
+  },
+  "beschreibung": "Die Fehlerartenliste des Blatts 03 (202 Fehlerarten an 39 Bauteilen) enthält 88, die eine Schutzvorkehrung ohne jede Meldung wegnehmen; 53 davon betreffen Überstrom 60 A, Kurzschluss 100 A, Übertemperatur, die beiden Unterspannungsstufen oder die Strommeldung. Besonders folgenreich: Der Messabgriff RSH2.2 mit der 124 mm langen Leitung MOTION_KELVIN_P (4 Durchkontaktierungen) versorgt CS+ und ISCP gemeinsam; ist er offen, fallen Überstrom, Kurzschluss und IMON zugleich aus (seine Lötfläche ist zudem 0,1 mm kleiner als von Bourns vorgegeben, B03X-41). Eine Lötbrücke U2.9–U2.10 schaltet Überstrom und Übertemperatur zugleich ab. Eine Lötbrücke U2.19–U2.20 stellt die Kurzschlussschwelle nicht wie im TI-Dokument auf den kleinsten Wert, sondern auf 137 bis 154 A, weil VS hier hinter R418 liegt; damit löst der Hauptschalter (120 A) zuerst aus. Ist die 293 mm lange Meldeleitung FLT_T oder ihr Pin offen, schaltet der TPS48110 nach einer Übertemperatur selbsttätig wieder ein (unter 130 °C nach 512 ms), weil das Latch U27 nichts erfährt. Die Unterspannungsstufe um U5 fällt bei 13 Fehlerarten still aus, auch wenn U5 um 180° verdreht bestückt ist. Ein durchlegierter Q9 oder Q10 (Rückwärtssperre) bleibt ebenfalls unbemerkt. Der in B05-04 und B11-12 vorgeschlagene Vergleich von IMON mit dem INA228 zeigt nur 16 dieser 53 Fehler; R31, C10, R33, R32, C12, C13, Q11, C31, R62, R63 und U5 ändern IMON nicht. Der Prüfplan misst die Schwellen einmal bei der Inbetriebnahme; danach prüft sie niemand mehr.",
+  "nachweis": "Vollständige Tabelle rechnungen/F02_fmea.csv (836 Zeilen), Auszählung F02_latent.csv und F02_latent.txt. Grundlagen: TI SFFS364 Tab. 4-2 bis 4-4 (IWRN, TMR, DIODE an Masse; CS+, ISCP, DIODE offen; CS−/CS+ kurz: Schutzfunktion „disabled“). Rechnung F02_werte.txt: ISCP–VS-Schluss (61 bis 70 mV an R418 + 7,2 mV) / 0,5 mΩ = 137 bis 154 A; IWRN–TMR-Schluss mindestens 84 A; TMR an Q11 höchstens 0,6 bis 0,7 V gegen 1,03 V Meldeschwelle, Messpuls 160 µA × 0,1 ms in 10 µF = 1,6 mV statt 72 mV; R33 oder Isolationswiderstand von C10 unter 17,8 kΩ schaltet den Überstromschutz ab. Selbsttätiger Wiederanlauf nach Übertemperatur: SLUSEE5E S. 27. Unveränderter Firmware-Kern: 45 A Akkustrom bei IMON = 0 A, 10 min ohne Ereignis; 25 A Leitungsfehler im Stillstand bei IMON = 0 A, FW-52 spricht nicht an (Fälle 6 und 7, Gegenprobe Fall 8 nach 2,0 s). Suche in allen Unterlagen des Pakets nach einer wiederkehrenden Prüfung: kein Treffer.",
+  "empfehlung": "Eine kurze Messreihe festlegen, die ohne hohe Ströme 48 der 53 Fehler zeigt, und sie bei der Inbetriebnahme, nach Transport oder Reparatur und in festen Abständen wiederholen: stromlos TP24 gegen BATT_N 100 kΩ; bei 10 A am Motion-Bus R31 0,20 V, TP25 0,105 V, R32 43 mV (38 bis 48), C13 rund 0,6 V, C406 Systembus × 0,0424, C31 1,24 V, Gate-Source-Spannung an jedem FET über 10 V; bei höchstens 36 V mit 33 kΩ parallel zu R63 muss TP22 auf low gehen; bei ausgeschaltetem Hauptschalter 30 V strombegrenzt auf den Motion-Bus geben, SYS_BUS_P muss bei 0 V bleiben. Nicht erfasst sind damit nur der Meldeweg FLT_T an U2.4 und die inneren Vergleicher von U2. Dazu den Vergleich IMON gegen INA228 in der Firmware einbauen. Pins U2.8 bis U2.10 und U2.17 bis U2.20 sowie die Messflächen von RSH2 nach dem Löten ausdrücklich auf Brücken und offene Stellen prüfen. In die Restrisikoliste aufnehmen, dass die Hardware-Stufen des Motion-Gates ohne diese Prüfung nicht als vorhanden angerechnet werden dürfen.",
+  "auswirkung": "Die Rückfallebene, auf die sich das Schutzkonzept bei Firmware-Fehlern stützt, kann längst fehlen, ohne dass es jemand weiß. Beim zweiten Fehler (Überlast, Kurzschluss, Firmware-Stopp ausgefallen) trennt erst der Hauptschalter und nimmt den Rechner mit, oder Leitung und MOSFETs überhitzen.",
+  "quellen": [
+   "Texas Instruments, SFFS364 (05/2022), S. 6-8, Tab. 4-2 bis 4-4",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 4, 8-9, 22-27",
+   "Texas Instruments, TLV3011B, SBOS300C, S. 3-4, 8, 22",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-52"
+  ]
+ },
+ {
+  "id": "F02-04",
+  "bereich": "B03",
+  "pruefpunkt": "B03.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Offener Fußpunktwiderstand R36 legt den Freigabepin U2.1 (Grenzwert 20 V) und den 6,3-V-Kondensator C406 an bis zu 42 V; offener R63 legt U5.3 (Grenzwert 7 V) dorthin",
+  "ort": {
+   "refdes": [
+    "R36",
+    "R35",
+    "U2.1",
+    "C406",
+    "R63",
+    "R62",
+    "R416",
+    "C401",
+    "U5.3"
+   ],
+   "netze": [
+    "MOTION_UVLO",
+    "MOTION_LATCH_UV_SENSE",
+    "MOTION_LATCH_UV_IN",
+    "SYS_BUS_P"
+   ],
+   "lage": "F.Cu"
+  },
+  "beschreibung": "Beide Unterspannungsteiler haben je einen einzelnen Widerstand nach Masse und keine Klemmung. Öffnet R36, laufen U2.1 (EN/UVLO) und C406 (47 µF, 6,3 V) über 226 kΩ in Richtung Systembusspannung. Öffnet R63, geschieht dasselbe mit C401 (25 V) und über 10 kΩ mit dem Eingang von U5. Die Unterspannungsstufe fällt damit in beiden Fällen aus, ohne Meldung. Zusätzlich arbeitet U2, an dem alle Stopppfade der Antriebe hängen, dauernd außerhalb seines Grenzwerts. Der Strom ist auf 186 µA begrenzt, eine sofortige Zerstörung ist deshalb nicht wahrscheinlich; das Verhalten des Gates ist aber nicht mehr zugesichert. Für den Fall R202 an der Weck-Logik ist dieselbe Schwäche als B07-08 bekannt.",
+  "nachweis": "Netzliste: MOTION_UVLO nur an U2.1, R35.2, R36.1, C406.1; MOTION_LATCH_UV_SENSE an R62.2, R63.1, C401.1, R416.1; MOTION_LATCH_UV_IN an R416.2, U5.3. SLUSEE5E S. 7: EN/UVLO gegen GND -1 bis 20 V, empfohlen höchstens 15 V; Leckstrom höchstens 0,32 µA bei 12 V, also keine Entlastung. SFFS364 Tab. 4-5: EN/UVLO an Versorgung Klasse A (mögliche Schädigung). TLV3011B S. 4: Eingänge höchstens 7 V, darüber außen klemmen. Strom (42 V - 0) / 226 kΩ = 186 µA (F02_werte.txt).",
+  "empfehlung": "Falls das Layout geöffnet wird: R36 und R63 je aus zwei parallelen 20-kΩ-Widerständen (0,1 %) aufbauen; fällt einer aus, liegt der Pin bei 42 V nur auf 3,4 V. Alternativ an C406 und C401 je eine Zenerdiode mit kleinem Leckstrom, Einfluss auf die Schwelle vorher rechnen. Bis dahin die Pinspannungen in die Messreihe zu F02-03 aufnehmen (Systembus × 0,0424).",
+  "auswirkung": "Ein einzelner Lötfehler nimmt eine Unterspannungsstufe weg und betreibt den Gate-Treiber oder den Vergleicher oberhalb des Grenzwerts; ein späterer Ausfall von U2 kann den Motion-Schalter in einem unbestimmten Zustand lassen.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 7-8",
+   "Texas Instruments, SFFS364 (05/2022), S. 9, Tab. 4-5",
+   "Texas Instruments, TLV3011B, SBOS300C, S. 4, S. 22",
+   "TDK, C2012X5R0J476M125AC (6,3 V)"
+  ]
+ },
+ {
+  "id": "L02-01",
+  "bereich": "B05",
+  "pruefpunkt": "B05.8",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Source-Anschlüsse der Gate-Treiber U2 (SRC) und U1 (OUT) hängen an Ketten einzelner 0,3-mm-Vias; ist eine Stelle offen, kann der Treiber das Motion-Gate oder den Hauptschalter nicht mehr abschalten. Dieser Einzelfehler fehlt in B08-01",
+  "ort": {
+   "refdes": [
+    "U2.13",
+    "C9.2",
+    "C29.2",
+    "D415.2",
+    "R17",
+    "R18",
+    "R19",
+    "R20",
+    "U1.15",
+    "U1.2",
+    "U1.24",
+    "R30",
+    "R32",
+    "R21",
+    "R23"
+   ],
+   "netze": [
+    "MOTION_COMMON",
+    "MAIN_COMMON",
+    "SYS_BUS_P",
+    "MOTION_GATE_DRIVE",
+    "MAIN_HGATE",
+    "MOTION_KELVIN_P",
+    "MAIN_KELVIN_P"
+   ],
+   "lage": "In1.Cu",
+   "koordinate_mm": [
+    182.27,
+    84.38
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Beide Gate-Treiber sperren ihre MOSFETs, indem sie die Gate-Leitung im Baustein mit dem Source-Pin verbinden: U2 zieht PD auf SRC (Pin 13), U1 verbindet HGATE mit OUT (Pin 15). Auf der Platine führt zu diesen Pins jeweils nur eine einzige Kette aus 0,3-mm-Vias und 0,2-mm-Bahnen, ohne Ersatzweg. An U2 hängen am selben ersten Via auch die Bootstrap-Kondensatoren C9/C29 und die Klemmdiode D415, an U1 zugleich Pin 2 (A, Bezug der Idealdiode Q4–Q6). Öffnet eine Lötstelle, ein Via oder eine Bahn dieser Kette, kann der Treiber die Gates nicht mehr entladen; das geschieht dann nur noch langsam über die 10-MOhm-Widerstände R11–R13 oder R17–R20. Für OUT von U1 nennt TI diese Folge ausdrücklich; ist A mit betroffen, leiten Q4–Q6 außerdem nur noch über ihre Dioden. Dieselbe Folge hat ein Bruch am Kathodenabgriff U1.24 (C), der über eine eigene Kette aus drei Einzelvias an SYS_BUS_P hängt. Für SRC steht im TI-Dokument zum TPS4811 „does turn OFF“, begründet mit der vom Pull-down-Treiber getrennten Source. Das ist sehr wahrscheinlich ein Schreibfehler: Für die Schwesterbausteine TPS1211x (gleiche Pinbelegung), TPS1213-Q1 und TPS1214-Q1 schreibt TI mit derselben Begründung, dass der FET nicht abschaltet, und laut Datenblatt zieht PD die Gate-Leitung nur auf SRC. Die Einzelfehlerliste zu B08-01 enthält bei U2 nur den offenen PD-Pin, nicht SRC. An U2 kommt wahrscheinlich hinzu: Der Eigenverbrauch des schwebenden Treibers (BST-Strom typisch 4,1 µA) findet bei offenem SRC nur noch den Weg über die Gate-Leitung und R17–R20 (vier mal 10 MOhm, zusammen 2,5 MOhm). Rechnerisch hebt er die Gate-Spannung auf 8 V, und das Motion-Gate schaltet rund 0,6 s nach dem Anlaufen von U2 von selbst ein, auch bei offenem Not-Halt. Nach demselben Muster hängen die Messpins für Überstrom und Kurzschluss (CS+ und ISCP) je Baustein gemeinsam an einem Via und einer 86 bis 111 mm langen 0,2-mm-Bahn; ein Bruch dort schaltet beide Stromstufen still ab.",
+  "nachweis": "Kette U2: MOTION_COMMON, F.Cu-Bahn 0,2 mm, Via (182,27|84,38), In1 16,8 mm, Via (182,28|101,21), B.Cu 13,1 mm, Via (170,10|100,25), Pin 13. Kette U1: MAIN_COMMON, Via (65,26|91,92), In1 10,6 mm, Via (65,55|102,52), In2, Via (66,82|102,39) zu Pin 2 und Via (74,55|102,27) zu Pin 15. Kette U1.24: SYS_BUS_P auf B.Cu, Via (86,76|92,58), In2 20,3 mm, Via (66,71|91,94), In1 9,8 mm, Via (66,27|101,50), Pin 24. Messabgriffe: U2 Via (120,97|45,0) und 111 mm In2 bis R30/R32; U1 Via (31,5|45,0), 86 mm In2 und Via (66,8|96,6) bis R21/R23. Bild notizen/L02_bilder/source_abgriffe.png. rechnungen/L02_einzelvia.txt nimmt jedes Via einzeln heraus und nennt die abgetrennten Pads; Widerstand der Abgriffe 51 mOhm (U2.13), 55 mOhm (U1.15), 33 mOhm (U1.2), 77 mOhm (U1.24); L02_c8_widerstand.txt und L02_abgriff_c.txt. U1: SFFS950 S. 7: OUT offen = HGATE kann den FET weder ein- noch ausschalten; A offen = Laststrom über die Body-Dioden, C offen = DGATE bleibt aus; CS+ und ISCP offen = Überstrom- und Kurzschlussschutz fehlen. Die Gates entladen sich dann nur über R11–R13 (3,3 MOhm): min/typ/max 0,18/0,34/0,42 s voll leitend, danach 0,05/0,16/0,37 s im Linearbetrieb; bei 50 A setzen Q4–Q6 über die Dioden zusammen 36 W (typisch) bis 48 W (Höchstwert) um statt 1,3 W (L02_out_offen.txt), begrenzt nur durch TH20 und die Firmware. U2: SFFS471A S. 7, SFFS618 S. 7 und SFFS886 S. 6 gegen SFFS364 S. 7. L02_src_offen.txt: Fließt vom BST-Strom nichts nach SRC, gelten die Zeiten des bekannten Falls „PD offen“ (0,29 s bis zum Plateau, dann Linearbetrieb). Fließt er ganz nach SRC, stellt sich bei INP = low VGS = 8,1 V ein und der Motion-Bus ist nach 1,6 s voll; bei der Hälfte 4,1 V und 4,5 s. Zu bleibt das Gate nur, wenn weniger als 0,8 µA (25 °C) oder 0,6 µA (100 °C) nach SRC fließen. Öffnet das Via (182,27|84,38) im Betrieb, hängt auch die Anode von D415 am getrennten Knoten; fließt mindestens ein Viertel des BST-Stroms nach SRC, überschreitet VGS dann rechnerisch nach 0,3 bis 1,3 s die zulässigen 20 V. Widerlegungsversuch: Einen anderen Gleichstromweg von der Gate-Leitung nach Source oder Masse gibt es nicht (C400 sperrt, D415 leitet erst ab 15 V); ein von Anfang an leitendes Gate meldet die Firmware nicht (B05X-02). Schwere M wie B08-01: Ohne Fehler wirkt die Kette, der Einzelfehler ist nicht abgedeckt.",
+  "empfehlung": "(1) Wird das Layout vor der Bestellung noch einmal geöffnet: an jedem Lagenwechsel dieser fünf Abgriffe mindestens zwei Vias setzen, die Bahnen 0,5 mm breit führen und D415, C9 und C29 unmittelbar an die Fläche MOTION_COMMON legen. Der Platz ist da: Auf B.Cu bleibt bei x = 177,85 (y = 84 bis 98) und x = 178,7 (bis y = 101,9) eine 0,8 mm breite zweite Verbindung mit mindestens 0,45 mm Abstand frei, an U1 für MAIN_COMMON bei x = 71,0 (y = 92 bis 102) mit 0,43 mm; für U1.24 ist kein zweiter Weg geprüft. (2) Ohne Layoutänderung hilft an U2 die Bestückung: R17–R20 von 10 MOhm auf 1 MOhm, zusammen mit R34 = 39 kOhm statt 180 kOhm und C400 = 220 nF statt 47 nF (gleiche Richtung wie B05-01 und B05X-05). Rechnerisch bleibt VGS bei offenem SRC dann bei 0,8 V; im Betrieb sind es 10,4 V (mindestens 9,5 V), die Ladepumpe wird mit 42 µA belastet (mindestens 80 µA verfügbar), und auch der Fall „PD offen“ klingt rund viermal schneller ab. Die Bootstrap-Kapazität reicht knapp: TI-Gleichung (4) verlangt 3,7 µF, C9 und C29 bringen bei 12,3 V zusammen mindestens 3,9 µF; die Rampe wird rund 20 % länger und bleibt weit unter der Firmwarefrist von 500 ms (L02_cbst.txt). Diese Werte vor der Übernahme am Prototyp messen. (3) In T0 die Abgriffe vierdrähtig messen: U2.13 gegen TP9, U1.15 und U1.2 gegen TP5, Soll 0,03 bis 0,06 Ohm, Grenze 0,1 Ohm; U1.24 gegen TP6, Soll 0,08 Ohm, Grenze 0,15 Ohm; Lötstelle U2.13 unter der Lupe prüfen. (4) Beim ersten Einschalten mit offenem J22 mindestens 10 s warten: TP9 und Motion-Bus müssen unter 1 V bleiben. Danach VGS im Aus-Zustand (unter 0,2 V) und die Abschaltzeit an R7–R10 und R1–R3 messen und beides vor jeder Versuchsreihe mit Antrieben wiederholen. (5) Bei 5 A Prüfstrom an R21 und R30 je rund 2,5 mV nachweisen; damit sind beide Messabgriffe belegt.",
+  "auswirkung": "An U2 bleibt ein Bruch im Betrieb unbemerkt und fällt erst auf, wenn abgeschaltet werden muss: Not-Halt, Watchdog, Überstrom- und Kurzschlussabschaltung sperren das Motion-Gate dann nicht oder erst nach Zehntelsekunden mit anschließendem Linearbetrieb der MOSFETs. An U1 trennt der Hauptschalter Kurzschluss, Überspannung und langen Tastendruck erst nach 0,2 bis 0,8 s, ebenfalls über den Linearbetrieb; sind A oder C mit betroffen, werden Q4–Q6 heiß und der Systembus sinkt um rund 0,7 V. Ist die Lötstelle U2.13 von Anfang an offen, stehen die Antriebe wahrscheinlich ohne Freigabe unter Spannung.",
+  "klaerung": "Offen ist nur das Selbsteinschalten: am Prototyp oder an einem einzelnen TPS48110-Q1 messen, wie viel BST-Strom aus Pin 13 herausfließt (VS = 42 V, EN/UVLO high, INP low, C(BST) bestückt, Pin 13 über ein Mikroamperemeter an Masse). Mehr als 0,6 µA bedeutet: Das Gate geht bei offenem SRC von selbst auf. TI auf die Zeile „SRC, pin open“ in SFFS364, Tabelle 4-3, hinweisen.",
+  "quellen": [
+   "TI TPS4811x-Q1 Pin FMA, SFFS364 (Mai 2022), S. 7 und 8",
+   "TI TPS1211x Pin FMA, SFFS471A (Januar 2026), S. 7",
+   "TI TPS1213-Q1 Pin FMA, SFFS618 (September 2024), S. 7",
+   "TI TPS1214-Q1 Pin FMA, SFFS886 (September 2024), S. 6",
+   "TI LM74930-Q1 Pin FMA, SFFS950 (Oktober 2024), S. 7",
+   "TI TPS4811-Q1, SLUSEE5E (April 2026), S. 6 (PD, SRC, BST), S. 8 (Ladepumpe 80/100/126 µA, 11,0/11,7/12,3 V), S. 11 Bild 6-5 (BST-Strom 4,1 µA)",
+   "TI TPS4811-Q1, SLUSEE5E, S. 20, Gl. (4)",
+   "TI LM74930-Q1, SNOSDF6, S. 16, Abschnitt 7.3.2.1",
+   "Nexperia PSMN1R4-100ASE und PSMN1R0-100ASF, Kennwerte VGS(th), QG, VSD",
+   "Platinendatei und Netzliste, eigene Auswertung"
+  ]
+ },
+ {
+  "id": "L02-02",
+  "bereich": "B13",
+  "pruefpunkt": "B13.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Umfeld von U2 weicht von den TI-Layoutregeln ab: Die Masse der VS-Stütze C8 erreicht U2 erst nach 34 mm und vier Vias, und die Hilfsmassen liegen an der Rückstromfläche",
+  "ort": {
+   "refdes": [
+    "C8.2",
+    "U2.6",
+    "U2.20",
+    "C9",
+    "C29",
+    "C13",
+    "R33",
+    "R36"
+   ],
+   "netze": [
+    "BATT_N",
+    "MOTION_VS",
+    "MOTION_BST",
+    "MOTION_COMMON"
+   ],
+   "lage": "In2.Cu",
+   "koordinate_mm": [
+    176.65,
+    92.73
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "TI verlangt für den TPS4811 mindestens 100 nF zwischen VS und GND, eine sehr kurze Schleife BST–Kondensator–SRC und dass die Massen der Hilfsbauteile unmittelbar miteinander und mit dem GND-Pin verbunden werden, bevor sie an einer Stelle auf die Systemmasse gehen, nicht über die Hochstrommasse. C8 liegt nur 11 mm vom GND-Pin entfernt, aber die Schlitze von SYS_BUS_P, MOTION_KELVIN_P/N und V3V3 trennen auf In2 die Fläche unter C8 von der Fläche unter U2. Der Rückweg läuft deshalb über R36 und R39 außen herum. Die Massen von C8, C13, R33 und R36 hängen dabei an Teilen der Fläche, die den Rückstrom der Arme mitführen.",
+  "nachweis": "rechnungen/L02_c8_masseweg.txt: C8.2 bis U2.6 33,7 mm mit vier Vias (In2, In1, In2), 31 mOhm; C8.1 bis U2.20 9,6 mm als Umweg um das Via von SYS_BUS_P bei (170,0|95,5); Luftlinien 10,9 und 5,1 mm. Mit angenommenen 0,5 nH/mm sind das rund 25 nH; mit den 67 nF, die von C8 bei 42 V bleiben, wirkt die Stütze nur bis etwa 4 MHz. Bootstrap-Schleife 6,9 mm (BST) plus 19,2 mm (SRC über B.Cu). rechnungen/L02_masseversatz.txt, 150 A Armstrom, 60 °C, gegen U2.6: C8.2 +10,3 mV, C13/R33 +9,8 mV, R36 +6,1 mV, R59 −0,9 mV, R61/C28 −1,4 mV. Folgen: Freigabeschwelle an EN/UVLO +0,14 V am Systembus, Zeitglied unter 1 %, Strommessung unter 0,1 %; VS ist zusätzlich über R418 (100 Ohm) entkoppelt. Zum Vergleich gleichartig am Hauptschalter: B04-09.",
+  "empfehlung": "Keine Änderung nur deswegen. Wird das Layout geändert, C8 oder einen zweiten Kondensator 100 nF/100 V zwischen Pin 20 und den GND-Pin 6 unmittelbar an U2 setzen (Pin 2 ist der auf Masse gelegte OV-Eingang) und die Hilfsmassen als kleine eigene Fläche an U2.6 sammeln, die an einer Stelle auf BATT_N geht. Bei der Kurzschlusserprobung die Spannung an C8 unmittelbar an Pin 20 gegen Pin 6 mit ansehen.",
+  "auswirkung": "Im Normalbetrieb keine; die Störfestigkeit von U2 bei steilen Vorgängen am Systembus ist geringer als mit dem Layout nach TI.",
+  "quellen": [
+   "TI TPS4811-Q1, SLUSEE5E, S. 40, Abschnitt 9.6.1",
+   "Platinendatei, eigene Auswertung"
+  ]
+ },
+ {
+  "id": "F07-09",
+  "bereich": "B05",
+  "pruefpunkt": "B05.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Stiller Ausfall von C400, R400 oder R416 am Motion-Gate: Einschaltrampe oder Unterspannungs-Latch fehlen ohne Meldung",
+  "ort": {
+   "refdes": [
+    "C400",
+    "R400",
+    "R416",
+    "C401",
+    "Q7",
+    "Q8",
+    "U5"
+   ],
+   "netze": [
+    "MOTION_GATE_DRIVE",
+    "MOTION_GATE_RC",
+    "MOTION_LATCH_UV_SENSE"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    186.0,
+    99.2
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, Phase RAMP"
+  },
+  "beschreibung": "C400 (47 nF, Bauform 1206) und R400 (1 kΩ) bestimmen die Einschaltrampe des Motion-Gates. Ist einer der beiden offen (Riss, Lötstelle), steigt der Motion-Bus in 4 bis 8 ms statt in rund 45 ms. Q7 und Q8 laden die Buskapazität von 4,34 mF dann mit 54 bis 104 A; die Kurzschlussabschaltung (86 bis 115 A) greift nur im ungünstigen Toleranzfall. Der Roboter arbeitet scheinbar normal weiter, und jede Freigabe belastet Q7, Q8 und die Steckverbinder neu. Die Firmware prüft nur, ob die Rampe zu langsam ist, nicht, ob sie fehlt. Ist R416 offen, hängt der Eingang von U5 in der Luft, und das Motion-Latch reagiert nicht mehr verlässlich auf Unterspannung; es bleibt der Hauptschalter (28,0 bis 30,5 V).",
+  "nachweis": "ngspice mit den Kennlinien des PSMN1R4-100ASE (rechnungen/F07_motion_gate.txt): mit C400 höchstens 4,6 A über 40 ms, 2,9 J im ungünstigeren FET, 17 K Erwärmung; ohne C400 oder R400 54 bis 104 A (mittlere Kennlinie 76 A), 1,6 bis 2,0 J, 63 bis 70 K je Vorgang. Unveränderte Firmware, S6 in F07_firmware.txt: Bus in einem 10-ms-Takt oben, kein Ereignis. Die normale Rampe dauert nach B05.1 bis 42 V 33 bis 63 ms, an 28 V rechnerisch mindestens rund 20 ms; ein Bus, der schon nach höchstens 10 ms steht, ist im 10-ms-Takt eindeutig zu unterscheiden.",
+  "empfehlung": "Firmware: Erreicht der Bus die Schwelle in höchstens 10 ms nach der Anforderung, Warnung mit Quittung und keine weitere Freigabe. Bei der Inbetriebnahme Rampe und Einschaltstrom mit dem Oszilloskop messen und das Ansprechen von U5 durch Absenken der Versorgung prüfen; beides nach Stößen oder Arbeiten an der Platine wiederholen. Rev B: C400 auf zwei parallele Kondensatoren aufteilen.",
+  "auswirkung": "Q7 und Q8 altern mit jeder Freigabe; kommt weitere Buskapazität oder Last beim Hochlaufen hinzu, können sie durchlegieren. Dann ist der Motion-Schalter dauernd leitend (B05-04, B08-04).",
+  "quellen": [
+   "Nexperia, PSMN1R4-100ASE, Kennlinien",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E",
+   "firmware/pmu-esp32/components/pmu_core/src/motion.c",
+   "contracts/hardware/pmu-parameters.yaml, 0x040A"
+  ]
+ },
+ {
+  "id": "S04-01",
+  "bereich": "B05",
+  "pruefpunkt": "B05.8",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die von TI vorgesehenen Schutzwiderstände an INP, FLT_I und FLT_T von U2 fehlen: Ein Durchschlag in U2 trifft ungebremst die Stoppkette und die 3,3-V-Versorgung",
+  "ort": {
+   "refdes": [
+    "U2.3",
+    "U2.4",
+    "U2.5",
+    "U54.4",
+    "U28.1",
+    "U28.3",
+    "U5.1",
+    "R39",
+    "R229",
+    "R230",
+    "R411",
+    "R412",
+    "R418",
+    "U12"
+   ],
+   "netze": [
+    "MOTION_GATE_EN",
+    "MOTION_FLT_N",
+    "MOTION_TEMP_FLT_N",
+    "V3V3"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    169.0,
+    99.0
+   ]
+  },
+  "beschreibung": "TI führt in Tabelle 9-3 des TPS4811-Datenblatts Widerstände von 1 bis 10 kΩ in INP, FLT_I und FLT_T als Schutz auf (Bild 9-18, optionale Schutzbauteile). Auf der Platine liegt INP unmittelbar am Gegentaktausgang U54.4. FLT_I und FLT_T liegen unmittelbar an den Eingängen U28.1 und U28.3 und am Ausgang U5.1. Nur der ESP32 ist mit R411 und R412 (100 kΩ) entkoppelt; an U3 ist der gleiche Schutz mit R409 (10 kΩ) vorhanden. Gelangt bei einem Schaden in U2 die Systemspannung auf INP, solange U54 high treibt, leitet der P-Kanal von U54 rückwärts nach V3V3. Die Versorgung steigt dann, bis die Rückwärtsdiode von U12 bei rund 5,7 V begrenzt. Damit kann ein einziger Schaden in U2 zugleich das Motion-Gate, die Logik der Stoppkette und den ESP32 treffen, der den defekten Motion-Schalter erkennen und den Hauptschalter öffnen soll (E4b). Dass U2 überlastet werden kann, ist aus B16-01, B05-06 und B16-06 bekannt. Ob ein Schaden dort bis zu den Logikpins durchschlägt, ist nicht belegt; deshalb und weil TI die Widerstände als optional führt, ist der Grad N. Wird B16-01 (SRC unter −30 V) nicht behoben, wiegt der Punkt schwerer.",
+  "nachweis": "Netzliste: MOTION_GATE_EN hat nur R39.1 (100 kΩ), R237.1 (10 kΩ), TP21, U2.3 und U54.4; MOTION_FLT_N hat R229.2, R411.1, TP22, U2.5, U5.1 und U28.1; MOTION_TEMP_FLT_N hat R230.2, R412.1, TP23, U2.4 und U28.3. Rechnung S04_u2_trennung.txt für 42 V hinter R418 (100 Ω) auf INP: 264 bis 316 mA nach V3V3 gegen rund 100 mA Eigenlast, V3V3 bis rund 5,7 V gegen höchstens 3,6 V am ESP32; R418 nimmt dabei 7 bis 10 W auf (0805, 0,125 W) und begrenzt die Dauer. Mit 10 kΩ in INP sind es 3,8 mA, V3V3 bleibt bei 3,3 V. Pegel mit Widerstand: INP mindestens 2,8 V gegen 2,0 V; FLT-Leitungen mit 1 kΩ 0,32 V und mit 2,2 kΩ 0,62 V gegen 0,8 V, ab 4,7 kΩ zu hoch (Pull-up 10 kΩ). TI SFFS364 S. 5 führt 'Pin to Pin short any two pins' mit 5 % der Chip-Ausfälle.",
+  "auswirkung": "Der zweite Abschaltweg ist bei einem Schaden in U2 nicht unabhängig vom ersten: Fällt der ESP32 mit aus und bleibt ESP_MAIN_HOLD dabei high, schalten nur noch der lange Tastendruck oder das Abziehen des Akkus ab. Im fehlerfreien Betrieb hat die Abweichung keine Folge.",
+  "empfehlung": "In Rev B 10 kΩ in INP und je 1 kΩ in FLT_I und FLT_T unmittelbar an U2 vorsehen. An A3 lässt sich der wichtigste Widerstand (INP) nachrüsten: Die Bahn MOTION_GATE_EN auf B.Cu zwischen TP21 und U2 (x = 163 mm, y = 98,3 bis 111,5 mm) auftrennen und mit 10 kΩ überbrücken; R39 bleibt auf der Seite von U2. Nach jedem Kurzschlussversuch am Motion-Bus prüfen, ob U2, U54, U28 und V3V3 noch in Ordnung sind, bevor Antriebe wieder freigegeben werden. Bei den ersten Aktortests eine unabhängige Trennung des Akkus in Reichweite halten.",
+  "quellen": [
+   "Texas Instruments TPS4811-Q1, SLUSEE5E (April 2026), S. 7, S. 9, S. 39 Bild 9-18 und Tabelle 9-3",
+   "Texas Instruments SFFS364 (Mai 2022), S. 5, 9",
+   "Texas Instruments SN74LVC1G11, SCES487J, S. 4, 5",
+   "Texas Instruments TLV1117LV, SBVS160C, S. 11",
+   "Netzliste A3 (modell/netze.json)",
+   "rechnungen/S04_u2_trennung.py und .txt"
+  ]
+ },
+ {
+  "id": "S06-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Motion-Gate ist erst 0,45 bis 1,6 s nach dem Systembus bereit; die Firmware erlaubt die Freigabe schon nach 0,5 s und Rampenfristen ab 100 ms",
+  "ort": {
+   "refdes": [
+    "U2.1",
+    "U2.12",
+    "C406",
+    "C9",
+    "C29",
+    "R34"
+   ],
+   "netze": [
+    "MOTION_UVLO",
+    "MOTION_BST",
+    "MOTION_GATE_EN"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    169.0,
+    99.0
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml, 0x0409 motion_start_delay_ms und 0x040A ramp_timeout_ms; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 462; motion.c, Zeilen 127 bis 130"
+  },
+  "beschreibung": "U2 kann das Gate erst treiben, wenn EN/UVLO über 1,18 V liegt und C9/C29 auf 7,6 V geladen sind. C406 (47 µF) hat das 47-Fache des Höchstwerts, den TI für diesen Kondensator nennt (1 bis 1000 nF), C9/C29 (9,4 µF) haben rund das Fünffache des nach TI nötigen Werts. Beides ist gewollt oder unschädlich, kostet aber Anlaufzeit. Der Parameter motion_start_delay_ms (Start- und Mindestwert 500 ms) nennt als Hardwaregrund nur die Meldung von U5 (0,25 s) und zählt ab dem Start der Firmware, nicht ab dem Einschalten des Systembusses. Am Prüfstand, wo der ESP32 über J11 schon läuft, wirkt er deshalb nicht. Wird zu früh freigegeben, bleibt der Motion-Bus unten, und nach 500 ms kommt der Fehler RAMP_TIMEOUT „Motion-Bus läuft nicht hoch“, der quittiert werden muss. Die kleinste erlaubte Frist von 100 ms reicht auch für eine gesunde erste Rampe nicht immer.",
+  "nachweis": "rechnungen/S06_bereitschaft_u2.txt (C406 wirksam 25/40/44 µF, C9+C29 7,3/9,0/9,9 µF bis 7,6 V, Ladestrom 126/100/80 µA): Gate möglich nach 0,45/0,89/1,32 s bei 42 V, 0,46/0,94/1,41 s bei 36 V, 0,59/1,02/1,57 s bei 30 V, 0,69/1,24/1,62 s bei 29 V. Das TI-Rechenblatt nennt allein für den Bootstrapkondensator 0,75 s, für das Prüfboard 36 ms. Erste Rampe bis Akkuspannung minus 3 V (Bedingung bus_up in motion.c) bei 42 V: 52 ms mit vollem, 92 ms mit gerade freigegebenem Bootstrapkondensator, ungünstig 135 ms. B05 (0,6 bis 2,7 s) und B19 (0,8 bis 1,3 s) nennen die späte Bereitschaft als Hinweis, ein Befund wurde daraus nicht. Widerlegungsversuch: Auf dem fertigen Roboter verlangt die Freigabe ein Lebenszeichen von Linux, das erst nach dem Hochlauf des Rechners kommt; dort tritt der Fall nicht auf. Nach einem Stopp im Betrieb bleibt der Bootstrapkondensator geladen. Betroffen sind also Prüfstand und automatische Tests.",
+  "empfehlung": "Im Parametervertrag U2 als Hardwaregrund eintragen: motion_start_delay_ms mindestens 2000 ms, Startwert 3000 ms, gezählt ab gültigem Systembus statt ab dem Start der Firmware; ramp_timeout_ms mindestens 250 ms. In die Prüfstand-Anleitung eine Wartezeit von 3 s nach dem Einschalten aufnehmen. Am Prototyp V(BST-SRC) an C9 und die Spannung an C406 beim Einschalten aufzeichnen.",
+  "auswirkung": "Falsche Fehlermeldung bei der ersten Freigabe, die wie ein defekter Motion-Schalter oder ein Kurzschluss aussieht und zu unnötiger Fehlersuche führt. Eine Gefahr entsteht nicht.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8 (V(UVLOR), I(BST), V(BST_UVLOR)), S. 18 (Gl. 1), S. 20 (Gl. 4), S. 39 (Tab. 9-3)",
+   "Texas Instruments, TPS4811-Q1 Design Calculator Rev. B (Tstartup)",
+   "contracts/hardware/pmu-parameters.yaml; contracts/hardware/pmu-events.yaml, 0x0409",
+   "KEMET C1206C475K3RACTU, TDK C2012X5R0J476M125AC (Kapazität über Gleichspannung)"
+  ]
+ },
+ {
+  "id": "S06-04",
+  "bereich": "B05",
+  "pruefpunkt": "B05.1",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Abhilfe zu B05-01: Der Abbruch über IMON bei 15 A im 1-ms-Takt reicht auf warmer Platine allein nicht; beim Abschalten fließen schon 31 bis 41 A",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "U2.7",
+    "R59",
+    "R60",
+    "R61",
+    "C251",
+    "R258",
+    "U10.5"
+   ],
+   "netze": [
+    "MOTION_IMON_ADC",
+    "MOTION_GATE_DRIVE",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    155.0,
+    35.0
+   ],
+   "datei": "ergebnisse/B05.json, B05-01, Empfehlung (1) und (2); firmware/pmu-esp32/components/pmu_core/src/motion.c, Zustand PMU_MO_PH_RAMP"
+  },
+  "beschreibung": "B05-01 empfiehlt, den Start in einen Kurzschluss durch die Firmware abzubrechen: IMON über 15 A, solange der Bus unter 3 V steht, abgetastet jede Millisekunde. Der Strom steigt in diesem Bereich aber um 8 bis 15 A je Millisekunde, und der gemessene Wert hinkt durch das Filter vor dem ESP32 (0,77 ms) und die Abtastung nach. Abgeschaltet wird deshalb erst bei 31 bis 41 A. Mit 97 °C warmer Fahne und der Auslegungsregel von TI (ein MOSFET trägt alles) liegt Q7 oder Q8 damit weiter über der SOA; auch bei einer Aufteilung von 65 zu 35 bleibt keine Reserve. Der Wechsel auf PSMN1R0-100ASE genügt allein ebenfalls nicht. Beides zusammen, wie B05-01 es bevorzugt, reicht gerade, wenn IMON abgeglichen ist. Soll der MOSFET-Typ bleiben, braucht es eine niedrigere Schwelle und eine viel schnellere Abtastung.",
+  "nachweis": "rechnungen/S06_abbruch_imon.txt, SOA-Ausnutzung nach TI (Rechteckpuls E/Ppk, Minderung (175 − T)/150), Kurzschluss 20 mΩ, 42 V, bei 25/65/97 °C mit einem FET, in Klammern 97 °C bei Teilung 65/35: heute 2,4/3,3/4,7 (2,9); 15 A, 1 ms ohne Abgleich 0,78/1,06/1,50 (1,07), mit Abgleich 0,67/0,91/1,28 (0,96); nur PSMN1R0-100ASE 1,4/1,9/2,7 (1,6); beides mit Abgleich 0,41/0,56/0,79 (0,55); 10 A, 0,2 ms mit Abgleich 0,39/0,53/0,75 (0,52); dazu C251 33 nF 0,31/0,43/0,60 (0,41); PSMN1R0-100ASE mit 10 A, 0,5 ms 0,25/0,34/0,48 (0,33). Mit 100 mΩ Fehlerwiderstand liegen die Fälle mit Abbruch rund 12 % niedriger, die ohne Abbruch bis 6 % höher. TI empfiehlt eine Reserve von 1,3 bis 1,5, also höchstens 0,77 bis 0,67. B05-01 nennt für 1 ms Reaktion 0,4 und 0,6, weil dort die 125-°C-Kurve von Nexperia gilt; sie entspricht nach der Gegenprüfung rund 237 °C Sperrschicht, TI rechnet bis 175 °C. Filter: 6,98 kΩ mal 110 nF. Fehler des ADC ±4,8 A ohne und rund ±1 A mit Nullabgleich und 6-dB-Bereich (B05X-01). Untere Grenze der Schwelle: Solange der Bus unter 3 V steht, fließen beim normalen Hochlauf 4,1 A, ungünstig 6,7 A; 10 A sind deshalb nur mit Abgleich frei von Fehlauslösungen.",
+  "empfehlung": "Den Abbruch so auslegen: IMON vor jeder Freigabe bei gesperrtem Gate auf null abgleichen, Messbereich 6 dB, Schwelle 10 A, während der Rampe mindestens alle 0,2 ms abtasten (eigene Aufgabe oder Schwellwertvergleich des ADC, nicht der 10-ms-Takt) und das Gate sofort sperren. Mit PSMN1R0-100ASE genügen 10 A und 0,5 ms und lassen Reserve 2. C251 auf 33 nF zu verkleinern hilft zusätzlich, ist aber mit der ADC-Genauigkeit abzustimmen (B11-09). Nachweis am Prototyp mit strombegrenzter Quelle: vom Überschreiten von 10 A bis zum Sperren des Gates höchstens rund 1,2 ms. Bis dahin gilt weiter: Bus vor jeder ersten Freigabe auf Kurzschluss messen.",
+  "auswirkung": "Wird nur die Firmware wie vorgeschlagen geändert, gilt B05-01 als erledigt, obwohl Q7 oder Q8 beim Start in einen Kurzschluss auf warmer Platine weiter durchlegieren kann. Danach wirken Not-Halt, Watchdog und Überstromschutz der Antriebe nicht mehr.",
+  "quellen": [
+   "Texas Instruments, SLVA673A, Robust Hot Swap Design, S. 8–10, 14",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 26 (IMON)",
+   "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 4 und 7; PSMN1R0-100ASE, 20.10.2025, S. 4, 6 und 7",
+   "ergebnisse/B05.json (B05-01), gegenpruefung/B05.json (B05-01, B05X-01)"
+  ]
+ }
+]

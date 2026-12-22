@@ -1,0 +1,13 @@
+# Zusatzprüfung U06: Parameterraum: Kann eine erlaubte Einstellung den Schutz aufheben?
+
+Lies zuerst `A/auftrag/GEMEINSAM.md`, `A/auftrag/NACHGEREICHT.md` und `A/auftrag/ZUSATZRUNDE.md` (das hier ist inzwischen die **vierte** Suchrunde; vor dir haben rund 65 Agenten gesucht und fast 400 Einträge geliefert). Ergebnis: `A/zusatz/U06.json`, Befunde `U06-01` … Arbeite nur unter `A`; `REPO`, `~/.claude` und `phase2_gesperrt` sind tabu, auch für Suchbefehle. Setze in jedem Shell-Aufruf den Arbeitsordner mit absolutem Pfad und `|| exit 1`. Lies `A/stand/bekannt.md` erst, wenn deine eigene Tabelle fertig ist.
+
+**Warum diese Runde:** Die freie Suche hat zuletzt noch einen möglichen schweren Fehler gefunden (Spannungsspitze bei einem ganz normalen Schaltvorgang), an dem alle Listenprüfungen vorbeigegangen sind. Deshalb jetzt vollständige Tabellen: jede Zeile, jede Spalte, jede Zelle mit Zahl oder begründetem „nicht möglich“. Eine leere Zelle ist ein Mangel deiner Arbeit und gehört nach `nicht_geprueft`.
+
+**Gebiet:** die Parametertabelle der Firmware mit allen Werten, Grenzen, Regeln zwischen Parametern, Speicherung, Wiederherstellung, Übernahme bei Update, dazu Kalibrierung und feste Konstanten.
+
+1. Lies die Tabelle und den erzeugten Code vollständig. Für **jeden** Parameter: Bedeutung, Einheit, Startwert, kleinster und größter erlaubter Wert, wo er wirkt, was bei Minimum und Maximum geschieht, ob eine Hardwaregrenze dahinter liegt und mit welcher Streuung.
+2. Übersetze den **unveränderten** Kern `pmu_core` am PC (Hinweise: `A/nachgereicht/tools/contracts/`, vorhandene Skripte unter `A/rechnungen/S01_*` und `T05_*` darfst du als Bauhilfe ansehen) und fahre jeden Parameter an beide Grenzen, dazu alle Paare innerhalb einer Schutzfunktion und mindestens 20 000 zufällige zulässige Sätze. Prüfe je Satz: Löst jede Schutzstufe noch aus, in welcher Zeit, in richtiger Reihenfolge zur Hardware? Entstehen Dauersperren, Schwingen, Fehlalarme, Teilungen durch null, Überläufe? Bleibt die Freigabe möglich?
+3. Fehlerfälle: Parameterspeicher leer, beschädigt, von älterer oder neuerer Fassung, Stromausfall beim Speichern, gleichzeitige Änderung von zwei Seiten, Wert knapp außerhalb, falscher Typ, Ändern während einer Freigabe oder einer laufenden Prüfung.
+4. Vergleiche alle Startwerte mit `FIRMWARE_ANFORDERUNGEN.md`, den Entscheidungen und der Hardware der A3 (Teilerwerte, Shunts, Verstärkungen, NTC-Kennlinie).
+5. Tabelle `A/rechnungen/U06_parameter.csv` mit einer Zeile je Parameter und klarer Bewertung (unkritisch, macht Schutz unwirksam, sperrt den Betrieb, Hardware fängt es ab).

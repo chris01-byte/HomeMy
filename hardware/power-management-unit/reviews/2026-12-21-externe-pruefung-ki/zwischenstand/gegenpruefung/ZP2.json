@@ -1,0 +1,223 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZP2",
+ "urteile": [
+  {
+   "befund": "F02-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste, Datenblatt, eigene Rechnung und Programm führen zum selben Ergebnis. PU (U2.15) hält die vier Gates allein über R34, PD ist bei INP = high abgeschaltet, und C400 hält das Gate gegen Masse fest. Reißt der PU-Zweig, bleiben nur 4 × 10 MΩ als Entladeweg, und Q7/Q8 arbeiten 0,7 bis 1,0 s als Sourcefolger mit dem vollen Laststrom. Kein anderes Bauteil fängt das ab: U2 sieht keinen Überstrom, und die Firmware vergleicht im Zustand ENABLED den Motion-Bus mit nichts. Der Befund rechnet sogar günstig: Seine Grenze „ab rund 25 A“ setzt eine Lötfläche mit fester Temperatur voraus. In dieser Zeit erwärmt sich die Fahne aber selbst, nach meiner Abschätzung um 60 bis 130 K bei 10 A und um 150 bis 280 K bei 25 A; die zulässigen 175 °C sind deshalb schon ab etwa 10 bis 15 A erreicht. M ist richtig (Prüfkonzept 6.2: Fehlerfall nicht abgedeckt, durch Firmware lösbar); ohne Fehler arbeitet die Stufe zuverlässig, H ist daher nicht erfüllt. Nicht doppelt: B08-01 behandelt PD offen beim Stopp, B05X-05 einen Leckpfad.",
+   "eigener_nachweis": "rechnungen/ZP2_pu_offen.txt (eigene Digitalisierung von Fig. 3, 5 und 10 des PSMN1R4-100ASE): Bus 1 V tiefer nach 0,37 bis 0,48 s, unter 15 V nach 1,1 bis 1,5 s. Je FET 60/139/250 J bei 10/25/50 A mit gleichen FETs, 129/271/410 J bei ±0,5 V Schwellenunterschied. Strom zu zulässigem Strom (Tmb 125 °C) 0,5/1,2/2,3 bzw. 1,0/2,3/3,8. 10 µA zusätzlicher Leckstrom verkürzen den Vorgang auf 0,1 s, bei 50 A bleibt der Faktor 2,0. rechnungen/ZP2_fahne.txt (Abschätzung, Unsicherheit rund ±40 %): Fahne +62/+145/+266 K und Sperrschicht zusätzlich +21/+53/+106 K bei 10/25/50 A mit gleichen FETs. rechnungen/ZP2_firmware.txt (unveränderter Kern, eigenes Streckenmodell): CHOP_NOT_READY nach 1,45 bis 1,51 s, REQUEST low nach 11,5 s; legiert der FET nach 0,9 s durch, bleibt der Zustand 120 s lang ENABLED ohne Ereignis; nach 1,5 s öffnet der Hauptschalter nach 18,5 s. Netzliste: MOTION_PU nur U2.15 und R34.1; SLUSEE5E S. 6 und 20; motion.c Z. 147–170; app.c Z. 407–413 und 475; RobStride RS03/RS04: Unterspannung erst unter 12 V.",
+   "berichtigung": "Ergänzungen: (a) Schadensgrenze eher 10 bis 15 A statt 25 A, siehe Begründung. (b) Gleiche Wirkung hat das Einzelvia (179,48|110,09) vor R34.2. Q7 und Q8 hängen außer an (163,19|44,00) auch gemeinsam an (179,79|42,07) (ZP2_kupfergraph.py). (c) Der Teil „U2.13 offen“ ist L02-01. (d) Fall 4c hängt vom Zeitpunkt ab: FW-65 besteht nur, wenn der Stopp vor dem Durchlegieren kommt; bei mir öffnete der Hauptschalter sonst nach 8,5 s. EMPFEHLUNG: wirkt. In einer geänderten Kopie von motion.c geht REQUEST nach 0,49 bis 0,55 s auf low; der FET hat bis dahin höchstens 9,7 J bei 165 W und 4,1 V aufgenommen (Schwelle 6 V: 28,8 J, 287 W, 7,1 V). Im gesunden Zustand fallen zwischen Systembus und Motion-Bus auch bei 150 A und heißen FETs weniger als 0,6 V ab, Fehlauslösungen sind also nicht zu erwarten. Grenze: Ist PD oder SRC unterbrochen (B08-01, L02-01), kann auch dieser Befehl das Gate nicht entladen; bleibt danach Strom oder Spannung, muss der Hauptschalter öffnen. Die Warnung vor R34 39 kΩ mit C400 220 nF ohne kleinere R17 bis R20 stimmt (3,3 bis 3,7 s, 640 bis 1150 J je FET; mit 1 MΩ 0,33 bis 0,37 s, 64 bis 115 J)."
+  },
+  {
+   "befund": "F02-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Im Programm steht es wörtlich so: Der erste Messwert mindestens 3 V unter der Akkuspannung löscht post_check, danach wird nie wieder geprüft. FW-65 selbst denkt nur an die 0,5 bis 0,8 V der Dioden in Q9/Q10, also an einen satten Schluss. Jeder Defekt mit mehr als rund 2,3 V Abfall am Kanal wird als offener Schalter gewertet. Mein eigener Lauf mit unverändertem Kern zeigt dasselbe wie der Finder. Der Kern ist neu: B05X-02, B08X-01 und B20X-01 bemängeln, dass zu selten geprüft wird, nicht dass das Kriterium falsch ist. M passt: Fehlerfall nicht abgedeckt, durch Firmware lösbar.",
+   "eigener_nachweis": "motion.c Z. 61–65 und 77–84; FIRMWARE_ANFORDERUNGEN.md FW-65. rechnungen/ZP2_firmware.txt, Akku 40 V, 10 min nach dem Stopp: 0,5 Ω und 10 A: Bus 34,4 V, kein Ereignis zum Schalter; 0,12 Ω und 20 A: 37,0 V, kein Ereignis; 0,05 Ω und 50 A: 36,9 V, kein Ereignis; 0,25 Ω und 10 A: 36,9 V, kein Ereignis; 0,22 Ω und 10 A sowie 5 mΩ: nach 5,0 s erkannt. Eigene Rechnung der Grenze: (3 V − 0,63 bis 0,77 V Diode nach Fig. 16) / Strom = 0,22 bis 0,24 Ω bei 10 A, 0,11 bis 0,12 Ω bei 20 A, rund 45 mΩ bei 50 A.",
+   "berichtigung": "Eine Aussage stimmt nur für ohmsche Restwiderstände: „erst im Stillstand fällt er auf“. Bei einem Gate-Drain-Schluss fallen schon ab rund 0,3 A mehr als 3 V ab, unabhängig vom Strom; er fällt auch im Stillstand nicht auf (neuer Befund N22-01). EMPFEHLUNG: wirkt mit Änderung. Mit Endwert 12 V und IMON unter 2 A werden in einer geänderten Kopie des Kerns alle Defektfälle nach 5 s erkannt. Ein gesunder Motion-Bus ohne laufende Antriebe (4,34 mF, 8,6 mA Grundlast) braucht aber 14 s bis 12 V; mit den heutigen 5 s Prüfzeit meldet die PMU dann einen Defekt, den es nicht gibt, und schaltet den Roboter ab, ohne Antwort von Linux schon nach 7 s. Die Prüfzeit für den Endwert muss daher mindestens 20 s betragen (Parametergrenze 30 s), oder R415 (4,7 kΩ, vorgesehen, unbestückt) wird bestückt (dann rund 9 s, 0,4 W). Sofort und ohne neue Firmware hilft: switch_check_drop_mv 8000 und switch_check_time_ms 10000, beides innerhalb der erlaubten Grenzen; im Lauf mit dem unveränderten Kern wurden damit alle sechs gerechneten Defektfälle (drei Teilschlüsse, drei Gate-Drain-Schlüsse) nach 10 s erkannt, und die drei gesunden bestanden. Es bleibt eine Lücke bei mehr als 8 V Abfall, zum Beispiel 0,5 Ω ab rund 15 A; der FET nimmt dann über 100 W auf und hält diesen Zustand kaum lange. IMON unter 2 A setzt den Nullabgleich und 6 dB Dämpfung voraus (B05X-01)."
+  },
+  {
+   "befund": "F02-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern hält: Die meisten offenen Verbindungen an CS+, ISCP, IWRN, TMR, DIODE und am ganzen Zweig von U5 bedeuten für U2 und U5 „kein Fehler“; die Stufe fehlt dann, ohne dass Hardware oder Firmware etwas melden. Besonders wichtig ist der gemeinsame Abgriff RSH2.2, der Überstrom, Kurzschluss und IMON zugleich speist. Eine wiederkehrende Prüfung habe ich in allen Unterlagen des Pakets ebenfalls nicht gefunden; T0, T3 und V3 prüfen einmal. M ist richtig (Prüfbarkeit eingeschränkt, durch Messung und Firmware lösbar). Verwandt, aber nicht doppelt: F01-03 (U1), F03-04 (Chopper), B05-04 und B11-12 (Vergleich von IMON).",
+   "eigener_nachweis": "Eigenes Gleichstrommodell mit 122 Fehlerarten (rechnungen/ZP2_latent.txt, Werte aus der Netzliste, SLUSEE5E S. 8, 9 und 22–27, SFFS364 S. 6–8): 58 stille Fehler nehmen eine Stufe weg, weitere 6 lassen IMON zu viel anzeigen. ISCP–VS-Schluss 137 A (0,613 mA in R418) bis 154 A (0,7 mA) statt 100 A; IWRN–TMR 84 A; TMR an Q11 höchstens rund 0,7 V gegen 1,03 V; C31, R416 oder jeder Pin von U5 offen: Unterspannungs-Latch tot. Leitungslängen aus der Platinendatei: MOTION_KELVIN_P 124 mm mit 4 Vias, MOTION_TEMP_FLT_N 293 mm. Unveränderter Kern: 45 A Akkustrom bei IMON = 0 und 25 A im Stillstand bei IMON = 0, je 10 min ohne Ereignis; Gegenprobe mit IMON nach 2,0 s erkannt (rechnungen/ZP2_firmware.txt, D1 bis D3). Suche nach periodischer Prüfung in allen .md- und .yaml-Dateien des Pakets: kein Treffer.",
+   "berichtigung": "Die Zahl 53 hängt an der Zählregel; meine unabhängige Zählung ergibt 58, davon 18 (statt 16) durch den Vergleich IMON gegen INA228 sichtbar. Die Lötbrücke U2.3–U2.4 ist nur still, wenn sie im eingeschalteten Zustand entsteht; im gesperrten Zustand zieht INP die Leitung FLT_T low und verhindert jede Freigabe. Beim Überstrom schalten R33 allein unter 17,8 kΩ, der Isolationswiderstand von C10 bei vorhandenem R33 erst unter rund 22 kΩ die Stufe ab. EMPFEHLUNG: wirkt. Die Sollwerte stimmen nachgerechnet: R31 0,20 V, TP25 0,105 V, R32 43 mV (38 bis 48), C406 Systembus × 0,0424, C31 1,24 V; mit 33 kΩ parallel zu R63 spricht U5 unter 37,8 V an, 36 V genügen also. Die Prüfung der Rückwärtssperre mit 30 V am Motion-Bus ist ungefährlich, solange der Hauptschalter aus ist."
+  },
+  {
+   "befund": "F02-04",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste und Grenzwerte stimmen. Ist R36 offen, zieht R35 den Freigabepin U2.1 und C406 bis an die Systembusspannung; ist R63 offen, geschieht dasselbe mit C401 und über R416 mit U5.3. Keiner der Knoten hat eine Klemmung. N ist vertretbar: Die weggefallene Unterspannungsstufe ist durch die jeweils andere Stufe, den Hauptschalter und die Firmware ersetzt und als stiller Ausfall schon in F02-03 (M) enthalten. Für die Überspannung am Pin ist der Strom auf 0,19 mA begrenzt, ein sofortiger Schaden ist nicht belegt. Der wahrscheinlichste Folgefehler, ein Durchschlag von C406 (42 V an 6,3 V Nennspannung), zieht EN auf low und schaltet das Gate sicher ab.",
+   "eigener_nachweis": "Netzliste: MOTION_UVLO = U2.1, R35.2, R36.1, C406.1; MOTION_LATCH_UV_SENSE = R62.2, R63.1, C401.1, R416.1; MOTION_LATCH_UV_IN = R416.2, U5.3. SLUSEE5E S. 7: EN/UVLO höchstens 20 V, empfohlen 15 V; S. 8: Leckstrom höchstens 320 nA bei 12 V, senkt den Pin nur um 0,07 V. TLV3011B S. 4: Eingänge höchstens 7 V, darüber außen klemmen. 42 V / 226 kΩ = 186 µA; Zeitkonstante 226 kΩ × 47 µF = 10,6 s, 6,3 V nach 1,7 s und 20 V nach 6,9 s überschritten. Platinendatei: R36.2 hängt an einem einzigen Via (162,19|92,18), R63.2 an (201,99|101,14) (ZP2_kupfergraph.py).",
+   "berichtigung": "Ergänzung: Dieselbe Wirkung wie ein offener Widerstand hat ein Riss des einzigen Masse-Vias von R36 (162,19|92,18) oder R63 (201,99|101,14). EMPFEHLUNG: wirkt mit Änderung. Mit zwei parallelen 20-kΩ-Widerständen liegt der Pin bei einem offenen Widerstand und 42 V auf 42 × 20/246 = 3,4 V, also unter 7 V und unter 15 V. Beide Widerstände brauchen aber eigene Masse-Vias, sonst bleibt der gemeinsame Einzelfehler. Die Schwelle sinkt bei einem offenen Widerstand auf rund 14,5 V; die Stufe fällt also weiter still aus und gehört in die Messreihe zu F02-03."
+  },
+  {
+   "befund": "L02-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Zu SRC von U2 und zu OUT, A und C von U1 führt jeweils eine einzige Kette aus 0,3-mm-Vias, und ohne diesen Bezug kann der Treiber die Gates nicht entladen. Die TI-Zeile „does turn OFF“ für SRC ist ein Schreibfehler; ich habe die drei Schwesterdokumente selbst gelesen. Zwei Punkte sind zu berichtigen: Teile sind schon bekannt, und die Folgen eines Risses am ersten Via (182,27|84,38) sind deutlich zu günstig beschrieben. M bleibt richtig: Der Einzelfehler ist nicht abgedeckt, ohne Fehler wirkt die Kette.",
+   "eigener_nachweis": "rechnungen/ZP2_kupfergraph.py (eigener Kupfergraph aus der Platinendatei, jedes Via einzeln entfernt): (182,27|84,38) trennt U2.13, C9.2, C29.2 und D415.2 gemeinsam; (182,28|101,21) trennt U2.13 sowie C9.2/D415.2; (170,10|100,25) nur U2.13; (65,26|91,92) und (65,55|102,52) trennen U1.2 und U1.15; (86,76|92,58), (66,71|91,94) und (66,27|101,50) trennen U1.24; (120,97|45,00) und (31,50|45,00) die Messabgriffe. Wege: rechnungen/ZP2_wege.txt. SFFS364 S. 7 gegen SFFS471A S. 7, SFFS618 S. 7, SFFS886 S. 6; SFFS950 S. 7. rechnungen/ZP2_src_offen.txt (eigenes Knotenmodell von U2): nur Pin 13 offen, INP low: VGS 8,2 V und Bus nach 1,7 s voll, wenn der ganze BST-Strom zum SRC-Pin fließt, 4,1 V bei der Hälfte; zu bleibt das Gate unter rund 35 % (1,1 µA) bei typischer Schwelle, unter 0,8 µA bei 2,0 V. Platz für die zweite Verbindung auf B.Cu: kleinster Abstand 0,45 mm bzw. 0,43 mm (rechnungen/ZP2_zweitweg.txt).",
+   "berichtigung": "DOPPELT ZU F01-01 und F01-02 (Teil U1: Pins 2, 15 und 24, gemeinsame Kette) und zu F02-01 (SRC offen); neu sind die genaue Kette an U2, die gemeinsame Lage von C9, C29 und D415 und der Fehler im TI-Dokument. Unterschätzt ist der Riss an den ersten beiden Vias (182,27|84,38) und (182,28|101,21): Dann fehlt auch der Rückweg für das Laden von C9/C29. Der Pumpenstrom (100 µA) fließt über PD oder D415 in die Gates, und das Motion-Gate schaltet nach meiner Rechnung beim nächsten Einschalten von selbst ein, unabhängig davon, wohin der BST-Ruhestrom fließt (N22-02). Nicht gesichert ist dagegen die Aussage, VGS überschreite 20 V: Das hängt davon ab, wie weit die Pumpe BST über VS heben kann, und dazu nennt das Datenblatt keine Obergrenze. EMPFEHLUNG: wirkt mit Änderung. (1) Doppelte Vias und D415, C9, C29 unmittelbar an MOTION_COMMON beheben alles. (2) Die Bestückung (R17–R20 1 MΩ, R34 39 kΩ, C400 220 nF) hilft nur bei offenem Pin 13 (gesperrt VGS 0,8 V statt 8,2 V, Stopp in rund 0,5 s statt nach 1 bis 2 s oder gar nicht); beim ersten Via ist der Bus trotzdem nach 0,1 s voll, das Gate bleibt nur kürzer offen (3 bis 5 s statt mindestens 26 s). Dort hilft ohne Layoutänderung nur ein Draht von C9.2 (180,5|102,0) zur Fläche MOTION_COMMON, zum Beispiel an R18.2 (165,2|77,6) oder TP9. (3) C400 ist heute C0G; KEMET führt C0G in 1206 nur bis 100 nF (C0G-Datenblatt, Tab. 1A, S. 6). 220 nF bedeuten X7R mit Kapazitätsverlust bei 54 V; Rampe damit nachrechnen. (4) Mit dieser Bestückung steigt der Strom beim Start in einen Kurzschluss doppelt so schnell; der Abbruch nach S06-04 muss dann 10 A und 0,2 ms einhalten (Ausnutzung bei 97 °C 0,77; mit 15 A und 1 ms 1,47). Die Prüfungen (3) und (4) des Befunds sind richtig und nötig."
+  },
+  {
+   "befund": "L02-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Abweichung von den TI-Layoutregeln (S. 40) ist in der Platinendatei nachweisbar, die Folgen sind klein. VS ist zusätzlich mit R418 (100 Ω) entkoppelt, und die Versätze liegen im Bereich von Millivolt. Eine Schutzfunktion ist nicht betroffen, daher N. Gleichartig, aber an einem anderen Baustein, ist B04-09.",
+   "eigener_nachweis": "rechnungen/ZP2_masseweg.txt (Raster 0,1 mm, vier Lagen): U2.6 nach C8.2 31 mm Kupferweg bei 10,9 mm Luftlinie über vier Vias (165,05|99,15), (160,55|99,15), (162,15|92,15), (176,65|92,75) mit Umweg über In1; VS-Seite 10,0 mm bei 5,1 mm; BST 6,9 mm. rechnungen/ZP2_masseversatz.txt (eigenes Widerstandsnetz 0,5 mm, 150 A Armstrom, 60 °C): U2.6 73 mV über J2; gegen U2.6 C8 +14 mV, C13/R33 +10 mV, R36 +11 mV, R61/C28 unter 1 mV. SLUSEE5E S. 40.",
+   "berichtigung": "Kleine Abweichungen: SRC-Weg des Bootstrapkondensators 16,4 mm zu C9 und 20,2 mm zu C29 statt 19,2 mm; Versatz an R36 in meinem gröberen Netz 11 statt 6 mV, das sind höchstens 0,26 statt 0,14 V an der Freigabeschwelle. An der Bewertung ändert das nichts. EMPFEHLUNG: wirkt. Ein zweiter Kondensator 100 nF/100 V zwischen Pin 20 und Pin 6 lässt sich nur bei einer Layoutänderung sauber setzen; ohne sie ist nichts zu tun."
+  },
+  {
+   "befund": "F07-09",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt, Einstufung und Abhilfe sind zu berichtigen. Ohne C400 oder R400 steigt der Motion-Bus in 3 bis 5 ms statt in 40 ms, und Q7/Q8 führen dabei 64 bis 123 A. Die Belastung ist höher, als der Befund sagt: Nach der Auslegungsregel von TI (ein FET trägt alles, Minderung mit der Temperatur) liegt die Ausnutzung der SOA bei 0,75 kalt, 1,02 bei 65 °C und 1,44 bei 97 °C warmer Fahne; TI verlangt eine Reserve von 1,3 bis 1,5. Ein einzelner stiller Riss (C400 ist ein 1206-Keramikkondensator) kann den Motion-Schalter also schon bei einer Freigabe auf warmer Platine zerstören, nicht erst durch Alterung. Das ist nach 6.2 ein nicht abgedeckter Fehlerfall mit zu knapper Reserve, durch Firmware lösbar: M statt N. Der Teil R416 gehört sachlich zu F02-03.",
+   "eigener_nachweis": "rechnungen/ZP2_rampe.txt (eigenes Modell, 4,34 mF, 42 V): mit C400 90 % nach 47 ms, höchstens 4,3 A, 10 bis 15 K; ohne C400 90 % nach 8,0 ms (5,3 bis 11,1 ms), 84 A typisch, 1,8 J je FET, 58 K, bei ±0,5 V Schwellenunterschied 3,0 J und 91 K; SOA-Ausnutzung bei 25/65/97 °C 0,44/0,60/0,85 mit gleichen FETs und 0,75/1,02/1,44 nach SLVA673A S. 8–10. ZP2_firmware.txt, Fall E1: Bus steht 6 ms nach REQUEST, ENABLED ohne Ereignis; motion.c Z. 119–131 prüft nur die obere Frist. Einzelvia (186,70|103,20) trennt C400 und D415 gemeinsam vom Gate (ZP2_kupfergraph.py).",
+   "berichtigung": "Schwere M statt N, Begründung oben. Weiterer Ort: das Via (186,70|103,20), das neben C400 auch die Gate-Klemmung D415 abhängt. Die Kurzschlussabschaltung (86 bis 115 A) greift nur bei kleiner Gatekapazität oder mehr als rund 6 mF am Bus. EMPFEHLUNG: wirkt mit Änderung. Die Grenze „höchstens 10 ms“ ist zu knapp: Mit großer Gatekapazität, kleiner Bootstrapspannung und 6 mF dauert es auch ohne C400 bis 16,6 ms, der gesunde Hochlauf im schnellsten Fall (28 V) 22,5 ms. Im 10-ms-Takt trennt „Bus steht spätestens im zweiten Takt, also nach höchstens 20 ms“ beide Fälle. Wird die Bestückung nach L02-01 geändert, ist die Grenze neu zu bestimmen. Zwei parallele C400 in Rev B wirken, wenn beide eigene Vias zum Gate bekommen."
+  },
+  {
+   "befund": "S04-01",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die drei Widerstände stehen in Bild 9-18 und Tabelle 9-3 des Datenblatts als optionale Schutzbauteile und fehlen; an U3 ist der gleiche Schutz vorhanden. Im fehlerfreien Betrieb folgt daraus nichts. Ob ein Schaden in U2 bis zu den Logikpins durchschlägt, ist nicht belegt (SFFS364 S. 5 nennt nur allgemein 5 % der Chipausfälle als Schluss zweier Pins). N ist deshalb richtig, der Punkt ist eine Verbesserung für Rev B.",
+   "eigener_nachweis": "Netzliste: MOTION_GATE_EN = U54.4, U2.3, R39.1, R237.1, TP21; MOTION_FLT_N = U2.5, U5.1, U28.1, R229, R411, TP22; MOTION_TEMP_FLT_N = U2.4, U28.3, R230, R412, TP23. SLUSEE5E S. 39: RINP, RFLT_I, RFLT_T 1 bis 10 kΩ. Eigene Rechnung für 42 V über R418 auf INP bei U54 high: 284 bis 317 mA nach V3V3, 8,4 bis 10,0 W in R418 (0,125 W); V3V3 klemmt über die Rückwärtsdiode von U12 (TLV1117LV S. 11) bei rund 5,7 V gegen 3,6 V am ESP32. Mit 10 kΩ 3,8 mA. Pegel: INP mindestens 2,86 V gegen 2,0 V; FLT mit 1 kΩ 0,32 V, mit 2,2 kΩ 0,61 V, mit 4,7 kΩ 1,07 V gegen 0,8 V.",
+   "berichtigung": "„Ungebremst“ gilt nicht für einen Schluss von VS (dort begrenzt R418), wohl aber für SRC, PD und CS−, die ohne Widerstand am Leistungskreis liegen. EMPFEHLUNG: wirkt. Der Schnitt auf B.Cu bei x = 163,0 mm zwischen y = 98,34 und 111,5 mm liegt richtig: R39 bleibt auf der Seite von U2, R237, TP21 und U54 auf der anderen; INP bleibt mit 3,0 V sicher high und wird bei offener Verbindung von R39 auf low gehalten. TP21 zeigt danach nicht mehr den Pegel am Pin; das ist in der Prüfanleitung zu vermerken."
+  },
+  {
+   "befund": "S06-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Zeiten kommen in meiner Rechnung gleich heraus. U2 hat keinen Ausgang, der die Bereitschaft meldet, und der Parametervertrag nennt als Hardwaregrund nur U5. Betroffen sind Prüfstand und automatische Tests; dort entsteht eine falsche, quittungspflichtige Meldung „Motion-Bus läuft nicht hoch“, aber keine Gefahr. N ist richtig. In B05 und B19 steht die späte Bereitschaft nur als Hinweis, deshalb nicht doppelt.",
+   "eigener_nachweis": "rechnungen/ZP2_bereitschaft.txt (R35/R36, C406 25/43/54 µF wirksam, C9+C29 7,3/9,0/9,9 µF, SLUSEE5E S. 8 und 18): Gate möglich nach 0,46/0,91/1,40 s bei 42 V, 0,47/0,96/1,52 s bei 36 V, 0,58/1,08/1,73 s bei 30 V, 0,69/1,33/1,94 s bei 29 V, ungünstig 2,6 s bei 28,5 V. rechnungen/ZP2_rampe.txt: Hochlauf bis Akku minus 3 V 48 ms, mit 7,6 V am Bootstrapkondensator 94 ms, ungünstig 160 ms. app.c Z. 462 zählt ab start_ms; pmu-parameters.yaml 0x0409 (500 bis 5000 ms) und 0x040A (100 bis 2000 ms); pmu-events.yaml 0x0409 „quittung“; SLUSEE5E S. 39: CEN 1 bis 1000 nF.",
+   "berichtigung": "EMPFEHLUNG: wirkt. 3000 ms Startwert decken auch meinen ungünstigsten Wert ab, 250 ms Rampenfrist ebenso. Der Mindestwert 2000 ms reicht unter rund 29 V nicht in jedem Toleranzfall; dort sperrt die Firmware die Antriebe aber ohnehin wegen Unterspannung."
+  },
+  {
+   "befund": "S06-04",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Nachrechnung stimmt mit der des Finders auf 10 % überein: Der Strom steigt so schnell, dass bei 15 A Schwelle und 1-ms-Takt erst bei 30 bis 44 A abgeschaltet wird. Nach der Regel von TI ist das bei 97 °C warmer Fahne zu viel. Der zugrunde liegende Mangel ist B05-01 (H); hier geht es nur darum, ob die dort genannte Abhilfe reicht. Dafür ist M angemessen: Reserve zu knapp, durch Firmware lösbar. Solange die Abhilfe nicht nachgewiesen ist, darf B05-01 nicht als erledigt gelten.",
+   "eigener_nachweis": "rechnungen/ZP2_abbruch.txt (eigenes Modell; IMON-Filter 6,98 kΩ × 110 nF = 0,77 ms, ungünstigste Abtastphase, 0,11 ms Programmlaufzeit; SLVA673A S. 8–10 und 14), Kurzschluss 20 mΩ, ein FET, Ausnutzung bei 25/65/97 °C: heute 2,42/3,30/4,66; 15 A, 1 ms ohne Abgleich 0,73/1,00/1,41 (33 A), mit Abgleich 0,64/0,88/1,23 (30 A); 10 A, 0,2 ms 0,37/0,51/0,72 (20 A); dazu C251 33 nF 0,29/0,40/0,56. Teilung 65:35: 1,00, 0,88 und 0,52 bei 97 °C, Abschalten bei 43, 38 und 23 A. PSMN1R0-100ASE mit eigenem Digitalisat von Fig. 3, 5 und 10 (rechnungen/ZP2_fet1r0.txt; SOA bei 42 V und 1 ms 101 A statt 55 A): ohne Abbruch 1,34/1,83/2,58; 15 A, 1 ms mit Abgleich 0,40/0,55/0,77; 10 A, 0,5 ms 0,25/0,34/0,48. Das bestätigt die Werte des Finders. Normaler Hochlauf 4,3 A, ungünstig rund 6 A.",
+   "berichtigung": "DOPPELT ZU B05-01/B06-01, soweit es um den Mangel selbst geht; neu ist, dass die empfohlene Abhilfe im 1-ms-Takt nicht reicht. EMPFEHLUNG: wirkt mit Änderung. 10 A, 0,2 ms und Nullabgleich reichen bei einem satten Kurzschluss. S06-04 lässt offen, ob die Bedingung „solange der Bus unter 3 V steht“ aus B05-01 bleibt; sie muss entfallen: Bei einem Fehlerwiderstand ab rund 0,25 Ω (mit 15 A und 1 ms schon ab 0,15 Ω) steht der Bus über 3 V, bevor die Schwelle erreicht ist, und der Abbruch kommt nie. Dann läuft der Strom bis 91 bis 100 A, und die Ausnutzung beträgt bei 0,25 bis 0,4 Ω 1,1 bis 1,6 kalt und 2,2 bis 3,1 bei 97 °C (34 bis 42 J). Gilt die 10-A-Schwelle während der ganzen Rampe, bleibt die Ausnutzung für alle Fehlerwiderstände von 0,02 bis 1 Ω unter 0,4 kalt und bei höchstens 0,72 bei 97 °C. Der größere MOSFET ändert daran nichts: Mit PSMN1R0-100ASE fällt der Abbruch wegen dieser Bedingung ab 0,15 Ω (15 A, 1 ms) oder 0,2 Ω (10 A, 0,5 ms) aus, und die Ausnutzung erreicht 1,2 bis 1,35 kalt und 2,3 bis 2,6 bei 97 °C. Voraussetzung ist, dass Antriebe und Lift-Wandler beim Hochlauf zusammen weniger als rund 3 A ziehen; das ist am Prototyp zu messen. Mit R34 39 kΩ und C400 220 nF (L02-01, B05X-05) ist der 0,2-ms-Takt Pflicht (0,77 statt 1,47)."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N22-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ein Gate-Drain-Schluss an Q7 oder Q8 gilt bei der Prüfung FW-65 schon ab rund 0,3 A Last als „Schalter offen“: Der Bus liegt dann 3,1 bis 5,8 V unter dem Akku, die Antriebe bleiben nach dem Not-Halt mit 34 bis 37 V versorgt, und keine Prüfung meldet es",
+   "ort": {
+    "refdes": [
+     "Q7",
+     "Q8",
+     "R7",
+     "R8",
+     "Q9",
+     "Q10",
+     "U2.14",
+     "U10.6"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "MOTION_COMMON",
+     "MOTION_GATE_DRIVE",
+     "MOTION_BUS_ADC"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c Z. 61-84 und 93-101; contracts/hardware/pmu-parameters.yaml, 0x0406 und 0x0407"
+   },
+   "beschreibung": "Bricht das Gateoxid eines MOSFETs zum Drain durch, liegt sein Gate fest auf dem Systembus. Der FET leitet dann als Diode weiter: Zwischen Drain und Source fällt genau die Gate-Source-Spannung ab, die er für den Laststrom braucht, also 2,7 bis 5 V. Daran ändert der Stoppbefehl nichts, denn PD zieht nur die gemeinsame Gate-Leitung hinter R7 (10 Ω) auf MOTION_COMMON. Mit den Körperdioden von Q9 und Q10 liegt der Motion-Bus 3,1 bis 5,8 V unter der Akkuspannung, fast unabhängig vom Strom. FW-65 wertet jeden Wert mehr als 3 V unter dem Akku als offenen Schalter. Die Prüfung besteht deshalb nach dem Stopp, vor der nächsten Freigabe und auch im Stillstand, sobald die Antriebe zusammen mehr als rund 0,3 A ziehen. Die in B05X-02, B08X-01 und B20X-01 vorgeschlagene Dauerprüfung mit derselben Schwelle zeigt den Fehler ebenfalls nicht. Auch die in F02-01 empfohlene Überwachung im Betrieb hilft nur halb: Sie sperrt die Antriebe, danach besteht FW-65 trotzdem. F02-02 beschreibt den ohmschen Teilschluss, der wenigstens im Stillstand auffällt; das gilt hier nicht. Der Schaden kann aus einer Überlastung nach B05-01, F02-01 oder B16-01 entstehen. Einstufung M nach 6.2: ein nicht abgedeckter Fehlerfall, der sich mit Parametern und Firmware lösen lässt; ohne vorherigen Schaden am MOSFET arbeitet die Prüfung richtig.",
+   "nachweis": "rechnungen/ZP2_gd_schluss.txt (Fig. 10 und 16 des PSMN1R4-100ASE selbst digitalisiert, VGS(th) S. 6, R7 10 Ω + PD 0,69 Ω parallel), Abfall Akku gegen Motion-Bus bei 25 °C, Schwelle min/typ/max: 0,3 A 2,8/3,4/3,8 V; 0,5 A 3,0/3,6/4,5 V; 2 A 3,4/4,1/5,0 V; 10 A 3,9/4,6/5,5 V; 50 A 5,2/5,8/6,8 V. Bei 60 °C typisch 3,2 V (0,3 A) bis 5,5 V (50 A). Nur unter rund 0,25 A hält R7 den Bus näher am Akku. Bei kleinen Strömen (0,5 A: zusammen rund 1,5 W in FET und R7) bleibt der Zustand lange bestehen. R7 (0805, 0,125 W) nimmt dabei 0,7 bis 2 W auf und wird vermutlich durchbrennen; danach fallen schon bei 20 mA 3,3 V ab. Unveränderter Firmware-Kern (rechnungen/ZP2_firmware.txt, G0 bis G5): 0,5, 2, 10 und 25 A nach dem Stopp, je 10 min: Zustand LOCKED, Hauptschalter ein, Bus 36,4 bis 34,9 V, kein Ereignis zum Schalter; ebenso, wenn der Schaden schon beim Einschalten besteht. Eine neue Freigabe wird dann angenommen und endet nach 0,5 s mit der irreführenden Meldung RAMP_TIMEOUT „Motion-Bus läuft nicht hoch“ bei 36,4 V am Bus. Nur mit 0,1 A Last wird der Defekt nach 5 s erkannt. FW-65 nennt als Erwartung für einen Defekt allein 0,5 bis 0,8 V Diodenspannung.",
+   "empfehlung": "Sofort und ohne neue Firmware: switch_check_drop_mv von 3000 auf 8000 und switch_check_time_ms von 5000 auf 10000 stellen (beides innerhalb der erlaubten Grenzen). Im Lauf mit dem unveränderten Kern werden damit die gerechneten Gate-Drain-Schlüsse (0,5, 2 und 25 A) und Teilschlüsse nach 10 s erkannt, und ein gesunder Motion-Bus besteht auch ohne Last (4,34 mF fallen in 4 s um 8 V). Das ist nur eine Übergangslösung: Der Defekt wird erst nach 10 statt 5 s erkannt, und auch die Rampe gilt dann schon bei Akku minus 8 V als beendet. Mit der nächsten Firmware die Prüfung nach F02-02 auf einen festen kleinen Endwert umstellen und dauernd im gesperrten Zustand ausführen, nicht mit „Akku minus 3 V“. Test für die Inbetriebnahme: bei gesperrten Antrieben den Motion-Bus aus einem strombegrenzten Netzteil auf 4 V unter der Akkuspannung halten; die PMU muss einen Defekt melden. FW-65 um diesen Fall ergänzen.",
+   "auswirkung": "Nach einem Not-Halt zeigt die PMU gesperrte Antriebe, während Arme, Fahrantrieb und Lift weiter versorgt sind und auf jeden CAN-Befehl reagieren. Der Hauptschalter als zweiter Abschaltweg (E4b) wird nicht ausgelöst, weil der Defekt nicht erkannt ist.",
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/motion.c Z. 61-101",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65",
+    "contracts/hardware/pmu-parameters.yaml, 0x0406, 0x0407",
+    "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 6 Tab. 7, S. 7 Fig. 10, S. 9 Fig. 16",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 6 und 8 (PD)"
+   ]
+  },
+  {
+   "id": "N22-02",
+   "bereich": "B05",
+   "pruefpunkt": "B05.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Reißt der gemeinsame Source-Abgriff von U2 (Via 182,27|84,38 oder 182,28|101,21), schaltet das Motion-Gate nach meiner Rechnung beim Einschalten ohne Freigabe von selbst ein: Der Ladestrom der Bootstrap-Kondensatoren fließt dann in die Gates",
+   "ort": {
+    "refdes": [
+     "C9.2",
+     "C29.2",
+     "D415",
+     "U2.12",
+     "U2.13",
+     "U2.14",
+     "Q7",
+     "Q8",
+     "Q9",
+     "Q10"
+    ],
+    "netze": [
+     "MOTION_COMMON",
+     "MOTION_BST",
+     "MOTION_GATE_DRIVE"
+    ],
+    "lage": "In1.Cu",
+    "koordinate_mm": [
+     182.27,
+     84.38
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "C9.2, C29.2, D415.2 und U2.13 hängen gemeinsam an einer einzigen Verbindung zur Fläche MOTION_COMMON: 4 mm F.Cu-Bahn, Via (182,27|84,38) und 16,8 mm In1-Bahn, beide Bahnen 0,2 mm breit. Ist sie unterbrochen, verlieren die Bootstrap-Kondensatoren ihren Rückweg. Die Ladepumpe von U2 speist trotzdem 100 µA in BST, bis zwischen BST und SRC 12 V liegen. Dieser Strom kann den abgetrennten Knoten nur über D415 in Flussrichtung oder über den PD-Ausgang verlassen, also in die Gate-Leitung. Er steuert die vier MOSFETs auf, obwohl INP low ist. Beim zweiten Via (182,28|101,21) geschieht dasselbe über C9 und D415. L02-01 nennt für diese Kette nur den fehlenden Abschaltweg und ein mögliches Selbsteinschalten durch den BST-Ruhestrom, dessen Weg unbekannt ist. Der hier beschriebene Strom ist rund 30-mal größer und hängt davon nicht ab. Not-Halt, Watchdog und Freigabe-Latch wirken nicht, weil sie alle nur INP low schalten, und die Firmware meldet ein von Anfang an leitendes Gate nicht (B05X-02). Einstufung M nach 6.2: ein nicht abgedeckter Einzelfehler, der vor der Bestromung durch Messung auffällt; mit heiler Verbindung arbeitet die Stufe zuverlässig, H ist daher nicht erfüllt.",
+   "nachweis": "Platinendatei: rechnungen/ZP2_kupfergraph.py, Entfernen von (182,27|84,38) trennt genau C9.2, C29.2, D415.2 und U2.13 ab; Entfernen von (182,28|101,21) trennt die Insel C9.2/D415.2 und U2.13. SLUSEE5E S. 17 und 18 mit Bild 8-3: Die Pumpe wird aus VS gespeist und lädt den Kondensator zwischen BST und SRC, ein unter 11,7 V, aus bei 12,3 V. Netzliste: D415 Anode an MOTION_COMMON, Kathode an MOTION_GATE_DRIVE. Für 9 µF auf 12 V fließen 108 µC, die Gate-Leitung nimmt nur 121 nF auf. Eigenes Knotenmodell, INP low (rechnungen/ZP2_src_offen.txt, Abschnitte 1, 6, 7; ZP2_via2.txt): erstes Via, Riss vor dem Einschalten: VGS über 3 V nach 4 ms Pumpenlaufzeit, Motion-Bus über 30 V nach 20 ms (9 A in 4,34 mF), Gate in der ersten Minute mindestens 26 s lang offen, meist dauernd, und zwar für jeden Anteil des BST-Ruhestroms am SRC-Pin und für jede angenommene Pumpengrenze von 12,5 bis 30 V über VS. Zweites Via: Bus voll nach 0,2 s, Gate mindestens 12 s offen. Riss am ersten Via im gesperrten Zustand mit geladenen Kondensatoren: Bus voll nach 0,8 bis 3,4 s, mit dem nächsten Nachladen der Pumpe. VGS erreicht rund 12 V; ob es über die zulässigen 20 V steigt, ist offen, denn Bild 6-3 zeigt bei 12 V noch 100 µA ohne Knick und das Datenblatt nennt keine Obergrenze. Das ist gerechnet, nicht gemessen. Annahme: Der Pumpenstrom fließt nicht schon im Baustein über den SRC-Pin zurück. Bild 8-3 zeichnet ihn als Stromquelle aus VS nach BST ohne einen solchen Weg, ist aber vereinfacht. Das Ergebnis hängt wenig davon ab: Der Bus wird auch dann voll, wenn 95 % des Stroms im Baustein zurückfließen; erst ab rund 98 % bleibt er leer (rechnungen/ZP2_src_rueckweg.txt). Widerlegungsversuch: Einen anderen Weg vom abgetrennten Knoten nach Masse oder Source gibt es in der Netzliste nicht; R17 bis R20 leiten bei 12 V nur 5 µA ab. Mit der Bestückung aus L02-01 (R17 bis R20 1 MΩ, C400 220 nF) ist der Bus trotzdem nach 0,1 s voll, das Gate bleibt nur 3 bis 5 s offen.",
+   "empfehlung": "Wird das Layout noch einmal geöffnet: D415, C9 und C29 mit einer eigenen kurzen Fläche und mindestens zwei Vias an MOTION_COMMON legen. Bleibt das Layout, wie es ist, hilft ein isolierter Draht (rund 30 mm) von C9.2 (180,5|102,0) an die Fläche MOTION_COMMON, zum Beispiel an R18.2 (165,2|77,6) oder TP9; damit bleiben beide Risse ohne diese Folge (nachgerechnet); für den dann noch möglichen offenen Pin 13 gilt L02-01. Den Vorgang an einem Muster mit strombegrenzter Quelle nachweisen: Rückleitung von C9 und C29 auftrennen, INP low, VGS messen. Vor dem ersten Einschalten den Widerstand von C9.2 und C29.2 gegen TP9 messen (Soll rund 0,05 Ω, Grenze 0,1 Ω). Danach mit abgesteckten Antrieben und offenem J22 einschalten und mindestens 10 s warten: TP9 und TP10 müssen unter 1 V bleiben. Diese Prüfung nach Transport und Reparatur wiederholen. Elektrische Prüfung der Leiterplatte durch den Fertiger verlangen (B17-17).",
+   "auswirkung": "Nach dem Einschalten stehen Arme, Fahrantrieb und Lift ohne Freigabe und trotz offenem Not-Halt unter Spannung. Es bleibt nur der Hauptschalter, und der wird ohne Meldung nicht ausgelöst.",
+   "quellen": [
+    "Platinendatei und Netzliste, eigene Auswertung",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8, S. 11 Bild 6-3, S. 17 und 18 mit Bild 8-3",
+    "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 3 (VGS ±20 V), S. 6 und S. 7 Fig. 10"
+   ]
+  }
+ ],
+ "bemerkung": "Zwei Wege je Befund ab M: eigene Rechnung oder Simulation und selbst gelesene Primärquelle. Alle zehn Befunde halten im Kern. Abweichend eingestuft: F07-09 M statt N. Teilweise doppelt: L02-01 (F01-01, F01-02, F02-01) und S06-04 (B05-01, B06-01). Empfehlungen, die geändert werden müssen: F02-02 (Prüfzeit), F02-04 (getrennte Masse-Vias), F07-09 (20 ms statt 10 ms), L02-01 (Bestückung hilft nicht beim ersten Via) und S06-04 (Bedingung „Bus unter 3 V“ streichen). Alles ist gerechnet oder aus Unterlagen gelesen, nichts gemessen. Die Rechnungen verwenden typische Kennlinien des Herstellers; Fahnentemperaturen sind Abschätzungen mit genannter Spanne. N22-02 ist nur als wahrscheinlich eingestuft, weil der innere Aufbau der Ladepumpe von U2 nur aus dem vereinfachten Bild 8-3 bekannt ist.",
+ "dateien": [
+  "rechnungen/ZP2_kennlinien.py",
+  "rechnungen/ZP2_kennlinien.json",
+  "rechnungen/ZP2_pu_offen.py",
+  "rechnungen/ZP2_pu_offen.txt",
+  "rechnungen/ZP2_fahne.py",
+  "rechnungen/ZP2_fahne.txt",
+  "rechnungen/ZP2_firmware.c",
+  "rechnungen/ZP2_firmware.sh",
+  "rechnungen/ZP2_firmware.txt",
+  "rechnungen/ZP2_latent.py",
+  "rechnungen/ZP2_latent.txt",
+  "rechnungen/ZP2_kupfergraph.py",
+  "rechnungen/ZP2_wege.py",
+  "rechnungen/ZP2_wege.txt",
+  "rechnungen/ZP2_src_offen.c",
+  "rechnungen/ZP2_src_offen.py",
+  "rechnungen/ZP2_src_offen.txt",
+  "rechnungen/ZP2_src_rueckweg.txt",
+  "rechnungen/ZP2_via2.py",
+  "rechnungen/ZP2_via2.txt",
+  "rechnungen/ZP2_zweitweg.py",
+  "rechnungen/ZP2_zweitweg.txt",
+  "rechnungen/ZP2_masseweg.py",
+  "rechnungen/ZP2_masseweg.txt",
+  "rechnungen/ZP2_masseversatz.py",
+  "rechnungen/ZP2_masseversatz.txt",
+  "rechnungen/ZP2_rampe.py",
+  "rechnungen/ZP2_rampe.txt",
+  "rechnungen/ZP2_abbruch.py",
+  "rechnungen/ZP2_abbruch.txt",
+  "rechnungen/ZP2_bereitschaft.py",
+  "rechnungen/ZP2_bereitschaft.txt",
+  "rechnungen/ZP2_gd_schluss.py",
+  "rechnungen/ZP2_gd_schluss.txt",
+  "rechnungen/ZP2_kleinrechnungen.py",
+  "rechnungen/ZP2_kleinrechnungen.txt",
+  "rechnungen/ZP2_fet1r0_kennlinien.py",
+  "rechnungen/ZP2_fet1r0.py",
+  "rechnungen/ZP2_fet1r0.txt"
+ ]
+}

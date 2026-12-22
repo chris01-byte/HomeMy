@@ -1,0 +1,168 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZP7",
+ "urteile": [
+  {
+   "befund": "S02-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt. Der Masseanschluss C406.2 liegt 1,52 mm neben TP7, die Messleitung hat 209 mΩ, und der Strom bleibt meist unter der Sofortschwelle des Hauptschalters. In meinem Zufallsfeld brennt die Bahn in 351 von 400 Fällen (88 %) durch, bevor der Hauptschalter trennt. Danach sind CS+ und ISCP von U2 offen, Überstrom- und Kurzschlussstufe fallen weg, und die Firmware zeigt 0 A, ohne zu sperren. M passt: Eine Schutzfunktion geht ohne Meldung verloren, aber nur durch einen Handgriff bei einer verlangten Messung, und das ist vor der Bestromung mit Messdrähten und einer Abdeckung lösbar. H wäre zu hoch, weil die Platine ohne diesen Handgriff richtig schützt.",
+   "eigener_nachweis": "Platinendatei (ZP7_tp7_geometrie.txt): TP7 zu C406.1 1,30 mm, zu C406.2 1,52 mm; C406.2 hängt massiv an einer Fläche mit Via 0,8/0,4 mm, dessen Hülse fast den fünffachen Querschnitt der Bahn hat; der Masseweg brennt also nicht zuerst. Weg RSH2.2 bis TP7: 82,9 mm auf In2, 0,2 mm × 35 µm; 98 % davon versorgen auch R30 und R32. Eigene Zeitrechnung mit Leitungsinduktivität, Kurzschlussfilter von U1 und Wärmefluss ins FR-4 (ZP7_tp7_kurzschluss.txt, Gegenprobe ZP7_tp7_probe.txt): 33 bis 42 V, Quelle 50 bis 120 mΩ, Kontakt 10 bis 100 mΩ, Schwelle 103/120/133 A aus LM74930 S. 7 und 8. Hersteller: SFFS364 S. 7 (CS+ oder ISCP gegen Masse Klasse A) und S. 8 (offen: „IMON and overcurrent protection features get disabled“, „Short-circuit protection feature gets disabled“); TPS4811 S. 7: CS+ gegen CS− höchstens 0,3 V, 0,1 A für 1 ms. Eigener Lauf mit unverändertem Firmware-Kern (ZP7_firmware.txt, Fall 1): 30 A im Stillstand mit IMON 0 V bleiben 20 s freigegeben, mit heilem IMON Stopp mit Ereignis 0x0203. REV_A_ASSUMPTIONS A01 verlangt „both true Kelvin pairs“.",
+   "berichtigung": "DOPPELT ZU B19-02 (gleicher Messpunkt, gleiche Abhilfe) und B11-11 (gleicher Vorgang an TP3 und TP4). Neu sind der Nachbar C406.2 an Masse und der Nachweis, dass der Hauptschalter meist nicht hilft; der Satz in B11-11, TP7 und TP8 lägen geschützt hinter dem Hauptschalter, ist damit widerlegt. Zahlen: Mit Wärmefluss ins FR-4 schmilzt die Bahn nach 3 bis 8 ms statt 2,0 bis 3,5 ms (ohne FR-4 ergibt auch meine Rechnung 1,9 bis 3,3 ms). „26 von 48“ zählt ein Raster und ist keine Häufigkeit. Speist ein Wandlerkondensator an J9 (1 mF) rückwärts mit, sinkt die Spitze durch RSH1 von rund 130 auf 77 A, und der Hauptschalter löst erst recht nicht aus. Am Netzteil mit 2200 µF und 36 V wird die Bahn rund 360 °C heiß, nicht 570 °C. Zusätzlich nimmt R30 (0805) 10 bis 16 W auf, solange die Spitze anliegt. EMPFEHLUNG: wirkt mit Änderung. (1) 10 kΩ statt 1 kΩ: 1 kΩ nimmt bei Masseschluss des Messdrahts 1,8 W auf, 10 kΩ nur 0,18 W bei 4 mA; ein Multimeter misst damit noch auf 0,1 % genau. (2) Nach einem Abrutschen genügt TP6 gegen TP7 nicht, weil R30, R32 oder U2 allein beschädigt sein können. Dazu messen: TP6 gegen TP7 unter 1 Ω, TP7 gegen C11.1 100 Ω, TP7 gegen C12.1 2,74 kΩ; bei eingeschaltetem Bus 38 bis 48 mV an R32 (ISCP-Strom 13,7 bis 17,6 µA). (3) Der Stromvergleich auf der Service-Seite ist bei 5 A wertlos, weil IMON am ESP32 ohne Abgleich ±5 bis ±6 A abweicht (B05X-01, B11-03); mit dem Multimeter an TP25 sind es 105 mV bei 10 A. (4) IMON gegen INA228 kann keine Bedingung für die Freigabe sein, denn vorher fließt kein Motion-Strom. Wirksam ist der Vergleich nur im Betrieb: INA228 minus IMON über rund 13 A länger als 1 s (PC und 5 V zusammen höchstens 5,5 A, dazu die Messfehler). Die Fassung aus B11-12, erst zu prüfen, wenn IMON über 15 A meldet, spricht bei IMON = 0 nie an. (5) Nächste Platine: den Widerstand in die Stichleitung zum Messpunkt setzen, nicht in die Leitung am Shunt, sonst ändern sich die Schwellen von U2."
+  },
+  {
+   "befund": "S02-06",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: T2 und V3 verlangen Gate- und Drain-Source-Spannungen, deren Bezug (TP5, TP9) auf Akkuspannung liegt. Die Geräteliste nennt dafür nur ein Oszilloskop mit zwei Kanälen, und vor der Verbindung Schutzleiter, PC, USB, UART-Adapter und LOGIC_GND warnt keine Unterlage. Der Titel geht zu weit: Massepunkte zum Anklemmen gibt es, und Differenztastköpfe verlangt E1 (siehe Berichtigung). M passt: Die verlangte Messung ist mit der genannten Ausrüstung nicht sicher möglich, und das ist vor der Bestromung mit Messmitteln und zwei Drahtbügeln lösbar; die Platine bleibt unverändert.",
+   "eigener_nachweis": "Selbst gelesen: DESIGN_REVIEW_AND_BRINGUP.md Zeile 40 (T2: „Capture VDS/gates/current“) und Zeile 29 (E1: „correctly rated differential probes“, „clear polarity/return diagram“); verification-plan.md V3, Abschnitt Main and motion switches; PRUEFSTAND_ANLEITUNG.md Zeilen 28, 29 und 32 (USB-Isolator nur „möglichst“, CAN-Adapter dagegen isoliert). Volltextsuche: Differenztastköpfe nur in E1. Platinendatei: 40 Messpunkte, alle flach, 2,0 mm, ohne Bohrung; TP15 BATT_N (104|124), TP16 LOGIC_GND (146|185). Strom selbst gerechnet (ZP7_kleinrechnungen.txt): Schleife über Tastkopfmasse, Schutzleiter und USB-Masse 0,47 bis 1,30 Ω, also 32 bis 89 A bei 42 V; die USB-Ader (AWG 28) schmilzt nach 0,07 bis 0,5 s. Zwei Masseklemmen auf verschiedenem Potential: 58 bis 168 A.",
+   "berichtigung": "Berichtigung: (1) Ein Massepunkt zum Anklemmen fehlt nicht. LOGIC_GND liegt an den Stiften J23.3 (frei), J21.1, J22.3 und J20.2, BATT_N an der beschrifteten Klemme J2. Es fehlt nur, dass eine Unterlage sie nennt. (2) Differenztastköpfe sind in E1 für jeden ersten Prüfaufbau vorgeschrieben, und die Prüfstand-Anleitung ersetzt E1 nach eigener Aussage nicht (Zeile 5). Ihre eigenen Oszilloskopmessungen (TP33 und Systembus in B16) sind massebezogen. (3) J3 und J5 führen nur bei eingeschaltetem oder fremd gespeistem Motion-Bus 42 V, also nicht in Stufe B. (4) 58 und 111 A sind Einzelwerte aus geschätzten Widerständen, siehe die Bereiche oben. Teilweise bekannt: Messpunkte ohne Loch oder Öse stehen schon in B19-01; neu ist die Schleife über den Schutzleiter. EMPFEHLUNG: wirkt mit Änderung. Ein batteriebetriebenes Gerät schützt nicht, wenn zwei Masseklemmen an verschiedenen Punkten hängen; die Regel muss heißen: alle Masseklemmen an denselben Punkt. Zwei Kanäle mit Differenzbildung sind vorher am selben Punkt abzugleichen, denn ±2 % Tastkopffehler ergeben bei 42 V bis zu 1,7 V Fehler bei einer Gate-Spannung von 9 bis 12 V. Der USB-Isolator gehört ohne Bedingung in die Geräteliste."
+  },
+  {
+   "befund": "S02-07",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Bestätigt: D63 ist das einzige von Hand gelötete Halbleiterteil, trägt kein „K“, und T0 nennt weder einen Diodentest noch Zahlen. Das Lötbild von Q1 bis Q10 ist punktsymmetrisch. Die Verluste in Q40 sind zu hoch gerechnet, und verdrehte MOSFETs fallen in T0 schon heute auf. N passt: Die Lage von D63 ist am Druck erkennbar (Linie der Kühlfahne, eckige Lötfläche für die Kathode), T0 lässt Polarität und Kurzschlüsse prüfen, und eine Messliste verbessert nur die Anleitung.",
+   "eigener_nachweis": "HomeMy_PMU_A3_Teile_nicht_vom_Werk.csv: unter den 19 Handlötteilen ist D63 das einzige Halbleiterteil. Gerber F_Silkscreen selbst gerendert: Umriss mit Fahnenlinie, Pad 1 eckig = MOTION_BUS_P; Vishay 89193, S. 1, als Bild geprüft: Pin 1 und Gehäuse sind Kathode, Pin 2 Anode. Platinendatei Q1 und Q7: Lötflächen 1 bis 6 und 7 bis 12 bei ±5,675 mm mit gleicher Teilung, Kühlfläche 10,8 × 7,26 mm mittig. Eigenes Widerstandsnetz aus netz.xml (ZP7_t0_d63.txt) bestätigt die elf Widerstandswerte der Messliste, zum Beispiel J1 gegen J2 310,2 kΩ, TP6 gegen TP15 33,5 kΩ, TP10 gegen TP15 16,3 kΩ. Eigene Zeitrechnung für die verdrehte D63 mit D61: Spitze 853 bis 1166 A bei 60 und 31 nH, bei 8,6 A Rückspeisung Q40 72 bis 187 W, D63 66 bis 94 W, D61 20 bis 155 W.",
+   "berichtigung": "DOPPELT ZU F03-05: Dort steht die verkehrt eingelötete D63 samt Diodentest an J12 schon; die fehlenden Sollwerte in T0 nennt die Gegenprüfung zu B19-03. Neu sind der fehlende Aufdruck, die Punktsymmetrie der MOSFETs als Prüfpunkt und die ausgearbeitete Messliste. Zahlen: Der Finder lässt D61 weg; mit D61 nimmt Q40 72 bis 187 W statt 168 bis 280 W auf. Die Folge bleibt, denn schon D63 überlebt 66 bis 94 W ohne Kühlkörper nur Sekunden. Verdrehte MOSFETs: „Check gate-source pulldowns“ aus T0 ergibt dann 0 Ω statt höchstens 3,3 MΩ (Q1 bis Q6) oder 2,5 MΩ (Q7 bis Q10). EMPFEHLUNG: wirkt. In die Liste gehören zusätzlich Gate gegen Source mit 3,33 MΩ (R1.2 gegen TP5), 2,50 MΩ (R7.2 gegen TP9) und 46 kΩ (TP26 gegen TP15). Der Diodentest muss in der Reihenfolge des Bestellpakets vor Schritt 4 (Verkleben) rücken; heute kommen die Prüfungen erst als Schritt 5."
+  },
+  {
+   "befund": "S02-08",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Lagerung, Transport, Außerbetriebnahme und Akkutausch sind im ganzen Paket nicht beschrieben; der einzige Treffer ist das Restrisiko in E6. Ruhestrom, Restlaufzeit und das Verhalten des Ladezustandszählers bestätige ich. Der Titel übertreibt die Zeit bis zur Tiefentladung. N passt: Spannungsstufen, Hauptschalter und BMS fangen jeden dieser Fälle auf, es fehlen eine Anleitung und ein Befehl.",
+   "eigener_nachweis": "battery.c, Zeilen 34 bis 49 (neuester Satz wird beim Start übernommen), 129, 136 bis 147 und 152 bis 164. Eigener Lauf mit dem unveränderten Kern (ZP7_akkutausch.txt): Akku A bei 86 % Anzeige gegen einen Akku mit 40 % getauscht, die Anzeige bleibt 86 % und steht noch auf 51 %, wenn der neue Akku mit 5 % Rest die Spannungsstufe 33,0 V erreicht. Ruhestrom aus der Netzliste bei 42 V: R25/R26 79 µA, R27/R28 57 µA, R206 71 µA, U21 81 µA (LTC6993, Tabelle 2), R202/R203 12 µA, dazu U1, U11, U15, U16 und die Logik, zusammen rund 0,3 bis 0,7 mA (B07.1 nennt 0,29/0,33/0,72 mA). Bis zur BMS-Abschaltung: 2 % Rest 21 bis 58 Tage, 5 % Rest 53 bis 146 Tage; voll 2,8 bis 6,9 Jahre; eingeschaltet mit 25 W 25 h. Volltextsuche im Paket nach Lagerung, storage, Transport, dispose, Akkutausch und Gefahrgut.",
+   "berichtigung": "Zeitangabe im Titel: Nach den eigenen Zahlen des Befunds trennt das BMS nach 25 bis 135 Tagen, und erst 83 bis 208 Tage später ist der Akku tiefentladen, also nach rund 110 bis 340 Tagen und nicht „nach Wochen“. Nach Wochen lässt sich der Roboter nur nicht mehr einschalten. Mit 1 % Rest trennt das BMS frühestens nach 11 Tagen. EMPFEHLUNG: wirkt mit Änderung. (1) „idle_poweroff_min über null“ widerspricht S01-02: lifecycle.c, Zeilen 41 bis 45, zählt auch in der Ladestation und schaltet den Roboter beim Laden ab. Bis zur Änderung der Firmware sind nur Werte über der Ladedauer brauchbar (rund 2 bis 3,5 h bei angenommenen 5 bis 8 A), zum Beispiel 300 min. (2) Den Akku nicht an J1 und J2 abklemmen, sondern an der Sicherung oder Trennstelle (B08X-02); sonst entsteht bei jeder Pause das Verpolrisiko aus S02-05. (3) battery_capacity_mah = 0 wirkt (nachgespielt); der richtige Wert darf erst nach dem Ereignis 0x0605 „auf voll gesetzt“ wieder eingetragen werden."
+  },
+  {
+   "befund": "S02-10",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Schritt B17 stellt die Frist auf 30 s und speichert sie; der Abschluss B19 nimmt weder das noch die Prüfhilfen zurück. Die Folge „jedes Update“ ist überzogen. I passt: Es fehlt ein Abschlussschritt im Text, und die Ersatzteile belegen dieselben Stecker wie die echten Fühler, fallen beim Anschließen also auf.",
+   "eigener_nachweis": "PRUEFSTAND_ANLEITUNG.md, Zeilen 120 (B6), 131 (B17) und 133 (B19) selbst gelesen; pmu-parameters.yaml, 0x0804: Startwert 120 s, kleinster Wert 30 s. Unveränderter Firmware-Kern (ZP7_firmware.txt, Fall 6): Mit 30 s verlangt die PMU die Rücknahme nach 30,0 s und lehnt eine Bestätigung nach 45 s ab, mit 120 s nimmt sie sie an. bridge.py, update_firmware(): Der Dienst fragt nach dem Neustart alle 0,5 s die Version ab (höchstens 30 s) und bestätigt sofort danach mit bis zu 20 Versuchen.",
+   "berichtigung": "Zurückgenommen wird nicht „jedes Update“, sondern nur eines, bei dem Neustart und Lebenszeichen zusammen länger als 30 s brauchen; im Normalfall bestätigt der Dienst nach wenigen Sekunden. Ergänzung: Zwei weitere Reste bleiben. Nach B17 läuft auf dem ESP32 die Prüffassung 0.1.1, und B6 speichert, wenn mit einem Ersatzteiler an J24 geprüft wird, dessen Nullpunkt statt den des Sensors. EMPFEHLUNG: wirkt mit Änderung. Die Liste um die Firmware-Fassung, das Wiederholen von B6 mit dem echten Sensor und den 10-kΩ-Widerstand an J14 ergänzen, den B19X-03 für Stufe C verlangt. Das Entfernen der Brücke an J22 steht schon in B08X-02; beide Listen zusammenlegen."
+  },
+  {
+   "befund": "L01-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Druck führt an dieser Stelle in die Irre. „C6“ steht links neben R29 wie „R25“ und „R28“ neben ihren Bauteilen, „R29“ steht unter C7, und der wirkliche C6 zwischen C7 und U1 hat keinen eindeutigen Text. N passt: Elektrisch ändert sich nichts, die Werksbestückung folgt der Positionsdatei, und an der fertigen Platine hilft ein Bestückungsplan.",
+   "eigener_nachweis": "Platinendatei mit pcbnew selbst vermessen (ZP7_bezeichner.txt) und Gerber F_Silkscreen gerendert: Text C6 bei (62,5|105,0) liegt 0,70 mm von den Lötflächen von C6 und ebenfalls 0,70 mm von R29 (65,0|106,0); Text R29 bei (59,5|105,0) liegt 3,22 mm von R29, 0,70 mm von C7 und 0,76 mm von R28. Ganze Platine: 47 von 468 sichtbaren Bezeichnern liegen mehr als 0,15 mm näher an einem fremden Bauteil (Finder: 48, anderer Rand um den Text), davon 15 mehr als 1 mm vom eigenen entfernt, darunter D403, R238, D65, C3, C10 und C312.",
+   "berichtigung": "Ergänzung zur Auswirkung: Wer den Kondensator aus B04-08 und B16X-01 am Text „R29“ auflötet, trifft C7 (MAIN_OV, 100 nF). 1 bis 10 nF ändern dort fast nichts, MAIN_EN bleibt ungefiltert, und niemand bemerkt es. Kein Doppel zu B17-13 (zu dünne Texte) oder B17-08 (fehlende Funktionsangaben). EMPFEHLUNG: wirkt. Neben C6 bei etwa (66,1|102) und rechts von R29 bei etwa (67,4|106,5) ist auf dem Druck Platz. Bis dahin gehört zu jeder Nacharbeit an MAIN_EN der Hinweis: Bauteil bei (65,0|106,0). Ohne Versorgung misst man an R29.1 rund 52 kΩ gegen BATT_N (R417 und R216 liegen parallel), an C6.1 und C7.1 dagegen nur rund 10 kΩ; so ist die Stelle eindeutig."
+  },
+  {
+   "befund": "B19X-01",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Mit dem Aufruf der Anleitung sendet der Dienst bei normaler Anmeldung „Selbsttest“ ohne Kennzeichen, und die PMU lehnt das Update ab. Ohne gesetztes Passwort startet er gar nicht. N passt wie bei den anderen fehlerhaften Schritten (B19-06): Der Schritt scheitert sichtbar und zur sicheren Seite, und ein geänderter Aufruf behebt ihn.",
+   "eigener_nachweis": "Quelltext selbst gelesen: __main__.py, Zeilen 81, 82 und 86 bis 90; bridge.py, _heartbeat_content(); app.c, Zeile 260 (motion_ok verlangt PMU_HB_ARMS_PARKED). Eigener Lauf des unveränderten Dienstes gegen die nachgebildete PMU (ZP7_dienst.txt): Aufruf der Anleitung „Antriebe nicht gesperrt oder Arme nicht abgelegt“; mit --linux-state SELF_TEST „Version 0.1.1 läuft und ist bestätigt“, Freigabe weiter abgelehnt (Linux nicht bereit); mit --linux-state READY wird die Freigabe der Antriebe angenommen (Zustand 3). Der Aufruf „update“ aus B17 setzt den Zustand fest und funktioniert.",
+   "berichtigung": "Ergänzung: Das Ergebnis hängt von der Anmeldung ab. Fehlt der Laufzeitordner, zum Beispiel unter sudo, wählt der Dienst von selbst den festen Zustand, und B16 gelingt. Auch src/homemy_pmu_service/README.md („Beim Update meldet der Dienst ‚Arme abgelegt‘ aus seinem eigenen Lebenszeichen“) ist überholt. EMPFEHLUNG: wirkt. Der Aufruf mit --linux-state SELF_TEST ist nachgespielt und hält die Antriebe gesperrt; an der LED-Anzeige „Selbsttest“ (B4) ändert er nichts. Den Dienst selbst nicht so ändern, dass er „Arme abgelegt“ ohne Robotersoftware meldet, denn am Roboter muss diese Meldung stimmen."
+  },
+  {
+   "befund": "B19X-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Öffnet J22, sperrt die Firmware im nächsten 10-ms-Schritt selbst, und ein unterbrochener Hardwareweg fällt nicht auf. Schritt B8 prüft nur den Eingang, und Stufe C nennt den Not-Halt nicht. „Kein ausführbarer Prüfschritt“ ist zu stark (siehe Berichtigung). M passt wörtlich: Die Prüfbarkeit ist eingeschränkt, und eine Messung vor den ersten Versuchen mit Antrieben löst es; der Hardwareweg selbst ist richtig.",
+   "eigener_nachweis": "Netzliste selbst verfolgt: J22.2, R239, U61, U29.6, U50.1, U27.6, U54.3, TP21; MOTION_PERMIT über R402 an IO47, MOTION_ARMED über R240 an IO42. Eigener Lauf mit Nachbildung dieser Kette (ZP7_firmware.txt, Fälle 2 und 3): J22 offen ergibt mit heilem und mit unterbrochenem Hardwareweg dasselbe Ereignis 0x0406; allein MOTION_ARMED_SENSE unterscheidet sich (0 oder 1), und nach dem Schließen gibt es keinen Sperrgrund mehr. Fällt das Lebenszeichen aus, sperrt die Firmware nach 0,5 s, U51 löscht das Latch erst danach. Zeiten: Hardware 73 bis 153 µs (R238, C243, SCES351Y S. 6); Firmware frühestens nach rund 1 ms (überschlagen), weil main.c, Zeilen 72 bis 76, zwischen Lesen und Schreiben der Pins 28 ADC-Werte und drei I²C-Zugriffe ausführt; TPS3431 S. 6: 1,36 bis 1,84 s.",
+   "berichtigung": "DOPPELT ZU B08-02 (dort steht auch schon der fehlende Schritt in Stufe C mit TP21), B20-06 und B07-06. Neu sind die Prüfung des Watchdogs über 0x314 und der Hinweis, dass das Latch in T1 und Stufe B nie gesetzt ist. Berichtigung: Die Abnahmetabelle in T1 lässt sich zum Teil ausführen. MOTION_CLEAR_N ist an U50.4 (SOT-23) messbar und zeigt mit offenem und geschlossenem J22, ob U61, U29 und U50 arbeiten; ungeprüft bleiben der Löscheingang von U27 und U54. WAKE_IO.md verlangt sogar die Aufzeichnung von „motion latch Q“ und INP. Außerdem nennt Stufe C (Zeile 147) für den Watchdog 1,36 bis 1,84 s nach dem Ausfall des Lebenszeichens; richtig sind 1,86 bis 2,35 s, und am Motion-Bus ist das nicht zu sehen. EMPFEHLUNG: wirkt mit Änderung. Die Grenze 0,5 ms an TP21 trennt Hardware und Firmware sicher; der Schritt findet auch einen Ausfall von U61, den der Vergleich von IO47 und IO42 nicht sieht (F06-01). Zusätzlich TP10 beobachten, sonst bleibt U2 ungeprüft. In 0x314 ist es Byte 0, Bit 6. Für T1 mit leerem ESP32 fehlt eine Bedingung: TP33 muss auf 3,3 V liegen, sonst nimmt AON_WAKE_EN nach 4,80 bis 5,27 s das Latch weg, und am Akkueingang müssen mindestens 33,4 V anliegen; an R236.1 braucht U51 alle 1,3 s eine fallende Flanke, abzulesen ist MOTION_ARMED an R240.1."
+  },
+  {
+   "befund": "B19X-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Mit offenem J14 endet jede Freigabe wenige zehn Millisekunden nach dem Einschalten des Motion-Gates (U36: 12 bis 28 ms) mit „Chopper meldet Fehler“. Die Prüfstand-Anleitung erwähnt J14 an keiner Stelle. N passt: Die Platine verhält sich richtig und sicher, es fehlt ein Hinweis in der Anleitung.",
+   "eigener_nachweis": "Netzliste: J14.1 liegt an R311 (10 kΩ nach 2,5 V) und über R421 an U32.9 und U32.10; U32.13 zieht CHOP_THERMAL_OK, D66 und U34 ziehen CHOP_FAULT_N an U28.6. Obere Schwelle 2,5 V × 100/101 = 2,475 V, offen 2,500 V, Abstand 24,8 mV; nach Abzug von 5,5 mV Offset (LM339B, SLCS006Z S. 7) und 1 mV Leckstrom von D410 bleiben 18 mV. Eigener Lauf (ZP7_firmware.txt, Fall 4, U36 mit 20 ms): Freigabe angenommen, danach Latch gelöscht, Ereignis 0x0404, Sperrgrund „Quittung“; mit 10 kΩ an J14 (1,25 V) Zustand „freigegeben“.",
+   "berichtigung": "Kleine Berichtigung: Der Eingangsstrom des LM339B fließt aus den Eingängen heraus und hebt den Knoten um bis zu 2 mV; er verringert den Abstand nicht, er vergrößert ihn. Ergänzung: Stufe C setzt T5 voraus, und dort ist „NTC open/short/hot response“ verlangt; der Prüfer hat J14 dann also schon benutzt, nur die Anleitung nennt ihn nicht. EMPFEHLUNG: wirkt (nachgespielt). Quittieren lässt sich 0x0404 erst, wenn der Widerstand gesteckt oder der Motion-Bus so weit entladen ist, dass die Chopper-Steuerung aus ist. Der Widerstand an J14 muss danach auf die Abbauliste aus S02-10, denn vergessen nimmt er der Bank die einzige Temperaturabschaltung in Hardware."
+  },
+  {
+   "befund": "B01X-04",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Lücken in der externen Stückliste bestätige ich: Alle 25 Positionen gelesen, M5 kommt nur bei den Kabelschuhen vor, für J20 bis J23 steht kein Gegenstecker. Eine der genannten Folgen ist falsch. N passt: Es geht um fehlende Positionen für Teile, die vor dem Zusammenbau ohnehin ausgewählt werden müssen.",
+   "eigener_nachweis": "A3_EXTERNE_STUECKLISTE.csv, Zeilen 2 bis 26; Volltextsuche nach M5 im Paket: nur CONNECTOR_ASSEMBLY.md (Zeilen 9 und 22), REV_A_ASSUMPTIONS A13 und Teilebeschreibungen; MECHANICAL_CATALOG_BOM.json enthält nur M3. Würth 7461103, Rev. 001.005, S. 1, Schnitt A-A als Bild geprüft: M5 geht durch die ganze 5,0 ± 0,2 mm dicke Wand, die Stufe dahinter liegt mit 3,1 mm Höhe unter der Schraubenachse (9,0 mm). external-integration-gates.json: EXT_LUG_BATT „verify thread engagement“, EXT_BUTTON und EXT_PERMISSION „Select switch/mating harness“.",
+   "berichtigung": "DOPPELT ZU B17X-05 und B03X-22 (Schrauben) sowie B03B-03 und B18-05 (Gegenstecker und Verriegelung an J20 und J22). Neu sind nur die Buchsen für J21 und J23, die allein dem Service dienen. Berichtigung: Eine zu lange Schraube kann nicht aufsetzen, weil das Gewinde durchgeht; sie steht nur hinten über. Es bleibt die zu kurze Schraube mit zu wenig Gewinde. Art bekannt_offen statt neu, denn Einschraubtiefe und Kabel für J20 und J22 stehen als offene Punkte in external-integration-gates.json und in Annahme A14. EMPFEHLUNG: wirkt. Rechnerisch passt M5 × 10: 5,0 bis 5,2 mm Gewinde, 1,0 bis 1,5 mm Kabelschuh (Annahme), 1,0 mm Scheibe und rund 1,3 mm Federring ergeben 8,3 bis 9,0 mm, der Überstand bleibt unter 2 mm. Bei J20 und J22 löst eine bloße Buchse das Problem nicht; dort gilt die Forderung nach Verriegelung aus B03B-03."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N27-01",
+   "bereich": "B19",
+   "pruefpunkt": "B19.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "TP19, TP14 und TP34 liegen 1,0 bis 1,2 mm neben fremden Anschlüssen: Ein Abrutscher beim Messen schaltet den Roboter hart aus oder nimmt den Antrieben die Freigabe",
+   "ort": {
+    "refdes": [
+     "TP19",
+     "R258.1",
+     "TP14",
+     "C307.1",
+     "TP34",
+     "R410.2"
+    ],
+    "netze": [
+     "MAIN_FAULT_N",
+     "MOTION_IMON_ADC",
+     "V3V3",
+     "CHOP_NTC",
+     "ESP_MOTION_RESET",
+     "MAIN_FAULT_ESP_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     143.0,
+     181.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "B19-02 und S02-01 behandeln nur Messpunkte mit 42 V und 5 V. Drei Kleinspannungs-Messpunkte haben ebenso nahe Nachbarn, und gerade sie sollen laut Unterlagen und mehreren Empfehlungen im Betrieb gemessen werden: TP19 (Annahmen A02 und A03, B19-04, B19-05, F05-03), TP14 (T1, F06-02) und TP34 (B07-02, B19X-02). Rutscht die Spitze von TP19 auf R258.1, zieht das niederohmige IMON-Netz MAIN_FAULT_N auf low; das Hauptfehler-Latch U23 setzt, und der Hauptschalter trennt sofort die ganze Versorgung. Rutscht sie von TP14 auf C307.1, liegt CHOP_NTC auf 3,3 V; der Chopper-Schutz meldet Fühlerbruch, sperrt den Chopper und löscht das Freigabe-Latch U27. Rutscht sie von TP34 auf R410.2, liest der ESP32 am Eingang IO35 einen Hauptfehler und sperrt die Antriebe bis zum nächsten Neustart. Bauteile nehmen dabei keinen Schaden.",
+   "nachweis": "Abstände Rand zu Rand mit wirklicher Padform (rechnungen/ZP7_messpunkt_nachbarn.txt): TP19 zu R258.1 1,15 mm, TP14 zu C307.1 1,24 mm, TP34 zu R410.2 1,04 mm. TP19: R215 (47 kΩ nach AON_3V3) gegen R258, R61 und R60 mit R59, zusammen 7,0 kΩ, ergibt 0,41 bis 0,86 V bei 0 bis 45 A Motion-Strom; U53 (SN74LVC1G14) schaltet bei 3,2 bis 3,5 V Versorgung erst zwischen 0,9 und 1,4 V um und liest low, weiter über U58, U24, U23 und U25 auf AON_WAKE_EN (rechnungen/ZP7_abrutschen_logik.txt). TP14: 3,3 V liegen über der oberen Fensterschwelle von 2,475 V an U32.11. Unveränderter Firmware-Kern (rechnungen/ZP7_firmware.txt, Fälle 7 und 8): 20 ms genügen für Ereignis 0x0401, das nur ein Neustart löscht, und für 0x0404 mit gelöschtem Latch.",
+   "empfehlung": "In T0 zusammen mit den Teilen aus B19-02 auch R258, C307 und R410 mit Polyimidband abdecken. Sobald Antriebe angeschlossen sind, an TP14, TP19 und TP34 nur mit vorher angelöteten Drähten messen. Bei einer Layoutänderung die Messpunkte mindestens 3 mm von fremden Lötflächen entfernt setzen.",
+   "auswirkung": "Am Prüfstand ein unerklärlicher Abbruch. Am Roboter mit freigegebenen Antrieben fallen die Arme, weil sie keine Bremsen haben (E4a), während eine Person mit der Messspitze an der Platine arbeitet; über TP19 wird auch der Rechner hart getrennt.",
+   "quellen": [
+    "Texas Instruments, SN74LVC1G14, elektrische Kennwerte, VT− bei 3 V und 4,5 V",
+    "Texas Instruments, LM339B, SLCS006Z, S. 7",
+    "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A02 und A03",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 397, 400 und 470 bis 475"
+   ]
+  }
+ ],
+ "bemerkung": "Gegengeprüft mit eigenen Skripten und dem unveränderten Firmware-Kern in einer eigenen Kopie (kopie/ZP7). Folgen für andere Einträge: Die Aussage in B11-11, TP7 und TP8 seien durch den Hauptschalter geschützt, trifft nicht zu (S02-01). Der in B11-12 empfohlene Vergleich „sobald IMON mehr als 15 A meldet“ erkennt gerade den Ausfall IMON = 0 nicht. Die Empfehlung aus S02-08 zu idle_poweroff_min widerspricht S01-02. Der Widerstand an J14 aus B19X-03 gehört auf die Abbauliste aus S02-10. Fünf Einträge sind im Kern doppelt: S02-01, S02-07, B19X-02, B01X-04 ganz, S02-06 teilweise.",
+ "dateien": [
+  "rechnungen/ZP7_tp7_geometrie.py",
+  "rechnungen/ZP7_tp7_geometrie.txt",
+  "rechnungen/ZP7_tp7_kurzschluss.py",
+  "rechnungen/ZP7_tp7_kurzschluss.txt",
+  "rechnungen/ZP7_tp7_probe.py",
+  "rechnungen/ZP7_tp7_probe.txt",
+  "rechnungen/ZP7_firmware.c",
+  "rechnungen/ZP7_firmware.txt",
+  "rechnungen/ZP7_dienst.py",
+  "rechnungen/ZP7_dienst.txt",
+  "rechnungen/ZP7_akkutausch.c",
+  "rechnungen/ZP7_akkutausch.txt",
+  "rechnungen/ZP7_bezeichner.py",
+  "rechnungen/ZP7_bezeichner.txt",
+  "rechnungen/ZP7_t0_d63.py",
+  "rechnungen/ZP7_t0_d63.txt",
+  "rechnungen/ZP7_kleinrechnungen.py",
+  "rechnungen/ZP7_kleinrechnungen.txt",
+  "rechnungen/ZP7_messpunkt_nachbarn.py",
+  "rechnungen/ZP7_messpunkt_nachbarn.txt",
+  "rechnungen/ZP7_abrutschen_logik.py",
+  "rechnungen/ZP7_abrutschen_logik.txt",
+  "rechnungen/ZP7_schreiben.py"
+ ]
+}

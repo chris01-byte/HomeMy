@@ -1,0 +1,237 @@
+[
+ {
+  "id": "T02-01",
+  "bereich": "B19",
+  "pruefpunkt": "B19.1",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die verlangte Messung BST−SRC am Motion-Gate liegt an C9 nur 0,87 mm neben der Systembus-Messleitung: Ein Abrutscher setzt den Motion-Bus ohne Freigabe unter Spannung oder zerstört U2; auch TP30 (ESP32-Pin) und TP27 liegen ungeschützt neben 42 V",
+  "ort": {
+   "refdes": [
+    "C9",
+    "R30",
+    "C29",
+    "U2.12",
+    "U2.13",
+    "TP30",
+    "U10.32",
+    "R332",
+    "TP27",
+    "R302"
+   ],
+   "netze": [
+    "MOTION_BST",
+    "MOTION_COMMON",
+    "MOTION_KELVIN_P",
+    "CHOP_ACTIVE_N",
+    "MOTION_BUS_P",
+    "CHOP_10V"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    179.0,
+    100.8
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "REV_A_ASSUMPTIONS A05 verlangt, PU, Gate-Source, BST−SRC und den Shuntstrom unter Spannung zu messen. Für BST gibt es keinen Messpunkt; B19-01 nennt C9.1 als Ersatzkontakt. Genau dort liegt aber das Pad R30.1 am Netz MOTION_KELVIN_P, das ohne Schalter am Systembus hängt (36 bis 42 V): 0,87 mm neben C9.1 (BST) und 0,87 mm neben C9.2 (SRC = MOTION_COMMON), dazu das lackierte Via der Messleitung 0,44 mm neben C9.2. Überbrückt die Spitze R30.1 und C9.2 bei gesperrtem Motion-Gate, speist der Systembus über die 114 mm lange Messleitung und die Körperdioden von Q9 und Q10 den Motion-Bus. Die Antriebe stehen dann ohne Freigabe unter Spannung. Solange der Kontakt besteht, trennen weder Not-Halt noch Watchdog; die Firmware öffnet den Hauptschalter höchstens nach einem vorausgegangenen Stopp (B08-04). Danach bleibt der Bus noch rund eine Minute geladen (R332). Beim Laden fließen kurz rund 100 A durch die 0,2-mm-Bahn, und CS+ von U2 fällt weit unter CS−. U2 kann dabei Überstrom- und Kurzschlussstufe unbemerkt verlieren, wie S02-01 es für TP7 zeigt. Überbrückt sie R30.1 und C9.1, liegen 36 bis 42 V zwischen BST und SRC (zulässig 16 V) und U2 ist zerstört; ob das Gate danach zu bleibt, ist offen. Zwei weitere Stellen fehlen in B19-02, weil dort nur die Umgebung der 42-V-Messpunkte betrachtet ist: (a) TP30 (CHOP_ACTIVE_N, von A07 verlangt) führt ohne Vorwiderstand auf IO39 (U10.32) und liegt 0,40 mm neben der lackierten Fläche MOTION_BUS_P und 2,76 mm neben dem blanken Pad R332.1 an derselben Schiene. Ritzt die Spitze den Lack, liegt die Busspannung am ESP32 und über dessen Schutzdiode an der gemeinsamen 3,3-V-Schiene, die auch Watchdog, Not-Halt-Auswertung und Freigabe-Latch versorgt. (b) TP27 (CHOP_10V) liegt 2,67 mm neben R302.1 (MOTION_BUS_P) und 2,30 mm neben R302.2. 42 V auf der 10-V-Schiene überschreiten die Grenzwerte von U31 (18 V) und U33 (20 V); der Schluss nach R302.2 schaltet den Chopper dauernd ein.",
+  "nachweis": "Abstände allein aus F_Cu.gtl und F_Mask.gts mit eigenem Gerber-Leser, gegen die Platinendatei abgeglichen (0 Abweichungen auf In1, In2 und B; auf F nur die netzlosen Ätzflächen der Netzbrücken und Passermarken). rechnungen/T02_ersatzkontakte.txt: alle 40 Messpunkte und 37 Ersatzkontakte mit jedem fremden blanken Pad bis 3 bzw. 2 mm und der Klasse des Schlusses; Bilder notizen/T02_bilder/c9_r30.png und tp30_f.png. rechnungen/T02_messleitung.txt: RSH2.2 bis R30.1 114 mm, 281 mΩ; Laden von 0,94 bis 1,4 mF auf 36 bis 42 V: Spitze 93 bis 109 A (Kurzschlussschwelle des Hauptschalters 103 bis 133 A), 0,4 bis 0,9 J in der Bahn, +150 bis +310 K ohne Wärmeabgabe; die Bahn übersteht das Laden also in der Regel. TPS4811-Q1 SLUSEE5E S. 7: BST gegen SRC höchstens 16 V, CS+ gegen CS− −0,3 bis 0,3 V. TI SFFS364 S. 5: 13 % der Chipausfälle „Gate output stuck high“. Netzliste: Am Netz CHOP_ACTIVE_N hängen nur U35.4, R232 (10 kΩ nach 3,3 V), U10.32 und TP30. Widerlegungsversuch: C29.1 führt dasselbe Netz wie C9.1 und hat im Umkreis von 2 mm außer C29.2 kein fremdes blankes Kupfer, und SRC liegt an TP9 ohne fremdes blankes Kupfer bis 3 mm. Die Messung ist also ohne diese Gefahr möglich, nur steht das in keiner Unterlage, und B19-01 nennt den ungünstigen Kontakt. Die übrigen Ersatzkontakte aus B19-01 zerstören beim Abrutschen auf den Nachbarn nichts.",
+  "empfehlung": "In die Prüfanweisung aufnehmen: BST an C29.1 und SRC an TP9 messen, nicht an C9; C9, R30, R302 und R332 vor dem ersten Einschalten mit Polyimidband abdecken. TP30 nur über einen vorher spannungsfrei angelöteten Draht mit 10 kΩ in Reihe messen und nie mit der Spitze berühren, solange der Motion-Bus geladen ist. Das ergänzt B19-02 (Messdrähte an TP3, TP4, TP7, TP8, TP13) und berichtigt die Liste der Ersatzkontakte in B19-01. Nächste Platine: eigener Messpunkt für BST, R30 mindestens 3 mm von C9 entfernt, 10 kΩ in CHOP_ACTIVE_N am ESP32 (wie R410 bis R413) und TP30 aus der 42-V-Fläche herausrücken.",
+  "auswirkung": "Ein Handgriff bei einer verlangten Messung kann Arme, Fahrantrieb und Lift trotz gesperrter Freigabe unter Spannung setzen oder das Motion-Gate, die Chopper-Steuerung oder den ESP32 mitsamt der 3,3-V-Logik zerstören. Ohne Abrutschen besteht keine Gefahr.",
+  "quellen": [
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A05 und A07",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 7, Abschnitt 6.1",
+   "Texas Instruments, SFFS364 (Mai 2022), S. 5 und 7",
+   "manufacturing/DRAFT_NOT_RELEASED/gerbers, F_Cu und F_Mask",
+   "rechnungen/T02_ersatzkontakte.txt, T02_messleitung.txt"
+  ]
+ },
+ {
+  "id": "T02-03",
+  "bereich": "B15",
+  "pruefpunkt": "B15.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Vollständige Schlussliste: 31 Netzpaare außerhalb aller bisherigen Fehlerlisten, bei denen eine Brücke eine Schutzfunktion aufhebt oder einen Schalter umgeht, meist ohne Anzeichen beim Einschalten; Messstellen, Sollwerte und Grenzen für die Kontrolle nach der Bestückung fehlen",
+  "ort": {
+   "refdes": [
+    "C9",
+    "R30",
+    "C241",
+    "C206",
+    "U11",
+    "R264",
+    "R322",
+    "R303",
+    "U10.24",
+    "U16.7",
+    "U5.4",
+    "U29"
+   ],
+   "netze": [
+    "MOTION_KELVIN_P",
+    "MOTION_COMMON",
+    "MAIN_KELVIN_P",
+    "SYS_BUS_P",
+    "INA_IN_N",
+    "V3V3",
+    "MOTION_TEMP_FLT_N",
+    "MOTION_FLT_N",
+    "MOTION_PERMIT",
+    "CHOP_QUALIFY_N",
+    "CHOP_REQUEST",
+    "ESP_MAIN_HOLD"
+   ],
+   "lage": "F.Cu, In1.Cu, In2.Cu, B.Cu",
+   "koordinate_mm": [
+    34.7,
+    80.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Die Fehlerlisten der ersten beiden Runden enthalten Nachbarpins, Bauteile, Kabeladern und einzelne Handlötstellen. Aus den Fertigungsdaten ergeben sich 2195 Netzpaare mit nahen Stellen; für 493 davon führt ein Schluss zu Klasse V oder G. 98 dieser Paare haben eine Stelle, die bei Bestückung oder Nacharbeit, durch einen Span oder durch einen Leiterplattenfehler überbrückt werden kann (blank gegen blank bis 1,0 mm zwischen zwei Bauteilen, blank gegen lackiert bis 0,30 mm, lackiert unter 0,25 mm, an Handlötstellen und Messpunkten bis 1,5 bzw. 0,6 mm). 31 davon stehen in keiner bisherigen Liste. 15 zeigen beim Einschalten und Freigeben kein Anzeichen, eines nur bei ungünstigen Treiberstärken; 8 verhindern den Start oder die Freigabe, wenn sie von Anfang an bestehen, und sind nur gefährlich, wenn sie im Betrieb entstehen; 7 betreffen Leistungs- und Messnetze. Die wichtigsten: (1) Umgehung der Schalter (G): C9.2–R30.1 0,87 mm blank (Motion-Bus ohne Freigabe unter Spannung, siehe T02-01); auf In1 MAIN_KELVIN_P–SYS_BUS_P 0,21 mm (66,4 | 96,6), MOTION_GATE_DRIVE–MOTION_KELVIN_N 0,21 mm (177,7 | 100,3) und MOTION_GATE_DRIVE–MOTION_KELVIN_P 0,22 mm (180,7 | 94,4). (2) Akku auf der 3,3-V-Schiene (G): C241.2–C206.1 (INA_IN_N–V3V3) 0,62 mm blank, nur 10 Ω vom Akku entfernt und auch im Aus-Zustand unter Spannung; daneben U11.8 (INA_VBUS) 0,70 mm neben U11.6 (V3V3). Die in B15-08 empfohlenen Serienwiderstände in den NTC-Leitungen helfen hier nicht. (3) Meldeleitungen, die ein stärkerer Ausgang festhält: MOTION_TEMP_FLT_N 0,24 mm neben MOTION_PERMIT (B.Cu, 196,4 | 224,6) und 0,28 mm neben R264.1 (ESP_UART_TX) (203,6 | 225,6), V: Nach einer Übertemperatur schaltet U2 von selbst wieder ein, weil Latch und Firmware nichts erfahren. MOTION_FLT_N 0,28 mm neben R322.1 (CHOP_FAULT_PWR, 10 V; U28 verträgt 6,5 V) (158,9 | 207,4), G, wenn die Brücke im Betrieb entsteht; sonst verhindert sie die Freigabe. (4) Chopper: CHOP_QUALIFY_N–V3V3 0,21 mm (201,5 | 207,8) und CHOPPER_N–CHOP_REQUEST 0,20 mm (B.Cu, 231,5 | 168,5): Chopper wirkungslos, „bereit“ bleibt stehen (V); R303.1–CHOP_10V 0,20 mm (182,1 | 173,5): Chopper dauernd ein, bis der Bankfühler auslöst (G). (5) Abschaltwege (V): U10.24 (MOTION_PERMIT_SENSE)–ESP_MAIN_HOLD 0,20 mm: Hauptpfad bleibt ohne ESP32 ein; U16.7–AON_3V3 0,20 mm: langer Tastendruck wirkungslos; U5.4 (Referenz)–MOTION_LATCH_UV_SENSE 0,21 mm: Unterspannungs-Latch wirkungslos. Für den Not-Halt ist die Suche vollständig: 25 Netzpaare im Logikteil heben ihn auf, 14 davon mit einer nahen Stelle. Über B08-01, F06-01, L03-01 und L04-01 hinaus zeigt sie einen Punkt, der eine Abhilfe betrifft: Die Bahn MOTION_PERMIT läuft unter U29 zwischen den Pinreihen hindurch, 0,20 mm neben U29.5 (3,3 V) und 0,20 mm neben U29.4. Die in F06-01 empfohlene Vertauschung der Eingänge an U29 beseitigt die gefährliche Nachbarschaft deshalb nur, wenn auch diese Bahn verlegt wird. T0 und V1 verlangen nur allgemein, Kurzschlüsse auszuschließen; Stellen, Messkontakte, Sollwerte und Grenzwerte fehlen. Jede einzelne Brücke ist unwahrscheinlich, weil Lötstopp dazwischenliegt oder der Abstand bauformüblich ist; deshalb N wie bei B15-08 und B15X-03.",
+  "nachweis": "rechnungen/T02_schluesse.csv: alle 2195 Netzpaare, 3201 Zeilen (Lage, Ort, Abstand, Art a bis d, Wirkung in vier Zuständen, Klasse, zweiter Fehler, Erkennung); Klassen S 1489, E 213, V 269, G 224. rechnungen/T02_messliste.csv: die 98 Paare mit je zwei Messkontakten, Sollwiderstand der stromlosen Platine aus dem Widerstandsnetz und dem Übergangswiderstand, unter dem die Schutzfunktion ausfällt; Auszählung T02_zaehlen.txt. Wirkung: eigener Schaltungssimulator aus der Netzliste (T02_schluss.cpp, 177 Knoten, 1210 Kleinspannungspaare, je zwei Annahmen zur Treiberstärke, Schluss von Anfang an und Schluss im freigegebenen Betrieb, dazu 1 kΩ bis 1 MΩ). Der fehlerfreie Lauf besteht alle Stopp- und Abschaltprüfungen; bekannte Fälle (J22.2 gegen Rücklesung, U29.5–6, U54.4–5, U27.6–7) erscheinen wie in B08-01 und L04-01. 323 Paare der Leistungs-, Gate- und Messnetze und 662 Paare mit unbelegten Pins nach Datenblatt und Pin-FMA (T02_hand.py), satte Schlüsse der Versorgungen gegen Masse nach dem Schutzkonzept. Not-Halt: T02_nothalt.txt. Erkennbarkeit: Pegel an allen ESP32-Eingängen gegen den fehlerfreien Lauf; bei den 15 stillen Paaren ändert sich keiner, den die Firmware bewertet. Widerlegungsversuch: PCBWay prüft nach eigener Angabe jede Platine mit Flying Probe gegen die Fertigungsdaten; Fehler der rohen Platine (Innenlagen, lackierte Bahnen) werden dort sehr wahrscheinlich gefunden, Brücken aus Bestückung, Handlöten, Einpressen und Nacharbeit nicht.",
+  "empfehlung": "(1) Vor dem ersten Einschalten die 28 G-Paare und die übrigen neuen Paare aus T02_messliste.csv (zusammen 48) stromlos messen, in einem Messbereich mit weniger als 0,3 V Prüfspannung, damit Schutzdioden nicht leiten, und ins Protokoll eintragen. (2) Drei kurze Funktionsproben aufnehmen und bei jeder Wartung wiederholen: Motion-Gate ohne Antriebe freigeben und TP22, TP23 und R233.2 nacheinander über 330 Ω sowie TP29 über 2,2 kΩ kurz an TP16 legen; das Motion-Gate muss jedes Mal abschalten und aus bleiben (TP21 low). J22 öffnen: TP21 sofort low. Im Aus-Zustand muss TP6, bei gesperrtem Motion-Gate TP10 spannungslos sein. (3) Im Bestelltext den Netzlistentest jeder Platine verlangen (B17-17). (4) Nächste Platine: R30 von C9 und C206 von C241 abrücken, MOTION_PERMIT nicht unter U29 durchführen, Melde- und Freigabeleitungen mit mindestens 0,5 mm Abstand zu Gegentaktausgängen, 3,3 V und 10 V führen oder LOGIC_GND dazwischenlegen.",
+  "auswirkung": "Eine unentdeckte Brücke an einer dieser Stellen zeigt sich im normalen Betrieb nicht. Die betroffene Schutzfunktion fehlt erst, wenn sie gebraucht wird; bei (1) stehen Motion-Bus oder Systembus ohne Freigabe unter Spannung, bei (2) ist die gesamte 3,3-V-Logik mit allen Stopppfaden betroffen.",
+  "quellen": [
+   "manufacturing/DRAFT_NOT_RELEASED/gerbers und Bohrdaten (eigene Auswertung)",
+   "DESIGN_REVIEW_AND_BRINGUP.md, Stufe T0; verification-plan.md, V1",
+   "Texas Instruments, SN74LVC1G11, Grenzwerte (VI höchstens 6,5 V)",
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E, S. 27 (Wiederanlauf nach Übertemperatur)",
+   "PCBWay, PCB Capabilities, „Electrical test“ (datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html)"
+  ]
+ },
+ {
+  "id": "N27-01",
+  "bereich": "B19",
+  "pruefpunkt": "B19.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "TP19, TP14 und TP34 liegen 1,0 bis 1,2 mm neben fremden Anschlüssen: Ein Abrutscher beim Messen schaltet den Roboter hart aus oder nimmt den Antrieben die Freigabe",
+  "ort": {
+   "refdes": [
+    "TP19",
+    "R258.1",
+    "TP14",
+    "C307.1",
+    "TP34",
+    "R410.2"
+   ],
+   "netze": [
+    "MAIN_FAULT_N",
+    "MOTION_IMON_ADC",
+    "V3V3",
+    "CHOP_NTC",
+    "ESP_MOTION_RESET",
+    "MAIN_FAULT_ESP_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    143.0,
+    181.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "B19-02 und S02-01 behandeln nur Messpunkte mit 42 V und 5 V. Drei Kleinspannungs-Messpunkte haben ebenso nahe Nachbarn, und gerade sie sollen laut Unterlagen und mehreren Empfehlungen im Betrieb gemessen werden: TP19 (Annahmen A02 und A03, B19-04, B19-05, F05-03), TP14 (T1, F06-02) und TP34 (B07-02, B19X-02). Rutscht die Spitze von TP19 auf R258.1, zieht das niederohmige IMON-Netz MAIN_FAULT_N auf low; das Hauptfehler-Latch U23 setzt, und der Hauptschalter trennt sofort die ganze Versorgung. Rutscht sie von TP14 auf C307.1, liegt CHOP_NTC auf 3,3 V; der Chopper-Schutz meldet Fühlerbruch, sperrt den Chopper und löscht das Freigabe-Latch U27. Rutscht sie von TP34 auf R410.2, liest der ESP32 am Eingang IO35 einen Hauptfehler und sperrt die Antriebe bis zum nächsten Neustart. Bauteile nehmen dabei keinen Schaden.",
+  "nachweis": "Abstände Rand zu Rand mit wirklicher Padform (rechnungen/ZP7_messpunkt_nachbarn.txt): TP19 zu R258.1 1,15 mm, TP14 zu C307.1 1,24 mm, TP34 zu R410.2 1,04 mm. TP19: R215 (47 kΩ nach AON_3V3) gegen R258, R61 und R60 mit R59, zusammen 7,0 kΩ, ergibt 0,41 bis 0,86 V bei 0 bis 45 A Motion-Strom; U53 (SN74LVC1G14) schaltet bei 3,2 bis 3,5 V Versorgung erst zwischen 0,9 und 1,4 V um und liest low, weiter über U58, U24, U23 und U25 auf AON_WAKE_EN (rechnungen/ZP7_abrutschen_logik.txt). TP14: 3,3 V liegen über der oberen Fensterschwelle von 2,475 V an U32.11. Unveränderter Firmware-Kern (rechnungen/ZP7_firmware.txt, Fälle 7 und 8): 20 ms genügen für Ereignis 0x0401, das nur ein Neustart löscht, und für 0x0404 mit gelöschtem Latch.",
+  "empfehlung": "In T0 zusammen mit den Teilen aus B19-02 auch R258, C307 und R410 mit Polyimidband abdecken. Sobald Antriebe angeschlossen sind, an TP14, TP19 und TP34 nur mit vorher angelöteten Drähten messen. Bei einer Layoutänderung die Messpunkte mindestens 3 mm von fremden Lötflächen entfernt setzen.",
+  "auswirkung": "Am Prüfstand ein unerklärlicher Abbruch. Am Roboter mit freigegebenen Antrieben fallen die Arme, weil sie keine Bremsen haben (E4a), während eine Person mit der Messspitze an der Platine arbeitet; über TP19 wird auch der Rechner hart getrennt.",
+  "quellen": [
+   "Texas Instruments, SN74LVC1G14, elektrische Kennwerte, VT− bei 3 V und 4,5 V",
+   "Texas Instruments, LM339B, SLCS006Z, S. 7",
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A02 und A03",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 397, 400 und 470 bis 475"
+  ]
+ },
+ {
+  "id": "N21-01",
+  "bereich": "B04",
+  "pruefpunkt": "B04.9",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Drei weitere vorgeschlagene Abhilfen schaden oder heben sich auf: VS von U1 über 100 Ohm ohne Diode, Neustart der Firmware 1 s nach dem Ausschalten, 100-V-Diode an U30",
+  "ort": {
+   "refdes": [
+    "U1.22",
+    "U1.15",
+    "U1.23",
+    "C1",
+    "C2",
+    "U10.22",
+    "D64",
+    "U30.1",
+    "U30.8"
+   ],
+   "netze": [
+    "BATT_SENSED_P",
+    "MAIN_COMMON",
+    "MAIN_CAP",
+    "ESP_MAIN_HOLD",
+    "CHOP_10V",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    69.75,
+    101.1
+   ],
+   "datei": "stand/alle_befunde.json, Empfehlungen in B04-02, B04-03, B07-05, B01-02, B03C-01 und B17-06; firmware/pmu-esp32/main/main.c, app_main()"
+  },
+  "beschreibung": "S06-03 nennt drei Empfehlungen, die ohne Ergänzung neue Fehler schaffen. Beim Nachrechnen kamen drei weitere dazu. Es geht um die Empfehlungen, nicht um neue Fehler der Platine. (a) B04-02 und B04-03 empfehlen, VS von U1 über einen Serienwiderstand (zum Beispiel 100 Ohm) und mindestens 1 µF zu versorgen. Eine Diode von MAIN_COMMON nach VS nennt B04-03 nur „wahlweise“, S06-03 nur für 10 kOhm. Schaltet das Motion-Gate einen Kurzschluss ab, während der Hauptschalter eingeschaltet bleibt, springt MAIN_COMMON in weniger als 1 µs von wenigen Volt auf die Klemmspannung, VS bleibt hinter dem RC-Glied stehen, und OUT liegt weit über VS. Heute tritt das nicht auf, weil VS direkt am Akkueingang hängt. (b) B07-05 empfiehlt, die Firmware rund 1 s nach dem Lösen von ESP_MAIN_HOLD selbst neu zu starten. app_main() setzt HOLD beim Start als erste Handlung wieder. Zwei andere vorgeschlagene Prüfungen gehen damit verloren: Die Meldung „Hauptschalter öffnet nicht“ (F01-02) nach 2 s wird nie erreicht, und die Firmware läuft mit durchlegiertem Hauptschalter nach jedem Ausschalten einfach neu an, ohne den Defekt zu melden. Die Startsperre bei leerem Akku (S05-01) kann noch im Startfenster (4,87 bis 5,20 s) überschrieben werden, weil der zweite Start kein Kaltstart mehr ist. (c) B01-02, B03C-01 und B17-06 verlangen für D64 eine Schottky-Diode mit 100 V. Solche Dioden haben schon bei 0,1 A rund 0,5 V. Wird U30 nach B03A-02 über einen Widerstand versorgt, liegt OUT nach einem Kurzschluss am Motion-Bus dann mehrere Millisekunden über dem Grenzwert von 0,3 V gegen IN.",
+  "nachweis": "(a) ngspice, ZP1_vs_abhilfe.txt, Abschaltstrom 205 bis 306 A: OUT gegen VS 18,3 bis 25,4 V für 0,3 bis 0,7 µs mit 100 bis 220 Ohm und 0,49 bis 1,0 µF wirksam; zulässig sind 16,5 V. CAP liegt dabei 6 bis 13 V unter OUT, zulässig sind 0,3 V (SNOSDF6 S. 5). Mit Diode MAIN_COMMON nach VS 8,8 bis 11,7 V, in der Schaltung von TI 7,3 bis 10,2 V, heute 8 V. (b) main.c: board_keep_main_hold() ist die erste Zeile von app_main(); lifecycle.c Z. 13: main_hold = true beim Start; Z. 33: nach dem Lösen geschieht nichts mehr. U22 (Netzliste): KILL bleibt high, solange HOLD oder das Startfenster ansteht. LTC6993, DIVCODE 7, 120 kOhm: 4,87 bis 5,20 s (ZP1_handrechnungen.txt). (c) ZP1_u30_widerstand.txt: 100-V-Diode PMEG10020ELR (0,505 V typisch bei 0,1 A) mit 47/100/220 Ohm: OUT 0,55/0,51/0,46 V über IN für 5 bis 8 ms; 60-V-Typ der 2-A-Klasse (Annahme 0,33 V bei 0,3 A) 0,32/0,28/0,24 V. Die Folgen in (a) und (c) sind belegte Grenzwertverletzungen; ob die Bausteine Schaden nehmen, ist nicht belegt.",
+  "empfehlung": "(a) Zu jedem Widerstand vor VS eine schnelle Diode mit mindestens 75 V (wie D8 auf dem Prüfboard) von MAIN_COMMON nach VS vorsehen und C2 unmittelbar zwischen CAP und dem VS-Pin lassen. (b) Vor dem Neustart nach B07-05 den Ausschaltgrund und das Ergebnis der Prüfung aus F01-02 speichern, die Prüfung kurz vor den Neustart legen und HOLD nach einem solchen Neustart nicht von selbst wieder setzen. (c) Liegt D64 hinter dem Widerstand aus B03A-02, einen 60-V-Typ mit höchstens 0,3 V beim wirklichen Strom (rund 0,1 A bei 100 Ohm) wählen; dort sperrt D64 höchstens rund 46 V. Bleibt D64 direkt am Motion-Bus, sind 100 V nötig, und die Grenzwertverletzung aus B03A-02 bleibt bestehen.",
+  "auswirkung": "Werden die Abhilfen einzeln übernommen, verletzt U1 bei jedem abgeschalteten Motorkurzschluss einen Grenzwert, den er heute einhält, und zwei neue Schutzprüfungen der Firmware bleiben wirkungslos, ohne dass es auffällt.",
+  "quellen": [
+   "TI, LM74930-Q1, SNOSDF6, Oktober 2023, S. 5 (OUT gegen VS höchstens 16,5 V, CAP gegen OUT mindestens −0,3 V), S. 24 (Bild 8-1), S. 31 (Bild 8-14)",
+   "TI, LM74930Q1EVM, SLUUCW6, November 2023, S. 11 (R13, C18, D8)",
+   "TI, TPS7A4001, SBVS162B, Juli 2015, S. 4 (OUT gegen IN höchstens 0,3 V)",
+   "Nexperia, PMEG10020ELR, 1. Januar 2023, S. 5 (Flussspannung)",
+   "Vishay, BAT46W, Dokument 86406, S. 2",
+   "firmware/pmu-esp32/main/main.c, app_main(); components/pmu_core/src/lifecycle.c, Z. 9 bis 15 und 33",
+   "rechnungen/ZP1_vs_abhilfe.txt",
+   "rechnungen/ZP1_u30_widerstand.txt",
+   "rechnungen/ZP1_handrechnungen.txt"
+  ]
+ },
+ {
+  "id": "N25-02",
+  "bereich": "B16",
+  "pruefpunkt": "B16.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Ableitung des CAN-Schirms ist zu klein bemessen: Bei 8 kV liegen bis rund 1,04 kV an C245 (1 nF/1 kV) und an R245 (0805, höchstens 300 V)",
+  "ort": {
+   "refdes": [
+    "C245",
+    "R245",
+    "J16.4",
+    "J17.4"
+   ],
+   "netze": [
+    "CHASSIS",
+    "LOGIC_GND"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    20.0,
+    251.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Eine Entladung auf den Kabelschirm lädt C245 auf, bis sich die Ladung des Prüfgenerators (150 pF) verteilt hat; R245 baut die Spannung danach mit rund 1 ms ab. Mit 1 nF bleibt dabei etwa ein Achtel der Prüfspannung stehen. Schon bei 8 kV Kontaktentladung ist damit die Nennspannung von C245 erreicht, und R245 sieht das 3,5-Fache seiner höchsten Überlastspannung. Bei 15 kV Luftentladung sind es rund 2 kV. Das gilt, wenn LOGIC_GND geerdet ist, etwa am Prüfstand oder über einen Servicerechner; beim frei stehenden Roboter ist es weniger, für R245 aber immer noch zu viel. R245 kann überschlagen oder seinen Wert ändern, C245 durchschlagen; dann ist der Schirm mit LOGIC_GND verbunden. Die Lage der Teile behandelt L03-02, die nicht vorhandene Teilenummer B01-02; der Wert selbst wurde bisher nicht nachgerechnet.",
+  "nachweis": "rechnungen/ZP5_schirm.txt: 8 kV × 150 pF/(150 pF + 1 nF) = 1,04 kV, bei 15 kV 1,96 kV; mit 4,7 nF 247 und 464 V. Frei stehend mit 100 bis 1000 pF zwischen LOGIC_GND und Erde (Annahme) 453 bis 923 V bei 8 kV, mit 4,7 nF 101 bis 216 V. Yageo RC0805: 150 V Dauer, 300 V Überlast, 300 V Isolation (S. 5). C245 laut Stückliste 1 nF/1 kV (3A). CHASSIS hängt nur an J16.4, J17.4, C245.1 und R245.1. Der Murata-Katalog nennt 4,7 nF/1 kV X7R in 1206 (GRM31BR73A472KW01). requirements.yaml COM-003: esd_and_shield_strategy null, die Prüfschärfe ist also nicht festgelegt.",
+  "empfehlung": "Weil für C245 ohnehin eine neue Teilenummer nötig ist (B01-02), statt 1 nF gleich 4,7 nF mit 1 kV in 1206 wählen; das passt auf die vorhandene Lötfläche. R245 in 1206 oder als zwei Widerstände in Reihe erst bei der nächsten Layoutänderung. Auch wenn der Schirm mit dem Rahmen verbunden wird (L03-02), bleiben beide Teile nötig, weil der Rahmen selbst nur über sie an LOGIC_GND liegt (F07-10).",
+  "auswirkung": "Nach einer Entladung, etwa beim Stecken des CAN-Kabels, kann die Ableitung unbemerkt ausfallen oder der Schirm fest mit der Logikmasse verbunden sein. Leistungsteile und Not-Halt sind nicht betroffen.",
+  "quellen": [
+   "IEC 61000-4-2 (150 pF, 330 Ω)",
+   "Yageo, RC-Serie, 14.11.2025, S. 5",
+   "Murata, SMD-Kondensatorkatalog (GRM31BR73A472KW01)",
+   "Netzliste und Stückliste Rev A3"
+  ]
+ }
+]

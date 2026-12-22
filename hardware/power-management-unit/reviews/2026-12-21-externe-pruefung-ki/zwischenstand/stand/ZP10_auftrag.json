@@ -1,0 +1,447 @@
+[
+ {
+  "id": "B02X-02",
+  "bereich": "B02",
+  "pruefpunkt": "B02.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ausfall der gesperrten Rückstromsperre (BAT-003, MAIN-001) bleibt unbemerkt: Ein durchlegierter FET Q4-Q6 fällt im Betrieb nicht auf, und die Firmware wertet negativen Akkustrom nicht aus",
+  "ort": {
+   "refdes": [
+    "Q4",
+    "Q5",
+    "Q6",
+    "U1",
+    "U11"
+   ],
+   "netze": [
+    "SYS_BUS_P",
+    "MAIN_COMMON",
+    "BATT_SENSED_P"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 62-69"
+  },
+  "beschreibung": "BAT-003 und MAIN-001 (beide LOCKED) verbieten Rückspeisung in den Akku; das leisten allein Q4-Q6 als ideale Diode. Wird einer der drei parallelen FETs leitend, ändert sich im Fahrbetrieb nichts, weil die Bank ohnehin leitet. Beim Bremsen fließt der Strom dann über den Entladeanschluss in den Akku, bevor der Chopper bei 43,0 V anspricht. U1 meldet das nicht. Der INA228 misst den Strom vorzeichenrichtig, die Firmware prüft aber nur Obergrenzen. Für den Motion-Schalter gibt es eine solche Prüfung (E4b, FW-65), für die Rückstromsperre fehlt sie.",
+  "nachweis": "monitor.c vergleicht batt_ma nur mit i_warn_ma und i_stop_ma (größer als); in pmu-events.yaml gibt es kein Ereignis für Rückstrom; der INA228 wird ohne Grenzwerte konfiguriert (board.c Zeile 79). Höhe: höchstens 8,6 A laut Vorgabe, also 1,2 A je Zelle bei 7 parallelen. Die Energie je Bremsvorgang ist klein (500 J entsprechen rund 3 mAh bei 42 V), deshalb N und nicht höher.",
+  "empfehlung": "In der Firmware einen dauerhaft negativen Akkustrom (z. B. unter -1 A länger als 20 ms) als Fehler melden und die Antriebe sperren. Den Rückstromtest aus T3 nach jeder Überstrom- oder Kurzschlussabschaltung wiederholen.",
+  "auswirkung": "Nach einem FET-Kurzschluss wird der Akku bei jedem Bremsen über den nicht dafür freigegebenen Entladeanschluss geladen, bei vollem Akku bis zur Chopperschwelle von 43 V, ohne dass es jemand merkt.",
+  "quellen": [
+   "requirements.yaml, BAT-003, MAIN-001",
+   "ENTSCHEIDUNGEN.md, E4b"
+  ]
+ },
+ {
+  "id": "B04X-02",
+  "bereich": "B04",
+  "pruefpunkt": "B04.6",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ausfall der Rückstromsperre bliebe unbemerkt: Die Firmware wertet negativen Akkustrom nicht aus",
+  "ort": {
+   "refdes": [
+    "Q4",
+    "Q5",
+    "Q6",
+    "U1.1",
+    "U1.24",
+    "U11"
+   ],
+   "netze": [
+    "SYS_BUS_P",
+    "MAIN_COMMON",
+    "MAIN_DGATE"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    90.0,
+    55.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 62-69"
+  },
+  "beschreibung": "BAT-003 (LOCKED) verbietet die Rückspeisung in den Akku; dafür sorgt allein die Bank Q4-Q6 mit DGATE. Legiert einer dieser FETs durch oder bleibt DGATE eingeschaltet, ist der Vorwärtsbetrieb unauffällig. Bei jedem Bremsen fließen dann bis zu 8,6 A in den Akku, und weil der Akku den Bus unter 43 V hält, schaltet auch der Chopper nicht mehr ein. Der INA228 misst diesen Strom mit negativem Vorzeichen, die Firmware prüft den Akkustrom aber nur gegen obere Grenzen. Ein Ereignis für Rückstrom gibt es nicht, auch FW-50 bis FW-52 nennen keines.",
+  "nachweis": "monitor.c Zeilen 63 bis 69: nur Vergleiche batt_ma größer als Grenze; board.c Zeile 101: positiver Wert bedeutet Entladen. pmu-events.yaml, Gruppe 0x02: I_WARN, I_STOP, IDLE_CURRENT. TI SFFS950 S. 4: DGATE stuck at high 11 % der Ausfälle des Chips. Busspannung bei leitender Sperre: 42,0 V + 8,6 A x 60 mΩ = 42,5 V, unter der Einschaltschwelle des Choppers von 43,0 V (mindestens 42,68 V).",
+  "empfehlung": "Firmware um ein Ereignis für Rückstrom ergänzen, zum Beispiel Akkustrom unter -2 A länger als 0,5 s (die Regelzeit von U1 liegt nach eigener Rechnung unter 0,2 s), dazu die Rückladung je Bremsvorgang protokollieren. Bei wiederholtem Ansprechen Antriebe geordnet stoppen und Service melden. Die Sperre bei der Inbetriebnahme mit der Prüfung T3 einmal nachweisen.",
+  "auswirkung": "Eine gesperrte Anforderung kann nach einem Einzelfehler dauerhaft verletzt sein, ohne dass es jemand bemerkt. Bei vollem Akku steigt die Spannung beim Bremsen auf rund 42,5 V, also rund 4,25 V je Zelle; der Strom fließt über den Entladeanschluss des BMS. Wegen der kleinen Ladung je Bremsvorgang ist das keine unmittelbare Gefahr, deshalb Grad N.",
+  "quellen": [
+   "Texas Instruments SFFS950 (Oktober 2024), S. 4 Tab. 3-1",
+   "Texas Instruments LM74930-Q1, SNOSDF6 (Oktober 2023), S. 17 Abschnitt 7.3.2.2",
+   "requirements.yaml BAT-003 und CHOP-004; contracts/hardware/pmu-events.yaml"
+  ]
+ },
+ {
+  "id": "B11X-04",
+  "bereich": "B11",
+  "pruefpunkt": "B11.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Rückstrom in den Akku wird vom INA228 gemessen, aber von der Firmware nicht bewertet",
+  "ort": {
+   "refdes": [
+    "U11",
+    "RSH1",
+    "Q1",
+    "Q2",
+    "Q3"
+   ],
+   "netze": [
+    "BATT_SENSED_P"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c Z. 62 bis 69"
+  },
+  "beschreibung": "BAT-003 (gesperrt) schließt eine Rückspeisung in den Akku aus. Dafür sorgt allein die Rückstromsperre von U1 mit Q1 bis Q3. Der INA228 misst den Strom mit Vorzeichen und würde ein Versagen der Sperre sofort zeigen, die Firmware wertet aber nur positive Überschreitungen aus. Auch ein übersteuerter Wert von -327,68 A gilt als gültige Messung.",
+  "nachweis": "monitor.c vergleicht batt_ma nur mit > I_WARN_MA und > I_STOP_MA; in pmu-events.yaml gibt es kein Ereignis für Rückstrom. Unveränderte pmu_core mit -20 A für 20 s (rechnungen/B11X_firmware.txt, Fall 8): kein Ereignis, Motion läuft weiter. Der Nullpunktfehler des INA228 beträgt 3,8 mA, eine Schwelle von -1 A wäre also sicher auswertbar.",
+  "empfehlung": "Einen Akkustrom unter etwa -1 A für länger als rund 100 ms als Fehler melden und Motion sperren. Die Schwelle am Prototyp gegen kurze Umladeströme beim Bremsen abstimmen.",
+  "auswirkung": "Ein durchlegierter MOSFET der Rückstromsperre bliebe im Betrieb unbemerkt; beim Bremsen flösse Strom in den Akku am Ladeanschluss vorbei.",
+  "quellen": [
+   "hardware/power-management-unit/requirements.yaml, BAT-003",
+   "TI, INA228, SLYS021A, S. 5"
+  ]
+ },
+ {
+  "id": "B04X-01",
+  "bereich": "B04",
+  "pruefpunkt": "B04.4",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Teilkurzschluss am Systembus unterhalb von 61 bis 102 A wird von keiner Stufe abgeschaltet; die Firmware sperrt bei Überstrom nur die Antriebe",
+  "ort": {
+   "refdes": [
+    "C408",
+    "C409",
+    "C410",
+    "C21",
+    "C26",
+    "U1",
+    "U11"
+   ],
+   "netze": [
+    "SYS_BUS_P",
+    "BATT_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    120.5,
+    92.6
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 62-69 und 109-112; lifecycle.c, Zeilen 53-72"
+  },
+  "beschreibung": "Zwischen dem Hauptschalter und den Abgängen (Motion-Gate, eFuses U3 und U4) liegen fünf Keramikkondensatoren, D2 und D404 direkt zwischen 42 V und Masse. Ein Teilkurzschluss dort, zum Beispiel nach einem Biegeriss in C408 bis C410, zieht einen Strom, den nur RSH1 sieht; Motion-Gate und eFuses liegen dahinter. U1 löst erst ab 61/80/102 A aus, und die 60-A-Sicherung hält 66 A mindestens vier Stunden. Darunter greift keine Hardware ein. Die Firmware misst den Akkustrom mit dem INA228, vergleicht ihn aber nicht mit dem Motion-Strom: Unter 45 A geschieht nichts, über 50 A sperrt I_STOP nach 2 s nur die Antriebe. Fließt der Strom danach weiter, folgt keine Abschaltung, denn das Herunterfahren kennt keinen Auslöser für Überstrom. Die Ruhestromprüfung FW-52 wertet nur den Motion-Strom aus. E3 deckt den Fall nicht ab; dort geht es um schleichende Fehler in den Motion-Abgängen.",
+  "nachweis": "Netzliste: C408-C410 (3 x 4,7 µF, C3225X7S2A475K200AB), C21, C26, D2 und D404 zwischen SYS_BUS_P und BATT_N ohne Sicherung oder Serienwiderstand. Hardware-Schwellen: rechnungen/B04X_schwellen.txt (61,3 / 79,8 / 102,5 A). Sicherung: Littelfuse BF1 60 A, 110 % mindestens 14 400 s, 150 % 90 bis 3600 s. Firmware: monitor.c Zeile 65 setzt I_STOP, Zeile 111 macht daraus nur stop_now für das Motion-Gate; start_shutdown in lifecycle.c Zeilen 57 bis 71 wird bei Taster, Befehl, Unterspannung, Temperatur, defektem Motion-Schalter, fehlendem Linux und Nichtgebrauch aufgerufen, nicht bei Überstrom; ein Vergleich von batt_ma und motion_ma kommt im Code nicht vor. Leistung am Fehlerort bei 42 V: 10 A 420 W, 25 A 1050 W, 60 A 2520 W (rechnungen/B04X_rueckstrom_teilkurzschluss.txt). Es bleibt die Temperaturüberwachung: TH20 liegt 44 bis 61 mm, TH21 mindestens 53 mm von C408-C410 entfernt; die Stufe Herunterfahren (80 °C) wartet bis zu 90 s auf Linux. Der Betriebsstrom ohne Antriebe beträgt nach der Leistungsplanung höchstens rund 3,3 A (Einstellwerte der eFuses zusammen rund 5 A), ein Fehlerstrom wäre also gut erkennbar. C408 liegt 21 mm neben der Schraube H8 (140 | 100,8).",
+  "empfehlung": "Firmware: (1) Die Differenz aus Akkustrom (INA228) und Motion-Strom (IMON) überwachen und bei gesperrten Antrieben ab etwa 8 A, bei freigegebenen ab etwa 12 A den Hauptschalter öffnen. (2) Bleibt der Überstrom nach dem Sperren der Antriebe bestehen, ESP_MAIN_HOLD sofort lösen. Bestückung: C408 bis C410 in einer Ausführung mit biegefähigen Anschlüssen wählen oder zwei in Reihe vorsehen. Montage: Nach dem Einpressen der Klemmen und nach dem Verschrauben den Widerstand SYS_BUS_P gegen BATT_N messen und protokollieren.",
+  "auswirkung": "Am Fehlerort können dauerhaft einige hundert Watt bis rund 2,5 kW umgesetzt werden, ohne dass PMU oder Sicherung trennen; das ist eine Brandgefahr auf der Platine. Rückfall sind nur die Platinentemperatur und der Taster. Grad M und nicht höher, weil ein Bauteil- oder Montagefehler vorausgehen muss und die Abhilfe in Firmware und Bestückung liegt.",
+  "quellen": [
+   "Texas Instruments LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7 und 17 (Überstromschwelle)",
+   "Littelfuse BF1 58 V, r4 (2026-05-06), S. 2-3; Littelfuse MIDI 70 V, r4 (2024-11-07), S. 2-3",
+   "TDK, MLCC Delivery Specification (September 2026), PDF-S. 29, Nr. 9 (Risse durch Biegen der Leiterplatte)",
+   "FIRMWARE_ANFORDERUNGEN.md FW-50 und FW-52; ENTSCHEIDUNGEN.md E3; contracts/hardware/pmu-events.yaml"
+  ]
+ },
+ {
+  "id": "B06X-02",
+  "bereich": "B06",
+  "pruefpunkt": "B06.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Fehlerstrom vor dem Motion-Gate bis rund 80 A schaltet keine Stufe ab: Nach dem Strom-Stopp hält die Firmware den Hauptschalter eingeschaltet",
+  "ort": {
+   "refdes": [
+    "C408",
+    "C409",
+    "C410",
+    "C21",
+    "C26",
+    "D2",
+    "D404",
+    "U1",
+    "U11"
+   ],
+   "netze": [
+    "SYS_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    108.0,
+    85.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 53 bis 73, und app.c; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-50 und FW-66; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E2c"
+  },
+  "beschreibung": "Am Systembus liegen fünf Keramikkondensatoren und zwei Dioden direkt zwischen SYS_BUS_P und BATT_N. Wird einer davon niederohmig, ohne hart kurzzuschließen (gerissener Kondensator, geschädigte Diode), fließt der Fehlerstrom nicht über das Motion-Gate. U1 trennt erst ab 61,3/79,8/102,5 A, die eFuses liegen in anderen Zweigen, und die 60-A-Sicherung braucht bei 80 A viele Minuten. E2c verweist für diesen Bereich auf die Software. Die Firmware sperrt bei mehr als 50 A aber nur die Antriebe. Fließt der Strom danach weiter, passiert nichts mehr: Herunterfahren lösen nur Taster, Linux, Unterspannung, Temperatur, defekter Motion-Schalter und Zeitabläufe aus. Auch das Herunterfahren wegen Übertemperatur wartet noch bis zu 90 s auf Linux. Unter 50 A Gesamtstrom bemerkt die Firmware den Fehler gar nicht, obwohl sie Akkustrom (INA228) und Motion-Strom (IMON) kennt.",
+  "nachweis": "rechnungen/B06X_firmware_fehlerstrom.c/.txt: ganze, unveränderte Firmware mit dem Platinen- und Linux-Modell aus test_host, Motion frei mit 15 A, dann Fehlerstrom am Systembus. 55 A und 75 A: Antriebe nach 2 s gesperrt, Akkustrom bleibt bei 58 bzw. 78 A, nach 10 Minuten ist ESP_MAIN_HOLD noch gesetzt und kein Herunterfahren begonnen. 20 A: nicht einmal die Antriebe werden gesperrt. Ohne Motion können über U3 und U4 dauernd höchstens 3,19 + 2,14 = 5,33 A fließen (kurz das Doppelte), jeder größere Akkustrom bei gesperrtem Gate ist also ein Fehler. Fehlerleistung bei 40 V: 0,8 kW (20 A), 2,0 kW (55 A), 2,5 kW (75 A). Sicherung bei 80 A: frühestens nach 402 s (MIDI 70 V) bzw. 618 s (BF1 58 V). Der CAN-Vertrag und die Linux-Verträge sehen dafür ebenfalls keine Abschaltung vor.",
+  "empfehlung": "In der Firmware ergänzen: Bleibt der Akkustrom bei gesperrtem Motion-Gate länger als etwa 1 s über rund 8 A, ESP_MAIN_HOLD sofort lösen, ohne auf Linux zu warten, und den Fehler speichern. Zusätzlich im Betrieb Akkustrom und Motion-Strom vergleichen; die Schwelle muss den IMON-Fehler von rund 5 A (ADC ± 50 mV bei 10,465 mV/A) berücksichtigen.",
+  "auswirkung": "Ein einzelner geschädigter Kondensator oder eine Diode am Systembus kann mehrere hundert Watt bis rund 2,5 kW auf der Platine umsetzen, ohne dass eine Stufe trennt. Im ungünstigen Fall brennt die Platine, bis der Fehler hart kurzschließt, eine Temperaturstufe anspricht oder die Sicherung öffnet.",
+  "quellen": [
+   "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7 und 17",
+   "Texas Instruments, TPS2663, SLVSE94G (Juni 2024), S. 7",
+   "Littelfuse, BF1 58 V, r4, S. 3; MIDI 70 V, r4, S. 3"
+  ]
+ },
+ {
+  "id": "B05X-02",
+  "bereich": "B05",
+  "pruefpunkt": "B05.8",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Nach einem Neustart erkennt die Firmware einen durchlegierten Motion-Schalter nicht und meldet „gesperrt“, obwohl die Antriebe versorgt sind",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "U10.6"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_BUS_ADC"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c (pmu_mo_init, lock, pmu_mo_update); hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66"
+  },
+  "beschreibung": "FW-66 verlangt, den Schalterdefekt nichtflüchtig zu speichern, beim nächsten Einschalten erneut zu prüfen und den Fehler nur durch eine bewusste Service-Quittung zu löschen. Der Firmwarekern hält den Defekt nur im Arbeitsspeicher (motion.h: „latched until the next start“) und prüft den Schalter nur nach einem Stopp und bei einer Freigabeanforderung. Nach dem Aus- und Einschalten liegt der Motion-Bus über den defekten FET und die Dioden von Q9/Q10 sofort an Spannung. Die PMU meldet trotzdem LOCKED, keine Sperrgründe und kein Ereignis zum Schalter. J22, Watchdog und Software-Stopp haben in diesem Zustand keine Wirkung.",
+  "nachweis": "rechnungen/B05X_schalterdefekt_test.c mit dem unveränderten Kern pmu_core und dem Testgerüst des Entwurfs, Ausgabe B05X_schalterdefekt_test.txt: Im Betrieb wird der Defekt nach 5,2 s gemeldet, die Selbsthaltung fällt nach höchstens 7,7 s, im Flash steht ein Eintrag MOTION_SWITCH_DEFECT. Nach dem Neustart mit demselben Defekt: Zustand LOCKED, Bus 40,0 V bei 40,0 V Akku, Sperrgründe 0x0000, nach 10 min keine Meldung; J22 geöffnet, nach 8 s weiter 40,0 V und keine Defektmeldung. Erst 5,2 s nach einer Freigabeanforderung erscheint der Defekt. Eine Suche im Quelltext zeigt keine Stelle, die den gespeicherten Eintrag beim Start auswertet.",
+  "empfehlung": "Im Zustand LOCKED dauernd prüfen: Bleibt MOTION_BUS länger als switch_check_time_ms weniger als switch_check_drop_mv unter der Akkuspannung, gilt der Schalter als defekt. Im einfachsten Fall die Prüfung nach einem Stopp auch beim Start anstoßen. Den Defekt wie in FW-66 verlangt im Flash führen und nur durch eine Service-Quittung löschen. Den Fall in die Testprogramme und in den Prüfplan aufnehmen.",
+  "auswirkung": "Nach einem Schalterdefekt und erneutem Einschalten arbeiten Personen an einem Roboter, dessen Anzeige „Antriebe gesperrt“ meldet, dessen Antriebe aber versorgt sind und dessen Not-Halt nicht wirkt.",
+  "quellen": [
+   "Projektunterlage FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66",
+   "Projektunterlage contracts/hardware/pmu-events.yaml, 0x0408 (loeschen: neustart, nur neuer Start mit bestandener Prüfung)"
+  ]
+ },
+ {
+  "id": "B08X-01",
+  "bereich": "B08",
+  "pruefpunkt": "B08.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Nach erkanntem Defekt des Motion-Schalters startet die PMU neu ohne Prüfung, Meldung und Sperre, während der Motion-Bus unter Spannung steht (entgegen FW-66 und E4b)",
+  "ort": {
+   "refdes": [
+    "U54.4",
+    "U2.14",
+    "Q7",
+    "Q8",
+    "U10.6"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_BUS_ADC",
+    "MOTION_GATE_EN"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 21-32 und 76-84; include/pmu/motion.h, Zeile 44"
+  },
+  "beschreibung": "E4b legt fest, dass der Roboter nach einem erkannten Defekt des Motion-Schalters bis zur Reparatur gesperrt bleibt. FW-66 verlangt dafür, den Fehler nichtflüchtig zu speichern, beim nächsten Einschalten erneut zu prüfen und ihn nur durch eine bewusste Service-Quittung zu löschen. Der Vertrag nennt für 0x0408 „nur neuer Start mit bestandener Prüfung“. In der Firmware steht das Kennzeichen switch_defect nur im RAM; pmu_mo_init() löscht es, das Ereignisprotokoll wird beim Start nicht ausgewertet, und im gesperrten Zustand prüft nichts den Motion-Bus. Nach einem Tastendruck läuft der Roboter also wieder, die LED zeigt den normalen Zustand, und Arme, Fahrantrieb und Lift stehen unter Spannung, obwohl J22, Latch und Watchdog nicht mehr wirken. Erst die nächste Freigabe wird angenommen und nach 5 s mit dem Defekt beendet. Die README der Firmware führt FW-61 bis FW-66 als erledigt.",
+  "nachweis": "Unveränderter pmu_core gegen ein eigenes Platinenmodell (rechnungen/B08X_firmware.c, .txt, Fall I): Defekt gemeldet, Hauptschalter offen, neuer Start mit demselben Flash. 60 s später 39,3 V am Motion-Bus, Sperrbits 0x0000, LED-Zustand wie von Linux gemeldet, einziges Ereignis POWER_ON; MOTION_ENABLE wird angenommen, MOTION_SWITCH_DEFECT folgt nach 5 s. Fall F: Auch ohne Vorgeschichte 10 min ohne Meldung. Im Code setzt nur lock() die Nachprüfung (Zeilen 21-24). Bei hängendem Gate-Ausgang von U54 oder U2 lädt U2 den Bus nach dem Einschalten weich über R34. Bei durchlegiertem Q7 oder Q8 kann der erste Start am Kurzschlussschutz des Hauptschalters (120 A) scheitern; mit vorgeladenem Bus (ab rund 12 V) gelingt ein weiterer Versuch (grobe Rechnung, rechnungen/B08X_ergaenzung.txt, Abschnitt 10).",
+  "empfehlung": "Kennzeichen „Motion-Schalter defekt“ im Flash ablegen und erst nach einer Service-Quittung mit bestandener Prüfung löschen. Nach jedem Start und dauernd im gesperrten Zustand prüfen, ob der Motion-Bus in der Nähe der Akkuspannung liegt; dann Fehler melden, Freigabe sperren und ESP_MAIN_HOLD lösen. Den Ablauf „Defekt, Aus, neuer Start“ in test_app.c aufnehmen und am Prototyp mit überbrücktem Motion-Schalter ohne Antriebe prüfen.",
+  "auswirkung": "Nach einem gemeldeten Defekt lässt sich der Roboter mit einem Tastendruck wieder in einen Zustand bringen, in dem die Antriebe versorgt sind und der Not-Halt nicht wirkt, ohne dass jemand gewarnt wird.",
+  "quellen": [
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65, FW-66",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b",
+   "contracts/hardware/pmu-events.yaml, Kopf und Zeile 40",
+   "TI SNOSDF6 (LM74930-Q1), S. 16, 19"
+  ]
+ },
+ {
+  "id": "B20X-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Durchlegierter Motion-Schalter bleibt nach dem Einschalten unbemerkt, und ein erkannter Defekt ist nach dem Neustart vergessen",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "U10.6"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_BUS_ADC"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    155.0,
+    35.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c Z. 15-32 und 74-102; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66; contracts/hardware/pmu-events.yaml, Kopf und 0x0408"
+  },
+  "beschreibung": "Die Firmware prüft den Motion-Schalter nur während einer Freigabe und einmal nach einem Stopp. Nach dem Einschalten und solange die Antriebe gesperrt sind, vergleicht sie den Motion-Bus nicht mit dem Akku. Ist Q7 oder Q8 schon beim Einschalten durchlegiert, versorgen die Bodydioden von Q9/Q10 Arme, Fahrantrieb und Lift-Wandler, während die PMU „gesperrt“ meldet, die LED grün zeigt und kein Ereignis auslöst. Der Defekt steht außerdem nur im Arbeitsspeicher: Nach einem Neustart oder nach dem erlaubten Befehl PMU_RESTART ist er vergessen; der Eintrag im Ereignisprotokoll hat keine Wirkung. FW-66 verlangt dagegen, den Fehler nichtflüchtig zu speichern, beim nächsten Einschalten erneut zu prüfen und ihn nur durch eine Service-Quittung zu löschen. E4b will den Roboter bis zur Reparatur sperren, und der Ereignisvertrag lässt das Löschen nur bei einem „neuen Start mit bestandener Prüfung“ zu.",
+  "nachweis": "Eigener Versuch X3 mit unverändertem Firmware-Kern (rechnungen/B20X_versuche.txt): Akku 40,0 V, Motion-Bus 39,4 V, 10 min ohne Freigabe: kein Ereignis, LED READY, Sperrgründe 0x0000. Not-Halt J22 geöffnet: nur PERMIT_LOOP_OPEN, der Bus bleibt bei 39,4 V. Freigabeversuch: nach 5,0 s MOTION_SWITCH_DEFECT, 2,0 s später POWER_OFF. Neu eingeschaltet: wieder 10 min ohne Meldung. X10: PMU_RESTART nach erkanntem Defekt wird angenommen, danach 2 min ohne Meldung. Programm: post_check wird nur in lock() nach offenem Gate gesetzt, pmu_mo_init() löscht switch_defect.",
+  "empfehlung": "Im gesperrten Zustand dauernd prüfen, auch direkt nach dem Start: Liegt der Motion-Bus länger als switch_check_time_ms über Akku minus switch_check_drop_mv, MOTION_SWITCH_DEFECT melden. Den erkannten Defekt im Flash halten und bis zur Service-Quittung sperren. Als Bezug SYS_BUS_ADC verwenden, damit ein Ausfall des INA228 keinen Fehlalarm auslöst (B20-02). Am Prüfstand mit überbrücktem Q7/Q8 und strombegrenztem Netzteil prüfen.",
+  "auswirkung": "Mit diesem Defekt wirken Not-Halt, Watchdog und Ladesperre nicht mehr auf die Antriebe. Die einzige Erkennung (E4b) schweigt genau in dem Zustand, in dem Personen die Antriebe für stromlos halten. Die Antriebe bewegen sich nicht von selbst, bleiben aber versorgt und über CAN ansprechbar.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b und E4c",
+   "contracts/hardware/pmu-can-interface.md, Tabelle der Befehle (PMU_RESTART nur bei gesperrten Antrieben)"
+  ]
+ },
+ {
+  "id": "B05X-03",
+  "bereich": "B05",
+  "pruefpunkt": "B05.8",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Erneutes Einschalten mit durchlegiertem Q7 oder Q8 überlastet Q1–Q3 und gefährdet damit den zweiten Abschaltweg",
+  "ort": {
+   "refdes": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "U1.14",
+    "Q7",
+    "Q8"
+   ],
+   "netze": [
+    "MAIN_HGATE",
+    "SYS_BUS_P",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    60.0,
+    30.0
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b"
+  },
+  "beschreibung": "E4b stützt sich bei defektem Motion-Schalter allein auf den Hauptschalter. Leitet Q7 oder Q8 dauerhaft, hängt der ganze Motion-Bus schon beim nächsten Einschalten am Hauptschalter: 0,94 mF auf der Platine, mit Antrieben und Lift-Wandler 4,35 mF. Die Rampe von U2 wirkt nicht mehr. HGATE hat keinen Kondensator, der Systembus steigt deshalb in 1,8 bis 3,4 ms (typisch) auf 42 V. Q1–Q3 sind PSMN1R0-100ASF ohne verstärkte SOA (42 V, 1 ms: 20 A statt 55 A beim PSMN1R4-100ASE). Der Ladestrom liegt mit typisch 54 bis 102 A unter der Kurzschlussschwelle des Hauptschalters (120 A), und das Überstromzeitglied braucht 0,3 s; es schaltet also nichts ab. Besteht der Kurzschluss, der Q7/Q8 zerstört hat, noch, schaltet der Hauptschalter direkt auf ihn ein. Die Firmware kann das nicht verhindern, weil sie erst nach dem Hauptschalter läuft.",
+  "nachweis": "rechnungen/B05X_neustart_mit_defekt.py (SOA Fig. 3 digitalisiert, I(HGATE) 39/55/75 µA, QGD 21/69,5/160 nC und Crss-Kurve): typisch 54 bis 102 A, 3,8 J; Ausnutzung 3,3 bis 4,4, wenn ein FET den Strom trägt, und 1,1 bis 1,5 bei gleichmäßiger Verteilung auf drei. Langsamster Fall 16,5 A, 1,7 und 0,6. Nur mit der Platinenkapazität bleibt es unter 1. Einschalten auf bestehenden Kurzschluss (B05X_haupt_auf_kurzschluss.py): typisch 1,5 bis 1,9, langsam 2,4 bis 2,9.",
+  "empfehlung": "Nach MOTION_SWITCH_DEFECT und nach jeder Kurzschlussabschaltung nicht wieder einschalten, bevor die Antriebe abgesteckt sind und der Motion-Bus und Q7/Q8 gemessen wurden; das in Bedienung und Prüfplan festlegen und am Gerät anzeigen. Den Defekt speichern (B05X-02), damit er nach einem versehentlichen Einschalten sofort gemeldet wird. Für Rev B den Anstieg des Systembusses begrenzen (Kondensator an HGATE, FETs mit verstärkter SOA) oder den zweiten Motion-Schalter vorsehen (E4b, Variante C).",
+  "auswirkung": "Der erste Defekt kann beim nächsten Tastendruck den Hauptschalter mitreißen. Danach trennt keine Elektronik mehr, nur noch die 60-A-Sicherung und das BMS.",
+  "quellen": [
+   "Nexperia, PSMN1R0-100ASF, Product data sheet, 20 October 2025, S. 4 Fig. 3, S. 6 (QGD, Ciss, Crss)",
+   "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 8 (I(HGATE) 39/55/75 µA)"
+  ]
+ },
+ {
+  "id": "B06X-04",
+  "bereich": "B06",
+  "pruefpunkt": "B06.4",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Reihenfolge Hauptschalter (29,0 V) vor BMS (27,5 V) gilt nur für gleich geladene Zellen",
+  "ort": {
+   "refdes": [
+    "J1",
+    "U1.4",
+    "R25",
+    "R26"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "MAIN_UVLO"
+   ],
+   "datei": "hardware/power-management-unit/requirements.yaml, BAT-001; contracts/hardware/pmu-parameters.yaml, 0x0105 und 0x0107"
+  },
+  "beschreibung": "Die Unterlagen behandeln die BMS-Abschaltung als Packspannung von 27,5 V. Üblich ist bei zehn Zellen in Reihe eine Überwachung jeder Zellgruppe, hier 2,75 V. Dann entscheidet die schwächste Gruppe: Liegt sie unter dem Mittelwert, trennt das BMS früher, als die Packspannung erwarten lässt. Daten des BMS liegen nicht vor.",
+  "nachweis": "rechnungen/B06X_einzelpruefungen.txt, Abschnitt 10: Mittlere Zellspannung und Abstand zu 2,75 V: Hauptschalter 2,80 V (0,05 V) an der unteren Toleranzgrenze und 2,91 V (0,16 V) typisch, Motion-Latch 2,93 V (0,18 V), Einbruch 3,10 V (0,35 V), Stufe 3 3,15 V (0,40 V). Eine Zellgruppe, die am Ende der Entladung 0,2 V zurückliegt, löst das BMS vor der Hardware-Unterspannung aus; vor Stufe 3 erst ab 0,4 V.",
+  "empfehlung": "Klären, ob das BMS einzelne Zellen überwacht. Beim Einlernzyklus die Zellspannungen am Balancer-Anschluss messen und Stufe 3 so wählen, dass die schwächste Gruppe noch Abstand zu 2,75 V hat. Unterspannungsverhalten und Rücksetzen des BMS am Prototyp mitprüfen (REV_B_VALIDATION B07).",
+  "auswirkung": "Mit gealterten oder ungleichen Zellen kann das BMS alles abschalten, bevor der Hauptschalter oder Stufe 3 wirkt; der Roboter bleibt ohne Meldung stehen und braucht eventuell das Ladegerät zum Rücksetzen.",
+  "quellen": [
+   "requirements.yaml, BAT-001 (27,5 V bei 10 Zellen in Reihe)",
+   "Übliche Bauart von BMS für Li-Ion-Akkus (Fachwissen, kein Datenblatt des verbauten BMS)"
+  ]
+ },
+ {
+  "id": "B11X-02",
+  "bereich": "B11",
+  "pruefpunkt": "B11.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Alarmausgang des INA228 wird nie eingerichtet, INA_ALERT_N kann deshalb nicht ansprechen",
+  "ort": {
+   "refdes": [
+    "U11.3",
+    "R228",
+    "U10.33"
+   ],
+   "netze": [
+    "INA_ALERT_N"
+   ],
+   "datei": "firmware/pmu-esp32/main/board.c, ina_setup() Z. 70 bis 80"
+  },
+  "beschreibung": "FW-30 und FW-70 verlangen, INA_ALERT_N auszuwerten, und pmu-events.yaml sieht dafür das Ereignis 0x040B vor. Die Firmware liest den Pin, schreibt im INA228 aber nur CONFIG und ADC_CONFIG. Alle Grenzwertregister bleiben auf dem Rücksetzwert, bei dem kein Grenzwert erreichbar ist. Leitung, Pull-up, GPIO und Ereignis sind damit ohne Funktion. Auch das Bit MEMSTAT (Prüfsummenfehler im Abgleichspeicher des Bausteins) wird nicht gelesen; ein INA228 mit verfälschtem Abgleich würde nicht erkannt.",
+  "nachweis": "board.c: ina_write16() wird nur mit INA_CONFIG (0x0000) und INA_ADC_CONFIG (0xF921) aufgerufen, DIAG_ALRT (0Bh) wird nirgends gelesen. INA228-Datenblatt: SOVL 7FFFh, SUVL 8000h, BOVL 7FFFh, BUVL 0h, TEMP_LIMIT 7FFFh, PWR_LIMIT FFFFh, CNVR = 0 nach dem Einschalten; das entspricht +327,7 A, -327,7 A, 102 V, 0 V und 256 °C.",
+  "empfehlung": "Entweder Grenzen setzen (zum Beispiel SOVL 50 bis 60 A und BOVL 45 V als von der Abtastung unabhängige Meldung), nach jedem Neustart des INA228 prüfen und DIAG_ALRT samt MEMSTAT beim Start lesen, oder die Anforderung streichen und die Leitung als unbenutzt kennzeichnen.",
+  "auswirkung": "Kein Schutzverlust, weil die Firmware Strom und Spannung alle 10 ms abfragt. Eine dokumentierte Überwachung gibt es aber nicht.",
+  "quellen": [
+   "TI, INA228, SLYS021A, S. 26 bis 29",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-30 und FW-70",
+   "contracts/hardware/pmu-events.yaml, 0x040B"
+  ]
+ },
+ {
+  "id": "B20X-03",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ladeerkennung bemerkt weder einen verdreht eingebauten Sensor noch sicher einen Kurzschluss des Signals nach 3,3 V",
+  "ort": {
+   "refdes": [
+    "J24",
+    "U10.12"
+   ],
+   "netze": [
+    "HALL_SIGNAL",
+    "HALL_ADC"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    269.9,
+    231.7
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/battery.c Z. 97-122; contracts/hardware/pmu-parameters.yaml 0x0505; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-90 und FW-93"
+  },
+  "beschreibung": "Die Firmware wertet nur Ströme über +0,3 A als Laden. Läuft die Ladeleitung verkehrt herum durch den Sensor, zeigt sie einen negativen Ladestrom, erkennt kein Laden und meldet keinen Fehler, obwohl am getrennten Ladeanschluss kein Entladestrom vorgesehen ist. Ein Kurzschluss des Signals zum Nachbarpin 1 (3,3 V) soll nach FW-93 als Fehler gelten. Der ADC steht dann am Anschlag, und bei 80 von 256 möglichen Kalibrierwerten liegt der Anschlag unter hall_valid_max_mv = 3000 mV. Die Firmware meldet dann rund 9 bis 10 A „Laden“ statt eines Sensorfehlers.",
+  "nachweis": "Versuch X13: 2 A Ladestrom mit umgekehrter Richtung (1386 mV): Anzeige −2000 mA, kein Laden, kein Ereignis, Freigabe erreicht ENABLED. Versuch X6c: 2955 mV (Anschlag bei Kalibrierwert 1100): Anzeige 9886 mA, CHARGING_START, kein HALL_SIGNAL_INVALID. Anschlag über alle Kalibrierwerte in rechnungen/B20X_adc_original.txt.",
+  "empfehlung": "Einen Strom unter −charge_threshold_ma nach kurzer Zeit als Sensorfehler melden. hall_valid_max_mv auf höchstens 2,8 V senken (entspricht 8,7 A), sofern der Ladestrom darunter bleibt. In der Prüfstandsanleitung die Richtung des Sensors mit einem echten Ladestrom prüfen; B6 und B7 prüfen nur Nullpunkt und abgezogenes Kabel.",
+  "auswirkung": "Mit verdrehtem Sensor fehlt die Ladesperre (CTRL-006, E10) ohne Meldung; der Roboter kann während des Ladens freigegeben werden. Beim Kurzschluss ist nur die Meldung falsch, die Antriebe bleiben gesperrt.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10 und E2f",
+   "Espressif, ESP-IDF v5.5.7, components/esp_adc/adc_cali_curve_fitting.c"
+  ]
+ },
+ {
+  "id": "B20X-05",
+  "bereich": "B20",
+  "pruefpunkt": "B20.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "INA228 ist die einzige Quelle für Unterspannung, Einbruch und Überstrom; stehende oder falsche Werte bemerkt die Firmware nicht",
+  "ort": {
+   "refdes": [
+    "U11",
+    "U10.7",
+    "U10.17",
+    "U10.18"
+   ],
+   "netze": [
+    "I2C_SDA",
+    "I2C_SCL",
+    "SYS_BUS_ADC"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    30.0,
+    80.0
+   ],
+   "datei": "firmware/pmu-esp32/main/board.c Z. 70-105; firmware/pmu-esp32/components/pmu_core/src/monitor.c, Unterspannung, Einbruch und Strom"
+  },
+  "beschreibung": "Die drei Unterspannungsstufen, der schnelle Einbruchstopp und der Überstromstopp stützen sich allein auf den INA228. Die Firmware prüft nur, ob der Baustein auf I2C antwortet. Sie liest CONFIG und ADC_CONFIG nach dem Schreiben nicht zurück, wertet CNVRF und MEMSTAT nicht aus und vergleicht die Spannung nicht mit SYS_BUS_ADC, obwohl beide bei geschlossenem Hauptschalter bis auf wenige Zehntel Volt gleich sein müssen. Ein auf dem Bus verfälschtes ADC_CONFIG (MODE 0h oder 8h = aus, 1h bis 7h = einmalig) hinterlässt gültige, aber stehende Werte; I2C hat keine Prüfsumme und läuft hier ohne Zeitreserve (B20-12).",
+  "nachweis": "Versuch X9 (rechnungen/B20X_versuche.txt): INA228-Werte bei 40,0 V und 3 A eingefroren, wahre Spannung sinkt bis 29,0 V und SYS_BUS_ADC zeigt 29,0 V: Unterspannungsstufe 0, kein Einbruch, kein Ereignis. board.c: ina_setup() schreibt zwei Register ohne Rücklesen, ina_measure() wertet nur den I2C-Status aus.",
+  "empfehlung": "CONFIG und ADC_CONFIG nach dem Schreiben und danach zyklisch zurücklesen, CNVRF prüfen und die Akkuspannung mit SYS_BUS_ADC vergleichen; bei zu großer Abweichung über 1 s MEAS_INVALID melden. Den Akkustrom zusätzlich mit MOTION_IMON_ADC auf Plausibilität prüfen.",
+  "auswirkung": "Bei einem solchen Einzelfehler entfallen geordnetes Herunterfahren, Einbruchstopp und Stopp über 50 A ohne Meldung. Motion-Latch (28,2 bis 30,2 V) und Hauptschalter wirken weiter, schalten dann aber hart ab.",
+  "quellen": [
+   "TI, INA228, SLYS021A, S. 14, 23 (Tab. 7-6) und 28 (Tab. 7-16)"
+  ]
+ }
+]

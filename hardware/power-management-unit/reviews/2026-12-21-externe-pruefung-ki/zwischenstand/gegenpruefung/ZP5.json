@@ -1,0 +1,250 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZP5",
+ "urteile": [
+  {
+   "befund": "F04-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste und Rechnung bestätigen den Kern: R225 hat nur 10 Ω und 1/8 W und hängt vor dem Hauptschalter. Ein teilweise leitender C242 nimmt zeitlich unbegrenzt 4,6 W auf, mindestens 5 s lang 11 W und bei 100 Ω 14,6 W. C22 und C27 liegen hinter eFuses, die dauernd 2,7 bis 3,2 A und 1,8 bis 2,1 A durchlassen; das sind bis rund 110 und 86 W. Keine Stufe schaltet ab, und kein Messkanal meldet es. M wie bei B03C-03: Ein Fehlerfall ist nicht abgedeckt, und andere Bestückung löst ihn; für H oder K fehlt ein Schaden im fehlerfreien Betrieb. Eine Zahl und die Einordnung als ganz neu stimmen nicht.",
+   "eigener_nachweis": "rechnungen/ZP5_keramik_kurz.txt, bei 42 V: C242 mit 100 Ω 14,6 W (R225 1,46 W), 200 Ω 8,0 W (0,40 W), 366 Ω 4,57 W (0,125 W, Akku mit 630 Wh leer nach 5,6 Tagen), harter Schluss 4,2 A und 176 W in R225. C22 90 bis 110 W bei 0,6 A Nutzlast, 50 bis 70 W bei 65 W PC-Last; C27 72 bis 86 W. Netzliste: C242.1 an R225.2 und U11.8, R225.1 an BATT_SENSED_P; C22.1 an U3.17/18, C27.1 an U4.17/18. Quellen: SLVSE94G S. 7 (I(OL) = 18/R, ±7 bis 8 %), Yageo RC S. 5 und 7, Murata GRM21BR72A103KA01 S. 4 (Biegeprüfung mit 1 mm) und S. 24 (Absicherung verlangt, wenn Rauch oder Feuer möglich sind), INA228 SLYS021A S. 3 und 5. Lage aus der Platinendatei: C242 15,3 mm neben H5, C22 26,0 mm neben H10.",
+   "berichtigung": "DOPPELT ZU B03C-03 (gleicher Mechanismus an anderen Plätzen); R225 = 15 kΩ steht schon in der Gegenprüfung zu B15-04. Neu sind C242, C22 und C27 und der Nachweis, dass R225 nicht schützt; der Satz „am INA228 durch R225 entschärft“ in B03C-03 ist zu streichen. Auch „an U2 durch R418 entschärft“ stimmt nur zum Teil (N25-01); wirklich geschützt ist nur C200 hinter 2 × 4,99 kΩ (höchstens 0,04 W). Falsch ist die Zahl für C209: Der 5-V-Wandler begrenzt gemessen erst bei 127,5 %, für den Fehler bleiben rund 36 W, ungünstig 43 W, nicht 28 W; die Leiterbahn ist keine verlässliche Grenze (F06-03). C22 und C27 hängen mit Plus an 0,6 mm breiten Bahnen, nur die Masseseite ist 0,20 mm breit; an der Aussage „keine Schmelzstelle“ ändert das nichts. EMPFEHLUNG: wirkt. Mit R225 = 15 kΩ fließen im Schluss 2,8 mA, R225 nimmt 0,118 W auf (zulässig 0,125 W bis 70 °C, 0,096 W bei 90 °C), und im Kondensator entstehen höchstens 0,03 W. Nach dem festen Faktor 1,015 bleiben −0,37 bis +0,25 % Fehler, bei 31,5 V −0,12 bis +0,08 V. Auch bei verpoltem Akku fließen dann nur 2,7 mA in den VBUS-Anschluss (Grenzwert 5 mA), das löst einen Teil von B03A-01. Widerstand und Firmware müssen gemeinsam geändert werden, sonst liest die PMU 1,5 % zu wenig und stoppt zu früh. Ergänzung: Die Widerstandsmessung mit dem Multimeter findet nur grobe Schlüsse; zusätzlich den Strom am Akkueingang im Zustand AUS bei 42 V messen, dort macht schon 1 MΩ Fehlerwiderstand 42 µA aus. Weiche Endkontaktierung für C22, C27 und C209 senkt nur die Wahrscheinlichkeit eines Risses; entsteht er doch, bleibt der Fehler unbemerkt."
+  },
+  {
+   "befund": "F04-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Im Quelltext gibt es keine Wiederholsperre: pmu_ev_set schreibt bei jeder neuen Flanke (events.c, Zeilen 97 bis 108), pmu_rec_trigger nimmt ab Stufe „stopp“ wieder an, sobald die vorige Aufzeichnung geschrieben ist (recorder.c, Zeilen 96 bis 107), und der Schreiber überschreibt den ältesten Platz. Mein eigenes Prüfprogramm mit dem unveränderten Kern kommt auf dieselben Zeiten. N, weil keine Schutzfunktion und keine gesperrte Anforderung betroffen ist und nichts vor der Bestromung geklärt werden muss; es verbessert die Fehlersuche.",
+   "eigener_nachweis": "rechnungen/ZP5_protokoll.c und .txt (2048 Einträge in 4-KiB-Sektoren, 16 Plätze, I_STOP bei 55 A, 60 s später beginnt das Flattern): Lebenszeichen nur zeitweise: Aufzeichnung nach 101 s überschrieben, Eintrag nach 21 min, je Stunde 5714 Einträge und 571 Aufzeichnungen. J22 alle 2 s für 20 ms offen: 96 s und 51 min. PC_EFUSE_FAULT im Halbsekundentakt: Eintrag nach 34 min. INA_ALERT_N in jedem Takt: 41 s. Schon ein Kontaktfehler je Minute an J22 kostet die Aufzeichnung nach 15 min. 600 Aufzeichnungen je Stunde auf 16 Plätzen sind 100 000 Löschungen nach 111 Tagen. bridge.py Zeile 107: 300 Meldungen im Arbeitsspeicher; lifecycle-manager.md, Abschnitt „Fault Records“: dauerhaft erst ab Stufe „fehler“, I_STOP und PERMIT_LOOP_OPEN haben laut pmu-events.yaml „stopp“. Lotbrücke U3.14–15: 2,35 V bei 29 V und 2,68 V bei 42 V selbst nachgerechnet.",
+   "berichtigung": "DOPPELT ZU S01-04 (dritter Teil, OV_WARN beim Bremsen): dieselbe Ursache, hier mit weiteren Auslösern und mit den Aufzeichnungen. Ergänzung: Es braucht nicht einmal einen Defekt. U3 zieht bei Lastsprüngen ab rund 17 A in 0,3 ms seinen Fehlerausgang für 1,0 bis 1,7 ms auf low (S06-01, rechnungen/ZP5_lastsprung.txt); die Abfrage im 10-ms-Takt trifft davon etwa jeden sechsten bis zehnten und trägt jedes Mal „PC-Sicherung hat abgeschaltet“ ein. EMPFEHLUNG: wirkt mit Änderung. Ein Eintrag je Meldung in 10 s verlängert die Haltezeit nur von 34 min auf 5,3 bis 5,7 h, bei drei flatternden Meldungen auf 1,8 h; nach einigen Wiederholungen muss der Abstand wachsen, oder Einträge ab Stufe „stopp“ bekommen einen eigenen Ring. Begrenzt werden darf nur das Schreiben in den Flash, nicht die Meldung auf dem CAN-Bus. Behält man die erste Aufzeichnung jeder Ursache, darf das höchstens die Hälfte der 16 Plätze binden, sonst wird der nächste echte Fehler nicht mehr aufgezeichnet. Der 32-Byte-Eintrag ist voll belegt und hat kein Feld für einen Zähler, der Vertrag ist also mit zu ändern."
+  },
+  {
+   "befund": "F04-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "led.c zeichnet READY und READY_LIMITED als Standbild (Zeilen 53 und 54), alle übrigen Zustände bewegt, pulsierend oder blinkend. Der Ausgang wird nicht zurückgelesen. Leuchten dieser Klasse übernehmen die Daten in einen internen Speicher und behalten das letzte Bild, solange 5 V anliegen; fällt der Datenweg aus, bleibt Grün stehen. An der Anzeige hängt kein Schutzweg, deshalb N.",
+   "eigener_nachweis": "led.c Zeilen 42 bis 65 und 72 bis 78 (Bild alle 20 ms neu, keine Rückmeldung); Netz LED_DATA_OUT nur an R248.2, R249.1, D409.1 und J18.2; Worldsemi WS2812B S. 1 („internal data latch“); DESIGN_REVIEW_AND_BRINGUP.md, Stufe T7: „no stale green READY“; pmu-can-interface.md Zeile 180: Grün nie ohne gültiges Lebenszeichen; system-lifecycle.md Zeile 65.",
+   "berichtigung": "Kein Doppel; S05-04 betrifft die fehlende Akkuwarnung, B20-05 die hängende Regelaufgabe. Zwei Quellenangaben sind zu weit gefasst: CTRL-004 verlangt nur die LED-Leiste, und system-lifecycle.md Zeile 65 meint einen ausgefallenen Dienst; das Verbot eines veralteten Grüns steht in Stufe T7 und in pmu-can-interface.md. Bei einem Bruch am Kontakt J18.2 oder im Kabel hängt der Eingang der ersten Leuchte offen, dann sind statt eines Standbilds auch zufällige Farben möglich; sicher stehen bleibt das Bild bei Ausfällen an IO18, U14, Q21 und R248, weil R249 den Ausgang auf Masse hält. EMPFEHLUNG: wirkt. Langsames Auf- und Abblenden von READY und READY_LIMITED macht jedes Standbild zum Störungszeichen und widerspricht keiner anderen Empfehlung. Ergänzung: „Steady green“ und „Amber“ stehen in zwei Verträgen (system-lifecycle.md, customer-power-on.md), beide sind mitzuändern, am besten zusammen mit der Akkuwarnung aus S05-04. Ohne einen Satz in der Bedienanleitung erkennt ein Benutzer ein Standbild nicht als Fehler."
+  },
+  {
+   "befund": "F04-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Netzliste bestätigt den Befund: SHDN beider Bausteine hängt fest an SYS_BUS_P, IMON ist offen, der Fehlerausgang von U4 endet an TP39, und kein ADC misst PC_BUCK_IN_P oder LOGIC_BUCK_IN_P. Ein durchlegierter FET oder eine verstellte Grenze fällt nicht auf, weil der Zweig normal weiterläuft. M statt N: Der Ausfall einer Schutzfunktion bleibt unerkannt, das ist eingeschränkte Prüfbarkeit und durch eine Messung lösbar, wie bei B08-02. Dazu kommt, dass Stufe T4 mit dem Kurzschlussversuch genau den Vorgang auslöst, der den FET nach B09-01 und B16-02 beschädigen kann, und danach keine Kontrolle verlangt.",
+   "eigener_nachweis": "Netzliste: U3.12 und U4.12 nur an R45/R46 und R55/R56, U3.13 und U4.13 unbeschaltet, U4.14 nur an TP39. TI SFFS689 S. 6: „OUT stuck on“ 5 %, „Short circuit any two pins“ 5 %. rechnungen/ZP5_kleines.txt: Eine Ader 0,75 mm² erwärmt sich bei 15 A um 111 K und bei 20 A um 289 K; bei 40 A steigt sie in 4,3 s von 70 auf 160 °C. PRUEFSTAND_ANLEITUNG.md Zeile 18: J9 und J10 bleiben leer; kein Prüfschritt nennt U3 oder U4. DESIGN_REVIEW_AND_BRINGUP.md, T4: Rampe, Grenze, Puls und Kurzschluss werden einmal gemessen.",
+   "berichtigung": "Der Inhalt stimmt; zu ändern ist nur die Schwere, M statt N. EMPFEHLUNG: wirkt mit Änderung. Die Messung von TP6 (Plus) nach TP11 und TP12 ist richtig gepolt, weil die Körperdiode von OUT nach IN leitet und so sperrt. Sie gehört unmittelbar hinter jeden Kurzschlussversuch in T4 und hinter jeden wirklichen Kurzschluss, bei abgestecktem Akku und entladenen Bussen. Sie findet nur den durchlegierten oder überbrückten FET; Stromgrenze und OVP prüft nur die Messung mit Last und Netzteil. Der Vorschlag für Rev B geht bei U4 nicht wie beschrieben: Der ESP32 wird selbst über U4 versorgt und schaltete sich über SHDN ab; dort bleibt IMON oder eine Prüfung beim Herunterfahren."
+  },
+  {
+   "befund": "F06-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Pin 1 ist der einzige Masseanschluss des TLV1117LV33, die Fahne ist der Ausgang. Ohne Masse kann der Baustein nicht regeln, und der Ausgang folgt voraussichtlich dem Eingang; dasselbe gilt für einen durchlegierten Längstransistor. V3V3 steigt dann auf rund 4,9 V gegen höchstens 3,6 V am ESP32-S3, und U26 überwacht nur nach unten. Die übrigen Bausteine an V3V3 vertragen 6 bis 7 V, Not-Halt und Watchdog wirken also weiter. N wie bei B07-08 und B09-06: kein Schutzweg fällt aus, und die dauerhafte Abhilfe kommt erst mit der nächsten Platine. „Wahrscheinlich“ bleibt richtig, weil TI das Verhalten mit offener Masse für diesen Typ nicht angibt.",
+   "eigener_nachweis": "SBVS160C S. 3 (Pin 1 GND, Pin 2 und Fahne OUT, Pin 3 IN), S. 4 (Grenzwert 6 V), S. 5 (Abfall 90 mV bei 0,2 A). SLVAEL1A S. 4: „Output high (following Input)“ 15 %, S. 6: offene GND-Pins. ESP32-S3-WROOM-1 S. 27: VDD33 höchstens 3,6 V. TPS3839 SBVS193D S. 7: nur fallende Schwelle 3,003 bis 3,126 V. Grenzwerte der Versorgung selbst nachgelesen: LVC1G11, 1G14, 1G17 und 1G74 6,5 V, TMUX1511 und INA228 6 V, TPS3431 und TLV3011B 7 V. rechnungen/ZP5_kleines.txt: Schleifenspannung an U61 3,76 bis 3,81 V. Platinendatei: U12.1 hängt an einer 1,7 mm langen und 0,2 mm breiten Bahn und an einem einzigen 0,3-mm-Via bei (78,28|145,96).",
+   "berichtigung": "Kein Doppel; B08-07 behandelt nur die Überspannung auf der 5-V-Seite. Ergänzung: Nicht nur die Lötstelle von Pin 1, auch die einzelne 0,2-mm-Bahn oder das einzige Masse-Via führt beim Bruch in denselben Fehler. EMPFEHLUNG: wirkt mit Änderung. Eine Messung nach dem Einschalten mit 5 V kommt zu spät, dann liegen die 4,9 V schon am ESP32. Beim ersten Einschalten deshalb das Netzteil an J11 auf 3,4 V stellen und langsam auf 5,0 V anheben, dabei TP14 beobachten: V3V3 muss bei 3,25 bis 3,35 V stehen bleiben; folgt es über 3,45 V hinaus, abbrechen. Für Rev B wirkt der Fensterwächter an SW_RESET_N, wenn er selbst mindestens 5,5 V verträgt; dazu ein zweites Masse-Via an U12.1."
+  },
+  {
+   "befund": "F06-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Leistung stimmt: Der Wandler hält bis zu seiner Stromgrenze 5 V, für den Fehler bleiben 6,2 bis 8,6 A, also 31, 36 oder 43 W bei 110, 127,5 oder 150 %. U4 führt dabei höchstens rund 1,6 A und spricht nicht an; V5V und der 5-V-Strom werden nicht gemessen. M statt N, weil es derselbe nicht abgedeckte Fehlerfall ist wie B03C-03 und B09X-01 am selben Netz und andere Bestückung ihn entschärft. Falsch ist die Angabe zur Zuleitung von C209, und ein Teil der Empfehlung wirkt nicht.",
+   "eigener_nachweis": "rechnungen/ZP5_keramik_kurz.txt (Abschnitt E), ZP5_kleines.txt (V3V3: 3,8/3,4/2,7 W bei 25/40/60 °C), ZP5_c209_bahn.txt. Mean Well DDR-30-SPEC S. 2 (110 bis 150 %, Konstantstrom) und Test Report DDR-30L-5 S. 4 (127,5 % bei 18, 48 und 75 V). Kupfer aus der Platinendatei: C207 an 1,0 mm breiter Bahn; C236 und C237 über 1,4 und 1,8 mm (0,20 mm breit) an je einem Via in der V5V-Fläche auf In1. Murata S. 22 (GRM21BR61A106KE19) und S. 23 (GRM21BR71C104KA01): Absicherung verlangt, wenn ein Kurzschluss Rauch oder Feuer verursachen kann.",
+   "berichtigung": "DOPPELT ZU F04-01 (C209), B03C-03 (Mechanismus) und B09X-01 (Leistungsquelle); neu sind die Plätze C207, C236 und C237. Schwere M statt N. Falsch ist „nur 1,0 bis 2,8 mm lang“ bei C209: Vor U14 läuft der Strom noch über 12,0 mm In2-Bahn (0,20 mm breit, 35 µm dick) zwischen den Vias (108,56|238,05) und (96,93|238,91). Diese Innenbahn wird bei 7,25 A rund 155 bis 264 °C heiß statt um 2 bis 14 K wärmer; sie ist keine Sicherung, sondern eine zweite heiße Stelle. EMPFEHLUNG: wirkt mit Änderung. Weiche Endkontaktierung und der Stromvergleich an J11 wirken (5 Ω machen 1 A, 50 Ω 0,1 A mehr aus), der Vergleich findet aber nur schon vorhandene Fehler. Eine gemeinsame Strombegrenzung hinter J11 wirkt nicht: Soll sie die 5 A aus LOGIC-001 durchlassen, lässt sie auch rund 24 W im Fehler zu. Nötig sind zwei getrennte Zweige: die LED-Leiste mit eigener Grenze nach B09X-01 und die Logik (U12, U13, U14 mit C207, C209, C236, C237) mit rund 1 A; dann bleiben höchstens rund 4 W."
+  },
+  {
+   "befund": "S06-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "verdacht",
+   "begruendung": "Meine eigene Schaltungsrechnung, in der U2 den Kurzschluss selbst erkennt und die MOSFETs mit Gate-Netz nachgebildet sind, ergibt fast dieselben Ströme. Das Blockschaltbild (SLVSE94G S. 16, Bild 8-1) zeigt, dass der Rückstromvergleicher den inneren MOSFET abschaltet; danach leitet nur noch dessen Körperdiode von OUT nach IN, bis U2 getrennt hat. Einen zulässigen Strom nennt TI nicht, warnt aber, dass unbegrenzter Rückstrom die innere Schaltung beschädigen kann. Dagegen steht, dass TI den Betrieb ohne Sperr-FET ausdrücklich zulässt (S. 21, Bild 8-8); „Verdacht“ ist deshalb richtig. M, weil der Fehlerfall nicht abgedeckt ist und ein Bauteil im PC-Kabel ihn löst.",
+   "eigener_nachweis": "rechnungen/ZP5_rueckstrom.txt (ngspice, 42 V, 60 mΩ, 1 µH, Wandler 470 µF/30 mΩ, Kabel 0,5 m): Kurzschluss an J3 249 A, 0,25 A²s, 9,6 µs lang über 45 A; mit 1000 µF/15 mΩ und 0,2 m Kabel 410 A und 0,55 A²s; Armkabel 0,5 m 122 A, 1 m 94 A; bei 32 V 203 und 83 A; mit 4,7 µH im Wandler 46 A, mit 10 µH 24 A; U4 mit 1 Ω Längsimpedanz 33 A, ohne 46 A; 1 bis 6 mJ in der Diode. rechnungen/ZP5_lastsprung.txt: Bei 25 W PC-Last sperrt U3 ab rund 17 A in 0,3 ms oder 40 A in 1 ms und hält FLT 1,0 bis 1,7 ms low; der Wandlereingang folgt dem Bus. SLVA862A S. 6, Abschnitt 3.4; SLVUBI8A: Q1/Q3 CSD19537Q3 und Q2/Q4 BSS138 bestückt; POWER_STAGE.md Zeile 124.",
+   "berichtigung": "DOPPELT ZU B16X-02, aber nur beim Rückstrom desselben Vorgangs; neu sind die Höhe bei einem Kurzschluss an der Klemme, die fehlende Herstellerangabe und die Fehlmeldung im Normalbetrieb. Dass der Sperr-FET fehlt, ist bewusst: POWER_STAGE.md (Zeile 124) hält fest, dass es keinen eigenen Schutz gegen Rückstrom vom Wandler zum Bus gibt. Nicht betrachtet ist dort der Stoß durch U3 bei einem Kurzschluss, deshalb bleibt der Befund neu. Beim Zusammenführen sollte S06-01 führen, weil es den vollständigeren Nachweis und die höhere Schwere hat. EMPFEHLUNG: wirkt mit Änderung. Die Schottky-Diode zwischen J9 und Wandler senkt den Rückstrom auf null und beseitigt auch die Fehlmeldung (rechnungen/ZP5_abhilfe_rueckstrom.txt). Sie setzt bei 65 W aber 1,1 W bei 42 V und 1,6 W bei 29 V um, an der Stromgrenze 2,4 W; sie braucht eine Kühlfläche und kann frei im Schrumpfschlauch zu heiß werden. Die ersatzweise genannte Drossel „10 µH mit mindestens 8 A“ wirkt nicht: Sie sättigt im Fehlerfall, und es fließen wieder 103 bis 173 A; sie müsste bis mindestens 30 A 10 µH behalten. Der Elko aus B16X-02 erhöht den Rückstrom (259 statt 236 A) und gehört deshalb nur hinter die Diode, auf die Wandlerseite."
+  },
+  {
+   "befund": "L03-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Lage und Netzliste stimmen: C245 und R245 sind die einzige Ableitung des Netzes CHASSIS und sitzen bei x = 20 mm, die Schirmstifte bei x = 36,9 und 51,9 mm. Die Bahn läuft zwischen den Lötflächen J17.1 und J17.2 hindurch. Mit bestücktem C245 bleibt der Schirm bei 8 kV gerade unter der Durchschlagspannung der Lücke, ohne ihn nicht. N wie bei B12-07 und B16-07: Betroffen sind CAN-Störungen und Schutzbauteile, und die Abhilfe ist eine Layoutänderung.",
+   "eigener_nachweis": "rechnungen/ZP5_schirm.txt: Abstand der CHASSIS-Bahn auf F.Cu 0,202 mm zu J17.1, J17.2 und J17.3, im Durchgang zwischen J17.1 und J17.2 0,225 mm; Bahnweg 38,1 mm (J17.4) und 20,5 mm (J16.4), mit zwei Vias rund 41 und 24 mm. Ladungsteilung mit 150 pF bei 8 kV: 1,04 kV mit 1 nF; ohne C245 2,7 kV mit 3 m Kabel und 6,7 kV ohne Kabel. Durchschlag von 0,202 mm Luft 1,35 kV. TCAN1042 SLLSES9D S. 7: ±8 kV Kontaktentladung im Betrieb, ±15 kV stromlos. CHASSIS liegt nur an J16.4, J17.4, C245.1 und R245.1; requirements.yaml COM-003: esd_and_shield_strategy null.",
+   "berichtigung": "Kein Doppel: B12-07 und B16-07 behandeln die Lage von D40, B01-02 die fehlende Teilenummer. Ergänzung in N25-02: 1 nF ist auch am richtigen Platz zu klein. EMPFEHLUNG: wirkt mit Änderung. C245 und R245 mit eigenen Vias an den Steckern und 0,5 mm Abstand der Bahn wirken (Durchschlag bei 0,5 mm rund 2,6 kV). Als Wert statt 1 nF aber 4,7 nF mit 1 kV in Baugröße 1206 festlegen; das passt auf die vorhandene Lötfläche und hilft schon beim Prototyp."
+  },
+  {
+   "befund": "L04-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Meine eigene Auswertung der gefüllten Flächen, Bahnen, Vias und Pads bestätigt die Insel und das einzelne Via. Entfernt man es, sind 25 Anschlüsse abgetrennt, darunter U10.2, U27.8, U50.5, U51.1 und U401.5. Der Bruch wirkt in die sichere Richtung, und im Neuzustand gibt es keinen Funktionsfehler; deshalb N wie B12-08. Unvollständig ist die Beschreibung der Engstellen, und davon hängt die Abhilfe ab.",
+   "eigener_nachweis": "rechnungen/ZP5_v3v3.txt: 296 Kupferteile, Flächenstücke 14 753, 1320 und 175 mm²; ohne Via (202,33|220,49) fehlen 25 Pads, ohne Via (206,23|236,96) 15 Pads um U10 und U401 und die vier Anschlüsse von U51. rechnungen/ZP5_v3v3_r.txt (eigener Löser): U12.2 bis U10.2 128 bis 130 mΩ (Befund: 116 mΩ), davon 44,5 mΩ in der In1-Bahn und rund 26 mΩ auf F.Cu; bei 340 mA 44 mV. rechnungen/ZP5_hals.txt und ZP5_hals2.txt: weitere Hälse auf In2. U26.3 liegt bei (99,94|151,00), also vor der Engstelle.",
+   "berichtigung": "Kein Doppel; B12-08 nennt nur das letzte Stück. Ergänzung: Auf dem einzigen Weg liegen auf In2 zwei weitere schmale Stellen, 0,38 mm bei (199,8|216,4) vor dem Via und 0,28 mm bei (236,5|229,5) mitten in der Insel; links davon speist die In1-Bahn ein, rechts davon hängt der ESP32. EMPFEHLUNG: wirkt mit Änderung. Drei Vias und 1 mm Breite am linken Rand der Insel beseitigen das einzelne Via, der ESP32 bliebe aber hinter dem Hals von 0,28 mm; die neue Verbindung muss vor (199,8|216,4) beginnen und rechts von x = 239 mm enden. Der zweite Vorschlag ist der bessere: Füllt man die Flächen mit dem Füller von KiCad neu (nur im Arbeitsspeicher, rechnungen/ZP5_trenner.txt), wächst die Insel schon ohne die In2-Bahnen von CAN_TX oder von CAN_RX mit der Hauptfläche zusammen, und die engste Stelle zwischen U12 und ESP32 ist dann 0,94 mm breit. Eines der beiden Netze genügt also. Auf B.Cu kann es aber nicht unverändert liegen, dort kreuzen im selben Verlauf Bahnen von sieben anderen Netzen (rechnungen/ZP5_verlegen.txt)."
+  },
+  {
+   "befund": "B16X-02",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Ablauf stimmt: Der Systembus bricht ein, der Wandlereingang entlädt sich durch die Körperdiode von U3, und danach liegt der Bus im Klemmbereich von D2 über der OVP-Schwelle. Ob die OVP anspricht, hängt aber stärker von der Quelle und von den angeschlossenen Wandlern ab, als der Befund sagt, und zwei Aussagen sind zu günstig: die Höhe des Rückstroms und „bei 100 µF läuft der Rechner weiter“. N, weil keine Schutzfunktion ausfällt und POWER_STAGE.md (Zeile 134) ein gemeinsames Abschalten beider Pfade im Fehlerfall ausdrücklich zulässt.",
+   "eigener_nachweis": "rechnungen/ZP5_ovp.txt (ngspice, VBR 50,5 V): Zeit über 49,44 V ohne Wandler am 0,75 m langen Armkabel 9/13/26 µs bei 0,5/1/2,5 µH, wie im Befund, und 14/16/29 µs an der Klemme. Mit beiden Wandlern und gesperrt bleibendem FET an der Klemme 10,5/11,8/18 µs, am Armkabel 7/9/14 µs. Eine typische eFuse (11 µs) spricht damit ab rund 1 µH an der Klemme und ab rund 2,5 µH am Armkabel an, die empfindlichste (48,45 V, 8,5 µs) auch bei 1 µH am Armkabel. Rückstrom durch U3 am Armkabel 26 bis 115 A, an der Klemme 144 bis 258 A. rechnungen/ZP5_halten.txt: Wandlereingang nach 0,225 ms bei 30 V und 65 W: 100 µF 9 bis 15 V, 220 µF 22 bis 23 V, 470 µF 25 bis 26 V; bei 42 V und 25 W 100 µF 30 bis 33 V. Schwellen und Zeiten: SLVSE94G S. 6 und 8.",
+   "berichtigung": "Der Rückstrom ist in S06-01 vollständiger behandelt und dort zu führen; eigenständig bleiben hier das Ansprechen der OVP und der Weiterlauf des Rechners. „Schaden an der Platine entsteht dadurch nicht“ ist nicht belegt, siehe S06-01. U3 ist beim Ansprechen der OVP meist schon durch den Rückstromvergleicher gesperrt; die OVP verlängert die Pause. Wie lange U3 nach einem Rückstrom zum Wiedereinschalten braucht, steht nicht im Datenblatt. EMPFEHLUNG: wirkt mit Änderung. Die Grenze von 100 µF gilt nur bei vollem Akku; bei 30 V und 65 W Last fällt der Eingang auch mit 100 µF auf 9 bis 15 V. Braucht U3 1,6 ms (Wert von TI für den äußeren Sperr-FET), reichen auch 220 µF nicht; dann sind rund 470 µF nötig (16 bis 18 V), zusammen aber unter 0,7 mF, sonst droht B09-02. Der Elko erhöht außerdem den Rückstrom durch U3 und gehört deshalb hinter die Schottky-Diode aus S06-01. 10 nF an R44 und R54 wirken (98 µs) und stören den Start nicht: Der OVP-Pin überschreitet die 0,24 V, unter denen U3 auf seine feste 34-V-Schwelle umschaltet, nach 26 bis 41 µs; eingeschaltet wird erst rund 1,8 ms nach der UVLO-Schwelle (typisch, C20 = 22 nF)."
+  },
+  {
+   "befund": "B16X-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Mit einem selbst geschriebenen Feldlöser über alle vier Lagen komme ich unabhängig auf praktisch dieselbe Kopplung, und mein eigenes Schaltungsmodell mit der abgelesenen Transferkennlinie der MOSFETs ergibt an U56 kurze Einbrüche in den Bereich der unteren Schwelle. Das Kippen des Hauptfehlerspeichers ist also im Toleranzfall möglich, sicher ist es nicht. N, weil der Fehler die Platine in die sichere Richtung schaltet, POWER_STAGE.md (Zeile 134) das gemeinsame Abschalten im Fehlerfall zulässt und die Abhilfe schon in B16-04 steht.",
+   "eigener_nachweis": "rechnungen/ZP5_feld.py und ZP5_kopplung.py, Raster 0,5 mm (ZP5_kopplung.txt): Schleife 57 nH, Kopplung in SW_RESET_N an U56.2 1,13 nH (Befund 0,93 bis 1,08), in ESP_CHIP_EN an U10.3 2,16 nH (1,85 bis 1,96) und an U29.1 1,03 nH; Raster 1 mm (ZP5_kopplung_10.txt): 0,91 nH an U56.2, an U10.3 noch nicht auskonvergiert (6,4 nH). Raster 0,4 mm (ZP5_kopplung_04.txt): U56.2 1,150 nH; U10.3 2,172 nH. rechnungen/ZP5_reset.txt (Armkabel 0,5 m, 219 A, Spitze 2,1 bis 2,2 kA/µs, durch den Durchbruch der MOSFETs begrenzt): U56.2 mindestens 1,11 bis 1,78 V und bis 36 ns unter 1,29 V; Kurzschluss an der Klemme (359 A) 0,95 bis 1,60 V und bis 48 ns; ESP_CHIP_EN 0,17 bis 1,33 V. Schwellen: SN74LVC1G14 SCES218AA S. 7 (VT− 0,84 bis 1,16 V bei 3 V, 1,41 bis 1,79 V bei 4,5 V). Quelle: TPS3839 SBVS193D S. 7, VOH mindestens VDD − 0,4 V bei −2 mA ab 3,3 V, also höchstens 200 Ω. PSMN1R4-100ASE S. 7, Bild 10.",
+   "berichtigung": "DOPPELT ZU B16-04 (gleiche Leitungen, gleiche Abhilfe); neu ist die Störquelle auf der Platine selbst. „Mit typischen FET bleibt Reserve“ ist zu günstig: In meinem Modell erreicht auch der typische MOSFET am Armkabel 1,11 bis 1,67 V und bei einem Kurzschluss an der Klemme 0,98 bis 1,58 V. EMPFEHLUNG: wirkt mit Änderung. Der Kondensator an U56 genügt (rechnungen/ZP5_reset_filter.txt): 1 nF hält mindestens 1,59 V, 4,7 nF 2,3 V und 10 nF 2,75 V; zu nehmen sind 4,7 bis 10 nF. Die 47 Ω für R7 bis R10 ersetzen ihn nicht: Am Armkabel bleiben damit mindestens 1,58 V, bei einem Kurzschluss an der Klemme mit kleiner Gate-Ladung aber nur 1,01 V. Für ESP_CHIP_EN reichen die 100 nF aus B16-04."
+  },
+  {
+   "befund": "S02-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Meine eigene Rechnung bestätigt, dass ein leerer Eingangselko beim Stecken an J9 für U3 fast so wirkt wie ein harter Kurzschluss: Die Schnellabschaltung trennt 48 bis 138 A, und am IN-Anschluss entstehen je nach Stromfallzeit Spannungen über 67 V. Der Steckerhersteller verbietet das Stecken unter Spannung, im Paket steht zu J7 bis J12 nichts davon. M, weil der Fall nicht abgedeckt ist und eine Regel mit Aufdruck, dazu andere Bestückung, ihn löst. „Wahrscheinlich“ bleibt richtig, weil TI Fallzeit und Sättigungsstrom nicht angibt.",
+   "eigener_nachweis": "rechnungen/ZP5_stecken.txt (ngspice, Wandlereingang 10 bis 1000 µF mit 5 bis 500 mΩ, Kabel 0,3 und 1 m, Zuleitung 35 und 64 nH, C21 67 nF bei 42 V): V(IN) höchstens 58 bis 267 V, 55 bis 133 V und 52 bis 69 V bei 0,1, 0,2 und 0,4 µs Fallzeit, über 67 V in 19, 14 und 1 von 20 Fällen; harter Kurzschluss zum Vergleich 75 bis 148 A. DDR-30L-5 (680 µF, gemessen 10,4 A Einschaltstrom): höchstens 16 A und 44 V, also unkritisch. Phoenix 1776508 und 1777989: „not be plugged in or disconnected when carrying voltage or under load“. Eigene Textsuche im Paket: Treffer nur zu J24 (Schritt B7) und zum Akku. SLVSE94G S. 5, 7, 9 und 24.",
+   "berichtigung": "DOPPELT ZU B09-01 (gleich B16-02 und B03X-42) beim Schadensmechanismus; neu sind der alltägliche Auslöser und die fehlende Regel. EMPFEHLUNG: wirkt mit Änderung. Entscheidend ist die Regel mit Aufdruck „nur bei ausgeschaltetem Roboter stecken oder ziehen“; sie wirkt ohne Bauteil. 1 µF/100 V in 0805 allein genügt nicht im ungünstigsten Fall: Bei 42 V sind davon nur rund 0,40 µF wirksam, und in 4 von 20 Fällen (64 nH, 0,3 m Kabel) bleiben 69 bis 91 V. Erst eine Klemmdiode von rund 53 V direkt an U3 hält alle Fälle unter 65 V (Rev B). Der vorgeschlagene Versuch „bei halber Spannung“ ist an der fertigen Platine nicht ausführbar: U1 schaltet erst ab 30,9 bis 33,3 V ein, U3 ab 23,6 bis 24,6 V und mit SHDN ab rund 26 V. Stattdessen bei rund 33,5 V mit 1 m Kabel, 100 µF und zunächst 1 Ω Vorwiderstand beginnen: Dann fließen höchstens 29 A, und am IN-Anschluss bleiben es höchstens 50 V (rechnungen/ZP5_stecken_probe.txt). Danach den Widerstand schrittweise verkleinern und die Spannung an U3.5 gegen U3.8 messen."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N25-01",
+   "bereich": "B03",
+   "pruefpunkt": "B03.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Teilweise leitender C8 an U2: R418 (100 Ω) schützt nicht; bis 1,4 W ohne Zeitgrenze, und VS von U2 sinkt um Volt unter die Messeingänge, ohne Meldung",
+   "ort": {
+    "refdes": [
+     "C8",
+     "R418",
+     "U2.20",
+     "U2.17",
+     "U2.18",
+     "U2.19"
+    ],
+    "netze": [
+     "MOTION_VS",
+     "SYS_BUS_P",
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     174.0,
+     92.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "C8 (100 nF/100 V, 0805) stützt die Versorgung VS des Motion-Reglers U2 und hängt über R418 (100 Ω, 0805, 1/8 W) am Systembus. B03C-03 nennt diese Stelle „durch R418 entschärft“. Das gilt nur für den harten Kurzschluss: Dann brennt R418 mit rund 11 bis 18 W durch, und U2 schaltet ab. Wird C8 durch Riss oder Feuchte nur teilweise leitend, hält R418 dauernd, C8 heizt weiter, und VS sinkt unter die Spannung an CS+, CS− und ISCP, die alle direkt am Systembus liegen. TI nennt für die Kennwerte der Strommessung, der Überstrom- und der Kurzschlussabschaltung durchweg die Messbedingung V(VS) = V(CS+) = V(CS−). Wie U2 mit einem Unterschied von einigen Volt misst und abschaltet, ist also nicht zugesichert. Nichts bemerkt den Zustand: U2 arbeitet bis VS = 2,9 V weiter, und VS wird nicht gemessen.",
+   "nachweis": "rechnungen/ZP5_c8.txt, bei 42 V: Fehlerwiderstand 1,1 kΩ: 35 mA, VS 3,6 V unter dem Bus, 1,36 W in C8, R418 an seiner Nennleistung, also ohne Zeitgrenze; 4,1 kΩ: 1,1 V und 0,41 W; 14 kΩ: 0,36 V und 0,12 W; 375 Ω: 8,9 V und 2,9 W für mindestens 5 s (2,5-fache Nennspannung an R418). U2 fällt erst unter 7,4 Ω wegen VS aus. Bei 150 bis 250 K/W für ein 0805-Bauteil (Annahme) bedeuten 1,36 W rund 200 bis 340 K Übertemperatur. Netzliste: MOTION_VS nur an C8.1, R418.2 und U2.20; CS− (U2.17) ohne Widerstand an RSH2.3. TPS4811-Q1 SLUSEE5E S. 8 bis 10 (Bedingung V(VS) = V(CS+) = V(CS−)), S. 16 (Bild 8-1: VS am selben Knoten wie der Messwiderstand). Lage: 35 mm neben H8, also weniger bruchgefährdet als C21 oder C408. F02 hat nur C8 offen und C8 kurz bewertet.",
+   "empfehlung": "C8 in die Liste von B03C-03 aufnehmen und mit weicher Endkontaktierung bestücken. R418 nicht vergrößern, weil VS sonst schon im Normalbetrieb tiefer liegt (0,7 mA ergeben 70 mV je 100 Ω). In der Prüfung am Prototyp die Spannung zwischen SYS_BUS_P (TP6) und MOTION_VS (C8.1) messen: Soll 60 bis 70 mV, über 0,2 V ist C8 oder U2 schadhaft; nach dem Einpressen und nach dem Einbau wiederholen.",
+   "auswirkung": "Örtliche Überhitzung neben U2 und den Motion-MOSFETs; im ungünstigen Fall wirkt die Überstrom- oder Kurzschlussabschaltung der Antriebe nicht mehr wie eingestellt, ohne dass es auffällt.",
+   "klaerung": "Am Muster 1 kΩ (2 W) und 4 kΩ parallel zu C8 legen und Strommeldung (IMON), Überstrom- und Kurzschlussschwelle mit und ohne Zusatzwiderstand vergleichen; oder TI nach dem zulässigen Unterschied zwischen VS und CS+ fragen.",
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8 bis 10 und 16",
+    "Yageo, RC-Serie, 14.11.2025, S. 5 und 7",
+    "Netzliste und Platinendatei Rev A3",
+    "ergebnisse/B03c.json, B03C-03"
+   ]
+  },
+  {
+   "id": "N25-02",
+   "bereich": "B16",
+   "pruefpunkt": "B16.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Ableitung des CAN-Schirms ist zu klein bemessen: Bei 8 kV liegen bis rund 1,04 kV an C245 (1 nF/1 kV) und an R245 (0805, höchstens 300 V)",
+   "ort": {
+    "refdes": [
+     "C245",
+     "R245",
+     "J16.4",
+     "J17.4"
+    ],
+    "netze": [
+     "CHASSIS",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     20.0,
+     251.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Eine Entladung auf den Kabelschirm lädt C245 auf, bis sich die Ladung des Prüfgenerators (150 pF) verteilt hat; R245 baut die Spannung danach mit rund 1 ms ab. Mit 1 nF bleibt dabei etwa ein Achtel der Prüfspannung stehen. Schon bei 8 kV Kontaktentladung ist damit die Nennspannung von C245 erreicht, und R245 sieht das 3,5-Fache seiner höchsten Überlastspannung. Bei 15 kV Luftentladung sind es rund 2 kV. Das gilt, wenn LOGIC_GND geerdet ist, etwa am Prüfstand oder über einen Servicerechner; beim frei stehenden Roboter ist es weniger, für R245 aber immer noch zu viel. R245 kann überschlagen oder seinen Wert ändern, C245 durchschlagen; dann ist der Schirm mit LOGIC_GND verbunden. Die Lage der Teile behandelt L03-02, die nicht vorhandene Teilenummer B01-02; der Wert selbst wurde bisher nicht nachgerechnet.",
+   "nachweis": "rechnungen/ZP5_schirm.txt: 8 kV × 150 pF/(150 pF + 1 nF) = 1,04 kV, bei 15 kV 1,96 kV; mit 4,7 nF 247 und 464 V. Frei stehend mit 100 bis 1000 pF zwischen LOGIC_GND und Erde (Annahme) 453 bis 923 V bei 8 kV, mit 4,7 nF 101 bis 216 V. Yageo RC0805: 150 V Dauer, 300 V Überlast, 300 V Isolation (S. 5). C245 laut Stückliste 1 nF/1 kV (3A). CHASSIS hängt nur an J16.4, J17.4, C245.1 und R245.1. Der Murata-Katalog nennt 4,7 nF/1 kV X7R in 1206 (GRM31BR73A472KW01). requirements.yaml COM-003: esd_and_shield_strategy null, die Prüfschärfe ist also nicht festgelegt.",
+   "empfehlung": "Weil für C245 ohnehin eine neue Teilenummer nötig ist (B01-02), statt 1 nF gleich 4,7 nF mit 1 kV in 1206 wählen; das passt auf die vorhandene Lötfläche. R245 in 1206 oder als zwei Widerstände in Reihe erst bei der nächsten Layoutänderung. Auch wenn der Schirm mit dem Rahmen verbunden wird (L03-02), bleiben beide Teile nötig, weil der Rahmen selbst nur über sie an LOGIC_GND liegt (F07-10).",
+   "auswirkung": "Nach einer Entladung, etwa beim Stecken des CAN-Kabels, kann die Ableitung unbemerkt ausfallen oder der Schirm fest mit der Logikmasse verbunden sein. Leistungsteile und Not-Halt sind nicht betroffen.",
+   "quellen": [
+    "IEC 61000-4-2 (150 pF, 330 Ω)",
+    "Yageo, RC-Serie, 14.11.2025, S. 5",
+    "Murata, SMD-Kondensatorkatalog (GRM31BR73A472KW01)",
+    "Netzliste und Stückliste Rev A3"
+   ]
+  }
+ ],
+ "bemerkung": "Alle zwölf Befunde sind beurteilt; acht bestätigt, vier teilweise (F04-04 nur wegen der Schwere), keiner widerlegt. Jeder Befund ab M ist auf zwei Wegen geprüft, durch eigene Rechnung oder Simulation und durch selbst nachgelesene Primärquellen; die Skripte der Finder dienten nur zum Vergleich. Stichproben entfallen nach dem Zusatzauftrag. Nicht klärbar ohne Hersteller oder Messung: zulässiger Rückstrom, Fallzeit, Sättigungsstrom und Wiedereinschaltzeit des TPS26631, Eingangsschaltung des PC-Wandlers, Verhalten des TLV1117LV mit offener Masse, Verhalten des TPS48110 mit VS unter CS+. Die Rechnungen sind Modelle mit den genannten Annahmen, keine Messungen. Hinweis zur Unabhängigkeit: Beim Nachschlagen von S01-04 zeigte mein Leseskript auch ein Urteil aus gegenpruefung/ZP8.json; es ist nicht verwendet, das Skript schließt diese Dateien jetzt aus. Die Flächen sind für L04-02 nur im Arbeitsspeicher neu gefüllt worden; es wurde keine Platinendatei geändert oder gespeichert.",
+ "dateien": [
+  "rechnungen/ZP5_geometrie.py",
+  "rechnungen/ZP5_anschluss.py",
+  "rechnungen/ZP5_zonen_an.py",
+  "rechnungen/ZP5_netzgraph.py",
+  "rechnungen/ZP5_befund_lesen.py",
+  "rechnungen/ZP5_keramik_kurz.py",
+  "rechnungen/ZP5_keramik_kurz.txt",
+  "rechnungen/ZP5_c209_bahn.py",
+  "rechnungen/ZP5_c209_bahn.txt",
+  "rechnungen/ZP5_c8.py",
+  "rechnungen/ZP5_c8.txt",
+  "rechnungen/ZP5_protokoll.c",
+  "rechnungen/ZP5_protokoll.txt",
+  "rechnungen/ZP5_kleines.py",
+  "rechnungen/ZP5_kleines.txt",
+  "rechnungen/ZP5_rueckstrom.py",
+  "rechnungen/ZP5_rueckstrom.txt",
+  "rechnungen/ZP5_abhilfe_rueckstrom.py",
+  "rechnungen/ZP5_abhilfe_rueckstrom.txt",
+  "rechnungen/ZP5_lastsprung.py",
+  "rechnungen/ZP5_lastsprung.txt",
+  "rechnungen/ZP5_ovp.py",
+  "rechnungen/ZP5_ovp.txt",
+  "rechnungen/ZP5_halten.py",
+  "rechnungen/ZP5_halten.txt",
+  "rechnungen/ZP5_stecken.py",
+  "rechnungen/ZP5_stecken.txt",
+  "rechnungen/ZP5_stecken_probe.py",
+  "rechnungen/ZP5_stecken_probe.txt",
+  "rechnungen/ZP5_schirm.py",
+  "rechnungen/ZP5_schirm.txt",
+  "rechnungen/ZP5_v3v3.txt",
+  "rechnungen/ZP5_r_netz.py",
+  "rechnungen/ZP5_v3v3_r.txt",
+  "rechnungen/ZP5_hals.py",
+  "rechnungen/ZP5_hals.txt",
+  "rechnungen/ZP5_hals2.py",
+  "rechnungen/ZP5_hals2.txt",
+  "rechnungen/ZP5_trenner.py",
+  "rechnungen/ZP5_trenner.txt",
+  "rechnungen/ZP5_verlegen.py",
+  "rechnungen/ZP5_verlegen.txt",
+  "rechnungen/ZP5_feld.py",
+  "rechnungen/ZP5_kopplung.py",
+  "rechnungen/ZP5_kopplung.txt",
+  "rechnungen/ZP5_kopplung_04.txt",
+  "rechnungen/ZP5_kopplung_10.txt",
+  "rechnungen/ZP5_reset.py",
+  "rechnungen/ZP5_reset.txt",
+  "rechnungen/ZP5_reset_filter.py",
+  "rechnungen/ZP5_reset_filter.txt",
+  "rechnungen/ZP5_schreiben.py"
+ ]
+}

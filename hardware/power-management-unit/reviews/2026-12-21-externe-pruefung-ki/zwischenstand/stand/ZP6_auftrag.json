@@ -1,0 +1,409 @@
+[
+ {
+  "id": "F07-01",
+  "bereich": "B08",
+  "pruefpunkt": "B08.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Schluss Plus gegen Plus im Kabelbaum versorgt die Antriebe am Hauptschalter und am Motion-Gate vorbei: Not-Halt, Watchdog und Ausschalten bleiben wirkungslos, und nichts meldet es",
+  "ort": {
+   "refdes": [
+    "J3",
+    "J5",
+    "J7.1",
+    "J8.1",
+    "J12.1",
+    "J12.2",
+    "J9.1",
+    "J10.1",
+    "J1"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "BATT_FUSED_P",
+    "PC_BUCK_IN_P",
+    "LOGIC_BUCK_IN_P",
+    "CHOP_DRAIN"
+   ],
+   "lage": "Kabelbaum, außerhalb der Platine",
+   "koordinate_mm": [
+    269.0,
+    134.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_CABLES"
+  },
+  "beschreibung": "Die Akkuleitung steht immer unter Spannung, auch bei ausgeschaltetem Roboter; für die Ladeleitung gilt das bei der üblichen Bauweise mit gemeinsamem Pluspol ebenso (F07-06). Berührt ihr Pluspol im Kabelbaum eine Plusleitung hinter dem Motion-Gate (J3, J5, J7.1, J8.1, J12.1), etwa in einem gequetschten Bündel, fließt kein Fehlerstrom, weil beide Leiter im Betrieb dieselbe Spannung haben. Danach hängen alle Antriebe direkt am Akku. J22, Watchdog, Freigabe-Latch, Motion-Gate, langer Tastendruck und Hauptschalter trennen sie nicht mehr. Über J12.2 fließt der Akkustrom durch die Bank (4,1 Ω) ebenfalls in den Bus. Dieselbe Wirkung mit begrenztem Strom hat ein Schluss zwischen J9.1 oder J10.1 und einer dieser Leitungen, zum Beispiel dort, wo die drei Wandler sitzen: Dann speist die eFuse U3 oder U4 den Motion-Bus am Motion-Gate vorbei. B08-01 und B08-04 behandeln Fehler auf der Platine und an J22. Ihre Abhilfen (zweiter Öffner in der 5-V-Rückführung, schnelles Lösen von ESP_MAIN_HOLD) helfen hier bei Akku- und Ladeplus nicht, weil der Hauptschalter nicht mehr im Strompfad liegt. Die Unterlagen enthalten weder einen Kabelplan noch eine Trennregel für diese Leitungen.",
+  "nachweis": "Netzliste: J3, J5, J7.1, J8.1 und J12.1 liegen ohne weiteres Bauteil an MOTION_BUS_P, J1 an BATT_FUSED_P. rechnungen/F07_kabel_plus.txt, Abschnitt 1: Eine Brücke von 20 mΩ hält den Bus bei 40 A Last auf 41,2 V. Über U3 stehen dauernd 2,98 A (125 W), über U4 1,98 A (83 W) bereit; 4,34 mF sind damit in 61 bzw. 92 ms geladen (F07_rechnungen.txt, Abschnitt J). Läuft der Strom über die Ladeleitung, umgeht er auch RSH1; INA228 und Software-Überstrom sehen ihn nicht. Unveränderte Firmware (rechnungen/F07_firmware.txt): S4, Brücke von Anfang an, 10 min gesperrt: Bus 40 V, keine Sperre, kein Ereignis. S5, Brücke entsteht im Betrieb, danach Not-Halt: MOTION_SWITCH_DEFECT erst nach 5,0 s, Selbsthaltung gelöst nach 7,0 s (Linux antwortet nicht) oder 95 s (Linux meldet DRIVES_OFF); der Bus bleibt auch danach auf 40 V. Mit 19 W Bereitschaft der Antriebe ist der volle Akku bei ausgeschaltetem Roboter nach rund 33 h leer.",
+  "empfehlung": "Vor der ersten Bestromung mit Antrieben einen Kabelplan festlegen: Akku- und Ladeleitung getrennt von allen Leitungen an J3 bis J8 und J12 führen, mit eigener Hülle, ohne gemeinsame Schelle und mit doppelter Isolierung an Kanten; J9/J10 und J7/J8 im Wandlerfeld räumlich trennen. Die unabhängige Trennstelle (Prüftor E2, B08-01) direkt am Akku anordnen und so ausführen, dass sie Entlade- und Ladeanschluss zugleich trennt. Vor jeder Versuchsreihe bei ausgeschaltetem Roboter an J3, J5, J7, J8 und J12 gegen J2 messen; nach dem Entladen der Kondensatoren muss dort 0 V stehen. Firmware: den Motion-Bus auch im gesperrten Zustand dauernd überwachen (wie bei B08X-01) und bei diesem Fehler „Akku trennen“ anzeigen, nicht nur abschalten.",
+  "auswirkung": "Ein einzelner Quetschschaden, der im Betrieb nicht auffällt, hebt alle Stoppwege der Platine auf. Beim nächsten Not-Halt bleiben Arme, Fahrantrieb und Lift versorgt und führen Befehle weiter aus; abschalten lässt sich das nur am Akku.",
+  "quellen": [
+   "Netzliste (A/modell/netze.json): MOTION_BUS_P, BATT_FUSED_P",
+   "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_CABLES und EXT_AKKUKABEL",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b, E4c, E10",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65, FW-66",
+   "Texas Instruments, TPS2663, SLVSE94G (6/2024), Strombegrenzung nach R(ILIM)"
+  ]
+ },
+ {
+  "id": "F07-03",
+  "bereich": "B10",
+  "pruefpunkt": "B10.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Stecker von Bremsbank (J12) und Telemetriefühler (J15) vertauscht: Alle Selbstprüfungen bestehen, aber der Chopper hat keine Bank; an J7 oder J8 gesteckt liegt der Fühler an 42 V und brennt durch",
+  "ort": {
+   "refdes": [
+    "J12",
+    "J15",
+    "J14",
+    "J7",
+    "J8",
+    "U10.4"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "CHOP_DRAIN",
+    "CHOP_TEMP_CONNECTOR",
+    "CHOP_TEMP_ADC"
+   ],
+   "lage": "rechter Platinenrand",
+   "koordinate_mm": [
+    269.0,
+    186.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 86–89"
+  },
+  "beschreibung": "J12 und J15 sind gleiche Stecker, liegen 26 mm nebeneinander und führen beide zur Widerstandsbank. Vertauscht liegt die Bank (4,1 Ω) am Messeingang und der 10-kΩ-Fühler zwischen MOTION_BUS_P und CHOP_DRAIN. Keine Prüfung bemerkt das: J14 sitzt richtig, also ist CHOP_FAULT_N in Ordnung, U400 meldet „bereit“, und J15 liest 1 mV. Diesen ungültigen Wert lässt die Firmware ausdrücklich unbeachtet („an unplugged sensor is not a fault“), obwohl der Vertrag für T_SENSOR_INVALID den Wert 3 = J15 vorsieht (siehe Gegenprüfung zu B11-02). Die Antriebe werden freigegeben, und bei der ersten Bremsung fehlt der Bremswiderstand. Steckt der Fühler von J15 in J7 oder J8, bemerkt die Firmware auch das nicht sicher; nach der Freigabe liegt der NTC dauernd an 42 V. Die bisherigen Vorgaben und Befunde kodieren nur J11 (E5), J9 bis J11 (B09-05) oder J8 bis J13 (CHOPPER_MECHANICS.md). J7, J14 und J15 fehlen überall.",
+  "nachweis": "Lage J12 (269|160), J15 (269|186), J14 (269|212), alle Phoenix 1776508 mit Gegenstecker 1777989. Unveränderte Firmware, S1 in rechnungen/F07_firmware.txt: J15 = 1 mV, 5 s nach dem Start keine Sperre, nach der Freigabe 60 s im Zustand FREIGEGEBEN, keine Meldung. Ohne Bank steigt der Bus bei 8,6 A Rückspeisung in 1,5 ms (4,34 mF) bzw. 0,3 ms (0,94 mF) von 43 auf 46 V; dann öffnet die 46-V-Stufe das Motion-Gate mitten in der Bremsung (F07_rechnungen.txt, Abschnitt G). NTC dauernd an 42 V: anfangs 176 mW, 125 °C nach 20 s, danach thermisches Durchgehen auf 300 °C und rund 2,5 A nach 21 s in einer Leitung 0,25 mm² ohne eigene Absicherung (Abschnitt B).",
+  "empfehlung": "Kodierung für alle acht Stecker festlegen: J12, J14 und J15 gegeneinander und gegen J7 bis J11; dazu der Aufdruck nach B17-08. Firmware: Ein ungültiger oder unplausibler Wert an J15 (Kurzschluss, Anschlag, sehr kalt) sperrt die Freigabe mit T_SENSOR_INVALID, Wert 3; das erkennt die Vertauschung mit J12 sofort und die mit J7 oder J8 in der Regel. Stufe T5 mit der eingebauten Bank und dem endgültigen Kabelbaum wiederholen und dabei die Spannung an den Bankklemmen messen.",
+  "auswirkung": "Der Roboter fährt mit bestandener Selbstprüfung, aber ohne Bremswiderstand: Bei der ersten starken Bremsung schalten die Antriebe ab, die Arme fallen, und der Bus kann über 50 V steigen (Grenze der ESS23). Im zweiten Fall überhitzt ein Fühlerkabel an der Bank.",
+  "quellen": [
+   "Netzliste und Lage aus der Platinendatei",
+   "firmware/pmu-esp32/components/pmu_core/src/monitor.c und motion.c",
+   "contracts/hardware/pmu-events.yaml, 0x0304",
+   "Vishay, NTCLE100E3, Dok. 29049",
+   "hardware/power-management-unit/rev-a/design/CHOPPER_MECHANICS.md, Zeile 85",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E5"
+  ]
+ },
+ {
+  "id": "F07-04",
+  "bereich": "B12",
+  "pruefpunkt": "B12.3",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "CAN-Unterbrechung auf der Armseite (J17) stoppt die Antriebe nicht: PC und PMU sehen sich weiter, und die Gelenke führen ab Werk den letzten Befehl weiter aus",
+  "ort": {
+   "refdes": [
+    "J17",
+    "J16",
+    "U13"
+   ],
+   "netze": [
+    "CAN_H",
+    "CAN_L"
+   ],
+   "lage": "F.Cu und CAN-Kabel zu den Armen",
+   "koordinate_mm": [
+    50.0,
+    250.0
+   ],
+   "datei": "contracts/hardware/pmu-can-interface.md, Abschnitte „Bus and Frames“ und „LINUX_HEARTBEAT“"
+  },
+  "beschreibung": "J16 ist der Eingang und J17 der Ausgang des CAN-Rückgrats; die PMU sitzt damit zwischen PC und Armen. Bricht hinter J17 eine CAN-Ader oder löst sich der Stecker, läuft das Lebenszeichen zwischen Linux und PMU weiter, und die PMU sperrt nicht. Sie wertet nur ihre eigenen Kennungen aus. Die Gelenke erhalten keine Befehle mehr. Ihre eigene Überwachung CAN_TIMEOUT steht ab Werk auf 0 und ist damit abgeschaltet; sie arbeiten mit dem letzten Sollwert weiter, also auch mit einer zuletzt befohlenen Geschwindigkeit oder einem Moment. Ob und wie schnell Linux auf fehlende Antworten der Gelenke reagiert, steht in keinem Vertrag. Der Not-Halt an J22 wirkt weiter. Fällt durch den Bruch auch der Busabschluss am Armende weg, kann das Lebenszeichen gestört werden; das wirkt zur sicheren Seite, ist aber bei kurzer Leitung nicht zu erwarten.",
+  "nachweis": "Stückliste: J16 „CAN backbone IN“, J17 „CAN backbone OUT“; Netzliste: beide Stecker direkt parallel. pmu-can-interface.md: „The PMU sends and accepts only 11-bit identifiers in the range 0x300–0x33F“; das Lebenszeichen enthält kein Feld für den Zustand der Gelenke. RobStride RS02 (Handbuch vom 2026-07-13, PDF-Seiten 22, 31, 50) und RS00 (PDF-Seite 28), ebenso RS03 und RS04: CAN_TIMEOUT, „The default value is 0“, „When the value of CAN_TIMEOUT is 0, this function is disabled“, 20000 entspricht 1 s, nach Ablauf „the motor enters the reset mode“. RS02 und RS00 sind die geplanten Gelenke (docs/decisions/2026-09-10). Suche über alle Unterlagen des Pakets und die nachgereichten Verträge: kein Eintrag zu CAN_TIMEOUT oder zur Überwachung einzelner Gelenke.",
+  "empfehlung": "Vor dem ersten Versuch mit Armen: CAN_TIMEOUT in allen zwölf Gelenken setzen und speichern (Größenordnung 0,2 bis 0,5 s, also 4000 bis 10000) und bei jedem Start zurücklesen. Im Vertrag festlegen, dass Linux bei fehlender Antwort eines Gelenks MOTION_STOP_NOW sendet oder das Lebenszeichen aussetzt. Zusätzlich die PMU im Kabelplan an das Ende des Rückgrats hinter die Arme setzen (dort Abschluss bestücken, B12-02); dann unterbricht jeder Bruch auch das Lebenszeichen. Beachten: Nach Ablauf der Zeit wird das Gelenk momentenfrei, der Arm fällt (E4a). Prüfung an einem unbelasteten Gelenk: J17 im Betrieb abziehen.",
+  "auswirkung": "Ein Gelenk mit Geschwindigkeits- oder Momentbefehl bewegt sich nach dem Bruch weiter, bis Linux reagiert oder jemand den Not-Halt drückt.",
+  "klaerung": "Verhalten eines unbelasteten Gelenks nach dem Abziehen von J17 messen und die Reaktion der Linux-Software festlegen; das Linux-Programm liegt dem Prüfpaket nicht bei.",
+  "quellen": [
+   "RobStride, RS02 User Manual 260713, Abschnitt 3.3.6 und Parametertabelle",
+   "RobStride, RS00 User Manual 260713, Abschnitt 3.3.6",
+   "contracts/hardware/pmu-can-interface.md",
+   "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_STUECKLISTE_PLATINE.csv, J16/J17"
+  ]
+ },
+ {
+  "id": "F07-05",
+  "bereich": "B09",
+  "pruefpunkt": "B09.1",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Wandler für PC und Lift ohne Vorgabe zu Trennung und Überspannungsschutz: Ein durchlegierter Schalter oder ein verstellter Einsteller legt bis 42 V an den 12-V-Eingang des PC oder an die 24-V-Hubantriebe",
+  "ort": {
+   "refdes": [
+    "J9",
+    "J8",
+    "J13",
+    "U3"
+   ],
+   "netze": [
+    "PC_BUCK_IN_P",
+    "MOTION_BUS_P",
+    "LIFT_24V_SAMPLE"
+   ],
+   "lage": "externe Wandler an J8 und J9",
+   "koordinate_mm": [
+    11.0,
+    159.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_WANDLER_PC und EXT_WANDLER_LIFT"
+  },
+  "beschreibung": "E5 verlangt für den 5-V-Wandler galvanische Trennung, weil sonst ein Durchlegieren vom Eingang auf den Ausgang die Logik zerstört. Für den PC-Wandler an J9 und den Lift-Wandler an J8 wird derselbe Fehler nirgends behandelt. Beide haben weder Typenschild noch Datenblatt, und der Prüfplan erwartet sie ausdrücklich als nicht getrennt. Ein kurzgeschlossener Längsschalter ist bei Abwärtswandlern eine übliche Fehlerart; er legt die Busspannung auf den Ausgang. Der Beschluss vom 2026-09-10 nennt für den PC-Zweig zudem ein von 1 bis 36 V einstellbares Modul; dort genügt ein verstellter oder unterbrochener Einsteller. Die eFuse U3 und das Motion-Gate sehen nur den Strom, keine Ausgangsspannung. J13, der Platz für die Messung der 24 V, ist unbestückt und führt auf keinen Eingang.",
+  "nachweis": "ENTSCHEIDUNGEN.md E5: „Galvanisch getrennter 5-V-Wandler ist Pflicht. Ein Durchlegieren vom Eingang auf den Ausgang ist dann praktisch ausgeschlossen.“ verification-plan.md V3 zu PC- und Lift-Wandler: „continuity between input minus and output minus (non-isolated expected; record the result)“; geprüft werden dort Eingangsfestigkeit und Überschwingen, nicht der Ausfall. docs/decisions/2026-09-10: „existing adjustable Chinese 8-55 V to 1-36 V buck converter is planned for the 12 V computer branch“. ESS17-RS, Handbuch V1.0: Eingangsspannung kleinster, typischer und größter Wert je 24 V (S. 3), „input voltage should not exceed 24V“ (S. 5). U3 lässt dauernd 2,98 A zu, bei 42 V also 125 W (F07_kabel_plus.txt, Abschnitt 4); am Lift begrenzt erst U2 bei 58 bis 63 A.",
+  "empfehlung": "Vor dem Anschluss von PC und Hubantrieben beide Module auf Trennung prüfen. Nicht getrennte Module nur mit Überspannungsschutz am Ausgang verwenden, zum Beispiel einem Kurzschließer bei rund 15 V (PC) und 28 V (Lift): Am PC-Zweig löst er U3 aus, die dann verriegelt; am Lift braucht er eine eigene Sicherung, weil dort sonst erst das Motion-Gate trennt. Besser sind getrennte Wandler mit dokumentiertem Überspannungsschutz wie beim 5-V-Wandler. Den Einsteller des PC-Moduls nach dem Abgleich mit Lack sichern und die Spannung vor jedem Anstecken des PC messen. E5 um beide Wandler ergänzen oder das Restrisiko ausdrücklich bestätigen lassen.",
+  "auswirkung": "Der PC wird zerstört, mit Brandgefahr im PC-Gehäuse durch bis zu 125 W aus U3; oder beide Hubantriebe melden Überspannung oder werden zerstört. Fällt der PC aus, stoppen die Antriebe nach 0,5 s, und die Arme fallen (E4a).",
+  "klaerung": "Trennung, Einsteller und Verhalten bei Überspannung an den vorhandenen Modulen messen; ohne Datenblatt ist die Ausfallart nur aus der üblichen Bauweise abgeleitet.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E5 und E3 (Nachtrag 2026-12-16)",
+   "hardware/power-management-unit/verification-plan.md, V3",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 62",
+   "StepperOnline, ESS17-RS Series User Manual V1.0, S. 3, 5 und Abschnitt 5 (Err2)",
+   "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+  ]
+ },
+ {
+  "id": "F07-06",
+  "bereich": "B02",
+  "pruefpunkt": "B02.7",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Die Ladeleitung mit dem Hall-Sensor für J24 liegt außerhalb der 60-A-Sicherung und steht voraussichtlich auch bei ausgeschaltetem Roboter unter Akkuspannung; der Einbauort der Akkusicherung ist ebenfalls offen",
+  "ort": {
+   "refdes": [
+    "J24",
+    "J1",
+    "NT9"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "LOGIC_GND",
+    "HALL_SUPPLY"
+   ],
+   "lage": "Kabelbaum zwischen Akku, Hall-Sensor und Ladekontakten",
+   "koordinate_mm": [
+    269.9,
+    231.7
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_HALL_SENSOR und EXT_FUSE"
+  },
+  "beschreibung": "Die 60-A-Sicherung sitzt im mitgelieferten Entladekabel. Der Ladeanschluss des Akkus ist davon getrennt. Seit E10 führt er im Roboter über den Hall-Sensor zu Ladekontakten. Diese Leitung steht bei der üblichen Bauweise mit gemeinsamem Pluspol unter Akkuspannung, sobald sie am Akku steckt, und weder die Stückliste noch eine Entscheidung sieht dafür eine Sicherung vor. Ein Schluss gegen Minus (Quetschung, Sensorplatine, Metallteil an den Kontakten) wird deshalb nur vom BMS begrenzt, dessen Verhalten am Ladeanschluss unbekannt ist. Bei getrennten Anschlüssen sitzt dort oft nur der Lade-MOSFET, dessen Diode in Entladerichtung leitet; dann kann das BMS den Strom nicht trennen. Ein Schluss auf eine Masseader an J24, J20, J22 oder J15 läuft über LOGIC_GND und NT9. Auch für die Akkusicherung selbst nennt EXT_FUSE weder Typ noch Einbauort; das Leitungsstück davor bleibt ungeschützt.",
+  "nachweis": "docs/decisions/2026-09-10, Zeilen 35, 36 und 75: „separate charge and discharge ports“, „supplied discharge cable with 60 A fuse“, „The charge port remains separate“. Produktseite des Akkus 36175 (abgerufen 2026-12-22): „Ladung und Entladung erfolgen getrennt voneinander“, Ladestecker XLR 3-polig, Ladegerät 2 A, „Anschlusskabel inkl. 60A Sicherung“. requirements.yaml TOP-005: only_melting_fuse: external_battery_60a. rechnungen/F07_kabel_plus.txt, Abschnitt 2 (Annahme Akku 60 bis 100 mΩ, Leitung 2 × 1 m): 1,5 mm² führt 315 bis 450 A, erreicht 160 °C nach 0,2 bis 0,4 s und schmilzt nach 0,9 bis 1,8 s; 0,75 mm² führt 268 bis 360 A und erreicht 160 °C nach 0,08 bis 0,14 s. Teilschluss mit 20 A in 0,75 mm²: 160 °C nach rund 26 s; dieser Strom läuft weder über RSH1 noch über eine Sicherung, und ein negativer Strom am Hall-Sensor löst keine Meldung aus (battery.c, B11-06). Masseader AWG 28: 101 bis 212 A, durchgeschmolzen nach 11 bis 50 ms.",
+  "empfehlung": "Vor dem Einbau der Ladeleitung eine Sicherung für mindestens 58 V Gleichspannung unmittelbar am Ladeanschluss vorsehen, passend zu Ladegerät und Leitung (Größenordnung 5 A beim mitgelieferten 2-A-Gerät). Eine zweite Schmelzsicherung berührt den Wortlaut von TOP-005 (gesperrt) und braucht die Zustimmung des Projektinhabers; die Alternative ist eine rückstellbare Sicherung für mindestens 60 V. Beim Lieferanten klären, ob der Ladeanschluss innen abgesichert ist und Strom abgeben kann. Ladekontakte am Roboter ohne Station spannungsfrei halten (Diode oder Relais in der Ladeleitung). Für EXT_FUSE festlegen: Einbau direkt am Akku, höchstens rund 0,2 m Leitung davor.",
+  "auswirkung": "Ein Schluss an der Ladeleitung kann eine Leitung bis 1,5 mm² in weniger als einer Sekunde auf 300 °C bringen, auch bei ausgeschaltetem, unbeaufsichtigtem Roboter und unmittelbar neben einem 630-Wh-Akku.",
+  "klaerung": "Angabe des Lieferanten zum Ladeanschluss (innere Sicherung, Verhalten bei Kurzschluss, Stromabgabe). Ersatzweise am Akku messen, ob an der Ladebuchse Spannung ansteht und ob sie eine kleine Last speist.",
+  "quellen": [
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md",
+   "Akkushop-24, LERIAN POWER 36175, Produktseite, https://www.akkushop-24.de/Lithium-Ionen-Akkupack-36V-175Ah-50A-inkl-50A-BMS-fuer-Scooter-Pedelec-Roller (2026-12-22)",
+   "hardware/power-management-unit/requirements.yaml, TOP-005, BAT-003, CTRL-006",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10",
+   "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+  ]
+ },
+ {
+  "id": "F07-10",
+  "bereich": "B13",
+  "pruefpunkt": "B13.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Erster Schluss eines 42-V-Leiters gegen Metallteile des Roboters bleibt unbemerkt: Das Gehäuse ist schwimmend, und keine Prüfung deckt das auf",
+  "ort": {
+   "refdes": [
+    "R245",
+    "C245",
+    "J16.4",
+    "J17.4",
+    "D63",
+    "J12"
+   ],
+   "netze": [
+    "CHASSIS",
+    "LOGIC_GND",
+    "MOTION_BUS_P",
+    "CHOP_DRAIN"
+   ],
+   "lage": "Kabelbaum, Aluminiumplatten der Bank, Gestell",
+   "datei": "hardware/power-management-unit/verification-plan.md, V1"
+  },
+  "beschreibung": "Die Metallteile (Aluminiumplatten der Bremsbank, Gestell, Kühlfahne von D63) haben keinen festen Bezug zu BATT_N. CHASSIS ist auf der Platine nur über R245 (1 MΩ) und C245 (1 nF) mit LOGIC_GND verbunden und liegt sonst nur an den Schirmkontakten J16.4 und J17.4. Berührt eine Plusleitung das Gestell, fließt praktisch kein Strom, und keine Schutzstufe spricht an. Erst ein zweiter Schluss, zum Beispiel ein Rückleiter am Gestell oder ein Werkzeug zwischen Gestell und J2, wird zum Kurzschluss über Trägerteile. Zehn Fehlerarten der Tabelle haben diese Wirkung (Leitungen an J1, J3, J5, J7 bis J10 und J12, Wicklung der Bankwiderstände, Isolierung von D63). Das schwimmende Gehäuse ist bei 42 V vertretbar; es fehlt aber eine Vorgabe, wie der erste Fehler gefunden wird.",
+  "nachweis": "Netzliste: CHASSIS hat genau vier Anschlüsse (C245.1, R245.1, J16.4, J17.4); bei 42 V fließen über R245 42 µA. verification-plan.md V1 prüft Schlüsse gegen das Gehäuse nur an der unbestromten Platine, nicht am eingebauten Kabelbaum. Ist der erste Schluss die Ladeleitung, begrenzt den zweiten keine Sicherung (F07-06).",
+  "empfehlung": "Nach dem Einbau und vor jeder Versuchsreihe bei getrenntem Akku den Widerstand zwischen Gestell und den Plusleitungen (J1, J3, J5, J7 bis J10, J12) messen; Sollwert über rund 0,5 MΩ. Bei eingeschaltetem Roboter zusätzlich die Gleichspannung zwischen Gestell und J2 messen: Ein Wert nahe der Akkuspannung zeigt einen Plusschluss. Das Gehäusekonzept (eine einzige, hochohmige Verbindung) in CONNECTOR_ASSEMBLY.md festhalten. Rev B: CHASSIS über einen hochohmigen Teiler auf einen Messeingang führen.",
+  "auswirkung": "Der erste Fehler bleibt beliebig lange bestehen; der zweite führt zu einem Kurzschluss über Gestell oder Aluminiumplatten mit Funken und hohen Strömen. Hinter dem Motion-Gate schaltet U2 ab, vor dem Hauptschalter nur die Akkusicherung.",
+  "quellen": [
+   "Netzliste: CHASSIS",
+   "hardware/power-management-unit/verification-plan.md, V1",
+   "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Zeilen 49 und 53"
+  ]
+ },
+ {
+  "id": "F07-11",
+  "bereich": "B11",
+  "pruefpunkt": "B11.5",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Hinweis: Ein Kabelbruch am Ladesensor J24 schaltet die Antriebe sofort stromlos und lässt die Arme fallen, obwohl nur die Ladeerkennung ausgefallen ist",
+  "ort": {
+   "refdes": [
+    "J24",
+    "U401",
+    "U10.12"
+   ],
+   "netze": [
+    "HALL_SIGNAL",
+    "HALL_ADC",
+    "HALL_SUPPLY"
+   ],
+   "lage": "F.Cu und Kabel zum Ladesensor",
+   "koordinate_mm": [
+    269.9,
+    231.7
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453 und 472; contracts/hardware/pmu-events.yaml, 0x0603"
+  },
+  "beschreibung": "HALL_SIGNAL_INVALID hat die Stufe „fehler“ und löst wie jeder Fehler dieser Stufe den Sofortstopp aus; dabei fallen die Arme (E4a). 17 Fehlerarten an J24, U401, C403, C404, D402, D403 und am Sensor haben diese Wirkung. Sie gehören zur Klasse E (erkannt), deshalb ist das kein Mangel im Sinn dieses Auftrags. Der Auslöser ist aber ein Crimpkontakt an einem Kabel, das während der Fahrt nicht gebraucht wird. FW-93 verlangt nur, einen Fehler zu melden und Motion zu sperren, nicht ausdrücklich den Sofortstopp.",
+  "nachweis": "app.c: Jedes aktive Ereignis der Stufe „fehler“ setzt stop_now. Unveränderte Firmware, S2 in rechnungen/F07_firmware.txt: 200 ms nach dem Bruch ist die Motion-Anforderung weg, ohne Ablage der Arme.",
+  "empfehlung": "Für HALL_SIGNAL_INVALID den geplanten Stopp nach FW-64 verwenden: Arme ablegen, dann sperren, keine neue Freigabe. Die Reaktion auf reine Messausfälle je Ereignis mit dem Projektinhaber durchgehen.",
+  "auswirkung": "Ein lockerer Kontakt am Ladesensor lässt während der Arbeit beide Arme fallen.",
+  "quellen": [
+   "contracts/hardware/pmu-events.yaml, 0x0603",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c und battery.c",
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-64, FW-93"
+  ]
+ },
+ {
+  "bereich": "B09",
+  "pruefpunkt": "B09.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die gefährlicheren Steckerverwechslungen bleiben ohne Meldung: J12 gegen J15 nimmt dem Bremschopper die Bank, J9 gegen J10 setzt den PC an die zu kleine eFuse, die Bank an J7 oder J8 heizt dauernd",
+  "ort": {
+   "refdes": [
+    "J7",
+    "J8",
+    "J9",
+    "J10",
+    "J12",
+    "J14",
+    "J15"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "CHOP_DRAIN",
+    "CHOP_TEMP_CONNECTOR",
+    "PC_BUCK_IN_P",
+    "LOGIC_BUCK_IN_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    269.0,
+    160.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "B03B-02, B09-05, B17-08 und B18-06 behandeln die acht gleichen Stecker anhand von Verwechslungen, die sofort auffallen oder ein Gerät zerstören. Die vollständige Matrix (acht Leitungen, je sieben falsche Buchsen) zeigt vier Fälle, die beim Einschalten unauffällig bleiben. (1) J12 (Bank) und J15 (Fühler) liegen nebeneinander. Vertauscht liest J15 rund 1 mV; die Firmware wertet das als ungültig und meldet nichts, die Bereitmeldung des Choppers bleibt gut, die Freigabe wird angenommen. Beim ersten kräftigen Bremsen fehlt die Bank (Folgen siehe B10-03). (2) Bank an J7 oder J8, dem anderen Nachbarn von J12: Ab jeder Freigabe fließen 7,7 bis 10,2 A, 242 bis 430 W, unter allen Stromgrenzen. Die Firmware meldet dazu nichts, denn die Warnung an J15 kommt erst bei 100 °C. Vorher löscht der Fühler an J14 (84 °C) bei 36 bis 42 V nach rund 3 bis 6 Minuten die Freigabe, die Arme fallen; das Widerstandselement liegt dann schon bei 285 bis 340 °C (Grenze 250 °C). (3) J9 und J10 vertauscht, ebenfalls Nachbarn: PC und Logik laufen. Der PC hängt jetzt an U4 mit 1,83 bis 2,13 A; 65 W nach PC-002 brauchen bei 31,5 V 2,06 A, PC-003 erlaubt bis 3 A. Gesichert reicht U4 erst über 35,6 V. Bei schwächerem Akku rastet U4 unter Last aus, der PC geht hart aus, das Lebenszeichen fehlt, die Arme fallen; IO15 überwacht U3 und bleibt stumm. (4) Am Prüfstand mit getrennt versorgtem PC und 5 V aus dem Netzteil läuft ein Antrieb oder der Lift-Wandler auch an J9 oder J10, dann hinter der eFuse am Systembus: Not-Halt, Watchdog und Motion-Gate trennen ihn nicht, IMON sieht ihn nicht.",
+  "nachweis": "rechnungen/S02_steckertausch.csv und .txt (56 Zuordnungen: 5 gleichwertig, 26 fallen sofort auf, 3 Störung, 14 Geräteschaden, 8 Schutzfunktion umgangen oder Brandgefahr). Lage aus der Platinendatei: rechter Rand J8 y 134, J12 y 160, J15 y 186, J14 y 212 mm; linker Rand J9 159, J10 185, J11 211 mm, überall 26 mm Teilung. Unveränderter Firmware-Kern: rechnungen/S02_firmware_faelle.txt, Fall 5 (Bank an J7/J8, ohne J14 gerechnet: nur Warnung 0x0305), Fall 7 und 10 (Bank fehlt, Freigabe ohne Ereignis). Temperatur und Zeit der Bank aus B10-04.",
+  "empfehlung": "Funktion und Spannung aufdrucken (B03B-02) und die Kodierung nicht nur an J11 vorsehen: J12 anders als J8 und J15, J9 anders als J10. Bis dahin feste Prüfschritte nach jedem Eingriff, bei ausgeschalteter PMU am abgezogenen Stecker gemessen: J12 rund 4,1 Ω, J14 und J15 rund 10 kΩ bei 25 °C. In T7 den PC-Zweig bei der niedrigsten Akkuspannung mit 65 W belasten. Firmware: ungültiger Wert an J15 und mehr als etwa 5 A Motion-Strom unmittelbar nach dem Hochlauf sperren die Freigabe (deckt sich mit B10-04).",
+  "auswirkung": "Bremsenergie ohne Senke mit mehr als 50 V am Motion-Bus, überhitzte Bremswiderstände, harter PC-Ausfall mit fallenden Armen oder ein Antrieb ohne Not-Halt, jeweils ohne Hinweis auf die Ursache.",
+  "quellen": [
+   "hardware/power-management-unit/requirements.yaml, PC-002 und PC-003",
+   "Phoenix Contact, 1776508 und 1777989",
+   "rechnungen/B09_schwellen.txt (Strombegrenzung U4 mit Toleranzen)"
+  ],
+  "id": "S02-03"
+ },
+ {
+  "bereich": "B05",
+  "pruefpunkt": "B05.7",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ausgeschaltet heißt nicht spannungsfrei: Die Akkuseite führt dauernd 42 V, der Motion-Bus kann bis zu fünf Minuten geladen bleiben; Aufdruck, Anzeige und Wartungsregel fehlen",
+  "ort": {
+   "refdes": [
+    "J1",
+    "RSH1",
+    "Q1",
+    "Q2",
+    "Q3",
+    "D1",
+    "TP1",
+    "TP2",
+    "TP3",
+    "TP4",
+    "C312",
+    "C313",
+    "D63",
+    "J3",
+    "J5",
+    "R415"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "BATT_SENSED_P",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    35.0,
+    50.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Nach dem Ausschalten mit dem Taster bleiben 29 Bauteile auf der Akkuseite an 40 bis 42 V, solange der Akku angeschlossen ist: rund 400 mm² blanke Lötflächen, dazu Klemme J1, Shunt RSH1 und die Kühlfahnen von Q1 bis Q3. Die Leuchtanzeige ist dann dunkel, eine Spannungsanzeige gibt es nicht, der Aufdruck nennt nur „BATT +“ und „BATT -“. Der Motion-Bus (C312, C313, D63-Fahne, J3, J5, J7, J8, J12) entlädt sich nur über 16,3 kΩ und die Chopper-Steuerung. Annahme A08 nennt höchstens 53 s bis 5 V, aber nur für die 940 µF der Platine. Mit Fahrantrieben und Lift-Wandler (4,34 mF) dauert es bei ausgefallener Chopper-Steuerung 180 s, mit Armen (Annahme 12 x 220 µF) 290 s; gespeichert sind 3,8 bis 6,2 J. Die im ersten Durchgang zu B05.7 genannte Minute Wartezeit gilt nur, solange die Steuerung noch arbeitet, also gerade nicht nach einem Defekt. Die Unterlagen regeln spannungsfreies Arbeiten nur für die Prüfstufen (T0, Abbruchregel). Für Arbeiten am eingebauten Gerät, also Fehlersuche, Bauteiltausch oder Kabelarbeiten, gibt es keine Regel, keine Trennstelle in der Stückliste (B08X-02) und keine ausgewählte Abdeckung (EXT_COVERS offen).",
+  "nachweis": "rechnungen/S02_dauernd_spannung.txt (Bauteile, Flächen), rechnungen/S02_restladung.txt (Entladezeiten, Energie; Werkzeugschluss am Motion-Bus 1,9 bis 2,1 kA Spitze), rechnungen/S02_klemmen_ausrichtung.txt (Schluss auf der Akkuseite 420 bis 700 A, bis die Sicherung nach 14 bis 92 ms öffnet).",
+  "empfehlung": "Eine kurze Arbeitsregel festlegen und an das Gerät schreiben: ausschalten, Akku an der Trennstelle oder Sicherung trennen, fünf Minuten warten, an J1 gegen J2 und an TP10 gegen TP15 unter 5 V messen, sonst mit 100 Ω entladen (0,9 s, 18 W Spitze). Aufdruck an J1/Q1 bis Q3 „42 V AUCH BEI AUS“ und an C312/C313 „RESTLADUNG, TP10 MESSEN“. Akkuseite abdecken. Bestückung von R415 prüfen: 4,7 kΩ in 2512 nehmen 0,38 W auf und verkürzen die Zeit bis 5 V von 180 auf 40 s, mit Armen von 290 auf 65 s.",
+  "auswirkung": "Funken, Metallspritzer und Verbrennungen durch Werkzeug oder Schmuck auf der Akkuseite, zerstörte Bauteile beim Löten oder Messen am vermeintlich toten Gerät. Ein elektrischer Schlag ist bei 42 V Gleichspannung und trockener Haut nicht zu erwarten.",
+  "quellen": [
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A08",
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T0 und Abbruchregel",
+   "hardware/power-management-unit/rev-a/design/POWER_STAGE.md, Tabelle A3 (R415 unbestückt)"
+  ],
+  "id": "S02-04"
+ },
+ {
+  "bereich": "B15",
+  "pruefpunkt": "B15.5",
+  "schwere": "M",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Entscheidung E6: Die Begründung für den Verzicht auf Verpolschutz am Akku (einmalige Montage durch Fachpersonal) trifft auf den Lebenslauf dieser Platine nicht zu",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "U1",
+    "U11",
+    "R223",
+    "R224",
+    "R225"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "BATT_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    20.0,
+    50.0
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E6"
+  },
+  "beschreibung": "E6 lässt beide Akkuklemmen gleich (M5, gleiche Ringkabelschuhe) und verzichtet auf einen verpolsicheren Stecker, weil Platine und Akku einmalig von Fachpersonal montiert werden. Nach dem Lebenslauf werden J1 und J2 aber mehrfach gelöst: Netzteil für Stufe B, erster Akku, jede Arbeit an der eingebauten Platine, solange eine Trennstelle fehlt, Lagerung, Akkutausch, Außerbetriebnahme. Die Person arbeitet allein und ist keine Fachkraft für Leistungselektronik; niemand prüft gegen. Ein einziger Tausch zerstört U1 (Anschluss VS ohne Vorwiderstand, 68 bis 137 A, bis der Bonddraht schmilzt), U11 und R223, R224 und R225 (je 4,1 A und 170 W an 0805-Widerständen); die 60-A-Sicherung hält bei rund 100 A bis zu Minuten. E6 nennt zwei der drei Widerstände. Der Vorschlag „Polarität messen, Sicherung zuletzt“ ist dort ausdrücklich nicht entschieden und steht in keiner Anleitung. Dieselben Gelegenheiten sind auch die, bei denen das Werkzeug zwischen J1 und J2 gerät (B15-03).",
+  "nachweis": "rechnungen/S02_verpolung.txt (Verpolung am Netzteil und am Akku), rechnungen/S02_lebenslauf.csv (Schritte, an denen J1/J2 gelöst werden). Schon am Netzteil mit 1,0 A fließen verpolt rund 0,93 A durch U1; mit 20 mA Begrenzung rund 1 mA, und die richtig gepolte Platine braucht ausgeschaltet höchstens 0,61 mA.",
+  "empfehlung": "Variante A aus E6 nachziehen, sie braucht keine Platinenänderung: ein verpolsicherer Stecker im Akkukabel (kein XT-Stecker wegen PCB-003, mindestens 60 V und 60 A Gleichstrom), möglichst zugleich als die Trennstelle, die B08X-02 verlangt. J1 und J2 bleiben nach der Montage dann zu. Bis dahin verbindlich: Sicherung heraus, Polarität am Kabelende messen, anschrauben, an J1/J2 noch einmal messen, Sicherung zuletzt. Den ersten Anschluss am Netzteil mit 20 mA beginnen.",
+  "auswirkung": "Eine Verwechslung zerstört die Platine; verbrennende Widerstände bei heiler Sicherung sind eine Brandgefahr in der Wohnung.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E6",
+   "Texas Instruments, LM74930-Q1, SNOSDF6, Abschnitt 6.1",
+   "Texas Instruments, INA228, SLYS021, Abschnitt 6.1"
+  ],
+  "id": "S02-05"
+ }
+]

@@ -1,0 +1,208 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZP1",
+ "urteile": [
+  {
+   "befund": "F01-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern ist bestätigt: U1 überwacht weder Gate- noch Drain-Source-Spannung, und die Firmware vergleicht Akku und Systembus nicht. Fehlt DGATE, fließt der Laststrom durch die Körperdioden von Q4 bis Q6; ihre Spannung sinkt um 1,5 bis 1,7 mV/K, deshalb übernimmt ein FET fast den ganzen Strom. Bei 50 A überschreitet er 175 °C, bevor die Temperaturstufe an TH20 die Antriebe stoppt. Teilweise, weil die Aussagen zu kleineren Strömen, zu TH20 und zum Gate-Drain-Schluss zu berichtigen sind. Schwere M: nicht abgedeckter Fehlerfall, lösbar durch Messung und Firmware. Für H fehlt eine Schutzfunktion, die schon ohne Vorfehler versagt; T2 und V3 verlangen die Messung an Gate und Drain-Source bereits, nur ohne Sollwerte.",
+   "eigener_nachweis": "Datenblätter selbst gelesen: SNOSDF6 S. 4 (FLT nur bei Unter-/Überspannung, Überstrom, Kurzschluss), S. 8 (HGATE 39/55/75 µA, 10/11,1/14,5 V), SFFS950 S. 4 und 7 (DGATE, A oder C offen: Strom durch die Körperdiode; DGATE hängt auf low 15 %). PSMN1R0-100ASF, Bild 16, als Vektor aus dem PDF gelesen (ZP1_diode.txt): 0,724 V bei 16,7 A/25 °C, 0,473 V bei 175 °C; 50 A ergeben 36 bis 24 W. Eigenes zeitabhängiges Wärmemodell mit 1-mm-Zellen aus der Platinendatei (ZP1_waerme.py, ZP1_f0101_waerme.txt und …waerme2.txt), eingebaut 40 °C, 5 W/(m²·K), Start kalt, Q5 mit 20 mV weniger Flussspannung: 130 °C nach 6 bis 8 s, 175 °C nach 11 bis 16 s, 217 °C nach 25 bis 62 s; ein FET trägt 46 bis 48 A. 200 W in Q2: 175 °C nach 0,7 s, auf drei FETs verteilt nach 2,8 s. Firmware: monitor.c, app.c und motion.c gelesen, Kern unverändert mit eigenem Aufbau gelaufen (ZP1_firmware.c, Fall 1): 0,65 V Abfall und 40 A ergeben bis T_WARN kein Ereignis; CALIBRATE_BUS_ADC wird ausgeführt und zeigt danach 38,00 V statt wahrer 37,35 V. Leckgrenzen nachgerechnet: 1,27/0,89/0,65 MOhm nach Masse, 147/103/75 kOhm nach MAIN_COMMON. Einzelstellen der Zuleitung zu U1.2 und U1.15 im eigenen Leitungsgraphen bestätigt (Vias 65,26|91,92 und 65,55|102,52).",
+   "berichtigung": "(1) „Etwa 25 A oder mehr in weniger als einer Minute 175 °C“ ist zu weit gefasst. Eigene Rechnung: 35 A nach 30 bis 74 s, 25 A erst nach 170 s oder gar nicht (Ende 154 °C). Bei 25 A erreicht TH20 vorher 70 °C (46 bis 100 s), T_STOP greift dort rechtzeitig. Bei 35 A hängt das vom Wärmeweg über die Source-Klammer ab (mit: 28 gegen 74 s, ohne: 68 gegen 30 s). Bei 50 A kommt TH20 immer zu spät (19 bis 48 s gegen 11 bis 16 s). (2) TH20 reagiert schneller als angegeben, wenn Wärme über die Source-Klammer nach MAIN_COMMON fließt (6 bis 10 K/W angenommen): 70 °C nach 19 bis 22 s, ohne diesen Weg nach 48 s (Befund: 54 s). T_STOP filtert 2 s und wartet als geplanter Stopp bis zu 10 s auf das Ablegen der Arme (monitor.c Z. 80 bis 82, motion.c Z. 165). Bei 50 A sind 175 °C dann sicher überschritten; die 217 °C, bei denen das Lot schmilzt, folgen mit Klammerweg nach 54 bis 62 s und ohne ihn nach 25 s statt 18 s. (3) Ein Gate-Drain-Schluss an Q1 bis Q3 bleibt nicht unbemerkt, wenn er vor der Freigabe besteht: Bei 4 V Abfall erreicht der Motion-Bus die Grenze Akku minus 3 V nicht, und die Firmware bricht mit RAMP_TIMEOUT ab (motion.c Z. 67 bis 71 und 124 bis 131). Die 200 W treten nur auf, wenn der Fehler unter Last entsteht. (4) Die 1,3 W gelten für beide Bänke zusammen; je Bank sind es bei 25 °C 0,65 W. (5) Zu Fall (c): Ein durchlegierter FET mit 5 mOhm erreicht 175 °C nicht nach 40 bis 44 s, sondern nach 78 s oder gar nicht (174 °C nach 150 s), TH20 70 °C nach 32 bis 72 s; 10 mOhm sind mit 11 bis 17 s bestätigt. EMPFEHLUNG: wirkt mit Änderung. Die Messungen bei 10 A trennen gut: gesund TP2 gegen TP5 rund 3 bis 4 mV, TP5 gegen TP6 unter 20 mV, Körperdioden 0,4 bis 0,8 V. Die Firmwaregrenze 0,45 V erkennt den Fehler gleich zu Beginn (kalt 0,65 bis 0,72 V, gesund höchstens 0,21 V bei 150 A), braucht aber höchstens ±0,2 V Messfehler; nach B11-04 bleiben auch nach dem Einpunktabgleich ±0,4 bis ±0,5 V. Bis Teiler oder Zweipunktabgleich geändert sind, darf nur der Vergleich TH20 gegen TH21 (gesund minus 4,7 K bei 50 A) scharf sein, sonst gibt es Fehlstopps. Zusätzlich RAMP_TIMEOUT mit Akku minus Systembus über 2 V als Fehler des Hauptschalters melden."
+  },
+  {
+   "befund": "F01-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Unabhängig bestätigt. Legiert einer der drei FETs Q1 bis Q3 durch, bleibt der Systembus über die Körperdioden von Q4 bis Q6 dauernd versorgt, und kein Bauteil und kein Programmteil meldet das. E4b setzt den Hauptschalter als zweiten Abschaltweg voraus und nennt nur den hängenden ESP32 als Restrisiko; für den Motion-Schalter gibt es FW-65, für den Hauptschalter nichts. B07X-01 behandelt eine andere Ursache (Wecklogik) und deckt den Fall nicht ab. Schwere M: nicht abgedeckter Fehlerfall, lösbar durch Firmware und Betriebsanweisung; erst mit einem zweiten Fehler lassen sich die Antriebe nicht mehr abschalten, deshalb nicht H.",
+   "eigener_nachweis": "Netzliste: Drains von Q1 bis Q3 an BATT_SENSED_P, Sources an MAIN_COMMON, Körperdioden von Q4 bis Q6 leiten nach SYS_BUS_P. SFFS950 S. 7: Pin 15 offen, HGATE nicht steuerbar; S. 4: HGATE hängt auf high 5 %. lifecycle.c Z. 33: nach released sofort zurück; led.c Z. 61: violett pulsierend. Eigener Firmwarelauf (ZP1_firmware.c, Fälle 2 und 3): HOLD gelöst, 120 s später Systembus 37,84 V, 1200 Statusrahmen, nach POWER_OFF kein Ereignis; mit durchlegiertem Motion-Schalter MOTION_SWITCH_DEFECT, HOLD 2 s später gelöst, Antriebe 120 s später weiter an 37,4 V. Ohne Pull-down: 3 × 31,4 nF (314 nC bei 10 V, Datenblatt S. 6) an 3,33 MOhm, Zeitkonstante 0,31 s, 4,3 V nach 0,30 s. Einschalten auf Kurzschluss aus Bild 8 (ZP1_handrechnungen.txt): Ein FET mit 0,5 V kleinerer Schwelle führt 100 bis 120 A nach 0,7 bis 1,5 ms und nimmt 1,0 bis 2,5 J auf (typisch 1,3 bis 1,7 J); Bild 3 erlaubt bei 42 V und 1 ms 20 bis 22 A, also 0,9 J. ENTSCHEIDUNGEN.md, E4b und E4c, gelesen.",
+   "berichtigung": "Ergänzung zur Wirkung: Löst die Firmware HOLD, ist auch DGATE aus. Ziehen die Antriebe in diesem Zustand noch Strom, fließt er durch die Körperdioden von Q4 bis Q6 (F01-01), bei 50 A mit 175 °C nach 11 bis 16 s. EMPFEHLUNG: wirkt mit Änderung. Der Vorschlag (2 s nach dem Lösen, Systembus über 20 V) erkennt den durchlegierten FET sicher und meldet am Prüfstand mit 5 V an J11 nicht falsch. Er widerspricht aber B07-05: Dort soll die Firmware rund 1 s nach dem Lösen von HOLD selbst neu starten, die Prüfung nach 2 s käme dann nie zum Zug. Sie muss kurz vor diesem Neustart liegen (bei gesundem Schalter ist die 3,3 V nach den Zahlen in B07-05 spätestens nach rund 0,8 s weg), und das gespeicherte Ereignis muss den Neustart überdauern. Er übersieht den Fall „HGATE ohne Pull-down oder OUT offen“, weil der Schalter dann nach 0,3 bis 0,4 s doch öffnet und der ESP32 vor Ablauf der 2 s stromlos wird. Deshalb zusätzlich 100 ms nach dem Lösen den Akkustrom prüfen: Der INA228 misst vor dem Hauptschalter und muss dann rund 0 A zeigen (Nullpunktfehler an 0,5 mOhm höchstens rund 4 mA, neuer Messwert alle 6,5 ms). Über rund 20 mA heißt „Hauptschalter öffnet nicht oder zu spät“; ESP32, LED und 5-V-Wandler allein ziehen mehr, der genaue Wert ist am Prototyp zu messen. Die Spannung allein eignet sich für kurze Zeiten nicht, weil die Eingangskondensatoren der Wandler den Bus über die eFuses noch bis zu 0,8 s stützen können. Beide Prüfungen dürfen nur einmal unmittelbar nach dem Lösen laufen, nicht dauernd: Am Prüfstand hält J11 den ESP32 wach, und der nächste Tastendruck (B07-05) würde sonst als Defekt gemeldet."
+  },
+  {
+   "befund": "F01-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Unabhängig bestätigt: Offene Eingänge an ISCP, CS+ und OV sowie TMR oder ILIM an Masse bedeuten für U1 „kein Fehler“; FLT bleibt high und die Firmware sieht nichts. R21 und R23 hängen allein an einer 0,2 mm breiten Innenlagenbahn, während der INA228 eine eigene Leitung hat. Schwere M: im fehlerfreien Zustand arbeiten die Stufen, abgedeckt ist nur der Einzelfehler nicht; Prüfbarkeit eingeschränkt, lösbar durch Messung. Die Überschneidung mit B19-04 (fehlende Einstellungen und Sollwerte in T3) nennt der Befund selbst; neu sind der stumme Ausfall und die gemeinsame Leitung.",
+   "eigener_nachweis": "SFFS950 S. 6 bis 8 selbst gelesen (Pins 5, 12, 18, 20 offen; 9 und 11 an Masse; 18–19 und 19–20 verbunden). Eigener Leitungsgraph aus der Platinendatei (ZP1_kelvin.py): Via (31,5|45,0), sechs Bahnstücke auf In2 mit zusammen 85,8 mm und Via (66,8|96,6) trennen einzeln R21.1 und R23.1 zugleich ab; der INA228 hängt an Via (30,4|45,0) und In1. Falsche Werte nachgerechnet: R24 = 10 kOhm ergibt höchstens 97 µA × 10 kOhm = 0,97 V gegen mindestens 1,1 V; R23 = 10 kOhm 223 bis 287 A; R22 = 10 kOhm hebt die Schwelle auf das 1,46-Fache; 0,2 mOhm statt 0,5 mOhm ergeben 200 und 300 A (SNOSDF6 S. 7, 17, 19). Offene Leitung: Der ISCP-Strom von 11 µA zieht den Knoten unter CS–, kein Komparator löst aus (ZP1_u1_test.txt). Der vorgeschlagene Zellentest ist mit allen Toleranzen nachgestellt; die übrigen Zahlen stehen in ZP1_handrechnungen.txt.",
+   "berichtigung": "Die Unterspannungsprobe dauert von 36 auf 27,5 V nicht „rund 0,5 s“, sondern 0,4 bis 1,5 s (C6 47 µF ±20 %, Schwelle 0,533 bis 0,573 V, typisch 0,8 s). EMPFEHLUNG: wirkt mit Änderung. Gesund stimmen alle vier Sollwerte (1,3 kOhm an C4 entspricht 111 bis 119 A und löst aus, 3 kOhm 46 bis 54 A nicht; 68 kOhm an C5 33 bis 42 mV löst aus, 120 kOhm höchstens 9 mV nicht). Der Test erkennt aber gerade den Hauptfall des Befunds nicht: Ist die Leitung MAIN_KELVIN_P zu R21/R23 offen, besteht das Board alle vier Proben (114 A löst aus, 32 bis 44 mV löst aus), ebenso bei offenem R21, weil die Zelle hinter dem Widerstand einspeist. Deshalb vorher unbestromt messen: TP1 nach R21.1 und nach R23.1 jeweils unter 1 Ohm, TP1 nach C4.1 rund 50 Ohm, TP1 nach C5.1 rund 3,65 kOhm; oder bei 10 A Last zwischen R21.1 und C4.2 5 mV nachweisen. Erst beide Schritte zusammen decken Leitung, Widerstände und U1 ab."
+  },
+  {
+   "befund": "F01-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt, die Spannung ist aber deutlich zu niedrig angegeben. Der Befund rechnet mit fester Kapazität; C1 verliert mit steigender Spannung Kapazität (67 nF bei 42 V, 29 nF bei 100 V), deshalb schwingt der Knoten nicht auf das Doppelte, sondern auf 108 bis 113 V. Damit sind nicht nur U1 (70 V), sondern auch der INA228 (85 V) und C1 (100 V) überschritten, und schon ein Akku mit 30 V bringt 72,5 V. Schwere M statt N: Der Fehlerfall ist nicht abgedeckt, kein vorhandener Prüfschritt deckt eine offene D1 auf, der auslösende Vorgang ist das normale Anstecken, und eine Messung vor dem ersten Akkuanschluss löst den Punkt. H wäre zu hoch, weil ein seltener Vorfehler nötig ist und keine Gefahr für Personen entsteht.",
+   "eigener_nachweis": "Eigene ngspice-Rechnung (ZP1_anstecken.txt) mit C1 nach der Murata-Kennlinie (GCM21BR72A104KA37, murata_dc_bias.csv) und Coss nach Bild 15 des MOSFET: 0,6 bis 4 µH, 60 bis 150 mOhm: ohne D1 108,4 bis 112,7 V, 0,4 bis 1,0 µs über 70 V; mit D1 52,9 bis 56,9 V. Zweiter Weg, Ladungsbilanz ohne Verluste: 114 V bei 42 V, 93 V bei 36 V, 74 V bei 30 V. Grenzwerte: SNOSDF6 S. 5 (VS, CS+, CS–, ISCP 70 V), INA228 SLYS021A S. 3 (85 V). Netzliste: An BATT_FUSED_P und BATT_SENSED_P liegen außer D1, C1 und den hochohmigen Teilern keine weiteren Klemmen. Die Kabelwerte sind Annahmen, das Ergebnis hängt kaum davon ab. Abschalten eines Kurzschlusses ohne D1 (ZP1_ohne_d1_abschalten.txt): 115 bis 121 V bei angenommenen 112 V Durchbruch, also begrenzt nur durch Q1 bis Q3 (mindestens 100 V, Datenblatt S. 6); das bestätigt den Befund.",
+   "berichtigung": "„81 bis 83 V an U1“ durch „108 bis 113 V an U1, INA228 und C1“ ersetzen, auch im Titel. EMPFEHLUNG: wirkt. Die Messung mit 10 mA bis 55 V ist für alle Bauteile am Knoten zulässig (U1 65 V Betrieb, U15 80 V, INA228 85 V, UVLO-Pin 1,04 V, OV-Pin 0,74 V) und muss vor dem ersten Akkuanschluss liegen, nicht danach; D1 klemmt dabei zwischen 48 und 53 V. Das RC-Glied 2,2 µF und 2,2 Ohm hält die Spitze auch ohne D1 bei 45 bis 50 V. Es ersetzt die Stützung von VS nach B04-02 nicht und braucht wegen B03C-03 einen Folienkondensator, wie vorgeschlagen. Überschlägig mildert es auch den negativen Einbruch aus T04-01 (8 bis 20 A an 2,2 Ohm sind 18 bis 44 V, also rund +20 bis −8 V statt −20 bis −40 V). Die gleiche Messung an D2 zeigt nur, ob D2 überhaupt klemmt; die schlechte Masse aus L01-01 bleibt dabei unsichtbar (10 mA an 83 mOhm ergeben 0,8 mV)."
+  },
+  {
+   "befund": "F01-05",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Temperaturen sind mit einem eigenen Modell bestätigt (Abweichung höchstens 9 %), auch dass U1 und INA228 innerhalb der Kraftanschlüsse abgreifen und nichts merken. Der angegebene Dauerzustand mit 50 A eingebaut kommt so aber nicht vor: Schon ohne Fehler stoppt die Firmware bei 70 °C an TH20/TH21, also bei rund 39 A (B14-02), und die schlechte Lötstelle erwärmt TH20 mit. Schwere N: Der Fehlerfall ist eingebaut durch T_STOP bis rund 2 mOhm abgedeckt, und V3 verlangt schon Pfadwiderstand und Temperaturverteilung; die Empfehlung ist eine Verbesserung der Abnahme.",
+   "eigener_nachweis": "Eigenes stationäres Modell der ganzen Platine mit Kupfer- und Bauteilverlusten (ZP1_f0105_rsh1.txt), eingebaut 40 °C, 5 W/(m²·K), 50 A: Anschluss 1 92 °C ohne Fehler, 128/164/237 °C mit 0,5/1/2 mOhm, Anschluss 4 96 und 160 °C mit 1 mOhm; TH20 9 und 14 K wärmer. 35 A: 101 °C mit 1 mOhm, 136 °C mit 2 mOhm. ZP1_f0105_grenze.txt: T_STOP begrenzt eingebaut auf 37,3 A und 109 °C (1 mOhm), 34,5 A und 133 °C (2 mOhm), 32,2 A und 151 °C (3 mOhm). Offen bei 25 °C und 10 W/(m²·K) greift T_STOP nicht: 50 A ergeben 121 °C (1 mOhm) und 184 °C (2 mOhm) bei TH20 54 und 59 °C. Platinendatei: Pads 1 und 4 je 2,55 × 5,6 mm; Bourns CSS4J-4026 S. 1; pmu-parameters.yaml 0x0302.",
+   "berichtigung": "Beschreibung ergänzen: Eingebaut begrenzt T_STOP die Lötstelle bis rund 2 mOhm auf 109 bis 133 °C, erst darüber wird Tg deutlich überschritten; gefährlich ist vor allem der offene Laboraufbau, weil TH20 dort unter 60 °C bleibt. EMPFEHLUNG: wirkt mit Änderung. Eine einwandfreie Platine zeigt bei 10 A nach eigener Widerstandsrechnung (ZP1_messpunkte_rsh1.txt, 70 µm, 20 °C) TP1 gegen RSH1.1 0,35 mV, aber RSH1.4 gegen TP2 schon 1,5 mV; dazu kommt der Anschluss des Messwiderstands selbst. Die Grenze 2 mV ist für TP4 gegen TP2 zu eng; sinnvoll sind 1,5 mV für TP1 gegen TP3 und 3 mV für TP4 gegen TP2. 1 mOhm Fehler ergibt 10 mV und bleibt klar erkennbar."
+  },
+  {
+   "befund": "L01-01",
+   "urteil": "teilweise",
+   "schwere": "H",
+   "sicherheit": "sicher",
+   "begruendung": "In der Sache vollständig bestätigt, nur der Schweregrad ist zu niedrig. Drei unabhängige Wege führen zum selben Ergebnis: Zonengeometrie, Gerber-Daten und Trennprobe. D2.2 hängt nur an der 0,2-mm-Bahn auf In1; ohne sie ist D2 der einzige Anschluss der abgetrennten Gruppe. Von den Überspannungs- und Freilaufdioden der Leistungsnetze (D1, D2, D60, D61, D63, D404 bis D406) ist D2 die einzige mit dünnem Anschluss. Schwere H statt M: Die zweite Klemmstelle wirkt nur in günstigen Toleranzlagen, der eigene Änderungsauftrag A3-30 (GP-01) ist nicht umgesetzt, aber als umgesetzt gemeldet, und der Fehler lässt sich weder durch Bestückung noch durch Firmware oder Montage beheben, sondern nur durch eine Platinenänderung oder einen Draht an der fertigen Platine; das ist das Kriterium „Nacharbeit nötig“. Mildernd wirkt D1, das bei eingeschaltetem Hauptschalter den größeren Teil des Stroms übernimmt; deshalb nicht K.",
+   "eigener_nachweis": "ZP1_d2_masse.py und ZP1_d2_trennung.txt (shapely, Platinendatei mit Prüfsumme 3082e9aa…b952): In2-Insel 82,3 mm², fünf Vias, Bahn 0,41 + 31,43 + 1,38 = 33,2 mm; ohne die drei Bahnstücke ist D2.2 von J2 getrennt, D1, D404 und C408 bis C410 bleiben verbunden. ZP1_d2_gerber.txt: Flutfüllung in der Gerber-Datei In2 ab den vier Vias ergibt dieselben 82,3 mm². Bahnwiderstand 82 mOhm bei 20 °C und 35 µm (95 bis 110 mOhm bei 30 µm und bis 60 °C). ZP1_duenn.txt: D1, D60, D61, D63 und D404 bis D406 hängen breit an ihren Flächen. Eigenes SPICE-Modell (ZP1_d2_spice.txt; Abschaltstrom 182 bis 376 A, PTVS1-043C-H S. 2 mit 48 bis 53 V und 0,1 %/K): SYS_BUS_P breit 52,7 bis 67,6 V, wie gezeichnet 55,2 bis 74,6 V, ohne D2 56,9 bis 79,7 V; D2 führt rund ein Drittel des vorgesehenen Stroms, I²t höchstens 0,01 A²s gegen 4 A²s der Bahn. Grenzen: U3/U4 IN 67 V (75 V nur bei 25 °C und 10 ms, SLVSE94G S. 5), U1 C 70 V (SNOSDF6 S. 5). AENDERUNGSLISTE_A3.md Z. 69 und 336, Arbeitsprotokoll Z. 65 und 610 gelesen.",
+   "berichtigung": "Schweregrad H statt M; die Zahlen des Befunds stimmen. Ergänzung: Mit VBR an der oberen Grenze (53 V, 80 °C) liegt SYS_BUS_P auch bei breiter Masse bei 61 bis 68 V, also über dem eigenen Ziel von 60 V (POWER_STAGE.md Z. 130 bis 132 nennt die obere Klemmgrenze selbst als offen). Den Grenzwert 67 V von U3/U4 überschreitet die gezeichnete Ausführung in drei der sechs gerechneten Fälle deutlich (68 bis 75 V), die breite nur in einem knapp (67,6 V). Der Nebensatz in B14X-01, D2 habe dieselbe Anbindung wie D1, ist falsch. EMPFEHLUNG: wirkt. Breite Anbindung (rund 2 mOhm, 3 nH) senkt die Spitze um 2,5 bis 7 V. Beim Drehen von D2 um 180° im Layout Pad- und Netzzuordnung neu prüfen, weil ein verdrehtes Teil den Systembus kurzschließt (B03C-07). Der Draht an fertigen Platinen bringt wegen seiner Induktivität (rund 8 nH) nur gut die Hälfte der Verbesserung (58,2 statt 60,9 V, breit 56,2 V bei 307 A); er ist ein Notbehelf, kein Ersatz für die Änderung vor der Bestellung. Wechselwirkung mit T04-01 (gedämpfter Kondensator 100 µF am Systembus, eigene Rechnung ZP1_d2_mit_kondensator.txt): Mit höchstens 0,3 Ohm Reihenwiderstand bleibt SYS_BUS_P auch wie gezeichnet bei 45 bis 64 V, D2 ist dann fast ohne Wirkung; mit 0,7 Ohm sind es weiter bis zu 69 V. Solange dieser Kondensator nicht beschlossen ist, bleibt die breite Anbindung nötig."
+  },
+  {
+   "befund": "S01-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Das Verhalten stimmt: Unter der steigenden Schwelle von U1 meldet FLT Unterspannung, nach der Startmaske verriegelt U23, HGATE geht nie an, und weder ESP32 noch LED bekommen Strom. Falsch ist, dass die Unterlagen nur die Abschaltschwelle nennen. Die Einschaltschwelle steht mit Toleranz an drei Stellen, sie fehlt nur in Tabelle 3.1 der FIRMWARE_ANFORDERUNGEN. Schwere N: keine Gefahr, der Akku bleibt geschützt, es fehlt eine Anzeige und ein Hinweis in der Bedienung; das ist eine Verbesserung.",
+   "eigener_nachweis": "Eigene Rechnung: 0,585/0,600/0,630 V × (1 + 523/10,1) = 30,8/31,7/33,4 V mit Teilertoleranz und 200 nA, bis 33,6 V mit Leckstrom von C6 (SNOSDF6 S. 6). Fundstellen in den Unterlagen: POWER_STAGE.md Z. 70 („Main UV rising 31.67 V, 30.71–33.42 V“), REV_A_ASSUMPTIONS.md A02, REQUIREMENTS_TRACEABILITY.md Zeile MAIN-003 („recovery 31.67 V“). Netzliste: U1.12 über U53, U58, U24 auf U23. LTC2954 Rev. B S. 3: V(UVL) fallend 2,2/2,3/2,5 V, Hysterese 50/400/700 mV; LT3014B Rev. B S. 4: V(ADJ) mindestens 1,180 V, mit R202/R203 1 % mindestens 3,193 V. Der formal fehlende Abstand von 7 mV ist damit bestätigt; typisch sind es 2,7 V gegen 3,34 V.",
+   "berichtigung": "DOPPELT ZU S05-01 (dort dritter Fall: Exemplar an der oberen Grenze lässt sich nach dem Ausschalten nicht wieder einschalten, keine Anzeige). Neu sind hier die fehlende Anzeige als eigener Punkt und der formale Abstand zwischen LTC2954 und AON_3V3. Den Satz „Die Unterlagen nennen … nur die Abschaltschwelle“ streichen und durch den Hinweis auf die fehlende Zeile in FIRMWARE_ANFORDERUNGEN 3.1 ersetzen. EMPFEHLUNG: wirkt. Bedienhinweis, Tabellenzeile und Messung der kleinsten Startspannung genügen für den Prototyp. Für mindestens 3,3 V an AON_3V3 braucht der Teiler ein Verhältnis von rund 1,83 (nennwertig 3,46 V, höchstens 3,62 V); das vertragen die Logikbausteine, ist aber mit den Pegeln an MAIN_EN und den Zeitgliedern neu zu rechnen."
+  },
+  {
+   "befund": "S05-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die drei Fälle sind mit dem unveränderten Firmware-Kern und aus dem Datenblatt bestätigt. Nicht neu ist der Hardware-Teil: Die Unterlagen führen die Bandbreite der Wiederanlaufschwelle ausdrücklich als Abweichung von MAIN-003. Neu und richtig ist, dass auch die Firmware beim Start nichts prüft und der Rechner deshalb nach rund 15 s hart abgeschaltet wird. Schwere M statt N: Ein Toleranzfall (Exemplar mit tiefer Schwelle) ist nicht abgedeckt, der Einschaltvertrag verlangt „unrecovered low battery prevents restart“ (customer-power-on.md Z. 31), und die Firmware kann es lösen. H scheidet aus, weil MAIN-003 nur PROVISIONAL ist und keine Gefahr entsteht. Praktisch ist der Fall selten: Ein typisches Exemplar startet erst ab 31,7 V.",
+   "eigener_nachweis": "Eigener Lauf (ZP1_firmware.c, Fall 4; 100 mOhm, 1,5 A): Start bei 30,8 und 31,1 V Leerlaufspannung: DIP_STOP nach 20 ms, UV_SHUTDOWN nach 5,0 s, HOLD gelöst nach 15,0 s, Linux noch nicht gemeldet; 31,7 und 32,0 V bleiben ein, MOTION_ENABLE angenommen, Zustand freigegeben. lifecycle.c Z. 23 bis 26 und 60 bis 61 (ohne Linux kein Warten auf POWEROFF_READY) entspricht dem CAN-Vertrag, Abschnitt Controlled shutdown. Läufe in ZP1_firmware.txt; die Grenze liegt zwischen 31,5 und 31,6 V. Hardwareschwelle steigend 30,8/31,7/33,4 V (SNOSDF6 S. 6). requirements.yaml Z. 145 bis 149; REQUIREMENTS_TRACEABILITY.md, MAIN-003: „Documented deviations: … recovery windows are wider than nominal request“; REV_A_ASSUMPTIONS.md A02: „rising 31.67 V nominal, 30.71–33.42 V“. Textsuche: kein Parameter und keine Bedingung mit 32,0 V in Firmware und Verträgen.",
+   "berichtigung": "Art aufteilen: Bandbreite der Hardware bekannt_offen (A02, Rückverfolgungsmatrix), fehlende Prüfung in der Firmware neu. Die Grenze zwischen „schaltet nach 15 s ab“ und „bleibt ein“ ist die Ruhespannung 31,5 V (Messwert plus Strom × 80 mOhm); die im Befund genannten 31,3 und 31,4 V gelten an der Klemme bei 3 A. S01-03 beschreibt denselben dritten Fall. EMPFEHLUNG: wirkt mit Änderung. app_main() setzt ESP_MAIN_HOLD heute als erste Handlung (main.c, board_keep_main_hold). Das kann so bleiben, wenn die Firmware HOLD nach dem ersten gültigen Messwert des INA228 wieder löst; bis zum Ende des Startfensters (U21, 4,87 bis 5,20 s) hält U22 den Hauptschalter ohnehin. Zwei Bedingungen sind nötig. Erstens darf die Prüfung nur nach einem Kaltstart gelten: Nach einem Update-Neustart (FW-83) oder einem Rücksetzen im Betrieb muss HOLD stehen bleiben, sonst schaltet ein Update unter 32,0 V den Roboter ab. Zweitens darf sie nur werten, wenn überhaupt Akkuspannung anliegt (über rund 20 V): Am Prüfstand läuft der ESP32 zuerst nur aus J11, und eine Firmware, die HOLD schon gelöst hat, hält den nächsten Start nicht (B07-05). Wird auch B07-05 umgesetzt (Neustart 1 s nach dem Lösen), muss der Grund den Neustart überdauern, sonst nimmt die neu gestartete Firmware HOLD noch im Startfenster wieder an. Exemplare mit hoher Hardwareschwelle (bis 33,4 V) erfasst die Firmware nicht; dafür bleibt nur der Bedienhinweis."
+  },
+  {
+   "befund": "S06-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Alle drei Hinweise treffen im Kern zu und sind nützlich, weil B04-02, B09-07 und B03A-02 sonst mit neuen Fehlern umgesetzt würden. (a) ist durch Datenblatt und Prüfboard belegt. (b) ist eine Abwägung, kein eindeutiger Fehler. (c) stimmt, reicht aber nicht. Außerdem schafft der eigene Vorschlag zu (a) ohne Diode eine neue Grenzwertverletzung. Schwere N: betrifft nur noch nicht umgesetzte Vorschläge; an der Platine selbst ändert sich nichts.",
+   "eigener_nachweis": "(a) SNOSDF6 S. 24 Bild 8-1 (D1 von der gemeinsamen Source nach VS, 10 kOhm), S. 31 Bild 8-14 (ohne Diode, ohne Wert), SLUUCW6 S. 11 (R13 10 kOhm, C18 1 µF, D7 56 V, D8 von A nach VS) im Schaltbild nachgesehen; I(Q) 665/780 µA (S. 6) ergibt 6,65/7,8 V, HGATE gegen OUT 11,1 auf 4,4 V und 10,0 auf 2,2 V. Eigene SPICE-Rechnung ZP1_vs_abhilfe.txt: Schaltet das Motion-Gate einen Kurzschluss ab, bricht MAIN_COMMON ein und springt dann auf 57 bis 61 V, während VS hinter 100 bis 220 Ohm und 0,5 bis 1 µF bei 34 bis 39 V stehen bleibt: OUT gegen VS 18 bis 25 V für 0,3 bis 0,7 µs, zulässig sind 16,5 V, CAP gegen OUT mindestens −0,3 V (S. 5). Mit Diode MAIN_COMMON nach VS bleiben 7 bis 12 V. (b) SLVSE94G S. 9 und 28: Verriegelung nach 20 bis 31 ms plus 129 bis 202 ms; 65 W brauchen 23,6 V bei 2,75 A, 21,0 V mit 5,36 kOhm; der Hauptschalter trennt bei einem Einbruch auf 20 V selbst nach 0,15 bis 0,35 s (ZP1_u30_u3.txt). SHDN mit 100 kOhm: sicher ein ab 22,0 V, 4,7 V bei 54 V. (c) SBVS162B S. 1 und 4; TDK-Kennlinie: 1 µF behält bei 42 V 0,39 bis 0,65 µF, 4,7 µF in 1210 bei 46 V 1,18 µF. Mit 47 Ohm fließen 0,23 bis 0,27 A durch D64; BAT46W hat bei 250 mA bis 1,0 V (Vishay 86406 S. 2), OUT liegt 0,7 bis 1,0 V über IN statt höchstens 0,3 V.",
+   "berichtigung": "(b) abschwächen: Mit der tiefen Schwelle übersteht der Rechner Einbrüche bis mindestens 149 ms (sicher bis 22,0 V Bus, weil SHDN erst über 2,0 V garantiert ein ist, darunter nur typisch); mit den heutigen 22,6 V fällt er bei jedem solchen Einbruch nach 9 bis 16 µs aus, und genau das will B09-07 vermeiden. Verriegeln kann U3 nur, wenn der Bus länger als 149 ms unter Leistung durch I(OL) liegt: bei 65 W unter 21,0 bis 23,6 V, bei 45 W unter 14,5 bis 16,4 V, bei den gemessenen 25 W unter rund 9 V. EMPFEHLUNG: wirkt mit Änderung. (a) Die Diode von MAIN_COMMON nach VS (75 V, wie D8 am Prüfboard) auch bei 100 bis 220 Ohm vorsehen, sonst wird OUT gegen VS bei jedem abgeschalteten Motorkurzschluss überschritten; das gilt auch für die Vorschläge in B04-02 und B04-03 („wahlweise Diode“). C2 muss am VS-Pin bleiben, nicht an BATT_SENSED_P. (b) UVLO/PGTH von U3 nur zusammen mit R40 = 5,36 kOhm und R46 = 100 kOhm senken und die Verriegelung als Restfall dokumentieren; in Rev B MODE an Masse (selbsttätiger Wiederversuch nach Tabelle 8-1). (c) Neben C300 (4,7 µF/100 V in 1210) auch D64 durch eine Schottky-Diode der 2-A-Klasse mit 60 V ersetzen und den Vorwiderstand auf 100 Ohm erhöhen. Gerechnet liegt OUT dann höchstens 0,28 V über IN (Annahme 0,33 V bei 0,3 A); mit 47 Ohm sind es 0,32 V, mit BAT46W auch bei 220 Ohm noch 0,5 bis 0,6 V (ZP1_u30_widerstand.txt). Die in B01-02 und B03C-01 verlangte 100-V-Diode passt dazu nicht, denn solche Typen haben rund 0,5 V schon bei 0,1 A (PMEG10020ELR); hinter dem Widerstand sperrt D64 höchstens rund 46 V, 60 V genügen dort."
+  },
+  {
+   "befund": "B16X-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "verdacht",
+   "begruendung": "Verlauf, Quellwiderstand und fehlender Kondensator sind bestätigt; dieselbe Leitung ist aber schon in B04-08 beschrieben. Der Widerlegungsversuch im Befund ist unvollständig: Er prüft nur die induktive Einkopplung und schließt daraus, es bleibe nur eine Störung von außen. Tatsächlich liegt die Leitung 35 mm lang 0,15 mm unter SYS_BUS_P, und ein Einbruch des Systembusses zieht EN kapazitiv unter die Schwelle; das ist die wahrscheinlichere Ursache. Sicherheit Verdacht, weil TI für EN keine Entprell- oder Reaktionszeit angibt und die Einbrüche nur 1 bis 3 µs dauern. Schwere M: Reserve zu knapp, lösbar durch einen Kondensator auf R29.",
+   "eigener_nachweis": "Platinendatei (ZP1_main_en.py): 129,9 mm, vier Vias, davon 35,2 mm auf In1 unter SYS_BUS_P; Abstand zur seitlichen Massefläche 0,30 mm. Eigene Feldrechnung des Querschnitts (ZP1_main_en_kopplung.txt): 147 pF/m, davon 101 pF/m nach oben, also 3,6 pF gegen SYS_BUS_P bei 24 bis 34 pF insgesamt, Zeitkonstante 1,2 bis 1,7 µs. Schon ein schlagartiger Einbruch um 6,4 bis 9,1 V oder rund 11 V in 1 µs zieht EN auf 0,70 V; 37 V in 1 bis 2 µs halten EN 1,4 bis 2,0 µs unter dem garantierten Abschaltwert von 0,41 V (SNOSDF6 S. 6). Nötige Störladung 23 bis 42 pC, bestätigt. Netzliste: nur R417.2, R29.1, U1.6, U1.7. S. 8 und 9: Entprellung nur für UVLO und OV.",
+   "berichtigung": "DOPPELT ZU B04-08 (gleiche Leitung, gleiche Bauteile, gleiche Abhilfe, dort nach der Gegenprüfung M). Neu sind nur die Störladung im Vergleich zu den Leitungen aus B16-04 und die Entladung von außen als weitere Ursache. Berichtigen: „Es bleibt die Störung von außen“ streichen und die kapazitive Kopplung von SYS_BUS_P ergänzen. Der Schalter leitet nach einem Einbruch nicht erst nach „einigen zehn Millisekunden“ wieder, sondern typisch nach 4 ms (2 bis 8 ms, 3 × 69,5 nC bei 39 bis 75 µA); die volle Gate-Spannung folgt nach 6 bis 36 ms. EMPFEHLUNG: wirkt. 10 nF (C0G) auf R29 verringern die Einkopplung bei 42 V Einbruch auf 15 mV und erhöhen die nötige Störladung auf 9,5 nC; Einschalten bis 1,05 V verzögert sich um höchstens 0,55 ms, Abschalten bis 0,41 V um höchstens 0,73 ms. Das ist gegenüber der Startmaske und den Zeitgliedern unkritisch, denn Kurzschlüsse schaltet U1 selbst ab. 1 nF genügt gegen SYS_BUS_P (149 mV), nicht aber gegen eine Entladung."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N21-01",
+   "bereich": "B04",
+   "pruefpunkt": "B04.9",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Drei weitere vorgeschlagene Abhilfen schaden oder heben sich auf: VS von U1 über 100 Ohm ohne Diode, Neustart der Firmware 1 s nach dem Ausschalten, 100-V-Diode an U30",
+   "ort": {
+    "refdes": [
+     "U1.22",
+     "U1.15",
+     "U1.23",
+     "C1",
+     "C2",
+     "U10.22",
+     "D64",
+     "U30.1",
+     "U30.8"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "MAIN_COMMON",
+     "MAIN_CAP",
+     "ESP_MAIN_HOLD",
+     "CHOP_10V",
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     69.75,
+     101.1
+    ],
+    "datei": "stand/alle_befunde.json, Empfehlungen in B04-02, B04-03, B07-05, B01-02, B03C-01 und B17-06; firmware/pmu-esp32/main/main.c, app_main()"
+   },
+   "beschreibung": "S06-03 nennt drei Empfehlungen, die ohne Ergänzung neue Fehler schaffen. Beim Nachrechnen kamen drei weitere dazu. Es geht um die Empfehlungen, nicht um neue Fehler der Platine. (a) B04-02 und B04-03 empfehlen, VS von U1 über einen Serienwiderstand (zum Beispiel 100 Ohm) und mindestens 1 µF zu versorgen. Eine Diode von MAIN_COMMON nach VS nennt B04-03 nur „wahlweise“, S06-03 nur für 10 kOhm. Schaltet das Motion-Gate einen Kurzschluss ab, während der Hauptschalter eingeschaltet bleibt, springt MAIN_COMMON in weniger als 1 µs von wenigen Volt auf die Klemmspannung, VS bleibt hinter dem RC-Glied stehen, und OUT liegt weit über VS. Heute tritt das nicht auf, weil VS direkt am Akkueingang hängt. (b) B07-05 empfiehlt, die Firmware rund 1 s nach dem Lösen von ESP_MAIN_HOLD selbst neu zu starten. app_main() setzt HOLD beim Start als erste Handlung wieder. Zwei andere vorgeschlagene Prüfungen gehen damit verloren: Die Meldung „Hauptschalter öffnet nicht“ (F01-02) nach 2 s wird nie erreicht, und die Firmware läuft mit durchlegiertem Hauptschalter nach jedem Ausschalten einfach neu an, ohne den Defekt zu melden. Die Startsperre bei leerem Akku (S05-01) kann noch im Startfenster (4,87 bis 5,20 s) überschrieben werden, weil der zweite Start kein Kaltstart mehr ist. (c) B01-02, B03C-01 und B17-06 verlangen für D64 eine Schottky-Diode mit 100 V. Solche Dioden haben schon bei 0,1 A rund 0,5 V. Wird U30 nach B03A-02 über einen Widerstand versorgt, liegt OUT nach einem Kurzschluss am Motion-Bus dann mehrere Millisekunden über dem Grenzwert von 0,3 V gegen IN.",
+   "nachweis": "(a) ngspice, ZP1_vs_abhilfe.txt, Abschaltstrom 205 bis 306 A: OUT gegen VS 18,3 bis 25,4 V für 0,3 bis 0,7 µs mit 100 bis 220 Ohm und 0,49 bis 1,0 µF wirksam; zulässig sind 16,5 V. CAP liegt dabei 6 bis 13 V unter OUT, zulässig sind 0,3 V (SNOSDF6 S. 5). Mit Diode MAIN_COMMON nach VS 8,8 bis 11,7 V, in der Schaltung von TI 7,3 bis 10,2 V, heute 8 V. (b) main.c: board_keep_main_hold() ist die erste Zeile von app_main(); lifecycle.c Z. 13: main_hold = true beim Start; Z. 33: nach dem Lösen geschieht nichts mehr. U22 (Netzliste): KILL bleibt high, solange HOLD oder das Startfenster ansteht. LTC6993, DIVCODE 7, 120 kOhm: 4,87 bis 5,20 s (ZP1_handrechnungen.txt). (c) ZP1_u30_widerstand.txt: 100-V-Diode PMEG10020ELR (0,505 V typisch bei 0,1 A) mit 47/100/220 Ohm: OUT 0,55/0,51/0,46 V über IN für 5 bis 8 ms; 60-V-Typ der 2-A-Klasse (Annahme 0,33 V bei 0,3 A) 0,32/0,28/0,24 V. Die Folgen in (a) und (c) sind belegte Grenzwertverletzungen; ob die Bausteine Schaden nehmen, ist nicht belegt.",
+   "empfehlung": "(a) Zu jedem Widerstand vor VS eine schnelle Diode mit mindestens 75 V (wie D8 auf dem Prüfboard) von MAIN_COMMON nach VS vorsehen und C2 unmittelbar zwischen CAP und dem VS-Pin lassen. (b) Vor dem Neustart nach B07-05 den Ausschaltgrund und das Ergebnis der Prüfung aus F01-02 speichern, die Prüfung kurz vor den Neustart legen und HOLD nach einem solchen Neustart nicht von selbst wieder setzen. (c) Liegt D64 hinter dem Widerstand aus B03A-02, einen 60-V-Typ mit höchstens 0,3 V beim wirklichen Strom (rund 0,1 A bei 100 Ohm) wählen; dort sperrt D64 höchstens rund 46 V. Bleibt D64 direkt am Motion-Bus, sind 100 V nötig, und die Grenzwertverletzung aus B03A-02 bleibt bestehen.",
+   "auswirkung": "Werden die Abhilfen einzeln übernommen, verletzt U1 bei jedem abgeschalteten Motorkurzschluss einen Grenzwert, den er heute einhält, und zwei neue Schutzprüfungen der Firmware bleiben wirkungslos, ohne dass es auffällt.",
+   "quellen": [
+    "TI, LM74930-Q1, SNOSDF6, Oktober 2023, S. 5 (OUT gegen VS höchstens 16,5 V, CAP gegen OUT mindestens −0,3 V), S. 24 (Bild 8-1), S. 31 (Bild 8-14)",
+    "TI, LM74930Q1EVM, SLUUCW6, November 2023, S. 11 (R13, C18, D8)",
+    "TI, TPS7A4001, SBVS162B, Juli 2015, S. 4 (OUT gegen IN höchstens 0,3 V)",
+    "Nexperia, PMEG10020ELR, 1. Januar 2023, S. 5 (Flussspannung)",
+    "Vishay, BAT46W, Dokument 86406, S. 2",
+    "firmware/pmu-esp32/main/main.c, app_main(); components/pmu_core/src/lifecycle.c, Z. 9 bis 15 und 33",
+    "rechnungen/ZP1_vs_abhilfe.txt",
+    "rechnungen/ZP1_u30_widerstand.txt",
+    "rechnungen/ZP1_handrechnungen.txt"
+   ]
+  }
+ ],
+ "bemerkung": "Alle zehn Befunde haben einen richtigen Kern. Höher eingestuft als im Auftrag: L01-01 (H statt M), F01-04 und S05-01 (M statt N). Doppelt: B16X-01 zu B04-08, S01-03 zu S05-01 (dritter Fall). Drei Empfehlungen brauchen eine Ergänzung, sonst wirken sie nicht oder schaden: Der Zellentest aus F01-03 erkennt die offene Leitung MAIN_KELVIN_P nicht; VS über 100 bis 220 Ohm ohne Diode verletzt den Grenzwert OUT gegen VS (S06-03, auch B04-02 und B04-03); D64 ist auch hinter 47 Ohm zu schwach, und 47 Ohm sind zu wenig (S06-03, B03A-02). Widersprüche zwischen Empfehlungen: Der Neustart 1 s nach dem Lösen von HOLD (B07-05) hebt die Prüfungen aus F01-02 und S05-01 auf, wenn das Ergebnis nicht gespeichert wird; die 100-V-Diode für D64 (B01-02, B03C-01) verträgt sich nicht mit dem Grenzwert von 0,3 V an U30. Annahmen: Kabel und Akku 0,6 bis 4 µH und 40 bis 150 mOhm, Wärmeweg über die Source-Klammer 6 bis 10 K/W, eingebaut 40 °C und 5 W/(m²·K). N21-01 fasst die Punkte zusammen, die Empfehlungen außerhalb dieser zehn Befunde betreffen. Neue Fehler an der Platine selbst haben sich beim Nachrechnen nicht ergeben.",
+ "dateien": [
+  "rechnungen/ZP1_anstecken.py",
+  "rechnungen/ZP1_anstecken.txt",
+  "rechnungen/ZP1_befund.py",
+  "rechnungen/ZP1_d2_gerber.py",
+  "rechnungen/ZP1_d2_gerber.txt",
+  "rechnungen/ZP1_d2_masse.py",
+  "rechnungen/ZP1_d2_masse.txt",
+  "rechnungen/ZP1_d2_mit_kondensator.py",
+  "rechnungen/ZP1_d2_mit_kondensator.txt",
+  "rechnungen/ZP1_d2_spice.py",
+  "rechnungen/ZP1_d2_spice.txt",
+  "rechnungen/ZP1_d2_trennung.py",
+  "rechnungen/ZP1_d2_trennung.txt",
+  "rechnungen/ZP1_d2_varianten.py",
+  "rechnungen/ZP1_d2_varianten.txt",
+  "rechnungen/ZP1_diode.py",
+  "rechnungen/ZP1_diode.txt",
+  "rechnungen/ZP1_duenn.py",
+  "rechnungen/ZP1_duenn.txt",
+  "rechnungen/ZP1_f0101_waerme.py",
+  "rechnungen/ZP1_f0101_waerme.txt",
+  "rechnungen/ZP1_f0101_waerme2.py",
+  "rechnungen/ZP1_f0101_waerme2.txt",
+  "rechnungen/ZP1_f0105_grenze.py",
+  "rechnungen/ZP1_f0105_grenze.txt",
+  "rechnungen/ZP1_f0105_rsh1.py",
+  "rechnungen/ZP1_f0105_rsh1.txt",
+  "rechnungen/ZP1_firmware.c",
+  "rechnungen/ZP1_firmware.txt",
+  "rechnungen/ZP1_handrechnungen.py",
+  "rechnungen/ZP1_handrechnungen.txt",
+  "rechnungen/ZP1_kelvin.py",
+  "rechnungen/ZP1_kelvin.txt",
+  "rechnungen/ZP1_kennlinien.py",
+  "rechnungen/ZP1_main_en.py",
+  "rechnungen/ZP1_main_en.txt",
+  "rechnungen/ZP1_main_en_kopplung.py",
+  "rechnungen/ZP1_main_en_kopplung.txt",
+  "rechnungen/ZP1_messpunkte_rsh1.py",
+  "rechnungen/ZP1_messpunkte_rsh1.txt",
+  "rechnungen/ZP1_ohne_d1_abschalten.py",
+  "rechnungen/ZP1_ohne_d1_abschalten.txt",
+  "rechnungen/ZP1_platine.py",
+  "rechnungen/ZP1_schreiben.py",
+  "rechnungen/ZP1_seiten.py",
+  "rechnungen/ZP1_u1_test.py",
+  "rechnungen/ZP1_u1_test.txt",
+  "rechnungen/ZP1_u30_u3.py",
+  "rechnungen/ZP1_u30_u3.txt",
+  "rechnungen/ZP1_u30_widerstand.py",
+  "rechnungen/ZP1_u30_widerstand.txt",
+  "rechnungen/ZP1_vs_abhilfe.py",
+  "rechnungen/ZP1_vs_abhilfe.txt",
+  "rechnungen/ZP1_waerme.py",
+  "notizen/ZP1.md"
+ ]
+}

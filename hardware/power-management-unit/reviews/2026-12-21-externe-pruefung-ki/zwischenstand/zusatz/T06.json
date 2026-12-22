@@ -1,0 +1,330 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "T06",
+ "umfang": "Freie Suche Fertigungsdaten und Aufbau: alle Dateien des Bestellpakets (11 Gerber, Jobdatei, 2 Bohrdateien, Positionsdateien, Stücklisten, Angaben für Fertiger und Bestücker, Manifeste) sowie Einpress-, Montage- und Prüfunterlagen, gelesen aus Sicht von Fertiger, Schablonenbauer, Bestücker, Handlöter, Einpresser, Prüfer und Monteur.",
+ "vorgehen": "Eigener Gerber- und Excellon-Leser ohne die Skripte des Entwurfs; Netzliste, Abstände, Lochstege, Restringe, Masken- und Pastenöffnungen, Bestückpunkte, Polungsmarken, Kupferverteilung und Verwindung daraus neu bestimmt. Einpress-, Löt- und Schraubstellen mit Herstellerunterlagen verglichen und die Wärmewirkung gerechnet. 45 eigene Fragen mit Zahl oder Fundstelle in notizen/T06.md; stand/bekannt.md erst danach gelesen und abgeglichen.",
+ "bemerkung": "Der stärkste neue Punkt ist die Oberfläche ENIG an den Einpressklemmen. Sie ist nur vor der Bestellung zu ändern. Einen Fehler, mit dem die Platine nicht herstellbar wäre, habe ich in den Fertigungsdaten nicht gefunden.",
+ "befunde": [
+  {
+   "id": "T06-01",
+   "bereich": "B17",
+   "pruefpunkt": "B17.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Bestellt wird die Oberfläche ENIG; der Hersteller der Einpressklemmen J1–J6 rät für Einpresstechnik davon ab und empfiehlt chemisch Zinn",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     20.0,
+     50.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+   },
+   "beschreibung": "Alle Hochstromanschlüsse der Platine (Akku mit bis zu 50 A Dauer und 150 A kurz, beide Arme) laufen über sechs massive Einpressklemmen Würth 7461103. Die Fertigerangaben verlangen „Surface finish: ENIG“, die Gerber-Jobdatei ebenfalls. Würth schreibt in der Anwendungsschrift zu dieser Klemmenfamilie, ENIG sei geprüft und möglich, für Einpresstechnik aber nicht empfohlen; empfohlen wird chemisch Zinn, weil sich die Lochtoleranz damit leichter einhalten lässt und Späne vermieden werden. Unter dem Gold liegt eine harte, spröde Nickelschicht: Der Vierkantstift kann sie beim Einpressen abschaben, statt mit dem Kupfer kalt zu verschweißen. Folgen sind Metallspäne auf einer fertig bestückten Platine mit Anschlüssen im 0,5-mm-Raster und ein höherer oder streuender Übergangswiderstand. J1 und J2 liegen vor jedem elektronischen Schutz. Die Oberfläche ist nirgends als Entscheidung behandelt: PCB_STACKUP_PRESSFIT.md verlangt nur eine chemische Oberfläche und lässt die Art offen, REQUIREMENTS_TRACEABILITY.md führt ENIG als vorläufig, und ENTSCHEIDUNGEN.md begründet das weniger wärmefeste Laminat mit Tg um 130 °C ausdrücklich mit der Einpressfreigabe von Würth, ohne die Empfehlung desselben Herstellers zur Oberfläche zu erwähnen. Damit sind Plattendicke (B01-01, B17-01), Hülsenkupfer (T06-05, B17X-04), Oberfläche und Nachweis (B17-10) der Einpressverbindung offen, obwohl für dieselbe Verbindung beim Laminat bewusst Wärmereserve aufgegeben wurde.",
+   "nachweis": "Fertigerangaben, Abschnitt Board: „Surface finish: ENIG.“; HomeMy_PMU_RevA-job.gbrjob: „Finish“: „ENIG“; die Beschreibung des Footprints Wurth_7461103 setzt für diese Löcher sogar ausdrücklich ENIG an („FINISHED HOLE 1.475+/-0.05mm ENIG … qualified press-fit process“). Würth Elektronik eiSos, REDCUBE Terminals – Application Note, 14 Seiten, Fassung 2020-02-17, S. 5: „Tested surfaces are chemical tin, HAL and ENIG. The immersion tin coating process is recommended. … thus chip formation can be prevented. … ENIG can be used but not recommended for Press-Fit technology.“ Dieselbe Seite nennt 100 bis 200 µOhm für die Einpresszone. Die neuere Schrift SN025c (2026-03-17) ist nach dem Auszug der Suchmaschine noch deutlicher („ENIG surfaces are very hard and brittle … chip formation on the pin or … contact problems“); sie ließ sich nicht laden und trägt den Befund nicht. Datenblatt 7461103, S. 1: Lochmaß 1,475 ± 0,05 mm gilt für alle chemischen Oberflächen, also auch für Zinn; S. 3: „Chip formation due to material displacement is permitted“. PCBWay führt Immersion Tin als gewöhnliche Oberfläche; in den 46 Preisanfragen des Projekts kommt sie nicht vor. Wirkung des Übergangswiderstands aus eigener Wärmerechnung (rechnungen/T06_j1_kontakt.txt, Wärmewiderstand an J1 15,4 K/W eingebaut bei 40 °C, 50 A dauernd): 200 µOhm 95 °C, 500 µOhm 107 °C, 1 mOhm 126 °C, also am Tg des Laminats, 2 mOhm 165 °C. Gegenprobe: Die Suche nach ENIG, chemisch Zinn und immersion tin in ENTSCHEIDUNGEN.md, A3_ARBEITSPROTOKOLL.md und allen bisherigen Befunden ergab keine Abwägung der Oberfläche.",
+   "empfehlung": "Vor der Bestellung entscheiden, danach geht es nicht mehr. Bevorzugt chemisch Zinn (immersion tin, mindestens rund 1 µm) statt ENIG bestellen und die Angabe überall gleich ändern (Lagenaufbau der Platinendatei, Jobdatei, Bestelltext, manufacturing/README.md, Footprint-Beschreibung, Skripte). HASL, das in der Preisabfrage als Vergleich mitlief, ist kein Ersatz: Es verlangt ein anderes Lochmaß (1,45 ± 0,05 mm). Das Lochmaß des Datenblatts gilt weiter; weil Zinn nur rund 1 µm statt 3 bis 6 µm aufträgt, muss das Hülsenkupfer entsprechend dicker werden (T06-05). Mit dem Fertiger klären: zinnfeste Lötstoppmaske, einseitig offene Vias (eingeschlossene Chemie), Lagerzeit und zügiges Löten der bedrahteten Teile nach dem Reflow. Bleibt es bei ENIG, das ausdrücklich vom Inhaber annehmen lassen und an Platinen desselben Loses nachweisen: Einpressversuch mit Kraft-Weg-Kurve, Schliffbild, Auszugskraft mindestens 30 N je Stift nach 24 h und Vierleitermessung Klemme gegen Kupferfläche mit höchstens 200 µOhm (2 mV bei 10 A) vor und nach Temperaturwechseln. In beiden Fällen die Platine nach dem Einpressen unter Vergrößerung auf Späne absuchen und absaugen. Bei Würth die Schriften SN025c und Design Guide anfordern.",
+   "auswirkung": "Die Verbindung hält wahrscheinlich, ihre Güte ist aber nicht belegt: Späne können Kurzschlüsse auslösen, bei J1 und J2 vor jedem elektronischen Schutz, und ab etwa 1 mOhm Übergang erreicht der Lochbereich von J1 bei 50 A die Glasübergangstemperatur; dann lässt die Klemmkraft weiter nach. Nach der Bestellung lässt sich die Oberfläche nicht mehr ändern.",
+   "quellen": [
+    "Würth Elektronik eiSos, REDCUBE Terminals – Application Note, PDF 2017-12-08, geändert 2020-02-17, S. 3 und 5 (datenblaetter/nachgeladen/T06/we_appnote_digikey.pdf)",
+    "Würth Elektronik eiSos, Datenblatt 7461103, Rev. 001.005, 2025-09-11, S. 1 und 3",
+    "ENTSCHEIDUNGEN.md, Nachtrag vom 2026-12-18 zum Laminat",
+    "PCBWay, Capabilities, Stand 2026-12-21 (Immersion Tin als lieferbare Oberfläche)"
+   ]
+  },
+  {
+   "id": "T06-02",
+   "bereich": "B17",
+   "pruefpunkt": "B17.8",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einpressvorschrift: höchste Einpresskraft, Luft unter der Klemme und Hubgeschwindigkeit sind vom Hersteller veröffentlicht, fehlen aber in PCB_STACKUP_PRESSFIT.md",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "datei": "hardware/power-management-unit/rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md, Einpresswerkzeuge und Ablauf"
+   },
+   "beschreibung": "Die Einpressvorschrift nennt nur die Mindestkraft von 40 N je Stift (320 N je Klemme) und sagt, eine erlaubte Höchstkraft lasse sich daraus nicht ableiten; die Sitzhöhe soll „gegen Herstellerzeichnung“ geprüft werden, die dafür kein Maß enthält. Würth veröffentlicht die fehlenden Werte: höchstens 250 N je Stift, bei 1,6 mm Platinendicke üblich 100 bis 150 N, das Bauteil nicht bis auf die Platine pressen, sondern rund 0,1 mm Luft lassen, Hub 100 bis 250 mm/min. Außerdem verlangt Würth 4 mm Abstand anderer Bauteile zum Einpressloch, die Vorschrift nur 3 mm. Wer ohne diese Werte presst, erkennt weder ein zu enges Loch noch ein aufgesetztes Bauteil an der Kraft.",
+   "nachweis": "Würth, REDCUBE Terminals – Application Note, S. 7: „The press-fit force per pin should be min. 40 N and max. 250 N. For 1.6mm PCB typically this force is about 100-150 N/pin.“ und „The components should not be pressed against the board. A separation of approx. 0.1 mm … is recommended.“, dazu „Other components should be spaced at least 4 mm away“; S. 9: „Force-fitting speed: 100 - 250 mm/min“. Umgerechnet auf acht Stifte: mindestens 0,32 kN, üblich 0,8 bis 1,2 kN, höchstens 2,0 kN. Lage an der Platine geprüft (rechnungen/T06_einpressen.txt): nächstes Bauteil RSH1 5,08 mm, Plattenrand mindestens 13,2 mm, beides in Ordnung.",
+   "empfehlung": "Werte in die Einpressvorschrift für A3 übernehmen: Pressgrenze 2,0 kN je Klemme als harter Abbruch, Sollfenster 0,8 bis 1,2 kN, 0,1-mm-Fühlerlehre als Anschlag unter dem Klemmenkörper, Hub 100 bis 250 mm/min, Abstand 4 mm. Eine Klemme außerhalb des Fensters gilt als Fehler und wird nicht nachgepresst.",
+   "auswirkung": "Zu hohe Kraft oder Aufsetzen belastet Hülse und Platine unmittelbar neben RSH1, ohne dass die Person an der Presse ein Abbruchmaß hat.",
+   "quellen": [
+    "Würth Elektronik eiSos, REDCUBE Terminals – Application Note, 2020-02-17, S. 7 und 9"
+   ]
+  },
+  {
+   "id": "T06-03",
+   "bereich": "B03",
+   "pruefpunkt": "B03.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Q1–Q6 und Q7–Q10 sind verschiedene Typen im selben Gehäuse; für eine vertauschte Rolle nennt keine Unterlage Aufdruck oder Sollwert, und sie nähme dem Motion-Gate die SOA-Reserve",
+   "ort": {
+    "refdes": [
+     "Q1",
+     "Q2",
+     "Q3",
+     "Q4",
+     "Q5",
+     "Q6",
+     "Q7",
+     "Q8",
+     "Q9",
+     "Q10",
+     "U17",
+     "U26",
+     "Q20",
+     "Q21",
+     "Q41",
+     "Q42",
+     "RSH1",
+     "RSH2"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "SYS_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt"
+   },
+   "beschreibung": "Im Hauptschalter sitzt PSMN1R0-100ASFJ, im Motion-Schalter PSMN1R4-100ASEJ. Gehäuse, Lötbild und Anschlussfolge sind gleich, der Unterschied steht nur im Aufdruck. Der zweite Typ wurde wegen seiner größeren SOA gewählt. Sitzt nach einem Rollentausch der erste Typ im Motion-Schalter, sind Durchgang, Gate-Spannung und Funktion unverändert. Stufe V3 misst zwar den Durchgangswiderstand der Schalter, nennt aber keinen Sollwert, und der falsche Typ ist dort sogar niederohmiger, sieht also besser aus. Beim Hochlauf der Antriebe wird dann aber die SOA überschritten, sobald Last oder Buskapazität an der oberen Grenze liegen; ein durchlegierter Q7 oder Q8 hebt Not-Halt, Watchdog und Software-Stopp auf. Weder die Bestückungsangaben noch der Prüfplan nennen Aufdruckcodes, ein Erstmuster oder Fotos zur Freigabe. Stufe V1 verlangt, die MOSFETs zu identifizieren, und die README des Bestellpakets eine Sichtprüfung „vor allem MOSFETs, Messwiderstände“; beide sagen nicht, welcher Aufdruck wohin gehört. Ebenso stumm vertauschbar sind U17 und U26 (Überwacher mit 2,93 und 3,08 V) sowie Q20/Q21 und Q41/Q42 (BSS138BK und 2N7002), alle in SOT-23. In der Liste der Teile, deren Lage der Bestücker bestätigen soll, fehlen außerdem RSH1 und RSH2 (Messanschlüsse nur auf einer Seite) und Q40.",
+   "nachweis": "Aufdruck laut Nexperia: PSMN1R0-100ASF „XP1F0S10A“, PSMN1R4-100ASE „XP1E4S10A“ (jeweils S. 2). SOA aus den Vektordaten von Fig. 3, Tmb 25 °C, bei 42 V (rechnungen/T06_soa_werte.txt): 100 ms 3,3 A gegen 13,0 A, 10 ms 7,5 A gegen 25,9 A, 1 ms 20,4 A gegen 55,0 A; das Verhältnis beträgt 4,0, 3,5 und 2,7. Auch die Anstiegszeit des Motion-Busses verrät den Tausch nicht: C400 bestimmt sie mit 1,97 µC, die unterschiedliche Miller-Ladung ändert sie um 2,7 %. Mit den in B05.1 gerechneten Ausnutzungen des Hochlaufs von 0,19 (4,33 mF, ein FET trägt alles), 0,42 (5,2 mF, schnelle Rampe, 5 A) und 0,67 (Lift-Wandler startet belastet) ergeben sich mit dem falschen Typ rund 0,7, 1,6 und 2,5. Durchgangswiderstand des Motion-Schalters (je zwei FETs parallel, zwei Gruppen in Reihe) typisch 1,07 mOhm mit dem richtigen und 0,78 mOhm mit dem falschen Typ (Tabelle 7, 10 V, 25 °C). verification-plan.md, V1, Zeile 64: „Photograph and identify … MOSFETs“ ohne Codes; V3, Zeile 98: „Measure path resistance … across every parallel MOSFET“ ohne Sollwert; Bestückungsangaben, Abschnitt Scope: „pin 1 of all ICs, diodes, the MOSFETs Q1-Q10 and the polarised parts“. Weitere Codes: TPS3839K33 „PYYI“, TPS3839G33 „PYZI“ (TI, SBVS193, Anhang), BSS138BK „%SB“, 2N7002 „12%“. Bekannt war bisher nur die Verwechslung von Widerständen und Shunts (F01-03) und das Verdrehen (S02-07).",
+   "empfehlung": "Eine Tabelle der Aufdruckcodes in Bestückungsangaben und Stufe V1 aufnehmen (Q1–Q6, Q7–Q10, Q40, U17, U26, Q20/Q21, Q41/Q42, RSH1/RSH2) und vom Bestücker vor der Serie Fotos der ersten Platine verlangen; RSH1, RSH2 und Q40 in die Liste der Teile mit bestätigter Lage setzen. Vor dem ersten Motion-Hochlauf die Codes an Q7–Q10 mit der Lupe prüfen und abhaken; in V3 als Sollwert des Motion-Schalters 1,07 mOhm typisch und 1,36 mOhm höchstens bei 25 °C eintragen, weniger als 1,0 mOhm als Verdacht auf den falschen Typ werten. Unbedruckte Kondensatoren gleicher Baugröße (C6, C401, C405, C406 gegen 100 nF) stichprobenweise im spannungslosen Zustand messen oder die Rollenliste des Bestückers anfordern.",
+   "auswirkung": "Ein seltener, dann aber stummer Bestückungsfehler schaltet die wichtigste Reserve des Motion-Schalters ab; bemerkt wird er womöglich erst, wenn der Schalter durchlegiert.",
+   "quellen": [
+    "Nexperia PSMN1R0-100ASF, S. 2 und 4 (Fig. 3)",
+    "Nexperia PSMN1R4-100ASE, 2025-10-20, S. 2 und 4 (Fig. 3)",
+    "TI TPS3839, Package Option Addendum 2025-11-10",
+    "Nexperia BSS138BK und 2N7002, Tabelle Marking codes"
+   ]
+  },
+  {
+   "id": "T06-04",
+   "bereich": "B14",
+   "pruefpunkt": "B14.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "C3 am Überstrom-Zeitglied des Hauptschalters: C3.2 ist der am schwersten zu lötende Handlötpin der Platine, fehlt in der Liste der kritischen Pins, und TDK erlaubt dort nur 3 s bei unter 360 °C",
+   "ort": {
+    "refdes": [
+     "C3.2",
+     "C3",
+     "C10"
+    ],
+    "netze": [
+     "BATT_N",
+     "MAIN_TMR",
+     "MOTION_TMR"
+    ],
+    "lage": "B.Cu",
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Schritt 3e"
+   },
+   "beschreibung": "Die Folienkondensatoren C3 (33 µF am Hauptschalter) und C10 (10 µF am Motion-Schalter) bestimmen die Verzögerung des Überstromschutzes und werden von Hand gelötet. TDK erlaubt dafür eine Lötspitze unter 360 °C, höchstens 3 s je Lötstelle und höchstens 120 °C am Körper. C3.2 ist auf F.Cu und B.Cu mit je vier 1,2 mm breiten und 0,4 mm langen Stegen an die 70-µm-Flächen von BATT_N angeschlossen. Das Arbeitsprotokoll zählt den Pin deshalb zu den Pads mit Wärmefalle und nicht zu den kritischen; so breite und kurze Stege halten die Wärme aber kaum zurück. Von allen 44 Lötstellen, die von Hand entstehen, braucht diese am meisten Wärme. Mit einer üblichen Spitze und kalter Platine steigt das Lot in 3 s nicht durch; wer dann länger oder heißer lötet, überschreitet die Grenzen des Kondensators, ohne dass man es sieht. Das Protokoll vermerkt selbst, dass die Lötbarkeit in der Praxis nicht belegt ist; die Herstellergrenze nennt es ebenso wenig wie Befund B14-08.",
+   "nachweis": "TDK, Film Capacitors B32520…B32529, September 2019, S. 37: „the tip of the soldering iron should be <360 °C and the soldering contact time should be no longer than 3 seconds“, Körper höchstens 120 °C; C3 ist B32524R0336K000, C10 ist B32522C0106J000. Stege aus der Platinendatei: C3.2 und C10.2 Stegbreite 1,2 mm, Spalt 0,4 mm; vier solche Stege haben je Lage nur 3,1 K/W. Dreidimensionale Wärmerechnung mit dem Kupfer aus den Gerberdaten und einer Spitze von 360 °C (rechnungen/T06_handloeten.py): Zeit, bis 75 % der Lochtiefe 222 °C erreichen, an C3.2 mit üblicher Spitze (Übergang 8 K/W, Annahme) mehr als 12 s bei 25 °C Startwert und 3,0 s bei 100 °C Vorwärmung; mit kräftiger breiter Spitze (4 K/W, Annahme) 2,5 s und 0,3 s. Alle übrigen Handlötpins liegen bei üblicher Spitze ohne Vorwärmen darunter (rechnungen/T06_handloeten_alle.txt): C313.1 und J12.1 2,6 s, D63.2 2,0 s, J8.2 1,7 s, D63.1 1,5 s, J7.1 1,3 s, der Rest höchstens 1,1 s; C10.2 0,7 s. Beide Kondensatoren sind MKT (Polyester); dafür erlaubt TDK höchstens 125 °C beim Vorwärmen (S. 37).",
+   "empfehlung": "In die ohnehin fehlende Lötvorschrift (B14-08) aufnehmen: C3 und C10 zuletzt löten, breite Meißelspitze mit hoher Nachheizleistung unter 360 °C, Platine auf 80 bis 100 °C vorwärmen, höchstens 3 s je Lötstelle, abkühlen lassen vor einem zweiten Versuch. Die Liste der kritischen Pins um C3.2, D63.1, D63.2 und J8.2 ergänzen. Nach dem Löten Kapazität und Isolationswiderstand von C3 und C10 im spannungslosen Zustand messen und mit dem Neuwert vergleichen.",
+   "auswirkung": "Ein überhitzter Folienkondensator verliert Kapazität oder wird leckend; dann schaltet der Überstromschutz zu früh ab oder erreicht seine Schwelle nicht mehr. Eine kalte Lötstelle an C3.2 nimmt dem Hauptschalter die Verzögerung ganz.",
+   "quellen": [
+    "TDK, Film Capacitors B32520 … B32529, September 2019, S. 37",
+    "A3_ARBEITSPROTOKOLL.md, Schritt 3e"
+   ]
+  },
+  {
+   "id": "T06-05",
+   "bereich": "B17",
+   "pruefpunkt": "B17.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einpresslöcher: Rohbohrung 1,600 mm und 25 µm Hülsenkupfer sind im Bestelltext beide erlaubt, ergeben zusammen aber ein zu großes Fertigloch; das nötige Kupfer (rund 35 µm) steht nirgends",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+   },
+   "beschreibung": "Der Bestelltext verlangt für die 48 Einpresslöcher drei Werte zugleich: fertig 1,475 ± 0,050 mm, Rohbohrung 1,600 +0,000/−0,030 mm und 25 bis 60 µm Kupfer in der Hülse. Das Fertigmaß folgt aus den beiden anderen. Mit 1,600 mm Rohbohrung und 25 µm Kupfer wird das Loch 1,541 mm weit und liegt über der Grenze von 1,525 mm; erst ab rund 35 µm Kupfer (ENIG) oder 37 µm (chemisch Zinn) passt es für jede zulässige Rohbohrung. So viel Hülsenkupfer ist kein Standard und entsteht nur auf ausdrückliche Forderung. Wer nach dem üblichen Verfahren arbeitet, liefert entweder zu weite Löcher oder nimmt einen kleineren Bohrer; beides verletzt die Vorgabe, und weil kein Messprotokoll verlangt ist (B17-10), erfährt es niemand. PCB_STACKUP_PRESSFIT.md kennt den Zusammenhang, der Bestelltext gibt aber keinen Zielwert.",
+   "nachweis": "Rechnung rechnungen/T06_lochmass.txt (Fertigmaß = Rohbohrung − 2 × (Kupfer + Oberfläche), ENIG 4,5 µm): 20 µm Kupfer ergeben 1,521 / 1,536 / 1,551 mm bei 1,570 / 1,585 / 1,600 mm Rohbohrung, 25 µm 1,511 / 1,526 / 1,541 mm, 30 µm 1,501 / 1,516 / 1,531 mm, 35 µm 1,491 / 1,506 / 1,521 mm. Alle 46 Preisanfragen bei PCBWay liefen mit „hole_copper: Standard (20um)“, auch die zwölf mit angekreuzter Einpressoption (Toleranz ±0,05 mm); JLCPCB nennt 18 µm im Mittel. PCB_STACKUP_PRESSFIT.md, Abschnitt Drei getrennte Bohrklassen: „RohØ1.60 und Cu25 µm ergeben allein Ø1.55, noch außerhalb des größten zulässigen PF-Fertigmaßes 1.525“. Die Gegenprüfung zu B17-10 nennt dasselbe Fenster (32 bis 60 µm bei 1,600 mm), zog daraus aber keine Folgerung für den Bestelltext.",
+   "empfehlung": "Einen Zielwert in den Bestelltext aufnehmen: für diese 48 Löcher 40 bis 55 µm Hülsenkupfer bei Rohbohrung 1,570 bis 1,600 mm; schafft der Fertiger nur 25 bis 30 µm, muss die Rohbohrung 1,570 bis 1,575 mm messen. Bohrer, Hülsenkupfer und Fertigmaß dieser Löcher schriftlich bestätigen und am Los messen lassen (Lehrdorn an allen 48 Löchern, ein Schliff). Vorab fragen, wie die 70 µm außen entstehen: 35-µm-Folie mit 35 µm Galvanik bringt die nötige Hülse fast von selbst, 70-µm-Folie mit 20 µm Galvanik nicht. In der Bestellmaske die Einpressoption und die dickere Hülse ankreuzen.",
+   "auswirkung": "Zu weite Löcher geben dem Stift weniger Übermaß: Auszugskraft und Kontaktfläche der sechs Hochstromklemmen sinken, ohne dass man es der Platine ansieht.",
+   "quellen": [
+    "Würth Elektronik eiSos, Datenblatt 7461103, Rev. 001.005, S. 1",
+    "PCB_STACKUP_PRESSFIT.md",
+    "reviews/2026-12-06-stand-simulation-kosten/daten/pcbway_preisabfrage_2026-12-06.json"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01-01",
+  "B01-13",
+  "B01X-02",
+  "B01X-04",
+  "B03B-01",
+  "B03B-02",
+  "B03C-02",
+  "B03X-22",
+  "B13X-01",
+  "B14-08",
+  "B15-02",
+  "B15-03",
+  "B15X-01",
+  "B17-01",
+  "B17-02",
+  "B17-03",
+  "B17-04",
+  "B17-05",
+  "B17-07",
+  "B17-08",
+  "B17-09",
+  "B17-10",
+  "B17-11",
+  "B17-13",
+  "B17-14",
+  "B17-16",
+  "B17-17",
+  "B17X-02",
+  "B17X-03",
+  "B17X-04",
+  "B17X-05",
+  "B18-01",
+  "B18-03",
+  "B18-04",
+  "B18-06",
+  "L01-02"
+ ],
+ "bekannte_widersprochen": [],
+ "unauffaellig": [
+  "Dateisatz vollständig: elf Gerber, Jobdatei, zwei Bohrdateien; X2-Attribute, Millimeter 4.6, absolut, gemeinsamer Ursprung, Lagenfolge F–In1–In2–B richtig, Lötstopp als Negativ gekennzeichnet.",
+  "Netzliste allein aus Gerber und Bohrdaten zurückgewonnen: 271 Gruppen, kein offenes Netz, kein Kurzschluss außer den zehn gewollten Netzbrücken am Sternpunkt; kein schwimmendes Kupfer außer den drei Passermarken.",
+  "Kleinster Abstand verschiedener Netze 0,200 mm und kleinste Bahn 0,20 mm auf allen vier Lagen, wie im Bestelltext angegeben.",
+  "Bohrwand zu fremdem Kupfer mindestens 0,350 mm; bei den Einpresslöchern ab Rohbohrung innen 0,55 mm (LOGIC_GND und BATT_N laufen zwischen den Stiften von J1, J3 und J5 durch), außen mehr als 2,6 mm. Für 42 V ausreichend; auch Zinnwhisker nach einem Wechsel auf chemisch Zinn wären dort unkritisch.",
+  "Lochstege mindestens 0,335 mm (Via bei 213,9 | 228,4 an J22.1), Löcher zum Plattenrand mindestens 1,35 mm, Restring mindestens 0,149 mm, nicht metallisierte Löcher zu Kupfer mindestens 1,50 mm.",
+  "Bohrzahlen stimmen mit dem Bestelltext: 2306 metallisiert, 10 nicht metallisiert, davon 48 Einpresslöcher 1,475 mm und 18 Löcher 0,2 mm; mechanik/lochbild.csv gleich NPTH.drl.",
+  "Keine Kupferstege unter 0,18 mm, die beim Ätzen abreißen könnten, bis auf eine funktionslose Spitze auf In2 bei 41,6 | 181,1.",
+  "Stückliste und Positionsdatei decken sich: je 378 Teile, 143 Zeilen, 132 Teilenummern; Teilenummern mit Komma sind richtig in Anführungszeichen gesetzt; alle Prüfsummen der Manifeste stimmen (das ZIP fehlt absichtlich).",
+  "Bestückpunkt und Körpermitte stimmen bei allen 378 Teilen auf 0,06 mm, ausgenommen JST GH (0,375 mm, vom Gehäuse her erklärt).",
+  "Alle gepolten SMD-Teile tragen eine sichtbare Marke an Pin 1 oder Kathode an der richtigen Seite; kein Bestückungsdruck auf Lötflächen.",
+  "Pastenfenster an Q1–Q10, Q40, U1, U3, U4, U10 und U30 sinnvoll geteilt; U3 und U4 sparen die Bohrung aus.",
+  "Transport über die 280-mm-Kanten ohne Rand möglich: oben 20,1 mm, unten 5,1 mm frei von SMD-Teilen; drei Passermarken bei 6 | 22, 274 | 22 und 6 | 251,9.",
+  "Kupferverteilung F 45 %, In1 89 %, In2 82 %, B 69 %; Laminatrechnung ergibt 0,07 bis 0,30 % Wölbung, Grenze 0,75 %.",
+  "Umfeld der Einpressklemmen: nächstes Bauteil RSH1 mit 5,08 mm (Würth verlangt 4 mm), Plattenrand mindestens 13,2 mm (3 mm verlangt), kein Lötstift unter den Stützflächen.",
+  "Zugang für Prüfspitzen: Die 40 Messpunkte (2,0 mm, alle oben) liegen mindestens 8 mm neben Teilen, die höher als 5 mm sind; nur TP1 ist 3,5 mm neben J1, das auf demselben Netz liegt.",
+  "Lochmaße der bedrahteten Teile passen zu den Anschlussdrähten: Phoenix 1,4 mm wie im Datenblatt, Stiftleisten 1,0 mm für 0,64-mm-Vierkant, C3 und C10 1,1 mm für 0,8-mm-Draht, D63 1,3 mm.",
+  "Die Phoenix-Zeichnung 00855760 zeigt zwei Löcher Ø 2,4 mm für Befestigungsschrauben neben den Stiften ausdrücklich als wahlweise; dass sie fehlen, ist kein Mangel.",
+  "Titelfelder der Stromlaufpläne einheitlich Rev A3. Die Gerber-Dateien heißen in allen Fassungen HomeMy_PMU_RevA-…; unterscheidbar sind sie nur über ZIP-Namen, Prüfsumme und das Attribut Revision A.3-280x260."
+ ],
+ "nicht_geprueft": [
+  "Würth SN025c und REDCUBE PRESS-FIT Design Guide: Herstellerseite verweigert den automatischen Zugriff, nicht umgangen; Aussagen daraus nur als Auszug der Suchmaschine bekannt und nicht als Beleg benutzt.",
+  "Drehlagen gegen die Gurtlage des Bestückers: nur in dessen Vorschau möglich.",
+  "Tatsächliches Verfahren des Fertigers (Bohrer, Hülsenkupfer, Aufbau der 70 µm außen, Laminat, Lötstoppmaske zu chemisch Zinn): erst mit einem Angebot prüfbar.",
+  "Einpresskraft, Auszugskraft und Übergangswiderstand: nur an Mustern messbar.",
+  "Räumliche Kollision von Steckern, Kabeln, Kabelschuhen und Gehäuse im Roboter: keine Gehäusedaten im Paket.",
+  "Handlötrechnung ist ein Modell mit angenommenem Übergang Spitze–Pad (4 und 8 K/W); sie ersetzt keinen Lötversuch.",
+  "SOA-Verhältnis der beiden MOSFET-Typen nur aus den Kennlinien bei Tmb 25 °C; das Einschalten mit dem falschen Typ wurde nicht neu simuliert, sondern mit den Ausnutzungen aus B05.1 umgerechnet.",
+  "Lieferbarkeit der Teilenummern und Preise nicht abgefragt."
+ ],
+ "fragen": [
+  {
+   "frage": "Wurde ENIG bewusst gewählt, obwohl der Klemmenhersteller chemisch Zinn empfiehlt?",
+   "annahme": "Nein; weder ENTSCHEIDUNGEN.md noch das Arbeitsprotokoll enthält eine Abwägung der Oberfläche."
+  }
+ ],
+ "annahmen": [
+  "Oberflächendicken: ENIG 3 bis 6 µm Nickel mit rund 0,05 µm Gold, chemisch Zinn 0,8 bis 1,5 µm (übliche Werte).",
+  "Strom an J1: 50 A dauernd, Umgebung 40 °C eingebaut, Wärmeabgabe 5 W/m²K je Seite, ohne Kühlung durch Kabel und Klemmenkörper (ungünstig).",
+  "Leitfähigkeiten und Wärmekapazitäten von Kupfer und FR-4 nach Lehrbuch; Hülse 30 µm; Pin 0,8 mm Kupfer.",
+  "Handlöten ohne Lötanlage durch eine Person mit gewöhnlichem Lötkolben, wie in der README des Bestellpakets beschrieben."
+ ],
+ "dateien": [
+  "notizen/T06.md",
+  "rechnungen/T06_abgleich.py",
+  "rechnungen/T06_abgleich.txt",
+  "rechnungen/T06_abstand.py",
+  "rechnungen/T06_abstand.txt",
+  "rechnungen/T06_befestigung.py",
+  "rechnungen/T06_befestigung.txt",
+  "rechnungen/T06_bezeichner.py",
+  "rechnungen/T06_bezeichner.txt",
+  "rechnungen/T06_bild.py",
+  "rechnungen/T06_bohr.py",
+  "rechnungen/T06_druck.py",
+  "rechnungen/T06_druck.txt",
+  "rechnungen/T06_einpressen.py",
+  "rechnungen/T06_einpressen.txt",
+  "rechnungen/T06_gerber.py",
+  "rechnungen/T06_grabstein.py",
+  "rechnungen/T06_grabstein.txt",
+  "rechnungen/T06_hals_in2.py",
+  "rechnungen/T06_handloeten.py",
+  "rechnungen/T06_handloeten.txt",
+  "rechnungen/T06_handloeten_alle.py",
+  "rechnungen/T06_handloeten_alle.txt",
+  "rechnungen/T06_j1_kontakt.py",
+  "rechnungen/T06_j1_kontakt.txt",
+  "rechnungen/T06_kupfer.py",
+  "rechnungen/T06_kupfer.txt",
+  "rechnungen/T06_lochmass.py",
+  "rechnungen/T06_lochmass.txt",
+  "rechnungen/T06_maske_paste.py",
+  "rechnungen/T06_maske_paste.txt",
+  "rechnungen/T06_netzprobe.py",
+  "rechnungen/T06_netzprobe.txt",
+  "rechnungen/T06_oeffnungen.py",
+  "rechnungen/T06_oeffnungen.txt",
+  "rechnungen/T06_pastenmenge.py",
+  "rechnungen/T06_pastenmenge.txt",
+  "rechnungen/T06_polung.py",
+  "rechnungen/T06_polung.txt",
+  "rechnungen/T06_positionen.py",
+  "rechnungen/T06_positionen.txt",
+  "rechnungen/T06_pressloch.py",
+  "rechnungen/T06_pressloch.txt",
+  "rechnungen/T06_rand.py",
+  "rechnungen/T06_rand.txt",
+  "rechnungen/T06_schrauben.py",
+  "rechnungen/T06_schrauben.txt",
+  "rechnungen/T06_sliver.py",
+  "rechnungen/T06_sliver.txt",
+  "rechnungen/T06_soa.py",
+  "rechnungen/T06_soa_werte.py",
+  "rechnungen/T06_soa_werte.txt",
+  "rechnungen/T06_texte.py",
+  "rechnungen/T06_texte.txt",
+  "rechnungen/T06_tht_anbindung.py",
+  "rechnungen/T06_tht_anbindung.txt",
+  "rechnungen/T06_verzug.py",
+  "rechnungen/T06_verzug.txt",
+  "rechnungen/T06_via_lotmenge.py",
+  "rechnungen/T06_via_lotmenge.txt",
+  "rechnungen/T06_via_pad.py",
+  "rechnungen/T06_via_pad.txt"
+ ]
+}

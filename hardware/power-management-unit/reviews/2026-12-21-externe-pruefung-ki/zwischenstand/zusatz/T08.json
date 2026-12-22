@@ -1,0 +1,269 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "T08",
+ "umfang": "Vergleichsentwurf für Always-on-Versorgung, Tasterlogik, Startfenster und Selbsthaltung, Hauptfehler-Speicher, Motion-Freigabe mit Not-Halt, Watchdog und Fehlerspeicher, 3,3-V-Erzeugung und Überwachung, ESP32-S3-Modul, alle Messeingänge, CAN, LED-Ausgang, Programmier- und Service-Anschluss sowie Masseführung; dazu die Verträglichkeit der bisher vorgeschlagenen Abhilfen in diesen Blöcken.",
+ "vorgehen": "Zuerst wurde allein aus Anforderungen, Verträgen, externer Stückliste und Datenblättern ein eigener Entwurf mit 118 Punkten und 7 allgemeinen Regeln geschrieben (notizen/T08_eigener_entwurf.md). Danach wurden 316 Pins an 50 Bauteilen und Steckern mit der Netzliste verglichen (rechnungen/T08_pins.csv) sowie Werte, Zeiten, Leitungslängen, Entkopplung und Lage mit Netzliste und Platine (rechnungen/T08_vergleich.csv, 125 Zeilen). Jeder Unterschied zuungunsten der Platine wurde nachgerechnet und erst dann mit der Liste der bekannten Befunde abgeglichen. Zum Schluss wurden die vorgeschlagenen Abhilfen gegeneinander gerechnet und zwei Punkte am unveränderten Firmwarekern geprüft.",
+ "befunde": [
+  {
+   "id": "T08-01",
+   "bereich": "B08",
+   "pruefpunkt": "B08.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Not-Halt-Taster dürfen laut Hersteller bei Erschütterung bis 1 ms öffnen; die Schleife an J22 löst schon nach 0,065 ms den Sofort-Stopp aus, und auch die in B08-06 empfohlenen 1 µF reichen nicht",
+   "ort": {
+    "refdes": [
+     "J22",
+     "C243",
+     "R238",
+     "R239",
+     "R401",
+     "U61",
+     "J20"
+    ],
+    "netze": [
+     "MOTION_PERMIT_RAW",
+     "MOTION_PERMIT_CONNECTOR",
+     "MOTION_PERMIT_SUPPLY",
+     "PB_CONNECTOR"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     191.0,
+     223.0
+    ],
+    "datei": "A3_EXTERNE_STUECKLISTE.csv (EXT_PERMISSION, EXT_BUTTON); ENTSCHEIDUNGEN.md, F3"
+   },
+   "beschreibung": "B08-06 beschreibt, dass C243 und R238 nur sehr kurze Unterbrechungen überbrücken. Die Gegenprüfung beließ es bei N, weil ein Beleg für längere Unterbrechungen an einem passenden Kontakt fehlte, und nannte mit einem solchen Beleg M. Dieser Beleg liegt jetzt vor: Omron prüft die Not-Halt-Taster A22NE-PD, A22NE-P und A22E bei 10 bis 55 Hz mit 1,5 mm Doppelamplitude und bei Stößen von 250 m/s² auf eine Kontaktöffnung von höchstens 1 ms; für den A165E gilt dieselbe Zeit. Ein einwandfreier Taster darf dabei also bis zu 1 ms öffnen. Die Schleife wertet das schon nach 0,065/0,115/0,181 ms als Not-Halt und löscht das Freigabe-Latch: Arme, Fahrantrieb und Lift werden stromlos, die Arme fallen (E4a). Mit den in B08-06 empfohlenen 1 µF sind es 0,65 bis 1,81 ms, die Grenze von 1 ms wird also weiter nicht sicher eingehalten. Wie oft ein Taster im fahrenden Roboter wirklich öffnet, ist nicht belegt; die Prüfbedingungen (bis rund 9 g) sind schärfer als der normale Fahrbetrieb. Dazu kommt die Kontaktlast. Die Änderungsliste verlangt einen Kontakt „für etwa 1 mA bei 3,3 V“. Die nachgesehenen Reihen sind aber erst ab 5 V zugesichert: IDEC XW (vergoldete Kontakte), Eaton M22 und Omron A22NE-PD ab 1 mA, Omron A22NE-P und A22E ab 10 mA. Die Schleife liefert 3,3 V und 1,63 bis 1,70 mA. Der Taster an J20 bekommt nur 0,3 mA, und für ihn ist gar keine Mindestlast festgelegt.",
+   "nachweis": "rechnungen/T08_abhilfen.txt, Abschnitte 1 und 2: Schwellen des SN74LVC1G17 zwischen 3,0 und 4,5 V auf 3,3 V interpoliert (VT- 1,01 bis 1,35 V, VT+ höchstens 2,08 V), C243 mit 0,73 bis 1,26 des Nennwerts (10 %, X7R, Alterung). Zulässiger Kontaktwiderstand: 351 Ω beim Schließen, 1,58 kΩ im Betrieb. Für 1 ms sind bei der heutigen Beschaltung mindestens 1,55 µF Nennwert nötig. Datenblätter in datenblaetter/nachgeladen/T08: Omron A22NE-PD/A22NE-P/A22E S. 5, 6, 21, 22, 39; Omron A165E S. 3, 4; IDEC XW S. 3; Eaton M22-KC01 S. 2 (bei 5 V/1 mA weniger als 5 × 10⁻⁶ Fehler je Schaltspiel, bei 24 V/5 mA weniger als 10⁻⁷). Anforderung an den Kontakt: AENDERUNGSLISTE_A3.md Zeile 169, ENTSCHEIDUNGEN.md F3; die externe Stückliste nennt sie nicht (siehe B08X-02).",
+   "empfehlung": "(1) Vor der Werksbestückung C243 auf 2,2 µF X7R 16 V (0805) und R401 und R239 auf je 120 Ω ändern, R238 bleibt 1,5 kΩ. Die Schleife überbrückt dann 1,68 bis 4,42 ms, der Kontaktstrom steigt auf 1,82 bis 1,90 mA, ein Kurzschluss zieht 27,5 mA (94 mW in R401). Mit 1 µF und R238 = 2,7 kΩ (Variante aus F06-01) sind es 1,37 bis 3,61 ms, aber nur 1,01 bis 1,05 mA. Beides ist reine Bestückung in der vorhandenen Bauform; die Werte aus F3 sind dabei mit anzupassen. (2) Weil ein größerer C243 bei offenem R238 den Zustand „geschlossen“ bis rund 40 s hält, R238 bei der nächsten Layoutänderung doppelt ausführen, wie in F06-01 vorgeschlagen. (3) Für J22 einen Zwangsöffner und für J20 einen Schließer mit vergoldeten Kontakten und zugesicherter Mindestlast von höchstens 5 V/1 mA wählen, die Eignung für 3,3 V beim Hersteller erfragen und beides in die externe Stückliste schreiben. (4) Am Prototyp die Spannung an C243.1 bei Fahrt über Schwellen und beim Klopfen auf den Taster aufzeichnen. Für Rev B die Schleife aus 5 V speisen.",
+   "auswirkung": "Ein einwandfreier, zugelassener Not-Halt-Taster kann bei Stößen einen ungewollten Sofort-Stopp mit fallenden Armen auslösen. Ungeeignete Kontakte lassen die Schleife nach dem Entriegeln nicht sicher schließen oder machen den Ein-Taster unzuverlässig. Die Schutzwirkung des Not-Halts selbst ist nicht betroffen. M, weil der Toleranzfall nicht abgedeckt und durch Bestückung und Bauteilwahl lösbar ist.",
+   "quellen": [
+    "Omron A22NE-PD/A22NE-P/A22E, Datenblatt 09/2018 (Händlerkopie), S. 5, 6, 21, 22, 39, 45",
+    "Omron A165E, CSM_A165E_DS_E_11_6, S. 3, 4, 9",
+    "IDEC XW Series E-Stops, EP1470-0-1, S. 3",
+    "Eaton M22-KC01 (216382), S. 2",
+    "TI SN74LVC1G17, SCES351Y, S. 6",
+    "rechnungen/T08_abhilfen.py, T08_abhilfen.txt",
+    "gegenpruefung/B08.json (Urteil zu B08-06), B08X-02"
+   ]
+  },
+  {
+   "id": "T08-02",
+   "bereich": "B07",
+   "pruefpunkt": "B07.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Zehn vorgeschlagene Abhilfen im Steuerungs- und Messteil brauchen eine Ergänzung, sonst wirken sie nicht oder schaffen neue Fehler (unter anderem B07-01, B11-12, B07-05, B12-04, B11-01, F05-04)",
+   "ort": {
+    "refdes": [
+     "R252",
+     "R256",
+     "U11",
+     "U16",
+     "U22",
+     "J21",
+     "R218",
+     "U10",
+     "R260",
+     "R261",
+     "R324",
+     "TH20",
+     "TH21",
+     "C243",
+     "R402",
+     "U60",
+     "R202",
+     "U25",
+     "U63"
+    ],
+    "netze": [
+     "SYS_BUS_ADC",
+     "ESP_MAIN_HOLD",
+     "ESP_CHIP_EN",
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC",
+     "CHOP_TEMP_ADC",
+     "MOTION_PERMIT",
+     "WAKE_RAW_EN",
+     "AON_RESET_N",
+     "PB_PRESSED",
+     "AON_3V3"
+    ],
+    "datei": "rechnungen/T08_abhilfen.csv (Übersicht mit Lösungen); ergebnisse und gegenpruefung zu B07, B08, B11, B12, B15 sowie zusatz/F05.json, zusatz/S01.json"
+   },
+   "beschreibung": "Der Vergleich mit dem eigenen Entwurf wurde auf die vorgeschlagenen Abhilfen ausgedehnt. (a) B07-01 will ESP_MAIN_HOLD lösen, sobald der Systembus zweimal nacheinander mehr als 2,5 V unter der Akkuspannung liegt; B11-12 wertet 2 bis 3 V Abweichung als Fehler. Der Messfehler von SYS_BUS_ADC beträgt aber ±1,96 V (eigene Rechnung) bis ±2,3 V (B11-04). Es bleiben 0,05 bis 0,39 V, und weil der Wert des INA228 bis 6,8 ms älter ist, täuscht im ungünstigen Fall schon ein Stromanstieg von 71 bis 550 A/s den Einbruch vor: Der Roboter würde im Betrieb hart abgeschaltet. (b) B07-05 startet die Firmware 1 s nach dem Lösen von HOLD neu, F05-02 prüft erst nach 2 s, ob das Abschalten gelungen ist. Die Prüfung käme nie, und app_main() setzt HOLD als Erstes wieder. (c) B12-04 schlägt 470 Ω bis 1 kΩ in die EN-Leitung an J21 vor. EN wird über R218 (1 kΩ) von U26 im Gegentakt gehalten und sinkt dann nur auf 1,06 bis 1,75 V statt unter 0,825 V; ein Reset über J21 wirkt nicht mehr. (d) Die Gegenprüfung zu B11-01 empfiehlt 47 kΩ und 2,5 dB an den NTC. Der Vollausschlag liegt dann bei rund 1,25 V; die Bruchschwellen aus B11-02 und B20-01 (2,80 V und 2,75 V) werden nie erreicht, ein offener Fühler zeigt rund -1 °C und gilt als gültig; nur die dort als Alternative genannte Prüfung am Rohwert bleibt möglich. (e) Werden 33 bis 47 kΩ auch an R324 (J15) bestückt, unterschreitet der heiße Bankfühler ab 126 °C bzw. 112 °C die Kurzschlussgrenze der Firmware (33 mV): Die Warnung „Bremswiderstand heiß“ erlischt, wenn es am heißesten ist. (f) B11-09 setzt die Vorwiderstände an die NTC, die Gegenprüfung zu B15-08 unmittelbar an den ESP32. (g) F05-04 schlägt 100 kΩ nach Masse vor; bei ±5 µA je LVC-Eingang sind das an WAKE_RAW_EN und AON_RESET_N bis 2,0 V und an PB_PRESSED bis 1,0 V, also kein garantiertes Low. (h) B08-02 verlangt, dass TP21 weniger als 0,2 ms nach dem Öffnen von J22 low ist; mit dem größeren C243 aus B08-06 sind es bis 1,8 ms und mehr, die Prüfung schlägt bei intakter Hardware fehl. (i) B08-05 will Widerstände vor den Schutzdioden, die 42 V aushalten; bei 3,3 V bleiben dann höchstens 0,48 mA Kontaktstrom. (j) S01-03 will AON_3V3 auf mindestens 3,3 V heben; die Obergrenze wäre dann 3,61 V, U60 erlaubt ohne Versorgung 3,6 V an den Signalpins.",
+   "nachweis": "rechnungen/T08_abhilfen.txt, Abschnitte 1b und 3 bis 7. (a) Teilerfaktor 23,00, ADC ±50 mV, Widerstände 1 %; board.c: 540 µs, 4 Mittelungen, drei Kanäle, ein Satz je 6,5 ms; Annahme 120 mΩ für Akku und Zuleitung. (b) lifecycle.c, pmu_lc_init(): main_hold = true (FW-10); main.c Zeile 106: board_keep_main_hold(). (c) ESP32-S3 v2.2 S. 65: VIL_nRST 0,25 × VDD; größter zulässiger Widerstand 253 Ω bei 0,2 V am Adapter. (d) ESP-IDF, ADC des ESP32-S3: 2,5 dB bis 1250 mV, 6 dB bis 1750 mV. rechnungen/T08_firmware.txt, Abschnitt 3: pmu_ntc_dc() mit 47 kΩ liefert bei 1250 mV „gültig, -0,3 °C“. (e) Dieselbe Datei, Abschnitt 2, unveränderter Kern: Bei 35 mV steht die Warnung 0x0305, bei 32 mV erlischt sie; measure.c: Grenze supply_mv/100. (g) SCES794G S. 7, SN74LVC1G11 und 2G00: II ±5 µA. (j) TMUX1511 S. 4: VS_off höchstens 3,6 V. Verträglich sind dagegen 10 nF an MAIN_EN (B16X-01; bis 22 nF, 47 nF kann den Start verhindern), 1 bis 100 nF an EN (B12-05, B16-04), 47 kΩ/10 µF am Hall-Eingang zusammen mit B03X-21, 10 kΩ für R402 (F06-01, L04-01) und 1,5 kΩ in der Tasterleitung (F05-05).",
+   "empfehlung": "(a) Erst R252 und R256 auf 6,98 kΩ und 6 dB umstellen (Messfehler ±1,14 V) oder den Abgleich erzwingen, dann die Schwelle von 2,5 V einführen. (b) Nach 1 s zuerst den Systembus prüfen und das Ergebnis nichtflüchtig merken, danach neu starten; bei gescheitertem Abschalten HOLD nicht wieder setzen. (c) In EN höchstens 220 Ω; für RX, BOOT, SDA und SCL bleibt der Vorschlag richtig. (d) 47 kΩ mit 6 dB statt 2,5 dB verwenden und den Bruch am Rohwert 4095 erkennen: Ein offener Fühler zeigt dann rund -15 °C, der ADC-Fehler bei 80 °C sinkt von ±4,4 auf ±3,2 K. (e) Für J15 die untere Grenze senken oder Werte unter 33 mV dort als heiß werten. (f) 10 kΩ und dahinter 100 nF unmittelbar an U10.38 und U10.39 erfüllen beide Ziele. (g) Höchstens 39 kΩ an WAKE_RAW_EN und AON_RESET_N, 75 kΩ an PB_PRESSED. (h) TP21 gegen R402 Pin 1 messen, Sollwert unter 1 µs. (i) Die Schleife in Rev B aus 5 V speisen, dann bleiben mit 2 × 1,2 kΩ rund 1,1 mA. (j) R202 = 178 kΩ genügt (3,24 bis 3,55 V).",
+   "auswirkung": "Unverändert umgesetzt würde (a) neue harte Abschaltungen im Betrieb ermöglichen, (c) das erste Aufspielen der Firmware behindern, und (b), (d), (e) und (g) würden ihr Schutzziel verfehlen.",
+   "quellen": [
+    "rechnungen/T08_abhilfen.csv, T08_abhilfen.py, T08_abhilfen.txt",
+    "rechnungen/T08_firmware.c, T08_firmware.txt",
+    "Espressif ESP32-S3 Datasheet v2.2, S. 65, 66",
+    "Espressif ESP-IDF v4.4, ESP32-S3, Analog to Digital Converter",
+    "TI TMUX1511, S. 4",
+    "TI SN74LVC1G74 SCES794G, S. 7",
+    "firmware/pmu-esp32: main/board.c, main/main.c, components/pmu_core/src/lifecycle.c, measure.c, monitor.c"
+   ]
+  },
+  {
+   "id": "T08-03",
+   "bereich": "B07",
+   "pruefpunkt": "B07.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Taster-Meldung BUTTON_INT_N: Ein einziger gestörter Abtastwert leitet das Herunterfahren ein und lässt sich nicht mehr zurücknehmen",
+   "ort": {
+    "refdes": [
+     "U16.5",
+     "R221",
+     "U10.23"
+    ],
+    "netze": [
+     "BUTTON_INT_N"
+    ],
+    "koordinate_mm": [
+     241.0,
+     215.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 424 bis 426; lifecycle.c"
+   },
+   "beschreibung": "Die Firmware liest IO21 alle 10 ms und wertet den ersten low-Wert als kurzen Tastendruck. Eine Entprellung oder zweite Abtastung gibt es nicht; dieselbe Ursache ist für IO35 in B12-09 beschrieben, dort mit anderer Folge. Die Leitung ist 215 mm lang, führt über zwölf Durchkontaktierungen, hat 10 kΩ Pull-up und keinen Kondensator. Nach S04 koppeln beim Kurzschluss am Motion-Bus 2 bis 6 V für 0,3 bis 4 µs ein. Trifft eine Störung den Abtastzeitpunkt, beginnt das Herunterfahren von Roboter und Rechner; der Ablauf kennt keinen Abbruch. Die Wahrscheinlichkeit je Störung ist klein (0,04 % bei 4 µs), deshalb nur N.",
+   "nachweis": "rechnungen/T08_firmware.txt, Abschnitt 1: unveränderter Kern pmu_core, Antriebe freigegeben, genau ein Abtastwert low an BUTTON_INT_N: Ereignis 0x0504, Herunterfahren begonnen, Hauptschalter ohne Antwort von Linux nach 90 s aus. Zum Vergleich: IO35 sperrt die Antriebe sofort (B12-09), IO15 und IO40 lösen nur Warnungen aus. LTC2954 Rev. B S. 3: INT bleibt mindestens 26 ms low; bei 10 ms Takt sind damit genau zwei Abtastungen gesichert (rechnungen/T08_abhilfen.txt, Abschnitt 8).",
+   "empfehlung": "In der Firmware zwei aufeinanderfolgende low-Abtastungen verlangen, nicht drei: Drei wären bei sehr kurzem Druck nicht mehr gesichert. Gemeinsam mit B12-09 umsetzen. Bei der nächsten Layoutänderung 1 nF an U10 Pin 23 vorsehen.",
+   "auswirkung": "Der Roboter fährt in seltenen Fällen ohne Bedienung geordnet herunter; die Ursache „Taster“ im Protokoll führt bei der Fehlersuche in die Irre.",
+   "quellen": [
+    "firmware/pmu-esp32/components/pmu_core/src/app.c Zeilen 424-426, lifecycle.c Zeilen 55-57",
+    "Analog Devices LTC2954 Rev. B, S. 3",
+    "rechnungen/T08_firmware.c, T08_firmware.txt",
+    "zusatz/S04.json (Einkopplung bei Kurzschluss)"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B02-03",
+  "B15-09",
+  "B03B-05",
+  "B07-04",
+  "B07-06",
+  "B07-08",
+  "B07X-01",
+  "B04-08",
+  "B16X-01",
+  "B08-01",
+  "B08-02",
+  "B08-03",
+  "B08-06",
+  "B08-07",
+  "B09-04",
+  "B09-06",
+  "B12X-02",
+  "B11-01",
+  "B12-01",
+  "B11-04",
+  "B11-06",
+  "B11-09",
+  "B12-02",
+  "B12-03",
+  "B12-04",
+  "B12-05",
+  "B12-08",
+  "B12X-01",
+  "B13-02",
+  "B12X-04",
+  "B16-05"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B08-06",
+   "grund": "Der Befund selbst ist bestätigt; widersprochen wird Schweregrad und Abhilfe: Omron lässt für Not-Halt-Taster Kontaktöffnungen bis 1 ms zu (Datenblatt S. 6, 22, 39). Die Gegenprüfung hatte für den Fall eines solchen Belegs M genannt. Mit 1 µF hält die Schleife nur 0,65 bis 1,81 ms; nötig sind mindestens 1,55 µF oder 1 µF mit R238 = 2,7 kΩ (T08-01)."
+  },
+  {
+   "befund": "B07-01",
+   "grund": "Nur die Firmware-Abhilfe: Die Schwelle von 2,5 V zwischen Systembus und Akkuspannung liegt bei einem Messfehler von ±2,0 bis ±2,3 V zu knapp und kann den Roboter im Betrieb hart abschalten; erst mit 6,98 kΩ und 6 dB oder erzwungenem Abgleich brauchbar (T08-02 a)."
+  },
+  {
+   "befund": "B11-12",
+   "grund": "Nur die Grenze „Abweichung über 2 bis 3 V ist ein Fehler“: Ohne Abgleich oder geänderten Teiler liegt sie im Bereich des Messfehlers von ±2,0 bis ±2,3 V (T08-02 a)."
+  },
+  {
+   "befund": "B07-05",
+   "grund": "Nur die Abhilfe „1 s nach dem Lösen von HOLD neu starten“: Sie verhindert die in F05-02 empfohlene Prüfung nach 2 s, und die neu gestartete Firmware setzt HOLD sofort wieder (T08-02 b)."
+  },
+  {
+   "befund": "B12-04",
+   "grund": "Nur der Widerstand in EN: Mit 470 Ω bis 1 kΩ sinkt EN gegen R218 (1 kΩ) nur auf 1,06 bis 1,75 V, nötig sind höchstens 0,825 V; zulässig sind rund 250 Ω (T08-02 c)."
+  },
+  {
+   "befund": "F05-04",
+   "grund": "Nur der Widerstandswert: 100 kΩ ergeben an WAKE_RAW_EN und AON_RESET_N mit je vier LVC-Eingängen (±5 µA) bis 2,0 V statt höchstens 0,8 V; nötig sind höchstens 39 kΩ (T08-02 g)."
+  }
+ ],
+ "unauffaellig": [
+  "Pinbelegung: 316 Pins an 50 Bauteilen und Steckern entsprechen Datenblatt und eigenem Entwurf; nur zwei Abweichungen, beide bekannt (U401 Pin 4 fest ein, J18 ohne Strombegrenzung).",
+  "Always-on-Versorgung: 3,193/3,343/3,498 V, unter der Grenze von 3,6 V an U60; verfügbar 2,4 mA bei 27,5 V gegen höchstens 1,16 mA Bedarf; Kurzschluss am Ausgang nur 0,09 W je Vorwiderstand; Ruhestrom höchstens 0,40 mA.",
+  "Reset der Always-on-Logik: TPS3839K33 gibt spätestens bei 3,00 V frei, Reserve mindestens 0,19 V; mit dem in der Unterlage genannten G33 wären es nur 36 mV.",
+  "Tasterlogik: Start erst nach dem Loslassen (U18, U19), Einschaltverzug 131 bis 215 ms, langer Druck 4,0 bis 8,4 s; Schmitt-Eingänge an allen RC- und Open-Drain-Knoten der Wecklogik.",
+  "Startfenster 4,83/5,03/5,24 s gegen einen Bedarf bis zur Selbsthaltung von höchstens 1,92 s; Teilerverhältnis 0,4701 im Fenster 0,454 bis 0,484; Leitungen an SET 3,9 mm und DIV 14,9 mm.",
+  "Hauptfehler-Speicher: asynchrones Setzen, Löschen nur durch neuen Tastendruck, Ausblendung 2,2/3,9/5,6 ms; Grundzustand beim Hochlauf definiert.",
+  "Freigabe-Latch: alle Bedingungen wirken asynchron löschend; Anforderung und Freigabeflanke auf Pins ohne High-Störimpuls und mit Pull-down; Not-Halt-Schleife mit 1,7 mA besser als der eigene Entwurf (0,27 mA).",
+  "Watchdog: CWD offen, SET1 und EN fest high, 1,36/1,60/1,84 s; offener ENOUT ist unkritisch, weil EN nicht geschaltet wird.",
+  "3,3 V: Regler mindestens 3,233 V gegen 3,126 V (Abschalten) und 3,157 V (Freigabe) von U26; bei EN low über J21 zieht R218 3,3 mA aus U26, SW_RESET_N bleibt rund 2,6 V hoch und löst den Hauptfehler nicht aus.",
+  "Entkopplung: 100 nF in 1,9 bis 2,4 mm an allen Logik- und Analogbausteinen; U13 hat nur 100 nF statt der von TI empfohlenen 4,7 µF in der Nähe, ohne Folge (unter 0,1 V bei 70 mA Sprung).",
+  "Rückspeisung: U60 und U65 trennen ohne 3,3 V, INT ist Open Drain an V3V3, alle Übergänge zwischen Always-on und 3,3 V laufen über Bausteine mit Ioff.",
+  "Messeingänge: INA228-Beschaltung, Adresse 0x40 und Vorzeichen richtig; IMON 10,465 mV/A, bei 6,5 V Klemmung 2,03 V am ESP32; TMUX1511 hält die Busteiler bei stromlosem ESP32 ab.",
+  "Antenne: Sperrfläche 48 × 21 mm auf allen vier Lagen ohne Kupfer, Bahnen und Vias.",
+  "LED-Treiber: Freigabe erst bei gültiger 3,3 V über Q21; 5-V-Rückleiter LOGIC_5V_N mit eigener Netzbrücke, der LED-Strom läuft nicht über LOGIC_GND.",
+  "Verträgliche Abhilfen: 10 nF an MAIN_EN (bis 22 nF zulässig), 1 bis 100 nF an EN, 47 kΩ und 10 µF am Hall-Eingang, 10 kΩ für R402, 1,5 kΩ in der Tasterleitung."
+ ],
+ "nicht_geprueft": [
+  "Leistungsteil, Bremschopper, eFuses und Spannungswandler wurden nur an den Übergängen zum Steuerungsteil betrachtet; sie gehören nicht zu diesem Vergleichsentwurf.",
+  "Keine Messung und kein Prototyp: Zeiten, Pegel und Haltezeiten sind aus Datenblättern gerechnet.",
+  "Wie oft und wie lange ein Not-Halt-Kontakt im fahrenden Roboter wirklich öffnet, ist nicht bekannt; Taster und Einbauort sind noch nicht festgelegt.",
+  "Störfestigkeit der langen Steuerleitungen gegen Entladungen und Schaltflanken wurde nicht neu simuliert, sondern aus B16 und S04 übernommen.",
+  "Lastsprünge des ESP32 an der 3,3-V-Schiene wurden nicht dynamisch simuliert; gerechnet ist nur die Gleichspannungsreserve von 76 bis 107 mV gegen U26.",
+  "Die Zeit bis zur Selbsthaltung (höchstens 1,92 s) enthält geschätzte Bootzeiten; eine Messung fehlt.",
+  "Die Abhilfen wurden nur für die Blöcke dieses Auftrags gegeneinander geprüft, nicht für den Leistungsteil."
+ ],
+ "fragen": [
+  {
+   "frage": "Welcher Not-Halt-Taster und welcher Ein-Taster werden verwendet, und wo werden sie eingebaut?",
+   "annahme": "Handelsübliche Taster mit 16 oder 22 mm Einbaumaß, Zwangsöffner für J22, vergoldete Kontakte, Mindestlast 5 V/1 mA."
+  },
+  {
+   "frage": "Dürfen die in F3 festgelegten Werte (C243 100 nF, R401 und R239 220 Ω) vor der Werksbestückung geändert werden?",
+   "annahme": "Ja; gleiche Bauform 0805, keine Layoutänderung."
+  }
+ ],
+ "annahmen": [
+  "V3V3 zwischen 3,20 und 3,35 V; Schwellen der LVC-Schmitt-Eingänge zwischen 3,0 und 4,5 V linear interpoliert.",
+  "Wirksame Kapazität von X7R-Kondensatoren an der Not-Halt-Schleife 0,73 bis 1,26 des Nennwerts (10 % Toleranz, 15 % Temperatur, 5 % Alterung); Einfluss der Gleichspannung bei 2,5 V vernachlässigt.",
+  "Innenwiderstand von Akku und Zuleitung 120 mΩ beim Vergleich von Systembus und Akkuspannung.",
+  "Leckstrom 100 nA an MOTION_PERMIT_RAW bei offenem R238.",
+  "Omron-Angaben aus einer Händlerkopie des Datenblatts, weil die Seiten von Omron den Abruf ablehnten."
+ ],
+ "dateien": [
+  "notizen/T08_eigener_entwurf.md",
+  "rechnungen/T08_eigener_entwurf.py",
+  "rechnungen/T08_eigener_entwurf.txt",
+  "rechnungen/T08_platine_werte.py",
+  "rechnungen/T08_platine_werte.txt",
+  "rechnungen/T08_pins.py",
+  "rechnungen/T08_pins.csv",
+  "rechnungen/T08_pins.txt",
+  "rechnungen/T08_tabellen.py",
+  "rechnungen/T08_tabellen.txt",
+  "rechnungen/T08_vergleich.csv",
+  "rechnungen/T08_abhilfen.py",
+  "rechnungen/T08_abhilfen.txt",
+  "rechnungen/T08_abhilfen.csv",
+  "rechnungen/T08_firmware.c",
+  "rechnungen/T08_firmware.sh",
+  "rechnungen/T08_firmware.txt",
+  "datenblaetter/nachgeladen/T08/QUELLEN.txt"
+ ],
+ "bemerkung": "Die Spalte „Bewertung“ in T08_vergleich.csv ist aus Sicht der Platine geschrieben: „besser“ heißt, die Platine ist besser als der eigene Entwurf. Praktisch alle Punkte, in denen die Platine schlechter abschneidet, waren schon bekannt. Der eigene Entwurf war an zwei Stellen selbst schwächer (Kontaktstrom der Not-Halt-Schleife, Start bei gedrücktem Taster nach dem Akkuanschluss) und teilt mit der Platine das nicht nachtriggerbare Startfenster."
+}

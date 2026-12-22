@@ -1,0 +1,424 @@
+[
+ {
+  "id": "B06X-01",
+  "bereich": "B06",
+  "pruefpunkt": "B06.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Strom-Stopp (50 A, 2 s) greift bei schwankendem Strom nicht: Jeder Messwert unter 50 A setzt die Zeit zurück",
+  "ort": {
+   "refdes": [
+    "U11",
+    "RSH1",
+    "U2.9",
+    "C10",
+    "U1.9",
+    "C3"
+   ],
+   "netze": [
+    "BATT_SENSED_P",
+    "MOTION_TMR",
+    "MAIN_TMR"
+   ],
+   "koordinate_mm": [
+    30.0,
+    80.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/measure.c (pmu_delay_update) und monitor.c, Zeilen 62 bis 69; contracts/hardware/pmu-parameters.yaml, 0x0201 bis 0x0204; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-50"
+  },
+  "beschreibung": "Warnung und Stopp der Firmware verlangen, dass der Akkustrom 1 s bzw. 2 s lang ununterbrochen über der Schwelle liegt. Ein einziger Messwert (6,5 ms gemittelt, alle 10 ms gelesen) unter 50 A startet die 2 s neu. Fahrantrieb, Arme und Lift ziehen von Natur aus schwankenden Strom. Ein Mittelwert von 52 bis 60 A löst dann weder einen Stopp noch, bei schnelleren Schwankungen, eine Warnung aus. Die Hardware dahinter arbeitet genauso: U2 (ab 57,3 bis 64,2 A, 0,11 bis 0,20 s) und U1 (ab 61,3 bis 102,5 A, 0,33 bis 0,78 s) entladen ihren Zeitkondensator, sobald der Strom kurz unter die Schwelle fällt. Der gesperrte Dauerstrom von 50 A (BAT-002) ist damit nur bei gleichmäßiger Last überwacht. FW-50 sagt dagegen: „Das hält den Dauerstrom des BMS (50 A) ein.“",
+  "nachweis": "rechnungen/B06X_firmware_strom_spannung.c/.txt, unveränderter Firmware-Kern, Startwerte, 600 s: 51 A gleichmäßig ergibt Stopp nach 2,0 s. Kein Stopp bei 52 A ± 3 A (0,7 Hz), 55 A ± 6 A (0,7 und 5 Hz), 58 A ± 9 A (1 Hz) und 60 A mit 50 ms langen Einbrüchen auf 45 A alle 2 s (Mittelwert 59,6 A). Bei 60 A für 0,9 s und 44 A für 20 ms kommt auch keine Warnung. Zeitglieder: SLUSEE5E S. 23 und SNOSDF6 S. 17/18, „If the overcurrent pulse duration is below TOC then the FET remains ON and CTMR gets discharged“. Wie schnell die internen Schalter C10 (10 µF) und C3 (33 µF) entladen, nennen die Datenblätter nicht; bei Pulsfolgen können sie deshalb auch früher auslösen. Theoretische Obergrenze ohne jede Auslösung: Pulse von 85 A und 0,1 s im Motion-Pfad mit 20 ms langen Pausen bei 40 A, im Mittel rund 77 A.",
+  "empfehlung": "Den Akkustrom für Warnung und Stopp mitteln oder als I²t auswerten, zum Beispiel gleitender Mittelwert über 2 bis 10 s gegen 50 A, und die bestehende Prüfung für schnelle Fälle behalten. Dasselbe für die Warnung bei 45 A. Testfälle mit schwankendem Strom in test_host ergänzen. Am Prototyp mit Pulslast prüfen, wie sich C10 und C3 verhalten.",
+  "auswirkung": "Der Akku kann dauernd über seinem zugelassenen Strom belastet werden, ohne dass die Firmware stoppt. Es bleiben die Temperaturstufen der Platine und die Akkusicherung, die bei 80 A erst nach 7 bis 10 Minuten oder später öffnet. Zellen und BMS überwacht dabei niemand.",
+  "quellen": [
+   "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 9 und 23",
+   "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7, 17 und 18",
+   "Littelfuse, BF1 58 V, r4, S. 3; MIDI 70 V, r4, S. 3"
+  ],
+  "datei": "B06"
+ },
+ {
+  "id": "B08X-02",
+  "bereich": "B08",
+  "pruefpunkt": "B08.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Unabhängige Trennung neben J22 vor Versuchen mit Antrieben: Unterlagen widersprechen sich, ein Bauteil ist nicht vorgesehen, die Drahtbrücke an J22 wird nicht entfernt",
+  "ort": {
+   "refdes": [
+    "J22"
+   ],
+   "netze": [
+    "MOTION_PERMIT_CONNECTOR"
+   ],
+   "datei": "hardware/power-management-unit/verification-plan.md, Abschnitt V5 (Zeile 151); rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Zeilen 97, 133 und 151; rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+  },
+  "beschreibung": "Weil J22 nicht einzelfehlersicher ist (B08-01), ist die unabhängige Trennung des Akkus die einzige Maßnahme, die einen Ausfall der Kette bei Versuchen mit Antrieben sofort auffängt. requirements.yaml, REV_A_ASSUMPTIONS A14 und die Nachverfolgung verlangen sie zusätzlich zu J22. Der Prüfplan fordert in V5 dagegen nur „a reachable emergency stop or service disconnect“, die Prüfstand-Anleitung nur einen „erreichbaren Not-Halt“; Prüftor E2 schreibt mehrdeutig „reachable service disconnect/stop“. Nach diesen Stellen genügt J22 allein; E2 und A14 verbieten nur die dauerhafte Überbrückung. In der externen Stückliste gibt es keine Position für eine Trennung, und EXT_PERMISSION nennt die in E4c und F3 festgelegten Merkmale (Öffner mit Zwangsöffnung, Kontakt für kleine Signale) nicht. Außerdem steckt Stufe B der Anleitung eine Drahtbrücke auf J22 Pin 1-2 und verlangt an keiner Stelle, sie wieder zu entfernen.",
+  "nachweis": "requirements.yaml Zeile 481; REV_A_ASSUMPTIONS A14 („reachable disconnect remains mandatory“); REQUIREMENTS_TRACEABILITY Zeile 96; verification-plan Zeile 151; PRUEFSTAND_ANLEITUNG Zeilen 34, 97, 133 (Abschluss B19 ohne Entfernen der Brücke) und 151; A3_EXTERNE_STUECKLISTE.csv: 25 Positionen, keine Trennung; Zeile EXT_PERMISSION: „Schleife mit 3,3 V; keine Fremdspannung.“ Zulässiger Zusatzwiderstand der Schleife 405 Ω im ungünstigsten Fall (rechnungen/B08X_schleife.txt).",
+  "empfehlung": "In V5, E2 und der Prüfstand-Anleitung einheitlich fordern: Not-Halt an J22 und zusätzlich eine unabhängige, in Reichweite liegende Trennung der Akkuleitung. Bauteil mit Gleichspannungs-Schaltvermögen (mindestens 60 V, 60 A dauernd, Abschalten unter Antriebslast) in die externe Stückliste aufnehmen. EXT_PERMISSION um Zwangsöffnung, vergoldeten Kontakt für 1,7 mA bei 3,3 V und höchstens 400 Ω Schleifenwiderstand ergänzen. Als letzten Schritt von Stufe B und als ersten von Stufe C das Entfernen der Brücke und den Anschluss des echten Not-Halts mit Funktionsprobe verlangen.",
+  "auswirkung": "Versuche mit Antrieben könnten formal korrekt mit J22 als einzigem Stopp oder sogar mit überbrücktem J22 beginnen; ein Einzelfehler der Kette ließe sich dann nur durch den langen Tastendruck nach mehreren Sekunden oder durch Abziehen des Akkus beherrschen.",
+  "quellen": [
+   "hardware/power-management-unit/requirements.yaml",
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A14",
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, E2",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4c und E13 (F3)"
+  ],
+  "datei": "B08"
+ },
+ {
+  "id": "B07X-01",
+  "bereich": "B07",
+  "pruefpunkt": "B07.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Einzelfehler im Betrieb: Mit offenem EN-Ausgang oder stromlosem LTC2954 bleibt der Hauptschalter ein, weder HOLD noch langer Tastendruck schalten ab",
+  "ort": {
+   "refdes": [
+    "U16.6",
+    "U16.1",
+    "U16.4",
+    "R206",
+    "U64.2"
+   ],
+   "netze": [
+    "WAKE_EN_OD",
+    "WAKE_RAW_EN"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    72.1,
+    219.3
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p1.kicad_sch"
+  },
+  "beschreibung": "WAKE_EN_OD bedeutet „ein“, wenn U16 nichts tut: Der Ausgang EN des LTC2954-1 ist Open-Drain, R206 zieht das Netz nach AON_3V3. Reißt im Betrieb die Verbindung an U16.6 (EN), U16.1 (VIN) oder U16.4 (GND) oder fällt U16 mit offenem Ausgang aus, bleibt WAKE_RAW_EN high. Das Lösen von ESP_MAIN_HOLD und der lange Tastendruck wirken beide nur über U16 und bleiben dann ohne Folge. Die Firmware fährt herunter und geht in den Endzustand, PC- und 5-V-Zweig bleiben aber versorgt. Der Einzelfehlerlauf des ersten Prüfers setzt jeden Fehler schon beim Anstecken; für dieses Netz steht dort „kein Start, langer Druck: ja“, weil der Roboter gar nicht erst startet.",
+  "nachweis": "Eigene Logiknachbildung mit Fehlern im laufenden Betrieb (rechnungen/B07X_einzelfehler_betrieb.py und .txt): WAKE_EN_OD oder WAKE_RAW_EN fest high → HOLD lösen und langer Druck unwirksam, Hauptfehler und 3,3-V-Einbruch schalten weiterhin ab. Pegel bei offenem EN: 3,34 V × 1 MΩ / 1,047 MΩ = 3,19 V, über VT+ von U64 (höchstens rund 2,1 V). Beim nächsten Anstecken startet der Roboter voraussichtlich nicht von selbst, weil U17 (höchstens 0,35 s) vor dem Laden von C6 (mindestens 0,40 s) freigibt und U23 dann verriegelt.",
+  "empfehlung": "In Bedien- und Prüfstandanleitung aufnehmen: Geht der Roboter 10 s nach Beginn eines langen Drucks nicht aus, Akku trennen. Den langen Druck (B12) bei jeder Wartung wiederholen. Für Rev B die Freigabe so anordnen, dass ein offener Anschluss „aus“ bedeutet, zum Beispiel mit LTC2954-2 und invertierendem Schmitt-Puffer, wobei beide Widerstände an WAKE_EN_OD nach AON_3V3 führen, oder einen zweiten, von U16 unabhängigen Abschaltweg vorsehen.",
+  "auswirkung": "Der Roboter lässt sich am Taster nicht mehr ausschalten und entlädt den Akku bis zur Hardware-Unterspannung (29 V). Die Antriebe bleiben gesperrt, weil die Firmware IO11 löst und den Watchdog nicht mehr bedient. Geringe Wahrscheinlichkeit.",
+  "quellen": [
+   "Analog Devices (Linear), LTC2954, 2954fb (Rev. B), S. 6 (EN: Open-Drain, high = ein; KILL; PDT)",
+   "Texas Instruments, SN74LVC1G17, SCES351Y, Abschnitt 5.5 (VT+)",
+   "Texas Instruments, TPS3839, SBVS193D, S. 8 (td)"
+  ],
+  "datei": "B07"
+ },
+ {
+  "id": "B07X-02",
+  "bereich": "B07",
+  "pruefpunkt": "B07.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "verdacht",
+  "titel": "Der Grund einer Hauptfehler-Abschaltung geht möglicherweise verloren: Der Fehler löscht sich selbst, die Firmware fragt IO35 nur alle 10 ms ab",
+  "ort": {
+   "refdes": [
+    "U1.12",
+    "U23.5",
+    "U60.12",
+    "R410",
+    "U10.28",
+    "C407"
+   ],
+   "netze": [
+    "MAIN_FAULT_N",
+    "MAIN_FAULT_ESP_N",
+    "MAIN_FAULT_LATCHED"
+   ],
+   "datei": "firmware/pmu-esp32/main/board.c, board_read(); hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-70 und FW-72"
+  },
+  "beschreibung": "Nach einem Hauptfehler sperrt U23 den EN-Eingang von U1 innerhalb von rund 2 µs, und U1 geht in den Ruhezustand (2,5 µA). Ob FLT dann low bleibt, legt der Hersteller nicht fest: Die Pinbeschreibung nennt nur anstehende Fehler, der geringe Ruhestrom spricht für einen abgeschalteten Ausgang, Bild 7-6 zeichnet FLT dagegen bis zur nächsten EN-Flanke low. Wird FLT frei, sieht der ESP32 nur einen sehr kurzen Impuls und verpasst ihn fast immer. Auch das Latch U23 hilft nicht: Es löscht sich nach Ablauf der KILL-Ausblendzeit über KILL und EN innerhalb von rund 30 µs selbst und hat weder eine Leitung zum ESP32 noch einen Messpunkt.",
+  "nachweis": "rechnungen/B07X_zeiten.txt Abschnitt 7: MAIN_EN (50 kΩ, rund 26 pF) fällt in 1,1 bis 1,8 µs unter V(ENF); MAIN_FAULT_N steigt danach mit (R215 ∥ R259) × C407 = 42 µs. Am ESP32 liegt sicher low (0,825 V) nur rund 15 µs, unter VIH (2,475 V) höchstens rund 94 µs. board_read() liest IO35 mit gpio_get_level() im 10-ms-Takt, Interrupts werden nicht verwendet: Trefferwahrscheinlichkeit 0,15 bis 0,94 %. HW_MAIN_FAULT (0x0401) hängt allein an diesem Pegel (app.c). Netz MAIN_FAULT_LATCHED = U23.5 und Q20.1.",
+  "empfehlung": "In der Firmware die fallende Flanke an IO35 über den GPIO-Interrupt festhalten und sofort protokollieren; der Impuls passiert R410 trotz 330 kΩ. In T3 FLT nach EN low messen und das Ergebnis in FW-70 festhalten.",
+  "auswirkung": "Nach einer harten Abschaltung fehlt die Ursache im Protokoll (FW-72): Überstrom, Über- und Unterspannung, 3,3-V-Einbruch und Akku-Unterbrechung sehen gleich aus. Schutzfunktionen sind nicht betroffen.",
+  "klaerung": "Beim ersten in T3 ausgelösten Hauptfehler TP19 (MAIN_FAULT_N) und TP18 (AON_WAKE_EN) gemeinsam mit dem Oszilloskop aufnehmen: Bleibt FLT nach dem Abschalten low, entfällt der Befund.",
+  "quellen": [
+   "Texas Instruments, LM74930-Q1, SNOSDF6, S. 4 (FLT), S. 6 (I(SHDN), V(ENF)), S. 19 (Bild 7-6)",
+   "Espressif, ESP32-S3 Series Datasheet v2.2, S. 65 (VIL, VIH)"
+  ],
+  "datei": "B07"
+ },
+ {
+  "id": "B20X-04",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "N",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Höchstwert für „Herunterfahren bei Übertemperatur“ enthält keinen Messfehler: TH20/TH21 dürfen bei 80 °C bis 6 K zu wenig anzeigen",
+  "ort": {
+   "refdes": [
+    "TH20",
+    "TH21",
+    "R260",
+    "R261",
+    "U10.39",
+    "U10.38"
+   ],
+   "netze": [
+    "TEMP_MAIN_ADC",
+    "TEMP_MOTION_ADC"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    73.0,
+    55.0
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml 0x0301 bis 0x0303; firmware/pmu-esp32/main/board.c Z. 144"
+  },
+  "beschreibung": "Der Vertrag leitet den Höchstwert von t_shutdown_dc (86 °C) aus 110 °C an der wärmsten Stelle und 24 K Abstand zum Fühler ab. Der Fehler der Messung selbst ist nicht abgezogen. Der ADC darf laut Datenblatt um ±50 mV abweichen; das sind bei 80 °C am NTC-Teiler rund ±4 K. Mit den Toleranzen von NTC, R260/R261 und 3,3-V-Versorgung zeigt die Firmware im ungünstigsten Fall rund 6 K zu wenig. Der Projektinhaber hat die Grenze von 86 °C am 2026-12-18 bestätigt; der Messfehler ist dort nicht erwähnt.",
+  "nachweis": "rechnungen/B20X_umrechnung.txt, Abschnitt 3 (R-T-Tabelle Murata): Der Startwert 80 °C spricht im ungünstigsten Fall erst bei wahren 85,9 °C am Fühler an, das heißt bei rund 110 °C an der wärmsten Stelle; die erlaubten 86 °C erst bei 92,5 °C, also rund 116 °C. Warnung 60 °C: 64,5 °C; Stopp 70 °C: 75,1 °C. Versuch X11: 85 °C mit +50 mV ergibt eine Anzeige von 80,2 °C.",
+  "empfehlung": "Höchstwert auf rund 80 °C senken oder den Messfehler in den hw-Vermerk aufnehmen. Reine Firmware-Lösung: Bei Signalen unter 850 mV (ab rund 56 °C) mit kleiner ADC-Dämpfung messen; der Fehler sinkt von ±50 auf ±5 mV.",
+  "auswirkung": "Mit dem Startwert wird die angenommene Grenze von 110 °C im ungünstigsten Fall gerade erreicht, mit dem erlaubten Höchstwert um rund 6 K überschritten. Bis Tg 130 °C bleibt Abstand.",
+  "quellen": [
+   "Espressif, ESP32-S3 Series Datasheet v2.2, S. 66, Tab. 5-6",
+   "Murata, NCP18XH103F03RB, R-T-Tabelle",
+   "ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 „Grenzen der Einstellungen bestätigt“"
+  ],
+  "datei": "B20"
+ },
+ {
+  "id": "B03X-41",
+  "bereich": "B03",
+  "pruefpunkt": "B03.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Messflächen der Shunts RSH1 und RSH2 sind 0,1 mm kleiner als im Landmuster von Bourns",
+  "ort": {
+   "refdes": [
+    "RSH1.2",
+    "RSH1.3",
+    "RSH2.2",
+    "RSH2.3"
+   ],
+   "netze": [
+    "MAIN_KELVIN_P",
+    "MAIN_KELVIN_N",
+    "MOTION_KELVIN_P",
+    "MOTION_KELVIN_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    30.975,
+    46.75
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/libraries/PMU_RevA.pretty/CSS4J_4026_Kelvin.kicad_mod, Pads 2 und 3"
+  },
+  "beschreibung": "Im Footprint sind die beiden schmalen Lötflächen für die Messanschlüsse 0,80 mm hoch, der Abstand zur großen Lötfläche beträgt 0,90 mm. Bourns gibt es umgekehrt vor: 0,80 mm ist der Abstand, die Messfläche ist 0,90 mm hoch. Das Maß 0,90 mm in der Zeichnung gehört zur Breite der weiterführenden Messleitung und wurde offenbar als Abstand gelesen. Die 0,70 mm breite Messfahne des Bauteils liegt dadurch nur zur Hälfte auf ihrer Lötfläche.",
+  "nachweis": "Bourns CSS4J-4026, Recommended Pad Layout: Gesamthöhe 7,30 mm, große Fläche 5,60 mm, Abstand 0,80 mm, daraus Messfläche 7,30 - 5,60 - 0,80 = 0,90 mm. Platine: große Fläche 5,60 mm bei +0,85 mm, Messfläche 0,80 mm bei -3,25 mm, Abstand 0,90 mm (rechnungen/B03cX_pads_leistung.txt). Bauteil: Messfahne 0,70 mm, Schlitz 1,00 mm, Kraftfahne 4,70 mm, zusammen 6,40 mm. Mittig bestückt überdecken sich Messfahne und Lötfläche um 0,35 mm statt 0,45 mm; bei 0,15 mm Versatz sind es 0,20 mm statt 0,30 mm (rechnungen/B03cX_lot_und_shunt.txt).",
+  "empfehlung": "Die Messflächen im Footprint auf 0,90 mm Höhe zur großen Fläche hin verlängern, sodass 0,80 mm Abstand bleiben. Unabhängig davon die vier Messlötstellen in der Eingangsprüfung T0 (dort ist eine Kontrolle der Messflächen schon vorgesehen) einzeln ansehen und den Durchgang von TP3, TP4, TP7 und TP8 zum Shunt messen.",
+  "auswirkung": "Kleinere Lötstelle an den Messanschlüssen. An RSH1 hängen Überstrom- und Kurzschlussabschaltung des Hauptschalters und die Strommessung, an RSH2 die des Motion-Gates. Eine schlechte Lötstelle verfälscht die Schwellen oder macht sie unwirksam.",
+  "quellen": [
+   "Bourns, CSS4J-4026, REV. 01/26, S. 2"
+  ],
+  "datei": "B03c"
+ },
+ {
+  "id": "B13X-02",
+  "bereich": "B13",
+  "pruefpunkt": "B13.2",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Schottky-Paare D411-D414 sitzen nicht wie entschieden an zwei Stellen, sondern alle innerhalb von 13 mm neben NT9",
+  "ort": {
+   "refdes": [
+    "D411",
+    "D412",
+    "D413",
+    "D414",
+    "NT9"
+   ],
+   "netze": [
+    "LOGIC_GND",
+    "BATT_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    103.9,
+    145.5
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md, A3-21 und Abschnitt 4.5"
+  },
+  "beschreibung": "E13/F7 legt 'an zwei Stellen je ein Paar antiparalleler Schottky-Dioden' fest, A3-21 nennt als Beispiel die Orte bei U1 und U2. Umgesetzt sind beide Paare unmittelbar am Sternpunkt. Für den Ausfall von NT9 genügt das, weil LOGIC_GND eine zusammenhängende Fläche ist. Wozu die zwei Stellen dienen sollen, sagen die Unterlagen nicht; naheliegend ist Redundanz, und die fehlt: Ein Ereignis, das NT9 zerstört (B13-06), trifft auch alle vier Dioden. Das Arbeitsprotokoll nennt die Lage 'am Sternpunkt', aber nicht als Abweichung.",
+  "nachweis": "platine_bauteile.json: NT9 (108,5|149,0), D411 (103,9|147,5), D413 (103,9|143,5), D412 (98,9|145,5), D414 (99,3|140,7), Abstände 4,9 bis 12,5 mm; U1 (70|103), U2 (169|99). Der Spannungsunterschied auf BATT_N zwischen NT9 und den Dioden beträgt bei 150 A unter 1 mV, elektrisch ist es ein Ort.",
+  "empfehlung": "Abweichung in der Änderungsliste vermerken und vom Projektinhaber bestätigen lassen; bei der nächsten Layoutänderung ein Paar an eine zweite Stelle setzen, etwa zwischen U1 und U11 oder bei U2.",
+  "auswirkung": "Keine im Normalbetrieb und beim einfachen Bruch von NT9; bei örtlicher Zerstörung am Sternpunkt verliert LOGIC_GND jede Verbindung zu BATT_N.",
+  "quellen": [
+   "ENTSCHEIDUNGEN.md, E13 (F7)",
+   "A3_ARBEITSPROTOKOLL.md, Zeile 34"
+  ],
+  "datei": "B13"
+ },
+ {
+  "id": "B15X-02",
+  "bereich": "B15",
+  "pruefpunkt": "B15.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "42-V-Abstände erfüllen IPC-2221B nur im Nennmaß; die Fertigungsangaben sichern sie am fertigen Stück nicht ab",
+  "ort": {
+   "refdes": [
+    "TH20",
+    "Q11",
+    "J12",
+    "D63",
+    "C312",
+    "C313",
+    "J7",
+    "J8",
+    "J15"
+   ],
+   "netze": [
+    "MAIN_COMMON",
+    "MOTION_COMMON",
+    "MOTION_BUS_P",
+    "CHOP_DRAIN"
+   ],
+   "lage": "F.Cu und B.Cu",
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+  },
+  "beschreibung": "Regel und Layout setzen genau 0,40 mm um, den Normwert für blanke Anschlüsse bei 31 bis 50 V ohne Lack. Dieser Wert gilt für die fertige Platine. Unterätzung, Grate und Versatz bei 70 µm Kupfer sind nicht eingerechnet. Die Angaben für den Fertiger nennen weder eine Abnahmeklasse noch einen Mindestabstand für 42 V, weder Lackdicke noch einen elektrischen Test; die Preisabfrage steht auf IPC-6012 Klasse 2. Ohne Vorgabe darf der Abstand nach IPC-6012 um 20 % (Klasse 3) bis 30 % (Klasse 1 und 2, aus Fachkenntnis) kleiner ausfallen. Acht der Stellen mit 0,40 mm sind von Hand zu lötende Stifte, teils massiv angebunden (C312.1, C313.1, J7.1, J8.1, J12.1, J15.2, D63.1, D63.2).",
+  "nachweis": "rechnungen/B15X_toleranz.txt: Außerhalb der sieben ICs haben 40 Paare aus Pad und fremdem Netz 0,400 bis 0,405 mm Nennabstand. Bei 20 % Verringerung liegen 57, bei 30 % 71 Paare unter dem Normwert, der kleinste Restabstand beträgt 0,32 bzw. 0,28 mm. Bahnen und Vias unter Lack (0,202 mm) und Innenlagen (0,200 mm) bleiben auch bei 30 % über 0,13 und 0,10 mm. Textsuche in den Fertigungsangaben: kein Treffer zu Klasse, Mindestabstand 42 V oder elektrischem Test.",
+  "empfehlung": "In die Fertigungsangaben aufnehmen: Abnahmeklasse nach IPC-6012, einen Mindestabstand am fertigen Stück für blanke 42-V-Anschlüsse, die Lackdicke auf den Kupferkanten und einen vollständigen elektrischen Test gegen die Netzliste. Soll 0,40 mm garantiert sein, braucht die Regel 0,50 mm (20 %) oder 0,57 mm (30 %) Nennabstand.",
+  "auswirkung": "Der in E8 als Ersatz für Schutzlack genannte Normwert ist an der gelieferten Platine nicht gesichert, und ein Ätzfehler an den 0,20-mm-Stellen fällt erst beim Messen der bestückten Platine auf. Die Spannungsfestigkeit bleibt auch bei 0,28 mm weit über 42 V.",
+  "quellen": [
+   "IPC-2221B, Tabelle 6-1, Spalte A6 (Werte nach Sierra Circuits, IPC-2221 Circuit Board Design, protoexpress.com)",
+   "IPC-6012, Abschnitt 3.5.2 Conductor Spacing (liegt nicht vor; 20 % für Klasse 3 laut Cadence, 2023 IPC Class 3, Trefferanzeige der Websuche; 30 % aus Fachkenntnis)",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/daten/pcbway_preisabfrage_2026-12-06.json, board_spec"
+  ],
+  "datei": "B15"
+ },
+ {
+  "id": "B17X-01",
+  "bereich": "B17",
+  "pruefpunkt": "B17.8",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Bestückerangaben nennen die Löt- und Reinigungsgrenzen des ESP32-Moduls nicht",
+  "ort": {
+   "refdes": [
+    "U10",
+    "Q40",
+    "U3",
+    "U4",
+    "U30"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    245.5,
+    229.5
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt, Abschnitte Solder paste und Parts"
+  },
+  "beschreibung": "Espressif schließt für das Modul U10 Ultraschallreinigung aus, erlaubt nur einen Reflow-Durchlauf und gibt 235 bis 250 °C Spitzentemperatur vor. Die Bestückerangaben nennen nur die MSL. Weil E8 das Entfernen der Flussmittelreste empfiehlt und B17-09 es zur Vorgabe machen will, liegt Ultraschall als übliches Verfahren nahe. Außerdem zählen die Angaben als geteilte Pastenfenster, die nicht zusammengefasst werden dürfen, nur Q1–Q10 und U1 auf. Geteilt sind auch Q40 (42 und 7 Fenster), U3, U4 und U30 (je 4) und U10 (9); an U3 und U4 sparen die Fenster die Bohrung aus.",
+  "nachweis": "ESP32-S3-WROOM-1 Datasheet v1.8, S. 47: „Solder the module in a single reflow“, Peak temperature 235–250 °C; S. 48: „Avoid exposing Espressif modules to vibration from … ultrasonic cleaners“, weil der Quarz im Modul ausfallen kann. JLCPCB lötet in der Economic-Linie fest mit 255 ± 5 °C, in der Standard-Linie mit 240 ± 5 °C. Pastenfenster aus F_Paste.gtp: rechnungen/B17X_ep.txt. Bestückerangaben vollständig gelesen.",
+  "empfehlung": "In die Bestückerangaben aufnehmen: keine Ultraschallreinigung, ein Reflow-Durchlauf, am Modul höchstens 250 °C. Dasselbe Verbot gilt für die eigene Reinigung nach dem Handlöten. Das Zusammenfassen geteilter Pastenfenster allgemein untersagen. Zusammen mit B17-09 umsetzen.",
+  "auswirkung": "Der Quarz im Modul kann bei Ultraschallreinigung beschädigt werden, auch schleichend. Ohne laufenden ESP32 fällt die Selbsthaltung weg und der Hauptschalter öffnet.",
+  "quellen": [
+   "Espressif, ESP32-S3-WROOM-1 & WROOM-1U Datasheet, v1.8, S. 47–48",
+   "JLCPCB, PCB Assembly Capabilities, abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17X/jlc_pcba_cap.html"
+  ],
+  "datei": "B17"
+ },
+ {
+  "id": "B17X-02",
+  "bereich": "B17",
+  "pruefpunkt": "B17.7",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Transportrand für die Bestückung ist nicht festgelegt, Kupfer reicht bis 1,0 mm an die Kante",
+  "ort": {
+   "refdes": [
+    "J18",
+    "J21",
+    "R403",
+    "C245"
+   ],
+   "lage": "B.Cu",
+   "koordinate_mm": [
+    140.0,
+    259.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Abschnitt Board"
+  },
+  "beschreibung": "Weder die Daten noch die Angaben für Fertiger und Bestücker nennen einen Nutzen- oder Transportrand. PCBWay verlangt bei weniger als 3,5 mm Abstand zwischen Kante und Kupfer abbrechbare Ränder an den beiden langen Seiten, JLCPCB führt Ränder in der Standardbestückung als notwendig. An der rechten Kante liegen Lötflächen nur 2,64 mm vom Rand, der Transport geht also nur über die 280-mm-Kanten; an der unteren sitzen J18 und J21. Mit Rändern wächst die Platte über 260 mm hinaus. PCBWay nennt als größtes Bestückungsmaß auf zwei Seiten 250 × 500 mm und auf einer dritten 330 × 530 mm; nach der ersten Angabe passt schon die Platine selbst nicht.",
+  "nachweis": "rechnungen/B17X_rand.txt: Kupfer zur Kante auf In1 und In2 ringsum 1,0 mm, unten auf B.Cu 1,0 mm und auf F.Cu 1,2 mm; Lötflächen rechts 2,64 mm (R403), unten 4,15 mm (J21) und 5,1 mm (C245). PCBWay: Assembly FAQ Nr. 14, Assembly Capability Nr. 9, Panel Requirements for Assembly. JLCPCB PCBA Capabilities: Edge Rails „Necessary“ (Standard), Einzelplatine 70 × 70 bis 460 × 500 mm. Alle abgerufen 2026-12-21.",
+  "empfehlung": "Mit dem Bestücker klären und in die Angaben schreiben: Ränder an den 280-mm-Kanten, Breite, Passermarken und Trennart; keine Trennstege im Bereich von J18 (x 102 bis 128 mm) und J21 (x 176 bis 190 mm). Das größte Bestückungsmaß der vorgesehenen Linie schriftlich bestätigen lassen.",
+  "auswirkung": "Rückfragen oder ein vom Werk gewählter Rand, dessen Trennstege an J18 und J21 stören. Im ungünstigen Fall lehnt der gewählte Bestücker das Maß ab.",
+  "quellen": [
+   "PCBWay, Assembly FAQ, Assembly Capability und Panel Requirements for Assembly, abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17X",
+   "JLCPCB, PCB Assembly Capabilities, abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17X/jlc_pcba_cap.html"
+  ],
+  "datei": "B17"
+ },
+ {
+  "id": "B17X-03",
+  "bereich": "B17",
+  "pruefpunkt": "B17.6",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "18 Bohrungen mit 0,20 mm passen nicht sicher zur geforderten Plattendicke ab 1,60 mm",
+  "ort": {
+   "refdes": [
+    "U10",
+    "U30"
+   ],
+   "netze": [
+    "LOGIC_GND",
+    "CHOP_GND"
+   ],
+   "koordinate_mm": [
+    245.5,
+    229.5
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/drill/HomeMy_PMU_RevA-PTH.drl, Werkzeug T1"
+  },
+  "beschreibung": "In den Masseflächen von U10 (zwölf) und U30 (sechs) liegen Bohrungen mit 0,20 mm. PCBWay fertigt 0,20 mm nur bis 1,6 mm Plattendicke und stuft ein Verhältnis von Dicke zu Bohrung über 8 als mittlere Schwierigkeit ein. Gefordert sind für die Einpressklemmen mindestens 1,60 mm und intern bis 1,70 mm, also ein Verhältnis von 8,0 bis 8,5. Jede dickere Platine, wie sie B17-01 vorschlägt, verschärft das: Bei 2,0 mm wären es 10. Sobald die Mindestdicke nach B17-01 in den Bestelltext kommt, behindern sich beide Vorgaben.",
+  "nachweis": "PTH.drl: T1C0.200, 18 Löcher, zwölf bei U10 und sechs bei U30 (rechnungen/B17X_via_pad.txt). PCBWay PCB Capabilities, Nr. 5: „hole diameter 0.2mm: maximum board thickness 1.6mm“, „0.25mm: maximum board thickness 2.0mm“; Nr. 6: normal höchstens 8, mittlere Schwierigkeit bis 10. JLCPCB bohrt mehrlagig ab 0,15 mm und wäre nicht betroffen.",
+  "empfehlung": "Die 18 Bohrungen beim nächsten Layoutschritt auf 0,30 mm wie die übrigen Vias vergrößern und bei U10 die Lücken zwischen den neun Pastenfenstern prüfen. Sonst 0,20 mm zusammen mit der Mindestdicke vom Fertiger schriftlich bestätigen lassen.",
+  "auswirkung": "Rückfrage des Fertigers; mit den 0,20-mm-Löchern lässt sich die Mindestdicke für die Einpressklemmen schwerer durchsetzen.",
+  "quellen": [
+   "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: Nr. 5 und 6",
+   "Würth Elektronik, 7461103, Rev. 001.005, S. 1"
+  ],
+  "datei": "B17"
+ },
+ {
+  "id": "B17X-04",
+  "bereich": "B17",
+  "pruefpunkt": "B17.1",
+  "schwere": "N",
+  "art": "bekannt_offen",
+  "sicherheit": "sicher",
+  "titel": "Bestelltext nicht auf Machbarkeit abgefragt: Laminat Tg 125–135 °C und 25 µm Hülsenkupfer sind bei PCBWay kein Standard",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Abschnitt Board; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/daten/pcbway_preisabfrage_2026-12-06.json"
+  },
+  "beschreibung": "Die einzige Preisabfrage im Paket beruht in der Grundvariante auf S1000H TG150 und in allen Varianten auf 20 µm Hülsenkupfer. Für vier Lagen ließ der Standardrechner von PCBWay nur TG150 und TG170 zu, das Sonderprogramm begann bei Tg 140. Der Bestelltext verlangt Tg 125 bis 135 °C und mindestens 25 µm in allen Hülsen. PCBWay nennt 18 bis 25 µm als Normalprozess, JLCPCB im Mittel 18 µm. Dass die Abfrage für das Material nicht wiederholt ist, steht in ENTSCHEIDUNGEN.md (Nachtrag Basismaterial); die README des Bestellpakets führt das Laminat als offen. Die Abweichung bei der Hülsendicke ist nirgends genannt.",
+  "nachweis": "pcbway_preisabfrage_2026-12-06.json: option_availability_observed_in_standard_calculator (TG 130-140 bei vier Lagen gesperrt), hole_copper „Standard (20um)“ in allen Läufen, Tg140 FR-4 nur im Advanced-Rechner. PCBWay PCB Capabilities Nr. 21; JLCPCB „Average Hole Plating Thickness 18μm“. Würth 7461103, S. 1 (25 bis 60 µm) und S. 3 (oberhalb Tg 135 eigene Vorprüfung).",
+  "empfehlung": "Den vollständigen Bestelltext vor dem nächsten Layoutschritt bei mindestens zwei Fertigern schriftlich abfragen: Laminatname mit Tg, Hülsenkupfer, Dicke, Kupferdicken und Viaverschluss. Ist nur Tg 140 oder mehr lieferbar, den Einpressversuch an Mustern aus B17-10 verbindlich machen und die Entscheidung dem Projektinhaber vorlegen.",
+  "auswirkung": "Der Auftrag stockt, oder es wird ein Laminat angeboten, für das der Klemmenhersteller eine eigene Vorprüfung verlangt.",
+  "quellen": [
+   "PCBWay, PCB Capabilities, Nr. 21, abgerufen 2026-12-21",
+   "JLCPCB, PCB Capabilities, Zeile „Average Hole Plating Thickness“, abgerufen 2026-12-21",
+   "Würth Elektronik, 7461103, Rev. 001.005, S. 1 und S. 3"
+  ],
+  "datei": "B17"
+ }
+]

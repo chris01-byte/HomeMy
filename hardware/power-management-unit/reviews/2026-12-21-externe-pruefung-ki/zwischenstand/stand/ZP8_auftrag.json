@@ -1,0 +1,257 @@
+[
+ {
+  "id": "S01-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ein MOTION_ENABLE, das während des Starts der PMU eintrifft, wird ohne Prüfung der Sperrgründe angenommen und später ausgeführt, auch wenn Linux es schon als gescheitert meldet",
+  "ort": {
+   "refdes": [
+    "U10.19",
+    "U10.20",
+    "U27",
+    "U54"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST",
+    "ESP_MOTION_RESET",
+    "MOTION_ARMED",
+    "MOTION_GATE_EN"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, handle_command() Zeile 105 und pmu_app_step() Zeile 468; firmware/pmu-esp32/main/main.c, Zeilen 66 bis 76 und 112 bis 116"
+  },
+  "beschreibung": "main.c startet den CAN-Empfang (can_start(), Zeile 112) vor pmu_app_init() (Zeile 116). Dort durchsucht der Kern Protokoll und Verlauf; das dauert im Emulator rund 5 s, auf der Platine geschätzt 0,3 bis 1 s. Rahmen aus dieser Zeit warten in der Empfangsschlange. control_task() verarbeitet sie in der ersten Runde, bevor pmu_app_step() zum ersten Mal läuft. Die Sperrgründe stehen dann noch auf 0 (memset in pmu_app_init, Zeile 37) und werden erst in Zeile 468 berechnet. MOTION_ENABLE wird deshalb angenommen, und die gepufferten Lebenszeichen gelten als eben eingetroffen. Startverzögerung und Ladeerkennung halten die Freigabe danach nicht auf: Die Startverzögerung ist kein Stoppgrund, und das Laden wird erst nach 0,5 s erkannt. 20 bis 30 ms nach dem ersten Takt ist das Motion-Gate offen, nach 40 bis 80 ms meldet die PMU ENABLED. Der Linux-Dienst sendet einen Befehl dreimal im Abstand von 0,3 s und meldet dann „PMU antwortet nicht“; Motion geht trotzdem danach an. Ein CAN-Sender wiederholt außerdem einen unbestätigten Rahmen, bis ein Teilnehmer ihn bestätigt, und bei gesperrter Motion ist die PMU der einzige. Ein Freigabebefehl, der bei ausgeschalteter PMU noch in die Sendeschlange gelangt (unter Linux üblich 10 Rahmen, mit Lebenszeichen nach rund 1 s voll), wird deshalb beim nächsten Einschalten zugestellt und ausgeführt. Der Vertrag erlaubt 0x01 nur bei Sperrgrund 0; FW-60 und SW-003 (gesperrt, automatic_motion_after_restart: false) verlangen, dass Motion nach einem Neustart gesperrt bleibt.",
+  "nachweis": "1. Nur der unveränderte Kern (rechnungen/S01_startbefehl.c und .txt): zwei Lebenszeichen und MOTION_ENABLE vor dem ersten Takt ergeben „angenommen“, Motion ein nach 20 ms; derselbe Befehl direkt nach dem ersten Takt wird abgelehnt (Ergebnis 2, Grund 1). Mit 5 A Ladestrom geht Motion ebenso an und erst nach 400 ms wieder aus. 2. Gesamtsimulation (rechnungen/S01_ablaeufe.csv, Gruppe ESP32): MOTION_ENABLE 0,5 s nach PMU_RESTART geht 0,78 s später an (Durchsuchen 0,8 s) oder 4,98 s später (5 s). Mit den Wiederholungen des Linux-Dienstes meldet dieser in 4 von 5 Fällen (0,8 s) und in 5 von 5 Fällen (1,5 s) einen Fehlschlag, Motion geht 0,96 bis 1,96 s nach dem ersten Versuch an. Fremdversorgter Linux-Rechner mit wiederholendem CAN-Sender (Schlange im Modell unbegrenzt), Befehl 5 s vor dem Einschalten: Motion geht 1,69 s nach dem Tastendruck an. In 900 Zufallsfahrten (S01_zufall.txt, Lauf 3) trat das 178-mal auf. Widerlegungsversuch: Nach einem Update sperrt pmu_up_active() den Befehl richtig (Grund 13); bei offenem Not-Halt, ohne gültigen Einstellungssatz und ohne Lebenszeichen verhindert die Stoppbedingung im ersten Takt die Freigabe. Die Hardware (Not-Halt, Watchdog, Überstrom) bleibt wirksam, und die Antriebe bewegen sich ohne Linux-Befehle nicht. Deshalb M; wer den verspäteten Befehl als selbsttätige Freigabe im Sinne von SW-003 wertet, müsste H vergeben.",
+  "empfehlung": "Firmware: Sperrgründe in pmu_app_init() auf „gesperrt“ setzen (mindestens die Bits 0 und 10) und erst in pmu_app_step() freigeben; Empfangsschlange nach pmu_app_init() leeren oder den CAN-Empfang erst danach starten; MOTION_ENABLE erst annehmen, wenn nach dem ersten Takt zwei Lebenszeichen in verschiedenen Takten gekommen sind und die Startverzögerung ab dem ersten Takt abgelaufen ist. Linux-Dienst: nach einer Zeitüberschreitung von MOTION_ENABLE sofort MOTION_STOP_NOW senden und den Zustand abfragen. Optional führt der Befehl den letzten Statuszähler der PMU mit, damit veraltete Befehle auffallen. Testfall in test_app ergänzen: Lebenszeichen und MOTION_ENABLE vor dem ersten pmu_app_step().",
+  "auswirkung": "Nach PMU_RESTART, nach einem Absturz mit weiterlaufendem Linux (B07-02) und am Prüfstand mit getrennt versorgtem Linux-Rechner bekommen die Antriebe Spannung, während Bediener oder Robotersoftware die Freigabe für gescheitert halten. Wer sich auf „nach dem Neustart gesperrt“ verlässt und an den Armen arbeitet, tut das dann bei eingeschaltetem Motion-Bus.",
+  "quellen": [
+   "firmware/pmu-esp32/main/main.c, Zeilen 59 bis 77 und 100 bis 130",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 33 bis 57, 93 bis 108, 440 bis 485",
+   "contracts/hardware/pmu-can-interface.md, Commands 0x01",
+   "requirements.yaml, SW-003",
+   "arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/bridge.py, _request() und command()"
+  ]
+ },
+ {
+  "id": "S01-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Drei erlaubte Einstellungen brechen Abläufe ab: Abschalten bei Nichtgebrauch beendet Laden und Update, hohe Unterspannungsstufen sperren die Bedienung aus, die Fristen beim Herunterfahren widersprechen sich",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MAIN_HOLD"
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml (idle_poweroff_min, uv_shutdown_mv, shutdown_timeout_s, poweroff_after_ready_ms); firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 41 bis 45"
+  },
+  "beschreibung": "Über B06-07 und B20-03 hinaus lassen Grenzen und Regeln drei Fälle zu. Erstens zählt idle_poweroff_min nur „Linux READY, Lebenszeichen gültig, Motion gesperrt“. Genau das gilt auch in der Ladestation und während eines Updates. Jeder Wert unter der Ladedauer schaltet den Roboter in der Station ab; er fährt dann nicht mehr selbst weiter (E10) und muss am Taster gestartet werden. Ein Update, das länger dauert als die Zeit, bricht ab. Zweitens darf uv_shutdown_mv bis 38,0 V gespeichert werden. Liegt die Akkuspannung darunter, fährt die PMU 5 s nach dem Start herunter und wartet dabei nicht auf Linux, weil es sich noch nie gemeldet hat. Das Gerät ist aus, bevor Linux den Wert über CAN zurücknehmen kann. Drittens verlangt keine Regel, dass shutdown_timeout_s (ab 10 s) länger ist als poweroff_after_ready_ms (bis 60 s) und die Zeit, die Linux zum Herunterfahren braucht.",
+  "nachweis": "rechnungen/S01_ablaeufe.csv: Laden mit 5 A und idle_poweroff_min = 1: IDLE_POWEROFF nach 59 s, Hauptschalter aus. Update von 400 KB mit demselben Wert: Abbruch bei 335 KB, Zustand SHUTTING_DOWN. uv_shutdown_mv = 37 800 bei 37,0 V Leerlaufspannung: Hauptschalter 15,9 s nach dem Tastendruck wieder aus, Linux meldet sich erst nach 30 s. shutdown_timeout_s = 10, arms_park_max_ms = 9000, Linux braucht 8 s nach dem Ablegen: Hauptschalter aus nach 10,1 s, POWEROFF_READY kam nicht mehr. Mit den Startwerten (idle_poweroff_min = 0, 31,5 V, 90 s) tritt keiner der Fälle auf.",
+  "empfehlung": "Im Kern: idle nur zählen, wenn weder geladen wird noch ein Update läuft; Stufe 3 nach dem Start erst auswerten, wenn sich Linux gemeldet hat oder linux_start_timeout_s abgelaufen ist, solange die Spannung über 31,5 V liegt. In pmu-parameters.yaml: Obergrenze von uv_shutdown_mv auf rund 34 V senken und die Regel arms_park_max_ms + poweroff_after_ready_ms + 30 s < shutdown_timeout_s ergänzen.",
+  "auswirkung": "Der Roboter bleibt nach dem Laden stehen, ein Update gelingt nie, der Rechner wird hart getrennt, oder das Gerät lässt sich bis zum nächsten Laden nicht mehr einstellen. Kein Schutz fällt aus.",
+  "quellen": [
+   "contracts/hardware/pmu-parameters.yaml, 0x0105, 0x0403, 0x0404, 0x040B",
+   "contracts/hardware/pmu-can-interface.md, Controlled shutdown (Idle power-off)",
+   "ENTSCHEIDUNGEN.md, E10"
+  ]
+ },
+ {
+  "id": "S01-04",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Das Ereignisprotokoll erfüllt FW-72 nicht: Sofort-Stopps durch Linux fehlen, geplante Stopps nennen keine Ursache, und OV_WARN kann das Protokoll beim Bremsen in einer Minute überschreiben",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 110; motion.c, Zeile 166; monitor.c, OV_WARN"
+  },
+  "beschreibung": "FW-72 verlangt, die Ursache jedes Motion-Stopps nichtflüchtig zu protokollieren. MOTION_STOP_NOW (0x03) hinterlässt keinen Eintrag. MOTION_STOPPED_PLANNED trägt nach pmu-events.yaml die Ursache als Ereigniscode; der Kern schreibt dort 0 oder 1 (Ablage gemeldet oder Höchstzeit). Ein Stopp durch Linux, Laden, Temperatur oder Herunterfahren ist an diesem Eintrag nicht zu unterscheiden. OV_WARN hat keinen Rückschaltabstand und nur 10 ms Filter; die Schwelle 43,5 V liegt 0,18 V über der oberen Einschaltschwelle des Choppers (43,32 V). Zeigt die Busmessung rund 1,7 bis 2,1 % zu viel an, pendelt der Wert beim Bremsen mit vollem Akku um die Schwelle, und jeder Wechsel wird gespeichert. Das kommt zu den bekannten Fehlzuordnungen von Überstrom und Unterspannung hinzu (B05-02, B20-07).",
+  "nachweis": "rechnungen/S01_ablaeufe.csv, Gruppe „Weitere Fehler“: nach MOTION_STOP_NOW kein Eintrag; nach MOTION_STOP_PLANNED ein Eintrag mit Wert 0. Bremsen über 3 s mit vollem Akku: +1,8 % Messfehler und 3 A ergeben 120 Einträge, +2,0 % und 8,6 A ergeben 85 Einträge; 2048 Einträge sind damit nach 51 bis 72 s überschrieben. Bei 0 % und nach Abgleich (±0,2 V) kein Eintrag. Unabgeglichen sind bis ±2,3 V möglich (B20-03).",
+  "empfehlung": "Jeden Stopp mit Quelle eintragen (Linux 0x02 oder 0x03, Laden, Temperatur, Herunterfahren), entweder als neues Ereignis oder im Wert von MOTION_STOPPED_PLANNED wie im Vertrag. OV_WARN erst 0,3 V unter der Schwelle oder nach 1 s zurücknehmen und wiederkehrende Warnungen höchstens einmal je Minute speichern. Testfall ergänzen.",
+  "auswirkung": "Nach einem Vorfall fehlt im Protokoll, wer Motion gestoppt hat, oder ältere Einträge sind verloren. Der Schutz selbst ist nicht betroffen.",
+  "quellen": [
+   "FIRMWARE_ANFORDERUNGEN.md, FW-72",
+   "contracts/hardware/pmu-events.yaml, MOTION_STOPPED_PLANNED und OV_WARN",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c, motion.c, monitor.c, events.c"
+  ]
+ },
+ {
+  "id": "S05-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "„Startwerte“ und „Zurück zum Gespeicherten“ ändern alle Schutzgrenzen bei laufenden Antrieben, auch wenn der Schalter „nur bei gesperrten Antrieben“ gesetzt ist",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/param_service.c (Operationen 8 und 9); firmware/pmu-esp32/components/pmu_core/src/params.c (pmu_params_revert, pmu_params_restore_start)"
+  },
+  "beschreibung": "Für das Ändern von Schutzgrenzen im Betrieb hat der Projektinhaber einen Rückfallweg festgelegt: den Schalter protection_change_motion_off. FW-84 sagt dazu, Schutzgrenzen seien bei laufenden Antrieben änderbar, „außer der Schalter ist gesetzt“. Die Firmware prüft den Schalter nur beim Schreiben eines einzelnen Werts. Die beiden Sammelbefehle REVERT_ALL und RESTORE_START kopieren dagegen alle Werte ohne jede Prüfung. RESTORE_START setzt dabei auch den Schalter selbst auf 0 zurück und löscht die Abgleichwerte der Busspannungen, des Motion-Stroms und des Ladestromsensors, alles während die Antriebe laufen. Auf der Service-Seite liegen beide Befehle auf je einem Knopf mit einer Rückfrage, die weder die laufenden Antriebe noch die Schutzgrenzen erwähnt.",
+  "nachweis": "rechnungen/S05_firmware.txt, unveränderter Firmwarekern, Zustand freigegeben, Schalter = 1, i_stop = 30 A: WRITE i_stop 50 A wird mit Status 6 (MOTION_ACTIVE) abgelehnt; RESTORE_START liefert Status 0, i_stop ist danach 50 A und der Schalter 0. REVERT_ALL liefert ebenfalls Status 0 und setzt i_stop auf 50 A. Code: motion_locked wird in param_service.c nur an pmu_param_write() übergeben, copy_from() in params.c hat keine Bedingung. Service-Seite: static/app.js Zeilen 318 bis 320.",
+  "empfehlung": "Für die Operationen 8 und 9 bei gesetztem Schalter und nicht gesperrten Antrieben Status 6 zurückgeben, so wie beim Schreiben. Den Schalter und die Klasse „kalibrierung“ von RESTORE_START ausnehmen oder dafür einen eigenen Befehl vorsehen. Die Regel im CAN-Vertrag ausdrücklich auf diese beiden Operationen erstrecken und einen Hosttest dafür ergänzen.",
+  "auswirkung": "Der Rückfallweg der Entscheidung vom 2026-12-18 wirkt nicht vollständig. Solange der Schalter auf dem Startwert 0 steht, ändert sich nichts; wer ihn einschaltet, verlässt sich auf eine Sperre, die ein Knopfdruck umgeht. Die festen Hardwaregrenzen bleiben wirksam.",
+  "quellen": [
+   "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-84",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 (Ändern von Grenzwerten, Rückfallweg)",
+   "contracts/hardware/pmu-can-interface.md, Parameter Access"
+  ]
+ },
+ {
+  "id": "S05-04",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Zwei Zusagen aus den Entscheidungen fehlen in der Firmware: die LED-Anzeige der Akkuwarnung (E11) und der Betrieb ohne Ladestromsensor (Rückfallweg E10)",
+  "ort": {
+   "refdes": [
+    "J18",
+    "J24",
+    "U10.12",
+    "R403"
+   ],
+   "netze": [
+    "LED_DATA_OUT",
+    "HALL_ADC",
+    "HALL_SIGNAL"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c (LED-Rangfolge); firmware/pmu-esp32/components/pmu_core/src/battery.c (HALL_SIGNAL_INVALID)"
+  },
+  "beschreibung": "E11 legt für Stufe 1 „Meldung, LED“ fest. Die Firmware zeigt eine Akkuwarnung aber nicht an: Der Streifen folgt dem Zustand von Linux und bleibt grün, in Stufe 1 wie in Stufe 2, ebenso bei der Stromwarnung. Auch die Verträge kennen kein solches Leuchtbild, und der Streifen ist laut CTRL-004 die einzige Anzeige für den Kunden. E10 und A3-14 nennen als Rückfallweg, ohne Ladestromsensor nur im ausgeschalteten Zustand zu laden. Mit der vorhandenen Firmware geht das nicht: Ohne Sensor zieht R403 den Eingang auf 0 V, das gilt als Fehler und sperrt die Antriebe dauerhaft. Es gibt keinen Parameter „kein Sensor“, und die untere Gültigkeitsgrenze lässt sich höchstens auf 100 mV senken. Fahren ließe sich der Roboter nur mit einem Ersatzteiler am Stecker, wie ihn die Prüfstand-Anleitung verwendet; dann bleibt Laden im Betrieb unbemerkt.",
+  "nachweis": "rechnungen/S05_firmware.txt, unveränderter Firmwarekern: 33,2 V über 11 s ergibt UV_WARN, LED-Zustand 3 (bereit, grün); 32,5 V über 11 s ergibt UV_DOCK, LED-Zustand 3; 47 A über 3 s ergibt I_WARN, LED-Zustand 3. Ohne Sensor (0 V) wird MOTION_ENABLE abgelehnt, auch mit hall_valid_min_mv = 100. Verträge: pmu-can-interface.md „Displayed LED state“, system-lifecycle.md und customer-power-on.md nennen keinen Akkuzustand. Parameter 0x0501 bis 0x0507: kein Eintrag für einen fehlenden Sensor.",
+  "empfehlung": "Für Stufe 1 und 2 ein eigenes Leuchtbild festlegen, etwa kurzes gelbes Blinken über dem Zustandsbild, und in Vertrag und Firmware aufnehmen. Einen Parameter „Ladestromsensor vorhanden“ ergänzen; steht er auf 0, meldet die PMU beim Start und auf der Service-Seite, dass nur im ausgeschalteten Zustand geladen werden darf. Oder den Rückfallweg in E10 und A3-14 streichen.",
+  "auswirkung": "Der Kunde sieht den schwachen Akku erst, wenn der Roboter von selbst zur Station fährt oder herunterfährt. Fällt der Sensor aus oder ist er nicht lieferbar, steht der Roboter, oder es wird mit einem Ersatzteiler die Ladesperre umgangen.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10 (Rückfallweg) und E11 (Tabelle der Stufen)",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md, A3-14",
+   "contracts/hardware/pmu-battery.md",
+   "contracts/hardware/pmu-parameters.yaml, 0x0501 bis 0x0507"
+  ]
+ },
+ {
+  "id": "S05-05",
+  "bereich": "B01",
+  "pruefpunkt": "B01.2",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Von den Rechnungen, die Stufe V0 vor der Bestellung verlangt, fehlen für A3 mehrere; ein Teil gilt noch für die Transistoren der A2",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "Q1",
+    "Q4",
+    "RSH1",
+    "RSH2"
+   ],
+   "datei": "hardware/power-management-unit/verification-plan.md, V0 Electrical calculations; hardware/power-management-unit/rev-a/evidence/power/calculated.json"
+  },
+  "beschreibung": "Der Prüfplan verlangt vor der Bestellung Rechnungen für 25, 45, 50, 60, 100 bis 120 und 150 A mit heißem Durchlasswiderstand, dazu Stromaufteilung und Empfindlichkeit gegen das Layout, Messfehler der Shunts, eine gemeinsame Darstellung aller Schutzstufen und die Bremsenergie. Im Paket sind davon für A3 vorhanden: Einschaltrampe, Kupferverluste und Erwärmung bei 50 A, Toleranzen der Schwellen. Es fehlen: der Motion-Pfad mit den Transistoren der A3 über 50 A (calculated.json rechnet weiter mit 2,3 mΩ der A2; mit 3,1 mΩ sind es bei 60 A 11,2 statt 8,3 W), alle Fälle zwischen 100 und 133 A, die Abschaltbelastung von Q7 bis Q10, die Stromaufteilung, der Messfehler der Shunts und die Bremsenergie (S05-03). Die fehlende Darstellung der Schutzstufen ist als B06-10 bekannt. Weder release-status.json noch die Änderungsliste führen diese Punkte als offen.",
+  "nachweis": "rechnungen/S05_anforderungen.csv, Zeilen V0-E.1 bis V0-E.10, LI.4 bis LI.6. calculated.json, conduction: motion_fet_w 8,28 W bei 60 A = 4 · (30 A)² · 2,3 mΩ; PSMN1R4-100ASE höchstens 3,1 mΩ bei 175 °C ergibt 11,16 W. Ein Teil der Lücken ist durch diese Prüfung geschlossen: Stromaufteilung höchstens 4 bis 8 % ungleich (Bereich B04), 60 A Dauerlast (B14-03), gemeinsames Leitungsstück der Shuntabgriffe unter 1 mΩ (rechnungen/S05_kelvin.txt). Eigener Überschlag für den ungünstigsten Strom vor der Kurzschlussabschaltung, 133 A für 0,75 s: 4,5 W je Haupttransistor und 6,7 J in RSH1 gegen 250 J Prüfbedingung, also unkritisch.",
+  "empfehlung": "Die V0-Punkte einzeln mit Stand führen, zum Beispiel in release-status.json. Die Ergebnisse dieser Prüfung als Nachweis übernehmen und nur den Rest nachrechnen: Q7 bis Q10 bei 60 A und beim Abschalten sowie die Bremsenergie.",
+  "auswirkung": "Die eigene Vorbedingung für die Bestellung ist nicht abgearbeitet, und aus den Unterlagen ist das nicht zu erkennen. Aus den hier und in den Bereichen B04, B14 und B16 nachgeholten Rechnungen folgt dafür kein zusätzlicher technischer Mangel.",
+  "quellen": [
+   "hardware/power-management-unit/verification-plan.md, V0",
+   "hardware/power-management-unit/interfaces-and-layout.md, Abschnitt 5 Nr. 4 bis 7",
+   "Nexperia, PSMN1R4-100ASE, 20.10.2025, Tabelle Kennwerte"
+  ]
+ },
+ {
+  "id": "S05-06",
+  "bereich": "B01",
+  "pruefpunkt": "B01.6",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Zwei Textstellen beschreiben ein anderes Verhalten als Entscheidung und Firmware: Stopp bei 45,0 V und 50 A sowie Abschalten ohne Lebenszeichen",
+  "ort": {
+   "datei": "hardware/power-management-unit/requirements.yaml (CHOP-004); hardware/power-management-unit/verification-plan.md (V6); contracts/ros/pmu-linux.md (Rollback)"
+  },
+  "beschreibung": "Erstens: requirements.yaml nennt für 45,0 V „controlled_stop“, der Prüfplan in V6 „controlled motion stop above 50 A“, der Handoff ebenso. E4a, der CAN-Vertrag und die Firmware sehen an beiden Schwellen einen Sofort-Stopp vor, bei dem die Arme fallen. Zweitens: Der Rückfallweg in pmu-linux.md sagt, die PMU schalte ohne jedes Lebenszeichen nach linux_lost_poweroff_min ab. Hat sich Linux seit dem Einschalten nie gemeldet, bleibt sie nach dem Fehlerzustand aber eingeschaltet; so steht es auch in pmu-can-interface.md, und so verhält sich die Firmware.",
+  "nachweis": "monitor.c, pmu_monitor_stop_now(): ov_stop und Stromstufe 2 sperren sofort. ENTSCHEIDUNGEN.md E4a, Absatz „Bleibt ein Sofort-Stopp“. lifecycle.c: lost = linux_seen && !hb_valid. rechnungen/S05_firmware.txt: Linux nie da, nach 125 s Fehler, nach 4 h noch eingeschaltet; Linux fällt nach 5 s aus, Selbsthaltung nach 10,2 min gelöst.",
+  "empfehlung": "In requirements.yaml und im Prüfplan „immediate“ statt „controlled“ eintragen und die Folge für die Arme nennen. Den Rückfallweg in pmu-linux.md berichtigen und entscheiden, ob ein Roboter, dessen Rechner nie startet, eingeschaltet bleiben soll; bei 25 bis 65 W entlädt er den Akku in rund 8 bis 21 h bis zur Stufe 3.",
+  "auswirkung": "Wer nach V6 prüft, erwartet ein Ablegen der Arme vor dem Stopp und lässt sie womöglich unabgestützt.",
+  "quellen": [
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4a",
+   "contracts/hardware/pmu-can-interface.md, Sequences und Failure Behavior",
+   "contracts/ros/pmu-linux.md, Rollback"
+  ]
+ },
+ {
+  "id": "B01X-01",
+  "bereich": "B01",
+  "pruefpunkt": "B01.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Firmware-Prüfung „Bus über 43,5 V, Chopper nicht aktiv“, auf die sich die Entscheidung zum Chopper-Bereitsignal stützt, gibt es nicht",
+  "ort": {
+   "refdes": [
+    "U32",
+    "U33",
+    "U35",
+    "U400",
+    "U10"
+   ],
+   "netze": [
+    "CHOP_REQUEST",
+    "CHOP_ACTIVE_N",
+    "CHOP_READY_N"
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Zeile 442 (E13, F6); hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md, Zeile 197; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-73 und FW-74; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 404 bis 422, und monitor.c"
+  },
+  "beschreibung": "Das Bereitsignal über U400 prüft nur Versorgung und Referenz des Choppers, nicht den Komparator U32. Diese Grenze ist in der Entscheidung F6 genannt und gilt dort als abgedeckt durch „die Plausibilitätsprüfung“ der Firmware: Bus über 43,5 V, Chopper nicht aktiv. Diese Prüfung steht weder in FIRMWARE_ANFORDERUNGEN.md noch im Vertrag, und die Firmware enthält sie nicht. Sie zählt CHOP_ACTIVE_N nur und sendet die Zahlen über CAN. Auch die Warnung für lange Einschaltdauer (0x0306) ist nicht umgesetzt.",
+  "nachweis": "app.c wertet für den Chopper nur CHOP_READY_GPIO_N aus (chop_lost, ov_no_chop); chop_active geht nur in chop_switch_ons und chop_on_ms ein. monitor.c kennt für die Überspannung die Warnung bei 43,5 V und den Stopp bei 45,0 V, ohne Bezug zum Chopper. pmu-events.yaml hat kein Ereignis dafür. Die Suche nach CHOP_ACTIVE über Firmware, Verträge und den nachgereichten Linux-Dienst findet nur Übertragung und Anzeige. Gegenprobe: Ein Ausfall mit dauernd gesperrtem Chopper bleibt durch die Stopps bei 45,0 V (Firmware) und 46 V (K2, ebenfalls in U32) begrenzt. Der umgekehrte Fall ist schlechter abgedeckt: R307 zieht CHOP_REQUEST nach CHOP_10V. Ist der Ausgang von U32 (Pin 2) offen, bleibt Q40 dauernd ein; bei 36 V sind das 8,8 A und 316 W in zwei 100-W-Widerständen, bis die NTC-Abschaltung an J14 bei rund 84 °C eingreift. Fehlt U32 die Versorgung (Pin 3), sind voraussichtlich auch NTC-Abschaltung und 46-V-Meldung ohne Wirkung (Annahme: offene Kollektoren stromlos; das Datenblatt sagt dazu nichts). Die Ruhestromprüfung der Firmware greift erst über 12 A.",
+  "empfehlung": "Zwei Prüfungen als Anforderung mit eigener Kennung aufnehmen und umsetzen: Motion-Bus länger als eine kurze Zeit über 43,5 V bei inaktivem Chopper, und Chopper aktiv bei einem Bus deutlich unter 42 V oder länger als die zulässige Pulsdauer. Beide sollen Motion geordnet stoppen und die Freigabe sperren. Bis dahin in ENTSCHEIDUNGEN.md den Satz „Diesen deckt die Plausibilitätsprüfung ab“ berichtigen.",
+  "auswirkung": "Ein defekter Komparator wird erst beim nächsten kräftigen Bremsen durch einen Sofort-Stopp sichtbar, bei dem die Arme fallen. Ein dauernd eingeschalteter Chopper heizt die Widerstandsbank, ohne dass die Firmware eingreift; sie zeigt nur die Einschaltdauer und eine Temperaturwarnung an.",
+  "quellen": [
+   "ENTSCHEIDUNGEN.md, E13, F6",
+   "firmware/pmu-esp32, app.c und monitor.c",
+   "contracts/hardware/pmu-events.yaml und pmu-parameters.yaml",
+   "rechnungen/B01X_vertrag_firmware.txt"
+  ]
+ },
+ {
+  "id": "B01X-03",
+  "bereich": "B01",
+  "pruefpunkt": "B01.6",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der Firmware-Vertrag bietet Einstellungen und Ereignisse an, die keine Wirkung haben, darunter die Kalibrierung des Hauptshunts",
+  "ort": {
+   "refdes": [
+    "RSH1",
+    "U11",
+    "U10"
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml, Zeilen 86, 87 und 123; contracts/hardware/pmu-events.yaml, Zeilen 31, 72 und 73; firmware/pmu-esp32/main/board.c, Zeile 101"
+  },
+  "beschreibung": "Der Parameter shunt_main_uohm (0x0609, „Hauptshunt RSH1“, Klasse Kalibrierung, 450 bis 550 µΩ) wird in der Firmware nirgends ausgewertet. Die Strommessung rechnet fest mit 0,5 mΩ. Ebenso wirkungslos ist chop_warn_duty_permille (0x0307). Die Ereignisse CHOP_DUTY_WARN (0x0306), CAN_BUS_OFF (0x0901) und SELF_TEST_FAILED (0x0902) kann die Firmware nicht auslösen. Die Warnung für den Bremswiderstand steht auf 100 °C, die analoge Abschaltung über J14 greift schon bei rund 84 °C; bei gleicher Fühlertemperatur kommt die Warnung also zu spät.",
+  "nachweis": "Suche nach allen 77 Parametern und 56 Ereignissen in components und main (rechnungen/B01X_vertrag_firmware.txt). board.c Z. 101: ina_ma = vsh · 5/8, das sind 312,5 nV geteilt durch 0,5 mΩ. FW-32 verlangt Kalibrierwerte für den Strom als Parameter. RSH1 hat ±1 %; bei 50 A sind das 0,5 A, die sich nicht abgleichen lassen. NTC: 1100 Ω sind 84 °C; die Anzeige 100 °C entspricht 1024 Ω, also rund 86 °C am Fühler.",
+  "empfehlung": "shunt_main_uohm in der Strommessung verwenden oder aus dem Vertrag nehmen. Nicht umgesetzte Ereignisse und Schwellen im Vertrag als „noch nicht umgesetzt“ kennzeichnen. Die Warnschwelle des Bremswiderstands unter 84 °C legen.",
+  "auswirkung": "Wer den Shunt über die Service-Seite abgleicht, sieht die Eingabe gespeichert, die Messung ändert sich aber nicht. Fehlende Meldungen werden als „kein Fehler“ gelesen.",
+  "quellen": [
+   "contracts/hardware/pmu-parameters.yaml und pmu-events.yaml",
+   "firmware/pmu-esp32/main/board.c",
+   "CHOPPER_MECHANICS.md, Zeile 45 (1100 Ω, 84 °C)"
+  ]
+ }
+]

@@ -1,0 +1,9 @@
+# Zusatzprüfung T06: Freie Suche Fertigungsdaten und Aufbau
+
+Lies zuerst `A/auftrag/GEMEINSAM.md`, `A/auftrag/NACHGEREICHT.md` und `A/auftrag/ZUSATZRUNDE.md` (das hier ist inzwischen die **dritte** Suchrunde; vor dir haben rund 45 Agenten gesucht und 346 Einträge geliefert). Ergebnis: `A/zusatz/T06.json`, Befunde `T06-01` …
+
+**Methode:** freie Suche. Du bekommst bewusst keine Prüfliste. Stell dir vor, du bist die erfahrenste Person im Haus und sollst vor der Unterschrift unter die Bestellung noch einmal darüber sehen. Die bisherigen Prüfer haben Listen abgearbeitet; solche Prüfer übersehen, was in keiner Liste steht. Gehe davon aus, dass **mindestens ein ernster Fehler** noch von niemandem bemerkt wurde, und suche ihn. Folge jeder Auffälligkeit bis zum Ende, statt überall die Oberfläche zu streifen. Vertraue keiner Aussage des Entwurfs und keiner Standardschaltung: Prüfe, ob sie **hier**, mit diesen Werten, dieser Last und diesem Aufbau gilt.
+
+**Gebiet:** Sieh das Datenpaket so an wie die Leute, die es bekommen: CAM-Bearbeiter des Fertigers, Schablonenbauer, Bediener des Bestückungsautomaten, Handlöter, Einpresser, Prüfer mit Nadeladapter, Monteur im Roboter. Öffne jede Datei selbst (Gerber X2 mit Attributen, Bohrdaten, Schablone, Positionsdatei, Stücklisten, Aufbau, Hinweise, PDF) und lies sie, wie die Maschine sie liest: Einheiten, Nullpunkt, Drehsinn, Seitenangabe, Werkzeugtabelle, Toleranzen, Lötstoppstege, Pastenöffnungen und Flächenverhältnis, Bezugsmarken, Nutzenrand, Kennzeichnung, Kupferverteilung und Verwindung, Wärmebedarf beim Löten schwerer Kupferflächen, Zugang für Lötkolben und Presswerkzeug, Reihenfolge der Arbeitsgänge, Teilehöhen, Prüfzugang. Anregung, keine Liste.
+
+Halte in `A/notizen/T06.md` fest, welche Fragen du dir gestellt hast und wie du sie beantwortet hast (mindestens 40 Fragen, davon jede mit Zahl oder Fundstelle). Lies `A/stand/bekannt.md` erst, wenn deine eigene Suche beendet ist.

@@ -1,0 +1,188 @@
+[
+ {
+  "id": "T07-01",
+  "bereich": "B05",
+  "pruefpunkt": "B05.7",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Nach dem Öffnen des Motion-Gates laufen die Antriebe aus rund 4,3 mF weiter, je nach Last gerechnet 0,02 bis 0,35 s; E4a und E4c setzen den Stopp als sofort an, und die Firmware erlaubt eine neue Freigabe schon vorher",
+  "ort": {
+   "refdes": [
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "C312",
+    "C313",
+    "J3",
+    "J5",
+    "J7",
+    "J8",
+    "J22",
+    "R415"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_GATE_EN"
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4a (Zeile 185) und E4c (Zeile 217); firmware/pmu-esp32/components/pmu_core/src/motion.c, switch_open(), Zeilen 61 bis 65 und 94; app.c, Zeilen 444 bis 450"
+  },
+  "beschreibung": "Alle Stopps, auch der Not-Halt an J22, wirken über das Öffnen von Q7 bis Q10. Die Kondensatoren der Platine und aller Antriebe liegen auf der Motorseite dieses Schalters und bleiben geladen. Die Gelenke melden laut Handbuch erst unter 12 V Unterspannung und schalten dann ab. Bis dahin führen sie den letzten Befehl weiter aus, denn ihre eigene Überwachung der CAN-Verbindung ist ab Werk aus (F07-04); für Fahrantrieb und Lift gilt dasselbe (N26-01). Die Entscheidungen E4a („nimmt allen Antrieben sofort den Strom“) und E4c („Sofort-Stopp“) gehen von null Nachlauf aus. Eine Stoppzeit oder ein Restweg steht in keiner Unterlage, und auch die Prüfstufe V5 des Verifikationsplans und das Prüftor E2 (jeder Versuch mit Antrieben) verlangen keine Messung davon. Bremsen die Antriebe dabei, verlängert die Rückspeisung die Zeit. Zwei Punkte kommen dazu. Erstens fordert die Firmware Linux nur bei defektem Motion-Schalter auf, die Antriebe über CAN abzuschalten (Statusbit DRIVES_OFF), nicht nach einem Not-Halt oder einem anderen Sofort-Stopp. Zweitens genügt für die nächste Freigabe, dass der Bus 3 V unter dem Akku liegt (FW-65). Nach einer kurzen Unterbrechung werden die Antriebe deshalb wieder versorgt, ohne je abgeschaltet zu haben, und der alte Befehl gilt weiter.",
+  "nachweis": "Kapazität laut E2a gemessen 3921 µF (940 + 4 × 72 + 8 × 286 + 2 × 202,4 µF, a3_einschalten_asf_ase.py, Zeile 45), dazu Lift-Wandler 404 bis 416 µF (externe Stückliste). Nutzbar von 42 bis 12 V: 2,8/3,5/4,2 J (−20 %/Nennwert/+20 %), von 36 V 2,5 J. Zeit bis 12 V ab 42 V (rechnungen/T07_nachlauf.txt): 344 ms bei 10 W, 174 ms bei 20 W, 70 ms bei 50 W, 35 ms bei 100 W, 18 ms bei 200 W, 4 ms bei 1 kW; mit +20 % Kapazität ein Fünftel länger. 10 W entsprechen der Ruheaufnahme der zwölf Gelenke (höchstens 18 mA bei 48 V je Gelenk). Hält der Fahrantrieb 0,5 m/s bei 20 bis 50 W (Annahme), fährt der Roboter noch 35 bis 90 mm weiter und rollt dann aus. Die Freigabeschwelle von 3 V ist bei 10 bis 200 W dagegen schon nach 52 bis 3 ms erreicht. Unveränderter Firmwarekern gegen ein Busmodell (rechnungen/T07_firmware_nachlauf.txt, Akku 40 V): J22 offen für 15 bis 200 ms, Linux wiederholt MOTION_ENABLE. Bei 10 W fällt der Bus nur auf 35,6 bis 18,1 V, nach 90 bis 300 ms steht wieder ENABLED; bei 20 W gilt das nur für die 15-ms-Unterbrechung (30,8 V), ab 50 W schalten die Gelenke vorher ab. DRIVES_OFF wird in keinem der 60 Läufe angefordert. Widerlegungsversuch: Im Stillstand bewegt sich trotz Nachlauf nichts, und bei hoher Leistung ist er kürzer als 20 ms; er endet immer von selbst. Gefährlich ist er dort, wo ein Gelenk gegen einen Menschen oder ein Hindernis drückt oder die Basis fährt. Dass der Bus nach dem Sperren erst abfallen muss, kennt E4b, aber nur als Frage der Schalterprüfung.",
+  "empfehlung": "(1) E4a und E4c berichtigen: Der Stopp wirkt erst, wenn der Motion-Bus entladen ist. (2) Vertrag und Firmware ergänzen: Bei jedem Sofort-Stopp das Statusbit DRIVES_OFF setzen, solange der Bus über 12 V liegt; Linux sendet darauf allen Gelenken den Stoppbefehl (Nachrichtentyp 4, nicht die CANopen-Schnellbremsung, vor deren Spannungsspitze das Handbuch warnt); für Fahrantrieb und Lift ist festzulegen, ob sie dabei bremsen oder ausrollen. (3) Eine neue Freigabe erst zulassen, wenn der Bus unter 12 V lag oder Linux DRIVES_OFF gemeldet hat. Mit den heutigen Parametern geht das nicht, switch_check_drop_mv erlaubt höchstens 10 V. Die Grenze passt zu der aus F02-02; ohne laufende Antriebe braucht der Bus aber 4 bis 34 s bis 12 V, deshalb darf das Warten nicht als Schalterdefekt gelten. (4) CAN_TIMEOUT in allen Gelenken setzen (F07-04). (5) Vor dem ersten Versuch mit Personen in Reichweite Stoppzeit und Restbewegung je Antrieb messen: Spannung an TP10, Strom und Weg ab dem Öffnen von J22, im Halten, unter Kraft und in Fahrt; Abstände und Kraftgrenzen danach festlegen. Den Schutz der Gelenke gegen schnelles Drehen ohne Strom (Parameter damper = 0, Werkswert; beschrieben beim RS00, beim RS02 nur in der Parameterliste) eingeschaltet lassen, weil er das Fallen der Arme bremsen kann. (6) Für Rev B eine kurze Schnellentladung über die vorhandene Bremsbank prüfen (42 auf 12 V in rund 22 ms), zeitlich begrenzt, damit sie bei verklebtem Motion-Schalter nicht den Akku belastet.",
+  "auswirkung": "Nach dem Not-Halt drückt, hebt oder fährt ein Antrieb noch einige zehn bis einige hundert Millisekunden weiter. Wer mit einem sofortigen Stopp rechnet, wählt Abstände und Kraftgrenzen zu klein. Nach einer sehr kurzen Unterbrechung laufen Antriebe mit einem alten Befehl weiter, obwohl die PMU einen Stopp und eine neue Freigabe gemeldet hat.",
+  "quellen": [
+   "RobStride RS00 User Manual (13.07.2026), PDF-S. 11 (Ruheaufnahme), 28 (CAN_TIMEOUT, Unterspannung 12 V), 49 (Schutz gegen Drehen ohne Strom)",
+   "RobStride RS02 User Manual (13.07.2026), PDF-S. 12, 31, 43 und 56 (Stoppbefehl), 50, 67 (Warnung vor der Spannungsspitze)",
+   "ENTSCHEIDUNGEN.md, E2a, E4a, E4b, E4c; verification-plan.md, V5; DESIGN_REVIEW_AND_BRINGUP.md, E2",
+   "A3_EXTERNE_STUECKLISTE.csv, EXT_WANDLER_LIFT",
+   "contracts/hardware/pmu-can-interface.md, Zeilen 60, 77 und 111; contracts/hardware/pmu-parameters.yaml, 0x0406"
+  ]
+ },
+ {
+  "id": "T07-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Jeder Stopp über das Motion-Gate ist für die Antriebe ein Stromausfall: Zur Laufzeit gesetzte Drehmoment- und Stromgrenzen, CAN-Überwachung und Nullbezug sind danach weg; kein Vertrag verlangt, sie vor der nächsten Bewegung neu zu setzen",
+  "ort": {
+   "refdes": [
+    "U2",
+    "J3",
+    "J5",
+    "J7",
+    "J8",
+    "J22"
+   ],
+   "netze": [
+    "MOTION_BUS_P"
+   ],
+   "datei": "contracts/hardware/pmu-can-interface.md, Zeile 111; contracts/ros/pmu-linux.md; hardware/power-management-unit/verification-plan.md, V5 (Zeile 156); hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, E2"
+  },
+  "beschreibung": "Die PMU stoppt, indem sie den Antrieben die Versorgung nimmt. Damit starten die zwölf Gelenke, die Fahrantriebe und über den 24-V-Wandler auch der Lift nach jedem Not-Halt, jedem Sofort-Stopp und jedem geplanten Stopp neu. Laut Handbuch von RobStride gelten einzeln geschriebene Parameter (Nachrichtentyp 18) nur bis zum Stromausfall; dauerhaft sind nur Werte der Gruppe 0x20xx, die mit Typ 22 ausdrücklich gespeichert wurden. Drei Folgen: (1) Eine für den Versuch herabgesetzte Drehmoment- oder Stromgrenze ist nach dem ersten Stopp ohne Meldung weg, und das Gelenk arbeitet wieder mit dem gespeicherten Wert, in der Parameterliste 17 Nm und 23 A. Der Verifikationsplan sieht die ersten Versuche aber genau mit vorsichtigen Drehmoment- und Drehzahlgrenzen vor (V5), und das Prüftor E2 verlangt eine schriftliche Grenze je Versuch. Auch eine nur zur Laufzeit gesetzte CAN-Überwachung ist wieder aus. (2) Nach dem Einschalten liegt die gemeldete Position ab Werk zwischen 0 und 2π (zero_sta = 0). Ein Gelenk, das vor dem Stopp bei −0,3 rad stand oder beim Fallen des Arms (E4a) dorthin kommt, meldet danach 5,98 rad. Mit einem alten Sollwert oder altem Bezug in der Software dreht es fast eine volle Umdrehung. Beim ersten Einrichten fällt das nicht auf, weil es erst nach einem Stopp im Betrieb entsteht. (3) Die Softwaregrenzen der Schrittmotorantriebe wirken laut Handbuch erst, wenn der Nullpunkt durch eine Referenzfahrt bestimmt ist; dass er einen Stromausfall übersteht, steht dort nicht. Der Lift hätte dann nach jedem Stopp keine Wegbegrenzung. Ob ein Antrieb wirklich neu startet, hängt zudem von der Dauer des Stopps ab (T07-01). Die Verträge sagen nur, dass Linux die Antriebe ausschließlich im Zustand ENABLED bewegt.",
+  "nachweis": "RobStride RS02, PDF-S. 45, und RS00, PDF-S. 42: „Single parameter write (lost in power failure)“ und „With type 22, the parameter starting with function code 0x20 … can be saved“. RS02, PDF-S. 22 und 23: limit_torque 0x2007 größter und angegebener Wert 17, limit_cur 0x2019 23, CAN_TIMEOUT 0x200C 0. RS02, PDF-S. 52, und RS00, PDF-S. 48: „Default flag: 0 → Power-on position range: 0–2π“. RS02, PDF-S. 54, und RS00, PDF-S. 51: nach dem Einschalten Betriebsart „operation control mode“; auch die Beispielabläufe der Handbücher setzen Betriebsart und Grenzen mit Typ 18, also flüchtig (RS02, PDF-S. 54 bis 56). StepperOnline ESS-RS, Modbus-Handbuch, PDF-S. 29: „The soft limit function will only take effect after the origin position is determined“; PDF-S. 26: Speichern nur mit Befehl 0x0042. Stoppkonzept: ENTSCHEIDUNGEN.md, E4a und E4c; J3, J5, J7 und J8 liegen alle hinter Q7 bis Q10 (Netzliste MOTION_BUS_P). Suche nach Referenzfahrt, Neueinrichtung, Drehmomentgrenze, zero_sta und limit_torque in allen Unterlagen des Pakets und den nachgereichten Verträgen: kein Treffer mit Bezug auf die Antriebe. Widerlegungsversuch: Wird jede Grenze einmal mit Typ 22 gespeichert und liest die Robotersoftware nach jeder Freigabe Position und Grenzen neu, entfällt der Befund; beides ist im Paket weder verlangt noch erkennbar. Das Verhalten ist aus den Handbüchern abgeleitet, nicht an einem Gelenk gemessen, deshalb wahrscheinlich.",
+  "empfehlung": "In contracts/ros/pmu-linux.md und pmu-can-interface.md festlegen: Verlässt die PMU den Zustand ENABLED, verwirft Linux alle Sollwerte und behandelt jeden Antrieb als neu gestartet. Nach der nächsten Freigabe wartet es, bis jeder Antrieb antwortet, liest zuerst Position, Betriebsart und Grenzen, setzt und prüft sie, übernimmt die gelesene Position als Sollwert und bewegt erst dann; stimmt ein Wert nicht, bleibt der Antrieb abgeschaltet. Für die Versuche nach V5 die Grenzen im Gelenk mit Typ 22 speichern und nach jedem Stopp zurücklesen, nicht nur bei jedem Start. zero_sta = 1 in allen zwölf Gelenken speichern oder die Nullpunkte so legen, dass der ganze Arbeitsbereich im Positiven liegt. Für den Lift nach jedem Stopp eine Referenzfahrt verlangen. Den Punkt in die Bedingungen des Prüftors E2 aufnehmen.",
+  "auswirkung": "Nach dem ersten Not-Halt eines Versuchs kann ein Gelenk mit vollem statt mit begrenztem Drehmoment arbeiten oder sich nach der Freigabe unerwartet fast ganz herumdrehen, gegen den Anschlag, die Kabel oder die anwesende Person. Der Lift kann über sein Wegende fahren.",
+  "klaerung": "In der Robotersoftware nachsehen, ob sie die Antriebe nach jedem Verlassen von ENABLED neu einrichtet. An einem losen, unbelasteten Gelenk ohne Freigabe der Bewegung prüfen: limit_torque und CAN_TIMEOUT mit Typ 18 ändern, zurücklesen, Motion-Bus über J22 abschalten, bis er unter 12 V liegt, wieder einschalten und beide Werte sowie mechPos erneut lesen, einmal mit einer Stellung knapp unter null.",
+  "quellen": [
+   "RobStride RS02 User Manual (13.07.2026), PDF-S. 22, 23, 45, 46, 50, 52, 54",
+   "RobStride RS00 User Manual (13.07.2026), PDF-S. 20, 21, 42, 43, 48, 51",
+   "StepperOnline ESS-RS, Modbus Series Bus type driver product, Features Manual (2025), PDF-S. 26, 29",
+   "ENTSCHEIDUNGEN.md, E4a und E4c; verification-plan.md, V5; DESIGN_REVIEW_AND_BRINGUP.md, E2",
+   "contracts/hardware/pmu-can-interface.md, Zeile 111; contracts/ros/pmu-linux.md und lifecycle-manager.md (nachgereicht)"
+  ]
+ },
+ {
+  "id": "N26-01",
+  "bereich": "B08",
+  "pruefpunkt": "B08.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Reißt die RS485-Leitung zu Fahrantrieb oder Lift, laufen die Motoren mit der letzten Drehzahl weiter: Ihr Handbuch kennt keine Überwachung der Verbindung, und die PMU sieht den Fehler nicht",
+  "ort": {
+   "refdes": [
+    "J7",
+    "J8"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "DRIVE_N",
+    "LIFT_N"
+   ],
+   "lage": "externe RS485-Leitungen und USB-Adapter zwischen Linux-Rechner und Antrieben",
+   "koordinate_mm": [
+    269.0,
+    108.0
+   ],
+   "datei": "contracts/hardware/pmu-can-interface.md, Abschnitte „LINUX_HEARTBEAT“ und „Failure Behavior“"
+  },
+  "beschreibung": "F07-04 behandelt nur die Gelenke am CAN-Bus. Die zwei ESS23 des Fahrantriebs und die zwei ESS17 des Lifts hängen an zwei eigenen RS485-Leitungen mit USB-Adaptern. Im Drehzahlbetrieb startet ein einziger Befehl die Bewegung; danach läuft der Motor mit konstanter Drehzahl, bis ein Stoppbefehl kommt. Reißt die Leitung, löst sich ein USB-Stecker oder hängt der Adapter, kommt dieser Stoppbefehl nicht mehr an. Das Handbuch nennt keinen Parameter, der die Verbindung überwacht. Der Rechner läuft dabei weiter, sein Lebenszeichen über CAN bleibt gültig, und die PMU sperrt nicht: Sie kennt nur ihre eigenen Kennungen, und das Lebenszeichen enthält kein Feld für den Zustand der RS485-Antriebe. Auch die Ruhestromprüfung (12 A, 2 s) hilft nicht, weil ein rollender Antrieb weit weniger Strom zieht. Ob und wie schnell Linux auf ausbleibende Antworten reagiert, steht in keinem Vertrag. Der Not-Halt an J22 und der Befehl MOTION_STOP_NOW über CAN wirken weiter.",
+  "nachweis": "StepperOnline, Modbus Series Bus Type Driver Features Manual, PDF-Seite 17 (Abschnitt 4.2: „it runs at a constant speed at the maximum speed“), PDF-Seite 18 (Start über Register 0x0027 Bit 1), PDF-Seite 25 (Stopp nur über Bit 8 oder Bit 9), Anhang 2 (PDF-Seiten 68 bis 79, Register 0x0000 bis 0x0123 der ESS-RS-Reihe): kein Register für Zeitüberschreitung, Lebenszeichen oder Verbindungsverlust; Volltextsuche nach timeout, watchdog, heartbeat und disconnect ohne Treffer. Die Hardware-Handbücher ESS23-RS und ESS17-RS nennen je vier Alarme (Überstrom, Über- und Unterspannung, Lageabweichung), keiner betrifft die Kommunikation. app.c Zeile 284 und main/can.c Zeile 19 (nur 0x300 bis 0x33F); pmu-can-interface.md Zeilen 54 bis 64 (Lebenszeichen). Suche nach RS485 in allen Befunden und Verträgen: kein Eintrag zu diesem Fall; der Beschluss vom 2026-09-10 nennt „CAN/RS485 loss“ nur als spätere Prüfung ohne Kriterium.",
+  "empfehlung": "Im Linux-Vertrag festlegen: Fehlen die Modbus-Antworten eines Antriebs länger als 0,2 bis 0,3 s, sendet Linux MOTION_STOP_NOW oder meldet im Lebenszeichen FAULT; die PMU öffnet dann das Motion-Gate unabhängig von RS485. Den Fahrantrieb möglichst mit kurzen Lageschritten statt mit einem dauernden Drehzahlbefehl führen, damit er ohne neue Befehle von selbst stehen bleibt. Ersatzweise einen Eingang X0 bis X3 als Not-Stopp-Eingang mit umgekehrtem Pegel (Register 0x0040 und 0x0041 bis 0x0044, Funktion 6) an eine Leitung legen, die bei Ausfall abfällt; die Eingänge brauchen 24 V und 10 mA und sind nach jedem Einschalten ohne Funktion, bis sie über den Bus eingestellt und zurückgelesen sind (Hardware-Handbuch, PDF-Seite 9). Vor dem ersten Fahrversuch am aufgebockten Roboter die RS485-Leitung und den USB-Stecker im Betrieb abziehen und die Zeit bis zum Stillstand messen.",
+  "auswirkung": "Der Roboter fährt nach einem Leitungsbruch ungebremst weiter oder ein Lift läuft bis zum Anschlag, bis jemand den Not-Halt drückt.",
+  "klaerung": "Verhalten eines unbelasteten ESS23 und ESS17 nach dem Abziehen der RS485-Leitung messen und beim Hersteller nach einer nicht dokumentierten Überwachung fragen; die Linux-Software liegt nicht vor.",
+  "quellen": [
+   "StepperOnline, Modbus Series Bus Type Driver Product Features Manual (2025), PDF-Seiten 17, 18, 25 und 68 bis 79",
+   "StepperOnline, ESS23-RS und ESS17-RS Hardware Manual, Abschnitt Alarm Diagnosis",
+   "contracts/hardware/pmu-can-interface.md",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c, firmware/pmu-esp32/main/can.c",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 238, 239 und 269"
+  ]
+ },
+ {
+  "id": "N26-02",
+  "bereich": "B09",
+  "pruefpunkt": "B09.6",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Zweipolige MSTB-Stecker lassen nur zwei sich gegenseitig sperrende Kodierungen zu: E5 ist erfüllbar, die in B09-05, S02-03 und F07-03 empfohlene Trennung von J9, J10, J11 und J12 untereinander nicht",
+  "ort": {
+   "refdes": [
+    "J7",
+    "J8",
+    "J9",
+    "J10",
+    "J11",
+    "J12",
+    "J14",
+    "J15"
+   ],
+   "lage": "linker und rechter Platinenrand",
+   "koordinate_mm": [
+    11.0,
+    185.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_MATE_2P und EXT_CABLES"
+  },
+  "beschreibung": "Acht Anschlüsse nutzen dieselbe zweipolige Leiste (Phoenix 1776508) mit demselben Stecker (1777989). Kodiert wird mit Einlegeteilen, die je einen Platz belegen: CP-MSTB in der Nut des Steckers, CR-MSTB in der Aussparung der Grundleiste. Ein Stecker wird nur abgewiesen, wenn an einem Platz beide Seiten ein Teil tragen. Mit einem Platz je Pol gibt es an zwei Polen genau zwei Muster, die sich in beiden Richtungen sperren. Die Vorgabe aus E5 (J11 gegen alle Stecker mit Akkuspannung) ist damit erfüllbar, verbraucht aber beide Muster. J9, J10 und J11 lassen sich nicht alle voneinander trennen, und J9 anders als J10 zu kodieren geht nur, wenn E5 aufgegeben wird. Wer sich darauf verlässt, dass jeder Stecker nur in seine eigene Buchse passt, plant mit einem Schutz, den es an diesen Steckern nicht gibt.",
+  "nachweis": "rechnungen/ZP6_kodierung.txt, vollständige Suche über alle Belegungen (je Platz Teil in der Grundleiste, im Stecker oder frei): höchstens 2 Anschlüsse sperren sich mit zwei Plätzen gegenseitig, 3 mit drei, 6 mit vier Plätzen. J9, J10 und J11 gegenseitig: keine Lösung. J12 gegen J8 und J15 sowie J9 gegen J10 zusammen mit E5: keine Lösung. Mit E5 als fester Bedingung sind höchstens 12 von 16 gefährlichen Steckrichtungen sperrbar, ohne diese Bedingung 13; die 12 erreicht bereits ein einfaches Schema mit zwei Klassen. Phoenix Contact 1734634 (CP-MSTB), S. 1 und 2: Kodierprofil für die Nut des Steckers oder der invertierten Grundleiste, Positionszahl 1.",
+  "empfehlung": "Zwei Klassen festlegen: J11, J14 und J15 (5 V und Fühler) gegen J7, J8, J9, J10 und J12 (Akkuspannung und Bank). Das erfüllt E5 in beiden Richtungen und sperrt auch J12 gegen J15 und jeden Fühlerstecker an 42 V. Offen bleiben Bank an J7 oder J8, J9 gegen J10 und ein Antrieb an J9 oder J10; dafür Aufdruck, Kabelbeschriftung, unterschiedliche Leitungslängen, die Widerstandsmessung am abgezogenen Stecker (Bank und Fühler) und die Probe mit abgezogenem J9 aus S02-03 vor dem ersten Betrieb nach jedem Eingriff. Kodierteile als eigene Position in die externe Stückliste aufnehmen. Rev B: Steckverbinder mit unterschiedlicher Polzahl für 5 V, Fühler, Bank und Akkuspannung, dann ist keine Kodierung nötig. Die Empfehlungen zu B09-05, S02-03 und F07-03 entsprechend berichtigen.",
+  "auswirkung": "Der Kabelbaum wird mit einer Kodierung geplant, die sich nicht ausführen lässt, oder es bleiben unbemerkt Verwechslungen möglich, die als gesperrt gelten.",
+  "klaerung": "Beim Hersteller oder an einem Muster bestätigen, dass Leiste 1776508 und Stecker 1777989 je Pol genau einen Kodierplatz haben und CR-MSTB (1734401) und CP-MSTB (1734634) dazu passen; das Datenblatt der Leiste nennt die Zahl der Plätze nicht.",
+  "quellen": [
+   "Phoenix Contact, 1734634 CP-MSTB, Datenblatt vom 2025-04-01, S. 1 und 2",
+   "Phoenix Contact, 1776508 und 1777989",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E5"
+  ]
+ },
+ {
+  "id": "N23-01",
+  "bereich": "B19",
+  "pruefpunkt": "B19.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "T5 sagt nicht, wie die 46-V-Abschaltung zu prüfen ist: Mit angeschlossener Bank hält der Chopper den Bus bei 43 V, bis die Quelle mehr als 11,1 bis 11,3 A und rund 520 W liefert",
+  "ort": {
+   "refdes": [
+    "J12",
+    "U32.1",
+    "U34",
+    "TP29",
+    "TP26"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "CHOP_DRAIN",
+    "CHOP_OV_OK",
+    "CHOP_FAULT_N"
+   ],
+   "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T5 (Zeile 43) und Zeile 48"
+  },
+  "beschreibung": "T5 verlangt an einer Quelle am Motion-Bus unter anderem die Schwellen des Choppers, die unabhängige Meldung bei 46 V und die weitere Energieaufnahme danach. Der Chopper schaltet aber schon bei 43 V ein und zieht den Bus mit der Bank herunter. Ein Labornetzteil mit weniger als 11 A kommt deshalb nie auf 46 V; der Bus pendelt zwischen 42,4 und 43 V. Weder T5 noch der Prüfplan nennt den nötigen Quellenstrom oder das Abziehen von J12. Zeile 48 rechnet noch mit 8,6 A der alten Bank. B19-09 vermerkt nur diesen veralteten Wert. Auf den Nachweis der 46-V-Stufe in T5 stützen sich F03-03, L04-03 und F03-04.",
+  "nachweis": "rechnungen/ZP3_werte.txt: Bank 4,1 Ω: Für 45,66 bis 46,34 V sind 11,1 bis 11,3 A und 508 bis 524 W nötig, mit der alten 5-Ω-Bank waren es 9,1 bis 9,3 A. rechnungen/ZP3_dynamik.txt: bei 5 und 8,6 A Einspeisung bleibt der Bus zwischen 42,39 und 43,02 V. rechnungen/ZP3_fmea.txt, Zeile „ohne Fehler“: Wird der Bus erzwungen, spricht die Meldung bei 46,0 V an. Ohne Bank fließen über 43 V nur rund 12 mA (Steuerung und R332); D60 bleibt unter ihrer Durchbruchspannung von mindestens 47,8 V.",
+  "empfehlung": "T5 in zwei Schritte teilen. Erst J12 abziehen und den Bus mit einem auf 47 V und rund 0,2 A begrenzten Netzteil langsam anheben und absenken: Einschalten bei 42,68 bis 43,32 V und Ausschalten bei 42,07 bis 42,73 V an TP26, Meldung bei 45,66 bis 46,34 V an TP29 und als Ereignis 0x0404. Danach mit Bank und kleinen Energieimpulsen aus einem geladenen Kondensator zeigen, dass der Chopper nach der Meldung weiterarbeitet. Vorher D63 und die Bankleitung nach F03-05 prüfen.",
+  "auswirkung": "Die Prüfung der 46-V-Stufe wird ausgelassen oder scheitert ohne erkennbaren Grund. Ein stiller Fehler dieser Stufe, zum Beispiel an R308, D65, U34 oder an einer der Einzelstellen aus F03-03, bleibt dann auch nach T5 unentdeckt.",
+  "quellen": [
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Zeilen 43 und 48",
+   "hardware/power-management-unit/verification-plan.md, Zeilen 113 bis 121",
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A07",
+   "Littelfuse, SMCJ-Reihe, SMCJ43A: Durchbruch 47,8 bis 52,8 V"
+  ]
+ }
+]
