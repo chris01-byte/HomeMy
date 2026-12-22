@@ -116,6 +116,7 @@ def test_height_band_and_range():
     limits = FilterLimits(max_range=1.5)
     for r in run(Boxes([((1.0, -1, 1.5), (1.2, 1, 1.6)), ((2.0, -1, 0), (2.2, 1, 1))]), limits=limits):
         assert len(r.obstacles) == 0
+        assert np.hypot(r.clearing[:, 0], r.clearing[:, 1]).max() > 3       # rays that go further still clear
 
 
 def test_thin_keeps_the_nearest_point_of_a_cell():

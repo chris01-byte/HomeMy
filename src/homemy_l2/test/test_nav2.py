@@ -1,0 +1,281 @@
+"""Costmap, collision monitor and latch with Nav2's own programs. Needs Nav2 and takes about a minute."""
+
+import math
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+from conftest import BODY_MODEL
+
+try:
+    import rclpy
+    from ament_index_python.packages import PackageNotFoundError, get_package_prefix
+    from geometry_msgs.msg import TransformStamped, Twist
+    from nav2_msgs.msg import CollisionMonitorState
+    from nav_msgs.msg import OccupancyGrid
+    from rclpy.executors import SingleThreadedExecutor
+    from rclpy.qos import DurabilityPolicy, QoSProfile
+    from sensor_msgs.msg import PointCloud2
+    from std_srvs.srv import Trigger
+    from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
+    PROGRAMS = [Path(get_package_prefix(p)) / "lib" / p / n for p, n in (
+        ("nav2_costmap_2d", "nav2_costmap_2d"), ("nav2_collision_monitor", "collision_monitor"),
+        ("nav2_lifecycle_manager", "lifecycle_manager"))]
+except ImportError:
+    pytest.skip("ROS 2 with Nav2 is not available", allow_module_level=True)
+except PackageNotFoundError as error:
+    pytest.skip(f"Nav2 is not available: {error}", allow_module_level=True)
+
+from homemy_l2.driver_node import to_stamp
+from homemy_l2.filter_node import cloud_message
+from homemy_l2.frames import Pose, quaternion_wxyz, rpy
+from homemy_l2.latch_node import StopLatch
+from homemy_l2.obstacles import ObstacleFilter
+from homemy_l2.robot_model import RobotModel, load_body
+from homemy_l2.scene import Boxes, room, table
+from homemy_l2.sim import SimulatedL2
+from homemy_l2.stream import Stream
+
+CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
+WALLS = room(3.0, 2.5, 2.5) + [((-2.5, -2.5, 2.5), (3.0, 2.5, 2.6))]       # and a ceiling
+
+
+def with_room(boxes=()):
+    return Boxes(list(boxes) + WALLS)
+
+
+class World:
+    """A robot in the odom frame that sees its surroundings through the synthetic L2 and the filter."""
+
+    def __init__(self):
+        self.start, self.yaw, self.rate, self.since = time.time(), 0.0, 0.0, 0.0
+        self.scene, self.clouds, self.stream = with_room(), True, Stream()
+        self.sensor = SimulatedL2(self, Pose.mounted())
+        self.filter = ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
+        self.node = rclpy.create_node("world")
+        self.moving, self.fixed = TransformBroadcaster(self.node), StaticTransformBroadcaster(self.node)
+        self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", self.sensor.pose))
+        pub, sub = self.node.create_publisher, self.node.create_subscription
+        self.obstacles, self.clearing = pub(PointCloud2, "/l2/obstacles", 5), pub(PointCloud2, "/l2/clearing", 5)
+        self.request = pub(Twist, "cmd_vel_smoothed", 1)
+        self.release = self.node.create_client(Trigger, "stop_latch/release")
+        self.map, self.monitored, self.protected, self.stops = None, [], [], []
+        sub(OccupancyGrid, "/costmap", lambda m: setattr(self, "map", m),
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        sub(Twist, "cmd_vel_monitored", lambda m: self.monitored.append(m.linear.x), 10)
+        sub(Twist, "cmd_vel_protected", lambda m: self.protected.append((m.linear.x, m.angular.z)), 10)
+        sub(CollisionMonitorState, "collision_monitor_state",
+            lambda m: self.stops.append((m.action_type, m.polygon_name)), 10)
+        self.latch = StopLatch()
+        self.executor = SingleThreadedExecutor()
+        for node in (self.node, self.latch):
+            self.executor.add_node(node)
+
+    def turn(self, rate):
+        """Turn on the spot from now on, rad/s."""
+        now = time.time() - self.start
+        self.yaw, self.rate, self.since = self.yaw + self.rate * (now - self.since), rate, now
+        self.sensor.turning = np.array([0, 0, rate])
+
+    def rotation(self, t):
+        return rpy(0, 0, self.yaw + self.rate * (t - self.since))
+
+    def cast(self, o, d):
+        turn = self.rotation(self.sensor.next_sweep)
+        return self.scene.cast(o @ turn.T, d @ turn.T)
+
+    def _transform(self, parent, child, pose):
+        t = TransformStamped(child_frame_id=child)
+        t.header.frame_id, t.header.stamp = parent, to_stamp(time.time())
+        v, q = t.transform.translation, t.transform.rotation
+        v.x, v.y, v.z = (float(c) for c in pose.position)
+        q.w, q.x, q.y, q.z = (float(c) for c in quaternion_wxyz(pose.rotation))
+        return t
+
+    def run(self, seconds, speed=None, turning=0.0):
+        """Let time pass. speed: request to move at 20 Hz; the robot itself moves only through turn()."""
+        end, command = time.time() + seconds, 0.0
+        while (now := time.time()) < end:
+            if now >= command:
+                command = now + 0.05
+                self.moving.sendTransform(self._transform(
+                    "odom", "base_footprint", Pose(self.rotation(now - self.start), [0, 0, 0])))
+                if speed is not None:
+                    msg = Twist()
+                    msg.linear.x, msg.angular.z = speed, turning
+                    self.request.publish(msg)
+            for t, datagram in self.sensor.advance(now - self.start):
+                for cloud in self.stream.feed(datagram, self.start + t)[0]:
+                    if self.clouds:
+                        result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0)
+                        for pub, part in ((self.obstacles, result.obstacles), (self.clearing, result.clearing)):
+                            pub.publish(cloud_message(part, "base_footprint", to_stamp(cloud.stamp)))
+            self.executor.spin_once(timeout_sec=0.005)
+
+    def until(self, condition, limit, **kwargs):
+        start = time.time()
+        while not condition():
+            assert time.time() - start < limit, "waited too long"
+            self.run(0.1, **kwargs)
+        return time.time() - start
+
+    def cost(self, x0, x1, y0, y1):
+        """Highest cost in every column of the costmap between y0 and y1, for x0 to x1 in odom."""
+        info = self.map.info
+        grid = np.array(self.map.data, int).reshape(info.height, info.width)
+        i = [int(round((v - o) / info.resolution)) for v, o in
+             ((x0, info.origin.position.x), (x1, info.origin.position.x), (y0, info.origin.position.y),
+              (y1, info.origin.position.y))]
+        return grid[i[2]:i[3], i[0]:i[1]]
+
+    def ask_release(self):
+        future = self.release.call_async(Trigger.Request())
+        self.until(future.done, 3)
+        return future.result().success, future.result().message
+
+    def open_latch(self):
+        self.run(1.0)
+        assert self.ask_release() == (True, "released")
+
+    def passes(self, speed, turning=0.0):
+        """Does a request of this speed reach the drive?"""
+        self.run(0.4, speed, turning)
+        self.protected.clear()
+        self.run(0.4, speed, turning)
+        return set(self.protected) == {(speed, turning)}
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("nav2")
+    config = yaml.safe_load(CONFIG.read_text())
+    costmap = config["local_costmap"]["local_costmap"]
+    costmap["ros__parameters"].update(publish_frequency=5.0, always_send_full_costmap=True)
+    files = {"costmap": {"costmap": costmap}, "collision_monitor": {
+        "collision_monitor": config["collision_monitor"]}, "manager": {"lifecycle_manager": {"ros__parameters": {
+            "autostart": True, "node_names": ["collision_monitor", "costmap"]}}}}
+    running = []
+    rclpy.init()
+    w = World()
+    try:
+        for program, (name, content) in zip(PROGRAMS, files.items()):
+            path = folder / f"{name}.yaml"
+            path.write_text(yaml.safe_dump(content))
+            log = (folder / f"{name}.log").open("w")
+            running.append(subprocess.Popen([program, "--ros-args", "--params-file", path], stdout=log, stderr=log))
+        w.until(lambda: w.map is not None and w.monitored, 30, speed=0.0)
+        yield w
+    finally:
+        for process in running:
+            process.terminate()
+        for process in running:
+            process.wait(10)
+        w.executor.shutdown()
+        rclpy.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def fresh(world):
+    world.scene, world.clouds = with_room(), True
+    world.run(1.5)                      # sees an empty room again, which clears the map in front
+    yield
+
+
+LETHAL = 100                    # 99 is the inflated area in which the robot would touch
+
+
+def test_table_is_marked_and_not_erased_by_the_floor_below_it(world):
+    world.scene = with_room(table(1.0))
+    world.run(1.5)
+    for _ in range(12):
+        edge = world.cost(1.0, 1.1, -0.45, 0.45).max(axis=1)        # a marked cell for every y along the edge
+        assert (edge >= LETHAL).mean() > 0.95
+        assert world.cost(0.45, 0.8, -0.1, 0.1).max() < LETHAL
+        world.run(0.25)
+
+
+def test_removed_table_is_cleared(world):
+    world.scene = with_room(table(1.0))
+    world.run(1.5)
+    assert world.cost(1.0, 1.7, -0.5, 0.5).max() >= LETHAL
+    world.scene = with_room()
+    world.run(2.0)
+    assert (world.cost(1.0, 1.7, -0.5, 0.5) >= LETHAL).mean() < 0.01
+
+
+def test_table_behind_the_robot_is_remembered(world):
+    world.scene = with_room(table(1.0))
+    world.run(1.5)
+    world.turn(1.0)
+    world.run(math.pi)
+    world.turn(0.0)
+    world.run(1.0)
+    behind = (world.cost(1.0, 1.1, -0.45, 0.45).max(axis=1) >= LETHAL).mean()
+    world.turn(1.0)                     # back again for the next test
+    world.run(math.pi)
+    world.turn(0.0)
+    assert behind > 0.9
+
+
+def test_starts_closed_and_passes_commands_after_the_release(world):
+    assert not world.passes(0.2) or not world.latch.latch.closed
+    world.open_latch()
+    assert world.passes(0.2) and world.passes(0.45) and world.passes(0.1, 0.5)
+
+
+def test_stop_in_front_of_a_table_and_no_restart_by_itself(world):
+    world.open_latch()
+    world.scene = with_room(table(0.35))
+    world.run(1.0, 0.0)
+    assert world.passes(0.04)                                       # creeping is allowed at this distance
+    assert not world.passes(0.25)
+    assert set(world.protected) == {(0.0, 0.0)} and world.latch.latch.reason == "stopped: stop_zone"
+    world.scene = with_room()
+    world.run(1.0, 0.25)
+    world.monitored.clear()
+    assert not world.passes(0.25)
+    assert 0.25 in world.monitored                                  # Nav2 alone would drive on here
+    assert not world.ask_release()[0]                               # still commanded to move
+    world.open_latch()
+    assert world.passes(0.25)
+
+
+@pytest.mark.parametrize("name, box", [
+    ("shelf board", ((0.36, -0.4, 0.98), (0.6, 0.4, 1.0))), ("shoe", ((0.36, -0.05, 0), (0.6, 0.05, 0.1))),
+    ("chair leg", ((0.36, 0.1, 0), (0.38, 0.12, 0.45))), ("wall cabinet", ((0.36, -0.4, 1.2), (0.6, 0.4, 1.9)))])
+def test_stops_for(world, name, box):
+    world.open_latch()
+    assert world.passes(0.25)
+    world.scene = with_room([box])
+    taken = world.until(lambda: world.latch.latch.closed, 1.0, speed=0.25)
+    assert world.latch.latch.reason.startswith("stopped"), name
+    assert taken <= 0.6
+
+
+def test_stops_when_the_clouds_end(world):
+    world.open_latch()
+    assert world.passes(0.2)
+    world.clouds = False
+    assert world.until(lambda: world.latch.latch.closed, 1.0, speed=0.2) <= 0.8
+    assert not world.passes(0.2)
+    world.clouds = True
+    world.run(1.0, 0.2)
+    assert not world.passes(0.2)
+
+
+def test_monitor_alone_also_stops_without_clouds(world):
+    world.run(0.5, 0.2)
+    world.clouds = False
+    world.run(1.0, 0.2)
+    world.monitored.clear()
+    world.run(0.5, 0.2)
+    assert set(world.monitored) <= {0.0}
+    assert world.stops[-1] == (CollisionMonitorState.STOP, "invalid source")
+
+
+def test_reverse_is_refused_without_a_sensor_to_the_rear(world):
+    world.open_latch()
+    assert not world.passes(-0.1) and set(world.protected) == {(0.0, 0.0)}

@@ -19,7 +19,7 @@ class FilterLimits:
     max_height: float = 1.35        # m; the robot is 1.29 m high
     low_height: float = 0.08        # m; below it an obstacle needs several points close together
     low_points: int = 3
-    max_range: float = 4.0          # m from the robot's centre
+    max_range: float = 4.0          # m from the robot's centre, for obstacles only
     voxel: float = 0.05             # m
     floor_tilt_deg: float = 6.0     # largest tilt and height of the floor against the robot
     floor_offset: float = 0.03
@@ -136,7 +136,6 @@ class ObstacleFilter:
         """points: (n, 3) in base_footprint as measured; angles and lowered as in RobotModel.moving."""
         limits = self.limits
         moving = self.robot.moving(angles, lowered)
-        points = points[np.hypot(points[:, 0], points[:, 1]) <= limits.max_range]
         off_body = outside(points, self.robot.fixed(), limits.body_margin)
         off_arms = outside(points, moving, limits.arm_margin)
         rest = points[off_body & off_arms]
@@ -145,8 +144,10 @@ class ObstacleFilter:
         seen = plane is not None
         plane = plane if seen else np.zeros(3)      # flat floor under the wheels: rather too many obstacles
         rest = level(rest, plane)
-        lowest = limits.min_height + limits.height_per_metre * np.hypot(rest[:, 0], rest[:, 1])
-        candidates = rest[(rest[:, 2] >= lowest) & (rest[:, 2] <= limits.max_height)]
+        # The clearing cloud keeps far points: a ray must pass over a table that is gone to erase it.
+        r = np.hypot(rest[:, 0], rest[:, 1])
+        lowest = limits.min_height + limits.height_per_metre * r
+        candidates = rest[(rest[:, 2] >= lowest) & (rest[:, 2] <= limits.max_height) & (r <= limits.max_range)]
         if len(candidates):
             index, counts = cells(candidates[:, :2], 2 * limits.voxel)
             low = candidates[:, 2] < limits.low_height

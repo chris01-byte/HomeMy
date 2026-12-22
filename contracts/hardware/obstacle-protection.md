@@ -1,6 +1,6 @@
 # Obstacle Protection Contract
 
-Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver and the obstacle filter exist and have run only against a synthetic L2; no protection or motion code exists.
+Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver, the obstacle filter and the Nav2 parts with a stop latch exist in `src/homemy_l2` and have run only against a synthetic L2; no drive is connected.
 
 Owner: HomeMy navigation and safety integration.
 
@@ -53,7 +53,7 @@ Simulated with the HomeMy STEP, the narrowed bell and both arms for the [mount i
 | Beside and behind the robot above the STL plane | nothing live | only obstacles kept in the costmap from earlier views |
 | Flat objects below about 3 cm, cables | nothing | not separable from the floor at 2 cm accuracy |
 | Within 3 cm of the body and 5 cm of an arm | nothing | hidden by the self filter |
-| Missing floor, stairs going down | nothing | the filter does not report it |
+| Missing floor, stairs going down | nothing | not reported; HomeMy runs on level floors only (owner, 2026-12-22) |
 | Glass, mirrors, black surfaces | uncertain | may return no points |
 
 Reverse motion and in-place rotation are allowed only where the costmap has seen the swept space free, and at reduced speed.

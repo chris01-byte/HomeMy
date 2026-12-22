@@ -20,6 +20,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
+| `zones.py` | stop zones from speed, reaction and braking |
+| `latch.py`, `latch_node.py` | keeps the robot stopped until it is released |
 | `scene.py` | boxes on a floor for the synthetic L2 |
 | `sim.py` | synthetic L2 in virtual time: the device's packets, answers to commands, and faults |
 | `server.py` | sends the synthetic L2 in real time over UDP |
@@ -36,6 +38,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 - **No usable data, no cloud.** Consumers only need to check the age of `l2/points`. An old or
   missing cloud means: do not rely on the L2.
 - Time stamps are arrival times on this computer. The L2's own clock is not used.
+- A cloud takes 0.115 s. The driver removes the robot's turning during that time with the L2's
+  own gyroscope; without IMU data (`imu_per_s` 0) a turning robot smears its clouds.
 - The driver publishes no TF; the filter does. Frame `l2_lidar`: origin in the centre of the
   mounting face, +z along the axis, +x away from the cable outlet.
 - Lost cable, missing network address and a restart of the L2 are retried without a restart of
@@ -63,7 +67,7 @@ shapes in the arm's URDF.
 | Output | Content |
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
-| `l2/clearing` | everything seen except the robot, floor included: for ray tracing that frees cells |
+| `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from `mount` in the configuration |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -90,7 +94,35 @@ Known limits:
 - The edge of a 4 cm platform is found from 0.8 m away, but not reliably when it first appears
   only 20 cm ahead of the base. Up to 2 cm counts as floor.
 - **An object in the gripper is still an obstacle.** The filter does not know it yet.
-- Missing floor, such as stairs going down, is not reported.
+- Missing floor, such as stairs going down, is not reported. HomeMy runs on level floors only
+  (owner, 2026-12-22).
+
+## Navigation and protection
+
+[`config/nav2_l2.yaml`](config/nav2_l2.yaml) holds the parts for Nav2 (Jazzy):
+
+- **Local costmap:** a 3D voxel layer, because the L2 sees the floor below a table and a 2D layer
+  would then erase the table. `l2/obstacles` marks, `l2/clearing` clears. Marks last 1 s.
+- **Collision monitor:** stops for two points inside a zone that grows with speed.
+
+| Speed | Zone ahead of the base |
+| --- | --- |
+| up to 0.05 m/s | 4 cm: the robot can creep to a table |
+| up to 0.15 m/s | 9 cm |
+| up to 0.30 m/s | 20 cm |
+| up to 0.50 m/s | 42 cm |
+
+- **Stop latch:** Nav2's monitor lets the robot continue as soon as the zone is clear. The latch
+  behind it does not. It starts closed, closes on every stop and on missing clouds, and opens only
+  through the service `stop_latch/release`, with present clouds, nothing right in front and no
+  command to move. It refuses to reverse until a sensor covers the rear. It stands in until HomeMy
+  has its movement gate and is no safety device.
+
+`cmd_vel_smoothed` goes to the monitor, `cmd_vel_monitored` to the latch, `cmd_vel_protected` to
+the drive. No drive is connected.
+
+Provisional: footprint from the CAD with hanging arms, 0.1 s reaction and 0.5 m/s² braking of the
+drive are assumed ([`zones.py`](homemy_l2/zones.py)). The STL-27L is not a source yet.
 
 ## Use
 
@@ -108,9 +140,10 @@ After `colcon build` (Ubuntu 24.04, ROS 2 Jazzy):
 export ROBOTERARM_KOERPER=$PWD/hardware/arm-body-model/homemy.yaml
 ros2 launch homemy_l2 l2.launch.py sim:=true arms:=false   # synthetic L2, robot without arms
 ros2 launch homemy_l2 l2.launch.py                         # real L2 and both arms (roboterarm_description)
+ros2 service call /stop_latch/release std_srvs/srv/Trigger # with protection:=true
 ```
 
-The tests of the node are skipped where ROS 2 is not sourced.
+The tests of the nodes are skipped where ROS 2 is not sourced, those with Nav2 where it is missing.
 
 Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 clouds/s with about
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at

@@ -9,7 +9,7 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + PACKAGE]),
         ("share/" + PACKAGE, ["package.xml", "README.md", "LICENSE.unilidar_sdk2"]),
-        ("share/" + PACKAGE + "/config", ["config/l2.yaml"]),
+        ("share/" + PACKAGE + "/config", ["config/l2.yaml", "config/nav2_l2.yaml"]),
         ("share/" + PACKAGE + "/launch", ["launch/l2.launch.py"]),
     ],
     install_requires=["setuptools", "numpy", "pyyaml"],
@@ -21,5 +21,6 @@ setup(
     tests_require=["pytest"],
     entry_points={"console_scripts": [f"{PACKAGE} = {PACKAGE}.cli:main",
                                       f"l2_driver = {PACKAGE}.driver_node:main",
-                                      f"l2_filter = {PACKAGE}.filter_node:main"]},
+                                      f"l2_filter = {PACKAGE}.filter_node:main",
+                                      f"stop_latch = {PACKAGE}.latch_node:main"]},
 )

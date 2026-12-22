@@ -3,6 +3,7 @@
 sim:=true uses the synthetic L2 on this computer instead of the device.
 arms:=false runs the filter without arms, only while none is mounted.
 filter:=false starts the driver alone.
+protection:=true adds Nav2's collision monitor and the stop latch; they need odom and cmd_vel_smoothed.
 """
 
 from pathlib import Path
@@ -36,6 +37,14 @@ def start(context):
             robot["lift.topic"] = ""
         actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", output="screen",
                             parameters=[config, robot]))
+    if is_true("protection"):
+        nav2 = str(Path(get_package_share_directory("homemy_l2")) / "config" / "nav2_l2.yaml")
+        actions += [
+            Node(package="nav2_collision_monitor", executable="collision_monitor", name="collision_monitor",
+                 output="screen", parameters=[nav2]),
+            Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
+                 output="screen", parameters=[{"autostart": True, "node_names": ["collision_monitor"]}]),
+            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", output="screen", parameters=[nav2])]
     return actions
 
 
@@ -44,6 +53,7 @@ def generate_launch_description():
         DeclareLaunchArgument("sim", default_value="false"),
         DeclareLaunchArgument("arms", default_value="true"),
         DeclareLaunchArgument("filter", default_value="true"),
+        DeclareLaunchArgument("protection", default_value="false"),
         DeclareLaunchArgument("body_model", default_value=EnvironmentVariable("ROBOTERARM_KOERPER", default_value=""),
                               description="hardware/arm-body-model/homemy.yaml"),
         OpaqueFunction(function=start),
