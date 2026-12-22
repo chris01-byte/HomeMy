@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from .shapes import Shape
+
 
 @dataclass
 class FilterLimits:
@@ -34,6 +36,7 @@ class Result:
     surroundings: np.ndarray        # the same with every point, for measuring
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
     floor_seen: bool
+    arms_free: tuple                # (forward in m, turning left in rad, turning right in rad) before an arm touches
     counts: dict = field(default_factory=dict)
 
 
@@ -129,15 +132,53 @@ def thin(points, size):
     return points[np.sort(order[np.unique(index, return_index=True)[1]])]
 
 
+REACH_MARGIN = 0.03             # m around arms and held object when looking ahead
+LOOK_AHEAD = 0.8                # m
+LOOK_ROUND = math.radians(60)
+TURN_STEP = math.radians(4)
+
+
+def arms_free(obstacles, moving):
+    """How far the robot can drive forward or turn before an arm or a held object touches an obstacle.
+
+    The stop zones of the collision monitor begin at the base, but arms and objects reach beyond it.
+    Heights count: an arm may pass above a table.
+    """
+    forward, turns = LOOK_AHEAD, [LOOK_ROUND, LOOK_ROUND]
+    r, angles = np.hypot(obstacles[:, 0], obstacles[:, 1]), np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
+    for s in moving:
+        grown = Shape(s.kind, s.rotation, s.centre, s.size + REACH_MARGIN * (2 if s.kind == "box" else np.array([1, 2])))
+        reach = grown.reach()
+        level_with = np.abs(obstacles[:, 2] - s.centre[2]) < reach
+        ahead = obstacles[level_with & (np.abs(obstacles[:, 1] - s.centre[1]) < reach)
+                          & (obstacles[:, 0] > s.centre[0] - reach) & (obstacles[:, 0] < s.centre[0] + reach + LOOK_AHEAD)]
+        if len(ahead):
+            way = grown.cast(ahead, np.tile([-1.0, 0.0, 0.0], (len(ahead), 1)))
+            way[grown.inside(ahead)] = 0.0                  # from inside, cast gives the way out
+            forward = min(forward, float(way.min()))
+        around = obstacles[level_with & (np.abs(r - math.hypot(s.centre[0], s.centre[1])) < reach)]
+        for i, side in enumerate((1, -1)):
+            tried = angles[angles < turns[i] + 1e-6]
+            if not len(around) or not len(tried):
+                continue
+            c, n = np.cos(side * tried)[:, None], np.sin(side * tried)[:, None]
+            x, y = around[:, 0], around[:, 1]               # the obstacles as seen after turning
+            seen = np.stack([c * x + n * y, c * y - n * x, np.broadcast_to(around[:, 2], (len(tried), len(x)))], axis=-1)
+            hit = grown.inside(seen.reshape(-1, 3)).reshape(len(tried), -1).any(axis=1)
+            if hit.any():
+                turns[i] = float(tried[np.argmax(hit)] - TURN_STEP)
+    return forward, turns[0], turns[1]
+
+
 class ObstacleFilter:
     def __init__(self, robot, limits=None, seed=0):
         self.robot, self.limits = robot, limits or FilterLimits()
         self.rng = np.random.default_rng(seed)
 
-    def process(self, points, angles, lowered):
-        """points: (n, 3) in base_footprint as measured; angles and lowered as in RobotModel.moving."""
+    def process(self, points, angles, lowered, holding=()):
+        """points: (n, 3) in base_footprint as measured; the rest as in RobotModel.moving."""
         limits = self.limits
-        moving = self.robot.moving(angles, lowered)
+        moving = self.robot.moving(angles, lowered, holding)
         off_body = outside(points, self.robot.fixed(), limits.body_margin)
         off_arms = outside(points, moving, limits.arm_margin)
         rest = points[off_body & off_arms]
@@ -154,7 +195,9 @@ class ObstacleFilter:
             index, counts = cells(candidates[:, :2], 2 * limits.voxel)
             low = candidates[:, 2] < limits.low_height
             candidates = candidates[~low | (counts[index] >= limits.low_points)]
-        return Result(thin(candidates, limits.voxel), thin(rest, limits.voxel), rest,
+        obstacles = thin(candidates, limits.voxel)
+        return Result(obstacles, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen,
+                      arms_free(obstacles, moving),
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

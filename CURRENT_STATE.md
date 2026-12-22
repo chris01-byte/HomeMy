@@ -66,7 +66,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 5. Define and simulate the ESP32 power/lifecycle state machine, button timing, heartbeat, hardware latches, event log, and LED behavior before connecting actuators.
 6. Design and test a hardware-independent HomeMy drivebase core using the commissioning contract and synthetic fixtures.
 7. Design and test LiDAR scan normalization and health behavior with synthetic variable-beam inputs.
-8. Finish the L2 path on the synthetic L2 (`src/homemy_l2`) before buying it: object in the gripper, D0 fault cases.
+8. L2 path is ready on the synthetic L2 (`src/homemy_l2`). Buy it, then D1 to D5 (`hardware/l2-mount/`).
 9. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
 10. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
 11. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before L2 or STL-27L data can affect movement.

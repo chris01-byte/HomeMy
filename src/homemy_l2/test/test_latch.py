@@ -7,11 +7,12 @@ class Drive:
     """Feeds the latch at 20 Hz like the collision monitor and the filter do."""
 
     def __init__(self, **limits):
-        self.latch, self.now = Latch(LatchLimits(**limits)), 100.0
+        self.latch, self.now, self.arms = Latch(LatchLimits(**limits)), 100.0, (0.8, 1.0, 1.0)
 
     def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False):
         out = []
         for _ in range(round(seconds / 0.05)):
+            self.latch.on_arms(self.now - 0.1, *self.arms)
             self.now += 0.05
             if clouds:
                 self.latch.on_obstacles(self.now - 0.15, blocked)
@@ -138,3 +139,35 @@ def test_reverse_only_where_allowed(moving):
     d.run(1.0)
     d.latch.release(d.now)
     assert d.run(0.2, (-0.1, 0.0))[-1] == (-0.1, 0.0)
+
+
+@pytest.mark.parametrize("arms, request_, stops", [
+    ((0.15, 1.0, 1.0), (0.2, 0.0), False), ((0.09, 1.0, 1.0), (0.2, 0.0), True), ((0.09, 1.0, 1.0), (0.05, 0.0), False),
+    ((0.8, 0.2, 1.0), (0.0, 0.5), True), ((0.8, 0.2, 1.0), (0.0, -0.5), False), ((0.8, 1.0, 0.2), (0.0, -0.5), True),
+    ((0.0, 0.0, 0.0), (0.0, 0.0), False)])
+def test_arm_or_object_would_touch(moving, arms, request_, stops):
+    moving.arms = arms
+    out = moving.run(0.3, request_)
+    assert moving.latch.closed == stops and (out[-1] == ((0.0, 0.0) if stops else request_))
+
+
+def test_way_in_front_of_the_arm_must_stay_clear_before_it_continues(moving):
+    moving.arms = (0.05, 1.0, 1.0)
+    assert set(moving.run(10.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert "arm" in moving.latch.reason and not moving.latch.needs_person
+    moving.arms = (0.8, 1.0, 1.0)
+    assert set(moving.run(4.9, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_arms_unknown_or_absent():
+    d = Drive()
+    d.latch.on_arms = lambda *_: None
+    d.run(1.0)
+    d.latch.closed = False
+    d.run(0.2)
+    assert d.latch.reason == "position of the arms unknown" and d.latch.needs_person
+    d = Drive(check_arms=False)
+    d.latch.on_arms = lambda *_: None
+    d.run(1.0)
+    assert d.latch.release(d.now)[0] and d.run(0.2, (0.2, 0.0))[-1] == (0.2, 0.0)

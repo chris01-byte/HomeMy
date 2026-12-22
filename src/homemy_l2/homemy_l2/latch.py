@@ -11,6 +11,8 @@ for some seconds without a break. After the start and after a fault only a perso
 
 from dataclasses import dataclass
 
+from .zones import stopping_angle, stopping_distance
+
 STILL = 1e-3                    # m/s or rad/s
 
 
@@ -22,6 +24,7 @@ class LatchLimits:
     quiet_time: float = 0.5             # s without a request to move before a person's release
     self_release_after: float = 5.0     # s of a clear way after a stop for an obstacle; 0: only a person
     allow_reverse: bool = False         # only with a commissioned sensor to the rear
+    check_arms: bool = True             # false only while no arm is mounted
 
 
 class Latch:
@@ -36,6 +39,7 @@ class Latch:
         self.requested_at = None                    # last request to move
         self.held_since = None
         self.obstacles_at, self.blocked = None, False
+        self.arms_at, self.arms_free = None, (0.0, 0.0, 0.0)
 
     def close(self, reason, needs_person=True):
         if not self.closed or (needs_person and not self.needs_person):
@@ -52,6 +56,16 @@ class Latch:
     def on_obstacles(self, at, blocked):
         """New obstacle cloud measured at this time. blocked: something is in the closest zone."""
         self.obstacles_at, self.blocked = at, blocked
+
+    def on_arms(self, at, forward, left, right):
+        """How far the robot may drive (m) or turn (rad) before an arm or a held object touches something."""
+        self.arms_at, self.arms_free = at, (forward, left, right)
+
+    def _arms_stop(self, linear, turning):
+        forward, left, right = self.arms_free
+        return self.limits.check_arms and (
+            (linear > STILL and forward < stopping_distance(linear))
+            or (abs(turning) > STILL and (left if turning > 0 else right) < stopping_angle(turning)))
 
     def on_request(self, linear, turning, now):
         """Command that goes into the collision monitor."""
@@ -70,9 +84,14 @@ class Latch:
         limits = self.limits
         if self.obstacles_at is None or now - self.obstacles_at > limits.obstacle_timeout:
             self.close("no present obstacle cloud")
+        elif limits.check_arms and (self.arms_at is None or now - self.arms_at > limits.obstacle_timeout):
+            self.close("position of the arms unknown")
         fresh = self.commanded_at is not None and now - self.commanded_at <= limits.command_timeout
         linear, turning = self.command if fresh else (0.0, 0.0)
         still = abs(linear) <= STILL and abs(turning) <= STILL
+        arms_stop = self._arms_stop(linear, turning)
+        if arms_stop:
+            self.close("an arm or the object in the gripper would touch something", needs_person=False)
         if self._requested(now, 0.1) and still:
             self.held_since = now if self.held_since is None else self.held_since
             if now - self.held_since > limits.hold_time:
@@ -82,7 +101,8 @@ class Latch:
                     self.close("collision monitor is silent")
         else:
             self.held_since = None
-        self._release_itself(now, clear=self._requested(now, 0.1) and not still and not self.blocked)
+        self._release_itself(now, clear=self._requested(now, 0.1) and not still and not self.blocked
+                             and not arms_stop)
         if self.closed or (linear < -STILL and not limits.allow_reverse):
             return 0.0, 0.0
         return linear, turning

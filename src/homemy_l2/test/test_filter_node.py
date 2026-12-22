@@ -1,5 +1,6 @@
 """The filter node with clouds of the synthetic L2. Needs a sourced ROS 2 environment."""
 
+import json
 import time
 
 import numpy as np
@@ -9,10 +10,12 @@ from conftest import ARM_URDF, BODY_MODEL
 try:
     import rclpy
     from diagnostic_msgs.msg import DiagnosticArray
+    from geometry_msgs.msg import Vector3Stamped
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from sensor_msgs.msg import JointState, PointCloud2
+    from std_msgs.msg import String
     from tf2_msgs.msg import TFMessage
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
@@ -43,10 +46,13 @@ class Setup:
         self.filter = L2Filter(parameter_overrides=[Parameter(k.replace("__", "."), value=v) for k, v in values.items()])
         self.node = rclpy.create_node("surroundings")
         self.obstacles, self.clearing, self.states, self.transforms = [], [], [], []
+        self.values, self.arms_free = {}, []
         make = self.node.create_subscription
         make(PointCloud2, "l2/obstacles", self.obstacles.append, 10)
         make(PointCloud2, "l2/clearing", self.clearing.append, 10)
-        make(DiagnosticArray, "/diagnostics", lambda m: self.states.append(m.status[0].values[0].value), 10)
+        make(DiagnosticArray, "/diagnostics", self.on_diagnostics, 10)
+        make(Vector3Stamped, "l2/arms_free", self.arms_free.append, 10)
+        self.gripper = self.node.create_publisher(String, "arm_rechts/greifer/status", 10)
         make(TFMessage, "/tf_static", lambda m: self.transforms.extend(m.transforms),
              QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.cloud_pub = self.node.create_publisher(PointCloud2, "l2/points", 5)
@@ -60,7 +66,11 @@ class Setup:
         self.sensor = SimulatedL2(Solids(arms, Boxes(table(0.9))), Pose.mounted())
         self.stream = Stream()
 
-    def spin(self, seconds, silent=()):
+    def on_diagnostics(self, msg):
+        self.values = {v.key: v.value for v in msg.status[0].values}
+        self.states.append(self.values["state"])
+
+    def spin(self, seconds, silent=(), gripper=None):
         start, began = time.time(), self.sensor.now
         while (now := time.time() - start) < seconds:
             for name, pub in self.joint_pubs.items():
@@ -69,6 +79,8 @@ class Setup:
                     msg = JointState(name=list(q), position=list(q.values()))
                     msg.header.stamp = to_stamp(time.time())
                     pub.publish(msg)
+            if gripper is not None:
+                self.gripper.publish(String(data=gripper))
             for t, datagram in self.sensor.advance(began + now):
                 for cloud in self.stream.feed(datagram, start - began + t)[0]:
                     self.cloud_pub.publish(cloud_message(cloud, "l2_lidar"))
@@ -150,3 +162,28 @@ def test_joint_history_interpolates_and_ages():
     assert len(history.states) == 2
     assert JointHistory(["a"]).at(0.0, 1.0) is None
     assert np.isclose(history.states[-1][0], 10.1)
+
+
+def test_free_way_of_the_arms_is_published_with_the_clouds(setup):
+    s = setup(held__link="tip")
+    s.spin(1.5)
+    assert len(s.arms_free) == len(s.obstacles) > 5
+    assert s.arms_free[-1].header.stamp == s.obstacles[-1].header.stamp
+    assert 0.0 <= s.arms_free[-1].vector.x <= 0.8
+
+
+@pytest.mark.parametrize("report", [json.dumps({"haelt": False}), json.dumps({"haelt": None}), json.dumps([1]), "{broken"])
+def test_only_a_clear_report_counts_as_holding(setup, report):
+    s = setup(held__link="tip")
+    s.spin(1.3, gripper=json.dumps({"haelt": True}))
+    assert s.values["holding"] == "1"
+    s.spin(1.3, gripper=report)
+    assert s.values["holding"] == "0" and s.states[-1] == "ok"
+
+
+def test_silent_gripper_counts_as_empty(setup):
+    s = setup(held__link="tip")
+    s.spin(1.3, gripper=json.dumps({"haelt": True}))
+    assert s.values["holding"] == "1"
+    s.spin(2.3)
+    assert s.values["holding"] == "0"

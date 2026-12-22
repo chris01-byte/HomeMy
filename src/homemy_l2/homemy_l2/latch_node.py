@@ -3,7 +3,7 @@
 import time
 
 import rclpy
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import Twist, Vector3Stamped
 from nav2_msgs.msg import CollisionMonitorState
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -32,6 +32,7 @@ class StopLatch(Node):
         make(Twist, "cmd_vel_monitored", self._command, 1)
         make(CollisionMonitorState, "collision_monitor_state", self._monitor, 10)
         make(PointCloud2, "l2/obstacles", self._obstacles, 2)
+        make(Vector3Stamped, "l2/arms_free", self._arms, 2)
         self.create_service(Trigger, "stop_latch/release", self._release)
         self.create_timer(0.05, self._publish)
 
@@ -49,6 +50,10 @@ class StopLatch(Node):
         inside = sum(self.closest.holds(x, y) for x, y, _ in points[points[:, 0] < 0.5])
         age = time.time() - seconds(msg.header.stamp)
         self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS)
+
+    def _arms(self, msg):
+        age, v = time.time() - seconds(msg.header.stamp), msg.vector
+        self.latch.on_arms(time.monotonic() - age, v.x, v.y, v.z)
 
     def _release(self, _, response):
         response.success, response.message = self.latch.release(time.monotonic())

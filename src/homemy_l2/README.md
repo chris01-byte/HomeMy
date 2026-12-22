@@ -63,7 +63,8 @@ stage D2 has measured the real sensor.
 ## Obstacle filter
 
 Input: `l2/points`, `arm_rechts/joint_states`, `arm_links/joint_states` and `lift/joint_states`
-(joint `lift`, metres below the top). The body comes from `ROBOTERARM_KOERPER`
+(joint `lift`, metres below the top), and `arm_rechts/greifer/status`, `arm_links/greifer/status`
+(JSON of the arm's gripper node, only `haelt` is used). The body comes from `ROBOTERARM_KOERPER`
 ([`homemy.yaml`](../../hardware/arm-body-model/homemy.yaml)), the arm links from the collision
 shapes in the arm's URDF.
 
@@ -72,6 +73,7 @@ shapes in the arm's URDF.
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
+| `l2/arms_free` | `geometry_msgs/Vector3Stamped`: x metres the robot can drive forward, y and z radians it can turn left and right, before an arm or a held object comes within 3 cm of an obstacle; up to 0.8 m and 60 degrees |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -97,7 +99,14 @@ Known limits:
 - Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
 - The edge of a 4 cm platform is found from 0.8 m away, but not reliably when it first appears
   only 20 cm ahead of the base. Up to 2 cm counts as floor.
-- **An object in the gripper is still an obstacle.** The filter does not know it yet.
+- **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
+  9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
+  choice of 2026-12-22: up to a 30 cm bottle), plus the 5 cm of an arm. Real obstacles in that room
+  are hidden too. No report for 1 s counts as an empty gripper: the object becomes an obstacle and
+  the robot stops.
+- The room assumes the arm's rule to grip at most 6 cm above the bottom. Gripped 15 cm above it, a
+  bottle sticks out and stops the robot. Gripped 8 to 13 cm above it, its lowest part is hidden but
+  not covered by `l2/arms_free`.
 - Missing floor, such as stairs going down, is not reported. HomeMy runs on level floors only
   (owner, 2026-12-22).
 
@@ -138,6 +147,10 @@ For the last centimetres the robot should creep or stand.
 | up to 0.15 m/s | 9 cm |
 | up to 0.30 m/s | 20 cm |
 | up to 0.50 m/s | 42 cm |
+
+Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
+than the stopping distance or angle, or older than 0.5 s. Heights count: the arm may pass above a
+table. `check_arms: false` is only for a robot without arms; the launch file sets it from `arms`.
 
 - **Stop latch:** Nav2's monitor lets the robot continue the moment the zone is clear. The latch
   behind it waits. After a stop for an obstacle the robot releases itself once the monitor has let

@@ -19,12 +19,18 @@ SIDE_MARGIN = 0.05              # m
 MIN_POINTS = 2
 
 SPEEDS = (0.05, 0.15, 0.30, 0.50)       # m/s, upper ends of the forward bands
+TURN_BRAKING = 1.0              # rad/s^2 (assumed)
+
 TURNING = 0.3                   # rad/s; faster turns need the round zone
 FASTEST_TURN = 1.0
 
 
 def stopping_distance(speed):
     return abs(speed) * (DATA_AGE + MONITOR + DRIVE) + speed ** 2 / (2 * BRAKING) + MARGIN
+
+
+def stopping_angle(rate):
+    return abs(rate) * (DATA_AGE + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING) + math.radians(4)
 
 
 @dataclass

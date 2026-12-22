@@ -31,6 +31,14 @@ l2_filter:
     joint_states:
       rechts: arm_rechts/joint_states
       links: arm_links/joint_states
+    gripper_status:
+      rechts: arm_rechts/greifer/status
+      links: arm_links/greifer/status
+    held:                       # room for an object while the gripper reports that it holds one
+      link: arm_grasp_point
+      below: 0.08               # m; a 30 cm bottle, gripped 5 to 6 cm above its bottom as the arm does
+      above: 0.25
+      width: 0.09
     lift:
       topic: lift/joint_states  # position: metres below the top; "" uses the value of fixed
       joint: lift

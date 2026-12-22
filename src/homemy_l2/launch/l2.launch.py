@@ -50,7 +50,8 @@ def start(context):
                  output="screen", parameters=[nav2]),
             Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
                  output="screen", parameters=[{"autostart": True, "node_names": ["collision_monitor"]}]),
-            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", output="screen", parameters=[nav2])]
+            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", output="screen",
+                 parameters=[nav2, {"check_arms": is_true("arms")}])]
     return actions
 
 

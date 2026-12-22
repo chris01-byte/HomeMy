@@ -8,19 +8,20 @@ Der feste Plan von der Bestellung bis zur Abnahme. Die Stufen D0 bis D5 stehen i
 
 ## D0: Ohne Gerät
 
-Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund zwei Minuten):
+Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund drei Minuten):
 
 | Fall aus dem Vertrag | Geprüft in |
 | --- | --- |
 | Hindernis in der Schutzzone, Halt | `test_nav2.py`, `test_zones.py` |
 | Eigener Körper und bewegte Arme | `test_obstacles.py`, `tools/lidar_study/filterpruefung.py` |
 | Alte oder fehlende Wolken, abgezogenes Kabel, verlorene Pakete | `test_stream.py`, `test_driver_node.py`, `test_nav2.py` |
-| Fehlende Armstellung | `test_filter_node.py` |
+| Fehlende Armstellung | `test_filter_node.py`, `test_nav2.py` |
+| Gegenstand im Greifer, auch wenn der Greifer nichts mehr meldet | `test_obstacles.py`, `test_filter_node.py`, `test_nav2.py` |
 | Neustart, Anlaufzeit, stehender Kopf, falsche Betriebsart | `test_stream.py`, `test_check.py` |
 | Freigabe nach einem Halt | `test_latch.py`, `test_nav2.py` |
 | Fehlermeldungen | `test_check.py`, `test_driver_node.py`, `test_filter_node.py` |
 
-Offen in D0: ein Gegenstand im Greifer.
+Offen in D0: nichts.
 
 ## Einkaufen
 
@@ -81,6 +82,7 @@ Weiter ohne Bewegung.
 | Glänzender Boden | bei Tageslicht und mit Lampe | kein Hindernis aus dem Nichts |
 | Tischkante | Abstand 0,30, 0,50 und 1,00 m mit dem Maßband | höchstens 1,5 cm* und 3°* daneben |
 | Haushalt | Stuhl, Regalbrett, offene Schublade, Schuh, Kabel | alles bis auf das Kabel erkannt |
+| Gegenstand im Greifer | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
 | Temperatur | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | unter 60 °C am Halter*; Unitree erlaubt 85 °C an der Unterseite |
 | Anlaufzeit | kalt einschalten, dreimal | aufschreiben, für den Start des Roboters |
 | Alter der Daten | `ros2 topic delay /l2/obstacles` | unter 0,2 s |
@@ -90,7 +92,7 @@ Weiter ohne Bewegung.
 
 Motoren stromlos, Start mit `protection:=true`, in `config/nav2_l2.yaml` `self_release_after: 0.0`. Der Fahrbefehl ist nur eine Nachricht. Bei jedem Fall muss `cmd_vel_protected` innerhalb von 1 s auf null gehen und null bleiben, bis du freigibst.
 
-Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten · Fenster abdecken · Filter beenden · Kollisionswächter beenden · Armstellung wegnehmen · PC neu starten · Hand, Karton und Brett in die Schutzzone halten
+Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten · Fenster abdecken · Filter beenden · Kollisionswächter beenden · Armstellung wegnehmen · Greifermeldung mit Flasche in der Hand wegnehmen · Karton vor die gehaltene Flasche stellen · PC neu starten · Hand, Karton und Brett in die Schutzzone halten
 
 | Abnahme D3 | Soll |
 | --- | --- |

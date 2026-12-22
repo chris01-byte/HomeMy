@@ -4,6 +4,7 @@ Publishes nothing while it does not know where the arms are.
 """
 
 import array
+import json
 import os
 import time
 from collections import deque
@@ -11,20 +12,22 @@ from collections import deque
 import numpy as np
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TransformStamped, Vector3Stamped
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
 from sensor_msgs.msg import JointState, PointCloud2, PointField
+from std_msgs.msg import String
 from tf2_ros import StaticTransformBroadcaster
 
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
-from .robot_model import ArmModel, RobotModel, load_body
+from .robot_model import ArmModel, HeldObject, RobotModel, load_body
 
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
 CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
+GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper: the object becomes an obstacle
 
 
 def seconds(stamp):
@@ -92,13 +95,17 @@ class L2Filter(Node):
         body = load_body(param("body_model", os.environ.get("ROBOTERARM_KOERPER", "")))
         arm = ArmModel(param("arm_description", "")) if param("with_arms", True) else None
         self.tolerance = param("joint_state_tolerance", 0.1)
-        robot = RobotModel(body, arm)
+        held = HeldObject(**{name: param(f"held.{name}", value) for name, value in vars(HeldObject()).items()})
+        robot = RobotModel(body, arm, held)
         self.filter = ObstacleFilter(robot, FilterLimits(
             **{name: param(name, value) for name, value in vars(FilterLimits()).items()}))
 
         self.arms = {name: JointHistory(arm.names) for name in robot.arms}
         for name, history in self.arms.items():
             self.create_subscription(JointState, param(f"joint_states.{name}", f"arm_{name}/joint_states"), history.add, 50)
+            self.create_subscription(String, param(f"gripper_status.{name}", f"arm_{name}/greifer/status"),
+                                     lambda msg, name=name: self._gripper(name, msg), 10)
+        self.held_until = {}
         lift_topic, self.lift_lowered = param("lift.topic", "lift/joint_states"), param("lift.fixed", 0.0)
         self.lift = JointHistory([param("lift.joint", "lift")]) if lift_topic else None
         if self.lift:
@@ -107,6 +114,7 @@ class L2Filter(Node):
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
         self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
         self.surroundings_pub = self.create_publisher(PointCloud2, "l2/surroundings", 5)
+        self.arms_free_pub = self.create_publisher(Vector3Stamped, "l2/arms_free", 5)
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
@@ -126,6 +134,13 @@ class L2Filter(Node):
         self.broadcaster = StaticTransformBroadcaster(self)
         self.broadcaster.sendTransform(poses)
 
+    def _gripper(self, name, msg):
+        try:
+            holds = json.loads(msg.data).get("haelt") is True
+        except (ValueError, AttributeError):
+            holds = False
+        self.held_until[name] = time.monotonic() + GRIPPER_TIMEOUT if holds else 0.0
+
     def _cloud(self, msg):
         started = time.perf_counter()
         self.last_cloud = time.monotonic()
@@ -142,16 +157,23 @@ class L2Filter(Node):
             self._report("no_joint_state", f"no present position of: {', '.join(missing)}", False)
             return
         try:
-            result = self.filter.process(self.pose.to_base(points), angles, lowered)
+            holding = [name for name, until in self.held_until.items() if time.monotonic() < until]
+            result = self.filter.process(self.pose.to_base(points), angles, lowered, holding)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
+        if self.arms:
+            free = Vector3Stamped()
+            free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp
+            free.vector.x, free.vector.y, free.vector.z = result.arms_free
+            self.arms_free_pub.publish(free)
         if self.surroundings_pub.get_subscription_count():
             self.surroundings_pub.publish(cloud_message(result.surroundings, self.frame, msg.header.stamp))
         forward, left, height = result.floor
         values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
+                  "holding": len(holding), "arms_free_m": result.arms_free[0],
                   "milliseconds": 1000 * (time.perf_counter() - started)}
         if result.floor_seen:
             self._report("ok", "obstacles without robot and floor", True, values)

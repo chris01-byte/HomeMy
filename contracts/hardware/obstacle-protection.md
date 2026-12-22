@@ -53,6 +53,7 @@ Simulated with the HomeMy STEP, the narrowed bell and both arms for the [mount i
 | Beside and behind the robot above the STL plane | nothing live | only obstacles kept in the costmap from earlier views |
 | Flat objects below about 3 cm, cables | nothing | not separable from the floor at 2 cm accuracy |
 | Within 3 cm of the body and 5 cm of an arm | nothing | hidden by the self filter |
+| Around an object in the gripper, 19 cm wide, 13 cm below to 30 cm above the grasp point | nothing | hidden only while the gripper reports that it holds something |
 | Missing floor, stairs going down | nothing | not reported; HomeMy runs on level floors only (owner, 2026-12-22) |
 | Glass, mirrors, black surfaces | uncertain | may return no points |
 

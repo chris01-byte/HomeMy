@@ -13,7 +13,7 @@ from conftest import BODY_MODEL
 try:
     import rclpy
     from ament_index_python.packages import PackageNotFoundError, get_package_prefix
-    from geometry_msgs.msg import TransformStamped, Twist
+    from geometry_msgs.msg import TransformStamped, Twist, Vector3Stamped
     from nav2_msgs.msg import CollisionMonitorState
     from nav_msgs.msg import OccupancyGrid
     from rclpy.executors import SingleThreadedExecutor
@@ -43,6 +43,9 @@ CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 WALLS = room(3.0, 2.5, 2.5) + [((-2.5, -2.5, 2.5), (3.0, 2.5, 2.6))]       # and a ceiling
 
 
+ARMS_FREE = (0.8, 1.0, 1.0)     # what the filter reports for arms with nothing around them
+
+
 def with_room(boxes=()):
     return Boxes(list(boxes) + WALLS)
 
@@ -52,7 +55,7 @@ class World:
 
     def __init__(self):
         self.start, self.yaw, self.rate, self.since = time.time(), 0.0, 0.0, 0.0
-        self.scene, self.clouds, self.stream = with_room(), True, Stream()
+        self.scene, self.clouds, self.stream, self.arms = with_room(), True, Stream(), ARMS_FREE
         self.sensor = SimulatedL2(self, Pose.mounted())
         self.filter = ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
         self.node = rclpy.create_node("world")
@@ -60,7 +63,7 @@ class World:
         self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", self.sensor.pose))
         pub, sub = self.node.create_publisher, self.node.create_subscription
         self.obstacles, self.clearing = pub(PointCloud2, "/l2/obstacles", 5), pub(PointCloud2, "/l2/clearing", 5)
-        self.request = pub(Twist, "cmd_vel_smoothed", 1)
+        self.request, self.arms_free = pub(Twist, "cmd_vel_smoothed", 1), pub(Vector3Stamped, "l2/arms_free", 5)
         self.release = self.node.create_client(Trigger, "stop_latch/release")
         self.map, self.monitored, self.protected, self.stops = None, [], [], []
         sub(OccupancyGrid, "/costmap", lambda m: setattr(self, "map", m),
@@ -113,6 +116,11 @@ class World:
                         result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0)
                         for pub, part in ((self.obstacles, result.obstacles), (self.clearing, result.clearing)):
                             pub.publish(cloud_message(part, "base_footprint", to_stamp(cloud.stamp)))
+                        if self.arms:
+                            msg = Vector3Stamped()
+                            msg.header.stamp = to_stamp(cloud.stamp)
+                            msg.vector.x, msg.vector.y, msg.vector.z = self.arms
+                            self.arms_free.publish(msg)
             self.executor.spin_once(timeout_sec=0.005)
 
     def until(self, condition, limit, **kwargs):
@@ -179,7 +187,7 @@ def world(tmp_path_factory):
 
 @pytest.fixture(autouse=True)
 def fresh(world):
-    world.scene, world.clouds = with_room(), True
+    world.scene, world.clouds, world.arms = with_room(), True, ARMS_FREE
     world.run(1.5)                      # sees an empty room again, which clears the map in front
     yield
 
@@ -279,3 +287,22 @@ def test_monitor_alone_also_stops_without_clouds(world):
 def test_reverse_is_refused_without_a_sensor_to_the_rear(world):
     world.open_latch()
     assert not world.passes(-0.1) and set(world.protected) == {(0.0, 0.0)}
+
+
+def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):
+    world.open_latch()
+    assert world.passes(0.2) and world.passes(0.0, 0.3)
+    world.arms = (0.06, 1.0, 0.0)                                   # the way of the base itself is clear
+    assert not world.passes(0.2)
+    assert set(world.protected) == {(0.0, 0.0)} and "gripper" in world.latch.latch.reason
+    world.arms = ARMS_FREE
+    world.until(lambda: not world.latch.latch.closed, 7, speed=0.2)
+    assert world.passes(0.2)
+
+
+def test_stops_when_the_arms_are_unknown(world):
+    world.open_latch()
+    assert world.passes(0.2)
+    world.arms = None
+    assert world.until(lambda: world.latch.latch.closed, 1.0, speed=0.2) <= 0.8
+    assert world.latch.latch.needs_person and not world.passes(0.2)

@@ -8,14 +8,18 @@ from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
-from homemy_l2.obstacles import FilterLimits, ObstacleFilter, fit_floor, thin
-from homemy_l2.robot_model import ArmModel, RobotModel, load_body
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, fit_floor, thin
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
+
+
+CARRY = {name: {"shoulder": 0.0, "elbow": math.pi / 2} for name in ROBOT.arms}     # lower arms level, forward
+CARRYING = RobotModel(ROBOT.body, ArmModel(ARM_URDF), HeldObject(link="tip"))
 
 
 class Tilted:
@@ -129,3 +133,78 @@ def test_no_floor_in_an_empty_cloud():
     assert fit_floor(np.empty((0, 3)), FilterLimits(), np.random.default_rng(0)) is None
     r = ObstacleFilter(ROBOT).process(np.empty((0, 3)), FORWARD, 0.0)
     assert len(r.obstacles) == len(r.clearing) == 0 and not r.floor_seen
+
+
+def grasp_points():
+    """Position of the test arm's fingertips in the pose CARRY; x of the tip points up there."""
+    [box] = [s for s in CARRYING.moving(CARRY, 0.0, ["rechts"]) if s.kind == "box" and s.size[0] == pytest.approx(0.33)]
+    return box
+
+
+def test_room_for_a_held_object_stands_upright_at_the_grasp_point():
+    box = grasp_points()
+    assert abs(box.rotation[2, 0]) == pytest.approx(1.0)
+    assert box.centre[:2] == pytest.approx([0.3, -0.26])
+    assert len(CARRYING.moving(CARRY, 0.0)) == len(CARRYING.moving(CARRY, 0.0, ["rechts"])) - 1
+
+
+@pytest.mark.parametrize("holding", [(), ("links",), ("rechts",)])
+def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
+    box = grasp_points()
+    bottle = Shape("cylinder", np.eye(3), box.centre, np.array([0.042, 0.30]))         # 0.30 m of the room's 0.33 m
+    body = [Shape("box", s.rotation, s.centre, s.size - 0.01) for s in ROBOT.fixed()
+            if not np.allclose(s.size, [0.1, 0.09, 0.1])]
+    sensor = SimulatedL2(Solids(body + ROBOT.moving(CARRY, 0.0) + [bottle], Boxes()), Pose.mounted(), seed=4)
+    f = ObstacleFilter(CARRYING)
+    for i in range(3):
+        found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
+        r = f.process(sensor.pose.to_base(np.vstack([p.points(d)[0] for d in found])), CARRY, 0.0, holding)
+        assert (len(r.obstacles) == 0) == (holding == ("rechts",))
+
+
+def reach(points, angles=CARRY, holding=("rechts",)):
+    return arms_free(np.array(points, float), CARRYING.moving(angles, 0.0, holding))
+
+
+def test_way_ahead_of_arm_and_object():
+    # the object reaches x = 0.3 + 0.045 m, plus 0.03 m margin
+    assert reach([[0.60, -0.26, 0.757]]) == pytest.approx((0.225, LOOK_ROUND, LOOK_ROUND), abs=0.002)
+    assert reach([[0.60, -0.26, 0.90]])[0] == pytest.approx(0.225, abs=0.002)       # at the height of the object
+    assert reach([[0.60, -0.26, 0.90]], holding=())[0] == pytest.approx(0.53, abs=0.002)    # only the upper arm
+    assert reach([[0.60, -0.26, 0.40]])[0] == LOOK_AHEAD                            # a low table below it
+    assert reach([[0.60, 0.0, 0.757]])[0] == LOOK_AHEAD                             # between the arms
+    assert reach([[0.36, -0.26, 0.757]])[0] == 0.0                                  # already within the margin
+    assert reach(np.empty((0, 3))) == (LOOK_AHEAD, LOOK_ROUND, LOOK_ROUND)
+
+
+def test_way_around_while_turning():
+    post = [[0.05, -0.41, 0.757]]                       # to the right of the right hand
+    forward, left, right = reach(post)
+    assert forward == LOOK_AHEAD and left == LOOK_ROUND
+    assert math.radians(20) < right < math.radians(45)
+
+
+def test_look_ahead_agrees_with_a_simple_search():
+    rng = np.random.default_rng(3)
+    for _ in range(20):
+        moving = CARRYING.moving({n: dict(zip(("shoulder", "elbow"), rng.uniform(0, 2, 2))) for n in ROBOT.arms}, 0.0, ["links"])
+        points = rng.uniform([-0.5, -0.9, 0.3], [1.2, 0.9, 1.3], (30, 3))
+        points = points[~np.any([s.inside(points, 0.06) for s in moving], axis=0)]
+        forward, left, right = arms_free(points, moving)
+
+        def touches(moved):
+            return any(s.inside(moved, 0.015).any() for s in moving)
+
+        for d in np.arange(0, forward - 0.02, 0.01):
+            assert not touches(points - [d, 0, 0])
+        for free, side in ((left, 1), (right, -1)):
+            for a in np.arange(0, free + 1e-6, math.radians(4)):
+                assert not touches(points @ rpy(0, 0, side * a))
+
+
+def test_object_can_be_brought_to_a_table():
+    """The arm carries the grasp point 14 cm above the table top; the object must not stop the robot there."""
+    top = [[x, y, 0.757 - 0.14] for x in np.arange(0.25, 0.8, 0.05) for y in np.arange(-0.5, 0.5, 0.05)]
+    assert reach(top)[0] == LOOK_AHEAD
+    higher = [[x, y, z + 0.06] for x, y, z in top]
+    assert reach(higher)[0] < 0.01
