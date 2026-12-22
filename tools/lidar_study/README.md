@@ -40,6 +40,7 @@ cd tools/lidar_study && python diagramme.py ../../docs/decisions/2026-12-20-4d-l
 | `faelle.py` | Detection distance for 8 household cases, 4 mounts, 2 sensors, 2 time windows |
 | `kante.py` | Table edge estimate (distance, direction, height) while approaching |
 | `armkonflikt.py` | Whether an arm reaches the sensor housing |
+| `kuenstlicher_l2.py` | Sends these scenes over UDP as a synthetic L2 (package `src/homemy_l2`); `--roboter ruhe` adds the robot model |
 | `bild.py`, `ansichten.py`, `schaubilder.py`, `diagramme.py` | Renders and charts |
 
 ## Model assumptions
