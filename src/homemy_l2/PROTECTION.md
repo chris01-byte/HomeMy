@@ -53,7 +53,8 @@ above a table. `check_arms: false` is only for a robot without arms; the launch 
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
 A person is needed after switching on, and if something is still too close after going back or there
-is no way back: service `stop_latch/release`. `stop_latch/state` says what the robot is doing.
+is no way back: service `stop_latch/release`. After a start by the Power button the lifecycle manager
+shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet). `stop_latch/state` says what the robot is doing.
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.
 
 **All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4`.** With the shared memory of

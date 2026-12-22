@@ -99,7 +99,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.
 - Final production mechanics: enclosure, component-height envelope, airflow, service access, busbar geometry, battery enclosure/venting, and chassis heat-spreader interface.
 - Exact Power-button timing, heartbeat, non-volatile logging, and temperature thresholds start as configurable Revision-A choices and become production limits only after validation.
-- Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
+- Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology; adopt `docs/decisions/2026-12-22-power-button-releases.md`.
 - Final onboard computer hardware and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
 - Final RobStride joint selection/reduction, USB-CAN adapter, CAN identifiers/message contract, and RS485 addressing/update rates.
