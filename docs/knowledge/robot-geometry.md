@@ -34,7 +34,7 @@ Source: CAD (STEP V2) unless marked. Read and sliced with `tools/lidar_study/ste
 
 HomeMy's body model for the arm follows this line in 1 cm bands ([`hardware/arm-body-model/`](../../hardware/arm-body-model/README.md)).
 
-The owner confirmed the shape on 2026-12-22. It is drawn as four quarter shells in [`homemy_glocke_schmal.step`](../../hardware/bell/homemy_glocke_schmal.step) (method and open points: [`tools/bell_shape/`](../../tools/bell_shape/README.md)). `homemy.step` itself still holds the V2 bell, which is up to 21 mm wider than the limit, most at 0.40 m.
+The owner confirmed the shape on 2026-12-22. It is drawn as four quarter shells and in one piece in [`hardware/bell/`](../../hardware/bell/README.md), without joints: the owner designs new ones. `homemy.step` itself still holds the V2 bell, which is up to 21 mm wider than the limit, most at 0.40 m.
 
 | Clearance, exact surfaces (Simulation) | V2 bell | Narrowed bell |
 | --- | --- | --- |
