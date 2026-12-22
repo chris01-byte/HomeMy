@@ -10,7 +10,7 @@ Source: the arm repository at `main` `62e6405` (its `CURRENT_STATE.md`, `docs/ma
 | --- | --- |
 | Joints | J1 to J4 RobStride RS02, J5 and J6 RS00, J2 with 5:1 gearbox |
 | Bus | CAN at 1 Mbit/s, driver `robstride_ros2` 0.3.0 with ros2_control |
-| Gripper | 85 mm parallel gripper with DYNAMIXEL XL330-M077-T on TTL (U2D2 or OpenRB-150), self-locking spindle, current limit 1.0 A in the servo, at most 28 N per finger requested |
+| Gripper | 85 mm parallel gripper with DYNAMIXEL XL330-M077-T on TTL (Waveshare Bus Servo Adapter (A), one per arm, owner's decision of 2026-12-22; it passes its supply on to the servo, so 5 V only), self-locking spindle, current limit 1.0 A in the servo, at most 28 N per finger requested |
 | Wrist camera | Orbbec Gemini 305; it faces the robot in rest so the robot can pass corners |
 | Mounting | shoulders 0.26 m beside the centre, J1 base 1.057 m with the lift at the top |
 
