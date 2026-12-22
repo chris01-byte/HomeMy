@@ -24,6 +24,8 @@ The OAK alone cannot measure it at the standing position (see [sensors.md](senso
 
 The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤ 9.2 mm in distance, ≤ 1.9° in direction and ≤ 1.1 mm in height. Points on the robot itself must be filtered out first, or the tower front looks like an edge.
 
+The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does this with a full head turn. With the real surfaces and the slower head it stays within 7.6 mm, 1.1° and 1.1 mm at the standing position (Simulation, 2026-12-22).
+
 ## Finding and grasping the object
 
 | Step | Who | Result in simulation |

@@ -106,6 +106,7 @@ class L2Filter(Node):
 
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
         self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
+        self.surroundings_pub = self.create_publisher(PointCloud2, "l2/surroundings", 5)
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
@@ -147,6 +148,8 @@ class L2Filter(Node):
             return
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
+        if self.surroundings_pub.get_subscription_count():
+            self.surroundings_pub.publish(cloud_message(result.surroundings, self.frame, msg.header.stamp))
         forward, left, height = result.floor
         values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
                   "milliseconds": 1000 * (time.perf_counter() - started)}

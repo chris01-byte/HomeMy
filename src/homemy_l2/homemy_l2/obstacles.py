@@ -31,6 +31,7 @@ class FilterLimits:
 class Result:
     obstacles: np.ndarray           # (n, 3), z is the height above the floor
     clearing: np.ndarray            # (n, 3) everything seen that is not the robot, for ray tracing
+    surroundings: np.ndarray        # the same with every point, for measuring
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
     floor_seen: bool
     counts: dict = field(default_factory=dict)
@@ -152,7 +153,7 @@ class ObstacleFilter:
             index, counts = cells(candidates[:, :2], 2 * limits.voxel)
             low = candidates[:, 2] < limits.low_height
             candidates = candidates[~low | (counts[index] >= limits.low_points)]
-        return Result(thin(candidates, limits.voxel), thin(rest, limits.voxel),
+        return Result(thin(candidates, limits.voxel), thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

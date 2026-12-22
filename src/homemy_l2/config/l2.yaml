@@ -49,3 +49,23 @@ l2_filter:
     floor_offset: 0.03
     floor_noise: 0.02
     floor_points: 80
+
+table_edge:
+  ros__parameters:
+    odom_frame: odom
+    clouds: 2                   # one full head turn
+    min_height: 0.55            # m
+    max_height: 0.94            # m, just below the L2
+    max_distance: 2.0           # m from the robot's centre
+    half_width: 0.6
+    strip: 0.05
+    min_strips: 6
+    min_depth: 0.15
+    max_residual: 0.010
+    max_angle_deg: 45.0
+    free_half_width: 0.40
+    max_height_spread: 0.012
+    noise: 0.008
+    distance_bias: 0.004
+    angle_bias_deg: 0.4
+    height_bias: 0.002

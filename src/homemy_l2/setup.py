@@ -22,5 +22,6 @@ setup(
     entry_points={"console_scripts": [f"{PACKAGE} = {PACKAGE}.cli:main",
                                       f"l2_driver = {PACKAGE}.driver_node:main",
                                       f"l2_filter = {PACKAGE}.filter_node:main",
-                                      f"stop_latch = {PACKAGE}.latch_node:main"]},
+                                      f"stop_latch = {PACKAGE}.latch_node:main",
+                                      f"table_edge = {PACKAGE}.edge_node:main"]},
 )

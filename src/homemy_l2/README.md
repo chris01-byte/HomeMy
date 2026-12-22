@@ -20,6 +20,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
+| `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `latch.py`, `latch_node.py` | keeps the robot stopped until it is released |
 | `scene.py` | boxes on a floor for the synthetic L2 |
@@ -68,6 +69,7 @@ shapes in the arm's URDF.
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
+| `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from `mount` in the configuration |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -96,6 +98,29 @@ Known limits:
 - **An object in the gripper is still an obstacle.** The filter does not know it yet.
 - Missing floor, such as stairs going down, is not reported. HomeMy runs on level floors only
   (owner, 2026-12-22).
+
+## Table edge
+
+`l2/table_edge` (`geometry_msgs/PoseWithCovarianceStamped`, in `base_footprint`) is the interface to
+navigation and arm. It works only while somebody listens and needs odometry to join two clouds.
+
+- **Position:** x is the distance of the edge on the robot's centre line, z the height of the top.
+- **Orientation:** x points into the table. Yaw 0 means square in front of it, positive: the edge is
+  turned to the left.
+- **Covariance:** x, z and yaw, including the systematic part known from the simulation.
+- **No message means no usable edge.** `l2/table_edge/state` says why. Consumers check the age.
+
+Nothing is reported when something stands in front of the edge, such as an open drawer or a chair.
+It looks for tops from 0.55 to 0.94 m. From 0.9 m upwards it needs to be within about 0.5 m,
+because the L2 then only grazes the top.
+
+| Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
+| --- | --- | --- |
+| Edge 0.26 to 0.35 m ahead (standing), tables 0.60 to 0.92 m | 7.6 mm, 1.1°, height 1.1 mm | always |
+| Edge 0.5 to 1.5 m ahead, tables 0.60 and 0.75 m | 7.0 mm, 2.9°, height 0.5 mm | always |
+
+While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
+For the last centimetres the robot should creep or stand.
 
 ## Navigation and protection
 

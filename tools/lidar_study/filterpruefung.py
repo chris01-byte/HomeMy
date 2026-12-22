@@ -1,7 +1,7 @@
-"""Prüft den Hindernisfilter (src/homemy_l2) gegen die echten Oberflächen: Körper aus dem CAD, beide Arme aus
-ihren Netzen, Haushaltsszenen.
+"""Prüft Hindernisfilter und Tischkante (src/homemy_l2) gegen die echten Oberflächen: Körper aus dem CAD, beide
+Arme aus ihren Netzen, Haushaltsszenen.
 
-Aufruf: python filterpruefung.py arme|faelle <arm.urdf>
+Aufruf: python filterpruefung.py arme|faelle|kante <arm.urdf>
 arm.urdf: xacro .../roboterarm_description/urdf/roboterarm.urdf.xacro > arm.urdf
 """
 import sys
@@ -14,10 +14,12 @@ from faelle import FAELLE
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
 from homemy_l2 import protocol as p
+from homemy_l2.edge import find_edge
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
 from homemy_l2.scene import Pose
 from homemy_l2.sim import SimulatedL2
+from homemy_l2.stream import Stream
 
 LAGE = Pose.mounted()
 GRENZEN = np.degrees([(-2.094, 0.174), (0, 1.832), (-0.523, 2.617), (-2.059, 2.059), (-0.174, 3.49), (-2.076, 1.745)])
@@ -86,6 +88,32 @@ def faelle(modell):
         print(f'  {fall:14s}', ' '.join(f'{v:4d}' for v in zeile), '  (0,02 0,05 0,1 0,2 0,4 0,8 1,2 1,6 2,0 m vor dem Sockel)')
 
 
+def kante(modell, stellung='ruhe'):
+    """Ganze Kette vom Paket bis zur Kante, je Messung zwei Wolken."""
+    q = STELLUNGEN[stellung]
+    rob = roboter(q)
+    for hoehe in (0.60, 0.75, 0.92):
+        for e in (.26, .28, .35, .5, .75, 1.0, 1.5):
+            fehler, versuche = [], 0
+            for yaw in ((0,) if e < .4 else (0, 10, -20)):
+                teile = [(n, m) for n, m, _ in ab.szene('tisch', e - .2, yaw_deg=yaw)]
+                for _, m in teile[:-1]:
+                    m.apply_translation((0, 0, hoehe - .75))
+                l2, strom, f = SimulatedL2(Netze(rob, teile), LAGE, seed=int(e * 100) + yaw), Stream(), ObstacleFilter(modell)
+                vorige = None
+                for t, g in l2.advance(3.0 if e < .4 else 1.6):
+                    for c in strom.feed(g, 1e9 + t)[0]:
+                        jetzt = f.process(l2.pose.to_base(c.points), winkel(modell, q), 0).surroundings
+                        if vorige is not None:
+                            k, _ = find_edge(np.vstack([vorige, jetzt]))
+                            versuche += 1
+                            if k:
+                                fehler.append((1e3 * (k.distance - e), np.degrees(k.angle) - yaw, 1e3 * (k.height - hoehe)))
+                        vorige = jetzt
+            groesster = np.abs(fehler).max(axis=0).round(1).tolist() if fehler else '-'
+            print(f'  Tisch {hoehe:.2f} m, Kante {e:.2f} m: gefunden {len(fehler)}/{versuche}, größter Fehler mm, Grad, mm: {groesster}')
+
+
 if __name__ == '__main__':
     m = RobotModel(load_body(REPO / 'hardware' / 'arm-body-model' / 'homemy.yaml'), ArmModel(Path(sys.argv[2]).read_text()))
-    dict(arme=arme, faelle=faelle)[sys.argv[1]](m)
+    dict(arme=arme, faelle=faelle, kante=kante)[sys.argv[1]](m)

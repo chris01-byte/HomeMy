@@ -1,4 +1,4 @@
-"""Driver and obstacle filter for the L2.
+"""Driver, obstacle filter and table edge for the L2.
 
 sim:=true uses the synthetic L2 on this computer instead of the device.
 arms:=false runs the filter without arms, only while none is mounted.
@@ -37,6 +37,8 @@ def start(context):
             robot["lift.topic"] = ""
         actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", output="screen",
                             parameters=[config, robot]))
+        actions.append(Node(package="homemy_l2", executable="table_edge", name="table_edge", output="screen",
+                            parameters=[config]))
     if is_true("protection"):
         nav2 = str(Path(get_package_share_directory("homemy_l2")) / "config" / "nav2_l2.yaml")
         actions += [
