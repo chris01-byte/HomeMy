@@ -58,7 +58,7 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | --- | --- | --- |
 | STL-27L | housing x +0.133 to +0.179 m, centred, z 0.137 to 0.159 m | scan plane about 0.15 to 0.16 m |
 | OAK-D-S2 | x −0.004 to +0.039 m, y −0.056 to +0.051 m, z 1.198 to 1.291 m | on the top deck, looking forward |
-| Unitree L2, accepted, not mounted | scan point (0.18, 0, 0.96) m above the floor, axis 20° down; on its back on a 20° wedge, centre of the mounting face about 0.975 m high (Unitree's point cloud origin) | box with the wedge x 0.130 to 0.230 m, y ±0.045 m, z 0.915 to 1.015 m, below the top deck edge at 1.016 m |
+| Unitree L2, accepted, not mounted | scan point (0.155, 0, 0.950) m, axis 20° down; centre of the mounting face (0.1132, 0, 0.9652) m, Unitree's point cloud origin | through an opening Ø 84 mm in the tower front, centre 0.957 m high ([decision](../decisions/2026-12-22-l2-in-tower-front.md)); housing x 0.100 to 0.176 m, z 0.920 to 1.001 m |
 
 ## Arms
 
@@ -78,4 +78,4 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | Body | −0.204 to +0.200 m | ±0.25 m |
 | With arms hanging | −0.204 to +0.200 m | ±0.31 m |
 
-The L2 on its wedge reaches x = +0.230 m at 0.915 to 1.015 m. Arms in other poses reach further: the arm repository lists the poses.
+The L2 reaches x = +0.176 m, less than the base. Arms in other poses reach further: the arm repository lists the poses.

@@ -30,7 +30,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The battery's external 60 A fuse is the only melting fuse. TPS26631 devices protect the PC and 5 V converter inputs; one TPS48110-Q1 motion gate protects passive arm, drive, and lift-converter outputs.
 - The external 5 V converter is to provide at least 5 V/5 A continuous; no software current limit is credited as its protection.
 - The external AI server remains remote and optional. Its failure maps to READY_LIMITED only after local mandatory checks pass.
-- STL-27L stays the primary 2D source for the floor plane at about 0.15 m, rear included. An accepted Unitree L2 at the tower front (0.96 m, 20° down) adds 3D obstacles above that plane and measures table edges; it replaces the "future OAK 4D" role.
+- STL-27L stays the primary 2D source for the floor plane at about 0.15 m, rear included. An accepted Unitree L2 at the tower front (0.95 m, 20° down) adds 3D obstacles above that plane and measures table edges; it replaces the "future OAK 4D" role.
 - Navigation is hybrid: maps, localization and `robot_navigation` stay 2D; L2 points feed the obstacle layers and the collision monitor. Evidence: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
 - Power-on, restart, ready state, and fault recovery never authorize motion automatically.
@@ -102,7 +102,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
 - Final onboard computer hardware and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
-- L2 power tap (12 V, 13 W peak, within `PC-002`), Ethernet port, final mount and visor band.
+- L2 power tap (12 V, 13 W peak, within `PC-002`), Ethernet port, tower opening and holder.
 - Final RobStride joint selection/reduction, USB-CAN adapter, CAN identifiers/message contract, and RS485 addressing/update rates.
 - Exact local model implementations, accelerator, ROS interfaces, and validation thresholds for semantic perception and grasping.
 - External AI health endpoint, authentication storage, and capability protocol.

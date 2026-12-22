@@ -24,7 +24,7 @@ Navigation starts in simulation or a non-moving drivebase profile. A successful 
 
 | Area | Required evidence before real navigation |
 | --- | --- |
-| Footprint | measured base_link origin, chassis outline, wheels, bumpers, cables, sensor housings including the L2 housing (up to about 8 cm from the tower front at 0.92 to 1.01 m), fixed protrusions, and every permitted operating configuration |
+| Footprint | measured base_link origin, chassis outline, wheels, bumpers, cables, sensor housings including the L2 housing (38 mm from the tower front at 0.92 to 1.00 m, behind the front edge of the base), fixed protrusions, and every permitted operating configuration |
 | Padding | documented safety margin derived from measurements and the intended environment; no source robot radius or footprint is reused |
 | LiDAR installation | commissioned STL-27L pose, direction, masks, normalized scan, timestamp limits, and known blind zones; commissioned L2 pose, self filter for body and moving arms, height band, point-age limits, and coverage boundary |
 | Drivebase | commissioned ESS23-RS odometry, acceleration, braking, speed limits, and verified stop behavior |

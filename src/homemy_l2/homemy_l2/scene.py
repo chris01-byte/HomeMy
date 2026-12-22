@@ -59,8 +59,8 @@ class Pose:
         return np.asarray(points) @ self.rotation.T + self.position
 
     @classmethod
-    def mounted(cls, scan_point=(0.18, 0.0, 0.96), tilt_deg=20.0, scan_height=0.0445):
-        """L2 at the tower front, axis tilt_deg below the horizon, cable outlet downwards.
+    def mounted(cls, scan_point=(0.155, 0.0, 0.95), tilt_deg=20.0, scan_height=0.0445):
+        """L2 in the opening of the tower front, axis tilt_deg below the horizon, cable outlet downwards.
 
         scan_point is the optical centre; it sits scan_height above the mounting face.
         """

@@ -24,8 +24,8 @@ def cloud(sensor, seconds):
 def test_mount_matches_the_decision():
     pose = Pose.mounted()
     assert np.linalg.det(pose.rotation) == pytest.approx(1.0)
-    assert pose.position == pytest.approx([0.138, 0, 0.975], abs=0.001)     # centre of the mounting face
-    assert pose.to_base([0, 0, 0.0445]) == pytest.approx([0.18, 0, 0.96])
+    assert pose.position == pytest.approx([0.1132, 0, 0.9652], abs=1e-4)     # centre of the mounting face
+    assert pose.to_base([0, 0, 0.0445]) == pytest.approx([0.155, 0, 0.95])
     assert pose.rotation[:, 0][2] > 0.9                                     # cable outlet points down
 
 

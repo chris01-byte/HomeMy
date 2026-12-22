@@ -7,13 +7,13 @@ import argparse, sys
 from pathlib import Path
 import abtastung as ab
 import strahlen
-from faelle import FAELLE, MOUNTS, robot_parts
+from faelle import FAELLE, robot_parts
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src' / 'homemy_l2'))
 from homemy_l2.cli import add_sensor_options, run
 from homemy_l2.scene import Pose
 
-EINBAU = Pose.mounted(*MOUNTS['A Stirn 0,96 m'])
+EINBAU = Pose.mounted()
 
 
 class Netzszene:

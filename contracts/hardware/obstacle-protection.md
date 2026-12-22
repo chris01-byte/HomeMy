@@ -44,12 +44,12 @@ Protection volumes, response distance, speed limits, and braking allowance must 
 
 ## Coverage Boundary
 
-Simulated with the HomeMy STEP V2 and both arms; D1 confirms it on hardware.
+Simulated with the HomeMy STEP, the narrowed bell and both arms for the [mount in the tower front](../../docs/decisions/2026-12-22-l2-in-tower-front.md); D1 confirms it on hardware.
 
 | Region | Covered by | Known limit |
 | --- | --- | --- |
 | Floor plane at 0.15 to 0.16 m, all around | STL-27L | 87 to 94 % of directions; rear diagonals blocked by posts and wheels; the band between base and bell must stay open |
-| Front, from 1 cm ahead of the base to above robot height | L2 | full up to ±60° from the driving direction, 84 % at ±75°, 42 % at ±90° |
+| Front, from 3 cm ahead of the base to above robot height | L2 | full up to ±70° from the driving direction, 91 % at ±75°, almost nothing from ±80° |
 | Beside and behind the robot above the STL plane | nothing live | only obstacles kept in the costmap from earlier views |
 | Flat objects below about 3 cm, cables | nothing | not separable from the floor at 2 cm accuracy |
 | Glass, mirrors, black surfaces | uncertain | may return no points |
