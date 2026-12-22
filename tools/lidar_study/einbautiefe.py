@@ -11,7 +11,7 @@ import strahlen
 from faelle import robot_parts
 
 FRONT = 0.1375                         # Außenseite der Turmfront, Blende bündig
-OEFFNUNG = (0.957, 0.042)              # Höhe der Mitte und Halbmesser (m)
+OEFFNUNG = (0.956, 0.043)              # Höhe der Mitte und Halbmesser (m)
 BUENDEL = 0.010
 ABSTAENDE = (0, .02, .05, .1, .2, .4, .8, 1.2, 1.6, 2.0)
 

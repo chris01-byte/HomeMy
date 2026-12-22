@@ -1,6 +1,6 @@
 # Unitree L2 through the tower front
 
-Status: accepted by the owner on 2026-12-22. Replaces the depth, height and wedge of mount A in the [L2 decision](2026-12-20-4d-lidar-on-tower.md); sensor, tilt and role stay. Calculated only, nothing printed or mounted.
+Status: accepted by the owner on 2026-12-22. Replaces the depth, height and wedge of mount A in the [L2 decision](2026-12-20-4d-lidar-on-tower.md); sensor, tilt and role stay. Calculated only, nothing printed or mounted. Parts: [`hardware/l2-mount/`](../../hardware/l2-mount/README.md).
 
 ## Context
 
@@ -15,7 +15,7 @@ The L2 looks through a round opening in the tower front; its rear part, the hold
 | Scan point | x = 0.155 m, y = 0, z = 0.950 m (25 mm further back and 10 mm lower than before) |
 | Axis | 20° down, cable outlet downwards |
 | Centre of the mounting face (origin of the point cloud) | x = 0.1132 m, z = 0.9652 m |
-| Opening | Ø 84 mm, centre at z = 0.957 m: 3 mm of air when the L2 is pushed straight through from inside |
+| Opening | Ø 86 mm, centre at z = 0.956 m: at least 2.5 mm of air when the L2 is pushed straight through from inside, at any head position |
 | Visor band | flush with the tower front, x = 0.1375 m |
 | Stands out | 38 mm; 24 mm behind the front edge of the base |
 | Free depth inside | about 75 mm behind the front for housing, holder and cable |
@@ -49,7 +49,7 @@ The angles hold at 0.6 m from the centre, 0.3 to 1.2 m high.
 ## Impact
 
 - The housing lies inside the L2 box of `hardware/arm-body-model/homemy.yaml` or inside the tower. The file needs no change; the box could end at x = 0.185 m instead of 0.230 m.
-- The front segment of the tower shell needs the opening and an inside holder. `homemy.step` is unchanged.
+- The front segment of the tower shell gets the opening and an inside holder, both in `hardware/l2-mount/`. `homemy.step` is unchanged and shows no fixing for this segment; the pose of the L2 depends on it.
 - To the side the L2 sees nothing beyond about ±75 to 80°. Turning on the spot depends on what the costmap has seen before, as the obstacle-protection contract already requires.
 - The L2 gives off part of its 10 W inside the tower. The manual allows at most 85 °C at its bottom.
 

@@ -58,7 +58,7 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | --- | --- | --- |
 | STL-27L | housing x +0.133 to +0.179 m, centred, z 0.137 to 0.159 m | scan plane about 0.15 to 0.16 m |
 | OAK-D-S2 | x −0.004 to +0.039 m, y −0.056 to +0.051 m, z 1.198 to 1.291 m | on the top deck, looking forward |
-| Unitree L2, accepted, not mounted | scan point (0.155, 0, 0.950) m, axis 20° down; centre of the mounting face (0.1132, 0, 0.9652) m, Unitree's point cloud origin | through an opening Ø 84 mm in the tower front, centre 0.957 m high ([decision](../decisions/2026-12-22-l2-in-tower-front.md)); housing x 0.100 to 0.176 m, z 0.920 to 1.001 m |
+| Unitree L2, accepted, not mounted | scan point (0.155, 0, 0.950) m, axis 20° down; centre of the mounting face (0.1132, 0, 0.9652) m, Unitree's point cloud origin | through an opening Ø 86 mm in the tower front, centre 0.956 m high ([decision](../decisions/2026-12-22-l2-in-tower-front.md)); housing x 0.100 to 0.176 m, z 0.920 to 1.001 m |
 
 ## Arms
 
