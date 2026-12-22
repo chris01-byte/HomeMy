@@ -1,0 +1,197 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B08",
+ "urteile": [
+  {
+   "befund": "B08-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt. Mein eigenes Modell aus der Netzliste (121 Einzelfehler, jeder unbestimmte Pegel mit 0 und 1 durchgespielt) findet dieselben 14 Fehler, bei denen der Not-Halt auch mit laufender Firmware nicht (8) oder nicht garantiert (6) wirkt, und dieselben drei Fehler, bei denen das Gate ohne Freigabe einschaltet oder einschalten kann. Auch die Folgen von durchlegiertem Q7/Q8 und offenem PD-Pin bestätigen sich. Die Einkanaligkeit ist in E4c bewusst entschieden, die Art widerspruch_entscheidung ist also richtig. M ist angemessen: Ohne Fehler wirkt die Kette zuverlässig und unabhängig von der Firmware (nicht H). Der Einzelfehler ist aber nicht abgedeckt und muss vor Versuchen mit Antrieben durch eine unabhängige Trennung beherrscht sein (nicht N).",
+   "eigener_nachweis": "rechnungen/B08X_logik.txt: 768 fehlerfreie Fälle ohne Abweichung. Nicht abgefangen: U61.2, U61.3, U61.4, U61.5, U61 high, U61.4-5, U29.5-6, U54.2, U54 high, U54.4-5, R238 offen, J22.1-2, J22.2 an 3,3 V, J22.2 an 5 V. rechnungen/B08X_ergaenzung.txt, Abschnitt 5, PD offen (SFFS364 S. 7): nach dem Not-Halt 0,28/0,43/0,62 s voll leitend, dann 1,4/1,7/2,1 s im Linearbetrieb; bis zum vollen Abfall 145 bis 218 J bei 5 A und 581 bis 872 J bei 20 A. rechnungen/B08X_schleife.txt, R238 offen: Haltezeit 0,04 s bei 5 µA, 2,1 s bei 100 nA, 212 s bei 1 nA. rechnungen/B08X_firmware.txt, Fall E: Hauptschalter öffnet nach 7,0 bis 95,0 s.",
+   "berichtigung": "(a) Zählung: U27 Pin 7 (PRE_N) offen ist zu Unrecht als „Not-Halt bleibt wirksam“ eingestuft. Nach der Funktionstabelle (SCES794G S. 10) ergibt PRE = L auch bei CLR = L den Zustand Q = H; mit schwebendem PRE wirkt der Löschpfad also nicht garantiert. Richtig ist: 103 von 138 wirksam, 21 nur durch die Firmware abgefangen, 14 nicht abgefangen. (b) Empfehlung 1 (unabhängige Trennung als Pflicht) steht schon in requirements.yaml (Zeile 481), REV_A_ASSUMPTIONS A14 und der Nachverfolgung. Offen sind zwei abweichende Textstellen und das Bauteil selbst, siehe B08X-02. (c) Empfehlung 2 (zweiter Öffner, der den Hauptschalter ohne Firmware öffnet) ist die in E4c ausdrücklich nicht gewählte Variante B; das ist dem Projektinhaber zu sagen."
+  },
+  {
+   "befund": "B08-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Im Programm bestätigt: motion.c wertet armed_sense nur in den Phasen WAIT_ARMED bis PARKING aus, app.c vergleicht IO47 und IO42 nirgends. In meinem eigenen Lauf bleiben 20 Betätigungen mit totem Löschpfad ohne besondere Meldung. Auch der Verzug durch den Flash-Eintrag vor board_write() stimmt. M passt: Ein Fehlerfall ist nicht abgedeckt und durch Firmware lösbar.",
+   "eigener_nachweis": "rechnungen/B08X_firmware.txt, Fall D: 20 Freigaben angenommen, 20-mal Latch = 1 bei offener Schleife, 0 andere Meldungen als PERMIT_LOOP_OPEN. rechnungen/B08X_logik.txt: 6 Fehler mit eindeutig IO42 = 1 bei IO47 = 0 (U29, U50, U27 hängen high; U29.4-5, U50.4-5, U27.6-7). main.c Zeilen 75-76, storage.c Zeilen 84-90, ESP32-S3 Datenblatt v2.2 S. 68: Seite 0,8/5 ms, Sektor 70/500 ms.",
+   "berichtigung": "(a) 21 statt 20 Einzelfehler hängen allein an der Firmware; U27 Pin 7 offen fehlt (siehe B08-01). (b) Dass die Inbetriebnahme den Ausfall nicht aufdeckt, gilt nur für PRUEFSTAND_ANLEITUNG.md. DESIGN_REVIEW_AND_BRINGUP.md verlangt in Stufe T1 mit der Tabelle „Button and fault acceptance“ (Zeile „Hardware permission removed“), MOTION_CLEAR_N und U2.INP zu beobachten. MOTION_CLEAR_N bleibt bei fünf der sechs eindeutigen Fehler high und zeigt sie; ein hängender Q-Ausgang von U27 fällt nur auf, wenn REQUEST dabei gehalten wird. Für MOTION_CLEAR_N gibt es aber keinen Messpunkt. Die Auswirkung ist deshalb auf Ausfälle im späteren Betrieb und auf eine nicht vollständig ausgeführte Stufe T1 zu beschränken."
+  },
+  {
+   "befund": "B08-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Mit eigenem Lauf bestätigt: 20 ms nach dem Entriegeln sind alle Sperrbits gelöscht, ein MOTION_ENABLE wird ohne Quittung angenommen. Ohne Kommando bleibt alles gesperrt; SW-003 (LOCKED) ist von der PMU also nicht verletzt, deshalb M und nicht H. Die Entscheidung vom 2026-12-19 regelt nur, wer Befehle geben darf. Eine Quittungspflicht widerspricht ihr nicht, denn andere Ereignisse verlangen sie schon; die Art neu ist richtig. Zusätzlich ist die heutige Regel verkehrt herum: Eine Unterbrechung von 1 ms verlangt in 9 von 10 Phasenlagen eine Quittung, ein echter Not-Halt (ab 13 ms) nie.",
+   "eigener_nachweis": "rechnungen/B08X_firmware.txt, Fall A: Sperrbits 0x0000, ANGENOMMEN, Zustand freigegeben. Fall B: Quittung nötig in 9/5/1/0 von 10 Phasenlagen bei 1/5/9/13 ms. Fall C: Bus über 30 V nach 83 ms, freigegeben nach 160 ms allein durch das Entriegeln. pmu-events.yaml: 0x0406 auto, 0x0407 quittung. contracts/ros/ fehlt im Paket.",
+   "berichtigung": "Die vorgeschlagene Quittung über einen kurzen Druck auf J20 kollidiert mit FW-11: Derselbe Druck leitet das Herunterfahren ein (lifecycle.c Zeilen 55-57; eigener Lauf, Fall K: BUTTON_SHUTDOWN, Zustand SHUTTING_DOWN). Geeignet ist eine Bestätigung auf der Service-Seite oder ein eigener Bedienknopf; soll J20 dienen, müsste FW-11 geändert werden, und die Doppelbedeutung des Tasters wäre selbst ein Bedienrisiko."
+  },
+  {
+   "befund": "B08-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Zeiten stimmen: Defekt erkannt nach 5,0 s, Hauptschalter offen nach 7,0 s ohne Antwort von Linux und nach 95,0 s, wenn Linux nur DRIVES_OFF meldet; fährt Linux in 20 s herunter, sind es 35 s. E4b nennt als Restrisiko, dass die Antriebe während der Prüfzeit versorgt bleiben, aber keine Zeit. Für diesen Teil ist die Art widerspruch_entscheidung richtig. M passt: Einzelfehler nicht rechtzeitig abgedeckt, durch Firmware lösbar.",
+   "eigener_nachweis": "rechnungen/B08X_firmware.txt, Fälle E, F, H und J; pmu-parameters.yaml Zeilen 95-97 (Prüfzeit bis 30 s, Frist bis 10 s zulässig). Abfall um 3 V bei gesundem Schalter 26 ms (4337 µF, 19 W) und 397 ms (1128 µF, nur Platine).",
+   "berichtigung": "(a) Der zweite Teil (Gate leitet von Anfang an, keine Meldung) widerspricht keiner Entscheidung, sondern die Firmware weicht hier von FW-66 und E4b ab; siehe B08X-01. (b) Eine Prüfzeit von 0,5 s mit sofortigem Lösen von ESP_MAIN_HOLD löst falsch aus, wenn die Antriebe nach dem Stopp zurückspeisen: Mit 25, 40 oder 60 W Rückspeisung für 0,6 s meldet die Firmware einen Defekt (Fall J), und der Rechner ginge hart aus. (c) Die Stromschwelle „rund 1 A“ liegt unter der Messgenauigkeit: 1 A sind 10,5 mV, der Gesamtfehler des ADC beträgt ±50 mV, also ±4,8 A (ESP32-S3 S. 66). Brauchbar wäre ein Fenster für den Motion-Bus knapp unter der Akkuspannung zusammen mit einer abgeglichenen Stromschwelle von mindestens 5 A."
+  },
+  {
+   "befund": "B08-05",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Unabhängig nachgerechnet, gleiche Ergebnisse. Die Unterlagen (A14, WAKE_IO, externe Stückliste) verbieten Fremdspannung an J22, nennen aber die Folge „Not-Halt überbrückt“ nicht; die Art neu ist vertretbar. M passt: B08.1 nennt die Fremdspannung ausdrücklich, der Fall ist nicht abgedeckt und durch getrennte Verlegung beherrschbar. Auf der Platine liegen die J22-Netze mindestens 9,1 mm von 42-V-Kupfer entfernt; die Gefahr kommt also nur aus dem Kabelbaum. In welcher Reihenfolge D401 und U61 ausfallen, lässt sich nicht vorhersagen, daher wahrscheinlich.",
+   "eigener_nachweis": "rechnungen/B08X_schleife.txt: 42 V an 1 bis 10 Ω Quellwiderstand 21,7 bis 3,0 A und 441 bis 36 W dauernd in D400/D401 (Nennwert 90 W nur für 8/20 µs, SLLSEB1G S. 4); U61.2 8,7 bis 12,2 V bei 10 bis 14 V Klemmspannung (Grenzwert 6,5 V, SCES351Y S. 4); J22.1 mit offener Diode 176 mA in V3V3 und 6,8 W in R401; 5 V an J22.2 ergibt 4,36 V, höchstens 4,60 V. rechnungen/B08X_abstand42.txt: kleinster Abstand 9,14 mm (Bahnen über ihre ganze Länge abgetastet)."
+  },
+  {
+   "befund": "B08-06",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Unabhängig nachgerechnet, gleiche Zeiten. Im Druck steht an J22 tatsächlich nur die Bezeichnung. N passt: Eine Unterbrechung führt zu „Antriebe aus“, A14 verlangt schon einen gesicherten, beschrifteten Kabelsatz, und ein Beleg für Unterbrechungen über 67 µs an einem passenden Kontakt fehlt; mit einem solchen Beleg wäre es M. Zwei Ergänzungen: (1) C243 mit 1 µF verlängert bei offenem R238 auch das Festhalten des Zustands „geschlossen“ auf das Zehnfache (21 s statt 2,1 s bei 100 nA); wer C243 vergrößert, sollte R238 doppelt ausführen. (2) „Vertauschte Stecker führen immer zu Antriebe aus“ gilt nur für den Not-Halt-Stecker selbst. Ein dreiadriger UART-Stecker (Masse, TX, RX) von J21 passt auch auf J22 und legt den 3,3-V-Ruhepegel des Adapters an Pin 2; die Schleife liest dann geschlossen.",
+   "eigener_nachweis": "rechnungen/B08X_schleife.txt: 67/115/180 µs mit C243 73/100/126 nF, mit 1 µF 0,67/1,15/1,80 ms; 3,3 V an J22.2 ergibt 2,88 V an U61.2 bei höchstens 2,08 V Schwelle. rechnungen/B08X_druck.py: sichtbarer Text an J22 nur „J22“. rechnungen/B08X_firmware.txt, Fall B."
+  },
+  {
+   "befund": "B08-07",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Richtig ist: Alle Glieder der Stoppkette hängen an V3V3 aus U12, und die Aussage in E5 ist durch keinen Versuch belegt. Der beschriebene Weg über einen Regelfehler des Wandlers führt nach den Datenblättern aber in der Regel in den sicheren Zustand, und der Befund lässt die Angaben weg, die das zeigen. Übrig bleiben 42 V an J11 durch einen Verdrahtungsfehler (in E5 benannt, mit kodiertem Stecker angenommen) und ein schmales Fenster zwischen 6,5 und 7 V. Das verlangt eine Berichtigung von E5 und eine Vormerkung für Rev B, also N statt M.",
+   "eigener_nachweis": "Mean Well DDR-30-SPEC (2026-03-31) S. 2, Zeile OVER VOLTAGE; TI SNVSB66A S. 5 (U51 bis 6,5 V spezifiziert), SCES487J S. 4, SCES794G S. 5, SCES351Y S. 4 (VCC höchstens 6,5 V), SBVS160C S. 4 (U12 6 V). Netzliste: VCC aller Kettenglieder = V3V3, U12.3 = V5V = J11.1; SW_RESET_N verbindet U26.2 direkt mit U56.2. rechnungen/B08X_ergaenzung.txt, Abschnitt 2.",
+   "berichtigung": "(a) Der DDR-30L-5 begrenzt bei 5,75 bis 7 V nicht nur, er schaltet seinen Ausgang ab und bleibt aus, bis er neu eingeschaltet wird („Shut down o/p voltage, re-power on to recover“). Danach fehlen 5 V und 3,3 V, INP liegt über R237 und R39 auf low, und der Hauptschalter öffnet über U26, U56, U57, U58, U24 und U23. (b) „Der Watchdog kann dann nicht helfen“ stimmt bis 6,5 V nicht: U51 und die LVC-Gatter liegen dort noch innerhalb ihrer Grenzwerte; fällt der ESP32 aus, löscht U51 das Latch nach höchstens 1,84 s. (c) Umgekehrt ist der Always-on-Bereich oberhalb von 6,5 V nicht ganz unabhängig, weil SW_RESET_N ohne Widerstand an U56.2 (Grenzwert 6,5 V) liegt. (d) Der lange Tastendruck dauert mit den nachgereichten Daten des LTC2954 (2954fb S. 3) und C204 von 0,73 bis 1,26 µF 3,6/6,5/9,7 s statt 4,1 bis 9,5 s."
+  },
+  {
+   "befund": "B08-08",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "An den fünf Netzen liegt in der Netzliste kein Widerstand nach LOGIC_GND, und Pull-downs beseitigen dieselben acht Einzelfehler wie im Befund. N passt: Es geht um einzelne Lötfehler, der sinnvolle Weg ist eine Layoutänderung oder Rev B.",
+   "eigener_nachweis": "rechnungen/B08X_logik.txt: ohne Pull-downs 35 Einzelfehler mit nicht garantiertem Hardware-Pfad, mit Pull-downs 27; auch mit Firmware nicht abgefangen 14 und 12; es entfallen U27.5, U27.8, U29.4, U29.5, U50.4, U50.5, U61.4 und U61.5. rechnungen/B08X_ergaenzung.txt, Abschnitt 1.",
+   "berichtigung": "(a) Die Zahlen lauten 35 und 27 statt 34 und 26, weil U27 Pin 7 offen fehlt; dieser Fehler wird durch Pull-downs auch nicht behoben. (b) Der empfohlene Bereich bis 100 kΩ ist zu groß: Ist der VCC-Pin des treibenden Gatters offen, fließen im ungünstigsten Fall Ioff 10 µA und Eingangsstrom 5 µA (SCES487J S. 5); 100 kΩ ergeben 1,5 V und damit kein sicheres Low (0,8 V). Geeignet sind 10 bis 47 kΩ (0,15 bis 0,71 V)."
+  },
+  {
+   "befund": "B08-09",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Leitungslängen, Flanken und Grenzwert stimmen. Die Wirkung ist richtig als unkritisch bewertet: An den drei Open-Drain-Leitungen ist die fehlermeldende Flanke schnell (70 Ω) und nur die Rückkehr langsam, beim Optokoppler sind beide langsam; U27 lässt sich über diese Wege in keinem Fall setzen. N passt.",
+   "eigener_nachweis": "rechnungen/B08X_ergaenzung.txt, Abschnitte 6 und 7, mit Längen aus platine_bahnen.json: MOTION_FLT_N 280,2 mm 236/267/298 ns/V, MOTION_TEMP_FLT_N 292,9 mm 208/240/273 ns/V, ESP_WDO_N 48,6 mm 74/80/85 ns/V, CHOP_FAULT_N rund 3800 ns/V (VOS618A tr 10 µs). Grenze 10 ns/V: SCES487J S. 5.",
+   "berichtigung": "(a) Die zweite Empfehlung reicht nicht: Mit Pull-ups von 1 kΩ bleiben an MOTION_FLT_N und MOTION_TEMP_FLT_N 21 bis 30 ns/V, mit 2,2 kΩ 46 bis 66 ns/V; nur ESP_WDO_N käme mit 1 kΩ unter 10 ns/V. Für diese beiden Leitungen und CHOP_FAULT_N hilft nur ein Schmitt-Eingang. (b) ESP_CHIP_EN an U29.1 verletzt die Grenze ebenfalls (284,7 mm, 1 kΩ: 17 bis 23 ns/V) und fehlt im Befund."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B08.6",
+   "ergebnis": "haelt",
+   "begruendung": "Angriffsweg: Software soll das Gate bei offenem J22 einschalten. MOTION_GATE_EN ist nicht mit dem ESP32 verbunden; von seinen Pins führen nur IO11, IO12 und IO13 treibend in die Kette. In 400 Zufallsfolgen mit zusammen 1 000 000 Schritten, darunter dauerndes Takten von IO12 bei gehaltenem IO11, war das Gate 149 762-mal ein und nie ohne geschlossene Schleife, alle übrigen Bedingungen und eine neue Flanke. IO47 oder IO42 als Ausgang heben den low treibenden LVC-Ausgang um höchstens 77 mV, IO36 bis IO38 über 100 kΩ um 3 mV (rechnungen/B08X_folgen.txt). Einziger bestandener Prüfpunkt des Bereichs; die folgenden Stichproben prüfen als richtig gemeldete Teilaussagen."
+  },
+  {
+   "pruefpunkt": "B08.2",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Hardware: Nach dem Schließen von J22 bleibt das Latch gelöscht, bis IO12 eine neue steigende Flanke liefert. Die Rückverfolgung von U27.6 durch U50, U29 und U28 trifft genau die sieben Signale MOTION_PERMIT, ESP_CHIP_EN, ESP_WDO_N, MOTION_FLT_N, MOTION_TEMP_FLT_N, CHOP_FAULT_N und AON_WAKE_EN; D und PRE_N liegen fest an V3V3. Keine Verletzung in den Zufallsfolgen und in 768 statischen Fällen (B08X_folgen.txt, B08X_logik.txt)."
+  },
+  {
+   "pruefpunkt": "B08.3",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Pegel, Polarität, Schutz: High-Pegel mindestens VCC - 0,1 V gegen 0,75 VDD (ESP32-S3 S. 65); IO47 arbeitet beim Modul N8 mit 3,3 V, nur bei den R16V-Varianten mit 1,8 V. board.c Zeile 16 ordnet IO42 dem Latch und IO47 der Schleife zu, beide als Eingang ohne Pull. Netzliste und Platine stimmen für 24 Netze der Kette überein."
+  },
+  {
+   "pruefpunkt": "B08.4",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Löschpfade und Grundzustand: Pinbelegungen von U26, U27, U28, U29, U50, U51, U54 und U61 an den Datenblättern der bestellten Gehäuse nachgelesen, Übereinstimmung. U26 hält ESP_CHIP_EN ab 0,6 V Versorgung für 120 bis 350 ms low (SBVS193D S. 7, 8). U5 nachgerechnet 28,4/29,3/30,2 V; Filterzeitkonstante mit der nachgereichten Kennlinie von C401 (14,3 µF bei 1,25 V) 0,09/0,14/0,19 s. INP ohne 3,3 V höchstens 0,09 V. Interne Neustarts lassen IO11 und das Latch stehen (ESP-IDF v5.5, esp_restart), wie vom ersten Prüfer vermerkt; begrenzt durch board_init() oder den Watchdog."
+  },
+  {
+   "pruefpunkt": "B08.1",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage elektrische Werte der Schleife, vollständige Eckensuche: Kontaktstrom 1,63/1,70/1,76 mA, Pegel 2,46/2,55/2,61 V, Abstand zur oberen Schwelle mindestens 0,43 V, zulässiger Zusatzwiderstand mindestens 405 Ω, Kurzschluss nach Masse 14,4/15,0/15,5 mA mit höchstens 52 mW in R401. Der Störstrom für ein falsches „geschlossen“ bei 20 kHz ist mit der kleinsten Kapazität 15 mA statt rund 20 mA; das ändert die Aussage nicht. Die Aussage zu vertauschten Steckern gilt nur für den Not-Halt-Stecker selbst (siehe B08-06)."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B08X-01",
+   "bereich": "B08",
+   "pruefpunkt": "B08.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Nach erkanntem Defekt des Motion-Schalters startet die PMU neu ohne Prüfung, Meldung und Sperre, während der Motion-Bus unter Spannung steht (entgegen FW-66 und E4b)",
+   "ort": {
+    "refdes": [
+     "U54.4",
+     "U2.14",
+     "Q7",
+     "Q8",
+     "U10.6"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "MOTION_BUS_ADC",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 21-32 und 76-84; include/pmu/motion.h, Zeile 44"
+   },
+   "beschreibung": "E4b legt fest, dass der Roboter nach einem erkannten Defekt des Motion-Schalters bis zur Reparatur gesperrt bleibt. FW-66 verlangt dafür, den Fehler nichtflüchtig zu speichern, beim nächsten Einschalten erneut zu prüfen und ihn nur durch eine bewusste Service-Quittung zu löschen. Der Vertrag nennt für 0x0408 „nur neuer Start mit bestandener Prüfung“. In der Firmware steht das Kennzeichen switch_defect nur im RAM; pmu_mo_init() löscht es, das Ereignisprotokoll wird beim Start nicht ausgewertet, und im gesperrten Zustand prüft nichts den Motion-Bus. Nach einem Tastendruck läuft der Roboter also wieder, die LED zeigt den normalen Zustand, und Arme, Fahrantrieb und Lift stehen unter Spannung, obwohl J22, Latch und Watchdog nicht mehr wirken. Erst die nächste Freigabe wird angenommen und nach 5 s mit dem Defekt beendet. Die README der Firmware führt FW-61 bis FW-66 als erledigt.",
+   "nachweis": "Unveränderter pmu_core gegen ein eigenes Platinenmodell (rechnungen/B08X_firmware.c, .txt, Fall I): Defekt gemeldet, Hauptschalter offen, neuer Start mit demselben Flash. 60 s später 39,3 V am Motion-Bus, Sperrbits 0x0000, LED-Zustand wie von Linux gemeldet, einziges Ereignis POWER_ON; MOTION_ENABLE wird angenommen, MOTION_SWITCH_DEFECT folgt nach 5 s. Fall F: Auch ohne Vorgeschichte 10 min ohne Meldung. Im Code setzt nur lock() die Nachprüfung (Zeilen 21-24). Bei hängendem Gate-Ausgang von U54 oder U2 lädt U2 den Bus nach dem Einschalten weich über R34. Bei durchlegiertem Q7 oder Q8 kann der erste Start am Kurzschlussschutz des Hauptschalters (120 A) scheitern; mit vorgeladenem Bus (ab rund 12 V) gelingt ein weiterer Versuch (grobe Rechnung, rechnungen/B08X_ergaenzung.txt, Abschnitt 10).",
+   "empfehlung": "Kennzeichen „Motion-Schalter defekt“ im Flash ablegen und erst nach einer Service-Quittung mit bestandener Prüfung löschen. Nach jedem Start und dauernd im gesperrten Zustand prüfen, ob der Motion-Bus in der Nähe der Akkuspannung liegt; dann Fehler melden, Freigabe sperren und ESP_MAIN_HOLD lösen. Den Ablauf „Defekt, Aus, neuer Start“ in test_app.c aufnehmen und am Prototyp mit überbrücktem Motion-Schalter ohne Antriebe prüfen.",
+   "auswirkung": "Nach einem gemeldeten Defekt lässt sich der Roboter mit einem Tastendruck wieder in einen Zustand bringen, in dem die Antriebe versorgt sind und der Not-Halt nicht wirkt, ohne dass jemand gewarnt wird.",
+   "quellen": [
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65, FW-66",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b",
+    "contracts/hardware/pmu-events.yaml, Kopf und Zeile 40",
+    "TI SNOSDF6 (LM74930-Q1), S. 16, 19"
+   ]
+  },
+  {
+   "id": "B08X-02",
+   "bereich": "B08",
+   "pruefpunkt": "B08.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Unabhängige Trennung neben J22 vor Versuchen mit Antrieben: Unterlagen widersprechen sich, ein Bauteil ist nicht vorgesehen, die Drahtbrücke an J22 wird nicht entfernt",
+   "ort": {
+    "refdes": [
+     "J22"
+    ],
+    "netze": [
+     "MOTION_PERMIT_CONNECTOR"
+    ],
+    "datei": "hardware/power-management-unit/verification-plan.md, Abschnitt V5 (Zeile 151); rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Zeilen 97, 133 und 151; rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   },
+   "beschreibung": "Weil J22 nicht einzelfehlersicher ist (B08-01), ist die unabhängige Trennung des Akkus die einzige Maßnahme, die einen Ausfall der Kette bei Versuchen mit Antrieben sofort auffängt. requirements.yaml, REV_A_ASSUMPTIONS A14 und die Nachverfolgung verlangen sie zusätzlich zu J22. Der Prüfplan fordert in V5 dagegen nur „a reachable emergency stop or service disconnect“, die Prüfstand-Anleitung nur einen „erreichbaren Not-Halt“; Prüftor E2 schreibt mehrdeutig „reachable service disconnect/stop“. Nach diesen Stellen genügt J22 allein; E2 und A14 verbieten nur die dauerhafte Überbrückung. In der externen Stückliste gibt es keine Position für eine Trennung, und EXT_PERMISSION nennt die in E4c und F3 festgelegten Merkmale (Öffner mit Zwangsöffnung, Kontakt für kleine Signale) nicht. Außerdem steckt Stufe B der Anleitung eine Drahtbrücke auf J22 Pin 1-2 und verlangt an keiner Stelle, sie wieder zu entfernen.",
+   "nachweis": "requirements.yaml Zeile 481; REV_A_ASSUMPTIONS A14 („reachable disconnect remains mandatory“); REQUIREMENTS_TRACEABILITY Zeile 96; verification-plan Zeile 151; PRUEFSTAND_ANLEITUNG Zeilen 34, 97, 133 (Abschluss B19 ohne Entfernen der Brücke) und 151; A3_EXTERNE_STUECKLISTE.csv: 25 Positionen, keine Trennung; Zeile EXT_PERMISSION: „Schleife mit 3,3 V; keine Fremdspannung.“ Zulässiger Zusatzwiderstand der Schleife 405 Ω im ungünstigsten Fall (rechnungen/B08X_schleife.txt).",
+   "empfehlung": "In V5, E2 und der Prüfstand-Anleitung einheitlich fordern: Not-Halt an J22 und zusätzlich eine unabhängige, in Reichweite liegende Trennung der Akkuleitung. Bauteil mit Gleichspannungs-Schaltvermögen (mindestens 60 V, 60 A dauernd, Abschalten unter Antriebslast) in die externe Stückliste aufnehmen. EXT_PERMISSION um Zwangsöffnung, vergoldeten Kontakt für 1,7 mA bei 3,3 V und höchstens 400 Ω Schleifenwiderstand ergänzen. Als letzten Schritt von Stufe B und als ersten von Stufe C das Entfernen der Brücke und den Anschluss des echten Not-Halts mit Funktionsprobe verlangen.",
+   "auswirkung": "Versuche mit Antrieben könnten formal korrekt mit J22 als einzigem Stopp oder sogar mit überbrücktem J22 beginnen; ein Einzelfehler der Kette ließe sich dann nur durch den langen Tastendruck nach mehreren Sekunden oder durch Abziehen des Akkus beherrschen.",
+   "quellen": [
+    "hardware/power-management-unit/requirements.yaml",
+    "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A14",
+    "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, E2",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4c und E13 (F3)"
+   ]
+  }
+ ],
+ "bemerkung": "Alle neun Befunde treffen im Kern zu, keiner ist widerlegt; zwei sind unverändert bestätigt, sieben brauchen Berichtigungen an Zahlen, Begründung oder Empfehlung, und B08-07 ist mit N statt M zu bewerten. Ein Befund der Schwere K oder H ergibt sich in diesem Bereich nicht. Nebenprüfung ohne eigenen Befund (gehört zu B09.2): Beim Not-Halt unter 50 bis 57 A steigt der Systembus kurz über die kleinste eFuse-Schwelle von 48,45 V. Bis 1 µH Zuleitung dauert das höchstens rund 6 µs und löst U3 und U4 nicht aus (8,5 µs nötig); ab rund 2 µH wäre das im ungünstigsten Toleranzfall möglich (rechnungen/B08X_sysbus.txt, ohne die Eingangskapazität der Wandler). Am Prototyp mitmessen. Grenzen: Firmware nur am PC mit einem Ersatz für die fehlende Prüfdatei check_pmu_parameters.py übersetzt; Bereitschaftsleistung 19 W und 4337 µF sind Angaben des Entwurfs bzw. aus Handbüchern.",
+ "dateien": [
+  "rechnungen/B08X_schleife.py",
+  "rechnungen/B08X_schleife.txt",
+  "rechnungen/B08X_logik.py",
+  "rechnungen/B08X_logik.txt",
+  "rechnungen/B08X_folgen.py",
+  "rechnungen/B08X_folgen.txt",
+  "rechnungen/B08X_firmware.c",
+  "rechnungen/B08X_firmware.sh",
+  "rechnungen/B08X_firmware.txt",
+  "rechnungen/B08X_ergaenzung.py",
+  "rechnungen/B08X_ergaenzung.txt",
+  "rechnungen/B08X_sysbus.py",
+  "rechnungen/B08X_sysbus.txt",
+  "rechnungen/B08X_abstand42.py",
+  "rechnungen/B08X_abstand42.txt",
+  "rechnungen/B08X_druck.py",
+  "rechnungen/B08X_netz_kompakt.py",
+  "rechnungen/B08X_schreiben.py"
+ ]
+}

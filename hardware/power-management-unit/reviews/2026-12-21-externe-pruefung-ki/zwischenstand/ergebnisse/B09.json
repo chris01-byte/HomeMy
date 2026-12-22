@@ -1,0 +1,486 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B09",
+ "status": "geprueft",
+ "bemerkung": "Alle Prüfpunkte bearbeitet. Für den PC-Wandler gibt es keine Unterlagen; er ist mit benannten Annahmen gerechnet. Abschaltstrom und Fallzeit der Schnellabschaltung des TPS26631 sowie die Regelung des DDR-30L-5 geben die Hersteller nicht an; die Ergebnisse sind über einen Bereich gezeigt.",
+ "pruefpunkte": [
+  {
+   "id": "B09.1",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-03"
+   ],
+   "nachweis": "Alle 25 Anschlüsse von U3 und U4 in der Netzliste gegen Bild 5-1 und Tabelle 5-1 des Datenblatts (SLVSE94G, S. 3-4, Gehäuse RGE) geprüft: keine Abweichung; B_GATE, DRV, MODE, IMON und PGOOD dürfen offen bleiben (Tabelle in notizen/B09.md). Der TPS26631 hat keine Leistungsbegrenzung, Pin 7 ist OVP. I(OL) = 18/R: U3 (6,04 kΩ) 2,75/2,98/3,21 A, U4 (9,09 kΩ) 1,82/1,98/2,14 A; nach PGOOD doppelter Strom für 20 bis 31 ms, dann höchstens 129 bis 202 ms Begrenzung, dann verriegelt. 5-V-Zweig: DDR-30L-5 braucht bei 30 W und 86 % höchstens 1,27 A bei 27,5 V, Reserve 43 %. Leitungen 0,75 bis 1,0 mm² tragen 3,2 A dauernd und 6,4 A für 31 ms; Kupferwege U3-J9 3,8 mΩ und U4-J10 4,4 mΩ. PC: 65 W bei 27,5 V mit 16 % Reserve, PC-003 (3,0 A) wird nicht garantiert erreicht. Skripte B09_schwellen.py, B09_kupferwege.py."
+  },
+  {
+   "id": "B09.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-07",
+    "B09-09"
+   ],
+   "nachweis": "Aus Netzliste und Datenblatt mit Teilertoleranz und ±150 nA gerechnet (B09_schwellen.txt): OVP aus 48,14/49,44/50,75 V, wieder ein 44,62/46,23/47,68 V; UVLO ein 23,49/24,12/24,75 V, aus 21,77/22,55/23,26 V; SHDN sicher ein ab höchstens 27,2 V. Der SHDN-Pin bleibt auch bei 60 V Bus unter 4,7 V (empfohlen bis 5 V, Grenzwert 5,5 V). Abstand der OVP zur Motion-Abschaltung (bis 46,34 V laut Entwurf) mindestens 1,8 V und zur Wandlergrenze 55 V mindestens 4,2 V; der Chopper (43 V) liegt darunter. Löst die OVP doch aus, verriegelt sie nicht: Rückkehr 0,06 bis 0,23 ms nach dem Absinken, der DDR-30L-5 überbrückt rund 18 ms. Die Werte sind in Ordnung; die Angabe 31,4 V ist falsch, und die UVLO/PGTH-Schwellen liegen unnötig hoch."
+  },
+  {
+   "id": "B09.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-03",
+    "B09-04"
+   ],
+   "nachweis": "MODE offen bedeutet Latch-off (S. 8 und 28). U3: FLT über R408/R409 an U10 Pad 8 (IO15), Rücksetzen nur über den Hauptschalter, weil SHDN fest am Bus-Teiler liegt. U4: FLT und PGOOD nur an TP39 und TP40. Schaltet U4 oder der Wandler ab, hält der DDR-30L-5 die Logik je nach Last noch 6 bis 150 ms, dann fällt V3V3 unter 3,08 V. Die Kette U26 - U56 - U57 - U58 - U24 - U23 - U25 - MAIN_EN ist in der Netzliste verfolgt: Der Hauptschalter öffnet und bleibt aus, ohne Selbstanlauf. Das ist beabsichtigt und elektrisch der sichere Zustand; die Ursache wird aber nicht aufgezeichnet, und die Arme verlieren ihr Moment. Das Latch von U3/U4 löst sich laut Text und Tabelle 8-1 mit der UVLO, laut Blockschaltbild erst über SHDN, also unter rund 8,7 V am Bus, gerechnet rund 2 s nach dem Abschalten; wer schneller wieder einschaltet, kann es noch gesetzt vorfinden."
+  },
+  {
+   "id": "B09.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-02",
+    "B09-08"
+   ],
+   "nachweis": "C20/C25 22 nF: Rampe 15,2/18,5/23,3 ms auf 42 V (1806/2273/2768 V/s), Einschaltverzug 1,8 ms. Anlauf mit Rampe, Strombegrenzung und Wärmeregelung für 28 bis 42 V und 25 bis 70 °C gerechnet (B09_anlauf.txt). U4 mit DDR-30L-5 (623 µF geschätzt, auch 1500 µF, 30 W Last) läuft immer hoch, höchstens 350 ms. U3 mit PC-Wandler (Annahme 470 bis 2200 µF, Lastbeginn 8 V): 470 µF immer, ab 1000 µF abhängig von der Last in der Rampe, 10 mF auch ohne Last nicht. Einschalten auf Kurzschluss: rund 2,6 W Mittelwert, nach 2,3 bis 2,9 s verriegelt, kein Dauerbetrieb. Bei schwachem Akku ist der Anlauf unkritischer als bei vollem."
+  },
+  {
+   "id": "B09.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-01"
+   ],
+   "nachweis": "D405/D406 (PMEG10020ELR, 100 V, 2 A, 50 A für 8,3 ms) von BATT_N an die Ausgänge, 11 bis 13 mm von OUT mit je zwei Vias; dieselbe Klasse wie die Diode B260 auf dem TI-EVM (SLVUBI8A, S. 17). Beim Abschalten von 80 A mit 0,7 µH Kabel bleibt OUT bei rund -3 V für einige 10 µs (B09_kurzschluss.txt); den Grenzwert -0,3 V hält keine Schottky-Diode ein, der Hersteller empfiehlt die Diode trotzdem (S. 37). Belastung höchstens rund 0,15 A²s gegen rund 10 A²s der Diode. D404 (STPS3H100U, 75 A für 10 ms) am SYS_BUS_P bei (111|96) neben D2 ist ausreichend, weil die Lasten am Bus kapazitiv puffern. Die negative Seite ist in Ordnung; auf der positiven Seite fehlt an den IN-Pins eine wirksame Begrenzung."
+  },
+  {
+   "id": "B09.6",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-05",
+    "B09-06"
+   ],
+   "nachweis": "Netzliste: J11.1 liegt ohne Diode, TVS, Sicherung oder Schalter an V5V. Fehlerfälle durchgespielt: Fremdspannung über 6 V zerstört U12, über 7 V auch U13 und U14; Verpolung treibt 6,6 bis 9 A durch die Substratdioden; ein Tausch von J10 und J11 zerstört den Wandler, nicht die PMU; der J11-Stecker an J7, J8 oder J12 bleibt im Regelfall folgenlos, weil das Motion-Gate ohne 5 V nicht freigibt (Restladung am Motion-Bus beachten); geladene Wandlereingänge an J11 und NTC-Stecker an J9/J10 richten Schaden an (B09_fehlsteckung.txt). Die Entscheidung E5 ist wegen der 4-kV-Isolation des DDR-30L-5 für den Durchschlag Eingang-Ausgang nachvollziehbar. Ihre zweite Voraussetzung, die Kodierung, ist nirgends umgesetzt, und die Verpolung ist nicht behandelt. Keine Rückspeisung aus V5V in J10 (Wandler getrennt), aus V3V3 nur über die Diode von U12 aus rund 45 µF."
+  },
+  {
+   "id": "B09.7",
+   "ergebnis": "befund",
+   "befunde": [
+    "B09-04"
+   ],
+   "nachweis": "Kupfer aus der Platinendatei gerechnet (B09_kupferwege.txt, 5,3 A, 20 °C): V5V J11-J18 9,7 mΩ, 51 mV, 0,27 W; Rückleiter LOGIC_5V_N 3,7 mΩ, 19 mV; J18-C246 3,5 mΩ; höchster Strom je Via 1,9 A an der Unterquerung (92|205,5), kurz und in Flächen eingebettet, ausreichend. Der LED-Strom fließt über LOGIC_5V_N direkt zu J11.2 und nicht über NT9. C246 EEU-FR1A102: 1000 µF ±20 %, 10 V, 1,79 A Rippelstrom, erfüllt LOGIC-003 dem Nennwert nach; mit rund 1,2 mF bleibt die Platine unter den 3300 µF, die der Wandler zulässt. Leistung: 5 A LED und rund 0,5 A Logik gegen 6 A. Einbruch bei einem Sprung von 5 A: V5V 3,7 bis 4,7 V je nach unbekannter Regelung; V3V3 bleibt stehen, der CAN-Baustein kann unter 4,25 V kurz aussetzen; mit den Startwerten der Firmware (unter 0,8 A) unkritisch. Beim Start bleibt der LED-Ausgang gesperrt (R246, Q21). Offen bleibt die fehlende Trennung zwischen Leiste und Logik."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B09-01",
+   "bereich": "B09",
+   "pruefpunkt": "B09.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "U3/U4: nur 100 nF am Eingang und TVS weit entfernt, dadurch Überspannung beim Abschalten eines Kurzschlusses",
+   "ort": {
+    "refdes": [
+     "U3.1",
+     "U3.2",
+     "U3.5",
+     "U4.1",
+     "U4.2",
+     "U4.5",
+     "C21",
+     "C26",
+     "D2"
+    ],
+    "netze": [
+     "SYS_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     38.0,
+     175.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Unterbricht U3 oder U4 einen harten Kurzschluss am Abgang J9 bzw. J10, treibt die Induktivität der eigenen Zuleitung den abgeschalteten Strom in den Eingangskondensator. Dort liegen nur C21 bzw. C26 mit 100 nF/100 V X7R 0805. Bei 42 V sind davon rund 67 nF wirksam. Der Kondensator hängt außerdem an einer 0,2 mm breiten Bahn und einem Via, 7 mm neben dem Baustein. Die nächste größere Kapazität (C408 bis C410) und die TVS D2 (108|85) liegen am Anfang der Zuleitung, rund 165 mm (U3) und 115 mm (U4) Bahnlänge entfernt. Der Hersteller empfiehlt mehr als 0,1 µF, wenn die Quelle weiter als wenige Zoll entfernt ist, und mindestens 1 µF, wenn eine TVS Transienten begrenzen muss; Schutzbauteile sollen direkt am Baustein sitzen. Die an anderer Stelle genannten rund 0,1 µF stehen dort zusammen mit einer kurzen Zuleitung. Seine Evaluierungsplatine hat 1 µF/100 V und eine TVS am Eingang.",
+   "nachweis": "Schleifeninduktivität aus der wahren Kupfergeometrie, Untergrenze bei hoher Frequenz: 44,5 nH bis U3, 37,6 nH bis U4 (B09_zuleitung_L.txt). C21 bei 42 V: -33 % (Murata-Kurve). Gleichung 14 des Datenblatts mit dem Ansprechstrom 45 A: 42 V + 45 A x sqrt(45 nH / 67 nF) = 79 V. Zeitverlauf gerechnet (B09_kurzschluss.txt): Spitze am IN-Pin bei Fallzeit 100 ns 74 V (45 A), 86 V (60 A), 131 V (100 A); bei 200 ns 65/73/94 V; bei 400 ns 53/57/67 V. Grenzwert 67 V, für 10 ms bei 25 °C 75 V. Mit 1 µF/100 V am selben Ort (0,49 µF wirksam) 59/65/75 V bei 100 ns. Unsicher bleiben der Strom beim Abschalten (Ansprechen typ. 45 A plus rund 1 µs Verzug; bei 1 m Kabel mit 0,7 µH wären es bis rund 100 A, begrenzt durch den nicht angegebenen Sättigungsstrom) und die Fallzeit; deshalb nur wahrscheinlich.",
+   "empfehlung": "C21 und C26 vor der Bestückung auf 1 µF/100 V in 0805 ändern (z. B. TDK C2012X7S2A105K125AB, gleiches Landmuster). Bei der nächsten Layoutänderung zusätzlich 1 µF/100 V und eine TVS der Klasse von D2 unmittelbar an die IN-Pins von U3 und U4 setzen, mit kurzem Massebezug. Am Prototyp in Stufe T4 die Spannung direkt am IN-Pin beim Kurzschluss messen.",
+   "auswirkung": "Die eFuse kann gerade in dem Fehlerfall beschädigt werden, für den sie da ist. Legiert ihr FET durch, ist der Abgang nur noch über den Hauptschalter (80 A nach rund 0,5 s) und die 60-A-Sicherung geschützt, und der Defekt fällt zunächst nicht auf.",
+   "klaerung": "Kurzschlussversuch am Prototyp mit Oszilloskop am IN-Pin; beim Hersteller Abschaltstrom und Fallzeit der Schnellabschaltung erfragen.",
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5 (Grenzwerte), S. 7 (I(SCP)), S. 9 (t(FASTTRIP)), S. 24, S. 32, S. 37-38 (Gl. 14, Layout)",
+    "Texas Instruments, TPS26630-33EVM User's Guide, SLVUBI8A (März 2019), S. 17-18, https://www.ti.com/lit/ug/slvubi8a/slvubi8a.pdf",
+    "Texas Instruments, Transient protection design for power switches, SLYT862 (1Q 2025), S. 3 und 10, https://www.ti.com/lit/an/slyt862/slyt862.pdf",
+    "Murata, GCM21BR72A104KA37, DC-Bias-Kurve (murata_dc_bias.csv)",
+    "TDK, C-Serie mid voltage (September 2023), C2012X7S2A105K125AB",
+    "rechnungen/B09_zuleitung_L.py, rechnungen/B09_kurzschluss.py"
+   ]
+  },
+  {
+   "id": "B09-02",
+   "bereich": "B09",
+   "pruefpunkt": "B09.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "PC-Zweig: Anlauf in die Wandlerkapazität nicht nachgewiesen, ab rund 0,7 bis 1 mF unsicher",
+   "ort": {
+    "refdes": [
+     "U3",
+     "C20",
+     "J9"
+    ],
+    "netze": [
+     "PC_BUCK_IN_P",
+     "PC_DVDT"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/05_pc_and_5v_efuses.kicad_sch"
+   },
+   "beschreibung": "C20 = 22 nF gibt eine Rampe von 18,5 ms auf 42 V. In 1000 µF fließen dabei 2,3 A, und der FET in U3 nimmt dieselbe Energie auf wie der Kondensator (0,88 J). Im Mittel sind das 48 W über 18,5 ms; Bild 6-18 des Datenblatts lässt bei 25 °C nur rund 11 ms zu, U3 geht also in die Wärmeregelung. Darin stehen auf dieser Platine, auch wegen des einen Vias im Kühlpad, über 2,3 s gemittelt nur rund 2,6 W zur Verfügung. Der PC-Wandler hat laut Anforderung einen Eingangsbereich von 8 bis 55 V und kann daher schon während der Rampe anlaufen. Nimmt er dabei Leistung auf, kommt der Ausgang nicht hoch, und U3 schaltet nach 2,3 bis 2,9 s verriegelt ab. Eingangskapazität, Einschaltschwelle und Sanftanlauf des Wandlers ohne Typenschild sind unbekannt. In den Messlisten fehlt die Eingangskapazität als Annahmekriterium.",
+   "nachweis": "B09_anlauf.txt, Bus 42 V, C(dVdT) 22 nF, Wandler zieht ab 8 V konstante Leistung (ungünstig, ohne Sanftanlauf): 470 µF läuft in allen Fällen bis 65 W hoch. 1000 µF läuft typisch bis 10 W hoch (60 bis 270 ms), im ungünstigen Fall (Platine 70 °C, Regelung 136 °C, I(OL) 2,75 A) verriegelt U3 ab 2 W. 1500 µF kann auch typisch schon bei 2 W verriegeln. 10 mF verriegelt ohne Last. Bei 28 V ist der Fall milder (1000 µF läuft mit jeder Last hoch). Läuft der Wandler erst ab 26 V oder 120 ms nach dem Anlegen an, kommt der Zweig auch mit 1000 µF und 65 W ungünstig sicher hoch. Wärmemodell aus Bild 6-18 des Datenblatts und dem gerechneten Mehrwert dieser Platine. Zum Vergleich: Der ähnliche Lift-Wandler hat gemessene 404 bis 416 µF. Der 5-V-Zweig U4 mit dem DDR-30L-5 (rund 620 µF aus der Haltezeit, Start erst ab 18 V und 120 ms Verzug) läuft dagegen in allen gerechneten Fällen in höchstens 350 ms hoch.",
+   "empfehlung": "Vor dem Anschluss an J9 Eingangskapazität, Einschaltschwelle und Eingangsstrom in den ersten 100 ms des PC-Wandlers messen und in verification-plan.md V3 mit Grenzwert aufnehmen: höchstens 470 µF, oder Leistungsaufnahme erst ab rund 26 V, oder frühestens 150 ms nach dem Anlegen der Eingangsspannung. Sonst einen anderen Wandler wählen oder ihn über PGOOD (TP38) freigeben. Ein größerer C20 hilft nur, wenn der Wandler erst nach der Rampe Leistung aufnimmt. Anlauf bei 42 V mit warmer Platine am Prototyp aufzeichnen.",
+   "auswirkung": "Der PC startet nicht oder nur manchmal. U3 bleibt verriegelt, bis der ganze Roboter aus- und wieder eingeschaltet wird.",
+   "klaerung": "Messung am Wandler (Kapazität, Einschaltschwelle, Anlaufstrom) und Oszillogramm von PC_BUCK_IN_P und Eingangsstrom beim Einschalten.",
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7-9, S. 12 (Bild 6-18), S. 17-18, S. 23, S. 25, S. 28 (Tab. 8-1)",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "requirements.yaml, PC-001; A3_EXTERNE_STUECKLISTE.csv, EXT_WANDLER_PC und EXT_WANDLER_LIFT",
+    "rechnungen/B09_anlauf.py, rechnungen/B09_zth_platine.py"
+   ]
+  },
+  {
+   "id": "B09-03",
+   "bereich": "B09",
+   "pruefpunkt": "B09.1",
+   "schwere": "M",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "PC-eFuse: garantiert nur 2,75 A statt 3,0 A; Überlast verriegelt den PC ohne Rücksetzmöglichkeit",
+   "ort": {
+    "refdes": [
+     "U3.10",
+     "U3.11",
+     "U3.12",
+     "R40",
+     "R45",
+     "R46"
+    ],
+    "netze": [
+     "PC_ILIM",
+     "PC_SHDN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     36.0,
+     183.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/05_pc_and_5v_efuses.kicad_sch"
+   },
+   "beschreibung": "R40 = 6,04 kΩ stellt 2,98 A ein. Über Toleranz und Temperatur sind es 2,75 bis 3,21 A. PC-003 nennt 3,0 A bei schwachem Akku. Das Budget von 65 W passt mit 16 % Reserve bei 27,5 V und 22 % bei 29 V hinein. Gemessen ist bisher nur der Leerlauf mit 25 W. Der Wandler ist eine Last mit konstanter Leistung: Erreicht er die Grenze, bricht die Spannung am PC zusammen, statt dass der Strom begrenzt weiterläuft. Nach 20 bis 31 ms mit doppeltem Strom und höchstens 129 bis 202 ms Begrenzung verriegelt U3, weil MODE offen ist. SHDN liegt fest am Teiler R45/R46. Zurücksetzen geht nur, indem der Hauptschalter aus- und eingeschaltet wird.",
+   "nachweis": "I(OL) = 18/R(ILIM), Toleranz ±7,4 % (linear zwischen den Tabellenwerten für 4,02 und 9 kΩ) plus Widerstand, zusammen ±7,7 %: 2,752/2,980/3,209 A (B09_schwellen.txt). Bei 27,5 V sind das 75 W am Wandlereingang und rund 69 W am PC (92 %). Netzliste: U3.12 nur an R45 und R46, U3.11 offen, U3.14 über R409 an IO15. Firmware: Der Fehler wird nur als Warnung 0x040A gemeldet (app.c, Zeile 402). Ohne Lebenszeichen von Linux sperrt sie nach 0,5 s die Antriebe und schaltet nach 10 min ab.",
+   "empfehlung": "Spitzenleistung des PC beim Hochlauf und unter Last batterieseitig bei 29 bis 31,5 V messen und danach R40 festlegen, z. B. 5,36 kΩ für 3,10 bis 3,61 A; die Leitung trägt das. Die 65-W-Grenze im BIOS vor dem ersten Betrieb setzen. Für Rev B SHDN von U3 über einen Open-Drain-Transistor an den ESP32 führen oder für den PC-Zweig den automatischen Wiederversuch (MODE an Masse) prüfen.",
+   "auswirkung": "Eine kurze Lastspitze des PC bei schwachem Akku schaltet den Rechner hart ab. Die Antriebe werden gesperrt, die Arme verlieren ihr Moment, und der Roboter bleibt bis zum Aus- und Einschalten ohne Rechner.",
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 7 (I(OL)), S. 9 (t(CB), t(CL)), S. 22-24, S. 28 (Tab. 8-1)",
+    "requirements.yaml, PC-002 und PC-003; REV_A_ASSUMPTIONS.md, A10",
+    "rechnungen/B09_schwellen.py"
+   ]
+  },
+  {
+   "id": "B09-04",
+   "bereich": "B09",
+   "pruefpunkt": "B09.7",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "LED-Leiste ungetrennt an der 5-V-Schiene der Logik: Kurzschluss an J18 schaltet den ganzen Roboter hart ab",
+   "ort": {
+    "refdes": [
+     "J18.1",
+     "J11.1",
+     "C246",
+     "U12.3",
+     "U13.3"
+    ],
+    "netze": [
+     "V5V",
+     "LOGIC_5V_N"
+    ],
+    "lage": "In1.Cu",
+    "koordinate_mm": [
+     110.0,
+     249.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/08_can_led_io.kicad_sch"
+   },
+   "beschreibung": "J18.1 hängt ohne Schalter, Sicherung oder Strombegrenzung an V5V, zusammen mit U12 (3,3 V für ESP32, Watchdog und Latches) und dem CAN-Baustein U13. Die Leiste ist als Anzeige für den Nutzer außerhalb der Platine über ein Kabel angeschlossen. Bei einem Kurzschluss dort begrenzt der DDR-30L-5 auf 6,6 bis 9 A, und V5V bricht zusammen. Dann fällt V3V3 aus, U26 setzt SW_RESET_N, das Hauptfehler-Latch schaltet den Hauptschalter ab. PC und Antriebe werden hart stromlos, die Arme haben keine Bremsen. Solange der Kurzschluss besteht, startet der Roboter nicht mehr, und die PMU kann keine Ursache melden, weil auch ihre Anzeige an V5V hängt. Zusätzlich erlaubt die Firmware bis zu 300 LEDs bei 100 % Helligkeit. In der hellsten Anzeige (Violett beim Herunterfahren) sind das je nach LED-Typ 5,9 bis 9,8 A, also mehr als die 5 A der Vorgabe und im oberen Fall mehr, als der Wandler liefert.",
+   "nachweis": "Netzliste V5V: J11.1, J18.1, U12.3, U13.3, U14.5, C246.1, C237.1, R246.1, keine Trennstelle. B09_5v_weg.txt: Fehlerwiderstand 0,1/0,3/0,5 Ω ergibt V5V 0,6 bis 0,9 V / 1,9 bis 2,6 V / 3,2 bis 4,4 V. Abschaltkette in der Netzliste verfolgt: U26.2 SW_RESET_N, U56, U57 mit U55.Q, U58, U24, U23, U25, AON_WAKE_EN, R417, MAIN_EN (notizen/B09.md, Abschnitt 4). LED-Strom aus led.c und pmu-parameters.yaml (led_count 1 bis 300, led_brightness_pct bis 100) mit 12 bis 20 mA je Farbkanal gerechnet; die Startwerte 60 LEDs/40 % ergeben nur 0,3 bis 0,8 A.",
+   "empfehlung": "Für den Prototyp eine Trennung in das LED-Kabel legen, z. B. eine rückstellbare Sicherung von 2 bis 3 A, und den LED-Strom in der Firmware auf einen passenden Wert begrenzen (Regel aus Anzahl, Helligkeit und Farbe). Für die nächste Platine einen Lastschalter mit Strombegrenzung zwischen C246 und J18 vorsehen, den die Logik abschalten kann. Den Kurzschluss an J18 als Prüfung in T6 aufnehmen.",
+   "auswirkung": "Ein einfacher Schaden an einem Anzeigebauteil legt den ganzen Roboter im Betrieb still, lässt die Arme fallen und verhindert jeden Neustart ohne Hinweis auf die Ursache.",
+   "quellen": [
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "Texas Instruments, TPS3839, SBVS193D, S. 7 (G33: 3,08 V)",
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 5",
+    "firmware/pmu-esp32/main/led.c; contracts/hardware/pmu-parameters.yaml, Zeilen 126-127",
+    "rechnungen/B09_5v_weg.py"
+   ]
+  },
+  {
+   "id": "B09-05",
+   "bereich": "B09",
+   "pruefpunkt": "B09.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "J9/J10 (Akkuspannung) und J11 (5 V) baugleich, ohne Aufdruck und ohne Kodierung; J11 ohne Verpolschutz",
+   "ort": {
+    "refdes": [
+     "J9",
+     "J10",
+     "J11",
+     "J13",
+     "U12",
+     "U13",
+     "U14",
+     "C246"
+    ],
+    "netze": [
+     "V5V",
+     "LOGIC_5V_N",
+     "LOGIC_BUCK_IN_P",
+     "PC_BUCK_IN_P"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     11.0,
+     211.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Am linken Rand stehen J9, J10, J11 und der unbestückte J13 im Abstand von 26 mm, alle als Phoenix 1776508 mit demselben Gegenstecker 1777989. Der Bestückungsdruck zeigt nur den Bezeichner und ein Dreieck an Pin 1. Funktion, Spannung, Richtung sowie Plus und Minus fehlen. Die Entscheidung E5 stützt den Verzicht auf einen Überspannungsschutz auf kodierte Stecker. Kodierteile stehen aber in keiner Stückliste, die Passung zu diesen Typen ist nicht geprüft, und die Gesamtübersicht nennt J11 trotzdem kodiert. Den wahrscheinlicheren Fehler, eine Verpolung an den Schraubklemmen des J11-Steckers, verhindert eine Kodierung nicht, und E5 behandelt ihn nicht.",
+   "nachweis": "Gerber F_Silkscreen gerendert und Textfelder der Platinendatei ausgelesen: nur J9, J10, J11, J13; die Texte wie 5V converter OUTPUT return stehen unsichtbar auf F.Fab. Rechts neben den Steckern (x 16 bis 22 mm) ist genügend Platz. A3_EXTERNE_STUECKLISTE.csv: EXT_MATE_2P 8 x 1777989 für J7 bis J12, J14, J15; EXT_CABLES Kodierung und Beschriftung offen. Fehlerfälle: (a) J10- und J11-Stecker vertauscht: Der Ausgang des DDR-30L-5 bekommt bis 42 V mit 1,8 bis 2,1 A aus U4, wird voraussichtlich zerstört, und seine Ausgangselkos können abblasen; V5V bleibt spannungslos, die Logik der PMU bleibt heil, der Start bricht nach rund 5 s ab. (b) J11 verpolt: Der Wandler liefert 6,6 bis 9 A Konstantstrom rückwärts durch die Substratdioden von U12, U13 und U14 (Grenzwerte -0,3 V, -0,3 V, -0,5 V) und verpolt C246; eine Klemmdiode oder Trennung gibt es nicht. (c) Der Stecker eines gerade abgezogenen Wandlers mit geladenem Eingangskondensator an J11 hebt V5V an, z. B. der Lift-Wandler mit 410 µF und 42 V auf rund 12 V; Grenzwerte 6 V (U12) und 7 V (U13, U14). (d) Ein NTC-Stecker an J9 oder J10 überhitzt den NTC, weil er nur bis rund 21 bis 28 V thermisch stabil ist (B09_fehlsteckung.txt).",
+   "empfehlung": "Vor der Bestellung den Bestückungsdruck ergänzen, was das Kupfer nicht ändert: an J7 bis J15 und J18 Funktion, Spannung, Richtung und Plus/Minus, an J11 deutlich 5 V EIN. Kodierteile als eigene Position aufnehmen (z. B. Phoenix CR-MSTB 1734401 und CP-MSTB 1734634, Passung zu 1776508 und 1777989 beim Hersteller bestätigen) und J9, J10 und J11 verschieden kodieren. In PRUEFSTAND_ANLEITUNG.md Stufe A und in T6 einen Schritt ergänzen: Polarität und Leerlaufspannung am abgezogenen J11-Stecker messen (4,75 bis 5,25 V). Bei der nächsten Platine einen Verpol- und Überspannungsschutz am 5-V-Eingang vorsehen.",
+   "auswirkung": "Ein Verdrahtungs- oder Steckfehler bei der ersten Inbetriebnahme zerstört den 5-V-Wandler oder die gesamte Logik der Platine.",
+   "quellen": [
+    "Phoenix Contact, 1776508 und 1777989, S. 2-4",
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4; TCAN1042HGV-Q1, SLLSES9D, S. 6; SN74AHCT1G125, S. 4",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "ENTSCHEIDUNGEN.md, E5; A3_EXTERNE_STUECKLISTE.csv; GESAMTUEBERSICHT.md, Abschnitt 3",
+    "Vishay, NTCLE100E3 (B 3977 K, 8,5 mW/K)",
+    "rechnungen/B09_fehlsteckung.py"
+   ]
+  },
+  {
+   "id": "B09-06",
+   "bereich": "B09",
+   "pruefpunkt": "B09.6",
+   "schwere": "N",
+   "art": "widerspruch_entscheidung",
+   "sicherheit": "sicher",
+   "titel": "U12 (höchstens 6 V) deckt die Überspannungsgrenze des gewählten 5-V-Wandlers (5,75 bis 7 V) nicht ab",
+   "ort": {
+    "refdes": [
+     "U12"
+    ],
+    "netze": [
+     "V5V",
+     "V3V3"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     80.0,
+     150.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06c_esp32_p1.kicad_sch"
+   },
+   "beschreibung": "Nach E5 (Nachtrag 2026-12-16) wird U12 nicht getauscht. Der DDR-30L-5 schaltet bei einem Regelfehler erst zwischen 5,75 und 7 V ab. U12 (TLV1117LV33) hat den Grenzwert 6 V. U13 und U14 vertragen 7 V, C246 und C237 sind für 10 V ausgelegt. U12 ist damit das einzige Bauteil auf der Platine, das dieses Fenster nicht abdeckt. Das Risiko ist klein, denn es braucht einen Defekt im Wandler. Es ließe sich aber allein durch eine andere Teilenummer beseitigen.",
+   "nachweis": "Grenzwerte aus den Datenblättern verglichen. Der Regler LDL1117S33R (ST) hat im SOT-223 dieselbe Belegung (1 GND, 2 und Fahne VOUT, 3 VIN), 2,6 bis 18 V Eingang, Grenzwert 20 V und 1,2 A und ist für Keramikkondensatoren am Ausgang ausgelegt. Offen ist die Stabilität mit den vorhandenen 42 µF an V3V3, weil das Datenblatt den stabilen Bereich nur bis 22 µF zeigt.",
+   "empfehlung": "Entscheidung erneut prüfen: U12 durch einen pinkompatiblen Regler mit mindestens 7 V, besser 15 V oder mehr, ersetzen und die Stabilität mit C238, C239 und C405 am Muster messen oder C405 anpassen. Bleibt U12, den Einsteller des Wandlers sichern und V5V vor dem ersten Anschluss messen.",
+   "auswirkung": "Bei einem Regelfehler des Wandlers könnte U12 durchlegieren und bis 7 V auf die 3,3-V-Schiene geben; ESP32 und Logik wären zerstört.",
+   "quellen": [
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "STMicroelectronics, LDL1117, DS12022 Rev 7, S. 3, 5, 7, 12, https://www.st.com/resource/en/datasheet/ldl1117.pdf",
+    "ENTSCHEIDUNGEN.md, E5 mit Nachtrag 2026-12-16"
+   ]
+  },
+  {
+   "id": "B09-07",
+   "bereich": "B09",
+   "pruefpunkt": "B09.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "UVLO und PGTH der eFuses (22,6 V, ungefiltert) unterlaufen bei tiefen Einbrüchen die 0,5-s-Überbrückung des Hauptschalters",
+   "ort": {
+    "refdes": [
+     "R41",
+     "R42",
+     "R51",
+     "R52",
+     "R47",
+     "R48",
+     "R57",
+     "R58"
+    ],
+    "netze": [
+     "PC_UVLO",
+     "LOGIC_UVLO",
+     "PC_PGTH",
+     "LOGIC_PGTH"
+    ],
+    "lage": "F.Cu",
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/05_pc_and_5v_efuses.kicad_sch"
+   },
+   "beschreibung": "Der Hauptschalter überbrückt Unterspannung rund 0,5 s, damit bei einer Überlast der Antriebe nur das Motion-Gate abschaltet und Rechner und Logik weiterlaufen. U3 und U4 trennen dagegen schon 9 bis 16 µs nachdem der Bus unter 21,8 bis 23,3 V fällt, obwohl der 5-V-Wandler bis 17 V und der PC-Wandler laut Anforderung bis 8 V arbeitet. Die PGTH-Schwelle liegt auf demselben Wert. Deshalb kommt die eFuse nach einem solchen Einbruch nicht in 0,07 bis 0,25 ms zurück, sondern erst nach rund 11 ms mit voller Rampe. Der Hersteller empfiehlt, PGTH auf die Abschaltschwelle des nachgeschalteten Wandlers zu legen.",
+   "nachweis": "B09_schwellen.txt: UVLO fallend 21,77/22,55/23,26 V, PGTH fallend 21,77/22,57/23,26 V. B09_ueberbrueckung.txt: Mit 100 mΩ Quellwiderstand (obere Annahme des Entwurfs) fällt der Bus bei 30 V Ruhespannung ab 67 A und bei 31,5 V ab 82 A unter 23,3 V; diese Ströme lässt das Motion-Gate laut Entwurf 0,12 bis 0,23 s zu (Kurzschlussschwelle 85 bis 115 A). Der DDR-30L-5 überbrückt ab 22,55 V nur 13,7 ms bei 5 W und 2 ms bei Volllast. Mit 60 mΩ tritt der Fall erst ab 112 A auf. Ströme bis 60 A erreichen die Schwelle auch mit 100 mΩ erst unter rund 29,3 V Ruhespannung.",
+   "empfehlung": "Teiler nur durch andere Widerstandswerte an die Wandler anpassen, z. B. R51 und R57 = 137 kΩ (ein 17,6 V, aus 16,5 V) und R41 und R47 passend zur gemessenen Schwelle des PC-Wandlers (97,6 kΩ: ein 12,9 V, aus 12,1 V).",
+   "auswirkung": "Bei schwachem Akku und hoher Antriebsüberlast fällt statt der Antriebe der ganze Roboter aus.",
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 6, S. 8, S. 19, S. 31-32 (Gl. 12)",
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2-4",
+    "ENTSCHEIDUNGEN.md, E2d; POWER_STAGE.md, Tabelle der Schwellen",
+    "rechnungen/B09_schwellen.py, rechnungen/B09_ueberbrueckung.py"
+   ]
+  },
+  {
+   "id": "B09-08",
+   "bereich": "B09",
+   "pruefpunkt": "B09.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Nur ein Via im Kühlpad von U3/U4: rund 70 bis 83 K/W statt 31,4 K/W",
+   "ort": {
+    "refdes": [
+     "U3.25",
+     "U4.25"
+    ],
+    "netze": [
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     90.0,
+     176.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Das freiliegende Pad (2,7 x 2,7 mm) hat keine Kupferfläche auf F.Cu und nur ein Via nach BATT_N auf In2, 0,4 mm an U3 und 0,3 mm an U4. Das Landmuster des Herstellers zeigt fünf Vias. Im Dauerbetrieb reicht das, weil nur 0,1 bis 0,6 W anfallen. Im Anlauf und bei Überlast greift die Wärmeregelung aber deutlich früher als nach dem Datenblatt zu erwarten; das verengt die Grenze aus B09-02.",
+   "nachweis": "Wärmenetz über vier Lagen aus der Platinendatei (B09_waerme_efuse.txt): U3 72 K/W, U4 69 K/W bei freier Konvektion, 83 und 80 K/W eingebaut; mit neun Vias 37 und 34 K/W. Dauerbetrieb: U3 mit 65 W bei 27,5 V 0,30 W, also +25 K; an der Strombegrenzung 0,62 W, +51 K. Mit 40 °C Umgebung und rund 23 K mittlerer Platinenerwärmung ergibt das 88 °C bzw. 114 °C Sperrschicht (empfohlen höchstens 125 °C). Nach 2,5 s Zth 33 statt 26 K/W.",
+   "empfehlung": "Bei der nächsten Layoutänderung das Pad auf F.Cu verbreitern und mindestens fünf verschlossene Vias von 0,2 bis 0,3 mm setzen; die Regel PWR_TAP_CONTROL dafür mit einer benannten Ausnahme versehen.",
+   "auswirkung": "Weniger Reserve beim Laden großer Wandlerkapazitäten und frühere Abschaltung bei Überlast; im Normalbetrieb keine.",
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 6 (R(th)), S. 12 (Bild 6-18), S. 39, S. 53 (Landmuster RGE0024H)",
+    "rechnungen/B09_waerme_efuse.py, rechnungen/B09_zth_platine.py"
+   ]
+  },
+  {
+   "id": "B09-09",
+   "bereich": "B09",
+   "pruefpunkt": "B09.2",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Unterlagen nennen für dieselben eFuse-Schwellen, Leitungen und Wandlergrenzen verschiedene Werte",
+   "ort": {
+    "refdes": [
+     "R46",
+     "R56",
+     "R43",
+     "R53",
+     "J9"
+    ],
+    "netze": [
+     "PC_SHDN",
+     "LOGIC_SHDN",
+     "PC_OVP",
+     "LOGIC_OVP"
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/PRUEFKONZEPT.md, B06.1 und B09.2; hardware/power-management-unit/rev-a3-layout-280x260/stromlaufplan/HomeMy_PMU_RevA3_Stromlaufplan_lesbar.pdf, Seite 6"
+   },
+   "beschreibung": "(1) Das Prüfkonzept nennt die eFuse-Freigabe mit 31,4 V bei 82 kΩ; dieser Wert gehört zu den alten 68 kΩ, mit 82 kΩ sind es 26,4 V. (2) Der lesbare Stromlaufplan beschriftet R43 und R53 (402 kΩ) mit Abschalten bei 46,1 V, der Funktionstext auf derselben Seite nennt 49,4 V. (3) Die Leitung an J9 ist in CHOPPER_MECHANICS.md mit 0,75 mm² angegeben, in CONNECTOR_ASSEMBLY.md mit 1,0 mm². (4) Die Eingangsgrenze des PC-Wandlers ist in requirements.yaml (PC-001, gesperrt) 55 V, in der externen Stückliste bis 60 V.",
+   "nachweis": "2 V x (1000 + 68)/68 = 31,4 V, 2 V x (1000 + 82)/82 = 26,4 V, jeweils ohne den inneren Pull-up des SHDN-Pins (mit ihm typ. 25,7 V, höchstens 27,2 V); AENDERUNGSLISTE_A3.md, A3-07 nennt selbst 26,4 V. Quelle der Beschriftung: stromlaufplan/quelle/seite_06_efuses.py, Zeilen 38 und 119. 1,2 V x 41,2 = 49,44 V aus der Netzliste.",
+   "empfehlung": "Werte berichtigen: 26,4 V im Prüfkonzept, 49,4 V an R43 und R53 im lesbaren Plan, einen Querschnitt für J9 festlegen und die Eingangsgrenze des PC-Wandlers nach der Messung bei 51 V einheitlich eintragen.",
+   "auswirkung": "Bei der Inbetriebnahme würden richtige Messwerte als Fehler gelten oder umgekehrt.",
+   "quellen": [
+    "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 6-7, S. 16 (Bild 8-1)",
+    "rechnungen/B09_schwellen.py"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Welche Eingangskapazität, Einschaltschwelle und welchen Sanftanlauf hat der vorhandene 12-V-Wandler für den PC?",
+   "annahme": "470 µF (Bereich 220 bis 2200 µF gerechnet), Leistungsaufnahme ab 8 V Eingangsspannung ohne Sanftanlauf, Wirkungsgrad 92 %."
+  },
+  {
+   "frage": "Wie hoch ist die Spitzenleistung des PC beim Hochlauf und unter Last, und ist die 65-W-Grenze schon im BIOS gesetzt?",
+   "annahme": "65 W batterieseitig als Dauerwert, keine Spitze über 75 W länger als 150 ms."
+  },
+  {
+   "frage": "Welche LED-Leiste (Typ, Anzahl, Kabellänge) wird angeschlossen, und muss sie im Fehlerfall von der Logik getrennt sein?",
+   "annahme": "Bis 5 A nach LOGIC-001, 12 bis 20 mA je Farbkanal, Kabel 1 m mit 1,0 mm²."
+  },
+  {
+   "frage": "Wie groß ist der Quellwiderstand aus Akku, BMS, Sicherung und Kabeln?",
+   "annahme": "60 bis 100 mΩ wie in ENTSCHEIDUNGEN.md, E2d."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B20",
+   "hinweis": "IO15 (PC_EFUSE_FAULT_GPIO_N) geht nicht nur beim Verriegeln auf low. FLT von U3 meldet auch Unterspannung (unter 22,6 V), Überspannung und Rückstrom länger als 0,5 bis 0,8 ms (Bus fällt schneller als die Wandlerkapazität, z. B. beim Anfahren der Antriebe). app.c, Zeile 402 wertet den Pegel ohne Entprellung als Ereignis PC-Sicherung hat abgeschaltet; Fehlmeldungen bei Lastsprüngen und bei jedem Abschalten sind zu erwarten."
+  },
+  {
+   "bereich": "B20",
+   "hinweis": "led_count bis 300 und led_brightness_pct bis 100 erlauben in der hellsten Anzeige 5,9 bis 9,8 A an J18; eine Regel gegen die 5 A der Vorgabe und die 6 A des Wandlers fehlt in pmu-parameters.yaml."
+  },
+  {
+   "bereich": "B06",
+   "hinweis": "In die Schwellentabelle gehören die UVLO von U3/U4 (aus 21,8 bis 23,3 V, 9 bis 16 µs, ungefiltert) als eigene Unterspannungsstufe und der richtige SHDN-Wert (typ. 25,7 V, höchstens 27,2 V) statt 31,4 V."
+  },
+  {
+   "bereich": "B14",
+   "hinweis": "V5V wechselt bei x 82 bis 94 mm von In1 auf In2 und zurück; auf der rechten Seite tragen drei Vias 0,4 mm bei 5,3 A je 1,7 bis 1,9 A."
+  },
+  {
+   "bereich": "B19",
+   "hinweis": "PRUEFSTAND_ANLEITUNG.md, Stufe A, verlangt keine Messung von Polarität und Spannung am J11-Stecker vor dem Anstecken; T0 in DESIGN_REVIEW_AND_BRINGUP.md vergleicht Stecker mit ihrer Beschriftung, die es auf der Platine nicht gibt."
+  },
+  {
+   "bereich": "B03",
+   "hinweis": "Wirksame Kapazität bei 42 V: C21/C26 rund 67 nF statt 100 nF, C22/C27 rund 0,49 µF statt 1 µF."
+  }
+ ],
+ "annahmen": [
+  "Kabel an J9, J10, J11 je 1 m, 0,7 µH/m Schleife, 17,2 mΩ/m je Leiter bei 1,0 mm².",
+  "Eingangskapazität des DDR-30L-5 rund 620 µF, aus 18 ms Haltezeit bei 48 V, 30 W, 86 % und Ausschalten bei 17 V berechnet.",
+  "C408 bis C410 bei 42 V zusammen 7 µF (halbe Nennkapazität), da der Hersteller keine frei zugängliche Kurve liefert.",
+  "Regelung des DDR-30L-5 mit 0,5 bis 5 kHz Durchtrittsfrequenz und 1000 bis 2200 µF Ausgangskapazität.",
+  "Lokale Platinentemperatur 40 °C (typisch) und 70 °C (ungünstig) beim Anlauf; eingebaut 40 °C Umgebung.",
+  "Schwellen von Hauptschalter und Motion-Gate wurden aus POWER_STAGE.md als Randbedingung übernommen, nicht in diesem Bereich geprüft."
+ ],
+ "dateien": [
+  "rechnungen/B09_schwellen.py",
+  "rechnungen/B09_schwellen.txt",
+  "rechnungen/B09_waerme_efuse.py",
+  "rechnungen/B09_waerme_efuse.txt",
+  "rechnungen/B09_zth_platine.py",
+  "rechnungen/B09_zth_platine.txt",
+  "rechnungen/B09_anlauf.py",
+  "rechnungen/B09_anlauf.txt",
+  "rechnungen/B09_zuleitung_L.py",
+  "rechnungen/B09_zuleitung_L.txt",
+  "rechnungen/B09_kurzschluss.py",
+  "rechnungen/B09_kurzschluss.txt",
+  "rechnungen/B09_5v_weg.py",
+  "rechnungen/B09_5v_weg.txt",
+  "rechnungen/B09_kupferwege.py",
+  "rechnungen/B09_kupferwege.txt",
+  "rechnungen/B09_ueberbrueckung.py",
+  "rechnungen/B09_ueberbrueckung.txt",
+  "rechnungen/B09_fehlsteckung.py",
+  "rechnungen/B09_fehlsteckung.txt",
+  "notizen/B09.md"
+ ]
+}

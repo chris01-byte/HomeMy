@@ -1,0 +1,522 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B15",
+ "status": "geprueft",
+ "bemerkung": "Alle fünf Prüfpunkte sind bearbeitet. IPC-2221B liegt nicht vor; die Werte der Tabelle 6-1 stammen aus Fachkenntnis.",
+ "pruefpunkte": [
+  {
+   "id": "B15.1",
+   "ergebnis": "befund",
+   "befunde": [
+    "B15-06",
+    "B15-07",
+    "B15-10"
+   ],
+   "nachweis": "Regeldatei gelesen: 0,4 mm nur auf Außenlagen und nur mit beteiligtem Pad, 40 Netze (gleich der Liste in a3_hv_regel.py), danach sieben Ausnahmen mit 0,2 mm (U1, U2, U3, U4, U11, U15, U30). Projekteinstellungen: keine DRC-Ausnahmen, nur drei für Abstände belanglose Prüfungen abgeschaltet. Eigener DRC mit strengerer Regeldatei in zehn Teilläufen (KiCad bricht nach 499 Meldungen je Art ab, nachgewiesen) und eigene Geometrie stimmen überein: 230 Paare mit Pad und mehr als 30 V unter 0,6 mm, 155 unter 0,5 mm, 68 unter 0,4 mm. Alle 68 liegen an den sieben ICs und folgen aus deren Pinraster (0,20 bis 0,35 mm) oder der Anschlussbahn; jede Ausnahme ist damit sachlich begründet. IPC-2221B: B4 (Lack, 0,13 mm) auf Außenlagen überall eingehalten, kleinster Wert 0,202 mm; A6 (blanke Anschlüsse, 0,40 mm bei 31 bis 50 V) außerhalb der ICs eingehalten, kleinster Wert 0,400 mm. Nicht eingehalten: A6 0,50 mm an drei Pads mit 55 V und B2 0,60 mm an sieben Messpunkten. Skripte B15_fundstellen, B15_drc_streng, B15_ipc, B15_regel_wirkung."
+  },
+  {
+   "id": "B15.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B15-02",
+    "B15-08",
+    "B15-09"
+   ],
+   "nachweis": "Innenlagen: kleinster Abstand bei mehr als 30 V 0,200 mm (Bahn gegen Via), Flächen gegen Vias und Pads 0,300 mm, Lochwand zu Fremdkupfer mindestens 0,30 mm, Einpresslöcher mindestens 0,55 mm; IPC-2221B B1 verlangt 0,10 mm. Lagenabstand 0,15 mm. Rand: MOTION_BUS_P 2,00 mm auf F.Cu, In2.Cu und B.Cu, BATT_SENSED_P 2,00 mm auf In1.Cu, LOGIC_GND und BATT_N 1,00 mm; A3-35 ist erfüllt (KiCad-Gegenprobe: 0 Meldungen bei 2,0 mm, 10 bei 2,1 mm). Befestigungslöcher: an allen zehn Löchern auf allen Lagen mindestens 1,50 mm kupferfrei ab Lochwand, auf F.Cu mindestens 1,60 mm. Der Ring reicht aber nur für Schraubenköpfe bis rund 6,2 mm Durchmesser. Skripte B15_rand_loecher, B15_drc_rand_loch, B15_koerper_einpress."
+  },
+  {
+   "id": "B15.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B15-04",
+    "B15-05"
+   ],
+   "nachweis": "Leckpfade mit einem Feldlöser aus der wirklichen Padgeometrie berechnet (Selbsttest gegen die Kreisformel, Abweichung rund 4 %) und in die Schaltung jedes Teilers eingesetzt. Kritischer Oberflächenwiderstand je Quadrat: Hauptschalter schaltet bei 42,0 V ab unter 96 bis 117 MOhm (Schwelle Minimum) und 52 bis 64 MOhm (typisch); Übertemperaturabschaltung über Q11 10 K zu spät bei 106 MOhm; Startzeitglied U21 verlässt das zugesicherte Fenster bei 62 bis 80 MOhm, mit Toleranzen schon bei 116 bis 150 MOhm; Chopper schaltet bei 42,0 V ein unter 26 bis 32 MOhm; eFuse-Überspannung unter 43,5 V ab 8 bis 11 MOhm. Skripte B15_kriechstrom_feld, B15_kriechstrom_schwellen."
+  },
+  {
+   "id": "B15.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B15-01"
+   ],
+   "nachweis": "Gemessen: MOTION_BUS_P und CHOP_DRAIN gegen Logik mindestens 0,400 mm auf F.Cu, 0,300 mm unter Lack auf B.Cu und 0,300 mm auf den Innenlagen; Chopper-Steuerung gegen Logik mindestens 0,200 mm (Pad 9 von U30 gegen LOGIC_GND auf B.Cu, beide rund 0 V). Nur U34, U35 und U400 verbinden beide Bereiche, die Massen treffen sich über NT10, NT7 und NT9. Unter der LED-Seite der Optokoppler liegt LOGIC_GND auf In1 und B, die blanken Pads sind 4,60 mm getrennt; die Optokoppler trennen also nur funktional, wie angegeben. Für die auftretenden Spannungen genügt das. Befund ist das Kupfer unter den Elkos C312 und C313. Skripte B15_chopper_logik, B15_elko_kupfer."
+  },
+  {
+   "id": "B15.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B15-03"
+   ],
+   "nachweis": "J1 (20 | 50) und J2 (20 | 112): Mittenabstand 62 mm, Abstand der 9 mm breiten Messingkörper 53 mm, beide Schraubachsen liegen auf derselben Geraden x = 20 (Datenblatt 7461103, Seite 1, und F.Fab). Aufdruck „BATT +“ und „BATT -“ stimmt mit der Netzliste überein (J1 = BATT_FUSED_P, J2 = BATT_N) und ist vor dem Anschließen sichtbar. Die Einbaurichtung der Klemmen steht weder im Aufdruck noch in Gerber, Bohrdaten, Stückliste oder Montagetext."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B15-01",
+   "bereich": "B15",
+   "pruefpunkt": "B15.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Elkos C312 und C313 stehen auf 42-V-Kupfer, entgegen der Herstellervorgabe",
+   "ort": {
+    "refdes": [
+     "C312",
+     "C313",
+     "C246"
+    ],
+    "netze": [
+     "CHOP_DRAIN",
+     "MOTION_BUS_P",
+     "CHOPPER_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     255.0,
+     175.5
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Unter der Dichtungsseite von C312 (Becher 12,5 mm, Mitte 255,0 | 175,5) liegen auf F.Cu 25,3 mm² CHOP_DRAIN, bis 3,25 mm unter den Becherrand, und 30,2 mm² MOTION_BUS_P. Unter C313 (255,0 | 192,5) sind es 6,4 mm² CHOP_DRAIN und 30,2 mm² MOTION_BUS_P. Der Hersteller verbietet Kupfer unter der Dichtungsseite und verlangt 1 mm, besser 2 mm Abstand zum Becher. Der Becher soll gegen beide Anschlüsse und das Leiterbild isoliert sein; der Schlauch gilt ausdrücklich nicht als Isolierung. Hier trennen nur Schlauch und 10 µm Lötstopplack den Becher von Kupfer mit bis zu 50 V. Unter C246 (5 V) läuft am Rand die Bahn I2C_SCL.",
+   "nachweis": "Flächenverschnitt aus der Platinendatei: rechnungen/B15_elko_kupfer.txt. Vorgabe im Wortlaut: „Do not print any copper trace under the seal (terminal) side of a capacitor. Copper traces should be 1 mm (preferably 2mm or more) spaced apart from the side of the capacitor body.“ und „The outer sleeve of a capacitor does not assure electrical insulation“. Panasonic verlangt für C246 dasselbe.",
+   "empfehlung": "CHOP_DRAIN unter und mindestens 1 mm neben beiden Bechern entfernen und MOTION_BUS_P auf den Anschluss von Pad 1 beschränken. Bleibt die Platine unverändert, beide Elkos auf eine isolierende Unterlage von 0,5 bis 1 mm setzen und das in die Montageanweisung aufnehmen.",
+   "auswirkung": "Austretender Elektrolyt ist leitfähig und brennbar. Er kann MOTION_BUS_P mit CHOP_DRAIN oder CHOPPER_N verbinden. Die zweite Verbindung schließt den Motion-Bus kurz; CHOP_DRAIN gegen CHOPPER_N legt die Bremswiderstände dauernd an den Bus (rund 430 W).",
+   "quellen": [
+    "Nippon Chemi-Con, Precautions and Guidelines (Aluminum Electrolytic Capacitors), CAT. No. E1001A 2026, S. 1 (Punkte 9, 10, 12) und S. 2",
+    "Nippon Chemi-Con, KYC Series, CAT. No. E1001A Ver.2 2026, S. 1",
+    "Panasonic, FR-A series ABA0000C1259, S. 11"
+   ]
+  },
+  {
+   "id": "B15-02",
+   "bereich": "B15",
+   "pruefpunkt": "B15.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Befestigungsloch H9: CHOP_DRAIN liegt unter einer normalen M3-Scheibe, Schraubmaterial ist nicht festgelegt",
+   "ort": {
+    "refdes": [
+     "H9",
+     "H10",
+     "H3",
+     "H4",
+     "H8"
+    ],
+    "netze": [
+     "CHOP_DRAIN",
+     "LOGIC_GND",
+     "PC_OVP",
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     217.8,
+     186.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_ABSTANDSHALTER"
+   },
+   "beschreibung": "An H9 beginnt die Fläche CHOP_DRAIN (bis 50 V) auf F.Cu 1,60 mm neben der Lochwand, LOGIC_GND auf B.Cu 1,50 mm daneben. Eine Scheibe nach DIN 125 (7,0 mm) überdeckt CHOP_DRAIN um 0,4 mm (0,9 mm²), ein Sechskantbolzen SW 5,5 (6,35 mm über Ecken) liegt unten auf LOGIC_GND. Dazwischen ist nur Lötstopplack. An H10 liegt PC_OVP unter der Scheibe, an H3 und H4 LOGIC_GND, an H8 BATT_N. Die Unterlagen nennen nur „Abstandshalter M3, nicht ausgewählt“ und den 1,5-mm-Ring, aber weder den größten Kopf- oder Scheibendurchmesser noch das Material. Nach IPC-2221B gilt der Abstand auch zu Befestigungsteilen.",
+   "nachweis": "rechnungen/B15_rand_loecher.txt: Abstände je Lage und Kupferflächen unter 6,0, 6,35, 7,0 und 9,0 mm Durchmesser mit 0,1 mm Lochspiel. Köpfe bis 6,0 mm (ISO 4762, ISO 7380) passen an allen zehn Löchern. Bank: 2 × 8,2 Ohm parallel = 4,1 Ohm, bei 42 V 10,2 A und 430 W.",
+   "empfehlung": "In der externen Stückliste Schrauben mit höchstens 6,0 mm Kopf ohne Metallscheibe und isolierende Abstandshalter (Kunststoff, rund, höchstens 6,0 mm) festlegen, oder Isolierscheiben auf beiden Seiten. Bei der nächsten Layoutänderung CHOP_DRAIN an H9 und PC_OVP an H10 auf mindestens 2,5 mm ab Lochwand zurücknehmen.",
+   "auswirkung": "Drückt die Scheibe den Lack durch, verbindet die Schraube CHOP_DRAIN mit LOGIC_GND oder dem Chassis. Q40 ist dann überbrückt und die Bremswiderstände (2 × 100 W) heizen mit 430 W, solange Motion ein ist; die geplante 15-A-Sicherung löst bei 10,2 A nicht aus. Erst der Fühler der Bank nimmt über CHOP_FAULT_N die Motion-Freigabe zurück.",
+   "quellen": [
+    "A3_EXTERNE_STUECKLISTE.csv, Zeilen EXT_RBANK, EXT_RBANK_SICHERUNG, EXT_ABSTANDSHALTER",
+    "IPC-2221B, Abschnitt 6.3 (liegt nicht vor, aus Fachkenntnis)"
+   ]
+  },
+  {
+   "id": "B15-03",
+   "bereich": "B15",
+   "pruefpunkt": "B15.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einbaurichtung der Klemmen J1 bis J6 steht in keiner Fertigungsunterlage; die Maßnahme „J2 gedreht“ (E6) geht verloren",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P"
+    ],
+    "koordinate_mm": [
+     20.0,
+     112.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/README.md und BESTELLPAKET_KANDIDAT"
+   },
+   "beschreibung": "E6 lässt J2 um 180° drehen, damit ein abrutschender Schlüssel nicht J1 trifft. Das Lochbild der Klemme ist punktsymmetrisch, sie lässt sich also in beiden Richtungen einpressen. Die Drehung steht nur als Attribut in der Platinendatei. Gerber- und Bohrdaten sind für beide Lagen gleich, der Bestückungsdruck zeigt an J1 bis J6 weder Umriss noch Schraubseite, die F.Fab-Zeichnung ist symmetrisch (Doppelpfeil) und wird nicht ausgegeben. Die Teileliste sagt nur „einpressen“, eine Montageanleitung für A3 gibt es nicht. Isolierkappen sind nur für J1 und J2 vorgesehen, nicht für J3 und J5 (42 V).",
+   "nachweis": "Pads von J2 symmetrisch um (20 | 112), F.Fab von J1 und J2 deckungsgleich nach Drehung um 180°, 0 Formen auf F.Silkscreen an J1 bis J6. J1 und J2 haben dieselbe Schraubachse x = 20; zwischen den Messingkörpern bleiben 53 mm. Laut E6 wird die Schraube von J2 in der alten Richtung aus dieser Lücke heraus angezogen. Drehung erwähnt nur A3_ARBEITSPROTOKOLL.md, Zeile 83.",
+   "empfehlung": "Schraubseite und Körperumriss aller sechs Klemmen auf F.Silkscreen drucken und eine Montagezeichnung ins Bestellpaket legen. Verbindlich festlegen, dass die Akkusicherung erst nach dem Anziehen beider Klemmen eingesetzt wird (in E6 nur Vorschlag). Kappen auch für J3 bis J6 vorsehen.",
+   "auswirkung": "Wird J2 falsch herum eingepresst, arbeitet das Werkzeug zwischen Akku-Plus und Akku-Minus. Berührt es beide, liegt der Akku über das Werkzeug kurz, nur begrenzt durch die 60-A-Sicherung (Lichtbogen, Verbrennungen). Eine eingepresste Klemme lässt sich nicht mehr drehen.",
+   "quellen": [
+    "Würth Elektronik, 7461103, Rev. 001.005 vom 2025-09-11, S. 1 und 3",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E6",
+    "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Zeile 83"
+   ]
+  },
+  {
+   "id": "B15-04",
+   "bereich": "B15",
+   "pruefpunkt": "B15.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Reinigung nach dem Löten ist nirgends verlangt, obwohl E8 sie anstelle von Schutzlack empfiehlt",
+   "ort": {
+    "refdes": [
+     "U11",
+     "U1",
+     "Q11"
+    ],
+    "netze": [
+     "INA_VBUS",
+     "LOGIC_GND",
+     "MAIN_OV"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     31.4,
+     80.3
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt"
+   },
+   "beschreibung": "E8 verzichtet auf Schutzlack und empfiehlt dafür, Flussmittelreste nach dem Bestücken entfernen zu lassen. In den Angaben für den Bestücker, im Ablauf nach der Lieferung (19 Teile von Hand löten, dann einpressen, kleben) und in der Prüfstand-Anleitung fehlen Reinigung, Flussmitteltyp und Sauberkeitskriterium. Dabei liegen 42 V auch bei ausgeschaltetem Roboter an blanken Pads im Abstand 0,20 mm an, zum Beispiel U11.8 (INA_VBUS) neben U11.7 (LOGIC_GND). Das sind 210 V/mm; übliche Prüfungen des Isolationswiderstands von Flussmitteln laufen mit 25 V/mm.",
+   "nachweis": "Textsuche in allen A3-Unterlagen nach Reinigung, Flussmittel, flux, clean: kein Treffer außerhalb von E8 und der für A3 nicht gültigen MECHANICAL_BUILD.md. Abstände: rechnungen/B15_fundstellen.txt. Ein Leckschluss an U11.8 wird nur durch R225 (10 Ohm, 0805) begrenzt: 4,2 A und 176 W, ohne dass Hauptschalter oder Akkusicherung abschalten.",
+   "empfehlung": "In die Bestückungsangaben aufnehmen: halogenfreies Flussmittel, Reinigung und Trocknung nach dem SMD-Löten, Sauberkeitsnachweis; Verfahren mit dem Bestücker abstimmen. Kein Ultraschall wegen des ESP32-Moduls. Nach dem Handlöten örtlich reinigen; C312 und C313 (nicht lösungsmittelfest) danach oder geschützt. R225 auf etwa 1 kOhm erhöhen prüfen (Eingang VBUS rund 1 MOhm, Fehler rund 0,1 %, abgleichbar).",
+   "auswirkung": "Flussmittelreste ziehen Feuchte an. An dauernd gespannten 0,2-mm-Lücken können leitfähige Pfade wachsen, und die hochohmigen Teiler verschieben sich (B15-05).",
+   "quellen": [
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E8",
+    "Texas Instruments, E2E Precision Hub, I. Williams, Why should I give a flux?, 23.09.2013",
+    "Espressif, ESP32-S3-WROOM-1 Datasheet v1.8, S. 48, Abschnitt 12.4",
+    "Texas Instruments, INA228 SLYS021A, Kennwerte (Z VBUS)",
+    "Nippon Chemi-Con, KYC Series, S. 1",
+    "IPC-TM-650 2.6.3.7, Prüffeldstärke 25 V/mm (Trefferanzeige der Websuche)"
+   ]
+  },
+  {
+   "id": "B15-05",
+   "bereich": "B15",
+   "pruefpunkt": "B15.3",
+   "schwere": "M",
+   "art": "widerspruch_entscheidung",
+   "sicherheit": "sicher",
+   "titel": "E8: 0,4 mm Abstand schützt die hochohmigen Knoten nicht; schon rund 100 MOhm je Quadrat verschiebt drei Schutzfunktionen",
+   "ort": {
+    "refdes": [
+     "R27",
+     "R28",
+     "U1",
+     "Q11",
+     "U2",
+     "R209",
+     "R210",
+     "U21",
+     "R302",
+     "U32"
+    ],
+    "netze": [
+     "MAIN_OV",
+     "MOTION_TEMP_DIODE",
+     "STARTUP_DIV",
+     "CHOP_SENSE"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     53.0,
+     96.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E8"
+   },
+   "beschreibung": "E8 ersetzt Schutzlack durch 0,4 mm Abstand. Der Leckstrom in den Knoten MAIN_OV fließt aber zu rund zwei Dritteln direkt zwischen den eigenen Pads des Teilerwiderstands R27 (Lücke 0,8 mm). Daran ändert die Abstandsregel nichts. Der Entwurf nennt nur den Hauptschalter. Ebenso empfindlich sind die Übertemperaturabschaltung der Motion-FETs (Q11 liegt 1,84 mm neben einem Pad von MOTION_COMMON) und das Startzeitglied U21 (Teiler 1 MOhm / 887 kOhm). Die Temperaturabschaltung verschiebt sich dabei zur unsicheren Seite.",
+   "nachweis": "Leckwiderstand = Rs / S mit Formfaktoren aus dem Feldlöser (MAIN_OV gegen 42-V-Netze: 4,40, davon BATT_SENSED_P, vor allem R27.1, 3,03; Q11 gegen MOTION_COMMON: 1,85). Hauptschalter-Überspannung min/typ/max: sauber 43,4/44,6/46,9 V, bei 100 MOhm je Quadrat 42,1/43,2/45,4 V, bei 50 MOhm 40,8/41,9/44,1 V. Q11: Abschaltung statt bei 150 °C erst bei 161 °C (100 MOhm) und 171 °C (50 MOhm). U21: zugesichertes Fenster verlassen ab 62 bis 150 MOhm je nach Zustand und Toleranz, umgekehrter Ausgang ab 24 bis 32 MOhm. Chopper schaltet ab 26 bis 32 MOhm schon bei 42,0 V ein. Zum Vergleich: ein Wasserfilm von 5 µm mit 10 µS/cm hat 200, mit 50 µS/cm 40 MOhm je Quadrat; sauberes Kondenswasser (1 µS/cm) 2000. Eine saubere, trockene Platine liegt um Größenordnungen darüber.",
+   "empfehlung": "Entscheidung E8 ergänzen: Betrieb bei Betauung ausschließen oder die vier Bereiche U1 mit R25 bis R28, Q11, U21 mit R208 bis R210 und U32 mit R302 bis R309 örtlich lackieren. Schwellen von Hauptschalter und Chopper an der fertigen Platine messen und nach einem Feuchteversuch (zum Beispiel 40 °C, 90 % relative Feuchte) wiederholen. Für Rev B Teiler niederohmiger auslegen.",
+   "auswirkung": "Bei Feuchte oder Schmutz schaltet der Hauptschalter bei vollem Akku ab und die Arme ohne Bremsen fallen; umgekehrt schützt die Übertemperaturabschaltung die Motion-FETs zu spät. Auf sauberer, trockener Platine tritt das nicht auf.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1 SNOSDF6, S. 6 und 7",
+    "Texas Instruments, TPS4811-Q1 SLUSEE5E, S. 9",
+    "Analog Devices, LTC6993-1 Rev. B, S. 4 und 13",
+    "rechnungen/B15_kriechstrom_schwellen.txt"
+   ]
+  },
+  {
+   "id": "B15-06",
+   "bereich": "B15",
+   "pruefpunkt": "B15.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "42-V-Regel verkleinert 35 Abstände zwischen Pads und 42-V-Flächen von 0,5 auf 0,4 mm",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "Q11",
+     "J7",
+     "J8",
+     "J15",
+     "C30",
+     "C309",
+     "R408",
+     "R409",
+     "C29",
+     "R34"
+    ],
+    "netze": [
+     "MAIN_COMMON",
+     "MOTION_COMMON",
+     "MOTION_BUS_P",
+     "CHOP_DRAIN",
+     "BATT_SENSED_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     73.7,
+     55.6
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_dru"
+   },
+   "beschreibung": "Laut E8 verschärft die Regel die Prüfung und schwächt keine bestehende ab. Das stimmt nicht: Eine ausdrückliche Abstandsregel ersetzt in KiCad den eigenen Abstand der Fläche. Die Leistungsflächen haben 0,5 mm Flächenabstand; seit dem Neufüllen mit der Regel sind es an Pads nur noch 0,4 mm. Betroffen sind auch Anschlüsse von V3V3 und von ESP32-Eingängen. Weiter wurden nur drei Stellen (D63.1, D63.2, J12.1 von 0,3 auf 0,4 mm).",
+   "nachweis": "Gegenprobe: Kopie ohne den Regelabschnitt mit kicad-cli neu gefüllt (DRC ebenfalls 0 Meldungen) und mit dem Prüfgegenstand verglichen, rechnungen/B15_regel_wirkung.txt: 35 Paare mit mehr als 30 V enger (0,50 auf 0,40 mm), 3 weiter. Die Ausnahme für U30 senkt zusätzlich LOGIC_GND auf B.Cu gegen Pad 9 von 0,3 auf 0,2 mm (beide rund 0 V, ohne Folge).",
+   "empfehlung": "Den Wert der Regel auf mindestens 0,5 mm setzen oder Flächen mit eigener Regel auf 0,5 bis 0,6 mm halten, dann neu füllen. Nur 26 Paare mit Bahnen und Vias liegen außerhalb der ICs zwischen 0,4 und 0,5 mm und müssten einzeln geprüft oder benannt werden.",
+   "auswirkung": "IPC-2221B ist für 42 V weiter eingehalten (A6 0,40 mm), aber ohne jede Reserve und mit weniger Abstand als vor der Änderung, die Schutzlack ersetzen soll.",
+   "quellen": [
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E8, Folgen für Revision A3",
+    "KiCad 10.0.9, eigener Vergleichslauf"
+   ]
+  },
+  {
+   "id": "B15-07",
+   "bereich": "B15",
+   "pruefpunkt": "B15.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "42-V-Regel: falsche Spannungsklasse für Gate-Netze und Lücken im Geltungsbereich",
+   "ort": {
+    "refdes": [
+     "C29",
+     "R34",
+     "TP6",
+     "TP10",
+     "TP11",
+     "TP12",
+     "TP30",
+     "TP37",
+     "TP39"
+    ],
+    "netze": [
+     "MOTION_BST",
+     "MOTION_PU",
+     "MOTION_GATE_DRIVE",
+     "MAIN_HGATE",
+     "MAIN_DGATE",
+     "MAIN_CAP"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     176.1,
+     109.1
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_dru"
+   },
+   "beschreibung": "Gate-, Bootstrap- und Ladepumpennetze liegen 9 bis 14,5 V über dem Bus, bei vollem Akku also bei 51 bis 56,5 V. Für 51 bis 100 V verlangt IPC-2221B an blanken Anschlüssen 0,50 mm statt 0,40 mm. C29.1, R34.1 und R34.2 haben 0,40 mm zu BATT_N. Messpunkte sind blankes Kupfer ohne Bauteil (B2, 0,60 mm); sieben liegen bei 0,40 bis 0,60 mm. Vias zählen in der Regel nicht, obwohl sie nur abgedeckt sind: 55 Paare unter 0,4 mm, kleinster 0,202 mm. Für Innenlagen, für den Randabstand von 2 mm (A3-35) und für Kriechstrecken gibt es keine Regel; das ist nur einmal von Hand geprüft.",
+   "nachweis": "V(HGATE-OUT) 10/11,1/14,5 V, V(DGATE-A) 9,2/11,5/14 V, V(BST-SRC) bis 13 V. Vollständige Liste in rechnungen/B15_ipc.txt. Alle übrigen Paare halten ihre Kategorie ein, Vias unter Lack auch B4 (0,13 mm).",
+   "empfehlung": "Regel in zwei Klassen teilen (Bus 0,5 mm, Gate- und Bootstrapnetze 0,5 bis 0,6 mm), Messpunkte und Vias einschließen und je eine Regel für den Rand (2 mm) und die Innenlagen (0,2 mm) ergänzen, damit spätere Änderungen erfasst werden.",
+   "auswirkung": "Heute keine Gefahr, der Abstand ist an drei Stellen 0,1 mm unter der Norm. Ohne Regel bleibt ein späterer Rückschritt an Rand, Vias und Innenlagen unbemerkt.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1 SNOSDF6, S. 8",
+    "Texas Instruments, TPS4811-Q1 SLUSEE5E, S. 8",
+    "IPC-2221B, Tabelle 6-1 (liegt nicht vor, aus Fachkenntnis)"
+   ]
+  },
+  {
+   "id": "B15-08",
+   "bereich": "B15",
+   "pruefpunkt": "B15.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "3,3-V-Schiene und NTC-Leitung laufen 0,20 bis 0,29 mm neben 42-V-Kupfer, die NTC-Leitung ohne Serienwiderstand am ESP32",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "U10",
+     "R260"
+    ],
+    "netze": [
+     "V3V3",
+     "TEMP_MAIN_ADC",
+     "MAIN_COMMON",
+     "MAIN_KELVIN_P",
+     "MAIN_DGATE",
+     "MOTION_KELVIN_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     71.0,
+     58.5
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "V3V3 läuft auf F.Cu 0,212 mm neben einem Via von MAIN_COMMON (71,0 | 58,5), auf In2 0,200 mm neben MAIN_KELVIN_P (35,3 | 82,0) und 0,214 mm neben MOTION_KELVIN_P. TEMP_MAIN_ADC führt auf In1 zwischen den Vias von MAIN_COMMON hindurch, zehn Stellen unter 0,3 mm, kleinster Wert 0,207 mm. TH20 und TH21 sitzen in den 42-V-Flächen, und ihre Leitungen gehen ohne Serienwiderstand an die Pins 39 und 38 des ESP32. Die Vias stehen im Raster von 2 mm; mittig geführt wären rund 0,5 mm Abstand möglich.",
+   "nachweis": "Liste in rechnungen/B15_ipc.txt, letzter Abschnitt. Netzliste: an TEMP_MAIN_ADC hängen nur C252, R260, TH20 und U10.39. IPC-2221B ist eingehalten (B1 0,10 mm, B4 0,13 mm).",
+   "empfehlung": "Bei der nächsten Layoutänderung V3V3 und die NTC-Leitungen mit mindestens 0,5 mm an 42-V-Vias vorbeiführen und je 10 kOhm nahe TH20 und TH21 einsetzen, wie es A3-17 für die Fehlerleitungen vorsieht.",
+   "auswirkung": "Ein einziger Isolationsfehler (Ätzfehler, verletzter Lack, Span) legt bis zu 42 V an den ESP32 oder an alle 3,3-V-Bausteine. Damit fallen Firmware, Watchdog, Motion-Freigabe und Not-Halt-Auswertung gemeinsam aus.",
+   "quellen": [
+    "Platinendatei, eigene Auswertung"
+   ]
+  },
+  {
+   "id": "B15-09",
+   "bereich": "B15",
+   "pruefpunkt": "B15.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "238 mm lange Akkuleitung auf In1 nur für die Always-on-Versorgung, Vorwiderstand am falschen Ende",
+   "ort": {
+    "refdes": [
+     "R200",
+     "R201",
+     "U15"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "LOGIC_GND"
+    ],
+    "lage": "In1.Cu",
+    "koordinate_mm": [
+     4.0,
+     120.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "BATT_SENSED_P läuft 4 mm breit und 238 mm lang auf In1 vom Hauptschalter um den linken Rand (2,00 mm von der Kante) bis R200 bei (22 | 194). Sie versorgt nur den Always-on-Regler; R200 und R201 (zusammen 9,98 kOhm) begrenzen auf 4,2 mA. Beidseitig liegt LOGIC_GND im Abstand 0,300 mm. Die Leitung hängt vor dem Hauptschalter und steht immer unter Spannung; abgesichert ist sie nur durch die externe 60-A-Sicherung.",
+   "nachweis": "rechnungen/B15_akkuleitung_in1.txt: 5 Stücke, 962 mm², Randabstand 2,00 mm, seitlich 0,300 mm.",
+   "empfehlung": "Für Rev B R200 direkt an die Fläche BATT_SENSED_P setzen. Dann führt die lange Leitung im Fehlerfall nur rund 8 mA und kann schmal sein.",
+   "auswirkung": "Ein Kantenschaden oder Isolationsfehler auf dieser Strecke ist ein harter Akkukurzschluss in die Logikmasse, den weder Hauptschalter noch Taster trennen.",
+   "quellen": [
+    "Platinendatei und Netzliste, eigene Auswertung"
+   ]
+  },
+  {
+   "id": "B15-10",
+   "bereich": "B15",
+   "pruefpunkt": "B15.1",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Bewertungsgrundlage unvollständig: Umgebung nicht festgelegt, IPC-2221B abgelöst, Zahl der Unterschreitungen im Protokoll zu klein",
+   "ort": {
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Zeile 609; hardware/power-management-unit/requirements.yaml"
+   },
+   "beschreibung": "requirements.yaml nennt weder Feuchte noch Betauung, Verschmutzungsgrad oder Höhe, also fehlt die Grundlage für die Wahl des Abstands. Der Entwurf stützt sich auf IPC-2221B von 2012; laut Websuche ist sie durch IPC-2221C ersetzt. Das Arbeitsprotokoll nennt 8 Pads unter 0,4 mm zu Fremdnetzen an 42 V. Nachgezählt sind es 27 Pads in 44 Paaren an U1, U3, U4, U11 und U15, mit unbeschalteten Pins 44 Pads in 68 Paaren an sieben ICs.",
+   "nachweis": "Textsuche in den Anforderungen; eigene Zählung und KiCad-Lauf (68 Paare) stimmen überein. Die 8 stammt aus einem Lauf, der bei der KiCad-Obergrenze von 499 Meldungen abbrach. Alle Stellen liegen an den benannten Ausnahmen, die Aussage dazu stimmt also.",
+   "empfehlung": "Umgebungsbedingungen für Prototyp und Serie festlegen, Tabelle 6-1 gegen die aktuelle Ausgabe prüfen und die Zahl im Protokoll berichtigen.",
+   "auswirkung": "Ohne festgelegte Umgebung lässt sich nicht entscheiden, ob der Verzicht auf Schutzlack trägt.",
+   "quellen": [
+    "IPC-2221C, Inhaltsverzeichnis auf ipc.org (Trefferanzeige der Websuche)"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Welche Umgebung gilt für Prototyp und Einsatz: Feuchte, Betauung, Verschmutzung?",
+   "annahme": "Innenraum, keine Betauung, Verschmutzungsgrad 2, unter 2000 m Höhe; Bewertung nach IPC-2221B mit den Kategorien B1, B2, B4 und A6."
+  },
+  {
+   "frage": "Welche Schrauben, Scheiben und Abstandshalter sind für H1 bis H10 vorgesehen, und ist der Träger aus Metall?",
+   "annahme": "M3-Stahlschrauben, mögliche Scheiben 7,0 mm, Sechskantbolzen SW 5,5 aus Metall, leitfähiger Träger."
+  },
+  {
+   "frage": "Auf welche Seite sollen die Schrauben von J1 bis J6 zeigen, und wird die Akkusicherung erst nach dem Anziehen eingesetzt?",
+   "annahme": "Schrauben von J1 und J2 zeigen voneinander weg; die Reihenfolge ist noch nicht verbindlich."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B06",
+   "hinweis": "Schon ohne Kriechstrom liegt die kleinste Überspannungsschwelle des Hauptschalters bei 43,4 V (0,585 V, 732 kOhm / 10 kOhm), nur rund 0,4 V über der Einschaltschwelle des Choppers (43,0 V). Beim Bremsen kann der Hauptschalter vor oder mit dem Chopper ansprechen."
+  },
+  {
+   "bereich": "B13",
+   "hinweis": "Ist NT10 unterbrochen, hängt CHOP_GND in der Luft und steigt gegen CHOPPER_N an. D62 und R321 beziehen das Gate von Q40 auf CHOP_GND, nicht auf dessen Source; die Gate-Source-Spannung ist dann nicht mehr begrenzt."
+  },
+  {
+   "bereich": "B12",
+   "hinweis": "D40 (ESD2CAN24-Q1) hat 24 V Arbeitsspannung und bricht bei 25,5 bis 35,5 V durch. Berührt eine CAN-Leitung im Kabelbaum 42 V, leitet D40 dauernd, obwohl der Transceiver ±70 V verträgt."
+  },
+  {
+   "bereich": "B17",
+   "hinweis": "Zwölf Vias liegen in F-Lötstoppöffnungen von SMD- oder Messpunktpads, nur zwei davon (40 | 176 und 90 | 176) werden verschlossen, zum Beispiel offen: MOTION_GATE_DRIVE (186,7 | 103,2) und V3V3 (251,5 | 217,3). J3 bis J10 tragen nur den Bezeichner, keine Polarität."
+  },
+  {
+   "bereich": "B18",
+   "hinweis": "Die Stifte von J1, J3 und J5 stehen unten rund 1,9 mm über und führen 42 V, dazu die bedrahteten Pins von J7 bis J10, J12, C312, C313 und D63. Länge der Abstandshalter und eine isolierende Lage zum Träger sind nicht festgelegt. Kleber neutralvernetzend und halogenfrei wählen."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "J12 (42 V, Bremswiderstand) hat denselben Stecker wie die Fühlerstecker J14 und J15 am selben Rand und wie J7 bis J11. Ein vertauschter Stecker legt 42 V an CHOP_NTC oder an die Telemetrieleitung."
+  }
+ ],
+ "annahmen": [
+  "Akku höchstens 42,0 V in Ruhe; quasistatisch höchster Bus im Fehlerfall 50,4 V; Transienten zählen nicht für die IPC-Tabelle.",
+  "IPC-2221B Tabelle 6-1 aus Fachkenntnis: B1 0,10 mm (31 bis 100 V), B2 0,60 mm (31 bis 150 V), B4 0,13 mm (31 bis 100 V), A6 0,40 mm (31 bis 50 V) und 0,50 mm (51 bis 100 V). Lötstopplack zählt als dauerhafte Polymerschicht (B4).",
+  "Kriechstrommodell: gleichmäßiger Film auf der ganzen Oberfläche auch unter Bauteilen, blankes Metall nur an Pads. Örtliche Reste oder Tropfen können stärker oder schwächer wirken.",
+  "Unbeschaltete Pins zählen als Kleinsignal auf 0 V, außer U1.3, U3.3, U3.4, U4.3 und U4.4 mit ihrem Innenpotential laut Datenblatt.",
+  "Rohbohrung der normalen Löcher 0,10 mm größer als das Fertigmaß."
+ ],
+ "dateien": [
+  "notizen/B15.md",
+  "rechnungen/B15_lokale_abstaende.py",
+  "rechnungen/B15_lokale_abstaende.txt",
+  "rechnungen/B15_geometrie.py",
+  "rechnungen/B15_paare.py",
+  "rechnungen/B15_spannungen.py",
+  "rechnungen/B15_spannungen.txt",
+  "rechnungen/B15_fundstellen.py",
+  "rechnungen/B15_fundstellen.txt",
+  "rechnungen/B15_fundstellen_lack.py",
+  "rechnungen/B15_fundstellen_lack.txt",
+  "rechnungen/B15_ipc.py",
+  "rechnungen/B15_ipc.txt",
+  "rechnungen/B15_drc_streng.py",
+  "rechnungen/B15_drc_streng.txt",
+  "rechnungen/B15_drc_rand_loch.py",
+  "rechnungen/B15_drc_rand_loch.txt",
+  "rechnungen/B15_regel_wirkung.py",
+  "rechnungen/B15_regel_wirkung.txt",
+  "rechnungen/B15_rand_loecher.py",
+  "rechnungen/B15_rand_loecher.txt",
+  "rechnungen/B15_koerper_einpress.py",
+  "rechnungen/B15_koerper_einpress.txt",
+  "rechnungen/B15_elko_kupfer.py",
+  "rechnungen/B15_elko_kupfer.txt",
+  "rechnungen/B15_chopper_logik.py",
+  "rechnungen/B15_chopper_logik.txt",
+  "rechnungen/B15_akkuleitung_in1.py",
+  "rechnungen/B15_akkuleitung_in1.txt",
+  "rechnungen/B15_maske_gerber.py",
+  "rechnungen/B15_maske_gerber.txt",
+  "rechnungen/B15_kriechstrom_feld.py",
+  "rechnungen/B15_kriechstrom_feld.txt",
+  "rechnungen/B15_kriechstrom_feld.json",
+  "rechnungen/B15_kriechstrom_selbsttest.py",
+  "rechnungen/B15_kriechstrom_selbsttest.txt",
+  "rechnungen/B15_kriechstrom_schwellen.py",
+  "rechnungen/B15_kriechstrom_schwellen.txt"
+ ]
+}

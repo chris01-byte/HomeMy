@@ -1,0 +1,463 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B14",
+ "status": "geprueft",
+ "pruefpunkte": [
+  {
+   "id": "B14.1",
+   "ergebnis": "befund",
+   "befunde": [
+    "B14-04",
+    "B14-05"
+   ],
+   "nachweis": "Eigener Löser und Schnitte (B14_schnitte.txt, B14_tabelle.txt), fertig 70/35 µm. Hauptpfad 50 A, engste Stelle | Breite × Lagen | mm² | A/mm² | IPC-2152-Näherung: BATT_FUSED_P 22,1 mm × F+B | 3,09 | 16 | 37 K (engster Abschnitt des Hauptpfads); BATT_SENSED_P 63 mm × F+B | 8,9 | 5 | 9 K; MAIN_COMMON 50/68 mm | 8,2 | 5 | 11 K; SYS_BUS_P 62 mm × F+B | 8,6 | 5 | 9 K; MOTION_SENSED_P 50 mm × F+B | 7,0 | 6 | 11 K; MOTION_COMMON 45/52 mm | 6,8 | 6 | 12 K; MOTION_BUS_P zu J5 34 mm × F+B, 25 A | 4,8 | 5 | 7 K; ARM_L_N 12 mm × F+B, 25 A | 1,68 | 15 | 20 K; ARM_R_N 10,6 mm × F+B, 25 A | 1,48 | 17 | 23 K; BATT_N am SYS-Abgang (x = 115–118): F dort stromlos, B 28,5 mm mit 28,9 A (14 A/mm²), In2 rund 130 mm mit 21,2 A (5 A/mm²), zusammen 6,5 mm² | 18–22 K. An den Padkanten von RSH1/RSH2 örtlich 100–160 A/mm² auf 5,6 mm F.Cu, im Wärmemodell enthalten. Kupferverlust 4,58 W, Entwurf 4,69 W; je Abschnitt 0–7 % Unterschied. Hauptpfad ausreichend. Kleine Abgänge: Randschiene 3 mm × F+B (B14-04); Zweignetze ohne Regelprüfung (B14-05)."
+  },
+  {
+   "id": "B14.2",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Hülsenströme aus dem Feld bei 50 A (B14_kette.txt, B14_rueckleiter.txt): RSH1.1 sechs Vias mit 1,2–2,8 A, RSH1.4 sechs Vias im Umkreis 4 mm mit 1,1–3,1 A, RSH2.1 2,0–2,9 A, RSH2.4 1,9–3,1 A, Source-Vias der MOSFETs bis 1,6 A, MOTION_BUS_P an Q9/Q10 bis 2,0 A, BATT_N am SYS-Abgang (x = 110 und 122) bis 2,2 A, NT1/NT2 bis 1,1 A je Hülse bei Strom auf allen vier Lagen. Abgänge (B14_abgaenge.txt): CHOPPER_N an Q40 zehn Vias mit höchstens 2,0 A bei 10,5 A, V5V-Kreuzung höchstens 1,7 A bei 5 A, LIFT_N an NT4 höchstens 0,9 A bei 10 A, Ausgang U3 höchstens 1,0 A bei 3 A. Hülse 0,4 mm mit 25 µm = 0,033 mm²: 3,1 A sind 93 A/mm²; Übertemperatur in der Hülsenmitte J²ρL²/(8k) unter 0,2 K bei 50 A und unter 1,5 K bei 150 A. In den FET-Fahnen selbst sitzen keine Vias; die Wärme läuft über F.Cu, das Prepreg und die Viafelder daneben und ist so gerechnet."
+  },
+  {
+   "id": "B14.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B14-02",
+    "B14-03",
+    "B14-06"
+   ],
+   "nachweis": "Skripte des Entwurfs gelesen und mit eigenem Modell nachgerechnet. Annahmen: Kupfer 1,724e-8 Ohm·m mit Temperaturbeiwert, 70/35/35/70 µm, RDS(on) 1,7 und 2,2 mOhm bei 100 °C (Datenblatt höchstens 1,6 und 2,2), 0,3 W/(m·K) senkrecht, 5 bzw. 10 W/(m²·K) je Seite: vertretbar. Eigene Schätzung für freie Konvektion und Strahlung 9–11, für blankes Gehäuse 6–7, unter einer Abdeckung rund 3,8 W/(m²·K). Höchste Temperatur bei 50 A und 40 °C, günstig/Nennfall/ungünstig: 76 / 100 / 112 °C, bei 55 °C Innenluft 120 °C. Sperrschicht höchstens 98 °C im Nennfall, 118 °C bei 55 °C Innenluft (Grenze 175 °C). RSH1 im Nennfall: Klemme 98–100 °C, zulässig 7,0 W, Last 1,25 W, Element höchstens 113 °C (Grenze 170 °C). Tg 125–135 °C bei 50 A nicht überschritten. Nicht enthalten sind im Entwurf Klemmen- und Kabelwärme, Abgänge und Ströme über 50 A."
+  },
+  {
+   "id": "B14.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B14-07"
+   ],
+   "nachweis": "7461103: 160 A bei 20 °C, −55…+150 °C, Betriebsstrom abhängig von Platine, Kabelschuh und Kabel (Rev. 001.005, Seite 1). Alle 48 Stifte massiv auf F und B, J2 zusätzlich auf In2. Stiftströme von J1 0,4–16,6 A bei 50 A (B14_schnitte.txt). Temperatur bei 50 A, 40 °C: J1 86 °C, mit angenommenen 0,1 mOhm Klemmenwiderstand und Kabelwärme 89 °C (Entwurf 88 °C), J2 63–69 °C, J3–J6 63–75 °C; ein Arm mit 50 A: J3 91 °C, J4 89 °C. Klemme und Anbindung reichen; offen ist die Temperaturfestigkeit des Zubehörs."
+  },
+  {
+   "id": "B14.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B14-01",
+    "B14-04"
+   ],
+   "nachweis": "B14_abgaenge.txt, B14_tabelle.txt, B14_leitungsschutz.txt. Leiterbahnen bei Planstrom: J7 8 A (Stich 4 mm × F+In2+B, DRIVE_N 8,4 mm F), J8 10 A (Stich 4 mm × F+B, LIFT_N 9 mm × In1+In2), J9 3 A und J10 2 A (6 mm), J11/J18 5,6 A (8 mm In1; 49 mV hin, 19 mV zurück bei 5 A), J12 10,5 A (CHOP_DRAIN 2,7 mm F): ausreichend, mit Ausnahme der gemeinsamen Randschiene bei hoher Last. Stecker MSTB 2,5: 12 A bis etwa 65 °C, dann fallend auf 0 A bei 100 °C; bei 8 A und 10,5 A 16–27 K Eigenerwärmung, zulässig bis etwa 73–84 °C Umgebung; an J8 sind mit dem 20-A-Wandler bis 19 A möglich (158 % des Nennstroms). Leitungen 1,0/1,5/4 mm² sind gegen Ströme unter 50 A nicht geschützt. Die Deratingkurve genau der verwendeten Steckerpaarung liegt nicht vor; benutzt ist die ungünstigste benachbarte Paarung."
+  },
+  {
+   "id": "B14.6",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Zeitabhängige Rechnung aus dem warmen 50-A-Zustand (B14_puls.txt). Adiabatisch bei 150 A: BATT_FUSED_P 16 K/s, Arme 13 K/s; Vias unter 1,5 K. Die Platine hielte 150 A für 3 s nicht aus: RSH1-Klemme 161–175 °C, F.Cu bis 189 °C, Widerstandselement rechnerisch bis 287 °C (Grenze 170 °C), Q7 Tj 193 °C (Grenze 175 °C). Sie muss es nicht: Die Auslegungsregel in ENTSCHEIDUNGEN.md verlangt Abschaltung unter 150 A in weniger als 1 s, BAT-002 nennt die Spitze kein Betriebsziel. Bei den ungünstigsten Werten des Entwurfs für den Hauptschalter (97 A für 0,77 s) liegen RSH1 bei höchstens 119 °C und das Element bei höchstens 169 °C; im Motion-Pfad 64 A für 0,23 s ergibt unter 5 K. Diese Abschaltwerte prüfen B04–B06. Shuntenergie bei 150 A für 3 s: 33,4 / 33,8 / 34,1 J (±1 %); dokumentiert sind 5 × 10 W für 5 s = 250 J bei höchstens 0,5 % Änderung (Bourns CSS4J-4026, Rev. 01/26, Seite 1), MON-002 ist damit erfüllt. Die Pulskurve auf Seite 4 gilt nur für 1 und 2 mOhm."
+  },
+  {
+   "id": "B14.7",
+   "ergebnis": "befund",
+   "befunde": [
+    "B14-08"
+   ],
+   "nachweis": "Alle bedrahteten Leistungspins je Lage ausgewertet (B14_waermefallen.txt): 18 Pins mit Wärmefalle (Leistungspins 1,0–1,2 mm, Signalpins 0,5 mm Stegbreite, 0,3–0,4 mm Spalt), zehn massiv. Höchste mittlere Stegbelastung 53 A/mm² an J11.1 (5,6 A, drei Stege auf In1), J8.2 36 A/mm² bei 10 A und 64 A/mm² bei 17,8 A, D63.2 37 A/mm²; bei 0,4 mm Länge sind das höchstens 8 mW je Pin und thermisch bedeutungslos. Für den Strom überall ausreichend. Die massiven Pins sind von Hand nur mit Vorwärmen lötbar; die dafür angekündigte Lötvorschrift fehlt."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B14-01",
+   "bereich": "B14",
+   "pruefpunkt": "B14.5",
+   "schwere": "H",
+   "art": "widerspruch_entscheidung",
+   "sicherheit": "sicher",
+   "titel": "Abgänge J3, J5, J7, J8 und J12 ohne Leitungsschutz: Leitung, Stecker und Leiterbahn überhitzen bei 20–50 A, ohne dass eine Stufe abschaltet",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J5",
+     "J7.1",
+     "J8.1",
+     "J12.1"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu und B.Cu",
+    "koordinate_mm": [
+     276.5,
+     60.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E3 und Nachtrag 2026-12-16"
+   },
+   "beschreibung": "Hinter dem Motion-Gate gibt es kein Schutzelement je Abgang (E3, gesperrte Anforderungen TOP-005, MOT-005, LIFT-002). Die erste Hardware-Stufe U2 löst erst bei 58–63 A aus, die Firmware stoppt erst über 50 A Gesamtstrom nach 2 s, und die Ruhestromprüfung (12 A) wirkt nur bei gemeldetem Stillstand. Ein Fehlerstrom von etwa 15–50 A in einem einzelnen Abgang (angescheuerte Leitung, defekter Wandler oder Antrieb) führt während einer Bewegung zu keiner Abschaltung. E3 beschreibt diese Lücke offen und nennt sie im beaufsichtigten Prototyp ein kleines Risiko; der Nachtrag nimmt auch den überlastbaren Stecker J8 hin. Beide nennen aber keine Temperaturen und Zeiten, und die gemeinsame Randschiene auf der Platine kommt darin nicht vor. Mit diesen Zahlen halte ich das Risiko für unterschätzt.",
+   "nachweis": "Netzliste: J3, J5, J7.1, J8.1 und J12.1 hängen ohne weiteres Bauteil an MOTION_BUS_P. U2 löst bei 29,2 / 30,6 / 31,5 mV an RSH2 (0,5 mOhm) aus, also bei 58,4 / 61,2 / 63,0 A ohne Shunttoleranz. Firmware: requirements.yaml SW-001 und FIRMWARE_ANFORDERUNGEN.md FW-50, FW-52. Eigene Rechnung rechnungen/B14_leitungsschutz.py, 40 °C Luft, Spanne von einzeln frei verlegt bis gebündelt: Die 1,0-mm²-Leitung an J8 trägt dauernd 8–16 A (Leiter 70 °C). Bei 35 A erreicht sie 105 °C nach 23–29 s und 160 °C nach 44–71 s, bei 45 A 105 °C nach 13–15 s, 160 °C nach 25–32 s und 300 °C nach 51–81 s. 1,5 mm² (J7, J12) bei 45 A: 105 °C nach 28–37 s, 160 °C nach 54–92 s. Arme 4 mm² bei 50 A: 85–222 °C nach 10 min. Stecker MSTB 2,5 (12 A bis etwa 65 °C, Grenze 100 °C): Bei den rund 19 A, die der 20-A-Lift-Wandler an fast leerem Akku ziehen kann, ergeben sich etwa 88 K Eigenerwärmung, also rund 128 °C bei 40 °C Luft. Randschiene (3 mm, F und B je 70 µm): bei 35 A rund 155 °C Endwert, bei 45 A 130 °C nach 54 s und 200 °C nach 226 s, bei 57 A 130 °C nach 17 s.",
+   "empfehlung": "Vor dem ersten Betrieb mit Akku und Antrieben Schmelzsicherungen passend zu Leitung und Stecker in die Zuleitungen setzen (Größenordnung: J8 10 A, J7 10–15 A, Arme 30 A, J12 wie vorgesehen 15 A). Die Platine muss dafür nicht geändert werden. Bleibt es bei E3, sollte der Projektinhaber die Entscheidung mit diesen Zeiten und mit der Randschiene ausdrücklich neu bestätigen; zusätzlich sollte der in FIRMWARE_ANFORDERUNGEN.md vorgemerkte Vergleich des Motion-Stroms mit den über CAN gemeldeten Antriebsströmen vor dem Fahrbetrieb umgesetzt sein.",
+   "auswirkung": "Ein Fehler in einer Abgangsleitung oder in einem Wandler kann innerhalb von etwa einer halben bis wenigen Minuten Isolierung, Stecker oder Platinenrand verkohlen, ohne dass Hardware oder Firmware abschaltet. Neben einem 630-Wh-Akku ist das eine Brandgefahr.",
+   "quellen": [
+    "TI TPS4811-Q1, SLUSEE5E, überarbeitet April 2026, PDF-Seite 9 (V(SNS_WRN))",
+    "Phoenix Contact 1777989 (MSTB 2,5/2-STF-5,08), Ausdruck 2026-12-21, Seite 7 (Derating mit MSTBV 2,5/…-GF-5,08)",
+    "Phoenix Contact 1776508 (MSTB 2,5/2-GF-5,08), Ausdruck 2026-12-21, Seiten 8–9 (Derating)"
+   ]
+  },
+  {
+   "id": "B14-02",
+   "bereich": "B14",
+   "pruefpunkt": "B14.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die Temperaturstufen der Firmware begrenzen den eingebauten Dauerstrom auf rund 39–41 A; 50 A dauernd und 45 A Normalstrom sind so nicht nutzbar",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "RSH1",
+     "Q7"
+    ],
+    "netze": [
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     169.0,
+     70.0
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, t_warn_dc, t_stop_dc, t_shutdown_dc"
+   },
+   "beschreibung": "Die Firmware stoppt die Antriebe bei 70 °C und fährt bei 80 °C herunter; es zählt der wärmere der Fühler TH20 und TH21. Nach der eigenen Abschätzung des Entwurfs zeigt TH21 eingebaut (40 °C Luft, 5 W/(m²·K) je Seite) bei 50 A schon 90 °C und TH20 86 °C. Der Betrieb endet unter diesen Bedingungen also bei rund 39–41 A Dauerstrom, und die 45 A, die SW-001 noch als normal führt, reichen bis an das Herunterfahren. Keine Unterlage nennt diese Folge; Gesamtübersicht und Anforderungen führen 50 A dauernd.",
+   "nachweis": "laeufe/erwaermung.json, Fall eingebaut: TH21 50,4 K, TH20 45,8 K über 40 °C. pmu-parameters.yaml: Startwerte 60/70/80 °C, Höchstwerte 80/85/86 °C. Mit Übertemperatur proportional I²: Stopp ab 50·√(30/50,4) = 38,6 A, Herunterfahren ab 44,5 A. Eigenes, unabhängiges Modell (rechnungen/B14_waerme_stationaer.py, B14_fuehler.py): beide Fühler rund 86 °C bei 50 A, Stopp ab 40,5 A, Herunterfahren ab 46,8 A. Abhängigkeit von der Luft an der Platine, Stopp ab: 27–29 A bei 55 °C, 39–41 A bei 40 °C, 47–50 A bei 25 °C; frei an der Luft (10 W/(m²·K) je Seite) bei 40 °C rund 50 A. Eine Abdeckung über der Platine (EXT_COVERS) macht sie bei 50 A nach eigener Schätzung weitere 8–12 K wärmer (B14_empfindlichkeit.py). Die Akkukabel (2 × 0,6 m, 6 mm²) geben bei 50 A zusätzlich rund 11 W im selben Raum ab; im Nachweis fehlen sie.",
+   "empfehlung": "In der Erprobung TH20, TH21, RSH1, RSH2, Q7, J1 und die Randschiene (276,5|60) bei 25, 35, 45 und 50 A im eingebauten Zustand bis zur Beharrung messen. Danach Temperaturstufen und zulässigen Dauerstrom gemeinsam festlegen und in den Unterlagen nennen. Bis dahin mit höchstens 35–40 A Dauerstrom planen oder für Luftbewegung an der Platine sorgen.",
+   "auswirkung": "Der Roboter stoppt oder fährt bei hoher Dauerlast herunter, obwohl der Strom innerhalb der dokumentierten Grenzen liegt.",
+   "klaerung": "Temperaturmessung im eingebauten Zustand bei gestuftem Strom (verification-plan.md, V3).",
+   "quellen": [
+    "hardware/power-management-unit/requirements.yaml, SW-001 und BAT-002",
+    "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Abschnitt Erwärmung im Dauerbetrieb"
+   ]
+  },
+  {
+   "id": "B14-03",
+   "bereich": "B14",
+   "pruefpunkt": "B14.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Zwischen 50 A und rund 64 A schützt nur die Firmware die Platine vor Überhitzung; die Hardware-Abschaltung über Q11 (140–160 °C) liegt über der Glasübergangstemperatur",
+   "ort": {
+    "refdes": [
+     "U2.10",
+     "Q11",
+     "R31",
+     "Q7",
+     "RSH1",
+     "RSH2"
+    ],
+    "netze": [
+     "MOTION_TEMP_DIODE",
+     "MOTION_IWRN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     175.0,
+     76.0
+    ],
+    "datei": "docs/decisions/2026-12-06-pmu-software-first-protection.md"
+   },
+   "beschreibung": "Der beschlossene Grundsatz lautet: Die Software handelt zuerst, die Hardware ist die feste Rückfallebene. Für die Erwärmung gibt es diese Rückfallebene nicht. Das Motion-Gate löst erst bei 58–63 A aus (mit allen Toleranzen laut Entwurf bis 64,4 A), eine 60-A-Sicherung trennt bei 107 % Nennstrom üblicherweise nicht oder erst nach Stunden (Teil noch nicht ausgewählt), und die einzige Temperaturabschaltung in Hardware spricht erst an, wenn Q11 140–160 °C erreicht. Der Wärmenachweis des Entwurfs rechnet nur 50 A, obwohl verification-plan.md (V0) auch 60 A verlangt. Für die Einordnung: Der Fall setzt voraus, dass die Firmware trotz bedientem Watchdog weder Strom (INA228) noch Temperatur (zwei NTC) begrenzt, also einen systematischen Softwarefehler.",
+   "nachweis": "Eigenes Modell, eingebaut, 40 °C, 5 W/(m²·K) je Seite, RDS(on)-Höchstwerte (rechnungen/B14_ueberlast.py, B14_60A.py): 57 A ergibt Q7 125 °C und RSH1 120 °C; 60 A ergibt Q7 138 °C, RSH2 135 °C und Q11 nur 111 °C; 64,4 A ergibt Q7 162 °C, RSH1 149 °C und Q11 128 °C, also keine Abschaltung. Zeitverlauf (B14_zeitverlauf.py): Bei 64,4 A überschreitet Q7 aus dem kalten Zustand nach rund 7,5 min, aus dem warmen 50-A-Zustand nach rund 3 min 130 °C; der Akku (17,5 Ah) liefert diesen Strom etwa 16 min. Die nach Lastminderung zulässige Leistung von RSH1 (2,1 W bei 149 °C) ist dann mit 2,07 W ausgeschöpft. Günstiger Fall zum Vergleich: Mit freier Konvektion und Strahlung (9–12 W/(m²·K)) bleiben es bei 64,4 A höchstens 104 °C. Basismaterial laut Fertigerangaben Tg 125–135 °C.",
+   "empfehlung": "Den Fall 57–64 A in den Nachweis aufnehmen und am Prototyp mit Abbruchgrenze messen. Danach entscheiden: Überstromschwelle des Motion-Gates tiefer legen (Wert von R31, kostet Reserve für Stromspitzen), Wärmeabfuhr verbessern oder das Restrisiko ausdrücklich annehmen. Q11 in den Unterlagen nicht als Schutz der Platine führen.",
+   "auswirkung": "Versagen Strom- und Temperaturüberwachung der Firmware bei hoher Dauerlast, liegt das Basismaterial minutenlang über seiner Glasübergangstemperatur. Mögliche Folgen sind Delamination, gelockerte Einpressverbindungen und der Ausfall der Leistungsstufe.",
+   "klaerung": "Beharrungstemperatur bei 57–60 A am Prototyp messen; Wärmeübergang im Gehäuse bestimmen.",
+   "quellen": [
+    "TI TPS4811-Q1, SLUSEE5E, überarbeitet April 2026, PDF-Seite 9 (V(SNS_WRN), T(DIODE_TSD_rising))",
+    "Nexperia PSMN1R4-100ASE, 20.10.2025, Tabelle Kennwerte (RDS(on) 1,8/2,2 mOhm bei 100 °C, 2,6/3,1 mOhm bei 175 °C)",
+    "Bourns CSS4J-4026, Rev. 01/26, Seite 3 (Lastminderungskurve)"
+   ]
+  },
+  {
+   "id": "B14-04",
+   "bereich": "B14",
+   "pruefpunkt": "B14.1",
+   "schwere": "M",
+   "art": "bekannt_offen",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Randschiene MOTION_BUS_P für J7, J8 und J12 ist nur 3 mm breit und nicht nachgerechnet; oberhalb von etwa 26 A wird sie zur heißesten Stelle der Platine, rund 100 mm von den Fühlern entfernt",
+   "ort": {
+    "refdes": [
+     "J7.1",
+     "J8.1",
+     "J12.1"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu und B.Cu",
+    "koordinate_mm": [
+     276.5,
+     60.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, A3-51 (Abgänge nicht gerechnet)"
+   },
+   "beschreibung": "Fahrantrieb, Lift-Wandler und Bremschopper hängen gemeinsam an einem 3,0 mm breiten Streifen auf F.Cu und B.Cu am rechten Platinenrand (x = 275–278, y = 31–162, zusammen 0,42 mm²). Die eigene Regel des Entwurfs verlangt für PWR_MOTION mindestens 4 mm und bevorzugt 6 mm; sie greift hier nicht, weil sie für Bahnen gilt und der Streifen eine gefüllte Fläche ist. Dass die Abgänge nicht gerechnet sind, steht als offener Punkt in den Unterlagen; das Ergebnis der Rechnung ist neu.",
+   "nachweis": "rechnungen/B14_tabelle.py: 43 / 61 / 68 A/mm² bei 18 / 25,8 / 28,5 A, nach IPC-2152-Näherung 48 / 102 / 129 K. Eigenes Wärmemodell der ganzen Platine (B14_abgaenge_waerme.py, 50 A gesamt, 40 °C, 5 W/(m²·K) je Seite): J7 8 A und J8 10 A ergeben 81 °C; J7 8 A und J8 17,8 A (Lift-Wandler 480 W an 30 V) ergeben 105 °C; kommt der Chopper dauernd dazu (Q40 durchlegiert, 10,5 A), sind es 116 °C, mehr als an Q7 (108 °C) und RSH1 (98 °C). TH21 liegt rund 100 mm entfernt. Ohne Armstrom ist der Abstand größer als die in t_shutdown_dc eingerechneten 24 K: 25,8 A allein ergeben an der Schiene rund 92 °C und an TH21 rund 53 °C.",
+   "empfehlung": "Den Streifen vor der Bestellung auf etwa 6 mm verbreitern lassen: Zwischen x = 271,6 und 275 liegt auf F.Cu und B.Cu von y = 31 bis 154 kein fremdes Kupfer, kein Pad und kein Via. Bleibt er schmal, den Strom an J8 begrenzen und die Stelle (276,5|60) in die Temperaturmessung aufnehmen.",
+   "auswirkung": "Mit den geplanten Lasten (zusammen rund 18 A) unkritisch. Bei ausgelastetem Lift-Wandler oder Chopper-Fehler liegt die wärmste Stelle nahe oder über der selbst gesetzten Grenze von 110 °C, ohne dass ein Fühler sie sieht.",
+   "klaerung": "Temperatur der Randschiene bei 18 A und bei 26 A am Prototyp messen.",
+   "quellen": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_dru, Regel PWR_MOTION power copper",
+    "hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/GESAMTUEBERSICHT.md, Abschnitt 9, Punkt 4"
+   ]
+  },
+  {
+   "id": "B14-05",
+   "bereich": "B14",
+   "pruefpunkt": "B14.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Breitenregeln und Engstellenprüfung erfassen nur zehn Hauptnetze; DRIVE_N, LIFT_N, CHOPPER_N, CHOP_DRAIN, V5V und weitere Zweignetze sind ungeprüft",
+   "ort": {
+    "refdes": [
+     "Q40",
+     "J7",
+     "J8",
+     "J11",
+     "J12"
+    ],
+    "netze": [
+     "CHOPPER_N",
+     "CHOP_DRAIN",
+     "DRIVE_N",
+     "LIFT_N",
+     "V5V",
+     "LOGIC_5V_N"
+    ],
+    "lage": "B.Cu",
+    "koordinate_mm": [
+     240.3,
+     167.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/werkzeuge/a3_engstellen.py und kicad/HomeMy_PMU_RevA.kicad_dru"
+   },
+   "beschreibung": "Die Netzklassen PWR_* und damit alle Mindestbreiten gelten nur für zehn Netze. Die Rückleiter von Fahrantrieb, Lift und Chopper, der Drain-Kreis des Choppers und die 5-V-Versorgung stehen in der Klasse Default mit 0,2 mm Mindestbahn und ohne Mindestverbindungsbreite. Das Engstellenskript beschränkt sich auf dieselben zehn Netze und auf die Außenlagen. Die Aussage „0 Brücken zwischen großen Flächen“ gilt deshalb nicht für diese Zweige.",
+   "nachweis": "Projektdatei: netclass_patterns mit zehn Netzen, min_connection 0,0. a3_engstellen.py: KLASSEN = PWR_BATTERY, PWR_SYS, PWR_MOTION, PWR_ARM; LAGEN nur F.Cu und B.Cu, während LIFT_N und V5V auf In1/In2 liegen. Eigene Messung (rechnungen/B14_flaschenhals.py, B14_tabelle.py): Der Rückstrom von Q40 läuft nur auf B.Cu durch einen Hals von 1,40 mm Breite und 3,9 mm Länge (x = 239,60–241,00, y = 165,0–168,9), das sind 0,098 mm² und 107 A/mm² bei 10,5 A; CHOP_DRAIN hat 2,7 mm bei (250,6|161,6), nur F.Cu. Thermisch ist der kurze Hals harmlos (rechnerisch 1–2 K, 0,7 mOhm), und auch die übrigen Zweige reichen für ihre Planströme (B14_abgaenge.txt). Ein Grenzwert für Stromdichte oder Erwärmung ist laut Arbeitsprotokoll nicht festgelegt.",
+   "empfehlung": "Die Zweignetze in eigene Netzklassen mit Mindestverbindungsbreite aufnehmen, das Skript auf alle Leistungsnetze und die Innenlagen ausweiten und ein Annahmekriterium festlegen, zum Beispiel eine zulässige Übertemperatur je Abschnitt. Den Hals in CHOPPER_N bei der nächsten Layoutänderung verbreitern.",
+   "auswirkung": "Eine spätere Layoutänderung kann einen Zweigrückleiter stark einschnüren, ohne dass DRC oder Skript es melden."
+  },
+  {
+   "id": "B14-06",
+   "bereich": "B14",
+   "pruefpunkt": "B14.3",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der Entwurfswert 110 °C an RSH1 ist ein Rasterfehler auf der sicheren Seite; dieselben Annahmen ergeben rund 98–100 °C",
+   "ort": {
+    "refdes": [
+     "RSH1.4"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     37.5,
+     50.5
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/werkzeuge/a3_erwaermung.py"
+   },
+   "beschreibung": "Das Skript verteilt die Shuntwärme gleichmäßig auf alle 1-mm-Zellen, die das Pad berührt. Die als wärmste Stelle gemeldete Zelle (37,5|50,5) enthält nur 0,25 mm des Pads RSH1.4, ist quer fast isoliert und erhält trotzdem den vollen Anteil. Sie wird dadurch rund 10 K zu heiß gerechnet. Der daraus abgeleitete Abstand „NTC bis 24 K kühler als die wärmste Stelle“ ist entsprechend zu groß; im eigenen Modell sind es rund 14 K bei 50 A.",
+   "nachweis": "rechnungen/B14_randzelle.py stellt beide Verteilungen am selben Ausschnitt nach: mit gleicher Wärme je berührter Zelle 107 °C bei (37,5|51,5) und 98 °C in der Nachbarzelle, nach Padfläche gewichtet höchstens 100 °C. Feinrechnung mit 1,0 / 0,5 / 0,25 mm (B14_lokal_stationaer.py): Klemme 4 höchstens 99,3 / 97,7 / 97,9 °C, RSH2 höchstens 100,3 °C. Die übrigen Ergebnisse des Entwurfs sind bestätigt: Kupferverlust 4,58 W (Entwurf 4,69 W), J1 86 °C (88 °C), Q1–Q6 86–91 °C (87–92 °C), Mittel der Platine 22,5 K (22,8 K).",
+   "empfehlung": "Beim Auswerten der Messung berichtigen und den Fühlerabstand aus der Messung bestimmen. Bis dahin sind die Werte des Entwurfs verwendbar, weil sie auf der sicheren Seite liegen.",
+   "auswirkung": "Keine Gefahr; die Temperaturstufen der Firmware sind dadurch etwas strenger als nötig."
+  },
+  {
+   "id": "B14-07",
+   "bereich": "B14",
+   "pruefpunkt": "B14.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Kappen, Kabelschuhe und Schrumpfschläuche an J1/J2 ohne Temperaturangabe, obwohl J1 eingebaut 86–97 °C erreicht",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N"
+    ],
+    "koordinate_mm": [
+     20.0,
+     50.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_KAPPEN, EXT_LUG_BATT"
+   },
+   "beschreibung": "Die Klemme selbst ist bis 150 °C und 160 A (bei 20 °C) angegeben und hat Reserve. Die externe Stückliste nennt für die Isolierkappen, die Kabelschuhe und ihre Isolierung aber keine Temperatur. Einfache Weich-PVC-Kappen sind oft nur bis 60–80 °C ausgelegt. Kontaktwiderstände und die Eigenwärme der Akkukabel fehlen im Wärmenachweis.",
+   "nachweis": "Eigenes Modell bei 50 A, 40 °C: J1 86 °C, mit 0,1 mOhm Klemmenwiderstand und Kabelwärme 89 °C, mit Abdeckung über der Platine 97 °C; J2 63–76 °C (B14_waerme_stationaer.txt, B14_empfindlichkeit.txt). Das Akkukabel 6 mm² gibt bei 50 A rund 9–10 W je Meter ab, der Leiter wird je nach Verlegung 64–121 °C warm (B14_leitungsschutz.txt). Stromverteilung auf die acht Stifte von J1: Stift 8 trägt ideal gerechnet 16,6 A, Stifte 5–7 je 9–11 A, Stifte 1–4 zusammen rund 4 A; das liegt unter dem Mittelwert von 20 A je Stift bei 160 A.",
+   "empfehlung": "Kappen, Schrumpfschlauch und Aderisolierung an J1 und J2 für mindestens 105 °C Dauertemperatur festlegen (besser 125 °C) und in die externe Stückliste eintragen. J1 bei der Temperaturmessung mit erfassen.",
+   "auswirkung": "Kappen können weich werden und abrutschen; damit entfällt der Berühr- und Verpolungsschutz an J1/J2.",
+   "klaerung": "Temperatur an J1 mit montiertem Kabelschuh und Kappe bei 45–50 A messen.",
+   "quellen": [
+    "Würth Elektronik 7461103, Rev. 001.005 vom 2025-09-11, Seite 1 (160 A bei 20 °C, −55…+150 °C, Betriebsstrom hängt von Platine, Kabelschuh und Kabelquerschnitt ab)"
+   ]
+  },
+  {
+   "id": "B14-08",
+   "bereich": "B14",
+   "pruefpunkt": "B14.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Lötvorschrift für zehn massiv angebundene Handlötpins fehlt; J7.2 und J12.2 sind nur auf der verdeckten Bestückseite angebunden",
+   "ort": {
+    "refdes": [
+     "J7.1",
+     "J7.2",
+     "J8.1",
+     "J12.1",
+     "J12.2",
+     "C312.1",
+     "C313.1",
+     "J18.1",
+     "J14.2",
+     "J22.3"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "DRIVE_N",
+     "CHOP_DRAIN",
+     "V5V"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     269.0,
+     102.92
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Schritt 3e"
+   },
+   "beschreibung": "Das Arbeitsprotokoll hält fest, dass zehn bedrahtete Pins ohne Wärmefalle Vorwärmen und eine kräftige Lötspitze brauchen und dass das in die Lötvorschrift gehört. Eine Lötvorschrift gibt es im Paket nicht. J7.2 (8 A) und J12.2 (10,5 A) sind nur auf F.Cu angeschlossen, also unter dem Steckergehäuse; ob das Lot bis oben gestiegen ist, sieht man dort nicht. Elektrisch reicht jede Anbindung.",
+   "nachweis": "Suche nach Lötvorschrift, Vorwärmen und Lötspitze über alle Texte des Pakets: Treffer nur im Arbeitsprotokoll. Eigene Auswertung der Anbindung je Lage (rechnungen/B14_waermefallen.py): J12.1 auf F, In2 und B, J7.1 auf F, In2 und B, J7.2 rundum auf F, J12.2 auf F. BESTELLPAKET_KANDIDAT/README.md, Schritt 2, sagt nur, dass die 19 bedrahteten Teile von Hand zu löten sind. Die Stege der übrigen Pins führen höchstens 64 A/mm² auf 0,4 mm Länge und erwärmen sich nicht nennenswert.",
+   "empfehlung": "Kurze Lötvorschrift für die 19 von Hand gelöteten Teile ergänzen: Vorwärmen, Lötspitze und Leistung, Zeit je Pin, geforderter Lochfüllgrad. An J7.2 und J12.2 den Übergangswiderstand Stift–Fläche messen.",
+   "auswirkung": "Kalte oder nur unten benetzte Lötstellen an Pins mit 8–10,5 A erwärmen sich im Betrieb und fallen später aus."
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Wie wird die Platine eingebaut (Gehäuse, Abdeckung, Abstand zu Wänden, Luftbewegung), und wie warm wird die Luft an der Platine, wenn PC (65 W) und Wandler im selben Raum arbeiten?",
+   "annahme": "40 °C Luft an der Platine und 5 W/(m²·K) je Seite wie im Entwurf; Empfindlichkeit mit 3,8 W/(m²·K) und mit 55 °C gezeigt."
+  },
+  {
+   "frage": "Welche Ströme fließen tatsächlich länger als eine Minute in den Armen, im Fahrantrieb (J7) und im Lift-Wandler (J8)?",
+   "annahme": "50 A gesamt, je Arm 25 A; für die Abgänge J7 8 A und J8 10 A, ungünstig 17,8 A."
+  },
+  {
+   "frage": "Welche Leitungsart (PVC oder Silikon) und welche Verlegung sind für J7, J8, J12 und die Arme vorgesehen?",
+   "annahme": "PVC 1,5 / 1,0 / 1,5 / 4 mm², gerechnet von einzeln frei bis gebündelt."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B13",
+   "hinweis": "Potential von BATT_N gegen J2 bei 50 A Rückstrom, 20 °C (rechnungen/B14_masseversatz.txt): NT9 11–12 mV, U1.13 8 mV, U1.16 9–10 mV, R26 4 mV, U2.2/U2.6 21 mV, R31 21 mV, R36 23 mV, Q11.2 24 mV, NT7 19 mV, NT1 31 mV, NT2 33 mV; warm etwa 25 % mehr, bei 150 A dreifach. Die In2-Fläche trägt 30–40 % des Rückstroms (am SYS-Abgang x = 115 rund 21 A von 50 A) und liegt unter der Schutzlogik."
+  },
+  {
+   "bereich": "B04",
+   "hinweis": "D1.2 ist nur über fünf Vias (vier 0,4 mm, eine 0,3 mm) an die 35-µm-Fläche In2 angebunden, zusammen etwa 0,16 mm² Hülse, rund 2000 A²s bis zum Schmelzen; D2.2 ebenso. Legiert D1 durch, brennen eher die Vias als die 60-A-Sicherung; mit der Sicherungskennlinie vergleichen. Auch C1 (100 nF, 100 V) liegt vor dem Hauptschalter direkt über dem Akku und ist nur durch die externe Sicherung geschützt."
+  },
+  {
+   "bereich": "B06",
+   "hinweis": "Eine 60-A-Schmelzsicherung wird üblicherweise dauernd nur mit etwa 75–80 % belastet (45–48 A bei 25 °C, warm weniger). 50 A dauernd bei 40 °C und mehr sind deshalb auch für die Sicherung zu prüfen, sobald das Teil gewählt ist."
+  },
+  {
+   "bereich": "B10",
+   "hinweis": "Q40 dauerhaft leitend: Zusammen mit J7 8 A und J8 10 A erreicht die Randschiene MOTION_BUS_P rund 116 °C (40 °C Luft); keiner der Fühler TH20/TH21 erfasst das."
+  },
+  {
+   "bereich": "B11",
+   "hinweis": "Eigener Abstand zwischen wärmster Stelle und TH20/TH21 rund 14 K bei 50 A (Entwurf 24 K und 13 K). Platinentemperatur an U11 rund 76 °C, zwischen den Klemmen 1 und 4 von RSH1 etwa 4 K Unterschied (Thermospannung)."
+  },
+  {
+   "bereich": "B07",
+   "hinweis": "C6 (47 µF, X5R, bis 85 °C) liegt bei 50 A eingebaut auf rund 69 °C Platinentemperatur, C400 auf rund 70 °C, C3 und C10 auf rund 58 °C; für Leckstrom und Zeitglieder verwenden."
+  },
+  {
+   "bereich": "B16",
+   "hinweis": "Die Schaltschleife des Choppers schließt sich auf B.Cu über einen 1,4 mm breiten, 3,9 mm langen Hals bei (240,3|167) zwischen der Bahn CHOP_REQUEST und LOGIC_GND; Q40, C312/C313 und J12 liegen dadurch in einer großen Schleife."
+  },
+  {
+   "bereich": "B17",
+   "hinweis": "Die Fertigerangaben verlangen innen 35 µm als fertiges Mindestmaß. Übliche 1-oz-Innenlagen liegen nach der Bearbeitung darunter (IPC-6012 lässt rund 25 µm zu). Mit 60 µm außen und 25 µm innen werden die wärmsten Stellen bei 50 A rund 9 K heißer; der Fertiger muss die Mindestdicken schriftlich bestätigen."
+  }
+ ],
+ "annahmen": [
+  "Kupfer 1,7241e-8 Ohm·m bei 20 °C, Temperaturbeiwert 0,00393/K, 390 W/(m·K); fertig 70/35/35/70 µm; Hülsen 25 µm, Bohrung gleich Fertigmaß.",
+  "FR-4 0,3 W/(m·K) senkrecht, 0,8 W/(m·K) in der Ebene; Empfindlichkeit mit 0,25 und 0,5 gerechnet (plus 2 K).",
+  "Wärmeübergang 5 W/(m²·K) je Seite und 40 °C Luft als Nennfall eingebaut, wie im Entwurf; Bandbreite 3,8 bis 11.",
+  "Klemmenwiderstand J1–J6 zusammen 0,1 mOhm je Klemme (kein Datenblattwert), Kabel als Kühlrippe mit 15 W/(m²·K).",
+  "Widerstandselement des Shunts höchstens 10 K/W über der Klemme, abgeleitet aus der Lastminderungskurve (10 W bei 70 °C, 0 W bei 170 °C).",
+  "Anschlüsse der Bauteile als gleichmäßiges Potential; MOSFETs als gleiche Widerstände, Streuung nicht eingerechnet (Stromteilung aus dem Layout ±3 %).",
+  "IPC-2152 als öffentlich verbreitete Kurvenanpassung an das Universaldiagramm; der Normtext lag nicht vor.",
+  "Deratingkurve des Steckers aus benachbarten Paarungen (MSTBV, MVSTBR): 12 A bis 65 °C, 0 A bei 100 °C.",
+  "Schwellen und Zeiten der Schutzstufen aus Datenblatt (U2) und Unterlagen des Entwurfs; ihre Prüfung liegt bei B04–B06."
+ ],
+ "dateien": [
+  "notizen/B14.md",
+  "notizen/B14_bilder/j_rsh1_fused_F.png",
+  "notizen/B14_bilder/j_q7.png",
+  "notizen/B14_bilder/j8_FI1.png",
+  "notizen/B14_bilder/hals_chop.png",
+  "notizen/B14_bilder/netz_F.png",
+  "notizen/B14_bilder/netz_B.png",
+  "rechnungen/B14_geometrie.py",
+  "rechnungen/B14_kern.py",
+  "rechnungen/B14_mehrnetz.py",
+  "rechnungen/B14_test_kern.py",
+  "rechnungen/B14_test_kern.txt",
+  "rechnungen/B14_kette.py",
+  "rechnungen/B14_kette.txt",
+  "rechnungen/B14_rueckleiter.py",
+  "rechnungen/B14_rueckleiter.txt",
+  "rechnungen/B14_schnitte.py",
+  "rechnungen/B14_schnitte.txt",
+  "rechnungen/B14_schnitte_hilfe.py",
+  "rechnungen/B14_tabelle.py",
+  "rechnungen/B14_tabelle.txt",
+  "rechnungen/B14_flaschenhals.py",
+  "rechnungen/B14_flaschenhals.txt",
+  "rechnungen/B14_waermefallen.py",
+  "rechnungen/B14_waermefallen.txt",
+  "rechnungen/B14_abgaenge.py",
+  "rechnungen/B14_abgaenge.txt",
+  "rechnungen/B14_abgaenge_waerme.py",
+  "rechnungen/B14_abgaenge_waerme.txt",
+  "rechnungen/B14_verlustkarte.py",
+  "rechnungen/B14_waerme.py",
+  "rechnungen/B14_waerme_stationaer.py",
+  "rechnungen/B14_waerme_stationaer.txt",
+  "rechnungen/B14_empfindlichkeit.py",
+  "rechnungen/B14_empfindlichkeit.txt",
+  "rechnungen/B14_lokal_stationaer.py",
+  "rechnungen/B14_lokal_stationaer.txt",
+  "rechnungen/B14_randzelle.py",
+  "rechnungen/B14_randzelle.txt",
+  "rechnungen/B14_puls.py",
+  "rechnungen/B14_puls.txt",
+  "rechnungen/B14_ueberlast.py",
+  "rechnungen/B14_ueberlast.txt",
+  "rechnungen/B14_60A.py",
+  "rechnungen/B14_60A.txt",
+  "rechnungen/B14_zeitverlauf.py",
+  "rechnungen/B14_zeitverlauf.txt",
+  "rechnungen/B14_fuehler.py",
+  "rechnungen/B14_fuehler.txt",
+  "rechnungen/B14_leitungsschutz.py",
+  "rechnungen/B14_leitungsschutz.txt",
+  "rechnungen/B14_masseversatz.py",
+  "rechnungen/B14_masseversatz.txt",
+  "rechnungen/B14_orte.py",
+  "rechnungen/B14_orte.txt",
+  "rechnungen/B14_netz.py",
+  "rechnungen/B14_bild.py",
+  "rechnungen/B14_jbild.py"
+ ]
+}

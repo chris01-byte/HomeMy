@@ -1,0 +1,142 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B03",
+ "urteile": [
+  {
+   "befund": "B03A-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste, Grenzwerte und Mechanismus stimmen. Zwischen BATT_FUSED_P bzw. BATT_SENSED_P und BATT_N begrenzt nur D1 eine negative Spannung, und D1 ist in beiden Datenblattfassungen (06/25 und 10/26) bidirektional mit 48 bis 53 V. U1 VS (Pin 22) und CS− (Pin 19) hängen ohne Widerstand am Akkuknoten, U11 nur über je 10 Ω. Kein anderes Bauteil fängt den Fall ab: C1 hat nur 100 nF, D404 liegt am Systembus. TI verlangt in Abschnitt 8.4.2/8.4.3 eine negative Klemmspannung von höchstens 85 V minus Ausgangsspannung, hier 43 V, und schließt eine einzelne bidirektionale Diode schon für 24 V aus. Die Art 'neu' ist richtig: E6 entscheidet nur die Verpolung bei der Montage; ein Kurzschluss der Zuleitung im Betrieb kommt in ENTSCHEIDUNGEN.md und in Abschnitt 7 des Prüfkonzepts nicht vor. Der Grad M passt: Es ist ein nicht abgedeckter äußerer Einzelfehler, der sich mit einer Diode an den Klemmen nachrüsten lässt. H wäre zu hoch, weil Q4 bis Q6 noch sperren und den Kabelfehler selbst die externe Sicherung oder das BMS abschalten muss, nicht die Platine.",
+   "eigener_nachweis": "Eigene Zustandsgleichungen (rechnungen/B03aX_akkukabel.py, Schrittweite 1 ns und 0,2 ns mit gleichem Ergebnis) mit Datenblatt-Minimum, typisch und Maximum für 0,1 bis 2 µH Kurzschlussschleife: Rückstrom beim Öffnen von Q4 bis Q6 bei 0,5 µH 61 / 106 / 185 A, BATT_SENSED_P −48,3 / −51,1 / −55,6 V, über alle Fälle −48,1 bis −57,4 V. C gegen A 88 bis 96 V bei leitendem Motion-Gate (Grenze 85 V), bei offenem Gate 47 bis 89 V. Strom je Pin an U11 4,7 bis 5,7 A statt höchstens 5 mA. Mit einer Diode 0,45 V + 3 mΩ von BATT_N nach BATT_FUSED_P bleiben −0,7 bis −1,2 V und höchstens 41 V zwischen C und A. Die Werte des Prüfers (−52,0 bis −55,5 V, 96 bis 97 V) passen dazu."
+  },
+  {
+   "befund": "B03A-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: IN und EN von U30 liegen ohne Widerstand am Motion-Bus, beide Grenzwerte (IN −0,3 V, OUT höchstens 0,3 V über IN) werden bei einem Kurzschluss im Armkabel überschritten, und D64 ist zu schwach. Das ist weder entschieden noch als offen genannt; das Arbeitsprotokoll (Zeile 581) nimmt für D64 sogar höchstens 150 mA an. M passt, weil es ein einfacher, nicht abgedeckter Fehlerfall ist, die Bereitmeldung über IO48 den Ausfall der Versorgung zeigt und eine Nacharbeit mit wenigen Bauteilen möglich ist. Ob U30 Schaden nimmt, ist nicht belegt; belegt ist nur die Überschreitung der Grenzwerte. Zu berichtigen sind die Zahlen für den günstigen Fall und der betroffene Bereich.",
+   "eigener_nachweis": "Eigene Zustandsgleichungen (rechnungen/B03aX_motion_u30.py) mit 940 µF und 12,5 mΩ ESR, D60 nach der Herstellerkurve, D63 mit 12 bis 25 mΩ dynamischem Widerstand (MBR10100, Fig. 3): U30.IN −1,5 bis −5,2 V mit typischer Kurve und −3,3 bis −6,0 V mit den Datenblattgrenzen (0,5 bis 3 µH, 10 bis 20 mΩ), jeweils für 80 bis 430 µs; OUT gegen IN 2,7 bis 8,4 V; Strom in D64 1,0 bis 3,6 A statt 0,75 A. Mit 2000 bis 3500 µF der übrigen Antriebe am Bus bleiben −0,9 bis −3,1 V. rechnungen/B03aX_chop10v_negativ.py: CHOP_10V sinkt ab 1 µH auf −0,6 bis −1,1 V, auch mit 3500 µF der übrigen Antriebe noch auf −0,9 V.",
+   "berichtigung": "(1) Der als günstig angesetzte Wert von 1,4 V bei 100 A für D60 ist nicht belegt. Littelfuse, Vishay und Bourns nennen höchstens 3,5 V; die typische Kurve von Littelfuse (Fig. 8) zeigt 2,0 V bei 30 A und rund 5,4 V bei 100 A. U30.IN liegt deshalb bei 1,0 bis 1,5 µH und 10 bis 20 mΩ schon typisch bei −3,0 bis −5,2 V und ungünstig bei −3,3 bis −6,0 V; die Angabe −2,0 bis −2,5 V entfällt. (2) Ab rund 50 mΩ in Kabel und Fehlerstelle (bei 1 µH; bei 0,5 µH ab rund 30 mΩ) wird der Bus nicht mehr negativ, OUT liegt aber weiter 3 bis 4 V über IN. (3) Betroffen ist nicht nur U30: D64 zieht nach dem Entladen auch CHOP_10V unter null, ab 1 µH auf −0,6 bis −1,1 V statt höchstens −0,3 V an U31 Pin 2, U32 Pin 3 und U33 Pin 1. Über deren Substratdioden (Annahme 0,7 V + 0,3 Ω) und über D416 (0,6 A Stoßstrom zulässig) fließen dabei zusammen bis 1,6 A. Der Ort ist um D64, D416, U31.2, U32.3 und U33.1 zu ergänzen. Die empfohlene Abhilfe deckt das nur ab, wenn D64 wie beschrieben mit hinter den Widerstand gelegt wird."
+  },
+  {
+   "befund": "B03A-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Beide freiliegenden Pads sind auf F.Cu Inseln mit je einem Via, und an U4 läuft Pin 8 nur über das Pad und dieses eine Via. Der Wärmewiderstand ist etwa doppelt so hoch wie im Datenblatt, die Sperrschicht bleibt im Dauerbetrieb aber unter 125 °C. N ist deshalb richtig. M wäre zu hoch, weil die Reserve reicht und keine Schutzfunktion ausfällt. Ungenau ist die Aussage, beide Vias führten in die BATT_N-Fläche auf In2: An U3 ist es eine eigene kleine Insel.",
+   "eigener_nachweis": "rechnungen/B03aX_efuse_masse.py, B03aX_via_lagen.py, B03aX_u3_insel.py: U4.8 hängt nur an der Bahn (89,25|177,96) nach (90,0|176,0); kein Flächenkupfer an U3.25 und U4.25. Eigenes Radialmodell (rechnungen/B03aX_efuse_waerme.py): 59 bis 66 K/W mit dem Lagenaufbau der Platinendatei, 66 bis 73 K/W mit dem Lagenaufbau des Prüfers, 31 bis 39 K/W mit acht weiteren Vias. Sperrschicht im ungünstigsten Dauerfall (3,19 A, 53 mΩ, 52 °C örtlich) an U3 93 bis 97 °C, an U4 74 bis 76 °C.",
+   "berichtigung": "(1) Nur das Via unter U4 trifft die große BATT_N-Fläche auf In2 (2006 mm²). Das Via unter U3 endet auf einer eigenen Insel (Fläche A2/U3_EXPOSED_PAD_GROUND, 64 mm²). Sie ist durch 0,2 mm von der großen Fläche getrennt und nur über 0,2 mm breite Bahnen mit ihr verbunden; auch das Via von U3 Pin 8 bei (35,1|180,8) liegt auf dieser Insel. Thermisch macht das nur wenige K/W aus. Die Empfehlung, Vias in die BATT_N-Fläche zu setzen, verlangt an U3 aber, Insel und Fläche zu verbinden. (2) Die Platinendatei nennt 0,15 mm Dielektrikum zwischen F.Cu und In1, nicht 0,2025 mm; damit sind es 59 bis 66 K/W statt 67 bis 76 K/W und an U3 höchstens rund 93 °C statt 100 °C. (3) Als Quelle fehlt TI SLVSE94G S. 4 und S. 39: Das PowerPAD soll nicht die einzige elektrische Verbindung nach GND sein, und es soll auf einer Massefläche unmittelbar unter dem Baustein liegen."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B03.1",
+   "ergebnis": "haelt",
+   "begruendung": "Ich habe die Pinbelegung aller 20 Bausteine selbst aus den Zeichnungen der bestellten Gehäuse abgelesen, bei U15, U16 und U21 aus den nachgereichten Fassungen (3014bfb, 2954fb, LTC6993 Rev. F), und mit Netzliste und Platinenpads verglichen: 206 Pins, keine Abweichung (rechnungen/B03aX_pinvergleich.py). Raster, Reihenabstand, Padgröße, Drehsinn und Pin 1 von U1 (RGE0024T), U2 (DGX0019A ohne Pin 16), U3/U4 (RGE0024H) und U30 (DGN0008B) passen zu den TI-Zeichnungen. Gezielt gesuchte Fallen bestehen nicht: TPS22943 ist laut Vergleichstabelle Active HIGH, ON an V3V3 ist also richtig; die Kanalzuordnung des LM339B stimmt trotz vertauschter Kanalnamen; der TPS48110 hat OV an Pin 2 und Pin 11 frei."
+  },
+  {
+   "pruefpunkt": "B03.7",
+   "ergebnis": "haelt",
+   "begruendung": "Alle 13 TI-Teilenummern stehen in den Bestelltabellen mit Status Active, Gehäuse und Verpackung passen zur Stückliste. LT3014BIS5#TRPBF, LTC2954ITS8-1#TRPBF und LTC6993IS6-1#TRPBF stehen in den nachgereichten Fassungen, VOS618A-3T in der Vishay-Tabelle. Bis 85 °C freigegeben sind U16, U21, U32 und U401. Der nächste der MOSFETs Q1 bis Q10 ist 107 mm entfernt (U32 zu Q10); näher liegen nur Q40 und D63 (47 bis 62 mm an U32 und U401), die nur beim Bremsen belastet sind. Die 47 bis 52 °C des Prüfers stammen aus seiner Überschlagsrechnung, deren Übertemperaturen bis zu 16 % vom zentralen Lauf abweichen; auch dann bleiben rund 30 K Reserve."
+  },
+  {
+   "pruefpunkt": "B03.2",
+   "ergebnis": "haelt",
+   "begruendung": "Geprüft wurden die als in Ordnung gemeldeten Teile. U1 Pad 25 hat kein Netz, kein Via und kein anliegendes Kupfer. Die sechs Vias unter U30 treffen die CHOP_GND-Fläche auf In1 (3693 mm²). Zwei dieser 0,2-mm-Bohrungen liegen in der Lötfläche und sind in den Fertigerangaben nicht zum Verschließen genannt; sie sind aber rückseitig vom Lötstopplack abgedeckt, was TI (DGN0008B, Anmerkung 8) genügt. U51 Pad 9 liegt an LOGIC_GND. Die Teilaussage zu den Vias von U3 ist unter B03A-03 berichtigt."
+  },
+  {
+   "pruefpunkt": "B03.3",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Die Spannungsgrenzen der positiven Seite halten nach eigener Durchsicht, auch IMON von U2 (interne Begrenzung 6,5 V typisch, SLUSEE5E S. 26). Nicht haltbar ist das 'ok' für die Anstiegsgeschwindigkeit an CS+, CS− und ISCP von U2. Der Prüfer rechnete mit angenommenen 5 bis 11 µF und 0,7 bis 3 µH und kam auf höchstens 52 V/µs. Mit der wirklichen TDK-Kennlinie (5,5 µF bei 42 V, 4,5 µF bei 50 V) und der kurzen Akkuleitung sind es im ungünstigen Fall 61 bis 90 V/µs gegen 60 V/µs, siehe B03X-01. Außerdem fehlt in seiner Tabelle die Differenzgrenze ±0,3 V zwischen CS+/ISCP und CS− an U1 und U2; sie ist nachgerechnet und wegen der Vorwiderstände (49,9 Ω und 100 Ω) unkritisch (rechnungen/B03aX_cs_differenz.py)."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B03X-01",
+   "bereich": "B03",
+   "pruefpunkt": "B03.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "U2: Grenzwert 60 V/µs an CS+, CS− und ISCP wird beim Abschalten eines klemmennahen Motion-Kurzschlusses im ungünstigen Fall überschritten",
+   "ort": {
+    "refdes": [
+     "U2.17",
+     "U2.18",
+     "U2.19",
+     "RSH2",
+     "C408",
+     "C409",
+     "C410"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "MOTION_KELVIN_N",
+     "MOTION_CS_P",
+     "MOTION_ISCP"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     169.0,
+     99.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/03_motion_gate_tps48110.kicad_sch"
+   },
+   "beschreibung": "Das Datenblatt des TPS48110 begrenzt seit Revision E (4/2026) die Anstiegsgeschwindigkeit an VS, CS+, CS− und ISCP auf 60 V/µs. In den Auslegungsunterlagen kommt dieser Grenzwert nicht vor, nur im abgelegten Datenblatttext. VS ist mit R418 und C8 entkoppelt, die Messpins sind es nicht: CS− (Pin 17) liegt ohne Widerstand an RSH2, CS+ über 100 Ω und ISCP über 2,74 kΩ. C11 und C12 liegen nur zwischen den Messpins und dämpfen keinen gemeinsamen Anstieg. Öffnet U2 das Motion-Gate nach einem Kurzschluss, fließt der Strom der Akkuzuleitung vollständig in C408 bis C410. Diese drei Kondensatoren haben bei 42 V zusammen nur noch rund 5,5 µF und bei 50 V rund 4,5 µF. Die Spannung am Systembus steigt deshalb sehr schnell; D2 begrenzt nur die Höhe, nicht den Anstieg.",
+   "nachweis": "Überschlag: 60 V/µs mal 5,2 µF (typische Kapazität bei 46 V) entsprechen 310 A Akkustrom im Abschaltmoment, mit −10 % Toleranz 280 A, mit zusätzlich −22 % (Grenze X7S) 220 A. Eigene Rechnung (rechnungen/B03aX_u2_anstieg.py und B03aX_u2_anstieg_ri.py) für einen Kurzschluss am Motion-Bus mit 0,1 µH und 3 mΩ: typisch 34 bis 47 V/µs (U2 mit 100 A und 4 µs, Zuleitung 0,5 bis 1,5 µH). Mit den Höchstwerten von U2 (115 A, 5 µs), −10 % Kapazität, 0,5 µH Zuleitung und 25 bis 60 mΩ Quellwiderstand sind es 61 bis 74 V/µs bei 270 bis 330 A; im Grenzfall mit −30 % Kapazität bis 90 V/µs. Eine Gegenprobe mit ngspice für drei Fälle ergibt 47, 62 und 93 V/µs statt 47, 61 und 90 V/µs. Bei 100 mΩ Quellwiderstand, 1,5 µH Zuleitung oder einem Kurzschluss hinter mindestens 0,3 µH Kabel sind es 36 bis 64 V/µs. Annahmen: Akkukabel 0,6 m je Ader (externe Stückliste) mit 0,3 bis 0,5 µH, dazu Akku, BMS und Sicherungshalter.",
+   "empfehlung": "Am Systembus nahe RSH2 zusätzliche niederohmige Kapazität vorsehen: Schon 5 µF, die bei 45 V wirksam bleiben, senken den ungünstigsten Fall rechnerisch auf rund 35 V/µs. Die Folge für den Einschaltstrom des Hauptschalters (B04.1) ist mitzurechnen. Alternativ CS+ und CS− nach TI Abschnitt 9.4 mit Ferriten und Kondensatoren nach Masse filtern und den Messfehler durch I(CS−) von 183 µA berücksichtigen. In der Inbetriebnahme den Anstieg direkt an RSH2 bei einem Kurzschluss mit begrenzter Energie messen und vor Erreichen von 60 V/µs abbrechen.",
+   "auswirkung": "U2 kann in genau dem Fehlerfall Schaden nehmen, den es beherrschen soll. Danach ist der Zustand des Motion-Gates nicht mehr gesichert; ein dauerhaft leitendes Gate erkennt nur die Firmware (Entscheidung E4b).",
+   "quellen": [
+    "TI TPS4811-Q1, SLUSEE5E (4/2026), S. 7 (60 V/µs), S. 9-10 (ISCP 13,7 bis 17,6 µA, tSC 4 µs typ., 5 µs max.), S. 37-39 (Filter an CS+ und CS−), S. 42 (Grenzwert neu in Rev. E)",
+    "TDK C3225X7S2A475K200AB, Kennlinie DC Bias der Produktseite, 21.12.2026 (40 V 1,95 µF, 50 V 1,50 µF)",
+    "Nexperia PSMN1R4-100ASE, 20.10.2025 (Ciss, RG)",
+    "Chemi-Con KYC, E1001A, S. 2 (470 µF, 25 mΩ)",
+    "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeile EXT_AKKUKABEL"
+   ]
+  }
+ ],
+ "bemerkung": "Die nachgereichten Fassungen von LT3014B (Rev. B), LTC2954 (Rev. B) und LTC6993 (Rev. F) ändern an Pinbelegung und absoluten Grenzwerten von U15, U16 und U21 nichts. Hinweis an B04 und B06, Berichtigung eines Hinweises des Prüfers: Er nennt für MAIN_EN (U1 Pin 6 und 7) beim Motion-Kurzschluss mindestens 1,17 V. Das gilt nur ab etwa 0,3 µH im Kurzschlusskreis. Bei einem Kurzschluss an den Klemmen (0,05 bis 0,1 µH) fällt SYS_BUS_P mit 10 bis 20 V/µs, und MAIN_EN sinkt über 3,3 bis 4,1 pF Koppelkapazität auf −0,3 bis 0,85 V gegen die Schwelle 0,7 V typisch, 0,41 V mindestens (rechnungen/B03aX_main_en_stoerung.py). Eine Entprellzeit nennt TI nicht. In denselben Fällen löst U1 meist schon über seine eigene Kurzschlussschwelle aus (rechnungen/B03aX_u1_mitausloesung.py), deshalb kein eigener Befund; ob der Rechner dabei hart ausgeht, gehört zu B06.5. 10 nF an MAIN_EN nahe U1 würden den Einbruch beseitigen. Hinweis an B17: Die Bohrung des Vias (148,9|209,6), LOGIC_GND, ragt zu 11 % in die Lötfläche von U400 Pad 3 und ist nicht zum Verschließen angegeben.",
+ "dateien": [
+  "rechnungen/B03aX_akkukabel.py",
+  "rechnungen/B03aX_akkukabel.txt",
+  "rechnungen/B03aX_motion_u30.py",
+  "rechnungen/B03aX_motion_u30.txt",
+  "rechnungen/B03aX_chop10v_negativ.py",
+  "rechnungen/B03aX_chop10v_negativ.txt",
+  "rechnungen/B03aX_efuse_masse.py",
+  "rechnungen/B03aX_efuse_masse.txt",
+  "rechnungen/B03aX_efuse_waerme.py",
+  "rechnungen/B03aX_efuse_waerme.txt",
+  "rechnungen/B03aX_via_lagen.py",
+  "rechnungen/B03aX_via_lagen.txt",
+  "rechnungen/B03aX_u3_insel.py",
+  "rechnungen/B03aX_u3_insel.txt",
+  "rechnungen/B03aX_u4_bahn.py",
+  "rechnungen/B03aX_u4_bahn.txt",
+  "rechnungen/B03aX_pins_kompakt.py",
+  "rechnungen/B03aX_pins_kompakt.txt",
+  "rechnungen/B03aX_pinvergleich.py",
+  "rechnungen/B03aX_pinvergleich.txt",
+  "rechnungen/B03aX_pads.py",
+  "rechnungen/B03aX_pads.txt",
+  "rechnungen/B03aX_vias_in_loetflaechen.py",
+  "rechnungen/B03aX_vias_in_loetflaechen.txt",
+  "rechnungen/B03aX_u30_anbindung.py",
+  "rechnungen/B03aX_u30_anbindung.txt",
+  "rechnungen/B03aX_u400_via.py",
+  "rechnungen/B03aX_u400_via.txt",
+  "rechnungen/B03aX_u2_anstieg.py",
+  "rechnungen/B03aX_u2_anstieg.txt",
+  "rechnungen/B03aX_u2_anstieg_ri.py",
+  "rechnungen/B03aX_u2_anstieg_ri.txt",
+  "rechnungen/B03aX_cs_differenz.py",
+  "rechnungen/B03aX_cs_differenz.txt",
+  "rechnungen/B03aX_main_en.py",
+  "rechnungen/B03aX_main_en.txt",
+  "rechnungen/B03aX_main_en_stoerung.py",
+  "rechnungen/B03aX_main_en_stoerung.txt",
+  "rechnungen/B03aX_u1_mitausloesung.py",
+  "rechnungen/B03aX_u1_mitausloesung.txt"
+ ]
+}

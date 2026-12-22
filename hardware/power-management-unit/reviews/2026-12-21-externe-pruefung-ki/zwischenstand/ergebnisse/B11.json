@@ -1,0 +1,629 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B11",
+ "status": "geprueft",
+ "bemerkung": "Ohne Hardware geprüft; Genauigkeiten sind Datenblattgrenzen. Der Hall-Sensor ist nur ein Vorschlag des Entwurfs und wurde mit dem Datenblatt des ACS71240 gerechnet.",
+ "pruefpunkte": [
+  {
+   "id": "B11.1",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "U11 INA228AIDGSR Pin für Pin gegen SLYS021A S. 3: A0 = A1 = LOGIC_GND ergibt 0x40, VS = V3V3 mit C206 100 nF, IN+ über R223 10 Ohm an RSH1.2 (Akkuseite), IN- über R224 10 Ohm an RSH1.3 (Lastseite), also Entladen positiv, wie die Firmware rechnet. VBUS über R225 10 Ohm an BATT_SENSED_P, vor Q1 bis Q6. Bereich ADCRANGE 0 (±163,84 mV = ±327,7 A), 150 A sind 75 mV; Auflösung 0,625 mA, Rauschen je Wert rund 19 mA Spitze-Spitze (15,1 Bit bei 540 µs und 4 Mittelungen, S. 32), Nullpunkt ±3,7 mA: für Ruhestrom ausreichend. Gleichtakt bis 85 V gegen typisch 56 V Klemmspannung von D1 (PTVS1-043C-H). Filter 2 x 10 Ohm und 100 nF (80 kHz) liegt in den Grenzen von S. 34 (höchstens 100 Ohm, 0,1 bis 1 µF; 10 Ohm schützen gegen dV/dt), Verstärkungsfehler dadurch -0,02 %. VBUS-Fehler ±3 mV bei 0 V, ±0,05 V bei 30 V, ±0,06 V bei 42 V und ±0,07 V bei 46 V; dazu unter Last -41 mV bei 50 A gegen die Akkuklemmen. I2C mit 0,48 m Leitung: Anstiegszeit rund 230 ns bei erlaubten 300 ns; mit Servicekabel an J23 wäre sie überschritten (B11_i2c.txt). Register und Umrechnung in board.c stimmen."
+  },
+  {
+   "id": "B11.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B11-11"
+   ],
+   "nachweis": "Alle Segmente nachverfolgt (rechnungen/B11_kelvin.txt; Bilder notizen/B11_bilder/rsh1_kelvin_4lagen.png, rsh1_lm74930_kelvin.png, rsh2_kelvin_oben.png, rsh2_tps_kelvin.png). Fühlerpads 2,55 x 0,80 mm getrennt von den Strompads (Lücke 0,90 mm, wie Bourns S. 2). RSH1 zum INA228: eigenes Paar auf In1.Cu, rund 40 und 44 mm, 96 und 107 mOhm, je zwei Vias. RSH1 zum LM74930: eigenes Paar auf In2.Cu, 89 und 94 mm, 217 und 227 mOhm. RSH2 zum TPS48110: Paar auf In2.Cu, je 114 mm, 280 und 272 mOhm. Beide Paare zweigen erst am Fühlerpad ab. Kein Laststrom in den Messleitungen, Paarabstand 0,65 mm, keine Parallelführung zu dauernd schaltenden Netzen; MOTION_KELVIN_N liegt an U2 auf 11 mm Länge 0,95 mm neben MOTION_GATE_DRIVE, das nur beim Ein- und Ausschalten Flanken hat; sonst kreuzen nur Gate- und Versorgungsleitungen auf anderen Lagen. Wirkung der Leitungen: INA228 vernachlässigbar, LM74930-Schwelle +0,44 bis +0,56 %, TPS48110-Verstärkung -0,28 bis -0,36 % und +43 bis +69 µV Offset durch 160 bis 200 µA an CS-. Die Kelvin-Führung erfüllt die Anforderung; bemängelt wird nur der fehlende Schutz der Leitungen."
+  },
+  {
+   "id": "B11.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B11-01",
+    "B11-03",
+    "B11-04",
+    "B11-09",
+    "B11-12"
+   ],
+   "nachweis": "Sieben Eingänge an ADC1 aus der Netzliste aufgenommen und gerechnet (B11_fehlerbilanz.txt, B11_startfenster.txt). Bereich: Busteiler 1/23, 46 V = 2,00 V, 70 V Klemmspannung = 3,04 V, damit unter 3,3 V; IMON 150 A = 1,57 V am ADC und 5,04 V am Pin von U2 (linear bis 5,5 V). Quellimpedanz 8,7 kOhm (Bus), 7,0 kOhm (IMON), höchstens 10 kOhm (NTC), 1 kOhm (J15, J24), jeweils mit 100 nF; Zeitkonstanten 0,1 bis 1 ms gegen 10 ms Abfragetakt. Leckströme ±100 nA machen höchstens 20 mV am Bus. U60 trennt bei fehlender 3,3 V (bis 3,6 V zulässig, höchstens 3,3 V bei 70 V am Bus). Auffällig sind das Startfenster des ESP32-S3, die 12-dB-Dämpfung bei allen Kanälen, die Lage der Filterkondensatoren und die fehlende Erkennung ausgefallener Kanäle."
+  },
+  {
+   "id": "B11.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B11-02",
+    "B11-05",
+    "B11-10"
+   ],
+   "nachweis": "Lage aus der Platinendatei (Bilder notizen/B11_bilder/ntc_lage.png, ntc_lage_motion.png): TH20 und TH21 sitzen mitten im Source-Kupfer der jeweiligen MOSFET-Bank, 0,4 mm von diesem getrennt. TH20 (73 | 55) 13 mm von Q2, 17 mm von Q5, 38 mm von RSH1; TH21 (169 | 70) 14 mm von Q8, 16 mm von Q10, 48 mm von RSH2. Rückstand nach laeufe/erwaermung.json: TH20 24 K unter RSH1 und 6 K unter dem wärmsten Q1 bis Q6, TH21 14 bis 15 K unter Q7/Q8 und 14 bis 16 K unter RSH2; die Angaben des Entwurfs sind nachvollziehbar. Anzeigefehler mit Datenblatttoleranzen: 25 °C ±3,3 K, 70 °C -4,9/+6,7 K, 80 °C -5,6/+8,6 K (B11_fehlerbilanz.txt). Kurzschluss wird erkannt, Bruch nicht."
+  },
+  {
+   "id": "B11.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B11-06",
+    "B11-01"
+   ],
+   "nachweis": "J24: Pin 1 Versorgung, Pin 2 Signal, Pin 3 Masse. U401 TPS22943 (Pins gegen SLVS832D S. 3 geprüft) begrenzt auf 40/65/80 mA, Sensor braucht höchstens 12 mA, Spannungsabfall unter 10 mV. Signal 0,33 bis 2,97 V für ±10 A, R403 100 kOhm Pull-down, D402/D403 5,5 V, R404 1 kOhm, C404 100 nF 3 mm vom Pin. Der Sensor darf höchstens 4,7 nF treiben; die 100 nF sind durch 1 kOhm entkoppelt. Fehlender Sensor liest 0 V und wird gemeldet. Lücken: Schwelle, Stromrichtung, Schluss nach 3,3 V und das Startfenster des ESP32."
+  },
+  {
+   "id": "B11.6",
+   "ergebnis": "befund",
+   "befunde": [
+    "B11-07",
+    "B11-08"
+   ],
+   "nachweis": "Fehlerbilanz INA228 an RSH1 über Temperatur: Nullpunkt ±3,7 mA (0,09 Ah am Tag), Verstärkung rund ±3,6 % im ungünstigsten Fall, RSS ±2 % (Shunt 1 %, 100 ppm/K bis 110 °C, Drift 1,5 %), also bis 0,6 Ah je 17,5 Ah. Ladestrom über Hall-Sensor nach Nullpunktabgleich ±0,3 A bei 5 A. Zählverfahren in battery.c geprüft; Vollpunkt und Spannungsstufen fangen Fehler auf, der Shuntabgleich wirkt nicht und der Hall-Nullpunkt läuft auf."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B11-01",
+   "bereich": "B11",
+   "pruefpunkt": "B11.3",
+   "schwere": "H",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fünf Analogeingänge liegen beim Start des ESP32-S3 im vom Hersteller verbotenen Bereich 1,4 bis 2,0 V",
+   "ort": {
+    "refdes": [
+     "U10.39",
+     "U10.38",
+     "U10.4",
+     "U10.12",
+     "U10.7",
+     "R260",
+     "R261",
+     "R324",
+     "TH20",
+     "TH21",
+     "U401.4",
+     "U60",
+     "R218"
+    ],
+    "netze": [
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC",
+     "CHOP_TEMP_ADC",
+     "HALL_ADC",
+     "SYS_BUS_ADC",
+     "SW_RESET_N",
+     "ESP_CHIP_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     244.0,
+     232.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/07_ina228_analog.kicad_sch, 06c_esp32_p1.kicad_sch, 10_a3_ergaenzungen.kicad_sch"
+   },
+   "beschreibung": "Espressif verlangt seit der Fassung 1.9 der Hardware Design Guidelines (27.11.2026), dass die Spannung an den als ADC benutzten GPIO in den ersten 5 ms, nachdem CHIP_PU 0,75 x VDD erreicht hat, bei höchstens 1,4 V oder mindestens 2,0 V bleibt, und zwar bei jedem Chipstart. Lässt sich das nicht einhalten, muss die äußere Schaltung erst nach dem Chipstart eingeschaltet werden. Auf der Platine ist es umgekehrt: Die NTC-Teiler (R260/TH20, R261/TH21, R324/J15) und der Hall-Sensor (U401 mit ON fest an V3V3) stehen schon rund 200 ms vor CHIP_PU an V3V3, und U60 schaltet den Systembus-Teiler mit demselben Signal SW_RESET_N ein, das über R218 auch ESP_CHIP_EN hebt.",
+   "nachweis": "Netzliste: R260.1, R261.1, R324.1, U401.4 und U401.5 an V3V3; U60 SEL1 bis SEL4 = SW_RESET_N = R218.1, R218.2 = ESP_CHIP_EN = U10.3; U26 TPS3839G33 gibt 120/200/350 ms nach V3V3 frei. Rechnung (rechnungen/B11_startfenster.py): TH20 und TH21 liegen zwischen 13,8 und 33,3 °C, der NTC an J15 zwischen 15,4 und 32,1 °C im verbotenen Bereich (bei 25 °C nominal 1,65 V). Der Hall-Sensor hat 1,65 V Ruhewert. SYS_BUS_ADC (Endwert V/23, Zeitkonstante 0,88 ms) überschreitet 1,4 V bei 42 V nach 1,28 ms, bei 36 V nach 1,97 ms und bleibt dann bis zum Ende der 5 ms im Bereich; das gilt für jede Busspannung über 32,2 V. Bei Raumtemperatur sind damit bei jedem Kaltstart fünf von sieben Analogeingängen betroffen (IO1, IO2, IO4, IO7, IO8). Nur IO5 und IO6 sind mit 0 V zulässig. Die Verletzung der Vorgabe ist sicher; wie oft der Chip deshalb nicht startet, gibt Espressif nicht an (Wortlaut: kann den Chipstart beeinflussen).",
+   "empfehlung": "Vor der Bestellung die Vorgabe einhalten oder das Restrisiko nach Rückfrage bei Espressif ausdrücklich annehmen. Möglich sind zum Beispiel eine Speisung der drei NTC-Teiler und der Freigabe von U401, die erst mehr als 5 ms nach ESP_CHIP_EN einschaltet, und eine entsprechend verzögerte Ansteuerung von U60. Teilweise hilft schon eine Bestückungsänderung: Mit 22 kOhm statt 10 kOhm an R260, R261 und R324 wandert der verbotene Bereich nach -5 bis +14 °C, mit 6,98 kOhm statt 10 kOhm an R252 und R256 bleibt der Busteiler bei 42 V mit 1,33 V darunter. Für den Hall-Eingang reicht Bestückung allein nicht. Am Prototyp Startversuche in Serie bei 15 bis 35 °C fahren.",
+   "auswirkung": "Der ESP32 kann beim Einschalten oder nach einem Einbruch der 3,3-V-Versorgung hängen bleiben. Dann setzt er ESP_MAIN_HOLD nicht, und der Hauptschalter fällt nach dem Startfenster von 4,80 bis 5,27 s wieder ab; der Roboter lässt sich nur unzuverlässig einschalten. Sicherheitskritisch ist das nicht, weil Motion gesperrt bleibt. Eine nachträgliche Abhilfe am Hall-Eingang braucht Drahtbrücken auf der fertigen Platine.",
+   "quellen": [
+    "Espressif, ESP32-S3 Hardware Design Guidelines, v1.9 vom 27.11.2026 (Ausgabe 14.12.2026), Abschnitt 1.3.11 ADC, gedruckte S. 18 (PDF S. 21), Abschnitt 1.3.3, gedruckte S. 9, Änderungsliste gedruckte S. 37",
+    "TI, TPS3839 (U26), Verzögerung 120/200/350 ms",
+    "Murata NTHCG83, R-T-Tabelle NCP18XH103F03RB",
+    "Vishay, 29049, NTCLE100E3",
+    "Allegro, ACS71240-DS Rev. 16, S. 10",
+    "rechnungen/B11_startfenster.txt"
+   ],
+   "klaerung": "Bei Espressif nachfragen, ob die Vorgabe für das Modul ESP32-S3-WROOM-1-N8 (Chipversion angeben) gilt und welche Ausfallrate zu erwarten ist; dazu mindestens einige Hundert Kaltstarts am Prototyp bei 20 bis 25 °C mit angestecktem Hall-Sensor."
+  },
+  {
+   "id": "B11-02",
+   "bereich": "B11",
+   "pruefpunkt": "B11.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ein offener NTC (TH20, TH21, J15) wird nicht erkannt, die Firmware liest ihn als sehr kalt",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "J15",
+     "R260",
+     "R261",
+     "R324",
+     "U10.39",
+     "U10.38",
+     "U10.4"
+    ],
+    "netze": [
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC",
+     "CHOP_TEMP_ADC"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     73.0,
+     55.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/measure.c, pmu_ntc_dc(); firmware/pmu-esp32/main/board.c, analog_mv()"
+   },
+   "beschreibung": "Die Firmware erkennt einen offenen Fühler nur, wenn der ADC mehr als 3267 mV meldet (99 % von 3300 mV). Der ADC des ESP32-S3 kann diesen Wert bei 12 dB Dämpfung nicht liefern: Der nutzbare Bereich endet laut Datenblatt bei 2900 mV, und aus dem Vollausschlag macht die Kalibrierrechnung von ESP-IDF je nach Baustein 2851 bis 3229 mV. Ein abgerissener NTC, eine gebrochene Lötstelle oder ein abgezogener Stecker J15 erscheint deshalb als gültige Temperatur von etwa -17 bis -50 °C. Der Hosttest des Entwurfs prüft den Fall mit 3295 mV und besteht, obwohl die Hardware diesen Wert nie erzeugt.",
+   "nachweis": "Unveränderte Firmwarefunktion pmu_ntc_dc() mit der Kalibrierrechnung aus ESP-IDF v5.5 übersetzt und für alle 256 möglichen eFuse-Werte (Digitalwert 900 bis 1155 bei 850 mV) mit Vollausschlag aufgerufen (rechnungen/B11_ntc_offen.c, .txt; Gegenrechnung B11_adc_endwert.py): In 232 von 256 Fällen gilt der offene Fühler als gültig und zeigt -16,8 bis -50,1 °C. Nur bei Digitalwerten 900 bis 923 meldet die Funktion ungültig, und das nur wegen eines Zahlenüberlaufs in der ESP-IDF-Rechnung. monitor.c wertet nur den höheren der beiden Werte aus und verlangt, dass beide Fühler gültig sind; diese Prüfung greift beim offenen Fühler nicht. Ein Kurzschluss gegen Masse wird dagegen erkannt oder als über 190 °C gelesen und führt zum Stopp.",
+   "empfehlung": "Grenze für offen auf einen Wert legen, den der ADC sicher erreicht, zum Beispiel über 2800 mV (entspricht rund -16 °C), oder am Rohwert 4095 prüfen; eine unplausibel tiefe Temperatur bei warmem INA228-Fühler zusätzlich als Fehler werten. Den Hosttest mit dem wirklichen Vollausschlag wiederholen. Am Prototyp TH20, TH21 und J15 einzeln auftrennen und die Meldung prüfen.",
+   "auswirkung": "Fällt TH20 offen aus, ist die Temperaturüberwachung von Hauptschalter und RSH1 unbemerkt weg; einen Hardwareschutz gegen Übertemperatur der MOSFETs gibt es dort nicht. Fällt TH21 aus, bleibt für das Motion-Gate nur Q11 mit 140 bis 160 °C.",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet v2.2, Tab. 5-6, S. 66 (12 dB: nutzbar 0 bis 2900 mV)",
+    "Espressif, ESP-IDF release/v5.5, components/esp_adc/adc_cali_curve_fitting.c, esp32s3/curve_fitting_coefficients.c, components/efuse/esp32s3/esp_efuse_rtc_calib.c, esp_efuse_table.csv Z. 233",
+    "firmware/pmu-esp32/test_host/test_logic.c, Z. 119",
+    "rechnungen/B11_ntc_offen.txt, rechnungen/B11_adc_endwert.txt"
+   ]
+  },
+  {
+   "id": "B11-03",
+   "bereich": "B11",
+   "pruefpunkt": "B11.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Motion-Strom über IMON ist mit 12 dB Dämpfung nur auf rund ±6 A genau, die Ruhestromprüfung bei 12 A ist damit nicht belastbar",
+   "ort": {
+    "refdes": [
+     "U10.5",
+     "U60.8",
+     "R258",
+     "C251",
+     "R59",
+     "R60",
+     "R61",
+     "U2.7",
+     "RSH2"
+    ],
+    "netze": [
+     "MOTION_IMON_ADC",
+     "MOTION_IMON_INPUT"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c (ADC_ATTEN_DB_12 für alle Kanäle); contracts/hardware/pmu-parameters.yaml, 0x0205 idle_current_ma"
+   },
+   "beschreibung": "Am ADC kommen nur 10,465 mV je Ampere an, 50 A sind 0,52 V. Die Firmware misst trotzdem alle sieben Kanäle mit 12 dB Dämpfung, für die Espressif nach Kalibrierung noch ±50 mV Gesamtfehler nennt; das allein sind ±4,8 A. Die Ruhestromprüfung (FW-52) soll laut Unterlagen der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A sein. Ihre Schwelle steht auf 12 A, höchstens 13 A, genau an der Belastbarkeit der 1,0-mm²-Leitung und ohne Abstand für den Messfehler.",
+   "nachweis": "Fehlerbilanz (rechnungen/B11_fehlerbilanz.py) für wahre 12 A: Anzeige 6,2 bis 18,1 A (nominal 12,0 A). Anteile: ADC ±4,78 A; Offset von U2 ±200 µV = ±0,40 A; Verstärkung von U2 ±1,27 % = ±0,15 A; Shunt mit Temperatur und Drift ±0,32 A; Leitungswiderstände, Eingangsstrom 160 bis 200 µA an CS- und Masseversatz BATT_N gegen LOGIC_GND (+9,4 mV bei 50 A) zusammen +0,27 bis +0,35 A. Weitere Punkte: 0,1 A liest 0 bis 5,5 A, 5 A liest 0 bis 10,7 A, 50 A liest 42 bis 59 A, 150 A liest 137 bis 166 A. Die ±50 mV sind die Datenblattgrenze für den ganzen Bereich; das einzelne Exemplar ist meist besser, garantiert ist es nicht. Mit 2,5 dB Dämpfung (±6 mV, Bereich bis 105 A) sinkt der Fehler bei 12 A auf -1,6/+1,9 A. Einen Abgleichbefehl für IMON gibt es nicht, nur die Parameter 0x0605 und 0x0606 von Hand.",
+   "empfehlung": "IMON mit 2,5 dB (oder 0 dB bis 81 A) messen, den Nullpunkt bei gesperrtem Motion und die Steigung bei rund 10 A gegen den INA228 abgleichen und die Schwelle um den verbleibenden Fehler unter 13 A legen. Zusätzlich den Akkustrom aus dem INA228 als genauere zweite Größe heranziehen (Differenz vor und nach der Freigabe; PC- und 5-V-Strom werden nicht einzeln gemessen).",
+   "auswirkung": "Ein Dauerstrom bis etwa 18 A durch eine 1,0-mm²-Leitung kann unerkannt bleiben, oder die Prüfung löst bei gut 6 A Haltestrom aus und lässt die Arme fallen.",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet v2.2, Tab. 5-6, S. 66",
+    "TI, TPS4811-Q1, SLUSEE5E, S. 9 (V(OS_SET), V(GE_SET), I(CS-)) und S. 26 (Gl. 12)",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-31, FW-52",
+    "rechnungen/B11_fehlerbilanz.txt, B11_kelvin.txt, B11_massepotential.txt"
+   ]
+  },
+  {
+   "id": "B11-04",
+   "bereich": "B11",
+   "pruefpunkt": "B11.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Busspannungen über den ADC weichen ohne Abgleich bis ±2,3 V ab, der 45-V-Stopp kann im normalen Bremsbetrieb auslösen",
+   "ort": {
+    "refdes": [
+     "U10.6",
+     "U10.7",
+     "R250",
+     "R251",
+     "R252",
+     "R253",
+     "R254",
+     "R255",
+     "R256",
+     "R257",
+     "U60"
+    ],
+    "netze": [
+     "SYS_BUS_ADC",
+     "MOTION_BUS_ADC"
+    ],
+    "datei": "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-34; firmware/pmu-esp32/components/pmu_core/src/monitor.c, app.c calibrate_bus()"
+   },
+   "beschreibung": "Der Teiler 1/23 legt 42 V auf 1,83 V und 46 V auf 2,00 V. Damit muss der ADC mit 12 dB Dämpfung arbeiten, und dessen ±50 mV wirken als ±1,15 V am Bus. FW-34 rechnet nur mit dem Teilerfehler (±0,9 V) und nennt den ADC-Fehler nicht. Die Firmware stoppt Motion sofort, wenn der höchste der drei Werte Akku, Systembus und Motion-Bus 10 ms über 45,0 V liegt. Der vorgesehene Abgleich gegen den INA228 wird nicht erzwungen, geht beim Zurücksetzen der Parameter verloren, setzt ein bereits freigegebenes Motion voraus und lässt höchstens ±5 % Korrektur zu.",
+   "nachweis": "Ungünstigster Fall unkalibriert (rechnungen/B11_fehlerbilanz.py): 0 V liest 0 bis 1,2 V; 30 V liest 28,0 bis 32,0 V; 42 V liest 39,7 bis 44,3 V; 46 V liest 43,6 bis 48,4 V. Eine Anzeige über 45,0 V ist ab 42,7 V wahrer Spannung möglich, also unterhalb der Chopper-Einschaltschwelle von 42,7 bis 43,3 V; umgekehrt bleibt die Anzeige bis 47,4 V unter 45,0 V. Die Prüfung des Motion-Schalters (FW-65, Schwelle 3,0 V) verliert unkalibriert ihre Reserve: 0,5 bis 0,8 V Diodenspannung plus bis 2,3 V Messfehler ergeben bis 3,1 V. Der Fehler beträgt bei 38 V bis ±5,8 % und überschreitet damit die Parametergrenze ±5 % des Abgleichs. Nach dem Einpunktabgleich bei 38 V bleiben bei 45 V rund ±0,4 bis ±0,5 V statt der angestrebten ±0,2 V; damit passt die Software-Schwelle noch zwischen Chopper und Hardware-Stopp (45,66 V).",
+   "empfehlung": "Den Teiler so ändern, dass die höchste Betriebsspannung unter 1,6 V bleibt (zum Beispiel 6,98 kOhm an R252 und R256, 1/31,7), und mit 6 dB messen; der ADC-Anteil sinkt dann von ±1,15 V auf ±0,32 V. Sonst den Abgleich zur Bedingung der Motion-Freigabe mit Last machen (Merker „abgeglichen“ im Parametersatz, erste Freigabe ohne Antriebe) und die Parametergrenze auf ±8 % erweitern. FW-34 um den ADC-Fehler ergänzen.",
+   "auswirkung": "Vor dem Abgleich oder nach „Startwerte laden“ kann eine normale Bremsung, bei der der Chopper den Bus auf 43 V hält, einen Sofortstopp auslösen; die Arme fallen dann, weil sie keine Bremsen haben (E4a). Ein durchlegierter Motion-Schalter kann im ungünstigsten Fall unerkannt bleiben.",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet v2.2, Tab. 5-6, S. 66",
+    "YAGEO, RC_L series V.14, S. 5 (±1 %, ±100 ppm/K)",
+    "contracts/hardware/pmu-parameters.yaml, 0x0111, 0x0601 bis 0x0604",
+    "rechnungen/B11_fehlerbilanz.txt"
+   ]
+  },
+  {
+   "id": "B11-05",
+   "bereich": "B11",
+   "pruefpunkt": "B11.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Temperatur der Widerstandsbank (J15) wird mit dem B-Wert des falschen NTC gerechnet und liegt bei 100 °C um 18 K zu hoch",
+   "ort": {
+    "refdes": [
+     "J15",
+     "R324",
+     "U10.4"
+    ],
+    "netze": [
+     "CHOP_TEMP_ADC",
+     "CHOP_TEMP_CONNECTOR"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, measure() Z. 319 bis 321; contracts/hardware/pmu-parameters.yaml, 0x0607 ntc_beta_k"
+   },
+   "beschreibung": "Für alle drei NTC-Eingänge gilt derselbe Parameter ntc_beta_k = 3380 K. Das passt zu TH20 und TH21 (Murata NCP18XH103F03RB, B25/50 = 3380 K). An J15 sitzt laut externer Stückliste ein Vishay NTCLE100E3103GB0 mit B25/85 = 3977 K.",
+   "nachweis": "Mit der Kennlinie aus dem Vishay-Datenblatt zeigt die Firmware 66,7 °C statt 60 °C, 91,8 °C statt 80 °C, 117,9 °C statt 100 °C und 188 °C statt 150 °C (rechnungen/B11_ntc_lage.py). Die Warnschwelle 100 °C löst schon bei wahren 86 °C aus. Mit ADC-Fehler und Toleranzen liegt die Anzeige bei wahren 80 °C zwischen 84 und 101 °C.",
+   "empfehlung": "Eigenen B-Wert oder besser die Tabellen beider Hersteller für J15 und für TH20/TH21 verwenden.",
+   "auswirkung": "Falsche Telemetrie und zu frühe Warnung, Vergleich der Bänke J14 und J15 bei der Erprobung nicht brauchbar. Der Analogschutz an J14 ist nicht betroffen.",
+   "quellen": [
+    "Vishay, 29049, NTCLE100E3, S. 2 und Kennlinienformel (B25/85 = 3977 K ±0,75 %)",
+    "Murata NTHCG83",
+    "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_NTC",
+    "rechnungen/B11_ntc_lage.txt"
+   ]
+  },
+  {
+   "id": "B11-06",
+   "bereich": "B11",
+   "pruefpunkt": "B11.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ladeerkennung über den Hall-Sensor: Schwelle kleiner als der Messfehler, vertauschte Stromrichtung und Schluss nach 3,3 V bleiben unerkannt",
+   "ort": {
+    "refdes": [
+     "J24",
+     "U401",
+     "R403",
+     "R404",
+     "C404",
+     "D402",
+     "U10.12"
+    ],
+    "netze": [
+     "HALL_ADC",
+     "HALL_SIGNAL",
+     "HALL_SUPPLY"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     269.9,
+     231.7
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/battery.c; contracts/hardware/pmu-parameters.yaml, 0x0501 bis 0x0507"
+   },
+   "beschreibung": "Die Beschaltung selbst ist in Ordnung (Pull-down, 1 kOhm, 100 nF nahe am Pin, ESD-Dioden, Strombegrenzung). Die Auswertung hat Lücken: Die Ladeschwelle von 0,3 A entspricht 39,6 mV, der ADC-Fehler bei 12 dB beträgt ±50 mV, der Nullpunktfehler des vorgeschlagenen Sensors ±28 mV. Ein negativer Ladestrom, der nur bei vertauschter Leitung im Sensor vorkommt, wird nicht gemeldet; dann erkennt die PMU das Laden nie. Liegt das Signal auf 3,3 V (Kurzschluss zur Versorgung, je nach Sensor auch bei unterbrochener Sensormasse), liest der ADC je nach Baustein 2,85 bis 3,23 V; bis 3000 mV gilt das als gültig und wird als 9 bis 10 A Ladestrom gewertet und mitgezählt.",
+   "nachweis": "Fehlerbilanz vor dem Nullpunktabgleich: 0 A liest ±0,59 A, 5 A liest 4,2 bis 5,8 A, 10 A liest 8,9 bis 11,1 A (2970 mV, oberhalb des Datenblattbereichs von 2900 mV). Bei 80 von 256 möglichen eFuse-Werten liegt der Vollausschlag unter hall_valid_max_mv = 3000 mV (rechnungen/B11_ntc_offen.txt). battery.c, pmu_bat_update(): above = charge_ma > thr, kein Zweig für negativen Strom. Fehlender Sensor und unterbrochene Versorgung lesen 0 V und werden erkannt (unter 300 mV, Filter 200 ms). Kurzschluss der Sensorversorgung: U401 begrenzt auf 40 bis 80 mA, das trägt U12.",
+   "empfehlung": "Nullpunktabgleich zur Pflicht machen (Schritt B6 der Prüfstandanleitung vor jeder Ladeprobe), hall_valid_max_mv unter den kleinsten Vollausschlag legen (höchstens 2800 mV, entspricht 8,7 A), einen Strom unter -1 A als Verdrahtungsfehler melden, den Ladestrom des wirklichen Ladegeräts gegen den Bereich ±10 A prüfen.",
+   "auswirkung": "Bei falsch herum eingeschleiftem Sensor ist die Sperre der Antriebe beim Laden (CTRL-006) ohne Meldung wirkungslos.",
+   "quellen": [
+    "Allegro, ACS71240-DS Rev. 16, S. 8 und 10 (010B3)",
+    "TI, TPS22943, SLVS832D, S. 4",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 66",
+    "rechnungen/B11_fehlerbilanz.txt"
+   ]
+  },
+  {
+   "id": "B11-07",
+   "bereich": "B11",
+   "pruefpunkt": "B11.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der Abgleichwert für den Hauptshunt (0x0609) wird von der Firmware nicht benutzt, der Akkustrom bleibt auf rund ±3,6 % genau",
+   "ort": {
+    "refdes": [
+     "RSH1",
+     "U11"
+    ],
+    "netze": [
+     "MAIN_KELVIN_P",
+     "MAIN_KELVIN_N"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c, ina_measure(); contracts/hardware/pmu-parameters.yaml, 0x0609 shunt_main_uohm"
+   },
+   "beschreibung": "Der Vertrag enthält den Parameter shunt_main_uohm (450 bis 550 µOhm). Die Firmware rechnet den Strom aber fest mit 0,5 mOhm und wertet den Parameter nirgends aus. Ein Abgleich, wie ihn FW-32 und der Prüfplan V3 verlangen, hat deshalb keine Wirkung.",
+   "nachweis": "Suche nach SHUNT_MAIN und 0x0609 in allen .c- und .h-Dateien der Firmware ohne Treffer; board.c: raw->ina_ma = vsh * 5 / 8. Fehlerbilanz: 0,1 A liest 0,078 bis 0,122 A (Einzelwert, Rauschen überwiegt), 5 A liest 4,84 bis 5,16 A, 50 A liest 48,2 bis 51,8 A, 150 A liest 144 bis 156 A. Anteile bei 50 A: Shunt ±1 % = ±0,50 A, Drift durch Löten und Alterung ±1,5 % = ±0,75 A, Temperaturkoeffizient ±100 ppm/K bei 110 °C = ±0,43 A, INA228 zusammen ±0,09 A.",
+   "empfehlung": "Parameter in der Umrechnung verwenden (oder SHUNT_TEMPCO und Abgleich im INA228) und die Wirkung mit einem Referenzstrom von 25 bis 45 A prüfen.",
+   "auswirkung": "Wer den Shunt auf der Service-Seite abgleicht, glaubt an eine Korrektur, die es nicht gibt. Der 50-A-Stopp greift zwischen 48,2 und 51,8 A, die Ladungszählung weicht um bis zu 0,6 Ah je 17,5 Ah ab.",
+   "quellen": [
+    "Bourns, CSS4J-4026 Series, Rev. 01/26, S. 1",
+    "TI, INA228, SLYS021A, S. 5 und 32",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-32",
+    "rechnungen/B11_fehlerbilanz.txt"
+   ]
+  },
+  {
+   "id": "B11-08",
+   "bereich": "B11",
+   "pruefpunkt": "B11.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Ladungszählung addiert jeden positiven Hall-Wert auch ohne Laden, ein kleiner Nullpunktfehler läuft auf",
+   "ort": {
+    "refdes": [
+     "J24",
+     "U10.12"
+    ],
+    "netze": [
+     "HALL_ADC"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/battery.c, pmu_bat_update()"
+   },
+   "beschreibung": "Der Ladestrom wird in jedem Zyklus mitgezählt, sobald er größer als null ist, nicht erst im Zustand „Laden“. Negative Werte werden auf null gesetzt. Rauschen und Restnullpunkt des Hall-Kanals werden damit gleichgerichtet und aufsummiert.",
+   "nachweis": "Programmtext: in_ma = charge_ma > 0 ? charge_ma : 0; rel_mams += (in_ma - batt_ma) * dt. Ein Restnullpunkt von +10 mV (Drift von Sensor und ADC mit der Temperatur, ACS71240 bis ±28 mV) ergibt +76 mA oder +1,8 Ah am Tag, das sind 10 % der 17,5 Ah. Selbst mittelwertfreies Rauschen mit 4 mV Standardabweichung (Annahme) ergibt +0,3 Ah am Tag. Zum Vergleich: Der Nullpunktfehler des INA228 (±3,7 mA) macht nur 0,09 Ah am Tag aus.",
+   "empfehlung": "Nur im erkannten Zustand „Laden“ zählen oder eine Totzone in Höhe der Ladeschwelle verwenden; den Nullpunkt bei sicher getrenntem Ladegerät nachführen.",
+   "auswirkung": "Der angezeigte Ladezustand ist zu hoch, die Rückfahrschwelle 20 % spricht zu spät an. Aufgefangen wird das durch die Spannungsstufen und den Abgleich beim nächsten Vollpunkt.",
+   "quellen": [
+    "TI, INA228, SLYS021A, S. 5",
+    "Allegro, ACS71240-DS Rev. 16, S. 10",
+    "contracts/hardware/pmu-battery.md",
+    "rechnungen/B11_fehlerbilanz.txt"
+   ]
+  },
+  {
+   "id": "B11-09",
+   "bereich": "B11",
+   "pruefpunkt": "B11.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Bei fünf von sieben ADC-Eingängen sitzt der 100-nF-Kondensator 123 bis 238 mm vom ESP32-Pin entfernt, TH20 und TH21 haben keinen Vorwiderstand",
+   "ort": {
+    "refdes": [
+     "C252",
+     "C253",
+     "C251",
+     "C250",
+     "C248",
+     "U10",
+     "TH20",
+     "TH21"
+    ],
+    "netze": [
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC",
+     "MOTION_IMON_ADC",
+     "MOTION_BUS_ADC",
+     "SYS_BUS_ADC"
+    ],
+    "lage": "In1.Cu/B.Cu",
+    "koordinate_mm": [
+     111.0,
+     200.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Espressif gibt 100 nF zwischen dem ESP-Pin und Masse vor; auch die Genauigkeitsangaben des Datenblatts gelten nur so. Auf der Platine sitzen C252, C253, C251, C250 und C248 am Anfang der Leitung (beim NTC oder bei U60), nicht am ESP32. Die Leitungen von TH20 und TH21 gehen außerdem ohne Widerstand auf IO1 und IO2, obwohl NTC und Bahnen im 42-V-Kupfer von MAIN_COMMON und MOTION_COMMON liegen. J15 und J24 haben dagegen 1 kOhm Vorwiderstand und den Kondensator am Pin.",
+   "nachweis": "Luftlinie Kondensator zu Pin aus der Platinendatei (rechnungen/B11_adc_nachbarn.py): C252 238 mm, C253 164 mm, C248 138 mm, C250 132 mm, C251 123 mm; Leitungslängen 159 bis 407 mm; C310 13 mm und C404 3 mm sind in Ordnung. MOTION_BUS_ADC läuft auf B.Cu 64 mm lang mit 0,50 mm Mittenabstand neben LED_DATA_3V3 (800-kHz-Daten); nach einer Abschätzung stört eine Datenflanke einen einzelnen Abtastwert um 0,4 bis 0,6 V am Bus, was Mittelung und 10-ms-Filter auffangen (B11_uebersprechen.py). Kleinster Abstand zu 42 V: TEMP_MAIN_ADC 0,21 mm auf In1.Cu bei (75,6 | 65,0) und 0,40 mm auf F.Cu bei (73,5 | 55,7), TEMP_MOTION_ADC 0,40 mm auf F.Cu bei (169,5 | 71,0) (rechnungen/B11_abstand_42v.py).",
+   "empfehlung": "Je Eingang 1 bis 10 kOhm in Reihe und 100 nF direkt am ESP32-Pin vorsehen (Vorwiderstand der NTC-Leitungen am NTC). Beim Prototyp die Streuung der Messwerte mit laufendem LED-Streifen und schaltendem Chopper messen.",
+   "auswirkung": "Etwas höhere Streuung der Messwerte; bei einem Schluss von 42 V auf eine NTC-Leitung wird der ESP32 ohne Strombegrenzung zerstört.",
+   "quellen": [
+    "Espressif, ESP32-S3 Hardware Design Guidelines v1.9, Abschnitt 1.3.11, PDF S. 21",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, Abschnitt 5.5, S. 66",
+    "rechnungen/B11_adc_nachbarn.txt, rechnungen/B11_abstand_42v.txt, rechnungen/B11_uebersprechen.txt"
+   ]
+  },
+  {
+   "id": "B11-10",
+   "bereich": "B11",
+   "pruefpunkt": "B11.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die Temperaturstufen 60/70/80 °C begrenzen den Dauerstrom im eingebauten Zustand auf rund 34 bis 39 A",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21"
+    ],
+    "netze": [
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0301 bis 0x0303; hardware/power-management-unit/rev-a3-layout-280x260/nachweise/erwaermung_a3.json"
+   },
+   "beschreibung": "Der Entwurf berechnet selbst, dass TH20 86 °C und TH21 90 °C erreichen, wenn 50 A dauernd fließen und die Platine bei 40 °C Umgebung eingebaut ist. Die Firmware stoppt die Antriebe aber schon bei 70 °C und fährt bei 80 °C herunter; auch der höchste erlaubte Wert für den Stopp (85 °C) liegt darunter. Die Unterlagen nennen nur, dass die Stufen nach der Messung zu bestätigen sind, nicht diesen Widerspruch.",
+   "nachweis": "Übertemperatur bei 50 A aus laeufe/erwaermung.json: TH21 +50,4 K, TH20 +45,8 K, RSH1 +69,9 K. Mit Verlust proportional I² (rechnungen/B11_ntc_lage.py) wird die Stoppschwelle 70 °C bei 38,6 A Dauerstrom erreicht, mit +6,7 K Messfehler bei 34,0 A; Herunterfahren bei 44,5 A oder 40,6 A. RSH1 hat dann erst 82 bis 95 °C. Frei liegend bei 25 °C liegt die Grenze bei 57 bis 62 A und ist unkritisch. Messfehler bei 70 °C wahrer Temperatur: -4,9/+6,7 K (12 dB), mit 0 dB nur -2,0/+3,1 K.",
+   "empfehlung": "Stufen nach der Messung festlegen und dabei den Rückstand zu RSH1 (24 K) und zu Q7/Q8 (15 K) sowie den Messfehler einrechnen; entweder den Dauerstrom im eingebauten Zustand ausdrücklich auf rund 35 A begrenzen oder die Kühlung verbessern. Die NTC-Kanäle oberhalb von rund 56 °C mit 0 dB messen (Bereich bis 850 mV).",
+   "auswirkung": "Bei warmem Gehäuse und längerer Last über etwa 35 A stoppt die PMU die Antriebe, obwohl BAT-002 und SW-001 45 bis 50 A dauernd vorsehen. Der Schutz wirkt in die sichere Richtung.",
+   "quellen": [
+    "laeufe/erwaermung.json (Fall eingebaut und warm)",
+    "hardware/power-management-unit/requirements.yaml, BAT-002, SW-001",
+    "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Z. 479 bis 493",
+    "rechnungen/B11_ntc_lage.txt"
+   ]
+  },
+  {
+   "id": "B11-11",
+   "bereich": "B11",
+   "pruefpunkt": "B11.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Kelvin-Leitungen von RSH1 führen Akkuspannung ohne Schutzwiderstand bis zu den Messpunkten TP3 und TP4",
+   "ort": {
+    "refdes": [
+     "TP3",
+     "TP4",
+     "TP7",
+     "TP8",
+     "RSH1",
+     "R21",
+     "R23",
+     "R223",
+     "R224"
+    ],
+    "netze": [
+     "MAIN_KELVIN_P",
+     "MAIN_KELVIN_N",
+     "MOTION_KELVIN_P",
+     "MOTION_KELVIN_N"
+    ],
+    "lage": "In2.Cu",
+    "koordinate_mm": [
+     49.0,
+     90.8
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Alle Vorwiderstände sitzen an den Bausteinen, keiner am Shunt. TP3 und TP4 hängen unmittelbar an den 0,2 mm breiten Bahnen auf In2.Cu und damit vor dem Hauptschalter am Akku, auch bei ausgeschalteter PMU und abgesichert nur durch die externe 60-A-Sicherung. Rutscht beim Messen eine Spitze oder Klemme nach Masse ab, brennt die Innenlagenbahn durch, bevor die Sicherung reagiert. TP7 und TP8 sind gleich aufgebaut, liegen aber hinter dem Hauptschalter, der bei mehr als 102 bis 134 A abschaltet.",
+   "nachweis": "Weg RSH1.2 bis TP3 170 mOhm, RSH1.3 bis TP4 161 mOhm, Querschnitt 0,2 mm x 35 µm = 0,007 mm² (rechnungen/B11_kelvin.txt). Mit 80 mOhm Quellwiderstand (Startwert des Parameters 0x0109) fließen bei 42 V rund 170 A. Nach Onderdonk schmilzt der Querschnitt in etwa 0,14 ms, das sind rund 4 A²s gegen 6800 A²s einer typischen 60-A-Sicherung (Littelfuse MIDI 70 V als Beispiel). Der Hauptschalter kann den Strom nicht unterbrechen, weil er dahinter liegt. Danach fehlt dem LM74930 ein Fühleranschluss (R21 und R23 oder CS-); die Leitungen des INA228 liegen getrennt auf In1.Cu und zeigen weiter normale Werte.",
+   "empfehlung": "In der Prüfstandanleitung vorschreiben, an TP3, TP4, TP7 und TP8 nur mit isolierten Klemmen und bei abgeklemmtem Akku anzuschließen und nach jedem Zwischenfall die Überstromauslösung erneut zu prüfen. In der nächsten Revision die Vorwiderstände oder zusätzliche 10 bis 50 Ohm an die Fühlerpads oder wenigstens vor die Messpunkte setzen.",
+   "auswirkung": "Ein Abrutscher beim Messen kann den Überstrom- und Kurzschlussschutz des Hauptschalters unbemerkt zerstören; die Innenlage ist nicht reparierbar.",
+   "quellen": [
+    "Netzliste und Platinendatei, rechnungen/B11_kelvin.txt",
+    "Littelfuse, 4998 MIDI 70 V, Tabelle Ratings (60 A: 6800 A²s)",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, Abschnitt 3.1 (Kurzschlussschwellen)"
+   ]
+  },
+  {
+   "id": "B11-12",
+   "bereich": "B11",
+   "pruefpunkt": "B11.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fällt ein Messkanal auf null, gilt der Wert als gültig; ein Quervergleich zwischen INA228, IMON und den Busspannungen fehlt",
+   "ort": {
+    "refdes": [
+     "U11",
+     "R223",
+     "R224",
+     "C241",
+     "R250",
+     "R251",
+     "R254",
+     "R255",
+     "C248",
+     "C250",
+     "U60"
+    ],
+    "netze": [
+     "INA_IN_P",
+     "INA_IN_N",
+     "SYS_BUS_ADC",
+     "MOTION_BUS_ADC",
+     "MOTION_IMON_ADC"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, app.c, motion.c"
+   },
+   "beschreibung": "Die Firmware prüft nur, ob ein Wert gelesen werden konnte. Ein offener Vorwiderstand, eine unterbrochene Fühlerleitung oder ein kurzgeschlossener Filterkondensator liefert 0 A oder 0 V, und das zählt als gültiger Messwert. Dabei sind die Größen doppelt vorhanden: Akkustrom über INA228 und Motion-Strom über IMON, Akkuspannung, Systembus und Motion-Bus.",
+   "nachweis": "Netzliste: R223 oder R224 offen oder C241 kurz ergibt am INA228 0 V Differenz (Eingangswiderstand 92 kOhm zwischen IN+ und IN-), also 0 A. R250/R251 oder R254/R255 offen, C248 oder C250 kurz ergibt 0 V am ADC. Programm: monitor.c Z. 31 bis 33 prüft nur VALID, Z. 63 bis 69 wertet batt_ma allein aus, keine Stelle vergleicht batt_ma mit motion_ma oder batt_mv mit sys_mv; motion_mv wird nur vor der Freigabe, beim Hochlaufen und nach dem Sperren mit batt_mv verglichen (motion.c Z. 63 bis 70). Der Prüfplan V3 verlangt ausdrücklich, offene und kurzgeschlossene Fühler zu prüfen.",
+   "empfehlung": "Bei eingeschaltetem Hauptschalter Systembus gegen Akkuspannung und bei freigegebenem Motion den Motion-Bus gegen den Systembus vergleichen (Abweichung über 2 bis 3 V ist ein Fehler); den INA228-Strom gegen IMON prüfen, sobald IMON mehr als etwa 15 A meldet.",
+   "auswirkung": "Der 50-A-Stopp, die Lastkorrektur der Unterspannungsstufen und die Ladungszählung können unbemerkt ausfallen; die Hardware greift erst bei 57 bis 64 A (Motion-Gate) ein.",
+   "quellen": [
+    "TI, INA228, SLYS021A, S. 5 (RDIFF)",
+    "hardware/power-management-unit/verification-plan.md, V3 INA228 and shunts",
+    "firmware/pmu-esp32/components/pmu_core/src/monitor.c"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Welchen höchsten Ladestrom liefert die Ladestation oder das Ladegerät, und wie verläuft er am Ladeende?",
+   "annahme": "Höchstens 10 A, damit der vorgeschlagene Sensor mit ±10 A ausreicht; am Ladeende sinkt der Strom unter 0,3 A."
+  },
+  {
+   "frage": "Welche Genauigkeit soll die Ruhestromprüfung FW-52 haben, und wie hoch ist der Haltestrom der Antriebe im Stillstand?",
+   "annahme": "Die Schwelle soll zuverlässig unter 13 A ansprechen; der Haltestrom ist unbekannt."
+  },
+  {
+   "frage": "Ist die Vorgabe von Espressif zu den ADC-GPIO beim Chipstart (Hardware Design Guidelines v1.9 vom 27.11.2026) bekannt und mit dem Hersteller geklärt?",
+   "annahme": "Nicht bekannt, weil die Schaltung älter ist als diese Fassung."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B12",
+   "hinweis": "Startfenster der ADC-GPIO (B11-01): Die Vorgabe betrifft auch das erste Aufspielen am Prüfstand, weil NTC-Teiler und Hall-Sensor schon mit V3V3 anstehen."
+  },
+  {
+   "bereich": "B06",
+   "hinweis": "Leitungswiderstand der Fühlerleitungen verschiebt die Schwellen: LM74930 R21 49,9 Ohm plus 0,22 bis 0,28 Ohm = +0,44 bis +0,56 %; TPS48110 R30 100 Ohm plus 0,28 bis 0,36 Ohm = +0,28 bis +0,36 % und -43 bis -69 µV durch 160 bis 200 µA an CS-. Die Induktivität des Shunts (unter 3 nH) und der Schleife am Fühlerpad (geschätzt 2 nH) ergibt mit 0,5 mOhm bis 10 µs Vorhalt gegen 2,7 bis 3,7 µs Filter: Bei schnellem Stromanstieg spricht der Kurzschlussschutz früher an als statisch gerechnet."
+  },
+  {
+   "bereich": "B20",
+   "hinweis": "Firmware: Erkennung offener NTC (B11-02), ADC-Dämpfung je Kanal (B11-03, B11-04), B-Wert für J15 (B11-05), Parameter 0x0609 ohne Wirkung (B11-07), Zählung des Hall-Stroms (B11-08), fehlender Quervergleich der Messwerte (B11-12), Parametergrenze ±5 % für den Busabgleich."
+  },
+  {
+   "bereich": "B13",
+   "hinweis": "Eigene Rechnung (rechnungen/B11_massepotential.py): Bei 50 A Rückstrom über J4/J6 liegt BATT_N an U2 und R59/R61 rund 9 bis 11 mV über LOGIC_GND (NT9), LOGIC_GND rund 11 mV über J2; an U1 und R64 liegt BATT_N 4 bis 6 mV unter LOGIC_GND."
+  },
+  {
+   "bereich": "B17",
+   "hinweis": "CSS4J-4026 ist nicht um 180° drehbar: Die Fühleranschlüsse liegen nur an einer Längsseite. Drehlage von RSH1 und RSH2 in der Positionsdatei gegen die Bourns-Zeichnung prüfen."
+  },
+  {
+   "bereich": "B19",
+   "hinweis": "An TP3 und TP4 liegt auch bei ausgeschalteter PMU Akkuspannung ohne Schutzwiderstand an, an TP7 und TP8 die Systembusspannung (B11-11). Für offene Fühler (TH20, TH21, J15) gibt es keinen Prüfschritt."
+  },
+  {
+   "bereich": "B15",
+   "hinweis": "TEMP_MAIN_ADC liegt 0,40 mm (F.Cu) und 0,21 mm (In1.Cu), TEMP_MOTION_ADC 0,40 mm (F.Cu) neben 42-V-Kupfer und geht ohne Widerstand auf den ESP32. Auch V3V3 liegt an R260.1 nur 0,40 mm neben MAIN_COMMON; ein Schluss dort legt 42 V auf die gesamte 3,3-V-Logik (Bild notizen/B11_bilder/ntc_lage.png)."
+  },
+  {
+   "bereich": "B05",
+   "hinweis": "IMON (B05.6): Nennwert 10,465 mV/A am ADC nachgerechnet. Der Masseversatz zwischen BATT_N an R59/R61 und LOGIC_GND (+9,4 mV bei 50 A) und die Fühlerleitungen erhöhen die Steigung auf rund 10,6 mV/A; Genauigkeit siehe B11-03."
+  },
+  {
+   "bereich": "B01",
+   "hinweis": "Widersprüche in den Unterlagen: rev-a/design/WAKE_IO.md verlangt für TH20/TH21 die Herstellertabelle und nennt 70/85/95 °C, Firmware und Parametervertrag benutzen einen B-Wert und 60/70/80 °C. FIRMWARE_ANFORDERUNGEN.md Abschnitt 3.1 nennt für den Motion-Überstrom noch 0,35 bis 0,68 s (vor der Änderung von C10 auf 10 µF)."
+  },
+  {
+   "bereich": "B03",
+   "hinweis": "NCP18XH103F03RB (TH20, TH21) ist laut Murata-Produktseite als nicht für Neuentwicklungen empfohlen gekennzeichnet (Ersatz NCU18XH103F60RB); Quelle A/datenblaetter/index_ic_modul.json."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "J14 und J15 (NTC) haben denselben Steckertyp 1776508 wie die Abgänge mit Akku- oder Busspannung J7 bis J10 und J12. Wird einer dieser Stecker in J15 gesteckt, liegt die Busspannung über R414 (1 kOhm) an IO4. Außerdem wird V5V nirgends gemessen, und die IMON-Ausgänge von U3 und U4 sind offen: Über- oder Unterspannung am 5-V-Rückweg (E5) und Überlast der beiden Abgänge erkennt die Firmware nur über die Folgen."
+  }
+ ],
+ "annahmen": [
+  "Kupfer außen 70 µm, innen 35 µm; Leiterbahnwiderstände bei 20 °C, warm bis 90 °C gerechnet.",
+  "Bauteiltemperaturen für den ungünstigsten Fall: RSH1 110 °C bei 50 A (Lauf erwaermung.json, eingebaut, 40 °C), Teilerwiderstände 65 °C, INA228 70 °C.",
+  "ADC-Fehler nach Datenblatt des ESP32-S3 bei 25 °C; für höhere Temperaturen nennt Espressif keine Grenze.",
+  "Thermospannung am Shunt 3 µV/K bei 5 K Unterschied (Bourns nennt nur „niedrig“).",
+  "Hall-Sensor ACS71240KEXBLT-010B3 auf Pololu 5240 wie in der externen Stückliste vorgeschlagen.",
+  "Quellwiderstand Akku und Leitung 80 mOhm (Startwert des Parameters 0x0109).",
+  "Kalibrierrechnung des ADC nach ESP-IDF release/v5.5; andere Fassungen können andere Koeffizienten haben."
+ ],
+ "dateien": [
+  "notizen/B11.md",
+  "notizen/B11_schreiben.py",
+  "rechnungen/B11_fehlerbilanz.py",
+  "rechnungen/B11_fehlerbilanz.txt",
+  "rechnungen/B11_startfenster.py",
+  "rechnungen/B11_startfenster.txt",
+  "rechnungen/B11_ntc_offen.c",
+  "rechnungen/B11_ntc_offen.txt",
+  "rechnungen/B11_adc_endwert.py",
+  "rechnungen/B11_adc_endwert.txt",
+  "rechnungen/B11_kelvin.py",
+  "rechnungen/B11_kelvin.txt",
+  "rechnungen/B11_massepotential.py",
+  "rechnungen/B11_massepotential.txt",
+  "rechnungen/B11_adc_nachbarn.py",
+  "rechnungen/B11_adc_nachbarn.txt",
+  "rechnungen/B11_abstand_42v.py",
+  "rechnungen/B11_abstand_42v.txt",
+  "rechnungen/B11_ntc_lage.py",
+  "rechnungen/B11_ntc_lage.txt",
+  "rechnungen/B11_i2c.py",
+  "rechnungen/B11_i2c.txt",
+  "rechnungen/B11_uebersprechen.py",
+  "rechnungen/B11_uebersprechen.txt",
+  "rechnungen/B11_bild.py",
+  "notizen/B11_bilder/rsh1_kelvin_4lagen.png",
+  "notizen/B11_bilder/rsh1_lm74930_kelvin.png",
+  "notizen/B11_bilder/rsh2_kelvin_oben.png",
+  "notizen/B11_bilder/rsh2_tps_kelvin.png",
+  "notizen/B11_bilder/ntc_lage.png",
+  "notizen/B11_bilder/ntc_lage_motion.png",
+  "notizen/B11_bilder/adc_uebersicht_F_In1.png",
+  "notizen/B11_bilder/adc_uebersicht_In2_B.png"
+ ]
+}

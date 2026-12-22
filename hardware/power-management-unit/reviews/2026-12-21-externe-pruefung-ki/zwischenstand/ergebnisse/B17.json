@@ -1,0 +1,765 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B17",
+ "status": "geprueft",
+ "bemerkung": "Alle acht Prüfpunkte sind bearbeitet. Nicht abgefragt sind Lagerbestände und Lieferzeiten; die Vorschau eines Bestückers liegt nicht vor.",
+ "pruefpunkte": [
+  {
+   "id": "B17.1",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-01",
+    "B17-05",
+    "B17-15",
+    "B17-17"
+   ],
+   "nachweis": "Fertigerangaben vollständig gegen PCB_STACKUP_PRESSFIT.md, gbrjob und Würth-Datenblatt gelesen. Übereinstimmend und eindeutig: 4 Lagen, 70/35/35/70 µm als fertige Mindestdicke, FR-4 Tg 125–135 °C mit Verbot stillschweigenden Ersatzes, ENIG, Lagenreihenfolge. Nicht erfüllt: Enddicke 1,60 bis 1,70 mm fehlt (nur „1.6 mm\"); 35 µm Mindestmaß und „1 oz\" widersprechen sich nach IPC-6012. Rechnung: rechnungen/B17_fertigung.txt."
+  },
+  {
+   "id": "B17.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-10",
+    "B17-01"
+   ],
+   "nachweis": "PTH.drl: genau 48 Löcher mit Werkzeug T10 1,475 mm, je acht an J1–J6 im Raster 7,62 × 2,54 mm. Bestelltext nennt alle Werte des Datenblatts zugleich (1,475 ±0,050; Rohbohrung 1,600 +0/−0,030; 25 bis 60 µm; Restring mindestens 0,10 mm; kein Lot). Rechnung: bei 1,60 mm Rohbohrung sind 33 bis 60 µm Hülse nötig, bei 1,57 mm 25 bis 60 µm. Restring fertig 0,3125 mm, am Rohbohrer 0,25 mm; Fremdkupfer mindestens 0,55 mm vom Rohbohrer (rechnungen/B17_rest.txt); keine Paste auf den Löchern. Mangel: Kennzeichnung, Muster und Messprotokoll fehlen."
+  },
+  {
+   "id": "B17.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-14"
+   ],
+   "nachweis": "Eigener Gerber- und Excellon-Leser (rechnungen/B17_gerberlib.py), unabhängig vom Entwurfsskript: elf Lagen vollständig, Format 4.6 mm absolut, gleiche Koordinaten, Kupfer/Paste/Druck positiv, Lötstopp als Öffnungen, Umriss 280,00 × 260,00 mm. Flächen gegen gerbv: Kupfer besser als 0,02 % (rechnungen/B17_vereinigen.txt). Bohrungen 2306 + 10, keine doppelt, alle auf Kupfer. Lagen als Bild durchgesehen (notizen/B17_bilder). ZIP in eigener Kopie bitgleich nacherzeugt. 1236 SMD-Lötflächen geprüft: alle tragen Paste, ausgenommen 16 Ringe der Wärme-Vias in U10 und U30; keine Paste auf bedrahteten Löchern oder Einpresslöchern. Einziger Punkt ist ein Hinweis zu den Netzbrücken."
+  },
+  {
+   "id": "B17.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-06",
+    "B17-12",
+    "B17-15"
+   ],
+   "nachweis": "Alle 378 Teile in 143 Zeilen gegen Netzliste und Platine verglichen: Teilenummer, Wert, Footprint, Seite und Bestückkennzeichen ohne Abweichung; C244, J13, R243, R244, R415 ausgenommen; 19 Handteile und 6 Klemmen gekennzeichnet (rechnungen/B17_stueckliste.txt). Positionsdatei ohne pcbnew gegen Gerber und Bibliotheks-Footprints geprüft: Ursprung, Einheit und Drehsinn stimmen bei 378 von 378 (B17_position_gerber.txt). Teilenummern: 282 Werte dekodiert, alle TI-Nummern „Active\". Lagerbestand nicht abgefragt."
+  },
+  {
+   "id": "B17.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-02",
+    "B17-03",
+    "B17-11",
+    "B17-16"
+   ],
+   "nachweis": "Pastenfenster aus F_Paste.gtp: Q1–Q10 sechs Fenster 3,16 × 3,10 mm, 75 % Deckung, Anschlüsse 1,15 × 1,50 mm wie Nexperia Fig. 19; U1 80 %, U3/U4 62 %, U30 71 %, U10 48 %, Q40 44 %, RSH1/RSH2 und D1/D2 100 % (rechnungen/B17_epaste.txt). Vias unter U3 (0,4 mm) und U4 (0,3 mm) sind in Platine und Bestelltext mit richtigen Koordinaten als verschlossen geführt. Für Q40 liegt kein Schablonenmaß von Infineon vor; die Fenster stammen aus der KiCad-Bibliothek."
+  },
+  {
+   "id": "B17.6",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-05",
+    "B17-04",
+    "B17-16"
+   ],
+   "nachweis": "Aus den Gerber-Daten gemessen (rechnungen/B17_kupfer.txt, B17_stege_kupfer.txt): kleinster Abstand 0,200 mm (F.Cu 127, B.Cu 4 Netzpaare), kleinste Bahn 0,200 mm, Restring 0,149 mm (0,6/0,3), 0,199 mm (0,8/0,4), 0,340 mm (J7–J15); Lochrand zu Fremdkupfer mindestens 0,350 mm; Kupfer zum Rand mindestens 1,0 mm. Gegen veröffentlichte Prozessgrenzen für 70 µm außen gerechnet (B17_fertigung.txt, Abschnitt 4): bei PCBWay nur in der Stufe „mittlere Schwierigkeit\" und ohne Reserve, bei JLCPCB für 2 oz nominell ausreichend."
+  },
+  {
+   "id": "B17.7",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-07",
+    "B17-08",
+    "B17-13"
+   ],
+   "nachweis": "Drei Passermarken (6|22), (274|22), (6|251,9), Kupfer 1 mm, Maske 2 mm, nächstes Kupfer ab 5,0 mm, unsymmetrisch angeordnet: in Ordnung. Plus und Minus an J1 und J2 vorhanden, Revision als „PMU A.3\" im Titel. Kein Druck auf Lötflächen (0 mm²). Marken an 115 gepolten Teilen (ICs, Transistoren, Dioden, Messwiderstände, Elkos, Stecker) liegen am richtigen Pin (rechnungen/B17_marken.txt, B17_marken2.txt, B17_marken3.txt); D63 ist nur an der eckigen Lötfläche erkennbar, J1–J6 haben keine Marke. Mängel: Einbaurichtung, Funktionsangaben, dünne Texte."
+  },
+  {
+   "id": "B17.8",
+   "ergebnis": "befund",
+   "befunde": [
+    "B17-09",
+    "B17-10",
+    "B17-07"
+   ],
+   "nachweis": "Reihenfolge SMD, Handlöten, Einpressen entspricht dem Datenblatt (kein Löten nach dem Einpressen, ein Hub, Stützmatrix 1,75 +0,1 mm). Abstand der Einpresslöcher zu Bauteilen mindestens 5,15 mm (RSH1 an J1), zu Messpunkt TP1 3,62 mm, zum Rand mindestens 12,45 mm; gefordert sind 3 mm (rechnungen/B17_einpress.txt). Keramikkondensatoren liegen nicht im Umkreis von 12 mm, die Rückseite ist dort frei von Stiften. SMD-Teile liegen an Ober- und Unterkante mindestens 5,1 mm vom Rand; rechts sind es 2,64 mm (R403), der Transport muss also über die 280-mm-Kanten laufen (B17_rest.txt). Die Einpresskraft beträgt mindestens 320 N je Klemme (8 × 40 N) und muss über die Stützmatrix abgetragen werden. Stempel, Stützmatrix und Reinigungsschritt fehlen in den Unterlagen."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B17-01",
+   "bereich": "B17",
+   "pruefpunkt": "B17.1",
+   "schwere": "H",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Mindestdicke 1,60 mm für die Einpressklemmen fehlt in den Fertigerangaben",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Abschnitt Board"
+   },
+   "beschreibung": "Die Fertigerangaben nennen nur „finished thickness 1.6 mm\" und einen Nennaufbau von 1,60 mm. Die Einpressklemme 7461103 ist erst ab 1,6 mm Plattendicke zugelassen. Die interne Vorgabe lautet 1,60 +0,10/−0,00 mm zwischen den äußeren Kupferflächen und schließt ±10 % ausdrücklich aus; dieser Satz fehlt im Bestelltext. Das Nennmaß liegt damit genau auf der unteren Grenze. Bei der üblichen symmetrischen Toleranz darf der Fertiger Platinen unter 1,60 mm liefern.",
+   "nachweis": "Würth 7461103 S. 1: PCB Thickness min 1.6 mm, max 3.2 mm. rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md, Abschnitt Leiterplatte: 1,60 +0,10/−0,00 mm, „1.6 mm±10% ist … unzulässig\". Dieselbe Forderung (1,60 bis 1,70 mm) steht in DESIGN_REVIEW_AND_BRINGUP.md D6 und REV_A_ASSUMPTIONS.md A12. Veröffentlichte Toleranzen für 1,6 mm: ±10 % = 1,44 bis 1,76 mm (JLCPCB, PCBWay Standard) und ±0,18 mm = 1,42 bis 1,78 mm (PCBWay Advanced). Eine einseitige Toleranz gibt PCBWay mit dem doppelten Wert an, also 0 bis +0,36 mm. Das intern geforderte Band von 0,10 mm ist bei beiden kein Standard. Rechnung: rechnungen/B17_fertigung.txt, Abschnitt 1.",
+   "empfehlung": "In die Fertigerangaben aufnehmen: Dicke zwischen den äußeren Kupferflächen ohne Lötstopp an keiner Stelle unter 1,60 mm, mit Messprotokoll an J1–J6. Die obere Grenze so wählen, dass sie fertigbar ist, zum Beispiel 1,60 bis 1,96 mm. Zu prüfen ist auch ein Nennmaß von 2,0 mm ±10 % (1,80 bis 2,20 mm, innerhalb der 1,6 bis 3,2 mm des Datenblatts); der Stiftüberstand beträgt dann 1,1 bis 1,9 mm an J1–J6 und nur 0,34 bis 0,74 mm an den Stiftleisten TSW-…-07.",
+   "auswirkung": "Die gelieferte Platine kann den Bestelltext erfüllen und trotzdem für die Einpressklemmen nicht zugelassen sein. Betroffen ist der Hauptstrompfad mit 50 A dauernd und 150 A kurzzeitig. Nach der Fertigung lässt sich die Dicke nicht mehr ändern.",
+   "quellen": [
+    "Würth Elektronik, 7461103 WP-RATR REDCUBE PRESS-FIT, Rev. 001.005 vom 2025-09-11, S. 1 und S. 3",
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: „Board Thickness Tolerance\" und Nr. 28",
+    "JLCPCB, PCB Capabilities (jlcpcb.com/capabilities/pcb-capabilities), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/jlcpcb_capabilities_2026-12-21.html: Zeile „Thickness Tolerance\""
+   ]
+  },
+  {
+   "id": "B17-02",
+   "bereich": "B17",
+   "pruefpunkt": "B17.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Offene Durchkontaktierungen unter der Lötpaste an D415, R408, U10, U56, J16 und R421",
+   "ort": {
+    "refdes": [
+     "D415.1",
+     "R408.1",
+     "R408.2",
+     "U10.24",
+     "U56.4",
+     "J16.3",
+     "R421.1",
+     "U400.3",
+     "R410.1",
+     "R258.1"
+    ],
+    "netze": [
+     "MOTION_GATE_DRIVE",
+     "V3V3",
+     "PC_EFUSE_FAULT_N",
+     "MOTION_PERMIT_SENSE",
+     "SW_RESET_ASSERTED",
+     "CAN_GND",
+     "CHOP_NTC"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     186.7,
+     103.2
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Abschnitt Holes"
+   },
+   "beschreibung": "Zehn Durchkontaktierungen mit 0,30 mm Bohrung liegen ganz oder teilweise in bestückten SMD-Lötflächen: vollständig in D415.1, R408.1, R408.2 und U10.24, zu 71 % in U56.4, zu 61 % in J16.3, zu 28 % in R421.1 und zu 8 bis 11 % in U400.3, R410.1 und R258.1. Sie sind in der Platinendatei weder gefüllt noch verschlossen. Die Fertigerangaben verlangen einen Verschluss nur für die zwei Vias unter U3 und U4 „because they sit in exposed pads\". Eine Bohrung fasst 0,113 mm³; das gesamte Lot der betroffenen Lötflächen beträgt nur 0,058 bis 0,104 mm³. Bei zwölf weiteren Vias liegen zwischen Lochrand und Lötfläche nur 0,004 bis 0,10 mm; ein Lötstoppsteg hält dort nicht.",
+   "nachweis": "Eigener Auswerter für PTH.drl, F_Mask.gts und F_Paste.gtp: rechnungen/B17_via_in_pad.txt und B17_via_nahe_pad.txt, Bild notizen/B17_bilder/via_in_pad.png. Lage der Bohrungen in mm: D415.1 (186,7|103,2), R408 (251,5|217,3) und (253,4|217,3), U10.24 (239,6|219,8), U56.4 (130,0|233,7), J16.3 (35,9|251,6), R421.1 (180,7|180,3), U400.3 (148,9|209,6), R410.1 (210,3|215,3), R258.1 (145,588|179,5). Lotvolumen = Pastenfläche × 0,15 mm × 0,5, Lochvolumen = π/4 × 0,3² × 1,6 mm³ (rechnungen/B17_lot.txt). Der Entwurf begründet den Verschluss an U3 mit derselben Rechnung (A3_ARBEITSPROTOKOLL.md, Schritt 4a: 0,20 mm³ Bohrung gegen 0,26 mm³ Lot), hat die übrigen Stellen aber nicht erfasst; der DRC meldet sie nicht.",
+   "empfehlung": "Die zehn Vias vor der Bestellung aus den Lötflächen schieben und bei den zwölf benachbarten mindestens 0,15 mm Lötstoppsteg herstellen. Sonst diese Stellen mit Koordinaten als gefüllt und überplattiert (IPC-4761 Typ VII) fordern. Eine Prüfung „Bohrung in Lötfläche\" in den Ablauf der Fertigungsdaten aufnehmen.",
+   "auswirkung": "Lot fließt in die Bohrung oder schließt Luft ein; die Lötstelle wird mager oder offen. Am ungünstigsten ist D415.1: Fehlt die Klemmdiode zwischen Gate und Source von Q7–Q10, zeigt das keine Funktionsprüfung. U10.24 ist das Rücklesen der Motion-Freigabe, U56.4 speist die Always-on-Logik U24 und U57, R408 ist der Pull-up der Fehlerleitung der PC-eFuse.",
+   "quellen": [
+    "Texas Instruments, SLUA271C QFN and SON PCB Attachment, Rev. C (Dezember 2023), S. 7 (Lotverlust und Lunker bei Vias in Lötflächen)",
+    "Nexperia PSMN1R0-100ASF, 20. Oktober 2025, S. 11, Fig. 19 (Schablone 0,15 mm)"
+   ]
+  },
+  {
+   "id": "B17-03",
+   "bereich": "B17",
+   "pruefpunkt": "B17.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einheitliche Schablone von 0,15 mm passt nicht zu U1 (LM74930)",
+   "ort": {
+    "refdes": [
+     "U1",
+     "U3",
+     "U4"
+    ],
+    "lage": "F.Paste",
+    "koordinate_mm": [
+     70.0,
+     103.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt, Abschnitt Solder paste"
+   },
+   "beschreibung": "Die Bestückerangaben schreiben 0,15 mm Schablonendicke für die ganze Platine vor. Der Wert stammt von den MOSFETs (Nexperia CCPAK1212). TI legt das Schablonenbeispiel für U1 auf 0,1 mm aus, für die übrigen TI-Gehäuse mit 0,5 mm Raster auf 0,125 mm. Mit 0,15 mm erreichen die Anschlussfenster von U1 (0,25 × 0,60 mm) ein Flächenverhältnis von 0,59 und liegen unter dem Richtwert 0,66; an U3 und U4 sind es 0,65. Dort löst sich weniger Paste, während die Mittelfläche von U1 voll bedruckt wird und das Bauteil anheben kann.",
+   "nachweis": "F_Paste.gtp ausgewertet (rechnungen/B17_paste.txt): U1 0,250 × 0,600 mm, Flächenverhältnis 0,88 / 0,71 / 0,59 bei 0,10 / 0,125 / 0,15 mm. TI LM74930-Q1 S. 41: „BASED ON 0.1 mm THICK STENCIL\", 77 % Deckung der Mittelfläche; die Fenster (4 × 0,94 × 0,94 mm) sind so umgesetzt, die Dicke nicht. Lotbilanz (rechnungen/B17_lot.txt, Übertragungsgrad als Annahme): bei 0,10 mm 48 µm Lot an den Anschlüssen gegen 38 µm in der Mitte, bei 0,15 mm 41 bis 56 µm gegen 57 µm. Das Arbeitsprotokoll nennt in Schritt 4a selbst „77 % bei 0,1 mm Schablone\".",
+   "empfehlung": "Eine Stufenschablone vorgeben (0,15 mm, im Bereich von U1 bis U4, U11 und den VSSOP-8-Bausteinen 0,10 bis 0,125 mm) oder Dicke und Fenster mit dem Bestücker so festlegen, dass jedes Fenster mindestens 0,66 erreicht und die MOSFETs genug Lot behalten. U1 am ersten Muster röntgen.",
+   "auswirkung": "Einzelne Anschlüsse von U1 können offen oder mager gelötet sein. U1 steuert den Hauptschalter und enthält den Schutz gegen Überstrom, Kurzschluss, Über- und Unterspannung.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 40–41, Gehäuse RGE0024T",
+    "Texas Instruments, SLUA271C QFN and SON PCB Attachment, Rev. C (Dezember 2023), S. 10–11 (0,125 mm typisch, Flächenverhältnis 0,66)",
+    "Nexperia PSMN1R0-100ASF, 20. Oktober 2025, S. 11, Fig. 19",
+    "Texas Instruments, TPS2663, SLVSE94, S. 54 (RGE0024H, 0,125 mm)"
+   ]
+  },
+  {
+   "id": "B17-04",
+   "bereich": "B17",
+   "pruefpunkt": "B17.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Lötstoppöffnungen sind 1:1 zum Pad gezeichnet, der Fertiger darf sie aber nicht ändern",
+   "ort": {
+    "refdes": [
+     "U1",
+     "U2",
+     "U3",
+     "U4",
+     "U11",
+     "Q1",
+     "Q7"
+    ],
+    "lage": "F.Mask",
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, letzter Satz"
+   },
+   "beschreibung": "1376 der 1380 Lötstoppöffnungen an Pads der Oberseite und alle 95 der Rückseite sind genau so groß wie das Kupferpad; der Überstand ist 0 mm. Ausnahmen sind nur die drei Passermarken und die Massefläche von U30. Der Entwurf verlässt sich darauf, dass der Fertiger sein eigenes Maß setzt. Die Fertigerangaben untersagen genau das: „Do not change apertures, hole sizes or copper without approval.\" Einen Hinweis auf den fehlenden Überstand enthalten sie nicht. TI gibt bis 0,05 mm je Seite vor, Nexperia 0,075 mm.",
+   "nachweis": "Vergleich F_Mask.gts gegen F_Cu.gtl: rechnungen/B17_maske.txt; Platinendatei: pad_to_mask_clearance 0. A3_ARBEITSPROTOKOLL.md, Schritt 4b: „die Platine arbeitet durchgehend mit 0 mm, der Fertiger setzt sein eigenes Maß\". Bei 0,05 mm Überstand bleibt an 72 Stegen mit 0,20 mm Padabstand (U2, U11, U16, U18, U19, U23, U24, U27, U30, U55) nur 0,10 mm Lack (rechnungen/B17_stege.txt). PCBWay nennt ab 2 oz einen Steg von mindestens 5 mil (0,127 mm) und mindestens 2 mil Überstand, JLCPCB mindestens 0,20 mm Padabstand.",
+   "empfehlung": "In den Fertigerangaben festlegen: Die Öffnungen sind 1:1 gezeichnet und werden vom Fertiger um 0,05 mm je Seite aufgeweitet; an den zehn genannten ICs nur so weit, dass der Steg erhalten bleibt. Oder den Überstand in KiCad setzen und die Daten neu ausgeben.",
+   "auswirkung": "Folgt der Fertiger dem Text wörtlich, liegt bei üblichem Lackversatz Lötstopp auf den Pads; an den 0,25 mm breiten Anschlüssen von U1, U3 und U4 geht dann ein merklicher Teil der Lötfläche verloren. Weitet er stillschweigend auf, können an zehn ICs die Stege entfallen und Lötbrücken entstehen.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 40 (Solder Mask Details)",
+    "Texas Instruments, SLUA271C QFN and SON PCB Attachment, Rev. C (Dezember 2023), S. 8",
+    "Nexperia PSMN1R0-100ASF, 20. Oktober 2025, S. 11, Fig. 19 (Pad 1,30 × 1,65 mm, Öffnung 1,45 × 1,80 mm)",
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: Nr. 23",
+    "JLCPCB, PCB Capabilities (jlcpcb.com/capabilities/pcb-capabilities), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/jlcpcb_capabilities_2026-12-21.html: Zeile „Soldermask bridge\""
+   ]
+  },
+  {
+   "id": "B17-05",
+   "bereich": "B17",
+   "pruefpunkt": "B17.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Kupferdicke im Bestelltext widersprüchlich und nicht mit 0,20 mm Abstand abgestimmt",
+   "ort": {
+    "lage": "F.Cu",
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt, Abschnitt Board"
+   },
+   "beschreibung": "Der Bestelltext verlangt „outer layers 70 um (2 oz), inner layers 35 um (1 oz). These are FINISHED minimum thicknesses\". Nach den Mindestwerten der IPC-6012 (Klasse 2) bleiben von 1 oz Innenlage nur 24,9 µm, außen von 1 oz Startfolie 47,9 µm und von 2 oz Startfolie 78,7 µm. 35 µm als Mindestmaß sind mit 1 oz innen also nicht erreichbar, und 70 µm außen verlangen 2 oz Startfolie plus Galvanik, zusammen rund 90 µm. Für solche Dicken sind 0,20 mm Abstand und 0,15 mm Restring nach den Tabellen von PCBWay zu knapp; schon in der 70-µm-Klasse liegen sie dort unter dem Normalprozess.",
+   "nachweis": "Rechnung: rechnungen/B17_fertigung.txt, Abschnitte 3 und 4. Gemessen in den Gerber-Daten (rechnungen/B17_kupfer.txt): kleinster Abstand 0,200 mm an 127 Netzpaaren auf F.Cu und 4 auf B.Cu, kleinste Bahn 0,200 mm, Restring 0,149 mm an den Vias 0,6/0,3 mm (766 Stück). PCBWay nennt für 70 µm außen mindestens 7/8 mil (0,178/0,203 mm) und 7 mil Via-Restring im Normalprozess, für 105 µm mindestens 10/12 mil. JLCPCB lässt bei „2 oz\" mehrlagig 0,15/0,15 mm zu, meint damit aber das fertige Nennmaß und nicht ein Mindestmaß. Die IPC-Werte stammen aus der Tabelle von NCAB, nicht aus der Norm selbst.",
+   "empfehlung": "Startfolie und fertige Mindestdicke je Lage getrennt vorgeben und vom Fertiger bestätigen lassen, dass 0,20/0,20 mm damit herstellbar sind. Sind nur die IPC-Mindestwerte zu 1 oz Startfolie erhältlich, Stromverteilung und Erwärmung mit 47,9 und 24,9 µm neu rechnen (Leiterwiderstand außen × 1,46, innen × 1,41).",
+   "auswirkung": "Der Fertiger muss sich eine der Vorgaben aussuchen. Liefert er „2 oz fertig\" aus 1 oz Startfolie, darf das Außenkupfer rund ein Drittel dünner sein als gerechnet; die Abschätzung von 110 °C an RSH1 gilt dann nicht mehr. Nimmt er 2 oz Startfolie, sind Ätzfehler an den 0,20-mm-Stellen wahrscheinlicher.",
+   "quellen": [
+    "NCAB Group, How much finished copper can be expected? (IPC-6012), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/ncab_finished_copper.html",
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: Nr. 14, 15 und 17",
+    "JLCPCB, PCB Capabilities (jlcpcb.com/capabilities/pcb-capabilities), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/jlcpcb_capabilities_2026-12-21.html: Zeilen „Finished Outer Layer Copper\" und „Min. track width and spacing (2 oz)\""
+   ]
+  },
+  {
+   "id": "B17-06",
+   "bereich": "B17",
+   "pruefpunkt": "B17.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Teilenummern von D64 und C245 beim Hersteller nicht auffindbar, SMCJ43A ohne Hersteller",
+   "ort": {
+    "refdes": [
+     "D64",
+     "C245",
+     "D60",
+     "D61"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_10V",
+     "CHASSIS"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_BOM_Werksbestueckung.csv, Positionen (Item) 16, 30, 31 und 33"
+   },
+   "beschreibung": "Die Stückliste nennt für D64 „BAT46WS-E3-08\" (SOD-323) und für C245 „GRM31A5C3A102JW01D\". Vishay führt nur BAT46 (DO-35) und BAT46W (SOD-123); Murata führt 1000 pF, 1 kV, C0G in Baugröße 1206 als GRM31C5C3A102JWA3. Für D60 und D61 steht „SMCJ43A\"; diese Nummer verwenden mehrere Hersteller. Eine Spalte für den Hersteller fehlt in der Stückliste, und das Herstellerfeld ist bei allen 458 Schaltplansymbolen leer. Zugleich verlangen die Bestückerangaben die genauen Teilenummern und untersagen Ersatz.",
+   "nachweis": "Vishay, Übersicht Small-Signal Schottky (Abruf 2026-12-21): BAT42WS und BAT43WS, aber kein BAT46WS; die im Schaltplan genannte Adresse vishay.com/docs/85662/bat46ws.pdf liefert 404, Dokument 85662 ist BAT46. Datenblatt 86406 (BAT46W) nennt nur SOD-123. Murata-Katalog C02E (2017): GRM31A5C3A… endet bei 470 pF, 1000 pF ist GRM31C5C3A102JWA3#; eine Websuche nach der Nummer aus der Stückliste blieb ohne Treffer. SMCJ43A steht in den Datenblättern von Littelfuse, Bourns und Vishay. Alle übrigen Nummern passen: Bei 282 Widerständen und Keramikkondensatoren stimmen Wert, Bauform und Spannung mit der Kodierung überein (rechnungen/B17_mpn_wert.txt), alle TI-Nummern stehen im jeweiligen Datenblatt als „Active\".",
+   "empfehlung": "D64 auf eine lieferbare 100-V-Schottkydiode in SOD-323 mit Herstellerangabe festlegen (zum Beispiel BAT46WS von Diotec in SOD-323F; Lötfläche und Sperrstrom bei Hitze prüfen) oder den Footprint für BAT46W-E3-08 auf SOD-123 ändern. C245 durch GRM31C5C3A102JWA3L ersetzen (Bauhöhe 1,6 mm). Eine Herstellerspalte ergänzen, für D60/D61 einen Hersteller wählen und alle 132 Teilenummern einmal im Katalog des Bestückers nachschlagen.",
+   "auswirkung": "Der Bestücker kann zwei Positionen nicht beschaffen. Der Auftrag stockt, oder es wird ein ungeprüfter Ersatz gesetzt. D64 leitet bei einbrechendem Motion-Bus den Rückstrom aus CHOP_10V am Regler U30 vorbei.",
+   "quellen": [
+    "Vishay, Small-Signal Schottky (vishay.com/en/diodes/ss-schottky), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/vishay_ss_schottky_liste.html",
+    "Vishay, BAT46W, Dokument 86406, S. 1",
+    "Murata, Chip Multilayer Ceramic Capacitors, Katalog C02E (2017), Tabelle GRM31, 1000 Vdc C0G",
+    "Littelfuse, Bourns und Vishay, Datenblätter SMCJ (Tabelle der Typen)"
+   ]
+  },
+  {
+   "id": "B17-07",
+   "bereich": "B17",
+   "pruefpunkt": "B17.7",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Drehung von J2 (Entscheidung E6) ist auf der Platine nicht erkennbar; Einbaurichtung von J1–J6 nirgends angegeben",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     20.0,
+     112.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto"
+   },
+   "beschreibung": "Die Entscheidung E6 verlangt, J2 um 180° zu drehen, damit ein abrutschender Schlüssel nicht auf J1 trifft, und die Ausrichtung aufzudrucken. Umgesetzt ist nur die Drehung des Footprints in KiCad. Das Lochbild der Klemme (zwei Reihen mit je vier Stiften, 7,62 × 2,54 mm) ist punktsymmetrisch: Bohrungen, Kupfer und Druck sind danach unverändert. Wie die Klemme steht, bestimmt allein, wer sie einpresst. Aufgedruckt ist an J1 und J2 derselbe Pfeil „KABEL\" nach links; an J3–J6 fehlt jede Angabe. Auch die Zeichnungslage zeigt nur einen Doppelpfeil „M5 AXIS\", und das Bestellpaket nennt die Einbaurichtung nicht.",
+   "nachweis": "ENTSCHEIDUNGEN.md E6 („J2 um 180° drehen …\", „… sowie die Ausrichtung groß auf die Platine drucken\"). A3_ARBEITSPROTOKOLL.md zu A3-40: „Das Lochbild der Klemme ist punktsymmetrisch … Kupfer und Bohrungen bleiben deckungsgleich\". Footprint PMU:Wurth_7461103: kein Objekt auf F.Silkscreen, auf F.Fab symmetrischer Doppelpfeil (mit pcbnew gelesen). F_Silkscreen.gto: außer Bezeichnern nur acht Texte (rechnungen/B17_rest.txt). Würth-Zeichnung S. 1, Schnitt A-A: Die Schraubplatte sitzt auf einer Seite der 9 × 9 mm großen Grundfläche.",
+   "empfehlung": "Für jede Klemme die Seite der M5-Schraubplatte aufdrucken und in einer Montagezeichnung zeigen. Vor dem Einpressen jede Klemme gegen die Zeichnung prüfen und die Lage von J2 im Protokoll festhalten.",
+   "auswirkung": "Zeigt die Schraubseite von J2 zu J1, besteht genau die Gefahr, die E6 beseitigen sollte: Ein abrutschender Schlüssel verbindet Akku-Plus und Akku-Minus. Eine falsch eingepresste Klemme lässt sich nicht drehen.",
+   "quellen": [
+    "Würth Elektronik, 7461103 WP-RATR REDCUBE PRESS-FIT, Rev. 001.005 vom 2025-09-11, S. 1 und S. 3"
+   ]
+  },
+  {
+   "id": "B17-08",
+   "bereich": "B17",
+   "pruefpunkt": "B17.7",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Keine Funktions- und Polaritätsangaben an J3–J18 und J20–J24, keine Bestückungszeichnung",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J7",
+     "J8",
+     "J9",
+     "J10",
+     "J11",
+     "J12",
+     "J14",
+     "J15",
+     "J16",
+     "J17",
+     "J18",
+     "J20",
+     "J21",
+     "J22",
+     "J23",
+     "J24"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     11.0,
+     211.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto"
+   },
+   "beschreibung": "Funktion und Polarität sind nur an J1 und J2 aufgedruckt. Alle anderen Klemmen und Stecker tragen nur ihren Bezeichner, die 40 Messpunkte nur „TPnn\". Die neun Plätze J7–J15 haben dieselbe Buchse (Phoenix 1776508), führen aber 42 V, 5 V oder Fühlersignale. J10 (42 V zum 5-V-Wandler) und J11 (5 V zurück) liegen 26 mm nebeneinander, ebenso J12 (Bremswiderstand an MOTION_BUS_P) und J15 (Temperaturfühler). J3 und J5 führen Plus, J4 und J6 die Rückleiter der Arme; auch das steht nicht auf der Platine. Eine Bestückungs- oder Anschlusszeichnung gibt es im A3-Ordner nicht.",
+   "nachweis": "F_Silkscreen.gto und Textliste aus der Platinendatei: 476 Texte, davon 468 Bezeichner; die übrigen acht sind K, KLEBER (2×), KABEL (2×), BATT +, BATT − und der Platinentitel (rechnungen/B17_rest.txt). DESIGN_REVIEW_AND_BRINGUP.md T0 verlangt „compare every connector against its label\". interfaces-and-layout.md verlangt „labelled test points\" und als Lieferumfang Nr. 12 „assembly drawings\". rev-a/manufacturing/CONNECTOR_ASSEMBLY.md: J10 und J11 „dürfen nicht vertauschbar frei nebenliegen\".",
+   "empfehlung": "Vor der Bestellung Funktion, Nennspannung und Pluspol an jede Klemme und jeden Stecker drucken und die Messpunkte mit Netznamen versehen; Platz ist vorhanden. Eine Bestückungszeichnung mit Umrissen, Polarität, Handteilen und Klemmen ins Paket aufnehmen. Die Kodierung der Gegenstecker bleibt zusätzlich nötig.",
+   "auswirkung": "Verwechslungen beim Aufbau, bei der Prüfung und beim Tausch werden nicht bemerkt. Steckt der Stecker von J11 in J10, liegen 42 V am 5-V-Ausgang des Wandlers; steckt ein Fühlerstecker in J12, liegt der NTC am Motion-Bus.",
+   "quellen": [
+    "Phoenix Contact, 1776508 (MSTB 2,5/2-GF-5,08)",
+    "Würth Elektronik, 7461103, S. 1"
+   ]
+  },
+  {
+   "id": "B17-09",
+   "bereich": "B17",
+   "pruefpunkt": "B17.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Bestückerangaben ohne Reinigung, Lotlegierung und Prüfung verdeckter Lötstellen",
+   "ort": {
+    "refdes": [
+     "R27",
+     "R28",
+     "U1",
+     "Q1",
+     "Q7",
+     "D1",
+     "D2"
+    ],
+    "netze": [
+     "MAIN_OV"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt"
+   },
+   "beschreibung": "Die Bestückerangaben regeln Umfang, Schablone und Ersatzteile. Es fehlen das Entfernen von Flussmittelresten, die Lotlegierung, ein Lötprofil für die schwere Platine, die Abnahmeklasse und die Röntgenprüfung verdeckter Lötstellen. Die Entscheidung gegen Schutzlack (E8) nennt das Entfernen der Flussmittelreste als Folge, weil Kriechströme die hochohmigen Teiler verstimmen. In den Unterlagen zu A3 kommt dieser Schritt nicht vor, auch nicht nach dem Handlöten.",
+   "nachweis": "HomeMy_PMU_A3_assembly_notes_EN.txt vollständig gelesen; die Suche nach „clean\", „flux\", „reinig\" und „Flussmittel\" in manufacturing/, README.md, A3_ARBEITSPROTOKOLL.md und PRUEFSTAND_ANLEITUNG.md liefert keinen einschlägigen Treffer. E8 nachgerechnet: R27 = 732 kΩ, R28 = 10 kΩ; mit 10 MΩ parallel zu R27 sinkt die Überspannungsschwelle um den Faktor (682,1 + 10)/(732 + 10) = 0,933, also von 44,5 V auf 41,5 V und damit unter die Vollladung von 42,0 V. verification-plan.md (V1) verlangt die Kontrolle von Lunkern und freiliegenden Flächen; an Q1–Q10, Q40, D1, D2, U1, U3, U4, U30 und U51 geht das nur mit Röntgen.",
+   "empfehlung": "In die Bestückerangaben aufnehmen: Legierung, Entfernen aller Flussmittelreste mit Sauberkeitsnachweis, Abnahme nach IPC-A-610 Klasse 2, AOI und Röntgen der genannten Bauteile mit Lunkergrenze, Lötprofil mit Thermoelementen an einem MOSFET und an U1, kein Einschalten der Baugruppe. Dieselbe Reinigung nach dem Handlöten und vor dem Einpressen vorsehen.",
+   "auswirkung": "Bleiben Flussmittelreste zurück, kann der Hauptschalter bei vollem Akku abschalten. Lötfehler unter MOSFETs und TVS-Dioden bleiben unbemerkt.",
+   "quellen": [
+    "Texas Instruments, SLUA271C QFN and SON PCB Attachment, Rev. C (Dezember 2023), S. 7–11 (Lunker, Pastendruck)"
+   ]
+  },
+  {
+   "id": "B17-10",
+   "bereich": "B17",
+   "pruefpunkt": "B17.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einpresszone: Muster, Messprotokoll und Kennzeichnung sind nicht Teil der Bestellung",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/drill/HomeMy_PMU_RevA-PTH.drl, Werkzeug T10"
+   },
+   "beschreibung": "PCB_STACKUP_PRESSFIT.md verlangt, die Einpresskraft an Mustern mit demselben Laminat zu ermitteln, bevor bestückte Platinen eingepresst werden, und Werte zu Enddicke, Fertigloch und Hülsenkupfer aufzuzeichnen. Die Fertigerangaben fordern weder Muster noch Schliff noch Messprotokoll. In den Bohrdaten sind die 48 Löcher nur am Durchmesser des Werkzeugs T10 erkennbar und wie gewöhnliche Bauteillöcher gekennzeichnet. Toleranz, Rohbohrung und Hülsendicke stehen nur in der Textdatei, und diese liegt nicht im ZIP mit den Gerber-Daten. Stempel und Stützmatrix fehlen in allen Stücklisten.",
+   "nachweis": "PTH.drl: T10C1.475 mit „Plated,PTH,ComponentDrill\" wie T5 bis T9. KiCad 10 kennt die Padeigenschaft PRESSFIT; an J1–J6 ist sie nicht gesetzt (mit pcbnew gelesen). Das ZIP in einer eigenen Kopie nacherzeugt: SHA-256 ea9ccdef… wie im Manifest, 14 Dateien, keine Textangaben. JLCPCB verlangt für ±0,05 mm einen Hinweis auf die betroffenen Löcher im Auftrag. PCB_STACKUP_PRESSFIT.md: „Fertigungsdaten müssen PF-Löcher separat kennzeichnen\"; Ablauf Nr. 3 (Coupon vor dem Einpressen bestückter Platinen) und Prüfprotokoll für das erste Los. A3_EXTERNE_STUECKLISTE.csv: kein Eintrag für Presse, Stempel oder Matrix.",
+   "empfehlung": "In den Fertigerangaben fordern: mindestens eine unbestückte Platine aus demselben Los als Einpressmuster, Messprotokoll der 48 Löcher und der Dicke an J1–J6, ein Schliff einer Einpresshülse. Die Padeigenschaft „Press-fit\" setzen, neu exportieren und die Textangaben ins ZIP legen. Stempel und Stützmatrix (je Klemme acht Bohrungen 1,75 +0,10/−0 mm) beschaffen oder das Einpressen beim Fertiger beauftragen.",
+   "auswirkung": "Ein Fehler an den Einpresslöchern fällt erst an der fertig bestückten Platine auf. Muster aus demselben Los lassen sich später nicht nachbestellen.",
+   "quellen": [
+    "Würth Elektronik, 7461103 WP-RATR REDCUBE PRESS-FIT, Rev. 001.005 vom 2025-09-11, S. 1 und S. 3",
+    "JLCPCB, PCB Capabilities (jlcpcb.com/capabilities/pcb-capabilities), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/jlcpcb_capabilities_2026-12-21.html: Zeile „Hole size Tolerance\""
+   ]
+  },
+  {
+   "id": "B17-11",
+   "bereich": "B17",
+   "pruefpunkt": "B17.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "17 kleine Bauteile und mehrere Handlötpins ohne wirksame Wärmefalle in großen Kupferflächen",
+   "ort": {
+    "refdes": [
+     "R11",
+     "R13",
+     "R14",
+     "R15",
+     "R16",
+     "R17",
+     "R18",
+     "R19",
+     "R20",
+     "R24",
+     "R29",
+     "R33",
+     "R64",
+     "R225",
+     "R332",
+     "R400",
+     "C13",
+     "J22.3",
+     "J7.1",
+     "J7.2",
+     "J12.1",
+     "C312.1",
+     "C313.1"
+    ],
+    "netze": [
+     "BATT_N",
+     "MAIN_COMMON",
+     "MOTION_COMMON",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu"
+   },
+   "beschreibung": "Bei 17 zweipoligen Bauteilen liegt eine Lötfläche mit 75 bis 100 % ihres Umfangs ohne Wärmefalle in einer 70-µm-Fläche von 198 bis 8829 mm²; die andere hängt an einer schmalen Bahn. Die Lötflächen heizen ungleich auf. Am Stecker J22, der von Hand gelötet wird, ist Pin 3 auf In1 zu 100 % und auf B.Cu zu 96 % massiv an die Massefläche angebunden. Samtec stuft die Reihe TSW als nicht bleifrei lötbar ein. J7.1 und J12.1 hängen auf drei Lagen mit 71 bis 100 % des Umfangs am Kupfer, J7.2, C312.1 und C313.1 auf F.Cu mit 100 %; dort sind es 4 mm breite Leistungszungen, die Strom führen müssen.",
+   "nachweis": "Anteil des Padumfangs mit direktem Kupferanschluss aus F_Cu.gtl: rechnungen/B17_waermeanbindung.txt, bedrahtete Pins je Lage: B17_tht_anbindung.txt, Bilder notizen/B17_bilder/massiv.png und tht_b.png. Samtec F-226, S. 1: „Lead-Free Solderable: … TSW: No, Lead Wave Only\".",
+   "empfehlung": "Für die 17 Lötflächen und J22.3 Wärmefallen setzen; die Ströme liegen im Milliampere-Bereich. Sonst den Bestücker auf die Stellen hinweisen und sie einzeln prüfen. Das Handlöten der Leistungspins mit vorgewärmter Platine und großer Lötspitze vorschreiben und die Durchstiege prüfen. Bei bleifreiem Handlöten die Reihe HTSW verwenden.",
+   "auswirkung": "Kalte oder einseitig abgehobene Lötstellen werden wahrscheinlicher. R24 und R33 gehören zu den Auslösezeiten, R64 zur Überstromschwelle, R29 hält den Hauptschalter im Grundzustand aus, J22 ist die Freigabeschleife.",
+   "quellen": [
+    "Samtec, TSW/HTSW, Katalogblatt F-226, S. 1"
+   ]
+  },
+  {
+   "id": "B17-12",
+   "bereich": "B17",
+   "pruefpunkt": "B17.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Zwei Teilenummern sind abgekündigt oder nicht für neue Entwicklungen vorgesehen",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "C302",
+     "C304",
+     "C307",
+     "C308",
+     "C310",
+     "C311"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_BOM_Werksbestueckung.csv, Positionen (Item) 20 und 112"
+   },
+   "beschreibung": "Murata führt den Temperaturfühler NCP18XH103F03RB (TH20, TH21) als „Not Recommended for New Designs\" mit dem Nachfolger NCU18XH103F60RB. Den Kondensator GRM188R71H104KA93D (sechs Plätze im Chopper) führt Murata als „To Be Discontinued\" mit der Alternative GRM155R71H104KE14, die eine kleinere Bauform hat.",
+   "nachweis": "GRM188R71H104KA93: Produktseite vom 2026-12-21, abgelegt unter datenblaetter/passiv/murata_GRM188R71H104KA93_produktseite.pdf. NCP18XH103F03RB: Status laut Eintrag in datenblaetter/index_ic_modul.json (Produktseite); von mir nicht selbst abrufbar.",
+   "empfehlung": "Für den Prototyp verfügbaren Bestand sichern. Für die nächste Revision Nachfolger festlegen und beim Fühler die Kennlinie (B-Wert) in Firmware und Rechnung abgleichen.",
+   "auswirkung": "Für den Prototyp voraussichtlich ohne Folgen; bei einer Nachbestellung fehlen die Teile.",
+   "quellen": [
+    "Murata, Produktseite GRM188R71H104KA93#, abgerufen 2026-12-21",
+    "Murata, Produktseite NCP18XH103F03RB (Status NRND)"
+   ]
+  },
+  {
+   "id": "B17-13",
+   "bereich": "B17",
+   "pruefpunkt": "B17.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Druck nennt „DRAFT - NOT RELEASED\"; 71 Bezeichner sind für den Druck zu dünn",
+   "ort": {
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     144.0,
+     8.0
+    ],
+    "refdes": [
+     "D400",
+     "D411",
+     "D415",
+     "U51",
+     "U400",
+     "U401",
+     "J24",
+     "H5",
+     "NT9"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto"
+   },
+   "beschreibung": "Der einzige Platinentitel lautet „PMU A.3 280x260 DRAFT - NOT RELEASED\". Wird die Platine so bestellt, trägt sie diesen Text dauerhaft. Eine Änderung ändert den PCB-Hash; alle daran gebundenen Prüfungen sind dann zu wiederholen. 71 Bezeichner, überwiegend an den in A3 ergänzten Bauteilen, haben nur 0,8 mm Höhe und 0,12 mm Strichbreite.",
+   "nachweis": "Texte und Strichbreiten: rechnungen/B17_druck.txt und B17_rest.txt. PCBWay nennt mindestens 0,15 mm Strichbreite und 0,8 mm Höhe, JLCPCB mindestens 0,15 mm und 1,0 mm. Sonst ist der Druck sauber: 0 mm² Druck auf Lötflächen, alle Pin-1- und Kathodenmarken am richtigen Pad (B17_marken.txt, B17_marken2.txt, B17_marken3.txt).",
+   "empfehlung": "Den Titel vor der Freigabe in eine neutrale Kennzeichnung ändern (zum Beispiel „HomeMy PMU Rev A3\" mit Datum) und die 71 Texte auf mindestens 1,0 mm Höhe und 0,15 mm Strich setzen. Beides zusammen mit den übrigen Layoutänderungen in einem Schritt erledigen.",
+   "auswirkung": "Widersprüchliche Kennzeichnung auf der gelieferten Platine; einzelne Bezeichner sind nicht lesbar, was Handbestückung und Prüfung erschwert.",
+   "quellen": [
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: „Minimum Character Width/Height\"",
+    "JLCPCB, PCB Capabilities (jlcpcb.com/capabilities/pcb-capabilities), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/jlcpcb_capabilities_2026-12-21.html: Abschnitt „Legend\""
+   ]
+  },
+  {
+   "id": "B17-14",
+   "bereich": "B17",
+   "pruefpunkt": "B17.3",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Netzbrücken NT1–NT8 berühren sich auf drei Lagen ohne Überlappung; Paste auf Plätzen ohne Bauteil",
+   "ort": {
+    "refdes": [
+     "NT1",
+     "NT2",
+     "NT3",
+     "NT4",
+     "NT5",
+     "NT6",
+     "NT7",
+     "NT8",
+     "NT9",
+     "NT10",
+     "C244",
+     "R243",
+     "R244",
+     "R415"
+    ],
+    "netze": [
+     "BATT_N"
+    ],
+    "lage": "B.Cu",
+    "koordinate_mm": [
+     86.0,
+     138.0
+    ]
+   },
+   "beschreibung": "An NT1–NT8 stoßen die 10 × 10 mm großen Flächen der beiden Netze auf In1, In2 und B.Cu auf 10 mm Länge genau aneinander, mit Abstand 0 und Überlappung 0. Eine gezeichnete Brücke gibt es nur auf F.Cu. Ob auf den drei anderen Lagen Kupfer durchgeht oder eine Haarlinie bleibt, hängt von der Belichtung ab. Die Fertigerangaben erwähnen die gewollten Verbindungen nicht. Paste wird außerdem auf NT9, NT10 und die vier unbestückten Plätze C244, R243, R244 und R415 gedruckt.",
+   "nachweis": "Gerber-Geometrie: rechnungen/B17_netzbruecken.txt; Pastenlage: rechnungen/B17_paste_vollst.txt.",
+   "empfehlung": "Die Flächen auf den drei Lagen entweder 0,1 mm überlappen lassen oder mindestens 0,3 mm trennen. NT1–NT10 in den Fertigerangaben als gewollte Verbindungen von BATT_N nennen und in den Bestückerangaben erklären, warum dort Paste ohne Bauteil liegt.",
+   "auswirkung": "Rückfragen des Fertigers wegen vermeintlicher Kurzschlüsse; elektrisch ohne Schaden, weil die Netze an diesen Stellen ohnehin verbunden sind.",
+   "quellen": []
+  },
+  {
+   "id": "B17-15",
+   "bereich": "B17",
+   "pruefpunkt": "B17.1",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fertigungsunterlagen widersprechen einander in Nebenangaben",
+   "ort": {
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/ENTWURF_MANIFEST.json, vorgaben_fuer_den_fertiger; hardware/power-management-unit/rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md"
+   },
+   "beschreibung": "Fünf Angaben passen nicht zusammen. Erstens nennt ENTWURF_MANIFEST.json „FR-4 TG150 oder höher\", die Fertigerangaben Tg 125–135 °C; das Manifest ist zugleich als Grundlage des Bestellpakets eingetragen. Zweitens bezeichnen dieses Manifest und manufacturing/README.md den Rohbohrer als „Sache des Fertigers\", während Datenblatt und Fertigerangaben 1,600 +0/−0,030 mm vorgeben. Drittens beschreibt PCB_STACKUP_PRESSFIT.md noch 31 Schraublöcher mit 3,20 mm und 683 Vias mit 0,30 mm; A3 hat keine solchen Schraublöcher, 766 Vias mit 0,30 mm und 1427 Löcher mit 0,40 mm. Viertens spricht das Bestellpaket von 143 Teilenummern, es sind 143 Zeilen mit 132 Teilenummern. Fünftens nennt die Gesamtübersicht 17 Teile von Hand, 5 eingepresst und 4 unbestückt; das sind Zeilen, es sind 19, 6 und 5 Bauteile.",
+   "nachweis": "Gelesen in den genannten Dateien; Bohrungen aus PTH.drl, Teilenummern aus der Stückliste gezählt (rechnungen/B17_stueckliste.txt). Den Text zu TG150 nennt manufacturing/README.md selbst als noch nicht berichtigt.",
+   "empfehlung": "Manifest neu erzeugen, PCB_STACKUP_PRESSFIT.md auf A3 nachführen und die Zahlen berichtigen, bevor jemand aus diesen Dateien bestellt.",
+   "auswirkung": "Bei einer Rückfrage des Fertigers kann die falsche Angabe weitergegeben werden, zum Beispiel TG 150.",
+   "quellen": []
+  },
+  {
+   "id": "B17-16",
+   "bereich": "B17",
+   "pruefpunkt": "B17.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einzelne Stellen, die ein Fertiger voraussichtlich beanstandet",
+   "ort": {
+    "refdes": [
+     "J22.1",
+     "D1",
+     "D2",
+     "TP3",
+     "TP4",
+     "TP7",
+     "TP8",
+     "TP34"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     213.9,
+     228.4
+    ]
+   },
+   "beschreibung": "Vier Kleinigkeiten fallen auf. Ein Via 0,3 mm bei (213,9|228,4) liegt nur 0,335 mm neben der Bohrung von J22.1 und ragt in dessen Lötfläche. Im selben Netz verlaufen Bahnen stellenweise mit nur rund 0,04 bis 0,09 mm Spalt neben sich selbst (18 Stellen auf F.Cu, 2 auf B.Cu, je 3 auf den Innenlagen); das lässt sich in 70 µm Kupfer nicht sauber ätzen. Die Hauptfläche von D1 und D2 hat ein einziges Pastenfenster von 4,93 × 5,04 mm, während an den MOSFETs geteilte Fenster verlangt sind. In fünf Messpunkten sitzt eine offene Bohrung.",
+   "nachweis": "Loch zu Loch: rechnungen/B17_kupfer.txt (PCBWay: Bauteilloch mindestens 16 mil = 0,406 mm im Normalprozess). Spalte: B17_spalte.txt, größte auf B.Cu bei (224,07|224,25), auf F.Cu bei (131,15|193,53); KiCad prüft Abstände im selben Netz nicht. Paste: B17_epaste.txt. Messpunkte: B17_via_in_pad.txt.",
+   "empfehlung": "Beim nächsten Layoutschritt mit erledigen: Via an J22.1 verschieben, doppelt geführte Bahnstücke bereinigen, Paste an D1/D2 in vier Fenster mit 75 bis 85 % Deckung teilen.",
+   "auswirkung": "Rückfragen oder stillschweigende Änderungen des Fertigers; an D1/D2 möglicherweise große Lunker in einer Fläche, die im Kurzschlussfall Pulsenergie aufnimmt.",
+   "quellen": [
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: Nr. 10",
+    "Texas Instruments, SLUA271C QFN and SON PCB Attachment, Rev. C (Dezember 2023), S. 11–12 (Pastenfenster freiliegender Flächen)"
+   ]
+  },
+  {
+   "id": "B17-17",
+   "bereich": "B17",
+   "pruefpunkt": "B17.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fertigerangaben ohne Abnahmeklasse, elektrische Prüfung, Verzugsgrenze und Laminateignung für bleifreies Löten",
+   "ort": {
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+   },
+   "beschreibung": "Der Bestelltext nennt keine Abnahmeklasse (IPC-6012/IPC-A-600), keine elektrische Prüfung gegen die Netzliste, keine Grenze für Wölbung und Verdrehung und keine Dicke oder Deckung des Lötstopps an den 70-µm-Kanten. Für das Laminat mit Tg 125–135 °C fragt er Td und CTI ab, verlangt aber keine Eignung für bleifreies Löten. Das Kupfer ist ungleich verteilt: Im Logikbereich (y über 155 mm) sind auf F.Cu 15 %, auf B.Cu 75 % der Fläche belegt.",
+   "nachweis": "Fertigerangaben vollständig gelesen. Kupferanteile und Abschätzung der Wölbung: rechnungen/B17_kupferbalance.txt (0,18 bis 0,35 % im unteren Bereich, unter der üblichen Grenze von 0,75 %). PCB_STACKUP_PRESSFIT.md verlangt „Kupferbalance und Verzug mit allen schweren Flächen prüfen\"; ein Ergebnis dazu liegt nicht vor. PCBWay gewährt bei unsymmetrischen Platinen nur 1,2 %. Laut Arbeitsprotokoll (Engstellen-Regeln) gibt es 0,2 bis 0,4 mm Abstand an 42-V-Netzen unter dem Lötstopplack.",
+   "empfehlung": "Ergänzen: IPC-6012 Klasse 2, elektrische Prüfung jeder Platine, Verzug höchstens 0,75 %, zusätzliches Ausgleichskupfer nur nach Freigabe, Mindestdicke des Lötstopps auf Leiterkanten, Laminat für bleifreies Löten geeignet (Td mindestens 310 °C). Alle Lochdurchmesser als Fertigmaß bezeichnen.",
+   "auswirkung": "Bei Mängeln fehlt die Grundlage für eine Beanstandung; für einen Einzelprototyp sonst geringe Folgen.",
+   "quellen": [
+    "PCBWay, PCB Capabilities (pcbway.com/capabilities.html), abgerufen 2026-12-21, abgelegt unter datenblaetter/nachgeladen/B17/pcbway_capabilities_2026-12-21.html: Nr. 35 und 37"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Welcher Fertiger und welcher Bestücker sind vorgesehen, und wird bleifrei gelötet?",
+   "annahme": "Gerechnet wurde mit veröffentlichten Grenzen von Serienfertigern (PCBWay, JLCPCB) und bleifreiem Lot."
+  },
+  {
+   "frage": "Wie viele Platinen werden bestellt, und bleiben davon welche unbestückt?",
+   "annahme": "Mindestens eine unbestückte Platine aus demselben Los steht als Einpressmuster zur Verfügung, wenn sie bestellt wird."
+  },
+  {
+   "frage": "Wer presst J1–J6 mit welchem Werkzeug ein, und auf welcher Seite soll die Schraubplatte jeder Klemme liegen?",
+   "annahme": "Der Projektinhaber presst selbst ein; bei J2 zeigt die Schraubseite von J1 weg (E6)."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B14",
+   "hinweis": "Stromverteilung und Erwärmung rechnen mit 70/35 µm. Nach IPC-6012 dürfen aus 1 oz Startfolie außen nur 47,9 µm und innen aus 1 oz 24,9 µm bleiben; der Leiterwiderstand steigt dann um 46 bzw. 41 %."
+  },
+  {
+   "bereich": "B13",
+   "hinweis": "Die Netzbrücken NT1–NT8 stoßen auch auf In1, In2 und B.Cu ohne Abstand aneinander. Der Sternpunkt ist damit wahrscheinlich auf vier Lagen verbunden, nicht nur über die Brücke auf F.Cu."
+  },
+  {
+   "bereich": "B15",
+   "hinweis": "Die Drehung von J2 nach E6 ist auf der Platine nicht erkennbar (B17-07); der Schutz gegen das Abrutschen des Werkzeugs hängt allein an der Montage."
+  },
+  {
+   "bereich": "B03",
+   "hinweis": "D64: BAT46WS-E3-08 gibt es bei Vishay nicht, der Footprint ist SOD-323, die Vishay-Type BAT46W hat SOD-123. C245: Teilenummer bei Murata nicht vorhanden."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "U3 und U4 haben je nur ein Via in der freiliegenden Massefläche (0,4 mm und 0,3 mm, verschlossen). Die Wärmeableitung nach innen ist entsprechend gering."
+  },
+  {
+   "bereich": "B18",
+   "hinweis": "Eine dickere Platine (Empfehlung zu B17-01) ändert Biegesteifigkeit und Stiftüberstand; die Durchbiegungsrechnung setzt 1,6 mm voraus."
+  },
+  {
+   "bereich": "B19",
+   "hinweis": "Die 40 Messpunkte tragen keinen Netznamen. In TP3, TP4, TP7, TP8 und TP34 sitzt eine offene 0,3-mm-Bohrung in der Kontaktfläche."
+  },
+  {
+   "bereich": "B08",
+   "hinweis": "Das Rücklesen der Freigabe (U10.24, MOTION_PERMIT_SENSE) sitzt auf einer Lötfläche mit offener Bohrung, und J22.3 ist massiv an Masse angebunden (B17-02, B17-11)."
+  }
+ ],
+ "annahmen": [
+  "Bezugsgröße für „üblich\" sind die am 2026-12-21 veröffentlichten Grenzen von PCBWay und JLCPCB; ein anderer Fertiger kann abweichen.",
+  "Lotanteil der Paste 50 Volumenprozent; Übertragungsgrad der Schablone 0,55 bis 0,75 bei Flächenverhältnis unter 0,66, 0,85 bis 0,80 und 0,95 darüber.",
+  "IPC-6012-Mindestdicken nach der Tabelle von NCAB (Klasse 2), da die Norm nicht vorliegt.",
+  "Wölbung nach einfacher Laminattheorie mit 2 bis 4 ppm/K Ausdehnungsunterschied und Abkühlung von 130 auf 25 °C."
+ ],
+ "dateien": [
+  "notizen/B17.md",
+  "rechnungen/B17_gerberlib.py",
+  "rechnungen/B17_vereinigen.py",
+  "rechnungen/B17_vereinigen.txt",
+  "rechnungen/B17_maske.py",
+  "rechnungen/B17_maske.txt",
+  "rechnungen/B17_paste.py",
+  "rechnungen/B17_paste.txt",
+  "rechnungen/B17_epaste.py",
+  "rechnungen/B17_epaste.txt",
+  "rechnungen/B17_paste_vollst.py",
+  "rechnungen/B17_paste_vollst.txt",
+  "rechnungen/B17_loch_in_pad.py",
+  "rechnungen/B17_loch_in_pad.txt",
+  "rechnungen/B17_via_in_pad.py",
+  "rechnungen/B17_via_in_pad.txt",
+  "rechnungen/B17_via_nahe_pad.py",
+  "rechnungen/B17_via_nahe_pad.txt",
+  "rechnungen/B17_lot.py",
+  "rechnungen/B17_lot.txt",
+  "rechnungen/B17_kupfer.py",
+  "rechnungen/B17_kupfer.txt",
+  "rechnungen/B17_stege.py",
+  "rechnungen/B17_stege.txt",
+  "rechnungen/B17_stege_kupfer.py",
+  "rechnungen/B17_stege_kupfer.txt",
+  "rechnungen/B17_spalte.py",
+  "rechnungen/B17_spalte.txt",
+  "rechnungen/B17_einpress.py",
+  "rechnungen/B17_einpress.txt",
+  "rechnungen/B17_fertigung.py",
+  "rechnungen/B17_fertigung.txt",
+  "rechnungen/B17_druck.py",
+  "rechnungen/B17_druck.txt",
+  "rechnungen/B17_rest.py",
+  "rechnungen/B17_rest.txt",
+  "rechnungen/B17_marken.py",
+  "rechnungen/B17_marken.txt",
+  "rechnungen/B17_marken2.py",
+  "rechnungen/B17_marken2.txt",
+  "rechnungen/B17_marken3.py",
+  "rechnungen/B17_marken3.txt",
+  "rechnungen/B17_waermeanbindung.py",
+  "rechnungen/B17_waermeanbindung.txt",
+  "rechnungen/B17_tht_anbindung.py",
+  "rechnungen/B17_tht_anbindung.txt",
+  "rechnungen/B17_netzbruecken.py",
+  "rechnungen/B17_netzbruecken.txt",
+  "rechnungen/B17_kupferbalance.py",
+  "rechnungen/B17_kupferbalance.txt",
+  "rechnungen/B17_stueckliste.py",
+  "rechnungen/B17_stueckliste.txt",
+  "rechnungen/B17_mpn_wert.py",
+  "rechnungen/B17_mpn_wert.txt",
+  "rechnungen/B17_position_gerber.py",
+  "rechnungen/B17_position_gerber.txt",
+  "rechnungen/B17_bild.py"
+ ]
+}

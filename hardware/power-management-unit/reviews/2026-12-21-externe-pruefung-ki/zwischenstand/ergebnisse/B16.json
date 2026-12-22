@@ -1,0 +1,683 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B16",
+ "status": "geprueft",
+ "pruefpunkte": [
+  {
+   "id": "B16.1",
+   "ergebnis": "befund",
+   "nachweis": "ngspice mit Quelle 0,5/1,0/2,5 µH und 25/45/80 mΩ (0,69 µH/m für ein eng verlegtes 6-mm²-Paar, bei 0,6 m also 0,41 µH; der Rest steht für Akku, BMS, Halter und Klemmen). Anstecken: Spitze an J1 und an VS von U1 52,4…59,0 V gegen 70 V (U1) und 85 V (U11); D1 15…32 A und 0,35…0,56 mJ; VGS der gesperrten Q1–Q3 höchstens 1,6 V, der Systembus bleibt aus; ohne D1 wären es 84 V. Hauptschalter aus bei 50/80/150 A: VS 53,4/54,5/56,5 V, D1 5,8/13,8/41 mJ gegen rund 1,1 J, VDS höchstens 52 V. Motion-Schalter aus bis 115 A: Systembus 50,7…53,8 V, unter 67 V der eFuses. Nicht abgedeckt sind die eFuse-Eingänge (B16-02), der harte Kurzschluss am Systembus (B16-10) und die Haltespannung von D1/D2 (B16-11). Skripte B16_anstecken.py, B16_haupt_aus.py, B16_motion_aus.py, B16_efuse_aus.py.",
+   "befunde": [
+    "B16-02",
+    "B16-10",
+    "B16-11"
+   ]
+  },
+  {
+   "id": "B16.2",
+   "ergebnis": "befund",
+   "nachweis": "Gerechnet wurden Abschalten unter 10…115 A Last, Kurzschluss an J3/J5 und am Kabelende (0,5/1/2 m) und Rückspeisung bis 8,6 A. In Ordnung: Not-Halt bis 75 A (SRC von U2 mindestens −1 V typisch), Systembus höchstens 53,8 V, VDS der Motion-FET typisch bis 78 V, Chopper mit VDS 64…68 V gegen 100 V (ohne D61 wären es 87 V), D61 mit 14…20 µJ je Abschalten. Abweichungen: SRC von U2 bei Armkurzschluss (B16-01), Motion-Bus unter Masse (B16-03), Flankengrenze von U2 (B16-06), D60 über der Grenze des Fahrantriebs (B16-09). J7, J8 und J12 hängen am selben Bus; die Rückleiter J4 und J6 laufen über NT1 und NT2 nach BATT_N. Skripte B16_motion_aus.py, B16_motion_rg.py, B16_motion_r415.py, B16_motionbus_nachlauf.py, B16_chopper_schalten.py.",
+   "befunde": [
+    "B16-01",
+    "B16-03",
+    "B16-06",
+    "B16-09"
+   ]
+  },
+  {
+   "id": "B16.3",
+   "ergebnis": "befund",
+   "nachweis": "Alle Stecker J1–J24 durchgesehen, Bahnlängen aus der Platinendatei (B16_esd_wege.txt). Schutz vorhanden und kurz angebunden: J14–D410 4,8 mm, J15–D408 5,0 mm, J18–D409 4,1 mm, J22–D400/D401 7,6 mm, J24.1–D403 2,5 mm, Massevia jeweils nach 0,5…1,6 mm. CAN-Schirm über C245 (1 nF/1 kV) und R245. J9/J10 mit 1 µF und Schottky, Motion-Klemmen mit C312/C313 und D60, V5V an J11/J18 nur mit Kondensatoren (Entscheidung E5). J13 ist unbestückt und nur mit Messpunkten verbunden. Ohne Schutz sind J21 und J23 (B16-05), ungünstig angebunden sind D40, D407 und D402 (B16-07).",
+   "befunde": [
+    "B16-05",
+    "B16-07"
+   ]
+  },
+  {
+   "id": "B16.4",
+   "ergebnis": "befund",
+   "nachweis": "Chopper-Freilauf Q40–D63–C312/C313: 31 nH, rund 10 cm² umschlossene Fläche in der Draufsicht über der Masselage, 1,8…2,1 V/ns (B16_schleifen.txt, B16_abstaende.txt, Bild chopper_schleife.png). Abstand von CHOP_DRAIN: INA228 214 mm, CAN_H/CAN_L 179 mm, Taster 192 mm, ADC-Leitungen mindestens 14 mm, I²C 4,3 mm. CHOP_NTC läuft 30 mm unter dieser Fläche; gerechnet koppeln nur 2…3 mV auf C307 ein. Gate-Kreise: Chopper 3…5 mm, Hauptgates 35…99 mm, Motion-Gates 49…123 mm Bahn mit 10 Ω je FET, stark gedämpft; keine Nachbarleitung näher als 0,5 mm. Chopper und Gate-Treiber stören also nicht unzulässig. Zu empfindlich sind die langen Rücksetz- und Fehlerleitungen (B16-04).",
+   "befunde": [
+    "B16-04"
+   ]
+  },
+  {
+   "id": "B16.5",
+   "ergebnis": "befund",
+   "nachweis": "Spannungsabfall auf dem Arm-Rückleiter (4 mm², 1/2 m, dazu 2 mΩ Kontakte): 0,16/0,27 V bei 25 A, 0,32/0,54 V bei 50 A, 0,96/1,62 V bei 150 A; beim Kurzschluss am Kabelende kurzzeitig rund 21 V (B16_ueberschlag.txt). Der Empfänger TCAN1042HGV verträgt ±30 V Gleichtakt (Datenblatt S. 11, im Standby −2…+7 V), D40 arbeitet bis ±24 V. Der Betrieb und der Armkurzschluss sind damit abgedeckt, und über R419 fließen im Betrieb höchstens 16 mA. Offen bleibt der Fehlerfall mit 42 V auf dem CAN-Bus (B16-08).",
+   "befunde": [
+    "B16-08"
+   ]
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B16-01",
+   "bereich": "B16",
+   "pruefpunkt": "B16.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Motion-Schalter schaltet ohne Freilauf in FET-Nähe ab: SRC von U2 fällt bei Armkurzschluss unter −30 V",
+   "ort": {
+    "refdes": [
+     "U2.13",
+     "U2.12",
+     "U2.14",
+     "U2.15",
+     "Q7",
+     "Q8",
+     "Q9",
+     "Q10",
+     "C312",
+     "C313",
+     "D60",
+     "R7",
+     "R8",
+     "R9",
+     "R10",
+     "R415"
+    ],
+    "netze": [
+     "MOTION_COMMON",
+     "MOTION_BUS_P",
+     "CHOPPER_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     276.5,
+     120.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Beim Abschalten von Q7–Q10 muss der Strom in die Motion-Bus-Elkos C312/C313 (255|178 und 255|195) und in die Klemmdiode D60 (255|212) wechseln. Diese Bauteile sind mit dem Schalterausgang an Q9/Q10 und mit den Klemmen J3/J5 nur über einen 3,0 mm breiten Randstreifen verbunden (x = 275…278 mm, y = 28…216 mm). Der Rückweg läuft über CHOPPER_N auf B.Cu und NT7 bei (128|138). In der Nähe der FET und der Armklemmen ist zwischen MOTION_BUS_P und BATT_N nichts bestückt; der Platz R415 ist leer. Die Schleife hat rund 57 nH, davon 52 nH auf der Ausgangsseite. Trennt U2 einen Kurzschluss am Armkabel, zieht sie MOTION_COMMON für knapp 0,1 µs weit unter Masse. Daran liegen SRC, PU, PD und BST von U2, die gegen Masse höchstens −30 V vertragen. U2 ist in diesem Fall in der Regel der einzige Schalter, der den Fehler trennt.",
+   "nachweis": "Schleife: Feldrechnung mit Teilinduktivitäten über alle vier Lagen (B16_schleifen.txt, Kreis K1): 56,8 nH bei 1-mm-Raster, 54,6 nH bei 0,5-mm-Raster. ngspice mit an das Datenblatt angepassten FET-Modellen (B16_motion_aus.txt, B16_motion_rg.txt), Quelle 1 µH/45 mΩ, Armkabel 4 mm² mit 0,5/1/2 m: Abschaltstrom 171/141/127 A, 880…1160 A/µs, Minimum an SRC typisch −43/−34/−29 V; mit allen Antrieben am Bus −23 V (1 m). Gate-Ladung im Datenblatt von 0,5- bis 1,5-fach typisch: −76…−16 V. VDS von Q7/Q8 und CS− gegen SRC erreichen dabei typisch 61…78 V, mit kleiner Gate-Ladung 98…110 V bei einer Grenze von je 100 V. Kurzschluss direkt an J3: −4…−49 V, je nach wirksamer Kapazität von C408–C410 (B16_flanke_u2.txt). Normaler Not-Halt bleibt zulässig: +11 V bei 50 A, −1 V bei 75 A, −12 V bei 100 A, −19 V bei 115 A typisch; bei 100 A und 0,6-facher Gate-Ladung −35 V. TI nennt als übliche Maßnahme eine Diode oder TVS vom Ausgang nach Masse (Datenblatt S. 38) und bestückt sie auf der eigenen Testplatine (SLUUCO3A S. 3 und 12, D2). Widerlegungsversuch: Der zweite Freilaufweg über Q40/D63 liegt noch hinter D60, der andere Arm liegt mit mehr als 0,8 µH parallel; beides ist gerechnet und ändert das Ergebnis nicht wesentlich.",
+   "empfehlung": "Vor der Bestellung der Bestückung einen der beiden Wege festlegen; beide kommen ohne Layoutänderung aus. Weg 1: R7–R10 von 10 Ω auf 33…47 Ω erhöhen. Gerechnet bleibt SRC dann auch mit kleinster Gate-Ladung und 0,5 m Kabel oberhalb von −24 V (33 Ω) oder −11 V (47 Ω), und die Verlustenergie je FET bleibt unter 0,5 mJ. Weg 2: eine Freilaufdiode mit 100 V und hohem Stoßstrom auf den leeren Platz R415 setzen, Kathode an MOTION_BUS_P (Pad 1), Anode an BATT_N (Pad 2). Gerechnet sinkt die Schleife auf 10 nH und SRC bleibt oberhalb von −16 V. Abschaltverzögerung, SOA und Bauform auf dem 2512-Platz dabei prüfen. TP9 gegen BATT_N beim Abschalten mit schrittweise erhöhtem Strom messen. Rev B: Kondensator und Klemmdiode unmittelbar an Q9/Q10 und an J3/J5.",
+   "auswirkung": "U2 kann gerade beim Trennen eines Armkurzschlusses beschädigt werden. Bleibt der Motion-Schalter danach leitend, wirkt der Not-Halt über diesen Schalter nicht mehr; das bemerkt nach Entscheidung E4b nur die Firmware.",
+   "quellen": [
+    "TI, TPS4811-Q1, SLUSEE5E (April 2026), S. 7 (SRC, PU, PD, BST gegen GND ≥ −30 V), S. 27 (8.3.7), S. 38 (9.5), S. 40",
+    "TI, TPS48110Q1EVM, SLUUCO3A (Dezember 2022), S. 3 und 12 (D2 = SS2H10 am Ausgang)",
+    "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 6–8",
+    "Littelfuse, SMCJ Series, JC.10/29/20 (D60)"
+   ]
+  },
+  {
+   "id": "B16-02",
+   "bereich": "B16",
+   "pruefpunkt": "B16.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "eFuse-Eingänge U3/U4 sind gegen die eigene Abschaltspitze nicht gestützt: 115 und 165 mm Zuleitung, nur 100 nF am Baustein",
+   "ort": {
+    "refdes": [
+     "U3.1",
+     "U3.2",
+     "U3.5",
+     "U3.17",
+     "U4.1",
+     "U4.2",
+     "U4.5",
+     "U4.17",
+     "C21",
+     "C26",
+     "D2",
+     "D405",
+     "D406"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "PC_BUCK_IN_P",
+     "LOGIC_BUCK_IN_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     38.0,
+     174.75
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Die Abgänge für PC und 5 V hängen an einer Stichleitung auf F.Cu. Sie beginnt am Systembus bei (115|88), läuft bis (113|160), dann nach links bis x = 87 mm (U4) und x = 38 mm (U3) und ist am Ende 0,8 mm breit. Bis U4 sind es rund 115 mm, bis U3 rund 165 mm. Die Klemmdiode D2 (108|85) und die Kondensatoren C408–C410 (96…121|92) sitzen am Anfang dieser Leitung. Am Baustein steht nur C21 bzw. C26 mit 100 nF, bei 42 V rund 67 nF. C21 zweigt über eine 4,1 mm lange, 0,2 mm breite Bahn schon 11 mm vor den IN-Anschlüssen ab und hat ein einzelnes Massevia. Trennt die eFuse einen Kurzschluss an J9 oder J10, kann die Leitungsinduktivität IN und IN_SYS über den Grenzwert von 67 V (75 V für 10 ms bei 25 °C) treiben.",
+   "nachweis": "Feldrechnung (B16_schleifen.txt, K4/K5): 38 nH bis U3, 34 nH bis U4. Kurzschluss an J9 über 2/1/0,5/0 m Kabel: Strom beim Abschalten 61/80/118/253 A (Auslösung ab 45 A typ., Verzögerung 1 µs). Herstellerformel Gl. 14: mit C21 allein 88/101/130/230 V, mit C21 und C26 zusammen 74/84/104/175 V. ngspice (B16_efuse_aus.txt): 51…59 V, wenn der interne FET den Strom mit 200…400 A/µs abbaut, 60…82 V bei 1000 A/µs; die Steilheit gibt TI nicht an. OUT fällt auf −8…−13 V für weniger als 0,2 µs und bleibt 5…11 µs unter −1 V, zulässig sind −0,3 V (B16_efuse_ausgang.txt); die von TI empfohlenen Dioden D405/D406 sind vorhanden und halten das aus (I²t 0,06 gegen 10 A²s). TI empfiehlt mehr als 0,1 µF, sobald die Quelle mehr als einige Zoll entfernt ist (S. 37), und den Kondensator so nah wie möglich an IN_SYS und GND (S. 38). Normales Schalten bis 6 A ist unkritisch.",
+   "empfehlung": "C21 und C26 vor der Bestellung auf mindestens 1 µF/100 V in 0805 (X7R oder X7S) ändern; bei 80 A sinkt die Spitze damit auf 53 V (Simulation mit 1000 A/µs) bis 65 V (Formel). Beim Kurzschlussversuch T4 die Spannung unmittelbar an IN/IN_SYS und an OUT messen. Rev B: je eine Klemmdiode und mindestens 1 µF direkt an U3 und U4, breitere und kürzere Zuleitung.",
+   "auswirkung": "Eine eFuse kann beim Trennen eines Kurzschlusses am PC- oder 5-V-Abgang durchlegieren. Der Abgang ist dann nur noch durch den Hauptschalter geschützt, und PC oder 5-V-Versorgung fallen aus.",
+   "quellen": [
+    "TI, TPS2663, SLVSE94G (Juni 2024), S. 5 (IN, IN_SYS, OUT), S. 7 und 9 (I(SCP), tFASTTRIP), S. 24, S. 37 Gl. 14, S. 38 (Layout)",
+    "Murata, GCM21BR72A104KA37L, Kapazität über Gleichspannung (−33 % bei 42 V)",
+    "Nexperia, PMEG10020ELR, 01.01.2023, S. 2"
+   ]
+  },
+  {
+   "id": "B16-03",
+   "bereich": "B16",
+   "pruefpunkt": "B16.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Nach einem Armkurzschluss schwingt der Motion-Bus unter Masse und speist die Chopper-Steuerung (U30–U33) rückwärts",
+   "ort": {
+    "refdes": [
+     "U30.8",
+     "U30.5",
+     "U30.1",
+     "D64",
+     "U31",
+     "U32",
+     "U33",
+     "D60",
+     "C300"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_10V"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     218.5,
+     171.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Bei einem Kurzschluss am Armkabel entladen sich C312/C313 über die Kabelinduktivität, danach schwingt der Motion-Bus unter Masse. Begrenzt wird er nur durch D60 in Durchlassrichtung und durch die Bodydiode von Q40 mit D63. U30 liegt mit IN und EN ohne Vorwiderstand oder Diode am Motion-Bus, und D64 leitet gleichzeitig aus CHOP_10V in den Bus. Damit geraten alle vier Bausteine der Chopper-Steuerung außerhalb ihrer Grenzwerte von −0,3 V.",
+   "nachweis": "ngspice (B16_motionbus_nachlauf.txt): Bus an D60/U30 −0,8…−4,8 V für 30…183 µs mit 0…2 m Kabel und nur C312/C313; mit allen Antrieben am Bus (rund 4 mF) −0,9…−1,4 V für 140…214 µs. Daraus folgt für CHOP_10V −0,8…−2,1 V über 180…335 µs, für U30 OUT gegen IN +1,8…+7,9 V (zulässig +0,3 V) und für D64 1,1…5,2 A (Stoßgrenze 0,75 A) (B16_chopperversorgung_kurz.txt). D60 selbst ist mit höchstens 150 A und 0,7 A²s unkritisch. Mildernd: Fällt die Versorgung aus, fehlt CHOP_READY, und die Firmware gibt die Antriebe nicht frei (motion.c Z. 138–143, app.c Z. 404–413).",
+   "empfehlung": "Nach jedem Kurzschluss am Armkabel die Chopper-Steuerung prüfen, bevor Antriebe wieder freigegeben werden: CHOP_10V an TP27, CHOP_REF2V5 an TP28, Bereitschaftsmeldung und ein Schaltversuch mit begrenzter Quelle. Rev B: Diode in Reihe vor IN/EN von U30, C300 dahinter.",
+   "auswirkung": "Nach einem Armkurzschluss kann der Bremschopper ausgefallen sein. Einen Ausfall der Versorgung meldet CHOP_READY; ein Teilschaden, z. B. am Treiber U33, fällt erst beim nächsten Bremsen auf.",
+   "quellen": [
+    "TI, TPS7A4001, SBVS162B, S. 4",
+    "TI, REF50xx, S. 5; TI, LM339B, S. 5; TI, UCC27511, SLUSAW9F, S. 7",
+    "Vishay, BAT46W, S. 1–2 (IFSM 750 mA, 1,0 V bei 250 mA)",
+    "Littelfuse, SMCJ Series, JC.10/29/20"
+   ]
+  },
+  {
+   "id": "B16-04",
+   "bereich": "B16",
+   "pruefpunkt": "B16.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Lange Rücksetz- und Fehlerleitungen (SW_RESET_N 332 mm, ESP_CHIP_EN 285 mm, MOTION_FLT_N 280 mm, MOTION_TEMP_FLT_N 293 mm) wirken ungefiltert auf die Latches",
+   "ort": {
+    "refdes": [
+     "U56.2",
+     "U26.2",
+     "U23.7",
+     "U10.3",
+     "U29.1",
+     "U28.1",
+     "U28.3",
+     "U28.6",
+     "U27.6",
+     "R218",
+     "R219",
+     "R229",
+     "R230",
+     "R231",
+     "J21.5"
+    ],
+    "netze": [
+     "SW_RESET_N",
+     "ESP_CHIP_EN",
+     "MOTION_FLT_N",
+     "MOTION_TEMP_FLT_N",
+     "CHOP_FAULT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     127.9,
+     233.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Fünf schwach getriebene Leitungen laufen weit über die Platine und wirken ohne Filterkondensator asynchron auf Speicher. SW_RESET_N (332 mm, zehn Vias, Quelle U26 mit bis zu 0,8 kΩ) setzt über U56, U57, U58 und U24 den Hauptfehlerspeicher U23, sobald V3V3 einmal gut war. ESP_CHIP_EN (285 mm, sechs Vias, Quelle R218 1 kΩ bei (104|155), offen an J21) setzt das ESP32-Modul zurück und löscht über U29 und U50 das Freigabe-Latch U27. MOTION_FLT_N (280 mm), MOTION_TEMP_FLT_N (293 mm) und CHOP_FAULT_N (106 mm) löschen U27 über U28 und U50 und hängen nur an 10 kΩ nach 3,3 V. An der gleichartigen Leitung MAIN_FAULT_N ist mit C407 (1 nF) ein Filter vorgesehen, an diesen fünf nicht. Für CHIP_PU verlangt Espressif eine möglichst kurze Leitung, um Neustarts durch äußere Störungen zu vermeiden, und empfiehlt 10 kΩ/1 µF am Anschluss; auch im Modul sitzt dort kein Kondensator.",
+   "nachweis": "Netzliste und Bahnlängen aus der Platinendatei. Abschätzung (B16_en_stoerung.txt): Bei 35…58 pF Leitungskapazität genügen rund 0,12 nC für einen Einbruch von 3,3 V auf 0,8 V, das ist ein Zehntausendstel der Ladung einer 8-kV-Kontaktentladung (1,2 µC). Die Leitungen erholen sich erst nach rund 25…30 ns (SW_RESET_N, ESP_CHIP_EN) oder 300 ns (Motion-Fehlerleitungen); die Latches reagieren ab 2,7 ns. Mit 100 nF am Empfänger wären 250 nC nötig. Für einen sicheren Neustart des ESP32 nennt Espressif 50 µs, für kürzere Störungen gibt es keine Angabe. Das Einschaltverhalten deckt U26 mit 120…350 ms ab; es fehlt nur die Entstörung. Der Chopper ist nicht die Ursache: CHOP_DRAIN bleibt mindestens 17 mm von ESP_CHIP_EN und den Fehlerleitungen entfernt, und keine schaltende Leitung läuft näher als 0,5 mm parallel. Bild: notizen/B16_bilder/en_leitung.png.",
+   "empfehlung": "An der fertigen Platine am jeweiligen Empfänger nachrüsten: 1…10 nF zwischen den benachbarten Anschlüssen 2 und 3 von U56 (128|233), 100 nF parallel zu R219 (257|230) am ESP32-Modul und 1…10 nF parallel zu R229, R230 und R231 neben U28 (nach 3,3 V, für Störungen gleichwertig). J21 im Betrieb abdecken. Vor dem ersten Betrieb mit Armen mit kleinen, schrittweise erhöhten Entladungen auf Gehäuse, Taster und CAN-Schirm prüfen, dass kein Latch kippt. Rev B: Filter von Anfang an vorsehen, EN-Leitung kurz halten.",
+   "auswirkung": "Eine Entladung am Gehäuse oder Taster oder eine Störung aus den Motorleitungen kann den Hauptfehlerspeicher setzen: Der ganze Roboter samt PC schaltet dann ohne geordnetes Herunterfahren ab und bleibt bis zum nächsten Tastendruck aus. Wird nur das Freigabe-Latch gelöscht, werden die Arme stromlos und fallen (E4a).",
+   "quellen": [
+    "Espressif, ESP32-S3 Hardware Design Guidelines, 14.12.2026, Abschnitt 1.3.3 (PDF S. 11)",
+    "Espressif, ESP32-S3-WROOM-1 Datenblatt v1.8, S. 16 (tRST 50 µs), S. 39 (Stromlaufplan), S. 41 (RC am EN-Anschluss)",
+    "TI, SN74LVC1G74, SCES794G, S. 7 (PRE/CLR low ≥ 2,7 ns bei 3,3 V)",
+    "TI, TPS3839, S. 7–8 (VOH bei −0,5 mA, td 120…350 ms)",
+    "rev-a/design/WAKE_IO.md (Hauptfehlerspeicher, Selbsthaltung, Freigabe-Latch)"
+   ]
+  },
+  {
+   "id": "B16-05",
+   "bereich": "B16",
+   "pruefpunkt": "B16.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Servicestecker J21 und I²C-Stecker J23 haben keinen ESD-Schutz",
+   "ort": {
+    "refdes": [
+     "J21.2",
+     "J21.3",
+     "J21.4",
+     "J21.5",
+     "J23.1",
+     "J23.2",
+     "U65",
+     "U10",
+     "U11",
+     "U29"
+    ],
+    "netze": [
+     "UART_RX_CONNECTOR",
+     "UART_TX_CONNECTOR",
+     "ESP_BOOT_N",
+     "ESP_CHIP_EN",
+     "I2C_SDA",
+     "I2C_SCL"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     178.0,
+     255.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Alle anderen Kleinsignalstecker haben eine Schutzdiode. An J21 (UART, BOOT, EN) und an J23 (SDA, SCL) gibt es keine. WAKE_IO.md nennt D400–D403 und D407–D410 als Schutz der externen Niederspannungsstecker, ohne diese Lücke zu erwähnen.",
+   "nachweis": "Netzliste: An den sechs Netzen hängt kein Schutzbauteil. Bahnlängen bis zum ersten Baustein (B16_esd_wege.txt): J21.2/J21.3 nach U65 59,5/54,8 mm, J21.4 nach U10 80,4 mm, J21.5 nach U29 32,1 mm und nach U10 98,3 mm; J23.1 nach U10 185 mm und nach U11 298 mm, J23.2 nach U10 160 mm und nach U11 320 mm. U10, U11 und U65 sind für ±2 kV nach HBM angegeben, nicht für eine Entladung am Stecker nach IEC 61000-4-2.",
+   "empfehlung": "Rev A: J21 und J23 nur am ESD-Arbeitsplatz mit geerdeter Person benutzen, im Betrieb abdecken und nicht nach außen führen. Rev B: je Signal eine Schutzdiode unmittelbar am Stecker.",
+   "auswirkung": "Eine Entladung beim Stecken kann U65, das ESP32-Modul oder den Strommonitor U11 beschädigen, dessen Messwerte die Firmware für die Stromgrenzen braucht.",
+   "quellen": [
+    "Espressif, ESP32-S3 Datenblatt, S. 69 (HBM ±2000 V)",
+    "TI, INA228, SLYS021A, S. 4 (HBM ±2000 V)",
+    "TI, TMUX1511, SCDS390B, S. 4 (HBM ±2000 V)",
+    "rev-a/design/WAKE_IO.md Z. 24"
+   ]
+  },
+  {
+   "id": "B16-06",
+   "bereich": "B16",
+   "pruefpunkt": "B16.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Neue Flankengrenze 60 V/µs an VS, CS+, CS− und ISCP von U2 (Datenblatt Rev. E) ist im Entwurf nicht berücksichtigt",
+   "ort": {
+    "refdes": [
+     "U2.17",
+     "U2.18",
+     "U2.19",
+     "U2.20",
+     "RSH2",
+     "C408",
+     "C409",
+     "C410"
+    ],
+    "netze": [
+     "MOTION_KELVIN_N",
+     "SYS_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     169.0,
+     99.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "TI hat im April 2026 einen absoluten Grenzwert von 60 V/µs für die Flanken an VS, CS+, CS− und ISCP aufgenommen. CS− von U2 liegt ohne Widerstand am Shunt RSH2 und folgt jeder Flanke des Systembusses; CS+ und ISCP folgen über 1 nF. In den Auslegungsunterlagen kommt die Grenze nicht vor.",
+   "nachweis": "ngspice (B16_motion_aus.txt, B16_flanke_u2.txt), steilste Flanke mit mindestens 10 V Hub: Abschalten unter Last bis 115 A höchstens 19 V/µs. Kurzschluss am Kabelende typisch 22…30 V/µs, ungünstigst 60 V/µs (0,5 m Kabel, C408–C410 nur 4 µF wirksam, 0,6-fache Gate-Ladung). Kurzschluss unmittelbar an J3 mit 50 nH: +31/+43/+61 V/µs bei 9/6,5/4 µF wirksamer Kapazität; mit 20 nH bis +90 und −80 V/µs, und der Systembus schwingt dann bis −6,5 V. VS ist über R418 (100 Ω) und C8 (100 nF) gefiltert und unkritisch. Die Kapazität von C408–C410 bei 42 V ist mangels Herstellerkurve angenommen.",
+   "empfehlung": "Bei der Prüfung der Kurzschlussabschaltung die Flanke an TP8 mitmessen. Fehlt Reserve, die wirksame Kapazität von C408–C410 erhöhen. Rev B: Stützkondensatoren unmittelbar an RSH2, dazu die Maßnahmen aus B16-01.",
+   "auswirkung": "Bei einem Kurzschluss unmittelbar an den Armklemmen arbeitet U2 möglicherweise außerhalb seiner Grenzwerte und kann beschädigt werden.",
+   "quellen": [
+    "TI, TPS4811-Q1, SLUSEE5E (April 2026), S. 7 und Änderungsverzeichnis S. 42"
+   ]
+  },
+  {
+   "id": "B16-07",
+   "bereich": "B16",
+   "pruefpunkt": "B16.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Schutzdioden D40, D407 und D402 liegen nicht im Leitungsweg vom Stecker",
+   "ort": {
+    "refdes": [
+     "D40",
+     "D407",
+     "D402",
+     "J16",
+     "J17",
+     "J20",
+     "J24",
+     "U13",
+     "R205",
+     "R404"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L",
+     "PB_CONNECTOR",
+     "HALL_SIGNAL"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     25.0,
+     241.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "An drei Stellen erreicht eine Entladung den zu schützenden Zweig vor der Schutzdiode. D40 liegt 17/18 mm Bahnlänge von J16, aber 35/41 mm von J17 entfernt; von J17 aus ist der CAN-Treiber U13 auf CAN_L schon nach 21,9 mm erreicht. D407 sitzt 5 mm Luftlinie neben J20, die Bahn führt aber erst nach 15,8 mm zu R205 und nach 20,9 mm zur Diode. D402 liegt nach 11,0 mm hinter dem Abzweig zu R404 (8,7 mm). WAKE_IO.md beschreibt D40 dagegen als am Stecker platziert.",
+   "nachweis": "Bahnlängen aus der Platinendatei (B16_esd_wege.txt), Bild notizen/B16_bilder/can_esd.png. Zum Vergleich: D410 4,8 mm, D408 5,0 mm, D409 4,1 mm, D400/D401 7,6 mm, D403 2,5 mm. Alle Dioden haben ein Massevia nach 0,4…1,6 mm. Mildernd wirken 1 kΩ hinter J20 und J24.2 und die Eigenfestigkeit von U13 nach IEC 61000-4-2 (Kontakt ±8 kV versorgt, ±15 kV unversorgt).",
+   "empfehlung": "Für Rev A annehmen. Rev B: die Bahn vom Stecker zuerst über das Diodenpad und danach zum Baustein führen; für J17 eine eigene Diode vorsehen oder beide CAN-Stecker vor der Diode zusammenführen.",
+   "auswirkung": "Die ESD-Festigkeit an J17, J20 und J24 ist kleiner als beabsichtigt. Ein sofortiger Ausfall ist wegen der Vorwiderstände und der Eigenfestigkeit von U13 nicht zu erwarten.",
+   "quellen": [
+    "TI, TCAN1042HGV-Q1, SLLSES9D, S. 7",
+    "TI, ESD2CAN24-Q1, SLVSFW5D, S. 4–5",
+    "TI, TPD1E10B06, SLLSEB1G",
+    "rev-a/design/WAKE_IO.md Z. 103"
+   ]
+  },
+  {
+   "id": "B16-08",
+   "bereich": "B16",
+   "pruefpunkt": "B16.5",
+   "schwere": "N",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "42 V auf dem CAN-Bus zerstören D40, obwohl U13 ±70 V aushält; dazu kann schon ein gebrochener Arm-Rückleiter führen",
+   "ort": {
+    "refdes": [
+     "D40",
+     "U13",
+     "R419",
+     "J16",
+     "J17",
+     "J4",
+     "J6"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L",
+     "CAN_GND",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     25.0,
+     241.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Die Unterlagen nennen offen, dass der CAN-Anschluss eine dauerhafte Verbindung mit 42 V nicht übersteht (REV_A_ASSUMPTIONS.md A18, WAKE_IO.md Z. 103). Zwei Punkte fehlen dort. An den RobStride-Antrieben liegen VBAT+ und CAN im selben Stecker. Und es braucht keine Fehlsteckung: Ist der Rückleiter eines Arms an J4 oder J6 unterbrochen, steigt die Masse dieses Arms auf bis zu 42 V. Bei nicht isolierten CAN-Anschlüssen der Antriebe (Annahme, das Handbuch sagt dazu nichts) gelangt die Fehlspannung dann auf CAN_H/CAN_L und, falls verdrahtet, auf CAN_GND.",
+   "nachweis": "D40 arbeitet bis ±24 V und bricht bei 25,5…35,5 V durch, U13 verträgt ±70 V. Bei 1 A entstehen in D40 26…36 W im SOT-23. Über CAN_GND fließen 42 V/100 Ω = 0,42 A, in R419 also 17,6 W bei 0,125 W Nennlast (B16_ueberschlag.txt). Der normale Masseversatz ist dagegen unkritisch, siehe Prüfpunkt B16.5.",
+   "empfehlung": "Für Rev A annehmen und in der Montageanweisung festhalten: Rückleiter der Arme zuerst anschließen, zuletzt lösen und den festen Sitz an J4/J6 prüfen. Rev B: Schutzdiode mit einer Arbeitsspannung über 42 V, passend zu ±70 V von U13, oder isolierter CAN-Anschluss.",
+   "auswirkung": "Nach einem solchen Fehler kann der CAN-Bus durch D40 kurzgeschlossen sein; dann verlieren alle Gelenke die Verbindung, und R419 kann verbrennen.",
+   "quellen": [
+    "TI, ESD2CAN24-Q1, SLVSFW5D, S. 4–6",
+    "TI, TCAN1042HGV-Q1, SLLSES9D, S. 6 (±70 V)",
+    "RobStride, RS04 User Manual, S. 14–15 (Steckerbelegung)",
+    "REV_A_ASSUMPTIONS.md A18"
+   ]
+  },
+  {
+   "id": "B16-09",
+   "bereich": "B16",
+   "pruefpunkt": "B16.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Klemmdiode D60 schützt die PMU, aber nicht die Antriebe: Fahrantrieb höchstens 50 V, D60 klemmt erst bei 48…59 V",
+   "ort": {
+    "refdes": [
+     "D60",
+     "J3",
+     "J5",
+     "J7",
+     "J8"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     255.0,
+     212.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Fällt der Chopper aus oder ist seine Widerstandsbank abgeklemmt, begrenzt nur D60 die Rückspeisung. Diese Diode leitet erst ab 47,8…52,8 V. Der Fahrantrieb ESS23-RS an J7 darf laut Handbuch höchstens 50 V bekommen, die RobStride-Antriebe höchstens 60 V. Das Abschalten des Motion-Schalters trennt die Rückspeisung nicht, weil sie auf der Motorseite entsteht.",
+   "nachweis": "D60: 69,4 V bei 21,7 A, also rund 0,76 Ω über VBR. Bei der vorgegebenen größten Rückspeisung von 8,6 A liegt der Bus bei 54,4/56,9/59,4 V (min/typ/max); D60 nimmt 489 W auf und hält das nach der Pulskurve nur rund 9 ms aus, bei 4 A rund 50 ms (B16_ueberschlag.txt). Die Bauteile der PMU selbst sind dabei in Ordnung (C312/C313, D63, Q40 100 V, U30 105 V). Der arbeitende Chopper ist mit 43,5 und 46 V Busspannung gerechnet: VDS von Q40 erreicht 64…68 V gegen 100 V (B16_chopper_schalten.txt).",
+   "empfehlung": "In den Betriebsgrenzen festhalten, dass Antriebe ohne wirksamen Chopper nicht bewegt werden. Vor jeder Bewegung nicht nur CHOP_READY prüfen, sondern auch, dass die Widerstandsbank angeschlossen und ihre Sicherung in Ordnung ist; eine offene Bank meldet CHOP_READY nicht.",
+   "auswirkung": "Bei ausgefallenem Chopper oder offener Bank kann starkes Bremsen den Fahrantrieb und nach wenigen Millisekunden auch D60 zerstören.",
+   "quellen": [
+    "Littelfuse, SMCJ Series, JC.10/29/20 (SMCJ43A: 47,8…52,8 V, 69,4 V bei 21,7 A)",
+    "StepperOnline, ESS23-RS Hardware Manual V1.0, PDF S. 4, 5 und 7",
+    "RobStride, RS04 User Manual, S. 10 und 14",
+    "reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md (Vorgabe 8,6 A)"
+   ]
+  },
+  {
+   "id": "B16-10",
+   "bereich": "B16",
+   "pruefpunkt": "B16.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Harter Kurzschluss unmittelbar am Systembus (z. B. gebrochener C408–C410) bringt U1–U4 außerhalb ihrer Grenzwerte",
+   "ort": {
+    "refdes": [
+     "C408",
+     "C409",
+     "C410",
+     "D2",
+     "D404",
+     "U1",
+     "U2",
+     "U3",
+     "U4"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "BATT_SENSED_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     104.5,
+     92.2
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Bricht einer der Keramikkondensatoren C408–C410 oder legiert D2 durch, entladen sich die übrigen Kondensatoren schwingend in den Kurzschluss. Der Systembus und über die noch leitenden Q1–Q6 auch VS, CS+, CS− und ISCP von U1 werden dabei bis rund 1 µs lang negativ, kurz bevor U1 abschalten muss. D404 ist eine 3-A-Diode und kann das bei mehreren hundert Ampere nicht verhindern. Beim anschließenden Abschalten ist in der ungünstigsten Toleranzlage auch die obere Grenze aufgebraucht.",
+   "nachweis": "ngspice (B16_kurzschluss_sysbus.txt, B16_haupt_aus.txt): Kurzschluss mit 5…30 mΩ und 5…20 nH: VS/CS− von U1 −2,6…−16 V für 0,3…1,1 µs, zulässig sind −1 V; ab rund 60 mΩ gibt es keine Unterschreitung. D404 führt 80…690 A. Danach steigt VS auf 57…66 V, in den Eckfällen (halbe Gate-Ladung, oder VBR 53 V bei 85 °C und 0,75-fache Gate-Ladung) auf 72 V gegen 70 V. D1 nimmt typisch 159 mJ, höchstens 512 mJ auf; die Belastbarkeit liegt bei rund 1,1 J. Fehler hinter U2, U3 und U4 sind milder: Bei einem Kurzschluss an J3 mit 50 nH bleibt der Systembus über +3,6 V, erst mit 20 nH fällt er auf −6,5 V.",
+   "empfehlung": "C408–C410 und C1 in einer Ausführung mit weicher Anschlussmetallisierung (Soft Termination) beschaffen, weil Biegebrüche beim Einpressen und Verschrauben ein typischer Auslöser sind; Bauform und Werte bleiben gleich. Nach einem solchen Fehler die Platine nicht wieder an den Akku anschließen und U1–U4 als beschädigt behandeln. Die Akkusicherung muss diesen Fall allein abschalten können (E0).",
+   "auswirkung": "Der Hauptschalter kann bei diesem Einzelfehler versagen; dann trennt nur die externe 60-A-Sicherung.",
+   "quellen": [
+    "TI, LM74930-Q1, SNOSDF6, S. 5 (C, VS, CS+, CS−, ISCP −1…70 V)",
+    "ST, STPS3H100U, DS6597 Rev 3, S. 2 (IFSM 75 A)",
+    "Bourns, PTVS1-xxxC-H, REV. 06/25 und REV. 10/26, S. 2–3",
+    "TI, TPS2663, SLVSE94G, S. 5"
+   ]
+  },
+  {
+   "id": "B16-11",
+   "bereich": "B16",
+   "pruefpunkt": "B16.1",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Haltespannung der TVS-Dioden D1 und D2 ist im Datenblatt nicht angegeben, obwohl die Kennlinie zurückspringt",
+   "ort": {
+    "refdes": [
+     "D1",
+     "D2"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "SYS_BUS_P",
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     35.0,
+     70.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Die Kennlinie der PTVS1-043C-H springt nach dem Durchbruch auf eine kleinere Spannung zurück. Wie weit sie im ungünstigsten Fall zurückgeht, steht weder im Datenblatt noch im Anwendungsblatt von Bourns. D1 liegt vor allen Schaltern am Akku und bricht nach der Simulation bei jedem Anstecken kurz durch. Läge die Haltespannung unter der Akkuspannung, bliebe D1 leitend.",
+   "nachweis": "Datenblatt S. 2–3: VWM 43 V, VBR 48…53 V, +0,1 %/K, VC 56 V typ. bei 1 kA; das nicht maßstäbliche Bild zeigt die zurückgesprungene Spannung zwischen VWM und VBR. In der Typenreihe liegt VC bei 1 kA nahe der Mitte von VBR, was für 5…10 % Rücksprung spricht. Ungünstigst sind das 48 V · 0,9 = 43,2 V bei 25 °C und rund 42,1 V bei 0 °C gegen 42,0 V Akkuspannung. Der positive Temperaturbeiwert wirkt zusätzlich begrenzend, ein Dauerstrom ist also unwahrscheinlich. Beim Anstecken fließen 15…32 A mit 0,35…0,56 mJ durch D1 (B16_anstecken.txt).",
+   "empfehlung": "Vor dem ersten Akkuanschluss die kleinste Haltespannung bei Bourns erfragen oder sie an der kalten Platine mit einer strombegrenzten Quelle bei 42,5 V nach einem Ansteckimpuls messen.",
+   "auswirkung": "Im ungünstigsten Fall führt D1 nach dem Anstecken Dauerstrom aus dem Akku und erwärmt sich.",
+   "klaerung": "Mindest-Haltespannung der PTVS1-043C-H bei Bourns erfragen, oder Messung: Platine kalt, Quelle 42,5 V mit Strombegrenzung, D1 durch einen kurzen Ansteckimpuls zum Durchbruch bringen und prüfen, dass der Strom danach auf den Sperrstrom zurückgeht.",
+   "quellen": [
+    "Bourns, PTVS1-xxxC-H, REV. 10/26 (nachgeladen, technisch gleich REV. 06/25), S. 2–3",
+    "Bourns, PTVS Diode Product Application Brief, e/ESD2423 (08/24)"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Wie lang sind die Armkabel an J3–J6, und werden Hin- und Rückleiter eng nebeneinander geführt?",
+   "annahme": "4 mm², 0,5 bis 2 m, eng verlegt: 0,7 µH/m und 8,8 mΩ/m. Getrennt verlegt verdoppelt sich die Induktivität; Abschaltstrom und Unterschwinger ändern sich dann weniger als durch die Gate-Ladung."
+  },
+  {
+   "frage": "Welchen Innenwiderstand und welche Induktivität haben Akku, BMS, Sicherungshalter und Akkuleitung zusammen?",
+   "annahme": "25/45/80 mΩ und 0,5/1,0/2,5 µH."
+  },
+  {
+   "frage": "Welche Eingangskapazität haben der 12-V-Wandler für den PC und der 5-V-Wandler?",
+   "annahme": "Zusammen rund 100 µF; wichtig für den Rückstrom durch die eFuses bei einem Einbruch des Systembusses."
+  },
+  {
+   "frage": "Wird CAN_GND bis zu den Antrieben der Arme geführt?",
+   "annahme": "Ja, über J16/J17 Pin 3; nur dann fließt bei einem gebrochenen Rückleiter Strom über R419."
+  },
+  {
+   "frage": "Sind J21 und J23 im eingebauten Zustand zugänglich oder nach außen geführt?",
+   "annahme": "Zugänglich nur bei geöffnetem Gehäuse."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B06",
+   "hinweis": "Armkurzschluss: U2 trennt 4,2 µs (an J3) bis 23,6 µs (2 m Kabel) nach dem Kurzschluss; U1 löst in der typischen Rechnung nicht mit aus (Akkustrom 86…202 A), nur in der Toleranzecke (U2 57,5 mV/5 µs, U1 51 mV). SYS_BUS_P liegt höchstens 3 µs unter 22,5 V. Rechnung: rechnungen/B16_selektivitaet_kurz.txt."
+  },
+  {
+   "bereich": "B06",
+   "hinweis": "Datenblatt TPS4811-Q1 Rev. E (April 2026) ändert die Gleichungen 11 und 17 für den ISCP-Widerstand von −600 auf −464. R32 (2,74 kΩ) ergibt damit 50,0 mV oder 100 A statt 52,1 mV oder 104 A; prüfen, mit welcher Gleichung der Entwurf rechnet."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "Schaltet der Motion-Schalter unter Last ab, klemmt D2 den Systembus auf 50,7…53,8 V. Die OVP der eFuses (49,44 V) sieht das 2…4 µs lang, bei 2,5 µH Zuleitung, 100 A und VBR 53 V aber 24 µs und könnte dann PC und 5 V abschalten."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "U3 und U4 haben keinen Sperr-FET. Bricht der Systembus ein, fließt Strom aus den Wandlereingängen rückwärts durch die eFuses: gerechnet 38…133 A beim Armkurzschluss, bis 276 A beim Kurzschluss am Systembus (Annahme 100 µF Eingangskapazität)."
+  },
+  {
+   "bereich": "B14",
+   "hinweis": "Die Kühlflächen von U3 und U4 haben je nur ein Via: U3 0,4 mm bei (40|176), U4 0,3 mm bei (90|176). Gegen die Vorgabe des Herstellers und die Erwärmung bei 3 A prüfen."
+  },
+  {
+   "bereich": "B10",
+   "hinweis": "Eine offene Widerstandsbank oder Banksicherung meldet CHOP_READY nicht. Dann bleibt nur D60, die 8,6 A rund 9 ms aushält (B16-09)."
+  },
+  {
+   "bereich": "B10",
+   "hinweis": "Am Bankkabel J12 stehen Flanken von 1,8…2,1 V/ns und ein Nachschwingen mit 15…43 MHz. Die externe Stückliste macht keine Vorgabe zur Verlegung; das Kabel sollte verdrillt und getrennt von CAN, Taster und NTC geführt werden."
+  },
+  {
+   "bereich": "B11",
+   "hinweis": "Die Filterkondensatoren C248, C250 und C251 sitzen bei U60 (131…145|167…178) und damit 155…180 mm Bahnlänge vor den ADC-Eingängen des ESP32. LED_DATA_3V3 läuft 60 mm mit 0,3 mm Abstand parallel zu MOTION_BUS_ADC (B.Cu bei (152|229))."
+  },
+  {
+   "bereich": "B12",
+   "hinweis": "ESP_CHIP_EN: 285 mm ohne Kondensator, siehe B16-04."
+  },
+  {
+   "bereich": "B07",
+   "hinweis": "SW_RESET_N (332 mm, zehn Vias) ist nur schwach getrieben und ungefiltert; ein Störpuls von wenigen Nanosekunden setzt den Hauptfehlerspeicher U23 und schaltet den ganzen Roboter ab, siehe B16-04."
+  },
+  {
+   "bereich": "B13",
+   "hinweis": "Die Masselage In1 trägt insgesamt 4,3 m Bahnen und ist dadurch geschlitzt, z. B. TEMP_MAIN_ADC 296 mm, I2C_SCL 251 mm und BATT_SENSED_P 241 mm (davon 238 mm 4 mm breit)."
+  },
+  {
+   "bereich": "B15",
+   "hinweis": "BATT_SENSED_P läuft auf In1 als 4 mm breite Bahn von (53|40) über x = 4 mm bis (27|191) zu R200. Sie liegt 2 mm neben dem linken Platinenrand und führt bei angeschlossenem Akku immer Akkuspannung."
+  },
+  {
+   "bereich": "B17",
+   "hinweis": "C408–C410 (Systembus) und C1 (Akkuseite) sind Keramikkondensatoren mit normaler Anschlussmetallisierung direkt an Akku bzw. Systembus; ein Biegebruch ist ein harter Kurzschluss (B16-10)."
+  },
+  {
+   "bereich": "B03",
+   "hinweis": "Für PTVS1-043C-H gibt es die neue Fassung REV. 10/26. Verglichen mit REV. 06/25: nur Rechtstexte geändert, Kennwerte gleich. Kopie: datenblaetter/nachgeladen/B16_PTVS1-xxxC-H_rev1026.pdf."
+  }
+ ],
+ "annahmen": [
+  "Akkuleitung 6 mm², 2 × 0,6 m eng verlegt 0,41 µH; Quelle insgesamt 0,5/1,0/2,5 µH und 25/45/80 mΩ.",
+  "Armkabel 4 mm², 0,7 µH/m und 8,8 mΩ/m, Kurzschluss an der Klemme oder nach 0,5/1/2 m mit 5 mΩ.",
+  "C408–C410 bei 42 V zusammen 4…9 µF wirksam, typisch 6,5 µF; eine Herstellerkurve zur Gleichspannungsabhängigkeit liegt nicht vor.",
+  "C21/C26 bei 42 V 67 nF (Murata −33 %); interne Abschaltsteilheit der eFuse-FET 200…1000 A/µs, weil TI keinen Wert nennt.",
+  "FET-Modelle sind an typische Datenblattkurven angepasst; Streuung der Gate-Ladung 0,5- bis 1,6-fach.",
+  "TVS D1/D2: VBR 48/50,5/53 V, 5,5 mΩ (aus 56 V typ. bei 1 kA), +0,1 %/K; ein Rücksprung der Kennlinie ist im Modell nicht enthalten.",
+  "Eigeninduktivitäten: Elko 10 nH, D60 2 nH, Leistungs-FET 0,6 nH, D63 7 nH; Lagenaufbau 70/35/35/70 µm mit 0,15/1,09/0,15 mm Isolierung.",
+  "Motion-Bus auf der Platine 940 µF; mit Antrieben 3921 µF laut ENTSCHEIDUNGEN.md, dazu Lift-Wandler 410 µF; Aufteilung auf die Kabel angenommen.",
+  "Eingangskapazität der Wandler an J9/J10 zusammen 100 µF."
+ ],
+ "dateien": [
+  "notizen/B16.md",
+  "notizen/B16_netzliste_kompakt.txt",
+  "notizen/B16_netze.py",
+  "notizen/B16_netzbild.py",
+  "notizen/B16_raster_1mm.npz",
+  "notizen/B16_raster_05mm.npz",
+  "notizen/B16_bilder/motionbus_randstreifen.png",
+  "notizen/B16_bilder/efuse_zuleitung.png",
+  "notizen/B16_bilder/efuse_U3_oberseite.png",
+  "notizen/B16_bilder/efuse_U3_In2.png",
+  "notizen/B16_bilder/chopper_schleife.png",
+  "notizen/B16_bilder/can_esd.png",
+  "notizen/B16_bilder/en_leitung.png",
+  "rechnungen/B16_peec.py",
+  "rechnungen/B16_raster.py",
+  "rechnungen/B16_schleifen.py",
+  "rechnungen/B16_schleifen_05mm.py",
+  "rechnungen/B16_schleifen.txt",
+  "rechnungen/B16_abstaende.py",
+  "rechnungen/B16_abstaende.txt",
+  "rechnungen/B16_anstecken.py",
+  "rechnungen/B16_anstecken.txt",
+  "rechnungen/B16_haupt_aus.py",
+  "rechnungen/B16_haupt_aus.txt",
+  "rechnungen/B16_kurzschluss_sysbus.py",
+  "rechnungen/B16_kurzschluss_sysbus.txt",
+  "rechnungen/B16_motion_aus.py",
+  "rechnungen/B16_motion_aus.txt",
+  "rechnungen/B16_motion_rg.py",
+  "rechnungen/B16_motion_rg.txt",
+  "rechnungen/B16_motion_r415.py",
+  "rechnungen/B16_motion_r415.txt",
+  "rechnungen/B16_motionbus_nachlauf.py",
+  "rechnungen/B16_motionbus_nachlauf.txt",
+  "rechnungen/B16_chopperversorgung_kurz.py",
+  "rechnungen/B16_chopperversorgung_kurz.txt",
+  "rechnungen/B16_efuse_aus.py",
+  "rechnungen/B16_efuse_aus.txt",
+  "rechnungen/B16_efuse_ausgang.py",
+  "rechnungen/B16_efuse_ausgang.txt",
+  "rechnungen/B16_chopper_schalten.py",
+  "rechnungen/B16_chopper_schalten.txt",
+  "rechnungen/B16_flanke_u2.py",
+  "rechnungen/B16_flanke_u2.txt",
+  "rechnungen/B16_selektivitaet_kurz.py",
+  "rechnungen/B16_selektivitaet_kurz.txt",
+  "rechnungen/B16_esd_wege.py",
+  "rechnungen/B16_esd_wege.txt",
+  "rechnungen/B16_nachbarschaft.py",
+  "rechnungen/B16_nachbarschaft.txt",
+  "rechnungen/B16_en_stoerung.py",
+  "rechnungen/B16_en_stoerung.txt",
+  "rechnungen/B16_ueberschlag.py",
+  "rechnungen/B16_ueberschlag.txt",
+  "rechnungen/B16_fet_modelltest.txt",
+  "rechnungen/B16_spice/fetgen.py",
+  "rechnungen/B16_spice/test_fet.py",
+  "datenblaetter/nachgeladen/B16_PTVS1-xxxC-H_rev1026.pdf",
+  "datenblaetter/nachgeladen/B16_Bourns_PTVS_application_brief.pdf"
+ ]
+}

@@ -1,0 +1,16 @@
+A BATT_FUSED_P J1 -> RSH1.1        R =    96.1 µΩ  P = 0.240 W bei 50 A  Vias 6  2 s
+B BATT_SENSED_P RSH1.4 -> Q1-3     R =   146.7 µΩ  P = 0.367 W bei 50 A  Vias 136  3 s
+C MAIN_COMMON Q1-3 -> Q4-6         R =    77.4 µΩ  P = 0.193 W bei 50 A  Vias 132  2 s
+D SYS_BUS_P Q4-6 -> RSH2.1         R =   157.2 µΩ  P = 0.393 W bei 50 A  Vias 220  7 s
+E MOTION_SENSED_P RSH2.4 -> Q7,8   R =   153.8 µΩ  P = 0.384 W bei 50 A  Vias 158  3 s
+F MOTION_COMMON Q7,8 -> Q9,10      R =   111.1 µΩ  P = 0.278 W bei 50 A  Vias 137  2 s
+G MOTION_BUS_P Q9,10 -> J3,J5      R =   168.2 µΩ  P = 0.420 W bei 50 A  Vias 231  7 s
+H1 ARM_L_N J4 -> NT1.1             R =   920.8 µΩ  P = 0.576 W bei 25 A  Vias 20  2 s
+H2 ARM_R_N J6 -> NT2.1             R =   346.6 µΩ  P = 0.217 W bei 25 A  Vias 4  2 s
+I BATT_N NT1.2,NT2.2 -> J2         R =   649.9 µΩ  P = 1.625 W bei 50 A  Vias 232  22 s
+Summe: 4.693 W
+
+real	0m54.605s
+user	0m51.481s
+sys	0m2.324s
+rc=0

@@ -1,0 +1,186 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B07",
+ "urteile": [
+  {
+   "befund": "B07-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: U17 (2,857 bis 2,974 V) sperrt früher, als der LTC2954 seinen Zustand verliert (2,2 bis 2,5 V), und AON_RESET_N wird nirgends gespeichert. Fällt AON_3V3 nur in diese Lücke, bleibt WAKE_RAW_EN high, und U25 gibt den Hauptschalter nach 120 bis 350 ms wieder frei, solange HOLD oder das Startfenster KILL hält. M ist richtig: Der Fall ist nicht abgedeckt, verlangt aber eine Unterbrechung in einem engen Zeitfenster und eine stehende 3,3-V-Versorgung, Motion bleibt gesperrt, und Firmware oder Messung lösen ihn. H wäre überzogen: MAIN-001 und SW-003 (LOCKED) verlangen den Tastendruck nach einem Fehler; der Wiederanlauf nach Akkuwechsel steht in CTRL-003 und ASTRA_PCB_HANDOFF.md Nr. 6 (REV_A_DESIGN). Zu berichtigen sind Sicherheit, Zeitfenster und die Aussage zum Motion-Bus.",
+   "eigener_nachweis": "Eigene Zerfallsrechnung (rechnungen/B07X_akku_unterbrechung.py; AON 1 µF + 20 × 100 nF, 0,5 mA vor und rund 0,14 mA nach dem Abfall von AON_WAKE_EN), gerechnet ab dem Sperren der Rückstromsperre: U17 low nach 8,0/7,2/6,3 ms, LTC2954 zurückgesetzt nach 23,6/22,8/21,9 ms bei 42/36/30 V; in allen 512 Eckfällen bleibt ein Fenster von 4,7 bis 25,9 ms. Eigenes Zustandsmodell in C (rechnungen/B07X_fuzz.c): 4000 Zufallsfolgen ohne Unterbrechung mit 5464 Einschaltvorgängen ergeben keinen Selbststart; 2500 Folgen mit je einer Unterbrechung von 1 bis 60 ms ergeben 231 Selbststarts, keinen nach einer Fehlerabschaltung; das Motion-Gate öffnete nie ohne neue Reset-Flanke. Einzelfall J1 (15 ms, 5 V an J11): aus nach 10,5 ms, wieder ein nach 215 ms; J2 (40 ms) und J3 (3,3 V bricht nach 60 ms ein): bleibt aus.",
+   "berichtigung": "1. Sicherheit wahrscheinlich statt sicher: Beim Wiederfreigeben durch U17 ist C254 noch geladen, weil WAKE_RAW_EN nie low war; MAIN_CAPTURE_EN wird gleichzeitig mit AON_WAKE_EN aktiv, die Startmaske fehlt also. Schon ein FLT-Impuls von rund 0,1 µs beim Aufwachen des LM74930 setzt U23, und der Roboter bleibt aus (Modell mit FLT-Impuls: 0 Selbststarts in 2500 Folgen). Das Datenblatt sagt dazu nichts; Bild 8-12 (S. 30) zeigt FLT beim Hochlaufen von VIN high, lange bevor HGATE steigt, das spricht für den Selbststart. Klärung nur durch Messung. 2. Zeitfenster einschließlich 1,3 bis 10,8 ms bis zur Rückstromsperre: typisch rund 10 bis 26 ms, über alle Ecken etwa 5 bis 47 ms (statt 10 bis 20 und 9 bis 25 ms); für den Prüfschritt also bis 50 ms gehen, wie empfohlen. 3. Bei 7 bis 10 ms bekommt der Motion-Bus nicht wieder Spannung ohne Freigabe, er war nie abgeschaltet: Das Motion-Gate bleibt durchgeschaltet, der Bus (mit Antrieben rund 6 mF) verliert bei 1 A nur 1,5 V. Das ist ein Durchfahren, kein selbsttätiger Wiederanlauf. Ab etwa 3 bis 5 A fehlen 5 bis 8 V; dann kann die Kurzschlussabschaltung (102 bis 134 A) beim Wiederkehren ansprechen, und der Roboter bleibt aus. 4. In Stufe B ist der Wiederanlauf möglich, nicht zu erwarten: Er setzt eine Unterbrechung des Labornetzteils in genau diesem Fenster voraus."
+  },
+  {
+   "befund": "B07-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Am Quelltext der verwendeten ESP-IDF bestätigt: Sowohl esp_restart() als auch der Absturz enden beim ESP32-S3 in einem reinen CPU-Reset; IO11 bis IO14 behalten ihren Pegel, ESP_CHIP_EN bleibt high, U27 bleibt gesetzt. Weder Bootloader noch Startcode fassen IO11 bis IO14 an; offen bleibt nur der ROM-Code. Ergänzung: Das Verhalten hängt von der IDF-Fassung ab. Bis v5.1 lösten beide Wege wegen des voreingestellten Speicherschutzes einen Core-Reset aus, der die GPIO zurücksetzt; die Annahme in E12 traf dort zu. Ab v5.2 gilt sie nicht mehr. Nach jedem Wechsel der IDF-Fassung ist der Test zu wiederholen. M steht am unteren Rand, ist aber richtig: Die Dauer begrenzt U51 wie in A16 vorgesehen auf 1,84 s, der Fall ist also nicht ungeschützt. Nicht abgedeckt sind das gesetzt bleibende Latch und die falsche Annahme in E12 und in der Abnahme; beides löst die Firmware, und es gehört vor Stufe C geklärt.",
+   "eigener_nachweis": "ESP-IDF v5.5 und installierte v5.5.7: esp_system.c, esp_restart() → esp_restart_noos(); panic_handler.c, panic_restart() → esp_restart_noos(); port/soc/esp32s3/system_internal.c → esp_rom_software_reset_cpu(1) und (0). v5.1 zum Vergleich: digital_reset_needed bei aktivem Speicherschutz → esp_restart_noos_dig() (Core-Reset). Kopien in datenblaetter/nachgeladen/B07X. TRM v1.8 S. 526 bis 528, Tabelle 7.1-1: Code 0x0C = CPU Reset, nur Core Reset setzt „digital GPIOs“ zurück. Kconfig: Vorgabe PRINT_REBOOT, ohne Wartezeit; sdkconfig.defaults ändert das nicht. main.c: board_keep_main_hold(), storage_init(), erst dann board_init() mit IO11 = 0. Netzliste: U29.1 an ESP_CHIP_EN (nur R218/U26 und J21.5). Neustartdauer eigene Schätzung 0,55 bis 0,8 s (rund 5 KB Text bei 115200 Bd, Prüfsumme über das Abbild), also kürzer als 1,36 s."
+  },
+  {
+   "befund": "B07-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Unabhängig nachgerechnet: C6 braucht nach dem Anstecken länger als die früheste Freigabe durch den Taster. Wird vorher gestartet, meldet U1 Unterspannung, U23 verriegelt nach der Startmaske, und nach 400 bis 650 ms fällt EN. ENTSCHEIDUNGEN.md, E2d, behauptet ausdrücklich das Gegenteil. Sicherheitlich unkritisch, durch 2 s Wartezeit lösbar, deshalb N. „Wahrscheinlich“ ist richtig, weil das Verhalten von FLT vor dem ersten Erreichen der Schwelle nur aus der Pinbeschreibung folgt.",
+   "eigener_nachweis": "rechnungen/B07X_zeiten.txt Abschnitt 2, C6 mit TDK-Kennlinie (47 µF bei 0 V, 39 µF bei 1 V) integriert: 0,40/0,61/0,94 s bei 42 V, 0,58/0,92/1,53 s bei 36 V, 0,81/1,38 s/nie bei 33 V. Frühestes EN 0,25/0,37/0,56 s nach dem Anstecken. Modellfall H (FLT steht beim Einschalten): ein nach 173 ms, 3,5 ms später wieder aus, bleibt aus. LM74930 SNOSDF6 S. 4, 6, 9."
+  },
+  {
+   "befund": "B07-04",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "LTC6993-1 ist auf steigende Flanke, nicht nachtriggerbar; ein zweites EN innerhalb des laufenden Fensters bekommt nur die Restzeit. Folge ist ein Abbruch in sicherer Richtung, N passt. Ergänzung zur Empfehlung: WAKE_IO.md nennt „nonretriggerable“ ausdrücklich als Absicht; der Wechsel auf die Ausführung -2 ist deshalb als bewusste Änderung festzuhalten. Er öffnet keinen neuen Weg: TRIG hängt nur an WAKE_RAW_EN, und EN kann erst nach mindestens 200 ms Sperrzeit und einem Druck von mindestens 131 ms neu steigen; die Firmware kann das Fenster nicht verlängern.",
+   "eigener_nachweis": "LTC6993 Rev. F S. 4, 5 und 14; Netz WAKE_RAW_EN an U21.1, kein weiterer Trigger. Startfenster 4,80/5,03/5,27 s (rechnungen/B07X_zeiten.txt). Startkette ab EN: eFuse-Rampe 0,02 s, DDR-30L-5 0,03 bis 0,41 s, U26 0,12 bis 0,35 s, ESP32 0,3 bis 1,5 s, zusammen rund 0,47 bis 2,3 s. Damit reicht der Rest sicher nur, wenn das zweite EN spätestens rund 2,5 s nach dem ersten kommt."
+  },
+  {
+   "befund": "B07-05",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Lücke ist in der Netzliste belegt: U55 bekommt nur eine steigende Flanke von SW_RESET_N und ist bei WAKE_RAW_EN = low gelöscht; steht die 3,3 V schon, bleibt SW_POWER_SEEN = 0, und der erste Einbruch verriegelt nicht. Danach ist die Erkennung scharf, weil die Wiederkehr der 3,3 V die Flanke liefert. Außerhalb des Startfensters schaltet der KILL-Pfad ab. N ist richtig: Am Roboter tritt es nur bei ausgeschaltetem PC und sofortigem neuem Druck auf, am Prüfstand verfälscht es eine Abnahmezeile. Falsch ist nur die Zeitangabe in der Empfehlung.",
+   "eigener_nachweis": "Netzliste U55.1/.2/.6/.7, U57, U24.3. Frühestes erneutes EN 0,33/0,43/0,54 s; Haltezeit der 3,3 V ohne PC-Last 0,13/0,24/0,56 s bei 36 V und 0,19/0,35/0,80 s bei 42 V (rechnungen/B07X_zeiten.txt Abschnitt 3); beides überschneidet sich also nur bei langer Haltezeit. lifecycle.c: „if (o->released) return;“.",
+   "berichtigung": "Für die Abnahme müssen die 5 V an J11 spätestens rund 2,9 s nach dem Einschalten anliegen, nicht „innerhalb von rund 4 s“: Startfenster mindestens 4,80 s, minus U26 bis 0,35 s, minus ESP32-Start bis 1,5 s (Annahme des Prüfers). Bei 4 s käme HOLD im ungünstigen Fall erst nach 5,85 s, und der Prüfling ginge vor dem eigentlichen Test aus."
+  },
+  {
+   "befund": "B07-06",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Nach einem Software-Stopp ist keine der sieben Löschbedingungen erfüllt, weil WDI bei gültigem Lebenszeichen weiter bedient wird; U27 bleibt gesetzt, und das Gate hängt allein an IO11. Bleibt das Lebenszeichen aus, löscht U51 das Latch; der Befund gilt also für reine Software-Stopps bei laufendem Linux. Ein stiller Ausfall von U51, U29 oder U50 bleibt unbemerkt. N ist vertretbar: Die Inbetriebnahme prüft die Kette einmal, die wiederkehrende Prüfung ist eine Verbesserung in der Firmware.",
+   "eigener_nachweis": "motion.c, lock(); app.c: wdi_enable = hbv && !released; Netz ESP_WDO_N = R233.2, U29.3, U51.7, also weder ESP32 noch Messpunkt. Eigener Einzelfehlerlauf im Betrieb (rechnungen/B07X_einzelfehler_betrieb.txt): ESP_WDO_N oder MOTION_LOCAL_OK fest high setzt den Watchdog außer Kraft, MOTION_CLEAR_N oder MOTION_ARMED fest high zusätzlich J22 und die Motion-Fehler; der Betrieb läuft dabei unauffällig weiter."
+  },
+  {
+   "befund": "B07-07",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die sechs genannten Eingänge liegen weit über 10 ns/V, die Wirkung ist harmlos, weil zusätzliche Impulse nur löschen oder unter der KILL-Mindestbreite von 30 µs bleiben. Die Liste ist aber nicht vollständig, und die Aussage zu U27.CLK gilt nur, solange der ESP32 treibt.",
+   "eigener_nachweis": "rechnungen/B07X_zeiten.txt Abschnitt 5 (Leitungslängen aus platine_bahnen.json, 0,12 pF/mm und 5 pF je Pin): U28.1 319, U28.3 301, U28.6 rund 2300 bis 5300, U29.3 114, U22.2 60, U29.1 30 ns/V. Grenzwert 10 ns/V bei 3,3 V: SN74LVC1G11 SCES487J 5.3, SN74LVC1G32 SCES219W 5.3, SN74LVC1G74 SCES794G.",
+   "berichtigung": "Drei weitere Eingänge ohne Schmitt-Trigger sehen langsame Flanken, wenn der ESP32 bei high hochohmig wird (EN low, Brownout, Core- oder System-Reset) und nur der 100-kΩ-Pull-down entlädt: U54.1 (ESP_MOTION_REQUEST) rund 1450, U27.1 (Takt, ESP_MOTION_RESET) rund 1750 und U51.6 (ESP_WDI) rund 1300 ns/V. Auch das führt zu keiner falschen Freigabe: Bei EN low löscht ESP_CHIP_EN das Latch sofort; bei einem Reset ohne EN low könnte U27 höchstens erneut gesetzt werden, während die Anforderung im selben Moment wegfällt."
+  },
+  {
+   "befund": "B07-08",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "An AON_3V3 hängt keine Klemmung; ein offener R202 steuert U15 voll durch, und 16 Logikbausteine, U17 und U21 liegen über ihrem Grenzwert. Dieselbe Folge hat ein durchlegierter Regler U15 (IN gegen OUT), den der Befund nicht nennt; die empfohlene Klemmung deckt beides ab, ein Festspannungsregler nur den offenen Teiler. Einzelfehler geringer Wahrscheinlichkeit, auf rund 3,5 mA begrenzt, an A3 nicht durch Bestückung lösbar: N.",
+   "eigener_nachweis": "Netz AON_3V3: 21 Kondensatoren, R202, R204, R206, R209, R215, TP17 und die Bausteine, keine Diode. Strom (42 − 6,5 − 0,35) V / 9,98 kΩ = 3,5 mA. LT3014B 3014bfb S. 11 („unregulated high voltage“); Grenzwerte SN74LVC 6,5 V, LTC6993 6 V, TPS3839 7 V. Der LTC2954 verträgt an VIN und EN 33 V, an KILL aber nur 7 V."
+  },
+  {
+   "befund": "B07-09",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "I2C_SDA und I2C_SCL gehen ohne Trennung und ohne Schutzdiode von J23 auf den ESP32 und den INA228, und J23 hat keinen Versorgungsstift. Ein fremdversorgter Teilnehmer speist die stromlose 3,3 V; bei 5-V-Pull-ups wird die zulässige Eingangsspannung überschritten. Haupt- und Motion-Freigabe sind nicht betroffen, weil U26 SW_RESET_N ab 0,6 V Restspannung low treibt. Freilassen oder eine Regel genügt: N.",
+   "eigener_nachweis": "Netze I2C_SDA = J23.1, R226.2, U10.17, U11.4 und I2C_SCL = J23.2, R227.2, U10.18, U11.5; J23.3 = LOGIC_GND. ESP32-S3-Datenblatt v2.2 S. 65: VIH höchstens VDD + 0,3 V. TPS3839 SBVS193D S. 7: V(POR) 0,6 V."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B07.3",
+   "ergebnis": "haelt",
+   "begruendung": "Angriff mit eigenem Modell: 4000 Zufallsfolgen, davon ein Viertel mit gedrücktem Taster beim Anstecken, mit Prellen, sofortigem neuem Druck und Zeiten an den Datenblattgrenzen. In den Läufen mit gehaltenem Taster 1400 Einschaltvorgänge, keiner ohne vorheriges Loslassen und einen neuen Druck von mindestens 131 ms. Geprüft auch auf dem Papier: U18 wird von AON_RESET_N gelöscht und nur bei offenem Taster gesetzt; bis dahin hält U19B den Eingang von U16 high. U17 treibt ab 0,6 V low, U16 hält EN ab rund 1 V low, R216 hält AON_WAKE_EN low. Grenze: Eine Kontaktunterbrechung ab etwa 0,1 ms (R204 × C202) zählt als Loslassen; das ist kein Mangel."
+  },
+  {
+   "pruefpunkt": "B07.4",
+   "ergebnis": "haelt",
+   "begruendung": "Der lange Druck wirkt im LTC2954 unabhängig von KILL (2954fb S. 6 und 8); eigener Modellfall E mit eingefrorener Firmware: aus 6,48 s nach Druckbeginn, danach kein Wiederanlauf; im Zufallstest kein wirkungsloser langer Druck. Zeit nachgerechnet 3,6 bis 3,7 / 6,5 / 9,6 bis 9,7 s; die Prüfgrenze 3,6 bis 9,7 s statt 4,1 bis 9,5 s ist richtig, 4,1 s gilt nur für mindestens 0,80 µF. Einschränkung: Gegen einen Einzelfehler am EN-Pfad von U16 hilft der lange Druck nicht, siehe B07X-01."
+  },
+  {
+   "pruefpunkt": "B07.5",
+   "ergebnis": "haelt",
+   "begruendung": "Startmaske selbst nachgerechnet: 2,29/3,75/5,98 ms (R262, C254, Schwellen von U62). Angriffspunkt war, ob FLT des LM74930 beim Aufwachen länger low bleibt, weil die Gate-Treiber mit C2 = 1 µF erst nach 1,9/2,6/7,0 ms freigegeben werden. Dagegen spricht das Datenblatt: FLT meldet nur Unter-, Überspannung, Überstrom und Kurzschluss (S. 4), und Bild 8-12 (S. 30) zeigt FLT high, lange bevor HGATE steigt. Zufallstest: kein Wiederanlauf nach Fehlerabschaltung in 5464 Einschaltvorgängen. Rest: Bild 7-6 (S. 19) zeichnet FLT nach einer Überstromverriegelung bis zur nächsten EN-Flanke low; dass FLT dann vor dem Ende der Maske high wird, ist in T3 zu messen (TP19 gegen TP18). Genauer als im Prüfpunkt: U23 löscht sich über KILL und EN selbst; dauerhaft gespeichert ist das Aus im LTC2954."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B07X-01",
+   "bereich": "B07",
+   "pruefpunkt": "B07.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einzelfehler im Betrieb: Mit offenem EN-Ausgang oder stromlosem LTC2954 bleibt der Hauptschalter ein, weder HOLD noch langer Tastendruck schalten ab",
+   "ort": {
+    "refdes": [
+     "U16.6",
+     "U16.1",
+     "U16.4",
+     "R206",
+     "U64.2"
+    ],
+    "netze": [
+     "WAKE_EN_OD",
+     "WAKE_RAW_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     72.1,
+     219.3
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p1.kicad_sch"
+   },
+   "beschreibung": "WAKE_EN_OD bedeutet „ein“, wenn U16 nichts tut: Der Ausgang EN des LTC2954-1 ist Open-Drain, R206 zieht das Netz nach AON_3V3. Reißt im Betrieb die Verbindung an U16.6 (EN), U16.1 (VIN) oder U16.4 (GND) oder fällt U16 mit offenem Ausgang aus, bleibt WAKE_RAW_EN high. Das Lösen von ESP_MAIN_HOLD und der lange Tastendruck wirken beide nur über U16 und bleiben dann ohne Folge. Die Firmware fährt herunter und geht in den Endzustand, PC- und 5-V-Zweig bleiben aber versorgt. Der Einzelfehlerlauf des ersten Prüfers setzt jeden Fehler schon beim Anstecken; für dieses Netz steht dort „kein Start, langer Druck: ja“, weil der Roboter gar nicht erst startet.",
+   "nachweis": "Eigene Logiknachbildung mit Fehlern im laufenden Betrieb (rechnungen/B07X_einzelfehler_betrieb.py und .txt): WAKE_EN_OD oder WAKE_RAW_EN fest high → HOLD lösen und langer Druck unwirksam, Hauptfehler und 3,3-V-Einbruch schalten weiterhin ab. Pegel bei offenem EN: 3,34 V × 1 MΩ / 1,047 MΩ = 3,19 V, über VT+ von U64 (höchstens rund 2,1 V). Beim nächsten Anstecken startet der Roboter voraussichtlich nicht von selbst, weil U17 (höchstens 0,35 s) vor dem Laden von C6 (mindestens 0,40 s) freigibt und U23 dann verriegelt.",
+   "empfehlung": "In Bedien- und Prüfstandanleitung aufnehmen: Geht der Roboter 10 s nach Beginn eines langen Drucks nicht aus, Akku trennen. Den langen Druck (B12) bei jeder Wartung wiederholen. Für Rev B die Freigabe so anordnen, dass ein offener Anschluss „aus“ bedeutet, zum Beispiel mit LTC2954-2 und invertierendem Schmitt-Puffer, wobei beide Widerstände an WAKE_EN_OD nach AON_3V3 führen, oder einen zweiten, von U16 unabhängigen Abschaltweg vorsehen.",
+   "auswirkung": "Der Roboter lässt sich am Taster nicht mehr ausschalten und entlädt den Akku bis zur Hardware-Unterspannung (29 V). Die Antriebe bleiben gesperrt, weil die Firmware IO11 löst und den Watchdog nicht mehr bedient. Geringe Wahrscheinlichkeit.",
+   "quellen": [
+    "Analog Devices (Linear), LTC2954, 2954fb (Rev. B), S. 6 (EN: Open-Drain, high = ein; KILL; PDT)",
+    "Texas Instruments, SN74LVC1G17, SCES351Y, Abschnitt 5.5 (VT+)",
+    "Texas Instruments, TPS3839, SBVS193D, S. 8 (td)"
+   ]
+  },
+  {
+   "id": "B07X-02",
+   "bereich": "B07",
+   "pruefpunkt": "B07.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Der Grund einer Hauptfehler-Abschaltung geht möglicherweise verloren: Der Fehler löscht sich selbst, die Firmware fragt IO35 nur alle 10 ms ab",
+   "ort": {
+    "refdes": [
+     "U1.12",
+     "U23.5",
+     "U60.12",
+     "R410",
+     "U10.28",
+     "C407"
+    ],
+    "netze": [
+     "MAIN_FAULT_N",
+     "MAIN_FAULT_ESP_N",
+     "MAIN_FAULT_LATCHED"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c, board_read(); hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-70 und FW-72"
+   },
+   "beschreibung": "Nach einem Hauptfehler sperrt U23 den EN-Eingang von U1 innerhalb von rund 2 µs, und U1 geht in den Ruhezustand (2,5 µA). Ob FLT dann low bleibt, legt der Hersteller nicht fest: Die Pinbeschreibung nennt nur anstehende Fehler, der geringe Ruhestrom spricht für einen abgeschalteten Ausgang, Bild 7-6 zeichnet FLT dagegen bis zur nächsten EN-Flanke low. Wird FLT frei, sieht der ESP32 nur einen sehr kurzen Impuls und verpasst ihn fast immer. Auch das Latch U23 hilft nicht: Es löscht sich nach Ablauf der KILL-Ausblendzeit über KILL und EN innerhalb von rund 30 µs selbst und hat weder eine Leitung zum ESP32 noch einen Messpunkt.",
+   "nachweis": "rechnungen/B07X_zeiten.txt Abschnitt 7: MAIN_EN (50 kΩ, rund 26 pF) fällt in 1,1 bis 1,8 µs unter V(ENF); MAIN_FAULT_N steigt danach mit (R215 ∥ R259) × C407 = 42 µs. Am ESP32 liegt sicher low (0,825 V) nur rund 15 µs, unter VIH (2,475 V) höchstens rund 94 µs. board_read() liest IO35 mit gpio_get_level() im 10-ms-Takt, Interrupts werden nicht verwendet: Trefferwahrscheinlichkeit 0,15 bis 0,94 %. HW_MAIN_FAULT (0x0401) hängt allein an diesem Pegel (app.c). Netz MAIN_FAULT_LATCHED = U23.5 und Q20.1.",
+   "empfehlung": "In der Firmware die fallende Flanke an IO35 über den GPIO-Interrupt festhalten und sofort protokollieren; der Impuls passiert R410 trotz 330 kΩ. In T3 FLT nach EN low messen und das Ergebnis in FW-70 festhalten.",
+   "auswirkung": "Nach einer harten Abschaltung fehlt die Ursache im Protokoll (FW-72): Überstrom, Über- und Unterspannung, 3,3-V-Einbruch und Akku-Unterbrechung sehen gleich aus. Schutzfunktionen sind nicht betroffen.",
+   "klaerung": "Beim ersten in T3 ausgelösten Hauptfehler TP19 (MAIN_FAULT_N) und TP18 (AON_WAKE_EN) gemeinsam mit dem Oszilloskop aufnehmen: Bleibt FLT nach dem Abschalten low, entfällt der Befund.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 4 (FLT), S. 6 (I(SHDN), V(ENF)), S. 19 (Bild 7-6)",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 65 (VIL, VIH)"
+   ]
+  }
+ ],
+ "bemerkung": "Schaltung zuerst selbst aus der Netzliste aufgebaut, dann zwei eigene Modelle (Python und C) und eigene Zeitrechnungen; Skripte des ersten Prüfers wurden nicht verwendet; seine Notizen und sein Einzelfehlerlauf wurden erst nach dem eigenen Aufbau zum Vergleich gelesen. Nachgerechnet und ohne Einwand: Ruhestrom im Aus-Zustand bei 42 V typisch rund 0,32 mA, höchstens rund 0,7 bis 0,8 mA, Entprellung 131/173/215 ms, DIVCODE 7, Watchdog 1,36/1,60/1,84 s (nur fallende Flanken), Grundzustände von U18, U23, U55 und U27, Ioff-Übergänge zwischen AON und 3,3 V. Zu B07.6: Reserve von rund 85 mV zwischen U12 und U26 bestätigt; die Toleranz ±1,5 % gilt zwar nur bei 25 °C, der Temperaturgang ist laut Bild 6-6 aber nur rund 0,2 %. Zu B07.10: Die Aussage, nur AON_WAKE_EN = high bewirke einen Selbststart, hält; der Einzelfehlerlauf deckt aber keine Fehler ab, die erst im Betrieb eintreten (B07X-01). Nachgeladene ESP-IDF-Quelltexte von github.com/espressif liegen mit Herkunft in datenblaetter/nachgeladen/B07X.",
+ "dateien": [
+  "rechnungen/B07X_netz_auszug.py",
+  "rechnungen/B07X_modell.py",
+  "rechnungen/B07X_modell.txt",
+  "rechnungen/B07X_fuzz.c",
+  "rechnungen/B07X_fuzz.txt",
+  "rechnungen/B07X_akku_unterbrechung.py",
+  "rechnungen/B07X_akku_unterbrechung.txt",
+  "rechnungen/B07X_zeiten.py",
+  "rechnungen/B07X_zeiten.txt",
+  "rechnungen/B07X_einzelfehler_betrieb.py",
+  "rechnungen/B07X_einzelfehler_betrieb.txt",
+  "datenblaetter/nachgeladen/B07X/QUELLEN.txt"
+ ]
+}

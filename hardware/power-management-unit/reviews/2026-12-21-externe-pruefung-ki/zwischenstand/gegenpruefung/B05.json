@@ -1,0 +1,323 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B05",
+ "urteile": [
+  {
+   "befund": "B05-01",
+   "urteil": "bestaetigt",
+   "schwere": "H",
+   "sicherheit": "sicher",
+   "begruendung": "Ein eigenes Modell mit eigenen Eingangswerten kommt zum selben Ergebnis. R34 (180 kΩ) lädt C400 und die vier Gates, zusammen rund 125 nF, mit etwa 0,33 V/ms. Von 2 A bis zur Kurzschlussschwelle vergehen 3,3 bis 9,1 ms, in denen fast die ganze Akkuspannung an Q7/Q8 liegt. Kein anderes Bauteil greift vorher ein: Das Überstromzeitglied braucht 0,11 bis 0,21 s, der Hauptschalter sieht nur den ansteigenden Strom bis 86–115 A, und die Firmware prüft in der Rampe nur Frist und Busspannung. Der Grad H passt zu Prüfkonzept 6.2, weil der Schutz nur im günstigen Fall wirkt: Mit gleichen FETs, typischer Wärmeimpedanz und 25 °C kalter Montagefläche bleibt Tj bei 135 °C; mit 0,3 V Schwellenunterschied und 65 °C sind es 196 bis 235 °C. Der Fall ist in keiner Unterlage des Prüfpakets behandelt und in keiner Entscheidung angenommen; die Art „neu“ stimmt. Ergänzungen zur Empfehlung: (a) Abhilfe 3 (R34 kleiner, C400 größer) hilft nur beim Klemmenkurzschluss. Am Leitungsende (0,1 Ω) bleibt die Ausnutzung bei 1,32/1,77, weil dort die Spannungsrampe die Dauer bestimmt. (b) Eine kleinere Kurzschlussschwelle (R32 1,46 kΩ, 60 A wie im TI-Beispiel S. 35) senkt sie auf 0,72/0,95 an der Klemme und 0,87/1,16 am Leitungsende, kostet aber die Reserve für Stromspitzen der Antriebe. (c) Nur der Abbruch durch die Firmware über IMON wirkt in beiden Fällen (0,3 bis 0,6 gegen die 25-°C-SOA bei 1 bis 2 ms Reaktion). (d) Das Wiedereinschalten nach einem Kurzschluss im Betrieb beginnt mit warmer Platine (rund 100 °C); die Ausnutzung beträgt dann 1,27 bis 1,51. (e) Zum Folgeschaden am Hauptschalter siehe B05X-03.",
+   "eigener_nachweis": "rechnungen/B05X_kurzschluss_ein.py und B05X_daten.py (Fig. 3, 5 und 10 des Datenblatts selbst digitalisiert, Gatekapazität aus Fig. 13 und QG(tot) S. 6, Zth-Kurve gefaltet, Rückwirkung der Temperatur): Klemmenkurzschluss 5 mΩ, Quelle 42 V und 60 mΩ, 0,3 V Schwellenunterschied, Tmb 65 °C: 5,4 und 3,4 J, 2053 W bei 35 V, gleichwertige Pulsdauer 2,6 ms, Ausnutzung 1,22 (SOA 25 °C), 1,35 (65 °C) und 1,62 (125 °C), Tj 235 °C. Spannweite 0,78/1,05 bis 1,79/2,39. Fehler am Leitungsende mit 50 bis 100 mΩ: 10 bis 15 J im stärkeren FET, 1,36 bis 1,37 und 1,82. Die 125-°C-Kurve des Datenblatts entspricht Tj 237 °C; der Grenzwert Tj 175 °C ist damit der strengere Maßstab. Abhilfen: B05X_rampe.txt; Vergleich PSMN1R0-100ASEJ (0,70 bis 0,76 und 1,01 bis 1,08): B05X_vergleich_1r0ase.txt; Spannweite am Leitungsende: B05X_leitungsende.txt."
+  },
+  {
+   "befund": "B05-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Signalweg und Zeitverhalten stimmen. FLT_I (U2.5) wirkt über U28 und U50 auf CLR von U27, U54 nimmt INP von U2 weg, und die fallende Flanke an INP setzt die Verriegelung von U2 zurück. FLT_I steht danach nur noch rund 260 µs an. Die Firmware liest den Eingang alle 10 ms ohne Interrupt, die Trefferwahrscheinlichkeit beträgt also 2,6 %. U5 zieht dieselbe Leitung bei Unterspannung dauerhaft auf low und wird dann als HW_MOTION_OVERCURRENT gemeldet. Eine Einschränkung: Bei Überstrom (über 57 A während mindestens 0,11 s) zeigt der Datenschreiber mit seinen 10-ms-Werten des Motion-Stroms die Ursache nachträglich; bei einer Kurzschlussabschaltung nach rund 10 µs nicht. LATCH_CLEARED verlangt eine Quittung, das Wiedereinschalten bleibt also eine bewusste Handlung. Der Grad M ist angemessen (Prüfbarkeit eingeschränkt, durch Firmware lösbar).",
+   "eigener_nachweis": "Netzliste mit eigenem Leseprogramm (rechnungen/B05X_netz.py): U2.5, U28.1/U28.4, U50.3/U50.4, U27.6/U27.5, U54.3/U54.4, U2.3 und U5.1 am Netz MOTION_FLT_N. SLUSEE5E S. 10 (t(FLT_I_DEASSERT) 260 µs), Bild 8-11 (S. 25) und Bild 9-12 (S. 34). Firmware: main/main.c (tick % 10), main/board.c (Eingänge ohne Interrupt), components/pmu_core/src/app.c (PMU_EV_HW_MOTION_OVERCURRENT aus dem Augenblickspegel), contracts/hardware/pmu-events.yaml 0x0407 (loeschen: quittung)."
+  },
+  {
+   "befund": "B05-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Die Schwelle 140/150/160 °C gilt am Ort von Q11. Aus der Erwärmungsrechnung des Entwurfs (eingebaut, 50 A: Q7 65,4 K, Q11 48,8 K über der Umgebung) folgt, dass Q7 bei 174, 187 oder 201 °C liegt, wenn Q11 140, 150 oder 160 °C erreicht. Bis 61 A Dauerstrom löst die Stufe nicht aus, obwohl Q7 und RSH2 dann mit rund 155 °C über Tg 130 °C liegen; bei 64 A, der oberen Grenze der Überstromschwelle, liegt Q11 mit 137 bis 143 °C erst an der unteren Auslösegrenze. Die Unterlagen nennen Q11 zwar „nur die letzte Sicherung“ (A3_ARBEITSPROTOKOLL, POWER_STAGE), aber nicht, dass sie erst jenseits der Bauteilgrenze wirkt; die Entscheidung A3-36 betrifft nur die Leitungsführung. Die Art „neu“ ist vertretbar. M passt: Davor stehen zwei Firmwarestufen (50 A nach 2 s, NTC 60/70/80 °C) und der Watchdog; der verbleibende Fehlerfall ist nicht abgedeckt, aber mit Firmware und Messung beherrschbar.",
+   "eigener_nachweis": "rechnungen/B05X_gate_leck.py, zweiter Teil (Skalierung von laeufe/erwaermung.log mit I², RDS(on) max nach Datenblatt S. 6 und Kupferwiderstand): 50 A: Q7 107 °C, Q11 90 °C; 57,4 A: 138/113 °C; 61,2 A: 159/128 °C; 64,2 A: 178/143 °C. Der Vorschlag 64 Ω in Reihe zur Diode für 110 °C stimmt überschlägig: ln(16) · k/q = 0,239 mV/K, also 9,6 mV weniger bei 150 µA Stromdifferenz."
+  },
+  {
+   "befund": "B05-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Die Firmware wartet nach jedem Stopp 5 s, gibt Linux 2 s und löst dann die Selbsthaltung; im Zustand ENABLED vergleicht sie die Busse nicht. Das Verhalten nach einem Stopp ist in E4b bewusst hingenommen, die Art „widerspruch_entscheidung“ stimmt. Der Grad M ist richtig, weil sich die Lücke durch Firmware schließen lässt. Drei Punkte sind falsch oder unvollständig, siehe Berichtigung.",
+   "eigener_nachweis": "motion.c (lock, post_check, pmu_mo_update), app.c (drives_off_wait, force_off), pmu-parameters.yaml 0x0406 bis 0x0408. Der unveränderte Firmwarekern mit dem Testgerüst des Entwurfs hat den Defekt nach 5,2 s gemeldet und die Selbsthaltung nach 7,7 s gelöst, rechnerisch nach 5 + 2 s (rechnungen/B05X_schalterdefekt_test.txt, Fall 1). ADC-Fehler: rechnungen/B05X_imon.txt. Leckpfade: rechnungen/B05X_gate_leck.txt.",
+   "berichtigung": "(1) Die Prüfgröße „IMON über rund 2 A“ ist mit der heutigen Firmware nicht brauchbar. Der ADC des ESP32-S3 hat in der eingestellten Dämpfung 12 dB einen Gesamtfehler von ±50 mV, das sind ±4,8 A; der Prüfer hat nur den Offset von U2 (±0,4 A) angesetzt. Nötig sind ein eigener Messbereich (6 dB: ±1 A) und ein Nullabgleich (B05X-01). (2) E4b spricht nicht davon, dass Schalterdefekt und Kurzschluss zwei unabhängige Fehler sein müssen. Die dort genannten zwei Fehler sind der FET und der ESP32; dagegen spricht B05-01 nicht. Richtig bleibt, dass ein Kurzschluss den Schalter zerstören kann. (3) Die genannten Leckpfade (300 kΩ, 100 kΩ) gelten für Gate gegen Source. Gegen Masse genügen wegen der 54 V auf der Gate-Leitung schon 1,3 bis 1,6 MΩ (B05X-05). Außerdem fehlt der gesperrte Zustand nach dem Einschalten: Dort prüft die Firmware gar nicht (B05X-02)."
+  },
+  {
+   "befund": "B05-05",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Bei einem satten Kurzschluss direkt an den Klemmen kann der Hauptschalter mit auslösen, und die Aussage „endet vor dem Hauptschalter“ der Gesamtübersicht gilt nur für den Überstrom. POWER_STAGE.md nimmt ein gemeinsames Abschalten ausdrücklich hin; N und „bekannt_offen“ sind richtig. Zwei Teile der Begründung stimmen nicht, siehe Berichtigung.",
+   "eigener_nachweis": "rechnungen/B05X_selektivitaet.py (eigenes ngspice-Modell, Komparator von U1 mit R23/C5, Schwelle 102/120/134 A, Laufzeit 3,5 und 5,5 µs), Quelle 0,8 bis 1,5 µH: Klemme 25 nH ohne Wandler: Quelle 202 bis 257 A, U1 löst nach 7 bis 13 µs aus. Mit PC-Wandler an SYS_BUS: 132 bis 226 A, bei 1,5 µH nur an der unteren Schwelle. Armleitung 0,3 µH/10 mΩ mit Wandler: höchstens 70 bis 106 A, U1 bleibt ein. Armleitung 1 µH/40 mΩ: U1 löst typisch nicht aus. Zeitabstand beim Überstrom: Motion 108 bis 205 ms, Hauptschalter 320 bis 805 ms, kleinster Abstand 115 ms (B05X_zeitabstand.txt).",
+   "berichtigung": "(1) Die Laufzeit des Kurzschlusskomparators im Betrieb steht im Datenblatt: t(SCP_DLY) 3,5 µs typisch, 5,5 µs höchstens (LM74930-Q1, SNOSDF6, S. 8). Die Angabe 4 bis 4,6 µs auf S. 9 ist der Wert für den Start. (2) Der Eingangskondensator des PC-Wandlers an SYS_BUS fehlt in der Rechnung. Im normalen Betrieb liefert er einen großen Teil des Kurzschlussstroms rückwärts durch U3 (ohne externen Sperr-FET). Bei einem Kurzschluss in einer Armleitung bleibt der Akkustrom dann unter 110 A, und der Hauptschalter löst nicht aus. Die Auswirkung „ein Kurzschluss in einer Armleitung schaltet den ganzen Roboter ab“ gilt daher nur bei ausgeschaltetem PC-Zweig oder sehr kurzer Leitung."
+  },
+  {
+   "befund": "B05-06",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: TI empfiehlt eine Diode oder TVS am Ausgang gegen negative Spitzen (S. 38 und Bild 9-18, S. 39); sie fehlt, und D60 sitzt 160 bis 190 mm entfernt. Die Spannung ist aber zu günstig gerechnet, weil der Eingangskondensator des PC-Wandlers fehlt, den der Prüfer selbst als Hinweis an B09 nennt. Mit ihm schaltet Q7/Q8 beim Klemmenkurzschluss 290 bis 390 A statt rund 200 A ab, und der SRC-Pin kann seine Grenze von -30 V schon mit typischen Bauteilwerten überschreiten. Betroffen ist das Bauteil, das den Kurzschluss abschalten muss. Weil sich der Fall durch Bestückung (R7–R10) lösen lässt, ist er vor der Bestromung zu klären: M statt N. Bei Kurzschlüssen in einer Armleitung ab 0,3 µH bleibt typisch genug Reserve.",
+   "eigener_nachweis": "Eigenes ngspice-Modell (rechnungen/B05X_spice.py) mit der nachgereichten TDK-Kurve für C408–C410 (1,95 µF je Stück bei 40 V), R7–R10 10 Ω und PD 0,69 Ω/4 A. Ohne Wandler: 150 bis 215 A, SRC -14 bis -28 V, bei Klemme 25 nH -19 V; das deckt sich mit dem Prüfer. Mit PC-Wandler (angenommen 400 µF, 0,6 µH, 110 mΩ, weil kein Datenblatt vorliegt): 220 bis 390 A, SRC -21 bis -55 V, bei 25 nH -38 V; schon 100 µF ergeben dort -36 V. Ungünstige Streuung: SRC -78 V, VDS(Q7) 106 V. Armleitung 0,3 µH: typisch -5 bis -22 V. Wertet man t(SC) als reine Laufzeit statt als Entprellung, sind es an der Klemme mit Wandler -13 bis -27 V (B05X_laufzeit_statt_entprellung.txt). Empfindlichkeit: B05X_empfindlichkeit.txt.",
+   "berichtigung": "Schwere M statt N. Zahlen: typisch -13 bis -38 V, mit anderen Leiterbahninduktivitäten bis -55 V und mit ungünstiger Streuung bis -78 V, statt -14 bis -18,5 V und -33 V. VDS(Q7) erreicht ungünstig 106 V statt 68 V, die Aussage „kein Avalanche-Betrieb“ in B05.3 gilt also nicht in allen Fällen. Die Spannung an PD kann mit D415 am oberen Rand und warm (15,6 V bei 5 mA, +13 mV/K) rund 16,6 V erreichen, die Grenze ist 16 V. Einfachste Abhilfe ohne Layoutänderung: R7–R10 von 10 Ω auf 33 Ω. Damit sinkt die Spitze auf -12 V typisch und -28 V ungünstig; das Abschalten dauert 0,9 statt 0,4 µs, die Energie in Q7/Q8 bleibt bei 1 mJ (B05X_gatewiderstand.txt)."
+  },
+  {
+   "befund": "B05-07",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle genannten Stellen sind überholt oder falsch beschriftet, die Schaltung selbst ist richtig. Zusätzlich nennt ENTSCHEIDUNGEN E3 noch 0,35–0,68 s. Der Grundsatz „Software schaltet zuerst“ gilt für Ströme über 57–64 A damit nicht mehr; das ist mit E13 (F2) bewusst entschieden und steht richtig in der Gesamtübersicht. Der Grad I (Widerspruch in Unterlagen) ist richtig.",
+   "eigener_nachweis": "FIRMWARE_ANFORDERUNGEN.md Zeile FW-51 und Tabelle 3.1 (0,35–0,68 s, „unverändert“); POWER_STAGE.md, ENTSCHEIDUNGEN E2a und E13, AENDERUNGSLISTE_A3.md A3-10 (10 Ω); Netzliste R400 = RC0805FR-071KL (1 kΩ), C10 = B32522C0106J000; lesbarer Stromlaufplan Seite 3: C406 „47µF 3V“. Wirksame Zeit mit den nachgereichten TDK-Angaben für PET (+600 ppm/K, Feuchte, 3 % Drift): 108/144/205 ms (rechnungen/B05X_schwellen.txt)."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B05.6",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Skalierung (10,465 mV/A), Bereich (164 A am Pin) und Filter (0,77 ms) stimmen. Die Genauigkeit stimmt nicht, weil der Prüfer am Pin von U2 aufhört. Die Firmware liest IO5 mit 12 dB Dämpfung; dafür nennt das ESP32-S3-Datenblatt (v2.2, S. 66) nach der Kalibrierung ±50 mV Gesamtfehler, das sind ±4,8 A. Bei 13 A zeigt die Messung 7,4 bis 18,8 A statt 12,2 bis 13,9 A. Siehe B05X-01 und rechnungen/B05X_imon.txt."
+  },
+  {
+   "pruefpunkt": "B05.4",
+   "ergebnis": "haelt",
+   "begruendung": "Netzliste und Padlagen zeigen Q9/Q10 mit dem Drain am Motion-Bus und der Source an MOTION_COMMON; bei gesperrtem Gate sperren ihre Dioden zum Systembus. MOTION_COMMON bleibt über die Dioden von Q7/Q8 höchstens 0,7 V über SYS_BUS, der SRC-Pin sieht die Busspannung also nicht. Eine Zahl ist falsch: D60 ist eine SMCJ43A; 47,8–52,8 V ist nur die Durchbruchspannung bei 1 mA, geklemmt wird bei bis zu 69,4 V und 21,6 A. VDS an Q9/Q10 kann bei ausgefallenem Chopper daher über 53 V steigen, bleibt aber unter 100 V. Für dauernde Rückspeisung taugt D60 nicht."
+  },
+  {
+   "pruefpunkt": "B05.7",
+   "ergebnis": "haelt",
+   "begruendung": "Eigene Kontrolle der Lasten aus der Netzliste (R332 22 kΩ, Teiler R254, R302, R308, U30 mit REF5025, LM339B, Bereitmeldung über 4,7 kΩ): zusammen 16,3 kΩ und 3 bis 5 mA. 3 V Abfall mit 5,2 mF dauern höchstens 2,9 s bei erlaubten 5 s. Vor dem Abgleich der Busspannung (ADC ±50 mV mal 23 = ±1,15 V, Teiler ±2 %) können bis zu 5 V Abfall nötig sein; das dauert ohne Verbrauch der Antriebe rund 4,8 s. Der Abgleich FW-34 muss deshalb vor dem ersten Betrieb mit allen Kapazitäten erledigt sein, sonst droht eine falsche Defektmeldung."
+  },
+  {
+   "pruefpunkt": "B05.1",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage „normales Einschalten ist bestanden“: Im eigenen Modell mit nur einem leitenden FET ergeben 4,33 mF 4,4 A, 3,7 J und eine Ausnutzung von 0,19/0,26; 5,2 mF mit schneller Rampe und 5 A Last 0,39/0,52; 10 mF 0,57/0,76. Der Bus steht nach 42 bis 47 ms auf 95 % (rechnungen/B05X_rampe.txt, Abschnitt A)."
+  },
+  {
+   "pruefpunkt": "B05.2",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Schwellen und Zeiten: Überstrom 57,4/61,2/64,2 A, Kurzschluss 85,8/100/115,1 A, Verriegelung mit 0,21–0,33 V unter V(TMR_OC) min 1,112 V sicher. Mit den nachgereichten TDK-Angaben für PET-Kondensatoren wird die Spanne etwas breiter: 108/144/205 ms bis FLT_I und 118/158/224 ms bis zur eigenen Abschaltung. Der kleinste Zeitabstand zum Hauptschalter beträgt 115 ms statt 132 ms; die Aussage bleibt richtig (B05X_schwellen.txt, B05X_zeitabstand.txt)."
+  },
+  {
+   "pruefpunkt": "B05.3",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Teilaussage „194–211 A beim Abschalten, VDS(Q7) höchstens 54 V, ungünstig 68 V, V(MOTION_COMMON) -14 bis -18,5 V“: Sie gilt nur ohne die Eingangskondensatoren der Wandler an SYS_BUS. Mit dem PC-Wandler sind es beim Klemmenkurzschluss 290 bis 390 A, ungünstig 106 V und typisch bis -38 V am SRC-Pin (Urteil zu B05-06). Das Abschalten unter Last über INP bei 50 A hält: 0,6 A/ns, SYS_BUS 50,4 V, VDS 12 V (B05X_spice_abschalten.txt)."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B05X-01",
+   "bereich": "B05",
+   "pruefpunkt": "B05.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Motion-Strom am ESP32 hat ±4,8 A Fehler; die Ruhestromprüfung mit 12 A ist damit nicht wirksam eingestellt",
+   "ort": {
+    "refdes": [
+     "U10.5",
+     "R258",
+     "R59",
+     "R60",
+     "R61",
+     "U60.8"
+    ],
+    "netze": [
+     "MOTION_IMON_ADC",
+     "MOTION_IMON_INPUT"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c (ADC_ATTEN_DB_12 für alle Kanäle); contracts/hardware/pmu-parameters.yaml, 0x0205"
+   },
+   "beschreibung": "IMON kommt mit nur 10,465 mV/A am ADC an. Die Firmware liest alle Kanäle mit 12 dB Dämpfung (Bereich bis 2900 mV). Dafür gibt Espressif nach der Kalibrierung einen Gesamtfehler von ±50 mV an, also ±4,8 A. Die Ruhestromprüfung FW-52 (Schwelle 12 A, höchstens 13 A) ist laut FIRMWARE_ANFORDERUNGEN der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A, etwa an der Leitung 1,0 mm² zum Lift-Wandler (13 A, Stecker J8 12 A). Sie spricht je nach Baustein bei wahren 6,5 bis 17,7 A an. Der genutzte Bereich ist unnötig grob: 100 A sind nur 1,05 V. Ein Abgleich mit nennenswertem Strom ist im Prüfplan nicht vorgesehen; Stufe C läuft ohne Antriebe.",
+   "nachweis": "rechnungen/B05X_imon.py: Fehler von U2 (±0,2 mV, ±1,27 %), RSH2 (±1,8 % mit Temperatur) und Masseversatz ergeben bei 12 A nur 11,2 bis 13,0 A; mit ±50 mV sind es 6,5 bis 17,8 A, bei 45 A 38,5 bis 52,4 A. Mit 6 dB (Bereich 1600 mV = 153 A, ±10 mV) spricht die Schwelle bei 10,2 bis 13,8 A an, mit 2,5 dB (1100 mV = 105 A, ±6 mV) bei 10,5 bis 13,4 A. board.c Zeile 144 und 146: ADC_ATTEN_DB_12 für jeden Kanal; pmu_imon_ma rechnet nur mit den festen Startwerten 0 mV und 10465 µV/A.",
+   "empfehlung": "IO5 mit eigener, kleinerer Dämpfung lesen (6 dB) und mehr Werte mitteln; der Pin sieht höchstens 2,5 V, bleibt also unter der Versorgung. Nullpunkt bei gesperrtem Gate selbsttätig abgleichen und die Empfindlichkeit einmal mit bekanntem Strom von mindestens 20 A gegen den INA228 bestimmen. Bis dahin die Ruhestromschwelle so wählen, dass Schwelle plus Fehler unter 13 A bleibt, und den Schritt in den Prüfplan aufnehmen.",
+   "auswirkung": "Ein Fehlerstrom von 13 bis 17 A in der dünnsten Leitung bleibt im Stillstand unbemerkt, oder die Prüfung stoppt die Antriebe schon bei zulässigem Haltestrom. Auch die in B05-04 vorgeschlagene Erkennung über 2 A funktioniert so nicht.",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet v2.2 (05.03.2026), S. 66 Tab. 5-6",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 9 und S. 26 Gl. 12–13",
+    "Bourns, CSS4J-4026, Datenblatt (Toleranz 1 %, TK)"
+   ]
+  },
+  {
+   "id": "B05X-02",
+   "bereich": "B05",
+   "pruefpunkt": "B05.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Nach einem Neustart erkennt die Firmware einen durchlegierten Motion-Schalter nicht und meldet „gesperrt“, obwohl die Antriebe versorgt sind",
+   "ort": {
+    "refdes": [
+     "Q7",
+     "Q8",
+     "U10.6"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "MOTION_BUS_ADC"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c (pmu_mo_init, lock, pmu_mo_update); hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66"
+   },
+   "beschreibung": "FW-66 verlangt, den Schalterdefekt nichtflüchtig zu speichern, beim nächsten Einschalten erneut zu prüfen und den Fehler nur durch eine bewusste Service-Quittung zu löschen. Der Firmwarekern hält den Defekt nur im Arbeitsspeicher (motion.h: „latched until the next start“) und prüft den Schalter nur nach einem Stopp und bei einer Freigabeanforderung. Nach dem Aus- und Einschalten liegt der Motion-Bus über den defekten FET und die Dioden von Q9/Q10 sofort an Spannung. Die PMU meldet trotzdem LOCKED, keine Sperrgründe und kein Ereignis zum Schalter. J22, Watchdog und Software-Stopp haben in diesem Zustand keine Wirkung.",
+   "nachweis": "rechnungen/B05X_schalterdefekt_test.c mit dem unveränderten Kern pmu_core und dem Testgerüst des Entwurfs, Ausgabe B05X_schalterdefekt_test.txt: Im Betrieb wird der Defekt nach 5,2 s gemeldet, die Selbsthaltung fällt nach höchstens 7,7 s, im Flash steht ein Eintrag MOTION_SWITCH_DEFECT. Nach dem Neustart mit demselben Defekt: Zustand LOCKED, Bus 40,0 V bei 40,0 V Akku, Sperrgründe 0x0000, nach 10 min keine Meldung; J22 geöffnet, nach 8 s weiter 40,0 V und keine Defektmeldung. Erst 5,2 s nach einer Freigabeanforderung erscheint der Defekt. Eine Suche im Quelltext zeigt keine Stelle, die den gespeicherten Eintrag beim Start auswertet.",
+   "empfehlung": "Im Zustand LOCKED dauernd prüfen: Bleibt MOTION_BUS länger als switch_check_time_ms weniger als switch_check_drop_mv unter der Akkuspannung, gilt der Schalter als defekt. Im einfachsten Fall die Prüfung nach einem Stopp auch beim Start anstoßen. Den Defekt wie in FW-66 verlangt im Flash führen und nur durch eine Service-Quittung löschen. Den Fall in die Testprogramme und in den Prüfplan aufnehmen.",
+   "auswirkung": "Nach einem Schalterdefekt und erneutem Einschalten arbeiten Personen an einem Roboter, dessen Anzeige „Antriebe gesperrt“ meldet, dessen Antriebe aber versorgt sind und dessen Not-Halt nicht wirkt.",
+   "quellen": [
+    "Projektunterlage FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66",
+    "Projektunterlage contracts/hardware/pmu-events.yaml, 0x0408 (loeschen: neustart, nur neuer Start mit bestandener Prüfung)"
+   ]
+  },
+  {
+   "id": "B05X-03",
+   "bereich": "B05",
+   "pruefpunkt": "B05.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Erneutes Einschalten mit durchlegiertem Q7 oder Q8 überlastet Q1–Q3 und gefährdet damit den zweiten Abschaltweg",
+   "ort": {
+    "refdes": [
+     "Q1",
+     "Q2",
+     "Q3",
+     "U1.14",
+     "Q7",
+     "Q8"
+    ],
+    "netze": [
+     "MAIN_HGATE",
+     "SYS_BUS_P",
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     60.0,
+     30.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b"
+   },
+   "beschreibung": "E4b stützt sich bei defektem Motion-Schalter allein auf den Hauptschalter. Leitet Q7 oder Q8 dauerhaft, hängt der ganze Motion-Bus schon beim nächsten Einschalten am Hauptschalter: 0,94 mF auf der Platine, mit Antrieben und Lift-Wandler 4,35 mF. Die Rampe von U2 wirkt nicht mehr. HGATE hat keinen Kondensator, der Systembus steigt deshalb in 1,8 bis 3,4 ms (typisch) auf 42 V. Q1–Q3 sind PSMN1R0-100ASF ohne verstärkte SOA (42 V, 1 ms: 20 A statt 55 A beim PSMN1R4-100ASE). Der Ladestrom liegt mit typisch 54 bis 102 A unter der Kurzschlussschwelle des Hauptschalters (120 A), und das Überstromzeitglied braucht 0,3 s; es schaltet also nichts ab. Besteht der Kurzschluss, der Q7/Q8 zerstört hat, noch, schaltet der Hauptschalter direkt auf ihn ein. Die Firmware kann das nicht verhindern, weil sie erst nach dem Hauptschalter läuft.",
+   "nachweis": "rechnungen/B05X_neustart_mit_defekt.py (SOA Fig. 3 digitalisiert, I(HGATE) 39/55/75 µA, QGD 21/69,5/160 nC und Crss-Kurve): typisch 54 bis 102 A, 3,8 J; Ausnutzung 3,3 bis 4,4, wenn ein FET den Strom trägt, und 1,1 bis 1,5 bei gleichmäßiger Verteilung auf drei. Langsamster Fall 16,5 A, 1,7 und 0,6. Nur mit der Platinenkapazität bleibt es unter 1. Einschalten auf bestehenden Kurzschluss (B05X_haupt_auf_kurzschluss.py): typisch 1,5 bis 1,9, langsam 2,4 bis 2,9.",
+   "empfehlung": "Nach MOTION_SWITCH_DEFECT und nach jeder Kurzschlussabschaltung nicht wieder einschalten, bevor die Antriebe abgesteckt sind und der Motion-Bus und Q7/Q8 gemessen wurden; das in Bedienung und Prüfplan festlegen und am Gerät anzeigen. Den Defekt speichern (B05X-02), damit er nach einem versehentlichen Einschalten sofort gemeldet wird. Für Rev B den Anstieg des Systembusses begrenzen (Kondensator an HGATE, FETs mit verstärkter SOA) oder den zweiten Motion-Schalter vorsehen (E4b, Variante C).",
+   "auswirkung": "Der erste Defekt kann beim nächsten Tastendruck den Hauptschalter mitreißen. Danach trennt keine Elektronik mehr, nur noch die 60-A-Sicherung und das BMS.",
+   "quellen": [
+    "Nexperia, PSMN1R0-100ASF, Product data sheet, 20 October 2025, S. 4 Fig. 3, S. 6 (QGD, Ciss, Crss)",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 8 (I(HGATE) 39/55/75 µA)"
+   ]
+  },
+  {
+   "id": "B05X-04",
+   "bereich": "B05",
+   "pruefpunkt": "B05.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Flanken an CS+, CS– und ISCP überschreiten beim Klemmenkurzschluss den neuen Grenzwert 60 V/µs",
+   "ort": {
+    "refdes": [
+     "U2.17",
+     "U2.18",
+     "U2.19",
+     "R30",
+     "R32",
+     "RSH2"
+    ],
+    "netze": [
+     "MOTION_KELVIN_N",
+     "MOTION_CS_P",
+     "MOTION_ISCP"
+    ],
+    "koordinate_mm": [
+     125.0,
+     50.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/03_motion_gate_tps48110.kicad_sch"
+   },
+   "beschreibung": "Die Fassung E des Datenblatts (April 2026) führt als absoluten Grenzwert neu eine Flankensteilheit von höchstens 60 V/µs an VS, CS+, CS– und ISCP ein. VS ist über R418/C8 gefiltert (unter 7 V/µs). CS– hängt direkt am Fühlanschluss von RSH2, CS+ und ISCP nur über Widerstände mit Kondensatoren gegen CS–, nicht gegen Masse; alle drei folgen dem Systembus. Bei einem Kurzschluss bricht der Bus in weniger als 1 µs ein, beim Abschalten steigt er in einigen 100 ns auf die Klemmspannung von D2. Der Grenzwert kommt in keiner Unterlage des Entwurfs vor.",
+   "nachweis": "rechnungen/B05X_empfindlichkeit.py und B05X_spice.txt, Steilheit an CS– über 100 ns: Klemmenkurzschluss ohne Wandler 52 bis 72 V/µs, mit PC-Wandler an SYS_BUS 78 bis 140 V/µs, ungünstig 230 V/µs; Armleitung 0,3 µH 49 bis 61 V/µs, 1 µH 41 bis 44 V/µs. Beim normalen Stopp mit 50 A sind es 22 V/µs (über 20 ns bis 78 V/µs bei 1 bis 2 V Hub). Das Datenblatt nennt weder Zeitfenster noch Flankenrichtung. Mit R7–R10 = 33 Ω sinkt der Wert von 123 auf 64 V/µs (B05X_gatewiderstand.txt).",
+   "empfehlung": "Beim Kurzschlussversuch mit begrenzter Energie die Flanke an TP8 gegen den GND-Pin von U2 messen. R7–R10 auf 33 Ω erhöhen (hilft auch bei B05-06). Für Rev B Plätze für Ferritperlen in CS+ und CS– und Kondensatoren nach Masse vorsehen, wie in Bild 9-18 des Datenblatts.",
+   "auswirkung": "U2 kann bei einem harten Kurzschluss beschädigt werden und danach Strommessung oder Abschaltung verlieren, ohne dass es auffällt.",
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 7 (Voltage slew rate on drain side input pins, max. 60 V/µs), S. 39 Bild 9-18, S. 42 (Änderung D nach E)",
+    "TDK, DC-Bias-Kurve C3225X7S2A475K200AB, abgerufen 2026-12-21"
+   ],
+   "klaerung": "Messung der Flanke an MOTION_KELVIN_N (TP8) gegen U2.6 bei einem Kurzschluss an J3/J4 mit begrenzter Energie, Tastkopf mit kurzer Masse; dazu Rückfrage bei TI, für welches Zeitfenster und welche Richtung der Grenzwert gilt. Bleibt die Flanke unter 60 V/µs oder gilt der Wert nur für steigende Flanken beim Anstecken, ist der Punkt erledigt."
+  },
+  {
+   "id": "B05X-05",
+   "bereich": "B05",
+   "pruefpunkt": "B05.8",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Gate-Ansteuerung ist so hochohmig, dass ein Leckpfad von 1,3 bis 1,6 MΩ nach Masse Q7–Q10 in den Linearbetrieb bringt",
+   "ort": {
+    "refdes": [
+     "R34",
+     "R17",
+     "R18",
+     "R19",
+     "R20",
+     "D415.1",
+     "R400.1",
+     "C400.1"
+    ],
+    "netze": [
+     "MOTION_GATE_DRIVE",
+     "MOTION_GATE_RC",
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     187.0,
+     102.9
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/03_motion_gate_tps48110.kicad_sch"
+   },
+   "beschreibung": "Im eingeschalteten Zustand liegt MOTION_GATE_DRIVE auf rund 54 V gegen Masse und wird nur über 180 kΩ aus BST gehalten, das sind höchstens 67 µA. Ein Leckstrom nach Masse geht voll zulasten der Gate-Source-Spannung. Die Platine bekommt keinen Schutzlack (E8); dort sind Kriechströme nur an den Spannungsteilern bedacht, nicht am Gate. Offene Anschlüsse mit 54 V Unterschied liegen 0,87 mm auseinander (D415.1 gegen R400.1), die Fläche BATT_N beginnt 0,40 mm neben R34.2 unter Lötstopplack. Weder U2 noch die Firmware bemerkt die zu kleine Gate-Spannung (siehe B05-04).",
+   "nachweis": "rechnungen/B05X_gate_leck.py, V(BST-SRC) 12 V, SYS 42 V: Leck nach Masse 10 MΩ: VGS 10,3 V; 3 MΩ: 8,4 V; 2 MΩ: 7,1 V; 1,5 MΩ: 5,8 V; 1,3 MΩ: 5,1 V; 1 MΩ: 3,6 V. Unter rund 6 V steigt RDS(on) steil an (Datenblatt Fig. 9). Mit R34 = 39 kΩ und C400 = 220 nF (gleiche Rampe) liegt die Grenze bei 0,26 bis 0,32 MΩ. Abstände: B05X_gate_abstand.txt aus der Platinendatei. TI nennt 100 kΩ als Ausgangswert (S. 20).",
+   "empfehlung": "Platine nach dem Handlöten gründlich von Flussmittel reinigen und die Gate-Source-Spannung im eingeschalteten Zustand messen (Soll über 10 V), auch nach Feuchtebelastung. In der Firmware SYS_BUS gegen MOTION_BUS im Betrieb vergleichen (B05-04). Bei der nächsten Bestückungsänderung R34 kleiner und C400 entsprechend größer wählen, C_BST dazu nachrechnen; in Rev B den Bereich lackieren oder die Abstände vergrößern.",
+   "auswirkung": "Bei Feuchte oder Flussmittelresten steigt die Verlustleistung in Q7–Q10 unbemerkt; im ungünstigen Fall gehen die FETs im Linearbetrieb unter Last kaputt.",
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8 (V(BST–SRC), I(BST)), S. 20 (R1 100 kΩ)",
+    "Nexperia, PSMN1R4-100ASE, Product data sheet, 20 October 2025, S. 7 Fig. 9 und 10"
+   ]
+  }
+ ],
+ "bemerkung": "Alle Rechnungen beruhen auf eigenen Eingangswerten aus Netzliste, Platinendatei und Datenblättern; die Skripte des ersten Prüfers wurden nur gelesen, um Abweichungen zu erklären. Die nachgereichten TDK-Unterlagen sind eingerechnet: C408–C410 zusammen 5,6 µF bei 42 V (Prüfer: 6 µF angenommen), C406 rund 33 µF bei 1,8 V, C10 mit PET-Temperaturgang; keine Aussage kippt dadurch. Die Induktivitäten in den ngspice-Fällen sind geschätzt, nicht gemessen; die Spannweite steht in B05X_empfindlichkeit.txt. Hinweise für andere Bereiche: B04: Einschalten des Hauptschalters auf einen Kurzschluss belastet Q1–Q3 typisch bis ungünstig mit dem 1,5- bis 2,9-Fachen der SOA (B05X_haupt_auf_kurzschluss.txt). B09: Bei einem Klemmenkurzschluss am Motion-Bus fließen aus dem Eingangskondensator des PC-Wandlers innerhalb von rund 6 µs etwa 140 bis 210 A rückwärts durch U3 (angenommen 400 µF, Leitung 0,5 bis 1 m). B19: Eine offene Lötstelle an U2.14 (PD) fällt vor dem ersten Stopp nicht auf; Abschaltzeit und VGS gehören in den Prüfplan. B20: B05X-01 und B05X-02 betreffen auch die Firmware-Schnittstelle.",
+ "dateien": [
+  "rechnungen/B05X_daten.py",
+  "rechnungen/B05X_daten.txt",
+  "rechnungen/B05X_empfindlichkeit.py",
+  "rechnungen/B05X_empfindlichkeit.txt",
+  "rechnungen/B05X_gate_abstand.py",
+  "rechnungen/B05X_gate_abstand.txt",
+  "rechnungen/B05X_gate_leck.py",
+  "rechnungen/B05X_gate_leck.txt",
+  "rechnungen/B05X_gatewiderstand.py",
+  "rechnungen/B05X_gatewiderstand.txt",
+  "rechnungen/B05X_haupt_auf_kurzschluss.py",
+  "rechnungen/B05X_haupt_auf_kurzschluss.txt",
+  "rechnungen/B05X_imon.py",
+  "rechnungen/B05X_imon.txt",
+  "rechnungen/B05X_kennlinien.json",
+  "rechnungen/B05X_kennlinien.py",
+  "rechnungen/B05X_kennlinien.txt",
+  "rechnungen/B05X_kurzschluss_ein.py",
+  "rechnungen/B05X_kurzschluss_ein.txt",
+  "rechnungen/B05X_laufzeit_statt_entprellung.py",
+  "rechnungen/B05X_laufzeit_statt_entprellung.txt",
+  "rechnungen/B05X_leitungsende.py",
+  "rechnungen/B05X_leitungsende.txt",
+  "rechnungen/B05X_netz.py",
+  "rechnungen/B05X_neustart_mit_defekt.py",
+  "rechnungen/B05X_neustart_mit_defekt.txt",
+  "rechnungen/B05X_rampe.py",
+  "rechnungen/B05X_rampe.txt",
+  "rechnungen/B05X_schalterdefekt_test.c",
+  "rechnungen/B05X_schalterdefekt_test.txt",
+  "rechnungen/B05X_schreiben.py",
+  "rechnungen/B05X_schwellen.py",
+  "rechnungen/B05X_schwellen.txt",
+  "rechnungen/B05X_selektivitaet.py",
+  "rechnungen/B05X_selektivitaet.txt",
+  "rechnungen/B05X_spice.py",
+  "rechnungen/B05X_spice.txt",
+  "rechnungen/B05X_spice_abschalten.py",
+  "rechnungen/B05X_spice_abschalten.txt",
+  "rechnungen/B05X_vergleich_1r0ase.py",
+  "rechnungen/B05X_vergleich_1r0ase.txt",
+  "rechnungen/B05X_zeitabstand.py",
+  "rechnungen/B05X_zeitabstand.txt"
+ ]
+}

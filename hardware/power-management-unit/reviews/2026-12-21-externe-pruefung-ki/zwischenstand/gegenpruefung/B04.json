@@ -1,0 +1,204 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B04",
+ "urteile": [
+  {
+   "befund": "B04-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern ist mit einem eigenen Modell bestätigt: Beim Einschalten in einen Kurzschluss am Systembus und beim Einschalten auf den entladenen Motion-Bus (Q7/Q8 durchlegiert) haben Q1-Q3 keine SOA-Reserve. Der Fall ist real möglich: Nach jeder Kurzschlussabschaltung ist der Tastendruck der einzige Neustart, und FW-66 sieht nach gemeldetem Defekt des Motion-Schalters ein erneutes Einschalten vor; der Hauptschalter schließt dabei, bevor die Firmware läuft. Kein anderes Bauteil begrenzt die Energie. Zu Q1-Q3 gibt es keine bewusste Entscheidung (E2a und F10 betreffen nur Q7-Q10), die Art neu stimmt. Kalt und mit ähnlichen Schwellenspannungen bleibt die Belastung unter der Kurve, warm oder bei ungleichen FETs nicht. Schweregrad M nach 6.2: nicht abgedeckter Fehlerfall, durch Bestückung lösbar, 60-A-Sicherung als Rückfall. Der Punkt liegt an der Grenze zu H, weil die Kurzschlussabschaltung dabei die eigenen Schalter gefährdet; der FET-Typ muss vor der Bestellung der Bestückung feststehen, weil sich drei CCPAK1212 auf 70-µm-Kupfer kaum nachträglich tauschen lassen. Drei Nebenpunkte des Befunds sind falsch oder nicht belegt, siehe Berichtigung.",
+   "eigener_nachweis": "rechnungen/B04X_start_in_kurzschluss.py/.txt: eigene elektrothermische Rechnung mit Transfer-, Kapazitäts-, Zth- und SOA-Kurven aus den Vektordaten des Datenblatts PSMN1R0-100ASF (20.10.2025, S. 4, 5, 7, 8); SOA bei 42 V: 100 µs 251 A, 1 ms 20,4 A, 10 ms 7,5 A. Kurzschluss 5 mΩ, typische Werte: Ausnutzung 0,37 / 0,75 / 1,34 bei 25 °C und 0,78 / 1,42 / 2,90 bei 90 °C (drei gleiche FETs / 0,2 V Schwellenunterschied / ein FET trägt alles), 0,4 bis 1,8 J im höchstbelasteten FET; langsame Toleranzecke 2,8 und 6,3, schnelle Ecke 0,60 und 1,23 (jeweils ein FET, 25 und 90 °C). Auf 4337 µF: 0,63 / 1,19 / 1,87 bei 25 °C und 1,07 / 1,86 / 3,18 bei 90 °C. Der erste Prüfer nennt 1,15 / 2,55 und 2,03 / 3,51; die Abweichung beträgt höchstens 17 %. Normales Einschalten mit der TDK-Kennlinie von C408-C410: Ausnutzung höchstens 0,02 (B04X_normal_einschalten.txt).",
+   "berichtigung": "(1) Die Abhilfe mit nur zwei FETs in der HGATE-Bank ist aus der Empfehlung zu streichen: MAIN-001 ist LOCKED und schreibt mosfets_per_bank: 3 vor. (2) Nicht belegt ist, dass die Anlauf-Kurzschlusserkennung LV_SCP hier bei rund 40 A auslösen würde und nur wegen der Lage des Shunts unwirksam ist. Nach SNOSDF6 S. 20 Bild 7-7 liegen HV_SCP und LV_SCP am selben ISCP-Pin mit derselben 11-µA-Senke; mit R23 = 3,65 kΩ gilt für beide nominell 60 mV, also 120 A, solange die Senke arbeitet. Ursache ist die auf 120 A gelegte Schwelle zusammen mit der langsamen Gate-Rampe von 0,4 bis 1,7 V/ms. (3) Der Titel sollte die Bedingung nennen: Überschreitung bei warmen FETs oder ungleichen Schwellenspannungen, nicht bei jedem Start in den Kurzschluss."
+  },
+  {
+   "befund": "B04-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: VS hängt ohne Serienwiderstand, ohne Kondensator von mindestens 1 µF und ohne Klemme am Akkueingang, Shunt und Messpins liegen vor dem Schalter, und ein harter Kurzschluss am Systembus bringt U1 außerhalb der absoluten Grenzwerte. Die Liste der verletzten Grenzwerte ist aber unvollständig, und die Verletzung tritt schon mit typischen Werten auf, nicht erst in Toleranzecken. Kein anderes Bauteil fängt das ab: D404 (3 A) hat bei 300 bis 400 A rund 10 V Flussspannung, D1 und D2 klemmen negativ erst bei rund -50 V. Für Kurzschlüsse an J3/J4 oder im Armkabel bleibt der Systembus dagegen meist positiv; der Befund betrifft vor allem Fehler auf der Platine. Schweregrad M: nicht abgedeckter Fehlerfall mit der 60-A-Sicherung als Rückfall (rund 16 bis 39 ms bei 650 A). Die Behebung ist eine Platinenänderung und gehört deshalb vor die Bestellung (Prüfkonzept 1.2).",
+   "eigener_nachweis": "rechnungen/B04X_kurzschluss_im_betrieb.py/.txt: eigenes ngspice-Modell (gesteuerte Quelle nach den Datenblattkurven, C408-C410 nach TDK-Kennlinie, Eigeninduktivität des Shunts 0,2 bis 3 nH im Messsignal). Kurzschluss 10 bis 100 nH, Quelle 0,5 bis 3 µH, typische FETs, Streuinduktivität D1 bis Q1-Q3 10 nH: VS-Pin 72 bis 81 V (69,6 V bei 7 nH); OUT gegen VS -72 bis -81 V für 0,1 bis 0,2 µs (Grenze -65 V, SNOSDF6 S. 5); CAP gegen OUT 85 bis 94 V (Grenze 85 V); C-Pin -7 bis -14 V für 2,5 bis 11 µs und VS-Pin -7 bis -14 V für 1,6 bis 4,3 µs (Grenze jeweils -1 V). Ungünstige Ecke: VS 80 bis 124 V. Die negativen Spitzen des ersten Prüfers (-4 bis -17 V) stimmen damit überein. Überschlägig (Eingangsstruktur 0,8 V und 0,2 Ω) fließen dabei mehrere zehn Ampere durch VS und C, weil dort kein Serienwiderstand liegt. TI-Prüfboard: SLUUCW6 S. 11 (R13, C18, D7, D8).",
+   "berichtigung": "(1) Grenzwerte und Ort ergänzen: U1.15 OUT gegen U1.22 VS (-65 V), U1.23 CAP gegen OUT/A (85 V) und U1.24 C gegen GND (-1 V); alle drei werden schon mit typischen Werten verletzt. (2) VS typisch rund 62 bis 81 V je nach angenommener Streuinduktivität von 7 bis 10 nH, nicht 62 bis 67 V; 70 V sind also auch typisch nicht sicher eingehalten. (3) Dieselben negativen Spitzen treffen U11 über nur 10 Ω (R223-R225), also mit rund 1 A; der INA228 lässt an IN+, IN- und VBUS höchstens -0,3 V und 5 mA zu (SLYS021A S. 3). (4) Empfehlung um den C-Pin ergänzen: kleiner Serienwiderstand (höchstens rund 22 Ω wegen bis zu 32 µA Strom am C-Pin) und Klemme direkt an U1.24. (5) Als Folge ausdrücklich nennen, dass die Behebung eine Platinenänderung ist."
+  },
+  {
+   "befund": "B04-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "verdacht",
+   "begruendung": "Unabhängig bestätigt: VS und CS- brechen beim harten Kurzschluss unter die POR-Schwelle ein, bevor die Kurzschlussschwelle erreicht ist. Nach SNOSDF6 S. 19 setzt VS unter V(VS_PORF) die interne Verriegelung zurück; zugleich fällt CS- unter 3 V, so dass U1 zwischen HV_SCP und LV_SCP umschaltet. Reaktionszeit, Zustand von FLT und Gate-Senke in diesem Bereich nennt TI nicht, deshalb bleibt es ein Verdacht. Schon ein kurzer FLT-Impuls würde das Latch U23 setzen; fehlt er, bleibt nur SW_BROWNOUT, und ein zweiter Anlauf in den Kurzschluss (B04-01) ist davor möglich. Das TI-Prüfboard stützt VS mit 10 kΩ, 1 µF und einer Diode von der gemeinsamen Source; die Oszillogramme von TI gelten hier also nicht. MAIN_EN fällt im selben Augenblick ebenfalls unter die Abschaltschwelle (B04-08) und führt zum gleichen Ergebnis. M ist für den Verdacht angemessen. Bestätigt eine Messung den selbsttätigen Zweitstart, ist MAIN-001 (LOCKED, Neustart nur über den Taster) verletzt und der Punkt als H zu führen.",
+   "eigener_nachweis": "rechnungen/B04X_kurzschluss_im_betrieb.txt: VS unter 2,45 V (typische fallende POR-Schwelle, SNOSDF6 S. 12 Bild 6-15) für 3,7 bis 15,8 µs, davon 0,8 bis 9,0 µs vor Erreichen der Kurzschlussschwelle, für 0,5 bis 3 µH Quelle und 10 nH bis 1 µH Fehlerinduktivität. Netzliste: U1.22 direkt an BATT_SENSED_P, C1 100 nF (67 nF bei 42 V) nach 11,3 mm Leitung; U23.7 (MAIN_FAULT_SET_N) wird nur aus U24 gebildet (MAIN_CAPTURE_EN und MAIN_FAULT_ANY, also FLT oder SW_BROWNOUT). TI SLUUCW6 S. 10 und 11."
+  },
+  {
+   "befund": "B04-04",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Netzliste und Datenblatt geben dem Befund recht. Beide Teiler von U1 hängen an BATT_SENSED_P; bei Rückspeisung sperren Q4-Q6, und die Akkuseite bleibt auf Akkuspannung. Der OV-Pin kann den Bus weder messen, noch könnte das Öffnen von Q1-Q3 ihn begrenzen. Der Nachtrag vom 2026-12-19 zu FW-74 nennt den Überspannungsschutz des Hauptschalters ausdrücklich als verbleibenden Schutz; die Entscheidung stützt sich also auf eine Funktion, die es für diesen Fall nicht gibt. Die Art widerspruch_entscheidung ist deshalb richtig. Fällt U30 oder CHOP_10V aus, fehlen Chopper und 46-V-Abschaltung gemeinsam; es bleiben die Firmware (43,5 V sofort, 45 V) und die TVS-Dioden. M ist angemessen: Fehlerfall ohne Rückfallebene in Hardware, durch Firmware und eine neue Entscheidung zu klären.",
+   "eigener_nachweis": "Netzliste: R25.1 und R27.1 an BATT_SENSED_P, U1.3 (SW) offen, U32.3 (Versorgung von Chopper- und 46-V-Komparator) und U31.2 an CHOP_10V aus U30.1, U30.8 an MOTION_BUS_P. SNOSDF6 S. 17 Abschnitt 7.3.2.2 (Rückstromsperre) und S. 21. Eigene Schwellen: OV steigend 43,19 / 44,56 / 47,12 V (rechnungen/B04X_schwellen.txt); Bus bei noch leitender Sperre höchstens 42,0 V + 8,6 A x 60 mΩ = 42,5 V. Firmware: app.c Zeile 411, Startwert ov_no_chopper_stop_mv 43 500 mV. ENTSCHEIDUNGEN.md, letzter Absatz; GESAMTUEBERSICHT.md Abschnitt 4.1."
+  },
+  {
+   "befund": "B04-05",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Eigene Rechnung mit den nachgereichten Unterlagen zu C3 und zur Sicherung ergibt dasselbe Bild. Der Punkt ist in REV_A_ASSUMPTIONS A04 und in E2c als offen genannt; Art und Schwere stimmen. Die Reihenfolge zum Motion-Gate bleibt über die Zeit gewahrt (Motion höchstens 0,23 s, Hauptschalter mindestens 0,32 s). Was unterhalb dieser Schwelle am Systembus geschieht, ist ein eigener Punkt, siehe B04X-01.",
+   "eigener_nachweis": "rechnungen/B04X_schwellen.txt: Gleichung 3 ergibt 79,8 A, linear ungünstigst 61,3 bis 102,5 A; C3 mit Toleranz ±10 %, Drift 3 %, +600 ppm/K und Feuchte 28,0 bis 39,1 µF (TDK Film Capacitors, General technical information 10/2025, S. 3, 10, 12, 13), FLT nach 0,317 / 0,457 / 0,803 s, HGATE nach 0,337 / 0,502 / 0,956 s; Kurzschluss 102,3 / 120,3 / 134,1 A. Sicherung: Littelfuse BF1 60 A bei 90 A 90 bis 3600 s, MIDI 70 V 60 A bei 81 A 300 bis 3600 s; ein Fehlerstrom in diesem Bereich steht also Minuten bis zu einer Stunde an."
+  },
+  {
+   "befund": "B04-06",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Die Verschiebung der Schwelle durch den Isolationswiderstand ist richtig gerechnet, der Punkt ist aber nicht neu: ENTSCHEIDUNGEN.md nennt in E2d unter Bekannte Grenzen für 47 µF die Toleranz von ±20 % und den Isolationswiderstand (mindestens rund 1 MΩ, bis +1 %), und AENDERUNGSLISTE_A3.md verlangt zu A3-04 die Prüfung im Datenblatt vor der Bestellung. Die Verzögerung ist mit dem Nennwert gerechnet; die nachgereichte TDK-Kennlinie ergibt bei 0,55 bis 0,8 V nur 41 bis 43 µF. Die Werte für 85 °C beruhen auf einer Annahme (0,2 MΩ), für die es weiterhin keine Unterlage gibt. N ist richtig, weil beim Mindestwert von rund 2 MΩ nur rund +0,14 V bleiben.",
+   "eigener_nachweis": "rechnungen/B04X_schwellen.txt: fallend 28,00 / 29,06 / 30,50 V ohne C6, 28,13 / 29,19 / 30,64 V mit 2,1 MΩ, 28,27 / 29,34 / 30,80 V mit 1 MΩ; steigend höchstens 33,52 bzw. 33,68 V. Verzögerung mit C(U) nach TDK, ±20 % Toleranz, ±15 % Temperaturgang und 8 % Alterung: Einbruch 42 auf 10 V 0,12 / 0,21 / 0,32 s, 36 auf 27 V 0,27 / 0,62 / 1,20 s, 33 auf 28 V 0,21 / 0,66 / 2,11 s. TDK MLCC-Spezifikation (09/2026): Isolationswiderstand nur als Verweis auf die Produktseite (PDF-S. 7); Klasse-2-Kondensatoren sind nicht für genaue Zeitglieder vorgesehen (PDF-S. 31, Nr. 11).",
+   "berichtigung": "Art bekannt_offen statt neu (E2d, A3-04). Verzögerungen ersetzen: 0,12 / 0,21 / 0,32 s bei einem Einbruch von 42 auf 10 V und 0,21 / 0,66 / 2,11 s bei 33 auf 28 V; typische Zeitkonstante rund 0,41 s statt 0,47 s. Die geforderten 0,5 s (MAIN-003) werden damit nur bei flachen Einbrüchen erreicht. Den Hinweis auf die frühere Abschätzung für 10 µF um die neuere Angabe für 47 µF in E2d ergänzen. Die Werte 30,49 und 32,00 V für 85 °C als nicht belegte Annahme kennzeichnen."
+  },
+  {
+   "befund": "B04-07",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Größenordnung und Schluss stimmen: 8,6 A Rückspeisung liegen unter der schnellen Schwelle (nur in einer Toleranzecke gerade daran), es wirkt also praktisch nur die lineare Regelung. Zur Schwere: BAT-003 ist LOCKED und nennt keine zulässige Zeit; wörtlich gelesen ergäbe 6.2 den Grad H. Dagegen spricht, dass MAIN-001 (ebenfalls LOCKED) genau diesen Baustein vorschreibt, dessen Datenblatt nur einen verschwindenden Gleichstrom in Rückrichtung zusagt, und dass höchstens rund 1,6 C je Bremsvorgang für Akku und BMS bedeutungslos sind. N ist angemessen, sofern der Projektinhaber BAT-003 wie empfohlen präzisiert. Dass ein Ausfall der Sperre unbemerkt bliebe, ist ein eigener Punkt, siehe B04X-02.",
+   "eigener_nachweis": "rechnungen/B04X_rueckstrom_teilkurzschluss.txt: V(AC_REV) -5 / -10,5 / -16 mV (SNOSDF6 S. 8) an 0,25 bis 0,58 mΩ ergibt eine schnelle Sperre erst ab 9 bis 64 A; 8,6 A erzeugen nur 2,2 bis 5,0 mV. Entladung der drei Gates über 13,5 µA (mindestens 5 µA) und rund 2,3 µA durch R14-R16: 38 ms typisch und 0,18 s ungünstigst aus Volllast, rund 4 ms aus Teillast; Rückladung bei 8,6 A 0,33 C bzw. 1,55 C. Der erste Prüfer rechnet mit 54 und 291 ms etwas ungünstiger (ohne R14-R16 und mit höherer Gate-Ladung); am Schluss ändert das nichts."
+  },
+  {
+   "befund": "B04-08",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "verdacht",
+   "begruendung": "Leitungsverlauf, Teiler und fehlender Kondensator sind in der Platinendatei bestätigt. Die Kopplung ist etwas größer als angenommen, und der Fall ist breiter: Auch beim harten Kurzschluss am Systembus selbst fällt MAIN_EN unter den garantierten Abschaltwert von 0,41 V, und zwar bevor der Kurzschlusskomparator anspricht. Ein EN unter V(ENF) setzt nach SNOSDF6 S. 19 Zeitglied und Verriegelung von U1 zurück; U1 kann die Abschaltung dann ohne FLT verlieren und wenige Millisekunden später selbst erneut in den Kurzschluss einschalten (wie B04-03). Eine Entprellzeit für EN nennt das Datenblatt nicht, deshalb Verdacht. Der Grad N ist zu niedrig: Es sind zwei nicht abgedeckte Fehlerfälle (Verlust der Selektivität bei Motorkurzschluss, Verlust der Verriegelung bei Buskurzschluss), die vor der Bestromung mit hoher Energie zu klären und durch Bestückung lösbar sind; das ist nach 6.2 Grad M.",
+   "eigener_nachweis": "rechnungen/B04X_kopplungsflaechen.txt: 35 mm der 130 mm langen Leitung liegen auf In1.Cu bei x = 116 mm, y = 119,3 bis 152 mm unter SYS_BUS_P auf F.Cu (0,2 mm breit, 0,15 mm Prepreg, Epsilon 4,3). rechnungen/B04X_en_kopplung.txt: 143 pF/m, also rund 5 pF gegen rund 22 pF übrige Kapazität bei 50 kΩ; schon ein Einbruch von 5,2 V in weniger als 0,3 µs zieht EN auf 0,7 V. Werkzeug über J3/J4: EN -0,6 V, 1,9 µs unter 0,41 V; Armkabel 0,3 m: 0,40 V; ab 0,6 m über 0,9 V. rechnungen/B04X_kurzschluss_im_betrieb.txt: harter Kurzschluss am Systembus mit 10 bis 100 nH, EN unter 0,41 V ab 0,1 bis 0,5 µs nach Fehlereintritt für 1,1 bis 2,7 µs, die Kurzschlussschwelle wird erst nach 1,9 bis 10 µs erreicht.",
+   "berichtigung": "Schweregrad M. Koppelkapazität rund 5 pF statt 3 pF. Betroffen sind Kurzschlüsse an J3/J4 und in den ersten rund 0,3 m des Armkabels sowie jeder harte Kurzschluss am Systembus, dort vor dem Ansprechen von HV_SCP; damit ist die Leitung eine zweite Ursache für B04-03. Empfehlung vereinfachen: R29 liegt bei (65 | 106), rund 4 mm neben U1.6/U1.7; 1 bis 10 nF in Bauform 0805 lassen sich ohne Layoutänderung auf R29 auflöten, in der nächsten Revision als eigener Platz."
+  },
+  {
+   "befund": "B04-09",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "TI-Empfehlung, Kapazitätswerte und Leitungslängen sind nachgeprüft. Im Normalbetrieb ist keine Fehlfunktion zu erwarten, deshalb ist N richtig. Die lange, ungedämpfte Anbindung von VS ist für den Kurzschlussfall schon in B04-02 und B04-03 bewertet.",
+   "eigener_nachweis": "SNOSDF6 S. 25 Abschnitt 8.2.2.2: mindestens das Zehnfache der Summe beider Eingangskapazitäten; 10 x 6 x 24,0 nF = 1,44 µF, mit Ciss max 2,02 µF (PSMN1R0-100ASF S. 6). C2 verliert nach der KEMET-Kurve bei 12,7 V rund 9 % und hat mit -10 % Toleranz 0,82 µF. Bahnen aus platine_bahnen.json nachgemessen: Fläche BATT_SENSED_P bei (60,1 | 89,7) bis U1.22 rund 20,5 mm über B.Cu, In2.Cu und In1.Cu; U1.22 bis C1 11,3 mm über die Vias (69,87 | 100,34), (75,47 | 100,05) und (75,09 | 97,51)."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B04.3",
+   "ergebnis": "haelt",
+   "begruendung": "Angriff über Stromaufteilung, Regelbetrieb und Einzelfehler. Aus den Potenzialen des zentralen Laufs folgen Q1/Q2/Q3 mit 15,8/17,0/17,2 A und Q4/Q5/Q6 mit 17,8/16,9/15,3 A bei 50 A, höchstens 8 % Abweichung als obere Schranke (rechnungen/B04X_stromaufteilung.txt); das deckt sich mit den Werten des Prüfers. Unter rund 35 A regelt U1 Q4-Q6 auf 10,4 mV (höchstens 13,7 mV); selbst wenn dann ein FET alles trägt, sind es höchstens 0,75 W. Bei 102 A bis 0,8 s fallen rund 2 W je FET an, die Sperrschicht liegt 0,2 K über der Lötfläche. Der Zielwert MAIN-002 (heiß höchstens 2,5 mΩ je Bank) wird mit 0,77 bzw. 0,84 mΩ eingehalten. 150 A für 1 bis 3 s führt der Pfad nicht, weil U1 vorher trennt; BAT-002 nennt diesen Wert ausdrücklich nicht als Betriebsziel. Grenze: Die FET-Temperatur von rund 92 °C stammt aus dem Wärmemodell des Entwurfs und ist keine Messung."
+  },
+  {
+   "pruefpunkt": "B04.7",
+   "ergebnis": "haelt",
+   "begruendung": "Eigene ngspice-Rechnung (rechnungen/B04X_anstecken.txt) mit 0,4 bis 6 µH, 20 und 60 mΩ, D1 bei 50,5 V und an der oberen Grenze 56,5 V, Gate von Q1-Q3 niederohmig oder nur über 10 MΩ gehalten, auch mit Kontaktprellen: VS-Pin höchstens 66,0 V (Grenze 70 V; der Prüfer nennt 63 V), BATT_SENSED_P höchstens 60,7 V, Strom höchstens 21,5 A, VGS von Q1-Q3 höchstens 1,5 V gegen mindestens 2 V Schwelle bei 25 °C; der Systembus wird nicht geladen. Einziger Grenzfall ist OUT gegen VS mit rund -66 V (Grenze -65 V) für weniger als 0,1 µs, wenn 0,4 µH und eine TVS-Diode an der oberen Grenze zusammentreffen."
+  },
+  {
+   "pruefpunkt": "B04.10",
+   "ergebnis": "haelt",
+   "begruendung": "In der Platinendatei nachgeprüft: Der Zweig zu U1 beginnt an den Vias (31,5 | 45,0) und (38,5 | 45,0) auf In2.Cu, der Zweig zu U11 an (30,4 | 45,0) und (39,6 | 45,0) auf In1.Cu; gemeinsam sind nur die Fühlerpads von RSH1. Polarität, Gleichtakt (42 V gegen 65 V bzw. 85 V) und Filter stimmen; ein Kurzschluss von C241 oder ein Masseschluss an U11 verändert das Signal von U1 nicht messbar. Grenzen, die das Ergebnis nicht kippen: Überstrom- und Kurzschlusserkennung von U1 hängen beide am Via (31,5 | 45,0), ein offenes Via schaltet sie gemeinsam und ohne Meldung ab (TI SFFS950 S. 7, CS+ und ISCP offen); INA228, Motion-Gate und Sicherung wirken dann weiter. Ist das Fühlerpad RSH1.2 selbst offen, zieht die 11-µA-Senke den Knoten ins Negative, der INA228 läuft an den negativen Anschlag (-327 A), und die Firmware leitet wegen der daraus berechneten Ruhespannung unter 31,5 V nach 5 s das Herunterfahren ein, geht also in den sicheren Zustand. Die negativen Spitzen an U11 bei hartem Kurzschluss sind unter B04-02 ergänzt."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B04X-01",
+   "bereich": "B04",
+   "pruefpunkt": "B04.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Teilkurzschluss am Systembus unterhalb von 61 bis 102 A wird von keiner Stufe abgeschaltet; die Firmware sperrt bei Überstrom nur die Antriebe",
+   "ort": {
+    "refdes": [
+     "C408",
+     "C409",
+     "C410",
+     "C21",
+     "C26",
+     "U1",
+     "U11"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     120.5,
+     92.6
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 62-69 und 109-112; lifecycle.c, Zeilen 53-72"
+   },
+   "beschreibung": "Zwischen dem Hauptschalter und den Abgängen (Motion-Gate, eFuses U3 und U4) liegen fünf Keramikkondensatoren, D2 und D404 direkt zwischen 42 V und Masse. Ein Teilkurzschluss dort, zum Beispiel nach einem Biegeriss in C408 bis C410, zieht einen Strom, den nur RSH1 sieht; Motion-Gate und eFuses liegen dahinter. U1 löst erst ab 61/80/102 A aus, und die 60-A-Sicherung hält 66 A mindestens vier Stunden. Darunter greift keine Hardware ein. Die Firmware misst den Akkustrom mit dem INA228, vergleicht ihn aber nicht mit dem Motion-Strom: Unter 45 A geschieht nichts, über 50 A sperrt I_STOP nach 2 s nur die Antriebe. Fließt der Strom danach weiter, folgt keine Abschaltung, denn das Herunterfahren kennt keinen Auslöser für Überstrom. Die Ruhestromprüfung FW-52 wertet nur den Motion-Strom aus. E3 deckt den Fall nicht ab; dort geht es um schleichende Fehler in den Motion-Abgängen.",
+   "nachweis": "Netzliste: C408-C410 (3 x 4,7 µF, C3225X7S2A475K200AB), C21, C26, D2 und D404 zwischen SYS_BUS_P und BATT_N ohne Sicherung oder Serienwiderstand. Hardware-Schwellen: rechnungen/B04X_schwellen.txt (61,3 / 79,8 / 102,5 A). Sicherung: Littelfuse BF1 60 A, 110 % mindestens 14 400 s, 150 % 90 bis 3600 s. Firmware: monitor.c Zeile 65 setzt I_STOP, Zeile 111 macht daraus nur stop_now für das Motion-Gate; start_shutdown in lifecycle.c Zeilen 57 bis 71 wird bei Taster, Befehl, Unterspannung, Temperatur, defektem Motion-Schalter, fehlendem Linux und Nichtgebrauch aufgerufen, nicht bei Überstrom; ein Vergleich von batt_ma und motion_ma kommt im Code nicht vor. Leistung am Fehlerort bei 42 V: 10 A 420 W, 25 A 1050 W, 60 A 2520 W (rechnungen/B04X_rueckstrom_teilkurzschluss.txt). Es bleibt die Temperaturüberwachung: TH20 liegt 44 bis 61 mm, TH21 mindestens 53 mm von C408-C410 entfernt; die Stufe Herunterfahren (80 °C) wartet bis zu 90 s auf Linux. Der Betriebsstrom ohne Antriebe beträgt nach der Leistungsplanung höchstens rund 3,3 A (Einstellwerte der eFuses zusammen rund 5 A), ein Fehlerstrom wäre also gut erkennbar. C408 liegt 21 mm neben der Schraube H8 (140 | 100,8).",
+   "empfehlung": "Firmware: (1) Die Differenz aus Akkustrom (INA228) und Motion-Strom (IMON) überwachen und bei gesperrten Antrieben ab etwa 8 A, bei freigegebenen ab etwa 12 A den Hauptschalter öffnen. (2) Bleibt der Überstrom nach dem Sperren der Antriebe bestehen, ESP_MAIN_HOLD sofort lösen. Bestückung: C408 bis C410 in einer Ausführung mit biegefähigen Anschlüssen wählen oder zwei in Reihe vorsehen. Montage: Nach dem Einpressen der Klemmen und nach dem Verschrauben den Widerstand SYS_BUS_P gegen BATT_N messen und protokollieren.",
+   "auswirkung": "Am Fehlerort können dauerhaft einige hundert Watt bis rund 2,5 kW umgesetzt werden, ohne dass PMU oder Sicherung trennen; das ist eine Brandgefahr auf der Platine. Rückfall sind nur die Platinentemperatur und der Taster. Grad M und nicht höher, weil ein Bauteil- oder Montagefehler vorausgehen muss und die Abhilfe in Firmware und Bestückung liegt.",
+   "quellen": [
+    "Texas Instruments LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7 und 17 (Überstromschwelle)",
+    "Littelfuse BF1 58 V, r4 (2026-05-06), S. 2-3; Littelfuse MIDI 70 V, r4 (2024-11-07), S. 2-3",
+    "TDK, MLCC Delivery Specification (September 2026), PDF-S. 29, Nr. 9 (Risse durch Biegen der Leiterplatte)",
+    "FIRMWARE_ANFORDERUNGEN.md FW-50 und FW-52; ENTSCHEIDUNGEN.md E3; contracts/hardware/pmu-events.yaml"
+   ]
+  },
+  {
+   "id": "B04X-02",
+   "bereich": "B04",
+   "pruefpunkt": "B04.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ausfall der Rückstromsperre bliebe unbemerkt: Die Firmware wertet negativen Akkustrom nicht aus",
+   "ort": {
+    "refdes": [
+     "Q4",
+     "Q5",
+     "Q6",
+     "U1.1",
+     "U1.24",
+     "U11"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "MAIN_COMMON",
+     "MAIN_DGATE"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     90.0,
+     55.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 62-69"
+   },
+   "beschreibung": "BAT-003 (LOCKED) verbietet die Rückspeisung in den Akku; dafür sorgt allein die Bank Q4-Q6 mit DGATE. Legiert einer dieser FETs durch oder bleibt DGATE eingeschaltet, ist der Vorwärtsbetrieb unauffällig. Bei jedem Bremsen fließen dann bis zu 8,6 A in den Akku, und weil der Akku den Bus unter 43 V hält, schaltet auch der Chopper nicht mehr ein. Der INA228 misst diesen Strom mit negativem Vorzeichen, die Firmware prüft den Akkustrom aber nur gegen obere Grenzen. Ein Ereignis für Rückstrom gibt es nicht, auch FW-50 bis FW-52 nennen keines.",
+   "nachweis": "monitor.c Zeilen 63 bis 69: nur Vergleiche batt_ma größer als Grenze; board.c Zeile 101: positiver Wert bedeutet Entladen. pmu-events.yaml, Gruppe 0x02: I_WARN, I_STOP, IDLE_CURRENT. TI SFFS950 S. 4: DGATE stuck at high 11 % der Ausfälle des Chips. Busspannung bei leitender Sperre: 42,0 V + 8,6 A x 60 mΩ = 42,5 V, unter der Einschaltschwelle des Choppers von 43,0 V (mindestens 42,68 V).",
+   "empfehlung": "Firmware um ein Ereignis für Rückstrom ergänzen, zum Beispiel Akkustrom unter -2 A länger als 0,5 s (die Regelzeit von U1 liegt nach eigener Rechnung unter 0,2 s), dazu die Rückladung je Bremsvorgang protokollieren. Bei wiederholtem Ansprechen Antriebe geordnet stoppen und Service melden. Die Sperre bei der Inbetriebnahme mit der Prüfung T3 einmal nachweisen.",
+   "auswirkung": "Eine gesperrte Anforderung kann nach einem Einzelfehler dauerhaft verletzt sein, ohne dass es jemand bemerkt. Bei vollem Akku steigt die Spannung beim Bremsen auf rund 42,5 V, also rund 4,25 V je Zelle; der Strom fließt über den Entladeanschluss des BMS. Wegen der kleinen Ladung je Bremsvorgang ist das keine unmittelbare Gefahr, deshalb Grad N.",
+   "quellen": [
+    "Texas Instruments SFFS950 (Oktober 2024), S. 4 Tab. 3-1",
+    "Texas Instruments LM74930-Q1, SNOSDF6 (Oktober 2023), S. 17 Abschnitt 7.3.2.2",
+    "requirements.yaml BAT-003 und CHOP-004; contracts/hardware/pmu-events.yaml"
+   ]
+  }
+ ],
+ "bemerkung": "Kein Befund ist widerlegt. Berichtigt sind B04-01 (Empfehlung mit zwei FETs verletzt MAIN-001, Aussage zu LV_SCP nicht belegt), B04-02 (drei weitere Grenzwerte von U1, schon typisch verletzt), B04-06 (Art bekannt_offen, Zeiten mit der TDK-Kennlinie) und B04-08 (Grad M statt N, größere Kopplung, zweiter Fehlerfall). Alle drei als bestanden gemeldeten Prüfpunkte sind angegriffen worden und halten. Grenzen der Gegenprüfung: Streuinduktivitäten (7 bis 14 nH), Quelle und Leitung sind Annahmen; das Verhalten von U1 bei VS unter der POR-Schwelle, bei kurzem EN-Einbruch und außerhalb der Grenzwerte steht in keiner Unterlage und lässt sich nur messen oder bei TI erfragen. Für andere Bereiche: Die Eigeninduktivität von RSH1 und RSH2 (Bourns: unter 3 nH) erhöht das Messsignal bei schnellem Stromanstieg; mit 2 bis 3 nH spricht U1 bei hartem Kurzschluss dynamisch schon bei 84 bis 117 A an, was die Selektivität zum Motion-Gate bei Kabelfehlern beeinflusst (B06). Der Hinweis des ersten Prüfers zur 238 mm langen, ungeschalteten Bahn BATT_SENSED_P zu R200/R201 (an B02) ist richtig und sollte weiterverfolgt werden.",
+ "dateien": [
+  "rechnungen/B04X_kurven_auslesen.py",
+  "rechnungen/B04X_soa_daten.py",
+  "notizen/B04X_kurven.json",
+  "rechnungen/B04X_start_in_kurzschluss.py",
+  "rechnungen/B04X_start_in_kurzschluss.txt",
+  "rechnungen/B04X_normal_einschalten.py",
+  "rechnungen/B04X_normal_einschalten.txt",
+  "rechnungen/B04X_kurzschluss_im_betrieb.py",
+  "rechnungen/B04X_kurzschluss_im_betrieb.txt",
+  "rechnungen/B04X_en_kopplung.py",
+  "rechnungen/B04X_en_kopplung.txt",
+  "rechnungen/B04X_kopplungsflaechen.py",
+  "rechnungen/B04X_kopplungsflaechen.txt",
+  "rechnungen/B04X_schwellen.py",
+  "rechnungen/B04X_schwellen.txt",
+  "rechnungen/B04X_rueckstrom_teilkurzschluss.py",
+  "rechnungen/B04X_rueckstrom_teilkurzschluss.txt",
+  "rechnungen/B04X_anstecken.py",
+  "rechnungen/B04X_anstecken.txt",
+  "rechnungen/B04X_stromaufteilung.py",
+  "rechnungen/B04X_stromaufteilung.txt"
+ ]
+}

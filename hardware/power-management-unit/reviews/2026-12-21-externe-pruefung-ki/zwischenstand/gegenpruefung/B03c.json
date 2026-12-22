@@ -1,0 +1,226 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B03",
+ "urteile": [
+  {
+   "befund": "B03C-01",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Beide Teilenummern gibt es bei den Herstellern nicht, deren Nummernschema sie tragen. Kein anderes Bauteil und keine Entscheidung fängt das ab; in den Unterlagen steht nur allgemein, dass die Lieferbarkeit nicht geprüft ist. Der Grad M passt: Die Stückliste muss vor der Bestellung geändert werden. H wäre zu hoch, weil die Bestückungsangaben Ersatz ohne Freigabe verbieten und der Bestücker deshalb nachfragen muss. Zu ergänzen: Der BAT46WS von Diotec hat das Gehäuse SOD-323F mit flachen Anschlüssen; die Passung auf dem Platz SOD-323 ist bei der Wahl zu prüfen. Ohne C245 fehlt nur die Hochfrequenzverbindung zwischen CHASSIS und LOGIC_GND.",
+   "eigener_nachweis": "Eigene Abfrage am 21.12.2026: Die Vishay-Liste vishay.com/en/diodes/ss-schottky enthält BAT42WS, BAT43WS und BAT54WS, aber kein BAT46WS. Die Vishay-Produktseite 85662 ist der BAT46 (DO-35), 86406 der BAT46W (SOD-123, Bestellnummern nur BAT46W-…). Der Projektlink docs/85662/bat46ws.pdf liefert 404. Die Murata-Seite zu GRM31A5C3A102JW01# meldet, dass es die Seite nicht gibt, die zu GRM31C5C3A102JWA3# steht auf „In Production“. Im Murata-Katalog C02E endet die Reihe GRM31A5C3A auf PDF-Seite 95 bei 470 pF, 1000 pF steht auf Seite 97 als GRM31C5C3A102JWA3#. Die übrigen Nummern habe ich gegen die Bereichstabellen geprüft: Vishay TNPW S. 3 (0805: 1 Ohm bis 1 MOhm, bei 0,1 % ab 3,5 Ohm), YAGEO RT S. 5 (0805: 1 Ohm bis 1,5 MOhm), KEMET-Einzelblätter, TDK-Kataloge; keine weitere Abweichung."
+  },
+  {
+   "befund": "B03C-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Sechs offene 0,3-mm-Vias liegen ganz oder überwiegend in Lötflächen mit Paste (D415.1, R408.1, R408.2, U10.24 je 100 %, U56.4 71 %, J16.3 61 % der Bohrung), und ein Verschluss ist nur für (40 | 176) und (90 | 176) bestellt. Der Grad M ist richtig: Magere Lötstellen sind möglich, aber nicht wahrscheinlich, und sie lassen sich nachlöten. Weil die Abhilfe in Daten oder Fertigungsangaben steckt, gehört sie trotzdem vor die Bestellung.",
+   "eigener_nachweis": "rechnungen/B03cX_vias_in_pads.py und B03cX_vias_rand.py: alle 2049 Vias gegen alle SMD-Lötflächen mit den wirklichen Padformen (gerundete Ecken) aus der KiCad-Platine; Schutzmerkmale je Via ausgelesen. Lot je Pad 0,052 bis 0,093 mm³ (rechnungen/B03cX_lot_und_shunt.txt). In der Gerberlage B_Mask gibt es an den sechs Stellen keine Öffnung.",
+   "berichtigung": "Zahl der Randfälle: Bei R263 Pad 2 liegt die Bohrung 0,03 mm außerhalb des Pads. Bei D416.1 und R403.2 überdeckt sie den Rand nur um 0,005 bis 0,006 mm, bei C402.2 um 0,02 mm, bei R258.1, R410.1 und U400.3 um 0,05 bis 0,06 mm, bei R421.1 um 0,11 mm. Von Bedeutung sind also die sechs vollen Fälle und allenfalls R421. Hülsenvolumen: 0,079 mm³ gilt nur, wenn 0,30 mm das Bohrwerkzeug ist. Die Bohrdatei nennt laut Fertigungsangaben Fertigmaße; dann sind es 0,113 mm³ und 121 bis 216 % der Lotmenge statt 81 bis 146 %. Mildernd: Die Vias sind auf der Unterseite mit Lötstopp geschlossen, also Sacklöcher; sie füllen sich eher teilweise und mit Lunkern, als dass sie das Pad ganz leeren."
+  },
+  {
+   "befund": "B03C-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt für C408 bis C410: Diese großen 1210-Kondensatoren hängen über breite Kupferflächen zwischen Systembus und Minus, gehören zur normalen TDK-Reihe ohne weiche Endkontaktierung, und ein Kurzschluss von 0,45 bis 20 Ohm bleibt unter der Hauptabschaltung (80 A). Die Firmware sperrt über 50 A nur die Antriebe, nicht den Hauptschalter. Die Unterlagen behandeln den Fall nicht, eine Entscheidung dazu gibt es nicht. M bleibt richtig: Der Fall setzt ein gerissenes Bauteil voraus und ist durch andere Bestückung lösbar. Für die übrigen vier Bauteile ist die Beschreibung zu scharf.",
+   "eigener_nachweis": "Eigene Rechnung mit 42 V und 60/80/100 mOhm (rechnungen/B03cX_mlcc_lage.txt): 0,45 Ohm 76 bis 82 A und 2,6 bis 3,1 kW, 5 Ohm 8,3 A und 340 W. Kupferanschluss je Pad aus der Platinendatei (B03cX_mlcc_anschluss.txt, B03cX_mlcc_pfad.txt). Firmware: motion.c prüft im Stillstand den Motion-Strom gegen 12 A für 2 s und sperrt dann Motion; monitor.c sperrt über 50 A ebenfalls nur Motion. Murata GCM21BR72A104KA37, S. 24, Abschnitt 2-3: Sicherung oder ähnliche Absicherung gefordert; GCJ21BR72A104KA01 und GCJ32DC72A475KE01 laut eigener Abfrage in Produktion. Abstände bestätigt: C21 16,6 mm zu H10, C408 21,1 mm zu H8, dazu C300 21,1 mm zu H9.",
+   "berichtigung": "C1, C21, C26 und C300 liegen nicht „ohne Schmelzstelle direkt“ am Akku oder Bus: Beide Anschlüsse hängen nur an 0,2 mm breiten Bahnen (70 µm, 1,0 bis 4,1 mm lang). Über grob 13 bis 30 A schmilzt die Bahn; die genannten 79 A und 2,8 kW stehen dort nur Millisekunden. Offen bleibt der Bereich von etwa 2 bis 20 Ohm (2 bis 20 A, rund 90 bis 800 W). Eine festgelegte Absicherung ist die Bahn nicht. „Von keiner Schutzstufe erfasst“ gilt nicht für C300: Er ist bei gesperrtem Motion-Gate spannungslos, und die Ruhestromprüfung FW-52 (12 A, 2 s, nur im Stillstand) trennt Kurzschlüsse unter rund 3,4 Ohm. Vorrang bei der Abhilfe haben deshalb C408 bis C410, danach C1."
+  },
+  {
+   "befund": "B03C-04",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Ich komme unabhängig zu denselben Verschiebungen. Der Punkt ist in E2d und in der Änderungsliste (zu A3-04) als offene Prüfung genannt, „bekannt_offen“ stimmt. Die nachgereichte TDK-Spezifikation schließt die Lücke nicht: Sie nennt keinen Isolationswert und verweist auf die Produktseite, nach Feuchte- und Lebensdauerprüfung auf den Vertrieb. Der im Befund genannte Neuwert von rund 2,1 MOhm bleibt damit unbelegt (nur Suchergebnis). N ist angemessen: Die Rechnung nutzt Grenzwerte bei Nennspannung, am Kondensator liegen nur 0,55 bis 0,8 V; außerdem sperrt die Firmware Motion schon bei 31,0 V nach 20 ms.",
+   "eigener_nachweis": "rechnungen/B03cX_kapazitaeten.txt: Schwelle ohne Leckstrom 28,03 / 29,03 / 30,35 V. Mit 100 Ohm·F bei 25 °C +0,14 V, auf 68 °C umgerechnet 0,40 MOhm und +0,73 V (typisch 29,76 V, höchstens 31,11 V); mit den Murata-Grenzen 50 / 25 / 12,5 Ohm·F +0,27 / +0,54 / +1,08 V. Motion-Latch 1,242 V x 23,6 = 29,31 V. TDK GC11010030, Tabelle 1 Nr. 2 und Nr. 14 bis 16; Murata GRM21BR60J226ME39 S. 3 und 5; LM74930-Q1 S. 7 (0,533 / 0,55 / 0,573 V)."
+  },
+  {
+   "befund": "B03C-05",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die wirksamen Werte stimmen, und für U1 folgt daraus keine Fehlfunktion. Beim Baustein U2 ist die Begründung zu streng, bei U3 und U4 ist die Aussage „eine Fehlfunktion folgt daraus nicht“ nicht belegt. Als Reservefrage an U1 und U2 bleibt der Befund N; den Kurzschlussfall an U3/U4 führe ich als eigenen Befund B03X-42.",
+   "eigener_nachweis": "Murata-Kurve: 42 V -32,9 %, wirksam 51 / 67 / 85 nF. C2 bei 13,2 V 0,69 / 0,90 / 1,14 µF gegen 1,44 µF typisch und 2,02 µF höchstens (Ciss 24,0 / 33,6 nF, Nexperia S. 6; LM74930-Q1 S. 25). LM74930-Q1 S. 5: VS–GND mindestens 0,1 µF. TPS2663 S. 5: IN, IN_SYS und OUT mindestens 0,1 µF. TPS4811-Q1 S. 7: VS–GND mindestens 22 nF; S. 40: 0,1 µF oder mehr nur als Layoutregel. Leitungslängen aus der Platinendatei.",
+   "berichtigung": "U2/C8: Der Mindestwert in den Betriebsbedingungen ist 22 nF und wird mit 67 nF eingehalten; 0,1 µF ist dort nur eine Layoutempfehlung. Die nächste größere Kapazität ist nicht 84 bis 104 mm (Luftlinie), sondern entlang des Kupfers rund 166 mm (U3) und 117 mm (U4) entfernt, über eine einzige 4,4 mm breite Bahn auf F.Cu. C21 und C26 hängen zusätzlich an 0,2-mm-Bahnen von 3,5 bis 4,1 mm. Es fehlt C200 am Eingang von U15: wirksam rund 68 nF gegen 0,1 bis 10 µF (LT3014B Rev. B, S. 7), ohne erkennbare Folge."
+  },
+  {
+   "befund": "B03C-06",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt, die Durchbruchspannungen liegen in Innenräumen über der höchsten Motion-Abschaltschwelle. Die Aussage „bei jedem Bremsvorgang“ ist zu scharf. Nicht entschieden, Art „neu“ richtig, N richtig.",
+   "eigener_nachweis": "rechnungen/B03cX_tvs.txt, aus Netzliste und Datenblättern gerechnet: Chopper ein 42,68 / 43,00 / 43,33 V, aus 42,08 / 42,40 / 42,73 V, Motion aus 45,65 / 46,00 / 46,35 V. Abstand der kleinsten Durchbruchspannung zur höchsten Motion-Abschaltung: PTVS1-043C-H bei 25 °C +1,65 V, 0 °C +0,45 V, -10 °C -0,03 V; SMCJ43A +1,45 V, +0,26 V, -0,22 V.",
+   "berichtigung": "Mit Nennwerten begrenzt der Chopper den Bus auf 43,0 V, also genau auf die Stehspannung. Überschritten wird sie nur um bis zu 0,33 V an der oberen Toleranzgrenze. Bis 46,35 V steigt der Bus erst, wenn mehr als 10,5 A zurückgespeist werden oder der Chopper ausfällt."
+  },
+  {
+   "befund": "B03C-07",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Geometrie ist nachgerechnet und richtig: Um 180° gedreht deckt der breite Anschluss beide Lötflächen ab und schließt Akku oder Systembus kurz. Der Footprint selbst entspricht der Bourns-Zeichnung. Die Bestückungsangaben verlangen allgemein die Bestätigung von Polarität und Pin 1 „aller Dioden“, die Drehlage steht in der Positionsdatei, und die Eingangsprüfung T0 verlangt schon heute die Kontrolle von Polarität und Kurzschlüssen. N ist deshalb richtig.",
+   "eigener_nachweis": "Pads aus der Platinendatei (rechnungen/B03cX_pads_leistung.txt): Pad 1 1,19 x 4,93 mm bei -2,87 mm, Pad 2 5,04 x 4,93 mm bei +0,945 mm. Der gedrehte breite Anschluss reicht von -3,465 bis +1,575 mm. Bourns PTVS1-xxxC-H REV. 06/25 S. 4, als Bild gelesen. Texte im Bestückungsdruck: rechnungen/B03cX_druck3.txt.",
+   "berichtigung": "D1 trägt neben dem Punkt auch den Buchstaben „K“ bei (35,0 | 62,35), nur bei D2 steht der Punkt allein. Das „K“ hilft bei der Drehlage, widerspricht aber der Bezeichnung „bidirectional“: Das Bauteil hat keine Kathode, auch wenn das Arbeitsprotokoll von der „Kathode von D1“ spricht. Beides sollte zusammen bereinigt werden."
+  },
+  {
+   "befund": "B03C-08",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Status und Stückzahlen stimmen. Die Unterlagen nennen die Lieferbarkeit ausdrücklich als nicht geprüft, „bekannt_offen“ ist richtig. N passt, weil Murata die Teile noch nicht eingestellt hat und nur die Beschaffung betroffen ist.",
+   "eigener_nachweis": "Eigene Browserabfrage der Murata-Seiten am 21.12.2026 (notizen/B03cX/web): „To Be Discontinued“ für GRM21BR71C104KA01, GRM188R71H104KA93, GRM21BR61A106KE19, GRM21BR71E105KA99 und GRM21BR71E225KA73, „NRND“ für GRM1885C1H101JA01, GRM21BR72A103KA01 und NCP18XH103F03RB; ein Datum für die letzte Bestellung steht nicht dabei. Stückzahl aus der Netzliste: 46 + 6 + 3 + 1 + 1 = 57. YAGEO RT V.17 S. 5, Fußnote 2: E192-Werte auf Anfrage."
+  },
+  {
+   "befund": "B03C-09",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Werttexte sind so doppeldeutig wie beschrieben. In der Fertigung entscheidet die Teilenummer, die Verwechslung droht erst bei Ersatz oder Reparatur; N ist richtig.",
+   "eigener_nachweis": "Werksstückliste selbst gelesen: Item 1 und Item 10 haben dieselbe Teilenummer GCM21BR72A104KA37L mit den Texten „100nF100V X7R“ und „100n“; Item 5 (46 Stück, 16 V) heißt ebenfalls „100n“. Item 12 (C202, 50 V) und Item 15 (C242, 100 V) heißen beide „10n“. Netzliste: C200 an AON_LDO_IN hinter R200/R201 (zusammen 9,98 kOhm), C242 an INA_VBUS hinter R225 (10 Ohm), beide führen Akkuspannung."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B03.5",
+   "ergebnis": "haelt",
+   "begruendung": "Eigene Rechnung an den höchstbelasteten Widerständen aus der Netzliste: R302 und R308 bei 69,4 V rund 65 V von 150 V (43 bis 44 %), R332 86 mW normal und 219 mW bei 69,4 V, R401 bei Kurzschluss an J22 höchstens 55 mW, R248 höchstens 84 mW, R400 71 µJ je Umladung. Shunts: 1,25 W bei 50 A gegen 6 W bei 110 °C (Kurve Bourns S. 3), 33,75 J gegen 250 J. Werte und Toleranzen liegen in den Bereichstabellen der Hersteller. Grenze der Aussage: R419 (100 Ohm, 0805) wurde nur mit 5 V Masseversatz bewertet. Ist CAN_GND im Kabelbaum mit dem Arm-Minus verbunden und löst sich ein Arm-Rückleiter, liegen bis 42 V an R419 (0,42 A, 17,6 W); er brennt dann durch. Ob die Verbindung besteht, sagt keine Unterlage."
+  },
+  {
+   "pruefpunkt": "B03.1",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Die Pinbelegungen halten: CCPAK1212 (Q1, Q7, Q9), PG-HSOF-8 (Q40), PTVS1, CSS4J, SOT-23-Typen und Dioden selbst aus den Zeichnungen und Pintabellen der Datenblätter gelesen und mit Pads und Netzen verglichen (rechnungen/B03cX_pads_leistung.txt, B03cX_pads_klein.txt). Die Aussage „CSS4J-4026 nach Bourns S. 2 maßgleich“ hält nicht: Die Messflächen von RSH1/RSH2 sind 0,80 statt 0,90 mm hoch, die Lücke ist 0,90 statt 0,80 mm (B03X-41)."
+  },
+  {
+   "pruefpunkt": "B03.3",
+   "ergebnis": "haelt",
+   "begruendung": "Für die Bauteile dieses Teils nachgerechnet: MOSFETs 100 V gegen höchstens rund 60 V (D1/D2) und 69,4 V (D60/D61); VGS höchstens 14,5 V an U1 (S. 8) und 16,2 V über D415 gegen 20 V; CAP–VS an C2 höchstens 15 V gegen 25 V; Kleinsignaltypen an 10 V. Die Ausnahme VWM ist als B03C-06 geführt. Die Kennlinie der PTVS1 (Bourns S. 3) fällt nach dem Durchbruch zurück, bleibt in der Skizze aber über VWM; am Akku (höchstens 42,4 V) ist kein Folgestrom zu erwarten. Der Grenzwert der ICs U3/U4 beim Kurzschluss am Ausgang ist damit nicht abgedeckt (B03X-42)."
+  },
+  {
+   "pruefpunkt": "B03.4",
+   "ergebnis": "haelt",
+   "begruendung": "Spannungen und Polungen halten. Mit den nachgereichten TDK-Kurven neu gerechnet (rechnungen/B03cX_kapazitaeten.txt), Kapazität min/typ/max: C6 28 / 42 / 57 µF (Prüfer 31 / 45 / 63), C406 24 / 35 / 48 µF, C401 9,3 / 13,7 / 19,0 µF, C408–C410 zusammen 3,9 / 5,6 / 7,5 µF, C300 0,39 / 0,51 / 0,64 µF, C301 6,4 / 8,4 / 10,6 µF gegen geforderte 4,7 µF. Zeitkonstanten: C6 280 / 412 / 569 ms, C406 228 / 336 / 464 ms, C401 89 / 132 / 182 ms. Nicht berücksichtigt war: TDK misst C6 bei 1 kHz nur mit 34 µF (Kleinsignal); im schlechtesten Fall sinkt die Zeitkonstante auf rund 200 ms. Bei Nennschwellen löst das Motion-Latch auch dann zuerst aus (Sprung von 36 auf 27 V: höchstens 247 ms gegen mindestens 302 ms). TDK rät in der Spezifikation (S. 30, Nr. 11) von Klasse-2-Kondensatoren in genauen Zeitgliedern ab. Folienkondensatoren: Mit Temperatur, Feuchte und Drift nach TDK (S. 3, 12, 13) schwankt C10 um etwa -11 bis +13 %, C3 um -16 bis +18 % statt ±5 und ±10 %."
+  },
+  {
+   "pruefpunkt": "B03.6",
+   "ergebnis": "haelt",
+   "begruendung": "Alle 378 Zeilen der Positionsdatei stimmen in Lage, Drehwinkel und Seite mit der Platine überein, keine Zeile betrifft ein unbestücktes Teil (rechnungen/B03cX_positionen.txt). Kathodenbalken, Pin-1-Punkte und Pluszeichen liegen bei allen geprüften gepolten Bauteilen auf der Seite von Pad 1 (rechnungen/B03cX_druck.txt, B03cX_druck2.txt). D63 hat keinen Kathodenbalken; seine Lage zeigt nur die Linie der Kühlfahne, sie passt zur Vishay-Zeichnung (Pin 1 = Kathode = Gehäuse). Das zusätzliche „K“ an D1 ist irreführend (siehe B03C-07)."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B03X-41",
+   "bereich": "B03",
+   "pruefpunkt": "B03.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Messflächen der Shunts RSH1 und RSH2 sind 0,1 mm kleiner als im Landmuster von Bourns",
+   "ort": {
+    "refdes": [
+     "RSH1.2",
+     "RSH1.3",
+     "RSH2.2",
+     "RSH2.3"
+    ],
+    "netze": [
+     "MAIN_KELVIN_P",
+     "MAIN_KELVIN_N",
+     "MOTION_KELVIN_P",
+     "MOTION_KELVIN_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     30.975,
+     46.75
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/libraries/PMU_RevA.pretty/CSS4J_4026_Kelvin.kicad_mod, Pads 2 und 3"
+   },
+   "beschreibung": "Im Footprint sind die beiden schmalen Lötflächen für die Messanschlüsse 0,80 mm hoch, der Abstand zur großen Lötfläche beträgt 0,90 mm. Bourns gibt es umgekehrt vor: 0,80 mm ist der Abstand, die Messfläche ist 0,90 mm hoch. Das Maß 0,90 mm in der Zeichnung gehört zur Breite der weiterführenden Messleitung und wurde offenbar als Abstand gelesen. Die 0,70 mm breite Messfahne des Bauteils liegt dadurch nur zur Hälfte auf ihrer Lötfläche.",
+   "nachweis": "Bourns CSS4J-4026, Recommended Pad Layout: Gesamthöhe 7,30 mm, große Fläche 5,60 mm, Abstand 0,80 mm, daraus Messfläche 7,30 - 5,60 - 0,80 = 0,90 mm. Platine: große Fläche 5,60 mm bei +0,85 mm, Messfläche 0,80 mm bei -3,25 mm, Abstand 0,90 mm (rechnungen/B03cX_pads_leistung.txt). Bauteil: Messfahne 0,70 mm, Schlitz 1,00 mm, Kraftfahne 4,70 mm, zusammen 6,40 mm. Mittig bestückt überdecken sich Messfahne und Lötfläche um 0,35 mm statt 0,45 mm; bei 0,15 mm Versatz sind es 0,20 mm statt 0,30 mm (rechnungen/B03cX_lot_und_shunt.txt).",
+   "empfehlung": "Die Messflächen im Footprint auf 0,90 mm Höhe zur großen Fläche hin verlängern, sodass 0,80 mm Abstand bleiben. Unabhängig davon die vier Messlötstellen in der Eingangsprüfung T0 (dort ist eine Kontrolle der Messflächen schon vorgesehen) einzeln ansehen und den Durchgang von TP3, TP4, TP7 und TP8 zum Shunt messen.",
+   "auswirkung": "Kleinere Lötstelle an den Messanschlüssen. An RSH1 hängen Überstrom- und Kurzschlussabschaltung des Hauptschalters und die Strommessung, an RSH2 die des Motion-Gates. Eine schlechte Lötstelle verfälscht die Schwellen oder macht sie unwirksam.",
+   "quellen": [
+    "Bourns, CSS4J-4026, REV. 01/26, S. 2"
+   ]
+  },
+  {
+   "id": "B03X-42",
+   "bereich": "B03",
+   "pruefpunkt": "B03.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "U3 und U4 haben am Eingang nur 67 nF und keine nahe Schutzdiode; bei einem Kurzschluss an J9 oder J10 kann der Grenzwert von 67 V überschritten werden",
+   "ort": {
+    "refdes": [
+     "U3.1",
+     "U3.2",
+     "U3.5",
+     "U4.1",
+     "U4.2",
+     "U4.5",
+     "C21",
+     "C26",
+     "D2"
+    ],
+    "netze": [
+     "SYS_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb, Flächen A2/SYS_EFUSE_FEED_0 bis _5"
+   },
+   "beschreibung": "Die Schutzdiode D2 und die Kondensatoren C408 bis C410 sitzen am Hauptschalter. Von dort führt eine einzige, 4,4 mm breite Bahn auf F.Cu zu den eFuses, rund 166 mm bis U3 und 117 mm bis U4. Direkt an den Bausteinen liegt nur je ein Kondensator 100 nF, bei 42 V wirksam 67 nF, angeschlossen über 0,2-mm-Bahnen. Schließt der Ausgang kurz, trennt die eFuse ab typisch 45 A nach typisch 1 µs. Der Strom in der Zuleitung lädt dann die kleine Kapazität auf. D2 kann das nicht begrenzen, weil sie am anderen Ende der Zuleitung sitzt.",
+   "nachweis": "rechnungen/B03cX_efuse_eingang.txt: Zuleitung 7 bis 38 nH (U3) und 5 bis 27 nH (U4). Mit der Gleichung (14) des Datenblatts, Vspike = V(IN) + I x Wurzel(L/C), ergeben sich bei 1 m Kabel (0,8 µH, rund 96 A beim Abschalten) 76 bis 113 V, bei kürzerem Kabel (0,3 µH) mehr. In der Schaltungssimulation hängt die Spitze von der Abschaltzeit des internen FET ab, die nicht im Datenblatt steht: 0,1 µs ergibt 59 bis 180 V, 0,5 µs 49 bis 90 V (Kabel 0,3 und 1 m). Mit 1 µF/100 V statt 100 nF sind es bei 0,1 µs 48 bis 79 V. Grenzwert für IN und OUT: 67 V, 75 V für 10 ms bei 25 °C. Die Testplatine von TI hat 1 µF/100 V und eine Schutzdiode direkt am Eingang.",
+   "empfehlung": "An U3 und U4 je mindestens 1 µF mit 100 V dicht an IN_SYS und GND vorsehen und eine eigene Schutzdiode, deren Klemmspannung unter 67 V bleibt. Mindestens C21 und C26 größer bestücken. Am Prototyp den Kurzschluss an J9 und J10 mit begrenzter Energie auslösen und die Spannung direkt an U3 und U4 messen.",
+   "auswirkung": "Die eFuse kann beim ersten harten Kurzschluss am PC- oder 5-V-Abgang beschädigt werden. Bleibt sie danach leitend, ist der Abgang nur noch durch den Hauptschalter (80 A) und die 60-A-Sicherung geschützt.",
+   "klaerung": "Abschaltzeit des internen FET bei TI erfragen oder am Prototyp messen: Kurzschluss an J9 mit 0,3 m und 1 m Kabel, Differenztastkopf direkt an U3 Pin 5 gegen Pin 8. Bleibt die Spitze unter 60 V, entfällt der Befund.",
+   "quellen": [
+    "TI, TPS2663, SLVSE94G (06/2024), S. 5, 7, 9, 24 und 37",
+    "TI, TPS26630-33EVM, SLVUBI8A (03/2019), S. 17 und 18",
+    "Murata, Kurve GCM21BR72A104KA37 (Produktseite)",
+    "TI, SLYT862 (1Q 2025), S. 3"
+   ]
+  }
+ ],
+ "bemerkung": "Gegenprüfung zu ergebnisse/B03c.json (Teil c). Rechenskripte des Prüfers wurden nicht als Nachweis benutzt. Nicht belegbar bleibt der Isolationswiderstand von C6 und C406, weil die nachgereichte TDK-Spezifikation nur auf die Produktseite verweist. Zur Rückfall-Kennlinie der PTVS1 (D1, D2) nennt Bourns keine Haltespannung; ein Fachartikel (eepower.com, nur als Suchergebnis gesehen, Zugriff gesperrt) gibt an, dass die Klemmspannung über der kleinsten Durchbruchspannung bleibt. Daraus wurde kein Befund gemacht, eine Rückfrage bei Bourns ist sinnvoll. Nebenbei gesehen: Der lesbare Stromlaufplan, Seite 6, nennt an R43 und R53 noch „Abschalten bei 46,1 V“, der Text daneben richtig 49,4 V.",
+ "dateien": [
+  "rechnungen/B03cX_vias_in_pads.py",
+  "rechnungen/B03cX_vias_rand.py",
+  "rechnungen/B03cX_lot_und_shunt.py",
+  "rechnungen/B03cX_mlcc_lage.py",
+  "rechnungen/B03cX_mlcc_anschluss.py",
+  "rechnungen/B03cX_mlcc_pfad.py",
+  "rechnungen/B03cX_kapazitaeten.py",
+  "rechnungen/B03cX_tvs.py",
+  "rechnungen/B03cX_pads.py",
+  "rechnungen/B03cX_druck.py",
+  "rechnungen/B03cX_druck2.py",
+  "rechnungen/B03cX_druck3.py",
+  "rechnungen/B03cX_positionen.py",
+  "rechnungen/B03cX_abstaende.py",
+  "rechnungen/B03cX_efuse_eingang.py",
+  "rechnungen/B03cX_vias_in_pads.txt",
+  "rechnungen/B03cX_vias_rand.txt",
+  "rechnungen/B03cX_lot_und_shunt.txt",
+  "rechnungen/B03cX_mlcc_lage.txt",
+  "rechnungen/B03cX_mlcc_anschluss.txt",
+  "rechnungen/B03cX_mlcc_pfad.txt",
+  "rechnungen/B03cX_kapazitaeten.txt",
+  "rechnungen/B03cX_tvs.txt",
+  "rechnungen/B03cX_druck.txt",
+  "rechnungen/B03cX_druck2.txt",
+  "rechnungen/B03cX_druck3.txt",
+  "rechnungen/B03cX_positionen.txt",
+  "rechnungen/B03cX_abstaende.txt",
+  "rechnungen/B03cX_efuse_eingang.txt",
+  "rechnungen/B03cX_pads_leistung.txt",
+  "rechnungen/B03cX_pads_klein.txt",
+  "rechnungen/B03cX_ergebnis_schreiben.py",
+  "notizen/B03cX/web/m.js"
+ ]
+}

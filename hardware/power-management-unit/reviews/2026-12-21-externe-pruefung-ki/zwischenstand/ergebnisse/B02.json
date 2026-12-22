@@ -1,0 +1,221 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B02",
+ "status": "geprueft",
+ "bemerkung": "Alle sieben Prüfpunkte aus der KiCad-Netzliste ausgewertet; Ströme aus Datenblättern, keine Messung.",
+ "pruefpunkte": [
+  {
+   "id": "B02.1",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Netzliste: J1.1-8 (BATT_FUSED_P) -> RSH1.1/.4 -> BATT_SENSED_P -> Q1-Q3 (D 7-13, S 2-6) -> MAIN_COMMON -> Q4-Q6 (S -> D) -> SYS_BUS_P. Wegsuche über alle Widerstände, Dioden, Körperdioden, Netzbrücken, Shunts, Transistoren und Bausteindurchgänge bei gesperrten Kanälen: SYS_BUS_P, MOTION_BUS_P, V5V, V3V3 und die eFuse-Ausgänge sind von der Akkuseite nicht erreichbar, und der Akku ist vom System- und Motion-Bus aus nicht erreichbar (rechnungen/B02_pfade.txt, Teile 2 und 3). Hochohmig bleiben nur Sperrströme: Q1-Q3 je 0,14 µA typ / 2 µA max (25 °C, 100 V), U1 Pin 24 und TMUX1511 stromlos höchstens 2 µA; daraus folgt am SYS_BUS_P im Aus-Zustand 0,01 V typ und rund 2 V ungünstig (85 °C) an 33,5 kOhm Teilern. Messpunkte hängen an je einem Netz. Platine: DRC des zentralen Laufs ohne Kurzschluss- und Abstandsmeldung, Prüfung im Projekt nicht abgeschaltet, keine Ausschlüsse (laeufe/roh/drc.json, .kicad_pro). Kein Bauteil verbindet eine 42-V-Schiene mit weniger als 10 Ohm mit LOGIC_GND."
+  },
+  {
+   "id": "B02.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B02-03"
+   ],
+   "nachweis": "Laststrom-Abzweige am SYS_BUS_P: genau U3 (Pins 1, 2, 5), U4 (Pins 1, 2, 5) und RSH2/Motion-Gate. Übrige Anschlüsse vollständig zugeordnet (Skript bricht sonst ab): neun Teilerketten, R418 -> U2 VS, U1.24, D2, D404, C21, C26, C408-C410. Ströme min/typ/max bei 42 V (rechnungen/B02_verbraucher.txt): Aus-Zustand gesamt 0,29/0,33/0,73 mA, davon Teiler R25+R26 79 µA und R27+R28 57 µA, U1 2,5/5 µA, AON-Zweig 154/189/514 µA (LTC6993-1 81 µA typ, R206 71 µA, R202/R203 12 µA, LTC2954 6/12 µA), D1 bis 10 µA; INA228-Eingänge unter 0,1 µA. Betrieb: vor dem Hauptschalter 1,1/1,4/1,8 mA, Systembus 4,2/5,1/5,9 mA (U3 und U4 je 1,38/1,7 mA, U2 0,61/0,70 mA), Motion-Bus 8,5/9,2/11,7 mA (Chopper-Versorgung 6,6 mA, R332 1,9 mA), Logik an V5V 26/112/265 mA ohne LED-Leiste."
+  },
+  {
+   "id": "B02.3",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "MOTION_BUS_P: J3 und J5 (je 8 Stifte, Arme), J7.1 (Fahrantrieb), J8.1 (Lift-Wandler), J12.1 mit Q40/D63 (Bremschopper). In keinem Armzweig liegt ein Halbleiter, Shunt oder eine eFuse (J3/J5 direkt am Netz, J4 nur NT1, J6 nur NT2). Weitere Anschlüsse sind Kleinverbraucher und Schutzteile: R332, R302, R308, R254, U30, C300, C312, C313, D60, D63, D64, R415 (unbestückt), TP10 (rechnungen/B02_pfade.txt, Teil 4)."
+  },
+  {
+   "id": "B02.4",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Alle Bauteile mit Anschluss an zwei Massenetze aus der Netzliste (rechnungen/B02_pfade.txt, Teil 5): NT1 ARM_L_N, NT2 ARM_R_N, NT3 DRIVE_N, NT4 LIFT_N, NT5 PC_N, NT6 LOGIC_BUCK_N, NT7 CHOPPER_N, NT8 LOGIC_5V_N, NT9 LOGIC_GND, jeweils nach BATT_N; NT10 CHOP_GND nach CHOPPER_N; D411-D414 antiparallel LOGIC_GND/BATT_N; R419 100 Ohm CAN_GND/LOGIC_GND; R245 1 MOhm und C245 1 nF CHASSIS/LOGIC_GND; U34, U35, U400 nur optisch zwischen CHOP_GND und LOGIC_GND. J2 trägt nur BATT_N, J4 nur ARM_L_N, J6 nur ARM_R_N. Weitere Verbindungen gibt es nicht. Die direkte Verbindung J16.3-J17.3 im Netz CAN_GND ist unter B13-02 bewertet."
+  },
+  {
+   "id": "B02.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B02-02"
+   ],
+   "nachweis": "Freigabelogik aus der Netzliste ausgewertet (rechnungen/B02_freigabe.txt): Von 512 Kombinationen der neun Signale gibt nur eine das Gate frei (ESP_MOTION_REQUEST, MOTION_ARMED, AON_WAKE_EN, ESP_CHIP_EN, ESP_WDO_N, MOTION_PERMIT und alle drei Fehlerleitungen high). Ohne Firmware liegen IO11 und IO12 über R234/R235 auf low, U27 wird beim Hochlauf über CLR_N gelöscht und braucht eine Taktflanke. Ohne 3,3 V ziehen R237 10 kOhm und R39 100 kOhm den INP von U2 auf höchstens 91 mV (Ioff 10 µA), sicher low bis 800 mV. J22 offen: 0 V; Pin 2 nach Pin 3: 0 V; Pin 1 nach Pin 3: 0 V und 15 mA aus 3,3 V; ohne 3,3 V: 0 V; in allen Fällen Motion aus. Kurzschluss Pin 1 nach Pin 2 ist elektrisch die geschlossene Schleife (2,55 V) und gibt frei."
+  },
+  {
+   "id": "B02.6",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Q40, D63, J12, U30 und die Messteiler R302/R308 liegen an MOTION_BUS_P, also auf der Motorseite von Q9/Q10. U30 (TPS7A4001, IN und EN an MOTION_BUS_P) versorgt U31, U32, U33, U36. Alle Bauteile zwischen den CHOP-Netzen und fremden Netzen sind aufgelistet (rechnungen/B02_freigabe.txt, Teil 4): Nach LOGIC_GND führen nur die Ausgangsseiten der Optokoppler U34, U35, U400; kein Signal des ESP32 oder der 3,3-V-Logik wirkt auf die Chopper-Steuerung."
+  },
+  {
+   "id": "B02.7",
+   "ergebnis": "befund",
+   "befunde": [
+    "B02-01"
+   ],
+   "nachweis": "Netzliste und Stückliste: kein Bauteil mit Referenz F, kein Vorladewiderstand oder -schalter (Kapazität am SYS_BUS_P 3 x 4,7 µF + 2 x 0,1 µF direkt, 940 µF erst hinter dem Motion-Gate). Damit ist TOP-004 eingehalten. Die externe Stückliste nennt neben der Akkusicherung (EXT_FUSE, 60 A) eine zweite Schmelzsicherung EXT_RBANK_SICHERUNG 15 A im Bankkabel; TOP-005 (LOCKED) lässt nur die Akkusicherung zu. Folgen für Einschaltstrom und Kabelschutz werden in B04 und B14 bewertet."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B02-01",
+   "bereich": "B02",
+   "pruefpunkt": "B02.7",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Zweite Schmelzsicherung (15 A) im Kabel der Bremswiderstände widerspricht der gesperrten Anforderung TOP-005; löst sie aus, ist der Chopper unbemerkt wirkungslos",
+   "ort": {
+    "refdes": [
+     "J12",
+     "Q40",
+     "U35",
+     "U400"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "CHOP_DRAIN"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeile EXT_RBANK_SICHERUNG"
+   },
+   "beschreibung": "Die externe Stückliste sieht eine träge 15-A-Sicherung mit Halter im Bankkabel an J12 vor (Grundlage CH-04, Stand offen). TOP-005 (LOCKED) verlangt branch_melting_fuses: false und only_melting_fuse: external_battery_60a, CHOP-001 populated_branch_fuse: false, die Topologievorgabe nennt ausdrücklich keine Schmelzsicherung im Chopperzweig. CH-04 steht in keiner Entscheidungsunterlage des Prüfpakets; Gesamtübersicht (Abschnitt 9) und Prüfkonzept (B10.4) nennen die Sicherung als offen, ohne den Widerspruch zu TOP-005 zu erwähnen. Funktional verlagert die Sicherung das Risiko: Ist sie durchgebrannt oder fehlt sie im Halter, nimmt die Bank keine Bremsenergie mehr auf, und keine Leitung meldet das. CHOP_READY prüft nur Versorgung und Referenz (U30, U36, Q43, U400), CHOP_ACTIVE nur die Gate-Spannung (Q42, U35), nicht den Strom.",
+   "nachweis": "requirements.yaml TOP-005 und CHOP-001; ASTRA_PCB_HANDOFF.md Abschnitt 8 (no melting branch fuse); REQUIREMENTS_TRACEABILITY.md Zeile TOP-005 (No arm/lift/chopper melting fuses) gegen A3_EXTERNE_STUECKLISTE.csv Zeile EXT_RBANK_SICHERUNG. Suche nach CH-04 im ganzen Paket: nur Stückliste und Arbeitsprotokoll nennen die Kennung, ohne Begründung. Strom der Bank 43 V / 4,1 Ohm = 10,5 A und 46 V / 4,1 Ohm = 11,2 A, also 70 bis 75 % des Nennstroms bei jedem Bremsimpuls; ein dauerhaft leitender Q40 (10,2 A bei 42 V) löst sie nicht aus. Netzliste: U400-LED an CHOP_FAULT_PWR, Q42-Gate an CHOP_GATE.",
+   "empfehlung": "Entscheidung des Projektinhabers einholen und festhalten: entweder Sicherung streichen oder TOP-005 und CHOP-001 mit Begründung ändern. Wird sie eingebaut: Typ mit Impulskennlinie für 10,5 bis 11,2 A und mindestens 60 V DC wählen und in der Firmware prüfen, ob bei aktivem Chopper der Bus wirklich fällt (Plausibilität CHOP_ACTIVE gegen MOTION_BUS_ADC), sonst Motion sperren.",
+   "auswirkung": "Beim nächsten Bremsen steigt der Motion-Bus ohne Verbraucher bis zur Abschaltung bei 46 V; danach bleiben für die Restenergie nur 940 µF und die Klemmdiode D60.",
+   "quellen": [
+    "requirements.yaml, TOP-005, CHOP-001",
+    "A3_EXTERNE_STUECKLISTE.csv",
+    "ASTRA_PCB_HANDOFF.md, Abschnitt 8"
+   ]
+  },
+  {
+   "id": "B02-02",
+   "bereich": "B02",
+   "pruefpunkt": "B02.5",
+   "schwere": "M",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "Kurzschluss der beiden Schleifenadern J22.1-J22.2 wirkt wie geschlossener Not-Halt-Kontakt; das Prüfkriterium 'kurzgeschlossen: Motion aus' ist dafür nicht erfüllt",
+   "ort": {
+    "refdes": [
+     "J22.1",
+     "J22.2",
+     "R401",
+     "R239",
+     "R238",
+     "U61"
+    ],
+    "netze": [
+     "MOTION_PERMIT_SUPPLY",
+     "MOTION_PERMIT_CONNECTOR",
+     "MOTION_PERMIT_RAW"
+    ]
+   },
+   "beschreibung": "Die Freigabeschleife ist ein einfacher Schließkreis zwischen Pin 1 (3,3 V über 220 Ohm) und Pin 2. Werden die beiden Adern im Kabel verbunden (Quetschung, Feuchte im Stecker), steht die Freigabe dauernd an, auch wenn der Kontakt öffnet. Offen, Masseschluss und fehlende Versorgung führen richtig zu Motion aus. Der Entwurf nennt die Lücke selbst (Entscheidung E4c, einkanalig). LOCKED ist in CTRL-005 nur der offene oder stromlose Zustand; diese Forderung ist erfüllt.",
+   "nachweis": "rechnungen/B02_freigabe.txt, Teil 2: Pin 1-Pin 2 verbunden ergibt MOTION_PERMIT_RAW = 3,3 V x 1500/(1500+220+220) = 2,55 V, über der Schaltschwelle von U61 (VT+ höchstens rund 2,1 V bei 3,3 V, SCES351Y). Das Rücklesen MOTION_PERMIT_SENSE zeigt ebenfalls geschlossen, die Firmware kann den Fehler nicht erkennen. Pin 1 und Pin 2 liegen am Stecker nebeneinander.",
+   "empfehlung": "Für Tests mit Aktoren die Schleife als zwei getrennt geführte, einzeln isolierte Adern verlegen, vor jedem Test durch Öffnen des Kontakts prüfen, dass das Gate abfällt, und eine erreichbare Trennstelle im Leistungskreis vorhalten. Für Rev B zweikanalig oder mit Abschlusswiderstand auf Kurzschluss überwachen. Bewertung der Einkanaligkeit in B08.5.",
+   "auswirkung": "Der Not-Halt ist nach einem einzigen, unbemerkten Kabelfehler wirkungslos.",
+   "quellen": [
+    "TI SN74LVC1G17, SCES351Y, Schaltschwellen",
+    "ENTSCHEIDUNGEN.md, E4c und E13 (F3, Restrisiko)"
+   ]
+  },
+  {
+   "id": "B02-03",
+   "bereich": "B02",
+   "pruefpunkt": "B02.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Zuleitung der Always-on-Versorgung läuft 238 mm als 4 mm breite, nicht abschaltbare Akkuleitung am Platinenrand; die Strombegrenzung R200/R201 sitzt erst am Ende",
+   "ort": {
+    "refdes": [
+     "R200",
+     "R201",
+     "U15"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "lage": "In1.Cu",
+    "koordinate_mm": [
+     4.0,
+     120.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Der Always-on-Zweig braucht höchstens rund 0,5 mA. Seine Zuleitung zweigt am BATT_SENSED_P ab, also vor dem Hauptschalter, und führt auf In1 mit 4,0 mm Breite über 238 mm an der linken Kante entlang bis zu R200. Ein Schluss dieser Bahn zur umgebenden LOGIC_GND-Fläche oder zu BATT_N kann von keiner Schutzstufe der Platine getrennt werden; es wirkt nur die 60-A-Sicherung, und die ist für diese Bahn zu träge.",
+   "nachweis": "platine_bahnen.json: In1 4,0 mm von (53|40) über (4|40), (4|199), (18|199), (18|191,5) nach (26,7|191,5), zusammen 238,2 mm; Kante 2,0 mm vom Platinenrand. Querschnitt 0,14 mm²; Schmelzintegral nach Onderdonk rund 1,6 kA²s. Zum Vergleich 60-A-Sicherung Littelfuse MIDI 498: typisch 21,7 kA²s (Bauform nur als Anhalt, das genaue Teil ist offen). Der Schluss selbst ist unwahrscheinlich: Innenlage, kein kreuzendes Bauteil, elektrischer Test der Leiterplatte.",
+   "empfehlung": "Bei der nächsten Layoutänderung R200 (4,99 kOhm) direkt an den Abgriff nahe RSH1/Q1 setzen; dahinter genügt eine schmale Bahn, deren Kurzschlussstrom unter 10 mA bleibt. Bis dahin den linken Platinenrand mechanisch schützen (keine Klemmung, keine Schiene).",
+   "auswirkung": "Bei einer Beschädigung am Rand brennt die Innenlagenbahn durch, bevor die Akkusicherung trennt.",
+   "quellen": [
+    "Littelfuse MIDI 498, 09/2023, S. 2"
+   ]
+  },
+  {
+   "id": "B02-04",
+   "bereich": "B02",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Gesperrte Anforderung PCB-002 verlangt weiterhin Kupferstreifen oder Stromschiene; Rev A3 hat nach Entscheidung E1 keine",
+   "ort": {
+    "datei": "hardware/power-management-unit/requirements.yaml, PCB-002; hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, Zeile PCB-002"
+   },
+   "beschreibung": "requirements.yaml führt PCB-002 mit Status LOCKED und nennt neben breiten Außenlagen und Via-Feldern den Eintrag calculated_copper_strip_or_busbar. Die Entscheidung E1 (keine Schienen) ist umgesetzt, die Anforderung aber nicht angepasst. Die Zuordnungstabelle beschreibt für PCB-002 noch die Schienen BB1-BB7 und Brücken NB1-NB8 der Revision A2. Nach der festgelegten Rangfolge der Quellen gilt requirements.yaml vor den Entscheidungen.",
+   "nachweis": "requirements.yaml Zeilen 417-423; Netzliste und Platine A3 ohne BC- oder BB-Teile (458 Bauteile, 10 Netzbrücken nur aus Leiterplattenkupfer). Andere LOCKED-Punkte der Hardware sind gegen Netzliste und Stückliste geprüft und erfüllt, siehe notizen/B02.md; Ausnahme TOP-005 siehe B02-01.",
+   "empfehlung": "PCB-002 mit Verweis auf E1 ändern oder die Abweichung dort vermerken und die Zeile der Zuordnungstabelle auf A3 bringen. Die thermische Folge ist in B14 zu bewerten.",
+   "auswirkung": "Der Nachweis der gesperrten Anforderungen bleibt formal offen.",
+   "quellen": [
+    "requirements.yaml, PCB-002",
+    "ENTSCHEIDUNGEN.md, E1"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Soll die 15-A-Sicherung im Bankkabel trotz TOP-005 (LOCKED) eingebaut werden, und wo ist CH-04 begründet?",
+   "annahme": "Sie ist geplant, aber noch nicht ausgewählt; der Widerspruch ist nicht bewusst entschieden."
+  },
+  {
+   "frage": "Wird PCB-002 in requirements.yaml an die Entscheidung E1 (keine Kupferschienen) angepasst?",
+   "annahme": "Die Schienen entfallen endgültig; nur die Anforderung wurde nicht nachgezogen."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B04",
+   "hinweis": "Ein durchlegierter FET aus Q1-Q3 versorgt den Systembus dauernd über die Körperdioden von Q4-Q6: PC und 5 V laufen ohne Tastendruck, der Roboter lässt sich nicht ausschalten. AON_WAKE_EN ist am ESP32 nicht rücklesbar, die Firmware kann den Fehler nicht erkennen (Motion bleibt gesperrt)."
+  },
+  {
+   "bereich": "B07",
+   "hinweis": "Größte Posten im Aus-Zustand sind LTC6993-1 (81 µA typ) und R206 47 kOhm (71 µA, weil EN des LTC2954 im Aus-Zustand low ist). Zusammen mit den Teilern R25-R28 (135 µA) rund 0,33 mA; Tabelle in rechnungen/B02_verbraucher.txt. Den FLT-Zustand des LM74930 bei EN low nennt das Datenblatt nicht (bis 71 µA zusätzlich über R215)."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "U3 und U4 haben ohne äußeren Sperr-FET keinen Rückstromschutz (Diode des inneren FET von OUT nach IN). Wird der PC-Wandler von seiner Ausgangsseite gespeist und arbeitet rückwärts, steht Spannung am ausgeschalteten Systembus."
+  },
+  {
+   "bereich": "B10",
+   "hinweis": "CHOP_ACTIVE (Q42/U35) zeigt die Gate-Spannung von Q40, nicht den Strom. Bank ab, Kabel offen oder Sicherung durchgebrannt sieht aus wie ein arbeitender Chopper."
+  },
+  {
+   "bereich": "B14",
+   "hinweis": "Zuleitung SYS_BUS_P zu U3/U4 auf F.Cu ist 4,4 mm breit und rund 145 mm lang (Schmelzintegral etwa 7,6 kA²s). Ein Fehlerstrom von 55 bis 79 A in diesem Abschnitt liegt unter der Haupt-Überstromschwelle von 80 A und wird auch durch das Sperren der Antriebe nicht abgeschaltet."
+  }
+ ],
+ "annahmen": [
+  "Akku 42 V, Ströme typisch bei 25 °C; Höchstwerte aus Datenblattgrenzen über Temperatur, Sperrströme der FETs und Schottky-Dioden für 85 °C aus den 125-°C-Werten geschätzt.",
+  "LVC-Bausteine typisch 0,1 µA Ruhestrom je Stück (Datenblatt nennt nur 10 µA max).",
+  "LTC6993-1: typischer Ruhestrom nach Formel Tabelle 2 (S. 19) mit RSET 120 kOhm; Höchstwert aus dem Verhältnis max/typ der Tabelle S. 4 geschätzt.",
+  "LTC2954: Werte aus der älteren Fassung 2954fa (Fremdkopie), die aktuelle 2954fb lag nicht vor.",
+  "Vor dem Hauptschalter fließen keine Ströme in nicht angeschlossene Stecker."
+ ],
+ "dateien": [
+  "rechnungen/B02_pfade.py",
+  "rechnungen/B02_pfade.txt",
+  "rechnungen/B02_verbraucher.py",
+  "rechnungen/B02_verbraucher.txt",
+  "rechnungen/B02_verbraucher.json",
+  "rechnungen/B02_freigabe.py",
+  "rechnungen/B02_freigabe.txt",
+  "notizen/B02.md"
+ ]
+}

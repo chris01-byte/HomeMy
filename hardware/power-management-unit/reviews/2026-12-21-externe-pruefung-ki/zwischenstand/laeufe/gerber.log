@@ -1,0 +1,21 @@
+F_Cu          Gerber   33068.7 mm²  Platine   33257.2 mm²  fehlt       0  zuviel       0  Meldungen 3886
+In1_Cu        Gerber   64934.7 mm²  Platine   64990.1 mm²  fehlt       0  zuviel       0  Meldungen 490
+In2_Cu        Gerber   59911.9 mm²  Platine   59986.4 mm²  fehlt       0  zuviel       0  Meldungen 442
+B_Cu          Gerber   50536.8 mm²  Platine   50651.5 mm²  fehlt       0  zuviel       0  Meldungen 612
+F_Mask        Gerber    3162.4 mm²  Platine    3241.1 mm²  fehlt       0  zuviel       0  Meldungen 932
+B_Mask        Gerber     490.7 mm²  Platine     492.7 mm²  fehlt       0  zuviel       0  Meldungen 78
+F_Paste       Gerber    2224.9 mm²  Platine    2306.4 mm²  fehlt       0  zuviel       0  Meldungen 774
+B_Paste       Gerber       0.0 mm²  Platine       0.0 mm²  fehlt       0  zuviel       0  Meldungen 7
+F_Silkscreen  Gerber    1129.8 mm²  Platine    1185.3 mm²  fehlt       0  zuviel       0  Meldungen 430
+B_Silkscreen  Gerber       0.0 mm²  Platine       0.0 mm²  fehlt       0  zuviel       0  Meldungen 7
+Edge_Cuts     Gerber      54.0 mm²  Platine      54.0 mm²  fehlt       0  zuviel       0  Meldungen 7
+Bohrungen metallisiert: Datei 2306, Platine 2306, nur Datei 0, nur Platine 0, größte Lageabweichung 1.0 µm
+Bohrungen nicht_metallisiert: Datei 10, Platine 10, nur Datei 0, nur Platine 0, größte Lageabweichung 0.0 µm
+Positionsdatei: 381 Zeilen, abweichend 0, nur Datei 0, nur Platine 0
+Löcher ohne Kupfer {'F_Cu': 0, 'B_Cu': 0} | NPTH mit Kupfer 0 | Paste außerhalb Maske {'F': 0, 'B': 0} | Umriss [-0.025, -0.025, 280.025, 260.025] | Kupfer außerhalb 0
+ohne Abweichung
+
+real	3m49.805s
+user	3m36.355s
+sys	0m12.799s
+rc=0

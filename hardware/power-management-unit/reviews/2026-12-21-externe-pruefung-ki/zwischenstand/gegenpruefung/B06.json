@@ -1,0 +1,328 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B06",
+ "urteile": [
+  {
+   "befund": "B06-01",
+   "urteil": "bestaetigt",
+   "schwere": "H",
+   "sicherheit": "sicher",
+   "begruendung": "Der Befund trifft zu. Die Netzliste ist richtig gelesen (U2.15 über R34 180 kΩ an das Gate, C400 47 nF mit R400 1 kΩ nach BATT_N, Kurzschlussschwelle 85,9/100/114,6 A). Kein anderes Bauteil fängt den Fall ab: Das Zeitglied von U2 braucht mindestens 0,111 s, das Filter von U5 hat mindestens 86 ms Zeitkonstante, die Firmware arbeitet im 10-ms-Takt und wertet einen Bus auf 0 V als gut. In den Entwurfsunterlagen kommt der Fall nicht vor. H ist angemessen: Schon mit typischen Werten verlässt der Schalter die Datenblattgrenzen, bevor seine eigene Kurzschlussabschaltung anspricht, und ein durchlegierter Q7 oder Q8 hebt J22, Watchdog und Software-Stopp auf. Drei Ergänzungen: Nennenswerter Strom fließt nur in den letzten 6,5 ms (2 bis 100 A); die genannten 10 ms enthalten das Vorladen des Gates. Der harte Kurzschluss ist nicht der ungünstigste Fall, ein Fehlerwiderstand von 50 bis 100 mΩ belastet die Transistoren rund 10 % stärker; mit typischen Werten bleiben sie erst ab rund 0,4 Ω innerhalb der Grenzen. Ein Widerstand oder kleiner Schalter am Gate vorbei, wie empfohlen, berührt die gesperrte Anforderung TOP-004 (keine Vorladung) und braucht deshalb eine Entscheidung des Projektinhabers; eine Prüfung des Busses mit wenigen Milliampere aus der Logikversorgung wäre keine Vorladung.",
+   "eigener_nachweis": "rechnungen/B06X_einschalten_kurzschluss.py/.txt, eigenes Modell mit selbst aus den Vektordaten gelesenen Kennlinien (Nexperia PSMN1R4-100ASE, 20.10.2025, S. 4, 5 und 7). 42 V, Quelle 60 mΩ, Fehler 10 mΩ, zwei gleiche FETs, typisch: 50 A je FET bei 34,2 V, 1,72 kW, 4,9 J, 1,05-fache SOA bei 25 °C und 1,40-fache bei 125 °C, Sperrschicht 173/207/247 °C bei 25/60/100 °C Gehäuse (Grenze 175 °C). Schwellen um 0,2 V verschieden: 1,18/1,58; ein FET trägt alles: 2,22/2,97; günstigster Fall 0,79/1,06. Fehler 100 mΩ: 1,16/1,54. rechnungen/B06X_einschalten_verlauf.txt: 6,5 ms Stromfluss; bei 40 °C Gehäuse 187 °C (gleiche FETs) und 206 °C (0,2 V verschieden)."
+  },
+  {
+   "befund": "B06-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Rechnung stimmt, und M passt: Im Fahrbetrieb mit schwachem Akku sperrt der Einbruch die Antriebe sofort, bevor Stufe 3 die Arme ablegt; das ist mit Parametern und Firmware lösbar. Falsch ist die Art des Befunds. Die Schwellen 31,5 V (Ruhespannung) und 31,0 V (gemessen) sind mit E11 bewusst entschieden, und E11 nennt als bekannte Grenze, dass der Einbruch bei hohem Strom ansprechen kann. Der Befund widerspricht dieser Entscheidung, weil er zeigt, dass das schon ab gut 6 A und damit im normalen Fahrbetrieb gilt.",
+   "eigener_nachweis": "rechnungen/B06X_firmware_strom_spannung.c/.txt: eigener Lauf mit dem unveränderten Firmware-Kern (Dateien mit cmp gegen das Paket geprüft), 80 mΩ, Ruhespannung fällt um 20 mV/s. Stufe 3 kommt immer bei 31,40 V. DIP_STOP kommt bei 5 A gleichzeitig (31,40 V), bei 6/8/13/18/28/45 A Gesamtstrom bei 31,48/31,64/32,04/32,44/33,24/34,60 V, also vorher. Grenzstrom 0,5 V/80 mΩ = 6,25 A. DIP_STOP löscht sich laut pmu-events.yaml selbst.",
+   "berichtigung": "Die Art ist „widerspruch_entscheidung“ (E11), nicht „neu“. Zahlen, Ort und Schweregrad bleiben."
+  },
+  {
+   "befund": "B06-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Chopper und 46-V-Stufe hängen gemeinsam an U30, U31, U32 und U36. U1 misst die Überspannung über R27/R28 an BATT_SENSED_P und sieht das Bremsen nicht. Der Nachtrag vom 2026-12-19 nennt den Hauptschalter also zu Unrecht als verbleibenden Schutz. Die in E13 (F6) zugesagte Plausibilitätsprüfung und der Chopper-Einschaltdauer-Alarm fehlen im Programm. M ist richtig, weil ein einzelner Bauteilfehler nicht abgedeckt ist und Firmware und Bremsrampen helfen. Eine Einzelaussage ist falsch: Ein Ausfall von Q43 bleibt nicht unbemerkt.",
+   "eigener_nachweis": "Netzliste (rechnungen/B06X_netz.py): CHOP_FAULT_PWR liegt am Drain von Q43 und speist über R322 die Fehlermeldung U34 und über R405 die Bereitmeldung U400. app.c, Zeile 411: sofortiger Stopp über 43,5 V nur bei fehlender Bereitmeldung; chop_active wird nur in calibrate_bus und als Zähler benutzt (Zeilen 70 und 415 bis 418); chop_warn_duty_permille und CHOP_DUTY_WARN stehen nur in den YAML-Tabellen. rechnungen/B06X_einzelpruefungen.txt, Abschnitt 5: 8,6 A ergeben 2,2 V/ms (3921 µF) bzw. 11,4 V/ms (752 µF), von 43,5 bis 50 V 3,0 bzw. 0,6 ms. ESS23-Handbuch: Eingangsspannung höchstens 50 V.",
+   "berichtigung": "Ein offener Q43 schaltet auch die Bereitmeldung U400 stromlos; die Firmware meldet dann CHOP_NOT_READY. Unbemerkt nehmen dagegen U34, R322 oder D65 die 46-V-Abschaltung weg. Zu ergänzen ist: Derselbe Zustand (kein Chopper, Motion-Gate offen) entsteht auch ohne Bauteilfehler, wenn der Fühler an J14 82 bis 86 °C erreicht oder abreißt, denn CHOP_THERMAL_OK sperrt U33 und löscht zugleich das Motion-Latch; drehende Antriebe speisen dann in den abgetrennten Bus. Zur Empfehlung: Eine zweite Überspannungsabschaltung des Motion-Gates schützt nur Systembus, Rechner und Logik, nicht die Antriebe. Für die Antriebe hilft nur ein unabhängiger Weg, der die Bremsenergie aufnimmt, oder eine Begrenzung der Rückspeisung."
+  },
+  {
+   "befund": "B06-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Die Überlappung ist richtig gerechnet, als offen bekannt (E2c, REV_B_VALIDATION B07) und mit M richtig eingestuft: Der Fehlerstrom wird immer unterbrochen, nur die Selektivität fehlt. Zu günstig sind die Häufigkeiten. Der Prüfer zählt ein Mitauslösen von U1 nur, wenn das gefilterte Signal die vollen 3,5 µs über der Schwelle bleibt. Das Datenblatt nennt 3,5/5,5 µs aber als Abschaltverzögerung, nicht als Entprellzeit.",
+   "eigener_nachweis": "rechnungen/B06X_kurzschluss.py/.txt: eigenes Zeitschrittmodell mit TDK-Kurve für C408 bis C410, Filtern an beiden Kurzschlusseingängen, Eigeninduktivität der Messwiderstände 0,3 bis 3 nH und Klemmung durch D2. Typische Werte: U1 überschreitet die Schwelle in 10 von 30 Fällen, bleibt aber nur in 2 von 30 Fällen länger als 3,5 µs darüber; ungünstig 27 von 30, günstig 3 bzw. 0 von 30. Schwellen in rechnungen/B06X_schwellen.txt: Motion 57,3/61,2/64,2 A und 85,9/100/114,6 A, Haupt 61,3/79,8/102,5 A (TI-Rechenblatt 69,0 bis 89,5 A) und 102,3/120,3/134,1 A. VS von U1 fällt bei Kurzschluss an J3 in 7 bis 8 % der Fälle unter 2,7 V, längstens 12 µs.",
+   "berichtigung": "Statt „typisch in 1 von 21 Fällen“ gilt: In 6 der 21 Fälle der Tabelle des Prüfers überschreitet das Signal an U1 die Schwelle; ob U1 dann auslöst, lässt das Datenblatt offen. Meine Streuungsrechnung mit der wirklichen Akkuleitung (rund 60 cm, eng verlegt, angenommen 0,4 bis 1,2 µH) ergibt 31 bis 65 % an J3, 21 bis 56 % am Ende eines 1 m langen Armkabels und 8 bis 26 % am Liftkabel statt 38/9,5/3 %. Ein Kurzschluss an J3 oder am Armkabel schaltet den Rechner also, je nach Lesart des Datenblatts, in etwa jedem fünften bis in mehr als jedem zweiten Fall mit ab. Bei langsam steigender Überlast kann der Hauptschalter bis rund 30 A/s (1 A Systemstrom) bzw. 57 A/s (4,5 A) zuerst auslösen."
+  },
+  {
+   "befund": "B06-05",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Befund bleibt: In der externen Stückliste steht weiter „nicht ausgewählt“, BAT-004 ist ein offenes Tor vor der Bestromung, und für das BMS gibt es keine Kennlinie. M und „bekannt_offen“ passen. Überholt ist die angenommene Sicherung (MIDI 498, 32 V). Mit den nachgereichten Datenblättern lässt sich die Reihenfolge Hauptschalter vor Sicherung zeigen; offen bleibt nur das BMS.",
+   "eigener_nachweis": "rechnungen/B06X_einzelpruefungen.txt, Abschnitt 1, aus Littelfuse BF1 58 V (r4, S. 3 und 4) und MIDI 70 V (r4, S. 3), log-log zwischen den Tabellenpunkten. BF1 60 A: 90 A 90 s bis 1 h, 101 A ab 23 s, 134 A ab 1,6 s, 150 A 0,84 bis 14,5 s. MIDI 70 V 60 A: 101 A ab 15 s, 134 A ab 0,72 s, 150 A 0,52 bis 12,5 s. Der Haupt-Überstrom wirkt spätestens nach 0,78 s, der Haupt-Kurzschluss ab 102 bis 134 A in Mikrosekunden.",
+   "berichtigung": "Es gibt passende Bauarten: Littelfuse BF1 58 V (60 A, Schaltvermögen 2000 A) und MIDI 70 V (2500 A). Spricht der Hauptschalter an, trennt er mit der BF1 58 V in allen Toleranzfällen vor der Sicherung (höchstens 0,78 s gegen mindestens 1,6 s bei 134 A); mit der MIDI 70 V wird es bei 134 A knapp (0,72 s). Unterhalb der Überstromschwelle des Hauptschalters (bis 102,5 A) trennt allein die Sicherung, bei 90 A nach 90 s bis 1 h. Auch der Dauerstrom spricht für die BF1: 60 A bei 20 °C, 55 A bei 65 °C und 50 A bei 85 °C, die MIDI 70 V trägt bei 65 °C nur 46 A und damit weniger als die geforderten 50 A. Titel und Empfehlung entsprechend anpassen: BF1 58 V oder gleichwertig festlegen, BMS am Prototyp vermessen."
+  },
+  {
+   "befund": "B06-06",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Überlappung stimmt und ist aus E2d bekannt. N ist vertretbar, weil der Hauptschalter nur dann vor den Antrieben trennt, wenn Firmware-Ausfall, Lastspitze und ungünstige Toleranzen zusammentreffen; der Watchdog begrenzt dieses Fenster auf 1,84 s. Die Zeitkonstanten sind mit dem Nennwert statt mit der Gleichspannungskennlinie gerechnet, und die Zahl der Fälle ist missverständlich.",
+   "eigener_nachweis": "rechnungen/B06X_schwellen.txt und B06X_einzelpruefungen.txt, Abschnitt 2: Schwellen U1 28,0/29,06/30,5 V und U5 28,2/29,2/30,2 V. C6 hat nach der TDK-Kurve bei 0,65 V rund 42 µF, C401 bei 1,35 V 14,2 µF. Lastsprung-Matrix mit 100 Fällen (32 bis 36 V, 30 bis 80 A, 80 bis 160 mΩ): mit typischen Werten nie der Hauptschalter zuerst; ungünstig bei hängender Firmware in 84 von 100, bei laufender Firmware in 5 bis 10 von 100 Fällen (32 bis 33 V Ruhespannung, mindestens 100 mΩ, 45 bis 80 A). TDK-Spezifikation „Mid Voltage“, PDF-Seite 7, Tabelle 1, Nr. 2: Isolationswiderstand „Please refer to detail page on TDK web“. Die Produktseite verweigert den automatischen Abruf.",
+   "berichtigung": "Die Zeitkonstanten betragen 0,26/0,41/0,52 s (U1) und 86/136/172 ms (U5) statt 0,30 bis 0,59 s und 0,09 bis 0,18 s. Gilt für C6 der Kleinsignalwert der TDK-Frequenzkurve (34 µF bei 1 kHz), sinkt der kleinste Wert auf 0,19 s. Die 27 Fälle beziehen sich nicht auf 144, sondern auf die 36 Fälle mit ungünstiger Toleranz und hängender Firmware, das sind drei Viertel. Der Isolationswiderstand von C6 fehlt auch in der nachgereichten Spezifikation; die Anhebung um 1,4 V ist deshalb eine Annahme, mit dem in E2d genannten 1 MΩ sind es 0,29 V. A3-04 verlangt den Wert vor der Bestellung: Der Projektinhaber sollte ihn auf der Produktseite ablesen."
+  },
+  {
+   "befund": "B06-07",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Alle fünf Punkte treffen zu und lassen sich am Vertrag und am Programm nachvollziehen. Die Grenzen hat der Projektinhaber am 2026-12-18 bestätigt, die Art „widerspruch_entscheidung“ stimmt. N ist richtig, weil mit den Startwerten nichts davon eintritt und jede Änderung bestätigt und protokolliert wird. Die Zahl 30,3 V am Ende des Herunterfahrens hängt an der angenommenen Entladekurve.",
+   "eigener_nachweis": "pmu-parameters.yaml: i_stop_ma bis 56000, i_stop_delay_ms bis 10000, source_resistance_mohm 20 bis 300, uv_shutdown_mv ab 31000, dip_stop_delay_ms „kürzeste Zeit 0,1 s“; unter den 13 Regeln keine mit source_resistance_mohm. 300 mΩ und 4 A ergeben 1,2 V, Stufe 3 wirkt also erst bei gemessenen 30,3 V. Eigene Rechnung für U5 (86 ms, 30,25 V) bei 32,0 V Ruhespannung: 47 ms (45 A, 80 mΩ), 35 ms (57 A, 80 mΩ), 25 ms (57 A, 100 mΩ). params.c, set_starts() und Zeile 188: Beim Wiederherstellen gehen alle beschreibbaren Werte einschließlich 0x0601 bis 0x0609 auf den Startwert."
+  },
+  {
+   "befund": "B06-08",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "FW-51 ist so nicht erfüllbar. Die Duldung von nur rund 0,12 s über 57 A ist mit E13 (F2) entschieden; neu ist der Widerspruch zu FW-51, der stehen geblieben ist. Mit dem Startwert 2 s war FW-51 auch mit dem alten Zeitglied (0,35 bis 0,68 s) nie erfüllt. Für den Roboter ist der Unterschied klein, weil Software- und Hardware-Stopp beide sofort sperren und die Arme fallen; deshalb nicht höher als N.",
+   "eigener_nachweis": "rechnungen/B06X_schwellen.txt: U2 bis FLT_I 0,111/0,144/0,198 s (R33 100 kΩ, C10 10 µF, 91/82/73 µA, 1,03/1,1/1,2 V). FLT_I löscht das Latch über U28 und U50 (Netzliste). Kürzester erlaubter Software-Stopp 100 ms, dazu 6,5 ms INA228 (4 × 540 µs je Kanal, board.c) und 10-ms-Takt, zusammen bis 116,5 ms. FIRMWARE_ANFORDERUNGEN.md, FW-51 und Abschnitt 3.1: weiter 0,35 bis 0,68 s."
+  },
+  {
+   "befund": "B06-09",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Punkt ist mit E3 und dem Nachtrag vom 2026-12-16 bewusst entschieden, die Art stimmt. Der Einwand ist neu und berechtigt: Die Unterlagen nennen das Restrisiko, aber nicht, dass bei 30 bis 50 A nur 5 bis 33 s bis zum Versagen der Isolation bleiben. M ist richtig, weil Sicherungen im Kabelbaum ohne Änderung der Platine genügen. Verschärfend kommt B06X-01 hinzu: Der Software-Stopp bei 50 A wirkt nur bei gleichmäßigem Strom.",
+   "eigener_nachweis": "rechnungen/B06X_einzelpruefungen.txt, Abschnitt 4: t = (115 · S/I)² ergibt für 1,0 mm² 14,7/8,3/5,3 s und für 1,5 mm² 33,1/18,6/11,9 s bei 30/40/50 A. Lift-Wandler 24 V, 20 A, Wirkungsgrad 90 %: 19,0 A bei 28 V. ENTSCHEIDUNGEN.md, E3: Leitungen rund 13 A (1,0 mm²) und 17 A (1,5 mm²), im beaufsichtigten Prototyp „ein kleines Risiko“."
+  },
+  {
+   "befund": "B06-10",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle fünf Stellen sind an den Unterlagen nachgeprüft. Als Hinweis richtig eingestuft, weil nur Texte betroffen sind und die Schaltung stimmt.",
+   "eigener_nachweis": "Freigabe der eFuses: 2,0 V · (1 MΩ + 82 kΩ)/82 kΩ = 26,4 V, Prüfkonzept B06.1 und B09.2 nennen 31,4 V. Haupt-Überspannung 43,2/44,6/47,1 V gegen „44–45 V“ in GESAMTUEBERSICHT 4.2 und MAIN-003. Zeitglied 0,35 bis 0,68 s in FIRMWARE_ANFORDERUNGEN (FW-51, 3.1) und E3. REQUIREMENTS_TRACEABILITY, Zeile MAIN-003: noch 65,09 A und schnelle Unterspannung. Eine gemeinsame Darstellung verlangen verification-plan.md (Zeile 47), ASTRA_PCB_HANDOFF.md (Abschnitt 5) und interfaces-and-layout.md (Abschnitt 5, Punkt 6); im Paket ist für A3 keine enthalten."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B06.1",
+   "ergebnis": "haelt",
+   "begruendung": "Kein Prüfpunkt des Bereichs ist als bestanden gemeldet; geprüft sind deshalb die als in Ordnung gemeldeten Teilaussagen. Alle Schwellen mit eigenem Netzlistenleser und selbst nachgelesenen Datenblattwerten neu gerechnet (rechnungen/B06X_schwellen.txt). Abweichungen höchstens 1,4 A bei Strömen, 0,25 V bei Spannungen und 17 ms bei Zeiten; sie kommen aus leicht anderen Toleranzannahmen. Nur die Filterzeiten der Unterspannung ändern sich durch die nachgereichten TDK-Kurven (siehe B06-06)."
+  },
+  {
+   "pruefpunkt": "B06.2",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Die Aussage, die Firmware liege mit 45 A/1 s und 50 A/2 s vor allen Hardware-Stufen, gilt nur für gleichmäßigen Strom. Im Lauf mit dem unveränderten Firmware-Kern löst ein schwankender Akkustrom mit 52 bis 60 A Mittelwert in 10 Minuten nie den Stopp aus (rechnungen/B06X_firmware_strom_spannung.txt, neuer Befund B06X-01). Der Abstand Motion vor Hauptschalter bei gleichem Beginn hält: 0,327 s gegen 0,198 s."
+  },
+  {
+   "pruefpunkt": "B06.3",
+   "ergebnis": "haelt",
+   "begruendung": "Reihenfolge und Abstände nachgerechnet: Chopper aus 42,06/42,40/42,75 V, ein 42,68/43,00/43,33 V, Motion aus 45,65/46,00/46,35 V, eFuses 48,16/49,44/50,74 V. Chopper ein bis Motion aus mindestens 2,3 V, Motion aus bis eFuses mindestens 1,8 V. Die Haupt-Überspannung ab 43,19 V liegt über dem vollen Akku und wird durch C7 (1 ms) nicht von Schaltspitzen ausgelöst."
+  },
+  {
+   "pruefpunkt": "B06.4",
+   "ergebnis": "haelt",
+   "begruendung": "Ohne nennenswerte Last (3 A) kommen die Stufen in der gemeldeten Reihenfolge; im Firmware-Lauf Stufe 2 bei 32,90 V, Stufe 3 bei 31,40 V und der Einbruch erst bei 31,24 V. U5 und der Hauptschalter liegen darunter. Die Lage unter Last ist in B06-02 richtig beschrieben."
+  },
+  {
+   "pruefpunkt": "B06.5",
+   "ergebnis": "haelt",
+   "begruendung": "Kurzschluss am PC-Abgang J9 mit eigenem Modell gerechnet (rechnungen/B06X_kurzschluss_pc.txt): Der Hauptschalter bleibt zu, das Filter an U1 erreicht höchstens 42,6 mV von mindestens 52,1 mV. Die Reserve ist damit kleiner als gemeldet (17 mV), weil die Eigeninduktivität des Messwiderstands bis 3 nH mitwirkt. U2 kann wie gemeldet durch das Zurückschwingen des Busses mit auslösen; das hat keine Folgen, weil ohne Rechner das Lebenszeichen ohnehin fehlt."
+  },
+  {
+   "pruefpunkt": "B06.6",
+   "ergebnis": "haelt",
+   "begruendung": "Von jedem Anschluss des ESP32 aus alle über Widerstände und Analogschalter erreichbaren Netze gesucht (rechnungen/B06X_unabhaengigkeit.txt). Kein Schwellennetz hängt an einem Ausgang; erreichbar sind nur Meldeleitungen über 100 bis 330 kΩ und der IMON-Teiler. CLR von U27 hat Vorrang vor dem Takt, und U54 verlangt zusätzlich AON_WAKE_EN. Die Hardware bleibt damit bei hängender Firmware und jedem Parameterwert wirksam."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B06X-01",
+   "bereich": "B06",
+   "pruefpunkt": "B06.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Strom-Stopp (50 A, 2 s) greift bei schwankendem Strom nicht: Jeder Messwert unter 50 A setzt die Zeit zurück",
+   "ort": {
+    "refdes": [
+     "U11",
+     "RSH1",
+     "U2.9",
+     "C10",
+     "U1.9",
+     "C3"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "MOTION_TMR",
+     "MAIN_TMR"
+    ],
+    "koordinate_mm": [
+     30.0,
+     80.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/measure.c (pmu_delay_update) und monitor.c, Zeilen 62 bis 69; contracts/hardware/pmu-parameters.yaml, 0x0201 bis 0x0204; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-50"
+   },
+   "beschreibung": "Warnung und Stopp der Firmware verlangen, dass der Akkustrom 1 s bzw. 2 s lang ununterbrochen über der Schwelle liegt. Ein einziger Messwert (6,5 ms gemittelt, alle 10 ms gelesen) unter 50 A startet die 2 s neu. Fahrantrieb, Arme und Lift ziehen von Natur aus schwankenden Strom. Ein Mittelwert von 52 bis 60 A löst dann weder einen Stopp noch, bei schnelleren Schwankungen, eine Warnung aus. Die Hardware dahinter arbeitet genauso: U2 (ab 57,3 bis 64,2 A, 0,11 bis 0,20 s) und U1 (ab 61,3 bis 102,5 A, 0,33 bis 0,78 s) entladen ihren Zeitkondensator, sobald der Strom kurz unter die Schwelle fällt. Der gesperrte Dauerstrom von 50 A (BAT-002) ist damit nur bei gleichmäßiger Last überwacht. FW-50 sagt dagegen: „Das hält den Dauerstrom des BMS (50 A) ein.“",
+   "nachweis": "rechnungen/B06X_firmware_strom_spannung.c/.txt, unveränderter Firmware-Kern, Startwerte, 600 s: 51 A gleichmäßig ergibt Stopp nach 2,0 s. Kein Stopp bei 52 A ± 3 A (0,7 Hz), 55 A ± 6 A (0,7 und 5 Hz), 58 A ± 9 A (1 Hz) und 60 A mit 50 ms langen Einbrüchen auf 45 A alle 2 s (Mittelwert 59,6 A). Bei 60 A für 0,9 s und 44 A für 20 ms kommt auch keine Warnung. Zeitglieder: SLUSEE5E S. 23 und SNOSDF6 S. 17/18, „If the overcurrent pulse duration is below TOC then the FET remains ON and CTMR gets discharged“. Wie schnell die internen Schalter C10 (10 µF) und C3 (33 µF) entladen, nennen die Datenblätter nicht; bei Pulsfolgen können sie deshalb auch früher auslösen. Theoretische Obergrenze ohne jede Auslösung: Pulse von 85 A und 0,1 s im Motion-Pfad mit 20 ms langen Pausen bei 40 A, im Mittel rund 77 A.",
+   "empfehlung": "Den Akkustrom für Warnung und Stopp mitteln oder als I²t auswerten, zum Beispiel gleitender Mittelwert über 2 bis 10 s gegen 50 A, und die bestehende Prüfung für schnelle Fälle behalten. Dasselbe für die Warnung bei 45 A. Testfälle mit schwankendem Strom in test_host ergänzen. Am Prototyp mit Pulslast prüfen, wie sich C10 und C3 verhalten.",
+   "auswirkung": "Der Akku kann dauernd über seinem zugelassenen Strom belastet werden, ohne dass die Firmware stoppt. Es bleiben die Temperaturstufen der Platine und die Akkusicherung, die bei 80 A erst nach 7 bis 10 Minuten oder später öffnet. Zellen und BMS überwacht dabei niemand.",
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 9 und 23",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7, 17 und 18",
+    "Littelfuse, BF1 58 V, r4, S. 3; MIDI 70 V, r4, S. 3"
+   ]
+  },
+  {
+   "id": "B06X-02",
+   "bereich": "B06",
+   "pruefpunkt": "B06.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Fehlerstrom vor dem Motion-Gate bis rund 80 A schaltet keine Stufe ab: Nach dem Strom-Stopp hält die Firmware den Hauptschalter eingeschaltet",
+   "ort": {
+    "refdes": [
+     "C408",
+     "C409",
+     "C410",
+     "C21",
+     "C26",
+     "D2",
+     "D404",
+     "U1",
+     "U11"
+    ],
+    "netze": [
+     "SYS_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     108.0,
+     85.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 53 bis 73, und app.c; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-50 und FW-66; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E2c"
+   },
+   "beschreibung": "Am Systembus liegen fünf Keramikkondensatoren und zwei Dioden direkt zwischen SYS_BUS_P und BATT_N. Wird einer davon niederohmig, ohne hart kurzzuschließen (gerissener Kondensator, geschädigte Diode), fließt der Fehlerstrom nicht über das Motion-Gate. U1 trennt erst ab 61,3/79,8/102,5 A, die eFuses liegen in anderen Zweigen, und die 60-A-Sicherung braucht bei 80 A viele Minuten. E2c verweist für diesen Bereich auf die Software. Die Firmware sperrt bei mehr als 50 A aber nur die Antriebe. Fließt der Strom danach weiter, passiert nichts mehr: Herunterfahren lösen nur Taster, Linux, Unterspannung, Temperatur, defekter Motion-Schalter und Zeitabläufe aus. Auch das Herunterfahren wegen Übertemperatur wartet noch bis zu 90 s auf Linux. Unter 50 A Gesamtstrom bemerkt die Firmware den Fehler gar nicht, obwohl sie Akkustrom (INA228) und Motion-Strom (IMON) kennt.",
+   "nachweis": "rechnungen/B06X_firmware_fehlerstrom.c/.txt: ganze, unveränderte Firmware mit dem Platinen- und Linux-Modell aus test_host, Motion frei mit 15 A, dann Fehlerstrom am Systembus. 55 A und 75 A: Antriebe nach 2 s gesperrt, Akkustrom bleibt bei 58 bzw. 78 A, nach 10 Minuten ist ESP_MAIN_HOLD noch gesetzt und kein Herunterfahren begonnen. 20 A: nicht einmal die Antriebe werden gesperrt. Ohne Motion können über U3 und U4 dauernd höchstens 3,19 + 2,14 = 5,33 A fließen (kurz das Doppelte), jeder größere Akkustrom bei gesperrtem Gate ist also ein Fehler. Fehlerleistung bei 40 V: 0,8 kW (20 A), 2,0 kW (55 A), 2,5 kW (75 A). Sicherung bei 80 A: frühestens nach 402 s (MIDI 70 V) bzw. 618 s (BF1 58 V). Der CAN-Vertrag und die Linux-Verträge sehen dafür ebenfalls keine Abschaltung vor.",
+   "empfehlung": "In der Firmware ergänzen: Bleibt der Akkustrom bei gesperrtem Motion-Gate länger als etwa 1 s über rund 8 A, ESP_MAIN_HOLD sofort lösen, ohne auf Linux zu warten, und den Fehler speichern. Zusätzlich im Betrieb Akkustrom und Motion-Strom vergleichen; die Schwelle muss den IMON-Fehler von rund 5 A (ADC ± 50 mV bei 10,465 mV/A) berücksichtigen.",
+   "auswirkung": "Ein einzelner geschädigter Kondensator oder eine Diode am Systembus kann mehrere hundert Watt bis rund 2,5 kW auf der Platine umsetzen, ohne dass eine Stufe trennt. Im ungünstigen Fall brennt die Platine, bis der Fehler hart kurzschließt, eine Temperaturstufe anspricht oder die Sicherung öffnet.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 7 und 17",
+    "Texas Instruments, TPS2663, SLVSE94G (Juni 2024), S. 7",
+    "Littelfuse, BF1 58 V, r4, S. 3; MIDI 70 V, r4, S. 3"
+   ]
+  },
+  {
+   "id": "B06X-03",
+   "bereich": "B06",
+   "pruefpunkt": "B06.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Warnung „Bremswiderstand heiß“ kommt nach der Hardware-Abschaltung: angezeigte 100 °C sind wirklich 86 °C, J14 schaltet schon bei 82 bis 86 °C ab",
+   "ort": {
+    "refdes": [
+     "J14",
+     "J15",
+     "R311",
+     "R312",
+     "R313",
+     "U32",
+     "U10.4"
+    ],
+    "netze": [
+     "CHOP_NTC",
+     "CHOP_TEMP_ADC",
+     "CHOP_THERMAL_OK"
+    ],
+    "koordinate_mm": [
+     269.0,
+     186.0
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0306 und 0x0607; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 321"
+   },
+   "beschreibung": "An der Widerstandsbank sitzen zwei gleiche Fühler. J14 schaltet ohne Firmware bei 82,2/84,1/86,1 °C den Chopper ab und löscht zugleich das Motion-Latch: Die Antriebe stehen sofort, die Arme fallen, und ein laufender Bremsvorgang verliert den Chopper. J15 dient der Firmware als Vorwarnung mit dem Startwert 100 °C. Außerdem rechnet die Firmware den Fühler NTCLE100E3103 (B = 3977 K) mit dem Wert der Platinenfühler (ntc_beta_k = 3380 K) um und zeigt zu hohe Werte. Die Warnung bei angezeigten 100 °C entspricht deshalb wirklichen 86,4 °C und kommt im Normalfall nach der Abschaltung. Der Grundsatz „Software zuerst“ gilt hier nicht.",
+   "nachweis": "rechnungen/B06X_einzelpruefungen.txt, Abschnitt 3: R311 10 kΩ und Teiler R312/R313 (90,9 kΩ/10 kΩ) schalten bei 1100 Ω um, das sind 84,1 °C (82,2 bis 86,1 °C mit R25 ± 2 %, B ± 0,75 % und 5,5 mV Offset). Anzeige der Firmware bei wirklich 60/70/84,1 °C: 67,1/79,4/97,1 °C. Angezeigte 100 °C entsprechen 1024 Ω und 86,4 °C, dazu kommen 2 s Verzögerung. app.c, Zeile 321, benutzt für J15 dieselben Parameter wie für TH20 und TH21; die externe Stückliste nennt zwei NTCLE100E3103GB0.",
+   "empfehlung": "Für J15 einen eigenen B-Wert (3977 K) vorsehen und die Warnung auf etwa 65 bis 70 °C wirkliche Temperatur legen; ohne Programmänderung entspricht das angezeigten 73 bis 80 °C. Bei der Warnung Linux die Bremsrampen begrenzen lassen, bevor die Hardware eingreift.",
+   "auswirkung": "Bei häufigem Bremsen oder einem durchlegierten Q40 stoppen die Antriebe ohne Vorwarnung, und der Chopper fällt gleichzeitig aus.",
+   "quellen": [
+    "Vishay, NTCLE100E3, 29049 (07.05.2025), Tabelle R25/B25/85",
+    "Murata, NCP18XH103F03RB, B25/50 = 3380 K",
+    "Texas Instruments, LM339B, SLCS006Z, S. 7"
+   ]
+  },
+  {
+   "id": "B06X-04",
+   "bereich": "B06",
+   "pruefpunkt": "B06.4",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Reihenfolge Hauptschalter (29,0 V) vor BMS (27,5 V) gilt nur für gleich geladene Zellen",
+   "ort": {
+    "refdes": [
+     "J1",
+     "U1.4",
+     "R25",
+     "R26"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "MAIN_UVLO"
+    ],
+    "datei": "hardware/power-management-unit/requirements.yaml, BAT-001; contracts/hardware/pmu-parameters.yaml, 0x0105 und 0x0107"
+   },
+   "beschreibung": "Die Unterlagen behandeln die BMS-Abschaltung als Packspannung von 27,5 V. Üblich ist bei zehn Zellen in Reihe eine Überwachung jeder Zellgruppe, hier 2,75 V. Dann entscheidet die schwächste Gruppe: Liegt sie unter dem Mittelwert, trennt das BMS früher, als die Packspannung erwarten lässt. Daten des BMS liegen nicht vor.",
+   "nachweis": "rechnungen/B06X_einzelpruefungen.txt, Abschnitt 10: Mittlere Zellspannung und Abstand zu 2,75 V: Hauptschalter 2,80 V (0,05 V) an der unteren Toleranzgrenze und 2,91 V (0,16 V) typisch, Motion-Latch 2,93 V (0,18 V), Einbruch 3,10 V (0,35 V), Stufe 3 3,15 V (0,40 V). Eine Zellgruppe, die am Ende der Entladung 0,2 V zurückliegt, löst das BMS vor der Hardware-Unterspannung aus; vor Stufe 3 erst ab 0,4 V.",
+   "empfehlung": "Klären, ob das BMS einzelne Zellen überwacht. Beim Einlernzyklus die Zellspannungen am Balancer-Anschluss messen und Stufe 3 so wählen, dass die schwächste Gruppe noch Abstand zu 2,75 V hat. Unterspannungsverhalten und Rücksetzen des BMS am Prototyp mitprüfen (REV_B_VALIDATION B07).",
+   "auswirkung": "Mit gealterten oder ungleichen Zellen kann das BMS alles abschalten, bevor der Hauptschalter oder Stufe 3 wirkt; der Roboter bleibt ohne Meldung stehen und braucht eventuell das Ladegerät zum Rücksetzen.",
+   "quellen": [
+    "requirements.yaml, BAT-001 (27,5 V bei 10 Zellen in Reihe)",
+    "Übliche Bauart von BMS für Li-Ion-Akkus (Fachwissen, kein Datenblatt des verbauten BMS)"
+   ]
+  },
+  {
+   "id": "B06X-05",
+   "bereich": "B06",
+   "pruefpunkt": "B06.2",
+   "schwere": "I",
+   "art": "bekannt_offen",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Eingebaut begrenzen die Temperaturstufen den Dauerstrom auf rund 39 A; 45 A normal und 50 A dauernd sind dort nicht nutzbar",
+   "ort": {
+    "refdes": [
+     "TH21",
+     "TH20",
+     "Q7",
+     "RSH1"
+    ],
+    "netze": [
+     "TEMP_MOTION_ADC",
+     "TEMP_MAIN_ADC"
+    ],
+    "koordinate_mm": [
+     169.0,
+     70.0
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0301 bis 0x0303; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, Nachträge 2026-12-18"
+   },
+   "beschreibung": "In der Reihenfolge der Stufen fehlt die Temperatur. Nach der Wärmeabschätzung des Entwurfs liegt TH21 bei 50 A eingebaut 50 K über der Umgebung. Mit 40 °C Umgebung und den Startwerten 60/70/80 °C warnt die Firmware dann ab rund 31 A Dauerstrom, stoppt ab rund 39 A und fährt ab rund 45 A herunter, also vor den Stromstufen 45 und 50 A. Das ist sicher, widerspricht aber den 45 A Normalbetrieb aus SW-001. Die Entscheidung verlangt, die Stufen nach der Messung zu bestätigen, nennt diese Folge aber nicht.",
+   "nachweis": "laeufe/erwaermung.log, „eingebaut und warm“: TH20 45,8 K, TH21 50,4 K, RSH1 69,9 K bei 50 A. Mit dem Quadrat des Stroms umgerechnet (rechnungen/B06X_einzelpruefungen.txt, Abschnitt 8): 31/39/45 A für 60/70/80 °C. Frei an der Luft (29,6 K): 41/50/58 A.",
+   "empfehlung": "Nach der Erwärmungsmessung entweder die Stufen anheben, soweit Tg 130 und die wärmste Stelle es zulassen, oder den nutzbaren Dauerstrom eingebaut ausdrücklich auf rund 35 A festlegen. In die gemeinsame Darstellung der Schutzstufen aufnehmen.",
+   "auswirkung": "Bei langer hoher Last stoppt der eingebaute Roboter früher als geplant oder fährt herunter. Kein Sicherheitsproblem.",
+   "quellen": [
+    "laeufe/erwaermung.log (Wiederholung von a3_erwaermung.py)"
+   ]
+  }
+ ],
+ "bemerkung": "Im Bereich B06 ist kein Prüfpunkt als bestanden gemeldet. Die Stichproben beziehen sich deshalb auf die Teilaussagen, die der erste Prüfer als in Ordnung meldet. Hinweis zu B04.6 (nicht als eigener Befund, weil B03 die Messung schon vorsieht): 8,6 A Rückspeisung ergeben an Q4 bis Q6 nur 2,2 bis 4,6 mV und liegen unter der schnellen Sperrschwelle von U1 (5 bis 16 mV); nach starker Last sperrt erst die langsame Regelung, gerechnet nach rund 45 ms (bis 120 ms), so lange fließt entgegen BAT-003 Strom in den Akku. Hinweis zu B20.4: Der Fühler an J15 wird mit dem falschen B-Wert umgerechnet (siehe B06X-03). Eigene Arbeitskopie der Firmware liegt in kopie/B06X.",
+ "dateien": [
+  "rechnungen/B06X_netz.py",
+  "rechnungen/B06X_schwellen.py",
+  "rechnungen/B06X_schwellen.txt",
+  "rechnungen/B06X_kurven.py",
+  "rechnungen/B06X_einschalten_kurzschluss.py",
+  "rechnungen/B06X_einschalten_kurzschluss.txt",
+  "rechnungen/B06X_einschalten_verlauf.py",
+  "rechnungen/B06X_einschalten_verlauf.txt",
+  "rechnungen/B06X_kurzschluss.py",
+  "rechnungen/B06X_kurzschluss.txt",
+  "rechnungen/B06X_kurzschluss_pc.py",
+  "rechnungen/B06X_kurzschluss_pc.txt",
+  "rechnungen/B06X_einzelpruefungen.py",
+  "rechnungen/B06X_einzelpruefungen.txt",
+  "rechnungen/B06X_firmware_strom_spannung.c",
+  "rechnungen/B06X_firmware_strom_spannung.txt",
+  "rechnungen/B06X_firmware_fehlerstrom.c",
+  "rechnungen/B06X_firmware_fehlerstrom.txt",
+  "rechnungen/B06X_unabhaengigkeit.py",
+  "rechnungen/B06X_unabhaengigkeit.txt"
+ ]
+}

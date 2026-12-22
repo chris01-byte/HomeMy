@@ -1,0 +1,588 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B20",
+ "status": "geprueft",
+ "pruefpunkte": [
+  {
+   "id": "B20.1",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Alle 28 Pinzuordnungen aus board.h und board.c maschinell gegen die Netzliste geprüft: 0 Abweichungen, keine Doppelbelegung; dazu alle 41 Modulpads des Symbols gegen Tab. 3-1 des Moduldatenblatts v1.8 (S. 11-12): 0 Abweichungen, alle sieben Analogeingänge liegen auf ADC1 (rechnungen/B20_pinabgleich.txt). Richtung, aktiver Pegel (Fehlerleitungen und CHOP_READY low, PERMIT und ARMED high, Akkustrom positiv beim Entladen) und Pulls stimmen; interne Pulls sind aus, alle Eingänge haben externe Pulls oder Treiber. Knappster Pegel MAIN_FAULT_ESP_N: typisch 2,93 V, ungünstig 2,75 V (2,55 V, falls U53 den vollen Datenblatt-Leckstrom von 5 µA zieht) gegen VIH 2,51 V (rechnungen/B20_schwellen.txt). Grundzustand vor der Initialisierung: IO11–IO14 nur Eingang mit externen Pulldowns, CAN_STB über R242 im Standby; board_keep_main_hold setzt erst den Pegel, dann den Ausgang. Tabelle in notizen/B20.md, Abschnitt 4. Verhalten nach einem Software-Neustart siehe B20-09."
+  },
+  {
+   "id": "B20.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B20-05",
+    "B20-08",
+    "B20-09",
+    "B20-13"
+   ],
+   "nachweis": "Selbsthaltung in Ordnung: ESP_MAIN_HOLD nach 0,53 / 0,84 / 1,56 s gegen ein Startfenster von mindestens 4,78 s (eigener Bau: Abbild 346 752 Byte, Prüfsumme bei jedem Start, Log 115200 Baud; rechnungen/B20_startzeit.txt). Haltefunktion für IO14 laut TRM S. 481 geeignet. Watchdog: fallende WDI-Flanke alle 20 ms, einzelne Sektorlöschung (45, höchstens 500 ms) und Update unkritisch, Schreiben einer Aufzeichnung nicht (B20-08). Freigabeablauf (Reset-Flanke 10 ms, Rücklesen, Anforderung, Rampe, Chopper-Meldung) und Abschaltablauf passen zu U27, U54, U2 und U16. Randfall ohne Sicherheitsfolge: Kommt die Freigabe innerhalb von 0,23 s nach der Rückkehr des Lebenszeichens, kann der noch anstehende WDO-Impuls das Setzen des Latch verhindern."
+  },
+  {
+   "id": "B20.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B20-03",
+    "B20-04"
+   ],
+   "nachweis": "Hardware-Schwellen selbst aus der Netzliste gerechnet (rechnungen/B20_schwellen.txt): Motion-Latch 28,2 / 29,3 / 30,2 V, Hauptschalter 28,0 / 29,0 / 30,5 V, Chopper-Komparator 45,7 / 46,0 / 46,3 V, Motion-Überstrom 57,8 / 61,2 / 63,6 A in 0,12 / 0,16 / 0,21 s. Reine Schwellenwerte der Unterspannung (mindestens 31,0 V), Strom (höchstens 56 A) und Lebenszeichen (höchstens 1,0 s gegen 1,36 s) liegen über den ganzen Bereich vor der Hardware. Nicht erfüllt oder nicht benannt: Zeit des Überstromstopps, Messfehler, Kombination mit dem Quellwiderstand."
+  },
+  {
+   "id": "B20.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B20-01",
+    "B20-03",
+    "B20-10",
+    "B20-11",
+    "B20-12"
+   ],
+   "nachweis": "Je zwei Stützstellen von Hand und im Skript (rechnungen/B20_umrechnung.txt): Busteiler 1/23,000 (33 V: 1434,8 mV; 45 V: 1956,5 mV), IMON 10,465 mV/A (12 A: 125,6 mV; 60 A: 627,9 mV), INA228 312,5 nV und 195,3125 µV je LSB (50 A: 80 000 LSB; 42 V: 215 040 LSB), ADC_CONFIG 0xF921 = 6,48 ms, TH20/TH21 (25 °C: 25,0; 80 °C: 80,9), Hall 132 mV/A. Diese Faktoren stimmen. Abweichungen: Brucherkennung der Fühler, Kennlinie J15, wirkungsloser Shunt-Parameter, Messfehler, I²C-Zeiten."
+  },
+  {
+   "id": "B20.5",
+   "ergebnis": "befund",
+   "befunde": [
+    "B20-06",
+    "B20-07",
+    "B20-09",
+    "B20-11"
+   ],
+   "nachweis": "Reaktionstabelle mit dem unveränderten Firmware-Kern (Versuch V10, rechnungen/B20_hosttest.txt): IO35 bis IO38, IO42 und IO47 nehmen die Anforderung im nächsten Takt (10 ms) weg; IO36 bis IO38 und IO42 brauchen eine Quittung, IO35 einen Neustart, IO47 nur eine neue Freigabe; IO48 stoppt geplant nach 0,3 s plus Ablegen; IO15 und IO40 melden nur eine Warnung. Das entspricht pmu-events.yaml und pmu-can-interface.md. Grundzustand der Ausgänge ohne Firmware ist sicher (B20.1). Lücken bei Plausibilität, Impulslänge und Software-Neustart siehe Befunde."
+  },
+  {
+   "id": "B20.6",
+   "ergebnis": "befund",
+   "befunde": [
+    "B20-02",
+    "B20-03"
+   ],
+   "nachweis": "Entladung des Motion-Busses aus der Netzliste gerechnet (rechnungen/B20_motion_entladung.txt): Grundlast rund 9 mA (R332, Teiler, Chopper-Steuerung); 3 V Abfall in 0,22 / 0,33 / 0,82 s ohne Antriebe, 1,1 s mit Lift-Wandler, bis 3,3 s nach dem Bremsen. Mit Startwerten (3 V, 5 s) und abgeglichenem ADC ist ein durchlegierter Schalter (0,45–0,8 V unter dem Akku) mit 2 V Reserve erkennbar. Unabgeglichen ist bei 42 V keine Reserve übrig, und ohne INA228 meldet die Prüfung einen falschen Defekt. Kapazität und Ruhestrom der Antriebe sind unbekannt (Annahme 470 µF und 10–40 mA je Antrieb). Nicht erfasst: Kurzschluss von Q9/Q10."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B20-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Offener Temperaturfühler TH20/TH21 wird nie erkannt: Der Übertemperaturschutz fällt unbemerkt aus",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "R260",
+     "R261",
+     "U10.39",
+     "U10.38"
+    ],
+    "netze": [
+     "TEMP_MAIN_ADC",
+     "TEMP_MOTION_ADC"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     73.0,
+     55.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/measure.c Z. 23-30; firmware/pmu-esp32/main/board.c Z. 144 und 165-176"
+   },
+   "beschreibung": "Die Firmware hält einen NTC nur dann für ungültig, wenn die ADC-Spannung unter 33 mV oder über 3267 mV liegt. Ein gebrochener Fühler (kalte Lötstelle, Riss) legt den Eingang über 10 kΩ an 3,3 V. Der ADC des ESP32-S3 steht dann am Anschlag (Rohwert 4095), und die Kalibrierfunktion von ESP-IDF liefert dafür höchstens 3246 mV. Die Bruchschwelle kann also nie erreicht werden. Die Firmware zeigt stattdessen −17 bis −54 °C als gültigen Wert. Weil der höhere der beiden Fühler zählt, fällt die Überwachung dieses Ortes ohne jede Meldung aus. Für den Fühler der Widerstandsbank an J15 gilt dasselbe.",
+   "nachweis": "Rechenvorschrift aus ESP-IDF 5.5.7 nachgebildet und für alle 256 möglichen eFuse-Kalibrierwerte gerechnet: Rohwert 4095 ergibt 2851 bis 3246 mV, ein Bruch wird bei 0 von 256 erkannt (rechnungen/B20_adc_saettigung.txt). Versuch V1 mit dem unveränderten Firmware-Kern: TH20 offen, Anzeige −36,3 °C, kein T_SENSOR_INVALID, Freigabe wird erteilt; bei 110 °C am Hauptschalter 20 s lang keine Reaktion (Gegenprobe mit heilem Fühler: Stufe 3) (rechnungen/B20_hosttest.txt). Der vorhandene Test prüft den Bruch mit 3295 mV (test_host/test_logic.c Z. 119), einem Wert, den der echte Wandler nie liefert.",
+   "empfehlung": "Bruchschwelle unter die kleinste Vollaussteuerung legen (unter 2,85 V, zum Beispiel 2,75 V, das entspricht rund −12 °C) oder den Rohwert auswerten. Zusätzlich auf Plausibilität prüfen (TH20, TH21 und Chiptemperatur des INA228 gegeneinander). Test mit der echten ADC-Kennlinie ergänzen und am Prüfstand einen Fühler abklemmen.",
+   "auswirkung": "TH20 ist der einzige ausgewertete Fühler im Bereich von RSH1 und Q1–Q6 (Entwurf: 110 °C an RSH1 bei 50 A dauernd; die Chiptemperatur des INA228 wird nur angezeigt); eine Hardware-Rückfallebene gibt es dort nicht. Nach einem Fühlerbruch gibt es keine Warnung und keine Abschaltung. Der Vertrag verlangt für diesen Fall T_SENSOR_INVALID und gesperrte Antriebe.",
+   "quellen": [
+    "Espressif, ESP-IDF v5.5.7, components/esp_adc/adc_cali_curve_fitting.c, esp_adc/esp32s3/curve_fitting_coefficients.c, efuse/esp32s3/esp_efuse_rtc_calib.c, esp_efuse_table.csv Z. 233",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 66, Tab. 5-6",
+    "contracts/hardware/pmu-can-interface.md, Abschnitt „Threshold checks“"
+   ]
+  },
+  {
+   "id": "B20-02",
+   "bereich": "B20",
+   "pruefpunkt": "B20.6",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ausfall des INA228 wird nach rund 6 s als defekter Motion-Schalter gewertet und schaltet den Roboter ab",
+   "ort": {
+    "refdes": [
+     "U11",
+     "J23",
+     "R226",
+     "R227",
+     "Q7",
+     "Q8"
+    ],
+    "netze": [
+     "I2C_SDA",
+     "I2C_SCL",
+     "MOTION_BUS_ADC"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     30.0,
+     80.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c Z. 61-84; firmware/pmu-esp32/components/pmu_core/src/app.c Z. 442-450 und 487"
+   },
+   "beschreibung": "Die Schalterprüfung nach jedem Stopp (FW-65) vergleicht den Motion-Bus mit der Akkuspannung des INA228. Fehlt die Akkuspannung, gilt der Schalter als „nicht offen“. Fällt der INA228 bei freigegebenen Antrieben aus, läuft deshalb diese Kette ab: nach 1 s MEAS_INVALID und Stopp (richtig), 5 s später MOTION_SWITCH_DEFECT (falsch, der Schalter ist gesund und der Bus entladen), dann DRIVES_OFF. Bestätigt Linux das nicht innerhalb von 2 s, löst die Firmware die Selbsthaltung sofort; sonst fährt sie herunter.",
+   "nachweis": "Versuch V2 mit dem unveränderten Firmware-Kern: I²C-Ausfall bei 1,0 s, MEAS_INVALID bei 2,0 s, MOTION_SWITCH_DEFECT bei 7,0 s, POWER_OFF (Ursache 0x0408) bei 9,0 s, also 8 s nach dem Ausfall; mit Bestätigung durch Linux nach 96 s (rechnungen/B20_hosttest.txt). Der Vertrag sieht für den fehlenden INA228 nur MEAS_INVALID (Stufe „fehler“, endet mit der Ursache) vor.",
+   "empfehlung": "Die Schalterprüfung nur werten, wenn beide Messwerte gültig sind; sonst „Prüfung nicht möglich“ melden und nur die Freigabe sperren. Besser als Bezug ist SYS_BUS_ADC: gleicher Teiler, gleicher ADC, direkt vor dem Motion-Schalter und unabhängig vom I²C-Bus.",
+   "auswirkung": "Ein einzelner Fehler in der Messung (Kurzschluss am Service-Stecker J23, gestörter I²C-Bus, defekter INA228) schaltet nach rund 8 s den ganzen Roboter samt PC hart ab und meldet eine falsche Ursache, die zur Fehlersuche an Q7–Q10 führt.",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, „Threshold checks“; contracts/hardware/pmu-events.yaml, 0x0408 und 0x0903",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65 und FW-66"
+   ]
+  },
+  {
+   "id": "B20-03",
+   "bereich": "B20",
+   "pruefpunkt": "B20.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Erlaubte Parameterbereiche berücksichtigen den Messfehler nicht: unabgeglichen bis ±2,3 V an den Bussen und ±5,6 A beim Motion-Strom",
+   "ort": {
+    "refdes": [
+     "R250",
+     "R251",
+     "R252",
+     "R253",
+     "R254",
+     "R255",
+     "R256",
+     "R257",
+     "R258",
+     "U10.5",
+     "U10.6",
+     "U10.7"
+    ],
+    "netze": [
+     "SYS_BUS_ADC",
+     "MOTION_BUS_ADC",
+     "MOTION_IMON_ADC"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml (0x0109, 0x0111, 0x0205, 0x0406, 0x0407); hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-34"
+   },
+   "beschreibung": "FW-34 nennt für die unabgeglichene Busspannung nur den Teilerfehler (±0,9 V). Der ADC hat nach seiner Kalibrierung laut Datenblatt zusätzlich ±50 mV; das sind ±1,15 V am Bus und ±4,8 A beim Motion-Strom. Der Abgleich ist erst nach der ersten Freigabe möglich (der Befehl verlangt ein offenes Motion-Gate, Stufe C der Prüfstandsanleitung), und die Firmware meldet nicht, wenn er fehlt. Folgen an den erlaubten Grenzen: (a) ov_stop_mv 45,0 V spricht unabgeglichen schon bei wahren 42,7 V an, der Chopper regelt aber bis 43,3 V: Fehlstopp beim Bremsen möglich. (b) switch_check_drop_mv: Der Startwert 3,0 V hat bei 42 V keine Reserve; der kleinste erlaubte Wert 1,0 V lässt einen durchlegierten Motion-Schalter schon bei −0,5 V Messfehler unerkannt. (c) switch_check_time_ms darf 0,5 s sein, nötig sind bis 1,1 s im Stillstand und 3,3 s nach dem Bremsen; die Folge wäre ein falscher Schalterdefekt mit Zwangsabschaltung. (d) idle_current_ma darf 13 A sein, genau die angenommene Belastbarkeit der dünnsten Leitung; ausgelöst wird bei wahren 7,4 bis 18,6 A. (e) source_resistance_mohm darf 300 mΩ sein. Die Unterspannungsstufen rechnen mit der Spannung ohne Lasteinbruch; bei 5 A Last (Summe der beiden eFuse-Grenzen für PC und 5 V) liegt die Akkuklemme beim Ansprechen von Stufe 3 (31,5 V) nur noch bei 30,0 V, unter der oberen Toleranz des Hauptschalters von 30,5 V (typisch 29,0 V); im ungünstigen Fall schaltet dieser hart ab, bevor die Firmware herunterfährt. Keine Regel schließt diese Kombination aus.",
+   "nachweis": "Fehlerrechnung mit Bauteilgrenzen und Datenblattwerten in rechnungen/B20_umrechnung.txt (45,0 V wird als 42,66 bis 47,37 V angezeigt; 12 A als 6,4 bis 17,6 A), Schwellenvergleich in rechnungen/B20_schwellen.txt, Entladezeiten in rechnungen/B20_motion_entladung.txt. Versuche mit dem Firmware-Kern (rechnungen/B20_hosttest.txt): V4: Bus 43,2 V, Messfehler +2,0 V, OV_STOP und Antriebe gesperrt; V3: Akku 42 V, Diode 0,8 V, Messfehler −2,23 V, Defekt nicht erkannt und erneute Freigabe erlaubt; mit switch_check_drop_mv = 1000 schon bei −0,5 V.",
+   "empfehlung": "Messfehler in die Grenzen und hw-Vermerke aufnehmen (Abfall mindestens 3,5 V ohne Abgleich, 1,5 V mit Abgleich; Prüfzeit mindestens 3,5 s; Ruhestromgrenze mit Abzug) und eine Regel für uv_shutdown_mv mit source_resistance_mohm ergänzen. Einen fehlenden Abgleich als Warnung melden. SYS_BUS_ADC schon bei gesperrtem Motion-Gate abgleichen, die erste Freigabe nur bei stillstehenden Antrieben für den Abgleich von MOTION_BUS_ADC nutzen. Motion-Strom mit kleinerer ADC-Dämpfung messen (0 bis 850 mV, ±5 mV): Fehler nur noch ±0,5 A, Bereich bis 81 A; das ist eine reine Firmware-Änderung.",
+   "auswirkung": "Ohne Abgleich oder mit erlaubten, aber ungünstigen Werten stoppt die Firmware beim normalen Bremsen, übersieht einen defekten Motion-Schalter (E4b) oder meldet ihn falsch und schaltet ab. Die Ruhestromprüfung (E3) schützt die Lift-Leitung nicht zuverlässig. Die Hardware-Schwellen bleiben wirksam.",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 66, Tab. 5-6",
+    "TI, TPS4811-Q1, SLUSEE5E, S. 9 und Abschnitt 8.3.4",
+    "TI, INA228, SLYS021A, S. 5",
+    "TI, LM74930-Q1, SNOSDF6, S. 6-7"
+   ]
+  },
+  {
+   "id": "B20-04",
+   "bereich": "B20",
+   "pruefpunkt": "B20.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Software-Überstromstopp (50 A, 2 s) liegt zeitlich hinter der Hardware; die Anforderungen nennen veraltete Auslösezeiten",
+   "ort": {
+    "refdes": [
+     "U2.9",
+     "C10",
+     "R33",
+     "U1.9",
+     "C3",
+     "R24"
+    ],
+    "netze": [
+     "MOTION_TMR",
+     "MAIN_TMR"
+    ],
+    "datei": "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, Tabelle 3.1 und FW-51; contracts/hardware/pmu-parameters.yaml 0x0204 (i_stop_delay_ms)"
+   },
+   "beschreibung": "FW-51 verlangt, dass der Software-Stopp wirkt, bevor das Motion-Gate auslöst, und Tabelle 3.1 nennt dafür 0,35–0,68 s („unverändert“). Auf A3 ist C10 aber 10 µF (Entscheidung E13, MOT-004): Das Motion-Gate löst nach 0,12 / 0,16 / 0,21 s aus. Der Startwert i_stop_delay_ms = 2000 ms liegt weit dahinter; erlaubt sind 100 bis 10000 ms, und ein hw-Vermerk fehlt, obwohl FW-03 Werte hinter der Hardware-Grenze ausschließt. Über rund 58 A (57,8 / 61,2 / 63,6 A) schaltet deshalb immer zuerst die Hardware. Auch der Hauptschalter kann in der Toleranzecke ab rund 61 A nach 0,36–0,88 s vor der Software abschalten.",
+   "nachweis": "Eigene Rechnung aus der Netzliste in rechnungen/B20_schwellen.txt: U2 mit R31 39,7 kΩ, R30 100 Ω, RSH2 0,5 mΩ ±1 %; Zeit −R·C·ln(1 − V/(I·R)) mit C10 10 µF ±5 %, R33 100 kΩ, 73/82/91 µA, 1,112/1,2/1,3 V. Hauptschalter: C3 33 µF ±10 %, R24 100 kΩ, 65/85/97 µA, 1,1/1,2/1,4 V. requirements.yaml MOT-004 nennt 0,12–0,23 s und widerspricht damit der Tabelle in FIRMWARE_ANFORDERUNGEN.md.",
+   "empfehlung": "Tabelle 3.1 und FW-51 auf den Stand A3 berichtigen. Entweder eine schnelle Software-Stufe unterhalb von 57 A ergänzen (Last verringern oder Stopp nach wenigen 10 ms) oder ausdrücklich festhalten, dass über 58 A die Hardware zuerst wirkt. hw-Vermerk für i_stop_delay_ms aufnehmen und die Stromspitzen der Antriebe messen.",
+   "auswirkung": "Stromspitzen über 58–64 A von mehr als 0,12 s beenden die Bewegung ohne vorherige Warnung (I_WARN kommt erst nach 1 s); die Arme fallen. Wer sich auf die Tabelle verlässt, hält zum Beispiel 300 ms Verzögerung für schneller als die Hardware.",
+   "quellen": [
+    "TI, TPS4811-Q1, SLUSEE5E, S. 9 und 23-25",
+    "TI, LM74930-Q1, SNOSDF6, S. 7 und Abschnitt 7.3.4",
+    "hardware/power-management-unit/requirements.yaml, MOT-004 und SW-001"
+   ]
+  },
+  {
+   "id": "B20-05",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Task-Watchdog ist wirkungslos: Eine hängende Regelaufgabe wird nur auf der UART gemeldet, nicht neu gestartet",
+   "ort": {
+    "refdes": [
+     "U10",
+     "J21"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "ESP_WDI"
+    ],
+    "datei": "firmware/pmu-esp32/sdkconfig.defaults Z. 14-15; firmware/pmu-esp32/main/main.c Z. 62 und 100; firmware/pmu-esp32/README.md, Abschnitt „ESP32 bauen“"
+   },
+   "beschreibung": "Die Regelaufgabe meldet sich beim Task-Watchdog an, und das README nennt sie dadurch „überwacht“. sdkconfig.defaults setzt aber nur die Zeit (2 s). CONFIG_ESP_TASK_WDT_PANIC bleibt auf der Vorgabe „n“; läuft die Zeit ab, schreibt ESP-IDF nur eine Meldung auf die UART. Ein Neustart findet nicht statt. E12 nennt die Folge (Roboter bleibt eingeschaltet) nur für ein hängendes neues Programm nach einem Update als bekannte Grenze.",
+   "nachweis": "Wirksame Konfiguration selbst erzeugt (ESP-IDF 5.5.7 mit sdkconfig.defaults des Pakets): „# CONFIG_ESP_TASK_WDT_PANIC is not set“, CONFIG_ESP_TASK_WDT_TIMEOUT_S=2 (rechnungen/B20_sdkconfig_auszug.txt). ESP-IDF components/esp_system/Kconfig Z. 500-507 (default n) und task_wdt/task_wdt.c, task_wdt_isr(): Panic nur bei gesetztem Schalter.",
+   "empfehlung": "Panic beim Ablauf einschalten, damit die PMU nach rund 2–3 s neu startet; die Selbsthaltung bleibt dabei voraussichtlich erhalten (B20-09). Dabei beachten: Das Durchsuchen der Flash-Ringe beim Start (35 072 Einträge, geschätzt 0,5–1,4 s, im Emulator laut README rund 5 s) blockiert die Leerlaufaufgabe auf Kern 0; deren Überwachung abschalten oder die Suche unterteilen, sonst entsteht eine Neustartschleife. Am Prüfstand mit absichtlich blockierter Regelaufgabe prüfen.",
+   "auswirkung": "Hängt die Regelaufgabe, sperrt U51 die Antriebe nach 1,36–1,84 s; dieser Teil bleibt sicher. Hauptschalter und PC bleiben aber dauerhaft an, während Akku- und Temperaturüberwachung, CAN-Meldungen, kurzer Tastendruck und die Abschaltung bei fehlendem Linux ausfallen, bis jemand den Taster lange drückt oder der Hauptschalter bei 28,0–30,5 V abschaltet.",
+   "quellen": [
+    "Espressif, ESP-IDF v5.5.7, components/esp_system/Kconfig und task_wdt/task_wdt.c",
+    "TI, TPS3431, SNVSB66A, S. 6 und 13"
+   ]
+  },
+  {
+   "id": "B20-06",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Freigabe-Latch U27 bleibt nach Software-Stopps gesetzt, und ein Versagen der Löschkette (Not-Halt, Watchdog) wird nicht erkannt",
+   "ort": {
+    "refdes": [
+     "U27",
+     "U50",
+     "U29",
+     "U28",
+     "U54",
+     "J22",
+     "U10.35",
+     "U10.24"
+    ],
+    "netze": [
+     "MOTION_ARMED",
+     "MOTION_ARMED_SENSE",
+     "MOTION_PERMIT_SENSE",
+     "MOTION_CLEAR_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     196.0,
+     210.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c Z. 15-25 und 109-118; firmware/pmu-esp32/components/pmu_core/src/app.c Z. 526"
+   },
+   "beschreibung": "Die Firmware nimmt bei jedem Stopp nur ESP_MOTION_REQUEST weg. ESP_WDI bedient sie auch im gesperrten Zustand weiter, solange Linux ein Lebenszeichen sendet. Darum bleibt MOTION_ARMED nach der ersten Freigabe gesetzt, auch beim Laden (FW-91 will dort weder Latch noch Anforderung setzen); zwischen Stillstand und offenem Gate steht nur noch ein Signal. Außerdem vergleicht die Firmware ihre beiden Rückleseleitungen nicht: Ist J22 offen (IO47 low), das Latch aber weiter gesetzt (IO42 high), gibt es keine Fehlermeldung, und nach dem Schließen von J22 nimmt sie eine neue Freigabe an. Ein Defekt in U27, U50, U29 oder U28 bleibt so unentdeckt.",
+   "nachweis": "Netzliste: U27.CLR_N hängt nur an U50 (ESP_CHIP_EN, ESP_WDO_N, MOTION_PERMIT, Fehlerleitungen, AON_WAKE_EN); eine eigene Löschleitung des ESP32 gibt es nicht. Versuche mit dem Firmware-Kern (rechnungen/B20_hosttest.txt): V5: 5 s nach MOTION_STOP_NOW Zustand LOCKED, REQUEST 0, MOTION_ARMED 1. V11: IO47 low und IO42 high über 3 s ergibt nur PERMIT_LOOP_OPEN; danach Freigabe erlaubt.",
+   "empfehlung": "(1) Plausibilität prüfen: IO47 low und IO42 high länger als wenige Takte gilt als Fehler und sperrt die Freigabe. (2) Nach jedem Stopp ESP_WDI rund 2 s aussetzen, damit U51 das Latch löscht, und das Löschen kontrollieren; danach WDI wieder bedienen und die Reset-Flanke erst nach dem Ende des WDO-Impulses (170–230 ms) geben. (3) Die Rückmeldung nach der Reset-Flanke nur werten, wenn das Latch vorher als gelöscht gelesen wurde.",
+   "auswirkung": "Versagt die Löschkette, wirken Not-Halt J22, Watchdog, Unterspannungs-Latch und Chopper-Meldung nur noch über die Firmware; hängt diese zugleich, laufen die Antriebe weiter. E4c nimmt einen einkanaligen Not-Halt in Kauf, aber sein Ausfall wäre mit den vorhandenen Leitungen messbar und bleibt trotzdem unbemerkt.",
+   "quellen": [
+    "TI, TPS3431, SNVSB66A, S. 6 und 10-11",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-61 und FW-91",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b und E4c"
+   ]
+  },
+  {
+   "id": "B20-07",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Überstrommeldung von U2 ist voraussichtlich kürzer als die 10-ms-Abfrage, und Unterspannung an U5 erscheint als „Überstrom“",
+   "ort": {
+    "refdes": [
+     "U2.5",
+     "U5.1",
+     "U28.1",
+     "U10.29",
+     "R411"
+    ],
+    "netze": [
+     "MOTION_FLT_N",
+     "MOTION_FLT_ESP_N"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c Z. 178-183; firmware/pmu-esp32/components/pmu_core/src/app.c Z. 398"
+   },
+   "beschreibung": "Spricht U2 an, zieht FLT_I die Leitung MOTION_FLT_N low, das Latch löscht sich in Nanosekunden und nimmt INP weg. Die fallende Flanke an INP setzt den Überstromspeicher von U2 zurück; FLT_I gibt danach mit typisch 260 µs Verzögerung wieder frei. Die Firmware liest IO36 aber nur alle 10 ms und ohne Interrupt. Sie sieht dann meist nur das gelöschte Latch (LATCH_CLEARED), nicht die Ursache. Dieselbe Leitung führt auch die Unterspannungsmeldung von U5; die Firmware meldet sie als HW_MOTION_OVERCURRENT („Überstrom“).",
+   "nachweis": "Datenblatt TPS4811-Q1: Latch-Rücksetzung durch INP low (Abschnitt 8.3.3.2, Bild 8-11), t(FLT_I_DEASSERT) 260 µs (S. 10). Signalweg in der Netzliste: U2.5 – U28 – U50 – U27.CLR_N – U54 – U2.INP. Versuch V6: Impuls von 0,26 ms ergibt nur LATCH_CLEARED; Unterspannung an U5 ergibt „Überstrom“ (rechnungen/B20_hosttest.txt).",
+   "empfehlung": "Fallende Flanken an IO36 bis IO38 per GPIO-Interrupt festhalten und im Regeltakt auswerten. Überstrom und Unterspannung über SYS_BUS_ADC unterscheiden (vor dem Ereignis unter rund 30,5 V) oder das Ereignis neutral benennen.",
+   "auswirkung": "Die Antriebe stoppen sicher und brauchen eine Quittung. Die Ursache eines Hardware-Stopps wird aber nicht oder falsch protokolliert (FW-70, FW-72); Fehlersuche und Abstimmung der Schwellen werden erschwert.",
+   "quellen": [
+    "TI, TPS4811-Q1, SLUSEE5E, S. 10 und 24-25"
+   ],
+   "klaerung": "Beim Überstromversuch FLT_I an TP22 und INP an TP21 mit dem Oszilloskop aufzeichnen und die Impulsbreite messen."
+  },
+  {
+   "id": "B20-08",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Flash-Löschungen halten die Regelaufgabe an: beim Schreiben einer Aufzeichnung laufen in 0,7 s nur rund 4 statt 73 Regelschritte",
+   "ort": {
+    "refdes": [
+     "U10",
+     "U51"
+    ],
+    "netze": [
+     "ESP_WDI"
+    ],
+    "datei": "firmware/pmu-esp32/main/storage.c Z. 106-113; firmware/pmu-esp32/main/main.c Z. 59-102; contracts/hardware/pmu-recorder.md, „Fault Recordings“"
+   },
+   "beschreibung": "Während jeder Sektorlöschung stehen beide Kerne still. Das README nennt dafür rund 45 ms je Sektor als Annahme und verlässt sich darauf, dass Sektor für Sektor gelöscht wird. Eine Aufzeichnung löscht 16 Sektoren und gibt dazwischen nur einen Tick frei (0 bis 1 ms); ein Regelschritt braucht rund 1,9 ms. Der im Code genannte Zweck („let the control task run between sectors“) wird damit verfehlt. Die Regelaufgabe selbst löscht ebenfalls Sektoren (jeder 128. Protokolleintrag und „Speichern“ der Einstellungen, auch bei laufenden Antrieben erlaubt), und Ereignisse werden in den Flash geschrieben, bevor board_write die Ausgänge setzt.",
+   "nachweis": "Ablaufrechnung rechnungen/B20_flash_takt.txt: bei 45 ms je Sektor 0,73 s Dauer, 4,1 Regelschritte, Lücken im Mittel 0,22 s, höchstens 0,36 s; ab rund 150 ms je Sektor kann die fallende WDI-Flanke länger als 1,36 s ausbleiben, bei 400–500 ms sicher. ESP-IDF rechnet mit bis zu 500 ms je Sektor. Versuch V8: ein Flash-Eintrag vor dem Setzen der Ausgänge. Unkritisch ist das Firmware-Update: Es löscht je Datenblock höchstens einen Sektor und läuft nur bei gesperrten Antrieben.",
+   "empfehlung": "Zwischen zwei Sektoren mindestens zwei Regeltakte freigeben (20–30 ms), Aufzeichnungen und „Speichern“ nur bei gesperrten Antrieben ausführen, Ausgänge vor dem Protokollieren setzen. Löschzeit des bestückten Flash-Bausteins messen.",
+   "auswirkung": "In dieser Zeit wirkt der Software-Schutz nicht rechtzeitig (FW-42 verlangt höchstens 50 ms); die Hardware bleibt voll wirksam. Im Normalfall sind die Antriebe dann gesperrt, weil die Aufzeichnung 5 s nach einem Stopp geschrieben wird. Bei schneller erneuter Freigabe oder mit dem erlaubten Wert rec_trigger_severity = 1 laufen sie jedoch; bei langsamem Flash löst dann der Hardware-Watchdog aus und die Arme fallen.",
+   "quellen": [
+    "Espressif, ESP-IDF v5.5.7, docs/en/api-reference/peripherals/spi_flash/spi_flash_concurrency.rst, „Cache Disabled“",
+    "Espressif, ESP-IDF v5.5.7, components/spi_flash/spi_flash_chip_generic.c Z. 65-68",
+    "TI, TPS3431, SNVSB66A, S. 6"
+   ],
+   "klaerung": "Takt der Regelaufgabe (WDI an U51.6) während einer Aufzeichnung am Prototyp mit dem Oszilloskop messen."
+  },
+  {
+   "id": "B20-09",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Nach Absturz oder Software-Neustart bleiben die Ausgänge stehen: ESP_MOTION_REQUEST bis board_init(), ESP_MAIN_HOLD dauerhaft; die Unterlagen beschreiben das Gegenteil",
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U10.22",
+     "U29.1",
+     "U27.6"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MAIN_HOLD",
+     "ESP_CHIP_EN"
+    ],
+    "datei": "firmware/pmu-esp32/main/main.c Z. 104-108; hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12; hardware/power-management-unit/rev-a/design/WAKE_IO.md"
+   },
+   "beschreibung": "esp_restart() und der Panic-Pfad von ESP-IDF setzen beim ESP32-S3 nur die Prozessorkerne zurück. Die Ausgangsregister bleiben erhalten. Stürzt die Firmware bei freigegebenen Antrieben ab, bleibt ESP_MOTION_REQUEST high, und ESP_CHIP_EN löscht das Latch nicht, weil es high bleibt. app_main() nimmt die Anforderung erst in board_init() zurück, nach storage_init(). ESP_MAIN_HOLD bleibt ebenfalls high, auch ohne Haltefunktion; bei einer Absturzschleife bleibt der Roboter eingeschaltet. E12 nennt dagegen als Ausgangslage, dass jeder Neustart des ESP32 den ganzen Roboter abschaltet, und will mit der Haltefunktion nur den gewollten Neustart überbrücken; auch WAKE_IO.md beschreibt einen Reset nach dem Startfenster als Abschaltung. Das Ereignis POWER_ON meldet den Neustartgrund nicht (immer 0), obwohl der Vertrag ihn nennt.",
+   "nachweis": "ESP-IDF 5.5.7: esp_system.h Z. 73-79 („Peripherals … are not reset“), system_internal.c esp_restart_noos() mit esp_rom_software_reset_cpu(), panic_handler.c panic_restart(). TRM v1.8 S. 526-528: Software CPUx reset (0x0C) ist ein CPU Reset, erst der Core Reset setzt digitale GPIOs zurück. Zeiten geschätzt in rechnungen/B20_startzeit.txt: Anforderung low nach 0,36 / 0,64 / 1,34 s, Rückfallebene U51 nach 1,36–1,84 s. app.c Z. 54: Wert 0 fest.",
+   "empfehlung": "In app_main() als Erstes ESP_MOTION_REQUEST, ESP_MOTION_RESET und ESP_WDI auf 0 setzen. Neustartgrund im Ereignis POWER_ON melden. Unterlagen berichtigen und festlegen, ob der Roboter nach wiederholten Abstürzen eingeschaltet bleiben soll. Am Prüfstand einen absichtlichen Absturz mit Oszilloskop an TP33 (ESP_MAIN_HOLD) und an der Anforderung prüfen.",
+   "auswirkung": "Nach einem Absturz bleiben die Antriebe rund 0,4–1,3 s ohne Software-Überwachung bestromt; Watchdog und Hardware-Schutz bleiben wirksam. Ein Absturz ist im Protokoll nicht von einem normalen Einschalten zu unterscheiden.",
+   "quellen": [
+    "Espressif, ESP32-S3 Technical Reference Manual v1.8, S. 481 und 526-528",
+    "Espressif, ESP-IDF v5.5.7, components/esp_system/include/esp_system.h und port/soc/esp32s3/system_internal.c"
+   ],
+   "klaerung": "Verhalten beim absichtlichen Absturz am Prototyp messen (TP33, ESP_MOTION_REQUEST an U54.1, MOTION_GATE_EN an TP21)."
+  },
+  {
+   "id": "B20-10",
+   "bereich": "B20",
+   "pruefpunkt": "B20.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Bank-Fühler an J15 hat B = 3977 K, die Firmware rechnet ihn mit B = 3380 K: Anzeige 12 K zu hoch bei 80 °C, 18 K bei 100 °C",
+   "ort": {
+    "refdes": [
+     "J15",
+     "R324",
+     "R414",
+     "U10.4"
+    ],
+    "netze": [
+     "CHOP_TEMP_ADC"
+    ],
+    "koordinate_mm": [
+     269.0,
+     186.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c Z. 319-321; contracts/hardware/pmu-parameters.yaml 0x0607; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_NTC"
+   },
+   "beschreibung": "Für die drei NTC gilt ein gemeinsamer Parameter ntc_beta_k (Startwert 3380). Er passt zu TH20/TH21 (NCP18XH103F03RB), nicht aber zum Fühler der Widerstandsbank (NTCLE100E3103GB0, B25/85 = 3977 K).",
+   "nachweis": "R-T-Tabelle Vishay 29049 S. 10 durch die Firmware-Formel gerechnet (rechnungen/B20_umrechnung.txt, Abschnitt 5): 80 °C (1256 Ω) wird als 91,8 °C, 100 °C (677 Ω) als 117,9 °C angezeigt; die Warnung bei 100 °C kommt schon bei wahren 86 °C. Mit B = 3977 stimmt J15 zwischen 0 und 100 °C auf 1 K, aber TH20/TH21 zeigen dann bei wahren 80 °C nur 71,2 °C und bei 110 °C nur 96,5 °C.",
+   "empfehlung": "Eigene Kennwerte (B und R25) für J15 einführen und ntc_beta_k ausdrücklich nur für TH20/TH21 verwenden.",
+   "auswirkung": "Die Anzeige liegt auf der sicheren Seite. Gefährlich ist der naheliegende Ausweg: Wird ntc_beta_k für die Bank auf 3977 gestellt, greifen die Übertemperaturstufen der Platine 9 bis 13 K zu spät.",
+   "quellen": [
+    "Vishay, NTCLE100E3, Dokument 29049, 07.05.2025, S. 2 und 10",
+    "Murata, NTHCG83, R-T-Tabelle NCP18XH103F03RB"
+   ]
+  },
+  {
+   "id": "B20-11",
+   "bereich": "B20",
+   "pruefpunkt": "B20.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einstellbar, aber ohne Wirkung: Shunt-Parameter shunt_main_uohm, INA_ALERT_N und die Warnung zur Chopper-Einschaltdauer",
+   "ort": {
+    "refdes": [
+     "RSH1",
+     "U11.3",
+     "U35",
+     "U10.33",
+     "U10.32"
+    ],
+    "netze": [
+     "INA_ALERT_N",
+     "CHOP_ACTIVE_N"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml 0x0609 und 0x0307; firmware/pmu-esp32/main/board.c Z. 70-80 und 101; contracts/hardware/pmu-events.yaml 0x0306, 0x040B, 0x0901, 0x0902"
+   },
+   "beschreibung": "Der Parameter shunt_main_uohm wird angenommen und gespeichert, die Umrechnung verwendet aber fest 0,5 mΩ. Die Firmware setzt im INA228 keine Alarmgrenzen; mit den Vorgabewerten (Bus 102 V, Shunt 163,8 mV, 256 °C) kann INA_ALERT_N nie ansprechen, FW-30 („auswerten“) bleibt leer. Die Einschaltdauer des Choppers wird gezählt und in MEAS_IO gesendet, der Warnwert chop_warn_duty_permille aber nirgends ausgewertet. Ab Werk ist er 0 (aus), und der Grenzwert ist laut FW-73 noch offen; auch ein gesetzter Wert bleibt jedoch ohne Wirkung. Auch CAN_BUS_OFF und SELF_TEST_FAILED werden nie gemeldet.",
+   "nachweis": "Versuch V9: shunt_main_uohm von 500 auf 550 gesetzt (Antwort OK), Akkustrom unverändert 20 000 mA. V12: Warnwert auf 10 % gesetzt (Antwort OK), Chopper 20 s dauernd ein, gemessen 1000 ms je Sekunde, kein CHOP_DUTY_WARN (rechnungen/B20_hosttest.txt). Textsuche im Programmcode: Die Kennungen kommen dort nicht vor, nur in den erzeugten Tabellen. INA228: Vorgabewerte der Grenzregister laut Datenblatt Tab. 7-1.",
+   "empfehlung": "Shunt-Parameter in die Umrechnung aufnehmen oder aus der Tabelle entfernen, Alarmgrenzen im INA228 setzen oder die Leitung als unbenutzt kennzeichnen, Einschaltdauer des Choppers auswerten. Nicht umgesetzte Einträge im Vertrag kennzeichnen.",
+   "auswirkung": "Ein Abgleich des Hauptshunts (±1 %, 0,5 A bei 50 A) scheint zu gelingen, ändert aber nichts. Fehlende Meldungen fallen erst auf, wenn sie gebraucht werden.",
+   "quellen": [
+    "TI, INA228, SLYS021A, S. 17, Tab. 7-1, und S. 22-25"
+   ]
+  },
+  {
+   "id": "B20-12",
+   "bereich": "B20",
+   "pruefpunkt": "B20.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "I²C zum INA228 läuft mit 400 kHz ohne Zeitreserve (48 cm Leitung, 4,7 kΩ Pull-up)",
+   "ort": {
+    "refdes": [
+     "U11",
+     "R226",
+     "R227",
+     "J23",
+     "U10.17",
+     "U10.18"
+    ],
+    "netze": [
+     "I2C_SDA",
+     "I2C_SCL"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     30.0,
+     80.0
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c Z. 158-159"
+   },
+   "beschreibung": "Der INA228 sitzt rund 26 cm vom ESP32 entfernt; die Leitungen sind je 48 cm lang und laufen auf vier Lagen über Leistungsflächen. Mit 4,7 kΩ erreicht die Anstiegszeit im ungünstigen Fall den Grenzwert von 300 ns; ein Kabel am Service-Stecker J23 überschreitet ihn deutlich. Der I²C-Treiber teilt die Periode hälftig (SCL low 1,25 µs), der INA228 verlangt bei 400 kHz mindestens 1,3 µs.",
+   "nachweis": "Leitungslängen und Nachbarkupfer aus der Platinendatei ausgewertet (rechnungen/B20_i2c.txt): 46 / 60 / 75 pF, Anstiegszeit 182 / 237 / 300 ns; mit 100 pF Kabel an J23 580–700 ns. ESP-IDF hal/esp32s3/include/hal/i2c_ll.h: scl_low = halbe Periode.",
+   "empfehlung": "Takt auf 100–200 kHz senken (0,8–1,5 ms je Regelschritt statt 0,4 ms); keine Änderung an der Platine nötig. Flanken am Prototyp messen, auch mit angestecktem Kabel an J23.",
+   "auswirkung": "Einzelne Lesefehler fängt die Firmware ab. Dauerhafte Fehler führen über B20-02 zum Abschalten des Roboters.",
+   "quellen": [
+    "TI, INA228, SLYS021A, S. 6 (I2C Fast Mode: tR ≤ 300 ns, t(LOW) ≥ 1300 ns)"
+   ],
+   "klaerung": "Anstiegszeit und Low-Zeit von SCL und SDA am Prototyp messen."
+  },
+  {
+   "id": "B20-13",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Langer Tastendruck: Die Firmware sperrt die Antriebe nicht sicher vor der Hardware-Abschaltung (FW-15)",
+   "ort": {
+    "refdes": [
+     "U16.5",
+     "U10.23",
+     "U25"
+    ],
+    "netze": [
+     "BUTTON_INT_N",
+     "ESP_MOTION_REQUEST"
+    ],
+    "datei": "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-15; firmware/pmu-esp32/components/pmu_core/src/lifecycle.c"
+   },
+   "beschreibung": "Ein Tastendruck startet das geordnete Herunterfahren mit Ablegen der Arme (bis 10 s). Hält jemand den Taster, trennt U16 schon nach 4,3 / 6,5 / 8,9 s (WAKE_IO.md nennt 4,1–9,5 s). Die Antriebe sind bis dahin freigegeben, wenn Linux die Ablage nicht vorher meldet; FW-15 verlangt eine Sperre davor.",
+   "nachweis": "Zeit aus C204 (1 µF, wirksam 0,80–1,10 µF) und I(PDT) 2,4–3,6 µA gerechnet (rechnungen/B20_startzeit.txt). Versuch V7 (rechnungen/B20_hosttest.txt): 0,1 bis 9,5 s nach dem Drücken Zustand STOPPING_PLANNED, MOTION_REQUEST 1. Netzliste: Mit AON_WAKE_EN fallen MAIN_EN (U1) und MOTION_GATE_EN (U54) gleichzeitig.",
+   "empfehlung": "FW-15 anpassen oder die Antriebe nach etwa 3 s gehaltenem Taster sofort sperren.",
+   "auswirkung": "Praktisch kein Unterschied, weil Hauptschalter und Motion-Gate gemeinsam abschalten und die Arme in beiden Fällen fallen.",
+   "quellen": [
+    "Analog Devices (Linear Technology), LTC2954, Fassung fb, S. 3, 9 und 11"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Soll der Roboter nach einem Absturz der PMU-Firmware eingeschaltet bleiben (heutiges Verhalten durch den CPU-Reset), auch bei wiederholten Abstürzen?",
+   "annahme": "Einmaliges Weiterlaufen ist erwünscht; dauerhafte Absturzschleifen sollen zum Abschalten führen."
+  },
+  {
+   "frage": "Welche Eingangskapazität und welchen Ruhestrom haben die Antriebe am Motion-Bus zusammen?",
+   "annahme": "Gerechnet mit 0 oder 470 µF je Antrieb und 10 bis 40 mA je Antrieb (RobStride: Standby höchstens 40 mA)."
+  },
+  {
+   "frage": "Gilt FW-51 (Software-Stopp vor dem Motion-Gate) weiterhin auch für Ströme über 58 A, nachdem C10 auf 10 µF verkleinert wurde?",
+   "annahme": "Ja, die Anforderung steht unverändert im Dokument; deshalb als Befund B20-04 gewertet."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B05",
+   "hinweis": "FLT_I von U2 fällt schon bei V(TMR_FLT) 1,1 V und löscht über U28/U50/U27/U54 sofort INP. Die wirksame Überstromzeit ist deshalb 0,11 / 0,14 / 0,19 s, nicht erst die Zeit bis 1,2 V (0,12 / 0,16 / 0,21 s)."
+  },
+  {
+   "bereich": "B06",
+   "hinweis": "Mit R24 (100 kΩ) parallel zu C3 reicht die Zeit des Hauptschalter-Überstroms rechnerisch bis 0,88 s statt der angegebenen 0,77 s; Tabelle 3.1 in FIRMWARE_ANFORDERUNGEN.md nennt für das Motion-Gate noch 0,35–0,68 s."
+  },
+  {
+   "bereich": "B10",
+   "hinweis": "CHOP_READY (IO48) meldet nur Versorgung und Referenz (Q43/U36), nicht die angeschlossene Bank oder Q40. Eine fehlende Bank oder ein dauernd leitender Q40 wird von der Firmware nicht erkannt; die Einschaltdauer wird nur gezählt und gesendet, die Warnung dazu ist ohne Funktion (B20-11)."
+  },
+  {
+   "bereich": "B11",
+   "hinweis": "Offene NTC werden nicht erkannt (B20-01). Der ADC hat laut Datenblatt ±50 mV; der Hall-Nullpunkt kann unabgeglichen um 0,6 A abweichen, und CALIBRATE_HALL_ZERO wird abgelehnt, sobald die Anzeige über 0,3 A liegt. Der Busabgleich braucht in der Toleranzecke bis rund 6 % Korrektur, erlaubt sind 5 %."
+  },
+  {
+   "bereich": "B12",
+   "hinweis": "Die Serienwiderstände an IO35 bis IO38 sind laut Netzliste 330 kΩ (R410) und 100 kΩ (R411–R413), nicht 10 kΩ wie in Prüfkonzept B12.2 und A3-17. Der High-Pegel an IO35 beträgt ungünstigst nur 2,55 V gegen VIH 2,51 V, wenn U53 den vollen Datenblatt-Leckstrom zieht. led_count bis 300 und led_brightness_pct bis 100 erlauben zusammen rund 5 bis 9 A bei 5 V, ohne Regel gegen die 5 A der LED-Versorgung."
+  },
+  {
+   "bereich": "B19",
+   "hinweis": "Prüfstand Stufe A (nur 5 V an J11): AON_3V3 und Systembus sind 0 V, daher meldet die Firmware zusätzlich HW_MAIN_FAULT (nur durch Neustart löschbar) und HW_MOTION_OVERCURRENT; die Anleitung nennt das nicht. Zu ergänzen: Fühler abklemmen, absichtlicher Absturz, blockierte Regelaufgabe, I²C-Ausfall, Breite des FLT_I-Impulses."
+  },
+  {
+   "bereich": "B07",
+   "hinweis": "Ein Software-Neustart oder Absturz des ESP32 lässt ESP_MAIN_HOLD high; nur EN low, Brownout, Core- oder System-Reset lösen die Selbsthaltung. WAKE_IO.md beschreibt jeden Reset als Abschaltung."
+  },
+  {
+   "bereich": "B01",
+   "hinweis": "tools/contracts/check_pmu_parameters.py fehlt im Prüfpaket; ohne diese Datei lässt sich die Firmware nicht aus dem Paket bauen. FIRMWARE_ANFORDERUNGEN.md sagt noch „Firmware gibt es noch nicht“."
+  }
+ ],
+ "annahmen": [
+  "Rechenzeit eines Regelschritts 1,9 ms (board_read rund 1,5 ms laut board.h, dazu 0,4 ms geschätzt).",
+  "Sektorlöschzeit des Flash im Modul 45 ms typisch (README der Firmware), bis 500 ms (Grenzwert in ESP-IDF); der verbaute Flash-Baustein ist nicht benannt.",
+  "Anlauf des 5-V-Wandlers DDR-30L-5: 205 ms typisch laut Datenblatt, für den ungünstigen Fall verdoppelt.",
+  "Motion-Bus: 940 µF ±20 %, Lift-Wandler 416 µF, je Antrieb 0 oder 470 µF und 10–40 mA; Durchlassspannung der Bodydioden Q9/Q10 0,45–0,8 V.",
+  "I²C: Leitungskapazität aus Lagenaufbau 0,15 mm und εr 4,3, dazu 5–15 pF für Bauteile und 0,3–0,7 pF je Via.",
+  "Bau und Versuche mit einem eigenen Ersatz für die im Paket fehlende Vertragsprüfung; Parameter und Ereignisse stammen unverändert aus den YAML-Dateien des Pakets."
+ ],
+ "dateien": [
+  "notizen/B20.md",
+  "rechnungen/B20_pinabgleich.py",
+  "rechnungen/B20_pinabgleich.txt",
+  "rechnungen/B20_umrechnung.py",
+  "rechnungen/B20_umrechnung.txt",
+  "rechnungen/B20_adc_saettigung.py",
+  "rechnungen/B20_adc_saettigung.txt",
+  "rechnungen/B20_schwellen.py",
+  "rechnungen/B20_schwellen.txt",
+  "rechnungen/B20_motion_entladung.py",
+  "rechnungen/B20_motion_entladung.txt",
+  "rechnungen/B20_flash_takt.py",
+  "rechnungen/B20_flash_takt.txt",
+  "rechnungen/B20_startzeit.py",
+  "rechnungen/B20_startzeit.txt",
+  "rechnungen/B20_i2c.py",
+  "rechnungen/B20_i2c.txt",
+  "rechnungen/B20_hosttest/versuche.c",
+  "rechnungen/B20_hosttest/tabellen.py",
+  "rechnungen/B20_hosttest/lauf.sh",
+  "rechnungen/B20_hosttest.txt",
+  "rechnungen/B20_sdkconfig_auszug.txt",
+  "rechnungen/B20_startlog_emulator.txt"
+ ]
+}

@@ -1,0 +1,94 @@
+ARM_L_N          F.Cu: nichts
+ARM_L_N          B.Cu: nichts
+ARM_R_N          F.Cu: nichts
+ARM_R_N          B.Cu: nichts
+BATT_FUSED_P     F.Cu: nichts
+BATT_FUSED_P     B.Cu: nichts
+BATT_N           F.Cu: Ausläufer 21, Brücke 6, Insel 11
+BATT_N           B.Cu: Insel 58
+BATT_SENSED_P    F.Cu: Ausläufer 2, Brücke 2, Insel 4
+BATT_SENSED_P    B.Cu: Ausläufer 1, Insel 5
+MAIN_COMMON      F.Cu: Insel 3
+MAIN_COMMON      B.Cu: Insel 3
+MOTION_BUS_P     F.Cu: Ausläufer 5, Insel 6
+MOTION_BUS_P     B.Cu: Insel 11
+MOTION_COMMON    F.Cu: Ausläufer 3, Insel 1
+MOTION_COMMON    B.Cu: Insel 3
+MOTION_SENSED_P  F.Cu: nichts
+MOTION_SENSED_P  B.Cu: nichts
+SYS_BUS_P        F.Cu: Ausläufer 10, Brücke 5, Insel 5
+SYS_BUS_P        B.Cu: Ausläufer 1, Insel 16
+182 Stellen; 118 nur Via oder Stichbahn ohne Pad; 0 Brücken zwischen großen Flächen; 68 Pads an schmalem Kupfer
+  C1.2     BATT_N          F.Cu 0.64 mm  Bahn und Via     100nF100V X7R
+  C21.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     100nF100V X7R
+  C22.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     1uF100V X7R
+  C26.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     100nF100V X7R
+  C27.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     1uF100V X7R
+  C7.2     BATT_N          F.Cu 0.20 mm  Bahn zur Fläche  100n
+  C8.2     BATT_N          F.Cu 0.64 mm  Bahn und Via     100nF100V X7R
+  Q11.2    BATT_N          F.Cu 0.70 mm  nur Via          Remote temperature diode
+  R26.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     10K1 0.1% 25ppm/K
+  R31.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     39K7 0.1% 25ppm/K
+  R36.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     10K 0.1% 25ppm/K
+  R39.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     100K 1%
+  R40.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     6K04 0.1% 25ppm/K
+  R42.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     10K 0.1% 25ppm/K
+  R44.2    BATT_N          F.Cu 0.28 mm  Bahn zur Fläche  10K 0.1% 25ppm/K
+  R46.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     82K 1%
+  R48.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     10K 0.1% 25ppm/K
+  R50.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     9K09 0.1% 25ppm/K
+  R52.2    BATT_N          F.Cu 0.28 mm  Bahn zur Fläche  10K 0.1% 25ppm/K
+  R54.2    BATT_N          F.Cu 0.64 mm  Bahn zur Fläche  10K 0.1% 25ppm/K
+  R56.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     82K 1%
+  R58.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     10K 0.1% 25ppm/K
+  R59.2    BATT_N          F.Cu 0.64 mm  Bahn und Via     10K 0.1% 25ppm/K
+  R61.2    BATT_N          F.Cu 0.20 mm  Bahn zur Fläche  10K 0.1% 25ppm/K
+  U1.13    BATT_N          F.Cu 0.64 mm  nur Via          LM74930-Q1
+  U1.16    BATT_N          F.Cu 0.64 mm  nur Via          LM74930-Q1
+  U2.2     BATT_N          F.Cu 0.64 mm  nur Via          TPS48110-Q1
+  U2.6     BATT_N          F.Cu 0.64 mm  nur Via          TPS48110-Q1
+  U3.8     BATT_N          F.Cu 0.64 mm  nur Via          TPS26631 eFuse latch-off
+  U4.8     BATT_N          F.Cu 0.30 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+  C1.1     BATT_SENSED_P   F.Cu 0.64 mm  Bahn zur Fläche  100nF100V X7R
+  R200.1   BATT_SENSED_P   F.Cu 0.64 mm  Bahn und Via     4.99k
+  R25.1    BATT_SENSED_P   F.Cu 0.64 mm  Bahn und Via     523K 0.1% 25ppm/K
+  R27.1    BATT_SENSED_P   F.Cu 0.20 mm  Bahn zur Fläche  732K 0.1% 25ppm/K
+  U1.22    BATT_SENSED_P   F.Cu 0.64 mm  nur Via          LM74930-Q1
+  U1.15    MAIN_COMMON     F.Cu 0.64 mm  nur Via          LM74930-Q1
+  U1.2     MAIN_COMMON     F.Cu 0.64 mm  nur Via          LM74930-Q1
+  C300.1   MOTION_BUS_P    F.Cu 0.64 mm  Bahn und Via     1uF 100V
+  D64.1    MOTION_BUS_P    F.Cu 0.64 mm  nur Via          BAT46WS 100V Schottky
+  R254.1   MOTION_BUS_P    F.Cu 0.64 mm  Bahn und Via     100k
+  R302.1   MOTION_BUS_P    F.Cu 0.64 mm  Bahn und Via     160k 0.1%
+  R308.1   MOTION_BUS_P    F.Cu 0.64 mm  Bahn und Via     174k 0.1%
+  TP10.1   MOTION_BUS_P    F.Cu 0.64 mm  Bahn und Via     MOTION_BUS_P
+  U30.5    MOTION_BUS_P    F.Cu 0.64 mm  Bahn zur Fläche  100V LDO, nominal 10V
+  U30.8    MOTION_BUS_P    F.Cu 0.64 mm  Bahn zur Fläche  100V LDO, nominal 10V
+  C29.2    MOTION_COMMON   F.Cu 0.64 mm  Bahn und Via     4.7uF25V X7R
+  C9.2     MOTION_COMMON   F.Cu 0.64 mm  Bahn und Via     4.7uF25V X7R
+  D415.2   MOTION_COMMON   F.Cu 0.64 mm  Bahn und Via     BZT52C15 15V
+  U2.13    MOTION_COMMON   F.Cu 0.64 mm  nur Via          TPS48110-Q1
+  C21.1    SYS_BUS_P       F.Cu 0.28 mm  Bahn zur Fläche  100nF100V X7R
+  C26.1    SYS_BUS_P       F.Cu 0.28 mm  Bahn zur Fläche  100nF100V X7R
+  R250.1   SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     100k
+  R35.1    SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     226K 0.1% 25ppm/K
+  R41.1    SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     191K 0.1% 25ppm/K
+  R418.1   SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     100R
+  R43.1    SYS_BUS_P       F.Cu 0.20 mm  Bahn zur Fläche  402K 0.1% 25ppm/K
+  R45.1    SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     1M 1%
+  R53.1    SYS_BUS_P       F.Cu 0.64 mm  Bahn zur Fläche  402K 0.1% 25ppm/K
+  R55.1    SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     1M 1%
+  R62.1    SYS_BUS_P       F.Cu 0.64 mm  Bahn und Via     226K 0.1% 25ppm/K
+  TP6.1    SYS_BUS_P       F.Cu 0.20 mm  Bahn zur Fläche  SYS_BUS_P
+  U1.24    SYS_BUS_P       F.Cu 0.64 mm  nur Via          LM74930-Q1
+  U3.1     SYS_BUS_P       F.Cu 0.85 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+  U3.2     SYS_BUS_P       F.Cu 0.85 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+  U3.5     SYS_BUS_P       F.Cu 0.85 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+  U4.1     SYS_BUS_P       F.Cu 0.85 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+  U4.2     SYS_BUS_P       F.Cu 0.85 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+  U4.5     SYS_BUS_P       F.Cu 0.85 mm  Bahn zur Fläche  TPS26631 eFuse latch-off
+
+real	0m28.699s
+user	0m23.595s
+sys	0m4.194s
+rc=0

@@ -1,0 +1,11 @@
+ERC      : 0 {}
+DRC      : 0 {}
+offen    : 0
+Parität  : 0
+DRC ohne Neufüllen: 0 {} | offen 0
+PCB-Hash : 3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952
+
+real	1m26.009s
+user	2m34.538s
+sys	0m0.974s
+rc=0

@@ -1,0 +1,183 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B13",
+ "urteile": [
+  {
+   "befund": "B13-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: NT10 ist die einzige Verbindung von CHOP_GND zum Source-Potenzial, D411-D414 liegen nur zwischen LOGIC_GND und BATT_N, und Treiber U33, R321 und D62 beziehen sich alle auf CHOP_GND. Reißt die Brücke, folgt das Gate CHOP_GND nach oben. M ist richtig, weil das Prüfkonzept (B13.2) genau diesen Fall nennt, er nicht abgedeckt ist und eine Messung vor der Bestromung ihn klärt. Höher wäre überzogen: Über NT10 fließen nur rund 7 mA, der Bruch einer 2 mm breiten Kupferbrücke ist sehr unwahrscheinlich, und Firmware oder Watchdog beenden den Zustand. Zeiten und Folgen sind aber ungenau.",
+   "eigener_nachweis": "Eigene Rechnung mit der nachgereichten TDK-Kennlinie (rechnungen/B02X_nt10_offen.txt): Steuerstrom 7,2 mA, C300 rund 0,52 µF bei 42 V. VGS erreicht 3,0 V nach 0,23 ms, 20 V nach 1,9 ms, 35 V nach 3,9 ms und läuft bis nahe an die Busspannung. Bankstrom 10,2 A, 430 W. Freigabeablauf: motion.c, PMU_MO_PH_WAIT_CHOPPER, und app.c Zeilen 407-414.",
+   "berichtigung": "1. Zeiten: mit C300 = 0,52 µF statt 1 µF leitet Q40 nach rund 0,25 ms, 20 V sind nach 1,9 ms überschritten, der Endwert liegt bei bis zu 42 V statt 35 V. 2. Fehlt NT10 schon vor der ersten Freigabe (der einzige halbwegs plausible Weg über die Fertigung), dann kommt CHOP_READY nie, und die Firmware schließt das Gate nach Rampe plus chop_ready_wait_ms, also nach rund 0,35 s und 150 J je Versuch; eine Dauerlast entsteht nicht, VGS liegt aber schon dann bei rund 41 V. 3. Im Betrieb endet der Zustand spätestens nach 10,3 s (4,4 kJ), mit Höchstwert des Parameters nach 30,3 s (13 kJ), bei hängender Firmware durch den Watchdog nach 1,84 s (0,8 kJ). 4. T0 verlangt bereits die Durchsicht der 'power-star connections'; NT9 und NT10 dort namentlich mit Messwert aufnehmen."
+  },
+  {
+   "befund": "B13-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Netzliste und Platine sind richtig gelesen; die direkte Verbindung J16.3-J17.3 besteht, und keine Unterlage regelt den Anschluss von CAN_GND an den Armen. CONNECTOR_ASSEMBLY.md nennt Pin 3 sogar noch LOGIC_GND und verbietet Rückstrom nur für Schirm und USB. Der Schaden setzt voraus, dass CAN_GND an beiden Armen auf Minus gelegt wird und die PMU zwischen den Armen sitzt; das ist naheliegend (kein Abschluss auf der PMU bestückt, zwei durchgehende Stecker), aber nicht belegt, daher weiter 'wahrscheinlich'. M passt: vor dem ersten Betrieb mit Armen durch eine Verdrahtungsregel lösbar.",
+   "eigener_nachweis": "platine_bahnen.json: J16.3 nach J17.3 rund 19 mm x 0,2 mm x 70 µm auf F.Cu = 23 mOhm; Schmelzintegral 16 A²s, also 0,16 s bei 10 A. Leitung AWG 26 bis 28: 134 bis 213 mOhm/m, 30 bis 77 K/s bei 10 A. Versatz bei 40 A links und 5 A rechts mit eigenem Gittermodell (J4 1,72 mOhm, J6 1,28 mOhm, gemeinsam 0,61 mOhm) und 1,5 m 4 mm²: rund 0,30 V, also 0,3 bis 0,8 A Ausgleichsstrom. RobStride 03 S. 14-15 und 04: am Stecker nur V+, GND, CAN_L, CAN_H. 42 V an R419 = 17,6 W."
+  },
+  {
+   "befund": "B13-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Bei offener NT9 führen D411 und D413 den Logikstrom, LOGIC_GND liegt um die Flussspannung über BATT_N, und der auf LOGIC_GND bezogene ADC misst MOTION_IMON_INPUT um diesen Betrag zu klein. Kein Ereignis der Firmware vergleicht Motion- und Akkustrom. N ist angemessen, weil INA228, Hauptschalter und Motion-Überstrom davon nicht betroffen sind und nur die Ruhestromprüfung FW-52 ausfällt.",
+   "eigener_nachweis": "onsemi MBR140SFT1/D Rev. 7 S. 2: VF höchstens 0,36 V bei 0,1 A und 25 °C, 0,30 V bei 85 °C; bei 132 mA je Diode und -40 °C rund 0,47 V (Höchstwert 25 °C aus Bild 2 plus Temperaturgang aus Bild 1). Geteilt durch 10,465 mV/A ergibt das höchstens rund 45 A, typisch 26 A; die Spanne 17 bis 43 A des Prüfers passt. pmu-events.yaml enthält kein Ereignis zur Plausibilität des Motion-Stroms; idle_current_ma steht auf 12 A."
+  },
+  {
+   "befund": "B13-04",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Hals ist vorhanden und der einzige Weg von der Source-Insel zur Rückleiterfläche; eigene Suche über alle Abgangsnetze zeigt dort die mit Abstand höchste Stromdichte. Thermisch und bei einem Bankkurzschluss (Elkoenergie 0,87 J) bleibt er unkritisch, daher N.",
+   "eigener_nachweis": "rechnungen/B02X_hals.txt: aus den Flächenpolygonen x 239,61 bis 241,01 mm bei y 165,5 bis 168,5 mm, also 1,40 mm. Dichte bei 11,2 A dort 7,5 A/mm (107 A/mm²), nächstgrößte CHOP_DRAIN 4,3 A/mm bei (251,4|158,1), alle übrigen Netze der Klasse Default unter 2 A/mm; die Arme liegen bei je 50 A bei 3,9 bis 4,3 A/mm. Eigener Widerstand Q40.2 bis NT7 5,6 mOhm. HomeMy_PMU_RevA.kicad_dru: connection_width nur für PWR_BATTERY, PWR_SYS, PWR_MOTION, PWR_ARM; min_connection 0,0 mm; CHOPPER_N ist keiner dieser Klassen zugeordnet."
+  },
+  {
+   "befund": "B13-05",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Beide Kritikpunkte treffen zu: Der Versatz ist größer als angegeben, und bei der Auswertung zweier Diodenströme zählt nicht der ruhende Versatz, sondern seine Änderung zwischen den Messphasen (0,239 mV/K). Die Entscheidung selbst bleibt vertretbar. Die Zahlen des Prüfers sind mit seinem 0,5-mm-Raster etwas zu hoch, weil U2.6 über dünne Bahnen angebunden ist.",
+   "eigener_nachweis": "Eigenes Gittermodell mit 0,2 mm Raster (rechnungen/B02X_q11.txt; 0,25 und 0,4 mm als Probe): Q11.2 gegen U2.6 bei 50 A und 20 °C +2,2 mV gemischte Last, +3,0 mV beide Arme je 25 A, +2,3 mV nur links, +3,7 mV nur rechts; bei 150 A +8,3 / +9,1 / +11,2 mV. TPS4811-Q1 SLUSEE5E S. 9 und S. 27: 160/10 µA, Takt 1 ms, 10 %.",
+   "berichtigung": "Titel und Nachweis: 2,2 bis 3,7 mV bei 50 A und 8,3 bis 11,2 mV bei 150 A (20 °C; mit Kupfer bei 85 °C x 1,26). Eine Änderung um 100 A zwischen zwei Messphasen bewirkt 6,1 bis 7,5 mV, das sind 26 bis 31 K (warm bis 39 K) statt 24 bis 37 K (warm bis 46 K). Der Abstand von 51 K zur unteren Schaltgrenze bleibt damit gewahrt."
+  },
+  {
+   "befund": "B13-06",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Lagenaufbau, Überdeckung und Abstände stimmen, und die Aussage 'NT9 öffnet vor der Akkusicherung' hält auch mit den nachgereichten Sicherungen und der wirklichen Kupfergeometrie. Die gerechneten Grenzen (4 mm langer Steg, Schmelzen erst ab 420 A, Vergleich mit der 32-V-Sicherung MIDI 498) stimmen nicht. N bleibt richtig: Ein Isolationsfehler im 0,15-mm-Prepreg einer elektrisch geprüften Platine ist sehr unwahrscheinlich, Abhilfe im Layout ist Sache von Rev B. Die empfohlene Isolations- und Widerstandsmessung vor der Bestromung ist trotzdem sinnvoll.",
+   "eigener_nachweis": "rechnungen/B02X_ueberdeckung.txt: BATT_FUSED_P 373 mm² und BATT_SENSED_P 1539 mm² auf F.Cu über LOGIC_GND (In1); an J1 auf In1 und In2 0,30 mm zum Ring, 0,55 mm zur Lochwand. rechnungen/B02X_nt9_schmelzen.txt (gekoppeltes Strom-Wärme-Modell der F.Cu-Fläche um NT9, 0,1 mm Raster, Start 60 °C): Die Engstelle zwischen den Flächen ist nur rund 0,5 mm lang, heißester Punkt (108,5|148,1).",
+   "berichtigung": "NT9 schmilzt bei 300 A nach rund 58 ms, bei 420 A nach 18 ms, bei 700 A nach 4 ms und bei 1000 A nach 2 ms. Die 60-A-Sicherung öffnet typisch nach 76 / 39 / 14 / 7 ms (MIDI 70 V, 6,8 kA²s) oder 180 / 92 / 33 / 16 ms (BF1 58 V, 16,2 kA²s). Der Vorsprung beträgt also Faktor 1,3 bis 3 bzw. 3 bis 7. Bei 300 A und darunter ist die Reihenfolge gegenüber der MIDI-Sicherung offen, weil das Modell den Wärmefluss zur Lage In1 vernachlässigt und NT9 dort eher zu heiß rechnet. Bei 60 bis 100 mOhm Quelle und Leitung sind 420 bis 700 A zu erwarten."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B13.5",
+   "ergebnis": "haelt",
+   "begruendung": "LOGIC_GND eigenständig gerechnet (rechnungen/B02X_logikmasse.txt): bis NT9 1,9 mOhm (U12), 4,8 (U10), 5,0 (U51), 6,2 (U13), höchstens 9,2 mOhm (C239); 120 mA ESP32 und 110 mA CAN ergeben unter 1 mV, selbst 500 mA ESP32-Spitze nur 2,8 mV. Der LED-Strom von 5 A läuft über LOGIC_5V_N, J18.3 liegt dabei 11 mV über LOGIC_GND. Leistungsströme können die Fläche nur erreichen, wenn eine zweite Verbindung entsteht, siehe B13X-01."
+  },
+  {
+   "pruefpunkt": "B13.3",
+   "ergebnis": "haelt",
+   "begruendung": "Unabhängiges Gittermodell (0,2 bis 0,5 mm) bestätigt die Bezugspotenziale gegen NT9 bei 50 A / 150 A: U1 -3,5 / -10,8 mV, U2 +9,2 / +28,8 mV, R61 +8,9 / +27,9 mV, U3 und U4 -9,1 / -28,2 mV, CHOP_GND +7,8 / +24,3 mV. Die Haupt-Unterspannung verschiebt sich um +0,17 / +0,54 V (Prüfer 0,16 / 0,49 V). Bei 1000 A liegen an D411-D414 unter 5 mV. Nicht gerechnet ist der induktive Anteil beim Kurzschluss; er hebt GND von U2 gegen LOGIC_GND an, INP wirkt dadurch niedriger, also zur sicheren Seite."
+  },
+  {
+   "pruefpunkt": "B13.4",
+   "ergebnis": "haelt",
+   "begruendung": "Rückleiter bis J2 selbst gerechnet: J4 1,72, J6 1,28, J7 4,92, J8 3,57, J9 1,22, J10 3,38, J11 4,65, Q40 6,31 mOhm, höchstens 4 % Abweichung vom Prüfer. BATT_N an der eFuse-Zuleitung bei 147 A: 85 A auf B.Cu und 62 A auf In2, F.Cu stromlos. Verlust BATT_N bei 2 x 25 A 1,70 W (Prüfer 1,62 W). Kein Abgang führt über LOGIC_GND."
+  },
+  {
+   "pruefpunkt": "B13.2",
+   "ergebnis": "haelt",
+   "begruendung": "Aussage 'NT9 offen: keine Leitung liest falsch ein' mit dem ungünstigsten Versatz von rund 0,47 V nachgerechnet: INP höchstens 0,57 V (Versatz plus VOL 0,1 V) gegen 0,8 V nach SLUSEE5E S. 9, EN von U1 0,29 V gegen 0,41 V nach SNOSDF6 S. 6. Offene Drain-Leitungen liegen bei -0,47 V gegen -0,5 V Grenzwert der Logikeingänge, das ist knapp, aber zulässig. Auch mit den in der Änderungsliste genannten 0,55 V blieben EN 0,33 V und INP 0,65 V unter den Grenzen."
+  },
+  {
+   "pruefpunkt": "B13.1",
+   "ergebnis": "haelt",
+   "begruendung": "Verbindungsstellen in Netzliste und Kupfer vollständig; NT9 logikseitig fünf, NT10 vier und zehn Vias nachgezählt. Ergänzung: Die 10 x 10 mm großen Pads von NT1-NT8 stoßen auch auf In1, In2 und B.Cu genau aneinander und leiten dort wahrscheinlich mit; die Rückleiter werden dadurch 2 bis 16 % niederohmiger, Bezugspotenziale ändern sich kaum. Die Befestigungslöcher hat der Prüfer nicht betrachtet, siehe B13X-01."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B13X-01",
+   "bereich": "B13",
+   "pruefpunkt": "B13.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Metallische Scheiben oder Abstandshalter von 7 mm liegen an H3, H4 und H9 auf LOGIC_GND, an H8 auf BATT_N und an H9 auf CHOP_DRAIN; über einen leitenden Träger entsteht eine zweite Masseverbindung oder ein Dauerstrom durch Bremsbank und Logikmasse",
+   "ort": {
+    "refdes": [
+     "H3",
+     "H4",
+     "H8",
+     "H9"
+    ],
+    "netze": [
+     "LOGIC_GND",
+     "BATT_N",
+     "CHOP_DRAIN"
+    ],
+    "lage": "B.Cu",
+    "koordinate_mm": [
+     217.8,
+     186.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, Zeile EXT_ABSTANDSHALTER"
+   },
+   "beschreibung": "Der kupferfreie Ring um die M3-Löcher beträgt 1,5 mm, das Kupfer beginnt also 3,1 mm neben der Lochmitte. Die Änderungsliste (Abschnitt 4.7) geht selbst von 'Unterlegscheibe oder Abstandshalter Ø 7 mm' aus, also 3,5 mm Halbmesser. Metallteile dieser Größe liegen damit bis zu 0,4 mm breit auf Kupfer, das nur der Lötstopplack bedeckt. Betroffen sind verschiedene Netze: LOGIC_GND auf der Unterseite an H3, H4 und H9, BATT_N auf beiden Seiten an H8 und der geschaltete Knoten CHOP_DRAIN auf der Oberseite an H9. Drückt sich der Lack durch, verbindet ein Metallträger LOGIC_GND und BATT_N ein zweites Mal; das schließen TOP-006 und die Entscheidung E13/F7 (keine zweite feste Verbindung) aus. An H9 können schon Scheibe, Schraube und Abstandshalter ohne Träger CHOP_DRAIN (oben) mit LOGIC_GND (unten) verbinden. Die externe Stückliste legt weder Werkstoff noch Durchmesser fest.",
+   "nachweis": "rechnungen/B02X_loecher.txt, gemessen aus den gefüllten Flächen: H3 (202|251), H4 (64|251), H9 (217,8|186) LOGIC_GND auf B.Cu ab 3,10 mm; H8 (140|100,8) BATT_N auf F.Cu und B.Cu ab 3,20 mm; H9 CHOP_DRAIN auf F.Cu ab 3,20 mm; H10 Bahn PC_OVP ab 3,50 mm. Scheibe DIN 125 M3: 7,0 mm; Sechskantbolzen SW 5,5: Eckmaß 6,35 mm, Halbmesser 3,18 mm und damit an den Ecken ebenfalls über 3,10 mm. Folgen (rechnungen/B02X_traeger.txt): BATT_N an H8 liegt bei 50 A 8,9 mV und bei 150 A 27 mV über NT9; bei 5 bis 50 mOhm Schleife fließen 0,2 bis 5 A über LOGIC_GND. CHOP_DRAIN auf LOGIC_GND: 42 V / 4,1 Ohm = 10,2 A und 430 W in der Bank, der Strom läuft über LOGIC_GND und NT9 (34 mV Versatz am ESP32) und endet erst, wenn der NTC an J14 das Freigabe-Latch löscht. CHOP_ACTIVE zeigt dabei 'aus'.",
+   "empfehlung": "In der externen Stückliste festlegen: Abstandshalter und Scheiben aus Kunststoff oder Metallteile mit höchstens 6,0 mm Außendurchmesser samt Isolierscheibe, an H9 in jedem Fall isolierend. Nach dem Einbau vor der Bestromung den Widerstand Träger gegen LOGIC_GND, BATT_N und CHOP_DRAIN sowie LOGIC_GND gegen CHOP_DRAIN messen. Für Rev B den kupferfreien Ring auf mindestens 2,2 mm vergrößern oder als Sperrfläche nach der gewählten Scheibe auslegen.",
+   "auswirkung": "Unbemerkte Masseschleife mit verfälschten Messwerten; an H9 im ungünstigen Fall Dauerstrom durch Bremswiderstände und Logikmasse, sobald die Antriebe freigegeben sind.",
+   "klaerung": "Werkstoff und Durchmesser der Abstandshalter und Schraubenköpfe sowie Werkstoff des Trägers beim Projektinhaber erfragen.",
+   "quellen": [
+    "AENDERUNGSLISTE_A3.md, Abschnitt 4.7",
+    "requirements.yaml, TOP-006",
+    "ENTSCHEIDUNGEN.md, E7 und E13 (F7)"
+   ]
+  },
+  {
+   "id": "B13X-02",
+   "bereich": "B13",
+   "pruefpunkt": "B13.2",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Schottky-Paare D411-D414 sitzen nicht wie entschieden an zwei Stellen, sondern alle innerhalb von 13 mm neben NT9",
+   "ort": {
+    "refdes": [
+     "D411",
+     "D412",
+     "D413",
+     "D414",
+     "NT9"
+    ],
+    "netze": [
+     "LOGIC_GND",
+     "BATT_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     103.9,
+     145.5
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md, A3-21 und Abschnitt 4.5"
+   },
+   "beschreibung": "E13/F7 legt 'an zwei Stellen je ein Paar antiparalleler Schottky-Dioden' fest, A3-21 nennt als Beispiel die Orte bei U1 und U2. Umgesetzt sind beide Paare unmittelbar am Sternpunkt. Für den Ausfall von NT9 genügt das, weil LOGIC_GND eine zusammenhängende Fläche ist. Wozu die zwei Stellen dienen sollen, sagen die Unterlagen nicht; naheliegend ist Redundanz, und die fehlt: Ein Ereignis, das NT9 zerstört (B13-06), trifft auch alle vier Dioden. Das Arbeitsprotokoll nennt die Lage 'am Sternpunkt', aber nicht als Abweichung.",
+   "nachweis": "platine_bauteile.json: NT9 (108,5|149,0), D411 (103,9|147,5), D413 (103,9|143,5), D412 (98,9|145,5), D414 (99,3|140,7), Abstände 4,9 bis 12,5 mm; U1 (70|103), U2 (169|99). Der Spannungsunterschied auf BATT_N zwischen NT9 und den Dioden beträgt bei 150 A unter 1 mV, elektrisch ist es ein Ort.",
+   "empfehlung": "Abweichung in der Änderungsliste vermerken und vom Projektinhaber bestätigen lassen; bei der nächsten Layoutänderung ein Paar an eine zweite Stelle setzen, etwa zwischen U1 und U11 oder bei U2.",
+   "auswirkung": "Keine im Normalbetrieb und beim einfachen Bruch von NT9; bei örtlicher Zerstörung am Sternpunkt verliert LOGIC_GND jede Verbindung zu BATT_N.",
+   "quellen": [
+    "ENTSCHEIDUNGEN.md, E13 (F7)",
+    "A3_ARBEITSPROTOKOLL.md, Zeile 34"
+   ]
+  }
+ ],
+ "bemerkung": "Potenziale, Rückleiter und Engstellen mit einem eigenen, vom ersten Prüfer unabhängigen Gittermodell gerechnet (rechnungen/B02X_feld.py, Raster 0,2 bis 0,5 mm, Kupfer 70/35/35/70 µm, 20 °C). Es bestätigt die Zahlen des ersten Prüfers im Rahmen weniger Prozent; größere Abweichungen gibt es nur bei B13-05 und B13-06. Nicht gerechnet sind induktive Potenzialunterschiede bei schnellen Kurzschlüssen. Für B15 und B18: Der kupferfreie Ring von 1,5 mm reicht für eine M3-Scheibe von 7 mm nicht (B13X-01).",
+ "dateien": [
+  "rechnungen/B02X_feld.py",
+  "rechnungen/B02X_masseversatz.py",
+  "rechnungen/B02X_masseversatz.txt",
+  "rechnungen/B02X_masseversatz_03.txt",
+  "rechnungen/B02X_q11.py",
+  "rechnungen/B02X_q11.txt",
+  "rechnungen/B02X_nt10_offen.py",
+  "rechnungen/B02X_nt10_offen.txt",
+  "rechnungen/B02X_nt9_schmelzen.py",
+  "rechnungen/B02X_nt9_schmelzen.txt",
+  "rechnungen/B02X_ueberdeckung.py",
+  "rechnungen/B02X_ueberdeckung.txt",
+  "rechnungen/B02X_hals.py",
+  "rechnungen/B02X_hals.txt",
+  "rechnungen/B02X_logikmasse.py",
+  "rechnungen/B02X_logikmasse.txt",
+  "rechnungen/B02X_loecher.py",
+  "rechnungen/B02X_loecher.txt",
+  "rechnungen/B02X_traeger.py",
+  "rechnungen/B02X_traeger.txt"
+ ]
+}

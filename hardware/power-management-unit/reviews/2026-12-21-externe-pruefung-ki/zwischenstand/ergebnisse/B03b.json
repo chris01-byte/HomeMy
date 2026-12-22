@@ -1,0 +1,438 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B03",
+ "teil": "B03.1,B03.2,B03.3,B03.7",
+ "status": "geprueft",
+ "bemerkung": "Teil b des Bereichs B03: U10, U12, U14, U17–U20, U22–U29, U50, U53–U65, D40, D400–D403, D407–D410, J1–J24 (J19 gibt es nicht), TP1–TP40, NT1–NT10. Eine bemaßte Phoenix-Zeichnung mit der Lage der Stifte zur Gehäusevorderkante war nicht zugänglich; die Phoenix-Footprints sind gegen Raster, Bohrung und Körpermaße des Katalogblatts geprüft.",
+ "pruefpunkte": [
+  {
+   "id": "B03.1",
+   "ergebnis": "befund",
+   "nachweis": "Pinbelegung der bestellten Gehäusevariante aus der jeweiligen Datenblattzeichnung abgelesen und maschinell gegen Symbolname, Padnummer und Netz der Platine verglichen (rechnungen/B03b_pins.py): U10, U12, U14, U17–U20, U22–U29, U50, U53–U65, D40, D400–D403, D407–D410 = 38 Bauteile, 0 Abweichungen; Polzahl aller 23 Stecker stimmt. Quellen u. a. SCES794G S. 4, SCES193N S. 3, SCES487J S. 3, SCES218AA S. 3, SCES351Y S. 3, SCES219W S. 3, SCLS378P S. 3, SCDS390B S. 3, SBVS193D S. 5, SBVS160C S. 3, SLVSFW5D S. 3, SLLSEB1G S. 3, ESP32-S3-WROOM-1 v1.8 S. 10–12. Landmuster nachgerechnet (B03b_landmuster.txt): alle Raster und Reihenabstände richtig, kleinste Zehe 0,15 mm und Ferse −0,05 mm nur an SOD-523 (Einzelteil, unkritisch); Modul-Landmuster trifft alle Maße der Fig. 11-1. JST GH: Kontakt 1 nach eGH S. 2 richtig; Phoenix: Pin 1 von außen gesehen überall links; Würth: Lochbild richtig. Unbenutzte Eingänge liegen fest (U18, U23, U27, U55, U57.6, U65.10/13), offen sind nur NC-Pins, Ausgänge, Schalterpfade und fünf ESP32-Pins. TP1–TP40 und NT1–NT10: Netze richtig. Befunde betreffen Drehlage, Kennzeichnung und Verriegelung der Stecker sowie die Steckertabellen.",
+   "befunde": [
+    "B03B-01",
+    "B03B-02",
+    "B03B-03",
+    "B03B-08"
+   ]
+  },
+  {
+   "id": "B03.2",
+   "ergebnis": "befund",
+   "nachweis": "Freiliegende Flächen im Teilbereich: U10 Pad 41 an LOGIC_GND (Datenblatt: GND), 3,9 × 3,9 mm mit neun Pastenfenstern 0,9 mm und zwölf Bohrungen 0,2 mm zwischen den Fenstern, unterseitig mit Lötstopp bedeckt; U12 Fahne = OUT an V3V3 (SBVS160C S. 3); Haltelaschen J24 an LOGIC_GND, J16/J17 ohne Netz (zulässig). Die übrigen Bauteile haben kein freiliegendes Pad. NT1–NT8 auf allen vier Lagen 10 mm breit verbunden und mit Lötstopp bedeckt. Befund zur Fertigbarkeit der 0,2-mm-Bohrungen.",
+   "befunde": [
+    "B03B-07"
+   ]
+  },
+  {
+   "id": "B03.3",
+   "ergebnis": "befund",
+   "nachweis": "Höchste Spannung je Netz gegen Grenzwerte gerechnet (rechnungen/B03b_grenzwerte.txt). AON_3V3 3,193/3,343/3,498 V, V3V3 3,21/3,30/3,35 V (25 °C), V5V 5,1 V. Engste Reserven: U60 Pin 12 stromlos 3,50 V gegen 3,6 V; Busteiler U60 Pin 2/5 bei 69,4 V Klemmspannung 3,37 V gegen 3,6 V; ADC-Eingänge 3,08 V gegen 3,51 V. LVC-Bausteine 3,5 V gegen 6,5 V, auch stromlos (Ioff). Stecker: J1/J2 50 A gegen 160 A, J7 8 A, J12 11,3 A bei 46,3 V gegen 12 A (Temperatur: B14), J8 bis 19 A gegen 12 A ist entschieden (E3). Fehlerfälle: V5V bis 7,0 V bei Regelfehler des DDR-30L-5 gegen 6,0 V an U12 ist in E5 zutreffend beschrieben und angenommen; CAN gegen 42 V siehe Befund; 5-V-UART-Pegel an J21 und Fremdspannung an J22 sind in den Unterlagen ausgeschlossen und würden U10 bzw. U61 überlasten.",
+   "befunde": [
+    "B03B-04",
+    "B03B-06"
+   ]
+  },
+  {
+   "id": "B03.7",
+   "ergebnis": "befund",
+   "nachweis": "Alle Teilenummern des Teilbereichs stehen mit Gehäuse, Temperaturklasse und Verpackung in den Bestelltabellen der Datenblätter und sind aktiv; Logik und Schalter −40…125 °C, TPS3839 und Modul −40…85 °C (Platine eingebaut im Mittel rund 63 °C laut laeufe/erwaermung.json, 50 A). ESP32-S3-WROOM-1-N8 ist die Fassung ohne PSRAM, IO35–IO37 und IO47/IO48 sind frei bzw. 3,3 V (v1.8 S. 3, 12). Samtec TSW-10x-07-G-S über Zeichnung Rev. DS und Produktseite bestätigt. Gegenstücke 1777989, 1777992, GHR-04V-S, GHR-03V-S, SSHL-002T-P0.2 passen. Verwechslungsgefahr U17/U26 siehe Befund.",
+   "befunde": [
+    "B03B-05"
+   ]
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B03B-01",
+   "bereich": "B03",
+   "pruefpunkt": "B03.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Drehlage der M5-Einpressklemmen J1–J6 ist nicht festgelegt; das Drehen von J2 (A3-40) wirkt nur in der CAD-Datei, und der aufgedruckte Kabelpfeil an J2 zeigt auf der falschen Seite",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     20.0,
+     112.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/libraries/PMU.pretty/Wurth_7461103.kicad_mod"
+   },
+   "beschreibung": "Die Klemme Würth 7461103 ist nicht symmetrisch: Auf einer Seite steht die 14 mm hohe Gewindeplatte (5,0 mm dick), auf der anderen ein rund 3 mm hoher Absatz. Ihr Lochbild (zwei Reihen zu vier Stiften, 7,62 × 7,62 mm) ist dagegen punktsymmetrisch, die Klemme lässt sich also um 180° verdreht einpressen. Der Footprint hat weder Umriss noch Richtungsmarke im Bestückungsdruck; auch die Zeichnungslage F.Fab zeigt nur einen Doppelpfeil „M5 AXIS“. Die Änderungsliste verlangte eine Marke an J1–J6 (A3-34); sie wurde mit der Begründung weggelassen, alle acht Stifte lägen am selben Netz. Das gilt elektrisch, nicht mechanisch. Die Maßnahme aus E6 („J2 um 180° drehen, damit ein abrutschender Schlüssel nicht auf J1 trifft“) ist als umgesetzt geführt, ändert an der gefertigten Platine aber nichts. Der einzige Hinweis auf der Platine widerspricht ihr sogar: Nach der Drehung um 180° müssen die Kabelschuhe von J1 und J2 auf entgegengesetzten Seiten liegen, der Pfeil „KABEL“ liegt aber an beiden Klemmen auf derselben Seite, 6 mm oberhalb der Klemmenmitte, an J2 also auf der J1 zugewandten Seite. Zusätzlich ist für J3–J6 keine Kabelrichtung festgelegt: Der Kabelschuh liegt senkrecht zur Schraubachse. An J1/J2 führt das Kabel deshalb richtig quer zum linken Rand hinaus. An J3/J5 (Achse senkrecht zum oberen Rand) und J4/J6 (Achse senkrecht zum rechten Rand) kann es nur parallel zum Rand oder senkrecht nach oben abgehen; liegt die Schraubseite von J6 zum Rand, steht Richtung y+ der Stecker J7 im Weg. Das ließe sich nur durch Drehen des Footprints um 90° im Layout ändern.",
+   "nachweis": "Zeichnung 7461103 S. 1: Ansichten und Schnitt A-A (Platte 5,0 ±0,2 mm, Höhe 14,0 mm, Grundfläche 9 × 9 mm, Gewinde parallel zu den Viererreihen). rechnungen/B03b_pads.txt: J2 hat Drehung 180°, dieselbe Padgeometrie und achtmal BATT_N; J1, J3, J5 Drehung 0°, J4, J6 90°. rechnungen/B03b_beschriftung.txt: im Umkreis der Klemmen nur „KABEL“, „BATT +“, „BATT -“ an J1/J2, an J3–J6 nichts; Pfeile bei y = 44,0 mm (J1, Mitte 50,0 mm) und y = 106,0 mm (J2, Mitte 112,0 mm). werkzeuge/a3_schritt4_layout.py, Funktion kabelrichtung(), setzt den Pfeil an die erste freie Stelle (Versatz −6 mm) und berücksichtigt die Drehlage nicht. Körper J6 endet bei y = 86,5 mm, J7 beginnt bei y = 95,2 mm und liegt im selben x-Bereich (267–279 mm). A3_ARBEITSPROTOKOLL.md, Schritt 3b (A3-40: „Kupfer und Bohrungen bleiben deckungsgleich“) und Schritt 3d („J1–J6 erhalten keine Marke“); AENDERUNGSLISTE_A3.md, A3-34 und A3-40 („umgesetzt“); CONNECTOR_ASSEMBLY.md nennt die Ausrichtung ausdrücklich offen. Die Stückliste der selbst einzupressenden Teile enthält nur das Wort „einpressen“.",
+   "empfehlung": "Vor der Bestellung je Klemme festlegen, auf welcher Seite die Gewindeplatte und der Schraubenkopf liegen, und in welche Richtung die Armkabel an J3–J6 abgehen; falls sie über den nächsten Rand führen sollen, diese Footprints um 90° drehen. Umriss mit Strich an der Schraubseite in den Bestückungsdruck aufnehmen, den Pfeil an J2 auf die richtige Seite setzen (y rund 118 mm) und eine Richtungstabelle in die Montageanleitung aufnehmen.",
+   "auswirkung": "Wird J2 nach dem Pfeil mit der Schraubseite zu J1 eingepresst, zeigt der Schlüssel wieder auf den Akkupluspol; der in E6 beschriebene Werkzeugkurzschluss über die 60-A-Sicherung bleibt möglich. Eine eingepresste Klemme lässt sich nicht ohne Schaden an Hülsen und Stiften umsetzen. An J3–J6 müssen die Armkabel parallel zum Rand oder nach oben abgehen und dann umgelenkt werden.",
+   "quellen": [
+    "Würth Elektronik, 7461103, Rev. 001.005 (2025-09-11), S. 1 und 3",
+    "A3_ARBEITSPROTOKOLL.md, Schritte 3b, 3d, 4b; werkzeuge/a3_schritt4_layout.py",
+    "ENTSCHEIDUNGEN.md, E6",
+    "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Einleitung und Abschnitt Hochstrom"
+   ]
+  },
+  {
+   "id": "B03B-02",
+   "bereich": "B03",
+   "pruefpunkt": "B03.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Außer J1/J2 trägt kein Stecker eine Funktions-, Spannungs- oder Polaritätsangabe, obwohl acht gleiche zweipolige Stecker 42 V, 5 V und NTC-Signale führen",
+   "ort": {
+    "refdes": [
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "J7",
+     "J8",
+     "J9",
+     "J10",
+     "J11",
+     "J12",
+     "J14",
+     "J15",
+     "J18",
+     "J20",
+     "J21",
+     "J22",
+     "J23",
+     "J24"
+    ],
+    "netze": [
+     "MOTION_BUS_P",
+     "LOGIC_BUCK_IN_P",
+     "PC_BUCK_IN_P",
+     "V5V",
+     "CHOP_NTC",
+     "CHOP_TEMP_CONNECTOR"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     11.0,
+     211.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Im Bestückungsdruck steht an 21 der 23 Stecker nur der Bezeichner (J7, J8 …) und an den Phoenix-Steckern ein kleines Dreieck an Pin 1. Es fehlen „+/−“, die Spannung und die Funktion. J7–J12, J14 und J15 sind derselbe Typ (Phoenix 1776508, Gegenstecker 1777989), führen aber Motion-Bus, geschaltete Akkuspannung, den 5-V-Eingang, die Bremsbank und zwei Temperaturfühler. J10 (rund 42 V Ausgang zum 5-V-Wandler) und J11 (5 V vom Wandler zurück) liegen 26 mm auseinander direkt nebeneinander. Bei den Armen sind Plus (J3, J5) und Minus (J4, J6) gleiche M5-Klemmen ohne Kennzeichnung. Entscheidung E6 regelt den Aufdruck nur für J1/J2, E5 nur die Kodierung von J11. Diese Kodierung gibt es noch nicht: Die Gesamtübersicht führt J11 zwar als „Stecker kodiert (E5)“, in der externen Stückliste stehen aber keine Kodierprofile, und EXT_CABLES nennt die Kodierung offen.",
+   "nachweis": "rechnungen/B03b_beschriftung.txt: Auf allen Druck- und Kupferlagen gibt es neben 468 Bezeichnern nur acht Texte (BATT +, BATT -, 2 × KABEL, K, 2 × KLEBER, Titelzeile); im Umkreis von 15 mm um J3–J24 keinen. In den Gerberdaten (HomeMy_PMU_RevA-F_Silkscreen.gto) dasselbe Bild. Bilder notizen/B03b_bilder/silk_*.png und gto_links.png. Lage: J10 (11,0 | 185,0), J11 (11,0 | 211,0). Eigene Vorgabe: CONNECTOR_ASSEMBLY.md („Gleiche Steckgesichter für verschiedene Spannungen verlangen feste Kennzeichnung … J10 und J11 dürfen nicht vertauschbar frei nebenliegen“), CHOPPER_MECHANICS.md („label and mechanically code J8–J13“). Die Pinzuordnung selbst ist einheitlich und richtig: Von außen auf die Steckseite gesehen liegt Pin 1 überall links.",
+   "empfehlung": "An jeden Stecker Funktion, Spannung und Polarität drucken (z. B. „J10 → 5-V-WANDLER 42 V + −“, „J11 ← 5 V + −“, „J3 ARM L +“, „J4 ARM L −“, „J22 NOT-HALT“); der Druck lässt sich ohne Kupferänderung ergänzen. Ohne Änderung der Platine: feste Schilder vor der ersten Bestromung. Die Kodierung der Gegenstecker (E5) davon unabhängig umsetzen.",
+   "auswirkung": "Vertauschte Stecker J10/J11 legen die Akkuspannung über U4 (begrenzt auf rund 2 A) für die Dauer des Startfensters von rund 5 s an den 5-V-Ausgang des Wandlers und zerstören ihn voraussichtlich. Verpolte Armkabel speisen die Antriebe rückwärts; ohne eigenen Verpolschutz leiten die Dioden ihrer Endstufen, das Einschalten des Motion-Gates ist dann ein Kurzschluss und kann bis zu sechs Antriebe beschädigen.",
+   "quellen": [
+    "Phoenix Contact, 1776508 und 1777989, Katalogblätter vom 2026-12-21, S. 1–4",
+    "Platinendatei A3, Lage F.Silkscreen",
+    "ENTSCHEIDUNGEN.md, E5 und E6",
+    "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md; rev-a/design/CHOPPER_MECHANICS.md, Connector and harness pin table"
+   ]
+  },
+  {
+   "id": "B03B-03",
+   "bereich": "B03",
+   "pruefpunkt": "B03.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Not-Halt-Schleife J22 und Taster J20 liegen auf unverriegelten Stiftleisten ohne festgelegtes Gegenstück; eine Kontaktunterbrechung ab rund 0,07 ms nimmt den Antrieben die Freigabe",
+   "ort": {
+    "refdes": [
+     "J22.1",
+     "J22.2",
+     "J20",
+     "C243",
+     "R238",
+     "U61.2"
+    ],
+    "netze": [
+     "MOTION_PERMIT_SUPPLY",
+     "MOTION_PERMIT_CONNECTOR",
+     "MOTION_PERMIT_RAW",
+     "PB_CONNECTOR"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     213.0,
+     228.0
+    ],
+    "datei": "hardware/power-management-unit/interfaces-and-layout.md, Abschnitt 2"
+   },
+   "beschreibung": "J22 (Samtec TSW-103-07-G-S) und J20 (TSW-102-07-G-S) sind einfache 2,54-mm-Stiftleisten ohne Rastung, Kodierung oder Verschraubung. Die eigene Schnittstellenplanung verlangt für beide Funktionen verriegelte Stecker („Hardware motion inhibit: locking 2-pin“, „Power button: locking 2- or 3-pin“). Ein Gegenstück ist in der externen Stückliste für J20–J23 nicht genannt. J22 wirkt nach dem Ruhestromprinzip, ein loser Stecker ist also sicher im Sinne des Stopps. Er löst aber einen Sofort-Stopp aus, bei dem die Arme ohne Bremsen fallen (E4a), und das schon bei kurzen Kontaktaussetzern im fahrenden Roboter. Die Annahme A14 verweist nur auf „retained, labelled bench harnesses“, eine Halterung ist nirgends festgelegt.",
+   "nachweis": "Netzliste: V3V3 – R401 220 Ω – J22.1 – Kontakt – J22.2 – R239 220 Ω – MOTION_PERMIT_RAW – R238 1,5 kΩ und C243 100 nF nach LOGIC_GND – U61.2. Öffnet der Kontakt, entlädt sich C243 nur über R238: t = R·C·ln(U0/VT−) = 72 µs / 115 µs / 177 µs (min/typ/max) mit U0 = 2,47/2,55/2,60 V und VT− = 1,31/1,18/1,04 V; Rechnung rechnungen/B03b_j22_unterbrechung.py. Danach folgen nur noch Gatterlaufzeiten bis zum Löschen von U27 und zum Abschalten von INP an U2. Samtec-Zeichnung TSW Rev. DS: gerade Stifte ohne Rastelement. A3_EXTERNE_STUECKLISTE.csv: EXT_BUTTON und EXT_PERMISSION „nicht ausgewählt“, kein Gegenstecker für J20–J23.",
+   "empfehlung": "J22 (und möglichst J20) mit einem verriegelten, von den übrigen Steckern unterscheidbaren Typ ausführen, zum Beispiel wie J24. Bleibt es bei der Stiftleiste, Gegenstück und Sicherung gegen Lösen festlegen und in die externe Stückliste aufnehmen. Ob kurze Aussetzer länger überbrückt werden dürfen, ist eine Abwägung gegen die Stoppzeit und gehört zur Entscheidung E4c.",
+   "auswirkung": "Sporadische, schwer auffindbare Sofort-Stopps bei Erschütterung; dabei fallen die Arme. Der Stopp selbst bleibt wirksam.",
+   "quellen": [
+    "Samtec, TSW-XXX-XX-XXX-X-XX-XXX-MKT, Rev. DS (2024-09-26), S. 1",
+    "Texas Instruments, SN74LVC1G17, SCES351Y, S. 6 (VT−)",
+    "interfaces-and-layout.md, Abschnitt 2",
+    "REV_A_ASSUMPTIONS.md, A14",
+    "ENTSCHEIDUNGEN.md, E4a und E4c"
+   ]
+  },
+  {
+   "id": "B03B-04",
+   "bereich": "B03",
+   "pruefpunkt": "B03.3",
+   "schwere": "N",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "CAN-Schutzdiode D40 (24 V) übersteht einen Schluss der CAN-Leitung gegen die Akkuspannung nicht und macht die ±70-V-Festigkeit des Transceivers U13 wirkungslos",
+   "ort": {
+    "refdes": [
+     "D40.1",
+     "D40.2",
+     "U13.6",
+     "U13.7",
+     "J16",
+     "J17"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     25.0,
+     241.0
+    ]
+   },
+   "beschreibung": "D40 (ESD2CAN24DBZRQ1) hat eine Arbeitsspannung von ±24 V und bricht zwischen 25,5 V und 35,5 V durch; danach hält sie rund 30 V. Der Akku liegt bei 27,5–42 V. Berührt eine CAN-Ader den Motion-Bus, leitet D40 dauerhaft und brennt durch. Der gewählte Transceiver TCAN1042HGV vertrüge denselben Fehler (±70 V). An den Gelenkantrieben (Beispiel RS03) liegen Versorgung und CAN am selben Anschlussfeld, der Fehler ist im bewegten Armkabelbaum also plausibel. Die Unterlagen nennen die Grenze ausdrücklich (WAKE_IO.md, A18, COM-003); hier geht es um ihre Bewertung.",
+   "nachweis": "Datenblatt D40: VRWM ±24 V, VBR 25,5–35,5 V bei 10 mA, Haltespannung typ. 30 V, RθJA 291,5 K/W. Damit sind bei 40 °C nur rund 13 mA Dauerstrom zulässig. Mit 0,5–3 m Ader AWG 26 (0,13 mm²) fließen bei 42 V rechnerisch 29–16 A, die Ader erreicht 160 °C nach 0,3–0,9 s; das liegt unter der Überstromschwelle des Motion-Gates von rund 57–64 A (rechnungen/B03b_can_kurzschluss.py). U13: VBUS ±70 V (H-Varianten). RobStride RS03, Handbuch S. 13–14: Pin 1 „+“, 2 „−“, 3 CAN_L, 4 CAN_H.",
+   "empfehlung": "Für den nächsten Stand eine Schutzdiode im gleichen Gehäuse mit einer Arbeitsspannung über der höchsten Busspannung (mindestens rund 47 V) wählen und Kapazität sowie Klemmspannung gegen die ±70 V von U13 prüfen; bis dahin Versorgung und CAN im Kabelbaum getrennt führen und nach einem solchen Schluss D40 prüfen.",
+   "auswirkung": "Ein einzelner Kabelfehler zerstört D40; bleibt sie kurzgeschlossen, ist der CAN-Bus aller Gelenke tot und die dünne CAN-Ader führt bis zum Durchbrennen Strom.",
+   "quellen": [
+    "Texas Instruments, ESD2CAN24-Q1, SLVSFW5D (2026-03), S. 3, 5, 6",
+    "Texas Instruments, TCAN1042HGV-Q1, SLLSES9D, S. 6",
+    "JST, eGH (GH Connector), S. 1–2",
+    "RobStride, RS03 User Manual, S. 13–14",
+    "rev-a/design/WAKE_IO.md; REV_A_ASSUMPTIONS.md, A18"
+   ]
+  },
+  {
+   "id": "B03B-05",
+   "bereich": "B03",
+   "pruefpunkt": "B03.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "U17 ist auf der Platine ein TPS3839K33 (2,93 V); die Schaltungsunterlage nennt weiter den TPS3839G33 (3,08 V) „wie U26“",
+   "ort": {
+    "refdes": [
+     "U17",
+     "U26"
+    ],
+    "netze": [
+     "AON_3V3",
+     "AON_RESET_N",
+     "V3V3",
+     "SW_RESET_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     48.0,
+     195.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a/design/WAKE_IO.md, Abschnitt „Always-on supply and off-domain separation“"
+   },
+   "beschreibung": "Schaltplan, Netzliste und Stückliste führen U17 = TPS3839K33DBZR und U26 = TPS3839G33DBZR. WAKE_IO.md beschreibt U17 dagegen als TPS3839G33DBZR und sagt „U26 is the same part“; wake-io-parts.json ebenso. Der Abschnitt „Revision A3 differences“ derselben Datei nennt den Wechsel nicht. Beide Typen haben dasselbe Gehäuse und dieselben Pins und unterscheiden sich in der Bestellnummer in einem Buchstaben, auf dem Bauteil nur im Aufdruck (PYYI gegen PYZI).",
+   "nachweis": "Datenblatt: VIT− K33 2,857–2,974 V, G33 3,003–3,126 V, Hysterese typ. 29/31 mV. AON_3V3 liegt nach LT3014B-Datenblatt und R202/R203 zwischen 3,193 V und 3,498 V (rechnungen/B03b_grenzwerte.py). Reserve bis zur Freigabe: mit K33 190 mV, mit G33 nur 36 mV. Vertauscht würde U26 erst unter 2,857–2,974 V zurücksetzen, der ESP32 verlangt mindestens 3,0 V. Gleiche Prüfung für ähnliche Logiktypen: U20/U53/U56/U59 (SN74LVC1G14, invertierend, Aufdruck C14x) und U61/U62/U64 (SN74LVC1G17, nicht invertierend, C17x) haben dieselbe Pinbelegung; in Stückliste und Netzliste sind sie richtig zugeordnet.",
+   "empfehlung": "WAKE_IO.md und wake-io-parts.json berichtigen. In der Stückliste an U17/U26 vermerken, dass die Typen verschieden und nicht austauschbar sind, und den Aufdruck von U17, U26 sowie der 1G14/1G17-Bausteine bei der Erstmusterprüfung kontrollieren.",
+   "auswirkung": "Bei Nachbestellung oder Reparatur nach WAKE_IO.md gelangt der falsche Typ auf die Platine; der Fehler fällt nicht sofort auf und verringert die Reserve der Always-on-Versorgung.",
+   "quellen": [
+    "Texas Instruments, TPS3839, SBVS193D (2015-07), S. 4, 5, 7 und Bestelltabelle",
+    "Analog Devices, LT3014B, Rev. B, S. 3",
+    "A3_STUECKLISTE_PLATINE.csv; werkzeuge/a3_schritt1_schaltplan.py (EW-06)"
+   ]
+  },
+  {
+   "id": "B03B-06",
+   "bereich": "B03",
+   "pruefpunkt": "B03.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Für die CAN- und Hall-Stecker ist ein Leiterquerschnitt angegeben, den der Crimpkontakt JST SSHL-002T-P0.2 nicht abdeckt",
+   "ort": {
+    "refdes": [
+     "J16",
+     "J17",
+     "J24"
+    ],
+    "netze": [
+     "CAN_H",
+     "CAN_L",
+     "CAN_GND",
+     "HALL_SIGNAL"
+    ],
+    "datei": "hardware/power-management-unit/rev-a/design/CHOPPER_MECHANICS.md, Tabelle „Connector and harness pin table“"
+   },
+   "beschreibung": "CHOPPER_MECHANICS.md nennt für J16/J17 „0.14–0.2 mm² crimp contact range“, interfaces-and-layout.md für die Kleinsignalstecker 0,14–0,25 mm². Der vorgesehene Kontakt ist laut Hersteller nur für AWG 30 bis AWG 26, also 0,05–0,13 mm², und für Isolationsdurchmesser von 0,76–1,0 mm zugelassen. Die externe Stückliste nennt keinen Leitungstyp.",
+   "nachweis": "JST eGH S. 1 (Leiter AWG 30 bis AWG 26, Isolationsdurchmesser 0,76 bis 1,0 mm) und S. 2 (Tabelle „Contact“, SSHL-002T-P0.2: „#30 to #26 (0.05 to 0.13)“). 0,2 mm² liegt 54 % über der Obergrenze, 0,14 mm² knapp darüber. Die Gehäuse passen: GHR-03V-S (in der Stückliste als „nicht gegen den Katalog geprüft“ geführt) und GHR-04V-S stehen auf S. 3 zu BM03B und BM04B.",
+   "empfehlung": "Leitung mit höchstens AWG 26 und Isolationsdurchmesser bis 1,0 mm festlegen (verdrillt für CAN), in die externe Stückliste aufnehmen und beide Unterlagen berichtigen.",
+   "auswirkung": "Zu dicke Litze ergibt eine unzuverlässige Crimpung: Kontaktaussetzer auf dem CAN-Bus der zwölf Gelenke oder am Ladestromsensor.",
+   "quellen": [
+    "JST, eGH (GH Connector), PDF vom 2025-10-24, S. 1–3 und 6",
+    "rev-a/design/CHOPPER_MECHANICS.md; interfaces-and-layout.md, Abschnitt 2"
+   ]
+  },
+  {
+   "id": "B03B-07",
+   "bereich": "B03",
+   "pruefpunkt": "B03.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die zwölf 0,2-mm-Wärmebohrungen im Massepad von U10 (dazu sechs in U30) sind die kleinsten Löcher der Platine und liegen bei 1,60–1,70 mm Dicke an der Grenze der Fertigbarkeit",
+   "ort": {
+    "refdes": [
+     "U10.41",
+     "U30"
+    ],
+    "netze": [
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu bis B.Cu",
+    "koordinate_mm": [
+     245.5,
+     229.5
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/drill/ENTWURF_bohrbericht.txt"
+   },
+   "beschreibung": "Alle 2049 Vias der Platine haben 0,3 oder 0,4 mm Bohrung. Nur die aus der KiCad-Bibliothek übernommenen Footprints von U10 und U30 bringen 18 Bohrungen mit 0,2 mm mit. Wegen der Einpressklemmen muss die Platine 1,60–1,70 mm dick sein; das Verhältnis Dicke zu Bohrung beträgt dann 8,0–8,5 bei geforderten 25 µm Hülsenkupfer. Die im Paket abgelegte Angabe des angefragten Fertigers lässt 0,2-mm-Löcher nur bis 1,6 mm Plattendicke zu.",
+   "nachweis": "ENTWURF_bohrbericht.txt: T1 0,200 mm, 18 Löcher; nächstgrößeres Werkzeug 0,300 mm. Lage aus der Platinendatei: zwölf in U10 Pad 41, sechs in U30. PCB_STACKUP_PRESSFIT.md: 1,60 +0,10/−0,00 mm (Würth: Mindestdicke 1,6 mm). pcbway_preisabfrage_2026-12-06.json: „hole diameter 0.2mm: maximum board thickness 1.6mm“. Die Löcher in U10 liegen zwischen den neun Pastenfenstern (Stege 0,5 mm), wie von Espressif gezeichnet, sind unten mit Lötstopp bedeckt und nicht verschlossen; das ist hier unkritisch. Pad 41 liegt richtig an LOGIC_GND, die Fahne von U12 richtig an V3V3.",
+   "empfehlung": "Bohrungen im Massepad von U10 (und U30) auf 0,3 mm bei gleichem Pad 0,6 mm vergrößern; zwischen den Pastenfenstern ist dafür Platz. U10 braucht ohne Funk keine besondere Kühlung. Andernfalls die Kombination 0,2 mm / 1,60–1,70 mm vom Fertiger bestätigen lassen.",
+   "auswirkung": "Rückfrage, Aufpreis oder stillschweigende Änderung beim Fertiger; für die Funktion von U10 geringe Folgen.",
+   "quellen": [
+    "Espressif, ESP32-S3-WROOM-1 Datasheet v1.8, S. 45",
+    "Würth Elektronik, 7461103, Rev. 001.005, S. 1",
+    "rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md",
+    "reviews/2026-12-06-stand-simulation-kosten/daten/pcbway_preisabfrage_2026-12-06.json"
+   ],
+   "klaerung": "Den ausgewählten Fertiger fragen, ob 0,2-mm-Löcher bei 1,60–1,70 mm Dicke und 25 µm Hülsenkupfer im Standardprozess gefertigt werden."
+  },
+  {
+   "id": "B03B-08",
+   "bereich": "B03",
+   "pruefpunkt": "B03.1",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Steckertabellen und einige Symbol-Pinnamen beschreiben nicht den Stand A3",
+   "ort": {
+    "refdes": [
+     "J12",
+     "J15.1",
+     "J16.3",
+     "J17.3",
+     "J22.1",
+     "J24",
+     "R419"
+    ],
+    "netze": [
+     "CAN_GND",
+     "CHOP_TEMP_CONNECTOR",
+     "MOTION_PERMIT_SUPPLY",
+     "HALL_SUPPLY"
+    ],
+    "datei": "hardware/power-management-unit/rev-a/manufacturing/CONNECTOR_ASSEMBLY.md; rev-a/design/CHOPPER_MECHANICS.md"
+   },
+   "beschreibung": "Beide Steckertabellen nennen an J16/J17 Pin 3 LOGIC_GND; in A3 ist das Netz CAN_GND, das über R419 (100 Ω) an LOGIC_GND liegt. J20–J24 fehlen in beiden Tabellen; die Pinfolge von J24 (1 Versorgung, 2 Signal, 3 Masse) steht nur im Stromlaufplan und indirekt in der Prüfstand-Anleitung. Für J12 ist noch die 5-Ω-Bank aus zwei 10-Ω-Widerständen beschrieben, A3 hat 2 × 8,2 Ω. Im Schaltplan heißen J16.3/J17.3 „LOGIC_GND“, J22.1 „V3V3“ und J15.1 „CHOP_TEMP_ADC“, obwohl die Netze CAN_GND, MOTION_PERMIT_SUPPLY (hinter 220 Ω) und CHOP_TEMP_CONNECTOR sind.",
+   "nachweis": "Netzliste gegen die genannten Tabellen gelesen; rechnungen/B03b_pins.txt (Netz je Steckerpin). A3_EXTERNE_STUECKLISTE.csv: 2 × 8,2 Ω. Elektrisch ist die Pinfolge selbst in allen Unterlagen richtig.",
+   "empfehlung": "Eine Steckertabelle für A3 aus der Netzliste erzeugen (Pin, Netz, Funktion, Leitung, Gegenstück) und die älteren Tabellen darauf verweisen lassen; Pinnamen der Symbole angleichen.",
+   "auswirkung": "Bei der Kabelanfertigung wird CAN_GND für eine unmittelbare Masse gehalten oder der Hall-Sensor falsch angeschlossen.",
+   "quellen": [
+    "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md, Abschnitte Schraubklemmverbinder und CAN",
+    "rev-a/design/CHOPPER_MECHANICS.md, Connector and harness pin table",
+    "Netzliste A3 (kicad-cli)"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "In welche Richtung sollen die Armkabel an J3–J6 die Platine verlassen, und auf welcher Seite sollen bei J1–J6 Gewindeplatte und Schraubenkopf liegen?",
+   "annahme": "J1 Schraubseite nach oben (−y), J2 nach unten (+y), damit beide voneinander weg zeigen; J3/J5 zum oberen, J4/J6 zum rechten Rand; Armkabel parallel zum Rand oder nach oben."
+  },
+  {
+   "frage": "Welche Gegenstücke und welche Sicherung gegen Lösen sind für J20 und J22 am Roboter vorgesehen?",
+   "annahme": "Einfache 2,54-mm-Buchsen ohne Rastung."
+  },
+  {
+   "frage": "Welche Leitung ist für den CAN-Bus zwischen PMU und Armen vorgesehen?",
+   "annahme": "Verdrillte Litze AWG 26 (0,13 mm²), 0,5–3 m bis zum möglichen Fehlerort."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B01",
+   "hinweis": "WAKE_IO.md und wake-io-parts.json führen U17 als TPS3839G33 und den Taster-Pull-up mit 100 kΩ; auf der Platine sind es TPS3839K33 und R204 = 10 kΩ. Der Abschnitt „Revision A3 differences“ nennt beides nicht."
+  },
+  {
+   "bereich": "B07",
+   "hinweis": "Eingänge ohne Schmitt-Verhalten mit langsamen Flanken: U28.1/.3/.6 und U29.3 (offene Kollektoren mit 10 kΩ; MOTION_FLT_N rund 280 mm Leitung, geschätzt 50 pF, Anstieg 0,8→2,0 V in rund 0,33 µs = 270 ns/V) sowie U22.2 (10 kΩ in Reihe). SN74LVC1G11 und SN74LVC1G32 erlauben höchstens 10 ns/V bei 3,3 V. Beim Lösen eines Fehlers kann der Ausgang mehrfach schalten; nach der Netzliste bleibt das folgenlos, weil U27 dann schon gelöscht ist."
+  },
+  {
+   "bereich": "B09",
+   "hinweis": "J10 (Akkuspannung über U4) und J11 (5-V-Eingang) sind gleiche Stecker in 26 mm Abstand ohne Aufdruck; vertauscht gelangen bis zu 42 V an den Ausgang des 5-V-Wandlers."
+  },
+  {
+   "bereich": "B12",
+   "hinweis": "PRUEFSTAND_ANLEITUNG.md (Tabelle in Abschnitt 1) sagt, die PMU schließe das CAN-Ende „fest ab“. R243, R244 und C244 sind unbestückt; auf dem Prüfstand ist dann nur der Abschluss des Adapters vorhanden."
+  },
+  {
+   "bereich": "B16",
+   "hinweis": "J21 Pin 2–5, J23 Pin 1–2 und CAN_GND haben keine ESD-Diode; ESP_BOOT_N, ESP_CHIP_EN, I2C_SDA und I2C_SCL führen ohne Serienwiderstand direkt an U10."
+  },
+  {
+   "bereich": "B17",
+   "hinweis": "Die Angaben für den Fertiger nennen „finished thickness 1.6 mm“ ohne Toleranz; für die Einpressklemmen verlangt PCB_STACKUP_PRESSFIT.md 1,60 +0,10/−0,00 mm. NT9 und NT10 haben Pastenöffnungen ohne Bauteil. Der Druck „DRAFT - NOT RELEASED“ steht auch in den Gerberdaten. Samtec nennt TSW-Stiftleisten im Katalogblatt F-226 für bleifreies Löten nicht geeignet („Lead Wave Only“); beim Handlöten beachten."
+  },
+  {
+   "bereich": "B18",
+   "hinweis": "Schraubachsen J3/J5 senkrecht zum oberen, J4/J6 senkrecht zum rechten Rand: Armkabel können nicht gerade über den nächsten Rand geführt werden; nach unten liegt bei J6 der Stecker J7 im Weg. Die Phoenix-Grundleisten enden 1 mm innerhalb der Plattenkante; prüfen, ob der 15 mm hohe Gegenstecker 1777989 dabei an der Kante aufsitzt."
+  }
+ ],
+ "annahmen": [
+  "Datenblattwerte in den Fassungen aus datenblaetter/index_*.json; JST-Katalog als Distributorkopie.",
+  "Haupt-Überspannung höchstens 46,98 V, Motion-Abschaltung höchstens 46,34 V und Überstrom Motion 57–64 A sind Entwurfsangaben und dienen hier nur als Rechenfall (Nachweis: B04, B05, B06, B10).",
+  "C243: X7R ±10 % und ±15 % über Temperatur, Gleichspannungsverlust bei 2,5 V vernachlässigt; VT− von U61 linear zwischen den Angaben bei 3 V und 4,5 V.",
+  "Lift-Wandler 24 V/20 A mit 92 % Wirkungsgrad bei 27,5 V Eingang.",
+  "Leiterwiderstand der CAN-Ader 0,0175 Ω·mm²/m; Fehlerort 0,5–3 m von der PMU."
+ ],
+ "dateien": [
+  "notizen/B03b.md",
+  "rechnungen/B03b_pads.py",
+  "rechnungen/B03b_pads.txt",
+  "rechnungen/B03b_pins.py",
+  "rechnungen/B03b_pins.txt",
+  "rechnungen/B03b_landmuster.py",
+  "rechnungen/B03b_landmuster.txt",
+  "rechnungen/B03b_einpress_abstand.py",
+  "rechnungen/B03b_einpress_abstand.txt",
+  "rechnungen/B03b_beschriftung.py",
+  "rechnungen/B03b_beschriftung.txt",
+  "rechnungen/B03b_abblock.py",
+  "rechnungen/B03b_abblock.txt",
+  "rechnungen/B03b_grenzwerte.py",
+  "rechnungen/B03b_grenzwerte.txt",
+  "rechnungen/B03b_j22_unterbrechung.py",
+  "rechnungen/B03b_j22_unterbrechung.txt",
+  "rechnungen/B03b_can_kurzschluss.py",
+  "rechnungen/B03b_can_kurzschluss.txt",
+  "rechnungen/B03b_zeilen.py",
+  "rechnungen/B03b_zeilen.txt"
+ ]
+}

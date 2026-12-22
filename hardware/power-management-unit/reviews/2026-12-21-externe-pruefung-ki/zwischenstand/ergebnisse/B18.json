@@ -1,0 +1,354 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B18",
+ "status": "geprueft",
+ "pruefpunkte": [
+  {
+   "id": "B18.1",
+   "ergebnis": "befund",
+   "befunde": [
+    "B18-01"
+   ],
+   "nachweis": "Die zehn Löcher H1–H10 (3,2 mm, nicht metallisiert) liegen in der Platinendatei genau auf den Koordinaten aus mechanik/lochbild.csv. Der kupferfreie Radius ab Lochmitte beträgt auf den Innenlagen 3,10 mm; auf den Außenlagen haben H1, H2 und H6 kein Kupfer im Umkreis von 9 mm, H5 3,96 mm, H7 5,00 mm, H3 und H4 3,10 mm (B.Cu), H8 3,20 mm (F.Cu und B.Cu), H9 3,20 mm (F.Cu) und 3,10 mm (B.Cu), H10 3,50 mm (F.Cu). Schraubenköpfe bis 5,7 mm Durchmesser liegen überall kupferfrei auf und stoßen an kein Bauteil (engste Stelle: Courtyard von D61 in 3,85 mm Abstand von der Mitte von H9). Für eine 7-mm-Scheibe reicht der Ring an H8 und H9 nicht. Skript: rechnungen/B18_loecher.py."
+  },
+  {
+   "id": "B18.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B18-02",
+    "B18-04"
+   ],
+   "nachweis": "Eine eigene Plattenrechnung mit konformen 16-Parameter-Elementen (Selbsttest gegen Navier 0,04 % Abweichung) bestätigt die Zahlen des Entwurfs an dessen elf Punkten (10 N, D = 14 N·m: C313 0,340 mm, C312 0,283 mm, J3 0,265 mm, J1 0,071 mm). An nicht betrachteten Punkten ist die Durchsenkung größer: J24 1,13 mm, J14 0,79 mm, Ecke unten rechts 2,53 mm. Anziehen einer M5-Schraube mit 2,2 N·m ohne Gegenhalten ergibt ein Kräftepaar von 289 N je Stiftreihe, also 66 bis 72 N je Stift gegen 30 N garantierte Auspresskraft; das garantierte Haltemoment beträgt nur 1,08 N·m. Kabelzug von 50 N an der 9 mm hohen Schraubachse ergibt 0,45 N·m und 13 N je Stift. Einpressen braucht mindestens 320 N je Klemme und würde die Platine ohne Stützmatrix um 8,5 bis 15 mm durchbiegen; eine Matrix ist in der Einpressunterlage gefordert. Der vom Hersteller verlangte Abstand von 3 mm zwischen Einpresslöchern und Bauteilen oder Platinenrand ist eingehalten (kleinster Wert TP1 3,62 mm, RSH1 5,08 mm, Rand 12,5 mm). Unter den Klemmenkörpern und in der Auflage der Stützmatrix liegt nur Kupfer des jeweils eigenen Netzes. Skripte: rechnungen/B18_platte.py, B18_kraefte.py, B18_klemmen_umfeld.py, B18_unter_klemmen.py."
+  },
+  {
+   "id": "B18.3",
+   "ergebnis": "befund",
+   "befunde": [
+    "B18-07",
+    "B18-04",
+    "B18-02"
+   ],
+   "nachweis": "C312 und C313 (12,5 mm × 35 mm, Lage (255|178) und (255|195)) und D63 (TO-220 stehend, (230|205), Kühlfahne an MOTION_BUS_P) haben freie Klebestreifen; Kleber und Isolierung sind in der externen Stückliste noch nicht ausgewählt. C3 (12,5 × 21,5 × 31,5 mm, Rastermaß 27,5 mm) fehlt in dieser Vorgabe, obwohl der Hersteller ab 22,5 mm Rastermaß ein Festlegen des Gehäuses verlangt; C10 hat 15 mm Rastermaß und braucht das nicht. Die erste Eigenfrequenz der verschraubten Platine liegt je nach Steifigkeit und Kabelmasse bei 57 bis 95 Hz, der größte Ausschlag an der Ecke (280|260)."
+  },
+  {
+   "id": "B18.4",
+   "ergebnis": "befund",
+   "befunde": [
+    "B18-03",
+    "B18-05",
+    "B18-06"
+   ],
+   "nachweis": "Alle Stecker und alle 40 Messpunkte liegen auf der Oberseite; J21 (178–188|255) und J22 (213|228–233) sind stehende Stiftleisten ohne hohe Nachbarteile und bei offener Abdeckung erreichbar. J7–J12, J14 und J15 stecken seitlich über den linken und rechten Rand (26 mm Teilung, Stecker 20,2 mm breit), J18 über den unteren Rand. Zugang für das M5-Werkzeug: an J1 24,9 mm bis H5 und 52,6 mm bis J2, an J3 und J5 13,5 mm bis zum oberen Rand, an J4 und J6 12,5 mm bis zum rechten Rand, jeweils ohne hohe Teile dazwischen. Einbaulage, Kabelabgang, Beschriftung und Verriegelung sind dagegen nicht ausreichend festgelegt."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B18-01",
+   "bereich": "B18",
+   "pruefpunkt": "B18.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Kupferfreier Ring der Befestigungslöcher ist kleiner als eine M3-Unterlegscheibe: an H8 liegt BATT_N, an H9 CHOP_DRAIN darunter",
+   "ort": {
+    "refdes": [
+     "H8",
+     "H9",
+     "H10",
+     "H3",
+     "H4"
+    ],
+    "netze": [
+     "BATT_N",
+     "CHOP_DRAIN",
+     "LOGIC_GND",
+     "PC_OVP"
+    ],
+    "lage": "F.Cu und B.Cu",
+    "koordinate_mm": [
+     217.8,
+     186.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Der kupferfreie Ring reicht nur bis 3,1 mm ab Lochmitte. Eine genormte M3-Scheibe hat 7,0 mm Außendurchmesser, also 3,5 mm Radius, und kann um weitere 0,1 mm versetzt sitzen. An H8 liegt sie oben und unten auf Kupfer von BATT_N, an H9 oben auf CHOP_DRAIN und unten auf LOGIC_GND. Dazwischen ist nur Lötstopplack. Die Lochanalyse des Entwurfs nennt selbst „Unterlegscheibe oder Abstandshalter Ø 7 mm“, legt den Ring aber für 6,2 mm aus. Schrauben, Scheiben und Abstandshalter sind in der externen Stückliste nicht ausgewählt; ein Höchstmaß oder ein isolierender Werkstoff ist nicht vorgegeben.",
+   "nachweis": "Abstand Lochmitte bis Kupfer aus der Platinendatei: H8 3,20 mm (BATT_N, F.Cu und B.Cu), H9 3,20 mm (CHOP_DRAIN, F.Cu) und 3,10 mm (LOGIC_GND, B.Cu), H3 und H4 3,10 mm (LOGIC_GND, B.Cu), H10 3,50 mm (Bahn PC_OVP, F.Cu). Eine Scheibe mit 3,5 mm Radius überdeckt das Kupfer um 0,3 bis 0,5 mm, ein Sechskantabstandshalter SW 5,5 (Eckenradius 3,18 mm) berührt es an H3, H4 und H9 mit den Ecken. Schraubenköpfe bis 5,7 mm liegen frei. CHOP_DRAIN führt über die Widerstandsbank die Spannung des Motion-Busses (bis 46 V). Skript und Ausgabe: rechnungen/B18_loecher.py und .txt; Bild: notizen/B18_bilder/H8_H9.png.",
+   "empfehlung": "In der externen Stückliste und der Montageanleitung festlegen: Schrauben ohne Scheibe mit höchstens 5,7 mm Kopfdurchmesser oder isolierende Scheiben und Abstandshalter mit höchstens 6 mm Durchmesser; H8 und H9 beidseitig isoliert. Wird das Layout noch einmal geändert, den kupferfreien Radius auf mindestens 3,8 mm vergrößern.",
+   "auswirkung": "Durchgescheuerter Lötstopplack verbindet die Trägerplatte mit dem Motion-Bus (über die Bank) oder mit dem Akku-Minus. Geschieht beides, liegt die Widerstandsbank an Q40 vorbei dauernd am Motion-Bus: rund 10 A und 430 W bei 42 V, ohne dass die NTC-Abschaltung des Choppers wirkt.",
+   "quellen": [
+    "Maße ISO 7089 M3 (Scheibe 7,0 mm), ISO 4762 M3 (Kopf 5,5 mm), ISO 7380-1 M3 (Kopf 5,7 mm), aus Normkenntnis",
+    "AENDERUNGSLISTE_A3.md, Abschnitt 4.7 (Annahmen der Lochanalyse)",
+    "rev-a/manufacturing/MECHANICAL_BUILD.md: „Lötstopp allein ist keine zulässige Isolation“"
+   ]
+  },
+  {
+   "id": "B18-02",
+   "bereich": "B18",
+   "pruefpunkt": "B18.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ecke unten rechts (J24, J14, J15, ESP32, C312/C313) ist nicht abgestützt; der angegebene Höchstwert 0,34 mm gilt nur für elf ausgewählte Punkte",
+   "ort": {
+    "refdes": [
+     "J24",
+     "J14",
+     "J15",
+     "U10",
+     "C312",
+     "C313",
+     "H3",
+     "H9"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "koordinate_mm": [
+     269.9,
+     231.7
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/durchbiegung.json"
+   },
+   "beschreibung": "Die Unterlagen nennen „höchstens 0,34 mm bei 10 N“. Gerechnet wurden aber nur elf Punkte; der rechte Rand unterhalb von H7 und die untere rechte Ecke fehlen. Dort sind die nächsten Stützen H3 und H9 rund 70 mm entfernt. In diesem Bereich sitzt mit J24 ein Stecker, der senkrecht von oben gesteckt wird und dessen Abziehen und Stecken Schritt B7 der Prüfstand-Anleitung verlangt, dazu das ESP32-Modul und die schweren Chopper-Kondensatoren. Die Höhe der Abstandshalter ist nicht festgelegt, obwohl unter der Platine Lötstifte mit Motion-Bus-Spannung überstehen.",
+   "nachweis": "Eigene Plattenrechnung, 10 N am jeweiligen Punkt, Löcher als Auflager, Steifigkeit 14 N·m (Entwurf) und 7,7 N·m (pessimistisch laut Entwurf): J24 1,13 und 2,06 mm, J14 0,79 und 1,43 mm, J13-Platz 0,61 und 1,11 mm, J15 0,58 und 1,05 mm, Ecke (280|260) 2,53 und 4,60 mm. Bei 30 N Fingerdruck auf J24 (Annahme, JST nennt keine Steckkraft) sinkt J24 um 3,4 bis 6,2 mm, der Stift C313.1 (MOTION_BUS_P) um 1,6 bis 2,8 mm; unter U10 entstehen 550 bis 1000 µm/m Dehnung, neben H9 820 bis 1500 µm/m. Die erste Eigenfrequenz liegt bei 57 bis 95 Hz mit dem größten Ausschlag an dieser Ecke. Skripte: rechnungen/B18_platte.py, B18_kraefte.py, B18_ecke.py.",
+   "empfehlung": "Eine nichtmetallische Stütze ohne neues Loch (Kunststoffsäule oder Randauflage, verträglich mit der Lochgrenze aus E7) etwa bei x = 262 bis 274 mm, y = 252 mm vorsehen; J24 sinkt damit bei 10 N nur noch um 0,10 bis 0,24 mm. Abstandshalter mindestens 10 mm hoch wählen oder eine Isolierfolie auf die Trägerplatte legen und die Höhe in die Stückliste schreiben. Bis dahin die Platine beim Stecken an J24, J23 und J16 von unten abstützen.",
+   "auswirkung": "Wiederholtes Stecken und Schwingungen belasten die Lötstellen des ESP32-Moduls, von D60 und der Kondensatoren. Bei niedrigen Abstandshaltern kann ein Lötstift des Motion-Busses die Trägerplatte berühren.",
+   "quellen": [
+    "Phoenix Contact, MSTB 2,5/2-GF-5,08 (1776508), Ausdruck 2026-12-21, S. 3: Stiftlänge 3,23 mm"
+   ]
+  },
+  {
+   "id": "B18-03",
+   "bereich": "B18",
+   "pruefpunkt": "B18.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einbaulage der M5-Klemmen J1–J6 ist nirgends festgelegt: die Maßnahme „J2 um 180° gedreht“ kommt auf der Platine nicht an, J3–J6 haben weder Polarität noch Kabelrichtung",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6"
+    ],
+    "netze": [
+     "BATT_FUSED_P",
+     "BATT_N",
+     "MOTION_BUS_P",
+     "ARM_L_N",
+     "ARM_R_N"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     20.0,
+     112.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md, Schritt 3b (A3-40)"
+   },
+   "beschreibung": "Die Klemme hat eine Schraubseite und eine Rückseite, das Lochbild ist aber um 180° symmetrisch. Der Footprint zeigt nur auf F.Fab einen Doppelpfeil „M5 AXIS“; im Bestückungsdruck und in den Montageunterlagen steht nicht, wohin die Schraubseite zeigt. Entscheidung E6 lässt J2 drehen, damit ein abrutschender Schlüssel J1 nicht trifft; das Drehen ändert weder Kupfer noch Bohrungen, ist im Druck nicht erkennbar und erreicht deshalb den nicht, der die Klemme einpresst. An J3–J6 fehlen zusätzlich Polarität, Zuordnung zum Arm und Kabelrichtung. Ein Kabelschuh liegt quer zur Schraubachse. Die Achsen von J3 und J5 zeigen zum oberen, die von J4 und J6 zum rechten Rand; die Kabel können dort nicht gerade über die nahe Kante hinaus, sondern nur seitlich oder nach oben.",
+   "nachweis": "Platinendatei: J1, J3, J5 mit 0°, J2 mit 180°, J4 und J6 mit 90°; Stiftreihen bei ±3,81 mm, vier Stifte je Reihe, alle acht Stifte am selben Netz. Druck an J1 und J2 nur „KABEL“-Pfeil, Plus/Minus und Referenz, an J3–J6 nur die Referenz. Zwischen den Klemmenkörpern J1 und J2 liegen 52,6 mm; ein Sechskantschlüssel SW 4 ist rund 70 mm lang. Ein Kabel von J3 nach rechts trifft nach 20,6 mm auf J5, von J6 nach oben nach 22,6 mm auf J4; von J6 nach unten läuft es nach 8,7 mm unmittelbar an J7 entlang (Gehäuse ab x = 266,5 mm). J3 und J5 führen den Motion-Bus (bis 46 V), J4 und J6 sind die Rückleiter. Skript: rechnungen/B18_klemmen_umfeld.py.",
+   "empfehlung": "Vor der Bestellung je Klemme Schraubseite, Kabelrichtung, Polarität und bei J3–J6 den Arm in den Bestückungsdruck aufnehmen, oder eine bemaßte Einpresszeichnung zur Pflichtunterlage machen: J1 Schraubseite zum oberen Rand, J2 zum unteren Rand. Für J3–J6 den Kabelabgang entscheiden; sollen die Kabel gerade über die Kante, die Footprints um 90° drehen oder abgewinkelte Kabelschuhe vorgeben.",
+   "auswirkung": "Eine falsch herum eingepresste Klemme lässt sich nicht zerstörungsfrei drehen. Zeigen die Schraubseiten von J1 und J2 zueinander, kann ein Schlüssel Akku-Plus und Akku-Minus überbrücken; begrenzt wird das nur von der 60-A-Sicherung. Ein verpolt angeschlossener Arm zerstört Antriebe.",
+   "quellen": [
+    "Würth Elektronik, Datenblatt 7461103 (WP-RATR REDCUBE PRESS-FIT), Rev. 001.005 vom 2025-09-11, S. 1 (Maße, Stiftraster, Schraubachse)",
+    "ENTSCHEIDUNGEN.md, E6"
+   ]
+  },
+  {
+   "id": "B18-04",
+   "bereich": "B18",
+   "pruefpunkt": "B18.2",
+   "schwere": "M",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "Montageanleitung für A3 fehlt: Drehmoment und Gegenhalten der M5-Schrauben, Kleber, Isolierung von D63 und Abstandshalter sind nicht festgelegt",
+   "ort": {
+    "refdes": [
+     "J1",
+     "J2",
+     "J3",
+     "J4",
+     "J5",
+     "J6",
+     "C312",
+     "C313",
+     "D63"
+    ],
+    "netze": [
+     "MOTION_BUS_P"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/README.md, Abschnitt „Grenzen“; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   },
+   "beschreibung": "Die Fertigungsunterlagen sagen selbst, dass es keine Montageanleitung für A3 gibt. Entscheidung E6 verlangt, das Gegenhalten der Klemmen dort festzulegen. In der externen Stückliste stehen Kabelschuhe, Abstandshalter, Kleber, D63-Isolierung und Isolierkappen als „nicht ausgewählt“. Isolierkappen sind nur für J1 und J2 vorgesehen, obwohl J3 und J5 bei freigegebenem Motion-Gate dieselbe Spannung führen; Abdeckungen stehen als offener Posten in der Liste. Ohne Gegenhalten überschreitet schon das vom Hersteller genannte Anzugsmoment den garantierten Halt der Einpressstifte.",
+   "nachweis": "2,2 N·m auf 7,62 mm Reihenabstand ergeben 289 N je Reihe; beim Kippen um die Gehäusekante entfallen 66 N auf jeden gezogenen Stift, garantiert sind 30 N. Das garantierte Haltemoment beträgt 1,08 N·m, also 49 % von 2,2 N·m. Ohne Gegenhalten entstehen 8 bis 10 mm neben der Klemme 1800 bis 3100 µm/m Oberflächendehnung (D = 14 N·m); RSH1 liegt 5,1 mm neben J1. Der Hersteller schreibt das Festhalten der rechtwinkligen Ausführung ausdrücklich vor. Die Schraubachse liegt 5,9 mm über der Stufe der Klemme; Kabelschuhe breiter als rund 11 mm passen nicht. Skript: rechnungen/B18_kraefte.py.",
+   "empfehlung": "Vor dem ersten Anschrauben eine Montageanleitung mit mindestens diesen Punkten erstellen: Einpressen mit Stempel und Matrix nach allen Lötarbeiten; Anzugsmoment höchstens 2,2 N·m mit Drehmomentschlüssel, Klemme an den 9-mm-Flanken mit einem zweiten Schlüssel gegenhalten; Kabelschuhe mit Breite und Zugentlastung; halogenfreier Kleber an C312 und C313, der die Gummidichtung nicht ganz verschließt; Kühlfahne von D63 isolieren; Werkstoff, Durchmesser und Höhe der Abstandshalter; Isolierkappen auch für J3–J6.",
+   "auswirkung": "Gelockerte Einpressstifte erhöhen den Übergangswiderstand im 50-A-Pfad und erwärmen Klemme und Platine; gebogene Platine kann Lötstellen an RSH1 und D1 reißen lassen.",
+   "quellen": [
+    "Würth Elektronik, Datenblatt 7461103 (WP-RATR REDCUBE PRESS-FIT), Rev. 001.005 vom 2025-09-11, S. 1 (2,2 N·m, 40 N und 30 N je Stift) und S. 3 (Festhalten beim Anziehen, Stützmatrix)",
+    "Nippon Chemi-Con, Precautions and Guidelines (Aluminum Electrolytic Capacitors), CAT. No. E1001A 2026, Abschnitt „Adhesives and coating materials“"
+   ]
+  },
+  {
+   "id": "B18-05",
+   "bereich": "B18",
+   "pruefpunkt": "B18.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Not-Halt-Schleife J22 und Taster J20 hängen an unverriegelten Stiftleisten; Gegenstecker sind nicht festgelegt",
+   "ort": {
+    "refdes": [
+     "J22",
+     "J20",
+     "C243",
+     "R238",
+     "U61"
+    ],
+    "netze": [
+     "MOTION_PERMIT_CONNECTOR",
+     "MOTION_PERMIT_RAW",
+     "PB_CONNECTOR"
+    ],
+    "koordinate_mm": [
+     213.0,
+     228.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv (EXT_PERMISSION, EXT_BUTTON)"
+   },
+   "beschreibung": "J20 bis J23 sind offene Stiftleisten im Raster 2,54 mm ohne Rastung und ohne Verdrehschutz. An J22 hängt im Roboter dauerhaft die Not-Halt-Schleife, an J20 der einzige Taster zum Ein- und Ausschalten. Alle anderen Kabelstecker rasten oder sind verschraubt. Die externe Stückliste nennt für J7–J12, J14–J18 und J24 Gegenstecker, für J20–J23 keine. REV_A_ASSUMPTIONS (A14) verlangt für J20 und J22 gesicherte, beschriftete Kabel; das ist in A3 nicht umgesetzt.",
+   "nachweis": "J22: TSW-103-07-G-S, J20: TSW-102-07-G-S. Bei geschlossener Schleife liegen an C243 2,55 V (3,3 V × 1,5 kΩ / 1,94 kΩ). Öffnet der Kontakt, entlädt R238 (1,5 kΩ) den Kondensator C243 (100 nF) mit 150 µs; die untere Schwelle von U61 (0,89 bis 1,2 V bei 3 V) ist nach 0,10 bis 0,17 ms erreicht und löscht über U29 und U50 das Freigabe-Latch U27. Schon ein Kontaktprellen durch Erschütterung stoppt damit die Antriebe; die Arme haben keine Bremsen und fallen (E4a). Falsches Aufstecken ist dagegen unkritisch: gedreht oder versetzt bleibt die Schleife offen.",
+   "empfehlung": "Für J20 und J22 einen verriegelten, verdrehsicheren Stecker im selben Raster vorsehen, solange die Platine noch nicht bestellt ist. Sonst für A3 Buchsengehäuse, mechanische Sicherung und Zugentlastung festlegen und in die externe Stückliste aufnehmen.",
+   "auswirkung": "Ein loser Stecker an J22 löst ungewollte Sofort-Stopps mit fallenden Armen aus. Ein loser Stecker an J20 nimmt dem Roboter das Ausschalten ohne Firmware (langer Tastendruck).",
+   "quellen": [
+    "Texas Instruments, SN74LVC1G17, SCES351Y, S. 6 (Schwellen)",
+    "Samtec, TSW/HTSW, Katalogblatt F-226, S. 1–2"
+   ]
+  },
+  {
+   "id": "B18-06",
+   "bereich": "B18",
+   "pruefpunkt": "B18.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Stecker tragen nur Referenznummern: baugleiche zweipolige Stecker für 2,5 V bis 46 V ohne Funktions-, Spannungs- und Polaritätsdruck",
+   "ort": {
+    "refdes": [
+     "J7",
+     "J8",
+     "J9",
+     "J10",
+     "J11",
+     "J12",
+     "J14",
+     "J15",
+     "J18"
+    ],
+    "netze": [
+     "V5V",
+     "LOGIC_BUCK_IN_P",
+     "MOTION_BUS_P",
+     "CHOP_NTC"
+    ],
+    "lage": "F.Silkscreen",
+    "koordinate_mm": [
+     11.0,
+     211.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Neben J7 bis J24 steht im Bestückungsdruck nur die Referenz und ein Dreieck an Pin 1. Acht bestückte Stecker sind derselbe Typ 1776508. J10 (Akkuspannung zum 5-V-Wandler) und J11 (geregelte 5 V zurück) liegen 26 mm auseinander am selben Rand, J14 und J15 (NTC, 2,5 V und 3,3 V) am selben Rand wie J8 und J12 (Motion-Bus). Entscheidung E5 setzt auf kodierte Stecker und beschriftete Kabel; die Platine selbst hilft beim Zuordnen nicht. Auch die Messpunkte sind nur nummeriert.",
+   "nachweis": "Auslesen aller sichtbaren Druckfelder der Platine: Texte auf Platinenebene sind nur „K“, zweimal „KLEBER“, zweimal „KABEL“, „BATT +“, „BATT -“ und der Titel; an J3–J24 ist jeweils nur das Referenzfeld sichtbar. Bild: notizen/B18_bilder/oben_silk_klein.png. interfaces-and-layout.md verlangt beschriftete Messpunkte.",
+   "empfehlung": "Vor der Bestellung im Bestückungsdruck Funktion, Spannung und Polarität ergänzen, zum Beispiel „J11 +5 V EIN“ und „J10 42 V AUS“, und den Messpunkten Kurznamen geben. Das ändert kein Kupfer. Die Steckerkodierung nach E5 bleibt nötig.",
+   "auswirkung": "Bei Aufbau und Fehlersuche kann Akkuspannung auf J11, J14 oder J15 gesteckt werden; J11 hat keinen Überspannungsschutz, U12 verträgt höchstens 6 V.",
+   "quellen": [
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4 (Grenzwert 6 V)"
+   ]
+  },
+  {
+   "id": "B18-07",
+   "bereich": "B18",
+   "pruefpunkt": "B18.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "C3 (33 µF, Rastermaß 27,5 mm) muss laut Hersteller am Gehäuse festgelegt werden; Entscheidung E7 und Stückliste sehen das nur für C312, C313 und D63 vor",
+   "ort": {
+    "refdes": [
+     "C3"
+    ],
+    "netze": [
+     "MAIN_TMR"
+    ],
+    "koordinate_mm": [
+     48.0,
+     151.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E7; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv (EXT_KLEBER)"
+   },
+   "beschreibung": "C3 bestimmt am Hauptschalter die Verzögerung des Überstromschutzes. TDK lässt Folienkondensatoren nur bis unter 22,5 mm Rastermaß allein an den Drähten befestigen; ab 22,5 mm muss das Gehäuse zusätzlich festgelegt sein. C3 hat 27,5 mm. Die Klebeflächen und die Position „Kleber oder Halter“ gelten nur für C312, C313 und D63.",
+   "nachweis": "B32524R0336K000: Rastermaß 27,5 mm, Gehäuse 12,5 × 21,5 × 31,5 mm, geschätzt 10 bis 12 g an zwei 0,8-mm-Drähten. Die Schwingprüfung des Herstellers (10 bis 500 Hz, 10 g) gilt nur mit festgelegtem Gehäuse. Reißt ein Draht, fehlt die Kapazität an MAIN_TMR: der Timerstrom von 65 bis 97 µA erzeugt an R24 (100 kΩ) mehr als die Abschaltschwelle von 1,1 bis 1,4 V, und U1 schaltet beim Erreichen der Überstromschwelle sofort statt nach rund 0,5 s ab. C10 am Motion-Gate hat 15 mm Rastermaß und ist nicht betroffen. Südlich von C3 sind bis D405 5,8 mm frei.",
+   "empfehlung": "C3 in die Vorgabe „Kleber oder Halter“ aufnehmen (Kleberaupe an den Längsseiten) und in Montageanleitung und externer Stückliste ergänzen.",
+   "auswirkung": "Ein Drahtbruch durch Schwingungen lässt den Hauptschalter bei kurzen Stromspitzen den ganzen Roboter hart abschalten.",
+   "quellen": [
+    "TDK Electronics, Film Capacitors, General technical information, 10/2025, S. 37 (5.2 Resistance to vibration)",
+    "TDK Electronics, B32520…B32529, 09/2019, S. 2 und 15 (Rastermaß, Maße)",
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 7 (Timerstrom, Schwelle)"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Welche Schrauben, Scheiben und Abstandshalter (Werkstoff, Außendurchmesser, Höhe) sind für H1–H10 vorgesehen, und ist die Trägerplatte aus Metall?",
+   "annahme": "Metallische Trägerplatte, M3-Stahlschrauben, 7-mm-Scheiben möglich, Abstandshalter SW 5,5; Höhe offen."
+  },
+  {
+   "frage": "In welche Richtung sollen die Kabel an J3 bis J6 abgehen, und wer presst die Klemmen nach welcher Zeichnung ein?",
+   "annahme": "Einpressen von Hand allein nach dem Bestückungsdruck; Armkabel sollen auf kurzem Weg über den oberen oder rechten Rand gehen."
+  },
+  {
+   "frage": "Mit welchen Gegensteckern werden Not-Halt (J22) und Taster (J20) im Roboter angeschlossen?",
+   "annahme": "Einzelne Buchsenkontakte im Raster 2,54 mm ohne Verriegelung."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B17",
+   "hinweis": "Die Fertigerangaben (HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt) nennen „finished thickness 1.6 mm“ ohne Toleranz. Die Klemme 7461103 verlangt mindestens 1,6 mm (Datenblatt S. 1), PCB_STACKUP_PRESSFIT.md fordert 1,60 +0,10/−0,00 mm; mit üblichen ±10 % wären 1,44 mm zulässig."
+  },
+  {
+   "bereich": "B16",
+   "hinweis": "Plus- und Minusklemme eines Arms liegen weit auseinander und an verschiedenen Kanten: J3–J4 52 mm, J5–J6 65 mm. Die Schleifenfläche der Armkabel an der Platine ist entsprechend groß."
+  },
+  {
+   "bereich": "B10",
+   "hinweis": "Eine Verbindung von CHOP_DRAIN (H9) und BATT_N (H8) über die Trägerplatte umgeht Q40; die analoge NTC-Abschaltung an J14 kann die Bank dann nicht stromlos machen, nur das Motion-Gate."
+  }
+ ],
+ "annahmen": [
+  "Biegesteifigkeit 14 N·m (Entwurf) und 7,7 N·m (nur FR-4, E = 22 GPa) als Bereich, Querkontraktion 0,15; Löcher halten die Durchsenkung, nicht die Drehung.",
+  "Fingerdruck beim Stecken von JST-GH-Steckern 10 bis 30 N, weil das Datenblatt keine Steckkraft nennt.",
+  "Verschraubung M3 nach ISO 4762, ISO 7380-1 und ISO 7089, weil die externe Stückliste nichts festlegt.",
+  "Massen der Bauteile und der anteiligen Kabel geschätzt; Leiterplatte 215 g FR-4 und 107 g Kupfer."
+ ],
+ "dateien": [
+  "rechnungen/B18_loecher.py",
+  "rechnungen/B18_loecher.txt",
+  "rechnungen/B18_klemmen_umfeld.py",
+  "rechnungen/B18_klemmen_umfeld.txt",
+  "rechnungen/B18_platte.py",
+  "rechnungen/B18_platte.txt",
+  "rechnungen/B18_unter_klemmen.py",
+  "rechnungen/B18_unter_klemmen.txt",
+  "rechnungen/B18_kraefte.py",
+  "rechnungen/B18_kraefte.txt",
+  "rechnungen/B18_ecke.py",
+  "rechnungen/B18_ecke.txt",
+  "notizen/B18.md",
+  "notizen/B18_bilder/H8_H9.png",
+  "notizen/B18_bilder/oben_silk_klein.png"
+ ]
+}

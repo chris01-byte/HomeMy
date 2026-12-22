@@ -1,0 +1,526 @@
+{
+ "art_der_datei": "bereich",
+ "bereich": "B07",
+ "status": "geprueft",
+ "bemerkung": "LTC2954 (2954fb), LT3014B (3014bfb) und LTC6993 (Rev. F) lagen während der Prüfung in der aktuellen Fassung vor; alle verwendeten Grenzwerte sind damit abgeglichen. Zum DDR-30L-5 wurde der Prüfbericht des Herstellers nachgeladen. Alle Aussagen beruhen auf Rechnung und Simulation, nicht auf Messung.",
+ "pruefpunkte": [
+  {
+   "id": "B07.1",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-08"
+   ],
+   "nachweis": "U15 LT3014B an BATT_SENSED_P über R200+R201 = 9,98 kOhm, Teiler 174k/100k: AON_3V3 3,19/3,34/3,50 V; U17 (K33) gibt spätestens bei 3,00 V frei, Reserve 0,19 V. Speisung bis 2,38 mA bei 27,5 V gegen rund 0,52 mA Bedarf im Ein-Zustand. Ruhestrom im Aus-Zustand Posten für Posten (min/typ/max): 293/326/717 µA bei 42 V, 274/306/691 µA bei 36 V, 254/287/664 µA bei 30 V; größte Posten LTC6993 80 µA, R25/R26 79 µA, R206 71 µA, R27/R28 57 µA. Bis zur BMS-Abschaltung: voll 17,5 Ah typ. 2380 Tage, mindestens 922 Tage (mit 100 µA für das BMS angenommen); 2 % Rest nach Unterspannungsabschaltung typ. 51 Tage, mindestens 19 Tage. CTRL-002 eingehalten: Nur U15-Bereich, U1 im Abschaltzustand und Messeingänge des stromlosen INA228 hängen am Akku. Einzelfehler R202: B07-08. Rechnung B07_zeiten_ruhestrom.txt."
+  },
+  {
+   "id": "B07.2",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-03",
+    "B07-04"
+   ],
+   "nachweis": "Entprellung 132/174/216 ms. Startfenster 4,80/5,03/5,27 s: LTC6993-1 = steigende Flanke, nicht nachtriggerbar; Teilerverhältnis 0,465 bis 0,475 im Fenster 0,454 bis 0,484 für DIVCODE 7 (N = 2^21, POL 0). Startkette EN bis HOLD 0,48/1,04/2,34 s, darin DDR-30L-5 (Muster laut Prüfbericht 27 + 7 ms, Grenzwert 120 + 85 ms, vorsorglich verdoppelt), U26 120 bis 350 ms und ESP32 0,3 bis 1,5 s mit Bootloader-Prüfung des 340-KB-Abbilds (Annahme): Das Fenster reicht mit mindestens 2,4 s Reserve; die Firmware setzt HOLD als erste Anweisung. Modell S03/S04 und 15 zufällige Parametersätze innerhalb der Datenblattgrenzen (B07_streuung.txt) ohne Abweichung. Abweichungen in Sonderfällen: Start kurz nach dem Anstecken und zweiter Start innerhalb von 5 s."
+  },
+  {
+   "id": "B07.3",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "U18 wird von AON_RESET_N gelöscht und nur gesetzt, wenn AON_RESET_N high und der Taster offen ist (U19A); U19B lässt den Druck erst dann an U16. Modell S02 mit Prellen am Anfang und Ende: kein Start bis zum Loslassen, Start erst durch den neuen Druck; 15 Streuungsläufe ohne Abweichung. Laufzeitsimulation mit 4000 zufälligen Verzögerungssätzen, auch bei gleichzeitigem Loslassen und Ende des Resets: Endzustand immer richtig, /PRE und /CLR nie zugleich aktiv (B07_gatterlaufzeiten.txt). EN von U16 bleibt ab VIN rund 1 V low (2954fb S. 5, Kennlinie G13)."
+  },
+  {
+   "id": "B07.4",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Kurzer Druck gibt INT nach 26 bis 41 ms (mindestens 26 ms lang), ändert EN nicht (S07, S08). Langer Druck schaltet unabhängig von KILL ab: Modell S09 mit hängendem HOLD 6,49 s, danach kein Wiederanlauf trotz gehaltenem Taster; ein nach dem Start weiter gehaltener Taster schaltet nicht ab (S06). Rechnerische Grenzen mit C204 X7R über Toleranz, Temperatur und Alterung 3,7/6,5/9,6 s; die Angabe 4,1 bis 9,5 s ist an beiden Enden etwas zu eng (als Prüfgrenze 3,6 bis 9,7 s verwenden). Hinweis zu FW-15 an B20."
+  },
+  {
+   "id": "B07.5",
+   "ergebnis": "bestanden",
+   "befunde": [],
+   "nachweis": "Startmaske R262/C254/U62: 2,3/3,8/6,0 ms, länger als die FLT-Freigabe von U1 (4 µs) und das RC an MAIN_FAULT_N (47 µs). U23 wird nur bei MAIN_CAPTURE_EN gesetzt, nur durch WAKE_RAW_EN = low gelöscht; das verlangt einen neuen, entprellten Tastendruck. Modell: Fehler im Betrieb (S10), schon beim Einschalten (S11), im Startfenster (S12) und zeitgleich mit dem Lösen von HOLD (S20) führen zum bleibenden Aus; 15 Streuungsläufe ohne Abweichung. Bei Überstrom und Kurzschluss verriegelt U1 zusätzlich selbst (R24 100 kOhm); im Einzelfehlerlauf bleibt der Hauptfehler deshalb auch bei ausgefallenem U23 wirksam. Beim Abschalten sind /PRE und /CLR wenige ns zugleich low, ohne Folge."
+  },
+  {
+   "id": "B07.6",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-05"
+   ],
+   "nachweis": "U26 TPS3839G33 (3,003 bis 3,126 V) gegen U12 (3,21 bis 3,35 V): Reserve mindestens 85 mV, Ansprechzeit rund 20 µs. SW_RESET_N low nach einmal guter 3,3 V setzt U23 über U55 bis U58. Modell S13 (Betrieb) und S14 (Startfenster) sowie 15 Streuungsläufe: aus, kein Neustart aus dem Restfenster. Beim Hochlauf entsteht an U57 kein Störimpuls (4000 Laufzeitsätze). Ein Service-Reset an J21.5 löst den Pfad nicht aus (SW_RESET_N bleibt mindestens 2,78 V). Unwirksam, wenn die 3,3 V schon vor dem Start steht (S15, S21)."
+  },
+  {
+   "id": "B07.7",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-06"
+   ],
+   "nachweis": "U51 TPS3431S: CWD offen, SET1 = EN = V3V3, also 1,36/1,60/1,84 s; WDI wertet fallende Flanken, dauernd high und dauernd low wirken gleich; WDO 170 bis 230 ms low löscht U27 über U29 und U50. Modell S18: Latch fällt 1,59 s nach dem letzten Bedienen und kommt nicht wieder, auch nicht bei hängender Anforderung (S26). Beim Einschalten hält ESP_CHIP_EN das Latch ohnehin gelöscht. Die Firmware bedient WDI alle 20 ms aus der Regelschleife. Offen bleibt die wiederkehrende Prüfung."
+  },
+  {
+   "id": "B07.8",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-02"
+   ],
+   "nachweis": "ESP32-S3 Datenblatt v2.2 S. 16 bis 19: IO11 bis IO14 sind in und nach dem Reset hochohmige Eingänge ohne Pull-up; beim Einschalten nur Low-Impulse von rund 60 µs. R234, R235, R236, R222 und R212 halten Anforderung, Reset, WDI und HOLD low; R241/R242 halten CAN rezessiv und in Standby; der 60-µs-High-Impuls an IO18 ist durch U14/Q21 gesperrt. 3,3 V fehlt: U54 stromlos, MOTION_GATE_EN über R237/R39 low. Ohne Firmware oder im Download-Modus: HOLD bleibt low, aus nach dem Startfenster (S04). EN low, Brownout, RTC-Watchdog: alles aus (S23, S24). Abweichend: CPU-Reset nach Absturz oder esp_restart(). Tabelle in notizen/B07.md."
+  },
+  {
+   "id": "B07.9",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-09"
+   ],
+   "nachweis": "Alle bereichsübergreifenden Netze per Skript gesucht (B07_domaenen.txt). AON zu 3,3 V: AON_WAKE_EN an U50/U54, SW_RESET_N und HOLD an U56/U22 (SN74LVC mit Ioff höchstens 10 µA bei 5,5 V), BUTTON_INT_N offener Drain, MAIN_FAULT_N über U60 (Trennung bis 3,6 V gegen AON höchstens 3,50 V, Leckstrom höchstens 2 µA). J21 RX/TX über U65 getrennt; BOOT/EN nur mit potentialfreiem Kontakt, so auf Seite 10 vorgeschrieben. INA228 verträgt 0 bis 85 V stromlos, SDA/SCL bis 6 V. TCAN1042 stromlos höchstens 1 µA an Logikpins, 4,8 µA am Bus. SN74AHCT1G125: Eingänge ohne Diode nach VCC. Busteiler liegen stromlos bei höchstens 2,0 V (42 V). U12 hat eine Rückwärtsdiode, 5 V fällt aber langsamer als 3,3 V. Nicht getrennt ist J23."
+  },
+  {
+   "id": "B07.10",
+   "ergebnis": "befund",
+   "befunde": [
+    "B07-01",
+    "B07-07"
+   ],
+   "nachweis": "Zustandstabelle je Latch (setzt, löscht, Grundzustand) in notizen/B07.md. U18, U23, U27 und U55 haben beim Hochlauf ein aktives /CLR und starten mit Q = 0; undefinierte Einschaltzustände gibt es nicht. RC-Glieder an Taster, Startmaske, EN, J22, MAIN_FAULT_N und SW_RESET_N liegen an Schmitt-Eingängen. 11 Übergänge mit je 4000 zufälligen Laufzeitsätzen: Endzustand immer wie erwartet, höchstens 4 bis 15 ns kurze Impulse auf AON_WAKE_EN, die R417/R29 und die Ladungspumpe von U1 ausfiltern. Einzelfehlerlauf über 35 Netze: Nur ein dauernd high liegendes AON_WAKE_EN bewirkt einen Selbststart. Lücke bei kurzer Akku-Unterbrechung und langsame Flanken: siehe Befunde."
+  }
+ ],
+ "befunde": [
+  {
+   "id": "B07-01",
+   "bereich": "B07",
+   "pruefpunkt": "B07.10",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Kurze Akku-Unterbrechung (rund 10 bis 20 ms) setzt U17 zurück, aber nicht den LTC2954: Hauptschalter geht ohne Tastendruck wieder ein",
+   "ort": {
+    "refdes": [
+     "U17.3",
+     "U16.1",
+     "U16.6",
+     "U16.8",
+     "U25.6",
+     "U22"
+    ],
+    "netze": [
+     "AON_3V3",
+     "AON_RESET_N",
+     "WAKE_RAW_EN",
+     "WAKE_KILL",
+     "AON_WAKE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     71.0,
+     219.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p1.kicad_sch"
+   },
+   "beschreibung": "U17 (TPS3839K33) sperrt die Logik unter 2,857 bis 2,974 V, der Taster-Controller U16 (LTC2954-1) verliert seinen Einschaltzustand aber erst unter 2,2 bis 2,5 V. Sinkt AON_3V3 nur in die Lücke dazwischen (0,36 bis 0,77 V breit), schaltet AON_RESET_N den Hauptschalter aus, U16 hält EN jedoch high. 120 bis 350 ms nach Rückkehr des Akkus gibt U17 wieder frei, und U25 schaltet den Hauptschalter ohne Tastendruck ein, sofern KILL noch high ist. Das ist in zwei Fällen so: erstens, solange der ESP32 weiterläuft und ESP_MAIN_HOLD hält, also am Prüfstand mit 5 V an J11 und am Roboter, wenn der PC aus ist oder nur wenige Watt aufnimmt (typisch unter rund 1 bis 2 W, ungünstig unter rund 3 bis 7 W; der 680-µF-Eingangselko des 5-V-Wandlers stützt die 3,3 V dann lange genug); zweitens, solange das Startfenster läuft und die 3,3 V noch nie gut war. Nimmt der PC 10 W oder mehr auf, bricht die 3,3 V nach rund 35 bis 100 ms zusammen, und der Hauptschalter bleibt wie beabsichtigt aus. Beim Wiedereinschalten bleiben die Antriebe gesperrt, weil AON_WAKE_EN = low das Latch U27 gelöscht hat. Noch kürzere Unterbrechungen (rund 7 bis 10 ms) bemerkt die Weck-Logik gar nicht: Der LM74930 verliert seine Versorgung und läuft nach 9 bis 11 ms von selbst wieder an, AON_WAKE_EN und U27 bleiben dabei gesetzt.",
+   "nachweis": "Zustandsmodell aus der Netzliste (rechnungen/B07_akku_unterbrechung.py und .txt). Fall C (Prüfstand, 5 V an J11): Wiedereinschalten bei Unterbrechungen von 10 bis 20 ms (Ecken 10 bis 16 und 9 bis 25 ms) nach 200 ms (120 bis 350 ms). Fall B (PC aus, 0,2 A an 5 V): bei 36 V ebenso, solange U17 innerhalb von rund 280 ms freigibt; bei 42 V und Elko +20 % auch bei 350 ms. Fall A (PC 25 W): nie. Fall D (0,15 s nach EN): ja. Abschnitt F: Grenze der PC-Leistung. Abschnitt G: Bei 7 bis 9 ms bleibt U27 gesetzt. Gegenprobe mit ngspice (rechnungen/B07_aon_unterbrechung.cir), gerechnet ab dem Sperren des Hauptschalters: AON_3V3 erreicht 2,974/2,93/2,857 V nach 6,6/6,9/8,3 ms, aber 2,5/2,3/2,2 V erst nach 15,8/20,5/23,0 ms; davor speist der Bus den Akkuknoten noch 1 bis 6 ms zurück, bis die Rückstromsperre des LM74930 greift. Das widerspricht WAKE_IO.md (\"Recovery after AON collapse is governed by the release-to-arm interlock\"), ASTRA_PCB_HANDOFF.md, Always-on wake and self-hold, Nr. 6 (kein Wiederanlauf nach \"battery reconnection\") und verification-plan.md, Zeilen 36 und 81. SW-003 (LOCKED) verbietet den Wiederanlauf nach einem Fehler und selbsttätige Bewegung; wer einen Kontaktaussetzer als Fehler im Sinne von SW-003 wertet, müsste H statt M vergeben. Annahmen: 120 nF am Akkuknoten, 0,52 mA AON-Last, 220 µF am PC-Wandler.",
+   "empfehlung": "Firmware: ESP_MAIN_HOLD lösen, sobald SYS_BUS_ADC nach dem Hochlauf zweimal nacheinander mehr als rund 2,5 V unter der Akkuspannung (INA228) liegt; im Modell (Abschnitt E, Abtastung alle 10 ms wie in main.c) verhindert das den Wiederanlauf auch in der ungünstigen Ecke. Den Fall im Startfenster deckt das nicht ab: Für Rev B sollte AON_RESET_N bei eingeschaltetem U16 das Hauptfehler-Latch U23 setzen; eine Verknüpfung nur mit KILL genügt nicht, weil U16 KILL nach dem Einschalten 400 bis 650 ms lang ignoriert. In T1 und Stufe B Unterbrechungen von 2 bis 50 ms in Stufen prüfen, mit und ohne 5 V an J11. Die Aussage in WAKE_IO.md berichtigen.",
+   "auswirkung": "Nach einem Kontaktaussetzer am Akkuanschluss kann sich der Systembus mit PC- und 5-V-Abgang nach 0,12 bis 0,35 s von selbst wieder einschalten. Am Prüfstand in Stufe B ist das zu erwarten; ein selbsttätiges Einschalten ist dort ein Abbruchkriterium. Bei rund 7 bis 10 ms bekommt auch der Motion-Bus ohne neue Freigabe wieder Spannung.",
+   "quellen": [
+    "Texas Instruments, TPS3839, SBVS193D, S. 7 (VIT-, Hysterese), S. 8 (td 120/200/350 ms)",
+    "Analog Devices (Linear), LTC2954, 2954fb (Rev. B), S. 3 (VUVL 2,2/2,3/2,5 V, tKILL,ON BLANK), S. 6 (EN), S. 9 (Turn On)",
+    "Analog Devices (Linear), LT3014B, 3014bfb (Rev. B), S. 4",
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 6, 8 (MODE, Regelstrom DGATE), S. 17 (Rückstromsperre)",
+    "Mean Well, Test Report DDR-30L-5 (DDR-30L-5-rpt.pdf), S. 5 (C5 680 µF/80 V), S. 3 (Haltezeit)"
+   ]
+  },
+  {
+   "id": "B07-02",
+   "bereich": "B07",
+   "pruefpunkt": "B07.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Nach Absturz oder esp_restart() behält der ESP32-S3 seine Ausgangspegel: Motion-Gate bleibt bis zu 1,84 s offen, U27 bleibt gesetzt, Hauptschalter bleibt ein",
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U10.22",
+     "U29.1",
+     "U27.6",
+     "U54.1",
+     "U22.2"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MAIN_HOLD",
+     "ESP_CHIP_EN",
+     "MOTION_ARMED",
+     "MOTION_GATE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     196.0,
+     210.0
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12; hardware/power-management-unit/rev-a/design/WAKE_IO.md, One button; firmware/pmu-esp32/main/main.c, app_main"
+   },
+   "beschreibung": "Die Unterlagen nehmen an, dass jeder Neustart des ESP32 die Ausgänge löst (E12: \"Jeder Neustart des ESP32 schaltet deshalb den ganzen Roboter ab\"; WAKE_IO.md: \"A reset after grant expiry also shuts it off\") und dass ein ESP-Reset das Motion-Latch löscht (GESAMTUEBERSICHT.md, Zeile 92). Das gilt nur für EN = low, Einschalten, Brownout und RTC-Watchdog. esp_restart() und der gewöhnliche Absturz (Vorgabe: Register ausgeben und neu starten) lösen nur einen CPU-Reset aus; die GPIO-Einstellungen bleiben dabei erhalten. IO11 (Anforderung) und IO14 (HOLD) bleiben deshalb auf ihrem letzten Pegel, bis board_init() läuft. ESP_CHIP_EN bleibt high, U27 wird also nicht gelöscht. War Motion freigegeben, bleibt das Gate während Registerausgabe, Bootloader und Start offen. Startet die Firmware schneller neu als der Watchdog U51 (1,36 bis 1,84 s) abläuft, bleibt MOTION_ARMED danach gesetzt, und nur noch IO11 hält das Gate zu.",
+   "nachweis": "TRM v1.8 S. 527/528: CPU Reset \"only resets CPUx core\", erst Core Reset setzt \"digital GPIOs\" zurück. ESP-IDF v5.5, misc_system_api, esp_restart(): \"CPU reset reason will be SW_CPU_RESET. Peripherals (except for Wi-Fi, BT, UART0, SPI1, and legacy timers) are not reset\"; fatal-errors: PRINT_REBOOT ist die Vorgabe, sdkconfig.defaults ändert sie nicht. main.c: board_keep_main_hold(), storage_init(), erst danach board_init() mit IO11 = 0. Netzliste: U29.1 hängt an ESP_CHIP_EN, das nur U26 oder J21.5 low ziehen. Modell (B07_zustandsmodell.txt): S28 Gate noch 0,70 s offen bei 0,7 s bis board_init(), danach MOTION_ARMED = 1, Hauptschalter ein; S29 Neustartschleife: Gate nach 1,59 s zu, nur durch U51; S24 Core-/System-Reset: alles aus. Neustartdauer geschätzt 0,5 bis 0,8 s (rund 5 KB Text bei 115200 Bd, Abbildprüfung).",
+   "empfehlung": "Firmware: IO11 und IO12 am Anfang von app_main low setzen, direkt nach board_keep_main_hold() und vor storage_init(), im Absturzpfad IO11 low ziehen und ESP_WDI nach jedem Start erst bedienen, wenn MOTION_ARMED_SENSE low ist (löscht U27 über U51). Am Prüfstand mit absichtlichem abort() und esp_restart() bei offenem Gate ohne Antriebe TP21, TP33 und TP34 messen. E12, WAKE_IO.md und die Abnahmetabelle nach Reset-Arten trennen und entscheiden, ob HOLD einen Absturz überdauern soll.",
+   "auswirkung": "Nach einem Absturz der PMU-Firmware bleiben die Antriebe 0,5 bis 1,84 s ohne Software-Überwachung bestromt, danach fehlt eine der zwei Freigabestufen. Eine Abnahme nur mit dem EN-Kontakt an J21 zeigt das nicht. Der Hardware-Watchdog begrenzt die Dauer.",
+   "klaerung": "Messung wie empfohlen. Offen ist nur, ob ROM-Code oder Bootloader IO11 bis IO14 umstellen; ein Hinweis darauf wurde nicht gefunden.",
+   "quellen": [
+    "Espressif, ESP32-S3 Technical Reference Manual, Version 1.8, S. 481 (Pin Hold), S. 527-528 (Reset-Arten, Tabelle 7.1-1)",
+    "Espressif, ESP-IDF Programming Guide v5.5 (ESP32-S3), API Reference, Miscellaneous System APIs, esp_restart()",
+    "Espressif, ESP-IDF Programming Guide v5.5 (ESP32-S3), API Guides, Fatal Errors, Panic Handler",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 16-19 (Pin-Zustand, Einschaltimpulse)",
+    "Texas Instruments, TPS3431, SNVSB66A, S. 6"
+   ]
+  },
+  {
+   "id": "B07-03",
+   "bereich": "B07",
+   "pruefpunkt": "B07.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Tastendruck in den ersten 0,4 bis 1,7 s nach dem Anstecken des Akkus wird als Unterspannungsfehler verriegelt (C6 = 47 µF)",
+   "ort": {
+    "refdes": [
+     "C6",
+     "R25",
+     "R26",
+     "U1.4",
+     "U1.12",
+     "U23"
+    ],
+    "netze": [
+     "MAIN_UVLO",
+     "MAIN_FAULT_N",
+     "MAIN_FAULT_LATCHED"
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E2d, Bekannte Grenzen"
+   },
+   "beschreibung": "Seit A3 lädt MAIN_UVLO nach dem Anstecken mit rund 0,47 s Zeitkonstante. Wird in dieser Zeit gestartet, meldet U1 über FLT Unterspannung; nach der Startmaske setzt das den Hauptfehler-Latch U23, und der Start wird ohne Anzeige abgebrochen. ENTSCHEIDUNGEN.md, E2d, sagt das Gegenteil: \"Der Taster ist davon nicht betroffen (er wirkt über den EN-Eingang)\". Der Hauptschalter wartet nicht auf den Filter, sondern der Start ist verloren und muss wiederholt werden.",
+   "nachweis": "Wartezeit bis zur steigenden Schwelle 0,585/0,600/0,630 V (tau 0,317/0,466/0,643 s): 0,40/0,61/1,01 s bei 42 V, 0,58/0,92/1,65 s bei 36 V, 0,81/1,38 s/nie bei 33 V (C6 mit Kennlinie DC Bias). Das früheste EN liegt 0,26 bis 0,57 s nach dem Anstecken (U17 120 bis 350 ms, Entprellung 132 bis 216 ms). FLT fällt 3 µs nach Unterspannung, die Startmaske endet nach 2,3 bis 6,0 ms. Modell S19: UVLO-Pin rund 0,5 V beim Einschalten, Start abgebrochen (B07_zeiten_ruhestrom.txt Abschnitt 5, B07_zustandsmodell.txt).",
+   "empfehlung": "E2d berichtigen; in Bedien- und Prüfstandanleitung nach dem Anstecken 2 s warten lassen. In T1 prüfen, ob U1 FLT schon vor dem ersten Erreichen der UVLO-Schwelle low hält. C6 nicht verkleinern: E2d hat 10 µF ausdrücklich verworfen, und MAIN-003 verlangt 0,5 s Verzögerung.",
+   "auswirkung": "Der erste Start nach dem Anstecken kann ohne Rückmeldung ausbleiben und bei der Inbetriebnahme als Fehler der Weck-Logik gedeutet werden. Sicherheitlich unkritisch.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 4 (FLT), S. 6-7 (UVLO), S. 9 (tFLT_ASSERT_UV/OV), S. 16 (Bedingungen für HGATE)",
+    "Analog Devices (Linear), LTC2954, 2954fb (Rev. B), S. 3",
+    "TDK, C2012X5R0J476M125AC, Kennlinie DC Bias (Produktseite)"
+   ]
+  },
+  {
+   "id": "B07-04",
+   "bereich": "B07",
+   "pruefpunkt": "B07.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Zweiter Start innerhalb von 5 s erhält nur das Restfenster, weil der LTC6993-1 nicht nachtriggerbar ist",
+   "ort": {
+    "refdes": [
+     "U21.1",
+     "U21.6",
+     "U22.1"
+    ],
+    "netze": [
+     "WAKE_RAW_EN",
+     "STARTUP_GRANT",
+     "WAKE_KILL"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     93.0,
+     231.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/stromlaufplan/HomeMy_PMU_RevA3_Stromlaufplan_lesbar.pdf, Seite 8, Funktion"
+   },
+   "beschreibung": "Nach einem abgebrochenen Start (Hauptfehler oder fehlendes HOLD) läuft STARTUP_GRANT weiter. Eine neue Flanke von WAKE_RAW_EN innerhalb der 4,80 bis 5,27 s startet das Monoflop nicht neu; der zweite Start hat nur die Restzeit. Der lesbare Stromlaufplan sagt dagegen auf Seite 8: \"Jede steigende Flanke von WAKE_RAW_EN startet das nicht nachtriggerbare Monoflop\".",
+   "nachweis": "LTC6993-1 ignoriert Trigger bis zum Ende des Impulses (S. 10, 14). Startkette von EN bis HOLD 0,48/1,04/2,34 s (B07_zeiten_ruhestrom.txt Abschnitt 4), also scheitert ein zweiter Druck je nach Startdauer ab 2,5 bis 4,4 s nach dem ersten EN. Modell S12: zweites EN 3,90 s nach dem ersten, Rest 1,14 s, Start gelingt knapp; S22: 4,20 s, Rest 0,84 s, der Roboter geht am Ende des Fensters wieder aus.",
+   "empfehlung": "LTC6993IS6-2 bestücken (gleiches Gehäuse, gleiche Anschlüsse und Teiler, steigende Flanke, nachtriggerbar): Jeder neue, vom LTC2954 entprellte Start erhält dann das volle Fenster; andere Triggerquellen gibt es an TRIG nicht. Andernfalls den Text berichtigen und nach einem Fehlstart 5 s Wartezeit angeben.",
+   "auswirkung": "Nach einem Fehlstart geht der Roboter beim zweiten Versuch kurz an und wieder aus; der dritte Versuch gelingt. Wirkung in sicherer Richtung.",
+   "quellen": [
+    "Analog Devices, LTC6993-1/-2/-3/-4, Rev. F, S. 10 (TRIG), S. 14 (Tabelle 2, Bilder 3 und 4), S. 4 (Genauigkeit)"
+   ]
+  },
+  {
+   "id": "B07-05",
+   "bereich": "B07",
+   "pruefpunkt": "B07.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Steht die 3,3 V schon vor dem Tastendruck, ist die Einbruchserkennung (U55) unwirksam und eine heruntergefahrene Firmware hält den neuen Start nicht",
+   "ort": {
+    "refdes": [
+     "U55.1",
+     "U55.6",
+     "U57.1",
+     "U24.3"
+    ],
+    "netze": [
+     "SW_POWER_CLK",
+     "SW_POWER_SEEN",
+     "SW_RESET_N",
+     "WAKE_RAW_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     115.0,
+     233.0
+    ],
+    "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Button and fault acceptance table, Zeile Switched 3.3 V brownout"
+   },
+   "beschreibung": "SW_POWER_SEEN wird nur durch eine steigende Flanke von SW_RESET_N gesetzt und beim Ausschalten gelöscht. Steht die 3,3 V beim Einschalten schon, bleibt U55 auf 0. Das ist am Prüfstand mit 5 V an J11 immer so. Am Roboter tritt es nur auf, wenn der PC aus ist und der Taster sofort nach dem Ausschalten wieder gedrückt wird, bevor der 5-V-Wandler leer ist. Ein 3,3-V-Einbruch setzt dann das Hauptlatch nicht; im Startfenster startet der ESP32 ohne Abschaltung neu. Außerdem bleibt eine Firmware, die HOLD beim Herunterfahren gelöst hat, ohne Neustart im Endzustand; der Roboter geht nach 5 s wieder aus.",
+   "nachweis": "Netzliste: U55 D und /PRE an AON_3V3, CLK = SW_POWER_CLK, /CLR = WAKE_RAW_EN. Modell S13/S14 (3,3 V kommt nach dem Start): Einbruch schaltet ab. S15 (5 V an J11): SW_POWER_SEEN = 0, Einbruch bei 3,5 s bleibt ohne Folge. S21: zweites EN 0,48 s nach dem Lösen von HOLD bei noch anstehender 3,3 V, Ende nach 5 s aus. Frühestes erneutes EN 0,33 bis 0,54 s nach dem Aus; Haltezeit der 3,3 V bei abgeschaltetem PC 0,17/0,28/0,59 s bei 36 V und 0,25/0,40/0,86 s bei 42 V (Abschnitt 14; Kapazität des PC-Wandlers 100/220/540 µF angenommen). lifecycle.c: \"if (o->released) return;\". PRUEFSTAND_ANLEITUNG.md Abschnitt 4 nennt nur die Firmware-Folge.",
+   "empfehlung": "Abnahmezeile Switched 3.3 V brownout nur prüfen, wenn die 5 V erst nach dem Tastendruck innerhalb von rund 4 s zugeschaltet werden; das in T1 und in der Prüfstandanleitung festhalten. Firmware etwa 1 s nach dem Lösen von HOLD selbst neu starten lassen. Rev B: U55 über den Pegel statt über die Flanke setzen.",
+   "auswirkung": "Die Einbruchsprüfung am Prüfstand liefert ein falsches Ergebnis; ein schnelles Wiedereinschalten kann nach 5 s abbrechen. Nach dem Startfenster schaltet der KILL-Pfad weiterhin ab.",
+   "quellen": [
+    "Texas Instruments, SN74LVC1G74, SCES794G, S. 4, 6-7",
+    "Analog Devices (Linear), LTC2954, 2954fb (Rev. B), S. 3 (tEN,LOCKOUT 200/256/325 ms), S. 11",
+    "Mean Well, Test Report DDR-30L-5 (DDR-30L-5-rpt.pdf), S. 5 (C5 680 µF/80 V)"
+   ]
+  },
+  {
+   "id": "B07-06",
+   "bereich": "B07",
+   "pruefpunkt": "B07.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Nach einem Software-Stopp bleibt das Freigabe-Latch U27 gesetzt, und die Watchdog-Kette wird nie wiederkehrend geprüft",
+   "ort": {
+    "refdes": [
+     "U27.5",
+     "U51.7",
+     "U29.3",
+     "U50.4",
+     "U54"
+    ],
+    "netze": [
+     "MOTION_ARMED",
+     "ESP_WDO_N",
+     "MOTION_CLEAR_N",
+     "ESP_WDI"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     213.0,
+     239.0
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, lock(); app.c, wdi_enable"
+   },
+   "beschreibung": "Die Firmware beendet Motion nur mit IO11 = low; ESP_WDI wird weiter bedient, also bleibt MOTION_ARMED = 1. Bis zum nächsten Hardwarefehler hält dann ein einziges Signal das Gate zu, und die nächste Freigabe braucht keine neue Reset-Flanke mehr; die Prüfung von MOTION_ARMED_SENSE nach FW-61 ist dann ohne Aussage. Zugleich bliebe ein Ausfall von U51, U29 oder U50 unbemerkt: ESP_WDO_N hat weder eine Rückleitung zum ESP32 noch einen Messpunkt, und eine wiederkehrende Prüfung ist nicht vorgesehen.",
+   "nachweis": "motion.c, lock(): nur out_request und out_reset werden gelöscht; app.c: wdi_enable = hbv && !released. Modell S27: 4 s nach dem Stopp MOTION_ARMED = 1, S25: auch nach einem Update-Neustart. Einzelfehlerlauf (B07_einzelfehler.txt): ESP_WDO_N, MOTION_LOCAL_OK oder MOTION_CLEAR_N dauernd high machen den Watchdog wirkungslos, Start und Freigabe laufen dabei normal. ESP_WDO_N liegt laut Netzliste nur an U51.7, R233 und U29.3.",
+   "empfehlung": "Nach jedem Stopp ESP_WDI aussetzen, bis MOTION_ARMED_SENSE fällt, die Zeit prüfen (1,36 bis 1,84 s) und bei Ausbleiben SELF_TEST_FAILED (0x0902) melden und Motion sperren. Das löscht das Latch und prüft U51, U29, U50 und U27 bei jedem Stopp; WDO wirkt auf der Platine auf nichts anderes.",
+   "auswirkung": "Die zweistufige Freigabe ist nach dem ersten Stopp nur noch einstufig, und ein ausgefallener Watchdog fiele erst auf, wenn er gebraucht wird.",
+   "quellen": [
+    "Texas Instruments, TPS3431, SNVSB66A, S. 3, 6, 9-12",
+    "Texas Instruments, SN74LVC1G74, SCES794G, S. 4"
+   ]
+  },
+  {
+   "id": "B07-07",
+   "bereich": "B07",
+   "pruefpunkt": "B07.10",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Langsame Flanken an sechs Logikeingängen ohne Schmitt-Trigger (rund 20 bis 5300 ns/V statt höchstens 10 ns/V)",
+   "ort": {
+    "refdes": [
+     "U22.2",
+     "U28.1",
+     "U28.3",
+     "U28.6",
+     "U29.1",
+     "U29.3"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD_AON",
+     "MOTION_FLT_N",
+     "MOTION_TEMP_FLT_N",
+     "CHOP_FAULT_N",
+     "ESP_CHIP_EN",
+     "ESP_WDO_N"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06b_motion_latches.kicad_sch"
+   },
+   "beschreibung": "SN74LVC1G11 und SN74LVC1G32 verlangen bei 3,3 V Eingangsflanken von höchstens 10 ns/V. Sechs Eingänge hängen an Pull-ups mit langen Leitungen, an einem Serienwiderstand oder an einem Optokoppler und liegen weit darüber. Die Ausgänge können in der Schwellenzone mehrfach umschalten.",
+   "nachweis": "B07_zeiten_ruhestrom.txt Abschnitt 10: U28.6 über Optokoppler U34 (Schaltzeiten 5 bis 14 µs) rund 1900 bis 5300 ns/V, U28.1 und U28.3 (10 kOhm, 280 und 293 mm Leitung) rund 260 ns/V, U29.3 rund 85 ns/V, U22.2 rund 36 ns/V, U29.1 rund 21 ns/V. Wirkung geprüft: U28 und U29 wirken nur auf /CLR von U27, zusätzliche Impulse löschen nur; U22 führt auf KILL mit 30 µs Mindestpuls. Die flankengesteuerten Eingänge U27.CLK und U55.CLK haben schnelle Treiber. Alle übrigen RC-Glieder (Taster, Startmaske, EN, J22, MAIN_FAULT_N, SW_RESET_N) liegen an Schmitt-Eingängen.",
+   "empfehlung": "Für Rev B Gatter mit Schmitt-Eingängen oder Schmitt-Puffer vor U28, U29 und U22 vorsehen. An A3 MOTION_CLEAR_N beim Ansprechen und Verschwinden von CHOP_FAULT_N in T3 mit dem Oszilloskop ansehen.",
+   "auswirkung": "Betrieb außerhalb der empfohlenen Bedingungen mit kurzen Störimpulsen und erhöhter Stromaufnahme; eine falsche Freigabe entsteht nach dieser Prüfung nicht.",
+   "quellen": [
+    "Texas Instruments, SN74LVC1G11, SCES487J, Abschnitt 5.3",
+    "Texas Instruments, SN74LVC1G32, SCES219W, Abschnitt 5.3",
+    "Vishay, VOS618A, 83465 Rev. 1.6, S. 3",
+    "Texas Instruments, SCBA004E"
+   ]
+  },
+  {
+   "id": "B07-08",
+   "bereich": "B07",
+   "pruefpunkt": "B07.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "AON_3V3 hat keine Überspannungsbegrenzung: Ein offener R202 hebt die gesamte Weck-Logik über ihren Grenzwert",
+   "ort": {
+    "refdes": [
+     "R202",
+     "U15.4",
+     "U15.5",
+     "U25.4",
+     "U50.6",
+     "U54.6"
+    ],
+    "netze": [
+     "AON_FB",
+     "AON_3V3",
+     "AON_WAKE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     37.0,
+     200.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06a_aon_wake_p2.kicad_sch"
+   },
+   "beschreibung": "U15 ist ein einstellbarer Regler. Fehlt der obere Teilerwiderstand R202 (Riss, schlechte Lötstelle) oder liegt ADJ an Masse, steuert er voll durch. AON_3V3 steigt dann, nur durch R200/R201 begrenzt, bis ein Baustein durchbricht. Betroffen sind alle 16 Logikbausteine der Weck-Logik, U17 und U21 und über AON_WAKE_EN auch die Eingänge U50.6 und U54.6 der Motion-Freigabe. Hauptschalter- und Motion-Freigabe hätten damit eine gemeinsame Fehlerursache mit unbestimmtem Ausgang.",
+   "nachweis": "LT3014B S. 11: Wird ADJ unter die Referenz gezogen, geht der Ausgang auf eine ungeregelte hohe Spannung. Strom höchstens (42 V - 6,5 V - 0,35 V) / 9,98 kOhm = 3,5 mA. Absolute Grenzwerte: SN74LVC 6,5 V, LTC6993 6 V, TPS3839 7 V. Am Netz AON_3V3 hängen laut Netzliste nur Kondensatoren, Widerstände und die Bausteine, keine Klemmung (B07_zeiten_ruhestrom.txt Abschnitt 12).",
+   "empfehlung": "Für Rev B eine Klemmung bei 5,1 bis 5,6 V an AON_3V3 oder einen Festspannungsregler vorsehen; wegen R200/R201 muss die Klemmung nur 3,7 mA und 21 mW aufnehmen (Leckstrom bei 3,34 V beachten). An A3 AON_3V3 an TP17 messen, bevor zum ersten Mal gestartet wird.",
+   "auswirkung": "Ein einzelner gebrochener Widerstand kann die Weck-Logik und Teile der Motion-Freigabe beschädigen; ob der Hauptschalter dann ein- oder ausgeht, ist offen. Die Wahrscheinlichkeit ist gering.",
+   "quellen": [
+    "Analog Devices (Linear), LT3014B, 3014bfb (Rev. B), S. 4, 8, 11",
+    "Texas Instruments, SN74LVC1G11, SCES487J, Abschnitt 5.1",
+    "Analog Devices, LTC6993-1/-2/-3/-4, Rev. F, S. 2",
+    "Texas Instruments, TPS3839, SBVS193D, S. 6"
+   ]
+  },
+  {
+   "id": "B07-09",
+   "bereich": "B07",
+   "pruefpunkt": "B07.9",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "I²C-Stecker J23 führt ohne Trennung, ESD-Schutz und Nutzungsregel direkt auf ESP32 und INA228",
+   "ort": {
+    "refdes": [
+     "J23.1",
+     "J23.2",
+     "U10.17",
+     "U10.18",
+     "U11.4",
+     "U11.5",
+     "R226",
+     "R227"
+    ],
+    "netze": [
+     "I2C_SDA",
+     "I2C_SCL",
+     "V3V3"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     133.0,
+     247.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/08_can_led_io.kicad_sch"
+   },
+   "beschreibung": "RX und TX an J21 sind über U65 getrennt, für BOOT und EN nennt der Stromlaufplan eine Regel (nur potentialfrei gegen Masse). J23 hat beides nicht, obwohl die GESAMTUEBERSICHT.md ihn als \"I²C für Erweiterung\" führt. Der Stecker hat keinen Versorgungsstift, jeder Teilnehmer muss also fremdversorgt sein. Seine Pull-ups speisen bei ausgeschalteter PMU über R226/R227 und die Eingangsstrukturen des ESP32 in die stromlose 3,3 V; 5-V-Pull-ups überschreiten auch im Betrieb die zulässige Eingangsspannung.",
+   "nachweis": "Netzliste: I2C_SDA = J23.1, R226 (4,7 kOhm an V3V3), U10.17, U11.4; I2C_SCL = J23.2, R227, U10.18, U11.5; keine Schutzdiode. ESP32-S3 S. 65: VIH höchstens VDD + 0,3 V. Wirkung auf die Sicherheitslogik geprüft: Bei wenigen mA Rückspeisung bleibt V3V3 unter 3,08 V und SW_RESET_N low; Haupt- und Motion-Freigabe sind nicht betroffen. Alle übrigen Übergänge zwischen den Bereichen sind unkritisch (B07_domaenen.txt, Prüfpunkt B07.9).",
+   "empfehlung": "J23 an A3 frei lassen oder in Steckertabelle und Prüfstandanleitung festlegen: nur Teilnehmer mit 3,3-V-Pegeln, die aus 5 V oder 3,3 V der PMU versorgt werden. Rev B: Versorgungsstift und ESD-Schutz oder Trennschalter wie bei J21.",
+   "auswirkung": "Ein fremdversorgtes I²C-Gerät belastet die Eingänge des ESP32 bei ausgeschaltetem Roboter und kann den INA228-Bus stören.",
+   "quellen": [
+    "Espressif, ESP32-S3 Series Datasheet v2.2, S. 64-65",
+    "Texas Instruments, INA228, SLYS021A, S. 3 (SDA, SCL bis 6 V)"
+   ]
+  }
+ ],
+ "fragen": [
+  {
+   "frage": "Soll der Roboter nach einem Absturz der PMU-Firmware eingeschaltet bleiben (so verhält sich der ESP32-S3 nach esp_restart() und nach einem gewöhnlichen Absturz) oder ausschalten, wie E12 annimmt?",
+   "annahme": "Eingeschaltet bleiben mit gesperrten Antrieben ist erwünscht; bewertet wurde, dass Motion-Gate und U27 dabei nicht sofort schließen."
+  },
+  {
+   "frage": "Welche Eingangskapazität hat der PC-Wandler, und wie viel Leistung nimmt der PC im ausgeschalteten Zustand noch auf?",
+   "annahme": "220 µF; ausgeschalteter PC 0 W."
+  },
+  {
+   "frage": "Wie groß ist der Eigenverbrauch des BMS, und schaltet es bei 27,5 V vollständig ab?",
+   "annahme": "0 bis 100 µA; Abschaltung bei 27,5 V."
+  },
+  {
+   "frage": "Ist J23 für fremdversorgte I²C-Teilnehmer vorgesehen?",
+   "annahme": "J23 bleibt an A3 frei."
+  }
+ ],
+ "hinweise_andere_bereiche": [
+  {
+   "bereich": "B01",
+   "hinweis": "WAKE_IO.md beschreibt noch A2-Werte, die der Kopf nicht als geändert nennt: U17 als G33 (3,08 V) statt K33 (2,93 V), Taster-Pull-up 100 kOhm statt R204 10 kOhm, J22 mit 100 kOhm/10 nF statt R238 1,5 kOhm und C243 100 nF, zwei 100-kOhm-Pull-downs an U65 statt R263 10 kOhm Pull-up an RX, Teiler von U5 224 kOhm statt 226 kOhm. FIRMWARE_ANFORDERUNGEN.md nennt in FW-51 und Abschnitt 3.1 für das Motion-Gate noch 0,35 bis 0,68 s."
+  },
+  {
+   "bereich": "B04",
+   "hinweis": "Akku-Unterbrechung im Betrieb: Rund 5 bis 10 ms nach dem Abriss verliert U1 seine Versorgung (am VS-Knoten liegt nur C1). Kehrt der Akku zurück, bevor U17 anspricht (rund 10 ms), bleibt AON_WAKE_EN high, und der LM74930 läuft ohne Taster selbst neu an, mit eingeschalteten Lasten und eingeschaltetem Motion-Gate (SOA prüfen; U27 bleibt gesetzt). Bei kürzeren Unterbrechungen trifft der Akku auf den voll eingeschalteten Schalter und den teilentladenen Bus (Kurzschlussauslösung ab etwa 6 V Differenz bei 50 mOhm)."
+  },
+  {
+   "bereich": "B04",
+   "hinweis": "Einschalten verlangt am UVLO-Pin die steigende Schwelle, also 30,9/31,7/33,3 V Akkuspannung; darunter wird der Start ohne Anzeige verriegelt. MAIN-003 nennt 32,0 V."
+  },
+  {
+   "bereich": "B08",
+   "hinweis": "Bei U54, U50, U29 und U28 (SOT-23-6) liegt der Ausgang Pin 4 mit 0,35 mm Spalt neben VCC Pin 5. Eine Brücke an U54 öffnet das Motion-Gate mit der 3,3 V, eine Brücke an U50 macht Watchdog, J22 und Motion-Fehler unbemerkt wirkungslos. Vor der ersten Bestromung TP21 gegen TP14 und TP18 gegen TP17 messen. MOTION_PERMIT_SENSE greift erst hinter U61 ab: Klemmt U61 high, sehen Hardware und Firmware die Schleife als geschlossen."
+  },
+  {
+   "bereich": "B15",
+   "hinweis": "Ohne Schutzlack: Der DIV-Pin von U21 hat 470 kOhm Quellwiderstand. Ein Nebenschluss von rund 7 bis 8 MOhm verschiebt den DIVCODE; das Startfenster wird dann 0,63 s kurz oder der Ausgang invertiert, und der Roboter startet nicht."
+  },
+  {
+   "bereich": "B16",
+   "hinweis": "J21 und J23 haben keine ESD-Schutzbausteine; J21.5 (EN, 285 mm Leitung) wirkt über R218 auf SW_RESET_N."
+  },
+  {
+   "bereich": "B19",
+   "hinweis": "Annahme A11 verlangt Messungen an WAKE_RAW_EN, STARTUP_GRANT, WAKE_KILL und SW_RESET_N; dafür und für ESP_WDO_N gibt es keine Messpunkte. In T1 fehlen: Akku-Unterbrechung 2 bis 50 ms, Absturz der Firmware bei offenem Gate, 5 V erst nach dem Tastendruck. Prüfgrenze für den langen Druck 3,6 bis 9,7 s."
+  },
+  {
+   "bereich": "B20",
+   "hinweis": "FW-15 (Motion vor der Zwangsabschaltung sperren) ist nicht umgesetzt: Jeder Tastendruck startet den geplanten Stopp, arms_park_max_ms steht auf 10 s, die Hardware schaltet bei gehaltenem Taster aber frühestens nach 3,7 s ab; die Arme können beim Ablegen fallen."
+  },
+  {
+   "bereich": "B20",
+   "hinweis": "Ein einziger Abtastwert low an BUTTON_INT_N (215 mm Leitung, 10 kOhm) löst das Herunterfahren aus; der LTC2954 garantiert mindestens 26 ms, zwei Abtastungen wären möglich. Der Task-Watchdog meldet nach ESP-IDF-Vorgabe nur und startet nicht neu, weil CONFIG_ESP_TASK_WDT_PANIC nicht gesetzt ist."
+  }
+ ],
+ "annahmen": [
+  "Knoten BATT_SENSED_P rund 120 nF (C1 74 nF bei 36 V, Sperrschichtkapazitäten, TVS); LM74930 verbraucht 0,7 mA bis VS rund 2,5 V.",
+  "ESP32-Startzeit 0,3 bis 1,5 s einschließlich Bootloader-Prüfung; DDR-30L-5 bei 30 bis 42 V höchstens doppelt so langsam wie die Grenzwerte bei 48 V (120 + 85 ms).",
+  "LM74930 zieht FLT auch dann low, wenn UVLO nach EN noch nie erreicht wurde (Pinbeschreibung S. 4; kein Anlaufbild im Datenblatt).",
+  "INA228 ohne Versorgung: VBUS-Strom zwischen 0 und dem Wert des aktiven Zustands (0,8 MOhm); das Datenblatt nennt nur aktiv und Shutdown.",
+  "Umgebung der Weck-Logik 0 bis 60 °C, Bauteilgrenzen für -40 bis 85 °C verwendet.",
+  "Der LTC2954 verlangt nach dem Aus eine neue Flanke high nach low am Taster (2954fb S. 11)."
+ ],
+ "dateien": [
+  "rechnungen/B07_zustandsmodell.py",
+  "rechnungen/B07_zustandsmodell.txt",
+  "rechnungen/B07_akku_unterbrechung.py",
+  "rechnungen/B07_akku_unterbrechung.txt",
+  "rechnungen/B07_aon_unterbrechung.cir",
+  "rechnungen/B07_aon_unterbrechung.txt",
+  "rechnungen/B07_gatterlaufzeiten.py",
+  "rechnungen/B07_gatterlaufzeiten.txt",
+  "rechnungen/B07_einzelfehler.py",
+  "rechnungen/B07_einzelfehler.txt",
+  "rechnungen/B07_streuung.py",
+  "rechnungen/B07_streuung.txt",
+  "rechnungen/B07_zeiten_ruhestrom.py",
+  "rechnungen/B07_zeiten_ruhestrom.txt",
+  "rechnungen/B07_domaenen.py",
+  "rechnungen/B07_domaenen.txt",
+  "notizen/B07.md",
+  "datenblaetter/nutzer/LTC2954.pdf",
+  "datenblaetter/nutzer/LT3014B.pdf",
+  "datenblaetter/nutzer/LTC6993.pdf",
+  "datenblaetter/nutzer/tdk_C2012X5R0J476M125AC_dcbias.webp",
+  "datenblaetter/nachgeladen/MeanWell_DDR-30L-5-rpt.pdf",
+  "datenblaetter/nachgeladen/ESP32-S3-TRM.pdf",
+  "datenblaetter/nachgeladen/ESP-IDF_v5.5_esp32s3_misc_system_api.html",
+  "datenblaetter/nachgeladen/ESP-IDF_v5.5_esp32s3_fatal-errors.html"
+ ]
+}

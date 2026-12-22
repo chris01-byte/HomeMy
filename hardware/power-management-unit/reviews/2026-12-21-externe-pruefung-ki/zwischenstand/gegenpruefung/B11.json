@@ -1,0 +1,295 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B11",
+ "urteile": [
+  {
+   "befund": "B11-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Die Vorgabe steht wörtlich im Attention-Kasten der ESP32-S3 Hardware Design Guidelines v1.9 (PDF S. 21), und mit angesteckten Fühlern an J15 und J24 verletzen fünf Eingänge sie bei jedem Kaltstart um 20 bis 30 °C. Die Einstufung H hält nicht. Keine Schutzfunktion und keine gesperrte Anforderung ist betroffen, ein nicht startender ESP32 führt in den sicheren Zustand (Motion gesperrt, Hauptschalter fällt nach 4,80 bis 5,27 s ab), und weder Layoutänderung noch Drahtbrücken sind nötig: Alle fünf Eingänge lassen sich durch andere Werte auf vorhandenen Bestückplätzen und eine Firmwarekonstante in den zulässigen Bereich bringen. Nach Prüfkonzept 6.2 ist das M. Wie oft der Chip wirklich nicht startet, gibt Espressif nicht an; die Errata v1.4 nennt den Punkt nicht.",
+   "eigener_nachweis": "Netzliste selbst aufgenommen (R260.1, R261.1, R324.1, U401.4/.5 an V3V3; U60 SEL1 bis SEL4 = SW_RESET_N = R218.1). rechnungen/B11X_startfenster.py: TH20/TH21 13,9 bis 33,3 °C, J15 15,5 bis 32,1 °C, Hall 1,65 V, SYS_BUS_ADC über 1,4 V nach 1,27 ms (42 V) und 1,96 ms (36 V), Grenze 32,3 V am Bus. Online-Fassungen geprüft: Die Vorgabe steht nur beim ESP32-S3, nicht bei ESP32, S2, C3, C6 (datenblaetter/nachgeladen/B11X/).",
+   "berichtigung": "Schwere M statt H. Falsch ist, dass am Hall-Eingang Bestückung allein nicht reiche und Drahtbrücken nötig seien: Der Sensor läuft erst mit V3V3 an, U26 gibt CHIP_PU 120 bis 350 ms später frei. Mit R404 = 47 kOhm und C404 = 10 µF (beide 0805) liegt HALL_ADC 5 ms nach CHIP_PU bei höchstens 1,13 V; der Zusatzfehler durch 50 nA beträgt 18 mA. Die vorgeschlagenen 22 kOhm an R260, R261 und R324 reichen nicht (verboten bleiben -5 bis +12 °C, J15 bis +14 °C); mit 47 kOhm liegt das Band unter -5 °C (J15 unter rund 0 °C). Dafür PMU_NTC_PULLUP_OHM und die Dämpfung dieser Kanäle (2,5 dB) mitändern. SYS_BUS_ADC bleibt schon mit C248 = 1 µF in den ersten 5 ms bei höchstens 1,02 V, ohne den Teiler zu ändern. Übrig bleibt der Neustart über J21 Pin 5 bei bestromtem Hall-Sensor. Die Werte vor der Bestellung der Werksbestückung festlegen."
+  },
+  {
+   "befund": "B11-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Für TH20 und TH21 voll bestätigt: Die Grenze von 3267 mV erreicht der ADC bei 12 dB nicht. Espressif beschreibt genau diesen Fall in der ESP-FAQ: 3,3 V am Eingang liefern den Rohwert 4095 und je nach Baustein weniger als 3100 mV oder durch Überlauf rund 5 V. M ist richtig, weil es am Hauptschalter keinen Hardwareschutz gegen Übertemperatur gibt und die Abhilfe in der Firmware liegt. Für J15 trifft die Begründung nicht zu.",
+   "eigener_nachweis": "Eigene Nachbildung der ESP-IDF-Kalibrierung mit 64-Bit-Überlauf (rechnungen/B11X_adc_vollausschlag.py): 232 von 256 eFuse-Werten gelten als gültig, Vollausschlag 2851 bis 3229 mV, Anzeige -16,8 bis -50,1 °C. Unveränderte pmu_core übersetzt und mit diesen Werten betrieben (rechnungen/B11X_firmware.txt, Fall 2): kein T_SENSOR_INVALID, Motion-Freigabe wird angenommen.",
+   "berichtigung": "J15 aus Titel und Empfehlung nehmen oder gesondert behandeln: monitor.c Z. 86 bis 89 prüft die Gültigkeit von J15 überhaupt nicht, auch ein Kurzschluss (0 mV) bleibt ohne Meldung. Eine tiefere Grenze allein hilft dort nicht. Das widerspricht pmu-events.yaml 0x0304, das für T_SENSOR_INVALID den Wert 3 = J15 vorsieht. Der Satz, ein Kurzschluss werde erkannt und führe zum Stopp, gilt nur für TH20 und TH21."
+  },
+  {
+   "befund": "B11-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Unabhängig nachgerechnet, die Zahlen stimmen. Die Beschaltung von U2 (R30, R59 bis R61, R258) ist richtig gelesen, die ±50 mV gelten laut Datenblatt für 12 dB im ganzen Bereich. FW-52 nennt diese Prüfung den einzigen Schutz gegen einen schleichenden Leitungsfehler unter 50 A; der Toleranzfall ist nicht abgedeckt und durch Firmware lösbar, also M. Ergänzung zur Empfehlung: Ein Nullpunktabgleich bei 0 A erfasst nur positive ADC-Fehler, negative werden bei 0 mV abgeschnitten. Besser sind zwei Punkte bei etwa 5 und 12 A gegen den INA228.",
+   "eigener_nachweis": "rechnungen/B11X_fehlerbilanz.txt: wahre 12 A liest 6,4 bis 18,1 A; Schwelle 12 A bleibt bis wahr 17,9 A unerkannt und löst ab wahr 6,2 A aus; mit 2,5 dB 10,2 bis 13,4 A. Masseversatz BATT_N an R59/R61 gegen NT9 mit eigenem Widerstandsnetz +9,5 mV bei 50 A (rechnungen/B11X_massepotential.txt)."
+  },
+  {
+   "befund": "B11-04",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Teiler, ADC-Fehler und Programmablauf unabhängig bestätigt. Der Abgleich ist in Stufe C der Prüfstandanleitung vorgesehen, wird aber nicht erzwungen, und calibrate_bus() nutzt nur den Messwert eines Zyklus (vier Wandlungen), nicht wie der Hall-Nullpunkt ein Mittel über 1 s. M passt: Toleranzfall nicht abgedeckt, lösbar durch Bestückung, Firmware oder Messung. Zwei Präzisierungen: Schon ein voller Akku mit 42,0 V kann unkalibriert dauernd die Warnung ab 43,5 V auslösen. Ein durchlegierter Motion-Schalter bleibt nur dann unerkannt, wenn zum ungünstigsten Messfehler auch eine Diodenspannung ab etwa 0,7 V kommt; bei 0,6 V erkennt ihn die Firmware noch.",
+   "eigener_nachweis": "rechnungen/B11X_fehlerbilanz.txt: 42 V liest 39,7 bis 44,3 V, 46 V liest 43,6 bis 48,4 V, Anzeige über 45,0 V ab wahr 42,7 V, bei 38 V bis ±5,8 %, nach Einpunktabgleich ±0,5 V bei 45 V. rechnungen/B11X_firmware.txt, Fall 4 und 5: Bei gehaltenen 43,0 V und +2,34 V Fehler sperrt Motion nach 10 ms; durchlegierter Schalter bei -2,28 V Fehler mit 0,6 V Diodenspannung erkannt, mit 0,8 V nicht."
+  },
+  {
+   "befund": "B11-05",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "pmu_ntc_dc() wird in app.c Z. 319 bis 321 für alle drei Fühler mit demselben Parameter ntc_beta_k aufgerufen; die externe Stückliste nennt für die Bank zwei NTCLE100E3103GB0. Der Fehler geht zur warmen Seite und betrifft nur Telemetrie und eine Warnung, also N.",
+   "eigener_nachweis": "Mit der R-T-Tabelle aus Vishay 29049 S. 10 selbst gerechnet: 60 °C wird als 66,7 °C, 80 °C als 91,8 °C, 100 °C als 117,9 °C angezeigt; die Warnung bei 100 °C kommt bei wahren 86,5 °C. Mit allen Toleranzen zeigen wahre 80 °C 84 bis 101 °C (rechnungen/B11X_rest.txt)."
+  },
+  {
+   "befund": "B11-06",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Beschaltung und Auswertung stimmen mit der Beschreibung überein. N ist vertretbar, weil Sensor und Ladestation noch offen sind, eine falsche Stromrichtung bei der ersten Ladeprobe an der negativen Anzeige sichtbar wird und der Schluss nach 3,3 V zur sicheren Seite wirkt (Zustand Laden sperrt Motion). Die Empfehlung, den Nullpunktabgleich zur Pflicht zu machen, greift zu kurz: Gerade bei zu großem Nullpunktfehler lehnt die Firmware den Abgleich ab (B11X-01).",
+   "eigener_nachweis": "rechnungen/B11X_fehlerbilanz.txt: 0 A liest ±0,59 A, 5 A liest 4,15 bis 5,85 A. rechnungen/B11X_adc_vollausschlag.txt: Vollausschlag bis 3000 mV bei 80 von 256 eFuse-Werten. battery.c Z. 112: kein Zweig für negativen Strom. TPS22943 (SLVS832D S. 3 und 4): ON aktiv high, 40/65/80 mA, Pins wie in der Netzliste."
+  },
+  {
+   "befund": "B11-07",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Parameter 0x0609 kommt in keiner Quelldatei der Firmware vor; board.c rechnet fest mit 0,5 mOhm. N passt, weil der Fehler klein ist und beim ersten Vergleich mit einem Referenzstrom auffällt. Der in der Empfehlung genannte Weg über SHUNT_TEMPCO hilft hier nicht: Er wirkt nur auf das Register CURRENT, das die Firmware nicht liest, nimmt immer einen positiven Temperaturbeiwert an und rechnet mit der Temperatur des INA228 statt der des Shunts (SLYS021A, Abschnitt 7.3.5).",
+   "eigener_nachweis": "Suche nach shunt_main, SHUNT_MAIN und 0x0609 in Firmware und Verträgen: einziger Treffer ist die Parametertabelle. Eine Nebenzahl ist zu weit: 0,1 A liest 0,084 bis 0,116 A statt 0,078 bis 0,122 A, weil 18,7 mA Rauschen Spitze-Spitze ±9,3 mA sind (rechnungen/B11X_rest.txt). rechnungen/B11X_fehlerbilanz.txt: 50 A liest 48,2 bis 51,8 A, 150 A liest 144,7 bis 155,3 A, Nullpunkt 3,8 mA."
+  },
+  {
+   "befund": "B11-08",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "battery.c Z. 124 bis 128 zählt jeden positiven Wert, auch außerhalb des Zustands Laden. Die Wirkung geht zur ungünstigen Seite (Ladezustand zu hoch), wird aber durch die Spannungsstufen und den Vollpunkt aufgefangen, also N.",
+   "eigener_nachweis": "Nachgerechnet: 10 mV Nullpunktfehler sind 76 mA oder 1,8 Ah am Tag. Mittelwertfreies Rauschen mit 4 mV ergibt gleichgerichtet 4 mV geteilt durch Wurzel 2 pi = 1,6 mV, also 12 mA oder 0,3 Ah am Tag."
+  },
+  {
+   "befund": "B11-09",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Abstände, Leitungslängen und fehlende Vorwiderstände aus der Platinendatei bestätigt. Abhilfe braucht eine Layoutänderung, die Wirkung ist gering, also N. Der Abstand von 0,21 mm zu MAIN_COMMON auf In1.Cu gehört zusätzlich in die Bewertung von B15.",
+   "eigener_nachweis": "rechnungen/B11X_adc_leitungen.txt: Kondensator zu Pin 237,9 mm (IO1), 164,2 mm (IO2), 123,3 mm (IO5), 131,8 mm (IO6), 137,8 mm (IO7), 12,7 mm (IO4), 2,8 mm (IO8); Leitungen 159 bis 407 mm; TEMP_MAIN_ADC 0,207 mm (In1.Cu) und 0,401 mm (F.Cu) zu MAIN_COMMON. rechnungen/B11X_nachbarn.txt: MOTION_BUS_ADC 61 mm neben LED_DATA_3V3, Kantenabstand 0,30 mm."
+  },
+  {
+   "befund": "B11-10",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Die Rechnung stimmt und die Wirkung geht zur sicheren Seite, N passt. Nicht richtig sind Art und Bezug: Dass die Temperaturstufen nach der Erwärmungsmessung zu bestätigen sind und den Abstand der NTC einrechnen müssen, steht als offener Punkt in ENTSCHEIDUNGEN.md (Nachträge 2026-12-18) und im Arbeitsprotokoll Z. 493. Neu ist nur die Folgerung für den Dauerstrom.",
+   "eigener_nachweis": "laeufe/erwaermung.json (eingebaut, 40 °C): TH21 +50,4 K, TH20 +45,8 K. Mit I²: 70 °C bei 50 A x Wurzel(30/50,4) = 38,6 A, mit +6,5 K Messfehler 34,1 A; 80 °C bei 44,5 A. NTC-Fehler bei 70 °C -4,8/+6,5 K (rechnungen/B11X_fehlerbilanz.txt).",
+   "berichtigung": "Art bekannt_offen statt neu. BAT-002 nennt 50 A als Obergrenze des Akkus, nicht als zu liefernden Dauerstrom; maßgeblich ist SW-001 mit 45 A im Normalbetrieb. Bei 45 A erreicht TH21 im selben Fall 80,8 °C, die PMU würde dann nicht nur stoppen, sondern herunterfahren."
+  },
+  {
+   "befund": "B11-11",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Bahnverlauf, Widerstände und Schmelzzeit unabhängig bestätigt. N passt: Voraussetzung ist ein Bedienfehler, und DESIGN_REVIEW_AND_BRINGUP.md verlangt in E1 ohnehin Differenztastköpfe. Auch am Prüfstand ist der Schaden nicht ausgeschlossen: 36 V aus 2200 µF Ausgangskapazität eines Labornetzteils liefern rund 5,7 A²s. Einschränkung: Sicher still fällt der Schutz bei TP3 aus (R21/R23 ohne Bezug, ISCP und CS+ werden nach unten gezogen). Reißt die Leitung zu CS- (TP4), ist das Verhalten im Datenblatt nicht angegeben.",
+   "eigener_nachweis": "rechnungen/B11X_kelvin.txt: RSH1.2 bis TP3 67,0 mm auf In2.Cu, 0,2 mm x 35 µm, zusammen 170 mOhm; RSH1.3 bis TP4 62,9 mm, 161 mOhm. 42 V an 0,17 + 0,08 Ohm ergeben 168 A; Onderdonk für 13,8 cmil und 40 °C: 0,14 ms oder 3,9 A²s. Sicherungen laut nachgereichten Datenblättern 6800 A²s (MIDI 70 V) und 16200 A²s (BF1 58 V)."
+  },
+  {
+   "befund": "B11-12",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Sachverhalt ist bestätigt, der Schweregrad zu niedrig. Es ist genau der Fall Fehlerfall nicht abgedeckt, lösbar durch Firmware aus 6.2, und der eigene Prüfplan verlangt in V3, offene und kurzgeschlossene Fühler einzuspeisen und die Diagnose nachzuweisen; mit dieser Firmware kann der Versuch nicht bestehen. Die Software-Grenze von 50 A ist auf der Platine die einzige, die den gesperrten Wert BAT-002 (höchstens 50 A dauernd) durchsetzt; die Hardware beginnt erst bei 57 bis 64 A. Außerdem ist der Vergleich von INA228 und IMON im Betrieb der einzige Weg, eine offene Fühlerleitung an RSH2.2 zu bemerken: U2 verliert dann Überstrom- und Kurzschlussschutz und meldet 0 A.",
+   "eigener_nachweis": "rechnungen/B11X_firmware.txt mit unveränderter pmu_core: 55 A Akkustrom bei offener INA-Fühlerleitung für 5 s, kein I_STOP, Motion läuft weiter (Fall 3); Akkustrom 40 A bei IMON 0 A für 20 s ohne Ereignis (Fall 7). TPS4811-Q1 S. 9 und 25: I(ISCP) 13,7 bis 17,6 µA zieht ISCP und über R32/R30 auch CS+ unter CS-, damit löst kein Komparator aus.",
+   "berichtigung": "Schwere M statt N. Nicht jede Unterbrechung liefert 0 A: Ist der Anschluss am gemeinsamen Fühlerpad RSH1.2 offen, ziehen die 11 µA des ISCP-Eingangs von U1 das Netz MAIN_KELVIN_P über die 92 kOhm des INA228 ins Negative. Der INA228 übersteuert dann voraussichtlich auf -327,68 A, und die Firmware fährt über die Lastkorrektur nach 5 s wegen vermeintlicher Unterspannung herunter (Fall 9), ohne den Messfehler zu melden. Übersteuerung und negativer Strom ebenfalls als Fehler werten."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B11.1",
+   "ergebnis": "haelt",
+   "begruendung": "Einziger als bestanden gemeldeter Prüfpunkt. Angriffsversuche: Pins U11 gegen SLYS021A S. 3 (alle zehn richtig), Adresse 0x40, 0xF921 bitweise entschlüsselt (Bus, Shunt, Temperatur fortlaufend, je 540 µs, 4 Mittelungen), Skalierung 195,3125 µV, 312,5 nV und 7,8125 m°C in board.c, Vorzeichen (IN+ an RSH1.2 = Akkuseite), Rauschen 15,1 Bit nach Tab. 8-2 S. 32, Nullpunkt 1,89 µV = 3,8 mA, VBUS-Fehler 62 mV bei 42 V, Filter 2 x 10 Ohm und 100 nF nach S. 34, Eingänge bei fehlender 3,3 V zulässig (S. 12), Klemmspannung D1 typisch 56 V gegen 85 V. I2C: 484 mm Leitung, geschätzt 50 bis 75 pF und 200 bis 299 ns bei erlaubten 300 ns, also ohne Reserve für ein Kabel an J23. Alles hält. Nicht geprüft hatte der erste Prüfer den Alarmausgang (B11X-02)."
+  },
+  {
+   "pruefpunkt": "B11.2",
+   "ergebnis": "haelt_nicht",
+   "begruendung": "Teilaussage „Die Kelvin-Führung erfüllt die Anforderung“: Vierleiteranschluss, getrennte Paare, kein Laststrom und Widerstände (96/107, 217/227, 280/272 mOhm) sind unabhängig bestätigt. Der Prüfpunkt verlangt aber auch kurze Leitungen; das Paar von RSH2 zu U2 ist 114 mm lang, und TI verlangt den Shunt nahe am TPS4811 (B11X-03). Außerdem beträgt die Lücke zwischen Fühler- und Strompad bei Bourns 0,80 mm und das Fühlerpad 0,90 mm (S. 2); der Footprint hat 0,90 und 0,80 mm."
+  },
+  {
+   "pruefpunkt": "B11.3",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Bereich, Klemmung, Quellimpedanz: 46 V ergeben 2,00 V, 70 V ergeben 3,04 V am ADC und 3,33 V an U60 bei fehlender 3,3 V (zulässig 3,6 V, SCDS390B S. 4). Quellimpedanzen 8,7 und 7,0 kOhm mit 100 nF gegen rund 1 pF Abtastkapazität unkritisch. IMON höchstens 5,0 V am Pin bei 150 A (empfohlen bis 5 V, linear bis 5,5 V); vorher schaltet U2 ab."
+  },
+  {
+   "pruefpunkt": "B11.4",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Lage und Rückstand der NTC: Abstände aus der Platinendatei TH20 zu Q2 13,0 mm, zu Q5 17,0 mm, zu RSH1 38,3 mm, TH21 zu Q8 14,0 mm, zu Q10 16,0 mm, zu RSH2 48,3 mm; Rückstand nach laeufe/erwaermung.json 24,1 K unter RSH1, 6,2 K unter Q4/Q5, 15,0 K unter Q7 und 16,2 K unter RSH2. Die Aussage, ein Kurzschluss werde erkannt, gilt für TH20 und TH21, nicht für J15 (siehe B11-02)."
+  },
+  {
+   "pruefpunkt": "B11.5",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Beschaltung J24: U401 TPS22943 Pin für Pin geprüft (ON aktiv high, 40/65/80 mA, Dauerbegrenzung ohne Wiederanlaufzeit), R403 100 kOhm über der zulässigen Mindestlast von 10 kOhm, 100 nF durch 1 kOhm vom Sensorausgang entkoppelt (höchstens 4,7 nF), fehlender Sensor liest 0 V und wird nach 200 ms als Fehler gemeldet."
+  },
+  {
+   "pruefpunkt": "B11.6",
+   "ergebnis": "haelt",
+   "begruendung": "Teilaussage Fehlerbilanz: Nullpunkt 3,8 mA oder 0,09 Ah am Tag, Verstärkung ±3,5 % im ungünstigsten Fall und 2,0 % RSS, das sind 0,6 Ah je 17,5 Ah. Die Angabe ±0,3 A für den Hall-Kanal bei 5 A nach dem Nullpunktabgleich setzt voraus, dass der ADC-Fehler über den Bereich gleich bleibt; das ist wahrscheinlich, aber im Datenblatt nicht zugesichert."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B11X-01",
+   "bereich": "B11",
+   "pruefpunkt": "B11.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der Nullpunktabgleich des Hall-Sensors wird genau dann abgelehnt, wenn er nötig ist; mit dem Ersatz der Prüfstandanleitung schlägt Schritt B6 fehl",
+   "ort": {
+    "refdes": [
+     "J24",
+     "R403",
+     "U10.12"
+    ],
+    "netze": [
+     "HALL_SIGNAL",
+     "HALL_ADC"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c Z. 117 bis 127; hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitt 1 und Schritt B6"
+   },
+   "beschreibung": "CALIBRATE_HALL_ZERO wird abgelehnt, sobald der angezeigte Strom betragsmäßig über der Ladeschwelle von 0,3 A liegt, also ab ±39,6 mV Nullpunktfehler. Die zulässigen Fehler von ADC (±50 mV) und Sensor (±28 mV) reichen bis ±78 mV. Liegt der Nullpunkt zu hoch, meldet die PMU dauernd „Laden“, sperrt die Antriebe und verweigert zugleich den Abgleich. Dazu kommt ein Fehler in der Prüfstandanleitung: Der dort genannte Ersatz aus zwei 10-kOhm-Widerständen liefert wegen R403 (100 kOhm nach Masse) nicht 1,65 V, sondern 1,57 V. Das entspricht -0,60 A, und der Abgleich in Schritt B6 wird abgelehnt.",
+   "nachweis": "Spannung des Ersatzes: 3,3 V x (10 k || 100 k) / (10 k + 10 k || 100 k) = 1,571 V. Unveränderte pmu_core übersetzt und betrieben (rechnungen/B11X_firmware.c, .txt, Fall 1): 1571 mV ergibt -0,59 A und REJECTED mit Grund 0x41, der Nullpunkt bleibt 1650 mV; 1695 mV ergibt +0,34 A, Zustand Laden, Abgleich REJECTED und Motion-Freigabe REJECTED mit Sperrgrund Laden; 1615 und 1685 mV werden angenommen. Der Ersatz mit 1571 mV würde nur bei einem ADC-Fehler über +39 mV angenommen. Der Hosttest des Entwurfs prüft nur +12 mV.",
+   "empfehlung": "Den Abgleich im ganzen Bereich von hall_zero_mv (1500 bis 1800 mV) zulassen, wenn der Bediener bestätigt, dass nicht geladen wird. In der Prüfstandanleitung 2 x 1 kOhm verwenden (1,642 V, -0,06 A) oder den Sollwert ändern. Bis dahin den Nullpunkt von Hand über den Parameter 0x0506 eintragen.",
+   "auswirkung": "Schritt B6 der ersten Inbetriebnahme schlägt mit dem beschriebenen Aufbau fehl. Im Toleranzfall bleibt der Roboter ohne erkennbaren Grund wegen „Laden“ gesperrt. Die Wirkung geht zur sicheren Seite.",
+   "quellen": [
+    "Allegro, ACS71240-DS Rev. 16, S. 10 (VOE mit Lebensdauerdrift ±28 mV)",
+    "Espressif, ESP32-S3 Series Datasheet v2.2, Tab. 5-6, S. 66",
+    "contracts/hardware/pmu-battery.md, Abschnitt Charging",
+    "rechnungen/B11X_startfenster.txt, rechnungen/B11X_firmware.txt"
+   ]
+  },
+  {
+   "id": "B11X-02",
+   "bereich": "B11",
+   "pruefpunkt": "B11.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der Alarmausgang des INA228 wird nie eingerichtet, INA_ALERT_N kann deshalb nicht ansprechen",
+   "ort": {
+    "refdes": [
+     "U11.3",
+     "R228",
+     "U10.33"
+    ],
+    "netze": [
+     "INA_ALERT_N"
+    ],
+    "datei": "firmware/pmu-esp32/main/board.c, ina_setup() Z. 70 bis 80"
+   },
+   "beschreibung": "FW-30 und FW-70 verlangen, INA_ALERT_N auszuwerten, und pmu-events.yaml sieht dafür das Ereignis 0x040B vor. Die Firmware liest den Pin, schreibt im INA228 aber nur CONFIG und ADC_CONFIG. Alle Grenzwertregister bleiben auf dem Rücksetzwert, bei dem kein Grenzwert erreichbar ist. Leitung, Pull-up, GPIO und Ereignis sind damit ohne Funktion. Auch das Bit MEMSTAT (Prüfsummenfehler im Abgleichspeicher des Bausteins) wird nicht gelesen; ein INA228 mit verfälschtem Abgleich würde nicht erkannt.",
+   "nachweis": "board.c: ina_write16() wird nur mit INA_CONFIG (0x0000) und INA_ADC_CONFIG (0xF921) aufgerufen, DIAG_ALRT (0Bh) wird nirgends gelesen. INA228-Datenblatt: SOVL 7FFFh, SUVL 8000h, BOVL 7FFFh, BUVL 0h, TEMP_LIMIT 7FFFh, PWR_LIMIT FFFFh, CNVR = 0 nach dem Einschalten; das entspricht +327,7 A, -327,7 A, 102 V, 0 V und 256 °C.",
+   "empfehlung": "Entweder Grenzen setzen (zum Beispiel SOVL 50 bis 60 A und BOVL 45 V als von der Abtastung unabhängige Meldung), nach jedem Neustart des INA228 prüfen und DIAG_ALRT samt MEMSTAT beim Start lesen, oder die Anforderung streichen und die Leitung als unbenutzt kennzeichnen.",
+   "auswirkung": "Kein Schutzverlust, weil die Firmware Strom und Spannung alle 10 ms abfragt. Eine dokumentierte Überwachung gibt es aber nicht.",
+   "quellen": [
+    "TI, INA228, SLYS021A, S. 26 bis 29",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-30 und FW-70",
+    "contracts/hardware/pmu-events.yaml, 0x040B"
+   ]
+  },
+  {
+   "id": "B11X-03",
+   "bereich": "B11",
+   "pruefpunkt": "B11.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die Messleitungen von RSH2 zu U2 sind 114 mm lang, TI verlangt den Shunt nahe am TPS4811",
+   "ort": {
+    "refdes": [
+     "RSH2.2",
+     "RSH2.3",
+     "U2.17",
+     "U2.18",
+     "U2.19",
+     "R30",
+     "R32"
+    ],
+    "netze": [
+     "MOTION_KELVIN_P",
+     "MOTION_KELVIN_N"
+    ],
+    "lage": "In2.Cu",
+    "koordinate_mm": [
+     150.0,
+     93.2
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "Der Prüfpunkt verlangt kurze Messleitungen, und TI schreibt vor, den Shunt nahe am TPS4811 zu platzieren und dann in Kelvin-Technik anzuschließen. RSH2 liegt bei (125 | 50), U2 bei (169 | 99), das sind 66 mm Luftlinie; jede Leitung des Paares ist 114 mm lang und läuft auf In2.Cu zwischen den Leistungsflächen. Statisch stört das nicht, der Leitungswiderstand verschiebt die Schwellen um höchstens 0,4 %. Bei steilem Stromanstieg koppelt der Leistungsstrom in die Schleife ein, und U2 misst zu viel.",
+   "nachweis": "Längen aus der Platinendatei (rechnungen/B11X_kelvin.txt): RSH2.2 bis R30 114 mm, RSH2.3 bis U2.17 114 mm. Eigene Feldrechnung mit Gleichstromverteilung für einen Kurzschluss von J3 nach J4 (rechnungen/B11X_kopplung.py): Gegeninduktivität rund 1,8 nH, davon 0,6 nH unmittelbar am Shunt; dessen Eigeninduktivität (unter 3 nH) kommt hinzu. An 0,5 mOhm sind 1,8 nH 3,5 µs Vorhalt. Bei 10 A/µs liest U2 rund 18 mV zu viel gegen eine Kurzschlussschwelle von 50 mV; der Filter aus R32 und C12 hat nur 2,7 µs. Wirbelströme in den Flächen verkleinern den Wert eher.",
+   "empfehlung": "Bei der Inbetriebnahme die Spannung an C11 und C12 bei einem steilen, energiebegrenzten Stromsprung mit einem Differenztastkopf messen; bei Fehlauslösung C12 vergrößern und die Abschaltzeit neu nachweisen. In der nächsten Revision RSH2 nahe an U2 setzen oder die beiden Leitungen übereinander auf benachbarten Lagen führen.",
+   "auswirkung": "Der Kurzschlussschutz spricht bei schnellem Anstieg schon unter 100 A an. Das geht zur sicheren Seite, kann aber beim Zuschalten von Antrieben oder bei steilen Lastsprüngen zu Fehlabschaltungen führen, bei denen die Arme fallen (E4a).",
+   "quellen": [
+    "TI, TPS4811-Q1, SLUSEE5E, Abschnitt 9.6.1 Layout Guidelines, S. 39, und Gl. 11, S. 25",
+    "Bourns, CSS4J-4026 Series, Rev. 01/26, S. 1 (Induktivität unter 3 nH)",
+    "PRUEFKONZEPT.md, B11.2"
+   ]
+  },
+  {
+   "id": "B11X-04",
+   "bereich": "B11",
+   "pruefpunkt": "B11.1",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Rückstrom in den Akku wird vom INA228 gemessen, aber von der Firmware nicht bewertet",
+   "ort": {
+    "refdes": [
+     "U11",
+     "RSH1",
+     "Q1",
+     "Q2",
+     "Q3"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c Z. 62 bis 69"
+   },
+   "beschreibung": "BAT-003 (gesperrt) schließt eine Rückspeisung in den Akku aus. Dafür sorgt allein die Rückstromsperre von U1 mit Q1 bis Q3. Der INA228 misst den Strom mit Vorzeichen und würde ein Versagen der Sperre sofort zeigen, die Firmware wertet aber nur positive Überschreitungen aus. Auch ein übersteuerter Wert von -327,68 A gilt als gültige Messung.",
+   "nachweis": "monitor.c vergleicht batt_ma nur mit > I_WARN_MA und > I_STOP_MA; in pmu-events.yaml gibt es kein Ereignis für Rückstrom. Unveränderte pmu_core mit -20 A für 20 s (rechnungen/B11X_firmware.txt, Fall 8): kein Ereignis, Motion läuft weiter. Der Nullpunktfehler des INA228 beträgt 3,8 mA, eine Schwelle von -1 A wäre also sicher auswertbar.",
+   "empfehlung": "Einen Akkustrom unter etwa -1 A für länger als rund 100 ms als Fehler melden und Motion sperren. Die Schwelle am Prototyp gegen kurze Umladeströme beim Bremsen abstimmen.",
+   "auswirkung": "Ein durchlegierter MOSFET der Rückstromsperre bliebe im Betrieb unbemerkt; beim Bremsen flösse Strom in den Akku am Ladeanschluss vorbei.",
+   "quellen": [
+    "hardware/power-management-unit/requirements.yaml, BAT-003",
+    "TI, INA228, SLYS021A, S. 5"
+   ]
+  }
+ ],
+ "bemerkung": "Die tragenden Zahlen der zwölf Befunde sind mit eigenen Skripten nachgerechnet, die Abweichungen sind klein. Nicht unabhängig bestätigt sind die Abschätzung des Übersprechens in B11-09 (Größenordnung plausibel) und die aus anderen Bereichen übernommenen Schwellen des Choppers und der Motion-Abschaltung. Zusätzlich wurde die unveränderte pmu_core aus dem Paket übersetzt und mit Fühlerfehlern betrieben (rechnungen/B11X_firmware.txt). Von den nachgereichten Unterlagen betreffen nur die Sicherungsdatenblätter diesen Bereich (B11-11). Art geprüft: Keiner der zwölf Befunde steht als bewusste Entscheidung in Abschnitt 7 des Prüfkonzepts oder in ENTSCHEIDUNGEN.md; nur B11-10 betrifft dort als Startwerte festgelegte Stufen, deren Bestätigung offen ist. Für andere Bereiche aufgefallen: (1) B10, B20: ENTSCHEIDUNGEN.md E13/F6 stützt sich auf eine Plausibilitätsprüfung der Firmware „Bus über 43,5 V, Chopper nicht aktiv“; es gibt sie nicht. Bei 44,5 V und bereitem, aber untätigem Chopper meldet die Firmware nur OV_WARN, Motion läuft weiter (Fall 10). (2) B03: Fühlerpads von RSH1 und RSH2 sind 0,80 mm hoch mit 0,90 mm Lücke, Bourns nennt 0,90 mm und 0,80 mm (S. 2). (3) B04, B06: Am Fühlerpad RSH1.2 hängen U1 und der INA228 gemeinsam; ist es offen, fällt der Überstrom- und Kurzschlussschutz des Hauptschalters aus.",
+ "dateien": [
+  "rechnungen/B11X_kelvin.py",
+  "rechnungen/B11X_kelvin.txt",
+  "rechnungen/B11X_adc_leitungen.py",
+  "rechnungen/B11X_adc_leitungen.txt",
+  "rechnungen/B11X_nachbarn.py",
+  "rechnungen/B11X_nachbarn.txt",
+  "rechnungen/B11X_adc_vollausschlag.py",
+  "rechnungen/B11X_adc_vollausschlag.txt",
+  "rechnungen/B11X_fehlerbilanz.py",
+  "rechnungen/B11X_fehlerbilanz.txt",
+  "rechnungen/B11X_startfenster.py",
+  "rechnungen/B11X_startfenster.txt",
+  "rechnungen/B11X_rest.py",
+  "rechnungen/B11X_rest.txt",
+  "rechnungen/B11X_kopplung.py",
+  "rechnungen/B11X_kopplung.txt",
+  "rechnungen/B11X_massepotential.py",
+  "rechnungen/B11X_massepotential.txt",
+  "rechnungen/B11X_firmware.c",
+  "rechnungen/B11X_firmware.sh",
+  "rechnungen/B11X_firmware.txt",
+  "notizen/B11X_quellen.txt",
+  "notizen/B11X_schreiben.py"
+ ]
+}

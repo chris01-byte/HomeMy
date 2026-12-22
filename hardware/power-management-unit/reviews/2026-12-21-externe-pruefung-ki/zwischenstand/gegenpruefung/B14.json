@@ -1,0 +1,186 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "B14",
+ "urteile": [
+  {
+   "befund": "B14-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Hinter dem Motion-Gate liegt in keinem Abgang ein Schutzelement, U2 löst erst bei 58,4/61,2/63,0 A aus, die Firmware erst über 50 A Summenstrom, und FW-52 wirkt nach eigenem Wortlaut nur im Stillstand. Leitungs- und Schienentemperaturen habe ich unabhängig bestätigt. Zwei Punkte sind zu berichtigen: Die Steckertemperatur gilt nur für die ungünstigste Nachbarpaarung, und der Grad H passt nicht zu Prüfkonzept 6.2. Es ist ein nicht abgedeckter Fehlerfall, der sich ohne Änderung der Platine durch Montage (Sicherungshalter im Kabelbaum) lösen lässt und vor der Bestromung zu klären ist; das ist die Beschreibung von M. Keine gesperrte Anforderung ist verletzt (TOP-005, MOT-005 und LIFT-002 verlangen gerade keine Abgangssicherung), und die Schutzfunktion der Platine arbeitet wie festgelegt. Wer die mögliche Folge (Brand) stärker gewichtet als den Wortlaut, kann bei H bleiben; die ausdrückliche Annahme durch den Projektinhaber, die H verlangt, liegt mit E3 bereits vor. Die Art widerspruch_entscheidung stimmt: E3 nennt die Lücke unter 50 A, die Leitungswerte und das Brandrisiko, nicht aber Zeiten, Temperaturen und die Randschiene.",
+   "eigener_nachweis": "Netzliste: J3, J5, J7.1, J8.1, J12.1 direkt an MOTION_BUS_P. TPS4811-Q1 (SLUSEE5E): V(SNS_WRN) 29,2/30,6/31,5 mV bei 39,7 kOhm, durch 0,5 mOhm. Eigene Leitungsrechnung mit freier Konvektion und Strahlung (rechnungen/B14X_leitung.py), 40 °C, einzeln frei bis eng verlegt: 1,0 mm² trägt 15/11 A bei 70 °C Leiter; 35 A: 105 °C nach 24–28 s, 160 °C nach 50–77 s; 45 A: 105 °C nach 14–15 s, 160 °C nach 27–32 s. 1,5 mm² bei 45 A: 105 °C nach 29–33 s, 160 °C nach 59–90 s. 4 mm² bei 50 A: 96–149 °C. Randschiene im eigenen Modell der ganzen Platine (B14X_abgaenge.py, B14X_schiene_zeit.py): 35 A an J8 Endwert 165 °C, 45 A 314 °C; aus dem Betrieb heraus 130 °C nach 102 s bei 35 A, nach 26 s bei 45 A, nach 10 s bei 57 A.",
+   "berichtigung": "Schweregrad M statt H. Stecker: Mit den nachgereichten Phoenix-Kurven (zweipolig) liegt die Knickstelle für 12 A je nach Paarung zwischen 66 °C (MVSTBR) und 90 °C, bei der ähnlichsten Paarung MSTBT bei 79 °C. 19 A an J8 bedeuten danach rund 50 K (MSTBT) bis 82 K (MVSTBR) Eigenerwärmung, also etwa 90 bis 122 °C bei 40 °C Luft statt pauschal 128 °C; die Grenze von 100 °C wird sicher erst in der ungünstigen Paarung oder bei warmer Platine überschritten. Die Kurve der genauen Paarung fehlt weiterhin."
+  },
+  {
+   "befund": "B14-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Mit eigenem Modell komme ich auf dieselbe Folge: Bei 50 A, 40 °C Luft und 5 W/(m²·K) je Seite liegen beide Fühler weit über der Stoppschwelle von 70 °C. Die Begrenzung folgt aus den Startwerten, nicht aus einer Grenze der Platine: Bei den erlaubten Höchstwerten (Stopp 85 °C, Herunterfahren 86 °C) wären unter denselben Bedingungen rund 50 A möglich. Dass die Stufen nach der Messung zu bestätigen sind, steht in ENTSCHEIDUNGEN.md; dass sie den Dauerstrom auf rund 40 A begrenzen, steht nirgends. M passt (Reserve zu knapp, lösbar durch Firmware, Messung oder Montage); die Richtung ist sicher, es geht um Verfügbarkeit.",
+   "eigener_nachweis": "rechnungen/B14X_waerme.py und B14X_waerme_fein.py (0,5 mm und 1 mm, gleiche Werte auf 1 K): TH20 81 °C, TH21 86 °C bei 50 A, RDS(on)-Höchstwerte. Mit Übertemperatur proportional I²: Stopp ab 50·√(30/46) = 40,4 A, Herunterfahren ab 46,6 A; mit den Zahlen des Entwurfs (TH21 50,4 K) 38,6 und 44,5 A. Beim Anheben der Stufen zu beachten: Leitet einer der beiden parallelen Motion-MOSFETs nicht, ist der andere bei 45 A 118–125 °C und bei 50 A 147–157 °C warm, während TH21 25–50 K weniger zeigt (B14X_fet_offen.py). Mit den heutigen Startwerten bleibt auch dieser Fall unter rund 110 °C."
+  },
+  {
+   "befund": "B14-03",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Zwischen 50 A und der oberen Auslösegrenze von U2 gibt es keine Abschaltung in Hardware, die die Platine unter der Glasübergangstemperatur hält. Meine Temperaturen liegen rund 10 K niedriger als die des ersten Prüfers, weil ich Klemmen- und Kabelwärme weglasse; die Aussage bleibt gleich. Mit den nachgereichten Sicherungskennlinien ist die Annahme zur Akkusicherung jetzt belegt. Der Fall braucht einen Firmwarefehler und zugleich minutenlang 57–64 A; das ist ein nicht abgedeckter Fehlerfall, also M. Bei guter Kühlung tritt er nicht ein, deshalb wahrscheinlich.",
+   "eigener_nachweis": "Eigenes Modell, 40 °C, 5 W/(m²·K) je Seite, RDS(on)-Höchstwerte: 57 A Q7 117 °C, RSH2 119 °C; 60 A Q7 128–130 °C, RSH2 130–132 °C, Q11 112 °C; 64,4 A Q7 149–151 °C, RSH2 150–152 °C, Q11 129 °C (Abschaltung über Q11 erst bei 140/150/160 °C, SLUSEE5E, elektrische Kennwerte). Zeitverlauf bei 64,4 A (B14X_langzeit.py): 130 °C nach 10 min aus dem kalten und nach 5 min aus dem warmen Zustand. Mit 10 W/(m²·K) je Seite höchstens 103 °C. Sicherungen: Littelfuse BF1 58 V 60 A öffnet bei 110 % frühestens nach 14 400 s, MIDI 70 V 60 A hält 100 % mindestens 360 000 s und braucht bei 135 % 300–3600 s; 64 A sind 107 %, der Akku ist nach 16 min leer."
+  },
+  {
+   "befund": "B14-04",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Geometrie, Stromdichte und Temperaturen bestätigt. Die Schiene ist zwischen y = 31 und 108 nur auf F.Cu und B.Cu vorhanden, je 3,05 mm breit, ohne ein einziges Via; erst ab y = 108 kommt In2 mit 3 mm dazu. Auch das Zuleitungsstück x = 262–275 ist nur 4,05 mm hoch. Mit den Planströmen ist sie unkritisch; im Fehlerfall (Chopper dauernd leitend) oder bei ausgelastetem Lift-Wandler überschreitet sie die selbst gesetzte Grenze von 110 °C oder erreicht sie fast, ohne dass ein Fühler es sieht. Das ist knappe Reserve und ein nicht abgedeckter Fehlerfall, also M. Die Art bekannt_offen stimmt (Gesamtübersicht, Abschnitt 9, Punkt 4).",
+   "eigener_nachweis": "rechnungen/B14X_randschiene_geom2.py, B14X_abgaenge.py: 50 A gesamt, 40 °C: J7 8 A + J8 10 A 83 °C, J7 8 A + J8 17,8 A 108 °C (Q7 101, RSH1 92 °C), dazu Chopper 10,5 A 118 °C. 25,8 A ohne Armstrom: Schiene 90 °C, TH21 58 °C, Abstand 32 K. Planlast ohne Arme (18 A) 62 °C. Empfehlung geprüft: Im Streifen x = 271,6–274,9, y = 31–154 liegt auf F.Cu und B.Cu nur MOTION_BUS_P, kein Via und kein Pad; bei einer Verbreiterung ist das 4,05 mm hohe Zuleitungsstück mit zu verbreitern."
+  },
+  {
+   "befund": "B14-05",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Tatsachen stimmen: Nur zehn Netze stehen in den Klassen PWR_*, alle Zweignetze in Default mit min_connection 0,0, und der gesamte Quellenstrom von Q40 läuft auf B.Cu durch den Hals. Nicht neu ist aber die Beschränkung des Engstellenskripts: Das Arbeitsprotokoll nennt sie im selben Abschnitt selbst als Grenze, und die Gesamtübersicht führt die nicht gerechneten Abgänge als offen. Neu sind die fehlenden Regeln für die Zweignetze und der gefundene Hals.",
+   "eigener_nachweis": "Projektdatei netclass_patterns und .kicad_dru gelesen; modell/netze.json: DRIVE_N, LIFT_N, CHOPPER_N, CHOP_DRAIN, V5V, LOGIC_5V_N, PC_BUCK_IN_P, PC_N, LOGIC_BUCK_IN_P, LOGIC_BUCK_N alle Default. Eigenes Kupferbild: Hals in CHOPPER_N x = 239,55–241,00 mm, y = 165–169, nur B.Cu, 1,40–1,45 mm × 70 µm; 107 A/mm² bei 10,5 A, 0,69 mOhm, 0,08 W, Übertemperatur in der Mitte 1,2 K (B14X_iec.py), also harmlos.",
+   "berichtigung": "Art: für die Grenzen des Skripts (nur Außenlagen, nur zehn Netze) bekannt_offen, siehe A3_ARBEITSPROTOKOLL.md, Abschnitt „Engstellen-Regeln durchgesehen“, Absatz „Grenzen“, und GESAMTUEBERSICHT.md, Abschnitt 9, Punkt 4. Neu sind nur die fehlenden Netzklassen und Mindestverbindungsbreiten der Zweignetze und die Engstelle in CHOPPER_N."
+  },
+  {
+   "befund": "B14-06",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Ich habe die Zellverteilung des Entwurfs in meinem eigenen Modell nachgestellt und denselben Randeffekt erhalten: Gleiche Wärme je berührter Zelle macht die nur mit 0,25 mm berührte Zellreihe x = 37,5 rund 9 K zu heiß und damit 11 K wärmer als die Nachbarzelle; nach Padfläche gewichtet verschwindet das. Der Fehler liegt auf der sicheren Seite. In meinem Modell ist RSH2 und nicht RSH1 die wärmste Stelle.",
+   "eigener_nachweis": "rechnungen/B14X_randzelle.py: (37,5|49,5) 102,9 °C gegen 91,9 °C in der Nachbarzelle bei gleicher Verteilung, 93,9 °C nach Fläche. Skript a3_erwaermung.py gelesen: quelle() verteilt je Pad gleichmäßig auf die berührten 1-mm-Zellen. Eigene Werte ohne Klemmen- und Kabelwärme: RSH1 91–94 °C, RSH2 97–98 °C, Q7 94–95 °C, Abstand der wärmsten Stelle zu TH21 12 K und zu TH20 17 K. Kupferverlust 4,34 W in den Zellen, ohne Hülsen und Stifte (erster Prüfer 4,58 W, Entwurf 4,65 W in Zellen)."
+  },
+  {
+   "befund": "B14-07",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Die externe Stückliste nennt für Kappen und Kabelschuhe weder Typ noch Temperatur. J1 wird bei 50 A so warm, dass einfache Weich-PVC-Kappen ungeeignet sein können; die Klemme selbst hat Reserve. N ist angemessen, weil die Teile noch nicht ausgewählt sind und eine Vorgabe in der Stückliste genügt.",
+   "eigener_nachweis": "Eigenes Modell ohne Klemmenwiderstand und Kabelwärme: J1 82 °C, J2 60 °C bei 50 A und 40 °C; mit 55 °C Luft J1 99 °C. Akkukabel 6 mm² (3,30 mOhm/m): rund 9,9 W je Meter, Leiter 74 °C frei bis 106 °C eng verlegt (B14X_leitung.py). Stiftströme J1: Stift 8 15,6 A, Stifte 5–7 8,8–10,8 A, Stifte 1–4 zusammen 5,6 A (B14X_strom.py). Würth 7461103, Rev. 001.005, Seite 1: 160 A bei 20 °C, −55…+150 °C."
+  },
+  {
+   "befund": "B14-08",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Eine Lötvorschrift fehlt tatsächlich; die Angaben für den Bestücker sagen nur, dass der Kunde die bedrahteten Teile selbst bestückt. J7.2 und J12.2 sind nur auf F.Cu angebunden. Die Liste der massiven Pins ist aber unvollständig, und die Folge für nur unten benetzte Lötstellen ist zu streng beschrieben: Die metallisierte Lochwand verbindet das untere Lot mit F.Cu. Gefährlich bleiben kalte Lötstellen. N ist angemessen.",
+   "eigener_nachweis": "Textsuche im Paket: Treffer nur in A3_ARBEITSPROTOKOLL.md (Schritt 3e) und als Kommentar in werkzeuge/a3_schritt3_layout.py. Anbindung entlang der Padkontur gemessen (rechnungen/B14X_stege.py): J7.2 F 100 %, J12.2 F 70 %, beide sonst ohne Kupfer; J9.1 In1 100 %, J10.1 B 100 %. Lochwand 1,40 mm, 25 µm: 0,112 mm², 0,24 mOhm, das sind 15 mW bei 8 A und 26 mW bei 10,5 A (B14X_iec.py).",
+   "berichtigung": "Ohne Wärmefalle an breitem Kupfer hängen zwölf statt zehn bedrahtete Pins: Es fehlen J9.1 (6 mm breite Bahn PC_BUCK_IN_P auf In1) und J10.1 (6 mm breite Bahn LOGIC_BUCK_IN_P auf B.Cu). Eine nur unten benetzte Lötstelle an J7.2 oder J12.2 erwärmt sich nicht nennenswert, solange die Lochwand unbeschädigt ist; zu verlangen sind Durchstieg und eine Messung des Übergangswiderstands vor allem gegen kalte Lötstellen."
+  }
+ ],
+ "stichproben": [
+  {
+   "pruefpunkt": "B14.2",
+   "ergebnis": "haelt",
+   "begruendung": "Eigener Löser (rechnungen/B14X_strom.py, 0,25-mm-Zellen, vier Lagen, MOSFETs als Widerstände; an zwei Fällen mit bekannter Lösung auf 0 und 3 % geprüft). Größte Ströme je Via bei 50 A: RSH1.1 2,9 A, RSH1.4 3,1 A, RSH2.1 2,8 A, RSH2.4 3,1 A, Source-Vias der MOSFETs höchstens 1,6 A, MOTION_BUS_P an Q9 2,0 A; Stromteilung Q1–Q3 16,4/16,9/16,8 A, Q7/Q8 24,8/25,2 A. Selbst bei 134 A bleiben 8,4 A je Via; das sind 1,2 K Übertemperatur in der Hülsenmitte. Der Betriebsstrom ist unkritisch. Nicht abgedeckt ist der Kurzschlussfall an D1, siehe B14X-01."
+  },
+  {
+   "pruefpunkt": "B14.6",
+   "ergebnis": "haelt",
+   "begruendung": "Das Ergebnis hält, die Begründung nicht ganz. (1) „Die Platine hielte 150 A für 3 s nicht aus“ ist nicht belegt: B14_puls.py lässt die Wärmekapazität der Bauteile weg. Mit dem Kupfer der MOSFET-Gehäuse (0,28 J/K) und den Kupferbügeln des Shunts ergibt meine Rechnung (B14X_puls.py, Kontrolle mit 0,5 mm und mit einem radialen Modell) nach 3 s aus dem warmen 50-A-Zustand Klemmen von RSH1/RSH2 148–156 °C, F.Cu höchstens 156 °C, Sperrschicht Q7 rund 135 °C, nach dem strengeren radialen Kontrollmodell (mit 10 K Zuschlag für Kupferverluste) höchstens rund 160 °C, statt 193 °C (Grenze 175 °C). Das Shuntelement liegt rechnerisch bei rund 240–250 °C; Bourns prüft aber 50 W für 5 s mit höchstens 0,5 % Änderung, 150 A sind nur 11,25 W. Die Aussage wäre sonst ein Widerspruch zu ASTRA_PCB_HANDOFF.md, das 150 A für 1–3 s als Überlebensfall führt. (2) Der ungünstigste zulässige Fall ist nicht 97 A, sondern bis zu 134 A für 0,77 s, weil die Kurzschlussschwelle des Hauptschalters nach ENTSCHEIDUNGEN.md 102–134 A streut und darunter nur das Zeitglied wirkt: RSH1-Klemme 115–126 °C, Element 176–187 °C, Q7 höchstens 117 °C. Auch das ist durch die Überlastprüfung des Shunts gedeckt."
+  },
+  {
+   "pruefpunkt": "B14.1",
+   "ergebnis": "haelt",
+   "begruendung": "Geprüft ist die Teilaussage, dass der Hauptpfad ausreicht (der Punkt selbst trägt Befunde zu den Abgängen). Eigene Verluste bei 50 A und 20 °C: Pluspfad 1,94 W, Rückleiter 2,40 W, zusammen 4,34 W in den Zellen; das sind 7 % weniger als im Entwurf (4,65 W in den Zellen), weil bei mir Fahne und Anschlüsse der MOSFETs einen gemeinsamen Knoten bilden und Hülsen und Lot nicht mitgezählt sind; einzelne Abschnitte des Pluspfads liegen bis 20 % tiefer. Am SYS-Abgang (x = 115) fließen 28,8 A auf B.Cu, F.Cu ist dort stromlos, der Rest auf In2. BATT_FUSED_P 22,1 mm × 2 Lagen: 16 A/mm², 37 K nach der IPC-2152-Näherung. Wärmste Stelle bei 50 A und 40 °C 97–98 °C an RSH2, unter Tg 125 °C."
+  },
+  {
+   "pruefpunkt": "B14.4",
+   "ergebnis": "haelt",
+   "begruendung": "Geprüft ist die Teilaussage, dass Klemmen und Anbindung reichen. Stiftströme J1 0,8–15,6 A, J2 höchstens 5,8 A je Lagenabschnitt; J1 82 °C, J3–J6 64–74 °C bei 50 A. Ein Arm mit 50 A: J3 81 °C, J4 78 °C; mit 60 A 107 und 102 °C, alles unter der Bauteilgrenze von 150 °C."
+  },
+  {
+   "pruefpunkt": "B14.7",
+   "ergebnis": "haelt",
+   "begruendung": "Geprüft ist die Teilaussage, dass die Stege den Strom tragen. Entlang der Padkontur gemessen: J11.1 drei Stege auf In1, 42 A/mm² bei 5,6 A (mit exakt 1,0 mm Stegbreite 53 A/mm²), J8.2 vier Stege auf In1 und In2, 27 A/mm² bei 10 A, D63.2 30 A/mm². Bei 0,4 mm Steglänge ist die Erwärmung bedeutungslos."
+  }
+ ],
+ "neue_befunde": [
+  {
+   "id": "B14X-01",
+   "bereich": "B14",
+   "pruefpunkt": "B14.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Schutzdiode D1 vor dem Hauptschalter: Bei einem Kurzschluss der Diode schmelzen ihre vier Vias vor jeder passenden 60-A-Akkusicherung",
+   "ort": {
+    "refdes": [
+     "D1.2"
+    ],
+    "netze": [
+     "BATT_N",
+     "BATT_FUSED_P"
+    ],
+    "lage": "F.Cu nach In2.Cu",
+    "koordinate_mm": [
+     31.9,
+     71.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "D1 liegt direkt am Akkuanschluss, vor RSH1 und dem Hauptschalter. Legiert die Diode durch (die übliche Ausfallart einer überlasteten Schutzdiode), begrenzt keine Elektronik der Platine den Strom; es bleiben die externe 60-A-Sicherung und das BMS, dessen Kurzschlusswerte unbekannt sind. Der Minusanschluss von D1 ist aber eine Kupferinsel auf F.Cu, die nur über vier Vias 0,8/0,4 mm an die 35-µm-Fläche BATT_N auf In2 angebunden ist. Diese vier Hülsen haben zusammen 0,13 mm² und schmelzen, lange bevor die Sicherung öffnet. Danach kann ein Lichtbogen an 42 V im Laminat stehen, bis die Sicherung oder das BMS trennt.",
+   "nachweis": "Netzliste: D1.1 an BATT_FUSED_P, D1.2 an BATT_N. Platinendatei: Vias (31,9|69,0), (31,9|70,35), (31,9|71,7), (31,9|73,05), je 0,4 mm Bohrung; auf B.Cu ist dort kein Kupfer, das Via (30,2|68,8) gehört nicht zur Insel. Eigene Stromverteilung (rechnungen/B14X_d1.py): 24–26 % je Via. Schmelzintegral bei 25 µm Hülse: 89–122 A²s je Hülse, zusammen 1,3–1,7 kA²s; mit 35 µm Hülse 2,6–3,6 kA²s. 60-A-Sicherungen nach den nachgereichten Datenblättern: MIDI 70 V typisch 6,8 kA²s, BF1 58 V typisch 16,2 kA²s, also das 4- bis 12-Fache. Bei 300 A (140 mOhm Quelle, Annahme) schmelzen die Hülsen nach 14–18 ms, die Sicherung öffnet nach 0,1–1 s; bei 525 A (80 mOhm) 5–6 ms gegen typisch 25–59 ms. D2 hat dieselbe Anbindung, liegt aber hinter dem Hauptschalter und ist durch dessen Kurzschlussabschaltung geschützt. Das Arbeitsprotokoll widerspricht sich: Schritt 3a nennt vier Vias an D1, die Vergleichstabelle vom 2026-12-18 sechs; vorhanden sind vier.",
+   "empfehlung": "Vor der Bestellung die Anbindung von D1.2 so verstärken, dass ihr Schmelzintegral mit Abstand über dem der gewählten Sicherung liegt (Größenordnung 13 Vias 0,4 mm für 6,8 kA²s, 20 Vias für 16,2 kA²s, jeweils mit Faktor 2), möglichst auf In2 und B.Cu verteilt. Bei der Wahl der Akkusicherung das I²t mit diesem Pfad vergleichen und die Kurzschlussabschaltung des BMS erfragen oder messen.",
+   "auswirkung": "Ein einzelner Bauteilfehler direkt am Akku führt zu verdampfenden Vias und möglicherweise zu einem Lichtbogen auf der Platine, statt dass die Sicherung sauber trennt. Brennen nur die Vias durch, ist D1 danach unbemerkt wirkungslos.",
+   "klaerung": "Kurzschlussverhalten des BMS und Innenwiderstand der Quelle bestimmen; I²t der gewählten Sicherung aus dem Datenblatt gegen den Viapfad rechnen.",
+   "quellen": [
+    "Littelfuse BF1 Series 58 V, Revised 05/06/2026, Seiten 2 und 3 (60 A: I²t typ. 16 200 A²s; Öffnungszeiten)",
+    "Littelfuse MIDI High Performance 70 V, Revised 11/07/2024, Seiten 2 und 3 (60 A: I²t typ. 6800 A²s; Öffnungszeiten)",
+    "Bourns PTVS1-xxxC-H, Seite 1 (43 V Sperrspannung, DFN-Gehäuse)",
+    "A3_ARBEITSPROTOKOLL.md, Schritt 3a und Tabelle „Prüfskripte der Gegenprüfung an A3 wiederholt“"
+   ]
+  }
+ ],
+ "bemerkung": "Eigene Modelle ohne Verwendung der Skripte B14_*: Rasterung mit pcbnew (0,05 mm), Gleichstromlöser (0,25 mm), Wärmemodell der ganzen Platine (0,5 und 1 mm) mit Hülsen nur an Lagen des eigenen Netzes, 40 °C Luft, 5 W/(m²·K) je Seite, RDS(on)-Höchstwerte, ohne Klemmen- und Kabelwärme. Übereinstimmung mit dem ersten Prüfer: Stromteilung und Viaströme auf wenige Prozent, Temperaturen bei 50 A auf 7 K, bei 64 A auf 15 K; meine Werte sind die niedrigeren. Zum Hinweis an B06: Mit den nachgereichten Kennlinien trägt eine BF1 58 V 60 A dauernd 55 A bei 65 °C, eine MIDI 70 V 60 A 54 A bei 20 °C, aber nur 46 A bei 65 °C; 50 A dauernd sind mit der MIDI also nur bis etwa 40 °C an der Sicherung zulässig. Zum Hinweis an B04 (D1 mit fünf Vias, rund 2000 A²s): An D1.2 wirken nur vier Vias, siehe B14X-01. Nicht geprüft habe ich den Wärmeübergang im Gehäuse; er bleibt die größte Unsicherheit aller Temperaturen und ist nur durch Messung zu klären.",
+ "dateien": [
+  "rechnungen/B14X_geom.py",
+  "rechnungen/B14X_kern.py",
+  "rechnungen/B14X_test.py",
+  "rechnungen/B14X_test.txt",
+  "rechnungen/B14X_strom.py",
+  "rechnungen/B14X_strom.txt",
+  "rechnungen/B14X_rueck.py",
+  "rechnungen/B14X_rueck.txt",
+  "rechnungen/B14X_waermekern.py",
+  "rechnungen/B14X_waerme.py",
+  "rechnungen/B14X_waerme.txt",
+  "rechnungen/B14X_waerme_fein.py",
+  "rechnungen/B14X_waerme_fein.txt",
+  "rechnungen/B14X_einheiten.py",
+  "rechnungen/B14X_einheiten.txt",
+  "rechnungen/B14X_faelle.py",
+  "rechnungen/B14X_abgaenge.py",
+  "rechnungen/B14X_abgaenge.txt",
+  "rechnungen/B14X_schiene_zeit.py",
+  "rechnungen/B14X_schiene_zeit.txt",
+  "rechnungen/B14X_randschiene_geom2.py",
+  "rechnungen/B14X_randschiene_geom2.txt",
+  "rechnungen/B14X_leitung.py",
+  "rechnungen/B14X_leitung.txt",
+  "rechnungen/B14X_langzeit.py",
+  "rechnungen/B14X_langzeit.txt",
+  "rechnungen/B14X_randzelle.py",
+  "rechnungen/B14X_randzelle.txt",
+  "rechnungen/B14X_puls.py",
+  "rechnungen/B14X_puls.txt",
+  "rechnungen/B14X_puls_ohne.txt",
+  "rechnungen/B14X_puls_fein.py",
+  "rechnungen/B14X_puls_fein.txt",
+  "rechnungen/B14X_radial.py",
+  "rechnungen/B14X_radial.txt",
+  "rechnungen/B14X_fet_offen.py",
+  "rechnungen/B14X_fet_offen.txt",
+  "rechnungen/B14X_d1.py",
+  "rechnungen/B14X_d1.txt",
+  "rechnungen/B14X_stege.py",
+  "rechnungen/B14X_stege.txt",
+  "rechnungen/B14X_teile_temp.py",
+  "rechnungen/B14X_teile_temp.txt",
+  "rechnungen/B14X_iec.py",
+  "rechnungen/B14X_iec.txt",
+  "rechnungen/B14X_ergebnis_schreiben.py"
+ ]
+}
