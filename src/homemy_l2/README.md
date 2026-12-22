@@ -112,11 +112,14 @@ Known limits:
 | up to 0.30 m/s | 20 cm |
 | up to 0.50 m/s | 42 cm |
 
-- **Stop latch:** Nav2's monitor lets the robot continue as soon as the zone is clear. The latch
-  behind it does not. It starts closed, closes on every stop and on missing clouds, and opens only
-  through the service `stop_latch/release`, with present clouds, nothing right in front and no
-  command to move. It refuses to reverse until a sensor covers the rear. It stands in until HomeMy
-  has its movement gate and is no safety device.
+- **Stop latch:** Nav2's monitor lets the robot continue the moment the zone is clear. The latch
+  behind it waits. After a stop for an obstacle the robot releases itself once the monitor has let
+  its command through for 5 s without a break (`self_release_after`, 0 switches this off). After the
+  start, and after missing clouds or a silent monitor, only a person can release it, through the
+  service `stop_latch/release`: with present clouds, nothing right in front and no command to move
+  ([decision](../../docs/decisions/2026-12-22-self-release-after-stop.md)). It refuses to reverse
+  until a sensor covers the rear. It stands in until HomeMy has its movement gate and is no safety
+  device.
 
 `cmd_vel_smoothed` goes to the monitor, `cmd_vel_monitored` to the latch, `cmd_vel_protected` to
 the drive. No drive is connected.

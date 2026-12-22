@@ -1,8 +1,12 @@
-"""Keeps the robot stopped after a protection stop until somebody releases it. No ROS here.
+"""Keeps the robot stopped after a protection stop. No ROS here.
 
-Nav2's collision monitor lets the robot continue by itself as soon as the zone is clear. HomeMy's
-obstacle-protection contract forbids that. This latch sits behind the monitor until HomeMy has its
-movement gate. It never moves the robot: it only passes on commands or replaces them by zero.
+Nav2's collision monitor lets the robot continue the moment the zone is clear. This latch sits
+behind the monitor until HomeMy has its movement gate. It never moves the robot: it only passes on
+commands or replaces them by zero.
+
+After a stop for an obstacle the robot releases itself once the monitor has let its command through
+for some seconds without a break. After the start and after a fault only a person can release it
+(docs/decisions/2026-12-22-self-release-after-stop.md).
 """
 
 from dataclasses import dataclass
@@ -15,7 +19,8 @@ class LatchLimits:
     command_timeout: float = 0.3        # s without a command from the monitor
     hold_time: float = 0.2              # s of a held command before the latch closes
     obstacle_timeout: float = 0.5       # s, age of the obstacle cloud
-    quiet_time: float = 0.5             # s without a request to move before a release
+    quiet_time: float = 0.5             # s without a request to move before a person's release
+    self_release_after: float = 5.0     # s of a clear way after a stop for an obstacle; 0: only a person
     allow_reverse: bool = False         # only with a commissioned sensor to the rear
 
 
@@ -25,18 +30,24 @@ class Latch:
     def __init__(self, limits=None):
         self.limits = limits or LatchLimits()
         self.closed, self.reason = True, "start"
+        self.needs_person = True
+        self.clear_since = None
         self.command, self.commanded_at = (0.0, 0.0), None
         self.requested_at = None                    # last request to move
         self.held_since = None
         self.obstacles_at, self.blocked = None, False
 
-    def close(self, reason):
-        if not self.closed:
-            self.closed, self.reason = True, reason
+    def close(self, reason, needs_person=True):
+        if not self.closed or (needs_person and not self.needs_person):
+            self.closed, self.reason, self.needs_person = True, reason, needs_person
+
+    def _open(self):
+        self.closed, self.reason, self.held_since, self.clear_since = False, "", None, None
 
     def on_stop(self, zone):
         """The collision monitor reports a stop."""
-        self.close(f"stopped: {zone}")
+        self.clear_since = None
+        self.close(f"stopped: {zone}", needs_person=False)
 
     def on_obstacles(self, at, blocked):
         """New obstacle cloud measured at this time. blocked: something is in the closest zone."""
@@ -65,15 +76,28 @@ class Latch:
         if self._requested(now, 0.1) and still:
             self.held_since = now if self.held_since is None else self.held_since
             if now - self.held_since > limits.hold_time:
-                self.close("collision monitor holds the robot" if fresh else "collision monitor is silent")
+                if fresh:
+                    self.close("collision monitor holds the robot", needs_person=False)
+                else:
+                    self.close("collision monitor is silent")
         else:
             self.held_since = None
+        self._release_itself(now, clear=self._requested(now, 0.1) and not still and not self.blocked)
         if self.closed or (linear < -STILL and not limits.allow_reverse):
             return 0.0, 0.0
         return linear, turning
 
+    def _release_itself(self, now, clear):
+        """clear: there is a command to move and the monitor lets it through."""
+        if not clear or not self.closed or self.needs_person or not self.limits.self_release_after:
+            self.clear_since = None
+        elif self.clear_since is None:
+            self.clear_since = now
+        elif now - self.clear_since >= self.limits.self_release_after:
+            self._open()
+
     def release(self, now):
-        """Open the latch. Returns (done, why)."""
+        """A person opens the latch. Returns (done, why)."""
         self.output(now)
         if self.obstacles_at is None or now - self.obstacles_at > self.limits.obstacle_timeout:
             return False, "no present obstacle cloud"
@@ -81,5 +105,5 @@ class Latch:
             return False, "an obstacle is right in front of the robot"
         if self._requested(now, self.limits.quiet_time):
             return False, "a command to move is still active: stop it first"
-        self.closed, self.reason, self.held_since = False, "", None
+        self._open()
         return True, "released"

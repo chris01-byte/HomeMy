@@ -134,4 +134,6 @@ stop_latch:
     hold_time: 0.2
     obstacle_timeout: 0.5
     quiet_time: 0.5
+    self_release_after: 5.0             # s of a clear way after a stop for an obstacle; 0: only a person
+                                        # use 0 in stages D3 and D4
     allow_reverse: false                # true only with a commissioned sensor to the rear

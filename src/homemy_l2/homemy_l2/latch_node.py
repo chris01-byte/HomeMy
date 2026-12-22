@@ -60,7 +60,9 @@ class StopLatch(Node):
         command = Twist()
         command.linear.x, command.angular.z = self.latch.output(time.monotonic())
         self.command_pub.publish(command)
-        state = f"closed: {self.latch.reason}" if self.latch.closed else "open"
+        state = "open"
+        if self.latch.closed:
+            state = f"closed: {self.latch.reason}" + ("; needs a person" if self.latch.needs_person else "")
         if state != self.state:
             self.state = state
             self.get_logger().info(f"stop latch {state}")

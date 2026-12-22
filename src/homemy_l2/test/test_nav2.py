@@ -226,7 +226,7 @@ def test_starts_closed_and_passes_commands_after_the_release(world):
     assert world.passes(0.2) and world.passes(0.45) and world.passes(0.1, 0.5)
 
 
-def test_stop_in_front_of_a_table_and_no_restart_by_itself(world):
+def test_stop_in_front_of_a_table_and_waiting_afterwards(world):
     world.open_latch()
     world.scene = with_room(table(0.35))
     world.run(1.0, 0.0)
@@ -239,7 +239,7 @@ def test_stop_in_front_of_a_table_and_no_restart_by_itself(world):
     assert not world.passes(0.25)
     assert 0.25 in world.monitored                                  # Nav2 alone would drive on here
     assert not world.ask_release()[0]                               # still commanded to move
-    world.open_latch()
+    assert 1.5 < world.until(lambda: not world.latch.latch.closed, 6, speed=0.25)      # 5 s after it got clear
     assert world.passes(0.25)
 
 

@@ -43,17 +43,62 @@ def test_closed_at_the_start_and_only_opened_on_request():
     assert d.run(0.2, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
-def test_a_stop_stays_after_the_way_is_clear_again(moving):
+HELD = dict(request=(0.2, 0.0), command=(0.0, 0.0))
+
+
+def test_after_a_stop_the_robot_continues_once_the_way_was_clear_long_enough(moving):
     moving.latch.on_stop("stop_zone")
-    assert set(moving.run(5.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert set(moving.run(10.0, **HELD)) == {(0.0, 0.0)}
     assert moving.latch.reason == "stopped: stop_zone"
-    moving.run(1.0)
+    assert set(moving.run(4.9, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_every_interruption_starts_the_waiting_again(moving):
+    for interruption in (HELD, dict(request=(0.2, 0.0), blocked=True), dict(request=(0.0, 0.0))):
+        moving.latch.on_stop("stop_zone")
+        moving.run(4.0, (0.2, 0.0))
+        moving.run(0.1, **interruption)
+        assert set(moving.run(4.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    moving.latch.on_stop("stop_zone")
+    assert set(moving.run(4.9, (0.2, 0.0))) == {(0.0, 0.0)}
+
+
+def test_without_a_command_it_stays_closed(moving):
+    moving.latch.on_stop("stop_zone")
+    moving.run(20.0)
     assert moving.latch.closed
 
 
+def test_only_a_person_after_start_and_faults(moving):
+    d = Drive()
+    d.run(20.0, (0.2, 0.0))
+    assert d.latch.closed and d.latch.needs_person
+    for fault in (dict(clouds=False), dict(monitor=False)):
+        moving.run(1.0, (0.2, 0.0), **fault)
+        assert set(moving.run(20.0, (0.2, 0.0))) == {(0.0, 0.0)}
+        moving.run(1.0)
+        assert moving.latch.release(moving.now)[0]
+
+
+def test_a_fault_during_a_stop_needs_a_person(moving):
+    moving.latch.on_stop("stop_zone")
+    moving.run(1.0, clouds=False, **HELD)
+    assert moving.latch.reason == "no present obstacle cloud" and moving.latch.needs_person
+    assert set(moving.run(20.0, (0.2, 0.0))) == {(0.0, 0.0)}
+
+
+def test_self_release_can_be_switched_off():
+    d = Drive(self_release_after=0.0)
+    d.run(1.0)
+    d.latch.release(d.now)
+    d.latch.on_stop("stop_zone")
+    assert set(d.run(20.0, (0.2, 0.0))) == {(0.0, 0.0)}
+
+
 def test_a_stop_that_was_not_reported_is_noticed(moving):
-    out = moving.run(0.5, (0.2, 0.0), command=(0.0, 0.0))
-    assert out[0] == (0.0, 0.0) and moving.latch.closed
+    out = moving.run(0.5, **HELD)
+    assert out[0] == (0.0, 0.0) and moving.latch.closed and not moving.latch.needs_person
     assert set(moving.run(1.0, (0.2, 0.0))) == {(0.0, 0.0)}
 
 
