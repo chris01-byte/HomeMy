@@ -26,6 +26,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `scene.py` | boxes on a floor for the synthetic L2 |
 | `sim.py` | synthetic L2 in virtual time: the device's packets, answers to commands, and faults |
 | `server.py` | sends the synthetic L2 in real time over UDP |
+| `calibrate.py` | measures the real mount at floor and wall |
 | `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
 
@@ -71,7 +72,7 @@ shapes in the arm's URDF.
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
-| `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from `mount` in the configuration |
+| `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
 - **No joint state, no output.** Without a position of every arm and of the lift within 0.1 s of
@@ -161,10 +162,11 @@ python3 -m pytest -q test
 python3 -m homemy_l2 kuenstlich --tisch 0.6            # table edge 0.6 m ahead of the robot centre
 python3 -m homemy_l2 kuenstlich --abgezogen 5-8        # cable off from second 5 to 8
 python3 -m homemy_l2 pruefen                           # check a real L2 and its connection; driver off
+python3 -m homemy_l2 einmessen --wand 0.80             # measure the mount, wall 0.80 m ahead of the base; driver off
 python3 -m homemy_l2 modus                             # read the work mode of a real L2; driver off
 ```
 
-Connecting a real L2: [`hardware/l2-mount/ANSCHLUSS.md`](../../hardware/l2-mount/ANSCHLUSS.md).
+Connecting a real L2: [`ANSCHLUSS.md`](../../hardware/l2-mount/ANSCHLUSS.md). Commissioning, step by step: [`INBETRIEBNAHME.md`](../../hardware/l2-mount/INBETRIEBNAHME.md).
 
 After `colcon build` (Ubuntu 24.04, ROS 2 Jazzy):
 

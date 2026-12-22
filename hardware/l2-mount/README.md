@@ -45,7 +45,7 @@ Die STEP-Dateien haben die Koordinaten von `homemy.step`: am Ursprung einfügen,
 3. Halter mit L2 von innen gerade durch die Öffnung schieben.
 4. Halter mit 4 × M3×10 an den Rahmen schrauben.
 
-Netzwerk und Strom: [ANSCHLUSS.md](ANSCHLUSS.md).
+Netzwerk und Strom: [ANSCHLUSS.md](ANSCHLUSS.md). Schritt für Schritt vom Auspacken bis zur Abnahme: [INBETRIEBNAHME.md](INBETRIEBNAHME.md).
 
 ## Offen
 

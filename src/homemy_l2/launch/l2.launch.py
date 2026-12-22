@@ -3,6 +3,7 @@
 sim:=true uses the synthetic L2 on this computer instead of the device.
 arms:=false runs the filter without arms, only while none is mounted.
 filter:=false starts the driver alone.
+The measured mount (homemy_l2 einmessen) is used if its file exists, otherwise the planned one.
 protection:=true adds Nav2's collision monitor and the stop latch; they need odom and cmd_vel_smoothed.
 """
 
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction
 from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -35,8 +36,11 @@ def start(context):
             robot["arm_description"] = ParameterValue(Command(["xacro ", str(urdf)]), value_type=str)
         else:
             robot["lift.topic"] = ""
+        mount = Path(LaunchConfiguration("mount_file").perform(context)).expanduser()
+        measured = [str(mount)] if mount.is_file() and not is_true("sim") else []
+        actions.append(LogInfo(msg=f"L2 mount: {'measured, ' + str(mount) if measured else 'planned, not measured'}"))
         actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", output="screen",
-                            parameters=[config, robot]))
+                            parameters=[config, *measured, robot]))
         actions.append(Node(package="homemy_l2", executable="table_edge", name="table_edge", output="screen",
                             parameters=[config]))
     if is_true("protection"):
@@ -55,6 +59,7 @@ def generate_launch_description():
         DeclareLaunchArgument("sim", default_value="false"),
         DeclareLaunchArgument("arms", default_value="true"),
         DeclareLaunchArgument("filter", default_value="true"),
+        DeclareLaunchArgument("mount_file", default_value="~/.config/homemy/l2_einbau.yaml"),
         DeclareLaunchArgument("protection", default_value="false"),
         DeclareLaunchArgument("body_model", default_value=EnvironmentVariable("ROBOTERARM_KOERPER", default_value=""),
                               description="hardware/arm-body-model/homemy.yaml"),

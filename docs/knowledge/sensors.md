@@ -43,7 +43,7 @@ Role: object detection, reporting a position to about 5 cm. It is no protection 
 | Data rate | about 2.5 Mbit/s: 216 point packets of 1044 bytes and 250 to 500 IMU packets of 80 bytes per second | calculated; sizes from a real recording ([openl2](https://github.com/exoad/openl2)) |
 | Driver | HomeMy's own, [`src/homemy_l2`](../../src/homemy_l2/README.md), tested only with a synthetic L2 ([decision](../decisions/2026-12-22-own-l2-driver.md)) | decision |
 | Internal clock | runs at about half real time in two independent measurements, so its time stamps need a correction | [Kovari fork](https://github.com/Kovari-Industries/unilidar_sdk2), [openl2](https://github.com/exoad/openl2) |
-| Supply | 12 V DC, 10 W at 25 °C, up to 13 W (1.1 A) while heating; the manual names 1 A | manual |
+| Supply | 12 V DC, 10 W at 25 °C, up to 13 W (1.1 A) while heating; the manual names 1 A. Own fixed 12 V converter behind the PC branch's eFuse, 11 to 15 W at the battery side ([ANSCHLUSS.md](../../hardware/l2-mount/ANSCHLUSS.md)) | manual; decision of 2026-12-22 |
 | Start | below 30 °C ambient it heats itself first and sends no points until it is warm; one user reports 30 to 50 s | manual, Kovari fork |
 | Mount | through an opening in the tower front, scan point 0.155 m ahead of the centre and 0.950 m high, axis 20° down; stands out 38 mm; up to 7 mm of tolerance to the rear | [decision](../decisions/2026-12-22-l2-in-tower-front.md) |
 | Coverage at 0.6 m, 0.3 to 1.2 m high | full to ±70° from forward, 91 % at ±75°, almost none from ±80° | simulation |

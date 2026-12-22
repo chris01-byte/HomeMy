@@ -1,11 +1,14 @@
 """Kommandozeile: künstlicher L2 im Netzwerk und Betriebsart des Geräts, ohne ROS."""
 
 import argparse
+import os
 import time
+from pathlib import Path
 
-from . import check
+from . import calibrate, check
 from . import protocol as p
 from .link import Link
+from .robot_model import load_body
 from .scene import Boxes, Pose, room, table
 from .server import serve
 from .sim import Faults, SimulatedL2
@@ -102,6 +105,39 @@ def check_command(args):
     return 0 if good else 1
 
 
+def calibrate_command(args):
+    """Misst den Einbau. Schreibt nur mit --speichern, und nur auf diesen Rechner."""
+    try:
+        body = load_body(args.koerper).boxes
+        link = Link((args.lidar, args.lidar_port), (args.host, args.host_port))
+    except (OSError, ValueError) as error:
+        print(f"Geht nicht: {error}")
+        return 1
+    try:
+        print(f"Messe {args.dauer:.0f} s. Der Roboter steht still, beide Arme hängen.", flush=True)
+        halves = calibrate.collect(link, args.dauer, args.warten)
+        mount, lines, good = calibrate.report(*(calibrate.measure(half, args.wand, body) for half in halves))
+    except calibrate.CalibrationError as error:
+        print(f"FEHLER  {error}")
+        return 1
+    finally:
+        link.close()
+    print("\n".join(lines))
+    if not good:
+        print("Nichts gespeichert.")
+        return 1
+    if not args.speichern:
+        print("In Ordnung. Mit --speichern wird das Ergebnis übernommen.")
+        return 0
+    path = Path(args.datei)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.replace(path.with_suffix(".vorher.yaml"))
+    path.write_text(calibrate.as_yaml(mount), encoding="utf-8")
+    print(f"Gespeichert in {path}. Gilt ab dem nächsten Start.")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="homemy_l2", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -122,6 +158,17 @@ def main(argv=None):
     look.add_argument("--dauer", type=float, default=10.0, help="Sekunden Messung")
     add_addresses(look)
     look.set_defaults(run=check_command)
+    mount = commands.add_parser("einmessen", help="Lage des L2 an Boden und Wand messen; der Treiber muss dafür aus sein")
+    mount.add_argument("--wand", type=float, required=True,
+                       help="Abstand von der Vorderkante des Sockels zur Wand (m), links und rechts gleich")
+    mount.add_argument("--dauer", type=float, default=10.0, help="Sekunden Messung")
+    mount.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
+    mount.add_argument("--speichern", action="store_true", help="Ergebnis auf diesem Rechner übernehmen")
+    mount.add_argument("--datei", default=str(calibrate.LOCAL))
+    mount.add_argument("--koerper", default=os.environ.get("ROBOTERARM_KOERPER", ""),
+                       help="hardware/arm-body-model/homemy.yaml")
+    add_addresses(mount)
+    mount.set_defaults(run=calibrate_command)
     args = parser.parse_args(argv)
     return args.run(args)
 

@@ -47,6 +47,7 @@ def outside(points, shapes, margin):
 
 
 RINGS = (0.55, 0.8, 1.2, 1.7, 2.5)     # m from the robot's centre
+NEAR_RINGS = 3                          # the floor must begin within these; further away it could be anything flat
 PRIOR_TILT, PRIOR_OFFSET, NOISE = math.radians(2.0), 0.01, 0.01
 
 
@@ -77,7 +78,7 @@ def fit_floor(points, limits, rng):
     def allowed(planes):
         return (np.hypot(planes[:, 0], planes[:, 1]) <= slope) & (np.abs(planes[:, 2]) <= limits.floor_offset)
 
-    first = next((i for i, ring in enumerate(RINGS) if (r < ring).sum() >= limits.floor_points), None)
+    first = next((i for i, ring in enumerate(RINGS[:NEAR_RINGS]) if (r < ring).sum() >= limits.floor_points), None)
     if first is None:
         return None
     start = np.flatnonzero(r < RINGS[first])

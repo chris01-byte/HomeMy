@@ -1,0 +1,120 @@
+# Unitree L2 in Betrieb nehmen
+
+Der feste Plan von der Bestellung bis zur Abnahme. Die Stufen D0 bis D5 stehen im [Schutzvertrag](../../contracts/hardware/obstacle-protection.md). Eine Stufe beginnt erst, wenn die davor abgenommen ist.
+
+- **Bis einschließlich D3 bewegt sich nichts am Roboter.** Fahr- und Armmotoren sind stromlos.
+- Punktwolken, Karten und Fotos aus der Wohnung kommen nie ins Repo. Ins Repo kommen nur Messwerte wie in den Tabellen unten.
+- Grenzwerte mit * sind Annahmen und werden in D2 bestätigt oder geändert.
+
+## D0: Ohne Gerät
+
+Erledigt, wenn alle Tests laufen (`src/homemy_l2`, mit Nav2 rund zwei Minuten):
+
+| Fall aus dem Vertrag | Geprüft in |
+| --- | --- |
+| Hindernis in der Schutzzone, Halt | `test_nav2.py`, `test_zones.py` |
+| Eigener Körper und bewegte Arme | `test_obstacles.py`, `tools/lidar_study/filterpruefung.py` |
+| Alte oder fehlende Wolken, abgezogenes Kabel, verlorene Pakete | `test_stream.py`, `test_driver_node.py`, `test_nav2.py` |
+| Fehlende Armstellung | `test_filter_node.py` |
+| Neustart, Anlaufzeit, stehender Kopf, falsche Betriebsart | `test_stream.py`, `test_check.py` |
+| Freigabe nach einem Halt | `test_latch.py`, `test_nav2.py` |
+| Fehlermeldungen | `test_check.py`, `test_driver_node.py`, `test_filter_node.py` |
+
+Offen in D0: ein Gegenstand im Greifer.
+
+## Einkaufen
+
+- Unitree L2, vor dem Kauf nach dem Lieferumfang fragen: Netzteil, Adapter, Datenkabel, Gummimatte.
+- Fester Wandler auf 12 V, mindestens 2 A, Eingang mindestens 27 bis 46 V ([ANSCHLUSS.md](ANSCHLUSS.md)).
+- Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,5 mm².
+- 8 × M3×10 Zylinderkopf, 4 × M3-Einschmelzgewinde (Bohrung Ø 4,0 × 7), Kabelbinder.
+- ASA für Halter und Probestück, später für das Frontteil.
+
+## D1a: Am Tisch
+
+Mit dem mitgelieferten Netzteil, der L2 liegt auf der Gummimatte. Den PC nach [ANSCHLUSS.md](ANSCHLUSS.md) einrichten.
+
+1. Polung und Spannung am mitgelieferten Netzteil messen und aufschreiben.
+2. `python3 -m homemy_l2 pruefen` ausführen. Es zählt die Sekunden bis zu den ersten Punkten.
+3. Zeigt es 180 Grad: `python3 -m homemy_l2 modus --weitwinkel`. Danach den L2 aus- und einschalten und noch einmal prüfen. Die Einstellung muss bleiben.
+4. Unsere Punkte mit denen von Unitrees Beispielprogramm vergleichen: gleiche Wand, gleicher Abstand.
+5. Halter und Probestück anlegen: Lochbild, Kabelkerbe, Luft in der Öffnung, Kopf dreht frei.
+
+| Abnahme D1a | Soll |
+| --- | --- |
+| `pruefen` | „Alles in Ordnung.“ dreimal nacheinander, je nach Aus- und Einschalten |
+| Paketverlust in 10 Minuten (`--dauer 600`) | unter 1 % |
+| Kopfdrehung | notieren; unter 4 pro Sekunde die Tischkante neu bewerten |
+| Abstand zu Unitrees Programm | unter 1 cm |
+| Halter und Probestück | passen ohne Nacharbeit, sonst Maße in `tools/l2_mount/l2_halter.py` ändern |
+
+Erst danach das ganze Frontteil drucken.
+
+## D1b: Am Roboter, einmessen
+
+Alle Motoren stromlos, beide Arme hängen. Der L2 läuft am eigenen Wandler, dessen Spannung vorher ohne L2 gemessen ist.
+
+1. Roboter gerade vor eine freie, glatte Wand stellen, 0,80 m zwischen Sockelvorderkante und Wand. Links und rechts messen, höchstens 1 mm Unterschied. Auf 50 cm Breite sind 2 mm schon 0,2°.
+2. `python3 -m homemy_l2 einmessen --wand 0.80` ausführen, den Roboter nicht berühren.
+3. Stimmt alles, mit `--speichern` wiederholen. Die Werte bleiben auf dem PC und kommen nicht ins Repo.
+4. Frontteil abnehmen, wieder ansetzen und noch einmal messen.
+5. Ansehen: `ros2 launch homemy_l2 l2.launch.py arms:=false`, solange noch kein Arm montiert ist, und `/l2/obstacles` in RViz zeigen. Im freien Raum darf vor dem Roboter nichts übrig bleiben.
+
+| Abnahme D1b | Soll |
+| --- | --- |
+| Neigung, Drehung zur Seite, Drehung um die Achse | höchstens 2° neben dem Plan |
+| Abstand nach vorn, Höhe | höchstens 10 und 15 mm neben dem Plan |
+| Zweimal messen | gleich auf 3 mm und 0,3° |
+| Nach dem Abnehmen des Frontteils | gleich auf 3 mm und 0,3°, sonst braucht es feste Anschläge |
+| Freier Raum, 5 Minuten | keine Hindernisse aus dem Nichts |
+
+Misst der Sensor alle Abstände um 1 cm zu lang, erscheint er 9 mm weiter hinten und 8 mm höher. Die Winkel stimmen trotzdem.
+
+## D2: Messen, was der Sensor wirklich kann
+
+Weiter ohne Bewegung.
+
+| Messung | So geht es | Soll |
+| --- | --- | --- |
+| Rauschen | Wand in 0,5, 1, 2 und 4 m, je 10 s | Streuung höchstens 1 cm*, sonst Filtergrenzen anpassen |
+| Schwarze Fläche, Glas, Spiegel | je in 0,3, 0,5 und 1 m, gerade und schräg | aufschreiben, ab wann sie nicht erkannt werden |
+| Glänzender Boden | bei Tageslicht und mit Lampe | kein Hindernis aus dem Nichts |
+| Tischkante | Abstand 0,30, 0,50 und 1,00 m mit dem Maßband | höchstens 1,5 cm* und 3°* daneben |
+| Haushalt | Stuhl, Regalbrett, offene Schublade, Schuh, Kabel | alles bis auf das Kabel erkannt |
+| Temperatur | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | unter 60 °C am Halter*; Unitree erlaubt 85 °C an der Unterseite |
+| Anlaufzeit | kalt einschalten, dreimal | aufschreiben, für den Start des Roboters |
+| Alter der Daten | `ros2 topic delay /l2/obstacles` | unter 0,2 s |
+| Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
+
+## D3: Fehler erzwingen
+
+Motoren stromlos, Start mit `protection:=true`, in `config/nav2_l2.yaml` `self_release_after: 0.0`. Der Fahrbefehl ist nur eine Nachricht. Bei jedem Fall muss `cmd_vel_protected` innerhalb von 1 s auf null gehen und null bleiben, bis du freigibst.
+
+Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten · Fenster abdecken · Filter beenden · Kollisionswächter beenden · Armstellung wegnehmen · PC neu starten · Hand, Karton und Brett in die Schutzzone halten
+
+| Abnahme D3 | Soll |
+| --- | --- |
+| Jeder Fall, dreimal | Halt, passende Meldung, kein Weiterfahren von selbst |
+
+## D4: Erste Fahrt mit Halt
+
+**Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person.
+
+1. Zuerst Bremsweg und Reaktionszeit messen und in `homemy_l2/zones.py` eintragen. Heute stehen dort Annahmen: 0,5 m/s² und 0,1 s.
+2. Mit 0,05 m/s gegen einen weichen Karton fahren, dann mit 0,15 und 0,30 m/s.
+3. Dasselbe mit Tischplatte, Regalbrett, offener Schublade und Stuhl. Schaumstoff an die Kante.
+
+| Abnahme D4 | Soll |
+| --- | --- |
+| Je Hindernis und Tempo, fünfmal | Halt ohne Berührung |
+| Restabstand | mindestens 2 cm |
+
+## D5: Abnahme
+
+Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach einem Halt selbst freigeben (`self_release_after: 5.0`).
+
+## Danach
+
+- Fenster einmal im Monat* mit einem weichen Tuch wischen, bei Bedarf mit etwas Alkohol.
+- Neu einmessen, wenn Sensor, Halter oder Frontteil bewegt wurden oder nach einem Stoß.
+- **Zurück:** L2 aus den Hindernisquellen nehmen. Ohne ihn darf der Roboter nur in dem Bereich fahren, der für den STL-27L allein nachgewiesen ist.

@@ -1,6 +1,6 @@
 # Unitree L2 anschließen
 
-Netzwerk: am 22.12.2026 entschieden, der L2 bekommt den freien Netzwerkanschluss des PCs für sich. Strom: Vorschlag, noch nicht entschieden. Am echten Gerät ist noch nichts ausprobiert.
+Am 22.12.2026 entschieden: Der L2 bekommt den freien Netzwerkanschluss des PCs für sich und einen eigenen festen 12-V-Wandler. Am echten Gerät ist noch nichts ausprobiert.
 
 ## Netzwerk
 
@@ -39,7 +39,7 @@ Ist eine Firewall aktiv: `sudo ufw allow in on enp3s0 from 192.168.1.62 to any p
 
 Zurück: `sudo nmcli connection delete l2`.
 
-## Strom (Vorschlag)
+## Strom
 
 | | Wert | Quelle |
 | --- | --- | --- |
