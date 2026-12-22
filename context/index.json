@@ -55,6 +55,13 @@
         "docs/decisions/2026-12-20-4d-lidar-on-tower.md"
       ]
     },
+    "l2-driver": {
+      "when": "Unitree L2 driver, synthetic L2, L2 packets, L2 network or work mode",
+      "files": [
+        "src/homemy_l2/README.md",
+        "docs/knowledge/sensors.md"
+      ]
+    },
     "semantic-perception": {
       "when": "YOLO, Grounding DINO, SAM2, RGB-D object segmentation, grasp candidates, or manipulation perception",
       "files": [

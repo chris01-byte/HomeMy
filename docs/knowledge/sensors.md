@@ -36,12 +36,13 @@ Role: object detection, reporting a position to about 5 cm. It is no protection 
 | --- | --- | --- |
 | Field of view | 360 × 96°, a hemisphere around its axis plus 6°; only in wide-angle mode (work mode bit 0 = 1), otherwise 90°. A very small gap lies exactly on the axis | Unitree [manual v1.1](https://oss-global-cdn.unitree.com/static/Unitree%204D%20LiDAR%20L2%20User%20Manual.pdf), `unilidar_sdk2` |
 | Scan | head 5.55 Hz, mirror 216 Hz, 64 000 points/s, densest along the axis | Unitree |
+| Head speed of one real device | 4.36 Hz; half a turn, which covers every direction once, then takes 0.115 s | real recording (openl2) |
 | Range, accuracy | 0.05 to 30 m, ≤ 2 cm | Unitree |
-| Size, weight | round, Ø 75 mm, 65 mm high, 230 g; 4 × M3, 6 mm deep; the drawing's 44.5 mm line is read as the scan point above the mounting face | manual |
+| Size, weight | round, Ø 75 mm, 65 mm high, 230 g; 4 × M3, 6 mm deep; scan point 44.5 mm above the mounting face | manual; 44.5 mm also in a real recording |
 | Fit at mount A, open | with the scan point at x = 0.18 m the lower edge of the mounting face lies about 13 mm inside the tower front (x = 0.138 m), and only 5 to 6 mm remain to the deck edge. The manual asks for air on all four sides | calculated from the manual and the CAD |
 | Interface | Ethernet, UDP: L2 192.168.1.62 port 6101 to host 192.168.1.2 port 6201, changeable | manual |
-| Data rate | about 2.5 Mbit/s: 216 point packets of 1036 bytes and up to 500 IMU packets of 80 bytes per second | calculated from `unilidar_sdk2` |
-| Driver | `unilidar_sdk2` 2.0.10 (`0e3c51f`); Unitree tested it on Ubuntu 20.04 with ROS 2 Foxy only. Its ROS 2 node starts with work mode 0 (90°) and mixes up the IMU quaternion order | source code |
+| Data rate | about 2.5 Mbit/s: 216 point packets of 1044 bytes and 250 to 500 IMU packets of 80 bytes per second | calculated; sizes from a real recording ([openl2](https://github.com/exoad/openl2)) |
+| Driver | HomeMy's own, [`src/homemy_l2`](../../src/homemy_l2/README.md), tested only with a synthetic L2 ([decision](../decisions/2026-12-22-own-l2-driver.md)) | decision |
 | Internal clock | runs at about half real time in two independent measurements, so its time stamps need a correction | [Kovari fork](https://github.com/Kovari-Industries/unilidar_sdk2), [openl2](https://github.com/exoad/openl2) |
 | Supply | 12 V DC, 10 W at 25 °C, up to 13 W (1.1 A) while heating; the manual names 1 A | manual |
 | Start | below 30 °C ambient it heats itself first and sends no points until it is warm; one user reports 30 to 50 s | manual, Kovari fork |
@@ -51,7 +52,8 @@ Role: object detection, reporting a position to about 5 cm. It is no protection 
 | Own body in the field of view | tower and base 7.4 %, arms 0 % in rest and up to 3.4 % in "bereit" or "tragen" | simulation |
 | Overhang cases, 2 m down to contact | all seen in every 0.1 s scan | simulation |
 | Shoe, 0.10 m high | seen with 0.3 s windows | simulation |
-| Table edge, 95 % error, 0.1 s | distance ≤ 9.2 mm, direction ≤ 1.9°, height ≤ 1.1 mm | simulation |
+| Table edge, 95 % error, 0.1 s | distance ≤ 9.2 mm, direction ≤ 1.9°, height ≤ 1.1 mm | simulation with 5.55 Hz |
+| Table edge with a 4.36 Hz head | 0.1 s: outliers to 19 mm and 22°; full turn (0.23 s): at most 8.7 mm and 2.1° | simulation, 112 clouds, robot not in view |
 | Arm reach into the housing | 0 of 266 work poses, 0 of 24 calibration poses, 0.8 % of random poses | simulation |
 
 No LiDAR in the study sees a cable on the floor: at 2 cm accuracy it cannot be separated from the floor. Glass, mirrors and black surfaces may return no points.

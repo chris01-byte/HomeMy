@@ -1,6 +1,6 @@
 # Obstacle Protection Contract
 
-Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). No perception or motion code exists.
+Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver exists and has run only against a synthetic L2; no protection or motion code exists.
 
 Owner: HomeMy navigation and safety integration.
 

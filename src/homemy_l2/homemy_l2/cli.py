@@ -1,8 +1,10 @@
-"""Kommandozeile: künstlicher L2 im Netzwerk, ohne Gerät und ohne ROS."""
+"""Kommandozeile: künstlicher L2 im Netzwerk und Betriebsart des Geräts, ohne ROS."""
 
 import argparse
+import time
 
 from . import protocol as p
+from .link import Link
 from .scene import Boxes, Pose, room, table
 from .server import serve
 from .sim import Faults, SimulatedL2
@@ -44,6 +46,49 @@ def run(scene, args, pose=None):
         pass
 
 
+def describe_mode(mode):
+    return ", ".join([
+        "192 Grad (Weitwinkel)" if mode & p.MODE_WIDE else "180 Grad",
+        "2D" if mode & p.MODE_2D else "3D",
+        "IMU aus" if mode & p.MODE_IMU_OFF else "IMU an",
+        "seriell" if mode & p.MODE_SERIAL else "Ethernet",
+        "wartet nach dem Einschalten" if mode & p.MODE_WAIT else "startet von selbst"])
+
+
+def mode_command(args):
+    """Liest die Betriebsart. Mit --weitwinkel stellt sie 192 Grad, 3D, IMU an und Selbststart ein."""
+    try:
+        link = Link((args.lidar, args.lidar_port), (args.host, args.host_port))
+    except OSError as error:
+        print(f"Kann auf {args.host}:{args.host_port} nicht empfangen: {error.strerror}. "
+              "Läuft der Treiber noch, oder fehlt die Adresse am Netzwerkanschluss?")
+        return 1
+    try:
+        mode = link.read_mode()
+        if mode is None:
+            print("Keine Antwort vom L2.")
+            return 1
+        print(f"Betriebsart {mode}: {describe_mode(mode)}")
+        if not args.weitwinkel or mode == p.MODE_WIDE:
+            return 0
+        if not args.ja and input("Auf 1 umstellen und den L2 neu starten? (ja) ").strip() != "ja":
+            print("Nichts geändert.")
+            return 1
+        link.send(p.work_mode(p.MODE_WIDE))
+        time.sleep(0.2)
+        link.send(p.command(p.CMD_RESET, 1))
+        for _ in range(args.warten):
+            time.sleep(1.0)
+            mode = link.read_mode(1.0)
+            if mode is not None:
+                break
+        print("Keine Antwort nach dem Neustart." if mode is None
+              else f"Betriebsart {mode}: {describe_mode(mode)}")
+        return 0 if mode == p.MODE_WIDE else 1
+    finally:
+        link.close()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="homemy_l2", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -51,9 +96,19 @@ def main(argv=None):
     sim.add_argument("--tisch", type=float, default=0.6, help="Tischkante vor der Robotermitte (m)")
     add_sensor_options(sim)
     sim.set_defaults(run=lambda args: run(Boxes(table(args.tisch) + room()), args))
+    mode = commands.add_parser("modus", help="Betriebsart des L2 lesen, mit --weitwinkel umstellen; "
+                                             "der Treiber muss dafür aus sein")
+    mode.add_argument("--weitwinkel", action="store_true", help="auf 192 Grad umstellen")
+    mode.add_argument("--ja", action="store_true", help="ohne Rückfrage")
+    mode.add_argument("--warten", type=int, default=20, help="Versuche nach dem Neustart, je 1 bis 2 s")
+    mode.add_argument("--lidar", default=p.LIDAR_IP)
+    mode.add_argument("--lidar-port", type=int, default=p.LIDAR_PORT)
+    mode.add_argument("--host", default=p.HOST_IP)
+    mode.add_argument("--host-port", type=int, default=p.HOST_PORT)
+    mode.set_defaults(run=mode_command)
     args = parser.parse_args(argv)
-    args.run(args)
+    return args.run(args)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
