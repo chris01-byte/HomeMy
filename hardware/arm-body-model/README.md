@@ -28,7 +28,7 @@ python3 -m roboterarm_planning.koerper_pruefen <path>/hardware/arm-body-model/ho
 
 It counts every pose twice: the exact surface of the arm with the gripper half open as drawn, and the collision shapes MoveIt plans with, gripper fully open. A contact of either one fails the check. The whole check takes about half a minute.
 
-Result on 2026-12-21 (Simulation, arm branch `claude/kamera-vorn`, lift at the top):
+Result on 2026-12-21 (Simulation, arm `main` since `62e6405`, lift at the top):
 
 | Poses | Count | Exact surface, closest | MoveIt's shapes, closest |
 | --- | --- | --- | --- |
@@ -49,11 +49,11 @@ Lowering the lift, with the gripper open:
 Rules that follow:
 
 - In rest the lift goes down at most 0.05 m, in "camera front" at most 0.15 m. The lift control and the movement gate have to enforce it.
-- While the arm hangs, J5 never turns: the open fingers reach 7 cm to each side and would touch the bell. From rest, J4 lifts to 50° first, then J5 turns (arm repository, `contracts/gelenke.md`).
+- While the arm hangs, J5 never turns: the open fingers reach 7 cm to each side, and MoveIt's shapes then touch the bell (the exact surface keeps 5 mm). From rest, J4 lifts to 50° first, then J5 turns (arm repository, `contracts/gelenke.md`).
 
 ## Open points
 
-- The STEP still shows the V2 bell, up to 21 mm wider than the design limit. Built as V2, the hanging arm keeps about 6 mm on its exact surface and 0.3 mm in MoveIt's shapes. The model assumes the narrowed bell.
+- The model encloses the narrowed bell ([`homemy_glocke_schmal.step`](../bell/homemy_glocke_schmal.step), never above the design limit). With the V2 bell, up to 21 mm wider, it does not hold.
 - Not in the model: the lift carriage and its rails, cables, handles. Their geometry is not known yet.
 - The L2 box is drawn from the sensor size. Once the wedge bracket is built, its real size replaces the estimate.
 

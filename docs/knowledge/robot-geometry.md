@@ -34,7 +34,14 @@ Source: CAD (STEP V2) unless marked. Read and sliced with `tools/lidar_study/ste
 
 HomeMy's body model for the arm follows this line in 1 cm bands ([`hardware/arm-body-model/`](../../hardware/arm-body-model/README.md)).
 
-The STEP still has the V2 bell. In 1 cm slices it is up to 21 mm wider than this line, most at 0.40 m. Built as V2, the hanging arm keeps about 6 mm on its exact surface, but only 0.3 mm in the shapes MoveIt plans with (gripper fully open). Planning out of rest would then have no margin. The STEP should be updated to the narrowed bell.
+The owner confirmed the shape on 2026-12-22. It is drawn as four quarter shells in [`homemy_glocke_schmal.step`](../../hardware/bell/homemy_glocke_schmal.step) (method and open points: [`tools/bell_shape/`](../../tools/bell_shape/README.md)). `homemy.step` itself still holds the V2 bell, which is up to 21 mm wider than the limit, most at 0.40 m.
+
+| Clearance, exact surfaces (Simulation) | V2 bell | Narrowed bell |
+| --- | --- | --- |
+| Hand hanging in rest, in MoveIt's coarser shapes | 6 mm, 0.3 mm | 11 mm, 10 mm |
+| Hand after a power loss in "camera front", gripper fully open | hits the bell, 14 mm deep | 5 mm |
+| The same with the gripper half open, closed | 2 mm, 22 mm | 18 mm, 37 mm |
+| Aluminium frame inside, at its corners (0.26 m high) | 7 mm | 5 mm |
 
 ## Drive and frame parts
 
@@ -63,7 +70,6 @@ The drive wheels sit in the front half of the base. The STEP also contains two c
 | Lift with arms down | rest: at most 0.05 m down (touches at 0.06 m); "camera front" (J4 50°): at most 0.15 m (touches at 0.185 m); "carry", "ready" and "carry at the table": whole travel | body-model check with the gripper open, 2026-12-21 |
 | Arm hanging in rest | from 1.114 m down to 0.349 m, 0.179 to 0.31 m beside the centre | simulation |
 | Clearance arm to tower in rest | 4 mm at the shoulder (z ≈ 1.07 m) | simulation |
-| Clearance arm to bell in rest | 7 mm (V2 bell), 11 mm (narrowed bell) | simulation |
 
 ## Footprint
 
