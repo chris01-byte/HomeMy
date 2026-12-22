@@ -1,0 +1,296 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "S06",
+ "umfang": "Auslegung von U1 (LM74930-Q1), U2 (TPS48110-Q1) und U3/U4 (TPS26631) mit den Rechenblättern von TI und den bestückten Werten der Netzliste: alle Schwellen, Zeitglieder, Bootstrap- und Ladepumpenkondensatoren, Gate-Netzwerke, Einschaltstrom, IMON, SOA. Vergleich mit den Prüfboards LM74930Q1EVM, TPS48110Q1EVM, TPS48111Q1EVM und TPS26630-33EVM. Regler und Referenz U12, U15, U30, U31: Stabilität, Dropout, Mindestlast, Einschaltspitze. Zum Schluss Gegenrechnung der Abhilfen, die in der ersten Runde für diese Bausteine vorgeschlagen wurden.",
+ "vorgehen": "Formeln der drei Excel-Blätter ausgelesen (keine Makros), dazu den TPS2663-Rechner SLVC765B von ti.com geladen; alles in Python nachgebaut und an 61 und 21 gespeicherten Beispielwerten von TI geprüft (alle stimmen). Danach mit den bestückten Werten, den Datenblattgrenzen und der wirksamen Kapazität der Keramikkondensatoren gerechnet (min/typ/max). Lücken der Blätter: Keines prüft den Start in einen Kurzschluss, und der SOA-Rechner mindert die SOA nur mit der Umgebungstemperatur, weil die Abfrage „board hot?“ (Blatt SOA, Zelle H24) auf eine falsche Zelle zeigt. Diese Fälle sind deshalb mit eigenen Zeitschrittmodellen und den Kurven von Nexperia gerechnet. Die eigenen Ergebnisse standen in notizen/S06.md, bevor bekannt.md gelesen wurde; der Befund S06-01 entstand beim anschließenden Abgleich aus einem Vergleichspunkt mit dem Prüfboard, der in der ersten Runde nur als Hinweis weitergereicht wurde. S06-03 und S06-04 rechnen Abhilfen aus der ersten Runde nach und sind deshalb ebenfalls erst danach entstanden. Tabelle aller Abweichungen über 10 % und der EVM-Unterschiede: notizen/S06.md, Abschnitt 4.",
+ "befunde": [
+  {
+   "id": "S06-01",
+   "bereich": "B09",
+   "pruefpunkt": "B09.5",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Kurzschluss am Motion-Bus treibt rund 85 bis 250 A aus dem PC-Wandler rückwärts durch U3 (6 A); der Sperr-FET fehlt, ein zulässiger Wert ist nicht angegeben",
+   "ort": {
+    "refdes": [
+     "U3.3",
+     "U3.4",
+     "U3.17",
+     "U3.18",
+     "U4.17",
+     "U4.18",
+     "J9",
+     "J10"
+    ],
+    "netze": [
+     "SYS_BUS_P",
+     "PC_BUCK_IN_P",
+     "LOGIC_BUCK_IN_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     40.0,
+     176.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/05_pc_and_5v_efuses.kicad_sch; hardware/power-management-unit/rev-a/design/POWER_STAGE.md, Abschnitt „Shunt energy and converter branches“"
+   },
+   "beschreibung": "Auf dem Prüfboard von TI sitzt vor dem TPS2663 ein äußerer MOSFET gegen Rückstrom (Q1 mit Q2). Auf dieser Platine sind B_GATE und DRV offen; die Auslegungsunterlage betrachtet das nur für die Rückspeisung in den Akku. Fällt SYS_BUS_P bei einem Kurzschluss an einer Motorklemme oder im Armkabel in wenigen Mikrosekunden auf 5 bis 30 V, liegt der Ausgang von U3 durch die Eingangskondensatoren des PC-Wandlers noch auf Akkuspannung. Der Rückstromvergleicher von U3 nimmt dann nach 0,2 bis 0,4 µs das Einschaltsignal weg. Sperren kann der innere MOSFET in dieser Richtung aber nicht: Der Strom fließt durch seine Körperdiode weiter, bis U2 den Kurzschluss getrennt hat und der Bus wieder steigt. TI warnt allgemein, dass ein unbegrenzter Rückstrom die innere Schaltung einer eFuse beschädigen kann, und gibt für den TPS2663 keinen Wert an. In der ersten Runde haben B05, B06 und B16 den Stoß berechnet und als Hinweis weitergegeben; bewertet wurde er nicht, und B16X-02 schließt einen Schaden ohne Beleg aus. Derselbe Vergleicher hat eine harmlose Nebenwirkung im Betrieb: Fällt der Bus bei einem Lastsprung schneller als die Spannung am Wandlereingang, schaltet U3 kurz ab und zieht FLT auf low; die Firmware meldet dann „PC-Sicherung hat abgeschaltet“, obwohl nichts ausgelöst hat.",
+   "nachweis": "rechnungen/S06_efuse_stoss.txt (Zeitschrittmodell; Quelle 42 V, 60 mΩ, 1 µH; C312/C313 940 µF; Wandlereingang 470 µF mit 30 mΩ und 0,5 m Kabel, Körperdiode 0,7 V + 8 mΩ): Kurzschluss an J3 247 A Spitze, 0,28 A²s, 10 µs lang über 45 A; Armkabel 0,5 m 130 A, 1 m 98 A; mit 32 V 206, 111 und 85 A; ungünstig (1000 µF, 15 mΩ, 0,2 m Kabel) 414 A und 0,69 A²s. Gegenprobe mit ngspice (S06_efuse_stoss_ngspice.txt): 245, 132 und 100 A. Die Rechnungen der ersten Runde liegen mit anderen Annahmen bei 18 bis 276 A. Zum Vergleich: höchster Betriebsstrom des Bausteins 6 A, Schnellabschaltung in Vorwärtsrichtung bei 45 A. Datenblatt SLVSE94G Bild 8-1: Der Vergleicher REVERSE (−15 mV) wirkt auf SWEN, also auch auf den inneren MOSFET; dessen Diode zeigt von OUT nach IN. Widerlegungsversuch: Die Erwärmung allein ist kein Grund zur Sorge (2 bis 7 mJ, nach Bild 6-18 mit Wurzel-t umgerechnet überschlägig 40 K, ungünstig rund 100 K); offen bleiben Bonddrähte, Metallisierung und Substratströme. Hat der PC-Wandler eine Eingangsdrossel, sinkt der Stoß auf 58 A (4,7 µH) oder 31 A (10 µH); seine Eingangsschaltung ist unbekannt. Beim DDR-30L-5 an U4 spricht der gemessene Einschaltstrom von nur 10,4 A bei 48 V für eine Längsimpedanz; mit 1 Ω bleiben dort 33 A. Fehlmeldung: rechnungen/S06_efuse_rueckstrom.txt, bei 25 W PC-Last ab etwa 20 A in 0,2 ms oder 40 A in 1 ms FLT low für 0,7 bis 1,3 ms; app.c Zeile 402 wertet den Pegel ohne Entprellung. Der Wandlereingang folgt dabei dem Bus, der Rechner läuft weiter.",
+   "empfehlung": "Bei der ohnehin nötigen Messung des PC-Wandlers (B09-02) auch ESR, Eingangsdrossel und Verpolschutz aufnehmen. Fehlt ein Längselement, vor dem ersten Kurzschlussversuch eine Schottky-Diode (100 V, mindestens 5 A, rund 1,2 W Verlust bei 65 W) in die Plusleitung zwischen J9 und Wandler setzen; das geht ohne Änderung der Platine, verhindert den Rückstrom ganz, hält den Wandler bei Buseinbrüchen länger (B16X-02) und beseitigt die Fehlmeldung. Ersatzweise eine Drossel von 10 µH mit mindestens 8 A. Nach dem ersten Kurzschlussversuch Durchlasswiderstand und Sperrverhalten von U3 prüfen. Firmware: FLT von U3 entprellen und die Meldung umbenennen, weil Unterspannung, Überspannung und Rückstrom denselben Pegel erzeugen. Rev B: Sperr-FET nach Bild 8-7 an U3 und U4.",
+   "auswirkung": "Ein Kurzschluss im Armkabel, den allein das Motion-Gate trennen soll, kann U3 mit schädigen. Bleibt U3 danach leitend, fehlt dem PC-Abgang unbemerkt die Strombegrenzung; bleibt er offen, startet der Rechner nicht mehr.",
+   "klaerung": "Eingangsschaltung des PC-Wandlers messen; beim Kurzschlussversuch mit begrenzter Energie den Strom an J9 mit einer Stromzange aufzeichnen; bei TI den zulässigen Strom der Körperdiode von OUT nach IN für 10 bis 25 µs erfragen.",
+   "quellen": [
+    "Texas Instruments, TPS2663, SLVSE94G (Juni 2024), S. 7 (V(REVTH), V(FWDTH)), S. 9 (tRCB), S. 16 (Bild 8-1), S. 20–22 (8.3.5, 8.3.6), S. 27 (8.3.10, 8.3.11)",
+    "Texas Instruments, Basics of eFuses, SLVA862A (April 2018), S. 6, Abschnitt 3.4 (neu geladen)",
+    "Texas Instruments, TPS26630-33EVM User's Guide, SLVUBI8A (März 2019), S. 16–17",
+    "Mean Well, Test Report DDR-30L-5, S. 4 (Einschaltstrom)",
+    "ergebnisse/B05.json, B06.json, B16.json (Hinweise an andere Bereiche); gegenpruefung/B16.json (B16X-02)"
+   ]
+  },
+  {
+   "id": "S06-02",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Motion-Gate ist erst 0,45 bis 1,6 s nach dem Systembus bereit; die Firmware erlaubt die Freigabe schon nach 0,5 s und Rampenfristen ab 100 ms",
+   "ort": {
+    "refdes": [
+     "U2.1",
+     "U2.12",
+     "C406",
+     "C9",
+     "C29",
+     "R34"
+    ],
+    "netze": [
+     "MOTION_UVLO",
+     "MOTION_BST",
+     "MOTION_GATE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     169.0,
+     99.0
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml, 0x0409 motion_start_delay_ms und 0x040A ramp_timeout_ms; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 462; motion.c, Zeilen 127 bis 130"
+   },
+   "beschreibung": "U2 kann das Gate erst treiben, wenn EN/UVLO über 1,18 V liegt und C9/C29 auf 7,6 V geladen sind. C406 (47 µF) hat das 47-Fache des Höchstwerts, den TI für diesen Kondensator nennt (1 bis 1000 nF), C9/C29 (9,4 µF) haben rund das Fünffache des nach TI nötigen Werts. Beides ist gewollt oder unschädlich, kostet aber Anlaufzeit. Der Parameter motion_start_delay_ms (Start- und Mindestwert 500 ms) nennt als Hardwaregrund nur die Meldung von U5 (0,25 s) und zählt ab dem Start der Firmware, nicht ab dem Einschalten des Systembusses. Am Prüfstand, wo der ESP32 über J11 schon läuft, wirkt er deshalb nicht. Wird zu früh freigegeben, bleibt der Motion-Bus unten, und nach 500 ms kommt der Fehler RAMP_TIMEOUT „Motion-Bus läuft nicht hoch“, der quittiert werden muss. Die kleinste erlaubte Frist von 100 ms reicht auch für eine gesunde erste Rampe nicht immer.",
+   "nachweis": "rechnungen/S06_bereitschaft_u2.txt (C406 wirksam 25/40/44 µF, C9+C29 7,3/9,0/9,9 µF bis 7,6 V, Ladestrom 126/100/80 µA): Gate möglich nach 0,45/0,89/1,32 s bei 42 V, 0,46/0,94/1,41 s bei 36 V, 0,59/1,02/1,57 s bei 30 V, 0,69/1,24/1,62 s bei 29 V. Das TI-Rechenblatt nennt allein für den Bootstrapkondensator 0,75 s, für das Prüfboard 36 ms. Erste Rampe bis Akkuspannung minus 3 V (Bedingung bus_up in motion.c) bei 42 V: 52 ms mit vollem, 92 ms mit gerade freigegebenem Bootstrapkondensator, ungünstig 135 ms. B05 (0,6 bis 2,7 s) und B19 (0,8 bis 1,3 s) nennen die späte Bereitschaft als Hinweis, ein Befund wurde daraus nicht. Widerlegungsversuch: Auf dem fertigen Roboter verlangt die Freigabe ein Lebenszeichen von Linux, das erst nach dem Hochlauf des Rechners kommt; dort tritt der Fall nicht auf. Nach einem Stopp im Betrieb bleibt der Bootstrapkondensator geladen. Betroffen sind also Prüfstand und automatische Tests.",
+   "empfehlung": "Im Parametervertrag U2 als Hardwaregrund eintragen: motion_start_delay_ms mindestens 2000 ms, Startwert 3000 ms, gezählt ab gültigem Systembus statt ab dem Start der Firmware; ramp_timeout_ms mindestens 250 ms. In die Prüfstand-Anleitung eine Wartezeit von 3 s nach dem Einschalten aufnehmen. Am Prototyp V(BST-SRC) an C9 und die Spannung an C406 beim Einschalten aufzeichnen.",
+   "auswirkung": "Falsche Fehlermeldung bei der ersten Freigabe, die wie ein defekter Motion-Schalter oder ein Kurzschluss aussieht und zu unnötiger Fehlersuche führt. Eine Gefahr entsteht nicht.",
+   "quellen": [
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 8 (V(UVLOR), I(BST), V(BST_UVLOR)), S. 18 (Gl. 1), S. 20 (Gl. 4), S. 39 (Tab. 9-3)",
+    "Texas Instruments, TPS4811-Q1 Design Calculator Rev. B (Tstartup)",
+    "contracts/hardware/pmu-parameters.yaml; contracts/hardware/pmu-events.yaml, 0x0409",
+    "KEMET C1206C475K3RACTU, TDK C2012X5R0J476M125AC (Kapazität über Gleichspannung)"
+   ]
+  },
+  {
+   "id": "S06-03",
+   "bereich": "B04",
+   "pruefpunkt": "B04.9",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Drei vorgeschlagene Abhilfen an U1, U3 und U30 brauchen eine Ergänzung, sonst schaffen sie neue Fehler (B04-02, B09-07, B03A-02)",
+   "ort": {
+    "refdes": [
+     "U1.22",
+     "C1",
+     "U3.6",
+     "U3.12",
+     "R40",
+     "R41",
+     "R46",
+     "R47",
+     "U30.8",
+     "C300",
+     "D64"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "MAIN_CAP",
+     "PC_UVLO",
+     "PC_SHDN",
+     "PC_ILIM",
+     "MOTION_BUS_P",
+     "CHOP_10V"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     70.0,
+     103.0
+    ],
+    "datei": "ergebnisse/B04.json (B04-02, B04-03), ergebnisse/B09.json und gegenpruefung/B09.json (B09-07), ergebnisse/B03a.json (B03A-02)"
+   },
+   "beschreibung": "(a) B04-02 empfiehlt, VS von U1 wie in Bild 8-14 über einen Serienwiderstand zu versorgen. TI wählt dafür 10 kΩ. Daran fallen durch den Ruhestrom von U1 rund 7 V ab, und weil die Ladungspumpe auf VS aufsetzt, sinkt die Gate-Spannung aller sechs MOSFETs des Hauptschalters um denselben Betrag: HGATE gegen OUT von typisch 11,1 V auf rund 4,5 V, ungünstig auf 2,2 V. Q1 bis Q6 wären dann bei 50 A nicht mehr sicher eingeschaltet. Die Grundschaltung in Bild 8-1 (D1, 85 V) und das Prüfboard (D8) vermeiden das mit einer Diode von der gemeinsamen Source nach VS; in Bild 8-14 fehlt sie. (b) B09-07 empfiehlt, die Unterspannungsschwelle von U3 von 22,6 V auf 12,1 V zu senken. Unter 23,6 V kann U3 die erlaubten 65 W mit seiner kleinsten Strombegrenzung (2,75 A) aber nicht mehr liefern. Heute trennt U3 bei 22,6 V und kommt nach dem Einbruch von selbst zurück; mit der neuen Schwelle begrenzt er den Strom und verriegelt nach 0,13 bis 0,2 s, bis jemand den Hauptschalter aus- und einschaltet. (c) B03A-02 empfiehlt einen Widerstand (gerechnet mit 47 Ω) vor IN und EN von U30. C300 behält bei 42 V nur 0,40/0,52/0,57 µF, TI verlangt über Toleranz und Temperatur mehr als 1 µF. Unkritisch ist das heute nur, weil C312/C313 an derselben Leitung liegen; hinter dem Widerstand entfällt diese Stütze.",
+   "nachweis": "rechnungen/S06_abhilfen_gegenrechnung.txt. (a) I(Q) 665 µA typisch, 780 µA höchstens (Annahme: fließt ganz über VS; TI teilt ihn nicht auf): 6,7 und 7,8 V an 10 kΩ, 0,07 und 0,08 V an 100 Ω. V(HGATE-OUT) 10/11,1/14,5 V, V(CAP-VS) typisch 12,2 bis 13,2 V. RDS(on) des PSMN1R0-100ASF steigt laut Fig. 9 von 0,77 mΩ bei 11 V auf 2,3 mΩ bei 4,5 V; darunter endet die Kurve. Mit 100 Ω und 1 µF/100 V (wirksam 0,38 bis 0,54 µF) hält VS nach 20 µs Kurzschluss noch 25 bis 29 V. (b) 65 W / 2,75 A = 23,6 V, 65 W / 2,98 A = 21,8 V; mit R40 = 5,36 kΩ (B09-03) 21,0 und 19,4 V; bei den gemessenen 25 W genügen 9 V. Die Gegenprüfung zu B09-07 schlägt vor, den SHDN-Teiler wegzulassen: Der offene Pin ist nur mit 1 MΩ gehalten, ein Kriechstrom aus 42 V über 10 MΩ hebt ihn rechnerisch auf 6,3 V (Grenzwert 5,5 V). Mit R46/R56 = 100 kΩ statt 82 kΩ sind U3 und U4 dagegen sicher ein ab 22,0 V, bei 54 V am Bus liegen 4,7 V an. (c) Datenblatt S. 1 und 11. D64 (0,25 V bei 0,1 mA, 0,45 V bei 10 mA) hält OUT gegen IN schon beim gewöhnlichen Abschalten nicht unter 0,3 V, sobald der Bus schneller als rund 0,05 V/ms unter 10 V fällt; das spricht für die Abhilfe, aber mit größerem C300. Gegengerechnet und unkritisch: C400 bis 220 nF mit R34 39 kΩ (V(BST-SRC) mindestens 9,6 V; mit 470 nF fällt sie beim ersten Einschalten unter die Abschaltschwelle), C2 2,2 µF, zusätzlich 5 µF am Systembus (Einschaltstrom von U1 2,3 statt 1,5 A, SOA-Reserve mindestens 27), R40 5,36 kΩ.",
+   "empfehlung": "(a) VS über höchstens 100 bis 220 Ω und mindestens 1 µF wirksame Kapazität versorgen, dazu eine Z-Diode von 56 bis 62 V; 10 kΩ nur zusammen mit einer Diode von MAIN_COMMON nach VS wie in Bild 8-1 und auf dem Prüfboard. (b) UVLO und PGTH von U3 bei 22,6 V lassen, R40 auf 5,36 kΩ und R46 auf 100 kΩ ändern; nur U4 mit dem niedrigeren Teiler betreiben, wenn der 5-V-Zweig tiefe Einbrüche überbrücken soll. (c) Mit dem Widerstand vor U30 zugleich C300 auf einen Typ ändern, der bei 46 V mindestens 1 µF behält (rund 4,7 µF/100 V in 1210). Die neue SOA-Auslegung zu B05-01, B06-01 und B04-01 nicht mit den Rechenblättern von TI allein nachweisen: Sie prüfen den Start in den Kurzschluss nicht, und der SOA-Rechner nimmt immer eine kalte Fahne an, wenn man die Leiterplattentemperatur nicht von Hand als Umgebungstemperatur einträgt.",
+   "auswirkung": "Mit 10 kΩ ohne Diode arbeiten die sechs MOSFETs des Hauptschalters unter Last nicht mehr voll eingeschaltet und können zerstört werden. Mit der tieferen Schwelle an U3 bleibt der Rechner nach einem langen Einbruch aus, statt wiederzukommen. U30 läuft außerhalb der zugesicherten Stabilitätsbedingung.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 6 (I(Q)), S. 8 (V(HGATE-OUT)), S. 15 (CAP gegen VS), S. 24 (Bild 8-1), S. 25 (8.2.2.1), S. 31 (Bild 8-14)",
+    "Texas Instruments, LM74930Q1EVM, SLUUCW6 (November 2023), S. 11 (R13, C18, D7, D8)",
+    "Texas Instruments, TPS2663, SLVSE94G (Juni 2024), S. 7–9, 16, 23, 28",
+    "Texas Instruments, TPS7A4001, SBVS162B (Juli 2015), S. 1, 4, 11",
+    "Texas Instruments, INRUSH_FET_SOA Margin Calculator Rev. B, Blatt SOA, Zellen H24, H25, H27",
+    "Nexperia, PSMN1R0-100ASF, 20.10.2025, S. 7 (Fig. 9)"
+   ]
+  },
+  {
+   "id": "S06-04",
+   "bereich": "B05",
+   "pruefpunkt": "B05.1",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Abhilfe zu B05-01: Der Abbruch über IMON bei 15 A im 1-ms-Takt reicht auf warmer Platine allein nicht; beim Abschalten fließen schon 31 bis 41 A",
+   "ort": {
+    "refdes": [
+     "Q7",
+     "Q8",
+     "U2.7",
+     "R59",
+     "R60",
+     "R61",
+     "C251",
+     "R258",
+     "U10.5"
+    ],
+    "netze": [
+     "MOTION_IMON_ADC",
+     "MOTION_GATE_DRIVE",
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     155.0,
+     35.0
+    ],
+    "datei": "ergebnisse/B05.json, B05-01, Empfehlung (1) und (2); firmware/pmu-esp32/components/pmu_core/src/motion.c, Zustand PMU_MO_PH_RAMP"
+   },
+   "beschreibung": "B05-01 empfiehlt, den Start in einen Kurzschluss durch die Firmware abzubrechen: IMON über 15 A, solange der Bus unter 3 V steht, abgetastet jede Millisekunde. Der Strom steigt in diesem Bereich aber um 8 bis 15 A je Millisekunde, und der gemessene Wert hinkt durch das Filter vor dem ESP32 (0,77 ms) und die Abtastung nach. Abgeschaltet wird deshalb erst bei 31 bis 41 A. Mit 97 °C warmer Fahne und der Auslegungsregel von TI (ein MOSFET trägt alles) liegt Q7 oder Q8 damit weiter über der SOA; auch bei einer Aufteilung von 65 zu 35 bleibt keine Reserve. Der Wechsel auf PSMN1R0-100ASE genügt allein ebenfalls nicht. Beides zusammen, wie B05-01 es bevorzugt, reicht gerade, wenn IMON abgeglichen ist. Soll der MOSFET-Typ bleiben, braucht es eine niedrigere Schwelle und eine viel schnellere Abtastung.",
+   "nachweis": "rechnungen/S06_abbruch_imon.txt, SOA-Ausnutzung nach TI (Rechteckpuls E/Ppk, Minderung (175 − T)/150), Kurzschluss 20 mΩ, 42 V, bei 25/65/97 °C mit einem FET, in Klammern 97 °C bei Teilung 65/35: heute 2,4/3,3/4,7 (2,9); 15 A, 1 ms ohne Abgleich 0,78/1,06/1,50 (1,07), mit Abgleich 0,67/0,91/1,28 (0,96); nur PSMN1R0-100ASE 1,4/1,9/2,7 (1,6); beides mit Abgleich 0,41/0,56/0,79 (0,55); 10 A, 0,2 ms mit Abgleich 0,39/0,53/0,75 (0,52); dazu C251 33 nF 0,31/0,43/0,60 (0,41); PSMN1R0-100ASE mit 10 A, 0,5 ms 0,25/0,34/0,48 (0,33). Mit 100 mΩ Fehlerwiderstand liegen die Fälle mit Abbruch rund 12 % niedriger, die ohne Abbruch bis 6 % höher. TI empfiehlt eine Reserve von 1,3 bis 1,5, also höchstens 0,77 bis 0,67. B05-01 nennt für 1 ms Reaktion 0,4 und 0,6, weil dort die 125-°C-Kurve von Nexperia gilt; sie entspricht nach der Gegenprüfung rund 237 °C Sperrschicht, TI rechnet bis 175 °C. Filter: 6,98 kΩ mal 110 nF. Fehler des ADC ±4,8 A ohne und rund ±1 A mit Nullabgleich und 6-dB-Bereich (B05X-01). Untere Grenze der Schwelle: Solange der Bus unter 3 V steht, fließen beim normalen Hochlauf 4,1 A, ungünstig 6,7 A; 10 A sind deshalb nur mit Abgleich frei von Fehlauslösungen.",
+   "empfehlung": "Den Abbruch so auslegen: IMON vor jeder Freigabe bei gesperrtem Gate auf null abgleichen, Messbereich 6 dB, Schwelle 10 A, während der Rampe mindestens alle 0,2 ms abtasten (eigene Aufgabe oder Schwellwertvergleich des ADC, nicht der 10-ms-Takt) und das Gate sofort sperren. Mit PSMN1R0-100ASE genügen 10 A und 0,5 ms und lassen Reserve 2. C251 auf 33 nF zu verkleinern hilft zusätzlich, ist aber mit der ADC-Genauigkeit abzustimmen (B11-09). Nachweis am Prototyp mit strombegrenzter Quelle: vom Überschreiten von 10 A bis zum Sperren des Gates höchstens rund 1,2 ms. Bis dahin gilt weiter: Bus vor jeder ersten Freigabe auf Kurzschluss messen.",
+   "auswirkung": "Wird nur die Firmware wie vorgeschlagen geändert, gilt B05-01 als erledigt, obwohl Q7 oder Q8 beim Start in einen Kurzschluss auf warmer Platine weiter durchlegieren kann. Danach wirken Not-Halt, Watchdog und Überstromschutz der Antriebe nicht mehr.",
+   "quellen": [
+    "Texas Instruments, SLVA673A, Robust Hot Swap Design, S. 8–10, 14",
+    "Texas Instruments, TPS4811-Q1, SLUSEE5E (April 2026), S. 26 (IMON)",
+    "Nexperia, PSMN1R4-100ASE, 20.10.2025, S. 4 und 7; PSMN1R0-100ASE, 20.10.2025, S. 4, 6 und 7",
+    "ergebnisse/B05.json (B05-01), gegenpruefung/B05.json (B05-01, B05X-01)"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01-11",
+  "B03A-01",
+  "B03A-02",
+  "B03C-04",
+  "B03C-05",
+  "B04-01",
+  "B04-03",
+  "B04-05",
+  "B04-06",
+  "B04-07",
+  "B04-09",
+  "B05-01",
+  "B05-05",
+  "B05-07",
+  "B05X-03",
+  "B06-01",
+  "B06-04",
+  "B06-10",
+  "B09-01",
+  "B09-02",
+  "B09-03",
+  "B09-07",
+  "B09-09"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B16X-02",
+   "grund": "Nur der Satz „Schaden an der Platine entsteht dadurch nicht“: Durch U3 fließen beim Kurzschluss an der Klemme oder im Armkabel gerechnet 85 bis 250 A rückwärts (dort 18 bis 99 A). Das Datenblatt gibt dafür keinen Wert an, und TI warnt in SLVA862A, S. 6, vor Schäden durch unbegrenzten Rückstrom; siehe S06-01. Der übrige Befund wird nicht bestritten."
+  }
+ ],
+ "bemerkung": "Zu B05-01/B06-01 (eigene Rechnung vor dem Lesen, S06_start_in_kurzschluss.txt, S06_sperrschicht.txt, S06_abhilfe.txt): Abschaltung nach 14,5 bis 17 ms, 1,7 kW und 6,4 J je FET bei gleicher Teilung, 3,4 kW und 15,5 J, wenn ein FET alles trägt; SOA-Ausnutzung 1,1 bis 2,4 (Fahne 25 °C) und 2,2 bis 4,5 (97 °C), Sperrschicht 184 bis 436 °C. Betroffen sind auch Lasten von 0,05 bis 0,42 Ω. Eine Reserve nach TI (mindestens 1,3) entsteht mit den bestückten MOSFETs nur, wenn der Strom während der Rampe schon bei 15 bis 20 A wirklich abgeschaltet ist (1,8 und 1,3 bei 97 °C); 40 A ergeben 0,57, andere Werte für R34/C400 höchstens 0,33 bei vertretbarem Einschaltstrom. Was das für die vorgeschlagene Abhilfe heißt, steht in S06-04. TI rät von der Gate-Rampe an parallelen Haupt-MOSFETs ausdrücklich ab (SLUSEE5E S. 20). Zu B04-01 und B05X-03: Ausnutzung 0,40/0,78 (drei gleiche FETs, 25/97 °C) und 1,6/3,1 (ein FET) beim Kurzschluss; auf 4337 µF 1,1 bis 1,3 (25 °C) und 1,9 bis 2,4 (90 °C) mit einem FET (S06_hochlauf_real.txt, zwei Auswertungen), also weniger als in der Gegenprüfung (1,87/3,18); der Schluss bleibt. Zu B09-02: TI hat den Anlauf in reine Kapazität gemessen (SLVAEB9A, Tab. 4-1, neu geladen): 32 V, 32 mF in 2,14 s bei 25 °C und 16 mF in 2,62 s bei 105 °C. Das entspricht rund 20 und 8 mF bei 42 V auf dem Prüfboard; unsicher ist also nicht die Kapazität allein, sondern die Last während der Rampe. B03A-01 war nicht unabhängig gefunden, wird aber durch eine Auslegungsregel von TI gestützt: Die negative Klemmspannung am Eingang darf 85 V minus Ausgangsspannung nicht überschreiten, hier 43 V gegen 48 bis 56 V von D1 (SNOSDF6 S. 32). In stand/bekannt.md fehlen die Befunde B16X-01 bis B16X-03 aus gegenpruefung/B16.json. Beobachtung: Der Ordner rev-a3-layout-280x260/kicad im Paket trägt den Zeitstempel 2026-12-22 12:04:59 UTC, obwohl keine Datei darin neuer ist als der 21.12.; S06 hat dort nichts geschrieben.",
+ "unauffaellig": [
+  "U1, Werte gegen Rechenblatt: R(ILIM) 15,00 kΩ gegen 14,97 kΩ, R(ISCP) 3,65 gegen 3,64 kΩ, C(TMR) 33 gegen 34,3 µF, Teiler für Unter- und Überspannung auf 0,1 % genau; Latch sicher (TMR-Endwert höchstens 0,35 V gegen 1,04 V).",
+  "U1, normales Einschalten: 1,5 A, 65 W, SOA-Reserve 59 bei 97 °C Fahne; ungünstigste Ecke 24 A und Reserve 39. Kein CdVdT nötig.",
+  "U1, Kurzschluss im Betrieb: Spitzenstrom 257 bis 702 A, Abschaltung nach 27 bis 33 µs, 17 bis 67 mJ in den MOSFETs, 120 bis 157 mJ in D1; Gate-Entladung 3,4 bis 4,7 µs statt 0,1 µs auf dem Prüfboard, vertretbar.",
+  "U1, C2 1 µF statt 1,44 µF: Einbruch der Ladungspumpe 1,1 bis 1,6 V, unkritisch. Kondensator an der gemeinsamen Source (1 µF in Bild 8-1, 0,1 µF auf dem Prüfboard) fehlt; er stützt bei TI die Speisung von VS über die Diode und hat hier keine erkennbare Aufgabe.",
+  "U2, Werte gegen Rechenblatt: R(IWRN) 39,7 gegen 39,67 kΩ, R(ISCP) 2,74 gegen 2,73 kΩ, Latch sicher (0,33 V gegen 1,11 V), IMON 10,465 mV/A, höchstens 2,17 V am ADC-Teiler.",
+  "U2, normaler Hochlauf mit der gemessenen Kapazität von 4337 µF und 5 A Last: Reserve 2,0 bei 97 °C, wenn ein FET alles trägt; mit 20 % mehr Kapazität 1,9 (S06_hochlauf_real.txt).",
+  "U2, R400 1 kΩ statt der von TI genannten 220 bis 470 Ω: höchstens 72 mA für rund 50 µs in PD, +0,1 V am Gate, unkritisch.",
+  "U3/U4 nach SLVC765B: I(OL) 2,76/2,98/3,20 A und 1,82/1,98/2,14 A, UVLO 24,1/22,6 V, OVP 49,4/46,2 V, SHDN 3,2 V bei 42 V und 4,6 V bei 60 V, Rampe 1,8 bis 2,8 V/ms. Der Start in einen Kurzschluss wird hier, anders als bei U1 und U2, durch I(OL) und Wärmeregelung begrenzt.",
+  "U12 TLV1117LV33: Ausgangskapazität wirksam 20 bis 32 µF (gefordert 0,5 µF, ESR ohne Untergrenze), 1,7 V Abstand gegen höchstens 0,7 V Dropout, keine Mindestlast, Einschaltspitze 1,1 bis 1,7 A für 54 bis 96 µs.",
+  "U15 LT3014B: 3,19 bis 3,50 V, Ausgang 2,3 bis 3,3 µF (gefordert 0,47 µF), lieferbar 2,3 mA bei 27,5 V gegen höchstens 1,5 mA, Mindestlast durch den Teiler, Anlauf 2 bis 5 ms.",
+  "U30 TPS7A4001: 9,70 bis 10,24 V, Ausgang 7,4 bis 10,7 µF (gefordert 4,7 µF), Teilerstrom 117 µA (gefordert 10 µA); C300 wirksam unter 1 µF, heute durch C312/C313 gedeckt; fehlender Kondensator von OUT nach FB betrifft nur Rauschen und Netzsprünge.",
+  "U31 REF5025: Last 1,7 bis 2,5 µF im Bereich 1 bis 50 µF, stabil ohne Mindest-ESR; der fehlende Kondensator an NR und der fehlende Serienwiderstand kosten nur Rauschen (unter 0,1 mV gegen rund 35 mV Hysterese am Komparator); Anlauf unter 1 ms gegen 12 bis 28 ms Sperrzeit von U36."
+ ],
+ "nicht_geprueft": [
+  "Zulässiger Rückstrom des TPS26631 und Einschaltverzug seines inneren MOSFET nach einem Rückstromereignis: Das Datenblatt nennt beides nicht.",
+  "PC-Wandler (ohne Typenschild): Eingangskapazität, ESR, Drossel und Verpolschutz unbekannt; mit Annahmen gerechnet.",
+  "Stabilität der linearen DGATE-Regelung von U1 mit drei Gates zu je 24 nF und bis zu 81 mm Leitung: TI gibt weder Grenze noch Modell an.",
+  "Wirkliche Stromteilung paralleler MOSFETs beim Start in einen Kurzschluss: Nexperia gibt keine Streuung der Schwellenspannung innerhalb eines Loses an; gerechnet sind gleiche Teilung, 65/35, 80/20 und ein FET allein.",
+  "ESR der Keramikkondensatoren nur als Klassenwert (2 bis 10 mΩ) angesetzt, nicht aus Herstellerkurven gelesen.",
+  "PSpice-Modelle von TI wurden nicht verwendet."
+ ],
+ "fragen": [
+  {
+   "frage": "Welche Eingangsschaltung hat der PC-Wandler (Kapazität, ESR, Drossel, Verpolschutz)?",
+   "annahme": "470 µF mit 30 mΩ, keine Drossel, kein Verpolschutz; Spanne 470 bis 1000 µF und 15 bis 60 mΩ gerechnet."
+  }
+ ],
+ "annahmen": [
+  "Quelle 42 V (10 Zellen voll), 60 mΩ und 1 µH, Spanne 30 bis 100 mΩ und 0,5 bis 3 µH.",
+  "Fahnentemperatur 97 °C als warmer Betriebsfall nach dem Wärmemodell des Entwurfs; Minderung der SOA nach TI mit (175 °C − T)/150 K, dazu die 125-°C-Kurve von Nexperia.",
+  "Bei parallelen MOSFETs trägt im Linearbetrieb ein FET den ganzen Strom (Regel aus SLVA673A, S. 10); gleiche Teilung ist als günstiger Fall mit angegeben.",
+  "Wirksame Kapazität der Keramikkondensatoren aus den Kurven von KEMET, TDK und Murata, dazu Toleranz und Temperaturgang.",
+  "Körperdiode des TPS26631 mit 0,7 V und 8 mΩ, Kabel zu J9 0,75 mm² mit 0,8 µH/m hin und zurück.",
+  "Der Ruhestrom I(Q) des LM74930 fließt überwiegend über VS.",
+  "Beim Start in den Kurzschluss gelten die typischen Übertragungskennlinien bei 25 °C ohne Rückwirkung der Erwärmung; B05 und B06 rechnen mit Rückwirkung und kommen auf ähnliche Werte."
+ ],
+ "dateien": [
+  "notizen/S06.md",
+  "rechnungen/S06_ti_rechner.py",
+  "rechnungen/S06_platine_rechner.py",
+  "rechnungen/S06_platine_rechner.txt",
+  "rechnungen/S06_tps2663.py",
+  "rechnungen/S06_tps2663.txt",
+  "rechnungen/S06_kondensatoren.py",
+  "rechnungen/S06_kondensatoren.txt",
+  "rechnungen/S06_soa.txt",
+  "rechnungen/S06_fet_kurven.py",
+  "rechnungen/S06_start_in_kurzschluss.py",
+  "rechnungen/S06_start_in_kurzschluss.txt",
+  "rechnungen/S06_sperrschicht.py",
+  "rechnungen/S06_sperrschicht.txt",
+  "rechnungen/S06_abhilfe.py",
+  "rechnungen/S06_abhilfe.txt",
+  "rechnungen/S06_hochlauf_real.py",
+  "rechnungen/S06_hochlauf_real.txt",
+  "rechnungen/S06_gate_lm74930.py",
+  "rechnungen/S06_gate_lm74930.txt",
+  "rechnungen/S06_regler.py",
+  "rechnungen/S06_regler.txt",
+  "rechnungen/S06_abstaende.py",
+  "rechnungen/S06_abstaende.txt",
+  "rechnungen/S06_efuse_stoss.py",
+  "rechnungen/S06_efuse_stoss.txt",
+  "rechnungen/S06_efuse_stoss.cir",
+  "rechnungen/S06_efuse_stoss_ngspice.txt",
+  "rechnungen/S06_efuse_rueckstrom.py",
+  "rechnungen/S06_efuse_rueckstrom.txt",
+  "rechnungen/S06_bereitschaft_u2.py",
+  "rechnungen/S06_bereitschaft_u2.txt",
+  "rechnungen/S06_abhilfen_gegenrechnung.py",
+  "rechnungen/S06_abhilfen_gegenrechnung.txt",
+  "rechnungen/S06_abbruch_imon.py",
+  "rechnungen/S06_abbruch_imon.txt",
+  "datenblaetter/nachgeladen/S06/slvc765b.zip",
+  "datenblaetter/nachgeladen/S06/ti_berichte/slva862a.pdf",
+  "datenblaetter/nachgeladen/S06/ti_berichte/slvaeb9.pdf"
+ ]
+}

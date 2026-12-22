@@ -1,0 +1,336 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "F05",
+ "umfang": "Fehlerarten (FMEA) aller 69 Bauteile der Blätter 06a_aon_wake_p1 und _p2: Always-on-Versorgung, Taster, Startfenster, Selbsthaltung, Hauptfehler-Latch. 410 Fehlerarten in vier Zuständen, 1640 bewertete Zeilen.",
+ "vorgehen": "Fehlerliste maschinell aus dem Datenmodell erzeugt (Widerstände offen, kurz, halb, doppelt; Kondensatoren kurz, offen; jeder IC-Pin offen, jedes Nachbarpaar kurz, jeder Ausgang auf 0 und 1; Transistor; Stecker und Kabel). Für die Wirkung einen eigenen Simulator aus der Netzliste gebaut (Knotenspannungen mit Ausgangswiderständen, Verhaltensmodelle nach Datenblatt für LTC2954, LTC6993, TPS3839, LT3014B, LM74930, LVC-Logik und ESP32-Firmware) und 332 verschiedene Fehler in 31 Abläufen und zwei bis vier Annahmen für offene Eingänge gerechnet, zusammen 29636 Läufe. Fälle, die das Modell nicht abbildet, von Hand gerechnet. Firmwarekern unverändert übersetzt und mit gescheitertem Abschalten ausgeführt. Bekannte Befunde erst danach gelesen; daraus den Filter C6 in das Modell aufgenommen und alles neu gerechnet.",
+ "bemerkung": "Zeilen je Klasse: S 1210, E 182, V 204, G 44. Nach der schlechtesten Klasse je Fehlerart: S 261, E 48, V 78, G 23. Von den 23 G-Fehlerarten gehören 22 zu F05-01 und eine zu F05-05. Ergänzung zu B07-08: Steigt AON_3V3 ungeregelt an, gilt ESP_MAIN_HOLD (3,0 V an U22.2) ab rund 6,7 V nicht mehr als high; der Hauptschalter fällt nach 3 bis 6 ms ab, ein Neustart bricht nach 5 s ab. Der Fehler fällt also auf, vorgeschädigte Bausteine nicht. B07-03 ist im eigenen Modell nachvollzogen.",
+ "befunde": [
+  {
+   "id": "F05-01",
+   "bereich": "B07",
+   "pruefpunkt": "B07.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Einzelfehler im Aus-Zustand schalten den Roboter ohne Tastendruck ein: Schluss an der Tasterleitung (C202, D407, Kabel an J20), Schluss der Taster-Ader zu einer LED- oder Not-Halt-Ader oder offene Lötstelle am LTC2954",
+   "ort": {
+    "refdes": [
+     "J20.1",
+     "D407",
+     "C202",
+     "R204",
+     "U20",
+     "U19",
+     "U16.1",
+     "U16.6",
+     "R206",
+     "U64",
+     "U25",
+     "J18.1",
+     "J18.2",
+     "J22.1",
+     "J22.2"
+    ],
+    "netze": [
+     "PB_CONNECTOR",
+     "PB_RAW_N",
+     "PB_PRESSED",
+     "PB_LTC_N",
+     "WAKE_EN_OD",
+     "WAKE_RAW_EN",
+     "AON_WAKE_EN"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     23.0,
+     230.0
+    ]
+   },
+   "beschreibung": "22 der 410 untersuchten Fehlerarten schalten den Hauptschalter ohne Tastendruck ein, wenn sie im Aus-Zustand auftreten. (1) Elf Fehler halten den Tastereingang dauernd auf „gedrückt“: ein Riss in C202, ein gegen Masse gequetschtes Kabel an J20 (ebenso eine durchlegierte D407, schon ein Nebenschluss unter 2,9 bis 5,1 kΩ genügt), offene Lötstellen an R204, U20 und U19. Für U16 ist das ein normaler Tastendruck, der Hauptschalter schaltet nach rund 0,17 s ein. Die Sperre „erst loslassen“ wirkt nur beim Anstecken des Akkus. Die Firmware bemerkt nichts, weil U16 im eingeschalteten Zustand nur eine neue Flanke meldet. (2) Vier Kabelfehler entstehen, wenn die Taster-Ader eine Ader berührt, die im Aus-Zustand niederohmig an Masse liegt: 5 V oder Daten der LED-Leiste (J18), 3,3 V oder Rückleitung der Not-Halt-Schleife (J22). Fällt die Schiene nach einem Abschalten erst nach der Sperrzeit von U16 (200 bis 325 ms) ab, was die Rechnung meist ergibt, geht der Roboter außerdem nach jedem Abschalten von selbst wieder an, auch nach einer Abschaltung durch das Hauptfehler-Latch. (3) Sieben Fehler sitzen in der Freigabekette. EN des LTC2954-1 ist ein offener Drain, R206 zieht das Netz auf high: Öffnet im Aus-Zustand die Lötstelle an U16.6 oder U16.1 oder bleibt U64 oder U25 auf high hängen, schaltet der Hauptschalter sofort ein und lässt sich weder mit dem Taster noch durch die Firmware abschalten. B07X-01 beschreibt diese Lötstellen nur für den laufenden Betrieb und für das Anstecken; beim Anstecken verriegelt das Hauptfehler-Latch, weil C6 noch nicht geladen ist.",
+   "nachweis": "Netzliste: J20.1 – R205 1 kΩ – PB_RAW_N (R204 10 kΩ nach AON_3V3, C202 10 nF) – U20 – U19 – U16.2; U16.6 – R206 47 kΩ nach AON_3V3, R207 1 MΩ – U64 – U25 – R417 – U1.6. LTC2954 (2954fb S. 9 bis 11): EN wird high, wenn PB 32 ms plus ONT-Zeit low bleibt. Loslassen ist dafür nicht nötig, und ohne Loslassen beginnt auch der Zwangs-Aus nicht. Eigener Simulator aus der Netzliste, rechnungen/F05_einzellaeufe.txt: C202 kurz im Aus-Zustand → ein nach 175 ms, bleibt ein; U16.6 offen im Aus-Zustand → ein nach 3 ms, Lösen von ESP_MAIN_HOLD und 10 s Tastendruck ohne Wirkung; U16.6 schon beim Anstecken offen → kein Start; Ader an 5 V oder 3,3 V, Schienen stützen 0,4 s: Abschalten bei 10,30 s → wieder ein bei 10,88 s; Überstromabschaltung bei 10,00 s → wieder ein bei 10,59 s (fehlerfrei bleibt der Hauptschalter in beiden Fällen aus). 15 der 22 Fehlerarten wirken unabhängig vom Pegel offener Eingänge, bei 7 hängt es vom Leckstrom ab. EN offen: WAKE_EN_OD = 3,34 V × 1 MΩ / 1,047 MΩ = 3,19 V, U64 schaltet spätestens bei 2,1 V auf high. Beim Anstecken gibt U17 nach höchstens 0,35 s frei, C6 braucht mindestens rund 0,4 s. Schienenschluss: U20 meldet „gedrückt“, sobald die Schiene unter 0,69 bis 1,06 V fällt; C246 (1000 µF) entlädt sich von 3,3 V dahin mit 2 bis 10 mA Restlast in 1,25 bis 0,25 s. Fällt die Schiene schon innerhalb der Sperrzeit ab, ist das Verhalten im Datenblatt nicht festgelegt. Rechnung: rechnungen/F05_analog.txt, Abschnitte E, H, M, P. Der Einzelfehlerlauf zu B07.10 legt jeden Fehler schon beim Anstecken an und zeigt diese Fälle deshalb nicht.",
+   "empfehlung": "Tasterleitung doppelt isoliert und getrennt von der LED- und der Not-Halt-Leitung führen und das im Kabelplan festschreiben. C202 in einer Ausführung bestellen, die bei einem Riss offen ausfällt (Soft Termination oder Open Mode). In die Bedien- und Prüfanleitung: Läuft der Roboter von selbst an oder geht er nach dem Abschalten wieder an, Akku trennen; Arbeiten am Roboter nur mit getrenntem Akku. Für Rev B den Start erst durch das Loslassen innerhalb einer Höchstzeit auslösen, PB_PRESSED auf einen ESP32-Eingang führen, damit die Firmware einen dauernd gedrückten Taster nach dem Start meldet und wieder abschaltet, und die Freigabe so anordnen, dass ein offener Anschluss „aus“ bedeutet (LTC2954-2 mit invertierendem Puffer, siehe B07X-01).",
+   "auswirkung": "PC, 5-V-Zweig und ESP32 gehen unbeaufsichtigt an. Die Antriebe bleiben zunächst gesperrt; nach der Entscheidung vom 2026-12-19 darf die Robotersoftware sie danach aber jederzeit freigeben. Wer am ausgeschalteten Roboter arbeitet, muss mit plötzlich anstehender Systemspannung rechnen. In Gruppe 2 gilt die gesperrte Anforderung „neuer Tastendruck nach jedem Hauptfehler“ (MAIN-001) nicht mehr, und ein wegen Unterspannung heruntergefahrener Roboter startet wieder. In Gruppe 3 hilft nur das Trennen des Akkus; sonst entlädt er sich bis zur Unterspannungsabschaltung bei rund 29 V.",
+   "quellen": [
+    "Analog Devices/Linear, LTC2954, 2954fb, S. 3, 4, 6, 9–11",
+    "Texas Instruments, SN74LVC1G14, SCES218AA, S. 7",
+    "Texas Instruments, SN74LVC1G17, SCES351Y, S. 6",
+    "Texas Instruments, TPD1E10B06, SLLSEB1G, S. 5",
+    "Texas Instruments, TPS3839, SBVS193D, S. 8",
+    "Netzliste (Blätter 06a_aon_wake_p1 und _p2, 06c, 08)",
+    "docs/decisions/2026-12-19-pmu-linux-integration.md",
+    "hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, MAIN-001, SW-003"
+   ]
+  },
+  {
+   "id": "F05-02",
+   "bereich": "B07",
+   "pruefpunkt": "B07.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Scheitert das Abschalten über ESP_MAIN_HOLD, bemerkt es die Firmware nicht: 24 Einzelfehler halten KILL oder die Hauptfreigabe high, und der zweite Abschaltweg bei defektem Motion-Schalter (E4b) fällt damit unerkannt aus",
+   "ort": {
+    "refdes": [
+     "U21.3",
+     "U21.4",
+     "R208",
+     "R209",
+     "R210",
+     "U22",
+     "U16.8",
+     "U16.6",
+     "U64",
+     "U25.4",
+     "R417",
+     "R29",
+     "U10.22"
+    ],
+    "netze": [
+     "STARTUP_RSET",
+     "STARTUP_DIV",
+     "STARTUP_GRANT",
+     "KILL_HOLD_OR",
+     "WAKE_KILL",
+     "WAKE_EN_OD",
+     "AON_WAKE_EN",
+     "MAIN_EN",
+     "ESP_MAIN_HOLD",
+     "SYS_BUS_ADC"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 33 und 84 bis 88"
+   },
+   "beschreibung": "Kurzer Tastendruck, Unterspannungsstufe 3, Übertemperatur 80 °C, Linux-Ausfall und der erkannte Defekt des Motion-Schalters (FW-66, E4b) enden alle damit, dass die Firmware ESP_MAIN_HOLD löst. Das wirkt nur über U22, R213, KILL, U16, U64 und U25. 15 Fehlerarten halten KILL high: ein offener R208 oder U21.3 (der Impuls des LTC6993 endet nicht mehr), ein offener oder um mehr als rund 12 % verstellter Teiler R209/R210 (Ausgang in Ruhe high), ein auf high hängendes U21 oder U22. Das Startfenster endet dann auch nicht: Startet der ESP32 nicht, bleibt der Hauptschalter ohne Firmware ein. Langer Tastendruck und Hauptfehler schalten in diesen 15 Fällen noch ab. Bei 9 weiteren (EN, Versorgung oder Masse des LTC2954 offen, U64 oder U25 auf high, Lötbrücke U25.4–U25.5) wirkt auch der Taster nicht mehr. Die Firmware trägt in allen Fällen „PMU ausgeschaltet“ ins Protokoll ein, kehrt danach in jeder Runde sofort zurück und meldet das gescheiterte Abschalten nie. Nur der Mensch sieht es, weil der Roboter mit violetter LED anbleibt. Trifft der Fehler mit einem durchlegierten Motion-Schalter zusammen, bleiben die Antriebe trotz betätigtem Not-Halt unter Spannung.",
+   "nachweis": "LTC6993 Rev. F S. 10 und 18: Unter rund 500 nA am SET-Pin steht der Taktgeber, ein Impuls beginnt noch, endet aber nicht. Das gilt für R208 und U21.3, wenn sie bei angestecktem Akku öffnen; nach neuem Anstecken endet schon der Anlauf nicht (S. 15) und der Start bricht nach 0,5 s ab. S. 12 und 13: Teilerverhältnis ab 0,5 bedeutet Ausgang in Ruhe high (Sollwert 0,470; 0,5 wird bei R209 −11,3 % oder R210 +12,7 % erreicht). Simulation (rechnungen/F05_einzellaeufe.txt): R208 offen, Start ohne ESP32 → Hauptschalter nach 11,8 s noch ein statt aus nach 5,03 s; HOLD gelöst → bleibt ein; langer Druck → aus nach 6,46 s. Von den 24 Fehlerarten wirken 15 unabhängig von Leckströmen, 7 nur bei high schwebendem Eingang, bei 2 ist der Pegel nicht eindeutig (rechnungen/F05_zaehlung.txt). Eine davon ist die Lötbrücke U25.4–U25.5: U25 zieht die mit 10 kΩ gespeiste AON_3V3 auf rund 1,0 bis 1,25 V, an MAIN_EN stehen 0,49 bis 0,63 V; garantiert aus ist der LM74930 erst unter 0,41 V (typisch 0,7 V). Unveränderter Firmwarekern pmu_core (rechnungen/F05_fw_abschalten.txt): Fall 1, KILL hängt high: letztes Ereignis 0x0506 POWER_OFF, danach 30 min nichts. Fall 2, Motion-Schalter leitend, Not-Halt offen, KILL high: Ereignisse 0x0406, 0x0408, 0x0506, danach 10 min lang 40 V am Motion-Bus ohne weitere Meldung. Ursache im Code: „if (o->released) return;“. E4b nennt den Hauptschalter als zweiten Abschaltweg, E4c als einzigen Weg des Not-Halts bei defektem Motion-Schalter. B07X-01 behandelt nur EN offen und ohne diese Folge; B08-04 und B08X-01 setzen voraus, dass das Lösen von HOLD wirkt.",
+   "empfehlung": "Firmware: Liegt der Systembus (SYS_BUS_ADC) 2 s nach dem Lösen von ESP_MAIN_HOLD noch nahe der Akkuspannung, „Abschalten gescheitert“ protokollieren, auf LED und CAN dauernd melden und nichtflüchtig merken; Antriebe nach dem nächsten Start bis zu einer Quittung sperren. (Der Systembus ist das bessere Kriterium als die eigene Laufzeit, weil der ESP32 am Prüfstand aus J11 weiterläuft.) Prüfstand: Das Startfenster ohne HOLD prüfen (ESP32 im Reset halten, Hauptschalter muss nach 4,80 bis 5,27 s abfallen); das steht in der Abnahmetabelle, fehlt aber in der Prüfstand-Anleitung. Diese Prüfung und B11 bei jeder Wartung wiederholen. Bedienanleitung: Geht der Roboter nicht aus, Taster 10 s halten, sonst Akku trennen. Rev B: einen von U16 unabhängigen Abschaltweg der Firmware direkt auf MAIN_EN vorsehen.",
+   "auswirkung": "Unterspannungs-, Temperatur- und Defektabschaltung der Firmware sind wirkungslos, ohne dass sie es weiß; der Akku entlädt sich bis rund 29 V. Mit einem zusätzlich durchlegierten Motion-Schalter gibt es keinen wirksamen Not-Halt mehr. Als Einzelfehler nicht gefährlich, deshalb mittel.",
+   "quellen": [
+    "Analog Devices, LTC6993-1/-2/-3/-4, Rev. F, S. 10, 12, 13, 15, 18",
+    "Analog Devices/Linear, LTC2954, 2954fb, S. 6, 9–11",
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 6",
+    "Texas Instruments, SFFS950, Oktober 2024, S. 7–9",
+    "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c und app.c",
+    "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4b und E4c",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-65, FW-66",
+    "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Button and fault acceptance table",
+    "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitt 4"
+   ]
+  },
+  {
+   "id": "F05-03",
+   "bereich": "B07",
+   "pruefpunkt": "B07.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ausfälle von Hauptfehler-Latch, 3,3-V-Einbruchsspeicher, Zwangs-Aus und Release-to-Arm bleiben unbemerkt: 78 der 410 Fehlerarten; die Prüfstand-Anleitung prüft davon nur den langen Tastendruck, die Firmware nichts",
+   "ort": {
+    "refdes": [
+     "U53",
+     "U58",
+     "U24",
+     "U23",
+     "U62",
+     "U63",
+     "R262",
+     "C254",
+     "U55",
+     "U56",
+     "U57",
+     "C204",
+     "U16.7",
+     "U17",
+     "U18",
+     "U19",
+     "U59",
+     "TP18",
+     "TP19"
+    ],
+    "netze": [
+     "MAIN_FAULT_ANY",
+     "MAIN_FAULT_SET_N",
+     "MAIN_LATCH_OK",
+     "MAIN_CAPTURE_EN",
+     "SW_POWER_SEEN",
+     "SW_BROWNOUT",
+     "WAKE_PDT",
+     "BUTTON_ARMED",
+     "WAKE_RAW_EN"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitt 4"
+   },
+   "beschreibung": "Vier Schutzfunktionen dieser Blätter werden im normalen Betrieb nie benutzt. Fällt ihre Kette aus, bemerkt es niemand: 27 Fehlerarten nehmen dem Hauptfehler-Latch das Speichern (zum Beispiel C254 kurz, R262 offen, U53, U58 oder U63 auf 0), 24 nur den Speicher für 3,3-V-Einbrüche, 9 nur die Sperre in den ersten 512 ms, 3 den Zwangs-Aus durch langen Tastendruck (C204 kurz, Lötbrücken an U16.7) und 15 die Sperre gegen einen beim Anstecken gedrückten Taster. 29 der 63 Fehlerarten der ersten vier Gruppen wirken in jeder gerechneten Annahme, die übrigen nur bei ungünstigem Pegel eines offenen Eingangs. Ohne Latch schaltet der LM74930 nach einer Unterspannung von selbst wieder ein, sobald sich der Akku über rund 31,7 V erholt. Die Abnahmetabelle in DESIGN_REVIEW_AND_BRINGUP.md verlangt alle vier Prüfungen, die Prüfstand-Anleitung, nach der gearbeitet wird, übernimmt nur den langen Tastendruck (B12). Beim Anstecken mit gedrücktem Taster genügt es nicht, den Hauptpfad zu beobachten: Fällt die Sperre aus, verhindert der noch leere Filter C6 den Start trotzdem, und BUTTON_ARMED hat keinen Messpunkt.",
+   "nachweis": "Simulation aus der Netzliste (rechnungen/F05_einzellaeufe.txt, je Fehlerart rechnungen/F05_sim/merkmale.json): C254 kurz, Unterspannungsmeldung 30 ms lang → Hauptschalter 30 ms aus und wieder ein, fehlerfrei bleibt er aus; C254 kurz, 3,3-V-Einbruch 100 ms im Startfenster → bleibt ein, der ESP32 startet neu; C204 kurz, 10 s Tastendruck → bleibt ein. Zeit bis zum Wiedereinschalten durch U1 allein (C6 47 µF, Teiler 523 kΩ/10,1 kΩ): 1,0 / 0,5 / 0,35 / 0,22 s bei Erholung auf 32 / 33 / 34 / 36 V. Zweite Sperre: Bricht die 3,3 V vorher zusammen (35 bis 100 ms mit PC-Last), löst HOLD und U16 schaltet dauerhaft ab; wirksam wird der Ausfall deshalb nur ohne PC-Last oder im Startfenster von 5 s. Anstecken mit gedrücktem Taster: Hängt PB_RELEASED (U59.4) auf high, geht WAKE_RAW_EN rund 0,5 s lang high, der Hauptschalter bleibt nur wegen C6 aus (typisch 0,65 bis 1,0 s bei 42 bis 36 V, mindestens rund 0,4 s, gegen Freigabe durch U17 höchstens 0,35 s plus Entprellung). Mit offenem C6 startet er (rechnungen/F05_zusatzlaeufe.py). Anzahlen: rechnungen/F05_zaehlung.txt.",
+   "empfehlung": "In Stufe B und bei jeder Wartung vier kurze Prüfungen aufnehmen: TP19 über 1 kΩ an TP16 legen (Hauptpfad muss sofort aus- und ohne neuen Tastendruck ausbleiben); Taster 10 s halten bei gesetztem HOLD; 3,3-V-Einbruch im Startfenster nach dem Ablauf aus B19-07; Akku mit gedrücktem Taster anstecken und dabei WAKE_RAW_EN an R262.1 oder AON_WAKE_EN an TP18 mit dem Oszilloskop aufzeichnen (beide müssen bis zum Loslassen und erneuten Drücken low bleiben). Firmware: Meldet MAIN_FAULT_ESP_N einen Hauptfehler und liegt der Systembus 2 s danach noch oder wieder an, hat das Latch nicht gehalten; melden und Motion bis zur Quittung sperren.",
+   "auswirkung": "Die gesperrte Anforderung „kein Wiederanlauf nach Fehler“ (MAIN-001, SW-003) gilt dann nicht mehr, ohne dass es jemand weiß. Schaden entsteht erst mit einem zweiten Fehler: Unterspannung ohne PC-Last oder im Startfenster (wiederholtes Ein- und Ausschalten), hängende Firmware mit gesetztem HOLD (nur Trennen des Akkus hilft) oder C6 offen (Selbststart beim Anstecken).",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 4, 6, 7, 18, 21",
+    "Analog Devices/Linear, LTC2954, 2954fb, S. 3, 6, 9–11",
+    "Texas Instruments, SN74LVC1G74, SCES794G, S. 4–7",
+    "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Button and fault acceptance table",
+    "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitt 4",
+    "hardware/power-management-unit/REQUIREMENTS_TRACEABILITY.md, MAIN-001, SW-003"
+   ]
+  },
+  {
+   "id": "F05-04",
+   "bereich": "B07",
+   "pruefpunkt": "B07.10",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "WAKE_RAW_EN, AON_RESET_N, PB_PRESSED und STARTUP_GRANT haben keinen Ableitwiderstand: Acht offene Lötstellen lassen Freigabesignale schweben, bei U64 bleibt der Hauptschalter bis zu Minuten eingeschaltet",
+   "ort": {
+    "refdes": [
+     "U64.4",
+     "U64.5",
+     "U17.2",
+     "U17.3",
+     "U20.4",
+     "U20.5",
+     "U21.5",
+     "U21.6",
+     "C254",
+     "R262"
+    ],
+    "netze": [
+     "WAKE_RAW_EN",
+     "AON_RESET_N",
+     "PB_PRESSED",
+     "STARTUP_GRANT"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     84.0,
+     219.0
+    ]
+   },
+   "beschreibung": "Diese vier Netze werden nur von einem Gatterausgang getrieben und führen auf CMOS-Eingänge. Öffnet die Lötstelle am Ausgang oder am Versorgungspin des Treibers, ist ihr Pegel unbestimmt. Am ungünstigsten ist WAKE_RAW_EN: Öffnet U64.4 oder U64.5 im Betrieb, hält allein C254 (1 µF über R262) das Netz auf high. Taster und Firmware können dann nicht mehr abschalten, nur ein Hauptfehler noch; irgendwann fällt der Hauptschalter von selbst ab, auch unter Last. An AON_RESET_N hängen vier Eingänge (U18, U19, U25, U63); offen kann der Hauptschalter abfallen, weiterlaufen oder flattern. PB_PRESSED kann im Aus-Zustand einen Tastendruck vortäuschen (F05-01), STARTUP_GRANT kann KILL dauernd high halten (F05-02). B08-08 beschreibt dieselbe Schwäche für fünf Netze der Motion-Freigabe, nicht für diese Blätter.",
+   "nachweis": "Netzliste: An den vier Netzen liegt kein Widerstand nach LOGIC_GND (R262 führt nur zu C254 und U62). Entladung von C254 von 3,34 V auf 1,45 V: 189 s bei 10 nA, 1,9 s bei 1 µA, 0,08 s bei 25 µA (fünf LVC-Eingänge mit dem Höchstwert 5 µA). Simulation heute gegen je 100 kΩ nach LOGIC_GND (rechnungen/F05_pulldown.txt): Bei U64.4 und U64.5 fällt der Hauptschalter dann nach 0,09 s ab, bei U17.2 und U17.3 sofort, bei U20.4 und U20.5 gibt es keinen Selbststart mehr, bei U21.5 und U21.6 bricht nur noch der nächste Start ab. Das fehlerfreie Verhalten bleibt unverändert.",
+   "empfehlung": "Je einen Widerstand von 100 kΩ von WAKE_RAW_EN, AON_RESET_N, PB_PRESSED und STARTUP_GRANT nach LOGIC_GND ergänzen, wenn das Layout vor der Bestellung ohnehin geändert wird, sonst für Rev B vormerken. Der Mehrverbrauch beträgt 33 µA je Netz, nur bei high; im Aus-Zustand ist nur AON_RESET_N high.",
+   "auswirkung": "Eine einzelne kalte Lötstelle führt zu einem zufälligen statt zu einem sicheren Zustand; bei U64 lässt sich der Roboter für Sekunden bis Minuten nicht abschalten. Geringe Wahrscheinlichkeit.",
+   "quellen": [
+    "Texas Instruments, SN74LVC1G17, SCES351Y, S. 6",
+    "Texas Instruments, SN74LVC1G11, SCES487J, S. 4–5",
+    "Texas Instruments, SCBA004E, S. 2–5",
+    "Texas Instruments, TPS3839, SBVS193D, S. 5"
+   ]
+  },
+  {
+   "id": "F05-05",
+   "bereich": "B03",
+   "pruefpunkt": "B03.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Taster-Ader an J20 verträgt keine Akkuspannung: D407 leitet 42 V ohne Vorwiderstand gegen Masse, und ein Tastendruck schließt den Akku über die dünne Tasterleitung kurz",
+   "ort": {
+    "refdes": [
+     "J20.1",
+     "J20.2",
+     "D407",
+     "R205",
+     "R204",
+     "U20.2"
+    ],
+    "netze": [
+     "PB_CONNECTOR",
+     "PB_RAW_N",
+     "AON_3V3",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     26.46,
+     225.61
+    ]
+   },
+   "beschreibung": "Der Taster sitzt außen am Roboter, seine Leitung führt an Leitungen mit bis zu 42 V vorbei, die nur mit 60 A abgesichert sind. Scheuert dort die Isolierung durch, liegt die Akkuspannung an J20.1. D407 ist eine ESD-Diode mit 5,5 V Arbeitsspannung und sitzt ohne Widerstand direkt am Stecker: Sie leitet ab 6 V und wird zerstört; den Strom begrenzen nur Leiterbahn (0,20 mm) und Tasterader. Brennt sie offen, liegen rund 33 V an R205, und fällt danach auch der Eingang von U20 aus, wird AON_3V3 über R204 angehoben. Drückt jemand in diesem Zustand den Taster, liegt der Akku über zwei dünne Adern an LOGIC_GND. Für J22, J24 und den CAN-Bus ist dieser Fall schon beschrieben (B08-05, B03X-21, B12-03), für J20 nicht.",
+   "nachweis": "TPD1E10B06 S. 5: Arbeitsspannung 5,5 V, Durchbruch mindestens 6 V bei 1 mA, 10 V bei 1 A (8/20 µs), keine Dauerbelastung angegeben. D407 offen und U20 klemmt bei rund 9 V: R205 trägt (42 V − 9 V)² / 1 kΩ = 1,1 W bei zulässigen 0,125 W (0805). U20 hochohmig ausgefallen: über R204 und R205 fließen bis (42 V − 9 V) / 11 kΩ = 3,0 mA in AON_3V3 gegen 0,3 bis 0,6 mA Eigenbedarf, die Schiene steigt über 6,5 V (Folge wie B07-08). Schmelzintegral der Leiterbahn 0,20 mm × 70 µm rund 24 A²s, bei 100 A rund 2,4 ms; einer Ader mit 0,14 oder 0,25 mm² rund 2350 oder 7500 A²s, bei 150 A 0,10 oder 0,33 s. Eine 60-A-Sicherung braucht bei 200 % Strom 1 bis 50 s, bei 300 % 0,3 bis 4 s; die Ader schmilzt also meist zuerst (rechnungen/F05_analog.txt, Abschnitte I, N, O). Leiterquerschnitt, Verlegung und Sicherungstyp sind nicht festgelegt (A3_EXTERNE_STUECKLISTE.csv: EXT_BUTTON und EXT_FUSE „nicht ausgewählt“, EXT_CABLES „offen“).",
+   "empfehlung": "Tasterleitung getrennt von allen 42-V- und 24-V-Leitungen und mit eigener Isolierung verlegen und das zusammen mit der Regel für J22 im Kabelplan festschreiben. Bei der nächsten Layoutänderung einen Widerstand von rund 1,5 kΩ mit mindestens 1 W zwischen J20.1 und D407 legen, bis dahin im Kabelstecker: Der Low-Pegel beim Tastendruck bleibt mit 0,67 V unter der Schaltschwelle von U20 (mindestens 0,94 V), bei 42 V fließen nur 23 mA (0,8 W im Widerstand, rund 0,16 W in D407; deren Dauerbelastbarkeit beim Hersteller erfragen). Gegen den Kurzschluss über den Taster selbst hilft nur die getrennte Verlegung.",
+   "auswirkung": "Verschmorte Tasterleitung am Gehäuse, zerstörte Wecklogik mit unbestimmtem Zustand des Hauptschalters. Setzt einen Isolationsfehler im Kabelbaum voraus.",
+   "quellen": [
+    "Texas Instruments, TPD1E10B06, SLLSEB1G, S. 5",
+    "Texas Instruments, SN74LVC1G14, SCES218AA, S. 5–7",
+    "Yageo, RC-Serie (0805, 0,125 W)",
+    "Littelfuse, MIDI High Performance 70 V (4998), S. 2–3 (Beispiel, Typ nicht festgelegt)",
+    "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B07-01",
+  "B07-05",
+  "B07-08",
+  "B07X-01",
+  "B03B-03",
+  "B18-05",
+  "B20-05",
+  "B20-13"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B07.10 (Aussage im Prüfpunkt, kein Befund)",
+   "grund": "Dort heißt es, nur ein dauernd high liegendes AON_WAKE_EN bewirke einen Selbststart. Das gilt nur für Fehler, die schon beim Anstecken bestehen: C6 an U1.4 braucht mindestens rund 0,4 s, U17 gibt nach höchstens 0,35 s frei, das Hauptfehler-Latch sperrt. Tritt der Fehler im Aus-Zustand auf (C6 geladen), führen 22 Fehlerarten zum Selbststart, siehe F05-01."
+  }
+ ],
+ "unauffaellig": [
+  "Keine der 410 Fehlerarten öffnet das Motion-Gate ohne Anforderung, und keine macht den Not-Halt J22 unwirksam: In allen 1160 Läufen, in denen die Schleife bei freigegebenen Antrieben geöffnet wurde, schloss das Gate sofort und blieb zu.",
+  "144 Fehlerarten lassen den Hauptschalter im Betrieb abfallen, 111 davon in jeder Annahme, meist innerhalb von 12 ms. Folge sind stromlose Antriebe und sinkende Arme (E4a). Von selbst wieder ein geht er danach nur beim Schluss zur LED-Datenleitung (F05-01) und, nach 50 ms, bei einer Lötbrücke zwischen U16.6 und U16.7.",
+  "R200 und R201 begrenzen den Strom in die Always-on-Domäne auf höchstens 2,8 bis 4,2 mA (27,5 bis 42 V). Jeder harte Pegelkonflikt zwischen zwei Ausgängen zieht AON_3V3 auf rund 1 V und führt zum sicheren Aus; höchstens 88 mW je Widerstand bei Kurzschluss, 0,75 W zulässig.",
+  "Kurzschluss jedes der 21 Kondensatoren an AON_3V3: Hauptschalter aus, kein Start, keine Überlastung. Fehlt C201, genügen die übrigen 2,0 µF dem LT3014B (0,47 µF verlangt).",
+  "Ableitwiderstände sind an ESP_MAIN_HOLD (R212/R222), AON_WAKE_EN (R216 gegen R417+R29) und SW_RESET_N (R217 gegen R218+R219) doppelt vorhanden: ein offener bleibt folgenlos.",
+  "Löschweg des Hauptfehler-Latch doppelt: Fällt Q20 aus, sperrt U25; fällt der Weg über U25.3 aus, löst Q20 über KILL ab 512 ms nach dem Einschalten.",
+  "Widerstandswerte halbiert oder verdoppelt, 42 Fälle: Wirkung nur bei R202/R203 (AON 2,3 V, kein Start, oder 5,5 V, noch unter den Grenzwerten), R208 (Startfenster 2,5 oder 10 s) und R209/R210 (Startfenster zu kurz oder KILL dauernd high, siehe F05-02).",
+  "Tasterstecker verdreht: ohne Wirkung. Verwechslung von J20 und J22: Freigabeschleife bleibt offen, Motion gesperrt. Ein Schluss der Taster-Ader zur Not-Halt-Rückleitung J22.2 hebt den Not-Halt nicht auf (0,39 V an U61, Schwelle mindestens 1,0 V).",
+  "Kurzschluss-, Überstrom- und Unterspannungsschutz des LM74930 selbst hängt an keinem Bauteil dieser Blätter."
+ ],
+ "nicht_geprueft": [
+  "Verhalten des LTC2954 bei PB low während des Hochlaufs und während der Sperrzeit: im Datenblatt nicht festgelegt, beide Möglichkeiten gerechnet.",
+  "Verhalten der LVC-Bausteine und des LTC6993 oberhalb von 6,5 beziehungsweise 6 V: keine Herstellerangabe, Durchbruch bei 9 V angenommen.",
+  "Pin-Fehleranalysen der Hersteller gibt es nur für LM74930 (SFFS950) und TPS4811 (SFFS364), nicht für die Bausteine dieser Blätter; Pin offen und Pin kurz sind aus den Datenblättern abgeleitet.",
+  "Teilausfälle im Inneren der Bausteine (Zeitgeber zu schnell oder zu langsam, wandernde Schwellen) nur über hängende Ausgänge und verstellte Bauteilwerte erfasst; keine Ausfallraten.",
+  "Pegel der CAN-Leitungen im ausgeschalteten Roboter: Daten der Gelenkantriebe fehlen; Schluss der Taster-Ader zu CAN deshalb nur unter der Annahme hochohmiger Teilnehmer bewertet.",
+  "Abfallzeit der 5 V und 3,3 V mit echtem Wandler, PC und LED-Leiste nur gerechnet; davon hängt ab, ob der Roboter bei einem Schienenschluss nach jedem Abschalten wieder anläuft (Gruppe 2 in F05-01).",
+  "Messpunkte TP16 bis TP19 und TP33 sowie D407, C407, R417 und R29 gehören zu anderen Blättern und haben keine eigenen Zeilen; D407 kurz wirkt wie der Kabelschluss an J20."
+ ],
+ "fragen": [
+  {
+   "frage": "Laufen die Leitungen von Taster (J20), LED-Leiste (J18) und Not-Halt (J22) im Roboter in einem gemeinsamen Kabelstrang, und welchen Querschnitt hat die Tasterleitung?",
+   "annahme": "Gemeinsame Verlegung ist möglich, weil Taster, LED-Leiste und Not-Halt außen am Gehäuse sitzen; Querschnitt 0,14 bis 0,25 mm²."
+  }
+ ],
+ "annahmen": [
+  "Akku 27,5 bis 42 V, Simulation bei 37 V; Umgebung 40 °C eingebaut.",
+  "Offene CMOS-Eingänge werden mit beiden Pegeln gerechnet, die ungünstigere Wirkung zählt.",
+  "Baustein ohne Versorgung: Ausgänge hochohmig (Ioff der LVC-Reihe). LVC-Baustein ohne Masse: Masse über die Schutzdiode eines low liegenden Eingangs, sonst Ausgang high.",
+  "3,3 V steht 0,25 s nach dem Hauptschalter und fällt 60 ms nach dem Abschalten (Schienenschluss: 0,4 s); HOLD 0,35 s nach der Freigabe durch U26.",
+  "Reihenfolge der Klassen: G vor V vor E vor S. Der Verlust der Abschaltung durch die Firmware zählt als E, weil er beim nächsten Abschalten auffällt."
+ ],
+ "dateien": [
+  "rechnungen/F05_fmea.csv",
+  "rechnungen/F05_fmea_zahlen.txt",
+  "rechnungen/F05_fmea.py",
+  "rechnungen/F05_hand.py",
+  "rechnungen/F05_fehlerliste.py",
+  "rechnungen/F05_netz.py",
+  "rechnungen/F05_laeufe.py",
+  "rechnungen/F05_auswertung.py",
+  "rechnungen/F05_zusatzlaeufe.py",
+  "rechnungen/F05_zaehlung.py",
+  "rechnungen/F05_zaehlung.txt",
+  "rechnungen/F05_einzellaeufe.py",
+  "rechnungen/F05_einzellaeufe.txt",
+  "rechnungen/F05_sim/sim.cpp",
+  "rechnungen/F05_sim/netz.txt",
+  "rechnungen/F05_sim/ergebnis.txt",
+  "rechnungen/F05_sim/merkmale.json",
+  "rechnungen/F05_analog.py",
+  "rechnungen/F05_analog.txt",
+  "rechnungen/F05_pulldown.py",
+  "rechnungen/F05_pulldown.txt",
+  "rechnungen/F05_fw_abschalten.c",
+  "rechnungen/F05_fw_abschalten.sh",
+  "rechnungen/F05_fw_abschalten.txt",
+  "notizen/F05.md"
+ ]
+}

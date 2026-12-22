@@ -1,0 +1,229 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "S01",
+ "umfang": "Zeitbereichssimulation der ganzen Platine Rev A3 mit dem unveränderten Firmware-Kern pmu_core: 387 Abläufe in 20 Gruppen (alle im Auftrag genannten, typisch und in ungünstigen Ecken) und 3400 Zufallsfahrten.",
+ "vorgehen": "Platinenmodell aus Netzliste und Datenblättern (162 Kennwerte mit min/typ/max), Leistungsteil als Knotennetz, Bausteine als Zustandsmaschinen, ESP32 mit Takt und Flash-Sperren, Linux-Gegenstelle über CAN. Das Modell stimmt in 20 von 20 Punkten mit Handrechnungen überein. Jeder Ablauf ist gegen die Unterlagen bewertet; die bekannten Befunde wurden erst danach gelesen und abgeglichen.",
+ "bemerkung": "Von 387 Abläufen verlaufen 203 wie vorgesehen, 85 mit Einschränkung und 99 abweichend; fast alle Abweichungen gehören zu bekannten Befunden (Spalte „Befund“ der Tabelle). Zahlen, die bekannte Befunde ergänzen: B05-01/B06-01: Freigabe auf 3 mΩ bis 0,1 Ω erwärmt Q7/Q8 typisch um 162 bis 177 K, in der Ecke mit 115 A um bis zu 224 K, und nach jeder Quittung nimmt die Firmware einen weiteren Versuch an (drei gespielt, je 162 K); die Handrechnung ergibt 130 K bei 3 mΩ. B06-02: DIP_STOP kommt schon bei 5 bis 20 A vor Stufe 3 (Leerlaufspannung 31,4 bis 34,3 V). B10X-02: Mit ausgefallener Chopper-Versorgung trennen bei 8,6 A Rückspeisung (bei vollem Akku schon bei 6 A) die eFuses PC und Logik nach 5 bis 9 ms, die Software sperrt Motion erst nach 13 bis 43 ms. B07-02/B20-09: Die Wirkung ist nachgespielt (Gate nach einem Absturz 0,45 bis 1,4 s offen, Latch danach gesetzt, Hauptschalter bleibt ein); dass die Pegel stehen bleiben, ist von dort übernommen. B08-04: Hauptschalter aus 7,1 s, 17,6 s oder 95 s nach dem Not-Halt (Linux ohne Antwort, kooperativ, ohne Ausfahren).",
+ "befunde": [
+  {
+   "id": "S01-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ein MOTION_ENABLE, das während des Starts der PMU eintrifft, wird ohne Prüfung der Sperrgründe angenommen und später ausgeführt, auch wenn Linux es schon als gescheitert meldet",
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U10.20",
+     "U27",
+     "U54"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "ESP_MOTION_RESET",
+     "MOTION_ARMED",
+     "MOTION_GATE_EN"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, handle_command() Zeile 105 und pmu_app_step() Zeile 468; firmware/pmu-esp32/main/main.c, Zeilen 66 bis 76 und 112 bis 116"
+   },
+   "beschreibung": "main.c startet den CAN-Empfang (can_start(), Zeile 112) vor pmu_app_init() (Zeile 116). Dort durchsucht der Kern Protokoll und Verlauf; das dauert im Emulator rund 5 s, auf der Platine geschätzt 0,3 bis 1 s. Rahmen aus dieser Zeit warten in der Empfangsschlange. control_task() verarbeitet sie in der ersten Runde, bevor pmu_app_step() zum ersten Mal läuft. Die Sperrgründe stehen dann noch auf 0 (memset in pmu_app_init, Zeile 37) und werden erst in Zeile 468 berechnet. MOTION_ENABLE wird deshalb angenommen, und die gepufferten Lebenszeichen gelten als eben eingetroffen. Startverzögerung und Ladeerkennung halten die Freigabe danach nicht auf: Die Startverzögerung ist kein Stoppgrund, und das Laden wird erst nach 0,5 s erkannt. 20 bis 30 ms nach dem ersten Takt ist das Motion-Gate offen, nach 40 bis 80 ms meldet die PMU ENABLED. Der Linux-Dienst sendet einen Befehl dreimal im Abstand von 0,3 s und meldet dann „PMU antwortet nicht“; Motion geht trotzdem danach an. Ein CAN-Sender wiederholt außerdem einen unbestätigten Rahmen, bis ein Teilnehmer ihn bestätigt, und bei gesperrter Motion ist die PMU der einzige. Ein Freigabebefehl, der bei ausgeschalteter PMU noch in die Sendeschlange gelangt (unter Linux üblich 10 Rahmen, mit Lebenszeichen nach rund 1 s voll), wird deshalb beim nächsten Einschalten zugestellt und ausgeführt. Der Vertrag erlaubt 0x01 nur bei Sperrgrund 0; FW-60 und SW-003 (gesperrt, automatic_motion_after_restart: false) verlangen, dass Motion nach einem Neustart gesperrt bleibt.",
+   "nachweis": "1. Nur der unveränderte Kern (rechnungen/S01_startbefehl.c und .txt): zwei Lebenszeichen und MOTION_ENABLE vor dem ersten Takt ergeben „angenommen“, Motion ein nach 20 ms; derselbe Befehl direkt nach dem ersten Takt wird abgelehnt (Ergebnis 2, Grund 1). Mit 5 A Ladestrom geht Motion ebenso an und erst nach 400 ms wieder aus. 2. Gesamtsimulation (rechnungen/S01_ablaeufe.csv, Gruppe ESP32): MOTION_ENABLE 0,5 s nach PMU_RESTART geht 0,78 s später an (Durchsuchen 0,8 s) oder 4,98 s später (5 s). Mit den Wiederholungen des Linux-Dienstes meldet dieser in 4 von 5 Fällen (0,8 s) und in 5 von 5 Fällen (1,5 s) einen Fehlschlag, Motion geht 0,96 bis 1,96 s nach dem ersten Versuch an. Fremdversorgter Linux-Rechner mit wiederholendem CAN-Sender (Schlange im Modell unbegrenzt), Befehl 5 s vor dem Einschalten: Motion geht 1,69 s nach dem Tastendruck an. In 900 Zufallsfahrten (S01_zufall.txt, Lauf 3) trat das 178-mal auf. Widerlegungsversuch: Nach einem Update sperrt pmu_up_active() den Befehl richtig (Grund 13); bei offenem Not-Halt, ohne gültigen Einstellungssatz und ohne Lebenszeichen verhindert die Stoppbedingung im ersten Takt die Freigabe. Die Hardware (Not-Halt, Watchdog, Überstrom) bleibt wirksam, und die Antriebe bewegen sich ohne Linux-Befehle nicht. Deshalb M; wer den verspäteten Befehl als selbsttätige Freigabe im Sinne von SW-003 wertet, müsste H vergeben.",
+   "empfehlung": "Firmware: Sperrgründe in pmu_app_init() auf „gesperrt“ setzen (mindestens die Bits 0 und 10) und erst in pmu_app_step() freigeben; Empfangsschlange nach pmu_app_init() leeren oder den CAN-Empfang erst danach starten; MOTION_ENABLE erst annehmen, wenn nach dem ersten Takt zwei Lebenszeichen in verschiedenen Takten gekommen sind und die Startverzögerung ab dem ersten Takt abgelaufen ist. Linux-Dienst: nach einer Zeitüberschreitung von MOTION_ENABLE sofort MOTION_STOP_NOW senden und den Zustand abfragen. Optional führt der Befehl den letzten Statuszähler der PMU mit, damit veraltete Befehle auffallen. Testfall in test_app ergänzen: Lebenszeichen und MOTION_ENABLE vor dem ersten pmu_app_step().",
+   "auswirkung": "Nach PMU_RESTART, nach einem Absturz mit weiterlaufendem Linux (B07-02) und am Prüfstand mit getrennt versorgtem Linux-Rechner bekommen die Antriebe Spannung, während Bediener oder Robotersoftware die Freigabe für gescheitert halten. Wer sich auf „nach dem Neustart gesperrt“ verlässt und an den Armen arbeitet, tut das dann bei eingeschaltetem Motion-Bus.",
+   "quellen": [
+    "firmware/pmu-esp32/main/main.c, Zeilen 59 bis 77 und 100 bis 130",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 33 bis 57, 93 bis 108, 440 bis 485",
+    "contracts/hardware/pmu-can-interface.md, Commands 0x01",
+    "requirements.yaml, SW-003",
+    "arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/bridge.py, _request() und command()"
+   ]
+  },
+  {
+   "id": "S01-02",
+   "bereich": "B20",
+   "pruefpunkt": "B20.3",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Drei erlaubte Einstellungen brechen Abläufe ab: Abschalten bei Nichtgebrauch beendet Laden und Update, hohe Unterspannungsstufen sperren die Bedienung aus, die Fristen beim Herunterfahren widersprechen sich",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "contracts/hardware/pmu-parameters.yaml (idle_poweroff_min, uv_shutdown_mv, shutdown_timeout_s, poweroff_after_ready_ms); firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 41 bis 45"
+   },
+   "beschreibung": "Über B06-07 und B20-03 hinaus lassen Grenzen und Regeln drei Fälle zu. Erstens zählt idle_poweroff_min nur „Linux READY, Lebenszeichen gültig, Motion gesperrt“. Genau das gilt auch in der Ladestation und während eines Updates. Jeder Wert unter der Ladedauer schaltet den Roboter in der Station ab; er fährt dann nicht mehr selbst weiter (E10) und muss am Taster gestartet werden. Ein Update, das länger dauert als die Zeit, bricht ab. Zweitens darf uv_shutdown_mv bis 38,0 V gespeichert werden. Liegt die Akkuspannung darunter, fährt die PMU 5 s nach dem Start herunter und wartet dabei nicht auf Linux, weil es sich noch nie gemeldet hat. Das Gerät ist aus, bevor Linux den Wert über CAN zurücknehmen kann. Drittens verlangt keine Regel, dass shutdown_timeout_s (ab 10 s) länger ist als poweroff_after_ready_ms (bis 60 s) und die Zeit, die Linux zum Herunterfahren braucht.",
+   "nachweis": "rechnungen/S01_ablaeufe.csv: Laden mit 5 A und idle_poweroff_min = 1: IDLE_POWEROFF nach 59 s, Hauptschalter aus. Update von 400 KB mit demselben Wert: Abbruch bei 335 KB, Zustand SHUTTING_DOWN. uv_shutdown_mv = 37 800 bei 37,0 V Leerlaufspannung: Hauptschalter 15,9 s nach dem Tastendruck wieder aus, Linux meldet sich erst nach 30 s. shutdown_timeout_s = 10, arms_park_max_ms = 9000, Linux braucht 8 s nach dem Ablegen: Hauptschalter aus nach 10,1 s, POWEROFF_READY kam nicht mehr. Mit den Startwerten (idle_poweroff_min = 0, 31,5 V, 90 s) tritt keiner der Fälle auf.",
+   "empfehlung": "Im Kern: idle nur zählen, wenn weder geladen wird noch ein Update läuft; Stufe 3 nach dem Start erst auswerten, wenn sich Linux gemeldet hat oder linux_start_timeout_s abgelaufen ist, solange die Spannung über 31,5 V liegt. In pmu-parameters.yaml: Obergrenze von uv_shutdown_mv auf rund 34 V senken und die Regel arms_park_max_ms + poweroff_after_ready_ms + 30 s < shutdown_timeout_s ergänzen.",
+   "auswirkung": "Der Roboter bleibt nach dem Laden stehen, ein Update gelingt nie, der Rechner wird hart getrennt, oder das Gerät lässt sich bis zum nächsten Laden nicht mehr einstellen. Kein Schutz fällt aus.",
+   "quellen": [
+    "contracts/hardware/pmu-parameters.yaml, 0x0105, 0x0403, 0x0404, 0x040B",
+    "contracts/hardware/pmu-can-interface.md, Controlled shutdown (Idle power-off)",
+    "ENTSCHEIDUNGEN.md, E10"
+   ]
+  },
+  {
+   "id": "S01-03",
+   "bereich": "B04",
+   "pruefpunkt": "B04.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Mit schwachem Akku lässt sich das Gerät nicht einschalten und zeigt nichts an: sicherer Start erst ab 33,4 V, obwohl die Firmware bis 31,5 V arbeitet",
+   "ort": {
+    "refdes": [
+     "U1.4",
+     "R25",
+     "R26",
+     "U16.1",
+     "U15",
+     "U23"
+    ],
+    "netze": [
+     "MAIN_UVLO",
+     "MAIN_FAULT_N",
+     "AON_3V3"
+    ]
+   },
+   "beschreibung": "Die Unterlagen nennen für den Hauptschalter nur die Abschaltschwelle (29,0 V, 28,0 bis 30,4 V). Beim Einschalten gilt die obere Schwelle des LM74930 (0,585 bis 0,630 V, also 30,9 bis 33,3 V am Akku). Liegt die Spannung darunter, meldet U1 einen Fehler; nach der Startmaske (3 ms) setzt U23 den Hauptfehler, und U16 nimmt die Freigabe nach 0,69 s zurück. Der ESP32 und die LED bekommen nie Strom, der Benutzer sieht keine Reaktion. Nach dem Herunterfahren in Stufe 3 (31,5 V) oder nach einem Ausschalten bei 32 bis 33 V ist ein Neustart also je nach Exemplar nicht möglich. Dazu kommt ein formal fehlender Abstand an U16: Der LTC2954 beginnt garantiert erst bei 2,5 V + 0,7 V = 3,2 V zu arbeiten, AON_3V3 liefert laut Unterlagen mindestens 3,193 V. Treffen beide Grenzwerte zusammen, reagiert der Taster bei keiner Akkuspannung.",
+   "nachweis": "rechnungen/S01_ablaeufe.csv, Gruppe „Start nach Ladezustand“: Start gelingt ab 31,8 V typisch, 30,9 V günstig, 33,4 V ungünstig (Schwelle 0,630 V, Leckstrom 200 nA, 150 mΩ, PC 65 W); darunter Hauptfehler 3,0 ms nach EN und keine Anzeige. LM74930-Q1 SNOSDF6 S. 6; Teiler 523 kΩ/10,1 kΩ. LTC2954 (2954fb, S. 3): VUVL fallend 2,2/2,3/2,5 V, Hysterese 50/400/700 mV (bei 25 °C). In den Zufallsfahrten startet das Gerät bei AON_3V3 = 3,193 V und Schwelle 3,2 V auch mit 35 bis 41 V nicht; typisch liegt die Schwelle bei 2,7 V, der Abstand ist dann 0,6 V. Das gleichzeitige Auftreten beider Grenzwerte ist unwahrscheinlich.",
+   "empfehlung": "In die Bedienungsanleitung: keine Reaktion auf den Taster heißt zuerst „Akku laden“. Einschaltschwelle 30,9 bis 33,3 V in die Tabelle 3.1 der FIRMWARE_ANFORDERUNGEN aufnehmen. Am Prototyp die kleinste Startspannung und die Startschwelle von U16 messen. Für Rev B eine sparsame Anzeige an der Dauerversorgung vorsehen, die bei gesetztem Hauptfehler kurz blinkt, und R202/R203 so wählen, dass AON_3V3 mindestens 3,3 V erreicht.",
+   "auswirkung": "Ein fast leerer Roboter wirkt defekt. Gefährlich ist das nicht; der Akku bleibt vor weiterer Entladung geschützt.",
+   "quellen": [
+    "Texas Instruments, LM74930-Q1, SNOSDF6, S. 6 und 7",
+    "Analog Devices, LTC2954, 2954fb, S. 3",
+    "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, Abschnitt 3.1"
+   ]
+  },
+  {
+   "id": "S01-04",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Das Ereignisprotokoll erfüllt FW-72 nicht: Sofort-Stopps durch Linux fehlen, geplante Stopps nennen keine Ursache, und OV_WARN kann das Protokoll beim Bremsen in einer Minute überschreiben",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 110; motion.c, Zeile 166; monitor.c, OV_WARN"
+   },
+   "beschreibung": "FW-72 verlangt, die Ursache jedes Motion-Stopps nichtflüchtig zu protokollieren. MOTION_STOP_NOW (0x03) hinterlässt keinen Eintrag. MOTION_STOPPED_PLANNED trägt nach pmu-events.yaml die Ursache als Ereigniscode; der Kern schreibt dort 0 oder 1 (Ablage gemeldet oder Höchstzeit). Ein Stopp durch Linux, Laden, Temperatur oder Herunterfahren ist an diesem Eintrag nicht zu unterscheiden. OV_WARN hat keinen Rückschaltabstand und nur 10 ms Filter; die Schwelle 43,5 V liegt 0,18 V über der oberen Einschaltschwelle des Choppers (43,32 V). Zeigt die Busmessung rund 1,7 bis 2,1 % zu viel an, pendelt der Wert beim Bremsen mit vollem Akku um die Schwelle, und jeder Wechsel wird gespeichert. Das kommt zu den bekannten Fehlzuordnungen von Überstrom und Unterspannung hinzu (B05-02, B20-07).",
+   "nachweis": "rechnungen/S01_ablaeufe.csv, Gruppe „Weitere Fehler“: nach MOTION_STOP_NOW kein Eintrag; nach MOTION_STOP_PLANNED ein Eintrag mit Wert 0. Bremsen über 3 s mit vollem Akku: +1,8 % Messfehler und 3 A ergeben 120 Einträge, +2,0 % und 8,6 A ergeben 85 Einträge; 2048 Einträge sind damit nach 51 bis 72 s überschrieben. Bei 0 % und nach Abgleich (±0,2 V) kein Eintrag. Unabgeglichen sind bis ±2,3 V möglich (B20-03).",
+   "empfehlung": "Jeden Stopp mit Quelle eintragen (Linux 0x02 oder 0x03, Laden, Temperatur, Herunterfahren), entweder als neues Ereignis oder im Wert von MOTION_STOPPED_PLANNED wie im Vertrag. OV_WARN erst 0,3 V unter der Schwelle oder nach 1 s zurücknehmen und wiederkehrende Warnungen höchstens einmal je Minute speichern. Testfall ergänzen.",
+   "auswirkung": "Nach einem Vorfall fehlt im Protokoll, wer Motion gestoppt hat, oder ältere Einträge sind verloren. Der Schutz selbst ist nicht betroffen.",
+   "quellen": [
+    "FIRMWARE_ANFORDERUNGEN.md, FW-72",
+    "contracts/hardware/pmu-events.yaml, MOTION_STOPPED_PLANNED und OV_WARN",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, motion.c, monitor.c, events.c"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B05-01",
+  "B06-01",
+  "B05-02",
+  "B20-07",
+  "B05-04",
+  "B05X-02",
+  "B08X-01",
+  "B20X-01",
+  "B08-03",
+  "B08-04",
+  "B06-02",
+  "B06-03",
+  "B10X-02",
+  "B02X-01",
+  "B06-04",
+  "B06-08",
+  "B06X-01",
+  "B06-07",
+  "B07-01",
+  "B07-03",
+  "B07-04",
+  "B07-05",
+  "B10-01",
+  "B10-03",
+  "B16-09",
+  "B11-06",
+  "B11-10",
+  "B14-02",
+  "B06X-05",
+  "B20-02",
+  "B20-03",
+  "B20-05",
+  "B20-08",
+  "B20-13",
+  "B09-07",
+  "B09-04",
+  "B19-05"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B05-05",
+   "grund": "Der Hauptschalter schaltet bei sattem Kurzschluss am Motion-Bus nur in einer Ecke mit ab: 3 mΩ direkt an der Klemme, Akkuleitung 0,8 µH, 50 mΩ und Schwelle 102 A (Akkustrom 180 A). Typisch erreicht der Akkustrom 104 A bei 3 mΩ und 85 A bei 20 mΩ, das Motion-Gate trennt nach 4 bis 13 µs, und der Hauptschalter bleibt ein. Das deckt sich mit der Gegenprüfung („teilweise“); der Titel gilt so allgemein nicht."
+  }
+ ],
+ "unauffaellig": [
+  "Erster Start ohne Einstellungssatz: Selbsthaltung nach 0,54 bis 1,91 s (Grenze 4,7 s), auch mit 120 ms Wandleranlauf, 5 s Durchsuchen und 4,8 s Startfenster; Akkustrom höchstens 4,8 A; Motion gesperrt bis zum Speichern.",
+  "Freigabe mit 0,94/2,5/4,34/5,0 mF bei 32,3/37/42 V in allen Rampenecken: Rampe 25 bis 49 ms, höchstens 6,4 A, 109 W und 14 K je FET, ENABLED nach 73 bis 104 ms, keine Auslösung.",
+  "Bremsen mit Bank und 8,6 A: Motion-Bus höchstens 43,3 V in allen Ecken (obere Chopper-Schwelle, 4,3 Ω, kalter ESR, ohne Antriebskapazität), D60 leitet nicht; typisch reicht die Bank bis 11 A, bei 13 A sprechen Software- und 46-V-Stopp an.",
+  "Not-Halt in jedem Zustand und zu jedem Zeitpunkt der Freigabe: Gate zu 117 µs (langsamste Ecke 177 µs) nach dem Öffnen; Systembus beim Abschalten von 48 bis 60 A höchstens 50,4 V, eFuses lösen dabei nicht aus. Kontaktprellen bis 100 µs stört nicht.",
+  "3400 Zufallsfahrten (103 000 s simuliert, zufällige Kennwerte und Ereignisfolgen): nie ein offenes Motion-Gate ohne Freigabebefehl, nie länger als 50 µs bei offenem Not-Halt; in 2500 Fahrten geprüft: nie ein Hauptschalter-Aus ohne bekannten Grund. Auffälligkeiten nur zu S01-01, S01-03, B07-01, B07-03, B10-03 und B20-08.",
+  "Gleichmäßige Dauerlast 50 bis 60 A: Software-Stopp nach 2,00 s; ab 62 A (früheste Ecke 58 A) trennt das Motion-Gate nach 0,115 bis 0,15 s; typisch bleibt der Hauptschalter immer ein.",
+  "Lastspitzen bis 95 A und 100 ms werden bei vollem Akku mit 50 bis 80 mΩ getragen (bei 150 mΩ stoppt DIP_STOP nach 22 ms); ab 105 A trennt das Motion-Gate nach 0,3 bis 2,4 ms. Kurzschluss im Betrieb: Trennung nach 4 bis 13 µs ohne nennenswerte Erwärmung von Q7/Q8.",
+  "5-V-Einbruch: Zusatzlast bis 6 A ohne Wirkung, ab 8 A für 2 bis 10 ms schaltet der Brownout-Speicher alles aus, kein selbsttätiger Neustart.",
+  "ESP32 hängt: Motion aus nach 1,35 bis 1,83 s; langer Druck schaltet in 14 von 15 Betriebszuständen nach 6,5 s ab, auch bei hängendem ESP32 (Ausnahme: Druck beginnt in den ersten 0,5 s nach dem Einschalten und wird durchgehalten; Verhalten des LTC2954 dabei Annahme). Kurzer Druck wird nur während Bootloader und Firmware-Start nicht gesehen.",
+  "Linux verstummt: Gate zu nach 0,42 bis 0,47 s, mit heartbeat_stale_ms = 1000 nach 0,92 s; Abschalten nach 10,2 min; Rückkehr gibt Motion nicht selbst frei.",
+  "Laden: Erkennung nach 0,50 s, geplanter Stopp nach 3,5 s oder höchstens 10,5 s, Freigabe abgelehnt (Grund 4), Ende 5,0 s nach dem Ladestrom. Über 10,2 A meldet der Hall-Sensor „ungültig“ und Motion stoppt ohne Ablegen; beim Kauf des Ladegeräts beachten.",
+  "Update: bei offener oder laufender Freigabe abgelehnt, Motion bis zur Bestätigung gesperrt, Selbsthaltung hält über den Neustart, Rücknahme nach 120 s, Abbruch nach 60 s ohne Folgen.",
+  "Fristen der Freigabe an der unteren Grenze (100 ms), Einbruchfilter 50 ms, Überspannungsstopp 45,5 V/100 ms, Lebenszeichen 200 ms: Abläufe bleiben richtig, die Hardware steht jeweils dahinter.",
+  "Leitender Q9 oder Q10 (Prüfpunkt B05.8): wird nicht erkannt; Wirkung erst mit einem zweiten Fehler. Fehlt dazu die Bank, steigt der Systembus nach einem Not-Halt beim Bremsen auf 50 V, und die eFuses trennen den Rechner nach 7 bis 28 ms.",
+  "Akku kurz weg bei gesperrter Motion: bis 7 ms ohne Folgen; mit 20 bis 40 A Last trennt ab 1,5 bis 3 ms das Motion-Gate beim Wiederkommen (Akkustrom 116 bis 130 A), in der Schwellenecke der Hauptschalter schon nach 1 ms."
+ ],
+ "nicht_geprueft": [
+  "main/ der Firmware (board.c, can.c, led.c, storage.c) lief nicht mit; Takt, Flash-Sperren, CAN-Empfang und Neustart sind nachgebildet. Startzeit, Dauer des Durchsuchens und Löschzeit des Flash sind Annahmen und müssen gemessen werden.",
+  "Vorgänge unter etwa 1 µs: Abschaltspitzen an Leiterbahnen, SRC von U2 unter Masse, Flanken an CS und ISCP, Schwingen des Motion-Bus. Das Modell hat nur Leitungsinduktivitäten der Kabel.",
+  "SOA und Hot-Spots von Q1 bis Q3; bei durchlegiertem Q7/Q8 stimmt der Einschaltstrom (74 bis 82 A) mit B05X-03 überein, die SOA wurde nicht bewertet.",
+  "Verhalten der echten Antriebe (Rückspeiseprofil, Abschaltspannung, Anlaufstrom) sowie von PC- und Lift-Wandler ohne Typenschild; dafür standen eingeprägte Ströme und Annahmen im Modell.",
+  "BMS des Akkus: nur 27,5 V und 150 A nach 2 s nachgebildet, keine Kennlinie vorhanden; Schmelzsicherungen sind nicht enthalten.",
+  "Zerstörung von D60 und ihr Verhalten danach; bewertet wurde nur die aufgenommene Energie.",
+  "Der echte Linux-Dienst lief nicht im Verbund; sein Verhalten (Lebenszeichen, Ablegen, Herunterfahren, Wiederholungen) ist nachgebildet. Störungen auf dem CAN-Bus wurden nicht gespielt."
+ ],
+ "fragen": [],
+ "annahmen": [
+  "Antriebe 3,4 mF zusätzlich zu 0,94 mF, Ruhestrom 0,6 A, Akku 50/80/150 mΩ mit 0,8 bis 3 µH, PC 35 W (bis 65 W), 5-V-Wandler Mean Well DDR-30L-5.",
+  "TMR-Pins von U1 und U2 entladen bei Unterschreiten der Schwelle über 100 Ω (20 Ω bis 1 kΩ); die Datenblätter nennen keinen Wert.",
+  "FLT von U1 ist im Anlauf und nach dem Sperren nicht aktiv; das Datenblatt sagt dazu nichts.",
+  "Absturz und esp_restart() lassen die Ausgangspegel stehen (nach B07-02 übernommen); EN, Brownout und RTC-Watchdog setzen sie zurück. Beide Fälle wurden gespielt.",
+  "Durchsuchen von Protokoll und Verlauf beim Start 0,3/0,8/5 s, ein Regelschritt 1,5 bis 4 ms, Sektorlöschung 45 ms (30 bis 400 ms).",
+  "Ein CAN-Sender wiederholt unbestätigte Rahmen; dieser Fall ist getrennt ausgewiesen."
+ ],
+ "dateien": [
+  "rechnungen/S01_ablaeufe.csv",
+  "rechnungen/S01_ablaeufe.py",
+  "rechnungen/S01_tabelle.py",
+  "rechnungen/S01_zufall.txt",
+  "rechnungen/S01_zufall.py",
+  "rechnungen/S01_startbefehl.c",
+  "rechnungen/S01_startbefehl.txt",
+  "rechnungen/S01_kennwerte.csv",
+  "rechnungen/S01_modellpruefung.py",
+  "rechnungen/S01_modellpruefung.txt",
+  "rechnungen/S01_kurzschluss_handrechnung.py",
+  "rechnungen/S01_kurzschluss_handrechnung.txt",
+  "rechnungen/S01_platine.cpp",
+  "rechnungen/S01_platine_teil.inc",
+  "rechnungen/S01_fw.c",
+  "rechnungen/S01_fw.h",
+  "rechnungen/S01_sim.py",
+  "rechnungen/S01_bauen.sh",
+  "notizen/S01.md"
+ ]
+}

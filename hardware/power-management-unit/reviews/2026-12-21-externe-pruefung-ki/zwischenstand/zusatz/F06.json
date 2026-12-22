@@ -1,0 +1,229 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "F06",
+ "umfang": "Fehlerarten jedes Bauteils der Blätter 06b_motion_latches, 06c_esp32_p1 und 06c_esp32_p2 (Freigabe, Watchdog, ESP32, 3,3 V): 65 Bauteile, 503 Einzelfehler, je vier Zustände (aus, gesperrt, freigegeben unter Last, Rückspeisung), zusammen 2012 Zeilen in rechnungen/F06_fmea.csv, keine Zeile ohne Bewertung.",
+ "vorgehen": "Der Fehlerkatalog entstand vollständig aus dem Datenmodell und der Padgeometrie: jeder Pin offen, benachbarte Pins kurz, jeder Ausgang auf 0 und 1, Widerstände offen, zehnfach, ein Zehntel und 0 Ohm, Kondensatoren offen, kurz und mit Teilschluss, Stecker und Kabel mit Unterbrechung, Schluss, Verdrehung und Verwechslung. 427 Fehler wurden mit einem Knotenmodell der ganzen Steuerlogik aus der Netzliste und dem unveränderten Firmwarekern pmu_core gerechnet (Kaltstart, Eintritt im gesperrten und im freigegebenen Zustand, danach 19 Stopp- und Abschaltprüfungen, die Hardwarewege zusätzlich mit stehender Firmware; offene Eingänge mit beiden Pegeln, Kurzschlüsse mit ungünstigen Schwellen). Die übrigen 76 (Versorgung, CAN, LED, Fremdspannung) sind nur von Hand mit Datenblattwerten bewertet, 99 der gerechneten zusätzlich von Hand, weil das Modell dort nicht alles abbildet. Erst danach folgte der Abgleich mit den bekannten Befunden.",
+ "befunde": [
+  {
+   "id": "F06-01",
+   "bereich": "B08",
+   "pruefpunkt": "B08.3",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Rücklesung des Not-Halts (IO47) greift erst hinter U61 ab: Sieben Einzelfehler machen J22 dadurch in Hardware und Firmware zugleich wirkungslos",
+   "ort": {
+    "refdes": [
+     "R402.1",
+     "U61.4",
+     "U61.2",
+     "U29.5",
+     "U29.6",
+     "U28.5",
+     "U28.6",
+     "R238",
+     "U10.24"
+    ],
+    "netze": [
+     "MOTION_PERMIT",
+     "MOTION_PERMIT_RAW",
+     "MOTION_PERMIT_SENSE",
+     "CHOP_FAULT_N"
+    ],
+    "lage": "F.Cu, zwischen U61 und R402",
+    "koordinate_mm": [
+     198.54,
+     227.5
+    ],
+    "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E13 (F3); AENDERUNGSLISTE_A3.md, A3-13"
+   },
+   "beschreibung": "B08-01 nennt 14 Einzelfehler, bei denen der Not-Halt auch mit laufender Firmware nicht oder nicht sicher wirkt. Die eigene Fehlersimulation findet dieselben Fehler. Sieben davon haben eine gemeinsame, vermeidbare Ursache: Der Leseeingang IO47 hängt über R402 am Netz MOTION_PERMIT, also am Ausgang von U61, und nicht an der Schleife selbst (MOTION_PERMIT_RAW). Klemmt U61 auf 1, ist einer seiner Anschlüsse 2, 3, 4 oder 5 offen oder sind U61 Pin 4 und 5 oder U29 Pin 5 und 6 verbunden, dann sehen Hardware und Firmware beide eine geschlossene Schleife. E13 (F3) legt den Abgriff an MOTION_PERMIT als Anzeige der Ursache fest (FW-72); dass er zugleich der einzige zweite Weg des Not-Halts ist, steht dort nicht. Aus demselben Grund könnte auch der in B08-02 und B20-06 empfohlene Vergleich von IO47 mit IO42 einen Ausfall von U61 nicht erkennen. Hinzu kommt die Belegung der UND-Gatter: An U29 liegt MOTION_PERMIT (Pin 6) direkt neben 3,3 V (Pin 5, Lücke 0,35 mm), an U28 ebenso CHOP_FAULT_N. Eine Lötbrücke setzt dort gerade das wichtigste Signal des Gatters dauernd auf 1; an U28 gehen dadurch die 46-V-Abschaltung über das Latch und die Fehlermeldung an IO38 zugleich verloren, es bleibt der langsamere Firmware-Stopp bei 45 V. Die drei Eingänge eines UND-Gatters sind gleichwertig; an Pin 1 oder 3 lägen diese Signale neben Masse, und eine Brücke würde sicher abschalten.",
+   "nachweis": "rechnungen/F06_abgriff.py, .txt und .json: 187 Einzelfehler der Freigabekette, jeweils im freigegebenen Zustand eingesetzt, danach J22 geöffnet, mit unverändertem Firmwarekern. Netzliste A3: 13 Fehler ohne wirksamen Not-Halt (der vierzehnte aus B08-01, J22.2 gegen 3,3 V, ist hier mit dem Aderschluss J22.1–J22.2 zusammengefasst). Mit R402.1 an MOTION_PERMIT_RAW bleiben 6, mit R238 aus zwei parallelen Widerständen 5: U54 (Ausgang auf 1, Pins 4–5, Masse offen), Aderschluss an J22 und Kontaktader gegen 5 V. Mit vertauschten Eingängen an U28 entfällt die Brücke U28.5–6 als gemeinsame Ursache. Die 19 Stopp- und Abschaltprüfungen der fehlerfreien Schaltung bleiben mit der geänderten Belegung alle bestanden (F06_abgriff_referenz.txt). Pegel (F06_abgriff_pegel.txt): MOTION_PERMIT_RAW liegt heute bei 2,55 V (ungünstig 2,53 V), der ESP32-S3 braucht mindestens 0,75 x 3,3 V = 2,475 V; die Reserve wäre nur 57 mV. Mit R401 und R239 je 120 Ohm oder R238 2,7 kOhm sind es 2,84 V (ungünstig 2,82 V), Reserve rund 350 mV. Lage: R402.1 liegt 5,3 mm neben der Bahn MOTION_PERMIT_RAW und 8,3 mm neben C243.1.",
+   "empfehlung": "Vor der Bestellung als kleine Layoutänderung: (1) R402 Pin 1 an MOTION_PERMIT_RAW legen, R402 auf 10 kOhm erhöhen (bei Fremdspannung an J22 fließen dann höchstens rund 0,9 statt 9 mA in IO47) und den Schleifenpegel anheben, entweder R401 und R239 je 120 Ohm (Kontaktstrom 1,9 mA, bei Masseschluss 27,5 mA und 91 mW in R401) oder R238 2,7 kOhm (Kontaktstrom 1,05 mA). (2) An U29 und an U28 die Eingänge Pin 1 und Pin 6 tauschen, so dass MOTION_PERMIT und CHOP_FAULT_N neben Masse und ESP_CHIP_EN und MOTION_FLT_N neben 3,3 V liegen; eine Brücke hält dann nur EN auf 1 (U26 wirkt weiter über das Hauptlatch) oder MOTION_FLT_N (U2 verriegelt Überstrom selbst, gegen Unterspannung bleibt der Firmware-Stopp bei 31 V). (3) R238 durch zwei parallele Widerstände ersetzen. Dazu passen die Pull-downs aus B08-08. An einer fertigen Platine lässt sich (1) mit hochgestelltem R402 und einem Draht zu C243.1 nachrüsten. Die Entscheidung E4c (einkanalig) bleibt davon unberührt, die Firmware unverändert; mit dem Vergleich aus B08-02 meldet sie danach auch einen Ausfall von U61. Die übrigen fünf Fehler deckt nur der unabhängige zweite Weg aus B08-01 ab.",
+   "auswirkung": "Ein einziger Ausfall oder eine einzige schlechte Lötstelle an U61 lässt die Antriebe trotz gedrücktem Not-Halt ohne Meldung weiterlaufen, obwohl die laufende Firmware den Fall ohne zusätzliche Bauteile abfangen könnte.",
+   "quellen": [
+    "Texas Instruments, SN74LVC1G17, SCES351Y, S. 6",
+    "Texas Instruments, SN74LVC1G11, SCES487J, S. 3 bis 5",
+    "Espressif, ESP32-S3-WROOM-1 Datasheet v1.8, S. 27",
+    "ENTSCHEIDUNGEN.md, E4c und E13 (F3); AENDERUNGSLISTE_A3.md, A3-13 und Abschnitt 4.2",
+    "rechnungen/F06_abgriff.txt, F06_abgriff_pegel.txt, F06_abgriff_referenz.txt"
+   ]
+  },
+  {
+   "id": "F06-02",
+   "bereich": "B12",
+   "pruefpunkt": "B12.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Ein Einzelfehler am 3,3-V-Regler U12 (Masse-Pin offen oder Ausgang durchlegiert) legt rund 4,9 V an den ESP32; nichts auf der Platine erkennt die Überspannung",
+   "ort": {
+    "refdes": [
+     "U12.1",
+     "U12.2",
+     "U12.3",
+     "U26",
+     "U10.2"
+    ],
+    "netze": [
+     "V3V3",
+     "V5V",
+     "LOGIC_GND"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     80.0,
+     150.0
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06c_esp32_p1.kicad_sch"
+   },
+   "beschreibung": "U12 (SOT-223) hat nur einen Masseanschluss, Pin 1. Reißt diese Lötstelle oder legiert der Längstransistor durch, folgt der Ausgang voraussichtlich dem Eingang, und V3V3 steigt auf rund 4,9 V. Der ESP32-S3 mit seinem Flash verträgt höchstens 3,6 V. U26 überwacht nur Unterspannung, und weder V3V3 noch V5V liegt an einem ADC; die Platine schaltet deshalb nicht ab und meldet nichts. B08-07 behandelt den Fall nur als Folge eines Wandlerfehlers über 5,75 V. Dort schaltet der Wandler selbst ab, hier bleibt die 5-V-Versorgung gesund, und die Überspannung steht dauernd an. Günstig ist, dass alle übrigen Bausteine an V3V3 (LVC-Gatter 6,5 V, U5, U13, U26 und U51 7 V, U11, U60, U65 und U401 6 V) die Spannung aushalten: Not-Halt J22, Latch und Watchdog arbeiten weiter, und fällt der ESP32 aus, löscht U51 die Freigabe nach höchstens 1,84 s. Legiert der ESP32 dabei nach Masse durch, liefert der Wandler bis zu 7,65 A in den Fehler, bis V3V3 unter 3,08 V fällt.",
+   "nachweis": "TLV1117LV: Pin 1 ist der einzige Masseanschluss (SBVS160C S. 3), Abfall 90 mV bei 0,2 A (S. 5). TI nennt für den vergleichbaren Linearregler TPS7B82-Q1 „Output high (following Input)“ mit 15 % der Chip-Ausfälle und für offene Masse „incorrect voltage regulation or no output voltage“ (SLVAEL1A S. 4 und 6); für den TLV1117LV wurde kein solches Dokument gefunden, daher wahrscheinlich statt sicher. ESP32-S3-WROOM-1: VDD33 höchstens 3,6 V (S. 27). TPS3839G33: nur fallende Schwelle 3,003 bis 3,126 V (SBVS193D S. 7). Rechnung rechnungen/F06_5v_teilschluss.txt: V3V3 4,86 bis 4,93 V; an U61 dann 3,79 V bei geschlossener Schleife gegen VT+ höchstens 2,98 V und 0 V bei offener gegen VT− mindestens 1,66 V.",
+   "empfehlung": "Prototyp: In Stufe T0 den Durchgang von U12 Pin 1 nach LOGIC_GND prüfen und in Stufe A unmittelbar nach dem ersten Einschalten V3V3 an TP14 messen (Soll 3,25 bis 3,35 V, über 3,45 V sofort ausschalten); DESIGN_REVIEW_AND_BRINGUP.md verlangt in T1 zwar „normal 3.3 V“, PRUEFSTAND_ANLEITUNG.md nennt in Stufe A aber keine Messung. Rev B: U26 durch einen Fensterwächter mit oberer Schwelle bei rund 3,5 V ersetzen, der wie heute über SW_RESET_N das Hauptlatch setzt.",
+   "auswirkung": "Der ESP32 wird zerstört oder arbeitet unbemerkt außerhalb seiner Grenzwerte, örtliche Überhitzung ist möglich. Die Antriebe bleiben über Not-Halt und Watchdog abschaltbar.",
+   "klaerung": "An einem Muster von U12 bei 5,0 V Eingang und 0,2 A Last den Masse-Pin auftrennen und die Ausgangsspannung messen.",
+   "quellen": [
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 3 bis 5",
+    "Texas Instruments, TPS7B82-Q1 Functional Safety FIT Rate, FMD and Pin FMA, SLVAEL1A, S. 4 und 6 (https://www.ti.com/lit/pdf/slvael1)",
+    "Texas Instruments, TPS3839, SBVS193D, S. 7",
+    "Espressif, ESP32-S3-WROOM-1 Datasheet v1.8, S. 27",
+    "Texas Instruments, SCES487J S. 4, SCES794G S. 5, SCES351Y S. 4 und 6, SNVSB66A S. 4, SCDS390B S. 4"
+   ]
+  },
+  {
+   "id": "F06-03",
+   "bereich": "B03",
+   "pruefpunkt": "B03.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Teilkurzschluss eines Kondensators am 5-V-Netz der Platine: bis rund 36 W in einem 0805-Bauteil ohne Abschaltung und Meldung; die für das LED-Kabel empfohlene Sicherung hilft dort nicht",
+   "ort": {
+    "refdes": [
+     "C207",
+     "C209",
+     "C236",
+     "C237",
+     "C246",
+     "U4",
+     "U12"
+    ],
+    "netze": [
+     "V5V",
+     "V3V3",
+     "LOGIC_GND",
+     "LOGIC_5V_N"
+    ],
+    "lage": "F.Cu",
+    "koordinate_mm": [
+     37.5,
+     241.6
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/06c_esp32_p1.kicad_sch"
+   },
+   "beschreibung": "B09X-01 beschreibt den schleichenden Kurzschluss an der LED-Leiste und empfiehlt eine Sicherung im LED-Kabel. Dieselbe Leistung steht auch auf der Platine an, und dort wirkt diese Sicherung nicht: C207, C209, C236 und C237 (Keramik, 0805) und der Elko C246 liegen ohne Trennstelle an V5V. Reißt ein Keramikkondensator beim Stecken oder Biegen der Platine (C236 sitzt 8,7 mm neben J16, C209 12,0 mm neben J18), kann er mit einigen Zehntel bis einigen Ohm leiten statt satt kurzzuschließen. Der Wandler DDR-30L-5 regelt bei Überlast mit Konstantstrom und schaltet nicht ab, U4 begrenzt garantiert erst ab 1,82 A am Akkubus, und V5V und V3V3 bleiben stehen. Der 5-V-Strom wird nirgends gemessen, und TH20 und TH21 sitzen an den MOSFETs. An den 14 Kondensatoren im 3,3-V-Netz dieser Blätter ist derselbe Fehler harmloser, weil U12 über seine Übertemperatur auf rund 1 A begrenzt.",
+   "nachweis": "rechnungen/F06_5v_teilschluss.txt: 0,7 Ohm 36 W, 1 Ohm 25 W, 2 Ohm 12,5 W, 5 Ohm 5 W, jeweils bei vollen 5 V; Obergrenze 31/36/43 W bei einer Wandlergrenze von 110/127,5/150 %. U4 führt dabei höchstens 1,56 A (27,5 V am Akku) und spricht nicht an. V3V3: 3,8/3,4/2,7 W bei 25/40/60 °C Umgebung. rechnungen/F06_5v_pfad.txt: Die Zuleitungen der vier Keramikkondensatoren sind 0,20 bis 0,25 mm breit, aber nur 1,0 bis 2,8 mm lang; sie erwärmen sich bei 7,25 A um 2 bis 14 K und wirken nicht als Sicherung. Murata schreibt für den Typ von C237, dass gerissene Kondensatoren kurzschließen können und eine Sicherung vorzusehen ist, wenn daraus Rauch oder Feuer entstehen kann (S. 22), ebenso für den Typ von C207, C209 und C236 (S. 23).",
+   "empfehlung": "C207, C209, C236 und C237 wie in B03C-03 für die 42-V-Plätze in gleicher Bauform mit weicher Endkontaktierung bestücken. In Stufe A und nach dem Einbau den Strom an J11 ohne LED-Leiste vergleichen: 5 Ohm Teilschluss sind 1 A, 50 Ohm noch 0,1 A zusätzlich. Auf der nächsten Platine die Strombegrenzung aus B09X-01 in die 5-V-Zuleitung hinter J11 legen statt nur vor die LED-Leiste oder den 5-V-Strom messen.",
+   "auswirkung": "Ein gerissener Kondensator kann die Platine örtlich verkohlen, während der Roboter ohne Meldung weiterläuft.",
+   "quellen": [
+    "Mean Well, DDR-30-SPEC vom 2026-03-31, S. 2; Test Report DDR-30L-5, S. 4",
+    "Murata, GRM21BR61A106KE19 Reference Sheet, S. 22; GRM21BR71C104KA01 Reference Sheet, S. 23",
+    "Texas Instruments, TPS2663x, SLVSE94G, S. 7",
+    "Texas Instruments, TLV1117LV, SBVS160C, S. 4 und 5",
+    "rechnungen/F06_5v_teilschluss.txt und F06_5v_pfad.txt"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B02-02",
+  "B05-04",
+  "B05X-02",
+  "B07-06",
+  "B08-01",
+  "B08-02",
+  "B08-04",
+  "B08-05",
+  "B08-08",
+  "B09X-01",
+  "B11-02",
+  "B11-12",
+  "B12-04",
+  "B16-05",
+  "B20-01",
+  "B20-05",
+  "B20-06",
+  "B20X-01"
+ ],
+ "bekannte_widersprochen": [],
+ "unauffaellig": [
+  "Kein Einzelfehler der 65 Bauteile schaltet aus dem Zustand „aus“ den Hauptschalter oder das Motion-Gate ein (500 von 503 Zeilen S; die drei G-Zeilen sind Fremdspannung an J21 und J22).",
+  "Fehlerfreie Schaltung mit Firmware: alle 19 Stopp- und Abschaltprüfungen bestanden, z. B. J22 höchstens 10 ms, Watchdog 1,86 s, Lebenszeichen 0,44 s, Unterspannung über U5 0,33 s mit stehender Firmware, langer Druck 6,48 s, kurzer Druck mit Linux 12,9 s; kein Selbstanlauf nach Wegfall der Ursache.",
+  "Harte Kurzschlüsse aller 18 Stützkondensatoren an 5 V und 3,3 V (C205, C207, C221 bis C226, C228, C234 bis C240, C246, C258) und Ausfälle von U12 nach unten schalten über U26 und das Hauptlatch in Millisekunden alles ab; das Motion-Gate fällt durch R237 und R39.",
+  "Jeder einzelne ESP32-Ausgang dauernd auf 0 oder 1 (IO11, IO12, IO13, IO14 und die übrigen): Not-Halt J22 und Watchdog bleiben wirksam. Hängt IO11 auf 1, stoppt ein Ausfall von Linux über U51 nach 2,28 s statt nach 0,44 s.",
+  "Offene, zehnfach zu große oder zu kleine Teilerwiderstände R250 bis R257 (32 Fehler) und Fehler an U60 führen zu keiner ungewollten Bewegung: Der Überspannungsstopp nutzt den größten von drei Messwerten, ein blinder Motion-Bus-Kanal fällt bei der nächsten Freigabe als RAMP_TIMEOUT nach 0,5 s auf.",
+  "Stecker J22 um 180 Grad verdreht, um einen Pin versetzt oder mit J23 vertauscht: Freigabe gesperrt, kein Schaden; I2C-Pull-ups heben die Schleife höchstens auf 1,26 V (Schwelle von U61 mindestens 1,48 V).",
+  "Ausfall der 3,3-V-Überwachung U26 (Ausgang auf 1, Pins 2-3 oder U60 Pins 13-14 verbunden) bleibt unbemerkt, hat aber keine gefährliche Folge: Unter rund 2,44 V löst der ESP32 selbst einen System-Reset aus (Vorgabe ESP-IDF 5.5), IO14 fällt, der Hauptschalter öffnet.",
+  "Absturz der Firmware (nur CPU-Reset, B07-02) nachgestellt: Das Motion-Gate schließt nach 0,38/0,66/1,36 s Neustartdauer, spätestens nach 1,86 s über U51; J22 wirkt in dieser Zeit in 10 ms über das Latch.",
+  "Offene Pull-down-Widerstände R234 bis R237 und R219 sowie um den Faktor 10 falsche Pull-up-Werte R229 bis R233 nehmen keine Schutzfunktion weg."
+ ],
+ "nicht_geprueft": [
+  "Ausfallraten: Für LVC-Gatter, TLV1117LV, TPS3839, TMUX1511 und das ESP32-Modul wurden keine FIT- und Pin-FMA-Angaben der Hersteller gefunden; Häufigkeiten sind deshalb nicht bewertet. Nur für den Watchdog liegt ein Dokument zum TPS3431-Q1 vor (6 FIT, 10 % davon „löst nicht aus“).",
+  "Verhalten von LVC-Gattern mit offenem Masseanschluss und von U51 mit CWD auf Masse ist in den Datenblättern nicht zugesichert; beide Grenzfälle sind angesetzt, eine Messung fehlt.",
+  "Zerstörungsreihenfolge bei Fremdspannung an J21 und J22 und Verhalten des ESP32 bei 4,9 V sind nicht vorhersagbar.",
+  "Doppelfehler sind je Zeile als zweiter Fehler genannt, aber nicht systematisch simuliert; Wackelkontakte nur als offen oder geschlossen.",
+  "Bauteile anderer Blätter (Always-on, Leistungsteil, Chopper, CAN, LED) sind nur als Umgebung im Modell enthalten, ihre eigenen Fehlerarten gehören zu anderen Aufträgen.",
+  "Keine Messung an Hardware; Zeitraster der Simulation 10 ms, kürzere Vorgänge wie der 0,26-ms-Impuls von FLT_I (B05-02) sind darin nicht enthalten."
+ ],
+ "fragen": [
+  {
+   "frage": "Läuft das Kabel zu J22 im selben Kabelbaum wie CAN, die 5-V-LED-Leitung oder 42-V-Leitungen, und wie viele CAN-Teilnehmer hängen am Bus?",
+   "annahme": "Gemeinsamer Kabelbaum möglich. Berührt die Kontaktader J22.2 eine CAN-Ader, liegen an U61 bei 4 Teilnehmern 0,6 bis 1,0 V, bei 8 Teilnehmern 0,9 bis 1,4 V (mit 30 % Buslast auf CAN_H rund 0,3 V mehr) gegen eine Abschaltschwelle von 0,98 bis 1,32 V; der Not-Halt ist dann nicht mehr sicher. Abhilfe wie in B02-02 und B08-01: getrennte, einzeln isolierte Adern."
+  },
+  {
+   "frage": "Sind vor der Bestellung noch kleine Änderungen der Netzliste und Leiterbahnen möglich?",
+   "annahme": "Ja, die Platine ist noch nicht bestellt; sonst gilt die Nachrüstung mit Draht aus F06-01."
+  }
+ ],
+ "annahmen": [
+  "Ein Fehler zur Zeit; er tritt vor dem Einschalten, im gesperrten oder im freigegebenen Zustand ein.",
+  "Offene CMOS-Eingänge können jeden Pegel annehmen; gezählt wird der ungünstigere.",
+  "Klasse nach dem Auftrag: G auch bei örtlicher Überhitzung oder Überspannung an einem Verbraucher der Platine, nicht nur bei Bewegung der Antriebe.",
+  "5-V-Wandler ist der Mean Well DDR-30L-5 (Konstantstrom, 110 bis 150 % von 6 A).",
+  "Linux ist als Ersatz nachgebildet: Lebenszeichen alle 100 ms, DRIVES_OFF nach 0,3 s, Herunterfahren nach 3 s. Ohne DRIVES_OFF gelten die harten Fristen der Firmware.",
+  "Firmwarekern pmu_core und Startwerte der Parameter wie im Paket."
+ ],
+ "bemerkung": "Klassen der 2012 Zeilen: S 1582, E 71, V 246, G 113; nach dem schlechtesten Zustand je Fehler: S 360, E 22, V 80, G 41. Von den 41 Fehlern der Klasse G nehmen 14 dem Not-Halt beide Wege (davon einer nur bei Berührung mit einer CAN-Ader), 2 verhindern das Abschalten des Hauptschalters (Brücke 3,3 V–AON_WAKE_EN an U50 oder U54, Folge wie B15X-03), 18 sind Teilkurzschlüsse von Kondensatoren, 3 betreffen U12 und 4 Fremdspannung an J21 oder J22. Jede Zeile der Klassen E, V und G nennt in der letzten Spalte den bekannten Befund oder die neue Kennung. Nach dem Lesen der bekannten Befunde wurde eine eigene Annahme berichtigt: Absturz und esp_restart() setzen beim ESP32-S3 nur die Prozessorkerne zurück, die Ausgänge bleiben stehen; B07-02 und B20-09 sind danach am Quelltext der ESP-IDF 5.5 und in der Simulation nachvollzogen, ebenso B20-02 (INA228-Ausfall: falsche Meldung MOTION_SWITCH_DEFECT nach 6,1 s, Hauptschalter aus nach 8,1 s). Ergänzung zu B19X-02: Die Prüfstand-Anleitung sieht die Fehlereingänge IO36 bis IO38 nur im Ruhezustand 1 (Schritt B9). Offene Pins oder Brücken an U10 Pin 29 bis 32 fallen erst auf, wenn TP22, TP23 und TP29 einzeln über 1 kOhm auf Masse gelegt und die Eingänge dabei abgelesen werden. Zu B06-03: Auch eine Brücke U28 Pin 5–6 oder R231 mit 0 Ohm nimmt die 46-V-Abschaltung unbemerkt weg. Zu B07-06: CWD von U51 (Pin 2) gegen die Kühlfläche oder ein Kriechweg unter rund 3,2 MOhm macht den Watchdog ab dem nächsten Einschalten voraussichtlich wirkungslos.",
+ "dateien": [
+  "rechnungen/F06_fmea.csv",
+  "rechnungen/F06_fmea.py",
+  "rechnungen/F06_katalog.py",
+  "rechnungen/F06_hand.py",
+  "rechnungen/F06_bekannt.py",
+  "rechnungen/F06_sim.py",
+  "rechnungen/F06_tests.py",
+  "rechnungen/F06_lauf.py",
+  "rechnungen/F06_fw.c",
+  "rechnungen/F06_sim_ergebnis.json",
+  "rechnungen/F06_messkette.py",
+  "rechnungen/F06_messkette.txt",
+  "rechnungen/F06_fwkanal.py",
+  "rechnungen/F06_fwkanal.txt",
+  "rechnungen/F06_gate_fest.py",
+  "rechnungen/F06_gate_fest.txt",
+  "rechnungen/F06_abgriff.py",
+  "rechnungen/F06_abgriff.txt",
+  "rechnungen/F06_abgriff.json",
+  "rechnungen/F06_abgriff_referenz.txt",
+  "rechnungen/F06_abgriff_pegel.py",
+  "rechnungen/F06_abgriff_pegel.txt",
+  "rechnungen/F06_neustart.py",
+  "rechnungen/F06_neustart.txt",
+  "rechnungen/F06_folge.py",
+  "rechnungen/F06_folge.txt",
+  "rechnungen/F06_5v_teilschluss.py",
+  "rechnungen/F06_5v_teilschluss.txt",
+  "rechnungen/F06_5v_pfad.py",
+  "rechnungen/F06_5v_pfad.txt",
+  "notizen/F06.md"
+ ]
+}

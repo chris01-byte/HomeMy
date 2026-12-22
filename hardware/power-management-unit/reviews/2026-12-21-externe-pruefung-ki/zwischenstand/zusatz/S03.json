@@ -1,0 +1,323 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "S03",
+ "umfang": "Alle 145 Teilenummern der Platine (408 Bauteile, davon 403 bestückt; 132 Nummern für die Werksbestückung) und die neun externen Teile, die eine Nummer oder einen Typvorschlag haben: Existenz, Kennwerte gegen Schaltplan und Footprint, Temperaturbereich, Lebenszyklus, Lieferbarkeit und Ersatz.",
+ "vorgehen": "Zuerst Schaltplan, Platine, Stückliste, Werksstückliste und Positionsdatei gegeneinander verglichen. Dann jede Nummer einzeln auf Herstellerseiten, in der öffentlichen Suche von JLCPCB und bei Findchips abgefragt, mit normalem Browser, ohne Anmeldung und ohne eine Stückliste hochzuladen. Widerstands- und Kondensatornummern per Skript entschlüsselt und verglichen. Für nicht lieferbare Teile Ersatz im gleichen Gehäuse gesucht und seine Folgen für Zeitglieder und Chopper gerechnet. Erst danach die bekannten Befunde gelesen.",
+ "bemerkung": "Bestände sind eine Momentaufnahme vom 2026-12-22, 11:16 bis 12:41 Uhr UTC. Tabelle: rechnungen/S03_teile.csv.",
+ "befunde": [
+  {
+   "id": "S03-01",
+   "bereich": "B17",
+   "pruefpunkt": "B17.4",
+   "schwere": "M",
+   "art": "bekannt_offen",
+   "sicherheit": "sicher",
+   "titel": "17 der 145 Teilenummern (64 von 403 bestückten Bauteilen) haben am 2026-12-22 in den abfragbaren Quellen keinen gesicherten Bestand; mit den festgelegten Nummern ist die Platine nicht bestellbar",
+   "ort": {
+    "refdes": [
+     "C3",
+     "C7",
+     "C205",
+     "C206",
+     "C207",
+     "C208",
+     "C209",
+     "C210",
+     "C211",
+     "C212",
+     "C213",
+     "C214",
+     "C215",
+     "C216",
+     "C217",
+     "C218",
+     "C219",
+     "C220",
+     "C221",
+     "C222",
+     "C223",
+     "C224",
+     "C225",
+     "C226",
+     "C227",
+     "C228",
+     "C229",
+     "C230",
+     "C231",
+     "C232",
+     "C233",
+     "C234",
+     "C235",
+     "C236",
+     "C240",
+     "C243",
+     "C248",
+     "C250",
+     "C251",
+     "C252",
+     "C253",
+     "C255",
+     "C256",
+     "C257",
+     "C258",
+     "C403",
+     "C404",
+     "C10",
+     "C245",
+     "C312",
+     "C313",
+     "D63",
+     "D64",
+     "R200",
+     "R201",
+     "R302",
+     "R303",
+     "R308",
+     "R320",
+     "R325",
+     "R331",
+     "R332",
+     "U11",
+     "U51"
+    ],
+    "lage": "F.Cu",
+    "datei": "manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_BOM_Werksbestueckung.csv"
+   },
+   "beschreibung": "Das Bestellpaket nennt die Lieferbarkeit als ungeprüft. Sie wurde jetzt für jede Nummer einzeln abgefragt: Teilekatalog von JLCPCB, Findchips (Newark, Avnet Americas, TME, Sager, Rochester, Analog Devices), TI-Laden und die Händlernetze von Yageo/KEMET, Murata und Nippon Chemi-Con. Ohne gesicherten Bestand sind drei Gruppen. (1) In keiner Quelle geführt: C245 und D64 (Nummern gibt es nicht, bekannt aus B01-02), C312/C313 EKYC101ELL471MK35S (Hersteller: „In Production“, Händler „Sold out“), R320 TNPW08052R20FEEA, R331 TNPW0805690KBEEA und R332 TNPW120622K0FEEA. (2) Geführt, aber 0 Stück: C3 B32524R0336K000 (24 Wochen, Mindestmenge 1120), C10 B32522C0106J000 (17 Wochen, 2000), R200/R201 RC2010FK-074K99L (9 Wochen, 4000), R302 und R303 (17 Wochen, 5000) und R325 (8 Wochen, 5000). (3) Nur bei freien Händlern ohne gesicherte Herkunft: 46 × GRM21BR71C104KA01L (C7, C205 bis C236 und weitere), R308, D63, U11 und U51. Der 100-nF-Typ ist bei Murata „To Be Discontinued“ und in der Händlersuche von Murata, die auch DigiKey, Mouser, Farnell und Arrow einschließt, in allen Regionen mit 0 Stück gemeldet; damit bekommt der bekannte Befund B03C-08 eine neue Folge. Im Teilekatalog von JLCPCB fehlt für 33 der 132 Werksnummern (95 von 378 Bauteilen) schon der Bestand für eine Platine, darunter Q1 bis Q10, Q40, RSH1/RSH2, U11, U15, U21, U51 und U61/U62/U64. Die Bestückerhinweise verbieten jeden Ersatz ohne Zustimmung, und die Nummern legen auch die Verpackung fest. Deshalb sperren sogar reine Verpackungsvarianten: LT3014BIS5#TRPBF (U15) gibt es nur als Rolle zu 2500 Stück, dasselbe Teil als #TRMPBF ab einem Stück. Knapp sind außerdem U21 (1 Stück beim Hersteller), U17 (4 Stück bei JLCPCB), U2 (11 Stück bei JLCPCB, im TI-Laden nicht lieferbar) sowie D1/D2 (41 Stück bei JLCPCB, 3 bei Newark). Grenze der Aussage: DigiKey, Mouser, Farnell und Arrow lassen keine automatische Abfrage zu. Der Suchindex nennt ohne Datum Bestände bei DigiKey für U2, U11, U51 und D63 und bei element14 für C3; diese fünf Nummern können dort erhältlich sein.",
+   "nachweis": "rechnungen/S03_teile.csv: eine Zeile je Nummer mit Kennwerten, Lebenszyklus, Beständen, Ersatz, Quelle und Datum. rechnungen/S03_lieferbarkeit.txt: Einstufung 123 Nummern lieferbar, 3 knapp, 2 nur als Rolle oder mit unbekannter Mindestmenge, 5 nur freie Händler, 6 mit 0 Stück, 6 nirgends geführt; Bedarf aus der Netzliste ohne die fünf unbestückten Plätze. Einzelabfragen in notizen/S03/. Entwurf: BESTELLPAKET_KANDIDAT/README.md, offener Punkt 4; Bestückerhinweise „No substitutes without approval“; interfaces-and-layout.md, Abschnitt 4: „All exact parts must be active and orderable when selected“.",
+   "empfehlung": "Vor der Angebotsanfrage je Nummer mindestens einen Ersatz freigeben und in die Stückliste aufnehmen. Für 15 der 17 Nummern gibt es ein lagerndes Teil im gleichen Gehäuse, teils mit anderem Wert oder anderer Toleranz (Spalte „ersatz_gleiches_gehaeuse_mit_bestand“), nur für C3 und U51 nicht. Vorrang: 46 × 100 nF durch einen laufenden Typ 0805, X7R, ±10 %, mindestens 16 V ersetzen (C0805C104K4RACTU oder CC0805KRX7R9BB104); R200/R201 AC2010FK-074K99L; R302, R303 und R308 als RT0805BRD07160KL, RT0805BRD071K4L und RT0805BRD07174KL; R331 RT0805BRD07681KL (681 kΩ, Hysterese +2 mV); R332 RT1206BRD0722KL; R320 RC0805FR-072R2L; R325 115 oder 121 kΩ, dann löst die Referenzüberwachung U36 unter 2,28 oder 2,37 V statt 2,31 V aus. Bei Halbleitern andere Verpackungskennungen derselben Ausführung ausdrücklich zulassen. U2, U11, U15, U16, U17, U21, U51, Q1 bis Q10, D1/D2, RSH1/RSH2 und J1 bis J6 früh sichern und nötigenfalls beistellen. Bestände bei DigiKey, Mouser und Farnell von Hand ergänzen und am Bestelltag alles erneut abfragen.",
+   "auswirkung": "Der Bestücker kann die Liste nicht wie bestellt fertigen. Er fragt zurück, lässt Plätze leer oder setzt ungeprüften Ersatz ein. Bei Bestellung über den Hersteller kommen 8 bis 24 Wochen Lieferzeit und Mindestmengen von 1120 bis 5000 Stück zusammen.",
+   "quellen": [
+    "jlcpcb.com/parts, Suche je Teilenummer (abgerufen 2026-12-22)",
+    "findchips.com/search je Teilenummer (abgerufen 2026-12-22)",
+    "yageogroup.com, Teileseiten mit Händlerbestand (abgerufen 2026-12-22)",
+    "murata.com, Support > Stock Check und Produktseiten (abgerufen 2026-12-22)",
+    "chemi-con.co.jp, Produktseite EKYC101ELL471MK35S (abgerufen 2026-12-22)",
+    "ti.com, Bestellseiten (abgerufen 2026-12-22)"
+   ]
+  },
+  {
+   "id": "S03-02",
+   "bereich": "B03",
+   "pruefpunkt": "B03.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Für die zeit- und energiebestimmenden Kondensatoren C3, C10 und C312/C313 fehlt ein lagernder gleichwertiger Ersatz; bei C3 und C10 wechselt zudem ab Januar 2027 die Folie unter gleicher Nummer",
+   "ort": {
+    "refdes": [
+     "C3",
+     "C10",
+     "C312",
+     "C313",
+     "R24",
+     "R33",
+     "U1.9",
+     "U2.9",
+     "J12"
+    ],
+    "netze": [
+     "MAIN_TMR",
+     "MOTION_TMR",
+     "MOTION_BUS_P"
+    ],
+    "lage": "F.Cu"
+   },
+   "beschreibung": "Bei den meisten nicht lieferbaren Teilen genügt eine wertgleiche andere Nummer. Bei diesen vier Plätzen ist das anders, weil Kapazität und Toleranz in eine Schutzfunktion eingehen. C3 (33 µF, Zeitglied des Hauptschalters): Kein passender Typ mit 27,5 mm Raster und höchstens 13 mm Breite ist lagernd. TDK B32524R0336K000 und KEMET R60DR5330AA40K (Breite nicht geprüft) stehen bei 0 Stück mit 24 und 25 Wochen Lieferzeit, der frühere WIMA-Typ ist nur vorbestellbar. C10 (10 µF, Zeitglied des Motion-Gates): Lagernd sind nur Typen mit ±10 % statt ±5 % (B32522C0106K000; auf den äußeren Pads auch B32524Q1106K000 und R60ER5100AA40K). Das Zeitband der Überstromabschaltung weitet sich damit von 0,124–0,206 s auf 0,117–0,216 s; bis zur frühesten Abschaltung des Hauptschalters (0,357 s) bleiben 0,14 s. C312/C313 (470 µF/100 V, 12,5 × 35 mm): Lagernd ist diese Bauform nur mit 390 µF (EKZN101ELL391MK35S) oder als AISHI ERF1KM471W35OT ohne Angabe zu ESR und Rippelstrom. Mit 390 µF sinkt der kleinste Wert des Paares von 752 auf 624 µF. Das unterschreitet die eigene Vorgabe von 752 µF (CHOPPER_PROCUREMENT.md), hebt die Schaltfrequenz des Choppers um den Faktor 1,2 und senkt den zulässigen Rippelstrom um 13 %. Dazu kommt eine Änderung bei TDK: Für die 63-V-Typen der Reihen B32520 bis B32524, B32526 und B32529, darunter B32522 und B32524, wird ein zweiter Folienlieferant eingeführt, weil der bisherige die Fertigung eingestellt hat (PCN Film 26.029 vom 2026-09-25, Einführung 2027-01-11, Bestellnummern unverändert). C3 und C10 aus verschiedenen Lieferungen können deshalb unterschiedliche Folien haben. Auch die Lastwiderstände an J12 sind offen: Für 8,2 Ω steht noch keine Nummer fest; die nach Bestellschlüssel gebildete Nummer RH1008R200FE01 hat beim einzigen gefundenen autorisierten Händler 0 Stück und 15 Wochen Lieferzeit.",
+   "nachweis": "rechnungen/S03_folgen.txt, Abschnitte 2 und 3: t = −R·C·ln(1 − U/(I·R)) mit R24 = R33 = 100 kΩ; U2: 73/82/91 µA und 1,112/1,2/1,3 V (TI TPS4811-Q1, S. 9); U1: 65/85/97 µA und 1,1/1,2/1,4 V (TI LM74930-Q1, S. 7); ohne Temperaturgang und Leckstrom der Kondensatoren. Buskapazität 2 × 470 µF gegen 2 × 390 µF, je −20 %. Rippelstrom 3300 mA gegen 2860 mA laut Produktseiten. Baugrößen: TDK-Katalog B32520…B32529, September 2019; die 33-µF-Typen für 100 V sind 18 mm breit und passen nicht auf C3. Die TDK-Mitteilung liegt nur als Auszug im Suchindex vor (Kopien bei TTI und Farnell); das Dokument selbst war nicht abrufbar.",
+   "empfehlung": "C3 zuerst sichern: Bestand bei element14, DigiKey und Mouser von Hand prüfen und sofort bestellen, sonst das Zeitglied mit einem lieferbaren Kondensator neu auslegen. Für C10 die Ausführung mit ±10 % nur zusammen mit einer neuen Zeitrechnung freigeben. Für C312/C313 entweder einen 470-µF-Typ mit belegtem ESR und Rippelstrom freigeben oder Schaltfrequenz, Rippel und Mindestkapazität mit 390 µF neu rechnen. Kapazität von C3 und C10 am gelieferten Teil messen und beide Abschaltzeiten bei der Inbetriebnahme aufnehmen. Für die Lastwiderstände die Nummer festlegen und die Lieferzeit einplanen. TDK-Mitteilung beschaffen und Isolationswiderstand und Kapazitätstoleranz der neuen Folie prüfen.",
+   "auswirkung": "Ohne C3 ist der Hauptschalter nicht wie ausgelegt in Betrieb zu nehmen. Wird ein Kondensator stillschweigend ersetzt, stimmen die gerechneten Abschaltzeiten, der Abstand zwischen Motion- und Hauptabschaltung oder die Schaltfrequenz des Choppers nicht mehr mit den Unterlagen überein.",
+   "quellen": [
+    "TDK PCN Film 26.029, https://www.tti.com/content/dam/ttiinc/products/PCN/TDK/TDK-PCN-Film-26-029-REV1.pdf (nur Auszug im Suchindex)",
+    "TDK, Film Capacitors B32520…B32529, September 2019",
+    "findchips.com/search B32524R0336K000, B32522C0106J000, B32524Q1106K000, R60DR533, R60ER510, RH1008R200FE01 (abgerufen 2026-12-22)",
+    "chemi-con.co.jp, Produktseiten EKYC101ELL471MK35S und EKZN101ELL391MK35S (abgerufen 2026-12-22)",
+    "rev-a/design/CHOPPER_PROCUREMENT.md, Zeile C312/C313",
+    "TI SLUSEE5E (TPS4811-Q1), April 2026, S. 9; TI SNOSDF6 (LM74930-Q1), S. 7"
+   ]
+  },
+  {
+   "id": "S03-03",
+   "bereich": "B17",
+   "pruefpunkt": "B17.4",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Unter sieben Nummern der Werksstückliste verkauft JLCPCB auch Teile anderer Hersteller: Beim LDO U30 ergäbe das 6,8 V statt 10 V, beim Puffer U61 der Freigabeschleife ist nur das Fremdteil lagernd",
+   "ort": {
+    "refdes": [
+     "U30",
+     "U61",
+     "U62",
+     "U64",
+     "D60",
+     "D61",
+     "D404",
+     "U12",
+     "U20",
+     "U53",
+     "U56",
+     "U59",
+     "U22",
+     "U58",
+     "U3",
+     "U4",
+     "R300",
+     "R301"
+    ],
+    "netze": [
+     "CHOP_10V",
+     "MOTION_PERMIT_RAW",
+     "MOTION_PERMIT"
+    ],
+    "lage": "F.Cu",
+    "datei": "manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_BOM_Werksbestueckung.csv"
+   },
+   "beschreibung": "Dass der Stückliste die Herstellerspalte fehlt, ist bekannt (B01-13, B17-06). Neu ist die Folge. Unter genau denselben Nummern führt JLCPCB Teile anderer Hersteller: SMCJ43A (15 weitere Anbieter), STPS3H100U (Tokmas), TLV1117LV33DCYR (JSMSEMI), SN74LVC1G14DBVR (UMW, TECH PUBLIC, TWGMC), SN74LVC1G32DBVR (TECH PUBLIC), SN74LVC1G17DBVR (TECH PUBLIC) und TPS7A4001DGNR (JSMSEMI). Zwei Fälle wiegen schwer. U30: Das TI-Teil regelt auf 1,173 V am Rückführeingang, das gleichnamige JSMSEMI-Teil auf 0,8 V. Mit R300/R301 = 75,0/10,0 kΩ entstehen 6,80 V statt 9,97 V auf CHOP_10V. Der Chopper läuft damit weiter, aber mit 0,41 V statt 0,60 V Hysterese (der Entwurf rechnet mit mindestens 0,577 V), rund 1,5-facher Schaltfrequenz und niedrigerer Gatespannung an Q40. Keine Überwachung meldet das; es fiele erst beim Choppertest T5 auf. U61, U62 und U64: Vom TI-Teil SN74LVC1G17DBVR hat JLCPCB 0 Stück, vom gleichnamigen TECH-PUBLIC-Teil 31 061. U61 ist der Eingangspuffer der Freigabe- und Not-Halt-Schleife an J22. Ähnlich gelagert sind U3/U4: Die Suche nach TPS26631RGER zeigt an erster Stelle MX26631DL (Wuxi Maxinmicro, 0,74 USD statt 9,39 USD). Dieses Teil ist nur für 4,5 bis 40 V Betriebsspannung vorgesehen, der volle Akku liefert 42 V. Auch die im Entwurf genannte Ausweichnummer TPS7A4001DGNT ist bei JLCPCB nur von JSMSEMI lagernd (2162 Stück, TI 0). Welches Teil ein Bestücker bei bloßer Nummernangabe wählt, wurde nicht getestet.",
+   "nachweis": "JSMSEMI, Datenblatt TPS7A4001DG, S. 3: VREF 0,788/0,8/0,812 V; TI TPS7A4001 (SBVS162B), S. 5: 1,161/1,173/1,185 V. rechnungen/S03_folgen.txt, Abschnitt 1. Bestände und Herstellernamen: notizen/S03/jlc/ und rechnungen/S03_teile.csv, Spalte „jlcpcb_fremdteile_gleicher_nummer“. Maxinmicro, Datenblatt MX26631DL, S. 1 und 2. Zum Vergleich ist das Tokmas-Teil STPS3H100U in den Datenblattwerten mit dem ST-Teil gleich; die Fremdteile sind also nicht durchweg abweichend, aber ungeprüft.",
+   "empfehlung": "In der Stückliste je Zeile den Hersteller nennen und bei Bestellung bei JLCPCB zusätzlich die Katalognummer des Originalteils (zum Beispiel U30 C55006, U3/U4 C1850273, D60/D61 C3720692). In den Bestückerhinweisen gleichnamige Teile anderer Hersteller ausdrücklich ausschließen. SN74LVC1G17DBVR beistellen oder eine TI-Verpackungsvariante (DBVRG4, DBVT) freigeben. Nach der Lieferung die Aufdrucke von U3, U4, U12, U30 und U61 prüfen und CHOP_10V vor dem ersten Choppertest messen (Soll rund 10,0 V).",
+   "auswirkung": "Ein ungeprüftes Fremdteil kann unbemerkt in den Bremschopper, in die Freigabeschleife oder an den Systembus gelangen. Beim LDO verschiebt sich die Auslegung des Choppers messbar, bei einem 40-V-Teil an U3/U4 wird die Betriebsspannung überschritten.",
+   "quellen": [
+    "jlcpcb.com/parts, Suche nach TPS7A4001DGNR, SN74LVC1G17DBVR, SMCJ43A, TPS26631RGER und weiteren (abgerufen 2026-12-22)",
+    "JSMSEMI TPS7A4001DG, S. 3 (datenblaetter/nachgeladen/S03/JSMSEMI_TPS7A4001DGNR.pdf)",
+    "Wuxi Maxinmicro MX26631DL, S. 1–2 (datenblaetter/nachgeladen/S03/Maxin_MX26631DL.pdf)",
+    "TI SBVS162B (TPS7A4001), S. 5"
+   ]
+  },
+  {
+   "id": "S03-04",
+   "bereich": "B03",
+   "pruefpunkt": "B03.7",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Q43 (BSS84,215) ist bei Nexperia nicht mehr für neue Entwürfe vorgesehen und bei den abfragbaren autorisierten Händlern ausverkauft",
+   "ort": {
+    "refdes": [
+     "Q43",
+     "R330"
+    ],
+    "netze": [
+     "CHOP_QUALIFY_N",
+     "CHOP_FAULT_PWR",
+     "CHOP_10V"
+    ],
+    "lage": "F.Cu"
+   },
+   "beschreibung": "Die Herstellerseite führt den Typ BSS84 laut Suchindex als „Not for design in“. Newark, Avnet Americas und TME haben 0 Stück, JLCPCB noch 106. Für den Prototyp reicht das bei JLCPCB, für eine Nachbestellung nicht. Der neuere Typ BSS84AK,215 hat dasselbe Gehäuse SOT-23 und ist gut lieferbar (JLCPCB 85 238, TME 11 985, Newark 23 805 Stück). Eine zweite Kopie der Nexperia-Seite im Suchindex zeigt BSS84,215 noch als aktiv; die Seite selbst ließ sich nicht abrufen.",
+   "nachweis": "rechnungen/S03_teile.csv, Zeile BSS84,215; notizen/S03/fc/ und notizen/S03/jlc/ für beide Nummern.",
+   "empfehlung": "BSS84AK,215 als Ersatz freigeben. Vorher am Datenblatt Anschlussfolge, Schwellenspannung und Gate-Leckstrom gegen R330 (100 kΩ) prüfen, denn Q43 schaltet die Versorgung der Chopper-Fehlermeldung.",
+   "auswirkung": "Für den Prototyp voraussichtlich ohne Folgen; bei einer Nachbestellung fehlt das Teil.",
+   "quellen": [
+    "nexperia.com/product/BSS84 (nur Auszug im Suchindex, 2026-12-22)",
+    "findchips.com/search BSS84,215 und BSS84AK,215 (abgerufen 2026-12-22)",
+    "jlcpcb.com/parts, Suche BSS84,215 und BSS84AK,215 (abgerufen 2026-12-22)"
+   ]
+  },
+  {
+   "id": "S03-05",
+   "bereich": "B17",
+   "pruefpunkt": "B17.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Die A3-Stückliste enthält Hersteller, Lebenszyklus, Liefernachweis und Ersatz nicht, obwohl der Entwurf sie verlangt; von acht dokumentierten und abgefragten Ausweichnummern sind drei selbst nicht lieferbar",
+   "ort": {
+    "refdes": [
+     "C3",
+     "C10",
+     "D1",
+     "D2",
+     "D63",
+     "U11",
+     "U15",
+     "U16",
+     "U17",
+     "U21",
+     "U51",
+     "U401",
+     "Q7",
+     "Q8",
+     "Q9",
+     "Q10"
+    ],
+    "datei": "manufacturing/A3_STUECKLISTE_PLATINE.csv"
+   },
+   "beschreibung": "interfaces-and-layout.md, Abschnitt 5, Nummer 3 verlangt eine Stückliste mit Teilenummer, Gehäuse, Grenzwerten, Lebenszyklus, Liefernachweis und mindestens einem verträglichen Ersatz je kritischem Teil. Die A3-Listen enthalten nur Referenz, Stückzahl, Nummer, Wert, Footprint und Bestückungsart. Ersatz ist nur in zwei älteren Unterlagen vom 2026-09-10 beschrieben (CHOPPER_PROCUREMENT.md und CRITICAL_ALTERNATIVES.md, zusammen 18 Zeilen), auf die das Bestellpaket nicht verweist. Für C3, C10, D1/D2, D63, U11, U15, U16, U17, U21, U51 und Q7 bis Q10 sowie für die in A3 ergänzten Teile wie U401 fehlt er. Acht der dort genannten Ausweichnummern wurden abgefragt. Nicht lieferbar sind TPS7A4001DGNT (0 Stück von TI), PSMN1R0-100ASEJ (0 bei autorisierten Quellen) und REF5025ID (1 Stück). In kleiner Menge vorhanden sind CSS4J-4026R-L500FE (27 Stück) und TPS26631RGET (36 Stück). Gut lieferbar sind UCC27511DBVT (729), TPS3808G01DBVT (526 bei JLCPCB, 465 bei TME) und LM2901BIPWR (7952).",
+   "nachweis": "Kopfzeilen von A3_STUECKLISTE_PLATINE.csv („referenzen,stueck,teilenummer,wert,footprint,bestueckung“) und HomeMy_PMU_A3_BOM_Werksbestueckung.csv; Suche nach den Dateinamen beider Unterlagen im Paket: Verweise nur in rev-a/README.md und rev-a/scripts/build_bom.py. Bestände: notizen/S03/jlc/ und notizen/S03/fc/ vom 2026-12-22.",
+   "empfehlung": "rechnungen/S03_teile.csv als Ausgangspunkt nehmen und die Stückliste um Hersteller, freigegebenen Ersatz, Lebenszyklus und Abfragedatum erweitern. Dabei die Einträge aus den beiden älteren Unterlagen übernehmen und für die genannten Lücken je einen Ersatz festlegen oder „kein Ersatz, früh beschaffen“ eintragen.",
+   "auswirkung": "Fehlt ein Teil am Bestelltag, gibt es keine geprüfte Ausweichlösung, und Ersatz wird unter Zeitdruck entschieden.",
+   "quellen": [
+    "interfaces-and-layout.md, Abschnitte 4 und 5",
+    "rev-a/design/CHOPPER_PROCUREMENT.md",
+    "rev-a/design/CRITICAL_ALTERNATIVES.md",
+    "jlcpcb.com/parts und findchips.com/search je Ausweichnummer (abgerufen 2026-12-22)"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01-02",
+  "B01-13",
+  "B03C-01",
+  "B03C-08",
+  "B17-06",
+  "B17-12"
+ ],
+ "bekannte_widersprochen": [],
+ "unauffaellig": [
+  "Schaltplan, Platine, Stückliste, Werksstückliste und Positionsdatei nennen für alle 408 Bauteile dieselbe Nummer, denselben Wert und denselben Footprint (0 Abweichungen).",
+  "82 Widerstands- und Kondensatornummern per Skript entschlüsselt: Wert, Toleranz, Spannung, Dielektrikum und Baugröße stimmen mit Schaltplan und Footprint überein; einzige Ausnahme ist die nicht vorhandene Nummer von C245. Gegenprobe: 82 von 82 verfälschten Werten und Baugrößen erkannt.",
+  "Alle übrigen Nummern passen im Gehäuse zum Footprint; Ausnahme D64 (bekannt).",
+  "Alle 26 TI-Nummern sind laut ti.com „Active“.",
+  "Temperaturbereich: Kein SMD-Teil liegt im ungünstigen Fall des Entwurfs (50 A dauernd, 40 °C, eingebaut) über seiner Grenze. Kleinster Abstand 8 K bei C406 (X5R, 85 °C, Platine 77 °C), danach C401 mit 15 K und C6 mit 17 K.",
+  "IPT015N10N5ATMA1 (Q40) ist nicht abgekündigt: Der Hinweis „no longer manufactured“ bei JLCPCB trifft nicht zu, Infineon führt „Active and preferred“ mit 28 101 Stück im eigenen Laden.",
+  "BZT52C15-7-F (D415) ist nicht abgekündigt: PCN-2780 von Diodes betrifft nur BZT52C15-7-F-79 und nennt BZT52C15-7-F als Ersatz.",
+  "Die E192-Werte R26 (10,1 kΩ) und R31 (39,7 kΩ) sind im Yageo-Händlernetz kaum vorhanden (21 und 0 Stück), bei JLCPCB aber mit 4932 und 3464 Stück lagernd.",
+  "Externe Teile NTCLE100E3103GB0, 1777989, 1777992, GHR-04V-S, GHR-03V-S, SSHL-002T-P0.2, DDR-30L-5 und Pololu 5240 gibt es, sie sind lieferbar; GHR-03V-S passt zu J24."
+ ],
+ "nicht_geprueft": [
+  "DigiKey, Mouser, Farnell/element14, Arrow, RS, Future, LCSC, Reichelt und Rutronik: Die Seiten lehnen automatische Zugriffe ab oder waren nicht erreichbar; das wurde nicht umgangen. Ein einzelner Abruf der DigiKey-Seite zu INA228AIDGSR lieferte nach vorheriger Sperre doch Inhalt; er wurde nicht als Beleg verwendet und nicht wiederholt.",
+  "Lebenszyklus von Nexperia-, Analog-Devices-, ST-, TDK-, Würth-, Bourns- und Vishay-Teilen nur über Auszüge im Suchindex, weil die Herstellerseiten gesperrt sind; bei TDK-Folienkondensatoren, JST und Littelfuse kein ausdrücklicher Status gefunden.",
+  "TDK-Mitteilungen (PCN Film 26.029, Abkündigung vom 2026-02-27) und die Teileliste der Murata-Abkündigung D10149 lagen nicht als Dokument vor; letzte Bestelltermine der fünf Murata-Typen sind deshalb unbekannt.",
+  "TNPW08052R20FEEA, TNPW0805690KBEEA und TNPW120622K0FEEA sind nur nach dem Bestellschlüssel im Datenblatt gültig; ob Vishay sie fertigt, ist nicht belegt.",
+  "Welches Teil ein Bestücker bei gleicher Nummer mehrerer Hersteller auswählt und ob er beigestellte Teile annimmt, wurde nicht angefragt.",
+  "Externe Posten ohne Nummer (Kabelschuhe, Sicherungen, Abstandshalter, Taster, Wandler ohne Typenschild) konnten nicht geprüft werden."
+ ],
+ "fragen": [
+  {
+   "frage": "Welcher Bestücker soll die Platine fertigen?",
+   "annahme": "JLCPCB steht hier nur als Beispiel, weil der Auftrag dessen öffentlichen Katalog nennt. Bei einem anderen Bestücker gelten die Händlerbestände und die Hersteller-Zuordnung sinngemäß."
+  },
+  {
+   "frage": "Wie viele Platinen werden bestellt?",
+   "annahme": "Bewertet wurde der Bedarf für eine Platine; „lieferbar“ heißt Bestand für mindestens fünf."
+  }
+ ],
+ "annahmen": [
+  "Autorisiert sind Händler, die Findchips, Murata, Yageo oder Chemi-Con als solche führen; alle anderen gelten als freie Händler ohne gesicherte Herkunft.",
+  "Der angezeigte Bestand bei JLCPCB (Feld stockCount) gilt als verfügbar. Bei acht weiteren Nummern zeigt das Feld canPresaleNumber weniger als den Bedarf; das wurde als vorgemerkter Bestand gedeutet und nicht mitgezählt.",
+  "Vollgeladener Akku 42,0 V nach den Entwurfsunterlagen.",
+  "Temperaturfeld der Platine aus notizen/B03c_waermefeld.npz, ohne Eigenerwärmung kleiner Bauteile."
+ ],
+ "dateien": [
+  "rechnungen/S03_teile.csv",
+  "rechnungen/S03_tabelle.py",
+  "rechnungen/S03_tabelle.txt",
+  "rechnungen/S03_lieferbarkeit.py",
+  "rechnungen/S03_lieferbarkeit.txt",
+  "rechnungen/S03_murata_bestand_lesen.py",
+  "rechnungen/S03_folgen.py",
+  "rechnungen/S03_folgen.txt",
+  "rechnungen/S03_temperatur.py",
+  "rechnungen/S03_temperatur.txt",
+  "rechnungen/S03_basis.py",
+  "rechnungen/S03_basis.txt",
+  "rechnungen/S03_footprints.py",
+  "rechnungen/S03_footprints.txt",
+  "notizen/S03.md",
+  "datenblaetter/nachgeladen/S03/JSMSEMI_TPS7A4001DGNR.pdf",
+  "datenblaetter/nachgeladen/S03/Maxin_MX26631DL.pdf",
+  "datenblaetter/nachgeladen/S03/Klon_STPS3H100U_Tokmas.pdf",
+  "datenblaetter/nachgeladen/S03/Diodes_PCN_2780_EOL.pdf"
+ ]
+}
