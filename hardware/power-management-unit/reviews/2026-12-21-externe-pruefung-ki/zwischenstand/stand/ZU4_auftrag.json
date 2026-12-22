@@ -1,0 +1,208 @@
+[
+ {
+  "id": "U04-03",
+  "bereich": "B11",
+  "pruefpunkt": "B11.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Das Laden an der Station überwacht im Roboter niemand: keine Grenze für Zeit, Akkuspannung oder Akkutemperatur, keine Meldung unter 43,5 V (4,35 V je Zelle), und keine Unterlage stellt Anforderungen an Station, Ladegerät und BMS",
+  "ort": {
+   "refdes": [
+    "J24",
+    "U10.12",
+    "U11"
+   ],
+   "netze": [
+    "HALL_ADC",
+    "BATT_SENSED_P"
+   ],
+   "datei": "ENTSCHEIDUNGEN.md, E10; contracts/hardware/pmu-battery.md; contracts/hardware/pmu-events.yaml, 0x0601 bis 0x0605; firmware/pmu-esp32/components/pmu_core/src/battery.c"
+  },
+  "beschreibung": "E10 lässt den Roboter selbstständig und eingeschaltet an einer Station laden. Einziges Ladeende ist eine Spannungsschwelle in der noch nicht gebauten Station. Das Ladegerät selbst erkennt das Ende voraussichtlich nicht, weil übliche Geräte es am kleinen Strom erkennen und der eingeschaltete Roboter dauernd 0,6 bis 1,5 A abnimmt (25 bis 65 W nach E10). Versagt die Schwelle, zum Beispiel durch ein klebendes Relais, hält das Gerät die Zellen unbegrenzt auf 4,20 V; versagt auch seine Regelung, bleibt nur das BMS; seine Spannungs- und Temperaturgrenzen nennt keine Unterlage, seine Abschaltdaten sind nach A21 nicht zu bekommen. Die PMU misst Akkuspannung, Ladestrom und Ladung, meldet aber nur Beginn und Ende. Eine Höchstdauer, eine Spannungsgrenze beim Laden und eine Akkutemperatur gibt es nicht; der Lieferant erlaubt das Laden nur bei 0 bis 45 °C. Beenden könnte die PMU das Laden ohnehin nicht, weil der Ladepfad an ihr vorbeiführt. F07-06 behandelt nur Absicherung und Spannung der Ladekontakte, U05-01 nur den Zellausgleich.",
+  "nachweis": "rechnungen/U04_fw_szenarien2.txt, S33 (unveränderte Firmware): 24 h bei 42,0 V und 1,7 A Ladestrom, 40,7 Ah geladen bei 17,5 Ah Nennkapazität, einziges Ereignis CHARGING_START, LED grün. Je 10 min bei 42,3 bis 43,3 V ohne Meldung; erst bei 43,6 V kommt OV_WARN, die allgemeine Warnung vor Überspannung am Bus. U1 trennt ab rund 43,3 bis 47,0 V nur den Roboter vom Akku, nicht den Akku vom Ladegerät. rechnungen/U04_zahlen.txt, Z16: Mit dem mitgelieferten 2-A-Gerät bleiben bei 25/45/65 W netto 1,34/0,82/0,29 A, 20 auf 95 % dauern 10/16/45 h. S34: Braucht der Roboter 2,6 A, entlädt er sich an der Station weiter und schaltet bei 31,5 V aus. Suche in Paket und Verträgen: keine Fundstelle zu Akku- oder Zelltemperatur.",
+  "empfehlung": "Vor dem ersten unbeaufsichtigten Laden ein Anforderungsblatt für Station, Ladegerät und BMS schreiben: zwei unabhängige Ladeenden (Spannung sowie Zeit oder Ladung), Kontakte ohne Roboter spannungslos, Temperaturfühler am Akku mit Sperre unter 0 und über 45 °C, Grenzen des BMS je Zelle belegt oder gemessen. Firmware, ohne Platinenänderung: drei Meldungen ergänzen – Akku beim Laden über 42,5 V, Laden zu lange (netto über 110 % der Kapazität oder über 48 h) und Akku entlädt sich trotz Ladestrom. Bis dahin nur unter Aufsicht laden. Rev B: Eingang für einen Akkufühler und eine Abschaltleitung zur Station vorsehen.",
+  "auswirkung": "Ein einzelner Fehler an Station oder Ladegerät bleibt beim unbeaufsichtigten Laden ohne Meldung. Versagt dazu das BMS, können überladene oder zu warm geladene Zellen den Akku mit 630 Wh in Brand setzen.",
+  "quellen": [
+   "akkushop-24.de, Artikel 36175, abgerufen 2026-12-22: Arbeitstemperatur Ladung 0–45 °C, Ladegerät 42 V 2 A, „Laden Sie den Akku immer mit dem mitgelieferten Ladegerät“",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 75",
+   "REV_A_ASSUMPTIONS.md, A21"
+  ],
+  "klaerung": "Vom Lieferanten oder durch Messung: Überspannungsgrenze je Zelle, Temperaturfühler und Verhalten des BMS beim Laden unter 0 und über 45 °C; Abschaltstrom des mitgelieferten Ladegeräts. Von der Station: Schaltung des Ladeendes.",
+  "fundstelle": "zusatz/U04.json",
+  "einwaende": [
+   {
+    "von": "U07",
+    "grund": "Nur eine Zahl: Der Hauptschalter trennt ein überspannendes Ladegerät ab 43,2 bis 47,1 V statt 43,4 bis 46,7 V. Der Kern ist bestätigt."
+   },
+   {
+    "von": "W14",
+    "grund": "Der Nachweis nennt „keine Fundstelle zu Akku- oder Zelltemperatur“ in Paket und Verträgen. Es gibt genau eine: Beschluss vom 2026-09-10, Zeile 266, verlangt Auswahl und Einbauort eines Temperaturfühlers am Akku. Schwere M bleibt; die Empfehlung ist damit keine neue Forderung, sondern eine verlorene Vorgabe. Zu ergänzen ist die Ausgangstemperatur: Nach 30 min bei 25 A hat ein typischer Akku bei 40 °C Umgebung 52 bis 56 °C und darf erst nach dem Abkühlen geladen werden (W14-01)."
+   }
+  ]
+ },
+ {
+  "id": "U04-07",
+  "bereich": "B20",
+  "pruefpunkt": "B20.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Der Ladezustand springt unter Last fälschlich auf 95 %: Die Firmware setzt den Vollpunkt aus der errechneten Ruhespannung, mit neuem Akku schon bei wirklich 78 bis 87 %; die Rückfahrschwelle von 20 % spricht dann erst bei 12 oder 7 % oder gar nicht an",
+  "ort": {
+   "refdes": [
+    "U11",
+    "U10"
+   ],
+   "netze": [
+    "BATT_SENSED_P"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/battery.c (full_cond); contracts/hardware/pmu-battery.md, „State of Charge“; pmu-parameters.yaml, 0x0109, 0x010A und 0x010C"
+  },
+  "beschreibung": "Der Vollpunkt gilt, wenn 10 s lang nicht geladen wird und die Spannung ohne Lasteinbruch mindestens 40,8 V beträgt. Eine Bedingung für den Laststrom fehlt. Die Ruhespannung wird als Akkuspannung plus Strom mal source_resistance_mohm gerechnet (Startwert 80 mΩ). Hat der neue Akku mit Leitung nur 56 mΩ, liegt sie bei 25 A um 0,6 V und bei 45 A um 1,1 V zu hoch. Jeder Laststoß über 10 s setzt den Zähler dann wieder auf 95 %, bis der Akku deutlich leerer ist. Danach zeigt die PMU dauernd zu viel an, und ein Einlernlauf misst zu wenig Kapazität. B11-08 behandelt nur den Nullpunktfehler des Ladestroms, U05-01 den mit dem Alter steigenden Widerstand, der hier in die sichere Richtung wirkt.",
+  "nachweis": "Unveränderte Firmware, rechnungen/U04_fw_szenarien2.txt. S49: Vollpunkt schon ab 40,60 V (10 A), 40,20 V (25 A) und 39,75 V (45 A) wirklicher Ruhespannung. S50: Fahrbetrieb aus 60 s mit 4 A und 12 s Laststoß, Akku 17,5 Ah, Kapazität eingetragen: Mit Stößen von 10/25/40 A wird der Vollpunkt 4-, 9- und 10-mal gesetzt, zuletzt bei wirklich 87/82/78 %; SOC_DOCK (20 %) kommt bei wirklich 12 und 7 %, mit 40-A-Stößen bis 3 % Rest gar nicht; Spannungsstufe 2 (33,0 V) kommt bei 4 %. Annahmen: 56 mΩ und typische Ruhekennlinie wie in rechnungen/U05_akku.py.",
+  "empfehlung": "Firmware und Vertrag: Vollpunkt nur bei einem Akkustrom unter rund 3 A und frühestens 60 s nach der letzten höheren Last setzen; Host-Test mit abweichendem Quellwiderstand ergänzen. Den Quellwiderstand am echten Akku vor dem Einlernlauf messen und eintragen; bis dahin gelten für die Rückfahrt nur die Spannungsstufen.",
+  "auswirkung": "Die nach E11 vorgesehene Rückfahrt bei 20 % verliert ihre Reserve; der Roboter kommt erst mit der Spannungsstufe 2 oder gar nicht zur Station und erreicht den Bereich, in dem Lastspitzen die Arme fallen lassen (B06-02).",
+  "quellen": [
+   "contracts/hardware/pmu-battery.md, „Full point“",
+   "requirements.yaml, return_to_dock_state_of_charge_below_percent: 20",
+   "rechnungen/U05_akku.py (Kennlinie, 56 mΩ)"
+  ],
+  "klaerung": "Am neuen Akku mit Leitung den Innenwiderstand messen (Spannungssprung bei 10 und 25 A) und die Ruhespannung bei 80, 90 und 95 % Ladung bestimmen.",
+  "fundstelle": "zusatz/U04.json"
+ },
+ {
+  "id": "U05-01",
+  "bereich": "B06",
+  "pruefpunkt": "B06.4",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Akkualterung wird nicht erfasst: Innenwiderstand und Kapazität stehen fest in den Parametern, ungleiche Zellgruppen sieht die PMU nicht; ab rund 3,5 % Ladungsunterschied trennt das BMS vor der Stufe „Herunterfahren“, und der Ladeschluss der Station bei 95 % kann den Zellausgleich verhindern",
+  "ort": {
+   "refdes": [
+    "U10",
+    "U11",
+    "U1",
+    "J1"
+   ],
+   "netze": [
+    "BATT_SENSED_P",
+    "BATT_FUSED_P"
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10 und E11; contracts/hardware/pmu-battery.md; contracts/hardware/pmu-parameters.yaml, 0x0101 bis 0x010D; firmware/pmu-esp32/components/pmu_core/src/app.c Z. 54 und 322"
+  },
+  "beschreibung": "Die PMU kennt vom Akku nur Packspannung und Packstrom. Alle Größen, die mit dem Alter wandern, stehen fest. (1) Zellunterschied: Die Stufen 33,0 V (zur Station) und 31,5 V (Herunterfahren) setzen gleich geladene Zellen voraus. Überwacht das BMS wie üblich jede Zellgruppe (27,5 V sind 10 × 2,75 V; belegt ist das nicht), entscheidet die schwächste Gruppe. B06X-04 nennt das als Hinweis. Neu ist eine mögliche Ursache im Entwurf selbst: Nach E10 beendet die Station das Laden bei 95 % (soc_full_mv 40,8 V, also 4,08 V je Zelle). Einfache passive Ausgleicher arbeiten nach Fachwissen erst nahe 4,2 V; bei reinem Stationsbetrieb würde der Akku dann nie ausgeglichen. Andere beginnen früher, der TI BQ77915 zum Beispiel ab 3,5 oder 3,8 V. Für das BMS dieses Akkus gibt es keine Angabe. (2) Innenwiderstand: source_resistance_mohm steht fest auf 80 mOhm. Der Zellwiderstand wächst bis zum Lebensende etwa auf das Doppelte und in der Kälte weiter. Die Einbruchschwelle 31,0 V, die sofort stoppt (B06-02), trifft dann schon bei mittlerem Ladezustand. (3) Kapazität: battery_capacity_mah steht ab Werk auf 0 und wird nach dem Einlernen nicht nachgeführt; die Rückfahrschwelle nach Ladezustand verliert ihre Reserve. Neu einlernen setzt Stufe 3 voraus und misslingt, sobald das BMS vorher trennt. Keine dieser Veränderungen wird gemeldet. Nach einer Trennung durch das BMS fehlt im Protokoll der Eintrag POWER_OFF, die Firmware wertet das aber nicht aus; POWER_ON trägt immer den Wert 0 (B20-09).",
+  "nachweis": "rechnungen/U05_akku.py und .txt, typische Ruhekennlinie einer 18650-Zelle, 25 mOhm je Zelle neu (Annahmen). Zellunterschied: Das BMS trennt vor Stufe 3 ab 3,2 bis 3,5 % Ladungsunterschied (15 bis 3 A), vor Stufe 2 ab rund 7 %, vor Stufe 1 ab rund 9 %. Der Spannungsrückstand der schwächsten Gruppe beträgt an der ersten Grenze 0,34 bis 0,42 V und passt zu den 0,44 V aus der Gegenprüfung von B06X-04. Bei 5 % bleiben nach Stufe 2 noch 3,6 min (3 A), 1,4 min (8 A) oder 0,7 min (15 A). Entstehung ohne Ausgleich: bei 0,2 bis 1 % Unterschied der Selbstentladung je Monat (Annahme) 3,5 % nach 3,5 bis 18 Monaten. Innenwiderstand mit Leitung 56 mOhm neu, 95 mOhm am Lebensende, 138 mOhm am Lebensende bei 10 °C: Bei 45 A liegt die Klemmenspannung unterhalb von 10, 19 und 51 % Ladung unter 31,0 V, bei 25 A unterhalb von 4, 9 und 15 %. Rückfahrschwelle 20 % mit fest eingetragenen 17,5 Ah: Rest 3,5 Ah bei voller, 1,8 Ah bei 90 % und 0,2 Ah bei 80 % Kapazität; unterhalb von rund 79 % wird sie nie erreicht. Firmware: app.c Z. 54 (POWER_ON mit Wert 0) und Z. 322 (fester Quellwiderstand); im Akkusatz sind 8 Byte frei (pmu-battery.md).",
+  "empfehlung": "(1) BMS klären: Überwacht es jede Zelle, ab welcher Zellspannung und wann gleicht es aus? Händler fragen und den Entladeversuch aus der Gegenprüfung zu B06X-04 mit neuem Akku und danach jährlich wiederholen: elektronische Last bis zur Abschaltung, Packspannung aufzeichnen, Rückstand der schwächsten Gruppe = (Packspannung − 27,5 V) / 9. Den Akku dafür nicht öffnen. (2) Bis das geklärt ist, etwa einmal im Monat bei ausgeschaltetem Roboter mit dem mitgelieferten Ladegerät bis 42,0 V und bis zum Ende der Nachladephase laden. (3) Stufen anheben, wegen der Regel uv_warn_mv > uv_dock_mv in dieser Reihenfolge: Stufe 1 auf 35,0 V, Stufe 2 auf 34,5 V, Stufe 3 auf 33,0 V. Stufe 2 kommt dann auch bei 10 % Unterschied 3 bis 13 min vor dem BMS, Stufe 3 bei 5 % noch 0,7 bis 3,6 min vorher; dafür fährt der Roboter bei rund 11 bis 12 statt 4,7 % Ladung zurück. (4) Firmware: Quellwiderstand aus Laststufen über 10 A laufend schätzen, für die Ruhespannung verwenden und einen deutlichen Anstieg melden; Kapazität auch ohne Stufe 3 nachführen; nach dem Einschalten ohne vorheriges POWER_OFF ein eigenes Ereignis mit den letzten Verlaufswerten schreiben, zusätzlich zum Neustartgrund aus B20-09. (5) Rev B: BMS mit Datenleitung für die Zellspannungen.",
+  "auswirkung": "Rechner, Logik und Antriebe fallen gleichzeitig ohne Herunterfahren aus, die Arme fallen, der Roboter bleibt unterwegs stehen, und das Protokoll nennt keine Ursache. Mit altem oder kaltem Akku kommen Sofort-Stopps bei mittlerem Ladezustand dazu. Für den Prototyp mit neuem Akku zunächst ohne Bedeutung; mit gebrauchtem Akku, in Rev B und im Produkt nimmt das Risiko mit jedem Monat zu.",
+  "klaerung": "Datenblatt oder Auskunft zum BMS: Überwachung je Zelle, Einsatzspannung des Ausgleichs (auch bei Ladeende 40,8 V?), Rücksetzen nach Unterspannung. Gleicht das BMS schon bei 4,08 V aus, entfällt Punkt (1) weitgehend, Punkte (2) und (3) der Beschreibung bleiben.",
+  "quellen": [
+   "Akkushop24, Produktseite 36175: 10S7P, 18650, 17,5 Ah, Abschaltspannung 27,5 V, Ladegerät 42 V/2 A",
+   "ENTSCHEIDUNGEN.md E10, E11",
+   "contracts/hardware/pmu-battery.md, Abschnitte State of Charge, Learning the Capacity, Battery Record",
+   "contracts/hardware/pmu-parameters.yaml, regeln und 0x0101 bis 0x010D",
+   "TI BQ77915, SLUSCU0L, S. 13 (Tabelle 9-2) und S. 20"
+  ],
+  "fundstelle": "zusatz/U05.json"
+ },
+ {
+  "id": "W14-01",
+  "bereich": "B11",
+  "pruefpunkt": "B11.4",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Die Akkutemperatur misst niemand, obwohl der Beschluss vom 2026-09-10 einen Fühler verlangt: Im erlaubten Betrieb kann der Akku die Entladegrenze von 60 °C überschreiten, und nach längerer Fahrt kann er für das Laden zu warm sein (Grenze 45 °C)",
+  "ort": {
+   "refdes": [
+    "U10",
+    "TH20",
+    "TH21",
+    "J15",
+    "J24"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "BATT_N"
+   ],
+   "datei": "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 25 bis 38 und 266; hardware/power-management-unit/requirements.yaml, BAT-001 bis BAT-004; hardware/power-management-unit/REV_B_VALIDATION.md; contracts/hardware/pmu-parameters.yaml"
+  },
+  "beschreibung": "Der Lieferant erlaubt das Entladen nur bis 60 °C und das Laden nur bei 0 bis 45 °C. Der Beschluss vom 2026-09-10 verlangt in Zeile 266, einen Temperaturfühler für den Akku auszuwählen und anzubringen. Beides ist danach verloren gegangen: Die Akkudaten im selben Beschluss (Zeilen 25 bis 38), requirements.yaml, die Firmware-Anforderungen, der Prüfplan V3 bis V6 und die Rev-B-Nachweise B01 bis B14 nennen keine Akkutemperatur. A3 hat nur Fühler auf der Platine und an der Bremsbank, und kein freier Eingang des ESP32 ist auf einen Stecker geführt. Strom bis 45 A gilt nach SW-001 als Normalbetrieb. Er erwärmt den Akku je nach Innenwiderstand, Alter und Umgebung bis an die Entladegrenze oder darüber, ohne dass etwas gemeldet wird. Kommt der Roboter danach zur Station (E10), beginnt das Laden auch mit einem zu warmen Akku. Ob das BMS bei Übertemperatur abschaltet, ist unbekannt; tut es das, verliert der Roboter ohne Vorwarnung den Strom. U04-03 behandelt nur das Laden selbst. Neu sind die Entladegrenze, die Erwärmung im Betrieb und die verlorene Vorgabe aus Zeile 266.",
+  "nachweis": "rechnungen/W14_akku_temperatur.txt (konzentrierte Masse 3,4 kJ/K, Oberfläche 0,126 m²). (1) Mit 60/80/100 mΩ: nach 30 min bei 25 A 41/46/51 °C bei 25 °C Umgebung und 56/61/66 °C bei 40 °C. 30 min bei 45 A sind nicht möglich (22,5 Ah bei 17,5 Ah Kapazität); bis 20 % Ladung (18,7 min) werden es 59/71/82 °C bzw. 74/86/97 °C. (2) Mit den verbindlichen Randbedingungen, Widerstand des Akkus allein, typisch 50 mΩ neu und 70 mΩ gealtert: 25 A über 30 min 38/42 °C (25 °C Umgebung) und 52/56 °C (40 °C); 45 A über 18,7 min 52/62 °C und 66/76 °C; 60 °C werden bei 40 °C Umgebung nach 14 min (neu) oder 10 min (gealtert) erreicht, bei 25 °C nur gealtert, nach 18 min. Günstigster Fall höchstens 51 °C, ungünstigster über 90 °C. (3) Kippwerte im Dauerbetrieb, typisch neu/gealtert: 45 °C bei 20/17 A (25 °C Umgebung) und 10/8 A (40 °C); 60 °C bei 27/23 A und 20/17 A. (4) Abkühlen von 60 auf 45 °C dauert 25 bis 125 min. rechnungen/W14_firmware.txt, unveränderter Kern: S2, 44,9 A über 18,7 min und 25 A über 33,6 min ohne jedes Ereignis; S3, Laden mit 2 A unmittelbar danach wird ohne Bedingung angenommen. rechnungen/W14_netzpruefung.txt, AB.266: Temperatureingänge nur IO1, IO2 und IO4; frei nur IO3, IO19, IO20, IO45 und IO46, alle offen.",
+  "empfehlung": "Vor dem ersten Betrieb der Antriebe am Akku: Fühler außen am Akku anbringen, den der Rechner selbst liest (zum Beispiel über USB). Nicht an J23 anschließen: Eine Störung auf dem I²C-Bus legt den INA228 still und stoppt die Antriebe sofort (T05-03, B12-06). Startwerte, zu bestätigen: ab 50 °C Meldung und weniger Last, ab 55 °C keine neuen Aufträge, ab 60 °C geordneter Stopp. Bis der Fühler sitzt, nur Versuche mit geringem Dauerstrom (Richtwert 10 A) und Handmessung am Akku. Vor dem ersten Laden an der Station: Öffner-Thermostat 45 °C am Akku in die Ladeleitung, zugelassen für 42 V Gleichspannung und den Ladestrom; den Rückschaltpunkt beachten, er liegt üblich 10 bis 15 K tiefer und wird an einem warmen Einbauort sonst nie erreicht. Nicht unter 0 °C laden. Wartezeit an der Station einplanen, denn der Roboter entnimmt dabei weiter 25 bis 65 W. Den Akku nicht neben Bremsbank, Wandler oder Rechner einbauen: Nahe der Platine sind nach W02 bis 60 °C Lufttemperatur anzusetzen, dort wäre er ohne jeden Strom schon an der Grenze. Akkutemperatur bei 10, 25 und 45 A in V3, V6 und REV_B_VALIDATION aufnehmen. Rev B: eigener Eingang für einen Akkufühler. Die vollständige Liste, was Station und Roboter prüfen müssen, steht in notizen/W14.md, Abschnitt 4.",
+  "auswirkung": "Bei gealtertem Akku, warmem Einbauort oder hohem Dauerstrom arbeitet der Akku (630 Wh) außerhalb der Grenzen des Lieferanten, und niemand erfährt es. Folgen sind schnelle Alterung und in den ungünstigsten Fällen ab rund 90 °C beginnende Selbsterwärmung der Zellen. Schaltet das BMS vorher ab, fallen die Arme ohne Vorwarnung und der Rechner geht hart aus.",
+  "klaerung": "Am echten Akku mit elektronischer Last 25 A über 30 min fahren, Temperatur außen und Innenwiderstand messen. Lieferanten fragen, ob das BMS einen Temperaturfühler hat und bei welchen Werten es Laden und Entladen sperrt. Einbauort des Akkus festlegen.",
+  "quellen": [
+   "akkushop-24.de, Produktseite Artikel 36175, abgerufen 2026-12-22 (datenblaetter/nachgeladen/F07): Zeilen 175 bis 179 und 356 bis 359 (Laden 0 bis 45 °C, Entladen −20 bis +60 °C), Zeilen 341 bis 343 (BMS)",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 266",
+   "hardware/power-management-unit/requirements.yaml, SW-001",
+   "stand/randbedingungen.json (W02, Fassung 1)"
+  ],
+  "fundstelle": "zusatz/W14.json"
+ },
+ {
+  "id": "W14-02",
+  "bereich": "B01",
+  "pruefpunkt": "B01.6",
+  "schwere": "I",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Das selbstständige Laden an einer Station (E10) steht gegen drei Vorgaben, die nie aufgehoben wurden: nur das mitgelieferte Ladegerät, Rev A nicht unbeaufsichtigt, Versuche nur unter Aufsicht",
+  "ort": {
+   "refdes": [
+    "J24"
+   ],
+   "netze": [
+    "HALL_ADC"
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10, Zeilen 333 bis 366; docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 21 und 75; hardware/power-management-unit/verification-plan.md, Zeile 197; hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv"
+  },
+  "beschreibung": "E10 lässt den Roboter selbstständig eine Station anfahren und dort eingeschaltet laden. Der Beschluss vom 2026-09-10 erlaubt am Ladeanschluss nur das mitgelieferte 42-V-Ladegerät (Zeile 75) und schließt für Rev A unbeaufsichtigten Betrieb aus (Zeile 21); der Prüfplan verlangt Aufsicht, bis der Rev-B-Nachweis vorliegt. Auch der Lieferant verlangt zweimal, immer das mitgelieferte Gerät zu benutzen. E10 hebt keine dieser Vorgaben auf und nennt kein Ladegerät; die externe Stückliste hat weder für das Gerät noch für die Station eine Zeile. Die Vorgaben passen auch zahlenmäßig nicht zusammen: Mit dem mitgelieferten 2-A-Gerät dauert das Laden im eingeschalteten Zustand 10 bis 45 h und läuft damit zwangsläufig ohne Aufsicht. Naheliegend wäre dann das 5-A-Gerät, das derselbe Händler anbietet; ob es für diesen Akku zugelassen ist, sagt er nicht. Offen ist außerdem, ob der Akku gleichzeitig laden und entladen darf: Der Händler schreibt „Ladung und Entladung erfolgen getrennt voneinander“, was sich auf die Anschlüsse oder auf die Zeit beziehen kann.",
+  "nachweis": "20 auf 95 % sind 13,1 Ah. Bei 25/45/65 W aus 38 V bleiben von 2 A netto 1,34/0,82/0,29 A, also 9,8/16/45 h; ausgeschaltet 6,6 h ohne die Nachladephase. Mit 5 A wären es 3,0/3,4/4,0 h (0,29 C je Zelle). Suche nach „charger“ und „Ladegerät“ im ganzen Paket: Eine Vorgabe zum Gerät steht nur im Beschluss, Zeile 75; seine Ladeschlussspannung steht in WERTVORSCHLAEGE.md Zeile 43 noch als offene Angabe des Projektinhabers. Tabelle rechnungen/W14_vorgaben_rang2.csv, Zeilen zu AB 21, AB 75, AK 174, AK 205, AK 210 und AK 496.",
+  "empfehlung": "Der Projektinhaber legt eine Regel fest und trägt sie in E10 und requirements.yaml (CTRL-006) ein. Bis dahin für den Prototyp: laden nur mit dem mitgelieferten Gerät, unter Aufsicht und mit ausgeschaltetem Roboter; das Ausschalten sieht der Rückfallweg in E10 schon vor. Der Stromsensor an J24 bleibt dabei angeschlossen, sonst sperrt die Firmware die Antriebe (S05-04), und E10 verlangt dann R304 = 9,76 kΩ. Soll die Station kommen, das mitgelieferte Gerät in sie einbauen oder ein stärkeres schriftlich vom Lieferanten freigeben lassen, zusammen mit der Auskunft zum gleichzeitigen Laden und Entladen. Die Zeilen 21 und 75 des Beschlusses und Zeile 197 des Prüfplans entweder ausdrücklich ändern oder einhalten. Ladegerät und Station in die externe Stückliste aufnehmen.",
+  "auswirkung": "Ohne Festlegung wird die Station mit einem beliebigen Ladegerät gebaut. Der Händler schließt die Haftung bei anderer Verwendung aus, und der unbeaufsichtigte Ladefall aus U04-03 tritt ein, ohne dass ihn jemand freigegeben hat.",
+  "quellen": [
+   "akkushop-24.de, Produktseite Artikel 36175, abgerufen 2026-12-22 (datenblaetter/nachgeladen/F07): Zeilen 174, 205, 210, 385, 387, 425, 427 und 496",
+   "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E10",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 21 und 75",
+   "hardware/power-management-unit/verification-plan.md, Zeile 197"
+  ],
+  "fundstelle": "zusatz/W14.json"
+ },
+ {
+  "id": "W02-01",
+  "bereich": "B09",
+  "pruefpunkt": "B09.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Neun Befunde kippen an vier unbekannten Werten (Induktivität und Widerstand der Akkuschleife, Eingang des PC- und des 5-V-Wandlers); keine Messliste verlangt sie vor der Bestellung, obwohl sie ohne Platine messbar sind",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "J9",
+    "J10"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "SYS_BUS_P"
+   ],
+   "datei": "hardware/power-management-unit/verification-plan.md"
+  },
+  "beschreibung": "Die Annahme A20 hält fest, dass Innenwiderstand des Akkus und Induktivität der Leitungen nicht bekannt sind, und die Gesamtübersicht führt Akku und Wandler als offene Punkte. Eine Messung vor der Bestellung ist aber nirgends vorgesehen. Das Prüftor E0 verlangt Sicherung, BMS-Angaben und Verdrahtung, die Punkte B07 und B08 messen erst an der fertigen Platine. Die Messliste für die Wandler ohne Typenschild nennt Spannungsfestigkeit, Ein- und Ausschaltschwelle, Verzug, Leerlaufstrom, Überschwinger und Masseverbindung, aber weder Eingangskapazität noch Serienwiderstand oder Eingangsdrossel. Gerade diese Werte entscheiden über neun Befunde der Stufen H und M: T04-01, T04-02, B06-04 und S02-01 hängen an der Akkuschleife, B09-07 und B04X-02 am Akkuwiderstand unter Last, B09-02, S06-01 und S02-02 am Eingang des PC-Wandlers; der Eingang des 5-V-Wandlers wirkt stark auf T04-01. B09-02 nennt bisher nur die fehlende Eingangskapazität.",
+  "nachweis": "Kippwerte aus einem gemeinsamen Rechengerüst (rechnungen/W02_kipppunkte.csv, stand/kippwerte.csv). T04-01: Akkuschleife 0,40 µH 0 und 1 % der Stopps aus 45 und 60 A mit weniger als −1 V am Akkueingang, 0,56 µH 0 und 11 %, 0,75 µH 12 und 30 %, 0,955 µH 26 und 39 % (Gegenprobe mit dem Modell von T04: bis 0,56 µH 0 %, 0,75 µH 3 und 6 %, 0,955 µH 8 und 15 %); mit 3 statt 0,3 µH Drossel im 5-V-Wandler 9 statt 44 %. T04-02 (60 A): 2 % bei 0,56 µH, 22 % bei 0,955 µH, 48 % bei 2,22 µH. B06-04: Mitauslösen typisch nur unter 1,24 µH und 94 mΩ. S02-01: 36 mΩ. B09-07: 96 mΩ bei 45 A. B04X-02: 79 bis 153 mΩ. B09-02: größte Kapazität 2464, 742 oder 98 µF, wenn der Wandler in der Rampe 2, 10 oder 25 W zieht. S06-01: Eingangsdrossel 4,8 µH an J3/J4 und 0,83 µH am Armkabel. S02-02: 0,20 bis 0,70 µH. Die Annahmen streuen dagegen von 0,56 bis 2,22 µH, von 25 bis 364 mΩ und von 0,02 bis 5 µH (stand/randbedingungen.md). Textsuche im Prüfplan: Zeilen 124 bis 137 enthalten die Messliste, „capacitance“ steht nur in Zeile 108 als Prüflast. Widerlegungsversuch: POWER_STAGE.md verlangt in Zeile 110, die Wandler erst anzuschließen, wenn ihre Kapazität und ihr Anlauf eingegrenzt sind; das ist aber keine Messvorschrift, und Drossel, Serienwiderstand und Akkuschleife kommen auch dort nicht vor.",
+  "empfehlung": "Vor der Bestellung die Messungen M1 bis M4 aus rechnungen/W02_messvorschriften.md ausführen (Oszilloskop, LCR-Meter, Labornetzteil, zwei Drahtwiderstände 8,2 Ω; höchstens 2 J je Puls bei M1, 420 J bei M2, 18 mJ bei M3) und die Ergebnisse in REV_A_ASSUMPTIONS.md, in die externe Stückliste und in stand/randbedingungen.json eintragen. Entscheidung: Akkuschleife unter 0,40 µH: T04-01 und T04-02 entfallen; über 0,75 µH: Abhilfe nötig, dazwischen vorsehen. Rückstromprobe am PC-Wandler mit 6 V unter 8 A: S06-01 entfällt; über 25 A: Schottky-Diode oder Drossel im PC-Kabel. Befunde, die von der Streuung der Bausteine abhängen (B05-01, B06-01, B05-06, B16-01, B03X-01), nicht vertagen: Keine dieser Messungen hebt sie auf.",
+  "auswirkung": "Ohne die Werte lässt sich vor der Bestellung nicht entscheiden, ob Abhilfen am Akkueingang, am PC-Abgang und gegen den Rückstrom nötig sind und wie groß sie werden müssen. Sie werden dann entweder weggelassen oder falsch bemessen, und der Fehler zeigt sich erst an der bestückten Platine.",
+  "quellen": [
+   "hardware/power-management-unit/verification-plan.md, Zeilen 19, 102 bis 111 und 124 bis 137",
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A09, A20 und A21",
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, E0 und T8",
+   "hardware/power-management-unit/REV_B_VALIDATION.md, B01, B07 und B08",
+   "hardware/power-management-unit/rev-a/design/POWER_STAGE.md, Zeile 110",
+   "reviews/2026-12-19-pruefkonzept-extern/GESAMTUEBERSICHT.md, Abschnitt 9, Nr. 2 und 3"
+  ],
+  "fundstelle": "zusatz/W02.json"
+ }
+]

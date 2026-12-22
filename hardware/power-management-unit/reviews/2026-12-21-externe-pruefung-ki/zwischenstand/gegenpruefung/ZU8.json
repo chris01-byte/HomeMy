@@ -1,0 +1,135 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZU8",
+ "runde": "4",
+ "urteile": [
+  {
+   "befund": "U05-02",
+   "urteil": "bestaetigt",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt. Die einzige Anweisung (CONNECTOR_ASSEMBLY.md Z. 22) verlangt eine glatte Scheibe und höchstens 2,2 N·m; ein federndes Element, eine Sicherung und ein Nachziehen kommen für M5 im ganzen Paket nicht vor. Für die entfallenen M3-Schienenklemmen verlangte derselbe Entwurf dagegen drei Tellerfedern, eine Klemmkraftmessung und höchstens 25 % Drift nach zehn Temperaturzyklen (MECHANICAL_BUILD.md Z. 46 bis 54). Bei 2,0 bis 3,0 mm Klemmlänge ist das Setzen so groß wie der elastische Weg der Schraube. Eintritt: im bestimmungsgemäßen Betrieb ohne weiteren Fehler, wenn nach dieser Anweisung montiert wird. Gefährlich wird es erst, wenn die Kraft fast ganz weg ist und Bewegung oder Oxid dazukommt, denn schon 50 N halten den reinen Engewiderstand rechnerisch unter 0,1 mΩ. Schwere M: Ein Alterungsfall im 50-A-Pfad ist nicht abgedeckt und wird kaum bemerkt; er ist durch Montage lösbar und vor der Bestromung zu klären. Betroffen sind Montage und externe Stückliste, nicht die Platine; vor der Bestellung muss nichts entschieden sein.",
+   "eigener_nachweis": "rechnungen/ZU8_m5_vorspannung.txt: 2,2 N·m ergeben bei Reibwert 0,08 bis 0,20 eine Vorspannung von 3610 bis 1650 N. Nachgiebigkeit 3,4 bis 4,0 nm/N (Messing 96 kN/mm², Würth-Applikationsschrift S. 8), elastischer Weg 5,6 bis 14,3 µm. Verlust mit 8,5 µm Setzen 59 bis 100 %, mit 10 µm 70 bis 100 %. rechnungen/ZU8_waerme.txt, eigenes Modell der ganzen Platine aus den gefüllten Kupferflächen bei 5 W/(m²·K) je Seite: J1 13,1 K/W, J2 10,7 K/W, TH20 3,7 und 1,9 K/W; 5 W ergeben also +65 K und +53 K an den Klemmen, +19 K und +10 K an TH20 (Finder +66, +54, +19, +10). Mit den verbindlichen 4 / 7 / 12 W/(m²·K): J1 14,0 / 11,7 / 9,8 K/W, J2 11,4 / 9,7 / 8,2 K/W; die Aussage ändert sich nicht. TH20 (73|55) liegt 53 und 78 mm entfernt. Schwellen 60, 70 und 80 °C in pmu-parameters.yaml Z. 81 bis 83. Würth 7461103, Rev. 001.005, S. 1 und 3 selbst gelesen; Suche nach nachziehen, Spannscheibe, Federring, Schraubensicherung und englischen Begriffen ohne Treffer für M5.",
+   "berichtigung": "GLEICHE URSACHE WIE: B17X-05, B01X-04, B03X-22 (M5-Schrauben und Scheiben nicht ausgewählt) und B18-04 (Montageanleitung fehlt); der Vorspannungsverlust selbst ist neu. Zahl einordnen: 64 bis 100 % gelten für die Setzbeträge der heutigen VDI 2230 (Tabelle nach Rauheit). Die Formel der Fassung von 1986 (3,29·(l/d)^0,34 µm, aus Fachkenntnis) ergibt nur 2,4 bis 2,8 µm und 19 bis 43 % Verlust. Belastbar ist also nur der Bereich 20 bis 100 %; entscheiden kann der Versuch aus der Klärung. EINWAND W16: zur Spannscheibe nicht berechtigt, zur glatten Scheibe berechtigt. Die 1,3 mm in der Schnorr-Tabelle (S. 33) sind die auf eine Stelle gerundeten 1,35 mm der DIN 6796; alle 19 Größen passen so zusammen. Auch Schnorrs Mindest-Restfederkraft von 2300 N nach 20 µm Entlastung passt zu 1,35 mm (gerechnet 2375 N) und nicht zu 1,30 mm (1461 N). Mit 1,35 mm gehen bei 1650 bis 2750 N je nach Setzbetrag 6 bis 14 % verloren, nur bei sehr kleiner Reibung (3000 bis 3600 N, Scheibe liegt flach) 13 bis 29 %; es bleiben immer mindestens 1,4 kN. Für die glatte Scheibe mit raueren Flächen (10 µm) komme ich auf 70 bis 100 % Verlust, W16 auf 75 bis 100 %. EMPFEHLUNG: wirkt mit Änderung. Die Spannscheibe wirkt auch im ungünstigsten Fall. Sie ist mit 11 mm Außendurchmesser aber breiter als die Klemme (9 mm) und die Lasche (9 bis 10 mm); auf einer 10-mm-Ringlasche bleibt der Verlust bei 7 bis 13 %, auf schmaleren Rohrkabelschuhen gehört eine harte Scheibe dazwischen. Eine 9 mm breite Sicherungsscheibe (Schnorr VS5) ersetzt sie nicht sicher, im Kleinstmaß gehen 65 bis 79 % verloren. Bei 2 mm dicker Lasche M5 × 12 statt M5 × 10. Nachziehen nur abgeschaltet und unter Gegenhalten. Kontaktwiderstände verlangt CONNECTOR_ASSEMBLY.md Z. 61 schon für das Montageprotokoll; es fehlen Grenzwert und Wiederholung."
+  },
+  {
+   "befund": "W10-02",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Lücke besteht. Für J3 bis J6 verlangt keine Unterlage des Pakets eine gemeinsame Führung von Hin- und Rückleiter, auch die vier nachgereichten Verträge nicht; was in nicht vorliegenden Kabelbaumunterlagen steht, ist offen. Eintritt: normaler Betrieb, wenn die Adern getrennt verlegt werden. Die Folgen sind begrenzt: Die verbindlichen Randbedingungen decken 1,5 µH/m und bis 3,75 µH an J3 schon ab, kein bekannter Befund kippt dadurch. N: eine Verbesserung des Kabelbaums ohne unmittelbare Gefahr. Betroffen sind Kabelbaum und externe Stückliste; das geht auch nach der Bestellung der Platine.",
+   "eigener_nachweis": "Eigene Suche in allen Texten und Skripten des Pakets (verdrill, twist, paarweise, nebeneinander, Schleifenfläche, loop area, Bündel, gemeinsam führen): Treffer nur für das Akkukabel (A3_EXTERNE_STUECKLISTE.csv Z. 18), für J12 (CONNECTOR_ASSEMBLY.md Z. 37 und 53, CHOPPER_MECHANICS.md Z. 78, REQUIREMENTS_TRACEABILITY.md Z. 85) und für CAN. Klemmenmitten aus der Platinendatei: J3–J4 52,0 mm, J5–J6 64,9 mm. Zweidrahtleitung 4 mm² (Halbmesser 1,27 mm): 0,58 bis 0,69 µH/m mit aneinanderliegenden Adern, 1,57 µH/m bei 5 cm Abstand, also Faktor 2,3 bis 2,7; bei 1,2 m 0,7 bis 0,8 gegen 1,9 µH. Gespeicherte Energie 11,4 und 17,9 mJ nachgerechnet.",
+   "berichtigung": "GLEICHE URSACHE WIE: W12-01, B18-03 und B18-04 (Kabelführung an J3 bis J6 nicht festgelegt), W14-04 (Vorgaben zum Bankkabel fehlen in der Stückliste). Ergänzung: Für J12 steht die Forderung nicht nur als „verdrilltes Paar“, sondern auch als „kurz und gemeinsam führen, Schleifenfläche begrenzen, Abstand zu CAN/NTC“ in CONNECTOR_ASSEMBLY.md Z. 53; diese Unterlage der Fassung A ist für A3 nicht aufgehoben. EMPFEHLUNG: wirkt. Die 10 cm sind erreichbar, aber knapp: Mit 90-Grad-Kabelschuhen (siehe W12-01) treffen sich J3 und J4 an der oberen rechten Ecke nach 92 und 62 mm, J5 und J6 nach 62 und 94 mm; die Schleife bis dahin hat je 0,14 µH. Zusammengehören J3 mit J4 und J5 mit J6, nicht die beiden Plusleiter. Neu zu beachten: Plus und Minus liegen dann aneinander; gegen Durchscheuern Schutzschlauch oder doppelte Isolierung vorsehen."
+  },
+  {
+   "befund": "W10-03",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Maße und Trefferquoten sind mit eigener Rechnung bestätigt. Eintritt: beim Zusammenbau, wenn der Träger feste Gewinde oder Bolzen bekommt; im Betrieb folgt daraus keine Gefahr. N, weil es um eine Verbesserung der Montagevorgabe geht. Betroffen sind Träger und Montage, nicht die Platine; das ist nach der Bestellung noch lösbar.",
+   "eigener_nachweis": "rechnungen/ZU8_lochspiel.txt, eigene Zufallsrechnung mit linearer Optimierung über freie Verschiebung und Drehung: Alle zehn Schrauben passen bei ±0,05 mm Lage der Gewinde in 99 %, bei ±0,10 mm in 57 %, bei ±0,15 mm in 10 % und bei ±0,20 mm in 0 % der Fälle (Finder 96, 60 und 2 %). Größter Abstand H2–H4 318,5 mm; lochbild.csv stimmt an allen zehn Löchern mit der Platinendatei überein. Wärmedehnung 0,052 mm bestätigt; sie senkt die Quote bei ±0,10 mm auf 38 %.",
+   "berichtigung": "Zwei Aussagen genauer fassen: „Nur 0,1 mm Spiel“ gilt je Seite und im Nennmaß, mit Toleranzen sind es 0,085 bis 0,188 mm. Die Folge für Keramikkondensatoren ist überzeichnet: Nur an H8 (C28, 10 nF C0G, 5,2 mm) und H9 (C311, 8,4 mm) sitzt einer näher als 11 mm, und ein seitlicher Zug um 0,1 bis 0,2 mm biegt die Platine kaum. GLEICHE URSACHE WIE: B18-04 und W12-02 (Befestigung nicht beschrieben). EMPFEHLUNG: wirkt mit Änderung. Schon 3,4 mm große Löcher im Träger genügen bei ±0,2 mm, 3,6 mm auch bei ±0,3 mm (je 100 %). Die Platine darf aber nur zum Anzeichnen dienen: Wer durch die bestückte Platine bohrt, bringt Aluminiumspäne an Anschlüsse, die dauernd am Akku liegen. Besser nach lochbild.csv bohren; die Zeichnung lochbild.svg hat keinen festen Maßstab (N48-01)."
+  },
+  {
+   "befund": "W12-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Richtig ist: Keine A3-Unterlage legt für J3 bis J6 Richtung, Winkel oder Kopfseite fest, und die naheliegende Lösung (gerader Schuh auf der Außenseite von J6 nach unten) stößt an J7. Falsch ist die Hauptaussage, vier gerade Schuhe passten nie waagerecht: Der Finder ließ nur Leitungen zu, die gleich hinter dem Schuh zum eigenen Rand abbiegen (W12_kombi.py Z. 11 und 18 bis 20). Eintritt: beim Zusammenbau ohne Vorgabe. Liegt der Schuh von J5 auf der Metallschraube in H2, führt der Träger die Spannung des Motion-Busses; ist das Gestell an 0 V gebunden (nach F07-10 wahrscheinlich), ist das ein Kurzschluss, sonst bleibt es unbemerkt. M wie bei B18-03: Der Fall ist nicht abgedeckt, durch eine Montagevorgabe lösbar und vor der Bestromung zu klären; Nacharbeit an der Platine ist nicht nötig, deshalb nicht H. Betroffen sind Montage, Kabelbaum und Bestückungsdruck. Vor der Bestellung ist nur zu entscheiden, ob das Layout so bleibt und was aufgedruckt wird.",
+   "eigener_nachweis": "Eigenes Körpermodell aus Würth-Zeichnung, Klauke S. 20, DIN 46234 (Phoenix 3240084) und Platinendatei. Lücken J6–J4 23,0 mm und J6–J7 8,8 mm sowie 2,7 bis 3,0 mm zwischen dem waagerechten Schuh von J5 und der Schraube in H2 bestätigt. Suche mit freier Führung in 9 mm Höhe über den oberen oder rechten Rand (rechnungen/ZU8_flach.txt): mit 5 mm geradem Stück und 3 × d 53 Stellungen (DIN 46234, Leitung 4,2 mm), 48 und 47 (94R5, 4,2 und 5,5 mm), mit 6 × d noch 3, mit 10 mm geradem Stück und 4 × d noch 2. Eine davon genau geprüft (ZU8_wegC.txt, Bild ZU8_flach_gerade.png): Kopf an J3 und J6 innen, an J4 und J5 außen, alle vier Leitungen flach über den oberen Rand, fremde blanke Teile 9,0 mm auseinander, Leitung von J4 2,8 mm über der Schraube in H2, die isolierten Leitungen von J4 und J6 mit 1,0 mm nebeneinander. Weg 1 des Finders nachgerechnet (ZU8_wege.txt): bei ±10 Grad blank mindestens 11,5 mm, Leitungen mindestens 7,7 mm, Höhe 39 bis 50 mm. Weg 2 nur überschlagen: Kopf von J6 nach unten 0,6 bis 1,8 mm bis J7, nach oben 15 bis 16 mm bis J4.",
+   "berichtigung": "DOPPELT ZU B18-03 (ebenso B03B-01, B15-03, B17-07): Kabelrichtung und Schraubseite sind nicht festgelegt. Neu sind Maße, Winkel und der Zwang durch J4 und J7. Zu berichtigen: (1) „keine Anordnung mit vier waagerechten Kabelschuhen“ gilt nur bei sofortigem Bogen nach außen. (2) J6 ist nach unten nur mit dem Schuh auf der Außenseite versperrt. (3) Der Drehsinn: Mit dem Kopf außen hebt das Anziehen den nach rechts zeigenden Schuh von J5 an, also weg von H2; zur Platine dreht es die nach links zeigenden Schuhe von J1 und J3. (4) Kopfseiten gab es für die Fassung A (rev-a/scripts/annotate_assembly.py Z. 30, auf A3 umgerechnet alle nach außen, siehe W15-01); sie sind nur nicht übernommen. GLEICHE URSACHE WIE: B18-03, B03B-01, B15-03, B15X-01, B17-07, W15-01, B18-04. EMPFEHLUNG: wirkt mit Änderung. Weg 1 ist nachgerechnet und wirkt; Weg 2 ist unnötig, das Layout nicht drehen. Einfacher als beide sind abgewinkelte Kabelschuhe, die B18-03 schon als Möglichkeit nennt und die es für 4 mm² und M5 als Katalogteil gibt: Weidmüller KWN-M5/-4 90 (1495310000), Lochmitte bis Hülsenachse 10,5 mm. Mit Kopf außen, Laschen von J3 und J5 nach links und von J4 und J6 zum oberen Rand laufen alle vier Leitungen gerade und nur 14 mm hoch über den nahen Rand; fremde blanke Teile liegen 14,0 mm auseinander, jede Leitung bleibt 12,8 mm von den anderen Klemmen entfernt, H2 und J7 sind frei (ZU8_wege.txt, Bild ZU8_flach_90grad.png). Dabei beachten: Hülsen ganz mit Schrumpfschlauch, weil am rechten Rand unter J4 und J6 die Randschiene MOTION_BUS_P (x = 275 bis 278 mm) nur unter Lötstopplack liegt, und die Schuhe beim Anziehen festhalten, weil es sie in dieser Lage alle vier zur Platine dreht (die Hülse erreicht sie nach 19 Grad). Der 6-mm²-Typ derselben Reihe hat nur 3,5 mm Innendurchmesser; für J1 und J2 gerade Schuhe für feindrähtige Leiter nehmen."
+  },
+  {
+   "befund": "W12-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Überstände, Durchbiegung und Restluft habe ich mit einem eigenen Verfahren bestätigt. Nicht richtig ist, dass keine Unterlage ein Maß nennt: CONNECTOR_ASSEMBLY.md Z. 59 und MECHANICAL_BUILD.md Z. 52 verlangen mindestens 15 mm unter der Platine, begründet mit den entfallenen Schienen; in die A3-Stückliste ist nichts davon übernommen. Eintritt: erst wenn kurze Abstandshalter (5 mm und weniger) auf einem leitenden Träger sitzen und jemand mit mindestens 26 bis 47 N auf J24 drückt, oder wenn Drähte ungekürzt bleiben. Ist das Gestell an 0 V gebunden (nach F07-10 wahrscheinlich), ist das sofort ein Kurzschluss, sonst bleibt der erste Schluss unbemerkt; deshalb M und nicht N. Es ist durch die Montage lösbar und vor der Bestromung zu klären. Betroffen sind externe Stückliste und Montage; die Platine kann vorher bestellt werden.",
+   "eigener_nachweis": "rechnungen/ZU8_platte.txt, eigenes Finite-Elemente-Modell (bikubische Plattenelemente, Punktauflager; trifft mechanik/durchbiegung.json auf 3 % genau). 30 N auf J24, Steifigkeit 14 / 7,7 N·m, kleinste Luft: bei 3 mm Abstand −1,1 / −2,4 mm an C313.1; bei 5 mm +0,9 / −0,4 mm an C313.1 und +0,6 / −2,1 mm an J14; bei 8 mm 3,9 / 2,6 und 3,6 / 0,9 mm; bei 10 mm 5,9 / 4,6 und 5,6 / 2,9 mm; bei 12 mm alle Stifte mindestens 4,9 mm, bei 15 mm mindestens 7,9 mm. 92 Stifte und Drähte gezählt. Stiftlängen selbst nachgelesen: Würth 3,5 ±0,2 mm, Phoenix 1776508 S. 3 3,23 mm, Samtec TSW -07 2,54 mm; Elkodraht KYC mindestens 15 mm, also ungekürzt 13,4 mm.",
+   "berichtigung": "DOPPELT ZU B18-02 (Höhe der Abstandshalter offen, Stifte mit Motion-Bus-Spannung, dort in der Gegenprüfung auch die 15 mm) und B18-04. Neu und richtig sind die Tabelle je Höhe, die Grenze von 2,5 mm für gekürzte Drähte und der Hinweis, dass eine Folie die Höhe nicht ersetzt. Genauer fassen: Mit gekürzten Drähten berührt bei 5 mm Abstand nichts ohne Handkraft (unbelastet 2,5 mm Luft, bei 3 mm 0,5 mm); die Stifte von J1 erreichen den Träger auch bei 3 mm erst ab rund 57 N Druck auf die Klemme. GLEICHE URSACHE WIE: B18-02, B18-04, B18-01, B15-02, B13X-01, W10-03. EMPFEHLUNG: wirkt. Noch einfacher sind 15 mm, wie es die vorhandenen Unterlagen schon verlangen: Dann bleiben selbst bei 30 N auf J24 überall 7,9 mm Luft, eine isolierende Lage ist entbehrlich, und der Wert ist nur noch in die externe Stückliste zu übernehmen. Bei 10 oder 12 mm die 15 mm in beiden Unterlagen aufheben. Die Grenze von 6,0 mm Durchmesser ist nur für Metallteile nötig. An H8 und H9 auch die Schraube aus Kunststoff nehmen (B18-01)."
+  },
+  {
+   "befund": "W12-03",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Die Lücke besteht: Für Abdeckung, Kappen, M5-Schrauben und seitlichen Platz fehlen Maße in den A3-Unterlagen. Zu weit gehen zwei Aussagen im Titel. Die 42 mm aus A13 sind nur dann zu klein, wenn die Armkabel nach Weg 1 aus W12-01 schräg nach oben gehen; mit abgewinkelten Kabelschuhen bleiben sie bei 14 mm, und die Elkos (36,5 mm plus Ventilfreiraum) bestimmen die Höhe. TP1 wird von einer passenden Kappe nicht verdeckt. Eintritt: beim Zusammenbau; die Folgen sind gebogene Kabel oder schlecht sitzende Kappen, keine unmittelbare Gefahr, daher N. Betroffen sind Montage und externe Stückliste; das geht nach der Bestellung der Platine.",
+   "eigener_nachweis": "Eigenes Körpermodell (rechnungen/ZU8_wege.txt): Weg 1 mit ±10 Grad 39 bis 50 mm hoch, abgewinkelte Kabelschuhe 14 mm. REV_A_ASSUMPTIONS.md A13 und CONNECTOR_ASSEMBLY.md Z. 59 (36,5 mm Elko plus 5 mm) gelesen. Platinendatei: Klemmenkörper J1 bis x = 24,5 mm, Scheibe bis 25,0 mm (10 mm) oder 25,5 mm (11 mm Spannscheibe), Messfläche TP1 x = 28,0 bis 30,0 und y = 55,0 bis 57,0 mm. Zug nach oben am Stecker J7: Stecker bis x = 288,9 mm, Drehkante 266,95 mm, Stifte 269,0 mm, also Faktor 4,4 bis 5,4 je Stift (Finder 5,5). Schraubenlänge mit Spannscheibe: 1 mm Lasche 7,4 bis 7,8 mm, 2 mm Lasche 8,4 bis 8,8 mm zuzüglich rund 1 mm unvollständiger Gewindespitze; M5 × 10 und M5 × 12 passen. Den Werkzeugweg der Flanschschrauben (170 bis 210 mm) habe ich nicht nachgerechnet, er ist plausibel.",
+   "berichtigung": "Titel und Auswirkung berichtigen: Mit der Außenkante der Kappe bei x = 27,0 mm, wie der Finder selbst empfiehlt, bleiben 1,0 mm bis TP1; der Messpunkt fällt also nicht weg. TP1 kommt in keiner Prüfanweisung des Pakets vor, wird aber für die Abhilfe zu F01-05 gebraucht. GLEICHE URSACHE WIE: B18-04 (Montageanleitung), B17X-05, B01X-04 und B03X-22 (M5-Schrauben), B14-07 (Temperatur der Kappen), B15-03 (Kappen für J3 bis J6), W12-01. EMPFEHLUNG: wirkt mit Änderung. 60 mm Innenhöhe sind nur bei Weg 1 nötig; mit abgewinkelten Kabelschuhen genügen die 42 mm aus A13, dafür am oberen und rechten Rand 20 bis 45 mm Platz für den Leitungsbogen. Kappen für J1 und J2 mindestens 105 °C (B14-07)."
+  },
+  {
+   "befund": "W12-04",
+   "urteil": "bestaetigt",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Mit eigener Wegrechnung aus der Platinendatei bestätigt. Eintritt: bei jeder Montage nach E6 (Kopf von J2 nach außen). Es gibt gängige Abhilfen (langer Schaft, Kugelkopf), und J2 lässt sich vor dem Stecken von J20 anziehen; deshalb N. Zeigt der Kopf nach innen, arbeitet das Werkzeug auf den Akku-Pluspol zu; das ist schon in B18-03 und B15-03 mit M bewertet. Betroffen ist nur die Montage; vor der Bestellung ist nichts nötig.",
+   "eigener_nachweis": "rechnungen/ZU8_j2.txt: Kopfende an J2 bei y = 124,5 mm, bis zum unteren Rand 135,5 mm. Der Stift J20.1 (Kante x = 22,68 mm, 8,38 mm hoch, Samtec TSW -07) liegt 2,75 mm neben der Schraubachse: Ein 7-mm-Schaft (Halbmesser 3,5 mm) stößt an, eine blanke 4-mm-Sechskantklinge (2,31 mm über Ecken) hat 0,44 mm Luft (Finder 0,3 mm). Mit gesteckter Buchse sind es 1,73 mm, dann passt auch sie nicht. Nach innen 45,0 mm bis zum Klemmenkörper J1 (Finder 43,6 mm mit Größtmaßen). J1 hat 37,5 mm und J3 bis J6 rund 5 mm bis zum Rand, ohne Hindernis.",
+   "berichtigung": "GLEICHE URSACHE WIE: B18-04 (Montageanleitung), B18-03 und B15-03 (Schraubseite von J2). EMPFEHLUNG: wirkt mit Änderung. Weniger Neigung genügt: 11 Grad mit 75 mm Schaft, 18 Grad mit 50 mm, 3 Grad mit 150 mm, solange J20 nicht gesteckt ist; mit gesteckter Buchse 16 Grad bei 75 mm. Das ist wichtig, weil ein Kugelkopf wie ein einfaches Kreuzgelenk wirkt: Bei 25 bis 30 Grad liegt das Moment an der Schraube zeitweise 10 bis 15 % über dem eingestellten, 2,2 N·m würden überschritten; dort höchstens 1,9 N·m einstellen. J2 vor J20 anschließen. Zum Gegenhalten: Die 9-mm-Flanken haben nach DIN ISO 2768-m ±0,2 mm, ein fester Schlüssel SW 9 kann klemmen; einen verstellbaren bereithalten."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N48-01",
+   "bereich": "B18",
+   "pruefpunkt": "B18.1",
+   "schwere": "I",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Lochzeichnung für den Träger (lochbild.svg) hat keine Längeneinheit: Je nach Programm wird sie mit 79 oder 106 % gedruckt oder gelasert",
+   "ort": {
+    "refdes": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "H5",
+     "H6",
+     "H7",
+     "H8",
+     "H9",
+     "H10"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.svg, erste Zeile; hardware/power-management-unit/rev-a3-layout-280x260/werkzeuge/a3_lochbild.py, Z. 37 und 39"
+   },
+   "beschreibung": "Die Datei ist ausdrücklich als Lochzeichnung für die Halterung erzeugt (A3-41). Breite und Höhe stehen darin ohne Einheit, 990 × 930 bei einem Zeichenbereich von 330 × 310 mm. Programme lesen solche Zahlen als Bildpunkte. Mit 96 Punkten je Zoll (Browser und viele Zeichenprogramme) wird die Zeichnung 79 % groß, mit 72 Punkten je Zoll (manche Grafik- und Laserprogramme) 106 %. Im zweiten Fall ist die Platine 296 statt 280 mm breit und H2 liegt 337 statt 318,5 mm von H4 entfernt; das fällt nicht sofort auf. Ein Hinweis „nicht maßstäblich“ oder eine Kontrollstrecke fehlt. Die eingeschriebenen Maße und lochbild.csv sind richtig.",
+   "nachweis": "lochbild.svg: width=\"990\" height=\"930\" viewBox=\"-25 -25 330.0 310.0\"; das Skript rechnet mit s = 3.0 Bildpunkten je Millimeter. 990/96 × 25,4 = 261,9 mm und 990/72 × 25,4 = 349,3 mm für 330 mm Zeichnung. Zum Vergleich: MECHANICAL_BUILD.md Z. 12 verlangte für die Schienenzeichnung der Fassung A den Maßstab 1:1 und das Messen einer 100-mm-Kontrollstrecke. Alle zehn Lochlagen in lochbild.csv stimmen mit der Platinendatei überein. In stand/bekannt.md steht dazu nichts.",
+   "empfehlung": "In a3_lochbild.py Breite und Höhe mit der Einheit mm ausgeben (330mm × 310mm), eine Kontrollstrecke von 100 mm einzeichnen und die Datei neu erzeugen. Bis dahin den Träger nur nach lochbild.csv bohren.",
+   "auswirkung": "Ein Träger, der nach der Zeichnung angerissen oder gelasert wird, passt nicht. Das kostet Zeit und Material, es entsteht keine Gefahr.",
+   "quellen": [
+    "hardware/power-management-unit/rev-a3-layout-280x260/mechanik/lochbild.svg und lochbild.csv",
+    "hardware/power-management-unit/rev-a/manufacturing/MECHANICAL_BUILD.md, Z. 12",
+    "Bildpunkt gleich 1/96 Zoll in Browsern und 1/72 Zoll in manchen Grafikprogrammen: aus Fachkenntnis"
+   ]
+  }
+ ],
+ "bemerkung": "Gemeinsame Ursache der ganzen Gruppe ist die fehlende Montageanleitung für A3 (B18-04): Kabelschuh, Schraube, Scheibe, Kopfseite, Kabelweg, Abstandshalter und Werkzeug sind nirgends zusammen festgelegt. Alle sieben Punkte lassen sich mit einer gemeinsamen Montagevorgabe und Einträgen in der externen Stückliste erledigen; eine Layoutänderung braucht keiner davon. In sich verträglicher Satz aus allen geprüften Empfehlungen: J1 und J2 gerade Kabelschuhe nach links, J3 bis J6 abgewinkelte Kabelschuhe 4 mm² M5 mit Schrumpfschlauch, alle Schraubenköpfe außen (J1 zum oberen, J2 zum unteren Rand), M5 mit Spannscheibe DIN 6796 und 2,2 N·m unter Gegenhalten, J2 vor J20 mit langem Kugelkopf-Bit, Nachziehen nach 24 Stunden und nach dem ersten warmen Lauf, Abstandshalter 15 mm aus Kunststoff mit losen Durchgangslöchern im Träger, Kunststoffschrauben in H2, H8 und H9, Drähte auf 2,5 mm gekürzt, Plus und Minus je Arm nach höchstens 10 cm zusammengeführt, Abdeckung mit 42 mm Innenhöhe. Grenzen: Setzbeträge nach VDI 2230 und Normmaße der Schrauben stammen aus Fachkenntnis; Träger, Gehäuse, Kabel und Werkzeuge sind nicht ausgewählt; gemessen ist nichts.",
+ "dateien": [
+  "rechnungen/ZU8_m5_vorspannung.py",
+  "rechnungen/ZU8_m5_vorspannung.txt",
+  "rechnungen/ZU8_waerme.py",
+  "rechnungen/ZU8_waerme.txt",
+  "rechnungen/ZU8_flach.py",
+  "rechnungen/ZU8_flach.txt",
+  "rechnungen/ZU8_flach_weg_Klauke94R5_5.5_10_4.json",
+  "rechnungen/ZU8_wege.py",
+  "rechnungen/ZU8_wege.txt",
+  "rechnungen/ZU8_wegC.py",
+  "rechnungen/ZU8_wegC.txt",
+  "rechnungen/ZU8_bild.py",
+  "rechnungen/ZU8_flach_gerade.png",
+  "rechnungen/ZU8_flach_90grad.png",
+  "rechnungen/ZU8_unter_schuh.py",
+  "rechnungen/ZU8_unter_schuh.txt",
+  "rechnungen/ZU8_platte.py",
+  "rechnungen/ZU8_platte.txt",
+  "rechnungen/ZU8_lochspiel.py",
+  "rechnungen/ZU8_lochspiel.txt",
+  "rechnungen/ZU8_j2.py",
+  "rechnungen/ZU8_j2.txt",
+  "rechnungen/ZU8_fp_klemme.py",
+  "rechnungen/ZU8_schreiben.py",
+  "notizen/ZU8.md",
+  "datenblaetter/nachgeladen/ZU8/QUELLEN.txt"
+ ]
+}

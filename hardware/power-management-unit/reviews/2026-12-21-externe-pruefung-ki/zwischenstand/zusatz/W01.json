@@ -1,0 +1,300 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W01",
+ "umfang": "Zweitbewertung der Fehlerartenlisten F01 bis F07 (10.432 Zeilen): blinde Stichprobe von 300 S- und 100 E-Zeilen, danach Vollbewertung aller 2.989 S-Zeilen in „freigegeben“ und „Rückspeisung“ und aller 1.142 E-Zeilen; Entscheidung von 43 widersprüchlichen Paaren; Kataloglücken (Teilschluss und Leckstrom von 107 Kondensatoren, Unterbrechungen an 67 Stellen, Einzelfehler mit Toleranz an 21 Schutz- und Zeitstufen); zwei Widersprüche (S01 gegen B08-06/T08-01, S04 gegen B16-06).",
+ "vorgehen": "Maßstab S/E/V/G schriftlich festgelegt, bevor die Listen geöffnet wurden; Stichprobe mit festem Startwert gezogen, Klasse, Wirkung und Erkennung ausgeblendet, aus Netzliste, Datenblatt und Firmware-Kern bewertet und erst dann verglichen. Erkennungswege in der Netzliste nachverfolgt und mit einem eigenen Prüfstand um den unveränderten Firmware-Kern nachgestellt. Nach dem Vergleich wurden 15 der 400 eigenen Blindurteile geändert (9 zur Liste hin, 2 von ihr weg, 4 zu einer dritten Klasse); vor dieser Änderung lauteten die Werte 7 von 300 (S, 4 davon gefährlich) und 67 von 100 (E, 38 davon gefährlich), danach 7 von 300 (5) und 60 von 100 (38). Weil die obere Vertrauensgrenze einzelner Listen über 5 % liegt, wurden alle Listen in „freigegeben“ und „Rückspeisung“ sowie alle E-Zeilen neu bewertet. Diese Vollbewertung war nicht blind: Klasse, Wirkung und Erkennung lagen offen, gleichartige Zeilen wurden nach gemeinsamen Regeln beurteilt. Regeln, Grund und Nachweis je Zeile stehen in W01_regeln.py und W01_zweitbewertung.csv.",
+ "bemerkung": "Kernaussage: Die Klasse S ist verlässlich (1,8 % Abweichung, 0,4 % ohne Grenzfälle), die Klasse E darf nicht als „beherrscht“ gelesen werden. 419 von 1.142 E-Zeilen (36,7 %; ohne Grenzfälle 209 = 18,3 %) haben keine Erkennung, die die Gefahr rechtzeitig beendet; 257 davon sind V, 162 sind G. Diese Quote gilt für den Maßstab W01, der strenger ist als die Vorgabe an F01 bis F07 („wird aber erkannt, wodurch, wie schnell“): Genügt jede Meldung, auch eine zu späte, bleiben 257 Zeilen falsch (22,5 %); erkennt man zusätzlich die offen genannte Annahme von F05 an, dass ein Verlust beim nächsten Abschalten auffällt, sind es 128 (11,2 %; W01_lesart.txt). Ein Teil der Abweichung ist also eine strengere Lesart und kein Fehler der Bearbeiter. Weitere 156 sind harmlos (S, nur Beschriftung). In den Zuständen „freigegeben“ und „Rückspeisung“ steigen V und G zusammen von 1.323 auf 1.668 Zeilen, Fehlerarten mit V oder G in mindestens einem Zustand von 794 auf 1.039 von 2.608. Wer im Bericht aus „erkannt“ auf „ungefährlich“ schließt, muss die Spalte „neue Klasse“ verwenden. Die 43 Paare: 34 S, 5 V, 2 G, 2 E; F03 lag in allen 34 Paaren richtig, F07 in 3 von 42.",
+ "befunde": [
+  {
+   "id": "W01-01",
+   "bereich": "B08",
+   "pruefpunkt": "B08.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Ein Aussetzer der Gate-Ansteuerung bis rund 0,2 s schaltet die Antriebe ab und ohne neue Freigabe wieder ein; Latch und Gate-Befehl bleiben gesetzt, und die Firmware meldet nichts",
+   "ort": {
+    "refdes": [
+     "U54",
+     "U2",
+     "R34",
+     "C400",
+     "R237",
+     "R418",
+     "C8",
+     "R35",
+     "C406",
+     "U10",
+     "U27"
+    ],
+    "netze": [
+     "MOTION_GATE_EN",
+     "ESP_MOTION_REQUEST",
+     "MOTION_ARMED",
+     "MOTION_VS",
+     "MOTION_UVLO",
+     "MOTION_BUS_P"
+    ],
+    "lage": "Leitungen und Lötstellen zwischen U54.4 und U2.3, U10.19 und U54.1, U27.5 und U54.3 sowie Versorgung von U2 über R418"
+   },
+   "beschreibung": "Das Freigabe-Latch U27 merkt sich nur Fehler, die über seinen Löscheingang laufen. Setzt dagegen eine Lötstelle oder ein Via im Weg vom Latch zum Gate-Treiber kurz aus, fällt der Pegel an U2.3 in weniger als 5 µs, U2 zieht das Gate sofort ab, und nach dem Wiederschließen fährt U2 das Motion-Gate von selbst wieder hoch. U27 bleibt dabei gesetzt, ESP_MOTION_REQUEST bleibt high. Dauert der Aussetzer bis 1 ms, sinkt der Motion-Bus nur um 1 bis 21 V und die Antriebe laufen weiter. Dauert er länger, fällt der Bus je nach Last nach 2 bis 48 ms unter 18 V, die Antriebe schalten ab und die Arme verlieren ihr Moment. 14 bis 46 ms nach dem Wiederschließen liegt die Spannung wieder an, ohne dass jemand die Antriebe freigegeben hat. Die Firmware vergleicht den Motion-Bus im freigegebenen Zustand mit nichts. Sie sieht nur den Ausfall der Chopper-Bereitmeldung, und den filtert sie 300 ms lang. Ein Aussetzer von 20, 100 oder 200 ms erzeugt deshalb kein einziges Ereignis, der Zustand bleibt „freigegeben“. Ab 300 ms beginnt ein geplanter Stopp, der Gate-Befehl steht aber noch 10 s an, und der Bus kann in dieser Zeit zurückkehren. Nach T07-02 sind Grenzwerte, CAN-Überwachung und Nullbezug der Antriebe nach jedem Spannungsausfall weg. Wer das Neusetzen nur an die nächste Freigabe bindet, erreicht diesen Fall nicht. Dasselbe gilt für einen Aussetzer an einer einzelnen Klemme (J3, J5, J7, J8), weil die Abgänge nicht einzeln gemessen werden. F02-01 beschreibt den dauernden Kontaktfehler an R34 oder PU; die Rückkehr der Spannung ohne neue Freigabe steht dort nicht.",
+   "nachweis": "Netzliste: MOTION_GATE_EN an U54.4, U2.3, R237 (10 kΩ) und R39 (100 kΩ), ESP_MOTION_REQUEST an U10.19, U54.1 und R234 (100 kΩ): Abfall in 0,4 bis 4 µs bei 40 pF. rechnungen/W01_gate_unterbrechung.txt (180 kΩ gegen 47 nF, Kennlinie PSMN1R4-100ASE, Bus 2,51/4,33/6,67 mF, 100/370/1050 W): 10 µs → Bus 33 bis 40 V; 1 ms → 21 bis 40 V; 20 ms → 0 bis 32 V, wieder über 41 V nach 34 bis 65 ms; 100 ms → 0 bis 16 V, wieder da nach 130 bis 146 ms; Q7 und Q8 nehmen zusammen höchstens 8,3 J auf (höchstens 1 kW, unkritisch). Unveränderter Firmware-Kern, rechnungen/W01_fw_nachweis.txt: Unterbrechung 20, 100 und 200 ms im freigegebenen Zustand → keine Sperre, keine Ereignisse, Bus am Ende 37 V; 300 und 500 ms → CHOP_NOT_READY nach 320 ms, Gate-Befehl weg erst nach 10,32 s.",
+   "empfehlung": "Die in F02-01 empfohlene Überwachung (Motion-Bus länger als 20 ms mehr als 3 V unter dem Systembus) deckt den Fall mit ab, wenn sie das Ereignis verriegelt, ESP_MOTION_REQUEST sofort wegnimmt, eine neue Freigabe verlangt und auch während des geplanten Stopps gilt. Dafür Testfälle mit 20, 100, 200 und 300 ms Aussetzer in test_app.c aufnehmen. Linux soll nach diesem Ereignis Grenzwerte und Nullbezug der Antriebe neu setzen (T07-02). Bei der Montagekontrolle die Lötstellen U54.4, U2.3, U2.20, R34, R35 und R418 namentlich aufführen.",
+   "auswirkung": "Die Arme sacken unbemerkt ab, und die Antriebe stehen danach ohne ihre zur Laufzeit gesetzten Grenzen wieder unter Spannung.",
+   "quellen": [
+    "TPS4811-Q1 SLUSEE5E, Abschnitte 6.5 und 8.3.1",
+    "motion.c, app.c Zeilen 398 bis 470 (unveränderter Firmware-Kern)",
+    "stand/randbedingungen.json: C_MOTORBUS"
+   ]
+  },
+  {
+   "id": "W01-02",
+   "bereich": "B03",
+   "pruefpunkt": "B03.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Schutzschwellen fallen schon bei Teilschlüssen von 1 kΩ bis 1 MΩ in 16 Kondensatoren und bei 1 bis 5 % Abweichung eines Teilerwiderstands still aus; für Abnahme (T3, T5) und Wartung gibt es keine Sollfenster, die das zeigen würden",
+   "ort": {
+    "refdes": [
+     "C3",
+     "C5",
+     "C7",
+     "C9",
+     "C10",
+     "C12",
+     "C13",
+     "C28",
+     "C29",
+     "C204",
+     "C251",
+     "C254",
+     "C305",
+     "C306",
+     "C400",
+     "C404",
+     "R27",
+     "R28",
+     "R302",
+     "R304",
+     "R308",
+     "R309"
+    ],
+    "netze": [
+     "MAIN_OV",
+     "MAIN_TMR",
+     "MOTION_TMR",
+     "CHOP_SENSE",
+     "CHOP_OV_SENSE",
+     "MOTION_GATE_DRIVE",
+     "WAKE_PDT",
+     "MAIN_CAPTURE_RC",
+     "MOTION_IMON_ADC"
+    ],
+    "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md"
+   },
+   "beschreibung": "Die Fehlerlisten F01 bis F07 kennen bei Kondensatoren fast nur „kurz“ und „offen“. Ein angerissener Keramikkondensator kann aber zunächst nur einen hochohmigen Leckpfad bilden, der mit Feuchte und Spannung niederohmiger wird; bei den Folienkondensatoren C3 und C10 wirkt ein Rest Flussmittel zwischen den Pins ebenso. Gerechnet für alle 107 Kondensatoren mit 100 Ω, 1, 10 und 100 kΩ zeigt sich, dass der Schutz lange vor einem Kurzschluss verlorengeht. Der Widerstand, unter dem die Stufe ausfällt (typisch / mit ungünstigster Toleranz): C400 1,1 / 1,4 MΩ (Q7/Q8 im Linearbetrieb, als Leckpfad schon in B05X-05); C204 400 / 540 kΩ (hartes Ausschalten kommt nie); C306 218 / 269 kΩ (46-V-Stufe über 48 V); C7 177 kΩ (Überspannung des Hauptschalters über 47 V); C305 152 / 176 kΩ (Chopper schaltet erst nach der 46-V-Stufe ein, „bereit“ bleibt stehen); C28 und C251 84 / 134 kΩ (Ruhestromprüfung über 13 A); C9 und C29 65 / 86 kΩ (Bootstrap-Unterspannung); C10 17 / 22 kΩ und C3 16 / 27 kΩ (Überstromstufen lösen nie aus); C404 10 kΩ (Ladeerkennung); C254 5,3 / 8,5 kΩ (Hauptfehler wird nie gespeichert); C5 4,9 / 8,7 kΩ und C12 1,3 / 2,1 kΩ (Kurzschlussstufen über 150 bzw. 130 A); C13 0,7 kΩ (Übertemperatur am Motion-Gate). Nur bei C9, C29 und C400 fällt etwas auf, weil dort die Antriebe ausfallen (Bereitmeldung nach 0,3 s, zu spät für Q7 und Q8); alle anderen Fälle meldet nichts. Bekannt ist der Effekt bisher nur für Verschmutzung an einzelnen Knoten (B15-05, T02-02, B05X-05) und für den Leckstrom von C6 (B03C-04). Ähnlich empfindlich sind Teilerwiderstände: Ist R302 nur 1,8 % zu klein oder R304 1,8 % zu groß (mit ungünstigster Toleranz der übrigen Teile 1,1 %), schaltet der Chopper bei vollem Akku nach der ersten Bremsung nicht mehr ab und setzt rund 430 W in der Bank um. Mit ungünstigster Toleranz verlässt auch die Hauptüberspannung bei 1,8 % (R27/R28), die Hauptunterspannung bei 2,0 % (R25/R26) und die 46-V-Stufe bei 3,9 % (R308/R309) ihr Fenster. Die Listen führen für diese Teile meist nur Fehler um die Hälfte, das Doppelte oder das Zehnfache. Die Abnahmestufen T3 und T5 verlangen, die Schwellen aufzuschreiben, nennen aber kein Fenster, in dem sie liegen müssen (für T3 schon in B19-04 genannt); eine halb ausgefallene Stufe bestünde die Prüfung, und eine Wiederholung bei der Wartung fehlt ganz (F01-03, F02-03, F03-04).",
+   "nachweis": "rechnungen/W01_leck.py, W01_leck.csv (428 Zeilen) und W01_leck_grenzen.csv; Formeln am Beispiel C305: 2,5 V × (1 + 161,4 kΩ / (10 kΩ ‖ R)) = 46,9 V bei 100 kΩ statt 42,9 V. rechnungen/W01_toleranz.csv: 21 Stufen, 57 Teile, je Teil kleinste kritische Abweichung mit Nennwerten und mit ungünstigster Toleranz (Dünnschicht 0,3 % über die Lebensdauer, IC-Schwellen min/max). DESIGN_REVIEW_AND_BRINGUP.md, Zeilen 41 und 43 (T3 „record threshold, delay“, T5 „analog thresholds/hysteresis“) ohne Zahlenwerte.",
+   "empfehlung": "T3 und T5 um Sollfenster ergänzen, zum Beispiel aus dieser Rechnung: Hauptschalter Unterspannung 28,0 bis 30,4 V, Überspannung 43,2 bis 47,0 V, Überstromzeit 0,35 bis 0,90 s; Motion-Überstromzeit 0,12 bis 0,21 s; Latch-Unterspannung 28,7 bis 29,9 V; Chopper ein 42,6 bis 43,4 V, aus 42,0 bis 42,8 V; 46-V-Stufe 45,6 bis 46,4 V; langer Tastendruck 4,0 bis 9,7 s. Dieselben Werte bei der Wartung nachmessen und mit dem ersten Protokoll vergleichen, eine Wanderung um mehr als 0,5 V oder 20 % gilt als Fehler. C7, C204, C254, C305, C306, C400, C9 und C29 mit weicher Anschlussmetallisierung bestellen und nicht in die Biegezone der Klemmen und Bohrungen legen, falls das Layout geöffnet wird.",
+   "auswirkung": "Eine Schutzstufe ist wirkungslos oder verschoben, während alle Meldungen „in Ordnung“ zeigen.",
+   "quellen": [
+    "LM74930-Q1 SNOSDF6 6.5",
+    "TPS4811-Q1 SLUSEE5E 6.5",
+    "LM339B Datenblatt 6.7",
+    "LTC2954 2954fb S. 3 (3 µA an PDT)",
+    "Murata GCM21BR72A104KA37, Prüfpunkte 19 und 20 sowie Hinweise zu Rissen"
+   ]
+  },
+  {
+   "id": "W01-03",
+   "bereich": "B05",
+   "pruefpunkt": "B05.8",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "verdacht",
+   "titel": "Kurzschluss von C9 oder C29 (Bootstrap von U2) oder der Pins 12–13 im Betrieb: Zieht der Treiber ohne Bootstrap-Spannung nicht, laufen Q7 und Q8 60 bis 100 ms im Linearbetrieb und können durchlegieren; der Not-Halt trennt sie dann nicht mehr",
+   "ort": {
+    "refdes": [
+     "C9",
+     "C29",
+     "U2",
+     "R34",
+     "C400",
+     "Q7",
+     "Q8"
+    ],
+    "netze": [
+     "MOTION_BST",
+     "MOTION_COMMON",
+     "MOTION_GATE_DRIVE",
+     "MOTION_PU"
+    ],
+    "lage": "C9 und C29, 4,7 µF 25 V in 1206"
+   },
+   "beschreibung": "PU und PD von U2 werden aus BST gegen SRC versorgt. Legiert einer der beiden Keramikkondensatoren C9 oder C29 durch oder überbrückt ein Lötspritzer die Nachbarpins 12 und 13, bricht diese Versorgung zusammen. TI beschreibt nur den Fall vor dem Einschalten (FETs bleiben aus). Ob PD das schon geladene Gate dann noch abzieht, sagt weder das Datenblatt noch die Fehlerartenliste SFFS364. Zieht PD nicht, bleibt nur R34 (180 kΩ) über die Body-Diode der PU-Endstufe, und C400 hält das Gate gegen Masse fest, während der Bus sinkt. Q7 und Q8 arbeiten dann als Sourcefolger mit vollem Laststrom. Die Liste F02 stuft diese drei Fehlerarten als erkannt ein (Zeilen 12, 64, 676). Die genannte Erkennung kommt aber erst 0,3 s nach dem Einbruch, und der folgende geplante Stopp nimmt den Gate-Befehl erst nach weiteren 10 s weg. Ein durchlegierter Schalter wird nach dem nächsten Stopp erst nach 5 s erkannt und nach 7 s über den Hauptschalter getrennt.",
+   "nachweis": "Eigene Rechnung rechnungen/W01_bst_kurz.txt: Linearbetrieb 63 bis 115 ms; Energie im stärker belasteten FET 5,9 J bei 10 A, 13 J bei 25 A, 21,6 J bei 50 A mit gleichen Schwellen, 12,7 / 23,8 / 36,3 J bei 1 V Schwellenunterschied. F02_gate_passiv.txt kommt unabhängig auf 5,3 / 12,3 / 22,6 J und auf das 0,6-Fache (25 A) bis 1,8-Fache (50 A, ungünstige Schwellen) der zulässigen Kennlinie bei 125 °C heißer Lötfläche. Unter rund 20 A bleibt der FET innerhalb der Grenze. Reaktion der Firmware: rechnungen/W01_fw_nachweis.txt, „Motion-Gate fällt ohne Latch-Löschung“: CHOP_NOT_READY nach 1,15 s, Gate-Befehl weg nach 11,15 s. SFFS364, Schluss BST–SRC: „external FETs do not turn ON“ (Klasse B), kein Wort zum laufenden Betrieb.",
+   "empfehlung": "Vor weiteren Maßnahmen klären. Bestätigt sich der Verdacht: C9 und C29 mit weicher Anschlussmetallisierung bestellen und die Lötstellen U2.12/U2.13 nach dem Bestücken unter Vergrößerung prüfen; für Rev B einen Ableitweg vorsehen, der ohne Bootstrap-Spannung wirkt, zum Beispiel einen PNP-Transistor zwischen Gate und Source, dessen Basis an PU liegt (vorher rechnen). Die Überwachung aus F02-01 hilft hier nicht, weil PD in diesem Fall gerade nicht zieht.",
+   "auswirkung": "Durchlegiertes Motion-Gate: Not-Halt, Watchdog und Firmware-Stopp trennen die Antriebe nicht; es bleibt der Hauptschalter nach rund 7 s.",
+   "klaerung": "An einer TPS4811-Evaluationsplatine mit INP = high und kleiner Last BST gegen SRC über rund 1 Ω kurzschließen und V(GS) aufzeichnen (oder bei TI anfragen). Fällt V(GS) in Mikrosekunden, entfällt der Befund; dauert es einige zehn Millisekunden, ist er bestätigt.",
+   "quellen": [
+    "TPS4811-Q1 SLUSEE5E 8.3.1",
+    "TI SFFS364, Tabelle Schluss zum Nachbarpin",
+    "Nexperia PSMN1R4-100ASE, Bilder 3 und 10"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B08-06",
+  "T08-01",
+  "B16-06",
+  "B05X-05",
+  "F02-01",
+  "F05-02",
+  "F07-02",
+  "B10-01",
+  "B10-04",
+  "B10X-02",
+  "B13-01",
+  "B20-01",
+  "B16-04",
+  "F04-01",
+  "F07-01",
+  "F07-04",
+  "T08-03",
+  "T05-03",
+  "B03C-04"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "S01 (unauffällig: „Kontaktprellen bis 100 µs stört nicht“)",
+   "grund": "Gilt nur für typische Werte. Eine einzelne Öffnung löst den Stopp ab 63 µs (ungünstig), 115 µs (typisch) oder 178 µs (günstig) aus; B08-06 (67/115/184 µs) und T08-01 (65/115/181 µs) haben recht. S01 hat den Fall nur mit Nennwerten gerechnet (S01_ablaeufe.csv Zeile 154, Spalte „typisch“). Dazu addieren sich Prellpakete, weil C243 in der kurzen Schließzeit nicht nachlädt: 40 µs offen und 10 µs geschlossen löst typisch beim 8., ungünstig beim 2. Öffnen aus (W01_j22.txt)."
+  },
+  {
+   "befund": "S04 (unauffällig: „der Systembus wird dabei nicht negativ“)",
+   "grund": "Gilt mit typischer Quelle erst ab rund 32 nH (mit 0,65-facher Kapazität von C408 bis C410 ab rund 40 nH); mit weicher Quelle liegt der Bus auch bei 47 nH noch bei −2,3 V (mit 20 statt 45 nH im Elkozweig −0,1 V, W10 kommt bei 45 nH auf +2,9 V). S04 hat erst ab 50 nH gerechnet. Aus dem Platinenkupfer und dem Klemmenabstand ergeben sich 21 bis 25 nH zwischen J5 und J4 (34 mm) und 32 bis 38 nH zwischen J3 und J4 (52 mm). Der Systembus erreicht dann mit dem Satz TYP −1,8 bis −2,9 V (J5–J4, 0,3 bis 0,5 µs; mit 0,65-facher Kapazität −4,2 bis −5,5 V) bzw. +0,4 bis +2,4 V (J3–J4, mit 0,65-facher Kapazität −2,3 bis −0,7 V), mit KS_WEICH −5,0 bis −5,7 V bzw. −3,1 bis −3,9 V, mit KS_HART bleibt er über +6 V. Die −6,5 V aus B16-06 bei 20 nH liegen in diesem Bereich. U1 (Anschluss C) und U2 (CS−, ohne Vorwiderstand am Shunt) vertragen −1 V (W01_sysbus_klemme.txt, W01_sysbus_d404.txt, W01_klemme_peec.txt). W10 hat im selben Widerspruch mindestens 45 nH angesetzt und das Paar J5–J4 nicht betrachtet."
+  },
+  {
+   "befund": "B16-10",
+   "grund": "Kern und Schwere bestätigt, die Abhilfe reicht aber nicht: Weiche Anschlussmetallisierung verhindert nur den gerissenen Kondensator. Dieselbe Unterschreitung (−1,8 bis −7,9 V für 0,3 bis 0,9 µs) entsteht bei einem Schluss zwischen J5 und J4 (34 mm Abstand, 21 bis 25 nH). Gegen diesen Fall helfen nur Isolierkappen an J3 bis J6 vor dem Einschalten oder eine kräftigere Klemmdiode als D404 (3 A, führt hier rechnerisch bis rund 320 A)."
+  },
+  {
+   "befund": "F01-02",
+   "grund": "Es sind 16 statt 13 Fehlerarten: Öffnet die Gate-Lötstelle von Q1, Q2 oder Q3 bei eingeschaltetem Hauptschalter, bleibt dessen Gateladung (24 nF, rund 0,3 µC) stehen. R11 bis R13 liegen vor der offenen Stelle, es entlädt nur der Leckstrom (typisch 2 nA rund 90 s, höchstens 100 nA 2 s). Der Hauptschalter öffnet so lange nicht. F01 führt das als S (Zeilen 507–509, 543–545, 579–581), F02 denselben Fall an Q7/Q8 als V und G."
+  },
+  {
+   "befund": "F05-02 und F05-03 (Klassen der Liste F05)",
+   "grund": "Die Liste F05 führt 43 Fehlerarten (129 Zeilen) als E, weil sie „beim nächsten Tastendruck“ oder „beim nächsten Abschalten“ auffallen; das ist die Anforderung selbst und nach dem Maßstab W01 keine Erkennung (F05 hat diese Zählweise in seinen Annahmen offen genannt). F05-02 nennt dieselben Fehler richtig „bemerkt die Firmware nicht“. Mit V sind es 139 statt 101 Fehlerarten mit V oder G in mindestens einem Zustand."
+  },
+  {
+   "befund": "F03-04 (Zählung)",
+   "grund": "79 Fehlerarten sind zu wenig, wenn auch die gezählt werden, deren Meldung die Gefahr nicht beendet: 121 weitere stehen in F03 als E, davon 92 mit Ausfall des Choppers während des Bremsens. Der Akku nimmt wegen der Rückstromsperre Q4 bis Q6 nichts auf, der Bus steigt mit 2,0 V/ms (8,6 A, 4,34 mF) in 4 bis 6 ms über 50 V, die Meldung kommt nach 10 bis 300 ms. Mit V oder G in mindestens einem Zustand sind es 281 statt 151 von 458 Fehlerarten."
+  },
+  {
+   "befund": "F06 (Klassen in F06_fmea.csv)",
+   "grund": "R231 mit 1 kΩ (Zeilen 384, 385) ist V statt S: U34 müsste 3,3 mA statt 0,33 mA ziehen, seine LED bekommt nur 1,7 mA. R258 mit 10 kΩ (Zeile 672) ist V statt S: Der Motion-Strom wird mit Faktor 0,61 gelesen, die Ruhestromprüfung wirkt erst ab rund 19,5 A."
+  },
+  {
+   "befund": "F07 (Klassen in F07_fmea.csv)",
+   "grund": "NT10 offen (Zeilen 1504, 1505) ist E statt G: Die Bereitmeldung fällt weg, der Bankstrom endet nach höchstens 10,3 s (4,4 kJ). 23 Zeilen zu D408, D410, D416, J15, R414 und R421 sind S statt V, weil daran nur die Warnung zur Banktemperatur hängt oder andere Teile die Klemmung übernehmen. Umgekehrt sind die schleichenden Schlüsse an J3, J5, J7 und J8 beim Rückspeisen G statt S (Zeilen 589, 633, 681, 705), und R405 kurz ist V bzw. G statt E (Zeilen 332, 333)."
+  }
+ ],
+ "unauffaellig": [
+  "Stichprobe der S-Zeilen: 293 von 300 richtig; 7 Abweichungen (2,3 %, 95-%-Bereich 0,9 bis 4,7 %), davon 5 zur gefährlichen Seite (1,7 %, 0,5 bis 3,8 %) und nur 2 ohne Grenzfall. Je Liste F01 0/43, F02 0/43, F03 2/43, F04 2/43, F05 1/43, F06 0/43, F07 2/42; obere Grenzen 8,2 bis 16,2 %.",
+  "Vollbewertung aller 2.989 S-Zeilen „freigegeben“ und „Rückspeisung“: 2.934 bestätigt (98,2 %). F01 2,3 %, F02 0,4 %, F03 5,1 % (nur Grenzfälle), F04 2,0 %, F05 2,1 %, F06 0,4 %, F07 1,3 % Abweichung.",
+  "Erkennungswege: 19 Wege vom Fehlerort bis zum Latch oder ESP32-Anschluss in der Netzliste geschlossen, Anschlüsse stimmen mit board.c überein (W01_e_wege.csv).",
+  "Unveränderter Firmware-Kern meldet wie in den Listen angegeben: INA228 tot 1,0 s, Fühler 0 V 2,0 s, Lebenszeichen 0,51 s, Hall-Signal 0,2 s, Bereitmeldung 0,3 s, Akkuspannung 0 V 20 ms, INA228 am negativen Anschlag 5 s, Rampe 0,5 s, Latch und Not-Halt 10 ms.",
+  "567 von 1.142 E-Zeilen bleiben E; vor allem F04 (181 von 223) und F06 (62 von 71) tragen ihre Erkennung zu Recht.",
+  "Teilschluss 100 Ω bis 100 kΩ an den 45 Kondensatoren der 3,3-V-, 5-V- und AON-Schienen: keine Gefahr (höchstens 0,25 W, AON führt zum Ausschalten).",
+  "Unterbrechung von 10 µs: an 62 von 67 Stellen ohne Wirkung; die übrigen fünf (SW_RESET_N, ESP_CHIP_EN, AON_WAKE_EN, MAIN_EN, CHOP_OV_SENSE) führen zum Stopp oder Ausschalten, also zur sicheren Seite. Unterbrechungen bis 100 ms an Fühler-, Hall- und CAN-Leitungen bleiben ohne Folge; am I²C gilt das nur bis 10 ms (T05-03).",
+  "Bankfühler J14: Eine Unterbrechung wirkt erst nach 3,3 bis 5,3 ms (typisch 4,2 ms).",
+  "Strommessverstärker von U1 und U2: Ein Teilschluss von C4 oder C11 ist bis 100 Ω ohne Wirkung, weil beide Eingänge auf gleicher Spannung gehalten werden.",
+  "Aussetzer der Gate-Ansteuerung bis 100 ms überlasten Q7 und Q8 nicht (höchstens 8,3 J zusammen)."
+ ],
+ "nicht_geprueft": [
+  "Die Neubewertung hat niemand gegengelesen. Blind bewertet sind nur 400 Zeilen; die übrigen 3.856 Zeilen der Vollbewertung sind offen und regelweise beurteilt.",
+  "S-Zeilen der Zustände „aus“ und „gesperrt“ (4.439 Zeilen) nur über 80 gezogene Zeilen geprüft: keine Abweichung, obere 95-%-Grenze 4,5 %. Der Auftrag verlangte die Vollbewertung nur für „freigegeben“ und „Rückspeisung“.",
+  "Die 1.345 V- und 517 G-Zeilen wurden nur in den 43 Paaren nachbewertet. Einige sind nach diesem Maßstab zu streng, zum Beispiel die LED-Zeilen in F04 (V, reine Anzeige); eine Quote dafür liegt nicht vor.",
+  "158 der 567 bestätigten E-Zeilen sind Grenzfälle. 62 davon (F03, „Bereitmeldung fehlt“ unter Last) sind nur formal E, weil der geplante Stopp selbst ohne Chopper bremst.",
+  "Endzustand beschädigter Bausteine (U1 bis U4, ESP32 und Logik nach Überschreiten eines Grenzwerts, rund 100 Zeilen) ist ohne Versuch nicht bestimmbar und deshalb als nicht erkannt gewertet.",
+  "Verhalten von ESS23 und Gelenken bei Verlust der Zuleitung während des Bremsens: Eingangskapazität und Überspannungsabschaltung sind nicht belegt; die Zeilen zu J7 und NT3 beruhen auf angenommenen 0,3 bis 1,0 mF.",
+  "Haltezeiten in W01_unterbrechung.csv sind aus Netzliste, Datenblatt und angenommenen Leitungskapazitäten (40 bis 80 pF) gerechnet, nicht gemessen; Kondensatoren in Wandlern und Antrieben sind in der Teilschlusstabelle nicht enthalten.",
+  "Einzelfehler zusammen mit Toleranz sind für 21 Stufen und 57 Teile gerechnet, nicht für Fehler in Leiterbahnen und Bausteinen."
+ ],
+ "fragen": [
+  {
+   "frage": "Zieht PD von U2 das Gate noch ab, wenn die Bootstrap-Spannung im Betrieb zusammenbricht (W01-03)?",
+   "annahme": "Nicht zugesichert; ungünstig gerechnet, Entladung nur über R34."
+  },
+  {
+   "frage": "Welche Eingangskapazität und welche Überspannungsabschaltung haben die ESS23-Antriebe?",
+   "annahme": "0,3 bis 1,0 mF, Grenze 50 V nach Datenblatt."
+  }
+ ],
+ "annahmen": [
+  "Maßstab vor dem Öffnen der Listen festgelegt (notizen/W01.md): E nur, wenn die Reaktion die Gefahr selbsttätig und vor dem Schaden beendet; ein Stopp gilt als rechtzeitig bis 2 s; Bedienerblick, Prüfstandsschritt und die Anforderung selbst zählen nicht als Erkennung. Die Vorgabe an F01 bis F07 verlangte nur „wird erkannt (wodurch, wie schnell)“; die Verschärfung ist eine eigene Festlegung.",
+  "Fallende Arme gelten nach Entscheidung E4a als sicherer Zustand und sind nur gekennzeichnet.",
+  "Ein Fehler wird in dem Zustand bewertet, in dem er entsteht; ein Zustand, den der Fehler selbst verhindert, zählt als S.",
+  "Randbedingungen nach stand/randbedingungen.json; Klemmenkurzschluss mit den Sätzen KS_HART, TYP und KS_WEICH.",
+  "Riss in einem 0805-Kondensator mit 100 K/W auf 60 °C warmer Platine: ab 0,7 W über 130 °C.",
+  "Widerstände über die Lebensdauer: Dünnschicht 0,1 % mit 0,3 %, Dickschicht 1 % mit 2 % Abweichung.",
+  "Unterspannungsabschaltung der Antriebe bei 18 V (Rechnung W01_gate_unterbrechung); laut F02-01 schalten die Gelenke erst unter 12 V ab, die Aussage ändert sich dadurch nicht."
+ ],
+ "dateien": [
+  "rechnungen/W01_blind_bewertung_1.py",
+  "rechnungen/W01_blind_bewertung_2.py",
+  "rechnungen/W01_bst_kurz.py",
+  "rechnungen/W01_bst_kurz.txt",
+  "rechnungen/W01_e_wege.csv",
+  "rechnungen/W01_e_wege.py",
+  "rechnungen/W01_engstelle.py",
+  "rechnungen/W01_fw_nachweis.c",
+  "rechnungen/W01_fw_nachweis.txt",
+  "rechnungen/W01_gate_unterbrechung.py",
+  "rechnungen/W01_gate_unterbrechung.txt",
+  "rechnungen/W01_gruppen_e.py",
+  "rechnungen/W01_j22.py",
+  "rechnungen/W01_j22.txt",
+  "rechnungen/W01_klemme_peec.py",
+  "rechnungen/W01_klemme_peec.txt",
+  "rechnungen/W01_leck.csv",
+  "rechnungen/W01_leck.py",
+  "rechnungen/W01_leck.txt",
+  "rechnungen/W01_leck_grenzen.csv",
+  "rechnungen/W01_lesart.py",
+  "rechnungen/W01_lesart.txt",
+  "rechnungen/W01_lib.py",
+  "rechnungen/W01_massstab_zeit.txt",
+  "rechnungen/W01_netz_kompakt.py",
+  "rechnungen/W01_paare.csv",
+  "rechnungen/W01_paare_entscheid.py",
+  "rechnungen/W01_quoten.py",
+  "rechnungen/W01_quoten.txt",
+  "rechnungen/W01_regeln.py",
+  "rechnungen/W01_schreiben.py",
+  "rechnungen/W01_stichprobe.py",
+  "rechnungen/W01_stichprobe.txt",
+  "rechnungen/W01_stichprobe_blind.csv",
+  "rechnungen/W01_stichprobe_schluessel.json",
+  "rechnungen/W01_sysbus_d404.py",
+  "rechnungen/W01_sysbus_d404.txt",
+  "rechnungen/W01_sysbus_klemme.py",
+  "rechnungen/W01_sysbus_klemme.txt",
+  "rechnungen/W01_sysbus_negativ.py",
+  "rechnungen/W01_sysbus_negativ.txt",
+  "rechnungen/W01_toleranz.csv",
+  "rechnungen/W01_toleranz.py",
+  "rechnungen/W01_toleranz.txt",
+  "rechnungen/W01_uml.py",
+  "rechnungen/W01_unterbrechung.csv",
+  "rechnungen/W01_unterbrechung.py",
+  "rechnungen/W01_unterbrechung.txt",
+  "rechnungen/W01_vergleich.json",
+  "rechnungen/W01_vergleich.py",
+  "rechnungen/W01_zeige_e.py",
+  "rechnungen/W01_zeige_s.py",
+  "rechnungen/W01_zuleitung.py",
+  "rechnungen/W01_zweitbewertung.csv",
+  "rechnungen/W01_zweitbewertung.py",
+  "notizen/W01.md"
+ ]
+}

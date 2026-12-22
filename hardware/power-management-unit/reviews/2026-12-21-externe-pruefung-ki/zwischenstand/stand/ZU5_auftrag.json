@@ -1,0 +1,170 @@
+[
+ {
+  "id": "U04-06",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Kalibrierwerte umgehen die festen Grenzen der Schutzwerte: Innerhalb der erlaubten Bereiche werden Schalterprüfung, Ladesperre und Ruhestromprüfung blind, und die Übertemperatur-Abschaltung kommt bei 108 statt 81 °C; die Service-Seite fragt dabei nicht nach",
+  "ort": {
+   "refdes": [
+    "U10.6",
+    "U10.5",
+    "U10.12",
+    "TH20",
+    "TH21"
+   ],
+   "netze": [
+    "MOTION_BUS_ADC",
+    "MOTION_IMON_ADC",
+    "HALL_ADC",
+    "TEMP_MAIN_ADC",
+    "TEMP_MOTION_ADC"
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml, 0x0506, 0x0507 und 0x0601 bis 0x0608; src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeile 291"
+  },
+  "beschreibung": "FW-03 hält jeden Schutzwert in festem Abstand zur Hardware-Grenze (hw-Vermerk). Dieselben Messwerte laufen aber vorher durch Werte der Klasse „kalibrierung“. Für diese gibt es keinen hw-Vermerk, ihre Bereiche reichen teils weit über die möglichen Toleranzen hinaus (IMON 8 bis 13 statt rund 10,5 mV/A, Hall 50 bis 400 statt 132 mV/A, NTC-B 3000 bis 4500 statt 3380 K), die Service-Seite fragt nur bei der Klasse „schutz“ nach, und protection_change_motion_off gilt nicht für sie. Bekannt waren Einzelfälle: der gemeinsame B-Wert für J15 (B20-10), der Quellwiderstand (B06-07) und das Zurücksetzen der Abgleiche (S05-02). U06-01 hat denselben Weg in derselben Runde unabhängig und ausführlicher untersucht (auch Überspannungsstopp, Abgleichbefehl und Zufallssätze); beide Einträge sind zusammenzuführen.",
+  "nachweis": "rechnungen/U04_fw_szenarien2.txt, unveränderte Firmware, Werte an der erlaubten Grenze: S41 (Motion-Bus 0,95 und −1000 mV): Ein durchlegierter Q7 bleibt nach dem Not-Halt bei 33,5 und 38 V Akkuspannung unerkannt; mit Startwerten meldet ihn die PMU; über rund 40 V scheitert schon die Freigabe. S42 (Hall-Nullpunkt 1800 mV, 400 mV/A): 2,0 A Ladestrom liest sie als 0,28 A, erkennt kein Laden und gibt die Antriebe frei. S43 (IMON 13 mV/A, +200 mV): Die Ruhestromgrenze von 12 A wirkt erst ab 35 A. S35 (NTC-B 4500 K, R25 9000 Ω): Stopp bei wirklich 93 statt 71 °C, Herunterfahren bei 108 statt 81 °C; der hw-Vermerk zu t_shutdown_dc lässt am Fühler höchstens 86 °C zu.",
+  "empfehlung": "Die Klasse „kalibrierung“ wie „schutz“ behandeln: Rückfrage, hw-Vermerk, Sperre bei laufenden Antrieben. Bereiche auf die wirklichen Toleranzen begrenzen und J15 eigene NTC-Werte geben; Zahlen und Gegenrechnung stehen in U06-01. Wo der ADC-Fehler einen weiten Bereich erzwingt, den Abgleich an einer zweiten Messung prüfen (Busse gegen INA228, Motion-Strom bei gesperrtem Schalter gegen null).",
+  "auswirkung": "Ein Tippfehler oder ein gut gemeinter Abgleich nimmt eine Schutzfunktion weg, ohne dass Bereichsprüfung, Regel oder Rückfrage ihn aufhält; gemeldet wird nichts.",
+  "quellen": [
+   "contracts/hardware/pmu-parameters.yaml, Klassen und hw-Vermerke",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-03"
+  ],
+  "fundstelle": "zusatz/U04.json"
+ },
+ {
+  "id": "U06-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "M",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Kalibrierwerte heben Ruhestromprüfung, Schalterprüfung, Überspannungsstopp, Temperaturstufen und Ladesperre auf, obwohl jeder Wert erlaubt ist und alle Schwellen auf dem Startwert stehen",
+  "ort": {
+   "refdes": [
+    "U10.5",
+    "U10.6",
+    "U10.7",
+    "U10.12",
+    "U10.38",
+    "U10.39",
+    "TH20",
+    "TH21",
+    "J24",
+    "Q7",
+    "Q8"
+   ],
+   "netze": [
+    "MOTION_IMON_ADC",
+    "MOTION_BUS_ADC",
+    "SYS_BUS_ADC",
+    "TEMP_MAIN_ADC",
+    "TEMP_MOTION_ADC",
+    "HALL_ADC"
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml, 0x0501, 0x0506, 0x0507, 0x0601 bis 0x0608; firmware/pmu-esp32/components/pmu_core/src/app.c, measure() und calibrate_bus(); firmware/pmu-esp32/components/pmu_core/src/params.c, pmu_param_write()"
+  },
+  "beschreibung": "FW-03 und die Entscheidung vom 2026-12-18 verlangen, dass die Firmware einen Wert ablehnt, der eine Software-Schwelle hinter die Hardware-Grenze legt. Tabelle und Firmware prüfen dafür nur den Schwellwert. Die Kalibrierwerte verschieben dieselbe Schwelle, haben aber weite Grenzen ohne hw-Vermerk, ohne passende Regel und ohne Vergleich mit einer zweiten Messung. Mit unveränderten Startschwellen ergeben erlaubte Werte: (a) Die Ruhestromprüfung löst erst ab 31,5 A statt 12 A aus (imon_offset_mv +200 mV); die Lift-Leitung verträgt rund 13 A. (b) Ein durchlegierter Motion-Schalter wird im ganzen Akkubereich nicht erkannt, und die Freigabe bleibt möglich (motion_adc_gain_ppm 0,95 mit motion_adc_offset_mv −0,8 V). (c) Sind beide Buskanäle so verstellt, kommt der Überspannungsstopp erst bei 48,2 V statt 45,0 V, also nach der Hardware (45,7 bis 46,3 V), und bei 44 V ohne Chopper bleibt der Sofortstopp aus. (d) Die Antriebe stoppen erst bei rund 117 °C an der wärmsten Stelle, die PMU schaltet erst bei 132 °C ab (ntc_beta_k 4500, ntc_r25_ohm 9000; 24 K Abstand zum Fühler, Laminat mit Tg 125 bis 135 °C). (e) Laden wird erst ab 2,05 A erkannt (hall_zero_mv 1800 mit hall_sensitivity_uv_per_a 400 000) oder mit charge_threshold_ma 5 A erst ab 5,05 A; bei 2 A Ladestrom lassen sich die Antriebe dann in der Ladestation freigeben. Hinter (a), (b), (d) und (e) liegt keine Hardware, die rechtzeitig wirkt (Q11 löst erst bei 140 bis 160 °C aus, B14-03). Das Restrisiko in der Entscheidung („Dahinter bleiben die festen Grenzen der Hardware“) trifft dort nicht zu; die Bestätigung der Grenzen vom selben Tag nennt als Beispiele nur Schwellwerte und eine Zeit. Freigabe und Fahrt laufen dabei ohne ein einziges Ereignis; sichtbar wäre der Fehler nur an den Anzeigewerten der Service-Seite, etwa −19 A Motion-Strom bei gesperrten Antrieben. Anders als Schwellen müssen diese Werte an jedem Gerät verändert werden (FW-34, FW-93). Trotzdem fragt die Service-Seite nur bei den 21 Parametern der Klasse „schutz“ zurück, und der Schalter protection_change_motion_off sperrt nur diese; Kalibrierwerte, Ladeschwelle und die Verzögerungen der Klasse „betrieb“ sind auch während der Fahrt ohne Rückfrage änderbar. Der Abgleichbefehl schützt nicht: CALIBRATE_BUS_ADC nimmt einen Abgleich während der Rückspeisung an, obwohl FW-34 „kein Bremsen“ verlangt (Akkustrom 0 A, Bus höher als Akku, Chopper noch aus), und übernimmt bei einem Teilfehler den Systembus-Wert, obwohl er „abgelehnt“ meldet. Für den Motion-Strom gibt es keinen Abgleichbefehl; die Prüfstandanleitung nennt ihn in Stufe C nur als Stichwort ohne Verfahren, Nullpunkt und Vorzeichen werden von Hand eingetragen. B20-03 und B06-07 behandeln Schwellwerte und den Messfehler ohne Abgleich, S05-02 die Sammelbefehle; dieser Weg fehlt dort. U04-06 hat ihn in derselben Suchrunde unabhängig gefunden (Schalterprüfung, Ladesperre, Ruhestrom, Temperatur); hier kommen der Überspannungsstopp, die Ladeschwelle, der Abgleichbefehl und die Gegenrechnung der Abhilfen dazu.",
+  "nachweis": "Unveränderter Kern pmu_core mit eigener Nachbildung von Platine und Linux, alle Schwellen auf Startwert (rechnungen/U06_abgleich.txt). Startsatz: OV-Stopp 45,02 V, Ruhestrom 12,0 A, Defekt erkannt, wärmste Stelle 94,5 °C (Stopp) und 104,5 °C (Aus), Laden ab 0,30 A. Verstellt: imon_offset +200 mV: 31,5 A; ADC-Fehler −50 mV mit imon_offset +50 mV statt −50 mV (Vorzeichenfehler): 22,0 A, mit richtigem Vorzeichen 12,0 A; Motion 0,95 und −0,8 V: Defekt bei 32 bis 41,9 V Akkuspannung NICHT erkannt, Freigabe jedes Mal möglich; beide Busse 0,95: 47,40 V, dazu −0,8 V: 48,24 V; ntc_beta 4500 mit R25 9000: 116,6 und 131,9 °C; ntc_beta 3977 (Datenblattwert des Bankfühlers J15): 103,8 und 116,4 °C; hall_zero 1800 mit 400 mV/A: 2,05 A; charge_threshold 5 A: 5,05 A. Alle diese Sätze fahren 30 s mit 40 A und Bremsen bis 43,3 V ohne Ereignis (dort Abschnitt 4). Fahren in der Ladestation: rechnungen/U06_regeln.txt, Fall h. Zufallssätze: 5 000 Sätze, in denen nur die 15 Kalibrierwerte verändert sind: 1 622 fallen bei Freigabe und 30 s Fahrt nicht auf, davon haben 1 191 (73 %) mindestens eine unwirksame Schutzstufe (Ruhestrom 18 A unerkannt 844, wärmste Stelle über 110 °C 387, 44 V ohne Chopper 360, OV-Stopp nach der Hardware 229, Schalterdefekt 111, Fahren beim Laden 51). Abgleichbefehl (rechnungen/U06_ablaeufe.txt, Fall 2): Bus 42,0 V, Akku 40,1 V, 0 A: Ergebnis „erledigt“, Verstärkung 0,9553, Stopp danach erst bei 47,1 V wahr; halbe Übernahme (U06_abgleich.txt, Fall 1): Ergebnis „abgelehnt“, sys_adc_gain_ppm trotzdem 1 031 040. Code: calibrate_bus() prüft nur |Akkustrom| ≤ 5 A und „Chopper nicht aktiv“ und schreibt beide Werte nacheinander; pmu_param_write() fragt nur PMU_CLASS_SCHUTZ ab; static/app.js, writeParam() (Zeile 291) fragt nur bei Klasse „schutz“. Widerlegungsversuch: K oder H scheiden aus, weil eine falsche Eingabe oder ein Abgleich im falschen Moment nötig ist und Kurzschluss, Überstrom ab 57,8 A und der 46-V-Komparator unabhängig wirken. N wie bei B06-07 reicht nicht: Dort trägt die Begründung, dass die Startwerte sicher sind und jede Änderung bestätigt wird. Kalibrierwerte müssen aber geändert werden, niemand bestätigt sie, und hinter vier der fünf Funktionen wirkt keine Hardware rechtzeitig. U04-06 bewertet denselben Weg mit N; beim Zusammenführen ist das zu entscheiden.",
+  "empfehlung": "1. Grenzen an die Bauteile anlehnen: imon_offset_mv ±60, imon_uv_per_a ±8 %, ntc_beta_k 3300 bis 3460 und ntc_r25_ohm ±2 % (J15 mit eigenen Werten, B20-10), hall_zero_mv 1570 bis 1730, hall_sensitivity_uv_per_a ±6 %, charge_threshold_ma höchstens 1000. 2. Wo der ADC-Fehler einen weiten Bereich erzwingt, den Abgleich an einer zweiten Messung prüfen: Systembus gegen INA228 und Motion-Bus (Schalter ein) gegen Systembus je höchstens 0,6 V bei 0,5 bis 10 A Akkustrom; Motion-Strom bei gesperrtem Schalter 0 ± 1 A. Bei Verletzung die Antriebe nicht als freigegeben melden, den Abgleichbefehl aber zulassen, sonst sperrt sich der erste Abgleich selbst aus. Ein negativer ADC-Fehler bleibt bei 0 A unsichtbar; dagegen hilft die kleinere ADC-Dämpfung aus B11-03 und B20-03. 3. CALIBRATE_BUS_ADC nur bei 0,5 bis 10 A Akkustrom ausführen, beide Werte gemeinsam oder keinen übernehmen; einen Nullabgleich des Motion-Stroms bei gesperrtem Schalter ergänzen. 4. Alle Parameter, von denen eine Schutzfunktion abhängt, der Klasse „schutz“ zuordnen. 5. Die in B11-04 vorgeschlagene Erweiterung der Verstärkung auf ±8 % nur zusammen mit Punkt 2 umsetzen. Die in U04-06 vorgeschlagenen Grenzen (±2 V Gesamtfehler der Busse, Warnung ab 1 V) reichen für den Überspannungsstopp nicht: Er käme erst bei 47,3 oder 46,1 V, die Hardware ab 45,69 V. Gegenrechnung (rechnungen/U06_fenster.txt): Mit den vorgeschlagenen Grenzen schaltet die PMU spätestens bei 105 °C an der wärmsten Stelle ab (mit ADC-Fehler 110 °C), der OV-Stopp kommt spätestens bei 45,6 V, die Ruhestromprüfung bei rund 14 A, Laden wird ab höchstens 1,7 A erkannt. Bis zur Umsetzung nach jeder Änderung eines Kalibrierwerts von Hand prüfen: Motion-Strom bei gesperrten Antrieben 0 ± 1 A, beide Busse bei eingeschaltetem Motion-Bus gleich der Akkuspannung ± 0,6 V, Ladestrom ohne Ladegerät 0 ± 0,2 A; ntc_beta_k und ntc_r25_ohm nicht verändern. Je Punkt ein Hosttest; die Startwerte bleiben, die neuen Grenzen gehören in den Vertrag und brauchen das Einverständnis des Projektinhabers.",
+  "auswirkung": "Ein Tipp- oder Vorzeichenfehler, ein Abgleich im falschen Moment oder der richtige B-Wert des falschen Fühlers schaltet eine Schutzfunktion dauerhaft und ohne Meldung ab. Einen schleichenden Leitungsfehler bis rund 31 A im Stillstand, einen durchlegierten Motion-Schalter, Übertemperatur bis zur Tg des Laminats oder das Fahren am Ladegerät beendet dann nichts mehr.",
+  "quellen": [
+   "FIRMWARE_ANFORDERUNGEN.md, FW-03, FW-32, FW-34, FW-52, FW-65, FW-91, FW-93",
+   "ENTSCHEIDUNGEN.md, Nachträge 2026-12-18 (Ändern von Grenzwerten; Grenzen der Einstellungen bestätigt)",
+   "contracts/hardware/pmu-parameters.yaml",
+   "Espressif, ESP32-S3 Series Datasheet, Tab. 5-6 (±50 mV bei ATTEN3)",
+   "Murata, NCP18XH103F03RB, R-T-Tabelle",
+   "Vishay, NTCLE100E3, 29049, 07-May-2025, S. 2",
+   "Allegro, ACS71240-010B3 (132 mV/A, 1,65 V)",
+   "rechnungen/U06_abgleich.txt, U06_kalibrierung.txt, U06_ablaeufe.txt, U06_fenster.txt, U06_zufall.txt"
+  ],
+  "fundstelle": "zusatz/U06.json"
+ },
+ {
+  "id": "U06-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Parameterspeicher: Ein gekipptes Bit holt den vorletzten Satz ohne Meldung zurück, berichtigte Startwerte kommen auf eingerichteten Geräten nie an, und eine verletzte neue Regel verwirft alle Werte samt Abgleich und verhindert die Bestätigung des Updates",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "firmware/pmu-esp32/main/storage.c, newest_copy(), params_load(); firmware/pmu-esp32/components/pmu_core/src/params.c, load_blob(), pmu_params_save(); firmware/pmu-esp32/components/pmu_core/src/app.c, self_test_ok()"
+  },
+  "beschreibung": "Vier Eigenschaften des Parameterspeichers nennt der Vertrag nicht oder anders. (1) Ist die neueste der beiden Flash-Kopien beschädigt, lädt params_load() die ältere. Das ist gewollt, wird aber nicht gemeldet: Der Satz gilt als gültig, die Antriebe lassen sich freigeben, kein Ereignis nennt den Rückfall. Nur param_set_revision ist um eins kleiner, und das nächste Speichern vergibt dieselbe Nummer für einen anderen Inhalt (FW-02 verlangt einen versionierten Satz). Sind beide Kopien defekt, meldet PARAM_SET_INVALID „fehlt“ statt „Prüfsumme“. (2) SAVE_ALL speichert alle 69 Werte, auch unveränderte Startwerte. Bringt eine neue Firmware einen berichtigten Startwert mit, bleibt auf jedem Gerät mit gespeichertem Satz der alte aktiv, ohne Hinweis. Das betrifft jede Abhilfe, die einen Startwert ändert. (3) Nach einem Update sollen gespeicherte Werte innerhalb der neuen Grenzen erhalten bleiben (pmu-can-interface.md). Verletzt der Satz aber eine neue Regel, verwirft load_blob() ihn ganz: Auch vorsichtigere Grenzen und alle Abgleichwerte stehen wieder auf dem Startwert. Weil der Selbsttest einen gültigen Satz verlangt, lehnt die neue Firmware UPDATE_CONFIRM ab; nach 120 s kehrt die alte zurück. Der Dienst meldet nur „Selbsttest“, die Ursache steht allein als PARAM_SET_INVALID im Protokoll. Wer in dieser Zeit speichert, macht die Startwerte dauerhaft. Die Regeln, die B06-07, B20-03, S01-02 und U06-03 zur Abhilfe empfehlen, können genau das auslösen. (4) Der Ladepuffer fasst 482 Byte, das sind acht Parameter mehr als heute. Speichert eine neuere Firmware mit mehr Parametern zweimal und wird dann zurückgenommen, findet die alte keinen lesbaren Satz: Antriebe gesperrt, alle Einstellungen verloren. Dazu kommt das Speichern von zwei Seiten aus: SAVE_ALL übernimmt auch Probewerte, die jemand anderes gesetzt hat; die Rückfrage der Service-Seite zählt sie nicht auf, und eine offene Seite zeigt fremde Änderungen erst nach „Neu laden“.",
+  "nachweis": "Unveränderte storage.c und params.c gegen einen nachgebildeten NOR-Flash (rechnungen/U06_speicher.txt): Stromausfall an 4547 Stellen des Speicherns ergibt immer den vorherigen oder den neuen Satz, nie einen ungültigen (gut). Fall 3: zuletzt gespeichert 47 A, ein Bit gekippt: aktiv 48 A, Revision 1 statt 2, Zustand OK, Freigabe möglich; das nächste Speichern ergibt wieder Revision 2. Fall 4b: gespeicherter früherer Startwert imon 11 250 µV/A bleibt trotz neuem Startwert 10 465. Fall 5: neun zusätzliche Parameter, zweimal gespeichert, Rückkehr: Zustand FEHLT, 50 A statt 34 A. rechnungen/U06_ablaeufe.txt, Fall 6b: Satz mit i_stop 40 A und abgeglichenen Verstärkungen, eine Regel verletzt: i_stop 50 A, Verstärkungen 1,000, hall_zero 1650 statt 1690, UPDATE_CONFIRM abgelehnt (Grund 0x41), Rücknahme nach 120 s; nach SAVE_ALL wird bestätigt, und die Startwerte sind der gültige Satz. Fall 5 dort: Probewert 56 A und 10 s von A, B speichert nur die LED-Helligkeit, nach dem Neustart gelten 56 A. bridge.py, Zeile 463: „PMU nimmt die Bestätigung nicht an (Selbsttest)“. Ein einzelner Wert außerhalb neuer Grenzen wird dagegen richtig ersetzt und als Anzahl (ohne Kennung) protokolliert.",
+  "empfehlung": "Eine Kopie mit vorhandenem Kopf und falscher Prüfsumme als Ereignis der Stufe „fehler“ melden und die Freigabe bis zur Quittung sperren; ein abgebrochenes Speichern hinterlässt keinen Kopf und bleibt davon unterscheidbar. Die Revisionsnummer nicht aus dem geladenen Satz weiterzählen, sondern aus der höchsten Folgenummer beider Köpfe. Mit dem Satz je Parameter merken, ob er bewusst geändert wurde, und unveränderte Werte beim Update auf den neuen Startwert setzen. Bei einer verletzten Regel nur die beteiligten Parameter auf Startwerte setzen, Kalibrierwerte immer behalten und die Kennungen ins Protokoll schreiben. Den Satz unabhängig von der Parameterzahl laden (Puffer 4 KiB, unbekannte Kennungen überlesen). Dienst: vor dem Update den Satz sichern, danach vergleichen und Unterschiede anzeigen; vor SAVE_ALL die Liste der Änderungen zeigen. Bis dahin bei jeder Abhilfe, die Startwerte oder Regeln ändert, den Satz am Gerät von Hand nachziehen.",
+  "auswirkung": "Nach einem Flash-Fehler gelten andere Schutzgrenzen, als der Betreiber eingestellt hat, ohne dass er es erfährt; nach einem Update bleiben überholte Startwerte aktiv, und ein Update mit strengeren Regeln lässt sich nicht ohne Verlust der Einstellungen einspielen. Die Hardware-Grenzen bleiben wirksam, und bei ungültigem Satz bleiben die Antriebe gesperrt.",
+  "quellen": [
+   "FIRMWARE_ANFORDERUNGEN.md, FW-02, FW-04, FW-83, FW-84",
+   "contracts/hardware/pmu-can-interface.md, Abschnitt Parameter Access (letzter Punkt)",
+   "contracts/hardware/pmu-events.yaml, 0x0703",
+   "contracts/hardware/pmu-update.md, Schritt 6",
+   "rechnungen/U06_speicher.txt, U06_ablaeufe.txt"
+  ],
+  "fundstelle": "zusatz/U06.json"
+ },
+ {
+  "id": "U06-03",
+  "bereich": "B20",
+  "pruefpunkt": "B20.3",
+  "schwere": "N",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Den 13 Regeln zwischen den Parametern fehlen Mindestabstände: sieben weitere erlaubte Einstellungen machen aus dem geordneten Stopp einen Sofort-Stopp, sperren dauerhaft oder überschreiben das Protokoll",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "contracts/hardware/pmu-parameters.yaml, Abschnitt regeln; 0x0103, 0x0105, 0x010B, 0x0110, 0x0302 bis 0x0304, 0x0401, 0x0504"
+  },
+  "beschreibung": "Über B06-07, B20-03 und S01-02 hinaus lassen die am 2026-12-18 bestätigten Grenzen und die Regeln diese Fälle zu: (a) t_stop_dc darf 0,1 K unter t_shutdown_dc liegen. Der geplante Stopp beginnt, 0,45 s später sperrt Stufe 3 sofort; die Arme fallen, statt abgelegt zu werden. (b) uv_dock_mv darf 1 mV über uv_shutdown_mv liegen; zwischen „zur Station“ und „Herunterfahren“ bleibt bei 1 mV/s eine Sekunde. (c) t_stop_dc 45 °C mit t_hysteresis_dc 15 K gibt die Antriebe erst unter 30 °C am Fühler wieder frei, im warmen Gehäuse also nie. (d) heartbeat_stale_ms 200 ms ist nur das Doppelte des Sendetakts: Ein verlorenes Lebenszeichen und 20 ms Verspätung stoppen sofort. (e) ov_warn_mv 42,0 V liegt auf der Spannung des vollen Akkus. Ohne Rückschaltabstand entstehen 25 Ereignisse je Sekunde; das Protokoll ist nach 82 s überschrieben, und alle 5 s hält eine Flash-Löschung die Überwachung an (B20-08). (f) battery_capacity_mah nimmt 1 bis 999 mAh an, obwohl die Firmware selbst Messwerte unter 1000 mAh verwirft. Die Eingabe „17.500“ wird als 18 mAh gespeichert, und der Roboter soll nach einer halben Minute wieder zur Station; ein leeres Feld schreibt 0. (g) hall_valid_min_mv 1600 mV schließt den Nullpunkt des Sensors samt zulässigem ADC-Fehler aus: dauernd „Sensorfehler“, Antriebe gesperrt.",
+  "nachweis": "Unveränderter Kern, alle Sätze erfüllen Grenzen und Regeln (rechnungen/U06_regeln.txt, gleiche Buchstaben): a: 450 ms zwischen Ablageanforderung und Sperre bei 0,2 K/s (Ablegen dauert nach Annahme 8 s); b: 1000 ms; c: nach 1 h bei 32 °C Sperrbit 8 noch gesetzt; d: Lücke 210 ms kein Stopp, 220 ms Stopp; f: 18 mAh, nach 29 s GO_TO_DOCK bei 1,5 A; g: Sperrbit 14 bei −51 mV ADC-Fehler. e: rechnungen/U06_sturm.txt (ov_warn 42,0 V, 20 mV Rauschen: 1461 Einträge in 60 s). Eingabe: static/app.js, fromDisplay() (Zeilen 27 bis 32) ersetzt nur das Komma und rundet; „17.500“ wird 18, ein leeres Feld 0. In 7 328 Zufallssätzen mit Kalibrierwerten auf Startwert und 7 691 Sätzen mit einem bis fünf geänderten Werten traten keine weiteren, nicht erklärbaren Fälle auf (rechnungen/U06_zufall.txt).",
+  "empfehlung": "Regeln mit Mindestabstand ergänzen: t_shutdown_dc ≥ t_stop_dc + 50, t_stop_dc ≥ t_warn_dc + 30, t_stop_dc − t_hysteresis_dc ≥ 450, uv_dock_mv ≥ uv_shutdown_mv + 500; die Fristenregel steht schon in S01-02. Grenzen: heartbeat_stale_ms mindestens 350; ov_warn_mv mindestens 43 400 (über der höchsten Chopper-Einschaltschwelle 43,32 V) und ein Rückschaltabstand von 300 mV; battery_capacity_mah 0 oder mindestens 5000; hall_valid_min_mv höchstens 1500, hall_valid_max_mv mindestens 2400. Alle Startwerte erfüllen diese Werte. Auf der Service-Seite Tausenderpunkte und leere Felder ablehnen. Vorher U06-02, Punkt 3, umsetzen, sonst verwirft ein Update mit neuen Regeln den ganzen Satz.",
+  "auswirkung": "Mit den Startwerten tritt keiner der Fälle auf, und die Hardware bleibt wirksam. Eine erlaubte Änderung kann aber einen geordneten Stopp in einen Sofort-Stopp verwandeln, den Roboter dauerhaft sperren oder die Fehlersuche verhindern, ohne dass die PMU sie ablehnt.",
+  "quellen": [
+   "contracts/hardware/pmu-parameters.yaml, Abschnitt regeln",
+   "ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 (Grenzen der Einstellungen bestätigt)",
+   "contracts/hardware/pmu-can-interface.md (Lebenszeichen alle 100 ms)",
+   "rechnungen/U06_regeln.txt, U06_sturm.txt"
+  ],
+  "fundstelle": "zusatz/U06.json"
+ },
+ {
+  "id": "N35-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Einzelne verlorene INA228-Messwerte lassen die Verzögerungen von Strom-Stopp und Unterspannungsstufen neu beginnen und werden nirgends gemeldet; häufen sie sich, kommt der Software-Schutz verspätet oder gar nicht",
+  "ort": {
+   "refdes": [
+    "U11.4",
+    "U11.5",
+    "U10.17",
+    "U10.18"
+   ],
+   "netze": [
+    "I2C_SDA",
+    "I2C_SCL"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 42 bis 47 und 62 bis 69; measure.c, Zeilen 44 bis 53; firmware/pmu-esp32/main/board.c, Zeilen 92 bis 96 und 105"
+  },
+  "beschreibung": "monitor.c behandelt einen fehlenden Messwert wie einen unauffälligen: Die Bedingung heißt „gültig und über der Schwelle“, und pmu_delay_update() setzt die Zeit zurück, sobald sie einmal nicht erfüllt ist. Ein einziger misslungener Lesezugriff (10 ms) lässt deshalb die 2 s des Stopps über 50 A, die 5 s der Stufen 2 und 3 und die 10 s der Stufe 1 von vorn beginnen. Kommt regelmäßig alle 1,9 s ein Fehler dazwischen, löst der Strom-Stopp nie aus; bei einem Fehler alle 4,9 s kommt keine der drei Unterspannungsstufen, also weder der Ruf zur Ladestation noch das geordnete Herunterfahren. Bei zufällig verteilten Fehlern wachsen die Zeiten mit der Rate. Niemand erfährt davon: board.c zählt solche Fehler, board_ina_errors() wird aber nirgends aufgerufen, und MEAS_INVALID kommt erst nach 1 s ohne Messwert. Heute fallen gehäufte Fehler nur auf, weil zwei in Folge schon als Ausfall gelten (T05-03); wird T05-03 allein behoben, entfällt auch das. B06X-01 beschreibt dasselbe Zeitglied für schwankenden Strom, B20X-05 und B11-12 stehende und falsche Werte; hier genügt eine schwache I²C-Verbindung. Betrifft nur die Firmware.",
+  "nachweis": "Code: monitor.c Zeilen 44, 45, 63 und 65, measure.c Zeilen 46 bis 51, board.c Zeilen 92 bis 96; Suche nach board_ina_errors: nur Vereinbarung und Definition. Unveränderter Kern, 600 s je Fall (rechnungen/ZT3_bau/s9_verlust.txt): 55 A dauernd, Stopp nach 2,00 s; ein verlorener Wert alle 2,1 s ändert nichts, alle 1,9 s (0,5 %) kein Stopp. Ruhespannung 31,3 V: Stufe 3 nach 5,00 s, mit einem verlorenen Wert alle 4,9 s (0,2 %) keine Stufe, kein Ereignis, Antriebe bleiben frei. Mittelwerte für zufällige Fehler (rechnungen/ZT3_verlust.txt): bei 1 % Strom-Stopp nach 6,5 s und Stufe 3 nach 2,5 min, bei 2 % nach 28 s und 3,4 h; MEAS_INVALID kommt heute im Mittel nach 102 s beziehungsweise 27 s. Mit Versuchen alle 50 ms (Empfehlung zu T05-03) und 5 % Verlust in 600 s weder Strom-Stopp noch MEAS_INVALID (s9_verlust_fix1.txt). Widerlegungsversuch: Einbruch-Stopp (20 ms) und Hardware (Motion-Gate ab 57 A, Unterspannung) bleiben wirksam. Wie oft I²C-Fehler auf der Platine vorkommen, ist nicht gemessen; die Anstiegszeit liegt an der Grenze (B12-06, B20-12). Einstufung N, weil bei zufälligen Fehlern unter 1 % die Zeiten nur mäßig wachsen und die Hardware dahinter bleibt; wird T05-03 ohne diese Ergänzung umgesetzt, wäre es M.",
+  "empfehlung": "Einen fehlenden Messwert bis rund 100 ms durch den letzten gültigen ersetzen oder die Zeitglieder so lange anhalten statt zurücksetzen. Fehler des INA228 je 10 s zählen, über CAN ausgeben und ab rund 1 % als Warnung, ab rund 10 % als MEAS_INVALID melden. Zusammen mit T05-03 umsetzen; in einer Kopie kamen Strom-Stopp und alle Stufen damit bis 10 % Verlust pünktlich (s9_verlust_fix2.txt). I²C-Takt senken wie in B12-06 und am Prototyp die Fehlerzahl mit laufenden Antrieben messen.",
+  "auswirkung": "Die erste Schutzstufe für 50 A Dauerstrom und für den leeren Akku wird langsamer oder fällt aus, ohne dass es jemand bemerkt. Es bleiben Einbruch-Stopp und Hardware; dann fallen die Arme, oder der Rechner wird hart getrennt.",
+  "quellen": [
+   "Prüfpaket, firmware/pmu-esp32/components/pmu_core/src/monitor.c und measure.c; firmware/pmu-esp32/main/board.c",
+   "contracts/hardware/pmu-can-interface.md, Abschnitt „Threshold checks“",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-40 und FW-50"
+  ],
+  "fundstelle": "gegenpruefung/ZT3.json"
+ }
+]

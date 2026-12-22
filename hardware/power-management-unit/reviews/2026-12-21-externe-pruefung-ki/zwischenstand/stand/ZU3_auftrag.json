@@ -1,0 +1,261 @@
+[
+ {
+  "id": "W09-07",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Nichts verhindert zwei Melder zugleich: Ein vergessenes Programm an der lokalen Schnittstelle verdeckt den Ausfall der Brücke, und der Aufruf „update“ bei laufendem Dienst stoppt freigegebene Antriebe sofort",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "CAN_RX",
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 84 und 85; __main__.py, Zeilen 46 und 171"
+  },
+  "beschreibung": "Laut Vertrag bestimmt nur die Ablaufverwaltung den Zustand, und nur der Dienst sendet an die PMU. Beides ist nicht abgesichert. An der lokalen Schnittstelle darf jede Verbindung „lifecycle“ senden, der letzte Melder gewinnt, und das Alter gilt für alle gemeinsam. Bleibt nach einem Versuch ein Programm übrig, das weiter READY meldet, fällt der Tod der Brücke nicht mehr auf. Am CAN gibt es drei sendende Aufrufe: Dienst, „update“ und „poweroff-ready“. Eine gegenseitige Sperre fehlt; der Hilfetext sagt nur, der Dienst müsse vorher beendet werden. „update“ sendet sein eigenes Lebenszeichen mit SELF_TEST, bevor es prüft, ob die Antriebe gesperrt sind.",
+  "nachweis": "Echter Dienst gegen die nachgebildete PMU in Echtzeit. W09_dienst.txt D1: Brücke stirbt, einzige Quelle: Antriebe gesperrt nach 0,41 s; mit zweitem Melder: in 15 s nicht. D2: Brücke meldet FAULT, ein zweites Programm OPERATING: Stopp nach 0,3 bis 1,2 s bei 50 ms Takt, bei 10 ms Takt zufällig nach 0,02 s bis über 12 s. W09_zwei_sender.txt: „update“ bei laufendem Dienst sperrt die Antriebe nach 0,02 s ohne Ablegen der Arme und ohne Eintrag im Protokoll (S01-04). Widerlegungsversuch: Die Schnittstelle ist nur für das Dienstkonto und seine Gruppe offen (Rechte 0660); es braucht also ein eigenes, vergessenes Programm oder einen Bedienfehler.",
+  "empfehlung": "Die Rolle des Melders an eine Verbindung binden: Die erste Meldung belegt sie, weitere Verbindungen erhalten eine Fehlerantwort; endet die Verbindung, sofort FAULT statt nach 0,5 s (rund 10 Zeilen). Dienst, „update“ und „poweroff-ready“ über eine gemeinsame Sperrdatei ausschließen; „update“ sendet erst, wenn der Status LOCKED zeigt. Beides im Vertrag festhalten.",
+  "auswirkung": "Im ersten Fall bleibt eine Ausfallerkennung ohne Wirkung, auf die sich pmu-linux.md verlässt; im zweiten fallen die Arme durch einen Bedienfehler.",
+  "quellen": [
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 11, 24 und 37",
+   "contracts/hardware/pmu-can-interface.md, Zeile 203",
+   "contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 7",
+   "src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 196 bis 213"
+  ],
+  "fundstelle": "zusatz/W09.json"
+ },
+ {
+  "id": "W09-08",
+  "bereich": "B12",
+  "pruefpunkt": "B12.3",
+  "schwere": "N",
+  "art": "bekannt_offen",
+  "sicherheit": "sicher",
+  "titel": "Offene Annahme zum Gelenkprotokoll beantwortet: Das private Protokoll stört die PMU nicht; im MIT- oder CANopen-Betrieb treffen Gelenkrahmen den Bereich 0x300 bis 0x33F und wirken als Lebenszeichen oder Befehl",
+  "ort": {
+   "refdes": [
+    "U13",
+    "J16",
+    "J17"
+   ],
+   "netze": [
+    "CAN_H",
+    "CAN_L"
+   ],
+   "datei": "contracts/hardware/pmu-can-interface.md, Zeilen 26 und 225"
+  },
+  "beschreibung": "Der CAN-Vertrag nennt als zu prüfende Annahme, dass die Gelenke nur 29-bit-Kennungen benutzen. Die Handbücher beantworten das: Ab Werk läuft das private Protokoll mit 29 bit, die PMU nimmt nur 11-bit-Rahmen an, es gibt keine Überschneidung. Die Gelenke lassen sich aber auf MIT oder CANopen mit 11 bit umschalten. Im MIT-Betrieb trägt „Parameter lesen“ die Kennung 0x300 plus Motor-ID, Anfrage und Antwort gleich: Motor 1 trifft das Lebenszeichen (0x301), Motor 3 den Befehl (0x303). Bei CANopen liegt die zweite Empfangsnachricht nach CiA 301 auf 0x300 plus Knotennummer.",
+  "nachweis": "RS02 PDF-S. 71 und 77, RS00 PDF-S. 75 und 76. W09_szenarien.txt P11 mit dem unveränderten Kern: Lage von Gelenk 1 lesen schließt das Gate nach 0,01 s; cur_kp (0x7010) von Gelenk 3 lesen wird als SHUTDOWN_REQUEST angenommen, der Roboter fährt herunter; 0x7011 wäre POWEROFF_READY; spd_ki (0x7020) wirkt als FAULT_ACKNOWLEDGE und löscht eine offene Quittung. Widerlegungsversuch: Das geschieht nur nach bewusster Umschaltung; deshalb N.",
+  "empfehlung": "Im Vertrag das private Protokoll vorschreiben und die Kennungen beim Start prüfen. Sollte doch ein 11-bit-Protokoll gewählt werden, Motor-IDs nur von 64 bis 75 vergeben (0x340 bis 0x34B). Die Firmware kann Lebenszeichen mit einem Zustand über 7 verwerfen (eine Zeile, in der Prüfversion erprobt); gegen falsche Befehle hilft nur ein Schlüsselbyte im Befehl, also eine neue Hauptversion des Vertrags. Abnahme: 10 min mitschneiden, keine fremde 11-bit-Kennung im Bereich.",
+  "auswirkung": "Wer die Gelenke auf MIT oder CANopen umstellt, löst mit einfachen Lesebefehlen Stopps, Abschalten oder Quittungen aus.",
+  "quellen": [
+   "contracts/hardware/pmu-can-interface.md, Zeilen 21, 26 und 225",
+   "RobStride RS02 User Manual 260713, PDF-S. 71 und 77",
+   "RobStride RS00 User Manual 260713, PDF-S. 75 und 76",
+   "CiA 301, vordefinierte Kennungen (nach en.wikipedia.org/wiki/CANopen, datenblaetter/nachgeladen/W09)"
+  ],
+  "fundstelle": "zusatz/W09.json"
+ },
+ {
+  "id": "W09-10",
+  "bereich": "B07",
+  "pruefpunkt": "B07.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Drei Einstellungen des Rechners setzt der Einschalt- und Ausschaltablauf still voraus: Start bei Spannungswiederkehr im BIOS, das Recht des Dienstkontos zum Ausschalten und kein Ruhezustand oder selbsttätiger Neustart",
+  "ort": {
+   "refdes": [
+    "J9"
+   ],
+   "netze": [
+    "PC_BUCK_IN_P"
+   ],
+   "datei": "contracts/hardware/customer-power-on.md (nachgereicht), Zeilen 12 und 37; contracts/ros/system-lifecycle.md (nachgereicht), Zeile 25; contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 35"
+  },
+  "beschreibung": "(1) Der Kunde soll keinen Rechner starten müssen (customer-power-on.md Zeile 12). Die Platine schaltet aber nur dessen Versorgung ein; keiner der 23 Stecker führt zu seinem Einschaltanschluss. Ob er anläuft, entscheidet die BIOS-Einstellung für die Rückkehr der Spannung. Steht sie auf „aus“ oder „letzter Zustand“, bleibt er nach jedem geordneten Ausschalten aus. (2) Die Dienste laufen unter einem Konto ohne Anmeldung (system-lifecycle.md Zeile 25) und rufen „systemctl poweroff“ auf. Nach der Vorgabe von systemd darf das ohne Passwort nur, wer am Gerät angemeldet ist. Ohne eigene Regel scheitert der Aufruf, und der Dienst versucht es nicht noch einmal. (3) Ruhezustand oder ein selbsttätiger Neustart nach Updates beendet das Lebenszeichen, und die Arme fallen. Gefordert ist bisher nur die 65-W-Grenze in BIOS oder Linux (PC-002).",
+  "nachweis": "Netzliste A3: alle 23 Stecker (J1 bis J18, J20 bis J24) durchgesehen. org.freedesktop.login1.policy, systemd 255, Zeilen 168 bis 175: allow_any und allow_inactive auth_admin_keep, allow_active yes. __main__.py Zeilen 134 bis 137: Rückgabewert wird nicht geprüft, danach endet die Überwachung. Textsuche in den zehn Verträgen: kein Treffer zu BIOS (W09_textsuche.txt). Folgen mit dem unveränderten Kern: Linux meldet sich nie: LINUX_START_TIMEOUT nach 120 s (S05_firmware.txt); Linux schaltet nicht aus: hartes Trennen nach 90 s (W09_szenarien.txt P10 b). Unsicher: Mainboard, BIOS-Vorgabe und systemd-Einheiten lagen nicht vor.",
+  "empfehlung": "Eine Einrichtungsliste für den Rechner anlegen und auf sie im Einschaltvertrag verweisen: BIOS „bei Spannungswiederkehr immer einschalten“; Recht zum Ausschalten für das Dienstkonto; kein Ruhezustand, keine selbsttätigen Updates und Neustarts; can0 mit 1 Mbit/s und restart-ms (N28-04); 65-W-Grenze bei jedem Start gesetzt und geprüft. Der Dienst prüft den Rückgabewert und meldet das Scheitern. Abnahme ohne Platine: Rechner an einem schaltbaren Netzteil zehnmal geordnet aus und wieder an, Lebenszeichen jedes Mal in höchstens 60 s.",
+  "auswirkung": "Der Rechner startet nach dem ersten geordneten Ausschalten nicht mehr von selbst, oder jedes Ausschalten endet mit hartem Trennen des Rechners. Bemerkt wird das spätestens bei der Inbetriebnahme.",
+  "quellen": [
+   "contracts/hardware/customer-power-on.md (nachgereicht), Zeilen 12, 37 und 40",
+   "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 19 und 25",
+   "contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 35",
+   "https://raw.githubusercontent.com/systemd/systemd/v255/src/login/org.freedesktop.login1.policy, Zeilen 168 bis 188",
+   "hardware/power-management-unit/requirements.yaml, PC-002"
+  ],
+  "klaerung": "Handbuch des Mainboards zur BIOS-Einstellung lesen, systemd-Einheiten und polkit-Regeln des Projekts ansehen.",
+  "fundstelle": "zusatz/W09.json"
+ },
+ {
+  "id": "W09-11",
+  "bereich": "B01",
+  "pruefpunkt": "B01.6",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Weitere Widersprüche und Lücken in den Verträgen zur Linux-Seite, darunter ein Vertrag über Sicherheit und Aufträge, auf den dreimal verwiesen wird und der in den Unterlagen fehlt",
+  "ort": {
+   "datei": "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 44, 46, 63 und 81; contracts/hardware/customer-power-on.md (nachgereicht), Zeile 18; contracts/hardware/pmu-can-interface.md, Zeilen 61, 103, 114 und 146; contracts/hardware/pmu-recorder.md, Zeile 5"
+  },
+  "beschreibung": "(1) system-lifecycle.md (Zeilen 44 und 46) und customer-power-on.md (Zeile 18) überlassen die Freigabe von Bewegung „separate safety and mission contracts“. Kein Pfad, keine Datei; Grenzen für Kraft, Geschwindigkeit und Arbeitsraum stehen damit nirgends. (2) Der Hauptschalter öffnet laut system-lifecycle.md Zeile 81 nur nach Bestätigung, laut customer-power-on.md Zeile 51 und CAN-Vertrag Zeile 174 auch nach Ablauf der Frist. (3) Fehler der PMU heißen E-PWR-001, E-PWR-xxxx oder E-PWR-<code>, ohne Angabe, ob der Code hexadezimal ist. (4) Zwei Felder haben weder Sender noch Empfänger: die Betriebsart im Lebenszeichen (Zeile 61) und der Grund im SHUTDOWN_REQUEST (Zeile 114). (5) pmu-recorder.md Zeile 5 setzt eigene, längere Aufzeichnungen von Linux voraus; der Dienst behält nur 300 Ereignisse und den letzten Messwert im Arbeitsspeicher, und kein Vertrag nennt eine andere Stelle. (6) Bei falscher Tabellenprüfsumme sperrt der Dienst nur einzelne Werte; Startwerte, Verwerfen, Speichern und Abgleich gehen durch, obwohl die Seite „Ändern ist gesperrt“ anzeigt. (7) Gültiges JSON, das kein Objekt ist, beendet die lokale Verbindung ohne die zugesagte Fehlerantwort.",
+  "nachweis": "W09_vertragsabgleich.csv: 51 Aussagen der Verträge zur Linux-Seite, davon im Dienst 22 erfüllt, 13 teilweise, 9 nicht, 7 nicht prüfbar; dazu 13 Widersprüche zwischen den Verträgen; alle 144 Fundstellen maschinell nachgeschlagen. W09_dienst.txt D6 und D8 für (6) und (7); app.c Zeile 111 und proto.c Zeile 85 für (4). (6) ist unschädlich, weil diese Befehle keine Kennungen oder Werte aus der Linux-Tabelle mitschicken. E-SYS-001 mit zwei Bedeutungen steht schon in W14-06.",
+  "empfehlung": "Projektinhaber: Den Vertrag über Sicherheit und Aufträge vorlegen oder schreiben, bevor sich ein Antrieb unter Softwarekontrolle bewegt; er muss mindestens Kraft, Geschwindigkeit, Arbeitsraum und das Verhalten bei Annäherung einer Person mit Zahlen festlegen. Die übrigen Punkte bei der nächsten Überarbeitung der Verträge bereinigen und festlegen, welches Programm Messwerte dauerhaft mitschreibt.",
+  "auswirkung": "Nach (1) ist offen, wer Personen vor Kraft und Geschwindigkeit der Arme schützt; Platine und Firmware tun es nicht. Die übrigen Punkte erschweren nur Umsetzung und Fehlersuche.",
+  "quellen": [
+   "contracts/ros/system-lifecycle.md (nachgereicht), Zeilen 44, 46, 63 und 81",
+   "contracts/hardware/customer-power-on.md (nachgereicht), Zeilen 18 und 51",
+   "contracts/hardware/pmu-can-interface.md, Zeilen 61, 103, 114, 146 und 174",
+   "contracts/hardware/pmu-recorder.md, Zeile 5",
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeile 41",
+   "contracts/ros/lifecycle-manager.md (nachgereicht), Zeile 48"
+  ],
+  "fundstelle": "zusatz/W09.json"
+ },
+ {
+  "id": "W14-06",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die zugesagte Diagnose ist unvollständig: Keine Meldung der PMU sagt, was zu tun ist und welches Teil betroffen ist, und Restzeit, Leistung und Ladung fehlen in der Anzeige",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "CAN_TX",
+    "CAN_RX"
+   ],
+   "datei": "contracts/hardware/pmu-events.yaml; contracts/ros/system-lifecycle.md, Zeilen 56, 61 und 87 (nachgereicht); contracts/ros/lifecycle-manager.md, Zeilen 23, 24 und 41 (nachgereicht); src/homemy_pmu_service/homemy_pmu_service/static/app.js, Zeilen 104 bis 110"
+  },
+  "beschreibung": "Der Ablaufvertrag verlangt zu jedem Fehler einen festen Code, Schwere, betroffenes Teil, kurze Meldung, empfohlene Handlung, Zeit und Softwarestand; der Vertrag des Ablaufverwalters wiederholt das. Die einzige Quelle für die Meldungen der PMU, pmu-events.yaml, hat für keinen der 56 Einträge ein Feld für das betroffene Teil oder die empfohlene Handlung. Der Ablaufverwalter und die Service-Seite können sie deshalb nicht liefern. Bei zwei Meldungen ist die Handlung wichtig: Nach MOTION_SWITCH_DEFECT und nach einem Kurzschluss am Hauptschalter darf niemand einfach wieder einschalten, weil der Hauptschalter dabei Schaden nehmen kann (B05X-03, B04-01); beide Befunde empfehlen einen solchen Hinweis, es gibt aber keinen Platz dafür. Die Texte heißen nur „Motion-Schalter defekt“ und „Hauptschalter hat abgeschaltet“. Der Beschluss vom 2026-09-10 und der Ablaufvertrag verlangen außerdem die Anzeige von Leistung, geladener und entnommener Ladung und Restzeit; keine davon steht auf der Service-Seite, und eine Restzeit rechnet kein Programm und kein Vertrag. Schließlich ist der Code E-SYS-001 doppelt belegt: im Ablaufvertrag für einen nicht gestarteten Dienst, im Vertrag des Ablaufverwalters für eine im Betrieb ausgefallene Prüfung.",
+  "nachweis": "pmu-events.yaml: Felder code, name, bezeichnung, stufe, loeschen, wert und quelle. Protokolleintrag im Flash 32 Byte ohne Softwarestand (protocol.py, decode_log_entry); nur der Kopf einer Aufzeichnung enthält ihn (pmu-recorder.md, Zeile 36). app.js, Zeilen 104 bis 110: 13 Messwerte, darunter Energie seit dem Start, aber keine Leistung, Ladung oder Restzeit. Suche nach „remaining“, „Restzeit“ und „time_to_empty“ in allen Verträgen und Programmen: nur die Forderung selbst. lifecycle-manager.md, Zeilen 23 und 24 gegen system-lifecycle.md, Zeile 61.",
+  "empfehlung": "In pmu-events.yaml zwei Felder ergänzen: betroffenes Teil und Handlung, für alle Einträge ab Stufe „stopp“; Dienst und Ablaufverwalter zeigen sie an. Für HW_MAIN_FAULT und MOTION_SWITCH_DEFECT: „Nicht wieder einschalten. Akku trennen, Platine prüfen lassen.“ Weil der Roboter nach beiden aus ist, gehört derselbe Satz in die Bedienungsunterlage und an das Gerät. Leistung und Ladung aus den vorhandenen Messwerten anzeigen. Restzeit erst zeigen, wenn die Kapazität gelernt ist (U05-01), sonst als unbekannt; oder die Forderung streichen. E-SYS-001 und E-SYS-002 in beiden Verträgen gleich festlegen.",
+  "auswirkung": "Der Benutzer drückt nach einer Schutzabschaltung wieder den Taster, wie es CTRL-003 vorsieht, und schaltet im Fehlerfall erneut auf den Kurzschluss. Ohne Restzeit bleibt nur der Ladezustand in Prozent, der nach U04-07 falsch springen kann.",
+  "quellen": [
+   "contracts/ros/system-lifecycle.md, Zeilen 56, 61 und 87 (nachgereicht)",
+   "contracts/ros/lifecycle-manager.md, Zeilen 23, 24 und 41 (nachgereicht)",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeile 230",
+   "contracts/hardware/pmu-events.yaml und pmu-recorder.md"
+  ],
+  "fundstelle": "zusatz/W14.json"
+ },
+ {
+  "id": "N36-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Wird dieselbe fehlerhafte Firmware ein zweites Mal aufgespielt, meldet die PMU ihre Rücknahme nicht mehr, weder auf CAN noch im Protokoll",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "firmware/pmu-esp32/main/storage.c, Zeilen 210 bis 225; contracts/hardware/pmu-update.md, Zeilen 15 und 35"
+  },
+  "beschreibung": "Der Vertrag sagt zu, dass nach jeder Rücknahme eines Updates UPDATE_ROLLED_BACK mit der verworfenen Version im Protokoll steht. storage_boot_state() merkt sich dazu in NVS den Anfang der Programmprüfsumme des zuletzt gemeldeten Programms („rb_seen“), damit nicht jeder weitere Start dieselbe Rücknahme meldet. Das Merkmal wird nie zurückgesetzt. Spielt jemand dieselbe Datei noch einmal auf und scheitert sie wieder, gilt die Rücknahme als schon gemeldet; die PMU startet „normal“ und ohne Eintrag. Zusammen mit T03-02 (gleiche Versionsnummer) zeigt dann nichts mehr an, dass das Update gescheitert ist: Der Dienst meldet Erfolg, und in der Ereignisliste fehlt die Rücknahme. Voraussetzung ist ein zweiter Versuch mit derselben Datei, also ein naheliegender Handgriff nach einem Fehlschlag.",
+  "nachweis": "storage.c Z. 213 bis 223: „Report a rollback once“, Vergleich seen != id, geschrieben nur bei einer neuen Prüfsumme. Lauf mit unveränderter main.c, storage.c und Kern, echtem esp_ota_ops.c und den Bootloader-Funktionen aus ESP-IDF v5.5.7 (rechnungen/ZT4_ruecknahme_zweimal.c und .txt): Drei Updates mit derselben Datei, die beim Start abstürzt, enden dreimal beim alten Programm; UPDATE_ROLLED_BACK erscheint nur nach dem ersten, das Protokoll enthält am Ende einen Eintrag. Dasselbe mit einem Programm, das nicht bestätigt wird (Rücknahme nach 120 s).",
+  "empfehlung": "Beim ersten Start eines neuen Programms (Zustand PENDING_VERIFY) „rb_seen“ auf 0 setzen; dann wird jede Rücknahme genau einmal gemeldet. An einer Kopie erprobt: drei Rücknahmen, drei Einträge. Am Prüfstand Schritt B17 zweimal mit derselben Datei ausführen.",
+  "auswirkung": "Ein wiederholt gescheitertes Update bleibt unbemerkt oder wird falsch gedeutet. Wird Schritt B17 der Prüfstand-Anleitung mit derselben Datei wiederholt, fehlt der verlangte Eintrag „Update zurückgenommen“.",
+  "quellen": [
+   "firmware/pmu-esp32/main/storage.c",
+   "contracts/hardware/pmu-update.md, Sequence Nr. 7 und Platform Duties",
+   "ESP-IDF v5.5.7, components/app_update/esp_ota_ops.c",
+   "PRUEFSTAND_ANLEITUNG.md, B17 und B18"
+  ],
+  "fundstelle": "gegenpruefung/ZT4.json",
+  "einwaende": [
+   {
+    "von": "W10",
+    "grund": "Ergänzung, kein Widerspruch: can_error_count zählt nach jedem normalen Start rund 2000, weil bis zum Hochlaufen von Linux niemand die Rahmen bestätigt (35 Rahmen je Sekunde über 60 s), und taugt deshalb nicht zur Fehlersuche am CAN-Bus (T03, übernommen)."
+   }
+  ]
+ },
+ {
+  "id": "N36-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Kommt die Antwort auf PMU_RESTART nicht binnen 0,3 s an, wiederholt der Dienst den Befehl; das neue Programm führt ihn beim Start aus und wird dadurch zurückgenommen, obwohl es fehlerfrei ist",
+  "ort": {
+   "refdes": [
+    "U10",
+    "U13"
+   ],
+   "netze": [
+    "CAN_H",
+    "CAN_L"
+   ],
+   "datei": "firmware/pmu-esp32/main/main.c, Zeilen 68 und 112; components/pmu_core/src/app.c, Zeilen 96 bis 99 und 128 bis 131; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 177 bis 190 und 436"
+  },
+  "beschreibung": "Der Linux-Dienst wiederholt jeden Befehl bis zu zweimal im Abstand von 0,3 s mit demselben Rahmen. Bei anderen Befehlen erkennt die PMU die Wiederholung. Nach PMU_RESTART ist ihr Speicher aber leer. Ein CAN-Adapter sendet einen Rahmen, den niemand quittiert, von selbst weiter, bis die PMU ihn beim Hochlaufen annimmt. Das neue Programm nimmt ihn als ersten Befehl entgegen, bevor sein erster Regelschritt läuft, und startet sofort noch einmal. Weil es noch nicht bestätigt ist, nimmt der Bootloader es zurück. Voraussetzung ist, dass die erste Antwort verloren geht oder der Dienst sie länger als 0,3 s nicht verarbeitet; das ist selten. S01-01 beschreibt dieselbe Lücke beim Start für MOTION_ENABLE. Die dort geprüfte Abhilfe, vorbelegte Sperrgründe, deckt PMU_RESTART nicht ab, weil dieser Befehl keine Sperrgründe prüft.",
+  "nachweis": "Lauf mit unveränderter main.c, storage.c und Kern und echtem ESP-IDF-Quelltext (rechnungen/ZT4_restart_wdh.c und .txt), fehlerfreies neues Programm 0.1.1. Antwort kommt an: 8 s später läuft 0.1.1 und wartet auf die Bestätigung. Antwort auf den ersten Rahmen unterdrückt: Der zweite wartet 0,1 s im Adapter, das neue Programm beantwortet ihn 1,05 s nach seinem Start mit DONE und startet neu; danach läuft 0.1.0, Eintrag UPDATE_ROLLED_BACK. bridge.py Z. 223: timeout=0.3, retries=2. Das Verhalten des Adapters ist nachgebildet, nicht gemessen.",
+  "empfehlung": "Im Dienst PMU_RESTART nur einmal senden und danach weder eine fehlende noch eine ablehnende Antwort als Abbruch werten, sondern Version und Zustand UPDATING abwarten; das genügt allein. In der PMU zusätzlich Befehle ablehnen, die vor dem ersten Regelschritt eingetroffen sind (zusammen mit S01-01), und PMU_RESTART auch in der ersten Sekunde danach. Die Änderung in der PMU ist an einer Kopie erprobt: Das neue Programm läuft weiter und wartet auf die Bestätigung.",
+  "auswirkung": "Ein gutes Update scheitert scheinbar grundlos. Der Dienst meldet „PMU antwortet nicht“ oder die alte Version, und die Fehlersuche richtet sich gegen das neue Programm. Die PMU bleibt dabei in einem sicheren Zustand.",
+  "klaerung": "Am Prüfstand beim Update die erste Antwort 0x304 auf PMU_RESTART unterdrücken (Filter im Dienst) und mit candump die Wiederholung und den zweiten Neustart beobachten.",
+  "quellen": [
+   "firmware/pmu-esp32/main/main.c",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c",
+   "nachgereicht: src/homemy_pmu_service/homemy_pmu_service/bridge.py",
+   "contracts/hardware/pmu-can-interface.md, Commands"
+  ],
+  "fundstelle": "gegenpruefung/ZT4.json"
+ },
+ {
+  "id": "N37-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Beim Ausschalten trägt die Firmware voraussichtlich „PC-Sicherung hat abgeschaltet“ als letzte Meldung ein; auch nach einer Schutzabschaltung des Hauptschalters steht damit eine falsche Ursache im Protokoll",
+  "ort": {
+   "refdes": [
+    "U3.14",
+    "U3.6",
+    "R408",
+    "R409",
+    "U10.8",
+    "U5.1",
+    "U10.29"
+   ],
+   "netze": [
+    "PC_EFUSE_FAULT_N",
+    "PC_EFUSE_FAULT_GPIO_N",
+    "PC_UVLO",
+    "SYS_BUS_P",
+    "MOTION_FLT_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    40.0,
+    176.0
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 397 bis 403; lifecycle.c, Zeile 33"
+  },
+  "beschreibung": "Öffnet der Hauptschalter, fällt der Systembus je nach Last in 3 bis 415 ms unter 22,6 V. U3 trennt dann wegen Unterspannung und zieht seinen Fehlerausgang auf low, bei starkem Rückstrom aus dem PC-Wandler schon vorher. Die 3,3 V stehen zu diesem Zeitpunkt noch, weil der 5-V-Wandler aus seinem Eingangskondensator weiterläuft. Die Firmware arbeitet nach dem Lösen von ESP_MAIN_HOLD weiter und wertet IO15 ohne Bezug zum Systembus aus. Sie schreibt deshalb in der Grundeinstellung (rund 2 bis 4 W am 5-V-Zweig) rechnerisch bei jedem Ausschalten die Warnung 0x040A „PC-Sicherung hat abgeschaltet“ in den Flash, obwohl keine Sicherung ausgelöst hat; bei 10 und 25 W, also langen oder hellen LED-Streifen, noch in 69 und 27 % der Fälle. Zieht der 5-V-Zweig nur rund 1 W, kommt über U5 auch noch 0x0402 „Motion-Gate: Überstrom (Hardware)“ dazu. Gravierender ist die Wirkung nach einer Abschaltung durch U1 oder durch den Zwangs-Aus: Das richtige Ereignis fehlt dann (B07X-02, N24-01). Nach einer Abschaltung durch U1 stehen im Protokoll nur „Freigabe von der Hardware gelöscht“ und die falsche Angabe zur PC-Sicherung, nach dem Zwangs-Aus davor noch „Taster“, aber kein Hinweis auf das harte Ausschalten. Wer danach sucht, prüft den falschen Abgang. B09 hat das nur als Hinweis an B20 vermerkt, ein Befund ist daraus nicht entstanden; S06-01 und die Gegenprüfung zu F04-02 nennen Fehleinträge derselben Meldung nur bei Lastsprüngen.",
+  "nachweis": "rechnungen/ZT5_ausschalten.txt (30, 36 und 42 V; SYS_BUS_P 12 µF, Eingang des 5-V-Wandlers 680 µF, C246 1000 µF): Zwischen FLT low und dem Reset des ESP32 liegen 69/34/23/17/14 ms bei 1/2/3/4/5 W am 5-V-Zweig, also mindestens eine 10-ms-Abfrage; bei 10 und 25 W sind es 6,9 und 2,7 ms. Die Annahme von 680 µF passt zum Prüfbericht von Mean Well (48 V, Volllast: gerechnet 19 bis 20 ms, typisch 18 ms, gemessen 21,8 ms). Die LED-Leiste zieht beim Herunterfahren (violett, 40 %, 60 LEDs) im Mittel rund 2 bis 3 W. rechnungen/ZT5_protokoll_nach_aus.txt (unveränderter pmu_core; belegt nur, welche Einträge in welcher Reihenfolge entstehen, nicht die Dauer der Versorgung): geordnetes Ausschalten 0x0504, 0x040C, 0x0506, danach 0x040A; Hauptfehler: nur 0x0407 und 0x040A; Schluss der Tasterleitung: 0x0504, 0x0407, 0x040A. Netzliste: U3.14 – PC_EFUSE_FAULT_N (R408 an V3V3) – R409 – U10.8. SLVSE94G S. 6 und 8: Unterspannung an UVLO (191 kΩ/10 kΩ, 22,55 V) setzt FLT nach 9 bis 16 µs; S. 9 und 27: ebenso Rückstrom nach 0,5 bis 0,8 ms. app.c Zeile 402 wertet nur den Pegel, events.c emit() schreibt jeden neuen Eintrag sofort. Gegenprobe der Abhilfe: In allen 84 gerechneten Fällen liegt der Systembus 50 ms nach dem Ansprechen unter 20 V, oder der ESP32 ist schon zurückgesetzt; kein Fehleintrag bliebe übrig. Widerlegungsversuch: lifecycle.c kehrt nach dem Lösen zwar zurück (Zeile 33), die Ereignisse werden aber davor in pmu_app_step() gesetzt; eine Sperre gibt es nicht.",
+  "empfehlung": "Firmware: Den Eintrag von 0x040A und 0x0402 ins Protokoll erst schreiben, wenn der Systembus 50 ms nach dem Ansprechen über rund 25 V liegt; Stopp, Sperre und Quittung bleiben unverändert und sofort. Eine Bedingung vor dem Ansprechen wäre falsch, weil ein echter Kurzschluss den Bus ebenfalls kurz einbrechen lässt. Zusätzlich ein eigenes Ereignis eintragen, wenn der Systembus bei gesetztem ESP_MAIN_HOLD und normaler Akkuspannung am INA228 für einige Millisekunden unter rund 25 V fällt: „Hauptschalter hat ohne Befehl geöffnet“; war BUTTON_INT_N davor mehrere Sekunden low, als Ursache den langen Tastendruck angeben. Das schließt auch die Lücke aus B07X-02, solange der 5-V-Zweig höchstens rund 5 W zieht. Die Fälle „geordnetes Ausschalten“, „Hauptfehler“ und „Zwangs-Aus“ mit auslaufender Versorgung in test_app.c aufnehmen.",
+  "auswirkung": "Das Protokoll nennt nach dem Ausschalten und nach einer Schutzabschaltung in der Regel eine falsche Ursache (FW-72), und ein wirkliches Auslösen der PC-Sicherung geht zwischen den Fehleinträgen unter. Außerdem fällt so beim Ausschalten ein zusätzlicher Schreibvorgang in die letzten 3 bis 70 ms der Versorgung; im Mittel löscht jeder 128. davon vorher einen Sektor, was typisch 45 bis 70 ms dauert und dann meist nicht mehr fertig wird. Damit kann der Protokollschaden aus T03-06, dort nur für harte Abschaltungen angenommen, auch beim normalen Ausschalten entstehen. Schutzfunktionen sind nicht betroffen.",
+  "klaerung": "Am Prüfstand (Stufe T3) geordnet ausschalten, dabei SYS_BUS_P, IO15 an R409 und V3V3 mit dem Oszilloskop aufzeichnen und danach das Protokoll über CAN lesen; mit dunklem und mit hellem LED-Streifen wiederholen.",
+  "quellen": [
+   "Netzliste A3: PC_EFUSE_FAULT_N, PC_UVLO, SYS_BUS_P",
+   "Texas Instruments, TPS2663, SLVSE94G (6/2024), S. 6, 8, 9 und 27",
+   "Mean Well, Prüfbericht DDR-30L-5, PDF-Seiten 3 und 5",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c, lifecycle.c und events.c",
+   "contracts/hardware/pmu-events.yaml, 0x040A und 0x0402",
+   "ergebnisse/B09.json, Hinweis an B20; gegenpruefung/ZP5.json zu F04-02; zusatz/T03.json, T03-06"
+  ],
+  "fundstelle": "gegenpruefung/ZT5.json"
+ }
+]

@@ -1,0 +1,227 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W06",
+ "umfang": "Unabhängigkeit der Bestätigungen: Einstufung von 180 Einträgen (alle H, alle M im Leistungs-, Stopp- und Abschaltpfad) nach Eingangswerten, Quelle und Modell von Finder und Gegenprüfer; zweite Herleitung aller H-Aussagen und von 34 M-Aussagen; Wärme mit Energiebilanz und geschlossener Lösung statt Zellenmodell für zwölf Einbaufälle; 41 Normzahlen mit Quellenpaaren; Listen der nicht sicheren und der von Hand nachzuprüfenden Aussagen.",
+ "vorgehen": "Nachweise und Urteile aller Einträge gelesen und eingestuft: Primärtext, nur Rechenweg, Quelle oder Methode unabhängig. Danach andere Wege: Ladungsbilanz am Gate und Energieerhaltung im Stromkreis statt Übertragungskennlinie, Ausgangskennlinien nur mit Konvexitätsschranken, geschlossene Schwingkreisformel statt Schaltungssimulation, eigener Textleser der Platinendatei, Tabellenwerte statt Kurven, Datenblätter anderer Hersteller, Normtabellen für Leitungen, Rippenformel mit Spiegelquellen und Lehrbuch-Wärmeübergang für die Platine. Normzahlen in gespeicherten Seiten nachgelesen und fehlende zweite Quellen gesucht. Die Handrechnungen der Prüfliste sind einzeln nachgerechnet.",
+ "bemerkung": "Teil 1: Bei 74 von 180 Einträgen war die Bestätigung nur im Rechenweg unabhängig. Bei B05-01 benutzten beide Prüfer 42 V, 60 mΩ, 0,3 V Schwellenunterschied, 65 °C und dieselben drei Kurven; bei B05-03 skalierten beide dasselbe Wärmemodell; bei F03-05 teilten sie eine falsche Annahme. Teil 2: Alle neun H-Einträge haben jetzt einen zweiten Weg, B11-01 und B12-01 nur für den Rechenteil; dazu kommen 34 M-Aussagen (S06-01, U02-01 und W01-03 nur als Schranke oder Überschlag). Die zehn wichtigsten sind B04-01, B05-03, B05-06/B16-01, B10-01, B10-02, B14-02, F02-01, N22-01, S06-04 und T04-02. Keiner dieser Wege hebt einen Befund auf; B04-01 heißt künftig „wahrscheinlich“, B05-03/B14-03 und B10-02 brauchen eine Bedingung. Ein zweiter Weg spricht nur in drei Fällen gegen die Aussage (W05, W08): B04-08, B16X-01, N22-02. Teil 5, nicht „sicher“ (Grund und zulässige Fassung in rechnungen/W06_nicht_sicher.csv, 22 Gruppen): B05-01, B06-01; B04-01, B05X-03; S06-04, T04-03; T04-01, U01-02; T04-02, N31-01; L01-01; B01-01, B17-01; B05-03, B14-03; B14-02, B06X-05, B11-10; B14-04; B10-02; B05-06, B16-01, B16-06, B03X-01, B05X-04, B09-01, B16-02, B03X-42, U01-01, U02-01, B04-02, B16-10; B04-03, B04-08, B16X-01, B14X-01, S06-01; B06-04, B09-07, S02-01; B11-01, B12-01; B11-03, B11-04, B05X-01, B20-03; B03C-03, F04-01, F06-03, B09X-01; B15-05; F03-05; N22-02, L02-01, F02-01; Normzahlen; F01-02, F03-04, F02-03, B08-01. Von Hand nachprüfen (rechnungen/W06_handpruefung.csv, mit Formel und erwartetem Ergebnis): 1. L01-01; 2. B01-01, B17-01; 3. B05-01, B06-01; 4. T04-01; 5. B05-06, B16-01; 6. B14-03, B05-03; 7. F02-01; 8. B02X-01, B10X-02, B04-04; 9. B08-01, F06-01; 10. B14-01. Vorschlag für den Abschnitt „Grenzen“: „Sicher“ bedeutet in diesem Bericht, dass die Aussage aus Primärdaten oder zugesicherten Werten folgt und auf zwei Wegen bestätigt ist, von denen mindestens einer eine andere Quelle oder Methode benutzt. Höhen von Abschaltspitzen, Temperaturen im Gehäuse und Häufigkeiten sind gerechnet und heißen höchstens „wahrscheinlich“.",
+ "befunde": [
+  {
+   "id": "W06-01",
+   "bereich": "B14",
+   "pruefpunkt": "B14.3",
+   "schwere": "N",
+   "art": "bekannt_offen",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Für die Wärmeabfuhr aus dem Robotergehäuse gibt es keine Vorgabe: In einem geschlossenen Gehäuse liegt die Luft an der Platine beim zügigen Arbeiten nach der Energiebilanz bei 48 bis 70 °C statt der angenommenen 40 °C",
+   "ort": {
+    "refdes": [
+     "TH20",
+     "TH21",
+     "Q11",
+     "RSH1",
+     "RSH2"
+    ],
+    "datei": "hardware/power-management-unit/requirements.yaml, PCB-004 (rev_b_inputs: enclosure_airflow) und rev_b_production_validation_gates; hardware/power-management-unit/rev-a3-layout-280x260/nachweise/erwaermung_a3.json"
+   },
+   "beschreibung": "Der Wärmenachweis des Entwurfs setzt im eingebauten Zustand 40 °C Luft und 5 W/(m²·K) je Seite voraus. Keine Unterlage nennt eine höchste Lufttemperatur im Gehäuse, eine Wärmeleistung, die es abführen muss, einen Lüfter oder einen Mindestabstand der Platine zu Blechen; der Punkt steht nur als offen für Revision B. Die Lufttemperatur bestimmt aber nicht die Platine (2 bis 5 W beim normalen Arbeiten), sondern Rechner, Wandler und Akku im selben Gehäuse. Auch die 5 W/(m²·K) sind nicht der ungünstigste Fall: Steht die Platine auf beiden Seiten eng vor Blechen, bleiben 3,6 bis 4,5 (lackiert) oder 1,4 bis 3,2 W/(m²·K) (blank); frei sind es 8 bis 11.",
+   "nachweis": "rechnungen/W06_waerme.txt, Abschnitte 2 und 6: Wärmequellen beim ruhigen Arbeiten (15 A) 56 W, beim zügigen (25 A) 105 W, davon Rechner 35 bis 45 W und Akku 13 bis 35 W (56,5 mΩ nach stand/randbedingungen.json). Geschlossener Blechkasten mit 0,94 m² (0,5 × 0,4 × 0,3 m) oder 0,58 m² (0,4 × 0,35 × 0,2 m) und 4,7 W/(m²·K) Wärmedurchgang: Luft 13 und 23 K oder 20 und 35 K über dem Raum, also bei 25 °C Raum 38 bis 45 °C (ruhig) und 48 bis 60 °C (zügig), bei 35 °C Raum bis 70 °C. Für höchstens 40 °C bei 30 °C Raum sind ohne Abgabe über die Wände 18 m³/h (56 W) oder 33 m³/h (105 W) Luftwechsel nötig. Wirkung (rechnungen/W06_waerme_befunde.txt): Bei 60 °C Luft erreicht der wärmere Fühler die Stoppstufe von 70 °C ab 20 A (3 W/(m²·K)), 24 A (5) oder 28 A (8), bei 40 °C Luft erst ab 35, 42 und 49 A.",
+   "empfehlung": "Die Grenze festlegen, zum Beispiel höchstens 40 °C Luft neben TH21 bei 30 °C Raum, und daraus Lüfter oder Öffnungen bemessen (rund 35 m³/h). Die Platine nicht auf beiden Seiten eng zwischen Blechen einbauen: eine Seite frei zur Gehäuseluft lassen oder senkrecht mit einem oben und unten offenen Spalt von mindestens 25 mm (Grenzschicht der freien Konvektion rund 21 mm bei 10 K). Lufttemperatur neben der Platine mit laufendem Rechner messen, bevor das Gehäuse geschlossen wird; bis dahin offen betreiben.",
+   "auswirkung": "Warme Gehäuseluft führt zu Stopps der Firmware ab 20 bis 35 A, macht die Lücke der Hardwareabschaltung über Q11 größer (B05-03, B14-03), verschiebt die Temperaturabschaltung der Bank (B10-02) und lässt dem Akku bei 50 °C nur 10 K bis zu seiner Entladegrenze von 60 °C (W14-01). Der Prototyp wird beaufsichtigt und fährt im Mittel mit weniger als 20 A (W04); deshalb N.",
+   "klaerung": "Abmessungen, Lage der Wärmequellen und Lüfter sind nicht bekannt. Ein Thermoelement neben TH21 bei laufendem Rechner entscheidet.",
+   "quellen": [
+    "requirements.yaml, Zeilen 432 bis 442 und 484 bis 492",
+    "nachweise/erwaermung_a3.json, Fall „eingebaut und warm“ (5 W/(m²·K), 40 °C)",
+    "stand/randbedingungen.md (LUFT_T 25/40/60 °C, H_LUFT 4/7/12 W/(m²·K), R_QUELLE_S 56,5 mΩ)",
+    "Lehrbuchwerte: freie Konvektion Nu = 0,54/0,27·Ra^0,25 (waagerechte Platte), Churchill und Chu (senkrechte Platte), Emissionsgrad 0,9",
+    "rechnungen/W06_waerme.py und .txt"
+   ]
+  }
+ ],
+ "bekannte_bestaetigt": [
+  "B01-01",
+  "B17-01",
+  "B05-01",
+  "B06-01",
+  "L01-01",
+  "T04-01",
+  "B11-01",
+  "B12-01",
+  "B14-01",
+  "B02-02",
+  "B03A-01",
+  "B03B-03",
+  "B04-01",
+  "B05-03",
+  "B05-06",
+  "B16-01",
+  "B06-02",
+  "B06-03",
+  "B10-01",
+  "B10-02",
+  "B10-03",
+  "B02X-01",
+  "B10X-02",
+  "B13-01",
+  "B14-02",
+  "B14-03",
+  "B14-04",
+  "F01-01",
+  "F02-01",
+  "F03-01",
+  "F03-05",
+  "L03-01",
+  "N22-01",
+  "S06-04",
+  "T04-02",
+  "T04-03",
+  "T08-01",
+  "U05-02",
+  "U05-03"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B05-01",
+   "grund": "Bestätigt auf anderem Weg; nur die Fassung ist zu teilen (gilt auch für B06-01). Ohne Übertragungskennlinie und ohne Annahme zum Schwellenunterschied (Gate-Ladung, Ausgangskennlinien, Energieerhaltung; rechnungen/W06_kurzschluss_ladung.txt): je Transistor 3,4 bis 5,7 J bei gleicher Aufteilung und 10 bis 12 J bei 1,6 V Unterschied (Grenze des Datenblatts), über alle Toleranzen 1,8 bis 21 J; Ausnutzung der 25-°C-SOA 0,97 bis 1,15 (Spanne 0,73 bis 1,51) und 2,00 bis 2,07 (1,51 bis 2,62), der 125-°C-SOA 1,29 bis 1,54 (0,97 bis 2,02) und 2,67 bis 2,77 (2,01 bis 3,50). Mit der von Nexperia genannten Streuung von 0,25 V sind es 1,16 bis 1,29 und 190 bis 245 °C Sperrschicht bei 65 °C Fahne. „Sicher“ ist, dass die Datenblattgrenzen erreicht oder überschritten werden, bei jeder Einbaulage. Nur „wahrscheinlich“ ist die Zerstörung: Mit gleichen Transistoren, typischem Wärmewiderstand (0,123 statt 0,16 K/W) und 25 °C bleiben 129 bis 149 °C. Ein gealterter Akku bei 0 °C (364 mΩ) hebt den Fall bei 25 °C Fahne auf (0,36 bis 0,98)."
+  },
+  {
+   "befund": "B04-01",
+   "grund": "Nur die Sicherheit: „wahrscheinlich“ statt „sicher“. Eigener Weg wie bei B05-01 (Bild 8 statt Bild 10, 42 V, 51 mΩ): Ausnutzung der 25-°C-SOA 0,33 bis 0,57 bei gleichen Transistoren, 0,71 bis 1,10 bei 0,25 V Schwellenunterschied und 1,20 bis 2,26, wenn einer alles trägt; die Werte der Gegenprüfung (0,37/0,75/1,34) sind damit bestätigt. Im typischen Fall wird die SOA bei 25 °C erst ab 0,22 bis 0,56 V Unterschied überschritten, bei 60 °C ab 0,12 bis 0,46 V, bei 90 °C ab 0 bis 0,12 V. Sicher ist die Überschreitung nur auf warmer Platine (90 °C, 0,25 V: 1,26 bis 1,95). Das Quadratgesetz aus der Gate-Ladung ergäbe schon bei gleicher Aufteilung 1,31, widerspricht aber Bild 8 (33 statt 114 A bei 4,5 V) und zählt nicht. Schwere M bleibt."
+  },
+  {
+   "befund": "B10-02",
+   "grund": "Gilt nur für die bestellte Diode von Nexperia (BAT54S,215) und nur bei warmer Platine. Finder und Gegenprüfung haben dieselbe Kurve benutzt (Nexperia Bild 2: 0,7 µA bei 25 °C, 36 µA bei 85 °C, 10 V). Die typischen Kurven von onsemi (0,055 und 2,3 µA), ST (0,06 und rund 7 µA) und Diodes (0,10 und rund 5 µA) liegen 5- bis 15-mal niedriger: Damit schaltet die Bank bei 55 °C Platine nach 84,5 bis 84,8 °C statt 90 °C ab und bei 70 °C nach 85,0 bis 85,9 °C statt 101 °C (ohne Sperrstrom 84,1 °C). Auch mit Nexperia sind es beim Fahren mit 25 A in 40 °C Luft nur 86 bis 87 °C, über 90 °C erst bei 45 A mit 3 W/(m²·K) oder ab 50 bis 60 °C Luft. Bessere Abhilfe als R421 = 1 kΩ oder Weglassen von D416, weil der Schutz gegen Busspannung an der Fühlerader (U09-01) erhalten bleibt: BAT54S von onsemi oder ST bestellen und den Hersteller in der Stückliste festlegen. Schwere M bleibt für die jetzige Stückliste."
+  },
+  {
+   "befund": "B05-03",
+   "grund": "Finder und Gegenprüfung haben beide das Wärmemodell des Entwurfs skaliert (Q7 172, Q11 137 °C bei 64,2 A). Drei andere Modelle ergeben für denselben Fall Q7 148 bis 162 und Q11 123 bis 129 °C (W06, B14X, B14); der Kern bleibt, Q11 kommt sogar noch später. Es fehlt aber die Bedingung: Über 130 °C (Glasübergang des bestellten Materials) steigt das Kupfer vor dem Auslösen von U2 mit RDS(on) max. bei 40 °C Luft nur bis 6,1 W/(m²·K) je Seite, bei 50 °C bis 7,4 und bei 60 °C bis 9,3; mit typischem RDS(on) bis 4,8, 5,8 und 7,2. Bei 3 W/(m²·K) besteht der Befund immer, bei 5 mit RDS(on) max. immer, bei 8 nur mit 60 °C Luft, bei 12 nie."
+  },
+  {
+   "befund": "B14-03",
+   "grund": "Nur der Titel: Die Bedingung aus B05-03 (enger Einbau unter rund 6 W/(m²·K) oder Luft ab 50 °C) gehört hinein; der Nachweis nennt den günstigen Fall selbst (104 °C bei 9 bis 12 W/(m²·K)). Die Zahlen sind auf anderem Weg bestätigt: geschlossene Lösung der dünnen Platte 148 °C an Q7 und 123 °C an Q11 bei 64,2 A gegen 149 bis 151 und 129 °C in B14X."
+  },
+  {
+   "befund": "B14-02",
+   "grund": "Nur der Titel (ebenso B06X-05, B11-10): 39 bis 41 A gelten für 5 W/(m²·K) und 40 °C. Eigenes Verfahren: 42 bis 45 A in diesem Fall, 49 bis 53 A bei 8 und 56 bis 61 A bei 12 W/(m²·K), bei 60 °C Luft 20 bis 35 A; über alle Einbaulagen also 20 bis 61 A. 50 A dauernd sind bei 40 °C Luft erst ab 8,4 (RDS(on) max.) oder 6,8 W/(m²·K) (typ.) möglich, 45 A ab 6,2 oder 5,0. Deckt sich mit W10 (22 bis 57 A). W04 schlägt N vor, weil im Mittel höchstens 19 A fließen."
+  },
+  {
+   "befund": "T04-01",
+   "grund": "Zweiter Weg ohne Netzwerkmodell (V_min = U0 − 0,93·I·√(L/C), rechnungen/W06_stopp_formel.txt): Der Mechanismus folgt aus Energieerhaltung und vier Datenblattwerten. Im Mittelfall (38 V, 1,06 µH, C1 mit Coss 96 nF) genügen 12,7 A Abrissstrom oder 0,94 µs Gesamtverzug; die Datenblattwerte ergeben 0,8 bis 1,75 µs und damit +4 bis −31 V, mit dem gemessenen Verzug aus Bild 6-16 −13 V. „Sicher“ ist deshalb nur: Mit 100 nF am Eingang und ohne Klemmung nach unten ist die Unterschreitung nicht ausgeschlossen. Häufigkeit und Schaden an U1 dürfen nicht „sicher“ heißen: Für Stopps aus 30 bis 60 A nennen die Prüfer rund 2 % (ZT1b), 9 bis 35 % (T04, ZT1a) und 23 bis 65 % (ZT1c), W04 im normalen Betrieb unter 0,6 %. Allein die Messstrecke von U1 verschiebt meine obere Grenze von 96 % (0,57 bis 0,65 nH, ZT1a) auf 29 % (1,1 bis 1,4 nH, ZT1b). C1 mit 1 µF (0,31 bis 0,47 µF wirksam samt Coss) hebt den Mittelfall auch beim größten Verzug auf 0 bis +7 V."
+  },
+  {
+   "befund": "F03-05",
+   "grund": "Finder (1,8 bis 2,4 kA) und Gegenprüfung (0,7 bis 3,3 kA) teilen eine falsche Annahme: Q40 bleibe eingeschaltet, bis der Bus leer ist. Der Bus sinkt aber sofort unter 42,4 V, und U32 schaltet nach 0,3 bis 1,5 µs ab. U02 und W10 rechnen mit Regelkreis 0,3 bis 1,4 kA am Stecker und 0,05 bis 0,45 kA hinter 0,2 bis 0,6 m Leitung; die Überschlagsformel I = U·t/L ergibt 0,1 bis 1,1 kA und 26 bis 130 A hinter 0,5 m. Zwei übereinstimmende Rechnungen sind also kein Beweis. Kern (bleibt bis zum ersten Bremsen verborgen) und Schwere M bleiben."
+  },
+  {
+   "befund": "U05-03",
+   "grund": "Ergänzung: Die Grenze von rund 3 kΩ gilt für den SN74LVC1G17 von TI (VT− mindestens 1,01 V bei 3,3 V). Mit den Schwellen von Diodes (0,90 V) sind es 3,6 kΩ, mit denen von onsemi (0,68 V) 5,3 kΩ. Nach S03-03 hat JLCPCB das TI-Teil nicht am Lager, nur ein gleichnamiges von TECH PUBLIC, dessen Schwellen niemand geprüft hat. Der Hersteller von U61 gehört deshalb festgelegt."
+  },
+  {
+   "befund": "U05-02",
+   "grund": "Ergänzung: Die Setzbeträge der VDI 2230 (3 µm Gewinde, 2,5 µm je Auflage, 1,5 µm je Trennfuge unter Rz 10 µm; 3/3/2 µm bis Rz 40 µm) sind jetzt an drei frei lesbaren Stellen belegt: schweizer-fn.de, dswerk.de und Schlegel, Dissertation TU Dresden, Tabelle 2. „Nur eine Quelle“ (W16, Nr. 19) entfällt."
+  },
+  {
+   "befund": "W10-03",
+   "grund": "Nur die Quellenangabe: „aus Normkenntnis“ entfällt. DIN EN 20273 (M3: 3,2/3,4/3,6 mm) steht bei amesweb.info, dakan.at und neue-physik.de, ISO 965-2 (M3 6g: 2,874 bis 2,980 mm) im Normauszug bei iTeh (Tabelle 2) und bei Wikipedia. Die Zahlen des Befunds stimmen."
+  },
+  {
+   "befund": "T06-01",
+   "grund": "Nur der Normwert in der Gegenprüfung ZT7: „Änderung höchstens 0,5 mΩ“ ist belegt (Auszug der IEC 60352-5:2012, 5.2.3.1, bei iTeh; dazu SM Contact). „Höchstens 1 mΩ“ steht dort nicht und ist nur in einem Fachartikel zitiert; der Satz ist zu streichen."
+  },
+  {
+   "befund": "T08-01",
+   "grund": "Ergänzung: Die 1 ms Kontaktöffnung nennt nur Omron (A22NE, A165E); Eaton und IDEC geben keine Öffnungszeit an, der Wortlaut der IEC 60947-5-1 und -5-5 war nicht frei lesbar. Im Bericht als Angabe von Omron nennen, nicht als Norm. Die Ansprechzeit der Schleife ist mit den Schwellen dreier Hersteller bestätigt: 60 bis 260 µs statt 65 bis 181 µs. Schwere bleibt."
+  }
+ ],
+ "unauffaellig": [
+  "Einstufung (rechnungen/W06_unabhaengigkeit.csv): 180 Einträge, davon 9 mit Schwere H beim Finder oder nach der Gegenprüfung. Vor W06: 74 nur im Rechenweg, 6 in der Quelle, 72 in der Methode unabhängig, 20 reine Primärtexte ohne Rechnung, 8 ohne Gegenprüfung. Danach: 26 nur im Rechenweg, 25 Quelle, 106 Methode.",
+  "L01-01: vierter, eigener Weg (Textleser der Platinendatei ohne pcbnew und ohne Gerber): D2.2 erreicht J2 nur über 33,2 mm Bahn mit 0,20 mm Breite auf In1, 82 mΩ; ohne sie bleibt eine Insel aus zwei Flächen und fünf Vias. D1, D404 bis D406 und C408 bis C410 sind ohne dünne Bahnen angebunden.",
+  "B01-01/B17-01: ±10 % Dickentoleranz bei drei weiteren Fertigern oder Händlern bestätigt (Eurocircuits, Multi-CB, LCSC), also 1,44 bis 1,76 mm.",
+  "B11-01/B12-01: Rechenteil mit der B-Wert-Gleichung statt der Herstellertabelle bestätigt (1,4 bis 2,0 V zwischen 14,1 und 33,3 °C; SYS_BUS_ADC über 1,4 V nach 1,28 ms bei 42 V).",
+  "S06-04: Abbruch über IMON mit Gate-Ladung und Ausgangskennlinien nachgerechnet (rechnungen/W06_abbruch.txt): 15 A und 1 ms bei 97 °C Fahne, ein Transistor trägt alles: 1,22 bis 1,38 mit und 1,52 bis 1,74 ohne Abgleich (Finder 1,28 und 1,50, Gegenprüfung 1,23 und 1,41). „Sicher“ bleibt. Mit 0,25 V Schwellenunterschied sind es 0,71 bis 1,10.",
+  "F02-01: Ladungsbilanz C400 mal Spannungshub durch den Ableitstrom der 4 × 10 MΩ: 64/140/245 J je MOSFET bei 10/25/50 A und 1,06 bis 1,36 s bis 15 V; ZP2 mit Kennlinien 60/139/250 J.",
+  "N22-01: allein aus Tabellenwerten (VGS(th), VGS(pl), VSD) 3,3/4,5/6,1 V Abfall bei 0,3/10/50 A gegen 3,4/4,6/5,8 V aus der Kennlinie.",
+  "B06-02: Der Einbruch-Stopp kommt ab 0,5 V/80 mΩ = 6,25 A vor Stufe 3, unabhängig vom wirklichen Akkuwiderstand; er kürzt sich heraus.",
+  "B14-01: Strombelastbarkeit nach DIN VDE 0298-4 (19 und 24 A) mit Wärmezeitkonstante: 1,0 mm² bei 35 A 105 °C nach 35 s, 1,5 mm² bei 45 A nach 42 s; bei 60 °C Luft im Gehäuse 21 und 25 s. Finder und Gegenprüfung 23 bis 37 s.",
+  "B05-06/B16-01: Stromabfall aus Gate-Ladung und Gatestrom 0,5 bis 1,7 kA/µs, mal 46 bis 57 nH 24 bis 99 V unter dem Bus; die Grenze −30 V wird im mittleren Fall erreicht oder überschritten.",
+  "B10-01, B10-03, B06-03, B02X-01: Energiebilanz statt Zeitrechnung: 0,3 bis 2,0 J heben den Bus von 43,5 auf 50 V, bei 370 W in 0,8 bis 5,5 ms. T04-02: Dauer der eFuse-Lücke 1,9 bis 9,2 ms aus der Ladungsbilanz, Mediane der drei Prüfer 3,7 bis 5,1 ms.",
+  "B14-04: Schiene als Rippe 94 °C bei 25,8 A allein (Finder 92, Gegenprüfung 90 °C). Die IPC-2152-Werte 48/102/129 K sind mit einer zweiten, unabhängigen Anpassung bestätigt (Brooks und Adam im KiCad-Quelltext: 52/108/131 K). Heißeste Stelle ist die Schiene bei allen zwölf Kombinationen, mit 4 bis 22 K Abstand.",
+  "Wärmeverfahren: Geschlossene Lösung der dünnen Platte mit Spiegelquellen (Energieprobe 0,997 bis 0,999) trifft B14X und W10 bei 5 W/(m²·K), 50 A und 40 °C auf 0 bis 10 K, an den Fühlern auf 5 K (TH21 83 bis 89 gegen 86 und 88 °C). Das Entwurfsmodell liegt an RSH1 (110 gegen 84 bis 89 °C) und RSH2 (107 gegen 90 bis 97 °C) höher, weil es die Verluste auf die Anschlussflächen legt und die Querleitung ungünstig ansetzt; es liegt damit auf der sicheren Seite.",
+  "Bestand der Befunde über 3/5/8/12 W/(m²·K) und 40/50/60 °C (rechnungen/W06_waerme_befunde.csv, 16 Zeilen): immer gelten B05-01, B06-01, B14-01, B06-09, B14-04 und F01-05, dazu W10-01, F06-03, B10-04, F02-01, F01-01 und B04X-01 (diese sechs nach den Zahlen der Befunde beurteilt, nicht neu gerechnet). Vom Einbau hängen ab: B14-02 (nicht bei 12 und 40 °C), B05-03/B14-03 (siehe dort), S06-04/T04-03 im Fall 97 °C Fahne (nur 3, bei 5 ab 60 °C), B10-02, B09-08 (nur 3 und 60 °C über 125 °C), B14-07 (nicht bei 12 und 40 °C). Nur von der Luft hängen ab: B04-01 (kalter Start 0,79 bis 1,43), B09-02/B09X-03 (55 °C Platine erst bei 60 °C Luft) und W14-01 (25 A über 30 min ab 50 °C).",
+  "Normzahlen (rechnungen/W06_normwerte.csv, 41 Zeilen): 33 mit zwei unabhängigen, öffentlich lesbaren Quellen belegt. Als unbelegt zu kennzeichnen sind 8: ohne Quelle IEC 60352-5 Anfangswert 1 mΩ, IEC 60384-4 1e6 Ladespiele, IPC-TR-579/IPC-D-279/Engelmaier und IEC 60947-5 Öffnungszeit 1 ms; mit nur einer Quelle ISO 14120, IPC-2141, ISO 13482 und DIN 3110. Kein Eintrag, der nach der Gegenprüfung noch Schwere H hat, stützt sich auf eine Normzahl; B14-01 (vom Finder H) benutzt DIN VDE 0298-4 und 0100-430, beide doppelt belegt."
+ ],
+ "nicht_geprueft": [
+  "26 Einträge bleiben nur im Rechenweg unabhängig bestätigt: B01-04, B03C-03, B04-02, B04-03, B06-04, B07-01, B08-05, B09-03, B09-07, B11-03, B11-04, B13-02, B15-05, B20-03, B03X-21, B05X-01, N26-01, F04-01, F05-05, F06-03, F07-08, F07-09, S02-01, S02-02, U03-02, N31-02. Grund: Es gibt nur eine Herstellerangabe (zum Beispiel ±50 mV des ESP32-S3), oder der tragende Wert ist nur messbar (Risswiderstand, Abschaltzeit der eFuse, Verhalten von U1).",
+  "Für B11-01 und B12-01 gibt es zur Vorgabe selbst keine zweite Quelle: 1,4 bis 2,0 V steht nur in den Hardware Design Guidelines von Espressif, nicht im Datenblatt und nicht in der Errata; die Suche nach Feldberichten am 2026-12-22 blieb ohne Treffer.",
+  "Herstellermodelle und Anwendungsschriften von Nexperia (Server lehnt automatische Abrufe ab, nicht umgangen); die Schwellenstreuung 0,25/0,42 V stammt nach W05 nur aus einem Suchauszug und gilt für einen anderen Typ.",
+  "Eichung der Schaltmodelle an TI-Messkurven (W03) lag bei Abschluss nur als Zwischenstand vor; die Höhe aller Abschaltspitzen bleibt deshalb „wahrscheinlich“.",
+  "7 Einträge ohne Gegenprüfung sind nur eingeordnet: U01-01, W04-01, N41-01, N44-01, U02-01, W08-01, W01-03. Für W01-03 (4,6 bis 17,7 J je MOSFET bei 10 bis 50 A) und U02-01 gibt es eine Überschlagsrechnung.",
+  "Normtexte im Original lagen nicht vor (nur Auszüge und Zweitquellen). Nichts gemessen; alle Wärmeaussagen brauchen eine Messung am Aufbau.",
+  "41 M-Einträge außerhalb des Pfads (Beschriftung, Fertigung, Mechanik, Unterlagen, CAN) sind nicht eingestuft; sie stehen mit Grund in rechnungen/W06_nicht_im_pfad.csv."
+ ],
+ "fragen": [
+  {
+   "frage": "Sitzen Rechner, Akku und Platine im selben Gehäuse, gibt es einen Lüfter, und wie groß ist der Abstand der Platine zu den Blechen auf beiden Seiten?",
+   "annahme": "Geschlossenes Gehäuse ohne Lüfter, Platine 12 mm über einem Träger; gerechnet mit 3 bis 12 W/(m²·K) und 40 bis 60 °C."
+  },
+  {
+   "frage": "Darf D416 mit einer BAT54S von onsemi oder ST statt Nexperia bestückt werden?",
+   "annahme": "Ja; Gehäuse und Anschlussbelegung sind gleich, der Sperrstrom ist 5- bis 15-mal kleiner."
+  }
+ ],
+ "annahmen": [
+  "Randbedingungen nach stand/randbedingungen.json: 42 V, Quelle für Millisekunden 25/46/102 mΩ (neu) und 364 mΩ (gealtert, 0 °C), Akkuschleife 0,56/0,955/2,22 µH, Luft 25/40/60 °C. Abweichung: Der Wärmeübergang ist zusätzlich nach Lehrbuch gerechnet und mit 3, 5, 8 und 12 W/(m²·K) angesetzt, weil der Auftrag es verlangt.",
+  "„Methode unabhängig“ heißt: anderer physikalischer Ansatz, anderer Messwert des Herstellers oder Ausführung statt Lesen. Zwei Programme mit denselben Kurven und demselben Ersatzschaltbild gelten nur als „Rechenweg unabhängig“. Die Zuordnung ist eine Beurteilung nach den Nachweistexten, keine Messung.",
+  "Aussagen über die Firmware gelten als in der Methode unabhängig, wenn der unveränderte Programmkern gegen zwei getrennt geschriebene Umgebungsmodelle lief; gemeinsam ist dann nur der Prüfgegenstand.",
+  "Zwischen den Stützpunkten von Bild 8 ist nur vorausgesetzt, dass der Strom mit der Gatespannung immer steiler steigt; daraus folgen untere und obere Schranke der Energie.",
+  "Gehäuse als geschlossener Blechkasten mit 0,58 oder 0,94 m² angenommen; Akku im selben Gehäuse.",
+  "Kupfer der Platine als gleichmäßige dünne Platte mit k·t = 0,040 bis 0,056 W/K; Klemmenverluste und Kabel sind nur bei B14-07 angesetzt (10 K).",
+  "Steht ein Eintrag in beiden Listen (bestätigt und widersprochen), ist sein Kern auf anderem Weg bestätigt und nur die genannte Einzelheit, Bedingung oder Sicherheit zu ändern."
+ ],
+ "dateien": [
+  "rechnungen/W06_abbruch.py",
+  "rechnungen/W06_abbruch.txt",
+  "rechnungen/W06_d2_masse.py",
+  "rechnungen/W06_d2_masse.txt",
+  "rechnungen/W06_handpruefung.csv",
+  "rechnungen/W06_kurven.py",
+  "rechnungen/W06_kurven_werte.json",
+  "rechnungen/W06_kurven_werte.py",
+  "rechnungen/W06_kurven_werte.txt",
+  "rechnungen/W06_kurzschluss_ladung.py",
+  "rechnungen/W06_kurzschluss_ladung.txt",
+  "rechnungen/W06_liste.json",
+  "rechnungen/W06_liste.py",
+  "rechnungen/W06_listen.py",
+  "rechnungen/W06_m_wege.py",
+  "rechnungen/W06_m_wege.txt",
+  "rechnungen/W06_netz.py",
+  "rechnungen/W06_nicht_im_pfad.csv",
+  "rechnungen/W06_nicht_sicher.csv",
+  "rechnungen/W06_normsuche.py",
+  "rechnungen/W06_normsuche.txt",
+  "rechnungen/W06_normwerte.csv",
+  "rechnungen/W06_normwerte.py",
+  "rechnungen/W06_normwerte.txt",
+  "rechnungen/W06_schreiben.py",
+  "rechnungen/W06_stopp_formel.py",
+  "rechnungen/W06_stopp_formel.txt",
+  "rechnungen/W06_tabelle_daten1.py",
+  "rechnungen/W06_tabelle_daten2.py",
+  "rechnungen/W06_tabelle_daten3.py",
+  "rechnungen/W06_tabelle_daten4.py",
+  "rechnungen/W06_text.py",
+  "rechnungen/W06_unabhaengigkeit.csv",
+  "rechnungen/W06_unabhaengigkeit.py",
+  "rechnungen/W06_unabhaengigkeit.txt",
+  "rechnungen/W06_waerme.json",
+  "rechnungen/W06_waerme.py",
+  "rechnungen/W06_waerme.txt",
+  "rechnungen/W06_waerme_befunde.csv",
+  "rechnungen/W06_waerme_befunde.py",
+  "rechnungen/W06_waerme_befunde.txt",
+  "rechnungen/W06_zeige.py",
+  "rechnungen/W06_zeige2.py",
+  "notizen/W06.md",
+  "datenblaetter/nachgeladen/W06/QUELLEN.txt"
+ ]
+}

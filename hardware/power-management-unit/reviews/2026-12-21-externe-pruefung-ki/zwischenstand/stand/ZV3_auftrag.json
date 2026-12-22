@@ -1,0 +1,191 @@
+[
+ {
+  "id": "W04-01",
+  "bereich": "B06",
+  "pruefpunkt": "B06.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Mit den Werksgrenzen der Gelenke zieht schon ein blockierter Arm 55 bis 72 A; die Planwerte von 160 bis 190 W je Gelenk sind keine Obergrenze, und keine Unterlage verlangt für den Betrieb eine kleinere Grenze im Antrieb selbst",
+  "ort": {
+   "refdes": [
+    "J3",
+    "J4",
+    "J5",
+    "J6",
+    "U2",
+    "U11"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "BATT_SENSED_P"
+   ],
+   "datei": "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeilen 95, 96 und 104"
+  },
+  "beschreibung": "Das Übergabedokument plant 170 W je RS02 („conservative planning value“) und 160 bis 190 W je RS00 und überlässt die Einhaltung von 45 A einer Leistungsverteilung in der Robotersoftware, die keinem Programm zugewiesen ist (W09-02). Ab Werk dürfen die Gelenke aber bis 17 Nm und 14 Nm arbeiten. Dabei nimmt ein RS02 im Stillstand 324 W und in Bewegung bis 607 W auf (36 V), ein RS00 376 W und 455 W, also bis zum 3,6-Fachen des Planwerts. Drückt ein Arm mit allen sechs Gelenken gegen ein Hindernis, fließen 55 A (Akku voll) bis 72 A (33,0 V Leerlaufspannung). Die PMU reagiert darauf je nach Ladezustand sehr verschieden: Bei vollem Akku warnt sie nach 1 s, stoppt aber nicht, denn nach rund 1,5 s schalten sich die beiden RS00 selbst ab, und der Strom sinkt auf 35 A; die vier RS02 drücken weiter, bis nach rund 6 s auch ihr Überlastschutz anspricht. Unter etwa 39 V kann U2 nach 0,11 bis 0,20 s auslösen, und bei 33,0 V stoppt der Einbruch nach 20 ms, dann schon bei drei blockierten RS02; dabei fallen beide Arme. Fahren alle zwölf Gelenke zugleich an, sind es für Sekundenbruchteile 135 bis 176 A, und U2 löst aus. Die in W09-02 empfohlene Begrenzung in der Bewegungssteuerung hilft nicht, wenn dieses Programm hängt (W09-01) oder ein Regler gegen das Hindernis hochläuft. Es fehlt eine Grenze, die in jedem Gelenk selbst wirkt; sie begrenzt zugleich die Kraft auf Personen. Solange nichts blockiert, treten die Stufen selten auf: In je 80 zufällig gewählten Robotern wurden beim ruhigen Arbeiten höchstens 11 A und beim zügigen im Median 15 bis 20 A über 0,1 s erreicht (rechnungen/W04_streuung.txt).",
+  "nachweis": "RS02 User Manual 260713, PDF-S. 9 bis 12: 17 Nm, 23 A Spitze, 1,22 Nm/A, Kennlinien bei 36 und 48 V, Überlast im Stillstand 17 Nm für 6 s; RS00, PDF-S. 8 bis 11: 14 Nm, 15,5 A Spitze, 1,48 Nm/A, 14 Nm für 1,5 s. Strangwiderstand aus den abgelesenen Kennlinien 0,40 Ω (0,37 bis 0,45) und 1,04 Ω (0,95 bis 1,19), mit den Überlastzeiten verträglich (rechnungen/W04_motor_fit.txt). Quelle nach stand/randbedingungen.json. rechnungen/W04_groesstlast.txt und W04_groesstlast_spanne.txt mit unverändertem Firmware-Kern: ein Arm blockiert, 70 W übrige Last, voll 55 A; 33,0 V 72 A, Einbruch-Stopp nach 20 ms, U2 nach 0,11 s; zwölf Gelenke zugleich 135/176 A, 0,1-s-Mittel 107/125 A. Mit 0,55 und 1,15 Ω sind es 71/88 A, mit 0,15 Ω nur 16/21 A und kein Stopp; deshalb „wahrscheinlich“. Planwerte wörtlich genommen: zwölf Gelenke 2000 bis 2120 W = 52 bis 55 A (voll), 59 bis 63 A (halb), mit allen übrigen Verbrauchern 2608 W = 69/80/104 A (rechnungen/W04_planwerte.txt). Zeitlicher Ablauf mit dem Eigenschutz der Gelenke (rechnungen/W04_blockiert_zeit.txt): 41,5 V 55 A, ab 1,5 s 35 A, nur Warnung nach 1,04 s; 39 V 59 A; 37 V 63 A, dort liegt der Strom über der typischen Schwelle von U2 (61,2 A). Widerlegungsversuch: Der Überlastschutz der Gelenke (Fehlerbit 14, RS02 PDF-S. 31, RS00 PDF-S. 28) ist vorhanden, wirkt aber aus kaltem Zustand erst nach 1,5 s (RS00) und 6 s (RS02) und begrenzt die Kraft bis dahin nicht. Suche nach Momentgrenzen im Paket und in den Verträgen: Nur für den Versuch mit einem einzelnen Gelenk und je Versuch sind vorsichtige oder schriftliche Grenzen verlangt (verification-plan.md, Zeile 156; DESIGN_REVIEW_AND_BRINGUP.md, E2), ohne Zahl; für den Betrieb steht nichts da.",
+  "empfehlung": "Zusätzlich zu W09-02: (1) Planwerte durch die Handbuchwerte ersetzen. (2) In jedem Gelenk eine Grenze setzen, die ohne Robotersoftware wirkt. Startwerte aus rechnungen/W04_grenzen.txt: für die ersten Versuche das Nennmoment (6 Nm am RS02, 5 Nm am RS00; beide Arme blockiert höchstens 21 A), danach 50 bis höchstens 60 % (8,5 bis 10 Nm und 7 bis 8 Nm; ab 37 V Leerlaufspannung beide Arme blockiert 24 bis 40 A, mit dem größten Strangwiderstand 30 bis 50 A), ab Stufe 2 (33,0 V) höchstens 40 % (21 bis 26 A). 60 % genügen für ruhiges Arbeiten in allen gerechneten Fällen; zügige Bewegungen brauchen bei mehr als der Hälfte der Roboter kurz mehr und müssen dann langsamer geplant werden. (3) limit_cur wirkt laut Handbuch nur im Drehzahl- und Lagebetrieb, limit_torque in den übrigen; vom Ändern des zweiten rät RobStride ab (RS02 PDF-S. 21, RS00 PDF-S. 20), also vorher anfragen. Die Handbücher widersprechen sich auch bei den Vorgaben (RS00: Parameterliste 17 Nm und 23 A, PDF-S. 20 und 21, gegen 14 Nm und 15,5 A, PDF-S. 9; RS02: Laufzeitliste 0 bis 14 Nm und 0 bis 16 A, PDF-S. 49); die gespeicherten Werte jedes Gelenks auslesen. (4) Grenzen nach jeder Freigabe zurücklesen, weil der Stopp die Antriebe stromlos macht (T07-02). (5) Anläufe der Gelenke um mindestens 0,1 s staffeln. Abnahme vor Versuchen mit beiden Armen: ein Arm gegen einen Anschlag am strombegrenzten Netzteil, höchstens 25 A (PCB-005).",
+  "auswirkung": "Ein hängengebliebener Arm drückt bei vollem Akku bis zu 6 s mit voller Kraft, ohne dass die PMU stoppt; bei schwachem Akku sperrt sie dagegen nach 20 ms alles, und beide Arme fallen. Auch eine schnelle gemeinsame Anfahrt endet dann im Sofort-Stopp.",
+  "klaerung": "Ein Gelenk je Typ am Labornetzteil ein bekanntes Gewicht halten lassen und den Strom ablesen: RS02 bei 6 Nm 32 W (0,40 Ω) statt 13 W (0,15 Ω), RS00 bei 5 Nm 39 W (1,04 Ω) statt 7 W; dazu die gespeicherten Grenzen auslesen.",
+  "quellen": [
+   "RobStride RS02 User Manual 260713, PDF-S. 9 bis 12, 21 bis 23 und 49",
+   "RobStride RS00 User Manual 260713, PDF-S. 8 bis 11, 20 und 21",
+   "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md, Zeilen 95 bis 104",
+   "hardware/power-management-unit/requirements.yaml, PCB-005",
+   "hardware/power-management-unit/verification-plan.md, Zeile 156"
+  ],
+  "fundstelle": "zusatz/W04.json"
+ },
+ {
+  "id": "W05-01",
+  "bereich": "B16",
+  "pruefpunkt": "B16.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Fünf nicht zugesicherte Eigenschaften von U1 bis U4 und D1/D2 entscheiden über Layoutänderungen; keine Unterlage führt sie als offen oder verlangt ihre Klärung vor der Bestellung, obwohl sie ohne eigene Platine messbar sind",
+  "ort": {
+   "refdes": [
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "D1",
+    "D2",
+    "C1",
+    "C21",
+    "C26"
+   ],
+   "netze": [
+    "BATT_SENSED_P",
+    "SYS_BUS_P",
+    "MOTION_COMMON"
+   ],
+   "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md"
+  },
+  "beschreibung": "Prüftor D3 verlangt, dass nicht zugesicherte Herstellereigenschaften offen bleiben oder durch eine vorsichtige Schaltung abgesichert werden, und nennt dafür sechs Punkte. Der Prüfplan (V0) verlangt vor der Bestellung den Nachweis, dass nach einem verriegelten Fehler nichts von selbst neu startet. Fünf Eigenschaften, an denen heute Layoutänderungen hängen, stehen in keiner dieser Listen: (1) was U1 tut, wenn VS für 1 bis 3 µs unter seine Rücksetzschwelle fällt, (2) bei welchem Strom und wie schnell der TPS26631 trennt und wie lange danach kein Strom fließt, (3) wie schnell U1 Rückstrom bei wenigen Millivolt erkennt, (4) auf welche Spannung die Schutzdiode PTVS1-043C-H nach dem Durchbruch zurückspringt, (5) ob U2 das Motion-Gate noch sperrt, wenn seine Source-Leitung reißt. Die Unterlagen messen Spitzen und Abschaltvorgänge erst an der fertigen Platine (Stufen T3 und T4, Punkt B08). Dann liegt das Layout fest. Alle fünf Eigenschaften lassen sich vorher mit drei Evaluationsplatinen von TI und einigen losen Teilen messen. Der Befund betrifft die Reihenfolge der Nachweise, nicht einen weiteren Fehler der Schaltung; die Mängel selbst stehen in B04-03, B09-01, B16-02, U01-01, N31-02, T04-01, T04-02, B16-11 und L02-01.",
+  "nachweis": "Textsuche in allen .md- und .yaml-Dateien unter hardware/power-management-unit nach POR, Rücksetzschwelle, snapback, foldback, Haltespannung, fall time und fast trip: keine Fundstelle zu den fünf Eigenschaften. D3 (DESIGN_REVIEW_AND_BRINGUP.md Z. 18) nennt gemeinsamen Shunt, heißen Durchlasswiderstand, Anlauf mit 940 µF, Bootstrap-Kapazität, TVS-Spitzen und Widerstandsbelastung; A01 bis A21 nennen keine der fünf; B08 verlangt allgemein Abschaltspitzen und Rückstromsperre zu messen, T4 die Kurzschlussreaktion der eFuses, beides erst an der fertigen Platine. verification-plan.md Z. 36 verlangt den Nachweis gegen selbsttätigen Neustart, Z. 24 erlaubt aber, Messungen an fertiger Hardware nach Rev B zu verschieben. Widerlegungsversuch: POWER_STAGE.md Z. 132 verlangt für die TVS eine Hüllkurve des Herstellers oder eine „approved low-energy characterization“; das betrifft nur die Klemmspannung nach oben, nicht die Haltespannung, und nennt keinen Zeitpunkt. Gewicht der Antworten: rechnungen/W05_ic_verhalten.csv (60 Eigenschaften aus allen Feldern klaerung, nicht_geprueft und bemerkung, je günstigste und ungünstigste Antwort): Nur bei 9 hängt die Abhilfe von der Antwort ab, bei 7 davon geht es um das Layout. Beispiele: Startet U1 nach weniger als 3 µs ohne FLT neu, wird B04-03 H; trennt die eFuse über rund 70 A, genügt 1 µF an C21 und C26 nicht (80 A: 66 bis 70 V, 130 A: 82 bis 88 V bei Grenze 67 V, W05_v2_efuse.txt).",
+  "empfehlung": "Zuerst entscheiden, ob das Layout noch einmal geöffnet wird. Dafür spricht, dass fünf Befunde unabhängig voneinander einen gedämpften Elko am Systembus empfehlen (T04-01, T04-02, U01-01, U01-02, N31-02). Wenn ja: die Bauplätze aus Abschnitt 9 von rechnungen/W05_versuchsplan.md vorsehen; vor der Bestellung bleiben dann nur Schritt 1d (Anlauf von U1 mit 100 Ω vor VS bei 28 bis 42 V) und Versuch V5 (Haltespannung der PTVS1). Wenn nein: V1, V2 und V3 vor der Bestellung ausführen, V4 und V5 als kurze Kontrollen dazu, und nach den Entscheidungsregeln des Plans verfahren. In beiden Fällen die Fragen TI-1, TI-5, TI-13, TI-20, TI-23 und B-1 aus rechnungen/W05_fragen_EN.md sofort stellen und die fünf Punkte in D3 und REV_A_ASSUMPTIONS.md aufnehmen.",
+  "auswirkung": "Ohne Klärung wird entweder unnötig am Layout geändert oder eine Platine bestellt, deren Mängel sich nur noch mit Drahtbrücken beheben lassen.",
+  "quellen": [
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Z. 18 (D3), 22 (D7), 41 und 42 (T3, T4)",
+   "hardware/power-management-unit/verification-plan.md, Z. 16, 24, 36 und 60",
+   "hardware/power-management-unit/REV_A_ASSUMPTIONS.md, A01 bis A21",
+   "hardware/power-management-unit/REV_B_VALIDATION.md, B08",
+   "hardware/power-management-unit/rev-a/design/POWER_STAGE.md, Z. 132",
+   "Texas Instruments, LM74930-Q1, SNOSDF6 (Oktober 2023), S. 6, 8, 16, 19",
+   "Texas Instruments, TPS2663x, SLVSE94G (Juni 2024), S. 5, 7, 9, 24",
+   "Bourns, PTVS1-xxxC-H, Rev. 10/26, S. 2 und 3",
+   "rechnungen/W05_ic_verhalten.csv",
+   "rechnungen/W05_versuchsplan.md"
+  ],
+  "fundstelle": "zusatz/W05.json"
+ },
+ {
+  "id": "W06-01",
+  "bereich": "B14",
+  "pruefpunkt": "B14.3",
+  "schwere": "N",
+  "art": "bekannt_offen",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Für die Wärmeabfuhr aus dem Robotergehäuse gibt es keine Vorgabe: In einem geschlossenen Gehäuse liegt die Luft an der Platine beim zügigen Arbeiten nach der Energiebilanz bei 48 bis 70 °C statt der angenommenen 40 °C",
+  "ort": {
+   "refdes": [
+    "TH20",
+    "TH21",
+    "Q11",
+    "RSH1",
+    "RSH2"
+   ],
+   "datei": "hardware/power-management-unit/requirements.yaml, PCB-004 (rev_b_inputs: enclosure_airflow) und rev_b_production_validation_gates; hardware/power-management-unit/rev-a3-layout-280x260/nachweise/erwaermung_a3.json"
+  },
+  "beschreibung": "Der Wärmenachweis des Entwurfs setzt im eingebauten Zustand 40 °C Luft und 5 W/(m²·K) je Seite voraus. Keine Unterlage nennt eine höchste Lufttemperatur im Gehäuse, eine Wärmeleistung, die es abführen muss, einen Lüfter oder einen Mindestabstand der Platine zu Blechen; der Punkt steht nur als offen für Revision B. Die Lufttemperatur bestimmt aber nicht die Platine (2 bis 5 W beim normalen Arbeiten), sondern Rechner, Wandler und Akku im selben Gehäuse. Auch die 5 W/(m²·K) sind nicht der ungünstigste Fall: Steht die Platine auf beiden Seiten eng vor Blechen, bleiben 3,6 bis 4,5 (lackiert) oder 1,4 bis 3,2 W/(m²·K) (blank); frei sind es 8 bis 11.",
+  "nachweis": "rechnungen/W06_waerme.txt, Abschnitte 2 und 6: Wärmequellen beim ruhigen Arbeiten (15 A) 56 W, beim zügigen (25 A) 105 W, davon Rechner 35 bis 45 W und Akku 13 bis 35 W (56,5 mΩ nach stand/randbedingungen.json). Geschlossener Blechkasten mit 0,94 m² (0,5 × 0,4 × 0,3 m) oder 0,58 m² (0,4 × 0,35 × 0,2 m) und 4,7 W/(m²·K) Wärmedurchgang: Luft 13 und 23 K oder 20 und 35 K über dem Raum, also bei 25 °C Raum 38 bis 45 °C (ruhig) und 48 bis 60 °C (zügig), bei 35 °C Raum bis 70 °C. Für höchstens 40 °C bei 30 °C Raum sind ohne Abgabe über die Wände 18 m³/h (56 W) oder 33 m³/h (105 W) Luftwechsel nötig. Wirkung (rechnungen/W06_waerme_befunde.txt): Bei 60 °C Luft erreicht der wärmere Fühler die Stoppstufe von 70 °C ab 20 A (3 W/(m²·K)), 24 A (5) oder 28 A (8), bei 40 °C Luft erst ab 35, 42 und 49 A.",
+  "empfehlung": "Die Grenze festlegen, zum Beispiel höchstens 40 °C Luft neben TH21 bei 30 °C Raum, und daraus Lüfter oder Öffnungen bemessen (rund 35 m³/h). Die Platine nicht auf beiden Seiten eng zwischen Blechen einbauen: eine Seite frei zur Gehäuseluft lassen oder senkrecht mit einem oben und unten offenen Spalt von mindestens 25 mm (Grenzschicht der freien Konvektion rund 21 mm bei 10 K). Lufttemperatur neben der Platine mit laufendem Rechner messen, bevor das Gehäuse geschlossen wird; bis dahin offen betreiben.",
+  "auswirkung": "Warme Gehäuseluft führt zu Stopps der Firmware ab 20 bis 35 A, macht die Lücke der Hardwareabschaltung über Q11 größer (B05-03, B14-03), verschiebt die Temperaturabschaltung der Bank (B10-02) und lässt dem Akku bei 50 °C nur 10 K bis zu seiner Entladegrenze von 60 °C (W14-01). Der Prototyp wird beaufsichtigt und fährt im Mittel mit weniger als 20 A (W04); deshalb N.",
+  "klaerung": "Abmessungen, Lage der Wärmequellen und Lüfter sind nicht bekannt. Ein Thermoelement neben TH21 bei laufendem Rechner entscheidet.",
+  "quellen": [
+   "requirements.yaml, Zeilen 432 bis 442 und 484 bis 492",
+   "nachweise/erwaermung_a3.json, Fall „eingebaut und warm“ (5 W/(m²·K), 40 °C)",
+   "stand/randbedingungen.md (LUFT_T 25/40/60 °C, H_LUFT 4/7/12 W/(m²·K), R_QUELLE_S 56,5 mΩ)",
+   "Lehrbuchwerte: freie Konvektion Nu = 0,54/0,27·Ra^0,25 (waagerechte Platte), Churchill und Chu (senkrechte Platte), Emissionsgrad 0,9",
+   "rechnungen/W06_waerme.py und .txt"
+  ],
+  "fundstelle": "zusatz/W06.json"
+ },
+ {
+  "id": "W21-03",
+  "bereich": "B04",
+  "pruefpunkt": "B04.2",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Drei Entwarnungen zu Stoßströmen rechnen mit einer festen Annahme: Hinter dem Hauptschalter fließen 176 bis 916 A statt 259 bis 288 A, und beim Einschalten ohne Rampe fällt der Hauptschalter mit",
+  "ort": {
+   "refdes": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "RSH1",
+    "D1",
+    "R34",
+    "U2",
+    "Q7",
+    "Q8",
+    "C400"
+   ],
+   "netze": [
+    "BATT_FUSED_P",
+    "BATT_SENSED_P",
+    "SYS_BUS_P",
+    "MOTION_BUS_P"
+   ],
+   "lage": "F.Cu"
+  },
+  "beschreibung": "(1) F01 nennt für einen Kurzschluss im Betrieb hinter dem Hauptschalter 259 bis 288 A. Gerechnet wurde nur mit 80 mΩ und 2 µH. Mit den verbindlichen Quellenwerten und den Datenblattgrenzen von U1 sind es 176 bis 916 A, mit den typischen Werten 416 A. S06 (257 bis 702 A) liegt näher. Die Spannung an der Akkuklemme (51 bis 57 V) stimmt. (2) F02 nennt für das Einschalten ohne Rampe (R34 überbrückt oder PU mit PD verbunden) höchstens 108 A in RSH1 und folgert, dass der Hauptschalter einbleibt. Die Rechnung nimmt 80 mΩ und mindestens 1,5 µH an und endet, sobald U2 abschaltet. Der Akkustrom steigt danach aber weiter, bis C408 bis C410 wieder geladen sind. Richtig sind 86 bis 357 A, typisch 222 A. Bis rund 1 µH löst der Hauptschalter immer mit aus, bei 1,2 bis 1,5 µH je nach Exemplar; erst ab rund 2 µH bleibt er ein. Jeder Freigabeversuch schaltet in diesem Fehlerfall also den ganzen Roboter hart ab. Das ist dasselbe Verhalten wie in B05-05. (3) F07 nennt für den normalen Hochlauf höchstens 4,6 A und 17 K. Mit 6670 µF am Motorbus und allen Toleranzen sind es 8,7 A und 35 K.",
+  "nachweis": "Eigener Zeitschrittlöser rechnungen/W21_kurz.c (0,1 ns, Gegenprobe 0,05 ns). rechnungen/W21_f01_kurzschluss.txt: Spitze früh/typisch/spät 482/616/916 A bei 23,9 mΩ und 0,56 µH, 341/416/593 A bei 40,8 mΩ und 0,955 µH, 206/244/321 A bei 81,6 mΩ und 2,22 µH, 176/201/239 A bei 147,9 mΩ; Akkuklemme 51 bis 57 V, Knoten hinter RSH1 60 bis 104 V, Energie in D1 71 bis 451 mJ, in Q1 bis Q3 zusammen 3 bis 69 mJ. rechnungen/W21_f02_harteinschalten.txt: RSH1 336 A (0,56 µH), 222 A (0,955 µH), 189 A (1,2 µH), 161 A (1,5 µH), 119 A (2,22 µH), 96 A (3 µH). Überschlag für 1,5 µH: √((27 A/µs · 5,2 µs)² + 5 µF · (40 V)²/1,5 µH) = 158 A. Annahmen der Finder: rechnungen/F01_spice.py Zeile 4, rechnungen/F02_harteinschalten.py (Schleife bricht bei aus2 ab). Hochlauf: rechnungen/W21_f07_werte.txt, 1,31 V/ms, 5,9 J, Grenzkurve rund 20 A bei 10 ms und 8 A bei 100 ms.",
+  "empfehlung": "In der Endfassung nur die Werte mit den verbindlichen Quellenwerten verwenden. In F02_fmea.csv bei R34 kurz und U2 PU–PD ergänzen, dass der Hauptschalter mit auslöst. Für Kurzschlussversuche am Prototyp (V3) eine Strommessung bis 1 kA vorsehen und mit kleiner Energie beginnen.",
+  "auswirkung": "Keine neue Gefahr: D1 (1 kA bei 8/20 µs) und Q1 bis Q3 vertragen die höheren Ströme rechnerisch; die Spannungsspitzen behandelt B04-02. Falsch sind Zahlen und die Aussage zur Reihenfolge der Abschaltung.",
+  "quellen": [
+   "stand/randbedingungen.json (R_QUELLE_US, L_QUELLE, C_MOTORBUS)",
+   "Texas Instruments, LM74930-Q1, SNOSDF6, S. 7 und 8",
+   "Bourns, PTVS1-043C-H",
+   "Nexperia, PSMN1R0-100ASF und PSMN1R4-100ASE"
+  ],
+  "fundstelle": "zusatz/W21.json"
+ },
+ {
+  "id": "W21-05",
+  "bereich": "B04",
+  "pruefpunkt": "B04.10",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "21 weitere Entwarnungen aus F01 bis F07 gelten nur unter Bedingungen oder mit anderen Zahlen",
+  "ort": {
+   "refdes": [
+    "Q1",
+    "RSH1",
+    "U2",
+    "C8",
+    "U32",
+    "U36",
+    "D61",
+    "Q21",
+    "D410",
+    "U51"
+   ],
+   "netze": [],
+   "datei": "rechnungen/W21_entwarnungen.csv"
+  },
+  "beschreibung": "Die Folgerung stimmt jeweils, Zahl oder Geltungsbereich nicht. Hauptschalter: F01-U01 gilt nicht, wenn die Gate-Lötstelle im eingeschalteten Zustand reißt; der FET bleibt dann 1 bis 113 s leitend, und der Hauptschalter kann so lange nicht trennen. F01-U07: Die Messleitungen von INA228 und U1 sind nicht getrennt, sie teilen zwei Vias (1,8 mΩ, 5 µV Folge). F01-U08: Bis der Hauptschalter bei offenem Messanschluss öffnet, vergehen 18 bis 95 s, nicht 5 s. Motion-Gate: F02-U03, offene Masse von U2: Einschaltschwelle 38 bis 48 V statt 42 bis 51 V, U2 kann also bei vollem Akku arbeiten, Überstromstufe dann 92 statt 61 A. F02-U06: ein abgehängtes Gate bis 2,4 V, ungünstig 4,1 V statt 2,6 V. F02-U08: gilt nur für den harten Schluss von C8. F02-U11: Es gibt zwei weitere Paare; ein Schluss von SYS_BUS_P zu PC_SHDN (4,3 mm bei 0,25 mm Abstand) kann U3 zerstören, wie F04 angibt. Chopper: F03-U02: Ausschaltschwelle 42,40 V statt 42,47 V. F03-U03: bereit nach 14 bis 39 ms statt 20 bis 37 ms. F03-U04: kein Prüfimpuls, wenn U30 schon unter 4 V arbeitet; der Fehler bleibt dann unbemerkt. F03-U06: bis 7,4 kHz (gealtert 12,8 kHz) und 3,1 A Rippel bei ungleichen Elkos. F03-U08: 8 W in D61 liegen über dem Grenzwert von 5,0 bis 6,5 W. Steuerung: F04-U04: zeitweiser CAN-Empfang bis 0,96 s, Watchdog 1,78 bis 2,33 s nach dem Fehler. F04-U06: Bei schwachem, kaltem Akku (27,5 bis 31 V, 364 mΩ) fließen nur 73 bis 80 A; der Kurzschlussschutz spricht dann nicht an, und der Hauptschalter trennt spätestens nach 40 ms bis 0,5 s über die Unterspannung. F04-U08: Grenze 2,9 kΩ statt 2,2 kΩ (W21-01). F04-U09: Ein Drain-Gate-Schluss von Q21 legt SW_RESET_N auf 0,6 bis 1,75 V, der Roboter fällt wahrscheinlich aus. F05-U01: Bei fünf Fehlern, die AON_3V3 ungeregelt lassen (offener R202 und verwandte), ist der Ausgang unbestimmt (B07-08). F05-U03: Bei einem Pegelkonflikt liegt EN bei 0,45 bis 0,55 V; das schaltet typisch ab (0,7 V), ist aber nicht zugesichert (0,41 V). F06-U06 und F07-U05: siehe W21-01. Stecker: F07-U01: D410 wird vorher zerstört (U09-01).",
+  "nachweis": "rechnungen/W21_entwarnungen.csv: alle 69 Aussagen mit Schadensklasse, eigenem Weg, Ergebnis und Urteil (43 halten, 21 eingeschränkt, 5 nicht). Einzelrechnungen in W21_f01_werte.txt, W21_f01_kelvin.txt, W21_fw_f01.txt, W21_f02_werte.txt, W21_f02_nachbarn.txt, W21_f03_anlauf.txt, W21_f03_dynamik.txt, W21_fw_f04_f06.txt und W21_f07_werte.txt. Gate-Lötstelle: 24 nF, 11 V auf 4,3 V, Leckstrom 100 nA (höchstens) bis 2 nA (typisch).",
+  "empfehlung": "In der Endfassung die berichtigten Werte verwenden und Entwarnungen ohne die genannte Bedingung nicht wiederholen. In F01_fmea.csv „Gate offen“ an Q1 bis Q3 für die eingeschalteten Zustände wie in F02_fmea.csv an Q7 bewerten.",
+  "auswirkung": "Unterlagen: Wer sich auf die Entwarnung verlässt, übersieht die Bedingung. Neue Gefahren entstehen daraus nicht; die sicherheitsrelevanten Punkte stehen schon in F01-02, B07-08, B10-05, N25-01 und U09-01.",
+  "quellen": [
+   "rechnungen/W21_entwarnungen.csv",
+   "stand/randbedingungen.json"
+  ],
+  "fundstelle": "zusatz/W21.json"
+ }
+]

@@ -1,0 +1,282 @@
+[
+ {
+  "id": "U04-01",
+  "bereich": "B07",
+  "pruefpunkt": "B07.4",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der einzige Bedienknopf hält den Roboter nicht an: Ein kurzer Druck lässt die Arme noch rund 8 bis 10 s (einstellbar bis 30 s) unter Strom in die Ablage fahren, auch wenn jemand ihn wegen einer eingeklemmten Person drückt",
+  "ort": {
+   "refdes": [
+    "J20",
+    "U16.5",
+    "U10.23",
+    "U10.19",
+    "U54.1"
+   ],
+   "netze": [
+    "BUTTON_INT_N",
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "contracts/hardware/customer-power-on.md, „Shutdown Path“; firmware/pmu-esp32/components/pmu_core/src/app.c (short_press, stop_planned) und motion.c (Ablegen); contracts/hardware/pmu-parameters.yaml, 0x0405"
+  },
+  "beschreibung": "Nach der Entscheidung vom 2026-09-10 hat der Roboter für Kunden einen einzigen Bedienknopf und keinen mechanischen Hauptschalter. Ein kurzer Druck leitet das geordnete Herunterfahren ein. Seit E4a fahren die Arme dafür zuerst in die Ablage; die Antriebe bleiben versorgt, bis Linux ARMS_PARKED meldet oder arms_park_max_ms abläuft (Startwert 10 s, erlaubt 1 bis 30 s). Klemmt ein Arm oder Greifer eine Person ein, ist der Griff zu diesem Knopf die naheliegende Reaktion. Er löst dann eine neue Bewegung aus, die mit der Lage der Person nichts zu tun hat. Dieselbe Bewegung beginnt ohne Vorwarnung auch bei Ladebeginn, bei 70 °C an der Platine und ohne Bereitmeldung des Choppers. Ein zweiter Druck ändert nichts, und wer den Knopf festhält, lässt die Arme nach 4,1 bis 9,5 s fallen (S02-09, N24-01). Der Vertrag customer-power-on nennt nur „The motion gate closes“, nicht die Bewegung davor. Keine Entscheidung, kein Restrisiko und kein Vertrag erwähnt das Einklemmen, und für die Ablage gibt es keine Vorgabe zu Kraft, Geschwindigkeit oder Abbruch bei Widerstand. Am Roboter selbst anhalten kann nur der Not-Halt an J22; sein Typ und sein Einbauort sind offen (EXT_PERMISSION „nicht ausgewählt“).",
+  "nachweis": "Unveränderte Firmware gegen eigenes Platinenmodell: rechnungen/U04_fw_szenarien.txt, S01: Druck bei OPERATING und 15 A, Gate erst nach 8,09 s zu (Ablage 8 s angenommen), spätestens nach 10 s. rechnungen/U04_fw_szenarien2.txt, S39: zweiter Druck 2 s später ohne Wirkung. app.c wertet nur die Flanke von BUTTON_INT_N aus und setzt stop_planned. Zum Vergleich der Not-Halt: Gate zu nach 0,10 bis 0,19 ms (rechnungen/U04_zahlen.txt, Z1). Die vorgesehenen RS02 leisten bis 17 N·m am Abtrieb, bei 0,3 m Hebelarm rund 57 N, an J2 und J3 mit der Zusatzuntersetzung entsprechend mehr. Volltextsuche in Paket und nachgereichten Verträgen: kein Treffer zu Einklemmen oder Quetschen.",
+  "empfehlung": "(1) Vor Versuchen mit Personen im Arbeitsraum den Not-Halt-Taster auswählen, von allen Seiten erreichbar anbringen und an J20 beschriften: „Ausschalten – Arme bewegen sich noch bis 10 s. Anhalten: Not-Halt.“ Denselben Satz in Bedien- und Prüfstandanleitung aufnehmen. (2) Vertrag zu PARK_ARMS ergänzen: Nach dem Tastendruck hält Linux die Arme zuerst an, fährt dann mit begrenzter Kraft und Geschwindigkeit ab und bleibt bei Widerstand stehen. (3) Zusammen mit S02-09 und N24-01 entscheiden, was ein zweiter Druck und das Halten während der Ablage bedeuten; ein zweiter Druck als Sofort-Stopp ist eine reine Firmware-Änderung, dabei fallen die Arme.",
+  "auswirkung": "Eine eingeklemmte Person wird bis zu 10 s weiter bewegt oder stärker gequetscht, obwohl der Helfer den Roboter gerade ausgeschaltet hat.",
+  "quellen": [
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, „Customer Power Button and Shutdown“",
+   "ENTSCHEIDUNGEN.md, E4a und E4c",
+   "Analog Devices, LTC2954, Rev. fb, S. 9 (INT folgt dem Taster)",
+   "RobStride RS02, Handbuch, S. 9 (Spitzenmoment 17 N·m)"
+  ],
+  "fundstelle": "zusatz/U04.json",
+  "einwaende": [
+   {
+    "von": "U07",
+    "grund": "Der Not-Halt reagiert nach 0,07/0,12/0,18 ms statt 0,10/0,13/0,17 bis 0,19 ms. Der Kleinstwert ist für die Prellfestigkeit wichtig: Schon eine Unterbrechung von 0,07 ms löst aus (B08-06 und T08-01 sind richtig)."
+   }
+  ]
+ },
+ {
+  "id": "U04-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Eine Freigabe endet nie von selbst und ist am Roboter nicht zu erkennen: READY leuchtet mit gesperrten und mit scharfen Antrieben gleich grün, und das Abschalten bei Nichtgebrauch wirkt nur bei gesperrten Antrieben",
+  "ort": {
+   "refdes": [
+    "U10.11",
+    "U10.19",
+    "J18"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST",
+    "LED_DATA_3V3"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c (idle) und motion.c (Zustand ENABLED); contracts/hardware/pmu-can-interface.md, „Displayed LED state“; contracts/ros/lifecycle-manager.md"
+  },
+  "beschreibung": "Nach MOTION_ENABLE bleibt die PMU ohne Zeitgrenze freigegeben, solange das Lebenszeichen kommt, auch wenn Linux seit Stunden READY und „keine Bewegung angefordert“ meldet. Das Abschalten bei Nichtgebrauch, das S02-08 einzuschalten empfiehlt, zählt nur bei gesperrten Antrieben. Es wirkt also gerade dann nicht, wenn jemand die Freigabe vergessen hat. Auch die Verträge auf der Linux-Seite verlangen nicht, nach einem Auftrag wieder zu sperren. Am Roboter ist der Unterschied nicht zu sehen: Die LED zeigt den Linux-Zustand, READY ist in beiden Fällen dauernd grün, und vor dem Öffnen des Gates gibt es keine Vorwarnung. Nur Service-Seite und /pmu/status zeigen ihn. T05-04 behandelt die Anzeige nach einem Stopp, S05-04 die Akkuwarnung.",
+  "nachweis": "rechnungen/U04_fw_szenarien2.txt, S32, idle_poweroff_min = 30: Mit gesperrten Antrieben beginnt das Abschalten nach 30 min (Hauptschalter aus nach 31,5 min), mit freigegebenen steht die PMU nach 24 h auf FREIGEGEBEN, Gate offen, LED grün, kein Ereignis. rechnungen/U04_fw_szenarien.txt, S26: LED vor und nach der Freigabe READY (grün). lifecycle.c verlangt in->motion_locked; motion.c kennt in ENABLED keine Frist.",
+  "empfehlung": "Firmware: neuer Parameter für den Leerlauf mit Freigabe, zum Beispiel 5 min MOTION_IDLE, danach geordneter Stopp (Arme ablegen, sperren); dann greift auch idle_poweroff_min. Anzeige: READY mit scharfen Antrieben sichtbar anders darstellen und 1 bis 2 s vor dem Öffnen des Gates blinken; die PMU kennt beide Zustände. Im Vertrag des Lebenszyklusverwalters festlegen, dass er nach OPERATING sperren lässt.",
+  "auswirkung": "Personen greifen in den Arbeitsraum eines Roboters, der jederzeit anfahren kann und wie gesperrt aussieht. Bleibt er so stehen, leert er den Akku, bis die Arme bei Stufe 3 fallen (N28-01).",
+  "quellen": [
+   "ENTSCHEIDUNGEN.md, Nachtrag 2026-12-18 („Abschalten bei längerem Nichtgebrauch wird eingebaut“)",
+   "contracts/hardware/pmu-parameters.yaml, 0x040B"
+  ],
+  "fundstelle": "zusatz/U04.json"
+ },
+ {
+  "id": "U04-04",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Vorhersehbare, ungefährliche Ereignisse auf dem Rechner lassen beide Arme fallen: Neustart von Linux oder des PMU-Dienstes, Ausschalten außerhalb des Lebenszyklusverwalters und eine ausgefallene Pflichtprüfung",
+  "ort": {
+   "refdes": [
+    "U10.9",
+    "U10.19",
+    "U54.1"
+   ],
+   "netze": [
+    "CAN_RX",
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "contracts/ros/pmu-linux.md, „Shutdown and Restart“; contracts/ros/lifecycle-manager.md, „States“; src/homemy_pmu_service/homemy_pmu_service/__main__.py; firmware/pmu-esp32/components/pmu_core/src/app.c (linux_down)"
+  },
+  "beschreibung": "E4a nimmt das Fallen der Arme für dringende Stopps in Kauf und verlangt für geplantes Abschalten das Ablegen; genannt sind Herunterfahren, Laden und Unterspannung. Auf dem Rechner gibt es weitere vorhersehbare Fälle, die heute wie ein Notfall enden. (a) Neustart von Linux: Der Vertrag legt fest „nothing is sent“; nach 0,5 s ohne Lebenszeichen ist das Gate zu. (b) Neustart oder Update des Dienstes homemy-pmu und jedes Ausschalten, das nicht über /homemy/shutdown läuft (Konsole, Netztaster des Rechners, automatische Updates): Der Dienst behandelt SIGTERM nicht und bittet die PMU nicht um einen geordneten Stopp. (c) Eine Pflichtprüfung des Lebenszyklusverwalters meldet einen Fehler oder ist älter als 5 s: Er meldet FAULT, und die PMU sperrt sofort, obwohl Rechner und Gelenksteuerung noch laufen und die Arme ablegen könnten. In keinem Fall sendet die PMU die Bitte PARK_ARMS.",
+  "nachweis": "rechnungen/U04_fw_szenarien.txt, S28: vom Zustand FAULT bis Gate zu 0,09 s. rechnungen/U04_fw_szenarien2.txt, S40: Dienst beendet, Gate zu nach 0,50 s. app.c: linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN) geht unmittelbar in stop_now. __main__.py fängt nur KeyboardInterrupt ab, ein Signalhandler fehlt; die Vorlagen der systemd-Einheiten lagen nicht vor. Die Antriebe laufen aus dem Bus noch 9 bis 350 ms nach (rechnungen/U04_zahlen.txt, Z2), danach fallen Arme von angenommen 3 bis 5 kg mit 7 bis 17 J (Z4).",
+  "empfehlung": "Vertrag pmu-linux.md: vor jedem Neustart und Ausschalten geordneter Stopp. Dienst: bei SIGTERM MOTION_STOP_PLANNED senden und das Lebenszeichen weiter geben, bis die PMU LOCKED meldet, höchstens arms_park_max_ms; die systemd-Einheiten so ordnen, dass Gelenksteuerung und Dienst erst danach enden (Frist über 15 s). Lebenszyklusverwalter: für „Pflichtprüfung ausgefallen, Arme noch steuerbar“ zuerst /pmu/motion_stop_planned rufen und FAULT erst nach LOCKED oder Ablauf der Frist melden. Bis dahin in die Anleitung: Neustarts, Updates und Dienststopps nur mit abgelegten Armen.",
+  "auswirkung": "Bei jedem Neustart mit erhobenen Armen fallen sie ohne Anlass, in Entwicklung und Betrieb viel häufiger als bei den Notfällen, für die E4a das Restrisiko annimmt.",
+  "quellen": [
+   "ENTSCHEIDUNGEN.md, E4a",
+   "contracts/ros/pmu-linux.md, Zeile „Linux reboots“",
+   "contracts/ros/lifecycle-manager.md, Tabellen „Checks“ und „States“"
+  ],
+  "klaerung": "Vorlagen in deployment/systemd ansehen: Steht dort ein ExecStop, der die Arme ablegen lässt, entfällt Fall (b) für den Dienststopp.",
+  "fundstelle": "zusatz/U04.json"
+ },
+ {
+  "id": "U04-05",
+  "bereich": "B08",
+  "pruefpunkt": "B08.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Ruhestromprüfung FW-52, laut Unterlagen der einzige Schutz gegen schleichende Leitungsfehler, hält nur bis zur nächsten Quittung: Software darf selbst quittieren und freigeben, ohne Zähler und Sperrzeit; im Versuch floss der Fehlerstrom 86 % der Zeit",
+  "ort": {
+   "refdes": [
+    "J3",
+    "J5",
+    "J7",
+    "J8",
+    "U10.19",
+    "U10.20",
+    "U10.5"
+   ],
+   "netze": [
+    "MOTION_BUS_P",
+    "MOTION_IMON_ADC",
+    "ESP_MOTION_RESET",
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "contracts/ros/pmu-linux.md, „Local Interface“ und /pmu/fault_acknowledge; contracts/hardware/pmu-events.yaml, 0x0203; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-52 und FW-62; firmware/pmu-esp32/components/pmu_core/src/app.c"
+  },
+  "beschreibung": "E3 verzichtet auf Sicherungen in den Abgängen und verlässt sich bei schleichenden Fehlern unter 50 A allein auf FW-52. Das Ereignis IDLE_CURRENT verlangt eine Quittung. Der Vertrag gibt FAULT_ACKNOWLEDGE aber ausdrücklich auch der Robotersoftware frei, und keine Unterlage verlangt dafür eine Person oder eine Prüfung der Leitung. Nach der Quittung nimmt die PMU die nächste Freigabe sofort an, beliebig oft. Dasselbe gilt für I_STOP, LATCH_CLEARED, RAMP_TIMEOUT und die Fehlermeldungen von U2 und Chopper; DIP_STOP und HEARTBEAT_LOST brauchen gar keine Quittung. Die gesperrten Regeln MOT-001 (FW-62: nur nach bewusster Anforderung, nie in einer Schleife) und SW-003 (kein Wiederanlauf nach Fehler) gelten damit nur innerhalb der PMU; ob eine Anforderung bewusst ist, kann sie nicht erkennen, und der Vertrag verlangt es von der Robotersoftware nicht. B06-01 und B08-03 nennen die Wiederholung nur für Kurzschluss und Not-Halt. Außerdem wirkt FW-52 nur, solange Linux MOTION_IDLE setzt; bleibt das Kennzeichen aus, ist die Prüfung ohne Meldung tot.",
+  "nachweis": "rechnungen/U04_fw_szenarien.txt, S09: 25 A Fehlerstrom im Stillstand, Software quittiert und gibt frei: 260 Freigaben in 10 min, Strom 517 s lang. S22: nach Spannungseinbruch 261 Freigaben in 60 s. rechnungen/U04_fw_szenarien2.txt, S44: MOTION_IDLE nie gesetzt, 1 h mit 25 A ohne Ereignis. rechnungen/U04_zahlen.txt, Z15 (30 °C, Belastbarkeit nach E3): Die Lift-Leitung 1,0 mm² erwärmt sich bei einmaligem Ansprechen um 2 K, bei Wiederholung auf 70 °C nach 51 s, 105 °C nach 108 s und 160 °C nach 247 s. An der Fehlerstelle selbst fallen bis 950 W an, in 10 min 491 kJ statt 1,9 kJ bei einmaligem Abschalten.",
+  "empfehlung": "Firmware: Ereignisse mit Quittung zählen; nach dem zweiten gleichen Ereignis in 10 min nur noch nach Quittung über die Service-Seite (angemeldete Person) oder nach Aus- und Einschalten freigeben. FAULT_ACKNOWLEDGE über die lokale Schnittstelle für IDLE_CURRENT, I_STOP und RAMP_TIMEOUT ablehnen oder die Quelle im Befehl mitschicken und in der PMU prüfen. Mindestabstand zwischen zwei Freigaben, zum Beispiel 5 s. Warnung, wenn die Antriebe 10 min freigegeben sind und MOTION_IDLE nie kam. Im Vertrag festhalten: Quittieren ist die Handlung einer Person, die die Ursache geprüft hat.",
+  "auswirkung": "Ein üblicher Wiederanlauf in der Robotersoftware (quittieren, freigeben, weiter) macht aus der einzigen Schutzabschaltung einen dauernden Heizstrom in einer Scheuerstelle; Brandgefahr ohne weiteren Fehler.",
+  "quellen": [
+   "ENTSCHEIDUNGEN.md, E3",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-52: „diese Prüfung ist der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A“",
+   "requirements.yaml, SW-003 (LOCKED)"
+  ],
+  "fundstelle": "zusatz/U04.json"
+ },
+ {
+  "id": "W09-05",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Kennzeichen „Arme abgelegt“ und „keine Bewegung“ sind mehrdeutig festgelegt und werden ungeprüft geglaubt: Ein veraltetes Kennzeichen lässt die Arme beim geordneten Stopp fallen, und das Protokoll nennt sie „abgelegt“",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST",
+    "MOTION_GATE_EN"
+   ],
+   "datei": "contracts/hardware/pmu-can-interface.md, Zeile 60; contracts/ros/pmu-linux.md (nachgereicht), Zeile 52; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeile 101"
+  },
+  "beschreibung": "Zwei Schutzfunktionen der Firmware hängen allein an Kennzeichen von Linux. (1) ARMS_PARKED: Kein Vertrag sagt, woraus es gebildet wird und wann es erlischt. Steht es noch vom letzten Ablegen, schließt jeder geordnete Stopp das Gate sofort. N38-01 beschreibt den Fall wirklich abgelegter Arme bei fahrender Basis; hier sind die Arme oben. (2) MOTION_IDLE: Der CAN-Vertrag verlangt Stillstand der Antriebe (Zeile 60), pmu-linux.md nur „no motion requested“ (Zeile 52), FW-52 „keine Bewegung angefordert“. Nach der zweiten Fassung ist es auch gesetzt, wenn die Arme eine Last halten; dann löst die Ruhestromprüfung aus. Fehlt es oder hat es Lücken, ist dieselbe Prüfung ohne Hinweis abgeschaltet. (3) Der Dienst behauptet beide Kennzeichen fest, wenn er mit --linux-state oder im Aufruf „update“ läuft; seine README nennt das für das Update als offenen Punkt.",
+  "nachweis": "Unveränderter Kern (W09_szenarien.txt). P4: ARMS_PARKED veraltet, Arme in Bewegung, kurzer Tastendruck: Gate zu nach 0,02 s, die Bitte PARK_ARMS wird nie gesendet, MOTION_STOPPED_PLANNED trägt den Wert 0, also „Ablage gemeldet“. Ein einziges Lebenszeichen mit diesem Bit mitten im Ablegen genügt (0,01 s). DRIVES_OFF, ARMS_PARKED und MOTION_IDLE zugleich bei 9 A und laufender Bewegung bleiben 10 s ohne jede Reaktion. P5: MOTION_IDLE bei 14 A Haltestrom führt nach 2,08 s zum Sofort-Stopp; nie gesetzt, fließen 25 A Fehlerstrom 10 min ohne Ereignis; fällt es alle 0,6 bis 2 s für 0,1 s weg, ebenso. W09_dienst.txt D3 und D4: feste Kennzeichen des Dienstes, Weitergabe ohne Alter. Widerlegungsversuch: Eine sorgfältige Bewegungssteuerung setzt das Bit rechtzeitig zurück; der Vertrag verlangt es nur nicht, und die PMU merkt den Fehler nicht.",
+  "empfehlung": "Im Vertrag festlegen: ARMS_PARKED heißt, die gelesenen Lagen aller zwölf Gelenke liegen in der Ablage; es erlischt vor dem ersten Sollwert und nach jedem Neustart der Software. MOTION_IDLE heißt gemessener Stillstand aller 16 Antriebe, lückenlos gemeldet. Firmware: den geordneten Stopp erst beenden, wenn beide Kennzeichen zusammen stehen (eine Zeile, dieselbe wie für N38-01); im Versuch schließt das Gate dann nach 4,27 s mit abgelegten Armen statt nach 0,02 s (W09_durchsetzen.txt). Lücken von MOTION_IDLE unter 0,3 s überbrücken und warnen, wenn 10 min lang freigegeben ist und es nie kam (U04-05). Dienst: Bei festem Zustand alle Kennzeichen 0; für das Update am Prüfstand eine eigene, ausdrückliche Bestätigung.",
+  "auswirkung": "Ein Programmfehler in der Robotersoftware nimmt dem geordneten Stopp seine Wirkung: Die Arme fallen beim Ausschalten, beim Laden oder bei leerem Akku, und das Protokoll weist in die falsche Richtung.",
+  "quellen": [
+   "contracts/hardware/pmu-can-interface.md, Zeile 60",
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeile 52",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-52 und FW-64",
+   "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 155 bis 172",
+   "src/homemy_pmu_service/README.md, Abschnitt Grenzen"
+  ],
+  "fundstelle": "zusatz/W09.json"
+ },
+ {
+  "id": "W09-06",
+  "bereich": "B08",
+  "pruefpunkt": "B08.6",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Gibt jemand die Antriebe auf der Service-Seite frei, kann ein liegengebliebener Auftrag sofort anlaufen: Keine Regel verlangt, ihn nach einem Stopp zu verwerfen, und das Kennzeichen für eine offene Service-Sitzung wird nie gesetzt",
+  "ort": {
+   "refdes": [
+    "U10",
+    "J22"
+   ],
+   "netze": [
+    "ESP_MOTION_RESET",
+    "ESP_MOTION_REQUEST",
+    "MOTION_PERMIT_SENSE"
+   ],
+   "datei": "contracts/ros/pmu-linux.md (nachgereicht), Zeile 45; contracts/hardware/pmu-can-interface.md, Zeilen 60, 111 und 204"
+  },
+  "beschreibung": "Robotersoftware und Service-Seite dürfen jederzeit freigeben (Beschluss vom 2026-12-19). pmu-linux.md nennt das Restrisiko (Zeile 45), aber keine Pflicht, die es begrenzt. Nach einem Not-Halt zeigt die Ablaufverwaltung weiter OPERATING (T05-04), und die Bewegungssteuerung darf laut CAN-Vertrag fahren, sobald der Zustand ENABLED ist, gleich wer freigegeben hat (Zeile 111). Gibt eine Servicekraft auf der Seite frei, zum Beispiel für den Abgleich nach FW-34, der eingeschaltete Antriebe verlangt, kann der alte Auftrag anlaufen, während sie am Roboter arbeitet. Das Kennzeichen SERVICE_SESSION (Zeile 60) setzt der Dienst nie, die PMU wertet es nicht aus, und in ihrem Protokoll steht zur Freigabe nichts. Der Dienst hält statt des Benutzers (Zeile 204) nur die Absenderadresse fest, über den empfohlenen SSH-Tunnel immer 127.0.0.1.",
+  "nachweis": "W09_szenarien.txt P9: Not-Halt 3 s, entriegelt, Freigabe über die Seite; die Bewegung beginnt 0,09 s nach dem Klick. W09_dienst.txt D3 und D5, echter Dienst gegen die nachgebildete PMU: Anmeldung setzt Bit 3 nicht, Freigabe angenommen, kein Ereignis zur Freigabe, keine Benutzernamen im Dienst. Unsicher ist nur das Verhalten der Robotersoftware, die nicht vorlag: Verwirft sie den Auftrag von sich aus, geschieht nichts. Kein Doppel zu B08-03 (die Software gibt selbst wieder frei) und U04-05 (Quittung).",
+  "empfehlung": "Am Beschluss für zwei Quellen muss sich nichts ändern. In den Vertrag aufnehmen: Nach jedem Verlassen von ENABLED verwirft die Bewegungssteuerung Auftrag und Sollwerte; sie bewegt nur nach einer Freigabe, die sie selbst angefordert hat, und nie bei offener Service-Sitzung (last_motion_enable nennt die Quelle). Dienst: SERVICE_SESSION setzen, solange eine Sitzung offen ist, nach 5 min ohne Eingabe löschen, Benutzer festhalten. Weiter ginge die Firmware (in der Prüfversion rund 6 Zeilen): Quelle im Befehl mitschicken, Freigabe der Seite nur bei offener Sitzung und nicht in OPERATING annehmen; dazu jede Freigabe mit Quelle ins Protokoll schreiben (nicht erprobt). Das ändert den Beschluss und braucht den Projektinhaber. Abnahme: Auftrag starten, Not-Halt, Freigabe über die Seite; es darf kein Einschaltbefehl an einen Antrieb gehen.",
+  "auswirkung": "Eine Person, die am Roboter arbeitet, löst durch ihre eigene Freigabe eine Bewegung aus, die sie nicht erwartet.",
+  "quellen": [
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeile 45",
+   "contracts/hardware/pmu-can-interface.md, Zeilen 60, 111 und 204",
+   "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-34",
+   "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 235 und 242"
+  ],
+  "fundstelle": "zusatz/W09.json"
+ },
+ {
+  "id": "N38-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Geplanter Stopp wartet nur auf die Arme: Fährt der Roboter mit abgelegten Armen, nimmt die PMU dem Fahrantrieb nach kurzem Tastendruck, Ladebeginn oder Temperaturstufe 2 sofort den Strom, obwohl FW-91 ein kontrolliertes Ende der Fahrt verlangt",
+  "ort": {
+   "refdes": [
+    "U10",
+    "J7",
+    "J8"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST",
+    "MOTION_GATE_EN",
+    "MOTION_BUS_P"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 52 und 164 bis 168; app.c, Zeilen 475 und 476; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-64 (Zeile 88) und FW-91 (Zeile 110); contracts/hardware/pmu-can-interface.md, Zeilen 60 und 112"
+  },
+  "beschreibung": "Beim geplanten Stopp fordert die PMU Linux auf, die Arme abzulegen, und sperrt die Antriebe, sobald das Lebenszeichen „Arme abgelegt“ meldet, spätestens nach 10 s. Ob Fahrantrieb und Lift stehen, prüft sie nicht. Mit abgelegten Armen zu fahren liegt aber nahe, zum Beispiel auf dem Weg zur Ladestation. Dann ist die Bedingung schon erfüllt, und die Firmware sperrt im nächsten Regelschritt. Der Zustand „geplanter Stopp“ und die Bitte PARK_ARMS erscheinen dabei gar nicht auf dem CAN-Bus; Linux erfährt den Stopp erst, wenn er vollzogen ist, und kann die Fahrt nicht abbremsen. Das Kennzeichen MOTION_IDLE („drives at standstill“) steht im Lebenszeichen, wird für den Stopp aber nicht benutzt. FW-91 verlangt beim Laden ausdrücklich, dass „die Fahrt kontrolliert endet und die Arme abgelegt werden“, bevor Motion gesperrt wird; auch customer-power-on.md und system-lifecycle.md lassen beim Herunterfahren die Haltebedingung prüfen.",
+  "nachweis": "Unveränderter Firmwarekern (rechnungen/ZT6_geplanter_stopp.c und .txt), Akku 40 V, Antriebe freigegeben, Linux meldet OPERATING ohne MOTION_IDLE. Arme schon abgelegt: Motion-Anforderung weg nach 11 ms (Taster kurz), 1 ms (MOTION_STOP_PLANNED), 491 ms (Ladebeginn, davon 0,5 s Erkennungszeit) und 1991 ms (75 °C an TH21, davon 2 s Filter); STOPPING_PLANNED und PARK_ARMS in keinem dieser Fälle. Gegenprobe mit nicht abgelegten Armen: 4,0 s (Ablage nach 4 s gemeldet) und 10,0 s (nie gemeldet), PARK_ARMS jedes Mal. motion.c Z. 165: „in->arms_parked || dt >= …“; motion_idle kommt nur in Z. 156 vor (Ruhestromprüfung). Widerlegungsversuch: Beim Andocken fährt der Roboter langsam, und wer den Taster drückt, erwartet einen schnellen Halt; außerdem muss der Roboter denselben Stopp beim Not-Halt ohnehin aushalten. Deshalb N und nicht M. Suche in allen bisherigen Befunden: N28-01 behandelt nur die Unterspannungsstufe 3.",
+  "empfehlung": "In motion.c beim geplanten Stopp erst sperren, wenn ARMS_PARKED und MOTION_IDLE gemeldet sind, spätestens nach arms_park_max_ms, und PARK_ARMS im Vertrag als „Arme ablegen, Fahrantrieb und Lift anhalten“ beschreiben. In einer Kopie des Kerns erprobt: Meldet Linux 1,5 s nach dem Tastendruck Stillstand, sperrt die PMU nach 1,5 s, und PARK_ARMS erscheint sofort. Drei Prüfungen in test_app.c (Zeilen 193, 195 und 251) setzen nur ARMS_PARKED und sind anzupassen. Ohne Firmwareänderung genügt die Vertragsregel, dass Linux ARMS_PARKED nur meldet, solange Fahrantrieb und Lift stehen.",
+  "auswirkung": "Beim Ausschalten, Andocken oder bei 70 °C Platinentemperatur bleibt die fahrende Basis nach dem kurzen Nachlauf (T07-01) abrupt stehen, weil ihre Untersetzung selbsthemmend ist. Ladung kann herunterfallen; ein schmaler, hoher Aufbau kann überschlägig ab 0,5 bis 1,1 m/s kippen. Der geordnete Stopp ist für die Basis nicht sanfter als ein Not-Halt.",
+  "quellen": [
+   "FIRMWARE_ANFORDERUNGEN.md, FW-64 und FW-91; ENTSCHEIDUNGEN.md, E4a und E10",
+   "contracts/hardware/pmu-can-interface.md, Zeilen 60, 112, 174 und 178; pmu-battery.md, Abschnitt Charging",
+   "contracts/hardware/customer-power-on.md, Zeile 48; contracts/ros/system-lifecycle.md, Zeile 81 (nachgereicht)",
+   "docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md, Zeilen 49 und 246"
+  ],
+  "fundstelle": "gegenpruefung/ZT6.json",
+  "einwaende": [
+   {
+    "von": "W09",
+    "grund": "Die Ausweichlösung ohne Firmwareänderung (Vertragsregel, ARMS_PARKED nur bei stehender Basis zu melden) schützt nicht vor einem veralteten Kennzeichen: Mit erhobenen, bewegten Armen schließt das Gate dann weiter nach 0,02 s, mit der empfohlenen Zeile in motion.c erst nach 4,27 s mit abgelegten Armen (rechnungen/W09_durchsetzen.txt P4a). Beides umsetzen, nicht eines von beiden. Schwere N bleibt."
+   }
+  ]
+ },
+ {
+  "id": "T09-01",
+  "bereich": "B07",
+  "pruefpunkt": "B07.4",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ein langer Tastendruck, der in den ersten 0,4 bis 0,65 s nach dem Einschalten beginnt, schaltet den Roboter nie ab, und die Firmware sieht ihn nicht",
+  "ort": {
+   "refdes": [
+    "U16",
+    "U19",
+    "J20"
+   ],
+   "netze": [
+    "PB_LTC_N",
+    "BUTTON_INT_N",
+    "WAKE_EN_OD"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    71.0,
+    219.0
+   ],
+   "datei": "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Tabelle „Button and fault acceptance“, Zeile „Long running press“; hardware/power-management-unit/rev-a/design/WAKE_IO.md, Abschnitt zu U16"
+  },
+  "beschreibung": "Der lange Tastendruck ist neben dem Abziehen des Akkus die einzige Abschaltung von Hand, die ohne Firmware auskommt. Laut Abnahmetabelle und WAKE_IO.md genügt es, den Startdruck loszulassen und neu zu drücken. Das gilt nicht in jedem Fall. Der LTC2954 (U16) beachtet den Taster nach dem Einschalten 400 bis 650 ms lang nicht; vom Beginn des Startdrucks gerechnet sind das 0,54 bis 0,88 s. Danach wartet er zuerst auf ein Loslassen, das rund 32 ms am Stück dauert, und erst dann auf einen neuen Druck. Drückt jemand gleich nach dem Einschalten noch einmal und hält fest, zählt dieser Druck deshalb nicht. Der Hauptschalter bleibt ein, gleich wie lange gedrückt wird. BUTTON_INT_N bleibt high, die Firmware kann den Druck also weder melden noch darauf reagieren. Dass schon der gehaltene Startdruck nie abschaltet, ist bekannt; neu ist, dass auch ein neuer Druck nach dem Loslassen wirkungslos sein kann. Erst wenn der Taster losgelassen und noch einmal gedrückt wird, läuft die Zeit an, und sie beträgt dann über Toleranz und Temperatur 4,0 bis 10,6 s. Verwandt: Öffnet der Tasterkontakt während des langen Drucks länger als rund 0,05 bis 0,11 ms, beginnt die Zeit von vorn. Wie U16 einen Kontakt wertet, der danach in weniger als rund 32 ms wieder schließt, sagt das Datenblatt nicht. Die Antriebe sind in dieser Zeit noch gesperrt; betroffen sind der Hauptschalter, der Rechner und die Logik.",
+  "nachweis": "Vollständige Suche über die Always-on-Logik aus der Netzliste mit kürzesten und längsten Zeiten (rechnungen/T09_takt.txt, Teil „aon“): 2720 Zustände, 4077 Zonen, 22 139 Übergänge. Ohne Störung der Versorgung ist die Regel „langer Druck schaltet immer aus“ die einzige verletzte. Kürzeste Folge: Akku steckt; Taster gedrückt; nach 138 bis 235 ms Hauptschalter ein; Taster losgelassen; Taster vor Ablauf der 400 bis 650 ms wieder gedrückt; Ausblendzeit endet, U16 wartet auf das Loslassen; nach 10,7 s Dauerdruck ist AON_WAKE_EN weiter high. Widerlegungsversuch am Datenblatt LTC2954, Rev. fb: S. 8 und 10 zeigen „PB & KILL ignored“ während der ganzen Ausblendzeit; S. 11: „Once the 512ms timer expires (t4), the release of the PB pin is then debounced with an internal 32ms timer“, erst danach wird der Taster auf eine fallende Flanke überwacht. Zeiten: rechnungen/T09_zeiten.txt (C204 1 µF X7R, wirksam 0,74 bis 1,27 µF; Zeitgeber 0,83 bis 1,30 des Nennwerts). Bei Raumtemperatur passt das Prüffenster 4,1 bis 9,5 s, die 10,6 s gelten für die warme Ecke.",
+  "empfehlung": "In Bedien- und Prüfstandanleitung aufnehmen: Zum harten Ausschalten den Taster loslassen, mindestens 1 s warten, neu drücken und mindestens 11 s halten. Geht der Roboter dann nicht aus, den Akku trennen. Im Prüfschritt B12 den Druck frühestens 1 s nach dem Einschalten beginnen, sonst wird eine einwandfreie Platine bemängelt. Den Satz in der Abnahmetabelle um diese Wartezeit ergänzen. An der Schaltung muss dafür nichts geändert werden.",
+  "auswirkung": "Wer unmittelbar nach dem Einschalten eine Störung bemerkt, sofort wieder drückt und nur noch festhält, schaltet den Roboter nicht aus und verliert Zeit. Loslassen und neu drücken hilft immer.",
+  "quellen": [
+   "Linear Technology/ADI, LTC2954, Rev. fb, S. 3 (Zeiten), S. 8 und 10 (Bilder), S. 9 und 11 (Beschreibung)",
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, „Button and fault acceptance table“",
+   "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Schritt B12",
+   "hardware/power-management-unit/requirements.yaml, CTRL-003 (long_press_forces_shutdown)"
+  ],
+  "fundstelle": "zusatz/T09.json"
+ }
+]

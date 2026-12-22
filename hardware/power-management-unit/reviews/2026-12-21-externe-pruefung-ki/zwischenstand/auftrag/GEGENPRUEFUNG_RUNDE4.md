@@ -1,0 +1,13 @@
+# Zusatz zu GEGENPRUEFUNG.md, _RUNDE2.md und _RUNDE3.md für die Gruppen ZU1 bis ZU10
+
+Die Befunde stammen aus der vierten und fünften Suchrunde (T09, U.., W..) oder von Gegenprüfern der dritten (N34 bis N40) und sind noch von niemandem gegengeprüft. Es gelten alle Punkte aus RUNDE2 und RUNDE3 (zwei Wege ab M, „DOPPELT ZU <Kennung>“, Schwere wörtlich nach 6.2, Eintritt nennen, Rückwärtsprüfung, „EMPFEHLUNG:“ prüfen, Platine/Bestückung/Firmware/Kabelbaum/Montage/Dokument nennen, keine Stichproben).
+
+Neu in dieser Runde:
+
+1. **Verbindliche Randbedingungen.** Für alles außerhalb der Platine (Akku, Kabel, Wandler, Antriebe, Luft, Fehlerstelle) gelten nur die Werte aus `A/stand/randbedingungen.md` (maschinenlesbar `randbedingungen.json`). Hat ein Finder andere Werte benutzt, rechne mit den verbindlichen und sag, ob sich Aussage oder Schwere ändert. `A/stand/kippwerte.csv` zeigt, an welchen Werten bekannte Befunde kippen.
+2. **Einwände.** Hat ein Eintrag das Feld `einwaende`, hat ein anderer Prüfer später eine Zahl oder Aussage bestritten. Entscheide in `berichtigung` ausdrücklich, wer recht hat, mit Zahl („EINWAND <von>: berechtigt / nicht berechtigt, weil …“).
+3. **Software außerhalb des Pakets.** Viele Einträge betreffen Pflichten der Robotersoftware oder Verträge. Nachgereicht sind vier Verträge und der Quelltext des PMU-Dienstes (`A/nachgereicht`). Prüfe in Paket und Nachreichung selbst, ob die behauptete Lücke wirklich besteht (Suche mit mehreren Begriffen, deutsch und englisch), und ob die PMU-Firmware den Fall auffängt; spiele ihn wenn möglich mit dem unveränderten Firmware-Kern nach. „Steht nirgends“ gilt nur, wenn die Suche in der Notiz steht. Was in Dateien stehen könnte, die nicht vorliegen, ist als solche Grenze zu nennen.
+4. **Schwere bei Pflichten der Software und bei Dokumenten.** Maßstab ist derselbe wie sonst: Kann im bestimmungsgemäßen Prototypbetrieb oder nach einem Einzelfehler eine Person verletzt werden oder ein Brand entstehen und fängt nichts den Fall ab, ist es nicht deshalb N, weil „nur“ ein Vertrag fehlt. Umgekehrt ist ein fehlender Satz in einer Unterlage, der nur Zeit kostet, kein M.
+5. **Zusammenfassen.** Nenne in `berichtigung` alle bekannten Einträge mit derselben Ursache (auch innerhalb deiner Gruppe), damit die Endredaktion sie zusammenführen kann: „GLEICHE URSACHE WIE: …“.
+6. Eigene Skripte `A/rechnungen/<Gruppe>_*`, Notizen `A/notizen/<Gruppe>.md`. Arbeitsordner in jedem Shell-Aufruf absolut setzen, mit `|| exit 1`. Tabu bleiben `REPO`, `~/.claude` und `phase2_gesperrt`.
+7. Der Rechner hat 4 Kerne für viele Agenten: Rechnungen sparsam halten, lange Läufe mit `timeout`, nichts im Hintergrund zurücklassen.

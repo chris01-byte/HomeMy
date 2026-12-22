@@ -1,0 +1,170 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W07",
+ "umfang": "Beweiskraft der Schwellentabelle aus U07 (261 Größen, 783 Zeilen): je tragendem Eingangswert Belegart, Prüfbedingung und Seite, jedes Band zweimal (nur zugesicherte Grenzen; mit begründeten Zuschlägen), Vergleich von Normal- und Gleichverteilung. Besonders geprüft: U1 bei 28 bis 42 V und 40 mV, U2 beim Einbruch, D1, D2 und D60 bei ihrem wirklichen Strom, C6 und C401, U10 bei 60 °C. Dazu 71 Reihenfolgen und Abstände zu Bauteilgrenzen, die Grundlage der 30 bestandenen Prüfpunkte und ein neues Zeit-Strom-Bild mit Bereichstabelle.",
+ "vorgehen": "Formeln aus den U07-Skripten ausgelesen, sonst alles neu: eigener Rechenkern (alle Kombinationen der Grenzen, 100 000 Ziehungen je Verteilung) und eigener Katalog der Eingangswerte, dafür die Datenblätter noch einmal gelesen. Belegarten: zugesichert im Betriebsfall, zugesichert unter anderer Bedingung, nur typisch, aus Kurve gelesen, angenommen, gerechnet, festgelegt. Gegenprobe: 398 Bänder vollständig durchgerechnet ohne Abweichung; von 108 Größen mit durchweg zugesicherten Werten stimmen 101 auf die gedruckte Stelle mit U07 überein, 7 weichen gering ab. Diodenströme mit dem Rechengerüst von W02 (100 bis 200 Ziehungen je Fall).",
+ "bemerkung": "Keine neuen Befunde: Wo eine Reihenfolge nur mit nicht zugesicherten Werten hält, ist sie als Eintrag schon bekannt oder in weniger als 0,1 % der Exemplare vertauscht. Ergebnis je Reihenfolge (rechnungen/W07_staffelung.csv, 61 Zeilen): 17 halten mit zugesicherten Grenzen, 9 nur mit nicht zugesicherten Werten, aber auch mit Zuschlägen (X01, X06, X31, X40, X42, X43, X47, X54, X59), 9 nur mit nicht zugesicherten Werten und mit Zuschlägen im Eckfall nicht mehr (X03, X04, X14, X15, X21, X32, X34, X38, X48), 1 mit zugesicherten, aber nicht mit Zuschlägen (X60, ohne Folge), 25 halten schon mit zugesicherten Grenzen nicht in allen Exemplaren (alle bekannt). Zehn weitere Abstände bei Kurzschluss, Stopp und Rückspeisung stehen in rechnungen/W07_schwellen.md (X62 bis X71). Von den 261 Größen sind 56 im Betriebsfall zugesichert und 40 durch Programmtext oder Netzliste festgelegt; bei 52 gilt mindestens ein tragender Wert unter anderer Prüfbedingung, bei 113 ist mindestens einer nur typisch, aus einer Kurve, gerechnet oder angenommen. Für den Bericht gedacht: rechnungen/W07_schwellen.md (Spalte „belegt durch“), rechnungen/W07_pruefpunkte.md, rechnungen/W07_bilder/. Kleinigkeit zu U07: D415 ist ein BZT52C15-7-F von Diodes Inc., die Grenzen 13,8 bis 15,6 V stimmen.",
+ "befunde": [],
+ "bekannte_bestaetigt": [
+  "B04-02",
+  "B04-05",
+  "B04X-01",
+  "B06-04",
+  "B06-05",
+  "B06-06",
+  "B09-07",
+  "B10-01",
+  "B11-04",
+  "B12-09",
+  "B14-03",
+  "B16-02",
+  "B20-03",
+  "L01-01",
+  "S04-02",
+  "U07-01",
+  "W05-01"
+ ],
+ "bekannte_widersprochen": [
+  {
+   "befund": "B04-05 (auch B06-04 und U07)",
+   "grund": "Die Empfehlung, 60 A als garantierte untere und rund 100 A als obere Grenze zu führen, ist nicht gedeckt. Das Datenblatt nennt für den ILIM-Pin, für mehr als 30 mV und für mehr als 12 V keine Grenze; der Hauptschalter löst aber bei 40,6 mV und 28 bis 42 V aus. Belegt ist nur die Streuung der Schwellenspannung (70,6 bis 89,4 A, wenn der Verstärker fehlerfrei ist). Mit Zuschlägen für Stromspiegel, Gleichtakt (±1,9 mV) und Eigenerwärmung sind es 59,4 bis 104,7 A statt 61,4 bis 102,3 A. Jedes Millivolt unbekannter Eingangsfehler verschiebt die Schwelle um 2 A. Kern und Schwere bleiben."
+  },
+  {
+   "befund": "B03C-04 und B04-06 (auch U07, Zeilen A03, B12, B29)",
+   "grund": "Nur Zahlen, Kern bestätigt: TDK nennt für C6 und C406 mindestens 2 MOhm, für C401 mindestens 6 MOhm (Produktseite, nur als Suchauszug erreichbar). C6 hebt die Haupt-Unterspannung damit bei 25 °C um höchstens 0,14 V, mit angenommenem Temperaturgang (Faktor 50 je 100 K) um 0,57 V bei 60 °C und 1,5 V bei 85 °C; U07 nannte 0,27, 1,07 und 2,83 V. Der Einbruchstopp der Firmware liegt bei 25 °C immer mindestens 0,28 V über der Hauptschalterschwelle. Bei 60 °C liegt er im Eckfall 0,24 V darunter, in der Streuungsrechnung aber in 0,00 % der Exemplare."
+  },
+  {
+   "befund": "U07 (Zeilen A04 bis A07, B08, B30; auch B09-07 und Prüfpunkt B04.5)",
+   "grund": "C6 und C406 haben bei der kleinen Aussteuerung am Teiler nach der TDK-Kleinsignalkurve 27 bis 32 % weniger Kapazität; U07 setzte nur den Verlust durch Gleichspannung an (10 und 20 %). Der Hauptschalter überbrückt einen Einbruch von 36 auf 25 V typisch 0,35 s statt 0,42 s (0,13 bis 0,80 s), von 36 auf 10 V typisch 0,11 s statt 0,13 s (0,04 bis 0,22 s). C401 verliert nur bis 10 %. U5 trennt trotzdem zuerst: Die Reihenfolge ist in höchstens 0,7 % der Exemplare vertauscht."
+  },
+  {
+   "befund": "U07 (Zeilen B21, B26, B27)",
+   "grund": "Der typische Pumpenstrom von U2 beträgt nach SLUSEE5E S. 8 100 µA, nicht 110 µA. Die Bootstrap-Kondensatoren sind typisch nach 0,68 s statt 0,62 s geladen, das Motion-Gate ist typisch nach 0,90 s statt 0,85 s und spätestens nach 1,90 s statt 1,74 s bereit."
+  },
+  {
+   "befund": "U07 (Streuungsrechnung, Annahme N)",
+   "grund": "Normalverteilt waren nur die Halbleiterwerte, Widerstände und Kondensatoren gleichverteilt. Größen, die von Widerständen bestimmt werden, streuen dadurch zu breit: D01 um 27 %, D04 um 26 %, I14 um 22 %, H08 um 41 %. Über 106 vergleichbare Größen ist das Verhältnis im Median 1,01; keine Reihenfolge ändert sich."
+  },
+  {
+   "befund": "L01-01",
+   "grund": "Die Folge ist stärker als beschrieben („kaum Reserve“ bis 67 V): Trennt das Motion-Gate einen Kurzschluss an J3/J4, übersteigt der Eingang von U3 oder U4 den Dauergrenzwert 67 V in 33 % der Fälle, mit doppeltem Bahnwiderstand und warmer Diode in 47 %. 75 V (10 ms, nur bei 25 °C zugesichert) werden in 0 und 4 % überschritten. Mit richtig angeschlossener D2 bleiben 3 und 11 % über 67 V und 0 % über 75 V; die Abhilfe an U3/U4 (B09-01, B16-02) bleibt also zusätzlich nötig. Je 200 Ziehungen, rechnungen/W07_dioden2.txt. Schwere H nach der Gegenprüfung bleibt."
+  },
+  {
+   "befund": "B12-09 (Aussage der Gegenprüfung „hält in jeder Ecke“; auch Prüfpunkt B20.1)",
+   "grund": "Das gilt nur bei 25 °C (72 mV Reserve). Der Eingangsleckstrom des ESP32 (50 nA) ist nur dort zugesichert. Verdoppelt er sich je 10 K, sind es bei 60 °C 0,57 µA an 371 kOhm, und im Eckfall fehlen 0,19 V; in der Streuungsrechnung sind höchstens 0,03 % der Exemplare betroffen. Schwere N bleibt, ein kleinerer R410 bleibt die richtige Abhilfe."
+  },
+  {
+   "befund": "B06-05 (Gegenprüfung)",
+   "grund": "Nur Zahlen: Mit Zuschlägen kann eine MIDI 70 V 60 A schon ab 128 A statt 132 A vor dem Hauptschalter schmelzen (0,69 s gegen spätestens 0,82 s bei 136 A). Die BF1 58 V 60 A behält 0,67 s Reserve, mit zugesicherten Grenzen 0,87 s. Die Empfehlung für die BF1 wird dadurch gestützt."
+  },
+  {
+   "befund": "B11-04 (Ausweichlösung „Abgleich“)",
+   "grund": "Der Abgleich hilft nur nahe der Temperatur, bei der er gemacht wird: Für die Drift des ESP32-Wandlers gibt es keinen Wert. Mit angenommenen 250 ppm/K bleiben bei 0 bis 60 °C rund ±1,8 V Fehler bei 36 V statt ±1,1 V (U07), und ov_stop 45 V kann ab 42,8 V auslösen, also im Regelbereich des Choppers (bis 43,3 V); in der Streuungsrechnung geschieht das in 0,00 % der Exemplare. Der geänderte Teiler mit 6 dB Dämpfung bleibt die bessere Lösung, sonst warm abgleichen."
+  },
+  {
+   "befund": "S06-04 und B20-03 (Motion-Strom mit abgeglichenem Nullpunkt)",
+   "grund": "Nur Zahlen: Bei 0 bis 60 °C bleiben bis ±5,8 A Fehler statt ±3,3 A (U07), weil die Drift des Wandlers nicht zugesichert ist. Die Ruhestromgrenze von 12 A löst dann bei 6,5 bis 18 A aus und liegt in 10 % (Normalverteilung) bis 24 % (Gleichverteilung) der Exemplare über den 13 A der Leitung statt in 3,5 bis 16 %."
+  },
+  {
+   "befund": "Prüfpunkt B14.6 (Element von RSH1 höchstens 169 °C)",
+   "grund": "Die Zahl gilt für 97 A und 0,77 s. Mit dem ungünstigsten Hauptschalter (102,3 A für 0,76 s nach U07, 104,7 A für 0,82 s mit Zuschlägen) sind es 171 bis 176 °C bei 170 °C Grenze. Das Urteil hält nur, weil Bourns 50 W für 5 s zusichert und hier 5,5 W anfallen."
+  },
+  {
+   "befund": "Prüfpunkt B11.1 (Gleichtakt 85 V gegen typisch 56 V an D1)",
+   "grund": "Zu günstig: Bei einem harten Kurzschluss am Systembus erreicht der Messpunkt am Shunt mit D1 am oberen Ende 69 bis 78 V, mit Zuschlägen bis 83 V. Die 85 V des INA228 werden nicht überschritten, die Reserve beträgt aber 2 bis 7 V statt 29 V."
+  },
+  {
+   "befund": "Prüfpunkt B10.2 („bevor der Bus oben ist“)",
+   "grund": "Mit Streuung ist der Chopper nach 17 bis 76 ms bereit, die Rampe dauert 26 bis 58 ms. Die Bereitmeldung kann also nach dem Ende der Rampe kommen. Das Urteil hält, weil die Firmware vor der Freigabe der Antriebe auf die Bereitmeldung wartet."
+  },
+  {
+   "befund": "Prüfpunkt B07.4 und B20-13 (langer Tastendruck 4,1 bis 9,5 s)",
+   "grund": "Zugesichert ist die Zeit nur für 1,5 nF; bestückt ist 1 µF. Daraus folgen 4,0 bis 10,6 s (U07) und mit Zuschlägen 3,8 bis 11,5 s."
+  }
+ ],
+ "unauffaellig": [
+  "Zeitstaffel Überstrom: Motion-Gate höchstens 193 ms, Hauptschalter mindestens 332 ms, also 139 ms Abstand; mit doppeltem Temperaturgang, Drift und Feuchte der Folienkondensatoren 99 ms.",
+  "Voller Akku (42,0 V) unter der Ausschaltschwelle des Choppers: 0,11 V Abstand mit zugesicherten Werten, 0,07 V mit Zuschlägen (Gleichtaktfehler des Vergleichers, Löten und Drift der Referenz), bei 85 °C noch 0,02 V.",
+  "Motion-Abschaltung (höchstens 46,33 V) unter der eFuse-Überspannung (mindestens 48,21 V) und unter den 50 V des Fahrantriebs, unter dem Durchbruch von D60 bei 0 °C noch 0,04 V.",
+  "Firmware-Stopp 50 A (höchstens 51,1 A) unter dem Motion-Überstrom (mindestens 57,1 A): 6,0 A Abstand, auch mit 60 K Eigenerwärmung der Shunts.",
+  "U2 bleibt beim Kurzschluss versorgt: Fällt der Systembus sofort auf 0 V, hält C8 die Versorgung mindestens 15,8 µs über der Rücksetzschwelle, U2 trennt spätestens nach 10,1 µs.",
+  "D1 und D2 im normalen Betrieb: Beim Stopp aus 60 A fließen höchstens 53 A in D1 und 16 A in D2. Der nicht zugesicherte Teil der Klemmspannung ist dann höchstens 0,6 V, der Eingang von U3 bleibt unter 61 V.",
+  "Überstromzeit des Hauptschalters (höchstens 0,76 s, mit Zuschlägen 0,82 s) unter der kürzesten Zeit von 1 s, für die der Händler 150 A zusagt.",
+  "Prospektiver Kurzschlussstrom an J1 höchstens 1758 A, unter dem Schaltvermögen der BF1 58 V (2000 A) und der MIDI 70 V (2500 A).",
+  "Verstärkung und Offset von U2 (Schwestertyp TPS1211-Q1) sind bei 12 V und bei 48 V gleich zugesichert; für 28 bis 42 V ist deshalb kein Zuschlag nötig.",
+  "Datenblätter LM74930-Q1 (SNOSDF6) und TPS4811-Q1 (SLUSEE5E): Prüfsummen am 2026-12-22 gleich den aktuellen Dateien bei TI."
+ ],
+ "nicht_geprueft": [
+  "Nichts ist gemessen. Verhalten von U1 am ILIM-Pin bei 40 mV und 28 bis 42 V, von U2 bei Gleichtakt nahe 0 V, Klemmspannung von D1/D2 unter 1 kA und Wandlerfehler des ESP32 über Temperatur sind in keiner Unterlage zugesichert; die Zuschläge sind Schätzungen.",
+  "Isolationswiderstand von C6, C401 und C406: Die TDK-Produktseite ist für den Abruf gesperrt, der Wert stammt aus zwei gleichen Suchauszügen; der Temperaturgang ist von einem Murata-Typ übernommen.",
+  "Alterung über die Lebensdauer (U05) steckt nur bei den Folienkondensatoren und der Referenz in den Zuschlägen, sonst nicht.",
+  "Welche Verteilung die Bauteilwerte wirklich haben und wie stark Teile einer Charge zusammenhängen, nennt kein Hersteller; die Prozentzahlen sind Größenordnungen.",
+  "Das Rechengerüst von W02 für die Diodenströme ist übernommen, nicht neu hergeleitet; die Seltenheit kleiner Anteile (unter rund 2 %) lässt sich mit 200 Ziehungen nicht belegen.",
+  "Abschaltverhalten des BMS über 150 A oder über 3 s und die Kennlinie der wirklichen Akkusicherung: Typen sind noch nicht festgelegt; gezeichnet sind BF1 58 V und MIDI 70 V.",
+  "Layoutwerte (Masseversatz, Leiterbahnwiderstände) sind aus B13, B14 und T01 übernommen und nur mit ±25 bis 30 % beaufschlagt."
+ ],
+ "fragen": [
+  {
+   "frage": "Wie groß ist der Fehler des Stromspiegels am ILIM-Pin des LM74930-Q1 bei 36 bis 44 mV und 28 bis 42 V Gleichtakt (Frage TI-6 in W05)?",
+   "annahme": "Verstärkung 82/90/97 und Offset ±2,1 mV wie am IMON-Pin, zusammen höchstens ±12,5 % bei 20 mV, dazu ±1,9 mV Gleichtaktfehler."
+  },
+  {
+   "frage": "Welchen Höchstwert hat die Klemmspannung der PTVS1-043C-H bei 50 bis 350 A und 25 bis 85 °C?",
+   "annahme": "Durchbruch höchstens 53 V, +0,08 bis +0,12 %/K, Bahnwiderstand 5,5 bis 11 mOhm."
+  }
+ ],
+ "annahmen": [
+  "U1 (Kennwerte bei 12 V): Schwellenspannungen ±0,5 % und Ströme ±1 % für 30 V mehr Versorgung; Kurzschlussverzug 1,3 bis 6,9 µs.",
+  "C6 Faktor 0,60/0,75/0,93, C406 0,50/0,66/0,81, C401 0,80/0,92/0,98 auf den Nennwert für Gleichspannung und Kleinsignal (TDK-Kurven, rechnungen/W07_kurven_tdk.txt).",
+  "Folienkondensatoren C3 und C10: 300 bis 1200 ppm/K statt typisch 600, dazu ±5 % für Drift und Feuchte.",
+  "ESP32-S3: ADC-Drift 250 ppm/K von 2,9 V, Eingangsleckstrom verdoppelt sich je 10 K.",
+  "Vergleicher: 54 dB (U5, zugesichert) und 70 dB (U32, angenommen) Gleichtaktunterdrückung; Referenz U31 ±0,02 % für Löten, ±0,02 % für Hysterese und Last, 5 ppm/K.",
+  "Shunts bis 60 K wärmer als die Luft; MOSFET-Widerstand nach unten 0,55 mOhm.",
+  "Normalverteilung: Grenze gleich drei Standardabweichungen, typischer Wert gleich Median, je Seite getrennt; Gleichverteilung je zur Hälfte unter und über dem typischen Wert. Verschiedene Bauteile streuen unabhängig.",
+  "Akkuleitung 6 mm² Silikon, 180 °C am Leiter, 40 °C Luft; Start der ungünstigen Linie bei 76 °C (30 A dauernd, gebündelt).",
+  "Akkuwiderstände, Leitungen und Antriebe aus stand/randbedingungen.json, ohne Abweichung."
+ ],
+ "dateien": [
+  "rechnungen/W07_schwellen.csv",
+  "rechnungen/W07_schwellen.md",
+  "rechnungen/W07_eingangswerte.csv",
+  "rechnungen/W07_staffelung.csv",
+  "rechnungen/W07_staffelung.txt",
+  "rechnungen/W07_verteilung.txt",
+  "rechnungen/W07_pruefpunkte.csv",
+  "rechnungen/W07_pruefpunkte.md",
+  "rechnungen/W07_gegenprobe.txt",
+  "rechnungen/W07_u1_d60.txt",
+  "rechnungen/W07_u2_einbruch.txt",
+  "rechnungen/W07_dioden.txt",
+  "rechnungen/W07_dioden2.txt",
+  "rechnungen/W07_c6_u10.txt",
+  "rechnungen/W07_kurven_tdk.txt",
+  "rechnungen/W07_zeitstrom.txt",
+  "rechnungen/W07_zeitstrom.csv",
+  "rechnungen/W07_bilder/W07_zeit_strom.png",
+  "rechnungen/W07_bilder/W07_zeit_strom.svg",
+  "rechnungen/W07_bilder/W07_zeit_strom_lupe.png",
+  "rechnungen/W07_bilder/W07_zeit_strom_lupe.svg",
+  "rechnungen/W07_kern.py",
+  "rechnungen/W07_katalog.py",
+  "rechnungen/W07_aufrufe.py",
+  "rechnungen/W07_rechnen.py",
+  "rechnungen/W07_ausgabe.py",
+  "rechnungen/W07_staffelung.py",
+  "rechnungen/W07_md.py",
+  "rechnungen/W07_pruefpunkte.py",
+  "rechnungen/W07_gegenprobe.py",
+  "rechnungen/W07_u1_d60.py",
+  "rechnungen/W07_u2_einbruch.py",
+  "rechnungen/W07_dioden.py",
+  "rechnungen/W07_dioden2.py",
+  "rechnungen/W07_c6_u10.py",
+  "rechnungen/W07_kurven_tdk.py",
+  "rechnungen/W07_zeitstrom.py",
+  "rechnungen/W07_zeitstrom_bild.py",
+  "rechnungen/W07_bild_png.sh",
+  "datenblaetter/nachgeladen/W07/QUELLEN.txt",
+  "notizen/W07.md"
+ ]
+}

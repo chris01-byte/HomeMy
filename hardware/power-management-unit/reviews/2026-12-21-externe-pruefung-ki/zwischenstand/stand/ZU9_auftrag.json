@@ -1,0 +1,299 @@
+[
+ {
+  "id": "W13-01",
+  "bereich": "B17",
+  "pruefpunkt": "B17.4",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Drehwinkel der Positionsdatei haben keine genannte Nulllage, und der nötige Korrekturwinkel hängt von der Teilenummer ab: Wer ihn je Gehäusename führt, verdreht U15 um 180 Grad; für D1, D2 und drei Stecker veröffentlicht der Hersteller keine Lage im Gurt",
+  "ort": {
+   "refdes": [
+    "U15",
+    "U16",
+    "U21",
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "Q40",
+    "RSH1",
+    "RSH2",
+    "D1",
+    "D2",
+    "D40",
+    "D64",
+    "J16",
+    "J17",
+    "J24"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    33.0,
+    195.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt, Abschnitt Scope; HomeMy_PMU_A3_Positionen_Werksbestueckung.csv"
+  },
+  "beschreibung": "Die Bestückerangaben sagen zur Drehung nur „rotation as exported by KiCad 10“ und bitten, Polarität und Pin 1 in der Vorschau zu bestätigen. Sie nennen weder die Nulllage (wie liegt das Teil bei 0 Grad?) noch den Drehsinn noch die Soll-Lage der Teile; eine Vorlage zum Vergleich mit der Vorschau gab es nicht. Üblich sind zwei Nulllagen: Pin 1 oben links und Kathode links (IPC-7351, so arbeitet auch KiCad) oder die Lage im Gurt (EIA-481, so arbeitet JLCPCB). Nach IPC-7351 stimmt die Datei für 88 der 98 gepolten Teile, Q1 bis Q10 liegen um 90 Grad daneben. Nach der Gurtlage braucht der Bestücker drei verschiedene Korrekturwinkel, und welcher gilt, hängt von der Teilenummer ab, nicht vom Gehäuse. Beispiel U15 (LT3014B): Linear Technology, heute ADI, legt U15, U16 und U21 mit Pin 1 in Quadrant 2 in den Gurt und nennt das selbst eine Ausnahme von EIA-481. Alle TI-Teile in SOT-23-5 und SOT-23-6 liegen mit Pin 1 in Quadrant 3, also um 180 Grad gedreht. In der Positionsdatei trägt U15 aber denselben Gehäusenamen SOT-23-5 wie zehn TI-Teile. Wer den Winkel je Gehäusename führt, verdreht U15; wer die ganze SOT-23-Familie gleich behandelt, auch U16 und U21. Für D1 und D2 zeichnet Bourns die Gurttaschen leer, für J16, J17 und J24 zeigt der JST-Katalog keinen Gurt, und die Teilenummer von D64 gibt es nicht (B01-02); diese Lagen kann nur der Bestücker bestätigen. Mildernd wirkt der Aufdruck: Alle 98 Teile haben eine Marke an Pin 1 oder Kathode, und JLCPCB richtet sich bei einem Widerspruch nach dem Aufdruck. Ob der gewählte Bestücker das auch tut, ist offen. An RSH1 und RSH2 hilft der Aufdruck nicht, weil der Punkt dort kein Gegenstück auf dem Bauteil hat. An 64 der 98 Teile sieht das Lötbild um 180 Grad verdreht genauso aus, an U1, U3 und U4 auch um 90 Grad; dort zeigt nur die Marke den Fehler.",
+  "nachweis": "rechnungen/W13_drehlage.csv nennt je Bauteil Ort, Drehung, Ecke von Pin 1, Quadrant im Gurt, Abzugsrichtung, Lochteilung, Quelle mit Seite und drei Korrekturwinkel. Lochreihe oben, Abzug nach rechts: 0 Grad bei U2, U10, U11, U13, U30, U31, U32, U60, U65; 90 Grad bei 22 Dioden, Q1 bis Q10, Q40, U1, U3, U4, U15, U16, U21, U34, U35, U51, U400; 270 Grad bei den übrigen 41. Lochreihe links, Abzug nach oben (JLCPCB): 270, 0 und 180 Grad für dieselben drei Gruppen. IPC-7351: 0 Grad bei 88 Teilen, 90 Grad bei Q1 bis Q10. Gurtlage und IPC-7351 führen bei 74 Teilen (Lochreihe oben) bzw. 60 Teilen (Lochreihe links) zu verschiedenen Winkeln; die Namen stehen in rechnungen/W13_tabelle.txt. Offen sind D1, D2, J16, J17, J24. Einziger Gehäusename mit zwei Korrekturwinkeln ist SOT-23-5: U15 gegen U14, U20, U22, U53, U56, U58, U59, U61, U62, U64. Gegenproben: Rechnerisch in den Gurt gedreht liegt Pin 1 bei allen 93 gerechneten Teilen im genannten Quadranten, und mit dem berechneten Winkel trifft jede Lötfläche ihren Ort in der Platinendatei (keine Abweichung über 2 µm). Im Gerber-Bild liegen 73 von 73 Pin-1-Marken und 22 von 22 Diodenbalken an der berechneten Stelle (rechnungen/W13_gerberprobe.txt). Linear Technology S. 1: „in accordance with EIA Specification 481-C with the following exceptions: (TSOT and SC70 pin 1 is placed into quadrant 2“; Zeichnung S5, S6, TS8 auf S. 5. Um 180 Grad verdreht hätte U15 keine Masse und die Akkuspannung über 10 kOhm am Einstellpin (Grenzwert 7 V), U16 würde den Hauptschalter ohne Taster einschalten, U21 würde die Always-on-Spannung kurzschließen (rechnungen/W13_fehldrehung.txt).",
+  "empfehlung": "Vor der Bestellung in die Bestückerangaben aufnehmen: Drehsinn (gegen den Uhrzeigersinn, Aufsicht), Nulllage der KiCad-Bibliothek mit den Ausnahmen Q1 bis Q10, RSH1 und RSH2, den Satz „Korrekturwinkel je Teilenummer, nicht je Gehäuse“ mit U15, U16 und U21 namentlich und die Liste der Soll-Ecken. Ein englischer Textvorschlag steht in rechnungen/W13_text_bestuecker_EN.txt; er enthält auch Q40, RSH1, RSH2, D1 und D2, deren Nennung B03C-07 und T06-03 verlangen. Die Vorschau mit der einseitigen Prüfliste rechnungen/W13_pruefliste.pdf und dem Soll-Bild im Maßstab 1:1 (rechnungen/W13_sollbild.pdf) Teil für Teil abhaken. Für D1, D2, J16, J17, J24, D64 und Q1 bis Q10 die Lage im Gurt vom Bestücker schriftlich bestätigen lassen und Fotos der ersten Platine vor den übrigen verlangen. Bei der nächsten Platinenänderung U15 auf den Footprint TSOT-23-5 umstellen, damit er nicht mehr denselben Gehäusenamen wie die TI-Teile trägt, und an RSH1 und RSH2 die Fühlerseite aufdrucken.",
+  "auswirkung": "Der Bestücker muss Nulllage und Korrekturwinkel selbst herausfinden. Übersieht er eine Marke, entstehen Kurzschlüsse oder Ausfälle beim ersten Einschalten oder die verborgenen Fehler aus W13-02. Jede Korrektur an der fertigen Platine ist Nacharbeit, zum Teil an großflächig verlöteten Teilen.",
+  "quellen": [
+   "Linear Technology, Tape and Reel Specifications, Rev F 0511, S. 1, 2, 5 (über datasheet.octopart.com)",
+   "onsemi BRD8011/D Rev. 49 (Oktober 2026), S. 4-6 (Quadranten und Regeln nach EIA-481), S. 68",
+   "TI, Anhang Tape and Reel Information je Datenblatt, z. B. SCLS378P PDF-S. 15, SBOS300C PDF-S. 33",
+   "JLCPCB, PCB Assembly FAQ (Part 2), Stand 09.09.2026, Fragen 2, 3 und 10",
+   "PCB Libraries Forum, Zero Component Orientation, 20.08.2026 (Vergleich IPC-7351, IEC 61188-7, EIA-481-D)",
+   "KiBot-Dokumentation 1.8.0, Notes about the position file (Korrekturwinkel über den Footprintnamen)",
+   "Bourns PTVS1-xxxC-H REV. 10/26 S. 5",
+   "Weitere Quellen mit Seite je Teilenummer: rechnungen/W13_drehlage.csv; Bezugsadressen: datenblaetter/nachgeladen/W13/QUELLEN.txt"
+  ],
+  "fundstelle": "zusatz/W13.json"
+ },
+ {
+  "id": "W13-02",
+  "bereich": "B19",
+  "pruefpunkt": "B19.1",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Um 180 Grad verdreht verlieren 15 Teile ihre Schutz- oder Messfunktion, ohne dass die Platine auffällt: Die Schritte A1 bis B19 zeigen keinen dieser Fehler, und bei U51 steht die Watchdog-Leitung dauernd auf „gut“",
+  "ort": {
+   "refdes": [
+    "U51",
+    "U5",
+    "U34",
+    "D65",
+    "D66",
+    "Q4",
+    "Q5",
+    "Q6",
+    "RSH1",
+    "RSH2",
+    "D62",
+    "D64",
+    "U31",
+    "U35",
+    "U36"
+   ],
+   "netze": [
+    "ESP_WDO_N",
+    "MOTION_FLT_N",
+    "CHOP_FAULT_N",
+    "MAIN_COMMON",
+    "SYS_BUS_P",
+    "MAIN_KELVIN_P",
+    "CHOP_GATE",
+    "CHOP_REF2V5"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    213.0,
+    239.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md, Abschnitte 3 bis 5; hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, T0, T1, T3, T5 und Abnahmetabelle"
+  },
+  "beschreibung": "Die meisten verdrehten Teile verraten sich beim ersten Einschalten durch einen Kurzschluss oder eine fehlende Funktion. Fünfzehn tun das nicht. U51 (TPS3431, Hardware-Watchdog): Versorgung und SET1 tauschen nur den Platz am selben Netz, die Masse kommt über die Wärmefläche. Der Baustein bleibt versorgt, sein Ausgang liegt aber an 3,3 V statt an ESP_WDO_N. Diese Leitung steht dann dauernd auf „gut“, und hängt der ESP32, bleibt das Motion-Gate offen; der ESP32 liest sie nicht. U5: Der Unterspannungs-Latch fehlt, der Motion-Bus schaltet nach einem Einbruch von selbst wieder ein. U34, D65 und D66: 46-V-Abschaltung, Übertemperatur und Fühlerbruch des Choppers erreichen das Motion-Gate nicht. Q4 bis Q6: Die Kühlfahne überbrückt die Rückstromsperre, Bremsenergie fließt entgegen der gesperrten Anforderung BAT-003 in den Akku; Ein- und Ausschalten wirken normal. RSH1 und RSH2: Der Stromanschluss liegt auf der Fühlerfläche, der Strom wird geschätzt 9 bis 15 % zu hoch gemessen; ein Abgleich in der Firmware würde das verdecken, die Hardwareschwellen blieben verschoben. D62, D64, U31, U35 und U36 schwächen Chopper, Referenz oder Meldung. Außer an RSH1 und RSH2 sieht das Lötbild verdreht genauso aus. Bei zehn der Teile bleibt schon ein falscher Korrekturwinkel für die ganze Teilenummer verborgen. Bei Q4 bis Q6 würden ihn Q1 bis Q3 verraten, bei U34 und U35 der Baustein U400; dort bleibt nur ein einzeln verdrehtes Teil unentdeckt, etwa nach Nacharbeit. Kein ausgeschriebener Schritt A1 bis B19 zeigt einen dieser Fehler. T0, T1, T3 und T5 enthalten für jeden eine Messung, aber nur als Stichwort ohne Messpunkt und Sollwert, und T0 verlangt eine Sichtprüfung der Polarität ohne Soll-Lage. Bei U51 kommt es auf die Ausführung an: Die Abnahmetabelle verlangt, dass ESP_WDO_N low bei ausbleibendem Watchdog das Latch löscht. Wer die Leitung dafür von Hand auf low zieht, prüft nur U29 und U50. In Stufe C sperrt die Firmware schon nach 0,5 s selbst, bevor der Watchdog wirkt.",
+  "nachweis": "rechnungen/W13_fehldrehung.py dreht die Anschlüsse jedes Teils um 90, 180 und 270 Grad gegen die wirklichen Lötflächen; eine zweite Rechnung nur mit Zählregel und Netzliste bestätigt 102 von 102 Anschlüssen an 16 Teilen (rechnungen/W13_netzprobe.txt). U51 bei 180 Grad: Pin 1 VDD auf Pad 5 (V3V3), Pin 5 SET1 auf Pad 1 (V3V3), Pin 3 EN auf Pad 7 (ESP_WDO_N), Pin 7 WDO auf Pad 3 (V3V3), Wärmefläche auf LOGIC_GND; TI SNVSB66A S. 3: „thermal pad is internally connected to GND“, EN mit internem Pull-up. ESP_WDO_N verbindet nur R233, U29.3 und U51.7. U5: IN- auf MOTION_FLT_N, Eingänge laut SBOS300C S. 4 und 22 auch ohne Versorgung hochohmig bis 5,5 V, die Leitung bleibt über R229 high. Chopper-Meldeweg mit ngspice (rechnungen/W13_meldeweg.txt): Richtig bestückt geht CHOP_FAULT_N bei 46 V und bei Übertemperatur auf 0,08 V; mit verdrehter D65, D66 oder U34 bleibt sie in den zugehörigen Fällen bei 3,30 V. Q4 bis Q6: Pins 8 bis 12 (Drain) auf MAIN_COMMON, Pin 7 (Drain) auf der Gatefläche, Kühlfahne auf SYS_BUS_P; HGATE arbeitet unabhängig von DGATE (LM74930, SNOSDF6 S. 16), Gate gegen Source misst 0 Ohm statt 3,3 MOhm. RSH1, RSH2: rechnungen/W13_shunt_verdreht.txt, zwei Kupferbeine mit zusammen 44 bis 74 µOhm bei 20 Grad C gegen 500 µOhm (Beinlänge 3 bis 5 mm aus der Zeichnung geschätzt), Auslösung bei 70 bis 73 A statt 80 A. Die Firmware bedient ESP_WDI nur mit gültigem Lebenszeichen von Linux (app.c, Zeile 526). Folge, Fundstelle und Verhalten bei falschem Winkel der ganzen Teilenummer je Teil: letzte vier Spalten von rechnungen/W13_drehlage.csv. Widerlegungsversuch: Jedes der 15 Teile trägt eine Marke; wer in T0 Teil für Teil gegen die Marke prüft, findet den Fehler, außer an RSH1 und RSH2. Eine Liste dafür nennt T0 nicht.",
+  "empfehlung": "Diese Teile in der Vorschau zuerst prüfen (Abschnitt A der Prüfliste rechnungen/W13_pruefliste.pdf) und in T0 die Platine mit derselben Liste vergleichen. Dazu die Messungen aus rechnungen/W13_gegenproben.csv in T0 und Stufe A aufnehmen. Am wichtigsten: (1) U51: In Stufe A und in B10 nach dem Beenden des Dienstes muss ESP_WDO_N an R233 (218,0 | 235,1) etwa alle 1,5 bis 2,1 s für 0,17 bis 0,23 s low werden; bleibt die Leitung high, ist U51 verdreht oder defekt. (2) U5 in Stufe A: TP22 unter 0,4 V, und die Firmware meldet 0x0402 (B19-05); fehlt die Meldung, fehlt der Latch. (3) Diodentest an U34, U35, D65, D66, D62 und D64 mit den genannten Sollwerten. (4) Q1 bis Q10: Diodentest TP2 gegen TP6 und TP6 gegen TP10 aus S02_t0_messliste.csv; die Messungen an TP5 und TP9 zeigen zusätzlich, welche Gruppe verdreht ist. (5) RSH1, RSH2: Der Aufdruck muss von oben nach unten lesbar sein. (6) Beim ersten Hochfahren des Motion-Bus bei 15 V anhalten und TP27 (rund 10 V) und TP28 (2,50 V) messen. Vom Bestücker eine optische Prüfung der Polarität für alle Teile mit gleichem Lötbild verlangen.",
+  "auswirkung": "Eine so bestückte Platine besteht die Stufen A und B, während Watchdog, Unterspannungs-Latch, Chopperabschaltung oder Rückstromsperre fehlen. Werden die Stichworte in T0, T1, T3 und T5 nicht vollständig ausgeführt, zeigt sich der Ausfall erst in dem Fehlerfall, gegen den die Funktion schützen soll, etwa bei hängender Firmware mit laufenden Antrieben.",
+  "quellen": [
+   "TI SNVSB66A (TPS3431) S. 3 (Pins, Wärmefläche), S. 6 (1360/1600/1840 ms, 170/200/230 ms)",
+   "TI SBOS300C (TLV3011B) S. 4, 22",
+   "TI SNOSDF6 (LM74930-Q1) S. 8, 16",
+   "Vishay 83465 Rev. 1.6 (VOS618A) S. 2, 3",
+   "Bourns CSS4J-4026 REV. 01/26 S. 2",
+   "PRUEFSTAND_ANLEITUNG.md, Abschnitte 3 bis 5; DESIGN_REVIEW_AND_BRINGUP.md, T0, T1, T3, T5 und Abnahmetabelle",
+   "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeile 526",
+   "requirements.yaml, BAT-003 (LOCKED)"
+  ],
+  "fundstelle": "zusatz/W13.json"
+ },
+ {
+  "id": "W15-01",
+  "bereich": "B01",
+  "pruefpunkt": "B01.6",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Das A3-Bestellpaket fällt hinter den Bestelltext der Fassung A zurück: Dickenbereich, Musterstücke, elektrische Prüfung, Reinigung vor dem Einpressen und die Schraubseiten der Klemmen standen dort schon fest",
+  "ort": {
+   "refdes": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6"
+   ],
+   "netze": [],
+   "lage": "",
+   "datei": "rev-a/scripts/build_prototype_package.py Z. 92–126 und 243–257; rev-a/scripts/annotate_assembly.py Z. 30 und 235–248; rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/"
+  },
+  "beschreibung": "Der Paketgenerator der Fassung A vom 2026-09-10 liegt noch im Prüfpaket. Er schrieb Angaben in die Bestellunterlagen, die dem A3-Paket fehlen: Dicke 1,60 bis 1,70 mm zwischen den äußeren Kupferflächen ohne Lack; Musterstücke für das Einpressen, die vor den bestückten Platinen gemessen und gepresst werden; elektrische Prüfung der leeren Platine, Lochmessung und Sauberkeitsprüfung als Teil der Losabnahme; alle Lötarbeiten und die Reinigung vor dem Einpressen; eine Liste der 48 Einpresslöcher mit Koordinate und Schraubseite; dazu Bestückungszeichnungen, eine Polaritätszeichnung, eine Anschlussliste und eine Stückliste mit Hersteller. Elf bekannte Befunde beschreiben genau diese Lücken: B01-01 und B17-01 (Dicke), B03B-01, B15-03, B17-07 und B18-03 (Einbaurichtung), B17-08 (Zeichnungen, Polarität), B17-09 (Reinigung), B17-10 (Musterstücke), B17-17 (elektrische Prüfung) und B01-13 (Hersteller). Neu ist die Ursache: Die Angaben waren vorhanden und wurden bei der Umstellung auf A2 und A3 nicht übernommen. Für die Einbaurichtung sagt CONNECTOR_ASSEMBLY.md das selbst: Die Richtungstabelle der entfernten Platine gebe es für A2 noch nicht, die Ausrichtung sei offen. Als Konstante M5_FACES steht die Tabelle aber noch in zwei Skripten.",
+  "nachweis": "build_prototype_package.py: Z. 92–99 Lochliste mit terminal_face „-Y“ für J1, J2, J3, J5 und „+Y“ für J4, J6; Z. 101–126 Text der Fertigerangaben („thickness is 1.60-1.70 mm between outer copper faces, excluding mask“, „press-fit and clamp coupons“, „Electrical bare-board testing … cleanliness inspection“); Z. 243–257 „Complete soldering and cleaning before pressing J1-J6“. annotate_assembly.py Z. 30: M5_FACES = J1, J2, J3, J5: −1, J4, J6: +1. A3-Fertigerangaben: „finished thickness 1.6 mm“ ohne Bereich und Bezugsfläche; Suche in allen Texten unter manufacturing/ nach coupon, electrical test, clean, Musterstück, elektrische Prüfung und Reinigung: 0 Treffer. In der A3-Platine steht kein Text „M5 FACE“, nur der Doppelpfeil „M5 AXIS“ (rechnungen/W15_alte_pruefungen_a3.txt). Keine frühere Notiz der Prüfung nennt diese Quellen. Widerlegungsversuch: Lochmaß, Rohbohrung und Hülsendicke stehen im A3-Text; dieser Teil ist also nicht verloren.",
+  "empfehlung": "Die Textbausteine und Zeichnungsfunktionen der Fassung A für A3 übernehmen statt sie neu zu formulieren, mit den Koordinaten der A3-Platine und den Ergänzungen aus den genannten Befunden. Nicht übernehmen: die Oberfläche ENIG. Sie stammt aus der Fassung A, dort ohne Begründung, und der Klemmenhersteller rät davon ab (T06-01). Die Richtungstabelle mit den Drehlagen der A3-Platine umrechnen. Das ergibt: J1 zum oberen Rand (−Y), J2 zum unteren Rand (+Y), J3 und J5 zum oberen Rand (−Y), J4 und J6 zum rechten Rand (+X). Für J1 und J2 stimmt das mit E6 und mit B18-03 überein. Diese Tabelle ist nur abgeleitet; der Projektinhaber muss sie zusammen mit der Kabelführung festlegen (ein Kabel von J6 nach unten trifft auf J7, siehe B03B-01).",
+  "auswirkung": "Ohne diesen Hinweis entstehen die Abhilfen zu elf Befunden neu und können wieder unvollständig werden. Eine eigene Gefahr kommt nicht hinzu.",
+  "quellen": [
+   "rev-a/scripts/build_prototype_package.py",
+   "rev-a/scripts/annotate_assembly.py",
+   "rev-a/scripts/export_manufacturing.py",
+   "rev-a/manufacturing/CONNECTOR_ASSEMBLY.md Z. 5",
+   "rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt"
+  ],
+  "fundstelle": "zusatz/W15.json"
+ },
+ {
+  "id": "W15-02",
+  "bereich": "B17",
+  "pruefpunkt": "B17.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Die Gegenprüfung der Fertigungsdaten mit gerbv findet alle elf eingebauten üblichen Fehler, wertet aber Bohrkopf, Jobdatei und Werttexte nicht aus; ihr Bericht ist nicht an die Gerber-Dateien gebunden",
+  "ort": {
+   "refdes": [],
+   "netze": [],
+   "lage": "",
+   "datei": "rev-a3-layout-280x260/werkzeuge/a3_gerber_gegenpruefung.py Z. 106–135 und 245–257; a3_bestellpaket.py Z. 113–115"
+  },
+  "beschreibung": "Das Skript ist tauglich: Elf übliche Fertigungsfehler wurden in eine Kopie der Fertigungsdaten eingebaut, es hat alle elf am richtigen Ort gemeldet und mit Fehlercode geendet. Darunter waren ein fehlendes Bahnstück, ein fehlendes Via, ein zu kleines Einpressloch, eine fehlende Lötstoppöffnung, ein verdrehtes U1 und Kupfer im Freiraum zweier Befestigungslöcher. In einer zweiten Kopie mit sechs Fehlern an vermuteten Schwachstellen lautete das Urteil „ohne Abweichung“. Nicht bemerkt wurden: ein Kopf der Bohrdatei, der alle metallisierten Löcher als nicht metallisiert ausweist; eine Jobdatei mit 2 Lagen, 0,8 mm und HAL statt 4 Lagen, 1,6 mm und ENIG; ein falscher Werttext in der Positionsdatei; ein Schlitz, der nur in der Bohrdatei steht; eine Bahn mit 0,045 mm mehr Kupfer je Seite und eine um 0,04 mm versetzte Lötstoppöffnung. Die letzten beiden liegen unter der im Arbeitsprotokoll genannten Auflösung von 0,05 mm. Dazu kommt eine Lücke im Ablauf: Der Bericht enthält nur die Prüfsumme der Platinendatei, nicht die der Gerber- und Bohrdateien. a3_bestellpaket.py nimmt ihn deshalb auch an, wenn die Fertigungsdaten danach aus derselben Platine neu erzeugt wurden, etwa mit anderen Exporteinstellungen auf Wunsch des Fertigers. Der ausgelieferte Satz ist davon nicht betroffen: Das Skript wurde in dieser Prüfung an ihm wiederholt, T06 hat Netze und Abstände mit einem eigenen Gerber-Leser nachgerechnet, und das neu erzeugte Bestellzip hat die Prüfsumme des Manifests.",
+  "nachweis": "rechnungen/W15_gerber_probe_auswertung.txt. Probe 1: F.Cu 1 151 Bildpunkte fehlen bei (190 | 226), In2 852 und B.Cu 800 zu viel an H8 und H9, F.Mask 2 305 fehlen bei (180 | 233), F.Paste 152 fehlen und 104 zu viel bei (80 | 47), fünf Bohrabweichungen, U1 −180°, Q7 falsche Seite, R25 fehlt; Rückgabewert 1. Probe 2: alle Lagen 0/0, Bohrungen 2 306/2 306 und 10/10, Positionen 0 abweichend, Jobdatei mit 2 Lagen und 0,8 mm gelesen, aber nicht bewertet; Rückgabewert 0. Schlitz: „X100.0Y-60.0G85X110.0Y-60.0“ ist die Schreibweise, die kicad-cli ohne Angabe benutzt (alternate); das Lesemuster kennt sie nicht und übergeht die Zeile. Hat die Platine selbst ein Langloch, bricht das Skript dagegen ab. Bindung, rechnungen/W15_paketbindung.txt: Eine F.Cu-Datei ohne das Bahnstück MOTION_PERMIT_RAW wird mit altem Manifest abgewiesen, mit neu berechnetem Manifest aber mit Rückgabewert 0 in das Bestellzip übernommen.",
+  "empfehlung": "Jede nicht erkannte Zeile der Bohrdateien als Fehler behandeln, die Kennung Plated oder NonPlated im Dateikopf prüfen, Lagenzahl, Dicke und Oberfläche der Jobdatei gegen die Vorgaben vergleichen und die Werttexte der Positionsdatei gegen den Schaltplan prüfen. Die Prüfsummen aller gelesenen Dateien in den Bericht schreiben und von a3_bestellpaket.py mit dem Manifest vergleichen lassen. Bis dahin die Gegenprüfung nach jedem Export neu ausführen, nicht nur nach einer Änderung der Platine.",
+  "auswirkung": "Ein Fehler dieser Art könnte beim nächsten Export unbemerkt zum Fertiger gelangen. Da die Korrekturen dieser Prüfung einen neuen Export brauchen, ist die Lücke vorher leicht zu schließen.",
+  "quellen": [
+   "rev-a3-layout-280x260/werkzeuge/a3_gerber_gegenpruefung.py",
+   "rev-a3-layout-280x260/werkzeuge/a3_bestellpaket.py",
+   "rev-a3-layout-280x260/werkzeuge/a3_fertigungsdaten.py Z. 58–60",
+   "rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md Z. 531–550"
+  ],
+  "fundstelle": "zusatz/W15.json"
+ },
+ {
+  "id": "W15-03",
+  "bereich": "B18",
+  "pruefpunkt": "B18.1",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ursache zweier bekannter Layoutfehler sind Prüflücken in den Zeichenwerkzeugen: feste Vialagen ohne Inselprüfung (D2) und Lochsuche ohne Kupferprüfung unter der Scheibe (H8, H9)",
+  "ort": {
+   "refdes": [
+    "D2",
+    "H3",
+    "H4",
+    "H8",
+    "H9",
+    "H10"
+   ],
+   "netze": [
+    "BATT_N",
+    "SYS_BUS_P",
+    "CHOP_DRAIN",
+    "LOGIC_GND"
+   ],
+   "lage": "In2.Cu, F.Cu, B.Cu",
+   "koordinate_mm": [
+    104.9,
+    84.0
+   ],
+   "datei": "werkzeuge/a3_schritt3_layout.py Z. 56–65 und 115; reviews/2026-12-06-stand-simulation-kosten/werkzeuge/a3_platzanalyse.py Z. 26–29"
+  },
+  "beschreibung": "Für neue Bauteile sucht via_sites() Vialagen und verlangt mit fill_main() eine zusammenhängende Fläche von mindestens 200 mm² (oder 30 % der größten Teilfläche). Für D1, D2, D61, NT9 und U12 wurden die Vialagen dagegen von Hand vorgegeben und mit vias_fest() gesetzt. Diese Funktion prüft nur Abstände. Bei D2 enden die vier Vias deshalb in einer Insel von 82 mm² (L01-01). Die abschließende Inselprüfung aus Schritt 2 hätte es auch nicht gezeigt: Sie läuft nur für die neuen Bauteile und zählt eine dünne Bahn als Verbindung. Ein Skript der Fassung A (inspect_power_islands.py), das jede Kupferinsel mit ihrer Viazahl auflistet, zeigt die Stelle sofort; ein Lauf auf A3 ist in den Unterlagen nicht belegt. Bei den Befestigungslöchern nennt a3_platzanalyse.py selbst eine Scheibe von 7 mm, prüft diesen Durchmesser aber nur gegen Bauteile; Kupfer prüft es nur bis 3,1 mm Radius plus 0,2 mm. Daraus folgen B18-01 und B15-02. Außerdem gilt die dort genannte Restspanne von 85,8 × 63,2 mm für Lochlagen, die so nicht gebaut sind (N4, N5 und N6 wurden durch H8, H9 und H10 ersetzt).",
+  "nachweis": "a3_schritt3_layout.py Z. 56–65: vias_fest() ruft nur P.via_clear() auf; Z. 115: feste Lagen (104,9 | 82,0 bis 86,05). a3_bauteil_hilfen.py, via_sites(): letzte Bedingung fill_main(…, 0,6). Nachprüfung der 21 so gesetzten Vias an D1, D2, D61, NT9 und U12: Nur die vier von D2.2 treffen auf keiner Lage eine große Fläche (In2 82 mm²), alle übrigen treffen Flächen zwischen 3 037 und 51 602 mm² (rechnungen/W15_vias_fest.txt). Suche über alle 1 283 Vias ab 0,4 mm Bohrung: 16 ohne große Fläche, davon vier an D2, eines an der Kühlfläche von U3 (bekannt) und elf in Zuleitungen von U3, U4 und U12, die T01 als ausreichend rechnet. a3_platzanalyse.py Z. 26–29: HOLE_CU_R 3,3 mm, HOLE_CY_R 3,75 mm (nur Bestückfläche).",
+  "empfehlung": "Bei der Korrektur von L01-01 und B18-01 auch die Prüfung ergänzen: vias_fest() mit fill_main() absichern, nach dem Füllen eine Liste aller Kupferinseln der Leistungsnetze auf allen vier Lagen mit Viazahl erzeugen und an den Löchern einen Kreis von 7,2 mm Durchmesser gegen Kupfer aller Netze auf F.Cu und B.Cu prüfen.",
+  "auswirkung": "Ohne diese Prüfungen kann derselbe Fehler bei der nächsten Änderung wieder entstehen, ohne dass ERC oder DRC ihn melden.",
+  "quellen": [
+   "rev-a3-layout-280x260/werkzeuge/a3_schritt3_layout.py",
+   "rev-a3-layout-280x260/werkzeuge/a3_bauteil_hilfen.py",
+   "rev-a3-layout-280x260/werkzeuge/a3_layout_lib.py Z. 839–860",
+   "reviews/2026-12-06-stand-simulation-kosten/daten/a3_platzanalyse.json",
+   "rev-a/scripts/inspect_power_islands.py"
+  ],
+  "fundstelle": "zusatz/W15.json"
+ },
+ {
+  "id": "W15-04",
+  "bereich": "B14",
+  "pruefpunkt": "B14.1",
+  "schwere": "I",
+  "art": "bekannt_offen",
+  "sicherheit": "sicher",
+  "titel": "Die Null der KiCad-Prüfung ist bei der Engstellenregel nicht wiederholbar: Dieselbe Platine mit gleichem Kupfer ergibt je nach Reihenfolge der Elemente 0 oder 1 Fehler (R33)",
+  "ort": {
+   "refdes": [
+    "R33"
+   ],
+   "netze": [
+    "BATT_N",
+    "MOTION_TMR"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    162.44,
+    108.65
+   ],
+   "datei": "HomeMy_PMU_RevA.kicad_dru, Regel „PWR_BATTERY outer power connections“; A3_ARBEITSPROTOKOLL.md Z. 43, 337 und 558"
+  },
+  "beschreibung": "KiCad sucht im Leistungskupfer Stellen unter 1,0 mm Breite, ordnet sie den ersten Elementen in der Nähe zu und wendet deren Regel an. Das Arbeitsprotokoll nennt diese Eigenheit und vermutet, dass eine Engstelle auch ganz ohne Meldung bleiben kann; belegt sei das nicht. Der Beleg liegt jetzt vor. In einer Kopie wurden nur 40 gerade Signalbahnen, alle mehr als 40 mm von R33 entfernt, in je zwei fluchtende Hälften geteilt. Das Kupfer ist nachweislich gleich. Am Original meldet die Prüfung nichts, an der Kopie eine Engstelle von 0,21 mm im Netz BATT_N an R33. Die Stelle selbst ist harmlos: Schmal ist nur eine überstehende Padecke von 0,01 mm², und R33 führt weniger als 0,1 mA. Zwei Folgen bleiben. Erstens belegt „DRC 0“ für diese Regel nichts; verlässlicher ist die Rasterauswertung a3_engstellen.py, und die erfasst nur die Außenlagen von zehn Netzen (B14-05). Zweitens kann nach jeder Korrektur der Platine ein Fehler an R33 erscheinen, der mit der Änderung nichts zu tun hat. Die Ausnahmeregel, die ihn abgedeckt hätte, wurde am 2026-12-18 gelöscht. Vier Gegenproben zu den übrigen Leistungsregeln (Bahnbreite, Via, 42-V-Abstand) wurden dagegen alle gemeldet.",
+  "nachweis": "kicad-cli 10.0.9, gespeicherte Füllung, gleiche Optionen. Original: 0 Meldungen (rechnungen/W15_drc_drc0.json). Kopie mit 40 geteilten Bahnen: 1 Meldung connection_width, „minimum connection width 1.0000 mm; actual 0.2107 mm“, R33 Pad 2 (W15_drc_naht2.json). Kopie mit 6 geteilten Bahnen und Kopie mit einer zusätzlichen 4-mm-Bahn: 0 (W15_drc_naht1.json, W15_drc_bat4.json). Gleiches Kupfer: Flächen, Vias und zusammengelegte Bahnen stimmen überein, 4 709 gegen 4 749 Bahnstücke (W15_naht_kupfergleich.txt). Umgebung von R33 mit 0,01 mm gerastert: W15_r33_breite.txt. Gegenprobe der übrigen Regeln nach dem Vorbild der Fassung A (check_power_rule_rejection.py): Bahn 0,2 mm in MOTION_BUS_P und in BATT_N auf In2, Via 0,6/0,3 mm in MOTION_BUS_P und eine fremde Bahn 0,30 mm neben einem offenen 42-V-Pad werden alle gemeldet; eine Bahn von 0,2 mm in DRIVE_N wird nicht gemeldet, wie aus B14-05 zu erwarten (W15_drc_negativprobe_auswertung.txt).",
+  "empfehlung": "Engstellen nach jeder Änderung mit a3_engstellen.py prüfen und das Skript auf alle Leistungsnetze und die Innenlagen erweitern (B14-05). Die Meldung an R33 als bekannte Falschmeldung mit dieser Begründung im Arbeitsprotokoll festhalten. Im Prüfbericht zur Platine „DRC 0“ für diese Regel nicht als Nachweis der Strombreiten führen.",
+  "auswirkung": "Kein Einfluss auf die Funktion der heutigen Platine. Eine wirklich tragende Engstelle könnte im DRC ebenso verdeckt bleiben.",
+  "quellen": [
+   "rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md Z. 43, 337, 554–588",
+   "rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_dru",
+   "rev-a/scripts/check_power_rule_rejection.py"
+  ],
+  "fundstelle": "zusatz/W15.json"
+ },
+ {
+  "id": "U09-03",
+  "bereich": "B03",
+  "pruefpunkt": "B03.1",
+  "schwere": "I",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Lötflächen weichen von den Herstellerangaben ab: 68 Murata- und TDK-Kondensatoren in 0805 haben 29 bis 34 % mehr Fläche, D60 und D61 sind 0,6 bis 0,8 mm zu schmal",
+  "ort": {
+   "refdes": [
+    "C1",
+    "C8",
+    "C21",
+    "C26",
+    "C200",
+    "C242",
+    "D60",
+    "D61"
+   ],
+   "netze": [
+    "BATT_SENSED_P",
+    "SYS_BUS_P",
+    "MOTION_BUS_P",
+    "CHOP_DRAIN"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    77.0,
+    97.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad"
+  },
+  "beschreibung": "(a) Der Footprint C_0805 hat Lötflächen von 1,00 × 1,45 mm mit 0,90 mm Abstand. Murata empfiehlt für das Löten im Ofen höchstens 0,80 × 1,40 mm, TDK höchstens 0,90 × 1,20 mm. Beide Hersteller warnen, dass zu viel Lot die Biegespannung im Bauteil und damit die Rissgefahr erhöht. Betroffen sind 65 Kondensatoren von Murata und 3 von TDK, darunter C1, C8, C21, C26, C200 und C242 an der Akku- und Busspannung; das verstärkt B03C-03. Ein Fehler ist es nicht: KEMET nennt für dieselbe Bauform sogar 1,15 × 1,45 mm. (b) Der Footprint D_SMC für D60 und D61 hat 2,50 mm breite Lötflächen. Vishay, Littelfuse und Bourns verlangen mindestens 3,20, 3,30 und 3,07 mm. Die 2,90 bis 3,20 mm breiten Anschlüsse stehen auf jeder Seite 0,20 bis 0,35 mm über; seitliche Lotkehlen entstehen nicht. Dafür ist die Fläche mit 3,30 mm länger als verlangt (mindestens 1,52 bis 2,40 mm).",
+  "nachweis": "rechnungen/U09_landmasse.txt aus der Platinendatei: 0805 Abstand/Länge/Breite 0,90/1,00/1,45 mm gegen Murata 1,0–1,4/0,6–0,8/1,2–1,4 mm und TDK 0,9–1,2/0,7–0,9/0,9–1,2 mm; Fläche 129 und 134 % der größten empfohlenen. Bauformen 0603, 1206 und 1210 liegen bei 84 bis 108 %. D_SMC: 3,30 × 2,50 mm, Abstand 3,50 mm (zulässig höchstens 4,20 bis 4,69 mm).",
+  "empfehlung": "Kein Grund, das Kupfer der A3 zu ändern. Mit dem Bestücker vereinbaren, die Pastenöffnungen der sechs Kondensatoren an der Akku- und Busspannung um rund ein Viertel zu verkleinern, zusammen mit der weichen Endkontaktierung aus B03C-03. Bei der nächsten Layoutänderung D60 und D61 mit 3,3 mm breiten und die 0805-Plätze mit 0,8 mm langen Lötflächen zeichnen.",
+  "auswirkung": "Etwas höhere Rissgefahr der 0805-Kondensatoren beim Biegen der Platine und etwas geringere Scherfestigkeit der beiden Schutzdioden; die Funktion ist nicht betroffen.",
+  "quellen": [
+   "Murata GCM21BR72A104KA37, S. 26 und 27; Murata GRM21BR61A106KE19, S. 25",
+   "TDK Mid-Voltage-Spezifikation, PDF-Seite 19 (datenblaetter/nutzer/TDK_MLCC_mid_voltage_spec.pdf)",
+   "KEMET C1002_X7R, S. 12, Tabelle 3",
+   "Vishay 88394 (09-Jan-2024), S. 5; Littelfuse SMCJ (10/2020), S. 5; Bourns SMCJ, Abschnitt Recommended Footprint"
+  ],
+  "fundstelle": "zusatz/U09.json"
+ }
+]

@@ -1,0 +1,220 @@
+[
+ {
+  "id": "U05-03",
+  "bereich": "B08",
+  "pruefpunkt": "B08.1",
+  "schwere": "M",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Nässe am Not-Halt (Ergänzung zu B02-02): Je hochohmiger die Schleife J22, desto leichter hält Flüssigkeit sie geschlossen; vorgeschlagene Abhilfen zu F06-01 und B08-05 heben die Grenze von 3 auf 5,7 und rund 66 kOhm, und für Not-Halt und Taster ist keine Schutzart festgelegt",
+  "ort": {
+   "refdes": [
+    "J22",
+    "R401",
+    "R239",
+    "R238",
+    "U61",
+    "J20",
+    "R204",
+    "R205",
+    "U20"
+   ],
+   "netze": [
+    "MOTION_PERMIT_SUPPLY",
+    "MOTION_PERMIT_CONNECTOR",
+    "MOTION_PERMIT_RAW",
+    "PB_CONNECTOR",
+    "PB_RAW_N"
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv, EXT_PERMISSION und EXT_BUTTON"
+  },
+  "beschreibung": "B02-02 und seine Gegenprüfung nennen bereits, dass ein Übergangswiderstand von rund 3 kOhm zwischen den Schleifenadern die Freigabe hält, etwa bei Feuchte im Stecker, und dass das Rücklesen den Fehler nicht zeigt. Dieser Befund ergänzt Ursache, Folge und Abhilfe. (1) In Küche und Bad ist Flüssigkeit im Kontaktgeber selbst absehbar; die externe Stückliste nennt für Not-Halt und Taster weder Schutzart noch Aufbau. (2) Zwei Abhilfen zu anderen Befunden machen die Schleife hochohmiger und damit nässeempfindlicher: die Variante R238 = 2,7 kOhm aus F06-01 und die Fremdspannungsfestigkeit nach B08-05, die laut Gegenprüfung zu F06-01 rund 3,3 kOhm je Ader und mindestens 32 kOhm an R238 braucht. (3) Am Taster J20 kann dieselbe Nässe wie ein dauernder Tastendruck wirken, mit den Folgen aus N24-01.",
+  "nachweis": "rechnungen/U05_kontakte.py und .txt. U61 schaltet sicher ab, wenn MOTION_PERMIT_RAW unter 1,01 V fällt (VT− mindestens 0,89 V bei 3 V und 1,51 V bei 4,5 V, auf 3,3 V interpoliert). Der Widerstand über dem offenen Kontakt muss dafür größer sein als: heute 2,96 kOhm (die Gegenprüfung zu B02-02 nennt mit 0,95 V 3,3 kOhm); R401 = R239 = 120 Ohm 3,16 kOhm; R238 = 2,7 kOhm 5,68 kOhm; 3,3 kOhm je Ader mit R238 = 32 kOhm 66 kOhm. Fallen an den Klemmen im Wasser zusätzlich 0,3 bis 1,2 V Elektrodenspannung ab (Annahme für Kupfer, Messing, Zinn), sinken die Grenzen auf 2,5 bis 1,2 kOhm (heute) und 56 bis 28 kOhm (B08-05). Geschätzte Widerstände: Kontaktgeber geflutet (Klemmen 8 mm auseinander, 100 mm² wirksam) mit Leitungswasser (0,05 S/m) 1,6 kOhm, das ist ein Grenzfall; mit Putzwasser (0,3 S/m) 0,27 kOhm, die Schleife bleibt geschlossen; 0,5 mm dicker Film aus Suppe oder Salzwasser 0,8 kOhm, bleibt geschlossen oder hängt vom Exemplar ab; Film aus Leitungswasser 32 kOhm, heute unkritisch, mit B08-05 nicht mehr. Dritte Ader mit Masse im Kontaktgeber, halb so weit vom Signal wie die 3,3 V: Pegel höchstens 0,62 bis 1,02 V statt bis 2,2 V. J20: bei 0,3 bis 0,7 V Elektrodenspannung 0,58 bis 1,24 V an PB_RAW_N; sicher gedrückt unter 0,95 V, möglich unter 1,27 V; hartes Aus nach 3,7 bis 8,7 s.",
+  "empfehlung": "In die externe Stückliste aufnehmen: Not-Halt und Taster mit Schutzart IP65 oder besser auch auf der Anschlussseite, Kabelzuführung von unten. Bei den Abhilfen die Schleife niederohmig halten: aus F06-01 die Variante R401 = R239 = 120 Ohm wählen; die Fremdspannungsfestigkeit nach B08-05 nicht über hochohmige Längswiderstände lösen, oder zugleich die dritte Ader vorsehen. Dritte Ader: J22.3 (Masse) an eine Klemme unmittelbar neben der Signalader legen; das hilft ohne Platinenänderung, ersetzt aber die Abdichtung nicht, und die Ader muss von 42-V-Leitungen getrennt verlegt sein. Funktionsprobe des Not-Halts nach jedem Verschütten und vor jedem Test mit Aktoren. Rev B: zweikanalig mit wechselndem Prüfsignal, das einen Schluss zwischen den Adern erkennt.",
+  "auswirkung": "Der gedrückte Not-Halt schaltet die Antriebe nicht ab, und nichts meldet den Fehler, bis der Not-Halt gebraucht wird (wie B02-02). Am Prototyp im Labor unwahrscheinlich, beim Einsatz in Küche oder Bad ein absehbarer Einzelfehler. Nässe am Taster kann den Roboter hart ausschalten.",
+  "klaerung": "Am gewählten Not-Halt den Widerstand über dem geöffneten Kontakt mit 3,3 V Prüfspannung nach Übergießen mit Leitungswasser und mit Putzwasser messen; Grenzwert 10 kOhm.",
+  "quellen": [
+   "TI SN74LVC1G17, SCES351Y, S. 6",
+   "TI SN74LVC1G14, SCES218AA, S. 7",
+   "Netzliste A3: R401, J22, R239, R238, C243, U61; R204, R205, J20, U20",
+   "A3_EXTERNE_STUECKLISTE.csv, EXT_BUTTON, EXT_PERMISSION"
+  ],
+  "fundstelle": "zusatz/U05.json"
+ },
+ {
+  "id": "W16-01",
+  "bereich": "B15",
+  "pruefpunkt": "B15.1",
+  "schwere": "N",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Abstände unter Lötstopplack sind nach einer abgelösten Norm bewertet: IPC-2221C verlangt seit Dezember 2023 bei 31 bis 100 V 0,30 mm statt 0,13 mm; 16 Stellen der Außenlagen liegen mit 0,20 bis 0,30 mm darunter, und die 42-V-Regel nimmt Bahnen und Vias ganz aus",
+  "ort": {
+   "refdes": [
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "U11"
+   ],
+   "netze": [
+    "MAIN_CAP",
+    "SYS_BUS_P",
+    "MAIN_HGATE",
+    "MAIN_OV",
+    "MAIN_DGATE",
+    "MAIN_COMMON",
+    "V3V3",
+    "BATT_N",
+    "MOTION_VS",
+    "LOGIC_EFUSE_FAULT_N",
+    "PC_SHDN",
+    "MOTION_PU",
+    "MOTION_TEMP_FLT_N",
+    "BATT_SENSED_P"
+   ],
+   "lage": "F.Cu (14 Stellen), B.Cu (2 Stellen)",
+   "koordinate_mm": [
+    68.2,
+    100.1
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_dru"
+  },
+  "beschreibung": "Entscheidung E8 setzt Abstände nach IPC-2221B an die Stelle von Schutzlack. Die Regel dazu verlangt 0,40 mm, aber nur, wenn ein offenes Pad beteiligt ist. Bahnen und Vias sind ausgenommen, weil Lötstopplack sie abdeckt (AENDERUNGSLISTE_A3.md, Abschnitt 4.6). Nach der Ausgabe B genügten unter Lack 0,13 mm, und das hält die Platine ein; für raue, feuchte oder verschmutzte Umgebungen galt dieser Wert schon damals nicht. Seit Dezember 2023 gilt die Ausgabe C. Sie führt Kupfer unter Lötstopplack als eigene Spalte und verlangt dort bei 31 bis 100 V 0,30 mm. Die Netzklassen lassen 0,20 mm zu. An 16 Stellen mit mehr als 30 V zwischen den Netzen ist der Abstand kleiner als 0,30 mm. Darunter sind 42 V gegen 3,3 V (MAIN_COMMON gegen V3V3, 0,21 mm), 42 V gegen Steuer- und Meldeleitungen der eFuses (PC_SHDN 0,25 mm auf 4,5 mm Länge, LOGIC_EFUSE_FAULT_N 0,23 mm), 56 V am Gate des Hauptschalters gegen den Überspannungsteiler (0,20 mm) und Akkuplus gegen Akkuminus vor jeder elektronischen Abschaltung (BATT_SENSED_P gegen BATT_N, 0,27 mm). Blankes Kupfer ohne Bauteil braucht jetzt 0,64 statt 0,60 mm; acht Messpunkte liegen darunter. Unverändert sind die Werte für blanke Anschlüsse (0,40 und 0,50 mm) und Innenlagen (0,10 mm). Die Spaltennamen haben aber gewechselt: Blanke Anschlüsse heißen jetzt A7, und A6 steht für beschichtete Anschlüsse mit nur 0,13 mm.",
+  "nachweis": "rechnungen/W16_lack_abstand.txt: eigene Geometrie mit pcbnew und shapely, Kupfer unter Lack getrennt vom Kupfer in den Lötstoppöffnungen, Spannung je Betriebszustand bei 42,0 V. 16 Stellen, kleinster Abstand 0,202 mm (MAIN_CAP gegen SYS_BUS_P bei 68,2 | 100,1), keine unter 0,13 mm. Potentiale der beteiligten Netze an der Netzliste geprüft; bei zwei Paaren (PGOOD von U3 und U4 gegen den eigenen Ausgang) liegen mehr als 30 V nur kurz beim Hochlauf an. Gegenprobe mit KiCad und einer zusätzlichen 0,30-mm-Regel für Bahnen, Vias und Flächen (rechnungen/W16_drc_auswerten.txt): 15 der 16 Netzpaare gemeldet, kleinster Wert 0,2016 mm; das sechzehnte (LOGIC_EFUSE_FAULT_N gegen SYS_BUS_P, 0,225 mm) folgt aus den Koordinaten: Via 0,6 mm bei 85,875 | 176,633, Bahn 0,8 mm breit bei x = 86,8. rechnungen/W16_lack_zusatz.txt: Mit der nach IPC-6012 zulässigen Verringerung um 20 oder 30 % lägen 43 oder 58 Stellen unter 0,30 mm. Normwerte: Abdruck der Tabelle 6-1 der Ausgabe C, S. 58, bei Siemens mit Erlaubnis der IPC; dieselben Zahlen im Quelltext von KiCad.",
+  "empfehlung": "Für den Prototyp im trockenen Innenraum die 16 Stellen als bewusste Abweichung festhalten. Bei der nächsten Änderung der Platine die Regel auf Bahnen, Vias und Flächen der Außenlagen ausdehnen: mindestens 0,30 mm zwischen 42-V-Netzen und allen anderen, 0,43 mm, wenn der Wert auch bei 30 % Fertigungsverringerung gelten soll; Messpunkte 0,65 mm. Meist genügt es, eine 0,2 mm breite Bahn um 0,1 bis 0,2 mm zu verschieben. In E8, in der Regeldatei und im Bestelltext immer die Ausgabe der Norm nennen, weil dieselbe Spalte in beiden Ausgaben Verschiedenes bedeutet. Vor der Serie die Entscheidung gegen Schutzlack mit den neuen Werten wiederholen.",
+  "auswirkung": "Kein unmittelbarer Fehler: 42 V auf 0,2 mm sind 210 V/mm, weit unter der Durchschlagfestigkeit von Lack und trockener Luft. Die Aussage, die Normabstände ersetzten den Schutzlack, trägt aber nach der geltenden Ausgabe nicht. Bei Betauung, Flussmittelresten oder dünnem Lack an einer 70-µm-Kante sind das die ersten Stellen für Kriechstrom oder einen Schluss; an V3V3 träfe er die ganze Logik.",
+  "quellen": [
+   "IPC-2221C, Tabelle 6-1, S. 58, Abdruck bei Siemens EDA (2025-04-29): blogs.sw.siemens.com, „PCB high voltage spacing“",
+   "KiCad, panel_electrical_spacing_ipc2221.cpp („These values come from IPC2221C Dec 2023“), docs.kicad.org",
+   "IPC, Inhaltsverzeichnis IPC-2221C, ipc.org/TOC/IPC-2221C-TOC.pdf (Spaltennamen)",
+   "IPC-6012, Abschnitt 3.5.2, zitiert bei San Francisco Circuits, sfcircuits.com, PCB tolerances",
+   "IPC-2221B, Abschnitt 6.3 (Text zu B4), zitiert bei Altair PollEx, help.altair.com",
+   "ENTSCHEIDUNGEN.md, E8; AENDERUNGSLISTE_A3.md, Abschnitt 4.6"
+  ],
+  "fundstelle": "zusatz/W16.json"
+ },
+ {
+  "id": "W16-02",
+  "bereich": "B08",
+  "pruefpunkt": "B08.5",
+  "schwere": "N",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Der einkanalige Not-Halt über J22 erreicht das von EN ISO 13850 verlangte Mindestniveau (Performance Level c) nicht; keine Unterlage nennt diese Forderung",
+  "ort": {
+   "refdes": [
+    "J22",
+    "U61",
+    "U29",
+    "U50",
+    "U27",
+    "U54",
+    "U2",
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10"
+   ],
+   "netze": [
+    "MOTION_PERMIT_CONNECTOR",
+    "MOTION_PERMIT",
+    "MOTION_CLEAR_N"
+   ],
+   "datei": "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E4c"
+  },
+  "beschreibung": "Ein Not-Halt muss nach EN ISO 13850 mindestens den Performance Level c (PL c) nach EN ISO 13849-1 erreichen. Gemeint ist die ganze Kette vom Taster bis zum Schalter. Auf A3 ist das ein einziger Kanal aus sechs Halbleiterbausteinen (U61, U29, U50, U27, U54, U2) und den MOSFETs Q7 bis Q10. Geprüft wird laut E4b nur der Leistungsschalter, und zwar durch die Firmware; den Löschpfad prüft niemand (B08-02). Einkanalige Elektronik ohne Testung und Redundanz erreicht nach der gemeinsamen Position der DGUV-Prüfstellen höchstens PL b. E4c behält die einkanalige Ausführung bei und verschiebt die endgültige Lösung auf die Zeit vor dem Einsatz beim Kunden, nennt aber kein Zielniveau. B08-01 beschreibt die Einzelfehler. Neu sind der Maßstab für die spätere Lösung und ein einfacherer Weg dorthin: PL c ist auch einkanalig erreichbar, wenn die Kette nur aus bewährten Bauteilen besteht, also aus einem Taster mit zwangsöffnendem Kontakt und einem Schütz.",
+  "nachweis": "BG RCI, Not-Halt-Befehlsgeräte, Stand 2024-01-28: S. 10 „die gesamte Kette vom Sensor über die Logik bis zum Aktor“; S. 11 „Nach DIN EN ISO 13850:2016-05 ist mindestens ein PL = c erforderlich … mindestens in Kategorie 1 … (einkanalige Struktur mit bewährten Bauteilen)“. IDEC und GT Engineering geben Abschnitt 4.1.5.1 gleichlautend wieder (mindestens PLr c oder SIL 1). DGUV Test Information 06 (06/2022), S. 1: „Einkanalige elektronische Steuerungen ohne Testung und Redundanz erreichen … nur die niedrigste Kategorie B und maximal PL b“; Mikroprozessoren und anwendungsspezifische Schaltkreise dürfen nicht als bewährte Bauteile gelten. Kette aus der Netzliste (B08-01). Textsuche in Paket und allen Ergebnissen nach 13849, PL und SIL: kein Treffer.",
+  "empfehlung": "In E4c das Ziel ergänzen: Not-Halt des Produkts mindestens PL c, höher, wenn die Risikobeurteilung es verlangt. Die für Versuche mit Antrieben ohnehin nötige unabhängige Trennung (B08-01) gleich so ausführen, dass sie den Maßstab trifft: ein Not-Halt-Taster mit zwangsöffnendem Kontakt unterbricht ohne Elektronik die Spule eines Schützes in der Zuleitung zu J1; das Schütz muss Gleichstrom bei 42 V und den Überstrom des Akkus schalten können. J22 bleibt zusätzlich angeschlossen. Bis dahin J22 in Anleitung und Aufdruck als Stopp-Eingang bezeichnen, nicht als Not-Halt im Sinne der Norm. Die Bewertung für das Produkt gehört in die Hand einer Fachkraft für funktionale Sicherheit; sie klärt auch, welche Produktnorm für den Roboter gilt.",
+  "auswirkung": "Für den beaufsichtigten Prototyp entsteht keine neue Gefahr über B08-01 hinaus. Ein Produkt mit dieser Kette hielte die Norm nicht ein; wird das erst nach Rev B bemerkt, ist eine weitere Revision nötig.",
+  "quellen": [
+   "BG RCI, Not-Halt-Befehlsgeräte, 2024-01-28, S. 10–12, bgrci.de",
+   "DGUV Test Information 06, 06/2022, S. 1–2, publikationen.dguv.de",
+   "IDEC, ISO 13850, Abschnitt 6, idec.com",
+   "GT Engineering, EN ISO 13850, 4.1.5.1, gt-engineering.it",
+   "ENTSCHEIDUNGEN.md, E4b und E4c"
+  ],
+  "fundstelle": "zusatz/W16.json"
+ },
+ {
+  "id": "N39-01",
+  "bereich": "B11",
+  "pruefpunkt": "B11.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Alle vier Messleitungen von RSH1 und die Logikmasse laufen unter der Schutzdiode D1 hindurch; brennt D1 durch, können Überstrom- und Kurzschlussschutz von U1 und die Strommessung unbemerkt mit ausfallen",
+  "ort": {
+   "refdes": [
+    "D1",
+    "RSH1",
+    "U1.19",
+    "R21",
+    "R23",
+    "R223",
+    "R224"
+   ],
+   "netze": [
+    "MAIN_KELVIN_P",
+    "MAIN_KELVIN_N",
+    "LOGIC_GND",
+    "BATT_FUSED_P"
+   ],
+   "lage": "In1.Cu und In2.Cu unter F.Cu",
+   "koordinate_mm": [
+    35.0,
+    67.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "D1 ist das Opferbauteil am Akkueingang: Sie nimmt die Spitzen beim Anstecken auf und legiert bei Überlast üblicherweise durch. Unter ihrem Gehäuse und ihrer Plusfläche kreuzen beide Leitungspaare von RSH1. Auf In1, nur 0,15 mm unter der 42-V-Fläche, liegt das Paar zum INA228, eingebettet in LOGIC_GND; auf In2 liegt das Paar zu R21, R23 und CS–, über das U1 Überstrom und Kurzschluss erkennt. Brennt an D1 etwas ab, ob die Diode selbst, die vier Vias an D1.2 (B14X-01) oder der Hals an D1.1 (T01-03), können diese Leitungen miteinander verbunden, aufgetrennt oder mit der Logikmasse oder 42 V verbunden werden. Verbundene oder offene Messleitungen bedeuten für U1 „kein Strom“, ohne Meldung (F01-03). Der Ausfall der Diode ist auffällig, der Folgeschaden nicht: Wer danach nur D1 und die Sicherung tauscht, betreibt die Platine womöglich ohne Überstrom- und Kurzschlussschutz.",
+  "nachweis": "Platinendatei (rechnungen/ZT7_t0103_unter_d1.txt): D1 steht bei x 31,4 bis 38,5 und y 65,4 bis 74,6 mm. Auf In1 laufen MAIN_KELVIN_P bei x = 34,3 mm und MAIN_KELVIN_N bei x = 34,95 mm von y = 45 bis 70 mm darunter durch zu R223 und R224; auf In2 MAIN_KELVIN_P bei x = 35,5 mm und MAIN_KELVIN_N bei x = 36,15 mm bis y = 92 mm zu U1. Unter der Plusfläche von 66 mm² sind 53 mm² LOGIC_GND auf In1, unter dem Hals 100 %. Lagenaufbau: 0,15 mm Prepreg zwischen F.Cu und In1. Überschlag mit Annahmen: Eine durchlegierte D1 mit 1 bis 5 mOhm setzt bei 525 A in 31 ms (typische MIDI) 9 bis 43 J um; das Laminat unter dem Gehäuse und die Diode nehmen zusammen rund 0,3 J/K auf, das sind 30 bis 145 K; ein Lichtbogen mit 25 V und 400 A setzt schon in 5 ms 50 J auf wenigen Quadratmillimetern um. Widerlegungsversuch: Im normalen Klemmbetrieb (Mikrosekunden) bleibt D1 kühl, ohne Ausfall der Diode hat die Lage keine Wirkung; daher N. In den bisherigen Befunden ist die Lage unter D1 nicht genannt.",
+  "empfehlung": "Zusammen mit der Änderung zu B14X-01 und T01-03, die ohnehin diese Stelle betrifft: beide Leitungspaare aus dem Bereich x 30 bis 39, y 58 bis 75 mm herausführen und LOGIC_GND auf In1 unter D1 und ihren Kupferflächen aussparen (freier Weg nicht geprüft). Für A3 ohne Layoutänderung: Eine Platine, auf der D1 ausgefallen ist, nicht reparieren, oder nach dem Tausch vor dem Anschluss an den Akku alle Stufen von U1 nach F01-03 nachweisen und den INA228 bei 5 bis 10 A mit einem Messgerät vergleichen. Ein Ohmmeter genügt nicht, weil RSH1 beide Leitungen ohnehin mit 0,5 mOhm verbindet.",
+  "auswirkung": "Ein sichtbarer Fehler hinterlässt einen unsichtbaren: Nach dem Tausch von D1 und Sicherung läuft der Roboter normal, dem Hauptschalter fehlen aber Überstrom- und Kurzschlussabschaltung.",
+  "quellen": [
+   "Platinendatei HomeMy_PMU_RevA.kicad_pcb, Bahnen MAIN_KELVIN_P und MAIN_KELVIN_N auf In1.Cu und In2.Cu",
+   "PCB_STACKUP_PRESSFIT.md, Lagenaufbau",
+   "Littelfuse, MIDI 70 V 4998, 11/2024, S. 3"
+  ],
+  "fundstelle": "gegenpruefung/ZT7.json"
+ },
+ {
+  "id": "N40-01",
+  "bereich": "B19",
+  "pruefpunkt": "B19.1",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "TP12 (bis 42 V hinter U4) liegt 0,55 mm neben der Bahn und 2,43 mm neben dem blanken Anschluss von LOGIC_OVP: Ein Abrutscher legt die Busspannung auf einen Pin von U4, der höchstens 5,5 V verträgt",
+  "ort": {
+   "refdes": [
+    "TP12",
+    "R54.1",
+    "R54.2",
+    "U4.7",
+    "J10.1"
+   ],
+   "netze": [
+    "LOGIC_BUCK_IN_P",
+    "LOGIC_OVP",
+    "BATT_N"
+   ],
+   "lage": "F.Cu",
+   "koordinate_mm": [
+    74.0,
+    176.0
+   ],
+   "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+  },
+  "beschreibung": "Stufe T4 verlangt, Anstiegsrampe, Strombegrenzung und Kurzschlussverhalten von U3 und U4 zu messen; TP12 ist der Messpunkt am Ausgang von U4. Er führt über den eingeschalteten internen Schalter die volle Busspannung, gestützt von C27 und den Eingangskondensatoren des 5-V-Wandlers. Direkt daneben liegt R54 mit den Netzen LOGIC_OVP und BATT_N. B19-02 nennt für TP12 nur den Nachbarn BATT_N und führt Nachbarn von 42-V-Messpunkten mit mehr als 2,3 mm Abstand nicht einzeln auf; T02-01 führt TP30 und TP27 mit 2,3 bis 2,8 mm auf, TP12 aber nicht. Trifft die Spitze R54.1 oder ritzt sie den Lack über der Bahn, liegen bis 42 V ohne Widerstand am OVP-Pin. U4 schaltet dabei zwar ab, die Kondensatoren hinter U4 halten die Spannung am Pin aber weiter aufrecht.",
+  "nachweis": "Eigene Auswertung der Platinendatei (rechnungen/ZT8_messpunkte.txt): TP12.1 zu R54.2 (BATT_N) 1,43 mm, zu R54.1 (LOGIC_OVP) 2,43 mm, zur lackierten Bahn LOGIC_OVP 0,55 mm. Netzliste: LOGIC_OVP nur an R53.2, R54.1 und U4.7, ohne Schutzbauteil; LOGIC_BUCK_IN_P an U4.17, U4.18, C27, D406, J10.1, R57 und TP12. TPS2663, SLVSE94G, S. 5: OVP, dVdT, IMON, MODE, SHDN und ILIM höchstens 5,5 V. Das Paar steht in der Rohtabelle T02_ersatzkontakte.txt, aber in keinem Befund. Widerlegungsversuch: TP11 an U3 hat keinen solchen Nachbarn, dort liegt nur BATT_N in 2,55 mm Abstand.",
+  "empfehlung": "In die Abdeckliste aus B19-02 aufnehmen: R54 und die Bahn neben TP12 mit Polyimidband abdecken. Die Spannung hinter U4 am Stecker J10 (Pin 1 gegen Pin 2) messen statt an TP12, die hinter U3 ebenso an J9. Bei einer Layoutänderung TP12 mindestens 3 mm von R54 entfernt setzen.",
+  "auswirkung": "U4 kann zerstört werden; dann fallen 5 V und 3,3 V aus, und der Roboter schaltet hart ab. Legiert U4 dabei durch, läuft der 5-V-Zweig ohne Strom- und Überspannungsschutz weiter, ohne dass es auffällt (F04-04). Ohne Abrutschen besteht keine Gefahr.",
+  "quellen": [
+   "Texas Instruments, TPS2663, SLVSE94G, S. 5",
+   "hardware/power-management-unit/DESIGN_REVIEW_AND_BRINGUP.md, Stufe T4",
+   "Platinendatei und Netzliste Rev A3"
+  ],
+  "fundstelle": "gegenpruefung/ZT8.json"
+ }
+]

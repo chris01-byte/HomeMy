@@ -1,0 +1,166 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZU4",
+ "runde": "4",
+ "urteile": [
+  {
+   "befund": "U04-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Firmware und Verträge kennen beim Laden weder Höchstdauer noch Spannungsgrenze noch Akkutemperatur, und die Alarmregister des INA228 werden gar nicht gesetzt (board.c Z. 70 bis 79). In meinem Lauf mit dem unveränderten Kern bleibt ein klebendes Stationsrelais 48 h ohne Meldung, und ein zu hoch regelndes Ladegerät fällt bei defektem BMS erst ab 43,5 V (4,35 V je Zelle) mit einer bloßen Warnung auf. Eintritt: Ein Einzelfehler allein ist nicht gefährlich. Klebt das Relais, hält das Gerät 4,20 V je Zelle; regelt das Gerät zu hoch, trennt das BMS; ist nur das BMS defekt, begrenzt das Gerät. Überladen wird der Akku erst, wenn zwei Stufen versagen. Ein defekter Überladeschutz im BMS fällt aber vorher niemandem auf, deshalb gilt die Begrenzung auf N für zwei unabhängige Fehler nicht. Schwere M nach 6.2, weil ein Fehlerfall nicht abgedeckt und durch Firmware und Vorgaben an die Station lösbar ist; H wäre zu hoch, weil das BMS den Fall laut Händler abfängt und Rev A nur beaufsichtigt betrieben werden darf. Betroffen sind Firmware, Ladestation und Dokumente, nicht die Platine. Zu klären ist das vor dem ersten Laden an der Station, nicht vor der Bestellung.",
+   "eigener_nachweis": "rechnungen/ZU4_laden.txt (unveränderter Kern, eigenes Modell von Akku, BMS, Ladegerät und Station). 2-A-Gerät, 20 auf 95 %: 10,8/18,0/53 h bei 28/47/65 W Last; bei 76 und 99 W lädt der Akku nicht, und die PMU schaltet nach 12 und 3 h an der Station wegen Unterspannung ab. Relais klebt, 48 h mit 47 W: 41,98 V an der PMU, einziges Ladeereignis CHARGING_START, Freigabe der Antriebe abgelehnt (Grund Laden). Gerät ab 42,8 V und BMS in Ordnung: CHARGING_START und CHARGING_END wechseln 9-mal in 24 h. BMS defekt: 42,8/43,2/43,4 V ohne Meldung bei 108/112/113 % Ladung, OV_WARN erst bei 43,6 V. Selbst gelesen: battery.c Z. 92 bis 134, monitor.c Z. 54 bis 60, pmu-parameters.yaml 0x0501 bis 0x0507, pmu-events.yaml 0x0601 bis 0x0605, ENTSCHEIDUNGEN.md Z. 333 bis 366, akkushop-24.de Z. 175 bis 179, 205, 210 und 341 bis 343 (BMS schützt vor „Überspannung oder Tiefentladung“, ohne Zahl). Überspannungsschwelle von U1 (ZU4_werte.txt; R27 732 kΩ, R28 10 kΩ, TI SNOSDF6 S. 7): 43,32/44,56/46,98 V bei 25 °C, 43,25 bis 47,07 V von 0 bis 60 °C. Suche in Paket und Nachreichung nach charg, dock, station, Lade, Akku und Temperatur, Zelltemperatur, cell temp.",
+   "berichtigung": "(1) Der letzte Teil des Titels stimmt nicht: Für das Ladegerät gibt es eine Vorgabe, nämlich nur das mitgelieferte 42-V-Gerät (Beschluss 2026-09-10, Z. 75; der Eintrag zitiert die Zeile selbst), und für die Station verlangt E10 eine Spannungsschwelle. Richtig ist: Es fehlen Grenzen für Zeit und Temperatur, das Verhalten im Fehlerfall und jede Zahl zum Überlade- und Temperaturschutz des BMS. (2) „40,7 Ah geladen bei 17,5 Ah Nennkapazität“ ist irreführend. Das ist die Ladung durch den Hall-Sensor; den größten Teil verbraucht der Roboter. In den Akku gehen in 48 h netto nur 2,0 Ah, er bleibt bei 4,20 V je Zelle stehen. (3) A21 nennt nur Überstrom, Kurzschluss, Verzögerung und Rücksetzen des BMS als nicht beschaffbar, nicht Überspannung und Temperatur; danach ist der Lieferant noch zu fragen. (4) Mit den verbindlichen Lasten (28/47/99 W) dauert das Laden 11 h, 18 h oder gelingt nicht. EINWAND U07: berechtigt, über der Temperatur sind es 43,2 bis 47,1 V; die 43,3 bis 47,0 V im Text gelten bei 25 °C. An der Aussage ändert das nichts. EINWAND W14: in der Sache berechtigt, die Fundstelle Zeile 266 gibt es. Sie steht aber unter „Revision-B production validation“ mit dem Zusatz, dass ihr Fehlen die Revision A nicht aufhält, ist also keine verlorene Vorgabe für A3. Die Ausgangstemperatur bestätige ich (52 bis 57 °C nach einer Fahrt mit 25 A bei 40 °C Luft); so viel Dauerstrom ist mit diesen Antrieben aber selten (siehe W14-01). GLEICHE URSACHE WIE: W14-02 (Ladegerät und Aufsicht nicht geregelt), W14-01 (Akkutemperatur), F07-06 (Ladeleitung und Kontakte), W09-03 (Bitte „Laden“ ohne Empfänger). EMPFEHLUNG: wirkt mit Änderung. Die Meldung „über 42,5 V“ darf nur den INA228-Wert benutzen; mit dem Höchstwert aus drei Messungen wie bei OV_WARN käme sie dauernd falsch, weil schon der Teiler der Busmessung ±0,9 V Fehler hat (FW-34). 42,6 V lässt mehr Abstand zur Toleranz des Ladegeräts (±1 % angenommen: bis 42,42 V). „Netto über 110 %“ spricht in keinem gerechneten Fehlerfall an, und 48 h sind bei 65 W Last eine Fehlmeldung, weil das Laden dann 53 h dauert. Besser: Ladestrom fließt und die Akkuspannung liegt länger als 2 h über rund 41,5 V (Abschaltschwelle der Station plus 0,2 V); das meldet das klebende Relais am selben Tag. Eine Zeitgrenze als zweites Ladeende taugt nur bei ausgeschaltetem Roboter (rund 7 h) oder mit einem 5-A-Gerät (3 bis 6 h); beim 2-A-Gerät und eingeschaltetem Roboter besser eine zweite, unabhängige Spannungsabschaltung in der Station bei rund 42,6 V. Die Grenze des BMS beim Lieferanten erfragen, nicht durch Überladen des eigenen Akkus messen."
+  },
+  {
+   "befund": "U04-07",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Bestätigt: battery.c prüft beim Vollpunkt keinen Laststrom (Z. 137 bis 139), und app.c rechnet die Ruhespannung mit festen 80 mΩ (Z. 322). Liegt der wirkliche Widerstand darunter (neuer Akku nach den Randbedingungen typisch 56,5 mΩ, bestenfalls 29 mΩ), setzt ein Laststoß von mindestens 10 s den Zähler wieder auf 95 %. Eintritt: im bestimmungsgemäßen Betrieb ohne Fehler, aber nur, wenn eine Kapazität eingetragen ist (Werkswert 0 bedeutet keine Anzeige) und die Last wechselt. Gleichmäßige 10 oder 19 A lösen ihn nicht aus, weil nur die steigende Flanke zählt; Stöße unter 10 s wirken nur nahe am Vollpunkt. Schwere N: Die Rückfahrt nach Ladezustand ist eine Zusatzstufe, die Spannungsstufen 2 und 3 wirken unverändert weiter (bei rund 8 und 4 bis 5 % Restladung). Betroffen sind Firmware, Vertrag und ein Parameter; vor der Bestellung ist dafür nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU4_soc.txt: unveränderter Kern, eigene Ruhekennlinien aus den Entladekurven von EVE INR18650/25P (S. 1) und Samsung INR18650-25R (S. 6), abgelesen in ZU4_kennlinie.txt, Widerstand mit Zeitverlauf nach W02. Tiefste wirkliche Ladung, bei der ein 12-s-Stoß von 10/25/45 A den Vollpunkt setzt: typisch neu 88/85/81 % (EVE) und 91/87/82 % (Samsung), bester Akku 85/78/68 und 87/80/70 %, gealtert (76 mΩ) 90 bis 94 %. Fahrbetrieb 60 s mit 4 A und 12 s mit 10/25/40 A, 17 500 mAh von Hand eingetragen, typisch neu: SOC_DOCK bei wirklich 14/11/8 % (EVE) und 17/12/9 % (Samsung), UV_DOCK bei 7,6 bis 8,2 %, erster Einbruch-Stopp bei 4,4 bis 9,1 %. Bester Akku mit 25 und 40 A: SOC_DOCK erst bei 4 bis 5,5 %, also nach UV_DOCK. Abhilfe geprüft in ZU4_soc_abhilfe.txt und ZU4_abfahrt.txt mit einer Kernkopie, die nur die empfohlene Bedingung enthält.",
+   "berichtigung": "(1) Die Zahlen hängen an der Ruhekennlinie. Mit Kennlinien aus Herstellerblättern liegt der letzte falsche Vollpunkt beim typischen neuen Akku bei 83 bis 92 % statt 78 bis 87 %, und SOC_DOCK kommt bei 8 bis 17 % statt bei 12 %, 7 % oder gar nicht. Später als die Spannungsstufe kommt er beim besten Akku (29 mΩ) mit Stößen ab 25 A, beim typischen neuen Akku höchstens mit 40-A-Stößen. UV_DOCK kommt bei rund 8 statt 4 %. (2) „Ein Einlernlauf misst zu wenig Kapazität“ stimmt (12,4 bis 16,0 statt 16,7 Ah), hebt den Fehler bei gleicher Last aber weitgehend auf: Mit dem so gemessenen Wert kommt SOC_DOCK wieder bei 18 bis 23 %. Der Fehler bleibt, wenn der Wert von Hand eingetragen oder mit leichter Last eingelernt und danach schwer gefahren wird (typisch 14 bis 16 %, bester Akku 7 bis 9 %). (3) Der umgekehrte Fall fehlt im Eintrag: Mit mehr als 80 mΩ (typisch gealtert bei 0 °C 121 mΩ, schlechteste neue Zelle 122 mΩ) und sofortiger Abfahrt nach dem Laden wird der Vollpunkt in 20 von 24 Fällen gar nicht gesetzt (ZU4_ergaenzung.txt); der Ladezustand bleibt dann unbekannt oder läuft mit dem alten Stand weiter. GLEICHE URSACHE WIE: U05-01 Punkt (2) und W09-02 (fester Quellwiderstand), B06-02 (Stufen auf errechneter Ruhespannung), B11-08 und S02-08 (Ladezustand ohne Gegenprobe). EMPFEHLUNG: wirkt mit Änderung. Die Bedingung (unter 3 A, 60 s nach der letzten höheren Last) beseitigt die falschen Vollpunkte vollständig: keiner statt 1 bis 14 je Fahrt, SOC_DOCK bei 20 bis 23 %, auch mit 99 W Grundlast. Sie schafft aber einen neuen Fehler: Fährt der Roboter gleich nach dem Laden los, wird der Vollpunkt nicht mehr gesetzt, und es gibt keinen Ladezustand. Deshalb den Vollpunkt zusätzlich am Ende des Ladens setzen oder die Abfahrt erst nach SOC_SET_FULL zulassen (rund 10 s). Schon ohne Programmänderung hilft der gemessene Quellwiderstand in 0x0109: Mit 55 statt 80 mΩ kommt SOC_DOCK beim typischen neuen Akku bei 18 statt 11 %. Diese Messung verlangen E11 und FIRMWARE_ANFORDERUNGEN Z. 182 ohnehin."
+  },
+  {
+   "befund": "U05-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: PMU und Firmware kennen nur Packspannung und Packstrom, source_resistance_mohm und battery_capacity_mah stehen fest, und ungleiche Zellgruppen sind nicht sichtbar (app.c Z. 322, battery.c Z. 83 bis 90 und 150 bis 165). Auch die Reihenfolge bestätige ich: Bei genug Ladungsunterschied trennt ein BMS mit Zellgrenze vor Stufe 3. Die 3,5 % im Titel hängen aber an der angenommenen Kennlinie. Eintritt: im Betrieb ohne Fehler, aber erst nach Monaten bis Jahren, und nur wenn der Akku bis unter rund 10 % entladen wird. Schwere N statt M: Mit neuem Akku ist der Punkt nach dem Eintrag selbst zunächst ohne Bedeutung, und die gefährliche Wirkung (Sofort-Stopp, Arme fallen) ist mit B06-02, N28-01 und W09-02 schon als M bewertet. Neu bleibt die Nachführung über die Lebensdauer, also eine Verbesserung für Dauerbetrieb und Rev B. Betroffen sind Firmware, Parameter und Betriebsanleitung, nicht die Platine; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU4_zellen.txt und ZU4_stufen.txt (unveränderter Kern, schwächste Gruppe getrennt gerechnet). Kleinster Rückstand, bei dem ein BMS mit 2,75 V je Zelle vor Stufe 3 trennt, 56,5 mΩ und 3/8/15 A: 5,7/5,3/4,8 % (Kennlinie EVE 25P), 6,3/5,9/5,5 % (Samsung 25R), 3,5/3,2/2,9 % (Kennlinie aus U05). Mit 2,70 bis 2,90 V je Zelle 3,9 bis 6,6 % oder 2,1 bis 3,7 %; vor Stufe 2 ab 6,4 bis 11,2 % oder 4,1 bis 7,3 %. Klemmenspannung unter 31,0 V bei 45 A (ZU4_werte.txt): unterhalb von 6 bis 10 % Ladung mit 56,5 mΩ, 10 bis 16 % mit 76 mΩ (gealtert) und 39 bis 46 % mit 121 mΩ (gealtert, 0 °C). Rückfahrschwelle mit festen 17 500 mAh: Rest 3,5/1,8/0,2 Ah bei 100/90/80 % Kapazität, unter 78,9 % nie. Zellausgleich selbst nachgelesen: TI BQ77915, SLUSCU0L, S. 13, ab 3,5 oder 3,8 V; JBD AP21S001, S. 5, ab 4,00 V beim Laden; PCM-L10S10-C19, S. 1, erst bei 4,2 V.",
+   "berichtigung": "TEILWEISE DOPPELT ZU B06X-04 (Zellgruppen gegen die BMS-Grenze); neu sind Alterung von Widerstand und Kapazität, der Ladeschluss der Station und die fehlende Meldung. (1) „Ab rund 3,5 %“ gilt nur für die angenommene Kennlinie; mit Kennlinien aus Herstellerblättern sind es 4 bis 6,5 %. Auch die Restzeiten sind dann länger: Bei 5 % Rückstand bleiben nach Stufe 2 noch 14 bis 16, 5 und 2,5 min (3/8/15 A) statt 3,6, 1,4 und 0,7 min. (2) Statt 95 und 138 mΩ sind nach den Randbedingungen 76 mΩ (gealtert) und 121 mΩ (gealtert, 0 °C) einzusetzen, höchstens 219 mΩ bei 25 °C; die Grenzen bei 45 A liegen dann bei 10 bis 16 % und 39 bis 46 %. (3) „Keine dieser Veränderungen wird gemeldet“ ist zu streng: Erreicht der Akku nach einem Vollpunkt Stufe 3, misst die Firmware die Kapazität neu und meldet sie (Ereignis 0x0604, Parameter 0x0008). Bei planmäßiger Rückfahrt kommt es dazu nur nicht. Nach einer BMS-Trennung stehen die letzten Spannungen außerdem im Verlauf (alle 10 s). (4) Ob der Ladeschluss bei 95 % den Ausgleich verhindert, ist offen: Von drei gelesenen Beispielen gleichen zwei schon ab 3,5 bis 4,0 V aus, dann genügt die Station; eines beginnt erst bei 4,2 V. GLEICHE URSACHE WIE: B06-02, W09-02 und U04-07 (fester Quellwiderstand), S02-08 (Ladezustand nach Akkutausch), B20-09 (POWER_ON immer 0). EMPFEHLUNG: wirkt mit Änderung. Die Stufen 35,0/34,5/33,0 V wirken auch bei 10 % Rückstand; Stufe 2 kommt dann rund 2 bis 35 min vor dem BMS. Der Preis ist höher als angegeben: Rückfahrt bei 10 bis 17 % (neu) und 11 bis 20 % (gealtert) statt 11 bis 12 %. Stufe 3 bei 33,0 V verträgt sich nicht mit der Startsperre bei 32,0 V aus S05-01: Ein Start bei 32,6 V endet nach 15 s wieder (ZU4_abfahrt.txt); die Startsperre muss dann auf mindestens 33,5 V. Einfachstes Anzeichen für ungleiche Gruppen, das in der Liste fehlt: Wechseln CHARGING_START und CHARGING_END mehrmals am Tag oder endet das Laden ohne Vollpunkt, hat das BMS vorzeitig getrennt (ZU4_laden.txt, Fall 4). Neu einlernen nur mit gesperrten Antrieben oder elektronischer Last (N44-01)."
+  },
+  {
+   "befund": "W14-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt: Niemand misst die Akkutemperatur. A3 hat nur TH20, TH21 und die beiden Fühler der Bremsbank; frei sind am ESP32 nur IO3, IO19, IO20, IO45 und IO46, alle ohne Leitung, und weder Firmware noch Prüfplan V3 bis V6 noch REV_B_VALIDATION nennen eine Grenze. Eintritt: im bestimmungsgemäßen Betrieb ohne Fehler, aber nur, wenn der Akku im warmen Gehäuse sitzt. Bei 40 °C Luft überschreitet ein typischer Akku die Ladegrenze von 45 °C nach einer Fahrt mit rund 9 bis 13 A Mittelwert, bei 25 °C Luft erst mit 22 bis 37 A. Die Entladegrenze von 60 °C verlangt bei 40 °C Luft 23 bis 38 A während der ganzen Fahrt; das erreichen diese Antriebe kaum. Schwere M, am unteren Rand: Eine Grenze des Lieferanten ist im normalen Gebrauch überschreitbar, ohne dass es jemand merkt, und Einbauort, Handmessung und Fühler lösen das vor dem ersten Fahrbetrieb. Höher nicht, weil schnelle Alterung und ein Abschalten durch das BMS die wahrscheinlichen Folgen sind, nicht ein Brand; ein fest angeschlossener Fühler für sich allein wäre N (Rev B). Betroffen sind Montage, Robotersoftware und Dokumente. Vor der Bestellung ist nur zu entscheiden, ob A3 bei einer ohnehin nötigen Layoutänderung einen Eingang für einen Akkufühler bekommt; alles andere geht danach.",
+   "eigener_nachweis": "rechnungen/ZU4_temperatur.txt (konzentrierte Masse 3,42 kJ/K, 0,1256 m², Randbedingungen W02), Fahrt von 95 auf 20 %, neu/gealtert: bei 40 °C Luft mit 10 A 43,6/45,0 °C, 15 A 46,4/48,9 °C, 25 A 52,3/57,0 °C, 45 A 64,2/73,4 °C; bei 25 °C Luft 28,9/30,4, 31,9/34,5, 38,0/42,9 und 50,3/59,6 °C. Die Rechnung des Eintrags trifft das auf 1 bis 3 K. Mit dem Widerstand über Minuten aus den Herstellerkurven (Faktor 2,1 statt 1,55) werden es 1 bis 10 K mehr. Streuung aller Größen, 20 000 Ziehungen, 4/9/19 A Mittelwert: über 45 °C beim Andocken in 1 % (Luft 20 bis 30 °C), 27 % (25 bis 45 °C) und 65 % der Fälle (25 bis 60 °C wie nahe der Platine, davon die Hälfte schon ohne Strom); über 60 °C während der Fahrt in 0/0,2/8 %. Unveränderter Kern mit 44,9 A von 100 auf 20 % Ladung, 18,7 min: keine Warnung (ZU4_abfahrt.txt). Netzliste: U10 Pins 13, 14, 15, 16 und 26 ohne Verbindung. Zellblätter: DMEGC INR18650-26E (2024-12-23), S. 3: 0 bis 45 und −20 bis 60 °C Umgebung, 0 bis 55 und −20 bis 70 °C an der Oberfläche; EVE ICR18650/26V, S. 3 und 4: 45 und 60 °C an der Oberfläche, Pack-Abschaltung 70 °C. BMS-Beispiele: JBD AP21S001, S. 5: Laden aus bei 72 bis 78 °C, Entladen bei 82 bis 88 °C; TI BQ77915, S. 13: 45 oder 50 °C und 65 oder 70 °C.",
+   "berichtigung": "(1) „Obwohl der Beschluss einen Fühler verlangt“ ist zu stark. Zeile 266 steht in der Liste „Revision-B production validation“, und Zeile 257 sagt, dass ihr Fehlen die Revision A nicht aufhält. Richtig ist: Der Punkt gehört zu den Messungen mit Rev A und fehlt in REV_B_VALIDATION.md und in V3 bis V6. (2) 45 A über 18,7 min kommen mit diesen Antrieben nicht vor. Diesen Einwand erhebt W04 (zusatz/W04.json, bekannte_widersprochen); er ist berechtigt: Im Mittel fließen dort 4 bis 19 A, bei dauernd voll belasteten Armen 15 bis 22 A, und der Überlastschutz der Gelenke begrenzt mehr als 45 A auf Minuten. Der erste Teil des Titels (60 °C) gilt deshalb nur für sehr hohe Dauerlast in warmer Luft oder für einen Einbau nahe der Platine. (3) Der Händler sagt nicht, ob „Arbeitstemperatur“ die Umgebung oder die Zelle meint. Das Blatt einer üblichen 3C-Zelle mit denselben Zahlen meint die Umgebung und erlaubt an der Zelle 10 K mehr. (4) Selbsterwärmung „ab rund 90 °C“ ist mit den wirklichen Lasten nicht erreichbar und als Folge zu streichen. (5) Zu ergänzen: Auch ein BMS mit Fühler setzt die Grenzen des Händlers nicht unbedingt durch; die gelesenen Beispiele sperren das Laden bei 45 bis 78 °C und das Entladen erst bei 65 bis 88 °C. GLEICHE URSACHE WIE: U04-03 und W14-02 (Laden ohne Festlegung von Akku, Gerät und Station), W09-02 (Strombegrenzung ohne ausführende Stelle). EMPFEHLUNG: wirkt mit Änderung. Der Fühler am Rechner hilft nur, wenn bei 50, 55 und 60 °C auch jemand handelt; ein Programm dafür gibt es so wenig wie für die Bitten der PMU (W09-03), für den Prototyp genügt eine Meldung an die anwesende Person. Zuerst aber den Einbauort festlegen: An einem Platz mit höchstens 30 °C Luft bleibt der Akku bis rund 17 A Mittelwert unter 45 °C, auch gealtert; das bringt mehr als jeder Fühler. Der Öffner-Thermostat 45 °C in der Ladeleitung wirkt nur an einem solchen Platz. Mit üblicher Toleranz von ±5 K und einem 10 bis 15 K tieferen Rückschaltpunkt öffnet er in 40 °C warmer Luft unter Umständen ohne Last und schließt nicht wieder; der Roboter lädt dann nie und schaltet an der Station leer ab. Dort ist die Regel „erst unter 45 °C andocken“ mit dem Fühler am Rechner besser. J15 kann den fehlenden Eingang nicht ersetzen, weil B10-04, F07-03 und F07-08 ihn als zweiten Fühler der Bremsbank brauchen; auf A3 bliebe nur IO3 (Analogeingang, aber Strapping-Pin ohne Leitung). Der Richtwert 10 A bis zum Einbau des Fühlers passt."
+  },
+  {
+   "befund": "W14-02",
+   "urteil": "bestaetigt",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Alle drei Fundstellen stimmen (Beschluss 2026-09-10, Z. 21 und 75; verification-plan.md, Z. 197), und E10 hebt keine davon auf. requirements.yaml führt E10 nur als CTRL-006 mit der Erkennung des Ladens, ohne Ladegerät, Station oder Aufsicht; die externe Stückliste nennt unter 25 Positionen weder Ladegerät noch Station. Eintritt: kein technischer Fehler, sondern ein Widerspruch zwischen gültigen Unterlagen. Schwere I nach 6.2 (Unklarheit, Widerspruch in Unterlagen, Frage); die technische Folge ist mit U04-03 bewertet. Betroffen sind nur Dokumente und eine Entscheidung des Projektinhabers. Sie muss vor dem ersten Laden an einer Station fallen, nicht vor der Bestellung.",
+   "eigener_nachweis": "Selbst gelesen: docs/decisions/2026-09-10-…, Z. 21 („not approved for customer use, unattended operation“) und Z. 75 („used only with the supplied 42 V charger“); verification-plan.md Z. 197; ENTSCHEIDUNGEN.md Z. 333 bis 366; requirements.yaml Z. 374 bis 382; WERTVORSCHLAEGE.md Z. 43; A3_EXTERNE_STUECKLISTE.csv; akkushop-24.de Z. 205, 210, 385, 387, 427 und 496. Ladezeiten nachgerechnet (ZU4_werte.txt): 2 A mit 0/25/45/65 W 6,6/9,8/16,1/45,3 h, 5 A mit 25/45/65 W 3,0/3,4/4,0 h; mit unverändertem Firmware-Kern und eigenem Akkumodell (ZU4_laden.txt) 6,8/10,8/18,0/53 h bei 0/28/47/65 W und ab 76 W gar nicht. Suche in Paket und Nachreichung nach charger, charging, Ladegerät, Ladestation, station, dock: keine weitere Regel.",
+   "berichtigung": "Zwei Ergänzungen: Mit den verbindlichen Lasten von 28/47/99 W dauert das Laden mit dem mitgelieferten Gerät 11 h, 18 h oder gelingt nicht; der Widerspruch wird dadurch größer. Als Art passt „neu“ besser als „widerspruch_entscheidung“, denn der Eintrag hält E10 nicht für falsch, sondern meldet fehlende Abgleiche zwischen Unterlagen. GLEICHE URSACHE WIE: U04-03 und W14-01; verwandt mit B01-16 (Rangfolge der Quellen, veraltete Texte). EMPFEHLUNG: wirkt. Mit ausgeschaltetem Roboter dauert das Laden bis 95 % rund 7 h, dazu die Nachladephase; das geht an einem Tag unter Aufsicht, und das Gerät kann sein Ladeende selbst erkennen. In die Regel gehören noch zwei Punkte: Die PMU zählt im ausgeschalteten Zustand nicht mit (pmu-battery.md, „Limits“), der Ladezustand stimmt also erst nach dem nächsten Vollpunkt; und die Ladeleitung braucht vorher die Sicherung aus F07-06."
+  },
+  {
+   "befund": "W02-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt: Keine Messliste nennt Induktivität und Widerstand der Akkuschleife oder Drossel und Serienwiderstand der Wandlereingänge, und mehrere Befunde hängen daran. Den wichtigsten Kipppunkt (T04-01) habe ich mit einem eigenen, einfacheren Modell nachgerechnet und im selben Bereich gefunden. Eintritt: kein Gerätefehler, sondern fehlende Eingangsdaten für eine Entscheidung. Schwere N: Ohne die Messung werden Abhilfen vorsorglich, zu groß oder zu klein bemessen; die Gefahren selbst sind in den neun Befunden bewertet. Betroffen sind Dokument und Messung. Die Werte sollen vor der Bestellung vorliegen, weil sie Bestückplätze und Bemessung am Akkueingang und am PC-Abgang bestimmen.",
+   "eigener_nachweis": "Eigenes Zeitschrittmodell mit Datenblattwerten (rechnungen/ZU4_stopp.txt, 400 Ziehungen je Punkt), Stopps mit weniger als −1 V am Akkueingang bei 45/60/80 A: 0,40 µH 0/2/1 %, 0,56 µH 0/1/4 %, 0,75 µH 1/9/15 %, 0,955 µH 9/24/32 %, 1,5 µH 43/41/32 %. Drossel im 5-V-Wandler 0,3 gegen 3 µH bei 0,955 µH und 45 A: 36 gegen 14 % (ZU4_stopp_drossel.txt). T04-02 bei 60 A: 0 % bei 0,56 µH, 4 % bei 0,955 µH, 28 % bei 1,5 µH (ZU4_stopp_ovp.txt), also etwas höherer Kipppunkt als im Eintrag. Einfache Formeln (ZU4_werte.txt) treffen die übrigen Kippwerte: B09-07 96 und 72 mΩ, B04X-02 79/116/153 mΩ, S02-01 39 mΩ, B06-04 1,23 µH, S06-01 4,0 bis 5,5 µH. B09-02 mit eigenem Wärmemodell aus TI SLVSE94G Bild 6-18 (ZU4_w02.txt): 2360/980/0 µF bei 2/10/25 W statt 2464/742/98 µF, also dieselbe Größenordnung. S02-02 ebenda: 0,12 bis 0,42 µH bei 200 ns und 0,4 bis 2 µH bei 100 ns, je nach Zuleitung auf der Platine (10 oder 20 nH). verification-plan.md ganz gelesen: „capacit“ nur in Z. 48 und 108, „inductance“ nur in Z. 31 als Rechnung.",
+   "berichtigung": "(1) „Eine Messung vor der Bestellung ist aber nirgends vorgesehen“ stimmt für die Wandler nicht: README.md Z. 47 und das Manifest des Bestellpakets (vor_einer_bestellung_offen) führen die Messungen an den Wandlern ohne Typenschild als offen vor einer Bestellung. In der Liste, auf die beide verweisen, fehlen nur genau Eingangskapazität, Serienwiderstand und Drossel. Für die Akkuschleife stimmt der Satz. (2) Prüftor E1 (DESIGN_REVIEW_AND_BRINGUP.md Z. 29) verlangt „measured capacitor population“ vor jedem Prüfaufbau, und T8 gleicht die wirkliche Kapazität ab. Das kommt erst nach der Bestellung, gehört aber in den Widerlegungsversuch. (3) B09-07 und B04X-02 stehen im gemeinsamen Verzeichnis inzwischen auf N; „neun Befunde der Stufen H und M“ ist zu berichtigen. (4) Den Quellwiderstand am Prototyp zu messen, verlangen E11 und FIRMWARE_ANFORDERUNGEN.md Z. 182 schon; neu ist nur der Zeitpunkt. (5) Bei S02-02 entscheidet die Messung nicht allein: Abschaltzeit der eFuse und Zuleitung auf der Platine verschieben den Kippwert von rund 0,1 auf 2 µH; die Klemme an U3 und U4 ist deshalb ohne Messung nötig, wie es auch die Messvorschrift sagt. GLEICHE URSACHE WIE: B09-02 (Eingangskapazität fehlt in den Messlisten), B06-05 (Kennlinien von Sicherung und BMS). EMPFEHLUNG: wirkt mit Änderung. Die Schwelle „unter 0,40 µH entfallen T04-01 und T04-02“ ist mit der vorgesehenen Leitung nicht erreichbar: Pack, 2 × 0,6 m eng verlegtes Kabel und Sicherungshalter haben nach den Randbedingungen zusammen mindestens 0,56 µH. M1 entscheidet also nicht, ob, sondern wie stark die Abhilfe am Akkueingang ausfällt; ihr Platz ist in jedem Fall vor der Bestellung vorzusehen. M3 und M4 lohnen sich vorher, weil eine Drossel im Wandlereingang T04-01 deutlich verkleinert (5 µH im PC-Wandler: 0 statt 36 % bei 45 A) und über S06-01 entscheidet. Die Messformel zu M1 ist richtig (8,6 µs ergeben 0,40 µH, 13,3 µs 0,95 µH). Die Kabelführung ist zusätzlich festzuschreiben: 10 cm Abstand zwischen Hin- und Rückleiter bringen rund 0,66 µH mehr und machen die Messung wertlos."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N44-01",
+   "bereich": "B19",
+   "pruefpunkt": "B19.2",
+   "schwere": "M",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Der vorgeschriebene Einlernlauf der Akkukapazität endet immer damit, dass die Firmware den Antrieben den Strom nimmt, bevor die Arme abgelegt sind",
+   "ort": {
+    "refdes": [
+     "U10.19",
+     "U54.1",
+     "U2",
+     "J3",
+     "J5"
+    ],
+    "netze": [
+     "ESP_MOTION_REQUEST",
+     "MOTION_GATE_EN",
+     "MOTION_BUS_P"
+    ],
+    "datei": "contracts/hardware/pmu-battery.md, „Learning the Capacity“; hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md, FW-45; ENTSCHEIDUNGEN.md, E11; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453, 472 und 475"
+   },
+   "beschreibung": "Ab Werk ist keine Kapazität eingetragen, es gibt also keinen Ladezustand. Der Vertrag schreibt dafür einen Lauf vor: an der Station laden, dann ohne Station arbeiten, bis der Roboter in Stufe 3 herunterfährt. Dort löst das Ereignis der Stufe „abschalten“ aber den Sofort-Stopp aus statt des geordneten Ablegens (N28-01). Unter Last kommt oft schon vorher der Einbruch-Stopp bei 31,0 V (B06-02); gibt Linux danach wieder frei, wiederholt er sich. Beide Ursachen sind bekannt und als M bewertet. Neu ist, dass eine Anleitung sie planmäßig herbeiführt: Der Fall ist nicht das seltene Ende eines leeren Akkus, sondern ein Schritt der Inbetriebnahme, der nach einem Akkutausch und mit der Alterung zu wiederholen ist. Keine Unterlage warnt davor oder verlangt, die Arme vorher abzulegen. Eintritt: bestimmungsgemäß, ohne Bauteilfehler.",
+   "nachweis": "pmu-battery.md: „Learning run: charge at the station until it stops, then operate without the station until the robot shuts down at stage 3.“ FW-45 und E11 verlangen denselben Zyklus. Unveränderter Firmware-Kern (rechnungen/ZU4_einlernen.txt) mit Akkumodell nach den Randbedingungen (29, 56,5 und 76 mΩ), zwei Ruhekennlinien und fünf Lastprofilen von 1,5 A bis 6 A mit Stößen von 25 A: In 30 von 30 Läufen öffnet das Motion-Gate mindestens einmal ohne gemeldetes ARMS_PARKED, erstmals bei 3,7 bis 8,1 % Restladung, bis zu 21-mal je Lauf. Gegenprobe mit gesperrten Antrieben (ZU4_ergaenzung.txt): kein Einbruch-Stopp, gemessene Kapazität 16,7 bis 16,8 Ah statt 12,4 bis 16,0 Ah bei Laststößen (ZU4_soc.txt, Teil C). Widerlegungsversuch: Liegen die Arme beim Erreichen von Stufe 3 schon ab, fällt nichts; der Vertrag verlangt das aber nicht.",
+   "empfehlung": "Vertrag und Inbetriebnahme ändern: Kapazität nur mit gesperrten Antrieben und abgelegten Armen einlernen und durch Rechner und Logik entladen (bei 28/47/99 W 21/12,5/6 h von 95 auf 4 %), oder den Akku mit elektronischer Last bis 31,5 V entladen und den Wert eintragen. Das vermeidet zugleich den falschen Vollpunkt aus U04-07. Danach bald wieder laden (S02-08). Solange N28-01 und B06-02 nicht behoben sind, keinen Fahrbetrieb mit angehobenen Armen unterhalb der Stufe 2 (33,0 V).",
+   "auswirkung": "Wer die Anleitung befolgt, erlebt am Ende der Entladung ohne Vorwarnung fallende Arme; wer dabei im Bewegungsbereich steht, kann verletzt werden. Dazu kommt ein zu kleiner Messwert der Kapazität. Betroffen sind Vertrag und Firmware, nicht die Platine; vor der Bestellung ist nichts zu entscheiden.",
+   "quellen": [
+    "contracts/hardware/pmu-battery.md, Abschnitte „State of Charge“ und „Learning the Capacity“",
+    "ENTSCHEIDUNGEN.md, E4a und E11",
+    "firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 453, 472, 475 und 476"
+   ]
+  },
+  {
+   "id": "N44-02",
+   "bereich": "B06",
+   "pruefpunkt": "B06.4",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "Die Bitte „zur Ladestation“ aus der Spannungsstufe 2 hat weder Hysterese noch Speicher: Hält der Roboter auf der Rückfahrt an, kann sie wieder verschwinden",
+   "ort": {
+    "refdes": [
+     "U10",
+     "U11"
+    ],
+    "netze": [
+     "BATT_SENSED_P"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/monitor.c, Zeilen 42 bis 47 und 95; app.c, Zeile 506; contracts/hardware/pmu-can-interface.md, „Threshold checks“"
+   },
+   "beschreibung": "Stufe 2 (33,0 V) wird mit derselben Schwelle gesetzt und gelöscht, nur um 5 s verzögert, und GO_TO_DOCK folgt ihr direkt. Die errechnete Ruhespannung hängt aber von der Last ab, sobald der wirkliche Innenwiderstand vom Parameter (80 mΩ) abweicht, und sie erholt sich nach Lastende von selbst. Hält der Roboter an oder wartet er, kann die Bitte deshalb wegfallen, obwohl der Akku nicht voller geworden ist. Der Ladezustand hat 1 % Hysterese, wirkt aber erst nach dem Einlernen. Kein Vertrag sagt, ob Linux eine begonnene Rückfahrt zu Ende führt (W09-03). Stufe 3 ist nicht betroffen, sie verriegelt.",
+   "nachweis": "monitor.c: pmu_delay_update mit gleicher Bedingung und gleicher Zeit in beide Richtungen; nur die Temperaturstufen haben einen Rückschaltabstand. Unveränderter Firmware-Kern (rechnungen/ZU4_dock.txt), Kapazität 0 wie ab Werk, abwechselnd 60 s Fahrt mit 5, 10 oder 19 A und 30 s Stillstand: In 21 von 30 Fällen verschwindet die Bitte mindestens einmal. Beim typischen neuen oder gealterten Akku geschieht das 0- bis 1-mal, beim besten neuen Akku einmal, mit der schlechtesten Zelle oder gealtert bei 0 °C 1- bis 5-mal, jeweils für höchstens rund 1 min; UV_DOCK steht dann bis zu 6-mal im Protokoll. Mit eingetragener Kapazität verdeckt SOC_DOCK das in 21 von 30 Fällen.",
+   "empfehlung": "Firmware und Vertrag: GO_TO_DOCK nach Stufe 2 halten, bis Laden erkannt ist oder die errechnete Ruhespannung mindestens 1 V über der Schwelle liegt. Linux: eine begonnene Rückfahrt bis zum Ladebeginn zu Ende führen, zusammen mit W09-03. Hosttest mit wechselnder Last und einem Quellwiderstand ungleich 80 mΩ ergänzen.",
+   "auswirkung": "Je nach Umsetzung in Linux bricht der Roboter die Rückfahrt ab und nimmt wieder Aufträge an; die kleine Reserve bis Stufe 3 (rund 4 % Ladung) schrumpft, und das Protokoll füllt sich mit gleichen Warnungen. Stufe 3 und der Einbruch-Stopp bleiben wirksam. Betroffen ist nur die Software; vor der Bestellung ist nichts zu entscheiden.",
+   "quellen": [
+    "contracts/hardware/pmu-can-interface.md, „Threshold checks“ und „Planned stops by the PMU“",
+    "contracts/hardware/pmu-battery.md, „State of Charge“",
+    "ENTSCHEIDUNGEN.md, E11"
+   ]
+  }
+ ],
+ "bemerkung": "Firmware-Kern unverändert aus dem Paket kopiert (kopie/ZU4, Vergleich ohne Unterschied; Host-Tests test_battery, test_app und test_logic ohne Fehler). Akku, BMS, Ladegerät und Station sind Modelle; das BMS des wirklichen Akkus ist unbekannt, die Station gibt es noch nicht, und am echten Akku wurde nichts gemessen. Restladungen hängen an der Ruhekennlinie (Streuung der drei benutzten Kennlinien rund 3 bis 5 Prozentpunkte). Keine der sechs Bewertungen verlangt für sich eine Änderung der Platine; vor der Bestellung nötig ist die Messung aus W02-01, und bei W14-01 ist vorher zu entscheiden, ob ein Eingang für einen Akkufühler dazukommt.",
+ "dateien": [
+  "rechnungen/ZU4_kennlinie.py",
+  "rechnungen/ZU4_kennlinie.txt",
+  "rechnungen/ZU4_kennlinie.json",
+  "rechnungen/ZU4_ocv.h",
+  "rechnungen/ZU4_fw.h",
+  "rechnungen/ZU4_bauen.sh",
+  "rechnungen/ZU4_soc.c",
+  "rechnungen/ZU4_soc.txt",
+  "rechnungen/ZU4_soc_abhilfe.c",
+  "rechnungen/ZU4_soc_abhilfe.txt",
+  "rechnungen/ZU4_abfahrt.c",
+  "rechnungen/ZU4_abfahrt.txt",
+  "rechnungen/ZU4_ergaenzung.c",
+  "rechnungen/ZU4_ergaenzung.txt",
+  "rechnungen/ZU4_laden.c",
+  "rechnungen/ZU4_laden.txt",
+  "rechnungen/ZU4_zellen.c",
+  "rechnungen/ZU4_zellen.txt",
+  "rechnungen/ZU4_stufen.c",
+  "rechnungen/ZU4_stufen.txt",
+  "rechnungen/ZU4_dock.c",
+  "rechnungen/ZU4_dock.txt",
+  "rechnungen/ZU4_einlernen.c",
+  "rechnungen/ZU4_einlernen.txt",
+  "rechnungen/ZU4_temperatur.py",
+  "rechnungen/ZU4_temperatur.txt",
+  "rechnungen/ZU4_werte.py",
+  "rechnungen/ZU4_werte.txt",
+  "rechnungen/ZU4_stopp.c",
+  "rechnungen/ZU4_stopp.txt",
+  "rechnungen/ZU4_stopp_drossel.c",
+  "rechnungen/ZU4_stopp_drossel.txt",
+  "rechnungen/ZU4_stopp_ovp.c",
+  "rechnungen/ZU4_stopp_ovp.txt",
+  "rechnungen/ZU4_w02.py",
+  "rechnungen/ZU4_w02.txt",
+  "notizen/ZU4.md",
+  "notizen/ZU4_schreiben.py"
+ ]
+}

@@ -1,6 +1,6 @@
 # Auftrag: Abschlusstabelle der 132 Prüfpunkte
 
-Lies `A/auftrag/ENDREDAKTION.md`, `A/stand/pruefpunkte_berichtigt.json` (Pflichtquelle: berichtigte Sätze ersetzen die alten), die Prüfpunkte in `P/…/PRUEFKONZEPT.md` Abschnitt 8, `A/ergebnisse/*.json` (Felder `pruefpunkte`), `A/gegenpruefung/*.json` (Felder `stichproben`, `urteile`), `A/stand/themen.json`, `A/endfassung/*.json`, `A/stand/schweren.json`.
+Lies `A/auftrag/ENDREDAKTION.md`, alle `A/stand/pruefpunkte_berichtigt_*.json` (Pflichtquelle: `nachweis_neu` ist die Grundlage, berichtigte Sätze ersetzen die alten), die Prüfpunkte in `P/…/PRUEFKONZEPT.md` Abschnitt 8, `A/ergebnisse/*.json` (Felder `pruefpunkte`), `A/gegenpruefung/*.json` (Felder `stichproben`, `urteile`), `A/stand/themen.json`, `A/endfassung/*.json`, `A/stand/schweren.json`.
 
 Schreibe `A/stand/pruefpunkte.json`: `[{"id": "B01.1", "ergebnis": "bestanden|befund|nicht_pruefbar|nicht_geprueft", "nachweis": "ein bis vier Sätze: was geprüft wurde, wie, mit welcher Zahl; bei teilweise offenem Punkt, was fehlt", "themen": ["TH001"]}]` für **alle** 132 Prüfpunkte.
 1. `befund`, sobald ein Thema der Schwere K, H, M oder N zu diesem Prüfpunkt gehört (Feld `pruefpunkt` oder `weitere_pruefpunkte`) oder eine Stichprobe nicht hielt. Nur Hinweise (I): `befund` mit Verweis ist zulässig, wenn der Hinweis den Prüfpunkt betrifft.

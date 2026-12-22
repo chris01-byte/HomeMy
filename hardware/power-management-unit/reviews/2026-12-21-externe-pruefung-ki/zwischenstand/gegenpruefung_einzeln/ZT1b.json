@@ -1,31 +1,139 @@
 {
  "art_der_datei": "gegenpruefung",
  "bereich": "ZT1b",
+ "runde": "3, Einzelauftrag ZT1, Weg Rechnung und Datenblatt",
  "urteile": [
   {
    "befund": "T04-01",
-   "urteil": "bestaetigt",
-   "schwere": "H",
+   "urteil": "teilweise",
+   "schwere": "M",
    "sicherheit": "wahrscheinlich",
-   "begruendung": "ZWISCHENSTAND, Rechnung läuft noch. Die eigene Zeitschrittrechnung (Python) und eine zweite Rechnung mit anderem Integrationsverfahren zeigen den beschriebenen Ablauf unabhängig: Bus schwingt an die Klemmspannung, Strom kehrt um, U1 sperrt Q4 bis Q6 bei 12 bis 27 A Rückstrom, BATT_SENSED_P fällt für rund 0,6 µs unter −1 V.",
-   "eigener_nachweis": "rechnungen/ZT1b_modell.py, ZT1b_streuung.py, ZT1b_gegenrechnung.py; LM74930-Q1 SNOSDF6 S. 5, 8, 24, 31; LM5050-1 SNVS629F S. 16 und 17."
+   "begruendung": "Der Mechanismus ist richtig: Öffnet das Motion-Gate unter Last, schwingt der Systembus an die Klemmspannung, der Strom der Akkuschleife kehrt um, U1 sperrt Q4 bis Q6, und für den Rückstrom gibt es am Akkueingang keinen Freilaufweg (Netzliste: gegen Masse nur C1 mit rund 70 nF bei 40 V und das nach beiden Seiten klemmende D1). VS und CS− von U1 liegen dort ohne Schutz und vertragen −1 V. Häufigkeit und Tiefe sind aber deutlich zu hoch angesetzt. Nach meiner Rechnung sperrt U1 bei 97 bis 100 % der Stopps ab 30 A, VS fällt dabei jedoch nur in 1,7 bis 8 % der Stopps mit angeschlossenen Wandlern und in 8 bis 16 % ohne Wandler unter −1 V (30 bis 80 A), im Median auf −2 bis −10 V für 0,15 bis 0,5 µs. Unter −20 V sind es höchstens 1,4 %; −30 V erreichen nur seltene ungünstige Kombinationen (zum Beispiel 34 V Akku, 1,6 µH, träger Vergleicher). Grund: U1 misst zwischen A und C nicht nur den Durchlasswiderstand. Meine Feldrechnung der wirklichen Kupferflächen mit den Schlitzen in In1 und In2 ergibt 0,70 mΩ und 1,1 bis 1,4 nH bei 60 kHz (rund 2 nH bei 20 kHz). Bei −10 A/µs spricht der Vergleicher deshalb schon an, während noch Strom zum Bus fließt, und Q4 bis Q6 öffnen im Median bei 3 bis 8 A Rückstrom statt bei 8 bis 20 A. Eintritt: ohne jeden Fehler, im bestimmungsgemäßen Betrieb, denn FW-50 stoppt über 50 A (monitor.c Z. 65 und 109 bis 111), U2 löst bei 57 bis 64 A aus, J22 wirkt bei jedem Strom, und der Prüfplan (V3) verlangt Auslöseversuche. Bezogen auf die einzelne Platine verletzen 18 % (mit Wandlern) bis 56 % (ohne) bei mindestens einem Betriebspunkt zwischen 30 und 64 A den Grenzwert. Schwere M: ein nicht abgedeckter Toleranzfall, der sich durch Bestückung beheben lässt (C1 mit 1 µF auf demselben Platz). Für H fehlt, dass eine Platinenänderung nötig oder der Fall häufig ist; ohne Gegenmaßnahme liegt er wegen der Rolle von U1 nahe an H. Betrifft die Bestückung; vor der Bestellung der Bestückung entscheiden, nachträglich nur mit Nacharbeit von Hand.",
+   "eigener_nachweis": "Rechnung: eigenes Zeitschrittmodell in Python (ZT1b_modell.py) mit den Kapazitäts- und Übertragungskennlinien der Datenblätter, D2 mit seiner wirklichen Masse (33,2 mm Bahn, 82 mΩ, selbst nachgemessen), U3/U4 und Wandlern; Gegenrechnung mit anderem Verfahren (LSODA) stimmt im Minimum auf 2,5 V und bei deutlicher Unterschreitung in der Dauer auf 0,05 µs; nur zwei Fälle genau an der Ansprechschwelle entscheiden verschieden (ZT1b_gegenrechnung.txt). Grenzstrom für −1 V: 12,6/14,0/15,3 A bei 1 µH und 34/38/41,5 V Akku, 10 bis 12,5 A bei 1,5 µH. Feldrechnung der Messstrecke mit Selbsttest gegen die Bandleitungsformel (ZT1b_abgriff_fein.txt, ZT1b_peec_test.txt): Gleichstrom 0,33 mΩ, davon 0,08 mΩ Kupfer. Streuung mit je 2500 Ziehungen (ZT1b_streuung.txt; Akku 34 bis 41,5 V, Schleife 0,6/1,0/2,0 µH, 35 bis 85 mΩ): VS unter −1 V mit Wandlern 1,4/2,3/1,7/2,3/8,1/6,4/4,0/3,6 % bei 20–30/30–40/40–50/50–60/60–70/70–80/80–100/100–120 A, ohne Wandler 4,8/9,2/10,5/10,7/15,8/8,2/6,3/2,2 %. Setze ich statt der Feldrechnung 0,3 bis 0,9 nH an, erhalte ich 32 bis 43 % mit rund −23 V im Median und Spitzen bis −58 V, also etwa die Werte des Finders; mit 1,6/2,2/3,0 nH 13/6/1 % (ZT1b_messschleife.txt). Unter 2,7 V (POR-Schwelle von VS) fällt der Pin in 3 bis 9 % mit und 10 bis 19 % ohne Wandler (20 bis 70 A). Pins im negativen Fall, 45 bis 65 A (ZT1b_klemmstrom.txt): Leitet die Schutzstruktur von U1 (angenommen 0,2 bis 1,5 Ω), fließen 0,6 bis 9 A über VS und 0,4 bis 6 A über CS− für 0,1 bis 0,45 µs; die ESD-Prüfung HBM 2 kV entspricht 1,3 A für 0,15 µs. An U11 sind es 0,1 bis 2,3 A je Eingang statt 5 mA. A und OUT (−65 V) sowie C gegen A (85 V) werden eingehalten. Datenblatt: LM74930-Q1 SNOSDF6 (Oktober 2023, noch aktuell) S. 5: VS, C, CS+, CS−, ISCP −1 V, ohne Pulsangabe und ohne zulässigen Strom, empfohlen mindestens 0 V; S. 8 und Bild 6-16 (S. 12): Verzug 0,5 µs typisch, 0,95 µs höchstens, in der Kurve 0,59 bis 0,71 µs; S. 24 und 31 (Bild 8-1, 8-14): Shunt, CS+, CS− und ISCP hinter der idealen Diode, VS hinter Widerstand, 1 µF und Z-Diode; Bild 8-1 zeigt außerdem 1 µF an der gemeinsamen Source; S. 31 nennt die Rückstromsperre ausdrücklich als Ursache solcher Spitzen. Dieselbe Lage zeigt das Prüfboard (SLUUCW6 S. 11). Genau diesen Vorgang beschreibt TI beim LM5050-1 (SNVS629F S. 16, 17 und 21): Der Eingang sieht beim Sperren eine negative Spitze; vorgesehen sind eine Schottky-Diode von Masse an den Eingang und 1 µF. INA228 SLYS021A S. 3 und 34: −0,3 V, 5 mA.",
+   "berichtigung": "Der Kern (Akkueingang nach unten ungeschützt, Shunt und VS vor statt hinter der Rückstromsperre) steht schon in B03A-01 und B04-02; neu ist nur, dass ein normaler Stopp ihn auslösen kann. Zu berichtigen: (1) Titel: „kann den Akkueingang für 0,15 bis 0,7 µs unter −1 V ziehen, meist auf −2 bis −10 V, in ungünstigen Fällen auf −30 V“ statt „−20 bis −40 V für rund 0,7 µs“; möglich ab rund 20 bis 30 A. (2) Häufigkeit rund 2 bis 8 % der Stopps mit und 8 bis 16 % ohne Wandler statt 27 bis 35 %; ein Prüfstandslauf ohne Wandler ist der strengere, nicht der mildere Versuch. (3) Abriss im Median bei 3 bis 8 A, 95-%-Wert 11 bis 17 A. (4) Die von TI genannte Grenze 85 V minus Ausgangsspannung (S. 32) schützt nur C gegen A; für VS, CS+, CS− und ISCP gilt −1 V. (5) Schwere M statt H. EMPFEHLUNG: Der gedämpfte Kondensator am Systembus wirkt, auch im ungünstigsten Fall: 100 µF mit zusammen 0,13 bis 0,7 Ω oder 47 µF mit 0,3 Ω lassen VS in 2 × 600 Ziehungen (Feldrechnung und 0,6 nH) nie unter +22 V fallen und beseitigen zugleich T04-02. Einfacher und ohne Platinenänderung wirkt C1 mit 1 µF/100 V (X7S, 0805, möglichst mit flexibler Endkappe, zum Beispiel TDK C2012X7S2A105K125AE): kleinster Wert +10,6 V, bei 0,6 nH −0,9 V; gegen T04-02 hilft er nicht. DC-Bias-Kurve und Bauhöhe vor der Wahl prüfen. Beides zusammen empfehle ich. Klemmdiode allein: wirkt nicht ausreichend (−2,5 bis −3,5 V, bei 0,6 nH bis −8 V), wie der Finder sagt. VS über Vorwiderstand und Kondensator allein: wirkt nicht, CS+, CS− und ISCP bleiben ungeschützt, und OUT gegen VS (−65 V) wird unter rund −23 V am Eingang verletzt (N32-01). 5 µF Keramik allein: bei 0,6 nH schlechter (51 statt 41 %), nach der Feldrechnung besser (0,2 statt 2,8 %), also keine verlässliche Abhilfe. Die Rückstromsperre abzuschalten (MODE low) würde helfen, verletzt aber BAT-003. Messung wie vorgeschlagen, zusätzlich ohne Wandler und mit einem Akku unter 37 V."
   },
   {
    "befund": "T04-02",
-   "urteil": "unklar",
+   "urteil": "teilweise",
    "schwere": "M",
-   "sicherheit": "verdacht",
-   "begruendung": "ZWISCHENSTAND: noch nicht zu Ende gerechnet.",
-   "eigener_nachweis": "Rechnung folgt."
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt und tritt häufiger ein als gemeldet: Nach dem Stopp sperrt U1 den Rückweg zum Akku, der Bus bleibt auf 45,5/49,1/52,2 V (5/50/95 %) stehen und sinkt nur mit rund 1,2 V je Millisekunde. Liegt er über der Überspannungsschwelle von U3 und U4 (48,45/49,44/50,43 V), trennen beide nach 8,5 bis 14 µs und schalten erst unter 44,9 bis 47,4 V wieder ein. Meine Rechnung ergibt das in 29/31/41/50 % der Stopps aus 40–50/50–60/60–70/80–100 A, für 3,8 bis 4,1 ms im Median und 5,1 bis 5,3 ms im 90-%-Wert. Zwei Gründe für die höhere Häufigkeit: U1 sperrt wegen der induktiven Messstrecke fast immer und früh, und nach ihrer Schnellabschaltung leiten U3/U4 nicht nach 4 bis 40 µs wieder, wie der Finder ansetzt, sondern laut TI „langsam“; im Oszillogramm Bild 8-16 fließt erst nach rund 0,8 ms wieder Strom. So lange entlädt niemand den Bus. Eintritt: im bestimmungsgemäßen Betrieb ohne Fehler, ab rund 30 A. Die Folge (Rechner geht aus) hängt an der unbekannten Eingangskapazität des PC-Wandlers: Mit 100 bis 1000 µF und 25 bis 65 W fällt er in 14 bis 20 % der Stopps aus 40 bis 70 A unter 22,6 V. Der 5-V-Wandler überbrückt typisch 18 ms. Schwere M: nicht abgedeckter Toleranzfall, lösbar durch Bestückung und Messung; verletzt die Entscheidung E4c (Rechner läuft weiter), aber keine gesperrte Anforderung. Betrifft Bestückung und Zubehör. Vor der Bestellung zu entscheiden ist nur, ob ein Kondensator am Systembus einen eigenen Platz bekommt; nachrüsten geht auch danach (TP6 und TP15).",
+   "eigener_nachweis": "ZT1b_ovp.txt (Ausgangswerte aus 2500 Ziehungen, ZT1b_streuung.txt): OVP trennt in 1/13/29/31/41/50/50/48 % bei 20–30/30–40/40–50/50–60/60–70/70–80/80–100/100–120 A. Entladestrom aus der Netzliste 4,9 bis 5,9 mA: U3 und U4 je 1,38 mA (höchstens 1,7), U2 0,6 bis 0,7 mA und 0,2 mA an seinen Messeingängen, acht Teiler 1,2 mA, R250 0,46 mA bei 48 V; wirksame Buskapazität rund 4,5 µF. Mit Eingangsdrosseln von 2 bis 8 µH in einem oder beiden Wandlern bleiben 38 oder 24 % statt 42 % (45 bis 110 A, ZT1b_wandler.txt). Ohne angeschlossene Wandler lässt sich der Fall nicht prüfen. TPS2663 SLVSE94G S. 6 (Schwellen), S. 7 (Schnellabschaltung 3 × IOL = 8,9 und 5,9 A), S. 8 (8,5/11/14 µs; Wiedereinschalten 58/129/225 µs), S. 9 (2,2/3,2/4,5 µs), S. 19 (PGTH) und S. 24 mit Bild 8-16. Teiler R43/R44 und R53/R54 402 kΩ/10 kΩ, kein Kondensator (Netzliste). LM74930-Q1 S. 8: Q4 bis Q6 schalten erst wieder ein, wenn A 150 bis 200 mV über C liegt.",
+   "berichtigung": "Berührt B16X-02 (Überspannungsabschaltung der eFuses nach einem Armkurzschluss, dort 58 bis 225 µs); neu sind der normale Stopp als Auslöser und die Dauer von Millisekunden. Zu berichtigen: Häufigkeit rund 30 bis 50 % statt 11 bis 39 % der Stopps ab 45 A, Dauer im Median rund 4 ms (90 %: 5,3 ms) statt 5,4 bis 6,0 ms (6,4 bis 8,1 ms). EMPFEHLUNG: wirkt mit Änderung. 10 nF an R44 und R54 lösen im Median nach 0,25 ms trotzdem aus. Das genügt nur, wenn U3 oder U4 vorher wieder leiten; bei 0,8 ms wie im TI-Oszillogramm bleiben 34 % der Stopps ab 45 A betroffen (ohne Filter 45 %). Mit 47 nF sind es 0,5 % (ZT1b_ovp_filter.txt); dafür trennt die eFuse bei echter Überspannung erst nach 0,3 bis 1 ms, so lange muss der PC-Wandler die Klemmspannung von D1/D2 (bis rund 55 V) aushalten. Besser ist der gedämpfte Kondensator aus T04-01 (47 bis 100 µF mit 0,13 bis 0,7 Ω): In der Rechnung löst die Überspannungsabschaltung damit nie aus. Ein größeres C1 hilft hier nicht. Eingangskapazität des PC-Wandlers messen und SYS_BUS_P, J9 und FLT von U3 beim Stoppversuch mitschreiben; der Versuch muss mit angeschlossenen Wandlern laufen."
   }
  ],
  "stichproben": [],
- "neue_befunde": [],
- "bemerkung": "Zwischenstand, wird überschrieben.",
+ "neue_befunde": [
+  {
+   "id": "N32-01",
+   "bereich": "B04",
+   "pruefpunkt": "B04.2",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Abhilfe „VS von U1 hinter Vorwiderstand und Kondensator“ reicht allein nicht: Bei negativem Akkueingang überschreiten dann OUT gegen VS (−65 V) und CAP gegen OUT (85 V) ihre Grenzen",
+   "ort": {
+    "refdes": [
+     "U1.22",
+     "U1.15",
+     "U1.2",
+     "U1.23",
+     "U1.19",
+     "U1.20",
+     "U1.18",
+     "C2"
+    ],
+    "netze": [
+     "BATT_SENSED_P",
+     "MAIN_COMMON",
+     "MAIN_CAP",
+     "MAIN_KELVIN_N"
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "B04-02 und T04-01 empfehlen, VS von U1 über einen Vorwiderstand und mindestens 1 µF zu versorgen. Heute folgt VS dem Akkueingang unmittelbar, deshalb bleiben VS und OUT auf gleicher Spannung. Mit dem RC-Glied bleibt VS bei einer negativen Spitze auf 34 bis 42 V stehen, während OUT und A über die leitenden Q1 bis Q3 mit dem Eingang ins Negative gehen. Zwei andere Grenzwerte werden dann verletzt: OUT gegen VS (mindestens −65 V) und CAP gegen A und OUT (höchstens 85 V). CS+, CS− und ISCP hängen weiter am Shunt vor dem Schalter und bleiben so ungeschützt wie bisher. N21-01 nennt für dieselbe Abhilfe nur die Gegenrichtung (OUT mehr als 16,5 V über VS).",
+   "nachweis": "Datenblatt S. 5: OUT gegen VS −65 bis 16,5 V, CAP gegen A und OUT −0,3 bis 85 V, VS, CS+, CS− und ISCP mindestens −1 V; S. 7: CAP gegen VS 11,9 bis 14,1 V. Mit VS = 42 V ist die erste Grenze erreicht, sobald der Eingang unter 42 − 65 = −23 V fällt, mit 34 V unter −31 V; die zweite unter 42 + 13,2 − 85 = −30 V. Beim Kurzschluss der Akkuzuleitung (B03A-01) klemmt D1 erst bei −48 bis −53 V: OUT gegen VS dann −82 bis −95 V, CAP gegen OUT 94 bis 109 V. In T04-01 reichen die ungünstigsten Stopps bis rund −30 V. TI legt in Bild 8-1 und 8-14 zusätzlich Shunt, CS+, CS− und ISCP hinter die ideale Diode.",
+   "empfehlung": "Den Knoten selbst begrenzen, nicht nur VS entkoppeln: Eingangskapazität von mindestens 0,5 µF wirksam an BATT_SENSED_P (C1 mit 1 µF) und für den Kurzschluss der Zuleitung eine Klemme gegen Masse, die unter 65 V minus Akkuspannung bleibt, also höchstens rund 20 V negativ, besser rund 1 V. Ein RC-Glied an VS nur zusätzlich und mit der Diode von MAIN_COMMON nach VS (N21-01).",
+   "auswirkung": "Wer nur VS entkoppelt, hält den Befund für behoben, während U1 beim Rückstromabriss an anderen Pins überlastet wird.",
+   "quellen": [
+    "TI LM74930-Q1, SNOSDF6 (Oktober 2023), S. 5, 7, 24 und 31"
+   ]
+  },
+  {
+   "id": "N32-02",
+   "bereich": "B04",
+   "pruefpunkt": "B04.6",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "wahrscheinlich",
+   "titel": "U1 misst zwischen A und C über Kupfer und geschlitzte Innenlagen mit: Bei jedem schnellen Stromabfall sperrt er Q4 bis Q6, bevor Rückstrom fließt",
+   "ort": {
+    "refdes": [
+     "U1.2",
+     "U1.24",
+     "Q3",
+     "Q4",
+     "Q5",
+     "Q6"
+    ],
+    "netze": [
+     "MAIN_COMMON",
+     "SYS_BUS_P",
+     "MAIN_DGATE",
+     "MAIN_HGATE"
+    ],
+    "lage": "B.Cu",
+    "koordinate_mm": [
+     65.26,
+     91.92
+    ],
+    "datei": "hardware/power-management-unit/rev-a3-layout-280x260/kicad/HomeMy_PMU_RevA.kicad_pcb"
+   },
+   "beschreibung": "TI verlangt, A und C dicht an Source und Drain der idealen Diode anzuschließen. Hier greift A bei (65,26 | 91,92) an der Source-Seite von Q3 ab, 19 mm vor den Source-Pins von Q4 bis Q6, und C bei (88,91 | 90,27) auf B.Cu. Dazwischen liegen neben den MOSFETs Kupferflächen, deren Rückleiter unterbrochen ist: Auf In1 trennen die Gate-Bahnen bei x = 65 und x = 84 mm die Massefläche, auf In2 sind die Freistellungen der Viafelder bei x = 45 bis 52, 71 bis 79 und 101 bis 113 mm zu großen Löchern zusammengewachsen. Fällt der Strom schnell, erscheint an A–C eine zusätzliche Spannung von mehr als 10 mV, und U1 erkennt Rückstrom, obwohl der Strom noch zum Bus fließt. Das ist die Ursache dafür, dass der Bus nach einem Stopp fast immer vom Akku getrennt zurückbleibt (T04-02). Zugleich begrenzt es den Rückstrom beim Sperren und damit die negative Spitze aus T04-01.",
+   "nachweis": "Feldrechnung mit Teilinduktivitäten auf dem Kupfer der Platinendatei (rechnungen/ZT1b_abgriff_fein.txt, Selbsttest ZT1b_peec_test.txt): Gleichstrom 0,33 mΩ bei 25 °C (davon 0,08 mΩ Kupfer), bei 60 kHz 0,69 bis 0,70 mΩ und 1,1 bis 1,4 nH, bei 20 kHz rund 2 nH; ohne die Schlitze 0,5 bis 0,8 nH. Verlauf für 60 A, 36,5 V und 1 µH (ZT1b_verlauf.txt): Die Schwelle −10,5 mV ist 6,6 µs nach dem Stopp bei noch rund 20 A Vorwärtsstrom unterschritten; die FETs öffnen bei −3,5 A. In 97 bis 100 % der Ziehungen ab 30 A sperrt U1 (ZT1b_streuung.txt). Die in B04-07 genannten Ströme (9 bis 64 A) gelten nur für langsame Rückspeisung.",
+   "empfehlung": "In Rev B A und OUT getrennt führen, A an die Source von Q4 bis Q6 und C an deren Drain legen und die Gate-Bahnen nicht quer durch die Rückleiterfläche ziehen. Reihenfolge beachten: Erst Eingangskondensator und gedämpften Buskondensator (T04-01) vorsehen. Mit einer Messstrecke von 0,3 bis 0,9 nH und sonst unveränderter Schaltung fiele VS in 32 bis 43 % statt in 2 bis 13 % der Stopps aus 45 bis 65 A unter −1 V.",
+   "auswirkung": "Ohne eigene Schadensfolge; die ideale Diode verhält sich beim Stopp anders, als die Unterlagen annehmen. Eine gut gemeinte Verbesserung der Messleitungen allein würde T04-01 verschärfen.",
+   "klaerung": "V(A)−V(C) an U1.2 und U1.24 zusammen mit dem Akkustrom bei einem Stopp aus 30 bis 60 A aufzeichnen.",
+   "quellen": [
+    "TI LM74930-Q1, SNOSDF6 (Oktober 2023), S. 8, 28 und 32"
+   ]
+  }
+ ],
+ "bemerkung": "Antworten auf die sieben Fragen des Einzelauftrags stehen in notizen/ZT1b.md. Unsicher bleiben die Daten der Akkuschleife und der Wandlereingänge (Teile noch nicht festgelegt), das Zurückspringen der PTVS1-Dioden und der Verzug des Rückstromvergleichers bei kleiner Übersteuerung (von TI nicht angegeben). Der größte Unterschied zum Finder entsteht allein durch die Messstrecke A–C von U1; eine Messung nach N32-02 klärt ihn. Ob U1 oder U11 bei den gerechneten Strömen Schaden nehmen, ist nicht belegt. Beiträge im TI-Forum waren nicht abrufbar (Zugriff verweigert) und sind nicht verwendet.",
  "dateien": [
+  "notizen/ZT1b.md",
   "rechnungen/ZT1b_modell.py",
-  "rechnungen/ZT1b_streuung.py",
   "rechnungen/ZT1b_gegenrechnung.py",
-  "notizen/ZT1b.md"
+  "rechnungen/ZT1b_gegenrechnung.txt",
+  "rechnungen/ZT1b_streuung.py",
+  "rechnungen/ZT1b_streuung.txt",
+  "rechnungen/ZT1b_platinen.py",
+  "rechnungen/ZT1b_platinen.txt",
+  "rechnungen/ZT1b_empfindlichkeit.py",
+  "rechnungen/ZT1b_empfindlichkeit.txt",
+  "rechnungen/ZT1b_messschleife.py",
+  "rechnungen/ZT1b_messschleife.txt",
+  "rechnungen/ZT1b_klemmstrom.py",
+  "rechnungen/ZT1b_klemmstrom.txt",
+  "rechnungen/ZT1b_verlauf.py",
+  "rechnungen/ZT1b_verlauf.txt",
+  "rechnungen/ZT1b_abhilfen.py",
+  "rechnungen/ZT1b_abhilfen.txt",
+  "rechnungen/ZT1b_ovp.py",
+  "rechnungen/ZT1b_ovp.txt",
+  "rechnungen/ZT1b_ovp_filter.py",
+  "rechnungen/ZT1b_ovp_filter.txt",
+  "rechnungen/ZT1b_wandler.py",
+  "rechnungen/ZT1b_wandler.txt",
+  "rechnungen/ZT1b_raster.py",
+  "rechnungen/ZT1b_raster_fein.py",
+  "rechnungen/ZT1b_abgriff_fein.py",
+  "rechnungen/ZT1b_abgriff_fein.txt",
+  "rechnungen/ZT1b_abgriff_dc.py",
+  "rechnungen/ZT1b_abgriff_dc.txt",
+  "rechnungen/ZT1b_anfang.py",
+  "rechnungen/ZT1b_anfang.txt",
+  "rechnungen/ZT1b_peec_test.py",
+  "rechnungen/ZT1b_peec_test.txt"
  ]
 }

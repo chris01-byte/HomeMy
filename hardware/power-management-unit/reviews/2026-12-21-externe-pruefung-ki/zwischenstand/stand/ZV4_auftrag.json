@@ -1,0 +1,207 @@
+[
+ {
+  "id": "N41-01",
+  "bereich": "B08",
+  "pruefpunkt": "B08.6",
+  "schwere": "M",
+  "art": "widerspruch_entscheidung",
+  "sicherheit": "sicher",
+  "titel": "Ein Stopp über die Service-Seite hält nicht: Die Robotersoftware darf sofort wieder freigeben, 0,2 s später sind die Antriebe wieder scharf, und keine Meldung sagt ihr, dass eine Person gestoppt hat",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST",
+    "ESP_MOTION_RESET"
+   ],
+   "datei": "contracts/ros/pmu-linux.md (nachgereicht), Zeile 45; firmware/pmu-esp32/components/pmu_core/src/app.c, Zeilen 104 bis 110; src/homemy_pmu_service/homemy_pmu_service/bridge.py, Zeilen 215 bis 221"
+  },
+  "beschreibung": "B08-03 beschreibt den Not-Halt; der wirkt wenigstens, solange der Taster gedrückt ist. Für „Sofort stoppen“ und „Geordnet stoppen“ auf der Service-Seite gibt es keinen Halt: Die Befehle setzen weder Sperrbit noch Ereignis noch Quittung. Unmittelbar danach steht kein Sperrgrund mehr, und die PMU nimmt jede Freigabe einer anderen Quelle an. Die Robotersoftware sieht nur gesperrte Antriebe. Weder Statusrahmen noch Protokoll (S01-04) noch Dienst nennen den Stopp oder seine Quelle; festgehalten wird nur die letzte Freigabe. Eine Software, die nach einem unerklärten Stopp neu freigibt, hebt den Stopp der Person also auf, ohne es zu wissen. Der Beschluss vom 2026-12-19 erlaubt beiden Quellen die Freigabe jederzeit und nennt als Restrisiko, dass eine Quelle freigibt, ohne dass die andere es erwartet. Dass damit jeder Stopp auf der Seite wirkungslos werden kann, steht dort nicht, und auf der Seite fehlt der Hinweis, dass der Knopf kein Not-Halt ist.",
+  "nachweis": "Unveränderter Dienst gegen den unveränderten Kern (rechnungen/ZU1_dienst.txt, Teil A): zehnmal „Sofort stoppen“ über die Seite, danach MOTION_ENABLE von „ros“: jedes Mal angenommen, ENABLED 0,21 bis 0,24 s nach dem Stopp, Sperrgründe keine. Durch 21 Freigaben und Stopps entsteht kein Ereignis außer RECORDING_SAVED, im Status gibt es kein Feld zum Stopp. Nach „Geordnet stoppen“: während der Ablage abgelehnt, nach LOCKED angenommen. Code: app.c Z. 104–110 und 452–468, motion.c Z. 15–25 und 34–48. Suche nach MOTION_STOP_NOW, stoppen und „hält nicht“ in Verträgen, Dienst und allen 464 bisherigen Einträgen: keine Regel, kein Befund dazu. Widerlegungsversuch: SW-003 verbietet nur der PMU den selbsttätigen Wiederanlauf, und die Ablaufverwaltung bricht einen Auftrag nur bei FAULT ab (lifecycle-manager.md Z. 24). Ob die Robotersoftware von selbst neu freigibt, ist offen, sie lag nicht vor. Eintritt: bestimmungsgemäßer Betrieb ohne Fehler; M wie bei B08-03. Betrifft Dienst, Vertrag und Firmware, nichts vor der Bestellung.",
+  "empfehlung": "Im Linux-Dienst einen Halt einführen: Nach einem Stopp über die Service-Seite lehnt er jede Freigabe anderer Quellen ab, bis eine Person auf der Seite freigibt; eigene Stopps der Robotersoftware bleiben unberührt. In einer Kopie des Dienstes mit acht Zeilen erprobt (rechnungen/ZU1_dienst_halt.diff und .txt): 20 von 20 Freigaben abgelehnt, beide erlaubten Wege arbeiten weiter. Die Quelle darf nicht der Aufrufer angeben (local_api.py Z. 92). Damit der Halt einen Neustart des Dienstes übersteht, zusätzlich in der PMU das freie Sperrbit 15 nutzen und die Quelle im Befehl mitschicken. Stopp mit Quelle protokollieren und in /pmu/status zeigen; neben den Knopf schreiben: „Kein Not-Halt“. Das schränkt den Beschluss vom 2026-12-19 ein und braucht den Projektinhaber.",
+  "auswirkung": "Eine Person stoppt auf der Seite, hält den Roboter für gesperrt und geht hin; Arme und Fahrantrieb laufen wieder an.",
+  "quellen": [
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 43 bis 45",
+   "docs/decisions/2026-12-19-pmu-linux-integration.md, Zeile 11",
+   "contracts/hardware/pmu-can-interface.md, Zeilen 78 und 111 bis 113",
+   "requirements.yaml, SW-003"
+  ],
+  "fundstelle": "gegenpruefung/ZU1.json"
+ },
+ {
+  "id": "N41-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Der CAN-Vertrag erlaubt Bewegung nur im Zustand ENABLED, das Ablegen der Arme läuft aber im Zustand STOPPING_PLANNED; wörtlich umgesetzt fallen die Arme bei jedem geordneten Stopp, und drei vorgeschlagene Abhilfen verschärfen das",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "contracts/hardware/pmu-can-interface.md, Zeilen 76, 111 und 112; firmware/pmu-esp32/components/pmu_core/src/motion.c, Zeilen 52 und 183"
+  },
+  "beschreibung": "Zeile 111 des Vertrags sagt: „Linux moves drives only while the state is ENABLED.“ Beim geordneten Stopp verlässt die PMU ENABLED sofort und meldet STOPPING_PLANNED (Zustand 4, Zeile 76); genau dann soll Linux auf PARK_ARMS die Arme ablegen (Zeile 112, FW-64, E4a). Beides zugleich ist nicht erfüllbar. Empfehlungen aus dieser Prüfung übernehmen den ersten Satz und verstärken ihn: T07-02 und W09-06 lassen Linux beim Verlassen von ENABLED Auftrag und Sollwerte verwerfen; W09-04 (Pflicht BS-01) lässt dann alle Antriebe aktiv anhalten, die Gelenke mit Nachrichtentyp 4, und erwägt, dass die PMU diesen Rahmen selbst sendet. Typ 4 versetzt das Gelenk in den Zustand „Reset“, also ohne Moment. Der geordnete Stopp würde damit zum Fallenlassen, noch bevor das Gate schließt.",
+  "nachweis": "Unveränderter Kern mit einer Linux-Seite, die den Vertrag wörtlich nimmt (rechnungen/ZU1_szenarien.txt, S8): Bewegung nur in ENABLED: Die Ablage beginnt nie, Gate zu nach 10,02 s, Arme 100 % oben. Dazu Typ 4 beim Verlassen von ENABLED: Gelenke 0,02 s nach dem Tastendruck ohne Moment. RobStride RS02, PDF-S. 43: „Motor stops running“, Betriebszustand 0 „Reset mode“; PDF-S. 60: Beispielfunktion motor_reset. Suche nach STOPPING_PLANNED und „Verlassen von ENABLED“ in Verträgen, Dienst und allen bisherigen Einträgen: keine Ausnahme für das Ablegen. Widerlegungsversuch: motion.h Z. 11 („Linux moves nothing before“) zeigt, dass der Satz das Einschalten meint, und beim ersten Ablegeversuch fiele der Fehler auf; deshalb N. Die Abnahme zu BS-01 (Stopprahmen höchstens 50 ms nach dem Wechsel aus ENABLED) würde ihn aber ausdrücklich verlangen. Betrifft Vertrag und Abhilfen, nichts vor der Bestellung.",
+  "empfehlung": "Zeile 111 ergänzen: „In STOPPING_PLANNED bewegt Linux nur, was PARK_ARMS verlangt: Basis und Lift anhalten, Arme ablegen.“ In T07-02, W09-04, W09-06 und den Pflichten BS-01 und BS-02 „beim Verlassen von ENABLED“ ersetzen durch „sobald der Zustand weder ENABLED noch STOPPING_PLANNED ist“; dasselbe gilt für Stopprahmen, die die PMU selbst sendet. Abnahme: kurzer Tastendruck bei erhobenen Armen in der Nachbildung; vor LOCKED darf kein Rahmen vom Typ 4 auf dem Bus stehen.",
+  "auswirkung": "Die Arme fallen bei jedem Ausschalten, Ladebeginn und Temperaturstopp statt nur im Notfall.",
+  "quellen": [
+   "contracts/hardware/pmu-can-interface.md, Zeilen 76, 77, 111 und 112",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-64; ENTSCHEIDUNGEN.md, E4a",
+   "RobStride RS02 User Manual 260713, PDF-S. 43, 54 und 60",
+   "rechnungen/W09_pflichten.md, BS-01 und BS-02"
+  ],
+  "fundstelle": "gegenpruefung/ZU1.json"
+ },
+ {
+  "id": "N41-03",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "verdacht",
+  "titel": "Linux-Dienst: Wartet ein Befehl der Robotersoftware länger als rund 0,4 s auf die Antwort der PMU, bleiben Zustandsmeldungen auf derselben Verbindung liegen; der Dienst meldet dann FAULT, und die Arme fallen",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "datei": "src/homemy_pmu_service/homemy_pmu_service/local_api.py (nachgereicht), Zeilen 76 bis 95; bridge.py, Zeilen 17 und 192 bis 200"
+  },
+  "beschreibung": "Der Dienst bearbeitet jede Verbindung der lokalen Schnittstelle nacheinander. Ein Befehl hält sie an, bis die PMU antwortet, höchstens dreimal 0,3 s. Zustandsmeldungen auf derselben Verbindung bleiben so lange liegen; nach 0,5 s ohne Meldung trägt das Lebenszeichen FAULT, und die PMU sperrt sofort. Der Vertrag verlangt keine getrennten Verbindungen für Befehle und Zustandsmeldungen. Die PMU antwortet sonst in Millisekunden. Ihre Regelaufgabe steht aber still, während sie einen Flash-Sektor für Protokoll, Verlauf oder Akkustand löscht; das dauert laut Moduldatenblatt typisch 70 ms, höchstens 500 ms.",
+  "nachweis": "Echter Dienst, Gegenstelle mit einstellbarer Antwortzeit (rechnungen/ZU1_dienst.txt, Teil B2): Antwort nach 0,05 und 0,35 s ohne Folge; nach 0,55 s FAULT 0,48 s nach dem Befehl; ohne Antwort FAULT nach 0,47 bis 0,59 s. storage.c Z. 84 bis 90: ring_write löscht in der Regelaufgabe. Unveränderter Kern: FAULT sperrt nach 0,01 bis 0,11 s ohne PARK_ARMS (ZU1_szenarien.txt, S3). Widerlegungsversuch: Nutzt die Brücke zwei Verbindungen oder bleibt das Löschen unter rund 0,4 s, geschieht nichts. Betrifft Dienst und Vertrag, nichts vor der Bestellung.",
+  "empfehlung": "Im Vertrag getrennte Verbindungen für Zustandsmeldungen und Befehle verlangen, oder im Dienst Befehle in einem eigenen Faden ausführen, damit „lifecycle“ immer sofort verarbeitet wird.",
+  "auswirkung": "Eine harmlose Verzögerung lässt die Arme fallen; im Protokoll steht nur ein Fehler von Linux.",
+  "klaerung": "In src/homemy_pmu_bridge nachsehen, ob Zustandsmeldungen und Befehle denselben Socket benutzen; am Modul die längste Löschzeit eines Sektors messen.",
+  "quellen": [
+   "Espressif, ESP32-S3-WROOM-1 Datasheet v1.8, Tabelle 6-8, S. 30",
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 23, 24 und 33 bis 39"
+  ],
+  "fundstelle": "gegenpruefung/ZU1.json"
+ },
+ {
+  "id": "N42-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Jedes normale Ausschalten schreibt eine falsche Aufzeichnung „Lebenszeichen fehlt“; nach 16 Ausschaltvorgängen ist die Aufzeichnung eines echten Fehlers überschrieben",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MAIN_HOLD"
+   ],
+   "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 38; contracts/hardware/pmu-recorder.md, Zeilen 12 und 19; contracts/hardware/pmu-events.yaml, Zeile 46"
+  },
+  "beschreibung": "Beim geordneten Herunterfahren endet das Lebenszeichen mit den Startwerten immer mindestens 10 s, bevor die PMU abschaltet: Linux beendet den Dienst, meldet zuletzt POWEROFF_READY, und die PMU wartet noch poweroff_after_ready_ms. Die Firmware wertet dieses erwartete Ende wie einen Ausfall. Nach 0,5 s entsteht HEARTBEAT_LOST mit der Stufe „stopp“, und weil Aufzeichnungen ab dieser Stufe ausgelöst werden, schreibt sie 5 s später ein volles Bild in den Platz mit der ältesten Aufzeichnung. Es gibt 16 Plätze. Nach 16 Ausschaltvorgängen stehen dort nur noch falsche Aufzeichnungen. Eine Wiederholsperre im laufenden Betrieb (F04-02) hilft nicht, weil zwischen den Ausschaltvorgängen ein Neustart liegt. N37-01 betrifft eine andere falsche Meldung beim Ausschalten, die nur das Ereignisprotokoll belastet.",
+  "nachweis": "Code: lifecycle.c Z. 38 prüft nur „linux_seen und kein gültiges Lebenszeichen“, nicht shutting_down; app.c Z. 21 und 22 lösen jede Aufzeichnung ab rec_trigger_severity (Startwert 2 = stopp) aus; recorder.c Z. 181 bis 192 wählt den Platz mit der ältesten Aufzeichnung. Versuch mit unverändertem Kern und 16 Plätzen (rechnungen/ZU2_aufzeichnung.txt): echter Kurzschluss am Motion-Gate aufgezeichnet, danach normale Ausschaltvorgänge mit dem Taster; nach dem 15. ist die Aufzeichnung noch da, nach dem 16. überschrieben. rechnungen/ZU2_ausschalten.txt: HEARTBEAT_LOST 0,7 s, RECORDING_SAVED 5,7 s nach dem Taster, Hauptschalter aus nach 18,3 s. Widerlegungsversuch: Endete das Lebenszeichen erst mit POWEROFF_READY, blieben immer noch 10 s ohne Lebenszeichen. Suche in allen 471 bekannten Einträgen und Urteilen: nicht gemeldet.",
+  "empfehlung": "HEARTBEAT_LOST nicht setzen, wenn das Ende erwartet ist: Antriebe gesperrt und die PMU fährt herunter oder der letzte gemeldete Zustand war SHUTTING_DOWN. Die Sperre der Antriebe hängt nicht an diesem Ereignis und bleibt unverändert. In einer Kopie des Kerns erprobt (wenige Zeilen in lifecycle.c, rechnungen/ZU2_bau/kern_ausschalten.diff): Nach 17 Ausschaltvorgängen ist die echte Aufzeichnung erhalten, test_app und test_logic bestehen (162 und 83 Prüfungen). Einen Hosttest für das normale Ausschalten ergänzen.",
+  "auswirkung": "Bei täglichem Aus- und Einschalten fehlt nach gut zwei Wochen die Messkurve des letzten echten Fehlers, und jedes Ausschalten steht als Stopp im Protokoll. Keine Gefahr für Personen.",
+  "quellen": [
+   "Prüfpaket, firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, app.c und recorder.c",
+   "contracts/hardware/pmu-recorder.md, Zeilen 5, 12 und 19",
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 27 und 64",
+   "FIRMWARE_ANFORDERUNGEN.md, FW-72 und FW-75"
+  ],
+  "fundstelle": "gegenpruefung/ZU2.json"
+ },
+ {
+  "id": "N42-02",
+  "bereich": "B20",
+  "pruefpunkt": "B20.5",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Beginnt die Robotersoftware das Herunterfahren, erfährt die PMU es erst am Ende: Die LED blinkt bis dahin rot statt violett, und hängt Linux dabei, bleibt der Roboter rund 10 Minuten statt höchstens 90 s eingeschaltet",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "ESP_MAIN_HOLD",
+    "LED_DATA_3V3"
+   ],
+   "datei": "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 28 und 32 bis 35; contracts/ros/pmu-linux.md (nachgereicht), Zeile 64; firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 48 bis 51 und 101"
+  },
+  "beschreibung": "Beim Weg über /homemy/shutdown sendet die Ablaufverwaltung nur MOTION_STOP_PLANNED; den Abschaltwunsch SHUTDOWN_REQUEST bekommt die PMU erst vom Programm der poweroff-Einheit, nachdem die Dateisysteme ausgehängt sind. Endet vorher der Dienst, gilt für die PMU: Lebenszeichen verloren, kein Herunterfahren bekannt. Zwei Folgen: Erstens zeigt die einzige Kundenanzeige fast während des ganzen Herunterfahrens „Fehler“ (rot blinkend), obwohl lifecycle-manager.md Zeile 32 und system-lifecycle.md Zeile 48 Violett verlangen. Zweitens läuft die Frist shutdown_timeout_s (90 s) nicht; hängt Linux, endet der Betrieb erst nach linux_lost_poweroff_min. Beim Taster tritt beides nicht auf.",
+  "nachweis": "rechnungen/ZU2_ausschalten.txt und ZU2_ausschalten2.txt, unveränderter Kern, Linux braucht 8 s: LED violett ab 0,1 s, rot ab 0,6 s, violett wieder ab 8,2 s. rechnungen/ZU2_w0909b.txt, Linux hängt: LINUX_LOST_POWEROFF nach 600,5 s, Hauptschalter aus nach 611 s; beim Taster 90,0 s. Code: lifecycle.c Zeile 101 setzt die LED bei HEARTBEAT_LOST auf FAULT, solange shutting_down nicht gesetzt ist. Widerlegungsversuch: Der letzte Linux-Zustand SHUTTING_DOWN ist der PMU bekannt, wird nach dem Ende des Lebenszeichens aber nicht mehr verwendet (app.c Zeile 438).",
+  "empfehlung": "Im Ablaufvertrag Schritt 2 ändern: Die Ablaufverwaltung sendet zu Beginn /pmu/shutdown (SHUTDOWN_REQUEST) statt nur /pmu/motion_stop_planned; der Befehl ist an der lokalen Schnittstelle schon erlaubt (pmu-linux.md Zeile 43), die PMU stoppt dann ebenfalls geordnet. Im Versuch bleibt die LED durchgehend violett, und bei hängendem Linux trennt die PMU nach 90,0 s. Die spätere Wiederholung durch die poweroff-Einheit schadet nicht. Beim Neustart (reboot) darf der Befehl nicht gesendet werden. Zusammen mit N42-01 umsetzen.",
+  "auswirkung": "Bei jedem Ausschalten über die Software sieht der Benutzer einen Fehler, den es nicht gibt; hängt Linux, läuft der Roboter mit gesperrten Antrieben rund neun Minuten länger als vorgesehen. Keine Gefahr für Personen.",
+  "quellen": [
+   "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 28 bis 35",
+   "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 43 und 64 bis 66",
+   "contracts/ros/system-lifecycle.md (nachgereicht), Zeile 48",
+   "contracts/hardware/pmu-can-interface.md, Zeilen 174 und 180",
+   "Prüfpaket, firmware/pmu-esp32/components/pmu_core/src/lifecycle.c und app.c"
+  ],
+  "fundstelle": "gegenpruefung/ZU2.json"
+ },
+ {
+  "id": "N43-01",
+  "bereich": "B20",
+  "pruefpunkt": "B20.2",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "sicher",
+  "titel": "Ein versehentlicher zweiter Start des PMU-Dienstes stoppt freigegebene Antriebe sofort und macht die lokale Schnittstelle des laufenden Dienstes unerreichbar; nach einem Neustart der Brücke bleibt der Roboter gesperrt",
+  "ort": {
+   "refdes": [
+    "U10"
+   ],
+   "netze": [
+    "CAN_RX",
+    "ESP_MOTION_REQUEST"
+   ],
+   "datei": "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 33 bis 35; __main__.py, Zeilen 85 bis 101 (nachgereicht)"
+  },
+  "beschreibung": "Am Roboter läuft der Dienst unter systemd. Wer ihn mit dem Aufruf aus der README noch einmal startet, löst zwei Dinge aus. (1) Der zweite Dienst sendet sein erstes Lebenszeichen mit SELF_TEST, bevor er die Adresse der Service-Seite belegt. Weil diese schon vergeben ist, endet er sofort mit einem Fehler; das eine Lebenszeichen hat freigegebene Antriebe aber schon gesperrt, und erhobene Arme fallen. (2) Läuft der zweite Start unter dem Dienstkonto, löscht er die Socketdatei des laufenden Dienstes, ohne zu prüfen, ob dort jemand antwortet, und lässt seine eigene, tote Datei zurück. Bestehende Verbindungen arbeiten weiter, neue werden abgewiesen. Startet später die Brücke neu, kommt sie nicht mehr hinein, das Lebenszeichen trägt dauernd FAULT, und nichts weist auf die Ursache hin. Dieselbe fehlende Sperre wie in W09-07; dort geht es um zwei Melder und den Aufruf „update“.",
+  "nachweis": "Unveränderter Dienst gegen den unveränderten Firmware-Kern (rechnungen/ZU3_zweiter_dienst.txt): zweiter Start endet mit „Address already in use“, ein eigenes Lebenszeichen, Antriebe 3 ms danach gesperrt, kein Ereignis der PMU. Neue Verbindung zur lokalen Schnittstelle: „Connection refused“, alte Verbindung arbeitet; nach dem Neustart der Brücke Zustand FAULT. Anderer Benutzer mit eigenem Socketpfad: Antriebe ebenfalls gesperrt, Schnittstelle bleibt erreichbar (ZU3_sperre.txt). Widerlegungsversuch: Ohne eigene Passwortdatei endet der zweite Aufruf vor dem ersten Rahmen (__main__.py Z. 81); die README lässt sie aber einmalig anlegen.",
+  "empfehlung": "Vor dem Öffnen des CAN eine Sperre belegen, die für alle Benutzer gilt, zum Beispiel einen abstrakten Unix-Socketnamen je CAN-Schnittstelle, und bei Misserfolg ohne Rahmen enden; „update“ benutzt dieselbe Sperre. An einer Kopie erprobt: Zweiter Start und „update“ enden mit klarer Meldung, die Antriebe bleiben freigegeben. Zusätzlich die Adresse der Service-Seite vor dem ersten Lebenszeichen belegen und eine Socketdatei nur löschen, wenn niemand antwortet.",
+  "auswirkung": "Ein Bedienfehler bei der Fehlersuche lässt die Arme fallen und legt den Roboter danach mit irreführender Anzeige still. Die Sperre selbst wirkt zur sicheren Seite; der Sofort-Stopp durch Vorgänge auf dem Rechner ist in U04-04 bewertet.",
+  "quellen": [
+   "src/homemy_pmu_service/homemy_pmu_service/local_api.py, Zeilen 32 bis 48 (nachgereicht)",
+   "src/homemy_pmu_service/homemy_pmu_service/__main__.py, Zeilen 81 bis 119 (nachgereicht)",
+   "src/homemy_pmu_service/README.md, Abschnitt „Am Roboter“ (nachgereicht)"
+  ],
+  "fundstelle": "gegenpruefung/ZU3.json"
+ },
+ {
+  "id": "N43-02",
+  "bereich": "B12",
+  "pruefpunkt": "B12.3",
+  "schwere": "N",
+  "art": "neu",
+  "sicherheit": "wahrscheinlich",
+  "titel": "Bis Linux die CAN-Schnittstelle öffnet, verwirft die PMU alle Rahmen nach den ersten rund 1,8 s: Meldungen aus der Startphase erreichen Linux nie, und „CAN-Fehler seit dem Start“ steht nach jedem normalen Start bei rund 2000",
+  "ort": {
+   "refdes": [
+    "U10",
+    "U13"
+   ],
+   "netze": [
+    "CAN_TX",
+    "CAN_RX"
+   ],
+   "datei": "firmware/pmu-esp32/main/can.c, Zeilen 35 und 48 bis 54; contracts/hardware/pmu-parameters.yaml, 0x0007"
+  },
+  "beschreibung": "Nach dem Einschalten ist die PMU allein am Bus: Die Gelenke bekommen erst mit der Freigabe Strom, und der USB-CAN-Adapter quittiert erst, wenn Linux die Schnittstelle öffnet. Der CAN-Baustein sendet den ersten Rahmen dann ohne Ende neu, die Schlange mit 64 Rahmen ist nach 1,8 s voll, und jeder weitere Rahmen wird verworfen und als Fehler gezählt. Zwei Folgen: Der Zähler steht nach einem normalen Start von 60 s bei rund 2000 und taugt nicht mehr zur Fehlersuche am Bus. Und Ereignisse, die zwischen 1,8 s und dem Hochlaufen von Linux entstehen, kommen dort nicht an. Der Dienst holt sie auch nicht nach, weil er das Protokoll der PMU nur auf Knopfdruck liest; im Fehlerprotokoll des Ablaufverwalters fehlt dann die Ursache. Der Zustand selbst ist über die Sperrgründe im Status sichtbar. Anlass war der Einwand von W10 zu N36-01, einen eigenen Eintrag gab es nicht.",
+  "nachweis": "Unveränderter Kern, 60 s ohne Teilnehmer (rechnungen/ZU3_startphase.txt und ZU3_canfehler.txt): rund 2100 Rahmen, 34,9 je Sekunde, 65 bleiben in Schlange und Baustein, 2031 bis 2037 werden gezählt. UV_WARN nach 10 s und ein Not-Halt bei 20 s stehen nur im Flash-Protokoll. can.c Z. 53: errors++ bei voller Schlange; main.c Z. 89 addiert das zu can_error_count, das laut Vertrag (Z. 22) Rahmen mit falscher Länge zählt. ESP32-S3-Handbuch, PDF-S. 1194: Bei fehlender Quittung steigt der Sendefehlerzähler im Zustand „error passive“ nicht weiter, es gibt also kein Bus-Off. Widerlegungsversuch: Läuft der Adapter schon beim Einschalten, wie am Prüfstand, tritt nichts davon ein.",
+  "empfehlung": "Firmware: Verworfene Rahmen getrennt zählen und erst, nachdem seit dem Start einmal ein Rahmen quittiert wurde. Dienst: Beim ersten Kontakt mit der PMU das Protokoll seit dem letzten POWER_ON lesen und in die Ereignisliste übernehmen; das schließt auch die Lücke nach einem Neustart von Linux.",
+  "auswirkung": "Die Fehlersuche am CAN beginnt mit einem falschen Zähler, und eine Meldung aus der Startphase fällt erst auf, wenn jemand das Protokoll der PMU von Hand lädt. Schutzfunktionen sind nicht betroffen.",
+  "klaerung": "Am Prüfstand die PMU 60 s vor dem Befehl „ip link set can0 up“ einschalten und danach die Einstellung 0x0007 und die Ereignisliste ansehen.",
+  "quellen": [
+   "firmware/pmu-esp32/main/can.c, Zeilen 32 bis 71",
+   "contracts/hardware/pmu-can-interface.md, Zeile 22",
+   "Espressif, ESP32-S3 Technical Reference Manual, Version 1.8, PDF-Seite 1194",
+   "src/homemy_pmu_service/homemy_pmu_service/web.py, Zeilen 145 bis 150 (nachgereicht)"
+  ],
+  "fundstelle": "gegenpruefung/ZU3.json"
+ }
+]

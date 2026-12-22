@@ -1,0 +1,19 @@
+{
+ "art_der_datei": "zusatz",
+ "kennung": "W03",
+ "umfang": "ZWISCHENSTAND: Eichung der Rechenmodelle an Messkurven von TI; Neurechnung der zehn Befunde läuft",
+ "vorgehen": "Oszillogramme in Originalauflösung in Zahlen umgesetzt, TI-Prüfplatinen in ngspice nachgebildet, offene Kennwerte angepasst, danach Neurechnung mit dem Gerüst W02",
+ "befunde": [],
+ "bekannte_bestaetigt": [],
+ "bekannte_widersprochen": [],
+ "unauffaellig": [],
+ "nicht_geprueft": [
+  "ZWISCHENSTAND: Neurechnung der zehn Befunde noch nicht abgeschlossen"
+ ],
+ "fragen": [],
+ "annahmen": [],
+ "dateien": [
+  "rechnungen/W03_ablesen.py",
+  "notizen/W03.md"
+ ]
+}

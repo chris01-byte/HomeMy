@@ -1,5 +1,7 @@
 # Auftrag: Einträge zu Themen zusammenführen
 
+> Bei rund 500 Einträgen läuft dieser Schritt in drei Stufen: `themen_felder.md`, `themen_feld.md`, `themen_zusammen.md`. Diese Datei enthält die gemeinsamen Regeln.
+
 Lies `A/auftrag/ENDREDAKTION.md`. Ausgangspunkt: `A/stand/eintraege.md` (Übersicht) und `A/stand/eintraege.json` (alle Texte mit den Urteilen der Gegenprüfung). Viele Einträge beschreiben dasselbe aus verschiedener Sicht.
 
 Schreibe `A/stand/themen.json`:

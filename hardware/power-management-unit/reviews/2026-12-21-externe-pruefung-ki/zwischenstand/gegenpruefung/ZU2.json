@@ -1,0 +1,183 @@
+{
+ "art_der_datei": "gegenpruefung",
+ "bereich": "ZU2",
+ "urteile": [
+  {
+   "befund": "W09-01",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt auf beiden Wegen. Text: Die Bewegungssteuerung ist kein Glied der Kette (pmu-linux.md Z. 22 bis 27), für /homemy/motion_flags fehlen Takt und Höchstalter (Z. 52), und lifecycle-manager.md Z. 14 beschreibt für mandatory_diagnostics nur den Mechanismus (5 s), ohne einen Namen. Versuch: Mein eigener Prüfstand mit unverändertem Kern und echter Dienstklasse ergibt dieselben Zeiten wie der Befund. Rückwärts geprüft: Wäre der Fall abgefangen, müsste es ein Kennzeichen im Lebenszeichen, einen Namen in den Pflichtdiagnosen oder eine Auswertung der Gelenkrahmen geben; nichts davon ist da, can.c Z. 19 und 40 verwerfen alles außer 0x300 bis 0x33F. Grenze: homemy_boot_manager, homemy_pmu_bridge und die Startdateien liegen nicht vor. Steht dort ein Name, bleiben 4 bis 5,4 s. Eintritt: Einzelfehler (Absturz oder Hänger eines Programms) während einer Bewegung; sofort hilft dann nur der Not-Halt. Schwere M: Der Fehlerfall ist nicht abgedeckt und durch Vertrag und Software lösbar, wie bei N26-01 und F07-04. N wäre zu wenig, weil eine Person getroffen werden kann; H trifft nicht zu, weil kein Schutz der Platine versagt und an ihr nichts zu ändern ist. Betroffen sind Vertrag, Robotersoftware und wenige Zeilen Firmware. Vor der Bestellung ist nichts zu entscheiden, vor dem ersten Versuch mit Antrieben schon.",
+   "eigener_nachweis": "rechnungen/ZU2_w0901.txt, je 30 zufällige Phasenlagen: Ablaufverwaltung, Brücke oder Dienst tot: Gate zu nach 0,41 bis 0,69 s. Bewegungssteuerung tot und eingetragen: 4,22/4,67/5,24 s (min/Median/max), 2,1 bis 2,6 m bei 0,5 m/s; Obergrenze gerechnet 5 + 0,1 + 0,2 + 0,1 = 5,4 s. Nicht eingetragen: nach 600 s offen, LED „in Betrieb“, kein Ereignis; danach Taster: 10,0 s. Ausfall bis 3,9 s mit Neustart: in 30 von 30 Läufen nie gestoppt. ZU2_gelenke.txt: Weg eines Gelenks nach dem letzten Sollwert. ZU2_textsuche.txt: in zehn Verträgen kein Treffer für eine Bewegungssteuerung. RS02 User Manual 260713, PDF-S. 22 und 31 (CAN_TIMEOUT 0 = aus, nach Ablauf Reset) und 54 (Regelgesetz); ESS-RS-Funktionshandbuch PDF-S. 13 bis 18; eigene Suche dort nach timeout, watchdog, disconnect, offline ohne Treffer.",
+   "berichtigung": "(1) „Ein Gelenk dreht sich 4 bis 5 rad“ gilt nur im Drehzahlbetrieb oder mit Kp = 0. In der Betriebsart, die das RS02 nach dem Einschalten hat (PDF-S. 54), bleibt das Gelenk mit Kp > 0 beim letzten Sollwert stehen: mit 1 rad/s und Kp 20 bis 100 nach 0,02 bis 0,05 rad. Auch die Basis fährt nur im Drehzahlbetrieb weiter. Die Gefahr liegt also vor allem beim Fahrantrieb. (2) Ergänzen: Ein neu gestartetes Programm findet den Zustand ENABLED vor und darf laut CAN-Vertrag Z. 111 sofort bewegen. (3) Dass ein Vertrag für Bewegung noch fehlt, sagen die Unterlagen selbst („separate safety and mission contracts“, system-lifecycle.md Z. 44 und 46, customer-power-on.md Z. 18). GLEICHE URSACHE WIE: N26-01, F07-04, W09-04, W09-05, W09-11, T07-02; kein Doppel. EMPFEHLUNG: wirkt mit Änderung. (a) Das Höchstalter allein fängt schnelle Neustarts nicht: Nach 0,1 s Ausfall kam in 30 von 30, nach 0,25 s in 15 von 30 Läufen kein Stopp (ZU2_w0901b.txt). Die Brücke muss auch einen Rücksprung der Laufnummer oder eine neue Startkennung als Ausfall werten. (b) „Höchstens 0,5 s“ ist mit 10 Hz und der Vertragsgrenze der Brücke von 0,2 s nicht gesichert, rechnerisch sind es bis 0,61 s; mit einer Brücke alle 0,05 s und 20 Hz 0,46 s. (c) FAULT nimmt allen Antrieben den Strom, die Arme fallen, obwohl Gelenke mit Kp > 0 noch gehalten hätten. Jede Verzögerung unter Linux über 0,3 s würde so zum Armfall. Deshalb zuerst den Fahrantrieb so ansteuern, dass er ohne neue Befehle von selbst hält (kurze Lageschritte mit Bit 3, ESS-RS-Handbuch PDF-S. 16, wie zu N26-01 empfohlen), Gelenke nur mit Kp > 0 bewegen und FAULT als zweite Stufe setzen; dann genügen 0,5 s wie bei den übrigen Gliedern. (d) Sofort-FAULT nur beim Ausfall der Bewegungssteuerung selbst; für andere Pflichtprüfungen gilt U04-04 (erst ablegen, dann FAULT). (e) CAN_TIMEOUT macht das Gelenk momentenfrei, der Arm fällt dann ebenfalls."
+  },
+  {
+   "befund": "W09-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der erste Teil stimmt und ist neu. Das Übergabedokument verlangt höchstens 45 A und nennt dafür einen „global motion power/torque coordinator“ (Z. 104 und 122), SW-001 und Stufe V6 (verification-plan.md Z. 162 und 163) setzen ihn voraus. In zehn Verträgen und im Dienst gibt es aber keinen Träger, keinen Wert und keine Aufteilung; einziger Treffer ist die Warnschwelle i_warn_ma. Der zweite Teil ist bekannt (B06-02), und E11 nennt ihn als bekannte Grenze (ENTSCHEIDUNGEN.md Z. 385). Die PMU fängt den Fall nur hart ab: Sofort-Stopp nach 2,0 s bei gleichmäßigem Strom über 50 A, bei schwankendem Strom gar nicht. Eintritt: im bestimmungsgemäßen Betrieb ohne Fehler, bei kräftiger Arbeit oder schwachem Akku; wie oft 45 A erreicht werden, behandelt W04. Schwere M: Der Fall ist nicht abgedeckt und durch Software lösbar. H trifft nicht zu, weil SW-001 nur vorläufig ist und Motion-Gate, Sicherung und BMS dahinter wirken; dass die gesperrte Grenze BAT-002 (50 A dauernd) nur bei gleichmäßigem Strom gesichert ist, bewertet schon B06X-01 (M). Grenze: Eine Begrenzung in der nicht vorliegenden Robotersoftware ist nicht auszuschließen. Betroffen sind Vertrag und Robotersoftware, nicht die Platine; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU2_w0902.txt, unveränderter Kern: 46 und 49 A nur Warnung nach 1,0 s; 51 bis 56 A Warnung nach 1,0 s, Gate zu nach 2,0 s; im Wechsel 60 A für 1,9 s und 44 A für 0,1 s (Mittel 59,2 A) 60 s lang kein Stopp. Größter gleichmäßiger Strom ohne Einbruch-Stopp bei 33,0 V Leerlaufspannung, im Kern in 0,5-A-Schritten gesucht: mit R_QUELLE_MS typisch (46/61/95 mΩ) 43,5/32,5/21 A wie im Befund, bei 34,0 V über 55/49/31,5 A; Handrechnung (U0 − 31,0 V)/R stimmt auf 0,5 A. ZU2_w0902b.txt: geschlossener Kreis mit der empfohlenen Formel. Texte selbst gelesen: ASTRA_PCB_HANDOFF.md Z. 104 und 122, requirements.yaml SW-001 und PCB-005, pmu-parameters.yaml Z. 58, 59, 73 bis 76.",
+   "berichtigung": "DOPPELT ZU B06-02 (zweiter Teil des Titels; die Alterung steht in U05-01). Neu ist nur, dass die 45-A-Grenze keinem Programm zugewiesen ist. Zahlen: 43, 32 und 21 A gelten nur für Lasten bis 0,1 s. Dauert die Last Sekunden, zählt R_QUELLE_S: Dann sind es bei 33,0 V typisch 35, 26 und 16 A und im ungünstigsten Fall 16, 9 und 4 A, jeweils ohne den Zuschlag für niedrigen Ladezustand. „Schon ab rund 20 bis 40 A“ ist deshalb durch „typisch ab 16 bis 35 A“ zu ersetzen. Es fehlt die Wärme: Eingebaut stoppt die Temperaturstufe 70 °C den Dauerstrom unter 50 A (B14-02). GLEICHE URSACHE WIE: W04-01, S05-03, W09-03 (REDUCE_LOAD), B06X-01. EMPFEHLUNG: wirkt mit Änderung. (a) Die Formel trägt nur, wenn die Software denselben Widerstand einsetzt wie die PMU, denn 0x311 ist mit source_resistance_mohm (0x0109, Startwert 80 mΩ) gerechnet. Setzt die Software den gemessenen Wert 56,5 mΩ ein und bleibt der Parameter stehen, lässt sie bei 33,0 V bis 40 A zu, und der Einbruch stoppt nach 0,7 s; mit demselben Widerstand auf beiden Seiten hält der Kreis bei 26 A. Also 0x0109 mitmessen und setzen oder direkt auf die gemessene Spannung regeln (nicht unter 31,5 V). (b) Die Spannung ohne Last steht in keinem ROS-Thema (pmu-linux.md Z. 53 und 54); die Brücke muss sie weitergeben. (c) Der erlaubte Strom muss auch der Temperaturstufe folgen. (d) Fällt das begrenzende Programm aus (W09-01), hilft es nicht; dazu gehört eine Grenze in jedem Gelenk (W04-01). (e) Eine Warnverzögerung von 0,1 bis 0,3 s passt nicht zu der in B06X-01 empfohlenen Mittelung: Die Bitte an Linux soll schnell kommen, Protokoll und Stopp sollen gemittelt werden. Die 34 min bis zum vollen Protokoll stimmen (2048 Einträge, einer je Sekunde)."
+  },
+  {
+   "befund": "W09-03",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt. Einen Empfänger mit Reihenfolge und Frist hat nur SHUTDOWN_PENDING (lifecycle-manager.md Z. 28 und 30 bis 35). Zu PARK_ARMS steht dort nur „the PMU asks for parked arms“ (Z. 33), ohne Adressat; DRIVES_OFF, GO_TO_DOCK, REDUCE_LOAD und CHARGING kommen auf der Linux-Seite nur als Schlüssel in /pmu/status vor (pmu-linux.md Z. 54). Der Dienst wertet allein „Herunterfahren angefordert“ aus (__main__.py Z. 128). Jede Bitte hat in der PMU eine Rückfallstufe; sie wirkt, endet aber mit fallenden Armen oder hart getrenntem Rechner. Eintritt: im bestimmungsgemäßen Betrieb, bei jedem geplanten Abschalten (PARK_ARMS) und bei jeder Fahrt in die Station (CHARGING). Schwere M: Ohne Empfänger sind E4a, E10 und E11 nicht verwirklicht, erhobene Arme fallen nach 10 s auch beim ganz normalen Ausschalten; das ist durch Vertrag und Software lösbar. Grenze: Die Pakete homemy_boot_manager und homemy_pmu_bridge liegen nicht vor. Betroffen sind die Verträge und die Robotersoftware; vor der Bestellung ist nichts zu entscheiden, vor dem ersten Versuch mit Armen schon.",
+   "eigener_nachweis": "rechnungen/ZU2_w0903_09.txt, unveränderter Kern, 40 Phasenlagen: PARK_ARMS unbeantwortet: Gate zu nach 10,0 s. REDUCE_LOAD bei 54 A kommt nach 1,00 bis 1,20 s an (gibt die Brücke im eigenen 5-Hz-Takt weiter, rechnerisch bis 1,4 s), es bleiben 0,8 bis 1,0 s. Ladebeginn ohne Reaktion: Gate zu nach 10,5 s, mit gemeldeten abgelegten Armen nach 0,5 s. GO_TO_DOCK steht an, und die Ablaufverwaltung geht nach Vertrag trotzdem in OPERATING. ZU2_w0904_n35.txt: Schalter leitet, Hauptschalter aus nach 7,0 s mit und ohne DRIVES_OFF. ZU2_textsuche.txt: alle Fundstellen der sechs Bitten in zehn Verträgen und im Dienst. monitor.c Z. 92 bis 98, app.c Z. 501 bis 506.",
+   "berichtigung": "(1) Art: PARK_ARMS ist bekannt_offen (ENTSCHEIDUNGEN.md E4a Z. 197 „die Schnittstelle ist offen“, FIRMWARE_ANFORDERUNGEN.md Z. 190); zu den übrigen vier fand ich keinen solchen Vermerk. (2) „5,2 m weiter“ beim Laden setzt 0,5 m/s an der Station voraus; mit 0,1 m/s ist es rund 1 m, praktisch drückt die Basis 10 s gegen die Station. Sind die Arme abgelegt, gilt N38-01. (3) REDUCE_LOAD kommt auch aus Unterspannungsstufe 1 und Temperaturstufe 1 (monitor.c Z. 96). „Unter 45 A“ genügt dort nicht, und den Grund nennt /pmu/status nur als deutschen Text. (4) GO_TO_DOCK ist eher eine Lücke als ein Widerspruch: Z. 26 überlässt die Annahme der Auftragsebene, die kein Vertrag beschreibt. GLEICHE URSACHE WIE: W09-02, W09-04, W09-05, W09-11, N35-01, N38-01, U04-01, U04-04. EMPFEHLUNG: wirkt mit Änderung. (a) „Die Ablaufverwaltung wartet auf DRIVES_OFF“ hilft allein nicht: Mit dem heutigen Kern wird der Rechner in 24 von 24 Läufen trotzdem hart getrennt, mit der Firmware-Änderung aus N35-01 allein in 5 von 24, mit beidem in keinem (ZU2_n35_kombi.txt). Beide gehören zusammen. (b) REDUCE_LOAD in 0,5 s reicht nur knapp: Ankunft bis 1,4 s plus 0,5 s gegen den Stopp bei 2,0 s; mit i_warn_delay_ms = 200 kommt die Bitte nach 0,2 bis 0,4 s. (c) PARK_ARMS wie in U04-01: zuerst alles anhalten, dann mit begrenzter Kraft ablegen. (d) Stufen und Grund der Bitte als maschinenlesbare Schlüssel in /pmu/status aufnehmen."
+  },
+  {
+   "befund": "W09-04",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "wahrscheinlich",
+   "begruendung": "Der Kern stimmt. RS485 kommt in keinem der zehn Verträge vor; einziger verwandter Treffer ist „Lift-Wandler“ in einer Parameterbeschreibung. DRIVES_OFF heißt „all drives disabled over CAN“ (pmu-can-interface.md Z. 60), ebenso FW-66 und E4b (Z. 205), während Fahrantrieb und Lift an zwei RS485-Adaptern hängen (Beschluss vom 2026-09-10 Z. 238 und 239, COM-004). Eine Einschränkung fehlt im Befund: Für alle Antriebe gilt schon „Linux moves drives only while the state is ENABLED“ (Z. 111). Wer das als aktives Anhalten versteht, steht nach 0,1 bis 0,2 m; wer nur keine neuen Sollwerte sendet, erfüllt den Satz ebenfalls, und die Basis fährt 3,5 m. Eintritt: Einzelfehler (Q7 oder Q8 leitet dauernd, im Betrieb unbemerkt, B05-04), danach der Not-Halt. Dass die Antriebe während der Prüfzeit versorgt bleiben, hat der Projektinhaber in E4b angenommen. Neu ist, dass der zweite Weg vier Antriebe auslässt, darunter den, der den Roboter bewegt. Schwere M: Der Fehlerfall ist nicht abgedeckt und durch Vertrag und Software lösbar, wie bei B08-04 und N26-01. „Wahrscheinlich“, weil Robotersoftware und Betriebsart des Fahrantriebs nicht vorliegen. Betroffen sind Verträge und Robotersoftware; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU2_w0904_n35.txt, Basis 0,5 m/s im Drehzahlbetrieb (Annahme): Schalter leitet, Not-Halt gedrückt: Defekt nach 5,0 s, Hauptschalter aus nach 7,0 s, Weg 3,5 m; DRIVES_OFF nur für CAN gemeldet ändert nichts; alle 16 Antriebe auf die Bitte hin aus: 2,6 m; Basis bei Verlassen von ENABLED angehalten: 0,01 bis 0,10 m in 30 Phasenlagen, rechnerisch höchstens 0,22 m (ZU2_enabled.txt). Mit der Abhilfe aus N35-01 allein 20,3/27,3/45,3 s und 10,1/13,6/22,6 m, wenn Linux 5/12/30 s braucht. ZU2_textsuche.txt (RS485, Modbus, ESS23, ESS17, stepper, lift, wheel, base). ESS-RS-Funktionshandbuch PDF-S. 17, 18 (Drehzahlbetrieb läuft bis zum Stoppbefehl) und 25 (Stopp über 0x0027, Bit 8 und 9) selbst gelesen; RS02 PDF-S. 43 (Typ 4).",
+   "berichtigung": "„Es fehlen Regeln zum aktiven Anhalten“ berichtigen in: Die allgemeine Regel in Z. 111 ist vorhanden, sagt aber nicht, dass laufende Antriebe aktiv zu stoppen sind. GLEICHE URSACHE WIE: N26-01 (Fahrantrieb hält den letzten Befehl), B08-04 und B05-04 (späte Erkennung), N35-01, W09-03; kein Doppel. EMPFEHLUNG: wirkt mit Änderung. (a) BS-01 (aktiv anhalten, sobald die PMU nicht ENABLED meldet) wirkt am besten und gehört als Satz in Z. 111. (b) „DRIVES_OFF erst, wenn abgeschaltet und die Rückmeldung gelesen ist“ schafft einen neuen Fehler: Löst der Ausfall des INA228 die Defektmeldung aus (B20-02), ist der Schalter gesund und der Motion-Bus leer. Stromlose Antriebe antworten nicht, Linux könnte nie bestätigen, und der Rechner würde auch mit der Abhilfe zu N35-01 nach 2 s hart getrennt. Ergänzen: Als abgeschaltet gilt auch ein Antrieb ohne Versorgung, wenn der Motion-Bus aus 0x311 unter 12 V liegt; mit allen Antrieben ist das nach 0,06 bis 1,4 s erreicht (ZU2_w0909b.txt). Die Brücke muss diese Spannung dafür weitergeben. (c) Der Stopprahmen der PMU widerspricht dem heutigen Vertrag (nur 11-bit-Kennungen 0x300 bis 0x33F, Z. 21) und macht die Gelenke momentenfrei; als zweiter Weg brauchbar, aber erst nach Vertragsänderung und Versuch. (d) Vor dem Ansprechen über die Seriennummer prüfen, ob beide Adapter eine eigene tragen, sonst nach USB-Steckplatz zuordnen."
+  },
+  {
+   "befund": "W09-09",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Alle vier Punkte lassen sich nachstellen, zwei brauchen eine Einschränkung. N ist richtig: (a) verlangt eine geänderte Einstellung, (b) einen hängenden Dienst, (c) einen leitenden Motion-Schalter, (d) eine abgestürzte Ablaufverwaltung. Gefährlich ist (a), weil die Arme mitten im Ablegen fallen, das setzt aber eine geänderte Einstellung über 20 s voraus; bei (b) und (d) sind die Antriebe gesperrt; bei (c) ist die Gefahr schon mit W09-04 und B08-04 (M) bewertet. Der Widerspruch zu customer-power-on.md Z. 48 und system-lifecycle.md Z. 81 („sends and verifies the required stop condition“) besteht. Eintritt: jeweils nach einem Einzelfehler oder einer Parameteränderung, nicht im Normalbetrieb. Betroffen sind Verträge, Robotersoftware und die Einrichtung des Rechners; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU2_w0903_09.txt, unveränderter Kern: (a) arms_park_max_ms 25 oder 30 s: Ablaufverwaltung gibt nach 20,1 s auf (E-SAFE-002), Gate zu nach 20,6 s mitten im Ablegen; mit 10 und 20 s nicht. (b) Hängender Dienst: Rechner nach 90,0 s hart getrennt; nach 10 s Ablegen hatte Linux 79,9 s. (c) Taster bei leitendem Schalter: LOCKED nach 0,01 s bei 39,8 V am Motion-Bus, poweroff nach 0,2 s, Hauptschalter aus nach 7,0 s. ZU2_w0909d_w1405.txt: (d) echte Funktion poweroff_watch mit virtueller Uhr: poweroff nach 60,5 s. ZU2_w0909b.txt: Herunterfahren durch die Software bei hängendem Linux. systemd-system.conf: DefaultTimeoutStopSec 90 s.",
+   "berichtigung": "DOPPELT ZU S01-02 (dritter Teil: fehlende Regel zwischen den Fristen in der PMU); neu sind die Fristen auf der Linux-Seite und der fehlende Haltnachweis. (a) „Wartet fest 20 s“ ist ungenau: shutdown_motion_timeout_s ist eine Einstellung der Ablaufverwaltung mit dem Wert 20 s. (b) Die 90 s gelten nur, wenn die PMU den Abschaltwunsch kennt (Taster, Stufe 3, Temperatur). Beginnt die Software über /homemy/shutdown und hängt Linux dabei, trennt die PMU erst nach 611 s (N42-02). (d) 60,5 s gelten nur, wenn der Dienst mit --poweroff-on-request läuft und die Brücke shutdown_takeover einmal sendet. Wiederholt sie es oder fehlt die Option, fährt niemand Linux herunter, und die PMU trennt nach 90,0 s hart. EMPFEHLUNG: wirkt mit Änderung. TimeoutStopSec erfasst nur die eigenen Dienste; zusätzlich DefaultTimeoutStopSec setzen und die erste Phase des Herunterfahrens mit JobTimeoutSec und JobTimeoutAction an shutdown.target begrenzen (so beschreibt es systemd-system.conf). „Motion-Bus unter 12 V“ kann die Ablaufverwaltung heute nicht prüfen, weil die Spannung in keinem ROS-Thema steht (pmu-linux.md Z. 53 und 54); die Brücke muss sie weitergeben, die Wartezeit braucht eine Grenze von rund 2 s. shutdown_takeover von der Ablaufverwaltung selbst, alle 2 s erneuert und 10 s gültig, behebt (d)."
+  },
+  {
+   "befund": "N35-01",
+   "urteil": "teilweise",
+   "schwere": "N",
+   "sicherheit": "sicher",
+   "begruendung": "Der Kern stimmt. app.c Z. 439 setzt alle Kennzeichen ohne gültiges Lebenszeichen auf 0, Z. 445 bis 450 fragen DRIVES_OFF in jedem Takt neu ab, lifecycle.c Z. 82 löst dann sofort die Selbsthaltung. In 66 eigenen Läufen, in denen die Software auf DRIVES_OFF reagiert (in 24 davon ist die Bestätigung sicher angekommen), wurde Linux nie fertig. test_app.c Z. 279 bis 296 prüfen nur den Weg ohne Bestätigung. Rückwärts geprüft: Einen Speicher für die Bestätigung gibt es in pmu_app_t nicht (app.h Z. 74 bis 76). Eintritt: nach einem Einzelfehler (Ausfall des INA228, B20-02, oder leitender Motion-Schalter). N: FW-66 verlangt zwar das geordnete Herunterfahren, es geht aber nur um Dateisystem und Protokolle des Rechners; vergleichbare Fälle (N24-02, T03-03, T05-05) sind ebenfalls N. Personen sind nicht gefährdet, solange die gemeldete Abschaltung der Antriebe stimmt. Betroffen sind Firmware und Vertrag; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU2_n35_streuung.txt und ZU2_n35_kombi.txt: unveränderter Kern 0 von 18 und 0 von 24 Läufen geordnet. Der Hauptschalter öffnet 1,6 bis 1,8 s nach dem letzten Lebenszeichen, wenn der Dienst sofort endet, und 0,4 bis 0,5 s danach, wenn er 2 oder 5 s später endet. ZU2_w0904_n35.txt: INA228 aus: Hauptschalter aus nach 8,0 s, mit der Abhilfe nach 24,3 s mit POWEROFF_READY bei 14,3 s. ZU2_einwand.txt: Einwand von W09. Die Abhilfe besteht alle 162 Prüfungen von test_app.c (ZU2_bau/kern_n35.diff).",
+   "berichtigung": "(1) „0,5 s später“ gilt nur, wenn das Lebenszeichen später als 1,5 s nach der Defektmeldung endet. Fährt die Ablaufverwaltung wie im Vertrag sofort herunter, sind es 1,6 bis 1,8 s, frühestens 2,0 s nach der Defektmeldung. (2) EINWAND W09: berechtigt. Meldet Linux DRIVES_OFF nur für die CAN-Gelenke, verlängert die Abhilfe die Zeit mit versorgtem Fahrantrieb nach meinem eigenen Lauf von 7,0 s (3,5 m) auf 20,3, 27,3 oder 45,3 s (10, 14 oder 23 m); sind alle 16 Antriebe aus, bleiben es 2,6 m. Einschränkung: Ist der schnelle Weg aus B08-04 eingebaut, den der Befund vorgehen lässt, trennt die PMU beim Not-Halt schon nach 0,5 s (0,26 m). Für Stopps bei geschlossenem J22 (Stoppbefehl, Strom, Einbruch) gilt der Einwand uneingeschränkt: 27,2 s und 13,6 m. GLEICHE URSACHE WIE: B20-02 und B08-04 (Auslöser), W09-03 und W09-04 (DRIVES_OFF ohne Empfänger und nur für CAN). EMPFEHLUNG: wirkt mit Änderung, allein genügt sie nicht. Mit dem Merken allein endeten 5 von 24 Läufen weiter mit hartem Trennen, weil Linux sich so schnell beendet, dass die Bestätigung nie gesendet wird. Wartet die Ablaufverwaltung außerdem, bis die PMU die Bitte DRIVES_OFF zurückzieht (höchstens 2 s), sind es 24 von 24 geordnet. Reihenfolge der Umsetzung: erst DRIVES_OFF als „alle 16 Antriebe aus oder ohne Versorgung“ festlegen (W09-04), dann Merken und Warten gemeinsam einführen."
+  },
+  {
+   "befund": "N38-02",
+   "urteil": "teilweise",
+   "schwere": "M",
+   "sicherheit": "verdacht",
+   "begruendung": "Datenblatt und Rechenweg stimmen, ob der Fall eintritt, ist offen; die Einstufung als Verdacht ist richtig. Das Handbuch nennt nach dem Einschalten nur 0 bis 2π oder −π bis π (PDF-S. 52) und einen „absolute turn“-Geber (PDF-S. 12). Umdrehungen zählt das RS02 nur im Betrieb. Die Parameter „Motor position determination“ (0x3031 bis 0x3036, PDF-S. 27 und 28) sprechen dafür, dass die Lage innerhalb einer Umdrehung des Abtriebs wirklich bestimmt wird; ausdrücklich steht das nicht da. Der Beschluss vom 2026-09-10 (Z. 53) plant für die Gelenke J2 und J3 eine weitere Untersetzung und nennt sie „under test“. Ein Wert für die Untersetzung, der Arbeitsbereich, ein Gelenkgeber oder eine Referenzfahrt kommen in keiner Unterlage vor (eigene Suche). Voraussetzung: Der Arbeitsbereich ist größer als 360° geteilt durch die Untersetzung; dann tritt der Fall bei jedem Stopp ohne weiteren Fehler ein. Schwere M, solange das offen ist: Eine um 120 oder 180° falsche Stellung kann eine Person treffen und fällt ohne zweiten Geber nicht auf. Passt der Bereich in eine Umdrehung, entfällt der Befund. Betroffen sind Armmechanik und Robotersoftware, nicht die Platine; zu entscheiden vor dem Bau der Arme, nicht vor der Bestellung.",
+   "eigener_nachweis": "RS02 User Manual 260713, PDF-S. 12, 27, 28, 49, 50 und 52 selbst gelesen. rechnungen/ZU2_gelenke.txt: eindeutig sind 240/180/120/90° bei i = 1,5/2/3/4; bei 240° Bereich gibt es 1/2/2/3, bei 270° 2/2/3/3 mögliche Stellungen, bei 180° Bereich erst ab i über 2 mehr als eine. Beschluss vom 2026-09-10, Z. 53 und 57. Textsuche nach reduction, Untersetzung, encoder, Geber, homing, Referenz, Anschlag im ganzen Paket: nur Z. 49, 53 und 246 des Beschlusses.",
+   "berichtigung": "(1) Der Titel stellt den Verdacht als Tatsache hin; richtig ist: „verlieren die eindeutige Stellung, wenn der Arbeitsbereich größer ist als 360° geteilt durch die Untersetzung“. (2) „Die vor dem Stopp bekannte Stellung hilft nicht“ ist zu streng. Sie genügt, solange sich das Gelenk ohne Strom um weniger als 180°/i bewegt, also bis 90° bei i = 2 und 60° bei i = 3. Ein fallender Arm kommt an diese Grenze, und wer ihn von Hand bewegt oder die Software neu startet, hebt die Annahme auf; als Schutzmaßnahme taugt sie deshalb nicht. Ergänzung zu T07-02 (Stopp = Stromausfall für die Gelenke), kein Doppel. EMPFEHLUNG: wirkt mit Änderung. Erster Weg mit Zahl: Untersetzung mal (Arbeitsbereich plus Reserve auf beiden Seiten) höchstens 360°; mit je 15° Reserve erlaubt das i = 2,0 bei 150° und nur i = 1,33 bei 240° Bereich. Nullpunkt und zero_sta müssen so liegen, dass der Umbruch außerhalb des Bereichs liegt. Eine Referenzfahrt bewegt den Arm mit unbekannter Stellung; nur mit kleiner Kraft, freiem Arbeitsraum und anwesender Person. Beim klärenden Versuch den Abtrieb stromlos nicht nur um mehr als eine Umdrehung, sondern auch um 60° und 120° drehen: Säße der Geber nur auf der Motorseite, wären alle zwölf Gelenke mehrdeutig, das RS02 (7,75:1) schon nach 46°, das RS00 (10:1) nach 36°."
+  },
+  {
+   "befund": "W14-05",
+   "urteil": "teilweise",
+   "schwere": "I",
+   "sicherheit": "sicher",
+   "begruendung": "Das Verhalten ist richtig beschrieben, die Bewertung als nicht umgesetzte Vorgabe trägt nicht. main.c Z. 106 und lifecycle.c Z. 13 setzen ESP_MAIN_HOLD zuerst, und kein Prüfergebnis nimmt es zurück. Der Befund übersieht aber die Schaltungsunterlage dazu: WAKE_IO.md Z. 56 sagt ausdrücklich „Assertion of hold is permission to keep low-voltage power while checks continue; it is never motion authority.“ Dazu passen customer-power-on.md Z. 27 und 38, ASTRA_PCB_HANDOFF.md Z. 229 („transfer hold authority to ESP_MAIN_HOLD“, ohne Prüfung), FW-10 (nur die Frist) und pmu-can-interface.md Z. 191 („power stays on, the button still shuts down“). Nur der ältere Beschluss vom 2026-09-10, Z. 202, verlangt „after successful startup checks“. Das Startfenster ist laut FIRMWARE_ANFORDERUNGEN.md Z. 18 und DESIGN_REVIEW_AND_BRINGUP.md Z. 56 für einen stromlosen oder hängenden ESP32 da, nicht für misslungene Prüfungen. Übrig bleibt ein Widerspruch in den Unterlagen, also I. Personen sind nicht gefährdet, die Antriebe bleiben gesperrt. Betroffen ist ein Dokument; vor der Bestellung ist nichts zu entscheiden.",
+   "eigener_nachweis": "rechnungen/ZU2_w0909d_w1405.txt, unveränderter Kern: alle Messwerte ungültig, Fühler offen, Satz ungültig, kein Linux: ESP_MAIN_HOLD nach 0,01 s, 4,7 s, 5,3 s, 130 s und 1 h gesetzt, Zustand FAULT, LED rot. Gegenprobe mit gesundem INA228 und 31,2 V: Stufe 3 nach 5 s, Hauptschalter aus nach 15,0 s. Netzliste: U22 (SN74LVC1G32) verknüpft STARTUP_GRANT von U21.6 und ESP_MAIN_HOLD_AON als ODER auf KILL_HOLD_OR; ein früh gesetztes und später gelöstes Halten wirkt im Startfenster also wie keines. WAKE_IO.md Z. 54 und 56 selbst gelesen.",
+   "berichtigung": "DOPPELT ZU S05-01 (Start mit fast leerem Akku) und B20-09 (Absturzschleife); das sind die beiden Fälle, in denen das Verhalten schadet. Neu ist nur der Widerspruch zwischen dem Beschluss vom 2026-09-10 und den späteren Unterlagen. „Bis der Akku bis zur Hardware-Unterspannung leer ist“ gilt nur bei ausgefallenem INA228; sonst schaltet Stufe 3 bei 31,5 V ab. Die Aussage, das Startfenster solle einen misslungenen Start beenden, ist in keiner Unterlage belegt. EMPFEHLUNG: wirkt mit Änderung. Einfacher und sicherer als „erst prüfen, dann halten“ ist die zu S05-01 schon berichtigte Fassung: ESP_MAIN_HOLD sofort setzen und wieder lösen, wenn eine der wenigen Bedingungen verletzt ist; bis zum Ende des Startfensters hält U21 den Hauptschalter ohnehin. „Spätestens nach rund 4 s“ ist gefährlich, weil das Programm die Zeit seit dem Tastendruck nicht kennt: Anlauf des 5-V-Wandlers und Startzeit gehen vorher ab, das Fenster endet im ungünstigsten Fall nach 4,80 s. Die Bedingung darf nur nach einem Kaltstart gelten (nicht nach FW-83) und muss mit N40-02 abgestimmt werden, weil eine Startsperre sonst die Prüfung „Hauptschalter öffnet nicht“ auslöst. Dazu Z. 202 des Beschlusses an WAKE_IO.md anpassen."
+  }
+ ],
+ "stichproben": [],
+ "neue_befunde": [
+  {
+   "id": "N42-01",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Jedes normale Ausschalten schreibt eine falsche Aufzeichnung „Lebenszeichen fehlt“; nach 16 Ausschaltvorgängen ist die Aufzeichnung eines echten Fehlers überschrieben",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD"
+    ],
+    "datei": "firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeile 38; contracts/hardware/pmu-recorder.md, Zeilen 12 und 19; contracts/hardware/pmu-events.yaml, Zeile 46"
+   },
+   "beschreibung": "Beim geordneten Herunterfahren endet das Lebenszeichen mit den Startwerten immer mindestens 10 s, bevor die PMU abschaltet: Linux beendet den Dienst, meldet zuletzt POWEROFF_READY, und die PMU wartet noch poweroff_after_ready_ms. Die Firmware wertet dieses erwartete Ende wie einen Ausfall. Nach 0,5 s entsteht HEARTBEAT_LOST mit der Stufe „stopp“, und weil Aufzeichnungen ab dieser Stufe ausgelöst werden, schreibt sie 5 s später ein volles Bild in den Platz mit der ältesten Aufzeichnung. Es gibt 16 Plätze. Nach 16 Ausschaltvorgängen stehen dort nur noch falsche Aufzeichnungen. Eine Wiederholsperre im laufenden Betrieb (F04-02) hilft nicht, weil zwischen den Ausschaltvorgängen ein Neustart liegt. N37-01 betrifft eine andere falsche Meldung beim Ausschalten, die nur das Ereignisprotokoll belastet.",
+   "nachweis": "Code: lifecycle.c Z. 38 prüft nur „linux_seen und kein gültiges Lebenszeichen“, nicht shutting_down; app.c Z. 21 und 22 lösen jede Aufzeichnung ab rec_trigger_severity (Startwert 2 = stopp) aus; recorder.c Z. 181 bis 192 wählt den Platz mit der ältesten Aufzeichnung. Versuch mit unverändertem Kern und 16 Plätzen (rechnungen/ZU2_aufzeichnung.txt): echter Kurzschluss am Motion-Gate aufgezeichnet, danach normale Ausschaltvorgänge mit dem Taster; nach dem 15. ist die Aufzeichnung noch da, nach dem 16. überschrieben. rechnungen/ZU2_ausschalten.txt: HEARTBEAT_LOST 0,7 s, RECORDING_SAVED 5,7 s nach dem Taster, Hauptschalter aus nach 18,3 s. Widerlegungsversuch: Endete das Lebenszeichen erst mit POWEROFF_READY, blieben immer noch 10 s ohne Lebenszeichen. Suche in allen 471 bekannten Einträgen und Urteilen: nicht gemeldet.",
+   "empfehlung": "HEARTBEAT_LOST nicht setzen, wenn das Ende erwartet ist: Antriebe gesperrt und die PMU fährt herunter oder der letzte gemeldete Zustand war SHUTTING_DOWN. Die Sperre der Antriebe hängt nicht an diesem Ereignis und bleibt unverändert. In einer Kopie des Kerns erprobt (wenige Zeilen in lifecycle.c, rechnungen/ZU2_bau/kern_ausschalten.diff): Nach 17 Ausschaltvorgängen ist die echte Aufzeichnung erhalten, test_app und test_logic bestehen (162 und 83 Prüfungen). Einen Hosttest für das normale Ausschalten ergänzen.",
+   "auswirkung": "Bei täglichem Aus- und Einschalten fehlt nach gut zwei Wochen die Messkurve des letzten echten Fehlers, und jedes Ausschalten steht als Stopp im Protokoll. Keine Gefahr für Personen.",
+   "quellen": [
+    "Prüfpaket, firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, app.c und recorder.c",
+    "contracts/hardware/pmu-recorder.md, Zeilen 5, 12 und 19",
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 27 und 64",
+    "FIRMWARE_ANFORDERUNGEN.md, FW-72 und FW-75"
+   ]
+  },
+  {
+   "id": "N42-02",
+   "bereich": "B20",
+   "pruefpunkt": "B20.5",
+   "schwere": "N",
+   "art": "neu",
+   "sicherheit": "sicher",
+   "titel": "Beginnt die Robotersoftware das Herunterfahren, erfährt die PMU es erst am Ende: Die LED blinkt bis dahin rot statt violett, und hängt Linux dabei, bleibt der Roboter rund 10 Minuten statt höchstens 90 s eingeschaltet",
+   "ort": {
+    "refdes": [
+     "U10"
+    ],
+    "netze": [
+     "ESP_MAIN_HOLD",
+     "LED_DATA_3V3"
+    ],
+    "datei": "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 28 und 32 bis 35; contracts/ros/pmu-linux.md (nachgereicht), Zeile 64; firmware/pmu-esp32/components/pmu_core/src/lifecycle.c, Zeilen 48 bis 51 und 101"
+   },
+   "beschreibung": "Beim Weg über /homemy/shutdown sendet die Ablaufverwaltung nur MOTION_STOP_PLANNED; den Abschaltwunsch SHUTDOWN_REQUEST bekommt die PMU erst vom Programm der poweroff-Einheit, nachdem die Dateisysteme ausgehängt sind. Endet vorher der Dienst, gilt für die PMU: Lebenszeichen verloren, kein Herunterfahren bekannt. Zwei Folgen: Erstens zeigt die einzige Kundenanzeige fast während des ganzen Herunterfahrens „Fehler“ (rot blinkend), obwohl lifecycle-manager.md Zeile 32 und system-lifecycle.md Zeile 48 Violett verlangen. Zweitens läuft die Frist shutdown_timeout_s (90 s) nicht; hängt Linux, endet der Betrieb erst nach linux_lost_poweroff_min. Beim Taster tritt beides nicht auf.",
+   "nachweis": "rechnungen/ZU2_ausschalten.txt und ZU2_ausschalten2.txt, unveränderter Kern, Linux braucht 8 s: LED violett ab 0,1 s, rot ab 0,6 s, violett wieder ab 8,2 s. rechnungen/ZU2_w0909b.txt, Linux hängt: LINUX_LOST_POWEROFF nach 600,5 s, Hauptschalter aus nach 611 s; beim Taster 90,0 s. Code: lifecycle.c Zeile 101 setzt die LED bei HEARTBEAT_LOST auf FAULT, solange shutting_down nicht gesetzt ist. Widerlegungsversuch: Der letzte Linux-Zustand SHUTTING_DOWN ist der PMU bekannt, wird nach dem Ende des Lebenszeichens aber nicht mehr verwendet (app.c Zeile 438).",
+   "empfehlung": "Im Ablaufvertrag Schritt 2 ändern: Die Ablaufverwaltung sendet zu Beginn /pmu/shutdown (SHUTDOWN_REQUEST) statt nur /pmu/motion_stop_planned; der Befehl ist an der lokalen Schnittstelle schon erlaubt (pmu-linux.md Zeile 43), die PMU stoppt dann ebenfalls geordnet. Im Versuch bleibt die LED durchgehend violett, und bei hängendem Linux trennt die PMU nach 90,0 s. Die spätere Wiederholung durch die poweroff-Einheit schadet nicht. Beim Neustart (reboot) darf der Befehl nicht gesendet werden. Zusammen mit N42-01 umsetzen.",
+   "auswirkung": "Bei jedem Ausschalten über die Software sieht der Benutzer einen Fehler, den es nicht gibt; hängt Linux, läuft der Roboter mit gesperrten Antrieben rund neun Minuten länger als vorgesehen. Keine Gefahr für Personen.",
+   "quellen": [
+    "contracts/ros/lifecycle-manager.md (nachgereicht), Zeilen 28 bis 35",
+    "contracts/ros/pmu-linux.md (nachgereicht), Zeilen 43 und 64 bis 66",
+    "contracts/ros/system-lifecycle.md (nachgereicht), Zeile 48",
+    "contracts/hardware/pmu-can-interface.md, Zeilen 174 und 180",
+    "Prüfpaket, firmware/pmu-esp32/components/pmu_core/src/lifecycle.c und app.c"
+   ]
+  }
+ ],
+ "bemerkung": "Alle acht Befunde betreffen Verträge, Robotersoftware, Firmware oder Armmechanik; keiner muss vor der Bestellung der Platine entschieden sein, W09-01 bis W09-04 und N38-02 aber vor den ersten Versuchen mit Antrieben. Geprüft mit eigenem Prüfstand (virtuelle Uhr, unveränderter Firmware-Kern, echte Klasse PmuBridge und echte Funktion poweroff_watch des Dienstes; Brücke und Ablaufverwaltung nach Vertrag nachgebildet) und mit eigener Textsuche in zehn Verträgen. Die Kernkopie besteht alle 487 Eigentests des Entwurfs. Nicht geprüft werden konnten homemy_boot_manager, homemy_pmu_bridge, die systemd-Einheiten, die Bewegungssteuerung selbst sowie Untersetzung und Arbeitsbereich der Arme, weil sie nicht vorliegen. Geschwindigkeit 0,5 m/s und Drehzahlbetrieb der Basis sind Annahmen der Befunde und nirgends belegt. Für die Abhilfen gilt: N35-01, W09-03 und W09-04 wirken nur gemeinsam und in der genannten Reihenfolge.",
+ "dateien": [
+  "rechnungen/ZU2_aufzeichnung.txt",
+  "rechnungen/ZU2_ausschalten.py",
+  "rechnungen/ZU2_ausschalten.txt",
+  "rechnungen/ZU2_ausschalten2.py",
+  "rechnungen/ZU2_ausschalten2.txt",
+  "rechnungen/ZU2_einwand.py",
+  "rechnungen/ZU2_einwand.txt",
+  "rechnungen/ZU2_enabled.py",
+  "rechnungen/ZU2_enabled.txt",
+  "rechnungen/ZU2_gelenke.py",
+  "rechnungen/ZU2_gelenke.txt",
+  "rechnungen/ZU2_n35_kombi.py",
+  "rechnungen/ZU2_n35_kombi.txt",
+  "rechnungen/ZU2_n35_streuung.py",
+  "rechnungen/ZU2_n35_streuung.txt",
+  "rechnungen/ZU2_pruefstand.py",
+  "rechnungen/ZU2_schreiben.py",
+  "rechnungen/ZU2_textsuche.py",
+  "rechnungen/ZU2_textsuche.txt",
+  "rechnungen/ZU2_w0901.py",
+  "rechnungen/ZU2_w0901.txt",
+  "rechnungen/ZU2_w0901b.py",
+  "rechnungen/ZU2_w0901b.txt",
+  "rechnungen/ZU2_w0902.py",
+  "rechnungen/ZU2_w0902.txt",
+  "rechnungen/ZU2_w0902b.py",
+  "rechnungen/ZU2_w0902b.txt",
+  "rechnungen/ZU2_w0903_09.py",
+  "rechnungen/ZU2_w0903_09.txt",
+  "rechnungen/ZU2_w0904_n35.py",
+  "rechnungen/ZU2_w0904_n35.txt",
+  "rechnungen/ZU2_w0909b.py",
+  "rechnungen/ZU2_w0909b.txt",
+  "rechnungen/ZU2_w0909d_w1405.py",
+  "rechnungen/ZU2_w0909d_w1405.txt",
+  "rechnungen/ZU2_bau/ZU2_huelle.c",
+  "rechnungen/ZU2_bau/ZU2_aufzeichnung.c",
+  "rechnungen/ZU2_bau/kern_n35.diff",
+  "rechnungen/ZU2_bau/kern_n35_b08.diff",
+  "rechnungen/ZU2_bau/kern_ausschalten.diff",
+  "notizen/ZU2.md"
+ ]
+}

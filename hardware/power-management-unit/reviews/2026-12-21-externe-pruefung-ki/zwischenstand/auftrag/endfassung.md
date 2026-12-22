@@ -1,6 +1,6 @@
 # Auftrag: Endfassung der Befunde schreiben
 
-Lies `A/auftrag/ENDREDAKTION.md`. Deine Themen stehen in `A/stand/verteilung.json` unter deiner Kennung, die Gruppen in `A/stand/themen.json`, die Einträge mit Urteilen in `A/stand/eintraege.json`.
+Lies `A/auftrag/ENDREDAKTION.md`. Deine Themen stehen in `A/stand/verteilung.json` unter deiner Kennung, die Gruppen in `A/stand/themen.json`, die Einträge mit Urteilen in `A/stand/eintraege.json`, der entschiedene Stand je Eintrag in `A/stand/einwaende_<Feld>.json` (Pflichteingang: `gilt_jetzt`, `abhilfe`, `offen`).
 
 Schreibe je Thema **einen** Befund nach `A/endfassung/<Kennung>.json`:
 ```json
