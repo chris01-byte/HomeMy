@@ -3,7 +3,7 @@
 Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus src/homemy_l2, Sensor und Antrieb sind
 nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
 
-Aufruf: python testfahrten.py hindernisse|bremse|drehen|kriechen|alles <arm.urdf> [--fahrten 3] [--json datei]
+Aufruf: python testfahrten.py hindernisse|bremse|drehen|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
 """
 import argparse
 import json
@@ -23,6 +23,7 @@ sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
 from homemy_l2.drive import Drivetrain, VirtualRobot, start_gap  # noqa: E402
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body  # noqa: E402
 from homemy_l2.scene import Boxes, table  # noqa: E402
+from homemy_l2.sim import Faults  # noqa: E402
 from homemy_l2.zones import FRONT, SPEEDS  # noqa: E402
 
 # Vorderkante jeweils bei x = 0, Fahrt in +x
@@ -45,19 +46,20 @@ HINDERNISSE = {
 HALTUNGEN = {'ohne Last': ((0, 0, 0, 0, 0, 0), ()), 'Flasche rechts': ((0, 0, 0, 90, 90, 0), ('rechts',))}
 UEBER_SOCKEL = 0.20         # m, so weit ragt die Flasche vor die Sockelvorderkante
 NACHHAKEN = 12.0            # s, so lange kommt der Fahrbefehl in Fahrt 0 nach dem Halt weiter: 2,5 s Gedächtnis, dann gibt er sich nach 5 s freiem Weg frei
+_regler = True               # ohne ihn wird nur der harte Halt dahinter geprüft
 _modell, _kopf = None, 4.36        # Kopfdrehungen je Sekunde: aufgezeichnet 4,36, laut Unitree 5,55
 
 
-def vorbereiten(urdf, kopf=4.36):
-    global _modell, _kopf
-    _kopf = kopf
+def vorbereiten(urdf, kopf=4.36, regler=True):
+    global _modell, _kopf, _regler
+    _kopf, _regler = kopf, regler
     _modell = RobotModel(load_body(REPO / 'hardware' / 'arm-body-model' / 'homemy.yaml'), ArmModel(Path(urdf).read_text()))
 
 
 def roboter(kaesten, haltung, x, seed, **mehr):
     winkel, haelt = HALTUNGEN[haltung]
     angles = {arm: dict(zip(_modell.arm.names, np.radians(winkel))) for arm in _modell.body.arms}
-    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, **mehr)
+    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, governor=_regler, **mehr)
 
 
 def geradeaus(auftrag):
@@ -67,7 +69,7 @@ def geradeaus(auftrag):
     r = roboter(HINDERNISSE[name], haltung, -FRONT - anlauf, seed, drivetrain=Drivetrain(delay=verzug, braking=bremse))
     e = r.drive(tempo, insist=NACHHAKEN if seed == 0 else 0)
     return dict(hindernis=name, haltung=haltung, tempo=tempo, fahrt=seed, bremse=bremse, verzug=verzug, haelt=e.stopped,
-                grund=e.reason, abstand=round(e.gap, 4), sockel=round(e.ahead, 4), schnellste=round(e.fastest, 3))
+                grund=e.reason, person=e.person, abstand=round(e.gap, 4), sockel=round(e.ahead, 4), schnellste=round(e.fastest, 3))
 
 
 def neben(was, abstand, seite):
@@ -86,16 +88,75 @@ def drehen(auftrag):
     r = roboter(neben(was, abstand, seite), haltung, 0.0, seed)
     e = r.drive(0.0, seite * tempo, limit=1.4 / tempo + 1.0, insist=NACHHAKEN if seed == 0 else 0)
     return dict(hindernis=was, haltung=haltung, tempo=tempo, neben=abstand, seite=seite, fahrt=seed, haelt=e.stopped,
-                grund=e.reason, abstand=round(e.gap, 4), gedreht=round(math.degrees(e.turned)))
+                grund=e.reason, person=e.person, abstand=round(e.gap, 4), gedreht=round(math.degrees(e.turned)))
+
+
+def losfahren(kaesten, haltung, x, seed, **mehr):
+    r = roboter(kaesten, haltung, x, seed, **mehr)
+    r.wait(0.9)
+    r.latch.release(r.now)
+    return r
+
+
+STOERUNGEN = {
+    'Person bleibt 3 s im Weg stehen': {},
+    'Netzwerkkabel 2 s ab': dict(faults=Faults(unplugged=((3.0, 5.0),))),
+    'L2 sendet 10 s keine Punkte': dict(faults=Faults(no_points=((3.0, 13.0),))),
+    'L2 startet neu, 40 s': dict(faults=Faults(unplugged=((3.0, 43.0),))),
+    'Hindernismeldung fehlt 2 s': dict(mute={'clouds': ((3.0, 5.0),)}),
+    'Armstellung fehlt 2 s': dict(mute={'arms': ((3.0, 5.0),)}),
+    'Kollisionswächter stumm 2 s': dict(mute={'monitor': ((3.0, 5.0),)}),
+    'Wackelkontakt, 5 Mal kurz': dict(faults=Faults(unplugged=tuple((3.0 + 4 * i, 3.8 + 4 * i) for i in range(5)))),
+}
+PERSON = [((0.0, -0.2, 0), (0.3, 0.2, 1.7))]
+
+
+def stoerung(auftrag):
+    """Der Fahrbefehl geht einfach weiter. Wie lange nach dem Ende der Störung fährt der Roboter wieder?"""
+    name, haltung, seed = auftrag
+    mehr = STOERUNGEN[name]
+    fenster = [w for f in (mehr.get('faults'),) if f for w in f.unplugged + f.no_points] + [
+        w for f in mehr.get('mute', {}).values() for w in f] or [(3.0, 6.0)]
+    ende = fenster[-1][1]
+    r = losfahren([], haltung, -1.5, seed, **mehr)
+    abstand, war, wieder = 1.0, None, None
+    while r.now < ende + 60 and wieder is None:
+        if not mehr and war is None and r.now >= 3.0:       # die Person tritt 0,7 m vor den Sockel oder die Flasche
+            vorn = r.x + FRONT + (UEBER_SOCKEL if haltung != 'ohne Last' else 0) + 0.7
+            war = [((lo[0] + vorn, *lo[1:]), (hi[0] + vorn, *hi[1:])) for lo, hi in PERSON]
+            r.place(war, Boxes(war))
+        if war and r.now >= ende:
+            r.place([], Boxes([]))
+        for _ in range(10):
+            r.step(0.3, 0.0)
+        abstand = min(abstand, r.gap(coarse=True))
+        if r.now > ende and r.drivetrain.linear > 0.05:
+            wieder = r.now - ende
+    return dict(stoerung=name, haltung=haltung, fahrt=seed, wieder=wieder and round(wieder, 1), person=r.latch.needs_person,
+                abstand=round(abstand, 3))
+
+
+def tuer(auftrag):
+    breite, versatz, haltung, seed = auftrag
+    h, a = breite / 2, versatz
+    kaesten = [((0, a + h, 0), (0.12, a + h + 1.5, 2.0)), ((0, a - h - 1.5, 0), (0.12, a - h, 2.0)), ((0, -1.5, 2.0), (0.12, 1.5, 2.4))]
+    r = losfahren(kaesten, haltung, -1.3, seed)
+    start, abstand = r.now, 1.0
+    while r.now - start < 30 and r.x < 0.7:
+        for _ in range(10):
+            r.step(0.3, 0.0)
+        abstand = min(abstand, r.gap(coarse=True))
+    return dict(breite=breite, versatz=versatz, haltung=haltung, fahrt=seed, durch=r.x >= 0.7, dauer=round(r.now - start, 1),
+                abstand=round(abstand, 3), person=r.latch.needs_person)
 
 
 def zeile(gruppe):
-    """Kleinster Abstand in cm; ! unter 2 cm, X Berührung, - kein Halt, S gar nicht erst losgefahren"""
+    """Kleinster Abstand in cm; ! unter 2 cm, X Berührung, - kein Halt, S gar nicht erst losgefahren, P braucht eine Person"""
     a = min(g['abstand'] for g in gruppe)
     if all(g['haelt'] and g.get('gedreht') == 0 for g in gruppe):
         return 'S'
     marke = ' X' if a <= 0 else ' !' if a < 0.02 else ' -' if not all(g['haelt'] for g in gruppe) else ''
-    return f"{100 * a:.1f}{marke}"
+    return f"{100 * a:.1f}{marke}" + (' P' if any(g['person'] for g in gruppe) else '')
 
 
 def tabelle(titel, ergebnisse, reihen, spalten):
@@ -109,15 +170,16 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'kriechen', 'alles'])
+    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'kriechen', 'stoerungen', 'tueren', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=3)
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
+    parser.add_argument('--ohne-regler', action='store_true', help='nur den harten Halt prüfen')
     parser.add_argument('--json')
     args = parser.parse_args()
     fahrten, alles, start = range(args.fahrten), {}, time.time()
     will = lambda was: args.was in (was, 'alles')
-    with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf)) as pool:
+    with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf, not args.ohne_regler)) as pool:
         if will('hindernisse'):
             e = alles['hindernisse'] = pool.map(geradeaus, [(n, h, v, s, 0.5, 0.1) for h in HALTUNGEN for n in HINDERNISSE
                                                             for v in SPEEDS for s in fahrten], chunksize=1)
@@ -146,6 +208,25 @@ def main():
             for v in (0.02, 0.05):
                 m = [x['sockel'] + FRONT for x in e if x['tempo'] == v]
                 print(f'- {v:.2f} m/s: {min(m):.3f} bis {max(m):.3f} m')
+        if args.was in ('stoerungen', 'alles'):
+            e = alles['stoerungen'] = pool.map(stoerung, [(n, h, f) for n in STOERUNGEN for h in HALTUNGEN for f in fahrten], chunksize=1)
+            print('\nStörungen: Zeit vom Ende der Störung, bis der Roboter wieder fährt\n\n| | ohne Last | Flasche rechts | Person nötig |\n| --- | --- | --- | --- |')
+            for n in STOERUNGEN:
+                g = [x for x in e if x['stoerung'] == n]
+                zeiten = [[x['wieder'] for x in g if x['haltung'] == h] for h in HALTUNGEN]
+                print(f'| {n} | ' + ' | '.join('steht' if None in z else f'{min(z):.1f} bis {max(z):.1f} s' for z in zeiten)
+                      + f" | {'ja' if any(x['person'] for x in g) else 'nein'} |")
+        if args.was in ('tueren', 'alles'):
+            e = alles['tueren'] = pool.map(tuer, [(b, v, h, f) for h in HALTUNGEN for b, v in
+                                                  ((0.90, 0), (0.80, 0), (0.80, 0.03), (0.76, 0), (0.74, 0), (0.70, 0)) for f in fahrten], chunksize=1)
+            print('\nTüren: Dauer für 2 m durch die Tür, in Klammern der kleinste Abstand\n\n| Breite, Versatz | ohne Last | Flasche rechts |\n| --- | --- | --- |')
+            for b, v in dict.fromkeys((x['breite'], x['versatz']) for x in e):
+                felder = []
+                for h in HALTUNGEN:
+                    g = [x for x in e if (x['breite'], x['versatz'], x['haltung']) == (b, v, h)]
+                    felder.append(f"{max(x['dauer'] for x in g):.0f} s ({100 * min(x['abstand'] for x in g):.0f} cm)" if all(x['durch'] for x in g)
+                                  else f"{sum(x['durch'] for x in g)} von {len(g)}")
+                print(f'| {b:.2f} m, {100 * v:.0f} cm | ' + ' | '.join(felder) + ' |')
     print(f'\n{sum(len(e) for e in alles.values())} Fahrten in {time.time() - start:.0f} s')
     if args.json:
         Path(args.json).write_text(json.dumps(alles, indent=0, ensure_ascii=False), encoding='utf-8')

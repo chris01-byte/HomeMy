@@ -1,61 +1,98 @@
 # Virtuelle Testfahrten
 
-Stand 22.12.2026. Ein virtueller Roboter fährt auf Hindernisse zu, und der Schutz durch den L2 muss ihn anhalten. Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensor und Antrieb sind nachgebildet. Am echten Roboter ist nichts davon geprüft.
+Stand 22.12.2026. Ein virtueller Roboter fährt auf Hindernisse zu, und der Schutz durch den L2 muss ihn anhalten. Danach soll er sich selbst helfen. Treiber, Filter, Tempo-Regler, Haltezonen und Haltespeicher sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/PROTECTION.md). Sensor und Antrieb sind nachgebildet. **Am echten Roboter ist nichts davon geprüft.**
 
-Alle Tabellen: kleinster Abstand in cm zwischen Roboter und Hindernis. Je Feld drei Fahrten, bei der schnelleren Kopfdrehzahl zwei. In einer davon kommt der Fahrbefehl nach dem Halt 12 s weiter, damit auch die Selbstfreigabe geprüft ist. Gerechnet nach der unabhängigen Prüfung des Codes, das Podest nach der letzten Änderung an der Bodensuche noch einmal.
+Angenommen: Bremse 0,5 m/s², Reaktion 0,1 s, 1 cm Messrauschen, Kopfdrehzahl 4,36/s wie in der Aufzeichnung eines echten L2.
 
-| Zeichen | Bedeutung |
-| --- | --- |
-| X | Berührung |
-| ! | weniger als 2 cm |
-| - | kein Halt nötig, das Hindernis steht außer Reichweite |
-| S | gar nicht erst losgefahren |
+## Überblick
 
-## Geradeaus
+| Reihe | Fahrten | Berührungen | kleinster Abstand | Person nötig |
+| --- | --- | --- | --- | --- |
+| Geradeaus auf 13 Hindernisse, mit Regler | 312 | 0 | 2.5 cm | 0 |
+| Drehen neben Hindernissen, mit Regler | 288 | 0 | 5.6 cm | 0 |
+| Störungen, mit Regler | 48 | 0 | 12.8 cm | 0 |
+| Türen, mit Regler | 36 | 0 | 4.0 cm | 0 |
+| Geradeaus, nur der harte Halt | 312 | 0 | 2.5 cm | 0 |
+| Geradeaus, nur der harte Halt, Kopf 5,55/s | 208 | 0 | 2.5 cm | 0 |
+| Drehen, nur der harte Halt | 288 | 0 | 4.7 cm | 32 |
 
-Angenommen: Bremse 0,5 m/s², Reaktion 0,1 s, 1 cm Messrauschen. Kopfdrehzahl 4,36/s wie in der Aufzeichnung eines echten L2. **312 Fahrten, keine Berührung, mindestens 2,5 cm.**
+Zwei Stufen werden getrennt geprüft: der Regler, der vorausschauend langsamer wird, und der harte Halt dahinter, der auch allein genügen muss.
+
+In den Tabellen unten steht der kleinste Abstand in cm aus drei Fahrten. In einer davon geht der Fahrbefehl nach dem Halt 12 s weiter, damit Selbstfreigabe und Zurücksetzen mitgeprüft sind. X Berührung, ! unter 2 cm, - kein Halt nötig, S gar nicht erst losgefahren, P braucht eine Person.
+
+## Störungen
+
+Der Fahrbefehl geht einfach weiter. Zeit vom Ende der Störung, bis der Roboter wieder fährt:
+
+| | ohne Last | Flasche rechts | Person nötig |
+| --- | --- | --- | --- |
+| Person bleibt 3 s im Weg stehen | 2.9 bis 2.9 s | 2.8 bis 2.9 s | nein |
+| Netzwerkkabel 2 s ab | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
+| L2 sendet 10 s keine Punkte | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
+| L2 startet neu, 40 s | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
+| Hindernismeldung fehlt 2 s | 2.8 bis 2.8 s | 2.8 bis 2.8 s | nein |
+| Armstellung fehlt 2 s | 2.8 bis 2.8 s | 2.8 bis 2.8 s | nein |
+| Kollisionswächter stumm 2 s | 2.8 bis 2.8 s | 2.8 bis 2.8 s | nein |
+| Wackelkontakt, 5 Mal kurz | 5.9 bis 5.9 s | 5.9 bis 5.9 s | nein |
+
+`test_healing.py` beendet außerdem im laufenden System jedes Programm einmal hart. Der Roboter fährt danach von selbst weiter, gemessen nach 2 bis 16 s. Kommen Abstürze kurz hintereinander, wartet er absichtlich länger.
+
+## Türen
+
+2 m geradeaus mit gewünschten 0,3 m/s, Versatz: so weit steht der Roboter neben der Mitte. In Klammern der kleinste Abstand.
+
+| Breite, Versatz | ohne Last | Flasche rechts |
+| --- | --- | --- |
+| 0.90 m, 0 cm | 7 s (14 cm) | 7 s (12 cm) |
+| 0.80 m, 0 cm | 7 s (9 cm) | 7 s (7 cm) |
+| 0.80 m, 3 cm | 12 s (6 cm) | 12 s (4 cm) |
+| 0.76 m, 0 cm | 9 s (7 cm) | 9 s (5 cm) |
+| 0.74 m, 0 cm | 12 s (6 cm) | 2 von 3 |
+| 0.70 m, 0 cm | 0 von 3 | 0 von 3 |
+
+Der Roboter ist mit hängenden Armen 62 cm breit. Durch 70 cm passt er nicht mit dem nötigen Rand.
+
+## Geradeaus, mit Regler
 
 Ohne Last, beide Arme hängen:
 
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
-| Wand | 6.6 | 9.0 | 12.7 | 18.8 |
-| Tisch 0,75 m | 11.8 | 14.0 | 18.4 | 22.8 |
-| Küchenzeile 0,92 m | 9.8 | 11.4 | 14.9 | 19.7 |
-| Stuhl | 3.3 | 6.0 | 8.9 | 14.6 |
-| Regalbrett 1,00 m | 7.6 | 10.8 | 13.0 | 18.1 |
-| schmales Brett vor dem L2 | 8.0 | 9.5 | 12.3 | 14.2 |
-| Hängeschrank ab 1,20 m | 12.2 | 14.2 | 18.4 | 23.4 |
-| offene Schublade | 11.8 | 14.0 | 18.4 | 23.8 |
-| Schuh | 3.0 | 5.2 | 8.9 | 12.3 |
-| Würfel 5 cm | 2.5 | 3.7 | 8.2 | 12.1 |
-| Stuhlbein mittig | 3.0 | 5.2 | 8.9 | 12.3 |
-| Stuhlbein am Rand | 4.1 | 5.8 | 7.8 | 14.1 |
-| Podest 4 cm | 3.0 | 5.2 | 8.9 | 14.6 |
+| Wand | 6.6 | 11.0 | 11.6 | 10.5 |
+| Tisch 0,75 m | 10.5 | 16.2 | 16.3 | 15.4 |
+| Küchenzeile 0,92 m | 9.8 | 13.8 | 14.5 | 14.2 |
+| Stuhl | 3.3 | 8.5 | 7.4 | 7.8 |
+| Regalbrett 1,00 m | 7.6 | 12.0 | 12.6 | 12.6 |
+| schmales Brett vor dem L2 | 8.0 | 11.9 | 11.2 | 12.2 |
+| Hängeschrank ab 1,20 m | 12.2 | 16.7 | 15.8 | 16.2 |
+| offene Schublade | 11.3 | 16.5 | 16.6 | 16.0 |
+| Schuh | 3.0 | 7.2 | 7.9 | 7.8 |
+| Würfel 5 cm | 2.5 | 5.1 | 5.4 | 5.1 |
+| Stuhlbein mittig | 3.0 | 8.0 | 8.2 | 8.4 |
+| Stuhlbein am Rand | 4.1 | 7.8 | 8.3 | 8.8 |
+| Podest 4 cm | 3.0 | 6.9 | 5.9 | 7.0 |
 
 Mit einer 30-cm-Flasche in der rechten Hand, beide Arme in „Tragen“:
 
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
-| Wand | 11.4 | 11.9 | 14.8 | 16.2 |
-| Tisch 0,75 m | 10.7 | 11.1 | 11.8 | 15.2 |
-| Küchenzeile 0,92 m | 11.2 | 11.9 | 11.8 | 13.7 |
-| Stuhl | 3.8 | 6.5 | 9.4 | 16.3 |
-| Regalbrett 1,00 m | 10.9 | 11.4 | 13.5 | 13.7 |
-| schmales Brett vor dem L2 | 8.0 | 10.0 | 12.1 | 16.5 |
-| Hängeschrank ab 1,20 m | 11.6 | 15.4 | 18.2 | 24.1 |
-| offene Schublade | 10.7 | 11.2 | 11.8 | 15.2 |
-| Schuh | 3.1 | 5.7 | 7.9 | 12.3 |
-| Würfel 5 cm | 2.8 | 5.7 | 7.9 | 12.3 |
-| Stuhlbein mittig | 3.3 | 6.5 | 9.4 | 14.6 |
-| Stuhlbein am Rand | 4.2 | 6.3 | 9.8 | 14.1 |
-| Podest 4 cm | 3.1 | 5.7 | 9.4 | 14.6 |
+| Wand | 11.2 | 12.5 | 14.5 | 15.6 |
+| Tisch 0,75 m | 10.7 | 12.4 | 11.7 | 14.1 |
+| Küchenzeile 0,92 m | 11.2 | 12.8 | 11.9 | 14.2 |
+| Stuhl | 3.8 | 8.6 | 7.8 | 8.0 |
+| Regalbrett 1,00 m | 10.4 | 13.0 | 13.1 | 13.9 |
+| schmales Brett vor dem L2 | 8.0 | 12.3 | 12.2 | 13.0 |
+| Hängeschrank ab 1,20 m | 11.3 | 16.6 | 16.6 | 15.8 |
+| offene Schublade | 10.7 | 12.6 | 12.8 | 14.2 |
+| Schuh | 3.1 | 7.5 | 8.2 | 7.2 |
+| Würfel 5 cm | 2.8 | 6.4 | 5.7 | 5.4 |
+| Stuhlbein mittig | 3.3 | 8.5 | 8.3 | 7.5 |
+| Stuhlbein am Rand | 4.1 | 8.6 | 8.7 | 8.8 |
+| Podest 4 cm | 3.1 | 6.8 | 7.2 | 7.1 |
 
-Mit 5,55 Kopfdrehungen je Sekunde, wie Unitree angibt: 208 Fahrten, keine Berührung, mindestens 2,5 cm.
+## Schlechtere Bremse, nur der harte Halt
 
-## Schlechtere Bremse
-
-Der Stuhl trifft den Sockel, der Tisch die Flasche.
+Der Stuhl trifft den Sockel, der Tisch die Flasche. Daraus folgen die Höchstgeschwindigkeiten in Stufe D4 der [Inbetriebnahme](../../../hardware/l2-mount/INBETRIEBNAHME.md).
 
 Stuhl, ohne Last:
 
@@ -66,8 +103,8 @@ Stuhl, ohne Last:
 | 0.35 m/s², 0.1 s | 3.2 | 5.0 | 5.1 | 3.9 |
 | 0.35 m/s², 0.25 s | 2.7 | 2.8 | 0.6 ! | -0.5 X |
 | 0.25 m/s², 0.1 s | 3.0 | 3.7 | -0.1 X | -0.6 X |
-| 0.25 m/s², 0.25 s | 2.5 | 1.5 ! | -0.5 X | -1.3 X |
-| 0.15 m/s², 0.1 s | 2.7 | 0.7 ! | -0.8 X | -1.1 X |
+| 0.25 m/s², 0.25 s | 2.5 | 0.6 ! | -0.5 X | -1.3 X |
+| 0.15 m/s², 0.1 s | 2.7 | -0.0 X | -0.8 X | -1.1 X |
 | 0.15 m/s², 0.25 s | 2.2 | -0.3 X | -0.8 X | -1.3 X |
 
 Tisch 0,75 m, Flasche rechts:
@@ -75,19 +112,17 @@ Tisch 0,75 m, Flasche rechts:
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
 | 0.5 m/s², 0.1 s | 10.7 | 11.1 | 11.8 | 15.2 |
-| 0.5 m/s², 0.25 s | 10.2 | 8.9 | 8.8 | 7.7 |
+| 0.5 m/s², 0.25 s | 9.9 | 8.9 | 7.3 | 7.7 |
 | 0.35 m/s², 0.1 s | 10.6 | 10.2 | 8.0 | 4.5 |
-| 0.35 m/s², 0.25 s | 10.1 | 7.9 | 5.0 | -0.6 X |
-| 0.25 m/s², 0.1 s | 10.4 | 8.9 | 2.8 | -1.0 X |
-| 0.25 m/s², 0.25 s | 9.9 | 6.6 | -0.1 X | -1.3 X |
+| 0.35 m/s², 0.25 s | 9.8 | 7.4 | 3.5 | -0.6 X |
+| 0.25 m/s², 0.1 s | 10.4 | 8.6 | 2.8 | -1.0 X |
+| 0.25 m/s², 0.25 s | 9.7 | 6.2 | -0.5 X | -1.3 X |
 | 0.15 m/s², 0.1 s | 10.1 | 5.9 | -0.9 X | -1.4 X |
-| 0.15 m/s², 0.25 s | 9.6 | 3.6 | -0.8 X | -1.6 X |
+| 0.15 m/s², 0.25 s | 9.4 | 3.6 | -1.0 X | -1.6 X |
 
-Daraus folgen die Höchstgeschwindigkeiten in Stufe D4 der [Inbetriebnahme](../../../hardware/l2-mount/INBETRIEBNAHME.md).
+## Drehen auf der Stelle, mit Regler
 
-## Drehen auf der Stelle
-
-Hindernis neben dem Roboter, Abstand von der Robotermitte. 288 Fahrten, keine Berührung.
+Hindernis neben dem Roboter, Abstand von der Robotermitte. Zu schnelle Drehungen macht der Regler langsamer.
 
 Ohne Last:
 
@@ -95,21 +130,21 @@ Ohne Last:
 | --- | --- | --- | --- | --- |
 | Pfosten 0.4 m | 7.2 | 7.2 | 7.2 | 6.5 |
 | Pfosten 0.5 m | 16.2 - | 16.2 - | 16.2 | 16.2 - |
-| Tischkante 0.4 m | 11.5 | 11.5 | S | S |
+| Tischkante 0.4 m | 11.5 | 11.5 | 11.5 | 11.5 |
 | Tischkante 0.5 m | 21.5 - | 21.5 - | 21.5 - | 21.5 - |
-| Regalbrett 0.4 m | 9.6 | 9.6 | S | S |
+| Regalbrett 0.4 m | 9.6 | 9.6 | 9.6 | 9.6 |
 | Regalbrett 0.5 m | 19.1 - | 19.1 - | 19.1 - | 19.1 - |
 
 Mit Flasche rechts, beide Arme in „Tragen“:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.4 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- | --- |
-| Pfosten 0.4 m | 6.5 | 6.2 | 4.7 | S |
-| Pfosten 0.5 m | 9.8 | 9.1 | 9.5 | S |
+| Pfosten 0.4 m | 6.0 | 5.6 | 5.8 | 5.8 |
+| Pfosten 0.5 m | 9.9 | 8.5 | 5.6 | 5.6 - |
 | Tischkante 0.4 m | S | S | S | S |
-| Tischkante 0.5 m | 9.7 | 9.2 | 10.0 | S |
-| Regalbrett 0.4 m | 9.6 | 9.6 | S | S |
-| Regalbrett 0.5 m | 11.1 - | 10.1 - | 10.6 - | S |
+| Tischkante 0.5 m | 9.7 | 8.5 | 8.8 | 8.8 |
+| Regalbrett 0.4 m | 9.6 | 9.6 | 9.6 | 9.6 |
+| Regalbrett 0.5 m | 9.9 - | 9.4 - | 9.5 - | 9.5 - |
 
 ## Herankriechen an den Tisch
 
@@ -125,16 +160,15 @@ Alles davon ist behoben:
 | Ein 4 cm hohes Podest galt als Boden | Podest berührt |
 | Der Halt vor Arm und Flasche rechnete das Alter der Messung zu knapp | Pfosten beim Drehen berührt |
 | Was Turm und Arm neben dem Roboter verdecken, galt als frei | Pfosten beim Drehen berührt |
-| Der Filter blendet aus, was näher als 5 cm am Arm ist, danach galt der Weg als frei | Selbstfreigabe direkt vor einem Hindernis möglich, bei schwacher Bremse |
+| Der Filter blendet aus, was sehr nah ist, danach galt der Weg als frei | Selbstfreigabe direkt vor einem Hindernis möglich |
 | Nav2s Kollisionswächter verstummt 2 s nach einem Halt | keine Selbstfreigabe nach längeren Halten |
-| Dasselbe direkt vor dem L2 (gefunden von der unabhängigen Prüfung) | der Roboter kroch nach jedem Halt knapp 3 cm weiter auf ein schmales Brett zu |
-| Direkt vor einem Podest eingeschaltet, galt es als Boden | nur noch 1,3 cm Abstand |
+| Der seitliche Rand war bei jedem Tempo gleich | Halt vor einer 80-cm-Tür bei 3 cm Versatz |
+| Der gemeinsame Speicher von Fast DDS klemmt, wenn ein Programm hart endet | keine Heilung nach einem Absturz |
 
 ## Grenzen
 
-- Einfache Körper statt der genauen STEP-Form, ebener Boden, kein Schlupf, keine Menschen, die sich bewegen.
+- Einfache Körper statt der genauen STEP-Form, ebener Boden, kein Schlupf. Menschen treten nur vor den Roboter, nicht hinter ihn.
 - Glas, Spiegel und schwarze Flächen fehlen. Das misst Stufe D2.
 - Der nachgebildete Kollisionswächter hielt im Vergleich höchstens 2,3 cm neben dem echten von Nav2 (bis 0,3 m/s geprüft).
-- Nach einem Halt aus 0,05 m/s braucht der Roboter in zwei von drei Fahrten eine Person, aus 0,15 m/s in vier von zehn, aus 0,30 m/s in jeder dreizehnten, aus 0,50 m/s nie. Bei langsamer Fahrt hält er so nah, dass der Filter das Hindernis fast schon ausblendet. Ob sich das verringern lässt, hängt am echten Messrauschen (Stufe D2).
 
-Wiederholen: `python testfahrten.py alles <arm.urdf>`, siehe [README](../README.md).
+Wiederholen: `python testfahrten.py alles <arm.urdf>`, für den harten Halt allein mit `--ohne-regler`, siehe [README](../README.md).
