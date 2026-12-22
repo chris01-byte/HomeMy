@@ -13,8 +13,8 @@ import numpy as np
 
 from . import protocol as p
 from .frames import quaternion_wxyz
+from .protocol import MIRROR_PERIOD
 
-MIRROR_PERIOD = 0.004616
 TIME_STEP = 8.2e-6
 IMU_PERIOD = 0.004
 BLIND, REACH = 0.05, 30.0
@@ -50,6 +50,7 @@ class SimulatedL2:
         self.faults = faults or Faults()
         self.rng = np.random.default_rng(seed)
         self.now = 0.0
+        self.turning = np.zeros(3)      # rad/s of the robot in base_footprint, as its IMU feels it
         self.standby = False
         self.head_angle = float(self.rng.uniform(0, 2 * math.pi))
         self._power_on(0.0)
@@ -107,7 +108,7 @@ class SimulatedL2:
         self._info(d, t, self.imu_seq)
         self.imu_seq += 1
         d["quaternion"] = quaternion_wxyz(self.pose.rotation)
-        d["angular_velocity"] = self.rng.normal(0, 0.01, 3)
+        d["angular_velocity"] = self.pose.rotation.T @ self.turning + self.rng.normal(0, 0.01, 3)
         d["linear_acceleration"] = self.pose.rotation.T @ [0, 0, GRAVITY] + self.rng.normal(0, 0.05, 3)
         return p.pack(p.IMU, d)
 

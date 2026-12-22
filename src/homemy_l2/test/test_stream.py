@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from homemy_l2 import protocol as p
+from homemy_l2.frames import rpy
 from homemy_l2.scene import Boxes, Pose, room, table
 from homemy_l2.sim import Faults, SimulatedL2
 from homemy_l2.stream import Limits, Stream
@@ -122,3 +123,29 @@ def test_repeated_packet_counts_once():
             stream.feed(datagram, T0 + t)
     values = stream.status(T0 + 1.0).values
     assert values["packets_per_s"] == pytest.approx(216.6, rel=0.02) and values["loss"] == 0
+
+
+class Turning:
+    """A room around a robot that turns on the spot; every sweep sees it a little further on."""
+
+    def __init__(self, scene, rate):
+        self.scene, self.rate, self.sensor = scene, rate, None
+
+    def cast(self, o, d):
+        turn = rpy(0, 0, self.rate * (self.sensor.next_sweep - p.MIRROR_PERIOD))
+        return self.scene.cast(o @ turn.T, d @ turn.T)
+
+
+@pytest.mark.parametrize("mode, straight", [(p.MODE_WIDE, True), (p.MODE_WIDE | p.MODE_IMU_OFF, False)])
+def test_turning_robot_does_not_smear_the_cloud(mode, straight):
+    world = Turning(Boxes(room(front=2.0)), 1.0)
+    world.sensor = sensor = SimulatedL2(world, Pose.mounted(), mode=mode)
+    sensor.turning = np.array([0, 0, 1.0])
+    _, clouds, _ = run(1.0, sensor=sensor)
+    errors = []
+    for _, cloud, _ in clouds:
+        turn = rpy(0, 0, cloud.stamp - T0)                          # where the robot looked at the stamp
+        xyz = sensor.pose.to_base(cloud.points) @ turn.T
+        wall = xyz[(np.abs(xyz[:, 1]) < 1.0) & (xyz[:, 0] > 1.6) & (xyz[:, 2] > 0.5)]
+        errors.append(np.percentile(np.abs(wall[:, 0] - 2.0), 95))
+    assert (max(errors) < 0.03) == straight

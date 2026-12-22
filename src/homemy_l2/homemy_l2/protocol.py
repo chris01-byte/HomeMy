@@ -57,6 +57,7 @@ LINE = [("head_angle", _f4), ("head_step", _f4), ("scan_period", _f4), ("range_m
         ("range_max", _f4), ("angle_min", _f4), ("angle_step", _f4), ("time_step", _f4),
         ("count", _u4)]
 MAX_POINTS = 300
+MIRROR_PERIOD = 0.004616         # s between two sweeps, from a recorded device
 POINT_DATA = np.dtype(INFO + STATE + CALIBRATION + LINE
                       + [("ranges", "<u2", MAX_POINTS), ("intensities", "u1", MAX_POINTS)])
 IMU_DATA = np.dtype(INFO + [("quaternion", _f4, 4),              # w, x, y, z

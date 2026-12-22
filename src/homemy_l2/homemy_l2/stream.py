@@ -31,7 +31,7 @@ class Limits:
 @dataclass
 class Cloud:
     stamp: float                # arrival time base of the first point
-    points: np.ndarray          # (n, 3) in the L2 frame
+    points: np.ndarray          # (n, 3) in the L2 frame at the time of the stamp
     intensity: np.ndarray
     offsets: np.ndarray         # s after stamp
 
@@ -53,6 +53,16 @@ class _Packet:
     echoes: int
 
 
+def unturn(points, times, rate):
+    """Points measured at times (s) while the frame turned with rate (rad/s), seen from the frame at time 0."""
+    speed = np.linalg.norm(rate)
+    if speed < 1e-6:
+        return points
+    axis, angle = rate / speed, (speed * times)[:, None]
+    return (points * np.cos(angle) + np.cross(axis, points) * np.sin(angle)
+            + axis * (points @ axis)[:, None] * (1 - np.cos(angle)))
+
+
 class Stream:
     def __init__(self, limits=None):
         self.limits = limits or Limits()
@@ -60,6 +70,7 @@ class Stream:
         self.last_datagram = self.last_points = None
         self.silent_since = None            # start of the current phase with IMU but no points
         self.damaged = 0
+        self.rates = deque()                # (arrival, turning rate) of the last second
         self.latest = None                  # latest point record, for its state values
         self._restart_cloud()
 
@@ -79,6 +90,9 @@ class Stream:
             self.last_datagram = arrival
             if kind == p.IMU:
                 imus.append(data)
+                self.rates.append((arrival, data["angular_velocity"].astype(float)))
+                while not 0 <= arrival - self.rates[0][0] <= WINDOW:
+                    self.rates.popleft()
             elif kind == p.POINTS:
                 cloud = self._add(data, arrival)
                 if cloud is not None:
@@ -117,10 +131,13 @@ class Stream:
         return cloud
 
     def _finish(self):
-        stamp = self._parts[0][0]
-        return Cloud(stamp, np.vstack([points for _, points, _, _ in self._parts]),
-                     np.concatenate([intensity for _, _, intensity, _ in self._parts]),
-                     np.concatenate([start - stamp + times for start, _, _, times in self._parts]))
+        stamp, end = self._parts[0][0], self._parts[-1][0]
+        points = np.vstack([points for _, points, _, _ in self._parts])
+        offsets = np.concatenate([start - stamp + times for start, _, _, times in self._parts])
+        rates = [rate for arrival, rate in self.rates if stamp <= arrival <= end + p.MIRROR_PERIOD]
+        if rates:                           # without the IMU a turning robot smears its cloud
+            points = unturn(points, offsets, np.mean(rates, axis=0))
+        return Cloud(stamp, points, np.concatenate([intensity for _, _, intensity, _ in self._parts]), offsets)
 
     def status(self, now):
         """Judges the last second. Only a usable stream may protect the robot."""
@@ -142,7 +159,8 @@ class Stream:
         head_hz = sum(q.turned for q in packets[1:]) / span / (2 * math.pi)
         echo = sum(q.echoes for q in packets) / max(1, sum(q.samples for q in packets))
         sweep = p.sweep_degrees(self.latest)
-        values = {"packets_per_s": (len(packets) - 1) / span, "loss": loss, "echo_share": echo,
+        values = {"packets_per_s": (len(packets) - 1) / span, "imu_per_s": sum(a >= now - WINDOW for a, _ in self.rates),
+                  "loss": loss, "echo_share": echo,
                   "head_hz": head_hz, "sweep_deg": sweep, "damaged_total": self.damaged}
         values.update({name: float(self.latest[name]) for name in
                        ("dirty_index", "apd_temperature", "imu_temperature", "laser_voltage")})
