@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at `main` `d6c5b60` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `62e6405` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Hardware
 
@@ -24,7 +24,7 @@ Source: the arm repository at `main` `d6c5b60` (its `CURRENT_STATE.md`, `docs/ma
 | Re-measuring with the Gemini | position within 1 mm at 8 of 8 places |
 | Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. The fake gives 13 % more force than the estimate until the G4 calibration |
 | First grasp (C5) | 10 of 10 grasps at one place with `homemy_gripper`, carried in "carry at the table"; empty grasp and loss detected |
-| Simulation clock | lockstep since 2026-12-21: the arm's motor fake drives the clock and waits each 10 ms control cycle for the set points; all nodes follow it except the gripper driver and its fake. On a loaded 4-core machine all six flow checks pass and grasping reaches 10 of 10 (8 of 10 without lockstep the same day) |
+| Simulation clock | lockstep since 2026-12-21: the arm's motor fake drives the clock and waits each 10 ms control cycle for the set points; all nodes follow it except the watchdog, the gripper driver and its fake. On a loaded 4-core machine all six flow checks pass and grasping reaches 10 of 10 (8 of 10 without lockstep the same day) |
 
 No motor, servo or camera has been read on hardware yet.
 
@@ -37,7 +37,8 @@ Checked on 2026-12-21 with the arm's `koerper_pruefen` (Simulation), lift at the
 Rules for HomeMy:
 
 - **Lift:** in rest at most 0.05 m down, in "camera front" at most 0.15 m; "carry", "ready" and "carry at the table" are free over the whole travel. The lift control and the movement gate must enforce this; both are still open.
-- **Hand near the bell:** while the arm hangs, J5 never turns, because the open fingers would touch the bell. From rest, J4 lifts to 50° first, then J5 turns to "camera front" (arm branch `claude/kamera-vorn`).
+- **Hand near the bell:** while the arm hangs, J5 never turns, because MoveIt's shapes of the open fingers touch the bell. From rest, J4 lifts to 50° first, then J5 turns to "camera front" (in the arm's `main` since `62e6405`).
+- **Power loss in "camera front":** the hand falls back with the fingers across, 5 mm from the bell when fully open and 18 mm when half open (Simulation). Open: a rule that the gripper opens at most halfway away from the table.
 
 ## Open points that touch HomeMy
 
