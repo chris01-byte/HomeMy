@@ -12,6 +12,7 @@ from homemy_l2.sim import SimulatedL2
 def test_streams_in_real_time_and_answers_commands(on_network):
     with on_network(SimulatedL2(Boxes(), Pose.mounted())) as (lidar, host):
         link = Link(lidar, host)
+        assert link.receive(2.0)                # the synthetic L2 is up and listens
         kinds, start = [], time.monotonic()
         link.send(p.command(p.CMD_CONFIG_GET, 0))
         while time.monotonic() - start < 1.0:
