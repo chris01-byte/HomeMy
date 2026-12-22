@@ -11,6 +11,8 @@ The obstacle-protection contract forbade every automatic resume after a stop. In
 - After a stop for an obstacle, the robot releases itself once the collision monitor has let its present command through for 5 s without a break, with present clouds and nothing right in front.
 - A person must release it after the start or a restart, after missing clouds, after a silent collision monitor, and after an emergency stop.
 - During the commissioning stages D3 and D4 only a person releases it (`self_release_after: 0`).
+- A person is also needed if an obstacle came within 7 cm of an arm or 4.5 cm of the body. The filter hides what is
+  that close, so a clear way no longer proves that it is gone (found in the virtual test drives, 2026-12-22).
 - Not selected: only a person after every stop (safest, but the robot would often stand and wait), and continuing the moment the way is clear, as Nav2 does by itself.
 
 ## Evidence

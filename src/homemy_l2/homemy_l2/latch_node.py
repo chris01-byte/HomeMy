@@ -3,18 +3,18 @@
 import time
 
 import rclpy
-from geometry_msgs.msg import Twist, Vector3Stamped
+from geometry_msgs.msg import Twist
 from nav2_msgs.msg import CollisionMonitorState
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
-from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import JointState, PointCloud2
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
-from .filter_node import read_cloud, seconds
-from .latch import Latch, LatchLimits
-from .zones import MIN_POINTS, zones
+from .filter_node import ARMS_FREE, read_cloud, seconds
+from .latch import BODY_CLOSE, Latch, LatchLimits
+from .zones import MIN_POINTS, body_distance, zones
 
 
 class StopLatch(Node):
@@ -32,7 +32,7 @@ class StopLatch(Node):
         make(Twist, "cmd_vel_monitored", self._command, 1)
         make(CollisionMonitorState, "collision_monitor_state", self._monitor, 10)
         make(PointCloud2, "l2/obstacles", self._obstacles, 2)
-        make(Vector3Stamped, "l2/arms_free", self._arms, 2)
+        make(JointState, "l2/arms_free", self._arms, 2)
         self.create_service(Trigger, "stop_latch/release", self._release)
         self.create_timer(0.05, self._publish)
 
@@ -49,11 +49,12 @@ class StopLatch(Node):
         points, _ = read_cloud(msg)
         inside = sum(self.closest.holds(x, y) for x, y, _ in points[points[:, 0] < 0.5])
         age = time.time() - seconds(msg.header.stamp)
-        self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS)
+        close_by = (body_distance(points) < BODY_CLOSE).sum() >= MIN_POINTS
+        self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS, close_by)
 
     def _arms(self, msg):
-        age, v = time.time() - seconds(msg.header.stamp), msg.vector
-        self.latch.on_arms(time.monotonic() - age, v.x, v.y, v.z)
+        value = dict(zip(msg.name, msg.position))
+        self.latch.on_arms(time.monotonic() - time.time() + seconds(msg.header.stamp), *(value[n] for n in ARMS_FREE))
 
     def _release(self, _, response):
         response.success, response.message = self.latch.release(time.monotonic())

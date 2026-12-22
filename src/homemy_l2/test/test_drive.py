@@ -1,0 +1,102 @@
+import math
+
+import numpy as np
+import pytest
+from conftest import ARM_URDF, BODY_MODEL
+
+from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
+from homemy_l2.latch import LatchLimits
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
+from homemy_l2.scene import Boxes, table
+from homemy_l2.shapes import Shape, Solids
+from homemy_l2.zones import FRONT
+
+BODY = load_body(BODY_MODEL)
+BARE = RobotModel(BODY, None)
+ARMED = RobotModel(BODY, ArmModel(ARM_URDF), HeldObject(link="tip"))
+FORWARD = {name: {"shoulder": 0.0, "elbow": math.pi / 2} for name in ARMED.arms}
+POST = [((0.0, -0.2725, 0), (0.025, -0.2475, 1.1))]
+
+
+def without_arms(boxes, speed, **more):
+    return VirtualRobot(BARE, boxes, Boxes(boxes), {}, x=-FRONT - start_gap(speed), limits=LatchLimits(check_arms=False), **more)
+
+
+def with_bottle(boxes, x, **more):
+    return VirtualRobot(ARMED, boxes, Boxes(boxes), FORWARD, x=x, holding=("rechts",), **more)
+
+
+def test_drivetrain_waits_and_brakes():
+    d = Drivetrain(delay=0.1, braking=0.5, acceleration=1.0)
+    d.command(0.3, 0.0, 0.0)
+    speeds = [d.step(0.01 * i, 0.01)[0] for i in range(1, 61)]
+    assert speeds[8] == 0 and speeds[-1] == pytest.approx(0.3)
+    d.command(0.0, 0.0, 0.6)
+    way = sum(d.step(0.6 + 0.01 * i, 0.01)[0] * 0.01 for i in range(1, 100))
+    assert way == pytest.approx(0.3 * 0.1 + 0.3 ** 2 / 2 / 0.5, abs=0.005) and d.linear == 0
+
+
+def test_gap_is_the_real_distance():
+    wall = [((0.0, -1, 0), (0.1, 1, 2))]
+    robot = without_arms(wall, 0.3)
+    robot.x = -0.505
+    assert robot.gap() == pytest.approx(0.30, abs=0.002)
+    robot = with_bottle(wall, -0.5)
+    assert robot.gap() == pytest.approx(0.5 - 0.3 - 0.042, abs=0.002)       # the bottle at the test arm's tip
+
+
+def test_distance_agrees_with_inside():
+    rng = np.random.default_rng(1)
+    points = rng.uniform(-1, 1, (3000, 3))
+    for shape in (Shape("box", np.eye(3), np.zeros(3), np.array([0.6, 0.8, 1.0])), bottle(0.3, 0.8, 0.4)):
+        d = shape.distance(points)
+        assert ((d <= 0) == shape.inside(points)).all()
+    assert Shape("box", np.eye(3), np.zeros(3), np.ones(3)).distance(np.array([[0.8, 0.9, 0.0]])) == pytest.approx(0.5)
+
+
+def test_many_shapes_at_once_are_hit_like_one_by_one():
+    rng = np.random.default_rng(2)
+    shapes = ARMED.fixed() + ARMED.moving(FORWARD, 0.0)
+    o, d = rng.uniform(-1, 1, (500, 3)), rng.normal(size=(500, 3))
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    assert Solids(shapes).cast(o, d) == pytest.approx(np.min([s.cast(o, d) for s in shapes], axis=0))
+
+
+def test_surface_covers_the_box():
+    points = surface([((0, 0, 0), (0.1, 0.2, 0.02))], 0.01)
+    assert points.min(axis=0) == pytest.approx([0, 0, 0]) and points.max(axis=0) == pytest.approx([0.1, 0.2, 0.02])
+
+
+def test_monitor_needs_two_points():
+    at = [0.35, 0.0, 0.5]
+    assert Monitor().stops(0.3, 0.0, np.array([at])) is None
+    assert Monitor().stops(0.3, 0.0, np.array([at, at])) == "normal"
+    assert Monitor().stops(0.1, 0.0, np.array([at, at])) is None
+
+
+@pytest.mark.parametrize("speed", [0.05, 0.3, 0.5])
+def test_stops_in_front_of_a_table(speed):
+    outcome = without_arms(table(0.0), speed).drive(speed)
+    assert outcome.stopped and outcome.gap > 0.03
+    assert outcome.fastest == pytest.approx(speed, abs=0.01)
+
+
+def test_bottle_in_the_hand_does_not_touch():
+    outcome = with_bottle(POST, -FRONT - 0.65).drive(0.3)
+    assert outcome.stopped and outcome.gap > 0.05
+    assert "gripper" in outcome.reason
+
+
+def test_bottle_does_not_touch_while_turning():
+    a = math.radians(-100)
+    post = [((0.4 * math.cos(a), 0.4 * math.sin(a), 0), (0.4 * math.cos(a) + 0.025, 0.4 * math.sin(a) + 0.025, 1.1))]
+    outcome = with_bottle(post, 0.0).drive(0.0, -0.8, limit=4.0)
+    assert outcome.stopped and outcome.gap > 0.02
+
+
+def test_weak_brakes_and_a_hidden_obstacle_do_not_start_it_again():
+    """The bottle ends so close to the post that the filter hides it. A clear way then proves nothing."""
+    robot = with_bottle(POST, -FRONT - 0.45, drivetrain=Drivetrain(braking=0.085))
+    outcome = robot.drive(0.15, insist=7.0)
+    assert outcome.stopped and robot.latch.needs_person and 0 < outcome.gap < 0.05
+    assert robot.latch.arms_free[0] > 0.1                      # the filter sees nothing any more

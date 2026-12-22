@@ -10,13 +10,14 @@ from conftest import ARM_URDF, BODY_MODEL
 try:
     import rclpy
     from diagnostic_msgs.msg import DiagnosticArray
-    from geometry_msgs.msg import Vector3Stamped
+    from geometry_msgs.msg import TransformStamped
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from sensor_msgs.msg import JointState, PointCloud2
     from std_msgs.msg import String
     from tf2_msgs.msg import TFMessage
+    from tf2_ros import TransformBroadcaster
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
@@ -51,7 +52,8 @@ class Setup:
         make(PointCloud2, "l2/obstacles", self.obstacles.append, 10)
         make(PointCloud2, "l2/clearing", self.clearing.append, 10)
         make(DiagnosticArray, "/diagnostics", self.on_diagnostics, 10)
-        make(Vector3Stamped, "l2/arms_free", self.arms_free.append, 10)
+        make(JointState, "l2/arms_free", self.arms_free.append, 10)
+        self.odometry = TransformBroadcaster(self.node)
         self.gripper = self.node.create_publisher(String, "arm_rechts/greifer/status", 10)
         make(TFMessage, "/tf_static", lambda m: self.transforms.extend(m.transforms),
              QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -70,6 +72,11 @@ class Setup:
         self.values = {v.key: v.value for v in msg.status[0].values}
         self.states.append(self.values["state"])
 
+    def send_odometry(self):
+        t = TransformStamped(child_frame_id="base_footprint")
+        t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", to_stamp(time.time()), 1.0
+        self.odometry.sendTransform(t)
+
     def spin(self, seconds, silent=(), gripper=None):
         start, began = time.time(), self.sensor.now
         while (now := time.time() - start) < seconds:
@@ -79,6 +86,8 @@ class Setup:
                     msg = JointState(name=list(q), position=list(q.values()))
                     msg.header.stamp = to_stamp(time.time())
                     pub.publish(msg)
+            if "odometry" not in silent:
+                self.send_odometry()
             if gripper is not None:
                 self.gripper.publish(String(data=gripper))
             for t, datagram in self.sensor.advance(began + now):
@@ -169,7 +178,9 @@ def test_free_way_of_the_arms_is_published_with_the_clouds(setup):
     s.spin(1.5)
     assert len(s.arms_free) == len(s.obstacles) > 5
     assert s.arms_free[-1].header.stamp == s.obstacles[-1].header.stamp
-    assert 0.0 <= s.arms_free[-1].vector.x <= 0.8
+    free = dict(zip(s.arms_free[-1].name, s.arms_free[-1].position))
+    assert list(free) == ["forward", "left", "right", "left_seen", "right_seen"]
+    assert 0.0 <= free["forward"] <= 0.8 and 0.0 <= free["left_seen"] <= 1.33
 
 
 @pytest.mark.parametrize("report", [json.dumps({"haelt": False}), json.dumps({"haelt": None}), json.dumps([1]), "{broken"])
@@ -187,3 +198,11 @@ def test_silent_gripper_counts_as_empty(setup):
     assert s.values["holding"] == "1"
     s.spin(2.3)
     assert s.values["holding"] == "0"
+
+
+def test_missing_odometry_is_reported(setup):
+    s = setup()
+    s.spin(1.5, silent=("odometry",))
+    assert s.obstacles and s.states[-1] == "no_odometry" and s.values["usable"] == "true"
+    s.spin(1.5)
+    assert s.states[-1] == "ok"

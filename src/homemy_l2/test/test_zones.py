@@ -1,9 +1,12 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
+from conftest import BODY_MODEL
 
-from homemy_l2.zones import FRONT, MIN_POINTS, REAR, SIDE, stopping_distance, zones
+from homemy_l2.robot_model import load_body
+from homemy_l2.zones import BODY, FRONT, MIN_POINTS, REAR, SIDE, body_distance, stopping_distance, zones
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 
@@ -36,3 +39,16 @@ def test_every_zone_holds_the_robot_and_the_distance_to_stop():
 def test_the_robot_can_creep_to_a_table():
     # the J1 axis stands 0.25 to 0.30 m from the edge, docs/knowledge/table-approach.md
     assert not zones()[0].holds(0.25, 0)
+
+
+def test_two_boxes_stand_for_the_body():
+    for part in load_body(BODY_MODEL).boxes:
+        low, high = part.centre - part.size / 2, part.centre + part.size / 2
+        if np.allclose(part.size, [0.1, 0.09, 0.1]):
+            continue                                # the housing of the L2, 9 cm in front of the tower
+        assert any((low >= np.array(lo) - 0.01).all() and (high <= np.array(hi) + 0.01).all() for lo, hi in BODY), part
+    assert body_distance(np.array([[0.305, 0, 0.1], [0.24, 0, 0.8], [0.0, 0.0, 0.2]])) == pytest.approx([0.1, 0.1, 0.0])
+
+
+def test_older_measurements_need_more_room():
+    assert stopping_distance(0.4, 0.25) - stopping_distance(0.4, 0.15) == pytest.approx(0.04)

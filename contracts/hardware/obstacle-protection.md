@@ -57,7 +57,7 @@ Simulated with the HomeMy STEP, the narrowed bell and both arms for the [mount i
 | Missing floor, stairs going down | nothing | not reported; HomeMy runs on level floors only (owner, 2026-12-22) |
 | Glass, mirrors, black surfaces | uncertain | may return no points |
 
-Reverse motion and in-place rotation are allowed only where the costmap has seen the swept space free, and at reduced speed.
+Reverse motion and in-place rotation are allowed only where the costmap has seen the swept space free, and at reduced speed. With an arm in front, turning towards it is limited to about 0.4 rad/s, because tower and arm hide the space beside it.
 
 ## Required Behavior
 

@@ -8,7 +8,8 @@ from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, fit_floor, thin
+from homemy_l2.drive import VirtualRobot
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, fit_floor, seen_turns, thin
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, room, table
 from homemy_l2.shapes import Shape, Solids
@@ -208,3 +209,67 @@ def test_object_can_be_brought_to_a_table():
     assert reach(top)[0] == LOOK_AHEAD
     higher = [[x, y, z + 0.06] for x, y, z in top]
     assert reach(higher)[0] < 0.01
+
+
+def test_the_robot_hides_the_way_of_an_arm_in_front_of_it():
+    hanging = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
+    fixed, pose = CARRYING.fixed(), Pose.mounted()
+    assert seen_turns(fixed, CARRYING.moving(hanging, 0.0), pose) == (LOOK_ROUND, LOOK_ROUND)     # nothing reaches out
+    one = {**hanging, "rechts": CARRY["rechts"]}
+    left, right = seen_turns(fixed, CARRYING.moving(one, 0.0, ["rechts"]), pose)
+    assert left == LOOK_ROUND                       # turning left the right arm moves into the open view ahead
+    assert 0 < right < math.radians(45)
+    longer = RobotModel(ROBOT.body, CARRYING.arm, HeldObject(link="tip", width=0.2))
+    both = seen_turns(fixed, longer.moving(CARRY, 0.0, ["rechts", "links"]), pose)
+    assert max(both) < math.radians(45)             # the view of one arm does not excuse the other
+
+
+def test_the_result_reports_what_is_seen_and_follows_the_arms():
+    f = ObstacleFilter(CARRYING)
+    out = f.process(np.empty((0, 3)), CARRY, 0.0, ["rechts"]).turns_seen[1]
+    hanging = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
+    assert out < LOOK_ROUND == min(f.process(np.empty((0, 3)), hanging, 0.0).turns_seen)
+
+
+LEG = [((0.40, -0.0125, 0), (0.425, 0.0125, 0.45))]
+
+
+def drive_past(boxes, memory, speed=0.0, seconds=6.0):
+    """Clouds of a robot without arms that drives at this speed; (x of the robot, obstacles near its way) of each."""
+    robot = VirtualRobot(RobotModel(ROBOT.body, None), boxes, Boxes(boxes), {}, x=-speed * seconds, seed=3)
+    robot.filter = ObstacleFilter(robot.robot, FilterLimits(memory=memory))
+    robot.drivetrain.linear, robot.drivetrain.target, robot.latch.output = speed, (speed, 0.0), lambda now: (speed, 0.0)
+    found, last = [], None
+    while robot.now < seconds:
+        robot.step(speed, 0.0)
+        if robot.seen and robot.seen[0] != last:
+            last = robot.seen[0]
+            points = robot.seen[1]
+            found.append((robot._where(last)[0], points[np.abs(points[:, 1]) < 0.3]))
+    return found
+
+
+def test_thin_leg_is_remembered_between_the_clouds():
+    without = [len(points) >= 2 for _, points in drive_past(LEG, 0.0)][5:]
+    kept = [len(points) >= 2 for _, points in drive_past(LEG, 1.5)][15:]
+    assert np.mean(without) < 0.8 and np.mean(kept) > 0.95
+
+
+def test_remembered_obstacles_stay_in_place_while_the_robot_drives():
+    for x, points in drive_past(LEG, 1.5, speed=0.2)[15:]:
+        assert len(points) and points[:, 0].min() + x == pytest.approx(0.40, abs=0.06)      # one cell and the noise
+
+
+def test_memory_follows_a_turning_robot_and_ends():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    f._remember(np.array([[1.0, 0.0, 0.5]]), 10.0, (0.0, 0.0, 0.0))
+    turned = f._remember(np.empty((0, 3)), 10.5, (0.2, 0.0, math.pi / 2))
+    assert turned == pytest.approx(np.array([[0.0, -0.8, 0.5]]))
+    assert len(f._remember(np.empty((0, 3)), 12.6, (0.2, 0.0, math.pi / 2))) == 0
+    f._remember(np.array([[1.0, 0.0, 0.5]]), 13.0, None)
+    assert len(f._remember(np.empty((0, 3)), 5.0, None)) == 0           # the clock went back
+
+
+def test_low_platform_does_not_become_the_floor():
+    found = drive_past([((0.35, -1, 0), (1.4, 1, 0.04))], 1.5, speed=0.1, seconds=5.0)
+    assert np.mean([len(points) > 20 for _, points in found[10:]]) > 0.95

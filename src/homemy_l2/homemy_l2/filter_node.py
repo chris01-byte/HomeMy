@@ -5,6 +5,7 @@ Publishes nothing while it does not know where the arms are.
 
 import array
 import json
+import math
 import os
 import time
 from collections import deque
@@ -12,13 +13,13 @@ from collections import deque
 import numpy as np
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from geometry_msgs.msg import TransformStamped, Vector3Stamped
+from geometry_msgs.msg import TransformStamped
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
 from sensor_msgs.msg import JointState, PointCloud2, PointField
 from std_msgs.msg import String
-from tf2_ros import StaticTransformBroadcaster
+from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
@@ -26,6 +27,7 @@ from .robot_model import ArmModel, HeldObject, RobotModel, load_body
 
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
+ARMS_FREE = ("forward", "left", "right", "left_seen", "right_seen")    # names in l2/arms_free, m and rad
 CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
 GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper: the object becomes an obstacle
 
@@ -98,7 +100,7 @@ class L2Filter(Node):
         held = HeldObject(**{name: param(f"held.{name}", value) for name, value in vars(HeldObject()).items()})
         robot = RobotModel(body, arm, held)
         self.filter = ObstacleFilter(robot, FilterLimits(
-            **{name: param(name, value) for name, value in vars(FilterLimits()).items()}))
+            **{name: param(name, value) for name, value in vars(FilterLimits()).items()}), pose=self.pose)
 
         self.arms = {name: JointHistory(arm.names) for name in robot.arms}
         for name, history in self.arms.items():
@@ -114,10 +116,12 @@ class L2Filter(Node):
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
         self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
         self.surroundings_pub = self.create_publisher(PointCloud2, "l2/surroundings", 5)
-        self.arms_free_pub = self.create_publisher(Vector3Stamped, "l2/arms_free", 5)
+        self.arms_free_pub = self.create_publisher(JointState, "l2/arms_free", 5)
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
+        self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
+        self.listener = TransformListener(self.buffer, self)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         self.create_timer(0.1, self._watch)
 
@@ -158,16 +162,17 @@ class L2Filter(Node):
             return
         try:
             holding = [name for name, until in self.held_until.items() if time.monotonic() < until]
-            result = self.filter.process(self.pose.to_base(points), angles, lowered, holding)
+            where = self._where(msg.header.stamp)
+            result = self.filter.process(self.pose.to_base(points), angles, lowered, holding,
+                                         seconds(msg.header.stamp), where)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
         if self.arms:
-            free = Vector3Stamped()
+            free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen])
             free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp
-            free.vector.x, free.vector.y, free.vector.z = result.arms_free
             self.arms_free_pub.publish(free)
         if self.surroundings_pub.get_subscription_count():
             self.surroundings_pub.publish(cloud_message(result.surroundings, self.frame, msg.header.stamp))
@@ -175,10 +180,20 @@ class L2Filter(Node):
         values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
                   "holding": len(holding), "arms_free_m": result.arms_free[0],
                   "milliseconds": 1000 * (time.perf_counter() - started)}
-        if result.floor_seen:
-            self._report("ok", "obstacles without robot and floor", True, values)
-        else:
+        if not result.floor_seen:
             self._report("floor_unseen", "too little floor in view: a flat floor is assumed", True, values)
+        elif where is None:
+            self._report("no_odometry", "the robot is taken for standing still while obstacles are remembered", True, values)
+        else:
+            self._report("ok", "obstacles without robot and floor", True, values)
+
+    def _where(self, stamp):
+        """(x, y, yaw) of the robot in the odometry frame, None without odometry."""
+        try:
+            t = self.buffer.lookup_transform(self.odom, self.frame, Time.from_msg(stamp)).transform
+        except TransformException:
+            return None
+        return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
 
     def _watch(self):
         if self.last_cloud is None or time.monotonic() - self.last_cloud > CLOUD_TIMEOUT:

@@ -11,13 +11,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .frames import Pose, rpy
+from .frames import SCAN_HEIGHT, Pose, rpy
 from .obstacles import FilterLimits, _least_squares, fit_floor, level, outside
 from .stream import Stream
 from .zones import FRONT
 
 LOCAL = Path.home() / ".config" / "homemy" / "l2_einbau.yaml"
-SCAN_HEIGHT = 0.0445
 
 # So weit darf der Einbau vom Plan abweichen, bevor man die Mechanik prüfen soll
 TOLERANCE = {"nach vorn": (0.010, "mm"), "Höhe": (0.015, "mm"), "Neigung": (2.0, "°"), "zur Seite gedreht": (2.0, "°"),

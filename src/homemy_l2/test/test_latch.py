@@ -171,3 +171,43 @@ def test_arms_unknown_or_absent():
     d.latch.on_arms = lambda *_: None
     d.run(1.0)
     assert d.latch.release(d.now)[0] and d.run(0.2, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_arms_need_more_room_the_older_the_measurement(moving):
+    moving.arms = (0.19, 1.3, 1.3)
+    moving.run(0.2, (0.3, 0.0))
+    assert moving.latch.closed                      # 0.3 m/s: 0.1 s old, 0.215 m needed
+    d = moving
+    d.arms = (0.8, 1.3, 1.3)
+    d.run(5.5, (0.3, 0.0))
+    assert not d.latch.closed
+    d.latch.on_arms(d.now, 0.24, 1.3, 1.3)
+    assert not d.latch._arms_stop(0.3, 0.0, d.now) and d.latch._arms_stop(0.3, 0.0, d.now + 0.2)
+
+
+@pytest.mark.parametrize("arms, person", [((0.05, 1.3, 1.3), False), ((0.03, 1.3, 1.3), True), ((0.8, 0.0, 1.3), True)])
+def test_something_next_to_an_arm_may_vanish_and_needs_a_person(moving, arms, person):
+    moving.arms = arms
+    moving.run(0.3, (0.2, 0.5))
+    assert moving.latch.closed and moving.latch.needs_person == person
+    moving.arms = (0.8, 1.3, 1.3)                   # hidden by the filter, or really gone
+    moving.run(6.0, (0.2, 0.5))
+    assert moving.latch.closed == person
+    assert ("too close" in moving.latch.reason) == person
+
+
+def test_something_next_to_the_body_needs_a_person(moving):
+    moving.latch.on_stop("creep")
+    moving.latch.on_obstacles(moving.now, False, close_by=True)
+    moving.latch.output(moving.now)
+    assert moving.latch.closed and moving.latch.needs_person
+
+
+@pytest.mark.parametrize("rate, stops", [(0.3, False), (-0.3, False), (0.5, False), (-0.5, True)])
+def test_turning_only_as_fast_as_the_way_of_the_arm_is_seen(moving, rate, stops):
+    on_arms = moving.latch.on_arms
+    moving.latch.on_arms = lambda at, *free: on_arms(at, *free, 1.3, 0.35)      # 20 degrees to the right
+    moving.arms = (0.8, 1.3, 1.3)
+    moving.run(0.3, (0.0, rate))
+    assert moving.latch.closed == stops and not (stops and moving.latch.needs_person)
+    assert ("sees" in moving.latch.reason) == stops

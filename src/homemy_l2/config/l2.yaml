@@ -34,6 +34,8 @@ l2_filter:
     gripper_status:
       rechts: arm_rechts/greifer/status
       links: arm_links/greifer/status
+    memory: 2.5                 # s an obstacle is kept, moved by the odometry; thin ones are missing for up to 2.4 s
+    odom_frame: odom
     held:                       # room for an object while the gripper reports that it holds one
       link: arm_grasp_point
       below: 0.08               # m; a 30 cm bottle, gripped 5 to 6 cm above its bottom as the arm does

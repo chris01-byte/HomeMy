@@ -31,6 +31,9 @@ def quaternion_wxyz(m):
     return q if q[0] >= 0 else -q
 
 
+SCAN_HEIGHT = 0.0445            # m from the mounting face to the optical centre
+
+
 class Pose:
     """Pose of the L2 frame in base_footprint."""
 
@@ -41,7 +44,7 @@ class Pose:
         return np.asarray(points) @ self.rotation.T + self.position
 
     @classmethod
-    def mounted(cls, scan_point=(0.155, 0.0, 0.95), tilt_deg=20.0, scan_height=0.0445, yaw_deg=0.0, roll_deg=0.0):
+    def mounted(cls, scan_point=(0.155, 0.0, 0.95), tilt_deg=20.0, scan_height=SCAN_HEIGHT, yaw_deg=0.0, roll_deg=0.0):
         """L2 in the opening of the tower front, cable outlet downwards.
 
         scan_point is the optical centre; it sits scan_height above the mounting face. tilt_deg: axis

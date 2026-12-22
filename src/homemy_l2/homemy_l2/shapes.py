@@ -19,6 +19,15 @@ class Shape:
         return ((np.hypot(local[:, 0], local[:, 1]) <= self.size[0] + margin)
                 & (np.abs(local[:, 2]) <= self.size[1] / 2 + margin))
 
+    def distance(self, points):
+        """Distance of every point to the surface, negative inside."""
+        local = np.abs((points - self.centre) @ self.rotation)
+        if self.kind == "box":
+            over = local - self.size / 2
+        else:
+            over = np.column_stack([np.hypot(local[:, 0], local[:, 1]) - self.size[0], local[:, 2] - self.size[1] / 2])
+        return np.linalg.norm(np.maximum(over, 0), axis=1) + np.minimum(over.max(axis=1), 0)
+
     def reach(self):
         """Radius of a ball around the centre that holds the shape."""
         return float(np.linalg.norm(self.size) / 2 if self.kind == "box"
@@ -44,14 +53,39 @@ class Shape:
 
 
 class Solids:
-    """Several shapes plus an optional other scene, for the synthetic L2."""
+    """Several shapes as a scene for the synthetic L2, optionally in front of another scene."""
 
     def __init__(self, shapes, others=None):
-        self.shapes, self.others = list(shapes), others
+        self.shapes, self.others = shapes, others
+        self.groups = []                                    # all shapes of a kind at once: much faster
+        for kind in ("box", "cylinder"):
+            some = [s for s in shapes if s.kind == kind]
+            if some:
+                size = np.array([s.size / 2 if kind == "box" else [s.size[0], s.size[0], s.size[1] / 2] for s in some])
+                self.groups.append((kind, np.array([s.rotation for s in some]), np.array([s.centre for s in some]), size))
 
     def cast(self, origins, directions):
-        best = np.full(len(directions), np.inf) if self.others is None \
-            else self.others.cast(origins, directions)
-        for shape in self.shapes:
-            best = np.minimum(best, shape.cast(origins, directions))
+        o, d = np.asarray(origins, float), np.asarray(directions, float)
+        best = np.full(len(d), np.inf) if self.others is None else self.others.cast(o, d)
+        for kind, rotation, centre, half in self.groups:
+            local = np.einsum("nmj,mjk->nmk", o[:, None] - centre, rotation)
+            along = np.einsum("nj,mjk->nmk", d, rotation)
+            best = np.minimum(best, _hits(kind, local, along, half).min(axis=1))
         return best
+
+
+def _hits(kind, o, d, half):
+    """Distances (rays, shapes) in the frames of the shapes; the same rule as Shape.cast."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        a, b = (-half - o) / d, (half - o) / d
+        near, far = np.fmin(a, b), np.fmax(a, b)
+        if kind == "box":
+            near, far = near.max(axis=2), far.min(axis=2)
+        else:
+            qa = d[..., 0] ** 2 + d[..., 1] ** 2
+            qb = o[..., 0] * d[..., 0] + o[..., 1] * d[..., 1]
+            qc = o[..., 0] ** 2 + o[..., 1] ** 2 - half[:, 0] ** 2
+            root = np.sqrt(qb ** 2 - qa * qc)                   # nan: passes beside the cylinder
+            near = np.maximum(near[..., 2], np.where(qa > 0, (-qb - root) / qa, np.where(qc < 0, -np.inf, np.nan)))
+            far = np.minimum(far[..., 2], np.where(qa > 0, (-qb + root) / qa, np.where(qc < 0, np.inf, np.nan)))
+        return np.where((near <= far) & (near > 0), near, np.inf)

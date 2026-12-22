@@ -7,6 +7,8 @@ The zone in config/nav2_l2.yaml must match this file; test_zones.py compares the
 import math
 from dataclasses import dataclass
 
+import numpy as np
+
 FRONT, REAR = 0.200, -0.204     # m, docs/knowledge/robot-geometry.md
 SIDE = 0.31                     # m, with both arms hanging
 
@@ -25,12 +27,23 @@ TURNING = 0.3                   # rad/s; faster turns need the round zone
 FASTEST_TURN = 1.0
 
 
-def stopping_distance(speed):
-    return abs(speed) * (DATA_AGE + MONITOR + DRIVE) + speed ** 2 / (2 * BRAKING) + MARGIN
+# Two boxes around base and tower: (low corner, high corner)
+BODY = [((REAR, -0.25, 0.0), (0.205, 0.25, 0.53)), ((-0.145, -0.18, 0.53), (0.14, 0.18, 1.30))]
 
 
-def stopping_angle(rate):
-    return abs(rate) * (DATA_AGE + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING) + math.radians(4)
+def stopping_distance(speed, age=DATA_AGE):
+    """age: s since the obstacles were measured."""
+    return abs(speed) * (age + MONITOR + DRIVE) + speed ** 2 / (2 * BRAKING) + MARGIN
+
+
+def stopping_angle(rate, age=DATA_AGE):
+    return abs(rate) * (age + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING) + math.radians(8)
+
+
+def body_distance(points):
+    """Distance of every point (x, y, z) to base and tower."""
+    return np.min([np.linalg.norm(np.maximum(np.maximum(np.array(lo) - points, points - np.array(hi)), 0), axis=1)
+                   for lo, hi in BODY], axis=0)
 
 
 @dataclass

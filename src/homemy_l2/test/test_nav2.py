@@ -13,12 +13,12 @@ from conftest import BODY_MODEL
 try:
     import rclpy
     from ament_index_python.packages import PackageNotFoundError, get_package_prefix
-    from geometry_msgs.msg import TransformStamped, Twist, Vector3Stamped
+    from geometry_msgs.msg import TransformStamped, Twist
     from nav2_msgs.msg import CollisionMonitorState
     from nav_msgs.msg import OccupancyGrid
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.qos import DurabilityPolicy, QoSProfile
-    from sensor_msgs.msg import PointCloud2
+    from sensor_msgs.msg import JointState, PointCloud2
     from std_srvs.srv import Trigger
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
     PROGRAMS = [Path(get_package_prefix(p)) / "lib" / p / n for p, n in (
@@ -29,21 +29,25 @@ except ImportError:
 except PackageNotFoundError as error:
     pytest.skip(f"Nav2 is not available: {error}", allow_module_level=True)
 
+from homemy_l2.drive import STEP, Drivetrain, VirtualRobot, start_gap
 from homemy_l2.driver_node import to_stamp
+from homemy_l2.filter_node import ARMS_FREE as NAMES
 from homemy_l2.filter_node import cloud_message
 from homemy_l2.frames import Pose, quaternion_wxyz, rpy
+from homemy_l2.latch import LatchLimits
 from homemy_l2.latch_node import StopLatch
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
+from homemy_l2.zones import FRONT
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 WALLS = room(3.0, 2.5, 2.5) + [((-2.5, -2.5, 2.5), (3.0, 2.5, 2.6))]       # and a ceiling
 
 
-ARMS_FREE = (0.8, 1.0, 1.0)     # what the filter reports for arms with nothing around them
+ARMS_FREE = (0.8, 1.3, 1.3)     # what the filter reports for arms with nothing around them
 
 
 def with_room(boxes=()):
@@ -55,6 +59,7 @@ class World:
 
     def __init__(self):
         self.start, self.yaw, self.rate, self.since = time.time(), 0.0, 0.0, 0.0
+        self.x, self.drivetrain, self.stepped = 0.0, None, 0.0
         self.scene, self.clouds, self.stream, self.arms = with_room(), True, Stream(), ARMS_FREE
         self.sensor = SimulatedL2(self, Pose.mounted())
         self.filter = ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
@@ -63,19 +68,24 @@ class World:
         self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", self.sensor.pose))
         pub, sub = self.node.create_publisher, self.node.create_subscription
         self.obstacles, self.clearing = pub(PointCloud2, "/l2/obstacles", 5), pub(PointCloud2, "/l2/clearing", 5)
-        self.request, self.arms_free = pub(Twist, "cmd_vel_smoothed", 1), pub(Vector3Stamped, "l2/arms_free", 5)
+        self.request, self.arms_free = pub(Twist, "cmd_vel_smoothed", 1), pub(JointState, "l2/arms_free", 5)
         self.release = self.node.create_client(Trigger, "stop_latch/release")
         self.map, self.monitored, self.protected, self.stops = None, [], [], []
         sub(OccupancyGrid, "/costmap", lambda m: setattr(self, "map", m),
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         sub(Twist, "cmd_vel_monitored", lambda m: self.monitored.append(m.linear.x), 10)
-        sub(Twist, "cmd_vel_protected", lambda m: self.protected.append((m.linear.x, m.angular.z)), 10)
+        sub(Twist, "cmd_vel_protected", self.on_protected, 10)
         sub(CollisionMonitorState, "collision_monitor_state",
             lambda m: self.stops.append((m.action_type, m.polygon_name)), 10)
         self.latch = StopLatch()
         self.executor = SingleThreadedExecutor()
         for node in (self.node, self.latch):
             self.executor.add_node(node)
+
+    def on_protected(self, msg):
+        self.protected.append((msg.linear.x, msg.angular.z))
+        if self.drivetrain:
+            self.drivetrain.command(msg.linear.x, msg.angular.z, time.time() - self.start)
 
     def turn(self, rate):
         """Turn on the spot from now on, rad/s."""
@@ -88,7 +98,23 @@ class World:
 
     def cast(self, o, d):
         turn = self.rotation(self.sensor.next_sweep)
-        return self.scene.cast(o @ turn.T, d @ turn.T)
+        return self.scene.cast(o @ turn.T + [self.x, 0, 0], d @ turn.T)
+
+    def _roll(self, now):
+        """Straight ahead with a virtual drivetrain that follows the commands behind the latch."""
+        if self.drivetrain:
+            while self.stepped < now:
+                self.stepped += STEP
+                self.x += self.drivetrain.step(self.stepped, STEP)[0] * STEP
+
+    def drive_until_stop(self, speed, start):
+        """x of the base's front once the robot stands."""
+        self.x, self.drivetrain, self.stepped = start, Drivetrain(), time.time() - self.start
+        try:
+            self.until(lambda: self.latch.latch.closed and self.drivetrain.linear == 0, 12, speed=speed)
+            return self.x + FRONT
+        finally:
+            self.x, self.drivetrain = 0.0, None
 
     def _transform(self, parent, child, pose):
         t = TransformStamped(child_frame_id=child)
@@ -102,10 +128,11 @@ class World:
         """Let time pass. speed: request to move at 20 Hz; the robot itself moves only through turn()."""
         end, command = time.time() + seconds, 0.0
         while (now := time.time()) < end:
+            self._roll(now - self.start)
             if now >= command:
                 command = now + 0.05
                 self.moving.sendTransform(self._transform(
-                    "odom", "base_footprint", Pose(self.rotation(now - self.start), [0, 0, 0])))
+                    "odom", "base_footprint", Pose(self.rotation(now - self.start), [self.x, 0, 0])))
                 if speed is not None:
                     msg = Twist()
                     msg.linear.x, msg.angular.z = speed, turning
@@ -113,13 +140,15 @@ class World:
             for t, datagram in self.sensor.advance(now - self.start):
                 for cloud in self.stream.feed(datagram, self.start + t)[0]:
                     if self.clouds:
-                        result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0)
+                        age = self.start + t - cloud.stamp
+                        rolling = self.drivetrain.linear if self.drivetrain else 0.0
+                        where = self.x - rolling * age, 0.0, self.yaw + self.rate * (t - age - self.since)
+                        result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0, (), cloud.stamp, where)
                         for pub, part in ((self.obstacles, result.obstacles), (self.clearing, result.clearing)):
                             pub.publish(cloud_message(part, "base_footprint", to_stamp(cloud.stamp)))
                         if self.arms:
-                            msg = Vector3Stamped()
+                            msg = JointState(name=list(NAMES), position=[*self.arms, 1.3, 1.3])
                             msg.header.stamp = to_stamp(cloud.stamp)
-                            msg.vector.x, msg.vector.y, msg.vector.z = self.arms
                             self.arms_free.publish(msg)
             self.executor.spin_once(timeout_sec=0.005)
 
@@ -188,6 +217,8 @@ def world(tmp_path_factory):
 @pytest.fixture(autouse=True)
 def fresh(world):
     world.scene, world.clouds, world.arms = with_room(), True, ARMS_FREE
+    world.x, world.drivetrain = 0.0, None
+    world.filter.kept.clear()
     world.run(1.5)                      # sees an empty room again, which clears the map in front
     yield
 
@@ -210,7 +241,7 @@ def test_removed_table_is_cleared(world):
     world.run(1.5)
     assert world.cost(1.0, 1.7, -0.5, 0.5).max() >= LETHAL
     world.scene = with_room()
-    world.run(2.0)
+    world.run(4.0)                      # the filter remembers it for 2.5 s
     assert (world.cost(1.0, 1.7, -0.5, 0.5) >= LETHAL).mean() < 0.01
 
 
@@ -241,13 +272,16 @@ def test_stop_in_front_of_a_table_and_waiting_afterwards(world):
     assert world.passes(0.04)                                       # creeping is allowed at this distance
     assert not world.passes(0.25)
     assert set(world.protected) == {(0.0, 0.0)} and world.latch.latch.reason == "stopped: stop_zone"
+    world.run(3.0, 0.25)                                            # somebody stands there for a while
+    assert not world.latch.latch.needs_person
     world.scene = with_room()
-    world.run(1.0, 0.25)
+    world.run(2.0, 0.25)
     world.monitored.clear()
     assert not world.passes(0.25)
     assert 0.25 in world.monitored                                  # Nav2 alone would drive on here
     assert not world.ask_release()[0]                               # still commanded to move
-    assert 1.5 < world.until(lambda: not world.latch.latch.closed, 6, speed=0.25)      # 5 s after it got clear
+    # 5 s after it got clear, which the filter believes after 2.5 s
+    assert 1.5 < world.until(lambda: not world.latch.latch.closed, 8, speed=0.25)
     assert world.passes(0.25)
 
 
@@ -292,11 +326,11 @@ def test_reverse_is_refused_without_a_sensor_to_the_rear(world):
 def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):
     world.open_latch()
     assert world.passes(0.2) and world.passes(0.0, 0.3)
-    world.arms = (0.06, 1.0, 0.0)                                   # the way of the base itself is clear
+    world.arms = (0.10, 1.3, 1.3)                                   # the way of the base itself is clear
     assert not world.passes(0.2)
     assert set(world.protected) == {(0.0, 0.0)} and "gripper" in world.latch.latch.reason
     world.arms = ARMS_FREE
-    world.until(lambda: not world.latch.latch.closed, 7, speed=0.2)
+    world.until(lambda: not world.latch.latch.closed, 8, speed=0.2)
     assert world.passes(0.2)
 
 
@@ -306,3 +340,22 @@ def test_stops_when_the_arms_are_unknown(world):
     world.arms = None
     assert world.until(lambda: world.latch.latch.closed, 1.0, speed=0.2) <= 0.8
     assert world.latch.latch.needs_person and not world.passes(0.2)
+
+
+@pytest.mark.parametrize("speed", [0.05, 0.15, 0.3])
+def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
+    """drive.py replaces Nav2's collision monitor; here both let the same robot drive at the same table."""
+    room_and_table = with_room(table(1.2))
+    start = 1.2 - FRONT - start_gap(speed)
+    world.scene = room_and_table
+    world.x = start
+    world.run(1.5)
+    assert world.ask_release()[0]
+    real = 1.2 - world.drive_until_stop(speed, start)
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), table(1.2), room_and_table, {}, x=start,
+                         limits=LatchLimits(check_arms=False))
+    robot.drive(speed)
+    virtual = 1.2 - robot.x - FRONT
+    print(f"{speed} m/s: real {100 * real:.1f} cm, virtual {100 * virtual:.1f} cm")
+    assert real > 0.03 and virtual > 0.03
+    assert real == pytest.approx(virtual, abs=0.01 + 0.12 * speed)      # one cloud earlier or later
