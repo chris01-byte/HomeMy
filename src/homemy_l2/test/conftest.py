@@ -36,3 +36,16 @@ def on_network():
             thread.join()
 
     return running
+
+
+# A small arm of two links: hangs down along -z, 0.3 m each, elbow turns forward like the real one.
+ARM_URDF = """<robot name="test">
+  <link name="base"><collision><geometry><cylinder radius="0.04" length="0.05"/></geometry></collision></link>
+  <link name="upper"><collision><origin xyz="0 0 -0.15"/><geometry><box size="0.08 0.08 0.3"/></geometry></collision></link>
+  <link name="lower"><collision><origin xyz="0 0 -0.15"/><geometry><cylinder radius="0.03" length="0.3"/></geometry></collision></link>
+  <link name="tip"/>
+  <joint name="shoulder" type="revolute"><parent link="base"/><child link="upper"/><axis xyz="0 -1 0"/></joint>
+  <joint name="elbow" type="revolute"><origin xyz="0 0 -0.3"/><parent link="upper"/><child link="lower"/><axis xyz="0 -1 0"/></joint>
+  <joint name="end" type="fixed"><origin xyz="0 0 -0.3"/><parent link="lower"/><child link="tip"/></joint>
+</robot>"""
+BODY_MODEL = Path(__file__).resolve().parents[3] / "hardware" / "arm-body-model" / "homemy.yaml"

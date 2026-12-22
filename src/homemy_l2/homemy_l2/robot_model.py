@@ -1,0 +1,142 @@
+"""Where the robot itself is: the fixed body and the arms in their present pose.
+
+Body and shoulders come from HomeMy's body model (hardware/arm-body-model/homemy.yaml, format 1 of
+the arm repository), the arm links from the collision shapes in the arm's URDF. All results are in
+base_footprint.
+"""
+
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+
+import numpy as np
+import yaml
+
+from .frames import about, rpy
+from .shapes import Shape
+
+MIRROR = np.diag([1.0, -1.0, 1.0])
+
+
+def _vector(element, name, default="0 0 0"):
+    return np.array([float(v) for v in (default if element is None else element.get(name, default)).split()])
+
+
+class ArmModel:
+    """The arm's chain and collision shapes from its expanded URDF."""
+
+    def __init__(self, urdf):
+        root = ET.fromstring(urdf)
+        self.joints, children = [], set()
+        for j in root.findall("joint"):
+            origin, axis, mimic = j.find("origin"), j.find("axis"), j.find("mimic")
+            kind = j.get("type")
+            if kind not in ("revolute", "continuous", "prismatic", "fixed") or mimic is not None:
+                raise ValueError(f"joint {j.get('name')}: {'mimic' if mimic is not None else kind} is not supported")
+            self.joints.append((j.get("name"), kind, j.find("parent").get("link"), j.find("child").get("link"),
+                                _vector(origin, "xyz"), rpy(*_vector(origin, "rpy")), _vector(axis, "xyz", "1 0 0")))
+            children.add(j.find("child").get("link"))
+        links = [link.get("name") for link in root.findall("link")]
+        [self.root] = [name for name in links if name not in children]
+        self.names = [j[0] for j in self.joints if j[1] != "fixed"]
+        self.shapes = {}
+        for link in root.findall("link"):
+            for body in link.findall("collision"):
+                box, cylinder = body.find("geometry/box"), body.find("geometry/cylinder")
+                if box is not None:
+                    kind, size = "box", _vector(box, "size")
+                elif cylinder is not None:
+                    kind, size = "cylinder", np.array([float(cylinder.get(k)) for k in ("radius", "length")])
+                else:
+                    raise ValueError(f"link {link.get('name')}: only boxes and cylinders are supported")
+                origin = body.find("origin")
+                self.shapes.setdefault(link.get("name"), []).append(
+                    Shape(kind, rpy(*_vector(origin, "rpy")), _vector(origin, "xyz"), size))
+
+    def at(self, angles, foot, mirrored=False):
+        """Shapes in base_footprint. angles: joint name -> rad, foot: position of the arm's root."""
+        frames, todo = {self.root: (np.eye(3), np.zeros(3))}, list(self.joints)
+        while todo:
+            waiting = []
+            for name, kind, parent, child, xyz, turn, axis in todo:
+                if parent not in frames:
+                    waiting.append((name, kind, parent, child, xyz, turn, axis))
+                    continue
+                r, t = frames[parent]
+                t, r = t + r @ xyz, r @ turn
+                if kind == "prismatic":
+                    t = t + r @ axis * angles[name]
+                elif kind != "fixed":
+                    r = r @ about(axis, angles[name])
+                frames[child] = r, t
+            if len(waiting) == len(todo):
+                raise ValueError("the URDF is not one connected chain")
+            todo = waiting
+        placed = []
+        for link, shapes in self.shapes.items():
+            r, t = frames[link]
+            for s in shapes:
+                turn, centre = r @ s.rotation, t + r @ s.centre
+                if mirrored:            # a mirrored box or cylinder is the same body, turned
+                    turn, centre = MIRROR @ turn @ MIRROR, MIRROR @ centre
+                placed.append(Shape(s.kind, turn, centre + foot, s.size))
+        return placed
+
+
+@dataclass
+class ArmMount:
+    foot: np.ndarray            # root of the arm with the lift at the top
+    mirrored: bool
+
+
+@dataclass
+class BodyModel:
+    boxes: list                 # fixed shapes
+    lifted: list                # shapes that move with the lift
+    arms: dict                  # name -> ArmMount
+    lift_travel: float
+
+
+def load_body(path):
+    """Read a body model of format 1. Boxes that stand for an arm at rest are left out."""
+    if not path:
+        raise ValueError("no body model given: set body_model or ROBOTERARM_KOERPER")
+    with open(path, encoding="utf-8") as source:
+        data = yaml.safe_load(source)
+    if data.get("format") != 1:
+        raise ValueError(f"{path}: format 1 expected, got {data.get('format')}")
+    boxes, lifted = [], []
+    for part in data["koerper"]:
+        if "gehoert_zu" in part:
+            continue
+        lo, hi = np.array(part["von"], float), np.array(part["bis"], float)
+        if not (lo < hi).all():
+            raise ValueError(f"{path}: box {part['name']} is empty")
+        (lifted if part.get("mit_hub") else boxes).append(Shape("box", np.eye(3), (lo + hi) / 2, hi - lo))
+    arms = {name: ArmMount(np.array(arm["fuss"], float), bool(arm.get("gespiegelt", False)))
+            for name, arm in data["arme"].items()}
+    return BodyModel(boxes, lifted, arms, float(data["hubweg"]))
+
+
+class RobotModel:
+    """Shapes of the whole robot for given arm angles and a given lift position.
+
+    arm=None stands for a robot without arms, as in the first commissioning stages.
+    """
+
+    def __init__(self, body, arm):
+        self.body, self.arm = body, arm
+        self.arms = list(body.arms) if arm else []
+
+    def fixed(self):
+        return self.body.boxes
+
+    def moving(self, angles, lowered):
+        """angles: arm name -> {joint: rad}; lowered: m the lift is below its top."""
+        if not -0.005 <= lowered <= self.body.lift_travel + 0.005:
+            raise ValueError(f"lift position {lowered:.3f} m is outside 0 to {self.body.lift_travel} m")
+        down = np.array([0, 0, lowered])
+        shapes = [Shape(s.kind, s.rotation, s.centre - down, s.size) for s in self.body.lifted]
+        for name in self.arms:
+            mount = self.body.arms[name]
+            shapes += self.arm.at(angles[name], mount.foot - down, mount.mirrored)
+        return shapes

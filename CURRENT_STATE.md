@@ -40,7 +40,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - ESS23-RS drivebase behavior may be adapted from roboter_ws only through the non-moving HomeMy commissioning contract. All HomeMy vehicle measurements remain open.
 - STL-27L driver, scan normalization, and diagnostics may be adapted after new LiDAR frame and mount commissioning.
 - robot_navigation may be adapted only as a hardware-independent Nav2 and simulation candidate. Its real profile awaits HomeMy footprint, LiDAR, obstacle protection, movement gate, and safety commissioning.
-- The L2 protection role (`contracts/hardware/obstacle-protection.md`) is new to HomeMy, not a transfer. `src/homemy_l2` has the driver; no protection code. OAK depth stays a semantic-perception input.
+- The L2 protection role (`contracts/hardware/obstacle-protection.md`) is new to HomeMy, not a transfer. `src/homemy_l2`: driver and filter; no protection code. OAK depth stays a semantic-perception input.
 - Semantic perception and grasping are architecture-only. No YOLO, Grounding DINO, SAM2, grasp model, local camera bring-up, or manipulation code is selected for transfer.
 - VL53 near-field hardware, `vl53_near_field`, CH341/DKMS support, and source VL53-driven collision configuration are excluded from HomeMy.
 - `robot_interfaces` and `safety_monitor` are deferred until HomeMy has a separate need and contract for them.
@@ -66,7 +66,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 5. Define and simulate the ESP32 power/lifecycle state machine, button timing, heartbeat, hardware latches, event log, and LED behavior before connecting actuators.
 6. Design and test a hardware-independent HomeMy drivebase core using the commissioning contract and synthetic fixtures.
 7. Design and test LiDAR scan normalization and health behavior with synthetic variable-beam inputs.
-8. Extend the L2 path on the synthetic L2 (`src/homemy_l2`) before buying it: self filter incl. moving arms, height band, obstacle layer, collision monitor, table edge.
+8. Extend the L2 path on the synthetic L2 (`src/homemy_l2`) before buying it: obstacle layer, collision monitor, object in the gripper, table edge.
 9. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
 10. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
 11. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before L2 or STL-27L data can affect movement.

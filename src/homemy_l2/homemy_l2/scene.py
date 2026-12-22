@@ -1,13 +1,13 @@
-"""Simple surroundings for the synthetic L2: boxes on a floor, and where the sensor sits.
+"""Simple surroundings for the synthetic L2: boxes on a floor.
 
 Everything is in base_footprint: x forward, y left, z up, origin on the floor, metres.
 A scene is any object with cast(origins, directions) -> distances (inf: nothing hit), so the
 ray caster of tools/lidar_study fits as well.
 """
 
-import math
-
 import numpy as np
+
+from .frames import Pose  # noqa: F401  the scenes are used together with the pose
 
 
 class Boxes:
@@ -47,24 +47,3 @@ def room(front=2.5, side=2.0, back=2.0, height=2.5):
             ((-back - 0.1, -side, 0), (-back, side, height)),
             ((-back, side, 0), (front, side + 0.1, height)),
             ((-back, -side - 0.1, 0), (front, -side, height))]
-
-
-class Pose:
-    """Pose of the L2 frame in base_footprint."""
-
-    def __init__(self, rotation, position):
-        self.rotation, self.position = np.asarray(rotation, float), np.asarray(position, float)
-
-    def to_base(self, points):
-        return np.asarray(points) @ self.rotation.T + self.position
-
-    @classmethod
-    def mounted(cls, scan_point=(0.155, 0.0, 0.95), tilt_deg=20.0, scan_height=0.0445):
-        """L2 in the opening of the tower front, axis tilt_deg below the horizon, cable outlet downwards.
-
-        scan_point is the optical centre; it sits scan_height above the mounting face.
-        """
-        c, s = math.cos(math.radians(tilt_deg)), math.sin(math.radians(tilt_deg))
-        axis, away_from_cable = np.array([c, 0, -s]), np.array([s, 0, c])
-        rotation = np.column_stack([away_from_cable, np.cross(axis, away_from_cable), axis])
-        return cls(rotation, np.asarray(scan_point, float) - scan_height * axis)

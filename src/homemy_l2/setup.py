@@ -12,7 +12,7 @@ setup(
         ("share/" + PACKAGE + "/config", ["config/l2.yaml"]),
         ("share/" + PACKAGE + "/launch", ["launch/l2.launch.py"]),
     ],
-    install_requires=["setuptools", "numpy"],
+    install_requires=["setuptools", "numpy", "pyyaml"],
     zip_safe=True,
     maintainer="HomeMy maintainer",
     maintainer_email="maintainer@homemy.invalid",
@@ -20,5 +20,6 @@ setup(
     license="All rights reserved",
     tests_require=["pytest"],
     entry_points={"console_scripts": [f"{PACKAGE} = {PACKAGE}.cli:main",
-                                      f"l2_driver = {PACKAGE}.driver_node:main"]},
+                                      f"l2_driver = {PACKAGE}.driver_node:main",
+                                      f"l2_filter = {PACKAGE}.filter_node:main"]},
 )

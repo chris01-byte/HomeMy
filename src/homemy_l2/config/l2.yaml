@@ -15,3 +15,37 @@ l2_driver:
     min_head_hz: 3.0
     max_loss: 0.2
     min_echo: 0.2
+
+l2_filter:
+  ros__parameters:
+    base_frame: base_footprint
+    frame_id: l2_lidar
+    imu_frame_id: l2_imu
+    mount:                      # planned, docs/decisions/2026-12-22-l2-in-tower-front.md; measured in stage D1
+      scan_point: [0.155, 0.0, 0.950]
+      tilt_deg: 20.0
+      yaw_deg: 0.0
+      roll_deg: 0.0
+    # body_model and arm_description come from the launch file
+    with_arms: true             # false only while no arm is mounted
+    joint_states:
+      rechts: arm_rechts/joint_states
+      links: arm_links/joint_states
+    lift:
+      topic: lift/joint_states  # position: metres below the top; "" uses the value of fixed
+      joint: lift
+      fixed: 0.0
+    joint_state_tolerance: 0.1  # s
+    body_margin: 0.03           # m; obstacles closer to the body than this are hidden
+    arm_margin: 0.05
+    min_height: 0.03            # m above the floor
+    height_per_metre: 0.005
+    max_height: 1.35
+    low_height: 0.08            # m; below it an obstacle needs low_points points close together
+    low_points: 3
+    max_range: 4.0
+    voxel: 0.05
+    floor_tilt_deg: 6.0
+    floor_offset: 0.03
+    floor_noise: 0.02
+    floor_points: 80

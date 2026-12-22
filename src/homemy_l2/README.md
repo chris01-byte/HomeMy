@@ -16,7 +16,11 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `link.py` | UDP connection with the kernel's arrival times |
 | `stream.py` | datagrams to clouds, and the judgement whether they are usable; no ROS |
 | `driver_node.py` | ROS 2 node |
-| `scene.py` | boxes on a floor and the mounting pose for the synthetic L2 |
+| `frames.py` | rotations and the pose of the L2 on the robot |
+| `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
+| `obstacles.py` | removes robot and floor from a cloud; no ROS |
+| `filter_node.py` | ROS 2 node of the filter |
+| `scene.py` | boxes on a floor for the synthetic L2 |
 | `sim.py` | synthetic L2 in virtual time: the device's packets, answers to commands, and faults |
 | `server.py` | sends the synthetic L2 in real time over UDP |
 | `cli.py` | German command line |
@@ -32,8 +36,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 - **No usable data, no cloud.** Consumers only need to check the age of `l2/points`. An old or
   missing cloud means: do not rely on the L2.
 - Time stamps are arrival times on this computer. The L2's own clock is not used.
-- The driver publishes no TF. The pose of `l2_lidar` (origin: centre of the mounting face, +z
-  along the axis, +x away from the cable outlet) comes from the calibration, which is open.
+- The driver publishes no TF; the filter does. Frame `l2_lidar`: origin in the centre of the
+  mounting face, +z along the axis, +x away from the cable outlet.
 - Lost cable, missing network address and a restart of the L2 are retried without a restart of
   the driver.
 
@@ -49,6 +53,45 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 Addresses and limits are in [`config/l2.yaml`](config/l2.yaml). The limits are provisional until
 stage D2 has measured the real sensor.
 
+## Obstacle filter
+
+Input: `l2/points`, `arm_rechts/joint_states`, `arm_links/joint_states` and `lift/joint_states`
+(joint `lift`, metres below the top). The body comes from `ROBOTERARM_KOERPER`
+([`homemy.yaml`](../../hardware/arm-body-model/homemy.yaml)), the arm links from the collision
+shapes in the arm's URDF.
+
+| Output | Content |
+| --- | --- |
+| `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
+| `l2/clearing` | everything seen except the robot, floor included: for ray tracing that frees cells |
+| `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from `mount` in the configuration |
+| `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
+
+- **No joint state, no output.** Without a position of every arm and of the lift within 0.1 s of
+  the cloud, nothing is published. `arms:=false` is only for a robot without arms.
+- The floor is measured in every cloud, starting at the wheels and following it outwards while it
+  continues. It follows a tilt of up to 6 degrees. With too little floor in view a flat floor is
+  assumed (`floor_unseen`), which rather gives too many obstacles.
+- Below 8 cm an obstacle needs three points close together, above it one is enough.
+
+| `state` | Usable |
+| --- | --- |
+| `ok`, `floor_unseen` | yes |
+| `no_cloud`, `no_joint_state`, `bad_joint_state` | no |
+
+Checked against the real surfaces from the CAD and the arm meshes
+([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py)): in 68 arm poses, 60 of them
+random, none of 10 764 points on the arms was left over. Table, worktop, wall shelf, wall cabinet,
+drawer, chair and shoe keep at least three points in every cloud from 2 m down to 2 cm.
+
+Known limits:
+
+- Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
+- The edge of a 4 cm platform is found from 0.8 m away, but not reliably when it first appears
+  only 20 cm ahead of the base. Up to 2 cm counts as floor.
+- **An object in the gripper is still an obstacle.** The filter does not know it yet.
+- Missing floor, such as stairs going down, is not reported.
+
 ## Use
 
 ```sh
@@ -62,15 +105,17 @@ python3 -m homemy_l2 modus                             # read the work mode of a
 After `colcon build` (Ubuntu 24.04, ROS 2 Jazzy):
 
 ```sh
-ros2 launch homemy_l2 l2.launch.py sim:=true           # driver with the synthetic L2
-ros2 launch homemy_l2 l2.launch.py                     # driver for the real L2
+export ROBOTERARM_KOERPER=$PWD/hardware/arm-body-model/homemy.yaml
+ros2 launch homemy_l2 l2.launch.py sim:=true arms:=false   # synthetic L2, robot without arms
+ros2 launch homemy_l2 l2.launch.py                         # real L2 and both arms (roboterarm_description)
 ```
 
 The tests of the node are skipped where ROS 2 is not sourced.
 
 Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 clouds/s with about
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
-most 125 ms old on arrival at a subscriber.
+most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
+both arms, and 18 ms; its obstacles are then at most 150 ms old.
 
 The household scenes and the robot model of the mounting study are available through
 [`tools/lidar_study/kuenstlicher_l2.py`](../../tools/lidar_study/README.md).

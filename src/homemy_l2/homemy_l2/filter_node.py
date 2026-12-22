@@ -1,0 +1,195 @@
+"""ROS 2 node: L2 cloud in, obstacles without the robot and the floor out.
+
+Publishes nothing while it does not know where the arms are.
+"""
+
+import array
+import os
+import time
+from collections import deque
+
+import numpy as np
+import rclpy
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
+from geometry_msgs.msg import TransformStamped
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.time import Time
+from sensor_msgs.msg import JointState, PointCloud2, PointField
+from tf2_ros import StaticTransformBroadcaster
+
+from .frames import IMU_IN_L2, Pose, quaternion_wxyz
+from .obstacles import FilterLimits, ObstacleFilter
+from .robot_model import ArmModel, RobotModel, load_body
+
+XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
+HISTORY = 1.0                   # s of joint states kept
+CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
+
+
+def seconds(stamp):
+    return stamp.sec + stamp.nanosec * 1e-9
+
+
+def read_cloud(msg):
+    """(n, 3) points and the time of the last one after the stamp."""
+    offsets = {f.name: f.offset for f in msg.fields if f.datatype == PointField.FLOAT32}
+    names = [n for n in ("x", "y", "z", "time") if n in offsets]
+    layout = np.dtype({"names": names, "formats": ["<f4"] * len(names), "offsets": [offsets[n] for n in names],
+                       "itemsize": msg.point_step})
+    data = np.frombuffer(msg.data, layout)
+    duration = float(data["time"].max()) if "time" in names and len(data) else 0.0
+    return np.column_stack([data["x"], data["y"], data["z"]]).astype(float), duration
+
+
+def cloud_message(points, frame, stamp):
+    data = points.astype("<f4")
+    msg = PointCloud2(height=1, width=len(data), fields=XYZ, is_bigendian=False, point_step=12,
+                      row_step=data.nbytes, is_dense=True)
+    msg.header.frame_id, msg.header.stamp = frame, stamp
+    msg.data = array.array("B", data.tobytes())
+    return msg
+
+
+class JointHistory:
+    """Joint positions over the last second."""
+
+    def __init__(self, names):
+        self.names, self.states = list(names), deque()
+
+    def add(self, msg):
+        positions = dict(zip(msg.name, msg.position))
+        if any(name not in positions for name in self.names):
+            return
+        t = seconds(msg.header.stamp)
+        if self.states and t <= self.states[-1][0]:
+            if t > self.states[-1][0] - HISTORY:
+                return                              # late or repeated
+            self.states.clear()                     # the clock was set back
+        self.states.append((t, np.array([positions[name] for name in self.names])))
+        while self.states[0][0] < t - HISTORY:
+            self.states.popleft()
+
+    def at(self, t, tolerance):
+        """Positions at time t between two states, or None if the nearest is further than tolerance away."""
+        if not self.states or min(abs(s[0] - t) for s in self.states) > tolerance:
+            return None
+        times, values = zip(*self.states)
+        values = np.array(values)
+        return {name: float(np.interp(t, times, values[:, i])) for i, name in enumerate(self.names)}
+
+
+class L2Filter(Node):
+    def __init__(self, **kwargs):
+        super().__init__("l2_filter", **kwargs)
+
+        def param(name, default):
+            return self.declare_parameter(name, default).value
+
+        self.frame = param("base_frame", "base_footprint")
+        self.pose = Pose.mounted(param("mount.scan_point", [0.155, 0.0, 0.95]), param("mount.tilt_deg", 20.0),
+                                 yaw_deg=param("mount.yaw_deg", 0.0), roll_deg=param("mount.roll_deg", 0.0))
+        body = load_body(param("body_model", os.environ.get("ROBOTERARM_KOERPER", "")))
+        arm = ArmModel(param("arm_description", "")) if param("with_arms", True) else None
+        self.tolerance = param("joint_state_tolerance", 0.1)
+        robot = RobotModel(body, arm)
+        self.filter = ObstacleFilter(robot, FilterLimits(
+            **{name: param(name, value) for name, value in vars(FilterLimits()).items()}))
+
+        self.arms = {name: JointHistory(arm.names) for name in robot.arms}
+        for name, history in self.arms.items():
+            self.create_subscription(JointState, param(f"joint_states.{name}", f"arm_{name}/joint_states"), history.add, 50)
+        lift_topic, self.lift_lowered = param("lift.topic", "lift/joint_states"), param("lift.fixed", 0.0)
+        self.lift = JointHistory([param("lift.joint", "lift")]) if lift_topic else None
+        if self.lift:
+            self.create_subscription(JointState, lift_topic, self.lift.add, 50)
+
+        self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
+        self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
+        self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
+        self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
+        self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
+        self.last_cloud, self.reported, self.next_report = None, None, 0.0
+        self.create_timer(0.1, self._watch)
+
+    def _publish_mount(self, lidar, imu):
+        poses = []
+        for parent, child, position, rotation in ((self.frame, lidar, self.pose.position, self.pose.rotation),
+                                                  (lidar, imu, IMU_IN_L2, np.eye(3))):
+            t = TransformStamped(child_frame_id=child)
+            t.header.frame_id, t.header.stamp = parent, self.get_clock().now().to_msg()
+            v, q = t.transform.translation, t.transform.rotation
+            v.x, v.y, v.z = (float(c) for c in position)
+            q.w, q.x, q.y, q.z = (float(c) for c in quaternion_wxyz(rotation))
+            poses.append(t)
+        self.broadcaster = StaticTransformBroadcaster(self)
+        self.broadcaster.sendTransform(poses)
+
+    def _cloud(self, msg):
+        started = time.perf_counter()
+        self.last_cloud = time.monotonic()
+        points, duration = read_cloud(msg)
+        middle = seconds(msg.header.stamp) + duration / 2
+        angles = {name: history.at(middle, self.tolerance) for name, history in self.arms.items()}
+        missing = [name for name, found in angles.items() if found is None]
+        lowered = self.lift_lowered
+        if self.lift:
+            position = self.lift.at(middle, self.tolerance)
+            missing += [] if position else ["lift"]
+            lowered = next(iter(position.values())) if position else 0.0
+        if missing:
+            self._report("no_joint_state", f"no present position of: {', '.join(missing)}", False)
+            return
+        try:
+            result = self.filter.process(self.pose.to_base(points), angles, lowered)
+        except ValueError as error:                 # e.g. a lift position outside its travel
+            self._report("bad_joint_state", str(error), False)
+            return
+        self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
+        self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
+        forward, left, height = result.floor
+        values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
+                  "milliseconds": 1000 * (time.perf_counter() - started)}
+        if result.floor_seen:
+            self._report("ok", "obstacles without robot and floor", True, values)
+        else:
+            self._report("floor_unseen", "too little floor in view: a flat floor is assumed", True, values)
+
+    def _watch(self):
+        if self.last_cloud is None or time.monotonic() - self.last_cloud > CLOUD_TIMEOUT:
+            self._report("no_cloud", "no cloud from the driver", False)
+
+    def _report(self, state, text, usable, values=None):
+        now = time.monotonic()
+        if state == self.reported and now < self.next_report:
+            return
+        if state != self.reported:
+            if usable:                              # two lines: rclpy allows one severity per call site
+                self.get_logger().info(f"L2 filter {state}: {text}")
+            else:
+                self.get_logger().warning(f"L2 filter {state}: {text}")
+        self.reported, self.next_report = state, now + 1.0
+        level = (DiagnosticStatus.OK if state == "ok" else
+                 DiagnosticStatus.WARN if usable else DiagnosticStatus.ERROR)
+        pairs = {"state": state, "usable": str(usable).lower(),
+                 **{name: f"{value:.4g}" for name, value in (values or {}).items()}}
+        msg = DiagnosticArray(status=[DiagnosticStatus(
+            level=level, name="l2_filter: obstacles", message=text, hardware_id="unitree_l2",
+            values=[KeyValue(key=key, value=value) for key, value in pairs.items()])])
+        msg.header.stamp = Time(nanoseconds=time.time_ns()).to_msg()
+        self.diagnostics_pub.publish(msg)
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    try:
+        rclpy.spin(L2Filter())
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    except Exception:
+        if rclpy.ok():                              # a signal shuts ROS down in the middle of a callback
+            raise
+
+
+if __name__ == "__main__":
+    main()

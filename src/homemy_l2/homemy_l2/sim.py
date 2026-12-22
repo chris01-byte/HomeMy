@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import protocol as p
+from .frames import quaternion_wxyz
 
 MIRROR_PERIOD = 0.004616
 TIME_STEP = 8.2e-6
@@ -35,17 +36,6 @@ class Faults:
 
 def _inside(windows, t):
     return any(start <= t < end for start, end in windows)
-
-
-def quaternion_wxyz(m):
-    """Unit quaternion of a rotation matrix, w first and not negative."""
-    k = np.array([[m[0, 0] + m[1, 1] + m[2, 2], 0, 0, 0],
-                  [m[2, 1] - m[1, 2], m[0, 0] - m[1, 1] - m[2, 2], 0, 0],
-                  [m[0, 2] - m[2, 0], m[1, 0] + m[0, 1], m[1, 1] - m[0, 0] - m[2, 2], 0],
-                  [m[1, 0] - m[0, 1], m[2, 0] + m[0, 2], m[2, 1] + m[1, 2],
-                   m[2, 2] - m[0, 0] - m[1, 1]]]) / 3.0
-    q = np.linalg.eigh(k)[1][:, -1]            # eigh reads the lower triangle
-    return q if q[0] >= 0 else -q
 
 
 class SimulatedL2:

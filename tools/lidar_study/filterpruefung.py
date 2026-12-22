@@ -1,0 +1,91 @@
+"""Prüft den Hindernisfilter (src/homemy_l2) gegen die echten Oberflächen: Körper aus dem CAD, beide Arme aus
+ihren Netzen, Haushaltsszenen.
+
+Aufruf: python filterpruefung.py arme|faelle <arm.urdf>
+arm.urdf: xacro .../roboterarm_description/urdf/roboterarm.urdf.xacro > arm.urdf
+"""
+import sys
+from pathlib import Path
+import numpy as np
+import abtastung as ab
+import strahlen, welt
+from faelle import FAELLE
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
+from homemy_l2 import protocol as p
+from homemy_l2.obstacles import ObstacleFilter
+from homemy_l2.robot_model import ArmModel, RobotModel, load_body
+from homemy_l2.scene import Pose
+from homemy_l2.sim import SimulatedL2
+
+LAGE = Pose.mounted()
+GRENZEN = np.degrees([(-2.094, 0.174), (0, 1.832), (-0.523, 2.617), (-2.059, 2.059), (-0.174, 3.49), (-2.076, 1.745)])
+STELLUNGEN = dict(ruhe=(0, 0, 0, 0, 0, 0), tragen=(0, 0, 0, 90, 90, 0), bereit=(0, 35, 0, 90, 90, -20),
+                  tragen_am_tisch=(-55, 88, 134, 107, 161, 41))
+
+
+class Netze:
+    def __init__(self, roboter, umgebung):
+        self.s = strahlen.Zwei(roboter, umgebung)
+        self.roboter = len(roboter.names)
+
+    def cast(self, o, d):
+        return self.s.cast(o, d)[0]
+
+
+def wolke(l2, dauer=0.115):
+    daten = [d for _, g in l2.advance(l2.now + dauer) for k, d in p.unpack(g)[0] if k == p.POINTS]
+    return l2.pose.to_base(np.vstack([p.points(d)[0] for d in daten]))
+
+
+def roboter(q, hub=0.0):
+    return strahlen.Szene([('koerper', welt.body()[0]), ('rechts', welt.arm_mesh(q, 'rechts', hub)),
+                           ('links', welt.arm_mesh(q, 'links', hub))])
+
+
+def winkel(modell, q):
+    return {a: dict(zip(modell.arm.names, np.radians(q))) for a in modell.body.arms}
+
+
+def boden():
+    return [t[:2] for t in ab.szene('kabel', 9.0)[1:]]      # nur der Boden
+
+
+def arme(modell):
+    """Leerer Raum: was übrig bleibt, ist ein Punkt des Roboters, den der Filter nicht erkannt hat."""
+    rng, schlecht, summe = np.random.default_rng(5), 0, 0
+    proben = [(n, q, h) for n, q in STELLUNGEN.items() for h in ((0, 0.05) if n == 'ruhe' else (0, 0.25))]
+    proben += [(f'zufall {i}', tuple(rng.uniform(GRENZEN[:, 0], GRENZEN[:, 1])), rng.uniform(0, .25)) for i in range(60)]
+    for name, q, hub in proben:
+        l2 = SimulatedL2(Netze(roboter(q, hub), boden()), LAGE, seed=1)
+        f, rest, eigen = ObstacleFilter(modell), 0, 0
+        for _ in range(2):
+            e = f.process(wolke(l2), winkel(modell, q), hub)
+            rest, eigen = rest + len(e.obstacles), eigen + e.counts['arms']
+        summe += eigen; schlecht += rest > 0
+        if rest or not name.startswith('zufall'):
+            print(f'  {name:18s} Hub {hub:.2f}: Punkte auf den Armen {eigen:5d}, übrig {rest}'
+                  + (f'  Winkel {np.round(q).astype(int).tolist()}' if rest else ''))
+    print(f'{len(proben)} Stellungen, {summe} Punkte auf den Armen, {schlecht} Stellungen mit Resten')
+
+
+def faelle(modell):
+    """Kleinste Zahl Hindernispunkte an der gefährlichen Kante, je Abstand 4 Wolken."""
+    q = STELLUNGEN['tragen']
+    rob = roboter(q)
+    for fall in FAELLE[:-1]:
+        zeile = []
+        for abstand in (0.02, .05, .1, .2, .4, .8, 1.2, 1.6, 2.0):
+            l2, f = SimulatedL2(Netze(rob, [(n, m) for n, m, _ in ab.szene(fall, abstand)]), LAGE, seed=2), ObstacleFilter(modell)
+            n = []
+            for _ in range(4):
+                h = f.process(wolke(l2), winkel(modell, q), 0).obstacles
+                n.append(int(((np.abs(h[:, 0] - 0.2 - abstand) < 0.08) & (np.abs(h[:, 1]) < 0.5)).sum()))
+            zeile.append(min(n))
+        print(f'  {fall:14s}', ' '.join(f'{v:4d}' for v in zeile), '  (0,02 0,05 0,1 0,2 0,4 0,8 1,2 1,6 2,0 m vor dem Sockel)')
+
+
+if __name__ == '__main__':
+    m = RobotModel(load_body(REPO / 'hardware' / 'arm-body-model' / 'homemy.yaml'), ArmModel(Path(sys.argv[2]).read_text()))
+    dict(arme=arme, faelle=faelle)[sys.argv[1]](m)

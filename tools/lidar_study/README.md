@@ -41,6 +41,7 @@ cd tools/lidar_study && python diagramme.py ../../docs/decisions/2026-12-20-4d-l
 | `kante.py` | Table edge estimate (distance, direction, height) while approaching |
 | `armkonflikt.py` | Whether an arm reaches the sensor housing |
 | `einbautiefe.py` | View past bell, base and the opening in the tower front, by mounting depth ([decision](../../docs/decisions/2026-12-22-l2-in-tower-front.md)). Its figures use the narrowed bell from `hardware/bell/` in place of the V2 bell |
+| `filterpruefung.py` | Checks the obstacle filter of `src/homemy_l2` against the real surfaces of body and arms and the household scenes |
 | `kuenstlicher_l2.py` | Sends these scenes over UDP as a synthetic L2 (package `src/homemy_l2`); `--roboter ruhe` adds the robot model |
 | `bild.py`, `ansichten.py`, `schaubilder.py`, `diagramme.py` | Renders and charts |
 
