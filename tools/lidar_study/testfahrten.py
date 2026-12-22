@@ -33,6 +33,7 @@ HINDERNISSE = {
     'Stuhl': [((0, -0.2, 0.43), (0.42, 0.2, 0.46)), ((0.40, -0.2, 0.46), (0.43, 0.2, 0.9))]
              + [((x, y, 0), (x + 0.03, y + 0.03, 0.43)) for x in (0.0, 0.39) for y in (-0.2, 0.17)],
     'Regalbrett 1,00 m': [((0, -0.4, 0.98), (0.3, 0.4, 1.0))],
+    'schmales Brett vor dem L2': [((0, -0.05, 0.94), (0.3, 0.05, 0.96))],
     'Hängeschrank ab 1,20 m': [((0, -0.4, 1.2), (0.35, 0.4, 1.9))],
     'offene Schublade': [((0, -0.25, 0.62), (0.4, 0.25, 0.76))],
     'Schuh': [((0, -0.05, 0), (0.28, 0.05, 0.1))],
@@ -43,7 +44,7 @@ HINDERNISSE = {
 }
 HALTUNGEN = {'ohne Last': ((0, 0, 0, 0, 0, 0), ()), 'Flasche rechts': ((0, 0, 0, 90, 90, 0), ('rechts',))}
 UEBER_SOCKEL = 0.20         # m, so weit ragt die Flasche vor die Sockelvorderkante
-NACHHAKEN = 8.0             # s, so lange kommt der Fahrbefehl in Fahrt 0 nach dem Halt weiter: Nach 5 s freiem Weg gäbe er sich frei
+NACHHAKEN = 12.0            # s, so lange kommt der Fahrbefehl in Fahrt 0 nach dem Halt weiter: 2,5 s Gedächtnis, dann gibt er sich nach 5 s freiem Weg frei
 _modell, _kopf = None, 4.36        # Kopfdrehungen je Sekunde: aufgezeichnet 4,36, laut Unitree 5,55
 
 
