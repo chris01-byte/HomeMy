@@ -34,12 +34,17 @@ Role: object detection, reporting a position to about 5 cm. It is no protection 
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| Field of view | 360 × 96°, a hemisphere around its axis plus 6° | Unitree |
+| Field of view | 360 × 96°, a hemisphere around its axis plus 6°; only in wide-angle mode (work mode bit 0 = 1), otherwise 90°. A very small gap lies exactly on the axis | Unitree [manual v1.1](https://oss-global-cdn.unitree.com/static/Unitree%204D%20LiDAR%20L2%20User%20Manual.pdf), `unilidar_sdk2` |
 | Scan | head 5.55 Hz, mirror 216 Hz, 64 000 points/s, densest along the axis | Unitree |
 | Range, accuracy | 0.05 to 30 m, ≤ 2 cm | Unitree |
-| Size, weight | 75 × 75 × 65 mm, 230 g | Unitree |
-| Interface | Ethernet; ROS 2 driver `unilidar_sdk2` | Unitree |
-| Power, supply voltage | about 10 W in one retailer listing; voltage open | assumed |
+| Size, weight | round, Ø 75 mm, 65 mm high, 230 g; 4 × M3, 6 mm deep; the drawing's 44.5 mm line is read as the scan point above the mounting face | manual |
+| Fit at mount A, open | with the scan point at x = 0.18 m the lower edge of the mounting face lies about 13 mm inside the tower front (x = 0.138 m), and only 5 to 6 mm remain to the deck edge. The manual asks for air on all four sides | calculated from the manual and the CAD |
+| Interface | Ethernet, UDP: L2 192.168.1.62 port 6101 to host 192.168.1.2 port 6201, changeable | manual |
+| Data rate | about 2.5 Mbit/s: 216 point packets of 1036 bytes and up to 500 IMU packets of 80 bytes per second | calculated from `unilidar_sdk2` |
+| Driver | `unilidar_sdk2` 2.0.10 (`0e3c51f`); Unitree tested it on Ubuntu 20.04 with ROS 2 Foxy only. Its ROS 2 node starts with work mode 0 (90°) and mixes up the IMU quaternion order | source code |
+| Internal clock | runs at about half real time in two independent measurements, so its time stamps need a correction | [Kovari fork](https://github.com/Kovari-Industries/unilidar_sdk2), [openl2](https://github.com/exoad/openl2) |
+| Supply | 12 V DC, 10 W at 25 °C, up to 13 W (1.1 A) while heating; the manual names 1 A | manual |
+| Start | below 30 °C ambient it heats itself first and sends no points until it is warm; one user reports 30 to 50 s | manual, Kovari fork |
 | Mount | scan point 0.96 m above the floor, axis 20° down, front centre of the tower, on a 20° wedge; the point cloud origin is the centre of the mounting face, about 0.975 m | decision; origin: [unilidar_sdk2](https://github.com/unitreerobotics/unilidar_sdk2) |
 | Coverage at 0.6 m, 0.3 to 1.2 m high | full to ±60° from forward, 84 % at ±75°, 42 % at ±90°, none beyond ±105° | simulation |
 | Floor | visible from 1 cm ahead of the base | simulation |

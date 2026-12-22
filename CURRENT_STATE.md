@@ -102,7 +102,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
 - Final onboard computer hardware and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
-- L2 supply voltage, power within the 65 W budget (`PC-002`), Ethernet port, final mount and visor band.
+- L2 power tap (12 V, 13 W peak, within `PC-002`), Ethernet port, final mount and visor band.
 - Final RobStride joint selection/reduction, USB-CAN adapter, CAN identifiers/message contract, and RS485 addressing/update rates.
 - Exact local model implementations, accelerator, ROS interfaces, and validation thresholds for semantic perception and grasping.
 - External AI health endpoint, authentication storage, and capability protocol.
