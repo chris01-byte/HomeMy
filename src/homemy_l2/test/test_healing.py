@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -76,7 +77,11 @@ def processes(name):
 
 @pytest.fixture(scope="module")
 def robot(tmp_path_factory):
+    # As on the robot. LOCALHOST (conftest.py) would silently switch the shared memory of Fast DDS back on.
+    before = dict(os.environ)
+    os.environ.pop("ROS_AUTOMATIC_DISCOVERY_RANGE", None)
     env = dict(os.environ, ROBOTERARM_KOERPER=str(BODY_MODEL), XDG_RUNTIME_DIR=str(tmp_path_factory.mktemp("run")))
+    os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB"
     file = tmp_path_factory.mktemp("log") / "launch.log"
     log = file.open("w")
     launch = subprocess.Popen([sys.executable, shutil.which("ros2"), "launch", "homemy_l2", "l2.launch.py", "sim:=true", "arms:=false",
@@ -101,6 +106,15 @@ def robot(tmp_path_factory):
         except subprocess.TimeoutExpired:
             os.killpg(launch.pid, signal.SIGKILL)
         rclpy.shutdown()
+        os.environ.clear()
+        os.environ.update(before)
+
+
+def test_nobody_uses_shared_memory(robot):
+    """A killed program would leave its lock in there and stop the others for good."""
+    for name in PROGRAMS:
+        [pid] = processes(name)
+        assert "/dev/shm/fastrtps" not in Path(f"/proc/{pid}/maps").read_text(), name
 
 
 @pytest.mark.parametrize("program", PROGRAMS)

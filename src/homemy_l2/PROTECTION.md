@@ -59,9 +59,10 @@ is no way back: service `stop_latch/release`. After a start by the Power button 
 shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet). `stop_latch/state` says what the robot is doing.
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.
 
-**All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4`.** With the shared memory of
-Fast DDS, killing one program left others without data for good (found on 2026-12-22). The launch
-file sets it for its own programs.
+**All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`.** With the
+shared memory of Fast DDS, killing one program left others without data for good (found on 2026-12-22).
+The launch file sets it for its own programs, like those of the arm. `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`
+silently cancels it: do not set that.
 
 ## Assumed so far
 

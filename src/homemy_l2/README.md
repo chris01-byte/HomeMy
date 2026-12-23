@@ -208,7 +208,7 @@ For a larger simulation, such as MuJoCo with the STEP model and whole homes:
 | Sending | `server.py` over UDP to the real driver, or `Stream.feed()` without ROS |
 | Joint, lift and gripper states, TF `odom` to `base_footprint` | from the simulation, as listed above |
 | Motion | obey `cmd_vel_protected`; the planner sends to `cmd_vel_smoothed` |
-| Communication | set `FASTDDS_BUILTIN_TRANSPORTS=UDPv4` for all programs, see [`PROTECTION.md`](PROTECTION.md) |
+| Communication | set `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB` for all programs, see [`PROTECTION.md`](PROTECTION.md) |
 
 ## What the synthetic L2 is based on
 

@@ -7,6 +7,7 @@ The measured mount (homemy_l2 einmessen) is used if its file exists, otherwise t
 protection:=true adds Nav2's collision monitor and the stop latch; they need odom and cmd_vel_smoothed.
 """
 
+import os
 from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
@@ -26,6 +27,9 @@ def start(context):
 
     config = str(Path(get_package_share_directory("homemy_l2")) / "config" / "l2.yaml")
     actions, local = [], {}
+    if os.environ.get("ROS_AUTOMATIC_DISCOVERY_RANGE") == "LOCALHOST":
+        actions.append(LogInfo(msg="WARNING: ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST switches the shared memory of "
+                                   "Fast DDS back on. After a crash the robot may not heal itself."))
     if is_true("sim"):
         synthetic = str(Path(get_package_prefix("homemy_l2")) / "lib" / "homemy_l2" / "homemy_l2")
         actions.append(ExecuteProcess(cmd=[synthetic, "kuenstlich"], output="screen"))
@@ -63,7 +67,9 @@ def start(context):
 def generate_launch_description():
     return LaunchDescription([
         # Shared memory of Fast DDS stays blocked for the others when a program is killed: no healing then.
-        SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4"),
+        # The same value as in the arm's launch files.
+        SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", EnvironmentVariable(
+            "FASTDDS_BUILTIN_TRANSPORTS", default_value="UDPv4?sockets_size=4MB")),
         DeclareLaunchArgument("sim", default_value="false"),
         DeclareLaunchArgument("arms", default_value="true"),
         DeclareLaunchArgument("filter", default_value="true"),
