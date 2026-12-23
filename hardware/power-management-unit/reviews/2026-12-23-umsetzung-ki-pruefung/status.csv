@@ -1,6 +1,6 @@
 Befund;Schwere;Paket;Fällig;Entscheidung Nr.;Status;Datum;Beleg oder Folge;Titel
 K-001;H;P7;Vor der Bestellung;3;entschieden;2026-12-23;"Rückladung bis 3 As je Bremsvorgang zugelassen; Nachtrag in requirements.yaml (BAT-003) mit Paket P9, Messung am Prototyp mit Paket P7";"Rückstromsperre spricht spät und je nach Stromverlauf verschieden an; kurze Rückladung widerspricht dem Wortlaut von BAT-003"
-K-002;H;P3;Vor der Bestellung;2;offen;;;U17 sperrt früher, als U16 den Zustand verliert: Nach Aussetzer am Akku oder Überlast am Labornetzteil schaltet der Hauptschalter ohne Taster wieder ein
+K-002;H;P3;Vor der Bestellung;2;entschieden;2026-12-23;"U17 wird TPS3839G18DBZR; Umsetzung mit Paket P3, Nachweis am Prototyp mit P7";U17 sperrt früher, als U16 den Zustand verliert: Nach Aussetzer am Akku oder Überlast am Labornetzteil schaltet der Hauptschalter ohne Taster wieder ein
 K-003;H;P1;Vor der Bestellung;1;offen;;;Stopp der Antriebe aus hohem Strom zieht den Akkueingang unter Masse und kann U1 und den INA228 beschädigen
 K-004;H;P1;Vor der Bestellung;1;offen;;;"Schutzdiode D2 am Systembus hängt mit der Masse nur an einer 0,2 mm breiten, 33 mm langen Innenbahn; A3-30 gilt als umgesetzt und ist es für D2 nicht"
 K-005;H;P1;Vor der Bestellung;;offen;;;"Beim Trennen eines Kurzschlusses am Motion-Bus fällt SRC von U2 weit unter −30 V; die empfohlenen Abhilfen müssen aufeinander abgestimmt werden"
