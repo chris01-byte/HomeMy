@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at `main` `3f84d32` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `ea1c77c` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Hardware
 
@@ -46,6 +46,7 @@ Rules for HomeMy:
 - Power: current per arm and the lift bus are open in the PMU work. The torque limits in the motors (above) also cap their current.
 - Release and computing time: HomeMy releases the arm through `arm/freigeben`, not through the controller_manager, and gives `ros2_control_node` and `arm_waechter` real-time priority (SCHED_FIFO 50). In the simulation the set points reach the watchdog at most 45 ms old; the motors stop after 200 ms without set points.
 - ROS transport: the arm's start files switch Fast DDS from shared memory to UDP (`FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`), because a crashing program, even a mere listener, could stop the motor chain (Simulation, 2026-12-23; arm repository, `docs/netzwerk.md`). HomeMy sets the same for every ROS program on the robot computer, and never together with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, which silently switches shared memory back on.
+- Camera time stamps: the driver of the Gemini must stamp each image with the time it was taken, in the robot computer's clock. The arm uses only images taken after it has stopped; with device time it would refuse to measure.
 - Emergency stop: the stop that cuts motor power is part of the open emergency-stop and movement-gate topology (`CURRENT_STATE.md`, open decisions). For the arm it acts like a power loss, which the simulation covers: motors off, the arm falls into its hanging pose, and only a person releases again. Decided on 2026-12-21: the arm has no brake and no damping, so falling into the hanging pose is intended; in the simulation it fell at up to 10 rad/s after a stop in the middle of a move.
 - Gripper driver: decided on 2026-12-20, `homemy_gripper` drives the gripper. Its maintained copy now lives in the arm repository (`src/homemy_gripper`, see its `HERKUNFT.md`). This repository's copy goes once HomeMy pins the arm repository; the owner decides when. Open on hardware: whether the XL330 reports the current at the supply and without sign (G1, G2), and the force (G4).
 - The arm repository's masterplan, sections C and D: section D needs HomeMy's navigation, the OAK and the lift.
