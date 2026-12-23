@@ -1,6 +1,7 @@
 """Driver, obstacle filter and table edge for the L2.
 
 sim:=true uses the synthetic L2 on this computer instead of the device.
+sim:=home listens to this computer as well, but another program plays the L2: sim_l2 of homemy_simulation.
 arms:=false runs the filter without arms, only while none is mounted.
 filter:=false starts the driver alone.
 The measured mount (homemy_l2 einmessen) is used if its file exists, otherwise the planned one.
@@ -30,10 +31,15 @@ def start(context):
     if os.environ.get("ROS_AUTOMATIC_DISCOVERY_RANGE") == "LOCALHOST":
         actions.append(LogInfo(msg="WARNING: ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST switches the shared memory of "
                                    "Fast DDS back on. After a crash the robot may not heal itself."))
+    simulated = is_true("sim") or LaunchConfiguration("sim").perform(context) == "home"
     if is_true("sim"):
         synthetic = str(Path(get_package_prefix("homemy_l2")) / "lib" / "homemy_l2" / "homemy_l2")
         actions.append(ExecuteProcess(cmd=[synthetic, "kuenstlich"], output="screen"))
+    if simulated:
         local = {"lidar_ip": "127.0.0.1", "host_ip": "127.0.0.1"}
+        for name in ("lidar_port", "host_port"):
+            if LaunchConfiguration("l2_" + name).perform(context):
+                local[name] = int(LaunchConfiguration("l2_" + name).perform(context))
     actions.append(Node(package="homemy_l2", executable="l2_driver", name="l2_driver", **HEAL,
                         parameters=[config, local]))
     if is_true("filter"):
@@ -44,7 +50,7 @@ def start(context):
         else:
             robot["lift.topic"] = ""
         mount = Path(LaunchConfiguration("mount_file").perform(context)).expanduser()
-        measured = [str(mount)] if mount.is_file() and not is_true("sim") else []
+        measured = [str(mount)] if mount.is_file() and not simulated else []
         actions.append(LogInfo(msg=f"L2 mount: {'measured, ' + str(mount) if measured else 'planned, not measured'}"))
         actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", **HEAL,
                             parameters=[config, *measured, robot]))
@@ -68,7 +74,9 @@ def generate_launch_description():
         # The same value as in the arm's launch files.
         SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", EnvironmentVariable(
             "FASTDDS_BUILTIN_TRANSPORTS", default_value="UDPv4?sockets_size=4MB")),
-        DeclareLaunchArgument("sim", default_value="false"),
+        DeclareLaunchArgument("sim", default_value="false", description="true, false, or home"),
+        DeclareLaunchArgument("l2_lidar_port", default_value="", description="only simulated: UDP port of the L2"),
+        DeclareLaunchArgument("l2_host_port", default_value="", description="only simulated: UDP port of the driver"),
         DeclareLaunchArgument("arms", default_value="true"),
         DeclareLaunchArgument("filter", default_value="true"),
         DeclareLaunchArgument("mount_file", default_value="~/.config/homemy/l2_einbau.yaml"),

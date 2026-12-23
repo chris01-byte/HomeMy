@@ -30,6 +30,7 @@ setup(
             "synthetic_map = homemy_simulation.synthetic_map_node:main",
             "sim_controller = homemy_simulation.sim_controller_node:main",
             "sim_base = homemy_simulation.sim_base_node:main",
+            "sim_l2 = homemy_simulation.sim_l2_node:main",
         ],
     },
 )

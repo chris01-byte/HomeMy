@@ -103,7 +103,7 @@ def test_the_small_casters_climb_only_low_thresholds(tmp_path, height, over):
 def test_touching_a_wall_is_noticed_and_the_wheels_spin():
     world = mw.load(*FILES, start=[4.3, 1.9, 0.0])
     drive(world, (0.1, 0.0), 9.0)
-    assert world.collision and world.touched.startswith("home_")
+    assert world.collision and world.touched in {part.name for part in world.home.parts}
     assert world.minimum_clearance < 0.002 and world.pose[0] < 5.0 - 0.10
     assert world.wheel_angles.min() > world.travel + 0.1          # 18 Nm are more than the floor holds
 

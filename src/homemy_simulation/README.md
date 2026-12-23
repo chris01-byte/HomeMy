@@ -51,6 +51,7 @@ Eine Weltdatei mit `"format": 2` (`worlds/zuhause_1.json`) startet denselben Pr�
 - **Gewicht:** Tabelle in `config/mass_model.yaml`, Parameter `total_kg`. Zwei Antriebsr채der, zwei Schwenkrollen hinten, h채ngende Arme.
 - **Motorrampen** (`motor_ramps: true`): Die simulierten ESS23-RS folgen ihren Registern 0x001E und 0x001F so, wie es an Amadeus gemessen wurde.
 - **IMU:** Drehraten und Beschleunigung aus der Physik, am Einbauort in der Mitte der Bodenplatte.
+- **Unitree L2** (`use_l2:=true`, eigenes Programm `sim_l2`): 65.000 Strahlen je Sekunde in dieselbe Wohnung, von der wahren Lage des Roboters aus, samt Neigung. Er schickt die Pakete des Ger채ts 체ber UDP an den unver채nderten Treiber aus `homemy_l2`.
 - `/homemy/sim/state_json`: wahre Lage, Neigung, Tempo, Abstand und Ber체hrung mit 25 Hz, f체r Aufnahmen.
 
 Start mit `homemy_bringup/launch/home_sim.launch.py`, ganze Fahrten mit `tools/fahrsimulation/`. Dort steht auch, was angenommen ist. Ohne MuJoCo 체berspringen sich die Pr체fungen in `test_mujoco_world.py`.

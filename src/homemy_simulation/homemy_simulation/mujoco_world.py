@@ -267,7 +267,8 @@ class HomeWorld3D:
             pair = self.data.contact.geom[i]
             for own, other in (pair, pair[::-1]):
                 if own in self.hull and other not in self.hull:
-                    self.collision, self.touched = True, mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, other)
+                    name = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, other)       # home_<part>_<box>
+                    self.collision, self.touched = True, self.home.parts[int(name.split("_")[1])].name if name.startswith("home_") else name
         self.since_check += span
         if self.since_check >= 0.05:
             self.since_check = 0.0
