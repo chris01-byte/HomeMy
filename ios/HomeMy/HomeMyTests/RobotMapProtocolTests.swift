@@ -2,6 +2,13 @@ import Foundation
 import Testing
 @testable import HomeMy
 
+/// Stellt die Verbindung dar: was gesendet und wie oft gewartet wurde.
+@MainActor
+private final class MapLinkRecorder {
+    var frames: [String] = []
+    var pauses = 0
+}
+
 struct RobotMapProtocolTests {
     @Test
     func mapSubscriptionFramesContainOnlyTheRequiredFields() throws {
@@ -10,12 +17,21 @@ struct RobotMapProtocolTests {
             "op",
             "id",
             "topic",
+            "type",
             "throttle_rate",
-            "queue_length"
+            "queue_length",
+            "qos"
         ])
         #expect(subscribe["op"] as? String == "subscribe")
         #expect(subscribe["id"] as? String == "homemy-map")
         #expect(subscribe["topic"] as? String == "/map")
+        #expect(subscribe["type"] as? String == "nav_msgs/OccupancyGrid")
+        let qos = try #require(subscribe["qos"] as? [String: Any])
+        #expect(Set(qos.keys) == ["history", "depth", "reliability", "durability"])
+        #expect(qos["history"] as? String == "keep_last")
+        #expect(qos["depth"] as? Int == 1)
+        #expect(qos["reliability"] as? String == "reliable")
+        #expect(qos["durability"] as? String == "transient_local")
         #expect(subscribe["throttle_rate"] as? Int == 1_000)
         #expect(subscribe["queue_length"] as? Int == 1)
 
@@ -24,6 +40,64 @@ struct RobotMapProtocolTests {
         #expect(unsubscribe["op"] as? String == "unsubscribe")
         #expect(unsubscribe["id"] as? String == "homemy-map")
         #expect(unsubscribe["topic"] as? String == "/map")
+    }
+
+    @Test
+    @MainActor
+    func mapSubscriptionIsRenewedUntilAMapArrives() async throws {
+        let link = MapLinkRecorder()
+        // Die Karte kommt während der dritten Pause.
+        try await MapDiscovery.run(
+            isWaiting: { link.pauses < 3 },
+            pause: { link.pauses += 1 },
+            send: { link.frames.append($0) }
+        )
+        #expect(link.pauses == 3)
+        #expect(link.frames == [
+            try MapRosbridgeProtocol.unsubscribeFrame(),
+            try MapRosbridgeProtocol.subscribeFrame(),
+            try MapRosbridgeProtocol.unsubscribeFrame(),
+            try MapRosbridgeProtocol.subscribeFrame()
+        ])
+    }
+
+    @Test
+    @MainActor
+    func aMapDuringTheRenewalDoesNotLeaveTheAppUnsubscribed() async throws {
+        let link = MapLinkRecorder()
+        // Die Karte kommt zwischen Abmelden und neuem Anmelden.
+        try await MapDiscovery.run(
+            isWaiting: { link.frames.isEmpty },
+            pause: { link.pauses += 1 },
+            send: { link.frames.append($0) }
+        )
+        #expect(link.frames == [
+            try MapRosbridgeProtocol.unsubscribeFrame(),
+            try MapRosbridgeProtocol.subscribeFrame()
+        ])
+    }
+
+    @Test
+    @MainActor
+    func mapRenewalStopsWhenTheConnectionFailsOrIsClosed() async throws {
+        let link = MapLinkRecorder()
+        await #expect(throws: URLError.self) {
+            try await MapDiscovery.run(
+                isWaiting: { true },
+                pause: { link.pauses += 1 },
+                send: { _ in throw URLError(.networkConnectionLost) }
+            )
+        }
+        #expect(link.pauses == 1)
+
+        await #expect(throws: CancellationError.self) {
+            try await MapDiscovery.run(
+                isWaiting: { true },
+                pause: { throw CancellationError() },
+                send: { link.frames.append($0) }
+            )
+        }
+        #expect(link.frames.isEmpty)
     }
 
     @Test

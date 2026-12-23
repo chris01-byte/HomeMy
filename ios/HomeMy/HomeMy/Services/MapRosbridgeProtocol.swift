@@ -27,6 +27,7 @@ enum MapRosbridgeProtocol {
     // Topics laut `contracts/api/app-bridge.md`. Die Nutzdaten entsprechen
     // unverändert dem Kartenmanager und der Raumverwaltung der Quelle.
     static let mapTopic = "/map"
+    static let mapType = "nav_msgs/OccupancyGrid"
     static let mapSubscriptionID = "homemy-map"
     static let mapManagerStatusTopic = "/homemy/map_manager/status_json"
     static let mapManagerStatusSubscriptionID = "homemy-map-manager-status"
@@ -47,14 +48,20 @@ enum MapRosbridgeProtocol {
 
     private static let decoder = JSONDecoder()
 
+    /// Nennt Typ und Dienstgüte ausdrücklich. Fehlen sie, leitet rosbridge
+    /// beides von den Sendern ab, die es gerade kennt. Kurz nach dem
+    /// Roboterstart sind das keine: Es verwirft das Abo ohne Meldung oder legt
+    /// eines an, das die nur einmal gesendete gespeicherte Karte nicht
+    /// nachliefert, und zwar für alle Geräte, solange eines angemeldet ist.
     static func subscribeFrame() throws -> String {
         try encode(SubscribeFrame(
             op: "subscribe",
             id: mapSubscriptionID,
             topic: mapTopic,
-            type: nil,
+            type: mapType,
             throttleRate: 1_000,
-            queueLength: 1
+            queueLength: 1,
+            qos: .latched
         ))
     }
 
@@ -85,7 +92,8 @@ enum MapRosbridgeProtocol {
                 topic: mapManagerStatusTopic,
                 type: "std_msgs/String",
                 throttleRate: nil,
-                queueLength: 1
+                queueLength: 1,
+                qos: nil
             )),
             try encode(SubscribeFrame(
                 op: "subscribe",
@@ -93,7 +101,8 @@ enum MapRosbridgeProtocol {
                 topic: semanticStatusTopic,
                 type: "std_msgs/String",
                 throttleRate: nil,
-                queueLength: 1
+                queueLength: 1,
+                qos: nil
             ))
         ]
     }
@@ -353,13 +362,38 @@ enum MapRosbridgeProtocol {
     }
 }
 
+/// Erneuert das Kartenabo, bis eine Karte ankommt.
+enum MapDiscovery {
+    static let interval: UInt64 = 4_000_000_000
+
+    @MainActor
+    static func run(
+        isWaiting: @MainActor () -> Bool,
+        pause: @MainActor () async throws -> Void = {
+            try await Task.sleep(nanoseconds: interval)
+        },
+        send: @MainActor (String) async throws -> Void
+    ) async throws {
+        while isWaiting() {
+            try await pause()
+            guard isWaiting() else { return }
+            try await send(MapRosbridgeProtocol.unsubscribeFrame())
+            // Nach begonnenem Unsubscribe immer neu subscriben. Eine genau
+            // jetzt eintreffende Karte beendet das Warten, darf den Socket
+            // aber nicht abgemeldet lassen.
+            try await send(MapRosbridgeProtocol.subscribeFrame())
+        }
+    }
+}
+
 private struct SubscribeFrame: Encodable {
     let op: String
     let id: String
     let topic: String
-    let type: String?
+    let type: String
     let throttleRate: Int?
     let queueLength: Int?
+    let qos: TopicQoS?
 
     enum CodingKeys: String, CodingKey {
         case op
@@ -368,7 +402,23 @@ private struct SubscribeFrame: Encodable {
         case type
         case throttleRate = "throttle_rate"
         case queueLength = "queue_length"
+        case qos
     }
+}
+
+private struct TopicQoS: Encodable {
+    let history: String
+    let depth: Int
+    let reliability: String
+    let durability: String
+
+    /// Für Themen, deren letzter Stand auch später Verbundene erreicht.
+    static let latched = TopicQoS(
+        history: "keep_last",
+        depth: 1,
+        reliability: "reliable",
+        durability: "transient_local"
+    )
 }
 
 private struct AdvertiseFrame: Encodable {

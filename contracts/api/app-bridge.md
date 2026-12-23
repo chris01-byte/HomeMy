@@ -32,6 +32,8 @@ It does not define manual driving itself. Controller input, speed limits, and th
 | `/homemy/mission/command_json` | `std_msgs/String` | app to robot | drive to a room, cancel |
 | `/homemy/mission/status_json` | `std_msgs/String` | robot to app | mission state |
 
+`/map` is latched: every publisher offers it as reliable and transient local, because the saved map is published only once. The app may connect at any time, also before a map exists. It therefore names the type and exactly this QoS (keep last, depth 1) in the `type` and `qos` fields of its subscription, and renews the subscription every 4 seconds until the first map arrives. Without the two fields the bridge takes both values from the publishers it knows at the first subscription. In the first seconds after a start there are none: the bridge then drops the subscription without telling the app, or opens one that never delivers the saved map to a second device while the first stays connected.
+
 Robot-internal topics of the mapping-mode manager, not reachable over the bridge:
 
 | Topic | Type | Direction | Purpose |
@@ -213,7 +215,7 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 
 - `ios/HomeMy/Tools/mock_rosbridge.py` implements this contract without ROS, with synthetic data only.
 - Swift tests cover frame encoding, status decoding, rejection of invalid payloads, and the app rules above, for mapping mode and missions. Python tests cover the mock, including missions.
-- The robot side has unit and ROS-level tests per package, and two end-to-end tests that talk to the simulation over the real bridge with the app's frames. `test_app_bridge_e2e.py`: mapping run, saving, rooms, stop, the bridge allowlist, the automatic end, a disconnected controller, and a lifecycle fault. `test_drive_sim_e2e.py`: a real mapping run in the test stand, saving, rooms, drive to a room, cancel, refusal while mapping, a restart where the robot stood, and a restart after the robot was carried elsewhere, where it finds itself by searching the map and then drives.
+- The robot side has unit and ROS-level tests per package, and two end-to-end tests that talk to the simulation over the real bridge with the app's frames. `test_app_bridge_e2e.py`: mapping run, saving, rooms, stop, the saved map for a device that connected before it was published and for one that connects later, the bridge allowlist, the automatic end, a disconnected controller, and a lifecycle fault. `test_drive_sim_e2e.py`: a real mapping run in the test stand, saving, rooms, drive to a room, cancel, refusal while mapping, a restart where the robot stood, and a restart after the robot was carried elsewhere, where it finds itself by searching the map and then drives.
 - Frames recorded from that test are decoded by the app's own Swift code (`ios/HomeMy/HomeMyTests/BackendFixtureTests.swift`); the app computes the same map fingerprint as the map store and unlocks room editing.
 - Nothing has run on robot hardware. Simulation results are not robot acceptance.
 

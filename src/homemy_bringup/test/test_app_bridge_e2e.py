@@ -17,7 +17,10 @@ import time
 
 import pytest
 
-from e2e_support import WebSocketClient, first_map, launched, publish_json, record, set_parameter
+from nav_msgs.msg import OccupancyGrid
+from rclpy.qos import DurabilityPolicy, QoSProfile
+
+from e2e_support import WebSocketClient, launched, publish_json, record, set_parameter
 
 MODE_COMMAND = "/homemy/mapping_mode/command_json"
 MODE_STATUS = "/homemy/mapping_mode/status_json"
@@ -27,6 +30,13 @@ MAP_STATUS = "/homemy/map_manager/status_json"
 ROOM_COMMAND = "/homemy/room_manager/command_json"
 ROOM_STATUS = "/homemy/room_manager/status_json"
 AUTO_END_S = 4.0
+# MapRosbridgeProtocol.subscribeFrame() of the app.
+MAP_SUBSCRIPTION = {
+    "op": "subscribe", "id": "homemy-map", "topic": MAP, "type": "nav_msgs/OccupancyGrid",
+    "throttle_rate": 1000, "queue_length": 1,
+    "qos": {"history": "keep_last", "depth": 1, "reliability": "reliable", "durability": "transient_local"},
+}
+
 
 def app_accepts_mode_status(status: dict) -> bool:
     """Mirror of MappingModeStatus.isValid in the iOS app."""
@@ -72,8 +82,7 @@ def map_link(stack):
     # MapRosbridgeProtocol.connectionSetupFrames() of the app.
     client.send({"op": "advertise", "topic": MAP_COMMAND, "type": "std_msgs/String"})
     client.send({"op": "advertise", "topic": ROOM_COMMAND, "type": "std_msgs/String"})
-    client.send({"id": "homemy-map", "op": "subscribe", "queue_length": 1,
-                 "throttle_rate": 1000, "topic": MAP})
+    client.send(MAP_SUBSCRIPTION)
     client.send({"id": "homemy-map-manager-status", "op": "subscribe", "queue_length": 1,
                  "topic": MAP_STATUS, "type": "std_msgs/String"})
     client.send({"id": "homemy-room-manager-status", "op": "subscribe", "queue_length": 1,
@@ -90,6 +99,10 @@ def command(client: WebSocketClient, kind: str, request_id: str,
     )
     assert app_accepts_mode_status(result)
     return result
+
+
+def is_map(message: dict) -> bool:
+    return message.get("op") == "publish" and message.get("topic") == MAP
 
 
 def ensure_off(client: WebSocketClient, tag: str) -> None:
@@ -118,13 +131,10 @@ def test_full_mapping_and_room_flow(control, map_link):
     assert enabled["mapping_mode"]["state"] == "active"
     assert enabled["mapping_mode"]["auto_end_remaining_s"] is not None
 
-    def map_message(message):
-        return message.get("op") == "publish" and message.get("topic") == MAP
-
-    first = first_map(map_link, MAP)["msg"]
+    first = map_link.wait_for(is_map, timeout=20)["msg"]
     unknown_first = first["data"].count(-1)
     grown = map_link.wait_for(
-        lambda m: map_message(m) and m["msg"]["data"].count(-1) < unknown_first, timeout=20
+        lambda m: is_map(m) and m["msg"]["data"].count(-1) < unknown_first, timeout=20
     )["msg"]
     assert grown["info"]["width"] == first["info"]["width"]
 
@@ -154,7 +164,7 @@ def test_full_mapping_and_room_flow(control, map_link):
     )
     semantic = bound["semantic_map"]
     map_link.drain()
-    saved_map = map_link.wait_for(map_message, timeout=15)
+    saved_map = map_link.wait_for(is_map, timeout=15)
     record("map_saved", saved_map)
     assert semantic["map_ref"]["fingerprint"] == fingerprint
     revision = semantic["revision"]
@@ -193,6 +203,34 @@ def test_full_mapping_and_room_flow(control, map_link):
     assert stopped["mapping_mode"]["last_end_reason"] == "app_stop"
     again = command(control, "stop", "ios-stop-1")
     assert again["ok"] and again["mapping_mode"]["state"] == "off"
+
+
+def test_saved_map_reaches_a_device_that_was_early_and_one_that_is_late():
+    """Right after a start /map has readers but no publisher, and the saved map is published only once.
+
+    If the app leaves type and QoS to the bridge, the bridge takes them from the publishers it knows at the first
+    subscription. At that moment there are none: the late device then never got a map, for as long as the early one
+    stayed connected (2026-12-23).
+    """
+
+    with launched("app_backend.launch.py", []) as running:
+        early = WebSocketClient(running["port"])
+        early.send(MAP_SUBSCRIPTION)
+        time.sleep(2.0)
+
+        saved = OccupancyGrid()
+        saved.info.width, saved.info.height, saved.info.resolution = 3, 2, 0.05
+        saved.data = [-1, 0, 100, 0, 0, -1]
+        publisher = running["node"].create_publisher(
+            OccupancyGrid, MAP, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        publisher.publish(saved)
+        assert early.wait_for(is_map, timeout=15)["msg"]["data"] == list(saved.data)
+
+        late = WebSocketClient(running["port"])
+        late.send(MAP_SUBSCRIPTION)
+        assert late.wait_for(is_map, timeout=15)["msg"]["data"] == list(saved.data)
+        early.close()
+        late.close()
 
 
 def test_bridge_refuses_topics_outside_the_app_contract(stack, control):

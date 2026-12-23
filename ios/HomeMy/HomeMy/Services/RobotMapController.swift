@@ -479,47 +479,22 @@ final class RobotMapController: NSObject, ObservableObject {
     private func startMapDiscoveryLoop(for task: URLSessionWebSocketTask) {
         mapDiscoveryTask?.cancel()
         mapDiscoveryTask = Task { [weak self, task] in
-            while !Task.isCancelled {
-                guard
-                    let self,
-                    self.socketTask === task,
-                    self.streamState == .waitingForMap
-                else {
-                    return
-                }
-
-                do {
-                    try await Task.sleep(nanoseconds: 4_000_000_000)
-                } catch {
-                    return
-                }
-
-                guard
-                    self.socketTask === task,
-                    self.streamState == .waitingForMap
-                else {
-                    return
-                }
-
-                do {
-                    // rosbridge kann einen untypisierten Subscribe nicht
-                    // auflösen, solange der SLAM-Publisher noch nicht
-                    // existiert. Neu registrieren, bis /map verfügbar ist.
-                    try await task.send(
-                        .string(try MapRosbridgeProtocol.unsubscribeFrame())
-                    )
-                    // Nach begonnenem Unsubscribe immer neu subscriben. Eine
-                    // genau jetzt eintreffende Karte setzt den Zustand auf
-                    // live, darf den Socket aber nicht abgemeldet lassen.
-                    try await task.send(
-                        .string(try MapRosbridgeProtocol.subscribeFrame())
-                    )
-                } catch is CancellationError {
-                    return
-                } catch {
-                    self.handleSocketFailure(task, error: error)
-                    return
-                }
+            do {
+                try await MapDiscovery.run(
+                    isWaiting: { [weak self] in
+                        guard let self else { return false }
+                        return self.socketTask === task &&
+                            self.streamState == .waitingForMap
+                    },
+                    send: { frame in
+                        try await task.send(.string(frame))
+                    }
+                )
+            } catch is CancellationError {
+                return
+            } catch {
+                guard let self else { return }
+                self.handleSocketFailure(task, error: error)
             }
         }
     }

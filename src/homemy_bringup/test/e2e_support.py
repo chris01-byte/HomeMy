@@ -177,24 +177,6 @@ class WebSocketClient:
         self.sock.close()
 
 
-def first_map(client: WebSocketClient, topic: str = "/map", timeout: float = 20.0) -> dict:
-    """The first map message; subscribes again every 3 s until it comes.
-
-    The app subscribes to the map without a type. A bridge that has not discovered the topic yet, a moment after the
-    start, drops such a subscription and says so only in its own log: "Cannot infer topic type". The app does not ask
-    again and stays without a map (known gap, 2026-12-23). Here it made the test fail about once in ten runs.
-    """
-
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            return client.wait_for(lambda m: m.get("op") == "publish" and m.get("topic") == topic, timeout=3.0)
-        except AssertionError:
-            if time.monotonic() > deadline or client.closed:
-                raise
-        client.send({"id": "homemy-map", "op": "subscribe", "queue_length": 1, "throttle_rate": 1000, "topic": topic})
-
-
 def publish_json(client: WebSocketClient, topic: str, payload: dict) -> None:
     """The app's StringPublishFrame: JSON text inside std_msgs/String."""
 
