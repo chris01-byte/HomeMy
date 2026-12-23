@@ -11,11 +11,18 @@ Begonnen am 2026-12-23. Grundlage ist der Prüfbericht unter [`../2026-12-21-ext
 3. Firmware und Schnittstellen (P5, P6), Prüfstand-Anleitung (P7), Einkaufs- und Montageliste (P8), Unterlagen (P9).
 4. Paket P10 sammeln bis zur nächsten Fassung.
 
-Jeder der 326 Befunde steht in [`status.csv`](status.csv) mit einem Stand: offen, entschieden (Entscheidung liegt vor, Umsetzung folgt), behoben, angenommen, verschoben oder abgelehnt. Alle Freigaben bleiben `false`.
+Jeder der 326 Befunde steht in [`status.csv`](status.csv) mit einem Stand: offen, entschieden (Entscheidung liegt vor, Umsetzung folgt), umgesetzt (in Platine, Stückliste oder Bestelltext von A4 erledigt, Nachweis am Prototyp folgt), behoben, angenommen, verschoben oder abgelehnt. Die Spalten „Platine A4“, „Kennung A4“ und „Rest an der Platine“ sagen zusätzlich, was die Platine A4 löst; „umgesetzt“ steht nur, wo die Platine oder der Bestelltext der Hauptteil des Befundes ist. Alle Freigaben bleiben `false`.
 
 Was an Platine, Stückliste und Bestelltext beschlossen ist, steht Zeile für Zeile in [`AENDERUNGEN_PLATINE.md`](AENDERUNGEN_PLATINE.md).
 
 **Zeitplan:** Die Platine wird erst in einigen Monaten bestellt (Angabe des Projektinhabers vom 2026-12-23). Firmware, Unterlagen, Herstellerfragen und die Prüfung durch eine Fachperson können vorher fertig werden.
+
+## Stand 2026-12-23 (Platine A4)
+
+- Schritt 2 ist abgeschlossen: [`rev-a4-layout-280x260/`](../../rev-a4-layout-280x260/README.md) mit Schaltplan, Leiterplatte, Stücklisten und Bestelltexten; alle KiCad-Prüfungen ohne Meldung.
+- Vier unabhängige KI-Prüfläufe haben die geänderten Bereiche nachgelesen und jeden der 326 Befunde mit der Platine abgeglichen. Ihre Punkte sind eingearbeitet; die Nacharbeit selbst ist mit Prüfskripten geprüft, nicht noch einmal von neuen Prüfern gelesen.
+- 75 Befunde sind umgesetzt, 86 an der Platine ganz und 24 teilweise gelöst (die übrige Arbeit daran steckt in Firmware, Prüfanleitung oder Unterlagen). 33 brauchen für einen Rest die nächste Fassung.
+- Als Nächstes: Firmware (P5, P6). Die Werte, die sich durch A4 ändern, stehen in der Änderungsliste von A4 unter „Folgen für die Firmware“.
 
 ## Entscheidungen des Projektinhabers
 

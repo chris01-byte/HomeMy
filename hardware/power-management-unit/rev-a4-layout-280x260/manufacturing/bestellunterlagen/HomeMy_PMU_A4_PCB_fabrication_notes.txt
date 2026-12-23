@@ -21,6 +21,8 @@ Board file SHA-256: cf25fb6167a6a6d9ed722c255d6fda9d03e10bc4d0ec30f0523095a61536
 - Bow and twist 0.75 % maximum. Copper balancing ("thieving") only after approval.
 - Layer order: F_Cu (.gtl), In1_Cu (.g1), In2_Cu (.g2), B_Cu (.gbl). B_Paste is empty on purpose; B_Silkscreen has only the circles for the screw heads at J20 and J22.
 - Send stack-up with pressed thicknesses and tolerances before production.
+- If the assembler needs rails: at least 5 mm on the two 280 mm edges with fiducials of their own; agree the separation method first. No breakaway tabs
+  at the lower edge between x = 30 and 200 mm (connectors J16 to J22 are flush with the edge or overhang). Copper reaches to 1.0 mm from the edge.
 
 2  Holes
 - 14 non-plated and 2630 plated holes, Excellon, metric, absolute coordinates, same origin as the Gerber files.

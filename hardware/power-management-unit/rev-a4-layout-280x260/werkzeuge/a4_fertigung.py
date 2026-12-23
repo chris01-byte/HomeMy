@@ -75,6 +75,8 @@ Board file SHA-256: {hash}
 - Bow and twist 0.75 % maximum. Copper balancing ("thieving") only after approval.
 - Layer order: F_Cu (.gtl), In1_Cu (.g1), In2_Cu (.g2), B_Cu (.gbl). B_Paste is empty on purpose; B_Silkscreen has only the circles for the screw heads at J20 and J22.
 - Send stack-up with pressed thicknesses and tolerances before production.
+- If the assembler needs rails: at least 5 mm on the two 280 mm edges with fiducials of their own; agree the separation method first. No breakaway tabs
+  at the lower edge between x = 30 and 200 mm (connectors J16 to J22 are flush with the edge or overhang). Copper reaches to 1.0 mm from the edge.
 
 2  Holes
 - {npth_n} non-plated and {pth_n} plated holes, Excellon, metric, absolute coordinates, same origin as the Gerber files.
@@ -113,6 +115,7 @@ Board file SHA-256: {hash}
 - Do NOT assemble: {dnp}. The paste layer also has openings at {paste_leer}; this is intended (empty places and net ties).
 - Through-hole parts and the press-fit terminals J1-J6 are fitted by the customer afterwards.
 - Do not power the assembly.
+- Board size for assembly: 280 x 260 mm. Confirm that the line takes it, and agree on rails and separation with the board manufacturer.
 
 2  Placement and orientation
 - Units mm, origin and axes as in the Gerber files (Y negative). Rotation counter-clockwise seen from the top, 0 to 360 degrees, zero position of
