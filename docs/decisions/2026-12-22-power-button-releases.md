@@ -21,7 +21,7 @@ By the PMU design the robot is only ever powered by a deliberate button press: n
 1. The ESP32 reports why the robot started: `button`, or `linux_restart` if the main power was on all the time.
 2. The lifecycle manager waits for SELF_TEST to pass, moves nothing, and checks the reason.
 3. Only for `button` it calls the service `stop_latch/release` of `src/homemy_l2`, again every second until it succeeds. The latch refuses while clouds are missing, something is right in front, or a command to move is already active.
-4. The independent motion gate and the arms' own release follow the same reason through their own contracts.
+4. The independent motion gate follows the same reason through its own contract. The arms do not: only a person releases them (arm repository, `contracts/zustaende.md`).
 
 ## Changes this needs elsewhere
 
