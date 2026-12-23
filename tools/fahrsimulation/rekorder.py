@@ -6,6 +6,7 @@ Aufgenommen wird, was der Roboter wirklich tat (Lage, Neigung, Tempo, Abstand au
 import base64
 import json
 import math
+import re
 import time
 
 import numpy as np
@@ -24,6 +25,7 @@ STRAHLEN = 540              # so viele Richtungen je Scan behält die Datei
 SCAN_PAUSE = 0.24           # s zwischen zwei gespeicherten Scans
 KARTEN_PAUSE = 4.0
 STUFEN = {30: "warn", 40: "fehler", 50: "fehler"}
+FARBE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def b64(feld, art):
@@ -118,7 +120,10 @@ class Rekorder:
     def _log(self, m):
         if self.t0 is None or m.level < 20 or m.name.startswith("homemy_e2e") or m.name == "fahrt":
             return
-        zeile = [round(max(0.0, m.stamp.sec + m.stamp.nanosec * 1e-9 - self.t0), 2), STUFEN.get(m.level, "info"), m.name, m.msg.strip()[:400]]
+        zeit = m.stamp.sec + m.stamp.nanosec * 1e-9 - self.t0
+        if zeit < -0.5:
+            return                                              # /rosout liefert auch, was vor der Aufnahme war
+        zeile = [round(max(0.0, zeit), 2), STUFEN.get(m.level, "info"), m.name, FARBE.sub("", m.msg).strip()[:400]]
         if self.logs and self.logs[-1][2:] == zeile[2:] and zeile[0] - self.logs[-1][0] < 5.0:
             return                                              # dieselbe Zeile gleich noch einmal
         self.logs.append(zeile)

@@ -40,13 +40,22 @@ AXIS_DRIVE = 7
 BUTTON_TURBO = 5
 
 
+TAP_EVERY, TAP_LENGTH = 8, 2       # calls at 20 Hz: a tap of 0.1 s at most every 0.4 s
+TAP_FROM = math.radians(1.5)
+
+
 class RouteFollower:
-    """Direction-pad decisions of a careful person. Pure logic; no ROS."""
+    """Direction-pad decisions of a careful person. Pure logic; no ROS.
+
+    ``taps``: while driving, the person corrects the direction with short taps, as anybody does who
+    steers through a door, instead of letting the robot drift until it has to stop and turn.
+    """
 
     def __init__(self, waypoints: List[Tuple[float, float]], tolerance_m: float = 0.12,
-                 start_turn_deg: float = 12.0, stop_turn_deg: float = 4.0) -> None:
+                 start_turn_deg: float = 12.0, stop_turn_deg: float = 4.0, taps: bool = False) -> None:
         self.waypoints = list(waypoints)
         self.index = 0
+        self.taps, self.calls = taps, 0
         self.tolerance_m = tolerance_m
         self.start_turn = math.radians(start_turn_deg)
         self.stop_turn = math.radians(stop_turn_deg)
@@ -61,7 +70,11 @@ class RouteFollower:
 
         while not self.done:
             tx, ty = self.waypoints[self.index]
-            if math.hypot(tx - pose[0], ty - pose[1]) > self.tolerance_m:
+            away = math.hypot(tx - pose[0], ty - pose[1])
+            bearing = math.atan2(ty - pose[1], tx - pose[0]) - pose[2]
+            # With taps the person is content to have passed the point closely.
+            passed = self.taps and not self.turning and away < 2 * self.tolerance_m and math.cos(bearing) < 0.3
+            if away > self.tolerance_m and not passed:
                 break
             self.index += 1
             self.turning = True
@@ -76,6 +89,9 @@ class RouteFollower:
             self.turning = True
         if self.turning:
             return (1.0 if error > 0 else -1.0), 0.0
+        self.calls += 1
+        if self.taps and abs(error) > TAP_FROM and self.calls % TAP_EVERY < TAP_LENGTH:
+            return (1.0 if error > 0 else -1.0), 1.0
         return 0.0, 1.0
 
 
@@ -83,6 +99,14 @@ def load_route(world_file: str) -> List[Tuple[float, float]]:
     with open(world_file, encoding="utf-8") as handle:
         data = json.load(handle)
     return [(float(x), float(y)) for x, y in data["mapping_route"]["waypoints"]]
+
+
+def load_follower(world_file: str) -> RouteFollower:
+    """The person for this world; ``mapping_route.person`` sets how carefully it steers."""
+
+    with open(world_file, encoding="utf-8") as handle:
+        person = json.load(handle)["mapping_route"].get("person", {})
+    return RouteFollower(load_route(world_file), **person)
 
 
 class SimController(Node):
@@ -107,7 +131,7 @@ class SimController(Node):
             world_file = str(self.get_parameter("world_file").value)
             if not world_file:
                 raise ValueError("follow_route needs world_file")
-            self.follower = RouteFollower(load_route(world_file))
+            self.follower = load_follower(world_file)
         self.pose: Optional[Tuple[float, float, float]] = None
 
         rate = float(self.get_parameter("rate_hz").value)

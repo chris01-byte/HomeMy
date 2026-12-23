@@ -119,3 +119,37 @@ def test_imu_feels_gravity_and_turning():
     drive(world, (0.0, 0.3), 2.0)
     force, rate = world.imu()
     assert force[2] == pytest.approx(9.81, abs=0.2) and rate[2] == pytest.approx(0.3, abs=0.02)
+
+
+def test_a_person_drives_the_whole_mapping_route():
+    """The simulated person, both motors with their ramps and the motion gate, faster than real time."""
+
+    from homemy_motion_gate.motion_gate_node import load_outline
+    from homemy_motion_gate.protection_core import FootprintGuard
+    from homemy_simulation.sim_controller_node import load_follower
+
+    world, person = mw.load(*FILES), load_follower(FILES[0])
+    guard = FootprintGuard(load_outline(FILES[1]), margin_m=0.05, horizon_s=1.0)
+    half, wheels, held, rooms = world.wheel_separation / 2, np.zeros(2), 0, set()
+    beams = np.radians(np.arange(-180, 180, 1.0))
+    for tick in range(20 * 420):                    # 20 Hz, seven minutes at most
+        if person.done:
+            break
+        turn, forward = person.press(tuple(world.pose))
+        v, w = 0.12 * forward, 0.4 * turn
+        if tick % 2 == 0:
+            _, ranges = world.laser(angles=beams)
+            seen = (ranges > 0.4) & (ranges < 3.0)
+            points = np.stack((0.0694 + ranges * np.cos(beams), ranges * np.sin(beams)), axis=1)[seen]
+        if not guard.check(v, w, points).allowed:
+            held = 10                               # the gate opens again after 0.5 s
+        if held:
+            held, v, w = held - 1, 0.0, 0.0
+        goal = np.array([v - w * half, v + w * half])
+        for _ in range(5):
+            wheels += np.clip(goal - wheels, -0.02, 0.02)       # a ramp of about 0.1 s
+            world.integrate_span(((wheels[0] + wheels[1]) / 2, (wheels[1] - wheels[0]) / (2 * half)), 0.01)
+        rooms.add(world.room_of(world.centre))
+    assert person.done, (person.index, world.pose, world.clearance())
+    assert not world.collision and world.minimum_clearance > 0.03
+    assert rooms >= set(world.home.rooms)

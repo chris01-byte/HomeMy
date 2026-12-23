@@ -80,7 +80,7 @@ function stellen() {
   const n = Math.floor(t / fahrt.takt / 4);
   if (n !== letzteSpur) { letzteSpur = n; const xy = []; for (let i = 0; i <= n * 4 && i < fahrt.spur.x.length; i += 4) { const x = fahrt.spur.x[i], y = fahrt.spur.y[i], l = xy.length; if (!l || Math.hypot(x - xy[l - 2], y - xy[l - 1]) > 0.02) xy.push(x, y); } szene.spur(xy); }
   $('zeit').value = t; $('uhr').textContent = `${uhr(t)} / ${uhr(fahrt.dauer)}`;
-  const W = [[zahl(Math.abs(an('v', t))), 'm/s'], [zahl(an('abstand', t)), 'm Abstand'], [raum(p.x, p.y), 'Raum']];
+  const W = [[zahl(Math.abs(an('v', t))), 'm/s'], [zahl(an('abstand', t)), 'm Abstand'], [raum(p.x, p.y), 'hier']];
   if (!$('werte').children.length) W.forEach(() => { const d = neu('div'); d.append(neu('b'), neu('span')); $('werte').append(d); });
   W.forEach(([w, n], i) => { const [b, s] = $('werte').children[i].children; if (b.textContent !== w) b.textContent = w; if (s.textContent !== n) s.textContent = n; });
   if (!$('logs').hidden) folge(false); if (!$('fahrt').hidden) kurven();
@@ -124,11 +124,14 @@ function liste() {
 }
 
 /* ---------- Logs ---------- */
-let filter = 'alle';
-[['alle', 'Alle'], ['auffaellig', 'Warnungen'], ['ereignis', 'Ereignisse']].forEach(([f, text]) => { const b = neu('button', text); b.setAttribute('aria-pressed', f === filter); b.onclick = () => { filter = f; [...$('filter').children].forEach(k => k.setAttribute('aria-pressed', k === b)); logsBauen(); folge(true); }; $('filter').append(b); });
+/* „Wichtig“ lässt das An- und Abmelden der ROS-Programme weg, das niemand lesen will. */
+const WICHTIG = /motion_gate|mapping_mode|mission|localization|map_manager|room_manager|controller_server|planner_server|bt_navigator|homemy_l2|governor|latch|collision/, LEBEN = /lifecycle|Creating|Configuring|Activating|Cleaning|Server .*connected|bond|subscribed|Subscribed|Using plugin|Initializ|initializ|Received|parameter/i;
+const auswahl = {wichtig: ([, s, q, x]) => s !== 'info' || (WICHTIG.test(q) && !LEBEN.test(x)), auffaellig: ([, s]) => s === 'warn' || s === 'fehler', alle: () => true};
+let filter = 'wichtig';
+[['wichtig', 'Wichtig'], ['auffaellig', 'Warnungen'], ['alle', 'Alle']].forEach(([f, text]) => { const b = neu('button', text); b.setAttribute('aria-pressed', f === filter); b.onclick = () => { filter = f; [...$('filter').children].forEach(k => k.setAttribute('aria-pressed', k === b)); logsBauen(); folge(true); }; $('filter').append(b); });
 let zeilen = [];
 function logsBauen() {
-  const l = (fahrt?.logs || []).filter(([, s]) => filter === 'alle' || (filter === 'ereignis' ? s === 'ereignis' : s === 'warn' || s === 'fehler')); dran = -1;
+  const l = (fahrt?.logs || []).filter(auswahl[filter]); dran = -1;
   zeilen = l.map(([z, s, q, text]) => { const li = neu('li', null, s), r = neu('span'), k = neu('em', q + ' '); r.append(k, text); li.append(neu('span', uhr(z)), r); li.z = z; li.onclick = () => { t = z; stellen(); }; return li; });
   $('zeilen').replaceChildren(...(zeilen.length ? zeilen : [neu('p', fahrt ? 'Keine Einträge in dieser Auswahl.' : 'Die Logs gehören zu einer Fahrt. Noch ist keine aufgezeichnet.', 'leer')]));
 }
