@@ -287,6 +287,7 @@ def main():
         shutil.copytree(arbeit, lager / "speicher")
         (lager / "lage.json").write_text(json.dumps(dict(ende=[round(v, 4) for v in ende], start_karte=list(start_karte))))
     shutil.copy(protokoll, lager / f"{kennung}.log")
+    (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
     shutil.rmtree(arbeit, ignore_errors=True)
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))

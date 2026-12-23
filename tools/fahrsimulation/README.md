@@ -50,7 +50,9 @@ export ROBOTERARM_KOERPER=$PWD/hardware/arm-body-model/homemy.yaml
 python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche --lager ~/fahrsim/zuhause_1
 ```
 
-`--dazu` stellt Gegenstände aus `hindernisse.json` in die Wohnung, die in keiner Karte stehen: eine offene Schublade im Flur von „Zuhause 1“, Türklinken an allen offenen Blättern in „Zuhause 2“. Dieselbe Fahrt ohne `--l2` endet an der Schublade.
+`--dazu` stellt Gegenstände aus `hindernisse.json` in die Wohnung, die in keiner Karte stehen, zum Beispiel eine offene Schublade im Flur von „Zuhause 1“. Dieselbe Fahrt ohne `--l2` endet an der Schublade.
+
+„Zuhause 2“ hat an jeder Tür ein offenes Blatt mit Klinke. Die Klinken sieht nur der L2: Fahrten durch diese Türen brauchen `--l2`, sonst stößt ein Arm dagegen.
 
 ## Schnell rechnen statt fahren
 
@@ -60,7 +62,9 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kueche,bad
 ```
 
-`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad. `--abstand` und `--seitlich` ändern den Schutzabstand **nur in dieser Rechnung**.
+`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
+
+`--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt.
 
 ## Was die Simulation kann und was nicht
 

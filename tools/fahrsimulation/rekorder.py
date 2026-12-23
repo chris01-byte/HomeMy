@@ -67,6 +67,9 @@ def drehen(punkte, a):
     return np.stack([math.cos(a) * p[..., 0] - math.sin(a) * p[..., 1], math.sin(a) * p[..., 0] + math.cos(a) * p[..., 1]], axis=-1)
 
 
+WARTEN = {"not measured": "Der Laser hat sie noch nicht gemessen", "blocked": "Es steht etwas darin", "too narrow": "Sie ist zu schmal"}
+
+
 class Rekorder:
     def __init__(self, node, start):
         """start: Lage der Achse in der Welt beim Einschalten, dort liegt der Ursprung der ersten Karte."""
@@ -79,6 +82,8 @@ class Rekorder:
         self.puffer = Buffer(node=node)
         self.zuhoerer = TransformListener(self.puffer, node)
         self.gemessen = []          # Türen, die seit dem letzten Ereignis schon im Protokoll stehen
+        self.klinken, self.wartet = [], ""
+        self.tuerweg = []           # (t, Meldung von door_path im Wortlaut), für die Fehlersuche
         self.ortung = []            # (t, x, y, Winkel in der Karte, x, y, Winkel in der Wohnung), jeweils die Achse
         node.create_subscription(String, "/homemy/sim/state_json", self._lage, 50)
         node.create_subscription(LaserScan, "/scan", self._scan, qos_profile_sensor_data)
@@ -99,6 +104,7 @@ class Rekorder:
         """art: gut oder schlecht, für die Marke auf der Zeitleiste"""
         print(f"[{self.jetzt():6.1f}] {text}", flush=True)
         self.gemessen.clear()
+        self.klinken.clear()
         self.marken.append([round(self.jetzt(), 2), art, text])
         self.logs.append([round(self.jetzt(), 2), "ereignis", quelle, text])
 
@@ -158,10 +164,20 @@ class Rekorder:
         self.plaene.append(dict(t=round(self.jetzt(), 2), xy=punkte))
 
     def _tuer(self, m):
-        """Eine Zeile im Protokoll, sobald der Laser eine Tür gemessen hat."""
+        """Je eine Zeile im Protokoll: Tür gemessen, Klinke erkannt, Roboter wartet davor."""
         if self.t0 is None:
             return
-        for t in json.loads(m.data)["doors"]:
+        stand = json.loads(m.data)
+        self.tuerweg.append(f"{self.jetzt():.2f} {m.data}")
+        if stand["waiting"] != self.wartet:
+            self.wartet = stand["waiting"]
+            if self.wartet:
+                self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Wartet vor der Tür: " + WARTEN.get(self.wartet, self.wartet)])
+        for t in stand["doors"]:
+            if t.get("stands_out_cm") and all(math.dist((t["x"], t["y"]), o) > 0.3 for o in self.klinken):
+                self.klinken.append((t["x"], t["y"]))
+                self.logs.append([round(self.jetzt(), 2), "info", "door_path",
+                                  f"Klinke erkannt: Der L2 sieht etwas {max(t['stands_out_cm']):.0f} cm in den Weg stehen, der Roboter weicht aus"])
             if t["measured"] and all(math.dist((t["x"], t["y"]), o) > 0.3 for o in self.gemessen):
                 self.gemessen.append((t["x"], t["y"]))
                 text = f"Tür gemessen: {100 * t['width_m']:.0f} cm breit, Mitte {abs(t['beside_map_cm']):.1f} cm weiter {'links' if t['beside_map_cm'] > 0 else 'rechts'} als auf der Karte"
