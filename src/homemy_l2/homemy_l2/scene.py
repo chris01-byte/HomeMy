@@ -41,6 +41,29 @@ def table(edge_x, height=0.75, thickness=0.03, width=1.2, depth=0.8):
     return [((edge_x, -half, under), (edge_x + depth, half, height))] + legs
 
 
+def narrow_door(ahead=0.35, width=0.68, handle=True):
+    """A door whose leaf stands open by 90 degrees beside the way, to the left, with a handle 5.5 cm in front of it.
+
+    The robot stands in the middle, square to the wall. The last box is the handle on the side of the way.
+    """
+    half, wall = width / 2, 0.10
+    boxes = [((ahead, half, 0), (ahead + wall, 1.5, 2.5)), ((ahead, -1.5, 0), (ahead + wall, -half, 2.5)),
+             ((ahead, -half, 2.0), (ahead + wall, half, 2.5)), ((ahead + wall, half, 0.01), (ahead + wall + 0.73, half + 0.04, 1.99))]
+    end = ahead + wall + 0.73
+    return boxes + ([((end - 0.18, half - 0.055, 1.04), (end - 0.05, half, 1.06))] if handle else [])
+
+
+def outline_at(boxes, height, step=0.01):
+    """(n, 2) points on the sides of all boxes at this height, as a level LiDAR sees them from everywhere."""
+    found = []
+    for (x0, y0, z0), (x1, y1, z1) in boxes:
+        if z0 <= height <= z1:
+            x, y = np.arange(x0, x1 + step / 2, step), np.arange(y0, y1 + step / 2, step)
+            found += [np.column_stack([x, np.full(len(x), y0)]), np.column_stack([x, np.full(len(x), y1)]),
+                      np.column_stack([np.full(len(y), x0), y]), np.column_stack([np.full(len(y), x1), y])]
+    return np.vstack(found) if found else np.empty((0, 2))
+
+
 def room(front=2.5, side=2.0, back=2.0, height=2.5):
     """Four walls around the robot."""
     return [((front, -side, 0), (front + 0.1, side, height)),

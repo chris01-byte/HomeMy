@@ -9,9 +9,9 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, thin, without_strays
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, room, table
+from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.zones import AXLE, SWING
@@ -502,3 +502,32 @@ def test_gripped_object_is_forgotten_after_a_long_approach_too():
         before = f.process(floor_points(), CARRY, 0.0, (), 0.5 + 0.1 * i)
     assert before.arms_free[0] < 0.25
     assert f.process(floor_points(), CARRY, 0.0, ("rechts",), 4.6).arms_free[0] == LOOK_AHEAD
+
+
+HANGING = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
+
+
+def in_front_of_the_door(surfaces, count=10):
+    f, scene = ObstacleFilter(RobotModel(ROBOT.body, None)), Boxes(narrow_door())
+    return [f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=surfaces)
+            for i, c in enumerate(clouds(scene, count, HANGING))][-1]
+
+
+def test_in_a_measured_door_only_what_stands_out_is_guarded_by_the_l2():
+    boxes = narrow_door()
+    plane = outline_at(boxes, 0.164)
+    (x0, y0, z0), (x1, y1, z1) = boxes[-1]
+    alone, beside = in_front_of_the_door(None), in_front_of_the_door(plane)
+    assert alone.floor_seen is True and beside.floor_seen is True
+    assert np.array_equal(alone.guarded, alone.obstacles) and np.array_equal(alone.obstacles, beside.obstacles)
+    assert (np.abs(alone.obstacles[:, 1] - 0.34) < 0.02).sum() > 50                 # posts and leaf are obstacles as before
+    left = beside.guarded[(np.abs(beside.guarded[:, 1]) < 0.60) & (beside.guarded[:, 0] < 1.25)]
+    assert len(left) >= 2                                                           # enough for the stop zone, however few cells it fills
+    assert ((left > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (left < (x1 + 0.04, y1, z1 + 0.04))).all()          # the handle, and nothing else
+
+
+def test_standing_out_needs_something_to_stand_out_from():
+    points = np.array([(0.0, 0.0, 1.0), (0.0, 0.02, 1.0), (0.0, 0.05, 1.0)])
+    assert standing_out(points, np.empty((0, 2))).all()
+    assert standing_out(points, np.array([(0.0, 0.0)])).tolist() == [False, False, True]
+    assert standing_out(np.empty((0, 3)), np.array([(0.0, 0.0)])).shape == (0,)

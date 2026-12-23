@@ -34,6 +34,10 @@ l2_filter:
     gripper_status:
       rechts: arm_rechts/greifer/status
       links: arm_links/greifer/status
+    # In a narrow door on the measured line the motion gate guards posts and leaf to half a centimetre with the small
+    # LiDAR, and the L2's stop zones guard only what stands out from them by 3 cm. "" switches that off.
+    door_side_margin_topic: /homemy/door_path/side_margin
+    scan_topic: /scan_masked
     memory: 2.5                 # s an obstacle is kept, moved by the odometry; thin ones are missing for up to 2.4 s
     odom_frame: odom
     held:                       # room for an object while the gripper reports that it holds one

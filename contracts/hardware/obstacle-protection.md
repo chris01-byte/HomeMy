@@ -40,6 +40,8 @@ The intended local inputs are:
 
 The monitor evaluates local obstacle geometry inside measured HomeMy protection volumes. It must not require a model to identify an object before reacting. Unknown but valid occupied geometry inside an active protection volume is treated conservatively.
 
+**Measured narrow doors are the one place where the sensors share the work** (owner decision 2026-12-23): on the line that the STL-27L has just measured, at up to 0.05 m/s, it guards posts and door leaf through the motion gate (`contracts/ros/motion-gate.md`), and the L2 guards what stands out from them by more than 3 cm. The L2 returns to guarding everything as soon as the permission, the scan, or the odometry is missing.
+
 Protection volumes, response distance, speed limits, and braking allowance must be derived from HomeMy measurements, verified stop behavior, end-to-end input age, and the intended operating environment. No source dimensions, costmaps, or timing values are portable defaults.
 
 ## Coverage Boundary

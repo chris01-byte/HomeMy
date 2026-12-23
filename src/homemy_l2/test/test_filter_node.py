@@ -14,17 +14,17 @@ try:
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
-    from sensor_msgs.msg import JointState, PointCloud2
-    from std_msgs.msg import String
+    from sensor_msgs.msg import JointState, LaserScan, PointCloud2
+    from std_msgs.msg import Float32, String
     from tf2_msgs.msg import TFMessage
-    from tf2_ros import TransformBroadcaster
+    from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
 from homemy_l2.driver_node import cloud_message, to_stamp
 from homemy_l2.filter_node import JointHistory, L2Filter, read_cloud
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, table
+from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, table
 from homemy_l2.shapes import Solids
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
@@ -42,7 +42,7 @@ def ros():
 class Setup:
     """Filter node, a source of clouds and joint states, and a listener in one executor."""
 
-    def __init__(self, **overrides):
+    def __init__(self, scene=None, **overrides):
         values = dict(body_model=str(BODY_MODEL), arm_description=ARM_URDF, **overrides)
         self.filter = L2Filter(parameter_overrides=[Parameter(k.replace("__", "."), value=v) for k, v in values.items()])
         self.node = rclpy.create_node("surroundings")
@@ -65,7 +65,7 @@ class Setup:
             self.executor.add_node(node)
         robot = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
         arms = robot.moving({name: ANGLES for name in robot.arms}, 0.1)
-        self.sensor = SimulatedL2(Solids(arms, Boxes(table(0.9))), Pose.mounted())
+        self.sensor = SimulatedL2(Solids(arms, Boxes(table(0.9))) if scene is None else scene, Pose.mounted())
         self.stream = Stream()
 
     def on_diagnostics(self, msg):
@@ -206,3 +206,46 @@ def test_missing_odometry_is_reported(setup):
     assert s.obstacles and s.states[-1] == "no_odometry" and s.values["usable"] == "true"
     s.spin(1.5)
     assert s.states[-1] == "ok"
+
+
+def scan_of(boxes, x=0.16):
+    """What the small LiDAR sees of the door from x ahead of the robot's centre: every side, for simplicity."""
+
+    points = outline_at(boxes, 0.164) - (x, 0.0)
+    ranges = np.full(2160, np.inf)
+    at = np.floor((np.arctan2(points[:, 1], points[:, 0]) + np.pi) / (2 * np.pi) * 2160).astype(int) % 2160
+    np.minimum.at(ranges, at, np.hypot(points[:, 0], points[:, 1]))
+    msg = LaserScan(angle_min=-np.pi, angle_increment=2 * np.pi / 2160, range_min=0.05, range_max=25.0, ranges=ranges.tolist())
+    msg.header.frame_id = "lidar_link"
+    return msg
+
+
+def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):
+    boxes = narrow_door()
+    s = setup(scene=Boxes(boxes), with_arms=False, lift__topic="")
+    near = []
+    s.node.create_subscription(PointCloud2, "l2/obstacles_near", near.append, 10)
+    scan_pub, door_pub = s.node.create_publisher(LaserScan, "/scan_masked", 5), s.node.create_publisher(Float32, "/homemy/door_path/side_margin", 5)
+    fixed, mount = StaticTransformBroadcaster(s.node), TransformStamped(child_frame_id="lidar_link")
+    mount.header.frame_id, mount.transform.translation.x, mount.transform.rotation.w = "base_footprint", 0.16, 1.0
+    fixed.sendTransform(mount)
+    silent, scan = ("arm_rechts", "arm_links", "lift"), scan_of(boxes)
+
+    def drive(seconds, door, scans=True):
+        for _ in range(round(seconds / 0.1)):
+            if scans:
+                scan.header.stamp = to_stamp(time.time())
+                scan_pub.publish(scan)
+            if door is not None:
+                door_pub.publish(Float32(data=door))
+            s.spin(0.1, silent=silent)
+        points, _ = read_cloud(near[-1])
+        return points[(np.abs(points[:, 1]) < 0.60) & (points[:, 0] < 1.25)]
+
+    assert len(drive(1.5, None)) > 40                                   # posts and leaf
+    left = drive(1.5, 0.005)
+    assert 2 <= len(left) < 15 and (np.abs(left[:, 2] - 1.05) < 0.06).all() and (left[:, 1] < 0.32).all()     # the handle
+    assert len(drive(1.0, float("nan"))) > 40                           # no longer on the measured line
+    drive(0.5, 0.005)
+    assert len(drive(1.0, 0.005, scans=False)) > 40                     # without the small LiDAR the L2 guards everything
+    assert len(read_cloud(s.obstacles[-1])[0]) > 40                     # the costmaps always get all of it

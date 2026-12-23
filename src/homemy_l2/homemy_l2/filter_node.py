@@ -16,9 +16,10 @@ from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
-from sensor_msgs.msg import Imu, JointState, PointCloud2, PointField
-from std_msgs.msg import String
+from sensor_msgs.msg import Imu, JointState, LaserScan, PointCloud2, PointField
+from std_msgs.msg import Float32, String
 from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
@@ -32,6 +33,15 @@ ARMS_FREE = ("forward", "left", "right", "left_seen", "right_seen")    # names i
 NEAR = 1.7                      # m; as far as the largest zone of the collision monitor. Small and therefore quick
 CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
 GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper: the object becomes an obstacle
+
+
+# In a narrow door, while door_path says that the robot is on the measured line (the same message lets the motion gate
+# go closer there), the motion gate guards what the small LiDAR sees.
+IN_A_DOOR = 0.5                 # s the message counts
+PLANE_MEMORY = 3.0              # s of scans: struts hide parts of a post, and the robot moves past at 0.05 m/s
+PLANE_PAUSE = 0.2               # s between two of them
+ODOMETRY_LAG = 0.2              # s
+PLANE_FRESH = 0.5               # s; without a fresh scan the L2 guards everything itself
 
 
 def seconds(stamp):
@@ -86,6 +96,31 @@ class JointHistory:
         return {name: float(np.interp(t, times, values[:, i])) for i, name in enumerate(self.names)}
 
 
+class PlaneMemory:
+    """What the small LiDAR has seen in the last seconds, in the odometry frame."""
+
+    def __init__(self):
+        self.scans = deque()                            # (time, (n, 2) points)
+
+    def add(self, t, points):
+        if self.scans and 0 <= t - self.scans[-1][0] < PLANE_PAUSE:
+            return
+        if self.scans and t < self.scans[-1][0]:        # the clock was set back
+            self.scans.clear()
+        self.scans.append((t, points))
+        while self.scans[0][0] < t - PLANE_MEMORY:
+            self.scans.popleft()
+
+    def around(self, where, t):
+        """(n, 2) points seen from the robot at where (x, y, yaw), within 1.5 m; None without a fresh scan."""
+        if where is None or not self.scans or t - self.scans[-1][0] > PLANE_FRESH:
+            return None
+        points = np.vstack([p for _, p in self.scans]) - where[:2]
+        c, s = math.cos(where[2]), math.sin(where[2])
+        points = points @ np.array([[c, -s], [s, c]])
+        return points[np.hypot(points[:, 0], points[:, 1]) < 1.5]
+
+
 class L2Filter(Node):
     def __init__(self, **kwargs):
         super().__init__("l2_filter", **kwargs)
@@ -122,10 +157,15 @@ class L2Filter(Node):
         self.arms_free_pub = self.create_publisher(JointState, "l2/arms_free", 5)
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
-        self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
-        self.create_subscription(Imu, "l2/imu", self._imu, 50)
+        # First, so that the odometry that has arrived during the last cloud is read before the next one.
         self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
         self.listener = TransformListener(self.buffer, self)
+        self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
+        self.create_subscription(Imu, "l2/imu", self._imu, 50)
+        self.plane, self.lidar_at, self.in_a_door = PlaneMemory(), None, -math.inf
+        self.create_subscription(LaserScan, param("scan_topic", "/scan_masked"), self._scan, qos_profile_sensor_data)
+        if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
+            self.create_subscription(Float32, door, self._door, 10)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         self.create_timer(0.1, self._watch)
 
@@ -149,6 +189,31 @@ class L2Filter(Node):
             holds = False
         self.held_until[name] = time.monotonic() + GRIPPER_TIMEOUT if holds else 0.0
 
+    def _door(self, msg):
+        if msg.data > 0.0:                              # never for NaN
+            self.in_a_door = time.monotonic()
+
+    def _scan(self, msg):
+        """Only while the robot is in a narrow door: the rest of the time nobody asks for it."""
+        if time.monotonic() - self.in_a_door > IN_A_DOOR + PLANE_MEMORY:
+            return
+        where = self._where(msg.header.stamp)
+        if self.lidar_at is None:
+            try:
+                t = self.buffer.lookup_transform(self.frame, msg.header.frame_id, Time()).transform
+            except TransformException:
+                return
+            self.lidar_at = t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+        if where is None:
+            return
+        ranges = np.asarray(msg.ranges, float)
+        good = np.isfinite(ranges) & (ranges > max(msg.range_min, 0.05)) & (ranges < 2.0)
+        x, y, yaw = self.lidar_at
+        a, r = msg.angle_min + np.flatnonzero(good) * msg.angle_increment + yaw, ranges[good]
+        seen = np.column_stack([x + r * np.cos(a), y + r * np.sin(a)])
+        c, s = math.cos(where[2]), math.sin(where[2])
+        self.plane.add(seconds(msg.header.stamp), seen @ np.array([[c, s], [-s, c]]) + where[:2])
+
     def _cloud(self, msg):
         started = time.perf_counter()
         self.last_cloud = time.monotonic()
@@ -166,17 +231,18 @@ class L2Filter(Node):
             return
         try:
             holding = [name for name, until in self.held_until.items() if time.monotonic() < until]
-            where = self._where(msg.header.stamp)
-            result = self.filter.process(self.pose.to_base(points), angles, lowered, holding,
-                                         seconds(msg.header.stamp), where)
+            where, stamp = self._where(msg.header.stamp), seconds(msg.header.stamp)
+            in_a_door = time.monotonic() - self.in_a_door < IN_A_DOOR
+            result = self.filter.process(self.pose.to_base(points), angles, lowered, holding, stamp, where,
+                                         self.plane.around(where, stamp) if in_a_door else None)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
         if not result.floor_sure:
             self._report("floor_differs", "the robot stands tilted, or on or in front of something flat: check it", False)
             return
-        near = np.hypot(result.obstacles[:, 0], result.obstacles[:, 1]) < NEAR
-        self.near_pub.publish(cloud_message(result.obstacles[near], self.frame, msg.header.stamp))
+        near = np.hypot(result.guarded[:, 0], result.guarded[:, 1]) < NEAR
+        self.near_pub.publish(cloud_message(result.guarded[near], self.frame, msg.header.stamp))
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
         free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen])
@@ -203,11 +269,15 @@ class L2Filter(Node):
 
     def _where(self, stamp):
         """(x, y, yaw) of the robot in the odometry frame, None without odometry."""
-        try:
-            t = self.buffer.lookup_transform(self.odom, self.frame, Time.from_msg(stamp)).transform
-        except TransformException:
-            return None
-        return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+        for at in (Time.from_msg(stamp), Time()):       # it may lag behind a little: then its newest value
+            try:
+                found = self.buffer.lookup_transform(self.odom, self.frame, at)
+            except TransformException:
+                continue
+            if abs(seconds(stamp) - seconds(found.header.stamp)) < ODOMETRY_LAG:
+                t = found.transform
+                return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+        return None
 
     def _watch(self):
         if self.last_cloud is None or time.monotonic() - self.last_cloud > CLOUD_TIMEOUT:

@@ -44,6 +44,7 @@ class Result:
     floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
     arms_free: tuple                # (forward in m, turning left, turning right in rad) before an arm or the rear touches
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
+    guarded: np.ndarray             # the obstacles that stop zones and arms_free look at; see standing_out
     counts: dict = field(default_factory=dict)
 
 
@@ -175,6 +176,37 @@ def _in_cells_of(points, others, size):
 
 
 STRAYS = 0.20                   # share of a neighbouring cell's points below which a cell is only its noise
+
+
+STANDS_OUT = 0.03               # m; a door handle stands out by 5 cm, the averaged surface behind it scatters by less than 1 cm
+
+
+SURE = 3                        # measured points in a cell that let it count alone, where a handle fills only one or two
+
+
+def standing_out(points, surfaces, by=STANDS_OUT, cell=0.005):
+    """Mask of the points further than ``by`` from everything in ``surfaces`` ((n, 2), seen from above).
+
+    In a narrow door, on the line that the small LiDAR has just measured, the motion gate guards posts and leaf to half
+    a centimetre with that LiDAR. The L2 cannot: it stops at 2 cm and measures to 1 or 2. What it alone can see there
+    are parts that stand out above or below the plane of the small LiDAR, such as a handle, and those it keeps.
+    """
+    out = np.ones(len(points), bool)
+    if not len(points) or not len(surfaces):
+        return out
+    # Thousands of points against thousands, eight times a second: a grid from above, every surface grown by ``by``.
+    reach = int(by / cell)
+    low = surfaces.min(axis=0) - (reach + 1) * cell
+    size = ((surfaces.max(axis=0) - low) / cell).astype(int) + reach + 2
+    at = np.unique(np.ravel_multi_index(((surfaces - low) / cell).astype(int).T, size))
+    grown = np.zeros(size[0] * size[1], bool)
+    for i, j in product(range(-reach, reach + 1), repeat=2):
+        if math.hypot(i, j) * cell <= by:
+            grown[at + i * size[1] + j] = True
+    p = np.floor((points[:, :2] - low) / cell).astype(int)
+    inside = ((p >= 0) & (p < size)).all(axis=1)
+    out[inside] = ~grown[p[inside, 0] * size[1] + p[inside, 1]]
+    return out
 
 
 def without_strays(points, weights, size):
@@ -511,9 +543,10 @@ class ObstacleFilter:
             self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
         return self.view[1]
 
-    def process(self, points, angles, lowered, holding=(), stamp=None, where=None):
+    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None):
         """points: (n, 3) in base_footprint as measured; the next three as in RobotModel.moving.
 
+        surfaces: (n, 2) what another sensor guards right now, more exactly than the L2; only given in a narrow door.
         stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
         time, None: it stands still.
         """
@@ -560,8 +593,13 @@ class ObstacleFilter:
         if stamp is not None:
             low = self._low_ahead(rest, stamp, where)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
+        guarded = obstacles
+        if surfaces is not None:
+            out = standing_out(obstacles, surfaces)
+            measured = np.append(weights, np.ones(len(obstacles) - len(weights)))
+            guarded = np.vstack([obstacles[out], np.repeat(obstacles[out & (measured >= SURE)], MIN_POINTS - 1, axis=0)])
         return Result(obstacles, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
-                      arms_free(obstacles, moving, self.outline), self._seen_turns(moving, angles, lowered, holding),
+                      arms_free(guarded, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), guarded,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

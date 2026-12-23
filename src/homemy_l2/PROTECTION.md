@@ -32,6 +32,14 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 
 Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way.
 
+**In a narrow door that has just been measured** HomeMy has 3 cm on each side, and the L2, which measures to 1 or 2 cm,
+would stop it there again and again. While `door_path` says that the robot is on the measured line, posts and leaf are
+the business of the motion gate, which guards them to half a centimetre with the small LiDAR (owner decision
+2026-12-23, `contracts/ros/motion-gate.md`). The zones and `l2/arms_free` then look only at what stands out by more than
+3 cm from everything the small LiDAR has seen within the last 3 s, such as a door handle, and one well measured cell
+is enough. Without the message (0.5 s), a fresh scan (0.5 s), or the odometry the L2 guards everything again.
+`door_side_margin_topic: ""` in [`config/l2.yaml`](config/l2.yaml) switches the rule off.
+
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
 above a table.
