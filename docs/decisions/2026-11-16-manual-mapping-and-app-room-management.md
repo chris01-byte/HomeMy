@@ -39,11 +39,11 @@ Navigation to a room's goal remains in scope; the owner confirmed this explicitl
 
 Manual driving is the first planned use of real HomeMy motion. It needs its own HomeMy contract before any drive test. The contract must at least require:
 
-- every drive command passes through the HomeMy movement gate and the local obstacle protection; no default path bypasses them;
+- every drive command passes through the HomeMy movement gate; no default path bypasses it (the obstacle protection applied here too until the [owner decision of 2026-12-23](2026-12-23-no-collision-protection-by-hand.md));
 - releasing the controls, losing the controller connection, or a command timeout stops the robot;
 - bounded mapping speeds. Amadeus mapped at 0.12 m/s and 0.40 rad/s; HomeMy values follow its own drivebase commissioning;
 - manual driving is a deliberate, visible operating state; power-on or READY never enables it;
-- a defined way to back out of a protection stop. Amadeus used a second control branch that bypassed its collision monitor; that bypass is not a HomeMy default.
+- a defined way to back out of a protection stop, as long as one can stop a person who drives by hand. Amadeus used a second control branch that bypassed its collision monitor.
 
 ### Owner Decisions on Manual Driving (2026-11-16)
 

@@ -10,16 +10,18 @@ Er entscheidet 20-mal je Sekunde neu und sendet auf `/cmd_vel` immer einen Befeh
 
 | Betriebsart | Befehle kommen von | zusätzlich nötig |
 | --- | --- | --- |
-| Kartieren (`/homemy/mapping_mode/active`) | Controller, `/homemy/cmd_vel/teleop` | nichts weiter: gedrückt fährt, losgelassen oder stumm steht |
-| Fahr-Auftrag (`/homemy/mission/drive_active`) | Navigation, `/homemy/cmd_vel/nav` | Standort sicher (`/homemy/localization/ready`) |
+| Kartieren, also Fahren von Hand (`/homemy/mapping_mode/active`) | Controller, `/homemy/cmd_vel/teleop` | nichts weiter: gedrückt fährt, losgelassen oder stumm steht. **Kein Kollisionsschutz** |
+| Fahr-Auftrag (`/homemy/mission/drive_active`) | Navigation, `/homemy/cmd_vel/nav` | Standort sicher (`/homemy/localization/ready`), frischer Scan |
 
-Immer nötig: genau eine Betriebsart aktiv, Lebenszyklus READY, READY_LIMITED oder OPERATING, Not-Halt frisch als gelöst gemeldet, frischer Scan, frischer Befehl. Fehlt etwas oder ist es veraltet, bleibt das Gate zu. Nichts davon rastet ein: Sobald die Bedingungen wieder erfüllt sind, geht es weiter.
+Immer nötig: genau eine Betriebsart aktiv, Lebenszyklus READY, READY_LIMITED oder OPERATING, Not-Halt frisch als gelöst gemeldet, frischer Befehl. Fehlt etwas oder ist es veraltet, bleibt das Gate zu. Nichts davon rastet ein: Sobald die Bedingungen wieder erfüllt sind, geht es weiter.
 
-Die Geschwindigkeit wird auf die Grenzen der Betriebsart begrenzt, beim Kartieren 0,20 m/s und 0,70 rad/s.
+Die Geschwindigkeit wird auf die Grenzen der Betriebsart begrenzt, beim Kartieren 0,20 m/s und 0,70 rad/s, im Auftrag 0,12 m/s und 0,25 rad/s.
 
 ## Hindernisschutz
 
-Der Knoten fährt den Umriss des Roboters (aus `homemy_description/config/geometry.yaml`) eine Sekunde entlang des Befehls voraus. Käme dabei ein Scanpunkt näher als 5 cm an den Umriss und näher als jetzt, wird der Befehl gesperrt. Wegfahren von einem Hindernis bleibt deshalb erlaubt, auch Zurücksetzen nach einem Halt. Nach einer Sperre geht es erst weiter, wenn der Schutz 0,5 s lang frei war.
+**Er gilt für Fahr-Aufträge, auch wenn die App sie startet. Wer von Hand fährt, fährt ohne** (Entscheidung des Projektinhabers, 23.12.2026: [Begründung](../../docs/decisions/2026-12-23-no-collision-protection-by-hand.md); zurück mit `protect_manual_driving: true`).
+
+Der Knoten fährt den Umriss des Roboters (aus `homemy_description/config/geometry.yaml`) eine Sekunde entlang des Befehls voraus. Käme dabei ein Scanpunkt näher als 3 cm an den Umriss und näher als jetzt, wird der Befehl gesperrt. Wegfahren von einem Hindernis bleibt deshalb erlaubt, auch Zurücksetzen nach einem Halt. Nach einer Sperre geht es erst weiter, wenn der Schutz 0,5 s lang frei war.
 
 Bekannte Lücken: In den blinden Sektoren des LiDAR merkt sich der Schutz nichts. Hindernisse unter der Scanebene von 164 mm und auf Armhöhe sieht er nicht. Die Tiefe der OAK ist noch kein Eingang.
 

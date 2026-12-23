@@ -36,6 +36,7 @@ from homemy_motion_gate.gate_core import (
     MotionGate,
     Stamped,
     fresh,
+    protected,
     select_mode,
 )
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points
@@ -89,6 +90,7 @@ class MotionGateNode(Node):
         declare("localization_timeout_s", 1.0)
         declare("scan_timeout_s", 0.3)
         declare("clear_time_s", 0.5)
+        declare("protect_manual_driving", True)
         declare("protection_margin_m", 0.05)
         declare("protection_horizon_s", 1.0)
         declare("protection_min_lookahead_m", 0.05)
@@ -126,8 +128,11 @@ class MotionGateNode(Node):
                 localization_timeout_s=float(value("localization_timeout_s")),
                 scan_timeout_s=float(value("scan_timeout_s")),
                 clear_time_s=float(value("clear_time_s")),
+                protect_manual_driving=bool(value("protect_manual_driving")),
             )
         )
+        if not self.gate.config.protect_manual_driving:
+            self.get_logger().warning("Driving by hand has no collision protection (protect_manual_driving: false).")
         self.door_side_min, self.door_side_timeout = float(value("door_side_margin_min_m")), float(value("door_side_margin_timeout_s"))
         self.door_side_speed = float(value("door_side_margin_max_linear_mps"))
         if not 0.0 < self.door_side_min <= self.guard.margin_m:
@@ -253,6 +258,7 @@ class MotionGateNode(Node):
                 "mode": decision.mode,
                 "open": decision.open,
                 "reasons": list(decision.reasons),
+                "protected": protected(decision.mode, self.gate.config),
                 "side_margin_m": self._side_margin(decision.command[0]) or self.guard.margin_m,
                 "command": {"linear_mps": decision.command[0], "angular_rps": decision.command[1]},
                 "time": time.time(),

@@ -30,6 +30,8 @@ Out of scope:
 
 A HomeMy motion command must pass through the local movement gate. The gate accepts only fresh, commissioned inputs. After boot, restart, or a configuration change it stays closed until a mission or operating mode is active. During an active mission or mode a protection event closes it only for as long as the cause lasts.
 
+**It protects the robot where it steers itself: in missions.** While a person drives by hand, with the controller or later with the app, there is no collision protection (owner decision 2026-12-23, `docs/decisions/2026-12-23-no-collision-protection-by-hand.md`).
+
 The intended local inputs are:
 
 | Input | Intended role | Required condition |

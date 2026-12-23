@@ -30,7 +30,7 @@ Outputs:
 | Topic | Type | Meaning |
 | --- | --- | --- |
 | `/cmd_vel` | `geometry_msgs/Twist` | command to the drive, 20 Hz: the gated command, or zero |
-| `/homemy/motion_gate/status_json` | `std_msgs/String`, latched | mode, open or closed, reasons, command |
+| `/homemy/motion_gate/status_json` | `std_msgs/String`, latched | mode, open or closed, reasons, command, and `protected`: whether the collision protection watches over this mode |
 
 The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`, and no HomeMy profile may publish to it.
 
@@ -40,25 +40,25 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
-   | mapping | mapping mode active | `/homemy/cmd_vel/teleop` | nothing; a released or silent controller gives zero |
-   | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready |
+   | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | nothing; a released or silent controller gives zero |
+   | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
 2. **The robot must be ready.** The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the emergency stop must be reported released.
 3. **Everything must be fresh.** A missing, stale, malformed, or non-finite input closes the gate. Nothing ever opens it by default.
 4. **Speed limits.** Mapping: 0.20 m/s and 0.70 rad/s. Mission: 0.12 m/s and 0.25 rad/s, as on Amadeus (owner decision 2026-12-23). Commands are clamped, never scaled up.
-5. **Reactive protection.** See below.
+5. **Reactive protection** in a mission, see below. **By hand there is none**, and no scan is needed (owner decision 2026-12-23, `docs/decisions/2026-12-23-no-collision-protection-by-hand.md`; `protect_manual_driving: true` brings both back).
 6. **Nothing latches here.** When the cause is gone, the gate opens again at the next cycle. Only the emergency stop and hardware faults latch, in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
 
 When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own watchdog is always fed with a known command.
 
 ## Reactive Protection
 
-The gate checks every command against the latest masked scan:
+In a mission the gate checks every command against the latest masked scan:
 
 - It moves the robot outline (the rounded 400 × 500 mm base and the hanging arms, 620 mm wide, from `homemy_description`) along the commanded motion for 1.0 s, or at least 5 cm.
 - If at least two scan points would come closer to the outline than 3 cm **and** closer than they are now, the command is blocked. 3 cm is also the side margin of the L2 zones at this speed; one point alone may be noise. Motion away from an obstacle stays allowed, so the robot can back out of a stop.
-- **In a narrow door that has just been measured, less is enough beside the robot:** 1 cm, and 0.5 cm in doors below 0.70 m (owner decision 2026-12-23). `door_path` asks for it only on the line it has measured (not older than 2.5 s), while the robot stands on that line and less than 10 degrees askew. The gate grants it only in a mission, only to commands of up to 0.05 m/s, and never less than 0.5 cm, whatever it is told. Ahead and behind the 3 cm stay. Silence, a faster command, or driving with the controller bring them back at the sides too.
+- **In a narrow door that has just been measured, less is enough beside the robot:** 1 cm, and 0.5 cm in doors below 0.70 m (owner decision 2026-12-23). `door_path` asks for it only on the line it has measured (not older than 2.5 s), while the robot stands on that line and less than 10 degrees askew. The gate grants it only in a mission, only to commands of up to 0.05 m/s, and never less than 0.5 cm, whatever it is told. Ahead and behind the 3 cm stay. Silence or a faster command bring them back at the sides too.
 - After a block, a command passes only when the protection has been clear for 0.5 s (clear time).
 - Points in the blind sectors are NaN and ignored.
 
@@ -73,13 +73,13 @@ Known gaps:
 
 ## Validation So Far
 
-Simulation only. 2026-12-23: the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
+Simulation only. 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
 
 2026-11-19:
 
 - 32 unit tests of the decision logic: each mode, each missing or stale input, lifecycle states, emergency stop, released and silent controller, clamping, non-finite commands, block and clear time, no latching;
 - 17 unit tests of the protection: outline distances, rounded corners, wall ahead with and without reverse, rotation near a rear obstacle, moving away from a touching point, creeping speed, invalid configuration;
-- a ROS test of the node: command passes; a released direction pad and missing controller messages stop; returning messages heal; a wall stops forward and allows reverse; zero at a fixed rate without inputs; the outline file is required;
+- a ROS test of the node (with `protect_manual_driving: true`): command passes; a released direction pad and missing controller messages stop; returning messages heal; a wall stops forward and allows reverse; zero at a fixed rate without inputs; the outline file is required;
 - the S2 end-to-end test (`src/homemy_bringup/test/test_drive_sim_e2e.py`), see the manual-drive contract.
 
 ## Open Points

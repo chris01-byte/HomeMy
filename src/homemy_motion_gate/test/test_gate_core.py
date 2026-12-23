@@ -1,6 +1,7 @@
 """Tests of the motion gate decision logic (no ROS)."""
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -237,6 +238,27 @@ def test_obstacle_blocks_and_heals_after_the_clear_time():
     decision = step(inputs, clear, gate, healed)
     assert decision.open
     assert decision.command == (0.12, 0.0)
+
+
+def test_by_hand_nothing_looks_out_for_obstacles_but_everything_else_stays():
+    """Owner decision 2026-12-23. A mission keeps its protection, whatever the switch says."""
+
+    config = replace(CONFIG, protect_manual_driving=False)
+    by_hand = mapping_inputs((1.0, 0.0))
+    by_hand.scan_received_at = None
+    decision = step(by_hand, blocked, MotionGate(config))
+    assert decision.open and decision.command == (0.20, 0.0)             # still not faster than allowed
+    for change, reason in ((dict(estop_pressed=Stamped(True, NOW)), "estop_pressed"),
+                           (dict(estop_pressed=None), "estop_missing"),
+                           (dict(lifecycle_state=Stamped("FAULT", NOW)), "lifecycle_not_ready"),
+                           (dict(teleop_command=Stamped((0.1, 0.0), NOW - 0.3)), "command_stale"),
+                           (dict(mission_drive_active=Stamped(True, NOW)), "mode_conflict")):
+        decision = step(replace(by_hand, **change), clear, MotionGate(config))
+        assert not decision.open and reason in decision.reasons, reason
+    assert step(mission_inputs(), blocked, MotionGate(config)).reasons == ("obstacle",)
+    blind = mission_inputs()
+    blind.scan_received_at = None
+    assert step(blind, clear, MotionGate(config)).reasons == ("scan_stale",)
 
 
 def test_standstill_during_clear_time_is_open_with_zero():

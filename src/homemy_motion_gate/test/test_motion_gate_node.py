@@ -8,6 +8,7 @@ import time
 
 import pytest
 import rclpy
+import yaml
 from geometry_msgs.msg import TransformStamped, Twist
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
@@ -21,11 +22,12 @@ from homemy_motion_gate.motion_gate_node import MotionGateNode
 GEOMETRY = (
     pathlib.Path(__file__).resolve().parents[2] / "homemy_description" / "config" / "geometry.yaml"
 )
+CONFIG = pathlib.Path(__file__).resolve().parents[1] / "config" / "motion_gate.yaml"
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
 
 @pytest.fixture
-def harness():
+def harness(request):
     context = rclpy.Context()
     rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 110)
     gate = MotionGateNode(
@@ -35,6 +37,7 @@ def harness():
             Parameter("clear_time_s", value=0.3),
             Parameter("protection_margin_m", value=0.03),
             Parameter("door_side_margin_min_m", value=0.005),
+            *getattr(request, "param", []),
         ],
     )
     driver = rclpy.create_node("gate_test_driver", context=context)
@@ -69,7 +72,7 @@ def harness():
     }
     h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
     h.wall_at = None
-    h.silent = False
+    h.silent, h.sees = False, True
     h.command = (0.15, 0.0)
 
     def publish_inputs():
@@ -98,7 +101,8 @@ def harness():
         for x, y in h.posts:
             ranges[round(math.degrees(math.atan2(y, x - 0.0694)) + 180)] = math.hypot(x - 0.0694, y)
         scan.ranges = ranges
-        pubs["scan"].publish(scan)
+        if h.sees:
+            pubs["scan"].publish(scan)
 
     def run(seconds):
         end = time.monotonic() + seconds
@@ -150,6 +154,30 @@ def test_mapping_command_passes_and_stops_on_release_silence_and_obstacle(harnes
     harness.command = (-0.1, 0.0)
     harness.run(0.8)
     assert harness.out[-1] == pytest.approx((-0.1, 0.0))
+
+
+def test_the_owner_drives_by_hand_without_collision_protection():
+    """Owner decision 2026-12-23; the values of the robot."""
+
+    values = yaml.safe_load(CONFIG.read_text())["motion_gate"]["ros__parameters"]
+    assert values["protect_manual_driving"] is False and values["mapping_max_linear_mps"] == 0.20
+
+
+@pytest.mark.parametrize("harness", [[Parameter("protect_manual_driving", value=False)]], indirect=True)
+def test_without_protection_the_controller_drives_at_a_wall_and_without_a_scan_but_a_mission_does_not(harness):
+    harness.wall_at = 0.20
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0)) and harness.status[-1]["protected"] is False
+    harness.sees = False
+    harness.run(0.6)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0))
+    harness.silent = True                               # letting go or losing the controller stops as before
+    harness.run(0.6)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["command_stale"]
+    harness.silent, harness.sees, harness.mission = False, True, True
+    harness.run(0.8)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["protected"] is True
+    assert harness.status[-1]["reasons"] in (["obstacle"], ["obstacle_clear_wait"])
 
 
 def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_and_only_while_it_is_told(harness):

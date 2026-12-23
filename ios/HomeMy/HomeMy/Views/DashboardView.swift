@@ -320,7 +320,7 @@ struct DashboardView: View {
                     .font(.subheadline.weight(.semibold))
 
                 step(1, "Kartiermodus einschalten.")
-                step(2, "Mit dem Controller langsam durch alle Räume fahren, besonders in Kurven.")
+                step(2, "Mit dem Controller langsam durch alle Räume fahren, besonders in Kurven. Achtung: HomeMY hält dabei nicht von selbst vor Hindernissen an.")
                 step(3, "Kartiermodus beenden.")
                 step(4, "Im Tab „Karte“ die Karte speichern und die Räume einzeichnen.")
             }

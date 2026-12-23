@@ -22,6 +22,9 @@ Rules (contracts/ros/motion-gate.md):
 - The command is clamped to the mode's speed limits.
 - The reactive protection may block the command; after a block the command
   passes again only when the protection has been clear for ``clear_time_s``.
+- While a person drives by hand there is no collision protection, unless
+  ``protect_manual_driving`` is set (owner decision 2026-12-23). Then the
+  scan is not needed either.
 """
 
 from __future__ import annotations
@@ -68,6 +71,7 @@ class GateConfig:
     localization_timeout_s: float = 1.0
     scan_timeout_s: float = 0.3
     clear_time_s: float = 0.5
+    protect_manual_driving: bool = True
 
     def __post_init__(self) -> None:
         for name in (
@@ -126,6 +130,12 @@ def select_mode(inputs: GateInputs, now: float, config: GateConfig) -> str:
     return MODE_OFF
 
 
+def protected(mode: str, config: GateConfig) -> bool:
+    """Does the collision protection watch over this mode?"""
+
+    return mode != MODE_MAPPING or config.protect_manual_driving
+
+
 def clamp(command: Tuple[float, float], limits: ModeLimits) -> Tuple[float, float]:
     v, w = command
     return (
@@ -158,8 +168,9 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
     elif inputs.estop_pressed.value:
         reasons.append("estop_pressed")
 
-    if inputs.scan_received_at is None or not (
-        0 <= now - inputs.scan_received_at <= config.scan_timeout_s
+    if protected(mode, config) and (
+        inputs.scan_received_at is None
+        or not 0 <= now - inputs.scan_received_at <= config.scan_timeout_s
     ):
         reasons.append("scan_stale")
 
@@ -205,6 +216,8 @@ class MotionGate:
 
         limits = self.config.mapping_limits if mode == MODE_MAPPING else self.config.mission_limits
         command = clamp(requested, limits)
+        if not protected(mode, self.config):
+            return GateDecision(mode, True, command, (), requested)
         allowed, _detail = protection(*command)
         if not allowed:
             self.last_block_at = now
