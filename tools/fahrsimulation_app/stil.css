@@ -88,7 +88,9 @@ h2{font-size:18px;font-weight:700;margin:26px 0 8px}h3{font-size:14px;font-weigh
 #fragen h2{margin-top:12px}#fragen li{padding:8px 0;border-top:1px solid #24403c}#fragen span{display:block;font-size:14px;color:#b9d3ce}
 #protokoll li{padding:10px 0;border-bottom:1px solid var(--linie)}
 #protokoll time{font-size:14px;color:var(--leise)}#protokoll strong{display:block;font-weight:600}
-#einbau{margin-top:24px;width:100%;border-radius:22px;background:var(--petrol);color:var(--bg);font-weight:600}
+#einbau{pointer-events:auto;margin-top:10px;min-height:38px;padding:0 16px;border-radius:19px;background:var(--orange);color:#1c0d05;font-size:15px;font-weight:650}
+#einbauhilfe{margin-top:24px;font-size:14px}
+.einzeln #stand h2,.einzeln #schritte,.einzeln #protokoll{display:none}
 @media(min-width:900px){
 #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(360px,32vw)}
 #tafel{border-top:0;border-left:1px solid var(--linie)}

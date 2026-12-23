@@ -151,7 +151,7 @@ const ZEICHEN = {fertig: 'M4 12l5 5L20 6', laeuft: 'M12 3a9 9 0 1 0 9 9', offen:
 const wann = iso => { const d = new Date(iso), m = Math.round((Date.now() - d) / 60000); if (isNaN(m)) return ''; if (m < 1) return 'gerade eben'; if (m < 60) return `vor ${m} min`; const heute = d.toDateString() === new Date().toDateString(), h = d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); return heute ? `heute ${h}` : `${d.toLocaleDateString('de-DE', {day: 'numeric', month: 'numeric'})} ${h}`; };
 let jetzt = null;
 function zeigeJetzt() {
-  $('jetzt').hidden = !jetzt; if (!jetzt) { $('gerade').replaceChildren(neu('span', 'Der Arbeitsstand ist gerade nicht erreichbar.')); return; }
+  $('jetzt').hidden = !jetzt; if (!jetzt) { $('gerade').replaceChildren(neu('span', document.documentElement.classList.contains('einzeln') ? 'Diese Datei enthält die Fahrten. Den laufenden Arbeitsstand zeigt der Simulator in der Claude-App.' : 'Der Arbeitsstand ist gerade nicht erreichbar.')); return; }
   $('jetzt').classList.toggle('ruht', !jetzt.arbeitet); $('jetzt').lastElementChild.textContent = jetzt.kurz || jetzt.text;
   $('gerade').replaceChildren(neu('span', jetzt.arbeitet ? 'Daran wird gerade gearbeitet' : 'Letzter Stand'), neu('strong', jetzt.text), neu('span', 'Stand ' + wann(jetzt.zeit)));
 }
@@ -174,9 +174,23 @@ async function datenbank() {
   stand.doc('fragen').onSnapshot(s => zeigeFragen(s.exists ? s.data().liste || [] : []), () => {});
   db.collection('protokoll').orderBy('zeit', 'desc').limit(60).onSnapshot(s => zeigeProtokoll(s.docs.map(d => d.data())), () => {});
 }
+
+/* ---------- Eigenes Programm auf dem Computer ---------- */
+const alsDatenUrl = async pfad => { const b = await (await fetch(pfad)).blob(); return new Promise((gut, schlecht) => { const l = new FileReader(); l.onload = () => gut(l.result); l.onerror = schlecht; l.readAsDataURL(b); }); };
 async function einbau() {
-  const d = await window.claude?.use?.('desktop').catch(() => null), i = d?.install; if (!i) return;
-  if (await i.state().catch(() => '') === 'available') { $('einbau').hidden = false; $('einbau').onclick = () => i.request().then(() => $('einbau').hidden = true, () => {}); }
+  const d = await window.claude?.use?.('desktop').catch(() => null), k = $('einbau');
+  if (d?.app) {                                                // läuft schon als eigenes Programm
+    alsDatenUrl('symbol.png').then(u => d.app.dock.setIcon(u)).catch(() => {});
+    d.window.setOptions({width: 1280, height: 820, minWidth: 380, minHeight: 600, backgroundColor: '#0d2422'}).catch(() => {});
+    return;
+  }
+  const zeige = s => {
+    if (s === 'cancelled' || s === 'opened') return;           // der Knopf bleibt
+    const offen = s === 'installed' && d.install.open; k.hidden = !offen && s !== 'available'; $('einbauhilfe').hidden = !k.hidden;
+    k.textContent = offen ? 'Eigenes Programm öffnen' : 'Als Programm installieren';
+    k.onclick = () => d.install[offen ? 'open' : 'request']().then(zeige, () => {});
+  };
+  zeige(await d?.install?.state().catch(() => ''));
 }
 
 /* ---------- Beginn ---------- */

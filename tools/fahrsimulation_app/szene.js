@@ -94,12 +94,43 @@ function Szene(canvas) {
   }
 
   const roboter = new T.Group(), knoten = {basis: roboter}; roboter.visible = false; welt.add(roboter); roboter.rotation.order = 'ZYX';
+  /* Runde Flächen glatt, Kanten über 40 Grad scharf. Stoff bekommt dazu ein Gewebe, das auf jeder Seite gerade sitzt. */
+  function netz(p, ix, stoff) {
+    const N = ix.length / 3, ab = new Uint32Array(p.length / 3 + 1), P = new Float32Array(9 * N), Q = new Float32Array(9 * N), F = new Float32Array(3 * N), L = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const o = 9 * i; for (let k = 0; k < 3; k++) { const e = ix[3 * i + k]; ab[e + 1]++; for (let d = 0; d < 3; d++) P[o + 3 * k + d] = p[3 * e + d]; }
+      const ax = P[o + 3] - P[o], ay = P[o + 4] - P[o + 1], az = P[o + 5] - P[o + 2], bx = P[o + 6] - P[o], by = P[o + 7] - P[o + 1], bz = P[o + 8] - P[o + 2];
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; F[3 * i] = x; F[3 * i + 1] = y; F[3 * i + 2] = z; L[i] = Math.hypot(x, y, z) || 1e-12;
+    }
+    for (let i = 1; i < ab.length; i++) ab[i] += ab[i - 1];
+    const voll = ab.slice(), bei = new Uint32Array(3 * N); for (let i = 0; i < 3 * N; i++) bei[voll[ix[i]]++] = Math.floor(i / 3);      // die Flächen an jedem Punkt
+    for (let i = 0; i < 3 * N; i++) {
+      const f = Math.floor(i / 3), e = ix[i]; let x = 0, y = 0, z = 0;
+      for (let j = ab[e]; j < ab[e + 1]; j++) { const q = bei[j], a = F[3 * q], b = F[3 * q + 1], c = F[3 * q + 2]; if (a * F[3 * f] + b * F[3 * f + 1] + c * F[3 * f + 2] > 0.76 * L[q] * L[f]) { x += a; y += b; z += c; } }
+      const l = Math.hypot(x, y, z) || 1; Q[3 * i] = x / l; Q[3 * i + 1] = y / l; Q[3 * i + 2] = z / l;
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); if (!stoff) return g;
+    const uv = new Float32Array(6 * N);
+    for (let i = 0; i < 3 * N; i++) { const f = 3 * Math.floor(i / 3), [x, y, z] = [Math.abs(F[f]), Math.abs(F[f + 1]), Math.abs(F[f + 2])], [u, v] = z > Math.max(x, y) ? [0, 1] : x > y ? [1, 2] : [0, 2]; uv[2 * i] = P[3 * i + u] / 0.024; uv[2 * i + 1] = P[3 * i + v] / 0.024; }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return g;
+  }
+  const gewebe = (() => {                                      // vier mal vier Fäden, abwechselnd oben und unten
+    const c = document.createElement('canvas'), x = c.getContext('2d'), s = 16; c.width = c.height = 4 * s;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const quer = (i + j) % 2, v = quer ? x.createLinearGradient(0, j * s, 0, j * s + s) : x.createLinearGradient(i * s, 0, i * s + s, 0);
+      v.addColorStop(0, '#dadada'); v.addColorStop(0.5, quer ? '#ffffff' : '#f1f1f1'); v.addColorStop(1, '#dadada'); x.fillStyle = v; x.fillRect(i * s, j * s, s, s);
+    }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.encoding = T.sRGBEncoding; return t;
+  })();
+  const stoff = farbe => new T.MeshStandardMaterial({color: farbe, roughness: 1, metalness: 0, map: gewebe, bumpMap: gewebe, bumpScale: 0.0008, side: T.DoubleSide});
+
   function modell(d) {
     for (const t of d.teile) {
       if (!knoten[t.knoten]) { const k = new T.Group(); k.position.set(...t.drehpunkt); k.rotation.order = 'ZYX'; roboter.add(k); knoten[t.knoten] = k; }
       const q = new Uint16Array(roh(t.v)), p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = q[i] * t.schritt + t.min[i % 3];
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const i = roh(t.i); g.setIndex(new T.BufferAttribute(t.weit ? new Uint32Array(i) : new Uint16Array(i), 1));
-      const metall = /rahmen|getriebe|arm|felge|l2$/.test(t.name), m = new T.Mesh(g, new T.MeshStandardMaterial({color: t.farbe, flatShading: true, roughness: metall ? 0.45 : 0.6, metalness: metall ? 0.35 : 0, side: T.DoubleSide}));
+      const i = roh(t.i), g = netz(p, t.weit ? new Uint32Array(i) : new Uint16Array(i), t.stoff);
+      const metall = /rahmen|getriebe|felge|l2$/.test(t.name), m = new T.Mesh(g, t.stoff ? stoff(t.farbe)
+        : new T.MeshStandardMaterial({color: t.farbe, roughness: metall ? 0.45 : 0.6, metalness: metall ? 0.35 : 0, side: T.DoubleSide}));
       m.castShadow = true; m.receiveShadow = true; knoten[t.knoten].add(m);
     }
     r.shadowMap.needsUpdate = true;
