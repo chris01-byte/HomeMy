@@ -1,6 +1,6 @@
 # The Casters Need More Trail for Thresholds and Carpets
 
-Status: recommendation from the 3D simulation, 2026-12-23. The owner decides about the hardware. Nothing was tried on the robot.
+Status: accepted, owner decision of 2026-12-23: casters with 16 mm of trail, which the owner already has. Calculated in the 3D simulation, nothing was tried on the robot.
 
 ## Context
 
@@ -33,9 +33,11 @@ Whole drives through the 0.68 m doors of the second home, over 5 mm thresholds a
 
 So the software copes with the casters of the CAD on 5 mm, with a try more now and then: both failures were casters that jammed again and again. It does not get them onto a firm carpet.
 
-## Recommendation
+## Decision
 
-Casters with the same 30 mm wheel and **16 mm of trail or more**. They keep the height. Before buying, measure the ones at hand: the CAD model may be simplified, and many casters of this size have more than 8 mm.
+The casters of the robot are furniture casters of Dörner + Helmer: 30 mm wheel, 38 mm high, 16 mm of trail ("Ausladung" in the shop), 20 kg each. The owner has them; those in `homemy.step` are not drawn to scale. In the model each of them carries about 7 kg, and 38 mm is the height of the base plate above the floor.
+
+The values come from the shop and are not measured yet. 16 mm is just enough: with 14 mm one of 16 thresholds of 6 mm and one of 12 firm carpets failed. So measure the real ones once, from the middle of the swivel axis level to the axle of the wheel.
 
 By hand, without the robot: press a caster to the floor with about 5 kg and push it over the threshold and the edge of the carpet. If it turns across, its trail is too short.
 
@@ -48,4 +50,4 @@ By hand, without the robot: press a caster to the floor with about 5 kg and push
 
 ## In the Simulation
 
-`casters_mm` in `homemy_simulation/config/mass_model.yaml` holds the values of the CAD. Other casters for one drive: `casters_mm:=30,16` (`home_sim.launch.py`), `--rollen 30,16` (`fahrt.py`, `wegprobe.py`). Both homes now have thresholds of 5 mm and soft carpets of 10 mm.
+`casters_mm` in `homemy_simulation/config/mass_model.yaml` holds the values of the casters the owner has. Other casters for one drive, for example those drawn in the CAD: `casters_mm:=30,8` (`home_sim.launch.py`), `--rollen 30,8` (`fahrt.py`, `wegprobe.py`). Both homes now have thresholds of 5 mm and soft carpets of 10 mm.

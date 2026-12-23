@@ -100,23 +100,23 @@ def rolls_through_a_door(folder, patch, casters=None):
 
 
 @pytest.mark.parametrize("height, over", [(0.004, True), (0.008, False)])
-def test_the_small_casters_climb_only_low_thresholds(tmp_path, height, over):
-    """Casters of 30 mm with 8 mm trail, as in the CAD: 5 mm at most. Then they stop at the edge and the wheels spin."""
+def test_casters_with_a_short_trail_climb_only_low_thresholds(tmp_path, height, over):
+    """30 mm with 8 mm of trail, as drawn in the CAD: 5 mm at most. Then they stop at the edge and the wheels spin."""
 
-    world, wall = rolls_through_a_door(tmp_path, {"height": height})
+    world, wall = rolls_through_a_door(tmp_path, {"height": height}, [30.0, 8.0])
     assert not world.collision, world.touched
     assert world.pose[0] - wall == pytest.approx(0.40 if over else 0.19, abs=0.02)          # stuck: casters at the edge
     assert over or world.wheel_angles.min() > world.travel + 0.15
 
 
 @pytest.mark.parametrize("patch", [{"height": 0.005}, {"height": 0.010, "weich": True}])
-def test_with_more_trail_the_same_casters_climb_thresholds_and_carpets(tmp_path, patch):
+def test_the_casters_of_the_robot_climb_thresholds_and_carpets(tmp_path, patch):
     """An edge of height h meets a wheel of radius r sqrt(2 r h - h^2) ahead of its axle. Only when the swivel axis lies
     still further ahead does the edge push the caster straight; otherwise it turns it across, and the caster jams."""
 
-    diameter, trail = 30.0, 16.0
+    diameter, trail = yaml.safe_load(open(FILES[2], encoding="utf-8"))["casters_mm"]
     assert 8.0 < math.sqrt(diameter * 5.0 - 5.0 ** 2) < trail and math.sqrt(diameter * 10.0 - 10.0 ** 2) < trail
-    world, wall = rolls_through_a_door(tmp_path, patch, [diameter, trail])
+    world, wall = rolls_through_a_door(tmp_path, patch)
     assert not world.collision, world.touched
     assert world.pose[0] - wall == pytest.approx(0.40, abs=0.02)
 

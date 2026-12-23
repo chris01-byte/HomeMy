@@ -100,7 +100,7 @@ class SimBase(Node):
         declare("world_file", "")
         declare("geometry_file", "")
         # Only for homes in three dimensions: the mass table, another total weight (0: the table's), other casters
-        # ("30,16": diameter and trail in mm; empty: the table's),
+        # ("30,8": diameter and trail in mm; empty: the table's),
         # and whether the motors follow their ramp registers.
         declare("mass_file", "")
         declare("total_kg", 0.0)

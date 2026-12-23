@@ -76,7 +76,7 @@ def generate_launch_description():
             # Only for homes in three dimensions (world files of format 2), see home_sim.launch.py.
             DeclareLaunchArgument("motor_ramps", default_value="false", description="The motors follow their ramp registers."),
             DeclareLaunchArgument("total_kg", default_value="0.0", description="Weight of the robot; 0: as in the mass table."),
-            DeclareLaunchArgument("casters_mm", default_value="", description="Diameter and trail of the casters, e.g. 30,16; empty: as in the CAD."),
+            DeclareLaunchArgument("casters_mm", default_value="", description="Diameter and trail of the casters, e.g. 30,8; empty: those of the robot."),
             DeclareLaunchArgument("use_l2", default_value="false", description="The Unitree L2 looks into the home and protects."),
             DeclareLaunchArgument("l2_arms", default_value="false", description="The hanging arms report no joint states here."),
             DeclareLaunchArgument("l2_lidar_port", default_value="6101", description="UDP port of the simulated L2"),

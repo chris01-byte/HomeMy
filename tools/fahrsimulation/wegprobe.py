@@ -491,7 +491,7 @@ if __name__ == "__main__":
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
     a.add_argument("--physik", action="store_true", help="mit Reifen, Stützrollen und Schwellen; braucht MuJoCo")
     a.add_argument("--rollen", type=lambda s: [float(v) for v in s.split(",")],
-                   help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,16; sonst die der CAD")
+                   help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
     a.add_argument("--ohne-tuerweg", action="store_true")
     a.add_argument("--ausfuehrlich", action="store_true")
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)

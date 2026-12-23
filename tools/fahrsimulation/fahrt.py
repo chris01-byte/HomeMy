@@ -220,7 +220,7 @@ def main():
     p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")
     p.add_argument("--titel")
     p.add_argument("--kg", type=float, default=0.0)
-    p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,16")
+    p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
