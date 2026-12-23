@@ -2,6 +2,9 @@
 """The HomeMy test stand: simulated drive, LiDAR, odometry, and IMU. Simulation only.
 
 Replaces only the devices; everything behind them is the real HomeMy code.
+A world file of format 2 (a home in three dimensions) runs with real physics,
+weight, casters and both ramps of the motors (mujoco_world); the older flat
+worlds keep their simple drive model.
 Modelled on the Amadeus test stand (``Anlage`` in tools/simulation/
 sh_robustheit.py, roboter_ws 940a748), changed for HomeMy:
 
@@ -65,6 +68,25 @@ from homemy_simulation.stl27l_sim import PtyStream, Stl27lDevice
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry
 
 
+def open_world(path, geometry, geometry_data, wheel_radius, mass_file, total_kg):
+    """The flat test stand or, for a world file of format 2, the home with physics."""
+
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    if data.get("format") != 2:
+        return FloorPlanWorld.from_file(path, geometry)
+    from homemy_simulation.home import Home
+    from homemy_simulation.mujoco_world import HomeWorld3D
+
+    if not mass_file:
+        raise ValueError("a home in three dimensions needs mass_file")
+    with open(mass_file, encoding="utf-8") as handle:
+        mass_model = yaml.safe_load(handle)
+    if total_kg > 0.0:
+        mass_model["total_kg"] = total_kg
+    return HomeWorld3D(Home(data), geometry_data, mass_model, wheel_radius, geometry.wheel_separation)
+
+
 def yaw_to_quaternion(yaw: float):
     return 0.0, 0.0, math.sin(yaw / 2.0), math.cos(yaw / 2.0)
 
@@ -75,6 +97,11 @@ class SimBase(Node):
         declare = self.declare_parameter
         declare("world_file", "")
         declare("geometry_file", "")
+        # Only for homes in three dimensions: the mass table, another total weight (0: the table's),
+        # and whether the motors follow their ramp registers.
+        declare("mass_file", "")
+        declare("total_kg", 0.0)
+        declare("motor_ramps", False)
         declare("cmd_topic", "/cmd_vel")
         declare("cmd_timeout_s", 0.25)
         declare("physics_rate_hz", 100.0)
@@ -159,7 +186,10 @@ class SimBase(Node):
             self.bus = Ess23Bus(list(self.motors))
             self.bus_server = PtyBusServer(self.bus, link)
             self.encoder_offset_counts = 0
-        self.world = FloorPlanWorld.from_file(world_file, self.geometry)
+        self.world = open_world(world_file, self.geometry, geometry, self.wheel_radius,
+                                str(value("mass_file")), float(value("total_kg")))
+        self.physical = hasattr(self.world, "imu")
+        self.motor_ramps = bool(value("motor_ramps"))
         start_pose = [float(v) for v in value("start_pose")]
         if len(start_pose) == 3:
             self.world.place(start_pose)
@@ -232,6 +262,8 @@ class SimBase(Node):
         self.joint_pub = self.create_publisher(JointState, "/joint_states", 10)
         self.truth_pub = self.create_publisher(PoseStamped, "/homemy/sim/ground_truth", 10)
         self.status_pub = self.create_publisher(String, "/homemy/sim/status_json", 10)
+        self.state_pub = self.create_publisher(String, "/homemy/sim/state_json", 10) if self.physical else None
+        self.asked = (0.0, 0.0)
         self.tf = TransformBroadcaster(self)
 
         self.create_timer(1.0 / float(value("odom_rate_hz")), self._odometry)
@@ -321,7 +353,9 @@ class SimBase(Node):
 
         metres_per_revolution = 2.0 * math.pi * self.wheel_radius
         with self.bus.lock:
-            targets = [motor.target_rpm() for motor in self.motors]
+            now = time.monotonic()
+            targets = [motor.advance(now) if self.motor_ramps else motor.target_rpm() for motor in self.motors]
+            self.asked = tuple(motor.target_rpm() for motor in self.motors)
         left, right = (
             sign * rpm / self.gear_ratio * metres_per_revolution / 60.0
             for sign, rpm in zip(self.motor_signs, targets))
@@ -357,6 +391,9 @@ class SimBase(Node):
             # A kick turns the chassis without the wheels; after "after", so
             # that neither the encoders nor the simple odometry see it.
             self.kick_rate = 0.0
+            if self.kick_remaining != 0.0 and self.physical:
+                self.kick_remaining = 0.0
+                self.get_logger().error("SIMULATION: a home with physics has no yaw kick.")
             if self.kick_remaining != 0.0 and span > 0.0:
                 step = math.copysign(min(abs(self.kick_remaining), 0.35 * min(span, 0.5)), self.kick_remaining)
                 self.kick_remaining -= step
@@ -431,6 +468,26 @@ class SimBase(Node):
         _, _, tz, tw = yaw_to_quaternion(truth[2])
         pose.pose.orientation.z, pose.pose.orientation.w = tz, tw
         self.truth_pub.publish(pose)
+        if self.state_pub is not None:
+            self._state(truth)
+
+    def _state(self, axle) -> None:
+        """Everything the drive recorder wants to know about the robot, at 25 Hz."""
+
+        with self.lock:
+            world = self.world
+            (pitch, roll), centre, (v, w) = world.tilt, world.centre.copy(), world.body_velocity
+            clearance, nearest = world.clearance()
+            wheels, travel, touched = world.wheel_angles.copy(), world.travel, world.touched if world.collision else ""
+            metres = 2.0 * math.pi * self.wheel_radius / 60.0 / (self.gear_ratio if self.motors else 1.0)
+            left, right = ((sign * rpm * metres for sign, rpm in zip(self.motor_signs, self.asked)) if self.motors
+                           else (self.command[0], self.command[0]))
+        self.state_pub.publish(String(data=json.dumps({
+            "time": time.time(), "x": round(float(centre[0]), 4), "y": round(float(centre[1]), 4), "yaw": round(float(axle[2]), 5),
+            "height": round(float(centre[2]), 5), "pitch": round(pitch, 5), "roll": round(roll, 5), "v": round(v, 4), "w": round(w, 4),
+            "v_asked": round((left + right) / 2, 4), "w_asked": round((right - left) / self.geometry.wheel_separation, 4),
+            "wheels": [round(float(a) / self.wheel_radius, 4) for a in wheels], "clearance": round(clearance, 4),
+            "nearest": nearest, "travel": round(travel, 3), "touched": touched})))
 
     def _scan(self) -> None:
         if self.lidar_interface == "raw":
@@ -460,6 +517,12 @@ class SimBase(Node):
         the left is therefore a negative rate on the sensor's z axis.
         """
 
+        if self.physical:
+            with self.lock:
+                force, rate = self.world.imu()
+            noise = self.imu_rng.normal(0.0, self.imu_noise, 3)
+            return ((float(force[0]), -float(force[1]), -float(force[2])),
+                    (float(rate[0] + noise[0]), -float(rate[1] + noise[1]), -float(rate[2] + self.imu_bias + noise[2])))
         with self.lock:
             yaw_rate = float(self.world.velocity[1]) + self.kick_rate
         measured = yaw_rate + self.imu_bias + float(self.imu_rng.normal(0.0, self.imu_noise))

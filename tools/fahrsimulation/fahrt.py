@@ -1,0 +1,250 @@
+"""Lässt die echte HomeMY-Software durch eine virtuelle Wohnung fahren und nimmt die Fahrt für die App auf.
+
+Aufruf (ROS, Pakete und Herstellertreiber gesourct):
+    python3 fahrt.py kartieren --lager ~/fahrsim/zuhause_1
+    python3 fahrt.py raum --ziel kueche --lager ~/fahrsim/zuhause_1
+
+kartieren: Ein nachgebildeter Mensch fährt am Controller durch alle Räume, SLAM baut die Karte. Danach liegen Karte,
+           Räume und Endlage im Lager.
+raum:      Neustart an der Endlage aus dem Lager, dann „fahre in Raum ...“ wie aus der HomeMY-App.
+
+Diese Datei spielt Mensch und App. Alles andere ist die unveränderte Roboter-Software gegen nachgebildete Geräte.
+"""
+import argparse
+import json
+import math
+import shutil
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
+from e2e_support import launched, set_parameter  # noqa: E402
+from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from std_msgs.msg import String  # noqa: E402
+
+from rekorder import LATCHED, Rekorder  # noqa: E402
+
+APP = REPO / "tools" / "fahrsimulation_app" / "daten"
+WELTEN = REPO / "src" / "homemy_simulation" / "worlds"
+BEFEHL = {"modus": "/homemy/mapping_mode/command_json", "karte": "/homemy/map_manager/command_json",
+          "raeume": "/homemy/room_manager/command_json", "mission": "/homemy/mission/command_json"}
+STATUS = {"modus": "/homemy/mapping_mode/status_json", "karte": "/homemy/map_manager/status_json",
+          "raeume": "/homemy/room_manager/status_json", "mission": "/homemy/mission/status_json",
+          "ortung": "/homemy/localization/status_json", "tor": "/homemy/motion_gate/status_json"}
+
+
+class Gescheitert(Exception):
+    pass
+
+
+class Fahrt:
+    def __init__(self, stack, welt, start):
+        self.stack, self.welt, self.start, self.n = stack, welt, tuple(start), 0
+        self.node = stack["node"]
+        self.executor = SingleThreadedExecutor(context=stack["context"])
+        self.executor.add_node(self.node)
+        self.status, self.bediener, self.anlage = {}, None, None
+        self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
+        for k, t in STATUS.items():
+            self.node.create_subscription(String, t, lambda m, k=k: self.status.__setitem__(k, json.loads(m.data)), LATCHED)
+        self.node.create_subscription(String, "/homemy/sim/operator_status", lambda m: setattr(self, "bediener", json.loads(m.data)), 10)
+        self.node.create_subscription(String, "/homemy/sim/status_json", lambda m: setattr(self, "anlage", json.loads(m.data)), 10)
+        self.rek = Rekorder(self.node, start)
+
+    def warte(self, sekunden):
+        ende = time.monotonic() + sekunden
+        while time.monotonic() < ende:
+            self.executor.spin_once(timeout_sec=0.02)
+
+    def bis(self, wahr, frist, was):
+        ende = time.monotonic() + frist
+        while time.monotonic() < ende:
+            self.executor.spin_once(timeout_sec=0.02)
+            if wahr():
+                return
+        raise Gescheitert(f"nach {frist:.0f} s nicht erreicht: {was}")
+
+    def befehl(self, wohin, frist=20.0, **inhalt):
+        self.n += 1
+        kennung = f"fahrt-{self.n}"
+        self.senden[wohin].publish(String(data=json.dumps(dict(inhalt, request_id=kennung))))
+        self.bis(lambda: self.status.get(wohin, {}).get("request_id") == kennung, frist, f"Antwort auf {inhalt.get('command')}")
+        antwort = self.status[wohin]
+        if not antwort.get("ok"):
+            raise Gescheitert(f"{inhalt.get('command')} abgelehnt: {antwort.get('message')}")
+        return antwort
+
+    def lage(self):
+        z = self.rek.zustand
+        return z["x"] + 0.0906 * math.cos(z["yaw"]), z["y"] + 0.0906 * math.sin(z["yaw"]), z["yaw"]
+
+    def zu_karte(self, x, y):
+        sx, sy, w = self.start_karte
+        dx, dy = x - sx, y - sy
+        return math.cos(w) * dx + math.sin(w) * dy, -math.sin(w) * dx + math.cos(w) * dy
+
+
+def ziel(raum):
+    return raum.get("ziel") or [(raum["box"][0] + raum["box"][1]) / 2, (raum["box"][2] + raum["box"][3]) / 2, 0.0]
+
+
+def kartieren(f, args):
+    rek = f.rek
+    f.bis(lambda: rek.zustand and "tor" in f.status and "modus" in f.status, 60, "Software läuft")
+    f.bis(lambda: f.status["modus"]["mapping_mode"]["controller_connected"], 30, "Controller verbunden")
+    f.warte(2.0)
+    rek.beginnen()
+    rek.ereignis("Alles gestartet. Der Kartiermodus wird eingeschaltet.")
+    f.befehl("modus", command="enable")
+    gesamt, zuletzt = len(f.welt["mapping_route"]["waypoints"]), None
+    set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+    ende = time.monotonic() + args.frist
+    while not (f.bediener and f.bediener["done"]):
+        f.warte(0.2)
+        raum = next((r["titel"] for r in f.welt["rooms"].values()
+                     if r["box"][0] <= rek.zustand["x"] <= r["box"][1] and r["box"][2] <= rek.zustand["y"] <= r["box"][3]), zuletzt)
+        if raum != zuletzt:
+            zuletzt = raum
+            rek.ereignis(f"Raum: {raum}")
+        if rek.zustand["touched"]:
+            raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
+        if time.monotonic() > ende:
+            raise Gescheitert(f"Route nach {args.frist:.0f} s nicht fertig, Wegpunkt {f.bediener['waypoint_index']} von {gesamt}")
+    f.warte(1.0)
+    f.befehl("modus", command="disable")
+    rek.ereignis("Alle Räume abgefahren, die Karte wird gespeichert.")
+    f.warte(4.0)
+    f.bis(lambda: f.status.get("karte", {}).get("map", {}).get("snapshot_available"), 20, "Karte bereit")
+    abdruck = f.status["karte"]["map"]["summary"]["fingerprint"]
+    f.befehl("karte", command="save", name="zuhause")
+    f.bis(lambda: f.status.get("ortung", {}).get("mode") == "navigation" and f.status["ortung"].get("ready"), 90, "Ortung auf der gespeicherten Karte")
+    rek.ereignis("Karte gespeichert, der Roboter weiß, wo er steht.")
+    f.start_karte = f.start
+    f.bis(lambda: (f.status.get("raeume", {}).get("semantic_map") or {}).get("editable") is True, 20, "Räume bearbeitbar")
+    stand = f.status["raeume"]["semantic_map"]["revision"]
+    k = rek.karten[-1]
+    links, unten = k["x"] + 0.05, k["y"] + 0.05
+    rechts, oben = k["x"] + k["b"] * k["zelle"] - 0.05, k["y"] + k["h"] * k["zelle"] - 0.05
+    for name, raum in f.welt["rooms"].items():
+        x0, x1, y0, y1 = raum["box"]
+        ecken = [f.zu_karte(x, y) for x, y in ((x0 + .05, y0 + .05), (x1 - .05, y0 + .05), (x1 - .05, y1 - .05), (x0 + .05, y1 - .05))]
+        ecken = [(min(max(x, links), rechts), min(max(y, unten), oben)) for x, y in ecken]
+        zx, zy, zw = ziel(raum)
+        mx, my = f.zu_karte(zx, zy)
+        antwort = f.befehl("raeume", command="upsert_room", map_fingerprint=abdruck, base_revision=stand,
+                           room={"id": name, "name": raum["titel"], "color": "#31A8FF", "polygon": [{"x": round(x, 3), "y": round(y, 3)} for x, y in ecken],
+                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": round(zw - f.start[2], 4)}})
+        stand = antwort["semantic_map"]["revision"]
+    rek.ereignis(f"{len(f.welt['rooms'])} Räume eingetragen.")
+    f.warte(3.0)
+
+
+def in_raum(f, args, raum_name, frist):
+    rek, raum = f.rek, f.welt["rooms"][raum_name]
+    zx, zy, zw = ziel(raum)
+    rek.ereignis(f"Auftrag: Fahre in Raum {raum['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+    f.befehl("mission", command="go_to_room", room_id=raum_name)
+    while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
+        f.warte(0.1)
+        if rek.zustand["touched"]:
+            raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
+        if time.monotonic() - beginn > frist:
+            x, y, _ = f.lage()
+            raise Gescheitert(f"nach {frist:.0f} s nicht in {raum['titel']}, noch {math.hypot(zx - x, zy - y):.2f} m entfernt")
+    ergebnis = f.status["mission"]["mission"]["state"]
+    f.warte(1.0)
+    x, y, w = f.lage()
+    fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
+    if ergebnis != "succeeded":
+        raise Gescheitert(f"Auftrag {raum['titel']} endete mit „{ergebnis}“: {f.status['mission']['mission'].get('message', '')}")
+    rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
+    return fehler
+
+
+def raum(f, args):
+    rek = f.rek
+    f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
+    f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
+    f.warte(2.0)
+    rek.beginnen()
+    rek.ereignis("Eingeschaltet. Der Roboter kennt seine Lage von vorhin.")
+    f.warte(1.0)
+    for name in args.ziel.split(","):
+        in_raum(f, args, name, args.frist)
+        f.warte(1.5)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("was", choices=["kartieren", "raum"])
+    p.add_argument("--ziel", default="kueche", help="Räume, mit Komma getrennt, in dieser Reihenfolge")
+    p.add_argument("--zuhause", default="zuhause_1")
+    p.add_argument("--lager", required=True, help="Ordner für Karte, Räume und Endlage")
+    p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")
+    p.add_argument("--titel")
+    p.add_argument("--kg", type=float, default=0.0)
+    p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
+    p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
+    p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
+    p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
+    args = p.parse_args()
+    welt_datei, lager = WELTEN / f"{args.zuhause}.json", Path(args.lager).expanduser()
+    welt = json.loads(welt_datei.read_text(encoding="utf-8"))
+    if args.was == "kartieren":
+        start = start_karte = welt["start"]
+        shutil.rmtree(lager / "speicher", ignore_errors=True)
+    else:
+        gemerkt = json.loads((lager / "lage.json").read_text())
+        start, start_karte = gemerkt["ende"], gemerkt["start_karte"]
+        if args.start:
+            x, y, w = (float(v) for v in args.start.split(","))
+            start = [x, y, math.radians(w)]
+    arbeit = lager / f"arbeit_{int(time.time())}"
+    arbeit.mkdir(parents=True)
+    if (lager / "speicher").exists():
+        shutil.copytree(lager / "speicher", arbeit, dirs_exist_ok=True)
+    welt_kopie = arbeit / "welt.json"
+    welt_kopie.write_text(json.dumps(dict(welt, start=start)), encoding="utf-8")
+    argumente = [f"world_file:={welt_kopie}", f"operator_route:={'true' if args.was == 'kartieren' else 'false'}", f"total_kg:={args.kg}",
+                 f"sim_id:=f{int(time.time()) % 100000}", f"use_imu_fusion:={'true' if args.fusion else 'false'}"]
+    if args.werte:
+        argumente.append(f"simulated_params_file:={Path(args.werte).resolve()}")
+    kennung = args.kennung or f"{args.was}_{datetime.now():%m%d_%H%M%S}"
+    gut, grund = True, ""
+    with launched("home_sim.launch.py", argumente, ready_timeout=60.0, storage_root=str(arbeit)) as stack:
+        f = Fahrt(stack, welt, start)
+        f.start_karte = f.rek.start = tuple(start_karte)
+        try:
+            {"kartieren": kartieren, "raum": raum}[args.was](f, args)
+        except Gescheitert as fehler:
+            gut, grund = False, str(fehler)
+            if f.rek.t0 is None:
+                print(Path(stack["log"]).read_text()[-6000:])
+                raise
+            f.rek.ereignis(grund, "schlecht")
+        f.warte(1.0)
+        z, a = f.rek.zustand, f.anlage or {}
+        ort = [o[1] for o in f.rek.ortung]
+        zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
+                  [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
+        APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
+        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen)
+        ende = f.lage()
+        protokoll = Path(stack["log"])
+    if gut and args.was == "kartieren":
+        shutil.rmtree(lager / "speicher", ignore_errors=True)
+        shutil.copytree(arbeit, lager / "speicher")
+        (lager / "lage.json").write_text(json.dumps(dict(ende=[round(v, 4) for v in ende], start_karte=list(start_karte))))
+    shutil.copy(protokoll, lager / f"{kennung}.log")
+    shutil.rmtree(arbeit, ignore_errors=True)
+    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None,
+                          zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
+    return 0 if gut else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

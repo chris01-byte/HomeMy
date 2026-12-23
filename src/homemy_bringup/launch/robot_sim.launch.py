@@ -37,7 +37,7 @@ def generate_launch_description():
     lidar_port = ["/tmp/homemy_sim_lidar_", sim_id]
     imu_port = ["/tmp/homemy_sim_imu_", sim_id]
     local = PythonExpression([
-        "'", share("homemy_simulation", "config", "sim_robot_local.yaml"), "' if '",
+        "'", LaunchConfiguration("simulated_params_file"), "' if '",
         LaunchConfiguration("commissioned"), "'.lower() == 'true' else '",
         LaunchConfiguration("locked_params_file"), "'",
     ])
@@ -65,6 +65,20 @@ def generate_launch_description():
                 "operator_drives",
                 default_value="true",
                 description="The simulated person holds the direction pad forward.",
+            ),
+            DeclareLaunchArgument(
+                "operator_route",
+                default_value="false",
+                description="The simulated person drives the mapping route of the world file instead.",
+            ),
+            DeclareLaunchArgument("operator_turbo", default_value="true", description="On straights the person holds R1."),
+            # Only for homes in three dimensions (world files of format 2), see home_sim.launch.py.
+            DeclareLaunchArgument("motor_ramps", default_value="false", description="The motors follow their ramp registers."),
+            DeclareLaunchArgument("total_kg", default_value="0.0", description="Weight of the robot; 0: as in the mass table."),
+            DeclareLaunchArgument(
+                "simulated_params_file",
+                default_value=share("homemy_simulation", "config", "sim_robot_local.yaml"),
+                description="Local values used with commissioned:=true.",
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(share("homemy_bringup", "launch", "robot.launch.py")),
@@ -98,16 +112,24 @@ def generate_launch_description():
                         "lidar_port_link": lidar_port,
                         "imu_interface": "modbus",
                         "imu_port_link": imu_port,
+                        "mass_file": share("homemy_simulation", "config", "mass_model.yaml"),
+                        "motor_ramps": ParameterValue(LaunchConfiguration("motor_ramps"), value_type=bool),
+                        "total_kg": ParameterValue(LaunchConfiguration("total_kg"), value_type=float),
                     },
                 ],
             ),
-            # The simulated person holds the direction pad forward.
+            # The simulated person holds the direction pad forward or drives the mapping route.
             Node(
                 package="homemy_simulation",
                 executable="sim_controller",
                 name="homemy_sim_controller",
                 output="screen",
-                parameters=[{"driving": ParameterValue(LaunchConfiguration("operator_drives"), value_type=bool)}],
+                parameters=[{
+                    "driving": ParameterValue(LaunchConfiguration("operator_drives"), value_type=bool),
+                    "follow_route": ParameterValue(LaunchConfiguration("operator_route"), value_type=bool),
+                    "world_file": LaunchConfiguration("world_file"),
+                    "turbo_on_straights": ParameterValue(LaunchConfiguration("operator_turbo"), value_type=bool),
+                }],
             ),
         ]
     )

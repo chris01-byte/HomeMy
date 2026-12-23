@@ -1,0 +1,4 @@
+# Aufnahmen und fremde Bibliotheken gehören nicht ins Repo.
+daten/fahrten/
+daten/fahrten.json
+lib/*.js

@@ -1,0 +1,74 @@
+"""The virtual home: one description for physics, rays, floor plan and picture."""
+
+import math
+from pathlib import Path
+
+import pytest
+
+from homemy_simulation.home import Home, chair
+
+WORLDS = sorted(p for p in (Path(__file__).resolve().parents[1] / "worlds").glob("zuhause_*.json"))
+
+
+@pytest.fixture(params=WORLDS, ids=lambda p: p.stem)
+def home(request):
+    return Home.from_file(str(request.param))
+
+
+def inside(box, x, y, z=None):
+    return box[0] < x < box[1] and box[2] < y < box[3] and (z is None or box[4] < z < box[5])
+
+
+def test_walls_leave_rooms_and_doors_free(home):
+    walls = home.parts[0].boxes
+    for x0, x1, y0, y1 in list(home.rooms.values()) + [box for _, box, _ in home.doors]:
+        assert not any(inside(w, (x0 + x1) / 2, (y0 + y1) / 2) for w in walls)
+    for i, a in enumerate(walls):               # no two wall pieces cover the same spot
+        for b in walls[i + 1:]:
+            overlap = min(a[1], b[1]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[2], b[2])
+            assert min(overlap) < 1e-9
+
+
+def test_rooms_are_closed(home):
+    """Every room is surrounded by wall or door, looked at in steps of 5 cm."""
+
+    boxes = [w[:4] for w in home.parts[0].boxes] + [box for _, box, _ in home.doors] + list(home.rooms.values())
+    for x0, x1, y0, y1 in home.rooms.values():
+        edge = [(x0 + 0.05 * i, y) for i in range(int((x1 - x0) / 0.05)) for y in (y0 - 0.02, y1 + 0.02)]
+        edge += [(x, y0 + 0.05 * i) for i in range(int((y1 - y0) / 0.05)) for x in (x0 - 0.02, x1 + 0.02)]
+        for x, y in edge:
+            assert any(b[0] - 1e-9 <= x <= b[1] + 1e-9 and b[2] - 1e-9 <= y <= b[3] + 1e-9 for b in boxes), (x, y)
+
+
+def test_furniture_stands_in_rooms(home):
+    for part in home.parts:
+        if part.kind == "furniture":
+            for b in part.boxes:
+                assert home.room_of((b[0] + b[1]) / 2, (b[2] + b[3]) / 2), part.name
+
+
+def test_goals_and_route_have_room_to_turn(home):
+    """0.344 m around the axle is what HomeMy needs to turn on the spot; the goals keep 5 cm more."""
+
+    solid = [b for p in home.parts if p.kind != "floor" for b in p.boxes if b[4] < 1.3]
+    places = [r["ziel"][:2] for r in home.data["rooms"].values()] + [home.start[:2]] + home.data["mapping_route"]["waypoints"]
+    for x, y in places:
+        gap = min(math.hypot(max(b[0] - x, 0, x - b[1]), max(b[2] - y, 0, y - b[3])) for b in solid)
+        assert gap > 0.394, (x, y, gap)
+
+
+def test_floor_plan_is_the_cut_at_the_scan_plane(home):
+    low = home.floor_plan(0.1638)["furniture"]
+    assert len(low) < len(home.floor_plan(0.45)["furniture"]) + len(low)
+    assert all(b in home.slice(0.1638) for b in low)
+
+
+def test_chair_has_legs_and_a_back_on_the_named_side():
+    seat, back, *legs = chair(1.0, 2.0, "n")
+    assert len(legs) == 4 and seat[5] == 0.46 and back[2] > 2.3
+    assert chair(1.0, 2.0, "w")[1][1] < 1.05
+
+
+def test_wrong_format_is_refused():
+    with pytest.raises(ValueError):
+        Home({"format": 1})

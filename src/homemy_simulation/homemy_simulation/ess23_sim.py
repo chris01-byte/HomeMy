@@ -10,7 +10,8 @@ Modelled, following the registers the Amadeus driver was proven with:
 
 - FC03 (read holding registers) and FC06 (write single register), CRC-16;
 - speed setpoint 0x001D (signed rpm), start impulse and stop on 0x0027,
-  ramp registers 0x001E/0x001F/0x0020 (stored, not simulated);
+  ramp registers 0x001E/0x001F/0x0020 (stored; what they do is simulated by
+  ``Ess23Motor.advance``, used when the test stand has ``motor_ramps`` on);
 - absolute position 0x000A/0x000B (32 bit, word order from 0x0019) and
   actual speed 0x000C, read as one block;
 - segment 0x0011, word order 0x0019, encoder resolution 0x0101.
@@ -24,7 +25,9 @@ from __future__ import annotations
 import os
 import select
 import threading
+import time
 import tty
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
@@ -38,6 +41,11 @@ REG_DECEL = 0x001F
 REG_START_SPEED = 0x0020
 REG_COMMAND = 0x0027
 REG_RESOLUTION = 0x0101
+# How the real motor follows its setpoint, measured on Amadeus (roboter_ws, tools/kartierung/antriebsmodell.py
+# and tools/simulation/raumfahrt_sim.py, class Ess23Antrieb).
+RAMP_DEFAULT_MS = 100
+MOTOR_LATENCY_S = 0.09          # Amadeus: 0.13 s from command to motion, of which about 0.04 s are the driver
+BRAKE_SHARE = 0.12              # share of the distance to the real speed that counts when braking (assumed there)
 COMMAND_START = 0x0002
 COMMAND_STOP = 0x0100
 
@@ -79,9 +87,47 @@ class Ess23Motor:
     speed_rpm: float = 0.0
     stored: Dict[int, int] = field(default_factory=dict)
     writes: int = 0
+    latency_s: float = MOTOR_LATENCY_S
+    turning_rpm: float = 0.0        # speed the motor really has, see ``advance``
+    _goal: float = 0.0
+    _rate: float = 0.0
+    _time: Optional[float] = None
+    _pending: deque = field(default_factory=deque)
 
     def target_rpm(self) -> float:
         return float(self.setpoint_rpm) if self.running else 0.0
+
+    def advance(self, now: float) -> float:
+        """Speed of the motor at ``now`` (time.monotonic), following its ramps.
+
+        The motor spreads every change of its setpoint over the ramp time, counted from the PREVIOUS
+        SETPOINT, not from its real speed. With a long ramp and a planner that raises the speed in small
+        steps, the last small step therefore decides how slowly the motor gets there: with 2000 ms Amadeus
+        crept at 0.011 m/s. Do not smooth this away in the model.
+        """
+
+        if self._time is None:
+            self._time = now
+        while self._pending and self._pending[0][0] + self.latency_s <= now:
+            at, goal = self._pending.popleft()
+            self._run(max(self._time, at + self.latency_s))
+            if goal == self._goal:
+                continue
+            step = abs(goal - self._goal)
+            if abs(goal) > abs(self._goal):
+                ramp = self.stored.get(REG_ACCEL, RAMP_DEFAULT_MS)
+            else:
+                ramp = self.stored.get(REG_DECEL, RAMP_DEFAULT_MS)
+                step = max(step, BRAKE_SHARE * abs(goal - self.turning_rpm))
+            self._rate, self._goal = step / max(1, ramp) * 1000.0, goal
+        self._run(now)
+        return self.turning_rpm
+
+    def _run(self, until: float) -> None:
+        change = self._rate * max(0.0, until - self._time)
+        self._time = max(self._time, until)
+        gap = self._goal - self.turning_rpm
+        self.turning_rpm = self._goal if abs(gap) <= change else self.turning_rpm + (change if gap > 0 else -change)
 
     def read(self, address: int) -> Optional[int]:
         position = self.position_counts & 0xFFFFFFFF
@@ -108,6 +154,7 @@ class Ess23Motor:
         self.writes += 1
         if address == REG_SETPOINT:
             self.setpoint_rpm = signed16(value)
+            self._pending.append((time.monotonic(), self.target_rpm()))
             return True
         if address == REG_COMMAND:
             self.stored[address] = value
@@ -115,6 +162,7 @@ class Ess23Motor:
                 self.running = True
             elif value == COMMAND_STOP:
                 self.running = False
+            self._pending.append((time.monotonic(), self.target_rpm()))
             return True
         if address in (REG_ACCEL, REG_DECEL, REG_START_SPEED):
             self.stored[address] = value
