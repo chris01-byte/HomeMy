@@ -45,7 +45,7 @@ typedef struct {
     double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank, charge_a;
     bool armed, prev_reset, permit, chopper_works, switch_stuck, hall_off;
     bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
-    uint32_t bus_up_ms, button_until;
+    uint32_t bus_up_ms, button_until, wdi_ms;
     bool powered;
 } board_t;
 
@@ -61,7 +61,9 @@ static int32_t bus_adc(double v) { return (int32_t)lround(v * 1000 / 31.653); }
 
 static void board_step(const pmu_pins_t *o, uint32_t dt)
 {
-    bool clear_ok = B.permit && !B.motion_flt && !B.motion_temp_flt && !B.chop_fault && o->main_hold;
+    B.wdi_ms = o->wdi_enable ? 0 : B.wdi_ms + dt;                  /* TPS3431: clears the latch without service */
+    bool wdo_low = B.wdi_ms >= 1600 && (B.wdi_ms - 1600) % 1800 < 200;
+    bool clear_ok = B.permit && !B.motion_flt && !B.motion_temp_flt && !B.chop_fault && o->main_hold && !wdo_low;
     if (!clear_ok) B.armed = false;
     if (o->motion_reset && !B.prev_reset && clear_ok) B.armed = true;
     B.prev_reset = o->motion_reset;
@@ -253,9 +255,10 @@ static uint8_t boot_decide(void)
 static void power_on(uint32_t t)
 {
     uint8_t boot = boot_decide();
-    pmu_app_init(&APP, (pmu_param_storage_t){p_load, p_save, NULL}, (pmu_log_storage_t){LOG_CAP, l_w, l_r, &fd_log},
-                 (pmu_log_storage_t){TREND_CAP, l_w, l_r, &fd_trend}, (pmu_log_storage_t){BAT_CAP, l_w, l_r, &fd_bat},
-                 can_send, NULL, BOOT.running, t);
+    const pmu_app_config_t cfg = {.params = {p_load, p_save, NULL}, .log = {LOG_CAP, l_w, l_r, &fd_log},
+                                  .trend = {TREND_CAP, l_w, l_r, &fd_trend}, .battery = {BAT_CAP, l_w, l_r, &fd_bat},
+                                  .send = can_send, .firmware_version = BOOT.running, .reset_reason = 1};
+    pmu_app_init(&APP, &cfg, t);
     pmu_app_set_update(&APP, &OTA_PORT, boot, BOOT.rejected);
     pmu_app_set_recordings(&APP, &REC);
     if (boot != PMU_BOOT_NORMAL)

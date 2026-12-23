@@ -4,8 +4,11 @@
  *   Start 1: parameter copies, ring wrap-around with sector erase, recording slot, an invalid image is refused;
  *            then the core runs; after 3 s it must have stepped and logged; parameter set saved with
  *            update_confirm_s = 30; restart with the self-hold kept.
- *   Start 2: the saved parameter set and the event log must have survived the restart.
+ *   Start 2: the saved parameter set and the event log must have survived the restart. Then a crash on purpose.
+ *   Start 3: restart reason, crash counter, and the crash path must have run through the hook that closes the gate.
  * Prints "QEMU CHECK PASS" or "QEMU CHECK FAIL: n".
+ * Not modelled by the emulator, to be checked on the bench: the output level of ESP_MOTION_REQUEST after a crash and
+ * the task watchdog (a hanging control task).
  * Not covered: finishing an update and the rollback (the emulator crashes while the app verifies an image).
  */
 #include <string.h>
@@ -18,6 +21,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
+#include "restart.h"
 #include "storage.h"
 
 static const char *TAG = "qemu";
@@ -72,7 +76,7 @@ static void check_storage(void)
     }
     CHECK(ring_ok);
     CHECK(r.read(r.ctx, 44, g) && g[0] == 0xFF && r.read(r.ctx, 127, g) && g[31] == 0xFF);
-    const esp_partition_t *bp = r.ctx;
+    const esp_partition_t *bp = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "battery");
     esp_partition_erase_range(bp, 0, bp->size);
 
     const pmu_rec_storage_t *rs = storage_recordings();
@@ -99,6 +103,7 @@ static void check_invalid_image(void)
 }
 
 static pmu_app_t *APP;
+extern uint32_t qemu_crash_hook;                                         /* restart.c: set by the crash path */
 
 static void later(void *arg)
 {
@@ -125,17 +130,22 @@ static void later(void *arg)
     CHECK(pmu_params_set_valid(&APP->params));
     CHECK(before >= 2 && newest > before && pmu_log_oldest(&APP->ev) == 1);   /* log continues after the restart */
     stage(2);
-    if (fails) ESP_LOGE(TAG, "QEMU CHECK FAIL: %d", fails);
-    else ESP_LOGI(TAG, "QEMU CHECK PASS");
-    vTaskDelete(NULL);
+    if (fails) { ESP_LOGE(TAG, "QEMU CHECK FAIL: %d", fails); vTaskDelete(NULL); }
+    ESP_LOGI(TAG, "crash on purpose");
+    qemu_crash_hook = 0;
+    abort();
 }
 
 /* Before pmu_app_init. */
 bool qemu_check_before_init(uint8_t boot)
 {
     uint32_t s = stage(-1);
-    ESP_LOGI(TAG, "stage %u, boot state %u", (unsigned)s, boot);
+    ESP_LOGI(TAG, "stage %u, boot state %u, reset reason %u, crashes %u", (unsigned)s, boot, restart_reason(),
+             restart_crash_count());
     CHECK(boot == PMU_BOOT_NORMAL);
+    CHECK(restart_crash_count() == (s < 2 ? 0 : s - 1));
+    if (restart_crash_count() > 3) ESP_LOGE(TAG, "QEMU CHECK FAIL: crash loop");
+    CHECK(s != 2 || (restart_reason() == ESP_RST_PANIC && qemu_crash_hook == 0xC0FFEEu));
     if (s == 0) {
         check_storage();
         check_invalid_image();
@@ -150,4 +160,9 @@ void qemu_check_after_init(pmu_app_t *app, uint8_t boot)
     APP = app;
     uint32_t s = stage(-1);
     if (s < 2) xTaskCreate(later, "qemu_check", 4096, (void *)(uintptr_t)s, 1, NULL);
+    if (s == 2) {
+        stage(3);
+        if (fails) ESP_LOGE(TAG, "QEMU CHECK FAIL: %d", fails);
+        else ESP_LOGI(TAG, "QEMU CHECK PASS");
+    }
 }

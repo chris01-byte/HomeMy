@@ -11,8 +11,11 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 # Long flash erases yield to other tasks.
 CONFIG_SPI_FLASH_YIELD_DURING_ERASE=y
-# Task watchdog also on the control task (added in main.c).
+# Task watchdog also on the control task (added in main.c): a hanging control task restarts the ESP32.
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
+CONFIG_ESP_TASK_WDT_PANIC=y
+# app_main loads the parameter set and searches the flash rings.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 # Radio stays off (decision 2026-12-18): Wi-Fi and Bluetooth are never initialised.
 CONFIG_BT_ENABLED=n
 # Console only on UART0 (IO43/IO44, service connector J21). IO19/IO20 (USB) are not connected on Rev A4, so the

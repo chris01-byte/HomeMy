@@ -61,6 +61,8 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
             start_shutdown(lc, PMU_EV_UV_SHUTDOWN, absent, now);
         } else if (pmu_ev_active(e, PMU_EV_T_SHUTDOWN)) {
             start_shutdown(lc, PMU_EV_T_SHUTDOWN, absent, now);
+        } else if (pmu_ev_active(e, PMU_EV_FIRMWARE_CRASHES)) {
+            start_shutdown(lc, PMU_EV_FIRMWARE_CRASHES, absent, now);
         } else if (in->shutdown_cause) {
             start_shutdown(lc, in->shutdown_cause, absent, now);
         } else if (lost_due) {                   /* nobody to wait for: switch off without the shutdown grace */

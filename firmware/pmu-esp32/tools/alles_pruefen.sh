@@ -5,13 +5,17 @@
 # Logs go to build/pruefung/. The exit code is 0 only if every part passed.
 set -u
 cd "$(dirname "$0")/.."
-FW=$PWD; REPO=$(cd ../.. && pwd); OUT=$FW/build/pruefung; mkdir -p "$OUT"; rm -f "$OUT"/*.log "$OUT"/*.rc
+FW=$PWD; REPO=$(cd ../.. && pwd); OUT=$FW/build/pruefung; mkdir -p "$OUT"; rm -f "$OUT"/*.log "$OUT"/*.rc "$OUT"/qemu_serial.txt
 part() { local name=$1; shift; ( "$@" >"$OUT/$name.log" 2>&1; echo $? >"$OUT/$name.rc" ) & }
 host() { cmake -S test_host -B build/host >/dev/null && cmake --build build/host -j4 && ctest --test-dir build/host --output-on-failure -j6; }
 sim() { cmake -S sim -B build/sim >/dev/null && cmake --build build/sim -j4; }
-esp() { . "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null && idf.py -B build/esp32 build; }
+idf() { . "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null || return 1
+        # the generated sdkconfig keeps old values: make it new when the defaults have changed
+        [ sdkconfig.defaults -nt "build/$1/sdkconfig" ] && rm -f "build/$1/sdkconfig"
+        idf.py -B "build/$1" "${@:2}" build; }
+esp() { idf esp32; }
 qemu() {
-    . "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null && idf.py -B build/qemu -DPMU_QEMU=1 build &&
+    idf qemu -DPMU_QEMU=1 &&
     (cd build/qemu && esptool.py --chip esp32s3 merge_bin -o flash.bin --fill-flash-size 8MB @flash_args) || return 1
     timeout 120 qemu-system-xtensa -nographic -machine esp32s3 -drive file=build/qemu/flash.bin,if=mtd,format=raw \
         -serial file:"$OUT/qemu_serial.txt" & local pid=$!

@@ -30,29 +30,33 @@ static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_val
     pmu_ev_log_param(&a->ev, id, old_value, new_value, source, a->now);
 }
 
-void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
-                  pmu_log_storage_t battery, pmu_can_send_fn send_fn, void *send_ctx, uint32_t firmware_version,
-                  uint32_t now)
+void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
 {
     memset(a, 0, sizeof *a);
-    pmu_rec_init(&a->rec, trend, firmware_version, PMU_PARAM_TABLE_CRC32, now);
-    a->send = send_fn;
-    a->send_ctx = send_ctx;
+    pmu_rec_init(&a->rec, cfg->trend, cfg->firmware_version, PMU_PARAM_TABLE_CRC32, now);
+    a->send = cfg->send;
+    a->send_ctx = cfg->send_ctx;
     a->now = a->start_ms = a->last_step_ms = now;
     a->button_prev = true;
     a->in_prev_raw = a->in_settled = PMU_IN_IDLE;
-    pmu_ev_init(&a->ev, log, notify, a);
-    pmu_params_init(&a->params, storage, param_log, a);
-    pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, firmware_version);
+    /* Commands that arrive before the first control step find these reasons, not an empty list. */
+    a->inhibit = 1u << PMU_INH_NO_HEARTBEAT | 1u << PMU_INH_START_DELAY;
+    a->was_locked = true;
+    a->wdi_pause = true;                 /* after a crash the latch may still be set */
+    a->wdi_pause_ms = now;
+    pmu_ev_init(&a->ev, cfg->log, notify, a);
+    pmu_params_init(&a->params, cfg->params, param_log, a);
+    pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, cfg->firmware_version);
     pmu_param_service_init(&a->psvc);
     pmu_monitor_init(&a->mon, now);
     pmu_lc_init(&a->lc, now);
     pmu_mo_init(&a->mo, now);
     pmu_hb_init(&a->hb);
-    pmu_bat_init(&a->bat, battery, now);
+    pmu_bat_init(&a->bat, cfg->battery, now);
     pmu_isotp_init(&a->tp, isotp_out, a);
-    pmu_up_init(&a->up, firmware_version);
-    pmu_ev_log(&a->ev, PMU_EV_POWER_ON, 0, now);
+    pmu_up_init(&a->up, cfg->firmware_version);
+    pmu_ev_log(&a->ev, PMU_EV_POWER_ON, cfg->reset_reason, now);
+    if (cfg->crash_count >= PMU_CRASH_LIMIT) pmu_ev_set(&a->ev, PMU_EV_FIRMWARE_CRASHES, true, cfg->crash_count, now);
     if (a->params.migrated_count) pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.migrated_count, now);
 }
 
@@ -305,7 +309,12 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
     a->now = now;
     if (dlc != PMU_CAN_DLC) { a->can_errors++; return; }
     switch (id) {
-    case PMU_ID_HEARTBEAT: pmu_hb_on_frame(&a->hb, d, now); break;
+    case PMU_ID_HEARTBEAT:
+        if (pmu_hb_on_frame(&a->hb, d, now) && a->stepped && now != a->hb_last_ms) {
+            a->hb_last_ms = now;
+            if (a->hb_cycles < 255) a->hb_cycles++;
+        }
+        break;
     case PMU_ID_TIME_SYNC: pmu_ev_set_time(&a->ev, pmu_decode_time_sync(d), now); break;
     case PMU_ID_COMMAND: handle_command(a, d); break;
     case PMU_ID_ISOTP_REQUEST:
@@ -323,6 +332,48 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
     }
     default: break;                              /* own frames, reserved */
     }
+}
+
+void pmu_app_bus_off(pmu_app_t *a, uint32_t n, uint32_t now)
+{
+    a->now = now;
+    a->bus_offs += n;
+    pmu_ev_set(&a->ev, PMU_EV_CAN_BUS_OFF, n > 0, (int32_t)a->bus_offs, now);
+}
+
+/* Watchdog service (FW-20) and proof of the clearing chain. After a start and after every stop ESP_WDI rests until
+ * the latch U27 has fallen; that clears a latch left set by a crash and tests watchdog, gates and latch each time. */
+static void watchdog(pmu_app_t *a, bool hb_valid, uint16_t in, uint32_t now)
+{
+    bool armed = in & PMU_IN_MOTION_ARMED, locked = pmu_mo_locked(&a->mo);
+    if (locked && !a->was_locked) {
+        a->wdi_pause = true;
+        a->wdi_pause_ms = now;
+    }
+    a->was_locked = locked;
+    if (a->wdi_pause) {
+        if (!armed) a->wdi_pause = false;
+        else if ((uint32_t)(now - a->wdi_pause_ms) >= PMU_LATCH_FALL_MS)
+            pmu_ev_set(&a->ev, PMU_EV_SELF_TEST_FAILED, true, PMU_ST_LATCH_STAYS_SET, now);
+    }
+    /* The permit loop clears the latch directly: both read high together for at most one sample. */
+    if (armed && !(in & PMU_IN_PERMIT)) {
+        if (a->permit_latch_cycles < 255) a->permit_latch_cycles++;
+        if (a->permit_latch_cycles >= 2)
+            pmu_ev_set(&a->ev, PMU_EV_SELF_TEST_FAILED, true, PMU_ST_LATCH_IGNORES_PERMIT, now);
+    } else {
+        a->permit_latch_cycles = 0;
+    }
+    bool on = hb_valid && !a->wdi_pause && !a->lc.out.released;
+    if (on && !a->wdi_on) a->wdi_on_ms = now;
+    a->wdi_on = on;
+}
+
+/* Inhibit bit 10: waiting times after a start or a stop (pmu-behavior.md, "Enabling motion"). */
+static bool must_wait(const pmu_app_t *a, uint32_t now)
+{
+    return a->hb_cycles < 2 || !a->sys_seen || (uint32_t)(now - a->delay_from_ms) < (uint32_t)P(MOTION_START_DELAY_MS) ||
+           !a->wdi_on || (uint32_t)(now - a->wdi_on_ms) < PMU_WDI_SETTLE_MS || pmu_rec_busy(&a->rec);
 }
 
 static void measure(pmu_app_t *a, const pmu_raw_t *r)
@@ -393,7 +444,7 @@ static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
         a->t_io = now;
         a->last_inputs = a->raw.inputs;
         uint8_t outs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
-                                 (a->mo.out_reset ? 4u : 0u) | (pmu_hb_valid(&a->hb, now, (uint32_t)P(HEARTBEAT_STALE_MS)) ? 8u : 0u));
+                                 (a->mo.out_reset ? 4u : 0u) | (a->wdi_on ? 8u : 0u));
         pmu_encode_meas_io(a->raw.inputs, outs, (uint16_t)a->chop_on_last_s, a->chop_switch_ons, f);
         send(a, PMU_ID_MEAS_IO, f);
     }
@@ -407,6 +458,14 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     a->raw = *raw;
     measure(a, raw);
     pmu_meas_t *x = &a->meas;
+    if (!a->stepped) {
+        a->stepped = true;
+        a->delay_from_ms = now;
+    }
+    if (!a->sys_seen && VALID(x->sys_mv) && x->sys_mv >= PMU_SYS_VALID_MV) {
+        a->sys_seen = true;
+        a->delay_from_ms = now;
+    }
     if (VALID(x->batt_mv) && VALID(x->batt_ma)) {
         a->charge_mams += (int64_t)x->batt_ma * dt;
         a->energy_mwms += (int64_t)x->batt_mv * x->batt_ma / 1000 * dt;
@@ -471,6 +530,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
         if (drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS)) a->force_off = true;
     }
 
+    watchdog(a, hbv, in, now);
+
     /* Motion inhibit (status bytes 4-5) and stop causes. */
     bool faults = pmu_ev_count(&a->ev, PMU_SEV_FAULT) > 0;
     bool ack = pmu_ev_waiting_for_ack(&a->ev);
@@ -481,7 +542,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (pmu_ev_active(&a->ev, PMU_EV_CHOP_NOT_READY)) inh |= 1u << PMU_INH_CHOPPER;
     if (!(in & PMU_IN_PERMIT)) inh |= 1u << PMU_INH_PERMIT_LOOP;
     if (a->mo.switch_defect) inh |= 1u << PMU_INH_SWITCH_DEFECT;
-    if ((uint32_t)(now - a->start_ms) < (uint32_t)P(MOTION_START_DELAY_MS)) inh |= 1u << PMU_INH_START_DELAY;
+    if (must_wait(a, now)) inh |= 1u << PMU_INH_START_DELAY;
     if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
     if (charging) inh |= 1u << PMU_INH_CHARGING;                  /* FW-91: no latch, no MOTION_REQUEST */
     if (pmu_up_active(&a->up)) inh |= 1u << PMU_INH_UPDATE;       /* transfer, installed or not yet confirmed */
@@ -537,7 +598,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                            .motion_state = pmu_mo_state(&a->mo), .uv_stage = a->mon.uv_stage, .t_stage = a->mon.t_stage,
                            .i_stage = a->mon.i_stage, .requests = requests,
                            .outputs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
-                                                (a->mo.out_reset ? 4u : 0u) | (hbv ? 8u : 0u))};
+                                                (a->mo.out_reset ? 4u : 0u) | (a->wdi_on ? 8u : 0u))};
     pmu_rec_sample(&a->rec, &rs, now, (uint32_t)P(REC_POST_MS));
     pmu_trend_update(&a->rec, &rs, pmu_ev_unix_s(&a->ev, now), now, (uint32_t)P(REC_TREND_PERIOD_S));
 
@@ -545,7 +606,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->main_hold = a->lc.out.main_hold;
     out->motion_request = a->mo.out_request && !released;
     out->motion_reset = a->mo.out_reset && !released;
-    out->wdi_enable = hbv && !released;
+    out->wdi_enable = a->wdi_on && !released;
     out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
     out->restart_requested = a->restart_requested;
     uint16_t rl;
@@ -553,7 +614,9 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_isotp_poll(&a->tp, now);
     out->update_work = pmu_up_work_pending(&a->up);
     out->rollback = pmu_up_rollback_due(&a->up, now, (uint32_t)P(UPDATE_CONFIRM_S));
-    out->rec_pending = pmu_rec_pending(&a->rec);
+    out->motion_locked = pmu_mo_locked(&a->mo);
+    out->flash_quiet = !out->motion_locked && !pmu_mo_open(&a->mo);
+    out->rec_pending = pmu_rec_pending(&a->rec) && out->motion_locked;
 }
 
 int pmu_app_rec_flush(pmu_app_t *a, const pmu_rec_storage_t *st, uint32_t now)

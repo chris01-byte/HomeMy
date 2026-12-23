@@ -20,12 +20,13 @@
 #define PIN_I2C_SCL 10
 #define INA228_ADDR 0x40           /* A0 = A1 = GND */
 
-/* First thing after start: keep ESP_MAIN_HOLD high and release the pin hold set before a restart (FW-83). */
-void board_keep_main_hold(void);
+/* First thing after start: ESP_MOTION_REQUEST, ESP_MOTION_RESET and ESP_WDI low (after a crash they may still be
+ * high), then ESP_MAIN_HOLD as given, and release the pin hold set before a restart (FW-83). */
+void board_safe_outputs(bool main_hold);
 void board_init(void);
 /* Reads inputs, analog values and the INA228 (about 3 ms). */
 void board_read(pmu_raw_t *raw);
 /* Drives ESP_MAIN_HOLD, ESP_MOTION_REQUEST, ESP_MOTION_RESET and toggles ESP_WDI while allowed. */
 void board_write(const pmu_pins_t *pins);
-/* Freezes ESP_MAIN_HOLD for a restart (PMU_RESTART, rollback). */
+/* Motion outputs low and ESP_MAIN_HOLD frozen for a restart (PMU_RESTART, rollback). */
 void board_hold_for_restart(void);

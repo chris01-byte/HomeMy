@@ -75,7 +75,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING; bits 4–7 displayed LED state (same codes as the Linux lifecycle state) |
 | 2 | motion state: 0 LOCKED, 1 CHECKING (switch test, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED |
 | 3 | requests to Linux: bit0 PARK_ARMS, bit1 DRIVES_OFF, bit2 GO_TO_DOCK (no new tasks, drive to the station), bit3 SHUTDOWN_PENDING, bit4 REDUCE_LOAD, bit5 CHARGING |
-| 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, 4 chopper not ready (FW-74), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 start delay (`motion_start_delay_ms`), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active |
+| 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, 4 chopper not ready (FW-74), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active |
 | 6 | bits 0–1 undervoltage stage 0–3, bits 2–3 temperature stage 0–3, bits 4–5 current stage 0–2, bit6 overvoltage warning, bit7 unsaved parameter changes |
 | 7 | number of active events with severity stopp or higher, u8 |
 
@@ -104,7 +104,7 @@ PMU_EVENT is a notification. The complete record, including measured values, is 
 
 ## Commands (0x303, reply 0x304)
 
-Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 arguments. Reply within 50 ms: byte 0 command, byte 1 sequence, byte 2 result (0 ACCEPTED, 1 DONE, 2 REJECTED, 3 UNKNOWN_COMMAND, 4 BAD_ARGUMENT), byte 3 reason (for REJECTED: number of the first motion-inhibit bit + 1, or 0x40 motion not locked, 0x41 not allowed in this state), bytes 4–7 detail. Linux uses a new sequence number for every new request. A request identical in all 8 bytes to the previous one is answered with the previous reply and not executed again.
+Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 arguments. Reply within 50 ms: byte 0 command, byte 1 sequence, byte 2 result (0 ACCEPTED, 1 DONE, 2 REJECTED, 3 UNKNOWN_COMMAND, 4 BAD_ARGUMENT), byte 3 reason (for REJECTED: number of the first motion-inhibit bit + 1, where bit 10 (waiting time) is named only if nothing else inhibits, or 0x40 motion not locked, 0x41 not allowed in this state), bytes 4–7 detail. Linux uses a new sequence number for every new request. A request identical in all 8 bytes to the previous one is answered with the previous reply and not executed again.
 
 | Code | Command | Effect |
 |---|---|---|

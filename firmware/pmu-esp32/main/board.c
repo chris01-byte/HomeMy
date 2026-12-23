@@ -35,9 +35,18 @@ static i2c_master_bus_handle_t i2c_bus;
 static i2c_master_dev_handle_t ina;
 static bool wdi_level;
 
-void board_keep_main_hold(void)
+static const uint8_t MOTION_PINS[] = {PIN_MOTION_REQUEST, PIN_MOTION_RESET, PIN_WDI};
+
+void board_safe_outputs(bool main_hold)
 {
-    gpio_set_level(PIN_MAIN_HOLD, 1);
+    uint64_t mask = 0;
+    for (size_t i = 0; i < sizeof MOTION_PINS; i++) {
+        gpio_set_level(MOTION_PINS[i], 0);
+        mask |= 1ULL << MOTION_PINS[i];
+    }
+    gpio_config_t low = {.pin_bit_mask = mask, .mode = GPIO_MODE_OUTPUT};
+    gpio_config(&low);
+    gpio_set_level(PIN_MAIN_HOLD, main_hold);
     gpio_config_t o = {.pin_bit_mask = 1ULL << PIN_MAIN_HOLD, .mode = GPIO_MODE_OUTPUT};
     gpio_config(&o);
     gpio_hold_dis(PIN_MAIN_HOLD);
@@ -45,6 +54,7 @@ void board_keep_main_hold(void)
 
 void board_hold_for_restart(void)
 {
+    for (size_t i = 0; i < sizeof MOTION_PINS; i++) gpio_set_level(MOTION_PINS[i], 0);
     gpio_set_level(PIN_MAIN_HOLD, 1);
     gpio_hold_en(PIN_MAIN_HOLD);
 }
@@ -70,12 +80,7 @@ static pmu_ina_t monitor;
 /* ---- init, read, write ------------------------------------------------------------------------------------- */
 #ifdef PMU_QEMU
 /* Emulator: ADC and INA228 are not modelled; inputs read as quiet, analog values as missing. */
-void board_init(void)
-{
-    gpio_config_t out = {.pin_bit_mask = 1ULL << PIN_MOTION_REQUEST | 1ULL << PIN_MOTION_RESET | 1ULL << PIN_WDI,
-                         .mode = GPIO_MODE_OUTPUT};
-    gpio_config(&out);
-}
+void board_init(void) {}
 void board_read(pmu_raw_t *raw)
 {
     const int32_t no = PMU_MEAS_INVALID;
@@ -86,12 +91,7 @@ void board_read(pmu_raw_t *raw)
 #else
 void board_init(void)
 {
-    gpio_config_t out = {.pin_bit_mask = 1ULL << PIN_MOTION_REQUEST | 1ULL << PIN_MOTION_RESET | 1ULL << PIN_WDI |
-                                         1ULL << PIN_CAN_STB,
-                         .mode = GPIO_MODE_OUTPUT};
-    gpio_set_level(PIN_MOTION_REQUEST, 0);
-    gpio_set_level(PIN_MOTION_RESET, 0);
-    gpio_set_level(PIN_WDI, 0);
+    gpio_config_t out = {.pin_bit_mask = 1ULL << PIN_CAN_STB, .mode = GPIO_MODE_OUTPUT};
     gpio_set_level(PIN_CAN_STB, 0);                 /* TCAN1042: low = normal mode */
     ESP_ERROR_CHECK(gpio_config(&out));
     uint64_t mask = 0;

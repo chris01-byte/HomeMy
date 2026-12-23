@@ -1,5 +1,6 @@
 #include "storage.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -81,24 +82,168 @@ static bool params_save(void *ctx, const uint8_t *buf, size_t len)
 pmu_param_storage_t storage_params(void) { return (pmu_param_storage_t){params_load, params_save, (void *)find("params")}; }
 
 /* ---- rings of 32-byte entries --------------------------------------------------------------------------------- */
+/* An erase stops both processor cores for typically 70 ms, at most 500 ms (module data sheet). Therefore, once the
+ * control task runs, entries wait in RAM and the flash task writes them; it erases the next sector ahead while motion
+ * is locked, and leaves the flash alone while motion is being enabled. */
+#define ERASE_PAUSE_MS 25                                        /* lets several control cycles run between erases */
+#define QUEUE_N 64u
+
+typedef struct {
+    const esp_partition_t *p;
+    uint32_t next;                                               /* slot after the last one written */
+    bool known;
+} ring_t;
+static ring_t rings[3];
+typedef struct { ring_t *r; uint32_t slot; uint8_t e[PMU_LOG_ENTRY_SIZE]; } pending_t;
+static pending_t queue[QUEUE_N];
+static uint32_t q_head, q_count;                                 /* q_head: oldest entry */
+static portMUX_TYPE q_lock = portMUX_INITIALIZER_UNLOCKED;
+static _Atomic bool background, quiet, long_work;
+static _Atomic uint32_t write_errors;
+static uint8_t sector[SECTOR];                                   /* read-ahead while the core searches the rings */
+static const esp_partition_t *sector_p;
+static uint32_t sector_no;
+
+static bool blank(const esp_partition_t *p, uint32_t off)
+{
+    uint32_t w[64];
+    for (uint32_t o = 0; o < SECTOR; o += sizeof w) {
+        if (esp_partition_read(p, off + o, w, sizeof w) != ESP_OK) return false;
+        for (size_t i = 0; i < 64; i++) if (w[i] != 0xFFFFFFFFu) return false;
+    }
+    return true;
+}
+
+static void pause_after_erase(void)
+{
+    if (atomic_load(&background)) vTaskDelay(pdMS_TO_TICKS(ERASE_PAUSE_MS));
+}
+
+static bool write_now(ring_t *r, uint32_t slot, const uint8_t *e)
+{
+    uint32_t off = slot * PMU_LOG_ENTRY_SIZE;
+    if (off % SECTOR == 0 && !blank(r->p, off)) {
+        if (esp_partition_erase_range(r->p, off, SECTOR) != ESP_OK) return false;
+        pause_after_erase();
+    }
+    r->next = (slot + 1) % (r->p->size / PMU_LOG_ENTRY_SIZE);
+    r->known = true;
+    return esp_partition_write(r->p, off, e, PMU_LOG_ENTRY_SIZE) == ESP_OK;
+}
+
 static bool ring_write(void *ctx, uint32_t slot, const uint8_t e[PMU_LOG_ENTRY_SIZE])
 {
-    const esp_partition_t *p = ctx;
-    uint32_t off = slot * PMU_LOG_ENTRY_SIZE;
-    if (off % SECTOR == 0 && esp_partition_erase_range(p, off, SECTOR) != ESP_OK) return false;
-    return esp_partition_write(p, off, e, PMU_LOG_ENTRY_SIZE) == ESP_OK;
+    ring_t *r = ctx;
+    if (!r->p) return false;
+    if (!atomic_load(&background)) {
+        sector_p = NULL;
+        return write_now(r, slot, e);
+    }
+    bool ok = false;
+    portENTER_CRITICAL(&q_lock);
+    if (q_count < QUEUE_N) {
+        pending_t *q = &queue[(q_head + q_count) % QUEUE_N];
+        q->r = r;
+        q->slot = slot;
+        memcpy(q->e, e, PMU_LOG_ENTRY_SIZE);
+        q_count++;
+        ok = true;
+    }
+    portEXIT_CRITICAL(&q_lock);
+    return ok;
 }
 
 static bool ring_read(void *ctx, uint32_t slot, uint8_t e[PMU_LOG_ENTRY_SIZE])
 {
-    return esp_partition_read(ctx, slot * PMU_LOG_ENTRY_SIZE, e, PMU_LOG_ENTRY_SIZE) == ESP_OK;
+    ring_t *r = ctx;
+    if (!r->p) return false;
+    uint32_t off = slot * PMU_LOG_ENTRY_SIZE;
+    if (atomic_load(&background)) {
+        bool found = false;
+        portENTER_CRITICAL(&q_lock);
+        for (uint32_t i = q_count; i-- > 0 && !found;) {
+            const pending_t *q = &queue[(q_head + i) % QUEUE_N];
+            if (q->r == r && q->slot == slot) { memcpy(e, q->e, PMU_LOG_ENTRY_SIZE); found = true; }
+        }
+        portEXIT_CRITICAL(&q_lock);
+        return found || esp_partition_read(r->p, off, e, PMU_LOG_ENTRY_SIZE) == ESP_OK;
+    }
+    if (sector_p != r->p || sector_no != off / SECTOR) {         /* start: 290 sectors instead of 35 000 reads */
+        sector_p = NULL;
+        if (esp_partition_read(r->p, off - off % SECTOR, sector, SECTOR) != ESP_OK) return false;
+        sector_p = r->p;
+        sector_no = off / SECTOR;
+        if (sector_no % 32 == 31) vTaskDelay(1);
+    }
+    memcpy(e, sector + off % SECTOR, PMU_LOG_ENTRY_SIZE);
+    return true;
 }
 
 pmu_log_storage_t storage_ring(const char *label)
 {
+    static size_t used;
+    ring_t *r = NULL;
     const esp_partition_t *p = find(label);
-    return (pmu_log_storage_t){p ? p->size / PMU_LOG_ENTRY_SIZE : 0, ring_write, ring_read, (void *)p};
+    for (size_t i = 0; i < used; i++) if (rings[i].p == p) r = &rings[i];
+    if (!r) { r = &rings[used++]; r->p = p; }
+    return (pmu_log_storage_t){p ? p->size / PMU_LOG_ENTRY_SIZE : 0, ring_write, ring_read, r};
 }
+
+void storage_background(void) { sector_p = NULL; atomic_store(&background, true); }
+
+void storage_mode(bool is_quiet, bool long_allowed)
+{
+    atomic_store(&quiet, is_quiet);
+    atomic_store(&long_work, long_allowed);
+}
+
+static void wait_until_allowed(void) { while (atomic_load(&quiet)) vTaskDelay(pdMS_TO_TICKS(5)); }
+
+bool storage_write_pending(void)
+{
+    pending_t q;
+    portENTER_CRITICAL(&q_lock);
+    bool any = q_count > 0;
+    if (any) q = queue[q_head];
+    portEXIT_CRITICAL(&q_lock);
+    if (!any) return false;
+    wait_until_allowed();
+    if (!write_now(q.r, q.slot, q.e)) atomic_fetch_add(&write_errors, 1);
+    portENTER_CRITICAL(&q_lock);                                 /* stays readable from the queue until it is written */
+    q_head = (q_head + 1) % QUEUE_N;
+    q_count--;
+    portEXIT_CRITICAL(&q_lock);
+    return true;
+}
+
+bool storage_erase_ahead(void)
+{
+    for (size_t i = 0; i < sizeof rings / sizeof rings[0]; i++) {
+        ring_t *r = &rings[i];
+        if (!r->p || !r->known || !atomic_load(&long_work)) continue;
+        uint32_t off = (r->next * PMU_LOG_ENTRY_SIZE / SECTOR + (r->next * PMU_LOG_ENTRY_SIZE % SECTOR ? 1 : 0)) * SECTOR %
+                       r->p->size;
+        if (blank(r->p, off)) continue;
+        if (esp_partition_erase_range(r->p, off, SECTOR) != ESP_OK) atomic_fetch_add(&write_errors, 1);
+        pause_after_erase();
+        return true;
+    }
+    return false;
+}
+
+bool storage_sync(uint32_t timeout_ms)
+{
+    for (uint32_t t = 0; t < timeout_ms; t++) {
+        portENTER_CRITICAL(&q_lock);
+        bool empty = q_count == 0;
+        portEXIT_CRITICAL(&q_lock);
+        if (empty) return true;
+        vTaskDelay(1);
+    }
+    return false;
+}
+
+uint32_t storage_write_errors(void) { return atomic_exchange(&write_errors, 0); }
 
 /* ---- recordings ------------------------------------------------------------------------------------------------- */
 #define REC_SLOT 0x10000u
@@ -106,13 +251,16 @@ pmu_log_storage_t storage_ring(const char *label)
 static bool rec_erase(void *ctx, uint16_t slot)
 {
     for (uint32_t o = 0; o < REC_SLOT; o += SECTOR) {
+        wait_until_allowed();
+        if (blank(ctx, slot * REC_SLOT + o)) continue;
         if (esp_partition_erase_range(ctx, slot * REC_SLOT + o, SECTOR) != ESP_OK) return false;
-        vTaskDelay(1);                                           /* let the control task run between sectors */
+        pause_after_erase();
     }
     return true;
 }
 static bool rec_write(void *ctx, uint16_t slot, uint32_t off, const uint8_t *d, uint32_t n)
 {
+    wait_until_allowed();
     return esp_partition_write(ctx, slot * REC_SLOT + off, d, n) == ESP_OK;
 }
 static bool rec_read(void *ctx, uint16_t slot, uint32_t off, uint8_t *d, uint32_t n)

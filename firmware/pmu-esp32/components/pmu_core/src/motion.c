@@ -37,6 +37,8 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
     if (m->phase == PMU_MO_PH_PARKING) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
     if (m->phase != PMU_MO_PH_LOCKED) return PMU_CR_ACCEPTED;          /* already on its way */
     if (inhibit) {
+        uint16_t real = (uint16_t)(inhibit & ~(1u << PMU_INH_START_DELAY));    /* a mere wait is named last */
+        if (real) inhibit = real;
         uint8_t bit = 0;
         while (!(inhibit & (1u << bit))) bit++;
         *reason = (uint8_t)(bit + 1);

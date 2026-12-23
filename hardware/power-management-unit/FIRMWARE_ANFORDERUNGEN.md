@@ -121,6 +121,8 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-82 | Update im Betrieb: Die Firmware empfängt ein neues Programm von Linux über CAN (Entscheidung 2026-12-18) und schreibt es in den zweiten Programmbereich. Voraussetzungen: Motion gesperrt und Arme abgelegt (FW-64), Linux bestätigt das Update. Vor dem Umschalten prüft die Firmware die Prüfsumme des Programms (keine Signatur, E13). Umsetzung: `contracts/hardware/pmu-update.md`. | E12 (GP-21), E13 |
 | FW-83 | Neustart nach dem Update ohne Abschaltung: Die Firmware setzt `ESP_MAIN_HOLD`, friert den Ausgang mit der Haltefunktion des ESP32-S3 ein (`gpio_hold_en`) und startet neu. Das neue Programm konfiguriert den Ausgang wieder und löst danach die Haltefunktion. Bestätigt sich das neue Programm nicht innerhalb einer Frist, startet der ESP32 das vorherige Programm (Rückfall). Motion bleibt nach dem Neustart gesperrt (FW-60). | E12 (GP-21), SW-003 |
 | FW-84 | Parameter über CAN lesen und schreiben: Schreiben wirkt sofort und nur bis zum Neustart („ausprobieren“), Speichern übernimmt alle aktiven Werte, Rückkehr zum gespeicherten Satz oder zu den Startwerten. Grenzen und Regeln aus `contracts/hardware/pmu-parameters.yaml` prüft die PMU bei jedem Schreiben. Jede Änderung kommt mit altem und neuem Wert ins Protokoll. Schutzgrenzen sind auch bei laufenden Antrieben änderbar, außer der Schalter `protection_change_motion_off` ist gesetzt. | Entscheidung 2026-12-18 |
+| FW-85 | Sicherer Neustart: Nach jedem Start und im Absturzpfad gehen `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` und `ESP_WDI` zuerst auf low, `ESP_MAIN_HOLD` bleibt gesetzt. Eine hängende Hauptschleife startet den ESP32 neu. Nach drei Abstürzen ohne 10 min Betrieb dazwischen fährt die PMU den Roboter geordnet herunter. | Vertrag `pmu-behavior` |
+| FW-86 | Selbstprüfung der Löschkette: Nach jedem Start und jedem Stopp bedient die Firmware `ESP_WDI` erst wieder, wenn der Freigabespeicher gefallen ist. Bleibt er 2,0 s gesetzt, oder bleibt er trotz offener Not-Halt-Schleife gesetzt, ist Motion bis zum nächsten Start gesperrt. | Vertrag `pmu-behavior` |
 
 ## 3. Was die Firmware über die Platine wissen muss
 
@@ -149,7 +151,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
-| 2026-12-23 | Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |
+| 2026-12-23 | FW-85, FW-86: sicherer Neustart, Selbstprüfung der Löschkette. Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |
 | 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. FW-84, Startwerte nach `pmu-parameters.yaml`, CAN-Vertrag (Entwurf). |
 | 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |
 | 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |

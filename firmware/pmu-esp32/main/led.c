@@ -7,6 +7,7 @@
 #include "driver/rmt_encoder.h"
 #include "driver/rmt_tx.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pmu/proto.h"
@@ -15,14 +16,19 @@
 #define FRAME_MS 20
 
 static _Atomic uint32_t wanted;                 /* state | count << 8 | brightness << 24 */
+static _Atomic uint32_t fed_ms;                 /* time of the last led_set; 0 before the first one */
+#define STALE_MS 1000u                          /* control task silent for longer: show the fault pattern */
 static rmt_channel_handle_t chan;
 static rmt_encoder_handle_t enc;
 static uint8_t px[LED_MAX * 3];
+
+static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
 void led_set(uint8_t state, uint16_t count, uint8_t brightness_pct)
 {
     if (count > LED_MAX) count = LED_MAX;
     atomic_store(&wanted, (uint32_t)state | (uint32_t)count << 8 | (uint32_t)brightness_pct << 24);
+    atomic_store(&fed_ms, now_ms() | 1u);
 }
 
 /* 0..255 triangle over the period */
@@ -73,7 +79,9 @@ static void led_task(void *arg)
         uint32_t w = atomic_load(&wanted);
         int n = (int)(w >> 8 & 0xFFFF);
         uint32_t bright = (w >> 24) * 255 / 100;
-        render((uint8_t)w, n, bright, t);
+        uint32_t fed = atomic_load(&fed_ms);
+        bool stale = fed && (uint32_t)(now_ms() - fed) > STALE_MS;
+        render(stale ? PMU_LC_FAULT : (uint8_t)w, n, bright, t);
         if (n > 0 && rmt_transmit(chan, enc, px, (size_t)n * 3, &tc) == ESP_OK) rmt_tx_wait_all_done(chan, 50);
         vTaskDelayUntil(&last, pdMS_TO_TICKS(FRAME_MS));
     }
@@ -93,7 +101,7 @@ void led_start(void)
                                      .flags.msb_first = 1};
     ESP_ERROR_CHECK(rmt_new_bytes_encoder(&ec, &enc));
     ESP_ERROR_CHECK(rmt_enable(chan));
-    led_set(PMU_LC_BOOTING, 60, 40);
+    atomic_store(&wanted, PMU_LC_BOOTING | 60u << 8 | 40u << 24);   /* visible while the core still starts */
     xTaskCreatePinnedToCore(led_task, "pmu_led", 3072, NULL, 3, NULL, 0);
 }
 #endif

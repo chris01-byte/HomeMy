@@ -4,6 +4,25 @@ Status: proposed (2026-12-23). Part of `pmu-can-interface.md`, which defines the
 
 Owner: project owner. Implementers: PMU firmware (`firmware/pmu-esp32`, board Rev A4) and the Linux PMU service. Tested only on a PC, against the simulated PMU and in the ESP32 emulator; nothing has run on hardware.
 
+## Start and Restart
+
+The outputs of the ESP32-S3 keep their level through a software restart and a crash. Therefore the crash path itself and the first instructions after every start set `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` and `ESP_WDI` low; `ESP_MAIN_HOLD` stays high, so the computer keeps running. The latch may still be set after a crash; it falls within 1.84 s because the watchdog is not served until then. A control task that hangs for 2 s restarts the ESP32. POWER_ON carries the restart reason. After three crashes without 10 min of running in between the PMU shuts the robot down as in a normal shutdown (FIRMWARE_CRASHES); after eight it no longer takes over the self-hold.
+
+## Watchdog Service
+
+`ESP_WDI` is served only while the heartbeat is valid, and after a start or a stop only once `MOTION_ARMED_SENSE` has been low. Every stop thereby proves the clearing chain of watchdog, gates and latch. If the latch is still set 2.0 s after the stop, or stays set for two samples although the permit loop is open, SELF_TEST_FAILED blocks motion until the next start.
+
+## Enabling Motion
+
+MOTION_ENABLE is accepted only if no inhibit bit is set. Bit 10 collects the waiting times; all of these must be fulfilled:
+
+- two heartbeats in different cycles since the first control step,
+- `motion_start_delay_ms` since the first control step and since the system bus first exceeded 25 V, whichever is later (the supplies of the motion gate need up to 1.8 s),
+- 250 ms of watchdog service since the last pause,
+- the recording of the last stop is written (typically 7 s after the stop): erasing flash holds up the control task for up to 0.5 s per sector.
+
+While motion is being enabled nothing else touches the flash.
+
 ## Sequences
 
 **Firmware update over CAN** (FW-82, FW-83). Linux stops motion with MOTION_STOP_PLANNED and waits for LOCKED. Then UPDATE_BEGIN, UPDATE_DATA until complete, UPDATE_END. Linux sends PMU_RESTART; the PMU holds `ESP_MAIN_HOLD` with the pin hold function and starts the new image in "pending verify" state. The new image runs its self-test and reports `firmware_version`. Linux compares the version and sends UPDATE_CONFIRM within `update_confirm_s`. Without confirmation, or if the self-test fails, the PMU restarts into the previous image (UPDATE_ROLLED_BACK). While an update runs, motion inhibit bit 12 is set. An interrupted transfer never selects the partial image. A blank module and a failed recovery are programmed over J21.

@@ -75,6 +75,7 @@ bool pmu_rec_sample(pmu_recorder_t *r, const pmu_rec_sample_t *s, uint32_t now_m
 void pmu_rec_trigger(pmu_recorder_t *r, uint16_t code, uint8_t severity, uint32_t seq, uint32_t unix_s,
                      uint8_t min_severity, uint32_t now_ms);
 bool pmu_rec_pending(const pmu_recorder_t *r);   /* frozen, waiting for pmu_rec_flush */
+bool pmu_rec_busy(const pmu_recorder_t *r);      /* from the trigger until sampling has resumed */
 
 /* Image of the frozen recording: header followed by the fast and the slow block, oldest sample first. */
 uint32_t pmu_rec_image_size(const pmu_recorder_t *r);

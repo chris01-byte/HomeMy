@@ -47,12 +47,34 @@ typedef struct {
     bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
     uint8_t led_state;       /* PMU_LC_* to show */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
-    bool rec_pending;        /* a recording waits for pmu_app_rec_flush (outside the 10 ms cycle) */
+    bool rec_pending;        /* a recording waits for pmu_app_rec_flush (outside the 10 ms cycle); motion is locked */
+    bool motion_locked;      /* gate closed and nothing in progress: longer flash work is allowed */
+    bool flash_quiet;        /* motion is being enabled: no flash access outside this cycle */
     bool update_work;        /* an update job waits for pmu_app_update_work (worker task, outside the cycle) */
     bool rollback;           /* new image not confirmed: hold ESP_MAIN_HOLD and restart into the previous image */
 } pmu_pins_t;
 
 typedef void (*pmu_can_send_fn)(void *ctx, uint16_t id, const uint8_t data[8]);
+
+/* Everything the platform layer supplies at start. */
+typedef struct {
+    pmu_param_storage_t params;
+    pmu_log_storage_t log, trend, battery;   /* flash rings (see firmware README) */
+    pmu_can_send_fn send;
+    void *send_ctx;
+    uint32_t firmware_version;
+    uint8_t reset_reason;                    /* esp_reset_reason(), logged as value of POWER_ON */
+    uint8_t crash_count;                     /* crashes and watchdog resets without PMU_STABLE_MS of running between */
+} pmu_app_config_t;
+
+#define PMU_CRASH_LIMIT 3u                   /* so many crashes in a row: shut the robot down */
+#define PMU_STABLE_MS 600000u                /* after this time the platform layer clears its crash counter */
+#define PMU_SYS_VALID_MV 25000               /* system bus present: the supplies of the motion gate build up from here */
+#define PMU_WDI_SETTLE_MS 250u               /* the watchdog output releases the latch this long after the first edge */
+#define PMU_LATCH_FALL_MS 2000u              /* without watchdog service the latch falls after 1.36-1.84 s */
+
+/* Values of SELF_TEST_FAILED (pmu-events.yaml). */
+enum { PMU_ST_LATCH_STAYS_SET = 1, PMU_ST_LATCH_IGNORES_PERMIT = 2, PMU_ST_LATCH_SET_EARLY = 3 };
 
 typedef struct {
     pmu_params_t params;
@@ -73,6 +95,14 @@ typedef struct {
     uint16_t last_inputs;
     uint16_t in_prev_raw, in_settled;   /* raw levels of the last cycle; levels the logic uses */
     uint16_t inhibit;
+    /* start and watchdog conditions for enabling motion (inhibit bit 10) */
+    bool stepped, sys_seen, wdi_pause, wdi_on, was_locked;
+    uint32_t delay_from_ms;             /* later of the first cycle and the first valid system bus */
+    uint32_t wdi_pause_ms, wdi_on_ms;
+    uint32_t hb_last_ms;
+    uint8_t hb_cycles;                  /* fresh heartbeats in different cycles since the first control step */
+    uint8_t permit_latch_cycles;        /* cycles with the permit loop open and the latch still set */
+    uint32_t bus_offs;
     bool cmd_shutdown, cmd_poweroff_ready, button_prev;
     bool have_cmd;
     uint8_t last_cmd[8], last_cmd_reply[8];
@@ -96,10 +126,9 @@ typedef struct {
     pmu_recorder_t rec;      /* about 53 KB: allocate pmu_app_t statically */
 } pmu_app_t;
 
-/* Storage: parameter set, event log, trend and battery record (flash areas, see firmware README). */
-void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t log, pmu_log_storage_t trend,
-                  pmu_log_storage_t battery, pmu_can_send_fn send, void *send_ctx, uint32_t firmware_version,
-                  uint32_t now_ms);
+void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now_ms);
+/* The CAN controller went bus-off n times since the last call (0: nothing happened). Called about every 100 ms. */
+void pmu_app_bus_off(pmu_app_t *a, uint32_t n, uint32_t now_ms);
 /* Program area access for the update over CAN and what the boot loader started; other_version is the rejected
  * version after a rollback. Without this call the update services answer "flash error". */
 void pmu_app_set_update(pmu_app_t *a, const pmu_update_port_t *port, uint8_t boot_state, uint32_t other_version);

@@ -47,6 +47,8 @@ typedef struct {
     double batt_v, bus_v, motion_a, charge_a, hall_zero_v;
     bool armed, prev_reset, permit, chopper_works, switch_stuck, fault_line_ok, hall_off;
     uint32_t bus_up_ms;                       /* time the bus has been above 20 V */
+    uint32_t wdi_ms;                          /* time since ESP_WDI was served (TPS3431) */
+    bool wdo_dead, clear_dead;                /* defects: watchdog output or permit gate no longer clears the latch */
 } board_t;
 
 /* Board A4, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
@@ -59,7 +61,10 @@ static int32_t bus_adc(double v) { return (int32_t)lround(v * 1000 / 31.653); }
 
 static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
 {
-    bool clear_ok = b->permit && b->fault_line_ok && o->main_hold;
+    /* Without service the watchdog pulls the clear line low for 200 ms every 1.8 s, first after 1.6 s. */
+    b->wdi_ms = o->wdi_enable ? 0 : b->wdi_ms + dt;
+    bool wdo_low = !b->wdo_dead && b->wdi_ms >= 1600 && (b->wdi_ms - 1600) % 1800 < 200;
+    bool clear_ok = (b->permit || b->clear_dead) && b->fault_line_ok && o->main_hold && !wdo_low;
     if (!clear_ok) b->armed = false;
     if (o->motion_reset && !b->prev_reset && clear_ok) b->armed = true;     /* U27: rising edge, D = 1 */
     b->prev_reset = o->motion_reset;
@@ -99,6 +104,7 @@ typedef struct {
     uint8_t log[64][PMU_LOG_ENTRY_SIZE];
     uint8_t trend[64][PMU_TREND_ENTRY_SIZE];
     uint8_t bat[16][PMU_BAT_ENTRY_SIZE];
+    bool manual_rec;                          /* the scenario writes the recordings itself */
 } world_t;
 
 static world_t W;
@@ -118,6 +124,21 @@ static bool tr_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.tren
 static bool bt_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.bat[s], e, 32); return true; }
 static bool bt_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.bat[s], 32); return true; }
 
+static uint8_t rec_flash[2][65536];
+static bool rf_erase(void *c, uint16_t sl) { (void)c; memset(rec_flash[sl], 0xFF, sizeof rec_flash[sl]); return true; }
+static bool rf_write(void *c, uint16_t sl, uint32_t o, const uint8_t *d, uint32_t n) { (void)c; memcpy(rec_flash[sl] + o, d, n); return true; }
+static bool rf_read(void *c, uint16_t sl, uint32_t o, uint8_t *d, uint32_t n) { (void)c; memcpy(d, rec_flash[sl] + o, n); return true; }
+static const pmu_rec_storage_t REC = {2, 65536, rf_erase, rf_write, rf_read, NULL};
+
+static void app_start(uint32_t version, uint8_t reason, uint8_t crashes, uint32_t t)
+{
+    const pmu_app_config_t cfg = {.params = {st_load, st_save, NULL}, .log = {64, lg_w, lg_r, NULL},
+                                  .trend = {64, tr_w, tr_r, NULL}, .battery = {16, bt_w, bt_r, NULL}, .send = on_send,
+                                  .send_ctx = &W.bus, .firmware_version = version, .reset_reason = reason,
+                                  .crash_count = crashes};
+    pmu_app_init(&W.app, &cfg, t);
+}
+
 static void world_init(void)
 {
     memset(&W, 0, sizeof W);
@@ -126,9 +147,7 @@ static void world_init(void)
     memset(W.bat, 0xFF, sizeof W.bat);
     W.board = (board_t){.batt_v = 40.0, .permit = true, .chopper_works = true, .fault_line_ok = true};
     W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
-    pmu_app_init(&W.app, (pmu_param_storage_t){st_load, st_save, NULL}, (pmu_log_storage_t){64, lg_w, lg_r, NULL},
-                 (pmu_log_storage_t){64, tr_w, tr_r, NULL}, (pmu_log_storage_t){16, bt_w, bt_r, NULL}, on_send, &W.bus,
-                 0x000100, 0);
+    app_start(0x000100, 1, 0, 0);
     pmu_raw_t r = board_raw(&W.board);
     pmu_app_step(&W.app, &r, 0, &W.pins);
     /* Commissioning: a new PMU keeps motion locked until a parameter set has been saved once (FW-04). */
@@ -153,9 +172,14 @@ static void run_ms(uint32_t ms)
         pmu_raw_t r = board_raw(&W.board);
         pmu_app_step(&W.app, &r, W.t, &W.pins);
         if (W.pins.update_work) pmu_app_update_work(&W.app);   /* worker task, here right after the cycle */
+        if (W.pins.rec_pending && !W.manual_rec) pmu_app_rec_flush(&W.app, &REC, W.t);
         board_step(&W.board, &W.pins, 10);
     }
 }
+
+/* From the start until motion may be enabled: 3 s start delay, and the recording that a new PMU writes about its
+ * missing parameter set (5 s). */
+static void run_start(void) { run_ms(5300); }
 
 static const uint8_t *command(uint8_t cmd, uint8_t a0, uint8_t a1)
 {
@@ -165,6 +189,12 @@ static const uint8_t *command(uint8_t cmd, uint8_t a0, uint8_t a1)
 }
 static const uint8_t *status(void) { return W.bus.last[PMU_ID_STATUS - 0x300]; }
 static uint16_t inhibit(void) { return (uint16_t)(status()[4] | status()[5] << 8); }
+
+static int32_t event_value(uint16_t code)
+{
+    for (int i = W.bus.n_events - 1; i >= 0; i--) if (W.bus.events[i] == code) return W.bus.event_values[i];
+    return INT32_MIN;
+}
 
 /* ---- scenarios ------------------------------------------------------------------------------------------------ */
 static void test_start_enable_planned_stop(void)
@@ -178,7 +208,11 @@ static void test_start_enable_planned_stop(void)
 
     W.lx.alive = true;
     run_ms(600);
-    CHECK(W.pins.led_state == PMU_LC_READY && W.pins.wdi_enable && inhibit() == 0);
+    CHECK(W.pins.led_state == PMU_LC_READY && W.pins.wdi_enable && inhibit() == 1u << PMU_INH_START_DELAY);
+    r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    CHECK(r[2] == PMU_CR_REJECTED && r[3] == PMU_INH_START_DELAY + 1);
+    run_start();
+    CHECK(inhibit() == 0);
     r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
     CHECK(r[2] == PMU_CR_ACCEPTED);
     run_ms(200);
@@ -196,10 +230,107 @@ static void test_start_enable_planned_stop(void)
     CHECK(!saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT) && W.board.bus_v < 37.0);
 }
 
+static void test_enable_after_start(void)
+{
+    /* Commands received while the PMU still starts (before the first control step) are refused. */
+    world_init();
+    app_start(0x000100, 1, 0, W.t);
+    uint8_t hb[8] = {200, PMU_LC_READY, 0, 0, 0, 0, 0, 0};
+    tx(PMU_ID_HEARTBEAT, hb);
+    hb[0] = 201;
+    tx(PMU_ID_HEARTBEAT, hb);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    CHECK(event_value(PMU_EV_POWER_ON) == 1);                    /* restart reason */
+    run_start();
+    CHECK(inhibit() == 0);
+
+    /* The heartbeat was away: the watchdog output needs 250 ms of service before the latch can be set. */
+    CHECK(pmu_param_write(&W.app.params, 0x0A01, 4, true, 0) == PMU_PS_OK);   /* no recording for this stop */
+    W.lx.alive = false;
+    run_ms(700);
+    CHECK(!W.pins.wdi_enable && saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    W.lx.alive = true;
+    uint32_t served = 0;
+    for (int i = 0; i < 100; i++) {
+        run_ms(10);
+        served += W.pins.wdi_enable ? 10 : 0;
+        const uint8_t *r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
+        if (r[2] == PMU_CR_ACCEPTED) break;
+        CHECK(r[2] == PMU_CR_REJECTED && (r[3] == PMU_INH_START_DELAY + 1 || r[3] == PMU_INH_NO_HEARTBEAT + 1));
+    }
+    CHECK(served >= 250 && served <= 280);
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+
+    /* System bus missing: the supplies of the motion gate are not there yet. */
+    world_init();
+    W.board.batt_v = 12.0;
+    app_start(0x000100, 1, 0, W.t);
+    run_ms(4500);
+    CHECK(inhibit() & 1u << PMU_INH_START_DELAY);
+}
+
+static void test_restart_after_crash(void)
+{
+    /* The ESP32 crashed with the gate open: the platform has closed the gate, the latch U27 is still set. The
+     * watchdog is not served until it has fallen, and motion stays inhibited until then. */
+    world_init();
+    run_start();
+    command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    run_ms(300);
+    CHECK(W.board.armed);
+    W.bus.n_events = 0;
+    app_start(0x000100, 4, 1, W.t);
+    bool served = false;
+    for (int i = 0; i < 300 && W.board.armed; i++) {
+        run_ms(10);
+        served |= W.board.armed && W.pins.wdi_enable;
+        CHECK(!W.pins.motion_request && W.pins.main_hold);
+    }
+    CHECK(!served && !W.board.armed && event_value(PMU_EV_POWER_ON) == 4);
+    run_start();
+    CHECK(W.pins.wdi_enable && inhibit() == 0 && !saw(&W.bus, PMU_EV_SELF_TEST_FAILED));
+
+    /* Three crashes without ten quiet minutes in between: controlled shutdown. */
+    app_start(0x000100, 4, 3, W.t);
+    run_ms(200);
+    CHECK(saw(&W.bus, PMU_EV_FIRMWARE_CRASHES) && (status()[3] & PMU_RQ_SHUTDOWN_PENDING) && W.pins.main_hold);
+}
+
+static void test_latch_chain(void)
+{
+    /* Every stop proves the chain watchdog - gates - latch; a latch that stays set blocks motion until a restart. */
+    world_init();
+    run_start();
+    command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    run_ms(300);
+    W.board.wdo_dead = true;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(1900);
+    CHECK(!W.pins.wdi_enable && !saw(&W.bus, PMU_EV_SELF_TEST_FAILED) && (inhibit() & 1u << PMU_INH_START_DELAY));
+    run_ms(200);
+    CHECK(event_value(PMU_EV_SELF_TEST_FAILED) == PMU_ST_LATCH_STAYS_SET);
+    W.board.wdo_dead = false;
+    run_ms(8000);
+    command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
+    run_ms(100);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+
+    /* The permit loop opens, but the latch stays set (gate behind the read-back defective). */
+    world_init();
+    run_start();
+    command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    run_ms(300);
+    W.board.clear_dead = true;
+    W.board.permit = false;
+    run_ms(50);
+    CHECK(!W.pins.motion_request && event_value(PMU_EV_SELF_TEST_FAILED) == PMU_ST_LATCH_IGNORES_PERMIT);
+}
+
 static void test_heartbeat_and_permit_loss(void)
 {
     world_init();
-    run_ms(700);
+    run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     run_ms(300);
     CHECK(status()[2] == PMU_MS_ENABLED);
@@ -226,7 +357,7 @@ static void test_chopper_missing(void)
     /* FW-74: without the chopper ready signal motion never reaches ENABLED and the gate closes at once. */
     world_init();
     W.board.chopper_works = false;
-    run_ms(700);
+    run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     bool seen_enabled = false;
     for (int i = 0; i < 50; i++) {
@@ -239,6 +370,8 @@ static void test_chopper_missing(void)
     /* Ready signal lost during operation: planned stop (arms laid down), E13. */
     W.board.chopper_works = true;
     run_ms(100);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);     /* recording and latch test first */
+    run_ms(6000);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
     run_ms(200);
     CHECK(status()[2] == PMU_MS_ENABLED);
@@ -255,7 +388,7 @@ static void test_chopper_missing(void)
 static void test_idle_current_and_ack(void)
 {
     world_init();
-    run_ms(700);
+    run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     run_ms(300);
     W.lx.flags = PMU_HB_MOTION_IDLE;
@@ -274,13 +407,15 @@ static void test_idle_current_and_ack(void)
     tx(PMU_ID_COMMAND, again);                                 /* repeated frame: same reply, not executed */
     CHECK(W.bus.count[PMU_ID_COMMAND_REPLY - 0x300] == replies + 1 && W.bus.last[4][4] == r[4]);
     run_ms(100);
-    CHECK(inhibit() == 0 && W.pins.led_state == PMU_LC_READY);
+    CHECK(!(inhibit() & (1u << PMU_INH_FAULT_ACK | 1u << PMU_INH_FAULT_ACTIVE)) && W.pins.led_state == PMU_LC_READY);
+    run_ms(6000);
+    CHECK(inhibit() == 0);
 }
 
 static void test_switch_defect(void)
 {
     world_init();
-    run_ms(700);
+    run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     run_ms(300);
     W.board.switch_stuck = true;                               /* gate does not open any more */
@@ -319,27 +454,22 @@ static void test_param_over_can(void)
     CHECK(W.app.can_errors == 1);
 }
 
-static uint8_t rec_flash[2][65536];
-static bool rf_erase(void *c, uint16_t sl) { (void)c; memset(rec_flash[sl], 0xFF, sizeof rec_flash[sl]); return true; }
-static bool rf_write(void *c, uint16_t sl, uint32_t o, const uint8_t *d, uint32_t n) { (void)c; memcpy(rec_flash[sl] + o, d, n); return true; }
-static bool rf_read(void *c, uint16_t sl, uint32_t o, uint8_t *d, uint32_t n) { (void)c; memcpy(d, rec_flash[sl] + o, n); return true; }
-
 static void test_recorder_in_app(void)
 {
     /* A stop (here: heartbeat lost) starts a recording; 5 s later it waits for the flush outside the cycle. */
     memset(rec_flash, 0xFF, sizeof rec_flash);
-    const pmu_rec_storage_t st = {2, 65536, rf_erase, rf_write, rf_read, NULL};
     world_init();
+    W.manual_rec = true;
     /* The new PMU starts with "parameter set missing" (a fault): that is recorded too. */
     run_ms(5100);
-    CHECK(W.pins.rec_pending && pmu_app_rec_flush(&W.app, &st, W.t) == 0);
+    CHECK(W.pins.rec_pending && pmu_app_rec_flush(&W.app, &REC, W.t) == 0);
     CHECK((uint16_t)(rec_flash[0][12] | rec_flash[0][13] << 8) == PMU_EV_PARAM_SET_INVALID);
     W.lx.alive = false;
     run_ms(600);
     CHECK(saw(&W.bus, PMU_EV_HEARTBEAT_LOST) && !W.pins.rec_pending);
     run_ms(5000);
     CHECK(W.pins.rec_pending);
-    CHECK(pmu_app_rec_flush(&W.app, &st, W.t) == 1 && saw(&W.bus, PMU_EV_RECORDING_SAVED));
+    CHECK(pmu_app_rec_flush(&W.app, &REC, W.t) == 1 && saw(&W.bus, PMU_EV_RECORDING_SAVED));
     run_ms(20);
     CHECK(!W.pins.rec_pending);
     CHECK((uint16_t)(rec_flash[1][12] | rec_flash[1][13] << 8) == PMU_EV_HEARTBEAT_LOST);
@@ -352,7 +482,7 @@ static void test_charging_in_app(void)
 {
     /* FW-90 to FW-92: charging stops motion as planned (arms first), keeps it locked, and only ends the inhibit. */
     world_init();
-    run_ms(700);
+    run_start();
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
     run_ms(300);
     CHECK(status()[2] == PMU_MS_ENABLED);
@@ -438,7 +568,7 @@ static void test_inputs_twice(void)
 {
     /* A short dip of the supplies pulls the main fault, the permit read-back or the button low for one sample. */
     world_init();
-    run_ms(700);
+    run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     run_ms(300);
     CHECK(status()[2] == PMU_MS_ENABLED);
@@ -455,7 +585,7 @@ static void test_open_sensor(void)
 {
     /* A broken wire of TH20 or TH21 drives the converter to its end: a fault, not "very cold". */
     world_init();
-    run_ms(700);
+    run_start();
     CHECK(inhibit() == 0);
     for (int i = 0; i < 220; i++) {
         W.t += 10;
@@ -580,19 +710,12 @@ static void make_image(void)
     pmu_sha256_update(&s, IMAGE, sizeof IMAGE);
     pmu_sha256_final(&s, image_sha);
 }
-static int32_t event_value(uint16_t code)
-{
-    for (int i = W.bus.n_events - 1; i >= 0; i--) if (W.bus.events[i] == code) return W.bus.event_values[i];
-    return INT32_MIN;
-}
 
 /* Restart of the ESP32: flash (parameters, logs, battery record) and the board stay, RAM starts over. */
 static void reboot(uint32_t version, uint8_t boot, uint32_t other)
 {
     W.bus.n_events = 0;
-    pmu_app_init(&W.app, (pmu_param_storage_t){st_load, st_save, NULL}, (pmu_log_storage_t){64, lg_w, lg_r, NULL},
-                 (pmu_log_storage_t){64, tr_w, tr_r, NULL}, (pmu_log_storage_t){16, bt_w, bt_r, NULL}, on_send, &W.bus,
-                 version, W.t);
+    app_start(version, 3, 0, W.t);
     pmu_app_set_update(&W.app, &PORT, boot, other);
 }
 
@@ -623,15 +746,15 @@ static void test_update_transfer(void)
     memset(&OTA, 0, sizeof OTA);
     make_image();
     pmu_app_set_update(&W.app, &PORT, PMU_BOOT_NORMAL, 0);
-    run_ms(700);
+    run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     run_ms(300);
     CHECK(status()[2] == PMU_MS_ENABLED);
     CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_NOT_LOCKED);        /* FW-82: motion runs */
     command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
     W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
-    run_ms(300);
-    CHECK(status()[2] == PMU_MS_LOCKED);
+    run_ms(2500);
+    CHECK(status()[2] == PMU_MS_LOCKED && inhibit() == 0);
     CHECK(begin(SLOT + 1, image_sha, 0x00010200) == PMU_US_TOO_LARGE);
     CHECK(simple(0x12) == PMU_US_SEQUENCE);                                        /* END without BEGIN */
 
@@ -729,12 +852,12 @@ static void test_recorder_reads(void)
 {
     /* REC_LIST, REC_READ, TREND_INFO and TREND_READ over ISO-TP (contracts/hardware/pmu-recorder.md). */
     memset(rec_flash, 0xFF, sizeof rec_flash);
-    static const pmu_rec_storage_t st = {2, 65536, rf_erase, rf_write, rf_read, NULL};
     world_init();
-    pmu_app_set_recordings(&W.app, &st);
+    W.manual_rec = true;
+    pmu_app_set_recordings(&W.app, &REC);
     CHECK(bulk((const uint8_t[]){0x04}, 1, RESP, 500) == 3 && RESP[0] == 0x84 && RESP[2] == 0);
     run_ms(5100);
-    CHECK(pmu_app_rec_flush(&W.app, &st, W.t) == 0);
+    CHECK(pmu_app_rec_flush(&W.app, &REC, W.t) == 0);
     uint16_t n = bulk((const uint8_t[]){0x04}, 1, RESP, 500);
     uint16_t code;
     uint32_t seq, size;
@@ -806,6 +929,9 @@ static void test_linux_lost_poweroff(void)
 int main(void)
 {
     test_start_enable_planned_stop();
+    test_enable_after_start();
+    test_restart_after_crash();
+    test_latch_chain();
     test_heartbeat_and_permit_loss();
     test_chopper_missing();
     test_idle_current_and_ack();

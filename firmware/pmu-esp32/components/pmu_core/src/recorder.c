@@ -75,19 +75,6 @@ bool pmu_rec_sample(pmu_recorder_t *r, const pmu_rec_sample_t *s, uint32_t now_m
         uint32_t after_slow = (now_ms - r->trigger_ms) / PMU_REC_SLOW_PERIOD_MS;
         r->fast_trigger_index = r->fast_count > after_fast ? r->fast_count - 1 - after_fast : 0;
         r->slow_trigger_index = r->slow_count > after_slow ? r->slow_count - 1 - after_slow : 0;
-        uint8_t buf[256];
-        uint32_t size = pmu_rec_image_size(r);
-        /* CRC-32 over the data blocks (everything after the header). */
-        uint32_t crc = 0xFFFFFFFFu;
-        for (uint32_t off = PMU_REC_HEADER_SIZE; off < size; off += sizeof buf) {
-            uint32_t n = size - off < sizeof buf ? size - off : (uint32_t)sizeof buf;
-            pmu_rec_image_read(r, off, buf, n);
-            for (uint32_t i = 0; i < n; i++) {
-                crc ^= buf[i];
-                for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
-            }
-        }
-        r->image_crc = ~crc;
         return true;
     }
     return false;
@@ -107,6 +94,7 @@ void pmu_rec_trigger(pmu_recorder_t *r, uint16_t code, uint8_t severity, uint32_
 }
 
 bool pmu_rec_pending(const pmu_recorder_t *r) { return r->frozen; }
+bool pmu_rec_busy(const pmu_recorder_t *r) { return r->frozen || r->triggered; }
 
 uint32_t pmu_rec_image_size(const pmu_recorder_t *r)
 {
@@ -178,9 +166,26 @@ int pmu_rec_flush(pmu_recorder_t *r, const pmu_rec_storage_t *st)
     return slot;
 }
 
+/* CRC-32 over the data blocks (everything after the header). About 10 ms, so not in the control cycle. */
+static uint32_t data_crc(const pmu_recorder_t *r)
+{
+    uint8_t buf[256];
+    uint32_t size = pmu_rec_image_size(r), crc = 0xFFFFFFFFu;
+    for (uint32_t off = PMU_REC_HEADER_SIZE; off < size; off += sizeof buf) {
+        uint32_t n = size - off < sizeof buf ? size - off : (uint32_t)sizeof buf;
+        pmu_rec_image_read(r, off, buf, n);
+        for (uint32_t i = 0; i < n; i++) {
+            crc ^= buf[i];
+            for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+        }
+    }
+    return ~crc;
+}
+
 int pmu_rec_write(pmu_recorder_t *r, const pmu_rec_storage_t *st)
 {
     if (!r->frozen) return -1;
+    r->image_crc = data_crc(r);
     uint32_t size = pmu_rec_image_size(r);
     int slot = -1;
     uint32_t oldest_seq = UINT32_MAX;
