@@ -75,9 +75,12 @@ Real software in the second home, two doors of 0.68 m and three of 0.78 m, every
 
 | | |
 | --- | --- |
-| Doors on the way | 9 of 9 at the first attempt, 6 of them 0.68 m |
-| Beside the middle of the opening | 0.4 cm on average, 0.7 cm at worst |
+| Rooms | 7 of 7, 32 m; two needed a second attempt: once the motion gate stopped him beside a leaf, once the planner saw a door closed for a moment |
+| Doors on the way | 12 of 12, 8 of them 0.68 m |
+| Beside the middle of the opening | 0.5 cm on average; at worst 0.6 cm at 0.68 m, 2.2 cm at 0.78 m |
 | Closest to anything | 2 cm |
+
+With the 3 cm of today the same mission ends in front of the first of these doors: exactly in the middle, stopped by the motion gate.
 
 Calculated for the two narrow doors (`tools/fahrsimulation/wegprobe.py`, position drifting by about 1 cm in 10 s):
 
