@@ -81,10 +81,10 @@
       ]
     },
     "obstacle-protection": {
-      "when": "STL-27L obstacle protection, OAK-D-S2 depth, protection volumes, local safe stop, or OAK commissioning",
+      "when": "STL-27L obstacle protection, Unitree L2 3D protection, coverage boundary, protection volumes, local safe stop, or L2 commissioning",
       "files": [
         "contracts/hardware/obstacle-protection.md",
-        "docs/decisions/2026-11-17-oak-d-s2-camera.md"
+        "docs/decisions/2026-12-20-4d-lidar-on-tower.md"
       ]
     },
     "semantic-perception": {
@@ -204,6 +204,62 @@
         "contracts/hardware/drivebase-commissioning.md",
         "contracts/hardware/lidar-commissioning.md",
         "contracts/hardware/imu-commissioning.md"
+      ]
+    },
+    "l2-driver": {
+      "when": "Unitree L2 driver, synthetic L2, L2 packets, L2 network or work mode",
+      "files": [
+        "src/homemy_l2/README.md",
+        "docs/knowledge/sensors.md"
+      ]
+    },
+    "l2-protection": {
+      "when": "speed governor, stop zones, stop latch, self-healing, Nav2 costmap and collision monitor with the L2",
+      "files": [
+        "src/homemy_l2/PROTECTION.md",
+        "contracts/hardware/obstacle-protection.md",
+        "docs/decisions/2026-12-22-self-healing.md"
+      ]
+    },
+    "l2-mount": {
+      "when": "holder or tower opening for the Unitree L2, printing or changing these parts, its network or power connection, L2 commissioning stages D0 to D5",
+      "files": [
+        "hardware/l2-mount/README.md",
+        "hardware/l2-mount/ANSCHLUSS.md",
+        "hardware/l2-mount/INBETRIEBNAHME.md",
+        "docs/decisions/2026-12-22-l2-in-tower-front.md"
+      ]
+    },
+    "robot-geometry": {
+      "when": "robot body dimensions, frames, wheels, sensor or arm positions, footprint, or the STEP model",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/robot-geometry.md"
+      ]
+    },
+    "sensor-facts": {
+      "when": "measured or simulated facts about STL-27L, OAK-D-S2, Unitree L2 or the wrist camera: placement, coverage, blind zones, accuracy",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/sensors.md",
+        "docs/decisions/2026-12-20-4d-lidar-on-tower.md"
+      ]
+    },
+    "table-approach": {
+      "when": "standing distance at a table, table edge measurement, grasping or carrying at a table",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/table-approach.md",
+        "docs/knowledge/sensors.md"
+      ]
+    },
+    "arm-integration": {
+      "when": "the shared arm repository, its interfaces, simulated capabilities or body model on the HomeMy side",
+      "files": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/arm-integration.md",
+        "docs/knowledge/robot-geometry.md",
+        "hardware/arm-body-model/README.md"
       ]
     }
   }

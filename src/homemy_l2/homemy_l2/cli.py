@@ -1,0 +1,244 @@
+"""Kommandozeile: künstlicher L2 im Netzwerk und Betriebsart des Geräts, ohne ROS."""
+
+import argparse
+import os
+import time
+from pathlib import Path
+
+from . import calibrate, check, measure
+from . import protocol as p
+from .link import Link
+from .robot_model import load_body
+from .scene import Boxes, Pose, room, table
+from .server import serve
+from .sim import Faults, SimulatedL2
+
+
+def window(text):
+    start, _, end = text.partition("-")
+    return float(start), float(end)
+
+
+def add_sensor_options(parser):
+    parser.add_argument("--dauer", type=float, help="Sekunden, sonst bis Strg+C")
+    parser.add_argument("--kopf-hz", type=float, default=4.36,
+                        help="Kopfdrehung; gemessen 4,36, Datenblatt 5,55")
+    parser.add_argument("--standardwinkel", action="store_true", help="180 statt 192 Grad")
+    parser.add_argument("--anlauf", type=float, default=0.0, help="Sekunden ohne Punkte beim Start")
+    parser.add_argument("--uhr", type=float, default=0.5, help="Gang der Geräteuhr, 1 = richtig")
+    parser.add_argument("--verlust", type=float, default=0.0, help="Anteil verlorener Pakete, 0 bis 1")
+    parser.add_argument("--defekt", type=float, default=0.0, help="Anteil beschädigter Pakete")
+    parser.add_argument("--ohne-echo", type=float, default=0.0, help="Anteil Messungen ohne Echo")
+    parser.add_argument("--abgezogen", type=window, action="append", default=[], metavar="VON-BIS",
+                        help="Kabel in diesem Zeitraum ab, z. B. 5-8")
+    parser.add_argument("--kopf-fest", type=window, action="append", default=[], metavar="VON-BIS",
+                        help="Kopf in diesem Zeitraum blockiert")
+    parser.add_argument("--ziel", default="127.0.0.1", help="Adresse des Empfängers")
+    parser.add_argument("--eigene", default="127.0.0.1", help="Adresse des künstlichen L2")
+
+
+def run(scene, args, pose=None):
+    faults = Faults(drop=args.verlust, corrupt=args.defekt, no_echo=args.ohne_echo,
+                    unplugged=tuple(args.abgezogen), head_held=tuple(args.kopf_fest))
+    sensor = SimulatedL2(scene, pose or Pose.mounted(), mode=0 if args.standardwinkel else p.MODE_WIDE,
+                         head_hz=args.kopf_hz, clock_rate=args.uhr, warmup=args.anlauf, faults=faults)
+    print(f"Künstlicher L2 {args.eigene}:{p.LIDAR_PORT} sendet an {args.ziel}:{p.HOST_PORT}, "
+          "Ende mit Strg+C", flush=True)
+    try:
+        serve(sensor, (args.eigene, p.LIDAR_PORT), (args.ziel, p.HOST_PORT), args.dauer)
+    except KeyboardInterrupt:
+        pass
+
+
+def describe_mode(mode):
+    return ", ".join([
+        "192 Grad (Weitwinkel)" if mode & p.MODE_WIDE else "180 Grad",
+        "2D" if mode & p.MODE_2D else "3D",
+        "IMU aus" if mode & p.MODE_IMU_OFF else "IMU an",
+        "seriell" if mode & p.MODE_SERIAL else "Ethernet",
+        "wartet nach dem Einschalten" if mode & p.MODE_WAIT else "startet von selbst"])
+
+
+def mode_command(args):
+    """Liest die Betriebsart. Mit --weitwinkel stellt sie 192 Grad, 3D, IMU an und Selbststart ein."""
+    try:
+        link = Link((args.lidar, args.lidar_port), (args.host, args.host_port))
+    except OSError as error:
+        print(f"Kann auf {args.host}:{args.host_port} nicht empfangen: {error.strerror}. "
+              "Läuft der Treiber noch, oder fehlt die Adresse am Netzwerkanschluss?")
+        return 1
+    try:
+        mode = link.read_mode()
+        if mode is None:
+            print("Keine Antwort vom L2.")
+            return 1
+        print(f"Betriebsart {mode}: {describe_mode(mode)}")
+        if not args.weitwinkel or mode == p.MODE_WIDE:
+            return 0
+        if not args.ja and input("Auf 1 umstellen und den L2 neu starten? (ja) ").strip() != "ja":
+            print("Nichts geändert.")
+            return 1
+        link.send(p.work_mode(p.MODE_WIDE))
+        time.sleep(0.2)
+        link.send(p.command(p.CMD_RESET, 1))
+        for _ in range(args.warten):
+            time.sleep(1.0)
+            mode = link.read_mode(1.0)
+            if mode is not None:
+                break
+        print("Keine Antwort nach dem Neustart." if mode is None
+              else f"Betriebsart {mode}: {describe_mode(mode)}")
+        return 0 if mode == p.MODE_WIDE else 1
+    finally:
+        link.close()
+
+
+def add_addresses(parser):
+    parser.add_argument("--lidar", default=p.LIDAR_IP)
+    parser.add_argument("--lidar-port", type=int, default=p.LIDAR_PORT)
+    parser.add_argument("--host", default=p.HOST_IP)
+    parser.add_argument("--host-port", type=int, default=p.HOST_PORT)
+
+
+def check_command(args):
+    good = check.run((args.lidar, args.lidar_port), (args.host, args.host_port), args.warten, args.dauer)
+    return 0 if good else 1
+
+
+def calibrate_command(args):
+    """Misst den Einbau. Schreibt nur mit --speichern, und nur auf diesen Rechner."""
+    try:
+        body = load_body(args.koerper).boxes
+        link = Link((args.lidar, args.lidar_port), (args.host, args.host_port))
+    except (OSError, ValueError) as error:
+        print(f"Geht nicht: {error}")
+        return 1
+    try:
+        print(f"Messe {args.dauer:.0f} s. Der Roboter steht still, beide Arme hängen.", flush=True)
+        halves = calibrate.collect(link, args.dauer, args.warten)
+        mount, lines, good = calibrate.report(*(calibrate.measure(half, args.wand, body) for half in halves))
+    except calibrate.CalibrationError as error:
+        print(f"FEHLER  {error}")
+        return 1
+    finally:
+        link.close()
+    print("\n".join(lines))
+    if not good:
+        print("Nichts gespeichert.")
+        return 1
+    if not args.speichern:
+        print("In Ordnung. Mit --speichern wird das Ergebnis übernommen.")
+        return 0
+    path = Path(args.datei)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.replace(path.with_suffix(".vorher.yaml"))
+    path.write_text(calibrate.as_yaml(mount), encoding="utf-8")
+    print(f"Gespeichert in {path}. Gilt ab dem nächsten Start.")
+    return 0
+
+
+def add_measurements(commands):
+    group = commands.add_parser("messen", help="Stufe D2: messen, was der L2 kann; der Treiber muss dafür aus sein")
+    kinds = group.add_subparsers(dest="was", required=True)
+    for what, seconds, text in (
+            ("rauschen", 10, "Streuung gegen eine freie, glatte Wand"),
+            ("erkennen", 20, "wird ein Gegenstand gemeldet? 1 m dahinter frei lassen"),
+            ("boden", 60, "freier Boden, 2 m vor dem Roboter leer: Hindernisse aus dem Nichts?"),
+            ("kante", 10, "Tischkante gegen das Maßband"), ("dauer", 3600, "Dauerlauf: Verlust, Pausen, Kopf, Temperatur"),
+            ("bericht", 0, "alle Ergebnisse als Tabelle und was noch fehlt")):
+        kind = kinds.add_parser(what, help=text)
+        kind.add_argument("--datei", default=str(measure.LOCAL))
+        kind.set_defaults(run=measure_command, name="", abstand=None)
+        if what == "bericht":
+            continue
+        if what in ("rauschen", "erkennen", "kante"):
+            kind.add_argument("--abstand", type=float, required=True, help="ab der Vorderkante des Sockels (m)")
+        if what == "erkennen":
+            kind.add_argument("--breite", type=float, default=0.7, help="Bereich, in dem der Gegenstand steht (m)")
+        if what in ("erkennen", "boden", "dauer"):
+            kind.add_argument("--name", required=what == "erkennen", default="", help="zum Beispiel 'Glastür schräg'")
+        kind.add_argument("--dauer", type=float, default=seconds, help="Sekunden Messung")
+        kind.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
+        kind.add_argument("--einbau", default=str(calibrate.LOCAL), help="Ergebnis von 'einmessen'")
+        kind.add_argument("--koerper", default=os.environ.get("ROBOTERARM_KOERPER", ""),
+                          help="hardware/arm-body-model/homemy.yaml")
+        add_addresses(kind)
+
+
+def measure_command(args):
+    """Stufe D2. Ändert nichts am L2 und schreibt nur Kennzahlen in die Datei auf diesem Rechner."""
+    if args.was == "bericht":
+        print(measure.report(measure.load(args.datei)))
+        return 0
+    try:
+        body = load_body(args.koerper)
+        link = Link((args.lidar, args.lidar_port), (args.host, args.host_port))
+    except (OSError, ValueError) as error:
+        print(f"Geht nicht: {error}")
+        return 1
+    try:
+        mount = calibrate.load(args.einbau)
+        print(f"Einbau: {'eingemessen' if mount else 'nach Plan, noch nicht eingemessen'}. Messe {args.dauer:.0f} s, "
+              "der Roboter steht still, beide Arme hängen.", flush=True)
+        if args.dauer >= 120:
+            print(time.strftime("Fertig gegen %H:%M Uhr.", time.localtime(time.time() + args.dauer)), flush=True)
+        if args.was == "dauer":
+            result = measure.Result("dauer", args.name, None, check.check_stream(link, args.warten, args.dauer))
+        else:
+            pose = (mount or calibrate.PLAN).pose()
+            recording = measure.record(link, args.dauer, args.warten, pose)
+            result = {"rauschen": lambda: measure.noise(recording, args.abstand, pose, body.boxes),
+                      "erkennen": lambda: measure.see(recording, args.name, args.abstand, body, args.breite),
+                      "boden": lambda: measure.floor(recording, args.name, body),
+                      "kante": lambda: measure.edge(recording, args.abstand, body)}[args.was]()
+    except measure.MeasureError as error:
+        print(f"FEHLER  {error}")
+        return 1
+    finally:
+        link.close()
+    for good, text in result.lines:
+        print({True: "ok      ", False: "FEHLER  ", None: "        "}[good] + text)
+    measure.save(result, args.datei)
+    print(f"Kennzahlen gespeichert in {args.datei}. Bericht: homemy_l2 messen bericht")
+    return 0 if result.good else 1
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="homemy_l2", description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    sim = commands.add_parser("kuenstlich", help="künstlichen L2 vor einem Tisch senden lassen")
+    sim.add_argument("--tisch", type=float, default=0.6, help="Tischkante vor der Robotermitte (m)")
+    add_sensor_options(sim)
+    sim.set_defaults(run=lambda args: run(Boxes(table(args.tisch) + room()), args))
+    mode = commands.add_parser("modus", help="Betriebsart des L2 lesen, mit --weitwinkel umstellen; "
+                                             "der Treiber muss dafür aus sein")
+    mode.add_argument("--weitwinkel", action="store_true", help="auf 192 Grad umstellen")
+    mode.add_argument("--ja", action="store_true", help="ohne Rückfrage")
+    mode.add_argument("--warten", type=int, default=20, help="Versuche nach dem Neustart, je 1 bis 2 s")
+    add_addresses(mode)
+    mode.set_defaults(run=mode_command)
+    look = commands.add_parser("pruefen", help="Anschluss und Datenstrom prüfen, ändert nichts; "
+                                               "der Treiber muss dafür aus sein")
+    look.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
+    look.add_argument("--dauer", type=float, default=10.0, help="Sekunden Messung")
+    add_addresses(look)
+    look.set_defaults(run=check_command)
+    mount = commands.add_parser("einmessen", help="Lage des L2 an Boden und Wand messen; der Treiber muss dafür aus sein")
+    mount.add_argument("--wand", type=float, required=True,
+                       help="Abstand von der Vorderkante des Sockels zur Wand (m), links und rechts gleich")
+    mount.add_argument("--dauer", type=float, default=10.0, help="Sekunden Messung")
+    mount.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
+    mount.add_argument("--speichern", action="store_true", help="Ergebnis auf diesem Rechner übernehmen")
+    mount.add_argument("--datei", default=str(calibrate.LOCAL))
+    mount.add_argument("--koerper", default=os.environ.get("ROBOTERARM_KOERPER", ""),
+                       help="hardware/arm-body-model/homemy.yaml")
+    add_addresses(mount)
+    mount.set_defaults(run=calibrate_command)
+    add_measurements(commands)
+    args = parser.parse_args(argv)
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,567 @@
+"""From an L2 cloud to obstacles: without the robot itself and without the floor. No ROS here.
+
+Everything works in base_footprint (x forward, y left, z up, origin on the floor).
+"""
+
+import math
+from collections import deque
+from dataclasses import dataclass, field
+from itertools import product
+
+import numpy as np
+
+from .frames import SCAN_HEIGHT, Pose
+from .shapes import Shape, Solids
+from .zones import AXLE, FRONT, MIN_POINTS
+
+
+@dataclass
+class FilterLimits:
+    """Provisional until commissioning stage D2 has measured noise and surfaces."""
+    body_margin: float = 0.03       # m around the fixed body; hides obstacles closer than this
+    arm_margin: float = 0.05        # m around the arm links: noise plus movement within one cloud
+    min_height: float = 0.03        # m above the floor
+    height_per_metre: float = 0.005  # m more per metre of distance, for the error of the floor's tilt
+    max_height: float = 1.35        # m; the robot is 1.29 m high
+    low_height: float = 0.08        # m; below it an obstacle needs several points close together
+    low_points: int = 3
+    max_range: float = 4.0          # m from the robot's centre, for obstacles only
+    voxel: float = 0.05             # m
+    floor_tilt_deg: float = 6.0     # largest tilt and height of the floor against the robot
+    floor_offset: float = 0.03
+    floor_noise: float = 0.02
+    floor_points: int = 80
+    memory: float = 2.5             # s an obstacle is kept; thin ones are missing in the clouds for up to 2.4 s
+
+
+@dataclass
+class Result:
+    obstacles: np.ndarray           # (n, 3), z is the height above the floor
+    clearing: np.ndarray            # (n, 3) everything seen that is not the robot, for ray tracing
+    surroundings: np.ndarray        # the same with every point, for measuring
+    floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
+    floor_seen: bool
+    floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
+    arms_free: tuple                # (forward in m, turning left, turning right in rad) before an arm or the rear touches
+    turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
+    counts: dict = field(default_factory=dict)
+
+
+def outside(points, shapes, margin):
+    """Mask of the points that lie in none of the shapes."""
+    keep = np.ones(len(points), bool)
+    if not len(shapes) or not len(points):
+        return keep
+    centres, reach = np.array([s.centre for s in shapes]), np.array([s.reach() for s in shapes]) + 2 * margin
+    low, high = (centres - reach[:, None]).min(axis=0), (centres + reach[:, None]).max(axis=0)
+    x, y, z = points.T
+    around = np.flatnonzero((x >= low[0]) & (x <= high[0]) & (y >= low[1]) & (y <= high[1]) & (z >= low[2]) & (z <= high[2]))
+    p = points[around]                          # most points are nowhere near the robot
+    x, y, z = p.T
+    free = np.ones(len(p), bool)
+    for shape, (cx, cy, cz), r in zip(shapes, centres, reach):
+        near = np.flatnonzero(free & (np.abs(z - cz) <= r) & (np.abs(y - cy) <= r) & (np.abs(x - cx) <= r))
+        if len(near):
+            free[near[shape.inside(p[near], margin)]] = False
+    keep[around] = free
+    return keep
+
+
+RINGS = (0.55, 0.8, 1.2, 1.7, 2.5)     # m from the robot's centre
+NEAR_RINGS = 3                          # the floor must begin within these; further away it could be anything flat
+PRIOR_TILT, PRIOR_OFFSET, NOISE = math.radians(2.0), 0.01, 0.01
+NEAR_KEEP, NEAR_AGE = 0.25, 60.0        # m from arms and body, s
+SEEN_THROUGH = 0.012                    # m beside a ray
+LOW_AHEAD, LOW_CUT = 1.2, 0.04          # m
+LOW_POINTS, LOW_SIGMAS = 8, 4.0         # points above that height, standard deviations above a carpet
+NOISE_MOST = 0.04               # m; a sensor worse than this is not followed any further
+
+
+def _narrow(xy):
+    """Points along a line, such as the foot of a wall, do not make a floor."""
+    return np.linalg.eigvalsh(np.cov(xy.T))[0] < 0.025 ** 2
+
+
+def _least_squares(p):
+    """Plane through p. A weak pull towards a flat floor keeps it steady with few points."""
+    rows = np.vstack([np.column_stack([p[:, 0], p[:, 1], np.ones(len(p))]),
+                      np.diag([NOISE / PRIOR_TILT, NOISE / PRIOR_TILT, NOISE / PRIOR_OFFSET])])
+    return np.linalg.lstsq(rows, np.concatenate([p[:, 2], np.zeros(3)]), rcond=None)[0]
+
+
+def fit_floor(points, limits, rng):
+    """Plane z = a x + b y + c of the floor the robot stands on, or None.
+
+    It starts right in front of the wheels and follows the floor outwards only as far as it really
+    continues. A fit over everything at once would tilt towards a low platform and hide its edge.
+    """
+    slope, noise = math.tan(math.radians(limits.floor_tilt_deg)), limits.floor_noise
+    r = np.hypot(points[:, 0], points[:, 1])
+    near = (r < RINGS[-1]) & (np.abs(points[:, 2]) < limits.floor_offset + noise + slope * r)
+    p, r = points[near], r[near]
+    flat = np.column_stack([p[:, 0], p[:, 1], np.ones(len(p))])
+
+    def allowed(planes):
+        return (np.hypot(planes[:, 0], planes[:, 1]) <= slope) & (np.abs(planes[:, 2]) <= limits.floor_offset)
+
+    first = next((i for i, ring in enumerate(RINGS[:NEAR_RINGS]) if (r < ring).sum() >= limits.floor_points), None)
+    if first is None:
+        return None
+    start = np.flatnonzero(r < RINGS[first])
+    three = start[rng.integers(len(start), size=(150, 3))]
+    three = three[np.abs(np.linalg.det(flat[three])) > 1e-3]
+    planes = np.vstack([np.linalg.solve(flat[three], p[three, 2][..., None])[..., 0], np.zeros(3)])
+    planes = planes[allowed(planes)]
+    fits = np.abs(p[start, 2][:, None] - flat[start] @ planes.T) < noise
+    plane = planes[np.argmax(fits.sum(axis=0))]
+    for i, ring in enumerate(RINGS[first:]):
+        residual = np.abs(p[:, 2] - flat @ plane)
+        added = r < ring if i == 0 else (r < ring) & (r >= RINGS[first + i - 1])
+        if i and added.any() and (residual[added] < noise).mean() < 0.5:
+            break                                       # the floor does not continue here
+        for _ in range(2):
+            close = (r < ring) & (np.abs(p[:, 2] - flat @ plane) < noise)
+            if close.sum() < limits.floor_points / 2 or _narrow(p[close, :2]):
+                return None
+            plane = _least_squares(p[close])
+    return plane if allowed(plane[None])[0] else None
+
+
+def level(points, plane):
+    """Turn and shift the points so that the plane becomes z = 0."""
+    a, b, c = plane
+    n = np.array([-a, -b, 1.0]) / math.sqrt(a * a + b * b + 1)
+    x = np.array([1.0, 0, 0]) - n[0] * n
+    x /= np.linalg.norm(x)
+    return (points - [0, 0, c]) @ np.column_stack([x, np.cross(n, x), n])
+
+
+def cells(points, size):
+    """Number of the cell of every point, and how many points each cell has."""
+    key = np.floor(points / size).astype(np.int64) + (1 << 20)
+    code = np.zeros(len(points), np.int64)
+    for column in key.T:
+        code = (code << 21) | column
+    _, index, counts = np.unique(code, return_inverse=True, return_counts=True)
+    return index, counts
+
+
+def thin(points, size):
+    """Keep the point nearest to the robot in every cell."""
+    if not len(points):
+        return points
+    order = np.argsort(np.hypot(points[:, 0], points[:, 1]), kind="stable")
+    index, _ = cells(points[order], size)
+    return points[np.sort(order[np.unique(index, return_index=True)[1]])]
+
+
+def condense(points, weights, size):
+    """(points, weights): the weighted mean of every cell and how many points it stands for."""
+    if not len(points):
+        return points, weights
+    index, _ = cells(points, size)
+    total = np.bincount(index, weights)
+    return np.column_stack([np.bincount(index, weights * points[:, i]) / total for i in range(3)]), total
+
+
+def _in_cells_of(points, others, size):
+    """Mask of the points that share a cell with one of the others, in one of two shifted grids."""
+    same = np.zeros(len(points), bool)
+    for shift in (0.0, size / 2):
+        codes = [(k[:, 0] << 42) | (k[:, 1] << 21) | k[:, 2]
+                 for k in (np.floor((p + shift) / size).astype(np.int64) + (1 << 20) for p in (points, others))]
+        same |= np.isin(*codes)
+    return same
+
+
+STRAYS = 0.20                   # share of a neighbouring cell's points below which a cell is only its noise
+
+
+def without_strays(points, weights, size):
+    """Drops cells that hold only the stray points of a well visible surface right beside them."""
+    if len(points) < 2:
+        return points, weights
+    key = np.floor(points / size).astype(np.int64) + (1 << 20)
+    code = (key[:, 0] << 42) | (key[:, 1] << 21) | key[:, 2]
+    order = np.argsort(code)
+    known, best = code[order], np.zeros(len(points))
+    for x in (-1, 0, 1):
+        for y in (-1, 0, 1):
+            for z in ((-1, 0, 1) if x == y == 0 else (0,)):
+                other = code + (x << 42) + (y << 21) + z
+                at = np.minimum(np.searchsorted(known, other), len(known) - 1)
+                best = np.maximum(best, np.where(known[at] == other, weights[order[at]], 0.0))
+    keep = weights >= STRAYS * best
+    return points[keep], weights[keep]
+
+
+REACH_MARGIN = 0.03             # m around arms and held object when looking ahead
+LOOK_AHEAD = 0.8                # m
+LOOK_ROUND = math.radians(76)       # more than a turn of 1 rad/s needs to stop
+TURN_STEP = math.radians(4)
+
+
+def arms_free(obstacles, moving, body=()):
+    """How far the robot can drive forward or turn before an arm, a held object or its rear touches an obstacle.
+
+    The stop zones of the collision monitor begin at the base, but arms and objects reach beyond it. And
+    the robot turns around its wheel axle: the rear swings out to the other side, further than the zones.
+    Heights count: an arm may pass above a table. One point alone may be noise, as in the zones.
+    body: outline of the fixed body; only turning needs it.
+    """
+    turns, ways = [LOOK_ROUND, LOOK_ROUND], np.full(len(obstacles), LOOK_AHEAD)      # way of every point
+    r, angles = np.hypot(obstacles[:, 0] - AXLE, obstacles[:, 1]), np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
+    for i, s in enumerate([*moving, *body]):
+        grown = Shape(s.kind, s.rotation, s.centre, s.size + REACH_MARGIN * (2 if s.kind == "box" else np.array([1, 2])))
+        reach = grown.reach()
+        level_with = np.abs(obstacles[:, 2] - s.centre[2]) < reach
+        those = np.flatnonzero(level_with & (i < len(moving)) & (np.abs(obstacles[:, 1] - s.centre[1]) < reach)
+                               & (obstacles[:, 0] > s.centre[0] - reach)
+                               & (obstacles[:, 0] < s.centre[0] + reach + LOOK_AHEAD))
+        ahead = obstacles[those]
+        if len(ahead):
+            way = grown.cast(ahead, np.tile([-1.0, 0.0, 0.0], (len(ahead), 1)))
+            way[grown.inside(ahead)] = 0.0                  # from inside, cast gives the way out
+            ways[those] = np.minimum(ways[those], way)
+        at = math.hypot(s.centre[0] - AXLE, s.centre[1])
+        if i < len(moving):
+            around = obstacles[level_with & (np.abs(r - at) < reach)]
+        else:                                           # upright: no further than its corners swing out
+            far = (at + grown.size[0] if s.kind == "cylinder"
+                   else math.hypot(abs(s.centre[0] - AXLE) + grown.size[0] / 2, abs(s.centre[1]) + grown.size[1] / 2))
+            around = obstacles[(np.abs(obstacles[:, 2] - s.centre[2]) <= s.size[-1 if s.kind == "cylinder" else 2] / 2
+                                + REACH_MARGIN) & (r <= far)]
+        for i, side in enumerate((1, -1)):
+            tried = angles[angles < turns[i] + 1e-6]
+            if not len(around) or not len(tried):
+                continue
+            c, n = np.cos(side * tried)[:, None], np.sin(side * tried)[:, None]
+            x, y = around[:, 0] - AXLE, around[:, 1]        # the obstacles as seen after turning
+            seen = np.stack([AXLE + c * x + n * y, c * y - n * x, np.broadcast_to(around[:, 2], (len(tried), len(x)))], axis=-1)
+            hit = grown.inside(seen.reshape(-1, 3)).reshape(len(tried), -1).sum(axis=1) >= MIN_POINTS
+            if hit.any():
+                turns[i] = float(tried[np.argmax(hit)] - TURN_STEP)
+    forward = float(np.partition(ways, MIN_POINTS - 1)[MIN_POINTS - 1]) if len(ways) >= MIN_POINTS else LOOK_AHEAD
+    return forward, turns[0], turns[1]
+
+
+REACHING_OUT = 0.40             # m from the axle; what stays within turns inside the stop zones
+VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
+FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
+FLOOR_START = 0.036             # m within 0.6 m: 2 degrees and 15 mm, the tolerance of the mount (calibrate.py)
+FLOOR_DOUBT = 2.5               # s of a floor that differs until the obstacles are no longer trusted
+FLOOR_ADOPT = 10.0              # s until such a floor is taken over without an IMU that could decide
+LEVEL_ERROR = math.tan(math.radians(1.5))       # allowed between a floor and the direction of gravity
+SEEN_SHARE = 0.5                # of the outer corners of arm and object that must be visible at an angle
+
+
+def seen_turns(fixed, moving, pose):
+    """How far to the left and right the L2 sees the way of the arms (rad): up to there, "free" means free.
+
+    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them.
+    """
+    eye, axis = pose.position + SCAN_HEIGHT * pose.rotation[:, 2], pose.rotation[:, 2]
+    outer, arm = [], []                             # corners, and on which side of the robot their arm is
+    for s in moving:
+        half = s.size / 2 if s.kind == "box" else np.array([s.size[0], s.size[0], s.size[1] / 2])
+        corners = s.centre + (np.array(list(product((-1, 1), repeat=3))) * half) @ s.rotation.T
+        outer.append(corners[np.hypot(corners[:, 0] - AXLE, corners[:, 1]) > REACHING_OUT])
+        arm += [s.centre[1] > 0] * len(outer[-1])
+    outer = np.vstack(outer) if outer else np.empty((0, 3))
+    if not len(outer):
+        return LOOK_ROUND, LOOK_ROUND
+    own = Solids([s for s in fixed if not s.inside(eye[None])[0]] + moving)
+    angles = np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
+    found = []
+    for side in (1, -1):
+        c, n = np.cos(side * angles)[:, None], np.sin(side * angles)[:, None]
+        x, y = outer[:, 0] - AXLE, outer[:, 1]
+        way = np.stack([AXLE + c * x - n * y, n * x + c * y, np.broadcast_to(outer[:, 2], (len(angles), len(x)))], axis=-1) - eye
+        far = np.linalg.norm(way, axis=2)
+        rays = way / far[..., None]
+        hidden = own.cast(np.broadcast_to(eye, (rays[..., 0].size, 3)), rays.reshape(-1, 3)).reshape(far.shape) < far
+        seen = ~hidden & (rays @ axis > math.cos(VIEW))
+        limits = []
+        for one in {*arm}:                          # each arm on its own: the other one may be in full view
+            enough = np.append(seen[:, np.array(arm) == one].mean(axis=1) >= SEEN_SHARE, False)
+            begin = int(np.argmax(enough))          # right beside the arm it hides the view itself
+            end = begin + int(np.argmin(enough[begin:]))
+            limits.append(float(angles[end - 1]) if end > begin else 0.0)
+        found.append(min(limits))
+    return tuple(found)
+
+
+def _height(plane):
+    """Largest height of the plane (difference) within 0.6 m around the robot's centre."""
+    return abs(plane[2]) + 0.6 * math.hypot(plane[0], plane[1])
+
+
+def _seen_from(where, then, points):
+    """Points seen from the robot at an earlier position (x, y, yaw), from where it is now."""
+    if where is None or then is None or where == then:
+        return points
+    c, s = math.cos(then[2] - where[2]), math.sin(then[2] - where[2])
+    dx, dy = then[0] - where[0], then[1] - where[1]
+    cw, sw = math.cos(where[2]), math.sin(where[2])
+    return points @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + [cw * dx + sw * dy, cw * dy - sw * dx, 0]
+
+
+class ObstacleFilter:
+    """pose: where the L2 sits on the robot, for the part of the surroundings that the robot itself hides."""
+
+    def __init__(self, robot, limits=None, seed=0, pose=None):
+        self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
+        self.outline = robot.outline()
+        self.rng = np.random.default_rng(seed)
+        self.view = None, (0.0, 0.0)
+        self.floor = None                           # smoothed plane
+        self.other_floor = None                     # (since when, plane) of one that differs
+        self.level = None                           # slope of a level floor as the IMU feels it
+        self.holding = ()
+        self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
+        self.noise = NOISE                          # m along the ray, measured at the floor
+        self.low = deque()                          # the same with every point near the floor ahead
+        self.near = None                            # (position, points, weights, last seen, rays seen through)
+
+    def _steady_floor(self, plane, stamp):
+        """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
+
+        The floor does not jump. A plane that does is a low platform in front of the wheels, or the robot
+        stands tilted on something. The IMU of the L2 tells them apart: a tilted robot feels it.
+        A plane closer to a flat floor under the wheels always wins, so that a wrong start is corrected.
+        """
+        if plane is None:
+            pass
+        elif self.floor is None and stamp is not None and _height(plane) > FLOOR_START:
+            self.floor, self.other_floor = np.zeros(3), (stamp, plane)      # switched on in front of a platform?
+        elif self.floor is None or _height(plane) < _height(self.floor) - 0.01:
+            self.floor, self.other_floor = plane, None
+        elif _height(plane - self.floor) < FLOOR_JUMP:
+            self.floor, self.other_floor = self.floor + 0.3 * (plane - self.floor), None
+        elif stamp is not None:
+            if self.other_floor is None or _height(plane - self.other_floor[1]) > FLOOR_JUMP \
+                    or stamp < self.other_floor[0]:
+                self.other_floor = stamp, plane
+            elif stamp - self.other_floor[0] > (FLOOR_DOUBT if self._is_level(plane) else FLOOR_ADOPT) \
+                    and not (self._is_level(self.floor) and not self._is_level(plane)):
+                self.floor, self.other_floor = plane, None
+        return (self.other_floor is None or stamp is None or stamp - self.other_floor[0] < FLOOR_DOUBT
+                or self._is_level(self.floor))
+
+    def on_gravity(self, up, share=0.01):
+        """up: direction away from the earth in base_footprint, from the IMU; averaged over some 0.4 s."""
+        slope = -np.array(up[:2]) / up[2]
+        self.level = slope if self.level is None else self.level + share * (slope - self.level)
+
+    def _is_level(self, plane):
+        """Can this be the floor under the wheels? Only the IMU knows; without it the answer is no."""
+        return (self.level is not None and np.hypot(*(plane[:2] - self.level)) < LEVEL_ERROR
+                and abs(plane[2]) < FLOOR_JUMP)
+
+    def _measure_noise(self, points, plane):
+        """Range noise from the floor close by; every filter threshold follows it.
+
+        Only points below the floor count: no carpet, platform or shoe can put any there.
+        """
+        p = points[np.hypot(points[:, 0], points[:, 1]) < 1.5]
+        error = p[:, 2] - p[:, :2] @ plane[:2] - plane[2]
+        eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+        error = (error * np.linalg.norm(p - eye, axis=1) / (eye[2] - p[:, 2]))[(error < 0) & (error > -0.12)]
+        if len(error) >= 100:
+            sigma = 1.4826 * float(np.median(-error))
+            self.noise += 0.1 * (min(max(sigma, NOISE / 2), NOISE_MOST) - self.noise)
+
+    def _not_own(self, points, shapes, margin):
+        """Mask without points whose ray hits the robot itself: noise carried them out of its margin."""
+        keep = np.ones(len(points), bool)
+        near = np.flatnonzero(~outside(points, shapes, margin + 4 * self.noise))
+        if len(near):
+            eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+            way = points[near] - eye
+            far = np.linalg.norm(way, axis=1)
+            ray, others = way / far[:, None], [s for s in shapes if not s.inside(eye[None])[0]]
+            eyes, spread = np.broadcast_to(eye, way.shape), 4 * self.noise
+            # Where the ray really hits the robot, nothing behind it can be seen.
+            own = far > Solids(others).cast(eyes, ray) - spread
+            # Where it only passes close by, noise carries a point no further than its spread along the ray.
+            grown = []
+            for s in others:                        # half: a whole margin would hide things in front of the base
+                more = min(margin / 2, 0.8 * float(s.distance(eye[None])[0]))       # the tower front is close to the L2
+                grown.append(Shape(s.kind, s.rotation, s.centre, s.size + more * (2 if s.kind == "box" else np.array([1, 2]))))
+            before = points[near] - np.minimum(spread, 0.9 * far)[:, None] * ray
+            own |= (Solids(grown).cast(before, ray) < 2 * spread) | ~outside(before, grown, 0.0)
+            keep[near] = ~own
+        return keep
+
+    def _remember(self, obstacles, weights, stamp, where):
+        """(obstacles, weights) of the last clouds, seen from where the robot is now."""
+        if self.kept and stamp < self.kept[-1][0]:  # the clock was set back
+            self.kept.clear()
+            self.near = None
+        if where is None and self.kept:             # one missed lookup: the last known position
+            where = self.kept[-1][1]
+        elif where is not None:                     # points without a position would travel with the robot
+            self.kept = deque(old for old in self.kept if old[1] is not None)
+        self.kept.append((stamp, where, obstacles, weights))
+        while stamp - self.kept[0][0] > self.limits.memory:
+            self.kept.popleft()
+        return (np.vstack([_seen_from(where, then, points) for _, then, points, _ in self.kept]),
+                np.concatenate([weights for *_, weights in self.kept]))
+
+    def _can_see(self, points, moving):
+        """Mask of the places where the L2 would see an obstacle: not masked, not behind the robot itself."""
+        fixed, limits = self.robot.fixed(), self.limits
+        eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+        way = points - eye
+        far = np.linalg.norm(way, axis=1)
+        own = Solids([s for s in fixed + moving if not s.inside(eye[None])[0]])
+        return ((own.cast(np.broadcast_to(eye, way.shape), way / far[:, None]) > far)
+                & outside(points, fixed, limits.body_margin) & outside(points, moving, limits.arm_margin)
+                & self._not_own(points, fixed, limits.body_margin) & self._not_own(points, moving, limits.arm_margin))
+
+    def _keep_near(self, stamp, where, present, moving, rays):
+        """(points, weights) of the last result close to the robot that vanished from a place it cannot see.
+
+        Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
+        to pass through its place, or the robot has to move so that it can see the place again.
+        """
+        nothing = np.empty((0, 3)), np.empty(0)
+        if not self.near:
+            return nothing
+        where = self.kept[-1][1] if where is None else where
+        then, points, weights, last, through = self.near
+        points = _seen_from(where, then, points)
+        some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
+        some[some] = ~_in_cells_of(points[some], present, self.limits.voxel)
+        shapes = self.robot.fixed() + moving
+        some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
+        some[some] = ~self._can_see(points[some], moving)
+        points, weights, last, through = points[some], weights[some], last[some], through[some]
+        if len(points):
+            eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+            ray, spot = (rays - eye).astype(np.float32), (points - eye).astype(np.float32)
+            r, d = np.linalg.norm(ray, axis=1), np.linalg.norm(spot, axis=1)
+            along = (ray / r[:, None]) @ spot.T                             # (rays, points): how far along the ray
+            beside = np.sqrt(np.maximum(d ** 2 - along ** 2, 0))
+            meets, further = (beside < SEEN_THROUGH) & (along > 0), r[:, None] - along
+            enough = 3.5 * self.noise + 0.01
+            # Beside a thin post many rays pass, but some still end on it.
+            through += (meets & (further > enough)).sum(axis=0) - 3.0 * (meets & (np.abs(further) <= enough)).sum(axis=0)
+            stays = through < MIN_POINTS
+            points, weights, last, through = points[stays], weights[stays], last[stays], np.maximum(through[stays], -6.0)
+        self.near = where, points, weights, last, through
+        return points, weights
+
+    def _note_near(self, obstacles, weights, stamp, where):
+        """Remembers the present result for the moment when parts of it go out of sight."""
+        where = self.kept[-1][1] if where is None else where
+        known = self.near if self.near else (where, np.empty((0, 3)), *(np.empty(0),) * 3)
+        close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
+        n = int(close.sum())
+        self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
+                     np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]))
+
+    def _low_ahead(self, points, stamp, where):
+        """Low things ahead that drown in the noise of a single cloud.
+
+        Over all remembered clouds clearly more points of such a cell lie above 4 cm than the noise puts
+        there over a carpet of 2 cm, which counts as floor.
+        """
+        if where is None and self.low:
+            where = self.low[-1][1]
+        near = ((points[:, 0] > FRONT) & (points[:, 0] < FRONT + LOW_AHEAD) & (np.abs(points[:, 1]) < 0.45)
+                & (np.abs(points[:, 2]) < 0.05 + 3 * self.noise))
+        if self.low and not 0 <= stamp - self.low[-1][0] < self.limits.memory:
+            self.low.clear()
+        self.low.append((stamp, where, points[near]))
+        while stamp - self.low[0][0] > self.limits.memory:
+            self.low.popleft()
+        if 3 * self.noise <= 1.2 * self.limits.min_height:              # one cloud is enough
+            return np.empty((0, 3))
+        p = np.vstack([_seen_from(where, *old) for _, *old in self.low])
+        if not len(p):
+            return p
+        carpet = 0.5 * math.erfc((LOW_CUT - 0.02) / (0.85 * self.noise) / math.sqrt(2))     # seen from above at a slant
+        size, found = self.limits.voxel, []
+        for shift in ((0, 0), (0.5, 0), (0, 0.5), (0.5, 0.5)):              # one of the grids fits a small thing best
+            index, counts = cells(p[:, :2] + np.array(shift) * size, size)
+            above = np.bincount(index, p[:, 2] > LOW_CUT)
+            clear = carpet + LOW_SIGMAS * np.sqrt(carpet * (1 - carpet) / counts)
+            those = np.flatnonzero((above >= LOW_POINTS) & (above > clear * counts))
+            found.append(np.column_stack([np.bincount(index, p[:, i]) / counts for i in range(3)])[those])
+        return np.vstack(found)
+
+    def _forget_gripped(self, moving, holding, where):
+        """What the gripper has just closed around was an obstacle a moment ago."""
+        if tuple(holding) != self.holding:
+            self.holding = tuple(holding)
+            free = [outside(_seen_from(where, then, points), moving, self.limits.arm_margin) for _, then, points, _ in self.kept]
+            self.kept = deque((stamp, then, points[keep], weights[keep])
+                              for keep, (stamp, then, points, weights) in zip(free, self.kept))
+            if self.near:
+                then, points, *rest = self.near
+                keep = outside(_seen_from(where, then, points), moving, self.limits.arm_margin)
+                self.near = then, points[keep], *(part[keep] for part in rest)
+
+    def _seen_turns(self, moving, angles, lowered, holding):
+        """The arms mostly stand still while the robot drives, so the last answer is kept."""
+        pose = [round(math.degrees(q)) for arm in sorted(angles) for _, q in sorted(angles[arm].items())]
+        key = pose, round(lowered, 2), sorted(holding)
+        if self.view[0] != key:
+            self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
+        return self.view[1]
+
+    def process(self, points, angles, lowered, holding=(), stamp=None, where=None):
+        """points: (n, 3) in base_footprint as measured; the next three as in RobotModel.moving.
+
+        stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
+        time, None: it stands still.
+        """
+        limits = self.limits
+        moving = self.robot.moving(angles, lowered, holding)
+        off_body = outside(points, self.robot.fixed(), limits.body_margin)
+        off_arms = outside(points, moving, limits.arm_margin)
+        rest = points[off_body & off_arms]
+        rest = rest[self._not_own(rest, self.robot.fixed(), limits.body_margin)]
+        rest = rest[self._not_own(rest, moving, limits.arm_margin)]
+
+        plane = fit_floor(rest, limits, self.rng)
+        seen = plane is not None
+        before = self.floor
+        sure = self._steady_floor(plane, stamp)     # without a floor in view the last one stays
+        if before is not None and _height(self.floor - before) > FLOOR_JUMP / 2:
+            self.kept.clear()                       # their heights belong to another floor
+            self.low.clear()
+            self.near = None
+        if seen and self.other_floor is None:
+            self._measure_noise(rest, self.floor)
+        plane = np.zeros(3) if self.floor is None else self.floor
+        rest = level(rest, plane)
+        # The clearing cloud keeps far points: a ray must pass over a table that is gone to erase it.
+        r = np.hypot(rest[:, 0], rest[:, 1])
+        least = max(limits.min_height, 3 * self.noise)
+        lowest = least + limits.height_per_metre * r
+        candidates = rest[(rest[:, 2] >= lowest) & (rest[:, 2] <= limits.max_height) & (r <= limits.max_range)]
+        if len(candidates):
+            index, _ = cells(candidates[:, :2], 2 * limits.voxel)
+            low = candidates[:, 2] < (top := max(limits.low_height, least + 0.05))
+            counts = np.bincount(index, candidates[:, 2] < top + 0.15)     # a table top above does not count
+            candidates = candidates[~low | (counts[index] >= limits.low_points)]
+        obstacles, weights = condense(candidates, np.ones(len(candidates)), limits.voxel)
+        if stamp is not None:
+            self._forget_gripped(moving, holding, where)
+            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where), limits.voxel),
+                                                limits.voxel)
+            if limits.memory:
+                near = self._keep_near(stamp, where, obstacles, moving, points)
+                self._note_near(obstacles, weights, stamp, where)
+                obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
+        obstacles, weights = without_strays(obstacles, weights, limits.voxel)
+        if stamp is not None:
+            low = self._low_ahead(rest, stamp, where)
+            obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
+        return Result(obstacles, thin(rest, limits.voxel), rest,
+                      (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
+                      arms_free(obstacles, moving, self.outline), self._seen_turns(moving, angles, lowered, holding),
+                      {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
+                       "obstacles": len(candidates)})

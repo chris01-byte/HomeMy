@@ -1,0 +1,130 @@
+"""The whole chain as the launch file starts it. Every program is killed once and must come back by itself."""
+
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+try:
+    import rclpy
+    from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
+    from geometry_msgs.msg import TransformStamped, Twist
+    from std_msgs.msg import String
+    from std_srvs.srv import Trigger
+    from tf2_ros import TransformBroadcaster
+    get_package_share_directory("homemy_l2")
+    get_package_share_directory("nav2_collision_monitor")
+except (ImportError, PackageNotFoundError):
+    pytest.skip("needs ROS 2, Nav2 and the built package", allow_module_level=True)
+
+from conftest import BODY_MODEL
+
+from homemy_l2.driver_node import to_stamp
+
+PROGRAMS = ("l2_driver", "l2_filter", "speed_governor", "collision_monitor", "stop_latch")
+
+
+class Robot:
+    """Sends odometry and one command without a pause, as a planner that knows nothing of the faults."""
+
+    def __init__(self):
+        self.node = rclpy.create_node("planner")
+        self.command = self.node.create_publisher(Twist, "cmd_vel_smoothed", 1)
+        self.odometry = TransformBroadcaster(self.node)
+        self.release = self.node.create_client(Trigger, "stop_latch/release")
+        self.speed, self.moving_at, self.states = 0.0, 0.0, []
+        self.node.create_subscription(Twist, "cmd_vel_protected", self._protected, 10)
+        self.node.create_subscription(String, "stop_latch/state", lambda m: self.states.append(m.data), 10)
+
+    def _protected(self, msg):
+        if msg.linear.x > 0.1:
+            self.moving_at = time.time()
+
+    def run(self, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            t = TransformStamped(child_frame_id="base_footprint")
+            t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", to_stamp(time.time()), 1.0
+            self.odometry.sendTransform(t)
+            if self.speed:
+                msg = Twist()
+                msg.linear.x = self.speed
+                self.command.publish(msg)
+            until = time.time() + 0.05
+            while time.time() < until:
+                rclpy.spin_once(self.node, timeout_sec=0.01)
+
+    def moves(self):
+        return time.time() - self.moving_at < 0.3
+
+    def until_it_moves(self, limit):
+        start = time.time()
+        while not self.moves():
+            assert time.time() - start < limit, self.states[-3:]
+            self.run(0.1)
+        return time.time() - start
+
+
+def processes(name):
+    found = subprocess.run(["pgrep", "-f", f"/{name} --ros-args.*__node:={name}"], capture_output=True, text=True)
+    return [int(pid) for pid in found.stdout.split()]
+
+
+@pytest.fixture(scope="module")
+def robot(tmp_path_factory):
+    # As on the robot. LOCALHOST (conftest.py) would silently switch the shared memory of Fast DDS back on.
+    before = dict(os.environ)
+    os.environ.pop("ROS_AUTOMATIC_DISCOVERY_RANGE", None)
+    env = dict(os.environ, ROBOTERARM_KOERPER=str(BODY_MODEL), XDG_RUNTIME_DIR=str(tmp_path_factory.mktemp("run")))
+    os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB"
+    file = tmp_path_factory.mktemp("log") / "launch.log"
+    log = file.open("w")
+    launch = subprocess.Popen([sys.executable, shutil.which("ros2"), "launch", "homemy_l2", "l2.launch.py", "sim:=true", "arms:=false",
+                               "protection:=true"], env=env, stdout=log, stderr=log, start_new_session=True)
+    rclpy.init()
+    r = Robot()
+    try:
+        assert r.release.wait_for_service(20), file.read_text()[-2000:]
+        for _ in range(15):
+            r.run(1.0)
+            answer = r.release.call_async(Trigger.Request())
+            rclpy.spin_until_future_complete(r.node, answer, timeout_sec=2)
+            if answer.done() and answer.result().success:
+                break
+        r.speed = 0.2
+        r.until_it_moves(10)
+        yield r
+    finally:
+        os.killpg(launch.pid, signal.SIGINT)
+        try:
+            launch.wait(15)
+        except subprocess.TimeoutExpired:
+            os.killpg(launch.pid, signal.SIGKILL)
+        rclpy.shutdown()
+        os.environ.clear()
+        os.environ.update(before)
+
+
+def test_nobody_uses_shared_memory(robot):
+    """A killed program would leave its lock in there and stop the others for good."""
+    for name in PROGRAMS:
+        [pid] = processes(name)
+        assert "/dev/shm/fastrtps" not in Path(f"/proc/{pid}/maps").read_text(), name
+
+
+@pytest.mark.parametrize("program", PROGRAMS)
+def test_comes_back_by_itself(robot, program):
+    robot.run(1.0)
+    before = processes(program)
+    assert before and robot.moves()
+    for pid in before:
+        os.kill(pid, signal.SIGKILL)
+    robot.run(1.0)
+    assert not robot.moves(), f"moves without {program}"
+    print(f"{program}: drives again after {1 + robot.until_it_moves(30):.1f} s")
+    assert processes(program) != before

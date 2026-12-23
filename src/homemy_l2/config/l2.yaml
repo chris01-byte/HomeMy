@@ -1,0 +1,81 @@
+# Factory addresses of the L2 (manual v1.1). The limits are provisional until stage D2.
+l2_driver:
+  ros__parameters:
+    lidar_ip: 192.168.1.62
+    lidar_port: 6101
+    host_ip: 192.168.1.2
+    host_port: 6201
+    frame_id: l2_lidar
+    imu_frame_id: l2_imu
+    publish_unusable: false     # true only for looking at a faulty sensor, never while driving
+    cloud_turn: 0.5             # head turns per cloud
+    silence: 0.3                # s
+    max_cloud: 0.3              # s; must be longer than cloud_turn takes
+    min_sweep_deg: 190.0
+    min_head_hz: 3.0
+    max_loss: 0.2
+    min_echo: 0.2
+
+l2_filter:
+  ros__parameters:
+    base_frame: base_footprint
+    frame_id: l2_lidar
+    imu_frame_id: l2_imu
+    mount:                      # planned, docs/decisions/2026-12-22-l2-in-tower-front.md; measured in stage D1
+      scan_point: [0.155, 0.0, 0.950]
+      tilt_deg: 20.0
+      yaw_deg: 0.0
+      roll_deg: 0.0
+    # body_model and arm_description come from the launch file
+    with_arms: true             # false only while no arm is mounted
+    joint_states:
+      rechts: arm_rechts/joint_states
+      links: arm_links/joint_states
+    gripper_status:
+      rechts: arm_rechts/greifer/status
+      links: arm_links/greifer/status
+    memory: 2.5                 # s an obstacle is kept, moved by the odometry; thin ones are missing for up to 2.4 s
+    odom_frame: odom
+    held:                       # room for an object while the gripper reports that it holds one
+      link: arm_grasp_point
+      below: 0.08               # m; a 30 cm bottle, gripped 5 to 6 cm above its bottom as the arm does
+      above: 0.25
+      width: 0.09
+    lift:
+      topic: lift/joint_states  # position: metres below the top; "" uses the value of fixed
+      joint: lift
+      fixed: 0.0
+    joint_state_tolerance: 0.1  # s
+    body_margin: 0.03           # m; obstacles closer to the body than this are hidden
+    arm_margin: 0.05
+    min_height: 0.03            # m above the floor
+    height_per_metre: 0.005
+    max_height: 1.35
+    low_height: 0.08            # m; below it an obstacle needs low_points points close together
+    low_points: 3
+    max_range: 4.0
+    voxel: 0.05
+    floor_tilt_deg: 6.0
+    floor_offset: 0.03
+    floor_noise: 0.02
+    floor_points: 80
+
+table_edge:
+  ros__parameters:
+    odom_frame: odom
+    clouds: 2                   # one full head turn
+    min_height: 0.55            # m
+    max_height: 0.94            # m, just below the L2
+    max_distance: 2.0           # m from the robot's centre
+    half_width: 0.6
+    strip: 0.05
+    min_strips: 6
+    min_depth: 0.15
+    max_residual: 0.010
+    max_angle_deg: 45.0
+    free_half_width: 0.40
+    max_height_spread: 0.012
+    noise: 0.008
+    distance_bias: 0.004
+    angle_bias_deg: 0.4
+    height_bias: 0.002

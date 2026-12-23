@@ -1,0 +1,68 @@
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+from conftest import BODY_MODEL
+
+from homemy_l2.robot_model import load_body
+from homemy_l2.zones import AXLE, BODY, FRONT, MIN_POINTS, REAR, SIDE, SWING, body_distance, stopping_distance, zones
+
+CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
+
+
+def test_configuration_matches_the_calculation():
+    zone = yaml.safe_load(CONFIG.read_text())["collision_monitor"]["ros__parameters"]["stop_zone"]
+    assert zone["velocity_polygons"] == [z.name for z in zones()]
+    assert zone["min_points"] == MIN_POINTS
+    for z in zones():
+        given = zone[z.name]
+        assert yaml.safe_load(given["points"]) == [pytest.approx(list(p)) for p in z.points], z.name
+        assert (given["linear_min"], given["linear_max"]) == z.linear
+        assert (given["theta_min"], given["theta_max"]) == z.turning
+
+
+@pytest.mark.parametrize("speed, distance", [(0.0, 0.03), (0.05, 0.0475), (0.3, 0.21), (0.5, 0.43)])
+def test_stopping_distance(speed, distance):
+    assert stopping_distance(speed) == pytest.approx(distance)
+
+
+def test_every_zone_holds_the_robot_and_the_distance_to_stop():
+    corner = np.radians(np.arange(90, 181, 10))                             # rear corners of the base, radius 0.10 m
+    base = [(FRONT, 0.25), (FRONT, -0.25)]
+    base += [(REAR + 0.1 + 0.12 * np.cos(a), y * (0.15 + 0.12 * np.sin(a))) for a in corner for y in (1, -1)]
+    arms = [(x, y) for x in (0.055, -0.055) for y in (0.314, -0.314)]       # hanging, hardware/arm-body-model/homemy.yaml
+    for z in zones():
+        assert all(z.holds(*c) for c in base + arms), z.name
+        assert not z.holds(FRONT + 5, 0)
+    for z in zones()[:4]:
+        assert z.holds(FRONT + stopping_distance(z.linear[1]) - 1e-9, 0)
+        assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
+
+
+def test_the_round_zone_holds_the_whole_turn_around_the_axle():
+    zone = zones()[4]
+    for a in np.radians(np.arange(0, 360, 5)):
+        assert zone.holds(AXLE + (SWING + 0.04) * np.cos(a), (SWING + 0.04) * np.sin(a))
+    assert not zone.holds(AXLE - SWING - 0.09, 0) and not zone.holds(AXLE, SWING + 0.09)
+
+
+def test_the_robot_can_creep_to_a_table():
+    # the J1 axis stands 0.25 to 0.30 m from the edge, docs/knowledge/table-approach.md
+    assert not zones()[0].holds(0.251, 0)
+
+
+def test_three_boxes_stand_for_the_body():
+    for part in load_body(BODY_MODEL).boxes:
+        low, high = part.centre - part.size / 2, part.centre + part.size / 2
+        assert any((low >= np.array(lo) - 0.01).all() and (high <= np.array(hi) + 0.01).all() for lo, hi in BODY), part
+    assert body_distance(np.array([[0.305, 0, 0.1], [0.24, 0, 0.8], [0.0, 0.0, 0.2]])) == pytest.approx([0.1, 0.1, 0.0])
+
+
+def test_older_measurements_need_more_room():
+    assert stopping_distance(0.4, 0.25) - stopping_distance(0.4, 0.15) == pytest.approx(0.04)
+
+
+def test_the_l2_itself_belongs_to_the_body():
+    """The filter hides what is within 3 cm of its box, so something there must count as close."""
+    assert body_distance(np.array([[0.27, 0.0, 0.95]])) == pytest.approx([0.04])

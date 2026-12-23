@@ -10,7 +10,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Active Architecture
 
-- HomeMy uses an onboard Linux computer as the only computer required for customer startup.
+- One onboard computer with Ubuntu 24.04 and ROS 2 Jazzy is all that customer startup requires.
 - Developer mode keeps normal Ubuntu login and HDMI desktop through `graphical.target`.
 - Customer mode will use `homemy.target` without a customer Ubuntu login, GUI, terminal, or manual ROS command.
 - systemd starts and supervises product services; it does not supply the customer interface.
@@ -30,20 +30,21 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - The battery's external 60 A fuse is the only melting fuse. TPS26631 devices protect the PC and 5 V converter inputs; one TPS48110-Q1 motion gate protects passive arm, drive, and lift-converter outputs.
 - The external 5 V converter is to provide at least 5 V/5 A continuous; no software current limit is credited as its protection.
 - The external AI server remains remote and optional. Its failure maps to READY_LIMITED only after local mandatory checks pass.
-- STL-27L is the primary planned local 2D source for the validated floor and near-field operating envelope. An OAK-D-S2, the same model as on Amadeus, provides complementary local 3D depth geometry; the OAK 4D is not available.
+- STL-27L stays the primary 2D source for the floor plane at about 0.15 m, rear included. An accepted Unitree L2 at the tower front (0.95 m, 20° down) adds 3D obstacles above that plane and measures table edges; an OAK-D-S2, the same model as on Amadeus, is the camera for perception and takes no part in driving (owner, 2026-12-23).
+- Navigation is hybrid: maps, localization and `robot_navigation` stay 2D; L2 points feed the obstacle layers and the collision monitor. Evidence: `docs/decisions/2026-12-20-4d-lidar-on-tower.md`.
 - An HWT601-AGV-485 six-axis IMU is planned for yaw-rate-aided odometry on its own read-only RS485 port. It has no absolute heading and is never a movement authority. Its main purpose is heading on tile joints, where Amadeus measured chassis yaw that wheel encoders did not see.
 - The STL-27L sits inside the base at the front and scans through an open slot in the structural acrylic ring, about 164 mm above the floor in the CAD model. Two struts and four slot webs give six predicted blind sectors, 34 degrees in total. A closed acrylic window failed the owner's test.
 - HomeMy has no autonomous exploration. A technician or the customer drives it once through all rooms with the same DualShock gamepad as Amadeus, without a dead-man button by owner decision, to build one map of the home. The controller is wireless and mapping mode is switched on in the app; rooms are then managed in the app as named areas on that saved map, following the Amadeus app concept.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
 - Until the PMU exists, the lifecycle manager is bridged: a node reports READY and "emergency stop not pressed" as fixed values and checks nothing (owner decision 2026-11-19, `contracts/ros/system-lifecycle.md`). An external emergency-stop switch built into the hardware secures the prototype (owner decision 2026-11-20); the software does not read it.
-- Power-on, restart, and ready state never start motion by themselves. Within an active mission or mode a stop is a pause: only an emergency stop or a hardware fault latches, everything else heals by itself within fixed limits (owner decision 2026-11-17).
+- Power-on, restart, and ready state never start motion by themselves. Within an active mission or mode a stop is a pause: only an emergency stop or a hardware fault latches, everything else heals by itself within fixed limits (owner decision 2026-11-17). After L2 or software faults the robot heals itself as well (`docs/decisions/2026-12-22-self-healing.md`).
 
 ## Active Transfer Scope
 
 - ESS23-RS drivebase behavior is adapted from roboter_ws through the non-moving HomeMy commissioning contract (`src/homemy_drivebase`). All HomeMy vehicle measurements remain open.
 - STL-27L driver configuration, scan normalization, and a check tool are adapted (`src/homemy_lidar_bringup`); the scan stays locked away from every consumer until the LiDAR frame and mask are commissioned on HomeMy.
 - robot_navigation may be adapted only as a hardware-independent Nav2 and simulation candidate. Its real profile awaits HomeMy footprint, LiDAR, obstacle protection, movement gate, and safety commissioning.
-- Local OAK-D-S2 depth is a proposed complementary obstacle-protection candidate governed by `contracts/hardware/obstacle-protection.md`. It remains local; no camera bring-up or protection code has been copied.
+- The L2 protection role (`contracts/hardware/obstacle-protection.md`) is new to HomeMy, not a transfer. `src/homemy_l2`: driver, filter, Nav2 stop, edge. OAK depth stays a semantic-perception input.
 - Semantic perception and grasping are architecture-only. No YOLO, Grounding DINO, SAM2, grasp model, local camera bring-up, or manipulation code is selected for transfer.
 - HWT601 reading is adapted from roboter_ws development commit `08a4b9a` (not on main) under `contracts/hardware/imu-commissioning.md`; the yaw-rate aid is new and fusion is opt-in. Mount, axes, bias, noise, timing, and tuning are HomeMy measurements.
 - Gamepad driving, the versioned map store, the room overlay, and the map and room parts of the Amadeus iOS app may be adapted from `05439c7`. Gamepad driving needs a HomeMy manual-drive contract first. Autonomous exploration is excluded.
@@ -74,10 +75,11 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 5. Define and simulate the ESP32 power/lifecycle state machine, button timing, heartbeat, hardware latches, event log, and LED behavior before connecting actuators.
 6. Done in simulation 2026-11-20: the drive driver is ported and tested against simulated motors. Next on hardware: steps H1 and H2 of `contracts/hardware/drivebase-commissioning.md` (read-only identification and encoder check), with a person present.
 7. Done in simulation 2026-11-20: LiDAR scan normalization with variable-beam inputs, also from the unchanged vendor driver. Next on hardware: steps L0 to L4 of `contracts/hardware/lidar-commissioning.md`, without motors.
-8. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
-9. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
-10. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before OAK or LiDAR data can affect movement.
-11. Use synthetic RGB-D fixtures to evaluate semantic perception and grasping before selecting model implementations or enabling manipulation.
+8. L2 path is ready on the synthetic L2 (`src/homemy_l2`). Ordered; then D1 to D5 (`hardware/l2-mount/`).
+9. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
+10. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
+11. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before L2 or STL-27L data can affect movement.
+12. Use synthetic RGB-D fixtures to evaluate semantic perception and grasping before selecting model implementations or enabling manipulation.
 
 ## Context Entry Points
 
@@ -93,7 +95,7 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 10. `contracts/ros/system-lifecycle.md` for appliance behavior.
 11. `contracts/hardware/drivebase-commissioning.md` for ESS23-RS adaptation.
 12. `contracts/hardware/lidar-commissioning.md` for STL-27L adaptation.
-13. `contracts/hardware/obstacle-protection.md` for STL-27L/OAK-D-S2 protection roles and O0-O5 evidence.
+13. `contracts/hardware/obstacle-protection.md` for STL-27L/L2 protection roles, the coverage boundary and D0-D5 evidence.
 14. `contracts/hardware/navigation-commissioning.md` for `robot_navigation` assessment.
 15. `integration/roboter_ws/TRANSFER_MANIFEST.md` for incoming transfers.
 16. `docs/decisions/2026-08-31-semantic-perception-and-grasping.md` for the proposed semantic perception and grasping pipeline.
@@ -108,6 +110,7 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 25. `src/homemy_simulation/README.md` and `src/homemy_bringup/README.md` for the test stand and the `drive_sim` profile.
 26. `src/homemy_description/README.md` for the robot model and its frames; `src/homemy_drivebase/README.md` for the drive driver, its three locks, and the steps to the first real drive; `src/homemy_lidar_bringup/README.md` and `src/homemy_state_estimation/README.md` for the LiDAR chain and the IMU; `docs/runbooks/first-bring-up.md` for the first start on the robot.
 27. `src/homemy_mission/README.md` and `src/homemy_navigation/README.md` for driving to a room, localization on the saved map, and Nav2.
+28. `docs/knowledge/README.md` for facts on body, sensors, L2, arm and table approach.
 
 ## Open Decisions
 
@@ -116,8 +119,8 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.
 - Final production mechanics: enclosure, component-height envelope, airflow, service access, busbar geometry, battery enclosure/venting, and chassis heat-spreader interface.
 - Exact Power-button timing, heartbeat, non-volatile logging, and temperature thresholds start as configurable Revision-A choices and become production limits only after validation.
-- Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology.
-- Final onboard Linux computer specification and measured ROS power budget.
+- Exact HomeMy emergency-stop, movement-gate, command-ownership, and safe-stop topology; adopt `docs/decisions/2026-12-22-power-button-releases.md`.
+- Final onboard computer hardware and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
 - Final RobStride joint selection/reduction, USB-CAN adapter, CAN identifiers/message contract, and RS485 addressing/update rates.
 - HWT601 mount location, supply, third serial adapter, axis mapping, and behavior on IMU loss.

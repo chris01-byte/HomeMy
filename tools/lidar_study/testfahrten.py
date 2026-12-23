@@ -1,0 +1,280 @@
+"""Virtuelle Testfahrten: Der Roboter fährt auf Hindernisse zu, der Schutz durch den L2 muss ihn anhalten.
+
+Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus src/homemy_l2, Sensor und Antrieb sind
+nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
+
+Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
+"""
+import argparse
+import json
+import math
+import os
+import sys
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+import numpy as np  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
+from homemy_l2.drive import Drivetrain, VirtualRobot, start_gap  # noqa: E402
+from homemy_l2.robot_model import ArmModel, RobotModel, load_body  # noqa: E402
+from homemy_l2.scene import Boxes, table  # noqa: E402
+from homemy_l2.sim import Faults  # noqa: E402
+from homemy_l2.zones import FRONT, SPEEDS  # noqa: E402
+
+# Vorderkante jeweils bei x = 0, Fahrt in +x
+HINDERNISSE = {
+    'Wand': [((0, -1.5, 0), (0.1, 1.5, 2.5))],
+    'Tisch 0,75 m': table(0.0),
+    'Küchenzeile 0,92 m': [((0, -1, 0.88), (0.6, 1, 0.92)), ((0.05, -1, 0.1), (0.6, 1, 0.88))],
+    'Stuhl': [((0, -0.2, 0.43), (0.42, 0.2, 0.46)), ((0.40, -0.2, 0.46), (0.43, 0.2, 0.9))]
+             + [((x, y, 0), (x + 0.03, y + 0.03, 0.43)) for x in (0.0, 0.39) for y in (-0.2, 0.17)],
+    'Regalbrett 1,00 m': [((0, -0.4, 0.98), (0.3, 0.4, 1.0))],
+    'schmales Brett vor dem L2': [((0, -0.05, 0.94), (0.3, 0.05, 0.96))],
+    'Hängeschrank ab 1,20 m': [((0, -0.4, 1.2), (0.35, 0.4, 1.9))],
+    'offene Schublade': [((0, -0.25, 0.62), (0.4, 0.25, 0.76))],
+    'Schuh': [((0, -0.05, 0), (0.28, 0.05, 0.1))],
+    'Würfel 5 cm': [((0, -0.025, 0), (0.05, 0.025, 0.05))],
+    'Stuhlbein mittig': [((0, -0.0125, 0), (0.025, 0.0125, 0.45))],
+    'Stuhlbein am Rand': [((0, -0.30, 0), (0.025, -0.275, 0.45))],
+    'Podest 4 cm': [((0, -1, 0), (1.0, 1, 0.04))],
+}
+HALTUNGEN = {'ohne Last': ((0, 0, 0, 0, 0, 0), ()), 'Flasche rechts': ((0, 0, 0, 90, 90, 0), ('rechts',))}
+UEBER_SOCKEL = 0.20         # m, so weit ragt die Flasche vor die Sockelvorderkante
+NACHHAKEN = 12.0            # s, so lange kommt der Fahrbefehl in Fahrt 0 nach dem Halt weiter: 2,5 s Gedächtnis, dann gibt er sich nach 5 s freiem Weg frei
+_rauschen = 0.01             # m
+_regler = True               # ohne ihn wird nur der harte Halt dahinter geprüft
+_modell, _kopf = None, 4.36        # Kopfdrehungen je Sekunde: aufgezeichnet 4,36, laut Unitree 5,55
+
+
+def vorbereiten(urdf, kopf=4.36, regler=True, rauschen=0.01):
+    global _modell, _kopf, _regler, _rauschen
+    _kopf, _regler, _rauschen = kopf, regler, rauschen
+    _modell = RobotModel(load_body(REPO / 'hardware' / 'arm-body-model' / 'homemy.yaml'), ArmModel(Path(urdf).read_text()))
+
+
+def roboter(kaesten, haltung, x, seed, **mehr):
+    winkel, haelt = HALTUNGEN[haltung]
+    angles = {arm: dict(zip(_modell.arm.names, np.radians(winkel))) for arm in _modell.body.arms}
+    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, noise=_rauschen, governor=_regler, **mehr)
+
+
+def geradeaus(auftrag):
+    """auftrag: (Hindernis, Haltung, m/s, Fahrt, Bremse m/s^2, Verzögerung s)"""
+    name, haltung, tempo, seed, bremse, verzug = auftrag
+    anlauf = start_gap(tempo) + (UEBER_SOCKEL if haltung != 'ohne Last' else 0) + np.random.default_rng(seed).uniform(0, 0.06)
+    r = roboter(HINDERNISSE[name], haltung, -FRONT - anlauf, seed, drivetrain=Drivetrain(delay=verzug, braking=bremse))
+    e = r.drive(tempo, insist=NACHHAKEN if seed == 0 else 0)
+    return dict(hindernis=name, haltung=haltung, tempo=tempo, fahrt=seed, bremse=bremse, verzug=verzug, haelt=e.stopped,
+                grund=e.reason, person=e.person, abstand=round(e.gap, 4), sockel=round(e.ahead, 4), schnellste=round(e.fastest, 3))
+
+
+def neben(was, abstand, seite):
+    """Hindernis neben dem Roboter, abstand m von der Mitte; seite: 1 links, -1 rechts"""
+    if was == 'Pfosten':            # 10 Grad hinter der Schulterlinie, dort verdeckt ihn der Turm
+        x, y = -abstand * math.sin(math.radians(10)), seite * abstand * math.cos(math.radians(10))
+        return [((x - 0.0125, y - 0.0125, 0), (x + 0.0125, y + 0.0125, 1.1))]
+    unten, oben = dict(Tischkante=(0.72, 0.75), Regalbrett=(0.88, 0.90))[was]
+    y = sorted((seite * abstand, seite * (abstand + 0.5)))
+    return [((-0.6, y[0], unten), (0.6, y[1], oben))]
+
+
+def drehen(auftrag):
+    """Der Roboter dreht sich auf der Stelle zu dem Hindernis neben ihm."""
+    was, haltung, tempo, abstand, seite, seed = auftrag
+    r = roboter(neben(was, abstand, seite), haltung, 0.0, seed)
+    e = r.drive(0.0, seite * tempo, limit=1.4 / tempo + 1.0, insist=NACHHAKEN if seed == 0 else 0)
+    return dict(hindernis=was, haltung=haltung, tempo=tempo, neben=abstand, seite=seite, fahrt=seed, haelt=e.stopped,
+                grund=e.reason, person=e.person, abstand=round(e.gap, 4), gedreht=round(math.degrees(e.turned)))
+
+
+def losfahren(kaesten, haltung, x, seed, **mehr):
+    r = roboter(kaesten, haltung, x, seed, **mehr)
+    r.wait(0.9)
+    r.latch.release(r.now)
+    return r
+
+
+def schwenken(auftrag):
+    """Der Roboter dreht um die Radachse, das Heck schwenkt dabei weit aus, meist zur Gegenseite.
+
+    Er fährt erst 0,8 m an der Wand oder dem Pfosten entlang und dreht sich dann davon weg, oder er
+    dreht sich vor einer Wand um. abstand: m von der Robotermitte.
+    """
+    was, haltung, tempo, abstand, seite, seed = auftrag
+    if was == 'Wand davor':
+        r = losfahren([((abstand, -2, 0), (abstand + 0.1, 2, 2.5))], haltung, 0.0, seed)
+    else:
+        y = sorted((-seite * abstand, -seite * (abstand + (0.025 if was == 'Pfosten am Heck' else 0.1))))
+        x = (-0.15, -0.125) if was == 'Pfosten am Heck' else (-3, 3)
+        r = losfahren([((x[0], y[0], 0), (x[1], y[1], 1.1))], haltung, -0.8, seed)
+        while r.x < 0 and r.now < 12:
+            r.step(0.15, 0.0)
+    kam, ziel = r.x >= -0.01 or was == 'Wand davor', math.pi if was == 'Wand davor' else math.pi / 2
+    enge, bewegt, warten = r.gap(coarse=True), r.now, NACHHAKEN if seed == 0 else 1.5
+    while kam and r.now - bewegt < warten and seite * r.yaw < ziel and enge > 0 and r.now < 60:
+        for _ in range(10):
+            r.step(0.0, seite * tempo)
+        bewegt = r.now if abs(r.drivetrain.turning) > 0.01 else bewegt
+        enge = min(enge, r.gap(coarse=True))
+    return dict(hindernis=was, haltung=haltung, tempo=tempo, neben=abstand, seite=seite, fahrt=seed, kam=kam,
+                haelt=seite * r.yaw < ziel, grund=r.latch.reason, person=r.latch.needs_person, abstand=round(enge, 4),
+                gedreht=round(math.degrees(seite * r.yaw)))
+
+
+STOERUNGEN = {
+    'Person bleibt 3 s im Weg stehen': {},
+    'Netzwerkkabel 2 s ab': dict(faults=Faults(unplugged=((3.0, 5.0),))),
+    'L2 sendet 10 s keine Punkte': dict(faults=Faults(no_points=((3.0, 13.0),))),
+    'L2 startet neu, 40 s': dict(faults=Faults(unplugged=((3.0, 43.0),))),
+    'Hindernismeldung fehlt 2 s': dict(mute={'clouds': ((3.0, 5.0),)}),
+    'Armstellung fehlt 2 s': dict(mute={'arms': ((3.0, 5.0),)}),
+    'Kollisionswächter stumm 2 s': dict(mute={'monitor': ((3.0, 5.0),)}),
+    'Wackelkontakt, 5 Mal kurz': dict(faults=Faults(unplugged=tuple((3.0 + 4 * i, 3.8 + 4 * i) for i in range(5)))),
+}
+PERSON = [((0.0, -0.2, 0), (0.3, 0.2, 1.7))]
+
+
+def stoerung(auftrag):
+    """Der Fahrbefehl geht einfach weiter. Wie lange nach dem Ende der Störung fährt der Roboter wieder?"""
+    name, haltung, seed = auftrag
+    mehr = STOERUNGEN[name]
+    fenster = [w for f in (mehr.get('faults'),) if f for w in f.unplugged + f.no_points] + [
+        w for f in mehr.get('mute', {}).values() for w in f] or [(3.0, 6.0)]
+    ende = fenster[-1][1]
+    r = losfahren([], haltung, -1.5, seed, **mehr)
+    abstand, war, wieder = 1.0, None, None
+    while r.now < ende + 60 and wieder is None:
+        if not mehr and war is None and r.now >= 3.0:       # die Person tritt 0,7 m vor den Sockel oder die Flasche
+            vorn = r.x + FRONT + (UEBER_SOCKEL if haltung != 'ohne Last' else 0) + 0.7
+            war = [((lo[0] + vorn, *lo[1:]), (hi[0] + vorn, *hi[1:])) for lo, hi in PERSON]
+            r.place(war, Boxes(war))
+        if war and r.now >= ende:
+            r.place([], Boxes([]))
+        for _ in range(10):
+            r.step(0.3, 0.0)
+        abstand = min(abstand, r.gap(coarse=True))
+        if r.now > ende and r.drivetrain.linear > 0.05:
+            wieder = r.now - ende
+    return dict(stoerung=name, haltung=haltung, fahrt=seed, wieder=wieder and round(wieder, 1), person=r.latch.needs_person,
+                abstand=round(abstand, 3))
+
+
+def tuer(auftrag):
+    breite, versatz, haltung, seed = auftrag
+    h, a = breite / 2, versatz
+    kaesten = [((0, a + h, 0), (0.12, a + h + 1.5, 2.0)), ((0, a - h - 1.5, 0), (0.12, a - h, 2.0)), ((0, -1.5, 2.0), (0.12, 1.5, 2.4))]
+    r = losfahren(kaesten, haltung, -1.3, seed)
+    start, abstand = r.now, 1.0
+    while r.now - start < 30 and r.x < 0.7:
+        for _ in range(10):
+            r.step(0.3, 0.0)
+        abstand = min(abstand, r.gap(coarse=True))
+    return dict(breite=breite, versatz=versatz, haltung=haltung, fahrt=seed, durch=r.x >= 0.7, dauer=round(r.now - start, 1),
+                abstand=round(abstand, 3), person=r.latch.needs_person)
+
+
+def zeile(gruppe):
+    """Kleinster Abstand in cm; ! unter 2 cm, X Berührung, - kein Halt, S gar nicht erst losgefahren, P braucht eine Person"""
+    a = min(g['abstand'] for g in gruppe)
+    if all(g['haelt'] and g.get('gedreht') == 0 for g in gruppe):
+        return 'S'
+    marke = ' X' if a <= 0 else ' !' if a < 0.02 else ' -' if not all(g['haelt'] for g in gruppe) else ''
+    return f"{100 * a:.1f}{marke}" + (' P' if any(g['person'] for g in gruppe) else '')
+
+
+def tabelle(titel, ergebnisse, reihen, spalten):
+    print(f'\n{titel}\n')
+    werte = list(dict.fromkeys(spalten(e) for e in ergebnisse))
+    print('| | ' + ' | '.join(str(w) for w in werte) + ' |\n|' + ' --- |' * (len(werte) + 1))
+    for reihe in dict.fromkeys(reihen(e) for e in ergebnisse):
+        gruppen = [[e for e in ergebnisse if reihen(e) == reihe and spalten(e) == w] for w in werte]
+        print(f'| {reihe} | ' + ' | '.join(zeile(g) if g else '' for g in gruppen) + ' |')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'kriechen', 'stoerungen', 'tueren', 'alles'])
+    parser.add_argument('urdf')
+    parser.add_argument('--fahrten', type=int, default=3)
+    parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
+    parser.add_argument('--rauschen', type=float, default=0.01, help='Messrauschen in m, aus homemy_l2 messen bericht')
+    parser.add_argument('--ohne-regler', action='store_true', help='nur den harten Halt prüfen')
+    parser.add_argument('--json')
+    args = parser.parse_args()
+    fahrten, alles, start = range(args.fahrten), {}, time.time()
+    will = lambda was: args.was in (was, 'alles')
+    with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf, not args.ohne_regler, args.rauschen)) as pool:
+        if will('hindernisse'):
+            e = alles['hindernisse'] = pool.map(geradeaus, [(n, h, v, s, 0.5, 0.1) for h in HALTUNGEN for n in HINDERNISSE
+                                                            for v in SPEEDS for s in fahrten], chunksize=1)
+            for h in HALTUNGEN:
+                tabelle(f'{h}: kleinster Abstand in cm', [x for x in e if x['haltung'] == h],
+                        lambda x: x['hindernis'], lambda x: f"{x['tempo']:.2f} m/s")
+        if will('bremse'):
+            gegen = {'ohne Last': 'Stuhl', 'Flasche rechts': 'Tisch 0,75 m'}       # trifft den Sockel, trifft die Flasche
+            faelle = [(b, d) for b in (0.5, 0.35, 0.25, 0.15) for d in (0.1, 0.25)]
+            e = alles['bremse'] = pool.map(geradeaus, [(n, h, v, s, b, d) for h, n in gegen.items() for b, d in faelle
+                                                       for v in SPEEDS for s in fahrten], chunksize=1)
+            for h, n in gegen.items():
+                tabelle(f'{n}, {h}, andere Bremse: kleinster Abstand in cm', [x for x in e if x['haltung'] == h],
+                        lambda x: f"{x['bremse']} m/s², {x['verzug']} s", lambda x: f"{x['tempo']:.2f} m/s")
+        if will('drehen'):
+            e = alles['drehen'] = pool.map(drehen, [(n, h, w, a, s, f) for h in HALTUNGEN for n in ('Pfosten', 'Tischkante', 'Regalbrett')
+                                                    for a in (0.40, 0.50) for s in (-1, 1) for w in (0.2, 0.3, 0.4, 0.6)
+                                                    for f in fahrten], chunksize=1)
+            for h in HALTUNGEN:
+                tabelle(f'Drehen, {h}, Hindernis daneben: kleinster Abstand in cm', [x for x in e if x['haltung'] == h],
+                        lambda x: f"{x['hindernis']} {x['neben']} m", lambda x: f"{x['tempo']} rad/s")
+        if will('schwenken'):
+            faelle = [('Wand daneben', a) for a in (0.36, 0.38, 0.42)] + [('Pfosten am Heck', a) for a in (0.36, 0.40)] + [
+                ('Wand davor', a) for a in (0.42, 0.47, 0.53)]
+            e = alles['schwenken'] = pool.map(schwenken, [(n, h, w, a, s, f) for h in HALTUNGEN for n, a in faelle for s in (-1, 1)
+                                                          for w in (0.2, 0.3, 0.6) for f in fahrten], chunksize=1)
+            print('\nHeck schwenkt aus: kleinster Abstand in cm, in Klammern die Drehung in Grad (Ziel 90, vor der Wand 180)')
+            for h in HALTUNGEN:
+                print(f'\n{h}:\n\n| | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |\n| --- | --- | --- | --- |')
+                for n, a in faelle:
+                    felder = []
+                    for w in (0.2, 0.3, 0.6):
+                        g = [x for x in e if (x['hindernis'], x['neben'], x['haltung'], x['tempo']) == (n, a, h, w)]
+                        felder.append(f"{100 * min(x['abstand'] for x in g):.1f} ({min(x['gedreht'] for x in g)} bis {max(x['gedreht'] for x in g)})"
+                                      + (' X' if any(x['abstand'] <= 0 for x in g) else '') + (' P' if any(x['person'] for x in g) else ''))
+                    print(f'| {n} {a:.2f} m | ' + ' | '.join(felder) + ' |')
+        if will('kriechen'):
+            e = alles['kriechen'] = pool.map(geradeaus, [('Tisch 0,75 m', 'ohne Last', v, s, 0.5, 0.1) for v in (0.02, 0.05)
+                                                         for s in fahrten], chunksize=1)
+            print('\nHerankriechen an den Tisch: Schulter bis Tischkante, wenn der Schutz hält (gebraucht: 0,25 bis 0,30 m)\n')
+            for v in (0.02, 0.05):
+                m = [x['sockel'] + FRONT for x in e if x['tempo'] == v]
+                print(f'- {v:.2f} m/s: {min(m):.3f} bis {max(m):.3f} m')
+        if args.was in ('stoerungen', 'alles'):
+            e = alles['stoerungen'] = pool.map(stoerung, [(n, h, f) for n in STOERUNGEN for h in HALTUNGEN for f in fahrten], chunksize=1)
+            print('\nStörungen: Zeit vom Ende der Störung, bis der Roboter wieder fährt\n\n| | ohne Last | Flasche rechts | Person nötig |\n| --- | --- | --- | --- |')
+            for n in STOERUNGEN:
+                g = [x for x in e if x['stoerung'] == n]
+                zeiten = [[x['wieder'] for x in g if x['haltung'] == h] for h in HALTUNGEN]
+                print(f'| {n} | ' + ' | '.join('steht' if None in z else f'{min(z):.1f} bis {max(z):.1f} s' for z in zeiten)
+                      + f" | {'ja' if any(x['person'] for x in g) else 'nein'} |")
+        if args.was in ('tueren', 'alles'):
+            e = alles['tueren'] = pool.map(tuer, [(b, v, h, f) for h in HALTUNGEN for b, v in
+                                                  ((0.90, 0), (0.80, 0), (0.80, 0.03), (0.76, 0), (0.74, 0), (0.70, 0)) for f in fahrten], chunksize=1)
+            print('\nTüren: Dauer für 2 m durch die Tür, in Klammern der kleinste Abstand\n\n| Breite, Versatz | ohne Last | Flasche rechts |\n| --- | --- | --- |')
+            for b, v in dict.fromkeys((x['breite'], x['versatz']) for x in e):
+                felder = []
+                for h in HALTUNGEN:
+                    g = [x for x in e if (x['breite'], x['versatz'], x['haltung']) == (b, v, h)]
+                    felder.append(f"{max(x['dauer'] for x in g):.0f} s ({100 * min(x['abstand'] for x in g):.0f} cm)" if all(x['durch'] for x in g)
+                                  else f"{sum(x['durch'] for x in g)} von {len(g)}")
+                print(f'| {b:.2f} m, {100 * v:.0f} cm | ' + ' | '.join(felder) + ' |')
+    print(f'\n{sum(len(e) for e in alles.values())} Fahrten in {time.time() - start:.0f} s')
+    if args.json:
+        Path(args.json).write_text(json.dumps(alles, indent=0, ensure_ascii=False), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()

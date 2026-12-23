@@ -27,6 +27,8 @@ colcon build --base-paths src
 colcon test --base-paths src
 ```
 
+Target platform: Ubuntu 24.04 with ROS 2 Jazzy ([decision](../docs/decisions/2026-12-22-ros-2-jazzy.md)).
+
 ## Intended Roles
 
 - homemy_interfaces: stable messages, services, and actions.

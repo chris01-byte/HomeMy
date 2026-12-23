@@ -1,0 +1,52 @@
+# Arm integration
+
+HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
+
+Source: the arm repository at `main` `ea1c77c` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+
+## Hardware
+
+| Part | Fact |
+| --- | --- |
+| Joints | J1 to J4 RobStride RS02, J5 and J6 RS00, J2 with 5:1 gearbox |
+| Bus | CAN at 1 Mbit/s, driver `robstride_ros2` 0.3.0 with ros2_control |
+| Gripper | 85 mm parallel gripper with DYNAMIXEL XL330-M077-T on TTL (Waveshare Bus Servo Adapter (A), one per arm, owner's decision of 2026-12-22; it passes its supply on to the servo, so 5 V only), self-locking spindle, current limit 1.0 A in the servo, at most 28 N per finger requested |
+| Wrist camera | Orbbec Gemini 305; it faces the robot in rest so the robot can pass corners |
+| Mounting | shoulders 0.26 m beside the centre, J1 base 1.057 m with the lift at the top |
+
+## What is simulated, not yet run on hardware
+
+| Capability | Result |
+| --- | --- |
+| Driver and states | release only by a person, through the watchdog node `arm_waechter` (service `arm/freigeben`). It blocks the driver's automatic re-enable: a short bus or power interruption, or a set point beyond the limit, ends in a stop, and only a person releases again (A4). Before each release it writes and checks every motor's torque limit (J1 3, J2 4 (20 at the joint), J3 and J4 6, J5 and J6 3 Nm at the motor; the factory value is the peak torque), and after a release the set points carry no torque until the trajectory controller runs. Without the node no frame reaches the bus |
+| Path planning (MoveIt) | every path planned, checked by an independent collision check, then driven exactly |
+| Calibration at a wall board | ChArUco board 0.60 m in front of the shoulder, board centre 1.00 m high, 24 poses; fingertip within 1.4 mm after calibration and one correction step |
+| Re-measuring with the Gemini | position within 1 mm at 8 of 8 places |
+| Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. The fake gives 13 % more force than the estimate until the G4 calibration |
+| First grasp (C5) | 10 of 10 grasps at one place with `homemy_gripper`, carried in "carry at the table"; empty grasp and loss detected |
+| Contact physics (MuJoCo) | optional since 2026-12-22 (`physik:=mujoco`): 20 of 20 grasps with real contact; 20 N per finger hold can, cup and box with at least 2.7 times the force needed. If the power fails at the table, hand or object hits it after 0.12 to 0.16 s |
+| Simulation clock | lockstep since 2026-12-21: the arm's motor fake drives the clock and waits each 10 ms control cycle for the set points; all nodes follow it except the watchdog, the gripper driver and its fake. On a loaded 4-core machine all six flow checks pass and grasping reaches 10 of 10 (8 of 10 without lockstep the same day) |
+
+No motor, servo or camera has been read on hardware yet.
+
+## Body model used by the arm planning
+
+HomeMy's body model for the arm planning is [`hardware/arm-body-model/homemy.yaml`](../../hardware/arm-body-model/homemy.yaml), in format 1 of the arm repository (its `contracts/koerpermodell.md`). It holds the base, the narrowed bell in 1 cm bands, the tower, the top deck, the OAK, the L2 on its 20° wedge and both arms hanging in rest. The arm planning reads it through the parameter `koerpermodell` of its node `pruefszene` or the variable `ROBOTERARM_KOERPER` (arm milestone A9, in the arm's `main` since `888c735`). Sources and checks: [`hardware/arm-body-model/README.md`](../../hardware/arm-body-model/README.md).
+
+Checked on 2026-12-21 with the arm's `koerper_pruefen` (Simulation), lift at the top: no contact in 5 fixed poses and 24 calibration poses for either arm, and in 258 work poses at the table for the right arm (the body is symmetric), neither on the exact surface nor in the shapes MoveIt plans with the gripper open. Closest is the hand in rest, 10 mm from the bell.
+
+Rules for HomeMy:
+
+- **Lift:** in rest at most 0.05 m down, in "camera front" at most 0.15 m; "carry", "ready" and "carry at the table" are free over the whole travel. The lift control and the movement gate must enforce this; both are still open.
+- **Hand near the bell:** while the arm hangs, J5 never turns, because MoveIt's shapes of the open fingers touch the bell. From rest, J4 lifts to 50° first, then J5 turns to "camera front" (in the arm's `main` since `62e6405`).
+- **Power loss in "camera front":** the hand falls back with the fingers across, 5 mm from the bell when fully open and 18 mm when half open (Simulation). Open: a rule that the gripper opens at most halfway away from the table.
+
+## Open points that touch HomeMy
+
+- Power: current per arm and the lift bus are open in the PMU work. The torque limits in the motors (above) also cap their current.
+- Release and computing time: HomeMy releases the arm through `arm/freigeben`, not through the controller_manager, and gives `ros2_control_node` and `arm_waechter` real-time priority (SCHED_FIFO 50). In the simulation the set points reach the watchdog at most 45 ms old; the motors stop after 200 ms without set points.
+- ROS transport: the arm's start files switch Fast DDS from shared memory to UDP (`FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`), because a crashing program, even a mere listener, could stop the motor chain (Simulation, 2026-12-23; arm repository, `docs/netzwerk.md`). HomeMy sets the same for every ROS program on the robot computer, and never together with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, which silently switches shared memory back on.
+- Camera time stamps: the driver of the Gemini must stamp each image with the time it was taken, in the robot computer's clock. The arm uses only images taken after it has stopped; with device time it would refuse to measure.
+- Emergency stop: the stop that cuts motor power is part of the open emergency-stop and movement-gate topology (`CURRENT_STATE.md`, open decisions). For the arm it acts like a power loss, which the simulation covers: motors off, the arm falls into its hanging pose, and only a person releases again. Decided on 2026-12-21: the arm has no brake and no damping, so falling into the hanging pose is intended; in the simulation it fell at up to 10 rad/s after a stop in the middle of a move.
+- Gripper driver: decided on 2026-12-20, `homemy_gripper` drives the gripper. Its maintained copy now lives in the arm repository (`src/homemy_gripper`, see its `HERKUNFT.md`). This repository's copy goes once HomeMy pins the arm repository; the owner decides when. Open on hardware: whether the XL330 reports the current at the supply and without sign (G1, G2), and the force (G4).
+- The arm repository's masterplan, sections C and D: section D needs HomeMy's navigation, the OAK and the lift.

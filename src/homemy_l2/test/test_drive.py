@@ -1,0 +1,182 @@
+import math
+
+import numpy as np
+import pytest
+from conftest import ARM_URDF, BODY_MODEL
+
+from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
+from homemy_l2.scene import Boxes, table
+from homemy_l2.shapes import Shape, Solids
+from homemy_l2.sim import Faults
+from homemy_l2.zones import AXLE, FRONT
+
+BODY = load_body(BODY_MODEL)
+BARE = RobotModel(BODY, None)
+ARMED = RobotModel(BODY, ArmModel(ARM_URDF), HeldObject(link="tip"))
+FORWARD = {name: {"shoulder": 0.0, "elbow": math.pi / 2} for name in ARMED.arms}
+POST = [((0.0, -0.2725, 0), (0.025, -0.2475, 1.1))]
+
+
+def without_arms(boxes, speed, **more):
+    return VirtualRobot(BARE, boxes, Boxes(boxes), {}, x=-FRONT - start_gap(speed), **more)
+
+
+def with_bottle(boxes, x, **more):
+    return VirtualRobot(ARMED, boxes, Boxes(boxes), FORWARD, x=x, holding=("rechts",), **more)
+
+
+def test_drivetrain_waits_and_brakes():
+    d = Drivetrain(delay=0.1, braking=0.5, acceleration=1.0)
+    d.command(0.3, 0.0, 0.0)
+    speeds = [d.step(0.01 * i, 0.01)[0] for i in range(1, 61)]
+    assert speeds[8] == 0 and speeds[-1] == pytest.approx(0.3)
+    d.command(0.0, 0.0, 0.6)
+    way = sum(d.step(0.6 + 0.01 * i, 0.01)[0] * 0.01 for i in range(1, 100))
+    assert way == pytest.approx(0.3 * 0.1 + 0.3 ** 2 / 2 / 0.5, abs=0.005) and d.linear == 0
+
+
+def test_gap_is_the_real_distance():
+    wall = [((0.0, -1, 0), (0.1, 1, 2))]
+    robot = without_arms(wall, 0.3)
+    robot.x = -0.505
+    assert robot.gap() == pytest.approx(0.30, abs=0.002)
+    robot = with_bottle(wall, -0.5)
+    assert robot.gap() == pytest.approx(0.5 - 0.3 - 0.042, abs=0.002)       # the bottle at the test arm's tip
+
+
+def test_distance_agrees_with_inside():
+    rng = np.random.default_rng(1)
+    points = rng.uniform(-1, 1, (3000, 3))
+    for shape in (Shape("box", np.eye(3), np.zeros(3), np.array([0.6, 0.8, 1.0])), bottle(0.3, 0.8, 0.4)):
+        d = shape.distance(points)
+        assert ((d <= 0) == shape.inside(points)).all()
+    assert Shape("box", np.eye(3), np.zeros(3), np.ones(3)).distance(np.array([[0.8, 0.9, 0.0]])) == pytest.approx(0.5)
+
+
+def test_many_shapes_at_once_are_hit_like_one_by_one():
+    rng = np.random.default_rng(2)
+    shapes = ARMED.fixed() + ARMED.moving(FORWARD, 0.0)
+    o, d = rng.uniform(-1, 1, (500, 3)), rng.normal(size=(500, 3))
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    assert Solids(shapes).cast(o, d) == pytest.approx(np.min([s.cast(o, d) for s in shapes], axis=0))
+
+
+def test_surface_covers_the_box():
+    points = surface([((0, 0, 0), (0.1, 0.2, 0.02))], 0.01)
+    assert points.min(axis=0) == pytest.approx([0, 0, 0]) and points.max(axis=0) == pytest.approx([0.1, 0.2, 0.02])
+
+
+def test_monitor_needs_two_points():
+    at = [0.35, 0.0, 0.5]
+    assert Monitor().stops(0.3, 0.0, np.array([at])) is None
+    assert Monitor().stops(0.3, 0.0, np.array([at, at])) == "normal"
+    assert Monitor().stops(0.1, 0.0, np.array([at, at])) is None
+
+
+@pytest.mark.parametrize("speed", [0.05, 0.3, 0.5])
+def test_stops_in_front_of_a_table(speed):
+    outcome = without_arms(table(0.0), speed, governor=False).drive(speed)
+    assert outcome.stopped and outcome.gap > 0.03
+    assert outcome.fastest == pytest.approx(speed, abs=0.01)
+
+
+def test_bottle_in_the_hand_does_not_touch():
+    outcome = with_bottle(POST, -FRONT - 0.65, governor=False).drive(0.3)
+    assert outcome.stopped and outcome.gap > 0.05
+    assert "gripper" in outcome.reason
+
+
+def test_bottle_does_not_touch_while_turning():
+    a = math.radians(-100)
+    post = [((0.4 * math.cos(a), 0.4 * math.sin(a), 0), (0.4 * math.cos(a) + 0.025, 0.4 * math.sin(a) + 0.025, 1.1))]
+    outcome = with_bottle(post, 0.0, governor=False).drive(0.0, -0.8, limit=4.0)
+    assert outcome.stopped and outcome.gap > 0.02
+
+
+def test_weak_brakes_and_a_hidden_obstacle():
+    """The bottle ends so close to the post that the filter hides it. The robot goes back and sees it again."""
+    robot = with_bottle(POST, -FRONT - 0.45, governor=False, drivetrain=Drivetrain(braking=0.095))
+    closest = robot.drive(0.15).gap
+    assert 0 < closest < 0.05
+    for _ in range(round(6.0 / 0.005)):
+        robot.step(0.15, 0.0)
+        assert robot.gap(coarse=True) > 0
+    assert robot.gap() > 0.06 and not robot.latch.needs_person
+
+
+@pytest.mark.parametrize("beside, turned", [(0.42, 1.2), (0.36, 0.0)])
+def test_the_rear_does_not_touch_a_wall_while_the_robot_turns_away(beside, turned):
+    """It turns left around its wheel axle, and the rear swings to the right, towards the wall."""
+    wall = [((-3, -beside - 0.1, 0), (3, -beside, 1.1))]
+    robot = VirtualRobot(BARE, wall, Boxes(wall), {}, x=0.0, governor=False)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(round(6.0 / 0.05)):
+        for _ in range(10):
+            robot.step(0.0, 0.3)
+        assert robot.gap(coarse=True) > 0.01
+    assert robot.yaw >= turned
+
+
+def test_the_robot_turns_around_its_wheel_axle():
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=0.0)
+    robot.drivetrain.step = lambda now, dt: (0.0, 1.0)
+    for _ in range(round(math.pi / 0.005)):
+        robot.step(0.0, 0.0)
+    assert (robot.x, robot.y) == pytest.approx((2 * AXLE, 0.0), abs=0.001)
+
+
+def test_goes_back_the_way_it_came_although_the_drive_lags():
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=0.0)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(200):
+        robot.step(0.0, 0.6)
+    robot.latch.close("test", robot.now)
+    robot.latch.hidden = True
+    furthest = 0.0
+    while robot.latch.hidden or robot.drivetrain.turning:
+        robot.step(0.0, 0.6)
+        furthest = max(furthest, robot.yaw)
+    known = sum(turning * seconds for _, turning, seconds in robot.latch.way)
+    assert furthest - robot.yaw == pytest.approx(math.radians(15), abs=math.radians(2))
+    assert robot.yaw == pytest.approx(known, abs=math.radians(2))
+
+
+def go_on(robot, speed, seconds, change=()):
+    """x of the robot every 0.05 s while the command goes on; change: {time: function} for the surroundings."""
+    start, places, change = robot.now, [], dict(change)
+    while robot.now - start < seconds:
+        for at in [at for at in change if robot.now - start >= at]:
+            change.pop(at)()
+        for _ in range(10):
+            robot.step(speed, 0.0)
+        assert robot.gap(coarse=True) > 0
+        places.append(robot.x)
+    return places
+
+
+def released(**more):
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=-1.5, **more)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    return robot
+
+
+def test_somebody_walks_past_and_the_robot_goes_on():
+    robot, person = released(), [((-0.65, -0.2, 0), (-0.35, 0.2, 1.7))]
+    x = go_on(robot, 0.3, 11.0, {1.0: lambda: robot.place(person, Boxes(person)), 4.0: lambda: robot.place([], Boxes([]))})
+    assert x[75] < -0.85 - 0.05                              # held its distance after 3.75 s
+    assert x[-1] > 0.0 and not robot.latch.closed           # goes on by itself, without a hard stop
+    assert x[150] > x[79]                                   # at the latest 3.5 s after the way got clear
+
+
+@pytest.mark.parametrize("trouble", [
+    dict(mute={"clouds": ((2.0, 4.0),)}), dict(mute={"monitor": ((2.0, 4.0),)}),
+    dict(faults=Faults(unplugged=((2.0, 4.0),))), dict(faults=Faults(no_points=((2.0, 6.0),)))])
+def test_heals_after_a_fault_without_anybody(trouble):
+    robot = released(**trouble)
+    x = go_on(robot, 0.2, 11.5)
+    assert max(np.diff(x[40:58])) < 1e-9                     # stands during the fault
+    assert x[-1] > x[60] + 0.2 and not robot.latch.closed
