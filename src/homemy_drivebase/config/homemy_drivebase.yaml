@@ -61,7 +61,11 @@ drivebase:
     rpm_scale: 1.0
     modbus_timeout_s: 0.1
     modbus_retries: 0                   # kein verstecktes Wiederholen im Stopp- und Fehlerpfad
-    modbus_write_period_s: 0.05
+    # Nicht kuerzer als die Rampen: Kommt der naechste Sollwert, bevor der Motor den vorigen erreicht hat,
+    # rechnet er die neue Rampe aus dem kleinen Schritt und kommt nie hinterher. Mit 50 ms drehte HomeMY in
+    # der Simulation nur 26 statt 65 Grad und rollte dabei 14 cm vor, mit 100 ms sind es 63 Grad und 0 cm.
+    # Halt und Stopp warten nicht auf diesen Takt.
+    modbus_write_period_s: 0.10
 
     # --- Odometrie aus absoluten Encoderpositionen --------------------------
     odometry_source: "encoder_position"

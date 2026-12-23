@@ -89,6 +89,7 @@ class MotionGateNode(Node):
         declare("protection_margin_m", 0.05)
         declare("protection_horizon_s", 1.0)
         declare("protection_min_lookahead_m", 0.05)
+        declare("protection_min_points", 2)
 
         def value(name):
             return self.get_parameter(name).value
@@ -101,6 +102,7 @@ class MotionGateNode(Node):
             margin_m=float(value("protection_margin_m")),
             horizon_s=float(value("protection_horizon_s")),
             min_lookahead_m=float(value("protection_min_lookahead_m")),
+            min_points=int(value("protection_min_points")),
         )
         self.gate = MotionGate(
             GateConfig(

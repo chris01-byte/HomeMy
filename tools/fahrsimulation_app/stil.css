@@ -90,7 +90,7 @@ h2{font-size:18px;font-weight:700;margin:26px 0 8px}h3{font-size:14px;font-weigh
 #protokoll time{font-size:14px;color:var(--leise)}#protokoll strong{display:block;font-weight:600}
 #einbau{margin-top:24px;width:100%;border-radius:22px;background:var(--petrol);color:var(--bg);font-weight:600}
 @media(min-width:900px){
-#app{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(360px,32vw)}
+#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(360px,32vw)}
 #tafel{border-top:0;border-left:1px solid var(--linie)}
 #kopf{left:24px;top:18px}h1{font-size:26px}#werte{left:24px;bottom:84px;gap:28px}#werte b{font-size:32px}#spieler{padding:10px 24px 14px}#blick{right:24px;top:18px}#ebenen{right:24px;top:186px}
 }

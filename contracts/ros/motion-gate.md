@@ -55,8 +55,8 @@ When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own wa
 
 The gate checks every command against the latest masked scan:
 
-- It moves the robot outline (the rounded 400 × 500 mm base from `homemy_description`) along the commanded motion for 1.0 s, or at least 5 cm.
-- If any scan point would come closer to the outline than 5 cm **and** closer than it is now, the command is blocked. Motion away from an obstacle stays allowed, so the robot can back out of a stop.
+- It moves the robot outline (the rounded 400 × 500 mm base and the hanging arms, 620 mm wide, from `homemy_description`) along the commanded motion for 1.0 s, or at least 5 cm.
+- If at least two scan points would come closer to the outline than 3 cm **and** closer than they are now, the command is blocked. 3 cm is also the side margin of the L2 zones at this speed; one point alone may be noise. Motion away from an obstacle stays allowed, so the robot can back out of a stop.
 - After a block, a command passes only when the protection has been clear for 0.5 s (clear time).
 - Points in the blind sectors are NaN and ignored.
 

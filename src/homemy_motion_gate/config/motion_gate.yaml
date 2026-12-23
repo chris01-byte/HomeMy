@@ -18,6 +18,7 @@ motion_gate:
     localization_timeout_s: 1.0
     scan_timeout_s: 0.3
     clear_time_s: 0.5
-    protection_margin_m: 0.05
+    protection_margin_m: 0.03
+    protection_min_points: 2
     protection_horizon_s: 1.0
     protection_min_lookahead_m: 0.05

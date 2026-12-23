@@ -86,7 +86,7 @@ class FootprintGuard:
     A point counts against the command only if the motion brings it closer
     than the margin *and* closer than it is now. A point that is already
     within the margin therefore blocks motion towards it but not motion away
-    from it.
+    from it. ``min_points``: one reading alone may be noise; even a chair leg gives ten at 1 m.
     """
 
     def __init__(
@@ -96,12 +96,15 @@ class FootprintGuard:
         horizon_s: float,
         step_s: float = 0.05,
         min_lookahead_m: float = 0.05,
+        min_points: int = 1,
     ) -> None:
         for name, value in (("margin_m", margin_m), ("horizon_s", horizon_s), ("step_s", step_s)):
             if not (math.isfinite(value) and value > 0):
                 raise ValueError(f"{name} must be positive")
         if not (math.isfinite(min_lookahead_m) and min_lookahead_m >= 0):
             raise ValueError("min_lookahead_m must not be negative")
+        if min_points < 1:
+            raise ValueError("min_points must be at least 1")
         if step_s > horizon_s:
             raise ValueError("step_s must not exceed horizon_s")
         self.outline = outline
@@ -109,6 +112,7 @@ class FootprintGuard:
         self.horizon_s = horizon_s
         self.step_s = step_s
         self.min_lookahead_m = min_lookahead_m
+        self.min_points = min_points
 
     def poses(self, v: float, w: float) -> np.ndarray:
         """Robot poses (x, y, yaw) along the command, from the first step on.
@@ -163,7 +167,7 @@ class FootprintGuard:
             )
             distance = self.outline.signed_distance(local)
             closing = (distance < self.margin_m) & (distance < distance_now - 1e-4)
-            if closing.any():
+            if closing.sum() >= self.min_points:
                 return ProtectionResult(False, nearest, "obstacle")
         return ProtectionResult(True, nearest, "clear")
 

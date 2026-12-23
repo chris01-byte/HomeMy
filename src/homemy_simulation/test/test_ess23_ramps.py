@@ -58,3 +58,14 @@ def test_from_turning_to_driving_the_inner_wheel_keeps_turning_the_wrong_way():
     m.setpoint_rpm = 250
     m._pending.append((3.0, 250.0))
     assert m.advance(3.0 + 0.09 + 0.5) < 0 < m.advance(3.0 + 0.09 + 0.7)
+
+
+def test_a_motor_keeps_up_only_if_a_ramp_ends_before_the_next_setpoint():
+    """The driver writes a new setpoint every 100 ms, not every 50 ms: the ramps take 100 ms."""
+
+    def reached(period):
+        commands = {round(period * i, 3): min(125, round(125 * period * (i + 1))) for i in range(int(1.0 / period) + 1)}
+        return follow(motor(100, 100), commands, 1.3)[-1]
+
+    assert reached(0.10) == 125
+    assert reached(0.05) < 0.75 * 125

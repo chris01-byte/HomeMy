@@ -137,7 +137,7 @@ class BaseHardware(Node):
         self.declare_parameter('max_motor_rpm', 120.0)
         self.declare_parameter('modbus_timeout_s', 0.05)
         self.declare_parameter('modbus_retries', 0)
-        self.declare_parameter('modbus_write_period_s', 0.05)
+        self.declare_parameter('modbus_write_period_s', 0.10)
 
         # -------------------------------------------------------------------
         # Anfahr- und Bremsrampe (0x001E / 0x001F, Angabe in Millisekunden).

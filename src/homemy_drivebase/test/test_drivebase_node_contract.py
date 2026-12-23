@@ -509,6 +509,8 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertIn('accel_ms: 100', config)
         self.assertIn('decel_ms: 100', config)
         self.assertIn('start_speed_rpm: 5', config)
+        # Der Motor muss eine Rampe beenden, bevor der naechste Sollwert kommt.
+        self.assertIn('modbus_write_period_s: 0.10', config)
 
         ramp_source = method_source('_write_ramps')
         self.assertIn(

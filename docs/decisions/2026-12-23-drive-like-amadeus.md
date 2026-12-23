@@ -13,14 +13,18 @@ The drive software was ported from Amadeus on 2026-08-28 and 2026-11-16, before 
 - **IMU:** the HWT601 sits on the base plate in the middle of the robot (owner), 0.0906 m behind the axle.
 - **Camera:** the OAK does not take part in driving (owner).
 - **Motor ramps:** 100 ms up and down instead of 2000 and 400 ms.
-- **Planner:** `max_angular_accel` 20.0 instead of 2.0, no reverse commands, local costmap with 2.5 cm cells.
+- **Setpoints every 100 ms** instead of every 50 ms, so that a ramp ends before the next setpoint comes. Stops do not wait for this.
+- **Planner:** plans for a circle as wide as the arms (0.32 m around the axle), so that the path lies in the middle of every door. `max_angular_accel` 20.0 instead of 2.0, lookahead 0.30 m, no reverse commands, local costmap with 2.5 cm cells.
+- **Motion gate:** 3 cm side margin like the L2 zones at this speed, and at least two scan points instead of one.
 
-Not selected: a fixed list of steps for tight doors as Amadeus has it. That follows with its own tests.
+Not selected: parking in front of tight doors as Amadeus does it. HomeMy has 9 cm on each side in a 0.80 m door, about as much as Amadeus in 0.64 m, so it will probably need this for narrower doors. It follows with its own tests.
 
 ## Evidence
 
 - Amadeus, real drives: 0.011 m/s with 2000 ms ramps (K-6c), normal speed with 100 ms (K-6d); whole rounds on the spot with `max_angular_accel` 2.0 (K-6i, K-6j); 34 instead of 18 of 70 arrivals with finer local cells (its simulation).
 - HomeMy, 3D simulation with 35 kg: with the old ramps the robot turned 15 to 20 degrees too far after every turn and made 2 m in 75 s. With 100 ms it stops within 1 degree.
+- Setpoint period: the motor counts each ramp from the previous setpoint. With 50 ms it never catches up with a planner that changes the speed in small steps. HomeMy then turned 26 of 65 degrees and rolled 14 cm ahead while turning on the spot; with 100 ms it turns 63 degrees and rolls 0 cm (motor model). The effect is real: Amadeus measured 1.3 to 3.1 s for a change of direction under Nav2 but 0.5 s for a single step (K-6h, lifted wheels). Its own model gives 2.2 s with 50 ms and 0.9 s with 100 ms.
+- HomeMy, 3D simulation, bedroom to kitchen through doors of 0.86 and 0.80 m: stopped in front of the kitchen door before these changes, with the planner's circle stopped inside the door, with 100 ms setpoints arrived (5.8 m in 64 s, 8 cm from the goal).
 - HomeMy, 3D simulation, hard stop within 0.1 s: under 0.3 degrees of tilt from 0.12 m/s, about 3 degrees from 0.50 m/s. HomeMy has no caster ahead of its axle.
 
 ## Impact

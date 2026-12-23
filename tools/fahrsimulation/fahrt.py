@@ -119,7 +119,7 @@ def kartieren(f, args):
     f.warte(4.0)
     f.bis(lambda: f.status.get("karte", {}).get("map", {}).get("snapshot_available"), 20, "Karte bereit")
     abdruck = f.status["karte"]["map"]["summary"]["fingerprint"]
-    f.befehl("karte", command="save", name="zuhause")
+    f.befehl("karte", command="save", name="wohnung")          # diesen Namen erwartet die Ortung
     f.bis(lambda: f.status.get("ortung", {}).get("mode") == "navigation" and f.status["ortung"].get("ready"), 90, "Ortung auf der gespeicherten Karte")
     rek.ereignis("Karte gespeichert, der Roboter weiß, wo er steht.")
     f.start_karte = f.start

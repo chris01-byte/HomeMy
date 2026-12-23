@@ -17,9 +17,16 @@ LAUNCH = (PACKAGE / "launch" / "navigation.launch.py").read_text()
 
 
 def footprints():
-    for costmap in ("local_costmap", "global_costmap"):
-        params = NAV2[costmap][costmap]["ros__parameters"]
-        yield costmap, ast.literal_eval(params["footprint"]), params["footprint_padding"]
+    """The local costmap, where the controller checks every move, knows the real outline."""
+
+    params = NAV2["local_costmap"]["local_costmap"]["ros__parameters"]
+    yield "local_costmap", ast.literal_eval(params["footprint"]), params["footprint_padding"]
+
+
+def test_the_planner_keeps_the_width_of_the_arms():
+    params = NAV2["global_costmap"]["global_costmap"]["ros__parameters"]
+    assert "footprint" not in params
+    assert GEOMETRY["hanging_arms"]["y_outer"] < params["robot_radius"] <= 0.33
 
 
 def rounded_outline_distance(x, y):
@@ -76,6 +83,7 @@ def test_drives_like_amadeus():
     assert NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"] == 0.025
     drive = yaml.safe_load((SRC / "homemy_drivebase" / "config" / "homemy_drivebase.yaml").read_text())["drivebase"]["ros__parameters"]
     assert drive["accel_ms"] == drive["decel_ms"] == 100
+    assert drive["modbus_write_period_s"] * 1000 >= max(drive["accel_ms"], drive["decel_ms"])      # else the motor lags behind
 
 
 def test_unknown_space_is_never_free():

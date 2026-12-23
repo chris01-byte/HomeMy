@@ -146,3 +146,12 @@ def test_a_door_post_beside_the_arm_stops_the_drive():
     assert not FootprintGuard(ARMED, **options).check(0.1, 0.0, post).allowed
     wide = np.array([[0.30, 0.40], [0.30, -0.40]])
     assert FootprintGuard(ARMED, **options).check(0.1, 0.0, wide).allowed
+
+
+def test_one_noisy_reading_does_not_stop_but_two_do():
+    options = dict(margin_m=0.03, horizon_s=1.0, min_points=2)
+    one = np.array([[0.1094 + 0.05, 0.0]])
+    assert FootprintGuard(ARMED, **options).check(0.1, 0.0, one).allowed
+    assert not FootprintGuard(ARMED, **options).check(0.1, 0.0, np.vstack([one, one + 0.003])).allowed
+    with pytest.raises(ValueError):
+        FootprintGuard(ARMED, margin_m=0.03, horizon_s=1.0, min_points=0)
