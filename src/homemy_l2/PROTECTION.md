@@ -42,7 +42,7 @@ cover that too. Turning on the spot is free from about 15 cm beside the base; cl
 L2 itself does not see the rear: it only counts what was seen while driving past.
 
 - **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
-  Turning towards that arm is limited to about 0.4 rad/s in "carry"; in "carry at the table" it is
+  Turning towards that arm is limited to about 0.55 rad/s in "carry"; in "carry at the table" it is
   refused.
 - Reverse is allowed only back the way the robot has just come: up to 30 cm, 0.1 m/s, not older than
   60 s. `allow_reverse: true` needs a commissioned sensor to the rear.

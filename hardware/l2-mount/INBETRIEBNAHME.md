@@ -127,7 +127,7 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
    | ab 0,25 m/s² | bis 0,1 s | 0,15 m/s |
    | ab 0,15 m/s² | bis 0,25 s | 0,05 m/s, auch wenn sonst keine Zeile passt |
 
-   Mit ausgestrecktem Arm dreht der Roboter höchstens mit 0,4 rad/s zu dieser Seite, in „Tragen am Tisch“ gar nicht.
+   In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
 2. Mit 0,05 m/s gegen einen weichen Karton fahren, dann mit 0,15 und 0,30 m/s.
 3. Dasselbe mit Tischplatte, Regalbrett, offener Schublade und Stuhl. Schaumstoff an die Kante.
 
