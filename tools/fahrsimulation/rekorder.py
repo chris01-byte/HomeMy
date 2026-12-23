@@ -121,12 +121,14 @@ class Rekorder:
 
     def _l2(self, m):
         """Eine Wolke je Sekunde, in die Wohnung gelegt: Die Punkte kommen im Rahmen der Robotermitte."""
-        if self.t0 is None or self.zustand is None or self.jetzt() - self.letzte_wolke < WOLKEN_PAUSE:
+        if self.t0 is None or len(self.lagen) < 2 or self.jetzt() - self.letzte_wolke < WOLKEN_PAUSE:
             return
         self.letzte_wolke = self.jetzt()
         p = np.frombuffer(bytes(m.data), np.uint8).reshape(-1, m.point_step)[:, :12].copy().view("<f4").reshape(-1, 3)
-        z = self.zustand
-        p = np.column_stack([drehen(p[:, :2], z["yaw"]) + [z["x"], z["y"]], p[:, 2]])
+        # Mit der Lage, an der gemessen wurde: Die Wolke kommt 0,2 s später an, beim Drehen sind das 4 cm auf 1,5 m.
+        t, spur = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9 - self.t0, np.array([z[:4] for z in self.lagen[-50:]])
+        x, y, yaw = (np.interp(t, spur[:, 0], spalte) for spalte in (spur[:, 1], spur[:, 2], np.unwrap(spur[:, 3])))
+        p = np.column_stack([drehen(p[:, :2], yaw) + [x, y], p[:, 2]])
         self.wolken.append((self.jetzt(), p[np.unique(np.floor(p / WOLKEN_RASTER).astype(int), axis=0, return_index=True)[1]]))
 
     def _karte(self, m):
