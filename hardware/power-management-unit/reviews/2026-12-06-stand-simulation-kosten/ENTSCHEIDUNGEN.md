@@ -573,3 +573,15 @@ Verzögerungen, Einbruch-Stopp und die Rückfahrt unter 20 % Ladezustand bleiben
 **Restrisiko:** Bei schnellem Arbeiten mit schweren Armen kann der Einbruch-Stopp weiter zuerst kommen; dort muss die Bewegungssteuerung die Leistung begrenzen (`../../../../contracts/ros/motion-control.md`). Der Roboter fährt früher zur Ladestation und nutzt den Akku nicht mehr bis 31,5 V; wie viel Laufzeit das kostet, zeigt erst die Messung am echten Akku. Ohne Bestückungsänderung bleibt: Unter 30,8 bis 33,6 V, je nach Exemplar, schließt der Hauptschalter gar nicht, und der Taster scheint tot.
 
 **Rückfallweg:** Alle drei Stufen sind Parameter; die Einschaltsperre folgt Stufe 3.
+
+## Nachtrag 2026-12-23: Grenzen der Einstellungen bleiben
+
+**Ausgangslage:** Die am 2026-12-18 bestätigten Bereiche rechnen Messfehler nicht ein. Mit erlaubten Werten kann ein Schutz der Firmware zu spät oder gar nicht wirken, auch über den Abgleich: Mit einem falschen Nullpunkt des Motion-Stroms sprach die Ruhestromprüfung im Versuch erst bei 31 A statt bei 12 A an. Vorgeschlagen waren engere Bereiche, Mindestabstände zwischen den Stufen und eine Rückfrage vor dem Ändern von Abgleichwerten.
+
+**Entscheidung des Projektinhabers:** Die Bereiche bleiben, wie sie sind.
+
+**Restrisiko:** Eine ungünstige, aber erlaubte Eingabe schwächt den Schutz der Firmware, ohne dass sie warnt. Dahinter bleiben die festen Grenzen der Hardware. Mit den Startwerten besteht das Risiko nicht.
+
+**Folgen:** Nach jedem Abgleich von Hand gegenprüfen (Prüfstand-Anleitung): Busspannungen gegen den Akku, Motion-Strom bei gesperrten Antrieben gleich null, Temperaturen gegen die Raumtemperatur.
+
+**Rückfallweg:** `protection_change_motion_off` = 1 erlaubt Schutzgrenzen nur bei gesperrten Antrieben; engere Bereiche sind eine Änderung von `../../../../contracts/hardware/pmu-parameters.yaml`.

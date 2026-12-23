@@ -1,6 +1,6 @@
 # PMU CAN Interface Contract
 
-Status: proposed (2026-12-18). The parameter limits in `pmu-parameters.yaml` were confirmed by the project owner on 2026-12-18. Implementation started: `firmware/pmu-esp32/` (parameter store, parameter access, frame layouts, heartbeat monitor; host tests only).
+Status: proposed (2026-12-18). The parameter limits in `pmu-parameters.yaml` were confirmed by the project owner on 2026-12-18 and again on 2026-12-23. Implementation started: `firmware/pmu-esp32/` (parameter store, parameter access, frame layouts, heartbeat monitor; host tests only).
 
 Owner: project owner. Implementers: PMU firmware (ESP32-S3, board Rev A4) and the Linux PMU service.
 

@@ -65,7 +65,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 |---|---|---|
 | FW-40 | Unterspannung in drei Stufen: Warnung; zur Ladestation (keine neuen Aufträge, laufenden Auftrag beenden, Station anfahren); geordnet herunterfahren (Arme ablegen und Motion sperren nach FW-64, dann wie FW-12). Jede Stufe hat Schwelle und Verzögerung als Parameter und wertet die Spannung ohne Lasteinbruch aus (FW-43). Erreicht der Roboter die Station nicht, wird bei Stufe 3 trotzdem heruntergefahren. | SW-002, E11 |
 | FW-41 | Alle Unterspannungsschwellen liegen über 30,7 V (obere Toleranz der Unterspannungs-Latch des Motion-Gates; Hauptschalter 30,4 V) plus Messfehler. | E2d |
-| FW-42 | Bei einem Spannungseinbruch sperrt die Firmware Motion, bevor die Hardware-Latch des Motion-Gates anspricht (nach A3: 0,1–0,2 s Filter). Startwert: gemessene Spannung (ohne Korrektur des Lasteinbruchs) unter 31,0 V für 20 ms; Zielwert für die Reaktion höchstens 50 ms. | E2d, E11 |
+| FW-42 | Bei einem Spannungseinbruch sperrt die Firmware Motion, bevor die Hardware-Latch des Motion-Gates anspricht (Filter 0,1–0,2 s, bei tiefen Einbrüchen ab 23 ms). Startwert: gemessene Spannung (ohne Korrektur des Lasteinbruchs) unter 31,0 V für 20 ms; Zielwert für die Reaktion höchstens 50 ms. | E2d, E11 |
 | FW-43 | Die Firmware unterscheidet einen kurzen Einbruch durch Laststrom von einem leeren Akku. Sie nutzt dafür Spannung und Strom gemeinsam; der angenommene Quellwiderstand ist ein Parameter. | E2d |
 | FW-44 | Überspannung: Motion bei 45,0 V stoppen (Startwert). Die Hardware stoppt Motion bei 45,7–46,3 V selbst; steigt die Spannung schnell, kann sie vor der Software ansprechen. Die Firmware erkennt das am gelöschten Latch (`MOTION_ARMED_SENSE`, `CHOP_FAULT_N`) und protokolliert es. | CHOP-004, E2e |
 | FW-45 | Ladezustand: Die Firmware schätzt den Ladezustand in Prozent aus Entladestrom (INA228) und Ladestrom (Hall-Sensor, FW-94). Unter der Rückfahrschwelle gilt Stufe 2 „zur Ladestation" (FW-40). Die Akkukapazität ist ein Parameter und wird über einen vollständigen Lade- und Entladezyklus eingelernt; solange sie nicht eingelernt ist, gelten nur die Spannungsstufen. Widersprechen sich Ladezustand und Spannung, gilt die vorsichtigere Stufe. Umsetzung: `contracts/hardware/pmu-battery.md`. | E11 |
@@ -100,7 +100,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-71 | LED-Zustände ohne Linux anzeigen: OFF, BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN. | CTRL-004, Vertrag `customer-power-on` |
 | FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
 | FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen; Überwachung nach FW-88. | SIMULATION.md |
-| FW-74 | Ab A3: Der Chopper wird aus dem Motion-Bus versorgt und meldet „bereit“ (IO48) erst nach dem Öffnen des Gates. Die PMU meldet die Antriebe erst als freigegeben, wenn die Bereitmeldung innerhalb `chop_ready_wait_ms` nach dem Hochlaufen da ist; sonst schließt sie sofort, bevor sich etwas bewegt. Fällt die Meldung im Betrieb weg: Fehler, geplanter Stopp (FW-64), über `ov_no_chopper_stop_mv` sofort. | E13 (GP-18), 2026-12-19 |
+| FW-74 | Der Chopper wird aus dem Motion-Bus versorgt und meldet „bereit“ (IO48) erst nach dem Öffnen des Gates. Die PMU meldet die Antriebe erst als freigegeben, wenn die Bereitmeldung innerhalb `chop_ready_wait_ms` nach dem Hochlaufen da ist; sonst schließt sie sofort, bevor sich etwas bewegt. Fällt die Meldung im Betrieb weg: Fehler, geplanter Stopp (FW-64), über `ov_no_chopper_stop_mv` sofort. | E13 (GP-18), 2026-12-19 |
 | FW-75 | Datenschreiber: Ereignisprotokoll, Aufzeichnungen um jeden Stopp oder Fehler (10 s fein, 120 s grob) und Verlauf im Flash; Aufbau in `contracts/hardware/pmu-recorder.md`. | Wunsch des Projektinhabers 2026-12-19 |
 
 ### Laden
@@ -145,8 +145,8 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Ob keine Bewegung angefordert ist, meldet Linux im Lebenszeichen (Kennzeichen MOTION_IDLE, Vertrag). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor Pololu 5240 bestätigt (E13); LED-Anzeige für „Laden" offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
-- Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
-- Offene Entscheidungen des Projektinhabers: engere Grenzen der Einstellungen; Freigabe nach einem Stopp nur durch eine Person.
+- Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen.
+- Offene Entscheidung des Projektinhabers: Freigabe nach einem Stopp nur durch eine Person, Taster- und LED-Regeln dazu.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.

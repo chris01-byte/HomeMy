@@ -57,7 +57,7 @@ parameter:
   - {id: 0x0105, name: uv_shutdown_mv, bezeichnung: "Unterspannung Stufe 3: Herunterfahren", einheit: mV, klasse: schutz, start: 33000, min: 31000, max: 38000, quelle: "FW-40, E2d, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "wie Stufe 1"]}
   - {id: 0x0106, name: uv_shutdown_delay_ms, bezeichnung: "Stufe 3: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 60000, quelle: "FW-40, E11"}
   - {id: 0x0107, name: dip_stop_mv, bezeichnung: "Spannungseinbruch: Antriebe sperren unter", einheit: mV, klasse: schutz, start: 31000, min: 31000, max: 34000, quelle: "FW-42, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz"]}
-  - {id: 0x0108, name: dip_stop_delay_ms, bezeichnung: "Spannungseinbruch: Verzögerung", einheit: ms, klasse: schutz, start: 20, min: 5, max: 50, quelle: FW-42, hw: [100, 50, unter, "Filter der Unterspannungs-Latch, kürzeste Zeit 0,1 s"]}
+  - {id: 0x0108, name: dip_stop_delay_ms, bezeichnung: "Spannungseinbruch: Verzögerung", einheit: ms, klasse: schutz, start: 20, min: 5, max: 50, quelle: FW-42, hw: [100, 50, unter, "Filter der Unterspannungs-Latch 0,1 s; bei tiefen Einbrüchen spricht sie ab rund 23 ms an"]}
   - {id: 0x0109, name: source_resistance_mohm, bezeichnung: "Innenwiderstand Akku und Leitung", einheit: mOhm, klasse: kalibrierung, start: 80, min: 20, max: 300, quelle: FW-43}
   - {id: 0x010A, name: soc_dock_permille, bezeichnung: "Ladezustand: zur Ladestation unter", einheit: "0,1 %", klasse: betrieb, start: 200, min: 50, max: 500, quelle: "FW-45, E11"}
   - {id: 0x010B, name: battery_capacity_mah, bezeichnung: "Akkukapazität (0 = nicht eingelernt)", einheit: mAh, klasse: kalibrierung, start: 0, min: 0, max: 200000, quelle: FW-45}
