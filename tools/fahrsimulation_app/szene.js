@@ -110,7 +110,10 @@ function Szene(canvas) {
   function blick(neuArt) {
     art = neuArt; griff.enabled = art !== 'robotersicht'; griff.enableRotate = art !== 'oben'; kamera.fov = {robotersicht: 69, oben: 16}[art] || 46; kamera.updateProjectionMatrix();
     const p = lage || {x: mitte()[0], y: mitte()[1], yaw: 0};
-    if (art === 'oben') { const [mx, my] = mitte(); const h = Math.max((grenze[3] - grenze[2]) / 2, (grenze[1] - grenze[0]) / 2 / kamera.aspect) / Math.tan(kamera.fov * Math.PI / 360) * 1.13; griff.target.set(mx, my, 0); kamera.position.set(mx, my - 0.02, h); }
+    if (art === 'oben') {                                      // unten und oben liegen Bedienung und Titel auf dem Bild
+      const [mx, my] = mitte(), H = canvas.clientHeight || 600, tan = Math.tan(kamera.fov * Math.PI / 360), h = Math.max((grenze[3] - grenze[2]) / 2 / Math.max(0.5, 1 - 200 / H), (grenze[1] - grenze[0]) / 2 / kamera.aspect) / tan * 1.05, y = my - 70 / H * h * tan;
+      griff.target.set(mx, y, 0); kamera.position.set(mx, y - 0.02, h);
+    }
     else if (art !== 'robotersicht') { const [mx, my] = mitte(), w = p.yaw + Math.PI - 0.5; if (art === 'frei') { const weit = 0.86 * Math.hypot(grenze[1] - grenze[0], grenze[3] - grenze[2]) / 2 / Math.sin(kamera.fov * Math.PI / 360) / Math.min(1, kamera.aspect * 0.92); griff.target.set(mx, my - 0.2, 0); kamera.position.set(mx - 0.36 * weit, my - 0.2 - 0.62 * weit, 0.7 * weit); } else { griff.target.set(p.x, p.y, 0.45); kamera.position.set(p.x + Math.cos(w) * 2.6, p.y + Math.sin(w) * 2.6, 3.9); } }
     waendeOben.visible = waendeOben.an !== false && art === 'robotersicht' ? true : !!waendeOben.an;
   }

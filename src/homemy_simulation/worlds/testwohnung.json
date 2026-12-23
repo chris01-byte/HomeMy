@@ -30,6 +30,7 @@
   },
   "mapping_route": {
     "description": "The route a person would drive with the controller: every room once.",
+    "person": {"tolerance_m": 0.06, "start_turn_deg": 9.0, "stop_turn_deg": 3.5, "taps": true},
     "waypoints": [
       [3.6, 0.8], [3.6, 3.0], [1.6, 3.4], [3.9, 3.0], [4.2, 3.03], [5.4, 3.03],
       [5.43, 2.4], [5.43, 1.0], [7.0, 0.6], [5.43, 0.8], [5.43, 2.4], [5.6, 3.33],

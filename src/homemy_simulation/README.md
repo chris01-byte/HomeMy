@@ -43,6 +43,18 @@ Die Kartierroute führt durch alle Räume. Ein Test prüft, dass jede Strecke 5 
 
 `world.py` bewertet außerdem eine fertige Karte gegen die Welt: Abstand der Wandzellen zur nächsten Wand, einmal direkt und einmal nach einer starren Ausrichtung, dazu der Anteil der bekannten freien Fläche.
 
+## Wohnungen in 3D
+
+Eine Weltdatei mit `"format": 2` (`worlds/zuhause_1.json`) startet denselben Prüfstand mit echter Physik (MuJoCo, `mujoco_world.py`). Alles hinter den Geräten bleibt gleich. Neu ist, was die Geräte messen und tun:
+
+- **Möbel in ihrer Höhe** (`home.py`): Der STL-27L sieht auf 0,164 m Tischbeine, keine Platten. Eine Datei beschreibt die Wohnung für Physik, Laser, Grundriss und App.
+- **Gewicht:** Tabelle in `config/mass_model.yaml`, Parameter `total_kg`. Zwei Antriebsräder, zwei Schwenkrollen hinten, hängende Arme.
+- **Motorrampen** (`motor_ramps: true`): Die simulierten ESS23-RS folgen ihren Registern 0x001E und 0x001F so, wie es an Amadeus gemessen wurde.
+- **IMU:** Drehraten und Beschleunigung aus der Physik, am Einbauort in der Mitte der Bodenplatte.
+- `/homemy/sim/state_json`: wahre Lage, Neigung, Tempo, Abstand und Berührung mit 25 Hz, für Aufnahmen.
+
+Start mit `homemy_bringup/launch/home_sim.launch.py`, ganze Fahrten mit `tools/fahrsimulation/`. Dort steht auch, was angenommen ist. Ohne MuJoCo überspringen sich die Prüfungen in `test_mujoco_world.py`.
+
 ## Zur Laufzeit umschalten
 
 Den Roboterzustand und das Not-Halt-Signal liefert auch in der Simulation die Überbrückung aus `homemy_boot_manager`.

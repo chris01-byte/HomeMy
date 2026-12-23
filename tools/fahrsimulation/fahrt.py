@@ -169,6 +169,7 @@ def raum(f, args):
     rek = f.rek
     f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
     f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
+    f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
     f.warte(2.0)
     rek.beginnen()
     rek.ereignis("Eingeschaltet. Der Roboter kennt seine Lage von vorhin.")
