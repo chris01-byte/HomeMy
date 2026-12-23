@@ -46,6 +46,7 @@ typedef struct {
     bool motion_idle;     /* heartbeat flag MOTION_IDLE */
     bool arms_parked;     /* heartbeat flag ARMS_PARKED */
     bool drives_off;      /* heartbeat flag DRIVES_OFF */
+    int32_t latch_value;  /* value of LATCH_CLEARED if the latch falls and no other event names the cause */
     int32_t batt_mv, sys_mv, motion_mv, motion_ma, batt_ma;
     int32_t ramp_trip_ma;   /* the platform has closed the gate during the ramp at this current, else PMU_MEAS_INVALID */
 } pmu_mo_input_t;

@@ -52,6 +52,7 @@ void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
     a->now = a->start_ms = a->last_step_ms = now;
     a->button_prev = true;
     a->in_prev_raw = a->in_settled = PMU_IN_IDLE;
+    for (int k = 0; k < 3; k++) a->past_motion_ma[k] = a->past_sys_mv[k] = PMU_MEAS_INVALID;
     /* Commands that arrive before the first control step find these reasons, not an empty list. */
     a->inhibit = 1u << PMU_INH_NO_HEARTBEAT | 1u << PMU_INH_START_DELAY;
     a->was_locked = true;
@@ -537,18 +538,33 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_params_set_info(&a->params, PMU_P_UPTIME_S, (now - a->start_ms) / 1000u);
     pmu_params_set_info(&a->params, PMU_P_CAN_ERROR_COUNT, a->can_errors);
 
-    /* Hardware lines (low = active) and the chopper. */
+    /* Hardware lines (low = active) and the chopper. The fault output of the motion gate is low for only 0.26 ms, so
+     * its edge is caught by an interrupt. Edges never stop motion by themselves: they only name the cause when the
+     * latch has fallen, otherwise single disturbances would cause new stops. */
     uint16_t in = settle_inputs(a, raw->inputs);
-    int32_t v = vmax(x);
+    bool latch_lost = a->mo.out_request && !(in & PMU_IN_MOTION_ARMED);
+    uint16_t low = (uint16_t)(~in | (latch_lost ? raw->fell : 0));
+    int32_t v = vmax(x), i_before = PMU_MEAS_INVALID, sys_min = x->sys_mv;
+    for (int k = 0; k < 3; k++) {
+        if (VALID(a->past_motion_ma[k]) && a->past_motion_ma[k] > i_before) i_before = a->past_motion_ma[k];
+        if (VALID(a->past_sys_mv[k]) && (!VALID(sys_min) || a->past_sys_mv[k] < sys_min)) sys_min = a->past_sys_mv[k];
+    }
+    a->past_motion_ma[a->past_next] = x->motion_ma;
+    a->past_sys_mv[a->past_next] = x->sys_mv;
+    a->past_next = (uint8_t)((a->past_next + 1) % 3);
+    bool flt = low & PMU_IN_MOTION_FLT_N;
+    if (flt && !pmu_ev_active(&a->ev, PMU_EV_HW_MOTION_OVERCURRENT) && !pmu_ev_active(&a->ev, PMU_EV_HW_MOTION_UNDERVOLTAGE))
+        a->flt_under = VALID(sys_min) && sys_min < PMU_FLT_UNDER_MV;
     pmu_ev_set(&a->ev, PMU_EV_HW_MAIN_FAULT, !(in & PMU_IN_MAIN_FAULT_N), 0, now);
-    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERCURRENT, !(in & PMU_IN_MOTION_FLT_N), x->motion_ma, now);
-    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERTEMP, !(in & PMU_IN_MOTION_TEMP_FLT_N), 0, now);
+    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERCURRENT, flt && !a->flt_under, i_before, now);
+    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_UNDERVOLTAGE, flt && a->flt_under, sys_min, now);
+    pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERTEMP, low & PMU_IN_MOTION_TEMP_FLT_N, 0, now);
     /* While the supply of the chopper control runs out after a stop, its fault line may go low for a few ms. */
     bool running_out = pmu_mo_locked(&a->mo) && VALID(x->motion_mv) && x->motion_mv < PMU_CHOP_FAULT_MV;
-    bool chop_fault = pmu_delay_update(&a->f_chop_fault, !(in & PMU_IN_CHOP_FAULT_N), now,
+    bool chop_fault = pmu_delay_update(&a->f_chop_fault, low & PMU_IN_CHOP_FAULT_N, now,
                                        running_out ? PMU_CHOP_FAULT_MS : 0, 0);
     pmu_ev_set(&a->ev, PMU_EV_HW_CHOP_FAULT, chop_fault, v, now);
-    pmu_ev_set(&a->ev, PMU_EV_PERMIT_LOOP_OPEN, !(in & PMU_IN_PERMIT), 0, now);
+    pmu_ev_set(&a->ev, PMU_EV_PERMIT_LOOP_OPEN, low & PMU_IN_PERMIT, 0, now);
     pmu_ev_set(&a->ev, PMU_EV_PC_EFUSE_FAULT, !(in & PMU_IN_PC_EFUSE_FAULT_N), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_INA_ALERT, !(in & PMU_IN_INA_ALERT_N), 0, now);
     bool chop_ready = !(in & PMU_IN_CHOP_READY_N);
@@ -640,6 +656,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                          .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
                          .drives_off = flags & PMU_HB_DRIVES_OFF,
+                         .latch_value = dt >= PMU_WATCHDOG_GAP_MS ? 4 : low & PMU_IN_MAIN_FAULT_N ? 3 : 2,
                          .batt_mv = x->batt_mv, .sys_mv = x->sys_mv, .motion_mv = x->motion_mv,
                          .motion_ma = x->motion_ma, .batt_ma = x->batt_ma,
                          .ramp_trip_ma = raw->ramp_trip ? pmu_imon_ma(raw->ramp_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))

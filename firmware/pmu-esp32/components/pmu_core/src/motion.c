@@ -152,7 +152,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         if (in->ramp_trip_ma != PMU_MEAS_INVALID || (i != PMU_MEAS_INVALID && i > P(I_ENABLE_MAX_MA))) {
             fail(m, e, PMU_EV_ENABLE_OVERCURRENT, i, now);
         } else if (!in->armed_sense) {
-            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);      /* 2: cleared by the hardware */
+            fail(m, e, PMU_EV_LATCH_CLEARED, in->latch_value, now);   /* cleared by the hardware */
         } else if (bus_up(in)) {
             if (dt <= PMU_MO_RAMP_MIN_MS) {                /* C400, R400 or R416 open: the next start hits hard */
                 fail(m, e, PMU_EV_RAMP_TOO_FAST, (int32_t)dt, now);
@@ -168,7 +168,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
     }
     case PMU_MO_PH_WAIT_CHOPPER:
         if (!in->armed_sense) {
-            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
+            fail(m, e, PMU_EV_LATCH_CLEARED, in->latch_value, now);
         } else if (in->chopper_ready) {
             average_start(m);
             phase(m, PMU_MO_PH_PROBE, now);
@@ -179,7 +179,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
     case PMU_MO_PH_PROBE: {
         /* Resistor bank on the battery: 7 to 10 A more than before the gate opened, while the drives stand still. */
         if (!in->armed_sense) {
-            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
+            fail(m, e, PMU_EV_LATCH_CLEARED, in->latch_value, now);
             break;
         }
         if (!in->chopper_ready) {
@@ -203,7 +203,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
     case PMU_MO_PH_ENABLED:
     case PMU_MO_PH_PARKING: {
         if (!in->armed_sense) {
-            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
+            fail(m, e, PMU_EV_LATCH_CLEARED, in->latch_value, now);
             break;
         }
         /* FW-68: a bad contact at the gate driver leaves the MOSFETs half open. */

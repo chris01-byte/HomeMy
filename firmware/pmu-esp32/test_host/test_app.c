@@ -782,6 +782,63 @@ static void test_switch_partly_shorted(void)
     CHECK(inhibit() == 0 && W.defects == 0);
 }
 
+/* One cycle in which the lines pulsed low between two samples; the latch has fallen with them. */
+static void pulse(uint16_t lines, bool latch)
+{
+    W.t += 10;
+    if (latch) W.board.armed = false;
+    pmu_raw_t r = board_raw(&W.board);
+    r.fell = lines;
+    pmu_app_step(&W.app, &r, W.t, &W.pins);
+    board_step(&W.board, &W.pins, 10);
+}
+
+static void test_cause_of_hardware_stop(void)
+{
+    /* The fault output of the motion gate is low for 0.26 ms, shorter than a cycle. */
+    enabled();
+    W.board.motion_a = 62;
+    run_ms(50);
+    W.board.motion_a = 0;                                      /* the gate has already closed */
+    pulse(PMU_IN_MOTION_FLT_N, true);
+    int32_t i = event_value(PMU_EV_HW_MOTION_OVERCURRENT);
+    CHECK(!W.pins.motion_request && i > 61000 && i < 63000);   /* the current before the stop */
+    CHECK(!saw(&W.bus, PMU_EV_LATCH_CLEARED) && !saw(&W.bus, PMU_EV_HW_MOTION_UNDERVOLTAGE));
+
+    /* The same line with a low system bus is the undervoltage detector. */
+    enabled();
+    CHECK(pmu_param_write(&W.app.params, 0x0108, 50, true, 0) == PMU_PS_OK);  /* the hardware is faster here */
+    W.board.batt_v = 29.5;
+    run_ms(20);
+    pulse(PMU_IN_MOTION_FLT_N, true);
+    CHECK(saw(&W.bus, PMU_EV_HW_MOTION_UNDERVOLTAGE) && !saw(&W.bus, PMU_EV_HW_MOTION_OVERCURRENT));
+
+    enabled();
+    pulse(PMU_IN_PERMIT, true);                                /* contact open for 5 ms: named, clears by itself */
+    CHECK(saw(&W.bus, PMU_EV_PERMIT_LOOP_OPEN) && !saw(&W.bus, PMU_EV_LATCH_CLEARED) && !W.pins.motion_request);
+    enabled();
+    pulse(PMU_IN_CHOP_FAULT_N, true);
+    CHECK(saw(&W.bus, PMU_EV_HW_CHOP_FAULT) && !saw(&W.bus, PMU_EV_LATCH_CLEARED));
+    enabled();
+    pulse(PMU_IN_MAIN_FAULT_N, true);
+    CHECK(event_value(PMU_EV_LATCH_CLEARED) == 3 && !saw(&W.bus, PMU_EV_HW_MAIN_FAULT));
+    enabled();
+    pulse(0, true);
+    CHECK(event_value(PMU_EV_LATCH_CLEARED) == 2);
+    enabled();
+    W.t += 1500;                                               /* the control task stood still */
+    uint8_t hb[8] = {W.lx.counter++, PMU_LC_READY, 0, 0, 0, 0, 0, 0};       /* the heartbeats were waiting in the queue */
+    tx(PMU_ID_HEARTBEAT, hb);
+    pulse(0, true);
+    CHECK(event_value(PMU_EV_LATCH_CLEARED) == 4);
+
+    /* A disturbance on a line while the latch holds is no reason to stop. */
+    enabled();
+    pulse(PMU_IN_MOTION_FLT_N | PMU_IN_PERMIT | PMU_IN_CHOP_FAULT_N | PMU_IN_MAIN_FAULT_N, false);
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_ENABLED && !saw(&W.bus, PMU_EV_HW_MOTION_OVERCURRENT));
+}
+
 static void test_bus_drop_while_enabled(void)
 {
     enabled();
@@ -1317,6 +1374,7 @@ int main(void)
     test_switch_defect();
     test_switch_partly_shorted();
     test_bus_drop_while_enabled();
+    test_cause_of_hardware_stop();
     test_param_over_can();
     test_damaged_parameter_copy();
     test_recorder_in_app();

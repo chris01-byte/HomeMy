@@ -36,6 +36,7 @@ typedef struct {
     /* Voltages at the ESP32 pins; PMU_MEAS_INVALID if missing, PMU_ADC_OVERRANGE at the upper end of the range. */
     int32_t adc_sys_mv, adc_motion_mv, adc_imon_mv, adc_hall_mv, adc_th20_mv, adc_th21_mv, adc_j15_mv;
     uint16_t inputs;                  /* PMU_IN_* raw levels */
+    uint16_t fell;                    /* PMU_IN_* lines that went low since the last cycle, however shortly */
     uint16_t ina_error_permille;      /* failed INA228 cycles in the last 10 s */
     bool ina_memory_fault;            /* INA228 reports a damaged calibration memory */
     bool ramp_trip;                   /* pins.ramp_watch: the current limit was exceeded, the gate is already closed */
@@ -89,6 +90,8 @@ typedef struct {
 #define PMU_STABLE_MS 600000u                /* after this time the platform layer clears its crash counter */
 #define PMU_SYS_VALID_MV 25000               /* system bus present: the supplies of the motion gate build up from here */
 #define PMU_WDI_SETTLE_MS 250u               /* the watchdog output releases the latch this long after the first edge */
+#define PMU_FLT_UNDER_MV 30500               /* MOTION_FLT_N below this system bus voltage: undervoltage, not a short */
+#define PMU_WATCHDOG_GAP_MS 1300u            /* control step missing longer: the hardware watchdog has cleared the latch */
 #define PMU_CHOP_DROPS 5u                    /* so many losses of the ready signal ... */
 #define PMU_CHOP_DROPS_MS 10000u             /* ... within this time count as "not ready" */
 #define PMU_CHOP_ON_MS 1000u                 /* chopper switched on this long while the battery delivers current */
@@ -118,6 +121,9 @@ typedef struct {
     uint8_t last_status[8];
     uint16_t last_inputs;
     uint16_t in_prev_raw, in_settled;   /* raw levels of the last cycle; levels the logic uses */
+    int32_t past_motion_ma[3], past_sys_mv[3];   /* the cycles before, for the cause of a hardware stop */
+    uint8_t past_next;
+    bool flt_under;                     /* MOTION_FLT_N came from the undervoltage detector */
     uint16_t inhibit;
     /* start and watchdog conditions for enabling motion (inhibit bit 10) */
     bool stepped, sys_seen, wdi_pause, wdi_on, was_locked;

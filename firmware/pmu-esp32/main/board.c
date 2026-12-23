@@ -1,5 +1,7 @@
 #include "board.h"
 
+#include <stdatomic.h>
+
 #include "driver/gpio.h"
 #include "driver/gptimer.h"
 #include "driver/i2c_master.h"
@@ -80,6 +82,39 @@ static bool ina_write16(void *ctx, uint8_t reg, uint16_t v)
 }
 
 static pmu_ina_t monitor;
+
+/* ---- short fault pulses --------------------------------------------------------------------------------------- */
+/* The interrupt only notes that a line went low. It is switched off until the next control cycle, so that a disturbed
+ * line cannot flood the processor. */
+static const struct { uint8_t pin; uint16_t bit; } EDGES[] = {
+    {35, PMU_IN_MAIN_FAULT_N}, {36, PMU_IN_MOTION_FLT_N}, {37, PMU_IN_MOTION_TEMP_FLT_N}, {38, PMU_IN_CHOP_FAULT_N},
+    {47, PMU_IN_PERMIT},
+};
+#define EDGE_N (sizeof EDGES / sizeof EDGES[0])
+static _Atomic uint32_t fallen;
+
+static void IRAM_ATTR on_edge(void *arg)
+{
+    uint32_t pin_bit = (uint32_t)(uintptr_t)arg;
+    gpio_ll_intr_disable(&GPIO, pin_bit >> 16);
+    atomic_fetch_or(&fallen, pin_bit & 0xFFFFu);
+}
+
+static void edges_init(void)
+{
+    ESP_ERROR_CHECK(gpio_install_isr_service(ESP_INTR_FLAG_IRAM));
+    for (size_t i = 0; i < EDGE_N; i++) {
+        ESP_ERROR_CHECK(gpio_set_intr_type(EDGES[i].pin, GPIO_INTR_NEGEDGE));
+        ESP_ERROR_CHECK(gpio_isr_handler_add(EDGES[i].pin, on_edge, (void *)(uintptr_t)((uint32_t)EDGES[i].pin << 16 | EDGES[i].bit)));
+    }
+}
+
+static uint16_t edges_take(void)
+{
+    uint16_t f = (uint16_t)atomic_exchange(&fallen, 0);
+    for (size_t i = 0; i < EDGE_N; i++) if (f & EDGES[i].bit) gpio_intr_enable(EDGES[i].pin);
+    return f;
+}
 
 /* ---- current watch during the switch-on ramp (FW-67) ----------------------------------------------------------- */
 /* On a short circuit the motion MOSFETs overheat in the slow switch-on ramp before the hardware protection reacts.
@@ -205,6 +240,7 @@ void board_init(void)
                               .scl_speed_hz = 100000};   /* about 48 cm of track and cable */
     ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus, &dc, &ina));
     watch_init();
+    edges_init();
     pmu_ina_init(&monitor, (pmu_ina_bus_t){ina_read, ina_write16, NULL}, esp_log_timestamp());
 }
 
@@ -224,6 +260,7 @@ static int32_t analog_mv(int i)
 
 void board_read(pmu_raw_t *raw)
 {
+    raw->fell = edges_take();                       /* before the levels: a line that falls now shows up in both */
     uint16_t in = 0;
     for (size_t i = 0; i < sizeof INPUTS / sizeof INPUTS[0]; i++)
         if (gpio_get_level(INPUTS[i].pin)) in |= INPUTS[i].bit;
