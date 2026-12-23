@@ -1,6 +1,6 @@
 # Obstacle Protection Contract
 
-Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver, the obstacle filter and the Nav2 parts with a stop latch exist in `src/homemy_l2` and have run only against a synthetic L2; no drive is connected.
+Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver, the obstacle filter and the Nav2 parts with a stop latch exist in `src/homemy_l2`. In the simulation they protect the complete robot (`use_l2:=true`, [decision](../../docs/decisions/2026-12-23-l2-in-navigation.md)); on the robot they are switched off and have run only against a synthetic L2.
 
 Owner: HomeMy navigation and safety integration.
 

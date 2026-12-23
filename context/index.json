@@ -218,7 +218,8 @@
       "files": [
         "src/homemy_l2/PROTECTION.md",
         "contracts/hardware/obstacle-protection.md",
-        "docs/decisions/2026-12-22-self-healing.md"
+        "docs/decisions/2026-12-22-self-healing.md",
+        "docs/decisions/2026-12-23-l2-in-navigation.md"
       ]
     },
     "l2-mount": {
