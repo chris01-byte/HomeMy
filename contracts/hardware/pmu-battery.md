@@ -25,7 +25,7 @@ Owner: project owner. Sources: FW-45 and FW-90 to FW-94 (`hardware/power-managem
 
 A complete cycle is one full point followed by undervoltage stage 3 without a missing battery current. At stage 3 the PMU computes capacity = discharged charge · 1000 / `soc_full_permille`, stores it as `battery_capacity_measured_mah` (0x0008, read only) and logs BATTERY_CAPACITY_MEASURED. Values below 1000 mAh are not reported.
 
-The measurement is not adopted automatically: the owner checks it on the service page and writes it to `battery_capacity_mah` with SAVE_ALL. Reason: the PMU never saves the parameter set on its own, and stage 3 ends in a shutdown. Learning run: charge at the station until it stops, then operate without the station until the robot shuts down at stage 3.
+The measurement is not adopted automatically: the owner checks it on the service page and writes it to `battery_capacity_mah` with SAVE_ALL. Reason: the PMU never saves the parameter set on its own, and stage 3 ends in a shutdown. Do not learn with raised arms: at stage 3 they would drop. Learning run: charge at the station until it stops, work until the request GO_TO_DOCK, then stop as planned with the arms laid down and discharge further with the computer only until stage 3, under supervision; charge soon afterwards. Until a capacity has been learned, 14 000 mAh (80 % of the nominal 17.5 Ah) is a cautious value for `battery_capacity_mah`; with it GO_TO_DOCK comes well before the voltage stages.
 
 ## Battery Record
 

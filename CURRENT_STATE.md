@@ -60,7 +60,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 ## Next Safe Step
 
 1. Owner decisions on the cross-review findings are complete (2026-12-07; GP-25 deferred). A3 change list decided (E13): `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`. Applied except A3-36.
-2. AI review of A3 done 2026-12-23 (PMU `reviews/2026-12-21-externe-pruefung-ki`); its board fixes are drawn in A4. Open: firmware and documents for A4, review by a qualified person, bench tests.
+2. AI review of A3 done 2026-12-23 (PMU `reviews/2026-12-21-externe-pruefung-ki`); its board fixes are drawn in A4. Firmware and Linux service for A4 are tested on the PC. Open: owner decisions 10 to 12, documents, expert review, bench tests.
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
 5. Use the prototype to measure MOSFET paths, shunts, inrush, external converters, chopper energy, thermal behavior, arm currents and fuse/BMS coordination for a later production revision.

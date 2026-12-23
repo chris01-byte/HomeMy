@@ -141,17 +141,14 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 ## 5. Offene Punkte
 
 - Entladekurve und Kapazität des echten Akkus messen; danach die Startwerte der Stufen (FW-40, FW-42) und die Rückfahrschwelle (FW-45) abstimmen. Prüfen, ob die Reserve zwischen Stufe 2 und Stufe 3 für die längste Fahrt zur Station reicht.
-- Grenzwerte für die Chopper-Überwachung (FW-73).
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Ob keine Bewegung angefordert ist, meldet Linux im Lebenszeichen (Kennzeichen MOTION_IDLE, Vertrag). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Sensor Pololu 5240 bestätigt (E13); LED-Anzeige für „Laden" offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
-- Not-Halt als Ursache erkennen (FW-72): ab A3 über IO47 (E13); A2 sieht nur das gelöschte Latch.
-- Ab A3 meldet U5 nach dem Einschalten rund 0,25 s Unterspannung (Filter, E2d). Motion frühestens 0,5 s nach dem Start der 3,3-V-Versorgung freigeben.
+- Offene Entscheidungen des Projektinhabers: geordneter statt sofortiger Stopp bei leerem Akku, Übertemperatur und ausgefallenen Messwerten; Akkustufen, Startsperre und engere Grenzen der Einstellungen; Freigabe nach einem Stopp nur durch eine Person.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
-- Zustandsautomat mit allen Übergängen; Simulation auf Logikebene zusammen mit der Wake-Logik.
 
 ## Änderungsverlauf
 

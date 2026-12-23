@@ -4,23 +4,24 @@ Abschnitt 3 der Anforderungen `FIRMWARE_ANFORDERUNGEN.md`, für Platine Revision
 
 ## 3.1 Feste Hardware-Grenzen
 
-Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `reviews/2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md` und `REV_A_ASSUMPTIONS.md`.
+Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Toleranz; am Prototyp zu messen.
 
-| Hardware-Schutz | Schwelle (Toleranz) | wirkt nach | Stand |
-|---|---|---|---|
-| Hauptschalter Unterspannung | 29,0 V (28,0–30,4 V) | rund 0,5 s | Verzögerung ab A3; heute rund 10 µs |
-| Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s | Filter ab A3; heute ungefiltert |
-| Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort | unverändert |
-| Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch | unverändert |
-| eFuses PC und 5 V, Überspannung | 49,4 V (48,3–50,6 V) | sofort | ab A3; heute 46,1 V (45,0–47,2 V) |
-| Bremschopper ein / aus | 43,0 V (42,7–43,3 V) / 42,4 V (42,1–42,7 V) | sofort | unverändert (E2f) |
-| Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s | unverändert |
-| Hauptschalter Überstrom | 80 A (58–97 A) | 0,33–0,77 s | ab A3; heute 65 A |
-| Motion-Gate Kurzschluss | 86–115 A | Mikrosekunden | unverändert |
-| Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden | unverändert |
-| Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion | unverändert |
-| Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab | unverändert |
-| BMS des Akkus (Annahme A21) | 150 A für mindestens 1 s; 27,5 V; 50 A Dauerstrom | unbekannt | Händlerangabe |
+| Hardware-Schutz | Schwelle (Toleranz) | wirkt nach |
+|---|---|---|
+| Hauptschalter Unterspannung | 29,0 V (28,0–30,4 V) | rund 0,5 s |
+| Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s; bei tiefen Einbrüchen ab rund 23 ms |
+| Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort |
+| Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch |
+| eFuses PC und 5 V, Überspannung | 49,4 V (48,3–50,6 V) | sofort |
+| Bremschopper ein / aus | 43,0 V (42,7–43,3 V) / 42,4 V (42,1–42,7 V) | sofort |
+| Bremsbank, Temperatur (J14) | 84 °C (82–86 °C) | sofort, Latch |
+| Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s |
+| Hauptschalter Überstrom | 81 A (59–105 A, je Platine messen) | 0,33–0,77 s |
+| Motion-Gate Kurzschluss | 86–115 A | Mikrosekunden, in der Einschaltrampe zu spät (FW-67) |
+| Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden |
+| Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion; danach 0,17–0,23 s keine Freigabe möglich |
+| Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab |
+| BMS des Akkus (Annahme A21) | 150 A für mindestens 1 s; 27,5 V; 50 A Dauerstrom | unbekannt |
 
 ## 3.2 Anschlüsse des ESP32
 
@@ -34,10 +35,10 @@ Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `rev
 | Eingang | `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37 | Motion-Gate meldet Fehler bzw. Übertemperatur (low) |
 | Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
 | Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
-| Eingang, analog | `HALL_ADC` (Ladestrom, Hall-Sensor an J24) | IO8 | ab A3 (E10, E13) |
-| Eingang | `PC_EFUSE_FAULT_GPIO_N` | IO15 | ab A3: PC-eFuse hat abgeschaltet (low) (E13) |
-| Eingang | `MOTION_PERMIT_SENSE` (Not-Halt J22) | IO47 | ab A3: Not-Halt geschlossen (high) (E13) |
-| Eingang | `CHOP_READY_GPIO_N` | IO48 | ab A3: Chopper bereit (low) (E13) |
+| Eingang, analog | `HALL_ADC` (Ladestrom, Hall-Sensor an J24) | IO8 | E10, E13 |
+| Eingang | `PC_EFUSE_FAULT_GPIO_N` | IO15 | PC-eFuse hat abgeschaltet (low) (E13) |
+| Eingang | `MOTION_PERMIT_SENSE` (Not-Halt J22) | IO47 | Not-Halt geschlossen (high) (E13) |
+| Eingang | `CHOP_READY_GPIO_N` | IO48 | Chopper bereit (low) (E13) |
 | Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
