@@ -40,6 +40,8 @@ The ESP32 owns the physical LED output. Linux reports lifecycle and diagnostic s
 | --- | --- | --- | --- |
 | OFF | Main path is off. | Dark | Closed |
 | BATTERY_EMPTY | Shown by the PMU alone: battery too weak to start, it switches off again after 5 s. Charge first. | First tenth blinks red slowly, rest dark | Closed |
+| MOTION_WARNING | Shown by the PMU alone for 2 s: the drives are about to be enabled, or the arms to be laid down after standstill. | Fast blinking amber | Closed, or open before the arms move |
+| BUTTON_HELD | Shown by the PMU alone: button held for 3 s; after 5 s the robot switches off as soon as the arms are down. | Fast flashing violet | Closing |
 | BOOTING | Power controller, Linux, and services are starting. | Pulsing blue | Closed |
 | SELF_TEST | Mandatory local dependencies are checked. | Moving yellow | Closed |
 | READY | Required local functions and configured optional functions are available. | Steady green | Closed until a separate safety and mission contract permits motion |
@@ -47,6 +49,8 @@ The ESP32 owns the physical LED output. Linux reports lifecycle and diagnostic s
 | OPERATING | An accepted customer operation is running. | Cyan activity pattern | Controlled only by separate safety and mission contracts |
 | FAULT | A mandatory dependency or safety check failed. | Flashing red | Closed |
 | SHUTTING_DOWN | Work is rejected, motion is stopped, and Linux is being closed. | Pulsing violet | Closed |
+
+While the motion gate is open, both ends of the strip (a tenth each) blink amber on top of any of these pictures: the drives are live.
 
 Allowed startup transitions are BOOTING -> SELF_TEST -> READY, BOOTING -> SELF_TEST -> READY_LIMITED, or BOOTING -> SELF_TEST -> FAULT. Any safety-critical loss while running closes the motion gate before recovery, restart, or shutdown is attempted. If the motion controller and the PMU still work, the arms are laid down first (`lifecycle-manager.md`), because a closed gate lets raised arms drop.
 

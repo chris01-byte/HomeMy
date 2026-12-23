@@ -272,6 +272,25 @@ def test_switching_on_with_an_empty_battery_is_refused(world):
 NO_CHARGE = "Laden oder Ladestromsensor ohne Signal"
 
 
+def test_warning_before_enable_and_button_held(world):
+    c, _, bridge = world
+    ready(c)
+    bridge.sim_park_s = 1.0
+    t0 = time.monotonic()
+    assert c.call("/api/command", {"command": "MOTION_ENABLE"})[1]["result_text"] == "angenommen"
+    s = c.wait(lambda s: s["status"]["led_name"] == "MOTION_WARNING")
+    assert s["status"]["motion_text"] == "warnt und prüft" and s["meas"]["motion_v"] < 12
+    c.wait(lambda s: s["status"]["motion_text"] == "freigegeben" and s["status"]["led_name"] == "READY")
+    assert 2.0 < time.monotonic() - t0 < 3.5
+    t0 = time.monotonic()
+    c.call("/api/sim", {"cmd": "button 7"})                                            # held for 7 s
+    c.wait(lambda s: s["status"]["motion_text"] == "gesperrt" and "Herunterfahren angefordert" in s["status"]["requests"])
+    s = c.wait(lambda s: s["status"]["led_name"] == "BUTTON_HELD")
+    assert 2.9 < time.monotonic() - t0 < 4.5 and s["status"]["led_text"].startswith("Taster gehalten")
+    s = c.wait(lambda s: any(e["name"] == "BUTTON_FORCED_OFF" for e in s["events"]) and not s["connected"], timeout=8)
+    assert next(e for e in s["events"] if e["name"] == "POWER_OFF")["value"] == 0x050B
+
+
 def test_charging_locks_and_releases(world):
     c, _, _ = world
     c.call("/api/login", {"password": PASSWORD})

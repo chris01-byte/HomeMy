@@ -4,8 +4,6 @@
 
 Stand 2026-12-23: **Kern am PC und mit der nachgebildeten PMU getestet; ESP32-Anbindung gebaut (ESP-IDF v5.5.7, ohne Warnungen) und im Emulator geprüft, aber noch nie auf der Platine gelaufen.** Vor dem ersten Aufspielen: Abschnitt „Auf die Platine“. Grundlagen: `../../contracts/hardware/pmu-behavior.md` (Verhalten: Freigabe, Stopps, Schalterprüfungen, Ausfälle), `pmu-can-interface.md` (Nachrichten), `pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn) und `FIRMWARE_PLATINENDATEN.md`.
 
-**Noch offen, weil eine Entscheidung des Projektinhabers fehlt:** Regeln für Taster und LED.
-
 ## Aufbau
 
 | Pfad | Inhalt |
@@ -36,7 +34,7 @@ Alles auf einmal, unabhängige Teile gleichzeitig (Vertragstabellen, Kern, nachg
 tools/alles_pruefen.sh esp
 ```
 
-Stand: sieben Testprogramme, 1424 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Haupt- und Motion-Schalter mit einstellbaren Defekten, Motion-Bus mit Hochlauf und Entladung, Freigabespeicher U27 mit Watchdog, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Stand: sieben Testprogramme, 1636 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Haupt- und Motion-Schalter mit einstellbaren Defekten, Motion-Bus mit Hochlauf und Entladung, Freigabespeicher U27 mit Watchdog, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Nachgebildete PMU (Linux oder macOS):
 

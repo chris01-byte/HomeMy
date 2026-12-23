@@ -6,6 +6,10 @@
  * watchdog, permit loop J22 and all fault lines are good; the gate opens only with ESP_MOTION_REQUEST and the
  * latch set (U54). The hardware clears the latch on its own; this module never re-arms in a loop (FW-62).
  *
+ * Warning (FW-69): before every enable the strip blinks for motion_warn_ms with the gate still closed; any inhibit that
+ * comes up meanwhile cancels the enable. After idle_lock_min without movement (MOTION_IDLE all the time) the same
+ * warning precedes a planned stop.
+ *
  * Enable: switch test (motion bus clearly below the battery with the gate closed, FW-65), pulse
  * ESP_MOTION_RESET, check MOTION_ARMED_SENSE, set ESP_MOTION_REQUEST, wait for the bus ramp (FW-63), wait for the
  * chopper ready signal (FW-74), compare the battery current with the one before (FW-88). Only then the state is
@@ -41,10 +45,12 @@
 #define PMU_MO_FALL_S 3u              /* with the drives off: enough if the bus has fallen in each of the last seconds */
 #define PMU_MO_FALL_MV 200            /* ... by this much */
 #define PMU_MO_DROP_MS 20u            /* motion bus below the system bus while the gate is open */
+#define PMU_MO_BLIND_MS 600000u       /* enabled this long without one MOTION_IDLE: the checks that need it are blind */
 
 typedef struct {
     bool stop_now;        /* immediate stop required (computed by the caller from all causes) */
     bool stop_planned;    /* planned stop required (FW-64) */
+    bool inhibited;       /* an inhibit bit is set */
     bool armed_sense;     /* MOTION_ARMED_SENSE */
     bool chopper_ready;   /* CHOP_READY_GPIO_N low: the chopper control runs (FW-74) */
     bool motion_idle;     /* heartbeat flag MOTION_IDLE: all drives stand still */
@@ -55,7 +61,7 @@ typedef struct {
     int32_t ramp_trip_ma;   /* the platform has closed the gate during the ramp at this current, else PMU_MEAS_INVALID */
 } pmu_mo_input_t;
 
-typedef enum { PMU_MO_PH_LOCKED, PMU_MO_PH_CHECK, PMU_MO_PH_PULSE, PMU_MO_PH_WAIT_ARMED, PMU_MO_PH_RAMP,
+typedef enum { PMU_MO_PH_LOCKED, PMU_MO_PH_WARN, PMU_MO_PH_CHECK, PMU_MO_PH_PULSE, PMU_MO_PH_WAIT_ARMED, PMU_MO_PH_RAMP,
                PMU_MO_PH_WAIT_CHOPPER, PMU_MO_PH_PROBE, PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING } pmu_mo_phase_t;
 
 typedef struct {
@@ -69,6 +75,9 @@ typedef struct {
     uint8_t fall_seconds;
     pmu_delay_t f_drop;
     uint32_t enabled_ms;      /* time the bus ramp completed */
+    uint32_t moved_ms;        /* last time MOTION_IDLE was not reported while enabled */
+    bool idle_seen;           /* MOTION_IDLE was reported since the enable */
+    bool idle_warning;        /* the planned stop after standstill is about to begin */
     bool park_news;           /* ARMS_PARKED was clear at the request for a planned stop or since: a later report is new */
     pmu_delay_t idle;
     int64_t sum_ma;           /* battery current while averaging */
@@ -91,6 +100,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 uint8_t pmu_mo_state(const pmu_motion_t *m);        /* PMU_MS_* for PMU_STATUS */
 bool pmu_mo_locked(const pmu_motion_t *m);
 bool pmu_mo_park_request(const pmu_motion_t *m);    /* request bit PMU_RQ_PARK_ARMS */
+bool pmu_mo_warning(const pmu_motion_t *m);         /* something is about to move: blink */
 bool pmu_mo_bus_ready(const pmu_motion_t *m);       /* discharged, or drives off and falling: enabling is allowed */
 bool pmu_mo_ramp(const pmu_motion_t *m);            /* the platform watches the current every 0.2 ms */
 bool pmu_mo_open(const pmu_motion_t *m);            /* gate open: ENABLED or parking */

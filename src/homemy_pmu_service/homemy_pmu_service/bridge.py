@@ -5,6 +5,7 @@ On Linux only this process sends the Linux -> PMU messages (contracts/hardware/p
 import collections
 import hashlib
 import logging
+import os
 import queue
 import socket
 import struct
@@ -220,6 +221,8 @@ class PmuBridge:
                 elif can_id == P.ID_EVENT:
                     e = P.decode_event(d)
                     meta = self.events_table.get(e["code"], {})
+                    if meta.get("name") == "BUTTON_FORCED_OFF":      # the supply ends within seconds: write out files
+                        threading.Thread(target=os.sync, daemon=True).start()
                     self.event_counter += 1
                     self.events.appendleft(dict(e, time=now, n=self.event_counter, name=meta.get("name", hex(e["code"])),
                                                 text=meta.get("bezeichnung", ""),

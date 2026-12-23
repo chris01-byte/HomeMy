@@ -54,7 +54,7 @@ label input[type="number"] { width: 90px; margin-left: 6px; }
 .chip.sim { color: var(--accent); border-color: var(--accent); }
 .led-READY, .led-OPERATING { color: var(--ok); border-color: var(--ok); }
 .led-FAULT, .led-BATTERY_EMPTY { color: var(--bad); border-color: var(--bad); }
-.led-READY_LIMITED, .led-SHUTTING_DOWN, .led-SELF_TEST, .led-BOOTING { color: var(--warn); border-color: var(--warn); }
+.led-READY_LIMITED, .led-MOTION_WARNING, .led-BUTTON_HELD, .led-SHUTTING_DOWN, .led-SELF_TEST, .led-BOOTING { color: var(--warn); border-color: var(--warn); }
 canvas { width: 100%; height: 160px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }

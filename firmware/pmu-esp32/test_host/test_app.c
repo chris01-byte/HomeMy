@@ -63,6 +63,7 @@ typedef struct {
     double trip_a;
     double th20_c, th21_c;                    /* board sensors */
     bool th20_open, ina_off;                  /* broken wire; battery measurement does not answer */
+    bool button;                              /* held down */
 } board_t;
 
 /* Board A4, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
@@ -117,6 +118,7 @@ static pmu_raw_t board_raw(const board_t *b)
     if (b->ina_off) r.ina_mv = r.ina_ma = r.ina_dc = PMU_MEAS_INVALID;
     if (b->armed) r.inputs |= PMU_IN_MOTION_ARMED;
     if (!b->permit) r.inputs &= (uint16_t)~PMU_IN_PERMIT;
+    if (b->button) r.inputs &= (uint16_t)~PMU_IN_BUTTON_INT_N;
     if (ready) r.inputs &= (uint16_t)~PMU_IN_CHOP_READY_N;
     if (b->chop_active) r.inputs &= (uint16_t)~PMU_IN_CHOP_ACTIVE_N;
     return r;
@@ -200,6 +202,7 @@ static void world_init(void)
     pmu_app_step(&W.app, &r, 0, &W.pins);
     /* Commissioning: a new PMU keeps motion locked until a parameter set has been saved once (FW-04). */
     CHECK(W.app.inhibit & 1u << PMU_INH_PARAM_SET);
+    CHECK(pmu_param_write(&W.app.params, 0x0411, 0, true, 0) == PMU_PS_OK);   /* no warning time except in its own test */
     uint8_t save[8] = {PMU_POP_SAVE_ALL << 4 | 15, 0, 0, 0, 0, 0, 0, 0};
     pmu_app_can_rx(&W.app, PMU_ID_PARAM_REQUEST, 8, save, 0);
     pmu_app_step(&W.app, &r, 0, &W.pins);
@@ -670,6 +673,120 @@ static void test_start_with_weak_battery(void)
     CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_START_REFUSED));
     switch_on(12.0, 3000);
     CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_START_REFUSED));
+}
+
+static void warned(void) { fresh(); CHECK(pmu_param_write(&W.app.params, 0x0411, 2000, true, 0) == PMU_PS_OK); }
+
+static void test_warning_before_enable(void)
+{
+    /* Two seconds of blinking with the gate closed, then the enable; while the drives are live the strip says so. */
+    warned();
+    CHECK(!W.pins.led_live && command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    bool quiet = true;
+    for (int i = 0; i < 195; i++) {
+        run_ms(10);
+        quiet = quiet && !W.pins.motion_request && !W.pins.motion_reset && W.pins.led_state == PMU_LED_MOTION_WARNING;
+    }
+    CHECK(quiet && status()[2] == PMU_MS_CHECKING && status()[1] >> 4 == PMU_LED_MOTION_WARNING);
+    run_ms(500);
+    CHECK(status()[2] == PMU_MS_ENABLED && W.pins.led_live && W.pins.led_state == PMU_LC_READY);
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(20);
+    CHECK(!W.pins.led_live);
+
+    /* Whatever would refuse an enable also cancels it during the warning, and nothing starts again by itself. */
+    for (int k = 0; k < 4; k++) {
+        warned();
+        W.board.j15_open = k == 0;                             /* bank sensor: no stop event, only an inhibit bit */
+        if (k == 0) run_ms(1000);
+        CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+        run_ms(500);
+        CHECK(status()[2] == PMU_MS_CHECKING);
+        if (k == 1) W.board.permit = false;
+        if (k == 2) command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+        if (k == 3) command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
+        run_ms(1200);
+        CHECK(status()[2] == PMU_MS_LOCKED);
+        W.board.permit = true;
+        W.board.j15_open = false;
+        bool opened = false;
+        for (int i = 0; i < 1000; i++) { run_ms(10); opened |= W.pins.motion_request; }
+        CHECK(!opened && status()[2] == PMU_MS_LOCKED);
+    }
+}
+
+static void test_lock_after_standstill(void)
+{
+    /* Five minutes without movement: warning, arms down, locked. Any movement starts the time again. */
+    warned();
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(2500);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.lx.flags = PMU_HB_MOTION_IDLE;
+    run_ms(200000);
+    W.lx.flags = 0;
+    run_ms(300);
+    W.lx.flags = PMU_HB_MOTION_IDLE;
+    W.lx.park_ms = 1000;
+    run_ms(299500);
+    CHECK(status()[2] == PMU_MS_ENABLED && W.pins.led_state == PMU_LC_READY && !saw(&W.bus, PMU_EV_IDLE_LOCK));
+    run_ms(1000);
+    CHECK(status()[2] == PMU_MS_ENABLED && W.pins.led_state == PMU_LED_MOTION_WARNING);
+    run_ms(1700);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && event_value(PMU_EV_IDLE_LOCK) == 5);
+    run_ms(1500);
+    CHECK(status()[2] == PMU_MS_LOCKED && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0 && !saw(&W.bus, PMU_EV_STANDSTILL_UNKNOWN));
+    run_ms(3000);
+    CHECK(inhibit() == 0 && command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);       /* the next task may enable */
+
+    /* Switched off. */
+    enabled();
+    CHECK(pmu_param_write(&W.app.params, 0x0412, 0, true, 0) == PMU_PS_OK);
+    W.lx.flags = PMU_HB_MOTION_IDLE;
+    run_ms(1200000);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+
+    /* Linux never reports standstill: that is said, because two checks do not work without it. */
+    enabled();
+    run_ms(598000);
+    CHECK(!saw(&W.bus, PMU_EV_STANDSTILL_UNKNOWN));
+    run_ms(3000);
+    CHECK(status()[2] == PMU_MS_ENABLED && event_value(PMU_EV_STANDSTILL_UNKNOWN) == 10);
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(50);
+    CHECK(!pmu_ev_active(&W.app.ev, PMU_EV_STANDSTILL_UNKNOWN));
+}
+
+static void test_button_held(void)
+{
+    /* The arms go down from the first moment on. Warning after 3 s; from 5 s on the PMU no longer waits for Linux. */
+    static const struct { uint32_t park_ms, off_from, off_to; } CASES[] = {{2000, 5000, 5060}, {6000, 6000, 6300}, {0, 10000, 10100}};
+    for (size_t i = 0; i < sizeof CASES / sizeof CASES[0]; i++) {
+        enabled();
+        W.lx.park_ms = CASES[i].park_ms;
+        W.board.button = true;
+        uint32_t t0 = W.t;
+        run_ms(100);
+        CHECK((status()[3] & PMU_RQ_SHUTDOWN_PENDING) && (status()[3] & PMU_RQ_PARK_ARMS) && saw(&W.bus, PMU_EV_BUTTON_SHUTDOWN));
+        run_ms(2800);
+        CHECK(W.pins.led_state == PMU_LC_SHUTTING_DOWN);
+        run_ms(200);
+        CHECK(W.pins.led_state == PMU_LED_BUTTON_HELD && W.pins.main_hold);
+        while (W.pins.main_hold && W.t - t0 < 20000) run_ms(10);
+        CHECK(W.t - t0 >= CASES[i].off_from && W.t - t0 <= CASES[i].off_to && !W.pins.motion_request);
+        CHECK(event_value(PMU_EV_POWER_OFF) == PMU_EV_BUTTON_FORCED_OFF && saw(&W.bus, PMU_EV_BUTTON_FORCED_OFF));
+        CHECK(event_value(PMU_EV_MOTION_STOPPED_PLANNED) == (CASES[i].park_ms ? 0 : 1));
+    }
+
+    /* Let go after 4 s: an ordinary shutdown that waits for Linux. */
+    enabled();
+    W.lx.park_ms = 2000;
+    W.board.button = true;
+    run_ms(4000);
+    CHECK(W.pins.led_state == PMU_LED_BUTTON_HELD);
+    W.board.button = false;
+    run_ms(10000);
+    CHECK(W.pins.main_hold && W.pins.led_state == PMU_LC_SHUTTING_DOWN && !saw(&W.bus, PMU_EV_BUTTON_FORCED_OFF));
 }
 
 static void test_heartbeat_and_permit_loss(void)
@@ -1721,6 +1838,9 @@ int main(void)
     test_latch_chain();
     test_main_switch_after_power_off();
     test_start_with_weak_battery();
+    test_warning_before_enable();
+    test_lock_after_standstill();
+    test_button_held();
     test_heartbeat_and_permit_loss();
     test_chopper_missing();
     test_enable_on_short();

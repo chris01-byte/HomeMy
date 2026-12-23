@@ -76,7 +76,7 @@ static void control_step(uint32_t now)
     if (!pins.main_hold) storage_sync(SYNC_MS);                  /* POWER_OFF must be in the log */
     board_write(&pins);
     storage_mode(pins.flash_quiet, pins.motion_locked);
-    led_set(pins.led_state, (uint16_t)pmu_param_get(&app.params, PMU_P_LED_COUNT),
+    led_set(pins.led_state, pins.led_live, (uint16_t)pmu_param_get(&app.params, PMU_P_LED_COUNT),
             (uint8_t)pmu_param_get(&app.params, PMU_P_LED_BRIGHTNESS_PCT));
 
     if (pins.update_work) xTaskNotify(flash_task, JOB_UPDATE, eSetBits);

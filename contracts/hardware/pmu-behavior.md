@@ -24,7 +24,9 @@ MOTION_ENABLE is accepted only if no inhibit bit is set. Bit 10 collects the wai
 - the motion bus is discharged (below 12 V), or Linux reports DRIVES_OFF and the bus has fallen by at least 0.2 V in each of the last three seconds: until then the drives still run from the bus capacitors,
 - the recording of the last stop is written (typically 7 s after the stop): erasing flash holds up the control task for up to 0.5 s per sector.
 
-While motion is being enabled nothing else touches the flash. The steps after MOTION_ENABLE (CHECKING, then ARMING, together about 0.35 s); a failure in any of them closes the gate at once, before anything has moved, and has to be acknowledged:
+**Warning first** (FW-69). After MOTION_ENABLE the strip blinks amber for `motion_warn_ms` with the gate still closed (state CHECKING, displayed state MOTION_WARNING), because the robot software may enable at any time. An inhibit bit or a stop that comes up meanwhile cancels the enable; nothing starts again by itself. While the gate is open both ends of the strip blink amber on top of any other picture.
+
+While motion is being enabled nothing else touches the flash. The steps after the warning (CHECKING, then ARMING, together about 0.35 s); a failure in any of them closes the gate at once, before anything has moved, and has to be acknowledged:
 
 1. The latch reads as cleared. The battery current is averaged.
 2. Pulse on `ESP_MOTION_RESET`; `MOTION_ARMED_SENSE` must rise (LATCH_CLEARED otherwise).
@@ -33,6 +35,8 @@ While motion is being enabled nothing else touches the flash. The steps after MO
 5. The battery current must not have risen by more than `i_chop_stuck_ma`: a resistor bank that is on all the time takes 7 to 10 A (CHOP_STUCK_ON).
 
 Only then the state is ENABLED.
+
+**After standstill** (FW-69). If MOTION_IDLE has been reported without a break for `idle_lock_min`, the strip shows the same warning for `motion_warn_ms`, then the PMU stops motion as planned (IDLE_LOCK). For the next task the robot software enables again. If MOTION_IDLE never comes within 10 min of enabled motion, STANDSTILL_UNKNOWN warns: this check and the idle current check do not work without it.
 
 ## Motion Switch and Main Switch
 
@@ -67,6 +71,8 @@ Only then the state is ENABLED.
 
 **Controlled shutdown** (FW-11, FW-12). Triggers: short button press, SHUTDOWN_REQUEST, undervoltage stage 3, temperature stage 3, idle power-off. The PMU sets SHUTDOWN_PENDING and state SHUTTING_DOWN, stops motion as planned (below), waits for POWEROFF_READY and then `poweroff_after_ready_ms`, logs POWER_OFF and releases `ESP_MAIN_HOLD`. After `shutdown_timeout_s` from the trigger it releases the hold regardless (SHUTDOWN_TIMEOUT). A silent computer may still be booting: only after `linux_start_timeout_s` without a heartbeat does the PMU stop waiting and release the hold after `poweroff_after_ready_ms`; undervoltage stage 3 and temperature stage 3 do not leave that time. If the first heartbeat arrives during the shutdown, the time limit starts once more. PMU_RESTART is refused and a due rollback is postponed while the PMU shuts down. Idle power-off: Linux READY or READY_LIMITED with a valid heartbeat, motion LOCKED, neither charging nor updating, continuously for `idle_poweroff_min` (0 = never).
 
+**Holding the button** (FW-15). The arms go down from the first moment of the press on. After 3 s the strip flashes violet quickly (BUTTON_HELD). After 5 s the PMU logs BUTTON_FORCED_OFF and switches off as soon as motion is locked, without waiting for Linux; the Linux service then writes out open files. Independent of the firmware the push-button controller cuts everything while the button is held, 4.0 to 10.6 s after the press with C204 = 1 µF: arms that are not down yet drop.
+
 **After switching off.** The main switch is also the second way to switch the drives off, so its opening is checked. If the ESP32 still runs 0.1 s after releasing the hold with more than 20 mA of battery current, MAIN_OFF_LATE is logged. After 2 s the decision falls: more than 20 mA, or a system bus above 15 V that falls by less than 1 V per second, raises MAIN_SWITCH_STUCK (LED FAULT: disconnect the battery). The defect is stored and blocks motion after every start until SERVICE_CLEAR. While the hardware start window still holds the switch closed (6.1 s after the bus rose) the decision waits. If the switch has opened and the ESP32 is still supplied (bench supply at J11), it restarts into the state OFF with the hold released and starts normally when the button closes the main switch. If the hardware opens the main switch by itself (bus below 15 V and below 20 mA twice in a row after the bus was up), the PMU releases the hold as well, so that the switch stays open (MAIN_SWITCH_OPENED).
 
 **Threshold checks.** Every check has a delay filter with the delay of its parameter in both directions; temperature stages clear only below threshold minus `t_hysteresis_dc`. A filter may trip up to one sample period early. Undervoltage uses the voltage without load drop, the dip check the measured voltage, overvoltage the highest of battery, SYS bus and MOTION bus. A missing value neither trips nor clears a check; its running delay goes on. The last good INA228 value stands in for up to 50 ms. MEAS_INVALID is raised when an INA228, SYS or MOTION reading is missing for 1 s, when the SYS bus lies more than 3 V below the battery for 1 s although the main switch is closed (a dead channel reads 0 V), when the INA228 reports a damaged calibration memory, or when 10 % of its readings failed in the last 10 s; from 1 % on MEAS_DISTURBED warns. An invalid TH20 or TH21, or one more than 35 K below the INA228 chip temperature, raises T_SENSOR_INVALID; the J15 sensor is described under "Brake Chopper".
@@ -82,7 +88,7 @@ Only then the state is ENABLED.
 - Undervoltage stage 2 or SoC below `soc_dock_permille` only set GO_TO_DOCK.
 - Rollback: `stopp: sofort` for the event in `pmu-events.yaml`, then rebuild firmware and service (the checksum changes).
 
-**Displayed LED state**, in this order: SHUTTING_DOWN during the shutdown sequence; FAULT if an event of severity fehler or abschalten is active (this includes LINUX_START_TIMEOUT) or the heartbeat was lost after it had been valid; otherwise the Linux lifecycle state while the heartbeat is valid, else BOOTING. Green (READY) is never shown without a valid heartbeat.
+**Displayed LED state**, in this order: BATTERY_EMPTY after a refused start; BUTTON_HELD while the button is held longer than 3 s; SHUTTING_DOWN during the shutdown sequence; FAULT if an event of severity fehler or abschalten is active (this includes LINUX_START_TIMEOUT) or the heartbeat was lost after it had been valid; MOTION_WARNING during the warning time; otherwise the Linux lifecycle state while the heartbeat is valid, else BOOTING. Green (READY) is never shown without a valid heartbeat.
 
 ## Failure Behavior
 

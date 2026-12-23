@@ -9,7 +9,8 @@
  * "temp 75", "chopper 0", "stuck 1", "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge
  * current in A), "hall 0" (sensor cable pulled), "ina 0" (battery measurement does not answer), "ntc 0" (wire of the
  * board sensor TH20 broken), "fault motion_flt 1", "status".
- * "button" switches a robot that is off on again; with an empty battery the PMU refuses that.
+ * "button" switches a robot that is off on again; with an empty battery the PMU refuses that. "button 6" holds the
+ * button for 6 s; the hard cut by the push-button controller is not modelled.
  * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
  * trend, recordings, the battery record and the second program area survive a restart of the simulator.
  * Firmware update: the image goes into ota.bin; it is "valid" if it starts with the ESP32 image byte 0xE9. Its
@@ -298,9 +299,9 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     else if (!strcmp(key, "hall") && n == 2) B.hall_off = v == 0;
     else if (!strcmp(key, "ina") && n == 2) B.ina_off = v == 0;
     else if (!strcmp(key, "ntc") && n == 2) B.ntc_open = v == 0;
-    else if (!strcmp(key, "button")) {
+    else if (!strcmp(key, "button")) {                             /* "button 6": held for 6 s */
         if (!B.powered) power_on(t, true);
-        else B.button_until = t + 150;
+        else B.button_until = t + (n == 2 ? (uint32_t)(v * 1000) : 150);
     } else if (!strcmp(key, "fault") && sscanf(cmd, "%31s %31s %lf", key, arg2, &v) == 3) {
         bool on = v != 0;
         if (!strcmp(arg2, "motion_flt")) B.motion_flt = on;

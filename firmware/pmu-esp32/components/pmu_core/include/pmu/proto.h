@@ -32,7 +32,9 @@ enum pmu_can_id {
 /* Lifecycle / LED state codes (heartbeat byte 1, status byte 1 bits 4-7). */
 enum { PMU_LC_UNKNOWN = 0, PMU_LC_BOOTING, PMU_LC_SELF_TEST, PMU_LC_READY, PMU_LC_READY_LIMITED, PMU_LC_OPERATING,
        PMU_LC_FAULT, PMU_LC_SHUTTING_DOWN };
-enum { PMU_LED_BATTERY_EMPTY = 8 };  /* displayed LED state only: switching on was refused (FW-16) */
+/* Displayed LED states of the PMU alone: switching on was refused (FW-16); something is about to move (FW-69); the
+ * button is being held (FW-15). */
+enum { PMU_LED_BATTERY_EMPTY = 8, PMU_LED_MOTION_WARNING = 9, PMU_LED_BUTTON_HELD = 10 };
 /* PMU state (status byte 1 bits 0-3). */
 enum { PMU_ST_STARTING = 0, PMU_ST_WAIT_LINUX, PMU_ST_RUN, PMU_ST_SHUTTING_DOWN, PMU_ST_FAULT, PMU_ST_UPDATING,
        PMU_ST_OFF };

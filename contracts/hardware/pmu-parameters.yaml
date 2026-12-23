@@ -50,11 +50,11 @@ parameter:
   - {id: 0x0008, name: battery_capacity_measured_mah, bezeichnung: "Akkukapazität gemessen (letzter vollständiger Zyklus, 0 = noch keine Messung)", einheit: mAh, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: "FW-45, pmu-battery.md"}
 
   # --- Unterspannung und Ladezustand (FW-40 bis FW-45)
-  - {id: 0x0101, name: uv_warn_mv, bezeichnung: "Unterspannung Stufe 1: Warnung", einheit: mV, klasse: schutz, start: 35000, min: 31000, max: 38000, quelle: "FW-40, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz, plus Messfehler"]}
+  - {id: 0x0101, name: uv_warn_mv, bezeichnung: "Unterspannung Stufe 1: Warnung", einheit: mV, klasse: schutz, start: 35000, min: 31000, max: 38000, quelle: "FW-40, E11 (2026-12-23)", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz, plus Messfehler"]}
   - {id: 0x0102, name: uv_warn_delay_ms, bezeichnung: "Stufe 1: Verzögerung", einheit: ms, klasse: betrieb, start: 10000, min: 100, max: 600000, quelle: "FW-40, E11"}
-  - {id: 0x0103, name: uv_dock_mv, bezeichnung: "Unterspannung Stufe 2: zur Ladestation", einheit: mV, klasse: schutz, start: 34500, min: 31000, max: 38000, quelle: "FW-40, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "wie Stufe 1"]}
+  - {id: 0x0103, name: uv_dock_mv, bezeichnung: "Unterspannung Stufe 2: zur Ladestation", einheit: mV, klasse: schutz, start: 34500, min: 31000, max: 38000, quelle: "FW-40, E11 (2026-12-23)", hw: [30700, 200, ueber, "wie Stufe 1"]}
   - {id: 0x0104, name: uv_dock_delay_ms, bezeichnung: "Stufe 2: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 600000, quelle: "FW-40, E11"}
-  - {id: 0x0105, name: uv_shutdown_mv, bezeichnung: "Unterspannung Stufe 3: Herunterfahren", einheit: mV, klasse: schutz, start: 33000, min: 31000, max: 38000, quelle: "FW-40, E2d, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "wie Stufe 1"]}
+  - {id: 0x0105, name: uv_shutdown_mv, bezeichnung: "Unterspannung Stufe 3: Herunterfahren", einheit: mV, klasse: schutz, start: 33000, min: 31000, max: 38000, quelle: "FW-40, E2d, E11 (2026-12-23)", hw: [30700, 200, ueber, "wie Stufe 1"]}
   - {id: 0x0106, name: uv_shutdown_delay_ms, bezeichnung: "Stufe 3: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 60000, quelle: "FW-40, E11"}
   - {id: 0x0107, name: dip_stop_mv, bezeichnung: "Spannungseinbruch: Antriebe sperren unter", einheit: mV, klasse: schutz, start: 31000, min: 31000, max: 34000, quelle: "FW-42, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz"]}
   - {id: 0x0108, name: dip_stop_delay_ms, bezeichnung: "Spannungseinbruch: Verzögerung", einheit: ms, klasse: schutz, start: 20, min: 5, max: 50, quelle: FW-42, hw: [100, 50, unter, "Filter der Unterspannungs-Latch 0,1 s; bei tiefen Einbrüchen spricht sie ab rund 23 ms an"]}
@@ -83,7 +83,7 @@ parameter:
   - {id: 0x020B, name: i_other_max_ma, bezeichnung: "Akkustrom minus Motion-Strom: geordnet stoppen über (nach Zweipunktabgleich 10 A)", einheit: mA, klasse: schutz, start: 11000, min: 8000, max: 13000, quelle: FW-53}
   - {id: 0x020C, name: i_locked_max_ma, bezeichnung: "Akkustrom bei gesperrten Antrieben: Hauptschalter öffnen über", einheit: mA, klasse: schutz, start: 8000, min: 6000, max: 10000, quelle: FW-53}
   - {id: 0x020D, name: i_reverse_ma, bezeichnung: "Strom in den Akku: Meldung ab", einheit: mA, klasse: schutz, start: 500, min: 200, max: 1000, quelle: "FW-54, BAT-003"}
-  - {id: 0x020E, name: reverse_charge_max_mas, bezeichnung: "Rückladung je Bremsvorgang: geordnet stoppen über", einheit: mAs, klasse: schutz, start: 3000, min: 500, max: 3000, quelle: "FW-54, Entscheidung 2026-12-23 (höchstens 3 As)"}
+  - {id: 0x020E, name: reverse_charge_max_mas, bezeichnung: "Rückladung je Bremsvorgang: geordnet stoppen über", einheit: mAs, klasse: schutz, start: 3000, min: 500, max: 3000, quelle: "FW-54, BAT-003 (höchstens 3 As)"}
 
   # --- Temperatur (Entscheidung 2026-12-18), gemessen an TH20/TH21, es zählt der höhere Wert
   - {id: 0x0301, name: t_warn_dc, bezeichnung: "Platinentemperatur: Warnung", einheit: dC, klasse: schutz, start: 600, min: 400, max: 800, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
@@ -113,6 +113,9 @@ parameter:
   - {id: 0x040E, name: linux_lost_poweroff_min, bezeichnung: "Ohne Lebenszeichen von Linux abschalten nach", einheit: min, klasse: betrieb, start: 10, min: 3, max: 120, quelle: "Entscheidung 2026-12-19"}
   - {id: 0x040F, name: bus_drop_stop_mv, bezeichnung: "Motion-Bus unter Systembus: Antriebe sperren über", einheit: mV, klasse: schutz, start: 4000, min: 3000, max: 6000, quelle: "FW-68; Messfehler beider Busse je bis 0,9 V"}
   - {id: 0x0410, name: switch_fall_mv, bezeichnung: "Prüfung Motion-Schalter: Abfall mindestens", einheit: mV, klasse: schutz, start: 1000, min: 500, max: 3000, quelle: "FW-65, E4b"}
+
+  - {id: 0x0411, name: motion_warn_ms, bezeichnung: "Warnblinken vor jeder Freigabe und vor dem Ablegen nach Stillstand (0 = keines)", einheit: ms, klasse: schutz, start: 2000, min: 0, max: 10000, quelle: "FW-69"}
+  - {id: 0x0412, name: idle_lock_min, bezeichnung: "Antriebe nach Stillstand geordnet sperren nach (0 = nie)", einheit: min, klasse: betrieb, start: 5, min: 0, max: 120, quelle: "FW-69"}
 
   # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240 mit 47 kOhm in der Signalleitung, pmu-battery.md)
   # Werte am ESP32-Pin: 1,65 V und 132 mV/A, geteilt durch 47 kOhm und R403 (100 kOhm)

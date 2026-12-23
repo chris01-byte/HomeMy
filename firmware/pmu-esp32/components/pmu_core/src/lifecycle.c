@@ -191,7 +191,13 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
         }
         bool ready_done = lc->poweroff_ready && (uint32_t)(now - lc->poweroff_ready_ms) >= P(POWEROFF_AFTER_READY_MS);
         bool timeout = (uint32_t)(now - lc->shutdown_start_ms) >= P(SHUTDOWN_TIMEOUT_S) * 1000u;
-        if (ready_done || timeout) {
+        if (in->button_held_ms >= PMU_BUTTON_FORCE_MS && !lc->forced) {
+            lc->forced = true;
+            pmu_ev_log(e, PMU_EV_BUTTON_FORCED_OFF, 0, now);
+        }
+        if (lc->forced && in->motion_locked) {
+            release(lc, PMU_EV_BUTTON_FORCED_OFF, in->meas, e, now);
+        } else if (ready_done || timeout) {
             if (!ready_done) pmu_ev_log(e, PMU_EV_SHUTDOWN_TIMEOUT, 0, now);
             release(lc, lc->shutdown_cause, in->meas, e, now);
         }

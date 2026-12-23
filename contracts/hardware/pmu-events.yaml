@@ -65,6 +65,9 @@ ereignisse:
   - {code: 0x0413, name: MOTION_BUS_DROP, bezeichnung: "Motion-Bus bricht im Betrieb ein", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Abstand zum Systembus, mV", quelle: FW-68}
   - {code: 0x0414, name: MAIN_SWITCH_HOT, bezeichnung: "Hauptschalter wärmer als erwartet", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Unterschied zum Motion-Schalter, 0,1 K", quelle: FW-87}
   - {code: 0x0415, name: HW_MOTION_UNDERVOLTAGE, bezeichnung: "Motion-Gate: Unterspannung am Systembus (Hardware)", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Systembus, mV", quelle: "FW-70, E2d"}
+  - {code: 0x0416, name: IDLE_LOCK, bezeichnung: "Antriebe nach Stillstand gesperrt", stufe: info, loeschen: auto, wert: "Minuten ohne Bewegung", quelle: FW-69}
+  - {code: 0x0417, name: STANDSTILL_UNKNOWN, bezeichnung: "Linux meldet nie Stillstand: Ruhestromprüfung und Sperre nach Stillstand wirken nicht", stufe: warnung, loeschen: auto, wert: "Minuten seit der Freigabe", quelle: "FW-52, FW-69"}
+
   # 0x05 Ablauf und Linux
   - {code: 0x0501, name: HEARTBEAT_LOST, bezeichnung: "Lebenszeichen von Linux fehlt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
   - {code: 0x0502, name: LINUX_START_TIMEOUT, bezeichnung: "Linux hat nicht gestartet", stufe: fehler, loeschen: auto, stopp: sofort, wert: "-", quelle: FW-13}
@@ -75,6 +78,7 @@ ereignisse:
   - {code: 0x0508, name: LINUX_LOST_POWEROFF, bezeichnung: "Abschalten: Linux antwortet nicht mehr", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Minuten ohne Lebenszeichen", quelle: "Entscheidung 2026-12-19"}
   - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0509, name: FIRMWARE_CRASHES, bezeichnung: "Abschalten: PMU mehrfach abgestürzt", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Abstürze ohne 10 min Betrieb dazwischen", quelle: FW-85}
+  - {code: 0x050B, name: BUTTON_FORCED_OFF, bezeichnung: "Taster 5 s gehalten: ausschalten, sobald die Arme liegen", stufe: info, loeschen: auto, wert: "-", quelle: FW-15}
   - {code: 0x050A, name: START_REFUSED, bezeichnung: "Einschalten abgebrochen: Akku zu schwach, zuerst laden", stufe: info, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-16}
 
   # 0x06 Laden

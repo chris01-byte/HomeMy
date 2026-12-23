@@ -486,7 +486,7 @@ static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
 {
     const pmu_meas_t *x = &a->meas;
     pmu_status_frame_t s = {
-        .counter = a->status_counter, .pmu_state = a->lc.out.pmu_state, .led_state = a->lc.out.led_state,
+        .counter = a->status_counter, .pmu_state = a->lc.out.pmu_state, .led_state = a->led_shown,
         .motion_state = pmu_mo_state(&a->mo), .requests = requests, .inhibit = a->inhibit,
         .uv_stage = a->mon.uv_stage, .temp_stage = a->mon.t_stage, .current_stage = a->mon.i_stage,
         .ov_warning = a->mon.ov_warning, .unsaved = pmu_params_unsaved(&a->params),
@@ -616,6 +616,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     bool btn = in & PMU_IN_BUTTON_INT_N;
     bool short_press = a->button_prev && !btn;
     a->button_prev = btn;
+    if (short_press) a->button_ms = now;
+    uint32_t held = btn ? 0 : now - a->button_ms;
 
     pmu_monitor_update(&a->mon, &a->params, x, &a->ev, now);
     if (pmu_cur_update(&a->cur, &a->params, x, pmu_mo_open(&a->mo), pmu_mo_locked(&a->mo), &a->ev, now, dt))
@@ -681,7 +683,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     bool stop_planned = ev_stop == PMU_STOP_PLANNED || a->lc.out.stop_planned || ls == PMU_LC_SHUTTING_DOWN ||
                         charging;                                                          /* FW-91: arms first */
 
-    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
+    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .inhibited = inh != 0, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
                          .drives_off = flags & PMU_HB_DRIVES_OFF,
@@ -693,13 +695,17 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
     if (pmu_mo_open(&a->mo)) a->motion_used = true;
 
-    pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press,
+    pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press, .button_held_ms = held,
                          .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,
                          .motion_locked = pmu_mo_locked(&a->mo), .update_running = pmu_up_active(&a->up),
                          .charging = charging, .shutdown_cause = sd_cause, .force_off = a->force_off, .meas = x};
     pmu_lc_update(&a->lc, &li, &a->params, &a->ev, now);
     a->cmd_shutdown = a->cmd_poweroff_ready = false;
     store_defects(a);
+    /* Displayed state: the button first, then what the lifecycle says; the warning only replaces the states of Linux. */
+    a->led_shown = a->lc.out.led_state;
+    if (held >= PMU_BUTTON_WARN_MS && !a->lc.out.released) a->led_shown = PMU_LED_BUTTON_HELD;
+    else if (pmu_mo_warning(&a->mo) && a->led_shown <= PMU_LC_OPERATING) a->led_shown = PMU_LED_MOTION_WARNING;
     if (a->lc.out.released) pmu_bat_save(&a->bat, false);         /* last count before the PMU switches off */
 
     pmu_snapshot_t snap = {pmu_sat_u16(x->batt_mv), pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),
@@ -708,7 +714,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                            pmu_sat_s16(VALID(x->th20_dc) ? x->th20_dc : INT32_MAX),
                            pmu_sat_s16(VALID(x->th21_dc) ? x->th21_dc : INT32_MAX),
                            pmu_sat_s16(VALID(x->j15_dc) ? x->j15_dc : INT32_MAX),
-                           a->lc.out.pmu_state, a->lc.out.led_state};
+                           a->lc.out.pmu_state, a->led_shown};
     pmu_ev_set_snapshot(&a->ev, &snap);
 
     uint8_t requests = pmu_monitor_requests(&a->mon);
@@ -725,7 +731,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                            .batt_10ma = snap.batt_10ma, .motion_10ma = snap.motion_10ma,
                            .charge_10ma = pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX),
                            .th20_dc = snap.th20_dc, .th21_dc = snap.th21_dc, .j15_dc = snap.j15_dc,
-                           .pmu_state = a->lc.out.pmu_state, .led_state = a->lc.out.led_state,
+                           .pmu_state = a->lc.out.pmu_state, .led_state = a->led_shown,
                            .motion_state = pmu_mo_state(&a->mo), .uv_stage = a->mon.uv_stage, .t_stage = a->mon.t_stage,
                            .i_stage = a->mon.i_stage, .requests = requests,
                            .outputs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
@@ -745,9 +751,10 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     else
         out->fast_limit_mv = P(IMON_OFFSET_MV) + (int32_t)((int64_t)P(I_ENABLE_MAX_MA) * P(IMON_UV_PER_A) / 1000000);
     out->wdi_enable = a->wdi_on && !released;
-    /* A test must not hide a fault or a shutdown, nor pretend that Linux is alive. */
+    /* A test must not hide a fault, a warning or a shutdown, nor pretend that Linux is alive. */
     if (a->led_test_len && ((uint32_t)(now - a->led_test_ms) >= a->led_test_len || led_test_refused(a))) a->led_test_len = 0;
-    out->led_state = a->led_test_len ? a->led_test_state : a->lc.out.led_state;
+    out->led_state = a->led_test_len && a->led_shown <= PMU_LC_OPERATING ? a->led_test_state : a->led_shown;
+    out->led_live = pmu_mo_open(&a->mo) && !released;
     out->restart_requested = a->restart_requested;
     out->restart_off = a->lc.out.restart_off;
     out->restart_on = a->lc.out.restart_on;

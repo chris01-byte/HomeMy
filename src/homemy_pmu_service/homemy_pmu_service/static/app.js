@@ -615,7 +615,7 @@ function lineChart(box, cfg) {
 
 // ---- recordings ------------------------------------------------------------------------------------------------
 const PMU_STATES = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update"];
-const MOTION_STATES = ["gesperrt", "prüft Schalter", "gibt frei", "freigegeben", "stoppt geordnet"];
+const MOTION_STATES = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet"];
 const INPUT_NAMES = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP_FAULT_ESP_N", "CHOP_ACTIVE_N",
   "INA_ALERT_N", "MOTION_ARMED_SENSE", "MOTION_PERMIT_SENSE", "CHOP_READY_GPIO_N", "PC_EFUSE_FAULT_GPIO_N", "BUTTON_INT_N"];
 const OUTPUT_NAMES = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI bedient"];

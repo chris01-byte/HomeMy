@@ -16,7 +16,7 @@ static void lock(pmu_motion_t *m, uint32_t now)
 {
     m->out_request = false;
     m->out_reset = false;
-    m->fall_valid = m->bus_ready = false;
+    m->fall_valid = m->bus_ready = m->idle_warning = false;
     phase(m, PMU_MO_PH_LOCKED, now);
 }
 
@@ -49,8 +49,7 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
         *reason = (uint8_t)(bit + 1);
         return PMU_CR_REJECTED;
     }
-    average_start(m);
-    phase(m, PMU_MO_PH_CHECK, now_ms);
+    phase(m, PMU_MO_PH_WARN, now_ms);
     return PMU_CR_ACCEPTED;
 }
 
@@ -113,7 +112,10 @@ static void fail(pmu_motion_t *m, pmu_events_t *e, uint16_t code, int32_t value,
 
 void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
 {
-    if (m->phase == PMU_MO_PH_LOCKED) watch_closed_gate(m, in, p, e, now);
+    if (m->phase == PMU_MO_PH_LOCKED) {
+        watch_closed_gate(m, in, p, e, now);
+        pmu_ev_set(e, PMU_EV_STANDSTILL_UNKNOWN, false, 0, now);
+    }
     if (!in->arms_parked) m->park_news = true;
     else if (m->phase != PMU_MO_PH_PARKING) m->park_news = false;
 
@@ -123,6 +125,13 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 
     switch (m->phase) {
     case PMU_MO_PH_LOCKED:
+        break;
+    case PMU_MO_PH_WARN:
+        if (in->inhibited) lock(m, now);
+        else if (dt >= (uint32_t)P(MOTION_WARN_MS)) {
+            average_start(m);
+            phase(m, PMU_MO_PH_CHECK, now);
+        }
         break;
     case PMU_MO_PH_CHECK:
         average_add(m, in->batt_ma);
@@ -197,7 +206,8 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             break;
         }
         phase(m, PMU_MO_PH_ENABLED, now);
-        m->enabled_ms = now;
+        m->enabled_ms = m->moved_ms = now;
+        m->idle_seen = false;
         pmu_delay_init(&m->idle, now);
         pmu_delay_init(&m->f_drop, now);
         break;
@@ -221,7 +231,21 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             fail(m, e, PMU_EV_IDLE_CURRENT, in->motion_ma, now);
             break;
         }
-        if (m->phase != PMU_MO_PH_PARKING) break;
+        if (in->motion_idle) m->idle_seen = true;
+        else m->moved_ms = now;
+        uint32_t enabled_for = now - m->enabled_ms, still = now - m->moved_ms, limit = (uint32_t)P(IDLE_LOCK_MIN) * 60000u;
+        pmu_ev_set(e, PMU_EV_STANDSTILL_UNKNOWN, !m->idle_seen && enabled_for >= PMU_MO_BLIND_MS,
+                   (int32_t)(enabled_for / 60000u), now);
+        if (m->phase == PMU_MO_PH_ENABLED) {
+            m->idle_warning = limit && still >= limit;
+            if (m->idle_warning && still >= limit + (uint32_t)P(MOTION_WARN_MS)) {
+                pmu_ev_log(e, PMU_EV_IDLE_LOCK, P(IDLE_LOCK_MIN), now);
+                pmu_mo_stop_planned(m, now);
+                m->idle_warning = false;
+            }
+            break;
+        }
+        m->idle_warning = false;
         bool parked = m->park_news && in->arms_parked && in->motion_idle;
         if (parked || dt >= (uint32_t)P(ARMS_PARK_MAX_MS)) {
             pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, parked ? 0 : 1, now);  /* 1: time limit */
@@ -235,6 +259,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 uint8_t pmu_mo_state(const pmu_motion_t *m)
 {
     switch (m->phase) {
+    case PMU_MO_PH_WARN:
     case PMU_MO_PH_CHECK: return PMU_MS_CHECKING;
     case PMU_MO_PH_PULSE:
     case PMU_MO_PH_WAIT_ARMED:
@@ -250,6 +275,7 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
 bool pmu_mo_locked(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_LOCKED; }
 bool pmu_mo_park_request(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_PARKING; }
 
+bool pmu_mo_warning(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_WARN || m->idle_warning; }
 bool pmu_mo_bus_ready(const pmu_motion_t *m) { return m->bus_ready; }
 bool pmu_mo_ramp(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_RAMP; }
 bool pmu_mo_open(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_PARKING; }

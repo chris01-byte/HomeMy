@@ -26,7 +26,7 @@ One customer-facing Power button starts HomeMy as an appliance. There is no cust
 - A deliberate press while OFF asserts the hardware start path.
 - After power-path startup, the ESP32 takes over electrical self-hold.
 - A short press while running requests controlled HomeMy shutdown; it does not immediately remove battery power.
-- A long press provides a forced-shutdown fallback if Linux or the normal shutdown path fails.
+- A long press provides a forced-shutdown fallback if Linux or the normal shutdown path fails (owner decision 2026-12-23): the arms go down from the first moment on, after 3 s the strip warns, after 5 s the robot switches off as soon as the arms are down, without waiting for Linux. The push-button controller also cuts the supply in hardware; its time must be longer than laying down the arms takes.
 - A press while the computer is still booting is remembered: the PMU then waits up to 90 s for the computer to shut down properly before it switches off. Whoever wants to switch off at once without a computer holds the button.
 - Exact debounce, long-press duration, grace timeout, and button-driver circuit remain implementation parameters and require test evidence.
 - A latched hardware fault or unrecovered low battery prevents restart. Below 33.5 V without load (start value) the robot shows BATTERY_EMPTY and switches off again after 5 s; with even less, 30.8 to 33.6 V depending on the specimen, the button seems dead. In both cases charge first. After a failed start wait 6 s before the next press.
@@ -67,6 +67,9 @@ One customer-facing Power button starts HomeMy as an appliance. There is no cust
 | --- | --- |
 | OFF | Dark |
 | BATTERY_EMPTY | First tenth blinks red slowly, rest dark |
+| MOTION_WARNING: something is about to move | Fast blinking amber |
+| BUTTON_HELD | Fast flashing violet |
+| Drives live, on top of any other state | Both ends blink amber |
 | BOOTING | Pulsing blue |
 | SELF_TEST | Moving yellow |
 | READY | Steady green |

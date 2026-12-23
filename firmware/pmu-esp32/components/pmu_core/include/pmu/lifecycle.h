@@ -20,6 +20,8 @@
 #define PMU_START_WINDOW_MS 6100u     /* the hardware keeps the main switch closed up to 5.6 s after switching on */
 #define PMU_OFF_FALL_MV 1000          /* an open main switch lets the system bus fall by at least this per second */
 #define PMU_BUS_ON_MV 25000
+#define PMU_BUTTON_WARN_MS 3000u      /* button held this long: the strip warns (FW-15) */
+#define PMU_BUTTON_FORCE_MS 5000u     /* ... and this long: off as soon as motion is locked, without waiting for Linux */
 #define PMU_START_SAMPLES 20u         /* cold start: battery voltage averaged over so many cycles */
 #define PMU_START_GIVE_UP_MS 2000u    /* no battery reading until then: start anyway, MEAS_INVALID takes over */
 #define PMU_START_BATT_MV 20000       /* below this there is no battery but a bench supply: no decision */
@@ -29,6 +31,7 @@ typedef struct {
     bool hb_valid;           /* heartbeat valid now (pmu_hb_valid) */
     uint8_t linux_state;     /* from the last heartbeat */
     bool button_short;       /* short press since the previous update (BUTTON_INT_N falling edge) */
+    uint32_t button_held_ms; /* the button has been held for so long, 0 = released */
     bool cmd_shutdown;       /* SHUTDOWN_REQUEST received since the previous update */
     bool cmd_poweroff_ready; /* POWEROFF_READY received since the previous update */
     bool motion_locked;
@@ -62,6 +65,7 @@ typedef struct {
     bool poweroff_ready;
     bool nobody_to_wait_for;  /* poweroff_ready was set because Linux is absent, not by POWEROFF_READY */
     bool deadline_restarted;
+    bool forced;              /* the button was held for PMU_BUTTON_FORCE_MS */
     uint32_t poweroff_ready_ms;
     bool hb_prev;
     bool lost_tracking;      /* heartbeat lost after Linux was seen */

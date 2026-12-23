@@ -39,7 +39,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-12 | Herunterfahren: zuerst die Arme ablegen und Motion sperren (FW-64), dann Linux herunterfahren lassen (Frist 90 s, Startwert), dann `ESP_MAIN_HOLD` lösen. | A16, Vertrag `customer-power-on`, E4a |
 | FW-13 | Meldet sich Linux nach dem Einschalten nicht innerhalb von 120 s (Startwert), geht die Firmware in den Fehlerzustand. | A16 |
 | FW-14 | Kein automatisches Wiedereinschalten nach Abschaltung oder Fehler. | SW-003 (gesperrt) |
-| FW-15 | Langer Tastendruck (rund 6,5 s) schaltet über die Hardware ab. Solange die Firmware läuft, sperrt sie vorher Motion. | A11, Vertrag `customer-power-on` |
+| FW-15 | Taster halten: Die Arme gehen ab dem ersten Moment in die Ablage, nach 3 s warnt der Streifen, nach 5 s schaltet die Firmware ab, sobald die Arme liegen, ohne auf Linux zu warten. Unabhängig davon trennt die Hardware (U16) bei gehaltenem Taster; ihre Zeit muss länger sein als das Ablegen. | A11, Vertrag `customer-power-on`, Entscheidung 2026-12-23 |
 | FW-16 | Einschaltsperre: Liegt der Akku nach dem Einschalten weniger als 0,5 V über Stufe 3 (unter 33,5 V mit den Startwerten), löst die Firmware die Selbsthaltung wieder und zeigt „Akku leer“, bevor der Rechner schreibt (`pmu-behavior.md`). | Entscheidung 2026-12-23, MAIN-003 |
 
 ### Watchdog und Lebenszeichen
@@ -130,6 +130,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-67 | Freigabe auf einen Kurzschluss: Vom Öffnen des Motion-Gates bis zum Ende der Einschaltrampe misst die Firmware den Motion-Strom alle 0,2 ms und schließt das Gate über 15 A sofort. Fehlt die Rampe (Bus nach höchstens 20 ms oben), sperrt sie ebenfalls. Keine neue Freigabe ohne Quittung. | GP-19, E3 |
 | FW-88 | Bremswiderstände überwachen: Stromvergleich vor und nach dem Öffnen des Gates, Dauerbetrieb des Choppers bei Entladung, Fühler J15 mit Warnung ab 68 °C und geordnetem Stopp ab 75 °C, Aussetzer und Festhängen der Bereitmeldung. Ein ungültiger Fühler verhindert nur eine neue Freigabe. | FW-73, FW-74 |
 | FW-68 | Motion-Bus im Betrieb: Liegt er 20 ms lang mehr als 4 V unter dem Systembus, sperrt die Firmware das Gate; neue Freigabe nur mit Quittung. Danach setzt Linux Grenzwerte und Nullbezug der Antriebe neu. | E4b |
+| FW-69 | Freigabe sichtbar machen: Vor jeder Freigabe blinkt der Streifen `motion_warn_ms` (2 s) bei geschlossenem Gate; solange die Antriebe freigegeben sind, blinken seine Enden. Nach `idle_lock_min` (5 min) ohne Bewegung warnt er ebenso, dann wird geordnet gesperrt (FW-64). | Entscheidung 2026-12-23 |
 
 ## 3. Was die Firmware über die Platine wissen muss
 
@@ -146,7 +147,6 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Ladeerkennung: Sensor Pololu 5240 bestätigt (E13); LED-Anzeige für „Laden" offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen.
-- Offene Entscheidung des Projektinhabers: Regeln für Taster und LED.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
@@ -155,9 +155,6 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
-| 2026-12-23 | Akkustufen angehoben, FW-16. FW-64 erweitert, FW-50: Mittelwert, FW-93: fehlendes Signal stoppt geordnet. |
+| 2026-12-23 | FW-15: Taster 3 s Warnung, 5 s aus. FW-69. Akkustufen angehoben, FW-16. FW-64 erweitert, FW-50: Mittelwert, FW-93: fehlendes Signal stoppt geordnet. |
 | 2026-12-23 | FW-85, FW-86: sicherer Neustart, Selbstprüfung der Löschkette. Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |
-| 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. FW-84, Startwerte nach `pmu-parameters.yaml`, CAN-Vertrag (Entwurf). |
-| 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |
-| 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |
-| 2026-12-06 | Angelegt mit dem Grundsatz „Software zuerst, Hardware als Rückfallebene“ (Quellen: `requirements.yaml`, Annahmen, Stromlaufplan, E2a, E2c, E2d). Ergänzt: E2e (FW-44), FW-34, E2f und E10 (FW-90 bis FW-94), E3 (FW-52), E4a (FW-64; FW-12, FW-91). |
+| 2026-12-06 bis 2026-12-18 | Angelegt nach dem Grundsatz „Software zuerst, Hardware als Rückfallebene“; ergänzt um E2 bis E4, E10 bis E13 und die Beschlüsse vom 2026-12-18. Einzelheiten: Git-Verlauf. |

@@ -56,7 +56,8 @@ typedef struct {
     uint8_t fast_watch;      /* PMU_FW_* */
     int32_t fast_limit_mv;
     bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
-    uint8_t led_state;       /* PMU_LC_* to show */
+    uint8_t led_state;       /* PMU_LC_* or PMU_LED_* to show */
+    bool led_live;           /* motion gate open: both ends of the strip blink amber on top of any state (FW-69) */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
     bool restart_off;        /* switched off but still supplied: restart with pmu_app_config_t.off, hold released */
     bool restart_on;         /* off, and the main switch was closed with the button: restart normally */
@@ -132,6 +133,8 @@ typedef struct {
     uint16_t inhibit;
     /* start and watchdog conditions for enabling motion (inhibit bit 10) */
     bool stepped, sys_seen, wdi_pause, wdi_on, was_locked;
+    uint32_t button_ms;                 /* time the button was pressed */
+    uint8_t led_shown;                  /* displayed LED state as in PMU_STATUS */
     bool motion_used;                   /* the drives have had power since the start (FW-82) */
     uint32_t delay_from_ms;             /* later of the first cycle and the first valid system bus */
     uint32_t wdi_pause_ms, wdi_on_ms;
