@@ -30,6 +30,10 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
+Creeping back at up to 0.05 m/s, only what is behind the arms counts: 5 cm behind the base, 2 cm beside the arms' way.
+What is beside or in front of an arm is where the arm has just been. The latch allows backwards only on the way the
+robot has just come, 30 cm at most.
+
 Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way.
 
 **In a narrow door that has just been measured** HomeMy has 3 cm on each side, and the L2, which measures to 1 or 2 cm,

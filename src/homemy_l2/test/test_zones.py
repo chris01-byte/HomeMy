@@ -33,15 +33,25 @@ def test_every_zone_holds_the_robot_and_the_distance_to_stop():
     base += [(REAR + 0.1 + 0.12 * np.cos(a), y * (0.15 + 0.12 * np.sin(a))) for a in corner for y in (1, -1)]
     arms = [(x, y) for x in (0.055, -0.055) for y in (0.314, -0.314)]       # hanging, hardware/arm-body-model/homemy.yaml
     for z in zones():
-        assert all(z.holds(*c) for c in base + arms), z.name
+        assert z.name == "creep_back" or all(z.holds(*c) for c in base + arms), z.name
         assert not z.holds(FRONT + 5, 0)
     for z in zones()[:4]:
         assert z.holds(FRONT + stopping_distance(z.linear[1]) - 1e-9, 0)
         assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
 
 
+def test_creeping_back_looks_only_behind_the_arms():
+    """A door handle 2 cm beside or in front of an arm must not hold the robot there."""
+    [zone] = [z for z in zones() if z.name == "creep_back"]
+    assert not any(zone.holds(x, y) for x in np.arange(-0.049, 0.3, 0.01) for y in np.arange(-0.4, 0.41, 0.01))
+    behind = REAR - stopping_distance(0.05)
+    assert zone.holds(behind + 1e-9, 0) and zone.holds(-0.07, 0.315) and zone.holds(-0.07, -0.315)
+    assert not zone.holds(behind - 0.02, 0) and not zone.holds(-0.20, 0.31)     # a door post beside the rear
+    assert zone.linear == (-0.05, 0.0) and [z.name for z in zones()].index("creep_back") < [z.name for z in zones()].index("turn")
+
+
 def test_the_round_zone_holds_the_whole_turn_around_the_axle():
-    zone = zones()[4]
+    [zone] = [z for z in zones() if z.name == "turn"]
     for a in np.radians(np.arange(0, 360, 5)):
         assert zone.holds(AXLE + (SWING + 0.04) * np.cos(a), (SWING + 0.04) * np.sin(a))
     assert not zone.holds(AXLE - SWING - 0.09, 0) and not zone.holds(AXLE, SWING + 0.09)

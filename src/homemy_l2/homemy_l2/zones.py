@@ -78,6 +78,16 @@ def forward_zone(front, rear, side):
     return [(front, -side), *left, *((x, -y) for x, y in reversed(left[1:]))]
 
 
+def rear_zone(rear, side):
+    """Only what is behind the arms: for creeping back on the way the robot has just come (the latch allows no other).
+
+    What is beside or in front of an arm is where the arm has just been, and going back leaves it behind. A robot that
+    had stopped 2 cm beside a door handle could not get away from it otherwise.
+    """
+    left = [(ARMS_END, side), (round(rear + CUT, 2), TAIL), (rear, round(TAIL - CUT, 2))]
+    return [(ARMS_END, -side), *left, *((x, -y) for x, y in reversed(left[1:]))]
+
+
 def up(value):
     return math.ceil(value * 100 - 1e-6) / 100          # whole centimetres, to the safe side
 
@@ -91,6 +101,8 @@ def zones():
                                              up(SIDE + SIDE_MARGINS[name])),
                           (slower, speed), turn))
         slower = speed
+    found.append(Zone("creep_back", rear_zone(-up(-REAR + stopping_distance(SPEEDS[0])), up(SIDE + SIDE_MARGINS["creep"])),
+                      (-SPEEDS[0], 0.0), turn))
     radius = up(SWING + SIDE_MARGIN) / math.cos(math.pi / 8)
     octagon = [(round(AXLE + radius * math.cos(a), 2), round(radius * math.sin(a), 2))
                for a in (math.radians(22.5 + 45 * k) for k in range(-4, 4))]
