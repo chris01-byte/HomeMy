@@ -16,6 +16,9 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
 CONFIG_ESP_TASK_WDT_PANIC=y
 # app_main loads the parameter set and searches the flash rings.
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# Current watch in the switch-on ramp (board.c): timer interrupt and converter access must not wait for the flash.
+CONFIG_ADC_ONESHOT_CTRL_FUNC_IN_IRAM=y
+CONFIG_GPTIMER_ISR_CACHE_SAFE=y
 # Radio stays off (decision 2026-12-18): Wi-Fi and Bluetooth are never initialised.
 CONFIG_BT_ENABLED=n
 # Console only on UART0 (IO43/IO44, service connector J21). IO19/IO20 (USB) are not connected on Rev A4, so the

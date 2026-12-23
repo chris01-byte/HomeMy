@@ -1,11 +1,15 @@
 #include "board.h"
 
 #include "driver/gpio.h"
+#include "driver/gptimer.h"
 #include "driver/i2c_master.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
+#include "esp_attr.h"
 #include "esp_log.h"
+#include "esp_private/adc_private.h"
+#include "hal/gpio_ll.h"
 
 static const char *TAG = "board";
 
@@ -77,6 +81,83 @@ static bool ina_write16(void *ctx, uint8_t reg, uint16_t v)
 
 static pmu_ina_t monitor;
 
+/* ---- current watch during the switch-on ramp (FW-67) ----------------------------------------------------------- */
+/* On a short circuit the motion MOSFETs overheat in the slow switch-on ramp before the hardware protection reacts.
+ * A timer interrupt therefore reads the motion current every 0.2 ms and closes the gate by itself. It runs from IRAM,
+ * so that not even a flash access holds it up. */
+#define WATCH_PERIOD_US 200
+static gptimer_handle_t watch;
+static int watch_raw;                               /* converter value of the limit */
+static volatile bool watch_running, watch_trip;
+static volatile int watch_trip_raw;
+static bool request;                                /* level given to ESP_MOTION_REQUEST */
+
+static bool IRAM_ATTR on_watch(gptimer_handle_t t, const gptimer_alarm_event_data_t *e, void *ctx)
+{
+    (void)t;
+    (void)e;
+    (void)ctx;
+    int r;
+    if (watch_running && !watch_trip && adc_oneshot_read_isr(adc, chan[A_IMON], &r) == ESP_OK && r > watch_raw) {
+        gpio_ll_set_level(&GPIO, PIN_MOTION_REQUEST, 0);
+        watch_trip_raw = r;
+        watch_trip = true;
+    }
+    return false;
+}
+
+static void watch_init(void)
+{
+    gptimer_config_t c = {.clk_src = GPTIMER_CLK_SRC_DEFAULT, .direction = GPTIMER_COUNT_UP, .resolution_hz = 1000000};
+    gptimer_event_callbacks_t cb = {.on_alarm = on_watch};
+    gptimer_alarm_config_t a = {.alarm_count = WATCH_PERIOD_US, .reload_count = 0, .flags.auto_reload_on_alarm = true};
+    ESP_ERROR_CHECK(gptimer_new_timer(&c, &watch));
+    ESP_ERROR_CHECK(gptimer_register_event_callbacks(watch, &cb, NULL));
+    ESP_ERROR_CHECK(gptimer_set_alarm_action(watch, &a));
+    ESP_ERROR_CHECK(gptimer_enable(watch));
+}
+
+/* Smallest raw value at or above the limit; without a calibration the watch trips at once (no motion). */
+static int raw_for_mv(int i, int32_t mv)
+{
+    int lo = 0, hi = ADC_RAW_MAX;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2, v = 0;
+        if (!cali[i] || adc_cali_raw_to_voltage(cali[i], mid, &v) != ESP_OK) return 0;
+        if (v >= mv) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+
+static void watch_start(int32_t limit_mv)
+{
+    watch_raw = raw_for_mv(A_IMON, limit_mv);
+    watch_trip = false;
+    watch_running = true;
+    gptimer_set_raw_count(watch, 0);
+    ESP_ERROR_CHECK(gptimer_start(watch));
+}
+
+static void watch_stop(void)
+{
+    if (!watch_running) return;
+    watch_running = false;
+    gptimer_stop(watch);
+}
+
+/* ESP_MOTION_REQUEST is written only when it changes, so that the interrupt keeps the last word. */
+static void write_request(const pmu_pins_t *p)
+{
+    if (p->motion_request != request) {
+        request = p->motion_request;
+        if (request) watch_start(p->ramp_limit_mv);
+        gpio_set_level(PIN_MOTION_REQUEST, request);
+        if (request && watch_trip) gpio_set_level(PIN_MOTION_REQUEST, 0);
+    }
+    if (!p->ramp_watch) watch_stop();
+}
+
 /* ---- init, read, write ------------------------------------------------------------------------------------- */
 #ifdef PMU_QEMU
 /* Emulator: ADC and INA228 are not modelled; inputs read as quiet, analog values as missing. */
@@ -123,6 +204,7 @@ void board_init(void)
     i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = INA228_ADDR,
                               .scl_speed_hz = 100000};   /* about 48 cm of track and cable */
     ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus, &dc, &ina));
+    watch_init();
     pmu_ina_init(&monitor, (pmu_ina_bus_t){ina_read, ina_write16, NULL}, esp_log_timestamp());
 }
 
@@ -156,13 +238,21 @@ void board_read(pmu_raw_t *raw)
     pmu_ina_measure(&monitor, esp_log_timestamp(), &raw->ina_mv, &raw->ina_ma, &raw->ina_dc);
     raw->ina_error_permille = pmu_ina_error_permille(&monitor);
     raw->ina_memory_fault = monitor.memory_fault;
+    raw->ramp_trip = watch_trip && request;
+    int mv = 0;
+    if (raw->ramp_trip && cali[A_IMON]) adc_cali_raw_to_voltage(cali[A_IMON], watch_trip_raw, &mv);
+    raw->ramp_trip_mv = mv;
 }
 
 #endif
 
 void board_write(const pmu_pins_t *p)
 {
-    gpio_set_level(PIN_MOTION_REQUEST, p->motion_request);
+#ifdef PMU_QEMU
+    (void)write_request;
+#else
+    write_request(p);
+#endif
     gpio_set_level(PIN_MOTION_RESET, p->motion_reset);
     gpio_set_level(PIN_MAIN_HOLD, p->main_hold);
     if (p->wdi_enable) {                            /* FW-20: served only from the control loop */

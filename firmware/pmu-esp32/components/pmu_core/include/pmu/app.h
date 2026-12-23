@@ -38,12 +38,18 @@ typedef struct {
     uint16_t inputs;                  /* PMU_IN_* raw levels */
     uint16_t ina_error_permille;      /* failed INA228 cycles in the last 10 s */
     bool ina_memory_fault;            /* INA228 reports a damaged calibration memory */
+    bool ramp_trip;                   /* pins.ramp_watch: the current limit was exceeded, the gate is already closed */
+    int32_t ramp_trip_mv;             /* ... at this voltage of the current input */
 } pmu_raw_t;
 
 typedef struct {
     bool main_hold;          /* ESP_MAIN_HOLD */
     bool motion_request;     /* ESP_MOTION_REQUEST */
     bool motion_reset;       /* ESP_MOTION_RESET */
+    /* While true (switch-on ramp) the platform samples the motion current every 0.2 ms and takes ESP_MOTION_REQUEST
+     * low by itself as soon as the input exceeds ramp_limit_mv. */
+    bool ramp_watch;
+    int32_t ramp_limit_mv;
     bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
     uint8_t led_state;       /* PMU_LC_* to show */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
@@ -83,6 +89,12 @@ typedef struct {
 #define PMU_STABLE_MS 600000u                /* after this time the platform layer clears its crash counter */
 #define PMU_SYS_VALID_MV 25000               /* system bus present: the supplies of the motion gate build up from here */
 #define PMU_WDI_SETTLE_MS 250u               /* the watchdog output releases the latch this long after the first edge */
+#define PMU_CHOP_DROPS 5u                    /* so many losses of the ready signal ... */
+#define PMU_CHOP_DROPS_MS 10000u             /* ... within this time count as "not ready" */
+#define PMU_CHOP_ON_MS 1000u                 /* chopper switched on this long while the battery delivers current */
+#define PMU_CHOP_EMPTY_MV 2000               /* motion bus discharged: the chopper control has no supply */
+#define PMU_CHOP_FAULT_MV 10000              /* below this its supply runs out and the fault line may glitch */
+#define PMU_CHOP_FAULT_MS 3000u
 #define PMU_LATCH_FALL_MS 2000u              /* without watchdog service the latch falls after 1.36-1.84 s */
 
 /* Values of SELF_TEST_FAILED (pmu-events.yaml). */
@@ -132,7 +144,12 @@ typedef struct {
     uint32_t chop_on_ms, chop_on_window_start, chop_on_last_s;
     uint16_t chop_switch_ons;
     bool chop_prev_active;
-    pmu_delay_t chop_loss;
+    /* chopper supervision (FW-74, FW-88) */
+    uint32_t chop_missing;                  /* missing time of the ready signal, 0.1 ms, decays ten times slower */
+    uint32_t chop_drop_ms[PMU_CHOP_DROPS];  /* times of the last losses */
+    uint8_t chop_drops, chop_drop_next;
+    bool chop_ready_prev;
+    pmu_delay_t f_chop_on, f_chop_stuck_ready, f_chop_fault;
     pmu_battery_t bat;       /* charging and state of charge */
     pmu_isotp_t tp;          /* bulk transfer 0x330 / 0x331 */
     pmu_update_t up;         /* firmware update over CAN */

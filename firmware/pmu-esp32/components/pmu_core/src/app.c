@@ -115,6 +115,31 @@ static uint8_t calibrate_bus(pmu_app_t *a, uint8_t *reason, uint32_t *detail)
     return PMU_CR_DONE;
 }
 
+/* FW-74: the chopper control is supplied from the motion bus. The motion module waits for its ready signal before it
+ * reports ENABLED. While the gate is open, missing times add up and fade ten times slower, and five losses in 10 s
+ * count as well: an overloaded supply makes the signal flicker, and every gap leaves the bus without a brake. */
+static bool chopper_lost(pmu_app_t *a, bool ready, uint32_t now, uint32_t dt)
+{
+    bool open = pmu_mo_open(&a->mo);
+    if (!open) {
+        a->chop_missing = 0;
+        a->chop_drops = 0;
+    } else if (!ready) {
+        a->chop_missing += 10u * dt;
+        if (a->chop_ready_prev) {
+            a->chop_drop_ms[a->chop_drop_next] = now;
+            a->chop_drop_next = (uint8_t)((a->chop_drop_next + 1) % PMU_CHOP_DROPS);
+            if (a->chop_drops < PMU_CHOP_DROPS) a->chop_drops++;
+        }
+    } else {
+        a->chop_missing -= a->chop_missing < dt ? a->chop_missing : dt;
+    }
+    a->chop_ready_prev = ready;
+    /* the entry to be overwritten next is the oldest of the last five */
+    bool flicker = a->chop_drops == PMU_CHOP_DROPS && (uint32_t)(now - a->chop_drop_ms[a->chop_drop_next]) <= PMU_CHOP_DROPS_MS;
+    return open && (flicker || a->chop_missing >= 10u * (uint32_t)P(CHOP_READY_WAIT_MS));
+}
+
 /* Input levels for the logic: MAIN_FAULT_N, MOTION_PERMIT and the button count only after two equal samples, because
  * a short dip of the supplies pulls them low without a fault. An open permit loop that has already cleared the
  * latch while the gate is open counts at once. MEAS_IO and the recorder keep the raw levels. */
@@ -428,6 +453,7 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
     x->th20_dc = pmu_ntc_dc(r->adc_th20_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
     x->th21_dc = pmu_ntc_dc(r->adc_th21_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
     x->j15_dc = pmu_ntc_dc(r->adc_j15_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(CHOP_NTC_R25_OHM), P(CHOP_NTC_BETA_K));
+    x->j15_mv = !VALID(r->adc_j15_mv) ? 0 : r->adc_j15_mv == PMU_ADC_OVERRANGE ? PMU_NTC_SUPPLY_MV : r->adc_j15_mv;
     x->ina_error_permille = r->ina_error_permille;
     x->ina_memory_fault = r->ina_memory_fault;
     x->rest_mv = pmu_rest_mv(x->batt_mv, x->batt_ma, P(SOURCE_RESISTANCE_MOHM));
@@ -516,23 +542,29 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_ev_set(&a->ev, PMU_EV_HW_MAIN_FAULT, !(in & PMU_IN_MAIN_FAULT_N), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERCURRENT, !(in & PMU_IN_MOTION_FLT_N), x->motion_ma, now);
     pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERTEMP, !(in & PMU_IN_MOTION_TEMP_FLT_N), 0, now);
-    pmu_ev_set(&a->ev, PMU_EV_HW_CHOP_FAULT, !(in & PMU_IN_CHOP_FAULT_N), v, now);
+    /* While the supply of the chopper control runs out after a stop, its fault line may go low for a few ms. */
+    bool running_out = pmu_mo_locked(&a->mo) && VALID(x->motion_mv) && x->motion_mv < PMU_CHOP_FAULT_MV;
+    bool chop_fault = pmu_delay_update(&a->f_chop_fault, !(in & PMU_IN_CHOP_FAULT_N), now,
+                                       running_out ? PMU_CHOP_FAULT_MS : 0, 0);
+    pmu_ev_set(&a->ev, PMU_EV_HW_CHOP_FAULT, chop_fault, v, now);
     pmu_ev_set(&a->ev, PMU_EV_PERMIT_LOOP_OPEN, !(in & PMU_IN_PERMIT), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_PC_EFUSE_FAULT, !(in & PMU_IN_PC_EFUSE_FAULT_N), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_INA_ALERT, !(in & PMU_IN_INA_ALERT_N), 0, now);
-    /* FW-74: the chopper control is supplied from the motion bus. The motion module waits for its ready signal
-     * before it reports ENABLED. A loss during operation (filtered by chop_ready_wait_ms) stops as planned,
-     * above ov_no_chopper_stop_mv at once (E13). */
     bool chop_ready = !(in & PMU_IN_CHOP_READY_N);
-    bool chop_lost = pmu_delay_update(&a->chop_loss, pmu_mo_open(&a->mo) && !chop_ready, now,
-                                      (uint32_t)P(CHOP_READY_WAIT_MS), 0);
+    pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, chopper_lost(a, chop_ready, now, dt), v, now);
     bool ov_no_chop = pmu_mo_open(&a->mo) && !chop_ready && VALID(v) && v > P(OV_NO_CHOPPER_STOP_MV);
-    if (chop_lost) pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, true, v, now);
-    else if (pmu_mo_locked(&a->mo)) pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, false, v, now);
     pmu_ev_set(&a->ev, PMU_EV_OV_NO_CHOPPER_STOP, ov_no_chop, v, now);
+    /* The ready signal must be able to go away: with an empty motion bus the chopper control has no supply. */
+    bool stuck_ready = pmu_delay_update(&a->f_chop_stuck_ready, pmu_mo_locked(&a->mo) && chop_ready &&
+                                        VALID(x->motion_mv) && x->motion_mv < PMU_CHOP_EMPTY_MV, now, 1000, 0);
+    pmu_ev_set(&a->ev, PMU_EV_CHOP_READY_STUCK, stuck_ready, x->motion_mv, now);
     bool chop_active = !(in & PMU_IN_CHOP_ACTIVE_N);
     if (chop_active && !a->chop_prev_active && a->chop_switch_ons < 0xFFFF) a->chop_switch_ons++;
     a->chop_prev_active = chop_active;
+    /* A chopper that brakes takes energy from the drives; one that is on while the battery delivers heats the bank. */
+    bool chop_stuck = pmu_delay_update(&a->f_chop_on, chop_active && VALID(x->batt_ma) && x->batt_ma > P(I_CHOP_STUCK_MA),
+                                       now, PMU_CHOP_ON_MS, 0);
+    pmu_ev_set(&a->ev, PMU_EV_CHOP_STUCK_ON, chop_stuck, x->batt_ma, now);
     if (chop_active) a->chop_on_ms += dt;
     if ((uint32_t)(now - a->chop_on_window_start) >= 1000u) {
         a->chop_on_last_s = a->chop_on_ms > 0xFFFF ? 0xFFFF : a->chop_on_ms;
@@ -577,7 +609,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (!hbv) inh |= 1u << PMU_INH_NO_HEARTBEAT;
     else if (!ready) inh |= 1u << PMU_INH_LINUX_NOT_READY;
     if (ack) inh |= 1u << PMU_INH_FAULT_ACK;
-    if (pmu_ev_active(&a->ev, PMU_EV_CHOP_NOT_READY)) inh |= 1u << PMU_INH_CHOPPER;
+    if (pmu_ev_active(&a->ev, PMU_EV_CHOP_NOT_READY) || stuck_ready) inh |= 1u << PMU_INH_CHOPPER;
     if (!(in & PMU_IN_PERMIT)) inh |= 1u << PMU_INH_PERMIT_LOOP;
     if (pmu_ev_active(&a->ev, PMU_EV_MOTION_SWITCH_DEFECT)) inh |= 1u << PMU_INH_SWITCH_DEFECT;
     if (must_wait(a, now)) inh |= 1u << PMU_INH_START_DELAY;
@@ -598,7 +630,10 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
-                         .batt_mv = x->batt_mv, .motion_mv = x->motion_mv, .motion_ma = x->motion_ma};
+                         .batt_mv = x->batt_mv, .sys_mv = x->sys_mv, .motion_mv = x->motion_mv,
+                         .motion_ma = x->motion_ma, .batt_ma = x->batt_ma,
+                         .ramp_trip_ma = raw->ramp_trip ? pmu_imon_ma(raw->ramp_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))
+                                                        : PMU_MEAS_INVALID};
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
 
     pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press,
@@ -645,6 +680,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->main_hold = a->lc.out.main_hold;
     out->motion_request = a->mo.out_request && !released;
     out->motion_reset = a->mo.out_reset && !released;
+    out->ramp_watch = out->motion_request && pmu_mo_ramp(&a->mo);
+    out->ramp_limit_mv = P(IMON_OFFSET_MV) + (int32_t)((int64_t)P(I_ENABLE_MAX_MA) * P(IMON_UV_PER_A) / 1000000);
     out->wdi_enable = a->wdi_on && !released;
     out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
     out->restart_requested = a->restart_requested;

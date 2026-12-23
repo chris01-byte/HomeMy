@@ -11,7 +11,7 @@ void pmu_monitor_init(pmu_monitor_t *m, uint32_t now_ms)
 {
     memset(m, 0, sizeof *m);
     pmu_delay_t *all[] = {&m->f_uv[0], &m->f_uv[1], &m->f_uv[2], &m->f_dip, &m->f_ov_warn, &m->f_ov_stop, &m->f_i_warn,
-                          &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp,
+                          &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp, &m->f_chop_stop, &m->f_chop_sensor,
                           &m->loss_batt, &m->loss_sys, &m->loss_motion, &m->f_sys_batt};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) pmu_delay_init(all[i], now_ms);
 }
@@ -105,17 +105,22 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
         pmu_ev_set(e, t_ev[k], m->f_t[k].state, t, now);
     }
 
-    /* Resistor bank telemetry (J15): warning only; an unplugged sensor is not a fault (J14 protects analog). */
+    /* Resistor bank (J15), independent of the analog cut-off over J14: warning, then a planned stop that a person has
+     * to acknowledge. */
     int32_t cl = P(T_CHOP_WARN_DC) - (m->f_chop_temp.state ? P(T_HYSTERESIS_DC) : 0);
     check(&m->f_chop_temp, VALID(x->j15_dc), x->j15_dc > cl, now, td, td);
     pmu_ev_set(e, PMU_EV_CHOP_TEMP_WARN, m->f_chop_temp.state, x->j15_dc, now);
+    check(&m->f_chop_stop, VALID(x->j15_dc), x->j15_dc > P(T_CHOP_STOP_DC), now, td, td);
+    pmu_ev_set(e, PMU_EV_CHOP_TEMP_STOP, m->f_chop_stop.state, x->j15_dc, now);
+    m->chop_sensor_invalid = pmu_delay_update(&m->f_chop_sensor, !VALID(x->j15_dc), now, td, td);
+    pmu_ev_set(e, PMU_EV_CHOP_SENSOR_INVALID, m->chop_sensor_invalid, x->j15_mv, now);
 }
 
 uint8_t pmu_monitor_requests(const pmu_monitor_t *m)
 {
     uint8_t r = 0;
     if (m->uv_stage >= 2) r |= PMU_RQ_GO_TO_DOCK;
-    if (m->uv_stage >= 1 || m->i_stage >= 1 || m->t_stage >= 1) r |= PMU_RQ_REDUCE_LOAD;
+    if (m->uv_stage >= 1 || m->i_stage >= 1 || m->t_stage >= 1 || m->f_chop_temp.state) r |= PMU_RQ_REDUCE_LOAD;
     return r;
 }
 
@@ -125,5 +130,6 @@ uint16_t pmu_monitor_inhibit(const pmu_monitor_t *m)
     if (m->uv_stage >= 3 || m->dip) r |= 1u << PMU_INH_UNDERVOLTAGE;
     if (m->ov_stop) r |= 1u << PMU_INH_OVERVOLTAGE;
     if (m->t_stage >= 2) r |= 1u << PMU_INH_TEMPERATURE;
+    if (m->chop_sensor_invalid || m->f_chop_stop.state) r |= 1u << PMU_INH_CHOPPER;
     return r;
 }

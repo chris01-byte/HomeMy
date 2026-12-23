@@ -53,6 +53,11 @@ typedef struct {
     bool main_open, main_stuck;               /* main switch; it opens without the self-hold unless it is stuck */
     bool main_trip, no_load;                  /* it opens by itself; nothing draws current behind it */
     uint32_t start_window_ms;                 /* the hardware keeps it closed for the rest of this time */
+    double ramp_v_ms, short_a, bank_a;        /* switch-on ramp; current into a short on the motion bus; bank stuck on */
+    double main_drop_v, j15_c;                /* drop across the main switch; temperature of the resistor bank */
+    bool j15_open, ready_stuck, chop_active, no_fast_watch;
+    bool gate, tripped;                       /* motion gate; closed by the 0.2 ms current watch */
+    double trip_a;
 } board_t;
 
 /* Board A4, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
@@ -69,7 +74,7 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
     b->start_window_ms -= b->start_window_ms < dt ? b->start_window_ms : dt;
     b->main_open = b->main_trip || (!b->main_stuck && !o->main_hold && !b->start_window_ms);
     if (b->main_open) b->sys_v -= fmin(b->sys_v, b->sys_fall * dt);
-    else b->sys_v = b->batt_v;
+    else b->sys_v = b->batt_v - b->main_drop_v;
     b->wdi_ms = o->wdi_enable ? 0 : b->wdi_ms + dt;
     bool wdo_low = !b->wdo_dead && b->wdi_ms >= 1600 && (b->wdi_ms - 1600) % 1800 < 200;
     bool clear_ok = (b->permit || b->clear_dead) && b->fault_line_ok && o->main_hold && !wdo_low;
@@ -77,23 +82,35 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
     if (o->motion_reset && !b->prev_reset && clear_ok) b->armed = true;     /* U27: rising edge, D = 1 */
     b->prev_reset = o->motion_reset;
     bool gate = (o->motion_request && b->armed) || b->switch_stuck;
-    if (gate) b->bus_v += (b->sys_v - b->bus_v) * fmin(1.0, dt / 15.0);   /* ramp of some ten ms */
+    if (!o->motion_request) b->tripped = false;
+    b->gate = gate;
+    if (gate && o->ramp_watch && !b->no_fast_watch && 17 + b->short_a * 9.995 > o->ramp_limit_mv) {
+        b->tripped = true;                                                 /* the platform closes the gate itself */
+        b->trip_a = b->short_a;
+    }
+    if (b->tripped) gate = b->gate = false;
+    if (gate && b->short_a > 0) b->bus_v = fmin(b->sys_v, 5.0);            /* the bus does not come up */
+    else if (gate) b->bus_v += fmin(b->sys_v - b->bus_v, b->ramp_v_ms * dt);   /* about 47 ms on the board */
     else b->bus_v -= fmin(b->bus_v, 0.02 * dt);                            /* drives draw the bus down */
     b->bus_up_ms = b->bus_v > 20.0 ? b->bus_up_ms + dt : 0;
 }
 
 static pmu_raw_t board_raw(const board_t *b)
 {
-    bool ready = b->chopper_works && b->bus_up_ms >= 50;
-    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : 3000 + (int32_t)lround(b->motion_a * 1000),
+    bool ready = (b->chopper_works && b->bus_up_ms >= 50) || b->ready_stuck;
+    double motion_a = b->motion_a + (b->gate ? b->short_a + b->bank_a : 0.0);
+    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : 3000 + (int32_t)lround(motion_a * 1000),
                    .ina_dc = 400, .adc_sys_mv = bus_adc(b->sys_v), .adc_motion_mv = bus_adc(b->bus_v),
-                   .adc_imon_mv = (int32_t)lround(17 + b->motion_a * 9.995),
+                   .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
+                   .ramp_trip = b->tripped, .ramp_trip_mv = (int32_t)lround(17 + b->trip_a * 9.995),
                    .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
-                   .adc_th20_mv = ntc_adc(35, 3380), .adc_th21_mv = ntc_adc(36, 3380), .adc_j15_mv = ntc_adc(30, 3977),
+                   .adc_th20_mv = ntc_adc(35, 3380), .adc_th21_mv = ntc_adc(36, 3380), 
+                   .adc_j15_mv = b->j15_open ? PMU_ADC_OVERRANGE : ntc_adc(b->j15_c, 3977),
                    .inputs = PMU_IN_IDLE};
     if (b->armed) r.inputs |= PMU_IN_MOTION_ARMED;
     if (!b->permit) r.inputs &= (uint16_t)~PMU_IN_PERMIT;
     if (ready) r.inputs &= (uint16_t)~PMU_IN_CHOP_READY_N;
+    if (b->chop_active) r.inputs &= (uint16_t)~PMU_IN_CHOP_ACTIVE_N;
     return r;
 }
 
@@ -161,7 +178,7 @@ static void world_init(void)
     memset(W.trend, 0xFF, sizeof W.trend);
     memset(W.bat, 0xFF, sizeof W.bat);
     W.board = (board_t){.batt_v = 40.0, .sys_v = 40.0, .sys_fall = 0.05, .permit = true, .chopper_works = true,
-                        .fault_line_ok = true};
+                        .fault_line_ok = true, .ramp_v_ms = 0.9, .j15_c = 30};
     W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
     app_start(0x000100, 1, 0, 0);
     pmu_raw_t r = board_raw(&W.board);
@@ -212,6 +229,15 @@ static int32_t event_value(uint16_t code)
     return INT32_MIN;
 }
 
+static void step_inputs(uint16_t low)          /* one 10 ms cycle with these input lines pulled low */
+{
+    W.t += 10;
+    pmu_raw_t r = board_raw(&W.board);
+    r.inputs &= (uint16_t)~low;
+    pmu_app_step(&W.app, &r, W.t, &W.pins);
+    board_step(&W.board, &W.pins, 10);
+}
+
 /* ---- scenarios ------------------------------------------------------------------------------------------------ */
 static void test_start_enable_planned_stop(void)
 {
@@ -231,6 +257,8 @@ static void test_start_enable_planned_stop(void)
     CHECK(inhibit() == 0);
     r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
     CHECK(r[2] == PMU_CR_ACCEPTED);
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_ARMING && W.pins.motion_request);          /* comparing the battery current */
     run_ms(200);
     CHECK(status()[2] == PMU_MS_ENABLED && W.pins.motion_request && W.board.armed);
     run_ms(500);                                               /* chopper reports ready after the ramp */
@@ -275,7 +303,7 @@ static void test_enable_after_start(void)
         CHECK(r[2] == PMU_CR_REJECTED && (r[3] == PMU_INH_START_DELAY + 1 || r[3] == PMU_INH_NO_HEARTBEAT + 1));
     }
     CHECK(served >= 250 && served <= 280);
-    run_ms(200);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
 
     /* System bus missing: the supplies of the motion gate are not there yet. */
@@ -293,7 +321,7 @@ static void test_restart_after_crash(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     CHECK(W.board.armed);
     W.bus.n_events = 0;
     app_start(0x000100, 4, 1, W.t);
@@ -319,7 +347,7 @@ static void test_latch_chain(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     W.board.wdo_dead = true;
     command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
     run_ms(1900);
@@ -336,7 +364,7 @@ static void test_latch_chain(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     W.board.clear_dead = true;
     W.board.permit = false;
     run_ms(50);
@@ -435,7 +463,7 @@ static void test_heartbeat_and_permit_loss(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.lx.alive = false;                                        /* Linux stops; last heartbeat up to 100 ms ago */
     run_ms(350);
@@ -447,7 +475,7 @@ static void test_heartbeat_and_permit_loss(void)
     run_ms(6000);
     CHECK(W.pins.led_state == PMU_LC_READY);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    run_ms(300);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.board.permit = false;                                    /* emergency-stop loop J22 opens */
     run_ms(20);
@@ -475,8 +503,11 @@ static void test_chopper_missing(void)
     run_ms(100);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);     /* recording and latch test first */
     run_ms(6000);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[3] == PMU_INH_FAULT_ACK + 1);
+    command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
+    run_ms(100);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    run_ms(200);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.board.chopper_works = false;
     run_ms(250);
@@ -488,12 +519,145 @@ static void test_chopper_missing(void)
     CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request);
 }
 
+/* Tries to enable for a second; true if the state ENABLED was ever reported. */
+static bool enable_reaches_enabled(void)
+{
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    bool seen = false;
+    for (int i = 0; i < 100; i++) {
+        run_ms(10);
+        seen |= status()[2] == PMU_MS_ENABLED;
+    }
+    return seen;
+}
+static void fresh(void) { world_init(); run_start(); CHECK(inhibit() == 0); }
+static void enabled(void) { fresh(); CHECK(enable_reaches_enabled() && status()[2] == PMU_MS_ENABLED); }
+
+static void test_enable_on_short(void)
+{
+    /* Hard short on the motion bus: the platform closes the gate within 0.2 ms, nobody enables again by itself. */
+    fresh();
+    W.board.short_a = 100;
+    CHECK(!enable_reaches_enabled() && !W.pins.motion_request);
+    int32_t i = event_value(PMU_EV_ENABLE_OVERCURRENT);
+    CHECK(i > 99000 && i < 101000 && (inhibit() & 1u << PMU_INH_FAULT_ACK));
+    CHECK(W.pins.ramp_limit_mv == 17 + 149);                                 /* 15 A at 9.995 mV/A plus zero */
+    W.board.short_a = 0;
+    run_ms(7000);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
+    run_ms(100);
+    CHECK(enable_reaches_enabled());
+
+    /* Partial short, and the fast watch does not work: the 10 ms cycle finds it as well. */
+    fresh();
+    W.board.short_a = 17;
+    W.board.no_fast_watch = true;
+    CHECK(!enable_reaches_enabled() && saw(&W.bus, PMU_EV_ENABLE_OVERCURRENT));
+
+    /* The switch-on ramp is missing: the bus is up within the second cycle. */
+    fresh();
+    W.board.ramp_v_ms = 20;
+    CHECK(!enable_reaches_enabled() && event_value(PMU_EV_RAMP_TOO_FAST) <= 20);
+
+    /* The bus does not come up: with a large drop across the main switch that one is named, not the ramp. */
+    fresh();
+    W.board.ramp_v_ms = 0.01;
+    CHECK(!enable_reaches_enabled() && saw(&W.bus, PMU_EV_RAMP_TIMEOUT) && !saw(&W.bus, PMU_EV_MAIN_SWITCH_DROP));
+    fresh();
+    W.board.ramp_v_ms = 0.01;
+    W.board.main_drop_v = 2.6;
+    CHECK(!enable_reaches_enabled() && event_value(PMU_EV_MAIN_SWITCH_DROP) > 2400 && !saw(&W.bus, PMU_EV_RAMP_TIMEOUT));
+}
+
+static void test_chopper_supervision(void)
+{
+    /* The resistor bank hangs on the battery all the time: 9 A more as soon as the gate is open. */
+    fresh();
+    W.board.bank_a = 9;
+    CHECK(!enable_reaches_enabled());
+    int32_t d = event_value(PMU_EV_CHOP_STUCK_ON);
+    CHECK(d > 8900 && d < 9100 && status()[2] == PMU_MS_LOCKED);
+
+    /* It starts during operation: planned stop. Braking alone, without battery current, is no reason. */
+    enabled();
+    W.board.chop_active = true;
+    run_ms(3000);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.bank_a = 9;
+    run_ms(900);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_CHOP_STUCK_ON) && W.pins.motion_request);
+
+    /* The ready signal flickers because the chopper supply is overloaded: five gaps within 10 s. */
+    enabled();
+    int gaps = 0;
+    while (gaps < 10 && status()[2] == PMU_MS_ENABLED) {
+        W.board.chopper_works = false;
+        run_ms(40);
+        W.board.chopper_works = true;
+        run_ms(400);
+        gaps++;
+    }
+    CHECK(gaps == 5 && saw(&W.bus, PMU_EV_CHOP_NOT_READY));
+    enabled();                                                               /* single gaps are bridged */
+    for (int i = 0; i < 4; i++) {
+        W.board.chopper_works = false;
+        run_ms(290);
+        W.board.chopper_works = true;
+        run_ms(4000);
+    }
+    CHECK(status()[2] == PMU_MS_ENABLED);
+
+    /* "Ready" although the motion bus is empty: the signal proves nothing, no enable. */
+    fresh();
+    W.board.ready_stuck = true;
+    run_ms(900);
+    CHECK(!saw(&W.bus, PMU_EV_CHOP_READY_STUCK));
+    run_ms(200);
+    CHECK(saw(&W.bus, PMU_EV_CHOP_READY_STUCK) && command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+
+    /* Fault line while the chopper supply runs out: a glitch does not count, a lasting level does. */
+    fresh();
+    step_inputs(PMU_IN_CHOP_FAULT_N);
+    step_inputs(PMU_IN_CHOP_FAULT_N);
+    run_ms(100);
+    CHECK(!saw(&W.bus, PMU_EV_HW_CHOP_FAULT));
+    for (int i = 0; i < 302; i++) step_inputs(PMU_IN_CHOP_FAULT_N);
+    CHECK(saw(&W.bus, PMU_EV_HW_CHOP_FAULT));
+
+    /* Bank sensor J15: without it no enable, but a running motion goes on. */
+    fresh();
+    W.board.j15_open = true;
+    run_ms(2200);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[3] == PMU_INH_CHOPPER + 1 && event_value(PMU_EV_CHOP_SENSOR_INVALID) == 3300);
+    enabled();
+    W.board.j15_open = true;
+    run_ms(5000);
+    CHECK(status()[2] == PMU_MS_ENABLED && saw(&W.bus, PMU_EV_CHOP_SENSOR_INVALID));
+
+    /* 69 degC: gentler braking requested. 76 degC: planned stop that a person has to acknowledge. */
+    enabled();
+    W.board.j15_c = 69;
+    run_ms(2200);
+    CHECK((status()[3] & PMU_RQ_REDUCE_LOAD) && status()[2] == PMU_MS_ENABLED);
+    W.board.j15_c = 76.5;
+    run_ms(2200);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_CHOP_TEMP_STOP));
+    W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    run_ms(300);
+    W.board.j15_c = 40;
+    run_ms(8000);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[3] == PMU_INH_FAULT_ACK + 1);
+}
+
 static void test_idle_current_and_ack(void)
 {
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     W.lx.flags = PMU_HB_MOTION_IDLE;
     W.board.motion_a = 15.0;                                   /* 15 A although Linux reports standstill */
     run_ms(1900);
@@ -520,7 +684,7 @@ static void test_switch_defect(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     W.board.switch_stuck = true;                               /* gate does not open any more */
     command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
     run_ms(4900);
@@ -603,7 +767,7 @@ static void test_charging_in_app(void)
     world_init();
     run_start();
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    run_ms(300);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.board.charge_a = 2.0;                                    /* robot drives onto the station */
     run_ms(400);
@@ -674,14 +838,6 @@ static void test_hall_and_soc_in_app(void)
 }
 
 
-static void step_inputs(uint16_t low)          /* one 10 ms cycle with these input lines pulled low */
-{
-    W.t += 10;
-    pmu_raw_t r = board_raw(&W.board);
-    r.inputs &= (uint16_t)~low;
-    pmu_app_step(&W.app, &r, W.t, &W.pins);
-    board_step(&W.board, &W.pins, 10);
-}
 
 static void test_inputs_twice(void)
 {
@@ -689,7 +845,7 @@ static void test_inputs_twice(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
     step_inputs(PMU_IN_MAIN_FAULT_N | PMU_IN_PERMIT | PMU_IN_BUTTON_INT_N);
     run_ms(100);
@@ -867,7 +1023,7 @@ static void test_update_transfer(void)
     pmu_app_set_update(&W.app, &PORT, PMU_BOOT_NORMAL, 0);
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(300);
+    run_ms(400);
     CHECK(status()[2] == PMU_MS_ENABLED);
     CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_NOT_LOCKED);        /* FW-82: motion runs */
     command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
@@ -1054,6 +1210,8 @@ int main(void)
     test_main_switch_after_power_off();
     test_heartbeat_and_permit_loss();
     test_chopper_missing();
+    test_enable_on_short();
+    test_chopper_supervision();
     test_idle_current_and_ack();
     test_switch_defect();
     test_param_over_can();

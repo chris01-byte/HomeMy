@@ -24,6 +24,15 @@ static void lock(pmu_motion_t *m, uint32_t now)
     }
 }
 
+static void average_start(pmu_motion_t *m) { m->sum_ma = 0; m->sum_n = 0; }
+static void average_add(pmu_motion_t *m, int32_t ma)
+{
+    if (ma == PMU_MEAS_INVALID) return;
+    m->sum_ma += ma;
+    m->sum_n++;
+}
+static int32_t average(const pmu_motion_t *m) { return m->sum_n ? (int32_t)(m->sum_ma / m->sum_n) : PMU_MEAS_INVALID; }
+
 void pmu_mo_init(pmu_motion_t *m, uint32_t now_ms)
 {
     memset(m, 0, sizeof *m);
@@ -45,6 +54,7 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
         return PMU_CR_REJECTED;
     }
     m->post_check = false;               /* the check before enabling covers it */
+    average_start(m);
     phase(m, PMU_MO_PH_CHECK, now_ms);
     return PMU_CR_ACCEPTED;
 }
@@ -66,10 +76,18 @@ static bool switch_open(const pmu_mo_input_t *in, const pmu_params_t *p)
            in->motion_mv <= in->batt_mv - P(SWITCH_CHECK_DROP_MV);
 }
 
-static bool bus_up(const pmu_mo_input_t *in, const pmu_params_t *p)
+static bool bus_up(const pmu_mo_input_t *in)
 {
-    return in->batt_mv != PMU_MEAS_INVALID && in->motion_mv != PMU_MEAS_INVALID &&
-           in->motion_mv > in->batt_mv - P(SWITCH_CHECK_DROP_MV);
+    return in->sys_mv != PMU_MEAS_INVALID && in->motion_mv != PMU_MEAS_INVALID &&
+           in->motion_mv > in->sys_mv - PMU_MO_BUS_UP_MV;
+}
+
+/* A fault found while enabling: event of class "quittung", gate closed. */
+static void fail(pmu_motion_t *m, pmu_events_t *e, uint16_t code, int32_t value, uint32_t now)
+{
+    pmu_ev_set(e, code, true, value, now);
+    pmu_ev_set(e, code, false, value, now);
+    lock(m, now);
 }
 
 void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
@@ -95,7 +113,13 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
     case PMU_MO_PH_LOCKED:
         break;
     case PMU_MO_PH_CHECK:
-        if (switch_open(in, p)) {
+        average_add(m, in->batt_ma);
+        if (in->armed_sense) {                             /* the read-back proves nothing if it was set before */
+            pmu_ev_set(e, PMU_EV_SELF_TEST_FAILED, true, 3, now);
+            lock(m, now);
+        } else if (switch_open(in, p)) {
+            if (dt < PMU_MO_BASE_MS) break;
+            m->base_ma = average(m);
             m->out_reset = true;
             phase(m, PMU_MO_PH_PULSE, now);
         } else if (dt >= (uint32_t)P(SWITCH_CHECK_TIME_MS)) {
@@ -115,54 +139,72 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             m->out_request = true;
             phase(m, PMU_MO_PH_RAMP, now);
         } else if (dt >= PMU_MO_ARM_TIMEOUT_MS) {
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, true, 1, now);     /* 1: latch could not be set */
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, false, 1, now);
-            lock(m, now);
+            fail(m, e, PMU_EV_LATCH_CLEARED, 1, now);      /* 1: latch could not be set */
         }
         break;
-    case PMU_MO_PH_RAMP:
-        if (!in->armed_sense) {
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, true, 2, now);     /* 2: cleared by the hardware */
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, false, 2, now);
-            lock(m, now);
-        } else if (bus_up(in, p)) {
+    case PMU_MO_PH_RAMP: {
+        int32_t i = in->ramp_trip_ma != PMU_MEAS_INVALID ? in->ramp_trip_ma : in->motion_ma;
+        if (in->ramp_trip_ma != PMU_MEAS_INVALID || (i != PMU_MEAS_INVALID && i > P(I_ENABLE_MAX_MA))) {
+            fail(m, e, PMU_EV_ENABLE_OVERCURRENT, i, now);
+        } else if (!in->armed_sense) {
+            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);      /* 2: cleared by the hardware */
+        } else if (bus_up(in)) {
+            if (dt <= PMU_MO_RAMP_MIN_MS) {                /* C400, R400 or R416 open: the next start hits hard */
+                fail(m, e, PMU_EV_RAMP_TOO_FAST, (int32_t)dt, now);
+                break;
+            }
             phase(m, PMU_MO_PH_WAIT_CHOPPER, now);
-            pmu_delay_init(&m->idle, now);
         } else if (dt >= (uint32_t)P(RAMP_TIMEOUT_MS)) {
-            pmu_ev_set(e, PMU_EV_RAMP_TIMEOUT, true, in->motion_mv, now);
-            pmu_ev_set(e, PMU_EV_RAMP_TIMEOUT, false, in->motion_mv, now);
-            lock(m, now);
+            int32_t drop = in->batt_mv != PMU_MEAS_INVALID && in->sys_mv != PMU_MEAS_INVALID ? in->batt_mv - in->sys_mv : 0;
+            if (drop > PMU_MO_MAIN_DROP_MV) fail(m, e, PMU_EV_MAIN_SWITCH_DROP, drop, now);
+            else fail(m, e, PMU_EV_RAMP_TIMEOUT, in->motion_mv, now);
         }
         break;
+    }
     case PMU_MO_PH_WAIT_CHOPPER:
         if (!in->armed_sense) {
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, true, 2, now);
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, false, 2, now);
-            lock(m, now);
+            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
         } else if (in->chopper_ready) {
-            phase(m, PMU_MO_PH_ENABLED, now);
-            m->enabled_ms = now;
-            pmu_delay_init(&m->idle, now);
+            average_start(m);
+            phase(m, PMU_MO_PH_PROBE, now);
         } else if (dt >= (uint32_t)P(CHOP_READY_WAIT_MS)) {
-            pmu_ev_set(e, PMU_EV_CHOP_NOT_READY, true, in->motion_mv, now);
-            lock(m, now);
+            fail(m, e, PMU_EV_CHOP_NOT_READY, in->motion_mv, now);
         }
         break;
+    case PMU_MO_PH_PROBE: {
+        /* Resistor bank on the battery: 7 to 10 A more than before the gate opened, while the drives stand still. */
+        if (!in->armed_sense) {
+            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
+            break;
+        }
+        if (!in->chopper_ready) {
+            fail(m, e, PMU_EV_CHOP_NOT_READY, in->motion_mv, now);
+            break;
+        }
+        if (dt < PMU_MO_PROBE_MS) break;
+        average_add(m, in->batt_ma);
+        if (dt < PMU_MO_PROBE_MS + PMU_MO_BASE_MS) break;
+        int32_t after = average(m);
+        if (after != PMU_MEAS_INVALID && m->base_ma != PMU_MEAS_INVALID && after - m->base_ma > P(I_CHOP_STUCK_MA)) {
+            fail(m, e, PMU_EV_CHOP_STUCK_ON, after - m->base_ma, now);
+            break;
+        }
+        phase(m, PMU_MO_PH_ENABLED, now);
+        m->enabled_ms = now;
+        pmu_delay_init(&m->idle, now);
+        break;
+    }
     case PMU_MO_PH_ENABLED:
     case PMU_MO_PH_PARKING: {
         if (!in->armed_sense) {
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, true, 2, now);
-            pmu_ev_set(e, PMU_EV_LATCH_CLEARED, false, 2, now);
-            lock(m, now);
+            fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
             break;
         }
         /* Idle current check (FW-52): current flows although Linux reports standstill. */
         bool hi = in->motion_idle && in->motion_ma != PMU_MEAS_INVALID && in->motion_ma > P(IDLE_CURRENT_MA);
         uint32_t ic = (uint32_t)P(IDLE_CHECK_MS);
         if (pmu_delay_update(&m->idle, hi, now, ic, 0)) {
-            pmu_ev_set(e, PMU_EV_IDLE_CURRENT, true, in->motion_ma, now);
-            pmu_ev_set(e, PMU_EV_IDLE_CURRENT, false, in->motion_ma, now);
-            lock(m, now);
+            fail(m, e, PMU_EV_IDLE_CURRENT, in->motion_ma, now);
             break;
         }
         if (m->phase == PMU_MO_PH_PARKING &&
@@ -182,7 +224,8 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
     case PMU_MO_PH_PULSE:
     case PMU_MO_PH_WAIT_ARMED:
     case PMU_MO_PH_RAMP:
-    case PMU_MO_PH_WAIT_CHOPPER: return PMU_MS_ARMING;
+    case PMU_MO_PH_WAIT_CHOPPER:
+    case PMU_MO_PH_PROBE: return PMU_MS_ARMING;
     case PMU_MO_PH_ENABLED: return PMU_MS_ENABLED;
     case PMU_MO_PH_PARKING: return PMU_MS_STOPPING_PLANNED;
     default: return PMU_MS_LOCKED;
@@ -192,5 +235,6 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
 bool pmu_mo_locked(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_LOCKED; }
 bool pmu_mo_park_request(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_PARKING; }
 
+bool pmu_mo_ramp(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_RAMP; }
 bool pmu_mo_open(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_PARKING; }
 uint32_t pmu_mo_open_since(const pmu_motion_t *m) { return m->enabled_ms; }

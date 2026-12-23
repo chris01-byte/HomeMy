@@ -6,7 +6,7 @@
  * CAN frames travel as UDP datagrams on 127.0.0.1: the simulator receives on --port and sends to --peer-port.
  * Datagram: u16 id (little endian), u8 dlc, 8 data bytes.
  * Simulation control: UDP text commands on --port + 2, for example "battery 32.5", "permit 0", "button",
- * "temp 75", "chopper 0", "stuck 1", "current 15", "charger 2" (charge current in A), "hall 0" (sensor cable
+ * "temp 75", "chopper 0", "stuck 1", "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge current in A), "hall 0" (sensor cable
  * pulled), "fault motion_flt 1", "status".
  * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
  * trend, recordings, the battery record and the second program area survive a restart of the simulator.
@@ -42,11 +42,11 @@
 
 /* ---- board model ------------------------------------------------------------------------------------------ */
 typedef struct {
-    double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank, charge_a;
+    double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank, charge_a, short_a;
     bool armed, prev_reset, permit, chopper_works, switch_stuck, hall_off;
     bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
     uint32_t bus_up_ms, button_until, wdi_ms;
-    bool powered;
+    bool powered, tripped;
 } board_t;
 
 static board_t B = {.batt_v = 40.0, .load_a = 3.0, .temp_main = 32, .temp_motion = 33, .temp_bank = 28,
@@ -68,7 +68,10 @@ static void board_step(const pmu_pins_t *o, uint32_t dt)
     if (o->motion_reset && !B.prev_reset && clear_ok) B.armed = true;
     B.prev_reset = o->motion_reset;
     bool gate = (o->motion_request && B.armed) || B.switch_stuck;
-    if (gate) B.bus_v += (B.batt_v - B.bus_v) * fmin(1.0, dt / 15.0);
+    if (!o->motion_request) B.tripped = false;
+    if (gate && o->ramp_watch && 17 + B.short_a * 9.995 > o->ramp_limit_mv) B.tripped = true;   /* 0.2 ms current watch */
+    if (B.tripped) gate = false;
+    if (gate) B.bus_v += fmin(B.batt_v - B.bus_v, 0.9 * dt);        /* ramp of about 47 ms */
     else B.bus_v -= fmin(B.bus_v, 0.02 * dt);
     B.bus_up_ms = B.bus_v > 20.0 ? B.bus_up_ms + dt : 0;
 }
@@ -82,6 +85,7 @@ static pmu_raw_t board_raw(uint32_t now)
                    .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = bus_adc(B.batt_v - sag),
                    .adc_motion_mv = bus_adc(fmin(B.bus_v, B.batt_v - sag)),
                    .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
+                   .ramp_trip = B.tripped, .ramp_trip_mv = (int32_t)lround(17 + B.short_a * 9.995),
                    /* Pololu 5240 with 47 kOhm in the signal line and R403 */
                    .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround((1650 + 132 * B.charge_a) * 100 / 147),
                    .adc_th20_mv = ntc_adc(B.temp_main, 3380), .adc_th21_mv = ntc_adc(B.temp_motion, 3380),
@@ -279,6 +283,7 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     if (!strcmp(key, "battery") && n == 2) B.batt_v = v;
     else if (!strcmp(key, "load") && n == 2) B.load_a = v;
     else if (!strcmp(key, "current") && n == 2) B.motion_a = v;
+    else if (!strcmp(key, "short") && n == 2) B.short_a = v;
     else if (!strcmp(key, "temp") && n == 2) B.temp_main = B.temp_motion = v;
     else if (!strcmp(key, "temp_bank") && n == 2) B.temp_bank = v;
     else if (!strcmp(key, "permit") && n == 2) B.permit = v != 0;

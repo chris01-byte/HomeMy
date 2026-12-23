@@ -6,7 +6,7 @@ if(PMU_QEMU)
 endif()
 idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS .
-                       REQUIRES pmu_core driver esp_driver_gpio esp_driver_i2c esp_driver_rmt esp_adc app_update
+                       REQUIRES pmu_core driver esp_driver_gpio esp_driver_gptimer esp_driver_i2c esp_driver_rmt esp_adc app_update
                                 esp_partition nvs_flash esp_timer esp_app_format bootloader_support)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")   # restart.c: gate off in a crash

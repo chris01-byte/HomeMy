@@ -26,12 +26,14 @@ enum { PMU_MI_BATTERY = 1, PMU_MI_SYS = 2, PMU_MI_MOTION = 3, PMU_MI_SYS_BATTERY
        PMU_MI_INA_ERRORS = 6 };
 
 typedef struct {
-    pmu_delay_t f_uv[3], f_dip, f_ov_warn, f_ov_stop, f_i_warn, f_i_stop, f_t[3], f_t_sensor, f_chop_temp;
+    pmu_delay_t f_uv[3], f_dip, f_ov_warn, f_ov_stop, f_i_warn, f_i_stop, f_t[3], f_t_sensor, f_chop_temp, f_chop_stop,
+                f_chop_sensor;
     pmu_delay_t loss_batt, loss_sys, loss_motion, f_sys_batt;
     uint8_t uv_stage;   /* 0..3 */
     uint8_t t_stage;    /* 0..3 */
     uint8_t i_stage;    /* 0 none, 1 warning, 2 stop */
     bool dip, ov_warning, ov_stop, t_sensor_invalid, meas_invalid;
+    bool chop_sensor_invalid;   /* J15: no new enable; a running motion goes on, or the arms would drop */
 } pmu_monitor_t;
 
 void pmu_monitor_init(pmu_monitor_t *m, uint32_t now_ms);

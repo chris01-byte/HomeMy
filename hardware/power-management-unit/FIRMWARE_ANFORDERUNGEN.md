@@ -96,7 +96,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-70 | Eingänge auswerten: `MAIN_FAULT_GPIO_N`, `MOTION_FLT_N`, `MOTION_TEMP_FLT_N`, `CHOP_FAULT_N`, `CHOP_ACTIVE_N`, `INA_ALERT_N`. | Stromlaufplan Seite 10 |
 | FW-71 | LED-Zustände ohne Linux anzeigen: OFF, BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN. | CTRL-004, Vertrag `customer-power-on` |
 | FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
-| FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen. Grenzwerte dafür sind offen (Bank nimmt höchstens 8,6 A auf, Impulsbelastbarkeit noch nicht nachgewiesen). | SIMULATION.md, offen |
+| FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen; Überwachung nach FW-88. | SIMULATION.md |
 | FW-74 | Ab A3: Der Chopper wird aus dem Motion-Bus versorgt und meldet „bereit“ (IO48) erst nach dem Öffnen des Gates. Die PMU meldet die Antriebe erst als freigegeben, wenn die Bereitmeldung innerhalb `chop_ready_wait_ms` nach dem Hochlaufen da ist; sonst schließt sie sofort, bevor sich etwas bewegt. Fällt die Meldung im Betrieb weg: Fehler, geplanter Stopp (FW-64), über `ov_no_chopper_stop_mv` sofort. | E13 (GP-18), 2026-12-19 |
 | FW-75 | Datenschreiber: Ereignisprotokoll, Aufzeichnungen um jeden Stopp oder Fehler (10 s fein, 120 s grob) und Verlauf im Flash; Aufbau in `contracts/hardware/pmu-recorder.md`. | Wunsch des Projektinhabers 2026-12-19 |
 
@@ -124,6 +124,8 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-85 | Sicherer Neustart: Nach jedem Start und im Absturzpfad gehen `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` und `ESP_WDI` zuerst auf low, `ESP_MAIN_HOLD` bleibt gesetzt. Eine hängende Hauptschleife startet den ESP32 neu. Nach drei Abstürzen ohne 10 min Betrieb dazwischen fährt die PMU den Roboter geordnet herunter. | Vertrag `pmu-behavior` |
 | FW-86 | Selbstprüfung der Löschkette: Nach jedem Start und jedem Stopp bedient die Firmware `ESP_WDI` erst wieder, wenn der Freigabespeicher gefallen ist. Bleibt er 2,0 s gesetzt, oder bleibt er trotz offener Not-Halt-Schleife gesetzt, ist Motion bis zum nächsten Start gesperrt. | Vertrag `pmu-behavior` |
 | FW-87 | Prüfung des Hauptschalters: Nach dem Lösen von `ESP_MAIN_HOLD` prüft die Firmware, ob Akkustrom und Systembus verschwinden. Öffnet der Schalter nicht, meldet sie das, speichert es und sperrt Motion bis zur Service-Quittung. Öffnet die Hardware den Hauptschalter von selbst, löst die Firmware die Selbsthaltung. | E4b, FW-14 |
+| FW-67 | Freigabe auf einen Kurzschluss: Vom Öffnen des Motion-Gates bis zum Ende der Einschaltrampe misst die Firmware den Motion-Strom alle 0,2 ms und schließt das Gate über 15 A sofort. Fehlt die Rampe (Bus nach höchstens 20 ms oben), sperrt sie ebenfalls. Keine neue Freigabe ohne Quittung. | GP-19, E3 |
+| FW-88 | Bremswiderstände überwachen: Stromvergleich vor und nach dem Öffnen des Gates, Dauerbetrieb des Choppers bei Entladung, Fühler J15 mit Warnung ab 68 °C und geordnetem Stopp ab 75 °C, Aussetzer und Festhängen der Bereitmeldung. Ein ungültiger Fühler verhindert nur eine neue Freigabe. | FW-73, FW-74 |
 
 ## 3. Was die Firmware über die Platine wissen muss
 

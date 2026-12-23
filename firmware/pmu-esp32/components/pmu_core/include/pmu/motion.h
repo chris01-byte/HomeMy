@@ -8,9 +8,11 @@
  *
  * Enable: switch test (motion bus clearly below the battery with the gate closed, FW-65), pulse
  * ESP_MOTION_RESET, check MOTION_ARMED_SENSE, set ESP_MOTION_REQUEST, wait for the bus ramp (FW-63), wait for the
- * chopper ready signal (FW-74). Only then the state is ENABLED; Linux moves nothing before. The chopper control is
- * supplied from the motion bus, so it can only report after the gate has opened. Without the report within
- * chop_ready_wait_ms the gate closes at once (nothing has moved yet).
+ * chopper ready signal (FW-74), compare the battery current with the one before (FW-88). Only then the state is
+ * ENABLED; Linux moves nothing before. The chopper control is supplied from the motion bus, so it can only report
+ * after the gate has opened. Every failure before ENABLED closes the gate at once (nothing has moved yet).
+ * During the ramp the platform samples the motion current every 0.2 ms and closes the gate itself above
+ * ramp_limit_mv (FW-67): on a short circuit Q7 and Q8 would not survive until the hardware reacts.
  * Every stop is followed by the same switch test.
  */
 #include <stdbool.h>
@@ -22,6 +24,11 @@
 
 #define PMU_MO_RESET_PULSE_MS 10u
 #define PMU_MO_ARM_TIMEOUT_MS 50u
+#define PMU_MO_BASE_MS 50u            /* battery current averaged before the gate opens */
+#define PMU_MO_PROBE_MS 100u          /* after "chopper ready": wait, then average again over PMU_MO_BASE_MS */
+#define PMU_MO_RAMP_MIN_MS 20u        /* a bus that is up earlier has no switch-on ramp (normal: about 47 ms) */
+#define PMU_MO_BUS_UP_MV 3000         /* ramp complete: motion bus at most this far below the system bus */
+#define PMU_MO_MAIN_DROP_MV 2000      /* ramp failed with this drop across the main switch: that is the cause */
 
 typedef struct {
     bool stop_now;        /* immediate stop required (computed by the caller from all causes) */
@@ -30,11 +37,12 @@ typedef struct {
     bool chopper_ready;   /* CHOP_READY_GPIO_N low: the chopper control runs (FW-74) */
     bool motion_idle;     /* heartbeat flag MOTION_IDLE */
     bool arms_parked;     /* heartbeat flag ARMS_PARKED */
-    int32_t batt_mv, motion_mv, motion_ma;
+    int32_t batt_mv, sys_mv, motion_mv, motion_ma, batt_ma;
+    int32_t ramp_trip_ma;   /* the platform has closed the gate during the ramp at this current, else PMU_MEAS_INVALID */
 } pmu_mo_input_t;
 
 typedef enum { PMU_MO_PH_LOCKED, PMU_MO_PH_CHECK, PMU_MO_PH_PULSE, PMU_MO_PH_WAIT_ARMED, PMU_MO_PH_RAMP,
-               PMU_MO_PH_WAIT_CHOPPER, PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING } pmu_mo_phase_t;
+               PMU_MO_PH_WAIT_CHOPPER, PMU_MO_PH_PROBE, PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING } pmu_mo_phase_t;
 
 typedef struct {
     pmu_mo_phase_t phase;
@@ -44,6 +52,9 @@ typedef struct {
     bool switch_defect;       /* FW-66: latched until the next start */
     uint32_t enabled_ms;      /* time the bus ramp completed */
     pmu_delay_t idle;
+    int64_t sum_ma;           /* battery current while averaging */
+    uint32_t sum_n;
+    int32_t base_ma;          /* battery current before the gate opened */
     /* outputs */
     bool out_request;         /* ESP_MOTION_REQUEST */
     bool out_reset;           /* ESP_MOTION_RESET */
@@ -61,5 +72,6 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 uint8_t pmu_mo_state(const pmu_motion_t *m);        /* PMU_MS_* for PMU_STATUS */
 bool pmu_mo_locked(const pmu_motion_t *m);
 bool pmu_mo_park_request(const pmu_motion_t *m);    /* request bit PMU_RQ_PARK_ARMS */
+bool pmu_mo_ramp(const pmu_motion_t *m);            /* the platform watches the current every 0.2 ms */
 bool pmu_mo_open(const pmu_motion_t *m);            /* gate open: ENABLED or parking */
 uint32_t pmu_mo_open_since(const pmu_motion_t *m);  /* valid while pmu_mo_open() */

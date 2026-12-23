@@ -32,12 +32,16 @@ ereignisse:
   - {code: 0x0304, name: T_SENSOR_INVALID, bezeichnung: "Temperaturfühler ungültig", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Fühler 1 TH20, 2 TH21, 3 J15", quelle: Vertrag}
   - {code: 0x0305, name: CHOP_TEMP_WARN, bezeichnung: "Bremswiderstand heiß", stufe: warnung, loeschen: auto, wert: "Temperatur J15, 0,1 °C", quelle: FW-73}
   - {code: 0x0306, name: CHOP_DUTY_WARN, bezeichnung: "Chopper lange eingeschaltet", stufe: warnung, loeschen: auto, wert: "Einschaltdauer, 0,1 %", quelle: FW-73}
+  - {code: 0x0307, name: CHOP_TEMP_STOP, bezeichnung: "Bremswiderstand zu heiß: Antriebe geordnet stoppen", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Temperatur J15, 0,1 °C", quelle: FW-88}
+  - {code: 0x0308, name: CHOP_SENSOR_INVALID, bezeichnung: "Fühler der Bremswiderstände ungültig: keine Freigabe (unter rund 7 °C auch bei gesundem Fühler)", stufe: warnung, loeschen: auto, wert: "Spannung am Eingang, mV", quelle: FW-88}
+  - {code: 0x0309, name: CHOP_STUCK_ON, bezeichnung: "Bremswiderstand dauernd eingeschaltet", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Strom, mA", quelle: FW-88}
+  - {code: 0x030A, name: CHOP_READY_STUCK, bezeichnung: "Chopper meldet bereit, obwohl der Motion-Bus leer ist", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Bus, mV", quelle: FW-88}
   # 0x04 Hardware-Schutz und Motion
   - {code: 0x0401, name: HW_MAIN_FAULT, bezeichnung: "Hauptschalter hat abgeschaltet", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "-", quelle: FW-70}
   - {code: 0x0402, name: HW_MOTION_OVERCURRENT, bezeichnung: "Motion-Gate: Überstrom (Hardware)", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Motion-Strom vorher, mA", quelle: FW-70}
   - {code: 0x0403, name: HW_MOTION_OVERTEMP, bezeichnung: "Motion-Gate: Übertemperatur (Hardware)", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "-", quelle: FW-70}
   - {code: 0x0404, name: HW_CHOP_FAULT, bezeichnung: "Chopper meldet Fehler", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Spannung, mV", quelle: "FW-44, FW-70"}
-  - {code: 0x0405, name: CHOP_NOT_READY, bezeichnung: "Chopper nicht bereit", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Spannung, mV", quelle: FW-74}
+  - {code: 0x0405, name: CHOP_NOT_READY, bezeichnung: "Chopper nicht bereit", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Spannung, mV", quelle: FW-74}
   - {code: 0x0406, name: PERMIT_LOOP_OPEN, bezeichnung: "Not-Halt-Schleife offen", stufe: stopp, loeschen: auto, stopp: sofort, wert: "-", quelle: "FW-72, J22"}
   - {code: 0x0407, name: LATCH_CLEARED, bezeichnung: "Freigabe von der Hardware gelöscht", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "-", quelle: "FW-61, FW-62"}
   - {code: 0x0408, name: MOTION_SWITCH_DEFECT, bezeichnung: "Motion-Schalter defekt", stufe: fehler, loeschen: service, stopp: sofort, wert: "Motion-Bus, mV", quelle: "FW-65, FW-66"}
@@ -48,6 +52,9 @@ ereignisse:
   - {code: 0x040D, name: MAIN_SWITCH_STUCK, bezeichnung: "Hauptschalter öffnet nicht: Akku trennen", stufe: fehler, loeschen: service, stopp: sofort, wert: "Akkustrom, mA, oder Systembus, mV, 2 s nach dem Ausschalten", quelle: FW-87}
   - {code: 0x040E, name: MAIN_OFF_LATE, bezeichnung: "Hauptschalter öffnet spät oder nicht", stufe: info, loeschen: auto, wert: "Akkustrom 0,1 s nach dem Ausschalten, mA", quelle: FW-87}
   - {code: 0x040F, name: MAIN_SWITCH_OPENED, bezeichnung: "Hauptschalter hat von selbst geöffnet", stufe: info, loeschen: auto, wert: "-", quelle: FW-87}
+  - {code: 0x0410, name: ENABLE_OVERCURRENT, bezeichnung: "Strom beim Einschalten zu hoch: Kurzschluss am Motion-Bus?", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Strom, mA", quelle: FW-67}
+  - {code: 0x0411, name: RAMP_TOO_FAST, bezeichnung: "Einschaltrampe fehlt", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Hochlaufzeit, ms", quelle: FW-67}
+  - {code: 0x0412, name: MAIN_SWITCH_DROP, bezeichnung: "Hauptschalter nicht durchgesteuert", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Spannung am Hauptschalter, mV", quelle: FW-87}
   # 0x05 Ablauf und Linux
   - {code: 0x0501, name: HEARTBEAT_LOST, bezeichnung: "Lebenszeichen von Linux fehlt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
   - {code: 0x0502, name: LINUX_START_TIMEOUT, bezeichnung: "Linux hat nicht gestartet", stufe: fehler, loeschen: auto, stopp: sofort, wert: "-", quelle: FW-13}
