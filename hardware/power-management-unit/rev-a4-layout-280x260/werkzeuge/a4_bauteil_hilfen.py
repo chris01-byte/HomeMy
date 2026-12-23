@@ -216,9 +216,186 @@ def flaeche(net, lage, pts, name, abst=0.25, mind=0.25, pr=None, anbindung='voll
     return z
 
 
+import a4_hv_regel as _HV  # noqa: E402
+
+HV = set(_HV.HV_NETZE)
+
+
+def _zuschlag(pad, eigen, lage):
+    """Der Wegsucher hält zu Lötflächen an 42 V (und von 42-V-Bahnen zu fremden Lötflächen) 0,5 mm."""
+    if lage in ('F', 'B') and pad.GetNetname() != eigen and (pad.GetNetname() in HV or eigen in HV):
+        return 0.3
+    return 0.0
+
+
+P.pad_zuschlag = _zuschlag
+
+
+# Gefundene Wege werden in a4_wege.json gespeichert: Ein zweiter Lauf zeichnet denselben Weg wieder, sofern er nach
+# genauer Prüfung jedes Stücks (Bahnen, Vias, Lötflächen, Bohrungen) noch frei ist; sonst wird neu gesucht.
+import json  # noqa: E402
+import shutil  # noqa: E402
+
+WEGE_DATEI = os.path.join(HERE, 'a4_wege.json')
+WEGE = json.load(open(WEGE_DATEI, encoding='utf-8')) if os.path.exists(WEGE_DATEI) else {}
+_WEGE_ALT = json.dumps(WEGE, sort_keys=True)
+_verbinde_suchen = H.verbinde
+
+
+def _weg_frei(net, pts, w, clr, v):
+    for a, b in zip(pts, pts[1:]):
+        if a[2] != b[2]:
+            if P.own_via_near(net, a[0], a[1]) is None and not P.via_clear(net, a[0], a[1], v[0], 0.2, v[1]):
+                return False
+        elif not P.seg_clear(net, a[:2], b[:2], w, a[2], clr):
+            return False
+    return True
+
+
+def verbinde(net, a, b, w=0.2, **kw):
+    """Wie in A3, mit Wegspeicher."""
+    schluessel = f'{net} {a[0]:.3f},{a[1]:.3f},{a[2]} {b[0]:.3f},{b[1]:.3f},{b[2]} w{w} {sorted(kw.items())}'
+    v = kw.get('via', (0.6, 0.3))
+    clr = max(0.2, kw.get('clr', 0.22) - 0.03)
+    if schluessel in WEGE:
+        pts = [tuple(q) for q in WEGE[schluessel]]
+        if _weg_frei(net, pts, w, clr, v):
+            vorher = uuids()
+            P.commit_path(net, pts, w, v)
+            if net in LEISTUNG:
+                P.group_add(GRUPPE, new_items(vorher))
+            return True
+        P.log.append(f'WEG {net}: gespeicherter Weg nicht mehr frei, neue Suche')
+    gefunden = []
+    suche = P.route
+
+    def merken(*args, **k):
+        r = suche(*args, **k)
+        if r is not None:
+            gefunden.append(r)
+        return r
+    P.route = merken
+    try:
+        ok = _verbinde_suchen(net, a, b, w=w, **kw)
+    finally:
+        P.route = suche
+    if ok and gefunden:
+        WEGE[schluessel] = [list(q) for q in gefunden[-1]]
+    return ok
+
+
+H.verbinde = verbinde
+
+
+def wege_speichern():
+    if json.dumps(WEGE, sort_keys=True) != _WEGE_ALT:
+        with open(WEGE_DATEI + '.neu', 'w', encoding='utf-8') as f:
+            f.write('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ': ' + json.dumps(WEGE[k]) for k in sorted(WEGE)) + '\n}\n')
+        shutil.move(WEGE_DATEI + '.neu', WEGE_DATEI)
+
+
+def tausche_fp(ref, footprint, x, y, th):
+    """Bauform eines vorhandenen Bauteils tauschen und neu setzen; Netze, Wert und Nummern kommen aus dem Schaltplan (Liste WERTE)."""
+    alt = P.fp(ref)
+    path = alt.GetPath().AsString()
+    netze = {q.GetNumber(): q.GetNetname() for q in alt.Pads()}
+    felder = {f.GetName(): f.GetText() for f in alt.GetFields() if f.GetName() not in ('Reference', 'Value')}
+    P.rm(alt)
+    wert = {r: (w, m, u) for r, w, m, u, _ in S4.WERTE}[ref]
+    felder.update({'MPN': wert[1], 'Datasheet': wert[2] or felder.get('Datasheet', '')})
+    for r, pin, net, _ in S4.UMHAENGEN:
+        if r == ref:
+            netze[pin] = net
+    lib, name = footprint.split(':')
+    f = P.add_fp(lib, name, ref, wert[0], x, y, rot=th, nets=netze, fields=felder)
+    f.SetPath(pcbnew.KIID_PATH(path))
+    return f
+
+
+def netz_weg(net, behalten=None):
+    """Alle Bahnen und Vias eines Netzes entfernen; behalten(x, y, lage) nimmt Stücke aus, die ganz darin liegen."""
+    return wegwo(net, (lambda x, y, l: not behalten(x, y, l)) if behalten else (lambda x, y, l: True))
+
+
+def verlege(net, folge, w=0.2, **kw):
+    """Pads (ref, pin) oder Punkte (x, y, lage) der Reihe nach verbinden: jeder neue mit dem nächstgelegenen schon verbundenen."""
+    def ort(q):
+        return q if len(q) == 3 else pad_xy(*q)
+    fertig_ = [folge[0]]
+    for q in folge[1:]:
+        z = ort(q)
+        ziel = min(fertig_, key=lambda r: math.hypot(ort(r)[0] - z[0], ort(r)[1] - z[1]))
+        verbinde(net, z, ort(ziel), w=w, **kw)
+        fertig_.append(q)
+
+
+def masse(ref, pin):
+    """Massepad mit eigenem Via an die Massefläche legen."""
+    an_netz(ref, pin)
+
+
+def stellen_messpunkt(net, box, pad_abst=3.0, r=1.0, schritt=0.5, n=6):
+    """Freie Stellen für einen Messpunkt mit Loch (Lötauge r): pad_abst zu fremden Lötflächen, 0,25 mm zu Bahnen und Vias
+    aller Lagen, außerhalb aller Bauteilumrisse, Sperrflächen und fremden Flächen der Außenlagen. Nächste zum Netz zuerst."""
+    x0, y0, x1, y1 = box
+    ziele = [(mm(t.GetPosition().x), mm(t.GetPosition().y)) for t in P.b.GetTracks() if t.GetNetname() == net]
+    pads = [(q.GetBoundingBox(), q.GetNetname()) for f in P.b.GetFootprints() for q in f.Pads()]
+    pads = [(mm(b.GetX()), mm(b.GetY()), mm(b.GetRight()), mm(b.GetBottom()), m) for b, m in pads]
+    hoefe = [f.GetCourtyard(lay) for f in P.b.GetFootprints() for lay in (pcbnew.F_CrtYd, pcbnew.B_CrtYd)]
+    hoefe = [h for h in hoefe if h.OutlineCount()]
+    sperren = [z for z in P.b.Zones() if z.GetIsRuleArea()]
+    fremd = [z for z in P.b.Zones() if not z.GetIsRuleArea() and z.GetNetname() not in (net, 'LOGIC_GND', 'V3V3', 'BATT_N')]
+    gut = []
+    for i in range(int((x1 - x0) / schritt) + 1):
+        for j in range(int((y1 - y0) / schritt) + 1):
+            x, y = x0 + i * schritt, y0 + j * schritt
+            if any(m != net and math.hypot(max(a - x, 0, x - c), max(b - y, 0, y - d)) < pad_abst for a, b, c, d, m in pads):
+                continue
+            q = V(x, y)
+            if any(h.Collide(q, MM(r + 0.1)) for h in hoefe) or any(z.Outline().Collide(q, MM(r)) for z in sperren):
+                continue
+            if any(z.Outline().Collide(q, MM(r + 0.5)) for z in fremd):
+                continue
+            if not P.via_clear(net, x, y, 2 * r, 0.25, 1.0):
+                continue
+            gut.append((min(math.hypot(x - a, y - b) for a, b in ziele), x, y))
+    return sorted(gut)[:n]
+
+
+def stummel(netze):
+    """Bahnen und Vias mit losem Ende entfernen, bis keines mehr übrig ist (nur für die genannten Netze)."""
+    n = 0
+    for net in netze:
+        while True:
+            items, adj = P.netgraph(net)
+            lose = []
+            for i, it in enumerate(items):
+                if it['k'] == 't':
+                    for e in (it['a'], it['b']):
+                        beruehrt = any(items[j]['k'] != 'z' and P._end_touch(items[j], e, it) for j in range(len(items)) if j != i and items[j]['k'] in 'tvp')
+                        if not beruehrt and not P.fill_hit(net, e[0], e[1], it['l']):
+                            lose.append(it['o'])
+                            break
+                elif it['k'] == 'v':
+                    lagen = {items[j]['l'] for j in adj[i] if items[j]['k'] == 't'}
+                    lagen |= {'pad' for j in adj[i] if items[j]['k'] == 'p'}
+                    lagen |= {'z' + l for l in LAY if P.fill_hit(net, it['p'][0], it['p'][1], l)}
+                    if len(lagen) < 2:
+                        lose.append(it['o'])
+            if not lose:
+                break
+            for o in lose:
+                P.rm(o)
+            n += len(lose)
+    if n:
+        P.log.append(f'{n} lose Enden entfernt')
+    return n
+
+
 def fertig(fuellen=True):
     """Speichern und prüfen, dass KiCad beim Speichern kein Netz umgeschrieben hat. pcbnew überträgt Netze über Berührungen;
     eine Bahn auf einem fremden Via fiele sonst nicht als Kurzschluss auf."""
+    wege_speichern()
     if fuellen:
         P.fill()
     soll = {t.m_Uuid.AsString(): t.GetNetname() for t in P.b.GetTracks()}

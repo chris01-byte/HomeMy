@@ -23,6 +23,7 @@ MURATA = 'https://www.murata.com/en-us/products/capacitor/mlcc'
 KEMET = 'https://search.kemet.com/'
 TDK = 'https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no='
 R0805, C0805 = 'Resistor_SMD:R_0805_2012Metric', 'Capacitor_SMD:C_0805_2012Metric'
+C0603 = 'Capacitor_SMD:C_0603_1608Metric'
 C1206, C1210 = 'Capacitor_SMD:C_1206_3216Metric', 'Capacitor_SMD:C_1210_3225Metric'
 ESD = dict(value='TPD1E10B06', footprint='Diode_SMD:D_SOD-523', mpn='TPD1E10B06DYAR',
            source_url='https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf')
@@ -110,8 +111,8 @@ WERTE = [
     ('C254', '1u 50V X7R soft', 'C2012X7R1H105K125AE', TDK + 'C2012X7R1H105K125AE', 'A4-20'),
     ('C22', '1uF100V X7R soft', 'C1210X105K1RACTU', KEMET, 'A4-20'), ('C27', '1uF100V X7R soft', 'C1210X105K1RACTU', KEMET, 'A4-20'),
     *[(r, *K100, 'A4-20') for r in ('C205 C206 C208 C210 C211 C212 C213 C214 C215 C216 C217 C218 C219 C220 C221 C222 C223 C224 C225 C226 '
-                                    'C227 C228 C229 C230 C231 C232 C233 C234 C235 C240 C248 C250 C252 C253 C255 C256 C257 C258 C403 C404').split()],
-    *[(r, '100nF 50V', 'CC0603KRX7R9BB104', YAGEO, 'A4-20') for r in ('C302', 'C304', 'C307', 'C308', 'C310', 'C311')],
+                                    'C227 C228 C229 C230 C231 C232 C233 C234 C235 C240 C255 C256 C257 C258 C403 C404').split()],
+    *[(r, '100nF 50V', 'CC0603KRX7R9BB104', YAGEO, 'A4-20') for r in ('C248', 'C250', 'C252', 'C253', 'C302', 'C304', 'C307', 'C308', 'C310', 'C311')],
     ('C303', '2.2uF 25V X7R', 'GRM21BR71E225KE11L', MURATA, 'A4-20'), ('C309', '1uF 50V X7R', 'GRM21BR71H105KA12L', MURATA, 'A4-20'),
     *[(r, '10u 10V X5R', 'CL21A106KPFNNNE', 'https://www.samsungsem.com/global/product/passive-component/mlcc.do', 'A4-20') for r in ('C237', 'C238', 'C239')],
     ('C242', '10n 100V X7R', 'C0805C103K1RACTU', KEMET, 'A4-20'),
@@ -126,7 +127,8 @@ WERTE = [
 # falsche oder fehlende Datenblattfelder
 DATENBLATT = [('C244', KEMET), ('C247', KEMET), ('C249', KEMET), ('C301', TDK + 'C3225X7R1E106K250AC'),
               ('D65', 'https://www.vishay.com/docs/85751/1n4148ws.pdf'), ('D66', 'https://www.vishay.com/docs/85751/1n4148ws.pdf')]
-FOOTPRINT = [('C300', C1210), ('J22', MC % (3, 3)), ('J20', MC % (2, 2))]
+FOOTPRINT = [('C300', C1210), ('J22', MC % (3, 3)), ('J20', MC % (2, 2)),
+             *[(r, C0603) for r in ('C248', 'C250', 'C252', 'C253')]]        # A4-15: unmittelbar an die Pins des ESP32
 NICHT_BESTUECKEN = ['D40', 'J23']                      # A4-17, A4-16; Plätze bleiben
 ENTFAELLT = ['D64', 'R219']                            # A4-08, A4-12 (an die Stelle von R219 tritt C510)
 
@@ -171,12 +173,12 @@ STEUERUNG = [
     # Not-Halt und Löschwege
     R('R506', '3.0k', 'RC0805FR-073KL', 'MOTION_PERMIT_RAW', 'LOGIC_GND', 'A4-11'),
     R('R507', '1k', 'RC0805FR-071KL', 'MOTION_CLEAR_N', 'MOTION_CLEAR_F', 'A4-12'),
-    C('C507', '2.2nF50V5% C0G', 'C0805C222J5GACTU', 'MOTION_CLEAR_F', 'LOGIC_GND', 'A4-12', url=KEMET),
+    C('C507', '2.2nF 50V5% C0G', 'GRM1885C1H222JA01D', 'MOTION_CLEAR_F', 'LOGIC_GND', 'A4-12', footprint=C0603),
     R('R508', '33k', 'RC0805FR-0733KL', 'MOTION_CLEAR_F', 'LOGIC_GND', 'A4-12'),
     C('C508', *K100[:2], 'V3V3', 'LOGIC_GND', 'A4-12', url=YAGEO),
     R('R509', '1k', 'RC0805FR-071KL', 'MAIN_FAULT_SET_N', 'MAIN_FAULT_SET_F', 'A4-12'),
-    C('C509', '2.2nF50V5% C0G', 'C0805C222J5GACTU', 'MAIN_FAULT_SET_F', 'LOGIC_GND', 'A4-12', url=KEMET),
-    C('C510', *K100[:2], 'ESP_CHIP_EN', 'LOGIC_GND', 'A4-12', url=YAGEO),
+    C('C509', '2.2nF 50V5% C0G', 'GRM1885C1H222JA01D', 'MAIN_FAULT_SET_F', 'LOGIC_GND', 'A4-12', footprint=C0603),
+    C('C510', '100nF 50V', 'CC0603KRX7R9BB104', 'ESP_CHIP_EN', 'LOGIC_GND', 'A4-12', url=YAGEO, footprint=C0603),
     # Ableitwiderstände am Empfänger
     R('R510', '33k', 'RC0805FR-0733KL', 'MOTION_PERMIT', 'LOGIC_GND', 'A4-13'),
     R('R511', '33k', 'RC0805FR-0733KL', 'MOTION_LOCAL_OK', 'LOGIC_GND', 'A4-13'),
@@ -188,8 +190,8 @@ STEUERUNG = [
     R('R517', '22k', 'RC0805FR-0722KL', 'STARTUP_GRANT', 'LOGIC_GND', 'A4-13'),
     R('R518', '22k', 'RC0805FR-0722KL', 'WAKE_RAW_EN', 'LOGIC_GND', 'A4-13'),
     # Eingänge des ESP32
-    C('C511', '1nF50V5% C0G', 'C0805C102J5GACTU', 'MAIN_FAULT_ESP_N', 'LOGIC_GND', 'A4-15', url=KEMET),
-    C('C512', '1nF50V5% C0G', 'C0805C102J5GACTU', 'BUTTON_INT_N', 'LOGIC_GND', 'A4-15', url=KEMET),
+    C('C511', '1nF 50V5% C0G', 'GRM1885C1H102JA01D', 'MAIN_FAULT_ESP_N', 'LOGIC_GND', 'A4-15', footprint=C0603),
+    C('C512', '1nF 50V5% C0G', 'GRM1885C1H102JA01D', 'BUTTON_INT_N', 'LOGIC_GND', 'A4-15', footprint=C0603),
     R('R526', '10k', 'RC0805FR-0710KL', 'TEMP_MAIN_SENSE', 'TEMP_MAIN_ADC', 'A4-15'),
     R('R527', '10k', 'RC0805FR-0710KL', 'TEMP_MOTION_SENSE', 'TEMP_MOTION_ADC', 'A4-15'),
     R('R528', '470R', 'RC0805FR-07470RL', 'CAN_RX_XCVR', 'CAN_RX', 'A4-15'),

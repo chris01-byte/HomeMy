@@ -30,7 +30,8 @@ AUSNAHME_ICS = A3.AUSNAHME_ICS
 FLAECHE, PAD, BAHN, RAND = 0.5, 0.5, 0.3, 2.0
 ANFANG = '# 42-V-Abstandsregeln'
 # Kondensatoren an Schwellen- und Zeitgliedern, deren Massepad nur an einer schmalen Bezugsbahn hängt (Signalströme unter 10 mA)
-BEZUGS_PADS = {'C6': 'Unterspannungsteiler von U1', 'C406': 'Unterspannungsteiler von U2'}
+BEZUGS_PADS = {'C6': 'Unterspannungsteiler von U1', 'C406': 'Unterspannungsteiler von U2',
+               'C506': 'Stützkondensator 100 nF an U2, Masse über die Bezugsinsel von Pin 6'}
 
 
 def regeltext():
