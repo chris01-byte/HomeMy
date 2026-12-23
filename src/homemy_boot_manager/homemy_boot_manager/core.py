@@ -5,6 +5,8 @@ Plain Python without ROS: the node feeds inputs and time, executes the returned 
     BOOTING -> SELF_TEST -> READY | READY_LIMITED | FAULT
     READY / READY_LIMITED <-> OPERATING (operation requested by the mission layer)
     any loss of a mandatory check -> FAULT; all mandatory checks back -> SELF_TEST -> ...
+        (while motion is enabled first a planned stop, because FAULT locks motion at once and the arms would drop;
+        not if the motion controller itself or the PMU is the check that failed)
     shutdown request (PMU or /homemy/shutdown) -> SHUTTING_DOWN: stop motion as planned, wait until locked, poweroff
 
 No state ever enables motion: READY only allows a later, separate MOTION_ENABLE.
@@ -21,7 +23,10 @@ class Config:
     boot_grace_s: float = 5.0             # BOOTING ends when the PMU answers, at the latest after this
     settle_s: float = 2.0                 # mandatory checks must hold this long before READY
     self_test_timeout_s: float = 60.0     # SELF_TEST -> FAULT if a mandatory check is still missing
-    shutdown_motion_timeout_s: float = 20.0   # wait for locked motion before the poweroff
+    shutdown_motion_timeout_s: float = 12.0   # wait for locked motion: arms_park_max_ms of the PMU (10 s) + 2 s
+    bus_empty_v: float = 12.0             # the drives stand still for lack of supply below this motion bus voltage
+    bus_empty_wait_s: float = 2.0         # after "locked": wait this long for it before the poweroff
+    motion_control: str = ""              # name of the diagnostic of the motion controller, the program that parks the arms
     software_version: str = "0.1.0"
 
 
@@ -51,6 +56,7 @@ class Inputs:
     pmu_connected: bool = False
     pmu_requests: tuple = ()                      # request codes, e.g. ("SHUTDOWN_PENDING",)
     motion_locked: bool | None = None             # None = unknown (no PMU)
+    motion_bus_v: float | None = None
 
 
 class Lifecycle:
@@ -64,6 +70,8 @@ class Lifecycle:
         self.operation = False
         self.shutdown_cause = None
         self.shutdown_step = 0
+        self.locked_since = None
+        self.parking_since = None       # a check has failed, the arms are being laid down before FAULT
         self.failed = set()             # mandatory checks already reported as faults
         self.faults = []                # new fault records since the last step (the node publishes and stores them)
 
@@ -120,7 +128,12 @@ class Lifecycle:
                 self._go(FAULT, f"Selbsttest nicht bestanden: {names}", now)
             return actions
         if self.state in (READY, READY_LIMITED, OPERATING):
+            if missing and self._park_first(inp, missing, now, actions):
+                return actions
+            if not missing:
+                self.parking_since = None
             if missing:
+                self.parking_since = None
                 for c in missing:
                     if c.name not in self.failed:
                         self.failed.add(c.name)
@@ -141,13 +154,29 @@ class Lifecycle:
             self.ok_since = now                                   # settle again from here
         return actions
 
+    def _park_first(self, inp, missing, now, actions):
+        """True while a planned stop still runs before the change to FAULT."""
+        if inp.motion_locked is not False or not inp.pmu_connected:
+            return False
+        if any(c.name in ("PMU", self.cfg.motion_control) for c in missing):
+            return False
+        if self.parking_since is None:
+            self.parking_since = now
+            self.operation = False
+            self.reason = "legt die Arme ab, ausgefallen: " + ", ".join(c.name for c in missing)
+            actions.append("stop_motion")
+        return now - self.parking_since < self.cfg.shutdown_motion_timeout_s
+
     def _shutdown(self, inp, now):
         actions = []
         if self.shutdown_step == 0:
             actions.append("stop_motion")                         # planned stop: the PMU asks for parked arms
             self.shutdown_step = 1
         elif self.shutdown_step == 1:
-            done = inp.motion_locked is not False or not inp.pmu_connected
+            locked = inp.motion_locked is not False or not inp.pmu_connected
+            self.locked_since = (self.locked_since or now) if locked else None
+            empty = inp.motion_bus_v is None or inp.motion_bus_v < self.cfg.bus_empty_v
+            done = locked and (empty or now - self.locked_since >= self.cfg.bus_empty_wait_s)
             if done or now - self.since >= self.cfg.shutdown_motion_timeout_s:
                 if not done:
                     self._fault("E-SAFE-002", "Antriebe", "Antriebe vor dem Herunterfahren nicht gesperrt",

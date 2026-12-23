@@ -39,7 +39,8 @@ class BootManagerNode(Node):
         self.fault_log = p("fault_log_path", "/var/lib/homemy/faults.jsonl")
         cfg = core.Config(boot_grace_s=p("boot_grace_s", 5.0), settle_s=p("settle_s", 2.0),
                           self_test_timeout_s=p("self_test_timeout_s", 60.0),
-                          shutdown_motion_timeout_s=p("shutdown_motion_timeout_s", 20.0),
+                          shutdown_motion_timeout_s=p("shutdown_motion_timeout_s", 12.0),
+                          motion_control=p("motion_control_diagnostic", ""),
                           software_version=p("software_version", "0.1.0"))
         self.lc = core.Lifecycle(cfg, time.monotonic())
         self.pmu_values, self.pmu_time = {}, 0.0
@@ -92,8 +93,10 @@ class BootManagerNode(Node):
         checks, connected = self._checks(now)
         requests = tuple(r for r in self.pmu_values.get("request_codes", "").split(",") if r) if connected else ()
         motion = self.pmu_values.get("motion_state") if connected else None
+        bus = self.pmu_values.get("motion_bus_v", "") if connected else ""
         inp = core.Inputs(checks=checks, pmu_connected=connected, pmu_requests=requests,
-                          motion_locked=None if motion is None else motion == "LOCKED")
+                          motion_locked=None if motion is None else motion == "LOCKED",
+                          motion_bus_v=float(bus) if bus else None)
         for action in self.lc.step(inp, now):
             self._act(action)
         for f in self.lc.take_faults():

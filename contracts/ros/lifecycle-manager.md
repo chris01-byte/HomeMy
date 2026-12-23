@@ -1,6 +1,6 @@
 # Lifecycle Manager Contract
 
-Status: proposed (2026-12-19). Owner: HomeMy platform. Implements the states of `system-lifecycle.md`; works with the PMU through `pmu-linux.md`. Code: `src/homemy_boot_manager` (state machine `core.py` without ROS, node `node.py`); tested against the simulated PMU only.
+Status: proposed (2026-12-23). Owner: HomeMy platform. Implements the states of `system-lifecycle.md`; works with the PMU through `pmu-linux.md`. Code: `src/homemy_boot_manager` (state machine `core.py` without ROS, node `node.py`); tested against the simulated PMU only.
 
 ## Role
 
@@ -12,6 +12,7 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 |---|---|---|
 | PMU (built in) | yes | `/pmu/status` younger than 2 s, not STALE, and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
 | `mandatory_diagnostics` (parameter, names in `/diagnostics`) | yes | a status of that name younger than 5 s with level OK or WARN |
+| `motion_control_diagnostic` (parameter) | as listed above | name of the motion controller's diagnostic: if this one fails, nobody can lay down the arms |
 | `optional_diagnostics` (parameter) | no | as above; missing gives READY_LIMITED, e.g. the external AI server |
 
 ## States
@@ -21,7 +22,7 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 | BOOTING | SELF_TEST | the PMU answers, at the latest after `boot_grace_s` (5 s) |
 | SELF_TEST | READY / READY_LIMITED | all mandatory checks hold for `settle_s` (2 s); READY_LIMITED if an optional one is missing |
 | SELF_TEST | FAULT | a mandatory check still fails after `self_test_timeout_s` (60 s): E-SYS-002 |
-| READY, READY_LIMITED, OPERATING | FAULT | a mandatory check fails: E-SYS-001 once per loss; a running operation is aborted |
+| READY, READY_LIMITED, OPERATING | FAULT | a mandatory check fails: E-SYS-001 once per loss; a running operation is aborted. While motion is enabled and PMU and motion controller are fine, first `/pmu/motion_stop_planned` and up to `shutdown_motion_timeout_s` for LOCKED: FAULT in the heartbeat locks motion at once, and the arms would drop |
 | FAULT | SELF_TEST | all mandatory checks hold again; READY only after `settle_s`, the operation is not resumed |
 | READY, READY_LIMITED | OPERATING | `/homemy/operation` true (mission layer); refused in every other state |
 | OPERATING | READY / READY_LIMITED | `/homemy/operation` false |
@@ -31,8 +32,8 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 
 1. SHUTTING_DOWN (LED violet), new operations refused.
 2. `/pmu/motion_stop_planned`: the PMU asks for parked arms and locks motion.
-3. Wait until the PMU reports motion LOCKED, at most `shutdown_motion_timeout_s` (20 s; otherwise E-SAFE-002).
-4. `poweroff_command` (`systemctl poweroff`). The poweroff unit then tells the PMU (`pmu-linux.md`), which switches off 10 s later.
+3. Wait until the PMU reports motion LOCKED, at most `shutdown_motion_timeout_s` (12 s = `arms_park_max_ms` + 2 s; otherwise E-SAFE-002), then until the motion bus is below 12 V, at most 2 s more.
+4. `poweroff_command` (`systemctl poweroff`). The poweroff unit then tells the PMU (`pmu-linux.md`), which switches off 10 s later. From the button press to POWEROFF_READY at most 75 s of the 90 s that the PMU waits: `TimeoutStopSec` and `DefaultTimeoutStopSec` 10 s, the first phase limited by `JobTimeoutSec` of `shutdown.target`.
 
 `pmu_bridge` runs with `take_over_shutdown:=true` so that the PMU service does not power off on its own.
 

@@ -214,6 +214,12 @@
         "contracts/ros/pmu-linux.md"
       ]
     },
+    "motion-control": {
+      "when": "Rules for the motion controller of the robot software: when drives may move, setup after a stop, current and torque limits, supervision, answers to PMU requests",
+      "files": [
+        "contracts/ros/motion-control.md"
+      ]
+    },
     "lifecycle-manager": {
       "when": "lifecycle manager: states, checks, fault records, controlled shutdown",
       "files": [

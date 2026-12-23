@@ -13,7 +13,7 @@ Entscheidet als einzige Stelle, in welchem Zustand der Roboter ist: startet, Sel
 
 **Wie er entscheidet:** Pflichtprüfungen sind die PMU (ihre eigene Fehlermeldung, nicht die LED-Farbe) und die Namen in `mandatory_diagnostics` aus `/diagnostics`. Erst wenn alle 2 s lang stimmen, wird der Roboter „bereit“; fehlt eine freiwillige Prüfung (`optional_diagnostics`, z. B. der Fernrechner), „eingeschränkt bereit“. Fällt eine Pflichtprüfung aus, „Fehler“; ein laufender Auftrag wird abgebrochen und nicht von selbst fortgesetzt. Nach dem Beheben geht es immer erst wieder durch den Selbsttest.
 
-**Herunterfahren** (Taster, PMU-Bitte oder `/homemy/shutdown`): Zustand „fährt herunter“, keine neuen Aufträge, Antriebe geordnet stoppen, warten bis gesperrt (höchstens 20 s), dann `systemctl poweroff`. Am Ende meldet der Rechner der PMU „Linux ist aus“.
+**Herunterfahren** (Taster, PMU-Bitte oder `/homemy/shutdown`): Zustand „fährt herunter“, keine neuen Aufträge, Antriebe geordnet stoppen, warten bis gesperrt (höchstens 12 s) und der Motion-Bus leer ist (höchstens 2 s), dann `systemctl poweroff`. Am Ende meldet der Rechner der PMU „Linux ist aus“.
 
 **Fehlerprotokoll:** Jeder Fehler bekommt Code (E-SYS-001, E-SYS-002, E-SAFE-002, E-PWR-xxxx), Schwere, Teil, Text, empfohlene Handlung, Zeit und Version; auf `/homemy/faults` und in `/var/lib/homemy/faults.jsonl`.
 

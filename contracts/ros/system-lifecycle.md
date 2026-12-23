@@ -47,7 +47,7 @@ The ESP32 owns the physical LED output. Linux reports lifecycle and diagnostic s
 | FAULT | A mandatory dependency or safety check failed. | Flashing red | Closed |
 | SHUTTING_DOWN | Work is rejected, motion is stopped, and Linux is being closed. | Pulsing violet | Closed |
 
-Allowed startup transitions are BOOTING -> SELF_TEST -> READY, BOOTING -> SELF_TEST -> READY_LIMITED, or BOOTING -> SELF_TEST -> FAULT. Any safety-critical loss while running closes the motion gate before recovery, restart, or shutdown is attempted.
+Allowed startup transitions are BOOTING -> SELF_TEST -> READY, BOOTING -> SELF_TEST -> READY_LIMITED, or BOOTING -> SELF_TEST -> FAULT. Any safety-critical loss while running closes the motion gate before recovery, restart, or shutdown is attempted. If the motion controller and the PMU still work, the arms are laid down first (`lifecycle-manager.md`), because a closed gate lets raised arms drop.
 
 READY and READY_LIMITED never imply automatic actuator activation.
 

@@ -13,14 +13,18 @@ class World:
         self.optional_ok = True
         self.requests = ()
         self.motion_locked = True
+        self.bus_v = 0.0
+        self.mission_ok = True
         self.actions = []
 
     def run(self, seconds, dt=0.1):
         for _ in range(int(round(seconds / dt))):
             self.t += dt
             inp = Inputs(checks=[core.pmu_check({"pmu_fault_active": "false" if self.pmu_ok else "true"}, self.connected),
+                                 Check("Auftragsebene", True, self.mission_ok),
                                  Check("Fernrechner", False, self.optional_ok)],
-                         pmu_connected=self.connected, pmu_requests=self.requests, motion_locked=self.motion_locked)
+                         pmu_connected=self.connected, pmu_requests=self.requests, motion_locked=self.motion_locked,
+                         motion_bus_v=self.bus_v)
             self.actions += self.lc.step(inp, self.t)
         return self.lc.state
 
@@ -87,7 +91,10 @@ def test_shutdown_from_pmu():
     assert not w.lc.request_operation(True, w.t)[0]     # new work rejected
     w.run(5)
     assert "poweroff" not in w.actions                  # waits for locked motion
-    w.motion_locked = True
+    w.motion_locked, w.bus_v = True, 38.0
+    w.run(1.5)
+    assert "poweroff" not in w.actions                  # locked, but the drives still run from the bus capacitors
+    w.bus_v = 9.0
     w.run(0.2)
     assert w.actions == ["stop_motion", "poweroff"]
     w.requests = ()
@@ -99,10 +106,51 @@ def test_shutdown_timeout_records_fault():
     w.run(3)
     w.motion_locked = False
     assert w.lc.request_shutdown("ROS", w.t)[0]
-    w.run(19.8)
+    w.run(11.8)
     assert "poweroff" not in w.actions
     w.run(0.4)
     assert w.actions[-1] == "poweroff" and [f.code for f in w.lc.take_faults()] == ["E-SAFE-002"]
+
+
+def test_bus_that_does_not_empty_delays_the_poweroff_only_briefly():
+    w = World()
+    w.run(3)
+    w.bus_v = 38.0
+    w.lc.request_shutdown("ROS", w.t)
+    w.run(1.9)
+    assert "poweroff" not in w.actions
+    w.run(0.4)
+    assert w.actions[-1] == "poweroff" and not w.lc.take_faults()
+
+
+def test_failed_check_lays_down_the_arms_first():
+    w = World()
+    w.run(3)
+    w.lc.request_operation(True, w.t)
+    w.run(0.5)
+    w.motion_locked = False
+    w.mission_ok = False                                # the mission layer has crashed, PMU and joints are fine
+    assert w.run(0.1) != FAULT and w.actions == ["stop_motion"]
+    assert w.run(6) != FAULT and w.actions == ["stop_motion"]
+    w.motion_locked = True                              # arms parked, motion locked
+    assert w.run(0.1) == FAULT and [f.code for f in w.lc.take_faults()] == ["E-SYS-001"]
+
+    for broken in ("time", "pmu", "motion"):
+        w = World()
+        w.lc.cfg.motion_control = "Auftragsebene" if broken == "motion" else ""
+        w.run(3)
+        w.motion_locked = False
+        if broken == "pmu":
+            w.pmu_ok = False
+        else:
+            w.mission_ok = False
+        w.run(0.1)
+        if broken == "time":                            # nobody parks the arms: not longer than 12 s
+            assert w.lc.state != FAULT
+            w.run(11.5)
+            assert w.lc.state != FAULT
+            w.run(0.7)
+        assert w.lc.state == FAULT
 
 
 def test_pmu_event_fault():
