@@ -214,6 +214,36 @@ def test_heartbeat_loss_locks_motion(world):
     assert "kein Lebenszeichen von Linux" in s["status"]["inhibit"]
 
 
+def test_arms_first(world):
+    """Failed battery measurement, then an empty battery: the PMU asks for parked arms and locks only afterwards."""
+    c, _, bridge = world
+    ready(c)
+    bridge.sim_park_s = 1.0
+    seen = []
+
+    def enable_and_break(cmd):
+        c.wait(lambda s: not s["status"]["inhibit"], timeout=15)
+        assert c.call("/api/command", {"command": "MOTION_ENABLE"})[1]["result_text"] == "angenommen"
+        c.wait(lambda s: s["status"]["motion_text"] == "freigegeben")
+        assert c.call("/api/sim", {"cmd": cmd})[1]["reply"] == "ok"
+        s = c.wait(lambda s: s["status"]["motion_text"] == "stoppt geordnet", timeout=8)
+        t0 = time.monotonic()
+        assert "Arme ablegen" in s["status"]["requests"] and "Fehler aktiv" not in s["status"]["inhibit"]
+        assert "ARMS_PARKED" not in s["linux"]["flags"]
+        s = c.wait(lambda s: s["status"]["motion_text"] == "gesperrt")
+        assert 0.8 < time.monotonic() - t0 < 2.5 and "ARMS_PARKED" in s["linux"]["flags"]
+        seen.extend(e["name"] for e in s["events"])
+        assert next(e for e in s["events"] if e["name"] == "MOTION_STOPPED_PLANNED")["value"] == 0
+        return s
+
+    enable_and_break("ina 0")
+    c.wait(lambda s: "Fehler aktiv" in s["status"]["inhibit"])
+    c.call("/api/sim", {"cmd": "ina 1"})
+    s = enable_and_break("battery 31.4")
+    assert "Herunterfahren angefordert" in s["status"]["requests"]
+    assert {"MEAS_INVALID", "UV_SHUTDOWN"} <= set(seen) and "DIP_STOP" not in seen
+
+
 def test_charging_locks_and_releases(world):
     c, _, _ = world
     c.call("/api/login", {"password": PASSWORD})

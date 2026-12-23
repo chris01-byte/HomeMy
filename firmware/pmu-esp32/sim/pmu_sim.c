@@ -6,8 +6,9 @@
  * CAN frames travel as UDP datagrams on 127.0.0.1: the simulator receives on --port and sends to --peer-port.
  * Datagram: u16 id (little endian), u8 dlc, 8 data bytes.
  * Simulation control: UDP text commands on --port + 2, for example "battery 32.5", "permit 0", "button",
- * "temp 75", "chopper 0", "stuck 1", "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge current in A), "hall 0" (sensor cable
- * pulled), "fault motion_flt 1", "status".
+ * "temp 75", "chopper 0", "stuck 1", "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge
+ * current in A), "hall 0" (sensor cable pulled), "ina 0" (battery measurement does not answer), "ntc 0" (wire of the
+ * board sensor TH20 broken), "fault motion_flt 1", "status".
  * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
  * trend, recordings, the battery record and the second program area survive a restart of the simulator.
  * Firmware update: the image goes into ota.bin; it is "valid" if it starts with the ESP32 image byte 0xE9. Its
@@ -43,7 +44,7 @@
 /* ---- board model ------------------------------------------------------------------------------------------ */
 typedef struct {
     double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank, charge_a, short_a;
-    bool armed, prev_reset, permit, chopper_works, switch_stuck, hall_off;
+    bool armed, prev_reset, permit, chopper_works, switch_stuck, hall_off, ina_off, ntc_open;
     bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
     uint32_t bus_up_ms, button_until, wdi_ms;
     bool powered, tripped;
@@ -88,9 +89,10 @@ static pmu_raw_t board_raw(uint32_t now)
                    .fast_trip = B.tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + B.short_a * 9.995),
                    /* Pololu 5240 with 47 kOhm in the signal line and R403 */
                    .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround((1650 + 132 * B.charge_a) * 100 / 147),
-                   .adc_th20_mv = ntc_adc(B.temp_main, 3380), .adc_th21_mv = ntc_adc(B.temp_motion, 3380),
+                   .adc_th20_mv = B.ntc_open ? PMU_ADC_OVERRANGE : ntc_adc(B.temp_main, 3380), .adc_th21_mv = ntc_adc(B.temp_motion, 3380),
                    .adc_j15_mv = ntc_adc(B.temp_bank, 3977),
                    .inputs = PMU_IN_IDLE};
+    if (B.ina_off) r.ina_mv = r.ina_ma = r.ina_dc = PMU_MEAS_INVALID;
     if (B.armed) r.inputs |= PMU_IN_MOTION_ARMED;
     if (!B.permit) r.inputs &= (uint16_t)~PMU_IN_PERMIT;
     if (ready) r.inputs &= (uint16_t)~PMU_IN_CHOP_READY_N;
@@ -292,6 +294,8 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     else if (!strcmp(key, "chop_active") && n == 2) B.chop_active = v != 0;
     else if (!strcmp(key, "charger") && n == 2) B.charge_a = v;
     else if (!strcmp(key, "hall") && n == 2) B.hall_off = v == 0;
+    else if (!strcmp(key, "ina") && n == 2) B.ina_off = v == 0;
+    else if (!strcmp(key, "ntc") && n == 2) B.ntc_open = v == 0;
     else if (!strcmp(key, "button")) {
         if (!B.powered) power_on(t);
         else B.button_until = t + 150;

@@ -101,6 +101,15 @@ def test_shutdown_from_pmu():
     assert w.run(5) == SHUTTING_DOWN and w.actions == ["stop_motion", "poweroff"]   # once, and final
 
 
+def test_shutdown_goes_before_a_pmu_fault():
+    """Empty battery: the PMU asks for the shutdown and reports the fault. FAULT would lock motion at once."""
+    w = World()
+    w.run(3)
+    w.motion_locked = False
+    w.pmu_ok, w.requests = False, ("SHUTDOWN_PENDING",)
+    assert w.run(5) == SHUTTING_DOWN and w.actions == ["stop_motion"] and not w.lc.take_faults()
+
+
 def test_shutdown_timeout_records_fault():
     w = World()
     w.run(3)

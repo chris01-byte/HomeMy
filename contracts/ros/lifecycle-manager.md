@@ -10,7 +10,7 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 
 | Check | Mandatory | OK when |
 |---|---|---|
-| PMU (built in) | yes | `/pmu/status` younger than 2 s, not STALE, and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
+| PMU (built in) | yes | `/pmu/status` younger than 2 s, not STALE, and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear; the PMU sets it only once motion is locked if it stops as planned. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
 | `mandatory_diagnostics` (parameter, names in `/diagnostics`) | yes | a status of that name younger than 5 s with level OK or WARN |
 | `motion_control_diagnostic` (parameter) | as listed above | name of the motion controller's diagnostic: if this one fails, nobody can lay down the arms |
 | `optional_diagnostics` (parameter) | no | as above; missing gives READY_LIMITED, e.g. the external AI server |
@@ -26,7 +26,7 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 | FAULT | SELF_TEST | all mandatory checks hold again; READY only after `settle_s`, the operation is not resumed |
 | READY, READY_LIMITED | OPERATING | `/homemy/operation` true (mission layer); refused in every other state |
 | OPERATING | READY / READY_LIMITED | `/homemy/operation` false |
-| any | SHUTTING_DOWN | the PMU requests SHUTDOWN_PENDING, or `/homemy/shutdown`; final |
+| any | SHUTTING_DOWN | the PMU requests SHUTDOWN_PENDING, or `/homemy/shutdown`; final. Evaluated before FAULT: an empty battery raises both, and the arms are laid down first |
 
 ## Shutdown
 
@@ -61,7 +61,7 @@ Each record has code, severity, component, message, recommended action, time and
 
 ## Validation
 
-`src/homemy_boot_manager/test/test_core.py` (all transitions with a simulated clock, no lock-in through the LED, shutdown waiting for locked motion and its timeout, fault codes) and `test_chain.py` (simulated PMU → PMU service → `pmu_bridge` → `boot_manager` with ROS 2: new PMU fails the self-test, commissioning, recovery through SELF_TEST, READY without motion, OPERATING, button press → SHUTTING_DOWN → poweroff). Not tested: systemd, a real robot computer, real mandatory services.
+`src/homemy_boot_manager/test/test_core.py` (all transitions with a simulated clock, no lock-in through the LED, shutdown waiting for locked motion and its timeout, fault codes) and `test_chain.py` (simulated PMU → PMU service → `pmu_bridge` → `boot_manager` with ROS 2: new PMU fails the self-test, commissioning, recovery through SELF_TEST, READY without motion, OPERATING, button press → SHUTTING_DOWN → poweroff; broken temperature sensor and empty battery with motion enabled: arms laid down by a stand-in motion controller, then LOCKED, only then FAULT or poweroff). Not tested: systemd, a real robot computer, real mandatory services.
 
 ## Rollback
 

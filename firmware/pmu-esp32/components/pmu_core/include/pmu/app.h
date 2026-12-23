@@ -131,6 +131,7 @@ typedef struct {
     uint16_t inhibit;
     /* start and watchdog conditions for enabling motion (inhibit bit 10) */
     bool stepped, sys_seen, wdi_pause, wdi_on, was_locked;
+    bool motion_used;                   /* the drives have had power since the start (FW-82) */
     uint32_t delay_from_ms;             /* later of the first cycle and the first valid system bus */
     uint32_t wdi_pause_ms, wdi_on_ms;
     uint32_t hb_last_ms;

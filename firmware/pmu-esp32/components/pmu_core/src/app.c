@@ -361,7 +361,9 @@ static void handle_bulk(pmu_app_t *a)
     case 0x07: n = bulk_trend_read(a, q, len, o); break;
     case 0x10: case 0x11: case 0x12: case 0x13: {
         bool hb = pmu_hb_valid(&a->hb, a->now, (uint32_t)P(HEARTBEAT_STALE_MS));
-        bool motion_ok = pmu_mo_locked(&a->mo) && hb && (a->hb.last.flags & PMU_HB_ARMS_PARKED);   /* FW-82 */
+        /* FW-82: arms parked. Drives that have had no power since the start hold nothing up, and the joints cannot
+         * report their positions then; the person at the service page confirms it. */
+        bool motion_ok = pmu_mo_locked(&a->mo) && hb && (!a->motion_used || (a->hb.last.flags & PMU_HB_ARMS_PARKED));
         now_reply = pmu_up_request(&a->up, q, len, motion_ok, a->now, o, &n);
         break;
     }
@@ -651,7 +653,10 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     watchdog(a, hbv, in, now);
 
     /* Motion inhibit (status bytes 4-5) and stop causes. */
-    bool faults = pmu_ev_count(&a->ev, PMU_SEV_FAULT) > 0;
+    uint8_t ev_stop = pmu_ev_stop(&a->ev);
+    /* On this bit Linux reports FAULT, and that locks at once. While the arms are being laid down it stays clear;
+     * with motion locked it blocks a new enable. */
+    bool faults = pmu_ev_count(&a->ev, PMU_SEV_FAULT) > 0 && (ev_stop == PMU_STOP_NOW || !pmu_mo_open(&a->mo));
     bool ack = pmu_ev_waiting_for_ack(&a->ev);
     uint16_t inh = pmu_monitor_inhibit(&a->mon);
     if (!hbv) inh |= 1u << PMU_INH_NO_HEARTBEAT;
@@ -670,7 +675,6 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
 
     /* Which event stops at once and which as planned is fixed in the event table. */
     bool linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN);
-    uint8_t ev_stop = pmu_ev_stop(&a->ev);
     bool stop_now = linux_down || a->mo.switch_defect || ev_stop == PMU_STOP_NOW;
     bool stop_planned = ev_stop == PMU_STOP_PLANNED || a->lc.out.stop_planned || ls == PMU_LC_SHUTTING_DOWN ||
                         charging;                                                          /* FW-91: arms first */
@@ -685,6 +689,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                          .ramp_trip_ma = raw->fast_trip == PMU_FW_RAMP_CURRENT ? pmu_imon_ma(raw->fast_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))
                                                         : PMU_MEAS_INVALID};
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
+    if (pmu_mo_open(&a->mo)) a->motion_used = true;
 
     pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press,
                          .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,

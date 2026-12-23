@@ -15,6 +15,7 @@ from . import protocol as P
 
 log = logging.getLogger("pmu-service")
 API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
+SIM_PARK_S = 4.0             # simulation: laying down the arms takes this long
 REPORTER_GAP_S = 1.0         # after the reporting program has gone: FAULT at least this long before another may report
 
 
@@ -104,9 +105,10 @@ class SocketCanTransport:
 
 class PmuBridge:
     def __init__(self, transport, linux_state="READY", send_heartbeat=True, linux_source="fixed"):
-        """linux_source "fixed": the heartbeat carries linux_state (bench, simulation). "api": it carries the state
-        the robot software reports over the local interface; before the first report SELF_TEST, after a report older
-        than API_STALE_S FAULT (contracts/ros/pmu-linux.md)."""
+        """linux_source "fixed": the heartbeat carries linux_state (bench, simulation) and, on a real bus, no flags:
+        only the robot software knows whether the arms are parked. "api": it carries the state the robot software
+        reports over the local interface; before the first report SELF_TEST, after a report older than API_STALE_S
+        FAULT (contracts/ros/pmu-linux.md)."""
         self.t = transport
         self.linux_source = linux_source
         self.api_state, self.api_flags, self.api_time, self.api_seen = P.LIFECYCLE.index("SELF_TEST"), 0, 0.0, False
@@ -118,7 +120,10 @@ class PmuBridge:
         self.lock = threading.Lock()
         self.cv = threading.Condition(self.lock)
         self.linux_state = P.LIFECYCLE.index(linux_state)
-        self.hb_flags = P.HB_FLAGS["MOTION_IDLE"] | P.HB_FLAGS["ARMS_PARKED"]
+        simulated = transport.sim_control_target is not None
+        self.hb_flags = P.HB_FLAGS["MOTION_IDLE"] | P.HB_FLAGS["ARMS_PARKED"] if simulated else 0
+        self.sim_park_s = SIM_PARK_S if simulated else None      # None: nobody lays down the arms
+        self.sim_park_since = None
         self.send_heartbeat = send_heartbeat
         self.status = None
         self.meas = {}
@@ -244,12 +249,24 @@ class PmuBridge:
     def _heartbeat_content(self):
         """(lifecycle state index, flags) for the next heartbeat. Caller holds self.lock."""
         if self.linux_source == "fixed":
+            self._simulated_arms()
             return self.linux_state, self.hb_flags
         if self.api_seen and time.monotonic() - self.api_time <= API_STALE_S:
             return self.api_state, self.api_flags
         if self.api_seen:
             return P.LIFECYCLE.index("FAULT"), 0          # robot software stopped reporting
         return P.LIFECYCLE.index("SELF_TEST"), 0
+
+    def _simulated_arms(self):
+        """Simulation only: stands in for the motion controller (contracts/ros/motion-control.md). On PARK_ARMS it
+        withdraws "arms parked", takes its time and reports the arms parked and all drives at standstill."""
+        if self.sim_park_s is None or not self.status or "PARK_ARMS" not in self.status["request_codes"]:
+            self.sim_park_since = None
+        elif self.sim_park_since is None:
+            self.sim_park_since = time.monotonic()
+            self.hb_flags &= ~P.HB_FLAGS["ARMS_PARKED"]
+        elif time.monotonic() - self.sim_park_since >= self.sim_park_s:
+            self.hb_flags |= P.HB_FLAGS["ARMS_PARKED"] | P.HB_FLAGS["MOTION_IDLE"]
 
     def api_lifecycle(self, state, flags=()):
         """Lifecycle state and flags from the robot software (local interface)."""
@@ -563,8 +580,11 @@ class PmuBridge:
         return "Alle Einstellungen sind unverändert." if not diff else \
             "Geänderte Einstellungen, bitte prüfen: " + "; ".join(diff) + "."
 
-    def set_linux(self, state=None, flags=None):
+    def set_linux(self, state=None, flags=None, park=None):
+        """Simulated Linux; park: lays down the arms when the PMU asks for it."""
         with self.lock:
+            if park is not None:
+                self.sim_park_s = SIM_PARK_S if park else None
             if state is not None:
                 self.linux_state = P.LIFECYCLE.index(state)
             if flags is not None:

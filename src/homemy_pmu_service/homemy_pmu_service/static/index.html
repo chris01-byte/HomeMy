@@ -171,6 +171,7 @@
       <label><input type="checkbox" data-flag="MOTION_IDLE" checked> keine Bewegung angefordert</label>
       <label><input type="checkbox" data-flag="ARMS_PARKED" checked> Arme abgelegt</label>
       <label><input type="checkbox" data-flag="DRIVES_OFF"> Antriebe abgeschaltet</label>
+      <label><input type="checkbox" id="linuxPark" checked> legt die Arme ab, wenn die PMU darum bittet (4 s)</label>
       <button id="linuxApply">Übernehmen</button>
     </div>
     <div class="card">
@@ -193,6 +194,8 @@
       <label><input type="checkbox" data-simtoggle="fault chop_fault"> Chopper-Fehler</label>
       <label><input type="checkbox" data-simtoggle="fault pc_efuse"> PC-Sicherung ausgelöst</label>
       <label><input type="checkbox" data-simtoggle="hall" data-invert="1"> Ladestromsensor abgezogen</label>
+      <label><input type="checkbox" data-simtoggle="ina" data-invert="1"> Akku-Messchip ausgefallen</label>
+      <label><input type="checkbox" data-simtoggle="ntc" data-invert="1"> Temperaturfühler abgerissen</label>
       <button id="simButton">Taster drücken</button>
       <p id="simReply" class="muted mono"></p>
     </div>

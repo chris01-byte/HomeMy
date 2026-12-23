@@ -422,8 +422,8 @@ async function pollUpdate() {
 $("#fwStart").addEventListener("click", async () => {
   const f = $("#fwFile").files[0];
   if (!f) { $("#fwState").textContent = "Bitte eine Programmdatei wählen."; return; }
-  if (!confirm(`Firmware „${f.name}“ (${f.size} Byte) auf die PMU übertragen? Die Antriebe bleiben während des ` +
-    "Updates gesperrt.")) return;
+  if (!confirm(`Firmware „${f.name}“ (${f.size} Byte) auf die PMU übertragen? Die Arme müssen abgelegt sein. ` +
+    "Die Antriebe bleiben während des Updates gesperrt.")) return;
   try {
     const r = await fetch("/api/update", {
       method: "POST",
@@ -458,7 +458,7 @@ $("#simButton").addEventListener("click", () => sim("button"));
 $("#linuxApply").addEventListener("click", async () => {
   const flags = $$("input[data-flag]").filter((i) => i.checked).map((i) => i.dataset.flag);
   try {
-    await api("/api/linux", { state: $("#linuxState").value, flags });
+    await api("/api/linux", { state: $("#linuxState").value, flags, park: $("#linuxPark").checked });
     $("#simReply").textContent = "Linux-Zustand übernommen";
   } catch (e) {
     $("#simReply").textContent = e.message;

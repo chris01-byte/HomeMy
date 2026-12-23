@@ -33,7 +33,7 @@ REQUESTS_DE = ["Arme ablegen", "Antriebe abschalten", "zur Ladestation", "Herunt
                "Last verringern", "Laden"]
 INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wartet auf Quittung", "Laden",
               "Chopper nicht bereit", "Not-Halt-Schleife offen", "Unterspannung", "Überspannung", "Temperatur",
-              "Motion-Schalter defekt", "Startverzögerung", "Einstellungssatz ungültig", "Update läuft",
+              "Motion-Schalter defekt", "Wartezeit nach Start oder Stopp", "Einstellungssatz ungültig", "Update läuft",
               "Herunterfahren", "Fehler aktiv"]
 SEVERITY_DE = ["Info", "Warnung", "Stopp", "Fehler", "Abschalten"]
 INPUTS = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP_FAULT_ESP_N", "CHOP_ACTIVE_N",
@@ -163,7 +163,7 @@ def encode_param_request(op, seq, pid=0, value=0):
 
 
 # ---- bulk services (ISO-TP) ------------------------------------------------------------------------------------
-UPDATE_STATUS_DE = ["in Ordnung", "Antriebe nicht gesperrt oder Arme nicht abgelegt", "Programm zu groß", "beschäftigt",
+UPDATE_STATUS_DE = ["in Ordnung", "Antriebe nicht gesperrt oder Arme nicht als abgelegt gemeldet", "Programm zu groß", "beschäftigt",
                     "Flash-Fehler", "Prüfsumme falsch", "kein gültiges Programm", "Reihenfolge oder Versatz falsch"]
 APP_DESC_MAGIC = 0xABCD5432
 

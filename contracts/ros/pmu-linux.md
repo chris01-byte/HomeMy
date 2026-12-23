@@ -26,6 +26,7 @@ The heartbeat to the PMU carries the state of the whole chain, not only of the s
 | Bridge started, no lifecycle state received yet | BOOTING (or `fixed_lifecycle_state` while no lifecycle manager exists) | motion inhibited |
 | `motion_flags` older than 0.5 s, running number going back, or new start identifier (open: needs the `homemy_interfaces` message) | bridge sends FAULT, then SELF_TEST; a new enable is needed | motion locked |
 | CAN disturbed | frames are dropped, shown as `link_error` and never sent later; the heartbeat goes on as soon as the bus allows | HEARTBEAT_LOST while it lasts |
+| Fixed state for the bench (`--linux-state`) | that state, no flags: only the robot software knows where the arms are | a planned stop ends after `arms_park_max_ms` |
 | Service stopped or Linux down | no heartbeat | HEARTBEAT_LOST, motion locked; after `linux_lost_poweroff_min` (10 min) the PMU switches off |
 
 Bench and simulation use a fixed state instead (`--linux-state`, `--linux-source fixed`).

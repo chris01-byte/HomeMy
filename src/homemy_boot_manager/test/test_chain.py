@@ -18,7 +18,7 @@ import pytest
 rclpy = pytest.importorskip("rclpy")
 from diagnostic_msgs.msg import DiagnosticStatus  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
-from std_msgs.msg import String  # noqa: E402
+from std_msgs.msg import String, UInt8  # noqa: E402
 from std_srvs.srv import SetBool, Trigger  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
@@ -164,3 +164,96 @@ def test_lifecycle_chain(chain):
     wait(lambda: seen[-1] == "SHUTTING_DOWN")
     wait(lambda: marker.exists(), timeout=10)                       # poweroff requested (here: a marker file)
     wait(lambda: pmu("LED") == "fährt herunter")
+
+
+IDLE, PARKED = 1, 2
+
+
+class MotionController:
+    """Stand-in for the motion controller (contracts/ros/motion-control.md): flags from "measured" positions."""
+    def __init__(self, node, park_s):
+        self.park_s, self.flags, self.asked = park_s, 0, None
+        self.pub = node.create_publisher(UInt8, "/homemy/motion_flags", 10)
+        node.create_subscription(DiagnosticStatus, "/pmu/status", self.on_status, 10)
+        node.create_timer(0.05, self.step)
+
+    def on_status(self, msg):
+        codes = next((kv.value for kv in msg.values if kv.key == "request_codes"), "").split(",")
+        if "PARK_ARMS" not in codes:
+            self.asked = None
+        elif self.asked is None:
+            self.asked, self.flags = time.monotonic(), 0
+
+    def step(self):
+        if self.asked and time.monotonic() - self.asked >= self.park_s:
+            self.flags = IDLE | PARKED
+        self.pub.publish(UInt8(data=self.flags))
+
+
+def test_arms_are_laid_down_before_anything_locks(chain):
+    """Broken temperature sensor, then an empty battery, both with motion enabled. The lifecycle manager must neither
+    report FAULT nor power off before the arms are down: FAULT in the heartbeat locks motion at once."""
+    node, page, base, marker, faults = chain
+    log = []                                                         # (time, lifecycle state or motion state)
+
+    def on_state(m):
+        if not any(k == "life" for _, k, _ in log) or [v for _, k, v in log if k == "life"][-1] != m.data:
+            log.append((time.monotonic(), "life", m.data))
+
+    def on_pmu(m):
+        v = next((kv.value for kv in m.values if kv.key == "motion_state"), "")
+        if not any(k == "motion" for _, k, _ in log) or [x for _, k, x in log if k == "motion"][-1] != v:
+            log.append((time.monotonic(), "motion", v))
+        latest["pmu"] = m
+    latest = {}
+    node.create_subscription(String, "/homemy/lifecycle_state", on_state, 50)
+    node.create_subscription(DiagnosticStatus, "/pmu/status", on_pmu, 50)
+    arms = MotionController(node, park_s=1.5)
+
+    def last(kind):
+        return next((v for _, k, v in reversed(log) if k == kind), None)
+
+    def wait(cond, timeout=20.0):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if cond():
+                return
+            time.sleep(0.05)
+        raise AssertionError(f"not reached; {log[-12:]}")
+
+    def enable():
+        def ready():
+            v = {kv.key: kv.value for kv in latest["pmu"].values} if "pmu" in latest else {}
+            return last("life") == "READY" and v.get("inhibit_bits") == ""
+        wait(ready)
+        assert call(node, Trigger, "/pmu/motion_enable", Trigger.Request()).success
+        wait(lambda: last("motion") == "ENABLED")
+
+    def stopped(cmd):
+        """Breaks something; returns the lifecycle states reported until motion was locked, and that time."""
+        n, arms.flags = len(log), 0
+        sim(base, cmd)
+        wait(lambda: last("motion") == "LOCKED")
+        part = log[n:]
+        states = [v for _, k, v in part if k == "motion"]
+        assert states == ["STOPPING_PLANNED", "LOCKED"], part
+        t = {v: at for at, k, v in part if k == "motion"}
+        assert 1.4 < t["LOCKED"] - t["STOPPING_PLANNED"] < 3.0, part
+        return [v for at, k, v in part if k == "life" and at < t["LOCKED"]], t["LOCKED"]
+
+    wait(lambda: last("life") == "FAULT")                            # a new PMU: commissioning first
+    post(page, "/api/login", {"password": "nur-fuer-den-test-1"})
+    assert post(page, "/api/params/save", {})["status"] == 0
+    assert call(node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
+
+    enable()
+    before, _ = stopped("ntc 0")
+    assert before == []
+    wait(lambda: last("life") == "FAULT")                            # only now
+    sim(base, "ntc 1")
+
+    enable()
+    before, locked = stopped("battery 31.4")
+    assert before == ["SHUTTING_DOWN"] and not marker.exists()
+    wait(marker.exists)
+    assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first

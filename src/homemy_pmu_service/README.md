@@ -41,7 +41,7 @@ python3 -m homemy_pmu_service set-password
 python3 -m homemy_pmu_service --sim
 ```
 
-Dann im Browser `http://127.0.0.1:8080/` öffnen. Eine neue PMU meldet zuerst „Einstellungssatz ungültig“ (FW-04): unter „Einstellungen“ einmal „Speichern“, dann „Fehler quittieren“; nach der Startverzögerung lassen sich die Antriebe freigeben. Das alles geht auch komplett auf dem Mac (Xcode-Befehlszeilenwerkzeuge, CMake, Python 3 mit PyYAML).
+Dann im Browser `http://127.0.0.1:8080/` öffnen. Eine neue PMU meldet zuerst „Einstellungssatz ungültig“ (FW-04): unter „Einstellungen“ einmal „Speichern“, dann „Fehler quittieren“; nach einer kurzen Wartezeit lassen sich die Antriebe freigeben. Das alles geht auch komplett auf dem Mac (Xcode-Befehlszeilenwerkzeuge, CMake, Python 3 mit PyYAML).
 
 ## Am Roboter
 
@@ -82,11 +82,11 @@ cd src/homemy_pmu_service
 python3 -m pytest -q test
 ```
 
-Stand: 21 Tests, 0 Fehler (dazu `test_local_api.py`: Lebenszyklus, Befehle und Herkunft, verbotene Befehle, „Fehler“ nach dem Schweigen der Robotersoftware, Herunterfahren auf Bitte, „Linux ist aus“). `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
+Stand: 32 Tests, 0 Fehler, zusammen mit Firmware und ROS-Paketen auch über `firmware/pmu-esp32/tools/alles_pruefen.sh` (dazu `test_local_api.py`: Lebenszyklus, Befehle und Herkunft, verbotene Befehle, „Fehler“ nach dem Schweigen der Robotersoftware, Herunterfahren auf Bitte, „Linux ist aus“). `test_protocol.py` prüft die Byte-Belegung ohne Netz. `test_with_simulated_pmu.py` startet die nachgebildete PMU und prüft über die Schnittstelle der Seite: Anmeldung und Schutz der Anfragen, neue PMU mit Fehler bis zum ersten Speichern, Einstellung ändern und Ablehnung außerhalb des Bereichs, Speichern, Freigabe der Antriebe, Sperre bei offener Not-Halt-Schleife, Sperre bei Ausfall des Lebenszeichens, Ablegen der Arme vor dem Sperren bei ausgefallener Akkumessung und leerem Akku, Laden (Sperre, Bitte an Linux, Ende ohne Freigabe), abgezogener Ladestromsensor, Protokoll aus dem Speicher der PMU, Firmware-Update mit Bestätigung, Rücknahme ohne Bestätigung, falsche Prüfsumme. Fehlt das Simulationsprogramm, werden diese Tests übersprungen (dann gilt die Prüfung nicht als bestanden).
 
 ## Grenzen
 
 - Eine ganze Aufzeichnung über den echten Bus zu lesen dauert etwa 8 s; die Seite zeigt solange „Lese Aufzeichnung …“.
-- Beim Update meldet der Dienst „Arme abgelegt“ aus seinem eigenen Lebenszeichen; am Roboter muss diese Meldung später aus der Robotersoftware kommen (ROS-Anbindung offen).
+- „Arme abgelegt“ und „Stillstand“ kann nur die Robotersoftware melden. Mit festem Zustand (`--linux-state`) meldet der Dienst am echten Bus keines von beiden: Ein geordneter Stopp dauert dann die volle Höchstzeit (10 s), und ein Update geht nur, solange die Antriebe seit dem Start der PMU nicht freigegeben waren.
 - Der Weg über SocketCAN ist geschrieben, aber noch nicht mit einem echten oder virtuellen CAN-Bus getestet.
 - Sitzungen liegen nur im Speicher; nach einem Neustart des Dienstes neu anmelden.

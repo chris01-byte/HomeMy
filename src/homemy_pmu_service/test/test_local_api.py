@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from homemy_pmu_service import local_api
+from homemy_pmu_service import protocol as P
 from homemy_pmu_service.__main__ import poweroff_watch
 from homemy_pmu_service.bridge import PmuBridge, UdpTransport
 from test_with_simulated_pmu import SIM, free_udp_ports
@@ -221,6 +222,21 @@ def test_sender_lock():
     SenderLock("test-can8").close()
     a.close()
     SenderLock("test-can7").close()                          # free again after the first one has ended
+
+
+def test_fixed_state_on_a_real_bus_reports_no_flags():
+    """Without the robot software nobody knows whether the arms are parked, so the service must not claim it."""
+    class Bus:
+        sim_control_target = None
+
+    class Simulated:
+        sim_control_target = ("127.0.0.1", 1)
+    state, flags = PmuBridge(Bus(), linux_state="READY")._heartbeat_content()
+    assert P.LIFECYCLE[state] == "READY" and flags == 0
+    b = PmuBridge(Bus(), linux_state="READY")
+    b.status = {"request_codes": ["PARK_ARMS"]}
+    assert b._heartbeat_content()[1] == 0 and b._heartbeat_content()[1] == 0
+    assert PmuBridge(Simulated(), linux_state="READY")._heartbeat_content()[1] == 3
 
 
 def test_send_errors_do_not_end_the_heartbeat(setup):

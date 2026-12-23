@@ -221,7 +221,7 @@ static void test_monitor(void)
     pmu_monitor_init(&m, t);
     x.th20_dc = PMU_MEAS_INVALID;
     run(&m, &p, &x, &e, &t, t + 2100);
-    CHECK(m.t_sensor_invalid && pmu_ev_active(&e, PMU_EV_T_SENSOR_INVALID) && pmu_ev_stop(&e) == PMU_STOP_NOW);
+    CHECK(m.t_sensor_invalid && pmu_ev_active(&e, PMU_EV_T_SENSOR_INVALID) && pmu_ev_stop(&e) == PMU_STOP_PLANNED);
     x = normal();
     x.batt_mv = PMU_MEAS_INVALID;
     x.rest_mv = PMU_MEAS_INVALID;
@@ -236,7 +236,7 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t + 900);
     CHECK(!m.meas_invalid);
     run(&m, &p, &x, &e, &t, t + 200);
-    CHECK(m.meas_invalid && pmu_ev_stop(&e) == PMU_STOP_NOW);
+    CHECK(m.meas_invalid && pmu_ev_stop(&e) == PMU_STOP_PLANNED);
     x = normal();
     x.sys_mv = 45500;                                           /* braking lifts the bus above the battery: normal */
     run(&m, &p, &x, &e, &t, t + 1100);

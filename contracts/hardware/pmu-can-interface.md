@@ -57,7 +57,7 @@ All other identifiers in 0x300–0x33F are reserved.
 |---|---|
 | 0 | counter, u8, +1 per frame |
 | 1 | Linux lifecycle state: 0 UNKNOWN, 1 BOOTING, 2 SELF_TEST, 3 READY, 4 READY_LIMITED, 5 OPERATING, 6 FAULT, 7 SHUTTING_DOWN |
-| 2 | flags: bit0 MOTION_IDLE (no movement commanded, drives at standstill; FW-52), bit1 ARMS_PARKED (FW-64), bit2 DRIVES_OFF (all drives disabled over CAN; FW-66), bit3 SERVICE_SESSION (a service page session is open) |
+| 2 | flags: bit0 MOTION_IDLE (no movement commanded, all drives measured at standstill; FW-52, FW-64), bit1 ARMS_PARKED (measured, withdrawn on PARK_ARMS until the arms are down again; FW-64), bit2 DRIVES_OFF (all drives disabled over CAN; FW-66), bit3 SERVICE_SESSION (a service page session is open) |
 | 3 | mode: 0 customer, 1 developer |
 | 4–7 | reserved |
 
@@ -75,7 +75,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING, 6 OFF (switched off, only the ESP32 still supplied); bits 4–7 displayed LED state (same codes as the Linux lifecycle state) |
 | 2 | motion state: 0 LOCKED, 1 CHECKING (switch test, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED |
 | 3 | requests to Linux: bit0 PARK_ARMS, bit1 DRIVES_OFF, bit2 GO_TO_DOCK (no new tasks, drive to the station), bit3 SHUTDOWN_PENDING, bit4 REDUCE_LOAD, bit5 CHARGING |
-| 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, 4 chopper not ready, bank sensor J15 invalid or bank too hot (FW-74, FW-88), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active |
+| 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, 4 chopper not ready, bank sensor J15 invalid or bank too hot (FW-74, FW-88), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active (set only once motion is locked if the event stops as planned, see `pmu-behavior.md`) |
 | 6 | bits 0–1 undervoltage stage 0–3, bits 2–3 temperature stage 0–3, bits 4–5 current stage 0–2, bit6 overvoltage warning, bit7 unsaved parameter changes |
 | 7 | number of active events with severity stopp or higher, u8 |
 
@@ -109,7 +109,7 @@ Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 a
 | Code | Command | Effect |
 |---|---|---|
 | 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63) and for the chopper ready signal (FW-74); only then ENABLED. Linux moves drives only while the state is ENABLED; in STOPPING_PLANNED it moves only what PARK_ARMS asks for (stop base and lift, lay down the arms). Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
-| 0x02 | MOTION_STOP_PLANNED | Request PARK_ARMS, lock motion when ARMS_PARKED is set or after `arms_park_max_ms` (FW-64). |
+| 0x02 | MOTION_STOP_PLANNED | Request PARK_ARMS, lock motion when ARMS_PARKED is newly reported together with MOTION_IDLE, or after `arms_park_max_ms` (FW-64, `pmu-behavior.md`). |
 | 0x03 | MOTION_STOP_NOW | Lock motion immediately. |
 | 0x10 | SHUTDOWN_REQUEST | Start the controlled shutdown (below). Byte 2: reason given by Linux. |
 | 0x11 | POWEROFF_READY | Linux has stopped its services and powers off now. |
@@ -160,7 +160,7 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 | 0x02 LOG_INFO | – | u32 oldest sequence, u32 newest sequence, u16 capacity |
 | 0x03 LOG_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes |
 | 0x04–0x07 | recordings and trend, see `pmu-recorder.md` | |
-| 0x10 UPDATE_BEGIN | u32 image size, 32 bytes SHA-256, u32 version | status: 1 motion not locked or arms not parked, 2 too large, 3 busy, 4 flash error. The PMU prepares the target slot before it replies (Linux waits up to 30 s); the ESP32 erases it block by block as the data arrives. |
+| 0x10 UPDATE_BEGIN | u32 image size, 32 bytes SHA-256, u32 version | status: 1 motion not locked, or arms not reported as parked (`pmu-update.md`), 2 too large, 3 busy, 4 flash error. The PMU prepares the target slot before it replies (Linux waits up to 30 s); the ESP32 erases it block by block as the data arrives. |
 | 0x11 UPDATE_DATA | u32 offset, 1–4088 bytes | u32 next expected offset. Offsets must follow each other without gaps. |
 | 0x12 UPDATE_END | – | status: 5 SHA-256 mismatch, 6 image invalid. On OK the new image is selected for the next start. |
 | 0x13 UPDATE_ABORT | – | – |

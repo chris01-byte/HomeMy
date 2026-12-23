@@ -7,6 +7,7 @@
 #   | service (bleibt über Neustarts gespeichert, nur SERVICE_CLEAR nach bestandener Prüfung)
 # stopp: sofort (Antriebe sperren, die Arme können fallen) | geplant (erst die Arme ablegen, FW-64); ohne Angabe kein Stopp.
 #   Pflicht ab Stufe stopp. Solange das Ereignis aktiv ist, wird auch keine neue Freigabe angenommen.
+#   Bei „geplant“ läuft der Roboter höchstens arms_park_max_ms weiter; jede sofortige Ursache geht vor.
 # bezeichnung: Anzeige auf der Service-Seite. wert: Inhalt des 32-bit-Werts in PMU_EVENT. Kein Ereignis gibt die Antriebe selbst wieder frei (SW-003).
 
 schema: 1
@@ -15,7 +16,7 @@ ereignisse:
   # 0x01 Spannung
   - {code: 0x0101, name: UV_WARN, bezeichnung: "Unterspannung: Warnung", stufe: warnung, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
   - {code: 0x0102, name: UV_DOCK, bezeichnung: "Unterspannung: zur Ladestation", stufe: warnung, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
-  - {code: 0x0103, name: UV_SHUTDOWN, bezeichnung: "Unterspannung: Herunterfahren", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
+  - {code: 0x0103, name: UV_SHUTDOWN, bezeichnung: "Unterspannung: Herunterfahren", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-40}
   - {code: 0x0104, name: DIP_STOP, bezeichnung: "Spannungseinbruch: Antriebe gesperrt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "gemessene Spannung, mV", quelle: FW-42}
   - {code: 0x0105, name: SOC_DOCK, bezeichnung: "Ladezustand niedrig: zur Ladestation", stufe: warnung, loeschen: auto, wert: "Ladezustand, 0,1 %", quelle: FW-45}
   - {code: 0x0110, name: OV_WARN, bezeichnung: "Überspannung: Warnung", stufe: warnung, loeschen: auto, wert: "Spannung, mV", quelle: CHOP-004}
@@ -33,8 +34,8 @@ ereignisse:
   # 0x03 Temperatur
   - {code: 0x0301, name: T_WARN, bezeichnung: "Platinentemperatur: Warnung", stufe: warnung, loeschen: auto, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0302, name: T_STOP, bezeichnung: "Platinentemperatur: Antriebe gestoppt", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
-  - {code: 0x0303, name: T_SHUTDOWN, bezeichnung: "Platinentemperatur: Herunterfahren", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
-  - {code: 0x0304, name: T_SENSOR_INVALID, bezeichnung: "Temperaturfühler ungültig", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Fühler 1 TH20, 2 TH21, 3 J15", quelle: Vertrag}
+  - {code: 0x0303, name: T_SHUTDOWN, bezeichnung: "Platinentemperatur: Herunterfahren", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
+  - {code: 0x0304, name: T_SENSOR_INVALID, bezeichnung: "Temperaturfühler ungültig", stufe: fehler, loeschen: auto, stopp: geplant, wert: "Fühler 1 TH20, 2 TH21, 3 J15", quelle: Vertrag}
   - {code: 0x0305, name: CHOP_TEMP_WARN, bezeichnung: "Bremswiderstand heiß", stufe: warnung, loeschen: auto, wert: "Temperatur J15, 0,1 °C", quelle: FW-73}
   # 0x0306 (CHOP_DUTY_WARN) entfallen: ersetzt durch CHOP_STUCK_ON, Kennung wird nicht wieder vergeben
   - {code: 0x0307, name: CHOP_TEMP_STOP, bezeichnung: "Bremswiderstand zu heiß: Antriebe geordnet stoppen", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Temperatur J15, 0,1 °C", quelle: FW-88}
@@ -53,7 +54,7 @@ ereignisse:
   - {code: 0x0409, name: RAMP_TIMEOUT, bezeichnung: "Motion-Bus läuft nicht hoch", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Bus, mV", quelle: FW-63}
   - {code: 0x040A, name: PC_EFUSE_FAULT, bezeichnung: "PC-Sicherung hat abgeschaltet", stufe: warnung, loeschen: auto, wert: "-", quelle: "IO15, A3-16"}
   - {code: 0x040B, name: INA_ALERT, bezeichnung: "Strommessung meldet Grenzwert", stufe: warnung, loeschen: auto, wert: "Alarmregister INA228", quelle: FW-30}
-  - {code: 0x040C, name: MOTION_STOPPED_PLANNED, bezeichnung: "Antriebe geordnet gestoppt", stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-64}
+  - {code: 0x040C, name: MOTION_STOPPED_PLANNED, bezeichnung: "Antriebe geordnet gestoppt", stufe: info, loeschen: auto, wert: "0 Arme abgelegt und Stillstand gemeldet, 1 Höchstzeit abgelaufen", quelle: FW-64}
   - {code: 0x040D, name: MAIN_SWITCH_STUCK, bezeichnung: "Hauptschalter öffnet nicht: Akku trennen", stufe: fehler, loeschen: service, stopp: sofort, wert: "Akkustrom, mA, oder Systembus, mV, 2 s nach dem Ausschalten", quelle: FW-87}
   - {code: 0x040E, name: MAIN_OFF_LATE, bezeichnung: "Hauptschalter öffnet spät oder nicht", stufe: info, loeschen: auto, wert: "Akkustrom 0,1 s nach dem Ausschalten, mA", quelle: FW-87}
   - {code: 0x040F, name: MAIN_SWITCH_OPENED, bezeichnung: "Hauptschalter hat von selbst geöffnet", stufe: info, loeschen: auto, wert: "-", quelle: FW-87}
@@ -71,7 +72,7 @@ ereignisse:
   - {code: 0x0505, name: POWER_ON, bezeichnung: "PMU eingeschaltet", stufe: info, loeschen: auto, wert: "Neustartgrund des ESP32", quelle: FW-72}
   - {code: 0x0506, name: POWER_OFF, bezeichnung: "PMU ausgeschaltet", stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-72}
   - {code: 0x0508, name: LINUX_LOST_POWEROFF, bezeichnung: "Abschalten: Linux antwortet nicht mehr", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Minuten ohne Lebenszeichen", quelle: "Entscheidung 2026-12-19"}
-  - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
+  - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0509, name: FIRMWARE_CRASHES, bezeichnung: "Abschalten: PMU mehrfach abgestürzt", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Abstürze ohne 10 min Betrieb dazwischen", quelle: FW-85}
   # 0x06 Laden
   - {code: 0x0601, name: CHARGING_START, bezeichnung: "Laden begonnen", stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}
@@ -94,7 +95,7 @@ ereignisse:
   # 0x09 Selbsttest und Bus
   - {code: 0x0901, name: CAN_BUS_OFF, bezeichnung: "CAN-Bus gestört", stufe: warnung, loeschen: auto, wert: "Anzahl seit dem Start", quelle: Vertrag}
   - {code: 0x0902, name: SELF_TEST_FAILED, bezeichnung: "Selbsttest fehlgeschlagen", stufe: fehler, loeschen: neustart, stopp: sofort, wert: "1 Freigabespeicher fällt ohne Watchdog nicht, 2 Freigabespeicher trotz offener Not-Halt-Schleife gesetzt, 3 Freigabespeicher schon vor der Freigabe gesetzt", quelle: FW-86}
-  - {code: 0x0903, name: MEAS_INVALID, bezeichnung: "Messwert fehlt", stufe: fehler, loeschen: auto, stopp: sofort, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus, 4 Systembus passt nicht zur Akkuspannung, 5 Abgleichspeicher des INA228 beschädigt, 6 INA228 über 10 % Lesefehler", quelle: "FW-30, FW-31"}
+  - {code: 0x0903, name: MEAS_INVALID, bezeichnung: "Messwert fehlt", stufe: fehler, loeschen: auto, stopp: geplant, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus, 4 Systembus passt nicht zur Akkuspannung, 5 Abgleichspeicher des INA228 beschädigt, 6 INA228 über 10 % Lesefehler", quelle: "FW-30, FW-31"}
   - {code: 0x0904, name: RECORDING_SAVED, bezeichnung: "Aufzeichnung gespeichert", stufe: info, loeschen: auto, wert: "Speicherplatz der Aufzeichnung", quelle: "Datenschreiber 2026-12-19"}
   - {code: 0x0906, name: MEAS_DISTURBED, bezeichnung: "Messung gestört (Lesefehler am INA228)", stufe: warnung, loeschen: auto, wert: "Anteil der Lesefehler in den letzten 10 s, 0,1 %", quelle: FW-30}
   - {code: 0x0905, name: RECORDING_FAILED, bezeichnung: "Aufzeichnung fehlgeschlagen", stufe: warnung, loeschen: auto, wert: "-", quelle: "Datenschreiber 2026-12-19"}

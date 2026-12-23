@@ -186,6 +186,8 @@ Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not
 
 **Entscheidung:** Variante A. Vor jedem geplanten Abschalten von Motion legen Linux und Firmware die Arme in einer Ablageposition ab; erst dann trennt das Motion-Gate. Geplant sind: Herunterfahren, Laden und die Unterspannungsstufe „Motion sperren". Meldet Linux die Ablage nicht innerhalb einer Höchstzeit, sperrt die Firmware trotzdem.
 
+**Ergänzt am 2026-12-23** (Nachtrag am Ende): Auch bei Übertemperatur und ausgefallenen Messwerten zuerst ablegen; „abgelegt“ muss Linux nach der Bitte neu melden.
+
 **Bleibt ein Sofort-Stopp (die Arme fallen):** Kurzschluss, Überstrom und Überspannung in der Hardware, Watchdog, Not-Halt an J22, langer Tastendruck sowie die schnellen Software-Stopps (Strom FW-50, Überspannung FW-44, Spannungseinbruch FW-42, fehlendes Lebenszeichen FW-21, Ruhestrom FW-52).
 
 **Nicht gewählt (jetzt):** B Haltebremsen in Schulter und Ellbogen, C Federn zur Gewichtsentlastung, D keine Änderung. B und C sind Änderungen an der Armmechanik und lassen sich mit der Konstruktion der Arme wieder aufgreifen.
@@ -537,3 +539,14 @@ Der Projektinhaber bestätigt die festen Grenzen aller Einstellungen in `../../.
 
 **Restrisiko:** Während eines geplanten Stopps nach Wegfall der Meldung (bis `arms_park_max_ms`) arbeitet kein Chopper; Schutz bleibt der sofortige Stopp über `ov_no_chopper_stop_mv` und der Überspannungsschutz des Hauptschalters.
 
+## Nachtrag 2026-12-23: Arme vor dem Sperren ablegen (ergänzt E4a)
+
+**Ausgangslage:** Bei Unterspannungsstufe 3, Temperaturstufe 3 (80 °C), ungültigen Platinenfühlern und ausgefallenen Messwerten sperrte die Firmware die Antriebe sofort, und erhobene Arme fielen. Außerdem genügte ein altes „Arme abgelegt“ aus der Zeit vor der Bitte, um das Gate zu schließen.
+
+**Entscheidung des Projektinhabers:** In diesen Fällen legt der Roboter zuerst die Arme ab, höchstens `arms_park_max_ms` (10 s) lang. Kurzschluss, Überstrom, Überspannung, Spannungseinbruch, Not-Halt, fehlendes Lebenszeichen und Schalterdefekte sperren weiter sofort, auch während des Ablegens.
+
+**Dazu gehört:** Der geordnete Stopp endet erst, wenn Linux die Arme neu als abgelegt und alle Antriebe als stehend meldet. Solange der PMU-Dienst ohne Robotersoftware läuft, meldet er keines von beiden.
+
+**Restrisiko:** Der Roboter arbeitet nach dem Erkennen bis zu 10 s weiter, bei ausgefallener Akkumessung ohne die Strom- und Spannungsgrenzen der Firmware; dahinter bleiben die Schutzschaltungen der Hardware. Ohne Programm, das die Arme ablegt, fallen sie nach 10 s doch. Bei leerem Akku reicht der Abstand zwischen Stufe 3 (31,5 V) und dem Einbruch-Stopp (31,0 V) nur bei kleiner Last; die Akkustufen sind noch zu entscheiden.
+
+**Rückfallweg:** In `../../../../contracts/hardware/pmu-events.yaml` das Feld `stopp` des Ereignisses auf `sofort` setzen, Firmware und Dienst neu bauen.

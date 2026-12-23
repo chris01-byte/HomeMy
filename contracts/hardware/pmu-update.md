@@ -6,7 +6,7 @@ Owner: project owner. Sources: FW-82, FW-83, decision E13 (checksum, no signatur
 
 ## Sequence
 
-1. Linux stops motion (MOTION_STOP_PLANNED), the arms are parked, the heartbeat carries ARMS_PARKED.
+1. Linux stops motion (MOTION_STOP_PLANNED), the arms are parked, the heartbeat carries ARMS_PARKED. If the PMU has not enabled motion since its start, the joints have had no power and cannot report their positions: then UPDATE_BEGIN is accepted without the flag, and the person at the service page confirms that the arms are down.
 2. UPDATE_BEGIN with size, SHA-256 and version. From now on motion inhibit bit 12 is set, also while the PMU erases the second program area (the reply follows after the erase, Linux waits up to 30 s).
 3. UPDATE_DATA in order, up to 4088 bytes each. The reply always carries the next expected offset. A block with another offset is refused with status 7 and the expected offset, so Linux can continue after a lost reply.
 4. UPDATE_END: the PMU compares the SHA-256 of all received bytes, lets the platform check the image format and selects the image for the next start (UPDATE_INSTALLED).
@@ -19,7 +19,7 @@ Owner: project owner. Sources: FW-82, FW-83, decision E13 (checksum, no signatur
 | Code | Meaning |
 |---|---|
 | 0 | OK |
-| 1 | motion not locked or arms not parked |
+| 1 | motion not locked, or motion was enabled since the start and ARMS_PARKED is missing |
 | 2 | image empty or larger than the program area |
 | 3 | busy: an update is already running or not yet confirmed, or a job is still running |
 | 4 | flash error, or no program area access on this platform |

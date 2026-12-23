@@ -18,6 +18,10 @@
  * a new low at least switch_fall_mv deeper within switch_check_time_ms, all the time and also after a start. A shorted
  * or partly shorted MOSFET holds it up. A new enable is accepted only once the bus is empty, or if Linux reports the
  * drives off and the bus has been falling steadily: before that the drives still run from the bus capacitors.
+ *
+ * Planned stop (FW-64): the gate stays open until Linux has laid down the arms and all drives stand still, at most
+ * arms_park_max_ms. A report left over from the last time does not count: ARMS_PARKED must have been clear at the
+ * request or since. Any immediate cause still closes the gate at once.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -43,7 +47,7 @@ typedef struct {
     bool stop_planned;    /* planned stop required (FW-64) */
     bool armed_sense;     /* MOTION_ARMED_SENSE */
     bool chopper_ready;   /* CHOP_READY_GPIO_N low: the chopper control runs (FW-74) */
-    bool motion_idle;     /* heartbeat flag MOTION_IDLE */
+    bool motion_idle;     /* heartbeat flag MOTION_IDLE: all drives stand still */
     bool arms_parked;     /* heartbeat flag ARMS_PARKED */
     bool drives_off;      /* heartbeat flag DRIVES_OFF */
     int32_t latch_value;  /* value of LATCH_CLEARED if the latch falls and no other event names the cause */
@@ -65,6 +69,7 @@ typedef struct {
     uint8_t fall_seconds;
     pmu_delay_t f_drop;
     uint32_t enabled_ms;      /* time the bus ramp completed */
+    bool park_news;           /* ARMS_PARKED was clear at the request for a planned stop or since: a later report is new */
     pmu_delay_t idle;
     int64_t sum_ma;           /* battery current while averaging */
     uint32_t sum_n;

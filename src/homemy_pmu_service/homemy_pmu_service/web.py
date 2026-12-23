@@ -277,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/linux":
                 if not self.server.allow_linux_override:
                     return self._json({"error": "nur in der Simulation"}, HTTPStatus.FORBIDDEN)
-                b.set_linux(body.get("state"), body.get("flags"))
+                b.set_linux(body.get("state"), body.get("flags"), body.get("park"))
                 return self._json({"ok": True})
             if path == "/api/sim":
                 if b.t.sim_control_target is None:

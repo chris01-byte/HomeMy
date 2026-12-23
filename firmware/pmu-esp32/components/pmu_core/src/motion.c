@@ -114,6 +114,8 @@ static void fail(pmu_motion_t *m, pmu_events_t *e, uint16_t code, int32_t value,
 void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
 {
     if (m->phase == PMU_MO_PH_LOCKED) watch_closed_gate(m, in, p, e, now);
+    if (!in->arms_parked) m->park_news = true;
+    else if (m->phase != PMU_MO_PH_PARKING) m->park_news = false;
 
     if (m->phase != PMU_MO_PH_LOCKED && in->stop_now) lock(m, now);
     if (m->phase != PMU_MO_PH_LOCKED && m->phase != PMU_MO_PH_PARKING && in->stop_planned) pmu_mo_stop_planned(m, now);
@@ -219,9 +221,10 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             fail(m, e, PMU_EV_IDLE_CURRENT, in->motion_ma, now);
             break;
         }
-        if (m->phase == PMU_MO_PH_PARKING &&
-            (in->arms_parked || dt >= (uint32_t)P(ARMS_PARK_MAX_MS))) {
-            pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, in->arms_parked ? 0 : 1, now);  /* 1: time limit */
+        if (m->phase != PMU_MO_PH_PARKING) break;
+        bool parked = m->park_news && in->arms_parked && in->motion_idle;
+        if (parked || dt >= (uint32_t)P(ARMS_PARK_MAX_MS)) {
+            pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, parked ? 0 : 1, now);  /* 1: time limit */
             lock(m, now);
         }
         break;
