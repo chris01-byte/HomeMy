@@ -6,7 +6,7 @@ Stand 2026-12-23. **Noch nichts davon ist umgesetzt.** Alles wird in einem Durch
 
 | Bauteil | heute | künftig | Bauform; Beispiel | Achtung in der Stückliste | Befund | Entscheidung | umgesetzt |
 |---|---|---|---|---|---|---|---|
-| `U17` | TPS3839K33DBZR | TPS3839G18DBZR | SOT-23, gleiche Anschlüsse; Aufdruck PZAI | `U26` bleibt TPS3839K33DBZR | K-002 | 2 | nein |
+| `U17` | TPS3839K33DBZR | TPS3839G18DBZR | SOT-23, gleiche Anschlüsse; Aufdruck PZAI | nicht mit `U26` verwechseln: gleiches Gehäuse, bleibt TPS3839G33DBZR (Aufdruck PYZI) | K-002 | 2 | nein |
 | `R7` bis `R10` | 10 Ω | 100 Ω ±1 % (mindestens 82 Ω) | 0805; RC0805FR-07100RL | aus der Zeile `R1` bis `R10` herauslösen, `R1` bis `R6` bleiben 10 Ω | K-005 | 1a | nein |
 | `R400` | 1 kΩ | 4,7 kΩ ±1 % | 0805; RC0805FR-074K7L | aus der Zeile mit 7 Widerständen 1 kΩ herauslösen | K-005 | 1a | nein |
 | `C21`, `C26` | 100 nF/100 V X7R | 1 µF/100 V X7S ±10 % | 0805; C2012X7S2A105K125AB | aus der Zeile mit `C1`, `C8`, `C30` herauslösen | K-003, K-022 | 1a | nein |
