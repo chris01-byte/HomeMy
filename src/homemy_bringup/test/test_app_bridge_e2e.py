@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from e2e_support import WebSocketClient, launched, publish_json, record, set_parameter
+from e2e_support import WebSocketClient, first_map, launched, publish_json, record, set_parameter
 
 MODE_COMMAND = "/homemy/mapping_mode/command_json"
 MODE_STATUS = "/homemy/mapping_mode/status_json"
@@ -121,7 +121,7 @@ def test_full_mapping_and_room_flow(control, map_link):
     def map_message(message):
         return message.get("op") == "publish" and message.get("topic") == MAP
 
-    first = map_link.wait_for(map_message, timeout=20)["msg"]
+    first = first_map(map_link, MAP)["msg"]
     unknown_first = first["data"].count(-1)
     grown = map_link.wait_for(
         lambda m: map_message(m) and m["msg"]["data"].count(-1) < unknown_first, timeout=20
