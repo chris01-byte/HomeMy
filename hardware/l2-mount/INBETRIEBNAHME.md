@@ -77,7 +77,7 @@ Weiter ohne Bewegung, Treiber aus, beide Arme hängen. Vorher einmessen (D1b). D
 
 | Messung | Befehl `python3 -m homemy_l2 messen …` | Soll |
 | --- | --- | --- |
-| Rauschen: freie, glatte Wand in 0,5, 1, 2 und 4 m | `rauschen --abstand 0.5` | höchstens 1 cm*, sonst Testfahrten wiederholen |
+| Rauschen: freie, glatte Wand in 0,5, 1, 2 und 4 m | `rauschen --abstand 0.5` | höchstens 2 cm, so weit ist der Schutz geprüft; über 1 cm die Testfahrten mit dem Messwert wiederholen |
 | Glas, Spiegel, schwarze Fläche, je in 0,3, 0,5 und 1 m, gerade und schräg | `erkennen --name "Glastür schräg" --abstand 0.5` | aufschreiben, ab wann sie nicht erkannt werden |
 | Dünnes Stuhlbein in 0,1, 0,2 und 0,4 m | `erkennen --name Stuhlbein --abstand 0.2 --dauer 60` | nie länger als 0,5 s verschwunden |
 | Haushalt: Stuhl, Regalbrett, offene Schublade, Schuh, Kabel in 0,3 und 1 m | `erkennen --name Schuh --abstand 0.3` | alles bis auf das Kabel erkannt |
@@ -123,10 +123,9 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
    | Gemessene Bremse | Reaktion | Höchstens |
    | --- | --- | --- |
    | ab 0,5 m/s² | bis 0,25 s | 0,50 m/s |
-   | ab 0,35 m/s² | bis 0,1 s | 0,50 m/s |
-   | ab 0,35 m/s² | bis 0,25 s | 0,15 m/s |
+   | ab 0,35 m/s² | bis 0,1 s | 0,30 m/s |
    | ab 0,25 m/s² | bis 0,1 s | 0,15 m/s |
-   | ab 0,15 m/s² | bis 0,25 s | 0,05 m/s |
+   | ab 0,15 m/s² | bis 0,25 s | 0,05 m/s, auch wenn sonst keine Zeile passt |
 
    Mit ausgestrecktem Arm dreht der Roboter höchstens mit 0,4 rad/s zu dieser Seite, in „Tragen am Tisch“ gar nicht.
 2. Mit 0,05 m/s gegen einen weichen Karton fahren, dann mit 0,15 und 0,30 m/s.
