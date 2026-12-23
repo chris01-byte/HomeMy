@@ -330,7 +330,7 @@ static uint32_t until_locked(uint32_t ms, bool *asked)
     return W.t - t0;
 }
 
-static void cause_empty(void) { W.board.batt_v = 31.2; }               /* measured; 31.44 V without load drop */
+static void cause_empty(void) { W.board.batt_v = 32.7; }               /* measured; 32.94 V without load drop */
 static void cause_hot(void) { W.board.th20_c = W.board.th21_c = 85; }
 static void cause_ntc(void) { W.board.th20_open = true; }
 static void cause_ina(void) { W.board.ina_off = true; }
@@ -385,6 +385,28 @@ static void test_arms_first(void)
     W.board.permit = false;
     run_ms(20);
     CHECK(!W.pins.motion_request && status()[2] == PMU_MS_LOCKED);
+}
+
+static void test_empty_battery_under_load(void)
+{
+    /* The battery runs empty while the drives work: the shutdown with parked arms has to come before the voltage dip
+     * check, which locks at once. The dip check sees the voltage under load, the stages the one without load drop. */
+    static const double AMPS[] = {3, 10, 15, 21};              /* drives; the rest of the robot takes 3 A more */
+    for (size_t i = 0; i < sizeof AMPS / sizeof AMPS[0]; i++) {
+        enabled();
+        CHECK(pmu_param_write(&W.app.params, 0x0205, 13000, true, 0) == PMU_PS_OK);
+        W.lx.park_ms = 4000;
+        W.lx.flags = 0;
+        W.board.motion_a = AMPS[i];
+        bool dock_first = false;
+        for (double rest = 34.7; W.pins.motion_request && rest > 32.0; rest -= 0.0005) {          /* 5 mV per second */
+            W.board.batt_v = rest - (AMPS[i] + 3.0) * 0.08;
+            run_ms(100);
+            if ((status()[3] & PMU_RQ_GO_TO_DOCK) && !saw(&W.bus, PMU_EV_UV_SHUTDOWN)) dock_first = true;
+        }
+        CHECK(dock_first && saw(&W.bus, PMU_EV_UV_SHUTDOWN) && !saw(&W.bus, PMU_EV_DIP_STOP));
+        CHECK(event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0 && status()[2] == PMU_MS_LOCKED);
+    }
 }
 
 static void test_old_parked_report(void)
@@ -1639,6 +1661,7 @@ int main(void)
 {
     test_start_enable_planned_stop();
     test_arms_first();
+    test_empty_battery_under_load();
     test_old_parked_report();
     test_enable_after_start();
     test_restart_after_crash();

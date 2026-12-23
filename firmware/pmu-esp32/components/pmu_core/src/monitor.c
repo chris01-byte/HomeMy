@@ -72,6 +72,8 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
     uint32_t dd = (uint32_t)P(DIP_STOP_DELAY_MS);
     m->dip = check(&m->f_dip, VALID(x->batt_mv), x->batt_mv < P(DIP_STOP_MV), now, dd, dd);
     pmu_ev_set(e, PMU_EV_DIP_STOP, m->dip, x->batt_mv, now);
+    if (m->dip) { m->after_dip = true; m->dip_ms = now; }
+    else if (m->after_dip && (uint32_t)(now - m->dip_ms) >= PMU_DIP_MEMORY_MS) m->after_dip = false;
 
     /* Overvoltage on the highest of battery, system bus and motion bus (FW-44). */
     int32_t v = max3(x->batt_mv, x->sys_mv, x->motion_mv);
@@ -136,7 +138,7 @@ uint8_t pmu_monitor_requests(const pmu_monitor_t *m)
 {
     uint8_t r = 0;
     if (m->uv_stage >= 2) r |= PMU_RQ_GO_TO_DOCK;
-    if (m->uv_stage >= 1 || m->i_stage >= 1 || m->t_stage >= 1 || m->f_chop_temp.state) r |= PMU_RQ_REDUCE_LOAD;
+    if (m->uv_stage >= 1 || m->after_dip || m->i_stage >= 1 || m->t_stage >= 1 || m->f_chop_temp.state) r |= PMU_RQ_REDUCE_LOAD;
     return r;
 }
 

@@ -15,6 +15,7 @@
 #include "pmu/params.h"
 
 #define PMU_MEAS_LOSS_MS 1000u      /* a measurement missing or implausible this long raises MEAS_INVALID */
+#define PMU_DIP_MEMORY_MS 600000u   /* after a voltage dip stop Linux is asked for less load this long */
 #define PMU_I_MEAN_MS 5000          /* time constant of the mean battery current */
 #define PMU_I_MEAN_HYST_MA 2000     /* the warning from the mean ends this far below i_warn_ma */
 #define PMU_SYS_BELOW_BATT_MV 3000  /* system bus further below the battery: one of the two readings is wrong */
@@ -38,6 +39,8 @@ typedef struct {
     uint8_t uv_stage;   /* 0..3 */
     uint8_t t_stage;    /* 0..3 */
     uint8_t i_stage;    /* 0 none, 1 warning, 2 stop */
+    bool after_dip;     /* a dip stop within the last PMU_DIP_MEMORY_MS */
+    uint32_t dip_ms;
     bool dip, ov_warning, ov_stop, t_sensor_invalid, meas_invalid;
     bool chop_sensor_invalid;   /* J15: no new enable; a running motion goes on, or the arms would drop */
 } pmu_monitor_t;

@@ -50,11 +50,11 @@ parameter:
   - {id: 0x0008, name: battery_capacity_measured_mah, bezeichnung: "Akkukapazität gemessen (letzter vollständiger Zyklus, 0 = noch keine Messung)", einheit: mAh, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: "FW-45, pmu-battery.md"}
 
   # --- Unterspannung und Ladezustand (FW-40 bis FW-45)
-  - {id: 0x0101, name: uv_warn_mv, bezeichnung: "Unterspannung Stufe 1: Warnung", einheit: mV, klasse: schutz, start: 33500, min: 31000, max: 38000, quelle: "FW-40, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz, plus Messfehler"]}
+  - {id: 0x0101, name: uv_warn_mv, bezeichnung: "Unterspannung Stufe 1: Warnung", einheit: mV, klasse: schutz, start: 35000, min: 31000, max: 38000, quelle: "FW-40, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz, plus Messfehler"]}
   - {id: 0x0102, name: uv_warn_delay_ms, bezeichnung: "Stufe 1: Verzögerung", einheit: ms, klasse: betrieb, start: 10000, min: 100, max: 600000, quelle: "FW-40, E11"}
-  - {id: 0x0103, name: uv_dock_mv, bezeichnung: "Unterspannung Stufe 2: zur Ladestation", einheit: mV, klasse: schutz, start: 33000, min: 31000, max: 38000, quelle: "FW-40, E11", hw: [30700, 200, ueber, "wie Stufe 1"]}
+  - {id: 0x0103, name: uv_dock_mv, bezeichnung: "Unterspannung Stufe 2: zur Ladestation", einheit: mV, klasse: schutz, start: 34500, min: 31000, max: 38000, quelle: "FW-40, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "wie Stufe 1"]}
   - {id: 0x0104, name: uv_dock_delay_ms, bezeichnung: "Stufe 2: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 600000, quelle: "FW-40, E11"}
-  - {id: 0x0105, name: uv_shutdown_mv, bezeichnung: "Unterspannung Stufe 3: Herunterfahren", einheit: mV, klasse: schutz, start: 31500, min: 31000, max: 38000, quelle: "FW-40, E2d, E11", hw: [30700, 200, ueber, "wie Stufe 1"]}
+  - {id: 0x0105, name: uv_shutdown_mv, bezeichnung: "Unterspannung Stufe 3: Herunterfahren", einheit: mV, klasse: schutz, start: 33000, min: 31000, max: 38000, quelle: "FW-40, E2d, E11, Entscheidung 2026-12-23", hw: [30700, 200, ueber, "wie Stufe 1"]}
   - {id: 0x0106, name: uv_shutdown_delay_ms, bezeichnung: "Stufe 3: Verzögerung", einheit: ms, klasse: betrieb, start: 5000, min: 100, max: 60000, quelle: "FW-40, E11"}
   - {id: 0x0107, name: dip_stop_mv, bezeichnung: "Spannungseinbruch: Antriebe sperren unter", einheit: mV, klasse: schutz, start: 31000, min: 31000, max: 34000, quelle: "FW-42, E11", hw: [30700, 200, ueber, "Unterspannungs-Latch Motion-Gate, obere Toleranz"]}
   - {id: 0x0108, name: dip_stop_delay_ms, bezeichnung: "Spannungseinbruch: Verzögerung", einheit: ms, klasse: schutz, start: 20, min: 5, max: 50, quelle: FW-42, hw: [100, 50, unter, "Filter der Unterspannungs-Latch, kürzeste Zeit 0,1 s"]}

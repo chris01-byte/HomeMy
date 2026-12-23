@@ -137,6 +137,8 @@ State of charge will ultimately combine coulomb counting with voltage plausibili
 
 ### Battery voltage
 
+Superseded: `requirements.yaml` SW-002, MAIN-003.
+
 | Condition | Initial response |
 | --- | --- |
 | Above 33.0 V | Normal operation |

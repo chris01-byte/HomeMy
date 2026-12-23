@@ -40,7 +40,7 @@ Bestandsaufnahme drei Wochen nach der Gegenprüfung. KI-gestützt, ersetzt keine
 | E8 | Schutzlack für die bestückte Platine: ja oder nein? **Entschieden 2026-12-07: kein Lack; 27 Stellen mit 42 V auf den Außenlagen auf mindestens 0,4 mm aufweiten** | GP-08 | Layout P2; Lack für die Serie vor Kundeneinsatz neu entscheiden |
 | E9 | Git-Historie von lokalen Kontonamen bereinigen (schreibt die Historie um)? **Zurückgestellt 2026-12-07: Repository wird privat; vor einer erneuten Veröffentlichung entscheiden (Prüfschritte in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md))** | GP-25 | nur vor einer Veröffentlichung |
 | E10 | Laden im eingeschalteten Zustand. **Entschieden 2026-12-06: Ladestation mit Kontakten, Hall-Stromsensor an der Ladeseite meldet dem ESP32 das Laden, Motion bleibt dann gesperrt** | neu 2026-12-06 | neuer Sensoreingang auf der Platine, Firmware |
-| E11 | Stufen bei schwachem Akku (SW-002). **Entschieden 2026-12-07: Warnung 33,5 V, zur Ladestation 33,0 V oder unter 20 % Ladezustand, Herunterfahren 31,5 V, Einbruch 31,0 V / 20 ms** | neu 2026-12-07 | nur Firmware |
+| E11 | Stufen bei schwachem Akku (SW-002). **Entschieden 2026-12-07: Warnung 33,5 V, zur Ladestation 33,0 V oder unter 20 % Ladezustand, Herunterfahren 31,5 V, Einbruch 31,0 V / 20 ms**; Stufen am 2026-12-23 auf 35,0 / 34,5 / 33,0 V angehoben | neu 2026-12-07 | nur Firmware |
 | E12 | Firmware-Update des ESP32 ohne Abschaltung. **Entschieden 2026-12-07: Update im Betrieb über Linux mit gehaltener Selbsthaltung und Rückfall auf das alte Programm; Werkstatt-Flashen als Rückfallweg** | GP-21 | nur Firmware, Werkstatt-Anleitung |
 
 ### 2.2 Angaben und Messungen

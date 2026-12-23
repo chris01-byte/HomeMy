@@ -76,6 +76,7 @@ Only then the state is ENABLED.
 - Planned: controlled shutdown, charging, undervoltage stage 3, temperature stages 2 and 3, invalid board sensors, missing or implausible measurements, charge current sensor without signal, mean battery current too high, chopper not ready below `ov_no_chopper_stop_mv`, resistor bank too hot or stuck on, current mismatch, reverse current. The field `stopp` of `pmu-events.yaml` decides.
 - Immediate, also during a planned stop: events with `stopp: sofort` (short circuit, overcurrent, overvoltage, voltage dip, emergency-stop loop, hardware protection, switch defects), a missing heartbeat, Linux leaving its ready states for anything but SHUTTING_DOWN, MOTION_STOP_NOW. The arms may drop.
 - Inhibit bit 14 (fault active) stays clear while the gate is open for a planned stop. Linux reports FAULT on this bit, and FAULT locks at once. The LED and the PMU state show the fault from the beginning.
+- After a voltage dip stop REDUCE_LOAD stays set for 10 min, because the same work would dip again.
 - Undervoltage stage 2 or SoC below `soc_dock_permille` only set GO_TO_DOCK.
 - Rollback: `stopp: sofort` for the event in `pmu-events.yaml`, then rebuild firmware and service (the checksum changes).
 

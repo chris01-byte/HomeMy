@@ -156,13 +156,13 @@ static void test_monitor(void)
     CHECK(pmu_monitor_requests(&m) == 0 && pmu_monitor_inhibit(&m) == 0 && pmu_ev_count(&e, PMU_SEV_WARNING) == 0);
 
     /* Undervoltage stage 2 after its delays; the rest voltage counts, not the loaded voltage (FW-43). */
-    x.batt_mv = 32000; x.batt_ma = 10000; x.rest_mv = pmu_rest_mv(x.batt_mv, x.batt_ma, 80);   /* 32.8 V */
+    x.batt_mv = 33200; x.batt_ma = 10000; x.rest_mv = pmu_rest_mv(x.batt_mv, x.batt_ma, 80);   /* 34.0 V */
     run(&m, &p, &x, &e, &t, t + 4900);
     CHECK(m.uv_stage == 0);                                     /* dock delay 5 s not yet over */
     run(&m, &p, &x, &e, &t, t + 200);
     CHECK(m.uv_stage == 2 && pmu_ev_active(&e, PMU_EV_UV_DOCK) && (pmu_monitor_requests(&m) & PMU_RQ_GO_TO_DOCK));
     CHECK(pmu_ev_stop(&e) != PMU_STOP_NOW && pmu_monitor_inhibit(&m) == 0);
-    x.rest_mv = 31400;                                          /* stage 3 */
+    x.rest_mv = 32900;                                          /* stage 3 */
     run(&m, &p, &x, &e, &t, t + 5100);
     CHECK(m.uv_stage == 3 && pmu_ev_active(&e, PMU_EV_UV_SHUTDOWN) && (pmu_monitor_inhibit(&m) & 1u << PMU_INH_UNDERVOLTAGE));
     x = normal();
@@ -177,7 +177,11 @@ static void test_monitor(void)
     CHECK(m.dip && pmu_ev_stop(&e) == PMU_STOP_NOW && pmu_ev_active(&e, PMU_EV_DIP_STOP));
     x = normal();
     run(&m, &p, &x, &e, &t, t + 100);
-    CHECK(!m.dip);
+    CHECK(!m.dip && (pmu_monitor_requests(&m) & PMU_RQ_REDUCE_LOAD));         /* the same work would dip again */
+    run(&m, &p, &x, &e, &t, t + 599000);
+    CHECK(pmu_monitor_requests(&m) & PMU_RQ_REDUCE_LOAD);
+    run(&m, &p, &x, &e, &t, t + 1100);
+    CHECK(pmu_monitor_requests(&m) == 0);
 
     /* Overvoltage on the motion bus. */
     x.motion_mv = 45200;

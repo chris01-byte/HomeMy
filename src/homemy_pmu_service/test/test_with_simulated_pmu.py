@@ -239,7 +239,7 @@ def test_arms_first(world):
     enable_and_break("ina 0")
     c.wait(lambda s: "Fehler aktiv" in s["status"]["inhibit"])
     c.call("/api/sim", {"cmd": "ina 1"})
-    s = enable_and_break("battery 31.4")
+    s = enable_and_break("battery 32.9")
     assert "Herunterfahren angefordert" in s["status"]["requests"]
     assert {"MEAS_INVALID", "UV_SHUTDOWN"} <= set(seen) and "DIP_STOP" not in seen
 

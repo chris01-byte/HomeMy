@@ -72,16 +72,16 @@ static void test_init_and_write(void)
     pmu_params_t p;
     pmu_params_init(&p, st(&m), rec, &l);
     CHECK(!pmu_params_set_valid(&p) && p.set_state == PMU_SET_MISSING);          /* FW-04 */
-    CHECK(pmu_param_get(&p, PMU_P_UV_WARN_MV) == 33500);
+    CHECK(pmu_param_get(&p, PMU_P_UV_WARN_MV) == 35000);
     CHECK(pmu_param_get(&p, PMU_P_PARAM_TABLE_CRC32) == PMU_PARAM_TABLE_CRC32);
 
-    CHECK(pmu_param_write(&p, 0x0101, 34000, true, 0) == PMU_PS_OK);
-    CHECK(l.n == 1 && l.id == 0x0101 && l.old_v == 33500 && l.new_v == 34000);
+    CHECK(pmu_param_write(&p, 0x0101, 36000, true, 0) == PMU_PS_OK);
+    CHECK(l.n == 1 && l.id == 0x0101 && l.old_v == 35000 && l.new_v == 36000);
     CHECK(pmu_params_unsaved(&p));
     CHECK(pmu_param_write(&p, 0x0101, 30000, true, 0) == PMU_PS_BELOW_MIN);
     CHECK(pmu_param_write(&p, 0x0111, 45800, true, 0) == PMU_PS_ABOVE_MAX);       /* hardware bound 45.5 V */
-    CHECK(pmu_param_write(&p, 0x0103, 34500, true, 0) == PMU_PS_RULE_VIOLATION);  /* dock above warning */
-    CHECK(pmu_param_get(&p, PMU_P_UV_DOCK_MV) == 33000);                          /* refused write: no change */
+    CHECK(pmu_param_write(&p, 0x0103, 36500, true, 0) == PMU_PS_RULE_VIOLATION);  /* dock above warning */
+    CHECK(pmu_param_get(&p, PMU_P_UV_DOCK_MV) == 34500);                          /* refused write: no change */
     CHECK(pmu_param_write(&p, 0x0002, 1, true, 0) == PMU_PS_READ_ONLY);
     CHECK(pmu_param_write(&p, 0x7777, 1, true, 0) == PMU_PS_UNKNOWN_ID);
     CHECK(l.n == 1);                                                              /* refusals are not logged */
@@ -169,7 +169,7 @@ static void test_migration(void)
     reseal(&m, true);
     pmu_params_init(&p, st(&m), NULL, NULL);
     CHECK(pmu_params_set_valid(&p) && p.migrated_count == 2);
-    CHECK(pmu_param_get(&p, PMU_P_UV_WARN_MV) == 33500 && pmu_param_get(&p, PMU_P_UV_DOCK_MV) == 33000);
+    CHECK(pmu_param_get(&p, PMU_P_UV_WARN_MV) == 35000 && pmu_param_get(&p, PMU_P_UV_DOCK_MV) == 34500);
     CHECK(pmu_param_get(&p, PMU_P_I_STOP_MA) == 40000 && pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 70);
 
     /* A calibration that no longer fits must be redone: the set counts as invalid, motion stays inhibited. */

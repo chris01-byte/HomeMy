@@ -371,6 +371,8 @@ Bei 2 A Ladestrom ändert sich der Ausgang des Pololu-Moduls um 0,26 V; das reic
 
 **Ausgangslage:** Nach E2d lagen „Aufträge ablehnen" und „Herunterfahren" beide bei 31,5 V. Seit E10 fährt der Roboter selbstständig zur Ladestation; er muss sie erreichen, bevor Motion gesperrt wird. Akku: 10 Zellen in Reihe, voll 42 V, BMS-Abschaltung 27,5 V. Hardware: Unterspannung Hauptschalter 29,0 V (bis 30,4 V), Motion-Latch 29,3 V (bis 30,7 V). Unter Last sinkt die Spannung bei 45 A um 2,7–4,5 V.
 
+**Geändert am 2026-12-23:** Stufen 35,0 / 34,5 / 33,0 V statt der Werte unten, dazu eine Einschaltsperre (Nachtrag am Ende).
+
 **Entscheidung:** Variante B. Drei Spannungsstufen, ausgewertet ohne Lasteinbruch (Spannung plus Strom mal Quellwiderstand, FW-43), dazu eine schnelle Stufe und die Rückfahrt nach Ladezustand:
 
 | Stufe | Startwert | Zeit | Wirkung |
@@ -547,6 +549,27 @@ Der Projektinhaber bestätigt die festen Grenzen aller Einstellungen in `../../.
 
 **Dazu gehört:** Der geordnete Stopp endet erst, wenn Linux die Arme neu als abgelegt und alle Antriebe als stehend meldet. Solange der PMU-Dienst ohne Robotersoftware läuft, meldet er keines von beiden. Neu überwacht wird der Mittelwert des Akkustroms über 5 s (über 50 A geordneter Stopp), weil die Prüfung auf 2 s ohne Unterbrechung bei schwankendem Strom nie auslöst. Zu hohe Spannung am Ladestromsensor sperrt weiter sofort. Der Betrieb ohne diesen Sensor (Rückfallweg aus E10) ist jetzt einstellbar.
 
-**Restrisiko:** Der Roboter arbeitet nach dem Erkennen bis zu 10 s weiter, bei ausgefallener Akkumessung ohne die Strom- und Spannungsgrenzen der Firmware; dahinter bleiben die Schutzschaltungen der Hardware. Ohne Programm, das die Arme ablegt, fallen sie nach 10 s doch. Bei leerem Akku reicht der Abstand zwischen Stufe 3 (31,5 V) und dem Einbruch-Stopp (31,0 V) nur bei kleiner Last; die Akkustufen sind noch zu entscheiden.
+**Restrisiko:** Der Roboter arbeitet nach dem Erkennen bis zu 10 s weiter, bei ausgefallener Akkumessung ohne die Strom- und Spannungsgrenzen der Firmware; dahinter bleiben die Schutzschaltungen der Hardware. Ohne Programm, das die Arme ablegt, fallen sie nach 10 s doch. Bei leerem Akku gehört der folgende Nachtrag dazu.
 
 **Rückfallweg:** In `../../../../contracts/hardware/pmu-events.yaml` das Feld `stopp` des Ereignisses auf `sofort` setzen, Firmware und Dienst neu bauen.
+
+## Nachtrag 2026-12-23: Akkustufen angehoben und Einschaltsperre (ändert E11)
+
+**Ausgangslage:** Die drei Stufen rechnen mit der Spannung ohne Lasteinbruch, der schnelle Einbruch-Stopp (31,0 V, 20 ms) mit der gemessenen. Mit Stufe 3 bei 31,5 V und 80 mΩ kam der Einbruch-Stopp schon ab rund 6 A Akkustrom zuerst: Die Antriebe sperrten sofort, und die Arme fielen, statt abgelegt zu werden. Beim Einschalten prüfte die Firmware die Spannung nicht; unter Stufe 3 trennte sie den Rechner nach 15 s mitten im Start.
+
+**Entscheidung des Projektinhabers:**
+
+| Stufe | bisher | neu |
+|---|---|---|
+| 1 Warnung | 33,5 V | 35,0 V (3,50 V je Zelle) |
+| 2 Zur Ladestation | 33,0 V | 34,5 V (3,45 V je Zelle) |
+| 3 Arme ablegen, herunterfahren | 31,5 V | 33,0 V (3,30 V je Zelle) |
+| Einschalten gesperrt unter | – | 33,5 V (Stufe 3 plus 0,5 V) |
+
+Verzögerungen, Einbruch-Stopp und die Rückfahrt unter 20 % Ladezustand bleiben. Die Reihenfolge stimmt jetzt bis rund 25 A Akkustrom.
+
+**Einschaltsperre:** Nach dem Tastendruck misst die Firmware die Akkuspannung. Ist sie zu niedrig, löst sie die Selbsthaltung wieder und zeigt „Akku leer“; die Hardware trennt rund 5 s nach dem Tastendruck, bevor das Betriebssystem schreibt. Nach einem Neustart des ESP32 im Betrieb (Update, Absturz) gilt die Sperre nicht.
+
+**Restrisiko:** Bei schnellem Arbeiten mit schweren Armen kann der Einbruch-Stopp weiter zuerst kommen; dort muss die Bewegungssteuerung die Leistung begrenzen (`../../../../contracts/ros/motion-control.md`). Der Roboter fährt früher zur Ladestation und nutzt den Akku nicht mehr bis 31,5 V; wie viel Laufzeit das kostet, zeigt erst die Messung am echten Akku. Ohne Bestückungsänderung bleibt: Unter 30,8 bis 33,6 V, je nach Exemplar, schließt der Hauptschalter gar nicht, und der Taster scheint tot.
+
+**Rückfallweg:** Alle drei Stufen sind Parameter; die Einschaltsperre folgt Stufe 3.

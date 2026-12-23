@@ -253,7 +253,7 @@ def test_arms_are_laid_down_before_anything_locks(chain):
     sim(base, "ntc 1")
 
     enable()
-    before, locked = stopped("battery 31.4")
+    before, locked = stopped("battery 32.9")
     assert before == ["SHUTTING_DOWN"] and not marker.exists()
     wait(marker.exists)
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first

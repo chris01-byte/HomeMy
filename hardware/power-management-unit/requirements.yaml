@@ -201,14 +201,15 @@ software_supervision:
       stop_delay_s: 2
   SW-002:
     status: PROVISIONAL
-    # owner decision E11 2026-12-07 (was: warning 33.0 V, reject tasks 31.5 V, shutdown 30.5 V)
+    # owner decision 2026-12-23: raised by 1.5 V each, so that under load the shutdown with parked arms comes before
+    # the fast dip stop (E11 2026-12-07: warning 33.5 V, dock 33.0 V, shutdown 31.5 V)
     voltage_basis: estimated_rest_voltage_from_measured_voltage_and_current
     voltage_actions:
-      warning_below_v: 33.5
+      warning_below_v: 35.0
       warning_delay_s: 10
-      return_to_dock_below_v: 33.0
+      return_to_dock_below_v: 34.5
       return_to_dock_delay_s: 5
-      shutdown_below_v: 31.5
+      shutdown_below_v: 33.0
       shutdown_delay_s: 5
     fast_dip_motion_stop:
       measured_voltage_below_v: 31.0
