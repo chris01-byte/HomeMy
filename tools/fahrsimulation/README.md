@@ -64,13 +64,14 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 
 `--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
 
-`--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt.
+`--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt. Steht nur ein Rad darauf, neigt er sich, und ein Arm kommt dem Pfosten bis zu 1,4 cm näher; eine Berührung zählt mit. `--rollen 30,16` nimmt andere Stützrollen (Durchmesser und Nachlauf in mm), auch bei `fahrt.py`.
 
 ## Was die Simulation kann und was nicht
 
 - **Wie an Amadeus gemessen:** Motorrampen und Laufzeit der ESS23-RS.
 - **Aus dem CAD:** Maße, Räder, Stützrollen, blinde Sektoren des STL-27L mit Schlitzring, hängende Arme.
-- **Gerechnet, am Roboter zu prüfen:** Die Stützrollen (30 mm, 8 mm Nachlauf laut CAD) kommen mit 5 cm/s nur über Schwellen bis 5 mm; ab 6 mm stellen sie sich an der Kante quer und die Antriebsräder drehen durch. 40-mm-Rollen mit 20 mm Nachlauf schaffen 8 mm, 50-mm-Rollen mit 25 mm Nachlauf 10 mm.
+- **Gerechnet, am Roboter zu prüfen:** Die Stützrollen (30 mm, 8 mm Nachlauf laut CAD) kommen über 4 mm sicher, über 5 mm meistens, über 6 mm und auf einen festen 10-mm-Teppich nicht: Sie stellen sich an der Kante quer, und die Antriebsräder drehen durch. Mit 16 mm Nachlauf schaffen gleich große Rollen alles (`docs/decisions/2026-12-23-casters-need-more-trail.md`).
 - **Angenommen:** Gewichtsverteilung (35 kg, geschätzt sind 30 bis 40), Reifensteife, Haftung. Akku und PC sitzen mittig im ersten Drittel des Gehäuses; gelesen als unteres Drittel der Höhe.
 - **Unitree L2:** Rauschen 1 cm und Drehzahl des Kopfes sind angenommen, die Arme melden keine Gelenkstellung.
-- **Fehlt noch:** bewegte Menschen, Glas und Spiegel, Teppichkanten als eigene Versuche.
+- **Teppiche** (`"weich": true` in der Weltdatei) geben unter den Stützrollen 3,6 mm nach; angenommen.
+- **Fehlt noch:** bewegte Menschen, Glas und Spiegel, abgeschrägte Schwellen.

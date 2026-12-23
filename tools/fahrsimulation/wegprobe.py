@@ -42,6 +42,7 @@ TOR = yaml.safe_load((QUELLE / "homemy_motion_gate/config/motion_gate.yaml").rea
 REGLER = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
 GENAU = NAV2["controller_server"]["ros__parameters"]["Door"]                  # für enge Türen
 DURCH = NAV2["controller_server"]["ros__parameters"]["Through"]               # zwischen Pfosten und neben dem Blatt
+UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # solange die Stützrollen auf einer Schwelle sein können
 UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
@@ -74,9 +75,9 @@ def rand(vieleck, abstand):
 class Wohnung:
     """Grundriss auf Laserhöhe, dazu Räume mit Fahrzielen."""
 
-    def __init__(self, datei, tuerbreite=None, physik=False):
+    def __init__(self, datei, tuerbreite=None, physik=False, rollen=None):
         daten = json.loads(Path(datei).read_text())
-        self.daten = daten if physik else None
+        self.daten, self.rollen = daten if physik else None, rollen
         if tuerbreite:                                              # die engen Türen von zuhause_2 auf ein anderes Maß
             for t in daten["doors"]:
                 if t["name"] == "Küchentür":
@@ -102,12 +103,14 @@ class Wohnung:
         if self.daten is None:
             return None
         from homemy_simulation import mujoco_world
-        v = float(GEOMETRIE["design_to_base_link_x"])
         with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
             json.dump(self.daten, f)
             f.flush()
-            return mujoco_world.load(f.name, str(QUELLE / "homemy_description/config/geometry.yaml"), str(QUELLE / "homemy_simulation/config/mass_model.yaml"),
-                                     start=[x - v * math.cos(g), y - v * math.sin(g), g])
+            with tempfile.NamedTemporaryFile("w", suffix=".yaml") as gewicht:
+                modell = yaml.safe_load((QUELLE / "homemy_simulation/config/mass_model.yaml").read_text())
+                yaml.safe_dump(dict(modell, casters_mm=self.rollen or modell["casters_mm"]), gewicht)
+                gewicht.flush()
+                return mujoco_world.load(f.name, str(QUELLE / "homemy_description/config/geometry.yaml"), gewicht.name, start=[x, y, g])
 
     def abstand(self, punkte, kisten=None):
         """Kleinster Abstand der Punkte zu irgendetwas; 0 bei Berührung."""
@@ -280,6 +283,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     regel, zurueck, raeder = None, WayBack(), SpinWatch()
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2)
+        regel.with_l2 = len(wohnung.klinken) > 0
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
@@ -297,6 +301,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
         return k[0], k[1], g + verzug.dreh + fehler[2] + wandern[2]
 
     for anlauf in range(1, 4):
+        raeder.reset()
         roh = planer.weg(geglaubt()[:2], ziel)
         if roh is None:
             klemmen.append(("kein Weg", round(x, 2), round(y, 2)))
@@ -313,9 +318,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 if regel:
                     regel.look((kx, ky), punkte, abs(w) > 0.10)
                     if abs(w) < 0.10 and len(wohnung.klinken):
-                        regel.look_beside((kx, ky), lagen(wohnung.l2(x, y, g, rng), kx, ky, kg))
+                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(x, y, g, rng), kx, ky, kg))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
-                    ging, rueck = zurueck.going, zurueck.ask(t, regel.tight_spot((kx, ky, kg)), raeder.spinning)
+                    ging, rueck = zurueck.going, zurueck.ask(t, regel.spot((kx, ky, kg)), raeder.spinning)
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
@@ -329,13 +334,14 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 return True, anlauf, kleinster, klemmen, spur, t, spruenge
             zurueck.drive(t, *rad)
             if zurueck.going and len(rueck) > 1:                        # rückwärts auf der eigenen Spur, der Regler zielt 0,20 m voraus
-                hinten = rueck[min(len(rueck) - 1, int(np.searchsorted(np.r_[0.0, np.cumsum(np.hypot(*np.diff(rueck[:, :2], axis=0).T))], 0.20)))]
-                dx, dy = hinten[0] - rad[0], hinten[1] - rad[1]
-                vorn, quer = math.cos(rad[2]) * dx + math.sin(rad[2]) * dy, -math.sin(rad[2]) * dx + math.cos(rad[2]) * dy
+                hinten = rueck[int(np.hypot(rueck[:, 0] - kx, rueck[:, 1] - ky).argmin()):]
+                hinten = hinten[min(len(hinten) - 1, int(np.searchsorted(np.hypot(hinten[:, 0] - kx, hinten[:, 1] - ky), 0.20)))]
+                dx, dy = hinten[0] - kx, hinten[1] - ky
+                vorn, quer = math.cos(kg) * dx + math.sin(kg) * dy, -math.sin(kg) * dx + math.cos(kg) * dy
                 k = 2 * quer / max(vorn * vorn + quer * quer, 1e-6)
                 vs, ws = (-0.05, max(-0.25, min(0.25, -0.05 * k))) if vorn < -0.01 else (0.0, 0.0)
                 rueckwaerts += 1
-            R = REGLER if not getattr(regel, "precise", False) else DURCH if regel.inside else GENAU
+            R = REGLER if not getattr(regel, "precise", False) else UEBER if regel.over else DURCH if regel.inside else GENAU
             i += int(np.hypot(p[i:i + 60, 0] - kx, p[i:i + 60, 1] - ky).argmin())
             j = i
             while j < len(p) - 1 and math.hypot(p[j, 0] - kx, p[j, 1] - ky) < R["lookahead_dist"]:
@@ -345,6 +351,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             a = math.atan2(quer, vorn)
             if zurueck.going:
                 pass
+            elif raeder.spinning and regel:                             # wie der Knoten: Der Weg endet hier
+                vs = ws = 0.0
             elif getattr(regel, "waiting", "") and math.hypot(*(p[-1] - (kx, ky))) < 0.15:
                 ende = p[-1] - p[max(0, len(p) - 3)]                    # vor der Tür: zur Tür drehen, messen, notfalls warten
                 a = math.atan2(ende[1], ende[0]) - kg
@@ -355,7 +363,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             else:
                 k = 2 * quer / max(vorn * vorn + quer * quer, 1e-6)
                 vs = R["desired_linear_vel"]
-                if k and abs(1 / k) < R["regulated_linear_scaling_min_radius"]:
+                if k and R["use_regulated_linear_velocity_scaling"] and abs(1 / k) < R["regulated_linear_scaling_min_radius"]:
                     vs = max(min(vs, R["regulated_linear_scaling_min_speed"]), vs * abs(1 / k) / R["regulated_linear_scaling_min_radius"])
                 ws = vs * k
             ws = max(-0.25, min(0.25, ws))
@@ -392,8 +400,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 x, y, g = laut_raedern
             else:
                 echt.integrate_span((fahr, dreh), SCHRITT)
-                (x, y, g), v_ = echt.pose[:3], echt.shift
-                x, y = x + v_ * math.cos(g), y + v_ * math.sin(g)
+                if echt.collision and kleinster > 0.0:                      # auch ein Arm, den eine Schwelle zur Seite neigt
+                    klemmen.append(("berührt: " + echt.touched, round(x, 3), round(y, 3), round(math.degrees(g), 1)))
+                    kleinster = 0.0
+                x, y, g = echt.pose[:3]
                 g = laut_raedern[2] + math.remainder(g - laut_raedern[2], 2 * math.pi)
                 # Die Ortung glaubt den Rädern und findet einen Fehler erst auf dem nächsten Stück Weg.
                 fehler = (fehler + laut_raedern - (x, y, g)) * math.exp(-abs(fahr) * SCHRITT / 0.3)
@@ -438,10 +448,10 @@ def tuerversatz(wohnung, spur):
 
 
 def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
-          sekunden=math.inf, wandern=1.0, physik=False):
+          sekunden=math.inf, wandern=1.0, physik=False, rollen=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
     rng, ende = np.random.default_rng(saat), time.time() + sekunden
-    wohnung = Wohnung(datei, tuer, physik)
+    wohnung = Wohnung(datei, tuer, physik, rollen)
     verzug = Verzug(rng, wohnung.welt.start)
     planer = Planer(wohnung, verzug, rng, domain, werte)
     aus = []
@@ -480,6 +490,8 @@ if __name__ == "__main__":
     a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
     a.add_argument("--physik", action="store_true", help="mit Reifen, Stützrollen und Schwellen; braucht MuJoCo")
+    a.add_argument("--rollen", type=lambda s: [float(v) for v in s.split(",")],
+                   help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,16; sonst die der CAD")
     a.add_argument("--ohne-tuerweg", action="store_true")
     a.add_argument("--ausfuehrlich", action="store_true")
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
@@ -489,7 +501,7 @@ if __name__ == "__main__":
         start = [float(v) for v in args.von.split(",")] if args.von else None
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
-              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik)
+              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen)
         sys.exit(0)
     je = max(1, args.fahrten // args.kerne)
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
