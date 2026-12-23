@@ -15,7 +15,7 @@ add_custom_command(
     COMMENT "Generating PMU parameter tables from the contract")
 endif()
 set(PMU_CORE_SRCS src/params.c src/param_service.c src/proto.c src/events.c src/measure.c src/monitor.c
-    src/lifecycle.c src/motion.c src/app.c src/recorder.c src/battery.c src/isotp.c src/update.c src/sha256.c src/ina228.c ${PMU_GEN_DIR}/pmu_params_gen.c)
+    src/lifecycle.c src/motion.c src/app.c src/recorder.c src/battery.c src/isotp.c src/update.c src/sha256.c src/ina228.c src/currents.c ${PMU_GEN_DIR}/pmu_params_gen.c)
 
 if(ESP_PLATFORM)
     # ESP-IDF: the tables are generated when the project is configured; a change of the contract tables

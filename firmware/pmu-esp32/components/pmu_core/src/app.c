@@ -63,6 +63,7 @@ void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
     pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, cfg->firmware_version);
     pmu_param_service_init(&a->psvc, now);
     pmu_monitor_init(&a->mon, now);
+    pmu_cur_init(&a->cur, now);
     if (cfg->off) pmu_lc_init_off(&a->lc, now);
     else pmu_lc_init(&a->lc, now);
     pmu_mo_init(&a->mo, now);
@@ -593,6 +594,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     a->button_prev = btn;
 
     pmu_monitor_update(&a->mon, &a->params, x, &a->ev, now);
+    if (pmu_cur_update(&a->cur, &a->params, x, pmu_mo_open(&a->mo), pmu_mo_locked(&a->mo), &a->ev, now, dt))
+        a->force_off = PMU_EV_LOCKED_CURRENT;
     pmu_bat_input_t bi = {.hall_mv = raw->adc_hall_mv, .charge_ma = x->charge_ma, .batt_ma = x->batt_ma,
                           .rest_mv = x->rest_mv, .uv_stage = a->mon.uv_stage};
     pmu_bat_update(&a->bat, &a->params, &bi, &a->ev, now, dt);

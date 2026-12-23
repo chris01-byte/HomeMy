@@ -25,6 +25,11 @@ ereignisse:
   - {code: 0x0201, name: I_WARN, bezeichnung: "Akkustrom hoch: Warnung", stufe: warnung, loeschen: auto, wert: "Akkustrom, mA", quelle: FW-50}
   - {code: 0x0202, name: I_STOP, bezeichnung: "Akkustrom zu hoch: Antriebe gestoppt", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Akkustrom, mA", quelle: FW-50}
   - {code: 0x0203, name: IDLE_CURRENT, bezeichnung: "Strom im Stillstand zu hoch", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Strom, mA", quelle: FW-52}
+  - {code: 0x0204, name: CURRENT_MISMATCH, bezeichnung: "Strom fließt an den Antrieben vorbei oder eine Strommessung ist falsch", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Akkustrom minus Motion-Strom, mA", quelle: FW-53}
+  - {code: 0x0205, name: LOCKED_CURRENT, bezeichnung: "Hoher Strom trotz gesperrter Antriebe: Hauptschalter öffnet", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Akkustrom, mA", quelle: FW-53}
+  - {code: 0x0206, name: REVERSE_CURRENT, bezeichnung: "Strom fließt in den Akku zurück", stufe: warnung, loeschen: auto, wert: "Akkustrom, mA (negativ)", quelle: FW-54}
+  - {code: 0x0207, name: REVERSE_CHARGE, bezeichnung: "Rückladung beendet", stufe: info, loeschen: auto, wert: "Ladung, mAs", quelle: FW-54}
+  - {code: 0x0208, name: REVERSE_STOP, bezeichnung: "Rückstrom in den Akku zu groß oder wiederholt", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Ladung, mAs", quelle: FW-54}
   # 0x03 Temperatur
   - {code: 0x0301, name: T_WARN, bezeichnung: "Platinentemperatur: Warnung", stufe: warnung, loeschen: auto, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0302, name: T_STOP, bezeichnung: "Platinentemperatur: Antriebe gestoppt", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}

@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "pmu/battery.h"
+#include "pmu/currents.h"
 #include "pmu/events.h"
 #include "pmu/ina228.h"
 #include "pmu/isotp.h"
@@ -156,6 +157,7 @@ typedef struct {
     uint8_t chop_drops, chop_drop_next;
     bool chop_ready_prev;
     pmu_delay_t f_chop_on, f_chop_stuck_ready, f_chop_fault;
+    pmu_currents_t cur;
     pmu_battery_t bat;       /* charging and state of charge */
     pmu_isotp_t tp;          /* bulk transfer 0x330 / 0x331 */
     pmu_update_t up;         /* firmware update over CAN */

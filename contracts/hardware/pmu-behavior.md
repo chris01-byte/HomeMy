@@ -39,6 +39,12 @@ Only then the state is ENABLED.
 - **Gate open.** A motion bus more than `bus_drop_stop_mv` below the system bus for 20 ms closes the gate (MOTION_BUS_DROP): a bad contact at the gate driver would leave the MOSFETs half open, and short gaps would switch the drives off and on again unnoticed. After every loss of the motion bus Linux sets limits and references of the drives again before it moves them.
 - **Main switch.** TH20 more than `t_main_excess_dc` above TH21: MAIN_SWITCH_HOT, because without full gate voltage the current flows through one MOSFET or through body diodes.
 
+## Current Beside the Drives and into the Battery
+
+- Gate open: battery current minus motion current above `i_other_max_ma`, or motion current more than 7 A above the battery current, for 1 s: CURRENT_MISMATCH, planned stop. Behind it is a partial short between main switch and outputs, or a broken connection in one of the current measurements.
+- Gate closed: battery current above `i_locked_max_ma` for 1 s: LOCKED_CURRENT. The PMU opens the main switch at once, without waiting for the computer.
+- Current into the battery above `i_reverse_ma` for 0.3 s: REVERSE_CURRENT, and REVERSE_CHARGE with the charge when it ends. More than `reverse_charge_max_mas` in one go, or a second time within 10 min, stops motion as planned (REVERSE_STOP). A healthy reverse blocking conducts for less than 0.2 s after a current peak.
+
 ## Brake Chopper
 
 - While the gate is open, times without the ready signal add up and fade ten times slower; at `chop_ready_wait_ms`, or at five losses within 10 s, CHOP_NOT_READY stops motion as planned, above `ov_no_chopper_stop_mv` at once.

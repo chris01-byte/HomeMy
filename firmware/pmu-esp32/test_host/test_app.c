@@ -57,6 +57,7 @@ typedef struct {
     double main_drop_v, j15_c;                /* drop across the main switch; temperature of the resistor bank */
     double fall_v_ms, leak_v;                 /* discharge of the motion bus; level a partly shorted switch holds */
     double gate_drop_v;                       /* the open gate conducts badly */
+    double other_a, reverse_a, imon_lost_a;   /* current beside the drives, into the battery, missing at IMON */
     bool j15_open, ready_stuck, chop_active, no_fast_watch;
     bool gate, tripped;                       /* motion gate; closed by the 0.2 ms current watch */
     double trip_a;
@@ -102,9 +103,10 @@ static pmu_raw_t board_raw(const board_t *b)
 {
     bool ready = (b->chopper_works && b->bus_up_ms >= 50) || b->ready_stuck;
     double motion_a = b->motion_a + (b->gate ? b->short_a + b->bank_a : 0.0);
-    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : 3000 + (int32_t)lround(motion_a * 1000),
+    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : b->reverse_a > 0 ? -(int32_t)lround(b->reverse_a * 1000)
+                             : 3000 + (int32_t)lround((motion_a + b->other_a) * 1000),
                    .ina_dc = 400, .adc_sys_mv = bus_adc(b->sys_v), .adc_motion_mv = bus_adc(b->bus_v),
-                   .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
+                   .adc_imon_mv = (int32_t)lround(17 + fmax(0, motion_a - b->imon_lost_a) * 9.995),
                    .ramp_trip = b->tripped, .ramp_trip_mv = (int32_t)lround(17 + b->trip_a * 9.995),
                    .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
                    .adc_th20_mv = ntc_adc(35, 3380), .adc_th21_mv = ntc_adc(36, 3380), 
@@ -782,6 +784,62 @@ static void test_switch_partly_shorted(void)
     CHECK(inhibit() == 0 && W.defects == 0);
 }
 
+static void test_current_checks(void)
+{
+    /* Partial short beside the drives: planned stop; if the current stays with the gate closed, the main switch opens. */
+    enabled();
+    W.board.motion_a = 20;
+    W.board.other_a = 7;                                       /* 10 A with the base load: still normal */
+    run_ms(3000);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.other_a = 12;
+    run_ms(900);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && abs(event_value(PMU_EV_CURRENT_MISMATCH) - 15000) < 150);
+    W.board.motion_a = 0;
+    W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_LOCKED && W.pins.main_hold);
+    run_ms(1100);
+    CHECK(!W.pins.main_hold && event_value(PMU_EV_POWER_OFF) == PMU_EV_LOCKED_CURRENT);
+
+    /* Broken connection in the current measurement: 25 A of the drives are missing in the reading. */
+    enabled();
+    W.board.motion_a = 30;
+    W.board.imon_lost_a = 25;
+    run_ms(1100);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_CURRENT_MISMATCH));
+    enabled();
+    W.board.motion_a = 30;
+    W.board.imon_lost_a = -12;                                 /* reads too much, or the battery current reads too low */
+    run_ms(1100);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && event_value(PMU_EV_CURRENT_MISMATCH) < -8000);
+
+    /* Reverse current. A healthy blocking conducts for less than 0.2 s: nothing to report. */
+    enabled();
+    W.board.reverse_a = 20;
+    run_ms(190);
+    W.board.reverse_a = 0;
+    run_ms(2000);
+    CHECK(!saw(&W.bus, PMU_EV_REVERSE_CURRENT));
+    W.board.reverse_a = 2;                                     /* once, 2 A for 1 s: reported with its charge */
+    run_ms(1000);
+    W.board.reverse_a = 0;
+    run_ms(1500);
+    CHECK(saw(&W.bus, PMU_EV_REVERSE_CURRENT) && abs(event_value(PMU_EV_REVERSE_CHARGE) - 2000) < 100);
+    CHECK(status()[2] == PMU_MS_ENABLED && !saw(&W.bus, PMU_EV_REVERSE_STOP));
+    W.board.reverse_a = 1;                                     /* again within ten minutes */
+    run_ms(400);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_REVERSE_STOP));
+    enabled();
+    W.board.reverse_a = 10;                                    /* more than 3 As in one go */
+    run_ms(280);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && event_value(PMU_EV_REVERSE_STOP) > 3000);
+}
+
 /* One cycle in which the lines pulsed low between two samples; the latch has fallen with them. */
 static void pulse(uint16_t lines, bool latch)
 {
@@ -1375,6 +1433,7 @@ int main(void)
     test_switch_partly_shorted();
     test_bus_drop_while_enabled();
     test_cause_of_hardware_stop();
+    test_current_checks();
     test_param_over_can();
     test_damaged_parameter_copy();
     test_recorder_in_app();

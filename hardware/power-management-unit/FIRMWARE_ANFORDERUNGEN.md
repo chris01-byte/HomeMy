@@ -76,6 +76,8 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-50 | Warnung über 45 A nach 1 s, Stopp über 50 A nach 2 s (Startwerte). Das hält den Dauerstrom des BMS (50 A) ein. | SW-001 |
 | FW-51 | Der Software-Stopp wirkt, bevor das Motion-Gate bei 57–64 A nach 0,35–0,68 s auslöst. | Grundsatz |
 | FW-52 | Ruhestromprüfung: Ist Motion eingeschaltet, aber keine Bewegung angefordert, und liegt der Motion-Strom (`MOTION_IMON_ADC`) länger als die Prüfzeit über der Ruhestromschwelle, sperrt die Firmware Motion und meldet einen Fehler. Die Schwelle liegt über dem gemessenen Haltestrom im Stillstand und möglichst unter der Belastbarkeit der dünnsten Leitung (Lift-Wandler, 1,0 mm², rund 13 A). Die Abgänge haben keine eigenen Sicherungen (E3); diese Prüfung ist der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A, und sie wirkt nur im Stillstand. | E3 (GP-19) |
+| FW-53 | Strom neben den Antrieben: Liegt der Akkustrom bei offenem Gate länger als 1 s um mehr als 11 A (nach Zweipunktabgleich 10 A) über dem Motion-Strom, stoppt die Firmware geordnet. Fließen bei gesperrtem Gate länger als 1 s mehr als 8 A aus dem Akku, öffnet sie den Hauptschalter sofort. | SW-001 |
+| FW-54 | Rückstrom in den Akku ab 0,5 A länger als 0,3 s melden und die Rückladung protokollieren; bei mehr als 3 As oder bei Wiederholung innerhalb von 10 min geordnet stoppen. | BAT-003, Entscheidung 2026-12-23 |
 
 ### Motion-Freigabe
 
