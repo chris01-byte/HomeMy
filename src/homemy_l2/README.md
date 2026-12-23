@@ -97,7 +97,9 @@ shapes in the arm's URDF.
   right in front of a well visible surface, and rays that hit the robot itself, are dropped.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
-  the head at 5.55 Hz it can be missing for 2.4 s.
+  the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
+  place that arms, tower or the self filter hide stays for up to 60 s, until a ray passes its place
+  or the robot has moved so that it can see it again.
 - The floor does not jump: a low platform in front of the wheels does not become the floor. The
   IMU of the L2 decides: a tilted robot feels it. Without `l2/imu` nothing is published after 2.5 s
   (`floor_differs`), and the new floor is taken over after 10 s.
@@ -185,7 +187,7 @@ Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 cloud
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
 most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
 both arms, and 18 ms; its obstacles are then at most 150 ms old. This was before it remembered
-obstacles: now it needs about 27 ms per cloud in a furnished room.
+obstacles: now it needs 30 to 90 ms per cloud on one core here, one arrives every 115 ms.
 
 The household scenes and the robot model of the mounting study are available through
 [`tools/lidar_study/kuenstlicher_l2.py`](../../tools/lidar_study/README.md).

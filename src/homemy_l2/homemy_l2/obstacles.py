@@ -50,9 +50,20 @@ class Result:
 def outside(points, shapes, margin):
     """Mask of the points that lie in none of the shapes."""
     keep = np.ones(len(points), bool)
-    for shape in shapes:
-        near = np.flatnonzero(keep & (np.abs(points - shape.centre) <= shape.reach() + 2 * margin).all(axis=1))
-        keep[near[shape.inside(points[near], margin)]] = False
+    if not len(shapes) or not len(points):
+        return keep
+    centres, reach = np.array([s.centre for s in shapes]), np.array([s.reach() for s in shapes]) + 2 * margin
+    low, high = (centres - reach[:, None]).min(axis=0), (centres + reach[:, None]).max(axis=0)
+    x, y, z = points.T
+    around = np.flatnonzero((x >= low[0]) & (x <= high[0]) & (y >= low[1]) & (y <= high[1]) & (z >= low[2]) & (z <= high[2]))
+    p = points[around]                          # most points are nowhere near the robot
+    x, y, z = p.T
+    free = np.ones(len(p), bool)
+    for shape, (cx, cy, cz), r in zip(shapes, centres, reach):
+        near = np.flatnonzero(free & (np.abs(z - cz) <= r) & (np.abs(y - cy) <= r) & (np.abs(x - cx) <= r))
+        if len(near):
+            free[near[shape.inside(p[near], margin)]] = False
+    keep[around] = free
     return keep
 
 

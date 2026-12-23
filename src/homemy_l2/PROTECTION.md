@@ -30,6 +30,8 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
+Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way.
+
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
 above a table. `check_arms: false` is only for a robot without arms; the launch file sets it.
@@ -48,7 +50,7 @@ above a table. `check_arms: false` is only for a robot without arms; the launch 
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again within 10 s | doubles the wait, up to 30 s |
-| Something may be hidden: within 5 cm of an arm or 3 cm of the body | goes back up to 12 cm the way it came and looks again |
+| Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came and looks again |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
