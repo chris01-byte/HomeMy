@@ -215,10 +215,11 @@
       ]
     },
     "pmu-external-review": {
-      "when": "external review of PMU revision A3 by a qualified person and an AI agent: review concept, review package, agent prompt, report template, findings format and comparison, finished AI review",
+      "when": "external review of PMU revision A3 by a qualified person and an AI agent: review concept, review package, agent prompt, report template, findings format and comparison, finished AI review, follow-up decisions and status of its findings",
       "files": [
         "hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/README.md",
-        "hardware/power-management-unit/reviews/2026-12-21-externe-pruefung-ki/README.md"
+        "hardware/power-management-unit/reviews/2026-12-21-externe-pruefung-ki/README.md",
+        "hardware/power-management-unit/reviews/2026-12-23-umsetzung-ki-pruefung/README.md"
       ]
     },
     "pmu-fab-quote": {

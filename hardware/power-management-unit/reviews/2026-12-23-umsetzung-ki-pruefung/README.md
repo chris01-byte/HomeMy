@@ -1,0 +1,22 @@
+# Umsetzung der KI-Prüfung der PMU Rev A3
+
+Begonnen am 2026-12-23. Grundlage ist der Prüfbericht unter [`../2026-12-21-externe-pruefung-ki/`](../2026-12-21-externe-pruefung-ki/README.md). Der Bericht ist eine Momentaufnahme und wird nicht mehr geändert; hier steht, was mit den Befunden geschieht.
+
+**Für die prüfende Fachperson (Prüfweg M):** Bitte erst öffnen, wenn der eigene Bericht abgegeben ist.
+
+## Vorgehen (mit dem Projektinhaber vereinbart am 2026-12-23)
+
+1. Die neun hohen Befunde und die zwölf Entscheidungen aus der Maßnahmenliste einzeln besprechen.
+2. Danach Platine, Stückliste und Bestelltext in einem Durchgang ändern (Pakete P1 bis P4) und gezielt nachprüfen. An der Platine ändert sich nichts ohne ausdrückliche Zusage.
+3. Firmware und Schnittstellen (P5, P6), Prüfstand-Anleitung (P7), Einkaufs- und Montageliste (P8), Unterlagen (P9).
+4. Paket P10 sammeln bis zur nächsten Fassung.
+
+Jeder der 326 Befunde steht in [`status.csv`](status.csv) mit einem Stand: offen, entschieden (Entscheidung liegt vor, Umsetzung folgt), behoben, angenommen, verschoben oder abgelehnt. Alle Freigaben bleiben `false`.
+
+## Entscheidungen des Projektinhabers
+
+Nummern wie in [`MASSNAHMEN.md`](../2026-12-21-externe-pruefung-ki/MASSNAHMEN.md).
+
+| Nr. | Frage | Entscheidung | Datum | Befunde | Was daraus folgt |
+|---|---|---|---|---|---|
+| 3 | Darf kurz Strom in den Akku zurückfließen? | **Ja, höchstens 3 Amperesekunden je Bremsvorgang.** | 2026-12-23 | K-001, K-087, K-209 | BAT-003 um diese Ausnahme ergänzen (P9). Firmware meldet Rückstrom ab 0,3 s und stoppt bei Wiederholung geplant (P6). Rückstromsperre vor dem ersten Versuch mit Akku und Antrieben am Prüfstand prüfen und die Rückladung messen (P7). Keine Änderung an der Platine. |
