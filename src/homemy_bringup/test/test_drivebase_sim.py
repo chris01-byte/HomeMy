@@ -33,6 +33,7 @@ class Bench:
         self.drive_state = None
         self.sim = None
         self.truth = []  # (time, x, y, yaw)
+        self.commanded = None  # time of the last command
         self.odom = None
         self.node.create_subscription(String, "/homemy/drivebase/state_json", self._setter("drive_state"), 10)
         self.node.create_subscription(String, "/homemy/sim/status_json", self._setter("sim"), 10)
@@ -48,7 +49,9 @@ class Bench:
     def _on_truth(self, message):
         q = message.pose.orientation
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
-        self.truth.append((time.monotonic(), message.pose.position.x, message.pose.position.y, yaw))
+        # The time of the pose, not of its arrival: a machine that stands still for a moment delivers in bursts.
+        at = message.header.stamp.sec + message.header.stamp.nanosec * 1e-9
+        self.truth.append((at, message.pose.position.x, message.pose.position.y, yaw))
         del self.truth[:-3000]
 
     def _on_odom(self, message):
@@ -64,6 +67,7 @@ class Bench:
                 twist = Twist()
                 twist.linear.x, twist.angular.z = command
                 self.commands.publish(twist)
+                self.commanded = self.node.get_clock().now().nanoseconds * 1e-9
                 next_publish = time.monotonic() + 0.05
             self.executor.spin_once(timeout_sec=0.01)
 
@@ -75,11 +79,11 @@ class Bench:
                 return
         raise AssertionError(f"not reached in {timeout:.0f} s: {what}; drive state: {self.drive_state}")
 
-    def moved(self, seconds):
-        """Distance and yaw change over the last ``seconds``."""
+    def moved(self, seconds, until=None):
+        """Distance and yaw change over the last ``seconds``, or over those before ``until``."""
 
-        now = time.monotonic()
-        points = [p for p in self.truth if p[0] >= now - seconds]
+        until = self.truth[-1][0] if until is None else until
+        points = [p for p in self.truth if until - seconds <= p[0] <= until]
         assert len(points) >= 2, "no ground truth"
         distance = math.hypot(points[-1][1] - points[0][1], points[-1][2] - points[0][2])
         yaw = math.atan2(math.sin(points[-1][3] - points[0][3]), math.cos(points[-1][3] - points[0][3]))
@@ -120,7 +124,7 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
 
             # Straight ahead: the commanded speed arrives at the wheels.
             bench.spin(3.0, command=(0.20, 0.0))
-            distance, yaw = bench.moved(1.0)
+            distance, yaw = bench.moved(1.0, until=bench.commanded)
             assert 0.17 <= distance <= 0.22, distance
             assert abs(yaw) < 0.03
             assert bench.odom[2] == pytest.approx(0.20, abs=0.02)
