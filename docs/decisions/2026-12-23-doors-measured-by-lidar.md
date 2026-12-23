@@ -48,6 +48,8 @@ Real software in the 3D simulation, a round of four rooms each with 30, 35 and 4
 | Beside the middle of the door | 1.7 cm on average, 5.5 cm at worst | 0.5 cm on average, 1.5 cm at worst (24 doors) |
 | Closest to anything | 4 to 6 cm | 8 cm |
 
+Repeated with the smaller planner circle, 30 and 40 kg: 8 of 8 missions, 16 of 16 doors at the first attempt. One mission needed a second attempt at the goal, not at a door (`stateful`, see `2026-12-23-drive-like-amadeus.md`).
+
 The measurement alone: middle of the door within 0.7 cm, from 0.15 m behind to 1.5 m in front; 3 cm in the rare case that a blind sector hides an edge. Then the opening looks wider than before, and the measurement is not used.
 
 ## Impact

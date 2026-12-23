@@ -16,6 +16,7 @@ The drive software was ported from Amadeus on 2026-08-28 and 2026-11-16, before 
 - **Setpoints every 100 ms** instead of every 50 ms, so that a ramp ends before the next setpoint comes. Stops do not wait for this.
 - **Planner:** plans for a circle of 0.29 m around the axle, about as wide as the arms; in doors the LiDAR corrects its path (`2026-12-23-doors-measured-by-lidar.md`). `max_angular_accel` 20.0 instead of 2.0, lookahead 0.30 m, no reverse commands, local costmap with 2.5 cm cells.
 - **LiDAR noise near by:** beams shorter than 1.5 m are averaged with their two neighbours on each side, if those hit the same surface. The local footprint follows the rounded corners to within 2 mm and needs no padding; the motion gate keeps 3 cm around the exact outline.
+- **Arriving:** the controller no longer remembers that it was inside the 15 cm around the goal (`stateful: false`, as the goal checker and as in the older Nav2 on Amadeus). With the new default a position that moved by 1 cm at that moment ended the attempt after 20 s of turning on the spot (seen once in more than 50 missions, reproduced with the controller alone).
 - **After finding its position** the robot empties the global costmap once. Before that, scans land in the wrong place; such marks closed a door out of sight for good (found by the end-to-end test).
 - **Motion gate:** 3 cm side margin like the L2 zones at this speed, and at least two scan points instead of one.
 

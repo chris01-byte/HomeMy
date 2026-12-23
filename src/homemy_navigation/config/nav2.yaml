@@ -93,6 +93,9 @@ controller_server:
       stateful: false
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      # Like the goal checker. Jazzy's default is true: the controller then remembers that it arrived and never
+      # drives closer again. If the position moves by 1 cm at that moment, it turns until the time is up.
+      stateful: false
       desired_linear_vel: 0.10         # wie Amadeus (Entscheidung des Projektinhabers, 2026-12-23)
       lookahead_dist: 0.30             # 0.40 cut the corner in front of doors
       min_lookahead_dist: 0.25

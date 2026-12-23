@@ -116,6 +116,13 @@ def test_the_controller_drives_the_door_path_or_the_planners_path():
     assert planning == {"{path}"}
 
 
+def test_controller_and_goal_checker_agree_on_what_arrived_means():
+    """Neither remembers it: a corrected position must not count as arrived, and the robot must drive the rest."""
+
+    server = NAV2["controller_server"]["ros__parameters"]
+    assert server["goal_checker"]["stateful"] is False and server["FollowPath"]["stateful"] is False
+
+
 def test_unknown_space_is_never_free():
     server = NAV2["planner_server"]["ros__parameters"]
     for name in server["planner_plugins"]:
