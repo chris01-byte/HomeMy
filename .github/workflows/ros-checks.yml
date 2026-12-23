@@ -43,6 +43,8 @@ jobs:
           # The drive driver uses the Modbus library versions it was proven with.
           apt-get install -y python3-pip
           python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
+          # The physics of the homes in three dimensions, for the tests of homemy_simulation.
+          python3 -m pip install --break-system-packages -r src/homemy_simulation/requirements-mujoco.txt
       - name: Build the pinned vendor LiDAR driver (unchanged source, own workspace)
         run: |
           source /opt/ros/jazzy/setup.bash
