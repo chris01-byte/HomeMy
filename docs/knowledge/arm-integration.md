@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at `main` `ea1c77c` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `9d3827c` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Hardware
 
@@ -40,10 +40,14 @@ Rules for HomeMy:
 - **Lift:** in rest at most 0.05 m down, in "camera front" at most 0.15 m; "carry", "ready" and "carry at the table" are free over the whole travel. The lift control and the movement gate must enforce this; both are still open.
 - **Hand near the bell:** while the arm hangs, J5 never turns, because MoveIt's shapes of the open fingers touch the bell. From rest, J4 lifts to 50° first, then J5 turns to "camera front" (in the arm's `main` since `62e6405`).
 - **Power loss in "camera front":** the hand falls back with the fingers across, 5 mm from the bell when fully open and 18 mm when half open (Simulation). Open: a rule that the gripper opens at most halfway away from the table.
+- **Motion bus:** the PMU switches both arms, drive and lift together (`TOP-003`, `MOT-005`; confirmed by the owner on 2026-12-23); no arm and no motor can be switched alone. Lift and drive hold without power, their gears are self-locking. Both arms fall into the hanging pose and both need a new release, so before switching off on purpose, the other arm puts down what it holds. The motors count from where they stand when the bus comes back: switch it on only while both arms hang freely. Otherwise J2 can read 72° off, and the release is refused until the bus has been switched off and on once more.
+- **Setting the CAN ids:** only one motor may be plugged into the bus at a time. They all ship with the same id, and the PMU cannot power them one by one. The arm repository's `tools/einrichten` sets id, counting range and zero and releases no motor (branch `claude/motor-einrichten`, tried on the motor fake only).
+- **CAN ids, proposed on 2026-12-23, not confirmed by the owner:** right arm 1 to 6, left arm 11 to 16. HomeMy plans all twelve motors on one CAN bus ([decision of 2026-09-10](../decisions/2026-09-10-battery-monitor-and-power-architecture.md)), while the arm repository had numbered every arm 1 to 6. Different ids also fit two separate buses: with the cables swapped, no motor answers instead of the wrong arm moving. `motoren.yaml` describes only the right arm so far; the left one needs its own file.
 
 ## Open points that touch HomeMy
 
 - Power: current per arm and the lift bus are open in the PMU work. The torque limits in the motors (above) also cap their current.
+- Release after a power loss: without power the arm motors forget their turns, and J2 (5:1) can then read 72° off, inside its allowed range. `arm/freigeben` therefore refuses unless the reported angles are plausible, and after a power loss the arm must hang freely (Simulation, 2026-12-23; arm repository, `docs/treiber.md`). The `message` of a refusal names joint, reason and remedy; HomeMy shows it to the person. An arm lying on a table has to be taken off first, see the rule for the motion bus.
 - Release and computing time: HomeMy releases the arm through `arm/freigeben`, not through the controller_manager, and gives `ros2_control_node` and `arm_waechter` real-time priority (SCHED_FIFO 50). In the simulation the set points reach the watchdog at most 45 ms old; the motors stop after 200 ms without set points.
 - ROS transport: the arm's start files switch Fast DDS from shared memory to UDP (`FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`), because a crashing program, even a mere listener, could stop the motor chain (Simulation, 2026-12-23; arm repository, `docs/netzwerk.md`). HomeMy sets the same for every ROS program on the robot computer, and never together with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, which silently switches shared memory back on.
 - Camera time stamps: the driver of the Gemini must stamp each image with the time it was taken, in the robot computer's clock. The arm uses only images taken after it has stopped; with device time it would refuse to measure.
