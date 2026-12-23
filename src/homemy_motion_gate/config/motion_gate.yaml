@@ -22,3 +22,9 @@ motion_gate:
     protection_min_points: 2
     protection_horizon_s: 1.0
     protection_min_lookahead_m: 0.05
+    # In a narrow door that the LiDAR has just measured less is enough beside the robot: 1 cm, in the narrowest 0.5 cm
+    # (owner decision 2026-12-23). Only in a mission, only up to this speed, only while door_path says so. Ahead and
+    # behind protection_margin_m stays.
+    door_side_margin_min_m: 0.005
+    door_side_margin_max_linear_mps: 0.05
+    door_side_margin_timeout_s: 0.5

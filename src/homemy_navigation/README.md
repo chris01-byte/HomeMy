@@ -75,7 +75,7 @@ Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je
 3. Was nur der L2 sieht, zählt beim Anfahren und dahinter als Hindernis. Vermessen wird die Tür allein mit dem genaueren kleinen Laser.
 4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
 
-**Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Genau so viel verlangt die Bewegungsfreigabe, deshalb **hält er dort heute vor den Pfosten an**; der Abstand zur Seite ist eine offene Entscheidung des Projektinhabers.
+**Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Auf der gemessenen Linie genügt der Bewegungsfreigabe dort seitlich 1 cm, unter 0,70 m Breite 0,5 cm (Entscheidung des Projektinhabers, 23.12.2026); nach vorn und hinten bleiben 3 cm.
 
 Bei breiteren Türen bleibt im Zweifel der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.
 

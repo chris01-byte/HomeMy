@@ -25,15 +25,18 @@ from rclpy.qos import (
     qos_profile_sensor_data,
 )
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Float32, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_motion_gate.gate_core import (
+    MODE_MISSION,
     GateConfig,
     GateInputs,
     ModeLimits,
     MotionGate,
     Stamped,
+    fresh,
+    select_mode,
 )
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points
 
@@ -90,6 +93,10 @@ class MotionGateNode(Node):
         declare("protection_horizon_s", 1.0)
         declare("protection_min_lookahead_m", 0.05)
         declare("protection_min_points", 2)
+        declare("door_side_margin_topic", "/homemy/door_path/side_margin")
+        declare("door_side_margin_min_m", 0.03)
+        declare("door_side_margin_max_linear_mps", 0.05)
+        declare("door_side_margin_timeout_s", 0.5)
 
         def value(name):
             return self.get_parameter(name).value
@@ -121,6 +128,11 @@ class MotionGateNode(Node):
                 clear_time_s=float(value("clear_time_s")),
             )
         )
+        self.door_side_min, self.door_side_timeout = float(value("door_side_margin_min_m")), float(value("door_side_margin_timeout_s"))
+        self.door_side_speed = float(value("door_side_margin_max_linear_mps"))
+        if not 0.0 < self.door_side_min <= self.guard.margin_m:
+            raise ValueError("door_side_margin_min_m must be positive and not above protection_margin_m")
+        self.door_side: Optional[Stamped] = None
         self.base_frame = str(value("base_frame"))
         self.inputs = GateInputs()
         self.points = np.empty((0, 2))
@@ -145,6 +157,7 @@ class MotionGateNode(Node):
         self.create_subscription(
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
         )
+        self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
 
         rate = float(value("publish_rate_hz"))
@@ -170,6 +183,22 @@ class MotionGateNode(Node):
 
     def _on_nav(self, message: Twist) -> None:
         self.inputs.nav_command = Stamped((message.linear.x, message.angular.z), self._now())
+
+    def _on_door_side(self, message: Float32) -> None:
+        self.door_side = Stamped(float(message.data), self._now())
+
+    def _side_margin(self, v: float) -> Optional[float]:
+        """The smaller margin beside the robot in a measured narrow door, None: the usual one all round.
+
+        Only for a mission at walking pace and only while door_path says so. How small it may get is decided here.
+        """
+
+        now = self._now()
+        if (not fresh(self.door_side, now, self.door_side_timeout) or not self.door_side.value > 0.0      # NaN as well
+                or abs(v) > self.door_side_speed + 1e-6 or select_mode(self.inputs, now, self.gate.config) != MODE_MISSION):
+            return None
+        side = max(self.door_side_min, self.door_side.value)
+        return side if side < self.guard.margin_m else None
 
     def _sensor_pose(self, frame: str) -> Optional[Tuple[float, float, float]]:
         if self.sensor_pose is not None and self.sensor_pose[0] == frame:
@@ -201,7 +230,7 @@ class MotionGateNode(Node):
         self.inputs.scan_received_at = self._now()
 
     def _protection(self, v: float, w: float):
-        result = self.guard.check(v, w, self.points)
+        result = self.guard.check(v, w, self.points, self._side_margin(v))
         return result.allowed, result.reason
 
     def _tick(self) -> None:
@@ -224,6 +253,7 @@ class MotionGateNode(Node):
                 "mode": decision.mode,
                 "open": decision.open,
                 "reasons": list(decision.reasons),
+                "side_margin_m": self._side_margin(decision.command[0]) or self.guard.margin_m,
                 "command": {"linear_mps": decision.command[0], "angular_rps": decision.command[1]},
                 "time": time.time(),
             }

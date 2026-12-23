@@ -50,6 +50,12 @@ class Outline:
             found = np.minimum(found, self._box(points, *self.arms, 0.0))
         return found
 
+    def grown(self, along: float, across: float) -> "Outline":
+        """The outline with this much more ahead and behind, and this much more at the sides."""
+
+        arms = None if self.arms is None else (self.arms[0] - along, self.arms[1] + along, self.arms[2] + across)
+        return Outline(self.x_min - along, self.x_max + along, self.y_half + across, self.corner_radius + min(along, across), arms)
+
     @staticmethod
     def _box(points: np.ndarray, x_min: float, x_max: float, y_half: float, radius: float) -> np.ndarray:
         centre = np.array([(x_max + x_min) / 2, 0.0])
@@ -135,7 +141,14 @@ class FootprintGuard:
             y = np.zeros_like(t)
         return np.stack((x, y, yaw), axis=1)
 
-    def check(self, v: float, w: float, points: np.ndarray) -> ProtectionResult:
+    def check(self, v: float, w: float, points: np.ndarray, side_margin_m: Optional[float] = None) -> ProtectionResult:
+        """side_margin_m: less than ``margin_m`` is enough beside the robot, as in a door that has just been measured."""
+
+        beside = None
+        if side_margin_m is not None:
+            if not 0.0 < side_margin_m <= self.margin_m:
+                raise ValueError("the side margin must be positive and not above the margin")
+            beside = self.outline.grown(self.margin_m, side_margin_m)
         points = np.asarray(points, dtype=float).reshape(-1, 2)
         points = points[np.isfinite(points).all(axis=1)]
         if len(points) == 0:
@@ -166,7 +179,8 @@ class FootprintGuard:
                 axis=1,
             )
             distance = self.outline.signed_distance(local)
-            closing = (distance < self.margin_m) & (distance < distance_now - 1e-4)
+            too_close = distance < self.margin_m if beside is None else beside.signed_distance(local) < 0.0
+            closing = too_close & (distance < distance_now - 1e-4)
             if closing.sum() >= self.min_points:
                 return ProtectionResult(False, nearest, "obstacle")
         return ProtectionResult(True, nearest, "clear")

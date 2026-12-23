@@ -13,7 +13,7 @@ from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Float32, String
 from tf2_ros import StaticTransformBroadcaster
 
 from homemy_motion_gate.motion_gate_node import MotionGateNode
@@ -33,6 +33,8 @@ def harness():
         parameter_overrides=[
             Parameter("geometry_file", value=str(GEOMETRY)),
             Parameter("clear_time_s", value=0.3),
+            Parameter("protection_margin_m", value=0.03),
+            Parameter("door_side_margin_min_m", value=0.005),
         ],
     )
     driver = rclpy.create_node("gate_test_driver", context=context)
@@ -61,20 +63,27 @@ def harness():
         "estop": driver.create_publisher(Bool, "/homemy/safety/estop", 10),
         "teleop": driver.create_publisher(Twist, "/homemy/cmd_vel/teleop", 10),
         "scan": driver.create_publisher(LaserScan, "/scan_masked", qos_profile_sensor_data),
+        "nav": driver.create_publisher(Twist, "/homemy/cmd_vel/nav", 10),
+        "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
+        "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
     }
+    h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
     h.wall_at = None
     h.silent = False
     h.command = (0.15, 0.0)
 
     def publish_inputs():
-        pubs["mapping"].publish(Bool(data=True))
-        pubs["mission"].publish(Bool(data=False))
+        pubs["mapping"].publish(Bool(data=not h.mission))
+        pubs["mission"].publish(Bool(data=h.mission))
+        pubs["ready"].publish(Bool(data=True))
+        if h.door is not None:
+            pubs["door"].publish(Float32(data=h.door))
         pubs["lifecycle"].publish(String(data="READY"))
         pubs["estop"].publish(Bool(data=False))
         if not h.silent:
             twist = Twist()
             twist.linear.x, twist.angular.z = h.command
-            pubs["teleop"].publish(twist)
+            pubs["nav" if h.mission else "teleop"].publish(twist)
         scan = LaserScan()
         scan.header.frame_id = "lidar_link"
         scan.angle_min = -math.pi
@@ -86,6 +95,8 @@ def harness():
         if h.wall_at is not None:
             for i in range(170, 191):  # straight ahead, +-10 degrees
                 ranges[i] = h.wall_at
+        for x, y in h.posts:
+            ranges[round(math.degrees(math.atan2(y, x - 0.0694)) + 180)] = math.hypot(x - 0.0694, y)
         scan.ranges = ranges
         pubs["scan"].publish(scan)
 
@@ -139,6 +150,41 @@ def test_mapping_command_passes_and_stops_on_release_silence_and_obstacle(harnes
     harness.command = (-0.1, 0.0)
     harness.run(0.8)
     assert harness.out[-1] == pytest.approx((-0.1, 0.0))
+
+
+def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_and_only_while_it_is_told(harness):
+    harness.posts = [(x, s * 0.33) for x in (-0.03, -0.02, -0.01, 0.0) for s in (1, -1)]      # 2 cm beside the arms, just ahead
+    harness.mission, harness.command = True, (0.05, 0.0)
+    harness.run(1.5)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["obstacle"]
+    assert harness.status[-1]["side_margin_m"] == pytest.approx(0.03)
+
+    harness.door = 0.01
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0)) and harness.status[-1]["side_margin_m"] == pytest.approx(0.01)
+    harness.door = 0.0001                               # however little is asked for, 0.5 cm stay
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0)) and harness.status[-1]["side_margin_m"] == pytest.approx(0.005)
+
+    harness.command = (0.08, 0.0)
+    harness.run(0.5)
+    assert harness.out[-1] == (0.0, 0.0)
+    harness.command = (0.05, 0.0)
+    for nonsense in (math.nan, -1.0, 0.0):
+        harness.door = nonsense
+        harness.run(0.8)
+        assert harness.out[-1] == (0.0, 0.0), nonsense
+
+    harness.door = 0.01
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+    harness.door = None                                 # door_path has gone silent
+    harness.run(1.0)
+    assert harness.out[-1] == (0.0, 0.0)
+
+    harness.door, harness.mission = 0.01, False         # with the controller the usual margin counts
+    harness.run(1.0)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["mode"] == "mapping"
 
 
 def test_output_is_zero_at_a_fixed_rate_without_inputs():

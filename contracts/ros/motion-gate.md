@@ -23,6 +23,7 @@ Inputs:
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
+| `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door | 0.5 s |
 
 Outputs:
 
@@ -57,6 +58,7 @@ The gate checks every command against the latest masked scan:
 
 - It moves the robot outline (the rounded 400 × 500 mm base and the hanging arms, 620 mm wide, from `homemy_description`) along the commanded motion for 1.0 s, or at least 5 cm.
 - If at least two scan points would come closer to the outline than 3 cm **and** closer than they are now, the command is blocked. 3 cm is also the side margin of the L2 zones at this speed; one point alone may be noise. Motion away from an obstacle stays allowed, so the robot can back out of a stop.
+- **In a narrow door that has just been measured, less is enough beside the robot:** 1 cm, and 0.5 cm in doors below 0.70 m (owner decision 2026-12-23). `door_path` asks for it only on the line it has measured (not older than 2.5 s), while the robot stands on that line and less than 10 degrees askew. The gate grants it only in a mission, only to commands of up to 0.05 m/s, and never less than 0.5 cm, whatever it is told. Ahead and behind the 3 cm stay. Silence, a faster command, or driving with the controller bring them back at the sides too.
 - After a block, a command passes only when the protection has been clear for 0.5 s (clear time).
 - Points in the blind sectors are NaN and ignored.
 
@@ -65,13 +67,15 @@ The values are simulation proposals. Margin, horizon, and clear time are commiss
 Known gaps:
 
 - The protection remembers nothing. An obstacle that lies only in a blind sector, close to the struts, can be hit when the robot turns.
-- Obstacles below the scan plane (164 mm) and at arm height are not seen. The owner accepted this for the laboratory and the prototype.
+- Obstacles below the scan plane (164 mm) and at arm height are not seen by this check. The owner accepted this for the laboratory and the prototype. The Unitree L2 covers them once it is in use (`docs/decisions/2026-12-23-l2-in-navigation.md`).
 - OAK depth is not an input yet.
-- The arms are not in the outline. They are assumed to stay inside the base while driving.
+- 0.5 cm is less than a LiDAR of this kind usually guarantees. It is where the robot stops, not where it drives: that is the measured middle. The range error of the real STL-27L at 0.3 m must be known before the first narrow door (`contracts/hardware/lidar-commissioning.md`).
 
 ## Validation So Far
 
-Simulation only, 2026-11-19:
+Simulation only. 2026-12-23: the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
+
+2026-11-19:
 
 - 32 unit tests of the decision logic: each mode, each missing or stale input, lifecycle states, emergency stop, released and silent controller, clamping, non-finite commands, block and clear time, no latching;
 - 17 unit tests of the protection: outline distances, rounded corners, wall ahead with and without reverse, rotation near a rear obstacle, moving away from a touching point, creeping speed, invalid configuration;

@@ -34,6 +34,9 @@ class Limits:
     margin: float = 0.03                # what the motion gate keeps free around the outline
     slack: float = 0.02                 # noise of the scan and error of the controller on top
     narrow: float = 0.75                # below this only straight, slowly, and on a measured line
+    side: float = 0.01                  # so close may the robot come at its sides there (owner, 2026-12-23) ...
+    side_tight: float = 0.005           # ... and here, below ``tight``
+    tight: float = 0.70
     narrowest: float = 0.635            # measured: below this the robot does not fit
     map_error: float = 0.08             # so much narrower may a door be on the map
     door_width: float = 1.00            # wider openings need no help
@@ -592,6 +595,22 @@ class DoorPath:
             if along < 0.0:
                 for key, value in sides(seen, scan).items():
                     p.picture[key] = 0.7 * p.picture.get(key, value) + 0.3 * value
+
+    def side_margin(self, robot) -> Optional[float]:
+        """How close the robot may come at its sides, where it is now: only on the measured line through a narrow door.
+
+        None everywhere else. The motion gate decides whether it follows (contracts/ros/motion-gate.md).
+        """
+
+        for p in self.passages:
+            if p.passed or not p.fitted or p.used is None or p.seen is None or p.width() >= self.limits.narrow:
+                continue
+            along, across = p.used.beside([robot[:2]])[0]
+            turned = math.remainder(robot[2] - p.used.door.yaw, 2.0 * math.pi)
+            room = p.seen.width / 2 - self.limits.half_width
+            if -self.limits.before < along < p.after + 0.05 and abs(across) < room + 0.01 and abs(turned) < math.radians(10.0):
+                return self.limits.side_tight if p.seen.width < self.limits.tight else self.limits.side
+        return None
 
     def _still_fits(self, ahead: List[Passage], robot, scan: np.ndarray, more: np.ndarray) -> bool:
         """The last path is still right: no door has moved, and nothing came close.

@@ -12,6 +12,8 @@ goes on. Near a narrow door the node names the controller that drives slowly and
 With the Unitree L2 (/l2/obstacles) the way to and from a door also keeps clear of what the small LiDAR cannot see, such
 as an open drawer or a table top.
 
+On the measured line through a narrow door it tells the motion gate how little room is enough beside the robot.
+
 The node commands no motion; controller and motion gate check the path like any other.
 """
 
@@ -32,7 +34,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import LaserScan, PointCloud2
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.door_path import DoorPath, seen_by_the_l2_alone
@@ -99,6 +101,7 @@ class DoorPathNode(Node):
         declare("odom_topic", "/odom")
         declare("turning_rps", 0.10)
         declare("bridge_s", 3.0)
+        declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("l2_topic", "/l2/obstacles")    # silent without the L2
         declare("robot_height_m", 1.40)         # as in the costmap layer of the L2
         value = lambda name: self.get_parameter(name).value         # noqa: E731
@@ -119,6 +122,9 @@ class DoorPathNode(Node):
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
+        self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
+        self.side_for, self.fitted_at = Duration(seconds=float(value("side_margin_s"))), None
+        self.create_timer(0.2, self._tell_side_margin)
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, answer, controller, time)
         self.told = ""
@@ -175,11 +181,24 @@ class DoorPathNode(Node):
         self.doors.set_path(planned)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         result = self.doors.result(robot, points, self._more(frame, robot, points))
+        self.fitted_at = self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
                       beside_map_cm=round(100 * float(p.door.local([(p.seen.x, p.seen.y)])[0, 1]), 1) if p.seen else None)
                  for p in self.doors.passages if not p.passed]
         return (original if result is self.doors.path else as_path(result, original)), ahead
+
+    def _tell_side_margin(self) -> None:
+        """Five times a second while it holds. Silence means the usual margin."""
+
+        if self.doors is None or self.fitted_at is None or self.get_clock().now() - self.fitted_at > self.side_for:
+            return
+        try:
+            margin = self.doors.side_margin(self._pose(self.map.header.frame_id, self.base_frame, Time()))
+        except TransformException:
+            return
+        if margin is not None:
+            self.side_pub.publish(Float32(data=margin))
 
     def _execute(self, goal_handle) -> SmoothPath.Result:
         started = self.get_clock().now()

@@ -217,6 +217,27 @@ def test_a_narrow_door_is_only_entered_on_a_measured_line():
     assert np.abs(between(path, Door(WALL_X, 1.0, 0.0, NARROW))[:, 1]).max() < 0.01
 
 
+def test_less_room_beside_the_robot_is_enough_only_on_the_measured_line_of_a_narrow_door():
+    doors, scan = narrow_door()
+    doors.set_path(slanted())
+    doors.result((1.0, 0.7, 0.0), scan)
+    assert doors.side_margin((1.7, 1.0, 0.0)) is None                    # not measured yet
+    doors.look((1.0, 0.7), scan)
+    doors.result((1.0, 0.7, 0.0), scan)
+    assert doors.side_margin((1.7, 1.0, 0.0)) == 0.005 and doors.side_margin((WALL_X + 0.1, 1.01, 0.05)) == 0.005
+    for elsewhere in ((0.9, 1.0, 0.0), (1.7, 1.06, 0.0), (1.7, 1.0, 0.25), (WALL_X + 0.9, 1.0, 0.0)):
+        assert doors.side_margin(elsewhere) is None, elsewhere           # far away, beside it, askew, behind it
+    doors.look((WALL_X + 0.8, 1.0), scan)
+    assert doors.side_margin((1.7, 1.0, 0.0)) is None                    # passed
+
+    for width, margin in ((0.72, 0.01), (0.80, None)):
+        doors, scan = narrow_door(width, width - 0.03)
+        doors.set_path(slanted())
+        doors.look((1.0, 0.7), scan)
+        doors.result((1.0, 0.7, 0.0), scan)
+        assert doors.side_margin((1.7, 1.0, 0.0)) == margin, width
+
+
 def test_a_wide_door_never_makes_the_robot_wait():
     doors, scan = DoorPath(wall(WALL_X, 1.0), HALF_CELL), scan_of(WALL_X, 1.0)
     doors.set_path(slanted())

@@ -155,3 +155,53 @@ def test_one_noisy_reading_does_not_stop_but_two_do():
     assert not FootprintGuard(ARMED, **options).check(0.1, 0.0, np.vstack([one, one + 0.003])).allowed
     with pytest.raises(ValueError):
         FootprintGuard(ARMED, margin_m=0.03, horizon_s=1.0, min_points=0)
+
+
+def door_posts(half_width=0.34, begins=0.0):
+    """Both posts of a door in a wall of 10 cm, from the robot's point of view."""
+
+    return np.array([(x, s * half_width) for x in np.arange(begins, begins + 0.101, 0.01) for s in (1, -1)])
+
+
+def in_a_door(**kwargs):
+    return FootprintGuard(ARMED, **dict(dict(margin_m=0.03, horizon_s=1.0, min_points=2), **kwargs))
+
+
+@pytest.mark.parametrize("beside_the_middle, side, passes", [
+    (0.005, None, False),                               # 0.68 m leave 3 cm on each side: with 3 cm all round it never fits
+    (0.005, 0.01, True),
+    (0.018, 0.01, True),
+    (0.022, 0.01, False),
+    (0.022, 0.005, True),
+    (0.027, 0.005, False),
+])
+def test_in_a_measured_door_less_is_enough_beside_the_arms(beside_the_middle, side, passes):
+    posts = door_posts() + (0.0, beside_the_middle)
+    assert in_a_door().check(0.05, 0.0, posts, side).allowed is passes
+
+
+def test_ahead_of_arms_and_base_the_whole_margin_stays():
+    guard = in_a_door()
+    before_the_arm = np.array([(0.035, 0.300), (0.035, 0.305)])         # 7.7 cm ahead of the arm, 5 cm more in one second
+    assert not guard.check(0.05, 0.0, before_the_arm, 0.005).allowed
+    before_the_base = np.array([(0.1094 + 0.07, 0.0), (0.1094 + 0.07, 0.02)])
+    assert not guard.check(0.05, 0.0, before_the_base, 0.005).allowed
+    behind_the_base = np.array([(-0.2906 - 0.07, 0.0), (-0.2906 - 0.07, 0.02)])
+    assert not guard.check(-0.05, 0.0, behind_the_base, 0.005).allowed
+
+
+def test_between_the_posts_it_may_straighten_up_but_not_turn_into_them():
+    """The arms stand between the posts, 4 degrees askew: turning back frees them, turning on would touch."""
+
+    askew = math.radians(4.0)
+    c, s = math.cos(askew), math.sin(askew)
+    posts = (door_posts(begins=-0.14)) @ np.array([[c, -s], [s, c]])    # the robot is turned left against the door
+    guard = in_a_door()
+    assert guard.check(0.0, -0.05, posts, 0.005).allowed
+    assert not guard.check(0.0, 0.20, posts, 0.005).allowed
+
+
+def test_the_side_margin_never_exceeds_the_margin():
+    for bad in (0.0, -0.01, 0.031, math.nan):
+        with pytest.raises(ValueError):
+            in_a_door().check(0.05, 0.0, door_posts(), bad)

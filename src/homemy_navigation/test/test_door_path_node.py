@@ -30,7 +30,7 @@ def node():
     rclpy.shutdown()
 
 
-def grid() -> OccupancyGrid:
+def grid(half=0.40) -> OccupancyGrid:
     message = OccupancyGrid()
     message.header.frame_id = "map"
     message.info.resolution, message.info.width, message.info.height = 0.05, 120, 100
@@ -38,12 +38,12 @@ def grid() -> OccupancyGrid:
     message.info.origin.orientation.w = 1.0
     cells = np.zeros((100, 120), dtype=np.int8)
     ys = -1.5 + (np.arange(100) + 0.5) * 0.05
-    cells[np.abs(ys - DOOR_Y) > 0.40, 59:61] = 100                      # x 1.95 to 2.05
+    cells[np.abs(ys - DOOR_Y) > half, 59:61] = 100                      # x 1.95 to 2.05
     message.data = cells.ravel().tolist()
     return message
 
 
-def scan(node, x, y) -> LaserScan:
+def scan(node, x, y, half=0.40) -> LaserScan:
     """The wall as the LiDAR sees it from x, y looking along +x."""
 
     message = LaserScan()
@@ -54,7 +54,7 @@ def scan(node, x, y) -> LaserScan:
     with np.errstate(divide="ignore"):
         ranges = np.where(np.cos(angles) > 0.05, (DOOR_X - 0.05 - x - LIDAR_X) / np.cos(angles), np.inf)
     hits = y + ranges * np.sin(angles)
-    message.ranges = np.where(np.abs(hits - DOOR_Y - OFF) > 0.40, ranges, np.inf).astype(np.float32).tolist()
+    message.ranges = np.where(np.abs(hits - DOOR_Y - OFF) > half, ranges, np.inf).astype(np.float32).tolist()
     return message
 
 
@@ -189,3 +189,22 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
             np.array([(p.pose.position.x, p.pose.position.y) for p in before.poses]), drawer[:, :2])
     else:
         assert after == before
+
+
+def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_again(node):
+    told = []
+    node.side_pub.publish = lambda message: told.append(round(message.data, 4))
+    node._tell_side_margin()                            # nothing known yet
+    node.map = grid(half=0.33)
+    stand(node, 1.0, 0.95)
+    node.scan = scan(node, 1.0, 0.95, half=0.34)
+    path, status = ask(node, planned())
+    assert status["doors"][0]["measured"] and status["controller"] == "Door"
+    node._tell_side_margin()
+    assert told == []                                   # still 1 m away
+    stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
+    node._tell_side_margin()
+    assert told == [0.005]
+    node.fitted_at -= Duration(seconds=3)               # the tree has stopped asking
+    node._tell_side_margin()
+    assert told == [0.005]

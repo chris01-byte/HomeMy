@@ -48,7 +48,7 @@ Bathroom and kitchen doors often have only 0.68 m clear width with the leaf moun
 - behind the posts, where blind sectors hide them, it measures on along the open leaf, compared with a picture of it taken from in front. The position alone drifts there by 1 to 2 cm, and an earlier version got stuck beside the leaf;
 - behind the posts and before them it keeps up to 5 cm away from the leaf, in a gentle bend.
 
-The motion gate keeps its 3 cm all round. **With them HomeMy does not fit through 0.68 m; it stops in front of the posts.** What the margin beside the arms may be in a measured narrow door at walking pace is the owner's decision and still open.
+With 3 cm all round HomeMy does not fit through 0.68 m; it stopped in front of the posts. **Owner decision, 2026-12-23:** at the sides it may come within 1 cm, in the narrowest doors within 0.5 cm. This holds only on the measured line, at 0.05 m/s, and for the sides; ahead and behind 3 cm stay (`contracts/ros/motion-gate.md`).
 
 Not selected: stopping at a point in front of the door as Amadeus does it. HomeMy's widest part, the arms, follows behind the axle, so the robot is already centred when they reach the door.
 
@@ -80,15 +80,15 @@ Real software in the second home, two doors of 0.68 m and three of 0.78 m, every
 | Beside the middle of the opening | 0.5 cm on average; at worst 0.6 cm at 0.68 m, 2.2 cm at 0.78 m |
 | Closest to anything | 2 cm |
 
-With the 3 cm of today the same mission ends in front of the first of these doors: exactly in the middle, stopped by the motion gate.
+With 3 cm all round the same mission ends in front of the first of these doors: exactly in the middle, stopped by the motion gate.
 
 Calculated for the two narrow doors (`tools/fahrsimulation/wegprobe.py`, position drifting by about 1 cm in 10 s):
 
 | Margin of the motion gate | Clear width | Drives that arrived |
 | --- | --- | --- |
-| 3 cm all round (today) | 0.68 m | 0 of 9 |
-| 3 cm all round (today) | 0.71 m | 11 of 12, half of them at the first attempt |
-| 3 cm all round (today) | 0.73 and 0.75 m | 12 of 12 |
+| 3 cm all round | 0.68 m | 0 of 9 |
+| 3 cm all round | 0.71 m | 11 of 12, half of them at the first attempt |
+| 3 cm all round | 0.73 and 0.75 m | 12 of 12 |
 | 1 cm to the sides, 3 cm ahead | 0.68 m | 14 of 14 |
 | the same, slipping by about 1 cm and 1 degree on every threshold | 0.68 m | 23 of 32 |
 
