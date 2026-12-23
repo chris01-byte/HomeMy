@@ -9,6 +9,7 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 | Hardware-Schutz | Schwelle (Toleranz) | wirkt nach |
 |---|---|---|
 | Hauptschalter Unterspannung | 29,0 V (28,0–30,4 V) | rund 0,5 s |
+| Hauptschalter schließt nach dem Tastendruck erst ab | 31,7 V (30,8–33,6 V) | darunter bleibt alles dunkel; die Firmware verlangt 33,5 V (FW-16) |
 | Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s; bei tiefen Einbrüchen ab rund 23 ms |
 | Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort |
 | Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch |
