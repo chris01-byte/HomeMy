@@ -8,6 +8,7 @@ casters and motors that follow their ramps (homemy_simulation/mujoco_world.py).
 
     ros2 launch homemy_bringup home_sim.launch.py
     ros2 launch homemy_bringup home_sim.launch.py operator_route:=true total_kg:=40.0
+    ros2 launch homemy_bringup home_sim.launch.py use_l2:=true
 
 Needs MuJoCo (homemy_simulation/README.md) and the vendor LiDAR driver, built
 and sourced. tools/fahrsimulation/fahrt.py runs whole drives and records them.
@@ -33,6 +34,9 @@ ARGUMENTS = {
     "operator_turbo": "false",
     "motor_ramps": "true",
     "total_kg": "0.0",
+    "use_l2": "false",
+    "l2_lidar_port": "6101",
+    "l2_host_port": "6201",
 }
 
 

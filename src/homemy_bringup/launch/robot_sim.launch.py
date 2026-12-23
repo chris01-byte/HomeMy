@@ -21,6 +21,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
@@ -75,6 +76,10 @@ def generate_launch_description():
             # Only for homes in three dimensions (world files of format 2), see home_sim.launch.py.
             DeclareLaunchArgument("motor_ramps", default_value="false", description="The motors follow their ramp registers."),
             DeclareLaunchArgument("total_kg", default_value="0.0", description="Weight of the robot; 0: as in the mass table."),
+            DeclareLaunchArgument("use_l2", default_value="false", description="The Unitree L2 looks into the home and protects."),
+            DeclareLaunchArgument("l2_arms", default_value="false", description="The hanging arms report no joint states here."),
+            DeclareLaunchArgument("l2_lidar_port", default_value="6101", description="UDP port of the simulated L2"),
+            DeclareLaunchArgument("l2_host_port", default_value="6201", description="UDP port of its driver"),
             DeclareLaunchArgument(
                 "simulated_params_file",
                 default_value=share("homemy_simulation", "config", "sim_robot_local.yaml"),
@@ -87,6 +92,9 @@ def generate_launch_description():
                     "bridge_port": LaunchConfiguration("bridge_port"),
                     "storage_root": LaunchConfiguration("storage_root"),
                     "use_imu_fusion": LaunchConfiguration("use_imu_fusion"),
+                    "use_l2": LaunchConfiguration("use_l2"),
+                    "l2_arms": LaunchConfiguration("l2_arms"),
+                    "l2_sim": "home",
                     "robot_params_file": local,
                     "drive_port": drive_port,
                     "lidar_port": lidar_port,
@@ -117,6 +125,20 @@ def generate_launch_description():
                         "total_kg": ParameterValue(LaunchConfiguration("total_kg"), value_type=float),
                     },
                 ],
+            ),
+            Node(
+                package="homemy_simulation",
+                executable="sim_l2",
+                name="homemy_sim_l2",
+                output="screen",
+                condition=IfCondition(LaunchConfiguration("use_l2")),
+                parameters=[{
+                    "world_file": LaunchConfiguration("world_file"),
+                    "geometry_file": share("homemy_description", "config", "geometry.yaml"),
+                    "mass_file": share("homemy_simulation", "config", "mass_model.yaml"),
+                    "lidar_port": ParameterValue(LaunchConfiguration("l2_lidar_port"), value_type=int),
+                    "host_port": ParameterValue(LaunchConfiguration("l2_host_port"), value_type=int),
+                }],
             ),
             # The simulated person holds the direction pad forward or drives the mapping route.
             Node(

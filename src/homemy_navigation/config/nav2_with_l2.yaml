@@ -1,0 +1,87 @@
+# Added to nav2.yaml when the Unitree L2 is in use (use_l2:=true): both costmaps get what the L2 sees above and below
+# the plane of the STL-27L, such as table tops, shelves, and open drawers. The layer comes from
+# homemy_l2/config/nav2_l2.yaml, where its values are explained and tested; a test keeps the two alike.
+#
+# The global costmap needs it too: a planner that knows only table legs leads the robot under the table.
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      plugins: ["obstacle_layer", "l2_layer", "inflation_layer"]
+      l2_layer:
+        plugin: nav2_costmap_2d::VoxelLayer
+        # A 2D layer would erase table tops: the L2 sees the floor below them.
+        enabled: true
+        footprint_clearing_enabled: true
+        combination_method: 1
+        origin_z: 0.0
+        z_resolution: 0.1
+        z_voxels: 14
+        max_obstacle_height: 1.4
+        mark_threshold: 0
+        unknown_threshold: 15
+        observation_sources: mark clear
+        mark:
+          topic: /l2/obstacles
+          data_type: PointCloud2
+          sensor_frame: l2_lidar        # the clouds are in base_footprint, the rays start at the L2
+          marking: true
+          clearing: false
+          min_obstacle_height: 0.0
+          max_obstacle_height: 1.4
+          observation_persistence: 0.0  # the filter already remembers obstacles for 2.5 s
+          obstacle_max_range: 3.5
+          obstacle_min_range: 0.0
+          expected_update_rate: 0.5     # s; without new clouds the costmap is no longer current
+        clear:
+          topic: /l2/clearing
+          data_type: PointCloud2
+          sensor_frame: l2_lidar
+          marking: false
+          clearing: true
+          min_obstacle_height: -0.2     # keeps the floor points: their rays free the cells
+          max_obstacle_height: 3.0
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.0
+          expected_update_rate: 0.5
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      plugins: ["static_layer", "obstacle_layer", "l2_layer", "inflation_layer"]
+      l2_layer:
+        plugin: nav2_costmap_2d::VoxelLayer
+        # A 2D layer would erase table tops: the L2 sees the floor below them.
+        enabled: true
+        footprint_clearing_enabled: true
+        combination_method: 1
+        origin_z: 0.0
+        z_resolution: 0.1
+        z_voxels: 14
+        max_obstacle_height: 1.4
+        mark_threshold: 0
+        unknown_threshold: 15
+        observation_sources: mark clear
+        mark:
+          topic: /l2/obstacles
+          data_type: PointCloud2
+          sensor_frame: l2_lidar        # the clouds are in base_footprint, the rays start at the L2
+          marking: true
+          clearing: false
+          min_obstacle_height: 0.0
+          max_obstacle_height: 1.4
+          observation_persistence: 0.0  # the filter already remembers obstacles for 2.5 s
+          obstacle_max_range: 3.5
+          obstacle_min_range: 0.0
+          expected_update_rate: 0.5     # s; without new clouds the costmap is no longer current
+        clear:
+          topic: /l2/clearing
+          data_type: PointCloud2
+          sensor_frame: l2_lidar
+          marking: false
+          clearing: true
+          min_obstacle_height: -0.2     # keeps the floor points: their rays free the cells
+          max_obstacle_height: 3.0
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.0
+          expected_update_rate: 0.5

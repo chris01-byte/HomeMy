@@ -29,11 +29,11 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, SetEnvironmentVariable
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PythonExpression
-from launch_ros.actions import Node
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration, PythonExpression
+from launch_ros.actions import Node, SetRemap
 from launch_ros.parameter_descriptions import ParameterValue
 
 
@@ -76,7 +76,21 @@ def generate_launch_description():
             DeclareLaunchArgument("use_lidar", default_value="true", description="false leaves out the LiDAR."),
             DeclareLaunchArgument("use_imu", default_value="true", description="false leaves out the IMU."),
             DeclareLaunchArgument(
+                "use_l2",
+                default_value="false",
+                description="true: the Unitree L2 protects missions and fills the costmaps. Only after its stages D0 to D4.",
+            ),
+            DeclareLaunchArgument("l2_sim", default_value="false", description="see homemy_l2/launch/l2.launch.py"),
+            DeclareLaunchArgument("l2_arms", default_value="true", description="false: the arms report no joint states."),
+            DeclareLaunchArgument(
                 "use_controller", default_value="true", description="false leaves out controller driving."
+            ),
+            # Every program must use the same transport as the L2's: a crash heals itself then, and with
+            # ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST programs beyond the 32nd are not found (homemy_l2/PROTECTION.md).
+            SetEnvironmentVariable(
+                "FASTDDS_BUILTIN_TRANSPORTS",
+                EnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", default_value="UDPv4?sockets_size=4MB"),
+                condition=IfCondition(LaunchConfiguration("use_l2")),
             ),
             # ------------------------------------------------ app, model, state
             include(
@@ -136,7 +150,17 @@ def generate_launch_description():
                 condition=IfCondition(LaunchConfiguration("use_controller")),
             ),
             include("homemy_navigation", "slam.launch.py"),
-            include("homemy_navigation", "navigation.launch.py", {"storage_root": LaunchConfiguration("storage_root")}),
+            include("homemy_navigation", "navigation.launch.py",
+                    {"storage_root": LaunchConfiguration("storage_root"), "use_l2": LaunchConfiguration("use_l2")}),
+            # Missions pass the L2's speed governor, stop zones and latch on their way to the motion gate.
+            GroupAction(
+                [
+                    SetRemap("cmd_vel_protected", "/homemy/cmd_vel/nav"),
+                    include("homemy_l2", "l2.launch.py",
+                            {"sim": LaunchConfiguration("l2_sim"), "arms": LaunchConfiguration("l2_arms"), "protection": "true"}),
+                ],
+                condition=IfCondition(LaunchConfiguration("use_l2")),
+            ),
             include("homemy_mission", "mission.launch.py"),
         ]
     )

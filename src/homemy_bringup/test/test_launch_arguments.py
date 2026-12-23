@@ -19,6 +19,8 @@ SHARED = {
     # One decision for the whole composition: the drive driver and the IMU
     # launch must agree on who owns /odom.
     "use_imu_fusion",
+    # The same for the L2: planner, protection, and simulation must agree.
+    "use_l2", "l2_sim", "l2_arms", "l2_lidar_port", "l2_host_port",
 }
 
 

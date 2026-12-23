@@ -39,6 +39,14 @@
 
   <link name="base_link"/>
 
+  <!-- The robot's centre on the floor, behind the axle: the frame of the L2, the arms and the body model. -->
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="base_footprint"/>
+    <origin xyz="${-g['design_to_base_link_x']} 0 0"/>
+  </joint>
+
   <!-- Lower housing below the LiDAR slot. Rounded corners are not modelled
        here; the navigation footprint uses the rounded outline. -->
   <xacro:box_link name="lower_housing_link"

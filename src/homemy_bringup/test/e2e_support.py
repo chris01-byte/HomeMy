@@ -29,6 +29,7 @@ from rclpy.node import Node
 # With HOMEMY_RECORD_FIXTURES=<dir> the tests write the frames they received
 # to that directory (see test_app_bridge_e2e.py).
 FIXTURE_DIR = os.environ.get("HOMEMY_RECORD_FIXTURES")
+TRANSPORT = os.environ.get("FASTDDS_BUILTIN_TRANSPORTS", "DEFAULT")
 
 
 def record(name: str, frame: dict) -> None:
@@ -225,6 +226,19 @@ def _telling(log_path: str):
         raise
 
 
+def _environment(domain: int, arguments: list[str]) -> dict:
+    """Only this computer, and a domain of its own. With the L2 there are more than 32 programs, and the range
+    LOCALHOST finds no more than that many: then the settings that homemy_l2 asks for on the robot (PROTECTION.md)."""
+
+    with_l2 = "use_l2:=true" in arguments
+    # In os.environ, because the probe in this process needs the same settings.
+    os.environ["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "SUBNET" if with_l2 else "LOCALHOST"
+    os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB" if with_l2 else TRANSPORT
+    env = dict(os.environ, ROS_DOMAIN_ID=str(domain))
+    env.pop("ROS_LOCALHOST_ONLY", None)
+    return env
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -246,8 +260,7 @@ def launched(launch_file: str, arguments: list[str], ready_timeout: float = 40.0
     port = _free_port()
     storage = None if storage_root else tempfile.TemporaryDirectory(prefix="homemy-e2e-")
     storage_path = storage_root or storage.name
-    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
-    env.pop("ROS_LOCALHOST_ONLY", None)
+    env = _environment(domain, arguments)
     log = tempfile.NamedTemporaryFile(prefix="homemy-e2e-launch-", suffix=".log", delete=False)
     process = subprocess.Popen(
         ["ros2", "launch", "homemy_bringup", launch_file,
@@ -299,8 +312,7 @@ def launched_plain(launch_file: str, arguments: list[str]):
     """
 
     domain = random.randint(101, 199)
-    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
-    env.pop("ROS_LOCALHOST_ONLY", None)
+    env = _environment(domain, arguments)
     log = tempfile.NamedTemporaryFile(prefix="homemy-e2e-launch-", suffix=".log", delete=False)
     process = subprocess.Popen(
         ["ros2", "launch", "homemy_bringup", launch_file, *arguments],

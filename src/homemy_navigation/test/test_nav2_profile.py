@@ -204,9 +204,28 @@ def test_speeds_stay_inside_the_gate_mission_limits():
 
 
 def test_navigation_commands_go_to_the_motion_gate_only():
-    assert '("cmd_vel_smoothed", "/homemy/cmd_vel/nav")' in LAUNCH
+    """Directly, or with the L2 through its protection, whose last program hands them to the motion gate."""
+
+    assert """smoothed = PythonExpression(["'/cmd_vel_smoothed' if '", use_l2, "'.lower() == 'true' else '/homemy/cmd_vel/nav'"])""" in LAUNCH
+    assert '("cmd_vel_smoothed", smoothed)' in LAUNCH
     assert '("cmd_vel", "cmd_vel_nav_raw")' in LAUNCH
-    assert '"/cmd_vel"' not in LAUNCH
+    robot = (SRC / "homemy_bringup" / "launch" / "robot.launch.py").read_text()
+    assert 'SetRemap("cmd_vel_protected", "/homemy/cmd_vel/nav")' in robot
+    for launch in (LAUNCH, robot):
+        assert '"/cmd_vel"' not in launch
+
+
+def test_with_the_l2_both_costmaps_get_the_layer_that_homemy_l2_tests():
+    tested = yaml.safe_load((SRC / "homemy_l2" / "config" / "nav2_l2.yaml").read_text())["local_costmap"][
+        "local_costmap"]["ros__parameters"]["l2_layer"]
+    with_l2 = yaml.safe_load((PACKAGE / "config" / "nav2_with_l2.yaml").read_text())
+    for name in ("local_costmap", "global_costmap"):
+        params = with_l2[name][name]["ros__parameters"]
+        assert params["l2_layer"] == tested
+        before = NAV2[name][name]["ros__parameters"]["plugins"]
+        # Everything as without the L2, and its layer before the inflation, which must be last.
+        assert params["plugins"] == [*before[:-1], "l2_layer", "inflation_layer"] and before[-1] == "inflation_layer"
+        assert set(params) == {"plugins", "l2_layer"}
 
 
 def test_server_timeout_follows_the_amadeus_lesson():
