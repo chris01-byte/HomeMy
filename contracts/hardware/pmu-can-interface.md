@@ -57,7 +57,7 @@ All other identifiers in 0x300–0x33F are reserved.
 |---|---|
 | 0 | counter, u8, +1 per frame |
 | 1 | Linux lifecycle state: 0 UNKNOWN, 1 BOOTING, 2 SELF_TEST, 3 READY, 4 READY_LIMITED, 5 OPERATING, 6 FAULT, 7 SHUTTING_DOWN |
-| 2 | flags: bit0 MOTION_IDLE (no movement commanded, all drives measured at standstill; FW-52, FW-64), bit1 ARMS_PARKED (measured, withdrawn on PARK_ARMS until the arms are down again; FW-64), bit2 DRIVES_OFF (all drives disabled over CAN; FW-66), bit3 SERVICE_SESSION (a service page session is open) |
+| 2 | flags: bit0 MOTION_IDLE (no movement commanded, all drives measured at standstill; FW-52, FW-64), bit1 ARMS_PARKED (measured, withdrawn on PARK_ARMS until the arms are down again; FW-64), bit2 DRIVES_OFF (all drives disabled over CAN; FW-66), bit3 SERVICE_SESSION (reserved, set by nobody and without effect) |
 | 3 | mode: 0 customer, 1 developer |
 | 4–7 | reserved |
 

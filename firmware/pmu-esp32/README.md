@@ -4,7 +4,7 @@
 
 Stand 2026-12-23: **Kern am PC und mit der nachgebildeten PMU getestet; ESP32-Anbindung gebaut (ESP-IDF v5.5.7, ohne Warnungen) und im Emulator geprüft, aber noch nie auf der Platine gelaufen.** Vor dem ersten Aufspielen: Abschnitt „Auf die Platine“. Grundlagen: `../../contracts/hardware/pmu-behavior.md` (Verhalten: Freigabe, Stopps, Schalterprüfungen, Ausfälle), `pmu-can-interface.md` (Nachrichten), `pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn) und `FIRMWARE_PLATINENDATEN.md`.
 
-**Noch offen, weil Entscheidungen des Projektinhabers fehlen:** Freigabe nach einem Stopp nur durch eine Person, Taster- und LED-Regeln dazu.
+**Noch offen, weil eine Entscheidung des Projektinhabers fehlt:** Regeln für Taster und LED.
 
 ## Aufbau
 

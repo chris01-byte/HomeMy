@@ -585,3 +585,15 @@ Verzögerungen, Einbruch-Stopp und die Rückfahrt unter 20 % Ladezustand bleiben
 **Folgen:** Nach jedem Abgleich von Hand gegenprüfen (Prüfstand-Anleitung): Busspannungen gegen den Akku, Motion-Strom bei gesperrten Antrieben gleich null, Temperaturen gegen die Raumtemperatur.
 
 **Rückfallweg:** `protection_change_motion_off` = 1 erlaubt Schutzgrenzen nur bei gesperrten Antrieben; engere Bereiche sind eine Änderung von `../../../../contracts/hardware/pmu-parameters.yaml`.
+
+## Nachtrag 2026-12-23: Freigabe nach dem Stopp durch eine Person
+
+**Ausgangslage:** Nach einem Not-Halt oder einem Stopp auf der Service-Seite darf die Robotersoftware die Antriebe selbst wieder freigeben (Beschluss vom 2026-12-19, `../../../../docs/decisions/2026-12-19-pmu-linux-integration.md`) und Fehler selbst quittieren. Vorgeschlagen war ein Halt, den nur eine Person löst, und ab dem zweiten gleichen Fehler in 10 Minuten eine Quittung nur durch eine Person.
+
+**Entscheidung des Projektinhabers:** Die Software darf weiter freigeben und quittieren.
+
+**Restrisiko:** Sobald der Not-Halt entriegelt ist, kann der Roboter nach wenigen Sekunden von selbst wieder freigegeben werden und anlaufen, auch wenn noch jemand im Arbeitsraum ist. Ein bleibender Leitungsfehler unter 50 A kann wiederholt für einige Sekunden Strom bekommen.
+
+**Folgen:** Wer am Roboter arbeitet, lässt den Not-Halt gedrückt und verriegelt oder trennt den Akku; das gehört in Anleitung und Service-Seite. Die Bewegungssteuerung verwirft nach jedem Stopp ihren Auftrag und bewegt erst nach einer Freigabe, die sie selbst angefordert hat (`../../../../contracts/ros/motion-control.md`).
+
+**Rückfallweg:** Der Halt lässt sich später in Firmware und Dienst ergänzen; Sperrbit 15 ist frei. Vor dem Einsatz beim Kunden neu bewerten.
