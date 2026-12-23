@@ -45,6 +45,7 @@ class Result:
     arms_free: tuple                # (forward in m, turning left, turning right in rad) before an arm or the rear touches
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
     guarded: np.ndarray             # the obstacles that stop zones and arms_free look at; see standing_out
+    alone: np.ndarray               # those that stand out from everything the small LiDAR sees, for costmaps and planning
     counts: dict = field(default_factory=dict)
 
 
@@ -181,15 +182,16 @@ STRAYS = 0.20                   # share of a neighbouring cell's points below wh
 STANDS_OUT = 0.03               # m; a door handle stands out by 5 cm, the averaged surface behind it scatters by less than 1 cm
 
 
+NEAR_THE_ROBOT = 1.5            # m
 SURE = 3                        # measured points in a cell that let it count alone, where a handle fills only one or two
 
 
-def standing_out(points, surfaces, by=STANDS_OUT, cell=0.005):
+def standing_out(points, surfaces, by=STANDS_OUT, cell=0.01):
     """Mask of the points further than ``by`` from everything in ``surfaces`` ((n, 2), seen from above).
 
-    In a narrow door, on the line that the small LiDAR has just measured, the motion gate guards posts and leaf to half
-    a centimetre with that LiDAR. The L2 cannot: it stops at 2 cm and measures to 1 or 2. What it alone can see there
-    are parts that stand out above or below the plane of the small LiDAR, such as a handle, and those it keeps.
+    Walls, posts, and leaves are where the small LiDAR says, to half a centimetre; the L2 smears them by up to 4 cm while
+    the robot turns, and in a costmap that closes a narrow door. What it alone can see are parts that stand out above or
+    below the plane of the small LiDAR: a table top, a drawer, a door handle.
     """
     out = np.ones(len(points), bool)
     if not len(points) or not len(surfaces):
@@ -543,10 +545,12 @@ class ObstacleFilter:
             self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
         return self.view[1]
 
-    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None):
+    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None, in_a_door=False):
         """points: (n, 3) in base_footprint as measured; the next three as in RobotModel.moving.
 
-        surfaces: (n, 2) what another sensor guards right now, more exactly than the L2; only given in a narrow door.
+        surfaces: (n, 2) what the small LiDAR sees, more exactly than the L2; None without it.
+        in_a_door: a narrow one, on the measured line. There the motion gate guards the surfaces to half a centimetre with
+        the small LiDAR, and the L2, which stops at 2 cm, guards only what stands out from them.
         stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
         time, None: it stands still.
         """
@@ -593,13 +597,16 @@ class ObstacleFilter:
         if stamp is not None:
             low = self._low_ahead(rest, stamp, where)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
-        guarded = obstacles
+        guarded = alone = obstacles
         if surfaces is not None:
-            out = standing_out(obstacles, surfaces)
+            alone = obstacles[standing_out(obstacles, surfaces)]
+        if surfaces is not None and in_a_door:
+            near = np.hypot(surfaces[:, 0], surfaces[:, 1]) < NEAR_THE_ROBOT
+            out = standing_out(obstacles, surfaces[near], cell=0.005)
             measured = np.append(weights, np.ones(len(obstacles) - len(weights)))
             guarded = np.vstack([obstacles[out], np.repeat(obstacles[out & (measured >= SURE)], MIN_POINTS - 1, axis=0)])
         return Result(obstacles, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
-                      arms_free(guarded, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), guarded,
+                      arms_free(guarded, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), guarded, alone,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

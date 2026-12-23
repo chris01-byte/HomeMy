@@ -507,9 +507,9 @@ def test_gripped_object_is_forgotten_after_a_long_approach_too():
 HANGING = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
 
 
-def in_front_of_the_door(surfaces, count=10):
+def in_front_of_the_door(surfaces, in_a_door=True, count=10):
     f, scene = ObstacleFilter(RobotModel(ROBOT.body, None)), Boxes(narrow_door())
-    return [f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=surfaces)
+    return [f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=surfaces, in_a_door=in_a_door)
             for i, c in enumerate(clouds(scene, count, HANGING))][-1]
 
 
@@ -524,6 +524,15 @@ def test_in_a_measured_door_only_what_stands_out_is_guarded_by_the_l2():
     left = beside.guarded[(np.abs(beside.guarded[:, 1]) < 0.60) & (beside.guarded[:, 0] < 1.25)]
     assert len(left) >= 2                                                           # enough for the stop zone, however few cells it fills
     assert ((left > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (left < (x1 + 0.04, y1, z1 + 0.04))).all()          # the handle, and nothing else
+
+
+def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_the_door_is_measured():
+    boxes = narrow_door()
+    before = in_front_of_the_door(outline_at(boxes, 0.164), in_a_door=False)
+    assert np.array_equal(before.guarded, before.obstacles)
+    beside = before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)]
+    assert 1 <= len(beside) < 10 and (np.abs(beside[:, 2] - 1.05) < 0.06).all()     # the handle
+    assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it
 
 
 def test_standing_out_needs_something_to_stand_out_from():

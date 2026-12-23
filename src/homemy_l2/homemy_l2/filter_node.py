@@ -35,13 +35,15 @@ CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
 GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper: the object becomes an obstacle
 
 
-# In a narrow door, while door_path says that the robot is on the measured line (the same message lets the motion gate
-# go closer there), the motion gate guards what the small LiDAR sees.
+# Of what the small LiDAR sees too, its measurement counts: see standing_out. In a narrow door, while door_path says that
+# the robot is on the measured line (the same message lets the motion gate go closer there), even for the stop zones.
 IN_A_DOOR = 0.5                 # s the message counts
 PLANE_MEMORY = 3.0              # s of scans: struts hide parts of a post, and the robot moves past at 0.05 m/s
-PLANE_PAUSE = 0.2               # s between two of them
+PLANE_PAUSE = 0.25              # s between two of them
+PLANE_BEAMS = 1100              # of each: more cost time and show nothing new at 3 cm
 ODOMETRY_LAG = 0.2              # s
-PLANE_FRESH = 0.5               # s; without a fresh scan the L2 guards everything itself
+PLANE_FRESH = 0.5               # s; without a fresh scan everything counts that the L2 sees
+PLANE_REACH = 4.5               # m; a little more than max_range
 
 
 def seconds(stamp):
@@ -102,9 +104,10 @@ class PlaneMemory:
     def __init__(self):
         self.scans = deque()                            # (time, (n, 2) points)
 
+    def wants(self, t):
+        return not self.scans or not 0 <= t - self.scans[-1][0] < PLANE_PAUSE
+
     def add(self, t, points):
-        if self.scans and 0 <= t - self.scans[-1][0] < PLANE_PAUSE:
-            return
         if self.scans and t < self.scans[-1][0]:        # the clock was set back
             self.scans.clear()
         self.scans.append((t, points))
@@ -112,13 +115,12 @@ class PlaneMemory:
             self.scans.popleft()
 
     def around(self, where, t):
-        """(n, 2) points seen from the robot at where (x, y, yaw), within 1.5 m; None without a fresh scan."""
+        """(n, 2) points seen from the robot at where (x, y, yaw); None without a fresh scan."""
         if where is None or not self.scans or t - self.scans[-1][0] > PLANE_FRESH:
             return None
         points = np.vstack([p for _, p in self.scans]) - where[:2]
         c, s = math.cos(where[2]), math.sin(where[2])
-        points = points @ np.array([[c, -s], [s, c]])
-        return points[np.hypot(points[:, 0], points[:, 1]) < 1.5]
+        return points @ np.array([[c, -s], [s, c]])
 
 
 class L2Filter(Node):
@@ -152,6 +154,7 @@ class L2Filter(Node):
 
         self.near_pub = self.create_publisher(PointCloud2, "l2/obstacles_near", 5)
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
+        self.alone_pub = self.create_publisher(PointCloud2, "l2/standing_out", 5)
         self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
         self.surroundings_pub = self.create_publisher(PointCloud2, "l2/surroundings", 5)
         self.arms_free_pub = self.create_publisher(JointState, "l2/arms_free", 5)
@@ -194,8 +197,8 @@ class L2Filter(Node):
             self.in_a_door = time.monotonic()
 
     def _scan(self, msg):
-        """Only while the robot is in a narrow door: the rest of the time nobody asks for it."""
-        if time.monotonic() - self.in_a_door > IN_A_DOOR + PLANE_MEMORY:
+        stamp = seconds(msg.header.stamp)
+        if not self.plane.wants(stamp):
             return
         where = self._where(msg.header.stamp)
         if self.lidar_at is None:
@@ -206,13 +209,14 @@ class L2Filter(Node):
             self.lidar_at = t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
         if where is None:
             return
-        ranges = np.asarray(msg.ranges, float)
-        good = np.isfinite(ranges) & (ranges > max(msg.range_min, 0.05)) & (ranges < 2.0)
+        step = max(1, len(msg.ranges) // PLANE_BEAMS)
+        ranges = np.asarray(msg.ranges, float)[::step]
+        good = np.isfinite(ranges) & (ranges > max(msg.range_min, 0.05)) & (ranges < PLANE_REACH)
         x, y, yaw = self.lidar_at
-        a, r = msg.angle_min + np.flatnonzero(good) * msg.angle_increment + yaw, ranges[good]
+        a, r = msg.angle_min + np.flatnonzero(good) * step * msg.angle_increment + yaw, ranges[good]
         seen = np.column_stack([x + r * np.cos(a), y + r * np.sin(a)])
         c, s = math.cos(where[2]), math.sin(where[2])
-        self.plane.add(seconds(msg.header.stamp), seen @ np.array([[c, s], [-s, c]]) + where[:2])
+        self.plane.add(stamp, seen @ np.array([[c, s], [-s, c]]) + where[:2])
 
     def _cloud(self, msg):
         started = time.perf_counter()
@@ -234,7 +238,7 @@ class L2Filter(Node):
             where, stamp = self._where(msg.header.stamp), seconds(msg.header.stamp)
             in_a_door = time.monotonic() - self.in_a_door < IN_A_DOOR
             result = self.filter.process(self.pose.to_base(points), angles, lowered, holding, stamp, where,
-                                         self.plane.around(where, stamp) if in_a_door else None)
+                                         self.plane.around(where, stamp), in_a_door)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
@@ -244,6 +248,7 @@ class L2Filter(Node):
         near = np.hypot(result.guarded[:, 0], result.guarded[:, 1]) < NEAR
         self.near_pub.publish(cloud_message(result.guarded[near], self.frame, msg.header.stamp))
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
+        self.alone_pub.publish(cloud_message(result.alone, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
         free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen])
         free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp

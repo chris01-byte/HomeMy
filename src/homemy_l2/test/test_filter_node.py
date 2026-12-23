@@ -223,8 +223,9 @@ def scan_of(boxes, x=0.16):
 def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):
     boxes = narrow_door()
     s = setup(scene=Boxes(boxes), with_arms=False, lift__topic="")
-    near = []
+    near, alone = [], []
     s.node.create_subscription(PointCloud2, "l2/obstacles_near", near.append, 10)
+    s.node.create_subscription(PointCloud2, "l2/standing_out", alone.append, 10)
     scan_pub, door_pub = s.node.create_publisher(LaserScan, "/scan_masked", 5), s.node.create_publisher(Float32, "/homemy/door_path/side_margin", 5)
     fixed, mount = StaticTransformBroadcaster(s.node), TransformStamped(child_frame_id="lidar_link")
     mount.header.frame_id, mount.transform.translation.x, mount.transform.rotation.w = "base_footprint", 0.16, 1.0
@@ -239,13 +240,17 @@ def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):
             if door is not None:
                 door_pub.publish(Float32(data=door))
             s.spin(0.1, silent=silent)
-        points, _ = read_cloud(near[-1])
+        return beside(near)
+
+    def beside(clouds):
+        points, _ = read_cloud(clouds[-1])
         return points[(np.abs(points[:, 1]) < 0.60) & (points[:, 0] < 1.25)]
 
     assert len(drive(1.5, None)) > 40                                   # posts and leaf
+    assert 1 <= len(beside(alone)) < 10                                 # the costmaps get the handle, the scan has the rest
     left = drive(1.5, 0.005)
     assert 2 <= len(left) < 15 and (np.abs(left[:, 2] - 1.05) < 0.06).all() and (left[:, 1] < 0.32).all()     # the handle
     assert len(drive(1.0, float("nan"))) > 40                           # no longer on the measured line
     drive(0.5, 0.005)
     assert len(drive(1.0, 0.005, scans=False)) > 40                     # without the small LiDAR the L2 guards everything
-    assert len(read_cloud(s.obstacles[-1])[0]) > 40                     # the costmaps always get all of it
+    assert len(beside(alone)) > 40

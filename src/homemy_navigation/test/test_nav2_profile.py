@@ -221,7 +221,8 @@ def test_with_the_l2_both_costmaps_get_the_layer_that_homemy_l2_tests():
     with_l2 = yaml.safe_load((PACKAGE / "config" / "nav2_with_l2.yaml").read_text())
     for name in ("local_costmap", "global_costmap"):
         params = with_l2[name][name]["ros__parameters"]
-        assert params["l2_layer"] == tested
+        assert params["l2_layer"]["mark"].pop("topic") == "/l2/standing_out"
+        assert params["l2_layer"] == {**tested, "mark": {k: v for k, v in tested["mark"].items() if k != "topic"}}
         before = NAV2[name][name]["ros__parameters"]["plugins"]
         # Everything as without the L2, and its layer before the inflation, which must be last.
         assert params["plugins"] == [*before[:-1], "l2_layer", "inflation_layer"] and before[-1] == "inflation_layer"
