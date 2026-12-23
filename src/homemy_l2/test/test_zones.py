@@ -50,6 +50,15 @@ def test_the_slowest_zone_is_as_wide_as_the_arms_only_as_far_as_they_come():
     assert creep.holds(FRONT + 0.04, 0.27) and slow.holds(FRONT + 0.04, 0.32)       # the base, and faster drives
 
 
+def test_many_points_at_once_are_judged_like_one_by_one():
+    x, y = np.meshgrid(np.arange(-0.605, 0.7, 0.03), np.arange(-0.5, 0.5, 0.0301))
+    for z in zones():
+        found = z.holds(x, y)
+        assert found.shape == x.shape and found.any()
+        assert found.ravel().tolist() == [bool(z.holds(a, b)) for a, b in zip(x.ravel(), y.ravel())], z.name
+    assert z.holds(np.empty(0), np.empty(0)).sum() == 0
+
+
 def test_creeping_back_looks_only_behind_the_arms():
     """A door handle 2 cm beside or in front of an arm must not hold the robot there."""
     [zone] = [z for z in zones() if z.name == "creep_back"]

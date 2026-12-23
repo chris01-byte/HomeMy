@@ -58,11 +58,13 @@ class Zone:
     turning: tuple              # rad/s
 
     def holds(self, x, y):
-        """Is the point inside? As Nav2 decides it: how often does a ray from there to the front cross the outline?"""
-        inside = False
+        """Is the point inside, or which of many points are? As Nav2 decides it: how often does a ray from there to the
+        front cross the outline? All points at once: one by one a cloud took 60 ms, and the latch missed commands."""
+        x, y = np.asarray(x), np.asarray(y)
+        inside = np.zeros(np.broadcast(x, y).shape, dtype=bool)
         for (ax, ay), (bx, by) in zip(self.points, self.points[1:] + self.points[:1]):
-            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
-                inside = not inside
+            if ay != by:
+                inside = inside ^ (((ay > y) != (by > y)) & (x < ax + (y - ay) * (bx - ax) / (by - ay)))
         return inside
 
 

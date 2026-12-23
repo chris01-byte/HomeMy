@@ -382,7 +382,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= v <= z.linear[1] + 1e-6 and z.turning[0] <= w <= z.turning[1]), HALTEZONEN[-1])
                     c, s, d = math.cos(g), math.sin(g), wohnung.klinkenpunkte - (x, y)
                     d = np.stack([c * d[:, 0] + s * d[:, 1] + AXLE, -s * d[:, 0] + c * d[:, 1]], 1)
-                    frei = sum(zone.holds(*q) for q in d[np.hypot(*d.T) < 0.8]) < 2
+                    frei = zone.holds(*d.T).sum() < 2
                 nahe = sicht[np.hypot(sicht[:, 0], sicht[:, 1]) < 0.8]
                 belegt = set(map(tuple, np.floor((lagen(nahe, x, y, g) + versatz) / zelle).astype(int)))
                 for s in (0.35, 0.7, 1.0) if R["use_collision_detection"] else ():
