@@ -157,3 +157,86 @@ def test_poweroff_ready_command(tmp_path):
         sim.terminate()
         out = sim.communicate(timeout=5)[0]
     assert "PMU aus" in out
+
+
+def test_one_reporter_and_fault_after_it_is_gone(setup):
+    bridge, api, path, sim, base = setup
+    a, b = Client(path), Client(path)
+    a.send(op="lifecycle", state="READY", flags=[])
+    time.sleep(0.1)
+    b.send(op="lifecycle", state="OPERATING", flags=[])
+    assert "anderen Verbindung" in b.wait(lambda m: m["op"] == "error")["error"]
+    assert bridge.snapshot()["linux"]["state"] == "READY"
+    a.s.shutdown(socket.SHUT_RDWR)                           # the program ends: FAULT at once, not after 0.5 s
+    time.sleep(0.15)
+    assert bridge.snapshot()["linux"]["state"] == "FAULT"
+    b.send(op="lifecycle", state="READY", flags=[])
+    assert "ausgefallen" in b.wait(lambda m: "ausgefallen" in m.get("error", ""))["error"]
+    time.sleep(1.0)
+    b.send(op="lifecycle", state="READY", flags=[])
+    time.sleep(0.1)
+    assert bridge.snapshot()["linux"]["state"] == "READY"
+    b.close()
+
+
+def test_waiting_command_does_not_hold_up_the_state(setup):
+    bridge, api, path, sim, base = setup
+    c = Client(path)
+    order = []
+
+    def slow(name, args=b"", source=""):
+        order.append(name)
+        time.sleep(0.6)
+        return {"result": 1, "result_text": "erledigt", "reason": 0}
+    bridge.command = slow
+    c.send(op="lifecycle", state="READY", flags=[])
+    c.send(op="command", id=1, command="MOTION_ENABLE")
+    c.send(op="command", id=2, command="MOTION_STOP_NOW")
+    for _ in range(12):
+        c.send(op="lifecycle", state="OPERATING", flags=[])
+        time.sleep(0.1)
+        assert bridge.snapshot()["linux"]["state"] == "OPERATING"        # no gap although both commands wait
+    c.wait(lambda m: m.get("id") == 2)
+    assert order == ["MOTION_ENABLE", "MOTION_STOP_NOW"]                 # in the order sent
+    c.raw(b"[1, 2]\n")
+    assert "JSON-Objekt" in c.wait(lambda m: "JSON-Objekt" in m.get("error", ""))["error"]
+    c.close()
+
+
+def test_second_service_on_the_same_socket(setup):
+    bridge, api, path, sim, base = setup
+    with pytest.raises(RuntimeError, match="antwortet schon"):
+        local_api.ApiServer(path, bridge)
+    c = Client(path)                                         # the running one is untouched
+    c.send(op="subscribe")
+    c.wait(lambda m: m["op"] == "status")
+    c.close()
+
+
+def test_sender_lock():
+    from homemy_pmu_service.bridge import SenderLock
+    a = SenderLock("test-can7")
+    with pytest.raises(RuntimeError, match="schon ein anderes Programm"):
+        SenderLock("test-can7")
+    SenderLock("test-can8").close()
+    a.close()
+    SenderLock("test-can7").close()                          # free again after the first one has ended
+
+
+def test_send_errors_do_not_end_the_heartbeat(setup):
+    bridge, api, path, sim, base = setup
+    wait_status(bridge, lambda st: True)
+    real, sent = bridge.t.send, []
+
+    def broken(can_id, data):
+        raise OSError(105, "No buffer space available")
+    bridge.t.send = broken
+    time.sleep(0.8)
+    assert "Senden gestört" in bridge.snapshot()["link_error"] and bridge.dead is None
+    with pytest.raises(TimeoutError, match="gestört"):
+        bridge.command("MOTION_STOP_NOW")
+    bridge.t.send = lambda i, d: (sent.append(i), real(i, d))
+    time.sleep(0.5)
+    n = len(sent)
+    assert bridge.snapshot()["link_error"] is None and 3 <= n <= 8      # goes on, nothing is sent later in a burst
+    assert bridge.command("MOTION_STOP_NOW")["result"] in (0, 1)

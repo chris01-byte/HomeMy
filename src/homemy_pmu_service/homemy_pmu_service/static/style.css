@@ -16,6 +16,10 @@ h1 { font-size: 20px; margin: 0; }
 h3 { margin: 0 0 8px; font-size: 15px; }
 h4 { margin: 18px 0 6px; }
 main { padding: 0 16px 24px; }
+#stopbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+           padding: 8px 16px; margin-bottom: 8px; background: var(--card); border-block: 1px solid var(--border); }
+#stopbar button.danger { background: var(--bad); color: #ffffff; font-weight: 600; }
+body.stale .big, body.stale .value, body.stale #led, body.stale .list, body.stale #stages { opacity: 0.4; }
 nav { display: flex; gap: 4px; padding: 0 16px 10px; overflow-x: auto; }
 nav button { border-radius: 999px; }
 nav button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

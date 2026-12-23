@@ -24,22 +24,23 @@ function toDisplay(p, raw) {
   const u = UNITS[p.einheit];
   return u ? de(raw / u.factor, u.digits) : String(raw);
 }
+// A plain number with a decimal comma. Points are refused: "1.000" could mean one or one thousand.
 function fromDisplay(p, text) {
   const u = UNITS[p.einheit];
-  const x = Number(String(text).replace(",", "."));
-  if (!Number.isFinite(x)) return null;
-  return Math.round(u ? x * u.factor : x);
+  const t = String(text).trim();
+  if (!/^-?\d+(,\d+)?$/.test(t) || (!u && t.includes(","))) return null;
+  return Math.round(Number(t.replace(",", ".")) * (u ? u.factor : 1));
 }
 const unitText = (p) => (UNITS[p.einheit] ? UNITS[p.einheit].show : p.einheit);
 
 // ---- requests ------------------------------------------------------------------------------------------------
-async function api(path, body) {
+async function api(path, body, timeoutMs = 60000) {
   const opt = body === undefined ? {} : {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-PMU-Request": "1" },
     body: JSON.stringify(body),
   };
-  const r = await fetch(path, opt);
+  const r = await fetch(path, { ...opt, signal: AbortSignal.timeout(timeoutMs) });
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== "/api/login") {
     showLogin();
@@ -50,7 +51,7 @@ async function api(path, body) {
 }
 
 function showLogin() {
-  if (stream) { stream.close(); stream = null; }
+  if (!$("#login").classList.contains("hidden")) return;
   $("#login").classList.remove("hidden");
   $("#password").focus();
 }
@@ -77,20 +78,56 @@ $$("#tabs button").forEach((b) => b.addEventListener("click", () => {
 }));
 
 // ---- live state ----------------------------------------------------------------------------------------------
+// The page must never show an old state as the present one: without a new picture for 1.5 s, and in a hidden tab at
+// once, the state is "unknown".
+const STALE_MS = 1500;
+let lastFrame = 0, motionState = null, starting = false;
+
 async function start() {
+  if (starting || document.hidden) return;
+  starting = true;
   try {
-    render(await api("/api/state"));
+    render(await api("/api/state", undefined, 2000));
   } catch (e) {
-    return;                              // login form is shown
+    return;                              // login form is shown, or the timer below tries again
+  } finally {
+    starting = false;
   }
+  if (stream) stream.close();
   stream = new EventSource("/api/stream");
   stream.onmessage = (ev) => render(JSON.parse(ev.data));
-  stream.onerror = () => {
-    $("#conn").textContent = "Dienst nicht erreichbar";
-    $("#conn").className = "chip bad";
-    api("/api/state").catch(() => {});   // shows the login if the session has expired
-  };
 }
+
+function unknown(text) {
+  $("#conn").textContent = text;
+  $("#conn").className = "chip bad";
+  $("#pmuState").textContent = "unbekannt";
+  $("#motionState").textContent = "unbekannt";
+  $("#motionState").className = "big";
+  motionState = null;
+  document.body.classList.add("stale");
+}
+
+setInterval(() => {
+  if (document.hidden || performance.now() - lastFrame <= STALE_MS) return;
+  if (!lastFrame && !$("#login").classList.contains("hidden")) return;      // nobody is logged in yet
+  if (lastFrame) unknown("Keine Verbindung, Anzeige veraltet: Stopp-Taster am Roboter benutzen");
+  if (!stream || stream.readyState !== EventSource.CONNECTING || performance.now() - lastFrame > 5000) {
+    if (stream) { stream.close(); stream = null; }
+    start();
+  }
+}, 500);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (stream) { stream.close(); stream = null; }
+    if (lastFrame) unknown("Anzeige angehalten");
+  } else {
+    start();
+  }
+});
+
+$("#relogin").addEventListener("click", showLogin);
 
 function li(list, items, empty) {
   list.replaceChildren(...(items.length ? items : [empty]).map((t) => {
@@ -110,12 +147,17 @@ const MEAS = [
 ];
 
 function render(s) {
-  const st = s.status;
+  const st = s.connected ? s.status : null;
+  lastFrame = performance.now();
+  document.body.classList.remove("stale");
+  $("#relogin").classList.toggle("hidden", s.login !== false);
   $("#simBadge").classList.toggle("hidden", !s.simulation);
   $("#simTab").classList.toggle("hidden", !s.simulation);
-  $("#conn").textContent = s.connected ? "PMU verbunden" : "PMU antwortet nicht";
-  $("#conn").className = "chip " + (s.connected ? "ok" : "bad");
+  $("#conn").textContent = s.link_error ? s.link_error : "PMU verbunden";
+  $("#conn").className = "chip " + (s.link_error ? "bad" : "ok");
+  if (!s.connected) unknown("PMU antwortet nicht: Stopp-Taster am Roboter benutzen");
   if (st) {
+    motionState = st.motion_state;
     $("#pmuState").textContent = st.pmu_state_text;
     $("#motionState").textContent = st.motion_text;
     $("#motionState").className = "big " + (st.motion_state === 3 ? "ok-text" : "");
@@ -215,15 +257,25 @@ function renderEvents(events) {
 }
 
 // ---- commands ------------------------------------------------------------------------------------------------
+const STOPS = ["MOTION_STOP_NOW", "MOTION_STOP_PLANNED"];
 $$("button[data-cmd]").forEach((b) => b.addEventListener("click", async () => {
   if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
   const args = b.dataset.args ? b.dataset.args.split(",").map(Number) : [];
-  $("#cmdResult").textContent = "…";
+  const out = $("#cmdResult"), stop = STOPS.includes(b.dataset.cmd);
+  out.className = "";
+  out.textContent = "…";
   try {
-    const r = await api("/api/command", { command: b.dataset.cmd, args });
-    $("#cmdResult").textContent = `${b.textContent}: ${r.result_text}${r.reason_text ? " – " + r.reason_text : ""}`;
+    const r = await api("/api/command", { command: b.dataset.cmd, args }, 2000);
+    let text = `${b.textContent}: ${r.result_text}${r.reason_text ? " – " + r.reason_text : ""}`;
+    if (b.dataset.cmd === "FAULT_ACKNOWLEDGE") {
+      text = r.detail ? `${r.detail} Fehler quittiert` : "Nichts quittiert: Die Ursache steht noch an, oder es gibt keinen quittierbaren Fehler.";
+    }
+    out.textContent = text;
+    if (r.result > 1) out.className = "error";
   } catch (e) {
-    $("#cmdResult").textContent = `${b.textContent}: ${e.message}`;
+    const lost = e.name === "TimeoutError" || e.name === "TypeError";
+    out.className = "error";
+    out.textContent = `${b.textContent}: ${lost ? "nicht bestätigt" : e.message}${stop ? ". Stopp-Taster am Roboter benutzen!" : ""}`;
   }
 }));
 
@@ -287,7 +339,11 @@ function drawParams() {
 
 async function writeParam(p, inp) {
   const raw = fromDisplay(p, inp.value);
-  if (raw === null) { $("#paramMsg").textContent = "Bitte eine Zahl eingeben."; return; }
+  if (raw === null) {
+    $("#paramMsg").textContent = "Bitte eine Zahl eingeben, mit Komma statt Punkt" + (UNITS[p.einheit] ? "." : " und ohne Nachkommastellen.");
+    $("#paramMsg").className = "error";
+    return;
+  }
   if (p.klasse === "schutz" &&
       !confirm(`Schutzgrenze „${p.bezeichnung}“ auf ${toDisplay(p, raw)} ${unitText(p)} ändern?`)) return;
   try {
@@ -304,7 +360,8 @@ async function writeParam(p, inp) {
 }
 
 async function paramOp(path, question) {
-  if (question && !confirm(question)) return;
+  const moving = motionState === null ? " Der Zustand der Antriebe ist gerade unbekannt." : motionState ? " Die Antriebe sind gerade nicht gesperrt." : "";
+  if (question && !confirm(question + moving)) return;
   try {
     const r = await api(path, {});
     $("#paramMsg").textContent = r.status_text; $("#paramMsg").className = r.status === 0 ? "muted" : "error";
@@ -314,10 +371,10 @@ async function paramOp(path, question) {
   await loadParams();
 }
 $("#reloadParams").addEventListener("click", loadParams);
-$("#saveParams").addEventListener("click", () => paramOp("/api/params/save", "Alle aktiven Werte dauerhaft speichern?"));
-$("#revertParams").addEventListener("click", () => paramOp("/api/params/revert", "Ungespeicherte Änderungen verwerfen?"));
+$("#saveParams").addEventListener("click", () => paramOp("/api/params/save", "Alle aktiven Werte dauerhaft speichern? Das geht nur bei gesperrten Antrieben."));
+$("#revertParams").addEventListener("click", () => paramOp("/api/params/revert", "Ungespeicherte Änderungen verwerfen? Die gespeicherten Werte gelten sofort."));
 $("#restoreParams").addEventListener("click", () => paramOp("/api/params/restore",
-  "Alle Einstellungen auf die Startwerte setzen? Sie gelten erst nach „Speichern“ dauerhaft."));
+  "Alle Einstellungen außer dem Abgleich auf die Startwerte setzen? Sie gelten sofort, dauerhaft erst nach „Speichern“."));
 
 // ---- event log from the PMU flash ---------------------------------------------------------------------------
 $("#loadLog").addEventListener("click", async () => {

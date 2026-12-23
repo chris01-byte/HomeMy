@@ -20,6 +20,7 @@ from . import protocol as P
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_IMAGE = 2 * 1024 * 1024                     # size of one program area of the PMU
+STOP_COMMANDS = ("MOTION_STOP_NOW", "MOTION_STOP_PLANNED")
 log = logging.getLogger("pmu-service")
 
 
@@ -48,6 +49,7 @@ class ServiceServer(ThreadingHTTPServer):
         self.bridge = bridge
         self.password_hash = password_hash
         self.sessions = {}
+        self.known = {}                          # sessions that were valid once since the start: may still look and stop
         self.allow_linux_override = False
 
 
@@ -100,9 +102,16 @@ class Handler(BaseHTTPRequestHandler):
         except (TimeoutError, RuntimeError) as e:
             return self._json({"error": str(e)}, HTTPStatus.GATEWAY_TIMEOUT)
 
-    def _session(self):
+    def _token(self):
         c = SimpleCookie(self.headers.get("Cookie", ""))
-        token = c["pmu_session"].value if "pmu_session" in c else None
+        return c["pmu_session"].value if "pmu_session" in c else None
+
+    def _was_logged_in(self):
+        """An expired login still shows the state and stops: nobody types a password before a stop."""
+        return self._token() in self.server.known
+
+    def _session(self):
+        token = self._token()
         expiry = self.server.sessions.get(token)
         if token and expiry and expiry > time.time():
             self.server.sessions[token] = time.time() + 8 * 3600
@@ -131,11 +140,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
-        if not self._session():
-            return self._json({"error": "Anmeldung nötig"}, HTTPStatus.UNAUTHORIZED)
         b = self.server.bridge
+        valid = bool(self._session())
+        if not valid and not (path in ("/api/state", "/api/stream") and self._was_logged_in()):
+            return self._json({"error": "Anmeldung nötig"}, HTTPStatus.UNAUTHORIZED)
         if path == "/api/state":
-            return self._json(b.snapshot())
+            return self._json(dict(b.snapshot(), login=valid))
         if path == "/api/params":
             try:
                 return self._json({"params": b.read_all_params(), "contract_crc": b.table_crc,
@@ -169,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             try:
                 while True:
-                    data = json.dumps(b.snapshot(), ensure_ascii=False)
+                    data = json.dumps(dict(b.snapshot(), login=bool(self._session())), ensure_ascii=False)
                     self.wfile.write(f"data: {data}\n\n".encode())
                     self.wfile.flush()
                     time.sleep(0.25)
@@ -233,10 +243,14 @@ class Handler(BaseHTTPRequestHandler):
             for old in [k for k, v in self.server.sessions.items() if v < now]:
                 self.server.sessions.pop(old, None)
             self.server.sessions[token] = now + 8 * 3600
+            self.server.known[token] = now
+            while len(self.server.known) > 200:
+                self.server.known.pop(next(iter(self.server.known)))
             log.info("Anmeldung von %s", self.client_address[0])
             return self._json({"ok": True}, headers={
                 "Set-Cookie": f"pmu_session={token}; HttpOnly; SameSite=Strict; Path=/"})
-        if not self._session():
+        stop = path == "/api/command" and isinstance(body, dict) and body.get("command") in STOP_COMMANDS
+        if not self._session() and not (stop and self._was_logged_in()):
             return self._json({"error": "Anmeldung nötig"}, HTTPStatus.UNAUTHORIZED)
         b = self.server.bridge
         who = self.client_address[0]
@@ -248,6 +262,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(r)
             if path in ("/api/params/save", "/api/params/revert", "/api/params/restore"):
                 op = {"save": "SAVE_ALL", "revert": "REVERT_ALL", "restore": "RESTORE_START"}[path.rsplit("/", 1)[1]]
+                b.check_table()
                 r = b.param(op)
                 log.info("%s: %s -> %s", who, op, r["status_text"])
                 return self._json(r)

@@ -86,7 +86,9 @@ class PmuBridgeNode(Node):
     def _forward_lifecycle(self):
         flags = [name for bit, name in FLAG_NAMES if self.flags & bit]
         self.api.lifecycle(self._lifecycle(), flags)
-        if self.take_over_shutdown:
+        # Only while the lifecycle manager is alive: otherwise the PMU service has to power Linux off itself.
+        alive = self.state is not None and time.monotonic() - self.state_time <= self.timeout
+        if self.take_over_shutdown and alive:
             self.api.shutdown_takeover()
 
     def _on_api(self, msg):                                    # reader thread of the API client

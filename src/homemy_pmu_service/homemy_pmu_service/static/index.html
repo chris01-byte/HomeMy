@@ -27,6 +27,14 @@
   </div>
 </header>
 
+<div id="stopbar">
+  <button data-cmd="MOTION_STOP_NOW" class="danger">Sofort stoppen</button>
+  <button data-cmd="MOTION_STOP_PLANNED">Geordnet stoppen</button>
+  <span class="muted">Kein Not-Halt: bei Gefahr den Stopp-Taster am Roboter benutzen.</span>
+  <strong id="cmdResult" role="status"></strong>
+  <button id="relogin" class="hidden">Anmeldung abgelaufen: nur ansehen und stoppen. Neu anmelden</button>
+</div>
+
 <nav id="tabs">
   <button data-tab="overview" class="active">Übersicht</button>
   <button data-tab="params">Einstellungen</button>
@@ -54,15 +62,18 @@
     <h3>Befehle</h3>
     <div class="buttons">
       <button data-cmd="MOTION_ENABLE" data-confirm="Antriebe freigeben? Am echten Roboter nur mit einer anwesenden Person, die den Roboter beobachtet.">Antriebe freigeben</button>
-      <button data-cmd="MOTION_STOP_PLANNED">Geordnet stoppen</button>
-      <button data-cmd="MOTION_STOP_NOW" class="danger">Sofort stoppen</button>
-      <button data-cmd="FAULT_ACKNOWLEDGE">Fehler quittieren</button>
+      <button data-cmd="FAULT_ACKNOWLEDGE" data-confirm="Quittieren heißt: Sie haben die Ursache geprüft. Fehler jetzt quittieren?">Fehler quittieren</button>
       <button data-cmd="CALIBRATE_BUS_ADC" data-confirm="Busspannungen jetzt auf den INA228 abgleichen? Nur bei freigegebenen Antrieben und kleinem Strom.">Busspannung abgleichen</button>
       <button data-cmd="CALIBRATE_HALL_ZERO" data-args="1" data-confirm="Ist der Ladestecker abgezogen und der Roboter nicht in der Ladestation? Dann wird der jetzige Wert des Ladestromsensors als Nullpunkt übernommen. Danach „Speichern“.">Ladestrom-Nullpunkt abgleichen</button>
       <button data-cmd="LED_TEST" data-args="3,5">LED-Test (grün, 5 s)</button>
       <button data-cmd="SHUTDOWN_REQUEST" data-confirm="Roboter geordnet herunterfahren?" class="danger">Herunterfahren</button>
     </div>
-    <p id="cmdResult" class="muted"></p>
+    <h4>Gespeicherte Defekte</h4>
+    <p class="muted">Ein Defekt an einem der beiden Schalter bleibt gespeichert und sperrt die Antriebe, bis eine Person ihn nach Reparatur oder Prüfung hier löscht. Die PMU nimmt das nur nach bestandener Prüfung an.</p>
+    <div class="buttons">
+      <button data-cmd="SERVICE_CLEAR" data-args="8,4" data-confirm="Wurde der Motion-Schalter repariert oder geprüft? Dann wird der gespeicherte Defekt gelöscht.">Defekt Motion-Schalter löschen</button>
+      <button data-cmd="SERVICE_CLEAR" data-args="13,4" data-confirm="Wurde der Hauptschalter repariert oder geprüft? Dann wird der gespeicherte Defekt gelöscht.">Defekt Hauptschalter löschen</button>
+    </div>
   </div>
 </section>
 
@@ -167,6 +178,7 @@
       <label>Akkuspannung (V) <input data-sim="battery" type="number" step="0.1" value="40"></label>
       <label>Grundlast (A) <input data-sim="load" type="number" step="0.5" value="3"></label>
       <label>Antriebsstrom (A) <input data-sim="current" type="number" step="0.5" value="0"></label>
+      <label>Kurzschluss am Motion-Bus (A) <input data-sim="short" type="number" step="5" value="0"></label>
       <label>Platinentemperatur (°C) <input data-sim="temp" type="number" step="1" value="32"></label>
       <label>Bremswiderstand (°C) <input data-sim="temp_bank" type="number" step="1" value="28"></label>
       <label>Ladestrom (A) <input data-sim="charger" type="number" step="0.5" value="0"></label>

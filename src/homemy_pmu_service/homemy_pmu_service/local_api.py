@@ -6,11 +6,17 @@ service account and its group can open; there is no further login. Requests:
   {"op": "lifecycle", "state": "READY", "flags": ["MOTION_IDLE", "ARMS_PARKED"]}   at least every 0.2 s
   {"op": "command", "id": 7, "command": "MOTION_STOP_NOW", "source": "ros"}      -> {"op": "reply", "id": 7, ...}
   {"op": "subscribe"}                                    -> {"op": "status", ...} every 0.2 s, {"op": "event", ...}
-  {"op": "shutdown_takeover"}       the robot software handles the PMU shutdown request itself (no automatic poweroff)
+  {"op": "shutdown_takeover"}       the robot software handles the PMU shutdown request itself; repeat every 2 s
+
+The first connection that reports a lifecycle state keeps this role until it closes. Commands of one connection are
+carried out in order by a thread of their own, so that a command waiting for its reply does not hold up the lifecycle
+messages that follow it.
 """
 import json
 import logging
 import os
+import queue
+import socket
 import socketserver
 import stat
 import threading
@@ -26,11 +32,25 @@ API_COMMANDS = ("MOTION_ENABLE", "MOTION_STOP_PLANNED", "MOTION_STOP_NOW", "FAUL
 MAX_LINE = 4096
 
 
+def answers(path):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(0.5)
+    try:
+        s.connect(path)
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
 class ApiServer(socketserver.ThreadingUnixStreamServer):
     daemon_threads = True
 
     def __init__(self, path, bridge):
         if os.path.exists(path) and stat.S_ISSOCK(os.stat(path).st_mode):
+            if answers(path):
+                raise RuntimeError(f"An {path} antwortet schon ein Dienst")
             os.unlink(path)                                   # left over from an earlier run
         super().__init__(path, Handler)
         os.chmod(path, 0o660)
@@ -71,6 +91,25 @@ class Handler(socketserver.StreamRequestHandler):
             except OSError:
                 stop.set()
 
+        commands = queue.Queue(maxsize=20)
+
+        def run_commands():
+            """In order: a stop sent after an enable must not overtake it, nor the other way round."""
+            while True:
+                item = commands.get()
+                if item is None:
+                    return
+                rid, name, args, source = item
+                try:
+                    r = {"op": "reply", "id": rid, "ok": True, "result": b.command(name, args, source=source)}
+                except (TimeoutError, RuntimeError) as e:
+                    r = {"op": "reply", "id": rid, "ok": False, "error": str(e)}
+                try:
+                    send(r)
+                except (OSError, ValueError):
+                    return
+
+        threading.Thread(target=run_commands, daemon=True).start()
         pusher = None
         try:
             while not stop.is_set():
@@ -80,8 +119,11 @@ class Handler(socketserver.StreamRequestHandler):
                 msg = None
                 try:
                     msg = json.loads(raw)
+                    if not isinstance(msg, dict):
+                        raise ValueError("eine Zeile ist ein JSON-Objekt")
                     op, rid = msg.get("op"), msg.get("id")
                     if op == "lifecycle":
+                        b.claim_reporter(self)
                         b.api_lifecycle(str(msg["state"]), [str(f) for f in msg.get("flags", [])])
                     elif op == "command":
                         name = str(msg["command"])
@@ -89,10 +131,9 @@ class Handler(socketserver.StreamRequestHandler):
                             raise ValueError(f"Befehl {name} ist über diese Schnittstelle nicht erlaubt")
                         args = bytes(int(a) & 255 for a in msg.get("args", [])[:6])
                         try:
-                            r = b.command(name, args, source=str(msg.get("source", "lokal"))[:40])
-                            send({"op": "reply", "id": rid, "ok": True, "result": r})
-                        except TimeoutError as e:
-                            send({"op": "reply", "id": rid, "ok": False, "error": str(e)})
+                            commands.put_nowait((rid, name, args, str(msg.get("source", "lokal"))[:40]))
+                        except queue.Full:
+                            raise ValueError("zu viele Befehle warten") from None
                     elif op == "subscribe":
                         if pusher is None:
                             pusher = threading.Thread(target=push, daemon=True)
@@ -107,3 +148,5 @@ class Handler(socketserver.StreamRequestHandler):
             pass
         finally:
             stop.set()
+            b.release_reporter(self)
+            commands.put(None)

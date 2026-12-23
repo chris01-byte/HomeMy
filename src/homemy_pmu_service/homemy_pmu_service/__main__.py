@@ -36,8 +36,9 @@ from pathlib import Path
 
 from . import local_api, web
 from . import protocol as P
-from .bridge import PmuBridge, SocketCanTransport, UdpTransport
+from .bridge import PmuBridge, SenderLock, SocketCanTransport, UdpTransport
 
+TAKEOVER_S = 10.0            # the robot software repeats shutdown_takeover every 2 s while it handles the shutdown
 DEFAULT_PASSWORD_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "homemy" / "pmu-service.pw"
 
 
@@ -82,6 +83,7 @@ def main(argv=None):
         sys.exit(f"Kein Passwort gesetzt. Zuerst: python3 -m homemy_pmu_service set-password --password-file {a.password_file}")
     if bool(a.sim) == bool(a.can):
         sys.exit("Genau eines von --sim oder --can angeben")
+    lock = sender_lock(a)
     transport = UdpTransport(a.sim_port, a.local_port) if a.sim else SocketCanTransport(a.can)
     sock = default_socket() if a.api_socket is None else a.api_socket
     source = a.linux_source or ("fixed" if a.sim or a.linux_state or not sock else "api")
@@ -99,6 +101,7 @@ def main(argv=None):
         threading.Thread(target=poweroff_watch, args=(bridge, api, a), daemon=True).start()
     host, port = a.http.rsplit(":", 1)
     server = web.ServiceServer((host, int(port)), bridge, a.password_file.read_text().strip())
+    threading.Thread(target=end_with_bridge, args=(bridge, server), daemon=True).start()
     server.allow_linux_override = a.sim and source == "fixed"
     logging.info("Service-Seite: http://%s:%s/  (%s)", host, port, "Simulation" if a.sim else f"CAN {a.can}")
     try:
@@ -109,6 +112,24 @@ def main(argv=None):
         if api:
             api.close()
         bridge.stop()
+        lock and lock.close()
+    if bridge.dead:
+        sys.exit(f"Verbindung zur PMU beendet: {bridge.dead}")          # systemd starts the service again
+
+
+def sender_lock(a):
+    if not a.can:
+        return None                                    # simulation: the UDP port allows only one program anyway
+    try:
+        return SenderLock(a.can)
+    except RuntimeError as e:
+        sys.exit(str(e))
+
+
+def end_with_bridge(bridge, server):
+    while bridge.running and not bridge.dead:
+        time.sleep(0.5)
+    server.shutdown()
 
 
 def default_socket():
@@ -130,7 +151,7 @@ def poweroff_watch(bridge, api, a):
             seen = None
             continue
         seen = seen or time.monotonic()
-        taken = api is not None and api.takeover_time and time.monotonic() - api.takeover_time < 60
+        taken = api is not None and api.takeover_time and time.monotonic() - api.takeover_time < TAKEOVER_S
         if time.monotonic() - seen >= a.poweroff_delay and not taken:
             logging.warning("PMU bittet um Herunterfahren: %s", a.poweroff_command)
             subprocess.run(shlex.split(a.poweroff_command), check=False)
@@ -167,6 +188,7 @@ def update(a):
         sys.exit(f"Datei fehlt: {a.file}")
     image = a.file.read_bytes()
     version = P.parse_version(a.version) if a.version else None
+    lock = sender_lock(a)
     transport = UdpTransport(a.sim_port, a.local_port) if a.sim else SocketCanTransport(a.can)
     bridge = PmuBridge(transport, linux_state=a.linux_state or ("READY" if a.sim else "SELF_TEST")).start()
     try:
@@ -175,6 +197,10 @@ def update(a):
             time.sleep(0.1)
         if bridge.status is None:
             sys.exit("PMU antwortet nicht")
+        while bridge.status["motion_state"] != 0 and time.monotonic() < end:
+            time.sleep(0.1)
+        if bridge.status["motion_state"] != 0:
+            sys.exit("Antriebe sind nicht gesperrt: erst geordnet stoppen")
         done = threading.Event()
 
         def report():
@@ -196,6 +222,7 @@ def update(a):
         print(f"{u['step']}: {u['message']}")
     finally:
         bridge.stop()
+        lock and lock.close()
 
 
 if __name__ == "__main__":

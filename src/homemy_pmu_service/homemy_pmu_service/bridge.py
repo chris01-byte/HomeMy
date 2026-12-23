@@ -15,6 +15,24 @@ from . import protocol as P
 
 log = logging.getLogger("pmu-service")
 API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
+REPORTER_GAP_S = 1.0         # after the reporting program has gone: FAULT at least this long before another may report
+
+
+class SenderLock:
+    """Only one program may send to the PMU. An abstract Unix socket per CAN interface: the kernel gives the name to
+    one process and frees it when that process ends, however it ends."""
+
+    def __init__(self, interface):
+        self.s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        try:
+            self.s.bind(f"\0homemy-pmu-sender-{interface}")
+        except OSError:
+            self.s.close()
+            raise RuntimeError(f"An {interface} sendet schon ein anderes Programm an die PMU "
+                               "(zum Beispiel der Dienst homemy-pmu); erst beenden") from None
+
+    def close(self):
+        self.s.close()
 
 
 class UdpTransport:
@@ -92,6 +110,8 @@ class PmuBridge:
         self.t = transport
         self.linux_source = linux_source
         self.api_state, self.api_flags, self.api_time, self.api_seen = P.LIFECYCLE.index("SELF_TEST"), 0, 0.0, False
+        self.api_reporter, self.api_free_from = None, 0.0
+        self.link_error, self.dead = None, None
         self.last_enable = None
         self.event_counter = 0
         self.params, self.events_table, self.table_crc = P.load_tables()
@@ -120,8 +140,33 @@ class PmuBridge:
     def start(self):
         self.running = True
         for target in (self._rx_loop, self._tx_loop):
-            threading.Thread(target=target, daemon=True).start()
+            threading.Thread(target=self._guard, args=(target,), daemon=True).start()
         return self
+
+    def _guard(self, target):
+        """Without these threads there is no heartbeat: if one ends by an error, the process has to end as well, so
+        that systemd starts it again (watched by __main__)."""
+        try:
+            target()
+        except Exception as e:
+            log.exception("Faden %s beendet", target.__name__)
+            self.dead = e
+
+    def _send(self, can_id, data):
+        """Sends one frame. A disturbed bus (cable off, bus-off, full queue) must not end the heartbeat: the frame is
+        dropped, shown and never sent later."""
+        try:
+            self.t.send(can_id, data)
+        except OSError as e:
+            self._link(f"Senden gestört: {e.strerror or e}")
+            return False
+        self._link(None)
+        return True
+
+    def _link(self, error):
+        if error != self.link_error:
+            self.link_error = error
+            log.warning("CAN: %s", error) if error else log.info("CAN: Senden geht wieder")
 
     def stop(self):
         self.running = False
@@ -136,9 +181,9 @@ class PmuBridge:
                     state, flags = self._heartbeat_content()
                     frame = P.encode_heartbeat(self.hb_counter, state, flags)
                     self.hb_counter = (self.hb_counter + 1) & 255
-                self.t.send(P.ID_HEARTBEAT, frame)
+                self._send(P.ID_HEARTBEAT, frame)
             if time.monotonic() >= next_time:
-                self.t.send(P.ID_TIME_SYNC, P.encode_time(int(time.time() * 1000)))
+                self._send(P.ID_TIME_SYNC, P.encode_time(int(time.time() * 1000)))
                 next_time = time.monotonic() + 1.0
             time.sleep(0.1)
 
@@ -146,7 +191,14 @@ class PmuBridge:
         decoders = {P.ID_MEAS_BATTERY: P.decode_meas_battery, P.ID_MEAS_BUSES: P.decode_meas_buses,
                     P.ID_MEAS_TEMPERATURES: P.decode_meas_temperatures, P.ID_MEAS_ENERGY: P.decode_meas_energy}
         while self.running:
-            frame = self.t.recv()
+            try:
+                frame = self.t.recv()
+            except OSError as e:                           # interface down: wait for it to come back
+                if not self.running:
+                    return
+                self._link(f"Empfang gestört: {e.strerror or e}")
+                time.sleep(0.2)
+                continue
             if frame is None:
                 continue
             can_id, d = frame
@@ -179,7 +231,7 @@ class PmuBridge:
             for _ in range(retries + 1):
                 with self.cv:
                     self.replies.pop(reply_id, None)
-                self.t.send(req_id, frame)
+                self._send(req_id, frame)
                 deadline = time.monotonic() + timeout
                 with self.cv:
                     while time.monotonic() < deadline:
@@ -187,7 +239,7 @@ class PmuBridge:
                         if r is not None and match(r):
                             return r
                         self.cv.wait(max(0.0, deadline - time.monotonic()))
-            raise TimeoutError("PMU antwortet nicht")
+            raise TimeoutError(f"PMU antwortet nicht ({self.link_error})" if self.link_error else "PMU antwortet nicht")
 
     def _heartbeat_content(self):
         """(lifecycle state index, flags) for the next heartbeat. Caller holds self.lock."""
@@ -212,13 +264,40 @@ class PmuBridge:
             self.api_state, self.api_flags = P.LIFECYCLE.index(state), bits
             self.api_time, self.api_seen = time.monotonic(), True
 
+    def claim_reporter(self, who):
+        """The lifecycle state comes from one connection only; two programs would overwrite each other."""
+        with self.lock:
+            if self.api_reporter is who:
+                return
+            if self.api_reporter is not None:
+                raise ValueError("Der Zustand wird schon von einer anderen Verbindung gemeldet")
+            if time.monotonic() < self.api_free_from:
+                raise ValueError("Der vorige Melder ist gerade ausgefallen; in einer Sekunde neu versuchen")
+            self.api_reporter = who
+
+    def release_reporter(self, who):
+        with self.lock:
+            if self.api_reporter is who:                    # FAULT at once, and for a while
+                self.api_reporter = None
+                self.api_time = float("-inf")
+                self.api_free_from = time.monotonic() + REPORTER_GAP_S
+
     def command(self, name, args=b"", timeout=0.3, retries=2, source="dienst"):
+        if name in self.CHANGING:
+            self.check_table()
         rep = self._command(name, args, timeout, retries)
         log.info("Befehl %s von %s -> %s%s", name, source, rep["result_text"],
                  f" ({rep['reason_text']})" if rep.get("reason_text") else "")
         if name == "MOTION_ENABLE" and rep["result"] in (0, 1):
             self.last_enable = {"source": source, "time": time.time()}   # both sources may enable (2026-12-19)
         return rep
+
+    CHANGING = ("MOTION_ENABLE", "CALIBRATE_BUS_ADC", "CALIBRATE_HALL_ZERO", "SERVICE_CLEAR", "FAULT_ACKNOWLEDGE")
+
+    def check_table(self):
+        """With different tables the numbers of parameters and events do not mean the same on both sides."""
+        if self.pmu_table_crc() != self.table_crc:
+            raise RuntimeError("Parametertabelle der PMU passt nicht zum Vertrag: nur Lesen und Stoppen ist möglich")
 
     def _command(self, name, args=b"", timeout=0.3, retries=2):
         code = P.COMMANDS[name]
@@ -271,8 +350,7 @@ class PmuBridge:
         return {pid: self.param("READ_STORED", pid)["value"] for pid, meta in self.params.items() if meta["zugriff"] == "rw"}
 
     def write_param(self, pid, value):
-        if self.pmu_table_crc() != self.table_crc:
-            raise RuntimeError("Parametertabelle der PMU passt nicht zum Vertrag; Schreiben gesperrt")
+        self.check_table()
         return self.param("WRITE", pid, value)
 
     # ---- ISO-TP (contracts/hardware/pmu-can-interface.md, "Bulk Transfer") -----------------------------------
@@ -302,14 +380,14 @@ class PmuBridge:
             while not self.tp_frames.empty():
                 self.tp_frames.get_nowait()
             if len(request) <= 7:
-                self.t.send(P.ID_ISOTP_REQUEST, pad(bytes([len(request)]) + request))
+                self._send(P.ID_ISOTP_REQUEST, pad(bytes([len(request)]) + request))
             else:
-                self.t.send(P.ID_ISOTP_REQUEST, bytes([0x10 | len(request) >> 8, len(request) & 255]) + request[:6])
+                self._send(P.ID_ISOTP_REQUEST, bytes([0x10 | len(request) >> 8, len(request) & 255]) + request[:6])
                 bs, stmin = self._tp_wait_fc()
                 sent, sn, in_block = 6, 1, 0
                 while sent < len(request):
                     time.sleep(max(stmin, 0.001))
-                    self.t.send(P.ID_ISOTP_REQUEST, pad(bytes([0x20 | sn]) + request[sent:sent + 7]))
+                    self._send(P.ID_ISOTP_REQUEST, pad(bytes([0x20 | sn]) + request[sent:sent + 7]))
                     sent, sn, in_block = sent + 7, (sn + 1) & 15, in_block + 1
                     if bs and in_block == bs and sent < len(request):
                         bs, stmin = self._tp_wait_fc()
@@ -323,7 +401,7 @@ class PmuBridge:
                     break
             want = (f[0] & 15) << 8 | f[1]
             data = bytearray(f[2:8])
-            self.t.send(P.ID_ISOTP_REQUEST, pad(bytes([0x30, 0, 1])))      # STmin 1 ms (contract)
+            self._send(P.ID_ISOTP_REQUEST, pad(bytes([0x30, 0, 1])))      # STmin 1 ms (contract)
             sn = 1
             while len(data) < want:
                 f = self._tp_frame(1.0)
@@ -511,7 +589,8 @@ class PmuBridge:
                     "linux": {"state": P.LIFECYCLE[hb_state],
                               "flags": [k for k, v in P.HB_FLAGS.items() if hb_flags & v],
                               "heartbeat": self.send_heartbeat, "source": self.linux_source,
-                              "api_age_s": round(time.monotonic() - self.api_time, 2) if self.api_seen else None},
+                              "api_age_s": round(min(time.monotonic() - self.api_time, 9999), 2) if self.api_seen else None},
+                    "link_error": self.link_error,
                     "last_motion_enable": self.last_enable,
                     "simulation": self.t.sim_control_target is not None, "rx_frames": self.rx_frames,
                     "time": now}

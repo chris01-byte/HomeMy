@@ -135,6 +135,34 @@ def test_login_and_request_protection(world):
     assert c.call("/api/state")[0] == 200
 
 
+def test_expired_login_still_shows_and_stops(world):
+    c, server, bridge = world
+    ready(c)
+    for token in server.sessions:
+        server.sessions[token] = time.time() - 1                                    # eight hours without a request
+    status, s, _ = c.call("/api/state")
+    assert status == 200 and s["login"] is False and s["status"]
+    for cmd in ("MOTION_STOP_NOW", "MOTION_STOP_PLANNED"):
+        status, r, _ = c.call("/api/command", {"command": cmd})
+        assert status == 200 and r["result"] in (0, 1)
+    assert c.call("/api/command", {"command": "MOTION_ENABLE"})[0] == 401            # everything else needs the login
+    assert c.call("/api/param", {"id": 0x0701, "value": 50})[0] == 401
+    assert c.call("/api/params")[0] == 401
+    c.cookie = "pmu_session=unbekannt"
+    assert c.call("/api/state")[0] == 401 and c.call("/api/command", {"command": "MOTION_STOP_NOW"})[0] == 401
+
+
+def test_other_table_allows_only_reading_and_stopping(world):
+    c, server, bridge = world
+    ready(c)
+    bridge.table_crc ^= 1
+    for path, body in (("/api/param", {"id": 0x0701, "value": 50}), ("/api/params/save", {}),
+                       ("/api/command", {"command": "MOTION_ENABLE"}), ("/api/command", {"command": "SERVICE_CLEAR"})):
+        status, r, _ = c.call(path, body)
+        assert status == 409 and "passt nicht zum Vertrag" in r["error"]
+    assert c.call("/api/command", {"command": "MOTION_STOP_NOW"})[0] == 200
+
+
 def test_new_pmu_save_enable_and_emergency_loop(world):
     c, server, bridge = world
     c.call("/api/login", {"password": PASSWORD})
