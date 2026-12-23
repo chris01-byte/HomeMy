@@ -265,7 +265,7 @@ class DoorPathNode(Node):
             sensor = self._pose(frame, scan.header.frame_id, Time())
         points = moved(scan_points(scan, self.scan_range), *sensor)
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
-        self.doors.set_path(planned)
+        self.doors.set_path(planned, robot)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         more = self._more(frame, robot, points)
         result = self.doors.result(robot, points, more)

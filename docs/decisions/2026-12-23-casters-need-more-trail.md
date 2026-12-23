@@ -28,10 +28,10 @@ Whole drives through the 0.68 m doors of the second home, over 5 mm thresholds a
 
 | Casters | arrived | wheels spun |
 | --- | --- | --- |
-| 30 mm, trail 8 mm (CAD) | 28 of 29 | 7 times |
-| 30 mm, trail 16 mm | 36 of 36 | never |
+| 30 mm, trail 8 mm (CAD) | 79 of 81 | 22 times |
+| 30 mm, trail 16 mm | 97 of 98 | never |
 
-So the software copes with the casters of the CAD on 5 mm, with a try more now and then. It does not get them onto a firm carpet.
+So the software copes with the casters of the CAD on 5 mm, with a try more now and then: both failures were casters that jammed again and again. It does not get them onto a firm carpet.
 
 ## Recommendation
 

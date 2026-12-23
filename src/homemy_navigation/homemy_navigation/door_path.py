@@ -882,10 +882,12 @@ class DoorPath:
         self.with_l2 = False                            # look_beside comes regularly: in front of a door the robot waits for it
         self.renew = False                              # the last path was made before the threshold turned the robot
 
-    def set_path(self, path) -> None:
+    def set_path(self, path, robot=None) -> None:
         path = np.asarray(path, dtype=float).reshape(-1, 2)
         if self.planned is not None and np.array_equal(self.planned, path):
-            return
+            # The same path once more, and the robot is back at its beginning, driven there by hand: all doors lie ahead again.
+            if robot is None or not any(p.passed for p in self.passages) or math.dist(robot[:2], path[0]) > 0.30:
+                return
         known, self.planned, self.path, self.last, self.passages = self.passages, path, path, None, []
         for k in known:
             if k.seen is not None and (out := k.beside(self.limits)):
@@ -1004,10 +1006,10 @@ class DoorPath:
             before = max(self.limits.before, p.used.join) + 0.05 if p.exact(self.limits) else 0.40      # a wide one only right in front of it
             tight = not self.waiting and -before < along and abs(across) < 0.15
             pose = (*map(float, p.seen.local([robot[:2]])[0]), math.remainder(robot[2] - p.seen.yaw, 2.0 * math.pi))
-            # Once the arms have left the posts they do not go back in between: a threshold may have turned the robot, and
-            # there is not enough way to straighten up. Stuck at the threshold itself they are still between them.
-            out = pose[0] - p.far() - self.limits.arms_behind
-            most = min(self.limits.back, out) if out >= self.limits.back_least else self.limits.back
+            # Casters that have left the threshold do not go back onto it: there it has turned the robot by 20 degrees. And
+            # arms that have left the posts do not go back in between. Stuck at the threshold itself, both are still there.
+            most = next((min(self.limits.back, room) for away in (self.limits.over_to, self.limits.arms_behind)
+                         if (room := pose[0] - p.far() - away) >= self.limits.back_least), self.limits.back)
             return Spot((p.door.x, p.door.y), p.seen, pose, tight, most, p.fresh)
         return None
 
@@ -1029,7 +1031,11 @@ class DoorPath:
             # On the bend round a handle it may be on the line, on the axis of the door, or anywhere between, and look
             # along one of them: a threshold turns it straight again, and then it has to get back to the line beside the leaf.
             turned, bend, aside = math.remainder(robot[2] - p.used.door.yaw, 2.0 * math.pi), p.used.slope(along), float(p.used.across(along))
-            straight = min(0.0, bend) - math.radians(10.0) < turned < max(0.0, bend) + math.radians(10.0)
+            right, left = min(0.0, bend) - math.radians(10.0), max(0.0, bend) + math.radians(10.0)
+            if self.limits.over_from < along < p.used.handle_behind:        # there it moves over as steeply as it may (to_the_side)
+                most = self.limits.steepest + math.radians(2.0)
+                right, left = (right, max(left, most)) if p.used.behind > 0.0 else (min(right, -most), left)
+            straight = right < turned < left
             room = p.seen.width / 2 - self.limits.half_width + 0.01
             if -self.limits.before < along < p.after + 0.05 and min(0.0, aside) - room < across < max(0.0, aside) + room and straight:
                 return self.limits.side_tight if p.seen.width < self.limits.tight else self.limits.side

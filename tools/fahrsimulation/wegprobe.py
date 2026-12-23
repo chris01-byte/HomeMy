@@ -308,7 +308,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             t += 3.0
             continue
         if regel:
-            regel.set_path(roh)
+            regel.set_path(roh, geglaubt()[:2])
         p, i, stand, naechster, gesperrt, wartet = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0
         while t < frist:
             kx, ky, kg = geglaubt()

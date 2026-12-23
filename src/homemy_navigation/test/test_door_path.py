@@ -189,6 +189,24 @@ def test_a_new_plan_through_the_same_door_keeps_the_measurement():
     assert doors.passages[0].seen == seen
 
 
+def test_on_the_same_path_once_more_the_doors_lie_ahead_again():
+    """Driven back by hand and sent off again from the same place: the planner gives the same path, point for point."""
+
+    doors, scan = DoorPath(wall(WALL_X, 1.0), HALF_CELL), scan_of(WALL_X, 1.0)
+    doors.set_path(slanted(), (0.0, 0.2))
+    for robot in ((1.0, 0.6), (WALL_X + 0.8, 1.0)):
+        doors.look(robot, scan)
+        doors.result(robot, scan)
+    assert doors.passages[0].passed and doors.at > 0
+    doors.set_path(slanted(), (WALL_X + 1.2, 1.2))                       # still on its way
+    assert doors.passages[0].passed and doors.at > 0
+    doors.set_path(slanted(), (0.05, 0.25))
+    [p] = doors.passages
+    assert not p.passed and p.seen is not None and p.looked == 0 and doors.at == 0
+    doors.look((0.6, 0.4), scan)
+    assert np.abs(between(doors.result((0.6, 0.4), scan), Door(WALL_X, 1.0, 0.0, 0.80))[:, 1]).max() < 0.012
+
+
 # --- narrow doors ------------------------------------------------------------------------------------------------
 
 NARROW = 0.68
@@ -762,6 +780,9 @@ def test_where_the_robot_is_at_a_door_and_where_it_may_go_back():
     assert spot.tight and spot.place == pytest.approx((WALL_X, 1.0), abs=0.1)
     assert spot.pose == pytest.approx((-0.3, 0.0, 0.1), abs=0.06) and spot.door.world(*spot.pose[:2]) == pytest.approx((1.7, 1.0))
     assert not doors.spot((0.7, 1.0, 0.0)).tight and not doors.spot((1.7, 1.3, 0.0)).tight and doors.spot((0.2, 1.0, 0.0)) is None
+    # On the threshold all the way, behind it not back onto it, and with the arms just out of the posts not back in between.
+    for along, most in ((0.20, 0.30), (0.33, 0.06), (0.45, 0.08), (0.60, 0.23)):
+        assert doors.spot((*doors.passages[0].seen.world(along), 0.0)).most == pytest.approx(most), along
     wide = DoorPath(wall(WALL_X, 1.0), HALF_CELL)
     wide.set_path(slanted())
     wide.look((1.0, 0.7), scan_of(WALL_X, 1.0))
@@ -888,6 +909,10 @@ def test_behind_the_threshold_it_moves_over_from_where_it_is_and_never_steeply()
     assert ahead[0] == pytest.approx([0.38, -0.01], abs=0.03) and np.abs(slope).max() < 19.0
     beside = ahead[ahead[:, 0] > p.used.handle_behind - 0.02, 1]        # so far aside when the arms reach the handle
     assert -0.08 < beside.min() and beside.max() < -0.04 and np.ptp(beside) < 0.01
+    # Turned as far as it may there, it still has the released margin, or it stands fast because of its own rule.
+    x, y = p.seen.world(0.52, -0.03)
+    assert doors.side_margin((x, y, p.seen.yaw - math.radians(18.0))) == 0.005
+    assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) is None for turned in (-23.0, 12.0))
     # A threshold turns it straight 0.24 m behind the front of the wall, where the arms leave the posts: 3 cm are left there.
     assert abs(float(p.used.across(0.24))) < 0.015
 
