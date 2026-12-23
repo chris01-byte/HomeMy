@@ -42,6 +42,10 @@ void pmu_param_service_handle(pmu_param_service_t *s, pmu_params_t *p, const uin
     /* protection_change_motion_off: no way around it while motion is not locked, neither by a collective command nor
      * by switching it off first. */
     bool guarded = !motion_locked && p->active[PMU_P_PROTECTION_CHANGE_MOTION_OFF] != 0;
+    /* Whether a charging sensor is fitted never changes while motion is not locked, not by these two either. */
+    int64_t sensor = op == PMU_POP_REVERT_ALL ? p->stored[PMU_P_CHARGE_SENSOR_PRESENT]
+                                              : pmu_param_defs[PMU_P_CHARGE_SENSOR_PRESENT].start;
+    bool refuse_all = guarded || (!motion_locked && sensor != p->active[PMU_P_CHARGE_SENSOR_PRESENT]);
 
     switch (op) {
     case PMU_POP_READ:
@@ -69,12 +73,12 @@ void pmu_param_service_handle(pmu_param_service_t *s, pmu_params_t *p, const uin
         id = 0;
         break;
     case PMU_POP_REVERT_ALL:
-        if (guarded) st = PMU_PS_MOTION_ACTIVE;
+        if (refuse_all) st = PMU_PS_MOTION_ACTIVE;
         else value = pmu_params_revert(p);
         id = 0;
         break;
     case PMU_POP_RESTORE_START:
-        st = guarded ? PMU_PS_MOTION_ACTIVE : pmu_params_restore_start(p, &changed);
+        st = refuse_all ? PMU_PS_MOTION_ACTIVE : pmu_params_restore_start(p, &changed);
         value = changed;
         id = 0;
         break;

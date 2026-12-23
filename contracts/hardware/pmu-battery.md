@@ -2,14 +2,15 @@
 
 Status: proposed (2026-12-19). Part of `pmu-can-interface.md`; implemented in `firmware/pmu-esp32/components/pmu_core/src/battery.c` (host tests and simulated PMU only).
 
-Owner: project owner. Sources: FW-45 and FW-90 to FW-94 (`hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md`), decisions E10 (charging station, Hall sensor on the charge side, station stops at about 95 %) and E11 (undervoltage stages). Parameters and events: `pmu-parameters.yaml` (0x0008, 0x010A to 0x010D, 0x0501 to 0x0507), `pmu-events.yaml` (0x0105, 0x0601 to 0x0605).
+Owner: project owner. Sources: FW-45 and FW-90 to FW-94 (`hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md`), decisions E10 (charging station, Hall sensor on the charge side, station stops at about 95 %) and E11 (undervoltage stages). Parameters and events: `pmu-parameters.yaml` (0x0008, 0x010A to 0x010D, 0x0501 to 0x0508), `pmu-events.yaml` (0x0105, 0x0601 to 0x0607).
 
 ## Charging
 
 - The Hall sensor (Pololu 5240, 132 mV/A, zero 1.65 V) measures the charge current. On board Rev A4 a 47 kΩ resistor sits in the signal wire next to the sensor: with R403 (100 kΩ) the ESP32 pin sees 1.12 V at zero current and 89.8 mV/A. The resistor is required, because the pin must stay below 1.4 V while the ESP32 starts. The 6 dB range ends at 1.6 V (5.3 A). The INA228 does not see it: the BMS has separate charge and discharge ports (BAT-003).
 - Charging starts when the charge current stays above `charge_threshold_ma` for `charge_detect_ms` (CHARGING_START, value: current in mA). It ends when the current stays below the threshold for `charge_release_ms` (CHARGING_END, value: mAh charged in the session).
 - While charging: request bit CHARGING, motion inhibit bit 3, planned stop of a running motion (arms parked first, FW-64). The PMU neither sets the latch nor `ESP_MOTION_REQUEST`. The end of charging removes only the inhibit; driving off needs a new MOTION_ENABLE (FW-92).
-- Hall signal outside `hall_valid_min_mv` to `hall_valid_max_mv` for 200 ms (open cable reads 0 V over the pull-down): HALL_SIGNAL_INVALID, severity fehler, cleared automatically. While it is active only the discharge is counted.
+- Hall signal below `hall_valid_min_mv` for 200 ms (an open cable reads 0 V over the pull-down): HALL_NO_SIGNAL. Charging could no longer be seen, so motion stops as planned and inhibit bit 3 refuses a new enable; both end with the cause. Above `hall_valid_max_mv` a foreign voltage may be on the sensor cable: HALL_SIGNAL_INVALID, immediate stop. Meanwhile only the discharge is counted.
+- `charge_sensor_present` = 0 is the fallback without a sensor (E10): no charging detection, no fault, but the warning CHARGE_SENSOR_OFF after every start. The robot may then be charged only while it is switched off. It can be changed only with motion locked.
 - CALIBRATE_HALL_ZERO stores the Hall voltage averaged over about 1 s as `hall_zero_mv`. Without argument it is refused while charging or while the current is above the threshold. With byte 2 = 1 a person confirms that the charging plug is out; then only the limits of `hall_zero_mv` decide, because sensor and converter together may be off by more than the threshold. Like every calibration it applies until SAVE_ALL makes it permanent.
 
 ## State of Charge

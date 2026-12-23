@@ -31,7 +31,8 @@ MOTION_STATE_DE = ["gesperrt", "prüft Schalter", "gibt frei", "freigegeben", "s
 HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8}
 REQUESTS_DE = ["Arme ablegen", "Antriebe abschalten", "zur Ladestation", "Herunterfahren angefordert",
                "Last verringern", "Laden"]
-INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wartet auf Quittung", "Laden",
+INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wartet auf Quittung",
+              "Laden oder Ladestromsensor ohne Signal",
               "Chopper nicht bereit", "Not-Halt-Schleife offen", "Unterspannung", "Überspannung", "Temperatur",
               "Motion-Schalter defekt", "Wartezeit nach Start oder Stopp", "Einstellungssatz ungültig", "Update läuft",
               "Herunterfahren", "Fehler aktiv"]

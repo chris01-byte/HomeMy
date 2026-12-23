@@ -78,9 +78,11 @@ ereignisse:
   # 0x06 Laden
   - {code: 0x0601, name: CHARGING_START, bezeichnung: "Laden begonnen", stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}
   - {code: 0x0602, name: CHARGING_END, bezeichnung: "Laden beendet", stufe: info, loeschen: auto, wert: "geladene Ladung, mAh", quelle: FW-92}
-  - {code: 0x0603, name: HALL_SIGNAL_INVALID, bezeichnung: "Ladestromsensor ungültig", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Sensorspannung, mV", quelle: FW-93}
+  - {code: 0x0603, name: HALL_SIGNAL_INVALID, bezeichnung: "Ladestromsensor: Spannung zu hoch", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Sensorspannung, mV (3300 = Messbereich überschritten)", quelle: FW-93}
   - {code: 0x0604, name: BATTERY_CAPACITY_MEASURED, bezeichnung: "Akkukapazität gemessen", stufe: info, loeschen: auto, wert: "Kapazität aus dem Zyklus voll bis Stufe 3, mAh", quelle: "FW-45, pmu-battery.md"}
   - {code: 0x0605, name: SOC_SET_FULL, bezeichnung: "Ladezustand auf „voll“ gesetzt", stufe: info, loeschen: auto, wert: "Schätzung davor, 0,1 % (65535 = unbekannt)", quelle: "FW-45, pmu-battery.md"}
+  - {code: 0x0606, name: HALL_NO_SIGNAL, bezeichnung: "Ladestromsensor ohne Signal: Laden wäre nicht erkennbar", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Sensorspannung, mV", quelle: FW-93}
+  - {code: 0x0607, name: CHARGE_SENSOR_OFF, bezeichnung: "Ohne Ladestromsensor eingestellt: nur bei ausgeschaltetem Roboter laden", stufe: warnung, loeschen: auto, wert: "-", quelle: FW-93}
   # 0x07 Parameter
   - {code: 0x0701, name: PARAM_CHANGED, bezeichnung: "Einstellung geändert", stufe: info, loeschen: auto, wert: "Parameter-ID; Protokoll enthält alten und neuen Wert", quelle: "FW-01, Entscheidung 2026-12-18"}
   - {code: 0x0702, name: PARAM_SAVED, bezeichnung: "Einstellungen gespeichert", stufe: info, loeschen: auto, wert: "neue param_set_revision", quelle: FW-02}

@@ -469,7 +469,8 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
     x->sys_mv = pmu_bus_mv(r->adc_sys_mv, P(SYS_ADC_GAIN_PPM), P(SYS_ADC_OFFSET_MV));
     x->motion_mv = pmu_bus_mv(r->adc_motion_mv, P(MOTION_ADC_GAIN_PPM), P(MOTION_ADC_OFFSET_MV));
     x->motion_ma = pmu_imon_ma(r->adc_imon_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A));
-    bool hall_ok = VALID(r->adc_hall_mv) && r->adc_hall_mv >= P(HALL_VALID_MIN_MV) && r->adc_hall_mv <= P(HALL_VALID_MAX_MV);
+    bool hall_ok = P(CHARGE_SENSOR_PRESENT) && VALID(r->adc_hall_mv) && r->adc_hall_mv >= P(HALL_VALID_MIN_MV) &&
+                   r->adc_hall_mv <= P(HALL_VALID_MAX_MV);
     x->charge_ma = hall_ok ? pmu_hall_ma(r->adc_hall_mv, P(HALL_ZERO_MV), P(HALL_SENSITIVITY_UV_PER_A)) : PMU_MEAS_INVALID;
     x->th20_dc = pmu_ntc_dc(r->adc_th20_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
     x->th21_dc = pmu_ntc_dc(r->adc_th21_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
@@ -667,7 +668,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (pmu_ev_active(&a->ev, PMU_EV_MOTION_SWITCH_DEFECT)) inh |= 1u << PMU_INH_SWITCH_DEFECT;
     if (must_wait(a, now)) inh |= 1u << PMU_INH_START_DELAY;
     if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
-    if (charging) inh |= 1u << PMU_INH_CHARGING;                  /* FW-91: no latch, no MOTION_REQUEST */
+    if (charging || a->bat.no_signal) inh |= 1u << PMU_INH_CHARGING;   /* FW-91: no latch, no MOTION_REQUEST */
     if (pmu_up_active(&a->up)) inh |= 1u << PMU_INH_UPDATE;       /* transfer, installed or not yet confirmed */
     if (a->lc.shutting_down || a->lc.out.released) inh |= 1u << PMU_INH_SHUTDOWN;
     if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;

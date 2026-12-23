@@ -28,7 +28,8 @@ void pmu_bat_init(pmu_battery_t *b, pmu_log_storage_t store, uint32_t now)
     b->soc_permille = PMU_INVALID_U16;
     b->hall_avg_mv = PMU_MEAS_INVALID;
     pmu_delay_init(&b->f_charge, now);
-    pmu_delay_init(&b->f_hall_bad, now);
+    pmu_delay_init(&b->f_hall_low, now);
+    pmu_delay_init(&b->f_hall_high, now);
     pmu_delay_init(&b->f_full, now);
     pmu_delay_init(&b->f_batt_loss, now);
     uint32_t newest = 0;
@@ -94,11 +95,18 @@ void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input
 {
     int32_t thr = P(CHARGE_THRESHOLD_MA);
 
-    /* FW-93: sensor signal outside its valid range (open cable reads 0 V over the pull-down). */
-    bool hall_raw_bad = !VALID(in->hall_mv) || in->hall_mv < P(HALL_VALID_MIN_MV) ||
-                        in->hall_mv > P(HALL_VALID_MAX_MV);
-    b->hall_bad = pmu_delay_update(&b->f_hall_bad, hall_raw_bad, now, PMU_HALL_FILTER_MS, PMU_HALL_FILTER_MS);
-    pmu_ev_set(e, PMU_EV_HALL_SIGNAL_INVALID, b->hall_bad, !VALID(in->hall_mv) ? 0 : in->hall_mv == PMU_ADC_OVERRANGE ? 3300 : in->hall_mv, now);
+    /* FW-93: below the valid range (an open cable reads 0 V over the pull-down) charging could not be seen any more:
+     * planned stop. Above it a foreign voltage may be on the sensor cable: immediate stop. */
+    bool present = P(CHARGE_SENSOR_PRESENT) != 0;
+    bool low = present && (!VALID(in->hall_mv) || in->hall_mv < P(HALL_VALID_MIN_MV));
+    bool high = present && VALID(in->hall_mv) && in->hall_mv > P(HALL_VALID_MAX_MV);     /* also PMU_ADC_OVERRANGE */
+    bool hall_raw_bad = !present || low || high;
+    int32_t shown = !VALID(in->hall_mv) ? 0 : in->hall_mv == PMU_ADC_OVERRANGE ? 3300 : in->hall_mv;
+    b->no_signal = pmu_delay_update(&b->f_hall_low, low, now, PMU_HALL_FILTER_MS, PMU_HALL_FILTER_MS);
+    pmu_ev_set(e, PMU_EV_HALL_NO_SIGNAL, b->no_signal, shown, now);
+    pmu_ev_set(e, PMU_EV_HALL_SIGNAL_INVALID,
+               pmu_delay_update(&b->f_hall_high, high, now, PMU_HALL_FILTER_MS, PMU_HALL_FILTER_MS), shown, now);
+    pmu_ev_set(e, PMU_EV_CHARGE_SENSOR_OFF, !present, 0, now);
     if (hall_raw_bad) {
         b->hall_avg_mv = PMU_MEAS_INVALID;
     } else {

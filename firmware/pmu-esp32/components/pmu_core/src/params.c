@@ -149,6 +149,7 @@ pmu_param_status_t pmu_param_write(pmu_params_t *p, uint16_t id, int64_t value, 
     if (value > d->max) return PMU_PS_ABOVE_MAX;
     if (d->cls == PMU_CLASS_SCHUTZ && !motion_locked && p->active[PMU_P_PROTECTION_CHANGE_MOTION_OFF] != 0)
         return PMU_PS_MOTION_ACTIVE;
+    if (i == PMU_P_CHARGE_SENSOR_PRESENT && !motion_locked) return PMU_PS_MOTION_ACTIVE;
     memcpy(p->scratch, p->active, sizeof p->scratch);
     p->scratch[i] = value;
     if (pmu_params_check_rules(p->scratch) >= 0) return PMU_PS_RULE_VIOLATION;

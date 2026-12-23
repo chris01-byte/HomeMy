@@ -38,8 +38,9 @@ typedef struct {
 typedef struct {
     pmu_log_storage_t store;
     uint32_t next_seq, write_errors;
-    pmu_delay_t f_charge, f_hall_bad, f_full, f_batt_loss;
-    bool charging, hall_bad, full_prev, stage3_prev, ref, dock;
+    pmu_delay_t f_charge, f_hall_low, f_hall_high, f_full, f_batt_loss;
+    bool no_signal;                      /* charging could not be seen: no enable (FW-93) */
+    bool charging, full_prev, stage3_prev, ref, dock;
     int64_t rel_mams;            /* charge relative to the last full point, mA*ms (negative = discharged) */
     int64_t session_mams;        /* charged in the current charging session */
     int32_t saved_rel_mah;

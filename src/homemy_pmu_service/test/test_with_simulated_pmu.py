@@ -244,6 +244,9 @@ def test_arms_first(world):
     assert {"MEAS_INVALID", "UV_SHUTDOWN"} <= set(seen) and "DIP_STOP" not in seen
 
 
+NO_CHARGE = "Laden oder Ladestromsensor ohne Signal"
+
+
 def test_charging_locks_and_releases(world):
     c, _, _ = world
     c.call("/api/login", {"password": PASSWORD})
@@ -252,17 +255,20 @@ def test_charging_locks_and_releases(world):
     c.call("/api/command", {"command": "FAULT_ACKNOWLEDGE"})
     c.wait(lambda s: s["status"]["led_name"] == "READY" and not s["status"]["inhibit"])
     assert c.call("/api/sim", {"cmd": "charger 2"})[1]["reply"] == "ok"           # robot on the station
-    s = c.wait(lambda s: "Laden" in s["status"]["requests"] and "Laden" in s["status"]["inhibit"])
+    s = c.wait(lambda s: "Laden" in s["status"]["requests"] and NO_CHARGE in s["status"]["inhibit"])
     assert s["meas"]["charge_a"] == pytest.approx(2.0, abs=0.05)
     assert any(e["name"] == "CHARGING_START" for e in s["events"])
     r = c.call("/api/command", {"command": "MOTION_ENABLE"})[1]
-    assert r["result_text"] == "abgelehnt" and r["reason_text"] == "Laden"
+    assert r["result_text"] == "abgelehnt" and r["reason_text"] == NO_CHARGE
     c.call("/api/sim", {"cmd": "charger 0"})                                      # station switches off
-    s = c.wait(lambda s: "Laden" not in s["status"]["inhibit"], timeout=8)
+    s = c.wait(lambda s: NO_CHARGE not in s["status"]["inhibit"], timeout=8)
     assert s["status"]["motion_text"] == "gesperrt" and any(e["name"] == "CHARGING_END" for e in s["events"])
     c.call("/api/sim", {"cmd": "hall 0"})                                         # sensor cable pulled
-    s = c.wait(lambda s: "Fehler aktiv" in s["status"]["inhibit"])
-    assert any(e["name"] == "HALL_SIGNAL_INVALID" for e in s["events"])
+    s = c.wait(lambda s: NO_CHARGE in s["status"]["inhibit"])
+    assert any(e["name"] == "HALL_NO_SIGNAL" for e in s["events"])
+    r = c.call("/api/param", {"id": 0x0508, "value": 0})[1]                       # set up without the sensor
+    s = c.wait(lambda s: NO_CHARGE not in s["status"]["inhibit"] and any(e["name"] == "CHARGE_SENSOR_OFF" for e in s["events"]))
+    assert r["status"] == 0 and s["meas"]["charge_a"] is None
 
 
 def fake_image(version, size=30000):

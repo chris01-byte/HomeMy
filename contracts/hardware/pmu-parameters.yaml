@@ -43,7 +43,7 @@ parameter:
   - {id: 0x0001, name: firmware_version, bezeichnung: "Firmware-Version (Haupt·65536 + Neben·256 + Stand)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
   - {id: 0x0002, name: param_table_crc32, bezeichnung: "Prüfsumme dieser Tabelle (CRC-32)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0003, name: param_set_revision, bezeichnung: "Zähler gespeicherter Parametersätze", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
-  - {id: 0x0004, name: protocol_version, bezeichnung: "Protokollversion (Haupt·256 + Neben)", einheit: "-", klasse: info, zugriff: ro, start: 256, min: 0, max: 65535, quelle: Vertrag}
+  - {id: 0x0004, name: protocol_version, bezeichnung: "Protokollversion (Haupt·256 + Neben)", einheit: "-", klasse: info, zugriff: ro, start: 257, min: 0, max: 65535, quelle: Vertrag}
   - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A4 = 0x4134)", einheit: "-", klasse: info, zugriff: ro, start: 0x4134, min: 0, max: 65535, quelle: Vertrag}
   - {id: 0x0006, name: uptime_s, bezeichnung: "Zeit seit dem Start", einheit: s, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0007, name: can_error_count, bezeichnung: "CAN-Fehler seit dem Start", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
@@ -123,6 +123,9 @@ parameter:
   - {id: 0x0505, name: hall_valid_max_mv, bezeichnung: "Hall-Sensor: gültig bis", einheit: mV, klasse: schutz, start: 1600, min: 1300, max: 1650, quelle: "FW-93, E10; Messbereich 6 dB"}
   - {id: 0x0506, name: hall_zero_mv, bezeichnung: "Hall-Sensor: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 1122, min: 1060, max: 1180, quelle: "FW-93, A4"}
   - {id: 0x0507, name: hall_sensitivity_uv_per_a, bezeichnung: "Hall-Sensor: Empfindlichkeit", einheit: µV/A, klasse: kalibrierung, start: 89800, min: 84000, max: 95000, quelle: "E10, Pololu 5240, A4"}
+
+  # nur bei gesperrten Antrieben änderbar, auch über „Zurück“ und „Startwerte“
+  - {id: 0x0508, name: charge_sensor_present, bezeichnung: "Ladestromsensor vorhanden (0 = ohne Sensor; dann nur bei ausgeschaltetem Roboter laden)", einheit: "0/1", klasse: schutz, typ: bool, start: 1, min: 0, max: 1, quelle: "FW-93, E10"}
 
   # --- Kalibrierung der Messwerte (FW-32, FW-34)
   - {id: 0x0601, name: sys_adc_gain_ppm, bezeichnung: "Systembus: Verstärkung", einheit: ppm, klasse: kalibrierung, start: 1000000, min: 950000, max: 1050000, quelle: FW-34}

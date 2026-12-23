@@ -541,11 +541,11 @@ Der Projektinhaber bestätigt die festen Grenzen aller Einstellungen in `../../.
 
 ## Nachtrag 2026-12-23: Arme vor dem Sperren ablegen (ergänzt E4a)
 
-**Ausgangslage:** Bei Unterspannungsstufe 3, Temperaturstufe 3 (80 °C), ungültigen Platinenfühlern und ausgefallenen Messwerten sperrte die Firmware die Antriebe sofort, und erhobene Arme fielen. Außerdem genügte ein altes „Arme abgelegt“ aus der Zeit vor der Bitte, um das Gate zu schließen.
+**Ausgangslage:** Bei Unterspannungsstufe 3, Temperaturstufe 3 (80 °C), ungültigen Platinenfühlern, ausgefallenen Messwerten und einem abgezogenen Ladestromsensor sperrte die Firmware die Antriebe sofort, und erhobene Arme fielen. Außerdem genügte ein altes „Arme abgelegt“ aus der Zeit vor der Bitte, um das Gate zu schließen.
 
 **Entscheidung des Projektinhabers:** In diesen Fällen legt der Roboter zuerst die Arme ab, höchstens `arms_park_max_ms` (10 s) lang. Kurzschluss, Überstrom, Überspannung, Spannungseinbruch, Not-Halt, fehlendes Lebenszeichen und Schalterdefekte sperren weiter sofort, auch während des Ablegens.
 
-**Dazu gehört:** Der geordnete Stopp endet erst, wenn Linux die Arme neu als abgelegt und alle Antriebe als stehend meldet. Solange der PMU-Dienst ohne Robotersoftware läuft, meldet er keines von beiden.
+**Dazu gehört:** Der geordnete Stopp endet erst, wenn Linux die Arme neu als abgelegt und alle Antriebe als stehend meldet. Solange der PMU-Dienst ohne Robotersoftware läuft, meldet er keines von beiden. Neu überwacht wird der Mittelwert des Akkustroms über 5 s (über 50 A geordneter Stopp), weil die Prüfung auf 2 s ohne Unterbrechung bei schwankendem Strom nie auslöst. Zu hohe Spannung am Ladestromsensor sperrt weiter sofort. Der Betrieb ohne diesen Sensor (Rückfallweg aus E10) ist jetzt einstellbar.
 
 **Restrisiko:** Der Roboter arbeitet nach dem Erkennen bis zu 10 s weiter, bei ausgefallener Akkumessung ohne die Strom- und Spannungsgrenzen der Firmware; dahinter bleiben die Schutzschaltungen der Hardware. Ohne Programm, das die Arme ablegt, fallen sie nach 10 s doch. Bei leerem Akku reicht der Abstand zwischen Stufe 3 (31,5 V) und dem Einbruch-Stopp (31,0 V) nur bei kleiner Last; die Akkustufen sind noch zu entscheiden.
 

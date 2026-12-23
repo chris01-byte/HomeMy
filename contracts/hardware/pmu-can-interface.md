@@ -75,7 +75,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING, 6 OFF (switched off, only the ESP32 still supplied); bits 4–7 displayed LED state (same codes as the Linux lifecycle state) |
 | 2 | motion state: 0 LOCKED, 1 CHECKING (switch test, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED |
 | 3 | requests to Linux: bit0 PARK_ARMS, bit1 DRIVES_OFF, bit2 GO_TO_DOCK (no new tasks, drive to the station), bit3 SHUTDOWN_PENDING, bit4 REDUCE_LOAD, bit5 CHARGING |
-| 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, 4 chopper not ready, bank sensor J15 invalid or bank too hot (FW-74, FW-88), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active (set only once motion is locked if the event stops as planned, see `pmu-behavior.md`) |
+| 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, or the charge current sensor gives no signal, 4 chopper not ready, bank sensor J15 invalid or bank too hot (FW-74, FW-88), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active (set only once motion is locked if the event stops as planned, see `pmu-behavior.md`) |
 | 6 | bits 0–1 undervoltage stage 0–3, bits 2–3 temperature stage 0–3, bits 4–5 current stage 0–2, bit6 overvoltage warning, bit7 unsaved parameter changes |
 | 7 | number of active events with severity stopp or higher, u8 |
 
@@ -142,6 +142,7 @@ Status: 0 OK, 1 UNKNOWN_ID, 2 READ_ONLY, 3 BELOW_MIN, 4 ABOVE_MAX, 5 RULE_VIOLAT
 Rules for the PMU, independent of the sender:
 - A write outside min/max or one that breaks a rule of `pmu-parameters.yaml` is refused; nothing changes. The rules are checked against the active values, so moving several thresholds together needs the right order.
 - Parameters of class `schutz` may be written while motion is enabled (owner decision 2026-12-18). If `protection_change_motion_off` = 1, such writes, REVERT_ALL, RESTORE_START and switching the parameter off return MOTION_ACTIVE while motion is not LOCKED.
+- `charge_sensor_present` may change only with motion LOCKED, also through REVERT_ALL and RESTORE_START (MOTION_ACTIVE otherwise).
 - SAVE_ALL erases flash and stops the control task for up to 0.5 s: it returns MOTION_ACTIVE while motion is not LOCKED and BUSY within 1 s after the previous one. WRITE returns BUSY after 100 writes at once and then allows 10 per second. After BUSY the same request may be repeated.
 - RESTORE_START and SAVE_ALL return RULE_VIOLATION if the resulting set would break a rule; nothing changes then.
 - After a restart the stored set applies; unsaved changes are lost.
@@ -188,7 +189,7 @@ PMU cyclic traffic: about 35 frames/s; Linux cyclic traffic: about 11 frames/s. 
 
 ## Compatibility
 
-`protocol_version` (parameter 0x0004) is major · 256 + minor, start value 1.0. A new message, parameter, event or use of a reserved bit raises the minor version; a changed layout or meaning of an existing field raises the major version. Linux sends commands only if the major version matches. Reserved fields are sent as 0 and ignored on receipt. Parameter ids and event codes are never reused.
+`protocol_version` (parameter 0x0004) is major · 256 + minor, now 1.1. A new message, parameter, event or use of a reserved bit raises the minor version; a changed layout or meaning of an existing field raises the major version. Linux sends commands only if the major version matches. Reserved fields are sent as 0 and ignored on receipt. Parameter ids and event codes are never reused.
 
 ## Validation
 

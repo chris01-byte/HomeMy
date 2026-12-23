@@ -103,15 +103,27 @@ static void test_hall_invalid(void)
     F.in.hall_mv = 0;                                  /* cable pulled: pull-down reads 0 V */
     F.in.charge_ma = PMU_MEAS_INVALID;
     run(150, 10);
-    CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID));
+    CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_NO_SIGNAL));
     run(100, 10);
-    CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && F.b.hall_avg_mv == PMU_MEAS_INVALID);
-    F.in.hall_mv = PMU_ADC_OVERRANGE;                  /* short to 3.3 V: 2.2 V at the pin */
+    CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_NO_SIGNAL) && F.b.no_signal && F.b.hall_avg_mv == PMU_MEAS_INVALID);
+    CHECK(pmu_ev_stop(&F.e) == PMU_STOP_PLANNED && !pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID));
+    F.in.hall_mv = PMU_ADC_OVERRANGE;                  /* short to 3.3 V: 2.2 V at the pin, perhaps a foreign voltage */
     run(500, 10);
-    CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_bat_charging(&F.b));
+    CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_bat_charging(&F.b) && !F.b.no_signal);
+    CHECK(pmu_ev_stop(&F.e) == PMU_STOP_NOW && last_value(&F.notes, PMU_EV_HALL_SIGNAL_INVALID) == 3300);
     hall_amps(0.0);
     run(300, 10);
-    CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID));
+    CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_ev_active(&F.e, PMU_EV_CHARGE_SENSOR_OFF));
+
+    /* Set up without a sensor: the open input is no fault, but the warning stays. */
+    CHECK(pmu_param_write(&F.p, 0x0508, 0, true, 0) == PMU_PS_OK);
+    F.in.hall_mv = 0;
+    F.in.charge_ma = PMU_MEAS_INVALID;
+    run(500, 10);
+    CHECK(!F.b.no_signal && pmu_ev_stop(&F.e) == PMU_STOP_NONE && pmu_ev_active(&F.e, PMU_EV_CHARGE_SENSOR_OFF));
+    CHECK(pmu_param_write(&F.p, 0x0508, 1, true, 0) == PMU_PS_OK);
+    hall_amps(0.0);
+    run(300, 10);
     F.in.hall_mv = 1134;                               /* zero point a little off: the average follows */
     run(5000, 10);
     CHECK(F.b.hall_avg_mv >= 1133 && F.b.hall_avg_mv <= 1134);

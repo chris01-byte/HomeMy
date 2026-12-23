@@ -52,7 +52,7 @@ static int32_t val(const uint8_t r[8]) { return (int32_t)(r[4] | r[5] << 8 | r[6
 /* ---- tests ---------------------------------------------------------------------------------------------- */
 static void test_table(void)
 {
-    CHECK(PMU_PARAM_COUNT == 87);
+    CHECK(PMU_PARAM_COUNT == 88);
     for (int i = 1; i < PMU_PARAM_COUNT; i++) CHECK(pmu_param_defs[i - 1].id < pmu_param_defs[i].id);
     int64_t v[PMU_PARAM_COUNT];
     for (int i = 0; i < PMU_PARAM_COUNT; i++) v[i] = pmu_param_defs[i].start;
@@ -309,6 +309,16 @@ static void test_param_service_limits(void)
     CHECK(ask(&s, &p, PMU_POP_WRITE, 0x040C, 0, false, 9000) == PMU_PS_MOTION_ACTIVE);
     CHECK(pmu_param_get(&p, PMU_P_I_STOP_MA) == 30000);
     CHECK(ask(&s, &p, PMU_POP_RESTORE_START, 0, 0, true, 9000) == PMU_PS_OK && pmu_param_get(&p, PMU_P_I_STOP_MA) == 50000);
+
+    /* Whether a charging sensor is fitted: only with motion locked, whatever the other switch says. */
+    CHECK(pmu_param_write(&p, 0x040C, 0, true, 0) == PMU_PS_OK);
+    CHECK(ask(&s, &p, PMU_POP_WRITE, 0x0508, 0, false, 20000) == PMU_PS_MOTION_ACTIVE);
+    CHECK(ask(&s, &p, PMU_POP_REVERT_ALL, 0, 0, false, 20000) == PMU_PS_OK);
+    CHECK(ask(&s, &p, PMU_POP_WRITE, 0x0508, 0, true, 20000) == PMU_PS_OK);
+    CHECK(ask(&s, &p, PMU_POP_REVERT_ALL, 0, 0, false, 20000) == PMU_PS_MOTION_ACTIVE);
+    CHECK(ask(&s, &p, PMU_POP_RESTORE_START, 0, 0, false, 20000) == PMU_PS_MOTION_ACTIVE);
+    CHECK(pmu_param_get(&p, PMU_P_CHARGE_SENSOR_PRESENT) == 0);
+    CHECK(ask(&s, &p, PMU_POP_RESTORE_START, 0, 0, true, 20000) == PMU_PS_OK && pmu_param_get(&p, PMU_P_CHARGE_SENSOR_PRESENT) == 1);
 }
 
 static void test_heartbeat(void)

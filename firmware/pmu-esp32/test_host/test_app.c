@@ -317,14 +317,16 @@ static void test_start_enable_planned_stop(void)
 static uint32_t until_locked(uint32_t ms, bool *asked)
 {
     uint32_t t0 = W.t;
+    bool clean = true;
     *asked = false;
     while (W.pins.motion_request && W.t - t0 < ms) {
         run_ms(10);
         if (status()[2] == PMU_MS_STOPPING_PLANNED) {
             *asked |= (status()[3] & PMU_RQ_PARK_ARMS) != 0;
-            CHECK(!(inhibit() & 1u << PMU_INH_FAULT_ACTIVE) && W.pins.motion_request);
+            clean = clean && !(inhibit() & 1u << PMU_INH_FAULT_ACTIVE) && W.pins.motion_request;
         }
     }
+    CHECK(clean);
     return W.t - t0;
 }
 
@@ -332,13 +334,17 @@ static void cause_empty(void) { W.board.batt_v = 31.2; }               /* measur
 static void cause_hot(void) { W.board.th20_c = W.board.th21_c = 85; }
 static void cause_ntc(void) { W.board.th20_open = true; }
 static void cause_ina(void) { W.board.ina_off = true; }
+static void cause_hall(void) { W.board.hall_off = true; }
 
 static void test_arms_first(void)
 {
     /* Empty battery, hot board and failed measurements: the arms are laid down before motion is locked (E4a). */
-    static const struct { void (*make)(void); uint16_t event; uint32_t delay_ms; bool shutdown; } CASES[] = {
-        {cause_empty, PMU_EV_UV_SHUTDOWN, 5000, true}, {cause_hot, PMU_EV_T_SHUTDOWN, 2000, true},
-        {cause_ntc, PMU_EV_T_SENSOR_INVALID, 2000, false}, {cause_ina, PMU_EV_MEAS_INVALID, 1000, false}};
+    static const struct { void (*make)(void); uint16_t event; uint32_t delay_ms; uint8_t inhibit; bool shutdown; } CASES[] = {
+        {cause_empty, PMU_EV_UV_SHUTDOWN, 5000, PMU_INH_FAULT_ACTIVE, true},
+        {cause_hot, PMU_EV_T_SHUTDOWN, 2000, PMU_INH_FAULT_ACTIVE, true},
+        {cause_ntc, PMU_EV_T_SENSOR_INVALID, 2000, PMU_INH_FAULT_ACTIVE, false},
+        {cause_ina, PMU_EV_MEAS_INVALID, 1000, PMU_INH_FAULT_ACTIVE, false},
+        {cause_hall, PMU_EV_HALL_NO_SIGNAL, 200, PMU_INH_CHARGING, false}};
     for (size_t i = 0; i < sizeof CASES / sizeof CASES[0]; i++) {
         bool asked;
         enabled();
@@ -348,7 +354,7 @@ static void test_arms_first(void)
         CHECK(asked && saw(&W.bus, CASES[i].event) && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0);
         CHECK(took >= CASES[i].delay_ms + 4000 && took <= CASES[i].delay_ms + 4300);
         run_ms(20);
-        CHECK(status()[2] == PMU_MS_LOCKED && (inhibit() & 1u << PMU_INH_FAULT_ACTIVE));   /* no new enable */
+        CHECK(status()[2] == PMU_MS_LOCKED && (inhibit() & 1u << CASES[i].inhibit));   /* no new enable */
         CHECK(((status()[3] & PMU_RQ_SHUTDOWN_PENDING) != 0) == CASES[i].shutdown);
 
         /* Nobody lays down the arms: locked after arms_park_max_ms. */
@@ -1214,14 +1220,38 @@ static void test_hall_and_soc_in_app(void)
     run_ms(10500);
     CHECK((m[6] | m[7] << 8) >= 949 && (m[6] | m[7] << 8) <= 950 && saw(&W.bus, PMU_EV_SOC_SET_FULL));
 
-    /* Sensor cable pulled: fault, motion inhibited. */
+    /* Sensor cable pulled: charging could not be seen, motion inhibited until the signal is back. */
     W.board.hall_off = true;
     run_ms(300);
-    CHECK(saw(&W.bus, PMU_EV_HALL_SIGNAL_INVALID) && (inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
-    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    CHECK(saw(&W.bus, PMU_EV_HALL_NO_SIGNAL) && (inhibit() & 1u << PMU_INH_CHARGING) && !(inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[3] == PMU_INH_CHARGING + 1);
     W.board.hall_off = false;
     run_ms(300);
-    CHECK(!(inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
+    CHECK(!(inhibit() & 1u << PMU_INH_CHARGING));
+
+    /* Too high a voltage on the sensor cable: immediate stop. */
+    enabled();
+    W.lx.park_ms = 4000;
+    W.board.hall_zero_v = 1.0;
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_LOCKED && saw(&W.bus, PMU_EV_HALL_SIGNAL_INVALID));
+
+    /* Robot without the sensor: works after the setting, which only locked drives allow. */
+    world_init();
+    W.board.hall_off = true;
+    run_start();
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[3] == PMU_INH_CHARGING + 1);
+    uint8_t q[8] = {PMU_POP_WRITE << 4 | 1, 0, 0x08, 0x05, 0, 0, 0, 0};             /* charge_sensor_present = 0 */
+    tx(PMU_ID_PARAM_REQUEST, q);
+    CHECK(W.bus.last[PMU_ID_PARAM_REPLY - 0x300][1] == PMU_PS_OK);
+    run_ms(6000);                                              /* also the recording of the first event */
+    CHECK(inhibit() == 0 && saw(&W.bus, PMU_EV_CHARGE_SENSOR_OFF) && enable_reaches_enabled());
+    m = W.bus.last[PMU_ID_MEAS_BATTERY - 0x300];
+    CHECK((m[4] | m[5] << 8) == PMU_INVALID_S16);              /* no charge current is shown */
+    q[0] = PMU_POP_WRITE << 4 | 2;
+    q[4] = 1;
+    tx(PMU_ID_PARAM_REQUEST, q);
+    CHECK(W.bus.last[PMU_ID_PARAM_REPLY - 0x300][1] == PMU_PS_MOTION_ACTIVE);
 }
 
 
