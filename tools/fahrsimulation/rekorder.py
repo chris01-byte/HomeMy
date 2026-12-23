@@ -14,7 +14,7 @@ from nav_msgs.msg import OccupancyGrid, Path
 from rcl_interfaces.msg import Log
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener
 
@@ -24,6 +24,8 @@ TAKT = 0.05                 # s zwischen zwei Lagen in der Datei
 STRAHLEN = 540              # so viele Richtungen je Scan behält die Datei
 SCAN_PAUSE = 0.24           # s zwischen zwei gespeicherten Scans
 KARTEN_PAUSE = 4.0
+WOLKEN_PAUSE = 0.9          # s zwischen zwei gespeicherten Wolken des L2
+WOLKEN_RASTER = 0.08        # m; ein Punkt je Würfel, sonst wird die Datei für das Handy zu groß
 STUFEN = {30: "warn", 40: "fehler", 50: "fehler"}
 FARBE = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -70,7 +72,8 @@ class Rekorder:
         """start: Lage der Achse in der Welt beim Einschalten, dort liegt der Ursprung der ersten Karte."""
         self.node, self.start, self.t0 = node, tuple(start), None
         self.lagen, self.scans, self.karten, self.plaene, self.logs, self.marken = [], [], [], [], [], []
-        self.letzter_scan = self.letzte_karte = 0.0
+        self.letzter_scan = self.letzte_karte = self.letzte_wolke = 0.0
+        self.wolken = []            # (t, Punkte in der Wohnung): was der L2 nach dem Filter als Hindernis meldet
         self.zustand = None
         self.scan_art = None
         self.puffer = Buffer(node=node)
@@ -83,6 +86,7 @@ class Rekorder:
         node.create_subscription(Path, "/homemy/door_path/path", self._plan, 5)      # der Weg, den der Regler fährt
         node.create_subscription(String, "/homemy/door_path/status_json", self._tuer, LATCHED)
         node.create_subscription(Log, "/rosout", self._log, MANY)
+        node.create_subscription(PointCloud2, "/l2/obstacles", self._l2, qos_profile_sensor_data)     # nur mit L2
         node.create_timer(0.5, self._orten)
 
     def beginnen(self):
@@ -114,6 +118,16 @@ class Rekorder:
         self.scan_art = (len(r), m.angle_min, m.angle_increment * schritt)
         self.scans.append((m.header.stamp.sec + m.header.stamp.nanosec * 1e-9 - self.t0,
                            np.where(np.isfinite(r) & (r > 0.0) & (r < 60.0), np.rint(np.nan_to_num(r, posinf=0.0) * 1000), 0).astype(np.uint16)))
+
+    def _l2(self, m):
+        """Eine Wolke je Sekunde, in die Wohnung gelegt: Die Punkte kommen im Rahmen der Robotermitte."""
+        if self.t0 is None or self.zustand is None or self.jetzt() - self.letzte_wolke < WOLKEN_PAUSE:
+            return
+        self.letzte_wolke = self.jetzt()
+        p = np.frombuffer(bytes(m.data), np.uint8).reshape(-1, m.point_step)[:, :12].copy().view("<f4").reshape(-1, 3)
+        z = self.zustand
+        p = np.column_stack([drehen(p[:, :2], z["yaw"]) + [z["x"], z["y"]], p[:, 2]])
+        self.wolken.append((self.jetzt(), p[np.unique(np.floor(p / WOLKEN_RASTER).astype(int), axis=0, return_index=True)[1]]))
 
     def _karte(self, m):
         if self.t0 is None or (self.karten and self.jetzt() - self.letzte_karte < KARTEN_PAUSE):
@@ -185,7 +199,7 @@ class Rekorder:
         o, (x, y, a) = np.array(self.ortung), self.kartenlage()
         return np.column_stack([o[:, 0], np.linalg.norm(drehen(o[:, 1:3], a) + [x, y] - o[:, 4:6], axis=1)])
 
-    def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15):
+    def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15, dazu=()):
         """Schreibt die Datei für die App und gibt die Dauer zurück."""
         roh = np.array([z for z in self.lagen if z[0] >= 0.0])
         t = np.arange(0.0, roh[-1, 0], TAKT)
@@ -205,5 +219,10 @@ class Rekorder:
                      scans=dict(t=[round(s[0], 2) for s in scans], n=n, winkel0=winkel0, schritt=schritt,
                                 mm=b64(np.concatenate([s[1] for s in scans]) if scans else [], "<u2")),
                      karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=sorted(self.logs, key=lambda z: z[0]), marken=self.marken, zahlen=zahlen)
+        if dazu:
+            daten["dazu"] = [dict(farbe=d["farbe"], kisten=d["boxes"]) for d in dazu]
+        if self.wolken:
+            daten["l2"] = dict(schritt=0.001, t=[round(w[0], 2) for w in self.wolken], n=[len(w[1]) for w in self.wolken],
+                               p=b64(np.rint(np.concatenate([w[1] for w in self.wolken]) * 1000).astype(np.int16), "<i2"))
         pfad.write_text(json.dumps(daten, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         return daten["dauer"]

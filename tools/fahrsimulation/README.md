@@ -7,6 +7,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Wohnungen, erfunden | `src/homemy_simulation/worlds/zuhause_*.json` |
 | Physik mit Gewicht, Rollen und Motorrampen (MuJoCo) | `src/homemy_simulation/homemy_simulation/mujoco_world.py` |
 | Gewicht und Schwerpunkt | `src/homemy_simulation/config/mass_model.yaml` |
+| Unitree L2 in der Wohnung | `src/homemy_simulation/homemy_simulation/sim_l2_node.py` |
 | Startdatei | `ros2 launch homemy_bringup home_sim.launch.py` |
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
 | Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
@@ -39,6 +40,18 @@ python3 fahrt.py raum --ziel kueche,bad --lager ~/fahrsim/zuhause_1
 
 `kartieren` spielt den Menschen am Controller, speichert Karte und Räume und merkt sich, wo der Roboter steht. `raum` startet dort neu und schickt „fahre in Raum ...“ wie die HomeMY-App. Mit `--kg` ändert sich das Gewicht, mit `--werte` die örtlichen Werte des Roboters. Jede Fahrt endet mit einer Datei für die App und einer Zeile Ergebnis.
 
+**Mit dem Unitree L2:** `--l2` startet auch ihn, mit Treiber, Haltezonen, Riegel und Kostenkarten. Ohne `--l2` fährt HomeMY nur mit dem kleinen Laser.
+
+```bash
+export ROBOTERARM_KOERPER=$PWD/hardware/arm-body-model/homemy.yaml
+```
+
+```bash
+python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche --lager ~/fahrsim/zuhause_1
+```
+
+`--dazu` stellt Gegenstände aus `hindernisse.json` in die Wohnung, die in keiner Karte stehen: eine offene Schublade im Flur von „Zuhause 1“, Türklinken an allen offenen Blättern in „Zuhause 2“. Dieselbe Fahrt ohne `--l2` endet an der Schublade.
+
 ## Schnell rechnen statt fahren
 
 `wegprobe.py` lässt den echten Planer, die echte Türregel und die echte Schutzregel gegen ein Rechenmodell von Regler und Roboter laufen, mit verzogener Karte, ungenauer Ortung und Laserrauschen. Das ersetzt keine Fahrt, zeigt aber in einer Minute, wo es klemmt:
@@ -55,4 +68,5 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 - **Aus dem CAD:** Maße, Räder, Stützrollen, blinde Sektoren des STL-27L mit Schlitzring, hängende Arme.
 - **Gerechnet, am Roboter zu prüfen:** Die Stützrollen (30 mm, 8 mm Nachlauf laut CAD) kommen mit 5 cm/s nur über Schwellen bis 5 mm; ab 6 mm stellen sie sich an der Kante quer und die Antriebsräder drehen durch. 40-mm-Rollen mit 20 mm Nachlauf schaffen 8 mm, 50-mm-Rollen mit 25 mm Nachlauf 10 mm.
 - **Angenommen:** Gewichtsverteilung (35 kg, geschätzt sind 30 bis 40), Reifensteife, Haftung. Akku und PC sitzen mittig im ersten Drittel des Gehäuses; gelesen als unteres Drittel der Höhe.
-- **Fehlt noch:** Unitree L2 (kommt mit dem Zweig `claude/l2-integration`), bewegte Menschen, Glas und Spiegel, Teppichkanten als eigene Versuche.
+- **Unitree L2:** Rauschen 1 cm und Drehzahl des Kopfes sind angenommen, die Arme melden keine Gelenkstellung.
+- **Fehlt noch:** bewegte Menschen, Glas und Spiegel, Teppichkanten als eigene Versuche.

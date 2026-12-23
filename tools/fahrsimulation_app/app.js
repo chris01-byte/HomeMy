@@ -45,7 +45,7 @@ async function einziehen(name) {
 async function ladeFahrt(e, beginn = 0) {
   $('laden').hidden = false; laeuft = false; knopf();
   try {
-    const d = await holen('daten/fahrten/' + e.datei, 'Fahrt'); await einziehen(d.zuhause || 'zuhause_1');
+    const d = await holen('daten/fahrten/' + e.datei, 'Fahrt'); await einziehen(d.zuhause || 'zuhause_1'); szene.dazu(d.dazu || []);
     for (const k in d.spur) if (typeof d.spur[k] === 'string') d.spur[k] = f32(d.spur[k]);
     if (d.scans) d.scans.mm = new Uint16Array(roh(d.scans.mm));
     if (d.l2) { d.l2.p = new Int16Array(roh(d.l2.p)); d.l2.ab = [0]; d.l2.n.forEach((n, i) => d.l2.ab.push(d.l2.ab[i] + n)); }

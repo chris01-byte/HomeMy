@@ -2,7 +2,7 @@
 
 Aufruf (ROS, Pakete und Herstellertreiber gesourct):
     python3 fahrt.py kartieren --lager ~/fahrsim/zuhause_1
-    python3 fahrt.py raum --ziel kueche --lager ~/fahrsim/zuhause_1
+    python3 fahrt.py raum --ziel kueche --lager ~/fahrsim/zuhause_1 [--l2]
 
 kartieren: Ein nachgebildeter Mensch fährt am Controller durch alle Räume, SLAM baut die Karte. Danach liegen Karte,
            Räume und Endlage im Lager.
@@ -13,7 +13,9 @@ Diese Datei spielt Mensch und App. Alles andere ist die unveränderte Roboter-So
 import argparse
 import json
 import math
+import os
 import shutil
+import socket
 import sys
 import time
 from datetime import datetime, timezone
@@ -24,6 +26,7 @@ sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__
 from e2e_support import launched, set_parameter  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
+from std_srvs.srv import Trigger  # noqa: E402
 
 from rekorder import LATCHED, Rekorder  # noqa: E402
 
@@ -90,6 +93,12 @@ class Fahrt:
 def winkel(w):
     """Zwischen -π und +π, auch nach dem Runden."""
     return max(-3.1415, min(3.1415, round(math.atan2(math.sin(w), math.cos(w)), 4)))
+
+
+def freier_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 def ziel(raum):
@@ -170,12 +179,29 @@ def in_raum(f, args, raum_name, frist):
     return fehler
 
 
+def riegel_freigeben(f, frist=60.0):
+    """Nach dem Einschalten hält der Riegel des L2, bis ein Mensch ihn freigibt; hier ist es dieses Programm."""
+    dienst = f.node.create_client(Trigger, "/stop_latch/release")
+    f.bis(dienst.service_is_ready, frist, "Halteriegel des L2 meldet sich")
+    ende, antwort = time.monotonic() + frist, None
+    while time.monotonic() < ende:
+        ruf = dienst.call_async(Trigger.Request())
+        f.bis(ruf.done, 10.0, "Antwort des Halteriegels")
+        antwort = ruf.result()
+        if antwort.success:
+            return
+        f.warte(1.0)
+    raise Gescheitert(f"Halteriegel bleibt zu: {antwort and antwort.message}")
+
+
 def raum(f, args):
     rek = f.rek
     f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
     f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
     f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
     f.warte(2.0)
+    if args.l2:
+        riegel_freigeben(f)
     rek.beginnen()
     rek.ereignis("Eingeschaltet. Der Roboter kennt seine Lage von vorhin.")
     f.warte(1.0)
@@ -196,12 +222,19 @@ def main():
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
+    p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
+    p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
     args = p.parse_args()
     welt_datei, lager = WELTEN / f"{args.zuhause}.json", Path(args.lager).expanduser()
     welt = json.loads(welt_datei.read_text(encoding="utf-8"))
+    vorrat = json.loads((Path(__file__).parent / "hindernisse.json").read_text(encoding="utf-8"))
+    dazu = [vorrat[name] for name in args.dazu.split(",") if name]
+    if any(d["zuhause"] != args.zuhause for d in dazu):
+        p.error("ein Gegenstand gehört in eine andere Wohnung")
+    welt["bodies"] = welt["bodies"] + dazu
     if args.was == "kartieren":
         start = start_karte = welt["start"]
         shutil.rmtree(lager / "speicher", ignore_errors=True)
@@ -219,6 +252,10 @@ def main():
     welt_kopie.write_text(json.dumps(dict(welt, start=start)), encoding="utf-8")
     argumente = [f"world_file:={welt_kopie}", f"operator_route:={'true' if args.was == 'kartieren' else 'false'}", f"total_kg:={args.kg}",
                  f"sim_id:=f{int(time.time()) % 100000}", f"use_imu_fusion:={'true' if args.fusion else 'false'}"]
+    if args.l2:
+        os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
+        os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
+        argumente += ["use_l2:=true", *(f"l2_{seite}_port:={freier_port()}" for seite in ("lidar", "host"))]
     argumente += args.startwert
     if args.werte:
         argumente.append(f"simulated_params_file:={Path(args.werte).resolve()}")
@@ -242,7 +279,7 @@ def main():
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
-        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen)
+        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
         ende = f.lage()
         protokoll = Path(stack["log"])
     if gut and args.was == "kartieren":

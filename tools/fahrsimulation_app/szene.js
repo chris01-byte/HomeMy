@@ -85,6 +85,14 @@ function Szene(canvas) {
     r.shadowMap.needsUpdate = true;
   }
 
+  // Gegenstände, die nur bei dieser Fahrt im Weg stehen
+  const extra = new T.Group(); welt.add(extra);
+  function dazu(teile) {
+    extra.traverse(k => k.geometry?.dispose()); extra.clear();
+    for (const t of teile) for (const b of t.kisten) kiste(b, mat(t.farbe), extra);
+    r.shadowMap.needsUpdate = true;
+  }
+
   const roboter = new T.Group(), knoten = {basis: roboter}; roboter.visible = false; welt.add(roboter); roboter.rotation.order = 'ZYX';
   function modell(d) {
     for (const t of d.teile) {
@@ -151,6 +159,6 @@ function Szene(canvas) {
     r.render(welt, kamera);
   }
   waendeOben.an = false; waendeOben.visible = false; karte.visible = true;
-  return {zuhause, modell, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
+  return {zuhause, dazu, modell, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
     ebene(name, an) { ebenen[name].an = an; ebenen[name].visible = an; }, art: () => art, info: () => r.info.render};
 }
