@@ -268,7 +268,7 @@ LEG = [((0.40, -0.0125, 0), (0.425, 0.0125, 0.45))]
 
 def drive_past(boxes, memory, speed=0.0, seconds=6.0):
     """Clouds of a robot without arms that drives at this speed; (x of the robot, obstacles near its way) of each."""
-    robot = VirtualRobot(RobotModel(ROBOT.body, None), boxes, Boxes(boxes), {}, x=-speed * seconds, seed=3)
+    robot = VirtualRobot(RobotModel(ROBOT.body, None), boxes, Boxes(boxes), {}, x=-speed * seconds, seed=3, scanner=False)
     robot.filter = ObstacleFilter(robot.robot, FilterLimits(memory=memory))
     robot.drivetrain.linear, robot.drivetrain.target, robot.latch.output = speed, (speed, 0.0), lambda now: (speed, 0.0)
     found, last = [], None

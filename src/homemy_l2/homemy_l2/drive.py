@@ -14,17 +14,22 @@ import numpy as np
 from . import protocol as p
 from .frames import SCAN_HEIGHT, Pose, rpy
 from .governor import Governor
-from .latch import BODY_CLOSE, Latch
+from .latch import Latch, close_by
 from .obstacles import ObstacleFilter
+from .scan import Scan
 from .shapes import Shape, Solids
 from .sim import CALIBRATION, SimulatedL2
 from .stream import Stream
-from .zones import AXLE, BRAKING, DRIVE, FRONT, MIN_POINTS, TURN_BRAKING, body_distance, stopping_distance, zones
+from .zones import AXLE, BRAKING, DRIVE, FRONT, MIN_POINTS, TURN_BRAKING, stopping_distance, zones
 
 STEP = 0.005                    # s
 COMMAND = 0.05                  # s between two commands
 LATENCY = 0.035                 # s from the end of a cloud to its obstacles (measured, 2.1 GHz core)
 SOURCE_TIMEOUT = 0.5            # s, as in config/nav2_l2.yaml
+# STL-27L in the base: place (CAD), beams, time of a turn and of its way to the filter. The blind sectors behind struts
+# and webs are those of homemy_lidar_bringup/config/scan_mask.yaml, which includes 1.5 degrees of margin.
+SCANNER, BEAMS, SCAN_TIME, SCAN_LATENCY = (0.160, 0.0, 0.1638), 2160, 0.1, 0.05
+BLIND = ((72.9, 76.1), (126.9, 137.9), (157.2, 160.1))
 
 
 @dataclass
@@ -74,6 +79,24 @@ class Monitor:
 def bottle(radius=0.042, height=0.30, below=0.06):
     """Upright in the frame of the grasp point, whose x points up. below: grasp point above the bottom."""
     return Shape("cylinder", rpy(0, math.pi / 2, 0), np.array([height / 2 - below, 0.0, 0.0]), np.array([radius, height]))
+
+
+class Scanner:
+    """The masked scan of the STL-27L, as the topic scan_masked delivers it. Taken in one moment."""
+
+    def __init__(self, noise=0.01, seed=0):
+        self.noise, self.rng = noise, np.random.default_rng(seed)
+        self.angles = -math.pi + np.arange(BEAMS) * 2 * math.pi / BEAMS
+        away = np.abs(np.degrees(self.angles))
+        self.blind = np.any([(away > lo - 1.5) & (away < hi + 1.5) for lo, hi in BLIND], axis=0)
+        self.rays = np.column_stack([np.cos(self.angles), np.sin(self.angles), np.zeros(BEAMS)])
+
+    def scan(self, scene, stamp):
+        """scene: something with cast(origins, directions) in base_footprint."""
+        ranges = scene.cast(np.broadcast_to(np.array(SCANNER), self.rays.shape), self.rays)
+        ranges = ranges + self.rng.normal(0, self.noise, BEAMS)
+        ranges[self.blind] = np.nan
+        return Scan(stamp, ranges, self.angles[0], self.angles[1] - self.angles[0], SCANNER)
 
 
 def surface(boxes, spacing=0.01):
@@ -131,11 +154,12 @@ class VirtualRobot:
     """boxes: obstacles in the world; the robot starts at (x, 0) looking along +x.
 
     governor: slow down in front of obstacles; without it only the hard stop is tried.
-    mute: {"clouds", "arms" or "monitor": ((from, to), ...)} in seconds, for faults inside the computer.
+    scanner: with the STL-27L in the base; without it nobody sees the rear.
+    mute: {"clouds", "arms", "monitor" or "scan": ((from, to), ...)} in seconds, for faults inside the computer.
     """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
-                 latency=LATENCY, limits=None, governor=True, mute=None, **sensor):
+                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
@@ -154,6 +178,8 @@ class VirtualRobot:
                                  np.array([0.0375, 0.065])))                        # the real L2, manual v1.1
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
+        self.scanner, self.scans = Scanner(seed=sensor.get("seed", 0)) if scanner else None, deque()
+        self.next_scan = SCAN_TIME
         self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
         self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
@@ -171,9 +197,17 @@ class VirtualRobot:
 
     def cast(self, origins, directions):
         """The scene of the synthetic L2: the robot itself and the world around it."""
-        turn = rpy(0, 0, self.yaw)
-        return np.minimum(self.own.cast(origins, directions),
-                          self.scene.cast(origins @ turn.T + [self.x, self.y, 0], directions @ turn.T))
+        return np.minimum(self.own.cast(origins, directions), self._world().cast(origins, directions))
+
+    def _world(self):
+        """What is around the robot, without the robot, as seen from it."""
+        turn, at, scene = rpy(0, 0, self.yaw), [self.x, self.y, 0], self.scene
+
+        class World:
+            @staticmethod
+            def cast(origins, directions):
+                return scene.cast(origins @ turn.T + at, directions @ turn.T)
+        return World
 
     def gap(self, at=None, coarse=False):
         """Smallest distance between the robot and the obstacles, exact up to 1 m. at: (x, y, yaw), else now."""
@@ -191,7 +225,17 @@ class VirtualRobot:
         world = points @ rpy(0, 0, yaw).T + [x, y, 0]
         return (world - [self.x, self.y, 0]) @ rpy(0, 0, self.yaw)
 
+    def _look_around(self):
+        if self.scanner and self.now >= self.next_scan:
+            self.next_scan += SCAN_TIME
+            if not self._silent("scan"):
+                self.scans.append((self.now + SCAN_LATENCY, self.scanner.scan(self._world(), self.now)))
+        while self.scans and self.scans[0][0] <= self.now:
+            _, scan = self.scans.popleft()
+            self.filter.scan.update(scan, self._where(scan.stamp))
+
     def _sense(self):
+        self._look_around()
         for arrival, datagram in self.sensor.advance(self.now):
             clouds, imus = self.stream.feed(datagram, arrival)
             for imu in imus:
@@ -207,16 +251,15 @@ class VirtualRobot:
             _, stamp, result = self.waiting.popleft()
             if self._silent("clouds"):
                 continue
-            self.seen = stamp, result.obstacles
-            near = result.obstacles[result.obstacles[:, 0] < 0.5]
+            self.seen = stamp, result.near
+            near = result.near[result.near[:, 0] < 0.5]
             closest = self.monitor.zones[0]
-            self.latch.on_obstacles(stamp, sum(closest.holds(x, y) for x, y, _ in near) >= MIN_POINTS,
-                                    (body_distance(result.obstacles) < BODY_CLOSE).sum() >= MIN_POINTS)
+            self.latch.on_obstacles(stamp, sum(closest.holds(x, y) for x, y, _ in near) >= MIN_POINTS, close_by(near))
             if self.governor:
-                self.governor.on_obstacles(stamp, result.obstacles)
+                self.governor.on_obstacles(stamp, result.near)
             if not self._silent("arms"):
                 for user in filter(None, (self.latch, self.governor)):
-                    user.on_arms(stamp, *result.arms_free, *result.turns_seen)
+                    user.on_arms(stamp, *result.arms_free, *result.turns_seen, result.back)
 
     def _control(self, linear, turning):
         if self.governor:

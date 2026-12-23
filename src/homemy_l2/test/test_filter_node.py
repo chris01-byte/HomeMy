@@ -1,6 +1,7 @@
 """The filter node with clouds of the synthetic L2. Needs a sourced ROS 2 environment."""
 
 import json
+import math
 import time
 
 import numpy as np
@@ -13,14 +14,15 @@ try:
     from geometry_msgs.msg import TransformStamped
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
-    from rclpy.qos import DurabilityPolicy, QoSProfile
-    from sensor_msgs.msg import JointState, PointCloud2
+    from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+    from sensor_msgs.msg import JointState, LaserScan, PointCloud2
     from std_msgs.msg import String
     from tf2_msgs.msg import TFMessage
-    from tf2_ros import TransformBroadcaster
+    from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
+from homemy_l2.drive import SCANNER, Scanner
 from homemy_l2.driver_node import cloud_message, to_stamp
 from homemy_l2.filter_node import JointHistory, L2Filter, read_cloud
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
@@ -56,8 +58,15 @@ class Setup:
         self.odometry = TransformBroadcaster(self.node)
         self.gripper = self.node.create_publisher(String, "arm_rechts/greifer/status", 10)
         make(TFMessage, "/tf_static", lambda m: self.transforms.extend(m.transforms),
-             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+             QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.cloud_pub = self.node.create_publisher(PointCloud2, "l2/points", 5)
+        self.scan_pub = self.node.create_publisher(LaserScan, "scan_masked", qos_profile_sensor_data)
+        self.scanner, self.next_scan, self.around = Scanner(), 0.0, Boxes([((-0.5, -0.1, 0), (-0.45, 0.1, 1.0))])
+        t = TransformStamped(child_frame_id="lidar_link")
+        t.header.frame_id, t.transform.rotation.w = "base_footprint", 1.0
+        t.transform.translation.x, t.transform.translation.y, t.transform.translation.z = SCANNER
+        self.fixed = StaticTransformBroadcaster(self.node)
+        self.fixed.sendTransform(t)
         names = ("arm_rechts", "arm_links", "lift")
         self.joint_pubs = {n: self.node.create_publisher(JointState, f"{n}/joint_states", 50) for n in names}
         self.executor = SingleThreadedExecutor()
@@ -77,6 +86,13 @@ class Setup:
         t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", to_stamp(time.time()), 1.0
         self.odometry.sendTransform(t)
 
+    def send_scan(self):
+        scan = self.scanner.scan(self.around, time.time())
+        msg = LaserScan(angle_min=float(scan.angle_min), angle_increment=float(scan.increment), range_min=0.02,
+                        range_max=25.0, ranges=scan.ranges.tolist())
+        msg.header.frame_id, msg.header.stamp = "lidar_link", to_stamp(scan.stamp)
+        self.scan_pub.publish(msg)
+
     def spin(self, seconds, silent=(), gripper=None):
         start, began = time.time(), self.sensor.now
         while (now := time.time() - start) < seconds:
@@ -88,6 +104,9 @@ class Setup:
                     pub.publish(msg)
             if "odometry" not in silent:
                 self.send_odometry()
+            if "scan" not in silent and time.time() >= self.next_scan:
+                self.next_scan = time.time() + 0.1
+                self.send_scan()
             if gripper is not None:
                 self.gripper.publish(String(data=gripper))
             for t, datagram in self.sensor.advance(began + now):
@@ -179,8 +198,29 @@ def test_free_way_of_the_arms_is_published_with_the_clouds(setup):
     assert len(s.arms_free) == len(s.obstacles) > 5
     assert s.arms_free[-1].header.stamp == s.obstacles[-1].header.stamp
     free = dict(zip(s.arms_free[-1].name, s.arms_free[-1].position))
-    assert list(free) == ["forward", "left", "right", "left_seen", "right_seen"]
+    assert list(free) == ["forward", "left", "right", "left_seen", "right_seen", "back"]
     assert 0.0 <= free["forward"] <= 0.8 and 0.0 <= free["left_seen"] <= 1.33
+
+
+def test_the_scan_of_the_base_shows_what_is_behind(setup):
+    s, near = setup(), []
+    s.node.create_subscription(PointCloud2, "l2/obstacles_near", near.append, 10)
+    s.spin(1.5)
+    assert s.states[-1] == "ok" and s.arms_free[-1].position[-1] == pytest.approx(0.45 - 0.204, abs=0.02)
+    assert (read_cloud(near[-1])[0][:, 0] < -0.4).any()
+    assert not (read_cloud(s.obstacles[-1])[0][:, 0] < 0).any()         # Nav2's costmap has the scan as its own source
+    count = len(s.obstacles)
+    s.spin(1.5, silent=("scan",))
+    assert s.states[-1] == "rear_unseen" and math.isnan(s.arms_free[-1].position[-1])
+    assert len(s.obstacles) > count + 8                                 # goes on without it
+
+
+def test_a_scan_without_a_known_place_is_not_used(setup):
+    s = setup()
+    s.fixed.sendTransform = None
+    s.send_scan = lambda: s.scan_pub.publish(LaserScan(ranges=[0.5] * 100, angle_increment=0.06))
+    s.spin(1.5)
+    assert s.states[-1] == "rear_unseen" and len(s.obstacles) > 5
 
 
 @pytest.mark.parametrize("report", [json.dumps({"haelt": False}), json.dumps({"haelt": None}), json.dumps([1]), "{broken"])

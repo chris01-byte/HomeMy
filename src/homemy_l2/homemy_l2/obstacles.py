@@ -11,8 +11,9 @@ from itertools import product
 import numpy as np
 
 from .frames import SCAN_HEIGHT, Pose
+from .scan import ScanView
 from .shapes import Shape, Solids
-from .zones import AXLE, FRONT, MIN_POINTS
+from .zones import AXLE, FRONT, MIN_POINTS, REAR, SIDE, TAIL
 
 
 @dataclass
@@ -36,7 +37,8 @@ class FilterLimits:
 
 @dataclass
 class Result:
-    obstacles: np.ndarray           # (n, 3), z is the height above the floor
+    obstacles: np.ndarray           # (n, 3) from the L2, z is the height above the floor
+    near: np.ndarray                # the same and those from the scan around the base, for the protection
     clearing: np.ndarray            # (n, 3) everything seen that is not the robot, for ray tracing
     surroundings: np.ndarray        # the same with every point, for measuring
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
@@ -44,6 +46,7 @@ class Result:
     floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
     arms_free: tuple                # (forward in m, turning left, turning right in rad) before an arm or the rear touches
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
+    back: float                     # m free behind the base; NaN: nobody sees the rear at the moment
     counts: dict = field(default_factory=dict)
 
 
@@ -245,6 +248,13 @@ def arms_free(obstacles, moving, body=()):
     return forward, turns[0], turns[1]
 
 
+def back_free(obstacles):
+    """How far the robot can go straight back, m. Up to a height of 0.35 m only the base counts, above it the arms."""
+    width = np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03)
+    way = REAR - obstacles[(obstacles[:, 0] < REAR) & (np.abs(obstacles[:, 1]) < width), 0]
+    return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+
+
 REACHING_OUT = 0.40             # m from the axle; what stays within turns inside the stop zones
 VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
 FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
@@ -312,6 +322,7 @@ class ObstacleFilter:
     def __init__(self, robot, limits=None, seed=0, pose=None):
         self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
         self.outline = robot.outline()
+        self.scan = ScanView(self.outline, _seen_from)
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
@@ -560,8 +571,15 @@ class ObstacleFilter:
         if stamp is not None:
             low = self._low_ahead(rest, stamp, where)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
-        return Result(obstacles, thin(rest, limits.voxel), rest,
+        around, back = np.empty((0, 3)), math.nan
+        if stamp is not None and self.scan.fresh(stamp):
+            around = self.scan.obstacles(stamp, where)
+            around = around[outside(around, moving, limits.arm_margin)]                 # a hand low enough to be scanned
+        near = np.vstack([obstacles, around])
+        if stamp is not None and self.scan.fresh(stamp):
+            back = back_free(near)
+        return Result(obstacles, near, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
-                      arms_free(obstacles, moving, self.outline), self._seen_turns(moving, angles, lowered, holding),
+                      arms_free(near, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), back,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

@@ -29,7 +29,7 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 
 ## Risks and Rollback
 
-- **The L2 does not see the rear.** Whoever steps right behind the robot within 60 s can be touched at 5 cm/s, when a planner asks for reverse at up to 10 cm/s. The STL-27L must cover the rear before real drives.
+- **The L2 does not see the rear.** Since 2026-12-23 the scanner in the base [watches it](2026-12-23-rear-protection.md). Without it, whoever steps right behind the robot within 60 s can be touched at 5 cm/s, when a planner asks for reverse at up to 10 cm/s. The STL-27L must work before real drives.
 - After a fault the robot starts moving without a new order. A light or a sound before it moves is open.
 - The latch does not know an emergency stop yet. The movement gate must keep it closed after one.
 - The 2.5 s, 12 cm and 60 s are assumptions.

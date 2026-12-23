@@ -16,8 +16,9 @@ from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
-from sensor_msgs.msg import Imu, JointState, PointCloud2, PointField
+from sensor_msgs.msg import Imu, JointState, LaserScan, PointCloud2, PointField
 from std_msgs.msg import String
 from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
@@ -25,12 +26,14 @@ from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
 from .parameters import parameter
 from .robot_model import ArmModel, HeldObject, RobotModel, load_body
+from .scan import Scan
 
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
-ARMS_FREE = ("forward", "left", "right", "left_seen", "right_seen")    # names in l2/arms_free, m and rad
+ARMS_FREE = ("forward", "left", "right", "left_seen", "right_seen", "back")        # names in l2/arms_free, m and rad
 NEAR = 1.7                      # m; as far as the largest zone of the collision monitor. Small and therefore quick
 CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
+MASK_ERROR = 20                 # rays of a scan that end inside the robot before the mask is reported as wrong
 GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper: the object becomes an obstacle
 
 
@@ -126,6 +129,8 @@ class L2Filter(Node):
         self.create_subscription(Imu, "l2/imu", self._imu, 50)
         self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
         self.listener = TransformListener(self.buffer, self)
+        if scan := param("scan_topic", "scan_masked"):
+            self.create_subscription(LaserScan, scan, self._scan, qos_profile_sensor_data)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         self.create_timer(0.1, self._watch)
 
@@ -175,11 +180,11 @@ class L2Filter(Node):
         if not result.floor_sure:
             self._report("floor_differs", "the robot stands tilted, or on or in front of something flat: check it", False)
             return
-        near = np.hypot(result.obstacles[:, 0], result.obstacles[:, 1]) < NEAR
-        self.near_pub.publish(cloud_message(result.obstacles[near], self.frame, msg.header.stamp))
+        near = np.hypot(result.near[:, 0], result.near[:, 1]) < NEAR
+        self.near_pub.publish(cloud_message(result.near[near], self.frame, msg.header.stamp))
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
-        free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen])
+        free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen, result.back])
         free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp
         self.arms_free_pub.publish(free)
         if self.surroundings_pub.get_subscription_count():
@@ -187,14 +192,30 @@ class L2Filter(Node):
         forward, left, height = result.floor
         values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
                   "holding": len(holding), "arms_free_m": result.arms_free[0],
-                  "noise_mm": 1000 * self.filter.noise,
+                  "noise_mm": 1000 * self.filter.noise, "back_m": result.back,
                   "milliseconds": 1000 * (time.perf_counter() - started)}
         if not result.floor_seen:
             self._report("floor_unseen", "too little floor in view: the last known one is used", True, values)
         elif where is None:
             self._report("no_odometry", "the robot is taken for standing still while obstacles are remembered", True, values)
+        elif math.isnan(result.back):
+            self._report("rear_unseen", "no present scan of the base: only short ways back", True, values)
+        elif self.filter.scan.inside > MASK_ERROR:
+            self._report("scan_sees_robot", "the scan ends inside the robot: check its mask and direction", True, values)
         else:
             self._report("ok", "obstacles without robot and floor", True, values)
+
+    def _scan(self, msg):
+        """The masked scan of the STL-27L. Its place on the robot comes from the frames, never from a guess."""
+        try:
+            t = self.buffer.lookup_transform(self.frame, msg.header.frame_id, Time()).transform
+        except TransformException as error:
+            self.get_logger().warning(f"scan not used: {error}", throttle_duration_sec=10.0)
+            return
+        yaw = 2 * math.atan2(t.rotation.z, t.rotation.w)
+        self.filter.scan.update(
+            Scan(seconds(msg.header.stamp), np.array(msg.ranges), msg.angle_min, msg.angle_increment,
+                 (t.translation.x, t.translation.y, t.translation.z), yaw), self._where(msg.header.stamp))
 
     def _imu(self, msg):
         q = msg.orientation

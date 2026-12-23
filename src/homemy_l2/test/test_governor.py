@@ -25,7 +25,7 @@ def test_a_free_way_changes_nothing():
 def test_slower_the_closer_and_a_gentle_stop_in_the_end():
     speeds = [governor(d).limit(0.5, 0.0, 10.1)[0] for d in (1.5, 0.6, 0.45, 0.35, 0.26, 0.2, 0.12, 0.07)]
     assert speeds == sorted(speeds, reverse=True) and speeds[0] == 0.5 and speeds[-1] == 0.0
-    assert len(set(speeds)) >= 5
+    assert len(set(speeds)) >= 4
 
 
 def test_keeps_out_of_the_stop_zones_of_the_monitor():
@@ -74,6 +74,14 @@ def test_turns_only_as_fast_as_the_way_of_the_arm_is_seen():
 def test_same_curve_when_slower():
     v, w = governor(0.3).limit(0.5, 0.25, 10.1)
     assert 0 < v <= 0.3 and w / v == pytest.approx(0.5)
+
+
+def test_stops_gently_before_something_behind_it():
+    g = governor()
+    assert g.limit(-0.1, 0.0, 10.1) == (-0.1, 0.0)                      # nobody sees the rear: the latch decides
+    for back, speed in ((0.8, 0.1), (0.15, 0.0), (0.05, 0.0)):
+        g.on_arms(10.0, *FREE, back)
+        assert g.limit(-0.1, 0.0, 10.1)[0] == pytest.approx(-speed)
 
 
 def test_turns_slowly_when_something_is_around():

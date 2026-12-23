@@ -30,7 +30,8 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
-Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way.
+The forward zones end behind the arms: with its back to a wall the robot can still leave. The zone for reverse
+begins there and reaches 11 cm behind the base.
 
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
@@ -38,14 +39,26 @@ above a table.
 
 **The robot turns around its wheel axle, 9 cm ahead of its centre.** Its rear swings out up to 9 cm
 beyond the side of the base, away from the direction of the turn. `left` and `right` in `l2/arms_free`
-cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time. The
-L2 itself does not see the rear: it only counts what was seen while driving past.
+cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time.
 
 - **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
   Turning towards that arm is limited to about 0.55 rad/s in "carry"; in "carry at the table" it is
   refused.
-- Reverse is allowed only back the way the robot has just come: up to 30 cm, 0.1 m/s, not older than
-  60 s. `allow_reverse: true` needs a commissioned sensor to the rear.
+- Reverse is allowed only back the way the robot has come, at up to 0.1 m/s: 60 cm without a time limit
+  while the scanner in the base sees the rear, else 30 cm and not longer than 60 s after it came.
+
+## The scanner in the base
+
+The L2 does not see the rear. The filter therefore adds the masked scan of the STL-27L (`scan_masked`, from
+`homemy_lidar_bringup`) to `l2/obstacles_near` and `l2/arms_free`
+([decision](../../docs/decisions/2026-12-23-rear-protection.md)).
+
+- It sees one height only, 0.16 m, all around. **Lower things behind the robot, such as shoes, are seen by nobody.**
+- What enters one of its six blind sectors is remembered for up to 60 s, until it sees the place again.
+- Its place comes from the frame of the scan. Without that frame, or without a scan for 0.5 s, the filter reports
+  `rear_unseen` and the robot drives on with the shorter way back. `scan_sees_robot`: mask or direction is wrong.
+- `allow_reverse: true` lets a planner drive back anywhere the scan is free, `step_back: 0.12` lets the robot step back
+  without a known way to look again. Both are off: a table top behind the robot is invisible to the scan.
 
 ## How the robot helps itself
 
@@ -56,6 +69,8 @@ L2 itself does not see the rear: it only counts what was seen while driving past
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again within 10 s | doubles the wait, up to 30 s |
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came and looks again |
+| Somebody stands behind it then | waits until they have left |
+| No scan from the base | drives on, goes back less far |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
@@ -71,5 +86,5 @@ silently cancels it: do not set that.
 
 ## Assumed so far
 
-Footprint from the CAD with hanging arms, 0.1 s reaction and 0.5 m/s² braking of the drive. The
-STL-27L is not a source yet: nothing sees the rear.
+Footprint from the CAD with hanging arms, 0.1 s reaction and 0.5 m/s² braking of the drive;
+mask and place of the STL-27L are CAD values until the steps L3 and L4 of its contract.

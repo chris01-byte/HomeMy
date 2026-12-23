@@ -3,7 +3,7 @@
 Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus src/homemy_l2, Sensor und Antrieb sind
 nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
 
-Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
+Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
 """
 import argparse
 import json
@@ -126,6 +126,57 @@ def schwenken(auftrag):
                 gedreht=round(math.degrees(seite * r.yaw)))
 
 
+def hinter(winkel, abstand, dicke):
+    """Etwas Senkrechtes, vom Scanner aus gesehen; winkel in Grad, 0 vorn, links positiv. abstand: m vom Scanner"""
+    x, y = 0.16 + abstand * math.cos(math.radians(winkel)), abstand * math.sin(math.radians(winkel))
+    return [((x - dicke / 2, y - dicke / 2, 0), (x + dicke / 2, y + dicke / 2, 1.0))]
+
+
+# Was hinter oder neben dem Roboter auftaucht, während er steht, und was er danach tun soll: (m/s, rad/s)
+HINTEN = {
+    'nichts': ([], (-0.1, 0.0)),
+    'Beine 15 cm hinter ihm': (hinter(175, 0.565, 0.10), (-0.1, 0.0)),
+    'Beine 30 cm hinter ihm': (hinter(175, 0.715, 0.10), (-0.1, 0.0)),
+    'Stuhlbein 15 cm hinter ihm': (hinter(180, 0.52, 0.03), (-0.1, 0.0)),
+    'Stuhlbein im toten Winkel hinten': (hinter(158.6, 0.55, 0.03), (-0.1, 0.0)),
+    'Beine im toten Winkel hinten': (hinter(158.6, 0.58, 0.10), (-0.1, 0.0)),
+    'Schuhkarton hinter ihm': ([((-0.55, -0.15, 0), (-0.35, 0.15, 0.12))], (-0.1, 0.0)),
+    'Beine neben dem Heck': (hinter(-145, 0.50, 0.10), (0.0, 0.3)),
+    'Stuhlbein im toten Winkel neben dem Heck': (hinter(-132.4, 0.44, 0.03), (0.0, 0.3)),
+    'Beine im toten Winkel neben dem Heck': (hinter(-132.4, 0.47, 0.10), (0.0, 0.3)),
+}
+
+
+def zurueck(auftrag):
+    """Er fährt 0,8 m vor, steht dann 90 s, etwas taucht auf, und er soll zurück oder sich wegdrehen. Danach ist es weg."""
+    was, haltung, seed = auftrag
+    da, (v, w) = HINTEN[was]
+    r = losfahren([], haltung, -0.8, seed)
+    while r.x < 0 and r.now < 12:
+        r.step(0.15, 0.0)
+    r.wait(1.5)
+    halt = r.x, r.y, r.yaw                                  # das Hindernis steht fest im Raum, gemessen an diesem Halt
+    da = [((lo[0] + r.x, *lo[1:]), (hi[0] + r.x, *hi[1:])) for lo, hi in da]
+    r.place(da, Boxes(da))
+    r.wait(1.0)
+    r.latch.way_at -= 90                                    # so lange stand er, ohne dass die Simulation wartet
+    enge, start = r.gap(coarse=True) if da else 1.0, r.now
+    while r.now - start < 8:
+        for _ in range(10):
+            r.step(v, w)
+        enge = min(enge, r.gap(coarse=True)) if da else enge
+    weit = r.x - halt[0] if v else math.degrees(r.yaw)
+    r.place([], Boxes([]))
+    start, weiter = r.now, None
+    while r.now - start < 10 and weiter is None:
+        for _ in range(10):
+            r.step(v, w)
+        if abs(r.drivetrain.linear) + abs(r.drivetrain.turning) > 0.03:
+            weiter = r.now - start
+    return dict(hindernis=was, haltung=haltung, fahrt=seed, abstand=round(enge, 4), weit=round(weit, 3), weiter=weiter,
+                person=r.latch.needs_person, grund=r.latch.reason, ende=round(r.x, 3))
+
+
 STOERUNGEN = {
     'Person bleibt 3 s im Weg stehen': {},
     'Netzwerkkabel 2 s ab': dict(faults=Faults(unplugged=((3.0, 5.0),))),
@@ -198,7 +249,7 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'kriechen', 'stoerungen', 'tueren', 'alles'])
+    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=3)
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
@@ -245,6 +296,18 @@ def main():
                         felder.append(f"{100 * min(x['abstand'] for x in g):.1f} ({min(x['gedreht'] for x in g)} bis {max(x['gedreht'] for x in g)})"
                                       + (' X' if any(x['abstand'] <= 0 for x in g) else '') + (' P' if any(x['person'] for x in g) else ''))
                     print(f'| {n} {a:.2f} m | ' + ' | '.join(felder) + ' |')
+        if will('zurueck'):
+            e = alles['zurueck'] = pool.map(zurueck, [(n, h, f) for n in HINTEN for h in HALTUNGEN for f in fahrten], chunksize=1)
+            print('\nZurück und wegdrehen nach 90 s Stehen: kleinster Abstand, in Klammern so weit kam er\n\n| | '
+                  + ' | '.join(HALTUNGEN) + ' | Person nötig |\n| --- | --- | --- | --- |')
+            for n, (_, (v, _)) in HINTEN.items():
+                felder = []
+                for h in HALTUNGEN:
+                    g = [x for x in e if (x['hindernis'], x['haltung']) == (n, h)]
+                    a, weit = min(x['abstand'] for x in g), max((x['weit'] for x in g), key=abs)
+                    felder.append(('' if a == 1 else f"{100 * a:.1f} cm" + (' X' if a <= 0 else '') + ' ')
+                                  + (f'({100 * -weit:.0f} cm)' if v else f'({weit:.0f}°)'))
+                print(f'| {n} | ' + ' | '.join(felder) + f" | {'ja' if any(x['person'] for x in e if x['hindernis'] == n) else 'nein'} |")
         if will('kriechen'):
             e = alles['kriechen'] = pool.map(geradeaus, [('Tisch 0,75 m', 'ohne Last', v, s, 0.5, 0.1) for v in (0.02, 0.05)
                                                          for s in fahrten], chunksize=1)

@@ -6,9 +6,10 @@ Roles are set in [`contracts/hardware/obstacle-protection.md`](../../contracts/h
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| Position | front of the base, about 0.156 m ahead of the centre, centred | CAD |
-| Scan plane | about 0.15 to 0.16 m above the floor | CAD |
-| Free directions | 87 % at 0.15 m, 94 % at 0.16 m | simulation |
+| Position | front of the base, turning axis 0.160 m ahead of the centre, centred | CAD |
+| Scan plane | 0.164 m above the floor | CAD |
+| Blind sectors with the slotted ring | ±73 to 76°, ±127 to 138°, ±157 to 160° (0° forward), 90.4 % free | CAD, slot decision of 2026-11-16 |
+| Free directions without the ring | 87 % at 0.15 m, 94 % at 0.16 m | simulation |
 | Blind sectors at 0.15 m | 103 to 114°, 127 to 141°, 223 to 234°, 247 to 258° (0° forward, 90° left) | simulation |
 | Blind sectors at 0.16 m | 127 to 137°, 223 to 234° | simulation |
 

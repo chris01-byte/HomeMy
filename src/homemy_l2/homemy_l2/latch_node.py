@@ -16,9 +16,9 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from .filter_node import ARMS_FREE, read_cloud, seconds
-from .latch import BODY_CLOSE, Latch, LatchLimits
+from .latch import Latch, LatchLimits, close_by
 from .parameters import parameter
-from .zones import MIN_POINTS, body_distance, zones
+from .zones import MIN_POINTS, zones
 
 
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
@@ -64,8 +64,7 @@ class StopLatch(Node):
         points, _ = read_cloud(msg)
         inside = sum(self.closest.holds(x, y) for x, y, _ in points[points[:, 0] < 0.5])
         age = time.time() - seconds(msg.header.stamp)
-        close_by = (body_distance(points) < BODY_CLOSE).sum() >= MIN_POINTS
-        self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS, close_by)
+        self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS, close_by(points))
 
     def _arms(self, msg):
         value = dict(zip(msg.name, msg.position))

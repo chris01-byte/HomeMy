@@ -28,16 +28,16 @@ def test_stopping_distance(speed, distance):
 
 
 def test_every_zone_holds_the_robot_and_the_distance_to_stop():
-    corner = np.radians(np.arange(90, 181, 10))                             # rear corners of the base, radius 0.10 m
-    base = [(FRONT, 0.25), (FRONT, -0.25)]
-    base += [(REAR + 0.1 + 0.12 * np.cos(a), y * (0.15 + 0.12 * np.sin(a))) for a in corner for y in (1, -1)]
+    front, rear = [(FRONT, 0.25), (FRONT, -0.25)], [(REAR, 0.25), (REAR, -0.25)]
     arms = [(x, y) for x in (0.055, -0.055) for y in (0.314, -0.314)]       # hanging, hardware/arm-body-model/homemy.yaml
-    for z in zones():
-        assert all(z.holds(*c) for c in base + arms), z.name
-        assert not z.holds(FRONT + 5, 0)
-    for z in zones()[:4]:
+    *forward, turn, back, other = zones()
+    for z in forward:
+        assert all(z.holds(*c) for c in front + arms), z.name
         assert z.holds(FRONT + stopping_distance(z.linear[1]) - 1e-9, 0)
-        assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
+        assert not any(z.holds(*c) for c in rear + [(REAR - 0.01, 0)])      # its back to a wall it can still leave
+    assert all(turn.holds(*c) and other.holds(*c) for c in front + rear + arms)
+    assert all(back.holds(*c) for c in rear + arms) and not any(back.holds(*c) for c in front)
+    assert back.holds(REAR - stopping_distance(0.15) + 1e-9, 0)
 
 
 def test_the_round_zone_holds_the_whole_turn_around_the_axle():

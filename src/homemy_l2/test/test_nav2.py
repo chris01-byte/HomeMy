@@ -30,7 +30,7 @@ except ImportError:
 except PackageNotFoundError as error:
     pytest.skip(f"Nav2 is not available: {error}", allow_module_level=True)
 
-from homemy_l2.drive import STEP, Drivetrain, VirtualRobot, start_gap
+from homemy_l2.drive import STEP, Drivetrain, Scanner, VirtualRobot, start_gap
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import ARMS_FREE as NAMES
 from homemy_l2.filter_node import cloud_message
@@ -64,6 +64,7 @@ class World:
         self.scene, self.clouds, self.stream, self.arms = with_room(), True, Stream(), ARMS_FREE
         self.sensor = SimulatedL2(self, Pose.mounted())
         self.filter = ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
+        self.scanner, self.next_scan = None, 0.0            # the STL-27L in the base, if a test wants it
         self.node = rclpy.create_node("world")
         self.moving, self.fixed = TransformBroadcaster(self.node), StaticTransformBroadcaster(self.node)
         self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", self.sensor.pose))
@@ -112,7 +113,18 @@ class World:
         return self.x + AXLE * (1 - math.cos(yaw)), -AXLE * math.sin(yaw), yaw
 
     def cast(self, o, d):
-        x, y, yaw = self.place(self.sensor.next_sweep)
+        return self._seen_at(self.sensor.next_sweep, o, d)
+
+    def _look_around(self, now):
+        if self.scanner and now >= self.next_scan:
+            self.next_scan = now + 0.1
+
+            class Around:
+                cast = staticmethod(lambda o, d: self._seen_at(now, o, d))
+            self.filter.scan.update(self.scanner.scan(Around, self.start + now), self.place(now))
+
+    def _seen_at(self, t, o, d):
+        x, y, yaw = self.place(t)
         turn = rpy(0, 0, yaw)
         return self.scene.cast(o @ turn.T + [x, y, 0], d @ turn.T)
 
@@ -145,6 +157,7 @@ class World:
         end, command = time.time() + seconds, 0.0
         while (now := time.time()) < end:
             self._roll(now - self.start)
+            self._look_around(now - self.start)
             if now >= command:
                 command = now + 0.05
                 x, y, yaw = self.place(now - self.start)
@@ -161,14 +174,15 @@ class World:
                         x, y, yaw = self.place(t - age)
                         where = x - rolling * age, y, yaw
                         result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0, (), cloud.stamp, where)
-                        for pub, part in ((self.obstacles, result.obstacles), (self.near, result.obstacles),
+                        for pub, part in ((self.obstacles, result.obstacles), (self.near, result.near),
                                           (self.clearing, result.clearing)):
                             pub.publish(cloud_message(part, "base_footprint", to_stamp(cloud.stamp)))
                         if self.arms:
-                            msg = JointState(name=list(NAMES), position=[*self.arms, 1.3, 1.3])
+                            msg = JointState(name=list(NAMES), position=[*self.arms, 1.3, 1.3, result.back])
                             msg.header.stamp = to_stamp(cloud.stamp)
                             self.arms_free.publish(msg)
-            self.executor.spin_once(timeout_sec=0.005)
+            for _ in range(3):              # one message a round would let them pile up
+                self.executor.spin_once(timeout_sec=0.002)
 
     def until(self, condition, limit, **kwargs):
         start = time.time()
@@ -234,7 +248,7 @@ def world(tmp_path_factory):
 
 @pytest.fixture(autouse=True)
 def fresh(world):
-    world.scene, world.clouds, world.arms = with_room(), True, ARMS_FREE
+    world.scene, world.clouds, world.arms, world.scanner = with_room(), True, ARMS_FREE, None
     world.x, world.drivetrain = 0.0, None
     world.put(0.0)
     world.request = world.direct
@@ -345,6 +359,19 @@ def test_reverse_goes_back_the_way_it_came_and_no_further(world):
     world.protected.clear()
     world.run(3.0, -0.1)
     assert (-0.1, 0.0) in world.protected and world.protected[-1] == (0.0, 0.0)
+
+
+def test_the_real_monitor_stops_before_something_behind(world):
+    world.scanner = Scanner()
+    world.scene = with_room([((-0.40, -0.1, 0), (-0.29, 0.1, 1.0))])                # 8.6 cm behind the base
+    world.open_latch()
+    world.run(1.0, 0.2)
+    assert world.protected[-1] == (0.2, 0.0) and world.latch.latch.back == pytest.approx(0.075, abs=0.02)
+    world.protected.clear()
+    world.stops.clear()
+    world.run(1.0, -0.1)
+    assert (-0.1, 0.0) not in world.protected and CollisionMonitorState.STOP in [action for action, _ in world.stops]
+    assert world.until(lambda: world.protected[-1] == (0.2, 0.0), 6, speed=0.2) > 1.0      # and leaves it to the front
 
 
 def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):

@@ -68,14 +68,20 @@ def rectangle(front, rear, side=SIDE + SIDE_MARGIN):
 
 
 TAIL = 0.28                     # m, half width at the rear: the base is narrower than the hanging arms
-ARMS_END = -0.06                # m, behind the hanging arms
-CUT = 0.08                      # m cut off the rear corners: those of the base are round, radius 0.10 m
+ARMS_END = 0.06                 # m, the hanging arms reach so far ahead and back
 
 
-def forward_zone(front, rear, side):
-    """Like the robot narrower behind the arms, with round corners: a door post beside the rear is out of the way."""
-    left = [(front, side), (ARMS_END, side), (round(rear + CUT, 2), TAIL), (rear, round(TAIL - CUT, 2))]
-    return [(front, -side), *left, *((x, -y) for x, y in reversed(left[1:]))]
+def forward_zone(front, side):
+    """Ends behind the arms: what is beside or behind the rear is out of the way.
+
+    A robot with its back to a wall must be able to leave. The free angles (obstacles.py) watch the rear in turns.
+    """
+    return [(front, -side), (front, side), (-ARMS_END, side), (-ARMS_END, -side)]
+
+
+def backward_zone(rear, side):
+    """The same the other way round, and narrower behind the arms."""
+    return [(ARMS_END, -side), (ARMS_END, side), (-ARMS_END, side), (rear, TAIL), (rear, -TAIL), (-ARMS_END, -side)]
 
 
 def up(value):
@@ -87,15 +93,14 @@ def zones():
     turn = (-TURNING, TURNING)
     found, slower = [], 0.0
     for name, speed in zip(("creep", "slow", "normal", "fast"), SPEEDS):
-        found.append(Zone(name, forward_zone(up(FRONT + stopping_distance(speed)), -up(-REAR + MARGIN),
-                                             up(SIDE + SIDE_MARGINS[name])),
+        found.append(Zone(name, forward_zone(up(FRONT + stopping_distance(speed)), up(SIDE + SIDE_MARGINS[name])),
                           (slower, speed), turn))
         slower = speed
     radius = up(SWING + SIDE_MARGIN) / math.cos(math.pi / 8)
     octagon = [(round(AXLE + radius * math.cos(a), 2), round(radius * math.sin(a), 2))
                for a in (math.radians(22.5 + 45 * k) for k in range(-4, 4))]
     found.append(Zone("turn", octagon, (-SPEEDS[0], SPEEDS[1]), (-FASTEST_TURN, FASTEST_TURN)))
-    found.append(Zone("back", rectangle(up(FRONT + MARGIN), -up(-REAR + stopping_distance(SPEEDS[1]))),
+    found.append(Zone("back", backward_zone(-up(-REAR + stopping_distance(SPEEDS[1])), up(SIDE + SIDE_MARGINS["slow"])),
                       (-SPEEDS[1], 0.0), turn))
     far = up(stopping_distance(2 * SPEEDS[-1]))
     found.append(Zone("other", rectangle(up(FRONT + far), -up(-REAR + far), up(SIDE + far)), (-10.0, 10.0), (-10.0, 10.0)))

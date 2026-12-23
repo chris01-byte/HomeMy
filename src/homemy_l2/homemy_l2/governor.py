@@ -8,11 +8,11 @@ import math
 
 import numpy as np
 
-from .zones import (AXLE, DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, SPEEDS, TURNING, stopping_angle,
+from .zones import (AXLE, DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, REAR, SPEEDS, TURNING, stopping_angle,
                     stopping_distance, zones)
 
 COMFORT = 0.3                   # m/s^2, gentler than the brakes can do
-KEEP = 0.05                     # m left between the obstacle and the stop zone
+KEEP = 0.07                     # m left between the obstacle and the stop zone, also with late data
 KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held object
 KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
 KEEP_ROUND = 0.85               # turns slowly before something enters the round zone: 7 cm outside of it
@@ -32,9 +32,10 @@ class Governor:
         self.obstacles_at, self.arms_at = None, None
         self.speed = 0.0                            # last command, m/s
         self.around = False
-        self.arms, self.seen = (math.inf,) * 3, (math.inf,) * 2
+        self.arms, self.seen, self.back = (math.inf,) * 3, (math.inf,) * 2, math.nan
         found = {zone.name: zone for zone in zones()}
         self.turn_zone = found["turn"]
+        self.back_zone = -min(x for x, _ in found["back"].points) + REAR        # its length behind the base
         # (highest speed, length of the zone, zone), the fastest first
         self.bands = [(top, max(x for x, _ in found[name].points) - FRONT, found[name])
                       for name, top in zip(("fast", "normal", "slow", "creep"), reversed(SPEEDS))]
@@ -54,8 +55,14 @@ class Governor:
         inwards = [(AXLE + (x - AXLE) * KEEP_ROUND, y * KEEP_ROUND) for x, y in near[:, :2]]
         self.around = sum(self.turn_zone.holds(*p) for p in inwards) >= MIN_POINTS
 
-    def on_arms(self, at, forward, left, right, left_seen, right_seen):
-        self.arms_at, self.arms, self.seen = at, (forward, left, right), (left_seen, right_seen)
+    def on_arms(self, at, forward, left, right, left_seen, right_seen, back=math.nan):
+        self.arms_at, self.arms, self.seen, self.back = at, (forward, left, right), (left_seen, right_seen), back
+
+    def _backward(self, wanted):
+        """The latch lets the robot go back only the way it came; here it just stops gently before the back zone."""
+        if math.isnan(self.back):
+            return wanted
+        return min(wanted, speed_for(self.back - KEEP) if self.back > self.back_zone + KEEP else 0.0)
 
     def _forward(self, wanted, now):
         if wanted <= CREEP:
@@ -95,6 +102,8 @@ class Governor:
         share = 1.0
         if linear > STILL:
             share = min(share, self._forward(linear, now) / linear)
+        elif linear < -STILL:
+            share = min(share, self._backward(-linear) / -linear)
         if abs(turning) > STILL:
             share = min(share, self._turn(turning, now) / abs(turning))
         return linear * share, turning * share
