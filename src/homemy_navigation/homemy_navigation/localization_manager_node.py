@@ -38,7 +38,7 @@ import rclpy
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from lifecycle_msgs.msg import State, Transition
 from lifecycle_msgs.srv import ChangeState, GetState
-from nav2_msgs.srv import LoadMap
+from nav2_msgs.srv import ClearEntireCostmap, LoadMap
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rcl_interfaces.srv import GetParameters
 from rclpy.node import Node
@@ -58,6 +58,7 @@ from homemy_navigation.localization_core import (
     MODE_SLAM_HOLD,
     Check,
     OccupancyIndex,
+    StaleObstacles,
     ReadinessConfig,
     ReadinessGuard,
     SavedMapRef,
@@ -93,6 +94,7 @@ class LocalizationManager(Node):
         declare("slam_node", "/slam_toolbox")
         declare("map_server_node", "/map_server")
         declare("amcl_node", "/amcl")
+        declare("clear_costmap_service", "/global_costmap/clear_entirely_global_costmap")
         declare("map_frame", "map")
         declare("base_frame", "base_link")
         declare("mapping_active_timeout_s", 2.0)
@@ -183,6 +185,9 @@ class LocalizationManager(Node):
         self.load_map_client = self.create_client(LoadMap, f"{str(value('map_server_node')).rstrip('/')}/load_map")
         self.nomotion_client = self.create_client(
             Empty, f"{str(value('amcl_node')).rstrip('/')}/request_nomotion_update")
+        self.clear_client = self.create_client(ClearEntireCostmap, str(value("clear_costmap_service")))
+        self.clearing = None
+        self.obstacles = StaleObstacles()
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -572,6 +577,7 @@ class LocalizationManager(Node):
         self.initial_pose_sent_at = time.monotonic()
         self.nomotion_left = self.nomotion_updates
         self.guard.reset("initial_pose_set")
+        self.obstacles.pose_set()
         self.get_logger().info(f"Initial pose from {source}: x={pose[0]:.2f} y={pose[1]:.2f} yaw={math.degrees(pose[2]):.1f} deg.")
 
     # ------------------------------------------------------------ main loop
@@ -593,6 +599,12 @@ class LocalizationManager(Node):
                 self._run_steps(now)
 
         ready = self.mode == MODE_NAVIGATION and self.target is None and self.guard.is_ready(now)
+        if ready:
+            todo = self.obstacles.step(now, self.clear_client.service_is_ready(), self.clearing is not None and self.clearing.done())
+            if todo == "call":
+                self.clearing = self.clear_client.call_async(ClearEntireCostmap.Request())
+                self.get_logger().info("Position known: the global costmap forgets what it saw before.")
+            ready = todo == "fine"
         if (not ready and self.mode == MODE_NAVIGATION and self.target is None and self.nomotion_left > 0
                 and now - self.nomotion_at >= self.nomotion_period_s and self.nomotion_client.service_is_ready()):
             self.nomotion_left -= 1

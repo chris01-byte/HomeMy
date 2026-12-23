@@ -151,3 +151,28 @@ def test_invalid_readiness_config_is_refused():
         ReadinessConfig(acquire_agreement=0.5, hold_agreement=0.6)
     with pytest.raises(ValueError):
         ReadinessConfig(minimum_points=0)
+
+
+def test_obstacles_seen_before_the_position_was_known_are_forgotten_once():
+    from homemy_navigation.localization_core import StaleObstacles
+
+    o = StaleObstacles(timeout_s=2.0, settle_s=1.5)
+    assert o.step(0.0, True, False) == "fine"
+    o.pose_set()
+    assert o.step(1.0, True, False) == "call"
+    assert o.step(1.2, True, False) == "wait"
+    assert o.step(1.4, True, True) == "wait"            # emptied, but not refilled yet
+    assert o.step(2.8, True, True) == "wait"
+    assert o.step(2.9, True, True) == "fine"
+    o.pose_set()                                         # carried elsewhere and found again
+    assert o.step(5.0, True, True) == "call"
+    assert o.step(7.1, True, False) == "wait"           # the service never answered: go on after 2 s
+    assert o.step(8.7, True, False) == "fine"
+
+
+def test_without_a_costmap_there_is_nothing_to_forget():
+    from homemy_navigation.localization_core import StaleObstacles
+
+    o = StaleObstacles()
+    o.pose_set()
+    assert o.step(1.0, False, False) == "fine" and o.step(1.1, True, False) == "fine"

@@ -15,6 +15,7 @@ The drive software was ported from Amadeus on 2026-08-28 and 2026-11-16, before 
 - **Motor ramps:** 100 ms up and down instead of 2000 and 400 ms.
 - **Setpoints every 100 ms** instead of every 50 ms, so that a ramp ends before the next setpoint comes. Stops do not wait for this.
 - **Planner:** plans for a circle as wide as the arms (0.32 m around the axle), so that the path lies in the middle of every door. `max_angular_accel` 20.0 instead of 2.0, lookahead 0.30 m, no reverse commands, local costmap with 2.5 cm cells.
+- **After finding its position** the robot empties the global costmap once. Before that, scans land in the wrong place; with the wider circle such marks closed a door out of sight for good (found by the end-to-end test).
 - **Motion gate:** 3 cm side margin like the L2 zones at this speed, and at least two scan points instead of one.
 
 Not selected: parking in front of tight doors as Amadeus does it. HomeMy has 9 cm on each side in a 0.80 m door, about as much as Amadeus in 0.64 m, so it will probably need this for narrower doors. It follows with its own tests.

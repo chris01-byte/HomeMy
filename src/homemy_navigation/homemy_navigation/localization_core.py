@@ -260,3 +260,32 @@ def load_last_pose(path: str, fingerprint: str) -> Optional[Tuple[float, float, 
     if not all(math.isfinite(v) for v in pose):
         return None
     return pose
+
+
+class StaleObstacles:
+    """What the global costmap saw before the position was known lies in the wrong place.
+
+    Such marks can close a door that the robot does not see from where it stands, and nothing ever clears
+    them. So the costmap is emptied once after every new initial pose, before the position is reported as
+    ready. ``step`` says what to do: "fine", "call" the clearing service now, or "wait".
+    """
+
+    def __init__(self, timeout_s: float = 2.0, settle_s: float = 1.5) -> None:
+        self.timeout_s, self.settle_s = timeout_s, settle_s     # settle: the costmap refills once a second
+        self.stale, self.called_at, self.fresh_from = False, None, 0.0
+
+    def pose_set(self) -> None:
+        self.stale, self.called_at = True, None
+
+    def step(self, now: float, available: bool, done: bool) -> str:
+        if not self.stale:
+            return "fine" if now >= self.fresh_from else "wait"
+        if self.called_at is None:
+            if not available:                   # no costmap yet, so nothing was marked wrongly
+                self.stale = False
+                return "fine"
+            self.called_at = now
+            return "call"
+        if done or now - self.called_at >= self.timeout_s:
+            self.stale, self.called_at, self.fresh_from = False, None, now + self.settle_s
+        return "wait"
