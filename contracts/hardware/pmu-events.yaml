@@ -40,11 +40,14 @@ ereignisse:
   - {code: 0x0405, name: CHOP_NOT_READY, bezeichnung: "Chopper nicht bereit", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Spannung, mV", quelle: FW-74}
   - {code: 0x0406, name: PERMIT_LOOP_OPEN, bezeichnung: "Not-Halt-Schleife offen", stufe: stopp, loeschen: auto, stopp: sofort, wert: "-", quelle: "FW-72, J22"}
   - {code: 0x0407, name: LATCH_CLEARED, bezeichnung: "Freigabe von der Hardware gelöscht", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "-", quelle: "FW-61, FW-62"}
-  - {code: 0x0408, name: MOTION_SWITCH_DEFECT, bezeichnung: "Motion-Schalter defekt", stufe: fehler, loeschen: neustart, stopp: sofort, wert: "Motion-Bus, mV", quelle: "FW-65, FW-66"}
+  - {code: 0x0408, name: MOTION_SWITCH_DEFECT, bezeichnung: "Motion-Schalter defekt", stufe: fehler, loeschen: service, stopp: sofort, wert: "Motion-Bus, mV", quelle: "FW-65, FW-66"}
   - {code: 0x0409, name: RAMP_TIMEOUT, bezeichnung: "Motion-Bus läuft nicht hoch", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Bus, mV", quelle: FW-63}
   - {code: 0x040A, name: PC_EFUSE_FAULT, bezeichnung: "PC-Sicherung hat abgeschaltet", stufe: warnung, loeschen: auto, wert: "-", quelle: "IO15, A3-16"}
   - {code: 0x040B, name: INA_ALERT, bezeichnung: "Strommessung meldet Grenzwert", stufe: warnung, loeschen: auto, wert: "Alarmregister INA228", quelle: FW-30}
   - {code: 0x040C, name: MOTION_STOPPED_PLANNED, bezeichnung: "Antriebe geordnet gestoppt", stufe: info, loeschen: auto, wert: "Ursache: Ereigniscode", quelle: FW-64}
+  - {code: 0x040D, name: MAIN_SWITCH_STUCK, bezeichnung: "Hauptschalter öffnet nicht: Akku trennen", stufe: fehler, loeschen: service, stopp: sofort, wert: "Akkustrom, mA, oder Systembus, mV, 2 s nach dem Ausschalten", quelle: FW-87}
+  - {code: 0x040E, name: MAIN_OFF_LATE, bezeichnung: "Hauptschalter öffnet spät oder nicht", stufe: info, loeschen: auto, wert: "Akkustrom 0,1 s nach dem Ausschalten, mA", quelle: FW-87}
+  - {code: 0x040F, name: MAIN_SWITCH_OPENED, bezeichnung: "Hauptschalter hat von selbst geöffnet", stufe: info, loeschen: auto, wert: "-", quelle: FW-87}
   # 0x05 Ablauf und Linux
   - {code: 0x0501, name: HEARTBEAT_LOST, bezeichnung: "Lebenszeichen von Linux fehlt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
   - {code: 0x0502, name: LINUX_START_TIMEOUT, bezeichnung: "Linux hat nicht gestartet", stufe: fehler, loeschen: auto, stopp: sofort, wert: "-", quelle: FW-13}

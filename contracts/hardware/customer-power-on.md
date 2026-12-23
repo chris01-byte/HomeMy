@@ -27,6 +27,7 @@ One customer-facing Power button starts HomeMy as an appliance. There is no cust
 - After power-path startup, the ESP32 takes over electrical self-hold.
 - A short press while running requests controlled HomeMy shutdown; it does not immediately remove battery power.
 - A long press provides a forced-shutdown fallback if Linux or the normal shutdown path fails.
+- A press while the computer is still booting is remembered: the PMU then waits up to 90 s for the computer to shut down properly before it switches off. Whoever wants to switch off at once without a computer holds the button.
 - Exact debounce, long-press duration, grace timeout, and button-driver circuit remain implementation parameters and require test evidence.
 - A latched hardware fault or unrecovered low battery prevents restart.
 - No power recovery causes an automatic restart.

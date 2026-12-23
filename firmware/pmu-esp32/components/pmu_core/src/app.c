@@ -18,7 +18,7 @@ static void notify(void *ctx, uint16_t code, uint8_t sev, uint32_t seq, int32_t 
     uint8_t f[8];
     pmu_encode_event(code, sev, seq, value, f);
     send(a, PMU_ID_EVENT, f);
-    if (code != PMU_EV_RECORDING_SAVED && code != PMU_EV_RECORDING_FAILED)
+    if (code != PMU_EV_RECORDING_SAVED && code != PMU_EV_RECORDING_FAILED && !a->restoring)
         pmu_rec_trigger(&a->rec, code, sev, seq, pmu_ev_unix_s(&a->ev, a->now), (uint8_t)P(REC_TRIGGER_SEVERITY), a->now);
 }
 
@@ -28,6 +28,19 @@ static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_val
 {
     pmu_app_t *a = ctx;
     pmu_ev_log_param(&a->ev, id, old_value, new_value, source, source != PMU_SRC_RESTORE, a->now);
+}
+
+static const uint16_t DEFECT_EVENT[] = {PMU_EV_MOTION_SWITCH_DEFECT, PMU_EV_MAIN_SWITCH_STUCK};   /* bit = index */
+
+/* Stores a new or cleared defect at once: the PMU may switch off in the next cycle. */
+static void store_defects(pmu_app_t *a)
+{
+    uint32_t flags = 0;
+    for (size_t i = 0; i < sizeof DEFECT_EVENT / sizeof DEFECT_EVENT[0]; i++)
+        if (pmu_ev_active(&a->ev, DEFECT_EVENT[i])) flags |= 1u << i;
+    if (flags == a->defects) return;
+    a->defects = flags;
+    if (a->defect_store.save) a->defect_store.save(a->defect_store.ctx, flags);
 }
 
 void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
@@ -49,13 +62,20 @@ void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
     pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, cfg->firmware_version);
     pmu_param_service_init(&a->psvc, now);
     pmu_monitor_init(&a->mon, now);
-    pmu_lc_init(&a->lc, now);
+    if (cfg->off) pmu_lc_init_off(&a->lc, now);
+    else pmu_lc_init(&a->lc, now);
     pmu_mo_init(&a->mo, now);
     pmu_hb_init(&a->hb);
     pmu_bat_init(&a->bat, cfg->battery, now);
     pmu_isotp_init(&a->tp, isotp_out, a);
     pmu_up_init(&a->up, cfg->firmware_version);
     pmu_ev_log(&a->ev, PMU_EV_POWER_ON, cfg->reset_reason, now);
+    a->defect_store = cfg->defects;
+    a->defects = cfg->defects.load ? cfg->defects.load(cfg->defects.ctx) : 0;
+    a->restoring = true;                                       /* known defects: no new recording for them */
+    for (size_t i = 0; i < sizeof DEFECT_EVENT / sizeof DEFECT_EVENT[0]; i++)
+        if (a->defects & 1u << i) pmu_ev_restore(&a->ev, DEFECT_EVENT[i], 0, now);
+    a->restoring = false;
     if (cfg->crash_count >= PMU_CRASH_LIMIT) pmu_ev_set(&a->ev, PMU_EV_FIRMWARE_CRASHES, true, cfg->crash_count, now);
     for (uint16_t i = 0; i < a->params.migrated_count && i < PMU_PARAM_REPLACED_MAX; i++)
         pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.replaced[i], now);
@@ -139,6 +159,15 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
     case PMU_CMD_FAULT_ACKNOWLEDGE:
         r.detail = (uint32_t)pmu_ev_acknowledge(&a->ev, (uint16_t)(c.args[0] | (c.args[1] << 8)));
         break;
+    case PMU_CMD_SERVICE_CLEAR:                      /* a person has repaired or checked it; the test must pass */
+        r.detail = (uint32_t)(c.args[0] | c.args[1] << 8);
+        if (!pmu_mo_locked(&a->mo) || !pmu_ev_service_clear(&a->ev, (uint16_t)r.detail)) {
+            r.result = PMU_CR_REJECTED;
+            r.reason = PMU_REASON_STATE;
+        } else if (r.detail == PMU_EV_MOTION_SWITCH_DEFECT) {
+            a->mo.switch_defect = a->drives_off_wait = false;
+        }
+        break;
     case PMU_CMD_CALIBRATE_BUS_ADC: r.result = calibrate_bus(a, &r.reason, &r.detail); break;
     case PMU_CMD_CALIBRATE_HALL_ZERO:                /* FW-93: only while surely not charging */
         /* Sensor and converter may be off by more than the charging threshold. With argument 1 a person confirms
@@ -156,7 +185,10 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
         break;
     case PMU_CMD_PMU_RESTART:
         if (!pmu_mo_locked(&a->mo)) { r.result = PMU_CR_REJECTED; r.reason = PMU_REASON_MOTION_NOT_LOCKED; }
-        else a->restart_requested = true;
+        else if (a->lc.shutting_down || a->lc.out.released || a->mo.switch_defect) {   /* would forget it */
+            r.result = PMU_CR_REJECTED;
+            r.reason = PMU_REASON_STATE;
+        } else a->restart_requested = true;
         break;
     case PMU_CMD_LED_TEST:
         if (c.args[0] > PMU_LC_SHUTTING_DOWN) { r.result = PMU_CR_BAD_ARGUMENT; break; }
@@ -532,7 +564,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
         sd_cause = PMU_EV_MOTION_SWITCH_DEFECT;
         if (!a->drives_off_wait) { a->drives_off_wait = true; a->drives_off_ms = now; }
         drives_off_req = !(flags & PMU_HB_DRIVES_OFF);
-        if (drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS)) a->force_off = true;
+        if (drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS))
+            a->force_off = PMU_EV_MOTION_SWITCH_DEFECT;
     }
 
     watchdog(a, hbv, in, now);
@@ -546,12 +579,12 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (ack) inh |= 1u << PMU_INH_FAULT_ACK;
     if (pmu_ev_active(&a->ev, PMU_EV_CHOP_NOT_READY)) inh |= 1u << PMU_INH_CHOPPER;
     if (!(in & PMU_IN_PERMIT)) inh |= 1u << PMU_INH_PERMIT_LOOP;
-    if (a->mo.switch_defect) inh |= 1u << PMU_INH_SWITCH_DEFECT;
+    if (pmu_ev_active(&a->ev, PMU_EV_MOTION_SWITCH_DEFECT)) inh |= 1u << PMU_INH_SWITCH_DEFECT;
     if (must_wait(a, now)) inh |= 1u << PMU_INH_START_DELAY;
     if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
     if (charging) inh |= 1u << PMU_INH_CHARGING;                  /* FW-91: no latch, no MOTION_REQUEST */
     if (pmu_up_active(&a->up)) inh |= 1u << PMU_INH_UPDATE;       /* transfer, installed or not yet confirmed */
-    if (a->lc.shutting_down) inh |= 1u << PMU_INH_SHUTDOWN;
+    if (a->lc.shutting_down || a->lc.out.released) inh |= 1u << PMU_INH_SHUTDOWN;
     if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;
     a->inhibit = inh;
 
@@ -571,9 +604,10 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press,
                          .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,
                          .motion_locked = pmu_mo_locked(&a->mo), .update_running = pmu_up_active(&a->up),
-                         .shutdown_cause = sd_cause, .force_off = a->force_off};
+                         .charging = charging, .shutdown_cause = sd_cause, .force_off = a->force_off, .meas = x};
     pmu_lc_update(&a->lc, &li, &a->params, &a->ev, now);
     a->cmd_shutdown = a->cmd_poweroff_ready = false;
+    store_defects(a);
     if (a->lc.out.released) pmu_bat_save(&a->bat, false);         /* last count before the PMU switches off */
 
     pmu_snapshot_t snap = {pmu_sat_u16(x->batt_mv), pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),
@@ -614,11 +648,13 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->wdi_enable = a->wdi_on && !released;
     out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
     out->restart_requested = a->restart_requested;
+    out->restart_off = a->lc.out.restart_off;
+    out->restart_on = a->lc.out.restart_on;
     uint16_t rl;
     if (pmu_up_poll(&a->up, &a->ev, now, a->bulk_resp, &rl)) pmu_isotp_send(&a->tp, a->bulk_resp, rl, now);
     pmu_isotp_poll(&a->tp, now);
     out->update_work = pmu_up_work_pending(&a->up);
-    out->rollback = pmu_up_rollback_due(&a->up, now, (uint32_t)P(UPDATE_CONFIRM_S));
+    out->rollback = pmu_up_rollback_due(&a->up, now, (uint32_t)P(UPDATE_CONFIRM_S)) && !a->lc.shutting_down && !released;
     out->motion_locked = pmu_mo_locked(&a->mo);
     out->flash_quiet = !out->motion_locked && !pmu_mo_open(&a->mo);
     out->rec_pending = pmu_rec_pending(&a->rec) && out->motion_locked;

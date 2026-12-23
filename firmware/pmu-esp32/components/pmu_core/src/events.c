@@ -140,6 +140,22 @@ int pmu_ev_acknowledge(pmu_events_t *e, uint16_t code)
     return n;
 }
 
+void pmu_ev_restore(pmu_events_t *e, uint16_t code, int32_t value, uint32_t now_ms)
+{
+    int i = pmu_ev_index(code);
+    if (i < 0 || e->active[i]) return;
+    e->active[i] = true;
+    emit(e, i, value, now_ms);
+}
+
+bool pmu_ev_service_clear(pmu_events_t *e, uint16_t code)
+{
+    int i = pmu_ev_index(code);
+    if (i < 0 || !e->active[i] || e->cause[i] || pmu_event_defs[i].clearing != PMU_CLEAR_SERVICE) return false;
+    e->active[i] = false;
+    return true;
+}
+
 bool pmu_ev_active(const pmu_events_t *e, uint16_t code)
 {
     int i = pmu_ev_index(code);

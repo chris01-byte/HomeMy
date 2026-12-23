@@ -72,7 +72,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | Byte | Field |
 |---|---|
 | 0 | counter, u8 |
-| 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING; bits 4–7 displayed LED state (same codes as the Linux lifecycle state) |
+| 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING, 6 OFF (switched off, only the ESP32 still supplied); bits 4–7 displayed LED state (same codes as the Linux lifecycle state) |
 | 2 | motion state: 0 LOCKED, 1 CHECKING (switch test, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED |
 | 3 | requests to Linux: bit0 PARK_ARMS, bit1 DRIVES_OFF, bit2 GO_TO_DOCK (no new tasks, drive to the station), bit3 SHUTDOWN_PENDING, bit4 REDUCE_LOAD, bit5 CHARGING |
 | 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, 4 chopper not ready (FW-74), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active |
@@ -114,9 +114,10 @@ Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 a
 | 0x10 | SHUTDOWN_REQUEST | Start the controlled shutdown (below). Byte 2: reason given by Linux. |
 | 0x11 | POWEROFF_READY | Linux has stopped its services and powers off now. |
 | 0x20 | FAULT_ACKNOWLEDGE | Bytes 2–3: event code, 0 = all events with clearing "quittung" whose cause is gone. |
+| 0x21 | SERVICE_CLEAR | Bytes 2–3: event code of class "service" (stored defect). Only with motion locked and after a passed test; sent only from the service page after a person has repaired or checked the part. |
 | 0x30 | CALIBRATE_BUS_ADC | Adjust SYS and MOTION bus readings to the INA228 under the conditions of FW-34. |
 | 0x31 | CALIBRATE_HALL_ZERO | Set the Hall-sensor zero; only while not charging (FW-93). Byte 2 = 1: a person has confirmed that the charging plug is out (`pmu-battery.md`). |
-| 0x40 | PMU_RESTART | Only with motion locked. Keeps `ESP_MAIN_HOLD` through the restart (FW-83). |
+| 0x40 | PMU_RESTART | Only with motion locked, not while shutting down and not after a detected motion switch defect. Keeps `ESP_MAIN_HOLD` through the restart (FW-83). |
 | 0x41 | LED_TEST | Byte 2: LED state to show, byte 3: duration in s. |
 | 0x50 | UPDATE_CONFIRM | Accept the running firmware after an update. |
 

@@ -49,6 +49,10 @@ typedef struct {
     uint32_t bus_up_ms;                       /* time the bus has been above 20 V */
     uint32_t wdi_ms;                          /* time since ESP_WDI was served (TPS3431) */
     bool wdo_dead, clear_dead;                /* defects: watchdog output or permit gate no longer clears the latch */
+    double sys_v, sys_fall;                   /* system bus; fall per ms with the main switch open */
+    bool main_open, main_stuck;               /* main switch; it opens without the self-hold unless it is stuck */
+    bool main_trip, no_load;                  /* it opens by itself; nothing draws current behind it */
+    uint32_t start_window_ms;                 /* the hardware keeps it closed for the rest of this time */
 } board_t;
 
 /* Board A4, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
@@ -62,6 +66,10 @@ static int32_t bus_adc(double v) { return (int32_t)lround(v * 1000 / 31.653); }
 static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
 {
     /* Without service the watchdog pulls the clear line low for 200 ms every 1.8 s, first after 1.6 s. */
+    b->start_window_ms -= b->start_window_ms < dt ? b->start_window_ms : dt;
+    b->main_open = b->main_trip || (!b->main_stuck && !o->main_hold && !b->start_window_ms);
+    if (b->main_open) b->sys_v -= fmin(b->sys_v, b->sys_fall * dt);
+    else b->sys_v = b->batt_v;
     b->wdi_ms = o->wdi_enable ? 0 : b->wdi_ms + dt;
     bool wdo_low = !b->wdo_dead && b->wdi_ms >= 1600 && (b->wdi_ms - 1600) % 1800 < 200;
     bool clear_ok = (b->permit || b->clear_dead) && b->fault_line_ok && o->main_hold && !wdo_low;
@@ -69,7 +77,7 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
     if (o->motion_reset && !b->prev_reset && clear_ok) b->armed = true;     /* U27: rising edge, D = 1 */
     b->prev_reset = o->motion_reset;
     bool gate = (o->motion_request && b->armed) || b->switch_stuck;
-    if (gate) b->bus_v += (b->batt_v - b->bus_v) * fmin(1.0, dt / 15.0);   /* ramp of some ten ms */
+    if (gate) b->bus_v += (b->sys_v - b->bus_v) * fmin(1.0, dt / 15.0);   /* ramp of some ten ms */
     else b->bus_v -= fmin(b->bus_v, 0.02 * dt);                            /* drives draw the bus down */
     b->bus_up_ms = b->bus_v > 20.0 ? b->bus_up_ms + dt : 0;
 }
@@ -77,8 +85,8 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
 static pmu_raw_t board_raw(const board_t *b)
 {
     bool ready = b->chopper_works && b->bus_up_ms >= 50;
-    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = 3000 + (int32_t)lround(b->motion_a * 1000),
-                   .ina_dc = 400, .adc_sys_mv = bus_adc(b->batt_v), .adc_motion_mv = bus_adc(b->bus_v),
+    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : 3000 + (int32_t)lround(b->motion_a * 1000),
+                   .ina_dc = 400, .adc_sys_mv = bus_adc(b->sys_v), .adc_motion_mv = bus_adc(b->bus_v),
                    .adc_imon_mv = (int32_t)lround(17 + b->motion_a * 9.995),
                    .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
                    .adc_th20_mv = ntc_adc(35, 3380), .adc_th21_mv = ntc_adc(36, 3380), .adc_j15_mv = ntc_adc(30, 3977),
@@ -104,6 +112,9 @@ typedef struct {
     uint8_t log[64][PMU_LOG_ENTRY_SIZE];
     uint8_t trend[64][PMU_TREND_ENTRY_SIZE];
     uint8_t bat[16][PMU_BAT_ENTRY_SIZE];
+    uint32_t defects;
+    int defect_saves;
+    bool off;                                 /* the PMU starts as "switched off, still supplied" */
     bool manual_rec;                          /* the scenario writes the recordings itself */
 } world_t;
 
@@ -117,6 +128,8 @@ static bool st_load(void *c, uint8_t *b, size_t cap, size_t *len)
     return true;
 }
 static bool st_save(void *c, const uint8_t *b, size_t len) { (void)c; memcpy(W.flash, b, len); W.flash_len = len; return true; }
+static uint32_t df_load(void *c) { (void)c; return W.defects; }
+static void df_save(void *c, uint32_t f) { (void)c; W.defects = f; W.defect_saves++; }
 static bool flash_copy_damaged;
 static bool st_damaged(void *c) { (void)c; return flash_copy_damaged; }
 static bool lg_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.log[s], e, 32); return true; }
@@ -136,7 +149,7 @@ static void app_start(uint32_t version, uint8_t reason, uint8_t crashes, uint32_
 {
     const pmu_app_config_t cfg = {.params = {st_load, st_save, st_damaged, NULL}, .log = {64, lg_w, lg_r, NULL},
                                   .trend = {64, tr_w, tr_r, NULL}, .battery = {16, bt_w, bt_r, NULL}, .send = on_send,
-                                  .send_ctx = &W.bus, .firmware_version = version, .reset_reason = reason,
+                                  .defects = {df_load, df_save, NULL}, .off = W.off, .send_ctx = &W.bus, .firmware_version = version, .reset_reason = reason,
                                   .crash_count = crashes};
     pmu_app_init(&W.app, &cfg, t);
 }
@@ -147,7 +160,8 @@ static void world_init(void)
     memset(W.log, 0xFF, sizeof W.log);
     memset(W.trend, 0xFF, sizeof W.trend);
     memset(W.bat, 0xFF, sizeof W.bat);
-    W.board = (board_t){.batt_v = 40.0, .permit = true, .chopper_works = true, .fault_line_ok = true};
+    W.board = (board_t){.batt_v = 40.0, .sys_v = 40.0, .sys_fall = 0.05, .permit = true, .chopper_works = true,
+                        .fault_line_ok = true};
     W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
     app_start(0x000100, 1, 0, 0);
     pmu_raw_t r = board_raw(&W.board);
@@ -266,7 +280,7 @@ static void test_enable_after_start(void)
 
     /* System bus missing: the supplies of the motion gate are not there yet. */
     world_init();
-    W.board.batt_v = 12.0;
+    W.board.batt_v = W.board.sys_v = 12.0;
     app_start(0x000100, 1, 0, W.t);
     run_ms(4500);
     CHECK(inhibit() & 1u << PMU_INH_START_DELAY);
@@ -327,6 +341,93 @@ static void test_latch_chain(void)
     W.board.permit = false;
     run_ms(50);
     CHECK(!W.pins.motion_request && event_value(PMU_EV_SELF_TEST_FAILED) == PMU_ST_LATCH_IGNORES_PERMIT);
+}
+
+static void power_off(void)                                  /* controlled shutdown until the hold is released */
+{
+    command(PMU_CMD_SHUTDOWN_REQUEST, 0, 0);
+    run_ms(100);
+    command(PMU_CMD_POWEROFF_READY, 0, 0);
+    for (int i = 0; i < 1200 && W.pins.main_hold; i++) run_ms(10);
+    CHECK(!W.pins.main_hold && saw(&W.bus, PMU_EV_POWER_OFF));
+}
+
+static void test_main_switch_after_power_off(void)
+{
+    /* Bench supply at J11: the ESP32 keeps running. A healthy switch, the bus capacitor keeps the bus above 15 V for
+     * 9 s: no false alarm, the PMU restarts into "off". */
+    world_init();
+    W.board.sys_fall = 0.0028;
+    run_start();
+    CHECK(command(PMU_CMD_PMU_RESTART, 0, 0)[2] == PMU_CR_DONE);
+    W.app.restart_requested = false;
+    command(PMU_CMD_SHUTDOWN_REQUEST, 0, 0);
+    run_ms(50);
+    CHECK(command(PMU_CMD_PMU_RESTART, 0, 0)[2] == PMU_CR_REJECTED);        /* would forget the shutdown */
+    power_off();
+    run_ms(1900);
+    CHECK(!W.pins.restart_off);
+    run_ms(200);
+    CHECK(W.pins.restart_off && !saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && !saw(&W.bus, PMU_EV_MAIN_OFF_LATE));
+    W.off = true;
+    W.board.sys_v = 3.0;
+    app_start(0x000100, 3, 0, W.t);
+    run_ms(5000);
+    CHECK(!W.pins.main_hold && !W.pins.restart_on && !W.pins.wdi_enable && (status()[1] & 15) == PMU_ST_OFF);
+    CHECK(W.pins.led_state == PMU_LC_UNKNOWN && command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    W.board.start_window_ms = 5000;                                          /* the button closes the main switch */
+    run_ms(50);
+    CHECK(W.pins.restart_on);
+    W.off = false;
+
+    /* The switch does not open: reported, stored, motion blocked until a person clears it. */
+    world_init();
+    run_start();
+    W.board.main_stuck = true;
+    power_off();
+    run_ms(150);
+    CHECK(event_value(PMU_EV_MAIN_OFF_LATE) == 3000);
+    run_ms(2000);
+    CHECK(event_value(PMU_EV_MAIN_SWITCH_STUCK) == 3000 && !W.pins.restart_off && !W.pins.main_hold);
+    CHECK(W.pins.led_state == PMU_LC_FAULT && W.defects == PMU_DEFECT_MAIN_SWITCH && W.defect_saves == 1);
+    run_ms(1000);
+    CHECK((status()[1] & 15) == PMU_ST_FAULT);
+    app_start(0x000100, 1, 0, W.t);                                          /* battery disconnected, new start */
+    run_start();
+    CHECK((inhibit() & 1u << PMU_INH_FAULT_ACTIVE) && command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
+    run_ms(100);
+    CHECK(W.defects == PMU_DEFECT_MAIN_SWITCH);                              /* the ordinary acknowledgement is not enough */
+    const uint8_t *r = command(PMU_CMD_SERVICE_CLEAR, PMU_EV_MAIN_SWITCH_STUCK & 255, PMU_EV_MAIN_SWITCH_STUCK >> 8);
+    CHECK(r[2] == PMU_CR_DONE);
+    run_ms(100);
+    CHECK(W.defects == 0 && inhibit() == 0);
+
+    /* The same without any load: the bus neither falls nor does current flow. */
+    world_init();
+    run_start();
+    W.board.main_stuck = W.board.no_load = true;
+    power_off();
+    run_ms(2100);
+    CHECK(abs(event_value(PMU_EV_MAIN_SWITCH_STUCK) - 40000) < 50);
+
+    /* Released within the start window: the hardware still holds the switch closed, that is no defect. */
+    world_init();
+    app_start(0x000100, 1, 0, W.t);
+    W.board.start_window_ms = 5200;
+    run_ms(200);
+    W.app.force_off = PMU_EV_MOTION_SWITCH_DEFECT;
+    run_ms(4900);
+    CHECK(!W.pins.main_hold && !saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && !W.pins.restart_off);
+    run_ms(1500);
+    CHECK(!saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && W.pins.restart_off);
+
+    /* The hardware opens the switch by itself: the self-hold is released, so that it stays open. */
+    world_init();
+    run_start();
+    W.board.main_trip = true;
+    run_ms(700);
+    CHECK(!W.pins.main_hold && event_value(PMU_EV_POWER_OFF) == PMU_EV_MAIN_SWITCH_OPENED);
 }
 
 static void test_heartbeat_and_permit_loss(void)
@@ -950,6 +1051,7 @@ int main(void)
     test_enable_after_start();
     test_restart_after_crash();
     test_latch_chain();
+    test_main_switch_after_power_off();
     test_heartbeat_and_permit_loss();
     test_chopper_missing();
     test_idle_current_and_ack();

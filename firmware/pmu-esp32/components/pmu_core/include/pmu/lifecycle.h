@@ -8,7 +8,14 @@
 #include <stdint.h>
 
 #include "pmu/events.h"
+#include "pmu/measure.h"
 #include "pmu/params.h"
+
+#define PMU_OFF_CHECK_EARLY_MS 100u   /* after releasing the self-hold: a first look at the battery current */
+#define PMU_OFF_CHECK_MS 2000u        /* ... and the decision whether the main switch has opened */
+#define PMU_START_WINDOW_MS 6100u     /* the hardware keeps the main switch closed up to 5.6 s after switching on */
+#define PMU_OFF_FALL_MV 1000          /* an open main switch lets the system bus fall by at least this per second */
+#define PMU_BUS_ON_MV 25000
 
 typedef struct {
     bool hb_valid;           /* heartbeat valid now (pmu_hb_valid) */
@@ -18,8 +25,10 @@ typedef struct {
     bool cmd_poweroff_ready; /* POWEROFF_READY received since the previous update */
     bool motion_locked;
     bool update_running;
+    bool charging;
     uint16_t shutdown_cause; /* nonzero: start the controlled shutdown with this event code as cause */
-    bool force_off;          /* release the self-hold now (FW-66: drives not confirmed off) */
+    uint16_t force_off;      /* nonzero: release the self-hold now, event code of the reason (FW-66) */
+    const pmu_meas_t *meas;
 } pmu_lc_input_t;
 
 typedef struct {
@@ -29,6 +38,8 @@ typedef struct {
     bool stop_planned;       /* motion must stop as planned (shutdown) */
     bool shutdown_pending;   /* request bit PMU_RQ_SHUTDOWN_PENDING */
     bool released;           /* self-hold released; the PMU switches off */
+    bool restart_off;        /* the main switch has opened but the ESP32 is still supplied: restart into "off" */
+    bool restart_on;         /* "off" and the main switch was closed with the button: restart normally */
 } pmu_lc_output_t;
 
 typedef struct {
@@ -38,14 +49,29 @@ typedef struct {
     uint16_t shutdown_cause;  /* event code that started the shutdown */
     uint32_t shutdown_start_ms;
     bool poweroff_ready;
+    bool nobody_to_wait_for;  /* poweroff_ready was set because Linux is absent, not by POWEROFF_READY */
+    bool deadline_restarted;
     uint32_t poweroff_ready_ms;
+    bool hb_prev;
     bool lost_tracking;      /* heartbeat lost after Linux was seen */
     uint32_t lost_since_ms;
     bool idle_tracking;
     uint32_t idle_since_ms;
+    /* main switch */
+    bool bus_was_on;         /* the system bus has been above PMU_BUS_ON_MV */
+    uint8_t main_open_cycles;
+    bool bus_high;           /* system bus above PMU_MAIN_OPEN_MV */
+    uint32_t bus_rise_ms;    /* last time it rose above it */
+    uint32_t released_ms, fall_ms;
+    int32_t fall_mv;         /* system bus one second ago */
+    int32_t fell_mv;         /* fall within the last complete second */
+    bool early_done, off_decided;
+    bool off;                /* started with the main switch open on purpose */
     pmu_lc_output_t out;
 } pmu_lifecycle_t;
 
 void pmu_lc_init(pmu_lifecycle_t *lc, uint32_t now_ms);
+/* Start after restart_off: the self-hold stays released until the main switch is closed with the button. */
+void pmu_lc_init_off(pmu_lifecycle_t *lc, uint32_t now_ms);
 void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_params_t *p, pmu_events_t *e,
                    uint32_t now_ms);

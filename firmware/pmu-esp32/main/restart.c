@@ -13,6 +13,7 @@
 typedef struct {
     uint32_t magic;
     uint32_t crashes;
+    uint32_t off;
     uint32_t crc;
 } record_t;
 #define MAGIC 0x52544D50u                /* "PMTR" */
@@ -47,6 +48,14 @@ void restart_stable(void)
 #ifdef PMU_QEMU
 RTC_NOINIT_ATTR uint32_t qemu_crash_hook;
 #endif
+
+void restart_set_off(bool off)
+{
+    rec.off = off;
+    seal();
+}
+
+bool restart_off(void) { return rec.off != 0; }
 
 void __real_esp_panic_handler(panic_info_t *info);
 void IRAM_ATTR __wrap_esp_panic_handler(panic_info_t *info)

@@ -341,6 +341,40 @@ static void test_lifecycle(void)
     lc_run(&lc, &in, &p, &e, &t, 1100 + 90100);
     CHECK(lc.out.released);
 
+    /* Button while the computer is still booting: the wish is kept, nobody is cut off after 10 s. The first heartbeat
+     * after 85 s gets the full time again. */
+    t = 0;
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    pmu_lc_init(&lc, 0);
+    in = (pmu_lc_input_t){.motion_locked = true};
+    lc_run(&lc, &in, &p, &e, &t, 20000);
+    in.button_short = true;
+    lc_run(&lc, &in, &p, &e, &t, 20000 + 85000);
+    CHECK(lc.out.shutdown_pending && !lc.out.released);
+    in.hb_valid = true;
+    in.linux_state = PMU_LC_READY;
+    lc_run(&lc, &in, &p, &e, &t, 20000 + 120000);
+    CHECK(!lc.out.released);
+    in.cmd_poweroff_ready = true;
+    lc_run(&lc, &in, &p, &e, &t, t + 10100);
+    CHECK(lc.out.released && n.value == PMU_EV_BUTTON_SHUTDOWN);
+
+    /* Without any answer the hold is released after 90 s; an empty battery does not wait that long. */
+    t = 0;
+    pmu_lc_init(&lc, 0);
+    in = (pmu_lc_input_t){.motion_locked = true, .button_short = true};
+    lc_run(&lc, &in, &p, &e, &t, 89900);
+    CHECK(!lc.out.released);
+    lc_run(&lc, &in, &p, &e, &t, 90100);
+    CHECK(lc.out.released);
+    t = 0;
+    pmu_ev_init(&e, ram_log(&l), nt, &n);
+    pmu_lc_init(&lc, 0);
+    in = (pmu_lc_input_t){.motion_locked = true};
+    pmu_ev_set(&e, PMU_EV_UV_SHUTDOWN, true, 31000, t);
+    lc_run(&lc, &in, &p, &e, &t, 10100);
+    CHECK(lc.out.released);
+
     /* Idle power-off: off by default, after the set time when switched on (owner decision 2026-12-18). */
     t = 0;
     pmu_ev_init(&e, ram_log(&l), nt, &n);
@@ -358,6 +392,22 @@ static void test_lifecycle(void)
     CHECK(!lc.out.shutdown_pending);
     lc_run(&lc, &in, &p, &e, &t, t + 200);
     CHECK(lc.out.shutdown_pending && pmu_ev_active(&e, PMU_EV_IDLE_POWEROFF));
+
+    /* Neither while charging nor during an update. */
+    for (int k = 0; k < 2; k++) {
+        t = 0;
+        pmu_ev_init(&e, ram_log(&l), nt, &n);
+        pmu_lc_init(&lc, 0);
+        in = (pmu_lc_input_t){.hb_valid = true, .linux_state = PMU_LC_READY, .motion_locked = true, .charging = k == 0,
+                              .update_running = k == 1};
+        lc_run(&lc, &in, &p, &e, &t, 5 * 60000);
+        CHECK(!lc.out.shutdown_pending);
+        in.charging = in.update_running = false;
+        lc_run(&lc, &in, &p, &e, &t, t + 2 * 60000 - 100);
+        CHECK(!lc.out.shutdown_pending);
+        lc_run(&lc, &in, &p, &e, &t, t + 200);
+        CHECK(lc.out.shutdown_pending);
+    }
 }
 
 /* Flash erases whole sectors (here 4 entries): when the ring wraps, the oldest entries go with their sector. */

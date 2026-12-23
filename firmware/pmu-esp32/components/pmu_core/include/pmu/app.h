@@ -47,6 +47,8 @@ typedef struct {
     bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
     uint8_t led_state;       /* PMU_LC_* to show */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
+    bool restart_off;        /* switched off but still supplied: restart with pmu_app_config_t.off, hold released */
+    bool restart_on;         /* off, and the main switch was closed with the button: restart normally */
     bool rec_pending;        /* a recording waits for pmu_app_rec_flush (outside the 10 ms cycle); motion is locked */
     bool motion_locked;      /* gate closed and nothing in progress: longer flash work is allowed */
     bool flash_quiet;        /* motion is being enabled: no flash access outside this cycle */
@@ -56,13 +58,23 @@ typedef struct {
 
 typedef void (*pmu_can_send_fn)(void *ctx, uint16_t id, const uint8_t data[8]);
 
+/* Defects that outlast a restart (events of class "service"), kept apart from the event log. */
+enum { PMU_DEFECT_MOTION_SWITCH = 1u << 0, PMU_DEFECT_MAIN_SWITCH = 1u << 1 };
+typedef struct {
+    uint32_t (*load)(void *ctx);             /* PMU_DEFECT_* */
+    void (*save)(void *ctx, uint32_t flags);
+    void *ctx;
+} pmu_defect_storage_t;
+
 /* Everything the platform layer supplies at start. */
 typedef struct {
     pmu_param_storage_t params;
     pmu_log_storage_t log, trend, battery;   /* flash rings (see firmware README) */
+    pmu_defect_storage_t defects;
     pmu_can_send_fn send;
     void *send_ctx;
     uint32_t firmware_version;
+    bool off;                                /* restart after pins.restart_off: stay off until the button is used */
     uint8_t reset_reason;                    /* esp_reset_reason(), logged as value of POWER_ON */
     uint8_t crash_count;                     /* crashes and watchdog resets without PMU_STABLE_MS of running between */
 } pmu_app_config_t;
@@ -103,12 +115,15 @@ typedef struct {
     uint8_t hb_cycles;                  /* fresh heartbeats in different cycles since the first control step */
     uint8_t permit_latch_cycles;        /* cycles with the permit loop open and the latch still set */
     uint32_t bus_offs;
+    pmu_defect_storage_t defect_store;
+    uint32_t defects;                   /* as stored */
+    bool restoring;
     bool cmd_shutdown, cmd_poweroff_ready, button_prev;
     bool have_cmd;
     uint8_t last_cmd[8], last_cmd_reply[8];
     bool drives_off_wait;
     uint32_t drives_off_ms;
-    bool force_off;
+    uint16_t force_off;
     uint8_t led_test_state;
     uint32_t led_test_until;
     bool restart_requested;

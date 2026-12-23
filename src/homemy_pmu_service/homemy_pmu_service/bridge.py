@@ -500,11 +500,11 @@ class PmuBridge:
             hb_state, hb_flags = self._heartbeat_content()
             age = now - self.last_rx.get(P.ID_STATUS, 0)
             if st:
-                st["pmu_state_text"] = P.PMU_STATE_DE[st["pmu_state"]] if st["pmu_state"] < 6 else "?"
+                st["pmu_state_text"] = P.PMU_STATE_DE[st["pmu_state"]] if st["pmu_state"] < len(P.PMU_STATE) else "?"
                 st["led_text"] = P.LIFECYCLE_DE[st["led_state"]] if st["led_state"] < 8 else "?"
                 st["led_name"] = P.LIFECYCLE[st["led_state"]] if st["led_state"] < 8 else "?"
                 st["motion_text"] = P.MOTION_STATE_DE[st["motion_state"]] if st["motion_state"] < 5 else "?"
-                st["pmu_state_name"] = P.PMU_STATE[st["pmu_state"]] if st["pmu_state"] < 6 else "?"
+                st["pmu_state_name"] = P.PMU_STATE[st["pmu_state"]] if st["pmu_state"] < len(P.PMU_STATE) else "?"
                 st["motion_name"] = P.MOTION_STATE[st["motion_state"]] if st["motion_state"] < 5 else "?"
             return {"connected": st is not None and age < 1.0, "status_age_s": round(age, 2), "status": st,
                     "meas": dict(self.meas), "io": self.io, "events": list(self.events)[:100],

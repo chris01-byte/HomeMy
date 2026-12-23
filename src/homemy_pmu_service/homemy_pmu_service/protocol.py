@@ -23,8 +23,8 @@ INVALID_U16, INVALID_S16 = 0xFFFF, 0x7FFF
 LIFECYCLE = ["UNKNOWN", "BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERATING", "FAULT", "SHUTTING_DOWN"]
 LIFECYCLE_DE = ["unbekannt", "startet", "Selbsttest", "bereit", "eingeschränkt bereit", "in Betrieb", "Fehler",
                 "fährt herunter"]
-PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update"]
-PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING"]
+PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update", "aus"]
+PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING", "OFF"]
 MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED"]
 REQUEST_CODES = ["PARK_ARMS", "DRIVES_OFF", "GO_TO_DOCK", "SHUTDOWN_PENDING", "REDUCE_LOAD", "CHARGING"]
 MOTION_STATE_DE = ["gesperrt", "prüft Schalter", "gibt frei", "freigegeben", "stoppt geordnet"]
@@ -42,7 +42,7 @@ INPUTS = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP
 OUTPUTS = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "ESP_WDI"]
 
 COMMANDS = {"MOTION_ENABLE": 0x01, "MOTION_STOP_PLANNED": 0x02, "MOTION_STOP_NOW": 0x03, "SHUTDOWN_REQUEST": 0x10,
-            "POWEROFF_READY": 0x11, "FAULT_ACKNOWLEDGE": 0x20, "CALIBRATE_BUS_ADC": 0x30,
+            "POWEROFF_READY": 0x11, "FAULT_ACKNOWLEDGE": 0x20, "SERVICE_CLEAR": 0x21, "CALIBRATE_BUS_ADC": 0x30,
             "CALIBRATE_HALL_ZERO": 0x31, "PMU_RESTART": 0x40, "LED_TEST": 0x41, "UPDATE_CONFIRM": 0x50}
 COMMAND_RESULT_DE = ["angenommen", "erledigt", "abgelehnt", "unbekannter Befehl", "falsches Argument"]
 PARAM_OPS = {"READ": 1, "WRITE": 2, "READ_STORED": 3, "READ_START": 4, "SAVE_ALL": 7, "REVERT_ALL": 8,

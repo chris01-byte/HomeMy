@@ -13,6 +13,7 @@ void storage_init(void);
 pmu_param_storage_t storage_params(void);
 pmu_log_storage_t storage_ring(const char *label);   /* "eventlog", "trend" or "battery" */
 const pmu_rec_storage_t *storage_recordings(void);
+pmu_defect_storage_t storage_defects(void);          /* known defects, in NVS */
 
 /* From now on ring entries wait in RAM until the flash task writes them (before: written at once). */
 void storage_background(void);

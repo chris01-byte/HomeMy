@@ -76,6 +76,8 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 {
 
     /* Switch test after a stop (FW-65): the bus must fall clearly below the battery within the test time. */
+    if (m->phase == PMU_MO_PH_LOCKED && switch_open(in, p))      /* passed test: a stored defect may be cleared */
+        pmu_ev_set(e, PMU_EV_MOTION_SWITCH_DEFECT, false, in->motion_mv, now);
     if (m->post_check && m->phase == PMU_MO_PH_LOCKED) {
         if (switch_open(in, p)) m->post_check = false;
         else if ((uint32_t)(now - m->post_check_ms) >= (uint32_t)P(SWITCH_CHECK_TIME_MS)) {

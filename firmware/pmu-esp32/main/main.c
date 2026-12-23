@@ -100,6 +100,11 @@ static void control_step(uint32_t now)
         board_hold_for_restart();
         storage_rollback_and_restart();
     }
+    if (pins.restart_off || pins.restart_on) {                   /* switched off, or on again, on a bench supply */
+        storage_sync(SYNC_MS);
+        restart_set_off(pins.restart_off);
+        esp_restart();                                           /* the self-hold stays released until the next start */
+    }
     if (pins.restart_requested) {                                /* PMU_RESTART, e.g. after UPDATE_END */
         ESP_LOGI(TAG, "restart");
         storage_sync(SYNC_MS);
@@ -130,7 +135,8 @@ static void control_task(void *arg)
 void app_main(void)
 {
     restart_init();
-    board_safe_outputs(restart_crash_count() < CRASH_GIVE_UP);   /* before anything that takes time or may fail */
+    /* Before anything that takes time or may fail. */
+    board_safe_outputs(!restart_off() && restart_crash_count() < CRASH_GIVE_UP);
     led_start();                                                 /* BOOTING while the flash is searched */
     storage_init();
     board_init();
@@ -141,7 +147,8 @@ void app_main(void)
     qemu_check_before_init(boot);
 #endif
     const pmu_app_config_t cfg = {.params = storage_params(), .log = storage_ring("eventlog"),
-                                  .trend = storage_ring("trend"), .battery = storage_ring("battery"), .send = can_send,
+                                  .trend = storage_ring("trend"), .battery = storage_ring("battery"),
+                                  .defects = storage_defects(), .send = can_send, .off = restart_off(),
                                   .firmware_version = storage_firmware_version(), .reset_reason = restart_reason(),
                                   .crash_count = restart_crash_count()};
     pmu_app_init(&app, &cfg, now_ms());

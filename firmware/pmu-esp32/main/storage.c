@@ -307,6 +307,29 @@ const pmu_rec_storage_t *storage_recordings(void)
     return &st;
 }
 
+/* ---- known defects ---------------------------------------------------------------------------------------------- */
+static uint32_t defects_load(void *ctx)
+{
+    (void)ctx;
+    nvs_handle_t h;
+    uint32_t v = 0;
+    if (nvs_open("pmu", NVS_READONLY, &h) != ESP_OK) return 0;
+    nvs_get_u32(h, "defects", &v);
+    nvs_close(h);
+    return v;
+}
+
+static void defects_save(void *ctx, uint32_t flags)
+{
+    (void)ctx;
+    nvs_handle_t h;
+    if (nvs_open("pmu", NVS_READWRITE, &h) != ESP_OK) { atomic_fetch_add(&write_errors, 1); return; }
+    if (nvs_set_u32(h, "defects", flags) != ESP_OK || nvs_commit(h) != ESP_OK) atomic_fetch_add(&write_errors, 1);
+    nvs_close(h);
+}
+
+pmu_defect_storage_t storage_defects(void) { return (pmu_defect_storage_t){defects_load, defects_save, NULL}; }
+
 /* ---- program area (OTA) ---------------------------------------------------------------------------------------- */
 static esp_ota_handle_t ota;
 static const esp_partition_t *ota_target;
