@@ -28,12 +28,14 @@ def test_stopping_distance(speed, distance):
 
 
 def test_every_zone_holds_the_robot_and_the_distance_to_stop():
-    corners = [(x, y) for x in (FRONT, REAR) for y in (SIDE, -SIDE)]
+    base = [(x, y) for x in (FRONT, REAR) for y in (0.25, -0.25)]
+    arms = [(x, y) for x in (0.055, -0.055) for y in (0.314, -0.314)]       # hanging, hardware/arm-body-model/homemy.yaml
     for z in zones():
-        assert all(z.holds(*c) for c in corners), z.name
+        assert all(z.holds(*c) for c in base + arms), z.name
         assert not z.holds(FRONT + 5, 0)
     for z in zones()[:4]:
         assert z.holds(FRONT + stopping_distance(z.linear[1]) - 1e-9, 0)
+        assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
 
 
 def test_the_robot_can_creep_to_a_table():

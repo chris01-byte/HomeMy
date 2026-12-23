@@ -401,8 +401,8 @@ def test_with_the_governor_it_stops_and_goes_on_by_itself(world):
     world.until(lambda: world.protected and world.protected[-1] == (0.0, 0.0), 2, speed=0.3)
     world.run(2.0, 0.3)
     world.scene = with_room()
-    # a table out of nowhere: the hard stop may be faster than the governor and waits 2.5 s longer
-    assert world.until(lambda: world.protected[-1][0] > 0.2, 8, speed=0.3) > 1.0
+    # a table out of nowhere: the hard stop may be faster than the governor, waits longer and looks again
+    assert world.until(lambda: world.protected[-1][0] > 0.2, 14, speed=0.3) > 1.0
     assert not world.latch.latch.needs_person
 
 

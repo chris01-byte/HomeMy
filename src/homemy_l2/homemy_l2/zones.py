@@ -65,6 +65,14 @@ def rectangle(front, rear, side=SIDE + SIDE_MARGIN):
     return [(front, -side), (front, side), (rear, side), (rear, -side)]
 
 
+TAIL = 0.28                     # m, half width at the rear: the base is narrower than the hanging arms
+
+
+def forward_zone(front, rear, side):
+    """Like the robot narrower behind the arms: a door post beside the rear is out of the way."""
+    return [(front, -side), (front, side), (0.0, side), (rear, TAIL), (rear, -TAIL), (0.0, -side)]
+
+
 def up(value):
     return math.ceil(value * 100 - 1e-6) / 100          # whole centimetres, to the safe side
 
@@ -74,8 +82,8 @@ def zones():
     turn = (-TURNING, TURNING)
     found, slower = [], 0.0
     for name, speed in zip(("creep", "slow", "normal", "fast"), SPEEDS):
-        found.append(Zone(name, rectangle(up(FRONT + stopping_distance(speed)), -up(-REAR + MARGIN),
-                                          SIDE + SIDE_MARGINS[name]),
+        found.append(Zone(name, forward_zone(up(FRONT + stopping_distance(speed)), -up(-REAR + MARGIN),
+                                             up(SIDE + SIDE_MARGINS[name])),
                           (slower, speed), turn))
         slower = speed
     radius = up(math.hypot(REAR, SIDE) + SIDE_MARGIN) / math.cos(math.pi / 8)

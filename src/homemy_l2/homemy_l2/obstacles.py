@@ -300,7 +300,7 @@ class ObstacleFilter:
         self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
         self.noise = NOISE                          # m along the ray, measured at the floor
         self.low = deque()                          # the same with every point near the floor ahead
-        self.near = None                            # (position, points, weights, born, rays seen through)
+        self.near = None                            # (position, points, weights, last seen, rays seen through)
 
     def _steady_floor(self, plane, stamp):
         """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
@@ -387,13 +387,6 @@ class ObstacleFilter:
         return (np.vstack([_seen_from(where, then, points) for _, then, points, _ in self.kept]),
                 np.concatenate([weights for *_, weights in self.kept]))
 
-    def _expired(self, stamp):
-        """Takes what is too old out of the memory."""
-        parts = []
-        while self.kept and stamp - self.kept[0][0] > self.limits.memory:
-            parts.append(self.kept.popleft())
-        return parts
-
     def _can_see(self, points, moving):
         """Mask of the places where the L2 would see an obstacle: not masked, not behind the robot itself."""
         fixed, limits = self.robot.fixed(), self.limits
@@ -405,26 +398,24 @@ class ObstacleFilter:
                 & outside(points, fixed, limits.body_margin) & outside(points, moving, limits.arm_margin)
                 & self._not_own(points, fixed, limits.body_margin) & self._not_own(points, moving, limits.arm_margin))
 
-    def _keep_near(self, stamp, where, expired, present, moving, rays):
-        """(points, weights) close to the robot that are too old for the memory, but in a place it cannot see.
+    def _keep_near(self, stamp, where, present, moving, rays):
+        """(points, weights) of the last result close to the robot that vanished from a place it cannot see.
 
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
         to pass through its place, or the robot has to move so that it can see the place again.
         """
+        nothing = np.empty((0, 3)), np.empty(0)
+        if not self.near:
+            return nothing
+        where = self.kept[-1][1] if where is None else where
+        then, points, weights, last, through = self.near
+        points = _seen_from(where, then, points)
+        some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
+        some[some] = ~_in_cells_of(points[some], present, self.limits.voxel)
         shapes = self.robot.fixed() + moving
-        where = self.kept[-1][1] if where is None and self.kept else where
-        parts = [self.near] if self.near else []
-        parts += [(then, points, weights, np.full(len(points), old), np.zeros(len(points)))
-                  for old, then, points, weights in expired]
-        if not parts:
-            return np.empty((0, 3)), np.empty(0)
-        points = np.vstack([_seen_from(where, then, p) for then, p, *_ in parts])
-        weights, born, through = (np.concatenate([part[i] for part in parts]) for i in (2, 3, 4))
-        some = (stamp - born < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
-        some[some] = ~_in_cells_of(points[some], present, self.limits.voxel / 2)        # still in sight
         some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
         some[some] = ~self._can_see(points[some], moving)
-        points, weights, born, through = points[some], weights[some], born[some], through[some]
+        points, weights, last, through = points[some], weights[some], last[some], through[some]
         if len(points):
             eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
             ray, spot = (rays - eye).astype(np.float32), (points - eye).astype(np.float32)
@@ -436,11 +427,18 @@ class ObstacleFilter:
             # Beside a thin post many rays pass, but some still end on it.
             through += (meets & (further > enough)).sum(axis=0) - 3.0 * (meets & (np.abs(further) <= enough)).sum(axis=0)
             stays = through < MIN_POINTS
-            points, weights, born, through = points[stays], weights[stays], born[stays], np.maximum(through[stays], -6.0)
-            _, first = np.unique(cells(points, self.limits.voxel)[0], return_index=True)
-            points, weights, born, through = points[first], weights[first], born[first], through[first]
-        self.near = where, points, weights, born, through
+            points, weights, last, through = points[stays], weights[stays], last[stays], np.maximum(through[stays], -6.0)
+        self.near = where, points, weights, last, through
         return points, weights
+
+    def _note_near(self, obstacles, weights, stamp, where):
+        """Remembers the present result for the moment when parts of it go out of sight."""
+        where = self.kept[-1][1] if where is None else where
+        known = self.near if self.near else (where, np.empty((0, 3)), *(np.empty(0),) * 3)
+        close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
+        n = int(close.sum())
+        self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
+                     np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]))
 
     def _low_ahead(self, points, stamp, where):
         """Low things ahead that drown in the noise of a single cloud.
@@ -531,12 +529,12 @@ class ObstacleFilter:
         obstacles, weights = condense(candidates, np.ones(len(candidates)), limits.voxel)
         if stamp is not None:
             self._forget_gripped(moving, holding, where)
-            expired = self._expired(stamp)
-            kept = self._remember(obstacles, weights, stamp, where)
+            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where), limits.voxel),
+                                                limits.voxel)
             if limits.memory:
-                near = self._keep_near(stamp, where, expired, kept[0], moving, points)
-                kept = [np.concatenate(both) for both in zip(kept, near)]
-            obstacles, weights = condense(*kept, limits.voxel)
+                near = self._keep_near(stamp, where, obstacles, moving, points)
+                self._note_near(obstacles, weights, stamp, where)
+                obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
         obstacles, weights = without_strays(obstacles, weights, limits.voxel)
         if stamp is not None:
             low = self._low_ahead(rest, stamp, where)

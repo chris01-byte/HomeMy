@@ -79,25 +79,25 @@ collision_monitor:
       holonomic: false
       velocity_polygons: [creep, slow, normal, fast, turn, back, other]
       creep:                            # also while standing; slow enough to reach a table
-        points: "[[0.25, -0.33], [0.25, 0.33], [-0.24, 0.33], [-0.24, -0.33]]"
+        points: "[[0.25, -0.33], [0.25, 0.33], [0.0, 0.33], [-0.24, 0.28], [-0.24, -0.28], [0.0, -0.33]]"
         linear_min: 0.0
         linear_max: 0.05
         theta_min: -0.3
         theta_max: 0.3
       slow:
-        points: "[[0.3, -0.34], [0.3, 0.34], [-0.24, 0.34], [-0.24, -0.34]]"
+        points: "[[0.3, -0.34], [0.3, 0.34], [0.0, 0.34], [-0.24, 0.28], [-0.24, -0.28], [0.0, -0.34]]"
         linear_min: 0.05
         linear_max: 0.15
         theta_min: -0.3
         theta_max: 0.3
       normal:
-        points: "[[0.41, -0.36], [0.41, 0.36], [-0.24, 0.36], [-0.24, -0.36]]"
+        points: "[[0.41, -0.36], [0.41, 0.36], [0.0, 0.36], [-0.24, 0.28], [-0.24, -0.28], [0.0, -0.36]]"
         linear_min: 0.15
         linear_max: 0.3
         theta_min: -0.3
         theta_max: 0.3
       fast:
-        points: "[[0.63, -0.36], [0.63, 0.36], [-0.24, 0.36], [-0.24, -0.36]]"
+        points: "[[0.63, -0.36], [0.63, 0.36], [0.0, 0.36], [-0.24, 0.28], [-0.24, -0.28], [0.0, -0.36]]"
         linear_min: 0.3
         linear_max: 0.5
         theta_min: -0.3

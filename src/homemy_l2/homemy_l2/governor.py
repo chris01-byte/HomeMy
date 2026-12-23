@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from .zones import (DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, REAR, SPEEDS, TURNING, stopping_angle,
+from .zones import (DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, SPEEDS, TURNING, stopping_angle,
                     stopping_distance, zones)
 
 COMFORT = 0.3                   # m/s^2, gentler than the brakes can do
@@ -35,8 +35,8 @@ class Governor:
         self.arms, self.seen = (math.inf,) * 3, (math.inf,) * 2
         found = {zone.name: zone for zone in zones()}
         self.turn_zone = found["turn"]
-        # (highest speed, length and half width of the zone), the fastest first
-        self.bands = [(top, max(x for x, _ in found[name].points) - FRONT, max(y for _, y in found[name].points))
+        # (highest speed, length of the zone, zone), the fastest first
+        self.bands = [(top, max(x for x, _ in found[name].points) - FRONT, found[name])
                       for name, top in zip(("fast", "normal", "slow", "creep"), reversed(SPEEDS))]
         self.ahead = [math.inf] * len(self.bands)
 
@@ -44,8 +44,10 @@ class Governor:
         """points: (n, 2 or more) in base_footprint."""
         self.obstacles_at = at
         self.ahead = []
-        for _, _, side in self.bands:
-            x = points[(abs(points[:, 1]) < side) & (points[:, 0] > REAR), 0]
+        for *_, zone in self.bands:
+            (_, side), (_, _), (rear, tail) = zone.points[1:4]
+            width = np.where(points[:, 0] >= 0, side, side + (tail - side) * points[:, 0] / rear)
+            x = points[(abs(points[:, 1]) < width) & (points[:, 0] > rear), 0]
             self.ahead.append(float(np.partition(x, MIN_POINTS - 1)[MIN_POINTS - 1]) - FRONT
                               if len(x) >= MIN_POINTS else math.inf)
         near = points[(abs(points[:, 0]) < 0.5) & (abs(points[:, 1]) < 0.5)]
