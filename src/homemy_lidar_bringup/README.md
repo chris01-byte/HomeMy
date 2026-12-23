@@ -43,7 +43,8 @@ Der Anschluss heißt `/dev/homemy_lidar`. Den festen Namen richtet `config/99-ho
 
 Übernommen von Amadeus (`scan_vereinheitlichen.py`, Stand `05439c7`) und für HomeMy erweitert.
 
-- **Feste Strahlenzahl.** Der STL-27L liefert je Umdrehung verschieden viele Strahlen (bei Amadeus gemessen: 2146 bis 2176). slam_toolbox merkt sich die Zahl des ersten Scans und verwirft danach jeden Scan mit anderer Zahl, ohne Warnung. Der Knoten setzt jeden Scan auf 2160 Strahlen um. Er nimmt dafür immer den nächstgelegenen echten Messwert und mittelt nie, damit an Kanten keine Flächen entstehen, die es nicht gibt.
+- **Feste Strahlenzahl.** Der STL-27L liefert je Umdrehung verschieden viele Strahlen (bei Amadeus gemessen: 2146 bis 2176). slam_toolbox merkt sich die Zahl des ersten Scans und verwirft danach jeden Scan mit anderer Zahl, ohne Warnung. Der Knoten setzt jeden Scan auf 2160 Strahlen um. Er nimmt dafür immer den nächstgelegenen echten Messwert und rechnet nie zwischen zwei Messwerten, damit an Kanten keine Flächen entstehen, die es nicht gibt.
+- **Weniger Rauschen im Nahbereich.** Unter 1,5 m wird jeder Strahl mit bis zu zwei Nachbarn je Seite gemittelt, wenn diese dieselbe Fläche treffen (Abstand auf 4 cm gleich). Neben einem Türrahmen entscheidet sonst das Rauschen, ob 9 cm Luft frei aussehen. Kanten, Lücken und dünne Gegenstände bleiben, wie sie sind. Aus mit `near_smoothing_m: 0.0`. Bisher nur in der Simulation geprüft.
 - **Ausrichtung am Roboter.** Der Ausgang liegt in `lidar_link`: 0° ist geradeaus, positiv ist nach links. Wie der Sensor verdreht eingebaut ist, steht in `yaw_offset_deg`. Bei Amadeus waren es +90°. Für HomeMy ist der Wert nicht gemessen.
 - Ungültige Messungen des Treibers (NaN) bleiben NaN. Scans ohne Strahlen oder mit unbrauchbaren Winkelangaben werden verworfen.
 
@@ -95,12 +96,13 @@ Alle Schritte sind ohne Motoren. Der Roboter steht still.
 | L0 | Treiber mit dem Skript bauen, udev-Regel einrichten, `ros2 launch homemy_lidar_bringup stl27l.launch.py` starten und beenden. |
 | L1, L2 | `lidar_check stats` auf `/scan_raw` und auf `/scan_unconfirmed`: Rate etwa 10 Hz, wechselnde Strahlenzahl am Eingang, feste 2160 am Ausgang. |
 | L3 | `lidar_check target` mit einem Karton vorn, dann links. Stimmt der Winkel vorn nicht, `yaw_offset_deg` um die Abweichung ändern. Sinkt der Winkel nach links, `laser_scan_dir` umstellen. Danach wiederholen. |
+| L3b | Eine Tür seitlich im Abstand von etwa 40 cm: `/scan` einmal mit `near_smoothing_m: 0.0` und einmal mit `1.5` aufnehmen. Die Streuung am Rahmen muss sinken, die Kante darf nicht wandern. Sinkt sie kaum, rauschen Nachbarstrahlen gemeinsam, und die Mittelung hilft am echten Gerät nicht. |
 | L4 | `lidar_check sectors`: Jeder feste Reflex muss in der Maske liegen, und jeder Maskensektor muss sich zeigen. Sonst die Sektoren in `config/scan_mask.yaml` anpassen. |
 | danach | `alignment_confirmed: true` setzen und die gemessenen Werte im Vertrag festhalten. |
 
 ## Prüfung
 
-- Tests des Rasters, von Amadeus übernommen und erweitert: nächster Nachbar statt Mittelung, wechselnde Strahlenzahlen, Drehung, Drehsinn, unvollständige und unbrauchbare Scans.
+- Tests des Rasters, von Amadeus übernommen und erweitert: nächster Nachbar statt Zwischenwert, Mittelung im Nahbereich ohne verschobene Kanten, wechselnde Strahlenzahlen, Drehung, Drehsinn, unvollständige und unbrauchbare Scans.
 - ROS-Test von `scan_normalize` mit Scans, wie der Herstellertreiber sie sendet. Dazu die Sperre: Ohne Bestätigung kommt auf `/scan` nichts an.
 - Tests der Auswertung des Prüfwerkzeugs: eigene Teile finden, Vergleich mit der Maske, verdrehter Scan fällt auf.
 - Tests der Maske: eingetragene Sektoren gegen die Entscheidung, Spiegelsymmetrie, Rand.

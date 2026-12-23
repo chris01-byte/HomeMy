@@ -69,3 +69,23 @@ def to_grid(values: Sequence[float], index: np.ndarray, valid: np.ndarray,
     field = np.asarray(values, dtype=np.float32)
     picked = field[np.clip(index, 0, len(field) - 1)]
     return np.where(valid, picked, np.float32(fill)).astype(np.float32)
+
+
+def smooth_near(ranges: np.ndarray, near_m: float = 1.5, reach: int = 2, same_surface_m: float = 0.04) -> np.ndarray:
+    """Mean over the neighbouring beams that hit the same surface, for near points only.
+
+    At 0.4 m neighbouring beams lie 1 mm apart, but each is off by about 1 cm. Beside a door frame that
+    noise decides whether 9 cm on each side look free. A neighbour counts only if its range differs by less
+    than ``same_surface_m``: a depth edge stays where it is, and no surface is invented between two others.
+    """
+
+    if near_m <= 0.0 or reach < 1:
+        return ranges
+    near = ranges < near_m                      # False for NaN
+    if not near.any():
+        return ranges
+    around = np.stack([np.roll(ranges, k) for k in range(-reach, reach + 1)])
+    with np.errstate(invalid="ignore"):         # inf - inf
+        same = np.abs(around - ranges) < same_surface_m
+    mean = np.where(same, around, 0.0).sum(axis=0) / np.maximum(same.sum(axis=0), 1)
+    return np.where(near, mean, ranges).astype(np.float32)

@@ -161,3 +161,29 @@ def test_vendor_driver_is_pinned_to_a_full_commit():
     repos = yaml.safe_load((PACKAGE / "vendor" / "ldlidar_stl_ros2.repos").read_text())
     version = repos["repositories"]["ldlidar_stl_ros2"]["version"]
     assert len(version) == 40 and all(c in "0123456789abcdef" for c in version)
+
+
+def test_near_noise_shrinks_but_edges_and_far_points_stay():
+    from homemy_lidar_bringup.scan_grid import smooth_near
+
+    rng = np.random.default_rng(5)
+    noise = rng.normal(0.0, 0.01, 2160)
+    wall = np.full(2160, 0.40) + noise
+    assert smooth_near(wall).std() < 0.55 * wall.std()
+    far = np.full(2160, 3.0) + noise
+    assert np.array_equal(smooth_near(far), far)
+
+    edge = np.where(np.arange(2160) < 1000, 0.40, 0.60)              # a door frame in front of a wall
+    assert np.allclose(smooth_near(edge), edge)
+    leg = np.full(2160, 2.0)
+    leg[500:503] = 0.8                                                # a thin chair leg stays as wide as it is
+    assert np.flatnonzero(smooth_near(leg) < 1.5).tolist() == [500, 501, 502]
+
+
+def test_near_smoothing_keeps_missing_beams_missing_and_can_be_off():
+    from homemy_lidar_bringup.scan_grid import smooth_near
+
+    scan = np.array([np.nan, 0.40, 0.41, np.nan, 0.42, np.inf], dtype=np.float32)
+    done = smooth_near(scan)
+    assert np.isnan(done[[0, 3]]).all() and np.isinf(done[5]) and np.isfinite(done[[1, 2, 4]]).all()
+    assert np.array_equal(smooth_near(scan, near_m=0.0), scan, equal_nan=True)

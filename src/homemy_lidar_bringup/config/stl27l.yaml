@@ -42,3 +42,6 @@ scan_normalize:
     # do not use a scan whose direction nobody has checked. Set to true only
     # after L3 and L4 have passed on the robot.
     alignment_confirmed: false
+    # Beams nearer than this (m) are averaged with up to two neighbours on
+    # each side that hit the same surface. 0.0 switches it off.
+    near_smoothing_m: 1.5

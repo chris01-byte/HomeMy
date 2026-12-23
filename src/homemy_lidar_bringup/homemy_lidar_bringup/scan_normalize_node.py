@@ -23,7 +23,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 
-from homemy_lidar_bringup.scan_grid import FULL_TURN, grid_indices, to_grid
+from homemy_lidar_bringup.scan_grid import FULL_TURN, grid_indices, smooth_near, to_grid
 
 
 class ScanNormalize(Node):
@@ -39,8 +39,11 @@ class ScanNormalize(Node):
         # Lock: an alignment nobody has checked must not reach the consumers.
         self.declare_parameter("alignment_confirmed", False)
         self.declare_parameter("report_interval_s", 30.0)
+        # Beams nearer than this are averaged with their neighbours on the same surface; 0 switches it off.
+        self.declare_parameter("near_smoothing_m", 1.5)
 
         self.beams = int(self.get_parameter("beams").value)
+        self.near_smoothing = float(self.get_parameter("near_smoothing_m").value)
         if self.beams < 2:
             raise ValueError("beams must be at least 2")
         yaw_deg = float(self.get_parameter("yaw_offset_deg").value)
@@ -105,7 +108,7 @@ class ScanNormalize(Node):
         out.scan_time = message.scan_time
         out.range_min = message.range_min
         out.range_max = message.range_max
-        out.ranges = to_grid(message.ranges, index, valid).tolist()
+        out.ranges = smooth_near(to_grid(message.ranges, index, valid), self.near_smoothing).tolist()
         if len(message.intensities) == len(message.ranges):
             out.intensities = to_grid(message.intensities, index, valid, 0.0).tolist()
         self.publisher.publish(out)

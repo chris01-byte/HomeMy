@@ -42,6 +42,7 @@ Chain: vendor driver `/scan_raw` (frame `lidar_raw`) → `scan_normalize` `/scan
 
 - **Vendor driver.** `ldlidar_stl_ros2` is pinned to the source robot's commit in `src/homemy_lidar_bringup/vendor/ldlidar_stl_ros2.repos` and built unchanged by `build_vendor_driver.sh`. Under Ubuntu 24.04 (GCC 13) it builds only when the compiler is handed the pthread header the vendor's logger forgets to include; the script does that without touching the source. The driver's own angle crop is off; HomeMy masks in `scan_mask`.
 - **Normalisation.** Ported from the source with unchanged principle (nearest input beam, never interpolation), 2160 beams. HomeMy addition: the output grid is robot-aligned in `lidar_link`, and the device's zero direction is one parameter, `yaw_offset_deg`, in the same file as the driver's `laser_scan_dir`. The robot model therefore holds only the LiDAR's position; the raw frame `lidar_raw` is deliberately not in the model.
+- **Near smoothing (2026-12-23, simulation only).** Beams shorter than 1.5 m are averaged with up to two neighbours on each side that hit the same surface (`near_smoothing_m`, 0.0 = off). Depth edges, gaps, and thin objects stay. It helps only if the noise of neighbouring beams is independent; step L3b checks that on the real device beside a door frame.
 - **Lock.** `alignment_confirmed` is false as delivered. The normalised scan then goes only to `/scan_unconfirmed`; nothing arrives on `/scan`, so mapping and localization get no scan and the motion gate stays closed for lack of one. The lock is opened only after L3 and L4 have passed on the robot.
 - **Check tool.** `lidar_check` only listens: `stats` (L1, L2), `target` (L3), `sectors` (L4, comparison with the mask).
 - `yaw_offset_deg` is 0.0 and not measured. The source value of +90 degrees is not taken over.
@@ -65,7 +66,7 @@ HomeMy mounts the LiDAR inside the base behind an open slot. The CAD-derived bli
 1. L0: with motion disabled, verify USB identity, permissions, driver provenance, and clean start and stop behavior.
 2. L1: verify raw scans, timestamps, range data, and the actual beam-count distribution while stationary.
 3. L2: verify normalized output on a fixed angle grid and test masked-return handling with synthetic input.
-4. L3: use a physical directional target to validate scan direction and the complete LiDAR-to-base frame transform together.
+4. L3: use a physical directional target to validate scan direction and the complete LiDAR-to-base frame transform together. L3b: beside a door frame at about 0.4 m, compare the scatter with `near_smoothing_m` 0.0 and 1.5; it must shrink and the edge must stay where it is.
 5. L4: characterize chassis, strut, and slot-web occlusion, then verify the intended mask against live scans.
 6. L5: test reconnect, stale-data detection, and a controlled sensor-loss fault without enabling motion.
 7. L6: only after the drivebase, footprint, and safety contracts are commissioned, validate the LiDAR in a separate navigation integration test.
