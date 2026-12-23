@@ -39,6 +39,12 @@ Only then the state is ENABLED.
 - **Gate open.** A motion bus more than `bus_drop_stop_mv` below the system bus for 20 ms closes the gate (MOTION_BUS_DROP): a bad contact at the gate driver would leave the MOSFETs half open, and short gaps would switch the drives off and on again unnoticed. After every loss of the motion bus Linux sets limits and references of the drives again before it moves them.
 - **Main switch.** TH20 more than `t_main_excess_dc` above TH21: MAIN_SWITCH_HOT, because without full gate voltage the current flows through one MOSFET or through body diodes.
 
+## Battery Current
+
+- Above `i_stop_ma` without a break for `i_stop_delay_ms`: I_STOP, immediate stop.
+- The mean over 5 s above `i_stop_ma`: I_MEAN_STOP, planned stop, to be acknowledged; it ends below `i_warn_ma`. The drives take their current in bursts, and a check that needs an unbroken excess starts anew with every short gap, so a mean of 60 A would never have stopped anything.
+- Above `i_warn_ma` for `i_warn_delay_ms`, or in the mean: I_WARN with REDUCE_LOAD.
+
 ## Current Beside the Drives and into the Battery
 
 - Gate open: battery current minus motion current above `i_other_max_ma`, or motion current more than 7 A above the battery current, for 1 s: CURRENT_MISMATCH, planned stop. Behind it is a partial short between main switch and outputs, or a broken connection in one of the current measurements.

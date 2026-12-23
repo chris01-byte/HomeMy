@@ -276,6 +276,67 @@ static void test_monitor(void)
     CHECK(m.i_stage == 2 && t - t0 <= 2100);
 }
 
+/* Battery current around a mean, for 60 s. Returns the time of the planned stop, 0 if there was none. */
+static uint32_t mean_current(double (*ma)(uint32_t t), uint8_t *stop)
+{
+    pmu_params_t p;
+    ram_log_t l;
+    pmu_events_t e;
+    pmu_monitor_t m;
+    pmu_meas_t x = normal();
+    params(&p);
+    pmu_ev_init(&e, ram_log(&l), NULL, NULL);
+    pmu_monitor_init(&m, 0);
+    for (uint32_t t = 10; t <= 60000; t += 10) {
+        x.batt_ma = (int32_t)ma(t);
+        if (x.batt_ma == 0) x.batt_ma = PMU_MEAS_INVALID;
+        pmu_monitor_update(&m, &p, &x, &e, t);
+        *stop = pmu_ev_stop(&e);
+        if (*stop) return t;
+    }
+    return 0;
+}
+static double saw_tooth(uint32_t t, double mean, double amp) { return mean + amp * ((t % 700) / 350.0 - 1.0); }
+static double c_52(uint32_t t) { return saw_tooth(t, 52000, 3000); }
+static double c_58(uint32_t t) { return saw_tooth(t, 58000, 9000); }
+static double c_gap(uint32_t t) { return t % 900 < 50 ? 20000 : 60000; }
+static double c_miss(uint32_t t) { return t % 900 < 50 ? 0 : t % 900 < 100 ? 40000 : 58000; }     /* 0: no reading */
+static double c_49(uint32_t t) { return saw_tooth(t, 49000, 12000); }
+static double c_flat(uint32_t t) { (void)t; return 51000; }
+
+static void test_mean_current(void)
+{
+    static const struct { double (*ma)(uint32_t); uint8_t kind; uint32_t from, to; } CASES[] = {
+        {c_52, PMU_STOP_PLANNED, 8000, 20000}, {c_58, PMU_STOP_PLANNED, 6000, 12000}, {c_gap, PMU_STOP_PLANNED, 6000, 12000},
+        {c_miss, PMU_STOP_PLANNED, 6000, 14000}, {c_49, PMU_STOP_NONE, 0, 0}, {c_flat, PMU_STOP_NOW, 2000, 2020}};
+    for (size_t i = 0; i < sizeof CASES / sizeof CASES[0]; i++) {
+        uint8_t stop;
+        uint32_t t = mean_current(CASES[i].ma, &stop);
+        CHECK(stop == CASES[i].kind && t >= CASES[i].from && t <= CASES[i].to);
+    }
+
+    /* The stop waits for a person, who can acknowledge once the mean is below the warning. */
+    pmu_params_t p;
+    ram_log_t l;
+    pmu_events_t e;
+    pmu_monitor_t m;
+    pmu_meas_t x = normal();
+    uint32_t t = 0;
+    params(&p);
+    pmu_ev_init(&e, ram_log(&l), NULL, NULL);
+    pmu_monitor_init(&m, 0);
+    for (; !pmu_ev_active(&e, PMU_EV_I_MEAN_STOP) && t < 60000; t += 10) {
+        x.batt_ma = (int32_t)c_gap(t + 10);
+        pmu_monitor_update(&m, &p, &x, &e, t);
+    }
+    CHECK(m.i_stage == 2 && pmu_ev_active(&e, PMU_EV_I_WARN) && (pmu_monitor_requests(&m) & PMU_RQ_REDUCE_LOAD));
+    CHECK(pmu_ev_acknowledge(&e, 0) == 0);
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 1000);
+    CHECK(m.i_stage == 0 && !pmu_ev_active(&e, PMU_EV_I_WARN) && pmu_ev_waiting_for_ack(&e));
+    CHECK(pmu_ev_acknowledge(&e, 0) == 1 && pmu_ev_stop(&e) == PMU_STOP_NONE);
+}
+
 /* ---- power lifecycle ---------------------------------------------------------------------------------------- */
 static void lc_run(pmu_lifecycle_t *lc, pmu_lc_input_t *in, pmu_params_t *p, pmu_events_t *e, uint32_t *t,
                    uint32_t until)
@@ -451,6 +512,7 @@ int main(void)
     test_log_sector_erase();
     test_measure();
     test_monitor();
+    test_mean_current();
     test_lifecycle();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;

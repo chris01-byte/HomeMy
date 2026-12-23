@@ -14,6 +14,7 @@ void pmu_monitor_init(pmu_monitor_t *m, uint32_t now_ms)
                           &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp, &m->f_chop_stop, &m->f_chop_sensor, &m->f_main_hot,
                           &m->loss_batt, &m->loss_sys, &m->loss_motion, &m->f_sys_batt};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) pmu_delay_init(all[i], now_ms);
+    m->last_ms = now_ms;
 }
 
 /* Delay filter that keeps its state and its running delay while the value is missing. */
@@ -85,9 +86,19 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
                     (uint32_t)P(I_WARN_DELAY_MS));
     bool is = check(&m->f_i_stop, VALID(x->batt_ma), x->batt_ma > P(I_STOP_MA), now, (uint32_t)P(I_STOP_DELAY_MS),
                     (uint32_t)P(I_STOP_DELAY_MS));
-    m->i_stage = is ? 2 : iw ? 1 : 0;
-    pmu_ev_set(e, PMU_EV_I_WARN, iw, x->batt_ma, now);
+    /* These two need an unbroken excess. The drives take their current in bursts, and each short gap starts the delay
+     * anew; the continuous limit of the battery needs the mean as well. */
+    if (VALID(x->batt_ma)) m->i_last_ma = x->batt_ma;
+    uint32_t dt = now - m->last_ms;
+    m->last_ms = now;
+    m->i_mean_q16 += ((int64_t)m->i_last_ma * 65536 - m->i_mean_q16) * (dt < PMU_I_MEAN_MS ? dt : PMU_I_MEAN_MS) / PMU_I_MEAN_MS;
+    int32_t mean = (int32_t)(m->i_mean_q16 / 65536);
+    m->i_mean_warn = mean > P(I_WARN_MA) - (m->i_mean_warn ? PMU_I_MEAN_HYST_MA : 0);
+    m->i_mean_stop = mean > (m->i_mean_stop ? P(I_WARN_MA) : P(I_STOP_MA));
+    m->i_stage = is || m->i_mean_stop ? 2 : iw || m->i_mean_warn ? 1 : 0;
+    pmu_ev_set(e, PMU_EV_I_WARN, iw || m->i_mean_warn, iw ? x->batt_ma : mean, now);
     pmu_ev_set(e, PMU_EV_I_STOP, is, x->batt_ma, now);
+    pmu_ev_set(e, PMU_EV_I_MEAN_STOP, m->i_mean_stop, mean, now);
 
     /* Board temperature: the higher of TH20 and TH21; both sensors must be valid. */
     uint32_t td = (uint32_t)P(T_DELAY_MS);

@@ -73,7 +73,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
-| FW-50 | Warnung über 45 A nach 1 s, Stopp über 50 A nach 2 s (Startwerte). Das hält den Dauerstrom des BMS (50 A) ein. | SW-001 |
+| FW-50 | Warnung über 45 A nach 1 s, sofortiger Stopp über 50 A nach 2 s ohne Unterbrechung (Startwerte). Zusätzlich der Mittelwert über 5 s mit denselben Schwellen: über 45 A Warnung, über 50 A geordneter Stopp mit Quittung, weil kurze Lücken im Strom die 2 s sonst immer neu beginnen lassen. Das hält den Dauerstrom des BMS (50 A) ein. | SW-001 |
 | FW-51 | Der Software-Stopp wirkt, bevor das Motion-Gate bei 57–64 A nach 0,35–0,68 s auslöst. | Grundsatz |
 | FW-52 | Ruhestromprüfung: Ist Motion eingeschaltet, aber keine Bewegung angefordert, und liegt der Motion-Strom (`MOTION_IMON_ADC`) länger als die Prüfzeit über der Ruhestromschwelle, sperrt die Firmware Motion und meldet einen Fehler. Die Schwelle liegt über dem gemessenen Haltestrom im Stillstand und möglichst unter der Belastbarkeit der dünnsten Leitung (Lift-Wandler, 1,0 mm², rund 13 A). Die Abgänge haben keine eigenen Sicherungen (E3); diese Prüfung ist der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A, und sie wirkt nur im Stillstand. | E3 (GP-19) |
 | FW-53 | Strom neben den Antrieben: Liegt der Akkustrom bei offenem Gate länger als 1 s um mehr als 11 A (nach Zweipunktabgleich 10 A) über dem Motion-Strom, stoppt die Firmware geordnet. Fließen bei gesperrtem Gate länger als 1 s mehr als 8 A aus dem Akku, öffnet sie den Hauptschalter sofort. | SW-001 |
@@ -154,6 +154,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-23 | FW-50: Mittelwert des Akkustroms über 5 s. |
 | 2026-12-23 | FW-64: Arme auch bei Übertemperatur und ausgefallenen Messwerten zuerst ablegen; „abgelegt“ zählt nur neu gemeldet und im Stillstand. |
 | 2026-12-23 | FW-85, FW-86: sicherer Neustart, Selbstprüfung der Löschkette. Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |
 | 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. FW-84, Startwerte nach `pmu-parameters.yaml`, CAN-Vertrag (Entwurf). |

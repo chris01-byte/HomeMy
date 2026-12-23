@@ -35,9 +35,9 @@ def free_tcp_port():
 
 
 def free_base():
-    for base in range(47400, 48000, 10):
+    for base in range(48000, 48500, 10):              # a range of its own: test files run at the same time
+        socks = []
         try:
-            socks = []
             for p in range(base, base + 3):
                 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
                 s.bind(("127.0.0.1", p))

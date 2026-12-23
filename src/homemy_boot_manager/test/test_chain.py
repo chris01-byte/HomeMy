@@ -35,7 +35,7 @@ def free_tcp_port():
 
 
 def free_udp_base():
-    for base in range(47500, 48000, 10):
+    for base in random.sample(range(48500, 49000, 10), 50):          # tests running at the same time
         socks = []
         try:
             for p in range(base, base + 3):
@@ -145,7 +145,7 @@ def test_lifecycle_chain(chain):
 
     # A new PMU has no parameter set: self-test fails after the (shortened) timeout.
     wait(lambda: seen and seen[-1] == "FAULT")
-    assert seen[:3] == ["BOOTING", "SELF_TEST", "FAULT"]
+    assert seen in (["BOOTING", "SELF_TEST", "FAULT"], ["SELF_TEST", "FAULT"])   # BOOTING may end before we listen
     wait(lambda: faults.exists() and "E-SYS-002" in faults.read_text())
     assert not call(node, SetBool, "/homemy/operation", SetBool.Request(data=True)).success
     # Commissioning: save the parameter set (service page), acknowledge: the manager tests again and becomes READY.

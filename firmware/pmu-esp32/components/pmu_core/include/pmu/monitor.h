@@ -15,6 +15,8 @@
 #include "pmu/params.h"
 
 #define PMU_MEAS_LOSS_MS 1000u      /* a measurement missing or implausible this long raises MEAS_INVALID */
+#define PMU_I_MEAN_MS 5000          /* time constant of the mean battery current */
+#define PMU_I_MEAN_HYST_MA 2000     /* the warning from the mean ends this far below i_warn_ma */
 #define PMU_SYS_BELOW_BATT_MV 3000  /* system bus further below the battery: one of the two readings is wrong */
 #define PMU_MAIN_OPEN_MV 15000      /* system bus below this and ... */
 #define PMU_MAIN_OPEN_MA 20         /* ... battery current below this: the main switch is open */
@@ -29,6 +31,10 @@ typedef struct {
     pmu_delay_t f_uv[3], f_dip, f_ov_warn, f_ov_stop, f_i_warn, f_i_stop, f_t[3], f_t_sensor, f_chop_temp, f_chop_stop,
                 f_chop_sensor, f_main_hot;
     pmu_delay_t loss_batt, loss_sys, loss_motion, f_sys_batt;
+    int64_t i_mean_q16;          /* mean battery current, mA * 65536 */
+    int32_t i_last_ma;           /* stands in for a missing reading */
+    uint32_t last_ms;
+    bool i_mean_warn, i_mean_stop;
     uint8_t uv_stage;   /* 0..3 */
     uint8_t t_stage;    /* 0..3 */
     uint8_t i_stage;    /* 0 none, 1 warning, 2 stop */
