@@ -3,9 +3,12 @@
 import ast
 import math
 import pathlib
+import re
 import xml.etree.ElementTree as ET
 
 import yaml
+
+from homemy_navigation.door_path import Limits
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
 SRC = PACKAGE.parent
@@ -14,6 +17,7 @@ GEOMETRY = yaml.safe_load((SRC / "homemy_description" / "config" / "geometry.yam
 GATE = yaml.safe_load((SRC / "homemy_motion_gate" / "config" / "motion_gate.yaml").read_text())[
     "motion_gate"]["ros__parameters"]
 LAUNCH = (PACKAGE / "launch" / "navigation.launch.py").read_text()
+DOOR_NODE = (PACKAGE / "homemy_navigation" / "door_path_node.py").read_text()
 
 
 def footprints():
@@ -24,13 +28,15 @@ def footprints():
 
 
 def test_the_planners_circle_leaves_doors_open_but_no_gap_that_is_much_too_narrow():
-    """An 0.80 m door is 15 cells wide on the map. A cell is closed up to the radius from a wall cell."""
+    """A cell is closed up to the radius from a wall cell. Both walls may be drawn a whole cell too far inside."""
 
     params = NAV2["global_costmap"]["global_costmap"]["ros__parameters"]
     assert "footprint" not in params
     radius, cell = params["robot_radius"], params["resolution"]
-    assert 15 - 2 * math.floor(radius / cell + 1e-9) >= 5
-    assert 0.0 < GEOMETRY["hanging_arms"]["y_outer"] - radius <= 0.025           # door_path and the motion gate do the rest
+    for door in (0.68, 0.80):
+        assert math.floor(door / cell) - 2 - 2 * math.floor(radius / cell + 1e-9) >= 2, door
+    assert 2 * radius > Limits().narrowest - Limits().map_error - cell           # door_path knows every gap it lets through
+    assert 0.0 < GEOMETRY["hanging_arms"]["y_outer"] - radius <= 0.04
     scan = params["obstacle_layer"]["scan"]
     assert scan["obstacle_max_range"] <= 3.0 < scan["raytrace_max_range"]
 
@@ -116,11 +122,43 @@ def test_the_controller_drives_the_door_path_or_the_planners_path():
     assert planning == {"{path}"}
 
 
+def test_door_path_chooses_the_controller():
+    """Near a narrow door the exact one, else the usual one; before the node has said anything, the usual one."""
+
+    [names] = re.findall(r"^FOLLOW, EXACT = (\"\w+\", \"\w+\")", DOOR_NODE, re.MULTILINE)
+    usual, exact = ast.literal_eval(names)
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [selector], [follow] = (list(tree.iter(tag)) for tag in ("ControllerSelector", "FollowPath"))
+    assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
+    assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
+    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, exact]
+
+
+def test_the_door_controller_is_slow_and_as_the_door_path_expects():
+    server = NAV2["controller_server"]["ros__parameters"]
+    door, usual = server["Door"], server["FollowPath"]
+    assert door["desired_linear_vel"] <= 0.05 and door["allow_reversing"] is False
+    assert door["lookahead_dist"] == door["min_lookahead_dist"] == door["max_lookahead_dist"] == Limits().lookahead
+    assert door["max_angular_accel"] == usual["max_angular_accel"]                # K-6e: the smoother makes the ramps
+
+
+def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [repeat], [sleep], reached = (list(tree.iter(tag)) for tag in ("Repeat", "Sleep", "GoalReached"))
+    assert 20 <= int(repeat.get("num_cycles")) * int(sleep.get("msec")) / 1000 <= 60
+    [stages] = [e for e in tree.iter("Sequence") if e.get("name") == "StageByStage"]
+    assert list(stages)[-1] in reached                          # the end of a stage alone is no success
+    tolerance = NAV2["bt_navigator_navigate_to_pose_rclcpp_node"]["ros__parameters"]["goal_reached_tol"]
+    arrived = NAV2["controller_server"]["ros__parameters"]["goal_checker"]["xy_goal_tolerance"]
+    assert arrived < tolerance <= arrived + 0.05                # stuck 20 cm beside the goal is not arrived
+
+
 def test_controller_and_goal_checker_agree_on_what_arrived_means():
     """Neither remembers it: a corrected position must not count as arrived, and the robot must drive the rest."""
 
     server = NAV2["controller_server"]["ros__parameters"]
-    assert server["goal_checker"]["stateful"] is False and server["FollowPath"]["stateful"] is False
+    assert server["goal_checker"]["stateful"] is False
+    assert all(server[name]["stateful"] is False for name in server["controller_plugins"])
 
 
 def test_unknown_space_is_never_free():

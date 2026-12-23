@@ -13,6 +13,7 @@ from nav2_msgs.action import SmoothPath                               # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Path                          # noqa: E402
 from sensor_msgs.msg import LaserScan                                 # noqa: E402
 
+from homemy_navigation.door_path import Limits                          # noqa: E402
 from homemy_navigation.door_path_node import DoorPathNode             # noqa: E402
 
 DOOR_X, DOOR_Y, OFF = 2.0, 1.0, 0.04          # the real door lies 4 cm beside the one on the map
@@ -127,3 +128,28 @@ def test_without_a_door_the_message_is_not_touched(node):
     node.scan = scan(node, 0.8, 0.86)
     path, status = ask(node, planned())
     assert path == planned() and (status is None or status["reason"] == "")
+
+
+def test_a_short_gap_in_the_scan_keeps_the_last_good_answer(node):
+    node.map = grid()
+    stand(node, 0.8, 0.86)
+    node.scan = scan(node, 0.8, 0.86)
+    good, _ = ask(node, planned())
+    node.scan.header.stamp.sec -= 2
+    path, status = ask(node, planned())
+    assert path == good != planned() and status["reason"].startswith("bridged")
+    node.bridge = 0.0
+    path, status = ask(node, planned())
+    assert path == planned() and not status["reason"].startswith("bridged")
+
+
+def test_near_a_narrow_door_the_exact_controller_drives(node):
+    told = []
+    node.controller_pub.publish = lambda message: told.append(message.data)
+    node.map = grid()
+    stand(node, 1.0, 0.88)
+    node.scan = scan(node, 1.0, 0.88)
+    ask(node, planned())
+    node.doors.limits = Limits(narrow=0.85)
+    ask(node, planned())
+    assert told == ["FollowPath", "Door"]

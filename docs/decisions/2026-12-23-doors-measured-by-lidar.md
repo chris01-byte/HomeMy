@@ -18,8 +18,14 @@ No planner that knows only the map can pass such a door reliably. Amadeus found 
 A node `door_path` sits between planner and controller. Once a second it takes the planner's path and
 
 1. finds the narrow places below 1.00 m that the saved map has on this path;
-2. measures the two posts and the wall in the current LiDAR scan;
-3. replaces the path there by a straight line through the measured middle, square to the wall, from up to 0.80 m before to 0.50 m behind it.
+2. measures the opening and its direction in the current LiDAR scan;
+3. replaces the path there by a straight line through the measured middle, square to the wall, from up to 0.80 m before to 0.50 m behind it. Beside an open door leaf the straight line is longer: until the arms can turn without touching the leaf.
+
+The direction comes from everything that is square to the wall: walls, posts, and the leaf. An open leaf hides the wall on its side; a line through "the wall on both sides" then runs through the leaf.
+
+The path is worked out from where the robot stands. What lies behind it is done: a door left round the corner counts as passed, and no path may leave the planner's path behind the robot.
+
+The path only changes for a reason: a door has moved in the measurement by more than 0.7 cm, or something came close. Worked out afresh every second it jumped between two ways that were about equally good, and at every jump the controller stops and turns on the spot.
 
 Without a door, a map, a position, a fresh scan or a believable measurement (at most 12 cm and 12 degrees from the map), and when something stands in the door, the planner's path stays. Between the posts the path never changes for lack of a measurement.
 
@@ -27,9 +33,24 @@ It commands no motion. Controller, costmaps, velocity limits and motion gate che
 
 Theta* plans first (path on the centre of the cells), NavFn only if Theta* finds nothing.
 
-The planner no longer has to find the middle itself, so its circle shrinks from 0.32 to 0.29 m. With 0.32 m only 2 or 3 cells of a 0.80 m door were open in the global costmap. While the robot turned on the spot, scan points far away landed beside their walls and closed a door for good (end-to-end test, twice). The global costmap now marks obstacles up to 3 m instead of 5 m away.
+The planner no longer has to find the middle itself, so its circle shrinks from 0.32 to 0.27 m. With 0.32 m only 2 or 3 cells of a 0.80 m door were open in the global costmap. While the robot turned on the spot, scan points far away landed beside their walls and closed a door for good (end-to-end test, twice). The global costmap now marks obstacles up to 3 m instead of 5 m away.
 
-Not selected: parking in front of the door as Amadeus does it (stop, turn, drive through). HomeMy's widest part, the arms, follows behind the axle, so the robot is already centred when they reach the door. Doors of 0.70 m and less will need it, and a decision about the margin: 3 cm on each side is all that is left at 0.68 m.
+The saved map has cells of 3 cm instead of 5, as on Amadeus. With 5 cm a single cell stayed open in a door of 0.68 m, and the planner found no way through it after a few scan points beside the wall; with 3 cm three cells do.
+
+### Narrow doors, below 0.75 m
+
+Bathroom and kitchen doors often have only 0.68 m clear width with the leaf mounted. HomeMy has 3 cm on each side there; Amadeus, 0.46 m wide, has 11 cm and needed months for them. Its rules for such doors apply (`docs/transfers/roboter_ws/2026-12-23-narrow-door-rules.md`):
+
+- never on the map alone: until the LiDAR has measured the door, the path ends in front of it;
+- if somebody stands in it, the robot waits in front and asks again every second, for at most 40 seconds;
+- through the door a second controller drives, `Door`: 0.05 m/s, 0.20 m look ahead, no collision check of its own (cells of 2.5 cm see obstacles that are not there). `door_path` names it on `/homemy/door_path/controller`;
+- a jump of the measured line by more than 1 cm counts at once: the robot slipped on the threshold. Back to the line it goes over 0.50 m, because between the posts there is no room to turn;
+- behind the posts, where blind sectors hide them, it measures on along the open leaf, compared with a picture of it taken from in front. The position alone drifts there by 1 to 2 cm, and an earlier version got stuck beside the leaf;
+- behind the posts and before them it keeps up to 5 cm away from the leaf, in a gentle bend.
+
+The motion gate keeps its 3 cm all round. **With them HomeMy does not fit through 0.68 m; it stops in front of the posts.** What the margin beside the arms may be in a measured narrow door at walking pace is the owner's decision and still open.
+
+Not selected: stopping at a point in front of the door as Amadeus does it. HomeMy's widest part, the arms, follows behind the axle, so the robot is already centred when they reach the door.
 
 ## Evidence
 
@@ -50,7 +71,35 @@ Real software in the 3D simulation, a round of four rooms each with 30, 35 and 4
 
 Repeated with the smaller planner circle, 30 and 40 kg: 8 of 8 missions, 16 of 16 doors at the first attempt. One mission needed a second attempt at the goal, not at a door (`stateful`, see `2026-12-23-drive-like-amadeus.md`).
 
-The measurement alone: middle of the door within 0.7 cm, from 0.15 m behind to 1.5 m in front; 3 cm in the rare case that a blind sector hides an edge. Then the opening looks wider than before, and the measurement is not used.
+Real software in the second home, two doors of 0.68 m and three of 0.78 m, every leaf open, thresholds of 4 mm. **The motion gate kept 1 cm instead of 3, only for this trial in the simulation:**
+
+| | |
+| --- | --- |
+| Doors on the way | 9 of 9 at the first attempt, 6 of them 0.68 m |
+| Beside the middle of the opening | 0.4 cm on average, 0.7 cm at worst |
+| Closest to anything | 2 cm |
+
+Calculated for the two narrow doors (`tools/fahrsimulation/wegprobe.py`, position drifting by about 1 cm in 10 s):
+
+| Margin of the motion gate | Clear width | Drives that arrived |
+| --- | --- | --- |
+| 3 cm all round (today) | 0.68 m | 0 of 9 |
+| 3 cm all round (today) | 0.71 m | 11 of 12, half of them at the first attempt |
+| 3 cm all round (today) | 0.73 and 0.75 m | 12 of 12 |
+| 1 cm to the sides, 3 cm ahead | 0.68 m | 14 of 14 |
+| the same, slipping by about 1 cm and 1 degree on every threshold | 0.68 m | 23 of 32 |
+
+No drive touched anything; those that did not arrive were stopped by the motion gate.
+
+The measurement alone, 2700 views of doors with and without an open leaf from up to 1 m in front:
+
+| 95 % of the errors stay below | wall on both sides (before) | everything square to the wall (now) |
+| --- | --- | --- |
+| Direction, 0.68 m door with leaf | 8.3 degrees (worst 13) | 0.6 degrees (worst 0.9) |
+| Direction, wider doors | 6.4 degrees (worst 10) | 0.6 degrees (worst 2.2) |
+| Middle, 0.68 m door with leaf | 1.2 cm | 0.4 cm |
+
+Behind the posts a blind sector can hide an edge. Then the opening looks wider than before, and the measurement is not used.
 
 ## Impact
 
@@ -64,4 +113,8 @@ On the robot: compare `beside_map_cm` in the status with a tape measure at two d
 
 ## Risks and Rollback
 
-An open door leaf, a curtain or a cupboard beside the door is not in the simulation yet. A door leaf that narrows the opening by more than 12 cm makes the measurement unbelievable, and the planner's path stays. Rollback: in `navigate_to_pose_no_recovery.xml` give `FollowPath` the planner's `{path}` again.
+**Thresholds stop the casters.** In the simulation HomeMy stood exactly in the middle of a 0.68 m door with spinning wheels: at 0.05 m/s its casters (30 mm, 8 mm trail in the CAD) climb 5 mm and no more, at 6 mm they turn sideways at the edge. Casters of 40 mm with 20 mm trail climb 8 mm, 50 mm with 25 mm trail 10 mm. While the wheels spin, the position runs away by 20 cm; nothing notices that yet. Measure the thresholds before the first drive through a door.
+
+The LiDAR sees a door 0.16 m above the floor. The arms pass it at 0.35 to 1.12 m: a leaf or a frame that is not vertical, or a robot that tilts on a threshold, costs up to 1 cm there. The second LiDAR (Unitree L2) sees that height.
+
+The door leaves in the simulation stand open at 90 degrees. A curtain or a cupboard beside the door is not tried. A door leaf that narrows the opening by more than 12 cm makes the measurement unbelievable, and the planner's path stays. Rollback: in `navigate_to_pose_no_recovery.xml` give `FollowPath` the planner's `{path}` again.

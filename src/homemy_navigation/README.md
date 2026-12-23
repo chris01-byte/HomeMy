@@ -50,7 +50,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 
 ## Kartieren mit slam_toolbox
 
-`launch/slam.launch.py` startet slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 5-cm-Raster in der Simulation.
+`launch/slam.launch.py` startet slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.
 
 ## Fahren mit Nav2
 
@@ -69,9 +69,11 @@ Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbe
 Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je Seite, die gespeicherte Karte liegt aber 2 bis 5 cm neben der Wirklichkeit. Deshalb misst der Knoten `door_path` jede Tür beim Anfahren selbst:
 
 1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
-2. Der LiDAR misst Pfosten und Wand, einmal je Sekunde.
-3. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter.
+2. Der LiDAR misst einmal je Sekunde die Öffnung und ihre Richtung, aus Wand, Pfosten und offenem Türblatt.
+3. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
 
-Im Zweifel bleibt der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.
+**Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Genau so viel verlangt die Bewegungsfreigabe, deshalb **hält er dort heute vor den Pfosten an**; der Abstand zur Seite ist eine offene Entscheidung des Projektinhabers.
 
-Status: `/homemy/door_path/status_json` (je Tür: Breite, gemessen oder aus der Karte, Abstand der gemessenen Mitte zur Karte). Der gefahrene Weg liegt auf `/homemy/door_path/path`. Zahlen und Grenzen: `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.
+Bei breiteren Türen bleibt im Zweifel der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.
+
+Status: `/homemy/door_path/status_json` (je Tür: Breite, gemessen oder aus der Karte, Abstand der gemessenen Mitte zur Karte; dazu, worauf er wartet und welcher Regler fährt). Der gefahrene Weg liegt auf `/homemy/door_path/path`. Zahlen und Grenzen: `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.

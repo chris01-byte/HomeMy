@@ -70,6 +70,12 @@ bt_navigator:
       - compute_path_error_code
       - follow_path_error_code
 
+# The node inside bt_navigator in which the tree runs. GoalReached decides whether a stage ended at the goal or only
+# in front of a door: a little more than xy_goal_tolerance, because the position still moves by a few centimetres.
+bt_navigator_navigate_to_pose_rclcpp_node:
+  ros__parameters:
+    goal_reached_tol: 0.18
+
 controller_server:
   ros__parameters:
     controller_frequency: 20.0
@@ -80,7 +86,7 @@ controller_server:
     failure_tolerance: 0.5
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["goal_checker"]
-    controller_plugins: ["FollowPath"]
+    controller_plugins: ["FollowPath", "Door"]
     use_realtime_priority: false
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
@@ -121,6 +127,35 @@ controller_server:
       max_robot_pose_search_dist: 10.0
       allow_reversing: false
       use_interpolation: true
+
+    # Through narrow doors, chosen by door_path; after Amadeus ("Gerade", nav2_annaeherung.yaml): walking pace, a short
+    # look ahead, turning on the spot from 6 degrees on. It does not check for collisions itself: with 3 cm on each
+    # side, cells of 2.5 cm and a noisy scan see one that is not there. door_path measures the door once a second,
+    # and the motion gate checks every command against the exact outline.
+    Door:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: 0.05
+      lookahead_dist: 0.20
+      min_lookahead_dist: 0.20
+      max_lookahead_dist: 0.20
+      use_velocity_scaled_lookahead_dist: false
+      rotate_to_heading_angular_vel: 0.20
+      rotate_to_heading_min_angle: 0.10
+      transform_tolerance: 0.2
+      min_approach_linear_velocity: 0.04
+      approach_velocity_scaling_dist: 0.20
+      use_collision_detection: false
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: false
+      regulated_linear_scaling_min_radius: 0.40
+      regulated_linear_scaling_min_speed: 0.04
+      use_fixed_curvature_lookahead: false
+      use_rotate_to_heading: true
+      max_angular_accel: 20.0
+      max_robot_pose_search_dist: 10.0
+      allow_reversing: false
+      use_interpolation: true
+      stateful: false
 
 local_costmap:
   local_costmap:
@@ -165,13 +200,14 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_link
-      resolution: 0.05
+      resolution: 0.03               # the saved map decides; see slam_toolbox.yaml
       track_unknown_space: true
       # The planner only knows the smallest circle inside the footprint: 0.11 m around the axle. With the
       # polygon it plans 13 cm past a door post, where the arms (0.31 m) do not fit. So it gets a circle,
-      # 2 cm smaller than the arms: with 0.32 m only 2 or 3 cells of a 0.80 m door stay open, and a few scan
-      # points one cell beside the wall close it. door_path keeps the middle, the motion gate the distance.
-      robot_radius: 0.29
+      # 4 cm smaller than the arms: scan points of a turning robot land up to 5 cm beside the wall and would
+      # close a door of 0.68 m. door_path measures every gap below 0.75 m itself and stops in front of one that
+      # is too narrow, and the motion gate keeps the distance.
+      robot_radius: 0.27
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"

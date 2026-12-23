@@ -4,7 +4,12 @@ The behavior tree asks once a second, between planner and controller, through th
 (nav2_msgs/action/SmoothPath, the interface of Nav2's own path smoothers).
 
 Without a door ahead, without map, position, or a fresh scan, and after any error, the planner's path goes back
-unchanged. The node commands no motion; controller and motion gate check the path like any other.
+unchanged. If that lasts only a moment, the last good answer stays, or the path would jump between two lines.
+
+In front of a narrow door that is not measured, blocked, or too narrow the path ends; the tree asks again until it
+goes on. Near a narrow door the node names the controller that drives slowly and exactly.
+
+The node commands no motion; controller and motion gate check the path like any other.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ import numpy as np
 import rclpy
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import SmoothPath
-from nav_msgs.msg import OccupancyGrid, Path
+from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionServer
 from rclpy.duration import Duration
 from rclpy.node import Node
@@ -32,6 +37,7 @@ from homemy_navigation.localization_core import yaw_from_quaternion
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
+FOLLOW, EXACT = "FollowPath", "Door"          # controllers in nav2.yaml
 
 
 def scan_points(message: LaserScan, max_range: float) -> np.ndarray:
@@ -55,7 +61,7 @@ def occupied_points(grid: OccupancyGrid) -> np.ndarray:
 
 
 def as_path(points: np.ndarray, original: Path) -> Path:
-    """The points as a path in the frame of the original one; it keeps the pose of the goal."""
+    """The points as a path in the frame of the original one. If it ends at the goal, it keeps the goal's heading."""
 
     path = Path(header=original.header)
     ahead = np.diff(points, axis=0, append=2 * points[-1:] - points[-2:-1])
@@ -65,7 +71,8 @@ def as_path(points: np.ndarray, original: Path) -> Path:
         yaw = math.atan2(dy, dx)
         pose.pose.orientation.z, pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
         path.poses.append(pose)
-    path.poses[-1] = original.poses[-1]
+    if math.dist(points[-1], (original.poses[-1].pose.position.x, original.poses[-1].pose.position.y)) < 0.02:
+        path.poses[-1] = original.poses[-1]
     return path
 
 
@@ -78,9 +85,13 @@ class DoorPathNode(Node):
         declare("base_frame", "base_link")
         declare("scan_timeout_s", 0.5)
         declare("scan_range_m", 4.0)
+        declare("odom_topic", "/odom")
+        declare("turning_rps", 0.10)
+        declare("bridge_s", 3.0)
         value = lambda name: self.get_parameter(name).value         # noqa: E731
         self.base_frame, self.scan_range = str(value("base_frame")), float(value("scan_range_m"))
         self.scan_timeout = float(value("scan_timeout_s"))
+        self.turning_from, self.yaw_rate = float(value("turning_rps")), 0.0
         self.tf = Buffer(node=self)
         self.tf_listener = TransformListener(self.tf, self)
         self.map: Optional[OccupancyGrid] = None
@@ -88,9 +99,12 @@ class DoorPathNode(Node):
         self.doors: Optional[DoorPath] = None
         self.create_subscription(OccupancyGrid, str(value("map_topic")), self._on_map, LATCHED)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
+        self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
+        self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
+        self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, answer, controller, time)
         self.told = ""
 
     def _on_map(self, message: OccupancyGrid) -> None:
@@ -98,6 +112,9 @@ class DoorPathNode(Node):
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
+
+    def _on_odom(self, message: Odometry) -> None:
+        self.yaw_rate = message.twist.twist.angular.z
 
     def _pose(self, frame: str, child: str, stamp: Time) -> tuple:
         transform = self.tf.lookup_transform(frame, child, stamp).transform
@@ -123,7 +140,7 @@ class DoorPathNode(Node):
         points = moved(scan_points(scan, self.scan_range), *sensor)
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
         self.doors.set_path(planned)
-        self.doors.look(robot, points)
+        self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         result = self.doors.result(robot, points)
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
@@ -133,20 +150,29 @@ class DoorPathNode(Node):
 
     def _execute(self, goal_handle) -> SmoothPath.Result:
         started = self.get_clock().now()
-        result = SmoothPath.Result(path=goal_handle.request.path, was_completed=True)
-        status = dict(doors=[], reason="")
+        planned = goal_handle.request.path
+        result = SmoothPath.Result(path=planned, was_completed=True)
+        status = dict(doors=[], reason="", waiting="", controller=FOLLOW)
         try:
             if len(result.path.poses) > 2:
                 result.path, status["doors"] = self._fit(result.path)
+                status["waiting"] = self.doors.waiting
+                status["controller"] = EXACT if self.doors.precise else FOLLOW
+            self.good = planned, result.path, status["controller"], started
         except Exception as error:                      # noqa: BLE001 - in any doubt the planner's path
             status["reason"] = f"{type(error).__name__}: {error}"[:200]
-            self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
+            if self.good and self.good[0] == planned and started - self.good[3] < Duration(seconds=self.bridge):
+                result.path, status["controller"] = self.good[1:3]
+                status["reason"] = "bridged: " + status["reason"]
+            else:
+                self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
         result.smoothing_duration = (self.get_clock().now() - started).to_msg()
         text = json.dumps(status)
         if text != self.told:
             self.told = text
             self.status_pub.publish(String(data=text))
         self.path_pub.publish(result.path)
+        self.controller_pub.publish(String(data=status["controller"]))
         goal_handle.succeed()
         return result
 
