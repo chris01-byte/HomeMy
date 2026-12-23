@@ -8,9 +8,10 @@ typedef enum { PMU_A_RW = 0, PMU_A_RO = 1 } pmu_access_t;
 /* Order as in gen_params.py CLASSES. */
 enum { PMU_CLASS_INFO = 0, PMU_CLASS_SCHUTZ = 1, PMU_CLASS_BETRIEB = 2, PMU_CLASS_KALIBRIERUNG = 3,
        PMU_CLASS_ANZEIGE = 4, PMU_CLASS_KOMMUNIKATION = 5 };
-/* Event severity (byte 2 of PMU_EVENT) and clearing, order as in gen_params.py STUFEN / LOESCHEN. */
+/* Event severity (byte 2 of PMU_EVENT), clearing and stop kind, order as in gen_params.py. */
 enum { PMU_SEV_INFO = 0, PMU_SEV_WARNING = 1, PMU_SEV_STOP = 2, PMU_SEV_FAULT = 3, PMU_SEV_SHUTDOWN = 4 };
-enum { PMU_CLEAR_AUTO = 0, PMU_CLEAR_ACK = 1, PMU_CLEAR_RESTART = 2 };
+enum { PMU_CLEAR_AUTO = 0, PMU_CLEAR_ACK = 1, PMU_CLEAR_RESTART = 2, PMU_CLEAR_SERVICE = 3 };
+enum { PMU_STOP_NONE = 0, PMU_STOP_PLANNED = 1, PMU_STOP_NOW = 2 };
 
 typedef struct {
     uint16_t id;
@@ -26,4 +27,5 @@ typedef struct {
     const char *name;
     uint8_t severity;
     uint8_t clearing;
+    uint8_t stop;            /* PMU_STOP_* while the event is active */
 } pmu_event_def_t;

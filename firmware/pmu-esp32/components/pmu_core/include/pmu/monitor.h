@@ -5,7 +5,7 @@
  * threshold minus t_hysteresis_dc. Events are raised and cleared through pmu_events_t.
  * A missing value neither trips nor clears a check: its state and its running delay stay as they are until the
  * value is back or MEAS_INVALID has been raised.
- * The motion switch itself is not handled here; the monitor only reports what must inhibit or stop motion.
+ * Whether an event stops motion, at once or as planned, is a property of the event table (pmu_ev_stop).
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -43,7 +43,3 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
 uint8_t pmu_monitor_requests(const pmu_monitor_t *m);
 /* Motion inhibit bits from the monitor (PMU_INH_UNDERVOLTAGE, _OVERVOLTAGE, _TEMPERATURE). */
 uint16_t pmu_monitor_inhibit(const pmu_monitor_t *m);
-/* True if motion must stop immediately (voltage dip, overvoltage, current stop, missing measurement). */
-bool pmu_monitor_stop_now(const pmu_monitor_t *m);
-/* True if motion must stop as planned (temperature stage 2 or higher, FW-64). */
-bool pmu_monitor_stop_planned(const pmu_monitor_t *m);

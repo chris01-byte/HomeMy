@@ -154,6 +154,14 @@ uint8_t pmu_ev_count(const pmu_events_t *e, uint8_t min_severity)
     return n;
 }
 
+uint8_t pmu_ev_stop(const pmu_events_t *e)
+{
+    uint8_t s = PMU_STOP_NONE;
+    for (int i = 0; i < PMU_EVENT_COUNT; i++)
+        if (e->active[i] && pmu_event_defs[i].stop > s) s = pmu_event_defs[i].stop;
+    return s;
+}
+
 bool pmu_ev_waiting_for_ack(const pmu_events_t *e)
 {
     for (int i = 0; i < PMU_EVENT_COUNT; i++)

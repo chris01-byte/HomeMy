@@ -58,6 +58,8 @@ static void test_table(void)
     CHECK(pmu_params_check_rules(v) == -1);
     CHECK(pmu_param_index(0x0101) == PMU_P_UV_WARN_MV);
     CHECK(pmu_param_index(0x7777) == -1);
+    for (int i = 0; i < PMU_EVENT_COUNT; i++)      /* every event from severity stop on names its kind of stop */
+        CHECK(pmu_event_defs[i].severity < PMU_SEV_STOP || pmu_event_defs[i].stop != PMU_STOP_NONE);
     uint8_t known[] = "123456789";                 /* CRC-32 check value */
     CHECK(pmu_crc32(known, 9) == 0xCBF43926u);
 }

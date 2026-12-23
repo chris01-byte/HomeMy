@@ -7,8 +7,10 @@ Checks: unique ids and names, required fields, min <= start <= max, value range 
 hardware bounds (FW-03), the cross-parameter rules for the start values, and unique event codes.
 Prints the CRC-32 that the firmware must report as parameter 0x0002 (param_table_crc32).
 
-Canonical form for the CRC-32: JSON array, sorted by id, of
-[id, name, einheit, klasse, zugriff, typ, min, max, start], no spaces, UTF-8.
+Canonical form for the CRC-32: JSON array [parameters, rules, events], no spaces, UTF-8, with
+parameters sorted by id as [id, name, einheit, klasse, zugriff, typ, min, max, start], the rules as written, and
+events sorted by code as [code, name, stufe, loeschen, stopp]. Firmware and Linux service with the same number
+therefore check the same limits and rules and react to events in the same way.
 """
 import ast
 import json
@@ -25,7 +27,8 @@ EVENTS = ROOT / "contracts" / "hardware" / "pmu-events.yaml"
 FIELDS = ("id", "name", "bezeichnung", "einheit", "klasse", "start", "min", "max", "quelle")
 RANGES = {"s32": (-2**31, 2**31 - 1), "u32": (0, 2**32 - 1), "bool": (0, 1)}
 STUFEN = {"info", "warnung", "stopp", "fehler", "abschalten"}
-LOESCHEN = {"auto", "quittung", "neustart"}
+LOESCHEN = {"auto", "quittung", "neustart", "service"}
+STOPP = {"nein", "geplant", "sofort"}
 OPS = {ast.Gt: operator.gt, ast.GtE: operator.ge, ast.Lt: operator.lt, ast.LtE: operator.le, ast.Eq: operator.eq}
 ARITH = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul}
 
@@ -55,10 +58,17 @@ def load_table(path=PARAMS):
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
-def table_crc32(params):
+def load_events(path=EVENTS):
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["ereignisse"]
+
+
+def table_crc32(data, events):
     """CRC-32 of the canonical form described in the module docstring."""
-    canon = [[p["id"], p["name"], p["einheit"], p["klasse"], p.get("zugriff", "rw"), p.get("typ", "s32"),
-              p["min"], p["max"], p["start"]] for p in sorted(params, key=lambda q: q["id"])]
+    canon = [[[p["id"], p["name"], p["einheit"], p["klasse"], p.get("zugriff", "rw"), p.get("typ", "s32"),
+               p["min"], p["max"], p["start"]] for p in sorted(data["parameter"], key=lambda q: q["id"])],
+             data.get("regeln", []),
+             [[e["code"], e["name"], e["stufe"], e["loeschen"], e.get("stopp", "nein")]
+              for e in sorted(events, key=lambda q: q["code"])]]
     return zlib.crc32(json.dumps(canon, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
@@ -101,7 +111,7 @@ def main():
                 errors.append(f"rule violated by start values: {rule}")
         except ValueError as exc:
             errors.append(str(exc))
-    events = yaml.safe_load(EVENTS.read_text(encoding="utf-8"))["ereignisse"]
+    events = load_events()
     codes = set()
     for e in events:
         if e["code"] in codes or not 0 < e["code"] <= 0xFFFF:
@@ -109,7 +119,11 @@ def main():
         codes.add(e["code"])
         if e["stufe"] not in STUFEN or e["loeschen"] not in LOESCHEN:
             errors.append(f"event {e.get('name')}: unknown stufe or loeschen")
-    crc = table_crc32(params)
+        if e.get("stopp", "nein") not in STOPP:
+            errors.append(f"event {e.get('name')}: unknown stopp")
+        if e["stufe"] in ("stopp", "fehler", "abschalten") and e.get("stopp", "nein") == "nein":
+            errors.append(f"event {e.get('name')}: stufe {e['stufe']} needs stopp: sofort or geplant")
+    crc = table_crc32(data, events)
     for e in errors:
         print("ERROR", e)
     print(f"{len(params)} parameters, {len(data.get('regeln', []))} rules, {len(events)} events, "

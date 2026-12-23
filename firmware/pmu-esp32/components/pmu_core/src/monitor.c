@@ -127,10 +127,3 @@ uint16_t pmu_monitor_inhibit(const pmu_monitor_t *m)
     if (m->t_stage >= 2) r |= 1u << PMU_INH_TEMPERATURE;
     return r;
 }
-
-bool pmu_monitor_stop_now(const pmu_monitor_t *m)
-{
-    return m->dip || m->ov_stop || m->i_stage >= 2 || m->meas_invalid || m->t_sensor_invalid;
-}
-
-bool pmu_monitor_stop_planned(const pmu_monitor_t *m) { return m->t_stage >= 2; }

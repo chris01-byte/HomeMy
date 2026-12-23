@@ -65,6 +65,8 @@ int pmu_ev_acknowledge(pmu_events_t *e, uint16_t code);
 bool pmu_ev_active(const pmu_events_t *e, uint16_t code);
 /* Number of active events with severity >= min_severity. */
 uint8_t pmu_ev_count(const pmu_events_t *e, uint8_t min_severity);
+/* The strictest stop an active event asks for: PMU_STOP_NOW, PMU_STOP_PLANNED or PMU_STOP_NONE. */
+uint8_t pmu_ev_stop(const pmu_events_t *e);
 /* True if an active event of class "quittung" waits for acknowledgement. */
 bool pmu_ev_waiting_for_ack(const pmu_events_t *e);
 

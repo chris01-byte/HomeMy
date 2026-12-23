@@ -10,8 +10,8 @@ All data exchanged between the onboard Linux computer and the power management u
 
 Machine-readable parts of this contract:
 - `pmu-parameters.yaml`: every parameter with id, unit, start value, limits and cross-parameter rules.
-- `pmu-events.yaml`: every event code with severity and how it is cleared.
-- `tools/contracts/check_pmu_parameters.py` checks both files and computes the table checksum.
+- `pmu-events.yaml`: every event code with severity, how it is cleared, and whether it stops motion at once (`sofort`) or after laying down the arms (`geplant`).
+- `tools/contracts/check_pmu_parameters.py` checks both files and computes the table checksum over parameters, rules and events.
 
 The browser service page and the Mac reach the PMU only through the Linux PMU service. Settings of the Linux robot software (for example speeds) are not part of this contract.
 

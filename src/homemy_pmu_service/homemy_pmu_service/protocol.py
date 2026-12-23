@@ -63,9 +63,9 @@ def load_tables():
     """Returns (parameters by id, events by code, table CRC-32) from the contract tables."""
     chk = _checker()
     data = chk.load_table()
-    events = chk.yaml.safe_load((CONTRACTS / "pmu-events.yaml").read_text(encoding="utf-8"))["ereignisse"]
+    events = chk.load_events()
     params = {p["id"]: dict(p, typ=p.get("typ", "s32"), zugriff=p.get("zugriff", "rw")) for p in data["parameter"]}
-    return params, {e["code"]: e for e in events}, chk.table_crc32(data["parameter"])
+    return params, {e["code"]: e for e in events}, chk.table_crc32(data, events)
 
 
 def _u16(d, i):

@@ -430,7 +430,6 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     bool chop_ready = !(in & PMU_IN_CHOP_READY_N);
     bool chop_lost = pmu_delay_update(&a->chop_loss, pmu_mo_open(&a->mo) && !chop_ready, now,
                                       (uint32_t)P(CHOP_READY_WAIT_MS), 0);
-    bool chop_missing = chop_lost;
     bool ov_no_chop = pmu_mo_open(&a->mo) && !chop_ready && VALID(v) && v > P(OV_NO_CHOPPER_STOP_MV);
     if (chop_lost) pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, true, v, now);
     else if (pmu_mo_locked(&a->mo)) pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, false, v, now);
@@ -472,7 +471,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
         if (drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS)) a->force_off = true;
     }
 
-    /* Motion inhibit (status bytes 4-5) and stop causes. Every inhibit cause also stops a running motion. */
+    /* Motion inhibit (status bytes 4-5) and stop causes. */
     bool faults = pmu_ev_count(&a->ev, PMU_SEV_FAULT) > 0;
     bool ack = pmu_ev_waiting_for_ack(&a->ev);
     uint16_t inh = pmu_monitor_inhibit(&a->mon);
@@ -490,13 +489,12 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;
     a->inhibit = inh;
 
-    bool hw_fault = !(in & PMU_IN_MOTION_FLT_N) || !(in & PMU_IN_MOTION_TEMP_FLT_N) || !(in & PMU_IN_CHOP_FAULT_N);
+    /* Which event stops at once and which as planned is fixed in the event table. */
     bool linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN);
-    bool stop_now = linux_down || !(in & PMU_IN_PERMIT) || pmu_monitor_stop_now(&a->mon) || hw_fault || faults ||
-                    ack || a->mo.switch_defect || ov_no_chop || !pmu_params_set_valid(&a->params) ||
-                    (pmu_monitor_inhibit(&a->mon) & (1u << PMU_INH_OVERVOLTAGE));
-    bool stop_planned = a->lc.out.stop_planned || pmu_monitor_stop_planned(&a->mon) || chop_missing ||
-                        a->mon.uv_stage >= 3 || ls == PMU_LC_SHUTTING_DOWN || charging;   /* FW-91: arms first */
+    uint8_t ev_stop = pmu_ev_stop(&a->ev);
+    bool stop_now = linux_down || a->mo.switch_defect || ev_stop == PMU_STOP_NOW;
+    bool stop_planned = ev_stop == PMU_STOP_PLANNED || a->lc.out.stop_planned || ls == PMU_LC_SHUTTING_DOWN ||
+                        charging;                                                          /* FW-91: arms first */
 
     pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,

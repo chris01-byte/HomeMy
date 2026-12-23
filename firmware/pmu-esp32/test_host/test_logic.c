@@ -152,7 +152,7 @@ static void test_monitor(void)
     pmu_monitor_init(&m, 0);
     pmu_meas_t x = normal();
     run(&m, &p, &x, &e, &t, 5000);
-    CHECK(m.uv_stage == 0 && m.t_stage == 0 && m.i_stage == 0 && !pmu_monitor_stop_now(&m));
+    CHECK(m.uv_stage == 0 && m.t_stage == 0 && m.i_stage == 0 && pmu_ev_stop(&e) != PMU_STOP_NOW);
     CHECK(pmu_monitor_requests(&m) == 0 && pmu_monitor_inhibit(&m) == 0 && pmu_ev_count(&e, PMU_SEV_WARNING) == 0);
 
     /* Undervoltage stage 2 after its delays; the rest voltage counts, not the loaded voltage (FW-43). */
@@ -161,7 +161,7 @@ static void test_monitor(void)
     CHECK(m.uv_stage == 0);                                     /* dock delay 5 s not yet over */
     run(&m, &p, &x, &e, &t, t + 200);
     CHECK(m.uv_stage == 2 && pmu_ev_active(&e, PMU_EV_UV_DOCK) && (pmu_monitor_requests(&m) & PMU_RQ_GO_TO_DOCK));
-    CHECK(!pmu_monitor_stop_now(&m) && pmu_monitor_inhibit(&m) == 0);
+    CHECK(pmu_ev_stop(&e) != PMU_STOP_NOW && pmu_monitor_inhibit(&m) == 0);
     x.rest_mv = 31400;                                          /* stage 3 */
     run(&m, &p, &x, &e, &t, t + 5100);
     CHECK(m.uv_stage == 3 && pmu_ev_active(&e, PMU_EV_UV_SHUTDOWN) && (pmu_monitor_inhibit(&m) & 1u << PMU_INH_UNDERVOLTAGE));
@@ -174,7 +174,7 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t);
     CHECK(!m.dip);
     run(&m, &p, &x, &e, &t, t);
-    CHECK(m.dip && pmu_monitor_stop_now(&m) && pmu_ev_active(&e, PMU_EV_DIP_STOP));
+    CHECK(m.dip && pmu_ev_stop(&e) == PMU_STOP_NOW && pmu_ev_active(&e, PMU_EV_DIP_STOP));
     x = normal();
     run(&m, &p, &x, &e, &t, t + 100);
     CHECK(!m.dip);
@@ -182,7 +182,7 @@ static void test_monitor(void)
     /* Overvoltage on the motion bus. */
     x.motion_mv = 45200;
     run(&m, &p, &x, &e, &t, t + 30);
-    CHECK(m.ov_warning && m.ov_stop && pmu_monitor_stop_now(&m) && (pmu_monitor_inhibit(&m) & 1u << PMU_INH_OVERVOLTAGE));
+    CHECK(m.ov_warning && m.ov_stop && pmu_ev_stop(&e) == PMU_STOP_NOW && (pmu_monitor_inhibit(&m) & 1u << PMU_INH_OVERVOLTAGE));
     x = normal();
     run(&m, &p, &x, &e, &t, t + 30);
     CHECK(!m.ov_stop && !m.ov_warning);
@@ -192,16 +192,18 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t + 1050);
     CHECK(m.i_stage == 1 && pmu_ev_active(&e, PMU_EV_I_WARN));
     run(&m, &p, &x, &e, &t, t + 1000);
-    CHECK(m.i_stage == 2 && pmu_monitor_stop_now(&m));
+    CHECK(m.i_stage == 2 && pmu_ev_stop(&e) == PMU_STOP_NOW);
     x = normal();
     run(&m, &p, &x, &e, &t, t + 2100);
     CHECK(m.i_stage == 0 && pmu_ev_active(&e, PMU_EV_I_STOP) && pmu_ev_waiting_for_ack(&e));
     CHECK(pmu_ev_acknowledge(&e, 0) >= 1 && !pmu_ev_active(&e, PMU_EV_I_STOP));
 
     /* Temperature 60/70/80 degC with 5 K hysteresis and 2 s delay; the hotter sensor counts. */
+    pmu_ev_init(&e, ram_log(&l), NULL, NULL);                   /* UV_SHUTDOWN from above lasts until a restart */
+    pmu_monitor_init(&m, t);
     x.th21_dc = 720;
     run(&m, &p, &x, &e, &t, t + 2100);
-    CHECK(m.t_stage == 2 && pmu_monitor_stop_planned(&m) && !pmu_monitor_stop_now(&m));
+    CHECK(m.t_stage == 2 && pmu_ev_stop(&e) == PMU_STOP_PLANNED && pmu_ev_stop(&e) != PMU_STOP_NOW);
     x.th21_dc = 660;                                            /* below 70, above 70 - 5: stays */
     run(&m, &p, &x, &e, &t, t + 2100);
     CHECK(m.t_stage == 2);
@@ -215,9 +217,11 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t + 2100);
 
     /* Sensor failure and a missing INA228 reading are faults that stop motion. */
+    pmu_ev_init(&e, ram_log(&l), NULL, NULL);                   /* T_SHUTDOWN from above lasts until a restart */
+    pmu_monitor_init(&m, t);
     x.th20_dc = PMU_MEAS_INVALID;
     run(&m, &p, &x, &e, &t, t + 2100);
-    CHECK(m.t_sensor_invalid && pmu_ev_active(&e, PMU_EV_T_SENSOR_INVALID) && pmu_monitor_stop_now(&m));
+    CHECK(m.t_sensor_invalid && pmu_ev_active(&e, PMU_EV_T_SENSOR_INVALID) && pmu_ev_stop(&e) == PMU_STOP_NOW);
     x = normal();
     x.batt_mv = PMU_MEAS_INVALID;
     x.rest_mv = PMU_MEAS_INVALID;
@@ -232,7 +236,7 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t + 900);
     CHECK(!m.meas_invalid);
     run(&m, &p, &x, &e, &t, t + 200);
-    CHECK(m.meas_invalid && pmu_monitor_stop_now(&m));
+    CHECK(m.meas_invalid && pmu_ev_stop(&e) == PMU_STOP_NOW);
     x = normal();
     x.sys_mv = 45500;                                           /* braking lifts the bus above the battery: normal */
     run(&m, &p, &x, &e, &t, t + 1100);

@@ -20,7 +20,8 @@ spec.loader.exec_module(chk)
 TYPES = {"s32": "PMU_T_S32", "u32": "PMU_T_U32", "bool": "PMU_T_BOOL"}
 CLASSES = ["info", "schutz", "betrieb", "kalibrierung", "anzeige", "kommunikation"]
 STUFEN = ["info", "warnung", "stopp", "fehler", "abschalten"]
-LOESCHEN = ["auto", "quittung", "neustart"]
+LOESCHEN = ["auto", "quittung", "neustart", "service"]
+STOPP = ["nein", "geplant", "sofort"]
 CMP = {ast.Gt: ">", ast.GtE: ">=", ast.Lt: "<", ast.LtE: "<=", ast.Eq: "=="}
 ARITH = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*"}
 
@@ -46,8 +47,8 @@ def main():
         raise SystemExit("contract tables have errors; nothing generated")
     data = chk.load_table()
     params = sorted(data["parameter"], key=lambda p: p["id"])
-    events = sorted(chk.yaml.safe_load(chk.EVENTS.read_text(encoding="utf-8"))["ereignisse"], key=lambda e: e["code"])
-    crc = chk.table_crc32(params)
+    events = sorted(chk.load_events(), key=lambda e: e["code"])
+    crc = chk.table_crc32(data, events)
     index = {p["name"]: i for i, p in enumerate(params)}
     out.mkdir(parents=True, exist_ok=True)
 
@@ -74,7 +75,8 @@ def main():
                  f"INT64_C({p['min']}), INT64_C({p['max']}), INT64_C({p['start']})}},")
     c += ["};", "", "const pmu_event_def_t pmu_event_defs[PMU_EVENT_COUNT] = {"]
     for e in events:
-        c.append(f"    {{0x{e['code']:04X}, {c_str(e['name'])}, {STUFEN.index(e['stufe'])}, {LOESCHEN.index(e['loeschen'])}}},")
+        c.append(f"    {{0x{e['code']:04X}, {c_str(e['name'])}, {STUFEN.index(e['stufe'])}, {LOESCHEN.index(e['loeschen'])}, "
+                 f"{STOPP.index(e.get('stopp', 'nein'))}}},")
     c += ["};", "", "const char *const pmu_param_rule_text[PMU_PARAM_RULE_COUNT] = {"]
     c += [f"    {c_str(r)}," for r in data["regeln"]]
     c += ["};", "", "int pmu_params_check_rules(const int64_t *v)", "{"]
