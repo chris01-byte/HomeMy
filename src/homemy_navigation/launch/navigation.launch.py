@@ -3,6 +3,8 @@
 - map_server and AMCL are lifecycle nodes owned by the localization manager,
   which switches between mapping (slam_toolbox, see slam.launch.py) and
   navigation on the saved map;
+- door_path measures doors with the LiDAR and puts the planner's path through
+  their middle;
 - planner, controller, velocity smoother, and bt_navigator run all the time
   under Nav2's lifecycle manager. Their commands leave through the smoother
   to the motion gate (/homemy/cmd_vel/nav), never to the drive.
@@ -40,6 +42,7 @@ def generate_launch_description():
             Node(package="nav2_lifecycle_manager", executable="lifecycle_manager",
                  name="lifecycle_manager_navigation", output="screen",
                  parameters=[{"autostart": True, "node_names": managed, "bond_timeout": 4.0}]),
+            Node(package="homemy_navigation", executable="door_path", name="door_path", output="screen"),
             Node(package="homemy_navigation", executable="localization_manager", name="localization_manager",
                  output="screen",
                  parameters=[{"maps_root": [storage_root, "/maps"],

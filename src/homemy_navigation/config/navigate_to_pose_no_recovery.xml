@@ -10,19 +10,31 @@
   <BehaviorTree ID="NavigateToPoseNoRecovery">
     <PipelineSequence name="NavigateWithReplanning">
       <RateController hz="1.0">
-        <Fallback name="KeepValidPathOrPlan">
-          <ReactiveSequence>
-            <Inverter>
-              <GlobalUpdatedGoal/>
-            </Inverter>
-            <IsPathValid path="{path}" server_timeout="2000"/>
-          </ReactiveSequence>
-          <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"
-                             server_timeout="2000"
-                             error_code_id="{compute_path_error_code}"/>
-        </Fallback>
+        <Sequence name="PlanThenFitDoors">
+          <Fallback name="KeepValidPathOrPlan">
+            <ReactiveSequence>
+              <Inverter>
+                <GlobalUpdatedGoal/>
+              </Inverter>
+              <IsPathValid path="{path}" server_timeout="2000"/>
+            </ReactiveSequence>
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred"
+                               server_timeout="2000"
+                               error_code_id="{compute_path_error_code}"/>
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"
+                               server_timeout="2000"
+                               error_code_id="{compute_path_error_code}"/>
+          </Fallback>
+          <!-- Straight through doors, on the line that the LiDAR measures (door_path). -->
+          <Fallback name="DoorPathOrPlannersPath">
+            <SmoothPath unsmoothed_path="{path}" smoothed_path="{drive_path}" smoother_id="doors"
+                        max_smoothing_duration="0.5" check_for_collisions="false"
+                        server_name="door_path" server_timeout="500"/>
+            <SetBlackboard value="{path}" output_key="drive_path"/>
+          </Fallback>
+        </Sequence>
       </RateController>
-      <FollowPath path="{path}" controller_id="FollowPath" server_timeout="2000"
+      <FollowPath path="{drive_path}" controller_id="FollowPath" server_timeout="2000"
                   error_code_id="{follow_path_error_code}"/>
     </PipelineSequence>
   </BehaviorTree>

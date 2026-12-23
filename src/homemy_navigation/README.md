@@ -54,7 +54,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 
 ## Fahren mit Nav2
 
-`launch/navigation.launch.py` startet Kartenserver, AMCL, Planer (A*), Regler (Regulated Pure Pursuit), Geschwindigkeitsglätter und `bt_navigator`. `config/nav2.yaml` folgt den bei Amadeus real gefahrenen Werten (Commit `05439c7`, Regler aus `71d3a87`):
+`launch/navigation.launch.py` startet Kartenserver, AMCL, Planer (Theta*, als Ersatz NavFn), `door_path`, Regler (Regulated Pure Pursuit), Geschwindigkeitsglätter und `bt_navigator`. `config/nav2.yaml` folgt den bei Amadeus real gefahrenen Werten (Commit `05439c7`, Regler aus `71d3a87`):
 
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
@@ -63,3 +63,15 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
 
 Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbetriebnahme.
+
+## Gerade durch Türen
+
+Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je Seite, die gespeicherte Karte liegt aber 2 bis 5 cm neben der Wirklichkeit. Deshalb misst der Knoten `door_path` jede Tür beim Anfahren selbst:
+
+1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
+2. Der LiDAR misst Pfosten und Wand, einmal je Sekunde.
+3. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter.
+
+Im Zweifel bleibt der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.
+
+Status: `/homemy/door_path/status_json` (je Tür: Breite, gemessen oder aus der Karte, Abstand der gemessenen Mitte zur Karte). Der gefahrene Weg liegt auf `/homemy/door_path/path`. Zahlen und Grenzen: `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.

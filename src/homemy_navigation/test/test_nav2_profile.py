@@ -44,14 +44,26 @@ def rounded_outline_distance(x, y):
 def test_footprint_vertices_lie_on_the_base_or_on_the_hanging_arms():
     arms = GEOMETRY["hanging_arms"]
     corners = {(x, s * arms["y_outer"]) for x in (arms["x_min"], arms["x_max"]) for s in (1, -1)}
-    for name, polygon, padding in footprints():
+    for name, polygon, _ in footprints():
         assert len(polygon) >= 8, name
         assert corners <= {tuple(p) for p in polygon}, name
         for x, y in polygon:
             assert (x, y) in corners or abs(rounded_outline_distance(x, y)) < 1e-3, (name, x, y)
-        # The chords of the rounded corners cut at most 1 cm into the outline;
-        # the padding covers that.
-        assert padding >= 0.01
+
+
+def test_footprint_covers_the_rounded_corners():
+    """The chords cut into the corners; together with the padding at most 2 mm of the base may stick out."""
+
+    o = GEOMETRY["base_outline"]
+    r, cx = o["corner_radius"], (o["x_max"] + o["x_min"]) / 2
+    hx, hy = (o["x_max"] - o["x_min"]) / 2 - r, o["y_half"] - r
+    base = [(cx + sx * (hx + r * math.cos(a)), sy * (hy + r * math.sin(a)))
+            for sx in (1, -1) for sy in (1, -1) for a in (math.radians(k) for k in range(91))]
+    for name, polygon, padding in footprints():
+        edges = list(zip(polygon, polygon[1:] + polygon[:1]))           # counter-clockwise
+        outside = max(((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) / math.dist(a, b)
+                      for x, y in base for a, b in edges)
+        assert outside <= padding + 0.002, (name, outside)
 
 
 def test_footprint_spans_the_whole_base():
@@ -86,9 +98,22 @@ def test_drives_like_amadeus():
     assert drive["modbus_write_period_s"] * 1000 >= max(drive["accel_ms"], drive["decel_ms"])      # else the motor lags behind
 
 
+def test_the_controller_drives_the_door_path_or_the_planners_path():
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [smooth], [copy], [follow] = (list(tree.iter(tag)) for tag in ("SmoothPath", "SetBlackboard", "FollowPath"))
+    assert smooth.get("server_name") == "door_path" and 'executable="door_path"' in LAUNCH
+    assert smooth.get("unsmoothed_path") == copy.get("value") == "{path}"
+    assert smooth.get("smoothed_path") == "{" + copy.get("output_key") + "}" == follow.get("path")
+    [either] = [e for e in tree.iter("Fallback") if smooth in list(e)]
+    assert list(either) == [smooth, copy]                       # the copy only when the door path fails
+    planning = {e.get("path") for e in tree.iter("ComputePathToPose")} | {e.get("path") for e in tree.iter("IsPathValid")}
+    assert planning == {"{path}"}
+
+
 def test_unknown_space_is_never_free():
-    planner = NAV2["planner_server"]["ros__parameters"]["GridBased"]
-    assert planner["allow_unknown"] is False
+    server = NAV2["planner_server"]["ros__parameters"]
+    for name in server["planner_plugins"]:
+        assert server[name]["allow_unknown"] is False, name
     assert NAV2["global_costmap"]["global_costmap"]["ros__parameters"]["track_unknown_space"] is True
 
 
@@ -106,6 +131,16 @@ def test_the_tree_has_no_recovery_behaviours():
     for forbidden in ("Spin", "BackUp", "Wait", "DriveOnHeading", "ClearEntireCostmap", "RecoveryNode"):
         assert forbidden not in tags
     assert {"ComputePathToPose", "FollowPath"} <= tags
+
+
+def test_the_centred_planner_comes_first_and_every_planner_exists():
+    server = NAV2["planner_server"]["ros__parameters"]
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    order = [e.get("planner_id") for e in tree.iter("ComputePathToPose")]
+    assert order == server["planner_plugins"]
+    assert "theta_star" in server[order[0]]["plugin"] and server[order[-1]]["tolerance"] > 0.0
+    depends = {e.text for e in ET.parse(PACKAGE / "package.xml").iter("exec_depend")}
+    assert {server[name]["plugin"].split("::")[0] for name in order} <= depends
 
 
 def test_speeds_stay_inside_the_gate_mission_limits():

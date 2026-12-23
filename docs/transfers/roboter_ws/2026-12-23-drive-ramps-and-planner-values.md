@@ -13,3 +13,5 @@
 | Status | adapting |
 
 Written anew for HomeMy after the source's rules, not copied: the source works on speed commands, HomeMy's simulated motor on the registers the real driver writes.
+
+Doors: the idea of measuring a door by laser and driving straight through its middle comes from `src/robot_navigation/robot_navigation/einparken.py` and `tuerweg.py` (commit `189faf15`). `homemy_navigation/door_path.py` is written anew: other geometry, no parking, no code copied. See `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.

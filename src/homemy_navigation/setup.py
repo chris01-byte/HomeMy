@@ -28,6 +28,7 @@ setup(
     entry_points={
         "console_scripts": [
             "localization_manager = homemy_navigation.localization_manager_node:main",
+            "door_path = homemy_navigation.door_path_node:main",
         ],
     },
 )
