@@ -34,6 +34,7 @@ ARGUMENTS = {
     "operator_turbo": "false",
     "motor_ramps": "true",
     "total_kg": "0.0",
+    "casters_mm": "",
     "use_l2": "false",
     "l2_lidar_port": "6101",
     "l2_host_port": "6201",

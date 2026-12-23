@@ -48,7 +48,8 @@ Die Kartierroute führt durch alle Räume. Ein Test prüft, dass jede Strecke 5 
 Eine Weltdatei mit `"format": 2` (`worlds/zuhause_1.json`) startet denselben Prüfstand mit echter Physik (MuJoCo, `mujoco_world.py`). Alles hinter den Geräten bleibt gleich. Neu ist, was die Geräte messen und tun:
 
 - **Möbel in ihrer Höhe** (`home.py`): Der STL-27L sieht auf 0,164 m Tischbeine, keine Platten. Eine Datei beschreibt die Wohnung für Physik, Laser, Grundriss und App.
-- **Gewicht:** Tabelle in `config/mass_model.yaml`, Parameter `total_kg`. Zwei Antriebsräder, zwei Schwenkrollen hinten, hängende Arme.
+- **Gewicht und Rollen:** Tabelle in `config/mass_model.yaml`, Parameter `total_kg` und `casters_mm` (Durchmesser und Nachlauf der beiden Schwenkrollen hinten). Zwei Antriebsräder, hängende Arme.
+- **Schwellen und Teppiche:** `floor_patches` der Weltdatei; mit `"weich": true` gibt die Fläche nach wie ein Teppich.
 - **Motorrampen** (`motor_ramps: true`): Die simulierten ESS23-RS folgen ihren Registern 0x001E und 0x001F so, wie es an Amadeus gemessen wurde.
 - **IMU:** Drehraten und Beschleunigung aus der Physik, am Einbauort in der Mitte der Bodenplatte.
 - **Unitree L2** (`use_l2:=true`, eigenes Programm `sim_l2`): 65.000 Strahlen je Sekunde in dieselbe Wohnung, von der wahren Lage des Roboters aus, samt Neigung. Er schickt die Pakete des Geräts über UDP an den unveränderten Treiber aus `homemy_l2`.

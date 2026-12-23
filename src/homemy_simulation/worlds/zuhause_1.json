@@ -19,7 +19,7 @@
     {"name": "Schlafzimmertür", "box": [5.35, 6.21, 4.2, 4.3], "height": 2.0}
   ],
   "floor_patches": [
-    {"name": "Teppich", "box": [1.2, 3.4, 1.0, 3.0], "height": 0.008, "farbe": "#b9795a"}
+    {"name": "Teppich", "box": [1.2, 3.4, 1.0, 3.0], "height": 0.01, "farbe": "#b9795a", "weich": true}
   ],
   "bodies": [
     {"name": "Sofa", "farbe": "#5b7f86", "boxes": [

@@ -84,20 +84,41 @@ def test_a_hard_stop_from_top_speed_is_a_nod_and_far_from_falling():
     assert nose_down(0.50) > 0.10 * falling
 
 
-@pytest.mark.parametrize("height, over", [(0.004, True), (0.008, False)])
-def test_the_small_casters_climb_only_low_thresholds(tmp_path, height, over):
-    """At 0.05 m/s through a door. Casters of 30 mm with 8 mm trail: up to 5 mm. Then they stop at the edge and the wheels spin."""
+def rolls_through_a_door(folder, patch, casters=None):
+    """At 0.05 m/s straight through the kitchen door of the second home, with this patch of floor in it."""
 
     home = json.loads((ROOT / "worlds" / "zuhause_2.json").read_text())
     [door] = [d["box"] for d in home["doors"] if d["name"] == "Küchentür"]
-    home["floor_patches"], home["bodies"] = [{"name": "threshold", "box": door, "height": height, "farbe": "#888888"}], []
-    (tmp_path / "home.json").write_text(json.dumps(home))
+    home["floor_patches"], home["bodies"] = [{"name": "threshold", "box": door, "farbe": "#888888", **patch}], []
+    (folder / "home.json").write_text(json.dumps(home))
+    mass_model = yaml.safe_load(open(FILES[2], encoding="utf-8"))
+    (folder / "mass.yaml").write_text(yaml.safe_dump(dict(mass_model, casters_mm=casters or mass_model["casters_mm"])))
     wall, middle = (door[0] + door[1]) / 2, (door[2] + door[3]) / 2
-    world = mw.load(str(tmp_path / "home.json"), *FILES[1:], start=[wall - 0.30, middle, 0.0])
+    world = mw.load(str(folder / "home.json"), FILES[1], str(folder / "mass.yaml"), start=[wall - 0.30, middle, 0.0])
     drive(world, (0.05, 0.0), 14.0)
+    return world, wall
+
+
+@pytest.mark.parametrize("height, over", [(0.004, True), (0.008, False)])
+def test_the_small_casters_climb_only_low_thresholds(tmp_path, height, over):
+    """Casters of 30 mm with 8 mm trail, as in the CAD: 5 mm at most. Then they stop at the edge and the wheels spin."""
+
+    world, wall = rolls_through_a_door(tmp_path, {"height": height})
     assert not world.collision, world.touched
     assert world.pose[0] - wall == pytest.approx(0.40 if over else 0.19, abs=0.02)          # stuck: casters at the edge
     assert over or world.wheel_angles.min() > world.travel + 0.15
+
+
+@pytest.mark.parametrize("patch", [{"height": 0.005}, {"height": 0.010, "weich": True}])
+def test_with_more_trail_the_same_casters_climb_thresholds_and_carpets(tmp_path, patch):
+    """An edge of height h meets a wheel of radius r sqrt(2 r h - h^2) ahead of its axle. Only when the swivel axis lies
+    still further ahead does the edge push the caster straight; otherwise it turns it across, and the caster jams."""
+
+    diameter, trail = 30.0, 16.0
+    assert 8.0 < math.sqrt(diameter * 5.0 - 5.0 ** 2) < trail and math.sqrt(diameter * 10.0 - 10.0 ** 2) < trail
+    world, wall = rolls_through_a_door(tmp_path, patch, [diameter, trail])
+    assert not world.collision, world.touched
+    assert world.pose[0] - wall == pytest.approx(0.40, abs=0.02)
 
 
 def test_touching_a_wall_is_noticed_and_the_wheels_spin():

@@ -13,7 +13,6 @@ software. The body in MuJoCo has its origin in base_footprint, the floor below t
 from __future__ import annotations
 
 import math
-import threading
 from typing import List, Optional, Sequence, Tuple
 
 import mujoco
@@ -23,12 +22,14 @@ import yaml
 from homemy_simulation.home import Home
 
 HOME, WEBS, HULL, SHOWN = 1, 2, 3, 4      # geom groups: home; ring webs and struts; outer shape; wheels
-CASTER_X, CASTER_Y, CASTER_RADIUS, CASTER_TRAIL = -0.150, 0.170, 0.015, 0.008       # homemy.step
+CASTER_X, CASTER_Y = -0.150, 0.170        # the axis on which a caster swivels, homemy.step; size in mass_model.yaml
 TYRE_HALF_WIDTH = 0.0118                  # tread 23.6 mm
 MOTOR_TORQUE = 18.0                       # Nm at the wheel: ESS23-20 with 2 Nm, gear 10:1, 90 %
 # MuJoCo contact: time constant and damping. A printed TPU tyre gives way about 2 mm under 11 kg; a stiff
 # wheel would bounce off the floor at every quick start. Assumed, not measured.
 TYRE_SOFTNESS, TYRE_GRIP = "0.02 0.7", 0.8
+# A carpet with a pile of 10 mm: under the casters it gives way by 3.6 mm, under the wide drive wheels by 0.7. Assumed.
+CARPET = 'priority="2" solref="0.02 1" solimp="0.8 0.8 0.001"'
 SERVO_KP, SERVO_KV = 1500.0, 30.0        # Nm/rad and Nm s/rad: a closed-loop stepper follows its position
 MOST_BEHIND = 0.05                        # rad the wheel may lag behind its target, then the motor loses steps
 
@@ -84,7 +85,8 @@ def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float,
     kg, centre, inertia = mass_properties(mass_model)
     wheel_kg, caster_kg = 0.39, 0.05
     own = kg - 2 * wheel_kg - 2 * caster_kg
-    homes = [_box(f"home_{i}_{k}", box, HOME, 'class="floor"' if part.kind == "floor" else 'class="home"')
+    caster_radius, trail = float(mass_model["casters_mm"][0]) / 2000, float(mass_model["casters_mm"][1]) / 1000
+    homes = [_box(f"home_{i}_{k}", box, HOME, ('class="floor" ' + CARPET * part.soft) if part.kind == "floor" else 'class="home"')
              for i, part in enumerate(home.parts) for k, box in enumerate(part.boxes)]
     hull = [g for i, s in enumerate(SLICES) for g in _outline(f"hull_{i}", *s)]
     for i, (z0, z1, x0, x1, y0, y1) in enumerate(ARMS):
@@ -105,11 +107,11 @@ def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float,
         <joint name="wheel_{name}" type="hinge" axis="0 1 0" armature="0.004"/>
         <geom name="wheel_{name}" class="tyre" type="ellipsoid" size="{wheel_radius:.5f} {TYRE_HALF_WIDTH} {wheel_radius:.5f}" mass="{wheel_kg}"/></body>''')
     for name, y in (("left", CASTER_Y), ("right", -CASTER_Y)):
-        wheels.append(f'''<body name="caster_{name}" pos="{CASTER_X} {y} {CASTER_RADIUS + 0.012}">
+        wheels.append(f'''<body name="caster_{name}" pos="{CASTER_X} {y} {caster_radius + 0.012}">
         <joint name="swivel_{name}" type="hinge" axis="0 0 1" damping="0.002" armature="0.00002"/>
         <inertial pos="0 0 0" mass="{caster_kg / 2}" diaginertia="0.00001 0.00001 0.00001"/>
-        <body pos="{-CASTER_TRAIL} 0 -0.012"><joint name="roll_{name}" type="hinge" axis="0 1 0" damping="0.0004" armature="0.00001"/>
-        <geom name="caster_{name}" class="caster" type="ellipsoid" size="{CASTER_RADIUS} 0.007 {CASTER_RADIUS}" mass="{caster_kg / 2}"/></body></body>''')
+        <body pos="{-trail} 0 -0.012"><joint name="roll_{name}" type="hinge" axis="0 1 0" damping="0.0004" armature="0.00001"/>
+        <geom name="caster_{name}" class="caster" type="ellipsoid" size="{caster_radius} 0.007 {caster_radius}" mass="{caster_kg / 2}"/></body></body>''')
     ixx, iyy, izz = inertia[0, 0], inertia[1, 1], inertia[2, 2]
     ixy, ixz, iyz = inertia[0, 1], inertia[0, 2], inertia[1, 2]
     lidar, imu = geometry["lidar"], geometry["imu"]

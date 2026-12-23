@@ -68,7 +68,7 @@ from homemy_simulation.stl27l_sim import PtyStream, Stl27lDevice
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry
 
 
-def open_world(path, geometry, geometry_data, wheel_radius, mass_file, total_kg):
+def open_world(path, geometry, geometry_data, wheel_radius, mass_file, total_kg, casters_mm=""):
     """The flat test stand or, for a world file of format 2, the home with physics."""
 
     with open(path, encoding="utf-8") as handle:
@@ -84,6 +84,8 @@ def open_world(path, geometry, geometry_data, wheel_radius, mass_file, total_kg)
         mass_model = yaml.safe_load(handle)
     if total_kg > 0.0:
         mass_model["total_kg"] = total_kg
+    if casters_mm:
+        mass_model["casters_mm"] = [float(v) for v in casters_mm.split(",")]
     return HomeWorld3D(Home(data), geometry_data, mass_model, wheel_radius, geometry.wheel_separation)
 
 
@@ -97,10 +99,12 @@ class SimBase(Node):
         declare = self.declare_parameter
         declare("world_file", "")
         declare("geometry_file", "")
-        # Only for homes in three dimensions: the mass table, another total weight (0: the table's),
+        # Only for homes in three dimensions: the mass table, another total weight (0: the table's), other casters
+        # ("30,16": diameter and trail in mm; empty: the table's),
         # and whether the motors follow their ramp registers.
         declare("mass_file", "")
         declare("total_kg", 0.0)
+        declare("casters_mm", "")
         declare("motor_ramps", False)
         declare("cmd_topic", "/cmd_vel")
         declare("cmd_timeout_s", 0.25)
@@ -187,7 +191,7 @@ class SimBase(Node):
             self.bus_server = PtyBusServer(self.bus, link)
             self.encoder_offset_counts = 0
         self.world = open_world(world_file, self.geometry, geometry, self.wheel_radius,
-                                str(value("mass_file")), float(value("total_kg")))
+                                str(value("mass_file")), float(value("total_kg")), str(value("casters_mm")))
         self.physical = hasattr(self.world, "imu")
         self.motor_ramps = bool(value("motor_ramps"))
         start_pose = [float(v) for v in value("start_pose")]

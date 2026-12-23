@@ -25,6 +25,7 @@ class Part:
     kind: str           # wall, lintel, furniture, floor
     colour: str
     boxes: Tuple[Box3, ...]
+    soft: bool = False  # a carpet: gives way under wheels and casters
 
 
 def chair(x: float, y: float, back: str) -> List[Box3]:
@@ -90,7 +91,7 @@ class Home:
         return walls + [Part("Türsturz", "lintel", "#efe9df", lintels)]
 
     def _furniture(self) -> List[Part]:
-        found = [Part(p["name"], "floor", p["farbe"], ((*p["box"], 0.0, float(p["height"])),))
+        found = [Part(p["name"], "floor", p["farbe"], ((*p["box"], 0.0, float(p["height"])),), bool(p.get("weich")))
                  for p in self.data.get("floor_patches", ())]
         for body in self.data["bodies"]:
             boxes = chair(*body["stuhl"]) if "stuhl" in body else [tuple(b) for b in body["boxes"]]

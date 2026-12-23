@@ -1,7 +1,7 @@
 {
  "format": 2,
  "name": "Zuhause 2",
- "description": "Erfundene Wohnung für die 3D-Fahrsimulation, kein echtes Zuhause. Schmaler Flur (1,15 m), alle Türen mit offenem Türblatt: zwei mit 68 cm lichter Weite (Küche, Bad), drei mit 78 cm. Das Blatt steht 3 cm in die Öffnung, wie bei einer üblichen Zarge. Schwellen in Küche und Bad und der Teppich sind 4 mm hoch: über mehr als 5 mm kommen die Stützrollen langsam nicht hinüber. Die Klinken stehen 5,5 cm vor dem Blatt, in 1,05 m Höhe; der kleine Laser sieht sie nicht.",
+ "description": "Erfundene Wohnung für die 3D-Fahrsimulation, kein echtes Zuhause. Schmaler Flur (1,15 m), alle Türen mit offenem Türblatt: zwei mit 68 cm lichter Weite (Küche, Bad), drei mit 78 cm. Das Blatt steht 3 cm in die Öffnung, wie bei einer üblichen Zarge. Die Schwellen in Küche und Bad sind 5 mm hoch, der weiche Teppich 10 mm (Angaben des Projektinhabers für ein übliches Zuhause, 23.12.2026). Die Klinken stehen 5,5 cm vor dem Blatt, in 1,05 m Höhe; der kleine Laser sieht sie nicht.",
  "units": "metres, world frame; x east, y north, z up",
  "start": [
   2.4,
@@ -165,7 +165,7 @@
     1.0,
     1.71
    ],
-   "height": 0.004,
+   "height": 0.005,
    "farbe": "#8a8f94"
   },
   {
@@ -176,7 +176,7 @@
     3.3,
     4.01
    ],
-   "height": 0.004,
+   "height": 0.005,
    "farbe": "#8a8f94"
   },
   {
@@ -187,8 +187,9 @@
     1.2,
     3.2
    ],
-   "height": 0.004,
-   "farbe": "#6f8f86"
+   "height": 0.01,
+   "farbe": "#6f8f86",
+   "weich": true
   }
  ],
  "bodies": [

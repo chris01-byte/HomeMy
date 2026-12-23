@@ -174,7 +174,8 @@ def in_raum(f, args, raum_name, frist):
     x, y, w = f.lage()
     fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
     if ergebnis != "succeeded":
-        raise Gescheitert(f"Auftrag {raum['titel']} endete mit „{ergebnis}“: {f.status['mission']['mission'].get('message', '')}")
+        auftrag = f.status["mission"]
+        raise Gescheitert(f"Auftrag {raum['titel']} endete mit „{ergebnis}“ ({auftrag['mission'].get('result')}): {auftrag.get('message', '')}")
     rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
     return fehler
 
@@ -219,6 +220,7 @@ def main():
     p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")
     p.add_argument("--titel")
     p.add_argument("--kg", type=float, default=0.0)
+    p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,16")
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
@@ -256,6 +258,8 @@ def main():
         os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
         os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
         argumente += ["use_l2:=true", *(f"l2_{seite}_port:={freier_port()}" for seite in ("lidar", "host"))]
+    if args.rollen:
+        argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
     if args.werte:
         argumente.append(f"simulated_params_file:={Path(args.werte).resolve()}")
