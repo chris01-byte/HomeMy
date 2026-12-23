@@ -101,7 +101,7 @@ def test_drives_like_amadeus():
     """Owner decision 2026-12-23: the top speed of Amadeus. The other values are its lessons K-6d to K-6j."""
 
     smoother = NAV2["velocity_smoother"]["ros__parameters"]
-    assert smoother["max_velocity"] == [0.12, 0.0, 0.25] and smoother["min_velocity"][0] == 0.0
+    assert smoother["max_velocity"] == [0.12, 0.0, 0.25]
     controller = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
     assert controller["desired_linear_vel"] == 0.10 and controller["max_angular_accel"] == 20.0
     assert NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"] == 0.025
@@ -125,13 +125,13 @@ def test_the_controller_drives_the_door_path_or_the_planners_path():
 def test_door_path_chooses_the_controller():
     """Near a narrow door the exact one, else the usual one; before the node has said anything, the usual one."""
 
-    [names] = re.findall(r"^FOLLOW, EXACT = (\"\w+\", \"\w+\")", DOOR_NODE, re.MULTILINE)
-    usual, exact = ast.literal_eval(names)
+    [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, BACK = (\"\w+\", \"\w+\", \"\w+\", \"\w+\")", DOOR_NODE, re.MULTILINE)
+    usual, *others = ast.literal_eval(names)
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
     [selector], [follow] = (list(tree.iter(tag)) for tag in ("ControllerSelector", "FollowPath"))
     assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
     assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
-    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, exact]
+    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others]
 
 
 def test_the_door_controller_is_slow_and_as_the_door_path_expects():
@@ -140,6 +140,26 @@ def test_the_door_controller_is_slow_and_as_the_door_path_expects():
     assert door["desired_linear_vel"] <= 0.05 and door["allow_reversing"] is False
     assert door["lookahead_dist"] == door["min_lookahead_dist"] == door["max_lookahead_dist"] == Limits().lookahead
     assert door["max_angular_accel"] == usual["max_angular_accel"]                # K-6e: the smoother makes the ramps
+    # Between the posts the same, but no turning on the spot: the motion gate would hold the robot there.
+    assert {k: v for k, v in server["Through"].items() if k != "use_rotate_to_heading"} == {
+        k: v for k, v in door.items() if not k.startswith(("use_rotate_to_heading", "rotate_to_heading"))}
+    assert door["use_rotate_to_heading"] is True and server["Through"]["use_rotate_to_heading"] is False
+
+
+def test_only_the_controller_back_drives_backwards_and_slowly():
+    """Owner decision 2026-12-23: stuck in a door, at most 30 cm on the way it has just come."""
+
+    server = NAV2["controller_server"]["ros__parameters"]
+    assert [name for name in server["controller_plugins"] if server[name]["allow_reversing"]] == ["Back"]
+    back, smoother = server["Back"], NAV2["velocity_smoother"]["ros__parameters"]
+    assert back["use_rotate_to_heading"] is False                               # RPP refuses both together
+    assert back["desired_linear_vel"] == 0.05 == -smoother["min_velocity"][0] <= GATE["mission_max_linear_mps"]
+    assert Limits().back == 0.30 and Limits().back_enough < Limits().back
+    # The goal checker ends the way back so far before the end of the path: door_path adds exactly that.
+    [tolerance] = re.findall(r'declare\("goal_tolerance_m", ([\d.]+)\)', DOOR_NODE)
+    assert float(tolerance) == server["goal_checker"]["xy_goal_tolerance"]
+    # It is over before the progress checker gives up.
+    assert Limits().stuck_after + Limits().back / 0.05 < server["progress_checker"]["movement_time_allowance"]
 
 
 def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():

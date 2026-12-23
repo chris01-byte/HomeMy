@@ -24,6 +24,8 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
 
 from homemy_mission.mission_core import (
+    ENDING,
+    HINTS,
     CommandError,
     Mission,
     MissionPolicy,
@@ -50,6 +52,7 @@ class MissionManager(Node):
         declare("localization_status_topic", "/homemy/localization/status_json")
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("mapping_active_topic", "/homemy/mapping_mode/active")
+        declare("door_path_status_topic", "/homemy/door_path/status_json")
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
         declare("navigate_action", "/navigate_to_pose")
         declare("bt_xml", "")
@@ -85,6 +88,7 @@ class MissionManager(Node):
         self.mapping_at: Optional[float] = None
         self.lifecycle: Optional[str] = None
         self.lifecycle_at: Optional[float] = None
+        self.waits_for = ""                 # what keeps the robot from driving on, from door_path
         self.last_status = None
         self.last_status_at = 0.0
 
@@ -97,6 +101,7 @@ class MissionManager(Node):
         self.create_subscription(Bool, str(value("localization_ready_topic")), self._on_ready, 10)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping, LATCHED)
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
+        self.create_subscription(String, str(value("door_path_status_topic")), self._on_door_path, LATCHED)
         self.create_timer(0.1, self._tick)
         self._publish(force=True)
 
@@ -123,6 +128,15 @@ class MissionManager(Node):
 
     def _on_lifecycle(self, message: String) -> None:
         self.lifecycle, self.lifecycle_at = message.data.strip().upper(), time.monotonic()
+
+    def _on_door_path(self, message: String) -> None:
+        try:
+            waits_for = json.loads(message.data).get("waiting")
+        except (ValueError, AttributeError):
+            return
+        self.waits_for = waits_for if isinstance(waits_for, str) else ""
+        if self.waits_for in ENDING and self.mission is not None and self.mission.running:
+            self._cancel(ENDING[self.waits_for], failed=True)
 
     def _fresh(self, at: Optional[float], timeout: Optional[float] = None) -> bool:
         return at is not None and 0 <= time.monotonic() - at <= (timeout or self.input_timeout)
@@ -285,6 +299,8 @@ class MissionManager(Node):
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]
+            if mission["state"] in ("running", "failed") and self.waits_for in HINTS:
+                message += " " + HINTS[self.waits_for]
         payload = {
             "schema_version": 1,
             "event": event,

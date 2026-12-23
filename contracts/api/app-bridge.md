@@ -185,7 +185,7 @@ Published at least twice per second and on every change, reliable and latched.
 | `event` | `status`, `go_to_room_result`, `cancel_result`, `command_result` (a refused, malformed command) |
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.phase` | while running: `starting`, `driving`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
-| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `localization_lost`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
+| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `localization_lost`, `wheels_spin`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
 | `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` also `room_invalid` |
 
 In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0.
@@ -196,6 +196,8 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 - `go_to_room` is accepted only with mapping mode off, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
 - A failed drive is a pause: the robot waits 3 s and tries again, up to three attempts. Only then the mission ends as `failed`, and the robot is ready for the next command.
 - A lost position stops the robot through the motion gate. While it stands, the robot searches the whole map for its position. The mission waits up to 30 s for the position to come back, then ends as `failed` with `localization_lost`.
+- While the robot waits in front of a door, `message` says why, for example "Auftrag läuft. In einer Tür steht etwas im Weg."
+- When the wheels spin without moving the robot, such as at the edge of a carpet, the mission ends as `failed` with `wheels_spin`. In a door the robot first goes back up to 30 cm on its own way and tries again.
 - Starting mapping mode cancels a running mission. A fault or shutdown ends it.
 - After a restart no mission continues by itself.
 

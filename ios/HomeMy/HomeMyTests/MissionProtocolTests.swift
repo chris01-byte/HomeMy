@@ -197,4 +197,14 @@ struct MissionProtocolTests {
         }
         #expect(MissionText.blockReason(nil) == nil)
     }
+
+    @Test
+    func textsExplainWhyAMissionEnded() {
+        for result in ["app_cancel", "mapping_started", "localization_lost", "wheels_spin", "navigation_failed:103"] {
+            let text = MissionText.result(result)
+            #expect(text != nil)
+            #expect(!(text ?? "").contains(result))
+        }
+        #expect(MissionText.result("arrived") == nil)
+    }
 }

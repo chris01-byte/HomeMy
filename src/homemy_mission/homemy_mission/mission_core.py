@@ -213,6 +213,16 @@ class Mission:
         }
 
 
+# What door_path waits for, for people. The robot asks again by itself, except for ENDING.
+HINTS = {
+    "blocked": "In einer Tür steht etwas im Weg.",
+    "not measured": "Der Laser hat eine Tür noch nicht vermessen.",
+    "too narrow": "Eine Tür ist zu schmal.",
+    "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
+}
+ENDING = {"wheels spin": "wheels_spin"}         # driving on would only polish the floor: the mission ends with this result
+
+
 def idle_dict() -> dict:
     return {
         "state": STATE_IDLE,

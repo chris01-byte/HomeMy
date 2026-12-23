@@ -19,7 +19,7 @@ A node `door_path` sits between planner and controller. Once a second it takes t
 
 1. finds the narrow places below 1.00 m that the saved map has on this path;
 2. measures the opening and its direction in the current LiDAR scan;
-3. replaces the path there by a straight line through the measured middle, square to the wall, from up to 0.80 m before to 0.50 m behind it. Beside an open door leaf the straight line is longer: until the arms can turn without touching the leaf.
+3. replaces the path there by a straight line through the measured middle, square to the wall, from up to 0.80 m before to 0.62 m behind it, where the casters are off the threshold. Beside an open door leaf the straight line is longer: until the arms can turn without touching the leaf.
 
 The direction comes from everything that is square to the wall: walls, posts, and the leaf. An open leaf hides the wall on its side; a line through "the wall on both sides" then runs through the leaf.
 
@@ -116,7 +116,7 @@ On the robot: compare `beside_map_cm` in the status with a tape measure at two d
 
 ## Risks and Rollback
 
-**Thresholds stop the casters.** In the simulation HomeMy stood exactly in the middle of a 0.68 m door with spinning wheels: at 0.05 m/s its casters (30 mm, 8 mm trail in the CAD) climb 5 mm and no more, at 6 mm they turn sideways at the edge. Casters of 40 mm with 20 mm trail climb 8 mm, 50 mm with 25 mm trail 10 mm. While the wheels spin, the position runs away by 20 cm; nothing notices that yet. Measure the thresholds before the first drive through a door.
+**Thresholds stop the casters.** In the simulation HomeMy stood exactly in the middle of a 0.68 m door with spinning wheels: at 0.05 m/s its casters (30 mm, 8 mm trail in the CAD) climb 5 mm and no more, at 6 mm they turn sideways at the edge. Casters of 40 mm with 20 mm trail climb 8 mm, 50 mm with 25 mm trail 10 mm. While the wheels spin, the position runs away by 20 cm; since the evening of 2026-12-23 the robot notices it and goes back (`2026-12-23-door-handles-and-backing-up.md`). Measure the thresholds before the first drive through a door.
 
 The LiDAR sees a door 0.16 m above the floor. The arms pass it at 0.35 to 1.12 m: a leaf or a frame that is not vertical, or a robot that tilts on a threshold, costs up to 1 cm there. The second LiDAR (Unitree L2) sees that height.
 

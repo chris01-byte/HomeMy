@@ -59,7 +59,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
 - unbekannte Zellen sind nie frei (`allow_unknown: false`);
-- Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag;
+- Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
 
 Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbetriebnahme.
@@ -73,10 +73,16 @@ Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je
 1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
 2. Der LiDAR misst einmal je Sekunde die Öffnung und ihre Richtung, aus Wand, Pfosten und offenem Türblatt.
 3. Was nur der L2 sieht, zählt beim Anfahren und dahinter als Hindernis. Vermessen wird die Tür allein mit dem genaueren kleinen Laser.
-4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
+4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,62 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
 
 **Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Auf der gemessenen Linie genügt der Bewegungsfreigabe dort seitlich 1 cm, unter 0,70 m Breite 0,5 cm (Entscheidung des Projektinhabers, 23.12.2026); nach vorn und hinten bleiben 3 cm.
 
+**Türklinken** stehen bei einem offenen Blatt 5 bis 6 cm in den Weg, etwa 0,60 m hinter oder vor der Wand und genau in der Höhe, in der die hängenden Arme am breitesten sind. Der kleine Laser sieht sie nicht, der L2 schon (`/l2/standing_out`). Zwischen den Pfosten bleibt HomeMy in der Mitte und rückt dann in zwei Bögen zur Seite, bei 0,68 m um 7,5 cm; die Arme kommen mit etwa 5 cm Abstand vorbei. Er merkt sich die Klinke für den Rückweg. Ist auf der anderen Seite kein Platz, fährt er nicht hinein.
+
+**Klemmt er in einer Tür**, 8 s ohne Fortschritt oder mit durchdrehenden Rädern, setzt er höchstens 30 cm auf seiner eigenen Spur zurück, mit 0,05 m/s, und versucht es neu, je Tür dreimal (Entscheidung des Projektinhabers, 23.12.2026). Nur der Regler `Back` darf rückwärts fahren. Ob die Räder durchdrehen, sagt `spin_watch.py`: Die Radlage meldet Fahrt, der Laser sieht aber dasselbe Bild.
+
+Zahlen dazu: `docs/decisions/2026-12-23-door-handles-and-backing-up.md`.
+
 Bei breiteren Türen bleibt im Zweifel der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.
 
-Status: `/homemy/door_path/status_json` (je Tür: Breite, gemessen oder aus der Karte, Abstand der gemessenen Mitte zur Karte; dazu, worauf er wartet und welcher Regler fährt). Der gefahrene Weg liegt auf `/homemy/door_path/path`. Zahlen und Grenzen: `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.
+Status: `/homemy/door_path/status_json` (je Tür: Breite, gemessen oder aus der Karte, Abstand der gemessenen Mitte zur Karte, wie weit etwas in den Weg steht und wie weit er deshalb vor und hinter der Tür zur Seite rückt; dazu, worauf er wartet und welcher Regler fährt). Der gefahrene Weg liegt auf `/homemy/door_path/path`. Zahlen und Grenzen: `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.

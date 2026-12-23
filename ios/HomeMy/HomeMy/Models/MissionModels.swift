@@ -242,6 +242,8 @@ enum MissionText {
             return "abgebrochen, weil der Kartiermodus begann"
         case "localization_lost":
             return "der Roboter wusste nicht mehr sicher, wo er ist"
+        case "wheels_spin":
+            return "die Räder drehen durch, zum Beispiel an einer Teppichkante"
         case let .some(other) where other.hasPrefix("navigation_failed"):
             return "kein Weg gefunden oder Weg blockiert"
         case let .some(other) where other.hasPrefix("lifecycle_"):

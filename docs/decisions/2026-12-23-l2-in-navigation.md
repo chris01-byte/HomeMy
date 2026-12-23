@@ -12,8 +12,8 @@ The STL-27L sees one plane, 0.164 m above the floor. In the simulated home HomeM
 `robot.launch.py use_l2:=true` adds the L2 to the complete robot. The default is `false`: as delivered nothing changes.
 
 1. **Commands of missions** pass the protection of the L2 on their way: velocity smoother, speed governor, Nav2's collision monitor, stop latch, motion gate. The gate keeps the last word. Manual driving does not pass the L2.
-2. **Both costmaps** get the layer `l2_layer` (`src/homemy_navigation/config/nav2_with_l2.yaml`). The global one needs it too, or the planner leads the robot into what the local one then stops at.
-3. **`door_path`** counts what only the L2 sees on the way to a door and behind it. Doors are still measured by the STL-27L alone, which is more exact. At the edges of a lane below 0.75 m the L2 decides nothing about the path: while the robot turns, its points smear by up to 4 cm, and the path jumped.
+2. **Both costmaps** get the layer `l2_layer` (`src/homemy_navigation/config/nav2_with_l2.yaml`), fed by `l2/standing_out`: only what stands more than 3 cm out from what the small LiDAR sees. With every point of the L2, smeared posts closed a 0.68 m door in the costmap while the robot turned. The global one needs it too, or the planner leads the robot into what the local one then stops at.
+3. **`door_path`** counts what only the L2 sees on the way to a door and behind it. Doors are still measured by the STL-27L alone, which is more exact. At the edges of a lane below 0.75 m one view alone decides nothing about the path: while the robot turns, the points of the L2 smear by up to 4 cm, and the path jumped. Door handles have rules of their own (`2026-12-23-door-handles-and-backing-up.md`).
 4. **`base_footprint`** (the robot's centre) is a fixed frame on `base_link` (the axle), 9 cm behind it. The clouds stay in `base_footprint`, the costmaps turn the robot around `base_link`.
 5. **Transport:** all programs use `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB` and never `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`. With LOCALHOST a program finds only the first 32 others; with the L2 there are more, and the start hung without an error.
 
@@ -36,8 +36,7 @@ Simulation with the complete robot software, 35 kg, all margins as delivered:
 
 ## Limits
 
-- **Doors of 0.68 m:** between the posts HomeMy has 3 cm on each side. The L2 stops it at 2 cm and measures to about 1 cm, so it stops there even if the motion gate were allowed to go closer. Which sensor counts beside the arms in a measured door is part of the owner's open decision about the side margin.
-- **Door handles** stick out about 5.5 cm at 1.05 m, exactly where the hanging arms are widest (0.31 m from the middle). The L2 sees them reliably: 2 to 7 points per cloud, none beside them. HomeMy does not evade them yet: beside a leaf in a 0.78 m door it stops 4 cm from the handle and gives up. Without the L2 nothing would stop it.
+- **Doors of 0.68 m and door handles** stopped HomeMy when this was written. Since the evening of 2026-12-23 it drives through and round them: `2026-12-23-door-handles-and-backing-up.md`.
 - The hanging arms send no joint states in this simulation (`l2_arms:=false`). Moving people, glass, and mirrors are missing.
 - The range noise of the L2 (1 cm) is assumed. Nothing has run on the robot.
 
