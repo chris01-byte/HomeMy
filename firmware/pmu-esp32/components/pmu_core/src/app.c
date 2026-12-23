@@ -27,7 +27,7 @@ static void isotp_out(void *ctx, const uint8_t f[8]) { send(ctx, PMU_ID_ISOTP_RE
 static void param_log(void *ctx, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source)
 {
     pmu_app_t *a = ctx;
-    pmu_ev_log_param(&a->ev, id, old_value, new_value, source, a->now);
+    pmu_ev_log_param(&a->ev, id, old_value, new_value, source, source != PMU_SRC_RESTORE, a->now);
 }
 
 void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
@@ -47,7 +47,7 @@ void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
     pmu_ev_init(&a->ev, cfg->log, notify, a);
     pmu_params_init(&a->params, cfg->params, param_log, a);
     pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, cfg->firmware_version);
-    pmu_param_service_init(&a->psvc);
+    pmu_param_service_init(&a->psvc, now);
     pmu_monitor_init(&a->mon, now);
     pmu_lc_init(&a->lc, now);
     pmu_mo_init(&a->mo, now);
@@ -57,7 +57,12 @@ void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
     pmu_up_init(&a->up, cfg->firmware_version);
     pmu_ev_log(&a->ev, PMU_EV_POWER_ON, cfg->reset_reason, now);
     if (cfg->crash_count >= PMU_CRASH_LIMIT) pmu_ev_set(&a->ev, PMU_EV_FIRMWARE_CRASHES, true, cfg->crash_count, now);
-    if (a->params.migrated_count) pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.migrated_count, now);
+    for (uint16_t i = 0; i < a->params.migrated_count && i < PMU_PARAM_REPLACED_MAX; i++)
+        pmu_ev_log(&a->ev, PMU_EV_PARAM_DEFAULTS_RESTORED, a->params.replaced[i], now);
+    if (a->params.copy_damaged) {
+        pmu_ev_set(&a->ev, PMU_EV_PARAM_COPY_DAMAGED, true, (int32_t)a->params.revision, now);
+        pmu_ev_set(&a->ev, PMU_EV_PARAM_COPY_DAMAGED, false, (int32_t)a->params.revision, now);
+    }
 }
 
 static int32_t vmax(const pmu_meas_t *x)
@@ -322,7 +327,7 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
         break;
     case PMU_ID_PARAM_REQUEST: {
         uint8_t r[8];
-        pmu_param_service_handle(&a->psvc, &a->params, d, pmu_mo_locked(&a->mo), r);
+        pmu_param_service_handle(&a->psvc, &a->params, d, pmu_mo_locked(&a->mo), now, r);
         send(a, PMU_ID_PARAM_REPLY, r);
         if (r[1] == PMU_PS_OK && d[0] >> 4 == PMU_POP_SAVE_ALL)            /* FW-02, events table 0x0702 */
             pmu_ev_log(&a->ev, PMU_EV_PARAM_SAVED, (int32_t)a->params.revision, now);

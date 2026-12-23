@@ -261,7 +261,7 @@ def test_firmware_update_over_can(world):
     assert status == 200 and r["version"] == "0.2.0"
     u = wait_update(c)
     assert u["update"]["state"] == "done", u
-    assert u["firmware_version"] == "0.2.0"
+    assert u["firmware_version"] == "0.2.0" and "Alle Einstellungen sind unverändert" in u["update"]["message"]
     s = c.state()
     names = [e["name"] for e in s["events"]]
     assert {"UPDATE_STARTED", "UPDATE_INSTALLED", "UPDATE_CONFIRMED"} <= set(names)

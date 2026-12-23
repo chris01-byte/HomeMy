@@ -2,6 +2,7 @@
 # Runs every check of the PMU firmware that needs no board, independent parts at the same time.
 #   tools/alles_pruefen.sh            contract tables, host tests, simulated PMU with the Linux service
 #   tools/alles_pruefen.sh esp        additionally the ESP32 image and the emulator check (needs ESP-IDF v5.5)
+#   tools/alles_pruefen.sh nur-esp    only these two
 # Logs go to build/pruefung/. The exit code is 0 only if every part passed.
 set -u
 cd "$(dirname "$0")/.."
@@ -23,12 +24,14 @@ qemu() {
     kill $pid 2>/dev/null; tail -5 "$OUT/qemu_serial.txt"; grep -q "QEMU CHECK PASS" "$OUT/qemu_serial.txt"
 }
 python3 "$REPO/tools/contracts/check_pmu_parameters.py" || exit 1
+case "${1:-}" in esp|nur-esp) part esp esp; part qemu qemu;; esac
+if [ "${1:-}" != nur-esp ]; then
 part host host; part sim sim
-[ "${1:-}" = esp ] && { part esp esp; part qemu qemu; }
 while [ ! -f "$OUT/sim.rc" ]; do sleep 0.2; done
 cd "$REPO/src/homemy_pmu_service/test"
 part dienst_ohne_pmu python3 -m pytest -q test_local_api.py test_protocol.py
 for t in $(grep -o "^def test_[a-z_0-9]*" test_with_simulated_pmu.py | cut -c5-); do part "dienst_$t" python3 -m pytest -q "test_with_simulated_pmu.py::$t"; done
+fi
 wait
 bad=0
 for rc in "$OUT"/*.rc; do n=$(basename "$rc" .rc); r=$(cat "$rc"); [ "$r" = 0 ] && echo "ok      $n: $(grep -E 'passed|tests passed|QEMU CHECK|binary size' "$OUT/$n.log" | tail -1)" || { bad=1; echo "FEHLER  $n (build/pruefung/$n.log)"; }; done

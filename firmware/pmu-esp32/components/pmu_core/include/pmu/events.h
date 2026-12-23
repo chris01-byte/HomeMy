@@ -57,7 +57,7 @@ bool pmu_ev_set(pmu_events_t *e, uint16_t code, bool cause, int32_t value, uint3
 /* Logs and notifies an info event (or any event without changing its state). */
 void pmu_ev_log(pmu_events_t *e, uint16_t code, int32_t value, uint32_t now_ms);
 /* Logs a parameter change (events PARAM_CHANGED; value = parameter id). */
-void pmu_ev_log_param(pmu_events_t *e, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source,
+void pmu_ev_log_param(pmu_events_t *e, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source, bool notify,
                       uint32_t now_ms);
 /* Clears events of class "quittung" whose cause is gone; code 0 = all of them. Returns the number cleared. */
 int pmu_ev_acknowledge(pmu_events_t *e, uint16_t code);

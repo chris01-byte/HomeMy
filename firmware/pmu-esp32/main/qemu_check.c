@@ -44,7 +44,7 @@ static void check_storage(void)
     static uint8_t a[400], b[400], buf[512];
     size_t len = 0;
     pmu_param_storage_t ps = storage_params();
-    CHECK(!ps.load(ps.ctx, buf, sizeof buf, &len));                      /* blank flash */
+    CHECK(!ps.load(ps.ctx, buf, sizeof buf, &len) && !ps.damaged(ps.ctx));   /* blank flash */
     memset(a, 0x11, sizeof a);
     memset(b, 0x22, sizeof b);
     CHECK(ps.save(ps.ctx, a, 300) && ps.load(ps.ctx, buf, sizeof buf, &len) && len == 300 && !memcmp(buf, a, 300));
@@ -56,8 +56,8 @@ static void check_storage(void)
     esp_partition_read(pp, 4096, h1, 16);
     uint32_t newest = h1[1] > h0[1] ? 4096 : 0;
     esp_partition_write(pp, newest + 12, &zero, 4);
-    CHECK(ps.load(ps.ctx, buf, sizeof buf, &len) && len == 300 && !memcmp(buf, a, 300));
-    CHECK(ps.save(ps.ctx, b, 200) && ps.load(ps.ctx, buf, sizeof buf, &len) && len == 200);
+    CHECK(ps.load(ps.ctx, buf, sizeof buf, &len) && len == 300 && !memcmp(buf, a, 300) && ps.damaged(ps.ctx));
+    CHECK(ps.save(ps.ctx, b, 200) && ps.load(ps.ctx, buf, sizeof buf, &len) && len == 200 && !ps.damaged(ps.ctx));
     esp_partition_erase_range(pp, 0, pp->size);                         /* the core starts as a new PMU */
 
     pmu_log_storage_t r = storage_ring("battery");

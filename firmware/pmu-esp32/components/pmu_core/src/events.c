@@ -115,7 +115,7 @@ void pmu_ev_log(pmu_events_t *e, uint16_t code, int32_t value, uint32_t now_ms)
     if (i >= 0) emit(e, i, value, now_ms);
 }
 
-void pmu_ev_log_param(pmu_events_t *e, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source,
+void pmu_ev_log_param(pmu_events_t *e, uint16_t id, int64_t old_value, int64_t new_value, uint8_t source, bool notify,
                       uint32_t now_ms)
 {
     uint8_t d[16] = {0};
@@ -124,7 +124,7 @@ void pmu_ev_log_param(pmu_events_t *e, uint16_t id, int64_t old_value, int64_t n
     put32(d + 6, (uint32_t)new_value);
     d[10] = source;
     uint32_t seq = write_entry(e, PMU_EV_PARAM_CHANGED, PMU_SEV_INFO, d, now_ms);
-    if (e->notify) e->notify(e->notify_ctx, PMU_EV_PARAM_CHANGED, PMU_SEV_INFO, seq, id);
+    if (notify && e->notify) e->notify(e->notify_ctx, PMU_EV_PARAM_CHANGED, PMU_SEV_INFO, seq, id);
 }
 
 int pmu_ev_acknowledge(pmu_events_t *e, uint16_t code)

@@ -35,23 +35,39 @@ void storage_init(void)
 }
 
 /* ---- parameter set: two copies -------------------------------------------------------------------------------- */
-#define PARAM_MAGIC 0x53554D50u          /* "PMUS" */
+#define PARAM_MAGIC 0x32554D50u          /* "PMU2" */
 typedef struct { uint32_t magic, seq, len, crc; } copy_header_t;
+enum { COPY_NONE, COPY_DAMAGED, COPY_GOOD };
 
-static bool copy_valid(const esp_partition_t *p, uint32_t off, copy_header_t *h, uint8_t *buf, size_t cap)
+static uint32_t copy_crc(const copy_header_t *h, const uint8_t *data)
 {
-    if (esp_partition_read(p, off, h, sizeof *h) != ESP_OK || h->magic != PARAM_MAGIC || h->len > cap ||
-        h->len > SECTOR - sizeof *h)
-        return false;
-    return esp_partition_read(p, off + sizeof *h, buf, h->len) == ESP_OK && pmu_crc32(buf, h->len) == h->crc;
+    return pmu_crc32_more(pmu_crc32((const uint8_t *)&h->seq, 8), data, h->len);     /* sequence, length and data */
 }
 
-static int newest_copy(const esp_partition_t *p, uint8_t *buf, size_t cap, copy_header_t *best)
+/* A cut save leaves an erased sector or data without a header: no copy. A header with a wrong checksum is damage. */
+static int copy_check(const esp_partition_t *p, uint32_t off, copy_header_t *h, uint8_t *buf, size_t cap)
+{
+    if (esp_partition_read(p, off, h, sizeof *h) != ESP_OK || h->magic != PARAM_MAGIC) return COPY_NONE;
+    if (h->len > cap || h->len > SECTOR - sizeof *h ||
+        esp_partition_read(p, off + sizeof *h, buf, h->len) != ESP_OK || copy_crc(h, buf) != h->crc)
+        return COPY_DAMAGED;
+    return COPY_GOOD;
+}
+
+/* Index of the newest good copy or -1; *seq: highest sequence number of any copy, *damaged: number of damaged ones. */
+static int newest_copy(const esp_partition_t *p, uint8_t *buf, size_t cap, uint32_t *seq, int *damaged)
 {
     int which = -1;
+    uint32_t best = 0;
+    *seq = 0;
+    *damaged = 0;
     for (int i = 0; i < 2; i++) {
         copy_header_t h;
-        if (copy_valid(p, i * SECTOR, &h, buf, cap) && (which < 0 || h.seq > best->seq)) { which = i; *best = h; }
+        int c = copy_check(p, (uint32_t)i * SECTOR, &h, buf, cap);
+        if (c == COPY_DAMAGED) (*damaged)++;
+        if (c != COPY_GOOD) continue;
+        if (which < 0 || h.seq > best) { which = i; best = h.seq; }
+        if (h.seq > *seq) *seq = h.seq;
     }
     return which;
 }
@@ -59,34 +75,49 @@ static int newest_copy(const esp_partition_t *p, uint8_t *buf, size_t cap, copy_
 static bool params_load(void *ctx, uint8_t *buf, size_t cap, size_t *len)
 {
     copy_header_t h;
-    int i = newest_copy(ctx, buf, cap, &h);
+    uint32_t seq;
+    int damaged, i = newest_copy(ctx, buf, cap, &seq, &damaged);
     if (i < 0) return false;
-    copy_valid(ctx, (uint32_t)i * SECTOR, &h, buf, cap);      /* buf may hold the other copy */
+    copy_check(ctx, (uint32_t)i * SECTOR, &h, buf, cap);        /* buf may hold the other copy */
     *len = h.len;
     return true;
 }
 
+static uint8_t copy_buf[SECTOR];
+
+static bool params_damaged(void *ctx)
+{
+    uint32_t seq;
+    int damaged;
+    newest_copy(ctx, copy_buf, sizeof copy_buf, &seq, &damaged);
+    return damaged > 0;
+}
+
 static bool params_save(void *ctx, const uint8_t *buf, size_t len)
 {
-    static uint8_t tmp[SECTOR];
     const esp_partition_t *p = ctx;
-    copy_header_t old;
-    int i = newest_copy(p, tmp, sizeof tmp, &old);
-    uint32_t off = i == 0 ? SECTOR : 0;                         /* write over the older copy */
-    copy_header_t h = {PARAM_MAGIC, i < 0 ? 1 : old.seq + 1, (uint32_t)len, pmu_crc32(buf, len)};
-    return len <= SECTOR - sizeof h && esp_partition_erase_range(p, off, SECTOR) == ESP_OK &&
+    uint32_t seq;
+    int damaged, i = newest_copy(p, copy_buf, sizeof copy_buf, &seq, &damaged);
+    uint32_t off = i == 0 ? SECTOR : 0;                         /* write over the older or the damaged copy */
+    copy_header_t h = {PARAM_MAGIC, seq + 1, (uint32_t)len, 0};
+    if (len > SECTOR - sizeof h) return false;
+    h.crc = copy_crc(&h, buf);
+    return esp_partition_erase_range(p, off, SECTOR) == ESP_OK &&
            esp_partition_write(p, off + sizeof h, buf, len) == ESP_OK &&
            esp_partition_write(p, off, &h, sizeof h) == ESP_OK;  /* header last */
 }
 
-pmu_param_storage_t storage_params(void) { return (pmu_param_storage_t){params_load, params_save, (void *)find("params")}; }
+pmu_param_storage_t storage_params(void)
+{
+    return (pmu_param_storage_t){params_load, params_save, params_damaged, (void *)find("params")};
+}
 
 /* ---- rings of 32-byte entries --------------------------------------------------------------------------------- */
 /* An erase stops both processor cores for typically 70 ms, at most 500 ms (module data sheet). Therefore, once the
  * control task runs, entries wait in RAM and the flash task writes them; it erases the next sector ahead while motion
  * is locked, and leaves the flash alone while motion is being enabled. */
 #define ERASE_PAUSE_MS 25                                        /* lets several control cycles run between erases */
-#define QUEUE_N 64u
+#define QUEUE_N 128u                       /* restoring all start values logs up to 80 changes at once */
 
 typedef struct {
     const esp_partition_t *p;

@@ -124,7 +124,7 @@ Calibration commands change parameters of class `kalibrierung` like a parameter 
 
 ## Parameter Access (0x320, reply 0x321)
 
-Request: byte 0 bits 4–7 operation, bits 0–3 sequence; byte 1 reserved; bytes 2–3 parameter id; bytes 4–7 value (32 bit; s32, u32 or bool per table). Reply within 20 ms: byte 0 as request, byte 1 status, bytes 2–3 id, bytes 4–7 result: the value read; after WRITE the active value (unchanged if refused); after SAVE_ALL the new revision; after REVERT_ALL and RESTORE_START the number of changed values. Linux uses a new sequence number (modulo 16) for every new request; a request identical in all 8 bytes to the previous one is answered with the previous reply and not executed again.
+Request: byte 0 bits 4–7 operation, bits 0–3 sequence; byte 1 reserved; bytes 2–3 parameter id; bytes 4–7 value (32 bit; s32, u32 or bool per table). Reply within 20 ms, for SAVE_ALL within 1 s: byte 0 as request, byte 1 status, bytes 2–3 id, bytes 4–7 result: the value read; after WRITE the active value (unchanged if refused); after SAVE_ALL the new revision; after REVERT_ALL and RESTORE_START the number of changed values. Linux uses a new sequence number (modulo 16) for every new request; a request identical in all 8 bytes to the previous one is answered with the previous reply and not executed again.
 
 | Op | Operation |
 |---|---|
@@ -134,17 +134,20 @@ Request: byte 0 bits 4–7 operation, bits 0–3 sequence; byte 1 reserved; byte
 | 4 | READ_START value of the table |
 | 7 | SAVE_ALL active values to flash; id 0, reply value = new `param_set_revision` |
 | 8 | REVERT_ALL active values to the stored set |
-| 9 | RESTORE_START all active values to the start values; stored only after SAVE_ALL |
+| 9 | RESTORE_START active values to the start values, except the calibration (class `kalibrierung`) and `protection_change_motion_off`; stored only after SAVE_ALL |
 
 Status: 0 OK, 1 UNKNOWN_ID, 2 READ_ONLY, 3 BELOW_MIN, 4 ABOVE_MAX, 5 RULE_VIOLATION, 6 MOTION_ACTIVE, 7 STORAGE_ERROR, 8 BUSY, 9 BAD_OPERATION.
 
 Rules for the PMU, independent of the sender:
 - A write outside min/max or one that breaks a rule of `pmu-parameters.yaml` is refused; nothing changes. The rules are checked against the active values, so moving several thresholds together needs the right order.
-- Parameters of class `schutz` may be written while motion is enabled (owner decision 2026-12-18). If `protection_change_motion_off` = 1, such writes return MOTION_ACTIVE while motion is not LOCKED.
+- Parameters of class `schutz` may be written while motion is enabled (owner decision 2026-12-18). If `protection_change_motion_off` = 1, such writes, REVERT_ALL, RESTORE_START and switching the parameter off return MOTION_ACTIVE while motion is not LOCKED.
+- SAVE_ALL erases flash and stops the control task for up to 0.5 s: it returns MOTION_ACTIVE while motion is not LOCKED and BUSY within 1 s after the previous one. WRITE returns BUSY after 100 writes at once and then allows 10 per second. After BUSY the same request may be repeated.
+- RESTORE_START and SAVE_ALL return RULE_VIOLATION if the resulting set would break a rule; nothing changes then.
 - After a restart the stored set applies; unsaved changes are lost.
-- Every accepted WRITE, SAVE_ALL, REVERT_ALL and RESTORE_START is logged with id, old and new value (PARAM_CHANGED, PARAM_SAVED, PARAM_DEFAULTS_RESTORED).
+- Every accepted WRITE, SAVE_ALL, REVERT_ALL and RESTORE_START is logged with id, old and new value; changes by REVERT_ALL and RESTORE_START are not announced one by one on the bus (PARAM_CHANGED, PARAM_SAVED, PARAM_DEFAULTS_RESTORED).
 - The PMU reports the checksum of its compiled table as parameter 0x0002. The Linux service refuses parameter writes if it differs from the checksum of its own copy of `pmu-parameters.yaml`.
-- An invalid or missing stored set at start: start values apply, PARAM_SET_INVALID, motion inhibited until a valid SAVE_ALL (FW-04). After a firmware update, stored values of known ids are kept if they are within the new limits; others take the start value and are logged.
+- An invalid or missing stored set at start: start values apply, PARAM_SET_INVALID, motion inhibited until a valid SAVE_ALL (FW-04). After a firmware update with a changed table, a stored value that was never changed by hand follows the new start value; other stored values are kept if they fit the new limits and rules, otherwise only the parameters concerned take their start values and are logged (PARAM_DEFAULTS_RESTORED with the id). If one of them is a calibration, the set counts as invalid until a new SAVE_ALL.
+- The set is stored in two copies with checksums. If one is damaged, the other one is used, PARAM_COPY_DAMAGED is raised and motion stays inhibited until it is acknowledged.
 
 ## Bulk Transfer (ISO-TP, 0x330 / 0x331)
 

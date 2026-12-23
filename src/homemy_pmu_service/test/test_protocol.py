@@ -34,6 +34,30 @@ def test_param_request_and_reply():
     assert u["value"] == 0xFFFFFFF0                       # table CRC is u32, not negative
 
 
+def test_settings_message_after_update():
+    from homemy_pmu_service.bridge import PmuBridge
+    b = PmuBridge.__new__(PmuBridge)
+    b.params, _, _ = P.load_tables()
+    assert b.settings_message({0x0101: 33500}, {0x0101: 33500, 0x0A01: 2}) == "Alle Einstellungen sind unverändert."
+    text = b.settings_message({0x0101: 34000, 0x0203: 40000}, {0x0101: 33500, 0x0203: 40000})
+    assert "Unterspannung Stufe 1: Warnung: 34000 → 33500 mV" in text and "Stopp über" not in text
+
+
+def test_busy_reply_is_repeated():
+    from homemy_pmu_service.bridge import PmuBridge
+    import threading
+    b = PmuBridge.__new__(PmuBridge)
+    b.params, _, _ = P.load_tables()
+    b.req_lock, b.param_seq, sent = threading.RLock(), 0, []
+
+    def request(req_id, reply_id, frame, match, timeout, retries):
+        sent.append(bytes(frame))
+        return bytes([frame[0], P.PS_BUSY if len(sent) < 3 else 0, 0, 0, 7, 0, 0, 0])
+    b._request = request
+    r = b.param("SAVE_ALL")
+    assert r["status"] == 0 and r["value"] == 7 and len(sent) == 3 and len({f[0] for f in sent}) == 3
+
+
 def test_status_decoding():
     inhibit = (1 << 5) | (1 << 14)
     d = bytes([7, 0x62, 3, 0b10]) + struct.pack("<H", inhibit) + bytes([0b1001_0110, 2])

@@ -47,6 +47,7 @@ COMMANDS = {"MOTION_ENABLE": 0x01, "MOTION_STOP_PLANNED": 0x02, "MOTION_STOP_NOW
 COMMAND_RESULT_DE = ["angenommen", "erledigt", "abgelehnt", "unbekannter Befehl", "falsches Argument"]
 PARAM_OPS = {"READ": 1, "WRITE": 2, "READ_STORED": 3, "READ_START": 4, "SAVE_ALL": 7, "REVERT_ALL": 8,
              "RESTORE_START": 9}
+PS_BUSY = 8
 PARAM_STATUS_DE = ["in Ordnung", "unbekannte Einstellung", "nur lesbar", "unter dem Mindestwert",
                    "über dem Höchstwert", "verletzt eine Regel", "nur bei gesperrten Antrieben",
                    "Speicherfehler", "beschäftigt", "unbekannte Operation"]

@@ -133,7 +133,7 @@ static bool no_load(void *c, uint8_t *b, size_t cap, size_t *len) { (void)c; (vo
 static void run_disturbed(int percent, double volt, double amp, uint32_t *t_i, uint32_t *t_uv, bool *meas_invalid)
 {
     pmu_params_t p;
-    pmu_params_init(&p, (pmu_param_storage_t){no_load, NULL, NULL}, NULL, NULL);
+    pmu_params_init(&p, (pmu_param_storage_t){no_load, NULL, NULL, NULL}, NULL, NULL);
     pmu_events_t e;
     pmu_ev_init(&e, (pmu_log_storage_t){0, NULL, NULL, NULL}, NULL, NULL);
     pmu_monitor_t m;

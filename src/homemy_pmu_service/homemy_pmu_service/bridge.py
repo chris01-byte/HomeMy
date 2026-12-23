@@ -237,13 +237,18 @@ class PmuBridge:
             rep["reason_text"] = "im jetzigen Zustand nicht möglich"
         return rep
 
-    def param(self, op, pid=0, value=0, timeout=0.3, retries=2):
-        with self.req_lock:
-            self.param_seq = (self.param_seq + 1) & 15
-            frame = P.encode_param_request(P.PARAM_OPS[op], self.param_seq, pid, value)
-            r = self._request(P.ID_PARAM_REQUEST, P.ID_PARAM_REPLY, frame, lambda d: d[0] == frame[0], timeout,
-                              retries)
-        rep = P.decode_param_reply(r, self.params)
+    def param(self, op, pid=0, value=0, timeout=None, retries=2):
+        timeout = timeout or (1.0 if op == "SAVE_ALL" else 0.3)          # saving erases flash (contract)
+        for _ in range(15):
+            with self.req_lock:
+                self.param_seq = (self.param_seq + 1) & 15
+                frame = P.encode_param_request(P.PARAM_OPS[op], self.param_seq, pid, value)
+                r = self._request(P.ID_PARAM_REQUEST, P.ID_PARAM_REPLY, frame, lambda d: d[0] == frame[0], timeout,
+                                  retries)
+            rep = P.decode_param_reply(r, self.params)
+            if rep["status"] != P.PS_BUSY:
+                break
+            time.sleep(0.1)                                               # one write per 100 ms, one save per second
         rep["status_text"] = P.PARAM_STATUS_DE[rep["status"]] if rep["status"] < len(P.PARAM_STATUS_DE) else "?"
         return rep
 
@@ -260,6 +265,10 @@ class PmuBridge:
                         "max": meta["max"], "start": meta["start"], "active": active["value"],
                         "stored": stored["value"], "quelle": str(meta.get("quelle", ""))})
         return out
+
+    def stored_params(self):
+        """Stored values by id; the set that applies after a restart of the PMU."""
+        return {pid: self.param("READ_STORED", pid)["value"] for pid, meta in self.params.items() if meta["zugriff"] == "rw"}
 
     def write_param(self, pid, value):
         if self.pmu_table_crc() != self.table_crc:
@@ -409,6 +418,8 @@ class PmuBridge:
             st = self.status
             if not st or st["motion_state"] != 0:
                 raise RuntimeError("Antriebe sind nicht gesperrt")
+            self._up("Einstellungen werden gemerkt")
+            before = self.stored_params()
             self._up("Programmbereich wird gelöscht")
             r = self.bulk(bytes([0x10]) + struct.pack("<I", len(image)) + hashlib.sha256(image).digest()
                           + struct.pack("<I", version), timeout=30.0)
@@ -461,10 +472,18 @@ class PmuBridge:
                 time.sleep(0.5)
             else:
                 raise RuntimeError("PMU nimmt die Bestätigung nicht an (Selbsttest)")
-            self._up("fertig", 1.0, state="done", message=f"Version {P.version_text(version)} läuft und ist bestätigt.")
+            self._up("fertig", 1.0, state="done", message=f"Version {P.version_text(version)} läuft und ist bestätigt. "
+                     + self.settings_message(before, self.stored_params()))
         except (RuntimeError, TimeoutError, ValueError) as e:
             self._up("abgebrochen", state="failed", message=str(e))
             raise
+
+    def settings_message(self, before, after):
+        """What the update did to the stored settings; a new table may replace values that no longer fit."""
+        diff = [f"{self.params[p]['bezeichnung']}: {before[p]} → {after[p]} {self.params[p]['einheit']}"
+                for p in sorted(before) if p in after and before[p] != after[p]]
+        return "Alle Einstellungen sind unverändert." if not diff else \
+            "Geänderte Einstellungen, bitte prüfen: " + "; ".join(diff) + "."
 
     def set_linux(self, state=None, flags=None):
         with self.lock:

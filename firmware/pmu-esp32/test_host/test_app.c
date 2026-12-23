@@ -117,6 +117,8 @@ static bool st_load(void *c, uint8_t *b, size_t cap, size_t *len)
     return true;
 }
 static bool st_save(void *c, const uint8_t *b, size_t len) { (void)c; memcpy(W.flash, b, len); W.flash_len = len; return true; }
+static bool flash_copy_damaged;
+static bool st_damaged(void *c) { (void)c; return flash_copy_damaged; }
 static bool lg_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.log[s], e, 32); return true; }
 static bool lg_r(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, W.log[s], 32); return true; }
 static bool tr_w(void *c, uint32_t s, const uint8_t e[32]) { (void)c; memcpy(W.trend[s], e, 32); return true; }
@@ -132,7 +134,7 @@ static const pmu_rec_storage_t REC = {2, 65536, rf_erase, rf_write, rf_read, NUL
 
 static void app_start(uint32_t version, uint8_t reason, uint8_t crashes, uint32_t t)
 {
-    const pmu_app_config_t cfg = {.params = {st_load, st_save, NULL}, .log = {64, lg_w, lg_r, NULL},
+    const pmu_app_config_t cfg = {.params = {st_load, st_save, st_damaged, NULL}, .log = {64, lg_w, lg_r, NULL},
                                   .trend = {64, tr_w, tr_r, NULL}, .battery = {16, bt_w, bt_r, NULL}, .send = on_send,
                                   .send_ctx = &W.bus, .firmware_version = version, .reset_reason = reason,
                                   .crash_count = crashes};
@@ -441,6 +443,7 @@ static void test_param_over_can(void)
     CHECK(r[1] == PMU_PS_OK && r[4] == 0x26 && r[5] == 0x02 && saw(&W.bus, PMU_EV_PARAM_CHANGED));
     run_ms(200);
     CHECK(status()[6] & 0x80);                                 /* unsaved changes */
+    run_ms(1000);                                              /* SAVE_ALL at most once per second */
     uint8_t s[8] = {PMU_POP_SAVE_ALL << 4 | 2, 0, 0, 0, 0, 0, 0, 0};
     tx(PMU_ID_PARAM_REQUEST, s);
     run_ms(200);
@@ -452,6 +455,21 @@ static void test_param_over_can(void)
     uint8_t bad[8] = {1, 2, 3, 4, 0, 0, 0, 0};
     pmu_app_can_rx(&W.app, PMU_ID_COMMAND, 4, bad, W.t);       /* wrong length: ignored and counted */
     CHECK(W.app.can_errors == 1);
+}
+
+static void test_damaged_parameter_copy(void)
+{
+    /* One stored copy is damaged, the older one was loaded: a person has to look at the settings first. */
+    world_init();
+    flash_copy_damaged = true;
+    app_start(0x000100, 1, 0, W.t);
+    run_start();
+    CHECK(saw(&W.bus, PMU_EV_PARAM_COPY_DAMAGED) && (inhibit() & 1u << PMU_INH_FAULT_ACK));
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    CHECK(command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0)[4] == 1);
+    run_ms(100);
+    CHECK(inhibit() == 0);
+    flash_copy_damaged = false;
 }
 
 static void test_recorder_in_app(void)
@@ -937,6 +955,7 @@ int main(void)
     test_idle_current_and_ack();
     test_switch_defect();
     test_param_over_can();
+    test_damaged_parameter_copy();
     test_recorder_in_app();
     test_charging_in_app();
     test_hall_and_soc_in_app();

@@ -34,7 +34,7 @@ static void nt(void *c, uint16_t code, uint8_t sev, uint32_t seq, int32_t value)
     n->n++; n->code = code; n->sev = sev; n->seq = seq; n->value = value;
 }
 static bool no_load(void *c, uint8_t *b, size_t cap, size_t *len) { (void)c; (void)b; (void)cap; (void)len; return false; }
-static void params(pmu_params_t *p) { pmu_params_init(p, (pmu_param_storage_t){no_load, NULL, NULL}, NULL, NULL); }
+static void params(pmu_params_t *p) { pmu_params_init(p, (pmu_param_storage_t){no_load, NULL, NULL, NULL}, NULL, NULL); }
 static uint32_t g32(const uint8_t *b) { return (uint32_t)(b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24); }
 
 static pmu_meas_t normal(void)
@@ -86,7 +86,7 @@ static void test_events(void)
     CHECK(b[12] == 0x05 && b[13] == 0x05 && b[14] == PMU_SEV_INFO && b[15] == (PMU_ST_RUN | PMU_LC_READY << 4));
     CHECK(b[16] == (41000 & 0xFF) && b[18] == 0x06 && b[19] == 0xFF && b[30] == 0xFF && b[31] == 0x7F);
 
-    pmu_ev_log_param(&e, 0x0301, 600, 550, 0, 4000);
+    pmu_ev_log_param(&e, 0x0301, 600, 550, 0, true, 4000);
     CHECK(pmu_log_read(&e, pmu_log_newest(&e), b));
     CHECK(b[12] == 0x01 && b[13] == 0x07 && b[16] == 0x01 && b[17] == 0x03 && g32(b + 18) == 600 && g32(b + 22) == 550);
     CHECK(n.code == PMU_EV_PARAM_CHANGED && n.value == 0x0301);

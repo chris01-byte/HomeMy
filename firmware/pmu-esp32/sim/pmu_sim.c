@@ -255,7 +255,7 @@ static uint8_t boot_decide(void)
 static void power_on(uint32_t t)
 {
     uint8_t boot = boot_decide();
-    const pmu_app_config_t cfg = {.params = {p_load, p_save, NULL}, .log = {LOG_CAP, l_w, l_r, &fd_log},
+    const pmu_app_config_t cfg = {.params = {p_load, p_save, NULL, NULL}, .log = {LOG_CAP, l_w, l_r, &fd_log},
                                   .trend = {TREND_CAP, l_w, l_r, &fd_trend}, .battery = {BAT_CAP, l_w, l_r, &fd_bat},
                                   .send = can_send, .firmware_version = BOOT.running, .reset_reason = 1};
     pmu_app_init(&APP, &cfg, t);

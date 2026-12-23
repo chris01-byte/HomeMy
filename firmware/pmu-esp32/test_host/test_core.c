@@ -14,7 +14,7 @@ static int failures, checks;
     } while (0)
 
 /* ---- RAM storage and log recorder ---------------------------------------------------------------------- */
-typedef struct { uint8_t buf[PMU_PARAM_BLOB_MAX]; size_t len; bool present, fail_save; int saves; } mem_t;
+typedef struct { uint8_t buf[PMU_PARAM_BLOB_MAX]; size_t len; bool present, fail_save, damaged; int saves; } mem_t;
 static bool mem_load(void *ctx, uint8_t *buf, size_t cap, size_t *len)
 {
     mem_t *m = ctx;
@@ -33,13 +33,14 @@ static bool mem_save(void *ctx, const uint8_t *buf, size_t len)
     m->saves++;
     return true;
 }
+static bool mem_damaged(void *ctx) { return ((mem_t *)ctx)->damaged; }
 typedef struct { int n; uint16_t id; int64_t old_v, new_v; uint8_t src; } logrec_t;
 static void rec(void *ctx, uint16_t id, int64_t o, int64_t n, uint8_t src)
 {
     logrec_t *l = ctx;
     l->n++; l->id = id; l->old_v = o; l->new_v = n; l->src = src;
 }
-static pmu_param_storage_t st(mem_t *m) { return (pmu_param_storage_t){mem_load, mem_save, m}; }
+static pmu_param_storage_t st(mem_t *m) { return (pmu_param_storage_t){mem_load, mem_save, mem_damaged, m}; }
 
 static void req(uint8_t out[8], uint8_t op, uint8_t seq, uint16_t id, uint32_t v)
 {
@@ -122,31 +123,70 @@ static void test_save_load_and_corruption(void)
     CHECK(pmu_params_save(&p) == PMU_PS_STORAGE_ERROR && p.revision == 1 && pmu_params_unsaved(&p));
 }
 
+/* Access to a stored blob: 16 bytes head, 10 bytes per entry (id, value, start value), 4 bytes CRC-32. */
+static uint8_t *entry(mem_t *m, uint16_t id)
+{
+    for (size_t k = 0; k < (m->len - 20) / 10; k++)
+        if ((m->buf[16 + 10 * k] | m->buf[17 + 10 * k] << 8) == id) return m->buf + 16 + 10 * k;
+    return NULL;
+}
+static void w32(uint8_t *b, int32_t v) { for (int i = 0; i < 4; i++) b[i] = (uint8_t)((uint32_t)v >> (8 * i)); }
+static void set_entry(mem_t *m, uint16_t id, int32_t v) { w32(entry(m, id) + 2, v); }
+static void reseal(mem_t *m, bool other_table)
+{
+    if (other_table) m->buf[4] ^= 0xFF;
+    w32(m->buf + m->len - 4, (int32_t)pmu_crc32(m->buf, m->len - 4));
+}
+
 static void test_migration(void)
 {
-    /* A blob written by an older table: different table CRC, one value outside the new limits, one parameter
-     * missing. Known values within limits are kept, the rest take start values, the set stays valid. */
+    /* A blob written by an older table. Known values within limits are kept, the rest take start values. */
     mem_t m = {0};
     pmu_params_t p;
     pmu_params_init(&p, st(&m), NULL, NULL);
     CHECK(pmu_param_write(&p, 0x0701, 70, true, 0) == PMU_PS_OK);
     CHECK(pmu_params_save(&p) == PMU_PS_OK);
-    size_t n = (m.len - 20) / 6;
-    for (size_t k = 0; k < n; k++) {
-        uint8_t *e = m.buf + 16 + 6 * k;
-        uint16_t id = (uint16_t)(e[0] | e[1] << 8);
-        if (id == 0x0702) { e[2] = 0xE8; e[3] = 0x03; e[4] = 0; e[5] = 0; }   /* led_count 1000 > max 300 */
-    }
-    memmove(m.buf + 16 + 6 * (n - 1), m.buf + 16 + 6 * n, 4);                  /* drop the last entry */
-    m.len -= 6;
+    mem_t saved = m;
+    set_entry(&m, 0x0702, 1000);                                /* led_count above the new limit 300 */
+    set_entry(&m, 0x0801, 250);                                 /* status_period_ms: old start value 250, ... */
+    w32(entry(&m, 0x0801) + 6, 250);                            /* ... never changed by hand */
+    size_t n = (m.len - 20) / 10;
+    memmove(m.buf + 16 + 10 * (n - 1), m.buf + 16 + 10 * n, 4); /* the newest parameter did not exist yet */
+    m.len -= 10;
     m.buf[12] = (uint8_t)(n - 1); m.buf[13] = (uint8_t)((n - 1) >> 8);
-    m.buf[4] ^= 0xFF;                                                           /* older table checksum */
-    uint32_t crc = pmu_crc32(m.buf, m.len - 4);
-    for (int i = 0; i < 4; i++) m.buf[m.len - 4 + i] = (uint8_t)(crc >> (8 * i));
+    reseal(&m, true);
+    pmu_params_init(&p, st(&m), NULL, NULL);
+    CHECK(pmu_params_set_valid(&p) && p.migrated_count == 1 && p.replaced[0] == 0x0702 && p.updated_count == 1);
+    CHECK(pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 70 && pmu_param_get(&p, PMU_P_LED_COUNT) == 60);
+    CHECK(pmu_param_get(&p, PMU_P_STATUS_PERIOD_MS) == 100);    /* follows the new start value */
+
+    /* The combination breaks a rule of the new table: only the parameters of that rule are replaced. */
+    m = saved;
+    set_entry(&m, 0x0101, 34000);                               /* warning ... */
+    set_entry(&m, 0x0103, 36000);                               /* ... below "to the station" */
+    set_entry(&m, 0x0203, 40000);
+    set_entry(&m, 0x0201, 38000);
+    reseal(&m, true);
     pmu_params_init(&p, st(&m), NULL, NULL);
     CHECK(pmu_params_set_valid(&p) && p.migrated_count == 2);
-    CHECK(pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 70);
-    CHECK(pmu_param_get(&p, PMU_P_LED_COUNT) == 60);
+    CHECK(pmu_param_get(&p, PMU_P_UV_WARN_MV) == 33500 && pmu_param_get(&p, PMU_P_UV_DOCK_MV) == 33000);
+    CHECK(pmu_param_get(&p, PMU_P_I_STOP_MA) == 40000 && pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 70);
+
+    /* A calibration that no longer fits must be redone: the set counts as invalid, motion stays inhibited. */
+    m = saved;
+    set_entry(&m, 0x0601, 1200000);                             /* sys_adc_gain_ppm outside its limits */
+    reseal(&m, true);
+    pmu_params_init(&p, st(&m), NULL, NULL);
+    CHECK(p.set_state == PMU_SET_CALIBRATION_LOST && !pmu_params_set_valid(&p));
+    CHECK(pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 70);   /* everything else is still there */
+    CHECK(pmu_params_save(&p) == PMU_PS_OK && pmu_params_set_valid(&p));
+
+    /* With the same table none of this can happen without damage. */
+    m = saved;
+    set_entry(&m, 0x0702, 1000);
+    reseal(&m, false);
+    pmu_params_init(&p, st(&m), NULL, NULL);
+    CHECK(p.set_state == PMU_SET_CORRUPT);
 }
 
 static void test_revert_restore(void)
@@ -154,14 +194,26 @@ static void test_revert_restore(void)
     mem_t m = {0};
     logrec_t l = {0};
     pmu_params_t p;
+    uint16_t n;
     pmu_params_init(&p, st(&m), rec, &l);
     pmu_param_write(&p, 0x0701, 90, true, 0);
     CHECK(pmu_params_save(&p) == PMU_PS_OK);
     pmu_param_write(&p, 0x0701, 20, true, 0);
     pmu_param_write(&p, 0x0702, 120, true, 0);
     CHECK(pmu_params_revert(&p) == 2 && pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 90 && l.src == PMU_SRC_RESTORE);
-    CHECK(pmu_params_restore_start(&p) == 1 && pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 40);
+    pmu_param_write(&p, 0x0109, 120, true, 0);                  /* calibration: source resistance */
+    pmu_param_write(&p, 0x040C, 1, true, 0);                    /* protection only with motion off */
+    CHECK(pmu_params_restore_start(&p, &n) == PMU_PS_OK && n == 1 && pmu_param_get(&p, PMU_P_LED_BRIGHTNESS_PCT) == 40);
+    CHECK(pmu_param_get(&p, PMU_P_SOURCE_RESISTANCE_MOHM) == 120);          /* both are kept */
+    CHECK(pmu_param_get(&p, PMU_P_PROTECTION_CHANGE_MOTION_OFF) == 1);
     CHECK(pmu_params_unsaved(&p));
+
+    /* Start values that do not fit the calibration kept: refused, nothing changes. */
+    CHECK(pmu_param_write(&p, 0x010C, 42000, true, 0) == PMU_PS_OK);        /* soc_full_mv (calibration) */
+    CHECK(pmu_param_write(&p, 0x0103, 31400, true, 0) == PMU_PS_RULE_VIOLATION);
+    p.active[PMU_P_HALL_ZERO_MV] = 100;                                     /* below hall_valid_min_mv start 300 */
+    p.active[PMU_P_HALL_VALID_MIN_MV] = 90;
+    CHECK(pmu_params_restore_start(&p, &n) == PMU_PS_RULE_VIOLATION && n == 0 && p.active[PMU_P_HALL_VALID_MIN_MV] == 90);
 }
 
 static void test_param_service(void)
@@ -172,42 +224,91 @@ static void test_param_service(void)
     pmu_param_service_t s;
     uint8_t r[8], q[8];
     pmu_params_init(&p, st(&m), rec, &l);
-    pmu_param_service_init(&s);
+    pmu_param_service_init(&s, 0);
 
     req(q, PMU_POP_READ, 1, 0x0303, 0);
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[0] == q[0] && r[1] == PMU_PS_OK && r[2] == 0x03 && r[3] == 0x03 && val(r) == 800);
 
     req(q, PMU_POP_WRITE, 2, 0x0303, 780);
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[1] == PMU_PS_OK && val(r) == 780 && l.n == 1);
-    pmu_param_service_handle(&s, &p, q, true, r);                               /* repeated: not executed again */
+    pmu_param_service_handle(&s, &p, q, true, 0, r);                               /* repeated: not executed again */
     CHECK(r[1] == PMU_PS_OK && l.n == 1);
 
     req(q, PMU_POP_WRITE, 3, 0x0303, 650);                                      /* below t_stop 700: rule */
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[1] == PMU_PS_RULE_VIOLATION && val(r) == 780);
 
     req(q, PMU_POP_WRITE, 4, 0x0602, (uint32_t)-200);                           /* s32 on the wire */
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[1] == PMU_PS_OK && val(r) == -200);
 
     req(q, PMU_POP_READ, 5, 0x0002, 0);                                         /* u32 read-only */
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[1] == PMU_PS_OK && (uint32_t)val(r) == PMU_PARAM_TABLE_CRC32);
 
     req(q, PMU_POP_SAVE_ALL, 6, 0, 0);
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[1] == PMU_PS_OK && val(r) == 1 && m.saves == 1);
     req(q, PMU_POP_READ_STORED, 7, 0x0303, 0);
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(val(r) == 780);
     req(q, PMU_POP_READ_START, 8, 0x0303, 0);
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(val(r) == 800);
     req(q, 5, 9, 0, 0);
-    pmu_param_service_handle(&s, &p, q, true, r);
+    pmu_param_service_handle(&s, &p, q, true, 0, r);
     CHECK(r[1] == PMU_PS_BAD_OPERATION);
+}
+
+static uint8_t ask(pmu_param_service_t *s, pmu_params_t *p, uint8_t op, uint16_t id, uint32_t v, bool locked, uint32_t t)
+{
+    static uint8_t seq;
+    uint8_t q[8], r[8];
+    req(q, op, ++seq, id, v);
+    pmu_param_service_handle(s, p, q, locked, t, r);
+    return r[1];
+}
+
+static void test_param_service_limits(void)
+{
+    mem_t m = {0};
+    logrec_t l = {0};
+    pmu_params_t p;
+    pmu_param_service_t s;
+    pmu_params_init(&p, st(&m), rec, &l);
+    pmu_param_service_init(&s, 0);
+
+    /* Saving erases flash and holds up the control task: only with motion locked and once per second. */
+    CHECK(ask(&s, &p, PMU_POP_SAVE_ALL, 0, 0, false, 10) == PMU_PS_MOTION_ACTIVE && m.saves == 0);
+    CHECK(ask(&s, &p, PMU_POP_SAVE_ALL, 0, 0, true, 20) == PMU_PS_OK);
+    for (uint32_t t = 30; t < 1000; t += 40) CHECK(ask(&s, &p, PMU_POP_SAVE_ALL, 0, 0, true, t) == PMU_PS_BUSY);
+    CHECK(m.saves == 1 && ask(&s, &p, PMU_POP_SAVE_ALL, 0, 0, true, 1020) == PMU_PS_OK && m.saves == 2);
+    uint8_t q[8], r[8];                                         /* after BUSY the same frame may be repeated */
+    req(q, PMU_POP_SAVE_ALL, 9, 0, 0);
+    pmu_param_service_handle(&s, &p, q, true, 1500, r);
+    CHECK(r[1] == PMU_PS_BUSY);
+    pmu_param_service_handle(&s, &p, q, true, 2100, r);
+    CHECK(r[1] == PMU_PS_OK && m.saves == 3);
+
+    /* 5000 writes per second: about 100 at once, then 10 per second are carried out. */
+    int done = 0;
+    l.n = 0;
+    for (uint32_t i = 0; i < 10000; i++)
+        done += ask(&s, &p, PMU_POP_WRITE, 0x0701, 10 + i % 80, true, 3000 + i / 5) == PMU_PS_OK;
+    CHECK(done >= 115 && done <= 125 && l.n <= done);
+    CHECK(ask(&s, &p, PMU_POP_READ, 0x0701, 0, true, 5000) == PMU_PS_OK);    /* reading is not limited */
+
+    /* protection_change_motion_off = 1: no detour while motion runs. */
+    CHECK(pmu_param_write(&p, 0x0203, 30000, true, 0) == PMU_PS_RULE_VIOLATION);
+    CHECK(pmu_param_write(&p, 0x0201, 25000, true, 0) == PMU_PS_OK && pmu_param_write(&p, 0x0203, 30000, true, 0) == PMU_PS_OK);
+    CHECK(pmu_param_write(&p, 0x040C, 1, true, 0) == PMU_PS_OK);
+    CHECK(ask(&s, &p, PMU_POP_RESTORE_START, 0, 0, false, 9000) == PMU_PS_MOTION_ACTIVE);
+    CHECK(ask(&s, &p, PMU_POP_REVERT_ALL, 0, 0, false, 9000) == PMU_PS_MOTION_ACTIVE);
+    CHECK(ask(&s, &p, PMU_POP_WRITE, 0x040C, 0, false, 9000) == PMU_PS_MOTION_ACTIVE);
+    CHECK(pmu_param_get(&p, PMU_P_I_STOP_MA) == 30000);
+    CHECK(ask(&s, &p, PMU_POP_RESTORE_START, 0, 0, true, 9000) == PMU_PS_OK && pmu_param_get(&p, PMU_P_I_STOP_MA) == 50000);
 }
 
 static void test_heartbeat(void)
@@ -263,6 +364,7 @@ int main(void)
     test_migration();
     test_revert_restore();
     test_param_service();
+    test_param_service_limits();
     test_heartbeat();
     test_frames();
     printf("%d checks, %d failures\n", checks, failures);

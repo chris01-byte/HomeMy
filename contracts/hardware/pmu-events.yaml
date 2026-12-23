@@ -64,8 +64,9 @@ ereignisse:
   # 0x07 Parameter
   - {code: 0x0701, name: PARAM_CHANGED, bezeichnung: "Einstellung geändert", stufe: info, loeschen: auto, wert: "Parameter-ID; Protokoll enthält alten und neuen Wert", quelle: "FW-01, Entscheidung 2026-12-18"}
   - {code: 0x0702, name: PARAM_SAVED, bezeichnung: "Einstellungen gespeichert", stufe: info, loeschen: auto, wert: "neue param_set_revision", quelle: FW-02}
-  - {code: 0x0703, name: PARAM_SET_INVALID, bezeichnung: "Einstellungssatz fehlt oder ungültig", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Grund: 1 fehlt, 2 Prüfsumme, 3 Tabelle passt nicht", quelle: FW-04}
-  - {code: 0x0704, name: PARAM_DEFAULTS_RESTORED, bezeichnung: "Einstellungen auf Startwerte", stufe: info, loeschen: auto, wert: "-", quelle: Vertrag}
+  - {code: 0x0703, name: PARAM_SET_INVALID, bezeichnung: "Einstellungssatz fehlt oder ungültig", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Grund: 1 fehlt, 2 Prüfsumme, 3 Tabelle passt nicht, 4 Abgleichwert passt nach einem Update nicht mehr", quelle: FW-04}
+  - {code: 0x0704, name: PARAM_DEFAULTS_RESTORED, bezeichnung: "Einstellungen auf Startwerte", stufe: info, loeschen: auto, wert: "0: alle außer dem Abgleich; sonst Kennung der Einstellung, die nach einem Update nicht mehr passte", quelle: Vertrag}
+  - {code: 0x0705, name: PARAM_COPY_DAMAGED, bezeichnung: "Gespeicherter Einstellungssatz war beschädigt, ältere Fassung geladen", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "param_set_revision der geladenen Fassung", quelle: FW-04}
   # 0x08 Firmware-Update
   - {code: 0x0801, name: UPDATE_STARTED, bezeichnung: "Update begonnen", stufe: info, loeschen: auto, wert: "Größe, Byte", quelle: FW-82}
   - {code: 0x0802, name: UPDATE_INSTALLED, bezeichnung: "Update installiert", stufe: info, loeschen: auto, wert: "neue Version", quelle: FW-82}
