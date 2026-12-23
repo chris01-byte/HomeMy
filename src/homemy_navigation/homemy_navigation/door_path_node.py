@@ -9,6 +9,9 @@ unchanged. If that lasts only a moment, the last good answer stays, or the path 
 In front of a narrow door that is not measured, blocked, or too narrow the path ends; the tree asks again until it
 goes on. Near a narrow door the node names the controller that drives slowly and exactly.
 
+With the Unitree L2 (/l2/obstacles) the way to and from a door also keeps clear of what the small LiDAR cannot see, such
+as an open drawer or a table top.
+
 The node commands no motion; controller and motion gate check the path like any other.
 """
 
@@ -28,11 +31,11 @@ from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from homemy_navigation.door_path import DoorPath
+from homemy_navigation.door_path import DoorPath, seen_by_the_l2_alone
 from homemy_navigation.localization_core import yaw_from_quaternion
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -45,6 +48,14 @@ def scan_points(message: LaserScan, max_range: float) -> np.ndarray:
     angles = message.angle_min + np.arange(len(ranges)) * message.angle_increment
     valid = np.isfinite(ranges) & (ranges > max(message.range_min, 0.05)) & (ranges < min(message.range_max, max_range))
     return np.stack((ranges[valid] * np.cos(angles[valid]), ranges[valid] * np.sin(angles[valid])), axis=1)
+
+
+def cloud_points(message: PointCloud2, highest: float) -> np.ndarray:
+    """x, y of the points below ``highest``. x, y, z are the first three fields (homemy_l2/driver_node.py)."""
+
+    raw = np.frombuffer(bytes(message.data), np.uint8).reshape(-1, message.point_step)[:, :12]
+    points = raw.copy().view("<f4").reshape(-1, 3).astype(float)
+    return points[points[:, 2] < highest, :2]
 
 
 def moved(points: np.ndarray, x: float, y: float, yaw: float) -> np.ndarray:
@@ -88,6 +99,8 @@ class DoorPathNode(Node):
         declare("odom_topic", "/odom")
         declare("turning_rps", 0.10)
         declare("bridge_s", 3.0)
+        declare("l2_topic", "/l2/obstacles")    # silent without the L2
+        declare("robot_height_m", 1.40)         # as in the costmap layer of the L2
         value = lambda name: self.get_parameter(name).value         # noqa: E731
         self.base_frame, self.scan_range = str(value("base_frame")), float(value("scan_range_m"))
         self.scan_timeout = float(value("scan_timeout_s"))
@@ -96,9 +109,12 @@ class DoorPathNode(Node):
         self.tf_listener = TransformListener(self.tf, self)
         self.map: Optional[OccupancyGrid] = None
         self.scan: Optional[LaserScan] = None
+        self.cloud: Optional[PointCloud2] = None
+        self.height = float(value("robot_height_m"))
         self.doors: Optional[DoorPath] = None
         self.create_subscription(OccupancyGrid, str(value("map_topic")), self._on_map, LATCHED)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
+        self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
@@ -113,6 +129,9 @@ class DoorPathNode(Node):
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
 
+    def _on_cloud(self, message: PointCloud2) -> None:
+        self.cloud = message
+
     def _on_odom(self, message: Odometry) -> None:
         self.yaw_rate = message.twist.twist.angular.z
 
@@ -120,6 +139,20 @@ class DoorPathNode(Node):
         transform = self.tf.lookup_transform(frame, child, stamp).transform
         q = transform.rotation
         return transform.translation.x, transform.translation.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
+
+    def _more(self, frame: str, robot: tuple, scan: np.ndarray) -> np.ndarray:
+        """What only the L2 sees within 2.5 m, in the frame of the path. Nothing without a fresh cloud."""
+
+        cloud = self.cloud
+        if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
+            return np.empty((0, 2))
+        try:
+            centre = self._pose(frame, cloud.header.frame_id, Time.from_msg(cloud.header.stamp))
+        except TransformException:
+            centre = self._pose(frame, cloud.header.frame_id, Time())
+        points = moved(cloud_points(cloud, self.height), *centre)
+        near = lambda p: p[np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]) < 2.5]     # noqa: E731
+        return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _fit(self, original: Path) -> tuple:
         """(path, what was done). Raises when something is missing."""
@@ -141,7 +174,7 @@ class DoorPathNode(Node):
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
         self.doors.set_path(planned)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
-        result = self.doors.result(robot, points)
+        result = self.doors.result(robot, points, self._more(frame, robot, points))
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
                       beside_map_cm=round(100 * float(p.door.local([(p.seen.x, p.seen.y)])[0, 1]), 1) if p.seen else None)

@@ -64,13 +64,16 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 
 Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbetriebnahme.
 
+**Mit dem Unitree L2** (`use_l2:=true`, ausgeliefert `false`) kommt `config/nav2_with_l2.yaml` dazu: Beide Kostenkarten kennen dann auch Tischplatten und offene Schubladen. Die Fahrbefehle laufen vor der Bewegungsfreigabe durch Tempowächter, Haltezonen und Riegel aus `homemy_l2`. Entscheidung und Zahlen: `docs/decisions/2026-12-23-l2-in-navigation.md`.
+
 ## Gerade durch Türen
 
 Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je Seite, die gespeicherte Karte liegt aber 2 bis 5 cm neben der Wirklichkeit. Deshalb misst der Knoten `door_path` jede Tür beim Anfahren selbst:
 
 1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
 2. Der LiDAR misst einmal je Sekunde die Öffnung und ihre Richtung, aus Wand, Pfosten und offenem Türblatt.
-3. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
+3. Was nur der L2 sieht, zählt beim Anfahren und dahinter als Hindernis. Vermessen wird die Tür allein mit dem genaueren kleinen Laser.
+4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,50 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
 
 **Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Genau so viel verlangt die Bewegungsfreigabe, deshalb **hält er dort heute vor den Pfosten an**; der Abstand zur Seite ist eine offene Entscheidung des Projektinhabers.
 

@@ -5,7 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import Door, DoorPath, Limits, clearance, doors_on, follow, measure, resample, sides, straighten
+from homemy_navigation.door_path import (Door, DoorPath, Limits, clearance, doors_on, follow, measure, resample, seen_by_the_l2_alone,
+                                         sides, straighten)
 
 HALF_CELL = 0.025
 WALL_X, NEXT_X = 2.0, 3.9               # two walls across the way, 1.9 m apart
@@ -423,3 +424,58 @@ def test_the_way_to_the_door_keeps_off_the_corner_of_a_bed():
     path = doors.result((0.2, -0.2), scan)
     beside = path[(path[:, 0] > 0.25) & (path[:, 0] < 1.5)]              # what lies behind the robot stays as it was
     assert doors.passages[0].fitted and clearance(beside, bed) > 0.34
+
+
+def drawer(x0=0.71, x1=1.07, y0=0.68, y1=1.12, noise=0.01):
+    """An open drawer as the L2 sees it from above. The small LiDAR looks past below it."""
+
+    p = np.array([(x, y) for x in np.arange(x0, x1, 0.02) for y in np.arange(y0, y1, 0.02)])
+    return p + RNG.normal(0.0, noise, p.shape)
+
+
+def test_what_the_small_lidar_sees_as_well_is_not_counted_twice():
+    scan = scan_of(WALL_X, 1.0)
+    noisy = scan + RNG.normal(0.0, 0.012, scan.shape)
+    assert len(seen_by_the_l2_alone(noisy, scan)) == 0
+    only = seen_by_the_l2_alone(np.vstack([noisy, drawer()]), scan)
+    assert 100 < len(only) < 250 and only[:, 0].max() < 1.12
+    assert len(seen_by_the_l2_alone(only, np.empty((0, 2)))) == len(only) and seen_by_the_l2_alone(np.empty((0, 2)), scan).shape == (0, 2)
+
+
+def test_the_way_to_a_door_keeps_off_a_drawer_that_only_the_l2_sees():
+    """Down a hall and round the corner into a door. The planner's path keeps away from the drawer, but the straight run
+    began 0.80 m in front of the door whatever the planner knew: there the arms hit it (simulation, 2026-12-23)."""
+
+    path = resample([(1.20, 3.4), (1.41, 1.9), (1.44, 1.45), (1.80, 1.05), (5.5, 1.0)], 0.05)
+    robot, walls, scan, only = (1.30, 2.6, -math.pi / 2), wall(WALL_X, 1.0), scan_of(WALL_X, 1.0), drawer()
+    assert clearance(path, only) > Limits().half_width + Limits().margin
+    blind, seeing = DoorPath(walls, HALF_CELL), DoorPath(walls, HALF_CELL)
+    for doors in (blind, seeing):
+        doors.set_path(path)
+        doors.look(robot, scan)
+    assert clearance(blind.result(robot, scan), only) < Limits().half_width
+    made = seeing.result(robot, scan, only)
+    assert clearance(made, only) > Limits().half_width + Limits().margin
+    [door] = [p.seen for p in seeing.passages]
+    assert np.abs(between(made, door)[:, 1]).max() < 0.012 and made[-1] == pytest.approx(path[-1])
+    # It appears while the robot is on its way: the path that was good a second ago is not kept.
+    before = blind.result(robot, scan)
+    assert clearance(before, only) < Limits().half_width < clearance(blind.result(robot, scan, only), only)
+
+
+def test_what_the_l2_sees_does_not_disturb_the_measurement_of_a_narrow_door():
+    walls, scan = wall(WALL_X, 1.0, width=0.65), scan_of(WALL_X, 1.0, width=NARROW)
+    noise = seen_by_the_l2_alone(scan + RNG.normal(0.0, 0.012, scan.shape), np.vstack([scan, walls]))
+    # The end of an open leaf, hidden from the small LiDAR: single points of the L2 lay 4 cm in the lane, and the path
+    # jumped every second (simulation, 2026-12-23).
+    leaf = np.array([(WALL_X + 0.76, 1.0 + 0.30), (WALL_X + 0.79, 1.0 + 0.30), (WALL_X + 0.76, 1.0 + 0.27)])
+    standing = np.array([(WALL_X + 0.40, y) for y in (0.95, 0.98, 1.01, 1.04)])         # in the middle of the way
+    results = []
+    for more in (np.empty((0, 2)), noise, leaf, standing):
+        doors = DoorPath(walls, HALF_CELL)
+        doors.set_path(slanted())
+        doors.look((1.1, 0.8), scan)
+        results.append((doors.result((1.1, 0.8, 0.1), scan, more), doors.waiting))
+        assert doors.precise
+    assert not results[0][1] and all(np.array_equal(made, results[0][0]) and not waiting for made, waiting in results[1:3])
+    assert results[3][1] == "blocked"

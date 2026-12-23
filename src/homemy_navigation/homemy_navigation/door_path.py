@@ -282,6 +282,22 @@ def clearance(points: np.ndarray, obstacles: np.ndarray) -> float:
     return float(np.sqrt(((points[:, None, :] - obstacles[None, :, :]) ** 2).sum(-1).min()))
 
 
+def seen_by_the_l2_alone(points: np.ndarray, known: np.ndarray, near: float = 0.08, cell: float = 0.03) -> np.ndarray:
+    """What stands above or below the plane of the small LiDAR, such as a drawer or a table top, one point per cell.
+
+    Walls, door posts, and leaves are in ``known`` (scan and map) more exactly than the L2 measures them: its points
+    within 8 cm of them are left out, or its noise would make a narrow door look tighter than it is.
+    """
+
+    if len(points) == 0:
+        return np.empty((0, 2))
+    points = (np.unique(np.floor(points[:, :2] / cell).astype(int), axis=0) + 0.5) * cell
+    if len(known) == 0:
+        return points
+    far = [np.sqrt(((part[:, None, :] - known[None, :, :]) ** 2).sum(-1).min(axis=1)) > near for part in np.array_split(points, len(points) // 500 + 1)]
+    return points[np.concatenate(far)]
+
+
 def join(path: np.ndarray, to: np.ndarray, yaw: float, obstacles: np.ndarray, limits: Limits, turn_free: bool) -> Optional[tuple]:
     """(cost, path) that leaves the given path where ``to`` needs the least turning, and arrives there in direction yaw.
 
@@ -577,7 +593,7 @@ class DoorPath:
                 for key, value in sides(seen, scan).items():
                     p.picture[key] = 0.7 * p.picture.get(key, value) + 0.3 * value
 
-    def _still_fits(self, ahead: List[Passage], robot, scan: np.ndarray) -> bool:
+    def _still_fits(self, ahead: List[Passage], robot, scan: np.ndarray, more: np.ndarray) -> bool:
         """The last path is still right: no door has moved, and nothing came close.
 
         Working it out afresh every second lets it jump between two ways that are about equally good. At every jump
@@ -595,24 +611,31 @@ class DoorPath:
             if abs(across) > 0.007 or abs(turn) > math.radians(0.8):
                 return False
             if p.seen is not None:
-                if occupied(replace(p.used, door=door), scan, self.limits, -0.30, p.after):
+                if occupied(replace(p.used, door=door), np.vstack([scan, more]), self.limits, -0.30, p.after):
                     return False
                 q = door.local(scan)
                 lane &= (np.abs(q[:, 0]) > 0.35) | (np.abs(q[:, 1]) > 0.70)
         here = int(np.hypot(self.last[:, 0] - robot[0], self.last[:, 1] - robot[1]).argmin())
         coming = self.last[here:here + int(2.0 / self.limits.step)]
-        close = scan[lane]
+        close = np.vstack([scan[lane], more])
         close = close[np.hypot(close[:, 0] - robot[0], close[:, 1] - robot[1]) < 2.0]
         return clearance(coming, close) > self.limits.half_width - 0.01
 
-    def result(self, robot, scan: np.ndarray) -> np.ndarray:
+    def result(self, robot, scan: np.ndarray, more: np.ndarray = np.empty((0, 2))) -> np.ndarray:
         """The path to drive now. Without a door on it, it is the planner's path, point for point.
 
+        more: obstacles that the scan does not show (seen_by_the_l2_alone). Doors are measured without them. What stands
+        out at the edge of a narrow lane, such as a door handle, stays the business of the L2's stop zones.
         Sets ``precise`` (a narrow door is near: drive slowly and exactly) and ``waiting`` (why the path ends in front
         of a door, or "").
         """
 
         path, keep, ahead = self.path, 0, [p for p in self.passages if not p.passed]
+        for p in ahead:
+            # Its noise of a few centimetres decides nothing at the edges of a narrow lane, beside posts and leaf.
+            q = np.abs((p.seen or p.door).local(more))
+            at_the_edge = (q[:, 0] < self.limits.longest) & (np.abs(q[:, 1] - self.limits.half_width) < 0.10)
+            more = more[~at_the_edge] if p.width() < self.limits.narrow else more
         self.precise, self.waiting, reasons = False, "", []
         for p in ahead:
             door = p.seen or p.door
@@ -624,13 +647,14 @@ class DoorPath:
         # What lies behind the robot is done. A path that may still leave the planner's path there does not come past it.
         coming = self.fine[self.at:self.at + int(1.5 / self.limits.step)]
         self.at += int(np.hypot(coming[:, 0] - robot[0], coming[:, 1] - robot[1]).argmin())
-        if not any(reasons) and self._still_fits(ahead, robot, scan):
+        if not any(reasons) and self._still_fits(ahead, robot, scan, more):
             return self.last
         if ahead:
             path, keep = np.vstack([self.fine[:self.at], robot[:2], self.fine[self.at + 1:]]), self.at
         for p, following, why in zip(ahead, ahead[1:] + [None], reasons):
             door, standing = p.seen or p.door, p is ahead[0]
-            made = None if why else straighten(path, door, scan if p.seen is not None else self.walls, self.limits, keep,
+            obstacles = np.vstack([scan if p.seen is not None else self.walls, more])
+            made = None if why else straighten(path, door, obstacles, self.limits, keep,
                                                following and (following.seen or following.door), standing)
             if made is None and not why and p.width() < self.limits.narrow and p.seen is not None:
                 why = "blocked"
@@ -640,7 +664,7 @@ class DoorPath:
             p.fitted, p.used = made is not None, made[3] if made is not None else None
             if why:
                 self.waiting = why
-                path = up_to(path, door, scan if p.seen is not None else self.walls, self.limits, keep, standing)
+                path = up_to(path, door, obstacles, self.limits, keep, standing)
                 break
             if made is not None:
                 path, keep, p.after = made[:3]
@@ -648,6 +672,7 @@ class DoorPath:
             path = self.path
         for p in ahead:
             if p.fitted:
-                path = ease_in(path, p.used, robot, p.after, scan if p.seen is not None else self.walls, self.limits)
+                obstacles = np.vstack([scan if p.seen is not None else self.walls, more])
+                path = ease_in(path, p.used, robot, p.after, obstacles, self.limits)
         self.last = path
         return path

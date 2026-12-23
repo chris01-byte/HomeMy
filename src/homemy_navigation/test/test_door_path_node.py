@@ -11,9 +11,10 @@ rclpy = pytest.importorskip("rclpy")
 from geometry_msgs.msg import PoseStamped, TransformStamped          # noqa: E402
 from nav2_msgs.action import SmoothPath                               # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Path                          # noqa: E402
-from sensor_msgs.msg import LaserScan                                 # noqa: E402
+from rclpy.duration import Duration                                   # noqa: E402
+from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 
-from homemy_navigation.door_path import Limits                          # noqa: E402
+from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import DoorPathNode             # noqa: E402
 
 DOOR_X, DOOR_Y, OFF = 2.0, 1.0, 0.04          # the real door lies 4 cm beside the one on the map
@@ -153,3 +154,38 @@ def test_near_a_narrow_door_the_exact_controller_drives(node):
     node.doors.limits = Limits(narrow=0.85)
     ask(node, planned())
     assert told == ["FollowPath", "Door"]
+
+
+def cloud(node, points, age=0.0) -> PointCloud2:
+    """Points in base_footprint, in the format of homemy_l2."""
+
+    data = np.zeros((len(points), 5), dtype="<f4")
+    data[:, :3] = points
+    message = PointCloud2(height=1, width=len(points), point_step=20, row_step=20 * len(points), is_dense=True, data=data.tobytes())
+    message.header.frame_id = "base_footprint"
+    message.header.stamp = (node.get_clock().now() - Duration(seconds=age)).to_msg()
+    return message
+
+
+@pytest.mark.parametrize("height, age, counts", [(0.6, 0.0, True), (1.6, 0.0, False), (0.6, 3.0, False)])
+def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, counts):
+    """An open drawer in front of the door; a lamp above the robot and an old cloud change nothing."""
+
+    node.map = grid()
+    stand(node, 0.6, 0.85)
+    footprint = TransformStamped()
+    footprint.header.frame_id, footprint.child_frame_id = "base_link", "base_footprint"
+    footprint.transform.translation.x, footprint.transform.rotation.w = -0.0906, 1.0
+    node.tf.set_transform_static(footprint, "test")
+    node.scan = scan(node, 0.6, 0.85)
+    before, status = ask(node, planned())
+    assert status["reason"] == "" and status["doors"][0]["measured"]
+    drawer = np.array([(x, y, height) for x in np.arange(0.95, 1.25, 0.02) for y in np.arange(0.35, 0.68, 0.02)])      # x, y on the map
+    node.cloud = cloud(node, drawer - (0.6 - 0.0906, 0.85, 0.0), age)
+    after, _ = ask(node, planned())
+    way = np.array([(p.pose.position.x, p.pose.position.y) for p in after.poses])
+    if counts:
+        assert clearance(way, drawer[:, :2]) > Limits().half_width + 0.02 > clearance(
+            np.array([(p.pose.position.x, p.pose.position.y) for p in before.poses]), drawer[:, :2])
+    else:
+        assert after == before
