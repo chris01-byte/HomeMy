@@ -4,7 +4,6 @@
     "AGENTS.md",
     "CURRENT_STATE.md"
   ],
-  "max_bundle_characters": 36000,
   "areas": {
     "architecture": {
       "when": "package boundaries, system design, or ownership",
@@ -12,6 +11,12 @@
         "README.md",
         "contracts/README.md",
         "docs/README.md"
+      ]
+    },
+    "software-concept": {
+      "when": "overall robot software concept, missions, fetch and bring, drive to room, places, operating modes, movement authority, stage plan, or what to build next",
+      "files": [
+        "docs/architecture/softwarekonzept.md"
       ]
     },
     "transfers": {
@@ -31,14 +36,17 @@
       "when": "ESS23-RS drivebase, Modbus, encoder odometry, chassis measurements, or drive commissioning",
       "files": [
         "contracts/hardware/drivebase-commissioning.md",
+        "src/homemy_drivebase/README.md",
         "integration/roboter_ws/TRANSFER_MANIFEST.md"
       ]
     },
     "lidar": {
-      "when": "STL-27L LiDAR, scan normalization, LiDAR frames, masks, or LiDAR commissioning",
+      "when": "STL-27L LiDAR, scan normalization, LiDAR frames, masks, blind sectors, slot webs, or LiDAR commissioning",
       "files": [
         "contracts/hardware/lidar-commissioning.md",
-        "integration/roboter_ws/TRANSFER_MANIFEST.md"
+        "docs/decisions/2026-11-16-lidar-slot-and-support-webs.md",
+        "integration/roboter_ws/TRANSFER_MANIFEST.md",
+        "src/homemy_lidar_bringup/README.md"
       ]
     },
     "navigation": {
@@ -48,10 +56,35 @@
         "integration/roboter_ws/TRANSFER_MANIFEST.md"
       ]
     },
-    "obstacle-protection": {
-      "when": "STL-27L obstacle protection, OAK 4D depth, protection volumes, local safe stop, or OAK commissioning",
+    "mapping-app": {
+      "when": "manual mapping, gamepad or DualShock driving, teleoperation, map saving, map versions, rooms, room overlay, or the HomeMy app",
       "files": [
-        "contracts/hardware/obstacle-protection.md"
+        "docs/decisions/2026-11-16-manual-mapping-and-app-room-management.md",
+        "docs/transfers/roboter_ws/2026-11-16-manual-mapping-and-app-candidates.md"
+      ]
+    },
+    "app": {
+      "when": "iPhone app, Swift, SwiftUI, rosbridge, app bridge contract, mapping-mode switch, stop button, mock bridge, robot side of the app, map store, room manager, or app simulation",
+      "files": [
+        "contracts/api/app-bridge.md",
+        "ios/HomeMy/README.md",
+        "src/homemy_bringup/README.md"
+      ]
+    },
+    "imu": {
+      "when": "HWT601 IMU, yaw rate, gyro bias, tile joints, encoder and IMU fusion, EKF odometry, or IMU commissioning",
+      "files": [
+        "contracts/hardware/imu-commissioning.md",
+        "src/homemy_state_estimation/README.md",
+        "docs/transfers/roboter_ws/2026-11-16-hwt601-imu-state-estimation.md",
+        "integration/roboter_ws/TRANSFER_MANIFEST.md"
+      ]
+    },
+    "obstacle-protection": {
+      "when": "STL-27L obstacle protection, OAK-D-S2 depth, protection volumes, local safe stop, or OAK commissioning",
+      "files": [
+        "contracts/hardware/obstacle-protection.md",
+        "docs/decisions/2026-11-17-oak-d-s2-camera.md"
       ]
     },
     "semantic-perception": {
@@ -115,7 +148,8 @@
       "when": "systemd, customer boot, developer mode, status LED, or power-on",
       "files": [
         "contracts/ros/system-lifecycle.md",
-        "contracts/hardware/customer-power-on.md"
+        "contracts/hardware/customer-power-on.md",
+        "src/homemy_boot_manager/README.md"
       ]
     },
     "ai-health": {
@@ -129,6 +163,47 @@
       "files": [
         "docs/decisions/README.md",
         "CURRENT_STATE.md"
+      ]
+    },
+    "manual-drive": {
+      "when": "driving with the DualShock 4 controller, teleop, joy_node, controller loss, motion gate, reactive protection, or cmd_vel ownership",
+      "files": [
+        "contracts/hardware/manual-drive.md",
+        "contracts/ros/motion-gate.md",
+        "src/homemy_motion_gate/README.md"
+      ]
+    },
+    "simulation": {
+      "when": "test stand, simulated drive, LiDAR or IMU, test apartment world, simulated operator, drive_sim profile, SLAM mapping in simulation, or end-to-end driving tests",
+      "files": [
+        "src/homemy_simulation/README.md",
+        "src/homemy_bringup/README.md",
+        "src/homemy_navigation/README.md"
+      ]
+    },
+    "robot-model": {
+      "when": "robot model, URDF, frames, base_link, CAD dimensions, footprint, OAK tilt in the model",
+      "files": [
+        "src/homemy_description/README.md",
+        "src/homemy_description/config/geometry.yaml"
+      ]
+    },
+    "missions": {
+      "when": "drive to a room, go_to_room, mission manager, Nav2, AMCL, localization on the saved map, localization ready, room navigation goals, or mission app UI",
+      "files": [
+        "contracts/api/app-bridge.md",
+        "src/homemy_mission/README.md",
+        "src/homemy_navigation/README.md"
+      ]
+    },
+    "bring-up": {
+      "when": "first start on the real robot, the robot launch profile, local robot values, commissioning order of drive, LiDAR, and IMU",
+      "files": [
+        "docs/runbooks/first-bring-up.md",
+        "src/homemy_bringup/README.md",
+        "contracts/hardware/drivebase-commissioning.md",
+        "contracts/hardware/lidar-commissioning.md",
+        "contracts/hardware/imu-commissioning.md"
       ]
     }
   }

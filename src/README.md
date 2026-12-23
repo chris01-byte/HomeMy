@@ -1,6 +1,31 @@
 # ROS 2 Source Packages
 
-This directory will contain HomeMy-owned ROS 2 packages. It starts deliberately empty: package names and boundaries follow accepted contracts, not a bulk import.
+HomeMy-owned ROS 2 packages for ROS 2 Jazzy. Package names and boundaries follow accepted contracts, not a bulk import.
+
+## Existing Packages
+
+| Package | Purpose | Origin |
+| --- | --- | --- |
+| `homemy_map_manager` | versioned map store for the app | ported from Amadeus `robot_map_manager` at `05439c7` |
+| `homemy_room_manager` | rooms drawn in the app, bound to one map version | ported from Amadeus `semantic_map_manager` at `05439c7` |
+| `homemy_mapping_mode` | mapping mode switched from the app | new |
+| `homemy_description` | robot model (URDF) with CAD dimensions | new |
+| `homemy_manual_drive` | controller profile: pressed drives, released stops | ported from Amadeus `robot_bringup` at `05439c7` |
+| `homemy_motion_gate` | the one place that lets drive commands through, with reactive obstacle protection | rewritten after Amadeus `cmd_vel_mission_gate` at `05439c7` |
+| `homemy_lidar_bringup` | STL-27L: pinned vendor driver and its configuration, scan normalisation, blind-sector mask, check tool; the real scan is locked away from consumers by default | normalisation and vendor pin ported from Amadeus `amadeus_lidar_bringup` at `05439c7`; mask and check tool new |
+| `homemy_navigation` | slam_toolbox profile for the mapping run | settings from Amadeus at `05439c7` and `940a748` |
+| `homemy_drivebase` | driver of the two ESS23-RS drive motors over RS485; non-moving by default | ported from Amadeus `base_hardware` at `05439c7` |
+| `homemy_state_estimation` | HWT601 IMU: read-only reader and yaw-rate aid for the odometry; fusing it into the odometry is opt-in | reader ported from Amadeus `robot_state_estimation` at `08a4b9a`; yaw-rate aid new |
+| `homemy_boot_manager` | until the PMU exists: a bridge that reports a fixed lifecycle state and a fixed emergency-stop signal | new |
+| `homemy_simulation` | test stand (simulated drive, LiDAR, odometry, IMU), simulated controller and operator, synthetic map; simulation only | test stand ported from the Amadeus test stand at `940a748`; rest new |
+| `homemy_bringup` | launch profiles `app_backend`, `app_sim`, `drive_sim`; end-to-end tests | new |
+
+The robot is started with `homemy_bringup/launch/robot.launch.py` (`docs/runbooks/first-bring-up.md`). Three packages talk to hardware: `homemy_drivebase` (as delivered it sends nothing to the motors), `homemy_lidar_bringup` (as delivered the scan reaches no consumer), and `homemy_state_estimation` (read-only; as delivered the IMU influences nothing). The only velocity publisher is the motion gate; in the `drive_sim` profile its commands reach the drive driver, which is unlocked there only against simulated motors. Contracts: `contracts/api/app-bridge.md`, `contracts/hardware/manual-drive.md`, `contracts/ros/motion-gate.md`.
+
+```bash
+colcon build --base-paths src
+colcon test --base-paths src
+```
 
 ## Intended Roles
 
@@ -11,8 +36,8 @@ This directory will contain HomeMy-owned ROS 2 packages. It starts deliberately 
 
 ## Appliance Roles Planned
 
-- homemy_boot_manager: lifecycle state machine, bounded health checks, and customer-mode readiness decision.
-- homemy_status_display: customer-visible state, error code, message, and next action.
+- homemy_boot_manager: lifecycle state machine, bounded health checks, and customer-mode readiness decision. It publishes the lifecycle state that the ESP32 shows on the LED strip. Today the package holds only the bridge.
+- homemy_power_link: heartbeat and lifecycle state to the ESP32 in the power management unit, which drives the LED strip. Error code, message, and next action reach the app, not a display.
 - homemy_bringup: local stack composition for developer and customer profiles; it must begin in a safe state.
 
 ROS packages expose explicit startup, readiness, failure, and shutdown behavior. They must not require a desktop session, shell startup file, open terminal, or interactive input.
