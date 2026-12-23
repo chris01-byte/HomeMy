@@ -116,13 +116,16 @@ static uint16_t edges_take(void)
     return f;
 }
 
-/* ---- current watch during the switch-on ramp (FW-67) ----------------------------------------------------------- */
-/* On a short circuit the motion MOSFETs overheat in the slow switch-on ramp before the hardware protection reacts.
- * A timer interrupt therefore reads the motion current every 0.2 ms and closes the gate by itself. It runs from IRAM,
- * so that not even a flash access holds it up. */
+/* ---- fast watch (pins.fast_watch) ------------------------------------------------------------------------------- */
+/* On a short circuit the motion MOSFETs overheat in the slow switch-on ramp before the hardware protection reacts, and
+ * without a chopper braking lifts the motion bus by volts per millisecond. A timer interrupt therefore reads the
+ * motion current or the bus voltage every 0.2 ms and closes the gate by itself. It runs from IRAM, so that not even a
+ * flash access holds it up. */
 #define WATCH_PERIOD_US 200
 static gptimer_handle_t watch;
 static int watch_raw;                               /* converter value of the limit */
+static uint8_t watch_kind;                          /* PMU_FW_* */
+static adc_channel_t watch_chan;
 static volatile bool watch_running, watch_trip;
 static volatile int watch_trip_raw;
 static bool request;                                /* level given to ESP_MOTION_REQUEST */
@@ -133,7 +136,7 @@ static bool IRAM_ATTR on_watch(gptimer_handle_t t, const gptimer_alarm_event_dat
     (void)e;
     (void)ctx;
     int r;
-    if (watch_running && !watch_trip && adc_oneshot_read_isr(adc, chan[A_IMON], &r) == ESP_OK && r > watch_raw) {
+    if (watch_running && !watch_trip && adc_oneshot_read_isr(adc, watch_chan, &r) == ESP_OK && r > watch_raw) {
         gpio_ll_set_level(&GPIO, PIN_MOTION_REQUEST, 0);
         watch_trip_raw = r;
         watch_trip = true;
@@ -165,14 +168,7 @@ static int raw_for_mv(int i, int32_t mv)
     return lo;
 }
 
-static void watch_start(int32_t limit_mv)
-{
-    watch_raw = raw_for_mv(A_IMON, limit_mv);
-    watch_trip = false;
-    watch_running = true;
-    gptimer_set_raw_count(watch, 0);
-    ESP_ERROR_CHECK(gptimer_start(watch));
-}
+static int watch_input(void) { return watch_kind == PMU_FW_BUS_VOLTAGE ? A_MOTION : A_IMON; }
 
 static void watch_stop(void)
 {
@@ -181,16 +177,27 @@ static void watch_stop(void)
     gptimer_stop(watch);
 }
 
+static void watch_start(uint8_t kind, int32_t limit_mv)
+{
+    watch_stop();
+    watch_kind = kind;
+    watch_chan = chan[watch_input()];
+    watch_raw = raw_for_mv(watch_input(), limit_mv);
+    watch_trip = false;
+    watch_running = true;
+    gptimer_set_raw_count(watch, 0);
+    ESP_ERROR_CHECK(gptimer_start(watch));
+}
+
 /* ESP_MOTION_REQUEST is written only when it changes, so that the interrupt keeps the last word. */
 static void write_request(const pmu_pins_t *p)
 {
-    if (p->motion_request != request) {
-        request = p->motion_request;
-        if (request) watch_start(p->ramp_limit_mv);
-        gpio_set_level(PIN_MOTION_REQUEST, request);
-        if (request && watch_trip) gpio_set_level(PIN_MOTION_REQUEST, 0);
-    }
-    if (!p->ramp_watch) watch_stop();
+    if (p->fast_watch == PMU_FW_NONE) watch_stop();
+    else if (!watch_running || p->fast_watch != watch_kind) watch_start(p->fast_watch, p->fast_limit_mv);
+    if (p->motion_request == request) return;
+    request = p->motion_request;
+    gpio_set_level(PIN_MOTION_REQUEST, request);
+    if (request && watch_trip) gpio_set_level(PIN_MOTION_REQUEST, 0);
 }
 
 /* ---- init, read, write ------------------------------------------------------------------------------------- */
@@ -275,10 +282,10 @@ void board_read(pmu_raw_t *raw)
     pmu_ina_measure(&monitor, esp_log_timestamp(), &raw->ina_mv, &raw->ina_ma, &raw->ina_dc);
     raw->ina_error_permille = pmu_ina_error_permille(&monitor);
     raw->ina_memory_fault = monitor.memory_fault;
-    raw->ramp_trip = watch_trip && request;
+    raw->fast_trip = watch_trip && request ? watch_kind : PMU_FW_NONE;
     int mv = 0;
-    if (raw->ramp_trip && cali[A_IMON]) adc_cali_raw_to_voltage(cali[A_IMON], watch_trip_raw, &mv);
-    raw->ramp_trip_mv = mv;
+    if (raw->fast_trip && cali[watch_input()]) adc_cali_raw_to_voltage(cali[watch_input()], watch_trip_raw, &mv);
+    raw->fast_trip_mv = mv;
 }
 
 #endif

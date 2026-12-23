@@ -61,7 +61,7 @@ All other identifiers in 0x300–0x33F are reserved.
 | 3 | mode: 0 customer, 1 developer |
 | 4–7 | reserved |
 
-A heartbeat is valid if it arrived within `heartbeat_stale_ms` and its counter differs from the previous one. Only while the heartbeat is valid does the PMU serve the hardware watchdog `ESP_WDI` (FW-20).
+A heartbeat is valid if it arrived within `heartbeat_stale_ms`, its counter differs from the previous one and its state is one of the eight above. Only while the heartbeat is valid does the PMU serve the hardware watchdog `ESP_WDI` (FW-20).
 
 ### TIME_SYNC (0x308)
 
@@ -108,17 +108,17 @@ Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 a
 
 | Code | Command | Effect |
 |---|---|---|
-| 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63) and for the chopper ready signal (FW-74); only then ENABLED. Linux moves drives only while the state is ENABLED. Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
+| 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63) and for the chopper ready signal (FW-74); only then ENABLED. Linux moves drives only while the state is ENABLED; in STOPPING_PLANNED it moves only what PARK_ARMS asks for (stop base and lift, lay down the arms). Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
 | 0x02 | MOTION_STOP_PLANNED | Request PARK_ARMS, lock motion when ARMS_PARKED is set or after `arms_park_max_ms` (FW-64). |
 | 0x03 | MOTION_STOP_NOW | Lock motion immediately. |
 | 0x10 | SHUTDOWN_REQUEST | Start the controlled shutdown (below). Byte 2: reason given by Linux. |
 | 0x11 | POWEROFF_READY | Linux has stopped its services and powers off now. |
 | 0x20 | FAULT_ACKNOWLEDGE | Bytes 2–3: event code, 0 = all events with clearing "quittung" whose cause is gone. |
 | 0x21 | SERVICE_CLEAR | Bytes 2–3: event code of class "service" (stored defect). Only with motion locked and after a passed test; sent only from the service page after a person has repaired or checked the part. |
-| 0x30 | CALIBRATE_BUS_ADC | Adjust SYS and MOTION bus readings to the INA228 under the conditions of FW-34. |
+| 0x30 | CALIBRATE_BUS_ADC | Adjust SYS and MOTION bus readings to the INA228, both or none (FW-34). Only with motion enabled, 0.5 to 10 A of battery current, no braking in the last second, and both readings within 2.5 V of the battery: a larger deviation is a fault, not an offset. |
 | 0x31 | CALIBRATE_HALL_ZERO | Set the Hall-sensor zero; only while not charging (FW-93). Byte 2 = 1: a person has confirmed that the charging plug is out (`pmu-battery.md`). |
 | 0x40 | PMU_RESTART | Only with motion locked, not while shutting down and not after a detected motion switch defect. Keeps `ESP_MAIN_HOLD` through the restart (FW-83). |
-| 0x41 | LED_TEST | Byte 2: LED state to show, byte 3: duration in s. |
+| 0x41 | LED_TEST | Byte 2: LED state to show, byte 3: duration in s, at most 10. Refused, and ended, while the LED shows FAULT, during a shutdown and without a heartbeat. |
 | 0x50 | UPDATE_CONFIRM | Accept the running firmware after an update. |
 
 Calibration commands change parameters of class `kalibrierung` like a parameter write; they are not stored until SAVE_ALL.

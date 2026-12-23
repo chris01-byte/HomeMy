@@ -4,7 +4,10 @@
 
 #define P(name) ((int32_t)pmu_param_get(&a->params, PMU_P_##name))
 #define VALID(v) ((v) != PMU_MEAS_INVALID)
-#define PMU_CAL_MAX_MA 5000          /* FW-34: calibrate the bus readings only at small current */
+#define PMU_CAL_MIN_MA 500           /* FW-34: calibrate the bus readings only at small current, not while braking */
+#define PMU_CAL_MAX_MA 10000
+#define PMU_CAL_MAX_OFF_MV 2500
+#define PMU_LED_TEST_MAX_S 10
 #define STATUS_MIN_GAP_MS 10u
 
 static void send(pmu_app_t *a, uint16_t id, const uint8_t f[8])
@@ -96,24 +99,29 @@ static int32_t vmax(const pmu_meas_t *x)
     return m;
 }
 
+/* Both bus readings are set to the INA228 value, or none of them. Conditions: motion enabled, some current so that both
+ * switches conduct, but no braking (the buses would really be higher), and both readings already roughly right: a
+ * larger deviation is a fault that a calibration would hide. */
 static uint8_t calibrate_bus(pmu_app_t *a, uint8_t *reason, uint32_t *detail)
 {
     const pmu_meas_t *x = &a->meas;
-    bool chop_active = !(a->raw.inputs & PMU_IN_CHOP_ACTIVE_N);
-    if (!pmu_mo_open(&a->mo) || !VALID(x->batt_mv) || !VALID(x->batt_ma) || x->batt_ma > PMU_CAL_MAX_MA ||
-        x->batt_ma < -PMU_CAL_MAX_MA || chop_active || a->raw.adc_sys_mv <= 0 || a->raw.adc_motion_mv <= 0 ||
-        !VALID(x->sys_mv) || !VALID(x->motion_mv)) {
-        *reason = PMU_REASON_STATE;
+    *reason = PMU_REASON_STATE;
+    if (!pmu_mo_open(&a->mo) || !VALID(x->batt_mv) || !VALID(x->batt_ma) || !VALID(x->sys_mv) || !VALID(x->motion_mv) ||
+        x->batt_ma < PMU_CAL_MIN_MA || x->batt_ma > PMU_CAL_MAX_MA || a->chop_on_last_s || a->chop_on_ms ||
+        x->sys_mv - x->batt_mv > PMU_CAL_MAX_OFF_MV || x->batt_mv - x->sys_mv > PMU_CAL_MAX_OFF_MV ||
+        x->motion_mv - x->batt_mv > PMU_CAL_MAX_OFF_MV || x->batt_mv - x->motion_mv > PMU_CAL_MAX_OFF_MV)
         return PMU_CR_REJECTED;
-    }
     int64_t g_sys = ((int64_t)x->batt_mv - P(SYS_ADC_OFFSET_MV)) * 1000000000 /
                     ((int64_t)a->raw.adc_sys_mv * PMU_BUS_DIVIDER_E3);
     int64_t g_mot = ((int64_t)x->batt_mv - P(MOTION_ADC_OFFSET_MV)) * 1000000000 /
                     ((int64_t)a->raw.adc_motion_mv * PMU_BUS_DIVIDER_E3);
+    int64_t old = P(SYS_ADC_GAIN_PPM);
     pmu_param_status_t s1 = pmu_param_write(&a->params, 0x0601, g_sys, true, PMU_SRC_CALIBRATION);
-    pmu_param_status_t s2 = pmu_param_write(&a->params, 0x0603, g_mot, true, PMU_SRC_CALIBRATION);
+    pmu_param_status_t s2 = s1 == PMU_PS_OK ? pmu_param_write(&a->params, 0x0603, g_mot, true, PMU_SRC_CALIBRATION) : PMU_PS_OK;
+    if (s2 != PMU_PS_OK) pmu_param_write(&a->params, 0x0601, old, true, PMU_SRC_CALIBRATION);
     *detail = (uint32_t)s1 | ((uint32_t)s2 << 8);
-    if (s1 != PMU_PS_OK || s2 != PMU_PS_OK) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
+    if (s1 != PMU_PS_OK || s2 != PMU_PS_OK) return PMU_CR_REJECTED;
+    *reason = 0;
     return PMU_CR_DONE;
 }
 
@@ -162,6 +170,12 @@ static bool self_test_ok(pmu_app_t *a)
 {
     return pmu_hb_valid(&a->hb, a->now, (uint32_t)P(HEARTBEAT_STALE_MS)) && VALID(a->meas.batt_mv) &&
            pmu_params_set_valid(&a->params) && a->ev.log_write_errors == 0;
+}
+
+static bool led_test_refused(const pmu_app_t *a)
+{
+    return a->lc.shutting_down || a->lc.out.released || a->lc.out.led_state == PMU_LC_FAULT ||
+           !pmu_hb_valid(&a->hb, a->now, (uint32_t)P(HEARTBEAT_STALE_MS));
 }
 
 static void handle_command(pmu_app_t *a, const uint8_t d[8])
@@ -218,9 +232,11 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
         } else a->restart_requested = true;
         break;
     case PMU_CMD_LED_TEST:
-        if (c.args[0] > PMU_LC_SHUTTING_DOWN) { r.result = PMU_CR_BAD_ARGUMENT; break; }
+        if (c.args[0] > PMU_LC_SHUTTING_DOWN || c.args[1] > PMU_LED_TEST_MAX_S) { r.result = PMU_CR_BAD_ARGUMENT; break; }
+        if (led_test_refused(a)) { r.result = PMU_CR_REJECTED; r.reason = PMU_REASON_STATE; break; }
         a->led_test_state = c.args[0];
-        a->led_test_until = a->now + 1000u * c.args[1];
+        a->led_test_ms = a->now;
+        a->led_test_len = 1000u * c.args[1];
         break;
     case PMU_CMD_UPDATE_CONFIRM:                 /* FW-83: self-test passed and Linux has checked the version */
         r.result = pmu_up_confirm(&a->up, self_test_ok(a), a->now);
@@ -571,6 +587,10 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     bool chop_ready = !(in & PMU_IN_CHOP_READY_N);
     pmu_ev_set(&a->ev, PMU_EV_CHOP_NOT_READY, chopper_lost(a, chop_ready, now, dt), v, now);
     bool ov_no_chop = pmu_mo_open(&a->mo) && !chop_ready && VALID(v) && v > P(OV_NO_CHOPPER_STOP_MV);
+    if (raw->fast_trip == PMU_FW_BUS_VOLTAGE) {       /* the platform has already closed the gate */
+        ov_no_chop = true;
+        v = pmu_bus_mv(raw->fast_trip_mv, P(MOTION_ADC_GAIN_PPM), P(MOTION_ADC_OFFSET_MV));
+    }
     pmu_ev_set(&a->ev, PMU_EV_OV_NO_CHOPPER_STOP, ov_no_chop, v, now);
     /* The ready signal must be able to go away: with an empty motion bus the chopper control has no supply. */
     bool stuck_ready = pmu_delay_update(&a->f_chop_stuck_ready, pmu_mo_locked(&a->mo) && chop_ready &&
@@ -662,7 +682,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
                          .latch_value = dt >= PMU_WATCHDOG_GAP_MS ? 4 : low & PMU_IN_MAIN_FAULT_N ? 3 : 2,
                          .batt_mv = x->batt_mv, .sys_mv = x->sys_mv, .motion_mv = x->motion_mv,
                          .motion_ma = x->motion_ma, .batt_ma = x->batt_ma,
-                         .ramp_trip_ma = raw->ramp_trip ? pmu_imon_ma(raw->ramp_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))
+                         .ramp_trip_ma = raw->fast_trip == PMU_FW_RAMP_CURRENT ? pmu_imon_ma(raw->fast_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))
                                                         : PMU_MEAS_INVALID};
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
 
@@ -710,10 +730,17 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->main_hold = a->lc.out.main_hold;
     out->motion_request = a->mo.out_request && !released;
     out->motion_reset = a->mo.out_reset && !released;
-    out->ramp_watch = out->motion_request && pmu_mo_ramp(&a->mo);
-    out->ramp_limit_mv = P(IMON_OFFSET_MV) + (int32_t)((int64_t)P(I_ENABLE_MAX_MA) * P(IMON_UV_PER_A) / 1000000);
+    out->fast_watch = !out->motion_request ? PMU_FW_NONE : pmu_mo_ramp(&a->mo) ? PMU_FW_RAMP_CURRENT
+                      : pmu_mo_open(&a->mo) && !chop_ready ? PMU_FW_BUS_VOLTAGE : PMU_FW_NONE;
+    if (out->fast_watch == PMU_FW_BUS_VOLTAGE)
+        out->fast_limit_mv = (int32_t)((int64_t)(P(OV_NO_CHOPPER_STOP_MV) - P(MOTION_ADC_OFFSET_MV)) * 1000000000 /
+                                       ((int64_t)PMU_BUS_DIVIDER_E3 * P(MOTION_ADC_GAIN_PPM)));
+    else
+        out->fast_limit_mv = P(IMON_OFFSET_MV) + (int32_t)((int64_t)P(I_ENABLE_MAX_MA) * P(IMON_UV_PER_A) / 1000000);
     out->wdi_enable = a->wdi_on && !released;
-    out->led_state = (int32_t)(a->led_test_until - now) > 0 ? a->led_test_state : a->lc.out.led_state;
+    /* A test must not hide a fault or a shutdown, nor pretend that Linux is alive. */
+    if (a->led_test_len && ((uint32_t)(now - a->led_test_ms) >= a->led_test_len || led_test_refused(a))) a->led_test_len = 0;
+    out->led_state = a->led_test_len ? a->led_test_state : a->lc.out.led_state;
     out->restart_requested = a->restart_requested;
     out->restart_off = a->lc.out.restart_off;
     out->restart_on = a->lc.out.restart_on;

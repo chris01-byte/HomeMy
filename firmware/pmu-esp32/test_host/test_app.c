@@ -87,7 +87,7 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
     bool gate = (o->motion_request && b->armed) || b->switch_stuck;
     if (!o->motion_request) b->tripped = false;
     b->gate = gate;
-    if (gate && o->ramp_watch && !b->no_fast_watch && 17 + b->short_a * 9.995 > o->ramp_limit_mv) {
+    if (gate && o->fast_watch == PMU_FW_RAMP_CURRENT && !b->no_fast_watch && 17 + b->short_a * 9.995 > o->fast_limit_mv) {
         b->tripped = true;                                                 /* the platform closes the gate itself */
         b->trip_a = b->short_a;
     }
@@ -107,7 +107,7 @@ static pmu_raw_t board_raw(const board_t *b)
                              : 3000 + (int32_t)lround((motion_a + b->other_a) * 1000),
                    .ina_dc = 400, .adc_sys_mv = bus_adc(b->sys_v), .adc_motion_mv = bus_adc(b->bus_v),
                    .adc_imon_mv = (int32_t)lround(17 + fmax(0, motion_a - b->imon_lost_a) * 9.995),
-                   .ramp_trip = b->tripped, .ramp_trip_mv = (int32_t)lround(17 + b->trip_a * 9.995),
+                   .fast_trip = b->tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + b->trip_a * 9.995),
                    .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
                    .adc_th20_mv = ntc_adc(35, 3380), .adc_th21_mv = ntc_adc(36, 3380), 
                    .adc_j15_mv = b->j15_open ? PMU_ADC_OVERRANGE : ntc_adc(b->j15_c, 3977),
@@ -244,6 +244,20 @@ static void step_inputs(uint16_t low)          /* one 10 ms cycle with these inp
 }
 
 /* ---- scenarios ------------------------------------------------------------------------------------------------ */
+/* Tries to enable for a second; true if the state ENABLED was ever reported. */
+static bool enable_reaches_enabled(void)
+{
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    bool seen = false;
+    for (int i = 0; i < 100; i++) {
+        run_ms(10);
+        seen |= status()[2] == PMU_MS_ENABLED;
+    }
+    return seen;
+}
+static void fresh(void) { world_init(); run_start(); CHECK(inhibit() == 0); }
+static void enabled(void) { fresh(); CHECK(enable_reaches_enabled() && status()[2] == PMU_MS_ENABLED); }
+
 static void test_start_enable_planned_stop(void)
 {
     world_init();
@@ -519,24 +533,25 @@ static void test_chopper_missing(void)
     CHECK(status()[2] == PMU_MS_ENABLED);                      /* filtered by chop_ready_wait_ms */
     run_ms(100);
     CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request);
+    CHECK(W.pins.fast_watch == PMU_FW_BUS_VOLTAGE && abs(W.pins.fast_limit_mv - 1374) <= 1);     /* 43.5 V */
+    W.t += 10;                                                 /* braking lifts the bus between two cycles */
+    pmu_raw_t raw = board_raw(&W.board);
+    raw.fast_trip = PMU_FW_BUS_VOLTAGE;
+    raw.fast_trip_mv = 1390;
+    uint8_t hb[8] = {W.lx.counter++, PMU_LC_READY, 0, 0, 0, 0, 0, 0};
+    tx(PMU_ID_HEARTBEAT, hb);
+    pmu_app_step(&W.app, &raw, W.t, &W.pins);
+    CHECK(!W.pins.motion_request && event_value(PMU_EV_OV_NO_CHOPPER_STOP) == 43997);
+
+    /* Without overvoltage the arms are laid down first. */
+    enabled();
+    W.board.chopper_works = false;
+    run_ms(350);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED);
     W.lx.flags = PMU_HB_ARMS_PARKED;                           /* reaches the PMU with the next heartbeat */
     run_ms(150);
     CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request);
 }
-
-/* Tries to enable for a second; true if the state ENABLED was ever reported. */
-static bool enable_reaches_enabled(void)
-{
-    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    bool seen = false;
-    for (int i = 0; i < 100; i++) {
-        run_ms(10);
-        seen |= status()[2] == PMU_MS_ENABLED;
-    }
-    return seen;
-}
-static void fresh(void) { world_init(); run_start(); CHECK(inhibit() == 0); }
-static void enabled(void) { fresh(); CHECK(enable_reaches_enabled() && status()[2] == PMU_MS_ENABLED); }
 
 static void test_enable_on_short(void)
 {
@@ -546,7 +561,7 @@ static void test_enable_on_short(void)
     CHECK(!enable_reaches_enabled() && !W.pins.motion_request);
     int32_t i = event_value(PMU_EV_ENABLE_OVERCURRENT);
     CHECK(i > 99000 && i < 101000 && (inhibit() & 1u << PMU_INH_FAULT_ACK));
-    CHECK(W.pins.ramp_limit_mv == 17 + 149);                                 /* 15 A at 9.995 mV/A plus zero */
+    CHECK(W.pins.fast_limit_mv == 17 + 149);                                 /* 15 A at 9.995 mV/A plus zero */
     W.board.short_a = 0;
     run_ms(7000);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
@@ -1011,6 +1026,48 @@ static void test_charging_in_app(void)
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
 }
 
+static void test_bus_calibration(void)
+{
+    enabled();
+    W.board.motion_a = 2;
+    W.board.sys_v = W.board.bus_v = 40;
+    run_ms(1200);
+    int64_t before = pmu_param_get(&W.app.params, PMU_P_SYS_ADC_GAIN_PPM);
+    W.board.chop_active = true;                                /* braking: the buses really are higher */
+    run_ms(100);
+    CHECK(command(PMU_CMD_CALIBRATE_BUS_ADC, 0, 0)[2] == PMU_CR_REJECTED);
+    W.board.chop_active = false;
+    run_ms(500);
+    CHECK(command(PMU_CMD_CALIBRATE_BUS_ADC, 0, 0)[2] == PMU_CR_REJECTED);
+    run_ms(2100);
+    CHECK(command(PMU_CMD_CALIBRATE_BUS_ADC, 0, 0)[2] == PMU_CR_DONE);
+    W.board.main_drop_v = 2.7;                                 /* a main switch that is not fully on is no offset */
+    run_ms(100);
+    CHECK(command(PMU_CMD_CALIBRATE_BUS_ADC, 0, 0)[2] == PMU_CR_REJECTED);
+    W.board.main_drop_v = 0;
+    W.board.no_load = true;
+    run_ms(100);
+    CHECK(command(PMU_CMD_CALIBRATE_BUS_ADC, 0, 0)[2] == PMU_CR_REJECTED);
+    CHECK(llabs(pmu_param_get(&W.app.params, PMU_P_SYS_ADC_GAIN_PPM) - before) < 1000);
+}
+
+static void test_led_test(void)
+{
+    fresh();
+    CHECK(command(PMU_CMD_LED_TEST, PMU_LC_OPERATING, 200)[2] == PMU_CR_BAD_ARGUMENT);
+    CHECK(command(PMU_CMD_LED_TEST, PMU_LC_OPERATING, 5)[2] == PMU_CR_DONE);
+    run_ms(100);
+    CHECK(W.pins.led_state == PMU_LC_OPERATING);
+    W.lx.alive = false;                                        /* green or cyan never without a heartbeat */
+    run_ms(700);
+    CHECK(W.pins.led_state == PMU_LC_FAULT && command(PMU_CMD_LED_TEST, PMU_LC_READY, 5)[2] == PMU_CR_REJECTED);
+    W.lx.alive = true;
+    run_ms(200);
+    CHECK(command(PMU_CMD_LED_TEST, PMU_LC_OPERATING, 1)[2] == PMU_CR_DONE);
+    run_ms(1100);
+    CHECK(W.pins.led_state == PMU_LC_READY);
+}
+
 static void test_hall_and_soc_in_app(void)
 {
     world_init();
@@ -1439,6 +1496,8 @@ int main(void)
     test_recorder_in_app();
     test_charging_in_app();
     test_hall_and_soc_in_app();
+    test_bus_calibration();
+    test_led_test();
     test_inputs_twice();
     test_open_sensor();
     test_bulk_reads();

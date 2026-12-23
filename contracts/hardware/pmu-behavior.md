@@ -47,7 +47,7 @@ Only then the state is ENABLED.
 
 ## Brake Chopper
 
-- While the gate is open, times without the ready signal add up and fade ten times slower; at `chop_ready_wait_ms`, or at five losses within 10 s, CHOP_NOT_READY stops motion as planned, above `ov_no_chopper_stop_mv` at once.
+- While the gate is open, times without the ready signal add up and fade ten times slower; at `chop_ready_wait_ms`, or at five losses within 10 s, CHOP_NOT_READY stops motion as planned, above `ov_no_chopper_stop_mv` at once. While the signal is missing, a timer interrupt reads the motion bus every 0.2 ms and closes the gate itself above that limit, because braking then lifts the bus by volts per millisecond.
 - `CHOP_ACTIVE_N` low for 1 s while the battery delivers more than `i_chop_stuck_ma`: CHOP_STUCK_ON, planned stop.
 - Bank sensor J15: above `t_chop_warn_dc` the PMU warns and sets REDUCE_LOAD (flatter braking ramps), above `t_chop_stop_dc` it stops motion as planned. Without a valid value no new enable is accepted (inhibit bit 4), but a running motion goes on, because the arms would drop. A healthy sensor below about 7 °C can read as missing.
 - "Ready" for 1 s with a discharged motion bus (below 2 V) proves that the signal is stuck: CHOP_READY_STUCK.

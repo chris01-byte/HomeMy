@@ -36,7 +36,7 @@ ereignisse:
   - {code: 0x0303, name: T_SHUTDOWN, bezeichnung: "Platinentemperatur: Herunterfahren", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Temperatur, 0,1 °C", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0304, name: T_SENSOR_INVALID, bezeichnung: "Temperaturfühler ungültig", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Fühler 1 TH20, 2 TH21, 3 J15", quelle: Vertrag}
   - {code: 0x0305, name: CHOP_TEMP_WARN, bezeichnung: "Bremswiderstand heiß", stufe: warnung, loeschen: auto, wert: "Temperatur J15, 0,1 °C", quelle: FW-73}
-  - {code: 0x0306, name: CHOP_DUTY_WARN, bezeichnung: "Chopper lange eingeschaltet", stufe: warnung, loeschen: auto, wert: "Einschaltdauer, 0,1 %", quelle: FW-73}
+  # 0x0306 (CHOP_DUTY_WARN) entfallen: ersetzt durch CHOP_STUCK_ON, Kennung wird nicht wieder vergeben
   - {code: 0x0307, name: CHOP_TEMP_STOP, bezeichnung: "Bremswiderstand zu heiß: Antriebe geordnet stoppen", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Temperatur J15, 0,1 °C", quelle: FW-88}
   - {code: 0x0308, name: CHOP_SENSOR_INVALID, bezeichnung: "Fühler der Bremswiderstände ungültig: keine Freigabe (unter rund 7 °C auch bei gesundem Fühler)", stufe: warnung, loeschen: auto, wert: "Spannung am Eingang, mV", quelle: FW-88}
   - {code: 0x0309, name: CHOP_STUCK_ON, bezeichnung: "Bremswiderstand dauernd eingeschaltet", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Strom, mA", quelle: FW-88}

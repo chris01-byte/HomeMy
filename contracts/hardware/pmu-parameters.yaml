@@ -94,7 +94,7 @@ parameter:
   - {id: 0x0306, name: t_chop_warn_dc, bezeichnung: "Bremswiderstand (J15): Warnung über", einheit: dC, klasse: betrieb, start: 680, min: 400, max: 700, quelle: "FW-73, FW-88"}
   - {id: 0x0308, name: t_chop_stop_dc, bezeichnung: "Bremswiderstand (J15): Antriebe geordnet stoppen über", einheit: dC, klasse: schutz, start: 750, min: 500, max: 780, quelle: FW-88, hw: [820, 40, unter, "Abschaltung der Bremsbank über J14 ab 82 °C, Anzeigefehler 4 K"]}
   - {id: 0x0309, name: t_main_excess_dc, bezeichnung: "Hauptschalter (TH20) wärmer als Motion-Schalter (TH21): Fehler über", einheit: dC, klasse: schutz, start: 80, min: 50, max: 200, quelle: "FW-87, nach der Erwärmungsmessung bestätigen"}
-  - {id: 0x0307, name: chop_warn_duty_permille, bezeichnung: "Chopper-Einschaltdauer: Warnung über (0 = aus)", einheit: "0,1 %", klasse: betrieb, start: 0, min: 0, max: 1000, quelle: "FW-73, Grenzwert offen"}
+  # 0x0307 (chop_warn_duty_permille) entfallen: ersetzt durch die Überwachung nach FW-88, Kennung wird nicht wieder vergeben
 
   # --- Abläufe, Lebenszeichen, Freigabe (FW-12 bis FW-21, FW-60 bis FW-66)
   - {id: 0x0401, name: heartbeat_stale_ms, bezeichnung: "Lebenszeichen Linux veraltet nach", einheit: ms, klasse: schutz, start: 500, min: 200, max: 1000, quelle: "FW-21, A16", hw: [1360, 360, unter, "Hardware-Watchdog, kürzeste Zeit 1,36 s"]}

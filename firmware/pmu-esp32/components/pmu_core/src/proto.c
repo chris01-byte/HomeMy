@@ -106,6 +106,7 @@ bool pmu_hb_on_frame(pmu_heartbeat_t *hb, const uint8_t in[8], uint32_t now_ms)
     pmu_heartbeat_frame_t f;
     pmu_decode_heartbeat(in, &f);
     if (hb->seen && f.counter == hb->last_counter) return false;     /* frozen sender: not a fresh heartbeat */
+    if (f.linux_state > PMU_LC_SHUTTING_DOWN) return false;          /* no such state: not from the PMU service */
     hb->seen = true;
     hb->ever_valid = true;
     hb->last_counter = f.counter;

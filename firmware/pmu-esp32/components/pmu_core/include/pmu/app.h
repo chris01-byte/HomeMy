@@ -40,18 +40,21 @@ typedef struct {
     uint16_t fell;                    /* PMU_IN_* lines that went low since the last cycle, however shortly */
     uint16_t ina_error_permille;      /* failed INA228 cycles in the last 10 s */
     bool ina_memory_fault;            /* INA228 reports a damaged calibration memory */
-    bool ramp_trip;                   /* pins.ramp_watch: the current limit was exceeded, the gate is already closed */
-    int32_t ramp_trip_mv;             /* ... at this voltage of the current input */
+    uint8_t fast_trip;                /* PMU_FW_* whose limit was exceeded: the gate is already closed */
+    int32_t fast_trip_mv;             /* ... at this voltage of the watched input */
 } pmu_raw_t;
 
+enum { PMU_FW_NONE = 0,
+       PMU_FW_RAMP_CURRENT,  /* motion current during the switch-on ramp: short circuit (FW-67) */
+       PMU_FW_BUS_VOLTAGE }; /* motion bus while the chopper is not ready: braking energy has no brake (E13) */
 typedef struct {
     bool main_hold;          /* ESP_MAIN_HOLD */
     bool motion_request;     /* ESP_MOTION_REQUEST */
     bool motion_reset;       /* ESP_MOTION_RESET */
-    /* While true (switch-on ramp) the platform samples the motion current every 0.2 ms and takes ESP_MOTION_REQUEST
-     * low by itself as soon as the input exceeds ramp_limit_mv. */
-    bool ramp_watch;
-    int32_t ramp_limit_mv;
+    /* The platform samples the named input every 0.2 ms and takes ESP_MOTION_REQUEST low by itself as soon as it
+     * exceeds fast_limit_mv. */
+    uint8_t fast_watch;      /* PMU_FW_* */
+    int32_t fast_limit_mv;
     bool wdi_enable;         /* toggle ESP_WDI from the main loop only while true (FW-20) */
     uint8_t led_state;       /* PMU_LC_* to show */
     bool restart_requested;  /* PMU_RESTART accepted: hold ESP_MAIN_HOLD and restart */
@@ -144,7 +147,7 @@ typedef struct {
     uint32_t drives_off_ms;
     uint16_t force_off;
     uint8_t led_test_state;
-    uint32_t led_test_until;
+    uint32_t led_test_ms, led_test_len;   /* start and length, 0 = no test */
     bool restart_requested;
     uint32_t can_errors;
     int64_t charge_mams, energy_mwms;   /* integrated since start */

@@ -69,7 +69,7 @@ static void board_step(const pmu_pins_t *o, uint32_t dt)
     B.prev_reset = o->motion_reset;
     bool gate = (o->motion_request && B.armed) || B.switch_stuck;
     if (!o->motion_request) B.tripped = false;
-    if (gate && o->ramp_watch && 17 + B.short_a * 9.995 > o->ramp_limit_mv) B.tripped = true;   /* 0.2 ms current watch */
+    if (gate && o->fast_watch == PMU_FW_RAMP_CURRENT && 17 + B.short_a * 9.995 > o->fast_limit_mv) B.tripped = true;   /* 0.2 ms current watch */
     if (B.tripped) gate = false;
     if (gate) B.bus_v += fmin(B.batt_v - B.bus_v, 0.9 * dt);        /* ramp of about 47 ms */
     else B.bus_v -= fmin(B.bus_v, 0.02 * dt);
@@ -85,7 +85,7 @@ static pmu_raw_t board_raw(uint32_t now)
                    .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = bus_adc(B.batt_v - sag),
                    .adc_motion_mv = bus_adc(fmin(B.bus_v, B.batt_v - sag)),
                    .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
-                   .ramp_trip = B.tripped, .ramp_trip_mv = (int32_t)lround(17 + B.short_a * 9.995),
+                   .fast_trip = B.tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + B.short_a * 9.995),
                    /* Pololu 5240 with 47 kOhm in the signal line and R403 */
                    .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround((1650 + 132 * B.charge_a) * 100 / 147),
                    .adc_th20_mv = ntc_adc(B.temp_main, 3380), .adc_th21_mv = ntc_adc(B.temp_motion, 3380),
