@@ -1,0 +1,52 @@
+
+====================================================================================================
+1  Plus gegen Plus: welcher Strom fliesst, was sieht ihn?
+====================================================================================================
+Quelle -> Motion-Bus (Gate offen, Antriebe gesperrt)
+  Ladeplus oder Akkuplus vor RSH1, Bruecke 1..20 mOhm                       1.0 A Last -> Bus 42.0 V /  5.0 A Last -> Bus 41.9 V / 10.0 A Last -> Bus 41.8 V / 40.0 A Last -> Bus 41.2 V | Grenze: keine Elektronik; Akkuplus: 60-A-Sicherung, Ladeplus: keine
+  J1/Akkuplus hinter der Sicherung, Bruecke 1..20 mOhm                      1.0 A Last -> Bus 42.0 V /  5.0 A Last -> Bus 41.9 V / 10.0 A Last -> Bus 41.8 V / 40.0 A Last -> Bus 41.2 V | Grenze: nur 60-A-Sicherung
+  J12.2 (CHOP_DRAIN) an Akku- oder Ladeplus, Weg ueber die Bank 4,1 Ohm     1.0 A Last -> Bus 37.9 V | Grenze: keine
+  J9.1 (U3) an Motion-Leitung                                              2.98 A -> bis 125 W fuer die Antriebe | Grenze: U3: 2,98 A dauernd, 5,96 A fuer 25 ms, dann Latch-off
+  J10.1 (U4) an Motion-Leitung                                             1.98 A -> bis  83 W fuer die Antriebe | Grenze: U4: 1,98 A dauernd, 3,96 A fuer 25 ms, dann Latch-off
+  Ueber Ladeplus fliesst der Strom auch an RSH1 vorbei: INA228, Software-Ueberstrom und Ladezustand sehen ihn nicht.
+  Roboter ausgeschaltet, Antriebe versorgt mit 19 W Bereitschaft: voller Akku (630 Wh) nach 33 h leer; mit 5 W nach 126 h
+  Bruecke    1 mOhm:   0.2 W bei 15 A,    2.0 W bei 45 A
+  Bruecke    5 mOhm:   1.1 W bei 15 A,   10.1 W bei 45 A
+  Bruecke   20 mOhm:   4.5 W bei 15 A,   40.5 W bei 45 A
+
+====================================================================================================
+2  Ladeleitung (immer unter Akkuspannung, ausserhalb der 60-A-Sicherung im Entladekabel)
+====================================================================================================
+  Akku  60 mOhm, Ladeleitung 0.75 mm2, 2 x 1.0 m:  360 A | 160 C nach    79 ms, 300 C nach   145 ms, Schmelzen (1083 C) nach    342 ms
+  Akku  60 mOhm, Ladeleitung 1.50 mm2, 2 x 1.0 m:  450 A | 160 C nach   202 ms, 300 C nach   371 ms, Schmelzen (1083 C) nach    874 ms
+  Akku  60 mOhm, Ladeleitung 2.50 mm2, 2 x 1.0 m:  500 A | 160 C nach   455 ms, 300 C nach   836 ms, Schmelzen (1083 C) nach   1967 ms
+  Akku 100 mOhm, Ladeleitung 0.75 mm2, 2 x 1.0 m:  268 A | 160 C nach   142 ms, 300 C nach   262 ms, Schmelzen (1083 C) nach    616 ms
+  Akku 100 mOhm, Ladeleitung 1.50 mm2, 2 x 1.0 m:  315 A | 160 C nach   413 ms, 300 C nach   758 ms, Schmelzen (1083 C) nach   1784 ms
+  Akku 100 mOhm, Ladeleitung 2.50 mm2, 2 x 1.0 m:  339 A | 160 C nach   991 ms, 300 C nach  1821 ms, Schmelzen (1083 C) nach   4287 ms
+  Widerstandsbehafteter Schluss (z. B. Schnitt an Metallteil): 20 A dauernd in 0,75 mm2: 160 C nach 26 s (adiabatisch); keine Stufe misst den Strom
+  Masseader des Hall-Kabels (AWG 28, 0,081 mm2) als Rueckweg:
+     0.5 m:  212 A, Ader schmilzt nach   11 ms
+     1.5 m:  101 A, Ader schmilzt nach   50 ms
+  Schutz ausserhalb: BMS des Akkus. Bei getrenntem Ladeanschluss sitzt dort haeufig nur der Lade-MOSFET, dessen Diode in Entladerichtung leitet;
+  dann kann das BMS diesen Schluss nicht trennen. Fuer den Akku 36175 ist das nicht dokumentiert (Annahme, klaeren).
+
+====================================================================================================
+3  J14: Uebergangswiderstand im Kontakt oder in der Ader (NTC 10 kOhm, B 3977 K, Schwelle 0,2478 V, 10 kOhm an 2,5 V)
+====================================================================================================
+  Schaltschwelle: Schleifenwiderstand 1100 Ohm; "offen" erst ab 990 kOhm
+  Kontakt     0 Ohm: Abschaltung bei  84 C
+  Kontakt    50 Ohm: Abschaltung bei  86 C
+  Kontakt   100 Ohm: Abschaltung bei  87 C
+  Kontakt   200 Ohm: Abschaltung bei  91 C
+  Kontakt   500 Ohm: Abschaltung bei 105 C
+  Kontakt   800 Ohm: Abschaltung bei 131 C
+  Kontakt  1000 Ohm: Abschaltung bei 182 C
+  Kontakt  1100 Ohm: keine Abschaltung, keine Fehlermeldung
+  Kontakt  5000 Ohm: keine Abschaltung, keine Fehlermeldung
+  Kontakt 50000 Ohm: keine Abschaltung, keine Fehlermeldung
+
+====================================================================================================
+4  Wandler ohne Trennung: Laengsschalter legiert durch
+====================================================================================================
+  PC-Wandler (12 V): Eingang 28..42 V am Ausgang; U3 laesst 2,98 A dauernd (125 W bei 42 V) und 5,96 A fuer 25 ms (6 J) zu
+  Lift-Wandler (24 V): 28..42 V an zwei ESS17 (hoechstens 24 V laut Handbuch); Grenze erst U2 58,4..63 A

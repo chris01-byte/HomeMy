@@ -1,0 +1,31 @@
+Variante: unveraenderter Kern
+Lebenszeichen faellt aus: LED_TEST Zustand 3, 255 s -> Ergebnis 1
+         +5.01 s (Ursache bei 5.00 s): Kern will READY(gruen)   LED zeigt READY(gruen)
+         +5.50 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt READY(gruen)
+       +255.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt FAULT(rot)
+      Anzeige weicht 249.5 s lang vom Kern ab; Hauptschalter ein bei 405.0 s
+Temperaturfuehler faellt aus: LED_TEST Zustand 3, 255 s -> Ergebnis 1
+         +5.01 s (Ursache bei 5.00 s): Kern will READY(gruen)   LED zeigt READY(gruen)
+         +7.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt READY(gruen)
+       +255.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt FAULT(rot)
+      Anzeige weicht 248.0 s lang vom Kern ab; Hauptschalter ein bei 405.0 s
+Uebertemperatur Stufe 3: LED_TEST Zustand 3, 255 s -> Ergebnis 1
+         +5.01 s (Ursache bei 5.00 s): Kern will READY(gruen)   LED zeigt READY(gruen)
+         +7.00 s (Ursache bei 5.00 s): Kern will SHUTTING_DOWN  LED zeigt READY(gruen)
+      Anzeige weicht 30.0 s lang vom Kern ab; Hauptschalter aus bei 37.0 s
+Herunterfahren angefordert, Linux antwortet nicht: LED_TEST Zustand 3, 255 s -> Ergebnis 1
+         +5.01 s (Ursache bei 5.00 s): Kern will SHUTTING_DOWN  LED zeigt READY(gruen)
+      Anzeige weicht 90.0 s lang vom Kern ab; Hauptschalter aus bei 95.0 s
+dunkel (Zustand 0): LED_TEST Zustand 0, 255 s -> Ergebnis 1
+         +5.01 s (Ursache bei 5.00 s): Kern will READY(gruen)   LED zeigt dunkel(0)
+         +7.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt dunkel(0)
+       +255.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt FAULT(rot)
+      Anzeige weicht 250.0 s lang vom Kern ab; Hauptschalter ein bei 405.0 s
+Dauer der Service-Seite: LED_TEST Zustand 3, 5 s -> Ergebnis 1
+         +5.01 s (Ursache bei 5.00 s): Kern will READY(gruen)   LED zeigt READY(gruen)
+         +7.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt FAULT(rot)
+      Anzeige weicht 0.0 s lang vom Kern ab; Hauptschalter ein bei 405.0 s
+Zustand 8 (ungueltig): LED_TEST Zustand 8, 5 s -> Ergebnis 4
+         +5.01 s (Ursache bei 5.00 s): Kern will READY(gruen)   LED zeigt READY(gruen)
+         +7.00 s (Ursache bei 5.00 s): Kern will FAULT(rot)     LED zeigt FAULT(rot)
+      Anzeige weicht 0.0 s lang vom Kern ab; Hauptschalter ein bei 405.0 s

@@ -1,0 +1,15 @@
+== 1. LED_TEST (READY = grün, 255 s) ==
+  Antwort 1, LED READY
+  2 s nach dem Ausfall von Linux: HEARTBEAT_LOST aktiv 1, Kern will FAULT, LED zeigt READY
+  100 s später, zusätzlich Fehler HALL_SIGNAL_INVALID (Stufe fehler): Kern will FAULT, LED zeigt READY
+  nach Ablauf der 255 s: LED zeigt FAULT
+  Übertemperatur Stufe 3 während des Tests: Kern will SHUTTING_DOWN, LED zeigt READY
+== 2. Gleicher Rahmen nach Neustart des Dienstes ==
+  1. Sitzung, MOTION_ENABLE Nr. 1: Antwort 0, Zustand ENABLED
+  Dienst 3 s weg: Zustand LOCKED
+  2. Sitzung, erster Befehl MOTION_ENABLE Nr. 1: Antwort 0 (0 = angenommen), Zustand LOCKED, Anforderung nein
+  zweiter Versuch Nr. 2: Antwort 0, Zustand ENABLED
+== 3. SHUTDOWN_REQUEST mit Grund 5 in Byte 2 ==
+  letztes Ereignis POWER_OFF(0)
+== 4. Ereignisprotokoll lässt sich nicht beschreiben ==
+  nicht geschriebene Einträge 2; Ereignisse an Linux: PERMIT_LOOP_OPEN(0) T_WARN(650); aktive Ereignisse ab Stufe stopp im Status: 0; ein Hinweis auf den Speicherfehler fehlt

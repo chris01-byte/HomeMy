@@ -1,0 +1,60 @@
+ZU5: unveraenderte board.c und unveraenderter Kern (ina); 55 A bei 36 V bzw. Ruhespannung 31,3 V (31,14 V gemessen, 2 A, 80 mOhm). Zeiten ab Beginn der Ueberlast bzw. des leeren Akkus
+-- regelmaessige Einzelfehler (ein I2C-Zugriff misslingt)
+ 55.0 A 36.00 V alle  1e+09 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: I_STOP 1.99 s; MEAS_INVALID nie; Antriebe gesperrt 1.99 s;
+ 55.0 A 36.00 V alle   2100 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: I_STOP 1.99 s; MEAS_INVALID nie; Antriebe gesperrt 1.99 s;
+ 55.0 A 36.00 V alle   1990 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: I_STOP nie; MEAS_INVALID nie; Antriebe gesperrt nie;
+ 55.0 A 36.00 V alle   1900 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: I_STOP nie; MEAS_INVALID nie; Antriebe gesperrt nie;
+ 55.0 A 36.00 V alle   1000 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: I_STOP nie; MEAS_INVALID nie; Antriebe gesperrt nie;
+  2.0 A 31.14 V alle  1e+09 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: UV_WARN nie; UV_DOCK 4.99 s; UV_SHUTDOWN 4.99 s; MEAS_INVALID nie; Antriebe gesperrt 4.99 s;
+  2.0 A 31.14 V alle   5100 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: UV_WARN nie; UV_DOCK 4.99 s; UV_SHUTDOWN 4.99 s; MEAS_INVALID nie; Antriebe gesperrt 4.99 s;
+  2.0 A 31.14 V alle   4900 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie;
+  2.0 A 31.14 V alle   2000 ms ein Fehler halten   0 ms,   600 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie;
+-- genau zwei misslungene Zugriffe: wie lange fehlt der Messwert, und wird es gemeldet? (40 A, 41 V)
+ 40.0 A 41.00 V zwei Fehler im Abstand     10 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID 1.29 s; Antriebe gesperrt 1.29 s; laengste Luecke der INA228-Werte 1.01 s
+ 40.0 A 41.00 V zwei Fehler im Abstand     20 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.99 s
+ 40.0 A 41.00 V zwei Fehler im Abstand     50 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.96 s
+ 40.0 A 41.00 V zwei Fehler im Abstand    100 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.91 s
+ 40.0 A 41.00 V zwei Fehler im Abstand    500 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.51 s
+ 40.0 A 41.00 V zwei Fehler im Abstand    900 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.11 s
+ 40.0 A 41.00 V zwei Fehler im Abstand   1100 ms halten   0 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.01 s
+-- zufaellige Fehler, Anteil je I2C-Zugriff in Promille (3 Zugriffe je Takt: 1,674 = 0,5 %, 3,345 = 1 %, 6,71 = 2 %, 16,95 = 5 %, 34,5 = 10 % je Takt)
+   Zeit bis zum ersten MEAS_INVALID im normalen Betrieb, heutiger Stand
+ 40.0 A 41.00 V je Zugriff  1.674 Promille halten   0 ms,  1500 s,   60 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID Mittel 167.3, 95 % 379.9, max 1079.0 s (60); Antriebe gesperrt Mittel 167.3, 95 % 379.9, max 1079.0 s (60);
+ 40.0 A 41.00 V je Zugriff  3.345 Promille halten   0 ms,   600 s,  150 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID Mittel 59.7, 95 % 164.8, max 293.4 s (150); Antriebe gesperrt Mittel 59.7, 95 % 164.8, max 293.4 s (150);
+ 40.0 A 41.00 V je Zugriff   6.71 Promille halten   0 ms,   300 s,  200 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID Mittel 24.8, 95 % 70.5, max 187.6 s (200); Antriebe gesperrt Mittel 24.8, 95 % 70.5, max 187.6 s (200);
+   heutiger Stand, 55 A (Lauf endet mit der Sperre der Antriebe)
+ 55.0 A 36.00 V je Zugriff  1.674 Promille halten   0 ms,  1200 s,  500 Laeufe: I_STOP Mittel 3.9, 95 % 9.1, max 17.0 s (485); MEAS_INVALID Mittel 3.4, 95 % 5.3, max 6.6 s (15); Antriebe gesperrt Mittel 3.8, 95 % 9.1, max 17.0 s (500); gesperrt durch I_STOP: 97 %
+ 55.0 A 36.00 V je Zugriff  3.345 Promille halten   0 ms,  1200 s,  500 Laeufe: I_STOP Mittel 8.0, 95 % 20.3, max 49.1 s (415); MEAS_INVALID Mittel 7.3, 95 % 19.4, max 33.6 s (85); Antriebe gesperrt Mittel 7.9, 95 % 20.8, max 49.1 s (500); gesperrt durch I_STOP: 83 %
+ 55.0 A 36.00 V je Zugriff   6.71 Promille halten   0 ms,  1200 s,  500 Laeufe: I_STOP Mittel 19.6, 95 % 49.8, max 89.9 s (139); MEAS_INVALID Mittel 16.0, 95 % 47.4, max 107.0 s (361); Antriebe gesperrt Mittel 17.0, 95 % 49.1, max 107.0 s (500); gesperrt durch I_STOP: 27 %
+ 55.0 A 36.00 V je Zugriff  16.95 Promille halten   0 ms,  1200 s,  500 Laeufe: I_STOP nie; MEAS_INVALID Mittel 8.0, 95 % 22.8, max 56.5 s (500); Antriebe gesperrt Mittel 8.0, 95 % 22.8, max 56.5 s (500); gesperrt durch I_STOP: 0 %
+ 55.0 A 36.00 V je Zugriff   34.5 Promille halten   0 ms,  1200 s,  300 Laeufe: I_STOP nie; MEAS_INVALID Mittel 3.2, 95 % 11.3, max 23.6 s (300); Antriebe gesperrt Mittel 3.2, 95 % 11.3, max 23.6 s (300); gesperrt durch I_STOP: 0 %
+   heutiger Stand, leerer Akku (Lauf bis UV_SHUTDOWN)
+  2.0 A 31.14 V je Zugriff  1.674 Promille halten   0 ms,  3600 s,  200 Laeufe: UV_WARN nie; UV_DOCK Mittel 23.5, 95 % 59.1, max 221.0 s (200); UV_SHUTDOWN Mittel 23.5, 95 % 59.1, max 221.0 s (200); MEAS_INVALID Mittel 18.5, 95 % 36.0, max 49.1 s (22); Antriebe gesperrt Mittel 20.2, 95 % 47.9, max 81.6 s (200);
+  2.0 A 31.14 V je Zugriff  3.345 Promille halten   0 ms,  7200 s,  100 Laeufe: UV_WARN nie; UV_DOCK Mittel 185.0, 95 % 539.8, max 1146.8 s (100); UV_SHUTDOWN Mittel 185.0, 95 % 539.8, max 1146.8 s (100); MEAS_INVALID Mittel 47.3, 95 % 152.8, max 193.1 s (75); Antriebe gesperrt Mittel 46.4, 95 % 131.4, max 193.1 s (100);
+   mit Leseversuch alle 50 ms (nur T05-03)
+ 55.0 A 36.00 V je Zugriff  3.345 Promille halten   0 ms,  1200 s,  300 Laeufe: I_STOP Mittel 6.8, 95 % 17.5, max 35.2 s (300); MEAS_INVALID nie; Antriebe gesperrt Mittel 6.8, 95 % 17.5, max 35.2 s (300); gesperrt durch I_STOP: 100 %
+ 55.0 A 36.00 V je Zugriff   6.71 Promille halten   0 ms,  1200 s,  100 Laeufe: I_STOP Mittel 26.9, 95 % 81.2, max 172.2 s (100); MEAS_INVALID nie; Antriebe gesperrt Mittel 26.9, 95 % 81.2, max 172.2 s (100); gesperrt durch I_STOP: 100 %
+ 55.0 A 36.00 V je Zugriff  16.95 Promille halten   0 ms,   600 s,   40 Laeufe: I_STOP Mittel 366.9, 95 % 366.9, max 366.9 s (1); MEAS_INVALID nie; Antriebe gesperrt Mittel 366.9, 95 % 366.9, max 366.9 s (1); gesperrt durch I_STOP: 2 %
+   mit Leseversuch alle 50 ms und Halten bis 100 ms (T05-03 und N35-02)
+ 55.0 A 36.00 V je Zugriff  3.345 Promille halten 100 ms,   600 s,  200 Laeufe: I_STOP Mittel 2.0, 95 % 2.0, max 2.0 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 2.0, 95 % 2.0, max 2.0 s (200); gesperrt durch I_STOP: 100 %
+ 55.0 A 36.00 V je Zugriff  16.95 Promille halten 100 ms,   600 s,  200 Laeufe: I_STOP Mittel 2.1, 95 % 3.2, max 4.0 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 2.1, 95 % 3.2, max 4.0 s (200); gesperrt durch I_STOP: 100 %
+ 55.0 A 36.00 V je Zugriff   34.5 Promille halten 100 ms,   600 s,  200 Laeufe: I_STOP Mittel 3.0, 95 % 5.6, max 8.6 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 3.0, 95 % 5.6, max 8.6 s (200); gesperrt durch I_STOP: 100 %
+  2.0 A 31.14 V je Zugriff  16.95 Promille halten 100 ms,   600 s,  200 Laeufe: UV_WARN nie; UV_DOCK Mittel 5.7, 95 % 9.3, max 20.0 s (200); UV_SHUTDOWN Mittel 5.7, 95 % 9.3, max 20.0 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 5.7, 95 % 9.3, max 20.0 s (200);
+  2.0 A 31.14 V je Zugriff   34.5 Promille halten 100 ms,   600 s,  200 Laeufe: UV_WARN nie; UV_DOCK Mittel 13.5, 95 % 33.5, max 46.9 s (200); UV_SHUTDOWN Mittel 13.5, 95 % 33.5, max 46.9 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 13.5, 95 % 33.5, max 46.9 s (200);
+   mit Leseversuch alle 50 ms und Halten bis 200 ms
+ 55.0 A 36.00 V je Zugriff   34.5 Promille halten 200 ms,   600 s,  200 Laeufe: I_STOP Mittel 2.0, 95 % 2.0, max 3.8 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 2.0, 95 % 2.0, max 3.8 s (200); gesperrt durch I_STOP: 100 %
+  2.0 A 31.14 V je Zugriff   34.5 Promille halten 200 ms,   600 s,  200 Laeufe: UV_WARN nie; UV_DOCK Mittel 5.2, 95 % 5.4, max 13.7 s (200); UV_SHUTDOWN Mittel 5.2, 95 % 5.4, max 13.7 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 5.2, 95 % 5.4, max 13.7 s (200);
+   eigene Variante: nach einem Fehler im naechsten Takt wieder lesen, erst nach 5 Fehlern in Folge neu einrichten; Halten bis 50 ms
+ 55.0 A 36.00 V je Zugriff  16.95 Promille halten  50 ms,   600 s,  200 Laeufe: I_STOP Mittel 2.0, 95 % 2.0, max 2.0 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 2.0, 95 % 2.0, max 2.0 s (200); gesperrt durch I_STOP: 100 %
+ 55.0 A 36.00 V je Zugriff   34.5 Promille halten  50 ms,   600 s,  200 Laeufe: I_STOP Mittel 2.0, 95 % 2.0, max 2.0 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 2.0, 95 % 2.0, max 2.0 s (200); gesperrt durch I_STOP: 100 %
+  2.0 A 31.14 V je Zugriff   34.5 Promille halten  50 ms,   600 s,  200 Laeufe: UV_WARN nie; UV_DOCK Mittel 5.0, 95 % 5.0, max 5.0 s (200); UV_SHUTDOWN Mittel 5.0, 95 % 5.0, max 5.0 s (200); MEAS_INVALID nie; Antriebe gesperrt Mittel 5.0, 95 % 5.0, max 5.0 s (200);
+ 40.0 A 41.00 V je Zugriff   1000 Promille halten  50 ms,     5 s,    3 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID Mittel 0.3, 95 % 0.3, max 0.3 s (3); Antriebe gesperrt Mittel 0.3, 95 % 0.3, max 0.3 s (3);
+   eigene Variante, genau zwei misslungene Zugriffe (40 A): Luecke der gelesenen Werte ohne Halten
+ 40.0 A 41.00 V zwei Fehler im Abstand     10 ms halten  50 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.02 s
+ 40.0 A 41.00 V zwei Fehler im Abstand     20 ms halten  50 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.01 s
+ 40.0 A 41.00 V zwei Fehler im Abstand    100 ms halten  50 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.01 s
+ 40.0 A 41.00 V zwei Fehler im Abstand    900 ms halten  50 ms,     5 s,    1 Laeufe: UV_WARN nie; UV_DOCK nie; UV_SHUTDOWN nie; MEAS_INVALID nie; Antriebe gesperrt nie; laengste Luecke der INA228-Werte 0.01 s
+   nur Halten bis 100 ms ohne T05-03 (Leseversuch weiter alle 1000 ms)
+ 55.0 A 36.00 V je Zugriff  3.345 Promille halten 100 ms,   600 s,  200 Laeufe: I_STOP Mittel 4.4, 95 % 11.4, max 21.5 s (193); MEAS_INVALID Mittel 5.5, 95 % 7.4, max 11.1 s (7); Antriebe gesperrt Mittel 4.5, 95 % 11.4, max 21.5 s (200); gesperrt durch I_STOP: 96 %
+ 55.0 A 36.00 V je Zugriff  16.95 Promille halten 100 ms,   600 s,  200 Laeufe: I_STOP Mittel 6.1, 95 % 4.3, max 7.8 s (2); MEAS_INVALID Mittel 9.6, 95 % 25.7, max 56.6 s (198); Antriebe gesperrt Mittel 9.6, 95 % 25.7, max 56.6 s (200); gesperrt durch I_STOP: 1 %
+  2.0 A 31.14 V je Zugriff  3.345 Promille halten 100 ms,   600 s,  200 Laeufe: UV_WARN nie; UV_DOCK Mittel 23.5, 95 % 60.4, max 118.3 s (200); UV_SHUTDOWN Mittel 23.5, 95 % 60.4, max 118.3 s (200); MEAS_INVALID Mittel 19.7, 95 % 39.9, max 49.0 s (39); Antriebe gesperrt Mittel 19.6, 95 % 46.1, max 109.8 s (200);

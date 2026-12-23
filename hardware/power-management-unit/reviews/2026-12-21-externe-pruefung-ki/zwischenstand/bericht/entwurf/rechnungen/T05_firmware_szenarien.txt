@@ -1,0 +1,110 @@
+# T05: Szenarien gegen den unveraenderten Firmware-Kern (pmu_core, Paketstand), Platinenmodell in 0,1-ms-Schritten
+# Bauen: Tabellen mit tools/gen_params.py aus contracts/hardware erzeugen (CMake test_host), dann
+#   gcc -std=c11 -O1 -I components/pmu_core/include -I <generated> -I <dieser Ordner> t05_main.c components/pmu_core/src/*.c <generated>/pmu_params_gen.c -lm
+
+== S1: LED nach langer Betriebszeit (uint32-ms, led_test_until = 0)
+   Betriebszeit  0.00 Tage: LED bei Linux READY = 3 (soll 3 gruen), bei FAULT = 6 (soll 6 rot blinkend); Antriebe Zustand 3, LED dann 3
+   Betriebszeit 20.00 Tage: LED bei Linux READY = 3 (soll 3 gruen), bei FAULT = 6 (soll 6 rot blinkend); Antriebe Zustand 3, LED dann 3
+   Betriebszeit 24.80 Tage: LED bei Linux READY = 3 (soll 3 gruen), bei FAULT = 6 (soll 6 rot blinkend); Antriebe Zustand 3, LED dann 3
+   Betriebszeit 24.90 Tage: LED bei Linux READY = 0 (soll 3 gruen), bei FAULT = 0 (soll 6 rot blinkend); Antriebe Zustand 3, LED dann 0
+   Betriebszeit 40.00 Tage: LED bei Linux READY = 0 (soll 3 gruen), bei FAULT = 0 (soll 6 rot blinkend); Antriebe Zustand 3, LED dann 0
+   Betriebszeit 49.65 Tage: LED bei Linux READY = 0 (soll 3 gruen), bei FAULT = 0 (soll 6 rot blinkend); Antriebe Zustand 3, LED dann 0
+== S2: INA228 faellt bei laufenden Antrieben dauerhaft aus
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2910.0 ms  Ereignis 0x0903 MEAS_INVALID 'Messwert fehlt'  Wert 1
+      t=   7910.0 ms  Ereignis 0x0408 MOTION_SWITCH_DEFECT 'Motion-Schalter defekt'  Wert 0
+      t=   9920.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1032
+      Selbsthaltung nach 20.0 s: 0, Motion-Bus 0.0 V
+== S2b: INA228 faellt 7 s nach einem normalen Stopp aus / Ausfall 3 s um den Stopp herum
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2910.0 ms  Ereignis 0x0903 MEAS_INVALID 'Messwert fehlt'  Wert 1
+      Defekt gemeldet: 0
+== S3: Hardware-Ueberstrom (FLT_I nur 260 us nach INP low): wie oft erscheint HW_MOTION_OVERCURRENT?
+   2000 Ausloesungen: 0x0402 'Ueberstrom' 68 mal, 0x0407 'Freigabe von der Hardware geloescht' 1932 mal; mittlere Dauer FLT_I low 0.40 ms
+== S4: Unterspannung 28 V fuer 0,5 s (U5) bei laufenden Antrieben
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   1930.0 ms  Ereignis 0x0104 DIP_STOP  Wert 28500
+      t=   2300.0 ms  Ereignis 0x0402 HW_MOTION_OVERCURRENT 'Motion-Gate: Ueberstrom (Hardware)'  Wert 0
+== S5: Stopp und sofortige neue Freigabe: tiefste Busspannung
+   C=5.0 mF, Standby 650 mA: Antwort 0 (0 = ACCEPTED), Bus minimal 33.4 V, wieder ENABLED nach 90 ms
+      ohne neue Freigabe: Bus < 37 V nach 40 ms, < 12 V (Unterspannung RobStride) nach 230 ms, < 8 V nach 260 ms
+   C=1.3 mF, Standby 45 mA: Antwort 0 (0 = ACCEPTED), Bus minimal 35.7 V, wieder ENABLED nach 130 ms
+      ohne neue Freigabe: Bus < 37 V nach 80 ms, < 12 V (Unterspannung RobStride) nach 670 ms, < 8 V nach 780 ms
+== S6: Not-Halt bei klemmendem Latch (ARMED fest 1): meldet die Firmware etwas?
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   1920.0 ms  Ereignis 0x0406 PERMIT_LOOP_OPEN 'Not-Halt-Schleife offen'  Wert 0
+      ARMED 1 bei offener Schleife, REQUEST 0
+      erneute Freigabe: Antwort 0, Zustand 3
+== S6b: ARMED nach einem normalen Stopp (Latch heil)
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      3 s nach dem Stopp: Zustand 0 (0 = LOCKED), ARMED 1, REQUEST 0
+== S7: Stecker J24 (Ladestromsensor) loest sich bei laufenden Antrieben
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2110.0 ms  Ereignis 0x0603 HALL_SIGNAL_INVALID 'Ladestromsensor ungueltig'  Wert 0
+      Zustand 0 (0 = LOCKED), PARK_ARMS angefordert: 0
+== S8: Gate faellt aus, ohne dass das Latch geloescht wird (z. B. BST-Unterspannung, offener Gate-Pfad)
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2420.0 ms  Ereignis 0x0405 CHOP_NOT_READY  Wert 40000
+      nach 5 s: Zustand 4 (3 = ENABLED), Bus 0.0 V
+      Gate wieder da: Bus 40.0 V, Zustand 4, neue Freigabe noetig: nein
+== S9: Strom 58 A, alle 1,9 s fuer 20 ms unter 50 A
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2910.0 ms  Ereignis 0x0201 I_WARN  Wert 58000
+      t=  11910.0 ms  Ereignis 0x0605 ?  Wert 65535
+      nach 38 s: Zustand 3, I_STOP 0 mal, I_WARN 1 mal
+
+== S10: Motion-Schalter schon beim Einschalten durchlegiert (Bus = Akku - 0,7 V)
+   10 min nach dem Start, Linux READY: Motion-Bus 39.3 V, Zustand 0 (0 = LOCKED), LED 3 (3 = gruen READY), Sperrgruende 0x0000, MOTION_SWITCH_DEFECT 0 mal, sonstige Ereignisse ab Stufe Stopp 0
+   Not-Halt oeffnen:
+      t= 601530.0 ms  Ereignis 0x0406 PERMIT_LOOP_OPEN 'Not-Halt-Schleife offen'  Wert 0
+      Motion-Bus 39.3 V, gemeldet: Zustand 0
+   erste Freigabe:
+      t= 608740.0 ms  Ereignis 0x0408 MOTION_SWITCH_DEFECT 'Motion-Schalter defekt'  Wert 39307
+      t= 610750.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1032
+      Defekt 1, Selbsthaltung 0, Bus 39.3 V
+== S11: Schalter wird im gesperrten Zustand leitend (nach bestandener Pruefung)
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      8 s nach dem Stopp: Bus 0.0 V, Defekt 0
+      1 h spaeter: Bus 39.3 V, Zustand 0, LED 3, Defekt 0, Ereignis 0x0408 0 mal
+== S12: IO11 (REQUEST) haengt nach normalem Stopp auf high (Latch noch gesetzt)
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      ARMED 1, REQUEST 0, Bus 0.0 V
+      3 s mit haengendem Ausgang: Bus 40.0 V, Zustand 0, Ereignisse Defekt 0, LED 3
+== S13: Einschalten, zweiter kurzer Tastendruck waehrend des Starts (Linux noch nicht da)
+      t=   2020.0 ms  Ereignis 0x0504 BUTTON_SHUTDOWN  Wert 0
+      t=  12020.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1284
+      Selbsthaltung geloest nach 10.0 s, LED 7
+== S14: Akku tief, Spitzenstrom: DIP_STOP
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   1930.0 ms  Ereignis 0x0104 DIP_STOP  Wert 30800
+      Ruhespannung 33,6 V, 35 A, 80 mOhm: Zustand 0
+
+== S15: FET waehrend des Betriebs durchlegiert, danach Not-Halt; Linux meldet DRIVES_OFF nicht
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2920.0 ms  Ereignis 0x0406 PERMIT_LOOP_OPEN 'Not-Halt-Schleife offen'  Wert 0
+      t=   7920.0 ms  Ereignis 0x0408 MOTION_SWITCH_DEFECT 'Motion-Schalter defekt'  Wert 39307
+      t=   9930.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1032
+      Selbsthaltung geloest 7.02 s nach dem Oeffnen der Schleife; Motion-Bus bis dahin 39.3 V
+== S15b: dito, Linux meldet DRIVES_OFF (Antriebe ueber CAN aus) und faehrt herunter (POWEROFF_READY nach 40 s)
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2920.0 ms  Ereignis 0x0406 PERMIT_LOOP_OPEN 'Not-Halt-Schleife offen'  Wert 0
+      t=   7920.0 ms  Ereignis 0x0408 MOTION_SWITCH_DEFECT 'Motion-Schalter defekt'  Wert 39307
+      t=  57930.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1032
+      Selbsthaltung geloest 55.02 s nach dem Oeffnen der Schleife; Motion-Bus bis dahin 39.3 V
+== S16: Neustart nach gemeldetem Defekt: was zeigt die PMU?
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   6910.0 ms  Ereignis 0x0408 MOTION_SWITCH_DEFECT 'Motion-Schalter defekt'  Wert 39307
+      t=   8920.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1032
+      vor dem Neustart: Defekt 1, Selbsthaltung 0
+      2 min nach dem Neustart (Linux READY): Motion-Bus 39.3 V, Defekt 0, LED 3 (3 = gruen), Sperrgruende 0x0000, aktive Ereignisse ab Warnung 0
+
+150 Folgen, 1723927 Schritte zu 10 ms
+   Anforderung ohne neue Freigabe nach Stopp                              0
+   Schleife offen > 20 ms, Anforderung noch da                            0
+   Lebenszeichen > 520 ms weg, Anforderung noch da                        0
+   nach Freigabe der Selbsthaltung wieder gesetzt                         0
+   Anforderung nach Freigabe der Selbsthaltung                            0
+   Taster im Betrieb: nach 101 s noch Selbsthaltung (kein Update)         0
+   ENABLED gemeldet, obwohl Bus < Akku - 5 V fuer > 1 s                   0
+   LOCKED gemeldet, Bus > Akku - 3 V fuer > 10 s ohne Ereignis            0
+   Reset und Anforderung gleichzeitig high                                0

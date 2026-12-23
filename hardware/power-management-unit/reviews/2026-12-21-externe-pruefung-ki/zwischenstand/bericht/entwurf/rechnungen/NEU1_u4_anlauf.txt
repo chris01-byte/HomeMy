@@ -1,0 +1,7 @@
+Zth EVM-Anpassung 10/50/100 ms, 1 s:  ['2.67', '5.96', '7.98', '16.90']
+wie EVM              Eichfaktor 1.0: typisch 40 C 15.3 W | unguenstig (136 C, 1,82 A, +20 % C5, steile Rampe) bei 55 C  6.2 W, 63 C  3.7 W, 70 C  2.8 W
+wie EVM              Eichfaktor 0.8: typisch 40 C 33.7 W | unguenstig (136 C, 1,82 A, +20 % C5, steile Rampe) bei 55 C 10.6 W, 63 C  8.2 W, 70 C  6.4 W
+Platine, spaet x1,4  Eichfaktor 1.0: typisch 40 C 15.3 W | unguenstig (136 C, 1,82 A, +20 % C5, steile Rampe) bei 55 C  5.7 W, 63 C  3.3 W, 70 C  2.5 W
+Platine, spaet x1,4  Eichfaktor 0.8: typisch 40 C 33.7 W | unguenstig (136 C, 1,82 A, +20 % C5, steile Rampe) bei 55 C 10.3 W, 63 C  7.8 W, 70 C  6.0 W
+2,5 W, 63 C, Faktor 0,8: gelingt True nach 41 ms, Aussetzer 0
+30 V Bus, 30 W, 63 C: gelingt True nach 29 ms

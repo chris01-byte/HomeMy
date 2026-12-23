@@ -1,0 +1,7 @@
+Einstellungssatz: 6600 Ausfaelle in Loeschen, Daten, Kopf; danach alter Satz 6400, neuer Satz 200, unbrauchbar 0
+Ereignisprotokoll, Ausfall beim Loeschen des naechsten Sektors (10 % der Zellen fertig): Nummer springt in 300 von 300 Faellen
+Ereignisprotokoll, Ausfall beim Loeschen des naechsten Sektors (50 % der Zellen fertig): Nummer springt in 269 von 300 Faellen
+Ereignisprotokoll, Ausfall beim Loeschen des naechsten Sektors (90 % der Zellen fertig): Nummer springt in 1 von 300 Faellen
+Ereignisprotokoll, Ausfall beim Schreiben eines Eintrags (10 % der Zellen fertig): Nummer springt in 0 von 300 Faellen
+Ereignisprotokoll, Ausfall beim Schreiben eines Eintrags (50 % der Zellen fertig): Nummer springt in 13 von 300 Faellen
+Ereignisprotokoll, Ausfall beim Schreiben eines Eintrags (90 % der Zellen fertig): Nummer springt in 172 von 300 Faellen

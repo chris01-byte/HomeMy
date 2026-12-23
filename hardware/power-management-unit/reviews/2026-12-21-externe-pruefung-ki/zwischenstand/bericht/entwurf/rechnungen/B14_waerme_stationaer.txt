@@ -1,0 +1,62 @@
+Aufbau 3.4 s
+1 wie Entwurf eingebaut (h=5/5, RDS 2,0 mΩ): Fall beide, Ta=40 °C, h=(5, 5), RDS 0.002, I=50 A
+   Verluste: Kupfer 5.57 W, Bauteile 10.84 W, Summe 16.41 W; mittlere Übertemperatur 22.5 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 100.3 °C bei (128.5|50.5) F
+   Q1 90  Q2 91  Q3 86  Q4 91  Q5 91  Q6 86  Q7 99  Q8 97  Q9 93  Q10 90  RSH1 100  RSH2 100  J1 86  J2 63  J3 74  J4 67  J5 68  J6 64
+   höchste Sperrschicht 97 °C (Q7); RSH1 Klemme 100 °C -> zulässig 7.0 W, Last 1.25 W; Element ≤ 112 °C
+2 h=10/10, 40 °C: Fall beide, Ta=40 °C, h=(10, 10), RDS 0.002, I=50 A
+   Verluste: Kupfer 5.29 W, Bauteile 10.84 W, Summe 16.13 W; mittlere Übertemperatur 11.1 K; h im Mittel oben 10.0 unten 10.0
+   heißeste Zelle 80.2 °C bei (128.5|50.5) F
+   Q1 70  Q2 71  Q3 68  Q4 71  Q5 71  Q6 68  Q7 79  Q8 78  Q9 75  Q10 73  RSH1 80  RSH2 80  J1 67  J2 50  J3 58  J4 52  J5 53  J6 51
+   höchste Sperrschicht 78 °C (Q7); RSH1 Klemme 80 °C -> zulässig 9.0 W, Last 1.25 W; Element ≤ 93 °C
+3 h=5/5, RDS max(T): Fall beide, Ta=40 °C, h=(5, 5), RDS max, I=50 A
+   Verluste: Kupfer 5.55 W, Bauteile 10.32 W, Summe 15.87 W; mittlere Übertemperatur 21.8 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 99.7 °C bei (156.5|35.5) F
+   Q1 84  Q2 85  Q3 81  Q4 86  Q5 86  Q6 82  Q7 100  Q8 98  Q9 95  Q10 91  RSH1 96  RSH2 99  J1 83  J2 61  J3 75  J4 67  J5 69  J6 64
+   höchste Sperrschicht 98 °C (Q7); RSH1 Klemme 96 °C -> zulässig 7.4 W, Last 1.25 W; Element ≤ 108 °C
+4 h=5/5, RDS typ(T): Fall beide, Ta=40 °C, h=(5, 5), RDS typ, I=50 A
+   Verluste: Kupfer 5.48 W, Bauteile 8.47 W, Summe 13.95 W; mittlere Übertemperatur 19.2 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 92.9 °C bei (128.5|50.5) F
+   Q1 79  Q2 79  Q3 75  Q4 80  Q5 80  Q6 76  Q7 90  Q8 89  Q9 86  Q10 83  RSH1 91  RSH2 93  J1 79  J2 59  J3 70  J4 64  J5 65  J6 61
+   höchste Sperrschicht 89 °C (Q7); RSH1 Klemme 91 °C -> zulässig 7.9 W, Last 1.25 W; Element ≤ 104 °C
+5 frei konvektiv waagerecht, eps 0,9: Fall beide, Ta=40 °C, h=frei, RDS max, I=50 A
+   Verluste: Kupfer 5.24 W, Bauteile 9.37 W, Summe 14.61 W; mittlere Übertemperatur 9.4 K; h im Mittel oben 10.9 unten 8.7
+   heißeste Zelle 75.5 °C bei (128.5|50.5) F
+   Q1 62  Q2 64  Q3 61  Q4 63  Q5 64  Q6 61  Q7 74  Q8 74  Q9 71  Q10 69  RSH1 75  RSH2 76  J1 63  J2 49  J3 55  J4 51  J5 51  J6 50
+   höchste Sperrschicht 73 °C (Q7); RSH1 Klemme 75 °C -> zulässig 9.5 W, Last 1.25 W; Element ≤ 87 °C
+6 frei, eps 0,9, unten Luftspalt 8 mm: Fall beide, Ta=40 °C, h=frei, RDS max, I=50 A
+   Verluste: Kupfer 5.23 W, Bauteile 9.34 W, Summe 14.58 W; mittlere Übertemperatur 9.1 K; h im Mittel oben 10.8 unten 10.0
+   heißeste Zelle 75.0 °C bei (128.5|50.5) F
+   Q1 62  Q2 63  Q3 60  Q4 63  Q5 63  Q6 60  Q7 73  Q8 73  Q9 71  Q10 69  RSH1 74  RSH2 75  J1 62  J2 48  J3 55  J4 50  J5 51  J6 50
+   höchste Sperrschicht 72 °C (Q7); RSH1 Klemme 74 °C -> zulässig 9.6 W, Last 1.25 W; Element ≤ 87 °C
+7 frei, eps 0,3 (blankes Gehäuse), Spalt 8 mm: Fall beide, Ta=40 °C, h=frei, RDS max, I=50 A
+   Verluste: Kupfer 5.38 W, Bauteile 9.80 W, Summe 15.18 W; mittlere Übertemperatur 15.1 K; h im Mittel oben 7.2 unten 5.7
+   heißeste Zelle 86.3 °C bei (128.5|50.5) F
+   Q1 72  Q2 73  Q3 70  Q4 74  Q5 74  Q6 70  Q7 86  Q8 85  Q9 82  Q10 79  RSH1 84  RSH2 86  J1 72  J2 54  J3 64  J4 58  J5 59  J6 56
+   höchste Sperrschicht 84 °C (Q7); RSH1 Klemme 84 °C -> zulässig 8.6 W, Last 1.25 W; Element ≤ 97 °C
+8 wie 3, Klemmen 0,1 mΩ, Kabel 6/4 mm²: Fall beide, Ta=40 °C, h=(5, 5), RDS max, I=50 A
+   Verluste: Kupfer 5.57 W, Bauteile 11.09 W, Summe 16.66 W; mittlere Übertemperatur 22.7 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 99.9 °C bei (128.5|50.5) F
+   Q1 87  Q2 88  Q3 84  Q4 88  Q5 87  Q6 83  Q7 100  Q8 98  Q9 94  Q10 90  RSH1 99  RSH2 100  J1 89  J2 69  J3 72  J4 65  J5 66  J6 63
+   höchste Sperrschicht 98 °C (Q7); RSH1 Klemme 99 °C -> zulässig 7.1 W, Last 1.25 W; Element ≤ 112 °C
+9 wie 8, ein Arm 50 A: Fall links, Ta=40 °C, h=(5, 5), RDS max, I=50 A
+   Verluste: Kupfer 7.50 W, Bauteile 11.63 W, Summe 19.13 W; mittlere Übertemperatur 27.0 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 107.1 °C bei (157.5|35.5) F
+   Q1 89  Q2 90  Q3 85  Q4 91  Q5 90  Q6 86  Q7 107  Q8 105  Q9 106  Q10 101  RSH1 101  RSH2 105  J1 90  J2 70  J3 91  J4 89  J5 81  J6 73
+   höchste Sperrschicht 106 °C (Q7); RSH1 Klemme 101 °C -> zulässig 6.9 W, Last 1.25 W; Element ≤ 113 °C
+10 wie 8, 45 A: Fall beide, Ta=40 °C, h=(5, 5), RDS max, I=45 A
+   Verluste: Kupfer 4.40 W, Bauteile 8.59 W, Summe 12.99 W; mittlere Übertemperatur 17.7 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 86.8 °C bei (128.5|50.5) F
+   Q1 77  Q2 77  Q3 74  Q4 77  Q5 77  Q6 74  Q7 86  Q8 85  Q9 81  Q10 79  RSH1 87  RSH2 87  J1 78  J2 63  J3 65  J4 60  J5 61  J6 58
+   höchste Sperrschicht 85 °C (Q7); RSH1 Klemme 87 °C -> zulässig 8.3 W, Last 1.01 W; Element ≤ 97 °C
+11 wie 8, k_z 0,25 k_xy 0,5: Fall beide, Ta=40 °C, h=(5, 5), RDS max, I=50 A
+   Verluste: Kupfer 5.58 W, Bauteile 11.13 W, Summe 16.70 W; mittlere Übertemperatur 22.7 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 101.2 °C bei (37.5|50.5) F
+   Q1 87  Q2 89  Q3 84  Q4 89  Q5 88  Q6 84  Q7 101  Q8 100  Q9 95  Q10 92  RSH1 101  RSH2 101  J1 89  J2 69  J3 73  J4 65  J5 67  J6 63
+   höchste Sperrschicht 100 °C (Q7); RSH1 Klemme 101 °C -> zulässig 6.9 W, Last 1.25 W; Element ≤ 114 °C
+12 wie 8, Kupfer innen 25 µm, außen 60 µm: Fall beide, Ta=40 °C, h=(5, 5), RDS max, I=50 A
+   Verluste: Kupfer 6.81 W, Bauteile 11.40 W, Summe 18.21 W; mittlere Übertemperatur 24.4 K; h im Mittel oben 5.0 unten 5.0
+   heißeste Zelle 109.5 °C bei (128.5|50.5) F
+   Q1 92  Q2 94  Q3 89  Q4 94  Q5 94  Q6 89  Q7 109  Q8 108  Q9 102  Q10 98  RSH1 106  RSH2 109  J1 94  J2 71  J3 75  J4 66  J5 68  J6 64
+   höchste Sperrschicht 108 °C (Q7); RSH1 Klemme 106 °C -> zulässig 6.4 W, Last 1.25 W; Element ≤ 119 °C
+Zeit 367 s

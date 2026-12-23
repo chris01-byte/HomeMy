@@ -1,0 +1,8 @@
+D411.1 BATT_N     Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche  4436.4 mm2, Vias darin -
+D411.2 LOGIC_GND  Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche    25.1 mm2, Vias darin 5
+D412.1 LOGIC_GND  Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche     7.0 mm2, Vias darin 2
+D412.2 BATT_N     Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche  4436.4 mm2, Vias darin -
+D413.1 BATT_N     Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche  4436.4 mm2, Vias darin -
+D413.2 LOGIC_GND  Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche    11.2 mm2, Vias darin 2
+D414.1 LOGIC_GND  Pad 1.47 mm2, Umfang massiv im Kupfer 100 %, Flaeche     7.1 mm2, Vias darin 2
+D414.2 BATT_N     Pad 1.47 mm2, Umfang massiv im Kupfer  73 %, Flaeche  4436.4 mm2, Vias darin -

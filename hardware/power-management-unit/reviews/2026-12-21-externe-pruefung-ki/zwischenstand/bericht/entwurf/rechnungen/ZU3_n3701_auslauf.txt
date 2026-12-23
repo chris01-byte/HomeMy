@@ -1,0 +1,49 @@
+Geordnetes Ausschalten, typische Werte (C_5V 680 µF, C_PC 470 µF, Rechner aus mit 3 W)
+ U0   P5   | Systembus unter 22,55 V nach | FLT low bis Rücksetzung | Anteil mit Eintrag 0x040A | Systembus 50 ms nach FLT | U5 (0x0402) vor der Rücksetzung
+30.0    1 W |     55 ms (UVLO, 22.6 V) |  56.4 ms |  100 % | 16.3 V | 70 ms davor
+30.0    2 W |     44 ms (UVLO, 22.6 V) |  35.2 ms |  100 % | 16.2 V | 43 ms davor
+30.0    3 W |     37 ms (UVLO, 22.6 V) |  24.3 ms |  100 % | 16.1 V | 28 ms davor
+30.0    5 W |     28 ms (UVLO, 22.5 V) |  16.6 ms |  100 % | 16.0 V | 16 ms davor
+30.0    8 W |     20 ms (UVLO, 22.6 V) |  10.4 ms |  100 % | 16.0 V | 7 ms davor
+30.0   12 W |     15 ms (UVLO, 22.6 V) |   6.9 ms |   69 % | 16.0 V | 1 ms davor
+30.0   20 W |     10 ms (UVLO, 22.5 V) |   4.1 ms |   41 % | 16.0 V | nein
+30.0   34 W |      5 ms (Rückstrom, 23.3 V) |   2.9 ms |   29 % | 16.0 V | nein
+37.0    1 W |    120 ms (UVLO, 22.6 V) |  56.4 ms |  100 % | 16.3 V | 14 ms davor
+37.0    2 W |     97 ms (UVLO, 22.5 V) |  35.2 ms |  100 % | 16.2 V | nein
+37.0    3 W |     81 ms (UVLO, 22.6 V) |  24.3 ms |  100 % | 16.1 V | nein
+37.0    5 W |     61 ms (UVLO, 22.5 V) |  16.7 ms |  100 % | 16.0 V | nein
+37.0    8 W |     45 ms (UVLO, 22.6 V) |  10.4 ms |  100 % | 16.0 V | nein
+37.0   12 W |     33 ms (UVLO, 22.5 V) |   6.9 ms |   69 % | 16.0 V | nein
+37.0   20 W |     22 ms (UVLO, 22.6 V) |   4.1 ms |   41 % | 16.0 V | nein
+37.0   34 W |     13 ms (Rückstrom, 23.2 V) |   2.9 ms |   29 % | 16.0 V | nein
+41.8    1 W |    173 ms (UVLO, 22.6 V) |  56.4 ms |  100 % | 16.3 V | 1 ms davor
+41.8    2 W |    139 ms (UVLO, 22.5 V) |  35.2 ms |  100 % | 16.2 V | nein
+41.8    3 W |    117 ms (UVLO, 22.6 V) |  24.3 ms |  100 % | 16.1 V | nein
+41.8    5 W |     88 ms (UVLO, 22.6 V) |  16.7 ms |  100 % | 16.0 V | nein
+41.8    8 W |     64 ms (UVLO, 22.5 V) |  10.4 ms |  100 % | 16.0 V | nein
+41.8   12 W |     47 ms (UVLO, 22.5 V) |   6.9 ms |   69 % | 16.0 V | nein
+41.8   20 W |     31 ms (UVLO, 22.5 V) |   4.1 ms |   41 % | 16.0 V | nein
+41.8   34 W |     19 ms (Rückstrom, 23.2 V) |   2.9 ms |   29 % | 16.0 V | nein
+
+Ecken: kleinster und größter Abstand FLT low bis Rücksetzung je Leistung, dazu größter Systembus 50 ms nach FLT, solange der ESP32 dann noch läuft
+  1 W:  39.2 bis  120.2 ms in 512 Fällen, FLT zuerst durch Rückstrom in 0; Systembus nach 50 ms höchstens 21.1 V
+  3 W:  16.3 bis   41.1 ms in 512 Fällen, FLT zuerst durch Rückstrom in 0; Systembus nach 50 ms höchstens - (ESP32 schon zurückgesetzt)
+ 12 W:   5.0 bis   80.5 ms in 512 Fällen, FLT zuerst durch Rückstrom in 96; Systembus nach 50 ms höchstens 29.7 V
+ 34 W:   1.7 bis   34.6 ms in 512 Fällen, FLT zuerst durch Rückstrom in 288; Systembus nach 50 ms höchstens - (ESP32 schon zurückgesetzt)
+
+Hartes Trennen bei laufendem Rechner (Hauptfehler U1 oder Zwangs-Aus), Rechner 25/35/65 W
+30.0 V, 5-V-Zweig 3 W, Rechner 35 W: FLT nach 6 ms (UVLO bei 22.6 V), danach 27.4 ms bis zur Rücksetzung, Eintrag in 100 %, U5 auch
+30.0 V, 5-V-Zweig 12 W, Rechner 25 W: FLT nach 6 ms (UVLO bei 22.5 V), danach 7.0 ms bis zur Rücksetzung, Eintrag in 70 %, U5 nein
+30.0 V, 5-V-Zweig 12 W, Rechner 35 W: FLT nach 5 ms (UVLO bei 22.5 V), danach 8.0 ms bis zur Rücksetzung, Eintrag in 80 %, U5 nein
+30.0 V, 5-V-Zweig 12 W, Rechner 65 W: FLT nach 3 ms (UVLO bei 22.5 V), danach 8.0 ms bis zur Rücksetzung, Eintrag in 80 %, U5 nein
+30.0 V, 5-V-Zweig 34 W, Rechner 65 W: FLT nach 2 ms (UVLO bei 22.5 V), danach 2.8 ms bis zur Rücksetzung, Eintrag in 28 %, U5 nein
+37.0 V, 5-V-Zweig 3 W, Rechner 35 W: FLT nach 13 ms (UVLO bei 22.5 V), danach 27.4 ms bis zur Rücksetzung, Eintrag in 100 %, U5 nein
+37.0 V, 5-V-Zweig 12 W, Rechner 25 W: FLT nach 13 ms (UVLO bei 22.5 V), danach 7.0 ms bis zur Rücksetzung, Eintrag in 70 %, U5 nein
+37.0 V, 5-V-Zweig 12 W, Rechner 35 W: FLT nach 10 ms (UVLO bei 22.5 V), danach 8.0 ms bis zur Rücksetzung, Eintrag in 80 %, U5 nein
+37.0 V, 5-V-Zweig 12 W, Rechner 65 W: FLT nach 6 ms (UVLO bei 22.5 V), danach 8.1 ms bis zur Rücksetzung, Eintrag in 81 %, U5 nein
+37.0 V, 5-V-Zweig 34 W, Rechner 65 W: FLT nach 5 ms (UVLO bei 22.5 V), danach 2.8 ms bis zur Rücksetzung, Eintrag in 28 %, U5 nein
+41.8 V, 5-V-Zweig 3 W, Rechner 35 W: FLT nach 18 ms (UVLO bei 22.5 V), danach 27.4 ms bis zur Rücksetzung, Eintrag in 100 %, U5 nein
+41.8 V, 5-V-Zweig 12 W, Rechner 25 W: FLT nach 19 ms (UVLO bei 22.5 V), danach 7.0 ms bis zur Rücksetzung, Eintrag in 70 %, U5 nein
+41.8 V, 5-V-Zweig 12 W, Rechner 35 W: FLT nach 15 ms (UVLO bei 22.5 V), danach 7.9 ms bis zur Rücksetzung, Eintrag in 79 %, U5 nein
+41.8 V, 5-V-Zweig 12 W, Rechner 65 W: FLT nach 9 ms (UVLO bei 22.5 V), danach 8.1 ms bis zur Rücksetzung, Eintrag in 81 %, U5 nein
+41.8 V, 5-V-Zweig 34 W, Rechner 65 W: FLT nach 7 ms (UVLO bei 22.5 V), danach 2.8 ms bis zur Rücksetzung, Eintrag in 28 %, U5 nein

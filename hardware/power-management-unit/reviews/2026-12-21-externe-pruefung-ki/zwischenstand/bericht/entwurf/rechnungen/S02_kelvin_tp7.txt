@@ -1,0 +1,39 @@
+Weg RSH2.2 - TP7: In2 82.9 mm, F 2.65 mm, zwei Vias: 209 mOhm bei 20 Grad C; davon liegen 98 % im gemeinsamen Stück zu U2 (R30, R32)
+
+U Akku   Quelle    Kontakt   I0      | Schwelle 103 A (min)                                 | Schwelle 120 A (typ)                                 | Schwelle 133 A (max)
+ 33.0 V   50 mOhm   10 mOhm   120 A | Hauptschalter schaltet nach 9 µs ab, Leiter 33 Grad C | Leiter durchgeschmolzen nach 3.01 ms                 | Leiter durchgeschmolzen nach 3.01 ms
+ 33.0 V   50 mOhm   50 mOhm   105 A | Leiter durchgeschmolzen nach 3.30 ms                 | Leiter durchgeschmolzen nach 3.30 ms                 | Leiter durchgeschmolzen nach 3.30 ms
+ 33.0 V   80 mOhm   10 mOhm   109 A | Hauptschalter schaltet nach 9 µs ab, Leiter 30 Grad C | Leiter durchgeschmolzen nach 3.23 ms                 | Leiter durchgeschmolzen nach 3.23 ms
+ 33.0 V   80 mOhm   50 mOhm    96 A | Leiter durchgeschmolzen nach 3.53 ms                 | Leiter durchgeschmolzen nach 3.53 ms                 | Leiter durchgeschmolzen nach 3.53 ms
+ 36.0 V   50 mOhm   10 mOhm   131 A | Hauptschalter schaltet nach 9 µs ab, Leiter 35 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 35 Grad C | Leiter durchgeschmolzen nach 2.53 ms
+ 36.0 V   50 mOhm   50 mOhm   115 A | Hauptschalter schaltet nach 9 µs ab, Leiter 31 Grad C | Leiter durchgeschmolzen nach 2.77 ms                 | Leiter durchgeschmolzen nach 2.77 ms
+ 36.0 V   80 mOhm   10 mOhm   118 A | Hauptschalter schaltet nach 9 µs ab, Leiter 32 Grad C | Leiter durchgeschmolzen nach 2.71 ms                 | Leiter durchgeschmolzen nach 2.71 ms
+ 36.0 V   80 mOhm   50 mOhm   105 A | Leiter durchgeschmolzen nach 2.97 ms                 | Leiter durchgeschmolzen nach 2.97 ms                 | Leiter durchgeschmolzen nach 2.97 ms
+ 39.0 V   50 mOhm   10 mOhm   142 A | Hauptschalter schaltet nach 9 µs ab, Leiter 37 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 37 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 37 Grad C
+ 39.0 V   50 mOhm   50 mOhm   124 A | Hauptschalter schaltet nach 9 µs ab, Leiter 33 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 33 Grad C | Leiter durchgeschmolzen nach 2.36 ms
+ 39.0 V   80 mOhm   10 mOhm   128 A | Hauptschalter schaltet nach 9 µs ab, Leiter 34 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 34 Grad C | Leiter durchgeschmolzen nach 2.31 ms
+ 39.0 V   80 mOhm   50 mOhm   113 A | Hauptschalter schaltet nach 9 µs ab, Leiter 31 Grad C | Leiter durchgeschmolzen nach 2.53 ms                 | Leiter durchgeschmolzen nach 2.53 ms
+ 42.0 V   50 mOhm   10 mOhm   153 A | Hauptschalter schaltet nach 9 µs ab, Leiter 40 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 40 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 40 Grad C
+ 42.0 V   50 mOhm   50 mOhm   134 A | Hauptschalter schaltet nach 9 µs ab, Leiter 35 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 35 Grad C | Leiter durchgeschmolzen nach 2.04 ms
+ 42.0 V   80 mOhm   10 mOhm   138 A | Hauptschalter schaltet nach 9 µs ab, Leiter 36 Grad C | Hauptschalter schaltet nach 9 µs ab, Leiter 36 Grad C | Leiter durchgeschmolzen nach 1.99 ms
+ 42.0 V   80 mOhm   50 mOhm   122 A | Hauptschalter schaltet nach 9 µs ab, Leiter 33 Grad C | Leiter durchgeschmolzen nach 2.18 ms                 | Leiter durchgeschmolzen nach 2.18 ms
+
+26 von 48 Fällen: Leiter brennt durch, ohne dass eine Stufe abschaltet; 22 Fälle: der Hauptschalter schaltet ab, der Leiter bleibt heil.
+Am Prüfstand (Netzteil 1 A): Es zählt der Ausgangselko des Netzteils, nicht die Strombegrenzung.
+   36 V,  100 µF (0.06 J): Spitze 118 A, Leiter erreicht 42 Grad C, bleibt leitend
+   36 V,  470 µF (0.30 J): Spitze 118 A, Leiter erreicht 129 Grad C, bleibt leitend
+   36 V, 1000 µF (0.65 J): Spitze 118 A, Leiter erreicht 259 Grad C, bleibt leitend
+   36 V, 2200 µF (1.43 J): Spitze 118 A, Leiter erreicht 568 Grad C, bleibt leitend
+   36 V, 4700 µF (3.05 J): Spitze 118 A, Leiter erreicht 1083 Grad C, bleibt leitend
+   42 V,  100 µF (0.09 J): Spitze 138 A, Leiter erreicht 50 Grad C, bleibt leitend
+   42 V,  470 µF (0.41 J): Spitze 138 A, Hauptschalter schaltet ab, Leiter 36 Grad C
+   42 V, 1000 µF (0.88 J): Spitze 138 A, Hauptschalter schaltet ab, Leiter 36 Grad C
+   42 V, 2200 µF (1.94 J): Spitze 138 A, Hauptschalter schaltet ab, Leiter 36 Grad C
+   42 V, 4700 µF (4.15 J): Spitze 138 A, Hauptschalter schaltet ab, Leiter 36 Grad C
+   Masse der Bahn 5.2 mg; bis 1083 Grad C rund 2.4 J, bis zum Durchschmelzen rund 3.5 J in der Bahn.
+Mit Wandlern am Systembus (Eingangselkos, Annahme 1 mF, Rückstrom durch U3/U4): 3.4 A²s zusätzlich.
+
+Danach (Netzliste): MOTION_KELVIN_P versorgt R30 -> U2.18 (CS+) und R32 -> U2.19 (ISCP). Beide Anschlüsse sind offen.
+TI SFFS364, S. 8, Tabelle 4-3 (offene Anschlüsse): CS+ "IMON and overcurrent protection features get disabled", ISCP "Short-circuit protection feature gets disabled".
+U2 meldet nichts, das Gate öffnet normal. IMON bleibt 0 -> Firmware zeigt 0 A Motion-Strom, die Ruhestromprüfung FW-52 ist blind; ein Vergleich mit dem INA228 fehlt (B11-12).
+Es bleiben: Firmware-Strom-Stopp über den INA228 (50 A, 2 s), Haupt-Überstrom 80 A/0,5 s und Haupt-Kurzschluss 120 A; ein Motion-Kurzschluss schaltet dann den ganzen Roboter ab.

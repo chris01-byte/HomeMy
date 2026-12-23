@@ -1,0 +1,156 @@
+Modell BATT_N+ARM_L_N+ARM_R_N+DRIVE_N+LIFT_N+PC_N+LOGIC_BUCK_N+LOGIC_5V_N+CHOPPER_N: 310993 Knoten, Zelle 0.5 mm
+
+Teil 1: Widerstand jedes Abgangs-Rückleiters bis zur Akku-Minus-Klemme J2 (µOhm, 20 °C, Nenndicke)
+   J4     1735.9
+   J6     1300.9
+   J7     4969.6
+   J8     3646.1
+   J9     1257.7
+   J10    3466.6
+   J11    4835.5
+   J18    5155.4
+   Q40    6481.3
+   NT9    1046.5
+
+Potenziale in mV gegen J2
+   F1: 50 A Arme je 19 A, Fahren 5, Lift 4, PC 2, 5 V 1
+   F2: 50 A nur rechter Arm (47 A)
+   F3: 50 A nur linker Arm (47 A)
+   F4: 150 A Arme je 70 A
+   F5: 150 A nur rechter Arm (147 A)
+   F6: 150 A nur linker Arm (147 A)
+   F7: Logikstrom 0,27 A NT9 -> J11
+   F8: LED 5 A J18 -> J11
+   F9: Chopper 11,2 A, gespeist aus beiden Armen
+                                                         F1      F2      F3      F4      F5      F6      F7      F8      F9
+   NT9.2 (Bezug LOGIC_GND: ESP32-ADC, INA228, U5)     10.79   10.72   10.79   33.21   33.08   33.29    0.21   -0.00    0.10
+   U1.13 LM74930 GND                                   6.92    6.88    6.92   21.18   21.11   21.23    0.00   -0.00    0.05
+   R26.2 Teiler MAIN_UVLO                              3.91    3.90    3.91   11.95   11.94   11.95    0.00   -0.00    0.00
+   R28.2 Teiler MAIN_OV                                4.02    4.01    4.02   12.27   12.26   12.28    0.00   -0.00    0.01
+   R64.2 ILIM                                          4.50    4.48    4.50   13.67   13.63   13.70   -0.00   -0.00    0.03
+   C3.2 TMR Haupt                                      5.44    5.41    5.44   16.41   16.35   16.45   -0.00   -0.00    0.04
+   R29.2 EN-Ableitung                                  4.63    4.60    4.63   14.09   14.05   14.12    0.00   -0.00    0.03
+   U2.6 TPS48110 GND                                  19.68   19.59   19.71   61.07   60.86   61.23    0.00   -0.00   -0.32
+   R36.2 Teiler MOTION_UVLO                           21.68   22.96   21.72   69.01   71.45   67.60    0.00   -0.00   -1.73
+   R31.2 IWRN                                         19.68   19.59   19.71   61.07   60.86   61.24    0.00   -0.00   -0.32
+   R61.2 IMON-Teiler                                  19.75   19.66   19.79   61.29   61.08   61.46    0.00   -0.00   -0.33
+   Q11.2 Temperaturdiode                              22.34   23.69   22.38   71.14   73.73   69.63    0.00   -0.00   -1.82
+   C10.2 TMR Motion                                   21.20   21.02   21.16   65.62   65.33   65.74    0.00   -0.00   -0.30
+   R39.2 INP-Ableitung                                19.68   19.59   19.71   61.06   60.85   61.23    0.00   -0.00   -0.32
+   U3.8 eFuse PC                                       1.63    1.62    1.63    4.76    4.75    4.77   -0.00   -0.00    0.01
+   U4.8 eFuse 5 V                                      1.64    1.63    1.64    4.79    4.78    4.79   -0.00   -0.00    0.01
+   NT7.1 CHOPPER_N am Stern                           18.72   18.59   18.72   57.96   57.71   58.11    0.00   -0.00    3.24
+   NT10.2 CHOPPER_N (Bezug CHOP_GND)                  18.73   18.59   18.72   57.97   57.71   58.11    0.00   -0.00   65.82
+   D411.1/D413.1                                      10.55   10.49   10.55   32.48   32.35   32.56    0.02   -0.00    0.10
+   D412.2/D414.2                                      10.56   10.49   10.56   32.50   32.37   32.58    0.02   -0.00    0.10
+   NT1.2                                              28.44   28.89   29.90   90.77   89.93   93.11    0.00   -0.00   -2.55
+   NT2.2                                              30.39   34.83   28.85   98.04  108.53   89.82    0.00   -0.00   -3.16
+   NT3.2                                              22.81   22.43   22.59   70.23   69.74   70.24    0.00   -0.00   -0.79
+   NT4.2                                              26.57   26.83   26.87   83.33   83.48   83.64    0.00   -0.00   -1.91
+   NT5.2                                               2.31    2.29    2.31    6.68    6.65    6.69   -0.00   -0.00    0.02
+   NT6.2                                               5.64    5.60    5.64   17.02   16.95   17.06   -0.00   -0.00    0.05
+   NT8.2                                              10.40   10.34   10.40   32.00   31.87   32.08   -0.01   -0.00    0.10
+   J4 Arm links                                       49.41   28.88   81.78  168.03   89.93  255.38    0.00   -0.00   -8.73
+   J6 Arm rechts                                      41.12   61.34   28.88  137.56  191.43   89.93    0.00   -0.00   -6.32
+   J7.2 Fahrantrieb                                   44.89   22.30   22.46   87.59   69.32   69.83    0.00   -0.00   -0.76
+   J8.2 Lift                                          38.63   26.69   26.79   92.12   83.06   83.37    0.00   -0.00   -1.88
+   J9.2 PC                                             4.60    4.59    4.60    8.90    8.88    8.92   -0.00   -0.00    0.02
+   J10.2 5-V-Wandler                                   8.70    8.67    8.70   19.57   19.51   19.61   -0.00   -0.00    0.04
+   J11.2 5-V-Rückleiter                               10.15   10.09   10.15   31.23   31.10   31.30   -1.21   -9.26    0.09
+   TP15                                               10.87   10.80   10.87   33.47   33.34   33.55    0.01   -0.00    0.10
+
+Potenziale in mV gegen LOGIC_GND (NT9)
+                                                         F1      F2      F3      F4      F5      F6      F7      F8      F9
+   NT9.2 (Bezug LOGIC_GND: ESP32-ADC, INA228, U5)      0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00
+   U1.13 LM74930 GND                                  -3.87   -3.84   -3.87  -12.03  -11.97  -12.06   -0.21    0.00   -0.05
+   R26.2 Teiler MAIN_UVLO                             -6.88   -6.82   -6.88  -21.27  -21.14  -21.34   -0.21    0.00   -0.09
+   R28.2 Teiler MAIN_OV                               -6.77   -6.71   -6.77  -20.94  -20.82  -21.01   -0.21    0.00   -0.09
+   R64.2 ILIM                                         -6.29   -6.24   -6.29  -19.54  -19.45  -19.59   -0.21    0.00   -0.07
+   C3.2 TMR Haupt                                     -5.35   -5.31   -5.35  -16.80  -16.73  -16.84   -0.21    0.00   -0.06
+   R29.2 EN-Ableitung                                 -6.16   -6.12   -6.16  -19.12  -19.03  -19.17   -0.21    0.00   -0.07
+   U2.6 TPS48110 GND                                   8.89    8.87    8.92   27.85   27.78   27.94   -0.21    0.00   -0.42
+   R36.2 Teiler MOTION_UVLO                           10.89   12.24   10.94   35.79   38.37   34.31   -0.21    0.00   -1.83
+   R31.2 IWRN                                          8.89    8.87    8.93   27.85   27.78   27.94   -0.21    0.00   -0.42
+   R61.2 IMON-Teiler                                   8.96    8.94    9.00   28.07   28.00   28.17   -0.21    0.00   -0.43
+   Q11.2 Temperaturdiode                              11.55   12.97   11.59   37.92   40.65   36.34   -0.21    0.00   -1.92
+   C10.2 TMR Motion                                   10.41   10.30   10.37   32.41   32.25   32.45   -0.21    0.00   -0.40
+   R39.2 INP-Ableitung                                 8.89    8.87    8.92   27.85   27.78   27.94   -0.21    0.00   -0.42
+   U3.8 eFuse PC                                      -9.16   -9.09   -9.16  -28.45  -28.33  -28.53   -0.21    0.00   -0.09
+   U4.8 eFuse 5 V                                     -9.15   -9.09   -9.15  -28.43  -28.30  -28.50   -0.21    0.00   -0.09
+   NT7.1 CHOPPER_N am Stern                            7.94    7.87    7.93   24.75   24.63   24.81   -0.21    0.00    3.14
+   NT10.2 CHOPPER_N (Bezug CHOP_GND)                   7.94    7.87    7.93   24.76   24.63   24.82   -0.21    0.00   65.72
+   D411.1/D413.1                                      -0.23   -0.23   -0.23   -0.73   -0.73   -0.73   -0.19   -0.00   -0.00
+   D412.2/D414.2                                      -0.23   -0.23   -0.23   -0.71   -0.71   -0.71   -0.19   -0.00   -0.00
+   NT1.2                                              17.65   18.17   19.12   57.55   56.85   59.82   -0.21    0.00   -2.65
+   NT2.2                                              19.60   24.11   18.06   64.82   75.46   56.53   -0.21    0.00   -3.26
+   NT3.2                                              12.02   11.71   11.81   37.02   36.67   36.95   -0.21    0.00   -0.89
+   NT4.2                                              15.78   16.11   16.09   50.11   50.40   50.34   -0.21    0.00   -2.01
+   NT5.2                                              -8.48   -8.43   -8.48  -26.54  -26.42  -26.60   -0.21    0.00   -0.08
+   NT6.2                                              -5.15   -5.12   -5.15  -16.19  -16.12  -16.24   -0.21    0.00   -0.05
+   NT8.2                                              -0.39   -0.38   -0.39   -1.21   -1.20   -1.21   -0.22   -0.00   -0.00
+   J4 Arm links                                       38.62   18.17   71.00  134.82   56.85  222.09   -0.21    0.00   -8.83
+   J6 Arm rechts                                      30.33   50.62   18.10  104.35  158.35   56.63   -0.21    0.00   -6.42
+   J7.2 Fahrantrieb                                   34.11   11.58   11.67   54.37   36.24   36.54   -0.21    0.00   -0.86
+   J8.2 Lift                                          27.85   15.97   16.00   58.90   49.98   50.08   -0.21    0.00   -1.98
+   J9.2 PC                                            -6.19   -6.13   -6.19  -24.31  -24.20  -24.38   -0.21    0.00   -0.08
+   J10.2 5-V-Wandler                                  -2.09   -2.05   -2.09  -13.64  -13.57  -13.68   -0.21    0.00   -0.06
+   J11.2 5-V-Rückleiter                               -0.64   -0.63   -0.64   -1.99   -1.98   -1.99   -1.42   -9.26   -0.01
+   TP15                                                0.08    0.08    0.08    0.26    0.26    0.26   -0.20    0.00   -0.00
+
+Wirkung auf die Schwellen (20 °C; bei 85 °C Kupfer x 1,26)
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC 2, 5 V 1 Haupt-UV +0.16 V | Haupt-OV +0.22 V | ILIM -0.20 % | Motion-UV -0.047 V | IMON-Anzeige +0.86 A | Q11 +2.7 mV
+   50 A nur rechter Arm (47 A)                      Haupt-UV +0.16 V | Haupt-OV +0.21 V | ILIM -0.20 % | Motion-UV -0.079 V | IMON-Anzeige +0.85 A | Q11 +4.1 mV
+   50 A nur linker Arm (47 A)                       Haupt-UV +0.16 V | Haupt-OV +0.22 V | ILIM -0.20 % | Motion-UV -0.047 V | IMON-Anzeige +0.86 A | Q11 +2.7 mV
+   150 A Arme je 70 A                               Haupt-UV +0.49 V | Haupt-OV +0.66 V | ILIM -0.62 % | Motion-UV -0.187 V | IMON-Anzeige +2.68 A | Q11 +10.1 mV
+   150 A nur rechter Arm (147 A)                    Haupt-UV +0.48 V | Haupt-OV +0.66 V | ILIM -0.61 % | Motion-UV -0.250 V | IMON-Anzeige +2.68 A | Q11 +12.9 mV
+   150 A nur linker Arm (147 A)                     Haupt-UV +0.49 V | Haupt-OV +0.66 V | ILIM -0.62 % | Motion-UV -0.150 V | IMON-Anzeige +2.69 A | Q11 +8.4 mV
+
+Kurzschluss mit 1000 A über einen Arm (Annahme Quelle und Leitung zusammen rund 40 mOhm), Potenziale gegen LOGIC_GND:
+   über J4: U1 GND -82 mV, U2 GND +190 mV, D411/D412 -5.0 mV (Schottky-Paare leiten nicht), U3/U4 GND -194 mV; Grenzen: INP low bis +800 mV, EN low bis +410 mV
+   über J6: U1 GND -81 mV, U2 GND +189 mV, D411/D412 -4.9 mV (Schottky-Paare leiten nicht), U3/U4 GND -192 mV; Grenzen: INP low bis +800 mV, EN low bis +410 mV
+
+Strom je Lage durch BATT_N, senkrechter Schnitt (F.Cu, In1, In2, B.Cu; positiv nach links zu J2)
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC  x= 60.0 mm:    16.2 A     0.4 A    13.7 A    16.8 A  Summe   47.0 A
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC  x=100.0 mm:     8.8 A     0.0 A    15.8 A    22.4 A  Summe   47.0 A
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC  x=115.0 mm:     0.0 A     0.0 A    19.5 A    27.5 A  Summe   47.0 A
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC  x=123.0 mm:     4.0 A     0.0 A    17.9 A    25.1 A  Summe   47.0 A
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC  x=175.0 mm:    17.3 A     0.0 A    12.6 A    17.1 A  Summe   47.0 A
+   50 A Arme je 19 A, Fahren 5, Lift 4, PC  x=205.0 mm:    18.4 A     2.0 A    13.5 A    13.1 A  Summe   47.0 A
+   150 A Arme je 70 A                       x= 60.0 mm:    51.1 A     1.3 A    42.7 A    51.8 A  Summe  147.0 A
+   150 A Arme je 70 A                       x=100.0 mm:    27.5 A     0.0 A    49.4 A    70.0 A  Summe  147.0 A
+   150 A Arme je 70 A                       x=115.0 mm:     0.0 A     0.0 A    61.3 A    85.7 A  Summe  147.0 A
+   150 A Arme je 70 A                       x=123.0 mm:    12.5 A     0.0 A    56.3 A    78.3 A  Summe  147.0 A
+   150 A Arme je 70 A                       x=175.0 mm:    46.4 A     0.0 A    42.2 A    58.4 A  Summe  147.0 A
+   150 A Arme je 70 A                       x=205.0 mm:    54.7 A     1.5 A    42.2 A    48.5 A  Summe  147.0 A
+
+Höchste Linienstromdichte je Rückleiter (A/mm Breite, je Lage; ohne 2 mm um Klemmen) bei seinem Höchststrom
+   ARM_L_N        50.0 A  F.Cu 6.13 bei (235|101), 99 % < 3.14 ; In1.Cu 0.00 bei (242|62), 99 % < 0.00 ; In2.Cu 0.00 bei (238|62), 99 % < 0.00 ; B.Cu 5.49 bei (247|57), 99 % < 2.93
+   ARM_R_N        50.0 A  F.Cu 5.44 bei (258|89), 99 % < 3.63 ; In1.Cu 0.00 bei (0|0), 99 % < 0.00 ; In2.Cu 0.00 bei (0|0), 99 % < 0.00 ; B.Cu 5.23 bei (258|89), 99 % < 3.49
+   DRIVE_N         8.0 A  F.Cu 2.10 bei (259|144), 99 % < 1.08
+   LIFT_N         15.0 A  In1.Cu 1.88 bei (259|144), 99 % < 1.11 ; In2.Cu 1.88 bei (259|144), 99 % < 1.01
+   PC_N            3.3 A  B.Cu 0.87 bei (15|161), 99 % < 0.47
+   LOGIC_BUCK_N    2.2 A  F.Cu 0.00 bei (49|182), 99 % < 0.00 ; In1.Cu 0.00 bei (0|0), 99 % < 0.00 ; In2.Cu 0.42 bei (26|191), 99 % < 0.32 ; B.Cu 0.32 bei (47|175), 99 % < 0.22
+   LOGIC_5V_N      0.4 A  F.Cu 0.00 bei (154|245), 99 % < 0.00 ; In1.Cu 0.00 bei (154|245), 99 % < 0.00 ; In2.Cu 0.11 bei (85|184), 99 % < 0.08 ; B.Cu 0.11 bei (82|153), 99 % < 0.07
+   LOGIC_5V_N      5.0 A  F.Cu 0.00 bei (154|245), 99 % < 0.00 ; In1.Cu 0.00 bei (154|245), 99 % < 0.00 ; In2.Cu 0.00 bei (82|197), 99 % < 0.00 ; B.Cu 1.39 bei (91|253), 99 % < 0.82
+   CHOPPER_N      11.2 A  F.Cu 0.67 bei (229|169), 99 % < 0.59 ; In1.Cu 0.00 bei (255|173), 99 % < 0.00 ; In2.Cu 0.00 bei (255|173), 99 % < 0.00 ; B.Cu 8.84 bei (241|165), 99 % < 2.31
+
+Teil 2: LOGIC_GND gegen NT9 (Logikstrom)
+Modell LOGIC_GND: 274346 Knoten, Zelle 0.5 mm
+   Widerstand bis NT9 in mOhm: U12 1.24, U10 5.12, U13 4.08, U15 3.53, U11 4.02, U51 6.41, J21 4.15, R419 6.10
+   Potenziale bei ESP32 120 mA und CAN 110 mA (Busfehler), mV gegen NT9: U12 0.13, U10 0.86, U13 0.72, U15 0.54, U11 0.41, U51 0.65, J21 0.63, R419 0.69
+   3 A PC-Strom über J21 (Fehlerfall J9.2 offen, Service-Adapter gesteckt): J21 12.4 mV, U10 8.7 mV, U11 5.1 mV
+
+Teil 3: MOTION_BUS_P, Chopperstrom 11,2 A von den Armklemmen J3/J5 zu J12.1
+Modell MOTION_BUS_P: 51843 Knoten, Zelle 0.5 mm
+   J3                           62.60 mV über J12.1
+   J5                           62.08 mV über J12.1
+   Q9                           62.51 mV über J12.1
+   C312.1                        1.26 mV über J12.1
+   C313.1                        1.26 mV über J12.1
+   R302.1 (Messung Chopper)      0.01 mV über J12.1
+   R308.1 (Messung 46 V)         0.01 mV über J12.1
+   U30.8                         0.01 mV über J12.1
+   R254.1 (MOTION_BUS_ADC)       0.01 mV über J12.1
+   D60.1                         1.26 mV über J12.1
+   D63.1                         1.26 mV über J12.1
+   Spannung an den Armklemmen minus Messspannung des Choppers bei 11,2 A: 62.3 mV (plus) + 73.3 mV (minus) = 135.7 mV

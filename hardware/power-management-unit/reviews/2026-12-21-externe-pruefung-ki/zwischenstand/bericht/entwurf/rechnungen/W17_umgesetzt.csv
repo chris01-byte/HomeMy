@@ -1,0 +1,24 @@
+Nr;Stelle;Aussage der Unterlage;auf der Platine gemessen;Bewertung;Einträge
+1;ÄL Abschnitt 8, Zeile 336 (A3-30);D1, D2, D60, D61: beide Anschlüsse breit und kurz in die Flächen, mehrere Vias 0,8/0,4 mm, Bahnen aus der Ausnahmegruppe: „umgesetzt“;"D1, D60 und D61 ja (je 4 Vias bis in Flächen von 3 037 und 34 913 mm²); bei D61 ist der Rückweg zur Source von Q40 mit 78 mm nicht kurz. D2 nein: Pad 2 hängt über 33 mm Bahn 0,2 mm auf In1 und zwei 0,3-mm-Vias an BATT_N, 79,7 mOhm, 12 bis 25 nH";nicht gezeigt (D2);L01-01
+2;AP Zeile 62;D2: Pad 2 mit Fläche und vier Vias 0,8/0,4 mm;"Fläche 43,1 mm² und vier Vias vorhanden; sie enden auf In2 in einem Stück von 82,3 mm², das keine weitere Verbindung hat";gezeichnet, aber ohne Wirkung;L01-01 W15-03
+3;AP Zeile 65;Vier Vias 0,6 mm bleiben, weil an ihnen dünne Bezugsleitungen hängen (kein Diodenstrom mehr);"Zwei davon, (111,3; 83,7) und (110,6; 116,4), führen den ganzen Strom von D2";falsch für D2;L01-01
+4;AP Zeile 569;Die Schutzdioden D1, D2, D60, D61 und D404–D406 hängen an breitem Kupfer;"Stimmt für sechs von sieben; D2 nicht";falsch für D2;L01-01 W15-03
+5;AP Zeile 605;"Schutzdioden D1, D2: in Flächen, keine dünne Bahn; an D1 sechs Vias 0,8/0,4 mm";D2: siehe oben. D1: vier Vias an der BATT_N-Seite, keines an der Plusseite (Zeile 61 nennt selbst vier);falsch;L01-01 B14X-01
+6;AP Zeile 610;"Ohne dünne Bahnen und kleine Vias getrennt: 57 Bauteile; D1 und D2 sind nicht mehr dabei";Eigener Lauf ohne die 458 Gruppenmitglieder: D2.2 ist getrennt;falsch für D2;L01-01
+7;AP Zeile 35;Schutzdioden und Masseverbindungen sind nicht in der Gruppe;"223 der 458 Mitglieder sind BATT_N, 84 davon einziger Weg eines Anschlusses; dazu die fünf Stücke von D2";falsch;W17-01
+8;AP Zeile 34;Leistungs- und Schutzanschlüsse hängen damit nicht an dünnen Bahnen;"Für D415 dort berichtigt; für D2 nicht";teilweise;L01-01
+9;AP Zeile 61;D1, Pad 1: Kupferfläche 7,1 mm breit, direkt in die Eingangsfläche;"Die Fläche hat bei (31,8; 59,8) einen Hals unter 4 mm (T01: 3,5 mm)";teilweise;T01-03
+10;AP Zeile 85 (A3-35);Jenseits von x = 278 liegt kein Kupfer mehr;"MOTION_BUS_P endet bei 278,00; LOGIC_GND auf In1 und BATT_N auf In2 reichen bis 279,00 mm";Satz falsch, Forderung erfüllt;B17X-02
+11;ÄL Zeile 335 (A3-10);47 nF in Reihe mit 10 Ohm, 3,9 mm von Pin 14 an U2;"R400 ist 1 kOhm; C400 liegt 14,8 mm (Bahnweg 21 mm) von U2.14";anders umgesetzt, nicht vermerkt;B01-05 B05-07
+12;ÄL Zeile 335 (A3-15);Bereitmeldung mit 10 kOhm Pull-up;R406 ist 22 kOhm;anders umgesetzt, nicht vermerkt;B01-05
+13;ÄL Zeile 335 (A3-17);10 kOhm in Reihe an IO35 bis IO38;R410 330 kOhm, R411 bis R413 100 kOhm (AP Zeile 529 nennt es);anders umgesetzt;B01-05 B12-09
+14;ÄL Zeile 335 (A3-19);Schottky-Dioden an J9 und J10, 5 mm neben dem Stecker;"D405 35,7 mm von J9, D406 84,6 mm von J10; dafür 11,1 und 8,1 mm von U3 und U4";anderer Ort, für die eFuses günstiger;W17-02 B09X-02
+15;ÄL Zeile 335 (A3-21);zwei antiparallele Paare an zwei Stellen, z. B. bei U1 und U2;D411 bis D414 liegen alle 3 bis 14 mm neben NT9;nur eine Stelle;B13X-02
+16;ÄL Zeile 335 (A3-22);Platz für den Entladewiderstand bei Q9/Q10 oder an J7/J8;"R415 bei (210; 94), 71 mm von Q9 und 60 mm von J7; elektrisch gleichwertig (0,24 mOhm)";anderer Ort, ohne Folge;W17-02
+17;ÄL Zeile 358 (A3-34);"Pin-1-Marke auch an J1 bis J6; Vias in den Masseflächen von U3/U4 verschließen";An J1 bis J6 fehlt die Marke (AP Zeile 136 begründet es). Weitere offene 0,3-mm-Vias in bestückten Lötflächen sind nicht erfasst;teilweise;B03B-01 B01X-02 B03C-02 B17-02
+18;ÄL Zeile 360 (A3-40);J2 um 180° gedreht, Kabelrichtung aufgedruckt;"Nur der Drehwinkel in der Datei ist geändert, Lochbild und Druck sind symmetrisch; der Pfeil an J2 liegt wie der an J1";nur in der CAD-Datei;B03B-01 B15X-01 B17-07 B18-03
+19;ÄL Zeile 361 (A3-41);kupferfreier Ring 1,5 mm um alle zehn Löcher;gemessen 1,50 mm, aber eine Scheibe von 7 mm berührt Kupfer an H3 und H4 (LOGIC_GND, je 8,3 mm²), H8 (BATT_N) und H9 (CHOP_DRAIN und LOGIC_GND);umgesetzt, Zweck verfehlt;B18-01 B15-02 B13X-01
+20;ÄL Zeile 362 (A3-42);Halter oder Kleber für C312/C313 und D63, Isolierung der Fahne in die externe Stückliste;"Vier Sperrflächen vorhanden; Kleber und Isolierung stehen als „nicht ausgewählt“ in der Liste, C3 fehlt";teilweise;B18-07 B18-04
+21;ÄL Zeile 363 (A3-43);höchstens 0,34 mm bei 10 N mit zehn Löchern;"gilt für elf gerechnete Punkte; an J24 1,1 bis 2,1 mm, an der Ecke 2,5 bis 4,6 mm";Zahl gilt nicht für die ganze Platine;B18-02
+22;ÄL Zeile 356 (A3-31);ARM_R_N auf 12 mm verbreitert;"10,57 mm auf F und B; die Liste nennt 10,6 mm selbst";abweichend, dort vermerkt;
+23;ÄL Zeilen 366 und 367 (A3-52, A3-53);"lesbarer, gegen die Netzliste geprüfter Stromlaufplan; Unterlagen angepasst";falsche Zahlen im lesbaren Plan (46,1 statt 49,4 V, 2 x 10 Ohm), Matrix und Annahmenliste in sieben Zeilen noch A2;teilweise;B01-10 B01-08 B01-06 W15-01

@@ -1,0 +1,39 @@
+1) Reihe je Teilenummer
+   RT0805BRD0710K1L        10100.0 Ohm  E192  KEIN AUFDRUCK      R26
+   RT0805BRD0739K7L        39700.0 Ohm  E192  KEIN AUFDRUCK      R31
+   TNPW0805100KBEEA       100000.0 Ohm  E24   Blatt sagt nichts  R315 R317 R329 R330
+   TNPW080510K0BEEA        10000.0 Ohm  E24   Blatt sagt nichts  R301 R304 R307 R309 R310 R311 R313 R316 R318 R324 R327
+   TNPW080510R0BEEA           10.0 Ohm  E24   Blatt sagt nichts  R319
+   TNPW0805117KBEEA       117000.0 Ohm  E192  Blatt sagt nichts  R325
+   TNPW0805160KBEEA       160000.0 Ohm  E24   Blatt sagt nichts  R302
+   TNPW0805174KBEEA       174000.0 Ohm  E96   Blatt sagt nichts  R308
+   TNPW08051K00BEEA         1000.0 Ohm  E24   Blatt sagt nichts  R314 R328
+   TNPW08051K40BEEA         1400.0 Ohm  E96   Blatt sagt nichts  R303
+   TNPW08051M00BEEA      1000000.0 Ohm  E24   Blatt sagt nichts  R305 R306
+   TNPW080524K9BEEA        24900.0 Ohm  E96   Blatt sagt nichts  R326
+   TNPW08052R20FEEA            2.2 Ohm  E24   Blatt sagt nichts  R320
+   TNPW080547K0BEEA        47000.0 Ohm  E24   Blatt sagt nichts  R321
+   TNPW08054K70BEEA         4700.0 Ohm  E24   Blatt sagt nichts  R322 R323
+   TNPW0805690KBEEA       690000.0 Ohm  E192  Blatt sagt nichts  R331
+   TNPW080575K0BEEA        75000.0 Ohm  E24   Blatt sagt nichts  R300
+   TNPW080590K9BEEA        90900.0 Ohm  E96   Blatt sagt nichts  R312
+   TNPW120622K0FEEA        22000.0 Ohm  E24   Blatt sagt nichts  R332
+   Widerstaende insgesamt 180, davon Vishay TNPW 33
+
+2) Haupt-Unterspannung, U1 (ohne Leckstrom von C6): Abschaltung bei fallender, Freigabe bei steigender Spannung
+   R26 = 10,1 kOhm (richtig)      aus 28.08 / 29.03 / 30.41 V, ein 30.82 / 31.67 / 33.42 V; UVLO-Pin bei 42 V: 0.80 V
+   R26 = 39,7 kOhm (vertauscht)   aus 7.54 / 7.80 / 8.24 V, ein 8.28 / 8.50 / 9.05 V; UVLO-Pin bei 42 V: 2.96 V
+   Weiter wirksam: Firmware 33,5/33,0/31,5 V, Motion-Latch U5 rund 29,3 V, BMS 27,5 V
+
+3) Motion-Ueberstrom, U2: Schwelle an RSH2 = 0,5 mOhm +/-1 %
+   R31 = 39,7 kOhm (richtig)      29.2 / 30.6 / 31.5 mV -> 58 / 61 / 64 A (Gleichung 6: 30.0 mV, 60 A)
+   R31 = 10,1 kOhm (vertauscht)   114.8 / 120.3 / 123.8 mV -> 227 / 241 / 250 A (Gleichung 6: 117.8 mV, 236 A)
+   Kurzschlussstufe mit R32 = 2,74 kOhm bleibt: 44 / 50 / 56 mV -> 87 / 100 / 114 A
+   Hauptschalter 80 A nach rund 0,5 s bleibt als naechste Ueberstromstufe.
+
+4) Messung im eingebauten Zustand, stromlos (Ohmmeter gegen BATT_N)
+   R26 parallel zu R25 und allem, was an BATT_SENSED_P haengt: 10,1 kOhm liest sich als 9.91 bis 10,10 kOhm, 39,7 kOhm als 36.9 bis 39,7 kOhm
+   C6 = 47 uF: Zeitkonstante beim Messen 0.47 s, also einige Sekunden warten
+   R31 im Betrieb: U2 teilt den Strom U(SNS)/RSET in 0,9 (IMON, Verstaerkung 0,9 x RIMON/RSET) und 0,1 (IWRN; passt zu 11,9 = 1,19 V / 0,1)
+      bei 10 A am Motion-Bus: 0.199 V an R31 = 39.7 kOhm
+      bei 10 A am Motion-Bus: 0.051 V an R31 = 10.1 kOhm

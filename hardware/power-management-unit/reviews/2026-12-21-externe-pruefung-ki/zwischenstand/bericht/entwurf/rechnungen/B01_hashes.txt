@@ -1,0 +1,29 @@
+PCB 3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952
+release-status.json gleich: True
+manufacturing/DRAFT_NOT_RELEASED/ENTWURF_MANIFEST.json PCB gleich: True | Dateien ok 16 fehlt 0 abweichend 0
+   fehlt: HomeMy_PMU_A3_Gerber_Bohrdaten.zip
+manufacturing/BESTELLPAKET_KANDIDAT/MANIFEST.json PCB gleich: True | Dateien ok 5 fehlt 1 abweichend 0
+Stückliste gleich Manifest: True
+reports/2026-12-11-schritt2-bauteile.json anderer Hash ['0164bc70']
+reports/2026-12-11-schritt3a-schutzdioden-massebruecken.json anderer Hash ['544ddd7b']
+reports/2026-12-11-schritt3b-mechanik.json anderer Hash ['53bf4b81']
+reports/2026-12-11-schritt3c-schienen-rueckleiter.json anderer Hash ['cb8b3a19']
+reports/2026-12-11-schritt3d-bestueckmerkmale.json anderer Hash ['de1714dc']
+reports/2026-12-11-schritt3e-waermefallen.json anderer Hash ['205f469b']
+reports/2026-12-16-schritt4a-paste-vias-kuehlflaeche.json anderer Hash ['9f7268a9']
+reports/2026-12-17-schritt5a-abstand-42v-teil.json anderer Hash ['949084a1']
+reports/2026-12-18-gerber-gegenpruefung-gerbv.json PCB aktuell
+reports/2026-12-18-regeldatei-engstellen.json PCB aktuell
+reports/2026-12-18-schritt4b-ccpak-nach-nexperia-kabelrichtung.json anderer Hash ['f4222cf3']
+reports/2026-12-18-schritt4c-leistungsvias-naehte.json anderer Hash ['fe4b1679']
+reports/2026-12-18-schritt4d-klebeflaechen.json anderer Hash ['1490bca0']
+reports/2026-12-18-schritt5b-abstand-42v-regel-aktiv.json anderer Hash ['9657828c']
+reports/2026-12-18-stand-fuer-fertigungsdaten-entwurf.json PCB aktuell
+nachweise/engstellen_a3.json ohne Hash
+nachweise/erwaermung_a3.json ohne Hash
+nachweise/gegenpruefung_skripte/hv_clearance.json ohne Hash
+nachweise/gegenpruefung_skripte/native_checks.json ohne Hash
+nachweise/gegenpruefung_skripte/pcb_checks.json ohne Hash
+nachweise/gegenpruefung_skripte/power_continuity.json ohne Hash
+nachweise/stromverteilung_a3.json ohne Hash
+Stromlaufplan Schaltplan-Hash: 2b9de0bf9d31 2b9de0bf9d31

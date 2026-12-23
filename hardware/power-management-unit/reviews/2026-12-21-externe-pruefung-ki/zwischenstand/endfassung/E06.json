@@ -465,7 +465,7 @@
     "rechnungen/ZV5_u32_masse.txt",
     "rechnungen/W21_f03_masse_offen.txt"
    ],
-   "klaerung": "Der Projektinhaber entscheidet, ob ein fehlender oder unplausibler Fühler J15 die Freigabe sperrt. Zu messen sind der Wärmeweg der Bank im wirklichen Aufbau und der Ruhestrom der Antriebe als Abstand zur 5-A-Grenze."
+   "klaerung": "Ein fehlender oder unplausibler Fühler J15 sperrt nur vor der Freigabe; im Betrieb folgt ein geplanter Stopp [TH130]. Zu messen sind der Wärmeweg der Bank im wirklichen Aufbau und der Ruhestrom der Antriebe als Abstand zur 5-A-Grenze."
   },
   {
    "thema": "TH140",

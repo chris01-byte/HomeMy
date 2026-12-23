@@ -1,0 +1,5 @@
+C4 =  1.0 nF (Zeitkonstante 0.05 us): CS+ gegen CS- Median -0.78 V, 95 % -1.70 V, tiefst -2.12 V, unter -0,3 V in 97 % der Saetze
+C4 =  4.7 nF (Zeitkonstante 0.23 us): CS+ gegen CS- Median -0.39 V, 95 % -0.86 V, tiefst -0.98 V, unter -0,3 V in 70 % der Saetze
+C4 = 10.0 nF (Zeitkonstante 0.50 us): CS+ gegen CS- Median -0.19 V, 95 % -0.45 V, tiefst -0.49 V, unter -0,3 V in 28 % der Saetze
+C4 = 22.0 nF (Zeitkonstante 1.10 us): CS+ gegen CS- Median -0.07 V, 95 % -0.19 V, tiefst -0.22 V, unter -0,3 V in 0 % der Saetze
+C4 = 47.0 nF (Zeitkonstante 2.35 us): CS+ gegen CS- Median -0.01 V, 95 % -0.07 V, tiefst -0.08 V, unter -0,3 V in 0 % der Saetze

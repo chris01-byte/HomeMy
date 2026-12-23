@@ -1,0 +1,295 @@
+B06.2-B06.6: Reihenfolge der Schutzstufen in Strom, Zeit und Spannung (min/typ/max), unter Last und mit Quellinnenwiderstand.
+
+Eingang: rechnungen/B06_schwellen.json (eigene Rechnung), contracts/hardware/pmu-parameters.yaml (Startwerte, Grenzen, Regeln),
+firmware/pmu-esp32 (monitor.c: Stufen auf der Ruhespannung V + I*R_quelle, dip_stop auf der gemessenen Spannung; main.c: Takt 10 ms;
+board.c: INA228 4 x 540 us je Kanal = 6,5 ms).
+Sicherung: ANNAHME Littelfuse MIDI 498, 60 A, nur 32 V DC (Form der Kennlinie; Datenblatt 09/13/2023 S. 3, Oeffnungszeiten min/max in % vom Nennstrom).
+BMS: ANNAHME nach Vorgabe des Projektinhabers: 150 A fuer mindestens 1 s, 27,5 V.
+Quellwiderstand: 60-100 mOhm (Entwurf E2d), Startwert der Firmware 80 mOhm, Empfindlichkeit bis 160 mOhm.
+
+
+=== B06.2 Strom ueber der Zeit (Strom = Motion-Strom + Systemstrom; frueheste ... spaeteste Wirkung) ===
+     I | Firmware Warnung     | Firmware Stopp       | Motion-Gate U2           | Hauptschalter U1         | Sicherung 60 A (Ann.)  | BMS (Annahme)
+  45 A | moeglich             | nie                  | nie                      | nie                      | nie ... nie            | nein (50 A Dauer)
+  47 A | 1,0-1,03 s           | nie                  | nie                      | nie                      | nie ... nie            | nein (50 A Dauer)
+  50 A | 1,0-1,03 s           | moeglich             | nie                      | nie                      | nie ... nie            | nein (50 A Dauer)
+  52 A | 1,0-1,03 s           | 2,0-2,03 s           | nie                      | nie                      | nie ... nie            | unbekannt
+  56 A | 1,0-1,03 s           | 2,0-2,03 s           | nie                      | nie                      | nie ... nie            | unbekannt
+  58 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... nie           | nie                      | nie ... nie            | unbekannt
+  60 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... nie           | 326 ms ... nie           | 100.0 h ... nie        | unbekannt
+  62 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... nie           | 326 ms ... nie           | 33.0 h ... nie         | unbekannt
+  65 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... 194 ms        | 326 ms ... nie           | 6.7 h ... nie          | unbekannt
+  70 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... 194 ms        | 326 ms ... nie           | 1.5 h ... nie          | unbekannt
+  75 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... 194 ms        | 326 ms ... nie           | 0.5 h ... nie          | unbekannt
+  80 A | 1,0-1,03 s           | 2,0-2,03 s           | 111 ms ... 194 ms        | 326 ms ... nie           | 0.2 h ... nie          | unbekannt
+  90 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 194 ms          | 326 ms ... nie           | 90.0 s ... 1.0 h       | unbekannt
+ 100 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 194 ms          | 326 ms ... nie           | 25.9 s ... 0.3 h       | unbekannt
+ 105 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 194 ms          | 5 us ... 761 ms          | 14.5 s ... 527.7 s     | unbekannt
+ 115 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 761 ms          | 5.0 s ... 169.9 s      | unbekannt
+ 120 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 761 ms          | 3.0 s ... 100.0 s      | unbekannt
+ 135 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 12 us           | 1.5 s ... 36.1 s       | unbekannt
+ 150 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 12 us           | 845 ms ... 14.5 s      | 1-3 s oder frueher
+ 200 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 12 us           | 239 ms ... 2.4 s       | 1-3 s oder frueher
+ 300 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 12 us           | 100 ms ... 1.0 s       | 1-3 s oder frueher
+ 500 A | 1,0-1,03 s           | 2,0-2,03 s           | 5 us ... 12 us           | 5 us ... 12 us           | 36 ms ... 360 ms       | 1-3 s oder frueher
+Selektivitaet Strom: Motion-Ueberstrom 57.1/61.2/64.5 A, Haupt-Ueberstrom 59.9/79.8/101.4 A (Kennwerttabelle) bzw. 69.0/79.8/89.5 A (TI-Rechenblatt)
+  Systemstrom 1.0 A: Hauptschalter sieht bei hoechster Motion-Schwelle 65.5 A -> Ueberlappung mit Haupt-min: 5.6 A (Kennwerttabelle), -3.5 A (TI-Blatt)
+  Systemstrom 3.0 A: Hauptschalter sieht bei hoechster Motion-Schwelle 67.5 A -> Ueberlappung mit Haupt-min: 7.6 A (Kennwerttabelle), -1.5 A (TI-Blatt)
+  Systemstrom 4.5 A: Hauptschalter sieht bei hoechster Motion-Schwelle 69.0 A -> Ueberlappung mit Haupt-min: 9.1 A (Kennwerttabelle), 0.0 A (TI-Blatt)
+Selektivitaet Zeit bei gleichem Beginn: Motion spaetestens 0.194 s, Haupt fruehestens 0.326 s -> Abstand 0.132 s
+Langsam steigende Ueberlast (Rampe ab 50 A, Systemstrom 3 A), unguenstigster Toleranzfall (Haupt min/schnell, Motion max/langsam):
+     5 A/s  Kennwerttabelle  Motion aus nach 3.096 s, Hauptschalter aus nach 1.713 s -> zuerst HAUPT
+     5 A/s  TI-Blatt         Motion aus nach 3.096 s, Hauptschalter aus nach 3.521 s -> zuerst Motion
+    10 A/s  Kennwerttabelle  Motion aus nach 1.645 s, Hauptschalter aus nach 1.019 s -> zuerst HAUPT
+    10 A/s  TI-Blatt         Motion aus nach 1.645 s, Hauptschalter aus nach 1.923 s -> zuerst Motion
+    20 A/s  Kennwerttabelle  Motion aus nach 0.919 s, Hauptschalter aus nach 0.672 s -> zuerst HAUPT
+    20 A/s  TI-Blatt         Motion aus nach 0.919 s, Hauptschalter aus nach 1.125 s -> zuerst Motion
+    50 A/s  Kennwerttabelle  Motion aus nach 0.484 s, Hauptschalter aus nach 0.464 s -> zuerst HAUPT
+    50 A/s  TI-Blatt         Motion aus nach 0.484 s, Hauptschalter aus nach 0.645 s -> zuerst Motion
+   100 A/s  Kennwerttabelle  Motion aus nach 0.339 s, Hauptschalter aus nach 0.395 s -> zuerst Motion
+   100 A/s  TI-Blatt         Motion aus nach 0.339 s, Hauptschalter aus nach 0.485 s -> zuerst Motion
+   500 A/s  Kennwerttabelle  Motion aus nach 0.223 s, Hauptschalter aus nach 0.339 s -> zuerst Motion
+   500 A/s  TI-Blatt         Motion aus nach 0.223 s, Hauptschalter aus nach 0.358 s -> zuerst Motion
+
+=== B06.3 Spannungsfenster oben ===
+  Akku voll 42,0 V + Ladegeraet 1 % (Annahme)                     42.00  42.00  42.42 V
+  BMS-Ladeschluss 4,25 V/Zelle (Annahme)                          42.00  42.50  43.00 V
+  Chopper aus (Motion-Bus)                                        42.05  42.40  42.76 V
+  Chopper ein (Motion-Bus)                                        42.66  43.00  43.34 V
+  Haupt-Ueberspannung U1, steigend (an BATT_SENSED_P)             43.19  44.56  47.12 V
+  Ueberspannung Stopp 45,0 V, 10 ms (ADC, ohne Abgleich)          42.99  45.00  47.01 V
+  Motion-Abschaltung durch Chopper-Komparator                     45.64  46.00  46.36 V
+  eFuse-Ueberspannung U3/U4, steigend                             48.16  49.44  50.74 V
+  Durchbruch D2/PTVS1-043C-H (25 degC)                            48.00  50.50  53.00 V
+  Durchbruch D60/SMCJ43A (25 degC)                                47.80  50.30  52.80 V
+  Eingangsgrenze ESS23 (Handbuch S. 7)                            50.00  50.00  50.00 V
+Anstieg des Busses ohne Chopper und Reaktion der Firmware (Takt 10 ms, ov_no_chopper ohne Filter, ov_stop 10 ms Filter):
+  nur C312/C313 -20 %       1.0 A Ueberschuss:  1.33 V/ms; 43,5 -> 50 V in    4.9 ms; 45 -> 46 V in  0.75 ms; Firmware wirkt nach 0-10 ms (ohne Bereitmeldung) bzw. 10-20 ms
+  nur C312/C313 -20 %       4.0 A Ueberschuss:  5.32 V/ms; 43,5 -> 50 V in    1.2 ms; 45 -> 46 V in  0.19 ms; Firmware wirkt nach 0-10 ms (ohne Bereitmeldung) bzw. 10-20 ms
+  nur C312/C313 -20 %       8.6 A Ueberschuss: 11.44 V/ms; 43,5 -> 50 V in    0.6 ms; 45 -> 46 V in  0.09 ms; Firmware wirkt nach 0-10 ms (ohne Bereitmeldung) bzw. 10-20 ms
+  mit Antrieben 3921 uF     1.0 A Ueberschuss:  0.26 V/ms; 43,5 -> 50 V in   25.5 ms; 45 -> 46 V in  3.92 ms; Firmware wirkt nach 0-10 ms (ohne Bereitmeldung) bzw. 10-20 ms
+  mit Antrieben 3921 uF     4.0 A Ueberschuss:  1.02 V/ms; 43,5 -> 50 V in    6.4 ms; 45 -> 46 V in  0.98 ms; Firmware wirkt nach 0-10 ms (ohne Bereitmeldung) bzw. 10-20 ms
+  mit Antrieben 3921 uF     8.6 A Ueberschuss:  2.19 V/ms; 43,5 -> 50 V in    3.0 ms; 45 -> 46 V in  0.46 ms; Firmware wirkt nach 0-10 ms (ohne Bereitmeldung) bzw. 10-20 ms
+
+=== B06.4 Firmware-Stufen unter Last: bei welcher wahren Ruhespannung wirkt welche Stufe? ===
+Startwerte: Warnung 33.5 V, Ladestation 33.0 V, Herunterfahren 31.5 V (alle auf V + I*80 mOhm), Einbruch 31.0 V (gemessen, 20 ms)
+Grenzstrom, ab dem der Einbruch (Sofort-Stopp, Arme fallen) VOR der jeweiligen Stufe kommt: Stufe 3 ab 6.25 A, Stufe 2 ab 25.0 A, Stufe 1 ab 31.2 A
+Erlaubter Bereich von source_resistance_mohm 20-300 mOhm: Grenzstrom Stufe 3 1.7 A bis 25.0 A
+     I   R wahr | Ruhespannung bei Einbruch/Sofort-Stopp |   Ruhespannung bei Stufe 1 / 2 / 3 | Hardware U5 min/typ/max (Ruhespannung)
+   3 A    60 mOhm |                  31.18 V            |    33.44 / 32.94 / 31.44 V          | 28.43/29.49/30.55 V   Stufe 3 zuerst
+   6 A    60 mOhm |                  31.36 V            |    33.38 / 32.88 / 31.38 V          | 28.61/29.68/30.73 V   Stufe 3 zuerst
+  10 A    60 mOhm |                  31.60 V            |    33.30 / 32.80 / 31.30 V          | 28.86/29.92/30.98 V   Einbruch vor Stufe 3
+  15 A    60 mOhm |                  31.90 V            |    33.20 / 32.70 / 31.20 V          | 29.17/30.23/31.28 V   Einbruch vor Stufe 3
+  20 A    60 mOhm |                  32.20 V            |    33.10 / 32.60 / 31.10 V          | 29.47/30.54/31.59 V   Einbruch vor Stufe 3
+  30 A    60 mOhm |                  32.80 V            |    32.90 / 32.40 / 30.90 V          | 30.08/31.15/32.20 V   Einbruch vor Stufe 2
+  45 A    60 mOhm |                  33.70 V            |    32.60 / 32.10 / 30.60 V          | 31.00/32.07/33.12 V   Einbruch vor allen Stufen
+  57 A    60 mOhm |                  34.42 V            |    32.36 / 31.86 / 30.36 V          | 31.74/32.80/33.85 V   Einbruch vor allen Stufen
+   3 A    80 mOhm |                  31.24 V            |    33.50 / 33.00 / 31.50 V          | 28.49/29.55/30.61 V   Stufe 3 zuerst
+   6 A    80 mOhm |                  31.48 V            |    33.50 / 33.00 / 31.50 V          | 28.73/29.80/30.85 V   Stufe 3 zuerst
+  10 A    80 mOhm |                  31.80 V            |    33.50 / 33.00 / 31.50 V          | 29.06/30.12/31.18 V   Einbruch vor Stufe 3
+  15 A    80 mOhm |                  32.20 V            |    33.50 / 33.00 / 31.50 V          | 29.47/30.53/31.58 V   Einbruch vor Stufe 3
+  20 A    80 mOhm |                  32.60 V            |    33.50 / 33.00 / 31.50 V          | 29.87/30.94/31.99 V   Einbruch vor Stufe 3
+  30 A    80 mOhm |                  33.40 V            |    33.50 / 33.00 / 31.50 V          | 30.68/31.75/32.80 V   Einbruch vor Stufe 2
+  45 A    80 mOhm |                  34.60 V            |    33.50 / 33.00 / 31.50 V          | 31.90/32.97/34.02 V   Einbruch vor allen Stufen
+  57 A    80 mOhm |                  35.56 V            |    33.50 / 33.00 / 31.50 V          | 32.88/33.94/34.99 V   Einbruch vor allen Stufen
+   3 A   100 mOhm |                  31.30 V            |    33.56 / 33.06 / 31.56 V          | 28.55/29.61/30.67 V   Stufe 3 zuerst
+   6 A   100 mOhm |                  31.60 V            |    33.62 / 33.12 / 31.62 V          | 28.85/29.92/30.97 V   Stufe 3 zuerst
+  10 A   100 mOhm |                  32.00 V            |    33.70 / 33.20 / 31.70 V          | 29.26/30.32/31.38 V   Einbruch vor Stufe 3
+  15 A   100 mOhm |                  32.50 V            |    33.80 / 33.30 / 31.80 V          | 29.77/30.83/31.88 V   Einbruch vor Stufe 3
+  20 A   100 mOhm |                  33.00 V            |    33.90 / 33.40 / 31.90 V          | 30.27/31.34/32.39 V   Einbruch vor Stufe 3
+  30 A   100 mOhm |                  34.00 V            |    34.10 / 33.60 / 32.10 V          | 31.28/32.35/33.40 V   Einbruch vor Stufe 2
+  45 A   100 mOhm |                  35.50 V            |    34.40 / 33.90 / 32.40 V          | 32.80/33.87/34.92 V   Einbruch vor allen Stufen
+  57 A   100 mOhm |                  36.70 V            |    34.64 / 34.14 / 32.64 V          | 34.02/35.08/36.13 V   Einbruch vor allen Stufen
+
+=== B06.4/B06.6 Lastsprung: welche Stufe zuerst? (Zeitschritt 0,2 ms; Systemstrom 3 A; Start eingeschwungen bei 3 A) ===
+Toleranzfall                                             V_ruh  I_Mot      R Firmware | erste Wirkung                  danach
+typisch                                                   36.0   30 A   80 mO   laeuft | -                                      -
+typisch                                                   36.0   30 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   36.0   30 A  100 mO   laeuft | -                                      -
+typisch                                                   36.0   30 A  100 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   36.0   45 A   80 mO   laeuft | -                                      -
+typisch                                                   36.0   45 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   36.0   45 A  100 mO   laeuft | -                                      -
+typisch                                                   36.0   45 A  100 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   36.0   57 A   80 mO   laeuft | -                                      -
+typisch                                                   36.0   57 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   36.0   57 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   36.0   57 A  100 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   36.0   80 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   36.0   80 A   80 mO   haengt | Motion-Ueberstrom U2 nach 144 ms       -
+typisch                                                   36.0   80 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   36.0   80 A  100 mO   haengt | Motion-Ueberstrom U2 nach 144 ms       -
+typisch                                                   33.5   30 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   30 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   33.5   30 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   30 A  100 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   33.5   30 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   30 A  160 mO   haengt | Motion-Latch U5 nach 209 ms            -
+typisch                                                   33.5   45 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   45 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   33.5   45 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   45 A  100 mO   haengt | Motion-Latch U5 nach 275 ms            -
+typisch                                                   33.5   45 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   45 A  160 mO   haengt | Motion-Latch U5 nach 103 ms            -
+typisch                                                   33.5   57 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   57 A   80 mO   haengt | Motion-Latch U5 nach 275 ms            -
+typisch                                                   33.5   57 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   57 A  100 mO   haengt | Motion-Latch U5 nach 161 ms            -
+typisch                                                   33.5   57 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   57 A  160 mO   haengt | Motion-Latch U5 nach 74 ms             -
+typisch                                                   33.5   80 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   80 A   80 mO   haengt | Motion-Latch U5 nach 134 ms            -
+typisch                                                   33.5   80 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   80 A  100 mO   haengt | Motion-Latch U5 nach 94 ms             -
+typisch                                                   33.5   80 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   33.5   80 A  160 mO   haengt | Motion-Latch U5 nach 49 ms             -
+typisch                                                   32.0   30 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   30 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+typisch                                                   32.0   30 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   30 A  100 mO   haengt | Motion-Latch U5 nach 221 ms            -
+typisch                                                   32.0   30 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   30 A  160 mO   haengt | Motion-Latch U5 nach 87 ms             -
+typisch                                                   32.0   45 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   45 A   80 mO   haengt | Motion-Latch U5 nach 159 ms            -
+typisch                                                   32.0   45 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   45 A  100 mO   haengt | Motion-Latch U5 nach 106 ms            -
+typisch                                                   32.0   45 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   45 A  160 mO   haengt | Motion-Latch U5 nach 52 ms             -
+typisch                                                   32.0   57 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   57 A   80 mO   haengt | Motion-Latch U5 nach 108 ms            -
+typisch                                                   32.0   57 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   57 A  100 mO   haengt | Motion-Latch U5 nach 77 ms             -
+typisch                                                   32.0   57 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   57 A  160 mO   haengt | Motion-Latch U5 nach 39 ms             -
+typisch                                                   32.0   80 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   80 A   80 mO   haengt | Motion-Latch U5 nach 68 ms             -
+typisch                                                   32.0   80 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+typisch                                                   32.0   80 A  100 mO   haengt | Motion-Latch U5 nach 50 ms             -
+typisch                                                   32.0   80 A  160 mO   laeuft | Motion-Latch U5 nach 27 ms             -
+typisch                                                   32.0   80 A  160 mO   haengt | Motion-Latch U5 nach 27 ms             -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   30 A   80 mO   laeuft | -                                      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   30 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   30 A  100 mO   laeuft | -                                      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   30 A  100 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   30 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   30 A  160 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   45 A   80 mO   laeuft | -                                      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   45 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   45 A  100 mO   laeuft | -                                      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   45 A  100 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   45 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   45 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 352 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   57 A   80 mO   laeuft | -                                      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   57 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   57 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   57 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 718 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   57 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   57 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 235 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   80 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   80 A   80 mO   haengt | Motion-Ueberstrom U2 nach 194 ms       -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   80 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   80 A  100 mO   haengt | Motion-Ueberstrom U2 nach 194 ms       -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   80 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    36.0   80 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 147 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   30 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   30 A   80 mO   haengt | Watchdog U51 nach 1360 ms              -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   30 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   30 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 680 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   30 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   30 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 219 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   45 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   45 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 429 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   45 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   45 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 270 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   45 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   45 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 127 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   57 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   57 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 274 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   57 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   57 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 189 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   57 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   57 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 95 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   80 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   80 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 166 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   80 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   80 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 121 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   80 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    33.5   80 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 65 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   30 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   30 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 220 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   30 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   30 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 151 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   30 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   30 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 70 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   45 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   45 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 127 ms     -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   45 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   45 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 91 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   45 A  160 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   45 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 45 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   57 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   57 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 95 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   57 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   57 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 70 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   57 A  160 mO   laeuft | HAUPT-Unterspannung U1 nach 35 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   57 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 35 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   80 A   80 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   80 A   80 mO   haengt | HAUPT-Unterspannung U1 nach 65 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   80 A  100 mO   laeuft | Firmware Einbruch 31,0 V nach 37 ms    -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   80 A  100 mO   haengt | HAUPT-Unterspannung U1 nach 48 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   80 A  160 mO   laeuft | HAUPT-Unterspannung U1 nach 24 ms      -
+Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)    32.0   80 A  160 mO   haengt | HAUPT-Unterspannung U1 nach 24 ms      -
+Faelle, in denen der Hauptschalter als erste Stufe wirkt: 29
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 36.0, 45, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 36.0, 57, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 36.0, 57, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 36.0, 80, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 30, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 30, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 45, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 45, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 45, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 57, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 57, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 57, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 80, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 80, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 33.5, 80, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 30, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 30, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 30, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 45, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 45, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 45, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 57, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 57, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 57, 0.16, 'laeuft')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 57, 0.16, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 80, 0.08, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 80, 0.1, 'haengt')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 80, 0.16, 'laeuft')
+    ('Haupt zuerst (Haupt hoch/schnell, Motion tief/langsam)', 32.0, 80, 0.16, 'haengt')
+
+=== B06.6 Parametergrenzen gegen eigene Hardware-Toleranzen ===
+  uv_warn_mv           Start   33.500, ungünstigste erlaubte Grenze   31.000, Hardware   30.498 -> Abstand 0.502
+  uv_dock_mv           Start   33.000, ungünstigste erlaubte Grenze   31.000, Hardware   30.498 -> Abstand 0.502
+  uv_shutdown_mv       Start   31.500, ungünstigste erlaubte Grenze   31.000, Hardware   30.498 -> Abstand 0.502
+  dip_stop_mv          Start   31.000, ungünstigste erlaubte Grenze   31.000, Hardware   30.498 -> Abstand 0.502
+  ov_stop_mv           Start   45.000, ungünstigste erlaubte Grenze   45.500, Hardware   45.640 -> Abstand 0.140
+  i_stop_ma            Start   50.000, ungünstigste erlaubte Grenze   56.000, Hardware   57.053 -> Abstand 1.053
+  i_warn_ma            Start   45.000, ungünstigste erlaubte Grenze   56.000, Hardware   57.053 -> Abstand 1.053
+  heartbeat_stale_ms   Start  500.000, ungünstigste erlaubte Grenze 1000.000, Hardware 1360.000 -> Abstand 360.000
+  uv_shutdown wirkt auf V + I*R: mit R = 300 mOhm (erlaubt) und 1.5 A ohne Motion entspricht 31,5 V Start -> gemessen 31.05 V, 31,0 V (Min) -> 30.55 V; Haupt-UV bis 30.50 V
+  uv_shutdown wirkt auf V + I*R: mit R = 300 mOhm (erlaubt) und 4.0 A ohne Motion entspricht 31,5 V Start -> gemessen 30.30 V, 31,0 V (Min) -> 29.80 V; Haupt-UV bis 30.50 V
+  i_stop_delay_ms: Start 2000, erlaubt 100-10000 ms; Motion-Gate wirkt bei > 57.1-64.5 A nach 111-194 ms -> Software-Stopp (FW-51) kommt mit keinem erlaubten Wert sicher zuerst (100 ms + Takt/INA bis 16,5 ms = 117 ms)
+  Regeln im Vertrag: uv_warn_mv > uv_dock_mv; uv_dock_mv > uv_shutdown_mv; uv_shutdown_mv >= dip_stop_mv; ov_warn_mv < ov_stop_mv; ov_no_chopper_stop_mv <= ov_stop_mv; i_warn_ma <= i_stop_ma; t_warn_dc < t_stop_dc; t_stop_dc < t_shutdown_dc; hall_valid_min_mv < hall_zero_mv; hall_zero_mv < hall_valid_max_mv; soc_dock_permille < soc_full_permille; uv_warn_mv < soc_full_mv; arms_park_max_ms < shutdown_timeout_s * 1000
+  dip_stop_delay_ms: Vertrag nennt als Hardware-Grenze "Filter der Unterspannungs-Latch, kuerzeste Zeit 0,1 s". Die Zeitkonstante ist 91/144/181 ms, die Ansprechzeit haengt von der Tiefe des Einbruchs ab:
+     Ruhespannung 36.0 V, Motion 57 A, 100 mOhm: gemessen 29.9 V; U5 frueheste 234 ms, typisch nie; Firmware 36.5 ms (Startwert, spaetester Fall) bzw. 66.5 ms (Hoechstwert 50 ms)
+     Ruhespannung 33.5 V, Motion 45 A,  80 mOhm: gemessen 29.6 V; U5 frueheste 142 ms, typisch nie; Firmware 36.5 ms (Startwert, spaetester Fall) bzw. 66.5 ms (Hoechstwert 50 ms)
+     Ruhespannung 33.5 V, Motion 57 A,  80 mOhm: gemessen 28.6 V; U5 frueheste 89 ms, typisch 275 ms; Firmware 36.5 ms (Startwert, spaetester Fall) bzw. 66.5 ms (Hoechstwert 50 ms)
+     Ruhespannung 32.0 V, Motion 45 A,  80 mOhm: gemessen 28.1 V; U5 frueheste 43 ms, typisch 159 ms; Firmware 36.5 ms (Startwert, spaetester Fall) bzw. 66.5 ms (Hoechstwert 50 ms)
+     Ruhespannung 32.0 V, Motion 57 A,  80 mOhm: gemessen 27.1 V; U5 frueheste 32 ms, typisch 108 ms; Firmware 36.5 ms (Startwert, spaetester Fall) bzw. 66.5 ms (Hoechstwert 50 ms)
+     Ruhespannung 32.0 V, Motion 57 A, 100 mOhm: gemessen 25.9 V; U5 frueheste 24 ms, typisch 77 ms; Firmware 36.5 ms (Startwert, spaetester Fall) bzw. 66.5 ms (Hoechstwert 50 ms)
+  Geordnetes Herunterfahren dauert bis zu 105 s (5 s + 10 s Ablage + 90 s Frist); bei 4 A sind das 0.12 Ah = 0.7 % von 17,5 Ah. Bei 0,6 V je 1 % Ladezustand (Annahme NMC nahe leer, 10 Zellen) sinkt die Ruhespannung um rund 0.4 V:
+     Stufe 3 bei 31.5 V -> gemessen am Ende 30.8 V; Haupt-Unterspannung bis 30.5 V (ohne C6-Leckstrom), Reserve 0.3 V
+     Stufe 3 bei 31.0 V -> gemessen am Ende 30.3 V; Haupt-Unterspannung bis 30.5 V (ohne C6-Leckstrom), Reserve -0.2 V

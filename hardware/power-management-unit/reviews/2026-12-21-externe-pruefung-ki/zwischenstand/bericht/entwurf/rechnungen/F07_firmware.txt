@@ -1,0 +1,41 @@
+S0 fehlerfrei
+   t=  2.50 s  nach Freigabe                      Zustand FREIGEGEBEN     Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+
+S1 J12 und J15 vertauscht (J15 liest 4,1 Ohm = 1 mV; J14 und U400 in Ordnung)
+   t=  5.00 s  5 s nach dem Start                 Zustand gesperrt        Bus  0.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+   t= 65.00 s  60 s nach der Freigabe             Zustand FREIGEGEBEN     Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+
+S2 Hall-Kabel J24 reisst im Betrieb
+   t=  4.00 s  vor dem Kabelbruch                 Zustand FREIGEGEBEN     Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+   Antriebe stromlos 200 ms nach dem Bruch
+   t=  4.30 s  danach (Arme nicht abgelegt)       Zustand gesperrt        Bus 37.8 V, Anforderung 0, Selbsthaltung 1, Sperren 0x4000 | Ereignisse: HALL_SIGNAL_INVALID@4.20
+
+S3 Bereitmeldung klebt auf low (U400 Transistor kurz, R406 offen), Chopper stromlos
+   t= 10.00 s  10 s gesperrt, Bus 0 V, "bereit"   Zustand gesperrt        Bus  0.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+   t= 70.00 s  60 s nach der Freigabe             Zustand FREIGEGEBEN     Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+   Vergleich: Chopper stromlos, Meldung in Ordnung
+   t= 13.00 s  nach Freigabeversuch               Zustand gesperrt        Bus  0.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: CHOP_NOT_READY@10.38
+
+S4 Motion-Bus von aussen gespeist (Plus gegen Plus im Kabelbaum), Antriebe nie freigegeben
+   t=600.00 s  10 min nach dem Start              Zustand gesperrt        Bus 40.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+
+S5 dieselbe Bruecke entsteht im Betrieb, dann Not-Halt
+   t=  5.20 s  0,2 s nach dem Not-Halt            Zustand gesperrt        Bus 40.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0020 | Ereignisse: PERMIT_LOOP_OPEN@5.01
+   Linux bestaetigt DRIVES_OFF: Selbsthaltung faellt 95.0 s nach dem Not-Halt
+   t=100.02 s  Ende                               Zustand gesperrt        Bus 40.0 V, Anforderung 0, Selbsthaltung 0, Sperren 0x6220 | Ereignisse: PERMIT_LOOP_OPEN@5.01 MOTION_SWITCH_DEFECT@10.01
+   t=  5.20 s  0,2 s nach dem Not-Halt            Zustand gesperrt        Bus 40.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0020 | Ereignisse: PERMIT_LOOP_OPEN@5.01
+   Linux bestaetigt nicht DRIVES_OFF: Selbsthaltung faellt 7.0 s nach dem Not-Halt
+   t= 12.02 s  Ende                               Zustand gesperrt        Bus 40.0 V, Anforderung 0, Selbsthaltung 0, Sperren 0x6220 | Ereignisse: PERMIT_LOOP_OPEN@5.01 MOTION_SWITCH_DEFECT@10.01
+
+S6 C400 oder R400 offen: Bus springt in einem Takt hoch
+   t=  6.00 s  nach der Freigabe                  Zustand FREIGEGEBEN     Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+
+S7 Hall-Sensor verkehrt herum, 2 A Ladestrom
+   t= 20.00 s  20 s geladen                       Zustand gesperrt        Bus  0.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+   t= 23.00 s  nach Freigabe an der Ladestation   Zustand FREIGEGEBEN     Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x0000 | Ereignisse: keine (Warnung oder hoeher)
+   Vergleich: Sensor richtig
+   t= 20.00 s  20 s geladen                       Zustand gesperrt        Bus  0.0 V, Anforderung 0, Selbsthaltung 1, Sperren 0x0008 | Ereignisse: keine (Warnung oder hoeher)
+
+S8 Tasterleitung J20 gegen Masse im Betrieb
+   t=  8.10 s  4,1 s nach dem Schluss (fruehestes hartes Aus) Zustand geplanter Stopp Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x2000 | Ereignisse: keine (Warnung oder hoeher)
+   t= 13.50 s  9,5 s (spaetestes hartes Aus)      Zustand geplanter Stopp Bus 40.0 V, Anforderung 1, Selbsthaltung 1, Sperren 0x2000 | Ereignisse: keine (Warnung oder hoeher)

@@ -1,0 +1,48 @@
+Not-Halt offen (bleibt 2 s offen)
+    nach rund 3 s                                  t=    +3.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Ereignisse: PERMIT_LOOP_OPEN
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Quittung offen: nein, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 0, aktive Ereignisse ab Stufe stopp: 0
+       Neue Freigabe ohne Quittung: Ergebnis 0, Grund 0
+Kurzschlussabschaltung Motion-Gate (FLT 300 ms low)
+    nach rund 3 s                                  t=    +3.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0004 HOLD=1
+       Ereignisse: HW_MOTION_OVERCURRENT
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0004 HOLD=1
+       Quittung offen: ja, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 0, aktive Ereignisse ab Stufe stopp: 1
+       Neue Freigabe ohne Quittung: Ergebnis 2, Grund 3
+Akkustrom 58 A, Strom-Stopp der Firmware
+    nach rund 3 s                                  t=    +3.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0004 HOLD=1
+       Ereignisse: I_WARN I_STOP
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0004 HOLD=1
+       Quittung offen: ja, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 0, aktive Ereignisse ab Stufe stopp: 1
+       Neue Freigabe ohne Quittung: Ergebnis 2, Grund 3
+Spannungseinbruch unter 31 V
+    nach rund 3 s                                  t=    +3.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Ereignisse: DIP_STOP
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Quittung offen: nein, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 0, aktive Ereignisse ab Stufe stopp: 0
+       Neue Freigabe ohne Quittung: Ergebnis 0, Grund 0
+Ueberspannung 45,6 V
+    nach rund 3 s                                  t=    +3.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Ereignisse: OV_WARN OV_STOP
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Quittung offen: nein, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 0, aktive Ereignisse ab Stufe stopp: 0
+       Neue Freigabe ohne Quittung: Ergebnis 0, Grund 0
+Vergleich: Temperaturfuehler ungueltig (Stufe fehler)
+    nach rund 3 s                                  t=    +3.00 s  LED=FAULT(rot)      Kern-LED=FAULT(rot)      Motion=LOCKED            PMU-Zustand=4 Sperre=0x4000 HOLD=1
+       Ereignisse: T_SENSOR_INVALID
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=FAULT(rot)      Kern-LED=FAULT(rot)      Motion=LOCKED            PMU-Zustand=4 Sperre=0x4000 HOLD=1
+       Quittung offen: nein, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 1, aktive Ereignisse ab Stufe stopp: 1
+       Neue Freigabe ohne Quittung: Ergebnis 2, Grund 15
+Vergleich: Ladesensor abgezogen (Stufe fehler)
+    nach rund 3 s                                  t=    +3.00 s  LED=FAULT(rot)      Kern-LED=FAULT(rot)      Motion=LOCKED            PMU-Zustand=4 Sperre=0x4000 HOLD=1
+       Ereignisse: HALL_SIGNAL_INVALID
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=FAULT(rot)      Kern-LED=FAULT(rot)      Motion=LOCKED            PMU-Zustand=4 Sperre=0x4000 HOLD=1
+       Quittung offen: nein, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 1, aktive Ereignisse ab Stufe stopp: 1
+       Neue Freigabe ohne Quittung: Ergebnis 2, Grund 15
+Vergleich: Lebenszeichen fehlt 2 s
+    nach rund 3 s                                  t=    +3.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Ereignisse: HEARTBEAT_LOST
+    nach 1 h, Ursache weg                          t= +3603.00 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=LOCKED            PMU-Zustand=2 Sperre=0x0000 HOLD=1
+       Quittung offen: nein, Bit 14 (Fehler aktiv, vom Ablaufmanager gewertet): 0, aktive Ereignisse ab Stufe stopp: 0
+       Neue Freigabe ohne Quittung: Ergebnis 0, Grund 0

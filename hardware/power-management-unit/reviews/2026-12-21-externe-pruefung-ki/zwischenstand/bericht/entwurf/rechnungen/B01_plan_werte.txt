@@ -1,0 +1,92 @@
+C1+4           100nF100V X7R                    GCM21BR72A104KA37L     -> 100nF 100V    
+C10            10uF63V5% PET film               B32522C0106J000        -> 10µF 63V      
+C2             1uF25V X7R                       C1206C105K3RACTU       -> 1µF 25V       
+C20+1          22nF50V5% C0G                    C0805C223J5GACTU       -> 22nF 50V      
+C200+1         100n                             GCM21BR72A104KA37L     -> 100nF         
+C201+3         1u                               GRM21BR71C105KA01L     -> 1µF           
+C202+1         10n                              C0805C103K5RACTU       -> 10nF          
+C203           22n                              GRM21B5C1H223JA01L     -> 22nF          
+C22+1          1uF100V X7R                      C1210C105K1RACTU       -> 1µF 100V      
+C237+2         10u                              GRM21BR61A106KE19L     -> 10µF          
+C242           10n                              GRM21BR72A103KA01L     -> 10nF          
+C245           1n                               GRM31A5C3A102JW01D     -> 1nF           
+C246           1000u 10V                        EEU-FR1A102            -> 1000µF 10V    
+C247+1         1n                               C0805C102J5GACTU       -> 1nF           
+C28            10nF50V5% C0G                    C0805C103J5GACTU       -> 10nF 50V      
+C3             33uF63V10% PET film              B32524R0336K000        -> 33µF 63V      
+C300           1uF 100V                         C3216X7R2A105K160AA    -> 1µF 100V      
+C301           10uF 25V                         C3225X7R1E106K250AC    -> 10µF 25V      
+C302+5         100nF 50V                        GRM188R71H104KA93D     -> 100nF 50V     
+C303           2.2uF 25V                        GRM21BR71E225KA73L     -> 2.2µF 25V     
+C305+1         100pF 50V C0G                    GRM1885C1H101JA01D     -> 100pF 50V     
+C309           1uF 25V                          GRM21BR71E105KA99L     -> 1µF 25V       
+C312+1         470uF 100V20% high-ripple MOTION bulk EKYC101ELL471MK35S     -> 470µF 100V    
+C4+6           1nF50V5% C0G                     C0805C102J5GACTU       -> 1nF 50V       
+C400           47nF100V5% C0G                   C1206C473J1GACTU       -> 47nF 100V     
+C401           15uF25V X5R                      C2012X5R1E156M125AC    -> 15µF 25V      
+C405           22uF6.3V X5R                     GRM21BR60J226ME39L     -> 22µF 3V         <== FALSCH dargestellt, richtig 6.3 V
+C408+2         4.7uF100V X7S                    C3225X7S2A475K200AB    -> 4.7µF 100V    
+C6+1           47uF6.3V X5R                     C2012X5R0J476M125AC    -> 47µF 3V         <== FALSCH dargestellt, richtig 6.3 V
+C7+45          100n                             GRM21BR71C104KA01L     -> 100nF         
+C9+1           4.7uF25V X7R                     C1206C475K3RACTU       -> 4.7µF 25V     
+R1+9           10R 1%                           RC0805FR-0710RL        -> 10R           
+R11+9          10M 1%                           RC0805FR-0710ML        -> 10M           
+R200+1         4.99k                            RC2010FK-074K99L       -> 4.99k         
+R202           174k                             RC0805FR-07174KL       -> 174k          
+R204+26        10k                              RC0805FR-0710KL        -> 10k           
+R205+6         1k                               RC0805FR-071KL         -> 1k            
+R206+1         47k                              RC0805FR-0747KL        -> 47k           
+R207+2         1M                               RC0805FR-071ML         -> 1M            
+R208           120k                             RC0805FR-07120KL       -> 120k          
+R21            49R9 0.1% 25ppm/K                RT0805BRD0749R9L       -> 49R9          
+R210           887k                             RC0805FR-07887KL       -> 887k          
+R22            14K7 0.1% 25ppm/K                RT0805BRD0714K7L       -> 14K7          
+R223+2         10                               RC0805FR-0710RL        -> 10 Ω          
+R23            3K65 0.1% 25ppm/K                RT0805BRD073K65L       -> 3K65          
+R238           1.5k                             RC0805FR-071K5L        -> 1.5k          
+R239+1         220R                             RC0805FR-07220RL       -> 220R          
+R24+1          100K 0.1% 25ppm/K                RT0805BRD07100KL       -> 100K          
+R243+1         60.4                             RC1206FR-0760R4L       -> 60.4 Ω        
+R248           330                              RC0805FR-07330RL       -> 330 Ω         
+R25            523K 0.1% 25ppm/K                RT0805BRD07523KL       -> 523K          
+R259+1         330k                             RC0805FR-07330KL       -> 330k          
+R26            10K1 0.1% 25ppm/K                RT0805BRD0710K1L       -> 10K1          
+R262+3         4.7k                             RC0805FR-074K7L        -> 4.7k          
+R27            732K 0.1% 25ppm/K                RT0805BRD07732KL       -> 732K          
+R28+10         10K 0.1% 25ppm/K                 RT0805BRD0710KL        -> 10K           
+R29+23         100k                             RC0805FR-07100KL       -> 100k          
+R30            100R 0.1% 25ppm/K                RT0805BRD07100RL       -> 100R          
+R300           75.0k 0.1%                       TNPW080575K0BEEA       -> 75.0k         
+R301+10        10.0k 0.1%                       TNPW080510K0BEEA       -> 10.0k         
+R302           160k 0.1%                        TNPW0805160KBEEA       -> 160k          
+R303           1.40k 0.1%                       TNPW08051K40BEEA       -> 1.40k         
+R305+1         1.00M 0.1%                       TNPW08051M00BEEA       -> 1.00M         
+R308           174k 0.1%                        TNPW0805174KBEEA       -> 174k          
+R31            39K7 0.1% 25ppm/K                RT0805BRD0739K7L       -> 39K7          
+R312           90.9k 0.1%                       TNPW080590K9BEEA       -> 90.9k         
+R314+1         1.00k 0.1%                       TNPW08051K00BEEA       -> 1.00k         
+R315+3         100k 0.1%                        TNPW0805100KBEEA       -> 100k          
+R319           10.0 0.1%                        TNPW080510R0BEEA       -> 10.0 Ω        
+R32            2K74 0.1% 25ppm/K                RT0805BRD072K74L       -> 2K74          
+R320           2.20 1%                          TNPW08052R20FEEA       -> 2.20 Ω        
+R321           47.0k 0.1%                       TNPW080547K0BEEA       -> 47.0k         
+R322+1         4.70k 0.1%                       TNPW08054K70BEEA       -> 4.70k         
+R325           117k 0.1%                        TNPW0805117KBEEA       -> 117k          
+R326           24.9k 0.1%                       TNPW080524K9BEEA       -> 24.9k         
+R331           690k 0.1%                        TNPW0805690KBEEA       -> 690k          
+R332           22.0k1% motion-bulk discharge    TNPW120622K0FEEA       -> 22.0k         
+R34            180K 1%                          RC0805FR-07180KL       -> 180K          
+R35+1          226K 0.1% 25ppm/K                RT0805BRD07226KL       -> 226K          
+R39            100K 1%                          RC0805FR-07100KL       -> 100K          
+R40            6K04 0.1% 25ppm/K                RT0805BRD076K04L       -> 6K04          
+R406           22k                              RC0805FR-0722KL        -> 22k           
+R41+3          191K 0.1% 25ppm/K                RT0805BRD07191KL       -> 191K          
+R415           4.7k DNP                         RC2512FK-074K7L        -> 4.7k          
+R418+1         100R                             RC0805FR-07100RL       -> 100R          
+R43+1          402K 0.1% 25ppm/K                RT0805BRD07402KL       -> 402K          
+R45+1          1M 1%                            RC0805FR-071ML         -> 1M            
+R46+1          82K 1%                           RC0805FR-0782KL        -> 82K           
+R50            9K09 0.1% 25ppm/K                RT0805BRD079K09L       -> 9K09          
+R60            20K 0.1% 25ppm/K                 RT0805BRD0720KL        -> 20K           
+R64            301R 0.1% 25ppm/K                RT0805BRD07301RL       -> 301R          
+TH20+1         10k NTC B3380 1%                 NCP18XH103F03RB        -> 10k           

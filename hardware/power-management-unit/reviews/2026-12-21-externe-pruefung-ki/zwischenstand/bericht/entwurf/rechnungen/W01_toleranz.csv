@@ -1,0 +1,343 @@
+﻿Stufe;Teil;Fehlerfaktor;Wert mit Nennwerten;kleinster Wert mit Toleranz;größter Wert mit Toleranz;Einheit;Klasse Nennwerte;Klasse mit Toleranz;Folge
+Hauptschalter Unterspannung (aus);R25;0.1;3.398;3.285;3.549;V;V;V;unter der BMS-Grenze 27,5 V: Stufe wirkungslos
+Hauptschalter Unterspannung (aus);R25;0.5;14.79;14.29;15.45;V;V;V;unter der BMS-Grenze 27,5 V: Stufe wirkungslos
+Hauptschalter Unterspannung (aus);R25;1.5;43.27;41.81;45.21;V;S A;S A;schaltet vor der Firmware-Stufe 31 V hart ab
+Hauptschalter Unterspannung (aus);R25;2.0;57.51;55.57;60.09;V;S A;S A;schaltet vor der Firmware-Stufe 31 V hart ab
+Hauptschalter Unterspannung (aus);R25;10.0;285.4;275.7;298.2;V;S A;S A;schaltet vor der Firmware-Stufe 31 V hart ab
+Hauptschalter Unterspannung (aus);R25;kleinste kritische Abweichung;5.37 %;2.00 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Unterspannung (aus);R26;0.1;285.4;275.7;298.2;V;S A;S A;schaltet vor der Firmware-Stufe 31 V hart ab
+Hauptschalter Unterspannung (aus);R26;0.5;57.51;55.57;60.09;V;S A;S A;schaltet vor der Firmware-Stufe 31 V hart ab
+Hauptschalter Unterspannung (aus);R26;1.5;19.54;18.88;20.41;V;V;V;unter der BMS-Grenze 27,5 V: Stufe wirkungslos
+Hauptschalter Unterspannung (aus);R26;2.0;14.79;14.29;15.45;V;V;V;unter der BMS-Grenze 27,5 V: Stufe wirkungslos
+Hauptschalter Unterspannung (aus);R26;10.0;3.398;3.285;3.549;V;V;V;unter der BMS-Grenze 27,5 V: Stufe wirkungslos
+Hauptschalter Unterspannung (aus);R26;kleinste kritische Abweichung;5.68 %;2.04 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Unterspannung (ein);R25;0.1;3.707;3.605;3.902;V;S;S;im Fenster
+Hauptschalter Unterspannung (ein);R25;0.5;16.13;15.69;16.99;V;S;S;im Fenster
+Hauptschalter Unterspannung (ein);R25;1.5;47.2;45.89;49.71;V;S;S;Akku unter 35 V startet nicht
+Hauptschalter Unterspannung (ein);R25;2.0;62.74;60.99;66.07;V;S;S;Akku unter 35 V startet nicht
+Hauptschalter Unterspannung (ein);R25;10.0;311.3;302.6;327.8;V;S;S;Akku unter 35 V startet nicht
+Hauptschalter Unterspannung (ein);R25;kleinste kritische Abweichung;10.72 %;5.04 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Unterspannung (ein);R26;0.1;311.3;302.6;327.8;V;S;S;Akku unter 35 V startet nicht
+Hauptschalter Unterspannung (ein);R26;0.5;62.74;60.99;66.07;V;S;S;Akku unter 35 V startet nicht
+Hauptschalter Unterspannung (ein);R26;1.5;21.31;20.72;22.44;V;S;S;im Fenster
+Hauptschalter Unterspannung (ein);R26;2.0;16.13;15.69;16.99;V;S;S;im Fenster
+Hauptschalter Unterspannung (ein);R26;10.0;3.707;3.605;3.902;V;S;S;im Fenster
+Hauptschalter Unterspannung (ein);R26;kleinste kritische Abweichung;9.68 %;4.80 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überspannung (aus);R27;0.1;4.992;4.854;5.255;V;S A;S A;schaltet bei vollem Akku hart ab
+Hauptschalter Überspannung (aus);R27;0.5;22.56;21.93;23.76;V;S A;S A;schaltet bei vollem Akku hart ab
+Hauptschalter Überspannung (aus);R27;1.5;66.48;64.63;70.01;V;V;V;Abschaltung zu spät für PC-/5-V-Zweig und ESS23 (50 V)
+Hauptschalter Überspannung (aus);R27;2.0;88.44;85.97;93.14;V;V;V;Abschaltung zu spät für PC-/5-V-Zweig und ESS23 (50 V)
+Hauptschalter Überspannung (aus);R27;10.0;439.8;427.5;463.2;V;V;V;Abschaltung zu spät für PC-/5-V-Zweig und ESS23 (50 V)
+Hauptschalter Überspannung (aus);R27;kleinste kritische Abweichung;4.60 %;1.82 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überspannung (aus);R28;0.1;439.8;427.5;463.2;V;V;V;Abschaltung zu spät für PC-/5-V-Zweig und ESS23 (50 V)
+Hauptschalter Überspannung (aus);R28;0.5;88.44;85.97;93.14;V;V;V;Abschaltung zu spät für PC-/5-V-Zweig und ESS23 (50 V)
+Hauptschalter Überspannung (aus);R28;1.5;29.88;29.05;31.47;V;S A;S A;schaltet bei vollem Akku hart ab
+Hauptschalter Überspannung (aus);R28;2.0;22.56;21.93;23.76;V;S A;S A;schaltet bei vollem Akku hart ab
+Hauptschalter Überspannung (aus);R28;10.0;4.992;4.854;5.255;V;S A;S A;schaltet bei vollem Akku hart ab
+Hauptschalter Überspannung (aus);R28;kleinste kritische Abweichung;4.82 %;1.86 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überstrom 80 A;R21;0.1;7.983;6.596;9.52;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;R21;0.5;39.92;32.98;47.6;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;R21;1.5;119.8;98.94;142.8;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;R21;2.0;159.7;131.9;190.4;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;R21;10.0;798.3;659.6;952;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;R21;kleinste kritische Abweichung;22.34 %;6.01 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überstrom 80 A;R22;0.1;676.2;558.4;806.8;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;R22;0.5;156.5;129.3;186.7;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;R22;1.5;53.58;44.27;63.9;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;R22;2.0;40.32;33.31;48.08;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;R22;10.0;8.13;6.717;9.695;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;R22;kleinste kritische Abweichung;22.18 %;6.51 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überstrom 80 A;R64;0.1;81.3;66.97;97.24;A;S;S;im Fenster
+Hauptschalter Überstrom 80 A;R64;0.5;80.64;66.43;96.45;A;S;S;im Fenster
+Hauptschalter Überstrom 80 A;R64;1.5;79.04;65.12;94.53;A;S;S;im Fenster
+Hauptschalter Überstrom 80 A;R64;2.0;78.26;64.48;93.6;A;S;S;im Fenster
+Hauptschalter Überstrom 80 A;R64;10.0;67.62;55.73;80.84;A;S;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;R64;kleinste kritische Abweichung;1433.60 %;303.79 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überstrom 80 A;RSH1;0.1;798.3;664.2;945.3;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;RSH1;0.5;159.7;132.8;189.1;A;V;V;über der Kurzschlussstufe
+Hauptschalter Überstrom 80 A;RSH1;1.5;53.22;44.28;63.02;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;RSH1;2.0;39.92;33.21;47.27;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;RSH1;10.0;7.983;6.642;9.453;A;S A;S A;löst bei Lastspitzen aus
+Hauptschalter Überstrom 80 A;RSH1;kleinste kritische Abweichung;21.73 %;7.13 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Kurzschlussstufe;R23;0.1;48.03;41.32;53.29;A;S A;S A;löst mit U2 zugleich aus
+Hauptschalter Kurzschlussstufe;R23;0.5;80.15;68.79;88.69;A;S A;S A;löst mit U2 zugleich aus
+Hauptschalter Kurzschlussstufe;R23;1.5;160.5;137.5;177.2;A;V;V;Kurzschluss wird erst von der Zeitstufe getrennt
+Hauptschalter Kurzschlussstufe;R23;2.0;200.6;171.8;221.4;A;V;V;Kurzschluss wird erst von der Zeitstufe getrennt
+Hauptschalter Kurzschlussstufe;R23;10.0;843;721.1;929.3;A;V;V;Kurzschluss wird erst von der Zeitstufe getrennt
+Hauptschalter Kurzschlussstufe;R23;kleinste kritische Abweichung;31.51 %;11.82 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Kurzschlussstufe;RSH1;0.1;1203;1039;1319;A;V;V;Kurzschluss wird erst von der Zeitstufe getrennt
+Hauptschalter Kurzschlussstufe;RSH1;0.5;240.6;207.9;263.7;A;V;V;Kurzschluss wird erst von der Zeitstufe getrennt
+Hauptschalter Kurzschlussstufe;RSH1;1.5;80.2;69.29;87.91;A;S A;S A;löst mit U2 zugleich aus
+Hauptschalter Kurzschlussstufe;RSH1;2.0;60.15;51.97;65.93;A;S A;S A;löst mit U2 zugleich aus
+Hauptschalter Kurzschlussstufe;RSH1;10.0;12.03;10.39;13.19;A;S A;S A;löst mit U2 zugleich aus
+Hauptschalter Kurzschlussstufe;RSH1;kleinste kritische Abweichung;19.80 %;9.41 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überstromzeit;R24;0.1;1000;1000;1000;s;V;V;Schalter und Leitung überlastet, unter rund 15 kOhm löst die Stufe nie aus
+Hauptschalter Überstromzeit;R24;0.5;0.5474;0.373;1.042;s;S;V;Schalter und Leitung überlastet, unter rund 15 kOhm löst die Stufe nie aus
+Hauptschalter Überstromzeit;R24;1.5;0.4893;0.342;0.8603;s;S;S;im Fenster
+Hauptschalter Überstromzeit;R24;2.0;0.4831;0.3386;0.8432;s;S;S;im Fenster
+Hauptschalter Überstromzeit;R24;10.0;0.4692;0.3307;0.8056;s;S;S;im Fenster
+Hauptschalter Überstromzeit;R24;kleinste kritische Abweichung;83.04 %;42.81 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Hauptschalter Überstromzeit;C3;0.1;0.05022;0.03971;0.08008;s;S A;S A;löst vor dem Motion-Gate aus
+Hauptschalter Überstromzeit;C3;0.5;0.2511;0.1986;0.4004;s;S;S A;löst vor dem Motion-Gate aus
+Hauptschalter Überstromzeit;C3;1.5;0.7533;0.5957;1.201;s;S;V;Schalter und Leitung überlastet, unter rund 15 kOhm löst die Stufe nie aus
+Hauptschalter Überstromzeit;C3;2.0;1.004;0.7943;1.602;s;V;V;Schalter und Leitung überlastet, unter rund 15 kOhm löst die Stufe nie aus
+Hauptschalter Überstromzeit;C3;10.0;5.022;3.971;8.008;s;V;V;Schalter und Leitung überlastet, unter rund 15 kOhm löst die Stufe nie aus
+Hauptschalter Überstromzeit;C3;kleinste kritische Abweichung;50.22 %;24.88 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Überstrom 60 A;R30;0.1;6.12;5.765;6.383;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;R30;0.5;30.6;28.82;31.91;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;R30;1.5;91.8;86.47;95.74;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;R30;2.0;122.4;115.3;127.7;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;R30;10.0;612;576.5;638.3;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;R30;kleinste kritische Abweichung;18.30 %;13.27 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Überstrom 60 A;R31;0.1;612;576.5;638.3;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;R31;0.5;122.4;115.3;127.7;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;R31;1.5;40.8;38.43;42.55;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;R31;2.0;30.6;28.82;31.91;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;R31;10.0;6.12;5.765;6.383;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;R31;kleinste kritische Abweichung;18.40 %;14.90 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Überstrom 60 A;RSH2;0.1;612;580.5;633.8;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;RSH2;0.5;122.4;116.1;126.8;A;V;V;über der Leitungs- und Steckergrenze
+Motion Überstrom 60 A;RSH2;1.5;40.8;38.7;42.25;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;RSH2;2.0;30.6;29.03;31.69;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;RSH2;10.0;6.12;5.805;6.338;A;S A;S A;löst bei Lastspitzen aus
+Motion Überstrom 60 A;RSH2;kleinste kritische Abweichung;18.40 %;15.49 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Kurzschlussstufe;R32;0.1;23.15;17.33;28.93;A;S A;S A;löst bei Lastspitzen aus
+Motion Kurzschlussstufe;R32;0.5;57.34;47.07;67.9;A;S A;S A;löst bei Lastspitzen aus
+Motion Kurzschlussstufe;R32;1.5;142.8;121.4;165.3;A;V;V;U1 trennt vor U2: ganzer Roboter aus
+Motion Kurzschlussstufe;R32;2.0;185.6;158.6;214;A;V;V;U1 trennt vor U2: ganzer Roboter aus
+Motion Kurzschlussstufe;R32;10.0;869.5;753.2;993.4;A;V;V;U1 trennt vor U2: ganzer Roboter aus
+Motion Kurzschlussstufe;R32;kleinste kritische Abweichung;23.29 %;3.48 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Kurzschlussstufe;RSH2;0.1;1001;848.5;1157;A;V;V;U1 trennt vor U2: ganzer Roboter aus
+Motion Kurzschlussstufe;RSH2;0.5;200.2;169.7;231.5;A;V;V;U1 trennt vor U2: ganzer Roboter aus
+Motion Kurzschlussstufe;RSH2;1.5;66.73;56.57;77.16;A;S A;S A;löst bei Lastspitzen aus
+Motion Kurzschlussstufe;RSH2;2.0;50.04;42.43;57.87;A;S A;S A;löst bei Lastspitzen aus
+Motion Kurzschlussstufe;RSH2;10.0;10.01;8.485;11.57;A;S A;S A;löst bei Lastspitzen aus
+Motion Kurzschlussstufe;RSH2;kleinste kritische Abweichung;16.59 %;3.55 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Überstromzeit;R33;0.1;1000;1000;1000;s;V;V;Q7/Q8 und Leitung überlastet, unter rund 16 kOhm löst die Stufe nie aus
+Motion Überstromzeit;R33;0.5;0.1731;0.1289;0.2378;s;S;S;im Fenster
+Motion Überstromzeit;R33;1.5;0.154;0.1173;0.2047;s;S;S;im Fenster
+Motion Überstromzeit;R33;2.0;0.152;0.116;0.2014;s;S;S;im Fenster
+Motion Überstromzeit;R33;10.0;0.1474;0.1131;0.1941;s;S;S;im Fenster
+Motion Überstromzeit;R33;kleinste kritische Abweichung;81.93 %;71.26 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Überstromzeit;C10;0.1;0.01582;0.01303;0.01962;s;S A;S A;löst bei Lastspitzen aus
+Motion Überstromzeit;C10;0.5;0.07911;0.06515;0.09809;s;S;S;im Fenster
+Motion Überstromzeit;C10;1.5;0.2373;0.1955;0.2943;s;S;S;im Fenster
+Motion Überstromzeit;C10;2.0;0.3164;0.2606;0.3924;s;V;V;Q7/Q8 und Leitung überlastet, unter rund 16 kOhm löst die Stufe nie aus
+Motion Überstromzeit;C10;10.0;1.582;1.303;1.962;s;V;V;Q7/Q8 und Leitung überlastet, unter rund 16 kOhm löst die Stufe nie aus
+Motion Überstromzeit;C10;kleinste kritische Abweichung;68.40 %;52.92 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Latch-Unterspannung (U5);R62;0.1;4.049;3.979;4.119;V;V;V;unter der BMS-Grenze: Latch bleibt bei Einbruch gesetzt
+Motion Latch-Unterspannung (U5);R62;0.5;15.28;15;15.55;V;V;V;unter der BMS-Grenze: Latch bleibt bei Einbruch gesetzt
+Motion Latch-Unterspannung (U5);R62;1.5;43.35;42.56;44.14;V;S A;S A;stoppt vor der Firmware-Stufe 31 V
+Motion Latch-Unterspannung (U5);R62;2.0;57.38;56.34;58.43;V;S A;S A;stoppt vor der Firmware-Stufe 31 V
+Motion Latch-Unterspannung (U5);R62;10.0;281.9;276.8;287.1;V;S A;S A;stoppt vor der Firmware-Stufe 31 V
+Motion Latch-Unterspannung (U5);R62;kleinste kritische Abweichung;6.02 %;4.04 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Motion Latch-Unterspannung (U5);R63;0.1;281.9;276.8;287.1;V;S A;S A;stoppt vor der Firmware-Stufe 31 V
+Motion Latch-Unterspannung (U5);R63;0.5;57.38;56.34;58.43;V;S A;S A;stoppt vor der Firmware-Stufe 31 V
+Motion Latch-Unterspannung (U5);R63;1.5;19.95;19.59;20.32;V;V;V;unter der BMS-Grenze: Latch bleibt bei Einbruch gesetzt
+Motion Latch-Unterspannung (U5);R63;2.0;15.28;15;15.55;V;V;V;unter der BMS-Grenze: Latch bleibt bei Einbruch gesetzt
+Motion Latch-Unterspannung (U5);R63;10.0;4.049;3.979;4.119;V;V;V;unter der BMS-Grenze: Latch bleibt bei Einbruch gesetzt
+Motion Latch-Unterspannung (U5);R63;kleinste kritische Abweichung;5.68 %;3.88 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+eFuse Überspannung PC/5 V;R43;0.1;6.024;5.889;6.159;V;S A;S A;schaltet beim Bremsen ab
+eFuse Überspannung PC/5 V;R43;0.5;25.32;24.74;25.9;V;S A;S A;schaltet beim Bremsen ab
+eFuse Überspannung PC/5 V;R43;1.5;73.56;71.88;75.25;V;V;V;Wandlergrenze 55 V nicht mehr geschützt
+eFuse Überspannung PC/5 V;R43;2.0;97.68;95.44;99.93;V;V;V;Wandlergrenze 55 V nicht mehr geschützt
+eFuse Überspannung PC/5 V;R43;10.0;483.6;472.5;494.8;V;V;V;Wandlergrenze 55 V nicht mehr geschützt
+eFuse Überspannung PC/5 V;R43;kleinste kritische Abweichung;7.38 %;4.91 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+eFuse Überspannung PC/5 V;R44;0.1;483.6;472.5;494.7;V;V;V;Wandlergrenze 55 V nicht mehr geschützt
+eFuse Überspannung PC/5 V;R44;0.5;97.68;95.44;99.93;V;V;V;Wandlergrenze 55 V nicht mehr geschützt
+eFuse Überspannung PC/5 V;R44;1.5;33.36;32.6;34.13;V;S A;S A;schaltet beim Bremsen ab
+eFuse Überspannung PC/5 V;R44;2.0;25.32;24.74;25.9;V;S A;S A;schaltet beim Bremsen ab
+eFuse Überspannung PC/5 V;R44;10.0;6.024;5.889;6.159;V;S A;S A;schaltet beim Bremsen ab
+eFuse Überspannung PC/5 V;R44;kleinste kritische Abweichung;6.87 %;4.68 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper ein (43,0 V);R302;0.1;6.866;6.827;6.905;V;G;G;schon bei vollem Akku ein
+Chopper ein (43,0 V);R302;0.5;22.93;22.78;23.07;V;G;G;schon bei vollem Akku ein
+Chopper ein (43,0 V);R302;1.5;63.07;62.67;63.49;V;V;V;Chopper schaltet nach der Firmware-Stufe 45 V bzw. der 46-V-Stufe
+Chopper ein (43,0 V);R302;2.0;83.15;82.61;83.69;V;V;V;Chopper schaltet nach der Firmware-Stufe 45 V bzw. der 46-V-Stufe
+Chopper ein (43,0 V);R302;10.0;404.3;401.7;407;V;V;V;Chopper schaltet nach der Firmware-Stufe 45 V bzw. der 46-V-Stufe
+Chopper ein (43,0 V);R302;kleinste kritische Abweichung;1.74 %;1.06 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper ein (43,0 V);R303;0.1;42.68;42.29;43.08;V;S;G;schon bei vollem Akku ein
+Chopper ein (43,0 V);R303;0.5;42.82;42.43;43.22;V;S;S;im Fenster
+Chopper ein (43,0 V);R303;1.5;43.18;42.78;43.58;V;S;S;im Fenster
+Chopper ein (43,0 V);R303;2.0;43.35;42.95;43.75;V;S;S;im Fenster
+Chopper ein (43,0 V);R303;10.0;46.16;45.75;46.58;V;V;V;Chopper schaltet nach der Firmware-Stufe 45 V bzw. der 46-V-Stufe
+Chopper ein (43,0 V);R303;kleinste kritische Abweichung;569.31 %;87.35 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper ein (43,0 V);R304;0.1;406.2;403.5;408.8;V;V;V;Chopper schaltet nach der Firmware-Stufe 45 V bzw. der 46-V-Stufe
+Chopper ein (43,0 V);R304;0.5;83.35;82.81;83.89;V;V;V;Chopper schaltet nach der Firmware-Stufe 45 V bzw. der 46-V-Stufe
+Chopper ein (43,0 V);R304;1.5;29.55;29.36;29.74;V;G;G;schon bei vollem Akku ein
+Chopper ein (43,0 V);R304;2.0;22.83;22.68;22.97;V;G;G;schon bei vollem Akku ein
+Chopper ein (43,0 V);R304;10.0;6.685;6.648;6.722;V;G;G;schon bei vollem Akku ein
+Chopper ein (43,0 V);R304;kleinste kritische Abweichung;1.77 %;1.07 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper ein (43,0 V);R305;0.1;43.08;42.68;43.48;V;S;S;im Fenster
+Chopper ein (43,0 V);R305;0.5;43.03;42.64;43.43;V;S;S;im Fenster
+Chopper ein (43,0 V);R305;1.5;42.98;42.58;43.38;V;S;S;im Fenster
+Chopper ein (43,0 V);R305;2.0;42.96;42.56;43.36;V;S;S;im Fenster
+Chopper ein (43,0 V);R305;10.0;42.88;42.49;43.28;V;S;S;im Fenster
+Chopper ein (43,0 V);R305;kleinste kritische Abweichung;keine;keine;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper ein (43,0 V);R306;0.1;43.08;42.68;43.48;V;S;S;im Fenster
+Chopper ein (43,0 V);R306;0.5;43.03;42.64;43.43;V;S;S;im Fenster
+Chopper ein (43,0 V);R306;1.5;42.98;42.58;43.38;V;S;S;im Fenster
+Chopper ein (43,0 V);R306;2.0;42.96;42.56;43.36;V;S;S;im Fenster
+Chopper ein (43,0 V);R306;10.0;42.88;42.49;43.28;V;S;S;im Fenster
+Chopper ein (43,0 V);R306;kleinste kritische Abweichung;keine;keine;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper ein (43,0 V);R331;0.1;43.05;42.65;43.44;V;S;S;im Fenster
+Chopper ein (43,0 V);R331;0.5;43.02;42.63;43.42;V;S;S;im Fenster
+Chopper ein (43,0 V);R331;1.5;42.98;42.59;43.38;V;S;S;im Fenster
+Chopper ein (43,0 V);R331;2.0;42.97;42.57;43.37;V;S;S;im Fenster
+Chopper ein (43,0 V);R331;10.0;42.9;42.5;43.29;V;S;S;im Fenster
+Chopper ein (43,0 V);R331;kleinste kritische Abweichung;keine;keine;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper aus (42,4 V);R302;0.1;6.801;6.763;6.841;V;G;G;schaltet bei vollem Akku (42,0 V, unter 10 A Banklast 41,7 V) nicht mehr aus: 430 W dauernd in der Bank
+Chopper aus (42,4 V);R302;0.5;22.62;22.48;22.77;V;G;G;schaltet bei vollem Akku (42,0 V, unter 10 A Banklast 41,7 V) nicht mehr aus: 430 W dauernd in der Bank
+Chopper aus (42,4 V);R302;1.5;62.18;61.77;62.59;V;V;V;-
+Chopper aus (42,4 V);R302;2.0;81.95;81.41;82.5;V;V;V;-
+Chopper aus (42,4 V);R302;10.0;398.4;395.7;401.1;V;V;V;-
+Chopper aus (42,4 V);R302;kleinste kritische Abweichung;1.77 %;1.08 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper aus (42,4 V);R303;0.1;42.09;41.7;42.48;V;S;G;schaltet bei vollem Akku (42,0 V, unter 10 A Banklast 41,7 V) nicht mehr aus: 430 W dauernd in der Bank
+Chopper aus (42,4 V);R303;0.5;42.23;41.83;42.62;V;S;S;im Fenster
+Chopper aus (42,4 V);R303;1.5;42.57;42.18;42.97;V;S;S;im Fenster
+Chopper aus (42,4 V);R303;2.0;42.75;42.35;43.15;V;S;S;im Fenster
+Chopper aus (42,4 V);R303;10.0;45.51;45.1;45.93;V;V;V;-
+Chopper aus (42,4 V);R303;kleinste kritische Abweichung;751.24 %;88.93 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper aus (42,4 V);R304;0.1;405.6;402.9;408.2;V;V;V;-
+Chopper aus (42,4 V);R304;0.5;82.75;82.21;83.29;V;V;V;-
+Chopper aus (42,4 V);R304;1.5;28.95;28.76;29.14;V;G;G;schaltet bei vollem Akku (42,0 V, unter 10 A Banklast 41,7 V) nicht mehr aus: 430 W dauernd in der Bank
+Chopper aus (42,4 V);R304;2.0;22.23;22.08;22.37;V;G;G;schaltet bei vollem Akku (42,0 V, unter 10 A Banklast 41,7 V) nicht mehr aus: 430 W dauernd in der Bank
+Chopper aus (42,4 V);R304;10.0;6.085;6.049;6.121;V;G;G;schaltet bei vollem Akku (42,0 V, unter 10 A Banklast 41,7 V) nicht mehr aus: 430 W dauernd in der Bank
+Chopper aus (42,4 V);R304;kleinste kritische Abweichung;1.77 %;1.07 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper aus (42,4 V);R305;0.1;42.17;41.78;42.57;V;S;S;im Fenster
+Chopper aus (42,4 V);R305;0.5;42.3;41.9;42.7;V;S;S;im Fenster
+Chopper aus (42,4 V);R305;1.5;42.47;42.08;42.87;V;S;S;im Fenster
+Chopper aus (42,4 V);R305;2.0;42.52;42.13;42.92;V;S;S;im Fenster
+Chopper aus (42,4 V);R305;10.0;42.75;42.35;43.14;V;S;S;im Fenster
+Chopper aus (42,4 V);R305;kleinste kritische Abweichung;keine;keine;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper aus (42,4 V);R306;0.1;42.17;41.78;42.57;V;S;S;im Fenster
+Chopper aus (42,4 V);R306;0.5;42.3;41.9;42.7;V;S;S;im Fenster
+Chopper aus (42,4 V);R306;1.5;42.47;42.08;42.87;V;S;S;im Fenster
+Chopper aus (42,4 V);R306;2.0;42.52;42.13;42.92;V;S;S;im Fenster
+Chopper aus (42,4 V);R306;10.0;42.75;42.35;43.14;V;S;S;im Fenster
+Chopper aus (42,4 V);R306;kleinste kritische Abweichung;keine;keine;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Chopper aus (42,4 V);R331;0.1;42.26;41.87;42.66;V;S;S;im Fenster
+Chopper aus (42,4 V);R331;0.5;42.33;41.94;42.73;V;S;S;im Fenster
+Chopper aus (42,4 V);R331;1.5;42.45;42.06;42.85;V;S;S;im Fenster
+Chopper aus (42,4 V);R331;2.0;42.49;42.1;42.89;V;S;S;im Fenster
+Chopper aus (42,4 V);R331;10.0;42.71;42.32;43.11;V;S;S;im Fenster
+Chopper aus (42,4 V);R331;kleinste kritische Abweichung;keine;keine;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+46-V-Stufe;R308;0.1;6.85;6.812;6.888;V;S A;S A;Motion-Stopp im normalen Bremsen
+46-V-Stufe;R308;0.5;24.25;24.1;24.4;V;S A;S A;Motion-Stopp im normalen Bremsen
+46-V-Stufe;R308;1.5;67.75;67.31;68.19;V;V;V;zu nahe an 50 V (ESS23), D60 beginnt zu leiten
+46-V-Stufe;R308;2.0;89.5;88.92;90.08;V;V;V;zu nahe an 50 V (ESS23), D60 beginnt zu leiten
+46-V-Stufe;R308;10.0;437.5;434.6;440.4;V;V;V;zu nahe an 50 V (ESS23), D60 beginnt zu leiten
+46-V-Stufe;R308;kleinste kritische Abweichung;4.60 %;3.94 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+46-V-Stufe;R309;0.1;437.5;434.6;440.4;V;V;V;zu nahe an 50 V (ESS23), D60 beginnt zu leiten
+46-V-Stufe;R309;0.5;89.5;88.92;90.08;V;V;V;zu nahe an 50 V (ESS23), D60 beginnt zu leiten
+46-V-Stufe;R309;1.5;31.5;31.3;31.7;V;S A;S A;Motion-Stopp im normalen Bremsen
+46-V-Stufe;R309;2.0;24.25;24.1;24.4;V;S A;S A;Motion-Stopp im normalen Bremsen
+46-V-Stufe;R309;10.0;6.85;6.812;6.888;V;S A;S A;Motion-Stopp im normalen Bremsen
+46-V-Stufe;R309;kleinste kritische Abweichung;4.82 %;4.11 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Bank-Übertemperatur (84 °C);R311;0.1;177.7;174.7;180.9;°C;V;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R311;0.5;108;105.8;110.3;°C;V;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R311;1.5;71.66;69.87;73.51;°C;S;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R311;2.0;63.25;61.55;65.01;°C;S A;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R311;10.0;22.88;21.56;24.24;°C;S A;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R311;kleinste kritische Abweichung;37.44 %;33.48 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Bank-Übertemperatur (84 °C);R312;0.1;22.88;21.9;23.88;°C;S A;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R312;0.5;63.25;61.82;64.72;°C;S A;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R312;1.5;97.78;95.39;100.3;°C;S;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R312;2.0;108;105.2;111.1;°C;V;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R312;10.0;177.7;166.6;191.7;°C;V;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R312;kleinste kritische Abweichung;36.94 %;33.47 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Bank-Übertemperatur (84 °C);R313;0.1;177.7;166.6;191.7;°C;V;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R313;0.5;108;105.2;111.1;°C;V;V;Bank wird heißer als vorgesehen
+Bank-Übertemperatur (84 °C);R313;1.5;71.66;70.06;73.3;°C;S;S;im Fenster
+Bank-Übertemperatur (84 °C);R313;2.0;63.25;61.82;64.72;°C;S A;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R313;10.0;22.88;21.9;23.88;°C;S A;S A;Fehlabschaltung
+Bank-Übertemperatur (84 °C);R313;kleinste kritische Abweichung;37.44 %;32.81 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Fühlerbruch-Schwelle (Ersatzwiderstand);R311;0.1;100;81.24;129.8;kOhm;S A;S A;kalter Fühler (-25 °C) gilt als gebrochen
+Fühlerbruch-Schwelle (Ersatzwiderstand);R311;0.5;500;406.2;649.2;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R311;1.5;1500;1219;1948;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R311;2.0;2000;1625;2597;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R311;10.0;1e+04;8124;1.298e+04;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R311;kleinste kritische Abweichung;82.00 %;77.84 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Fühlerbruch-Schwelle (Ersatzwiderstand);R314;0.1;1e+04;3104;1.003e+07;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R314;0.5;2000;1377;3624;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R314;1.5;666.7;575.7;790.1;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R314;2.0;500;446;568.1;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R314;10.0;100;96.82;103.4;kOhm;S A;S A;kalter Fühler (-25 °C) gilt als gebrochen
+Fühlerbruch-Schwelle (Ersatzwiderstand);R314;kleinste kritische Abweichung;455.56 %;427.85 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Fühlerbruch-Schwelle (Ersatzwiderstand);R315;0.1;100;96.82;103.4;kOhm;S A;S A;kalter Fühler (-25 °C) gilt als gebrochen
+Fühlerbruch-Schwelle (Ersatzwiderstand);R315;0.5;500;446;568.1;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R315;1.5;1500;1118;2268;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R315;2.0;2000;1377;3624;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R315;10.0;1e+04;3104;1.003e+07;kOhm;S;S;im Fenster
+Fühlerbruch-Schwelle (Ersatzwiderstand);R315;kleinste kritische Abweichung;82.00 %;81.06 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+AON-Spannung;R202;0.1;1.432;1.4;1.465;V;S;S;U17 hält zurück, Gerät startet nicht
+AON-Spannung;R202;0.5;2.281;2.216;2.348;V;S;S;U17 hält zurück, Gerät startet nicht
+AON-Spannung;R202;1.5;4.404;4.256;4.557;V;S;S;im Fenster
+AON-Spannung;R202;2.0;5.466;5.276;5.661;V;S;S;im Fenster
+AON-Spannung;R202;10.0;22.45;21.6;23.33;V;V;V;über dem Grenzwert von U21 (6 V), ab 6,5 V auch der LVC-Bausteine
+AON-Spannung;R202;kleinste kritische Abweichung;13.79 %;9.13 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+AON-Spannung;R203;0.1;22.45;21.59;23.32;V;V;V;über dem Grenzwert von U21 (6 V), ab 6,5 V auch der LVC-Bausteine
+AON-Spannung;R203;0.5;5.466;5.275;5.66;V;S;S;im Fenster
+AON-Spannung;R203;1.5;2.635;2.556;2.716;V;S;S;U17 hält zurück, Gerät startet nicht
+AON-Spannung;R203;2.0;2.281;2.216;2.348;V;S;S;U17 hält zurück, Gerät startet nicht
+AON-Spannung;R203;10.0;1.432;1.4;1.465;V;S;S;U17 hält zurück, Gerät startet nicht
+AON-Spannung;R203;kleinste kritische Abweichung;16.00 %;10.00 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Startfenster (Selbsthaltung);R208;0.1;0.503;0.4829;0.5231;s;S;S;ESP32 kommt nicht rechtzeitig hoch
+Startfenster (Selbsthaltung);R208;0.5;2.515;2.414;2.616;s;S;S;im Fenster
+Startfenster (Selbsthaltung);R208;1.5;7.545;7.243;7.847;s;S;S;im Fenster
+Startfenster (Selbsthaltung);R208;2.0;10.06;9.658;10.46;s;S;S;im Fenster
+Startfenster (Selbsthaltung);R208;10.0;50.3;48.29;52.31;s;V;V;hängende Firmware wird später abgeschaltet
+Startfenster (Selbsthaltung);R208;kleinste kritische Abweichung;60.24 %;58.58 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+hartes Ausschalten (langer Druck);C204;0.1;0.74;0.644;0.9;s;S;S;kurzer Druck schaltet hart ab
+hartes Ausschalten (langer Druck);C204;0.5;3.3;2.82;4.1;s;S;S;im Fenster
+hartes Ausschalten (langer Druck);C204;1.5;9.7;8.26;12.1;s;S;V;Bediener lässt vorher los
+hartes Ausschalten (langer Druck);C204;2.0;12.9;10.98;16.1;s;V;V;Bediener lässt vorher los
+hartes Ausschalten (langer Druck);C204;10.0;64.1;54.5;80.1;s;V;V;Bediener lässt vorher los
+hartes Ausschalten (langer Druck);C204;kleinste kritische Abweichung;85.94 %;48.75 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Ruhestromstufe (12 A);R59;0.1;93;87.96;98.58;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R59;0.5;21;19.86;22.26;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R59;1.5;9;8.514;9.537;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R59;2.0;7.5;7.096;7.947;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R59;10.0;3.9;3.691;4.131;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R59;kleinste kritische Abweichung;10.00 %;2.88 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Ruhestromstufe (12 A);R60;0.1;6.6;6.246;6.991;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R60;0.5;9;8.512;9.54;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R60;1.5;15;14.17;15.91;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R60;2.0;18;17.01;19.1;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R60;10.0;66;62.31;70.08;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R60;kleinste kritische Abweichung;16.67 %;4.29 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Ruhestromstufe (12 A);R61;0.1;93;87.96;98.58;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R61;0.5;21;19.86;22.26;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R61;1.5;9;8.514;9.537;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R61;2.0;7.5;7.096;7.947;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R61;10.0;3.9;3.691;4.131;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R61;kleinste kritische Abweichung;10.00 %;2.88 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Ruhestromstufe (12 A);R30;0.1;1.2;1.136;1.271;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R30;0.5;6;5.68;6.354;A;S A;S A;Fehlstopp im Stillstand
+Ruhestromstufe (12 A);R30;1.5;18;17.04;19.06;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R30;2.0;24;22.72;25.42;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R30;10.0;120;113.6;127.1;A;V;V;über der Leitungsgrenze 13 A (1,0 mm²)
+Ruhestromstufe (12 A);R30;kleinste kritische Abweichung;8.33 %;2.30 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Lebenszeichen der Schleife J22 (Haltezeit);R238;0.1;-5.116;-8.988;-1.996;us;S A;S A;löst beim kleinsten Prellen aus
+Lebenszeichen der Schleife J22 (Haltezeit);R238;0.5;42.51;23.09;67.11;us;S A;S A;löst beim kleinsten Prellen aus
+Lebenszeichen der Schleife J22 (Haltezeit);R238;1.5;191.2;114.5;280.4;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R238;2.0;267.5;161.6;389.4;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R238;10.0;1499;923.2;2147;us;S;V;Not-Halt später
+Lebenszeichen der Schleife J22 (Haltezeit);R238;kleinste kritische Abweichung;44.70 %;19.61 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Lebenszeichen der Schleife J22 (Haltezeit);R401;0.1;131.8;77.56;196.6;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R401;0.5;124.4;72.42;187.3;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R401;1.5;107.4;60.58;165.7;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R401;2.0;99.56;55.14;155.7;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R401;10.0;10.17;-12.14;41.84;us;S A;S A;löst beim kleinsten Prellen aus
+Lebenszeichen der Schleife J22 (Haltezeit);R401;kleinste kritische Abweichung;484.45 %;149.65 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Lebenszeichen der Schleife J22 (Haltezeit);R239;0.1;131.8;77.56;196.6;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R239;0.5;124.4;72.42;187.3;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R239;1.5;107.4;60.58;165.7;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R239;2.0;99.56;55.14;155.7;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);R239;10.0;10.17;-12.14;41.84;us;S A;S A;löst beim kleinsten Prellen aus
+Lebenszeichen der Schleife J22 (Haltezeit);R239;kleinste kritische Abweichung;484.45 %;149.65 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile
+Lebenszeichen der Schleife J22 (Haltezeit);C243;0.1;11.57;9.442;14.02;us;S A;S A;löst beim kleinsten Prellen aus
+Lebenszeichen der Schleife J22 (Haltezeit);C243;0.5;57.84;47.21;70.08;us;S;S A;löst beim kleinsten Prellen aus
+Lebenszeichen der Schleife J22 (Haltezeit);C243;1.5;173.5;141.6;210.2;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);C243;2.0;231.4;188.8;280.3;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);C243;10.0;1157;944.2;1402;us;S;S;im Fenster
+Lebenszeichen der Schleife J22 (Haltezeit);C243;kleinste kritische Abweichung;56.78 %;47.04 %;;;;;links mit Nennwerten, rechts mit ungünstigster Toleranz der übrigen Teile

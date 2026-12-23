@@ -1,0 +1,65 @@
+Abfall Akku - Motion-Bus in V (Kanal + Diode); FW-65 wertet ab 3,0 V als "offen"
+
+T_j = 0 Grad C   (min/typ/max VGS(th); je Zelle Kennlinie unterhalb 2 A: Halblog-Gerade)
+I=  0.05 A: 1.06 / 1.06 / 1.06 | typ steile Unterschwelle 1.06 | R7 durchgebrannt 3.65 | P(R7) 0.02 W, P(Q7) 0.0 W
+I=  0.10 A: 1.63 / 1.63 / 1.63 | typ steile Unterschwelle 1.63 | R7 durchgebrannt 3.73 | P(R7) 0.10 W, P(Q7) 0.0 W
+I=  0.20 A: 2.72 / 2.73 / 2.73 | typ steile Unterschwelle 2.73 | R7 durchgebrannt 3.82 | P(R7) 0.40 W, P(Q7) 0.0 W
+I=  0.25 A: 3.02 / 3.27 / 3.27 | typ steile Unterschwelle 3.27 | R7 durchgebrannt 3.85 | P(R7) 0.62 W, P(Q7) 0.0 W
+I=  0.30 A: 3.11 / 3.64 / 3.81 | typ steile Unterschwelle 3.54 | R7 durchgebrannt 3.87 | P(R7) 0.80 W, P(Q7) 0.1 W
+I=  0.50 A: 3.24 / 3.86 / 4.77 | typ steile Unterschwelle 3.72 | R7 durchgebrannt 3.93 | P(R7) 0.91 W, P(Q7) 0.6 W
+I=  1.00 A: 3.36 / 3.99 / 4.94 | typ steile Unterschwelle 3.92 | R7 durchgebrannt 4.02 | P(R7) 0.97 W, P(Q7) 2.3 W
+I=  2.00 A: 3.45 / 4.09 / 5.05 | typ steile Unterschwelle 4.08 | R7 durchgebrannt 4.10 | P(R7) 1.01 W, P(Q7) 5.7 W
+I=  5.00 A: 3.72 / 4.36 / 5.32 | typ steile Unterschwelle 4.36 | R7 durchgebrannt 4.38 | P(R7) 1.15 W, P(Q7) 16.9 W
+I= 10.00 A: 3.97 / 4.61 / 5.57 | typ steile Unterschwelle 4.61 | R7 durchgebrannt 4.62 | P(R7) 1.30 W, P(Q7) 37.1 W
+I= 20.00 A: 4.30 / 4.94 / 5.89 | typ steile Unterschwelle 4.94 | R7 durchgebrannt 4.94 | P(R7) 1.51 W, P(Q7) 81.6 W
+I= 50.00 A: 5.19 / 5.83 / 6.79 | typ steile Unterschwelle 5.83 | R7 durchgebrannt 5.84 | P(R7) 2.21 W, P(Q7) 248.9 W
+
+T_j = 25 Grad C   (min/typ/max VGS(th); je Zelle Kennlinie unterhalb 2 A: Halblog-Gerade)
+I=  0.05 A: 1.01 / 1.01 / 1.01 | typ steile Unterschwelle 1.01 | R7 durchgebrannt 3.47 | P(R7) 0.02 W, P(Q7) 0.0 W
+I=  0.10 A: 1.58 / 1.58 / 1.58 | typ steile Unterschwelle 1.58 | R7 durchgebrannt 3.56 | P(R7) 0.10 W, P(Q7) 0.0 W
+I=  0.20 A: 2.64 / 2.68 / 2.68 | typ steile Unterschwelle 2.68 | R7 durchgebrannt 3.66 | P(R7) 0.40 W, P(Q7) 0.0 W
+I=  0.25 A: 2.87 / 3.21 / 3.22 | typ steile Unterschwelle 3.20 | R7 durchgebrannt 3.69 | P(R7) 0.62 W, P(Q7) 0.0 W
+I=  0.30 A: 2.95 / 3.49 / 3.76 | typ steile Unterschwelle 3.35 | R7 durchgebrannt 3.71 | P(R7) 0.75 W, P(Q7) 0.1 W
+I=  0.50 A: 3.08 / 3.70 / 4.61 | typ steile Unterschwelle 3.55 | R7 durchgebrannt 3.78 | P(R7) 0.85 W, P(Q7) 0.6 W
+I=  1.00 A: 3.21 / 3.84 / 4.79 | typ steile Unterschwelle 3.77 | R7 durchgebrannt 3.88 | P(R7) 0.91 W, P(Q7) 2.3 W
+I=  2.00 A: 3.32 / 3.95 / 4.91 | typ steile Unterschwelle 3.94 | R7 durchgebrannt 3.97 | P(R7) 0.96 W, P(Q7) 5.6 W
+I=  5.00 A: 3.61 / 4.25 / 5.20 | typ steile Unterschwelle 4.25 | R7 durchgebrannt 4.27 | P(R7) 1.11 W, P(Q7) 16.6 W
+I= 10.00 A: 3.88 / 4.51 / 5.47 | typ steile Unterschwelle 4.51 | R7 durchgebrannt 4.53 | P(R7) 1.26 W, P(Q7) 36.6 W
+I= 20.00 A: 4.23 / 4.87 / 5.82 | typ steile Unterschwelle 4.87 | R7 durchgebrannt 4.88 | P(R7) 1.49 W, P(Q7) 81.0 W
+I= 50.00 A: 5.13 / 5.77 / 6.73 | typ steile Unterschwelle 5.77 | R7 durchgebrannt 5.78 | P(R7) 2.19 W, P(Q7) 247.6 W
+
+T_j = 60 Grad C   (min/typ/max VGS(th); je Zelle Kennlinie unterhalb 2 A: Halblog-Gerade)
+I=  0.05 A: 0.94 / 0.94 / 0.94 | typ steile Unterschwelle 0.94 | R7 durchgebrannt 3.22 | P(R7) 0.02 W, P(Q7) 0.0 W
+I=  0.10 A: 1.50 / 1.50 / 1.50 | typ steile Unterschwelle 1.50 | R7 durchgebrannt 3.33 | P(R7) 0.10 W, P(Q7) 0.0 W
+I=  0.20 A: 2.49 / 2.61 / 2.61 | typ steile Unterschwelle 2.61 | R7 durchgebrannt 3.43 | P(R7) 0.40 W, P(Q7) 0.0 W
+I=  0.25 A: 2.65 / 3.08 / 3.15 | typ steile Unterschwelle 3.01 | R7 durchgebrannt 3.47 | P(R7) 0.59 W, P(Q7) 0.0 W
+I=  0.30 A: 2.73 / 3.28 / 3.69 | typ steile Unterschwelle 3.09 | R7 durchgebrannt 3.49 | P(R7) 0.68 W, P(Q7) 0.1 W
+I=  0.50 A: 2.87 / 3.49 / 4.40 | typ steile Unterschwelle 3.31 | R7 durchgebrannt 3.57 | P(R7) 0.77 W, P(Q7) 0.7 W
+I=  1.00 A: 3.01 / 3.64 / 4.59 | typ steile Unterschwelle 3.55 | R7 durchgebrannt 3.68 | P(R7) 0.84 W, P(Q7) 2.2 W
+I=  2.00 A: 3.13 / 3.77 / 4.72 | typ steile Unterschwelle 3.75 | R7 durchgebrannt 3.78 | P(R7) 0.89 W, P(Q7) 5.4 W
+I=  5.00 A: 3.45 / 4.09 / 5.04 | typ steile Unterschwelle 4.09 | R7 durchgebrannt 4.11 | P(R7) 1.05 W, P(Q7) 16.2 W
+I= 10.00 A: 3.75 / 4.38 / 5.34 | typ steile Unterschwelle 4.38 | R7 durchgebrannt 4.40 | P(R7) 1.22 W, P(Q7) 36.0 W
+I= 20.00 A: 4.13 / 4.77 / 5.73 | typ steile Unterschwelle 4.77 | R7 durchgebrannt 4.78 | P(R7) 1.46 W, P(Q7) 80.2 W
+I= 50.00 A: 5.04 / 5.68 / 6.64 | typ steile Unterschwelle 5.68 | R7 durchgebrannt 5.69 | P(R7) 2.15 W, P(Q7) 245.8 W
+
+T_j = 100 Grad C   (min/typ/max VGS(th); je Zelle Kennlinie unterhalb 2 A: Halblog-Gerade)
+I=  0.05 A: 0.85 / 0.85 / 0.85 | typ steile Unterschwelle 0.85 | R7 durchgebrannt 2.94 | P(R7) 0.02 W, P(Q7) 0.0 W
+I=  0.10 A: 1.42 / 1.42 / 1.42 | typ steile Unterschwelle 1.42 | R7 durchgebrannt 3.05 | P(R7) 0.10 W, P(Q7) 0.0 W
+I=  0.20 A: 2.28 / 2.52 / 2.53 | typ steile Unterschwelle 2.52 | R7 durchgebrannt 3.17 | P(R7) 0.40 W, P(Q7) 0.0 W
+I=  0.25 A: 2.40 / 2.89 / 3.07 | typ steile Unterschwelle 2.74 | R7 durchgebrannt 3.21 | P(R7) 0.54 W, P(Q7) 0.0 W
+I=  0.30 A: 2.48 / 3.04 / 3.60 | typ steile Unterschwelle 2.79 | R7 durchgebrannt 3.24 | P(R7) 0.60 W, P(Q7) 0.1 W
+I=  0.50 A: 2.63 / 3.24 / 4.15 | typ steile Unterschwelle 3.04 | R7 durchgebrannt 3.33 | P(R7) 0.69 W, P(Q7) 0.7 W
+I=  1.00 A: 2.78 / 3.41 / 4.35 | typ steile Unterschwelle 3.31 | R7 durchgebrannt 3.45 | P(R7) 0.76 W, P(Q7) 2.1 W
+I=  2.00 A: 2.91 / 3.55 / 4.50 | typ steile Unterschwelle 3.53 | R7 durchgebrannt 3.57 | P(R7) 0.81 W, P(Q7) 5.2 W
+I=  5.00 A: 3.27 / 3.91 / 4.86 | typ steile Unterschwelle 3.91 | R7 durchgebrannt 3.93 | P(R7) 0.98 W, P(Q7) 15.7 W
+I= 10.00 A: 3.60 / 4.23 / 5.19 | typ steile Unterschwelle 4.23 | R7 durchgebrannt 4.25 | P(R7) 1.16 W, P(Q7) 35.2 W
+I= 20.00 A: 4.02 / 4.66 / 5.62 | typ steile Unterschwelle 4.66 | R7 durchgebrannt 4.67 | P(R7) 1.43 W, P(Q7) 79.3 W
+I= 50.00 A: 4.94 / 5.58 / 6.54 | typ steile Unterschwelle 5.58 | R7 durchgebrannt 5.59 | P(R7) 2.12 W, P(Q7) 243.7 W
+
+Strom, ab dem der Abfall 3,0 V ueberschreitet (heutige Schwelle), mit R7 heil / durchgebrannt:
+T=  0: min 0.244 A/0.0471 A  typ 0.225 A/<1 mA  max 0.225 A/<1 mA
+T= 25: min 0.352 A/0.176 A  typ 0.23 A/0.00157 A  max 0.23 A/<1 mA
+T= 60: min 0.952 A/0.788 A  typ 0.239 A/0.0118 A  max 0.236 A/<1 mA
+T=100: min 2.55 A/2.35 A  typ 0.284 A/0.0731 A  max 0.243 A/<1 mA
+
+Empfohlene Schwelle 8,0 V: Abfall bei 50/100 A, 25 Grad: ['5.13', '5.86', '5.77', '6.50', '6.73', '7.46']

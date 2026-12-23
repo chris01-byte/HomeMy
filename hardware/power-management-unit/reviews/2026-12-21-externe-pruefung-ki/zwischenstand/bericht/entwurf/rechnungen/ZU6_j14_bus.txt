@@ -1,0 +1,35 @@
+ZU6: Gegenrechnung zu U09-01 (Ader J14.1 berührt die Bankleitung) und zu B10-02 (Leckstrom von D416).
+
+Netzliste: J14.1 -> CHOP_NTC (D410, C307, R311 10k nach CHOP_REF2V5, R421) -> CHOP_NTC_CMP (D416.3, U32.9, U32.10); D416.2 an CHOP_10V, D416.1 an CHOP_GND.
+Lasten an CHOP_10V bei gesperrtem Chopper (Fühlerfenster meldet „offen“, OUT4 low): R307, R316 nach U32 (low), R310 offen, R318 offen, R330 über Q44,
+R322+LED+D66, R405+LED, R300+R301, U31, U32, U33.
+Datenblätter: LM339B SLCS006Z S. 5 (Eingang höchstens 38 V, Strom nur -50 mA), S. 7 (IQ 0,8/1,2 mA bei 5 V, 1,6 mA bei 36 V); REF5025IDR SBOS410O S. 5 (18 V), Bild 6-10 (0,79 mA);
+UCC27511 SLUSAW9F S. 7 (20 V); TPS7A4001 SBVS162B S. 4 (FB höchstens 2 V), S. 5; BAT54S (Nexperia 1.7.2022) S. 2, 3; BAV199 onsemi Rev. 13 S. 1, 2; VOS618A S. 3 (UF 1,1 V).
+Eigenbedarf der ICs 1,8 / 2,3 / 3,2 mA (U31+U32+U33); Last bei 10 V: 7.6 / 8.1 / 9.0 mA
+
+R421 = 10 kOhm (heute)
+  Bus 36.0 V: CHOP_10V 10.0 / 10.0 / 10.0 V, R421 2.6 mA und 0.07 W, FB von U30 1.17 V (Grenze 2 V), Eingang U32 10.4 V (Grenze 38 V)
+  Bus 42.0 V: CHOP_10V 10.0 / 10.0 / 10.0 V, R421 3.2 mA und 0.10 W, FB von U30 1.17 V (Grenze 2 V), Eingang U32 10.4 V (Grenze 38 V)
+  Bus 46.6 V: CHOP_10V 10.0 / 10.0 / 10.0 V, R421 3.6 mA und 0.13 W, FB von U30 1.17 V (Grenze 2 V), Eingang U32 10.4 V (Grenze 38 V)
+
+R421 = 1 kOhm (B10-02, dritter Weg)
+  Bus 36.0 V: CHOP_10V 20.0 / 20.6 / 20.9 V, R421 15.0 mA und 0.22 W, FB von U30 2.42 V (Grenze 2 V), Eingang U32 21.0 V (Grenze 38 V)
+  Bus 42.0 V: CHOP_10V 23.6 / 24.2 / 24.5 V, R421 17.4 mA und 0.30 W, FB von U30 2.85 V (Grenze 2 V), Eingang U32 24.6 V (Grenze 38 V)
+  Bus 46.6 V: CHOP_10V 26.4 / 27.0 / 27.3 V, R421 19.2 mA und 0.37 W, FB von U30 3.17 V (Grenze 2 V), Eingang U32 27.4 V (Grenze 38 V)
+
+R421 = 1 kOhm, Bus 42 V: 18 V (Grenze U31) nach 5.5 ms
+  nach dem Sperren des Motion-Gates (nur C312/C313): Schiene noch 0.47 s über 18 V
+  nach dem Sperren des Motion-Gates (mit Lift-Wandler): Schiene noch 0.68 s über 18 V
+  nach dem Sperren des Motion-Gates (alle Antriebe, 12 x 12 mA Ruhestrom): Schiene noch 0.27 s über 18 V
+
+Ohne D416: Eingänge U32.9/U32.10 über 10 kOhm an 42.0 bis 46.6 V, Grenze 38 V; ein zulässiger Strom ist nur für negative Eingangsspannung angegeben (-50 mA).
+R311 bei 42 V an CHOP_NTC: 4.0 mA in den Ausgang von U31 (darf 10 mA aufnehmen), 0.16 W (TNPW0805 0,26 W)
+Anfangsstrom durch D410: (42 - 7) V / 0.40 Ohm = 87 A (Prüfgrenze 6 A, 8/20 µs); 0,25 mm² x 0,6 m angenommen
+Berührung mit der geschalteten Ader (CHOP_DRAIN, Q40 aus): über die Bank (42 - 7)/(4,1 + 0.40) = 7.8 A, rund 74 W in D410
+
+Auslösetemperatur der Bank: ohne Leckstrom 84.1 Grad (R25 des NTC 10 kOhm, R(84,1) = 1101 Ohm)
+  Platine 25 Grad: BAT54S typisch 0.5 µA -> 84.9 Grad; doppelt -> 85.7 Grad; BAV199 80 nA (Grenzwert bei 150 Grad) -> 84.26 Grad; dazu 2 x 50 nA Eingangsstrom -> 84.41 Grad
+  Platine 55 Grad: BAT54S typisch 3.5 µA -> 89.9 Grad; doppelt -> 96.7 Grad; BAV199 80 nA (Grenzwert bei 150 Grad) -> 84.26 Grad; dazu 2 x 50 nA Eingangsstrom -> 84.41 Grad
+  Platine 70 Grad: BAT54S typisch 9.1 µA -> 101.8 Grad; doppelt -> 137.1 Grad; BAV199 80 nA (Grenzwert bei 150 Grad) -> 84.26 Grad; dazu 2 x 50 nA Eingangsstrom -> 84.41 Grad
+  mit R421 = 1 kOhm, BAT54S doppelt, 55 Grad: 86.1 Grad
+  Klemmspannung mit BAV199 (UF höchstens 0,95 V bei 3 mA): Eingang U32 bei 10.9 V

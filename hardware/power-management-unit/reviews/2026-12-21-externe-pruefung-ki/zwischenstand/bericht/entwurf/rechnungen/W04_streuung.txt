@@ -1,0 +1,17 @@
+W04: Streuung des Lastmodells. Je Betriebsart 80 zufällige Roboter (Massen, Maße, Last, Untersetzung, Geschwindigkeit, Motorwiderstand, Rechnerlast), je 40 s.
+Gleichverteilt in den Spannen; die Spannen sind Annahmen, weil das Paket keine mechanischen Angaben enthält. Ausgabe: Perzentile und Anteil der Roboter,
+bei denen eine Stufe erreicht wird. DIP = gemessene Spannung 20 ms unter 31,0 V (Firmware sperrt sofort, Arme fallen).
+
+ruhig: Leistung der zwölf Gelenke im Mittel 33/57/122/156 W, Spitze 48/91/186/246 W (5/50/95/100 % der Roboter); größtes Moment bezogen auf die Werksgrenze 19/30/54/60 %
+   Rückspeisung der Gelenke brutto höchstens 0/0/0/0 W, nach Abzug aller übrigen Verbraucher 0/0/0/0 W; Bremsenergie brutto 0/0/0/0 J je Minute
+   Akku voll neu     : Mittel 3/4/5/7 A | 1 s 4/5/7/9 A | 0,1 s 4/5/7/9 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 0/0/0/0 % | Zeit über 25 A 0.00 %, über 30 A 0.00 % (Mittel aller) | Einbruch-Stopp bei 0 % der Roboter, dort im Median 0.0 je Minute | U2-Überstrom bei 0 %
+   Akku voll gealtert: Mittel 3/4/5/7 A | 1 s 4/5/7/9 A | 0,1 s 4/5/7/9 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 0/0/0/0 % | Zeit über 25 A 0.00 %, über 30 A 0.00 % (Mittel aller) | Einbruch-Stopp bei 0 % der Roboter, dort im Median 0.0 je Minute | U2-Überstrom bei 0 %
+   Akku leer neu     : Mittel 4/5/7/8 A | 1 s 4/6/9/11 A | 0,1 s 4/6/9/11 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 0/0/0/0 % | Zeit über 25 A 0.00 %, über 30 A 0.00 % (Mittel aller) | Einbruch-Stopp bei 0 % der Roboter, dort im Median 0.0 je Minute | U2-Überstrom bei 0 %
+   Akku leer gealtert: Mittel 4/5/7/8 A | 1 s 4/6/9/11 A | 0,1 s 4/6/9/11 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 0/0/0/0 % | Zeit über 25 A 0.00 %, über 30 A 0.00 % (Mittel aller) | Einbruch-Stopp bei 0 % der Roboter, dort im Median 0.0 je Minute | U2-Überstrom bei 0 %
+
+zuegig: Leistung der zwölf Gelenke im Mittel 47/120/336/463 W, Spitze 144/527/1446/1682 W (5/50/95/100 % der Roboter); größtes Moment bezogen auf die Werksgrenze 34/88/100/100 %
+   Rückspeisung der Gelenke brutto höchstens 0/0/7/19 W, nach Abzug aller übrigen Verbraucher 0/0/0/0 W; Bremsenergie brutto 0/0/0/4 J je Minute
+   Akku voll neu     : Mittel 4/6/11/14 A | 1 s 6/9/19/24 A | 0,1 s 7/15/37/42 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 1/0/0/0 % | Zeit über 25 A 0.34 %, über 30 A 0.09 % (Mittel aller) | Einbruch-Stopp bei 0 % der Roboter, dort im Median 0.0 je Minute | U2-Überstrom bei 0 %
+   Akku voll gealtert: Mittel 4/6/11/14 A | 1 s 6/9/20/24 A | 0,1 s 7/15/38/43 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 1/0/0/0 % | Zeit über 25 A 0.37 %, über 30 A 0.10 % (Mittel aller) | Einbruch-Stopp bei 0 % der Roboter, dort im Median 0.0 je Minute | U2-Überstrom bei 0 %
+   Akku leer neu     : Mittel 5/8/14/18 A | 1 s 7/12/25/31 A | 0,1 s 9/20/50/57 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 10/8/1/0 % | Zeit über 25 A 1.28 %, über 30 A 0.56 % (Mittel aller) | Einbruch-Stopp bei 30 % der Roboter, dort im Median 5.2 je Minute | U2-Überstrom bei 0 %
+   Akku leer gealtert: Mittel 5/8/14/19 A | 1 s 7/12/26/32 A | 0,1 s 9/20/53/61 A | Anteil der Roboter mit Spitzen über 45/50/57/86 A: 10/9/4/0 % | Zeit über 25 A 1.41 %, über 30 A 0.64 % (Mittel aller) | Einbruch-Stopp bei 50 % der Roboter, dort im Median 15.0 je Minute | U2-Überstrom bei 0 %

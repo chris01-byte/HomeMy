@@ -1,0 +1,9 @@
+N52-01: Strom beim Trennen 6,7 us nach Kurzschlussbeginn, Schleife 57+30 nH, Quelle TYP, ohne Wandlerkondensator
+ohne [71, 413, 316, 99, 114] A bei 4/5/6/6,7/7,9 us
+100u/0,3 [190, 313, 341, 324, 334] A bei 4/5/6/6,7/7,9 us
+100u/0,1 [403, 407, 418, 425, 436] A bei 4/5/6/6,7/7,9 us
+220u/0,07 [563, 567, 572, 575, 583] A bei 4/5/6/6,7/7,9 us
+N52-02: Ladungsteilung VGS = V0 + dU*C400/(C400+Cg)
+Cg 59 nF: [25.7, 28.8, 31.0] V bei 30/37/42 V Einbruch
+Cg 98 nF: [22.1, 24.3, 26.0] V bei 30/37/42 V Einbruch
+Cg 146 nF: [19.6, 21.3, 22.5] V bei 30/37/42 V Einbruch

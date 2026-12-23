@@ -1,0 +1,218 @@
+Kern unverändert gegenüber dem Paket
+
+== X1 Offener Fühler TH20 (Baustein mit digi 1027: Vollausschlag 3089 mV), danach 110 °C am Hauptschalter
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.100 s  mit offenem TH20 freigegeben?: Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+    Anzeige TH20 -32.1 °C, TH21 36.0 °C, Fühlerfehler aktiv: 0
+     31.100 s  nach 30 s (TH20 bliebe bei 110 °C genauso offen): Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X1b Gegenprobe: Baustein mit digi 910 (Überlauf in ESP-IDF): 5085 mV
+      2.000 s  T_SENSOR_INVALID         Stufe 3 Wert 1
+    Fühlerfehler aktiv: 1
+
+== X2 INA228 fällt bei freigegebenen Antrieben aus, Linux bestätigt DRIVES_OFF nicht
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.100 s  freigegeben: Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+      2.100 s  MEAS_INVALID             Stufe 3 Wert 1
+      7.100 s  MOTION_SWITCH_DEFECT     Stufe 3 Wert 0
+      7.100 s  RECORDING_SAVED          Stufe 0 Wert 0
+      9.110 s  POWER_OFF                Stufe 0 Wert 1032
+     13.100 s  Ende: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 0, Bus 0.0 V, LED 7, Ereignisse>=Stopp 2, Sperrgründe 0x6200
+    Zeit vom Ausfall bis HOLD=0 siehe POWER_OFF; Ausfall bei 1.100 s
+
+== X2b wie X2, Linux setzt DRIVES_OFF im nächsten Lebenszeichen und sendet POWEROFF_READY nie
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      2.100 s  MEAS_INVALID             Stufe 3 Wert 1
+      7.100 s  MOTION_SWITCH_DEFECT     Stufe 3 Wert 0
+      7.100 s  RECORDING_SAVED          Stufe 0 Wert 0
+     97.110 s  SHUTDOWN_TIMEOUT         Stufe 0 Wert 0
+     97.110 s  POWER_OFF                Stufe 0 Wert 1032
+    107.300 s  Ende: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 0, Bus 0.0 V, LED 7, Ereignisse>=Stopp 2, Sperrgründe 0x6200
+
+== X2c INA228 fällt nur kurz aus (0,9 s), 1 s nach einem Stopp
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.100 s  Befehl STOPP -> ERLEDIGT
+      4.000 s  danach: Motion LOCKED, REQUEST 0, ARMED 1, HOLD 1, Bus 38.5 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X2d SYS_BUS/MOTION-Messung dauerhaft richtig, INA228 fällt bei GESPERRTEN Antrieben aus
+      2.000 s  MEAS_INVALID             Stufe 3 Wert 1
+      7.000 s  RECORDING_SAVED          Stufe 0 Wert 0
+     21.000 s  Ende: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 0.0 V, LED 6, Ereignisse>=Stopp 1, Sperrgründe 0x4000
+
+== X3 Durchlegierter Motion-Schalter schon beim Einschalten (nach Neustart), Linux bereit, keine Freigabe angefordert
+    600.000 s  nach 10 min: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 39.4 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+    ... Not-Halt J22 wird geöffnet
+    600.010 s  PERMIT_LOOP_OPEN         Stufe 2 Wert 0
+    602.000 s  Not-Halt offen: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 39.4 V, LED 3, Ereignisse>=Stopp 1, Sperrgründe 0x0020
+    603.000 s  Befehl FREIGABE -> ANGENOMMEN
+    605.010 s  RECORDING_SAVED          Stufe 0 Wert 0
+    608.000 s  MOTION_SWITCH_DEFECT     Stufe 3 Wert 39399
+    610.010 s  POWER_OFF                Stufe 0 Wert 1032
+    612.000 s  nach Freigabeversuch: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 0, Bus 39.4 V, LED 7, Ereignisse>=Stopp 1, Sperrgründe 0x6200
+    ... Roboter wird neu eingeschaltet (RAM weg, Flash bleibt), Schalter weiterhin defekt
+    612.000 s  POWER_ON                 Stufe 0 Wert 0
+    1212.000 s  10 min nach dem Neustart, Defekt war bekannt: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 39.4 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X4 Freigabe-Latch nach Stopp; Löschkette defekt (U50/U27: CLR wirkt nicht)
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.100 s  Befehl STOPP -> ERLEDIGT
+      6.100 s  5 s nach Stopp, alles heil: Motion LOCKED, REQUEST 0, ARMED 1, HOLD 1, Bus 0.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+      6.110 s  PERMIT_LOOP_OPEN         Stufe 2 Wert 0
+      9.100 s  Not-Halt offen, CLR defekt: Motion LOCKED, REQUEST 0, ARMED 1, HOLD 1, Bus 0.0 V, LED 3, Ereignisse>=Stopp 1, Sperrgründe 0x0020
+      9.200 s  Befehl FREIGABE -> ANGENOMMEN
+      9.600 s  danach: Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X5 Grenzwerte: Unterspannung Stufe 3 bei source_resistance 300 mOhm, 5 A Last
+      0.000 s  PARAM_CHANGED            Stufe 0 Wert 265
+    source_resistance=300: Status 0
+     10.000 s  UV_WARN                  Stufe 1 Wert 33000
+     17.000 s  UV_DOCK                  Stufe 1 Wert 32900
+     42.020 s  DIP_STOP                 Stufe 2 Wert 30900
+     47.020 s  RECORDING_SAVED          Stufe 0 Wert 0
+    107.000 s  UV_SHUTDOWN              Stufe 4 Wert 31400
+    Stufe 3 bei gemessenen 29.9 V
+
+== X6 Nullabgleich des Ladestromsensors: Ersatzteiler der Prüfstandsanleitung (2 x 10 kOhm, belastet mit R403 100 kOhm)
+    HALL_ADC 1571 mV -> Anzeige -598 mA
+      5.000 s  Befehl NULLABGLEICH -> ABGELEHNT (Grund 0x41)
+
+== X6b Sensor +0 A, Messfehler +50 mV (ADC-Grenze laut Datenblatt)
+      0.500 s  CHARGING_START           Stufe 0 Wert 378
+    Anzeige 378 mA, laden=1
+      5.000 s  Befehl NULLABGLEICH -> ABGELEHNT (Grund 0x41)
+      5.000 s  Befehl FREIGABE -> ABGELEHNT (Grund 0x04)
+
+== X6c Sensor -> Kurzschluss des Signals nach 3,3 V bei digi 1100 (2955 mV)
+      0.500 s  CHARGING_START           Stufe 0 Wert 9886
+    Anzeige 9886 mA, laden=1, Sensorfehler=0
+
+== X7 Lasteinbruch und Zeiten: Not-Halt, Überstromleitung 0,26 ms (nicht abtastbar) und 20 ms
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  LATCH_CLEARED            Stufe 2 Wert 2
+      1.120 s  Latch von Hardware gelöscht, FLT-Impuls verpasst: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 39.8 V, LED 3, Ereignisse>=Stopp 1, Sperrgründe 0x0004
+      1.120 s  Befehl FREIGABE -> ABGELEHNT (Grund 0x03)
+
+== X7b Unterspannung an U5 (gleiche Leitung) 100 ms
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  HW_MOTION_OVERCURRENT    Stufe 2 Wert 0
+      1.300 s  danach: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 38.1 V, LED 3, Ereignisse>=Stopp 1, Sperrgründe 0x0004
+
+== X8 Aufzeichnung läuft bei wieder freigegebenen Antrieben? Not-Halt kurz geöffnet, 1 s später neue Freigabe
+      6.700 s  Befehl FREIGABE -> ANGENOMMEN
+      7.110 s  PERMIT_LOOP_OPEN         Stufe 2 Wert 0
+      8.100 s  Befehl FREIGABE -> ANGENOMMEN
+      8.500 s  freigegeben: Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+     12.110 s  Aufzeichnung steht zum Schreiben an: Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X9 INA228 liefert eingefrorene, gültige Werte (40,0 V, 3 A); wahre Spannung sinkt auf 29 V, SYS_BUS_ADC zeigt es
+    Anzeige Akku 40.0 V, Systembus 29.0 V, Unterspannungsstufe 0, Einbruch 0, Ereignisse>=Warnung 0
+
+== X10 Erkannter Schalterdefekt, dann PMU_RESTART (erlaubt, weil gesperrt)
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      5.700 s  MOTION_SWITCH_DEFECT     Stufe 3 Wert 39399
+      6.300 s  Defekt erkannt: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 39.4 V, LED 7, Ereignisse>=Stopp 1, Sperrgründe 0x6200
+      6.300 s  Befehl PMU_RESTART -> ERLEDIGT
+    Neustart verlangt: 1
+      6.310 s  POWER_ON                 Stufe 0 Wert 0
+    126.310 s  2 min nach dem Neustart: Motion LOCKED, REQUEST 0, ARMED 0, HOLD 1, Bus 39.4 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X11 Platinentemperatur: Fühler bei wahren 85 °C, Anzeige durch ADC -> +50 mV zu niedrig
+      2.000 s  T_WARN                   Stufe 1 Wert 802
+      2.000 s  T_STOP                   Stufe 2 Wert 802
+      2.000 s  T_SHUTDOWN               Stufe 4 Wert 802
+      7.000 s  RECORDING_SAVED          Stufe 0 Wert 0
+    Anzeige TH20 80.2 °C, Stufe 3 (Abschaltschwelle 80 °C)
+
+== X13 Ladestromsensor verdreht eingebaut, es wird mit 2 A geladen (1650 - 264 mV)
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+    Anzeige -2000 mA, laden=0, Sensorfehler=0
+      1.100 s  waehrend des Ladens: Motion ENABLED, REQUEST 1, ARMED 1, HOLD 1, Bus 40.0 V, LED 3, Ereignisse>=Stopp 0, Sperrgründe 0x0000
+
+== X12 Reaktion auf jede Meldeleitung (100 ms aktiv bei freigegebenen Antrieben, Arme nie abgelegt gemeldet)
+  -- IO35 MAIN_FAULT
+    
+== IO35 MAIN_FAULT
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  HW_MAIN_FAULT            Stufe 4 Wert 0
+     REQUEST weg nach 10 ms; Zustand LOCKED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ABGELEHNT (Grund 0x0F)
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ABGELEHNT (Grund 0x0F)
+  -- IO36 MOTION_FLT
+    
+== IO36 MOTION_FLT
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  HW_MOTION_OVERCURRENT    Stufe 2 Wert 0
+     REQUEST weg nach 10 ms; Zustand LOCKED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ABGELEHNT (Grund 0x03)
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ANGENOMMEN
+  -- IO37 MOTION_TEMP_FLT
+    
+== IO37 MOTION_TEMP_FLT
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  HW_MOTION_OVERTEMP       Stufe 2 Wert 0
+     REQUEST weg nach 10 ms; Zustand LOCKED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ABGELEHNT (Grund 0x03)
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ANGENOMMEN
+  -- IO38 CHOP_FAULT
+    
+== IO38 CHOP_FAULT
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  HW_CHOP_FAULT            Stufe 2 Wert 40000
+     REQUEST weg nach 10 ms; Zustand LOCKED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ABGELEHNT (Grund 0x03)
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ANGENOMMEN
+  -- IO39 CHOP_ACTIVE
+    
+== IO39 CHOP_ACTIVE
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+     REQUEST weg nach -1 ms; Zustand ENABLED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ERLEDIGT
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ERLEDIGT
+  -- IO40 INA_ALERT
+    
+== IO40 INA_ALERT
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  INA_ALERT                Stufe 1 Wert 0
+     REQUEST weg nach -1 ms; Zustand ENABLED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ERLEDIGT
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ERLEDIGT
+  -- IO15 PC_EFUSE
+    
+== IO15 PC_EFUSE
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  PC_EFUSE_FAULT           Stufe 1 Wert 0
+     REQUEST weg nach -1 ms; Zustand ENABLED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ERLEDIGT
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ERLEDIGT
+  -- IO47 PERMIT
+    
+== IO47 PERMIT
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  PERMIT_LOOP_OPEN         Stufe 2 Wert 0
+     REQUEST weg nach 10 ms; Zustand LOCKED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ANGENOMMEN
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ERLEDIGT
+  -- IO42 ARMED
+    
+== IO42 ARMED
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.110 s  LATCH_CLEARED            Stufe 2 Wert 2
+     REQUEST weg nach 10 ms; Zustand LOCKED
+      1.700 s  Befehl FREIGABE ohne Quittung -> ABGELEHNT (Grund 0x03)
+      2.300 s  Befehl QUITTUNG -> ERLEDIGT
+      2.320 s  Befehl FREIGABE nach Quittung -> ANGENOMMEN
+
+== X12b IO48 Chopper-Bereitmeldung faellt weg (Bus 40 V), Arme nie abgelegt gemeldet
+      0.700 s  Befehl FREIGABE -> ANGENOMMEN
+      1.400 s  CHOP_NOT_READY           Stufe 2 Wert 40000
+      6.400 s  RECORDING_SAVED          Stufe 0 Wert 0
+     11.400 s  MOTION_STOPPED_PLANNED   Stufe 0 Wert 1
+    REQUEST weg nach 10300 ms

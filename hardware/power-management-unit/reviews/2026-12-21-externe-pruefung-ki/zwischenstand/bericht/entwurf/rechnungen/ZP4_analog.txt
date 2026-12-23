@@ -1,0 +1,25 @@
+A) Zeiten LTC2954 (2954fb S. 3, 6, 9)
+  Einschalten, C203 22 nF C0G    131 / 174 / 215 ms (Zeitangabe bei 1,5 nF hochgerechnet), nach Stromtoleranz 138 bis 226 ms
+  Zwangs-Aus, C204 1 µF X7R      3892 / 6475 / 9602 ms (Zeitangabe bei 1,5 nF hochgerechnet), nach Stromtoleranz 4138 bis 10218 ms
+B) 5-V-Schiene nach dem Abschalten: C246 1000 µF, 3,3 -> 0,97 V: 2 mA 1.17 s, 5 mA 0.47 s, 10 mA 0.23 s, 50 mA 0.05 s ; Sperrzeit U16 0,200 bis 0,325 s
+   Haltezeit DDR-30L-5: 18 ms bei 48 V, 30 W, Wirkungsgrad 0,88, Unterspannungsgrenze 16 V:
+   wirksame Eingangskapazität 599 µF; 36 V, 1 W Restlast: 234 ms, 36 V, 2 W Restlast: 117 ms, 36 V, 3 W Restlast: 78 ms, 42 V, 1 W Restlast: 339 ms, 42 V, 2 W Restlast: 169 ms, 42 V, 3 W Restlast: 113 ms
+C) LM74930 bei wirkungslosem Latch: UVLO-Pin C6 47 µF, 523k/10,1k
+   Erholung auf 32 V: wieder ein nach 1.02 s
+   Erholung auf 33 V: wieder ein nach 0.51 s
+   Erholung auf 34 V: wieder ein nach 0.35 s
+   Erholung auf 36 V: wieder ein nach 0.22 s
+   Wiedereinschaltschwelle 30.9 / 31.7 / 33.3 V
+   Anstecken bei 42 V: UVLO-Pin erreicht 0,6 V nach 0.65 s (typ), früheste Zeit (C -35 %, 0,585 V) 0.40 s; U17 gibt nach 0,12 bis 0,35 s frei
+D) C254 (1 µF) hält WAKE_RAW_EN bei offenem U64.4: 3,34 -> 1,45 V: 0.01 µA 189.00 s, 0.1 µA 18.90 s, 1 µA 1.89 s, 25 µA 0.08 s
+   Ableitwiderstand, damit WAKE_RAW_EN bei Höchstleckstrom unter 0,8 V bleibt: 5 LVC-Eingänge 25 µA + Ioff U64 10 µA -> höchstens 23 kOhm; AON_RESET_N 4 Eingänge 20 µA -> 40 kOhm; PB_PRESSED 2 Eingänge + Ioff 20 µA -> 40 kOhm; STARTUP_GRANT 5 µA -> 160 kOhm
+   Mehrverbrauch im Aus-Zustand nur an AON_RESET_N: 100k 33 µA, 33k 101 µA
+E) TMR gegen Masse: Nebenschluss, der die Überstromstufe abschaltet (R 100k parallel)
+   U1 LM74930   unter 12 bis 23 kOhm
+   U2 TPS48110  unter 13 bis 20 kOhm
+   Entladezeit der Messung: C3 33 µF · 100k = 3,3 s (5 tau 16,5 s), C10 10 µF · 100k = 1,0 s
+F) Teiler am DIV-Pin von U21: Sollverhältnis 0.4701, Grenze 0,5 bei R209 -11.3 % oder R210 +12.7 %; Impuls 5.033 s
+G) Lötbrücke U25.4-U25.5: AON_3V3 bricht auf die Schwellspannung des Ausgangstransistors ein (3,9 mA aus 10 kOhm); MAIN_EN = halbe Spannung: 1,0 V -> 0,50 V, 1,25 V -> 0,63 V; LM74930 EN aus: garantiert unter 0,41 V, typisch 0,7 V
+H) Flanke LED_OE_N an U14.1: R246 10k; Kapazität typ 4+7+2 = 13 pF, höchstens 10+30+2 = 42 pF; ns/V bei 1,5 V: 37 bis 120; mit 1k 3.7 bis 12.0, mit 2,2k 8.2 bis 26.4 (Vorgabe 20)
+   LED_DATA_3V3 bei hochohmigem ESP32: R247 100k, 203 mm Bahn (0,12 pF/mm) + 10 bis 20 pF: 2267 bis 3000 ns/V
+I) UVLO U16 steigend höchstens 2,5 + 0,7 = 3,2 V gegen AON_3V3 mindestens 3,193 V; WDI: VIH 0,8 VDD gegen VOH 0,8 VDD

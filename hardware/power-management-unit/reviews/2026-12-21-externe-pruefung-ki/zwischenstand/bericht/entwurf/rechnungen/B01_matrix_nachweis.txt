@@ -1,0 +1,57 @@
+BAT-001 | LOCKED | gilt | J1 an BATT_FUSED_P, J2 an BATT_N; Akkudaten sind Vorgabe
+BAT-002 | LOCKED | gilt | RSH1 und RSH2 vorhanden; Stromwerte sind Vorgabe
+BAT-003 | LOCKED | gilt | U1 mit Q1–Q3 gegen Q4–Q6 (gemeinsamer Knoten MAIN_COMMON); Chopper an MOTION_BUS_P
+BAT-004 | REV_A_ENERGIZATION_GATE | Vorgabe | externe Sicherung, in der Stückliste EXT_FUSE offen (Prüftor E0)
+TOP-001 | LOCKED | gilt | J1, RSH1 (BATT_FUSED_P/BATT_SENSED_P), Q1–Q6, SYS_BUS_P
+TOP-002 | LOCKED | gilt | U3, U4 und RSH2 an SYS_BUS_P
+TOP-003 | LOCKED | gilt | J3, J5, J7, J8, J12 an MOTION_BUS_P; J4/J6 Rückleiter
+TOP-004 | LOCKED | gilt | keine Vorladeschaltung in der Netzliste; C312, C313 je 470 µF
+TOP-005 | LOCKED | gilt | keine Schmelzsicherung auf der Platine; externe Stückliste widerspricht (B01-03)
+TOP-006 | LOCKED | gilt | NT1–NT9 an BATT_N; J16/J17 durchgeschleift
+MON-001 | LOCKED | gilt | U11 an V3V3, hinter R223/R224 an MAIN_KELVIN_P/N
+MON-002 | REV_A_DESIGN | gilt | RSH1 0,5 mΩ, vier Anschlüsse
+MON-003 | PROVISIONAL | gilt | A0 und A1 an LOGIC_GND = Adresse 0x40; 163,84 mV/0,5 mΩ = 327,68 A
+MON-004 | REV_A_DESIGN | gilt | R223/R224 10 Ω, C241 100 nF; Punkt in der Matrix selbst als „partial“ geführt
+MAIN-001 | LOCKED | gilt | U1, zwei Gruppen zu je drei FETs, U23, Q20, U25
+MAIN-002 | REV_A_DESIGN | gilt | Q1–Q6 PSMN1R0-100ASFJ; in der Matrix als „partial“ geführt
+MAIN-003 | PROVISIONAL | veraltet | Matrix: 65,09 A und „native fast UV, not 0.5 s“; A3: R22 14,7 kΩ, R64 301 Ω = 79,8 A, C6 47 µF = 0,47 s
+MOT-001 | LOCKED | gilt | U2, Q7–Q10, Latch U27 mit U28/U29/U50/U54, U5 an MOTION_FLT_N
+MOT-002 | REV_A_DESIGN | veraltet | Matrix: „same exact 100 V FET“; A3: Q7–Q10 PSMN1R4-100ASEJ, Rampe C400/R400 und D415 fehlen
+MOT-003 | REV_A_DESIGN | gilt | RSH2 mit eigenen Kelvin-Netzen zu U2
+MOT-004 | REV_A_DESIGN | gilt | für A3 nachgeführt: C10 10 µF, 0,12–0,23 s
+MOT-005 | LOCKED | gilt | J3–J6 ohne Bauteil in der Leitung
+SW-001 | PROVISIONAL | gilt | Messung U11, Stopp über ESP_MOTION_REQUEST (IO11)
+SW-002 | PROVISIONAL | gilt | für A3 nachgeführt (E11); Messwege vorhanden
+SW-003 | LOCKED | gilt | Latches U23 (Haupt) und U27 (Motion)
+CHOP-001 | PROVISIONAL | gilt | U30 aus MOTION_BUS_P versorgt, keine Verbindung zum ESP32 nötig; Sicherung im Kabel: B01-03
+CHOP-002 | REV_A_ASSUMPTION | veraltet | Matrix: 2 × 10 Ω, 5 Ω, 8,6 A/369,8 W; Anforderung und externe Stückliste: 2 × 8,2 Ω, 4,1 Ω, 10,5 A/451 W
+CHOP-003 | REV_A_DESIGN | gilt | alle sechs Bestellnummern gleich
+CHOP-004 | PROVISIONAL | gilt | 43,000/42,402 V und 46,000 V nachgerechnet
+CHOP-005 | PROVISIONAL | gilt | J13 unbestückt
+PC-001 | LOCKED | gilt | U3 auf J9
+PC-002 | LOCKED | Vorgabe | Leistungsgrenze im PC, ohne Schaltungswert
+PC-003 | PROVISIONAL | gilt | R40 6,04 kΩ = 2,98 A; MODE offen; SHDN über R45/R46 aus SYS_BUS_P; C20 22 nF
+PC-004 | REV_B_VALIDATION | Vorgabe | Messung am Prototyp (Rev B)
+LOGIC-001 | LOCKED | gilt | U4 auf J10, J11 speist V5V
+LOGIC-002 | REV_A_ASSUMPTION | veraltet | Matrix: Wandler „unresolved“; seit 2026-12-16 Mean Well DDR-30L-5 (auch requirements.yaml: exact_converter_and_pinout null)
+LOGIC-003 | PROVISIONAL | gilt | U14, R248 330 Ω, C246 1000 µF/10 V
+LIFT-001 | LOCKED | gilt | J8 an MOTION_BUS_P/LIFT_N; Modul mit 20 A statt 10 A ist in requirements.yaml vermerkt
+LIFT-002 | LOCKED | gilt | J8 ohne eFuse (LIFT_N nur an J8 und NT4)
+LIFT-003 | REV_A_ASSUMPTION | gilt | Wandler ohne Typenschild, weiter offen
+CTRL-001 | REV_A_DESIGN | gilt | U10 N8, J21 über U65
+CTRL-002 | LOCKED | gilt | AON_3V3 aus U15; U10, U11, U13 an V3V3 bzw. V5V hinter dem Hauptschalter
+CTRL-003 | REV_A_DESIGN | gilt | U16, U18, U21, U23, U55 vorhanden; geänderter Takt von U55 nicht erwähnt
+CTRL-004 | LOCKED | gilt | J18 LED-Leiste, keine Anzeige
+CTRL-005 | LOCKED | gilt | J22, R238, U61, U27; geänderte Werte nicht genannt
+CTRL-006 | PROVISIONAL | gilt | für A3 ergänzt: J24, R404 1 kΩ, C404 100 nF, IO8
+COM-001 | LOCKED | gilt | U13 an IO17/IO16/IO41; Buslast ist Rechnung
+COM-002 | LOCKED | gilt | J16/J17 durchgehend, Abschluss unbestückt
+COM-003 | REV_A_DESIGN | gilt | U13, D40, R245/C245; Teilenummer von C245 fraglich (B01-02)
+COM-004 | LOCKED | gilt | kein RS485-Baustein
+PCB-001 | PROVISIONAL | gilt | Lagenaufbau der Platine 70/35/35/70 µm, 1,60 mm; Matrix nennt 1,60–1,70 mm, die Fertigerangaben nicht (B01-01)
+PCB-002 | LOCKED | veraltet | Matrix: BB1–BB7, BC1–BC15, NB1–NB8; auf A3 keine davon. Die Anforderung nennt die Schiene weiter (B01-09)
+PCB-003 | LOCKED | gilt | J1–J6 Würth 7461103
+PCB-004 | REV_A_ASSUMPTION | veraltet | Matrix: vier Löcher und A2-Schienendatei; A3: zehn Löcher H1–H10 (mechanik/lochbild.csv)
+PCB-005 | REV_A_DESIGN | gilt | J3–J6 Würth 7461103
+PCB-006 | REV_A_DESIGN | veraltet | Matrix: ~9,3 A; mit 4,1 Ω −1 % bei 46 V 11,3 A
+Zeilen 56 {'gilt': 46, 'veraltet': 7, 'Vorgabe': 3} ohne Eintrag [] veraltete Zeile unerwartet erfüllt []

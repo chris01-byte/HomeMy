@@ -1,0 +1,15 @@
+=== unveränderter Kern
+  1. idle_poweroff_min = 1, 200 s Laden mit 5 A: IDLE_POWEROFF während des Ladens
+  2. idle_poweroff_min = 10, Update (70 s) ab 9,5 min Leerlauf: IDLE_POWEROFF während des Updates; nach Beginn nach 30.0 s
+  3a. uv_shutdown_mv = 37 800 bei 37,0 V, Linux da ab 30 s; UV_SHUTDOWN nach 5.0 s; aus nach 15.0 s; nächster Start: wieder UV_SHUTDOWN
+  3b. uv_shutdown_mv = 37 800 bei 37,0 V, Linux da ab 30 s, Dienst schreibt 2 s nach UV_SHUTDOWN 31 500 und speichert; UV_SHUTDOWN nach 5.0 s; aus nach 15.0 s; nächster Start: wieder UV_SHUTDOWN
+=== Variante D: Leerlauf zählt nur ohne Laden und ohne Update
+  1. idle_poweroff_min = 1, 200 s Laden mit 5 A: IDLE_POWEROFF nicht während des Ladens; nach dem Ende des Ladens nach 65.0 s
+  2. idle_poweroff_min = 10, Update (70 s) ab 9,5 min Leerlauf: IDLE_POWEROFF nicht während des Updates; nach dessen Ende nach 600.0 s
+  3a. uv_shutdown_mv = 37 800 bei 37,0 V, Linux da ab 30 s; UV_SHUTDOWN nach 5.0 s; aus nach 15.0 s; nächster Start: wieder UV_SHUTDOWN
+  3b. uv_shutdown_mv = 37 800 bei 37,0 V, Linux da ab 30 s, Dienst schreibt 2 s nach UV_SHUTDOWN 31 500 und speichert; UV_SHUTDOWN nach 5.0 s; aus nach 15.0 s; nächster Start: wieder UV_SHUTDOWN
+=== Variante E: Stufe 3 über 31,5 V erst nach der ersten Meldung von Linux
+  1. idle_poweroff_min = 1, 200 s Laden mit 5 A: IDLE_POWEROFF während des Ladens
+  2. idle_poweroff_min = 10, Update (70 s) ab 9,5 min Leerlauf: IDLE_POWEROFF während des Updates; nach Beginn nach 30.0 s
+  3a. uv_shutdown_mv = 37 800 bei 37,0 V, Linux da ab 30 s; UV_SHUTDOWN nach 35.0 s; aus nach 53.0 s; nächster Start: wieder UV_SHUTDOWN
+  3b. uv_shutdown_mv = 37 800 bei 37,0 V, Linux da ab 30 s, Dienst schreibt 2 s nach UV_SHUTDOWN 31 500 und speichert; UV_SHUTDOWN nach 35.0 s; aus nach 53.0 s; WRITE Status 0, SAVE_ALL Status 0; nächster Start: bleibt an

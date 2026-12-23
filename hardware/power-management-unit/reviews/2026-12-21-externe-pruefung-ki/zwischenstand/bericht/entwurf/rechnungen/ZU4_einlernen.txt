@@ -1,0 +1,31 @@
+Einlernlauf: Arme waehrend der Fahrt nicht abgelegt. Gezaehlt werden Stopps, bei denen das Motion-Gate oeffnet, bevor ARMS_PARKED gemeldet ist (= Arme fallen)
+  beste Zelle neu   EVE      nur Rechner, Antriebe frei, 1,5 A   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.1 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.1 %, auch dort Sofort-Stopp
+  beste Zelle neu   EVE      5 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  3.7 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 3.7 %, auch dort Sofort-Stopp
+  beste Zelle neu   EVE      8 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  3.8 % Restladung; davon Einbruch-Stopps   1; Stufe 3 bei 3.8 %
+  beste Zelle neu   EVE      4 A mit 3-s-Stoessen 15 A           : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.1 % Restladung; davon Einbruch-Stopps   1; Stufe 3 bei 4.1 %
+  beste Zelle neu   EVE      6 A mit 3-s-Stoessen 25 A           : Gate oeffnet   4-mal mit nicht abgelegten Armen, erstmals bei  4.8 % Restladung; davon Einbruch-Stopps   4; Stufe 3 bei 4.0 %
+  beste Zelle neu   Samsung  nur Rechner, Antriebe frei, 1,5 A   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.8 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.8 %, auch dort Sofort-Stopp
+  beste Zelle neu   Samsung  5 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.6 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.6 %, auch dort Sofort-Stopp
+  beste Zelle neu   Samsung  8 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.6 % Restladung; davon Einbruch-Stopps   1; Stufe 3 bei 4.6 %
+  beste Zelle neu   Samsung  4 A mit 3-s-Stoessen 15 A           : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.9 % Restladung; davon Einbruch-Stopps   1; Stufe 3 bei 4.8 %
+  beste Zelle neu   Samsung  6 A mit 3-s-Stoessen 25 A           : Gate oeffnet   4-mal mit nicht abgelegten Armen, erstmals bei  5.4 % Restladung; davon Einbruch-Stopps   4; Stufe 3 bei 4.7 %
+  typisch neu       EVE      nur Rechner, Antriebe frei, 1,5 A   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.2 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.2 %, auch dort Sofort-Stopp
+  typisch neu       EVE      5 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.1 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.1 %, auch dort Sofort-Stopp
+  typisch neu       EVE      8 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.4 % Restladung; davon Einbruch-Stopps   1; Stufe 3 bei 4.4 %
+  typisch neu       EVE      4 A mit 3-s-Stoessen 15 A           : Gate oeffnet   6-mal mit nicht abgelegten Armen, erstmals bei  5.1 % Restladung; davon Einbruch-Stopps   6; Stufe 3 bei 4.2 %
+  typisch neu       EVE      6 A mit 3-s-Stoessen 25 A           : Gate oeffnet   9-mal mit nicht abgelegten Armen, erstmals bei  6.3 % Restladung; davon Einbruch-Stopps   9; Stufe 3 bei 4.3 %
+  typisch neu       Samsung  nur Rechner, Antriebe frei, 1,5 A   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.9 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.9 %, auch dort Sofort-Stopp
+  typisch neu       Samsung  5 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.8 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.8 %, auch dort Sofort-Stopp
+  typisch neu       Samsung  8 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  5.0 % Restladung; davon Einbruch-Stopps   1; Stufe 3 bei 5.0 %
+  typisch neu       Samsung  4 A mit 3-s-Stoessen 15 A           : Gate oeffnet   5-mal mit nicht abgelegten Armen, erstmals bei  5.6 % Restladung; davon Einbruch-Stopps   5; Stufe 3 bei 4.9 %
+  typisch neu       Samsung  6 A mit 3-s-Stoessen 25 A           : Gate oeffnet   8-mal mit nicht abgelegten Armen, erstmals bei  6.7 % Restladung; davon Einbruch-Stopps   8; Stufe 3 bei 4.9 %
+  typisch gealtert  EVE      nur Rechner, Antriebe frei, 1,5 A   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.3 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.3 %, auch dort Sofort-Stopp
+  typisch gealtert  EVE      5 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  4.4 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 4.4 %, auch dort Sofort-Stopp
+  typisch gealtert  EVE      8 A gleichmaessig                   : Gate oeffnet  21-mal mit nicht abgelegten Armen, erstmals bei  4.9 % Restladung; davon Einbruch-Stopps  21; Stufe 3 bei 4.4 %
+  typisch gealtert  EVE      4 A mit 3-s-Stoessen 15 A           : Gate oeffnet   9-mal mit nicht abgelegten Armen, erstmals bei  5.8 % Restladung; davon Einbruch-Stopps   9; Stufe 3 bei 4.4 %
+  typisch gealtert  EVE      6 A mit 3-s-Stoessen 25 A           : Gate oeffnet  14-mal mit nicht abgelegten Armen, erstmals bei  7.7 % Restladung; davon Einbruch-Stopps  14; Stufe 3 bei 4.5 %
+  typisch gealtert  Samsung  nur Rechner, Antriebe frei, 1,5 A   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  5.0 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 5.0 %, auch dort Sofort-Stopp
+  typisch gealtert  Samsung  5 A gleichmaessig                   : Gate oeffnet   1-mal mit nicht abgelegten Armen, erstmals bei  5.0 % Restladung; davon Einbruch-Stopps   0; Stufe 3 bei 5.0 %, auch dort Sofort-Stopp
+  typisch gealtert  Samsung  8 A gleichmaessig                   : Gate oeffnet  18-mal mit nicht abgelegten Armen, erstmals bei  5.4 % Restladung; davon Einbruch-Stopps  18; Stufe 3 bei 5.1 %
+  typisch gealtert  Samsung  4 A mit 3-s-Stoessen 15 A           : Gate oeffnet   9-mal mit nicht abgelegten Armen, erstmals bei  6.3 % Restladung; davon Einbruch-Stopps   8; Stufe 3 bei 5.0 %, auch dort Sofort-Stopp
+  typisch gealtert  Samsung  6 A mit 3-s-Stoessen 25 A           : Gate oeffnet  13-mal mit nicht abgelegten Armen, erstmals bei  8.1 % Restladung; davon Einbruch-Stopps  13; Stufe 3 bei 5.1 %

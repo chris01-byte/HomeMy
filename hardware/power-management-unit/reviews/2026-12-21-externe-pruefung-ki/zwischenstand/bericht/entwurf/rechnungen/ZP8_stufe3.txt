@@ -1,0 +1,24 @@
+=== unveränderter Kern
+  Akku leert sich: Ruhespannung 31,3 V, gemessen 31,1 V (über der Einbruchschwelle 31,0 V), 2 A
+    freigegeben: ja; Stufe-3-Ereignis UV_SHUTDOWN bei 6500 ms; Bitte „Arme ablegen“: NIE; Zustand STOPPING_PLANNED: NIE; Motion gesperrt 0 ms nach Stufe 3
+    Ereignisse: UV_DOCK(31300) UV_SHUTDOWN(31300)
+  Ruhespannung 31,4 V, 4 A, gemessen 31,08 V
+    freigegeben: ja; Stufe-3-Ereignis UV_SHUTDOWN bei 6500 ms; Bitte „Arme ablegen“: NIE; Zustand STOPPING_PLANNED: NIE; Motion gesperrt 0 ms nach Stufe 3
+    Ereignisse: UV_DOCK(31400) UV_SHUTDOWN(31400)
+  Platine 72 °C (Stufe 2), dann sprunghaft 81 °C: Vergleich
+    freigegeben: ja; Stufe-3-Ereignis T_SHUTDOWN bei 3500 ms; Bitte „Arme ablegen“: NIE; Zustand STOPPING_PLANNED: NIE; Motion gesperrt 0 ms nach Stufe 3
+    Ereignisse: T_WARN(810) T_STOP(810) T_SHUTDOWN(810)
+  Vergleich: Taster kurz
+    Motion gesperrt 3000 ms nach dem Druck, Ereignisse: BUTTON_SHUTDOWN(0) MOTION_STOPPED_PLANNED(0)
+=== Variante C: UV_SHUTDOWN, T_SHUTDOWN und IDLE_POWEROFF zählen nicht zum Sofort-Stopp
+  Akku leert sich: Ruhespannung 31,3 V, gemessen 31,1 V (über der Einbruchschwelle 31,0 V), 2 A
+    freigegeben: ja; Stufe-3-Ereignis UV_SHUTDOWN bei 6500 ms; Bitte „Arme ablegen“: ja; Zustand STOPPING_PLANNED: ja; Motion gesperrt 4010 ms nach Stufe 3
+    Ereignisse: UV_DOCK(31300) UV_SHUTDOWN(31300) MOTION_STOPPED_PLANNED(0) UV_WARN(31300)
+  Ruhespannung 31,4 V, 4 A, gemessen 31,08 V
+    freigegeben: ja; Stufe-3-Ereignis UV_SHUTDOWN bei 6500 ms; Bitte „Arme ablegen“: ja; Zustand STOPPING_PLANNED: ja; Motion gesperrt 4010 ms nach Stufe 3
+    Ereignisse: UV_DOCK(31400) UV_SHUTDOWN(31400) MOTION_STOPPED_PLANNED(0) UV_WARN(31400)
+  Platine 72 °C (Stufe 2), dann sprunghaft 81 °C: Vergleich
+    freigegeben: ja; Stufe-3-Ereignis T_SHUTDOWN bei 3500 ms; Bitte „Arme ablegen“: ja; Zustand STOPPING_PLANNED: ja; Motion gesperrt 4010 ms nach Stufe 3
+    Ereignisse: T_WARN(810) T_STOP(810) T_SHUTDOWN(810) MOTION_STOPPED_PLANNED(0)
+  Vergleich: Taster kurz
+    Motion gesperrt 3000 ms nach dem Druck, Ereignisse: BUTTON_SHUTDOWN(0) MOTION_STOPPED_PLANNED(0)

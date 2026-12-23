@@ -1,0 +1,20 @@
+ZT5 – Gegenprüfung T08-01: Haltezeit der Not-Halt-Schleife J22 bei kurzer Kontaktöffnung.
+Quellen: Netzliste A3 (R401 220, R239 220, R238 1,5k, C243 100n GRM21BR71C104KA01L, U61 SN74LVC1G17DBVR an V3V3);
+TI SCES351Y (10/2025) S. 6: VT- 0,89..1,20 V bei 3,0 V, 1,51..1,97 V bei 4,5 V; VT+ 1,48..1,92 V bei 3,0 V, 2,19..2,74 V bei 4,5 V;
+II ±5 µA; TLV1117LV33 ±1,5 % (hier 3,20..3,40 V als Rand); Yageo RC0805 1 %; X7R 10 %, -15 % Temperatur, -5 % Alterung, +15 %.
+Schwellen U61 bei 3,2/3,3/3,4 V: {3.2: {'vtn': (0.973, 1.303), 'vtp': (1.575, 2.029)}, 3.3: {'vtn': (1.014, 1.354), 'vtp': (1.622, 2.084)}, 3.4: {'vtn': (1.055, 1.405), 'vtp': (1.669, 2.139)}}
+heute 100 nF, 220/220/1k5                      Haltezeit  0.067 /  0.116 /  0.181 ms | Kontakt 1.63..1.77 mA | Rkontakt schliessen < 412 Ohm, halten < 1663 Ohm | Kurzschluss J22.1: 15.6 mA, 53 mW in R401
+B08-06: 1 uF, 220/220/1k5                      Haltezeit  0.668 /  1.157 /  1.807 ms | Kontakt 1.63..1.77 mA | Rkontakt schliessen < 412 Ohm, halten < 1663 Ohm | Kurzschluss J22.1: 15.6 mA, 53 mW in R401
+T08-01 (1): 2,2 uF, 120/120/1k5                Haltezeit  1.732 /  2.904 /  4.428 ms | Kontakt 1.82..1.97 mA | Rkontakt schliessen < 614 Ohm, halten < 1865 Ohm | Kurzschluss J22.1: 28.6 mA, 97 mW in R401
+  dito, C zusaetzlich -15 % (DC-Bias, Kleinsignal) Haltezeit  1.472 /  2.904 /  4.428 ms | Kontakt 1.82..1.97 mA | Rkontakt schliessen < 614 Ohm, halten < 1865 Ohm | Kurzschluss J22.1: 28.6 mA, 97 mW in R401
+F06-01-Variante: 1 uF, 220/220/2k7             Haltezeit  1.408 /  2.369 /  3.628 ms | Kontakt 1.01..1.09 mA | Rkontakt schliessen <1098 Ohm, halten < 3350 Ohm | Kurzschluss J22.1: 15.6 mA, 53 mW in R401
+2,2 uF, 220/220/1k5 (nur C getauscht)          Haltezeit  1.470 /  2.545 /  3.976 ms | Kontakt 1.63..1.77 mA | Rkontakt schliessen < 412 Ohm, halten < 1663 Ohm | Kurzschluss J22.1: 15.6 mA, 53 mW in R401
+4,7 uF, 220/220/1k5                            Haltezeit  3.141 /  5.437 /  8.493 ms | Kontakt 1.63..1.77 mA | Rkontakt schliessen < 412 Ohm, halten < 1663 Ohm | Kurzschluss J22.1: 15.6 mA, 53 mW in R401
+Nennwert C243 fuer 1 ms bei 220/220/1k5: 1.49 uF
+R238 offen, C 0.1 uF, Leck 100 nA: 2.3 s bis VT- min 1,01 V (Start 3,3 V)
+R238 offen, C 2.2 uF, Leck 100 nA: 50.3 s bis VT- min 1,01 V (Start 3,3 V)
+R238 offen, C 1.0 uF, Leck 100 nA: 22.9 s bis VT- min 1,01 V (Start 3,3 V)
+Schwingpruefung 10 Hz, 1,5 mm Doppelamplitude: 3.0 m/s2 = 0.30 g
+Schwingpruefung 55 Hz, 1,5 mm Doppelamplitude: 89.6 m/s2 = 9.13 g
+Schock 250 m/s2 = 25.5 g; IDEC XW Funktionsgrenze 150 m/s2 = 15.3 g, 50 m/s2 Schwingung = 5.1 g
+Taster J20: 3,343 V / (10k+1k) = 0.304 mA; mit 3,19..3,50 V: 0.287..0.321 mA

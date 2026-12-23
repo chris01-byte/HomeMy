@@ -1,0 +1,3 @@
+--can can0 (Quelle api)            Lebenszeichen SELF_TEST Kennzeichen 0x00 | Sperrgründe ['Linux nicht bereit'] | MOTION_ENABLE: abgelehnt Linux nicht bereit | Antriebe gesperrt
+--can can0 --linux-state SELF_TEST Lebenszeichen SELF_TEST Kennzeichen 0x03 | Sperrgründe ['Linux nicht bereit'] | MOTION_ENABLE: abgelehnt Linux nicht bereit | Antriebe gesperrt
+--can can0 --linux-state READY     Lebenszeichen READY     Kennzeichen 0x03 | Sperrgründe [] | MOTION_ENABLE: angenommen  | Antriebe freigegeben

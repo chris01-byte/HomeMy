@@ -1,0 +1,215 @@
+
+=== P1: Bezug: kurzer Tastendruck in der Bewegung, alle Pflichten erfuellt
+       0.01 s  PMU-Ereignis BUTTON_SHUTDOWN (0)
+       0.02 s  PMU: ENABLED -> STOPPING_PLANNED
+       0.09 s  Bewegungssteuerung: haelt die Basis an, legt die Arme ab
+       0.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       0.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       0.09 s  Fahrantrieb steht
+       4.09 s  Bewegungssteuerung: Arme abgelegt
+       4.09 s  Gelenke steht
+       4.19 s  PMU-Ereignis MOTION_STOPPED_PLANNED (0)
+       4.19 s  PMU: STOPPING_PLANNED -> LOCKED
+       4.19 s  Motion-Gate AUS (Bus 39.2 V)
+       4.29 s  Ablaufverwaltung: systemctl poweroff
+       4.59 s  Linux: Dienste beendet
+       5.10 s  PMU-Ereignis HEARTBEAT_LOST (0)
+      16.29 s  Linux: Dateisysteme ausgehaengt, SHUTDOWN_REQUEST und POWEROFF_READY
+      26.29 s  PMU-Ereignis POWER_OFF (1284)
+      26.29 s  ESP_MAIN_HOLD = 0: Hauptschalter aus
+
+=== P2: Bewegungssteuerung haengt waehrend Fahrt (0,5 m/s) und Armbewegung (1 rad/s); Ablaufverwaltung, Bruecke und Dienst laufen weiter
+  a) steht als Pflichtdiagnose im Ablauf (5 s nach Vertrag): Gate zu nach 4.01 bis 4.99 s; Weg Basis 2.01 bis 2.50 m, Gelenk 4.03 bis 5.01 rad
+     PMU-Ereignisse seit dem Haengen: keine; LED FAULT, Kennzeichen der Bruecke keine
+  b) steht nicht in mandatory_diagnostics: Gate nach 60 s noch offen; Weg Basis 30.4 m, Gelenk 60.80 rad
+     PMU-Ereignisse seit dem Haengen: keine; LED OPERATING, Kennzeichen der Bruecke keine
+  c) wie b, CAN_TIMEOUT der Gelenke 0,3 s: Gate nach 60 s noch offen; Weg Basis 30.4 m, Gelenk 0.30 rad
+     PMU-Ereignisse seit dem Haengen: keine; LED OPERATING, Kennzeichen der Bruecke keine
+  d) wie b, 10 min: Motion-Zustand 3 (3 = freigegeben), Ereignisse keine, Alter der Kennzeichen 600 s, Weg Basis 300 m
+  e) wie b, 1 s nach dem Haengen drueckt jemand kurz den Taster: Gate zu 10.02 s nach dem Druck (Hoechstzeit fuer das Ablegen), Weg Basis 5.5 m, Gelenk 11.0 rad
+  f) Pflichtdiagnose eingetragen, die Bewegungssteuerung stuerzt ab und laeuft nach 2.0 s wieder (Neustart durch systemd): Gate zu nach nie, Ablaufverwaltung OPERATING, Motion-Zustand 3, Weg der Basis ohne Steuerung 1.00 m
+  f) Pflichtdiagnose eingetragen, die Bewegungssteuerung stuerzt ab und laeuft nach 3.9 s wieder (Neustart durch systemd): Gate zu nach nie, Ablaufverwaltung OPERATING, Motion-Zustand 3, Weg der Basis ohne Steuerung 1.95 m
+
+=== P3: Ausfall der uebrigen Glieder (Bezug): Zeit bis Motion-Gate zu
+  Ablaufverwaltung haengt: 0.51 bis 0.60 s
+  Bruecke haengt: 0.51 bis 0.60 s
+  Dienst beendet oder Linux steht: 0.42 bis 0.51 s
+
+=== P4: Kennzeichen ARMS_PARKED falsch
+  a) Kennzeichen steht noch vom letzten Ablegen, Arme erhoben und in Bewegung, kurzer Tastendruck:
+       0.01 s  PMU-Ereignis BUTTON_SHUTDOWN (0)
+       0.02 s  PMU-Ereignis MOTION_STOPPED_PLANNED (0)
+       0.02 s  PMU: ENABLED -> LOCKED
+       0.02 s  Motion-Gate AUS (Bus 39.2 V)
+       0.02 s  Fahrantrieb steht
+       0.02 s  Gelenke steht
+       0.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       0.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       0.29 s  Ablaufverwaltung: systemctl poweroff
+       0.59 s  Linux: Dienste beendet
+       1.10 s  PMU-Ereignis HEARTBEAT_LOST (0)
+  b) ein einziges Lebenszeichen mit ARMS_PARKED mitten im Ablegen: Gate zu nach 0.01 s, Ereigniswert [0] (0 = Ablage gemeldet, 1 = Frist)
+  c) 'Antriebe aus, Arme abgelegt, keine Bewegung' gemeldet, waehrend 9 A fliessen und sich beides bewegt: nach 10 s Motion-Zustand 3, Ereignisse keine
+
+=== P5: Kennzeichen MOTION_IDLE: zwei Lesarten
+  a) 'no motion requested' (pmu-linux.md) gesetzt, obwohl die Arme eine Last halten oder die Basis noch rollt, 14 A:
+       2.08 s  PMU-Ereignis IDLE_CURRENT (14046)
+       2.08 s  PMU: ENABLED -> LOCKED
+       2.08 s  Motion-Gate AUS (Bus 39.1 V)
+       2.08 s  Fahrantrieb steht
+       2.08 s  Gelenke steht
+       2.19 s  Ablaufverwaltung: FAULT
+       2.19 s  Lebenszeichen: Zustand FAULT
+  b) Stillstand, Kennzeichen nie gesetzt, 25 A Fehlerstrom: nach 10 min Motion-Zustand 3, Ereignisse keine
+  c) Kennzeichen faellt alle (Dauer an, aus in ms) kurz weg, 25 A: Motion-Zustand nach 60 s [(1900, 100, 3), (1000, 100, 3), (500, 100, 3)]
+
+=== P6: Bitte REDUCE_LOAD: Strom springt auf 54 A (Motion 52,5 A + 1,5 A)
+  a) niemand reagiert:
+       1.00 s  PMU-Ereignis I_WARN (54000)
+       2.00 s  PMU-Ereignis I_STOP (54000)
+       2.00 s  PMU: ENABLED -> LOCKED
+       2.00 s  Motion-Gate AUS (Bus 36.9 V)
+       2.00 s  Fahrantrieb steht
+       2.00 s  Gelenke steht
+  b) Zeitvorrat: Dienst gibt den Zustand alle 0,2 s weiter (local_api.push), die Bruecke mit 5 Hz (pmu-linux.md); Senkung auf 30 A.
+     Bitte bei der Bewegungssteuerung nach 1010 bis 1390 ms; danach bleiben 610 bis 990 ms, um den Strom unter 50 A zu bringen; sonst Sofort-Stopp bei 2,0 s
+
+=== P7: Bitte PARK_ARMS wird nicht beantwortet
+       0.01 s  PMU-Ereignis BUTTON_SHUTDOWN (0)
+       0.02 s  PMU: ENABLED -> STOPPING_PLANNED
+       0.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       0.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+      10.02 s  PMU-Ereignis MOTION_STOPPED_PLANNED (1)
+      10.02 s  PMU: STOPPING_PLANNED -> LOCKED
+      10.02 s  Motion-Gate AUS (Bus 39.2 V)
+      10.02 s  Fahrantrieb steht
+      10.02 s  Gelenke steht
+      10.09 s  Ablaufverwaltung: systemctl poweroff
+      10.39 s  Linux: Dienste beendet
+      10.90 s  PMU-Ereignis HEARTBEAT_LOST (0)
+
+=== P8: Motion-Schalter leitet dauernd (E4b), Not-Halt gedrueckt; Bitte DRIVES_OFF
+  a) Ablaufverwaltung nach Vertrag, ohne DRIVES_OFF:
+       0.01 s  PMU-Ereignis PERMIT_LOOP_OPEN (0)
+       0.01 s  PMU: ENABLED -> LOCKED
+       0.01 s  Fahrantrieb steht
+       0.01 s  Gelenke steht
+       5.01 s  PMU-Ereignis MOTION_SWITCH_DEFECT (39238)
+       5.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       5.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       5.29 s  Ablaufverwaltung: systemctl poweroff
+       5.59 s  Linux: Dienste beendet
+       6.10 s  PMU-Ereignis HEARTBEAT_LOST (0)
+       7.02 s  PMU-Ereignis POWER_OFF (1032)
+       7.02 s  ESP_MAIN_HOLD = 0: Hauptschalter aus  *** Linux-Rechner laeuft noch: hart getrennt ***
+     Fahrantrieb und Gelenke bis dahin versorgt (Bus 40 V); PMU meldet dabei Motion-Zustand LOCKED
+  b) Bewegungssteuerung meldet DRIVES_OFF 0,3 s nach der Bitte:
+       0.01 s  PMU-Ereignis PERMIT_LOOP_OPEN (0)
+       0.01 s  PMU: ENABLED -> LOCKED
+       0.01 s  Fahrantrieb steht
+       0.01 s  Gelenke steht
+       5.01 s  PMU-Ereignis MOTION_SWITCH_DEFECT (39238)
+       5.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       5.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       5.29 s  Ablaufverwaltung: systemctl poweroff
+       5.32 s  Bewegungssteuerung: DRIVES_OFF gemeldet
+       5.59 s  Linux: Dienste beendet
+       6.10 s  PMU-Ereignis HEARTBEAT_LOST (0)
+       7.02 s  PMU-Ereignis POWER_OFF (1032)
+       7.02 s  ESP_MAIN_HOLD = 0: Hauptschalter aus  *** Linux-Rechner laeuft noch: hart getrennt ***
+     Fahrantrieb und Gelenke bis dahin versorgt (Bus 40 V); PMU meldet dabei Motion-Zustand LOCKED
+
+=== P9: Freigabe durch eine fremde Quelle (Service-Seite), waehrend die Robotersoftware ihren Auftrag nicht aufgegeben hat
+  Not-Halt 3 s gedrueckt und entriegelt; danach 'Antriebe freigeben' auf der Service-Seite: angenommen
+       0.01 s  PMU: LOCKED -> ARMING
+       0.03 s  Motion-Gate EIN (Bus 1.7 V)
+       0.09 s  PMU: ARMING -> ENABLED
+       0.09 s  Fahrantrieb bewegt sich
+       0.09 s  Gelenke bewegt sich
+  Bewegung beginnt 0.09 s nach dem Klick; PMU-Ereignisse zur Freigabe: keine
+  Kennzeichen SERVICE_SESSION im Lebenszeichen: False
+
+=== P10: Fristen beim Herunterfahren
+  a) arms_park_max_ms 30 s (erlaubt), Arme brauchen 25 s, shutdown_motion_timeout_s 20 s nach lifecycle-manager.md:
+       0.01 s  PMU-Ereignis BUTTON_SHUTDOWN (0)
+       0.02 s  PMU: ENABLED -> STOPPING_PLANNED
+       0.09 s  Bewegungssteuerung: haelt die Basis an, legt die Arme ab
+       0.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       0.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       0.09 s  Fahrantrieb steht
+      20.09 s  Ablaufverwaltung: E-SAFE-002, Antriebe nicht als gesperrt gemeldet
+      20.09 s  Ablaufverwaltung: systemctl poweroff
+      20.39 s  Linux: Dienste beendet
+      20.90 s  PMU-Ereignis HEARTBEAT_LOST (0)
+      20.90 s  PMU: STOPPING_PLANNED -> LOCKED
+      20.90 s  Motion-Gate AUS (Bus 39.2 V)
+      20.93 s  Gelenke steht
+      32.09 s  Linux: Dateisysteme ausgehaengt, SHUTDOWN_REQUEST und POWEROFF_READY
+      42.09 s  PMU-Ereignis POWER_OFF (1284)
+      42.09 s  ESP_MAIN_HOLD = 0: Hauptschalter aus
+  b) ein Linux-Dienst beendet sich nicht, systemd wartet seine Vorgabe von 90 s ab (Annahme: 92 s bis zum Aushaengen):
+       0.01 s  PMU-Ereignis BUTTON_SHUTDOWN (0)
+       0.02 s  PMU: ENABLED -> STOPPING_PLANNED
+       0.09 s  Bewegungssteuerung: haelt die Basis an, legt die Arme ab
+       0.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       0.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       0.09 s  Fahrantrieb steht
+       8.09 s  Bewegungssteuerung: Arme abgelegt
+       8.09 s  Gelenke steht
+       8.19 s  PMU-Ereignis MOTION_STOPPED_PLANNED (0)
+       8.19 s  PMU: STOPPING_PLANNED -> LOCKED
+       8.19 s  Motion-Gate AUS (Bus 39.2 V)
+       8.29 s  Ablaufverwaltung: systemctl poweroff
+       8.59 s  Linux: Dienste beendet
+       9.10 s  PMU-Ereignis HEARTBEAT_LOST (0)
+      90.01 s  PMU-Ereignis SHUTDOWN_TIMEOUT (0)
+      90.01 s  PMU-Ereignis POWER_OFF (1284)
+      90.01 s  ESP_MAIN_HOLD = 0: Hauptschalter aus  *** Linux-Rechner laeuft noch: hart getrennt ***
+
+=== P11: Gelenke im MIT-Protokoll am selben Bus (RS02 und RS00: Lesebefehl 14 = 11-bit-Kennung 0x300 + Motor-ID)
+  a) Lage von Gelenk 1 lesen (Index 0x7019, Rahmen 0x301), Antriebe freigegeben und in Bewegung:
+       0.01 s  PMU: ENABLED -> LOCKED
+       0.01 s  Motion-Gate AUS (Bus 39.2 V)
+       0.01 s  Fahrantrieb steht
+       0.01 s  Gelenke steht
+  b) cur_kp von Gelenk 3 lesen (Index 0x7010, Rahmen 0x303): PMU antwortet auf 0x304 mit Befehl 0x10, Ergebnis 'angenommen'
+       0.02 s  PMU: ENABLED -> STOPPING_PLANNED
+       0.09 s  Bewegungssteuerung: haelt die Basis an, legt die Arme ab
+       0.09 s  Ablaufverwaltung: SHUTTING_DOWN
+       0.09 s  Lebenszeichen: Zustand SHUTTING_DOWN
+       0.09 s  Fahrantrieb steht
+       4.09 s  Bewegungssteuerung: Arme abgelegt
+       4.09 s  Gelenke steht
+       4.19 s  PMU-Ereignis MOTION_STOPPED_PLANNED (0)
+       4.19 s  PMU: STOPPING_PLANNED -> LOCKED
+       4.19 s  Motion-Gate AUS (Bus 39.2 V)
+       4.29 s  Ablaufverwaltung: systemctl poweroff
+       4.59 s  Linux: Dienste beendet
+       5.10 s  PMU-Ereignis HEARTBEAT_LOST (0)
+      16.29 s  Linux: Dateisysteme ausgehaengt, SHUTDOWN_REQUEST und POWEROFF_READY
+      26.29 s  PMU-Ereignis POWER_OFF (0)
+      26.29 s  ESP_MAIN_HOLD = 0: Hauptschalter aus
+  c) nach einem Strom-Stopp: Sperrgruende ['Fehler wartet auf Quittung']; spd_ki von Gelenk 3 lesen (Index 0x7020): Befehl 0x20 (FAULT_ACKNOWLEDGE, alle), 1 Ereignis geloescht; Sperrgruende danach keine
+  d) Indizes der Parameterliste, deren unteres Byte ein PMU-Befehl ist: {'0x7010': 'SHUTDOWN_REQUEST', '0x7011': 'POWEROFF_READY', '0x7020': 'FAULT_ACKNOWLEDGE'}
+  e) Dienst tot, Lage und Drehzahl von Gelenk 1 werden im Wechsel gelesen: PMU haelt das Lebenszeichen fuer gueltig: True; Sperrgruende ['Linux nicht bereit']; Gate zu nach 0.01 s
+
+=== P12: Laden beginnt, waehrend die Basis noch faehrt
+  Bewegungssteuerung reagiert auf PARK_ARMS: Gate zu nach 4.79 s, Weg Basis 0.34 m
+  Bewegungssteuerung reagiert nicht: Gate zu nach 10.50 s, Weg Basis 5.24 m
+  Freigabe hinterlaesst im PMU-Protokoll: keinen Eintrag
+
+=== P13: Strombegrenzung: groesster Akkustrom ohne Einbruch-Stopp (31,0 V, 20 ms) ueber der Leerlaufspannung; Quellwiderstand aus stand/randbedingungen.json
+     Leerlauf               neu 25 C 46 mOhm         gealtert 25 C 61 mOhm          gealtert 0 C 95 mOhm Hoechstwert neu 25 C 102 mOhm
+     33.0 V                            43 A                          32 A                          21 A                          19 A
+     33.5 V                            54 A                          41 A                          26 A                          24 A
+     34.0 V                          > 59 A                          49 A                          31 A                          29 A
+     35.0 V                          > 59 A                        > 59 A                          42 A                          39 A
+     36.0 V                          > 59 A                        > 59 A                          52 A                          49 A
+     37.0 V                          > 59 A                        > 59 A                        > 59 A                        > 59 A
+
+=== P14: Freigabe ohne Person: Robotersoftware gibt frei, sobald READY erreicht ist
+  3.1 s nach dem Start der PMU freigegeben, ohne Bedienhandlung; PMU unterscheidet die Quelle nicht (Bytes 2 bis 7 des Befehls sind 0)
+
+=== P15: DRIVES_OFF laut Vertrag nur 'over CAN': Fahrantrieb an RS485 laeuft mit der letzten Drehzahl weiter, Schalter klebt, Not-Halt gedrueckt
+  keine Meldung                                           : Hauptschalter aus nach 7.0 s, Weg der Basis 3.5 m
+  Gelenke ueber CAN abgeschaltet und DRIVES_OFF gemeldet  : Hauptschalter aus nach 7.0 s, Weg der Basis 3.5 m

@@ -1,0 +1,111 @@
+W06, Wärme mit anderem Verfahren als B14, B14X, W10 und das Entwurfsmodell (die alle die Platine in Zellen teilen und h vorgeben):
+ A  Energiebilanz der ganzen Platine; Wärmeübergang nicht vorgegeben, sondern nach Lehrbuch aus Lage, Größe und Temperatur (VDI-Wärmeatlas/Churchill-Chu,
+    waagerechte Platte Nu = 0,54/0,27 Ra^0,25; Strahlung eps 0,9).
+ B  örtliche Übertemperatur mit der geschlossenen Lösung der dünnen Platte (Rippe): Punktquelle K0(r/lambda), Kreisquelle mit K1, Spiegelquellen an den Rändern.
+ C  Gehäuse: Energiebilanz eines geschlossenen Kastens mit PC, Wandlern, Akku, Bank und PMU -> Lufttemperatur an der Platine.
+Eingangswerte: Platine 280 x 260 mm; Verluste aus Datenblättern (RDS(on) ASE 1,07/1,36, ASF 0,78/0,99 mOhm bei 25 degC, Faktor 1 + 0,0083 (T-25) nach den
+Tabellenwerten bei 100 und 175 degC; RSH 0,5 mOhm) und Kupferverlust 4,69 W bei 50 A und 20 degC (laeufe/erwaermung.log; B14X 4,34 W); Orte aus modell/platine_bauteile.json.
+Kupferanteile F/I1/I2/B 46/90/83/70 % (laeufe/erwaermung.log) bei 70/35/35/70 um: k*t = 0,0557 W/K als obere Grenze, 0,040 W/K mit Schlitzen (Schätzung).
+--- 1. Gegenprobe zum Verfahren: vorgegebene h wie in den anderen Modellen, 50 A, 40 degC Luft, RDS(on) max ---
+  h  5.0 k*t 0.0400: 16.0 W, Mittel 62 degC | RSH1  89 RSH2  97 Q1-6  78.. 87 Q7 100 Q8  95 Q9  95 TH20  85 TH21  89 Q11  86 J1  79 J2  63 D416  50
+  h  5.0 k*t 0.0557: 15.8 W, Mittel 62 degC | RSH1  84 RSH2  90 Q1-6  75.. 82 Q7  91 Q8  87 Q9  87 TH20  81 TH21  83 Q11  80 J1  76 J2  63 D416  51
+  h 10.0 k*t 0.0400: 14.8 W, Mittel 50 degC | RSH1  70 RSH2  75 Q1-6  60.. 66 Q7  75 Q8  73 Q9  72 TH20  64 TH21  68 Q11  66 J1  60 J2  50 D416  43
+  h 10.0 k*t 0.0557: 14.6 W, Mittel 50 degC | RSH1  66 RSH2  70 Q1-6  59.. 63 Q7  71 Q8  68 Q9  68 TH20  62 TH21  65 Q11  63 J1  59 J2  50 D416  44
+  Vergleich h 5: B14X 15,4 W, RSH1 87/90, RSH2 93/97, Q1-6 79..85, Q7 94, TH20 81, TH21 86, Q11 85, J1 82, J2 60; Entwurf 16,5 W, RSH1 110, RSH2 107, Q7 105, TH20 86, TH21 90, Q11 89, J2 62; W10 17,0 W, RSH2 100, Q7 96, TH21 88
+  Vergleich h 10: B14X RSH2 72/75, Q7 72, TH20 62, TH21 65
+
+--- 2. Wärmeübergang nach Lehrbuch (je Seite, W/(m2 K)) ---
+  senkrecht                                  Wände auf Lufttemperatur       15 A: h 8.2 (Konvektion 1.9, Strahlung 6.3), Mittel 41, TH21 42, Q7 43, RSH2 43; 45 A: h 9.7 (Konvektion 3.2, Strahlung 6.5), Mittel 48, TH21 61, Q7 66, RSH2 66; 50 A: h 9.9 (Konvektion 3.3, Strahlung 6.6), Mittel 50, TH21 67, Q7 73, RSH2 73
+  senkrecht                                  Wände 10 K kälter              15 A: h 8.7 (Konvektion 2.9, Strahlung 5.8), Mittel 34, TH21 36, Q7 36, RSH2 36; 45 A: h 8.3 (Konvektion 2.3, Strahlung 6.0), Mittel 42, TH21 56, Q7 61, RSH2 61; 50 A: h 8.8 (Konvektion 2.7, Strahlung 6.1), Mittel 44, TH21 61, Q7 67, RSH2 67
+  senkrecht                                  Wände 10 K wärmer (PC, Bank)   15 A: h 9.9 (Konvektion 3.1, Strahlung 6.8), Mittel 48, TH21 49, Q7 50, RSH2 50; 45 A: h 10.6 (Konvektion 3.6, Strahlung 7.0), Mittel 54, TH21 67, Q7 72, RSH2 72; 50 A: h 10.8 (Konvektion 3.7, Strahlung 7.1), Mittel 56, TH21 72, Q7 78, RSH2 78
+  waagerecht                                 Wände auf Lufttemperatur       15 A: h 8.3 (Konvektion 2.0, Strahlung 6.3), Mittel 41, TH21 42, Q7 43, RSH2 43; 45 A: h 9.9 (Konvektion 3.4, Strahlung 6.5), Mittel 48, TH21 61, Q7 66, RSH2 66; 50 A: h 10.1 (Konvektion 3.6, Strahlung 6.6), Mittel 50, TH21 66, Q7 72, RSH2 72
+  waagerecht                                 Wände 10 K kälter              15 A: h 8.9 (Konvektion 3.1, Strahlung 5.8), Mittel 34, TH21 36, Q7 36, RSH2 36; 45 A: h 8.5 (Konvektion 2.4, Strahlung 6.0), Mittel 42, TH21 55, Q7 61, RSH2 61; 50 A: h 9.0 (Konvektion 2.9, Strahlung 6.1), Mittel 44, TH21 61, Q7 67, RSH2 67
+  waagerecht                                 Wände 10 K wärmer (PC, Bank)   15 A: h 10.1 (Konvektion 3.3, Strahlung 6.8), Mittel 48, TH21 49, Q7 49, RSH2 49; 45 A: h 10.9 (Konvektion 3.9, Strahlung 7.0), Mittel 54, TH21 67, Q7 71, RSH2 71; 50 A: h 11.1 (Konvektion 4.0, Strahlung 7.1), Mittel 56, TH21 72, Q7 78, RSH2 77
+  waagerecht, Rückseite 12 mm über Träger    Wände auf Lufttemperatur       15 A: h 6.6 (Konvektion 1.4, Strahlung 3.2), Mittel 41, TH21 43, Q7 43, RSH2 43; 45 A: h 7.8 (Konvektion 2.4, Strahlung 3.3), Mittel 50, TH21 65, Q7 71, RSH2 70; 50 A: h 8.0 (Konvektion 2.5, Strahlung 3.3), Mittel 53, TH21 71, Q7 78, RSH2 78
+  waagerecht, Rückseite 12 mm über Träger    Wände 10 K kälter              15 A: h 6.8 (Konvektion 1.8, Strahlung 2.9), Mittel 37, TH21 38, Q7 39, RSH2 39; 45 A: h 7.3 (Konvektion 2.2, Strahlung 3.1), Mittel 47, TH21 61, Q7 67, RSH2 67; 50 A: h 7.5 (Konvektion 2.3, Strahlung 3.1), Mittel 49, TH21 68, Q7 75, RSH2 75
+  waagerecht, Rückseite 12 mm über Träger    Wände 10 K wärmer (PC, Bank)   15 A: h 7.6 (Konvektion 2.1, Strahlung 3.4), Mittel 46, TH21 47, Q7 48, RSH2 48; 45 A: h 8.3 (Konvektion 2.6, Strahlung 3.5), Mittel 54, TH21 69, Q7 74, RSH2 74; 50 A: h 8.4 (Konvektion 2.7, Strahlung 3.6), Mittel 57, TH21 75, Q7 82, RSH2 81
+  Welcher Einbau entspricht welchem h? (je Seite, Spalt mit ruhender Luft und Strahlung zum Nachbarblech, dieses gibt außen mit 8 W/(m2 K) ab)
+    Spalt  6 mm, Blech lackiert oder eloxiert   h = 4.5
+    Spalt  6 mm, Blech blankes Aluminium        h = 3.2
+    Spalt 12 mm, Blech lackiert oder eloxiert   h = 3.9
+    Spalt 12 mm, Blech blankes Aluminium        h = 2.1
+    Spalt 25 mm, Blech lackiert oder eloxiert   h = 3.6
+    Spalt 25 mm, Blech blankes Aluminium        h = 1.4
+    -> 5 W/(m2 K) des Entwurfs liegt zwischen dem freien Einbau (8 bis 11) und dem beidseitig engen Einbau (3,6 bis 4,5 vor lackierten, 1,4 bis 3,2 vor blanken Blechen). Für den engen Einbau ist die Annahme des Entwurfs also nicht die ungünstigste.
+    Grenzschichtdicke am oberen Rand der senkrecht stehenden Platine (260 mm) bei  5 K: 25 mm
+    Grenzschichtdicke am oberen Rand der senkrecht stehenden Platine (260 mm) bei 10 K: 21 mm
+    Grenzschichtdicke am oberen Rand der senkrecht stehenden Platine (260 mm) bei 20 K: 18 mm
+    -> Ein senkrechter, oben und unten offener Spalt ab rund 25 mm behindert die Konvektion kaum. Die Tabelle darüber gilt für geschlossene Spalte (waagerechter Einbau oder oben zu).
+
+--- 3. Tabelle über h und Luft: Temperaturen bei 45 und 50 A, RDS(on) max, k*t 0,048 ---
+  h  3.0 Luft 40 45 A: 13.4 W Mittel  71 | RSH1  95 RSH2 102 Q1-6  86.. 94 Q7 104 Q8  99 Q9 100 TH20  93 TH21  95 Q11  92 J1  88 J2  73 D416  58
+  h  3.0 Luft 40 50 A: 17.5 W Mittel  80 | RSH1 111 RSH2 121 Q1-6 101..111 Q7 124 Q8 118 Q9 119 TH20 109 TH21 112 Q11 108 J1 102 J2  83 D416  64
+  h  3.0 Luft 50 45 A: 14.0 W Mittel  82 | RSH1 107 RSH2 114 Q1-6  98..107 Q7 117 Q8 112 Q9 113 TH20 105 TH21 107 Q11 104 J1 100 J2  84 D416  69
+  h  3.0 Luft 50 50 A: 18.4 W Mittel  92 | RSH1 124 RSH2 134 Q1-6 113..125 Q7 139 Q8 132 Q9 133 TH20 122 TH21 126 Q11 122 J1 114 J2  94 D416  75
+  h  3.0 Luft 60 45 A: 14.6 W Mittel  93 | RSH1 119 RSH2 127 Q1-6 110..119 Q7 130 Q8 125 Q9 126 TH20 117 TH21 120 Q11 117 J1 111 J2  96 D416  80
+  h  3.0 Luft 60 50 A: 19.2 W Mittel 104 | RSH1 136 RSH2 148 Q1-6 126..138 Q7 153 Q8 146 Q9 147 TH20 135 TH21 140 Q11 135 J1 127 J2 106 D416  86
+  h  5.0 Luft 40 45 A: 12.4 W Mittel  57 | RSH1  76 RSH2  82 Q1-6  69.. 75 Q7  82 Q8  79 Q9  79 TH20  73 TH21  75 Q11  73 J1  69 J2  58 D416  48
+  h  5.0 Luft 40 50 A: 15.9 W Mittel  62 | RSH1  86 RSH2  93 Q1-6  77.. 84 Q7  95 Q8  90 Q9  91 TH20  82 TH21  86 Q11  83 J1  77 J2  63 D416  50
+  h  5.0 Luft 50 45 A: 12.9 W Mittel  68 | RSH1  87 RSH2  93 Q1-6  80.. 86 Q7  95 Q8  91 Q9  91 TH20  85 TH21  87 Q11  85 J1  80 J2  69 D416  58
+  h  5.0 Luft 50 50 A: 16.6 W Mittel  73 | RSH1  97 RSH2 105 Q1-6  88.. 96 Q7 108 Q8 103 Q9 103 TH20  94 TH21  98 Q11  95 J1  89 J2  74 D416  61
+  h  5.0 Luft 60 45 A: 13.5 W Mittel  79 | RSH1  99 RSH2 105 Q1-6  91.. 98 Q7 107 Q8 103 Q9 103 TH20  96 TH21  99 Q11  96 J1  92 J2  80 D416  69
+  h  5.0 Luft 60 50 A: 17.3 W Mittel  84 | RSH1 109 RSH2 117 Q1-6 100..108 Q7 121 Q8 116 Q9 116 TH20 106 TH21 111 Q11 107 J1 100 J2  85 D416  71
+  h  8.0 Luft 40 45 A: 11.8 W Mittel  50 | RSH1  66 RSH2  70 Q1-6  59.. 63 Q7  70 Q8  68 Q9  67 TH20  62 TH21  65 Q11  63 J1  59 J2  51 D416  44
+  h  8.0 Luft 40 50 A: 15.0 W Mittel  53 | RSH1  72 RSH2  78 Q1-6  64.. 69 Q7  78 Q8  75 Q9  75 TH20  68 TH21  71 Q11  69 J1  64 J2  53 D416  45
+  h  8.0 Luft 50 45 A: 12.4 W Mittel  61 | RSH1  76 RSH2  81 Q1-6  70.. 74 Q7  82 Q8  79 Q9  79 TH20  73 TH21  76 Q11  74 J1  70 J2  61 D416  54
+  h  8.0 Luft 50 50 A: 15.7 W Mittel  63 | RSH1  83 RSH2  89 Q1-6  75.. 81 Q7  90 Q8  87 Q9  87 TH20  79 TH21  83 Q11  80 J1  75 J2  64 D416  55
+  h  8.0 Luft 60 45 A: 12.9 W Mittel  71 | RSH1  87 RSH2  92 Q1-6  81.. 85 Q7  93 Q8  91 Q9  90 TH20  84 TH21  87 Q11  85 J1  80 J2  71 D416  64
+  h  8.0 Luft 60 50 A: 16.4 W Mittel  74 | RSH1  94 RSH2 101 Q1-6  86.. 92 Q7 102 Q8  99 Q9  99 TH20  90 TH21  95 Q11  92 J1  86 J2  74 D416  65
+  h 12.0 Luft 40 45 A: 11.5 W Mittel  47 | RSH1  60 RSH2  63 Q1-6  53.. 57 Q7  63 Q8  61 Q9  60 TH20  56 TH21  58 Q11  56 J1  53 J2  47 D416  42
+  h 12.0 Luft 40 50 A: 14.5 W Mittel  48 | RSH1  64 RSH2  69 Q1-6  57.. 61 Q7  69 Q8  67 Q9  66 TH20  60 TH21  63 Q11  61 J1  57 J2  48 D416  42
+  h 12.0 Luft 50 45 A: 12.1 W Mittel  57 | RSH1  70 RSH2  74 Q1-6  64.. 68 Q7  74 Q8  72 Q9  72 TH20  66 TH21  69 Q11  67 J1  64 J2  57 D416  52
+  h 12.0 Luft 50 50 A: 15.1 W Mittel  59 | RSH1  75 RSH2  80 Q1-6  67.. 72 Q7  80 Q8  78 Q9  77 TH20  71 TH21  74 Q11  72 J1  67 J2  58 D416  52
+  h 12.0 Luft 60 45 A: 12.6 W Mittel  67 | RSH1  81 RSH2  84 Q1-6  74.. 78 Q7  85 Q8  83 Q9  83 TH20  77 TH21  80 Q11  78 J1  74 J2  67 D416  62
+  h 12.0 Luft 60 50 A: 15.8 W Mittel  69 | RSH1  86 RSH2  91 Q1-6  78.. 83 Q7  92 Q8  90 Q9  89 TH20  81 TH21  85 Q11  83 J1  78 J2  69 D416  63
+
+--- 4. Welcher Befund besteht? (Grenzstrom je Kriterium in A, RDS(on) max / typ) ---
+  Kriterium                                                      h 3/40C  h 3/50C  h 3/60C  h 5/40C  h 5/50C  h 5/60C  h 8/40C  h 8/50C  h 8/60C  h12/40C  h12/50C  h12/60C 
+  B14-02/B06X-05: Stopp bei 70 degC am wärmeren Fühler            35/37    29/30    20/22    42/45    34/37    24/26    49/53    40/43    28/31    56/61    46/50    32/35  
+     Herunterfahren bei 80 degC                                   40/42    34/37    28/30    47/51    41/44    33/36    55/60    48/52    39/42    63/69    55/59    45/49  
+  B14-03/B05-03: Kupfer über 130 degC (bestelltes Material TG 130)  51/55    48/52    45/48    60/65    57/61    53/57    70/76    66/71    61/66    79/86    74/81    69/75  
+     Q11 erreicht 140 degC (früheste Abschaltung)                 57/61    54/58    51/55    68/74    65/70    61/66    80/87    76/82    72/78    91/99    87/94    82/89  
+     Sperrschicht Q7 175 degC (Q7 + 5 K)                          58/62    56/60    53/57    68/74    65/71    63/68    79/86    76/82    72/79    89/98    86/93    82/89  
+  B10-02: D416 über 55 degC                                       42/44    25/26     0/0     58/61    36/37     0/0     79/84    50/53     0/0    102/110   68/72     0/0   
+     D416 über 70 degC                                            54/58    46/49    34/35    74/79    63/67    47/50    97/104   85/91    66/70   120/120  109/118   87/93  
+  Elko C312 über 85 degC                                          64/68    58/62    51/55    86/93    80/86    71/76   119/120  108/115   97/104  120/120  120/120  120/120 
+
+  Lücke B14-03/B05-03: Strombereich, in dem das Kupfer schon über 130 degC liegt, Q11 aber noch unter 140 degC, gegen die Überstromstufe von U2 (57,3/61,2/64,2 A):
+    h  3.0 Luft 40:  51 bis  57 A (max),  55 bis  61 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h  3.0 Luft 50:  48 bis  54 A (max),  52 bis  58 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h  3.0 Luft 60:  45 bis  51 A (max),  48 bis  55 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h  5.0 Luft 40:  60 bis  68 A (max),  65 bis  74 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h  5.0 Luft 50:  57 bis  65 A (max),  61 bis  70 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h  5.0 Luft 60:  53 bis  61 A (max),  57 bis  66 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h  8.0 Luft 40:  70 bis  80 A (max),  76 bis  87 A (typ) -> U2 löst vorher aus: Befund besteht nicht
+    h  8.0 Luft 50:  66 bis  76 A (max),  71 bis  82 A (typ) -> U2 löst vorher aus: Befund besteht nicht
+    h  8.0 Luft 60:  61 bis  72 A (max),  66 bis  78 A (typ) -> Lücke liegt unter 64,2 A: Befund besteht
+    h 12.0 Luft 40:  79 bis  91 A (max),  86 bis  99 A (typ) -> U2 löst vorher aus: Befund besteht nicht
+    h 12.0 Luft 50:  74 bis  87 A (max),  81 bis  94 A (typ) -> U2 löst vorher aus: Befund besteht nicht
+    h 12.0 Luft 60:  69 bis  82 A (max),  75 bis  89 A (typ) -> U2 löst vorher aus: Befund besteht nicht
+
+--- 5. Randschiene MOTION_BUS_P (3 mm, F und B, 70 um) als Rippe (B14-04) ---
+  h  3.0: 40 degC/18.0 A:  73; 40 degC/25.8 A: 117; 50 degC/18.0 A:  84; 50 degC/25.8 A: 130; 60 degC/18.0 A:  95; 60 degC/25.8 A: 143
+  h  5.0: 40 degC/18.0 A:  64; 40 degC/25.8 A:  94; 50 degC/18.0 A:  75; 50 degC/25.8 A: 106; 60 degC/18.0 A:  86; 60 degC/25.8 A: 118
+  h  8.0: 40 degC/18.0 A:  58; 40 degC/25.8 A:  80; 50 degC/18.0 A:  69; 50 degC/25.8 A:  91; 60 degC/18.0 A:  79; 60 degC/25.8 A: 102
+  h 12.0: 40 degC/18.0 A:  54; 40 degC/25.8 A:  70; 50 degC/18.0 A:  64; 50 degC/25.8 A:  81; 60 degC/18.0 A:  75; 60 degC/25.8 A:  92
+  Vergleich h 5, 40 degC: B14 81 und 105 degC, B14X 83 und 108 degC (dort mit den übrigen Verlusten der Platine, rund +10 K an dieser Stelle).
+
+--- 6. Einbau: Lufttemperatur im geschlossenen Gehäuse ---
+  Annahmen (Gehäuse nicht festgelegt): Kasten 0,5 x 0,4 x 0,3 m (0,94 m2) oder 0,4 x 0,35 x 0,2 m (0,58 m2), Blech, U = 1/(1/9+1/10) = 4,7 W/(m2 K), kein Lüfter nach außen.
+  ruhig, 15 A              56 W (PC 35, Wandler_PC 3, Wandler_5V 2, Lift 1, Akku 13, PMU 2): 0.94 m2: +13 K -> 38/48 degC bei 25/35 degC Raum; 0.58 m2: +20 K -> 45/55 degC bei 25/35 degC Raum
+  zügig, 25 A             105 W (PC 45, Wandler_PC 4, Wandler_5V 3, Lift 3, Akku 35, PMU 4, Bank 10): 0.94 m2: +23 K -> 48/58 degC bei 25/35 degC Raum; 0.58 m2: +35 K -> 60/70 degC bei 25/35 degC Raum
+  Dauergrenze, 45 A       227 W (PC 65, Wandler_PC 6, Wandler_5V 4, Lift 5, Akku 114, PMU 13, Bank 20): 0.94 m2: +46 K -> 71/81 degC bei 25/35 degC Raum; 0.58 m2: +69 K -> 94/104 degC bei 25/35 degC Raum
+  45 A, Akku außerhalb    113 W (PC 65, Wandler_PC 6, Wandler_5V 4, Lift 5, PMU 13, Bank 20): 0.94 m2: +25 K -> 50/60 degC bei 25/35 degC Raum; 0.58 m2: +38 K -> 63/73 degC bei 25/35 degC Raum
+  Nötige Belüftung für höchstens 40 degC Luft bei 30 degC Raum: P/(rho cp 10 K): 56 W 18, 105 W 33, 227 W 72 m3/h (ohne Abgabe über die Wände)
+
+--- 7. Kippwerte des Wärmeübergangs (je Seite), bis zu denen der Befund gilt ---
+  B14-03/B05-03: über 130 degC bei 64,2 A (oberste Schwelle von U2)        40 degC: h bis 6.1 (max) / 4.8 (typ); 50 degC: h bis 7.4 (max) / 5.8 (typ); 60 degC: h bis 9.3 (max) / 7.2 (typ)
+  B14-03/B05-03: dasselbe bei 61,2 A (typische Schwelle)                   40 degC: h bis 5.2 (max) / 4.2 (typ); 50 degC: h bis 6.4 (max) / 5.0 (typ); 60 degC: h bis 8.0 (max) / 6.2 (typ)
+  B14-02: Stopp bei 50 A Dauerstrom                                        40 degC: h bis 8.4 (max) / 6.8 (typ); 50 degC: h bis 15.4 (max) / 12.3 (typ); 60 degC: h bis 20.0 (max) / 20.0 (typ)
+  B14-02: Stopp bei 45 A                                                   40 degC: h bis 6.2 (max) / 5.0 (typ); 50 degC: h bis 11.3 (max) / 9.0 (typ); 60 degC: h bis 20.0 (max) / 20.0 (typ)
+  B14-02: Stopp bei 25 A                                                   40 degC: h bis nie (max) / nie (typ); 50 degC: h bis 2.0 (max) / nie (typ); 60 degC: h bis 5.5 (max) / 4.5 (typ)

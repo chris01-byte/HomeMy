@@ -1,0 +1,23 @@
+   U2.6   -> C8.2   Kupferweg  31.0 mm (Luftlinie 10.9 mm), 6 Lagenwechsel: F->In2 (165.05|99.15), In2->F (160.55|99.15), F->In1 (160.55|99.15), In1->F (162.15|92.15), F->In2 (162.15|92.15), In2->F (176.65|92.75)
+   U2.6   -> C13.2  Kupferweg  13.8 mm (Luftlinie  7.8 mm), 2 Lagenwechsel: F->In1 (165.05|99.15), In1->F (164.05|108.15)
+   U2.6   -> R33.2  Kupferweg  12.5 mm (Luftlinie  9.6 mm), 2 Lagenwechsel: F->In1 (165.05|99.15), In1->F (164.05|108.15)
+   U2.6   -> R31.2  Kupferweg   9.5 mm (Luftlinie  5.6 mm), 2 Lagenwechsel: F->In2 (165.05|99.15), In2->F (160.35|101.25)
+   U2.6   -> R36.2  Kupferweg  15.8 mm (Luftlinie 10.0 mm), 4 Lagenwechsel: F->In2 (165.05|99.15), In2->F (160.55|99.15), F->In1 (160.55|99.15), In1->F (162.15|92.15)
+   U2.6   -> R39.2  Kupferweg  13.2 mm (Luftlinie  6.6 mm), 4 Lagenwechsel: F->In2 (165.05|99.15), In2->F (160.55|99.15), F->In1 (160.55|99.15), In1->F (162.15|94.85)
+   U2.6   -> C406.2 Kupferweg  10.2 mm (Luftlinie  9.0 mm), 2 Lagenwechsel: F->In2 (165.05|99.15), In2->F (159.35|96.75)
+   U2.6   -> R59.2  Kupferweg  14.5 mm (Luftlinie 12.4 mm), 2 Lagenwechsel: F->In2 (165.05|99.15), In2->F (155.25|101.25)
+   U2.6   -> R61.2  Kupferweg  19.6 mm (Luftlinie 18.2 mm), 2 Lagenwechsel: F->In2 (165.05|99.15), In2->F (150.25|102.85)
+   U2.6   -> C28.2  Kupferweg  22.6 mm (Luftlinie 21.1 mm), 2 Lagenwechsel: F->In2 (165.05|99.15), In2->F (150.25|102.85)
+   U2.6   -> U2.2   Kupferweg   5.6 mm (Luftlinie  2.0 mm), 2 Lagenwechsel: F->B (165.05|99.15), B->F (165.05|97.25)
+   U2.6   -> Q11.2  Kupferweg  35.0 mm (Luftlinie 23.5 mm), 6 Lagenwechsel: F->In2 (165.05|99.15), In2->F (160.55|99.15), F->In1 (160.55|99.15), In1->F (162.15|92.15), F->In2 (162.15|92.15), In2->F (173.95|77.95)
+   C8.2   -> Q11.2  Kupferweg  21.0 mm (Luftlinie 15.1 mm), 2 Lagenwechsel: F->In2 (176.65|92.75), In2->F (173.95|77.95)
+   C8.2   -> R36.2  Kupferweg  18.4 mm (Luftlinie 14.0 mm), 2 Lagenwechsel: F->In2 (176.65|92.75), In2->F (162.15|92.15)
+   C8.2   -> R33.2  Kupferweg  39.9 mm (Luftlinie 20.0 mm), 8 Lagenwechsel: F->In2 (176.65|92.75), In2->F (162.15|92.15), F->In1 (162.15|92.15), In1->F (160.55|99.15), F->In2 (160.55|99.15), In2->F (165.05|99.15), F->In1 (165.05|99.15), In1->F (164.05|108.15)
+   C8.2   -> C13.2  Kupferweg  41.2 mm (Luftlinie 17.5 mm), 8 Lagenwechsel: F->In2 (176.65|92.75), In2->F (162.15|92.15), F->In1 (162.15|92.15), In1->F (160.55|99.15), F->In2 (160.55|99.15), In2->F (165.05|99.15), F->In1 (165.05|99.15), In1->F (164.05|108.15)
+   U2.20  -> C8.1   Kupferweg  10.0 mm (Luftlinie  5.1 mm), 0 Lagenwechsel: 
+   U2.20  -> R418.2 Kupferweg  12.2 mm (Luftlinie  7.0 mm), 0 Lagenwechsel: 
+   U2.12  -> C9.1   Kupferweg   6.9 mm (Luftlinie  6.4 mm), 0 Lagenwechsel: 
+   U2.12  -> C29.1  Kupferweg  10.6 mm (Luftlinie  8.2 mm), 0 Lagenwechsel: 
+   U2.13  -> C9.2   Kupferweg  16.4 mm (Luftlinie  9.4 mm), 2 Lagenwechsel: F->B (170.05|100.25), B->F (182.25|101.25)
+   U2.13  -> C29.2  Kupferweg  20.2 mm (Luftlinie 10.9 mm), 4 Lagenwechsel: F->B (170.05|100.25), B->F (182.25|101.25), F->In1 (182.25|101.25), In1->F (182.25|104.75)
+   U2.13  -> D415.2 Kupferweg  17.5 mm (Luftlinie 12.8 mm), 2 Lagenwechsel: F->B (170.05|100.25), B->F (182.25|101.25)

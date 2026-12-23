@@ -1,0 +1,49 @@
+Netzliste: Symbole 458 | ohne BOM-Ausschluss 408 | mit MPN 408
+Stueckliste Platine: Bauteile 408 | Zeilen 169 | Nummern 145
+Werk: Bauteile 378 | Zeilen 143 | Nummern 132
+nicht vom Werk: Bauteile 30 Counter({'von Hand (bedrahtet)': 19, 'einpressen': 6, 'nicht bestückt': 5})
+Positionsdatei: 378 ['Designator', 'Value', 'Package', 'Mid X (mm)', 'Mid Y (mm)', 'Rotation', 'Layer']
+Mengen: Werk + hand == Stueckliste: True | Schnitt set() | Position == Werk: True
+bestueckt: 403 | unbestueckt ['C244', 'J13', 'R243', 'R244', 'R415'] | Nummern bestueckt: 143 | Nummern nur auf leeren Plaetzen: ['RC1206FR-0760R4L', 'RC2512FK-074K7L']
+Abweichungen der Nummern Netzliste/Stueckliste/Werk/Hand: []
+Kopf Platinenliste: referenzen,stueck,teilenummer,wert,footprint,bestueckung
+Kopf Werksliste   : Item,Designator,Qty,Mfg Part Number,Description / Value,Package / Footprint,Type
+
+Genannte 17 Nummern in S03-01:
+  C245+D64           GRM31A5C3A102JW01D      1  C245
+  C245+D64           BAT46WS-E3-08           1  D64
+  nirgends gefuehrt  EKYC101ELL471MK35S      2  C312 C313
+  nirgends gefuehrt  TNPW08052R20FEEA        1  R320
+  nirgends gefuehrt  TNPW0805690KBEEA        1  R331
+  nirgends gefuehrt  TNPW120622K0FEEA        1  R332
+  0 Stueck           B32524R0336K000         1  C3
+  0 Stueck           B32522C0106J000         1  C10
+  0 Stueck           RC2010FK-074K99L        2  R200 R201
+  mit Ref            GRM21BR71E225KA73L      1  C303
+  mit Ref            TNPW0805160KBEEA        1  R302
+  mit Ref            TNPW08051K40BEEA        1  R303
+  mit Ref            TNPW0805117KBEEA        1  R325
+  mit Ref            TNPW0805174KBEEA        1  R308
+  mit Ref            GRM21BR71C104KA01L     46  C7 C205 C206 C207 C208 C209 C210 C211 C212 C213 C214 C215 C216 C217 C218 C219 C220 C221 C222 C223 C224 C225 C226 C227 C228 C229 C230 C231 C232 C233 C2
+  mit Ref            MBR10100-M3/4W          1  D63
+  mit Ref            INA228AIDGSR            1  U11
+  mit Ref            TPS3431SDRBR            1  U51
+Ortsliste des Befunds: 64 Bauteile, 17 Nummern; alle Bauteile dieser Nummern: 64 | fehlen in der Ortsliste: []
+davon vom Werk: 59 | von Hand: ['C3', 'C10', 'C312', 'C313', 'D63']
+   B32522C0106J000         1 10uF63V5% PET film
+   B32524R0336K000         1 33uF63V10% PET film
+   BAT46WS-E3-08           1 BAT46WS 100V Schottky
+   EKYC101ELL471MK35S      2 470uF 100V20% high-ripple MOTION bulk
+   GRM21BR71C104KA01L     46 100n
+   GRM31A5C3A102JW01D      1 1n
+   INA228AIDGSR            1 INA228AIDGSR
+   MBR10100-M3/4W          1 100V 10A resistor cable freewheel
+   RC2010FK-074K99L        2 4.99k
+   TNPW0805117KBEEA        1 117k 0.1%
+   TNPW0805160KBEEA        1 160k 0.1%
+   TNPW0805174KBEEA        1 174k 0.1%
+   TNPW08051K40BEEA        1 1.40k 0.1%
+   TNPW08052R20FEEA        1 2.20 1%
+   TNPW0805690KBEEA        1 690k 0.1%
+   TNPW120622K0FEEA        1 22.0k1% motion-bulk discharge
+   TPS3431SDRBR            1 TPS3431SDRBR

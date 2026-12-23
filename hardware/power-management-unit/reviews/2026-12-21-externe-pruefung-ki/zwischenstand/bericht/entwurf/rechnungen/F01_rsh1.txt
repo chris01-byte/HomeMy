@@ -1,0 +1,24 @@
+eingebaut, 40 °C:
+  50 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 92 °C (TH20 82 °C, 0 mV); 0.5 mOhm: 134 °C (TH20 87 °C, 25 mV); 1.0 mOhm: 176 °C (TH20 92 °C, 50 mV); 2.0 mOhm: 260 °C (TH20 103 °C, 100 mV); 3.0 mOhm: 344 °C (TH20 113 °C, 150 mV)
+  50 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 95 °C (TH20 82 °C, 0 mV); 0.5 mOhm: 131 °C (TH20 90 °C, 25 mV); 1.0 mOhm: 167 °C (TH20 98 °C, 50 mV); 2.0 mOhm: 238 °C (TH20 113 °C, 100 mV); 3.0 mOhm: 310 °C (TH20 128 °C, 150 mV)
+  35 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 64 °C (TH20 59 °C, 0 mV); 0.5 mOhm: 84 °C (TH20 61 °C, 18 mV); 1.0 mOhm: 105 °C (TH20 63 °C, 35 mV); 2.0 mOhm: 146 °C (TH20 68 °C, 70 mV); 3.0 mOhm: 186 °C (TH20 73 °C, 105 mV)
+  35 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 65 °C (TH20 59 °C, 0 mV); 0.5 mOhm: 82 °C (TH20 62 °C, 18 mV); 1.0 mOhm: 100 °C (TH20 66 °C, 35 mV); 2.0 mOhm: 134 °C (TH20 73 °C, 70 mV); 3.0 mOhm: 169 °C (TH20 80 °C, 105 mV)
+  25 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 52 °C (TH20 49 °C, 0 mV); 0.5 mOhm: 62 °C (TH20 50 °C, 12 mV); 1.0 mOhm: 73 °C (TH20 51 °C, 25 mV); 2.0 mOhm: 93 °C (TH20 54 °C, 50 mV); 3.0 mOhm: 114 °C (TH20 56 °C, 75 mV)
+  25 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 52 °C (TH20 49 °C, 0 mV); 0.5 mOhm: 61 °C (TH20 51 °C, 12 mV); 1.0 mOhm: 70 °C (TH20 53 °C, 25 mV); 2.0 mOhm: 88 °C (TH20 56 °C, 50 mV); 3.0 mOhm: 105 °C (TH20 60 °C, 75 mV)
+  15 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 44 °C (TH20 43 °C, 0 mV); 0.5 mOhm: 48 °C (TH20 44 °C, 8 mV); 1.0 mOhm: 52 °C (TH20 44 °C, 15 mV); 2.0 mOhm: 59 °C (TH20 45 °C, 30 mV); 3.0 mOhm: 67 °C (TH20 46 °C, 45 mV)
+  15 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 44 °C (TH20 43 °C, 0 mV); 0.5 mOhm: 48 °C (TH20 44 °C, 8 mV); 1.0 mOhm: 51 °C (TH20 44 °C, 15 mV); 2.0 mOhm: 57 °C (TH20 46 °C, 30 mV); 3.0 mOhm: 63 °C (TH20 47 °C, 45 mV)
+  50 A, betriebswarm, Anschluss 1 bekommt 1 mOhm: 130/175/217 °C nach 11 s (TH20 82 °C) / - / -
+  50 A, betriebswarm, Anschluss 1 bekommt 2 mOhm: 130/175/217 °C nach 4 s (TH20 82 °C) / 14 s (TH20 82 °C) / 70 s (TH20 83 °C)
+  50 A, betriebswarm, Anschluss 1 bekommt 3 mOhm: 130/175/217 °C nach 2 s (TH20 82 °C) / 6 s (TH20 82 °C) / 14 s (TH20 82 °C)
+frei, 25 °C:
+  50 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 57 °C (TH20 45 °C, 0 mV); 0.5 mOhm: 94 °C (TH20 48 °C, 25 mV); 1.0 mOhm: 131 °C (TH20 50 °C, 50 mV); 2.0 mOhm: 204 °C (TH20 55 °C, 100 mV); 3.0 mOhm: 277 °C (TH20 60 °C, 150 mV)
+  50 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 59 °C (TH20 45 °C, 0 mV); 0.5 mOhm: 90 °C (TH20 50 °C, 25 mV); 1.0 mOhm: 122 °C (TH20 54 °C, 50 mV); 2.0 mOhm: 186 °C (TH20 63 °C, 100 mV); 3.0 mOhm: 250 °C (TH20 72 °C, 150 mV)
+  35 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 41 °C (TH20 34 °C, 0 mV); 0.5 mOhm: 58 °C (TH20 35 °C, 18 mV); 1.0 mOhm: 76 °C (TH20 37 °C, 35 mV); 2.0 mOhm: 112 °C (TH20 39 °C, 70 mV); 3.0 mOhm: 148 °C (TH20 41 °C, 105 mV)
+  35 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 41 °C (TH20 34 °C, 0 mV); 0.5 mOhm: 57 °C (TH20 36 °C, 18 mV); 1.0 mOhm: 72 °C (TH20 39 °C, 35 mV); 2.0 mOhm: 103 °C (TH20 43 °C, 70 mV); 3.0 mOhm: 134 °C (TH20 47 °C, 105 mV)
+  25 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 33 °C (TH20 30 °C, 0 mV); 0.5 mOhm: 42 °C (TH20 30 °C, 12 mV); 1.0 mOhm: 51 °C (TH20 31 °C, 25 mV); 2.0 mOhm: 69 °C (TH20 32 °C, 50 mV); 3.0 mOhm: 87 °C (TH20 33 °C, 75 mV)
+  25 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 33 °C (TH20 30 °C, 0 mV); 0.5 mOhm: 41 °C (TH20 31 °C, 12 mV); 1.0 mOhm: 49 °C (TH20 32 °C, 25 mV); 2.0 mOhm: 65 °C (TH20 34 °C, 50 mV); 3.0 mOhm: 80 °C (TH20 36 °C, 75 mV)
+  15 A, Anschluss 1, Übergangswiderstand 0.0 mOhm: 28 °C (TH20 27 °C, 0 mV); 0.5 mOhm: 31 °C (TH20 27 °C, 8 mV); 1.0 mOhm: 34 °C (TH20 27 °C, 15 mV); 2.0 mOhm: 41 °C (TH20 27 °C, 30 mV); 3.0 mOhm: 47 °C (TH20 28 °C, 45 mV)
+  15 A, Anschluss 4, Übergangswiderstand 0.0 mOhm: 28 °C (TH20 27 °C, 0 mV); 0.5 mOhm: 31 °C (TH20 27 °C, 8 mV); 1.0 mOhm: 34 °C (TH20 27 °C, 15 mV); 2.0 mOhm: 39 °C (TH20 28 °C, 30 mV); 3.0 mOhm: 45 °C (TH20 29 °C, 45 mV)
+  50 A, betriebswarm, Anschluss 1 bekommt 1 mOhm: 130/175/217 °C nach 480 s (TH20 49 °C) / - / -
+  50 A, betriebswarm, Anschluss 1 bekommt 2 mOhm: 130/175/217 °C nach 10 s (TH20 45 °C) / 56 s (TH20 46 °C) / -
+  50 A, betriebswarm, Anschluss 1 bekommt 3 mOhm: 130/175/217 °C nach 5 s (TH20 45 °C) / 12 s (TH20 45 °C) / 34 s (TH20 45 °C)

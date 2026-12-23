@@ -1,0 +1,137 @@
+
+== Einschalten auf 4,33 mF, dVth 0,3 V
+   I(RSH2) max 4.2 A | Q7: E 2.8821 J, P max 123 W | Q8: E 0.8861 J, P max 37 W
+   VGS am Treiber max 10.49 V, min 0.00 V | VGS Q7 max 10.49 V, min 0.00 V | V(COMMON) min -1.0 V, max 42.0 V
+   VDS(Q7) max 43.0 V | V(SYS) max 42.0 V, min 41.8 V | V(CS-) max 42.0 V | V(MOTION_BUS) min 0.0 V
+   Bus 95 % nach 50.2 ms, VGS > 10 V nach 104.6 ms (ab INP); Anstieg Mitte 936 V/s; V(BST-SRC) min 11.33 V (ohne Nachladen)
+   Strom in der Rampe (Mitte): 4.07 A; VGS dabei 3.42 V
+
+== Einschalten auf Kurzschluss an der Klemme (5 mOhm, 25 nH), dVth 0.0 V, Kennlinie 25 degC ohne Erwärmung
+   I(RSH2) max 100.1 A | Q7: E 5.0643 J, P max 1738 W | Q8: E 5.0643 J, P max 1738 W
+   VGS am Treiber max 5.01 V, min 0.00 V | VGS Q7 max 5.01 V, min 0.00 V | V(COMMON) min -5.3 V, max 1.2 V
+   VDS(Q7) max 50.9 V | V(SYS) max 51.3 V, min 36.0 V | V(CS-) max 51.3 V | V(MOTION_BUS) min -6.0 V
+   Abschaltbefehl U2 13645.36 us nach Beginn der Auswertung; I(RSH2) dabei 100 A; danach VDS(Q7) max 50.9 V, V(COMMON) min -5.3 V, V(MOTION_SENSED_P) max 51.3 V, dI/dt max 0.98 A/ns
+   Strom unter 10 % nach weiteren 0.06 us; I(Quelle) höchstens 100 A
+   Hauptschalter löst nicht aus (Zeitglied erreicht 0 %), Quelle höchstens 100 A
+
+== Einschalten auf Kurzschluss an der Klemme (5 mOhm, 25 nH), dVth 0.3 V, Kennlinie 25 degC ohne Erwärmung
+   I(RSH2) max 100.1 A | Q7: E 6.1896 J, P max 2014 W | Q8: E 4.1428 J, P max 1522 W
+   VGS am Treiber max 5.12 V, min 0.00 V | VGS Q7 max 5.12 V, min 0.00 V | V(COMMON) min -6.5 V, max 0.6 V
+   VDS(Q7) max 51.0 V | V(SYS) max 51.3 V, min 36.0 V | V(CS-) max 51.3 V | V(MOTION_BUS) min -7.1 V
+   Abschaltbefehl U2 13469.98 us nach Beginn der Auswertung; I(RSH2) dabei 100 A; danach VDS(Q7) max 51.0 V, V(COMMON) min -6.5 V, V(MOTION_SENSED_P) max 51.3 V, dI/dt max 1.28 A/ns
+   Strom unter 10 % nach weiteren 0.06 us; I(Quelle) höchstens 100 A
+   Hauptschalter löst nicht aus (Zeitglied erreicht 0 %), Quelle höchstens 100 A
+
+== Einschalten auf Kurzschluss an der Klemme (5 mOhm, 25 nH), dVth 0.6 V, Kennlinie 25 degC ohne Erwärmung
+   I(RSH2) max 100.1 A | Q7: E 7.2439 J, P max 2261 W | Q8: E 3.1533 J, P max 1276 W
+   VGS am Treiber max 5.23 V, min 0.00 V | VGS Q7 max 5.23 V, min 0.00 V | V(COMMON) min -6.0 V, max 0.6 V
+   VDS(Q7) max 50.9 V | V(SYS) max 51.3 V, min 36.0 V | V(CS-) max 51.3 V | V(MOTION_BUS) min -6.0 V
+   Abschaltbefehl U2 13856.81 us nach Beginn der Auswertung; I(RSH2) dabei 100 A; danach VDS(Q7) max 50.9 V, V(COMMON) min -6.0 V, V(MOTION_SENSED_P) max 51.3 V, dI/dt max 0.90 A/ns
+   Strom unter 10 % nach weiteren 0.03 us; I(Quelle) höchstens 100 A
+   Hauptschalter löst nicht aus (Zeitglied erreicht 0 %), Quelle höchstens 100 A
+
+== Einschalten auf Kurzschluss am Ende einer Armleitung (80 mOhm, 1 uH), dVth 0,3 V
+   I(RSH2) max 100.0 A | Q7: E 14.5345 J, P max 1733 W | Q8: E 9.8763 J, P max 1235 W
+   VGS am Treiber max 5.12 V, min 0.00 V | VGS Q7 max 5.12 V, min 0.00 V | V(COMMON) min -6.0 V, max 10.8 V
+   VDS(Q7) max 49.4 V | V(SYS) max 51.3 V, min 36.0 V | V(CS-) max 51.3 V | V(MOTION_BUS) min -6.7 V
+   Abschaltbefehl U2 22483.67 us nach Beginn der Auswertung; I(RSH2) dabei 100 A; danach VDS(Q7) max 49.4 V, V(COMMON) min -6.0 V, V(MOTION_SENSED_P) max 51.3 V, dI/dt max 1.00 A/ns
+   Strom unter 10 % nach weiteren 0.06 us; I(Quelle) höchstens 100 A
+   Hauptschalter löst nicht aus (Zeitglied erreicht 0 %), Quelle höchstens 100 A
+
+== Kurzschluss im Betrieb an der Klemme J3/J4 (15nH + 1 mOhm), t_SC 4u
+   I(RSH2) max 436.7 A | Q7: E 0.0002 J, P max 1669 W | Q8: E 0.0002 J, P max 1522 W
+   VGS am Treiber max 14.78 V, min 0.01 V | VGS Q7 max 14.71 V, min 0.01 V | V(COMMON) min -14.0 V, max 42.0 V
+   VDS(Q7) max 51.8 V | V(SYS) max 52.5 V, min -1.2 V | V(CS-) max 52.5 V | V(MOTION_BUS) min -14.8 V
+   Abschaltbefehl U2 10.45 us nach Beginn der Auswertung; I(RSH2) dabei 209 A; danach VDS(Q7) max 51.8 V, V(COMMON) min -14.0 V, V(MOTION_SENSED_P) max 52.5 V, dI/dt max 2.05 A/ns
+   Strom unter 10 % nach weiteren 0.39 us; I(Quelle) höchstens 211 A
+   HAUPTSCHALTER löst ebenfalls aus (120 A typisch, Laufzeit 4 us): 12.7 us nach Beginn; Strom über 120 A von der Quelle höchstens 211 A
+
+== Kurzschluss im Betrieb an der Klemme J3/J4 (25nH + 1 mOhm), t_SC 4u
+   I(RSH2) max 314.2 A | Q7: E 0.0002 J, P max 1958 W | Q8: E 0.0002 J, P max 1778 W
+   VGS am Treiber max 14.76 V, min 0.01 V | VGS Q7 max 14.69 V, min 0.01 V | V(COMMON) min -17.0 V, max 42.0 V
+   VDS(Q7) max 52.8 V | V(SYS) max 52.5 V, min 0.5 V | V(CS-) max 52.5 V | V(MOTION_BUS) min -17.8 V
+   Abschaltbefehl U2 10.81 us nach Beginn der Auswertung; I(RSH2) dabei 201 A; danach VDS(Q7) max 52.8 V, V(COMMON) min -17.0 V, V(MOTION_SENSED_P) max 52.5 V, dI/dt max 2.16 A/ns
+   Strom unter 10 % nach weiteren 0.40 us; I(Quelle) höchstens 210 A
+   HAUPTSCHALTER löst ebenfalls aus (120 A typisch, Laufzeit 4 us): 13.1 us nach Beginn; Strom über 120 A von der Quelle höchstens 210 A
+
+== Kurzschluss im Betrieb an der Klemme J3/J4 (40nH + 1 mOhm), t_SC 4u
+   I(RSH2) max 222.2 A | Q7: E 0.0002 J, P max 1955 W | Q8: E 0.0002 J, P max 1771 W
+   VGS am Treiber max 14.67 V, min 0.01 V | VGS Q7 max 14.59 V, min 0.01 V | V(COMMON) min -18.5 V, max 42.0 V
+   VDS(Q7) max 53.9 V | V(SYS) max 52.5 V, min 0.5 V | V(CS-) max 52.5 V | V(MOTION_BUS) min -19.3 V
+   Abschaltbefehl U2 11.20 us nach Beginn der Auswertung; I(RSH2) dabei 194 A; danach VDS(Q7) max 53.9 V, V(COMMON) min -18.5 V, V(MOTION_SENSED_P) max 52.4 V, dI/dt max 2.12 A/ns
+   Strom unter 10 % nach weiteren 0.41 us; I(Quelle) höchstens 206 A
+   HAUPTSCHALTER löst ebenfalls aus (120 A typisch, Laufzeit 4 us): 13.7 us nach Beginn; Strom über 120 A von der Quelle höchstens 206 A
+
+== Kurzschluss im Betrieb an der Klemme J3/J4 (25nH + 1 mOhm), t_SC 5u
+   I(RSH2) max 314.2 A | Q7: E 0.0002 J, P max 2179 W | Q8: E 0.0002 J, P max 1985 W
+   VGS am Treiber max 15.08 V, min 0.01 V | VGS Q7 max 15.03 V, min 0.01 V | V(COMMON) min -17.5 V, max 42.0 V
+   VDS(Q7) max 53.1 V | V(SYS) max 52.7 V, min 0.5 V | V(CS-) max 52.7 V | V(MOTION_BUS) min -18.3 V
+   Abschaltbefehl U2 11.82 us nach Beginn der Auswertung; I(RSH2) dabei 211 A; danach VDS(Q7) max 53.1 V, V(COMMON) min -17.5 V, V(MOTION_SENSED_P) max 52.7 V, dI/dt max 2.35 A/ns
+   Strom unter 10 % nach weiteren 0.40 us; I(Quelle) höchstens 228 A
+   HAUPTSCHALTER löst ebenfalls aus (120 A typisch, Laufzeit 4 us): 13.1 us nach Beginn; Strom über 120 A von der Quelle höchstens 228 A
+
+== Kurzschluss im Betrieb in einer Armleitung (1uH + 40mOhm)
+   I(RSH2) max 117.8 A | Q7: E 0.0001 J, P max 713 W | Q8: E 0.0001 J, P max 647 W
+   VGS am Treiber max 13.27 V, min 0.00 V | VGS Q7 max 13.26 V, min 0.00 V | V(COMMON) min 15.1 V, max 42.0 V
+   VDS(Q7) max 26.9 V | V(SYS) max 51.5 V, min 30.3 V | V(CS-) max 51.5 V | V(MOTION_BUS) min 14.6 V
+   Abschaltbefehl U2 38.07 us nach Beginn der Auswertung; I(RSH2) dabei 117 A; danach VDS(Q7) max 26.9 V, V(COMMON) min 15.1 V, V(MOTION_SENSED_P) max 51.5 V, dI/dt max 1.08 A/ns
+   Strom unter 10 % nach weiteren 0.40 us; I(Quelle) höchstens 118 A
+   Hauptschalter löst nicht aus (Zeitglied erreicht 0 %), Quelle höchstens 118 A
+
+== Kurzschluss im Betrieb in einer Armleitung (0.3uH + 10mOhm)
+   I(RSH2) max 149.3 A | Q7: E 0.0001 J, P max 1190 W | Q8: E 0.0001 J, P max 1101 W
+   VGS am Treiber max 13.78 V, min 0.00 V | VGS Q7 max 13.74 V, min 0.00 V | V(COMMON) min 1.0 V, max 42.0 V
+   VDS(Q7) max 39.5 V | V(SYS) max 51.9 V, min 19.3 V | V(CS-) max 51.9 V | V(MOTION_BUS) min 0.2 V
+   Abschaltbefehl U2 20.41 us nach Beginn der Auswertung; I(RSH2) dabei 147 A; danach VDS(Q7) max 39.5 V, V(COMMON) min 1.0 V, V(MOTION_SENSED_P) max 51.9 V, dI/dt max 1.36 A/ns
+   Strom unter 10 % nach weiteren 0.40 us; I(Quelle) höchstens 150 A
+   HAUPTSCHALTER löst ebenfalls aus (120 A typisch, Laufzeit 4 us): 23.9 us nach Beginn; Strom über 120 A von der Quelle höchstens 150 A
+
+== Abschalten über INP unter 50 A Last
+   I(RSH2) max 50.1 A | Q7: E 0.0000 J, P max 159 W | Q8: E 0.0000 J, P max 129 W
+   VGS am Treiber max 10.84 V, min 0.00 V | VGS Q7 max 10.84 V, min -0.01 V | V(COMMON) min 22.5 V, max 39.9 V
+   VDS(Q7) max 19.5 V | V(SYS) max 50.7 V, min 35.3 V | V(CS-) max 50.7 V | V(MOTION_BUS) min 22.1 V
+   Strom unter 10 % nach 0.38 us ab INP; Motion-Bus nach 300 us: 22.1 V
+
+== Abschalten über INP unter 80 A Last
+   I(RSH2) max 80.1 A | Q7: E 0.0000 J, P max 366 W | Q8: E 0.0000 J, P max 322 W
+   VGS am Treiber max 10.81 V, min 0.00 V | VGS Q7 max 10.81 V, min -0.00 V | V(COMMON) min 10.6 V, max 38.4 V
+   VDS(Q7) max 31.4 V | V(SYS) max 51.1 V, min 35.3 V | V(CS-) max 51.1 V | V(MOTION_BUS) min 10.1 V
+   Strom unter 10 % nach 0.36 us ab INP; Motion-Bus nach 300 us: 10.2 V
+
+== Lastsprung 0 -> 90 A am Motion-Bus (Einbruch der Busspannung)
+   I(RSH2) max 90.0 A | Q7: E 0.0542 J, P max 2 W | Q8: E 0.0542 J, P max 2 W
+   VGS am Treiber max 12.90 V, min 10.88 V | VGS Q7 max 12.90 V, min 10.88 V | V(COMMON) min 36.5 V, max 42.0 V
+   VDS(Q7) max 0.0 V | V(SYS) max 42.0 V, min 36.6 V | V(CS-) max 42.0 V | V(MOTION_BUS) min 36.5 V
+
+== Rückspeisung 25 A bei 33 V Akku (Hauptschalter sperrt rückwärts), Bus steigt auf 43 V
+   I(RSH2) max 0.2 A | Q7: E 0.0000 J, P max 0 W | Q8: E 0.0000 J, P max 0 W
+   VGS am Treiber max 10.88 V, min 7.05 V | VGS Q7 max 10.88 V, min 7.05 V | V(COMMON) min 33.0 V, max 43.5 V
+   VDS(Q7) max 0.0 V | V(SYS) max 43.5 V, min 33.0 V | V(CS-) max 43.5 V | V(MOTION_BUS) min 33.0 V
+
+== SYS_BUS fährt in 0.5 ms hoch, INP low, Pull-down von U2 noch stromlos (nur 4 x 10 MOhm)
+   I(RSH2) max 0.0 A | Q7: E 0.0000 J, P max 0 W | Q8: E 0.0000 J, P max 0 W
+   VGS am Treiber max 0.24 V, min -0.04 V | VGS Q7 max 0.24 V, min -0.04 V | V(COMMON) min -0.0 V, max 0.5 V
+   VDS(Q7) max 41.8 V | V(SYS) max 42.2 V, min -0.0 V | V(CS-) max 42.2 V | V(MOTION_BUS) min -0.0 V
+
+== SYS_BUS fährt in 0.5 ms hoch, INP low, Pull-down von U2 aktiv
+   I(RSH2) max 0.0 A | Q7: E 0.0000 J, P max 0 W | Q8: E 0.0000 J, P max 0 W
+   VGS am Treiber max 0.00 V, min -0.00 V | VGS Q7 max 0.00 V, min -0.00 V | V(COMMON) min -0.0 V, max 0.5 V
+   VDS(Q7) max 41.8 V | V(SYS) max 42.2 V, min -0.0 V | V(CS-) max 42.2 V | V(MOTION_BUS) min -0.0 V
+
+== SYS_BUS fährt in 3.0 ms hoch, INP low, Pull-down von U2 noch stromlos (nur 4 x 10 MOhm)
+   I(RSH2) max 0.0 A | Q7: E 0.0000 J, P max 0 W | Q8: E 0.0000 J, P max 0 W
+   VGS am Treiber max 0.24 V, min -0.11 V | VGS Q7 max 0.24 V, min -0.11 V | V(COMMON) min -0.0 V, max 0.4 V
+   VDS(Q7) max 41.8 V | V(SYS) max 42.0 V, min -0.0 V | V(CS-) max 42.0 V | V(MOTION_BUS) min -0.0 V
+
+== SYS_BUS fährt in 3.0 ms hoch, INP low, Pull-down von U2 aktiv
+   I(RSH2) max 0.0 A | Q7: E 0.0000 J, P max 0 W | Q8: E 0.0000 J, P max 0 W
+   VGS am Treiber max 0.00 V, min -0.00 V | VGS Q7 max 0.00 V, min -0.00 V | V(COMMON) min -0.0 V, max 0.4 V
+   VDS(Q7) max 41.8 V | V(SYS) max 42.0 V, min -0.0 V | V(CS-) max 42.0 V | V(MOTION_BUS) min -0.0 V
+
+== ungünstig: Klemmenkurzschluss 40 nH, Ciss 11 nF, Quelle 0,8 uH / 40 mOhm, t_SC 5 us, D415 15,6 V + 0,8 V (heiß)
+   I(RSH2) max 299.5 A | Q7: E 0.0004 J, P max 5241 W | Q8: E 0.0004 J, P max 4787 W
+   VGS am Treiber max 15.72 V, min 0.01 V | VGS Q7 max 15.65 V, min 0.01 V | V(COMMON) min -33.3 V, max 42.0 V
+   VDS(Q7) max 67.5 V | V(SYS) max 53.6 V, min 1.7 V | V(CS-) max 53.6 V | V(MOTION_BUS) min -34.1 V
+   Abschaltbefehl U2 10.01 us nach Beginn der Auswertung; I(RSH2) dabei 296 A; danach VDS(Q7) max 67.5 V, V(COMMON) min -33.3 V, V(MOTION_SENSED_P) max 53.6 V, dI/dt max 4.76 A/ns
+   Strom unter 10 % nach weiteren 0.27 us; I(Quelle) höchstens 312 A
+   HAUPTSCHALTER löst ebenfalls aus (120 A typisch, Laufzeit 4 us): 10.8 us nach Beginn; Strom über 120 A von der Quelle höchstens 312 A

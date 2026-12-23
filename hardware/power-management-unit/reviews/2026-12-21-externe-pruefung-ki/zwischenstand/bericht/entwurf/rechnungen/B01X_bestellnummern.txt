@@ -1,0 +1,63 @@
+B32524R0336K000            C3                       NICHT GEFUNDEN                           
+B32522C0106J000            C10                      NICHT GEFUNDEN                           
+EEU-FR1A102                C246                     ohne Trennzeichen                        fr.txt
+EKYC101ELL471MK35S         C312 C313                NICHT GEFUNDEN                           
+PTVS1-043C-H               D1 D2                    wörtlich                                 B16_PTVS1-xxxC-H_rev1026.pdf, ptvs1.txt
+ESD2CAN24DBZRQ1            D40                      wörtlich                                 esd2can24-q1.txt
+SMCJ43A                    D60                      wörtlich                                 smcj_bourns.txt, smcj_littelfuse.txt, smcj_vishay.txt
+BZT52H-C15,115             D62                      nur Stamm BZT52H-C15                     bzt52h.txt
+MBR10100-M3/4W             D63                      wörtlich                                 mbr10100.txt
+BAT46WS-E3-08              D64                      NICHT GEFUNDEN                           
+1N4148WS-E3-08             D65 D66                  wörtlich                                 1n4148ws.txt
+TPD1E10B06DYAR             D400 D401 D402 D403 D407 wörtlich                                 tpd1e10b06.txt
+STPS3H100U                 D404                     wörtlich                                 stps3h100.txt
+PMEG10020ELRX              D405 D406                NICHT GEFUNDEN                           
+MBR140SFT1G                D411 D412 D413 D414      wörtlich                                 mbr140sf.txt
+BZT52C15-7-F               D415                     NICHT GEFUNDEN                           
+BAT54S,215                 D416                     nur Stamm BAT54S                         bat54s.txt
+7461103                    J1 J2                    wörtlich                                 7461103.txt, we_7461103.txt
+1776508                    J7                       wörtlich                                 phoenix_1776508.txt, phoenix_1776508_elecfans.txt, phoenix_1776524_07_
+BM04B-GHS-TBT(LF)(SN)      J16                      NICHT GEFUNDEN                           
+1776511                    J18                      wörtlich                                 phoenix_1776511.txt
+TSW-102-07-G-S             J20                      NICHT GEFUNDEN                           
+TSW-105-07-G-S             J21                      NICHT GEFUNDEN                           
+TSW-103-07-G-S             J22 J23                  NICHT GEFUNDEN                           
+BM03B-GHS-TBT(LF)(SN)      J24                      NICHT GEFUNDEN                           
+PSMN1R0-100ASFJ            Q1 Q2 Q3 Q4 Q5 Q6        NICHT GEFUNDEN                           
+PSMN1R4-100ASEJ            Q7 Q8 Q9 Q10             NICHT GEFUNDEN                           
+MMBT3904,215               Q11                      nur Stamm MMBT3904                       mmbt3904.txt, sluaan7.txt, sluuck8.txt, sluuco3.txt, slvafu3.txt, tps4
+BSS138BK,215               Q20 Q21                  nur Stamm BSS138BK                       BSS138BK.txt, bss138bk.txt
+IPT015N10N5ATMA1           Q40                      NICHT GEFUNDEN                           
+2N7002,215                 Q41                      nur Stamm 2N7002                         2N7002.txt, 2n7002.txt, LTC6993-1.txt, LTC6993.txt, sluuck8.txt, sluuc
+BSS84,215                  Q43                      nur Stamm BSS84                          BSS84.txt, bss84.txt
+CSS4J-4026R-L500F          RSH1 RSH2                NICHT GEFUNDEN                           
+NCP18XH103F03RB            TH20 TH21                wörtlich                                 NCP18XH103F03RB.txt
+LM74930QRGERQ1             U1                       wörtlich                                 lm74930-q1.txt
+TPS48110AQDGXRQ1           U2                       wörtlich                                 tps4811-q1.txt
+TPS26631RGER               U3 U4                    wörtlich                                 tps2663.txt
+TLV3011BIDBVR              U5                       wörtlich                                 tlv3011b.txt
+ESP32-S3-WROOM-1-N8        U10                      wörtlich                                 ESP32-S3-WROOM-1.txt
+INA228AIDGSR               U11                      wörtlich                                 ina228.txt
+TLV1117LV33DCYR            U12                      wörtlich                                 tlv1117lv.txt
+TCAN1042HGVDRQ1            U13                      wörtlich                                 tcan1042hgv-q1.txt
+SN74AHCT1G125DBVR          U14                      wörtlich                                 sn74ahct1g125.txt
+LT3014BIS5#TRPBF           U15                      wörtlich                                 LT3014B.txt
+LTC2954ITS8-1#TRPBF        U16                      wörtlich                                 LTC2954.txt
+TPS3839K33DBZR             U17                      wörtlich                                 tps3839.txt
+SN74LVC1G74DCUR            U18 U23 U27 U55          wörtlich                                 sn74lvc1g74.txt
+SN74LVC2G00DCUR            U19 U24                  wörtlich                                 sn74lvc2g00.txt
+SN74LVC1G14DBVR            U20 U53 U56 U59          wörtlich                                 sn74lvc1g14.txt
+LTC6993IS6-1#TRPBF         U21                      wörtlich                                 LTC6993-1.txt, LTC6993.txt
+SN74LVC1G32DBVR            U22 U58                  wörtlich                                 sn74lvc1g32.txt
+SN74LVC1G11DBVR            U25 U28 U29 U50 U54 U57  wörtlich                                 sn74lvc1g11.txt
+TPS3839G33DBZR             U26                      wörtlich                                 tps3839.txt
+TPS7A4001DGNR              U30                      wörtlich                                 tps7a4001.txt
+REF5025IDR                 U31                      wörtlich                                 ref5025.txt
+LM339BIPWR                 U32                      wörtlich                                 lm339b.txt
+UCC27511DBVR               U33                      wörtlich                                 ucc27511.txt
+VOS618A-3T                 U34                      wörtlich                                 VOS618A.txt
+TPS3808G01DBVR             U36                      wörtlich                                 tps3808.txt
+TPS3431SDRBR               U51                      wörtlich                                 tps3431.txt
+TMUX1511PWR                U60 U65                  wörtlich                                 tmux1511.txt
+SN74LVC1G17DBVR            U61 U62 U64              wörtlich                                 sn74lvc1g17.txt
+TPS22943DCKR               U401                     wörtlich                                 tps22943.txt

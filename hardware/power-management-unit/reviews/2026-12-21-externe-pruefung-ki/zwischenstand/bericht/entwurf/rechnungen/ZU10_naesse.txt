@@ -1,0 +1,64 @@
+VT- U61 bei 3,3 V: 1.014 bis 1.354 V, VT+ hoechstens 2.084 V; VT- U20 bei 3,3 V: 0.954 bis 1.286 V
+
+Grenzwiderstand der Fluessigkeit, ueber dem U61 garantiert abschaltet (Nennwerte; ungünstigste Ecke aus V3V3 3,234..3,366 V, R 1 %%, II +-5 uA), und unter dem jedes Exemplar eingeschaltet bleibt
+  heute 220/220/1500                 nenn    2942 Ohm, Ecke    3042 Ohm | bleibt zu unter   1716 Ohm | geschlossen 2.55 V, 1.70 mA, Kontakt darf   435 Ohm haben, Kurzschluss J22.1 49 mW in R401
+  120/120/1500 (F06-01 a, T08-01)    nenn    3142 Ohm, Ecke    3240 Ohm | bleibt zu unter   1916 Ohm | geschlossen 2.84 V, 1.90 mA, Kontakt darf   635 Ohm haben, Kurzschluss J22.1 91 mW in R401
+  220/220/2700 (F06-01 b)            nenn    5647 Ohm, Ecke    5862 Ohm | bleibt zu unter   3441 Ohm | geschlossen 2.84 V, 1.05 mA, Kontakt darf  1135 Ohm haben, Kurzschluss J22.1 49 mW in R401
+  3300/3300/32000 (B08-05)           nenn   65542 Ohm, Ecke   81492 Ohm | bleibt zu unter  39391 Ohm | geschlossen 2.74 V, 0.09 mA, Kontakt darf 12072 Ohm haben, Kurzschluss J22.1 3 mW in R401
+  120/120/510 (niederohmig)          nenn     910 Ohm, Ecke     939 Ohm | bleibt zu unter    493 Ohm | geschlossen 2.24 V, 4.40 mA, Kontakt darf    58 Ohm haben, Kurzschluss J22.1 91 mW in R401
+  mit Elektrodenspannung 0,3 / 0,7 / 1,2 V, Nennwerte:
+  heute 220/220/1500                 2498 / 1906 / 1167 Ohm
+  120/120/1500 (F06-01 a, T08-01)    2698 / 2106 / 1367 Ohm
+  220/220/2700 (F06-01 b)            4848 / 3783 / 2452 Ohm
+  3300/3300/32000 (B08-05)           56075 / 43451 / 27672 Ohm
+  120/120/510 (niederohmig)          759 / 558 / 306 Ohm
+
+Elektrodenspannung nach Tafelrechnung (Flaeche je Klemme 0,3 und 1 cm2) bei 0,3 mA (J20) und 1 mA (J22):
+  Zink (verzinkte Schraube)    0.3 mA/0.3 cm2: 0.32 V  0.3 mA/1.0 cm2: 0.23 V  1.0 mA/0.3 cm2: 0.41 V  1.0 mA/1.0 cm2: 0.32 V
+  Zinn (verzinnte Ader)        0.3 mA/0.3 cm2: 0.66 V  0.3 mA/1.0 cm2: 0.57 V  1.0 mA/0.3 cm2: 0.75 V  1.0 mA/1.0 cm2: 0.66 V
+  Kupfer/Messing               0.3 mA/0.3 cm2: 1.12 V  0.3 mA/1.0 cm2: 1.03 V  1.0 mA/0.3 cm2: 1.22 V  1.0 mA/1.0 cm2: 1.12 V
+  Silber (Kontakt)             0.3 mA/0.3 cm2: 1.30 V  0.3 mA/1.0 cm2: 1.21 V  1.0 mA/0.3 cm2: 1.39 V  1.0 mA/1.0 cm2: 1.30 V
+  Nickel, passiv               0.3 mA/0.3 cm2: 2.17 V  0.3 mA/1.0 cm2: 2.04 V  1.0 mA/0.3 cm2: 2.30 V  1.0 mA/1.0 cm2: 2.17 V
+
+J22 heute, Kontakt offen und nass: Pegel MOTION_PERMIT_RAW in V (Zink/Zinn/Kupfer/Silber/Nickel); sicher aus unter 1,01 V, bei jedem Exemplar ein ueber 1,35 V
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Leitungswasser 0,05 S/m     743 Ohm: 1.63* / 1.45* / 1.20? / 1.10? / 0.64
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Putzwasser 0,1 S/m          371 Ohm: 1.89* / 1.67* / 1.38* / 1.27? / 0.73
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Putzwasser 0,3 S/m          124 Ohm: 2.11* / 1.87* / 1.54* / 1.42* / 0.81
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Suppe 1,5 S/m                25 Ohm: 2.22* / 1.96* / 1.62* / 1.49* / 0.85
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Leitungswasser 0,05 S/m    1600 Ohm: 1.25? / 1.11? / 0.92 / 0.84 / 0.50
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Putzwasser 0,1 S/m          800 Ohm: 1.60* / 1.42* / 1.17? / 1.08? / 0.63
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Putzwasser 0,3 S/m          267 Ohm: 1.98* / 1.75* / 1.45* / 1.33? / 0.76
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Suppe 1,5 S/m                53 Ohm: 2.18* / 1.93* / 1.59* / 1.47* / 0.84
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Leitungswasser 0,05 S/m    5000 Ohm: 0.65 / 0.57 / 0.48 / 0.44 / 0.27
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Putzwasser 0,1 S/m         2500 Ohm: 1.00 / 0.89 / 0.74 / 0.68 / 0.40
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Putzwasser 0,3 S/m          833 Ohm: 1.58* / 1.40* / 1.16? / 1.07? / 0.62
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Suppe 1,5 S/m               167 Ohm: 2.07* / 1.83* / 1.51* / 1.39* / 0.80
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Leitungswasser 0,05 S/m   32000 Ohm: 0.14 / 0.12 / 0.10 / 0.10 / 0.06
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Putzwasser 0,1 S/m        16000 Ohm: 0.26 / 0.23 / 0.19 / 0.18 / 0.11
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Putzwasser 0,3 S/m         5333 Ohm: 0.62 / 0.55 / 0.46 / 0.42 / 0.26
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Suppe 1,5 S/m              1067 Ohm: 1.46* / 1.30? / 1.07? / 0.99 / 0.58
+  * bleibt sicher eingeschaltet, ? haengt vom Exemplar ab
+
+J20, Taster offen und nass: Pegel PB_RAW_N in V (gleiche Metalle); sicher gedrueckt unter 0,95 V, moeglich unter 1,29 V
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Leitungswasser 0,05 S/m     743 Ohm: 0.73* / 1.01? / 1.39 / 1.54 / 2.21
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Putzwasser 0,1 S/m          371 Ohm: 0.65* / 0.93* / 1.33 / 1.49 / 2.17
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Putzwasser 0,3 S/m          124 Ohm: 0.59* / 0.88* / 1.29 / 1.45 / 2.15
+  geflutet, zwei Klemmschrauben r 3 mm, 10 mm auseinander, freies Wasser   Suppe 1,5 S/m                25 Ohm: 0.56* / 0.86* / 1.27? / 1.43 / 2.14
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Leitungswasser 0,05 S/m    1600 Ohm: 0.90* / 1.16? / 1.52 / 1.66 / 2.28
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Putzwasser 0,1 S/m          800 Ohm: 0.74* / 1.02? / 1.40 / 1.55 / 2.21
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Putzwasser 0,3 S/m          267 Ohm: 0.62* / 0.91* / 1.31 / 1.47 / 2.16
+  geflutet, wie Finder (8 mm, 100 mm2)                                     Suppe 1,5 S/m                53 Ohm: 0.57* / 0.87* / 1.27? / 1.43 / 2.14
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Leitungswasser 0,05 S/m    5000 Ohm: 1.41 / 1.61 / 1.89 / 2.01 / 2.49
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Putzwasser 0,1 S/m         2500 Ohm: 1.06? / 1.30 / 1.64 / 1.77 / 2.34
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Putzwasser 0,3 S/m          833 Ohm: 0.75* / 1.03? / 1.41 / 1.56 / 2.22
+  geflutet, Klemmen 25 mm auseinander, 100 mm2                             Suppe 1,5 S/m               167 Ohm: 0.60* / 0.89* / 1.29 / 1.45 / 2.15
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Leitungswasser 0,05 S/m   32000 Ohm: 2.60 / 2.68 / 2.78 / 2.82 / 2.99
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Putzwasser 0,1 S/m        16000 Ohm: 2.18 / 2.30 / 2.47 / 2.53 / 2.81
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Putzwasser 0,3 S/m         5333 Ohm: 1.45 / 1.65 / 1.92 / 2.03 / 2.50
+  Film 0,5 mm x 10 mm, 8 mm lang                                           Suppe 1,5 S/m              1067 Ohm: 0.80* / 1.07? / 1.44 / 1.59 / 2.24
+  ohne Elektrodenspannung: sicher gedrueckt unter 3066 Ohm, moeglich unter 5385 Ohm
+  Zwangs-Aus: 6,4 s/uF x C204 (0,73..1,27 uF) x 3/3,6..3/2,4 + 52..82 ms = 3.9 / 6.5 / 10.2 s
+
+Ohne Interpolation (nur zugesicherter Wert bei 3 V, VT- mindestens 0,89 V): Grenzwiderstand heute 3622 Ohm, 120/120/1500 3822 Ohm
+Schuetzspule zum Vergleich: Abfall spaetestens bei 10 % der Nennspannung (IEC 60947-4-1, aus Fachkenntnis); 42 V, Halteleistung 2 / 6 W: Spule 882 / 294 Ohm, sicherer Abfall erst bei Fluessigkeitswiderstand ueber 7.7 / 2.6 kOhm (Elektroden 1,2 V)
+Akku 630 Wh (requirements.yaml Z. 42): Dauerlast 2 / 6 W leert ihn in 13 / 4.4 Tagen

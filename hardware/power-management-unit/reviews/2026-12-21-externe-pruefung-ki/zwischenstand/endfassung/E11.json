@@ -819,7 +819,7 @@
     "rechnungen/W05_fragen_EN.md",
     "rechnungen/W05_ic_verhalten.csv"
    ],
-   "klaerung": "Der Projektinhaber muss entscheiden, ob das Layout noch einmal geöffnet oder vorher gemessen wird. Die fünf Eigenschaften selbst klären nur Auskünfte von Texas Instruments und Bourns oder die Versuche."
+   "klaerung": "Stufe 1 des Leistungsteils hängt von diesen Eigenschaften nicht ab; nur die Haltespannung der Schutzdiode PTVS1 ist vor der Bestellung an losen Teilen zu messen. Die fünf Eigenschaften selbst klären nur Auskünfte von Texas Instruments und Bourns oder die Versuche."
   },
   {
    "thema": "TH248",

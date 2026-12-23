@@ -1,0 +1,131 @@
+W06, Teil 3: Welche wärmeabhängigen Befunde bestehen bei 3, 5, 8 und 12 W/(m2 K) je Seite und 40, 50, 60 degC Luft?
+Verfahren: geschlossene Lösung der dünnen Platte (W06_waerme.py), k*t 0,048 W/K. Jede Zelle: ungünstiger / günstiger Wert (sonst RDS(on) max / typ) und Urteil
+  ja = Kriterium mit beiden Werten erfüllt, teils = nur mit dem ungünstigen, nein = mit keinem.
+Ausgabe W06_waerme_befunde.csv und .txt (mit /usr/bin/python3.12 aufrufen)
+Energieprobe: abgegebene durch eingespeiste Leistung für Quellen an RSH1, RSH2 und Q7 (Soll 1): h 3: 0.999/0.999/0.999; h 5: 0.999/0.999/0.999; h 8: 0.998/0.998/0.998; h 12: 0.997/0.997/0.997
+
+B14-02, B06X-05, B11-10
+   Strom in A, bei dem der wärmere Fühler 70 degC erreicht (Stopp); besteht, wenn unter 50 A Dauerstrom
+   h  3.0:  40 degC: 35/37 ja           50 degC: 29/30 ja           60 degC: 20/22 ja        
+   h  5.0:  40 degC: 42/45 ja           50 degC: 34/37 ja           60 degC: 24/26 ja        
+   h  8.0:  40 degC: 49/53 teils        50 degC: 40/43 ja           60 degC: 28/31 ja        
+   h 12.0:  40 degC: 56/61 nein         50 degC: 46/50 ja           60 degC: 32/35 ja        
+    gegen 45 A Normalstrom siehe nächste Zeile
+
+B14-02 (Normalstrom)
+   dasselbe, besteht, wenn unter 45 A
+   h  3.0:  40 degC: 35/37 ja           50 degC: 29/30 ja           60 degC: 20/22 ja        
+   h  5.0:  40 degC: 42/45 ja           50 degC: 34/37 ja           60 degC: 24/26 ja        
+   h  8.0:  40 degC: 49/53 nein         50 degC: 40/43 ja           60 degC: 28/31 ja        
+   h 12.0:  40 degC: 56/61 nein         50 degC: 46/50 nein         60 degC: 32/35 ja        
+    W04: im Mittel fließen höchstens 19 A (zügig)
+
+B14-03, B05-03
+   heißeste Stelle (RSH1, RSH2, Q7) in degC bei 64,2 A, der obersten Schwelle von U2; besteht über 130 degC (Glasübergang des bestellten Materials)
+   h  3.0:  40 degC: 224/183 ja         50 degC: 243/199 ja         60 degC: 262/216 ja      
+   h  5.0:  40 degC: 148/127 teils      50 degC: 163/141 ja         60 degC: 179/155 ja      
+   h  8.0:  40 degC: 111/100 nein       50 degC: 125/112 nein       60 degC: 139/124 teils   
+   h 12.0:  40 degC: 92/85 nein         50 degC: 104/96 nein        60 degC: 117/108 nein    
+    Temperatur von Q11 dabei: 188, 206, 223, 123, 138, 152, 93, 106, 119, 78, 90, 102 degC (Abschaltung frühestens bei 140)
+
+B14-04
+   Randschiene bei 25,8 A und 50 A Gesamtstrom in degC; besteht, wenn heißer als RSH1, RSH2 und Q7
+   h  3.0:  40 degC: 146 gegen 124 ja   50 degC: 160 gegen 139 ja   60 degC: 175 gegen 153 ja
+   h  5.0:  40 degC: 108 gegen 95 ja    50 degC: 120 gegen 108 ja   60 degC: 133 gegen 121 ja
+   h  8.0:  40 degC: 86 gegen 78 ja     50 degC: 98 gegen 90 ja     60 degC: 110 gegen 102 ja
+   h 12.0:  40 degC: 74 gegen 69 ja     50 degC: 85 gegen 80 ja     60 degC: 96 gegen 92 ja  
+    zweite Zahl: übrige heißeste Stelle; Überlagerung ohne die geringere Last der Arme (obere Grenze)
+
+B10-02
+   Abschalttemperatur der Bank in degC mit BAT54S von Nexperia bei 45 A Dauerstrom (ohne Sperrstrom 84,1); besteht über 90
+   h  3.0:  40 degC: 92/91 ja           50 degC: 100/98 ja          60 degC: 124/116 ja      
+   h  5.0:  40 degC: 88 nein            50 degC: 92/91 ja           60 degC: 100/99 ja       
+   h  8.0:  40 degC: 87 nein            50 degC: 90 nein            60 degC: 96/95 ja        
+   h 12.0:  40 degC: 87 nein            50 degC: 89 nein            60 degC: 94 ja           
+    Fahrbetrieb 25 A: 87, 90, 96, 87, 89, 94, 86, 89, 94, 86, 89, 93
+
+S06-04, T04-03
+   Lötfahne Q7 in degC nach Dauerbetrieb mit 45 A (Annahme der Befunde 97 degC); besteht ab 97
+   h  3.0:  40 degC: 104/94 teils       50 degC: 117/106 ja         60 degC: 130/119 ja      
+   h  5.0:  40 degC: 82/76 nein         50 degC: 95/88 nein         60 degC: 107/100 ja      
+   h  8.0:  40 degC: 70/65 nein         50 degC: 82/77 nein         60 degC: 93/88 nein      
+   h 12.0:  40 degC: 63/59 nein         50 degC: 74/70 nein         60 degC: 85/81 nein      
+    nur der heiße Fall; der Fall 60 degC Fahne tritt überall auf
+
+B05-01, B06-01
+   Ausnutzung der SOA von Q7/Q8 bei gleicher Aufteilung (typischer Fall), Lötfahne wie nach 25 A Dauerstrom; kleinster/größter Ansatz; besteht ab 1
+   h  3.0:  40 degC: 1.27/1.06 ja       50 degC: 1.31/1.10 ja       60 degC: 1.36/1.13 ja    
+   h  5.0:  40 degC: 1.25/1.05 ja       50 degC: 1.29/1.08 ja       60 degC: 1.34/1.12 ja    
+   h  8.0:  40 degC: 1.24/1.04 ja       50 degC: 1.28/1.07 ja       60 degC: 1.32/1.11 ja    
+   h 12.0:  40 degC: 1.23/1.04 ja       50 degC: 1.27/1.07 ja       60 degC: 1.31/1.10 ja    
+    erste Zahl Ladungsmessung mit RDS(on) max, zweite Bild 8 (kleinste Energie) mit typ
+
+B04-01
+   Ausnutzung der SOA von Q1 bis Q3 mit 0,25 V Schwellenunterschied (typischer Fall), Lötfahne auf Lufttemperatur (kalter Start); größter/kleinster Ansatz; besteht ab 1
+   h  3.0:  40 degC: 1.22/0.79 teils    50 degC: 1.32/0.85 teils    60 degC: 1.43/0.93 teils 
+   h  5.0:  40 degC: 1.22/0.79 teils    50 degC: 1.32/0.85 teils    60 degC: 1.43/0.93 teils 
+   h  8.0:  40 degC: 1.22/0.79 teils    50 degC: 1.32/0.85 teils    60 degC: 1.43/0.93 teils 
+   h 12.0:  40 degC: 1.22/0.79 teils    50 degC: 1.32/0.85 teils    60 degC: 1.43/0.93 teils 
+    unabhängig von h; nach 45 A Dauerstrom und Neustart höher
+
+B04-01 (Neustart warm)
+   dasselbe nach 45 A Dauerstrom
+   h  3.0:  40 degC: 2.02/1.21 ja       50 degC: 2.38/1.40 ja       60 degC: 2.89/1.66 ja    
+   h  5.0:  40 degC: 1.64/1.02 ja       50 degC: 1.85/1.14 ja       60 degC: 2.12/1.30 ja    
+   h  8.0:  40 degC: 1.48/0.93 teils    50 degC: 1.64/1.03 ja       60 degC: 1.84/1.15 ja    
+   h 12.0:  40 degC: 1.40/0.89 teils    50 degC: 1.54/0.98 teils    60 degC: 1.71/1.08 ja    
+
+B09-08
+   Sperrschicht U3 in degC an der Strombegrenzung (0,62 W, 83 K/W) bei 45 A; besteht über 125 (empfohlener Höchstwert)
+   h  3.0:  40 degC: 111/108 nein       50 degC: 121/119 nein       60 degC: 132/130 ja      
+   h  5.0:  40 degC: 100/99 nein        50 degC: 110 nein           60 degC: 121/120 nein    
+   h  8.0:  40 degC: 95 nein            50 degC: 106/105 nein       60 degC: 116/115 nein    
+   h 12.0:  40 degC: 93 nein            50 degC: 104/103 nein       60 degC: 114/113 nein    
+    mit 0,30 W (65 W Last) 84, 95, 106, 73, 84, 94, 69, 79, 89, 67, 77, 87
+
+B09-02, B09X-03
+   Platine an U3 in degC bei 15 A (Neustart im Betrieb); die Befunde setzen 70 (B09-02) und 55 bis 70 (B09X-03) an; besteht ab 55
+   h  3.0:  40 degC: 42 nein            50 degC: 52 nein            60 degC: 62 ja           
+   h  5.0:  40 degC: 41 nein            50 degC: 51 nein            60 degC: 61 ja           
+   h  8.0:  40 degC: 40 nein            50 degC: 50 nein            60 degC: 60 ja           
+   h 12.0:  40 degC: 40 nein            50 degC: 50 nein            60 degC: 60 ja           
+    bei 45 A 59, 70, 81, 49, 59, 69, 44, 54, 64, 42, 52, 62
+
+B14-07
+   J1 in degC bei 50 A, mit 10 K Zuschlag für Klemme und Kabel; besteht über 70 (übliche Grenze von PVC)
+   h  3.0:  40 degC: 112/105 ja         50 degC: 124/117 ja         60 degC: 137/129 ja      
+   h  5.0:  40 degC: 87/84 ja           50 degC: 99/95 ja           60 degC: 110/106 ja      
+   h  8.0:  40 degC: 74/72 ja           50 degC: 85/83 ja           60 degC: 96/94 ja        
+   h 12.0:  40 degC: 67/66 nein         50 degC: 77/76 ja           60 degC: 88/86 ja        
+    Zuschlag nach B14 (0,1 mOhm und Kabelwärme 3 K, Abdeckung 11 K)
+
+F01-05
+   Lötstelle RSH1 mit 1 mOhm Übergang bei 50 A in degC (Grundtemperatur hier, Fehleranteil 72 K aus ZP1); besteht über 130
+   h  3.0:  40 degC: 183/176 ja         50 degC: 196/188 ja         60 degC: 208/200 ja      
+   h  5.0:  40 degC: 158/154 ja         50 degC: 169/165 ja         60 degC: 181/177 ja      
+   h  8.0:  40 degC: 144/142 ja         50 degC: 155/153 ja         60 degC: 166/164 ja      
+   h 12.0:  40 degC: 136/135 ja         50 degC: 147/146 ja         60 degC: 158/156 ja      
+
+B14-01, B06-09
+   Zeit in s, bis die Leitung 1,0 mm2 bei 35 A 105 degC erreicht (hängt nur an der Luft im Gehäuse, nicht an h)
+   h  3.0:  40 degC: 35 ja              50 degC: 28 ja              60 degC: 21 ja           
+   h  5.0:  40 degC: 35 ja              50 degC: 28 ja              60 degC: 21 ja           
+   h  8.0:  40 degC: 35 ja              50 degC: 28 ja              60 degC: 21 ja           
+   h 12.0:  40 degC: 35 ja              50 degC: 28 ja              60 degC: 21 ja           
+    1,5 mm2 bei 45 A: 42, 33, 25 s
+
+W14-01
+   Akku im selben Gehäuse: bis 60 degC bleibende Erwärmung in K; 25 A über 30 min erwärmen ihn um 12 bis 17 K (W14, 50/70 mOhm)
+   h  3.0:  40 degC: 20 K nein          50 degC: 10 K ja            60 degC: 0 K ja          
+   h  5.0:  40 degC: 20 K nein          50 degC: 10 K ja            60 degC: 0 K ja          
+   h  8.0:  40 degC: 20 K nein          50 degC: 10 K ja            60 degC: 0 K ja          
+   h 12.0:  40 degC: 20 K nein          50 degC: 10 K ja            60 degC: 0 K ja          
+    hängt nur an der Luft; bei 45 A schon ab 40 degC Luft überschritten (W14: 66 bis 76 degC)
+
+W10-01, F06-03, B10-04, F02-01, F01-01, B04X-01
+   Wärme entsteht örtlich am Bauteil oder an der Bank; h der Platine ändert die Grenze um rund 20 % (nach den Zahlen der Befunde beurteilt, nicht neu gerechnet)
+   h  3.0:  40 degC: ja                 50 degC: ja                 60 degC: ja              
+   h  5.0:  40 degC: ja                 50 degC: ja                 60 degC: ja              
+   h  8.0:  40 degC: ja                 50 degC: ja                 60 degC: ja              
+   h 12.0:  40 degC: ja                 50 degC: ja                 60 degC: ja              
+    F02-01 64 bis 245 J je FET, F01-01 100 K in 6 bis 9 s: keine Zeit für Wärmeabgabe; W10-01 2,1/1,7 W bei 30/55 degC; F06-03 3,4/2,7 W bei 40/60 degC

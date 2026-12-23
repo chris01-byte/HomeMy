@@ -1,0 +1,96 @@
+DIN46234, Leitung 4.2 mm, 5 mm gerade hinter der Hülse, Biegeradius innen 3.0 x d: starre Teile verträglich (>= 1 mm) in 1976 von 4096 Stellungen {'J3': 8, 'J4': 8, 'J5': 8, 'J6': 6}
+   ausgeschlossen durch feste Nachbarn J6 [('Wand-1', 'stufe', 'u+1', '-2.0 mm an J7-Leiste'), ('Wand+1', 'glatt', 'u+1', '-2.8 mm an J7-Stecker')]
+   Wege je Stellung (frei von festen Nachbarn und der eigenen Klemme): {'J3': [1265, 2453, 1565, 2910, 1713, 3069, 1371, 2615], 'J4': [2304, 583, 1919, 490, 1798, 490, 2126, 529], 'J5': [2205, 78, 2660, 78, 2870, 78, 2368, 78], 'J6': [5175, 0, 4261, 3955, 4814, 0]}
+   Leitungsweg über der Platine höchstens 40 mm je Leitung: 1 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 1.1 mm: J3 Wand+1 glatt u-1; J4 Wand-1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand+1 glatt u-1 | Austritt [[181.0, -4.0], [273.0, -4.0], [204.0, -3.0], [283.0, 33.0]] | Längen [38, 38, 31, 32]
+   Leitungsweg über der Platine höchstens 60 mm je Leitung: 22 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [283.0, 21.0], [283.0, 33.0]] | Längen [22, 21, 11, 55]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [284.0, 9.0], [284.0, 21.0]] | Längen [22, 21, 13, 59]
+      Abstand 3.4 mm: J3 Wand-1 stufe u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[189.0, -4.0], [283.0, 84.0], [283.0, 21.0], [283.0, 33.0]] | Längen [33, 21, 11, 55]
+   Leitungsweg über der Platine höchstens 80 mm je Leitung: 30 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [283.0, 21.0], [234.0, -3.0]] | Längen [22, 21, 11, 75]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [283.0, 25.0], [234.0, -3.0]] | Längen [22, 21, 11, 75]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [284.0, 9.0], [234.0, -3.0]] | Längen [22, 21, 13, 75]
+   Leitungsweg über der Platine höchstens 110 mm je Leitung: 31 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [283.0, 21.0], [244.0, -4.0]] | Längen [22, 21, 11, 77]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [283.0, 25.0], [244.0, -4.0]] | Längen [22, 21, 11, 77]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[187.0, -3.0], [283.0, 84.0], [284.0, 9.0], [244.0, -4.0]] | Längen [22, 21, 13, 77]
+   Leitungsweg über der Platine höchstens 200 mm je Leitung: 53 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand+1 glatt u-1 | Austritt [[187.0, -3.0], [161.0, -3.0], [283.0, 21.0], [283.0, 33.0]] | Längen [22, 143, 11, 32]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand+1 glatt u-1 | Austritt [[187.0, -3.0], [161.0, -3.0], [283.0, 25.0], [283.0, 33.0]] | Längen [22, 143, 11, 32]
+      Abstand 3.4 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand+1 stufe u+1; J6 Wand+1 glatt u-1 | Austritt [[187.0, -3.0], [161.0, -3.0], [284.0, 9.0], [283.0, 33.0]] | Längen [22, 143, 13, 32]
+
+real	0m57.442s
+user	0m16.232s
+sys	0m0.543s
+Klauke94R5, Leitung 4.2 mm, 5 mm gerade hinter der Hülse, Biegeradius innen 3.0 x d: starre Teile verträglich (>= 1 mm) in 1042 von 4096 Stellungen {'J3': 8, 'J4': 8, 'J5': 8, 'J6': 6}
+   ausgeschlossen durch feste Nachbarn J6 [('Wand-1', 'stufe', 'u+1', '-1.5 mm an J7-Leiste'), ('Wand+1', 'glatt', 'u+1', '-2.5 mm an J7-Stecker')]
+   Wege je Stellung (frei von festen Nachbarn und der eigenen Klemme): {'J3': [1144, 2281, 1336, 2612, 1480, 2777, 1229, 2415], 'J4': [2003, 357, 1702, 310, 1576, 301, 1849, 320], 'J5': [2159, 33, 2500, 33, 2735, 33, 2333, 33], 'J6': [4976, 0, 4162, 3830, 4660, 0]}
+   Leitungsweg über der Platine höchstens 40 mm je Leitung: 0 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+   Leitungsweg über der Platine höchstens 60 mm je Leitung: 21 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 11.0], [283.0, 18.0]] | Längen [23, 22, 8, 58]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 21.0], [283.0, 30.0]] | Längen [23, 22, 8, 55]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 24.0], [283.0, 36.0]] | Längen [23, 22, 8, 48]
+   Leitungsweg über der Platine höchstens 80 mm je Leitung: 25 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 11.0], [234.0, -3.0]] | Längen [23, 22, 8, 72]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 21.0], [234.0, -3.0]] | Längen [23, 22, 8, 72]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 24.0], [234.0, -3.0]] | Längen [23, 22, 8, 72]
+   Leitungsweg über der Platine höchstens 110 mm je Leitung: 26 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 11.0], [243.0, -4.0]] | Längen [23, 22, 8, 74]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 21.0], [243.0, -4.0]] | Längen [23, 22, 8, 74]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[184.0, -4.0], [284.0, 88.0], [283.0, 24.0], [243.0, -4.0]] | Längen [23, 22, 8, 74]
+   Leitungsweg über der Platine höchstens 200 mm je Leitung: 48 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand+1 glatt u-1 | Austritt [[184.0, -4.0], [159.0, -3.0], [283.0, 11.0], [283.0, 28.0]] | Längen [23, 147, 8, 34]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand+1 glatt u-1 | Austritt [[184.0, -4.0], [159.0, -3.0], [283.0, 21.0], [283.0, 28.0]] | Längen [23, 147, 8, 34]
+      Abstand 3.5 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand+1 glatt u-1 | Austritt [[184.0, -4.0], [159.0, -3.0], [283.0, 24.0], [283.0, 38.0]] | Längen [23, 147, 8, 25]
+Klauke94R5, Leitung 5.5 mm, 5 mm gerade hinter der Hülse, Biegeradius innen 3.0 x d: starre Teile verträglich (>= 1 mm) in 572 von 4096 Stellungen {'J3': 8, 'J4': 8, 'J5': 8, 'J6': 6}
+   ausgeschlossen durch feste Nachbarn J6 [('Wand-1', 'stufe', 'u+1', '-1.7 mm an J7-Leiste'), ('Wand+1', 'glatt', 'u+1', '-2.8 mm an J7-Stecker')]
+   Wege je Stellung (frei von festen Nachbarn und der eigenen Klemme): {'J3': [864, 1619, 926, 1802, 950, 1866, 871, 1676], 'J4': [1247, 103, 1137, 113, 1083, 123, 1206, 105], 'J5': [1627, 13, 1903, 13, 1976, 13, 1703, 13], 'J6': [3947, 0, 3428, 3235, 3779, 0]}
+   Leitungsweg über der Platine höchstens 40 mm je Leitung: 0 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+   Leitungsweg über der Platine höchstens 60 mm je Leitung: 21 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 11.0], [284.0, 22.0]] | Längen [25, 24, 8, 55]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 21.0], [284.0, 28.0]] | Längen [25, 24, 8, 49]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand+1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 14.0], [284.0, 22.0]] | Längen [25, 24, 8, 55]
+   Leitungsweg über der Platine höchstens 80 mm je Leitung: 24 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 2.2 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[173.0, -3.0], [282.0, -3.0], [180.0, -3.0], [275.0, -3.0]] | Längen [44, 33, 51, 67]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 11.0], [237.0, -3.0]] | Längen [25, 24, 8, 69]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 21.0], [237.0, -3.0]] | Längen [25, 24, 8, 69]
+   Leitungsweg über der Platine höchstens 110 mm je Leitung: 24 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 2.2 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[173.0, -3.0], [282.0, -3.0], [180.0, -3.0], [275.0, -3.0]] | Längen [44, 33, 51, 67]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 11.0], [237.0, -3.0]] | Längen [25, 24, 8, 69]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand-1 glatt u-1 | Austritt [[180.0, -3.0], [283.0, 91.0], [283.0, 21.0], [237.0, -3.0]] | Längen [25, 24, 8, 69]
+   Leitungsweg über der Platine höchstens 200 mm je Leitung: 47 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 2.5 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand-1 glatt u+1; J6 Wand+1 glatt u-1 | Austritt [[180.0, -3.0], [171.0, -3.0], [283.0, 11.0], [283.0, 27.0]] | Längen [25, 149, 8, 35]
+      Abstand 2.5 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand-1 stufe u+1; J6 Wand+1 glatt u-1 | Austritt [[180.0, -3.0], [171.0, -3.0], [283.0, 21.0], [283.0, 27.0]] | Längen [25, 149, 8, 35]
+      Abstand 2.5 mm: J3 Wand-1 glatt u-1; J4 Wand-1 glatt u+1; J5 Wand+1 glatt u+1; J6 Wand+1 glatt u-1 | Austritt [[180.0, -3.0], [171.0, -3.0], [283.0, 24.0], [283.0, 31.0]] | Längen [25, 149, 8, 31]
+Klauke94R5, Leitung 4.2 mm, 5 mm gerade hinter der Hülse, Biegeradius innen 6.0 x d: starre Teile verträglich (>= 1 mm) in 1042 von 4096 Stellungen {'J3': 8, 'J4': 8, 'J5': 8, 'J6': 6}
+   ausgeschlossen durch feste Nachbarn J6 [('Wand-1', 'stufe', 'u+1', '-1.5 mm an J7-Leiste'), ('Wand+1', 'glatt', 'u+1', '-2.5 mm an J7-Stecker')]
+   Wege je Stellung (frei von festen Nachbarn und der eigenen Klemme): {'J3': [402, 935, 363, 1020, 329, 1040, 354, 971], 'J4': [535, 0, 513, 0, 501, 0, 527, 0], 'J5': [1002, 7, 1068, 7, 1030, 7, 978, 7], 'J6': [2778, 0, 2504, 2349, 2675, 0]}
+   Leitungsweg über der Platine höchstens 40 mm je Leitung: 0 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+   Leitungsweg über der Platine höchstens 60 mm je Leitung: 0 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+   Leitungsweg über der Platine höchstens 80 mm je Leitung: 3 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 2.6 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[172.0, -4.0], [278.0, -4.0], [186.0, -3.0], [272.0, -3.0]] | Längen [44, 32, 45, 65]
+      Abstand 1.8 mm: J3 Wand-1 glatt u+1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[269.0, -3.0], [283.0, -3.0], [174.0, -3.0], [275.0, -4.0]] | Längen [29, 33, 80, 66]
+      Abstand 1.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[172.0, -3.0], [255.0, -3.0], [162.0, -3.0], [238.0, -3.0]] | Längen [31, 34, 78, 74]
+   Leitungsweg über der Platine höchstens 110 mm je Leitung: 3 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 2.6 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[172.0, -4.0], [278.0, -4.0], [186.0, -3.0], [272.0, -3.0]] | Längen [44, 32, 45, 65]
+      Abstand 1.9 mm: J3 Wand-1 glatt u+1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[269.0, -3.0], [278.0, -4.0], [196.0, -4.0], [176.0, -4.0]] | Längen [29, 32, 50, 109]
+      Abstand 1.5 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[172.0, -3.0], [255.0, -3.0], [157.0, -4.0], [238.0, -3.0]] | Längen [31, 34, 104, 74]
+   Leitungsweg über der Platine höchstens 200 mm je Leitung: 3 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 2.6 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[172.0, -4.0], [278.0, -4.0], [186.0, -3.0], [272.0, -3.0]] | Längen [44, 32, 45, 65]
+      Abstand 1.7 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[172.0, -3.0], [223.0, -3.0], [157.0, -4.0], [283.0, 91.0]] | Längen [31, 62, 104, 192]
+      Abstand 1.7 mm: J3 Wand-1 glatt u+1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[269.0, -3.0], [278.0, -4.0], [157.0, -4.0], [283.0, 91.0]] | Längen [29, 32, 104, 192]
+Klauke94R5, Leitung 5.5 mm, 10 mm gerade hinter der Hülse, Biegeradius innen 4.0 x d: starre Teile verträglich (>= 1 mm) in 145 von 4096 Stellungen {'J3': 8, 'J4': 8, 'J5': 8, 'J6': 6}
+   ausgeschlossen durch feste Nachbarn J6 [('Wand-1', 'stufe', 'u+1', '-1.7 mm an J7-Leiste'), ('Wand+1', 'glatt', 'u+1', '-2.8 mm an J7-Stecker')]
+   Wege je Stellung (frei von festen Nachbarn und der eigenen Klemme): {'J3': [410, 806, 357, 866, 355, 885, 393, 833], 'J4': [362, 0, 354, 0, 349, 0, 358, 0], 'J5': [1082, 2, 1126, 2, 1157, 2, 1108, 2], 'J6': [2815, 0, 2499, 2361, 2682, 0]}
+   Leitungsweg über der Platine höchstens 40 mm je Leitung: 0 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+   Leitungsweg über der Platine höchstens 60 mm je Leitung: 1 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 1.8 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[169.0, -3.0], [271.0, -3.0], [178.0, -3.0], [263.0, -3.0]] | Längen [42, 25, 48, 58]
+   Leitungsweg über der Platine höchstens 80 mm je Leitung: 1 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 1.8 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[169.0, -3.0], [271.0, -3.0], [178.0, -3.0], [263.0, -3.0]] | Längen [42, 25, 48, 58]
+   Leitungsweg über der Platine höchstens 110 mm je Leitung: 2 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 1.8 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[169.0, -3.0], [271.0, -3.0], [178.0, -3.0], [263.0, -3.0]] | Längen [42, 25, 48, 58]
+      Abstand 1.3 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[171.0, -3.0], [251.0, -3.0], [159.0, -4.0], [236.0, -3.0]] | Längen [28, 33, 97, 71]
+   Leitungsweg über der Platine höchstens 200 mm je Leitung: 2 Stellungen mit vier kreuzungsfreien ebenen Wegen (oberer oder rechter Rand)
+      Abstand 1.8 mm: J3 Wand+1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand-1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[169.0, -3.0], [271.0, -3.0], [178.0, -3.0], [263.0, -3.0]] | Längen [42, 25, 48, 58]
+      Abstand 1.3 mm: J3 Wand-1 glatt u-1; J4 Wand+1 glatt u-1; J5 Wand+1 glatt u-1; J6 Wand-1 glatt u-1 | Austritt [[171.0, -3.0], [251.0, -3.0], [156.0, -3.0], [236.0, -3.0]] | Längen [28, 33, 119, 71]

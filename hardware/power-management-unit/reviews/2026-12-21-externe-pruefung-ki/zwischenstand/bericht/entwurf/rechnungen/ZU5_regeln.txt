@@ -1,0 +1,60 @@
+(a) t_stop_dc 0,1 K unter t_shutdown_dc, Erwaermung 0,2 K/s, Ablegen dauert 8 s
+   Werte {'t_stop_dc': 799} angenommen
+      Ablageanforderung -> Sperre 0.42 s; T_SHUTDOWN ja, Fuehler 79.6 Grad C -> Arme fallen
+   Werte {} angenommen
+      Ablageanforderung -> Sperre 8.09 s; T_SHUTDOWN nein, Fuehler 71.6 Grad C -> Arme abgelegt
+   Werte {'t_stop_dc': 700, 't_shutdown_dc': 750} angenommen
+      Ablageanforderung -> Sperre 8.09 s; T_SHUTDOWN nein, Fuehler 71.6 Grad C -> Arme abgelegt
+(b) uv_dock_mv 1 mV ueber uv_shutdown_mv, Akku faellt 1 mV/s, 1,5 A
+   Werte {'uv_dock_mv': 31501} angenommen
+      zur Station nach 140.49 s, Herunterfahren nach 141.49 s: Abstand 1.0 s
+   Werte {} angenommen
+      zur Station nach 91.48 s, Herunterfahren nach 1591.48 s: Abstand 1500.0 s
+   Werte {'uv_dock_mv': 32000} angenommen
+      zur Station nach 91.48 s, Herunterfahren nach 591.49 s: Abstand 500.01 s
+(c) t_stop_dc 450 mit t_hysteresis_dc 150 (und t_warn_dc 400)
+   Werte {'t_warn_dc': 400, 't_stop_dc': 450, 't_hysteresis_dc': 150} angenommen
+      Fuehler 40 Grad C: Sperrbits 0x0100 (Bit 8 Temperatur gesetzt)
+      Fuehler 35 Grad C: Sperrbits 0x0100 (Bit 8 Temperatur gesetzt)
+      Fuehler 32 Grad C: Sperrbits 0x0100 (Bit 8 Temperatur gesetzt)
+      Fuehler 30.5 Grad C: Sperrbits 0x0100 (Bit 8 Temperatur gesetzt)
+      Fuehler 29.5 Grad C: Sperrbits 0x0000 (Bit 8 Temperatur frei)
+(d) heartbeat_stale_ms 200: Luecke im Lebenszeichen (Sendetakt 100 ms)
+   Werte {'heartbeat_stale_ms': 200} angenommen
+      Abstand zweier Lebenszeichen 100 ms: kein Stopp, HEARTBEAT_LOST None
+      Abstand zweier Lebenszeichen 200 ms: kein Stopp, HEARTBEAT_LOST None
+      Abstand zweier Lebenszeichen 210 ms: kein Stopp, HEARTBEAT_LOST None
+      Abstand zweier Lebenszeichen 220 ms: STOPP, HEARTBEAT_LOST 1.56
+      Abstand zweier Lebenszeichen 300 ms: STOPP, HEARTBEAT_LOST 1.56
+(e) ov_warn_mv 42000 bei vollem Akku 42,0 V, Rauschen +-20 mV am INA228, 60 s, Antriebe gesperrt
+      ov_warn 42,0 V, Akku 42,0 V: 1509 Eintraege in 60 s (25.1/s), Protokoll (2048) nach 81 s ueberschrieben, 11 Sektorloeschungen
+      Startwert 43,5 V, Akku 42,0 V, Messung richtig: 2 Eintraege in 60 s (0.0/s), Protokoll (2048) nach 61440 s ueberschrieben, 0 Sektorloeschungen
+      Startwert 43,5 V, Systembus unabgeglichen +3.45 %, ADC-Rauschen +-1 mV: 2 Eintraege in 60 s (0.0/s), Protokoll (2048) nach 61440 s ueberschrieben, 0 Sektorloeschungen
+      Startwert 43,5 V, Systembus unabgeglichen +3.60 %, ADC-Rauschen +-1 mV: 1358 Eintraege in 60 s (22.6/s), Protokoll (2048) nach 90 s ueberschrieben, 10 Sektorloeschungen
+      Startwert 43,5 V, Systembus unabgeglichen +3.65 %, ADC-Rauschen +-1 mV: 2 Eintraege in 60 s (0.0/s), Protokoll (2048) nach 61440 s ueberschrieben, 0 Sektorloeschungen
+      Startwert 43,5 V, Systembus unabgeglichen +3.40 %, ADC-Rauschen +-2 mV: 2 Eintraege in 60 s (0.0/s), Protokoll (2048) nach 61440 s ueberschrieben, 0 Sektorloeschungen
+      Startwert 43,5 V, Systembus unabgeglichen +3.60 %, ADC-Rauschen +-2 mV: 1464 Eintraege in 60 s (24.4/s), Protokoll (2048) nach 84 s ueberschrieben, 11 Sektorloeschungen
+      Startwert 43,5 V, Systembus unabgeglichen +3.80 %, ADC-Rauschen +-2 mV: 2 Eintraege in 60 s (0.0/s), Protokoll (2048) nach 61440 s ueberschrieben, 0 Sektorloeschungen
+(f) battery_capacity_mah 18 (Eingabe 17.500), 1,5 A, nach dem Vollpunkt
+   Werte {'battery_capacity_mah': 18} angenommen
+      Vollpunkt nach 10.04 s, zur Station nach weiteren 33.6 s, Bitte GO_TO_DOCK True, Ladezustand 0.0 %, Anzeige der Akkuspannung ohne Last 41.53 V
+(g) hall_valid_min_mv 1600, ADC-Fehler des Hall-Kanals
+      ADC +0 mV: Sperrbits 0x0000, HALL_SIGNAL_INVALID None
+      ADC -40 mV: Sperrbits 0x0000, HALL_SIGNAL_INVALID None
+      ADC -51 mV: Sperrbits 0x4000, HALL_SIGNAL_INVALID 0.24
+(h) weitere erlaubte Werte, die aus dem geordneten Stopp einen Sofort-Stopp machen (nicht in U06-03 genannt)
+   Werte {'arms_park_max_ms': 1000} angenommen
+      arms_park_max_ms 1000: Sperre 1.00 s nach der Bitte, Ablegen braucht 4 s
+   Werte {} angenommen
+      hall_valid_max_mv 3000, 2 A Ladestrom beim Andocken: Bitte um Ablage nach 0.50 s, Sperre nach 4.51 s, Ereignisse ['CHARGING_START', 'RECORDING_SAVED', 'MOTION_STOPPED_PLANNED']
+   Werte {'hall_valid_max_mv': 1700} angenommen
+      hall_valid_max_mv 1700, 2 A Ladestrom beim Andocken: Bitte um Ablage nie, Sperre nach 0.20 s, Ereignisse ['HALL_SIGNAL_INVALID']
+      t_delay_ms 30000 bei 0,2 / 0,5 K/s: Fuehlertemperatur beim Stopp und beim Aus
+   Werte {} angenommen
+         0.2 K/s, Verzoegerung 2 s: Stopp 70.0, Aus 79.6 Grad C
+   Werte {'t_delay_ms': 30000} angenommen
+         0.2 K/s, Verzoegerung 30 s: Stopp 75.6, Aus 85.2 Grad C
+   Werte {} angenommen
+         0.5 K/s, Verzoegerung 2 s: Stopp 70.6, Aus 80.2 Grad C
+   Werte {'t_delay_ms': 30000} angenommen
+         0.5 K/s, Verzoegerung 30 s: Stopp 84.6, Aus 94.2 Grad C

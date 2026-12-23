@@ -1,0 +1,51 @@
+--- 1. Faktoren von Hand
+Busteiler: 1/23.0000; 33 V -> 1434.8 mV, 45 V -> 1956.5 mV
+IMON: 10.465 mV/A mit R258 (ohne: 11.250); 12 A -> 125.6 mV, 60 A -> 627.9 mV
+INA228: 50 A -> 80000 LSB -> Firmware 50000 mA; 42 V -> 215040 LSB -> Firmware 42000 mV
+
+--- 2. Messfehler ohne Abgleich (Widerstände 1 % und 100 ppm/K x 40 K = 1,4 %; ADC +-50 mV)
+  wahr 31.5 V: Anzeige 29.52 .. 33.50 V
+  wahr 33.0 V: Anzeige 30.98 .. 35.05 V
+  wahr 42.0 V: Anzeige 39.74 .. 44.29 V
+  wahr 45.0 V: Anzeige 42.66 .. 47.37 V
+  Anzeige 45,0 V (ov_stop_mv) bei wahren 42.69 .. 47.40 V; Chopper regelt bis 43,29 V
+  nur Teiler (1 %, FW-34): +-1.9 %
+  Motion-Strom 12 A: ADC +-4.8 A, Offset U2 +-0.4 A, Verstärkung und Shunt +-0.3 A -> zusammen +-5.5 A
+  Motion-Strom 13 A: ADC +-4.8 A, Offset U2 +-0.4 A, Verstärkung und Shunt +-0.3 A -> zusammen +-5.5 A
+  Nach dem Abgleich (nur Verstärkung, ein Punkt): bleibt der ADC-Fehler bei 36 V und 45 V je unabhängig +-50 mV, sind es bei 45 V bis +-2.6 V
+  nötige Korrektur beim Abgleich bei 30 V: bis 6.5 %, erlaubt 5 %
+
+--- 3. Platinentemperatur TH20/TH21
+  wahr  60 °C: 764 mV, Anzeige 60.3 °C, mit ADC +-50 mV, V3V3 +-1,5 %, Widerstand und NTC-Toleranz 55.8 .. 65.1 °C
+  wahr  70 °C: 601 mV, Anzeige 70.5 °C, mit ADC +-50 mV, V3V3 +-1,5 %, Widerstand und NTC-Toleranz 65.3 .. 76.5 °C
+  wahr  80 °C: 472 mV, Anzeige 80.9 °C, mit ADC +-50 mV, V3V3 +-1,5 %, Widerstand und NTC-Toleranz 74.6 .. 88.3 °C
+  wahr  86 °C: 409 mV, Anzeige 87.2 °C, mit ADC +-50 mV, V3V3 +-1,5 %, Widerstand und NTC-Toleranz 80.1 .. 95.7 °C
+  wahr 100 °C: 293 mV, Anzeige 102.1 °C, mit ADC +-50 mV, V3V3 +-1,5 %, Widerstand und NTC-Toleranz 92.7 .. 114.1 °C
+  wahr 110 °C: 233 mV, Anzeige 112.8 °C, mit ADC +-50 mV, V3V3 +-1,5 %, Widerstand und NTC-Toleranz 101.4 .. 128.5 °C
+  Schwelle 60 °C spricht im ungünstigsten Fall erst bei wahren 64.5 °C am Fühler an; mit 24 K Abstand: wärmste Stelle 88 °C
+  Schwelle 70 °C spricht im ungünstigsten Fall erst bei wahren 75.1 °C am Fühler an; mit 24 K Abstand: wärmste Stelle 99 °C
+  Schwelle 80 °C spricht im ungünstigsten Fall erst bei wahren 85.9 °C am Fühler an; mit 24 K Abstand: wärmste Stelle 110 °C
+  Schwelle 86 °C spricht im ungünstigsten Fall erst bei wahren 92.5 °C am Fühler an; mit 24 K Abstand: wärmste Stelle 116 °C
+
+--- 4. J15 (NTCLE100E3103, B 3977) mit B = 3380 gerechnet
+  wahr 25 °C (10000 Ohm): Anzeige 25.0 °C
+  wahr 80 °C (1256 Ohm): Anzeige 91.8 °C
+  wahr 100 °C (677 Ohm): Anzeige 117.9 °C
+  TH20/TH21 mit B = 3977 bei wahren 80 °C: 71.2 °C, 110 °C: 96.5 °C
+
+--- 5. Ladestrom
+  Ladeschwelle 300 mA = 39.6 mV; ADC +-50 mV = +-0.38 A; Nullabgleich erlaubt nur bei Anzeige bis +-0,3 A
+  Ersatzteiler 2 x 10 kOhm an R403 100 kOhm: 1571 mV -> -0.60 A
+
+--- 6. Zeiten
+  Motion-Gate: FLT_I (1,03/1,1/1,2 V) 0.114 / 0.144 / 0.189 s; TMR_OC (1,112/1,2/1,3 V) 0.124 / 0.158 / 0.206 s
+  Hauptschalter: FLT (1,04/1,1/1,2 V, setzt über U53-U58-U24 das Hauptlatch) 0.34 / 0.46 / 0.74 s; TMR_OC (1,1/1,2/1,4 V) 0.36 / 0.50 / 0.88 s
+  Motion-Schwelle: 57.8 / 61.2 / 63.6 A
+  Startfenster: 4.80 / 5.03 / 5.24 s
+  langer Tastendruck, C204 1 uF: tPDT = 6,4 s/uF -> 4.4 / 6.5 / 8.9 s (Datenblatt 9/11,5/13,5 ms bei 1500 pF, C 0,8..1,1 uF)
+
+--- 7. Filter vor U5 mit der wirklichen TDK-Kennlinie von C401 (C2012X5R1E156M125AC: 14,3 uF bei 1,25 V, 12,7 uF bei 2 V; hier 14,1 uF +-20 %)
+    U5: Schwelle 28,2 / 29,3 / 30,2 V (TLV3011B SBOS300C S. 8: Referenz 1,223..1,260 V, Offset +-9 mV, 100 ppm/K; Teiler 23,6)
+  Sprung 36 -> 28 V: U5 spricht an nach 139 / 245 / 598 ms; Software (dip_stop_delay 20 ms, Takt 10 ms, INA228 6,5 ms) 22 .. 45 ms
+  Sprung 33 -> 25 V: U5 spricht an nach 47 / 84 / 148 ms; Software (dip_stop_delay 20 ms, Takt 10 ms, INA228 6,5 ms) 22 .. 45 ms
+  Sprung 33 -> 20 V: U5 spricht an nach 26 / 45 / 75 ms; Software (dip_stop_delay 20 ms, Takt 10 ms, INA228 6,5 ms) 22 .. 45 ms

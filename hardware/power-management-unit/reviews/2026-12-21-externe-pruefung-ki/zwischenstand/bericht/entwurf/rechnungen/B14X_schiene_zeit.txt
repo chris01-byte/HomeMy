@@ -1,0 +1,4 @@
+Start: Schiene höchstens 83 °C
+J8 35 A: Schiene 110/130/160/200 °C nach 34/102/–/– s; nach 300 s 153 °C; TH21 79 °C
+J8 45 A: Schiene 110/130/160/200 °C nach 10/26/58/124 s; nach 300 s 252 °C; TH21 97 °C
+J8 57 A: Schiene 110/130/160/200 °C nach 4/10/20/38 s; nach 70 s 262 °C; TH21 94 °C

@@ -1,0 +1,11 @@
+BATT_FUSED_P   F.Cu   ueber LOGIC_GND  In1.Cu:     373 mm2 (Abstand 0,15 mm Prepreg)
+BATT_FUSED_P   B.Cu   ueber BATT_N     In2.Cu:     402 mm2 (Abstand 0,15 mm Prepreg)
+BATT_SENSED_P  F.Cu   ueber LOGIC_GND  In1.Cu:    1539 mm2 (Abstand 0,15 mm Prepreg)
+BATT_SENSED_P  B.Cu   ueber BATT_N     In2.Cu:    1410 mm2 (Abstand 0,15 mm Prepreg)
+BATT_SENSED_P  In1.Cu ueber BATT_N     In2.Cu:     814 mm2 (Abstand 1,09 mm Kern)
+MAIN_COMMON    F.Cu   ueber LOGIC_GND  In1.Cu:    1040 mm2 (Abstand 0,15 mm Prepreg)
+MAIN_COMMON    B.Cu   ueber BATT_N     In2.Cu:    1165 mm2 (Abstand 0,15 mm Prepreg)
+J1 auf In1.Cu: Padmitte -> LOGIC_GND 1.350 mm; Padmass 2.10 mm, Bohrung (Fertigmass) 1.475 mm -> Ring 0.300 mm, Rohbohrung 1,60: Lochwand 0.550 mm
+J1 auf In2.Cu: Padmitte -> BATT_N 1.350 mm; Padmass 2.10 mm, Bohrung (Fertigmass) 1.475 mm -> Ring 0.300 mm, Rohbohrung 1,60: Lochwand 0.550 mm
+J2 auf In1.Cu: Padmitte -> LOGIC_GND 1.350 mm; Padmass 2.10 mm, Bohrung (Fertigmass) 1.475 mm -> Ring 0.300 mm, Rohbohrung 1,60: Lochwand 0.550 mm
+J2 auf In2.Cu: Padmitte -> BATT_N 0.034 mm; Padmass 2.10 mm, Bohrung (Fertigmass) 1.475 mm -> Ring -1.016 mm, Rohbohrung 1,60: Lochwand -0.766 mm

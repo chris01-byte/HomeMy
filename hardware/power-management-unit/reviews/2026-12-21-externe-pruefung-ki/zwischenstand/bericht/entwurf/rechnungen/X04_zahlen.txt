@@ -1,0 +1,35 @@
+1. Taster
+Mindestdruck zum Einschalten (tDB,ON + tONT mit 22 nF)                    139 / 174 / 227 ms
+Zwangs-Aus nach tPD,MIN + tPDT (0,8/1,0/1,1 µF)                           4.33 / 6.48 / 8.9 s
+   Entwurf (WAKE_IO.md): nominal 6,48 s, Fenster 4,1 bis 9,5 s
+
+2. Leckwiderstand über Taster (J20) und Not-Halt-Kontakt (J22), z. B. durch Flüssigkeit
+J20: gilt als gedrückt unterhalb von (AON 3.193 V, VT- 0,84/1,16 V)       2.57 / 4.71 kOhm
+J20: gilt als gedrückt unterhalb von (AON 3.343 V, VT- 0,84/1,16 V)       2.36 / 4.31 kOhm
+J20: gilt als gedrückt unterhalb von (AON 3.499 V, VT- 0,84/1,16 V)       2.16 / 3.96 kOhm
+J22: Pegel bei geschlossener Schleife                                     2.55 V
+J22: Schleifenstrom geschlossen                                           1.7 mA
+J22: Not-Halt wirkt nicht, wenn der offene Kontakt überbrückt ist mit weniger als (VT- 0.89 V)3.62 kOhm
+J22: Not-Halt wirkt nicht, wenn der offene Kontakt überbrückt ist mit weniger als (VT- 1.2 V)2.19 kOhm
+
+3. Restspannung am Motion-Bus nach dem Ausschalten (nur R332; Eigenverbrauch der Antriebe nicht gerechnet)
+nur Platine: Zeit von 42 V auf 5 V                                        34.9 / 44 / 53.3 s
+alle Antriebe angeschlossen: Zeit von 42 V auf 5 V                        116 / 203 / 315 s
+Energie bei 42 V, alle Antriebe                                           2.21 / 3.82 / 5.88 J
+
+4. Laden bei eingeschaltetem Roboter mit dem mitgelieferten Ladegerät (2 A), Akkuspannung 37 V
+   wenig Last 28 W      Eigenverbrauch 0.76 A, in den Akku +1.24 A, 0 bis 95 %: 13 h
+   typisch 47 W         Eigenverbrauch 1.27 A, in den Akku +0.73 A, 0 bis 95 %: 23 h
+   viel Last 99 W       Eigenverbrauch 2.68 A, in den Akku -0.68 A, 0 bis 95 %: nie; der Akku entlädt sich trotz Ladegerät
+   ausgeschaltet: 0 bis 95 % 8.3 h (ohne Ladeverluste)
+
+5. Laufzeit und Lagerung
+Laufzeit ohne Fahrt bei 28/47/99 W aus 630 Wh x 0,9                       5.73 / 12.1 / 20.2 h
+Aus-Strom der PMU 0,60 mA: Verbrauch in 30 Tagen                          432 mAh
+nach dem Abschalten bei 31,5 V: Rest 0.35 Ah (Annahme 2/5/8 %) reicht bis zur BMS-Abschaltung24.3 Tage
+nach dem Abschalten bei 31,5 V: Rest 0.9 Ah (Annahme 2/5/8 %) reicht bis zur BMS-Abschaltung62.5 Tage
+nach dem Abschalten bei 31,5 V: Rest 1.4 Ah (Annahme 2/5/8 %) reicht bis zur BMS-Abschaltung97.2 Tage
+
+6. Zählerüberlauf der Betriebszeit
+2^31 ms                                                                   24.9 Tage
+2^32 ms                                                                   49.7 Tage

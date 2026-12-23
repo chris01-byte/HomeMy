@@ -1,0 +1,110 @@
+T03: Update-Weg im Emulator (QEMU esp_develop_9.2.2, echte storage.c und ESP-IDF 5.5.7; nur die Pruefung des gerade laufenden Programms ist uebersprungen, weil der Emulator dabei abstuerzt).
+
+== Fall 1: das gute alte Programm liegt in ota_0 (erstes Update nach dem Aufspielen ueber J21)
+I (113) boot: No factory image, trying OTA 0
+I (189) boot: Loaded app from partition at offset 0x10000
+I (1047) T03OTA: === Start 1: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (1055) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 VALID, ota_1 -
+I (1056) T03OTA: UPDATE_BEGIN: 1
+I (15991) T03OTA: UPDATE_DATA: 1 (350000 Byte)
+I (16343) T03OTA: UPDATE_END: finish 1
+I (16344) T03OTA: UPDATE_END: select 1
+I (16704) T03OTA: nach UPDATE_END: laeuft ota_0, naechster Start ota_1, Zustand ota_0 VALID, ota_1 NEW
+I (16782) T03OTA: nach UPDATE_ABORT: laeuft ota_0, naechster Start ota_0, Zustand ota_0 NEW, ota_1 NEW
+I (9618) boot: Loaded app from partition at offset 0x10000
+I (10116) T03OTA: === Start 2: storage_boot_state = PMU_BOOT_PENDING_VERIFY, other 0
+I (10127) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 PENDING_VERIFY, ota_1 NEW
+I (10205) T03OTA: keine Bestaetigung -> Frist abgelaufen -> storage_rollback_and_restart()
+I (10468) esp_ota_ops: Rollback to previously worked partition.
+I (29553) boot: Loaded app from partition at offset 0x210000
+I (11952) T03OTA: === Start 3: storage_boot_state = PMU_BOOT_PENDING_VERIFY, other 0
+I (11958) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 INVALID, ota_1 PENDING_VERIFY
+I (12026) T03OTA: keine Bestaetigung -> Frist abgelaufen -> storage_rollback_and_restart()
+E (12031) esp_ota_ops: Rollback is not possible, do not have any suitable apps in slots
+I (35412) boot: No factory image, trying OTA 0
+I (35592) boot: Loaded app from partition at offset 0x10000
+I (18571) T03OTA: === Start 4: storage_boot_state = PMU_BOOT_AFTER_ROLLBACK, other 256
+I (18572) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 INVALID, ota_1 ABORTED
+I (18650) T03OTA: normaler Neustart
+I (185) boot: No factory image, trying OTA 0
+I (305) boot: Loaded app from partition at offset 0x10000
+I (1005) T03OTA: === Start 5: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (1005) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 INVALID, ota_1 ABORTED
+I (1005) T03OTA: T03OTA FERTIG
+
+== Fall 2: das gute alte Programm liegt in ota_1 (nach einem frueheren, bestaetigten Update)
+I (54) boot: No factory image, trying OTA 0
+I (152) boot: Loaded app from partition at offset 0x10000
+I (238) T03OTA: === Start 1: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (240) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 VALID, ota_1 -
+I (1687) T03OTA: Programm uebertragen: Daten 1, UPDATE_END 1, gewaehlt 1
+I (1690) T03OTA: nach UPDATE_END (erstes Update, wird bestaetigt): laeuft ota_0, naechster Start ota_1, Zustand ota_0 VALID, ota_1 NEW
+I (1528) boot: Loaded app from partition at offset 0x210000
+I (1608) T03OTA: === Start 2: storage_boot_state = PMU_BOOT_PENDING_VERIFY, other 0
+I (1610) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 VALID, ota_1 PENDING_VERIFY
+I (1612) T03OTA: UPDATE_CONFIRM: 1
+I (1621) T03OTA: nach UPDATE_CONFIRM: das gute alte Programm liegt jetzt in ota_1: laeuft ota_1, naechster Start ota_1, Zustand ota_0 VALID, ota_1 VALID
+I (3727) T03OTA: Programm uebertragen: Daten 1, UPDATE_END 1, gewaehlt 1
+I (3728) T03OTA: nach UPDATE_END (zweites Update): laeuft ota_1, naechster Start ota_0, Zustand ota_0 NEW, ota_1 VALID
+I (3734) T03OTA: nach UPDATE_ABORT: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 NEW
+I (5909) boot: Loaded app from partition at offset 0x210000
+I (5959) T03OTA: === Start 3: storage_boot_state = PMU_BOOT_PENDING_VERIFY, other 0
+I (5960) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 PENDING_VERIFY
+I (5965) T03OTA: keine Bestaetigung -> Frist abgelaufen -> storage_rollback_and_restart()
+I (5986) esp_ota_ops: Rollback to previously worked partition.
+I (17961) boot: Loaded app from partition at offset 0x10000
+I (109) T03OTA: === Start 4: storage_boot_state = PMU_BOOT_PENDING_VERIFY, other 0
+I (111) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 PENDING_VERIFY, ota_1 INVALID
+I (116) T03OTA: keine Bestaetigung -> Frist abgelaufen -> storage_rollback_and_restart()
+E (118) esp_ota_ops: Rollback is not possible, do not have any suitable apps in slots
+I (316) boot: No factory image, trying OTA 0
+I (389) boot: Loaded app from partition at offset 0x10000
+I (489) T03OTA: === Start 5: storage_boot_state = PMU_BOOT_AFTER_ROLLBACK, other 256
+I (491) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 ABORTED, ota_1 INVALID
+I (497) T03OTA: normaler Neustart (Antriebe nicht durch Bit 12 gesperrt)
+I (1325) boot: No factory image, trying OTA 0
+I (1412) boot: Loaded app from partition at offset 0x10000
+I (1496) T03OTA: === Start 6: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (1497) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 ABORTED, ota_1 INVALID
+I (1507) T03OTA: normaler Neustart (Antriebe nicht durch Bit 12 gesperrt)
+I (4428) boot: No factory image, trying OTA 0
+I (4515) boot: Loaded app from partition at offset 0x10000
+I (4584) T03OTA: === Start 7: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (4587) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 ABORTED, ota_1 INVALID
+I (4591) T03OTA: T03OTA FERTIG
+
+== Fall 2 mit Probe der Abhilfe: nach esp_ota_set_boot_partition(run) zusaetzlich esp_ota_mark_app_valid_cancel_rollback()
+I (37) boot: No factory image, trying OTA 0
+I (83) boot: Loaded app from partition at offset 0x10000
+I (146) T03OTA: === Start 1: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (147) T03OTA: nach dem Start: laeuft ota_0, naechster Start ota_0, Zustand ota_0 VALID, ota_1 -
+I (1496) T03OTA: Programm uebertragen: Daten 1, UPDATE_END 1, gewaehlt 1
+I (1498) T03OTA: nach UPDATE_END (erstes Update, wird bestaetigt): laeuft ota_0, naechster Start ota_1, Zustand ota_0 VALID, ota_1 NEW
+I (1191) boot: Loaded app from partition at offset 0x210000
+I (1245) T03OTA: === Start 2: storage_boot_state = PMU_BOOT_PENDING_VERIFY, other 0
+I (1246) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 VALID, ota_1 PENDING_VERIFY
+I (1248) T03OTA: UPDATE_CONFIRM: 1
+I (1255) T03OTA: nach UPDATE_CONFIRM: das gute alte Programm liegt jetzt in ota_1: laeuft ota_1, naechster Start ota_1, Zustand ota_0 VALID, ota_1 VALID
+I (2681) T03OTA: Programm uebertragen: Daten 1, UPDATE_END 1, gewaehlt 1
+I (2682) T03OTA: nach UPDATE_END (zweites Update): laeuft ota_1, naechster Start ota_0, Zustand ota_0 NEW, ota_1 VALID
+I (2687) T03OTA: nach UPDATE_ABORT: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 VALID
+I (4528) boot: Loaded app from partition at offset 0x210000
+I (4564) T03OTA: === Start 3: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (4565) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 VALID
+I (4571) T03OTA: normaler Neustart (Antriebe nicht durch Bit 12 gesperrt)
+I (13760) boot: Loaded app from partition at offset 0x210000
+I (13809) T03OTA: === Start 4: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (13810) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 VALID
+I (13816) T03OTA: normaler Neustart (Antriebe nicht durch Bit 12 gesperrt)
+I (41481) boot: Loaded app from partition at offset 0x210000
+I (5726) T03OTA: === Start 5: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (5727) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 VALID
+I (5732) T03OTA: normaler Neustart (Antriebe nicht durch Bit 12 gesperrt)
+I (17244) boot: Loaded app from partition at offset 0x210000
+I (17278) T03OTA: === Start 6: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (17279) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 VALID
+I (17283) T03OTA: normaler Neustart (Antriebe nicht durch Bit 12 gesperrt)
+I (51900) boot: Loaded app from partition at offset 0x210000
+I (16157) T03OTA: === Start 7: storage_boot_state = PMU_BOOT_NORMAL, other 0
+I (16159) T03OTA: nach dem Start: laeuft ota_1, naechster Start ota_1, Zustand ota_0 NEW, ota_1 VALID
+I (16159) T03OTA: T03OTA FERTIG

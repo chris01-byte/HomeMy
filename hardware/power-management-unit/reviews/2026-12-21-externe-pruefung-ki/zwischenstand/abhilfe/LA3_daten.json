@@ -1,0 +1,940 @@
+{
+ "kennung": "LA3",
+ "bemerkung": "Zellen der Ereignistabelle: erste Rechnung | zweite Rechnung (Toleranzfälle / Ecke)",
+ "satz_empfohlen": [
+  {
+   "teil": "Elko am Systembus, neu",
+   "aenderung": "Stufe 1, Nr. 1",
+   "stufe": 1,
+   "wert": "220 µF ±20 %, 100 V, höchstens 0,05 Ω",
+   "bauform": "radial Ø 12,5 × 20 mm, Raster 5",
+   "bestellnummer": "EKYC101ELL221MK20S",
+   "ort": "Plus (99,5|103,95), Minus (94,5|103,95)",
+   "art": "layout",
+   "erledigt": [
+    "TH216",
+    "TH120"
+   ],
+   "nachweis": "ohne dieses Teil: Stopp: VS bis −56 V; Überspannungsabschaltung U3/U4"
+  },
+  {
+   "teil": "Widerstand in Reihe zum Elko, neu",
+   "aenderung": "Stufe 1, Nr. 2",
+   "stufe": 1,
+   "wert": "0,15 Ω ±1 %, 1 W, Metallstreifen",
+   "bauform": "2512",
+   "bestellnummer": "WSL2512R1500FEA",
+   "ort": "(100,15|93,45), senkrecht zwischen C410 und C409",
+   "art": "layout",
+   "erledigt": [
+    "TH216"
+   ],
+   "nachweis": "ohne dieses Teil: Stopp aus 110 A: 12 bis 17 % der Toleranzfälle unter −1 V"
+  },
+  {
+   "teil": "R7, R8, R9, R10",
+   "aenderung": "Stufe 1, Nr. 3",
+   "stufe": 1,
+   "wert": "100 Ω ±1 % statt 10 Ω",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-07100RL",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung",
+   "erledigt": [
+    "TH218",
+    "TH057"
+   ],
+   "nachweis": "ohne dieses Teil: SRC von U2 −73 V, V(DS) Q7 über 100 V"
+  },
+  {
+   "teil": "R400",
+   "aenderung": "Stufe 1, Nr. 4",
+   "stufe": 1,
+   "wert": "4,7 kΩ ±1 % statt 1 kΩ",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-074K7L",
+   "ort": "vorhandener Platz",
+   "art": "bestueckung",
+   "erledigt": [
+    "TH053",
+    "TH218"
+   ],
+   "nachweis": "ohne dieses Teil: PD gegen SRC 15,0 V: weniger als 10 % Reserve"
+  },
+  {
+   "teil": "C21, C26",
+   "aenderung": "Stufe 1, Nr. 5",
+   "stufe": 1,
+   "wert": "1 µF ±10 %, 100 V X7S statt 100 nF",
+   "bauform": "0805",
+   "bestellnummer": "C2012X7S2A105K125AB",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung",
+   "erledigt": [
+    "TH119",
+    "TH120"
+   ],
+   "nachweis": "ohne dieses Teil: IN bei Kurzschluss an J9 71 V typisch, 77 V in Toleranzfällen, Ecke 145 V"
+  },
+  {
+   "teil": "D2 Pin 2 breit an BATT_N",
+   "aenderung": "Stufe 1, Nr. 6",
+   "stufe": 1,
+   "wert": "eigene In2-Fläche, Mindestbreite 0,5 mm; dünne In1-Bahn löschen",
+   "bauform": "kein Teil",
+   "bestellnummer": "–",
+   "ort": "x 100–116, y 76–92",
+   "art": "layout",
+   "erledigt": [
+    "TH217"
+   ],
+   "nachweis": "ohne dieses Teil: Befund TH217 bliebe; für die Grenzwerte mit Nr. 1 und 7 nicht nötig"
+  },
+  {
+   "teil": "Schutzdioden an IN von U3 und U4, 2 Stück, neu",
+   "aenderung": "Stufe 2, Nr. 7",
+   "stufe": 2,
+   "wert": "Durchbruch 48 bis 53 V, 56 V bei 1 kA",
+   "bauform": "DFN 8 × 6",
+   "bestellnummer": "PTVS1-043C-H (wie D2)",
+   "ort": "(34,6|162,6) und (93,6|158,1)",
+   "art": "layout",
+   "erledigt": [
+    "TH119",
+    "TH120"
+   ],
+   "nachweis": "ohne dieses Teil: IN bei Kurzschluss an J3 in der Ecke 80 und 89 V"
+  },
+  {
+   "teil": "Filter an den Messleitungen von U2: 2 Widerstände, 2 Kondensatoren, neu",
+   "aenderung": "Stufe 2, Nr. 8",
+   "stufe": 2,
+   "wert": "2 × 4,7 Ω ±1 %; 2 × 100 nF ±5 %, 100 V, nur C0G",
+   "bauform": "0805, 1206",
+   "bestellnummer": "RC0805FR-074R7L, C3216C0G2A104J160AC",
+   "ort": "R (176,6|97,9), (182,6|98,6); C (182,4|96,1), (182,4|93,6)",
+   "art": "layout",
+   "erledigt": [
+    "TH219"
+   ],
+   "nachweis": "ohne dieses Teil: Flanke 238 V/µs, 78 % der Toleranzfälle über 60"
+  },
+  {
+   "teil": "VS von U1: Widerstand und Diode, neu; Platz C1 wird Kondensator dahinter",
+   "aenderung": "Stufe 2, Nr. 9",
+   "stufe": 2,
+   "wert": "100 Ω ±1 %; Schottky 100 V/2 A; C1 1 µF/100 V X7S",
+   "bauform": "0805, SOD-123W, 0805",
+   "bestellnummer": "RC0805FR-07100RL, PMEG10020ELRX, C2012X7S2A105K125AB",
+   "ort": "R (59,6|99,0), Diode (81,0|92,4), C1",
+   "art": "layout",
+   "erledigt": [
+    "TH036",
+    "TH035"
+   ],
+   "nachweis": "ohne dieses Teil: VS −14 V und 0,6 bis 2,2 µs unter der Rücksetzschwelle"
+  },
+  {
+   "teil": "Kondensator am Akkueingang, neu",
+   "aenderung": "Stufe 2, Nr. 10",
+   "stufe": 2,
+   "wert": "1 µF ±10 %, 100 V X7R",
+   "bauform": "1206",
+   "bestellnummer": "C3216X7R2A105K160AA",
+   "ort": "(44,0|92,6), BATT_SENSED_P nach BATT_N",
+   "art": "layout",
+   "erledigt": [
+    "TH216",
+    "TH024"
+   ],
+   "nachweis": "ohne dieses Teil: Trennen von 15 A Rückspeisung: Eingang bis −26 V (Ecke −42 V)"
+  },
+  {
+   "teil": "C4, C11",
+   "aenderung": "Stufe 2, Nr. 11",
+   "stufe": 2,
+   "wert": "C4 22 nF ±5 %, C11 10 nF ±5 %, 50 V C0G statt 1 nF",
+   "bauform": "0805",
+   "bestellnummer": "GRM21B5C1H223JA01L, C0805C103J5GACTU",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung",
+   "erledigt": [
+    "TH035",
+    "TH057"
+   ],
+   "nachweis": "ohne dieses Teil: CS+ gegen CS− von U1 0,9 V bei Überstromabschaltung (Grenze 0,3 V)"
+  },
+  {
+   "teil": "Eingang von U30: Widerstand und Diode, neu; D64 und C300 dahinter",
+   "aenderung": "Stufe 2, Nr. 12",
+   "stufe": 2,
+   "wert": "47 Ω ±1 %; Schottky 100 V/2 A",
+   "bauform": "0805, SOD-123W",
+   "bestellnummer": "RC0805FR-0747RL, PMEG10020ELRX",
+   "ort": "R (218,0|157,75), Diode (220,2|165,5)",
+   "art": "layout",
+   "erledigt": [
+    "TH019"
+   ],
+   "nachweis": "ohne dieses Teil: OUT von U30 5 bis 6 V über IN bei Freigabe auf Kurzschluss (Grenze 0,3 V)"
+  },
+  {
+   "teil": "Kondensator an MAIN_EN, neu",
+   "aenderung": "Stufe 2, Nr. 13",
+   "stufe": 2,
+   "wert": "1 nF ±5 %, 50 V C0G",
+   "bauform": "0805",
+   "bestellnummer": "C0805C102J5GACTU",
+   "ort": "(62,9|106,0) neben R29",
+   "art": "layout",
+   "erledigt": [
+    "TH046"
+   ],
+   "nachweis": "ohne dieses Teil: EN fällt bei Kurzschluss an J3 unter 0,41 V (58 bis 100 % der Toleranzfälle)"
+  },
+  {
+   "teil": "C251 und Abbruchregel der Firmware",
+   "aenderung": "Stufe 2, Nr. 14",
+   "stufe": 2,
+   "wert": "33 nF ±5 % statt 100 nF; 15 A, alle 0,2 ms, Nullabgleich, keine Busbedingung, keine selbsttätige Wiederfreigabe",
+   "bauform": "0805, X7R oder C0G",
+   "bestellnummer": "–",
+   "ort": "vorhandener Platz; Firmware",
+   "art": "firmware",
+   "erledigt": [
+    "TH047"
+   ],
+   "nachweis": "ohne dieses Teil: Q7/Q8 295 °C bei Freigabe auf Kurzschluss; mit 100 nF 177 °C"
+  },
+  {
+   "teil": "Eingang des PC-Wandlers",
+   "aenderung": "Stufe 2, Nr. 15",
+   "stufe": 2,
+   "wert": "330 µF ±20 %, mindestens 63 V, zusammen 220 bis 470 µF",
+   "bauform": "extern, Kabelbaum",
+   "bestellnummer": "–",
+   "ort": "hinter J9",
+   "art": "bestueckung",
+   "erledigt": [
+    "TH121"
+   ],
+   "nachweis": "ohne dieses Teil: PC-Abgang 0,65 bis 0,87 ms stromlos; nötig sind 165 µF"
+  },
+  {
+   "teil": "zweite Vias in den Leitungen zu U2.13, U1.2, U1.15 und U1.24",
+   "aenderung": "Stufe 2, Nr. 16",
+   "stufe": 2,
+   "wert": "je zwei Vias 0,6/0,3 mm",
+   "bauform": "kein Teil",
+   "bestellnummer": "–",
+   "ort": "siehe Abschnitt 6",
+   "art": "layout",
+   "erledigt": [
+    "TH051"
+   ],
+   "nachweis": "ohne dieses Teil: Einzelfehler, kein Grenzwert eines Ereignisses"
+  },
+  {
+   "teil": "Q1, Q2, Q3, sobald lieferbar",
+   "aenderung": "Stufe 2, Nr. 17",
+   "stufe": 2,
+   "wert": "PSMN1R0-100ASE statt -100ASF",
+   "bauform": "CCPAK1212",
+   "bestellnummer": "PSMN1R0-100ASEJ",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung",
+   "erledigt": [
+    "TH034"
+   ],
+   "nachweis": "ohne dieses Teil: Einschalten auf Kurzschluss am Systembus: SOA 0,66 bis 2,9-fach statt 0,35 bis 0,65"
+  }
+ ],
+ "satz_reserve": [
+  {
+   "teil": "Widerstände und Klemmdioden an CS+, CS−, ISCP und C von U1; 100 Ω und 100 nF an U11",
+   "grund": "Kurzschluss auf der Platine: CS− sonst −8 bis −10 V. Greift in die Messung von U1 ein. [TH035]",
+   "stufe": 3
+  },
+  {
+   "teil": "Schottkydiode V15P10 (oder 3 × STPS3H100) und 4,7 µF mit 0,33 Ω an den Drains von Q1 bis Q3",
+   "grund": "Nur gegen den Kurzschluss der Akkuleitung und nur zusammen mit der vorigen Zeile. [TH017]",
+   "stufe": 3
+  },
+  {
+   "teil": "je 0,2 Ω an C408 bis C410; 4,7 µF mit 0,15 Ω an C21 und C26",
+   "grund": "Kurzschluss auf der Platine: IN von U3/U4 sonst bis −9 V. [TH035]",
+   "stufe": 3
+  },
+  {
+   "teil": "C5 auf 2,2 nF",
+   "grund": "U1 schaltet beim Kurzschluss an J3 in 21 statt 54 % mit ab; nur Selektivität, verlängert die Abschaltzeit. [TH065]",
+   "stufe": 3
+  },
+  {
+   "teil": "C2 auf 2,2 µF/25 V in 1206",
+   "grund": "Empfehlung von TI, kein verletzter Grenzwert. [TH024]",
+   "stufe": 3
+  },
+  {
+   "teil": "Kondensator 1 µF an MAIN_COMMON",
+   "grund": "gleichwertig zu Nr. 10, nicht zusätzlich nötig",
+   "stufe": 3
+  },
+  {
+   "teil": "0,47 Ω vor C22 und C27, kräftigere D405/D406",
+   "grund": "OUT bei Kurzschluss an J9 sonst −13 V für unter 1 µs. [TH133]",
+   "stufe": 3
+  }
+ ],
+ "satz_ohne_kupfer": [
+  {
+   "teil": "Elko 220 µF mit 0,15 Ω an Drähten",
+   "wert": "wie Nr. 1 und 2",
+   "ort": "an die Lötflächen von C409, Drähte höchstens 30 mm und verdrillt, Elko kleben",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "R7 bis R10",
+   "wert": "100 Ω",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "R400",
+   "wert": "4,7 kΩ",
+   "ort": "vorhandener Platz",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "C21, C26",
+   "wert": "1 µF/100 V X7S",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "C1",
+   "wert": "0,47 µF ±10 %, 100 V X7R, 0805; GRM21BR72A474KA73L",
+   "ort": "vorhandener Platz; nicht 1 µF, sonst VS bis 81 V",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "C4, C11",
+   "wert": "22 nF und 10 nF C0G",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "1 nF C0G",
+   "wert": "C0805C102J5GACTU",
+   "ort": "auf R29 löten",
+   "art": "bestueckung"
+  },
+  {
+   "teil": "C251, Firmware, PC-Wandler",
+   "wert": "wie Nr. 14 und 15",
+   "ort": "–",
+   "art": "firmware"
+  },
+  {
+   "teil": "Q1 bis Q3",
+   "wert": "wie Nr. 17, sobald lieferbar",
+   "ort": "vorhandene Plätze",
+   "art": "bestueckung"
+  }
+ ],
+ "satz_nachruestung": [
+  "Satz ohne Kupfer",
+  "isolierter Draht ab 1 mm² von D2 Pin 2 nach C409 Pin 2"
+ ],
+ "ereignistabelle": [
+  {
+   "ereignis": "Stopp aus 45 A",
+   "groesse": "VS von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "−8 | 10",
+   "heute_unguenstig": "−8 | −20 / 3",
+   "mit_satz_typ": "40 | 40",
+   "mit_satz_unguenstig": "40 | 31 / 29",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Stopp aus 45 A",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "53,2 | 50,0",
+   "heute_unguenstig": "53,2 | 57,2 / 56,5",
+   "mit_satz_typ": "45,8 | 45,4",
+   "mit_satz_unguenstig": "46,6 | 46,4 / 46,6",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Stopp aus 80 A",
+   "groesse": "VS von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "−26 | 38",
+   "heute_unguenstig": "−26 | −51 / −37",
+   "mit_satz_typ": "38 | 38",
+   "mit_satz_unguenstig": "38 | 29 / 26",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Stopp aus 80 A",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "69,1 | 56,9",
+   "heute_unguenstig": "69,1 | 61,5 / 61,6",
+   "mit_satz_typ": "49,8 | 48,6",
+   "mit_satz_unguenstig": "49,8 | 52,2 / 50,2",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Stopp aus 110 A",
+   "groesse": "VS von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "34 | 35",
+   "heute_unguenstig": "−4 | −20 / −34",
+   "mit_satz_typ": "37 | 37",
+   "mit_satz_unguenstig": "32 | 26 / 24",
+   "stufe1": "37 / 37 | 37 / 23 / 24"
+  },
+  {
+   "ereignis": "Stopp aus 110 A",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "58,6 | 57,3",
+   "heute_unguenstig": "73,1 | 64,0 / 66,4",
+   "mit_satz_typ": "52,5 | 52,9",
+   "mit_satz_unguenstig": "54,9 | 53,9 / 52,9",
+   "stufe1": "53,1 / 60,4 | 54,5 / 55,8 / 54,5"
+  },
+  {
+   "ereignis": "Stopp aus 110 A",
+   "groesse": "SRC von U2",
+   "grenze": "−30 V",
+   "heute_typ": "4 | −4",
+   "heute_unguenstig": "−7 | −51 / −70",
+   "mit_satz_typ": "30 | 30",
+   "mit_satz_unguenstig": "26 | 20 / 12",
+   "stufe1": "30 / 30 | 30 / 20 / 12"
+  },
+  {
+   "ereignis": "Stopp aus 110 A",
+   "groesse": "Flanke an CS− von U2 (33 ns)",
+   "grenze": "60 V/µs",
+   "heute_typ": "56 | 104",
+   "heute_unguenstig": "184 | 238 / 627",
+   "mit_satz_typ": "6 | 7",
+   "mit_satz_unguenstig": "8 | 8 / 8",
+   "stufe1": "8 / 10 | 10 / 13 / 19"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "SRC von U2",
+   "grenze": "−30 V",
+   "heute_typ": "−47 | −70",
+   "heute_unguenstig": "−67 | −77 / −77",
+   "mit_satz_typ": "−4 | −5",
+   "mit_satz_unguenstig": "−19 | −10 / −45",
+   "stufe1": "−4 / −18 | −5 / −10 / −46"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "Flanke an CS− von U2 (33 ns)",
+   "grenze": "60 V/µs",
+   "heute_typ": "191 | 482",
+   "heute_unguenstig": "1320 | 751 / 1092",
+   "mit_satz_typ": "32 | 30",
+   "mit_satz_unguenstig": "51 | 33 / 54",
+   "stufe1": "101 / 220 | 82 / 160 / 277"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "65,3 | 63,7",
+   "heute_unguenstig": "91,5 | 76,9 / 117,2",
+   "mit_satz_typ": "53,9 | 54,2",
+   "mit_satz_unguenstig": "60,0 | 54,4 / 61,7",
+   "stufe1": "63,5 / 83,2 | 62,3 / 63,7 / 91,2"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "PD gegen SRC von U2",
+   "grenze": "16 V",
+   "heute_typ": "12,7 | 12,6",
+   "heute_unguenstig": "14,9 | 14,5 / 16,4",
+   "mit_satz_typ": "12,1 | 12,1",
+   "mit_satz_unguenstig": "13,6 | 13,0 / 14,0",
+   "stufe1": "12,1 / 13,6 | 12,1 / 13,0 / 14,1"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "V(DS) Q7 bis Q10",
+   "grenze": "100 V",
+   "heute_typ": "80 | 113",
+   "heute_unguenstig": "110 | 114 / 118",
+   "mit_satz_typ": "49 | 48",
+   "mit_satz_unguenstig": "61 | 50 / 91",
+   "stufe1": "51 / 64 | 49 / 51 / 94"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "VS von U1, größter Wert",
+   "grenze": "70 V",
+   "heute_typ": "58 | 62",
+   "heute_unguenstig": "74 | 68 / 86",
+   "mit_satz_typ": "55 | 55",
+   "mit_satz_unguenstig": "63 | 56 / 63",
+   "stufe1": "56 / 62 | 55 / 57 / 65"
+  },
+  {
+   "ereignis": "Kurzschluss J3, Klemme",
+   "groesse": "CS+ gegen CS− von U1",
+   "grenze": "0,3 V",
+   "heute_typ": "2,08 | 0,89",
+   "heute_unguenstig": "5,11 | 3,23 / 6,69",
+   "mit_satz_typ": "0,10 | 0,09",
+   "mit_satz_unguenstig": "0,19 | 0,12 / 0,22",
+   "stufe1": "0,90 / 2,04 | 0,36 / 0,68 / 1,64"
+  },
+  {
+   "ereignis": "Kurzschluss J3, 1 m Kabel",
+   "groesse": "SRC von U2",
+   "grenze": "−30 V",
+   "heute_typ": "7 | −24",
+   "heute_unguenstig": "−15 | −55 / −72",
+   "mit_satz_typ": "23 | 22",
+   "mit_satz_unguenstig": "22 | 13 / 9",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Kurzschluss J3, 1 m Kabel",
+   "groesse": "Flanke an CS− von U2 (33 ns)",
+   "grenze": "60 V/µs",
+   "heute_typ": "50 | 102",
+   "heute_unguenstig": "109 | 214 / 670",
+   "mit_satz_typ": "8 | 11",
+   "mit_satz_unguenstig": "11 | 12 / 16",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Kurzschluss J3, 1 m Kabel",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "54,2 | 55,8",
+   "heute_unguenstig": "57,3 | 58,7 / 63,0",
+   "mit_satz_typ": "50,2 | 51,5",
+   "mit_satz_unguenstig": "51,5 | 51,6 / 52,8",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "62,6 | 68,3",
+   "heute_unguenstig": "77,3 | 84,6 / 112,4",
+   "mit_satz_typ": "53,5 | 53,2",
+   "mit_satz_unguenstig": "54,2 | 53,3 / 59,4",
+   "stufe1": "55,3 / 55,7 | 54,1 / 54,4 / 72,7"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, 1 m",
+   "groesse": "SRC von U2",
+   "grenze": "−30 V",
+   "heute_typ": "−38 | −47",
+   "heute_unguenstig": "−51 | −63 / −72",
+   "mit_satz_typ": "−7 | −6",
+   "mit_satz_unguenstig": "−9 | −9 / −14",
+   "stufe1": "−7 / −8 | −6 / −9 / −14"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, 1 m",
+   "groesse": "IN von U3/U4, größter Wert",
+   "grenze": "67 V",
+   "heute_typ": "59,2 | 57,2",
+   "heute_unguenstig": "70,7 | 65,0 / 65,8",
+   "mit_satz_typ": "53,1 | 51,5",
+   "mit_satz_unguenstig": "59,8 | 52,5 / 51,7",
+   "stufe1": "53,9 / 64,1 | 51,6 / 53,6 / 51,8"
+  },
+  {
+   "ereignis": "Überstromabschaltung U1",
+   "groesse": "VS von U1, größter Wert",
+   "grenze": "70 V",
+   "heute_typ": "55 | 54",
+   "heute_unguenstig": "58 | 59 / 69",
+   "mit_satz_typ": "40 | 41",
+   "mit_satz_unguenstig": "41 | 41 / 42",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Überstromabschaltung U1",
+   "groesse": "CS+ gegen CS− von U1",
+   "grenze": "0,3 V",
+   "heute_typ": "0,69 | 0,27",
+   "heute_unguenstig": "1,15 | 0,86 / 2,11",
+   "mit_satz_typ": "0,13 | 0,04",
+   "mit_satz_unguenstig": "0,14 | 0,14 / 0,24",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "VS von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "−12 | −12",
+   "heute_unguenstig": "−14 | −13 / −13",
+   "mit_satz_typ": "37 | 33",
+   "mit_satz_unguenstig": "31 | 22 / 18",
+   "stufe1": "−8 / −10 | −7 / −9 / −9"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "VS von U1, größter Wert",
+   "grenze": "70 V",
+   "heute_typ": "60 | 67",
+   "heute_unguenstig": "69 | 75 / 109",
+   "mit_satz_typ": "42 | 42",
+   "mit_satz_unguenstig": "42 | 40 / 42",
+   "stufe1": "60 / 68 | 66 / 78 / 109"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "CS− von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "−11,9 | −12,0",
+   "heute_unguenstig": "−12,8 | −12,8 / −12,5",
+   "mit_satz_typ": "−7,7 | −7,5",
+   "mit_satz_unguenstig": "−7,7 | −8,7 / −10,2",
+   "stufe1": "−8,0 / −9,2 | −6,9 / −8,2 / −9,0"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "IN von U3/U4, kleinster Wert",
+   "grenze": "−0,3 V",
+   "heute_typ": "−6,1 | −6,6",
+   "heute_unguenstig": "−10,8 | −9,5 / −11,3",
+   "mit_satz_typ": "−5,4 | −6,1",
+   "mit_satz_unguenstig": "−8,8 | −7,4 / −7,8",
+   "stufe1": "−5,6 / −8,9 | −6,2 / −7,3 / −7,7"
+  },
+  {
+   "ereignis": "Rückspeisung 15 A",
+   "groesse": "VS von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "– | 43",
+   "heute_unguenstig": "– | −23 / −42",
+   "mit_satz_typ": "– | 43",
+   "mit_satz_unguenstig": "– | 34 / 33",
+   "stufe1": "– | 43 / −1 / −42"
+  },
+  {
+   "ereignis": "Wackelkontakt",
+   "groesse": "VS von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "– | 27",
+   "heute_unguenstig": "– | −2 / 1",
+   "mit_satz_typ": "– | 34",
+   "mit_satz_unguenstig": "– | 20 / 24",
+   "stufe1": "– | –"
+  },
+  {
+   "ereignis": "Kurzschluss der Akkuleitung",
+   "groesse": "CS− von U1, kleinster Wert",
+   "grenze": "−1 V",
+   "heute_typ": "−67,4 | −64,8",
+   "heute_unguenstig": "−86,6 | −75,2 / −76,0",
+   "mit_satz_typ": "−56,0 | −52,7",
+   "mit_satz_unguenstig": "−81,6 | −58,4 / −62,5",
+   "stufe1": "– | –"
+  }
+ ],
+ "zurueckgezogene_empfehlungen": [
+  {
+   "eintrag": "[TH216], [TH218], [TH120]",
+   "warum": "Elko 100 µF mit 0,3 Ω oder 220 µF mit 0,1 Ω -> 220 µF mit 0,15 Ω: 100 µF mit 0,15 Ω reißen in 17 % der Fälle ab, mit 0,3 Ω steigt IN auf 68 V"
+  },
+  {
+   "eintrag": "[TH120]",
+   "warum": "Elko zwischen TP6 und TP15 nachrüsten -> an die Lötflächen von C409"
+  },
+  {
+   "eintrag": "[TH219]",
+   "warum": "rund 5 µF Keramik nahe RSH2 -> entfällt; hilft nicht gegen den Sprung beim Eintritt des Kurzschlusses"
+  },
+  {
+   "eintrag": "[TH119]",
+   "warum": "4,7 µF in 1210 an C21/C26 -> entfällt; Schutzdioden sind gleichwertig"
+  },
+  {
+   "eintrag": "[TH219]",
+   "warum": "Filter an U2 erst in Rev B; X7R erlaubt -> Stufe 2, nur C0G"
+  },
+  {
+   "eintrag": "[TH008], [TH053]",
+   "warum": "R400 = 10 Ω oder 0 Ω, D415 weglassen -> gefährlich; 4,7 kΩ, D415 bleibt"
+  },
+  {
+   "eintrag": "[TH024], [TH036]",
+   "warum": "C1 = 1 µF ohne Widerstand -> höchstens 0,47 µF, sonst 100 Ω davor"
+  },
+  {
+   "eintrag": "[TH036]",
+   "warum": "mindestens 1 µF wirksam an VS -> rund 0,45 µF wirksam genügen"
+  },
+  {
+   "eintrag": "[TH017]",
+   "warum": "Dioden an den Drains lassen −2 bis −4 V -> −10 V typisch, −37 V ungünstig"
+  },
+  {
+   "eintrag": "[TH050], [TH051], [TH056]",
+   "warum": "R34 kleiner, C400 größer, R17 bis R20 1 MΩ -> bleiben unverändert"
+  },
+  {
+   "eintrag": "[TH017]",
+   "warum": "D1 durch einseitige oder 43-V-Diode ersetzen; Diode an J1/J2 -> bleibt falsch"
+  }
+ ],
+ "eintraege": [
+  {
+   "eintrag": "T04-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "T04-02",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "N31-02",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "N31-03",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "N31-04",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "U01-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "U01-02",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "U02-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "U02-02",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B04-03",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B04-08",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B05-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B06-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B05-06",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B16-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B16-06",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B03X-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B05X-04",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B09-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B16-02",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "B03X-42",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "L01-01",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "S06-03",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "S06-04",
+   "stand": "erledigt",
+   "grund": "mit Satz a"
+  },
+  {
+   "eintrag": "N31-01",
+   "stand": "teilweise",
+   "grund": "Schnellabschaltung der eFuses bleibt, 330 µF am PC-Wandler überbrücken sie"
+  },
+  {
+   "eintrag": "U01-03",
+   "stand": "teilweise",
+   "grund": "Überstromabschaltung erledigt, Kurzschluss auf der Platine nicht"
+  },
+  {
+   "eintrag": "U02-03",
+   "stand": "teilweise",
+   "grund": "Klemmenkurzschluss bleibt bei 0,9 V, höchstens 10 mA"
+  },
+  {
+   "eintrag": "B04-02",
+   "stand": "teilweise",
+   "grund": "VS erledigt, CS−, C und U11 erst mit Stufe 3"
+  },
+  {
+   "eintrag": "B16-10",
+   "stand": "teilweise",
+   "grund": "U1 schaltet sicher ab, Pins und IN von U3/U4 bleiben negativ"
+  },
+  {
+   "eintrag": "B16X-02",
+   "stand": "teilweise",
+   "grund": "wie N31-01"
+  },
+  {
+   "eintrag": "B03C-05",
+   "stand": "teilweise",
+   "grund": "C1, C21, C26 erledigt, C2 freiwillig"
+  },
+  {
+   "eintrag": "L02-01",
+   "stand": "teilweise",
+   "grund": "zweite Vias nur teilweise erprobt"
+  },
+  {
+   "eintrag": "S06-01",
+   "stand": "teilweise",
+   "grund": "Rückstrom bleibt, IN ist geschützt"
+  },
+  {
+   "eintrag": "N21-01",
+   "stand": "teilweise",
+   "grund": "IN von U30 gehalten, OUT 0,5 V über IN"
+  },
+  {
+   "eintrag": "W05-01",
+   "stand": "teilweise",
+   "grund": "nur vorsorglich entschärft"
+  },
+  {
+   "eintrag": "N31-05",
+   "stand": "nicht",
+   "grund": "mit Elko ohne Folge"
+  },
+  {
+   "eintrag": "U02-04",
+   "stand": "nicht",
+   "grund": "Hinweis bleibt"
+  },
+  {
+   "eintrag": "B03A-01",
+   "stand": "nicht",
+   "grund": "Kurzschluss der Akkuleitung, Entscheidung offen"
+  },
+  {
+   "eintrag": "B05X-05",
+   "stand": "nicht",
+   "grund": "Reinigung und Messung"
+  },
+  {
+   "eintrag": "B14X-01",
+   "stand": "nicht",
+   "grund": "Kupfer an D1, eigener Befund"
+  },
+  {
+   "eintrag": "T01-03",
+   "stand": "nicht",
+   "grund": "Kupfer an D1, eigener Befund"
+  },
+  {
+   "eintrag": "N39-01",
+   "stand": "nicht",
+   "grund": "Messleitungen unter D1, eigener Befund"
+  }
+ ],
+ "messungen": [
+  "**Vor der Bestellung:** Akkuschleife und Eingang des PC-Wandlers messen [TH135]; Haltespannung der PTVS1. Für Stufe 2 zusätzlich an Prüfplatinen bis 42 V und 1 A: Anlauf von U1 mit 100 Ω an VS bei 28 bis 42 V; Strommessung von U1 mit 22 nF und von U2 mit Filter auf Schwingen.",
+  "**Stromlos:** Werte von R7 bis R10, R400 und 0,15 Ω, Polung von Elko und Dioden, D2 Pin 2 gegen J2 höchstens 3 mΩ.",
+  "**Netzteil 1 A, Motion-Gate gesperrt:** T2 ohne den 0,15-Ω-Widerstand, dann mit. Ladezeit rund 10 ms, Entladezeit notieren.",
+  "**Netzteil 24 V, dann 42 V, 2 A:** Hochlauf des Motion-Gates; Abbruch der Firmware mit eingespeistem Stromsignal.",
+  "**Kondensatorbank mit kleiner Energie:** Freigabe auf 8, 5, 3, 2, 1 und 0,5 Ω, dann auf Kurzschluss; Strom beim Sperren unter 30 A.",
+  "**Quelle 42 V mit 1 bis 1,5 µH, Lastwiderstände:** Stopp aus 5 bis 60 A in Schritten von 5 A, auch ohne Wandler. VS über +20 V, Systembus unter 50 V. Danach Kurzschluss über 3 m, 1 m und 0,3 m Kabel, zuletzt an der Klemme und an J9 und J10, je bei 12, 24, 36 und 42 V: SRC über −20 V, Flanke unter 50 V/µs, IN unter 60 V. Mit Stufe 1 allein den Kurzschluss unmittelbar an der Klemme nicht bei voller Spannung versuchen.",
+  "**Akku, ohne Antriebe:** Anstecken, Einschalten, Rückspeisung mit 1, 3, 5 und 8,6 A.",
+  "**Antriebe im freigegebenen Raum:** Stopps aus 5 bis 45 A, Temperatur von Elko und Q1 bis Q3."
+ ],
+ "offen": [
+  "Entscheidung des Projektinhabers: Stufe 1, Stufe 1 mit Schutzdioden oder Stufe 1 und 2; dazu das Risiko aus [TH017] und [TH034].",
+  "PSMN1R0-100ASE war am 22. Dezember 2026 nicht lieferbar [TH234]. Der Typ von Q7 bis Q10 ist kein Ersatz (SOA-Ausnutzung bis 1,1, ein MOSFET allein 1,8 bis 2,6).",
+  "Lieferbarkeit von 100 nF C0G in 1206, 0,15 Ω in 2512 und dem Elko prüfen; Impulsfestigkeit des Widerstands vom Hersteller bestätigen lassen (bis 9 kW, 24 mJ beim Klemmenkurzschluss, 135 mJ beim Kurzschluss auf der Platine).",
+  "Rückstrom durch U3 (137 bis 278 A für unter 1 µs) und −13 V an OUT: TI nennt keinen Grenzwert für die Dauer; anfragen [TH122], [TH133].",
+  "Die Rechnungen nehmen Akkuschleife und Wandlereingänge an [TH135]. Die Probe ist kein Entwurf; die Induktivitäten der verschobenen Teile sind nicht neu berechnet.",
+  "Filter 1 kΩ/2,2 nF an U27.6 und U23.7 gehört in dieselbe Bestellung [TH220], ist hier aber weder gerechnet noch in der Kopie umgesetzt. Ebenso offen: Vias und Flächen an D1 [TH197] und die Messleitungen unter D1 [TH167]."
+ ],
+ "drc": {
+  "stufe1": {
+   "fehler": 0,
+   "warnungen": 3
+  },
+  "satz_a": {
+   "fehler": 1,
+   "fehlerort": "R33 Pin 2, Verbindungsbreite 0,21 mm",
+   "offene_verbindungen": 0,
+   "abgleich_schaltplan": 36,
+   "aufdruck": 16
+  }
+ }
+}

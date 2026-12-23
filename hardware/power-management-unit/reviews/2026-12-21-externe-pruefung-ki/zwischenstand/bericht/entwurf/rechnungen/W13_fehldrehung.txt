@@ -1,0 +1,294 @@
+D1    PTVS1_DFN8x6                                  90° auf 1 von 2, neben der Fläche: 1
+D1    PTVS1_DFN8x6                                 180° auf 2 von 2, BRÜCKE: 2 verbindet BATT_FUSED_P/BATT_N
+D1    PTVS1_DFN8x6                                 270° auf 1 von 2, neben der Fläche: 1
+D2    PTVS1_DFN8x6                                  90° auf 1 von 2, neben der Fläche: 1
+D2    PTVS1_DFN8x6                                 180° auf 2 von 2, BRÜCKE: 2 verbindet BATT_N/SYS_BUS_P
+D2    PTVS1_DFN8x6                                 270° auf 1 von 2, neben der Fläche: 1
+D40   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+D40   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+D40   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+D60   D_SMC                                         90° auf 0 von 2, neben der Fläche: 1 2
+D60   D_SMC                                        180° auf 2 von 2
+D60   D_SMC                                        270° auf 0 von 2, neben der Fläche: 1 2
+D61   D_SMC                                         90° auf 0 von 2, neben der Fläche: 1 2
+D61   D_SMC                                        180° auf 2 von 2
+D61   D_SMC                                        270° auf 0 von 2, neben der Fläche: 1 2
+D62   D_SOD-123F                                    90° auf 0 von 2, neben der Fläche: 1 2
+D62   D_SOD-123F                                   180° auf 2 von 2
+D62   D_SOD-123F                                   270° auf 0 von 2, neben der Fläche: 1 2
+D64   D_SOD-323                                     90° auf 0 von 2, neben der Fläche: 1 2
+D64   D_SOD-323                                    180° auf 2 von 2
+D64   D_SOD-323                                    270° auf 0 von 2, neben der Fläche: 1 2
+D65   D_SOD-323                                     90° auf 0 von 2, neben der Fläche: 1 2
+D65   D_SOD-323                                    180° auf 2 von 2
+D65   D_SOD-323                                    270° auf 0 von 2, neben der Fläche: 1 2
+D66   D_SOD-323                                     90° auf 0 von 2, neben der Fläche: 1 2
+D66   D_SOD-323                                    180° auf 2 von 2
+D66   D_SOD-323                                    270° auf 0 von 2, neben der Fläche: 1 2
+D400  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D400  D_SOD-523                                    180° auf 2 von 2
+D400  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D401  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D401  D_SOD-523                                    180° auf 2 von 2
+D401  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D402  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D402  D_SOD-523                                    180° auf 2 von 2
+D402  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D403  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D403  D_SOD-523                                    180° auf 2 von 2
+D403  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D404  D_SMB                                         90° auf 0 von 2, neben der Fläche: 1 2
+D404  D_SMB                                        180° auf 2 von 2
+D404  D_SMB                                        270° auf 0 von 2, neben der Fläche: 1 2
+D405  Nexperia_CFP3_SOD-123W                        90° auf 0 von 2, neben der Fläche: 1 2
+D405  Nexperia_CFP3_SOD-123W                       180° auf 2 von 2
+D405  Nexperia_CFP3_SOD-123W                       270° auf 0 von 2, neben der Fläche: 1 2
+D406  Nexperia_CFP3_SOD-123W                        90° auf 0 von 2, neben der Fläche: 1 2
+D406  Nexperia_CFP3_SOD-123W                       180° auf 2 von 2
+D406  Nexperia_CFP3_SOD-123W                       270° auf 0 von 2, neben der Fläche: 1 2
+D407  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D407  D_SOD-523                                    180° auf 2 von 2
+D407  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D408  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D408  D_SOD-523                                    180° auf 2 von 2
+D408  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D409  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D409  D_SOD-523                                    180° auf 2 von 2
+D409  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D410  D_SOD-523                                     90° auf 0 von 2, neben der Fläche: 1 2
+D410  D_SOD-523                                    180° auf 2 von 2
+D410  D_SOD-523                                    270° auf 0 von 2, neben der Fläche: 1 2
+D411  D_SOD-123FL_onsemi                            90° auf 0 von 2, neben der Fläche: 1 2
+D411  D_SOD-123FL_onsemi                           180° auf 2 von 2
+D411  D_SOD-123FL_onsemi                           270° auf 0 von 2, neben der Fläche: 1 2
+D412  D_SOD-123FL_onsemi                            90° auf 0 von 2, neben der Fläche: 1 2
+D412  D_SOD-123FL_onsemi                           180° auf 2 von 2
+D412  D_SOD-123FL_onsemi                           270° auf 0 von 2, neben der Fläche: 1 2
+D413  D_SOD-123FL_onsemi                            90° auf 0 von 2, neben der Fläche: 1 2
+D413  D_SOD-123FL_onsemi                           180° auf 2 von 2
+D413  D_SOD-123FL_onsemi                           270° auf 0 von 2, neben der Fläche: 1 2
+D414  D_SOD-123FL_onsemi                            90° auf 0 von 2, neben der Fläche: 1 2
+D414  D_SOD-123FL_onsemi                           180° auf 2 von 2
+D414  D_SOD-123FL_onsemi                           270° auf 0 von 2, neben der Fläche: 1 2
+D415  D_SOD-123                                     90° auf 0 von 2, neben der Fläche: 1 2
+D415  D_SOD-123                                    180° auf 2 von 2
+D415  D_SOD-123                                    270° auf 0 von 2, neben der Fläche: 1 2
+D416  SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+D416  SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+D416  SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+J16   JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertic  90° auf 1 von 5, neben der Fläche: 2 3 4 MP
+J16   JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertic 180° auf 0 von 5, neben der Fläche: 1 2 3 4 MP
+J16   JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertic 270° auf 1 von 5, neben der Fläche: 1 2 3 MP
+J17   JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertic  90° auf 1 von 5, neben der Fläche: 2 3 4 MP
+J17   JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertic 180° auf 0 von 5, neben der Fläche: 1 2 3 4 MP
+J17   JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertic 270° auf 1 von 5, neben der Fläche: 1 2 3 MP
+J24   JST_GH_BM03B-GHS-TBT_1x03-1MP_P1.25mm_Vertic  90° auf 1 von 4, neben der Fläche: 2 3 MP
+J24   JST_GH_BM03B-GHS-TBT_1x03-1MP_P1.25mm_Vertic 180° auf 0 von 4, neben der Fläche: 1 2 3 MP
+J24   JST_GH_BM03B-GHS-TBT_1x03-1MP_P1.25mm_Vertic 270° auf 1 von 4, neben der Fläche: 1 2 MP
+Q1    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q1    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q1    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q2    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q2    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q2    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q3    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q3    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q3    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q4    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q4    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q4    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q5    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q5    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q5    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q6    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q6    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q6    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q7    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q7    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q7    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q8    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q8    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q8    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q9    CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q9    CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q9    CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q10   CCPAK1212_SOT8000A                            90° auf 13 von 13
+Q10   CCPAK1212_SOT8000A                           180° auf 13 von 13
+Q10   CCPAK1212_SOT8000A                           270° auf 13 von 13
+Q11   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q11   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q11   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+Q20   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q20   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q20   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+Q21   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q21   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q21   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+Q40   Infineon_PG-HSOF-8-1                          90° auf 3 von 3
+Q40   Infineon_PG-HSOF-8-1                         180° auf 3 von 3
+Q40   Infineon_PG-HSOF-8-1                         270° auf 2 von 3, neben der Fläche: 2
+Q41   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q41   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q41   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+Q42   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q42   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q42   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+Q43   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q43   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q43   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+Q44   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+Q44   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+Q44   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+RSH1  CSS4J_4026_Kelvin                             90° auf 2 von 4, neben der Fläche: 1 4
+RSH1  CSS4J_4026_Kelvin                            180° auf 4 von 4
+RSH1  CSS4J_4026_Kelvin                            270° auf 2 von 4, neben der Fläche: 1 4
+RSH2  CSS4J_4026_Kelvin                             90° auf 2 von 4, neben der Fläche: 1 4
+RSH2  CSS4J_4026_Kelvin                            180° auf 4 von 4
+RSH2  CSS4J_4026_Kelvin                            270° auf 2 von 4, neben der Fläche: 1 4
+U1    VQFN_RGE24_4x4_P0.5_EP_FLOAT                  90° auf 25 von 25
+U1    VQFN_RGE24_4x4_P0.5_EP_FLOAT                 180° auf 25 von 25
+U1    VQFN_RGE24_4x4_P0.5_EP_FLOAT                 270° auf 25 von 25
+U2    VSSOP_DGX19_3x5.1_P0.5_Missing16              90° auf 8 von 19, neben der Fläche: 3 4 5 6 7 8 13 14, BRÜCKE: 1 verbindet MOTION_TEMP_DIODE/MOTION_TMR; 2 verbindet MOTION_TEMP_DIODE/MOTION_TMR; 9 verbindet MOTION_BST/unconnected-(U2-NC-Pad11); 10 verbindet MOTION_BST/unconnected-(U2-NC-Pad11)
+U2    VSSOP_DGX19_3x5.1_P0.5_Missing16             180° auf 18 von 19, neben der Fläche: 6
+U2    VSSOP_DGX19_3x5.1_P0.5_Missing16             270° auf 8 von 19, neben der Fläche: 3 4 5 6 7 8 13 14, BRÜCKE: 1 verbindet MOTION_ISCP/MOTION_VS; 2 verbindet MOTION_ISCP/MOTION_VS; 9 verbindet BATT_N/MOTION_UVLO; 10 verbindet BATT_N/MOTION_UVLO
+U3    Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.  90° auf 25 von 25
+U3    Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2. 180° auf 25 von 25
+U3    Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2. 270° auf 25 von 25
+U4    Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.  90° auf 25 von 25
+U4    Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2. 180° auf 25 von 25
+U4    Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2. 270° auf 25 von 25
+U5    SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U5    SOT-23-6                                     180° auf 6 von 6
+U5    SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U10   ESP32-S3-WROOM-1                              90° auf 1 von 41, neben der Fläche: 1 2 3 4 5 6 7 8
+U10   ESP32-S3-WROOM-1                             180° auf 18 von 41, neben der Fläche: 10 11 12 13 14 15 16 17
+U10   ESP32-S3-WROOM-1                             270° auf 1 von 41, neben der Fläche: 1 2 3 4 5 6 7 8
+U11   MSOP-10_3x3mm_P0.5mm                          90° auf 0 von 10, neben der Fläche: 1 2 3 4 5 6 7 8
+U11   MSOP-10_3x3mm_P0.5mm                         180° auf 10 von 10
+U11   MSOP-10_3x3mm_P0.5mm                         270° auf 0 von 10, neben der Fläche: 1 2 3 4 5 6 7 8
+U12   SOT-223-3_TabPin2                             90° auf 1 von 3, neben der Fläche: 2 3
+U12   SOT-223-3_TabPin2                            180° auf 3 von 3
+U12   SOT-223-3_TabPin2                            270° auf 1 von 3, neben der Fläche: 1 2
+U13   SOIC-8_3.9x4.9mm_P1.27mm                      90° auf 4 von 8, neben der Fläche: 2 3 6 7
+U13   SOIC-8_3.9x4.9mm_P1.27mm                     180° auf 8 von 8
+U13   SOIC-8_3.9x4.9mm_P1.27mm                     270° auf 4 von 8, neben der Fläche: 2 3 6 7
+U14   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U14   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U14   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U15   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U15   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U15   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U16   TSOT-23-8                                     90° auf 4 von 8, neben der Fläche: 2 3 6 7
+U16   TSOT-23-8                                    180° auf 8 von 8
+U16   TSOT-23-8                                    270° auf 4 von 8, neben der Fläche: 2 3 6 7
+U17   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+U17   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+U17   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+U18   VSSOP-8_2.3x2mm_P0.5mm                        90° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U18   VSSOP-8_2.3x2mm_P0.5mm                       180° auf 8 von 8
+U18   VSSOP-8_2.3x2mm_P0.5mm                       270° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U19   VSSOP-8_2.3x2mm_P0.5mm                        90° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U19   VSSOP-8_2.3x2mm_P0.5mm                       180° auf 8 von 8
+U19   VSSOP-8_2.3x2mm_P0.5mm                       270° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U20   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U20   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U20   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U21   TSOT-23-6                                     90° auf 4 von 6, neben der Fläche: 2 5
+U21   TSOT-23-6                                    180° auf 6 von 6
+U21   TSOT-23-6                                    270° auf 4 von 6, neben der Fläche: 2 5
+U22   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U22   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U22   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U23   VSSOP-8_2.3x2mm_P0.5mm                        90° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U23   VSSOP-8_2.3x2mm_P0.5mm                       180° auf 8 von 8
+U23   VSSOP-8_2.3x2mm_P0.5mm                       270° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U24   VSSOP-8_2.3x2mm_P0.5mm                        90° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U24   VSSOP-8_2.3x2mm_P0.5mm                       180° auf 8 von 8
+U24   VSSOP-8_2.3x2mm_P0.5mm                       270° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U25   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U25   SOT-23-6                                     180° auf 6 von 6
+U25   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U26   SOT-23                                        90° auf 1 von 3, neben der Fläche: 2 3
+U26   SOT-23                                       180° auf 0 von 3, neben der Fläche: 1 2 3
+U26   SOT-23                                       270° auf 1 von 3, neben der Fläche: 1 3
+U27   VSSOP-8_2.3x2mm_P0.5mm                        90° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U27   VSSOP-8_2.3x2mm_P0.5mm                       180° auf 8 von 8
+U27   VSSOP-8_2.3x2mm_P0.5mm                       270° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U28   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U28   SOT-23-6                                     180° auf 6 von 6
+U28   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U29   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U29   SOT-23-6                                     180° auf 6 von 6
+U29   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U30   Texas_DGN0008B_VSSOP-8-1EP_3x3mm_P0.65mm_EP2  90° auf 1 von 9, neben der Fläche: 1 2 3 4 5 6 7 8
+U30   Texas_DGN0008B_VSSOP-8-1EP_3x3mm_P0.65mm_EP2 180° auf 9 von 9
+U30   Texas_DGN0008B_VSSOP-8-1EP_3x3mm_P0.65mm_EP2 270° auf 1 von 9, neben der Fläche: 1 2 3 4 5 6 7 8
+U31   SOIC-8_3.9x4.9mm_P1.27mm                      90° auf 4 von 8, neben der Fläche: 2 3 6 7
+U31   SOIC-8_3.9x4.9mm_P1.27mm                     180° auf 8 von 8
+U31   SOIC-8_3.9x4.9mm_P1.27mm                     270° auf 4 von 8, neben der Fläche: 2 3 6 7
+U32   TSSOP-14_4.4x5mm_P0.65mm                      90° auf 0 von 14, neben der Fläche: 1 2 3 4 5 6 7 8
+U32   TSSOP-14_4.4x5mm_P0.65mm                     180° auf 14 von 14
+U32   TSSOP-14_4.4x5mm_P0.65mm                     270° auf 0 von 14, neben der Fläche: 1 2 3 4 5 6 7 8
+U33   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U33   SOT-23-6                                     180° auf 6 von 6
+U33   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U34   SSOP-4_4.4x2.6mm_P1.27mm                      90° auf 0 von 4, neben der Fläche: 1 2 3 4
+U34   SSOP-4_4.4x2.6mm_P1.27mm                     180° auf 4 von 4
+U34   SSOP-4_4.4x2.6mm_P1.27mm                     270° auf 0 von 4, neben der Fläche: 1 2 3 4
+U35   SSOP-4_4.4x2.6mm_P1.27mm                      90° auf 0 von 4, neben der Fläche: 1 2 3 4
+U35   SSOP-4_4.4x2.6mm_P1.27mm                     180° auf 4 von 4
+U35   SSOP-4_4.4x2.6mm_P1.27mm                     270° auf 0 von 4, neben der Fläche: 1 2 3 4
+U36   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U36   SOT-23-6                                     180° auf 6 von 6
+U36   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U50   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U50   SOT-23-6                                     180° auf 6 von 6
+U50   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U51   TI_DRB0008A_3x3mm_EP1.5x1.75                  90° auf 1 von 9, neben der Fläche: 1 2 3 4 5 6 7 8
+U51   TI_DRB0008A_3x3mm_EP1.5x1.75                 180° auf 9 von 9
+U51   TI_DRB0008A_3x3mm_EP1.5x1.75                 270° auf 1 von 9, neben der Fläche: 1 2 3 4 5 6 7 8
+U53   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U53   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U53   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U54   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U54   SOT-23-6                                     180° auf 6 von 6
+U54   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U55   VSSOP-8_2.3x2mm_P0.5mm                        90° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U55   VSSOP-8_2.3x2mm_P0.5mm                       180° auf 8 von 8
+U55   VSSOP-8_2.3x2mm_P0.5mm                       270° auf 0 von 8, neben der Fläche: 1 2 3 4 5 6 7 8
+U56   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U56   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U56   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U57   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U57   SOT-23-6                                     180° auf 6 von 6
+U57   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U58   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U58   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U58   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U59   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U59   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U59   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U60   TSSOP-14_4.4x5mm_P0.65mm                      90° auf 0 von 14, neben der Fläche: 1 2 3 4 5 6 7 8
+U60   TSSOP-14_4.4x5mm_P0.65mm                     180° auf 14 von 14
+U60   TSSOP-14_4.4x5mm_P0.65mm                     270° auf 0 von 14, neben der Fläche: 1 2 3 4 5 6 7 8
+U61   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U61   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U61   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U62   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U62   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U62   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U63   SOT-23-6                                      90° auf 4 von 6, neben der Fläche: 2 5
+U63   SOT-23-6                                     180° auf 6 von 6
+U63   SOT-23-6                                     270° auf 4 von 6, neben der Fläche: 2 5
+U64   SOT-23-5                                      90° auf 4 von 5, neben der Fläche: 2
+U64   SOT-23-5                                     180° auf 4 von 5, neben der Fläche: 2
+U64   SOT-23-5                                     270° auf 4 von 5, neben der Fläche: 2
+U65   TSSOP-14_4.4x5mm_P0.65mm                      90° auf 0 von 14, neben der Fläche: 1 2 3 4 5 6 7 8
+U65   TSSOP-14_4.4x5mm_P0.65mm                     180° auf 14 von 14
+U65   TSSOP-14_4.4x5mm_P0.65mm                     270° auf 0 von 14, neben der Fläche: 1 2 3 4 5 6 7 8
+U400  SSOP-4_4.4x2.6mm_P1.27mm                      90° auf 0 von 4, neben der Fläche: 1 2 3 4
+U400  SSOP-4_4.4x2.6mm_P1.27mm                     180° auf 4 von 4
+U400  SSOP-4_4.4x2.6mm_P1.27mm                     270° auf 0 von 4, neben der Fläche: 1 2 3 4
+U401  SOT-353_SC-70-5                               90° auf 4 von 5, neben der Fläche: 2
+U401  SOT-353_SC-70-5                              180° auf 4 von 5, neben der Fläche: 2
+U401  SOT-353_SC-70-5                              270° auf 4 von 5, neben der Fläche: 2

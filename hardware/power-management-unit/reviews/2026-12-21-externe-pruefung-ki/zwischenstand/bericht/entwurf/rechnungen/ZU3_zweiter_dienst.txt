@@ -1,0 +1,8 @@
+Vorher: Antriebe 3 (3 = freigegeben)
+Zweiter Start: Rückgabe 1, letzte Zeile: OSError: [Errno 98] Address already in use
+   eigene Lebenszeichen „Selbsttest“: 1; Antriebe gesperrt 0.003 s nach dem ersten; Ereignisse der PMU: []
+   Socketdatei nachher vorhanden: True
+   neue Verbindung zur lokalen Schnittstelle des laufenden Dienstes: [Errno 111] Connection refused
+   alte Verbindung der Brücke arbeitet noch: True
+   nach einem Neustart der Brücke: Lebenszeichen des Dienstes trägt Zustand [6] (6 = FAULT)
+   Brücke kann sich nicht wieder verbinden: [Errno 111] Connection refused

@@ -1,0 +1,13 @@
+Knoten 233335 Via-Kanten 938 cg 0 91 s
+NT1 gegen J2 107.5 mV, U2.6 gegen J2 72.8 mV (In2)
+   U2.6         gegen U2.6   +0.0 mV (In2)
+   C8.2         gegen U2.6  +13.9 mV (In2)
+   C13.2/R33.2  gegen U2.6  +10.0 mV (In2)
+   R31.2        gegen U2.6   +0.0 mV (In2)
+   R36.2        gegen U2.6  +10.8 mV (In2)
+   R39.2        gegen U2.6  -72.8 mV (In2)
+   C406.2       gegen U2.6   -0.0 mV (In2)
+   R59.2        gegen U2.6   +0.0 mV (In2)
+   R61.2/C28.2  gegen U2.6   +0.3 mV (In2)
+   Q11.2        gegen U2.6  +13.2 mV (In2)
+Freigabeschwelle U2: Versatz R36 x 23,6 = +0.26 V am Systembus

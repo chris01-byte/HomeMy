@@ -1,0 +1,36 @@
+ZT5 – Gegenprüfung B07X-02: Was macht FLT des LM74930-Q1, wenn EN unter V(ENF) fällt?
+Auswertung der Zustandsmaschine im unverschlüsselten TI-Modell SNOM787 (LM74930-Q1 PSpice Transient Model, lm74930_a.lib, 2023-10-19) und der
+Schwestermodelle SNOM779/778 (LM74900/LM74910), SNOM786 (LM74912), SNOM817 (LM74910H). Die Dateien werden nur gelesen.
+Danach die Folge auf der Platine: Impulslänge an MAIN_FAULT_N und an IO35 und Trefferwahrscheinlichkeit der 10-ms-Abfrage.
+Quellen: SNOSDF6 S. 6, 7, 19; Netzliste R215 47k, C407 1n, R259 330k, R410 330k, R417/R29 100k; ESP32-S3 v2.2 S. 65; FIRMWARE board.c Zeilen 178 bis 192.
+LM74930: FLT frei (FLOAT) in      CP_LOW, HGATEON, OVC_first_half_HG_on, OV_inter_state, POWEROFF, SHUTDOWN, WAIT_DEGLITCH
+LM74930: FLT low (GND) in         OCP_FLT_state, OVC_32_cycles_charge, OVC_32_cycles_discharge, OVC_TMR_90_perc, OVC_first_half_HG_off, OV_state, RETRYTIMER, SCP_state, UV_state, discharge_ctimer, discharge_ctimer_2
+Übergang nach SHUTDOWN (Zustand 6):
+   aus HGATEON                    Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher frei
+   aus RETRYTIMER                 Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus WAIT_DEGLITCH              Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher frei
+   aus discharge_ctimer           Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus discharge_ctimer_2         Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus CP_LOW                     Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher frei
+   aus OV_state                   Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus SCP_state                  Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus UV_state                   Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus OV_inter_state             Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher frei
+   aus OVC_32_cycles_discharge    Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus OVC_32_cycles_charge       Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus OCP_FLT_state              Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus OVC_TMR_90_perc            Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus OVC_first_half_HG_off      Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher low
+   aus OVC_first_half_HG_on       Bedingung EN<0,7: True, Entprellung 0.0 us, FLT vorher frei
+Fehlerzustände ohne diesen Übergang: keine
+LM74900   FLT frei in SHUTDOWN: True
+LM74910   FLT frei in SHUTDOWN: True
+LM74912   FLT frei in SHUTDOWN: True
+LM74910H  FLT frei in SHUTDOWN: True
+
+MAIN_EN 24 pF: 1,67 V -> 0,70 V nach 1.03 us, -> 0,41 V nach 1.67 us
+MAIN_EN 34 pF: 1,67 V -> 0,70 V nach 1.49 us, -> 0,41 V nach 2.41 us
+AON_3V3 3.193 V: Endwert 2.79 V, Zeitkonstante 41.6 us, unter VIL (0,825 V) 14.5 us, unter VIH (2,475 V) 90 us -> Treffer 0.15 bis 0.90 % bei 10-ms-Abfrage
+AON_3V3 3.343 V: Endwert 2.93 V, Zeitkonstante 43.6 us, unter VIL (0,825 V) 14.4 us, unter VIH (2,475 V) 82 us -> Treffer 0.14 bis 0.82 % bei 10-ms-Abfrage
+AON_3V3 3.498 V: Endwert 3.06 V, Zeitkonstante 45.7 us, unter VIL (0,825 V) 14.3 us, unter VIH (2,475 V) 75 us -> Treffer 0.14 bis 0.75 % bei 10-ms-Abfrage
+IO35 hinter R410 330k und rund 5 bis 15 pF: Zeitkonstante 1.6 bis 5.0 us; ein Flankeninterrupt sieht den Impuls, die Abfrage fast nie.

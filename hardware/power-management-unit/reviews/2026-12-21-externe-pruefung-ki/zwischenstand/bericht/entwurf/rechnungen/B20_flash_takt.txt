@@ -1,0 +1,12 @@
+Aufzeichnung schreiben (16 Sektoren löschen), Mittel und ungünstigster Fall aus 2000 Durchläufen
+  Sektorlöschung  45 ms: Dauer 0.73 s, vollständige Regelschritte im Mittel 4.1 (statt 73), längste Lücke zwischen zwei Schritten 217 ms (Mittel) / 362 ms (max.), längste Zeit ohne fallende WDI-Flanke 364 / 589 ms -> Watchdog (1360 ms) bleibt bedient
+  Sektorlöschung 150 ms: Dauer 2.41 s, vollständige Regelschritte im Mittel 4.2 (statt 241), längste Lücke zwischen zwei Schritten 720 ms (Mittel) / 1502 ms (max.), längste Zeit ohne fallende WDI-Flanke 1197 / 1954 ms -> Watchdog (1360 ms) möglich
+  Sektorlöschung 400 ms: Dauer 6.41 s, vollständige Regelschritte im Mittel 4.1 (statt 641), längste Lücke zwischen zwei Schritten 1923 ms (Mittel) / 3602 ms (max.), längste Zeit ohne fallende WDI-Flanke 3205 / 5204 ms -> Watchdog (1360 ms) spricht an
+  Sektorlöschung 500 ms: Dauer 8.01 s, vollständige Regelschritte im Mittel 4.1 (statt 801), längste Lücke zwischen zwei Schritten 2396 ms (Mittel) / 4502 ms (max.), längste Zeit ohne fallende WDI-Flanke 4000 / 6504 ms -> Watchdog (1360 ms) spricht an
+Einzelne Sektorlöschung in der Regelaufgabe selbst (Ereignisprotokoll, Verlauf, Akkusatz, Parametersatz; je 1 von 128 Einträgen):
+   45 ms Stillstand; vier zusammenfallende Löschungen  180 ms (Watchdog 1360 ms)
+  400 ms Stillstand; vier zusammenfallende Löschungen 1600 ms (Watchdog 1360 ms)
+  500 ms Stillstand; vier zusammenfallende Löschungen 2000 ms (Watchdog 1360 ms)
+Verlauf: ein Eintrag alle 10 s, Sektorwechsel alle 21 min -> Anteil der Zeit mit Stillstand 3.5e-05
+Reihenfolge: pmu_app_step schreibt Ereignisse (esp_partition_write) vor board_write; bei einem Stopp also erst Flash, dann ESP_MOTION_REQUEST low.
+Zusatzverzug je Stopp: 32-Byte-Eintrag < 1 ms (Annahme), bei 1/128 der Einträge zusätzlich eine Sektorlöschung.

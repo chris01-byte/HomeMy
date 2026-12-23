@@ -1,0 +1,36 @@
+Zeiten ab Fehler; Basis 0,5 m/s im Drehzahlbetrieb; Linux braucht 8 s zum Herunterfahren, wo nicht anders genannt
+
+Fall: Motion-Schalter leitet, Not-Halt gedrueckt
+  original  Linux antwortet nicht auf DRIVES_OFF          : Hauptschalter aus nach   7.0 s, letztes Lebenszeichen 5.27, POWEROFF_READY None, Weg 3.5 m
+  original  Linux meldet DRIVES_OFF, nur CAN-Gelenke aus  : Hauptschalter aus nach   7.0 s, letztes Lebenszeichen 5.27, POWEROFF_READY None, Weg 3.5 m
+  original  Linux meldet DRIVES_OFF, alle 16 aus          : Hauptschalter aus nach   7.0 s, letztes Lebenszeichen 5.27, POWEROFF_READY None, Weg 2.6 m
+  n35       Linux antwortet nicht auf DRIVES_OFF          : Hauptschalter aus nach   7.0 s, letztes Lebenszeichen 5.27, POWEROFF_READY None, Weg 3.5 m
+  n35       Linux meldet DRIVES_OFF, nur CAN-Gelenke aus  : Hauptschalter aus nach  23.3 s, letztes Lebenszeichen 5.27, POWEROFF_READY 13.25, Weg 11.6 m
+  n35       Linux meldet DRIVES_OFF, alle 16 aus          : Hauptschalter aus nach  23.3 s, letztes Lebenszeichen 5.27, POWEROFF_READY 13.25, Weg 2.6 m
+
+Fall: INA228 faellt aus (Schalter gesund)
+  original  Linux antwortet nicht auf DRIVES_OFF          : Hauptschalter aus nach   8.0 s, letztes Lebenszeichen 6.27, POWEROFF_READY None, Weg 0.5 m
+  original  Linux meldet DRIVES_OFF, nur CAN-Gelenke aus  : Hauptschalter aus nach   8.0 s, letztes Lebenszeichen 6.27, POWEROFF_READY None, Weg 0.5 m
+  original  Linux meldet DRIVES_OFF, alle 16 aus          : Hauptschalter aus nach   8.0 s, letztes Lebenszeichen 6.27, POWEROFF_READY None, Weg 0.5 m
+  n35       Linux antwortet nicht auf DRIVES_OFF          : Hauptschalter aus nach   8.0 s, letztes Lebenszeichen 6.27, POWEROFF_READY None, Weg 0.5 m
+  n35       Linux meldet DRIVES_OFF, nur CAN-Gelenke aus  : Hauptschalter aus nach  24.3 s, letztes Lebenszeichen 6.27, POWEROFF_READY 14.25, Weg 0.5 m
+  n35       Linux meldet DRIVES_OFF, alle 16 aus          : Hauptschalter aus nach  24.3 s, letztes Lebenszeichen 6.27, POWEROFF_READY 14.25, Weg 0.5 m
+
+Originalkern, Ablauf im Einzelnen (klebt, alle 16 aus):
+    (0.0, 'Gate zu', '')
+    (5.15, 'LM SHUTTING_DOWN', 'PMU bittet')
+    (5.25, 'LM poweroff', '')
+    (5.27, 'Linux: Dienste beendet, letztes Lebenszeichen', '')
+    (7.01, 'ESP_MAIN_HOLD = 0', '')
+
+Abhilfe N35-01 allein, DRIVES_OFF nur fuer CAN, Linux braucht 5 / 12 / 30 s:
+   5 s: aus nach 20.3 s, Weg 10.1 m; mit allen 16 abgeschaltet Weg 2.6 m
+   12 s: aus nach 27.3 s, Weg 13.6 m; mit allen 16 abgeschaltet Weg 2.6 m
+   30 s: aus nach 45.3 s, Weg 22.6 m; mit allen 16 abgeschaltet Weg 2.6 m
+
+Basis wird angehalten, sobald die PMU nicht mehr ENABLED meldet (Regel des CAN-Vertrags Z. 111, aktiv ausgelegt):
+   original: aus nach 7.0 s, Weg 0.07 m
+   n35: aus nach 7.0 s, Weg 0.07 m
+
+Ablaufverwaltung wartet auf DRIVES_OFF, bevor sie herunterfaehrt (Empfehlung W09-03), Originalkern:
+   aus nach 7.0 s, letztes Lebenszeichen 5.37, POWEROFF_READY None

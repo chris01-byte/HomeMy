@@ -1,0 +1,29 @@
+W04: Haltestrom der Arme im Stillstand gegen die Ruhestromprüfung FW-52 (12 A Motion-Strom für 2 s bei gemeldetem Stillstand, 0x0205/0x0206).
+
+Motion-Strom = alles hinter dem Motion-Gate: zwölf Gelenke im Halten, Fahrantrieb und Lift im Stillstand (Schrittmotoren mit 100 % Haltestrom ab Werk:
+Register 0x0106 „Lock current percentage“, Vorgabe 100, Modbus-Handbuch PDF-S. 78), ohne Rechner und 5 V. Mechanik angenommen (W04_bewegung.py).
+Schrittantriebe im Stillstand: 40 W bei 100 % Haltestrom, 18 W bei 50 %
+   Arm leicht 0,3 kg                    beide Arme waagrecht gestreckt                       Moment an J2/J3/J5  3.4/ 2.0/ 0.9 Nm:   88 W am Motion-Bus =  2.1/ 2.4/ 2.7 A bei 41,5/37,0/33,0 V
+   Arm leicht 0,3 kg                    Oberarm waagrecht, Unterarm 90° nach unten           Moment an J2/J3/J5  2.1/ 0.0/ 0.0 Nm:   66 W am Motion-Bus =  1.6/ 1.8/ 2.0 A bei 41,5/37,0/33,0 V
+   Arm leicht 0,3 kg                    Arbeitshaltung (Oberarm 34° angehoben, Ellbogen 92°) Moment an J2/J3/J5  2.3/ 0.9/ 0.1 Nm:   69 W am Motion-Bus =  1.7/ 1.9/ 2.1 A bei 41,5/37,0/33,0 V
+   Arm leicht 0,3 kg                    Arme hängen                                          Moment an J2/J3/J5  0.0/ 0.0/ 0.0 Nm:   58 W am Motion-Bus =  1.4/ 1.6/ 1.8 A bei 41,5/37,0/33,0 V
+   Arm mittel 1 kg                      beide Arme waagrecht gestreckt                       Moment an J2/J3/J5  6.6/ 4.3/ 2.3 Nm:  181 W am Motion-Bus =  4.4/ 4.9/ 5.6 A bei 41,5/37,0/33,0 V
+   Arm mittel 1 kg                      Oberarm waagrecht, Unterarm 90° nach unten           Moment an J2/J3/J5  3.7/ 0.0/ 0.0 Nm:   82 W am Motion-Bus =  2.0/ 2.2/ 2.5 A bei 41,5/37,0/33,0 V
+   Arm mittel 1 kg                      Arbeitshaltung (Oberarm 34° angehoben, Ellbogen 92°) Moment an J2/J3/J5  4.2/ 1.7/ 0.2 Nm:   94 W am Motion-Bus =  2.3/ 2.6/ 2.9 A bei 41,5/37,0/33,0 V
+   Arm mittel 1 kg                      Arme hängen                                          Moment an J2/J3/J5  0.0/ 0.0/ 0.0 Nm:   58 W am Motion-Bus =  1.4/ 1.6/ 1.8 A bei 41,5/37,0/33,0 V
+   Arm schwer 2 kg                      beide Arme waagrecht gestreckt                       Moment an J2/J3/J5 11.9/ 8.0/ 4.3 Nm:  500 W am Motion-Bus = 12.3/13.8/15.8 A bei 41,5/37,0/33,0 V  > 12 A
+   Arm schwer 2 kg                      Oberarm waagrecht, Unterarm 90° nach unten           Moment an J2/J3/J5  6.6/ 0.0/ 0.0 Nm:  133 W am Motion-Bus =  3.2/ 3.6/ 4.1 A bei 41,5/37,0/33,0 V
+   Arm schwer 2 kg                      Arbeitshaltung (Oberarm 34° angehoben, Ellbogen 92°) Moment an J2/J3/J5  7.6/ 3.3/ 0.3 Nm:  178 W am Motion-Bus =  4.3/ 4.9/ 5.5 A bei 41,5/37,0/33,0 V
+   Arm schwer 2 kg                      Arme hängen                                          Moment an J2/J3/J5  0.0/ 0.0/ 0.0 Nm:   58 W am Motion-Bus =  1.4/ 1.6/ 1.8 A bei 41,5/37,0/33,0 V
+   Arm mittel, ohne Zusatzuntersetzung  beide Arme waagrecht gestreckt                       Moment an J2/J3/J5 17.0/ 8.6/ 2.3 Nm:  851 W am Motion-Bus = 21.2/23.9/27.7 A bei 41,5/37,0/33,0 V  > 12 A
+   Arm mittel, ohne Zusatzuntersetzung  Oberarm waagrecht, Unterarm 90° nach unten           Moment an J2/J3/J5 11.1/ 0.0/ 0.0 Nm:  293 W am Motion-Bus =  7.1/ 8.0/ 9.1 A bei 41,5/37,0/33,0 V
+   Arm mittel, ohne Zusatzuntersetzung  Arbeitshaltung (Oberarm 34° angehoben, Ellbogen 92°) Moment an J2/J3/J5 12.7/ 3.5/ 0.2 Nm:  395 W am Motion-Bus =  9.6/10.9/12.4 A bei 41,5/37,0/33,0 V  > 12 A
+   Arm mittel, ohne Zusatzuntersetzung  Arme hängen                                          Moment an J2/J3/J5  0.0/ 0.0/ 0.0 Nm:   58 W am Motion-Bus =  1.4/ 1.6/ 1.8 A bei 41,5/37,0/33,0 V
+
+Zufällige Roboter (Spannen wie W04_streuung, zügig) in je 400 zufälligen Haltungen beider Arme:
+   Akku voll      genaue Messung                                          : über der Grenze in  0.1 % aller Haltungen, bei   0 % der Roboter in mindestens jeder zwanzigsten
+   Akku voll      IMON zeigt 4,8 A zu viel (Fehler nach B11-03/B05X-01)   : über der Grenze in  2.5 % aller Haltungen, bei  10 % der Roboter in mindestens jeder zwanzigsten
+   Akku halb      genaue Messung                                          : über der Grenze in  0.2 % aller Haltungen, bei   1 % der Roboter in mindestens jeder zwanzigsten
+   Akku halb      IMON zeigt 4,8 A zu viel (Fehler nach B11-03/B05X-01)   : über der Grenze in  4.5 % aller Haltungen, bei  14 % der Roboter in mindestens jeder zwanzigsten
+   Akku fast leer genaue Messung                                          : über der Grenze in  0.5 % aller Haltungen, bei   2 % der Roboter in mindestens jeder zwanzigsten
+   Akku fast leer IMON zeigt 4,8 A zu viel (Fehler nach B11-03/B05X-01)   : über der Grenze in  7.6 % aller Haltungen, bei  20 % der Roboter in mindestens jeder zwanzigsten

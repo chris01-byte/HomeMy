@@ -179,7 +179,7 @@
     "rechnungen/B06_koordination.txt",
     "rechnungen/W17_uv_verlauf.txt"
    ],
-   "klaerung": "Am Prototyp Quellwiderstand, Entladekurve und Stromspitzen messen und die Stufen danach endgültig festlegen. Der Projektinhaber muss zustimmen, weil die Stufen in E11 stehen. Offen ist auch, ab dem wievielten Einbruch-Stopp eine Quittung nötig wird: Hier ist es der dritte in 10 Minuten, [TH098] verlangt sie schon ab dem zweiten gleichen Ereignis."
+   "klaerung": "Am Prototyp Quellwiderstand, Entladekurve und Stromspitzen messen und die Stufen danach endgültig festlegen. Der Projektinhaber muss zustimmen, weil die Stufen in E11 stehen. Eine Quittung wird ab dem zweiten gleichen Ereignis in 10 Minuten nötig, für alle Ursachen gleich [TH098]."
   },
   {
    "thema": "TH063",
@@ -1015,7 +1015,7 @@
     "rechnungen/U06_regeln.txt",
     "rechnungen/U06_sturm.txt"
    ],
-   "klaerung": "Die Ablagezeit der Arme messen und danach arms_park_max_ms festlegen. Linux darf nach [TH285] bis zu 8 s ablegen; ein Mindestwert von 8000 ließe dann keine Reserve. Beide Zahlen gemeinsam festlegen (Startwert 10000). Der Projektinhaber muss den neuen Grenzen zustimmen."
+   "klaerung": "Festgelegt ist: Linux legt die Arme in höchstens 8 s ab, die PMU wartet mindestens 9 s, der Startwert ist 10 s [TH285]. Die Ablagezeit der Arme messen und die Werte danach prüfen. Der Projektinhaber muss den neuen Grenzen zustimmen."
   },
   {
    "thema": "TH298",

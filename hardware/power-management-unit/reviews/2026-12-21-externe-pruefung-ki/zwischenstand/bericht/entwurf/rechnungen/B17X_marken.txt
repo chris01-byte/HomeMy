@@ -1,0 +1,5 @@
+gefüllte Druckflächen: 56 Counter({True: 56})
+Marke am nächsten an Pin 1: 56 ['D40', 'D416', 'Q11', 'Q20', 'Q21', 'Q40', 'Q41', 'Q42', 'Q43', 'Q44', 'U10', 'U11', 'U12', 'U13', 'U14', 'U15', 'U16', 'U17', 'U18', 'U19', 'U20', 'U21', 'U22', 'U23', 'U24', 'U25', 'U26', 'U27', 'U28', 'U29', 'U3', 'U30', 'U31', 'U32', 'U33', 'U34', 'U35', 'U36', 'U4', 'U400', 'U401', 'U5', 'U50', 'U53', 'U54', 'U55', 'U56', 'U57', 'U58', 'U59', 'U60', 'U61', 'U62', 'U63', 'U64', 'U65']
+Marke näher an anderem Pin: []
+ICs und Transistoren ohne solche Marke: ['Q1', 'Q10', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'U1', 'U2', 'U51']
+Druck auf offenen Lötflächen: 0.0000 mm2; Bauteile mit Druck näher als 0,15 mm an einer Öffnung: 42 ['Q40', 'R218', 'TP1', 'TP10', 'TP11', 'TP12', 'TP13', 'TP14', 'TP15', 'TP16', 'TP17', 'TP18', 'TP19', 'TP2', 'TP20', 'TP21', 'TP22', 'TP23', 'TP24', 'TP25', 'TP26', 'TP27', 'TP28', 'TP29', 'TP3', 'TP30', 'TP31', 'TP32', 'TP33', 'TP34', 'TP35', 'TP36', 'TP37', 'TP38', 'TP39', 'TP4', 'TP40', 'TP5', 'TP6', 'TP7']

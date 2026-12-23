@@ -1,0 +1,79 @@
+J1 Lage (20.00 | 50.00) Drehung 0° Pads 8 punktsymmetrisch True Pad 1 bei [(-3.81, -3.81)]
+     F.Courtyard ['S_RECT (-5.50,-5.50)-(5.50,5.50)']
+     F.Fab ['S_SEGMENT (0.00,-4.30)-(-0.70,-3.40)', 'S_SEGMENT (0.00,-4.30)-(0.00,-0.70)', 'S_SEGMENT (0.00,-4.30)-(0.70,-3.40)', 'S_SEGMENT (0.00,0.70)-(0.00,4.30)', 'S_SEGMENT (0.00,4.30)-(-0.70,3.40)', 'S_SEGMENT (0.00,4.30)-(0.70,3.40)', 'S_RECT (-4.50,-4.50)-(4.50,4.50)', 'Text "M5 AXIS"']
+     Feld Reference J1 F.Silkscreen (20.0 | 43.5)
+     3D-Modell []
+J2 Lage (20.00 | 112.00) Drehung 180° Pads 8 punktsymmetrisch True Pad 1 bei [(3.81, 3.81)]
+     F.Courtyard ['S_RECT (5.50,5.50)-(-5.50,-5.50)']
+     F.Fab ['S_SEGMENT (0.00,-4.30)-(-0.70,-3.40)', 'S_SEGMENT (0.00,-4.30)-(0.70,-3.40)', 'S_SEGMENT (0.00,-0.70)-(0.00,-4.30)', 'S_SEGMENT (0.00,4.30)-(-0.70,3.40)', 'S_SEGMENT (0.00,4.30)-(0.00,0.70)', 'S_SEGMENT (0.00,4.30)-(0.70,3.40)', 'S_RECT (4.50,4.50)-(-4.50,-4.50)', 'Text "M5 AXIS"']
+     Feld Reference J2 F.Silkscreen (20.0 | 118.5)
+     3D-Modell []
+J3 Lage (222.00 | 18.00) Drehung 0° Pads 8 punktsymmetrisch True Pad 1 bei [(-3.81, -3.81)]
+     F.Courtyard ['S_RECT (-5.50,-5.50)-(5.50,5.50)']
+     F.Fab ['S_SEGMENT (0.00,-4.30)-(-0.70,-3.40)', 'S_SEGMENT (0.00,-4.30)-(0.00,-0.70)', 'S_SEGMENT (0.00,-4.30)-(0.70,-3.40)', 'S_SEGMENT (0.00,0.70)-(0.00,4.30)', 'S_SEGMENT (0.00,4.30)-(-0.70,3.40)', 'S_SEGMENT (0.00,4.30)-(0.70,3.40)', 'S_RECT (-4.50,-4.50)-(4.50,4.50)', 'Text "M5 AXIS"']
+     Feld Reference J3 F.Silkscreen (222.0 | 11.5)
+     3D-Modell []
+J4 Lage (263.00 | 50.00) Drehung 90° Pads 8 punktsymmetrisch True Pad 1 bei [(-3.81, 3.81)]
+     F.Courtyard ['S_RECT (-5.50,5.50)-(5.50,-5.50)']
+     F.Fab ['S_SEGMENT (-4.30,0.00)-(-3.40,-0.70)', 'S_SEGMENT (-4.30,0.00)-(-3.40,0.70)', 'S_SEGMENT (-4.30,0.00)-(-0.70,0.00)', 'S_SEGMENT (0.70,0.00)-(4.30,0.00)', 'S_SEGMENT (4.30,0.00)-(3.40,-0.70)', 'S_SEGMENT (4.30,0.00)-(3.40,0.70)', 'S_RECT (-4.50,4.50)-(4.50,-4.50)', 'Text "M5 AXIS"']
+     Feld Reference J4 F.Silkscreen (256.5 | 50.0)
+     3D-Modell []
+J5 Lage (252.00 | 18.00) Drehung 0° Pads 8 punktsymmetrisch True Pad 1 bei [(-3.81, -3.81)]
+     F.Courtyard ['S_RECT (-5.50,-5.50)-(5.50,5.50)']
+     F.Fab ['S_SEGMENT (0.00,-4.30)-(-0.70,-3.40)', 'S_SEGMENT (0.00,-4.30)-(0.00,-0.70)', 'S_SEGMENT (0.00,-4.30)-(0.70,-3.40)', 'S_SEGMENT (0.00,0.70)-(0.00,4.30)', 'S_SEGMENT (0.00,4.30)-(-0.70,3.40)', 'S_SEGMENT (0.00,4.30)-(0.70,3.40)', 'S_RECT (-4.50,-4.50)-(4.50,4.50)', 'Text "M5 AXIS"']
+     Feld Reference J5 F.Silkscreen (252.0 | 11.5)
+     3D-Modell []
+J6 Lage (263.00 | 82.00) Drehung 90° Pads 8 punktsymmetrisch True Pad 1 bei [(-3.81, 3.81)]
+     F.Courtyard ['S_RECT (-5.50,5.50)-(5.50,-5.50)']
+     F.Fab ['S_SEGMENT (-4.30,0.00)-(-3.40,-0.70)', 'S_SEGMENT (-4.30,0.00)-(-3.40,0.70)', 'S_SEGMENT (-4.30,0.00)-(-0.70,0.00)', 'S_SEGMENT (0.70,0.00)-(4.30,0.00)', 'S_SEGMENT (4.30,0.00)-(3.40,-0.70)', 'S_SEGMENT (4.30,0.00)-(3.40,0.70)', 'S_RECT (-4.50,4.50)-(4.50,-4.50)', 'Text "M5 AXIS"']
+     Feld Reference J6 F.Silkscreen (256.5 | 82.0)
+     3D-Modell []
+J1–J2: dx 0.0 dy 62.0 mm, lichter Abstand der 9-mm-Körper 53.0 mm
+J3–J4: dx 41.0 dy 32.0 mm, lichter Abstand der 9-mm-Körper 39.4 mm
+J5–J6: dx 11.0 dy 64.0 mm, lichter Abstand der 9-mm-Körper 55.0 mm
+J4–J5: dx 11.0 dy 32.0 mm, lichter Abstand der 9-mm-Körper 23.1 mm
+J3–J5: dx 30.0 dy 0.0 mm, lichter Abstand der 9-mm-Körper 21.0 mm
+J4–J6: dx 0.0 dy 32.0 mm, lichter Abstand der 9-mm-Körper 23.0 mm
+Bestückungsdruck auf der Platine (nicht in Footprints):
+    F.Silkscreen S_SEGMENT (4.0 | 44.0)-(5.5 | 43.0)
+    F.Silkscreen S_SEGMENT (4.0 | 44.0)-(5.5 | 45.0)
+    F.Silkscreen S_SEGMENT (4.0 | 106.0)-(5.5 | 105.0)
+    F.Silkscreen S_SEGMENT (4.0 | 106.0)-(5.5 | 107.0)
+    F.Silkscreen S_SEGMENT (5.5 | 50.0)-(10.5 | 50.0)
+    F.Silkscreen S_SEGMENT (5.5 | 112.0)-(10.5 | 112.0)
+    F.Silkscreen S_SEGMENT (8.0 | 47.5)-(8.0 | 52.5)
+    F.Silkscreen S_SEGMENT (13.0 | 44.0)-(4.0 | 44.0)
+    F.Silkscreen S_SEGMENT (13.0 | 106.0)-(4.0 | 106.0)
+    F.Silkscreen S_CIRCLE (28.4 | 50.9)-(28.7 | 50.9)
+    F.Silkscreen S_CIRCLE (35.0 | 64.7)-(35.2 | 64.7)
+    F.Silkscreen S_CIRCLE (66.9 | 99.9)-(67.0 | 99.9)
+    F.Silkscreen S_CIRCLE (67.9 | 35.0)-(68.1 | 35.0)
+    F.Silkscreen S_CIRCLE (67.9 | 60.3)-(68.1 | 60.3)
+    F.Silkscreen S_CIRCLE (67.9 | 85.0)-(68.1 | 85.0)
+    F.Silkscreen S_CIRCLE (82.1 | 25.0)-(82.4 | 25.0)
+    F.Silkscreen S_CIRCLE (82.1 | 50.0)-(82.4 | 50.0)
+    F.Silkscreen S_CIRCLE (82.1 | 75.0)-(82.4 | 75.0)
+    F.Silkscreen S_CIRCLE (108.0 | 90.3)-(108.2 | 90.3)
+    F.Silkscreen S_CIRCLE (118.4 | 50.9)-(118.7 | 50.9)
+    F.Silkscreen S_CIRCLE (162.9 | 40.0)-(163.1 | 40.0)
+    F.Silkscreen S_CIRCLE (162.9 | 75.0)-(163.1 | 75.0)
+    F.Silkscreen S_CIRCLE (166.5 | 95.4)-(166.6 | 95.4)
+    F.Silkscreen S_CIRCLE (177.1 | 30.0)-(177.4 | 30.0)
+    F.Silkscreen S_CIRCLE (177.1 | 65.0)-(177.4 | 65.0)
+    F.Silkscreen S_CIRCLE (211.6 | 236.8)-(211.7 | 236.8)
+    F.Silkscreen S_SEGMENT (231.9 | 199.0)-(235.9 | 199.0)
+    F.Silkscreen S_SEGMENT (231.9 | 207.0)-(231.9 | 199.0)
+    F.Silkscreen S_SEGMENT (235.9 | 199.0)-(235.9 | 207.0)
+    F.Silkscreen S_SEGMENT (235.9 | 207.0)-(231.9 | 207.0)
+    F.Silkscreen S_SEGMENT (244.1 | 188.0)-(248.1 | 188.0)
+    F.Silkscreen S_SEGMENT (244.1 | 197.0)-(244.1 | 188.0)
+    F.Silkscreen S_SEGMENT (248.1 | 188.0)-(248.1 | 197.0)
+    F.Silkscreen S_SEGMENT (248.1 | 197.0)-(244.1 | 197.0)
+    F.Silkscreen Text K (35.0 | 62.4)
+    F.Silkscreen Text KLEBER (233.9 | 203.0)
+    F.Silkscreen Text KLEBER (246.1 | 192.5)
+    F.Silkscreen Text PMU A.3 280x260  DRAFT - NOT RELEASED (144.0 | 8.0)
+    F.Silkscreen Text KABEL (8.5 | 42.3)
+    F.Silkscreen Text KABEL (8.5 | 104.3)
+    F.Silkscreen Text BATT + (8.0 | 55.0)
+    F.Silkscreen Text BATT - (8.0 | 115.0)

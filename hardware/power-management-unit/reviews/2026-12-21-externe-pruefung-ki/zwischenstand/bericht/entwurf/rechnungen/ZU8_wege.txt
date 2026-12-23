@@ -1,0 +1,18 @@
+Weg A (Finder) 94R5, Leitung 4.2                               blank gegen fremdes Netz  14.4 mm (J4 Klemme / J6 Hülse) | Leitung  14.0 mm (J6 Leitung / J4 Klemme) | feste Teile   5.7 mm (J5 Hülse / H2-Kopf) | Höhe 41 mm
+   mit +-10 Grad: blank mindestens 11.5, Leitung mindestens 9.2 (J6 Leitung / J4 Hülse), feste Teile mindestens 4.4 (J5 Hülse / H2-Kopf), Höhe bis 46 mm
+Weg A (Finder) 94R5, Leitung 5.5                               blank gegen fremdes Netz  14.4 mm (J4 Klemme / J6 Hülse) | Leitung  13.4 mm (J6 Leitung / J4 Klemme) | feste Teile   5.7 mm (J5 Hülse / H2-Kopf) | Höhe 45 mm
+   mit +-10 Grad: blank mindestens 11.5, Leitung mindestens 7.7 (J4 Leitung / J6 Leitung), feste Teile mindestens 4.3 (J5 Leitung / H2-Kopf), Höhe bis 50 mm
+Weg A (Finder) DIN46234, Leitung 4.2                           blank gegen fremdes Netz  15.1 mm (J6 Hülse / J4 Lasche) | Leitung  14.1 mm (J6 Leitung / J4 Klemme) | feste Teile   5.4 mm (J5 Hülse / H2-Kopf) | Höhe 39 mm
+   mit +-10 Grad: blank mindestens 12.0, Leitung mindestens 9.1 (J6 Leitung / J4 Lasche), feste Teile mindestens 4.1 (J5 Hülse / H2-Kopf), Höhe bis 44 mm
+Weg A (Finder) DIN46234, Leitung 5.5                           blank gegen fremdes Netz  15.1 mm (J6 Hülse / J4 Lasche) | Leitung  13.4 mm (J6 Leitung / J4 Klemme) | feste Teile   5.4 mm (J5 Hülse / H2-Kopf) | Höhe 43 mm
+   mit +-10 Grad: blank mindestens 12.0, Leitung mindestens 8.3 (J6 Leitung / J4 Lasche), feste Teile mindestens 4.1 (J5 Hülse / H2-Kopf), Höhe bis 48 mm
+
+
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (0, 180, 0, 180), Leitung 4.2 blank gegen fremdes Netz   6.0 mm (J4 Lasche / J6 Lasche) | Leitung   4.4 mm (J3 Leitung / J5 Hülse) | feste Teile   6.5 mm (J3 Hülse / Platine) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (180, 180, 180, 180), Leitung 4.2 blank gegen fremdes Netz  14.0 mm (J4 Lasche / J6 Lasche) | Leitung  13.4 mm (J5 Leitung / J3 Schraubenkopf) | feste Teile   6.5 mm (J3 Hülse / Platine) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (0, 180, 180, 180), Leitung 4.2 blank gegen fremdes Netz  14.0 mm (J4 Lasche / J6 Lasche) | Leitung   4.4 mm (J3 Leitung / J5 Hülse) | feste Teile   6.5 mm (J3 Hülse / Platine) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (0, 0, 0, 180), Leitung 4.2 blank gegen fremdes Netz   6.0 mm (J4 Lasche / J6 Lasche) | Leitung   6.4 mm (J4 Leitung / J6 Hülse) | feste Teile   3.4 mm (J5 Lasche / H2-Kopf) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (0, 180, 0, 180), Leitung 5.5 blank gegen fremdes Netz   6.0 mm (J4 Lasche / J6 Lasche) | Leitung   3.5 mm (J3 Leitung / J5 Leitung) | feste Teile   6.2 mm (J3 Leitung / Platine) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (180, 180, 180, 180), Leitung 5.5 blank gegen fremdes Netz  14.0 mm (J4 Lasche / J6 Lasche) | Leitung  12.8 mm (J5 Leitung / J3 Schraubenkopf) | feste Teile   6.3 mm (J3 Leitung / Platine) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (0, 180, 180, 180), Leitung 5.5 blank gegen fremdes Netz  14.0 mm (J4 Lasche / J6 Lasche) | Leitung   3.5 mm (J3 Leitung / J5 Leitung) | feste Teile   6.2 mm (J3 Leitung / Platine) | Höhe 14 mm
+Weg B (90-Grad-Schuh) Laschen J3/J5/J4/J6 = (0, 0, 0, 180), Leitung 5.5 blank gegen fremdes Netz   6.0 mm (J4 Lasche / J6 Lasche) | Leitung   5.5 mm (J4 Leitung / J6 Leitung) | feste Teile   3.4 mm (J5 Lasche / H2-Kopf) | Höhe 14 mm

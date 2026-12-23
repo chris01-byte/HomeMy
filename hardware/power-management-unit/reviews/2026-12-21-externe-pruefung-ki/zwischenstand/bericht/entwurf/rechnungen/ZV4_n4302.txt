@@ -1,0 +1,16 @@
+Dauer bis zum Öffnen der Schnittstelle -> verworfene Rahmen
+   10 s: vom Kern gesendet  357 (35.7 je s), in Schlange und Baustein 65, verworfen = can_error_count 292; älteste/jüngste wartende Meldung 0/1700 ms
+   20 s: vom Kern gesendet  707 (35.4 je s), in Schlange und Baustein 65, verworfen = can_error_count 642; älteste/jüngste wartende Meldung 0/1700 ms
+   30 s: vom Kern gesendet 1057 (35.2 je s), in Schlange und Baustein 65, verworfen = can_error_count 992; älteste/jüngste wartende Meldung 0/1700 ms
+   45 s: vom Kern gesendet 1582 (35.2 je s), in Schlange und Baustein 65, verworfen = can_error_count 1517; älteste/jüngste wartende Meldung 0/1700 ms
+   60 s: vom Kern gesendet 2107 (35.1 je s), in Schlange und Baustein 65, verworfen = can_error_count 2042; älteste/jüngste wartende Meldung 0/1700 ms
+   90 s: vom Kern gesendet 3157 (35.1 je s), in Schlange und Baustein 65, verworfen = can_error_count 3092; älteste/jüngste wartende Meldung 0/1700 ms
+  120 s: vom Kern gesendet 4208 (35.1 je s), in Schlange und Baustein 65, verworfen = can_error_count 4143; älteste/jüngste wartende Meldung 0/1700 ms
+
+Ereignisse in der Startphase (Linux öffnet die Schnittstelle nach 60 s; Akku 33,2 V; Not-Halt bei 20 s kurz offen):
+  bei Linux angekommen: [(0.0, 'POWER_ON'), (0.01, 'PARAM_SET_INVALID'), (0.05, 'PARAM_SAVED')]
+  im Flash-Protokoll:   [(0.0, 'POWER_ON'), (0.01, 'PARAM_SET_INVALID'), (0.05, 'PARAM_SAVED'), (6.31, 'RECORDING_SAVED'), (10.0, 'UV_WARN'), (20.01, 'PERMIT_LOOP_OPEN'), (26.31, 'RECORDING_SAVED')]
+  Status danach: Sperrgründe 0x0002, aktive Ereignisse ab „stopp“: 0, Unterspannungsstufe 1
+
+Zähler nach einem Neustart von Linux (45 s ohne quittierenden Teilnehmer, Antriebe gesperrt):
+  zusätzlich verworfen: 1512

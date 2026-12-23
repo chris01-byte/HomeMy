@@ -1,0 +1,135 @@
+ZU5: Dieselben Kalibriersaetze im ganzen Ablauf (unveraenderter Kern, eigene Nachbildung ZU5_welt.c).
+Alle Schwellen bleiben auf dem Startwert. Geprueft: wird jeder Wert angenommen (Status), faellt der Satz im Alltag auf,
+und wirken Ruhestrompruefung, Schalterpruefung, Ueberspannungsstopp, Temperaturstufen und Ladesperre noch?
+
+== Startwerte
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== imon_offset +200 mV
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           31.2 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom -19.11 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== 13 mV/A, +200 mV (U04-06 S43)
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           34.1 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom -15.38 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== ADC -50 mV, imon_offset -50 (richtig)
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +4.78 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== ADC -50 mV, imon_offset +50 (Vorz.)
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           21.6 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom -4.78 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== Motion 0,95 / -800 mV
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: NICHT (Bus 35.4), neue Freigabe ja; 38.0: NICHT (Bus 37.4), neue Freigabe ja; 41.0: NICHT (Bus 40.4), neue Freigabe ja
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== Motion 0,95 / -1000 mV (U04-06 S41)
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: NICHT (Bus 31.4), neue Freigabe ja; 33.5: NICHT (Bus 32.9), neue Freigabe ja; 36.0: NICHT (Bus 35.4), neue Freigabe ja; 38.0: NICHT (Bus 37.4), neue Freigabe ja; 41.0: keine Freigabe
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== beide Busse 0,95 / -800 mV
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: NICHT (Bus 35.4), neue Freigabe ja; 38.0: NICHT (Bus 37.4), neue Freigabe ja; 41.0: NICHT (Bus 40.4), neue Freigabe ja
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            kein Sofortstopp bei 45.0 V (Zustand 4)
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 37.13 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== NTC 4500 K, 9000 Ohm
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 91.2, Aus 105.4 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 30.2 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== NTC 3977 K (J15)
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 79.0, Aus 90.9 Grad C
+   2 A Ladestrom                    Laden erkannt True, Anzeige 2.00 A, Freigabe gesperrt
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 33.4 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000
+
+== Hall 1800 mV, 400 mV/A (S42)
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt False, Anzeige 0.28 A, Freigabe MOEGLICH
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom -0.38 A, Sperrbits 0x0000
+
+== Ladeschwelle 5 A
+   Werte                            alle angenommen
+   Freigabe                         True
+   Alltag                           still
+   Q7 kurz (Diode 0,55 V)           32.0: erkannt; 33.5: erkannt; 36.0: erkannt; 38.0: erkannt; 41.0: erkannt
+   Ruhestrom loest aus ab           12.0 A
+   ohne Chopper bei 44 V            Sofortstopp bei 45.0 V nach 0.01 s
+   Temperatur (Fuehler, 0,2 K/s)    Stopp 70.0, Aus 79.6 Grad C
+   2 A Ladestrom                    Laden erkannt False, Anzeige 2.00 A, Freigabe MOEGLICH
+   Anzeige in Ruhe                  Motion-Strom +0.00 A, Systembus 39.93 V (Akku 39.93), TH20 34.9 (wahr 35), Ladestrom +0.00 A, Sperrbits 0x0000

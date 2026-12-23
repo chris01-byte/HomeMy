@@ -1,0 +1,32 @@
+1) Hall-Nullpunktabgleich, kein Ladestrom, Start-Nullpunkt 1650 mV, Schwelle 0,3 A
+   1650 mV: Anzeige +0.00 A, Zustand Laden nein, CALIBRATE_HALL_ZERO DONE     (Grund 0x00), Nullpunkt danach 1650 mV, Motion-Freigabe ACCEPTED
+   1571 mV: Anzeige -0.59 A, Zustand Laden nein, CALIBRATE_HALL_ZERO REJECTED (Grund 0x41), Nullpunkt danach 1650 mV, Motion-Freigabe ACCEPTED
+   1605 mV: Anzeige -0.34 A, Zustand Laden nein, CALIBRATE_HALL_ZERO REJECTED (Grund 0x41), Nullpunkt danach 1650 mV, Motion-Freigabe ACCEPTED
+   1615 mV: Anzeige -0.26 A, Zustand Laden nein, CALIBRATE_HALL_ZERO DONE     (Grund 0x00), Nullpunkt danach 1615 mV, Motion-Freigabe ACCEPTED
+   1685 mV: Anzeige +0.26 A, Zustand Laden nein, CALIBRATE_HALL_ZERO DONE     (Grund 0x00), Nullpunkt danach 1685 mV, Motion-Freigabe ACCEPTED
+   1695 mV: Anzeige +0.34 A, Zustand Laden ja  , CALIBRATE_HALL_ZERO REJECTED (Grund 0x41), Nullpunkt danach 1650 mV, Motion-Freigabe REJECTED (Sperrgrund Laden)
+   1728 mV: Anzeige +0.59 A, Zustand Laden ja  , CALIBRATE_HALL_ZERO REJECTED (Grund 0x41), Nullpunkt danach 1650 mV, Motion-Freigabe REJECTED (Sperrgrund Laden)
+2) TH20 offen: ADC-Vollausschlag 2851 ... 3229 mV (typisch 2955 mV), TH21 36 °C
+   2851 mV: Anzeige TH20 -16.8 °C, T_SENSOR_INVALID nicht gemeldet, Motion-Freigabe ACCEPTED
+   2955 mV: Anzeige TH20 -22.5 °C, T_SENSOR_INVALID nicht gemeldet, Motion-Freigabe ACCEPTED
+   3229 mV: Anzeige TH20 -50.1 °C, T_SENSOR_INVALID nicht gemeldet, Motion-Freigabe ACCEPTED
+   3300 mV: Anzeige TH20 ungültig 0.0 °C, T_SENSOR_INVALID gemeldet, Motion-Freigabe REJECTED
+      0 mV: Anzeige TH20 ungültig 0.0 °C, T_SENSOR_INVALID gemeldet, Motion-Freigabe REJECTED
+   J15 offen (2955 mV): Anzeige -22.5 °C, T_SENSOR_INVALID nicht gemeldet
+   J15 kurz (0 mV): T_SENSOR_INVALID nicht gemeldet
+3) 55 A Akkustrom für 5 s, INA-Fühlerleitung in Ordnung: freigegeben 1, I_STOP gemeldet, Motion gestoppt
+3) 55 A Akkustrom für 5 s, INA-Fühlerleitung offen (0 A): freigegeben 1, I_STOP nicht gemeldet, Motion läuft weiter
+4) voller Akku 42,0 V, ADC-Fehler +0 mV (+0.00 V): OV_WARN nicht gemeldet
+4) voller Akku 42,0 V, ADC-Fehler +100 mV (+2.31 V): OV_WARN gemeldet
+   Bremsen, Chopper hält 43,0 V, Fehler +0 mV: freigegeben 1, OV_STOP nicht gemeldet
+   Bremsen, Chopper hält 43,0 V, Fehler +102 mV: freigegeben 1, OV_STOP gemeldet, Motion aus nach 10 ms
+5) Motion-Schalter durchlegiert (Bus = Akku - 0.6 V) bei 42 V, ADC-Fehler +0 mV: Freigabe ACCEPTED, MOTION_SWITCH_DEFECT erkannt, Zustand gesperrt
+5) Motion-Schalter durchlegiert (Bus = Akku - 0.6 V) bei 42 V, ADC-Fehler -99 mV: Freigabe ACCEPTED, MOTION_SWITCH_DEFECT erkannt, Zustand gesperrt
+5) Motion-Schalter durchlegiert (Bus = Akku - 0.8 V) bei 42 V, ADC-Fehler -99 mV: Freigabe ACCEPTED, MOTION_SWITCH_DEFECT NICHT erkannt, Zustand freigegeben
+6) Stillstand, wahrer Motion-Strom 6.4 A, ungünstigste Anzeige 12.1 A: IDLE_CURRENT ausgelöst (Antriebe aus)
+6) Stillstand, wahrer Motion-Strom 12.1 A, ungünstigste Anzeige 12.1 A: IDLE_CURRENT ausgelöst (Antriebe aus)
+6) Stillstand, wahrer Motion-Strom 17.8 A, ungünstigste Anzeige 11.9 A: IDLE_CURRENT nicht ausgelöst
+7) Akkustrom 40 A, IMON 0 A (Fühlerleitung RSH2.2 offen, U2 ohne Überstromschutz), 20 s: neue Ereignisse 0, Motion läuft
+8) Akkustrom -20 A (Rückspeisung in den Akku), 20 s: neue Ereignisse 0, Motion läuft
+9) INA228 übersteuert negativ (-327,68 A, Fühlerpad RSH1.2 offen), 8 s: MEAS_INVALID nicht gemeldet, UV_SHUTDOWN gemeldet (über die Lastkorrektur), Motion aus
+10) Motion-Bus 44,5 V, Chopper bereit, aber nicht aktiv, 5 s: OV_WARN gemeldet, CHOP_NOT_READY nicht gemeldet, OV_NO_CHOPPER_STOP nicht gemeldet, Motion läuft

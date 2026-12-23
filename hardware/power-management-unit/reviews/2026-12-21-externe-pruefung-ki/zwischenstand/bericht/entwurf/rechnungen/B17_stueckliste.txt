@@ -1,0 +1,165 @@
+BOM Zeilen 143 Teile 378 | laufende Nummern lückenlos True
+Positionen 378 eindeutig 378 | Seiten Counter({'Top': 378}) | nur BOM [] | nur Position []
+nicht vom Werk 30 Counter({'von Hand (bedrahtet)': 19, 'einpressen': 6, 'nicht bestückt': 5})
+Schaltplan in Stückliste 408 | fehlt in beiden Listen [] | zuviel []
+nicht in Stückliste laut Schaltplan 50 Counter({'TP': 40, 'NT': 10})
+DNP: ['C244', 'J13', 'R243', 'R244', 'R415']
+Entwurfspositionen 381 zusätzlich: ['FID1', 'FID2', 'FID3']
+Attribute der Teile von Hand: {'C3': (1, False), 'C10': (1, False), 'C244': (2, False), 'C246': (1, False), 'C312': (1, False), 'C313': (1, False), 'D63': (1, False), 'J1': (1, False), 'J2': (1, False), 'J3': (1, False), 'J4': (1, False), 'J5': (1, False), 'J6': (1, False), 'J7': (1, False), 'J8': (1, False), 'J9': (1, False), 'J10': (1, False), 'J11': (1, False), 'J12': (1, False), 'J13': (1, False), 'J14': (1, False), 'J15': (1, False), 'J18': (1, False), 'J20': (1, False), 'J21': (1, False), 'J22': (1, False), 'J23': (1, False), 'R243': (2, False), 'R244': (2, False), 'R415': (2, False)}
+Abweichungen: 0
+
+unterschiedliche Teilenummern 132 | Teilenummern in mehreren Zeilen:
+    GCM21BR72A104KA37L [('1', '5', '100nF100V X7R', 'C_0805_2012Metric'), ('10', '2', '100n', 'C_0805_2012Metric')]
+    C0805C102J5GACTU [('3', '7', '1nF50V5% C0G', 'C_0805_2012Metric'), ('17', '2', '1n', 'C_0805_2012Metric')]
+    SMCJ43A [('30', '1', '43V standoff TVS 1500W', 'D_SMC'), ('31', '1', '43V drain spike clamp', 'D_SMC')]
+    BM04B-GHS-TBT(LF)(SN) [('41', '1', 'CAN backbone IN', 'JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertical'), ('42', '1', 'CAN backbone OUT', 'JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertical')]
+    MMBT3904,215 [('46', '1', 'Remote temperature diode', 'SOT-23'), ('52', '1', 'Qualified local enable', 'SOT-23')]
+    2N7002,215 [('49', '1', 'NTC healthy enables driver', 'SOT-23'), ('50', '1', 'Chopper gate status isolation driver', 'SOT-23')]
+    RC0805FR-0710RL [('53', '10', '10R 1%', 'R_0805_2012Metric'), ('86', '3', '10', 'R_0805_2012Metric')]
+    RC0805FR-07100KL [('63', '24', '100k', 'R_0805_2012Metric'), ('69', '1', '100K 1%', 'R_0805_2012Metric')]
+    RC0805FR-071ML [('73', '2', '1M 1%', 'R_0805_2012Metric'), ('83', '3', '1M', 'R_0805_2012Metric')]
+    VOS618A-3T [('136', '1', 'Isolated analog fault', 'SSOP-4_4.4x2.6mm_P1.27mm'), ('137', '1', 'Isolated chopper active', 'SSOP-4_4.4x2.6mm_P1.27mm'), ('142', '1', 'Isolated chopper ready', 'SSOP-4_4.4x2.6mm_P1.27mm')]
+
+  1   5 GCM21BR72A104KA37L         100nF100V X7R                                 C_0805_2012Metric                               SMD C1,C8,C21,C26,C30
+  2   1 C1206C105K3RACTU           1uF25V X7R                                    C_1206_3216Metric                               SMD C2
+  3   7 C0805C102J5GACTU           1nF50V5% C0G                                  C_0805_2012Metric                               SMD C4,C5,C11,C12,C13,C31,C407
+  4   2 C2012X5R0J476M125AC        47uF6.3V X5R                                  C_0805_2012Metric                               SMD C6,C406
+  5  46 GRM21BR71C104KA01L         100n                                          C_0805_2012Metric                               SMD C7,C205,C206,C207,C208,C209,C210,C211,C212,C213,C214,C215,C2
+  6   2 C1206C475K3RACTU           4.7uF25V X7R                                  C_1206_3216Metric                               SMD C9,C29
+  7   2 C0805C223J5GACTU           22nF50V5% C0G                                 C_0805_2012Metric                               SMD C20,C25
+  8   2 C1210C105K1RACTU           1uF100V X7R                                   C_1210_3225Metric                               SMD C22,C27
+  9   1 C0805C103J5GACTU           10nF50V5% C0G                                 C_0805_2012Metric                               SMD C28
+ 10   2 GCM21BR72A104KA37L         100n                                          C_0805_2012Metric                               SMD C200,C241
+ 11   4 GRM21BR71C105KA01L         1u                                            C_0805_2012Metric                               SMD C201,C204,C254,C402
+ 12   1 C0805C103K5RACTU           10n                                           C_0805_2012Metric                               SMD C202
+ 13   1 GRM21B5C1H223JA01L         22n                                           C_0805_2012Metric                               SMD C203
+ 14   3 GRM21BR61A106KE19L         10u                                           C_0805_2012Metric                               SMD C237,C238,C239
+ 15   1 GRM21BR72A103KA01L         10n                                           C_0805_2012Metric                               SMD C242
+ 16   1 GRM31A5C3A102JW01D         1n                                            C_1206_3216Metric                               SMD C245
+ 17   2 C0805C102J5GACTU           1n                                            C_0805_2012Metric                               SMD C247,C249
+ 18   1 C3216X7R2A105K160AA        1uF 100V                                      C_1206_3216Metric                               SMD C300
+ 19   1 C3225X7R1E106K250AC        10uF 25V                                      C_1210_3225Metric                               SMD C301
+ 20   6 GRM188R71H104KA93D         100nF 50V                                     C_0603_1608Metric                               SMD C302,C304,C307,C308,C310,C311
+ 21   1 GRM21BR71E225KA73L         2.2uF 25V                                     C_0805_2012Metric                               SMD C303
+ 22   2 GRM1885C1H101JA01D         100pF 50V C0G                                 C_0603_1608Metric                               SMD C305,C306
+ 23   1 GRM21BR71E105KA99L         1uF 25V                                       C_0805_2012Metric                               SMD C309
+ 24   1 C1206C473J1GACTU           47nF100V5% C0G                                C_1206_3216Metric                               SMD C400
+ 25   1 C2012X5R1E156M125AC        15uF25V X5R                                   C_0805_2012Metric                               SMD C401
+ 26   1 GRM21BR60J226ME39L         22uF6.3V X5R                                  C_0805_2012Metric                               SMD C405
+ 27   3 C3225X7S2A475K200AB        4.7uF100V X7S                                 C_1210_3225Metric                               SMD C408,C409,C410
+ 28   2 PTVS1-043C-H               43V bidirectional low-clamp TVS               PTVS1_DFN8x6                                    SMD D1,D2
+ 29   1 ESD2CAN24DBZRQ1            ESD2CAN24DBZRQ1                               SOT-23                                          SMD D40
+ 30   1 SMCJ43A                    43V standoff TVS 1500W                        D_SMC                                           SMD D60
+ 31   1 SMCJ43A                    43V drain spike clamp                         D_SMC                                           SMD D61
+ 32   1 BZT52H-C15,115             15V gate clamp                                D_SOD-123F                                      SMD D62
+ 33   1 BAT46WS-E3-08              BAT46WS 100V Schottky                         D_SOD-323                                       SMD D64
+ 34   2 1N4148WS-E3-08             Analog fault OR                               D_SOD-323                                       SMD D65,D66
+ 35   8 TPD1E10B06DYAR             TPD1E10B06                                    D_SOD-523                                       SMD D400,D401,D402,D403,D407,D408,D409,D410
+ 36   1 STPS3H100U                 STPS3H100U 100V 3A                            D_SMB                                           SMD D404
+ 37   2 PMEG10020ELRX              PMEG10020ELR 100V 2A                          Nexperia_CFP3_SOD-123W                          SMD D405,D406
+ 38   4 MBR140SFT1G                MBR140SF 40V 1A                               D_SOD-123FL_onsemi                              SMD D411,D412,D413,D414
+ 39   1 BZT52C15-7-F               BZT52C15 15V                                  D_SOD-123                                       SMD D415
+ 40   1 BAT54S,215                 BAT54S                                        SOT-23                                          SMD D416
+ 41   1 BM04B-GHS-TBT(LF)(SN)      CAN backbone IN                               JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertical  SMD J16
+ 42   1 BM04B-GHS-TBT(LF)(SN)      CAN backbone OUT                              JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertical  SMD J17
+ 43   1 BM03B-GHS-TBT(LF)(SN)      BM03B-GHS-TBT Hall sensor                     JST_GH_BM03B-GHS-TBT_1x03-1MP_P1.25mm_Vertical  SMD J24
+ 44   6 PSMN1R0-100ASFJ            100V N-MOS .99mR@25C/2.3mR@175C 10V           CCPAK1212_SOT8000A                              SMD Q1,Q2,Q3,Q4,Q5,Q6
+ 45   4 PSMN1R4-100ASEJ            100V N-MOS 1.36mR@25C linear-mode             CCPAK1212_SOT8000A                              SMD Q7,Q8,Q9,Q10
+ 46   1 MMBT3904,215               Remote temperature diode                      SOT-23                                          SMD Q11
+ 47   2 BSS138BK,215               BSS138BK,215                                  SOT-23                                          SMD Q20,Q21
+ 48   1 IPT015N10N5ATMA1           100V chopper NMOS                             Infineon_PG-HSOF-8-1                            SMD Q40
+ 49   1 2N7002,215                 NTC healthy enables driver                    SOT-23                                          SMD Q41
+ 50   1 2N7002,215                 Chopper gate status isolation driver          SOT-23                                          SMD Q42
+ 51   1 BSS84,215                  Qualified fault LED power                     SOT-23                                          SMD Q43
+ 52   1 MMBT3904,215               Qualified local enable                        SOT-23                                          SMD Q44
+ 53  10 RC0805FR-0710RL            10R 1%                                        R_0805_2012Metric                               SMD R1,R2,R3,R4,R5,R6,R7,R8,R9,R10
+ 54  10 RC0805FR-0710ML            10M 1%                                        R_0805_2012Metric                               SMD R11,R12,R13,R14,R15,R16,R17,R18,R19,R20
+ 55   1 RT0805BRD0749R9L           49R9 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R21
+ 56   1 RT0805BRD0714K7L           14K7 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R22
+ 57   1 RT0805BRD073K65L           3K65 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R23
+ 58   2 RT0805BRD07100KL           100K 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R24,R33
+ 59   1 RT0805BRD07523KL           523K 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R25
+ 60   1 RT0805BRD0710K1L           10K1 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R26
+ 61   1 RT0805BRD07732KL           732K 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R27
+ 62  11 RT0805BRD0710KL            10K 0.1% 25ppm/K                              R_0805_2012Metric                               SMD R28,R36,R42,R44,R48,R52,R54,R58,R59,R61,R63
+ 63  24 RC0805FR-07100KL           100k                                          R_0805_2012Metric                               SMD R29,R203,R212,R214,R219,R222,R234,R235,R236,R247,R249,R250,R
+ 64   1 RT0805BRD07100RL           100R 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R30
+ 65   1 RT0805BRD0739K7L           39K7 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R31
+ 66   1 RT0805BRD072K74L           2K74 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R32
+ 67   1 RC0805FR-07180KL           180K 1%                                       R_0805_2012Metric                               SMD R34
+ 68   2 RT0805BRD07226KL           226K 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R35,R62
+ 69   1 RC0805FR-07100KL           100K 1%                                       R_0805_2012Metric                               SMD R39
+ 70   1 RT0805BRD076K04L           6K04 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R40
+ 71   4 RT0805BRD07191KL           191K 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R41,R47,R51,R57
+ 72   2 RT0805BRD07402KL           402K 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R43,R53
+ 73   2 RC0805FR-071ML             1M 1%                                         R_0805_2012Metric                               SMD R45,R55
+ 74   2 RC0805FR-0782KL            82K 1%                                        R_0805_2012Metric                               SMD R46,R56
+ 75   1 RT0805BRD079K09L           9K09 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R50
+ 76   1 RT0805BRD0720KL            20K 0.1% 25ppm/K                              R_0805_2012Metric                               SMD R60
+ 77   1 RT0805BRD07301RL           301R 0.1% 25ppm/K                             R_0805_2012Metric                               SMD R64
+ 78   2 RC2010FK-074K99L           4.99k                                         R_2010_5025Metric                               SMD R200,R201
+ 79   1 RC0805FR-07174KL           174k                                          R_0805_2012Metric                               SMD R202
+ 80  27 RC0805FR-0710KL            10k                                           R_0805_2012Metric                               SMD R204,R211,R213,R216,R217,R220,R221,R228,R229,R230,R231,R232,
+ 81   7 RC0805FR-071KL             1k                                            R_0805_2012Metric                               SMD R205,R218,R240,R400,R402,R404,R414
+ 82   2 RC0805FR-0747KL            47k                                           R_0805_2012Metric                               SMD R206,R215
+ 83   3 RC0805FR-071ML             1M                                            R_0805_2012Metric                               SMD R207,R209,R245
+ 84   1 RC0805FR-07120KL           120k                                          R_0805_2012Metric                               SMD R208
+ 85   1 RC0805FR-07887KL           887k                                          R_0805_2012Metric                               SMD R210
+ 86   3 RC0805FR-0710RL            10                                            R_0805_2012Metric                               SMD R223,R224,R225
+ 87   4 RC0805FR-074K7L            4.7k                                          R_0805_2012Metric                               SMD R226,R227,R262,R405
+ 88   1 RC0805FR-071K5L            1.5k                                          R_0805_2012Metric                               SMD R238
+ 89   2 RC0805FR-07220RL           220R                                          R_0805_2012Metric                               SMD R239,R401
+ 90   1 RC0805FR-07330RL           330                                           R_0805_2012Metric                               SMD R248
+ 91   2 RC0805FR-07330KL           330k                                          R_0805_2012Metric                               SMD R259,R410
+ 92   1 TNPW080575K0BEEA           75.0k 0.1%                                    R_0805_2012Metric                               SMD R300
+ 93  11 TNPW080510K0BEEA           10.0k 0.1%                                    R_0805_2012Metric                               SMD R301,R304,R307,R309,R310,R311,R313,R316,R318,R324,R327
+ 94   1 TNPW0805160KBEEA           160k 0.1%                                     R_0805_2012Metric                               SMD R302
+ 95   1 TNPW08051K40BEEA           1.40k 0.1%                                    R_0805_2012Metric                               SMD R303
+ 96   2 TNPW08051M00BEEA           1.00M 0.1%                                    R_0805_2012Metric                               SMD R305,R306
+ 97   1 TNPW0805174KBEEA           174k 0.1%                                     R_0805_2012Metric                               SMD R308
+ 98   1 TNPW080590K9BEEA           90.9k 0.1%                                    R_0805_2012Metric                               SMD R312
+ 99   2 TNPW08051K00BEEA           1.00k 0.1%                                    R_0805_2012Metric                               SMD R314,R328
+100   4 TNPW0805100KBEEA           100k 0.1%                                     R_0805_2012Metric                               SMD R315,R317,R329,R330
+101   1 TNPW080510R0BEEA           10.0 0.1%                                     R_0805_2012Metric                               SMD R319
+102   1 TNPW08052R20FEEA           2.20 1%                                       R_0805_2012Metric                               SMD R320
+103   1 TNPW080547K0BEEA           47.0k 0.1%                                    R_0805_2012Metric                               SMD R321
+104   2 TNPW08054K70BEEA           4.70k 0.1%                                    R_0805_2012Metric                               SMD R322,R323
+105   1 TNPW0805117KBEEA           117k 0.1%                                     R_0805_2012Metric                               SMD R325
+106   1 TNPW080524K9BEEA           24.9k 0.1%                                    R_0805_2012Metric                               SMD R326
+107   1 TNPW0805690KBEEA           690k 0.1%                                     R_0805_2012Metric                               SMD R331
+108   1 TNPW120622K0FEEA           22.0k1% motion-bulk discharge                 R_1206_3216Metric                               SMD R332
+109   1 RC0805FR-0722KL            22k                                           R_0805_2012Metric                               SMD R406
+110   2 RC0805FR-07100RL           100R                                          R_0805_2012Metric                               SMD R418,R419
+111   2 CSS4J-4026R-L500F          0.5mR 1% four-terminal10W@70C terminal        CSS4J_4026_Kelvin                               SMD RSH1,RSH2
+112   2 NCP18XH103F03RB            10k NTC B3380 1%                              R_0603_1608Metric                               SMD TH20,TH21
+113   1 LM74930QRGERQ1             LM74930-Q1                                    VQFN_RGE24_4x4_P0.5_EP_FLOAT                    SMD U1
+114   1 TPS48110AQDGXRQ1           TPS48110-Q1                                   VSSOP_DGX19_3x5.1_P0.5_Missing16                SMD U2
+115   2 TPS26631RGER               TPS26631 eFuse latch-off                      Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x  SMD U3,U4
+116   1 TLV3011BIDBVR              Latched motion SYS undervoltage detector      SOT-23-6                                        SMD U5
+117   1 ESP32-S3-WROOM-1-N8        ESP32-S3-WROOM-1-N8                           ESP32-S3-WROOM-1                                SMD U10
+118   1 INA228AIDGSR               INA228AIDGSR                                  MSOP-10_3x3mm_P0.5mm                            SMD U11
+119   1 TLV1117LV33DCYR            TLV1117LV33DCYR                               SOT-223-3_TabPin2                               SMD U12
+120   1 TCAN1042HGVDRQ1            TCAN1042HGVDRQ1                               SOIC-8_3.9x4.9mm_P1.27mm                        SMD U13
+121   1 SN74AHCT1G125DBVR          SN74AHCT1G125DBVR                             SOT-23-5                                        SMD U14
+122   1 LT3014BIS5#TRPBF           LT3014BIS5#TRPBF                              SOT-23-5                                        SMD U15
+123   1 LTC2954ITS8-1#TRPBF        LTC2954ITS8-1#TRPBF                           TSOT-23-8                                       SMD U16
+124   1 TPS3839K33DBZR             TPS3839K33DBZR                                SOT-23                                          SMD U17
+125   4 SN74LVC1G74DCUR            SN74LVC1G74DCUR                               VSSOP-8_2.3x2mm_P0.5mm                          SMD U18,U23,U27,U55
+126   2 SN74LVC2G00DCUR            SN74LVC2G00DCUR                               VSSOP-8_2.3x2mm_P0.5mm                          SMD U19,U24
+127   4 SN74LVC1G14DBVR            SN74LVC1G14DBVR                               SOT-23-5                                        SMD U20,U53,U56,U59
+128   1 LTC6993IS6-1#TRPBF         LTC6993IS6-1#TRPBF                            TSOT-23-6                                       SMD U21
+129   2 SN74LVC1G32DBVR            SN74LVC1G32DBVR                               SOT-23-5                                        SMD U22,U58
+130   7 SN74LVC1G11DBVR            SN74LVC1G11DBVR                               SOT-23-6                                        SMD U25,U28,U29,U50,U54,U57,U63
+131   1 TPS3839G33DBZR             TPS3839G33DBZR                                SOT-23                                          SMD U26
+132   1 TPS7A4001DGNR              100V LDO, nominal 10V                         Texas_DGN0008B_VSSOP-8-1EP_3x3mm_P0.65mm_EP2x3  SMD U30
+133   1 REF5025IDR                 2.5V high-grade reference                     SOIC-8_3.9x4.9mm_P1.27mm                        SMD U31
+134   1 LM339BIPWR                 Independent analog chopper/OV/NTC window      TSSOP-14_4.4x5mm_P0.65mm                        SMD U32
+135   1 UCC27511DBVR               4A source/8A sink driver                      SOT-23-6                                        SMD U33
+136   1 VOS618A-3T                 Isolated analog fault                         SSOP-4_4.4x2.6mm_P1.27mm                        SMD U34
+137   1 VOS618A-3T                 Isolated chopper active                       SSOP-4_4.4x2.6mm_P1.27mm                        SMD U35
+138   1 TPS3808G01DBVR             Reference qualification 12..28ms              SOT-23-6                                        SMD U36
+139   1 TPS3431SDRBR               TPS3431SDRBR                                  TI_DRB0008A_3x3mm_EP1.5x1.75                    SMD U51
+140   2 TMUX1511PWR                TMUX1511PWR                                   TSSOP-14_4.4x5mm_P0.65mm                        SMD U60,U65
+141   3 SN74LVC1G17DBVR            SN74LVC1G17DBVR                               SOT-23-5                                        SMD U61,U62,U64
+142   1 VOS618A-3T                 Isolated chopper ready                        SSOP-4_4.4x2.6mm_P1.27mm                        SMD U400
+143   1 TPS22943DCKR               TPS22943 40mA current-limited switch          SOT-353_SC-70-5                                 SMD U401

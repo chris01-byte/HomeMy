@@ -1,0 +1,213 @@
+GES Z.31   378 Bauteile vom Werk, 17 von Hand, 5 eingepresst, 4 unbestückt                | Stückliste: 378 Werk, 19 von Hand, 6 einpressen, 5 unbestückt = 408; 17/5/4 sind Zeilenzahlen | FALSCH UND IRREFÜHREND
+GES Z.41   RSH1 0,5 mΩ                                                                    | CSS4J-4026R-L500F | stimmt
+GES Z.43   Q1–Q6 PSMN1R0-100ASFJ                                                          | Q1–Q6 | stimmt
+GES Z.48   Q7–Q10 PSMN1R4-100ASEJ                                                         | Q7–Q10 | stimmt
+GES Z.57   2 × 8,2 Ω                                                                      | externe Stückliste EXT_RBANK 8,2 Ω | stimmt
+GES Z.61   eine einzige Schmelzsicherung (extern, 60 A), keine Sicherungen in den Abgänge | externe Stückliste EXT_RBANK_SICHERUNG: träge Sicherung 15 A im Bankkabel an J12 | FALSCH UND IRREFÜHREND
+GES Z.102  Hauptschalter 80 A nach 0,5 s, Kurzschluss 120 A                               | OC 79.8 A, SCP 120.3 A, FLT 0.33/0.46/0.77 s | stimmt
+GES Z.103  Motion 60 A nach 0,12–0,23 s (C10 = 10 µF)                                     | OC 59.95 A; TMR bis FLT 0.112/0.144/0.195 s, bis Gate aus 0.121/0.158/0.213 s | stimmt
+GES Z.104  Hauptschalter 29,0 V (Toleranz 28,0–30,4 V) nach 0,5 s; Motion-Latch 29,3 V    | UV 29.03 V, τ 0.47 s; U5 29.31 V | stimmt
+GES Z.105  Chopper ein 43,0 V / aus 42,4 V; Motion aus 46,0 V; Hauptschalter 44–45 V; eFu | ein 43.000, aus 42.402, OV 46.00, Haupt 44.52, eFuse 49.44 V | stimmt
+GES Z.115  4,80–5,27 s                                                                    | t = 5.033 s nominal | stimmt
+GES Z.131  CAN TX IO17, RX IO16, STB IO41                                                 | U10.10/.9/.34 | stimmt
+GES Z.131  PC-eFuse-Fehler IO15; Not-Halt-Rücklesen IO47; Chopper bereit IO48             | U10.8/.24/.25 | stimmt
+PK  Z.308  eFuse-Freigabe 31,4 V                                                          | mit R46/R56 = 82 kΩ: 2,0 V · 1082/82 = 26.39 V; 31,4 V gehört zu 68 kΩ | FALSCH UND IRREFÜHREND
+PK  Z.350  Freigabe 31,4 V (R46/R56 82 kΩ)                                                | 26.39 V | FALSCH UND IRREFÜHREND
+PK  Z.382  Fehlerleitungen mit 10-kΩ-Serienwiderständen (A3-17)                           | R410 330 kΩ, R411–R413 100 kΩ | FALSCH UND IRREFÜHREND
+PK  Z.432  Teile von Hand (17) und Einpressteile (5)                                      | 19 und 6 | FALSCH UND IRREFÜHREND
+PK  Z.298  11,25 mV/A ohne Last, 10,465 mV/A mit R258                                     | 11.250 / 10.465 mV/A | stimmt
+PK  Z.362  (10,5 A und 451 W bei 43 V)                                                    | 10.49 A, 451 W | stimmt
+FW  Z.3    Firmware gibt es noch nicht                                                    | firmware/pmu-esp32 liegt im Paket (Stand 2026-12-19) | VERALTET, NICHT GEKENNZEICHNET
+FW  Z.5    Stand der Platine: Revision A2                                                 | Arbeitsstand ist A3 | VERALTET, NICHT GEKENNZEICHNET
+FW  Z.56   rund 10,465 mV/A                                                               | 10.465 mV/A | stimmt
+FW  Z.56   Teiler 1/23                                                                    | 1/23.000 | stimmt
+FW  Z.77   bei 57–64 A nach 0,35–0,68 s                                                   | C10 = 10 µF: FLT nach 0.11–0.20 s, Gate aus nach 0.12–0.21 s | FALSCH UND IRREFÜHREND
+FW  Z.99   Bank nimmt höchstens 8,6 A auf                                                 | 4,1 Ω: 10.5 A bei 43 V | VERALTET, NICHT GEKENNZEICHNET
+FW  Z.135  | sofort | unverändert |                                                       | C7 1 nF → 100 nF: τ = 0.99 ms vor dem OV-Eingang | FALSCH UND IRREFÜHREND
+FW  Z.133  29,0 V (28,0–30,4 V) | rund 0,5 s                                              | τ = 0.466 s | stimmt
+FW  Z.134  29,3 V (27,9–30,7 V) | 0,1–0,2 s                                               | τ = 0.144 s | stimmt
+FW  Z.137  49,4 V (48,3–50,6 V)                                                           | 49.44 V | stimmt
+FW  Z.138  43,0 V (42,7–43,3 V) / 42,4 V (42,1–42,7 V)                                    | ja | stimmt
+FW  Z.139  | 60 A (57–64 A) | 0,35–0,68 s | unverändert |                                 | Zeit seit A3 geändert (C10 33 → 10 µF) | FALSCH UND IRREFÜHREND
+FW  Z.140  80 A (58–97 A) | 0,33–0,77 s                                                   | 79.83 A; 0.33–0.77 s | stimmt
+FW  Z.151  `BUTTON_INT_N` | IO21                                                          | U10.23 = BUTTON_INT_N | stimmt
+FW  Z.153  `MOTION_IMON_ADC` | IO5                                                        | U10.5 = MOTION_IMON_ADC | stimmt
+FW  Z.155  `MAIN_FAULT_GPIO_N` | IO35                                                     | U10.28 = MAIN_FAULT_ESP_N | VERALTET, NICHT GEKENNZEICHNET
+FW  Z.156  `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37                               | U10.29 = MOTION_FLT_ESP_N | VERALTET, NICHT GEKENNZEICHNET
+FW  Z.157  `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39                                   | U10.31 = CHOP_FAULT_ESP_N | VERALTET, NICHT GEKENNZEICHNET
+FW  Z.158  `INA_ALERT_N` | IO40                                                           | U10.33 = INA_ALERT_N | stimmt
+FW  Z.159  `HALL_ADC`                                                                     | U10.12 = HALL_ADC | stimmt
+FW  Z.160  `PC_EFUSE_FAULT_GPIO_N` | IO15                                                 | U10.8 = PC_EFUSE_FAULT_GPIO_N | stimmt
+FW  Z.161  `MOTION_PERMIT_SENSE` (Not-Halt J22) | IO47                                    | U10.24 = MOTION_PERMIT_SENSE | stimmt
+FW  Z.162  `CHOP_READY_GPIO_N` | IO48                                                     | U10.25 = CHOP_READY_GPIO_N | stimmt
+FW  Z.163  `MOTION_ARMED_SENSE` | IO42                                                    | U10.35 = MOTION_ARMED_SENSE | stimmt
+FW  Z.165  `ESP_WDI` | IO13                                                               | U10.21 = ESP_WDI | stimmt
+FW  Z.166  `ESP_MAIN_HOLD` | IO14                                                         | U10.22 = ESP_MAIN_HOLD | stimmt
+FW  Z.168  `LED_DATA_3V3` | IO18                                                          | U10.11 = LED_DATA_3V3 | stimmt
+FW  Z.152  IO1, IO2, IO4                                                                  | U10.39/.38/.4 | stimmt
+FW  Z.154  IO6, IO7                                                                       | U10.6/.7 | stimmt
+FW  Z.164  IO11, IO12                                                                     | U10.19/.20 | stimmt
+FW  Z.167  IO17, IO41, IO16                                                               | U10.10/.34/.9 | stimmt
+FW  Z.169  IO9, IO10                                                                      | U10.17/.18 | stimmt
+FW  Z.178  NTC-Fühler 10 kΩ, B = 3380                                                     | gilt für TH20/TH21; der Fühler an J15 (EXT_NTC NTCLE100E3103) hat B25/85 = 3977 K | FALSCH UND IRREFÜHREND
+PS  Z.13   14.7 kΩ, 301 Ω, 80 A                                                           | 79.83 A | stimmt
+PS  Z.14   47 µF, about 0.5 s                                                             | τ 0.466 s | stimmt
+PS  Z.16   in series with 10 Ω                                                            | R400 = 1 kΩ (RC0805FR-071KL) | FALSCH UND IRREFÜHREND
+PS  Z.17   10 µF (TDK B32522C0106J000)                                                    | B32522C0106J000 | stimmt
+PS  Z.18   C401 15 µF                                                                     | τ 0.144 s | stimmt
+PS  Z.19   402 kΩ, 49.44 V                                                                | 49.44 V | stimmt
+PS  Z.20   82 kΩ                                                                          | 82 kΩ | stimmt
+PS  Z.23   footprint R415 (2512)                                                          | unbestückt | stimmt
+PS  Z.37   Q1–Q10 | Nexperia PSMN1R0-100ASFJ                                              | Q7–Q10 = PSMN1R4-100ASEJ | veraltet, gekennzeichnet
+PS  Z.39   Timing C3/C10 | WIMA MKS4C053306D00KSSD                                        | C3 = B32524R0336K000 (im A3-Abschnitt nicht genannt), C10 = B32522C0106J000 | VERALTET, NICHT GEKENNZEICHNET
+PS  Z.51   decoupled by 100 nF                                                            | C1 | stimmt
+PS  Z.53   R21 = 49.9 Ω                                                                   | 49,9 Ω | stimmt
+PS  Z.53   3.65 kΩ                                                                        | R23 | stimmt
+PS  Z.55   R34 = 180 kΩ                                                                   | R34 | stimmt
+PS  Z.55   parallel 4.7 µF / 25 V                                                         | C9, C29 | stimmt
+PS  Z.59   through 226 kΩ / 10 kΩ                                                         | R62/R63 (A3: dazu R416 10 kΩ) | stimmt
+PS  Z.69   523 kΩ / 10.1 kΩ | 29.03 V                                                     | 29.03 V | stimmt
+PS  Z.70   31.67 V                                                                        | 31.67 V | stimmt
+PS  Z.71   732 kΩ / 10 kΩ | 44.52 V                                                       | 44.52 V | stimmt
+PS  Z.72   18.2 kΩ + 200 Ω | 65.09 A                                                      | 79.83 A | veraltet, gekennzeichnet
+PS  Z.73   3.65 kΩ | 120.30 A                                                             | 120.30 A | stimmt
+PS  Z.74   RIWRN 39.7 kΩ | 59.95 A                                                        | 59.95 A | stimmt
+PS  Z.76   27.85 / 26.20 V                                                                | 27.85/26.20 V, in A3 zusätzlich C406: τ = 0.45 s (nicht genannt) | stimmt
+PS  Z.77   29.31 V                                                                        | 29.31 V | stimmt
+PS  Z.78   191 kΩ / 10 kΩ | 24.12 V                                                       | 24.12 V | stimmt
+PS  Z.79   374 kΩ / 10 kΩ | 46.08 V                                                       | 402 kΩ, 49.44 V | veraltet, gekennzeichnet
+PS  Z.81   native fast protection in this prototype                                       | A3: rund 0,5 s | veraltet, gekennzeichnet
+PS  Z.87   Both TMR pins use 33 µF                                                        | C10 = 10 µF | veraltet, gekennzeichnet
+PS  Z.122  ILIM = 6.04 kΩ gives 2.980 A                                                   | 2.980 A | stimmt
+PS  Z.122  ILIM = 9.09 kΩ gives 1.980 A                                                   | 1.980 A | stimmt
+PS  Z.124  1 MΩ / 68 kΩ                                                                   | 1 MΩ / 82 kΩ | veraltet, gekennzeichnet
+PS  Z.124  dVdT capacitors are 22 nF C0G                                                  | C20, C25 | stimmt
+PS  Z.126  11.25 mV/A                                                                     | 11.250 | stimmt
+WI  Z.15   R404                                                                           | R404 1 kΩ | stimmt
+WI  Z.16   10 kΩ in series (R409)                                                         | R409 | stimmt
+WI  Z.17   1 kΩ in series (R402)                                                          | R402 | stimmt
+WI  Z.18   10 kΩ in series (R407)                                                         | R407 | stimmt
+WI  Z.22   R410 (330 kΩ) and R411–R413 (100 kΩ)                                           | ja | stimmt
+WI  Z.28   R202/R203 are 174 kohm/100 kohm                                                | 3.343 V | stimmt
+WI  Z.28   Two 4.99 kohm, 0.75 W                                                          | RC2010, 3/4 W | stimmt
+WI  Z.34   U17 TPS3839G33DBZR                                                             | U17 = TPS3839K33DBZR, Schwelle 2,93 V statt 3,08 V | VERALTET, NICHT GEKENNZEICHNET
+WI  Z.38   100 kohm AON pullup                                                            | R204 = 10 kΩ | VERALTET, NICHT GEKENNZEICHNET
+WI  Z.42   47 kohm pullup and 1 Mohm pulldown                                             | ja | stimmt
+WI  Z.44   ONT capacitor is 22 nF                                                         | ja | stimmt
+WI  Z.46   RSET=120 kohm                                                                  | 5.033 s | stimmt
+WI  Z.46   887 kohm                                                                       | ja | stimmt
+WI  Z.58   1 uF PDT                                                                       | ja | stimmt
+WI  Z.66   R262=4.7 kohm and C254=1 uF                                                    | ja | stimmt
+WI  Z.89   224 kohm/10 kohm divider targets 29.06 V                                       | R62 = 226 kΩ, 29.31 V (auch schon in A2) | FALSCH UND IRREFÜHREND
+WI  Z.89   No input capacitor intentionally delays                                        | C401 15 µF | veraltet, gekennzeichnet
+WI  Z.91   pin 1 V3V3 loop supply                                                         | J22.1 = MOTION_PERMIT_SUPPLY über R401 220 Ω | VERALTET, NICHT GEKENNZEICHNET
+WI  Z.91   100 kohm to ground and 10 nF                                                   | R238 = 1,5 kΩ, C243 = 100 nF | VERALTET, NICHT GEKENNZEICHNET
+WI  Z.97   two 100 kohm MCU-side pulldowns                                                | R263 = 10 kΩ nach V3V3 (Pull-up), nur R264 zieht nach Masse | VERALTET, NICHT GEKENNZEICHNET
+WI  Z.101  TLV1117LV33DCYR                                                                | ja | stimmt
+WI  Z.105  Two 60.4 ohm series resistors                                                  | unbestückt | stimmt
+WI  Z.109  330 ohm series resistor and 100 kohm output pulldown                           | ja | stimmt
+WI  Z.113  approximately 79.6 kHz                                                         | 79.6 kHz | stimmt
+WI  Z.117  nominal gain to 1/23                                                           | 1/23.000 | stimmt
+WI  Z.119  70 °C warning, 85 °C motion off and 95 °C main off                             | Entscheidung 2026-12-18 und Parametervertrag: 60/70/80 °C | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.7    75.0 kΩ/10.0 kΩ feedback                                                       | 9.9705 V | stimmt
+CM  Z.9    2.308 V using 117 kΩ/24.9 kΩ                                                   | 2.308 V | stimmt
+CM  Z.19   161.4 kΩ total                                                                 | ja | stimmt
+CM  Z.19   2.69 MΩ                                                                        | ja | stimmt
+CM  Z.23   43.000 V on and 42.402 V off                                                   | 43.000 / 42.402 V | stimmt
+CM  Z.23   174 kΩ/10.0 kΩ                                                                 | 46.00 V | stimmt
+CM  Z.35   Vishay RH10010R00FE01**, 10 Ω                                                  | 2 × 8,2 Ω (Entscheidung 2026-12-18) | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.39   8.60 A | 369.8 W                                                               | 10.49 A, 451 W | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.45   0.24777 V                                                                      | 0.24777 V | stimmt
+CM  Z.45   2.47525 V                                                                      | 2.47525 V | stimmt
+CM  Z.49   at 9.29 A                                                                      | bei 46 V und −1 %: 11.33 A | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.55   5.36 kHz                                                                       | mit 4,059 Ω: 6.53 kHz; Rippel je Kondensator 2.83 A | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.57   R332, 22.0 kΩ/1%                                                               | ja | stimmt
+CM  Z.65   approximately 9.3 A chopper pulse                                              | 11.3 A bei 46 V; Nennstrom des Steckers 12 A | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.81   J15 | 1 CHOP_TEMP_ADC                                                          | J15.1 = CHOP_TEMP_CONNECTOR (R414 1 kΩ) | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.82   3 LOGIC_GND                                                                    | J16.3/J17.3 = CAN_GND (R419 100 Ω) | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.91   seven shaped 2 mm copper bars                                                  | entfallen (E1) | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.99   The current PCB (Revision A2)                                                  | A3 | VERALTET, NICHT GEKENNZEICHNET
+CM  Z.75   J9 | 1 PC_BUCK_IN_P, 2 PC_N | 0.75 mm²                                         | CONNECTOR_ASSEMBLY Z. 34 nennt 1.0 mm² | stimmt
+HC  Z.3    Auf A2 enthalten die Ausnahmegruppen 447 Elemente                              | A3: 436 + 16 + 6 = 458 | veraltet, gekennzeichnet
+HC  Z.70   BB7 übernehmen den durchgehenden Rückweg                                       | keine Schienen in A3 | VERALTET, NICHT GEKENNZEICHNET
+HC  Z.73   Etwa 9,3-A-Anfangsstrom                                                        | 11.3 A | VERALTET, NICHT GEKENNZEICHNET
+IL  Z.27   Micro-Fit 3.0 2-pin candidate                                                  | J7: Phoenix 1776508 | VERALTET, NICHT GEKENNZEICHNET
+IL  Z.33   8.6 A pulse case                                                               | 10,5 A bei 43 V | VERALTET, NICHT GEKENNZEICHNET
+IL  Z.65   specified copper-strip/busbar solution                                         | entfallen (E1) | VERALTET, NICHT GEKENNZEICHNET
+IL  Z.80   four mounting holes                                                            | zehn Löcher H1–H10 | VERALTET, NICHT GEKENNZEICHNET
+REQ Z.422  calculated_copper_strip_or_busbar                                              | PCB-002 (LOCKED): A3 hat keine Schiene | VERALTET, NICHT GEKENNZEICHNET
+REQ Z.455  pulse_current_a: 8.6                                                           | CHOP-002 nennt 10,5 A | VERALTET, NICHT GEKENNZEICHNET
+REQ Z.151  overcurrent_trip_a: 80                                                         | 79.8 A | stimmt
+REQ Z.182  requested_delay_s: 0.16                                                        | 0.158 s | stimmt
+TR  Z.36   OC 65.09 A equation                                                            | 79.8 A; UV-Verzögerung 0,5 s statt „native fast UV“ | VERALTET, NICHT GEKENNZEICHNET
+TR  Z.38   Q7–Q10 same exact 100 V FET                                                    | PSMN1R4-100ASEJ, Rampe C400/R400 | VERALTET, NICHT GEKENNZEICHNET
+TR  Z.51   10 Ω/100 W parallel; 5 Ω, 8.6 A/369.8 W                                        | 8,2 Ω, 4,1 Ω, 10,5 A/451 W | VERALTET, NICHT GEKENNZEICHNET
+TR  Z.60   A09 exact converter model remains unresolved                                   | Mean Well DDR-30L-5 (2026-12-16) | VERALTET, NICHT GEKENNZEICHNET
+TR  Z.81   Seven shaped 2 mm Cu-ETP underside bars                                        | keine Schienen, keine BC/NB | VERALTET, NICHT GEKENNZEICHNET
+TR  Z.83   four mount positions H1 (9, 9)                                                 | zehn Löcher | VERALTET, NICHT GEKENNZEICHNET
+TR  Z.85   ~9.3 A worst pulse                                                             | 11.3 A | VERALTET, NICHT GEKENNZEICHNET
+AS  Z.14   Main UV is native **fast** protection                                          | A3: τ = 0.47 s | VERALTET, NICHT GEKENNZEICHNET
+AS  Z.16   Main OC 65.09 A nominal                                                        | 79.8 A; C10 10 µF | VERALTET, NICHT GEKENNZEICHNET
+AS  Z.17   Q1–Q10 PSMN1R0-100ASFJ                                                         | Q7–Q10 PSMN1R4-100ASEJ | VERALTET, NICHT GEKENNZEICHNET
+AS  Z.18   5 Ω bank                                                                       | 4,1 Ω | VERALTET, NICHT GEKENNZEICHNET
+AS  Z.24   H1–H4 at (9, 9)                                                                | zehn Löcher, keine Schienen | VERALTET, NICHT GEKENNZEICHNET
+HO  Z.122  33.0 V warning/10 s, 31.5 V task rejection/5 s, 30.5 V controlled shutdown     | SW-002: 33,5/33,0/31,5 V | VERALTET, NICHT GEKENNZEICHNET
+HO  Z.124  main latch around 65 A/0.5 s                                                   | 80 A | VERALTET, NICHT GEKENNZEICHNET
+HO  Z.181  two external 10 ohm/100 W                                                      | 2 × 8,2 Ω | VERALTET, NICHT GEKENNZEICHNET
+BR  Z.48   about 8.6 A at 43 V                                                            | 10,5 A | VERALTET, NICHT GEKENNZEICHNET
+BR  Z.19   segmented bars                                                                 | keine Schienen | VERALTET, NICHT GEKENNZEICHNET
+RA  Z.33   zwei externen 10-Ω-Widerständen                                                | 8,2 Ω | VERALTET, NICHT GEKENNZEICHNET
+CA  Z.37   zur5-Ω-Bank                                                                    | 4,1 Ω | VERALTET, NICHT GEKENNZEICHNET
+CA  Z.49   3LOGIC_GND                                                                     | CAN_GND | VERALTET, NICHT GEKENNZEICHNET
+PF  Z.30   BC/NT:31 Verschraubungs-PTH                                                    | A3: keine Schraubstellen | VERALTET, NICHT GEKENNZEICHNET
+AP  Z.527  nennt keine Schienen und gilt unverändert                                      | Z. 11, 19 und 30 der Unterlage nennen Schienen, Folie und 31 Schraublöcher | FALSCH UND IRREFÜHREND
+PA  Z.29   die PMU schließt das andere Ende fest ab                                       | R243, R244, C244 unbestückt: kein Abschluss auf der PMU | FALSCH UND IRREFÜHREND
+PA  Z.36   Mittelpunkt an Pin 2 (1,65 V = kein Strom)                                     | mit R403 100 kΩ an HALL_SIGNAL: 3,3 V · 9,09/(10+9,09) = 1.571 V | FALSCH UND IRREFÜHREND
+FN  Z.6    finished thickness 1.6 mm                                                      | PCB_STACKUP_PRESSFIT Z. 7 verlangt 1,60 +0,10/−0,00 mm; Toleranz fehlt | FALSCH UND IRREFÜHREND
+AL  Z.51   in Reihe mit 10 Ω 0805                                                         | R400 = 1 kΩ | FALSCH UND IRREFÜHREND
+AL  Z.58   Serienwiderstände 10 kΩ zwischen Fehlerleitung und ESP32                       | R410 330 kΩ, R411–R413 100 kΩ | FALSCH UND IRREFÜHREND
+AL  Z.194  10 kΩ Pull-up nach `V3V3`                                                      | R406 = 22 kΩ | FALSCH UND IRREFÜHREND
+AL  Z.3    Im KiCad-Projekt ist nichts umgesetzt                                          | umgesetzt laut Abschnitt 8/9 derselben Datei und Netzliste | VERALTET, NICHT GEKENNZEICHNET
+EN  Z.3    Umgesetzt ist davon noch nichts                                                | umgesetzt | VERALTET, NICHT GEKENNZEICHNET
+EN  Z.426  Serienwiderstände 10 kΩ an IO35–IO38                                           | 330/100 kΩ | FALSCH UND IRREFÜHREND
+EN  Z.434  Gate-Kondensator 47 nF mit 10 Ω bleibt                                         | 1 kΩ | FALSCH UND IRREFÜHREND
+EN  Z.91   rechnerisch 79,8 A                                                             | 79.83 A | stimmt
+EN  Z.83   High-Pegel 2,93 V                                                              | 2.926 V | stimmt
+AL  Z.163  Kontaktstrom 1,7 mA                                                            | 1.70 mA | stimmt
+AL  Z.164  liegt bei 2,55 V                                                               | 2.552 V | stimmt
+EN  Z.168  Motion-Gate ab 57–64 A nach 0,35–0,68 s                                        | E13 hat C10 geändert | VERALTET, NICHT GEKENNZEICHNET
+FN  Z.21   2306 plated and 10 non-plated holes                                            | Platine 2306 metallisiert, 10 nicht metallisiert | stimmt
+FN  Z.15   Smallest drill 0.2 mm (18 holes, in pads)                                      | 18 Pads mit 0,2-mm-Bohrung (U10.41) | stimmt
+FN  Z.30   X 40.0 mm / Y 176.0 mm (drill 0.4 mm) and X 90.0 mm / Y 176.0 mm (drill 0.3 mm | beide Vias vorhanden, Netz BATT_N | stimmt
+FN  Z.15   Minimum track width and spacing 0.20 mm / 0.20 mm                              | kleinste Bahn 0,20 mm; KiCad-Prüflauf mit 0,199 mm Mindestabstand ohne Meldung (B01_drc_mindestabstand_020.json) | stimmt
+FN  Z.7    Material FR-4 with Tg 125-135 C                                                | gleich PCB_STACKUP_PRESSFIT Z. 23 | stimmt
+EM  Z.69   FR-4 TG150 oder höher                                                          | entschieden ist Tg 125–135 °C (ENTSCHEIDUNGEN, Nachtrag 2026-12-18) | veraltet, gekennzeichnet
+EM  Z.71   der Rohbohrer ist Sache des Fertigers                                          | Fertigerangaben und Press-fit-Unterlage: Rohbohrung 1,600 +0/−0,030 mm gehört zur Vorgabe | VERALTET, NICHT GEKENNZEICHNET
+MR  Z.32   1,6 mm, ENIG                                                                   | Toleranz +0,10/−0,00 mm fehlt | FALSCH UND IRREFÜHREND
+GES Z.30   1,6–1,7 mm                                                                     | gleich PCB_STACKUP_PRESSFIT Z. 7 | stimmt
+BR  Z.21   1.60–1.70 mm thickness                                                         | gleich | stimmt
+AS  Z.24   finished board thickness is 1.60–1.70 mm                                       | gleich | stimmt
+TR  Z.80   1.60–1.70 mm between outer copper faces                                        | gleich | stimmt
+AN  Z.6    Assemble all 378 SMD parts                                                     | 378 Teile, 143 Zeilen | stimmt
+AN  Z.10   C244, J13, R243, R244, R415                                                    | gleich DNP-Kennzeichen im Schaltplan | stimmt
+XS  Z.3    Träge Sicherung 15 A mit Halter im Bankkabel                                   | widerspricht TOP-005 (LOCKED) und CHOP-001 | FALSCH UND IRREFÜHREND
+REQ Z.112  calculated_full_scale_a: 327.68                                                | 327.68 A | stimmt
+REQ Z.147  hardware_uv_trip_v: 29.0                                                       | 29.03 V | stimmt
+REQ Z.149  restart_recovery_voltage_v: 32.0                                               | 31.67 V (Abweichung in der Matrix genannt) | stimmt
+REQ Z.153  short_circuit_trip_a: 120                                                      | 120.3 A | stimmt
+REQ Z.233  effective_resistance_ohm: 4.1                                                  | externe Stückliste 2 × 8,2 Ω | stimmt
+REQ Z.235  current_at_43v_a: 10.5                                                         | 10.49 A | stimmt
+REQ Z.251  off_below_v: 42.4                                                              | 42.402 V | stimmt
+REQ Z.252  on_at_v: 43.0                                                                  | 43.000 V | stimmt
+REQ Z.255  hardware_motion_off_at_v: 46.0                                                 | 46.00 V | stimmt
+REQ Z.277  allowed_input_current_near_low_battery_a: 3.0                                  | U3 ILIM 2.98 A | stimmt
+REQ Z.312  data_series_resistor_ohm_range: [220, 330]                                     | R248 | stimmt
+REQ Z.313  local_bulk_capacitance_uf: 1000                                                | C246 1000 µF/10 V | stimmt
+PM  Z.98   Unterspannungsmeldung von U5 nach dem Start, rund 0,25 s                       | gilt bei rund 35 V; bei 31 V nach dem Einschalten 0.33/0.42/0.51 s (Mindestwartezeit des Parameters 0,5 s) | stimmt
+S1  Z.38   Bremswiderstände 2 × 10 Ω                                                      | 2 × 8,2 Ω (Seite 4 desselben Plans) | FALSCH UND IRREFÜHREND
+S6  Z.38   Abschalten bei 46,1 V                                                          | 49.44 V (Fließtext derselben Seite: 49,4 V) | FALSCH UND IRREFÜHREND
+S3  Z.161  Filter R416/C401                                                               | zeitbestimmend sind R62‖R63 = 9,58 kΩ und C401; R416 liegt hinter dem Kondensator | FALSCH UND IRREFÜHREND
+S4  Z.78   Bremswiderstand 4,1 Ω                                                          | ja | stimmt
+Summe 210 {'stimmt': 120, 'F': 26, 'U': 55, 'G': 9, '-': 0, 'zitat': 0}
+{'main_oc': 79.8347, 'main_scp': 120.3, 'main_uv': 29.0302, 'main_uvr': 31.6693, 'main_ov': 44.52, 'tau_uv': 0.4657, 'tau_ov': 0.001, 'mot_oc': 59.9496, 'mot_uvr': 27.848, 'mot_uvf': 26.196, 'tau_u2uv': 0.4501, 'u5': 29.3112, 'tau_u5': 0.1436, 'efuse_uv': 24.12, 'efuse_ov': 49.44, 'shdn': 26.3902, 'ilim_pc': 2.9801, 'ilim_5v': 1.9802, 'aon': 3.3428, 't_start': 5.0332, 'ch_on': 43.0, 'ch_10v': 9.9705, 'ch_ov': 46.0, 'ntc_hot': 0.2478, 'ntc_open': 2.4752, 'u36': 2.308, 'div': 23.0, 'ina_fc': 79577.4715, 'mainflt': 2.9262, 'permit': 2.5515, 'permit_i': 1.701, 'ch_off': 42.4018, 'imon0': 11.25, 'imon1': 10.4651, 'mot_flt': (0.1118, 0.144, 0.1953), 'mot_off': (0.1213, 0.1582, 0.2133), 'main_flt': (0.3301, 0.4573, 0.7688), 'bank43': 10.4878, 'bank46max': 11.3328}
+Kürzel: {'REQ': 'requirements.yaml', 'GES': 'reviews/2026-12-19-pruefkonzept-extern/GESAMTUEBERSICHT.md', 'PK': 'reviews/2026-12-19-pruefkonzept-extern/PRUEFKONZEPT.md', 'FW': 'FIRMWARE_ANFORDERUNGEN.md', 'PS': 'rev-a/design/POWER_STAGE.md', 'WI': 'rev-a/design/WAKE_IO.md', 'CM': 'rev-a/design/CHOPPER_MECHANICS.md', 'HC': 'rev-a/design/HIGH_CURRENT_RULES.md', 'IL': 'interfaces-and-layout.md', 'AL': 'reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md', 'EN': 'reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md', 'TR': 'REQUIREMENTS_TRACEABILITY.md', 'AS': 'REV_A_ASSUMPTIONS.md', 'HO': 'ASTRA_PCB_HANDOFF.md', 'BR': 'DESIGN_REVIEW_AND_BRINGUP.md', 'PA': 'rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md', 'CA': 'rev-a/manufacturing/CONNECTOR_ASSEMBLY.md', 'PF': 'rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md', 'RA': 'rev-a/README.md', 'AP': 'rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md', 'FN': 'rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt', 'AN': 'rev-a3-layout-280x260/manufacturing/BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_assembly_notes_EN.txt', 'EM': 'rev-a3-layout-280x260/manufacturing/DRAFT_NOT_RELEASED/ENTWURF_MANIFEST.json', 'MR': 'rev-a3-layout-280x260/manufacturing/README.md', 'XS': 'rev-a3-layout-280x260/manufacturing/A3_EXTERNE_STUECKLISTE.csv', 'PM': '../../contracts/hardware/pmu-parameters.yaml', 'S1': 'rev-a3-layout-280x260/stromlaufplan/quelle/seite_01_uebersicht.py', 'S3': 'rev-a3-layout-280x260/stromlaufplan/quelle/seite_03_motion_gate.py', 'S4': 'rev-a3-layout-280x260/stromlaufplan/quelle/seite_04_motion_abgaenge_chopper.py', 'S6': 'rev-a3-layout-280x260/stromlaufplan/quelle/seite_06_efuses.py'}

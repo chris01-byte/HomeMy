@@ -1,0 +1,12 @@
+Bestückung                 kein Fehler                        46 V überschritten (U32.1 low)     Übertemperatur/Fühler (U32.13/14 low)
+richtig                    CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 0.08 V low            CHOP_FAULT_N 0.08 V low           
+D65 verdreht               CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 0.08 V low           
+D66 verdreht               CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 0.08 V low            CHOP_FAULT_N 3.30 V high          
+D65 und D66 verdreht       CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 3.30 V high          
+U34 verdreht               CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 3.30 V high           CHOP_FAULT_N 3.30 V high          
+
+richtig                    Chopper aus: CHOP_ACTIVE_N 3.30 V high | Chopper ein: 0.07 V low | bereit: CHOP_READY_N 0.05 V low
+U35 verdreht               Chopper aus: CHOP_ACTIVE_N 3.30 V high | Chopper ein: 3.30 V high | bereit: CHOP_READY_N 0.05 V low
+U400 verdreht              Chopper aus: CHOP_ACTIVE_N 3.30 V high | Chopper ein: 0.07 V low | bereit: CHOP_READY_N 3.30 V high
+
+low = Meldung liegt an. Bei „richtig“ muss CHOP_FAULT_N in Spalte 2 und 3 low sein; bleibt sie high, erreicht der Fehler das Freigabe-Latch U27 nicht.

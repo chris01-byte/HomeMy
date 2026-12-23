@@ -1,0 +1,83 @@
+IMON-Filter tau = 0.767 ms; SOA 42 V 25 GradC: 100us/1ms/10ms = 141/55/26 A
+=== Aufteilung: ein FET
+heute, Fehler 20 mOhm, SCP 100 A                                   SCP      I_aus   100 A, Bus  2.0 V, E 15.56 J, Ppk  3403 W, teq  4.6 ms | Ausnutzung 25/65/97 GradC 2.42 / 3.30 / 4.66 | dTj  335 K
+heute, Fehler 20 mOhm, SCP 115 A                                   SCP      I_aus   115 A, Bus  2.3 V, E 19.13 J, Ppk  3774 W, teq  5.1 ms | Ausnutzung 25/65/97 GradC 2.78 / 3.79 / 5.34 | dTj  385 K
+heute, SCP 86 A                                                    SCP      I_aus    86 A, Bus  1.7 V, E 12.46 J, Ppk  3023 W, teq  4.1 ms | Ausnutzung 25/65/97 GradC 2.08 / 2.84 / 4.00 | dTj  287 K
+15 A, 1 ms, ADC -4,8 A                                             IMON     I_aus    33 A, Bus  0.7 V, E  2.86 J, Ppk  1309 W, teq  2.2 ms | Ausnutzung 25/65/97 GradC 0.73 / 1.00 / 1.41 | dTj  101 K
+15 A, 1 ms, ADC +-1 A abgeglichen                                  IMON     I_aus    30 A, Bus  0.6 V, E  2.36 J, Ppk  1183 W, teq  2.0 ms | Ausnutzung 25/65/97 GradC 0.64 / 0.88 / 1.23 | dTj   89 K
+10 A, 1 ms, abgeglichen                                            IMON     I_aus    25 A, Bus  0.5 V, E  1.70 J, Ppk  1008 W, teq  1.7 ms | Ausnutzung 25/65/97 GradC 0.52 / 0.71 / 1.00 | dTj   71 K
+10 A, 0,5 ms, abgeglichen                                          IMON     I_aus    22 A, Bus  0.4 V, E  1.23 J, Ppk   874 W, teq  1.4 ms | Ausnutzung 25/65/97 GradC 0.42 / 0.58 / 0.81 | dTj   58 K
+10 A, 0,2 ms, abgeglichen                                          IMON     I_aus    20 A, Bus  0.4 V, E  1.01 J, Ppk   801 W, teq  1.3 ms | Ausnutzung 25/65/97 GradC 0.37 / 0.51 / 0.72 | dTj   50 K
+10 A, 0,2 ms, abgeglichen, C251 33 nF                              IMON     I_aus    16 A, Bus  0.3 V, E  0.72 J, Ppk   654 W, teq  1.1 ms | Ausnutzung 25/65/97 GradC 0.29 / 0.40 / 0.56 | dTj   39 K
+=== Aufteilung: 65:35 (Schwellen 0,25 V auseinander)
+heute, Fehler 20 mOhm, SCP 100 A                                   SCP      I_aus   100 A, Bus  2.0 V, E  7.33 J, Ppk  1923 W, teq  3.8 ms | Ausnutzung 25/65/97 GradC 1.29 / 1.76 / 2.48 | dTj  179 K
+heute, Fehler 20 mOhm, SCP 115 A                                   SCP      I_aus   115 A, Bus  2.3 V, E  9.04 J, Ppk  2130 W, teq  4.2 ms | Ausnutzung 25/65/97 GradC 1.48 / 2.02 / 2.85 | dTj  206 K
+heute, SCP 86 A                                                    SCP      I_aus    86 A, Bus  1.7 V, E  5.82 J, Ppk  1709 W, teq  3.4 ms | Ausnutzung 25/65/97 GradC 1.10 / 1.51 / 2.12 | dTj  153 K
+15 A, 1 ms, ADC -4,8 A                                             IMON     I_aus    43 A, Bus  0.9 V, E  1.87 J, Ppk   966 W, teq  1.9 ms | Ausnutzung 25/65/97 GradC 0.52 / 0.71 / 1.00 | dTj   72 K
+15 A, 1 ms, ADC +-1 A abgeglichen                                  IMON     I_aus    38 A, Bus  0.8 V, E  1.50 J, Ppk   885 W, teq  1.7 ms | Ausnutzung 25/65/97 GradC 0.46 / 0.62 / 0.88 | dTj   63 K
+10 A, 1 ms, abgeglichen                                            IMON     I_aus    33 A, Bus  0.7 V, E  1.17 J, Ppk   807 W, teq  1.4 ms | Ausnutzung 25/65/97 GradC 0.39 / 0.54 / 0.76 | dTj   53 K
+10 A, 0,5 ms, abgeglichen                                          IMON     I_aus    27 A, Bus  0.5 V, E  0.87 J, Ppk   683 W, teq  1.3 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.44 / 0.61 | dTj   43 K
+10 A, 0,2 ms, abgeglichen                                          IMON     I_aus    23 A, Bus  0.5 V, E  0.69 J, Ppk   596 W, teq  1.2 ms | Ausnutzung 25/65/97 GradC 0.27 / 0.37 / 0.52 | dTj   36 K
+10 A, 0,2 ms, abgeglichen, C251 33 nF                              IMON     I_aus    18 A, Bus  0.4 V, E  0.49 J, Ppk   492 W, teq  1.0 ms | Ausnutzung 25/65/97 GradC 0.21 / 0.29 / 0.41 | dTj   28 K
+=== Aufteilung: gleich
+heute, Fehler 20 mOhm, SCP 100 A                                   SCP      I_aus   100 A, Bus  2.0 V, E  6.28 J, Ppk  1701 W, teq  3.7 ms | Ausnutzung 25/65/97 GradC 1.13 / 1.54 / 2.17 | dTj  157 K
+heute, Fehler 20 mOhm, SCP 115 A                                   SCP      I_aus   115 A, Bus  2.3 V, E  7.80 J, Ppk  1888 W, teq  4.1 ms | Ausnutzung 25/65/97 GradC 1.30 / 1.77 / 2.50 | dTj  181 K
+heute, SCP 86 A                                                    SCP      I_aus    86 A, Bus  1.7 V, E  4.94 J, Ppk  1512 W, teq  3.3 ms | Ausnutzung 25/65/97 GradC 0.96 / 1.31 / 1.85 | dTj  134 K
+15 A, 1 ms, ADC -4,8 A                                             IMON     I_aus    44 A, Bus  0.9 V, E  1.43 J, Ppk   843 W, teq  1.7 ms | Ausnutzung 25/65/97 GradC 0.43 / 0.59 / 0.83 | dTj   60 K
+15 A, 1 ms, ADC +-1 A abgeglichen                                  IMON     I_aus    42 A, Bus  0.8 V, E  1.27 J, Ppk   806 W, teq  1.6 ms | Ausnutzung 25/65/97 GradC 0.40 / 0.55 / 0.78 | dTj   55 K
+10 A, 1 ms, abgeglichen                                            IMON     I_aus    32 A, Bus  0.6 V, E  0.84 J, Ppk   639 W, teq  1.3 ms | Ausnutzung 25/65/97 GradC 0.30 / 0.41 / 0.58 | dTj   41 K
+10 A, 0,5 ms, abgeglichen                                          IMON     I_aus    27 A, Bus  0.5 V, E  0.60 J, Ppk   529 W, teq  1.1 ms | Ausnutzung 25/65/97 GradC 0.24 / 0.33 / 0.46 | dTj   32 K
+10 A, 0,2 ms, abgeglichen                                          IMON     I_aus    23 A, Bus  0.5 V, E  0.48 J, Ppk   456 W, teq  1.1 ms | Ausnutzung 25/65/97 GradC 0.20 / 0.27 / 0.39 | dTj   27 K
+10 A, 0,2 ms, abgeglichen, C251 33 nF                              IMON     I_aus    18 A, Bus  0.4 V, E  0.34 J, Ppk   366 W, teq  0.9 ms | Ausnutzung 25/65/97 GradC 0.15 / 0.21 / 0.29 | dTj   20 K
+=== Fehlerwiderstand veraendert (ein FET), Abbruch 10 A / 0,2 ms / abgeglichen, einmal nur unter 3 V Bus, einmal ohne diese Bedingung
+Rk 0.02 Ohm, heute                                                 SCP      I_aus   100 A, Bus  2.0 V, E 15.56 J, Ppk  3403 W, teq  4.6 ms | Ausnutzung 25/65/97 GradC 2.42 / 3.30 / 4.66 | dTj  335 K
+   mit Abbruch, Bedingung Bus < 3 V                                IMON     I_aus    20 A, Bus  0.4 V, E  1.01 J, Ppk   801 W, teq  1.3 ms | Ausnutzung 25/65/97 GradC 0.37 / 0.51 / 0.72 | dTj   50 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    20 A, Bus  0.4 V, E  1.01 J, Ppk   801 W, teq  1.3 ms | Ausnutzung 25/65/97 GradC 0.37 / 0.51 / 0.72 | dTj   50 K
+Rk 0.10 Ohm, heute                                                 SCP      I_aus   100 A, Bus 10.0 V, E 30.20 J, Ppk  2600 W, teq 11.6 ms | Ausnutzung 25/65/97 GradC 2.47 / 3.37 / 4.76 | dTj  334 K
+   mit Abbruch, Bedingung Bus < 3 V                                IMON     I_aus    16 A, Bus  1.6 V, E  1.16 J, Ppk   632 W, teq  1.8 ms | Ausnutzung 25/65/97 GradC 0.33 / 0.45 / 0.64 | dTj   45 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    16 A, Bus  1.6 V, E  1.16 J, Ppk   632 W, teq  1.8 ms | Ausnutzung 25/65/97 GradC 0.33 / 0.45 / 0.64 | dTj   45 K
+Rk 0.15 Ohm, heute                                                 SCP      I_aus   100 A, Bus 15.0 V, E 36.41 J, Ppk  2100 W, teq 17.3 ms | Ausnutzung 25/65/97 GradC 2.15 / 2.93 / 4.13 | dTj  292 K
+   mit Abbruch, Bedingung Bus < 3 V                                IMON     I_aus    15 A, Bus  2.3 V, E  1.27 J, Ppk   583 W, teq  2.2 ms | Ausnutzung 25/65/97 GradC 0.33 / 0.44 / 0.63 | dTj   45 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    15 A, Bus  2.3 V, E  1.27 J, Ppk   583 W, teq  2.2 ms | Ausnutzung 25/65/97 GradC 0.33 / 0.44 / 0.63 | dTj   45 K
+Rk 0.20 Ohm, heute                                                 SCP      I_aus   100 A, Bus 20.0 V, E 40.35 J, Ppk  1696 W, teq 23.8 ms | Ausnutzung 25/65/97 GradC 1.85 / 2.52 / 3.55 | dTj  241 K
+   mit Abbruch, Bedingung Bus < 3 V                                IMON     I_aus    14 A, Bus  2.8 V, E  1.36 J, Ppk   545 W, teq  2.5 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.43 / 0.61 | dTj   44 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    14 A, Bus  2.8 V, E  1.36 J, Ppk   545 W, teq  2.5 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.43 / 0.61 | dTj   44 K
+Rk 0.25 Ohm, heute                                                 SCP      I_aus   100 A, Bus 25.0 V, E 42.00 J, Ppk  1423 W, teq 29.5 ms | Ausnutzung 25/65/97 GradC 1.62 / 2.20 / 3.11 | dTj  202 K
+   mit Abbruch, Bedingung Bus < 3 V                                SCP      I_aus   100 A, Bus 25.0 V, E 42.00 J, Ppk  1423 W, teq 29.5 ms | Ausnutzung 25/65/97 GradC 1.62 / 2.20 / 3.11 | dTj  202 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    14 A, Bus  3.5 V, E  1.48 J, Ppk   521 W, teq  2.8 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.43 / 0.61 | dTj   44 K
+Rk 0.30 Ohm, heute                                                 SCP      I_aus   100 A, Bus 30.0 V, E 41.35 J, Ppk  1225 W, teq 33.8 ms | Ausnutzung 25/65/97 GradC 1.43 / 1.95 / 2.75 | dTj  174 K
+   mit Abbruch, Bedingung Bus < 3 V                                SCP      I_aus   100 A, Bus 30.0 V, E 41.35 J, Ppk  1225 W, teq 33.8 ms | Ausnutzung 25/65/97 GradC 1.43 / 1.95 / 2.75 | dTj  174 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    14 A, Bus  4.1 V, E  1.59 J, Ppk   502 W, teq  3.2 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.43 / 0.61 | dTj   44 K
+Rk 0.35 Ohm, heute                                                 SCP      I_aus   100 A, Bus 35.0 V, E 38.37 J, Ppk  1076 W, teq 35.7 ms | Ausnutzung 25/65/97 GradC 1.27 / 1.73 / 2.44 | dTj  153 K
+   mit Abbruch, Bedingung Bus < 3 V                                SCP      I_aus   100 A, Bus 35.0 V, E 38.37 J, Ppk  1076 W, teq 35.7 ms | Ausnutzung 25/65/97 GradC 1.27 / 1.73 / 2.44 | dTj  153 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    13 A, Bus  4.6 V, E  1.69 J, Ppk   484 W, teq  3.5 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.43 / 0.61 | dTj   44 K
+Rk 0.40 Ohm, heute                                                 voll ein I_aus    91 A, Bus 36.5 V, E 34.09 J, Ppk   959 W, teq 35.6 ms | Ausnutzung 25/65/97 GradC 1.13 / 1.54 / 2.17 | dTj  136 K
+   mit Abbruch, Bedingung Bus < 3 V                                voll ein I_aus    91 A, Bus 36.5 V, E 34.09 J, Ppk   959 W, teq 35.6 ms | Ausnutzung 25/65/97 GradC 1.13 / 1.54 / 2.17 | dTj  136 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    13 A, Bus  5.2 V, E  1.80 J, Ppk   470 W, teq  3.8 ms | Ausnutzung 25/65/97 GradC 0.32 / 0.43 / 0.61 | dTj   44 K
+Rk 0.50 Ohm, heute                                                 voll ein I_aus    75 A, Bus 37.5 V, E 27.66 J, Ppk   787 W, teq 35.1 ms | Ausnutzung 25/65/97 GradC 0.93 / 1.26 / 1.78 | dTj  112 K
+   mit Abbruch, Bedingung Bus < 3 V                                voll ein I_aus    75 A, Bus 37.5 V, E 27.66 J, Ppk   787 W, teq 35.1 ms | Ausnutzung 25/65/97 GradC 0.93 / 1.26 / 1.78 | dTj  112 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    13 A, Bus  6.3 V, E  1.98 J, Ppk   442 W, teq  4.5 ms | Ausnutzung 25/65/97 GradC 0.31 / 0.43 / 0.60 | dTj   44 K
+Rk 0.70 Ohm, heute                                                 voll ein I_aus    55 A, Bus 38.7 V, E 19.87 J, Ppk   580 W, teq 34.2 ms | Ausnutzung 25/65/97 GradC 0.68 / 0.93 / 1.30 | dTj   82 K
+   mit Abbruch, Bedingung Bus < 3 V                                voll ein I_aus    55 A, Bus 38.7 V, E 19.87 J, Ppk   580 W, teq 34.2 ms | Ausnutzung 25/65/97 GradC 0.68 / 0.93 / 1.30 | dTj   82 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    12 A, Bus  8.6 V, E  2.37 J, Ppk   400 W, teq  5.9 ms | Ausnutzung 25/65/97 GradC 0.31 / 0.42 / 0.60 | dTj   44 K
+Rk 1.00 Ohm, heute                                                 voll ein I_aus    40 A, Bus 39.6 V, E 13.79 J, Ppk   416 W, teq 33.2 ms | Ausnutzung 25/65/97 GradC 0.48 / 0.66 / 0.93 | dTj   59 K
+   mit Abbruch, Bedingung Bus < 3 V                                voll ein I_aus    40 A, Bus 39.6 V, E 13.79 J, Ppk   416 W, teq 33.2 ms | Ausnutzung 25/65/97 GradC 0.48 / 0.66 / 0.93 | dTj   59 K
+   mit Abbruch, ohne Busbedingung                                  IMON     I_aus    12 A, Bus 11.9 V, E  2.87 J, Ppk   350 W, teq  8.2 ms | Ausnutzung 25/65/97 GradC 0.30 / 0.41 / 0.58 | dTj   42 K
+=== dasselbe mit der Schwelle 15 A / 1 ms aus B05-01
+Rk 0.10 Ohm, 15 A, 1 ms, abgeglichen, Bus < 3 V                    IMON     I_aus    24 A, Bus  2.4 V, E  2.58 J, Ppk   928 W, teq  2.8 ms | Ausnutzung 25/65/97 GradC 0.56 / 0.76 / 1.08 | dTj   78 K
+Rk 0.15 Ohm, 15 A, 1 ms, abgeglichen, Bus < 3 V                    SCP      I_aus   100 A, Bus 15.0 V, E 36.41 J, Ppk  2100 W, teq 17.3 ms | Ausnutzung 25/65/97 GradC 2.15 / 2.93 / 4.13 | dTj  292 K
+Rk 0.20 Ohm, 15 A, 1 ms, abgeglichen, Bus < 3 V                    SCP      I_aus   100 A, Bus 20.0 V, E 40.35 J, Ppk  1696 W, teq 23.8 ms | Ausnutzung 25/65/97 GradC 1.85 / 2.52 / 3.55 | dTj  241 K
+Rk 0.30 Ohm, 15 A, 1 ms, abgeglichen, Bus < 3 V                    SCP      I_aus   100 A, Bus 30.0 V, E 41.35 J, Ppk  1225 W, teq 33.8 ms | Ausnutzung 25/65/97 GradC 1.43 / 1.95 / 2.75 | dTj  174 K
+Rk 0.40 Ohm, 15 A, 1 ms, abgeglichen, Bus < 3 V                    voll ein I_aus    91 A, Bus 36.5 V, E 34.09 J, Ppk   959 W, teq 35.6 ms | Ausnutzung 25/65/97 GradC 1.13 / 1.54 / 2.17 | dTj  136 K
+=== Wechselwirkung: Bestueckungsvorschlag aus L02-01/B05X-05 (R34 39 kOhm, C400 220 nF, R17..R20 1 MOhm) zusammen mit dem Abbruch ueber IMON, Fehler 20 mOhm
+ein FET: ohne Abbruch, SCP 100 A                                   SCP      I_aus   100 A, Bus  2.0 V, E 10.09 J, Ppk  3404 W, teq  3.0 ms | Ausnutzung 25/65/97 GradC 2.10 / 2.87 / 4.04 | dTj  292 K
+ein FET: 15 A, 1 ms, abgeglichen                                   IMON     I_aus    40 A, Bus  0.8 V, E  2.31 J, Ppk  1550 W, teq  1.5 ms | Ausnutzung 25/65/97 GradC 0.76 / 1.04 / 1.47 | dTj  105 K
+ein FET: 10 A, 0,5 ms, abgeglichen                                 IMON     I_aus    27 A, Bus  0.5 V, E  1.14 J, Ppk  1072 W, teq  1.1 ms | Ausnutzung 25/65/97 GradC 0.47 / 0.65 / 0.91 | dTj   65 K
+ein FET: 10 A, 0,2 ms, abgeglichen                                 IMON     I_aus    24 A, Bus  0.5 V, E  0.88 J, Ppk   950 W, teq  0.9 ms | Ausnutzung 25/65/97 GradC 0.40 / 0.54 / 0.77 | dTj   54 K
+ein FET: 10 A, 0,2 ms, abgeglichen, C251 33 nF                     IMON     I_aus    20 A, Bus  0.4 V, E  0.60 J, Ppk   799 W, teq  0.7 ms | Ausnutzung 25/65/97 GradC 0.31 / 0.42 / 0.59 | dTj   41 K
+65:35: ohne Abbruch, SCP 100 A                                     SCP      I_aus   100 A, Bus  2.0 V, E  4.91 J, Ppk  1924 W, teq  2.6 ms | Ausnutzung 25/65/97 GradC 1.13 / 1.54 / 2.18 | dTj  157 K
+65:35: 15 A, 1 ms, abgeglichen                                     IMON     I_aus    49 A, Bus  1.0 V, E  1.45 J, Ppk  1047 W, teq  1.4 ms | Ausnutzung 25/65/97 GradC 0.50 / 0.69 / 0.97 | dTj   70 K
+65:35: 10 A, 0,5 ms, abgeglichen                                   IMON     I_aus    34 A, Bus  0.7 V, E  0.80 J, Ppk   830 W, teq  1.0 ms | Ausnutzung 25/65/97 GradC 0.35 / 0.48 / 0.68 | dTj   48 K
+65:35: 10 A, 0,2 ms, abgeglichen                                   IMON     I_aus    28 A, Bus  0.6 V, E  0.60 J, Ppk   716 W, teq  0.8 ms | Ausnutzung 25/65/97 GradC 0.29 / 0.39 / 0.55 | dTj   39 K
+65:35: 10 A, 0,2 ms, abgeglichen, C251 33 nF                       IMON     I_aus    22 A, Bus  0.4 V, E  0.41 J, Ppk   585 W, teq  0.7 ms | Ausnutzung 25/65/97 GradC 0.22 / 0.30 / 0.42 | dTj   30 K
+fertig

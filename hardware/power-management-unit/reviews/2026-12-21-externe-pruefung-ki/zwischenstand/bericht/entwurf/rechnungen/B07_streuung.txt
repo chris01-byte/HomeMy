@@ -1,0 +1,8 @@
+B07 - Streuungslauf: Kernszenarien des Zustandsmodells mit zufälligen Parametern innerhalb der Datenblattgrenzen (Quellen: B07_zustandsmodell.py,
+B07_zeiten_ruhestrom.py). Geprüft wird je Lauf, ob das beabsichtigte Verhalten eintritt; Abweichungen werden mit Parametern gemeldet.
+Anstecken mit gedrücktem Taster          15 Läufe, Abweichungen: 0
+Start und Übernahme                      15 Läufe, Abweichungen: 0
+Start ohne Übernahme                     15 Läufe, Abweichungen: 0
+Langer Druck, Firmware hängt             15 Läufe, Abweichungen: 0
+Hauptfehler im Betrieb                   15 Läufe, Abweichungen: 0
+Einbruch 3,3 V im Startfenster           15 Läufe, Abweichungen: 0

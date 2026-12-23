@@ -1,0 +1,78 @@
+Versorgungen: {'AON_3V3': (3.193, 3.343, 3.498), 'V3V3': (3.21, 3.3, 3.354), 'V5V': (4.75, 5.0, 5.25), 'CHOP_10V': (9.721, 9.971, 10.22), 'CHOP_REF2V5': (2.498, 2.5, 2.502)}
+102 Empfaengerpins, 179 Paare Treiber/Empfaenger/Zustand gerechnet, 14 fest verdrahtet, 4 ohne Treiber am Netz
+
+Kleinste Reserven (unguenstig):
+ -0.000 V | typ  0.660 | ESP_WDI                U51.6   <- U10.21 ESP32-S3-WROOM-1-N    H | U 2.568 Schwelle 2.568 | {'V3V3': 3.2105}
+  0.025 V | typ  0.451 | MAIN_FAULT_ESP_N       U10.28  <- U1.12 LM74930QRGERQ1         H | U 2.541 Schwelle 2.516 | {'AON_3V3': 3.1925, 'V3V3': 3.3545}
+  0.064 V | typ  0.400 | I2C_SDA                U11.4   <- U10.17 ESP32-S3-WROOM-1-N    L | U 0.336 Schwelle 0.400 | {'V3V3': 3.3545}
+  0.064 V | typ  0.400 | I2C_SCL                U11.5   <- U10.18 ESP32-S3-WROOM-1-N    L | U 0.336 Schwelle 0.400 | {'V3V3': 3.3545}
+  0.161 V | typ  0.825 | CAN_RX                 U10.9   <- U13.4 TCAN1042HGVDRQ1        H | U 2.568 Schwelle 2.408 | {'V3V3': 3.2105}
+  0.161 V | typ  0.825 | CAN_RX                 U10.9   <- U13.4 TCAN1042HGVDRQ1        L | U 0.642 Schwelle 0.803 | {'V3V3': 3.2105}
+  0.200 V | typ  0.300 | MAIN_FAULT_LATCHED     Q20.1   <- U23.5 SN74LVC1G74DCUR        L | U 0.100 Schwelle 0.300 | {'AON_3V3': 3.4984}
+  0.242 V | typ  0.310 | MAIN_EN                U1.6    <- U25.4 SN74LVC1G11DBVR        L | U 0.068 Schwelle 0.410 | {'AON_3V3': 3.4984}
+  0.242 V | typ  0.310 | MAIN_EN                U1.7    <- U25.4 SN74LVC1G11DBVR        L | U 0.068 Schwelle 0.410 | {'AON_3V3': 3.4984}
+  0.283 V | typ  0.300 | SW_RESET_N             Q21.1   <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.300 | {'V3V3': 3.3545}
+  0.285 V | typ  1.000 | ESP_MAIN_HOLD_AON      U22.2   <- U10.22 ESP32-S3-WROOM-1-N    H | U 2.285 Schwelle 2.000 | {'AON_3V3': 3.4984, 'V3V3': 3.2105}
+  0.307 V | typ  0.354 | I2C_SDA                U11.4   <- U11.4 INA228AIDGSR           L | U 0.093 Schwelle 0.400 | {'V3V3': 3.3545}
+  0.321 V | typ  0.990 | CAN_TX                 U13.1   <- U10.10 ESP32-S3-WROOM-1-N    H | U 2.568 Schwelle 2.247 | {'V3V3': 3.2105}
+  0.321 V | typ  0.990 | CAN_STB                U13.8   <- U10.34 ESP32-S3-WROOM-1-N    H | U 2.569 Schwelle 2.247 | {'V3V3': 3.2105}
+  0.358 V | typ  0.520 | MAIN_EN                U1.6    <- U25.4 SN74LVC1G11DBVR        H | U 1.508 Schwelle 1.050 | {'AON_3V3': 3.1925}
+  0.358 V | typ  0.520 | MAIN_EN                U1.7    <- U25.4 SN74LVC1G11DBVR        H | U 1.508 Schwelle 1.050 | {'AON_3V3': 3.1925}
+  0.397 V | typ  0.825 | CHOP_FAULT_ESP_N       U10.31  <- U34.4 VOS618A-3T             L | U 0.405 Schwelle 0.803 | {'V3V3': 3.2105}
+  0.400 V | typ  0.800 | CHOP_FAULT_N           U28.6   <- U34.4 VOS618A-3T             L | U 0.400 Schwelle 0.800 | {'V3V3': 3.3545}
+  0.402 V | typ  0.825 | CHOP_READY_GPIO_N      U10.25  <- U400.4 VOS618A-3T            L | U 0.401 Schwelle 0.803 | {'V3V3': 3.2105}
+  0.402 V | typ  0.825 | CHOP_ACTIVE_N          U10.32  <- U35.4 VOS618A-3T             L | U 0.400 Schwelle 0.803 | {'V3V3': 3.2105}
+  0.432 V | typ  0.796 | SW_RESET_N             Q21.1   <- U26.2 TPS3839G33DBZR         H | U 2.932 Schwelle 2.500 | {'V3V3': 3.2105}
+  0.433 V | typ  0.450 | SW_RESET_N             U60.1   <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.450 | {'V3V3': 3.3545}
+  0.433 V | typ  0.450 | SW_RESET_N             U60.4   <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.450 | {'V3V3': 3.3545}
+  0.433 V | typ  0.450 | SW_RESET_N             U60.10  <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.450 | {'V3V3': 3.3545}
+  0.433 V | typ  0.450 | SW_RESET_N             U60.13  <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.450 | {'V3V3': 3.3545}
+  0.433 V | typ  0.450 | SW_RESET_N             U65.1   <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.450 | {'V3V3': 3.3545}
+  0.433 V | typ  0.450 | SW_RESET_N             U65.4   <- U26.2 TPS3839G33DBZR         L | U 0.017 Schwelle 0.450 | {'V3V3': 3.3545}
+  0.449 V | typ  0.800 | ESP_MAIN_HOLD_AON      U22.2   <- U10.22 ESP32-S3-WROOM-1-N    L | U 0.351 Schwelle 0.800 | {'AON_3V3': 3.4984, 'V3V3': 3.3545}
+  0.459 V | typ  0.531 | CHOP_THERMAL_OK        Q41.1   <- U32.13 LM339BIPWR            L | U 0.141 Schwelle 0.600 | {'CHOP_10V': 10.2198}
+  0.459 V | typ  0.531 | CHOP_THERMAL_OK        Q41.1   <- U32.14 LM339BIPWR            L | U 0.141 Schwelle 0.600 | {'CHOP_10V': 10.2198}
+  0.465 V | typ  0.800 | ESP_MOTION_RESET       U27.1   <- U10.20 ESP32-S3-WROOM-1-N    L | U 0.335 Schwelle 0.800 | {'V3V3': 3.3545}
+  0.465 V | typ  0.800 | ESP_MOTION_REQUEST     U54.1   <- U10.19 ESP32-S3-WROOM-1-N    L | U 0.335 Schwelle 0.800 | {'V3V3': 3.3545}
+  0.465 V | typ  0.800 | LED_DATA_3V3           U14.2   <- U10.11 ESP32-S3-WROOM-1-N    L | U 0.335 Schwelle 0.800 | {'V3V3': 3.3545, 'V5V': 5.25}
+  0.469 V | typ  0.570 | WAKE_KILL              U16.8   <- U22.4 SN74LVC1G32DBVR        L | U 0.101 Schwelle 0.570 | {'AON_3V3': 3.4984}
+  0.481 V | typ  0.825 | I2C_SDA                U10.17  <- U10.17 ESP32-S3-WROOM-1-N    L | U 0.322 Schwelle 0.803 | {'V3V3': 3.2105}
+  0.481 V | typ  0.825 | I2C_SCL                U10.18  <- U10.18 ESP32-S3-WROOM-1-N    L | U 0.322 Schwelle 0.803 | {'V3V3': 3.2105}
+  0.489 V | typ  0.789 | ESP_CHIP_EN            U10.3   <- U26.2 TPS3839G33DBZR         H | U 2.897 Schwelle 2.408 | {'V3V3': 3.2105}
+  0.500 V | typ  0.600 | PB_LTC_N               U16.2   <- U19.3 SN74LVC2G00DCUR        L | U 0.100 Schwelle 0.600 | {'AON_3V3': 3.4984}
+  0.568 V | typ  1.300 | ESP_MOTION_RESET       U27.1   <- U10.20 ESP32-S3-WROOM-1-N    H | U 2.568 Schwelle 2.000 | {'V3V3': 3.2105}
+  0.568 V | typ  1.300 | ESP_MOTION_REQUEST     U54.1   <- U10.19 ESP32-S3-WROOM-1-N    H | U 2.568 Schwelle 2.000 | {'V3V3': 3.2105}
+  0.568 V | typ  1.300 | LED_DATA_3V3           U14.2   <- U10.11 ESP32-S3-WROOM-1-N    H | U 2.568 Schwelle 2.000 | {'V3V3': 3.2105, 'V5V': 5.25}
+  0.570 V | typ  0.570 | WAKE_KILL              U16.8   <- Q20.3 BSS138BK,215           L | U 0.000 Schwelle 0.570 | {'AON_3V3': 3.4984}
+  0.576 V | typ  0.857 | MAIN_FAULT_N           U53.2   <- U1.12 LM74930QRGERQ1         H | U 2.557 Schwelle 1.982 | {'AON_3V3': 3.1925}
+  0.579 V | typ  0.825 | CHOP_READY_GPIO_N      U10.25  <- U400.4 VOS618A-3T            H | U 2.987 Schwelle 2.408 | {'V3V3': 3.2105}
+  0.593 V | typ  0.843 | MAIN_FAULT_LATCHED     Q20.1   <- U23.5 SN74LVC1G74DCUR        H | U 3.093 Schwelle 2.500 | {'AON_3V3': 3.1925}
+
+Ohne Treiber: ['U10.27 ESP_BOOT_N', 'U10.36 ESP_UART_RX', 'U20.2 PB_RAW_N', 'U61.2 MOTION_PERMIT_RAW']
+Fest: ['U18.1=LOGIC_GND', 'U18.2=LOGIC_GND', 'U23.1=LOGIC_GND', 'U23.2=LOGIC_GND', 'U27.2=V3V3', 'U27.7=V3V3', 'U51.3=V3V3', 'U51.5=V3V3', 'U55.2=AON_3V3', 'U55.7=AON_3V3', 'U57.6=AON_3V3', 'U65.10=LOGIC_GND', 'U65.13=LOGIC_GND', 'U401.4=V3V3']
+
+Nicht als Digitalpin gefuehrt (analog/Leistung/Sonderfall): ['U1.22 BATT_SENSED_P', 'U1.23 MAIN_CAP', 'U1.15 MAIN_COMMON', 'U1.2 MAIN_COMMON', 'U1.20 MAIN_CS_P', 'U1.1 MAIN_DGATE', 'U1.14 MAIN_HGATE', 'U1.11 MAIN_ILIM', 'U1.18 MAIN_ISCP', 'U1.19 MAIN_KELVIN_N', 'U1.5 MAIN_OV', 'U1.9 MAIN_TMR', 'U1.4 MAIN_UVLO', 'U1.24 SYS_BUS_P', 'U2.12 MOTION_BST', 'U2.13 MOTION_COMMON', 'U2.18 MOTION_CS_P', 'U2.14 MOTION_GATE_DRIVE', 'U2.7 MOTION_IMON_RAW', 'U2.19 MOTION_ISCP', 'U2.8 MOTION_IWRN', 'U2.17 MOTION_KELVIN_N', 'U2.15 MOTION_PU', 'U2.10 MOTION_TEMP_DIODE', 'U2.9 MOTION_TMR', 'U2.1 MOTION_UVLO', 'U2.20 MOTION_VS', 'U5.3 MOTION_LATCH_UV_IN', 'U5.4 MOTION_UV_REF', 'U5.5 MOTION_UV_REF', 'Q41.2 CHOP_QUALIFY_N', 'Q42.3 CHOP_ACTIVE_LED_K', 'Q42.1 CHOP_GATE', 'Q43.3 CHOP_FAULT_PWR', 'Q43.1 CHOP_QUALIFY_N', 'Q44.1 CHOP_QUALIFY_BASE', 'Q44.3 CHOP_QUALIFY_N', 'U30.2 CHOP_FB', 'U30.5 MOTION_BUS_P', 'U30.8 MOTION_BUS_P', 'U32.10 CHOP_NTC_CMP', 'U32.9 CHOP_NTC_CMP', 'U32.6 CHOP_OV_SENSE', 'U32.5 CHOP_SENSE', 'U32.11 CHOP_TEMP_HIGH', 'U32.8 CHOP_TEMP_LOW', 'U33.2 CHOP_DRIVE_H', 'U33.3 CHOP_DRIVE_L', 'U34.1 CHOP_FAULT_LED_A', 'U34.2 CHOP_FAULT_LED_K', 'U35.1 CHOP_ACTIVE_LED_A', 'U35.2 CHOP_ACTIVE_LED_K', 'U36.1 CHOP_REF_READY', 'U36.5 CHOP_REF_SENSE', 'U3.17 PC_BUCK_IN_P', 'U3.18 PC_BUCK_IN_P', 'U3.9 PC_DVDT', 'U3.16 PC_EFUSE_PGOOD', 'U3.10 PC_ILIM', 'U3.7 PC_OVP', 'U3.15 PC_PGTH', 'U3.12 PC_SHDN', 'U3.6 PC_UVLO', 'U3.1 SYS_BUS_P', 'U3.2 SYS_BUS_P', 'U3.5 SYS_BUS_P', 'U4.17 LOGIC_BUCK_IN_P', 'U4.18 LOGIC_BUCK_IN_P', 'U4.9 LOGIC_DVDT', 'U4.14 LOGIC_EFUSE_FAULT_N', 'U4.16 LOGIC_EFUSE_PGOOD', 'U4.10 LOGIC_ILIM', 'U4.7 LOGIC_OVP', 'U4.15 LOGIC_PGTH', 'U4.12 LOGIC_SHDN', 'U4.6 LOGIC_UVLO', 'U4.1 SYS_BUS_P', 'U4.2 SYS_BUS_P', 'U4.5 SYS_BUS_P', 'U15.4 AON_FB', 'U15.1 AON_LDO_IN', 'U16.3 WAKE_ONT', 'U16.7 WAKE_PDT', 'U21.4 STARTUP_DIV', 'U21.3 STARTUP_RSET', 'U10.4 CHOP_TEMP_ADC', 'U10.12 HALL_ADC', 'U10.6 MOTION_BUS_ADC', 'U10.5 MOTION_IMON_ADC', 'U10.7 SYS_BUS_ADC', 'U10.39 TEMP_MAIN_ADC', 'U10.38 TEMP_MOTION_ADC', 'U60.11 MAIN_FAULT_GPIO_N', 'U60.12 MAIN_FAULT_N', 'U60.6 MOTION_BUS_ADC', 'U60.5 MOTION_BUS_DIV', 'U60.8 MOTION_IMON_ADC', 'U60.9 MOTION_IMON_INPUT', 'U60.3 SYS_BUS_ADC', 'U60.2 SYS_BUS_DIV', 'U65.3 ESP_UART_RX', 'U65.6 ESP_UART_TX', 'U65.2 UART_RX_CONNECTOR', 'U65.5 UART_TX_CONNECTOR', 'U11.9 INA_IN_N', 'U11.10 INA_IN_P', 'U11.8 INA_VBUS', 'U13.7 CAN_H', 'U13.6 CAN_L', 'U400.1 CHOP_READY_LED_A', 'U401.1 HALL_SUPPLY']
+
+Flanken an Eingaengen mit Vorgabe dt/dv (LVC 10 ns/V bei 3,3 V, AHCT 20 ns/V), Leitungskapazitaet 0,118 pF/mm (S04_belag.py), Anstieg ueber den Pull-up bzw. Serienwiderstand:
+    3788 ns/V (Vorgabe 10) U28.6   CHOP_FAULT_N           C 28 pF, R 10000 Ohm, tau 285 ns | R231 10k->V3V3; dazu eigene Schaltzeit U34 VOS618A tr 10 us/tf 11 us (S.3); nur RC: 158 ns/V
+    3063 ns/V (Vorgabe 20) U14.2   LED_DATA_3V3           C 46 pF, R 100000 Ohm, tau 4595 ns | nur wenn der ESP32 hochohmig wird: Entladung ueber den Pull-down
+    1721 ns/V (Vorgabe 10) U54.1   ESP_MOTION_REQUEST     C 26 pF, R 100000 Ohm, tau 2581 ns | nur wenn der ESP32 hochohmig wird: Entladung ueber den Pull-down
+    1655 ns/V (Vorgabe 10) U27.1   ESP_MOTION_RESET       C 25 pF, R 100000 Ohm, tau 2483 ns | nur wenn der ESP32 hochohmig wird: Entladung ueber den Pull-down
+     323 ns/V (Vorgabe 10) U28.1   MOTION_FLT_N           C 58 pF, R 10000 Ohm, tau 581 ns | R229 10k->V3V3
+     303 ns/V (Vorgabe 10) U28.3   MOTION_TEMP_FLT_N      C 55 pF, R 10000 Ohm, tau 546 ns | R230 10k->V3V3
+     132 ns/V (Vorgabe 10) U29.3   ESP_WDO_N              C 24 pF, R 10000 Ohm, tau 237 ns | R233 10k->V3V3
+     118 ns/V (Vorgabe 20) U14.1   LED_OE_N               C 41 pF, R 10000 Ohm, tau 413 ns | R246 10k->V5V
+      60 ns/V (Vorgabe 10) U22.2   ESP_MAIN_HOLD_AON      C 11 pF, R 10000 Ohm, tau 111 ns | R211 10k Serie vom Treiber
+      28 ns/V (Vorgabe 10) U29.1   ESP_CHIP_EN            C 51 pF, R 1000 Ohm, tau 51 ns | R218 1k Serie vom Treiber
+
+Netze mit Anschluessen aus mehr als einer Versorgung (Treiber, Empfaenger, Pull-up):
+  ESP_MAIN_HOLD+ESP_MAIN_HOLD_AON                              V3V3: U10.22 | AON_3V3: U22.2
+  MOTION_FLT_ESP_N+MOTION_FLT_N                                V3V3: R229, U10.29, U28.1, U5.1 | SYS: U2.5
+  MOTION_TEMP_FLT_ESP_N+MOTION_TEMP_FLT_N                      V3V3: R230, U10.30, U28.3 | SYS: U2.4
+  ESP_CHIP_EN+SW_RESET_N                                       V3V3: Q21.1, U10.3, U26.2, U29.1, U60.1, U60.10, U60.13, U60.4, U65.1, U65.4 | AON_3V3: U56.2
+  AON_WAKE_EN+MAIN_EN                                          V3V3: U50.6, U54.6 | BATT: U1.6, U1.7 | AON_3V3: U25.4
+  MAIN_FAULT_ESP_N+MAIN_FAULT_GPIO_N+MAIN_FAULT_N              BATT: U1.12 | V3V3: U10.28, U60 Kanal 12-11 | AON_3V3: R215, U53.2
+  LED_DATA_3V3                                                 V5V: U14.2 | V3V3: U10.11
+  PC_EFUSE_FAULT_GPIO_N+PC_EFUSE_FAULT_N                       V3V3: R408, U10.8 | SYS: U3.14
+  BUTTON_INT_N                                                 V3V3: R221, U10.23 | AON_3V3: U16.5
+  MOTION_GATE_EN                                               V3V3: U54.4 | SYS: U2.3

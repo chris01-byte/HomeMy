@@ -1,0 +1,36 @@
+B06X Gegenrechnung: alle Hardware-Schwellen min/typ/max, unabhaengig vom ersten Pruefer (eigener Netzlistenleser B06X_netz.py).
+Datenblattwerte selbst nachgelesen: LM74930-Q1 SNOSDF6 S. 6-9, 17-21; TPS4811-Q1 SLUSEE5E S. 8-10, 22-26; TLV3011B SBOS300C S. 8;
+TPS2663 SLVSE94G S. 6-8; LM339B SLCS006Z S. 7; REF5025 SBOS410O S. 7; Bourns CSS4J-4026 S. 1; TDK DC-Bias-Kurven (nachgereicht 2026-12-21);
+TDK Folienkondensatoren (PET) S. 3, 10-13; TDK MLCC-Spezifikation S. 7 (Isolationswiderstand: nur Verweis auf die Webseite, kein Zahlenwert).
+Schwelle                                                             min       typ       max
+U1 Unterspannung fallend (BATT_SENSED_P)                          27.995    29.056    30.498 V   
+U1 Unterspannung steigend                                         30.726    31.695    33.521 V   
+U1 Ueberspannung steigend (BATT_SENSED_P)                         43.193    44.557    47.124 V   
+U1 Ueberstrom, Kennwerttabelle voll ungunstig                     61.331    79.835   102.482 A   typ nach Gl. 3; mit V_SNS_TH typ 1,22 V: 81.2 A
+U1 Ueberstrom, TI-Rechenblatt -12/+10 %                           68.978    79.835    89.473 A   
+U1 Kurzschluss statisch                                          102.258   120.300   134.080 A   52.1/60.1/65.8 mV
+U1 Ueberstrom -> FLT (setzt U23)                                   0.327     0.457     0.778 s   
+U2 Ueberstrom (39,7k/100R genau wie Datenblatt)                   57.339    61.200    64.187 A   
+U2 Kurzschluss statisch                                           85.946    99.968   114.649 A   43.8/50.0/56.3 mV
+U2 Ueberstrom -> FLT_I (loescht U27)                               0.111     0.144     0.198 s   
+U2 UVLO fallend (SYS_BUS_P)                                       25.836    26.210    26.868 V   
+U5 Motion-Latch Unterspannung fallend                             28.247    29.240    30.248 V   Offset +-9 mV, halbe Hysterese 1/3/4 mV abgezogen
+U1-UV-Filter tau, mit DC-Bias 0,65 V (typ 41.8 uF)                 0.262     0.414     0.522 s   -20/-15/-7 % ... +20/+5 %
+  dito, zusaetzlich Kleinsignal 34/47 (TDK, 1 kHz)                 0.189     0.300     0.522 s   Messpegel der TDK-Frequenzkurve, Eintritt offen
+U5-Filter tau, mit DC-Bias 1,35 V (typ 14.2 uF)                    0.086     0.136     0.172 s   
+C6-Isolationswiderstand R_iso parallel zu R26 -> Anhebung der Haupt-Unterspannung (typ. 29,06 V):
+   R_iso   50.00 MOhm: +0.01 V
+   R_iso   10.00 MOhm: +0.03 V
+   R_iso    2.13 MOhm: +0.14 V
+   R_iso    1.00 MOhm: +0.29 V
+   R_iso    0.50 MOhm: +0.58 V
+   R_iso    0.21 MOhm: +1.35 V
+R302+R303 161.4 k, Hysterese 2.69 M (R305+R306+R331) von CHOP_GATE
+Chopper ein                                                       42.675    43.000    43.327 V   
+Chopper aus                                                       42.061    42.402    42.745 V   
+Motion aus (Chopper-Komparator)                                   45.651    46.000    46.351 V   
+U3/U4 Ueberspannung steigend                                      48.155    49.440    50.736 V   
+U3/U4 Unterspannung fallend                                       21.777    22.554    23.254 V   
+U3/U4 SHDN sicher ein (2,0 V)                                     25.669    26.390    27.133 V   ohne inneren Pull-up
+U3 Strombegrenzung                                                 2.772     2.980     3.189 A   
+U4 Strombegrenzung                                                 1.822     1.980     2.139 A   

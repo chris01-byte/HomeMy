@@ -1,0 +1,13 @@
+Kupferanteile [0.479 0.887 0.837 0.711]
+frei, 25 °C: Wärmewiderstand J1 (Stifte) 12.5 K/W, Bilanz 1.0000 W, cg 0
+    Übergang   100 µOhm: 0.25 W, J1 56 °C bei 50 A (Grund 53 °C)
+    Übergang   200 µOhm: 0.50 W, J1 59 °C bei 50 A (Grund 53 °C)
+    Übergang   500 µOhm: 1.25 W, J1 69 °C bei 50 A (Grund 53 °C)
+    Übergang  1000 µOhm: 2.50 W, J1 84 °C bei 50 A (Grund 53 °C)
+    Übergang  2000 µOhm: 5.00 W, J1 115 °C bei 50 A (Grund 53 °C)
+eingebaut, 40 °C: Wärmewiderstand J1 (Stifte) 15.4 K/W, Bilanz 1.0000 W, cg 0
+    Übergang   100 µOhm: 0.25 W, J1 91 °C bei 50 A (Grund 88 °C)
+    Übergang   200 µOhm: 0.50 W, J1 95 °C bei 50 A (Grund 88 °C)
+    Übergang   500 µOhm: 1.25 W, J1 107 °C bei 50 A (Grund 88 °C)
+    Übergang  1000 µOhm: 2.50 W, J1 126 °C bei 50 A (Grund 88 °C)
+    Übergang  2000 µOhm: 5.00 W, J1 165 °C bei 50 A (Grund 88 °C)

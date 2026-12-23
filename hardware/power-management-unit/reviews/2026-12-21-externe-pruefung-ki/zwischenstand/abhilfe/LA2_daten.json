@@ -1,0 +1,4069 @@
+{
+ "kennung": "LA2",
+ "satz_empfohlen": [
+  {
+   "teil": "K1 Elko am Systembus (neuer Platz)",
+   "aenderung": "Elko zwischen SYS_BUS_P und BATT_N einbauen",
+   "wert": "220 µF ±20 %, 100 V, Innenwiderstand höchstens 50 mΩ (20 °C, 100 kHz); 330 µF lassen an SRC von U2 nur 8 % Reserve, 100 µF genügen nicht ganz",
+   "bauform": "radial Ø 12,5 mm × 20 mm, Raster 5 mm",
+   "bestellnummer": "EKYC101ELL221MK20S (gleiche Reihe wie C312/C313)",
+   "ort": "Mitte (90,5|101,5) mm, Plus (90,5|99), Minus (90,5|104); SYS_BUS_P auf F.Cu von y = 92 bis etwa 100 verlängern, BATT_N von y = 104 bis etwa 103; Fläche x 84–97, y 95–108 ist frei von Bauteilen",
+   "art": "layout",
+   "erledigt": [
+    "T04-01",
+    "T04-02",
+    "N31-02",
+    "U01-01",
+    "U01-02",
+    "B16X-02"
+   ],
+   "nachweis": "Ohne ihn trennen U3/U4 nach Stopp aus 45/110 A und nach Kurzschluss an J3 in 12/75/79 % wegen Überspannung, IN fällt auf −1,6 V (LA2_endstudie). Mit ihm 0 % und VS von U1 nach jedem Stopp mindestens +23,6 V."
+  },
+  {
+   "teil": "K2 Reihenwiderstände für C408, C409, C410",
+   "aenderung": "je ein Widerstand in Reihe; Kondensatoren in Ausführung mit weicher Endkontaktierung bestellen",
+   "wert": "0,20 Ω ±1 %, 0,25 W, Metallband; Kondensatoren unverändert 4,7 µF/100 V X7S",
+   "bauform": "1206 (Widerstand), 1210 (Kondensator)",
+   "bestellnummer": "WSL1206R2000FEA",
+   "ort": "Widerstand und Kondensator übereinander: C410 x 97,7–101,2, C409 x 102,8–106,3, C408 x 118,8–122,3, jeweils y 89,9–102 (frei; die 0,2-mm-Bahn zu TP6 bei x = 102 versetzen)",
+   "art": "layout",
+   "erledigt": [
+    "B16-10",
+    "U01-01"
+   ],
+   "nachweis": "Ohne sie fallen IN von U3/U4 beim Kurzschluss auf dem Systembus auf −0,9 V (Grenze −0,3 V). Impuls je Widerstand 1,1 bis 1,3 mJ in 1 µs, geschätzt höchstens 11 K Erwärmung des Metallbands."
+  },
+  {
+   "teil": "K3 C21 und C26",
+   "aenderung": "größerer Kondensator mit Reihenwiderstand unmittelbar am Eingang der eFuse",
+   "wert": "4,7 µF ±10 %/100 V X7S (bei 42 V rund 1,9 µF wirksam) mit 0,15 Ω ±1 % in Reihe",
+   "bauform": "1210 und 1206",
+   "bestellnummer": "C3225X7S2A475K200AB und WSL1206R1500FEA",
+   "ort": "C21 im freien Feld x 28,3–37,2, y 159–168; C26 im freien Feld x 78–86,8, y 159–168",
+   "art": "layout",
+   "erledigt": [
+    "B09-01",
+    "B16-02",
+    "B03X-42",
+    "U01-01",
+    "N31-02",
+    "B03C-05",
+    "B16-10"
+   ],
+   "nachweis": "IN beim Kurzschluss an J9: 45,9 V typisch, 47,8 V Ziehung, 58,7 V Ecke statt 68,3/84,6/112 V. Mit 1 µF ohne Widerstand bleiben −3,4 V und 94 V."
+  },
+  {
+   "teil": "K4 Klemmdiode am Akkueingang (neuer Platz)",
+   "aenderung": "Schottkydiode, Kathode an BATT_SENSED_P, Anode an BATT_N",
+   "wert": "100 V, 15 A, Stoßstrom 220 A für 10 ms",
+   "bauform": "SMPC (TO-277A)",
+   "bestellnummer": "V15P10-M3/H",
+   "ort": "Kathode (44,5|70), Anodenfläche (40,5|70) mit mindestens 8 Durchkontaktierungen 0,4 mm nach In2; Feld x 39,2–47,2, y 67,4–72,6 ist frei",
+   "art": "layout",
+   "erledigt": [
+    "B03A-01",
+    "B04-02",
+    "N31-04",
+    "U01-02"
+   ],
+   "nachweis": "Gebraucht für den Kurzschluss der Akkuzuleitung: ohne sie in der Ecke OUT gegen VS −80 V, CAP gegen OUT 93 V, CS+ −1,2 V."
+  },
+  {
+   "teil": "K5 RC-Glied am Akkueingang (neuer Platz)",
+   "aenderung": "Keramik mit Widerstand in Reihe neben K4; zwei Kondensatoren in Reihe, weil dieser Zweig ohne Schalter am Akku liegt",
+   "wert": "2 × 4,7 µF/100 V X7S in Reihe (bei 42 V zusammen rund 1,7 µF) mit 0,33 Ω ±1 %, 0,5 W",
+   "bauform": "1210 und 2010",
+   "bestellnummer": "C3225X7S2A475K200AB (2 Stück) und WSL2010R3300FEA",
+   "ort": "Feld x 39,2–51, y 58–66,5 (frei)",
+   "art": "layout",
+   "erledigt": [
+    "N31-03",
+    "N31-04",
+    "T04-01",
+    "U01-02"
+   ],
+   "nachweis": "Ohne es liegt OUT gegen VS beim Kurzschluss der Akkuzuleitung bei −60 V in Ziehungen und −72 V in der Ecke (Grenze −65 V)."
+  },
+  {
+   "teil": "K6 Versorgung VS von U1",
+   "aenderung": "100 Ω von BATT_SENSED_P nach VS, C1 von VS nach BATT_N am Baustein, Schottkydiode von MAIN_COMMON nach VS; C2 bleibt am Pin VS",
+   "wert": "100 Ω ±1 % pulsfest; C1 1 µF/100 V X7R; Diode 100 V/2 A; C2 2,2 µF/25 V X7R",
+   "bauform": "1206, 1206, SOD-123W, 1206",
+   "bestellnummer": "CRCW1206100RFKEAHP; C3216X7R2A105K160AA; PMEG10020ELRX; C1206C225K3RACTU",
+   "ort": "rechts von U1, Feld x 78,3–88, y 93–105 (frei)",
+   "art": "layout",
+   "erledigt": [
+    "B04-03",
+    "B04-02",
+    "N31-03",
+    "N31-04",
+    "S06-03",
+    "N21-01",
+    "U01-03",
+    "B03C-05"
+   ],
+   "nachweis": "Ohne das Netz VS −3,8 V und Rücksetzen in 25 von 336 Ziehungen. Ohne die Diode liegt OUT gegen VS schon bei 18 V Buseinbruch bei +15,3 V (Grenze 16,5 V)."
+  },
+  {
+   "teil": "K7 Messeingänge CS+, CS−, ISCP von U1",
+   "aenderung": "CS−: Widerstand und Schottkydiode nach Masse; CS+: kleine Schottkydiode am Pin hinter R21; ISCP: R23 in 100 Ω und 3,57 kΩ teilen, kleine Schottkydiode an der Mitte",
+   "wert": "2,2 Ω ±1 %; 100 Ω ±1 %; 3,57 kΩ ±0,1 %; Dioden 100 V",
+   "bauform": "0805; SOD-123W; SOD-123",
+   "bestellnummer": "RC0805FR-072R2L; RC0805FR-07100RL; RT0805BRD073K57L; PMEG10020ELRX; BAT46W-E3-08 (2 Stück)",
+   "ort": "an U1 Pins 18 bis 20 (71,9|101,8), (71,3|101,1), (70,8|101,1); freie Plätze ab (74,3|104,6)",
+   "art": "layout",
+   "erledigt": [
+    "B04-02",
+    "B03A-01",
+    "N31-04"
+   ],
+   "nachweis": "Ohne die Klemmen CS− −1,03/−1,18 V und CS+ gegen CS− bis 0,62 V beim Kurzschluss der Akkuzuleitung."
+  },
+  {
+   "teil": "K8 Pin C von U1",
+   "aenderung": "Widerstand in Reihe und Schottkydiode nach Masse am Pin 24; kein Kondensator, weil sonst der Rückstromvergleicher langsamer wird",
+   "wert": "10 Ω ±1 %; Diode 100 V/2 A",
+   "bauform": "0805; SOD-123W",
+   "bestellnummer": "RC0805FR-0710RL; PMEG10020ELRX",
+   "ort": "an U1.24 (68,75|101,1); freie Plätze ab (65,3|98,1) und (74,3|104,6)",
+   "art": "layout",
+   "erledigt": [
+    "B04-02",
+    "B16-10"
+   ],
+   "nachweis": "Ohne sie C −2,7 V beim Kurzschluss auf dem Systembus (Grenze −1 V)."
+  },
+  {
+   "teil": "K9 C4",
+   "aenderung": "Wert ändern",
+   "wert": "22 nF ±5 %, 50 V, C0G",
+   "bauform": "0805",
+   "bestellnummer": "GRM21B5C1H223JA01L",
+   "ort": "C4 (71|98,9)",
+   "art": "bestueckung",
+   "erledigt": [
+    "U01-03"
+   ],
+   "nachweis": "CS+ gegen CS− 0,19 V typisch, 0,25 V Ziehung statt 1,2/2,5 V. Stabilität des Strommessverstärkers vorher am EVM prüfen."
+  },
+  {
+   "teil": "K10 C5",
+   "aenderung": "Wert ändern, damit U1 beim Klemmenkurzschluss nicht vor U2 abschaltet",
+   "wert": "2,2 nF ±5 %, 50 V, C0G",
+   "bauform": "0805",
+   "bestellnummer": "C0805C222J5GACTU",
+   "ort": "C5 (74,2|99,9)",
+   "art": "bestueckung",
+   "erledigt": [
+    "U02-01"
+   ],
+   "nachweis": "U1 schaltet beim Kurzschluss an J3 aus 45 A in 20 % mit aus, mit 1 nF in 54 % (heute 44 %)."
+  },
+  {
+   "teil": "K11 Kondensator an MAIN_EN (neu)",
+   "aenderung": "parallel zu R29",
+   "wert": "1 nF ±5 %, 50 V, C0G",
+   "bauform": "0805",
+   "bestellnummer": "C0805C102J5GACTU",
+   "ort": "auf R29 (65|106) auflöten oder eigener Platz daneben",
+   "art": "bestueckung",
+   "erledigt": [
+    "B04-08"
+   ],
+   "nachweis": "Ohne ihn fällt EN beim Klemmenkurzschluss in 58 % unter 0,41 V, mit ihm in 0 %. Abschaltung verzögert sich um rund 0,07 ms."
+  },
+  {
+   "teil": "K12 R7 bis R10",
+   "aenderung": "Wert ändern; nur zusammen mit K1 und K10",
+   "wert": "100 Ω ±1 %",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-07100RL",
+   "ort": "R7 bis R10",
+   "art": "bestueckung",
+   "erledigt": [
+    "U02-01",
+    "B16-01",
+    "B05-06",
+    "B16-06"
+   ],
+   "nachweis": "SRC von U2 −13,5 V typisch, −24,9 V Ziehung (Grenze −30 V) statt −70/−77 V; mit 47 Ω −49/−59 V. Allein ohne Elko würde U1 in 97 % mit abschalten."
+  },
+  {
+   "teil": "K13 R400",
+   "aenderung": "Wert ändern",
+   "wert": "10 kΩ ±1 %",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-0710KL",
+   "ort": "R400 (189|104)",
+   "art": "bestueckung",
+   "erledigt": [
+    "U02-02"
+   ],
+   "nachweis": "PU/PD gegen SRC 13,0 V typisch, 14,0 V Ziehung, 15,1 V Ecke (Grenze 16 V); mit 4,7 kΩ 14,2/14,9/15,95 V. Hochlauf unverändert."
+  },
+  {
+   "teil": "K14 Messeingänge von U2",
+   "aenderung": "je ein RC-Glied nach Masse in CS−, CS+ und ISCP; Schwellen nach TI Gl. 28 und 31 nachziehen",
+   "wert": "CS− 4,99 Ω mit 2 × 100 nF; CS+ und ISCP je 10 Ω mit 100 nF (±5 %, 100 V, C0G); R30 90,9 Ω, R31 39,2 kΩ, R32 2,80 kΩ (je ±0,1 %); C11 10 nF, C12 680 pF (C0G)",
+   "bauform": "1206 (Kondensatoren), 0805",
+   "bestellnummer": "C3216C0G2A104J160AC (4 Stück); RC0805FR-074R99L; RC0805FR-0710RL (2 Stück); RT0805BRD0790R9L; RT0805BRD0739K2L; RT0805BRD072K8L; C0805C103J5GACTU; C0805C681J5GACTU",
+   "ort": "rechts neben U2: (181,8|94,4), (181,7|97,9), (174,9|103), Widerstände bei (179|96)",
+   "art": "layout",
+   "erledigt": [
+    "B16-06",
+    "B03X-01",
+    "B05X-04",
+    "U02-03",
+    "B16-10"
+   ],
+   "nachweis": "Flanke 20 V/µs typisch, 28 V/µs Ziehung, 40 V/µs Ecke statt 184/279/405 V/µs (Grenze 60). CS+ gegen CS− nach jedem Stopp höchstens 0,13 V statt 1,5 V."
+  },
+  {
+   "teil": "K15 Messeingänge von U11",
+   "aenderung": "R223 bis R225 größer, Kondensatoren nach Masse an IN+, IN− und VBUS",
+   "wert": "R 100 Ω ±1 %; 3 × 100 nF/100 V X7R (C242 und zwei neue)",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-07100RL (3 Stück); GCM21BR72A104KA37L (3 Stück)",
+   "ort": "R223 (38|76,5), R224 (42|77,9), R225 (41|81), C242 (37|84); neue Kondensatoren bei (30|76,5)",
+   "art": "layout",
+   "erledigt": [
+    "B03A-01",
+    "T04-01",
+    "B16-10"
+   ],
+   "nachweis": "Eingänge bleiben über 0 V; heute −64/−74 V beim Kurzschluss der Akkuzuleitung. 100 Ω ist der von TI genannte Höchstwert."
+  },
+  {
+   "teil": "K16 Versorgung von U30",
+   "aenderung": "Widerstand vor IN und EN, C300 größer, D64 durch 60-V-Schottkydiode der 2-A-Klasse ersetzen",
+   "wert": "100 Ω ±1 %; 4,7 µF/100 V X7S; Diode höchstens 0,3 V bei 0,1 A",
+   "bauform": "1206; 1210; SOD-123W",
+   "bestellnummer": "CRCW1206100RFKEAHP; C3225X7S2A475K200AB; Diode nach Datenblatt wählen (z. B. PMEG6020ER, Durchlassspannung nicht selbst geprüft)",
+   "ort": "neben U30, Kondensator bei (221|167)",
+   "art": "layout",
+   "erledigt": [
+    "S06-03",
+    "N21-01"
+   ],
+   "nachweis": "IN von U30 mindestens 0,0 V statt −1,1 V nach Freigabe auf Kurzschluss (Grenze −0,3 V)."
+  },
+  {
+   "teil": "K17 Q1, Q2, Q3",
+   "aenderung": "anderer Typ auf gleichem Lötbild; alle drei aus einer Rolle",
+   "wert": "PSMN1R0-100ASE, 100 V, 1,04 mΩ",
+   "bauform": "CCPAK1212",
+   "bestellnummer": "PSMN1R0-100ASEJ (Lieferzeit bis 13 Wochen genannt)",
+   "ort": "Q1 (60|30), Q2 (60|55), Q3 (60|80)",
+   "art": "bestueckung",
+   "erledigt": [
+    "B16-10"
+   ],
+   "nachweis": "Einschalten auf Kurzschluss am Systembus: SOA-Ausnutzung 0,40 typisch, 0,65 ungünstig statt 1,44/2,92."
+  },
+  {
+   "teil": "K18 Kupfer an D2, D1 und den Treiberleitungen",
+   "aenderung": "D2.2 breit an BATT_N; D1.2 mit mindestens 8 Durchkontaktierungen; Fläche an D1.1 verbreitern; Messleitungen und LOGIC_GND aus dem Feld unter D1 nehmen; je Lagenwechsel der Source- und Gate-Leitungen von U1 und U2 zwei Durchkontaktierungen, D415, C9 und C29 unmittelbar an MOTION_COMMON",
+   "wert": "D2.2 mindestens 5 mm breit; Durchkontaktierungen 0,8/0,4 mm; Fläche D1.1 x 23–30,5, y 61–67,8",
+   "bauform": "Kupfer",
+   "bestellnummer": "",
+   "ort": "D2 (108|85), D1 (35|70), U2 (169|99), U1 (70|103)",
+   "art": "layout",
+   "erledigt": [
+    "L01-01",
+    "B14X-01",
+    "T01-03",
+    "N39-01",
+    "L02-01"
+   ],
+   "nachweis": "D2 führt mit K1 in keinem der verlangten Ereignisse Strom; die breite Anbindung ist nur noch Rückhalt für einen gealterten Elko. Die übrigen Punkte sind aus den Einträgen übernommen und nicht neu gerechnet."
+  },
+  {
+   "teil": "K19 Firmware: Abbruch des Hochlaufs",
+   "aenderung": "IMON vor jeder Freigabe bei gesperrtem Gate auf null abgleichen, während der ganzen Rampe abtasten, bei Überschreiten sofort sperren, keine Bedingung an die Busspannung, keine selbsttätige Wiederfreigabe",
+   "wert": "Schwelle 12 A, Abtastung höchstens alle 0,2 ms",
+   "bauform": "Firmware",
+   "bestellnummer": "",
+   "ort": "IMON von U2, Freigabe MOTION_GATE_EN",
+   "art": "firmware",
+   "erledigt": [
+    "B05-01",
+    "B06-01",
+    "S06-04"
+   ],
+   "nachweis": "SOA-Ausnutzung höchstens 0,65, Sperrschicht höchstens 160 °C für 5 mΩ bis 8 Ω bei 97 °C und einem leitenden FET; heute 1,6 bis 3,9 und 280 bis 457 °C. Normaler Hochlauf höchstens 9,2 A bei 6,7 mF."
+  },
+  {
+   "teil": "K20 Eingang des PC-Wandlers (Kabelbaum)",
+   "aenderung": "Elko am Eingang des Wandlers ergänzen, vorher vorhandene Kapazität messen",
+   "wert": "330 µF ±20 %, 63 V; zusammen höchstens 470 µF",
+   "bauform": "extern",
+   "bestellnummer": "nach Bauraum",
+   "ort": "am PC-Wandler hinter J9",
+   "art": "bestueckung",
+   "erledigt": [
+    "N31-01",
+    "B16X-02"
+   ],
+   "nachweis": "U3/U4 trennen auch mit Satz K bei 96 bis 100 % der Stopps ab 45 A für 0,65 bis 0,87 ms. 65 W ab 33 V brauchen dafür mindestens 196 µF bis 22,6 V."
+  }
+ ],
+ "satz_ohne_kupfer": [
+  {
+   "teil": "O1 Elko auf den Lötflächen von C409",
+   "aenderung": "C408, C409, C410 nicht bestücken; Elko liegend auf die Lötflächen von C409 löten und kleben",
+   "wert": "220 µF ±20 %, 100 V, höchstens 50 mΩ",
+   "bauform": "radial Ø 12,5 × 20 mm, Handlötung",
+   "bestellnummer": "EKYC101ELL221MK20S",
+   "ort": "C409 (104,5|92,3); zwischen TP6 und TP15 wirkt er auch, aber schwächer",
+   "art": "bestueckung",
+   "erledigt": [
+    "T04-01",
+    "T04-02",
+    "N31-02",
+    "U01-01",
+    "U01-02",
+    "B16X-02"
+   ],
+   "nachweis": "Nach Stopps VS mindestens +23,7 V, Überspannungstrennung 0 %."
+  },
+  {
+   "teil": "O2 C21 und C26",
+   "aenderung": "größerer Kondensator auf den vorhandenen 0805-Flächen",
+   "wert": "4,7 µF/100 V, bei 42 V mindestens 1,5 µF wirksam",
+   "bauform": "1206 auf 0805-Flächen (Handlötung) oder bedrahtet mit höchstens 5 mm Draht",
+   "bestellnummer": "C3216X7R2A475K160AC (Kapazität bei 42 V vorher messen)",
+   "ort": "C21 (35|169), C26 (85|169)",
+   "art": "bestueckung",
+   "erledigt": [
+    "B09-01",
+    "B16-02",
+    "B03X-42",
+    "N31-02"
+   ],
+   "nachweis": "IN beim Kurzschluss an J9/J10 46/55 V, Ecke 67 V. Mit 1 µF in 0805 bis 74 V in Ziehungen."
+  },
+  {
+   "teil": "O3 RC-Glied an D1",
+   "aenderung": "Keramik mit Widerstand auf die Lötflächen von D1 löten",
+   "wert": "4,7 µF/100 V X7S mit 0,33 Ω",
+   "bauform": "bedrahtet oder fliegend",
+   "bestellnummer": "C3225X7S2A475K200AB und WSL2010R3300FEA",
+   "ort": "D1 (35|70)",
+   "art": "bestueckung",
+   "erledigt": [
+    "T04-01",
+    "U01-02"
+   ],
+   "nachweis": "senkt den Rückgang am Akkueingang; Teil des gerechneten Satzes O"
+  },
+  {
+   "teil": "O4 Klemmdiode an D1",
+   "aenderung": "Schottkydiode, Kathode an BATT_FUSED_P, Anode an BATT_N",
+   "wert": "100 V, 5 A",
+   "bauform": "axial DO-201AD",
+   "bestellnummer": "SB5100",
+   "ort": "an D1 oder zwischen TP1 (29|56) und BATT_N",
+   "art": "bestueckung",
+   "erledigt": [
+    "U01-02"
+   ],
+   "nachweis": "begrenzt; reicht für den Kurzschluss der Akkuzuleitung nicht (VS −2,1 V typisch, −27 V Ecke)"
+  },
+  {
+   "teil": "O5 R7 bis R10",
+   "aenderung": "Wert ändern",
+   "wert": "100 Ω ±1 %",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-07100RL",
+   "ort": "R7 bis R10",
+   "art": "bestueckung",
+   "erledigt": [
+    "U02-01",
+    "B16-01",
+    "B05-06"
+   ],
+   "nachweis": "SRC −15,6/−26,7 V, Ecke −51 V"
+  },
+  {
+   "teil": "O6 R400",
+   "aenderung": "Wert ändern",
+   "wert": "10 kΩ ±1 %",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-0710KL",
+   "ort": "R400 (189|104)",
+   "art": "bestueckung",
+   "erledigt": [
+    "U02-02"
+   ],
+   "nachweis": "PU/PD gegen SRC höchstens 14,0 V in Ziehungen, 15,2 V Ecke"
+  },
+  {
+   "teil": "O7 C4 und C11",
+   "aenderung": "Wert ändern",
+   "wert": "22 nF ±5 %, 50 V, C0G",
+   "bauform": "0805",
+   "bestellnummer": "GRM21B5C1H223JA01L (2 Stück)",
+   "ort": "C4 (71|98,9), C11 (174|98,5)",
+   "art": "bestueckung",
+   "erledigt": [
+    "U01-03",
+    "U02-03"
+   ],
+   "nachweis": "CS+ gegen CS− nach jedem Stopp an U1 höchstens 0,06 V, an U2 höchstens 0,12 V; Verstärkerstabilität prüfen"
+  },
+  {
+   "teil": "O8 C5",
+   "aenderung": "Wert ändern",
+   "wert": "2,2 nF ±5 %, 50 V, C0G",
+   "bauform": "0805",
+   "bestellnummer": "C0805C222J5GACTU",
+   "ort": "C5 (74,2|99,9)",
+   "art": "bestueckung",
+   "erledigt": [
+    "U02-01"
+   ],
+   "nachweis": "U1 schaltet beim Klemmenkurzschluss aus 45 A in 11 % statt 44 % mit aus"
+  },
+  {
+   "teil": "O9 Kondensator auf R29",
+   "aenderung": "auflöten",
+   "wert": "1 nF ±5 %, 50 V, C0G",
+   "bauform": "0805",
+   "bestellnummer": "C0805C102J5GACTU",
+   "ort": "R29 (65|106)",
+   "art": "bestueckung",
+   "erledigt": [
+    "B04-08"
+   ],
+   "nachweis": "EN fällt in keiner Ziehung unter 0,41 V"
+  },
+  {
+   "teil": "O10 R223 bis R225 und C242",
+   "aenderung": "Werte ändern",
+   "wert": "100 Ω; 100 nF/100 V",
+   "bauform": "0805",
+   "bestellnummer": "RC0805FR-07100RL; GCM21BR72A104KA37L",
+   "ort": "R223 bis R225, C242",
+   "art": "bestueckung",
+   "erledigt": [
+    "T04-01"
+   ],
+   "nachweis": "begrenzt den Strom in U11 beim Kurzschluss der Akkuzuleitung auf 0,2 A je Anschluss; die Spannungsgrenze hält dort nicht (bis −20 V)"
+  },
+  {
+   "teil": "O11 Q1, Q2, Q3",
+   "aenderung": "anderer Typ auf gleichem Lötbild",
+   "wert": "PSMN1R0-100ASE",
+   "bauform": "CCPAK1212",
+   "bestellnummer": "PSMN1R0-100ASEJ",
+   "ort": "Q1 bis Q3",
+   "art": "bestueckung",
+   "erledigt": [
+    "B16-10"
+   ],
+   "nachweis": "wie K17"
+  },
+  {
+   "teil": "O12 C2",
+   "aenderung": "Wert ändern",
+   "wert": "2,2 µF/25 V X7R",
+   "bauform": "1206",
+   "bestellnummer": "C1206C225K3RACTU",
+   "ort": "C2 (72|95)",
+   "art": "bestueckung",
+   "erledigt": [
+    "B03C-05"
+   ],
+   "nachweis": "TI verlangt das Zehnfache der Eingangskapazität aller sechs MOSFETs, mit K17 rund 1,5 µF"
+  },
+  {
+   "teil": "O13 Firmware: Abbruch des Hochlaufs",
+   "aenderung": "wie K19",
+   "wert": "12 A, höchstens alle 0,2 ms",
+   "bauform": "Firmware",
+   "bestellnummer": "",
+   "ort": "IMON von U2",
+   "art": "firmware",
+   "erledigt": [
+    "B05-01",
+    "B06-01",
+    "S06-04"
+   ],
+   "nachweis": "wie K19"
+  },
+  {
+   "teil": "O14 Eingang des PC-Wandlers",
+   "aenderung": "wie K20",
+   "wert": "330 µF ±20 %, 63 V",
+   "bauform": "extern",
+   "bestellnummer": "nach Bauraum",
+   "ort": "hinter J9",
+   "art": "bestueckung",
+   "erledigt": [
+    "N31-01",
+    "B16X-02"
+   ],
+   "nachweis": "wie K20"
+  }
+ ],
+ "ereignistabelle": [
+  {
+   "ereignis": "Einschalten des Hauptschalters auf den Systembus",
+   "groesse": "Einschaltstrom",
+   "grenze": "kein eigener Grenzwert",
+   "heute_typ": "0,8 bis 1,9 A",
+   "heute_unguenstig": "1,4 A (ein FET trägt alles)",
+   "mit_satz_typ": "9,1 A",
+   "mit_satz_unguenstig": "17,5 A (ein FET trägt alles)"
+  },
+  {
+   "ereignis": "Einschalten des Hauptschalters auf den Systembus",
+   "groesse": "SOA-Ausnutzung Q1–Q3",
+   "grenze": "≤ 1",
+   "heute_typ": "0,01",
+   "heute_unguenstig": "0,01",
+   "mit_satz_typ": "0,03",
+   "mit_satz_unguenstig": "0,07"
+  },
+  {
+   "ereignis": "Einschalten des Hauptschalters auf den Systembus",
+   "groesse": "Sperrschicht Q1–Q3 (Start 60 °C)",
+   "grenze": "≤ 175 °C",
+   "heute_typ": "60 °C",
+   "heute_unguenstig": "61 °C",
+   "mit_satz_typ": "64 °C",
+   "mit_satz_unguenstig": "69 °C"
+  },
+  {
+   "ereignis": "Einschalten auf Kurzschluss am Systembus, 5 mΩ bis 8 Ω",
+   "groesse": "SOA-Ausnutzung Q1–Q3",
+   "grenze": "≤ 1",
+   "heute_typ": "1,44 (Schwellen 0,3 V verschieden)",
+   "heute_unguenstig": "2,92 (Schwellen 0,5 V verschieden, langsame Schaltung); 3,83 (ein FET trägt alles)",
+   "mit_satz_typ": "0,40",
+   "mit_satz_unguenstig": "0,65; 1,44 (ein FET trägt alles, bei Teilen einer Rolle nicht zu erwarten)"
+  },
+  {
+   "ereignis": "Einschalten auf Kurzschluss am Systembus, 5 mΩ bis 8 Ω",
+   "groesse": "Sperrschicht Q1–Q3 (Start 60 °C)",
+   "grenze": "≤ 175 °C",
+   "heute_typ": "171 °C",
+   "heute_unguenstig": "199 °C",
+   "mit_satz_typ": "119 °C",
+   "mit_satz_unguenstig": "157 °C"
+  },
+  {
+   "ereignis": "Hochlauf des Motion-Gates, 2,5/4,3/6,7 mF",
+   "groesse": "größter Strom",
+   "grenze": "Abbruchschwelle 12 A",
+   "heute_typ": "2,5/4,3/6,5 A",
+   "heute_unguenstig": "4,9/6,7/9,2 A (13 V, 97 °C, 2 A Grundlast)",
+   "mit_satz_typ": "2,5/4,3/6,5 A",
+   "mit_satz_unguenstig": "4,9/6,7/9,2 A"
+  },
+  {
+   "ereignis": "Hochlauf des Motion-Gates, 2,5/4,3/6,7 mF",
+   "groesse": "SOA-Ausnutzung Q7/Q8",
+   "grenze": "≤ 1",
+   "heute_typ": "0,06/0,10/0,14",
+   "heute_unguenstig": "0,20/0,32/0,47",
+   "mit_satz_typ": "0,06/0,10/0,14",
+   "mit_satz_unguenstig": "0,20/0,32/0,47"
+  },
+  {
+   "ereignis": "Freigabe auf bestehenden Kurzschluss und auf 0,3 bis 8 Ω",
+   "groesse": "SOA-Ausnutzung Q7/Q8",
+   "grenze": "≤ 1",
+   "heute_typ": "1,63",
+   "heute_unguenstig": "2,51 (97 °C, 0,5 V); 3,92 (97 °C, ein FET trägt alles)",
+   "mit_satz_typ": "0,31",
+   "mit_satz_unguenstig": "0,52 (97 °C, 0,5 V); 0,65 (97 °C, ein FET trägt alles)"
+  },
+  {
+   "ereignis": "Freigabe auf bestehenden Kurzschluss und auf 0,3 bis 8 Ω",
+   "groesse": "Sperrschicht Q7/Q8",
+   "grenze": "≤ 175 °C",
+   "heute_typ": "280 °C",
+   "heute_unguenstig": "326 bis 457 °C",
+   "mit_satz_typ": "107 °C",
+   "mit_satz_unguenstig": "147 bis 160 °C"
+  },
+  {
+   "ereignis": "Stopp 5 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "41,4 V",
+   "heute_unguenstig": "32,4 (ungünstigste Ziehung), 31,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "41,7 V",
+   "mit_satz_unguenstig": "32,6 (ungünstigste Ziehung), 32,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 5 A",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "42,8 V",
+   "heute_unguenstig": "42,5 (ungünstigste Ziehung), 44,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "41,9 V",
+   "mit_satz_unguenstig": "41,6 (ungünstigste Ziehung), 42,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "39,5 V",
+   "heute_unguenstig": "−20,4 (ungünstigste Ziehung), 19,2 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "40,8 V",
+   "mit_satz_unguenstig": "31,8 (ungünstigste Ziehung), 30,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "39,5 V",
+   "heute_unguenstig": "−20,0 (ungünstigste Ziehung), 19,4 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "40,9 V",
+   "mit_satz_unguenstig": "31,9 (ungünstigste Ziehung), 30,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,43 V",
+   "heute_unguenstig": "0,67 (ungünstigste Ziehung), 1,1 (Eckfall); außerhalb 94 % der Ziehungen",
+   "mit_satz_typ": "0,02 V",
+   "mit_satz_unguenstig": "0,03 (ungünstigste Ziehung), 0,03 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "5 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "97 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "10 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "9,7 V",
+   "heute_unguenstig": "−19,8 (ungünstigste Ziehung), 3,5 (Eckfall); außerhalb 17 % der Ziehungen",
+   "mit_satz_typ": "39,9 V",
+   "mit_satz_unguenstig": "30,9 (ungünstigste Ziehung), 29,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "10,0 V",
+   "heute_unguenstig": "−19,2 (ungünstigste Ziehung), 3,8 (Eckfall); außerhalb 17 % der Ziehungen",
+   "mit_satz_typ": "40,0 V",
+   "mit_satz_unguenstig": "31,0 (ungünstigste Ziehung), 29,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,72 V",
+   "heute_unguenstig": "1,1 (ungünstigste Ziehung), 1,9 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,06 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "27,6 V/µs",
+   "heute_unguenstig": "44,2 (ungünstigste Ziehung), 79,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "1,1 V/µs",
+   "mit_satz_unguenstig": "1,5 (ungünstigste Ziehung), 1,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "14,0 V",
+   "heute_unguenstig": "−1,5 (ungünstigste Ziehung), −1,3 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "26,7 V",
+   "mit_satz_unguenstig": "11,9 (ungünstigste Ziehung), 8,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "20 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "18 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "36,6 V",
+   "heute_unguenstig": "−23,7 (ungünstigste Ziehung), −35,1 (Eckfall); außerhalb 11 % der Ziehungen",
+   "mit_satz_typ": "39,3 V",
+   "mit_satz_unguenstig": "30,3 (ungünstigste Ziehung), 27,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,07 V",
+   "heute_unguenstig": "0,32 (ungünstigste Ziehung), 0,38 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,03 (ungünstigste Ziehung), 0,03 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "12,1 V",
+   "heute_unguenstig": "69,3 (ungünstigste Ziehung), 77,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "9,1 (ungünstigste Ziehung), 1,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "36,7 V",
+   "heute_unguenstig": "−23,4 (ungünstigste Ziehung), −34,8 (Eckfall); außerhalb 11 % der Ziehungen",
+   "mit_satz_typ": "39,4 V",
+   "mit_satz_unguenstig": "30,4 (ungünstigste Ziehung), 27,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "12,6 V",
+   "heute_unguenstig": "−16,6 (ungünstigste Ziehung), −39,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "34,7 V",
+   "mit_satz_unguenstig": "25,1 (ungünstigste Ziehung), 19,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,92 V",
+   "heute_unguenstig": "1,4 (ungünstigste Ziehung), 2,4 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,04 V",
+   "mit_satz_unguenstig": "0,06 (ungünstigste Ziehung), 0,07 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "32,4 V/µs",
+   "heute_unguenstig": "53,7 (ungünstigste Ziehung), 104 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "1,4 V/µs",
+   "mit_satz_unguenstig": "1,9 (ungünstigste Ziehung), 2,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "5,4 V",
+   "heute_unguenstig": "−2,6 (ungünstigste Ziehung), −1,7 (Eckfall); außerhalb 41 % der Ziehungen",
+   "mit_satz_typ": "24,2 V",
+   "mit_satz_unguenstig": "9,5 (ungünstigste Ziehung), 6,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "12 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "46 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 60 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "38,1 V",
+   "heute_unguenstig": "−51,3 (ungünstigste Ziehung), −36,5 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "38,4 V",
+   "mit_satz_unguenstig": "29,0 (ungünstigste Ziehung), 26,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,13 V",
+   "heute_unguenstig": "0,42 (ungünstigste Ziehung), 0,53 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "0,04 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,04 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "13,3 V",
+   "heute_unguenstig": "97,8 (ungünstigste Ziehung), 80,3 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "7,1 (ungünstigste Ziehung), 2,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "38,2 V",
+   "heute_unguenstig": "−50,7 (ungünstigste Ziehung), −36,2 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "38,5 V",
+   "mit_satz_unguenstig": "29,1 (ungünstigste Ziehung), 26,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "5,4 V",
+   "heute_unguenstig": "−31,2 (ungünstigste Ziehung), −57,1 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "32,6 V",
+   "mit_satz_unguenstig": "22,6 (ungünstigste Ziehung), 16,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "37,0 V",
+   "heute_unguenstig": "73,2 (ungünstigste Ziehung), 95,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "6,7 V",
+   "mit_satz_unguenstig": "9,9 (ungünstigste Ziehung), 10,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,2 V",
+   "heute_unguenstig": "1,8 (ungünstigste Ziehung), 3,1 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,05 V",
+   "mit_satz_unguenstig": "0,09 (ungünstigste Ziehung), 0,10 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "36,4 V/µs",
+   "heute_unguenstig": "65,9 (ungünstigste Ziehung), 129 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "1,8 V/µs",
+   "mit_satz_unguenstig": "2,4 (ungünstigste Ziehung), 2,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "56,9 V",
+   "heute_unguenstig": "61,5 (ungünstigste Ziehung), 61,6 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "44,2 V",
+   "mit_satz_unguenstig": "44,9 (ungünstigste Ziehung), 45,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−0,98 V",
+   "heute_unguenstig": "−3,4 (ungünstigste Ziehung), −2,3 (Eckfall); außerhalb 79 % der Ziehungen",
+   "mit_satz_typ": "21,9 V",
+   "mit_satz_unguenstig": "7,3 (ungünstigste Ziehung), 3,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "38,5 V",
+   "heute_unguenstig": "76,3 (ungünstigste Ziehung), 99,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "8,7 V",
+   "mit_satz_unguenstig": "12,2 (ungünstigste Ziehung), 13,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "3 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "71 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "35,0 V",
+   "heute_unguenstig": "−20,0 (ungünstigste Ziehung), −34,4 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "37,2 V",
+   "mit_satz_unguenstig": "26,8 (ungünstigste Ziehung), 23,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,24 V",
+   "heute_unguenstig": "0,51 (ungünstigste Ziehung), 0,77 (Eckfall); außerhalb 21 % der Ziehungen",
+   "mit_satz_typ": "0,06 V",
+   "mit_satz_unguenstig": "0,06 (ungünstigste Ziehung), 0,06 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "16,5 V",
+   "heute_unguenstig": "68,7 (ungünstigste Ziehung), 78,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "2,4 V",
+   "mit_satz_unguenstig": "11,9 (ungünstigste Ziehung), 2,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "35,1 V",
+   "heute_unguenstig": "−19,4 (ungünstigste Ziehung), −34,1 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "37,2 V",
+   "mit_satz_unguenstig": "26,9 (ungünstigste Ziehung), 23,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−4,0 V",
+   "heute_unguenstig": "−50,6 (ungünstigste Ziehung), −70,3 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "29,6 V",
+   "mit_satz_unguenstig": "18,5 (ungünstigste Ziehung), 11,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "46,1 V",
+   "heute_unguenstig": "93,2 (ungünstigste Ziehung), 108 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "8,9 V",
+   "mit_satz_unguenstig": "13,6 (ungünstigste Ziehung), 14,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,5 V",
+   "heute_unguenstig": "2,5 (ungünstigste Ziehung), 3,9 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,07 V",
+   "mit_satz_unguenstig": "0,12 (ungünstigste Ziehung), 0,13 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,02 A",
+   "heute_unguenstig": "0,04 (ungünstigste Ziehung), 0,09 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "45,3 V/µs",
+   "heute_unguenstig": "83,8 (ungünstigste Ziehung), 153 (Eckfall); außerhalb 17 % der Ziehungen",
+   "mit_satz_typ": "2,3 V/µs",
+   "mit_satz_unguenstig": "3,2 (ungünstigste Ziehung), 3,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "57,3 V",
+   "heute_unguenstig": "64,0 (ungünstigste Ziehung), 66,4 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "44,7 V",
+   "mit_satz_unguenstig": "46,7 (ungünstigste Ziehung), 46,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−1,9 V",
+   "heute_unguenstig": "−3,8 (ungünstigste Ziehung), −2,6 (Eckfall); außerhalb 95 % der Ziehungen",
+   "mit_satz_typ": "18,4 V",
+   "mit_satz_unguenstig": "2,5 (ungünstigste Ziehung), −0,59 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "47,8 V",
+   "heute_unguenstig": "97,1 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "11,4 V",
+   "mit_satz_unguenstig": "15,1 (ungünstigste Ziehung), 16,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "2 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "77 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "96 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 110 A",
+   "groesse": "U1 schaltet mit aus, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "1 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "11 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "8,8 V",
+   "heute_unguenstig": "−31,3 (ungünstigste Ziehung), −51,6 (Eckfall); außerhalb 35 % der Ziehungen",
+   "mit_satz_typ": "40,9 V",
+   "mit_satz_unguenstig": "31,9 (ungünstigste Ziehung), 30,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "40,1 V",
+   "heute_unguenstig": "74,7 (ungünstigste Ziehung), 86,0 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "9,0 V",
+   "heute_unguenstig": "−30,7 (ungünstigste Ziehung), −50,5 (Eckfall); außerhalb 35 % der Ziehungen",
+   "mit_satz_typ": "40,9 V",
+   "mit_satz_unguenstig": "31,9 (ungünstigste Ziehung), 30,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,43 V",
+   "heute_unguenstig": "0,67 (ungünstigste Ziehung), 1,1 (Eckfall); außerhalb 94 % der Ziehungen",
+   "mit_satz_typ": "0,02 V",
+   "mit_satz_unguenstig": "0,03 (ungünstigste Ziehung), 0,03 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "50 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "13 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Wandler",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "86 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Antriebe",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "39,7 V",
+   "heute_unguenstig": "−20,6 (ungünstigste Ziehung), 19,3 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "40,8 V",
+   "mit_satz_unguenstig": "31,8 (ungünstigste Ziehung), 30,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Antriebe",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "39,7 V",
+   "heute_unguenstig": "−20,3 (ungünstigste Ziehung), 19,5 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "40,9 V",
+   "mit_satz_unguenstig": "31,9 (ungünstigste Ziehung), 31,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Antriebe",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,41 V",
+   "heute_unguenstig": "0,64 (ungünstigste Ziehung), 1,0 (Eckfall); außerhalb 93 % der Ziehungen",
+   "mit_satz_typ": "0,02 V",
+   "mit_satz_unguenstig": "0,03 (ungünstigste Ziehung), 0,03 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Antriebe",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "2 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 25 A ohne Antriebe",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "97 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "6 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "33,6 V",
+   "heute_unguenstig": "−23,8 (ungünstigste Ziehung), −52,6 (Eckfall); außerhalb 20 % der Ziehungen",
+   "mit_satz_typ": "40,0 V",
+   "mit_satz_unguenstig": "31,0 (ungünstigste Ziehung), 29,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,09 V",
+   "heute_unguenstig": "0,23 (ungünstigste Ziehung), 0,28 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0,02 V",
+   "mit_satz_unguenstig": "0,02 (ungünstigste Ziehung), 0,02 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "17,2 V",
+   "heute_unguenstig": "70,2 (ungünstigste Ziehung), 92,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "4,2 (ungünstigste Ziehung), 2,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "33,7 V",
+   "heute_unguenstig": "−23,4 (ungünstigste Ziehung), −50,8 (Eckfall); außerhalb 20 % der Ziehungen",
+   "mit_satz_typ": "40,1 V",
+   "mit_satz_unguenstig": "31,1 (ungünstigste Ziehung), 29,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,72 V",
+   "heute_unguenstig": "1,1 (ungünstigste Ziehung), 1,9 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,06 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "27,6 V/µs",
+   "heute_unguenstig": "44,2 (ungünstigste Ziehung), 79,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "1,1 V/µs",
+   "mit_satz_unguenstig": "1,5 (ungünstigste Ziehung), 1,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "30 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "67 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Wandler",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "91 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "11,4 V",
+   "heute_unguenstig": "−52,3 (ungünstigste Ziehung), 2,8 (Eckfall); außerhalb 19 % der Ziehungen",
+   "mit_satz_typ": "40,1 V",
+   "mit_satz_unguenstig": "31,1 (ungünstigste Ziehung), 29,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "32,7 V",
+   "heute_unguenstig": "95,8 (ungünstigste Ziehung), 36,1 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "4,3 (ungünstigste Ziehung), 0,81 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "11,6 V",
+   "heute_unguenstig": "−51,8 (ungünstigste Ziehung), 3,2 (Eckfall); außerhalb 20 % der Ziehungen",
+   "mit_satz_typ": "40,1 V",
+   "mit_satz_unguenstig": "31,2 (ungünstigste Ziehung), 29,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,67 V",
+   "heute_unguenstig": "1,0 (ungünstigste Ziehung), 1,8 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,05 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "26,4 V/µs",
+   "heute_unguenstig": "42,9 (ungünstigste Ziehung), 74,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "1,1 V/µs",
+   "mit_satz_unguenstig": "1,4 (ungünstigste Ziehung), 1,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "15,5 V",
+   "heute_unguenstig": "−1,4 (ungünstigste Ziehung), −1,2 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "27,1 V",
+   "mit_satz_unguenstig": "12,8 (ungünstigste Ziehung), 19,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "21 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "14 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 45 A ohne Antriebe",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "99 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "33,5 V",
+   "heute_unguenstig": "−28,4 (ungünstigste Ziehung), −45,7 (Eckfall); außerhalb 8 % der Ziehungen",
+   "mit_satz_typ": "38,5 V",
+   "mit_satz_unguenstig": "29,1 (ungünstigste Ziehung), 26,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,19 V",
+   "heute_unguenstig": "0,46 (ungünstigste Ziehung), 0,56 (Eckfall); außerhalb 18 % der Ziehungen",
+   "mit_satz_typ": "0,04 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,04 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "17,2 V",
+   "heute_unguenstig": "73,5 (ungünstigste Ziehung), 89,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "8,8 (ungünstigste Ziehung), 2,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "33,6 V",
+   "heute_unguenstig": "−27,8 (ungünstigste Ziehung), −45,3 (Eckfall); außerhalb 8 % der Ziehungen",
+   "mit_satz_typ": "38,6 V",
+   "mit_satz_unguenstig": "29,2 (ungünstigste Ziehung), 26,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "5,4 V",
+   "heute_unguenstig": "−31,1 (ungünstigste Ziehung), −57,0 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "32,6 V",
+   "mit_satz_unguenstig": "22,7 (ungünstigste Ziehung), 16,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "37,0 V",
+   "heute_unguenstig": "73,2 (ungünstigste Ziehung), 95,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "6,7 V",
+   "mit_satz_unguenstig": "9,7 (ungünstigste Ziehung), 10,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,2 V",
+   "heute_unguenstig": "1,8 (ungünstigste Ziehung), 3,1 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,05 V",
+   "mit_satz_unguenstig": "0,09 (ungünstigste Ziehung), 0,10 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "36,3 V/µs",
+   "heute_unguenstig": "65,9 (ungünstigste Ziehung), 129 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "1,8 V/µs",
+   "mit_satz_unguenstig": "2,5 (ungünstigste Ziehung), 2,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "38,5 V",
+   "heute_unguenstig": "76,3 (ungünstigste Ziehung), 99,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "8,7 V",
+   "mit_satz_unguenstig": "12,2 (ungünstigste Ziehung), 13,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "9 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "78 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Wandler",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "99 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "36,4 V",
+   "heute_unguenstig": "−34,2 (ungünstigste Ziehung), −34,0 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "38,8 V",
+   "mit_satz_unguenstig": "29,9 (ungünstigste Ziehung), 27,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,10 V",
+   "heute_unguenstig": "0,37 (ungünstigste Ziehung), 0,43 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "0,04 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,04 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "14,4 V",
+   "heute_unguenstig": "76,4 (ungünstigste Ziehung), 77,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "7,9 (ungünstigste Ziehung), 1,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "36,5 V",
+   "heute_unguenstig": "−33,8 (ungünstigste Ziehung), −33,7 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "38,9 V",
+   "mit_satz_unguenstig": "30,0 (ungünstigste Ziehung), 27,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "3,2 V",
+   "heute_unguenstig": "−33,6 (ungünstigste Ziehung), −52,2 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "32,0 V",
+   "mit_satz_unguenstig": "22,4 (ungünstigste Ziehung), 17,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "39,4 V",
+   "heute_unguenstig": "75,2 (ungünstigste Ziehung), 99,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "9,2 V",
+   "mit_satz_unguenstig": "12,2 (ungünstigste Ziehung), 12,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,0 V",
+   "heute_unguenstig": "1,6 (ungünstigste Ziehung), 2,9 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,05 V",
+   "mit_satz_unguenstig": "0,07 (ungünstigste Ziehung), 0,09 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "35,8 V/µs",
+   "heute_unguenstig": "60,0 (ungünstigste Ziehung), 118 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "1,6 V/µs",
+   "mit_satz_unguenstig": "2,1 (ungünstigste Ziehung), 2,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "57,3 V",
+   "heute_unguenstig": "61,3 (ungünstigste Ziehung), 60,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "44,0 V",
+   "mit_satz_unguenstig": "44,5 (ungünstigste Ziehung), 44,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "0,70 V",
+   "heute_unguenstig": "−3,1 (ungünstigste Ziehung), −1,8 (Eckfall); außerhalb 69 % der Ziehungen",
+   "mit_satz_typ": "23,0 V",
+   "mit_satz_unguenstig": "8,4 (ungünstigste Ziehung), 5,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "40,6 V",
+   "heute_unguenstig": "78,1 (ungünstigste Ziehung), 103 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "9,4 V",
+   "mit_satz_unguenstig": "13,1 (ungünstigste Ziehung), 14,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "5 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "58 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Stopp 80 A ohne Antriebe",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "54,3 V",
+   "heute_unguenstig": "58,8 (ungünstigste Ziehung), 69,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "41,1 V",
+   "mit_satz_unguenstig": "40,0 (ungünstigste Ziehung), 41,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U1.CS+/CS−/ISCP, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "53,9 V",
+   "heute_unguenstig": "57,8 (ungünstigste Ziehung), 63,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "52,8 V",
+   "mit_satz_unguenstig": "55,9 (ungünstigste Ziehung), 57,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,27 V",
+   "heute_unguenstig": "0,86 (ungünstigste Ziehung), 2,1 (Eckfall); außerhalb 52 % der Ziehungen",
+   "mit_satz_typ": "0,04 V",
+   "mit_satz_unguenstig": "0,08 (ungünstigste Ziehung), 0,11 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,18 V",
+   "heute_unguenstig": "1,5 (ungünstigste Ziehung), 0,42 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "0,04 V",
+   "mit_satz_unguenstig": "0,06 (ungünstigste Ziehung), 0,05 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "32,0 V",
+   "heute_unguenstig": "−2,3 (ungünstigste Ziehung), 18,6 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "36,4 V",
+   "mit_satz_unguenstig": "25,5 (ungünstigste Ziehung), 22,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "1 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Überstrom U1 90 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "8,3 V",
+   "heute_unguenstig": "−8,9 (ungünstigste Ziehung), −1,8 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "39,3 V",
+   "mit_satz_unguenstig": "29,8 (ungünstigste Ziehung), 28,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "63,1 V",
+   "heute_unguenstig": "67,2 (ungünstigste Ziehung), 81,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,9 V",
+   "mit_satz_unguenstig": "48,8 (ungünstigste Ziehung), 51,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.CS+/CS−/ISCP, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "61,1 V",
+   "heute_unguenstig": "64,1 (ungünstigste Ziehung), 73,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "43,2 V",
+   "mit_satz_unguenstig": "53,5 (ungünstigste Ziehung), 58,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.C, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "7,7 V",
+   "heute_unguenstig": "−0,23 (ungünstigste Ziehung), −2,4 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "16,3 V",
+   "mit_satz_unguenstig": "10,1 (ungünstigste Ziehung), 9,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.C, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "64,0 V",
+   "heute_unguenstig": "65,7 (ungünstigste Ziehung), 86,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,6 V",
+   "mit_satz_unguenstig": "48,6 (ungünstigste Ziehung), 50,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,1 V",
+   "heute_unguenstig": "2,0 (ungünstigste Ziehung), 5,6 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,06 V",
+   "mit_satz_unguenstig": "0,09 (ungünstigste Ziehung), 0,19 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.OUT gegen VS, größter Wert",
+   "grenze": "≤ 16,5 V",
+   "heute_typ": "5,7 V",
+   "heute_unguenstig": "9,3 (ungünstigste Ziehung), 17,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0,61 V",
+   "mit_satz_unguenstig": "0,76 (ungünstigste Ziehung), 2,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "8,2 V",
+   "heute_unguenstig": "−8,5 (ungünstigste Ziehung), −2,1 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "29,7 V",
+   "mit_satz_unguenstig": "20,9 (ungünstigste Ziehung), 18,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−73,1 V",
+   "heute_unguenstig": "−79,3 (ungünstigste Ziehung), −75,6 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "−12,2 V",
+   "mit_satz_unguenstig": "−23,9 (ungünstigste Ziehung), −56,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2.CS+/CS−/ISCP, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "7,3 V",
+   "heute_unguenstig": "−0,70 (ungünstigste Ziehung), −7,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "16,7 V",
+   "mit_satz_unguenstig": "10,2 (ungünstigste Ziehung), 9,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "105 V",
+   "heute_unguenstig": "106 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 74 % der Ziehungen",
+   "mit_satz_typ": "34,6 V",
+   "mit_satz_unguenstig": "41,7 (ungünstigste Ziehung), 76,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "13,7 V",
+   "heute_unguenstig": "14,7 (ungünstigste Ziehung), 16,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,0 V",
+   "mit_satz_unguenstig": "12,9 (ungünstigste Ziehung), 13,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "6,1 V",
+   "heute_unguenstig": "10,3 (ungünstigste Ziehung), 16,0 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,80 V",
+   "mit_satz_unguenstig": "1,2 (ungünstigste Ziehung), 1,4 (Eckfall); außerhalb 100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,11 A",
+   "heute_unguenstig": "0,19 (ungünstigste Ziehung), 0,24 (Eckfall); außerhalb 71 % der Ziehungen",
+   "mit_satz_typ": "0,01 A",
+   "mit_satz_unguenstig": "0,01 (ungünstigste Ziehung), 0,02 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "174 V/µs",
+   "heute_unguenstig": "270 (ungünstigste Ziehung), 415 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "12,6 V/µs",
+   "mit_satz_unguenstig": "15,0 (ungünstigste Ziehung), 39,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U3/U4.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "9,7 V",
+   "heute_unguenstig": "0,34 (ungünstigste Ziehung), −2,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "20,4 V",
+   "mit_satz_unguenstig": "12,7 (ungünstigste Ziehung), 10,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "69,9 V",
+   "heute_unguenstig": "74,6 (ungünstigste Ziehung), 115 (Eckfall); außerhalb 29,0 % der Ziehungen",
+   "mit_satz_typ": "43,3 V",
+   "mit_satz_unguenstig": "49,3 (ungünstigste Ziehung), 54,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "10,5 V",
+   "heute_unguenstig": "1,2 (ungünstigste Ziehung), −1,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "21,3 V",
+   "mit_satz_unguenstig": "13,5 (ungünstigste Ziehung), 11,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "113 V",
+   "heute_unguenstig": "114 (ungünstigste Ziehung), 118 (Eckfall); außerhalb 82 % der Ziehungen",
+   "mit_satz_typ": "46,9 V",
+   "mit_satz_unguenstig": "60,4 (ungünstigste Ziehung), 113 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "20 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "78 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3/J4 Klemme",
+   "groesse": "U1 schaltet mit aus, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "7 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "1 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "4,2 V",
+   "heute_unguenstig": "−44,5 (ungünstigste Ziehung), −53,1 (Eckfall); außerhalb 19 % der Ziehungen",
+   "mit_satz_typ": "37,5 V",
+   "mit_satz_unguenstig": "27,8 (ungünstigste Ziehung), 25,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "61,9 V",
+   "heute_unguenstig": "68,0 (ungünstigste Ziehung), 85,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "43,6 V",
+   "mit_satz_unguenstig": "49,2 (ungünstigste Ziehung), 51,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.CS+/CS−/ISCP, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "59,4 V",
+   "heute_unguenstig": "64,8 (ungünstigste Ziehung), 76,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "43,9 V",
+   "mit_satz_unguenstig": "55,8 (ungünstigste Ziehung), 59,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.C, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "7,5 V",
+   "heute_unguenstig": "−0,07 (ungünstigste Ziehung), −2,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "15,9 V",
+   "mit_satz_unguenstig": "9,9 (ungünstigste Ziehung), 8,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.C, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "60,3 V",
+   "heute_unguenstig": "72,2 (ungünstigste Ziehung), 84,4 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "43,8 V",
+   "mit_satz_unguenstig": "49,6 (ungünstigste Ziehung), 51,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,89 V",
+   "heute_unguenstig": "3,2 (ungünstigste Ziehung), 6,7 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,08 V",
+   "mit_satz_unguenstig": "0,12 (ungünstigste Ziehung), 0,26 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "43,7 V",
+   "heute_unguenstig": "87,6 (ungünstigste Ziehung), 90,2 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "11,1 (ungünstigste Ziehung), 9,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "4,4 V",
+   "heute_unguenstig": "−43,8 (ungünstigste Ziehung), −51,0 (Eckfall); außerhalb 19 % der Ziehungen",
+   "mit_satz_typ": "28,4 V",
+   "mit_satz_unguenstig": "19,6 (ungünstigste Ziehung), 16,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U11.IN+/IN−/VBUS, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "59,6 V",
+   "heute_unguenstig": "65,3 (ungünstigste Ziehung), 77,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "43,6 V",
+   "mit_satz_unguenstig": "48,8 (ungünstigste Ziehung), 48,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−69,8 V",
+   "heute_unguenstig": "−77,3 (ungünstigste Ziehung), −76,8 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "−13,5 V",
+   "mit_satz_unguenstig": "−24,9 (ungünstigste Ziehung), −57,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2.CS+/CS−/ISCP, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "7,0 V",
+   "heute_unguenstig": "−0,60 (ungünstigste Ziehung), −7,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "16,3 V",
+   "mit_satz_unguenstig": "9,6 (ungünstigste Ziehung), 8,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "105 V",
+   "heute_unguenstig": "106 (ungünstigste Ziehung), 108 (Eckfall); außerhalb 76 % der Ziehungen",
+   "mit_satz_typ": "36,1 V",
+   "mit_satz_unguenstig": "42,1 (ungünstigste Ziehung), 76,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "12,6 V",
+   "heute_unguenstig": "14,5 (ungünstigste Ziehung), 16,4 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,0 V",
+   "mit_satz_unguenstig": "12,9 (ungünstigste Ziehung), 13,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "5,7 V",
+   "heute_unguenstig": "10,6 (ungünstigste Ziehung), 16,4 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,79 V",
+   "mit_satz_unguenstig": "1,2 (ungünstigste Ziehung), 1,4 (Eckfall); außerhalb 100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,10 A",
+   "heute_unguenstig": "0,19 (ungünstigste Ziehung), 0,24 (Eckfall); außerhalb 76 % der Ziehungen",
+   "mit_satz_typ": "0,01 A",
+   "mit_satz_unguenstig": "0,01 (ungünstigste Ziehung), 0,02 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "184 V/µs",
+   "heute_unguenstig": "279 (ungünstigste Ziehung), 405 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "13,0 V/µs",
+   "mit_satz_unguenstig": "15,2 (ungünstigste Ziehung), 39,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U3/U4.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "9,4 V",
+   "heute_unguenstig": "0,52 (ungünstigste Ziehung), −2,6 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "19,8 V",
+   "mit_satz_unguenstig": "12,2 (ungünstigste Ziehung), 10,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "63,7 V",
+   "heute_unguenstig": "76,9 (ungünstigste Ziehung), 117 (Eckfall); außerhalb 37 % der Ziehungen",
+   "mit_satz_typ": "43,8 V",
+   "mit_satz_unguenstig": "50,2 (ungünstigste Ziehung), 55,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "10,2 V",
+   "heute_unguenstig": "1,4 (ungünstigste Ziehung), −1,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "20,7 V",
+   "mit_satz_unguenstig": "12,9 (ungünstigste Ziehung), 11,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "12,4 V",
+   "heute_unguenstig": "2,4 (ungünstigste Ziehung), −0,79 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "37,5 V",
+   "mit_satz_unguenstig": "28,0 (ungünstigste Ziehung), 27,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "113 V",
+   "heute_unguenstig": "114 (ungünstigste Ziehung), 118 (Eckfall); außerhalb 83 % der Ziehungen",
+   "mit_satz_typ": "48,4 V",
+   "mit_satz_unguenstig": "61,0 (ungünstigste Ziehung), 113 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "37 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "74 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J3 aus 45 A",
+   "groesse": "U1 schaltet mit aus, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "44 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "20 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "28,1 V",
+   "heute_unguenstig": "−11,8 (ungünstigste Ziehung), 13,7 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "40,6 V",
+   "mit_satz_unguenstig": "31,0 (ungünstigste Ziehung), 30,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "56,5 V",
+   "heute_unguenstig": "58,6 (ungünstigste Ziehung), 65,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,3 V",
+   "mit_satz_unguenstig": "44,4 (ungünstigste Ziehung), 45,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U1.CS+/CS−/ISCP, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "55,9 V",
+   "heute_unguenstig": "57,8 (ungünstigste Ziehung), 63,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,6 V",
+   "mit_satz_unguenstig": "44,8 (ungünstigste Ziehung), 45,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U1.C, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "57,2 V",
+   "heute_unguenstig": "58,4 (ungünstigste Ziehung), 69,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,0 V",
+   "mit_satz_unguenstig": "44,1 (ungünstigste Ziehung), 45,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,48 V",
+   "heute_unguenstig": "1,1 (ungünstigste Ziehung), 2,3 (Eckfall); außerhalb 72 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,08 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "28,1 V",
+   "heute_unguenstig": "−11,3 (ungünstigste Ziehung), 13,8 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "36,1 V",
+   "mit_satz_unguenstig": "26,6 (ungünstigste Ziehung), 25,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−55,3 V",
+   "heute_unguenstig": "−73,1 (ungünstigste Ziehung), −75,0 (Eckfall); außerhalb 62 % der Ziehungen",
+   "mit_satz_typ": "9,3 V",
+   "mit_satz_unguenstig": "2,3 (ungünstigste Ziehung), −24,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "92,6 V",
+   "heute_unguenstig": "107 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "26,3 V",
+   "mit_satz_unguenstig": "29,8 (ungünstigste Ziehung), 54,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "12,8 V",
+   "heute_unguenstig": "14,1 (ungünstigste Ziehung), 16,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,0 V",
+   "mit_satz_unguenstig": "12,8 (ungünstigste Ziehung), 13,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "2,9 V",
+   "heute_unguenstig": "3,9 (ungünstigste Ziehung), 7,4 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,28 V",
+   "mit_satz_unguenstig": "0,37 (ungünstigste Ziehung), 0,46 (Eckfall); außerhalb 3 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,06 A",
+   "heute_unguenstig": "0,08 (ungünstigste Ziehung), 0,11 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0,01 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "97,7 V/µs",
+   "heute_unguenstig": "125 (ungünstigste Ziehung), 272 (Eckfall); außerhalb 86 % der Ziehungen",
+   "mit_satz_typ": "5,4 V/µs",
+   "mit_satz_unguenstig": "6,2 (ungünstigste Ziehung), 13,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "58,9 V",
+   "heute_unguenstig": "61,5 (ungünstigste Ziehung), 74,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,3 V",
+   "mit_satz_unguenstig": "44,5 (ungünstigste Ziehung), 47,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "96,8 V",
+   "heute_unguenstig": "112 (ungünstigste Ziehung), 114 (Eckfall); außerhalb 6 % der Ziehungen",
+   "mit_satz_typ": "28,6 V",
+   "mit_satz_unguenstig": "32,3 (ungünstigste Ziehung), 70,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "4 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "76 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 0.3 m",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "33,5 V",
+   "heute_unguenstig": "−13,1 (ungünstigste Ziehung), 13,7 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "40,9 V",
+   "mit_satz_unguenstig": "30,1 (ungünstigste Ziehung), 29,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,34 V",
+   "heute_unguenstig": "0,67 (ungünstigste Ziehung), 1,1 (Eckfall); außerhalb 49 % der Ziehungen",
+   "mit_satz_typ": "0,02 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,05 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "33,6 V",
+   "heute_unguenstig": "−12,6 (ungünstigste Ziehung), 13,8 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "38,0 V",
+   "mit_satz_unguenstig": "27,5 (ungünstigste Ziehung), 24,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−23,7 V",
+   "heute_unguenstig": "−55,2 (ungünstigste Ziehung), −72,2 (Eckfall); außerhalb 11 % der Ziehungen",
+   "mit_satz_typ": "22,2 V",
+   "mit_satz_unguenstig": "13,5 (ungünstigste Ziehung), 11,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "63,4 V",
+   "heute_unguenstig": "92,6 (ungünstigste Ziehung), 108 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "19,6 V",
+   "mit_satz_unguenstig": "22,1 (ungünstigste Ziehung), 24,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "12,8 V",
+   "heute_unguenstig": "13,9 (ungünstigste Ziehung), 16,0 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,0 V",
+   "mit_satz_unguenstig": "12,9 (ungünstigste Ziehung), 13,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,9 V",
+   "heute_unguenstig": "2,6 (ungünstigste Ziehung), 5,1 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,11 V",
+   "mit_satz_unguenstig": "0,15 (ungünstigste Ziehung), 0,19 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,03 A",
+   "heute_unguenstig": "0,05 (ungünstigste Ziehung), 0,10 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "60,6 V/µs",
+   "heute_unguenstig": "95,5 (ungünstigste Ziehung), 228 (Eckfall); außerhalb 32 % der Ziehungen",
+   "mit_satz_typ": "3,1 V/µs",
+   "mit_satz_unguenstig": "4,0 (ungünstigste Ziehung), 5,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "55,8 V",
+   "heute_unguenstig": "58,7 (ungünstigste Ziehung), 63,0 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "41,9 V",
+   "mit_satz_unguenstig": "43,9 (ungünstigste Ziehung), 44,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "65,9 V",
+   "heute_unguenstig": "96,8 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "19,6 V",
+   "mit_satz_unguenstig": "22,2 (ungünstigste Ziehung), 30,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "6 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "75 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "33,5 V",
+   "heute_unguenstig": "−13,4 (ungünstigste Ziehung), 16,9 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "40,3 V",
+   "mit_satz_unguenstig": "29,4 (ungünstigste Ziehung), 28,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,27 V",
+   "heute_unguenstig": "0,60 (ungünstigste Ziehung), 0,91 (Eckfall); außerhalb 41 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,05 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "33,6 V",
+   "heute_unguenstig": "−12,9 (ungünstigste Ziehung), 17,1 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "38,1 V",
+   "mit_satz_unguenstig": "27,9 (ungünstigste Ziehung), 25,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−5,5 V",
+   "heute_unguenstig": "−34,5 (ungünstigste Ziehung), −62,8 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "28,8 V",
+   "mit_satz_unguenstig": "19,8 (ungünstigste Ziehung), 19,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "46,6 V",
+   "heute_unguenstig": "73,8 (ungünstigste Ziehung), 108 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "13,2 V",
+   "mit_satz_unguenstig": "16,4 (ungünstigste Ziehung), 15,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "12,9 V",
+   "heute_unguenstig": "14,1 (ungünstigste Ziehung), 15,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,1 V",
+   "mit_satz_unguenstig": "13,0 (ungünstigste Ziehung), 13,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,5 V",
+   "heute_unguenstig": "2,5 (ungünstigste Ziehung), 4,3 (Eckfall); außerhalb 97 % der Ziehungen",
+   "mit_satz_typ": "0,07 V",
+   "mit_satz_unguenstig": "0,12 (ungünstigste Ziehung), 0,15 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,02 A",
+   "heute_unguenstig": "0,05 (ungünstigste Ziehung), 0,10 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "44,3 V/µs",
+   "heute_unguenstig": "87,8 (ungünstigste Ziehung), 169 (Eckfall); außerhalb 14,0 % der Ziehungen",
+   "mit_satz_typ": "2,4 V/µs",
+   "mit_satz_unguenstig": "3,3 (ungünstigste Ziehung), 3,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "54,1 V",
+   "heute_unguenstig": "57,2 (ungünstigste Ziehung), 62,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,2 V",
+   "mit_satz_unguenstig": "43,4 (ungünstigste Ziehung), 43,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "48,4 V",
+   "heute_unguenstig": "76,7 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "13,2 V",
+   "mit_satz_unguenstig": "16,4 (ungünstigste Ziehung), 19,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "6 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "64 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 3 m",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "24,7 V",
+   "heute_unguenstig": "−11,3 (ungünstigste Ziehung), 0,28 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "40,6 V",
+   "mit_satz_unguenstig": "30,7 (ungünstigste Ziehung), 30,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,48 V",
+   "heute_unguenstig": "1,1 (ungünstigste Ziehung), 1,6 (Eckfall); außerhalb 87 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,06 (ungünstigste Ziehung), 0,06 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "24,7 V",
+   "heute_unguenstig": "−10,8 (ungünstigste Ziehung), 0,44 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "36,7 V",
+   "mit_satz_unguenstig": "25,4 (ungünstigste Ziehung), 25,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−49,4 V",
+   "heute_unguenstig": "−77,6 (ungünstigste Ziehung), −84,9 (Eckfall); außerhalb 85 % der Ziehungen",
+   "mit_satz_typ": "1,5 V",
+   "mit_satz_unguenstig": "0,97 (ungünstigste Ziehung), 1,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "79,8 V",
+   "heute_unguenstig": "109 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "40,3 V",
+   "mit_satz_unguenstig": "40,4 (ungünstigste Ziehung), 40,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "13,7 V",
+   "heute_unguenstig": "15,1 (ungünstigste Ziehung), 16,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,0 V",
+   "mit_satz_unguenstig": "13,0 (ungünstigste Ziehung), 13,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "2,0 V",
+   "heute_unguenstig": "2,9 (ungünstigste Ziehung), 4,6 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,15 V",
+   "mit_satz_unguenstig": "0,16 (ungünstigste Ziehung), 0,18 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "64,5 V/µs",
+   "heute_unguenstig": "104 (ungünstigste Ziehung), 205 (Eckfall); außerhalb 51 % der Ziehungen",
+   "mit_satz_typ": "3,3 V/µs",
+   "mit_satz_unguenstig": "4,6 (ungünstigste Ziehung), 5,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "56,4 V",
+   "heute_unguenstig": "59,1 (ungünstigste Ziehung), 63,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,0 V",
+   "mit_satz_unguenstig": "42,1 (ungünstigste Ziehung), 42,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "11,8 V",
+   "heute_unguenstig": "3,9 (ungünstigste Ziehung), −0,79 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "38,3 V",
+   "mit_satz_unguenstig": "30,1 (ungünstigste Ziehung), 30,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "82,5 V",
+   "heute_unguenstig": "112 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "40,3 V",
+   "mit_satz_unguenstig": "40,4 (ungünstigste Ziehung), 40,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "5 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "84 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Armkabel 1 m ohne Antriebe und Wandler",
+   "groesse": "U1 schaltet mit aus, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "28 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "32,9 V",
+   "heute_unguenstig": "−13,8 (ungünstigste Ziehung), −3,8 (Eckfall); außerhalb 8 % der Ziehungen",
+   "mit_satz_typ": "37,6 V",
+   "mit_satz_unguenstig": "26,0 (ungünstigste Ziehung), 24,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,21 V",
+   "heute_unguenstig": "0,57 (ungünstigste Ziehung), 0,72 (Eckfall); außerhalb 16 % der Ziehungen",
+   "mit_satz_typ": "0,05 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,05 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "32,9 V",
+   "heute_unguenstig": "−13,3 (ungünstigste Ziehung), −3,6 (Eckfall); außerhalb 9 % der Ziehungen",
+   "mit_satz_typ": "37,6 V",
+   "mit_satz_unguenstig": "26,1 (ungünstigste Ziehung), 24,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−47,4 V",
+   "heute_unguenstig": "−63,1 (ungünstigste Ziehung), −72,2 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "−6,0 V",
+   "mit_satz_unguenstig": "−8,4 (ungünstigste Ziehung), −14,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "90,3 V",
+   "heute_unguenstig": "107 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "43,5 V",
+   "mit_satz_unguenstig": "43,7 (ungünstigste Ziehung), 52,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,6 V",
+   "heute_unguenstig": "3,3 (ungünstigste Ziehung), 4,2 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,07 V",
+   "mit_satz_unguenstig": "0,12 (ungünstigste Ziehung), 0,13 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,03 A",
+   "heute_unguenstig": "0,08 (ungünstigste Ziehung), 0,11 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "61,6 V/µs",
+   "heute_unguenstig": "133 (ungünstigste Ziehung), 172 (Eckfall); außerhalb 62 % der Ziehungen",
+   "mit_satz_typ": "2,3 V/µs",
+   "mit_satz_unguenstig": "3,0 (ungünstigste Ziehung), 3,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "57,2 V",
+   "heute_unguenstig": "65,0 (ungünstigste Ziehung), 65,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "43,8 V",
+   "mit_satz_unguenstig": "44,3 (ungünstigste Ziehung), 45,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−1,8 V",
+   "heute_unguenstig": "−3,5 (ungünstigste Ziehung), −2,6 (Eckfall); außerhalb 98 % der Ziehungen",
+   "mit_satz_typ": "19,1 V",
+   "mit_satz_unguenstig": "3,4 (ungünstigste Ziehung), −0,01 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−1,1 V",
+   "heute_unguenstig": "−1,2 (ungünstigste Ziehung), −1,2 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "1,8 V",
+   "mit_satz_unguenstig": "0,92 (ungünstigste Ziehung), 0,90 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "92,6 V",
+   "heute_unguenstig": "111 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 7,0 % der Ziehungen",
+   "mit_satz_typ": "46,2 V",
+   "mit_satz_unguenstig": "46,8 (ungünstigste Ziehung), 56,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "15 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "60 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Trennen durch U2",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−25,6 V",
+   "heute_unguenstig": "−31,5 (ungünstigste Ziehung), −42,6 (Eckfall); außerhalb 5 % der Ziehungen",
+   "mit_satz_typ": "−3,8 V",
+   "mit_satz_unguenstig": "−5,4 (ungünstigste Ziehung), −8,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "68,9 V",
+   "heute_unguenstig": "74,1 (ungünstigste Ziehung), 90,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "43,9 V",
+   "mit_satz_unguenstig": "43,5 (ungünstigste Ziehung), 48,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,71 V",
+   "heute_unguenstig": "1,3 (ungünstigste Ziehung), 1,6 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,02 V",
+   "mit_satz_unguenstig": "0,04 (ungünstigste Ziehung), 0,04 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "33,0 V/µs",
+   "heute_unguenstig": "59,8 (ungünstigste Ziehung), 123 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0,93 V/µs",
+   "mit_satz_unguenstig": "1,3 (ungünstigste Ziehung), 1,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "21,9 V",
+   "heute_unguenstig": "8,9 (ungünstigste Ziehung), −0,62 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "40,0 V",
+   "mit_satz_unguenstig": "16,1 (ungünstigste Ziehung), 29,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−0,92 V",
+   "heute_unguenstig": "−0,93 (ungünstigste Ziehung), −0,96 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,53 V",
+   "mit_satz_unguenstig": "0,27 (ungünstigste Ziehung), 0,26 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "70,3 V",
+   "heute_unguenstig": "76,2 (ungünstigste Ziehung), 92,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "44,9 V",
+   "mit_satz_unguenstig": "44,9 (ungünstigste Ziehung), 51,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "3 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Freigabe auf Kurzschluss, Abbruch durch Firmware",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "45 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "23,9 V",
+   "heute_unguenstig": "−13,0 (ungünstigste Ziehung), 13,8 (Eckfall); außerhalb 7,0 % der Ziehungen",
+   "mit_satz_typ": "40,6 V",
+   "mit_satz_unguenstig": "30,9 (ungünstigste Ziehung), 30,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "56,4 V",
+   "heute_unguenstig": "58,0 (ungünstigste Ziehung), 63,6 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,3 V",
+   "mit_satz_unguenstig": "43,8 (ungünstigste Ziehung), 45,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U1.C, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "57,1 V",
+   "heute_unguenstig": "58,1 (ungünstigste Ziehung), 68,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,0 V",
+   "mit_satz_unguenstig": "43,5 (ungünstigste Ziehung), 45,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,48 V",
+   "heute_unguenstig": "1,1 (ungünstigste Ziehung), 2,1 (Eckfall); außerhalb 56,0 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,07 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "23,9 V",
+   "heute_unguenstig": "−12,5 (ungünstigste Ziehung), 13,9 (Eckfall); außerhalb 7,0 % der Ziehungen",
+   "mit_satz_typ": "36,0 V",
+   "mit_satz_unguenstig": "27,6 (ungünstigste Ziehung), 25,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−37,6 V",
+   "heute_unguenstig": "−65,3 (ungünstigste Ziehung), −66,1 (Eckfall); außerhalb 20 % der Ziehungen",
+   "mit_satz_typ": "14,0 V",
+   "mit_satz_unguenstig": "9,5 (ungünstigste Ziehung), −6,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "76,3 V",
+   "heute_unguenstig": "107 (ungünstigste Ziehung), 108 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "18,3 V",
+   "mit_satz_unguenstig": "21,6 (ungünstigste Ziehung), 36,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "12,9 V",
+   "heute_unguenstig": "14,1 (ungünstigste Ziehung), 16,0 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,1 V",
+   "mit_satz_unguenstig": "13,0 (ungünstigste Ziehung), 13,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "2,6 V",
+   "heute_unguenstig": "3,6 (ungünstigste Ziehung), 7,5 (Eckfall); außerhalb 97 % der Ziehungen",
+   "mit_satz_typ": "0,28 V",
+   "mit_satz_unguenstig": "0,32 (ungünstigste Ziehung), 0,43 (Eckfall); außerhalb 1 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,05 A",
+   "heute_unguenstig": "0,08 (ungünstigste Ziehung), 0,13 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0,01 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "91,7 V/µs",
+   "heute_unguenstig": "130 (ungünstigste Ziehung), 271 (Eckfall); außerhalb 42 % der Ziehungen",
+   "mit_satz_typ": "5,2 V/µs",
+   "mit_satz_unguenstig": "6,1 (ungünstigste Ziehung), 11,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "58,6 V",
+   "heute_unguenstig": "62,0 (ungünstigste Ziehung), 73,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,2 V",
+   "mit_satz_unguenstig": "43,8 (ungünstigste Ziehung), 46,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "17,3 V",
+   "heute_unguenstig": "7,5 (ungünstigste Ziehung), −0,66 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "38,5 V",
+   "mit_satz_unguenstig": "30,3 (ungünstigste Ziehung), 30,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "79,9 V",
+   "heute_unguenstig": "112 (ungünstigste Ziehung), 113 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "24,0 V",
+   "mit_satz_unguenstig": "27,2 (ungünstigste Ziehung), 50,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "6 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "10 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "71 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J8",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,01 V",
+   "heute_unguenstig": "0,18 (ungünstigste Ziehung), 0,61 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "0,01 (ungünstigste Ziehung), 0,02 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,16 V",
+   "heute_unguenstig": "0,55 (ungünstigste Ziehung), 1,4 (Eckfall); außerhalb 24 % der Ziehungen",
+   "mit_satz_typ": "0,01 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,10 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "15,0 V/µs",
+   "heute_unguenstig": "30,3 (ungünstigste Ziehung), 58,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "2,1 V/µs",
+   "mit_satz_unguenstig": "3,4 (ungünstigste Ziehung), 4,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "68,3 V",
+   "heute_unguenstig": "84,6 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 7,0 % der Ziehungen",
+   "mit_satz_typ": "45,9 V",
+   "mit_satz_unguenstig": "47,8 (ungünstigste Ziehung), 58,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−11,8 V",
+   "heute_unguenstig": "−13,1 (ungünstigste Ziehung), −14,9 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "−13,8 V",
+   "mit_satz_unguenstig": "−14,2 (ungünstigste Ziehung), −17,1 (Eckfall); außerhalb 100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "4 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J9",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,01 V",
+   "heute_unguenstig": "0,17 (ungünstigste Ziehung), 0,69 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "0,01 (ungünstigste Ziehung), 0,02 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,16 V",
+   "heute_unguenstig": "0,58 (ungünstigste Ziehung), 1,4 (Eckfall); außerhalb 22 % der Ziehungen",
+   "mit_satz_typ": "0,01 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,09 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "14,4 V/µs",
+   "heute_unguenstig": "29,6 (ungünstigste Ziehung), 55,4 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "2,1 V/µs",
+   "mit_satz_unguenstig": "3,3 (ungünstigste Ziehung), 4,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "62,5 V",
+   "heute_unguenstig": "76,0 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "45,9 V",
+   "mit_satz_unguenstig": "47,3 (ungünstigste Ziehung), 58,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−13,2 V",
+   "heute_unguenstig": "−14,3 (ungünstigste Ziehung), −16,5 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "−14,2 V",
+   "mit_satz_unguenstig": "−15,8 (ungünstigste Ziehung), −18,7 (Eckfall); außerhalb 100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "3 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss J10",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−5,1 V",
+   "heute_unguenstig": "−7,9 (ungünstigste Ziehung), −7,4 (Eckfall); außerhalb 87 % der Ziehungen",
+   "mit_satz_typ": "33,9 V",
+   "mit_satz_unguenstig": "23,9 (ungünstigste Ziehung), 19,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "65,2 V",
+   "heute_unguenstig": "73,5 (ungünstigste Ziehung), 106 (Eckfall); außerhalb 6 % der Ziehungen",
+   "mit_satz_typ": "41,9 V",
+   "mit_satz_unguenstig": "41,2 (ungünstigste Ziehung), 41,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.CS+/CS−/ISCP, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "62,0 V",
+   "heute_unguenstig": "65,9 (ungünstigste Ziehung), 87,0 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "56,0 V",
+   "mit_satz_unguenstig": "58,4 (ungünstigste Ziehung), 63,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.C, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−5,6 V",
+   "heute_unguenstig": "−7,4 (ungünstigste Ziehung), −8,1 (Eckfall); außerhalb 87 % der Ziehungen",
+   "mit_satz_typ": "7,4 V",
+   "mit_satz_unguenstig": "3,0 (ungünstigste Ziehung), 2,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,0 V",
+   "heute_unguenstig": "2,1 (ungünstigste Ziehung), 7,7 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "0,17 V",
+   "mit_satz_unguenstig": "0,21 (ungünstigste Ziehung), 0,43 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.OUT gegen VS, kleinster Wert",
+   "grenze": "≥ −65 V",
+   "heute_typ": "−57,4 V",
+   "heute_unguenstig": "−68,6 (ungünstigste Ziehung), −104 (Eckfall); außerhalb 4 % der Ziehungen",
+   "mit_satz_typ": "−34,0 V",
+   "mit_satz_unguenstig": "−36,1 (ungünstigste Ziehung), −39,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−5,3 V",
+   "heute_unguenstig": "−7,6 (ungünstigste Ziehung), −8,9 (Eckfall); außerhalb 92 % der Ziehungen",
+   "mit_satz_typ": "15,8 V",
+   "mit_satz_unguenstig": "9,8 (ungünstigste Ziehung), 8,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U11.IN+/IN−/VBUS, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "61,4 V",
+   "heute_unguenstig": "65,1 (ungünstigste Ziehung), 81,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "51,1 V",
+   "mit_satz_unguenstig": "52,5 (ungünstigste Ziehung), 54,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U2.CS+/CS−/ISCP, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−5,8 V",
+   "heute_unguenstig": "−8,2 (ungünstigste Ziehung), −7,5 (Eckfall); außerhalb 92 % der Ziehungen",
+   "mit_satz_typ": "9,3 V",
+   "mit_satz_unguenstig": "4,7 (ungünstigste Ziehung), 5,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "15,4 V",
+   "heute_unguenstig": "16,1 (ungünstigste Ziehung), 17,6 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "13,0 V",
+   "mit_satz_unguenstig": "14,0 (ungünstigste Ziehung), 15,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,6 V",
+   "heute_unguenstig": "2,7 (ungünstigste Ziehung), 3,3 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,83 V",
+   "mit_satz_unguenstig": "1,0 (ungünstigste Ziehung), 1,1 (Eckfall); außerhalb 100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "78,2 V/µs",
+   "heute_unguenstig": "150 (ungünstigste Ziehung), 232 (Eckfall); außerhalb 78 % der Ziehungen",
+   "mit_satz_typ": "17,4 V/µs",
+   "mit_satz_unguenstig": "24,9 (ungünstigste Ziehung), 28,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U3/U4.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−5,1 V",
+   "heute_unguenstig": "−8,4 (ungünstigste Ziehung), −10,4 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "11,5 V",
+   "mit_satz_unguenstig": "5,0 (ungünstigste Ziehung), 3,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−3,9 V",
+   "heute_unguenstig": "−6,8 (ungünstigste Ziehung), −8,7 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "12,3 V",
+   "mit_satz_unguenstig": "5,7 (ungünstigste Ziehung), 3,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "V(DS) Q1–Q3",
+   "grenze": "≤ 100 V",
+   "heute_typ": "54,7 V",
+   "heute_unguenstig": "61,4 (ungünstigste Ziehung), 92,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "47,4 V",
+   "mit_satz_unguenstig": "53,9 (ungünstigste Ziehung), 59,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "99 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion ein",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−12,3 V",
+   "heute_unguenstig": "−13,1 (ungünstigste Ziehung), −12,8 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "32,8 V",
+   "mit_satz_unguenstig": "22,6 (ungünstigste Ziehung), 17,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "66,7 V",
+   "heute_unguenstig": "75,3 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 10 % der Ziehungen",
+   "mit_satz_typ": "41,9 V",
+   "mit_satz_unguenstig": "41,2 (ungünstigste Ziehung), 41,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.CS+/CS−/ISCP, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "62,7 V",
+   "heute_unguenstig": "66,6 (ungünstigste Ziehung), 88,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "55,5 V",
+   "mit_satz_unguenstig": "58,0 (ungünstigste Ziehung), 62,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.C, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−12,6 V",
+   "heute_unguenstig": "−13,3 (ungünstigste Ziehung), −13,1 (Eckfall); außerhalb 98 % der Ziehungen",
+   "mit_satz_typ": "0,46 V",
+   "mit_satz_unguenstig": "−0,46 (ungünstigste Ziehung), −0,46 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,2 V",
+   "heute_unguenstig": "2,5 (ungünstigste Ziehung), 8,2 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "0,19 V",
+   "mit_satz_unguenstig": "0,25 (ungünstigste Ziehung), 0,46 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.OUT gegen VS, kleinster Wert",
+   "grenze": "≥ −65 V",
+   "heute_typ": "−65,3 V",
+   "heute_unguenstig": "−74,8 (ungünstigste Ziehung), −110 (Eckfall); außerhalb 25 % der Ziehungen",
+   "mit_satz_typ": "−43,0 V",
+   "mit_satz_unguenstig": "−43,6 (ungünstigste Ziehung), −45,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−12,0 V",
+   "heute_unguenstig": "−12,8 (ungünstigste Ziehung), −12,5 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "11,4 V",
+   "mit_satz_unguenstig": "4,9 (ungünstigste Ziehung), 3,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U11.IN+/IN−/VBUS, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "61,9 V",
+   "heute_unguenstig": "65,7 (ungünstigste Ziehung), 82,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "50,4 V",
+   "mit_satz_unguenstig": "51,8 (ungünstigste Ziehung), 53,2 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−23,8 V",
+   "heute_unguenstig": "−23,1 (ungünstigste Ziehung), −24,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "−16,7 V",
+   "mit_satz_unguenstig": "−23,4 (ungünstigste Ziehung), −27,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U2.CS+/CS−/ISCP, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−13,0 V",
+   "heute_unguenstig": "−13,8 (ungünstigste Ziehung), −13,4 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "1,6 V",
+   "mit_satz_unguenstig": "−0,43 (ungünstigste Ziehung), 0,22 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,31 V",
+   "heute_unguenstig": "0,40 (ungünstigste Ziehung), 0,84 (Eckfall); außerhalb 27 % der Ziehungen",
+   "mit_satz_typ": "0,18 V",
+   "mit_satz_unguenstig": "0,21 (ungünstigste Ziehung), 0,20 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "85,8 V/µs",
+   "heute_unguenstig": "162 (ungünstigste Ziehung), 249 (Eckfall); außerhalb 88 % der Ziehungen",
+   "mit_satz_typ": "20,5 V/µs",
+   "mit_satz_unguenstig": "28,0 (ungünstigste Ziehung), 31,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U3/U4.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−6,6 V",
+   "heute_unguenstig": "−9,5 (ungünstigste Ziehung), −11,3 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "7,2 V",
+   "mit_satz_unguenstig": "0,30 (ungünstigste Ziehung), 0,97 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−5,2 V",
+   "heute_unguenstig": "−7,8 (ungünstigste Ziehung), −9,5 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "8,2 V",
+   "mit_satz_unguenstig": "1,2 (ungünstigste Ziehung), 1,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−0,33 V",
+   "heute_unguenstig": "−0,73 (ungünstigste Ziehung), −0,76 (Eckfall); außerhalb 61 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "V(DS) Q1–Q3",
+   "grenze": "≤ 100 V",
+   "heute_typ": "62,1 V",
+   "heute_unguenstig": "67,0 (ungünstigste Ziehung), 99,1 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "54,1 V",
+   "mit_satz_unguenstig": "58,6 (ungünstigste Ziehung), 64,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Systembus, Motion aus",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−76,8 V",
+   "heute_unguenstig": "−106 (ungünstigste Ziehung), −99,4 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "26,7 V",
+   "mit_satz_unguenstig": "20,7 (ungünstigste Ziehung), 19,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.CS+/CS−/ISCP, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−64,8 V",
+   "heute_unguenstig": "−75,2 (ungünstigste Ziehung), −76,0 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "−0,46 V",
+   "mit_satz_unguenstig": "−0,63 (ungünstigste Ziehung), −0,72 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,84 V",
+   "heute_unguenstig": "3,8 (ungünstigste Ziehung), 3,3 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "0,07 V",
+   "mit_satz_unguenstig": "0,17 (ungünstigste Ziehung), 0,16 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.OUT gegen VS, größter Wert",
+   "grenze": "≤ 16,5 V",
+   "heute_typ": "17,8 V",
+   "heute_unguenstig": "34,5 (ungünstigste Ziehung), 24,9 (Eckfall); außerhalb 55,0 % der Ziehungen",
+   "mit_satz_typ": "0,08 V",
+   "mit_satz_unguenstig": "0,08 (ungünstigste Ziehung), 0,08 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "106 V",
+   "heute_unguenstig": "112 (ungünstigste Ziehung), 112 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "42,5 V",
+   "mit_satz_unguenstig": "56,0 (ungünstigste Ziehung), 62,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−63,9 V",
+   "heute_unguenstig": "−73,8 (ungünstigste Ziehung), −74,2 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "7,1 V",
+   "mit_satz_unguenstig": "3,4 (ungünstigste Ziehung), 2,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "13,0 V",
+   "heute_unguenstig": "14,6 (ungünstigste Ziehung), 14,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "12,0 V",
+   "mit_satz_unguenstig": "13,0 (ungünstigste Ziehung), 13,1 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,26 V",
+   "heute_unguenstig": "0,50 (ungünstigste Ziehung), 0,53 (Eckfall); außerhalb 44 % der Ziehungen",
+   "mit_satz_typ": "0 V",
+   "mit_satz_unguenstig": "0,02 (ungünstigste Ziehung), 0,02 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "4 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss Akkuzuleitung",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "83 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−129 V",
+   "heute_unguenstig": "−137 (ungünstigste Ziehung), −130 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "25,7 V",
+   "mit_satz_unguenstig": "20,2 (ungünstigste Ziehung), 19,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.VS gegen Masse, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "43,6 V",
+   "heute_unguenstig": "49,6 (ungünstigste Ziehung), 74,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "41,9 V",
+   "mit_satz_unguenstig": "40,7 (ungünstigste Ziehung), 41,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.CS+/CS−/ISCP, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "−87,7 V",
+   "heute_unguenstig": "−92,9 (ungünstigste Ziehung), −87,9 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "−1,2 V",
+   "mit_satz_unguenstig": "−1,3 (ungünstigste Ziehung), −1,2 (Eckfall); außerhalb 43 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.C, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "56,0 V",
+   "heute_unguenstig": "58,6 (ungünstigste Ziehung), 75,0 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "66,6 V",
+   "mit_satz_unguenstig": "67,4 (ungünstigste Ziehung), 69,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "3,9 V",
+   "heute_unguenstig": "9,1 (ungünstigste Ziehung), 6,0 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "0,31 V",
+   "mit_satz_unguenstig": "0,71 (ungünstigste Ziehung), 0,54 (Eckfall); außerhalb 41 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.OUT gegen VS, kleinster Wert",
+   "grenze": "≥ −65 V",
+   "heute_typ": "−22,1 V",
+   "heute_unguenstig": "−29,2 (ungünstigste Ziehung), −34,8 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "−82,5 V",
+   "mit_satz_unguenstig": "−83,6 (ungünstigste Ziehung), −82,9 (Eckfall); außerhalb 54 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.OUT gegen VS, größter Wert",
+   "grenze": "≤ 16,5 V",
+   "heute_typ": "42,3 V",
+   "heute_unguenstig": "60,3 (ungünstigste Ziehung), 45,8 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "0,08 V",
+   "mit_satz_unguenstig": "0,08 (ungünstigste Ziehung), 0,08 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "113 V",
+   "heute_unguenstig": "114 (ungünstigste Ziehung), 114 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "107 V",
+   "mit_satz_unguenstig": "109 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 53 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "−85,1 V",
+   "heute_unguenstig": "−90,0 (ungünstigste Ziehung), −85,3 (Eckfall); außerhalb 100 % der Ziehungen",
+   "mit_satz_typ": "4,2 V",
+   "mit_satz_unguenstig": "2,6 (ungünstigste Ziehung), 2,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U2.PU/PD gegen SRC, größter Wert",
+   "grenze": "≤ 16 V",
+   "heute_typ": "15,0 V",
+   "heute_unguenstig": "16,4 (ungünstigste Ziehung), 16,7 (Eckfall); außerhalb 2 % der Ziehungen",
+   "mit_satz_typ": "12,3 V",
+   "mit_satz_unguenstig": "13,5 (ungünstigste Ziehung), 13,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,1 V",
+   "heute_unguenstig": "1,5 (ungünstigste Ziehung), 1,6 (Eckfall); außerhalb 99 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,09 (ungünstigste Ziehung), 0,11 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "49,4 V/µs",
+   "heute_unguenstig": "75,9 (ungünstigste Ziehung), 88,3 (Eckfall); außerhalb 7,0 % der Ziehungen",
+   "mit_satz_typ": "10,0 V/µs",
+   "mit_satz_unguenstig": "13,3 (ungünstigste Ziehung), 16,4 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "55,7 V",
+   "heute_unguenstig": "60,7 (ungünstigste Ziehung), 81,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,7 V",
+   "mit_satz_unguenstig": "42,1 (ungünstigste Ziehung), 46,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.EN unter 0,41 V (Freigabe fällt kurz weg), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "98 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Kurzschluss an J1/J2",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Anstecken Akku",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,21 V",
+   "heute_unguenstig": "0,41 (ungünstigste Ziehung), 0,63 (Eckfall); außerhalb 17 % der Ziehungen",
+   "mit_satz_typ": "0,03 V",
+   "mit_satz_unguenstig": "0,05 (ungünstigste Ziehung), 0,08 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Anstecken Akku",
+   "groesse": "U1.OUT gegen VS, kleinster Wert",
+   "grenze": "≥ −65 V",
+   "heute_typ": "−56,3 V",
+   "heute_unguenstig": "−58,4 (ungünstigste Ziehung), −61,2 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "−19,6 V",
+   "mit_satz_unguenstig": "−20,5 (ungünstigste Ziehung), −21,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Unterbrechung Akkuleitung 50 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "36,8 V",
+   "heute_unguenstig": "25,5 (ungünstigste Ziehung), 26,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "39,0 V",
+   "mit_satz_unguenstig": "28,7 (ungünstigste Ziehung), 27,8 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Unterbrechung Akkuleitung 50 A",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "39,8 V",
+   "heute_unguenstig": "38,6 (ungünstigste Ziehung), 41,3 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "39,8 V",
+   "mit_satz_unguenstig": "38,6 (ungünstigste Ziehung), 40,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Unterbrechung Akkuleitung 50 A",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "100 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "100 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 8,6 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "18,3 V",
+   "heute_unguenstig": "0,04 (ungünstigste Ziehung), −1,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,0 V",
+   "mit_satz_unguenstig": "32,5 (ungünstigste Ziehung), 32,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 8,6 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "18,5 V",
+   "heute_unguenstig": "0,23 (ungünstigste Ziehung), −1,7 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "40,8 V",
+   "mit_satz_unguenstig": "30,6 (ungünstigste Ziehung), 30,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 8,6 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "2 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 15 A",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "42,6 V",
+   "heute_unguenstig": "−23,2 (ungünstigste Ziehung), −41,8 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "42,6 V",
+   "mit_satz_unguenstig": "33,2 (ungünstigste Ziehung), 32,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 15 A",
+   "groesse": "U1.C gegen A, größter Wert",
+   "grenze": "≤ 85 V",
+   "heute_typ": "0,01 V",
+   "heute_unguenstig": "61,2 (ungünstigste Ziehung), 77,9 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0,01 V",
+   "mit_satz_unguenstig": "11,2 (ungünstigste Ziehung), 15,3 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 15 A",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "42,6 V",
+   "heute_unguenstig": "−22,9 (ungünstigste Ziehung), −42,3 (Eckfall); außerhalb 3 % der Ziehungen",
+   "mit_satz_typ": "42,6 V",
+   "mit_satz_unguenstig": "32,0 (ungünstigste Ziehung), 28,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Rückspeisung 15 A",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "3 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U1.VS gegen Masse, kleinster Wert",
+   "grenze": "≥ −1 V",
+   "heute_typ": "27,3 V",
+   "heute_unguenstig": "−2,2 (ungünstigste Ziehung), 0,90 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "33,9 V",
+   "mit_satz_unguenstig": "17,5 (ungünstigste Ziehung), 23,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U1.C, größter Wert",
+   "grenze": "≤ 70 V",
+   "heute_typ": "54,2 V",
+   "heute_unguenstig": "56,4 (ungünstigste Ziehung), 63,5 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,8 V",
+   "mit_satz_unguenstig": "41,9 (ungünstigste Ziehung), 43,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U1.CS+/ISCP gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "0,32 V",
+   "heute_unguenstig": "1,1 (ungünstigste Ziehung), 1,8 (Eckfall); außerhalb 31 % der Ziehungen",
+   "mit_satz_typ": "0,05 V",
+   "mit_satz_unguenstig": "0,12 (ungünstigste Ziehung), 0,29 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U11.IN+/IN−/VBUS, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "27,4 V",
+   "heute_unguenstig": "−1,6 (ungünstigste Ziehung), 1,1 (Eckfall); außerhalb 1 % der Ziehungen",
+   "mit_satz_typ": "34,0 V",
+   "mit_satz_unguenstig": "17,5 (ungünstigste Ziehung), 24,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U2.SRC gegen Masse, kleinster Wert",
+   "grenze": "≥ −30 V",
+   "heute_typ": "−3,3 V",
+   "heute_unguenstig": "−43,9 (ungünstigste Ziehung), −67,4 (Eckfall); außerhalb 7,0 % der Ziehungen",
+   "mit_satz_typ": "29,0 V",
+   "mit_satz_unguenstig": "11,2 (ungünstigste Ziehung), 6,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U2.CS gegen SRC, größter Wert",
+   "grenze": "≤ 100 V",
+   "heute_typ": "44,2 V",
+   "heute_unguenstig": "77,7 (ungünstigste Ziehung), 109 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "8,5 V",
+   "mit_satz_unguenstig": "14,9 (ungünstigste Ziehung), 22,9 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U2.CS+ gegen CS−, Betrag",
+   "grenze": "≤ 0,3 V",
+   "heute_typ": "1,4 V",
+   "heute_unguenstig": "2,8 (ungünstigste Ziehung), 5,3 (Eckfall); außerhalb 54 % der Ziehungen",
+   "mit_satz_typ": "0,07 V",
+   "mit_satz_unguenstig": "0,12 (ungünstigste Ziehung), 0,19 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U2: Strom in CS+",
+   "grenze": "≤ 0,1 A",
+   "heute_typ": "0,02 A",
+   "heute_unguenstig": "0,06 (ungünstigste Ziehung), 0,10 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "0 A",
+   "mit_satz_unguenstig": "0 (ungünstigste Ziehung), 0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U2.CS+/CS−/ISCP, Flanke über 100 ns",
+   "grenze": "≤ 60 V/µs",
+   "heute_typ": "44,0 V/µs",
+   "heute_unguenstig": "97,7 (ungünstigste Ziehung), 225 (Eckfall); außerhalb 11 % der Ziehungen",
+   "mit_satz_typ": "2,3 V/µs",
+   "mit_satz_unguenstig": "3,5 (ungünstigste Ziehung), 5,7 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U3/U4.IN, größter Wert",
+   "grenze": "≤ 67 V",
+   "heute_typ": "54,8 V",
+   "heute_unguenstig": "63,4 (ungünstigste Ziehung), 67,6 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "42,7 V",
+   "mit_satz_unguenstig": "42,9 (ungünstigste Ziehung), 43,6 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U3/U4.OUT, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "21,7 V",
+   "heute_unguenstig": "−3,3 (ungünstigste Ziehung), −2,0 (Eckfall); außerhalb 23 % der Ziehungen",
+   "mit_satz_typ": "22,1 V",
+   "mit_satz_unguenstig": "−0,78 (ungünstigste Ziehung), −0,58 (Eckfall); außerhalb 1 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U30.IN, kleinster Wert",
+   "grenze": "≥ −0,3 V",
+   "heute_typ": "26,6 V",
+   "heute_unguenstig": "6,4 (ungünstigste Ziehung), −0,79 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "34,0 V",
+   "mit_satz_unguenstig": "17,5 (ungünstigste Ziehung), 24,0 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "V(DS) Q7–Q10",
+   "grenze": "≤ 100 V",
+   "heute_typ": "45,9 V",
+   "heute_unguenstig": "80,8 (ungünstigste Ziehung), 113 (Eckfall); außerhalb 0 % der Ziehungen",
+   "mit_satz_typ": "11,1 V",
+   "mit_satz_unguenstig": "16,1 (ungünstigste Ziehung), 29,5 (Eckfall); außerhalb 0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U1.VS unter Rücksetzschwelle 2,45 V, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "2 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U3/U4 trennen wegen Überspannung für Millisekunden, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "36 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "0 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U3 oder U4 trennt kurz (rund 0,7 bis 0,9 ms), Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "82 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "81 % der Ziehungen"
+  },
+  {
+   "ereignis": "Wackelkontakt, Bus 8 V tiefer",
+   "groesse": "U1 schaltet mit aus, Anteil",
+   "grenze": "Ziel 0 %",
+   "heute_typ": "",
+   "heute_unguenstig": "14 % der Ziehungen",
+   "mit_satz_typ": "",
+   "mit_satz_unguenstig": "34 % der Ziehungen"
+  }
+ ],
+ "zurueckgezogene_empfehlungen": [
+  {
+   "eintrag": "N31-03, B03C-05, T04-01 (C1 = 1 µF ohne Widerstand)",
+   "warum": "Allein auf dem heutigen Stand steigt VS von U1 beim Kurzschluss am Systembus von 67/76 V auf 75/87 V (typisch/Ziehung, Grenze 70 V). C1 = 1 µF gehört hinter 100 Ω an den Pin VS, die Dämpfung des Eingangs übernimmt K5."
+  },
+  {
+   "eintrag": "B16-01, B16-06, B03X-01, B05X-04 (47 Ω oder 33 Ω an R7 bis R10)",
+   "warum": "Mit dem Elko fällt SRC bei 47 Ω auf −49 V typisch. 100 Ω sind nötig, aber nur zusammen mit Elko und C5 = 2,2 nF; ohne Elko schaltet U1 sonst in 97 % der Klemmenkurzschlüsse mit ab. Mehr als 100 Ω verschlechtert die Selektivität weiter."
+  },
+  {
+   "eintrag": "B09-01, B16-02, B03X-42, N31-02 (1 µF an C21 und C26)",
+   "warum": "IN erreicht beim Kurzschluss an J9 allein 50/53 V, in der Ecke 77 V; beim Kurzschluss auf dem Systembus fällt IN auf −3 bis −4 V. Nötig sind 4,7 µF mit 0,15 Ω."
+  },
+  {
+   "eintrag": "U01-01 (4,7 µF ohne Widerstand an C21 und C26)",
+   "warum": "IN fällt beim Kurzschluss auf dem Systembus auf −2,7 V."
+  },
+  {
+   "eintrag": "T04-02, B16X-02 (10 nF an R44 und R54)",
+   "warum": "Sperrt U1 den Rückweg, bleibt der Bus Millisekunden über der Schwelle; das Filter mit 0,1 ms löst dann nach rund 0,17 ms trotzdem aus. Mit K1 steigt der Bus nicht mehr so hoch, das Filter entfällt."
+  },
+  {
+   "eintrag": "N31-04, B04-02, B04-03 (VS nur über Widerstand und Kondensator)",
+   "warum": "Ohne Diode liegt OUT gegen VS beim Klemmenkurzschluss aus 45 A bei +22 V typisch und beim Wackelkontakt bei +19 V (Grenze 16,5 V)."
+  },
+  {
+   "eintrag": "S06-03 (10 kΩ vor VS)",
+   "warum": "OUT gegen VS +21 bis +43 V; die Diode ist auch hier Pflicht, 100 Ω genügen."
+  },
+  {
+   "eintrag": "T04-01, ZT1 (68 bis 82 µF mit 0,25 bis 0,5 Ω)",
+   "warum": "Die Obergrenze stammt aus A01 und gilt nur für die erste Prüfvorrichtung. 220 µF mit 40 mΩ sind mit dem RC-Glied K5 in allen Ziehungen besser; 100 µF mit 0,1 Ω lassen IN beim Kurzschluss auf dem Systembus auf −0,6 V fallen."
+  },
+  {
+   "eintrag": "B03A-01, U01-02 (Klemmdiode allein)",
+   "warum": "Allein bleiben VS −15 V beim Kurzschluss der Akkuzuleitung und −4 V nach Stopps, weil die Verbindung zu U1 zu lang ist."
+  },
+  {
+   "eintrag": "B03X-01 (5 µF nahe RSH2)",
+   "warum": "Die Flanke bleibt bei 76/324 V/µs und U1 schaltet in 70 % mit ab. Das RC-Glied an den Messeingängen (K14) wirkt sicher."
+  },
+  {
+   "eintrag": "B16-01 Weg 2, B05-06 (Diode auf R415)",
+   "warum": "Die Flanke an CS− steigt auf 246/453 V/µs, SRC bleibt bei −37 V. Mit K12 nicht nötig."
+  },
+  {
+   "eintrag": "S06-01 (Schottkydiode zwischen J9 und PC-Wandler) als Pflicht",
+   "warum": "Sie senkt den Rückstrom durch U3 von 115 bis 356 A auf 9 bis 54 A. Dafür fällt IN von U3/U4 beim Kurzschluss auf dem Systembus auf −0,5 bis −1,6 V, und U1 schaltet beim Klemmenkurzschluss in 53 statt 27 % mit ab. Erst nach Messung des Wandlers entscheiden."
+  },
+  {
+   "eintrag": "B05-01 (15 A im 1-ms-Takt, nur unter 3 V Busspannung)",
+   "warum": "Bei 97 °C und einem leitenden FET Ausnutzung 1,14; mit der Busbedingung greift der Abbruch bei Fehlerwiderständen ab etwa 0,25 Ω nicht."
+  },
+  {
+   "eintrag": "L02-01 (R34 39 kΩ mit C400 220 nF)",
+   "warum": "Mit X7R bleiben unter Spannung rund 150 nF; Ausnutzung 0,78 und 175 °C. Besser 82 kΩ mit 100 nF C0G: 0,69 und 165 °C."
+  },
+  {
+   "eintrag": "B04-08 (10 nF an R29)",
+   "warum": "1 nF genügt und verzögert die Abschaltung nur um 0,07 ms."
+  }
+ ],
+ "offen": [
+  "Kurzschluss unmittelbar an J9 oder J10: OUT von U3/U4 fällt mit Satz K für weniger als 1 µs auf −14 V typisch, −16 V Ziehung, −19 V Ecke (Grenze −0,3 V); keine Diode hält die Grenze. Mit V15P10 statt D405/D406 und 0,47 Ω vor C22/C27 bleiben −3 bis −9 V. TI fragen.",
+  "Kurzschluss unmittelbar an J1/J2 (nicht in der Ereignisliste): OUT gegen VS −82 V, C gegen A 107 V, Lawine in Q4 bis Q6; auch Satz K beherrscht ihn nicht. Klemmen abdecken und Leitungen fest verlegen.",
+  "Alle Bausteinwerte gleichzeitig am Datenblattrand (schnelle Ecke, steife Quelle): SRC −57 V und Lawine in Q7/Q8 beim Klemmenkurzschluss, CS+ gegen CS− von U1 0,46 V. In 3 200 Ziehungen kam das nicht vor.",
+  "CS+ gegen CS− von U2 überschreitet ±0,3 V beim Klemmenkurzschluss (0,8 bis 1,4 V), weil schon 660 A an 0,5 mΩ 0,33 V ergeben. Der Strom bleibt unter 21 mA (Grenze 100 mA für 1 ms). TI fragen, ob das genügt.",
+  "S06-01: Rückstrom durch U3 115 bis 356 A für rund 0,3 µs; TI nennt keinen zulässigen Wert.",
+  "Wackelkontakt am Akku: U1 schaltet mit Satz K in 34 statt 14 % der Fälle ab, weil der Elko mehr Nachladestrom zieht; danach ist ein neuer Tastendruck nötig.",
+  "Stabilität der Strommessverstärker von U1 (C4 = 22 nF) und U2 (C11 = 10 nF, RC-Glieder) und der Ruhestrom von CS− an U1 sind im Datenblatt nicht angegeben; vor der Bestellung an den EVM messen.",
+  "B05X-05 (Leckpfad am Gate) bleibt; freiwillig R34 82 kΩ mit C400 100 nF C0G. U02-04 (Umpolung von C312/C313) und W05-01 (Versuche V1 bis V5) bleiben offen; N31-05 erst in Rev B.",
+  "Pulsfestigkeit der Metallbandwiderstände ist aus der Masse geschätzt; Hersteller fragen. Leiterbahnführung der neuen Teile ist nicht geprüft, nur die freie Fläche.",
+  "Ausschalten: Der Systembus entlädt sich mit dem Elko in rund 12 s statt 0,7 s von 22,6 auf 5 V; Prüfanweisungen T1 bis T4 ergänzen. T2 zuerst ohne Elko (höchstens 100 µF) oder die Grenze in T2 anheben.",
+  "Bestellnummern mit weicher Endkontaktierung und die Diode für D64 sind nicht geprüft (Herstellerseiten von TDK und Nexperia waren gesperrt)."
+ ]
+}

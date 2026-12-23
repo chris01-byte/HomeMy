@@ -1,0 +1,39 @@
+1) R325: Freigabe- und Ausloeseschwelle der Referenzueberwachung U36 gegen die Referenz selbst
+   Referenz U31 im Betrieb: 2.4977 / 2.5000 / 2.5023 V (0 bis 70 C, Alterung)
+   117k  0,1 % (bestellt)   loest aus bei 2.251/2.308/2.365 V, gibt frei ab typ. 2.343, spaetestens 2.4362 V -> Reserve zur kleinsten Referenz  +61.4 mV 
+                            kleinste unbemerkte Referenz 2.251 V entspricht Chopper-Einschaltschwelle 38.7 V
+   115k  0,1 %              loest aus bei 2.219/2.275/2.332 V, gibt frei ab typ. 2.310, spaetestens 2.4019 V -> Reserve zur kleinsten Referenz  +95.8 mV 
+                            kleinste unbemerkte Referenz 2.219 V entspricht Chopper-Einschaltschwelle 38.2 V
+   118k  0,1 %              loest aus bei 2.267/2.324/2.382 V, gibt frei ab typ. 2.359, spaetestens 2.4534 V -> Reserve zur kleinsten Referenz  +44.2 mV 
+                            kleinste unbemerkte Referenz 2.267 V entspricht Chopper-Einschaltschwelle 39.0 V
+   121k  0,1 %              loest aus bei 2.314/2.373/2.432 V, gibt frei ab typ. 2.409, spaetestens 2.5050 V -> Reserve zur kleinsten Referenz   -7.3 mV  <-- gibt im unguenstigsten Fall NICHT frei
+                            kleinste unbemerkte Referenz 2.314 V entspricht Chopper-Einschaltschwelle 39.8 V
+   115k  1 %                loest aus bei 2.203/2.275/2.349 V, gibt frei ab typ. 2.310, spaetestens 2.4196 V -> Reserve zur kleinsten Referenz  +78.1 mV 
+                            kleinste unbemerkte Referenz 2.203 V entspricht Chopper-Einschaltschwelle 37.9 V
+   118k  1 %                loest aus bei 2.250/2.324/2.400 V, gibt frei ab typ. 2.359, spaetestens 2.4716 V -> Reserve zur kleinsten Referenz  +26.1 mV 
+                            kleinste unbemerkte Referenz 2.250 V entspricht Chopper-Einschaltschwelle 38.7 V
+
+2) R331 681k statt 690k, R302 usw. wertgleich
+   Rueckfuehrung 2.690 MOhm: ein 43.000 V, aus 42.402 V, Hysterese 598.2 mV
+   Rueckfuehrung 2.681 MOhm: ein 43.001 V, aus 42.400 V, Hysterese 600.2 mV
+
+3) U30 als JSMSEMI-Teil gleicher Nummer
+   TI       CHOP_10V 9.87/9.97/10.07 V, Hysterese 0.592/0.598/0.604 V, LED-Strom U34 rund 1.58/1.60/1.62 mA (Bedarf am Kollektor (3,3-0,4)/10k = 0,29 mA)
+   JSMSEMI  CHOP_10V 6.70/6.80/6.90 V, Hysterese 0.402/0.408/0.414 V, LED-Strom U34 rund 0.90/0.93/0.95 mA (Bedarf am Kollektor (3,3-0,4)/10k = 0,29 mA)
+   Verhaeltnis der Hysteresen 0.68, Schaltfrequenz x 1.47. UCC27511: Unterspannungssperre hoechstens 4,65 V, IPT015N10N5: RDS(on) auch bei 6 V angegeben -> Chopper arbeitet weiter
+
+4) Zeitglieder t = -R C ln(1 - U/(I R)), R = 100k
+   C10 10 uF 5 %   0.124 / 0.158 / 0.206 s
+   C10 10 uF 10 %  0.117 / 0.158 / 0.216 s
+   C3 33 uF 10 %   0.357 / 0.502 / 0.880 s
+   C3 22 uF 10 %   0.238 / 0.335 / 0.587 s
+   C3 47 uF 10 %   0.509 / 0.715 / 1.254 s
+   Abstand Haupt min - Motion max: 33 uF/5 %: 0.152 s, 33 uF/10 %: 0.142 s, 22 uF/10 %: 0.023 s
+   Kann R24 einen kleineren Kondensator ausgleichen? Endwert I*R muss ueber 1,4 V liegen: R24 > 21.5 kOhm; 22 uF mit R24 = 27k: 0.291 / 0.440 / 1.044 s
+
+5) C312/C313: Rippelstrom mit der beschlossenen Bank 2 x 8,2 Ohm (1 %)
+   43.3 V (Einschaltschwelle max): Bank 10.67 A, Kondensatorpaar bis 5.34 A eff, je 2.67 A; KYC 470 uF: f 4.7 bis 6.1 kHz, zulaessig dort 3.01 A -> Ausnutzung 89 %
+   43.3 V (Einschaltschwelle max): Bank 10.67 A, Kondensatorpaar bis 5.34 A eff, je 2.67 A; KZN 390 uF: f 5.7 bis 7.4 kHz, zulaessig dort 2.63 A -> Ausnutzung 102 %
+   46.0 V (Rechenfall des Entwurfs): Bank 11.33 A, Kondensatorpaar bis 5.67 A eff, je 2.83 A; KYC 470 uF: f 5.0 bis 6.5 kHz, zulaessig dort 3.01 A -> Ausnutzung 94 %
+   46.0 V (Rechenfall des Entwurfs): Bank 11.33 A, Kondensatorpaar bis 5.67 A eff, je 2.83 A; KZN 390 uF: f 6.1 bis 7.9 kHz, zulaessig dort 2.63 A -> Ausnutzung 108 %
+   zum Vergleich alte Bank 2 x 10 Ohm, 46 V: je 2.32 A

@@ -1,0 +1,18 @@
+T09: Welche Leitungen kippen bei einem kurzen Impuls einen Speicher der Steuerlogik dauerhaft (T09_stoerimpuls.txt), und wie viel
+Ladung braucht ein solcher Impuls? Ladung = (Leitungs- + Pinkapazitaet) * (Ruhepegel - untere Schwelle), wie in der bekannten
+Rechnung B16_en_stoerung.txt. Laenge aus platine_bahnen.json, Quelle und Eingaenge aus der Netzliste.
+Leitung 0,10..0,18 pF/mm; je LVC-Eingang 4,5 pF, je Ausgang/Pin 5 pF; Schwellen: Schmitt 0,95 V, LVC 1,4 V (typ.) bei 3,3 V.
+Netz                 Laenge Vias  Quelle                        C gesamt          Ladung   Erholzeit  Empfaenger; dauerhafte Folge
+WAKE_EN_OD             23 mm    0  R206 47k gegen R207 1M      12..  14 pF     28..  32 pC   496.. 569 ns  U16.6, U64.2; Motion-Latch geloescht, Merker U55 geloescht, Startfenster neu
+MAIN_FAULT_N          211 mm    7  R215 47k, C407 1 nF       1036..1052 pF   2330..2368 pC 43804..44517 ns  U1.12, U53.2, U60.12; Hauptfehlerspeicher gesetzt: Roboter aus
+SW_RESET_N            332 mm   10  U26, rund 0,8k              70..  97 pF    173.. 233 pC    47..  64 ns  U26.2, U56.2, U60.1, U60.10, U60.13, U60.4, U65.1, U65.4; Hauptfehlerspeicher gesetzt: Roboter aus
+AON_RESET_N           149 mm    4  U17, rund 0,8k              38..  50 pF     80.. 102 pC    28..  36 ns  U17.2, U18.6, U19.2, U25.6, U63.6; Motion-Latch geloescht
+ESP_CHIP_EN           285 mm    6  R218 1k                     38..  61 pF     78.. 119 pC    34..  55 ns  U10.3, U29.1; Motion-Latch geloescht, ESP32-Reset
+ESP_WDO_N              49 mm    2  R233 10k                    15..  19 pF     28..  35 pC   134.. 169 ns  U29.3, U51.7; Motion-Latch geloescht
+MOTION_FLT_N          280 mm   11  R229 10k                    43..  65 pF     78.. 118 pC   348.. 531 ns  U2.5, U28.1, U5.1; Motion-Latch geloescht
+MOTION_TEMP_FLT_N     293 mm   11  R230 10k                    39..  63 pF     72.. 114 pC   322.. 513 ns  U2.4, U28.3; Motion-Latch geloescht
+CHOP_FAULT_N          106 mm    4  R231 10k                    21..  29 pF     38..  53 pC   168.. 238 ns  U28.6, U34.4; Motion-Latch geloescht
+WAKE_RAW_EN           129 mm    7  U64, rund 25                41..  51 pF    434.. 452 pC     1..   1 ns  U21.1, U23.6, U25.1, U55.6, U63.1, U64.4; wie WAKE_EN_OD
+AON_WAKE_EN           255 mm    8  U25, rund 25                40..  60 pF    432.. 469 pC     1..   1 ns  U25.4, U50.6, U54.6; Motion-Latch geloescht
+MOTION_PERMIT          49 mm    4  U61, rund 25                15..  19 pF    387.. 394 pC     0..   0 ns  U29.6, U61.4; Motion-Latch geloescht
+ESP_MOTION_RESET       66 mm    3  ESP32, rund 30              17..  22 pF    330.. 339 pC     0..   1 ns  U10.20, U27.1; Motion-Latch gesetzt (nur Vorbereitung, Gate bleibt zu)

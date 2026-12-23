@@ -1,0 +1,32 @@
+neu, 25 C (nur Anfangstoleranz)
+   ein   min 42.834  nom 43.000  max 43.163
+   aus   min 42.221  nom 42.402  max 42.579
+   hyst  min 0.582  nom 0.598  max 0.614
+   K2    min 45.822  nom 46.000  max 46.175
+   Abstand AUS_min - 42,0 V = +221 mV;  K2_min - EIN_max = 2.66 V
+0..70 C, neu
+   ein   min 42.697  nom 43.000  max 43.297
+   aus   min 42.084  nom 42.402  max 42.713
+   hyst  min 0.581  nom 0.598  max 0.616
+   K2    min 45.675  nom 46.000  max 46.319
+   Abstand AUS_min - 42,0 V = +84 mV;  K2_min - EIN_max = 2.38 V
+0..70 C, 8000 h Drift + Ref-Alterung
+   ein   min 42.609  nom 43.000  max 43.386
+   aus   min 41.997  nom 42.402  max 42.802
+   hyst  min 0.580  nom 0.598  max 0.617
+   K2    min 45.581  nom 46.000  max 46.414
+   Abstand AUS_min - 42,0 V = -3 mV;  K2_min - EIN_max = 2.20 V
+-10..85 C, 8000 h Drift
+   ein   min 42.577  nom 43.000  max 43.418
+   aus   min 41.965  nom 42.402  max 42.834
+   hyst  min 0.579  nom 0.598  max 0.617
+   K2    min 45.547  nom 46.000  max 46.449
+   Abstand AUS_min - 42,0 V = -35 mV;  K2_min - EIN_max = 2.13 V
+Beiträge an der Busspannung in mV: {'Offset 5,5 mV': 94.6, 'Ref 0,085 %': 36.5, 'Rt 0,2125 %': 86.1, 'Rb 0,2125 %': 85.7, 'Ib 50 nA': 8.1, 'Vg 2,5 % (nur AUS)': 15.0}
+RSS: +-159 mV, Summe: +-326 mV
+U36 fallend 2.251 V, steigend 2.251 V (Hysterese 1,5 % typ / 3 % max)
+U36 fallend 2.308 V, steigend 2.343 V (Hysterese 1,5 % typ / 3 % max)
+U36 fallend 2.365 V, steigend 2.436 V (Hysterese 1,5 % typ / 3 % max)
+CHOP_10V 9.72 V
+CHOP_10V 9.97 V
+CHOP_10V 10.22 V

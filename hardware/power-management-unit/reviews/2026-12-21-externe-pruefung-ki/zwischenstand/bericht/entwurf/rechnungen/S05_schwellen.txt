@@ -1,0 +1,45 @@
+Größe                                                      min       typ       max
+Haupt-UV fallend                                        27.891    29.030    30.498 V    R25/R26, LM74930 V(UVLOF), ±200 nA; ohne Leckstrom von C6
+Haupt-UV steigend (Wiederanlauf)                        30.622    31.669    33.521 V    MAIN-003 verlangt 32,0 V
+Haupt-OV steigend                                       43.048    44.520    47.124 V    MAIN-003 verlangt 44,0-45,0 V
+Haupt-Überstrom                                         61.848    79.835   101.602 A    linear addierte Tabellenwerte (S. 7), V(SNS_TH) 1,08-1,32 V
+Haupt-Kurzschluss                                      103.119   120.300   132.929 A    V(HV_SCP)+ISCP*R23
+Haupt-Zeitglied bis FLT (Latch schaltet ab)              0.337     0.457     0.754 s    C3 33 µF ±10 %, R24
+Haupt-Zeitglied bis Gate aus (nativ)                     0.357     0.502     0.896 s    
+   C6-Verzögerung Sprung 36.0 -> 27.5 V: 0.703 s (C6 -20 %: 0.563, +20 %: 0.844)
+   C6-Verzögerung Sprung 36.0 -> 20.0 V: 0.235 s (C6 -20 %: 0.188, +20 %: 0.282)
+   C6-Verzögerung Sprung 36.0 ->  0.0 V: 0.088 s (C6 -20 %: 0.071, +20 %: 0.106)
+   C6-Verzögerung Sprung 33.0 -> 28.0 V: 0.648 s (C6 -20 %: 0.518, +20 %: 0.778)
+   C6 beim Anstecken bis Freigabe: 42 V 0.58 s, 36 V 0.87 s, 33 V 1.32 s
+Motion-Überstrom                                        57.648    59.950    63.827 A    V(SNS_WRN) 29,2/30,6/31,5 mV bei 39,7k; typ nach Gl. 6
+Motion-Kurzschluss                                      86.603    99.965   113.920 A    I(ISCP)*(R32+464), V(SNS_SCP) ±12,5 %
+Motion-Zeitglied bis FLT_I (Latch schaltet ab)           0.114     0.144     0.191 s    C10 10 µF ±5 %, R33
+Motion-Zeitglied bis Gate aus (nativ)                    0.124     0.158     0.209 s    
+  dito mit 8 % für Temperatur/Feuchte/Drift PET          0.105     0.158     0.225 s    
+Motion-Latch-UV U5                                      28.088    29.311    30.336 V    TLV3011B Ref 1,223-1,260 V, Offset ±9 mV, Hysterese 8 mV, CMRR/PSRR 4 mV
+U2 EN/UVLO steigend                                     27.245    27.848    28.456 V    
+U2 EN/UVLO fallend                                      25.836    26.196    26.796 V    
+   C406 (47 µF, um 1,5 V rund 35-41 µF): tau 0.35 s; bis Einschaltschwelle ab SYS ein: 42 V 0.38 s, 36 V 0.52 s, 32 V 0.72 s, 30 V 0.93 s
+   IMON am ADC: 10.465 mV/A, ohne R258 11.250 mV/A
+   IMON  7 A = 73.3 mV; ADC ±50 mV (ESP32-S3 Tab. 5-6, ATTEN3) = ±4.78 A; Offset U2 ±200 µV = ±0.40 A
+   IMON 12 A = 125.6 mV; ADC ±50 mV (ESP32-S3 Tab. 5-6, ATTEN3) = ±4.78 A; Offset U2 ±200 µV = ±0.40 A
+   IMON 13 A = 136.0 mV; ADC ±50 mV (ESP32-S3 Tab. 5-6, ATTEN3) = ±4.78 A; Offset U2 ±200 µV = ±0.40 A
+   IMON 17 A = 177.9 mV; ADC ±50 mV (ESP32-S3 Tab. 5-6, ATTEN3) = ±4.78 A; Offset U2 ±200 µV = ±0.40 A
+   Ruhestromgrenze 12 A: wirkliche Auslösung 6.5 ... 17.5 A (ATTEN3) bzw. 10.7 ... 13.3 A (ATTEN1 ±6 mV)
+PC-eFuse OVP steigend                                   48.155    49.440    50.736 V    
+Logik-eFuse OVP steigend                                48.155    49.440    50.736 V    
+PC-eFuse UVLO steigend                                  23.526    24.120    24.720 V    
+eFuse SHDN sicher ein (2 V)                              0.000     0.000    26.883 V    V(SHUTR) max 2 V, R 1 %
+PC-Strombegrenzung                                       2.772     2.980     3.189 A    I(OL)=18/R(kOhm), ±7 % (Tabelle 9k/4,02k)
+Logik-Strombegrenzung                                    1.842     1.980     2.119 A    I(OL)=18/R(kOhm), ±7 % (Tabelle 9k/4,02k)
+Chopper ein                                             42.692    43.000    43.310 V    
+Chopper aus                                             42.078    42.402    42.727 V    Gatepegel 9.97 V
+Chopper-Komparator Motion aus                           45.637    46.000    46.365 V    CHOP-004 verlangt 46,0 V
+   Bankstrom 2 x 8,2 Ohm: 42,4 V 10.34 A, 43 V 10.49 A / 451 W, 46,0 V 11.22 A, 46,34 V 11.30 A, 47,8 V 11.66 A, 49,2 V 12.00 A
+   Bankstrom -1 %: 42,4 V 10.45 A, 43 V 10.59 A / 456 W, 46,0 V 11.33 A, 46,34 V 11.42 A, 47,8 V 11.78 A, 49,2 V 12.12 A
+   Bankstrom -5 %: 42,4 V 10.89 A, 43 V 11.04 A / 475 W, 46,0 V 11.81 A, 46,34 V 11.90 A, 47,8 V 12.27 A, 49,2 V 12.63 A
+Einschalt-Entprellung (ONT)                              0.151     0.173     0.249 s    LTC2954 S. 3: 1,5 nF -> 9/11,5/13,5 ms; typ nach Formel S. 9
+Langer Tastendruck (PDT 1 µF)                            4.139     6.474     9.982 s    C204 1 µF X7R ±10 %, -15 % Temperatur; min mit I(PDT) 3,6 µA, max nach S. 3 (1,5 nF -> 13,5 ms)
+Startfenster U21                                         4.802     5.033     5.270 s    LTC6993 ±3 %, R208 1 % + TK
+Watchdog U51 (CWD offen, SET1=1)                         1.360     1.600     1.840 s    TPS3431 S. 5
+Startmaske MAIN_FAULT                                    0.003     0.004     0.005 s    R262*C254 (-20/+10 %), SN74LVC1G17 VT+ 1,48-1,92 V bei 3 V, auf 3,34 V hochgerechnet

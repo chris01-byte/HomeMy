@@ -1,0 +1,20 @@
+  L uH  R mOhm  D1   RC   | Spitze VS | Strom | Zeit ueber 70 V
+   0.6     60   ja   nein |   56.9 V |    19 A | -
+   0.6     60   nein nein |  111.4 V |    19 A | 0.37 us
+   0.6     60   nein ja   |   50.0 V |    24 A | -
+   0.6     60   ja   ja   |   50.1 V |    24 A | -
+   1.0    150   ja   nein |   55.3 V |    15 A | -
+   1.0    150   nein nein |  108.4 V |    15 A | 0.48 us
+   1.0    150   nein ja   |   44.9 V |    19 A | -
+   1.0    150   ja   ja   |   44.9 V |    19 A | -
+   2.0     80   ja   nein |   54.0 V |    11 A | -
+   2.0     80   nein nein |  112.2 V |    11 A | 0.68 us
+   2.0     80   nein ja   |   46.4 V |    16 A | -
+   2.0     80   ja   ja   |   46.4 V |    16 A | -
+   4.0     80   ja   nein |   52.9 V |     8 A | -
+   4.0     80   nein nein |  112.7 V |     7 A | 0.96 us
+   4.0     80   nein ja   |   49.3 V |    14 A | -
+   4.0     80   ja   ja   |   49.3 V |    14 A | -
+ohne D1, 2 uH/80 mOhm, Akku 30 V: 72.5 V
+ohne D1, 2 uH/80 mOhm, Akku 36 V: 91.4 V
+ohne D1, 2 uH/80 mOhm, Akku 42 V: 112.2 V

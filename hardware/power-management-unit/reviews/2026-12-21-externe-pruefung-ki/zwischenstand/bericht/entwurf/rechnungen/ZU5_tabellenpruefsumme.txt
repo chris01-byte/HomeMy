@@ -1,0 +1,16 @@
+Vertragstabelle: 0xFD16FCF7, 13 Regeln
+   Grenze max von i_stop_ma 56000 -> 55000                    0xB97CBE3D geaendert
+   Startwert von imon_uv_per_a                                0xDEFD30D9 geaendert
+   Klasse von ntc_beta_k kalibrierung -> schutz               0xC6EA5441 geaendert
+   Regel ergaenzt (uv_dock_mv >= uv_shutdown_mv + 500)        0xFD16FCF7 UNVERAENDERT
+   alle 13 Regeln entfernt                                    0xFD16FCF7 UNVERAENDERT
+   hw-Vermerk von ov_stop_mv entfernt                         0xFD16FCF7 UNVERAENDERT
+   Bezeichnung von ov_stop_mv geaendert                       0xFD16FCF7 UNVERAENDERT
+mit einbezogenen Regeln: 0xE985D8F3
+   Grenze max von i_stop_ma 56000 -> 55000                    0x25840457 geaendert
+   Startwert von imon_uv_per_a                                0x3F0C76DE geaendert
+   Klasse von ntc_beta_k kalibrierung -> schutz               0x558037F8 geaendert
+   Regel ergaenzt (uv_dock_mv >= uv_shutdown_mv + 500)        0xAD12545E geaendert
+   alle 13 Regeln entfernt                                    0xAAB2AFA2 geaendert
+   hw-Vermerk von ov_stop_mv entfernt                         0xE985D8F3 UNVERAENDERT
+   Bezeichnung von ov_stop_mv geaendert                       0xE985D8F3 UNVERAENDERT

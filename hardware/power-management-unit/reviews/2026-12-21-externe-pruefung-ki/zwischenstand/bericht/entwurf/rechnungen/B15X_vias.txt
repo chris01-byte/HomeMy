@@ -1,0 +1,4 @@
+HV/LV 51 kleinster (0.202, 'F', 'MAIN_HGATE', 'MAIN_OV') Counter({'F': 29, 'B': 22})
+HV/HV 4 kleinster (0.207, 'F', 'MAIN_DGATE', 'SYS_BUS_P') Counter({'F': 4})
+mit Pad unter 0,4 mm, mehr als 30 V möglich: 72 Paare, 44 Pads, Bausteine ['U1', 'U11', 'U15', 'U2', 'U3', 'U30', 'U4']
+  ohne unbeschaltete Pins: 44 Paare, 27 Pads, Bausteine ['U1', 'U11', 'U15', 'U3', 'U4']

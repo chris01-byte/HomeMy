@@ -1,0 +1,31 @@
+Variante: unveraenderter Kern
+kein Tastendruck, Linux nach 30 s
+      LED: BOOTING ab 1.51 s; SELF_TEST ab 30.00 s;
+      Herunterfahren beginnt nan s, ESP_MAIN_HOLD = 0 bei nan s, erstes Lebenszeichen 30.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: nicht abgeschaltet
+Druck 0,3 bis 0,5 s (waehrend des Durchsuchens, vor dem ersten Takt bei 1,5 s)
+      LED: BOOTING ab 1.51 s; SELF_TEST ab 30.00 s;
+      Herunterfahren beginnt nan s, ESP_MAIN_HOLD = 0 bei nan s, erstes Lebenszeichen 30.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: nicht abgeschaltet
+Druck 1,3 bis 1,7 s (ueber den ersten Takt hinweg)
+      LED: SHUTTING_DOWN ab 1.51 s;
+      Herunterfahren beginnt 1.51 s, ESP_MAIN_HOLD = 0 bei 11.50 s, erstes Lebenszeichen 30.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA
+Druck 5,0 bis 5,2 s, Linux nach 30 s
+      LED: BOOTING ab 1.51 s; SHUTTING_DOWN ab 5.00 s;
+      Herunterfahren beginnt 5.00 s, ESP_MAIN_HOLD = 0 bei 15.00 s, erstes Lebenszeichen 30.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA
+Druck 20,0 bis 20,2 s, Linux meldet sich nach 25 s und faehrt geordnet herunter (15 s)
+      LED: BOOTING ab 1.51 s; SHUTTING_DOWN ab 20.00 s;
+      Herunterfahren beginnt 20.00 s, ESP_MAIN_HOLD = 0 bei 30.00 s, erstes Lebenszeichen 25.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA
+Druck 29,9 bis 30,1 s, Linux nach 30 s
+      LED: BOOTING ab 1.51 s; SHUTTING_DOWN ab 29.95 s;
+      Herunterfahren beginnt 29.95 s, ESP_MAIN_HOLD = 0 bei 39.95 s, erstes Lebenszeichen 30.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA
+Druck 31,0 bis 31,2 s, Linux nach 30 s
+      LED: BOOTING ab 1.51 s; SELF_TEST ab 30.00 s; SHUTTING_DOWN ab 31.00 s;
+      Herunterfahren beginnt 31.00 s, ESP_MAIN_HOLD = 0 bei 56.01 s, erstes Lebenszeichen 30.0 s, Linux meldet POWEROFF_READY: ja; Rechner hart getrennt: nein
+Druck 5,0 s, Linux nach 60 s
+      LED: BOOTING ab 1.51 s; SHUTTING_DOWN ab 5.00 s;
+      Herunterfahren beginnt 5.00 s, ESP_MAIN_HOLD = 0 bei 15.00 s, erstes Lebenszeichen 60.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA
+Druck 5,0 s, Linux nach 85 s
+      LED: BOOTING ab 1.51 s; SHUTTING_DOWN ab 5.00 s;
+      Herunterfahren beginnt 5.00 s, ESP_MAIN_HOLD = 0 bei 15.00 s, erstes Lebenszeichen 85.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA
+Druck 5,0 s, Linux nie
+      LED: BOOTING ab 1.51 s; SHUTTING_DOWN ab 5.00 s;
+      Herunterfahren beginnt 5.00 s, ESP_MAIN_HOLD = 0 bei 15.00 s, erstes Lebenszeichen 100000.0 s, Linux meldet POWEROFF_READY: nein; Rechner hart getrennt: JA

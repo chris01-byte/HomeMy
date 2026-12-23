@@ -1,0 +1,53 @@
+W04, Aufgabe 6: Eintritt von T04-01, T04-02, B06X-01, B14-02, B06-02, B10-03, B16-09, F02-01 mit dem Lastmodell der wirklichen Antriebe.
+
+Häufigkeit je Stoppstrom (Anteil der Stopps in %), zwei unabhängige Rechnungen:
+  T04-01, VS von U1 unter -1 V: ZT1c_streuung.txt A (0,7/0,95/1,5 µH), Spalten 'Akku < 36 V' und gesamt; W02_studie_stopp.txt (Randbedingungen W02)
+  T04-02, Überspannungsabschaltung der eFuses: ZT1c.json (untere Reihe) und W02_studie_stopp.txt
+1) Not-Halt zu einem zufälligen Zeitpunkt (Mittel über Zeit und 80 Roboter, W04_streuung) und lastbedingte Einbruch-Stopps
+   ruhig  Akku voll neu     : Strom beim zufälligen Stopp Median 4 A, 99 % unter 7 A | T04-01 0.00 % (ZT1c), 0.00 % (W02) | T04-02 0.00 % (ZT1c), 0.00 % (W02)
+   ruhig  Akku voll gealtert: Strom beim zufälligen Stopp Median 4 A, 99 % unter 7 A | T04-01 0.00 % (ZT1c), 0.00 % (W02) | T04-02 0.00 % (ZT1c), 0.00 % (W02)
+   ruhig  Akku leer neu     : Strom beim zufälligen Stopp Median 5 A, 99 % unter 9 A | T04-01 0.00 % (ZT1c), 0.00 % (W02) | T04-02 0.00 % (ZT1c), 0.00 % (W02)
+   ruhig  Akku leer gealtert: Strom beim zufälligen Stopp Median 5 A, 99 % unter 9 A | T04-01 0.00 % (ZT1c), 0.00 % (W02) | T04-02 0.00 % (ZT1c), 0.00 % (W02)
+   zuegig Akku voll neu     : Strom beim zufälligen Stopp Median 6 A, 99 % unter 20 A | T04-01 0.11 % (ZT1c), 0.02 % (W02) | T04-02 0.00 % (ZT1c), 0.00 % (W02)
+   zuegig Akku voll gealtert: Strom beim zufälligen Stopp Median 6 A, 99 % unter 21 A | T04-01 0.12 % (ZT1c), 0.03 % (W02) | T04-02 0.01 % (ZT1c), 0.00 % (W02)
+   zuegig Akku leer neu     : Strom beim zufälligen Stopp Median 7 A, 99 % unter 26 A | T04-01 0.53 % (ZT1c), 0.11 % (W02) | T04-02 0.04 % (ZT1c), 0.02 % (W02) | Einbruch-Stopps: Strom 5/50/95 % 28/31/38 A, davon T04-01 34 % (ZT1c) bzw. 7 % (W02), T04-02 3 bzw. 1 %
+   zuegig Akku leer gealtert: Strom beim zufälligen Stopp Median 7 A, 99 % unter 27 A | T04-01 0.58 % (ZT1c), 0.12 % (W02) | T04-02 0.05 % (ZT1c), 0.02 % (W02) | Einbruch-Stopps: Strom 5/50/95 % 20/22/32 A, davon T04-01 11 % (ZT1c) bzw. 2 % (W02), T04-02 0 bzw. 0 %
+
+2) Stopps, die die Last selbst auslöst
+   Einbruch-Stopp bei 33,0 V, neu (61 mOhm)                  33 A: T04-01 9 bis 37 %, T04-02 1 bis 4 % der Stopps
+   Einbruch-Stopp bei 33,0 V, gealtert (82 mOhm)             24 A: T04-01 2 bis 14 %, T04-02 0 bis 0 % der Stopps
+   ein Arm blockiert, voller Akku, Not-Halt vor 1,5 s        55 A: T04-01 30 bis 44 %, T04-02 17 bis 31 % der Stopps
+   dasselbe nach 1,5 s (RS00 haben abgeschaltet)             35 A: T04-01 11 bis 41 %, T04-02 2 bis 7 % der Stopps
+   Motion-Überstrom U2                                       61 A: T04-01 25 bis 40 %, T04-02 24 bis 37 % der Stopps
+   beide Arme blockiert oder zwölf Gelenke zugleich, voll   110 A: T04-01 2 bis 28 %, T04-02 54 bis 55 % der Stopps
+
+3) B14-02: Erwärmung an TH21 (50,4 K bei 50 A, eingebaut, 5 W/(m²K); W10: Stopp 70 °C typisch bei 46 A, Spanne 22 bis 57 A)
+   ruhig, Effektivwert 4 bis 7 A               7.0 A: +1.0 K -> 41 °C bei 40 °C, 61 °C bei 60 °C Luft (Stopp 70 °C); mit W10 typisch (40 °C, Stopp bei 46 A) 41 °C, ungünstig (60 °C, Stopp bei 22 A) 61 °C
+   zügig, mittlerer Arm 6 bis 7 A              7.2 A: +1.0 K -> 41 °C bei 40 °C, 61 °C bei 60 °C Luft (Stopp 70 °C); mit W10 typisch (40 °C, Stopp bei 46 A) 41 °C, ungünstig (60 °C, Stopp bei 22 A) 61 °C
+   zügig, schwerer Arm 12 bis 15 A            15.3 A: +4.7 K -> 45 °C bei 40 °C, 65 °C bei 60 °C Luft (Stopp 70 °C); mit W10 typisch (40 °C, Stopp bei 46 A) 43 °C, ungünstig (60 °C, Stopp bei 22 A) 65 °C
+   dauernd haltende Arme, J2/J3/J5 am Limit   20.0 A: +8.1 K -> 48 °C bei 40 °C, 68 °C bei 60 °C Luft (Stopp 70 °C); mit W10 typisch (40 °C, Stopp bei 46 A) 46 °C, ungünstig (60 °C, Stopp bei 22 A) 68 °C
+   alle zwölf Gelenke dauernd am Limit        35.0 A: +24.7 K -> 65 °C bei 40 °C, 85 °C bei 60 °C Luft (Stopp 70 °C); mit W10 typisch (40 °C, Stopp bei 46 A) 57 °C, ungünstig (60 °C, Stopp bei 22 A) 85 °C
+   Dauergrenzen der Antriebe: W04_dauergrenze.txt
+
+4) B06-02: Leerlaufspannung, bei der der Einbruch-Stopp (31,0 V, 20 ms) kommt: U0 = 31,0 V + I·R; Stufe 3 bei 31,4 V Ruhespannung, Stufe 2 bei 33,0 V
+   ruhig, 0,1-s-Spitze 6 bis 11 A            : 6 A: 31.4/31.5; 11 A: 31.7/31.9 V (neu/gealtert, 25 °C)
+   zügig, mittlerer Arm 14 A                 : 14 A: 31.8/32.2 V (neu/gealtert, 25 °C)
+   zügig, Median/95 % der Roboter 20/50 A    : 20 A: 32.2/32.6; 50 A: 34.0/35.1 V (neu/gealtert, 25 °C)
+
+5) F02-01 (R34 oder PU offen): Antriebe ziehen feste Leistung, Bus fällt in rund 0,9 s linear von 42 auf 12 V; Energie in Q7 und Q8 zusammen 0,68 s·P
+   Antriebsleistung  60 W: 20 J je FET bei gleicher Teilung (Vergleich F02: 62 J bei 10 A, 145 J bei 25 A; Schadensgrenze nach ZP2 rund 10 bis 15 A = 60 bis 90 J)
+   Antriebsleistung 100 W: 34 J je FET bei gleicher Teilung (Vergleich F02: 62 J bei 10 A, 145 J bei 25 A; Schadensgrenze nach ZP2 rund 10 bis 15 A = 60 bis 90 J)
+   Antriebsleistung 155 W: 53 J je FET bei gleicher Teilung (Vergleich F02: 62 J bei 10 A, 145 J bei 25 A; Schadensgrenze nach ZP2 rund 10 bis 15 A = 60 bis 90 J)
+   Antriebsleistung 360 W: 122 J je FET bei gleicher Teilung (Vergleich F02: 62 J bei 10 A, 145 J bei 25 A; Schadensgrenze nach ZP2 rund 10 bis 15 A = 60 bis 90 J)
+   Antriebsleistung 600 W: 204 J je FET bei gleicher Teilung (Vergleich F02: 62 J bei 10 A, 145 J bei 25 A; Schadensgrenze nach ZP2 rund 10 bis 15 A = 60 bis 90 J)
+
+6) Nachlauf und Abfallzeiten des Motion-Busses mit den Werten von RS02/RS00 (Standby höchstens 18 mA je Gelenk, Unterspannungsfehler 12 V) statt RS03/RS04 (40 mA)
+   nur Platine 0,94 mF                                42 V auf 39 V  329 ms | auf 24 V  2076 ms | auf 12 V  3647 ms | auf 5 V   15 s | 38 V minus 3 V minus 2,2 V Messfehler  590 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V) 1726 ms
+   alt: 4,34 mF, 12 x 40 mA                           42 V auf 39 V   27 ms | auf 24 V   160 ms | auf 12 V   267 ms | auf 5 V   53 s | 38 V minus 3 V minus 2,2 V Messfehler   46 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V)  136 ms
+   neu, höchstens: 4,33 mF, 12 x 18 mA                42 V auf 39 V   59 ms | auf 24 V   348 ms | auf 12 V   581 ms | auf 5 V   53 s | 38 V minus 3 V minus 2,2 V Messfehler  101 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V)  296 ms
+   neu, typisch: 4,33 mF, 12 x 12 mA                  42 V auf 39 V   86 ms | auf 24 V   513 ms | auf 12 V   856 ms | auf 5 V   53 s | 38 V minus 3 V minus 2,2 V Messfehler  149 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V)  435 ms
+   neu, kleinste Last, größtes C: 6,67 mF, 12 x 5 mA  42 V auf 39 V  295 ms | auf 24 V  1763 ms | auf 12 V  2954 ms | auf 5 V   84 s | 38 V minus 3 V minus 2,2 V Messfehler  511 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V) 1494 ms
+   neu, kleinstes C: 2,51 mF, 12 x 18 mA              42 V auf 39 V   34 ms | auf 24 V   202 ms | auf 12 V   336 ms | auf 5 V   31 s | 38 V minus 3 V minus 2,2 V Messfehler   58 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V)  171 ms
+   neu, Antriebe eingeschaltet, Halten 60 W           42 V auf 39 V    9 ms | auf 24 V    43 ms | auf 12 V    58 ms | auf 5 V   53 s | 38 V minus 3 V minus 2,2 V Messfehler   13 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V)   39 ms
+   neu, zügige Bewegung 160 W                         42 V auf 39 V    3 ms | auf 24 V    16 ms | auf 12 V    22 ms | auf 5 V   53 s | 38 V minus 3 V minus 2,2 V Messfehler    5 ms | Bremsen: 43,3 V auf 28,0 V (Akku 33 V, Messfehler 2,0 V)   15 ms
+   F07-01: Akku 630 Wh mit den Gelenken allein: 19 W -> 33 h (alt); 12 x 18 mA bei 40 V = 8.6 W -> 73 h; 12 x 12 mA -> 109 h (ESS23, ESS17 und Lift-Wandler nicht enthalten: Haltestrom ab Werk 100 %, je rund 7 bis 12 W -> zusammen rund 40 W, dann 14 h)

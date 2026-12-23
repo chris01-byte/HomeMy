@@ -1,0 +1,21 @@
+J2, Kopf nach außen (+y), Lasche 2 mm, Scheibe 1 mm: Kopfende y = 124.5, bis zum unteren Rand 135.5 mm
+   J20 frei:       [(2.75, 'J20', 105.2), (2.75, 'J20', 107.7), (5.5, 'H10', 50.0), (6.4, 'C245', 128.6)]
+   J20 gesteckt:   [(1.73, 'J20', 104.2), (2.75, 'J20', 105.2), (2.75, 'J20', 107.7), (5.5, 'H10', 50.0)]
+   blanke Sechskantklinge 4 mm: Halbmesser über Ecken 2,31, über Flächen 2,00 mm; Schaft 7 mm: 3,50 mm
+J2, Kopf nach innen (-y): Kopfende y = 99.5, bis Klemmenkörper J1 (y = 54,5) 45.0 mm [(0.0, 'J1', 44.2), (5.5, 'H5', 15.0)]
+J1 Kopf nach außen, bis zum Rand 37.5 mm: [(9.3, 'H1', 25.0), (15.77, 'FID1', 14.5)]
+J3 Kopf nach außen, bis zum Rand 5.5 mm: [(45.83, 'H2', -7.0), (209.57, 'H1', -7.0)]
+J5 Kopf nach außen, bis zum Rand 5.5 mm: [(16.45, 'H2', -7.0), (239.56, 'H1', -7.0)]
+J4 Kopf nach außen, bis zum Rand 4.5 mm: [(45.01, 'J7', -8.8), (71.01, 'J8', -8.8)]
+J6 Kopf nach außen, bis zum Rand 4.5 mm: [(13.01, 'J7', -8.8), (39.01, 'J8', -8.8)]
+
+Neigung an J2 (Kugelkopf): kleinste Neigung, bei der Griff (Halbmesser 18,5) und Schaft überall 2 mm über Platine, H10 (3,5 mm) und J20 bleiben
+   Schaft  50 mm, J20 frei    : 18 Grad; Drehmomentschwankung bei dieser Neigung bis +5.1 %
+   Schaft  50 mm, J20 gesteckt: 18 Grad; Drehmomentschwankung bei dieser Neigung bis +5.1 %
+   Schaft  75 mm, J20 frei    : 11 Grad; Drehmomentschwankung bei dieser Neigung bis +1.9 %
+   Schaft  75 mm, J20 gesteckt: 16 Grad; Drehmomentschwankung bei dieser Neigung bis +4.0 %
+   Schaft 100 mm, J20 frei    : 11 Grad; Drehmomentschwankung bei dieser Neigung bis +1.9 %
+   Schaft 100 mm, J20 gesteckt: 16 Grad; Drehmomentschwankung bei dieser Neigung bis +4.0 %
+   Schaft 150 mm, J20 frei    : 3 Grad; Drehmomentschwankung bei dieser Neigung bis +0.1 %
+   Schaft 150 mm, J20 gesteckt: 8 Grad; Drehmomentschwankung bei dieser Neigung bis +1.0 %
+Kugelkopf wie ein einfaches Kreuzgelenk: Abtriebsmoment zwischen T cos(th) und T/cos(th): 10 Grad +1.5 %, 15 Grad +3.5 %, 25 Grad +10.3 %, 30 Grad +15.5 % -> bei 25 bis 30 Grad höchstens 1.9 bis 2.0 Nm einstellen, damit 2,2 Nm nicht überschritten werden

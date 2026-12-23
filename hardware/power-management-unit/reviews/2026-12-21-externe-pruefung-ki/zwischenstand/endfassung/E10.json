@@ -566,7 +566,7 @@
     "rechnungen/ZP6_rueckspeisung_u3.txt",
     "rechnungen/F07_kabel_plus.txt"
    ],
-   "klaerung": "Der Projektinhaber muss die Führung der Akku- und Ladeleitung im Roboter angeben. Zu entscheiden ist die Reihenfolge der Firmware, wenn der Motion-Bus nach einem Stopp unter Spannung bleibt: [TH290] will ESP_MAIN_HOLD möglichst schnell lösen, hier sollen vorher die Antriebe über Linux abgeschaltet werden. Beide Ursachen kann die Firmware vorher nicht unterscheiden. Möglich ist, Anzeige und Abschaltbitte sofort auszugeben und nach einer kurzen festen Frist zu lösen."
+   "klaerung": "Der Projektinhaber muss die Führung der Akku- und Ladeleitung im Roboter angeben. Die Reihenfolge der Firmware ist festgelegt: sofort anzeigen und die Antriebe über Linux abschalten lassen; den Hauptschalter öffnen, sobald das gemeldet ist, spätestens nach 1 s [TH290]."
   },
   {
    "thema": "TH130",
@@ -636,7 +636,7 @@
     "rechnungen/ZP6_stecker.txt",
     "rechnungen/ZP6_firmware.txt"
    ],
-   "klaerung": "Der Projektinhaber muss entscheiden, ob ein fehlender oder unplausibler Fühler an J15 die Antriebe sperrt; pmu-events.yaml (Z. 29) und pmu-can-interface.md (Z. 176) widersprechen sich hier. Vor dem Kauf der Kodierteile an einem Muster prüfen, ob der Stecker 1777989 an beiden Polen eine Nut für CP-MSTB hat und die Teile sicher sperren. Die Zeit bis zur Abschaltung durch J14 in T5 messen."
+   "klaerung": "Ein fehlender oder unplausibler Fühler an J15 sperrt nur vor der Freigabe; im Betrieb folgt ein geplanter Stopp. pmu-events.yaml (Z. 29) und pmu-can-interface.md (Z. 176) widersprechen sich hier und sind darauf anzugleichen. Vor dem Kauf der Kodierteile an einem Muster prüfen, ob der Stecker 1777989 an beiden Polen eine Nut für CP-MSTB hat und die Teile sicher sperren. Die Zeit bis zur Abschaltung durch J14 in T5 messen."
   },
   {
    "thema": "TH131",
@@ -748,7 +748,7 @@
     "rechnungen/ZU6_bank.txt",
     "rechnungen/W14_bank_temperatur.txt"
    ],
-   "klaerung": "Der Querschnitt der Bankleitung ist offen: Die Unterlagen nennen 1,5 mm², [TH015] verlangt 2,5 mm² und höchstens rund 0,6 m Länge als Ausgleich für die gestrichene 15-A-Sicherung. Mit der Entscheidung über diese Sicherung den Querschnitt festlegen und den Kabelschuh passend wählen. Die Temperatur des Kabelschuhs beim Bankversuch T5 messen."
+   "klaerung": "Der Querschnitt ist auf 2,5 mm² bei höchstens rund 0,6 m Länge festgelegt, mit und ohne Sicherung [TH015]. Den Kabelschuh passend wählen und seine Temperatur beim Bankversuch T5 messen."
   },
   {
    "thema": "TH194",
@@ -990,7 +990,7 @@
     "rechnungen/B03bX_silk.txt",
     "rechnungen/B03b_beschriftung.txt"
    ],
-   "klaerung": "Der Projektinhaber muss den Wortlaut an J22 festlegen: „NOT-HALT“ [TH111] oder „Stopp-Eingang“ [TH117], weil der einkanalige Kreis das für einen Not-Halt verlangte Mindestniveau nicht erreicht. Ob alle verlangten Drucktexte zusammen Platz finden, ist noch zu prüfen."
+   "klaerung": "An J22 steht auf Platine, Kabel und in der Anleitung einheitlich „STOPP 3,3 V“, weil der einkanalige Kreis das für einen Not-Halt verlangte Mindestniveau nicht erreicht [TH111] [TH117]. Ob alle verlangten Drucktexte zusammen Platz finden, ist noch zu prüfen."
   },
   {
    "thema": "TH249",
@@ -1371,7 +1371,7 @@
     "rechnungen/ZU8_wege.txt",
     "rechnungen/W12_abhilfe.txt"
    ],
-   "klaerung": "Zu entscheiden ist, wie die Abdeckung mit der Wärmeabfuhr vereinbar wird: [TH200] verlangt eine freie Seite oder mindestens 25 mm Spalt über den höchsten Bauteilen, also rund 62 mm Innenhöhe. Möglich sind eine durchbrochene Abdeckung, eine Abdeckung nur über den spannungsführenden Teilen oder die größere Höhe. J1 im wirklichen Einbau mit Kabelschuh und Kappe bei 45 bis 50 A messen. Den Werkzeugweg der Flanschschrauben am gezeichneten Gehäuse prüfen."
+   "klaerung": "Eine durchbrochene Abdeckung ist ab 43 mm Innenhöhe zulässig, eine geschlossene erst ab 62 mm [TH200]. J1 im wirklichen Einbau mit Kabelschuh und Kappe bei 45 bis 50 A messen. Den Werkzeugweg der Flanschschrauben am gezeichneten Gehäuse prüfen."
   },
   {
    "thema": "TH255",

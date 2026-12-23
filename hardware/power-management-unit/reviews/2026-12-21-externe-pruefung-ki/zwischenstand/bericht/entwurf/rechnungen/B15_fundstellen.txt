@@ -1,0 +1,214 @@
+Einzelpaare mit > 30 V unter 0,6 mm: 2707
+
+Anzahl der Einzelpaare (Orte in Klammern) je Lagenart, Artenpaarung und Grenze; nur > 30 V
+Lage     Arten              < 0,4 mm     < 0,5 mm     < 0,6 mm   kleinster Abstand
+F.Cu     Bahn-Bahn           24 (12)      38 (20)      51 (24)   0.202
+F.Cu     Bahn-Fläche           3 (2)        3 (2)      56 (35)   0.251
+F.Cu     Bahn-Pad            33 (15)      67 (36)     116 (53)   0.221
+F.Cu     Bahn-Via            31 (18)      47 (27)      56 (29)   0.202
+F.Cu     Fläche-Fläche         0 (0)        1 (1)      24 (23)   0.470
+F.Cu     Fläche-Pad            2 (2)      35 (35)      44 (44)   0.388
+F.Cu     Fläche-Via            0 (0)        0 (0)      42 (38)   0.500
+F.Cu     Pad-Pad             31 (27)      37 (33)      48 (44)   0.200
+F.Cu     Pad-Via               2 (2)      10 (10)      17 (17)   0.225
+F.Cu     Via-Via               2 (2)        7 (7)        8 (8)   0.335
+In1.Cu   Bahn-Bahn             0 (0)        4 (3)        5 (4)   0.414
+In1.Cu   Bahn-Fläche         75 (64)      79 (64)      83 (66)   0.300
+In1.Cu   Bahn-Via            31 (26)      49 (39)      67 (47)   0.207
+In1.Cu   Fläche-Fläche         0 (0)        1 (1)        1 (1)   0.402
+In1.Cu   Fläche-Pad          32 (32)      32 (32)      33 (33)   0.300
+In1.Cu   Fläche-Via      1060 (1057)  1060 (1057)  1060 (1057)   0.300
+In1.Cu   Via-Via               2 (2)        7 (7)        8 (8)   0.335
+In2.Cu   Bahn-Bahn             3 (2)        6 (5)        8 (5)   0.220
+In2.Cu   Bahn-Fläche         55 (43)      76 (54)      83 (59)   0.300
+In2.Cu   Bahn-Pad              0 (0)        1 (1)        1 (1)   0.420
+In2.Cu   Bahn-Via            24 (22)      31 (28)      39 (31)   0.200
+In2.Cu   Fläche-Fläche         0 (0)        2 (2)        2 (2)   0.402
+In2.Cu   Fläche-Pad          26 (26)      27 (27)      28 (28)   0.300
+In2.Cu   Fläche-Via        687 (671)    708 (687)    708 (687)   0.300
+In2.Cu   Via-Via               2 (2)        7 (7)        8 (8)   0.335
+B.Cu     Bahn-Bahn             0 (0)        1 (1)        1 (1)   0.475
+B.Cu     Bahn-Fläche           8 (6)       10 (8)      12 (10)   0.300
+B.Cu     Bahn-Via              4 (3)       10 (6)       12 (8)   0.266
+B.Cu     Fläche-Fläche         0 (0)        1 (1)        5 (5)   0.402
+B.Cu     Fläche-Pad            0 (0)        5 (5)        5 (5)   0.400
+B.Cu     Fläche-Via          16 (16)      27 (27)      68 (68)   0.300
+B.Cu     Via-Via               2 (2)        7 (7)        8 (8)   0.335
+
+== Außenlagen mit Pad unter 0,4 mm 46 Orte
+   F.Cu   0.200 mm  (220.09 | 171.65)   42.0 V  Pad U30.5 [MOTION_BUS_P]  <->  Pad U30.6 [unconnected-(U30-NC-Pad6)] x1  Hof U30
+   F.Cu   0.200 mm  (220.09 | 170.35)   42.0 V  Pad U30.7 [unconnected-(U30-NC-Pad7)]  <->  Pad U30.8 [MOTION_BUS_P] x1  Hof U30
+   F.Cu   0.200 mm  (171.93 | 101.00)   55.0 V  Pad U2.11 [unconnected-(U2-NC-Pad11)]  <->  Pad U2.12 [MOTION_BST] x1  Hof U2
+   F.Cu   0.200 mm  (31.43 | 80.25)   42.0 V  Pad U11.7 [LOGIC_GND]  <->  Pad U11.8 [INA_VBUS] x1  Hof U11
+   F.Cu   0.221 mm  (221.54 | 171.21)   42.0 V  Pad U30.6 [unconnected-(U30-NC-Pad6)]  <->  Bahn [MOTION_BUS_P] x3  Hof U30
+   F.Cu   0.221 mm  (221.54 | 170.56)   42.0 V  Pad U30.7 [unconnected-(U30-NC-Pad7)]  <->  Bahn [MOTION_BUS_P] x4  Hof U30
+   F.Cu   0.223 mm  (70.01 | 100.78)   42.0 V  Pad U1.21 [unconnected-(U1-NC-Pad21)]  <->  Bahn [BATT_SENSED_P] x1  Hof U1
+   F.Cu   0.225 mm  (70.07 | 100.70)   42.0 V  Pad U1.21 [unconnected-(U1-NC-Pad21)]  <->  Via [BATT_SENSED_P] x1  Hof U1
+   F.Cu   0.234 mm  (31.28 | 80.20)   42.0 V  Pad U11.8 [INA_VBUS]  <->  Bahn [LOGIC_GND] x3  Hof U11
+   F.Cu   0.250 mm  (171.20 | 100.97)   55.0 V  Pad U2.11 [unconnected-(U2-NC-Pad11)]  <->  Bahn [MOTION_BST] x1  Hof U2
+   F.Cu   0.250 mm  (68.40 | 103.00)   42.0 V  Pad U1.3 [unconnected-(U1-SW-Pad3)]  <->  Pad U1.4 [MAIN_UVLO] x1  Hof U1
+   F.Cu   0.250 mm  (72.20 | 104.00)   56.5 V  Pad U1.13 [BATT_N]  <->  Pad U1.14 [MAIN_HGATE] x1  Hof U1
+   F.Cu   0.250 mm  (72.20 | 103.00)   42.0 V  Pad U1.15 [MAIN_COMMON]  <->  Pad U1.16 [BATT_N] x1  Hof U1
+   F.Cu   0.250 mm  (72.20 | 102.00)   42.0 V  Pad U1.17 [unconnected-(U1-NC-Pad17)]  <->  Pad U1.18 [MAIN_ISCP] x1  Hof U1
+   F.Cu   0.250 mm  (70.50 | 100.80)   42.0 V  Pad U1.20 [MAIN_CS_P]  <->  Pad U1.21 [unconnected-(U1-NC-Pad21)] x1  Hof U1
+   F.Cu   0.250 mm  (70.00 | 100.80)   42.0 V  Pad U1.21 [unconnected-(U1-NC-Pad21)]  <->  Pad U1.22 [BATT_SENSED_P] x1  Hof U1
+   F.Cu   0.250 mm  (69.00 | 100.80)   42.0 V  Pad U1.23 [MAIN_CAP]  <->  Pad U1.24 [SYS_BUS_P] x1  Hof U1
+   F.Cu   0.250 mm  (88.31 | 177.00)   42.0 V  Pad U4.5 [SYS_BUS_P]  <->  Pad U4.6 [LOGIC_UVLO] x1  Hof U4
+   F.Cu   0.250 mm  (87.69 | 177.00)   42.0 V  Pad U4.6 [LOGIC_UVLO]  <->  Bahn [SYS_BUS_P] x2  Hof U4
+   F.Cu   0.250 mm  (91.69 | 175.50)   42.0 V  Pad U4.16 [LOGIC_EFUSE_PGOOD]  <->  Pad U4.17 [LOGIC_BUCK_IN_P] x1  Hof U4
+   F.Cu   0.250 mm  (91.96 | 175.50)   42.0 V  Pad U4.16 [LOGIC_EFUSE_PGOOD]  <->  Bahn [LOGIC_BUCK_IN_P] x2  Hof U4
+   F.Cu   0.250 mm  (38.31 | 177.00)   42.0 V  Pad U3.5 [SYS_BUS_P]  <->  Pad U3.6 [PC_UVLO] x1  Hof U3
+   F.Cu   0.250 mm  (37.69 | 177.00)   42.0 V  Pad U3.6 [PC_UVLO]  <->  Bahn [SYS_BUS_P] x2  Hof U3
+   F.Cu   0.250 mm  (41.69 | 175.50)   42.0 V  Pad U3.16 [PC_EFUSE_PGOOD]  <->  Pad U3.17 [PC_BUCK_IN_P] x1  Hof U3
+   F.Cu   0.250 mm  (41.96 | 175.50)   42.0 V  Pad U3.16 [PC_EFUSE_PGOOD]  <->  Bahn [PC_BUCK_IN_P] x2  Hof U3
+   F.Cu   0.275 mm  (38.51 | 174.69)   42.0 V  Pad U3.1 [SYS_BUS_P]  <->  Pad U3.25 [BATT_N] x2  Hof U3
+   F.Cu   0.275 mm  (38.51 | 175.69)   56.0 V  Pad U3.3 [unconnected-(U3-B_GATE-Pad3)]  <->  Pad U3.25 [BATT_N] x1  Hof U3
+   F.Cu   0.275 mm  (38.51 | 176.19)   56.0 V  Pad U3.4 [unconnected-(U3-DRV-Pad4)]  <->  Pad U3.25 [BATT_N] x1  Hof U3
+   F.Cu   0.275 mm  (38.51 | 176.69)   42.0 V  Pad U3.5 [SYS_BUS_P]  <->  Pad U3.25 [BATT_N] x1  Hof U3
+   F.Cu   0.275 mm  (41.49 | 175.19)   42.0 V  Pad U3.17 [PC_BUCK_IN_P]  <->  Pad U3.25 [BATT_N] x2  Hof U3
+   F.Cu   0.275 mm  (68.10 | 103.01)   42.0 V  Pad U1.3 [unconnected-(U1-SW-Pad3)]  <->  Bahn [MAIN_UVLO] x1  Hof U1
+   F.Cu   0.275 mm  (71.90 | 103.99)   56.5 V  Pad U1.13 [BATT_N]  <->  Bahn [MAIN_HGATE] x3  Hof U1
+   F.Cu   0.275 mm  (71.90 | 102.99)   42.0 V  Pad U1.15 [MAIN_COMMON]  <->  Bahn [BATT_N] x3  Hof U1
+   F.Cu   0.275 mm  (71.90 | 101.99)   42.0 V  Pad U1.17 [unconnected-(U1-NC-Pad17)]  <->  Bahn [MAIN_ISCP] x1  Hof U1
+   F.Cu   0.275 mm  (70.51 | 100.80)   42.0 V  Pad U1.21 [unconnected-(U1-NC-Pad21)]  <->  Bahn [MAIN_CS_P] x1  Hof U1
+   F.Cu   0.275 mm  (68.99 | 100.80)   42.0 V  Pad U1.23 [MAIN_CAP]  <->  Bahn [SYS_BUS_P] x4  Hof U1
+   F.Cu   0.275 mm  (88.51 | 174.69)   42.0 V  Pad U4.1 [SYS_BUS_P]  <->  Pad U4.25 [BATT_N] x2  Hof U4
+   F.Cu   0.275 mm  (88.51 | 175.69)   56.0 V  Pad U4.3 [unconnected-(U4-B_GATE-Pad3)]  <->  Pad U4.25 [BATT_N] x1  Hof U4
+   F.Cu   0.275 mm  (88.51 | 176.19)   56.0 V  Pad U4.4 [unconnected-(U4-DRV-Pad4)]  <->  Pad U4.25 [BATT_N] x1  Hof U4
+   F.Cu   0.275 mm  (88.51 | 176.69)   42.0 V  Pad U4.5 [SYS_BUS_P]  <->  Pad U4.25 [BATT_N] x1  Hof U4
+   F.Cu   0.275 mm  (91.49 | 175.19)   42.0 V  Pad U4.17 [LOGIC_BUCK_IN_P]  <->  Pad U4.25 [BATT_N] x2  Hof U4
+   F.Cu   0.318 mm  (68.51 | 101.51)   42.0 V  Pad U1.1 [MAIN_DGATE]  <->  Pad U1.24 [SYS_BUS_P] x1  Hof U1
+   F.Cu   0.350 mm  (32.38 | 194.52)   42.0 V  Pad U15.1 [AON_LDO_IN]  <->  Pad U15.2 [LOGIC_GND] x1  Hof U15
+   F.Cu   0.388 mm  (42.50 | 175.52)   42.0 V  Pad U3.16 [PC_EFUSE_PGOOD]  <->  Fläche [PC_BUCK_IN_P] x1  Hof U3
+   F.Cu   0.388 mm  (92.50 | 175.52)   42.0 V  Pad U4.16 [LOGIC_EFUSE_PGOOD]  <->  Fläche [LOGIC_BUCK_IN_P] x1  Hof U4
+   F.Cu   0.395 mm  (68.43 | 100.86)   42.0 V  Pad U1.24 [SYS_BUS_P]  <->  Via [MAIN_DGATE] x1  Hof U1
+
+== Außenlagen mit Pad 0,4 bis 0,5 mm 75 Orte
+   F.Cu   0.400 mm  (22.55 | 171.20)   42.0 V  Pad R43.1 [SYS_BUS_P]  <->  Bahn [PC_UVLO] x2 
+   F.Cu   0.400 mm  (169.68 | 70.96)   42.0 V  Pad TH21.1 [TEMP_MOTION_ADC]  <->  Fläche [MOTION_COMMON] x1 
+   B.Cu   0.400 mm  (231.30 | 203.90)   42.0 V  Pad D63.1 [MOTION_BUS_P]  <->  Fläche [LOGIC_GND] x1 
+   F.Cu   0.400 mm  (73.68 | 55.62)   42.0 V  Pad TH20.1 [TEMP_MAIN_ADC]  <->  Fläche [MAIN_COMMON] x1 
+   F.Cu   0.400 mm  (73.68 | 53.97)   42.0 V  Pad TH20.2 [LOGIC_GND]  <->  Fläche [MAIN_COMMON] x1 
+   F.Cu   0.400 mm  (267.00 | 107.21)   42.0 V  Pad J7.1 [MOTION_BUS_P]  <->  Fläche [DRIVE_N] x1 
+   F.Cu   0.400 mm  (267.00 | 133.21)   42.0 V  Pad J8.1 [MOTION_BUS_P]  <->  Fläche [DRIVE_N] x1 
+   B.Cu   0.400 mm  (267.00 | 159.21)   42.0 V  Pad J12.1 [MOTION_BUS_P]  <->  Fläche [LOGIC_GND] x1 
+   F.Cu   0.400 mm  (173.47 | 74.55)   42.0 V  Pad Q11.1 [MOTION_TEMP_DIODE]  <->  Fläche [MOTION_COMMON] x1 
+   F.Cu   0.400 mm  (176.88 | 75.85)   42.0 V  Pad Q11.3 [MOTION_TEMP_DIODE]  <->  Fläche [MOTION_COMMON] x1 
+   F.Cu   0.400 mm  (176.75 | 105.35)   55.0 V  Pad C29.1 [MOTION_BST]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.400 mm  (181.25 | 106.12)   42.0 V  Pad C29.2 [MOTION_COMMON]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.400 mm  (176.12 | 109.10)   55.0 V  Pad R34.1 [MOTION_PU]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.400 mm  (74.95 | 58.10)   42.0 V  Pad R260.2 [TEMP_MAIN_ADC]  <->  Fläche [MAIN_COMMON] x1 
+   F.Cu   0.400 mm  (229.49 | 203.70)   42.0 V  Pad D63.1 [MOTION_BUS_P]  <->  Fläche [CHOP_DRAIN] x1 
+   F.Cu   0.400 mm  (253.98 | 216.79)   42.0 V  Pad R408.2 [PC_EFUSE_FAULT_N]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.400 mm  (168.32 | 69.38)   42.0 V  Pad TH21.2 [LOGIC_GND]  <->  Fläche [MOTION_COMMON] x1 
+   F.Cu   0.400 mm  (170.63 | 79.55)   42.0 V  Pad R261.2 [TEMP_MOTION_ADC]  <->  Fläche [MOTION_COMMON] x1 
+   F.Cu   0.400 mm  (224.15 | 210.92)   42.0 V  Pad R332.2 [CHOPPER_N]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.400 mm  (268.24 | 179.68)   42.0 V  Pad J15.2 [LOGIC_GND]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.400 mm  (38.65 | 84.10)   42.0 V  Pad C242.2 [LOGIC_GND]  <->  Fläche [BATT_SENSED_P] x1 
+   F.Cu   0.400 mm  (177.65 | 109.10)   55.0 V  Pad R34.2 [MOTION_GATE_DRIVE]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.400 mm  (238.68 | 208.37)   42.0 V  Pad R222.2 [LOGIC_GND]  <->  Fläche [CHOP_DRAIN] x1 
+   F.Cu   0.400 mm  (248.93 | 157.80)   42.0 V  Pad C309.1 [CHOP_10V]  <->  Fläche [CHOP_DRAIN] x1 
+   F.Cu   0.400 mm  (248.93 | 159.70)   42.0 V  Pad C309.2 [CHOP_GND]  <->  Fläche [CHOP_DRAIN] x1 
+   F.Cu   0.400 mm  (255.85 | 217.92)   42.0 V  Pad R409.1 [PC_EFUSE_FAULT_N]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.400 mm  (251.18 | 216.34)   42.0 V  Pad R408.1 [V3V3]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.400 mm  (75.65 | 61.52)   42.0 V  Pad C252.2 [LOGIC_GND]  <->  Fläche [MAIN_COMMON] x1 
+   F.Cu   0.401 mm  (197.70 | 92.07)   42.0 V  Pad C30.2 [LOGIC_GND]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.401 mm  (196.02 | 92.07)   42.0 V  Pad C30.1 [V3V3]  <->  Fläche [MOTION_BUS_P] x1 
+   B.Cu   0.401 mm  (254.05 | 196.40)   42.0 V  Pad C313.1 [MOTION_BUS_P]  <->  Fläche [CHOPPER_N] x1 
+   B.Cu   0.401 mm  (254.05 | 179.40)   42.0 V  Pad C312.1 [MOTION_BUS_P]  <->  Fläche [CHOPPER_N] x1 
+   F.Cu   0.401 mm  (174.93 | 77.31)   42.0 V  Pad Q11.2 [BATT_N]  <->  Fläche [MOTION_COMMON] x1 
+   F.Cu   0.401 mm  (102.36 | 114.14)   42.0 V  Pad TP6.1 [SYS_BUS_P]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.401 mm  (218.55 | 216.07)   42.0 V  Pad TP30.1 [CHOP_ACTIVE_N]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.401 mm  (232.16 | 213.60)   42.0 V  Pad R226.2 [I2C_SDA]  <->  Fläche [MOTION_BUS_P] x1 
+   F.Cu   0.401 mm  (72.40 | 59.59)   42.0 V  Pad R260.1 [V3V3]  <->  Fläche [MAIN_COMMON] x1 
+   F.Cu   0.401 mm  (86.20 | 174.96)   42.0 V  Pad TP39.1 [LOGIC_EFUSE_FAULT_N]  <->  Bahn [SYS_BUS_P] x1 
+   F.Cu   0.401 mm  (36.20 | 174.96)   42.0 V  Pad TP37.1 [PC_EFUSE_FAULT_N]  <->  Bahn [SYS_BUS_P] x1 
+   F.Cu   0.401 mm  (172.34 | 83.10)   42.0 V  Pad C253.2 [LOGIC_GND]  <->  Fläche [MOTION_COMMON] x1 
+   B.Cu   0.401 mm  (229.61 | 201.16)   42.0 V  Pad D63.2 [CHOP_DRAIN]  <->  Fläche [LOGIC_GND] x1 
+   F.Cu   0.407 mm  (88.49 | 174.49)   42.0 V  Pad U4.1 [SYS_BUS_P]  <->  Pad U4.24 [unconnected-(U4-NC-Pad24)] x1  Hof U4
+   F.Cu   0.407 mm  (91.49 | 174.51)   42.0 V  Pad U4.18 [LOGIC_BUCK_IN_P]  <->  Pad U4.19 [unconnected-(U4-NC-Pad19)] x1  Hof U4
+   F.Cu   0.407 mm  (38.49 | 174.49)   42.0 V  Pad U3.1 [SYS_BUS_P]  <->  Pad U3.24 [unconnected-(U3-NC-Pad24)] x1  Hof U3
+   F.Cu   0.407 mm  (41.49 | 174.51)   42.0 V  Pad U3.18 [PC_BUCK_IN_P]  <->  Pad U3.19 [unconnected-(U3-NC-Pad19)] x1  Hof U3
+   F.Cu   0.408 mm  (32.96 | 80.22)   42.0 V  Pad U11.7 [LOGIC_GND]  <->  Bahn [INA_VBUS] x2  Hof U11
+   F.Cu   0.415 mm  (202.24 | 95.69)   42.0 V  Pad R62.2 [MOTION_LATCH_UV_SENSE]  <->  Via [SYS_BUS_P] x1 
+   F.Cu   0.423 mm  (72.32 | 102.95)   42.0 V  Pad U1.15 [MAIN_COMMON]  <->  Bahn [BATT_N] x1  Hof U1
+   F.Cu   0.425 mm  (27.55 | 186.64)   42.0 V  Pad R46.1 [PC_SHDN]  <->  Bahn [SYS_BUS_P] x1 
+   F.Cu   0.425 mm  (70.02 | 100.61)   42.0 V  Pad U1.21 [unconnected-(U1-NC-Pad21)]  <->  Bahn [BATT_SENSED_P] x1  Hof U1
+   F.Cu   0.426 mm  (34.17 | 78.60)   42.0 V  Pad C241.2 [INA_IN_N]  <->  Via [LOGIC_GND] x1 
+   F.Cu   0.438 mm  (74.76 | 185.30)   42.0 V  Pad R55.1 [SYS_BUS_P]  <->  Bahn [LOGIC_SHDN] x1 
+   F.Cu   0.441 mm  (180.24 | 100.88)   42.0 V  Pad C9.2 [MOTION_COMMON]  <->  Via [MOTION_KELVIN_P] x1 
+   F.Cu   0.450 mm  (86.67 | 168.53)   42.0 V  Pad C26.2 [BATT_N]  <->  Bahn [SYS_BUS_P] x1 
+   F.Cu   0.450 mm  (33.08 | 80.92)   42.0 V  Pad U11.6 [V3V3]  <->  Bahn [INA_VBUS] x2  Hof U11
+   F.Cu   0.450 mm  (23.08 | 186.18)   42.0 V  Pad R45.1 [SYS_BUS_P]  <->  Bahn [PC_SHDN] x1 
+   F.Cu   0.450 mm  (97.58 | 172.15)   42.0 V  Pad C27.1 [LOGIC_BUCK_IN_P]  <->  Bahn [LOGIC_EFUSE_PGOOD] x1 
+   F.Cu   0.453 mm  (72.27 | 97.95)   42.0 V  Pad C4.2 [MAIN_KELVIN_N]  <->  Via [BATT_N] x1 
+   F.Cu   0.455 mm  (172.33 | 92.56)   42.0 V  Pad C8.1 [MOTION_VS]  <->  Via [BATT_N] x1 
+   F.Cu   0.463 mm  (117.60 | 157.63)   42.0 V  Pad R250.1 [SYS_BUS_P]  <->  Via [AON_WAKE_EN] x1 
+   F.Cu   0.464 mm  (202.31 | 95.77)   42.0 V  Pad R62.2 [MOTION_LATCH_UV_SENSE]  <->  Bahn [SYS_BUS_P] x2 
+   F.Cu   0.469 mm  (42.63 | 80.40)   42.0 V  Pad R225.1 [BATT_SENSED_P]  <->  Via [LOGIC_GND] x1 
+   F.Cu   0.475 mm  (219.74 | 171.86)   42.0 V  Pad U30.5 [MOTION_BUS_P]  <->  Pad U30.9 [CHOP_GND] x1  Hof U30
+   F.Cu   0.475 mm  (219.74 | 169.91)   42.0 V  Pad U30.8 [MOTION_BUS_P]  <->  Pad U30.9 [CHOP_GND] x1  Hof U30
+   F.Cu   0.479 mm  (73.32 | 184.78)   42.0 V  Pad R55.2 [LOGIC_SHDN]  <->  Bahn [SYS_BUS_P] x2 
+   F.Cu   0.480 mm  (86.63 | 169.71)   42.0 V  Pad C26.2 [BATT_N]  <->  Bahn [SYS_BUS_P] x2 
+   F.Cu   0.482 mm  (27.66 | 194.81)   42.0 V  Pad C200.2 [LOGIC_GND]  <->  Bahn [AON_LDO_IN] x1 
+   F.Cu   0.484 mm  (26.33 | 171.21)   42.0 V  Pad R41.1 [SYS_BUS_P]  <->  Bahn [PC_UVLO] x2 
+   F.Cu   0.487 mm  (41.59 | 174.75)   42.0 V  Pad U3.25 [BATT_N]  <->  Bahn [PC_BUCK_IN_P] x2  Hof U3
+   F.Cu   0.487 mm  (38.41 | 174.75)   42.0 V  Pad U3.25 [BATT_N]  <->  Bahn [SYS_BUS_P] x2  Hof U3
+   F.Cu   0.487 mm  (38.41 | 176.75)   42.0 V  Pad U3.25 [BATT_N]  <->  Bahn [SYS_BUS_P] x1  Hof U3
+   F.Cu   0.488 mm  (91.59 | 174.75)   42.0 V  Pad U4.25 [BATT_N]  <->  Bahn [LOGIC_BUCK_IN_P] x2  Hof U4
+   F.Cu   0.488 mm  (88.41 | 174.75)   42.0 V  Pad U4.25 [BATT_N]  <->  Bahn [SYS_BUS_P] x2  Hof U4
+   F.Cu   0.488 mm  (88.41 | 176.75)   42.0 V  Pad U4.25 [BATT_N]  <->  Bahn [SYS_BUS_P] x1  Hof U4
+   F.Cu   0.496 mm  (72.37 | 102.06)   42.0 V  Pad U1.18 [MAIN_ISCP]  <->  Via [BATT_N] x1  Hof U1
+
+== Außenlagen mit Pad 0,5 bis 0,6 mm 51 Orte
+   F.Cu   0.500 mm  (50.95 | 171.65)   42.0 V  Pad R47.1 [PC_BUCK_IN_P]  <->  Bahn [PC_PGTH] x4 
+   F.Cu   0.500 mm  (100.95 | 171.65)   42.0 V  Pad R57.1 [LOGIC_BUCK_IN_P]  <->  Bahn [LOGIC_PGTH] x5 
+   F.Cu   0.500 mm  (203.95 | 96.65)   42.0 V  Pad R62.1 [SYS_BUS_P]  <->  Bahn [MOTION_LATCH_UV_SENSE] x4 
+   F.Cu   0.500 mm  (86.57 | 169.81)   42.0 V  Pad C26.2 [BATT_N]  <->  Bahn [SYS_BUS_P] x2 
+   F.Cu   0.501 mm  (220.04 | 153.75)   42.0 V  Pad TP10.1 [MOTION_BUS_P]  <->  Fläche [DRIVE_N] x1 
+   F.Cu   0.504 mm  (33.73 | 80.35)   42.0 V  Pad C206.1 [V3V3]  <->  Bahn [INA_VBUS] x1 
+   F.Cu   0.517 mm  (173.18 | 100.07)   42.0 V  Pad C11.2 [MOTION_KELVIN_N]  <->  Bahn [MOTION_GATE_DRIVE] x1 
+   F.Cu   0.523 mm  (34.18 | 77.87)   42.0 V  Pad C241.1 [INA_IN_P]  <->  Via [LOGIC_GND] x1 
+   F.Cu   0.528 mm  (37.40 | 177.04)   42.0 V  Pad U3.6 [PC_UVLO]  <->  Bahn [SYS_BUS_P] x1  Hof U3
+   F.Cu   0.528 mm  (87.40 | 177.04)   42.0 V  Pad U4.6 [LOGIC_UVLO]  <->  Bahn [SYS_BUS_P] x2  Hof U4
+   F.Cu   0.531 mm  (68.55 | 101.40)   42.0 V  Pad U1.1 [MAIN_DGATE]  <->  Bahn [SYS_BUS_P] x3  Hof U1
+   F.Cu   0.540 mm  (187.21 | 103.73)   55.0 V  Pad D415.1 [MOTION_GATE_DRIVE]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.540 mm  (183.70 | 103.73)   42.0 V  Pad D415.2 [MOTION_COMMON]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.540 mm  (64.99 | 102.62)   42.0 V  Pad C6.1 [MAIN_UVLO]  <->  Via [MAIN_COMMON] x1 
+   F.Cu   0.547 mm  (170.22 | 99.01)   55.0 V  Pad U2.15 [MOTION_PU]  <->  Via [MOTION_TEMP_FLT_N] x1  Hof U2
+   F.Cu   0.550 mm  (72.76 | 176.30)   42.0 V  Pad TP12.1 [LOGIC_BUCK_IN_P]  <->  Bahn [LOGIC_OVP] x7 
+   F.Cu   0.550 mm  (31.86 | 194.43)   42.0 V  Pad U15.2 [LOGIC_GND]  <->  Bahn [AON_LDO_IN] x3  Hof U15
+   F.Cu   0.550 mm  (68.68 | 102.12)   42.0 V  Pad U1.2 [MAIN_COMMON]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.550 mm  (68.68 | 102.62)   42.0 V  Pad U1.3 [unconnected-(U1-SW-Pad3)]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.550 mm  (71.32 | 103.62)   56.5 V  Pad U1.14 [MAIN_HGATE]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.550 mm  (71.32 | 103.12)   42.0 V  Pad U1.15 [MAIN_COMMON]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.550 mm  (70.88 | 101.68)   42.0 V  Pad U1.20 [MAIN_CS_P]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.550 mm  (69.88 | 101.68)   42.0 V  Pad U1.22 [BATT_SENSED_P]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.550 mm  (69.38 | 101.68)   56.1 V  Pad U1.23 [MAIN_CAP]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.553 mm  (22.16 | 172.53)   42.0 V  Pad R43.1 [SYS_BUS_P]  <->  Bahn [PC_UVLO] x1 
+   F.Cu   0.555 mm  (68.68 | 101.91)   56.5 V  Pad U1.1 [MAIN_DGATE]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.555 mm  (71.32 | 101.91)   42.0 V  Pad U1.18 [MAIN_ISCP]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.555 mm  (71.09 | 101.68)   42.0 V  Pad U1.19 [MAIN_KELVIN_N]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.555 mm  (68.91 | 101.68)   42.0 V  Pad U1.24 [SYS_BUS_P]  <->  Pad U1.25 [unconnected-(U1-EP_FLOAT-Pad25)] x1  Hof U1
+   F.Cu   0.560 mm  (38.77 | 168.64)   42.0 V  Pad TP11.1 [PC_BUCK_IN_P]  <->  Bahn [SYS_BUS_P] x3 
+   F.Cu   0.560 mm  (111.78 | 97.36)   42.0 V  Pad D404.1 [SYS_BUS_P]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.561 mm  (72.38 | 102.91)   42.0 V  Pad U1.15 [MAIN_COMMON]  <->  Via [BATT_N] x1  Hof U1
+   F.Cu   0.563 mm  (247.11 | 159.36)   42.0 V  Pad C309.2 [CHOP_GND]  <->  Via [MOTION_BUS_P] x1 
+   F.Cu   0.564 mm  (85.61 | 173.87)   42.0 V  Pad TP39.1 [LOGIC_EFUSE_FAULT_N]  <->  Via [SYS_BUS_P] x1 
+   F.Cu   0.568 mm  (155.58 | 92.13)   42.0 V  Pad R35.1 [SYS_BUS_P]  <->  Bahn [MOTION_UVLO] x2 
+   F.Cu   0.568 mm  (247.11 | 158.64)   42.0 V  Pad C309.1 [CHOP_10V]  <->  Via [MOTION_BUS_P] x1 
+   F.Cu   0.570 mm  (22.16 | 171.29)   42.0 V  Pad R43.1 [SYS_BUS_P]  <->  Bahn [PC_UVLO] x1 
+   F.Cu   0.570 mm  (97.46 | 171.76)   42.0 V  Pad C27.1 [LOGIC_BUCK_IN_P]  <->  Bahn [LOGIC_EFUSE_PGOOD] x1 
+   F.Cu   0.570 mm  (97.49 | 173.16)   42.0 V  Pad C27.1 [LOGIC_BUCK_IN_P]  <->  Bahn [LOGIC_EFUSE_PGOOD] x1 
+   F.Cu   0.575 mm  (37.47 | 68.01)   42.0 V  Pad D1.1 [BATT_FUSED_P]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.575 mm  (77.45 | 103.71)   42.0 V  Pad R23.2 [MAIN_ISCP]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.587 mm  (31.16 | 79.83)   42.0 V  Pad U11.9 [INA_IN_N]  <->  Bahn [LOGIC_GND] x1  Hof U11
+   F.Cu   0.588 mm  (37.00 | 81.84)   42.0 V  Pad C206.2 [LOGIC_GND]  <->  Bahn [INA_VBUS] x1 
+   F.Cu   0.588 mm  (33.83 | 81.87)   42.0 V  Pad C206.1 [V3V3]  <->  Bahn [INA_VBUS] x1 
+   F.Cu   0.594 mm  (46.84 | 164.12)   42.0 V  Pad D405.1 [PC_BUCK_IN_P]  <->  Fläche [SYS_BUS_P] x1 
+   F.Cu   0.595 mm  (105.53 | 86.98)   42.0 V  Pad D2.1 [SYS_BUS_P]  <->  Fläche [BATT_N] x1 
+   F.Cu   0.595 mm  (32.53 | 68.13)   42.0 V  Pad D1.2 [BATT_N]  <->  Fläche [BATT_FUSED_P] x1 
+   F.Cu   0.596 mm  (41.61 | 174.51)   42.0 V  Pad U3.19 [unconnected-(U3-NC-Pad19)]  <->  Bahn [PC_BUCK_IN_P] x1  Hof U3
+   F.Cu   0.596 mm  (38.39 | 174.51)   42.0 V  Pad U3.24 [unconnected-(U3-NC-Pad24)]  <->  Bahn [SYS_BUS_P] x1  Hof U3
+   F.Cu   0.596 mm  (91.61 | 174.51)   42.0 V  Pad U4.19 [unconnected-(U4-NC-Pad19)]  <->  Bahn [LOGIC_BUCK_IN_P] x1  Hof U4
+   F.Cu   0.596 mm  (88.39 | 174.51)   42.0 V  Pad U4.24 [unconnected-(U4-NC-Pad24)]  <->  Bahn [SYS_BUS_P] x1  Hof U4

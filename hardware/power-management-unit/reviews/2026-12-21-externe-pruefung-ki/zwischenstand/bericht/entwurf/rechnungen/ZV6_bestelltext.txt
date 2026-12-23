@@ -1,0 +1,17 @@
+Platine 3082e9aa4ce4
+Fall 0 (unverändert): Rückgabewert 0 | KANDIDAT – NICHT FREIGEGEBEN, NICHT BESTELLEN: 14 Dateien im Zip, 378 Bauteile in 143 Zeilen für das Werk, 378 Positionen, nicht bestückt: C244, J13, R243, R244, R415
+    Text: 2306 plated and 10 non-plated holes | Two vias must be plugged from the back side (IPC-4761 type III-a), because they sit in exposed pads: | ['X 40.0 mm / Y 176.0 mm', 'X 90.0 mm / Y 176.0 mm']
+    Entwurfsmanifest: metallisiert 2306 | verschlossen [(90.0, 176.0, 0.3), (40.0, 176.0, 0.4)]
+    Bohrdatei im Zip: 2306 metallisierte Löcher
+Vias im Pad D415.1 verschlossen: 1 
+geänderte Platine 6101629a25ec
+Fall 1a (Platine geändert, Entwurfssatz alt): Rückgabewert 1 | ABBRUCH: Platinendatei passt nicht zum Entwurfssatz; erst a3_fertigungsdaten.py und die Prüfungen neu laufen lassen.
+a3_fertigungsdaten.py: Rückgabewert 0 | rber 12 | Bohrungen PTH 2310 NPTH 10 | Positionen 381 | Stückliste 169 Zeilen {'Werk (SMD)': 378, 'von Hand (bedrahtet)': 19, 'nicht bestückt': 5, 'einpressen': 6}
+verschlossene Vias: [{'netz': 'BATT_N', 'x_mm': 90.0, 'y_mm': 176.0, 'bohrung_mm': 0.3}, {'netz': 'BATT_N', 'x_mm': 40.0, 'y_mm': 176.0, 'bohrung_mm': 0.4}, {'netz': 'MOTION_GATE_DRIVE', 'x_mm': 186.7, 'y_mm': 103.2, 'bohrung_mm': 0.3}]
+Abgleich: bestanden 
+Fall 1b (Entwurfssatz neu, Prüfstatus alt): Rückgabewert 1 | ABBRUCH: Letzte Prüfung in release-status.json gehört nicht zu dieser Platine oder hat Meldungen.
+Fall 2 (gerbv-Bericht unter neuem Namen, wie AGENTS.md Z. 29): Rückgabewert 1 | ABBRUCH: Gegenprüfung mit gerbv fehlt für diese Platine oder nennt Abweichungen.
+Fall 3 (alter Bericht überschrieben): Rückgabewert 0 | KANDIDAT – NICHT FREIGEGEBEN, NICHT BESTELLEN: 14 Dateien im Zip, 378 Bauteile in 143 Zeilen für das Werk, 378 Positionen, nicht bestückt: C244, J13, R243, R244, R415
+    Text: 2306 plated and 10 non-plated holes | Two vias must be plugged from the back side (IPC-4761 type III-a), because they sit in exposed pads: | ['X 40.0 mm / Y 176.0 mm', 'X 90.0 mm / Y 176.0 mm']
+    Entwurfsmanifest: metallisiert 2310 | verschlossen [(90.0, 176.0, 0.3), (40.0, 176.0, 0.4), (186.7, 103.2, 0.3)]
+    Bohrdatei im Zip: 2310 metallisierte Löcher

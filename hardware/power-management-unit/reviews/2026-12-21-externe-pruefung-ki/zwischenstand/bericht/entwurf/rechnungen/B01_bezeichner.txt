@@ -1,0 +1,66 @@
+== requirements.yaml
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== reviews/2026-12-19-pruefkonzept-extern/GESAMTUEBERSICHT.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== reviews/2026-12-19-pruefkonzept-extern/PRUEFKONZEPT.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== FIRMWARE_ANFORDERUNGEN.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a/design/POWER_STAGE.md
+   Bezeichner nicht auf A3: BB1 (Z. 24); BB7 (Z. 24); NB1 (Z. 24); NB2 (Z. 24); NB3 (Z. 24); NB4 (Z. 24); NB5 (Z. 24); NB6 (Z. 24); NB7 (Z. 24); NB8 (Z. 24)
+   Netze/Namen nicht in der Netzliste: -
+== rev-a/design/WAKE_IO.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a/design/CHOPPER_MECHANICS.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a/design/HIGH_CURRENT_RULES.md
+   Bezeichner nicht auf A3: BC1 (Z. 68); BC10 (Z. 68); BC11 (Z. 68); BC12 (Z. 68); BC13 (Z. 68); BC14 (Z. 68); BC15 (Z. 68); BC2 (Z. 68); BC3 (Z. 68); BC4 (Z. 68); BC5 (Z. 68); BC6 (Z. 68); BC7 (Z. 68); BC8 (Z. 68); BC9 (Z. 68); BB7 (Z. 70,72); NB1 (Z. 71)
+   Netze/Namen nicht in der Netzliste: -
+== interfaces-and-layout.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md
+   Bezeichner nicht auf A3: BB1 (Z. 70); BB2 (Z. 70); BB3 (Z. 70); BB4 (Z. 70); BB5 (Z. 70); BB6 (Z. 70); BB7 (Z. 70); NB1 (Z. 70); NB2 (Z. 70); NB3 (Z. 70); NB4 (Z. 70); NB5 (Z. 70); NB6 (Z. 70); NB7 (Z. 70); NB8 (Z. 70)
+   Netze/Namen nicht in der Netzliste: -
+== reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md
+   Bezeichner nicht auf A3: BB1 (Z. 15,19,25); BB2 (Z. 15,19); BB3 (Z. 15,19); BB4 (Z. 15,19); BB5 (Z. 15,19); BB6 (Z. 15,19); BB7 (Z. 15,17,23,24); NB1 (Z. 15,19,25); NB2 (Z. 15,19,25); NB3 (Z. 15,19,25); NB4 (Z. 15,19,25); NB5 (Z. 15,19,25); NB6 (Z. 15,19,25); NB7 (Z. 15,19,25); NB8 (Z. 15,19,25)
+   Netze/Namen nicht in der Netzliste: EXT_CABLES (Z. 173,246); EXT_LUG_BATT (Z. 173)
+== REQUIREMENTS_TRACEABILITY.md
+   Bezeichner nicht auf A3: BB1 (Z. 81); BB2 (Z. 81); BB3 (Z. 81); BB4 (Z. 81); BB5 (Z. 81); BB7 (Z. 81); BC1 (Z. 81); BC15 (Z. 81); NB1 (Z. 81); NB8 (Z. 81)
+   Netze/Namen nicht in der Netzliste: -
+== REV_A_ASSUMPTIONS.md
+   Bezeichner nicht auf A3: BB1 (Z. 24); BB2 (Z. 24); BB3 (Z. 24); BB4 (Z. 24); BB5 (Z. 24); BB6 (Z. 24); BB7 (Z. 24); NB1 (Z. 24); NB2 (Z. 24); NB3 (Z. 24); NB4 (Z. 24); NB5 (Z. 24); NB6 (Z. 24); NB7 (Z. 24); NB8 (Z. 24)
+   Netze/Namen nicht in der Netzliste: -
+== REV_B_VALIDATION.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== DESIGN_REVIEW_AND_BRINGUP.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== verification-plan.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== ASTRA_PCB_HANDOFF.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: RSH_MAIN (Z. 70,134,144); RSH_MOTION (Z. 72,163); ALERT (Z. 139); MOTION_EN (Z. 166); MOTION_FLT (Z. 166); MOTION_IMON (Z. 166); ARM_L (Z. 171); ARM_R (Z. 171); MOTION_BUS (Z. 184,191)
+== README.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a3-layout-280x260/manufacturing/README.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a/manufacturing/PCB_STACKUP_PRESSFIT.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -
+== rev-a/manufacturing/CONNECTOR_ASSEMBLY.md
+   Bezeichner nicht auf A3: -
+   Netze/Namen nicht in der Netzliste: -

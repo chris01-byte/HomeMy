@@ -1,0 +1,9 @@
+blanke Pads außerhalb der ICs (Pad gegen fremdes Netz), kleinster Abstand unter 0,75 mm: 96
+  Verringerung  0 %:   3 unter IPC-2221B A6; kleinster Restabstand 0.400 mm
+  Verringerung 20 %:  57 unter IPC-2221B A6; kleinster Restabstand 0.320 mm
+  Verringerung 30 %:  71 unter IPC-2221B A6; kleinster Restabstand 0.280 mm
+  Pads: 40 mit Nennabstand 0,400 bis 0,405 mm, 55 unter 0,500 mm
+unter Lack (Außenlagen ohne Pad): kleinster 0.202 mm, bei 30 % 0.141 mm (Soll B4 0,13)
+Innenlagen: kleinster 0.200 mm, bei 30 % 0.140 mm (Soll B1 0,10)
+nötiger Nennabstand für 0,40 mm am fertigen Stück: 0.50 mm bei 20 %, 0.57 mm bei 30 %; für 0,50 mm (Gate-Netze) 0.62 / 0.71 mm
+davon von Hand gelötete Pins unter 0,45 mm: [('C312.1', 'CHOPPER_N', 'B', 0.401), ('C313.1', 'CHOPPER_N', 'B', 0.401), ('D63.1', 'LOGIC_GND', 'B', 0.4), ('D63.2', 'LOGIC_GND', 'B', 0.401), ('J12.1', 'LOGIC_GND', 'B', 0.4), ('J15.2', 'MOTION_BUS_P', 'F', 0.4), ('J7.1', 'DRIVE_N', 'F', 0.4), ('J8.1', 'DRIVE_N', 'F', 0.4)]

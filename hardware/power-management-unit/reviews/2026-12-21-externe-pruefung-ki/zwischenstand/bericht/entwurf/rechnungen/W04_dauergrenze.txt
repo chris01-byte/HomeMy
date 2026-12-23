@@ -1,0 +1,60 @@
+W04: Wie lange können die Antriebe den Akku im Mittel mit mehr als 45, 50 oder 57 A belasten? Obergrenze aus den Überlastzeiten der Gelenke (B06X-01, B14-02, W14-01).
+
+Im Mittel über mehrere Bewegungen geben Arme keine mechanische Arbeit ab (Gewicht und Schwungenergie kommen zurück oder werden in den Wicklungen verheizt); der Akku
+liefert dann nur die Verluste. Wie lange ein Gelenk ein Moment halten darf, begrenzt sein eigener Temperaturschutz (Wicklung 145 °C, Handbuch: „triggers protection“).
+Überlasttabellen, selbst abgelesen (W04_bilder): RS02 PDF-S. 11 drehend 17/16/15/14/13/12/11/10/9 Nm: 10/14/18/29/42/71/165/250/838 s, 7 Nm dauernd; Stillstand 17/15/13/11/9/7 Nm:
+6/10/22/40/174/867 s, 6 Nm dauernd. RS00 PDF-S. 10 drehend 14/13/12/10/8/7/6 Nm: 3/7/10/20/53/94/285 s, 5 Nm dauernd; PDF-S. 11 Stillstand 14/13/12/11/10/9/8/7/6/5 Nm:
+1,5/1,5/2/3/5/9/16/43/74/110 s, 3,6 Nm dauernd. „Dauernd“ ist hier mit 3600 s eingesetzt.
+Ungünstigster Fall: alle zwölf Gelenke zugleich bis an diese Zeit ausgelastet, dazu Fahrantrieb und Lift im Dauerlauf 328 W, Rechner 65 W, 5 V 28 W.
+Realistischer: nur Gelenke mit Schwerkraftlast (J2, J3 und J5 beider Arme) an der Grenze, die übrigen auf 2 Nm.
+Grenzen: Prüfaufbau des Herstellers (Kühlplatte 260 x 280 mm bzw. 90 x 85 mm, 25 °C); im Arm sind die Zeiten kürzer.
+
+Gelenke drehen, alle zwölf an der Überlastgrenze, R 0,40/1,04 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 127/153/216 A | 30 s: 75/87/115 A | 60 s: 57/66/82 A | 120 s: 48/55/67 A | 300 s: 39/44/52 A | 600 s: 36/40/48 A | 1200 s: 32/36/43 A | 3600 s: 26/30/35 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 171/100/60 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 257/184/103 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 916/428/214 s
+
+Gelenke drehen, alle zwölf an der Überlastgrenze, R 0,55/1,15 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 171/223/216 A | 30 s: 95/112/176 A | 60 s: 72/83/109 A | 120 s: 60/69/87 A | 300 s: 47/54/65 A | 600 s: 43/49/59 A | 1200 s: 38/43/51 A | 3600 s: 30/34/40 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 410/224/155 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 997/500/227 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 2165/1360/721 s
+
+Gelenke drehen, nur J2, J3, J5 beider Arme an der Überlastgrenze, R 0,40/1,04 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 65/75/96 A | 30 s: 43/49/59 A | 60 s: 35/40/47 A | 120 s: 31/35/41 A | 300 s: 26/30/34 A | 600 s: 25/28/32 A | 1200 s: 23/26/30 A | 3600 s: 20/23/26 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 25/17/13 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 38/27/18 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 69/47/32 s
+
+Gelenke drehen, nur J2, J3, J5 beider Arme an der Überlastgrenze, R 0,55/1,15 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 82/95/131 A | 30 s: 52/60/74 A | 60 s: 42/48/57 A | 120 s: 36/41/49 A | 300 s: 30/34/40 A | 600 s: 28/32/37 A | 1200 s: 26/29/34 A | 3600 s: 22/25/29 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 45/33/22 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 74/50/34 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 184/107/60 s
+
+Gelenke halten still, alle zwölf an der Überlastgrenze, R 0,40/1,04 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 76/88/118 A | 30 s: 48/55/67 A | 60 s: 38/43/52 A | 120 s: 31/36/42 A | 300 s: 26/30/35 A | 600 s: 23/26/31 A | 1200 s: 21/24/28 A | 3600 s: 19/21/24 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 35/28/20 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 52/37/28 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 92/66/43 s
+
+Gelenke halten still, alle zwölf an der Überlastgrenze, R 0,55/1,15 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 99/117/203 A | 30 s: 61/70/88 A | 60 s: 47/53/65 A | 120 s: 38/43/51 A | 300 s: 31/36/42 A | 600 s: 27/31/36 A | 1200 s: 24/28/32 A | 3600 s: 21/24/28 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 68/47/33 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 103/74/48 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 211/133/86 s
+
+Gelenke halten still, nur J2, J3, J5 beider Arme an der Überlastgrenze, R 0,40/1,04 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 42/48/58 A | 30 s: 30/34/39 A | 60 s: 25/28/33 A | 120 s: 22/24/28 A | 300 s: 19/22/25 A | 600 s: 18/20/23 A | 1200 s: 17/19/21 A | 3600 s: 15/17/20 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 8/6/– s
+     Akku halb   über 45/50/57 A im Mittel höchstens 12/9/7 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 21/15/10 s
+
+Gelenke halten still, nur J2, J3, J5 beider Arme an der Überlastgrenze, R 0,55/1,15 Ohm: mittlerer Akkustrom bei 41,5/37,0/33,0 V
+   10 s: 53/60/74 A | 30 s: 36/40/48 A | 60 s: 29/33/39 A | 120 s: 25/28/33 A | 300 s: 22/25/28 A | 600 s: 20/22/26 A | 1200 s: 18/21/24 A | 3600 s: 17/19/22 A
+     Akku voll   über 45/50/57 A im Mittel höchstens 15/11/8 s
+     Akku halb   über 45/50/57 A im Mittel höchstens 23/16/11 s
+     Akku 33,0 V über 45/50/57 A im Mittel höchstens 34/27/19 s
+
+Zum Vergleich: Bei 33,0 V stoppt der Einbruch-Stopp schon ab 26 bis 33 A nach 20 ms, dort kommt es zu diesen Strömen nicht.

@@ -1,0 +1,51 @@
+J9/J10: Spannung am IN-Anschluss der eFuse, Grenzwert 67 V (75 V für 10 ms bei 25 Grad C)
+Fall                                         Kabel   L_in    | 45 A nach  I aus     | V(IN) max bei t_f = 0,1 / 0,2 / 0,4 µs
+harter Kurzschluss (Vergleich, 10 mOhm)      0.3 m   20 nH   | 0.28 µs    173 A     | 109 /  76 /  59 V  über 67 V
+Wandlereingang 1000 µF, ESR 30 mOhm          0.3 m   20 nH   | 0.28 µs    165 A     | 106 /  74 /  58 V  über 67 V
+Wandlereingang 470 µF, ESR 60 mOhm           0.3 m   20 nH   | 0.29 µs    155 A     | 102 /  72 /  57 V  über 67 V
+Wandlereingang 100 µF, ESR 200 mOhm          0.3 m   20 nH   | 0.34 µs    116 A     |  88 /  66 /  54 V  über 67 V
+Wandlereingang 47 µF, ESR 500 mOhm           0.3 m   20 nH   | 0.45 µs    71 A      |  71 /  57 /  50 V  über 67 V
+nur Keramik 10 µF, ESR 5 mOhm                0.3 m   20 nH   | 0.28 µs    157 A     | 102 /  72 /  57 V  über 67 V
+harter Kurzschluss (Vergleich, 10 mOhm)      0.3 m   45 nH   | 0.29 µs    165 A     | 161 / 116 /  79 V  über 67 V
+Wandlereingang 1000 µF, ESR 30 mOhm          0.3 m   45 nH   | 0.30 µs    158 A     | 155 / 113 /  77 V  über 67 V
+Wandlereingang 470 µF, ESR 60 mOhm           0.3 m   45 nH   | 0.30 µs    149 A     | 148 / 108 /  74 V  über 67 V
+Wandlereingang 100 µF, ESR 200 mOhm          0.3 m   45 nH   | 0.32 µs    113 A     | 120 /  89 /  64 V  über 67 V
+Wandlereingang 47 µF, ESR 500 mOhm           0.3 m   45 nH   | 0.53 µs    68 A      |  92 /  76 /  61 V  über 67 V
+nur Keramik 10 µF, ESR 5 mOhm                0.3 m   45 nH   | 0.30 µs    151 A     | 150 / 109 /  74 V  über 67 V
+harter Kurzschluss (Vergleich, 10 mOhm)      0.3 m   64 nH   | 0.32 µs    158 A     | 192 / 156 / 105 V  über 67 V
+Wandlereingang 1000 µF, ESR 30 mOhm          0.3 m   64 nH   | 0.32 µs    152 A     | 186 / 151 / 102 V  über 67 V
+Wandlereingang 470 µF, ESR 60 mOhm           0.3 m   64 nH   | 0.33 µs    143 A     | 178 / 145 /  99 V  über 67 V
+Wandlereingang 100 µF, ESR 200 mOhm          0.3 m   64 nH   | 0.35 µs    111 A     | 148 / 121 /  85 V  über 67 V
+Wandlereingang 47 µF, ESR 500 mOhm           0.3 m   64 nH   | 0.45 µs    71 A      | 106 /  85 /  63 V  über 67 V
+nur Keramik 10 µF, ESR 5 mOhm                0.3 m   64 nH   | 0.32 µs    145 A     | 179 / 146 /  99 V  über 67 V
+harter Kurzschluss (Vergleich, 10 mOhm)      1.0 m   20 nH   | 0.92 µs    87 A      |  76 /  59 /  51 V  über 67 V
+Wandlereingang 1000 µF, ESR 30 mOhm          1.0 m   20 nH   | 0.93 µs    86 A      |  75 /  59 /  50 V  über 67 V
+Wandlereingang 470 µF, ESR 60 mOhm           1.0 m   20 nH   | 0.96 µs    83 A      |  74 /  58 /  50 V  über 67 V
+Wandlereingang 100 µF, ESR 200 mOhm          1.0 m   20 nH   | 1.08 µs    74 A      |  71 /  57 /  50 V  über 67 V
+Wandlereingang 47 µF, ESR 500 mOhm           1.0 m   20 nH   | 1.43 µs    57 A      |  65 /  53 /  48 V
+nur Keramik 10 µF, ESR 5 mOhm                1.0 m   20 nH   | 0.94 µs    82 A      |  74 /  58 /  50 V  über 67 V
+harter Kurzschluss (Vergleich, 10 mOhm)      1.0 m   45 nH   | 0.97 µs    86 A      | 102 /  81 /  61 V  über 67 V
+Wandlereingang 1000 µF, ESR 30 mOhm          1.0 m   45 nH   | 0.99 µs    84 A      | 102 /  81 /  61 V  über 67 V
+Wandlereingang 470 µF, ESR 60 mOhm           1.0 m   45 nH   | 1.02 µs    82 A      | 101 /  80 /  62 V  über 67 V
+Wandlereingang 100 µF, ESR 200 mOhm          1.0 m   45 nH   | 1.13 µs    74 A      |  96 /  77 /  60 V  über 67 V
+Wandlereingang 47 µF, ESR 500 mOhm           1.0 m   45 nH   | 1.54 µs    56 A      |  82 /  68 /  55 V  über 67 V
+nur Keramik 10 µF, ESR 5 mOhm                1.0 m   45 nH   | 1.00 µs    80 A      |  99 /  79 /  60 V  über 67 V
+harter Kurzschluss (Vergleich, 10 mOhm)      1.0 m   64 nH   | 0.95 µs    84 A      | 119 / 100 /  73 V  über 67 V
+Wandlereingang 1000 µF, ESR 30 mOhm          1.0 m   64 nH   | 0.96 µs    83 A      | 118 /  99 /  73 V  über 67 V
+Wandlereingang 470 µF, ESR 60 mOhm           1.0 m   64 nH   | 0.97 µs    81 A      | 116 /  98 /  72 V  über 67 V
+Wandlereingang 100 µF, ESR 200 mOhm          1.0 m   64 nH   | 1.11 µs    74 A      | 109 /  90 /  66 V  über 67 V
+Wandlereingang 47 µF, ESR 500 mOhm           1.0 m   64 nH   | 1.45 µs    55 A      |  91 /  79 /  61 V  über 67 V
+nur Keramik 10 µF, ESR 5 mOhm                1.0 m   64 nH   | 0.96 µs    79 A      | 114 /  96 /  71 V  über 67 V
+
+Zusammenfassung über alle Wandlereingänge (ohne den Vergleichsfall Kurzschluss):
+   Kabel 0.3 m: Strom beim Abschalten 68..165 A; V(IN) max t_f 0.1 µs: 71..186 V, t_f 0.2 µs: 57..151 V, t_f 0.4 µs: 50..102 V
+      Kurzschluss zum Vergleich: 158..173 A
+   Kabel 1.0 m: Strom beim Abschalten 55..86 A; V(IN) max t_f 0.1 µs: 65..118 V, t_f 0.2 µs: 53..99 V, t_f 0.4 µs: 48..73 V
+      Kurzschluss zum Vergleich: 84..87 A
+   Danach lädt die eFuse mit ihrer Strombegrenzung nach: 470 µF in 6.6 ms (U3), 10.0 ms (U4), erlaubt sind 129 ms bis zum Ausrasten. Der Wandler läuft also an und der Fehler fällt nicht auf.
+   DDR-30L-5 an J10: Mean Well nennt typisch 15 A Einschaltstrom (gemessen 10,4 A bei 48 V, Eingangselko 680 µF). 15 A bleiben unter 45 A: Abschalten höchstens nach 4,5 µs, Spitze 42 + 15 x Wurzel(64 nH/67 nF) = 57 V, unkritisch. Der PC-Wandler hat kein Typenschild, sein Eingang ist unbekannt.
+
+J7/J8 bei freigegebenen Antrieben: die leeren Eingangselkos hängen über Stecker und Kabel direkt an C312/C313 (940 µF, ESR zusammen rund 60 mOhm):
+   Fahrantrieb 2981 µF    Spitze etwa 342 A (0,4 µH, 98 mOhm); Ausgleich mit 940 µF auf 10 V, danach lädt das Motion-Gate nach: über 100 A Kurzschlussschwelle -> Motion-Fehler, Freigabe weg
+   Lift-Wandler 416 µF    Spitze etwa 262 A (0,4 µH, 128 mOhm); Ausgleich mit 940 µF auf 29 V, danach lädt das Motion-Gate nach: über 100 A Kurzschlussschwelle -> Motion-Fehler, Freigabe weg
+Phoenix Contact, Datenblätter 1776508 und 1777989: Stecker nicht unter Spannung oder Last stecken oder ziehen. In den Projektunterlagen steht dazu nichts.

@@ -1,0 +1,24 @@
+Formfaktor MAIN_OV gegen alle 42-V-Netze: 4.47; davon R27.1 allein 2.60 (58 %)
+größte Beiträge 42 V an MAIN_OV: dict_items([('BATT_SENSED_P|R27.1', 2.6), ('MAIN_KELVIN_P|TP3.1', 0.81), ('MAIN_KELVIN_N|TP4.1', 0.47), ('BATT_SENSED_P|TP2.1', 0.33), ('BATT_SENSED_P|R25.1', 0.18), ('MAIN_COMMON|U1.2', 0.03), ('MAIN_CS_P|R21.2', 0.01), ('SYS_BUS_P|U1.24', 0.0), ('MAIN_CS_P|C4.1', 0.0), ('MAIN_KELVIN_N|C4.2', 0.0), ('BATT_SENSED_P|U1.22', 0.0), ('MAIN_COMMON|U1.15', 0.0), ('MAIN_ISCP|U1.18', 0.0), ('MAIN_CS_P|U1.20', 0.0), ('MAIN_KELVIN_N|U1.19', 0.0)])
+Hauptschalter Überspannung (steigend) in V bei Rs = ['1e+15', '1e+09', '3e+08', '1e+08', '5e+07', '3e+07']
+   min 0,585 V, R -0,1/+0,1 %, IOV 0 ['43.32', '43.18', '42.86', '41.96', '40.69', '39.11']
+   typ 0,600 V, IOV 50 nA ['44.56', '44.41', '44.08', '43.16', '41.85', '40.22']
+   max 0,630 V, R +0,1/-0,1 %, IOV 200 nA ['46.98', '46.83', '46.48', '45.51', '44.13', '42.41']
+   Abschaltung bei 42,0 V (Schwelle min): Rs = 103 MOhm
+   Abschaltung bei 43,0 V (Chopper ein) (Schwelle min): Rs = 434 MOhm
+   Abschaltung bei 42,0 V (Schwelle typ): Rs = 53 MOhm
+   Abschaltung bei 43,0 V (Chopper ein) (Schwelle typ): Rs = 89 MOhm
+
+Übertemperatur Q11: DIODE-Ströme 160/10 µA, Leck von MOTION_COMMON S = 1.82
+   wahre Temperatur beim Ansprechen (Soll 150 °C): [('1e+15', 150.0), ('1e+09', 151.2), ('3e+08', 153.8), ('1e+08', 161.4), ('5e+07', 172.5), ('3e+07', 186.9)]
+   +10 K bei Rs = 114 MOhm; mit Soll 160 °C (max.): 100 MOhm 171.7 °C
+
+Startzeitglied U21: V(DIV)/V+, Soll 887/1887 = 0.4701, Fenster 0,46875 +/- 0,015 (0,45375 bis 0,48375); ab 0,5 Code 8 (Ausgang umgekehrt)
+   Betrieb, LED_OE_N 0 V [('1e+15', 0.4701), ('1e+09', 0.4711), ('3e+08', 0.4734), ('1e+08', 0.4797), ('5e+07', 0.4882), ('3e+07', 0.498)] Fenster oben bei 69 MOhm, mit 1 % und 10 nA bei 129 MOhm, Codewechsel 0,5 bei 28 MOhm
+   Betrieb, LED_OE_N 5 V [('1e+15', 0.4701), ('1e+09', 0.472), ('3e+08', 0.4765), ('1e+08', 0.4885), ('5e+07', 0.5047), ('3e+07', 0.5234)] Fenster oben bei 137 MOhm, mit 1 % und 10 nA bei 257 MOhm, Codewechsel 0,5 bei 59 MOhm
+   Startfenster (5 V fehlt, GRANT 3,3 V) [('1e+15', 0.4701), ('1e+09', 0.4708), ('3e+08', 0.4726), ('1e+08', 0.4774), ('5e+07', 0.4839), ('3e+07', 0.4914)] Fenster oben bei 51 MOhm, mit 1 % und 10 nA bei 95 MOhm, Codewechsel 0,5 bei 19 MOhm
+   ohne Leck, R1 -1 %, R2 +1 %, 10 nA hinein: 0.4765; R1 +1 %, R2 -1 %, 10 nA heraus: 0.4637
+
+Chopper ein: V(CHOP_SENSE) = 2,5 V steigend; R302 160 k, R303 1,4 k, R304 10 k, Rückführung 2,69 M vom Gate (0 V)
+   ein: [('1e+15', 43.0), ('1e+09', 42.98), ('3e+08', 42.93), ('1e+08', 42.78), ('5e+07', 42.57), ('3e+07', 42.29)]  42,0 V bei Rs = 21 MOhm
+   aus (Gate 10,2 V): [('1e+15', 42.39), ('1e+09', 42.37), ('3e+08', 42.32), ('1e+08', 42.17), ('5e+07', 41.96), ('3e+07', 41.69)]  42,0 V bei Rs = 55 MOhm

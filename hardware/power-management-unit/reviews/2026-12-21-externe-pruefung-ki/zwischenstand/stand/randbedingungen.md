@@ -1,8 +1,8 @@
-# Verbindliche Randbedingungen außerhalb der Platine (W02, Fassung 1, 2026-12-22)
+# Annahmen für alles außerhalb der Platine (Stand 22. Dezember 2026)
 
-Gilt für alle weiteren Rechnungen, für die Endfassung und für die Abhilfen. Wer davon abweicht, begründet es. Maschinenlesbar: `stand/randbedingungen.json`. Rechenwege: `rechnungen/W02_randbedingungen.py` und `W02_L_quelle.py`.
+Diese Werte gelten für die Befunde und die Abhilfen, solange keine Messung oder Angabe des Projektinhabers vorliegt. Maschinenlesbar: `daten/randbedingungen.csv`. Rechenwege: `rechnungen/W02_randbedingungen.py` und `rechnungen/W02_L_quelle.py`.
 
-Ergänzung vom selben Tag: Am Ende stehen fünf Größen für die Fehlerstelle (FEHLER_*). Kein bestehender Wert wurde geändert. Wo welcher Befund kippt, steht in `stand/kippwerte.csv` und `rechnungen/W02_kipppunkte.csv`; wie die Werte zu messen sind, in `rechnungen/W02_messvorschriften.md`.
+Ergänzung vom selben Tag: Am Ende stehen fünf Größen für die Fehlerstelle (FEHLER_*). Kein bestehender Wert wurde geändert. Bei welchem Wert ein Befund anders ausfiele, steht in `daten/kippwerte.csv`; wie die Werte zu messen sind, in `KLAERUNGSPLAN.md`.
 
 ## Die Werte, die einzusetzen sind
 
@@ -154,4 +154,4 @@ Ergänzung vom selben Tag: Am Ende stehen fünf Größen für die Fehlerstelle (
 | FEHLER_KLEMME_R | RECHENWERT Kurzschluss an einer M5-Klemme, Widerstand der Fehlerstelle | 0,5 / 2 / 10 | mΩ | alle | Annahme | Kontaktwiderstand Kupfer auf Zinn unter Druck 0,1 bis 1 mΩ, Schraubendreherspitze einige mΩ | ohne Lichtbogen; ein Lichtbogen wirkt wie 20 bis 30 V Gegenspannung und ist milder |
 | FEHLER_KABEL_R | RECHENWERT Kurzschluss im Kabel, Widerstand der Fehlerstelle (zusätzlich zur Leitung bis dorthin) | 0,5 / 5 / 50 | mΩ | alle | Annahme | gequetschte Litzen: Berührung mehrerer Einzeldrähte | min. = verschweißt, max. = wenige Litzen |
 | FEHLER_SYSBUS_L | RECHENWERT Kurzschluss am Systembus auf der Platine (gerissener Kondensator, durchlegierte Diode), Induktivität | 2 / 15 / 100 | nH | 1 µs bis 0,5 ms | Annahme | Baugröße 1210 bzw. SMC mit Anbindung 2 bis 15 nH; Drahtstück oder Messspitze bis 100 nH |  |
-| FEHLER_SYSBUS_R | RECHENWERT Kurzschluss am Systembus auf der Platine, Widerstand | 1 / 3 / 15 | mΩ | alle | Annahme | durchlegierter Chip 1 bis 3 mΩ, gerissener Kondensator auch deutlich mehr (B03C-03: 0,45 bis 20 Ω, dann kein harter Kurzschluss) |  |
+| FEHLER_SYSBUS_R | RECHENWERT Kurzschluss am Systembus auf der Platine, Widerstand | 1 / 3 / 15 | mΩ | alle | Annahme | durchlegierter Chip 1 bis 3 mΩ, gerissener Kondensator auch deutlich mehr ([TH018]: 0,45 bis 20 Ω, dann kein harter Kurzschluss) |  |

@@ -1,0 +1,47 @@
+SYS_BUS_ADC / MOTION_BUS_ADC, 1/23, 12 dB, unkalibriert (1 % + 100 ppm/K x 40 K, +-50 mV, +-100 nA)
+   0.0 V ->  0.00 ...  1.17 V  (+0.00/+1.17 V; +0.0/+0.0 %)   bei 25 °C:  0.00 ...  1.17
+  30.0 V -> 28.04 ... 31.98 V  (-1.96/+1.98 V; -6.5/+6.6 %)   bei 25 °C: 28.26 ... 31.75
+  38.0 V -> 35.83 ... 40.20 V  (-2.17/+2.20 V; -5.7/+5.8 %)   bei 25 °C: 36.11 ... 39.90
+  42.0 V -> 39.72 ... 44.31 V  (-2.28/+2.31 V; -5.4/+5.5 %)   bei 25 °C: 40.03 ... 43.98
+  43.0 V -> 40.69 ... 45.34 V  (-2.31/+2.34 V; -5.4/+5.4 %)   bei 25 °C: 41.02 ... 45.00
+  45.0 V -> 42.64 ... 47.39 V  (-2.36/+2.39 V; -5.2/+5.3 %)   bei 25 °C: 42.98 ... 47.04
+  46.0 V -> 43.61 ... 48.42 V  (-2.39/+2.42 V; -5.2/+5.3 %)   bei 25 °C: 43.96 ... 48.06
+  Anzeige > 45,0 V möglich ab wahr 42.68 V; Anzeige < 45,0 V möglich bis wahr 47.42 V
+  FW-65 bei 36 V: angezeigter Abfall bei defektem Schalter höchstens 2.96 V (Prüfschwelle 3,0 V)
+  FW-65 bei 42 V: angezeigter Abfall bei defektem Schalter höchstens 3.12 V (Prüfschwelle 3,0 V)
+  nach Abgleich bei 38 V (nur INL +-8 LSB und 20 K Drift): -0.49/0.49 V bei 45 V
+  reiner Offset von +-50 mV nach Abgleich bei 38 V: -0.21/0.22 V bei 45 V
+
+MOTION_IMON_ADC (10,465 mV/A), Rechnung mit 10465 uV/A
+  Dämpfung 12dB: 0.1 A -> 0.0 ... 5.5; 5 A -> 0.0 ... 10.7; 12 A -> 6.4 ... 18.1; 13 A -> 7.3 ... 19.1; 50 A -> 42.6 ... 58.5; 150 A -> 138.2 ... 164.9
+  Dämpfung 2.5dB: 0.1 A -> 0.0 ... 1.3; 5 A -> 3.9 ... 6.5; 12 A -> 10.6 ... 13.9; 13 A -> 11.5 ... 14.9; 50 A -> 46.8 ... 54.3
+  Schwelle 12 A: unerkannt bis wahr 17.9 A, Fehlauslösung ab wahr 6.2 A
+  Schwelle 12 A, 2,5 dB: unerkannt bis 13.4 A, Fehlauslösung ab 10.2 A
+
+INA228 an RSH1 (0,5 mOhm)
+  Nullpunkt 1.89 uV = 3.8 mA
+    0.1 A -> 0.093 ... 0.107 A (+6.64 %)
+    5.0 A -> 4.851 ... 5.149 A (+2.99 %)
+   50.0 A -> 48.244 ... 51.761 A (+3.52 %)
+  150.0 A -> 144.739 ... 155.277 A (+3.52 %)
+  RSS bei 50 A: 2.00 %
+  VBUS 0 V: +-3 mV
+  VBUS 30 V: +-45 mV
+  VBUS 42 V: +-62 mV
+  VBUS 46 V: +-68 mV
+
+NTC TH20/TH21 (R-T-Tabelle Murata, R 1 %%, V3V3 +-1,7 %%, Vorwiderstand 1 %%+100 ppm/K)
+    0 °C: U=2.413 V 12dB -3.2/+4.6 K ; typisch +0.8 K
+   25 °C: U=1.650 V 12dB -3.1/+3.1 K ; typisch +0.0 K
+   60 °C: U=0.764 V 12dB -4.2/+5.2 K; 0dB -1.9/+2.5 K ; typisch +0.3 K
+   70 °C: U=0.601 V 12dB -4.8/+6.5 K; 0dB -1.9/+3.0 K ; typisch +0.5 K
+   80 °C: U=0.472 V 12dB -5.5/+8.4 K; 0dB -1.8/+3.7 K ; typisch +0.9 K
+   86 °C: U=0.409 V 12dB -6.0/+9.8 K; 0dB -1.7/+4.2 K ; typisch +1.2 K
+   90 °C: U=0.371 V 12dB -6.3/+10.9 K; 0dB -1.6/+4.6 K ; typisch +1.4 K
+
+Hall ACS71240 010B3, unkalibriert (Nullpunkt 1650 mV, 132 mV/A), 12 dB
+   0.0 A -> -0.59 ... 0.59 A   (U = 1.650 V)
+   0.3 A -> -0.31 ... 0.91 A   (U = 1.690 V)
+   5.0 A -> 4.15 ... 5.85 A   (U = 2.310 V)
+  10.0 A -> 8.90 ... 11.10 A   (U = 2.970 V)
+  Ladeschwelle 0,3 A = 39.6 mV; Nullpunktfehler ADC+Sensor bis +-78 mV = +-0.59 A

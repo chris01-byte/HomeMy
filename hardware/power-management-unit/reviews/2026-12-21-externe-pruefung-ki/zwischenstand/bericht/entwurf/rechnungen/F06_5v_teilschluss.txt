@@ -1,0 +1,26 @@
+5-V-Netz (Logik 0,4 A, LED aus):
+  R/Ohm   I_Fehler  V5V   P_Fehler/W   V3V3 steht   Eingangsstrom U4 bei 27,5/36/42 V (Grenze 1,82 A)
+   0.30    7.25 A   2.17 V  15.8 (11.5 bis 22.2)   nein      0.69 / 0.53 / 0.45 A
+   0.45    7.25 A   3.26 V  23.7 (17.3 bis 33.3)   nein      1.03 / 0.79 / 0.68 A
+   0.60    7.25 A   4.35 V  31.5 (23.1 bis 41.7)   ja        1.38 / 1.05 / 0.90 A
+   0.65    7.25 A   4.71 V  34.2 (25.0 bis 38.5)   ja        1.49 / 1.14 / 0.98 A
+   0.70    7.14 A   5.00 V  35.7 (26.9 bis 35.7)   ja        1.56 / 1.19 / 1.02 A
+   0.80    6.25 A   5.00 V  31.2 (30.8 bis 31.2)   ja        1.37 / 1.05 / 0.90 A
+   1.00    5.00 A   5.00 V  25.0 (25.0 bis 25.0)   ja        1.12 / 0.85 / 0.73 A
+   1.50    3.33 A   5.00 V  16.7 (16.7 bis 16.7)   ja        0.77 / 0.59 / 0.51 A
+   2.00    2.50 A   5.00 V  12.5 (12.5 bis 12.5)   ja        0.60 / 0.46 / 0.39 A
+   3.00    1.67 A   5.00 V   8.3 ( 8.3 bis  8.3)   ja        0.43 / 0.33 / 0.28 A
+   5.00    1.00 A   5.00 V   5.0 ( 5.0 bis  5.0)   ja        0.29 / 0.22 / 0.19 A
+  10.00    0.50 A   5.00 V   2.5 ( 2.5 bis  2.5)   ja        0.19 / 0.14 / 0.12 A
+  20.00    0.25 A   5.00 V   1.2 ( 1.2 bis  1.2)   ja        0.13 / 0.10 / 0.09 A
+  groesste Fehlerleistung bei voller Spannung: 31 / 36 / 43 W bei 110 / 127,5 / 150 %
+3,3-V-Netz (U12 begrenzt thermisch, Umgebung 25/40/60 C, Last 0,15 A):
+  Ta 25 C: U12 hoechstens 2.23 W, 1.31 A gesamt, Fehlerstrom 1.16 A, 3.8 W im Bauteil bei 2.8 Ohm
+  Ta 40 C: U12 hoechstens 1.99 W, 1.17 A gesamt, Fehlerstrom 1.02 A, 3.4 W im Bauteil bei 3.2 Ohm
+  Ta 60 C: U12 hoechstens 1.67 W, 0.98 A gesamt, Fehlerstrom 0.83 A, 2.7 W im Bauteil bei 4.0 Ohm
+Zuleitung 0,2 mm x 70 um, beidseitig an breitem Kupfer: Erwaermung der Mitte bei 7,25 A
+  1.1 mm: 2 K (keine Schmelzsicherung)
+  2.0 mm: 7 K (keine Schmelzsicherung)
+  3.3 mm: 20 K (keine Schmelzsicherung)
+U12 mit offener Masse oder durchlegiertem Ausgang: V3V3 = 5,0 V - 0,07 bis 0,14 V Abfall = 4,86 bis 4,93 V; Grenzwert ESP32-S3-WROOM-1 3,6 V, LVC 6,5 V, TPS3431/TPS3839/TCAN1042 7 V, TMUX1511/INA228 6 V
+Not-Halt bei 4,9 V: U61 sieht geschlossen 3.79 V (VT+ hoechstens 2.98 V), offen 0 V (VT- mindestens 1.66 V)

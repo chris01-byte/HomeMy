@@ -1,0 +1,6 @@
+0.5 kV I2C_SDA U11.4  längste Zeit 0.235 us (Taster), Median 0.015 us; über 50 ns an 2 von 15 Kabeln; Impulse je Zugriff 1.75, ein Takt gestört 83 %, zwei Takte im selben Büschel 34 %
+0.5 kV I2C_SCL U11.5  längste Zeit 0.085 us (PC-Wandler), Median 0.048 us; über 50 ns an 7 von 15 Kabeln; Impulse je Zugriff 1.75, ein Takt gestört 83 %, zwei Takte im selben Büschel 34 %
+1.0 kV I2C_SDA U11.4  längste Zeit 0.476 us (Taster), Median 0.044 us; über 50 ns an 6 von 15 Kabeln; Impulse je Zugriff 1.75, ein Takt gestört 83 %, zwei Takte im selben Büschel 34 %
+1.0 kV I2C_SCL U11.5  längste Zeit 0.226 us (Bankfuehler), Median 0.076 us; über 50 ns an 11 von 15 Kabeln; Impulse je Zugriff 1.75, ein Takt gestört 83 %, zwei Takte im selben Büschel 34 %
+2.5 kV I2C_SDA U11.4  längste Zeit 0.769 us (Taster), Median 0.303 us; über 50 ns an 11 von 15 Kabeln; Impulse je Zugriff 1.75, ein Takt gestört 83 %, zwei Takte im selben Büschel 34 %
+2.5 kV I2C_SCL U11.5  längste Zeit 0.538 us (Bankfuehler), Median 0.288 us; über 50 ns an 15 von 15 Kabeln; Impulse je Zugriff 1.75, ein Takt gestört 83 %, zwei Takte im selben Büschel 34 %

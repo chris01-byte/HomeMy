@@ -1,0 +1,57 @@
+== ESP_CHIP_EN: 38 Bahnstuecke, zusammen 284.7 mm, 6 Vias
+   R218.2 -> U10.3: 283.3 mm, Vias 10, schmalste Bahn 0.20 mm, je Lage B 86.5, F 10.5, In1 139.0, In2 47.2
+   J21.5 -> U10.3: 98.3 mm, Vias 3, schmalste Bahn 0.20 mm, je Lage B 26.1, F 9.1, In1 63.1
+   R219.1 -> U10.3: 6.2 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 6.2
+   R218.2 -> U29.1: 154.4 mm, Vias 6, schmalste Bahn 0.20 mm, je Lage B 29.0, F 2.3, In1 75.9, In2 47.2
+   U29.1 -> U10.3: 130.7 mm, Vias 4, schmalste Bahn 0.20 mm, je Lage B 57.5, F 10.0, In1 63.1
+== SW_RESET_N: 71 Bahnstuecke, zusammen 331.7 mm, 10 Vias
+   U26.2 -> R218.1: 6.3 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 6.3
+   U26.2 -> U60.1: 79.9 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage B 63.8, F 16.1
+   U26.2 -> U65.1: 208.6 mm, Vias 10, schmalste Bahn 0.20 mm, je Lage B 96.8, F 14.9, In1 20.3, In2 76.6
+   U26.2 -> Q21.1: 178.7 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage B 160.3, F 18.4
+== I2C_SDA: 75 Bahnstuecke, zusammen 484.0 mm, 18 Vias
+   U10.17 -> U11.4: 483.6 mm, Vias 26, schmalste Bahn 0.20 mm, je Lage B 15.4, F 201.2, In1 150.2, In2 115.7
+   U10.17 -> J23.1: 186.1 mm, Vias 22, schmalste Bahn 0.20 mm, je Lage B 15.4, F 71.1, In1 68.6, In2 29.9
+   R226.2 -> U10.17: 19.0 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 18.8
+== I2C_SCL: 50 Bahnstuecke, zusammen 481.0 mm, 12 Vias
+   U10.18 -> U11.5: 481.5 mm, Vias 17, schmalste Bahn 0.20 mm, je Lage B 19.4, F 82.4, In1 250.9, In2 128.0
+   U10.18 -> J23.2: 160.6 mm, Vias 8, schmalste Bahn 0.20 mm, je Lage F 79.2, In1 75.7, In2 5.6
+   R227.2 -> U10.18: 14.5 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 14.4
+== CAN_H: 26 Bahnstuecke, zusammen 62.0 mm, 0 Vias
+   J16.1 -> D40.1: 17.1 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 17.1
+   J17.1 -> D40.1: 35.9 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 35.6
+   J16.1 -> U13.7: 42.5 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 42.5
+   J17.1 -> U13.7: 61.3 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 61.0
+   J16.1 -> J17.1: 18.8 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 18.5
+== CAN_L: 22 Bahnstuecke, zusammen 53.6 mm, 2 Vias
+   J16.2 -> D40.2: 18.2 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 18.2
+   J17.2 -> D40.2: 42.4 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage F 30.6, In1 11.8
+   J16.2 -> U13.6: 24.1 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 24.1
+   J17.2 -> U13.6: 22.5 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage F 10.7, In1 11.8
+   J16.2 -> J17.2: 41.3 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage F 29.5, In1 11.8
+== V3V3: 189 Bahnstuecke, zusammen 631.3 mm, 39 Vias
+   U10.2 -> C205.1: 1.9 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 1.9
+   U10.2 -> C239.1: 7.7 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 7.7
+   U10.2 -> C240.1: 21.2 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 21.2
+   U10.2 -> C405.1: kein Weg nur ueber Bahnen
+== MAIN_FAULT_ESP_N: 11 Bahnstuecke, zusammen 31.5 mm, 3 Vias
+   R410.2 -> U10.28: 31.5 mm, Vias 4, schmalste Bahn 0.20 mm, je Lage B 3.7, F 6.4, In1 21.4
+== MAIN_FAULT_GPIO_N: 26 Bahnstuecke, zusammen 129.0 mm, 2 Vias
+   U60.11 -> R410.1: 125.6 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage B 115.5, F 9.5
+== ESP_BOOT_N: 17 Bahnstuecke, zusammen 81.8 mm, 2 Vias
+   J21.4 -> U10.27: 80.4 mm, Vias 3, schmalste Bahn 0.20 mm, je Lage F 2.5, In1 68.8, In2 9.2
+   R220.2 -> U10.27: 3.9 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 3.9
+== ESP_MAIN_HOLD: 36 Bahnstuecke, zusammen 251.4 mm, 7 Vias
+   U10.22 -> R211.1: 183.2 mm, Vias 4, schmalste Bahn 0.20 mm, je Lage F 7.6, In1 9.3, In2 166.2
+== CAN_GND: 42 Bahnstuecke, zusammen 28.4 mm, 2 Vias
+   J16.3 -> R419.1: 9.7 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage B 3.2, F 5.8
+   J17.3 -> R419.1: 28.2 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage B 3.2, F 23.9
+== LED_DATA_OUT: 13 Bahnstuecke, zusammen 17.9 mm, 0 Vias
+   R248.2 -> J18.2: 14.1 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 13.4
+   D409.1 -> J18.2: 4.5 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 4.1
+== LED_BUFFER_OUT: 5 Bahnstuecke, zusammen 4.1 mm, 0 Vias
+   U14.4 -> R248.1: 3.4 mm, Vias 0, schmalste Bahn 0.20 mm, je Lage F 3.4
+== CAN_TX: 31 Bahnstuecke, zusammen 232.0 mm, 3 Vias
+   U10.10 -> U13.1: 222.9 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage F 5.3, In2 217.6
+== CAN_RX: 32 Bahnstuecke, zusammen 236.8 mm, 3 Vias
+   U10.9 -> U13.4: 232.4 mm, Vias 2, schmalste Bahn 0.20 mm, je Lage F 4.4, In2 228.0

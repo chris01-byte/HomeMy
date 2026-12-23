@@ -1,0 +1,6 @@
+I2C_SDA: 218 mm außen, 266 mm innen, 18 Vias; C 36 / 59 / 86 pF; Anstieg 30-70 % 140 / 237 / 347 ns (Grenze 300)
+   mit 100 pF Kabel an J23: 635 ns
+I2C_SCL: 102 mm außen, 379 mm innen, 12 Vias; C 34 / 57 / 84 pF; Anstieg 30-70 % 133 / 228 / 338 ns (Grenze 300)
+   mit 100 pF Kabel an J23: 626 ns
+SCL low = 50 Takte zu 25 ns = 1.25 us, verlangt mindestens 1,30 us
+drei Lesezugriffe je Regelschritt: rund 162 Takte = 0.41 ms bei 400 kHz, 0.81 ms bei 200 kHz, 1.62 ms bei 100 kHz

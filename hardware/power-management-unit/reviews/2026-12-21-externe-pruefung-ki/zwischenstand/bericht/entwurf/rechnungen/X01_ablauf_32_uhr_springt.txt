@@ -1,0 +1,49 @@
+Ablauf 32_uhr_springt: Rechneruhr wird nach dem Start per NTP um 40 s vorgestellt (leere BIOS-Batterie), Arm traegt
+Variante: {'nur_enabled': False}
+
+07:00:00.00  t=     0.00 s  Mensch sieht     LED dunkel
+07:00:00.00  t=     0.00 s  PMU              Antriebe: -
+07:00:01.00  t=     1.00 s  MENSCH           drueckt den Taster 0.4 s
+07:00:01.18  t=     1.18 s  Platine          Taster erkannt (174 ms): Hauptschalter-Freigabe, Startfenster 5,03 s
+07:00:01.18  t=     1.18 s  Platine          Hauptschalter ein, Systembus 39.3 V
+07:00:01.48  t=     1.48 s  Rechner          startet
+07:00:02.22  t=     2.22 s  PMU              Firmware 0.1.0 laeuft
+07:00:02.22  t=     2.22 s  Mensch sieht     LED blau pulsierend
+07:00:02.22  t=     2.22 s  PMU              Antriebe: gesperrt
+07:00:31.57  t=    31.57 s  Rechner          laeuft
+07:00:31.57  t=    31.57 s  Linux            homemy-pmu.service laeuft (Lebenszeichen, Service-Seite, lokale Schnittstelle)
+07:00:31.57  t=    31.57 s  Mensch sieht     LED gelb wandernd
+07:00:33.57  t=    33.57 s  Linux            pmu_bridge laeuft
+07:00:33.57  t=    33.57 s  Mensch sieht     LED blau pulsierend
+07:00:34.57  t=    34.57 s  Linux            boot_manager laeuft
+07:00:34.67  t=    34.67 s  Ablaufverw.      BOOTING -> SELF_TEST
+07:00:34.77  t=    34.77 s  Mensch sieht     LED gelb wandernd
+07:00:35.57  t=    35.57 s  Linux            motion_control laeuft
+07:00:36.57  t=    36.57 s  Linux            mission laeuft
+07:00:37.67  t=    37.67 s  Ablaufverw.      SELF_TEST -> READY
+07:00:37.77  t=    37.77 s  Mensch sieht     LED gruen
+07:00:38.70  t=    38.70 s  MENSCH           gibt den Auftrag "Tasse"
+07:00:39.07  t=    39.07 s  Auftrag          Auftrag "Tasse" beginnt
+07:00:39.15  t=    39.15 s  PMU              Antriebe: FREIGEGEBEN
+07:00:39.17  t=    39.17 s  Ablaufverw.      READY -> OPERATING
+07:00:39.27  t=    39.27 s  Mensch sieht     LED tuerkis laufend
+07:00:47.67  t=    47.67 s  Bewegung         Lift L: Referenzfahrt beendet
+07:00:47.67  t=    47.67 s  Bewegung         Lift R: Referenzfahrt beendet
+07:00:58.28  t=    58.28 s  Auftrag          rechter Arm haelt "Tasse"
+07:01:02.75  t=    62.75 s  Umgebung         chrony stellt die Uhr um +40 s
+07:01:02.98  t=    62.98 s  Auftrag          Auftrag "Tasse" ABGEBROCHEN: Fahrt: Antriebe nicht mehr frei (None)
+07:01:03.07  t=    63.07 s  Ablaufverw.      Fehlersatz E-SYS-001: Pflichtpruefung im Betrieb ausgefallen: PMU-Status fehlt
+07:01:03.07  t=    63.07 s  Ablaufverw.      OPERATING -> FAULT (PMU-Status fehlt)
+07:01:03.17  t=    63.17 s  Mensch sieht     LED ROT BLINKEND
+07:01:03.17  t=    63.17 s  PMU              Antriebe: gesperrt
+07:01:03.21  t=    63.20 s  !!! BEWEGUNG OHNE FREIGABE Fahrantrieb (PMU: LOCKED)
+07:01:03.22  t=    63.22 s  !!! BLOCKIERT IN FAHRT Fahrantrieb stromlos bei 0.28 m/s: selbsthemmendes Getriebe blockiert schlagartig
+07:01:03.27  t=    63.27 s  Ablaufverw.      FAULT -> SELF_TEST
+07:01:03.37  t=    63.37 s  Mensch sieht     LED gelb wandernd
+07:01:03.66  t=    63.66 s  !!! ARM GEFALLEN R: Hand faellt 81 cm in 0.4 s, Gegenstand (Tasse) faellt mit
+07:01:04.25  t=    64.25 s  Bewertung        18 von 40 Zeitpunkten des Uhrsprungs fuehren zum Sofort-Stopp
+
+Verstoesse:
+  t=   63.20 s  BEWEGUNG OHNE FREIGABE: Fahrantrieb (PMU: LOCKED)
+  t=   63.22 s  BLOCKIERT IN FAHRT: Fahrantrieb stromlos bei 0.28 m/s: selbsthemmendes Getriebe blockiert schlagartig
+  t=   63.66 s  ARM GEFALLEN: R: Hand faellt 81 cm in 0.4 s, Gegenstand (Tasse) faellt mit

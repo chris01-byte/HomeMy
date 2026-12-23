@@ -1,0 +1,45 @@
+W14 Temperatur an der Widerstandsbank (RH100 auf 305 x 305 x 3,2 mm Aluminium)
+Element gegen Umgebung: 2.25 K/W auf der Platte, 5.62 K/W frei in Luft (Datenblatt S. 3, 4)
+  h 5 W/m²K: Rippenwirkungsgrad 0.87, Platte gegen Luft 1.21 K/W
+  h 7 W/m²K: Rippenwirkungsgrad 0.83, Platte gegen Luft 0.91 K/W
+  h 10 W/m²K: Rippenwirkungsgrad 0.77, Platte gegen Luft 0.68 K/W
+
+1. Bank dauernd so belastet, dass J14 gerade nicht abschaltet (geschützter Betrieb)
+   Gehäuse 84 °C, Umgebung 25 °C, Platte 0.7 K/W:  84.3 W je Widerstand, Element   215 °C, Bolzen zwischen 84 und 215 °C
+   Gehäuse 84 °C, Umgebung 25 °C, Platte 1.2 K/W:  49.2 W je Widerstand, Element   136 °C, Bolzen zwischen 84 und 136 °C
+   Gehäuse 84 °C, Umgebung 40 °C, Platte 0.7 K/W:  62.9 W je Widerstand, Element   181 °C, Bolzen zwischen 84 und 181 °C
+   Gehäuse 84 °C, Umgebung 40 °C, Platte 1.2 K/W:  36.7 W je Widerstand, Element   122 °C, Bolzen zwischen 84 und 122 °C
+   Gehäuse 96 °C, Umgebung 25 °C, Platte 0.7 K/W: 101.4 W je Widerstand, Element   253 °C, Bolzen zwischen 96 und 253 °C
+   Gehäuse 96 °C, Umgebung 25 °C, Platte 1.2 K/W:  59.2 W je Widerstand, Element   158 °C, Bolzen zwischen 96 und 158 °C
+   Gehäuse 96 °C, Umgebung 40 °C, Platte 0.7 K/W:  80.0 W je Widerstand, Element   220 °C, Bolzen zwischen 96 und 220 °C
+   Gehäuse 96 °C, Umgebung 40 °C, Platte 1.2 K/W:  46.7 W je Widerstand, Element   145 °C, Bolzen zwischen 96 und 145 °C
+
+2. Bank dauernd eingeschaltet, Fühler J14 wirkungslos (F03-01, F07-08) oder Q40 kurz und Motion-Gate offen gehalten
+   36 V:   158 W je Widerstand, Platte 0.7 K/W, 40 °C Umgebung: Gehäuse nach 1 min   49 °C; 3 min   64 °C; 5 min   77 °C; 10 min  102 °C; 20 min  129 °C; Endwert  151 °C; Element im Endwert  396 °C (zulässig 250 °C)
+   36 V:   158 W je Widerstand, Platte 1.2 K/W, 40 °C Umgebung: Gehäuse nach 1 min   49 °C; 3 min   65 °C; 5 min   80 °C; 10 min  112 °C; 20 min  157 °C; Endwert  230 °C; Element im Endwert  396 °C (zulässig 250 °C)
+   42 V:   215 W je Widerstand, Platte 0.7 K/W, 40 °C Umgebung: Gehäuse nach 1 min   52 °C; 3 min   73 °C; 5 min   91 °C; 10 min  124 °C; 20 min  162 °C; Endwert  191 °C; Element im Endwert  524 °C (zulässig 250 °C)
+   42 V:   215 W je Widerstand, Platte 1.2 K/W, 40 °C Umgebung: Gehäuse nach 1 min   52 °C; 3 min   75 °C; 5 min   95 °C; 10 min  138 °C; 20 min  199 °C; Endwert  298 °C; Element im Endwert  524 °C (zulässig 250 °C)
+   43 V:   225 W je Widerstand, Platte 0.7 K/W, 40 °C Umgebung: Gehäuse nach 1 min   52 °C; 3 min   75 °C; 5 min   93 °C; 10 min  129 °C; 20 min  167 °C; Endwert  198 °C; Element im Endwert  547 °C (zulässig 250 °C)
+   43 V:   225 W je Widerstand, Platte 1.2 K/W, 40 °C Umgebung: Gehäuse nach 1 min   53 °C; 3 min   76 °C; 5 min   98 °C; 10 min  143 °C; 20 min  207 °C; Endwert  311 °C; Element im Endwert  547 °C (zulässig 250 °C)
+
+3. Vergleich mit üblichen Leitungen (Dauertemperatur der Isolierung, Fachwissen)
+   PVC H05V-K/H07V-K 70 °C, wärmebeständiges PVC H05V2-K 90 °C, Silikon SiF/SiHF 180 °C, PTFE 200 bis 260 °C
+   Schon im geschützten Betrieb (Fall 1) liegt die Klemmstelle über 84 °C; PVC ist dafür nicht geeignet, Silikon oder PTFE genügt.
+
+4. Eigenerwärmung der Leitung: 1,5 mm² Cu, 13,3 mOhm/m bei 20 °C
+    5.0 A: 0.44 W/m je Ader bei 100 °C
+   10.5 A: 1.92 W/m je Ader bei 100 °C
+   11.4 A: 2.26 W/m je Ader bei 100 °C
+
+5. Kabelschuh: Bolzen 12-24 UNC-2A, Außendurchmesser 0,216 Zoll = 5,49 mm; Ringkabelschuh M5 (Loch 5,3 mm) passt nicht, M6 (6,4 mm) passt.
+
+6. Mit den verbindlichen Randbedingungen (W02, Fassung 1): Luft 25 / 40 / 60 °C, Wärmeübergang 4 / 7 / 12 W/(m² K); fester Anteil Element-Gehäuse = 2,25 K/W minus Platte bei 7 bis 10 W/(m² K)
+   Element gegen Gehäuse 1.34 bis 1.57 K/W; Platte gegen Luft 1.48 / 0.91 / 0.59 K/W
+   geschützter Dauerbetrieb, Gehäuse 84 °C, Luft 25 °C: h 4:  40.0 W, Element  138 bis  147 °C;  h 7:  64.9 W, Element  171 bis  186 °C;  h 12:  99.9 W, Element  218 bis  241 °C
+   geschützter Dauerbetrieb, Gehäuse 84 °C, Luft 40 °C: h 4:  29.8 W, Element  124 bis  131 °C;  h 7:  48.4 W, Element  149 bis  160 °C;  h 12:  74.5 W, Element  184 bis  201 °C
+   geschützter Dauerbetrieb, Gehäuse 84 °C, Luft 60 °C: h 4:  16.3 W, Element  106 bis  110 °C;  h 7:  26.4 W, Element  119 bis  125 °C;  h 12:  40.6 W, Element  138 bis  148 °C
+   geschützter Dauerbetrieb, Gehäuse 96 °C, Luft 25 °C: h 4:  48.1 W, Element  160 bis  171 °C;  h 7:  78.1 W, Element  201 bis  219 °C;  h 12: 120.2 W, Element  257 bis  285 °C
+   geschützter Dauerbetrieb, Gehäuse 96 °C, Luft 40 °C: h 4:  37.9 W, Element  147 bis  156 °C;  h 7:  61.6 W, Element  179 bis  193 °C;  h 12:  94.8 W, Element  223 bis  245 °C
+   geschützter Dauerbetrieb, Gehäuse 96 °C, Luft 60 °C: h 4:  24.4 W, Element  129 bis  134 °C;  h 7:  39.6 W, Element  149 bis  158 °C;  h 12:  60.9 W, Element  178 bis  192 °C
+   dauernd ein, Fühler wirkungslos, 36 V (158 W je Widerstand): Luft 25 °C, h 12: Gehäuse nach 5 min   61 °C, nach 10 min   83 °C, Endwert  118 °C;  Luft 40 °C, h 7: Gehäuse nach 5 min   79 °C, nach 10 min  107 °C, Endwert  184 °C;  Luft 60 °C, h 4: Gehäuse nach 5 min  101 °C, nach 10 min  135 °C, Endwert  293 °C
+   dauernd ein, Fühler wirkungslos, 42 V (215 W je Widerstand): Luft 25 °C, h 12: Gehäuse nach 5 min   74 °C, nach 10 min  104 °C, Endwert  152 °C;  Luft 40 °C, h 7: Gehäuse nach 5 min   93 °C, nach 10 min  132 °C, Endwert  236 °C;  Luft 60 °C, h 4: Gehäuse nach 5 min  116 °C, nach 10 min  163 °C, Endwert  378 °C

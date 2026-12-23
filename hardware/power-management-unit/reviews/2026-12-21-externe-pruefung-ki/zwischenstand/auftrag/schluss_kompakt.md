@@ -1,0 +1,14 @@
+# Auftrag (sparsam): Schlusskontrolle des Berichts
+
+`A` = A, `P` = P (nur lesen). Der fertig zusammengesetzte Bericht liegt in `A/bericht/entwurf/`. Du hast ihn nicht geschrieben. Du suchst Fehler, die einem Leser schaden: falsche Zahl, falsche Schwere, Widerspruch zwischen Bericht, Maßnahmenliste und Befund, falscher Verweis, unverständlicher Satz.
+
+1. **Vollständig lesen:** `BERICHT.md` (ohne die langen Tabellen), `MASSNAHMEN.md` bis zum Ende der Entscheidungen und der Pakete, `README.md`.
+2. **Gegen die Befunde prüfen:** jede Aussage der Kurzfassung, der Abschnitte 2 und 10 und jede Zeile des kleinsten Pakets gegen `befunde.json`/`BEFUNDE.md`; jede Aussage zum Leistungsteil gegen `nachweise/leistungsteil.md`. Bei den Befunden der Stufe H zusätzlich die zwei bis drei tragenden Zahlen an Primärdaten (`P`, Datenblätter in `A/datenblaetter`, Skripte in `A/rechnungen`).
+3. **Gesamturteil:** Trägt die Begründung nach Prüfkonzept 1.2 und 6.2? Was spricht dagegen?
+4. **Stichprobe:** 15 Befunde der Stufe M (jeden zehnten der Liste) auf Verständlichkeit, passende Empfehlung und Stimmigkeit von Titel, Kurzmaßnahme und Zeitpunkt.
+5. **Messplan** in `KLAERUNGSPLAN.md`: Jede Zeile auf elektrische Plausibilität prüfen (Spannung und Strom innerhalb der Grenzwerte der Teile, Messpunkt führt wirklich dieses Signal, nichts gefährdet Person oder Platine). In der ersten Fassung sollte an einem 6,3-V-Kondensator mit 42 V gemessen werden; solche Fehler suchen. Ebenso die englischen Anfragen: richtige Teilenummer, richtige Betriebsbedingung.
+6. **Formales per Skript:** Verweise `[K-…]` und Links gehen auf vorhandene Ziele; keine Arbeitskürzel, keine absoluten Pfade, keine Modellbezeichnung, keine Namen von Personen, keine übrig gebliebenen Platzhalter (`<!--`, `TH123`); `python3 P/hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/werkzeuge/befunde_pruefen.py pruefen A/bericht/entwurf/befunde.json` ohne Fehler.
+
+**Berichtige selbst** an der Quelle, nicht im Entwurf: Berichtstext `A/bericht/BERICHT_text.md`, `A/bericht/README_text.md`, `A/stand/aenderungspaket.md`, `A/abhilfe/A_LEISTUNG.json`, `A/abhilfe/A_PAKET.json`, `A/bericht/klaerungsplan.md`, `A/bericht/nachweise.md`, `A/stand/fragen.json`; Befundtexte in `A/endfassung/E*.json` (danach `python3 A/werkzeuge/endredaktion.py endfassung <Datei>`). In den Quellen heißen die Befunde `[TH123]`; die Zuordnung steht in `A/stand/kennungen.json`. Nur Fehler berichtigen, keinen Stil umschreiben. Schweregrade und Urteil änderst du nicht, sondern meldest Bedenken. Danach `python3 A/werkzeuge/bericht_bauen.py A/bericht/entwurf` neu laufen lassen.
+
+**Ergebnis** `A/bericht/schlusskontrolle.md`: was geprüft wurde, was berichtigt wurde (Tabelle Stelle, vorher, nachher), welche Bedenken bleiben. Einfaches Deutsch, Befunde als `[TH123]`, keine Arbeitskürzel.

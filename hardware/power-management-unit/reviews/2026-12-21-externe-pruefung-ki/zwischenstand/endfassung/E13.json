@@ -990,7 +990,7 @@
     "rechnungen/B11X_adc_vollausschlag.py",
     "rechnungen/B20X_adc_original.c"
    ],
-   "klaerung": "Der Projektinhaber muss entscheiden, ob ein fehlender Fühler an J15 die Freigabe sperrt: pmu-events.yaml sieht dafür einen Meldewert vor, pmu-can-interface.md (Zeile 176) schließt den Fehler aus."
+   "klaerung": "Ein fehlender Fühler an J15 sperrt nur vor der Freigabe; im Betrieb folgt ein geplanter Stopp. pmu-events.yaml und pmu-can-interface.md (Zeile 176) sind darauf anzugleichen. Unter rund 7 °C kann ein gesunder Fühler als fehlend gelten; die Meldung muss das sagen."
   },
   {
    "thema": "TH163",
@@ -1056,7 +1056,7 @@
     "rechnungen/ZP10_firmware.txt",
     "rechnungen/ZP10_abhilfe.txt"
    ],
-   "klaerung": "Für Akkustrom minus Motion-Strom nennt [TH038] eine andere Grenze (12 A) und eine andere Folge (Hauptschalter öffnen). Eine gemeinsame Regel ist festzulegen; Vorschlag: zuerst geplanter Stopp, und den Hauptschalter öffnen, wenn danach bei gesperrten Antrieben länger als 1 s über 8 A fließen. Die Grenzen am Prototyp mit dem wirklichen Messfehler prüfen."
+   "klaerung": "Mit [TH038] gilt eine gemeinsame Regel: Über 13 A, nach dem Abgleich über 10 A, folgt ein geplanter Stopp. Fließen danach bei gesperrten Antrieben länger als 1 s über 8 A, öffnet der Hauptschalter. Die Grenzen am Prototyp mit dem wirklichen Messfehler prüfen."
   },
   {
    "thema": "TH164",

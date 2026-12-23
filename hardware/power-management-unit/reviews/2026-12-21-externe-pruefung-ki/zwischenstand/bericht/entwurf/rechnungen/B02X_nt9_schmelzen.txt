@@ -1,0 +1,9 @@
+Zellen 22584 | NT9-Quelle und Senke verbunden: True | Vias in F.Cu-Flaeche: [37, 37, 37, 37, 37]
+Widerstand In1-Flaeche -> BATT_N-Flaeche (Fensterrand), 20 C: 0.926 mOhm; Stromanteile der Vias: [0.28 0.19 0.21 0.18 0.14]
+  150 A: schmilzt nicht bis 870 ms, T max 1030 C | MIDI 70 V oeffnet nach typ 302 ms (T max dann 441 C), BF1 nach typ 720 ms (T max dann 862 C) | waermste Stelle (108.5|148.1)
+  200 A: schmilzt nach 310.0 ms | MIDI 70 V oeffnet nach typ 170 ms (T max dann 681 C), BF1 nach typ 405 ms (T max dann vorher geschmolzen) | waermste Stelle (108.5|148.1)
+  250 A: schmilzt nach 116.0 ms | MIDI 70 V oeffnet nach typ 109 ms (T max dann 1017 C), BF1 nach typ 259 ms (T max dann vorher geschmolzen) | waermste Stelle (108.5|148.1)
+  300 A: schmilzt nach 58.0 ms | MIDI 70 V oeffnet nach typ 76 ms (T max dann vorher geschmolzen oder nicht gerechnet), BF1 nach typ 180 ms (T max dann vorher geschmolzen) | waermste Stelle (108.5|148.1)
+  420 A: schmilzt nach 18.5 ms | MIDI 70 V oeffnet nach typ 39 ms (T max dann vorher geschmolzen oder nicht gerechnet), BF1 nach typ 92 ms (T max dann vorher geschmolzen) | waermste Stelle (108.5|148.1)
+  700 A: schmilzt nach 4.4 ms | MIDI 70 V oeffnet nach typ 14 ms (T max dann vorher geschmolzen oder nicht gerechnet), BF1 nach typ 33 ms (T max dann vorher geschmolzen) | waermste Stelle (108.7|148.1)
+ 1000 A: schmilzt nach 2.2 ms | MIDI 70 V oeffnet nach typ 7 ms (T max dann vorher geschmolzen oder nicht gerechnet), BF1 nach typ 16 ms (T max dann vorher geschmolzen) | waermste Stelle (108.7|148.1)

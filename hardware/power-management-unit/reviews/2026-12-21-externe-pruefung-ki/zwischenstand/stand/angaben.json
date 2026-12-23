@@ -1,0 +1,124 @@
+{
+ "pruefung": {
+  "weg": "K",
+  "pruefer": "KI-Agent (Anthropic), viele voneinander getrennte Läufe in einer Cloud-Umgebung; Modellbezeichnung im Gespräch mit dem Projektinhaber genannt",
+  "datum": "2026-12-23",
+  "pcb_sha256": "3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+  "commit": "32620f5e7dea3dd7962cda9395031ee8202908bc",
+  "gesamturteil": "bestellfaehig_nach_behebung",
+  "werkzeuge": {
+   "KiCad": "10.0.9",
+   "Python": "3.12.3 (numpy 1.26.4, scipy 1.11.4, shapely 2.0.3)",
+   "ngspice": "42",
+   "gerbv": "2.10.0",
+   "gcc": "13.3.0",
+   "pdftotext": "24.02.0",
+   "ESP-IDF": "v5.5.7"
+  },
+  "phase2_vor_abgabe_geoeffnet": false,
+  "bemerkung": "Nichts gemessen. Unabhängigkeit und Grenzen: BERICHT.md Abschnitt 10 und LAUFPROTOKOLL.md."
+ },
+ "abdeckung": [
+  {
+   "bereich": "B01",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B02",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B03",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B04",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B05",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B06",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B07",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B08",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B09",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B10",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B11",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B12",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B13",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B14",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B15",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B16",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B17",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B18",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B19",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  },
+  {
+   "bereich": "B20",
+   "status": "geprueft",
+   "bemerkung": "Test"
+  }
+ ],
+ "fragen": []
+}

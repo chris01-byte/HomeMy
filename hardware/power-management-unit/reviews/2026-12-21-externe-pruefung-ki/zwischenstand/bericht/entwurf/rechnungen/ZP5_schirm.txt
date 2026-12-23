@@ -1,0 +1,52 @@
+J17.1                        gegen Bahn F.Cu (47.42|252.73)-(36.91|252.73) b0.20                0.316 mm
+J17.1                        gegen Bahn F.Cu (48.75|251.02)-(48.75|252.86) b0.20                0.225 mm
+J17.1                        gegen Bahn F.Cu (48.75|252.86)-(48.48|253.13) b0.20                0.237 mm
+J17.1                        gegen Bahn F.Cu (47.82|253.13)-(47.42|252.73) b0.20                0.202 mm
+J17.1                        gegen Bahn F.Cu (48.48|253.13)-(47.82|253.13) b0.20                0.232 mm
+J17.1                        gegen Bahn F.Cu (48.98|250.80)-(48.75|251.02) b0.20                0.276 mm
+Bahn F.Cu (49.19|253.58)-(44.56|253.58) b0.20 gegen Bahn F.Cu (48.75|252.86)-(48.48|253.13) b0.20                0.252 mm
+Bahn F.Cu (49.19|253.58)-(44.56|253.58) b0.20 gegen Bahn F.Cu (47.82|253.13)-(47.42|252.73) b0.20                0.252 mm
+Bahn F.Cu (49.19|253.58)-(44.56|253.58) b0.20 gegen Bahn F.Cu (48.48|253.13)-(47.82|253.13) b0.20                0.252 mm
+J17.2                        gegen Bahn F.Cu (48.75|251.02)-(48.75|252.86) b0.20                0.225 mm
+J17.2                        gegen Bahn F.Cu (48.75|252.86)-(48.48|253.13) b0.20                0.271 mm
+J17.2                        gegen Bahn F.Cu (51.00|250.80)-(48.98|250.80) b0.20                0.202 mm
+J17.2                        gegen Bahn F.Cu (48.98|250.80)-(48.75|251.02) b0.20                0.246 mm
+Bahn F.Cu (36.40|254.10)-(36.50|254.10) b0.20 gegen Via(36.90|253.50)                                            0.321 mm
+Bahn F.Cu (36.50|254.10)-(36.60|254.20) b0.20 gegen Via(36.90|253.50)                                            0.321 mm
+Bahn F.Cu (35.90|252.30)-(35.90|253.30) b0.20 gegen Bahn F.Cu (36.46|253.12)-(36.90|253.50) b0.25                0.334 mm
+Bahn F.Cu (36.60|254.20)-(42.90|254.20) b0.20 gegen Via(36.90|253.50)                                            0.300 mm
+Bahn F.Cu (36.10|253.50)-(36.10|253.70) b0.20 gegen Bahn F.Cu (36.46|253.12)-(36.90|253.50) b0.25                0.300 mm
+Bahn F.Cu (36.10|253.50)-(36.10|253.70) b0.20 gegen Bahn F.Cu (36.46|253.12)-(36.88|252.70) b0.20                0.325 mm
+Bahn F.Cu (35.90|253.30)-(36.10|253.50) b0.20 gegen Bahn F.Cu (36.46|253.12)-(36.90|253.50) b0.25                0.299 mm
+Bahn F.Cu (35.90|253.30)-(36.10|253.50) b0.20 gegen Bahn F.Cu (36.46|253.12)-(36.88|252.70) b0.20                0.324 mm
+J17.3                        gegen Bahn F.Cu (51.88|251.68)-(51.00|250.80) b0.20                0.226 mm
+J17.3                        gegen Bahn F.Cu (51.00|250.80)-(48.98|250.80) b0.20                0.202 mm
+J17.4 -> C245.1: 38.1 mm Bahn, 6 Lagenschritte
+J16.4 -> C245.1: 20.5 mm Bahn, 6 Lagenschritte
+Ladungsteilung 150 pF:
+    8 kV, C245 1 nF                        1043 V
+    8 kV, C245 1 nF -5 %                   1091 V
+    8 kV, 4,7 nF                           247 V
+    8 kV, 2,2 nF                           511 V
+    8 kV, ohne C245, ohne Kabel (30 pF)    6667 V
+    8 kV, ohne C245, 3 m Kabel (300 pF)    2667 V
+   15 kV, C245 1 nF                        1957 V
+   15 kV, C245 1 nF -5 %                   2045 V
+   15 kV, 4,7 nF                           464 V
+   15 kV, 2,2 nF                           957 V
+   15 kV, ohne C245, ohne Kabel (30 pF)    12500 V
+   15 kV, ohne C245, 3 m Kabel (300 pF)    5000 V
+Durchschlag Luft 0,202 mm (homogenes Feld, 1 bar): 1.35 kV
+Frei stehender Roboter: LOGIC_GND hat nur seine Kapazität C_LG gegen Erde (Annahme), C245 liegt dazu in Reihe
+    8 kV, C245 1.0 nF, C_LG  100 pF: Schirm gegen Erde  4981 V, davon an C245 und R245  453 V
+    8 kV, C245 1.0 nF, C_LG  300 pF: Schirm gegen Erde  3152 V, davon an C245 und R245  727 V
+    8 kV, C245 1.0 nF, C_LG 1000 pF: Schirm gegen Erde  1846 V, davon an C245 und R245  923 V
+    8 kV, C245 4.7 nF, C_LG  100 pF: Schirm gegen Erde  4840 V, davon an C245 und R245  101 V
+    8 kV, C245 4.7 nF, C_LG  300 pF: Schirm gegen Erde  2778 V, davon an C245 und R245  167 V
+    8 kV, C245 4.7 nF, C_LG 1000 pF: Schirm gegen Erde  1231 V, davon an C245 und R245  216 V
+   15 kV, C245 1.0 nF, C_LG  100 pF: Schirm gegen Erde  9340 V, davon an C245 und R245  849 V
+   15 kV, C245 1.0 nF, C_LG  300 pF: Schirm gegen Erde  5909 V, davon an C245 und R245 1364 V
+   15 kV, C245 1.0 nF, C_LG 1000 pF: Schirm gegen Erde  3462 V, davon an C245 und R245 1731 V
+   15 kV, C245 4.7 nF, C_LG  100 pF: Schirm gegen Erde  9076 V, davon an C245 und R245  189 V
+   15 kV, C245 4.7 nF, C_LG  300 pF: Schirm gegen Erde  5208 V, davon an C245 und R245  312 V
+   15 kV, C245 4.7 nF, C_LG 1000 pF: Schirm gegen Erde  2309 V, davon an C245 und R245  405 V

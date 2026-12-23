@@ -1,0 +1,17 @@
+T09: analoge Gegenrechnung zur Regelverletzung R3 (Akku-Unterbrechung, deckt sich mit B07-01).
+Frage: Wie lange muss der Akku fehlen, damit AON_3V3 unter die Schwelle von U17 (TPS3839K33), aber nicht unter die
+Unterspannungsschwelle von U16 (LTC2954) faellt? Zwei Grenzfaelle:
+  A  Rueckweg gesperrt: BATT_SENSED_P haengt nur an C1 (100 nF) und seinen Teilern.
+  B  Rueckweg leitend (Q1-Q6 noch durchgesteuert): der Systembus (C408-C410, C21, C26) haelt BATT_SENSED_P hoch.
+Fall B ist die obere Grenze: Der LM74930 regelt Q4-Q6 bei Strom null zu, der Rueckweg sperrt also nach einigen ms.
+Schrittweite 2 us, Zahlen aus Netzliste und Datenblaettern; keine Datei des Pakets wird veraendert.
+Fensterdauer der Akku-Unterbrechung: kleinster / mittlerer / groesster Wert aus je 60 Ziehungen
+  A  BATT_SENSED_P sofort vom Systembus getrennt (C1 100 nF)       ab    9.8 /   12.9 /   15.1 ms    bis   16.4 /   22.0 /   29.8 ms
+  B  Systembus haelt mit, Last 5 W bis zur eFuse-Abschaltung       ab   33.1 /   56.2 /   81.3 ms    bis   54.7 /   90.7 /  138.8 ms
+  B  Systembus haelt mit, Last 20 W bis zur eFuse-Abschaltung      ab   32.7 /   55.4 /   80.9 ms    bis   54.2 /   90.1 /  138.1 ms
+  B  Systembus haelt mit, Last 65 W bis zur eFuse-Abschaltung      ab   32.3 /   54.2 /   78.9 ms    bis   53.8 /   89.7 /  138.4 ms
+  B2 dazu der Motion-Bus mit 940 uF (Gate frei, ohne Antriebe)     AON_3V3 bleibt laenger als 500 ms gut
+Abhilfe in der Firmware (HOLD loesen, wenn der Systembus fehlt): Zeit bis zum Unterschreiten einer festen Schwelle nach dem Oeffnen des Hauptschalters
+  Schwelle 20.0 V:   0.0 /   6.2 /  25.6 ms (kleinster/mittlerer/groesster Wert); dazu zwei Messungen im 10-ms-Takt; erlaubt sind 119 ms (U17 gibt fruehestens nach 120 ms frei)
+  Schwelle 15.0 V:   0.0 /  23.7 /  56.6 ms (kleinster/mittlerer/groesster Wert); dazu zwei Messungen im 10-ms-Takt; erlaubt sind 119 ms (U17 gibt fruehestens nach 120 ms frei)
+  Schwelle 10.0 V:   3.1 /  45.8 / 100.4 ms (kleinster/mittlerer/groesster Wert); dazu zwei Messungen im 10-ms-Takt; erlaubt sind 119 ms (U17 gibt fruehestens nach 120 ms frei)

@@ -1,0 +1,17 @@
+Fall                                                         Spitze      I²t   E(Q40) t Spitze     UVLO
+D63 kurz (3 mOhm), typisch, ohne Antriebe                    1825 A    48 A²s    78 mJ   7.2 us 50 us
+D63 kurz (1 mOhm), ESR 6 mOhm, +20 % C, 30 nH, ohne Antriebe   3219 A   116 A²s   168 mJ   7.0 us 32 us
+D63 kurz (10 mOhm), -20 % C, 80 nH, ohne Antriebe            1269 A    27 A²s    56 mJ   7.8 us 61 us
+Bankleitung kurz nach 0.1 m (1,5 mm², +5 mOhm Kontakte), ohne Antriebe   1359 A    39 A²s    68 mJ  13.5 us 54 us
+Bankleitung kurz nach 0.3 m (1,5 mm², +5 mOhm Kontakte), ohne Antriebe   1096 A    33 A²s    61 mJ  18.8 us 60 us
+Bankleitung kurz nach 0.5 m (1,5 mm², +5 mOhm Kontakte), ohne Antriebe    932 A    28 A²s    53 mJ  22.0 us 69 us
+Bankleitung kurz nach 1.0 m (1,5 mm², +5 mOhm Kontakte), ohne Antriebe    692 A    21 A²s    39 mJ  27.5 us 92 us
+D63 kurz (3 mOhm), typisch, Antriebe dran                    1884 A   171 A²s   295 mJ   7.9 us -
+D63 kurz (1 mOhm), ESR 6 mOhm, +20 % C, 30 nH, Antriebe dran   3263 A   178 A²s  1135 mJ   7.2 us -
+D63 kurz (10 mOhm), -20 % C, 80 nH, Antriebe dran            1303 A   105 A²s   205 mJ   8.4 us -
+Bankleitung kurz nach 0.1 m (1,5 mm², +5 mOhm Kontakte), Antriebe dran   1433 A   135 A²s   192 mJ  15.7 us -
+Bankleitung kurz nach 0.3 m (1,5 mm², +5 mOhm Kontakte), Antriebe dran   1166 A   105 A²s   148 mJ  20.0 us -
+Bankleitung kurz nach 0.5 m (1,5 mm², +5 mOhm Kontakte), Antriebe dran    994 A    84 A²s   119 mJ  24.4 us -
+Bankleitung kurz nach 1.0 m (1,5 mm², +5 mOhm Kontakte), Antriebe dran    747 A    53 A²s    74 mJ  34.1 us -
+
+Grenzen: ID,pulse 1412 A (S. 3), SOA 43 V/10 us rund 450 A (Diagramm 3), EAS 775 mJ; MBR10100 IFSM 150 A, 8,3 ms -> 93 A²s

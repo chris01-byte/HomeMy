@@ -1,0 +1,16 @@
+Enddicke bei Angabe "1.6 mm":
+  PCBWay Standard und JLCPCB +-10 %          1.44..1.76 mm; Anteil unter 1,60 mm: gleichverteilt 50 %; Mittel +0,05 mm, Grenze = 3 Sigma: 17 %
+  PCBWay Nr. 28, 1,0 < T <= 1,6: +-0,13      1.47..1.73 mm; Anteil unter 1,60 mm: gleichverteilt 50 %; Mittel +0,05 mm, Grenze = 3 Sigma: 12 %
+  +-0,18 mm gilt bei PCBWay erst für 1,6 < T <= 2,5 mm. Einseitig (doppelter Wert): 1,6 mm -> 1,60..1,86 mm (nicht 1,96)
+  Dicke 1.60..1.70: Stiftüberstand 7461103 1.60..2.10 mm; TSW-07 (2,54) 0.84..0.94 mm; Verhältnis Dicke/0,20-mm-Loch 8.0..8.5 (PCBWay normal <= 8, 0,2 mm nur bis 1,6 mm Dicke; 0,25 mm bis 2,0 mm)
+  Dicke 1.60..1.86: Stiftüberstand 7461103 1.44..2.10 mm; TSW-07 (2,54) 0.68..0.94 mm; Verhältnis Dicke/0,20-mm-Loch 8.0..9.3 (PCBWay normal <= 8, 0,2 mm nur bis 1,6 mm Dicke; 0,25 mm bis 2,0 mm)
+  Dicke 1.80..2.20: Stiftüberstand 7461103 1.10..1.90 mm; TSW-07 (2,54) 0.34..0.74 mm; Verhältnis Dicke/0,20-mm-Loch 9.0..11.0 (PCBWay normal <= 8, 0,2 mm nur bis 1,6 mm Dicke; 0,25 mm bis 2,0 mm)
+Kupfer: 1 oz Startfolie fertig mindestens 47,9 / 24,9 um: Leiterwiderstand x 1.46 außen, x 1.41 innen
+  RSH1  eingebaut, 40 Grad, 50 A: 110 -> 124 Grad
+  RSH2  eingebaut, 40 Grad, 50 A: 107 -> 123 Grad
+  TH20  eingebaut, 40 Grad, 50 A: 86 -> 95 Grad
+  TH21  eingebaut, 40 Grad, 50 A: 90 -> 102 Grad
+  70/35 um: Firmware-Stufe 80 Grad am NTC wird bei rund 45 A dauernd erreicht, RSH1 dann rund 95 Grad
+  47,9/24,9 um: Firmware-Stufe 80 Grad am NTC wird bei rund 40 A dauernd erreicht, RSH1 dann rund 94 Grad
+Kupferverlust Hauptpfad bei 20 Grad: 4,69 -> 6,66 W
+M5 an 7461103 (Gewindeplatte 5,0 +-0,2 mm, durchgehend): Schraubenlänge = Kabelschuh 1,0..1,5 + Scheibe 1,0 + (Federring 1,3) + 5,2: ohne Federring 7.2..7.7 mm, mit Federring 8.5..9.0 mm

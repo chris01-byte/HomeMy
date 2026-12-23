@@ -1,0 +1,24 @@
+J1 Lage (20.00|50.00) Drehung 0.0  Löcher x 16.19..23.81 y 46.19..53.81  Körper [15.45, 45.45, 24.55, 54.55]
+    Rand: kleinster Abstand Lochmitte–Platinenrand 16.19
+    Bauteile (Körper oder Pad) ab Lochrand < 8 mm: [(5.08, 'RSH1', 'J1')]
+    Abstand Klemmenkörper zu anderen: [(3.48, 'TP1'), (5.08, 'RSH1')]
+J2 Lage (20.00|112.00) Drehung 180.0  Löcher x 16.19..23.81 y 108.19..115.81  Körper [15.45, 107.45, 24.55, 116.55]
+    Rand: kleinster Abstand Lochmitte–Platinenrand 16.19
+    Bauteile (Körper oder Pad) ab Lochrand < 8 mm: []
+    Abstand Klemmenkörper zu anderen: []
+J3 Lage (222.00|18.00) Drehung 0.0  Löcher x 218.19..225.81 y 14.19..21.81  Körper [217.45, 13.45, 226.55, 22.55]
+    Rand: kleinster Abstand Lochmitte–Platinenrand 14.19
+    Bauteile (Körper oder Pad) ab Lochrand < 8 mm: []
+    Abstand Klemmenkörper zu anderen: []
+J4 Lage (263.00|50.00) Drehung 90.0  Löcher x 259.19..266.81 y 46.19..53.81  Körper [258.45, 45.45, 267.55, 54.55]
+    Rand: kleinster Abstand Lochmitte–Platinenrand 13.19
+    Bauteile (Körper oder Pad) ab Lochrand < 8 mm: []
+    Abstand Klemmenkörper zu anderen: []
+J5 Lage (252.00|18.00) Drehung 0.0  Löcher x 248.19..255.81 y 14.19..21.81  Körper [247.45, 13.45, 256.55, 22.55]
+    Rand: kleinster Abstand Lochmitte–Platinenrand 14.19
+    Bauteile (Körper oder Pad) ab Lochrand < 8 mm: []
+    Abstand Klemmenkörper zu anderen: []
+J6 Lage (263.00|82.00) Drehung 90.0  Löcher x 259.19..266.81 y 78.19..85.81  Körper [258.45, 77.45, 267.55, 86.55]
+    Rand: kleinster Abstand Lochmitte–Platinenrand 13.19
+    Bauteile (Körper oder Pad) ab Lochrand < 8 mm: []
+    Abstand Klemmenkörper zu anderen: []

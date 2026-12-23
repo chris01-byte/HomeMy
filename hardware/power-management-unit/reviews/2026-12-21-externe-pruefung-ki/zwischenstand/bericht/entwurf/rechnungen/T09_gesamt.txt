@@ -1,0 +1,280 @@
+T09: Ausgabe von T09_gesamt.cpp (Aufrufe in T09_gesamt_laeufe.sh). Teil A und C stammen von der Fassung vor der Berichtigung der Folgenausgabe;
+Zustandszahlen und Ergebnisse sind davon nicht betroffen (nur die Zusatzregel R11 hing an einem Uebergang). Teil B und die Laeufe mit fwsys/fwneu/u55 sind neu gerechnet.
+
+=== A. Vollstaendige Suche, Schaltung wie geliefert ('kurz' = nur die Laenge der kuerzesten Folge)
+Gesamtmodell: huelle kurz
+  11670 diskrete Zustaende, 11670 Zonen, 122112 Uebergaenge, Tiefe 54
+  keine Regel verletzt
+Gesamtmodell: huelle haupt u4 kurz
+  42640 diskrete Zustaende, 42640 Zonen, 723542 Uebergaenge, Tiefe 43
+  keine Regel verletzt
+Gesamtmodell: huelle linux motion kurz
+  293768 diskrete Zustaende, 293768 Zonen, 6332887 Uebergaenge, Tiefe 53
+  keine Regel verletzt
+Gesamtmodell: huelle haupt u4 linux motion esp grenze=6000000 kurz
+  3477304 diskrete Zustaende, 3477304 Zonen, 95596426 Uebergaenge, Tiefe 61
+  keine Regel verletzt
+Gesamtmodell: huelle haupt u4 akku j11 esp grenze=6000000 kurz
+  2659620 diskrete Zustaende, 2659620 Zonen, 87100142 Uebergaenge, Tiefe 55
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (mit J11-Speisung, 3,3 V steht noch) (26109 Zonen), kuerzeste Folge 10 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus) (120 Zonen), kuerzeste Folge 9 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch) (14013 Zonen), kuerzeste Folge 11 Ereignisse:
+
+=== B. Kuerzeste Folgen zu R3 (Akku-Unterbrechung) und zu R11 (3,3-V-Einbruch, bekannt aus B07-05)
+Gesamtmodell: huelle akku
+  208512 diskrete Zustaende, 208512 Zonen, 4764758 Uebergaenge, Tiefe 48
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, im Startfenster) (132 Uebergaenge), kuerzeste Folge 9 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 3 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      AON sinkt weiter             | Akku 0 AON 2 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku an                      | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, nach dem Startfenster) (40 Uebergaenge), kuerzeste Folge 23 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      C6 geladen, U1-UVLO gut      | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster losgelassen           | Akku 1 AON 3 U16 EIN/Losl.    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Losl.    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku an                      | Akku 1 AON 3 U16 Sperrzeit    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 Sperrzeit    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 AUS          KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 3 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      AON sinkt weiter             | Akku 0 AON 2 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku an                      | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Linux Lebenszeichen da       | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 02 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 02 | ARMED 0 GATE 0 mbus 0 chop 0
+      U21 Startfenster endet       | Akku 0 AON 3 U16 EIN/Ausblend KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 02 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 0 AON 3 U16 EIN/Ausblend KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 02 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 0 AON 3 U16 EIN/Ausblend KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 1 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 02 | ARMED 0 GATE 0 mbus 0 chop 0
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch, im Startfenster) (5758 Uebergaenge), kuerzeste Folge 11 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      C6 geladen, U1-UVLO gut      | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      AON sinkt weiter             | Akku 0 AON 2 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku an                      | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 0 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch, nach dem Startfenster) (4000 Uebergaenge), kuerzeste Folge 15 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      C6 geladen, U1-UVLO gut      | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U26 gibt frei                | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 1 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      ESP32 gestartet              | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 1 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 1 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+      U21 Startfenster endet       | Akku 0 AON 3 U16 EIN/wartet   KILL 1 Fenster 0 Fehler 0 SEEN 1 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+      AON sinkt weiter             | Akku 0 AON 2 U16 EIN/Losl.    KILL 1 Fenster 0 Fehler 0 SEEN 1 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku an                      | Akku 1 AON 3 U16 EIN/Losl.    KILL 1 Fenster 0 Fehler 0 SEEN 1 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+      Akku ab                      | Akku 0 AON 3 U16 EIN/Losl.    KILL 1 Fenster 0 Fehler 0 SEEN 1 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 0 AON 3 U16 EIN/Losl.    KILL 1 Fenster 0 Fehler 0 SEEN 1 | EIN 1 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 1 lc 0 LOCKED     ff 20 | ARMED 0 GATE 0 mbus 0 chop 0
+Gesamtmodell: huelle akku halte=118 kurz
+  81364 diskrete Zustaende, 81364 Zonen, 1546941 Uebergaenge, Tiefe 36
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, im Startfenster) (140 Uebergaenge), kuerzeste Folge 9 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, nach dem Startfenster) (24 Uebergaenge), kuerzeste Folge 23 Ereignisse:
+Gesamtmodell: huelle akku halte=122 kurz
+  85204 diskrete Zustaende, 85204 Zonen, 1697734 Uebergaenge, Tiefe 36
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, im Startfenster) (140 Uebergaenge), kuerzeste Folge 9 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, nach dem Startfenster) (24 Uebergaenge), kuerzeste Folge 23 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch, im Startfenster) (1340 Uebergaenge), kuerzeste Folge 11 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch, nach dem Startfenster) (896 Uebergaenge), kuerzeste Folge 15 Ereignisse:
+Gesamtmodell: huelle haupt u4 r11
+  42640 diskrete Zustaende, 42640 Zonen, 723542 Uebergaenge, Tiefe 43
+  VERLETZT: R11 3,3-V-Einbruch bei eingeschaltetem Hauptweg wird nicht gespeichert (U55 nicht scharf) (7918 Uebergaenge), kuerzeste Folge 17 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      C6 geladen, U1-UVLO gut      | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U26 gibt frei                | Akku 1 AON 3 U16 EIN/wartet   KILL 1 Fenster 1 Fehler 0 SEEN 1 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster losgelassen           | Akku 1 AON 3 U16 EIN/Losl.    KILL 1 Fenster 1 Fehler 0 SEEN 1 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U1 loest aus (verriegelt)    | Akku 1 AON 3 U16 Sperrzeit    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 Sperrzeit    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 AUS          KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U4 verriegelt                | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 1 5V 3 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 1 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+Gesamtmodell: j11 r11
+  56176 diskrete Zustaende, 797918 Zonen, 5986546 Uebergaenge, Tiefe 66
+  VERLETZT: R11 3,3-V-Einbruch bei eingeschaltetem Hauptweg wird nicht gespeichert (U55 nicht scharf) (81956 Uebergaenge), kuerzeste Folge 8 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U17 gibt frei                | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      C6 geladen, U1-UVLO gut      | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Taster gedrueckt             | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      J11 Fremdspeisung an         | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U26 gibt frei                | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 1 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+      J11 Fremdspeisung ab         | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 0 RST 0 | ESP 0 HOLD 0 lc 0 LOCKED     ff 00 | ARMED 0 GATE 0 mbus 0 chop 0
+
+=== C. Neustart per Taster aus jedem erreichbaren Zustand
+Gesamtmodell: huelle haupt u4 esp strategie=5500 kurz
+  124708 diskrete Zustaende, 124708 Zonen, 2587520 Uebergaenge, Tiefe 51
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 9211 Zonen
+  17150 diskrete Zustaende, 17150 Zonen, 98496 Uebergaenge, Tiefe 18
+  keine Regel verletzt
+Gesamtmodell: huelle akku haupt strategie=5500 kurz
+  212384 diskrete Zustaende, 212384 Zonen, 4783181 Uebergaenge, Tiefe 48
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 4436 Zonen
+  6544 diskrete Zustaende, 6544 Zonen, 49715 Uebergaenge, Tiefe 18
+  keine Regel verletzt
+Gesamtmodell: huelle linux motion strategie=5500 kurz
+  293768 diskrete Zustaende, 293768 Zonen, 6332887 Uebergaenge, Tiefe 53
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 6526 Zonen
+  10995 diskrete Zustaende, 10995 Zonen, 70017 Uebergaenge, Tiefe 18
+  keine Regel verletzt
+Gesamtmodell: huelle haupt c6voll halte=50 strategie=1000 kurz
+  8576 diskrete Zustaende, 8576 Zonen, 99348 Uebergaenge, Tiefe 29
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 1000 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 513 Zonen
+  1222 diskrete Zustaende, 1222 Zonen, 6482 Uebergaenge, Tiefe 17
+  VERLETZT: Neustart misslingt: EIN=0 ESP=0 lc=0 HOLD=0 SYS=0 U4=0 (1 Zonen), kuerzeste Folge 11 Ereignisse:
+Gesamtmodell: huelle haupt c6voll halte=50 strategie=300 kurz
+  8576 diskrete Zustaende, 8576 Zonen, 99348 Uebergaenge, Tiefe 29
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 300 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 513 Zonen
+  1229 diskrete Zustaende, 1229 Zonen, 6501 Uebergaenge, Tiefe 17
+  VERLETZT: Neustart misslingt: EIN=0 ESP=0 lc=0 HOLD=0 SYS=0 U4=0 (2 Zonen), kuerzeste Folge 8 Ereignisse:
+Gesamtmodell: huelle akku haupt strategie=1000 kurz
+  212384 diskrete Zustaende, 212384 Zonen, 4783181 Uebergaenge, Tiefe 48
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 1000 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 4436 Zonen
+  6733 diskrete Zustaende, 6733 Zonen, 50883 Uebergaenge, Tiefe 17
+  VERLETZT: Neustart misslingt: EIN=0 ESP=0 lc=0 HOLD=0 SYS=0 U4=0 (1 Zonen), kuerzeste Folge 11 Ereignisse:
+Gesamtmodell: huelle j11 strategie=5500
+  56176 diskrete Zustaende, 56176 Zonen, 751018 Uebergaenge, Tiefe 48
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 3839 Zonen
+  7551 diskrete Zustaende, 7551 Zonen, 39188 Uebergaenge, Tiefe 21
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=2 HOLD=0 SYS=0 U4=0 (28 Zonen), kuerzeste Folge 11 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Losl.    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN          KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U21 Startfenster endet       | Akku 1 AON 3 U16 Sperrzeit    KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Systembus unter 22 V         | Akku 1 AON 3 U16 Sperrzeit    KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 Sperrzeit    KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=2 HOLD=0 SYS=1 U4=0 (24 Zonen), kuerzeste Folge 10 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 AUS          KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 AUS/Entprell KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Losl.    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN          KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U21 Startfenster endet       | Akku 1 AON 3 U16 Sperrzeit    KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 Sperrzeit    KILL 0 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 1 U4 0 5V 3 3V3 1 RST 1 | ESP 2 HOLD 0 lc 2 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+  VERLETZT: Neustart misslingt: EIN=1 ESP=2 lc=1 HOLD=1 SYS=2 U4=0 (8 Zonen), kuerzeste Folge 10 Ereignisse:
+      Anfang                       | Akku 1 AON 3 U16 AUS          KILL 1 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 AUS          KILL 1 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 AUS/Entprell KILL 1 Fenster 0 Fehler 0 SEEN 0 | EIN 0 U1 0 SYS 0 U4 0 5V 0 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Fehlererfassung R262/C254    | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 1 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      5-V-Wandler                  | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 EIN/Ausblend KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN/Losl.    KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U16 Zeit                     | Akku 1 AON 3 U16 EIN          KILL 1 Fenster 1 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      U21 Startfenster endet       | Akku 1 AON 3 U16 EIN          KILL 1 Fenster 0 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+      Anwender                     | Akku 1 AON 3 U16 EIN          KILL 1 Fenster 0 Fehler 0 SEEN 0 | EIN 1 U1 1 SYS 2 U4 0 5V 2 3V3 1 RST 1 | ESP 2 HOLD 1 lc 1 LOCKED     ff 27 | ARMED 0 GATE 0 mbus 0 chop 0
+Gesamtmodell: huelle j11 esp strategie=5500 kurz
+  168472 diskrete Zustaende, 168472 Zonen, 3036730 Uebergaenge, Tiefe 49
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 12737 Zonen
+  27309 diskrete Zustaende, 27309 Zonen, 132176 Uebergaenge, Tiefe 21
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=2 HOLD=0 SYS=0 U4=0 (28 Zonen), kuerzeste Folge 11 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=2 HOLD=0 SYS=1 U4=0 (24 Zonen), kuerzeste Folge 10 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=3 lc=2 HOLD=0 SYS=0 U4=0 (36 Zonen), kuerzeste Folge 14 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=1 ESP=2 lc=1 HOLD=1 SYS=2 U4=0 (8 Zonen), kuerzeste Folge 10 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=1 ESP=3 lc=0 HOLD=1 SYS=2 U4=0 (48 Zonen), kuerzeste Folge 10 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=1 ESP=3 lc=1 HOLD=1 SYS=2 U4=0 (48 Zonen), kuerzeste Folge 10 Ereignisse:
+
+=== D. Vorgeschlagene Abhilfen im selben Modell
+--- B07-01, Rev B: AON_RESET_N setzt bei eingeschaltetem U16 das Latch U23
+Gesamtmodell: huelle akku j11 haupt u4 esp u23 grenze=6000000 kurz
+  2002656 diskrete Zustaende, 2002656 Zonen, 62432621 Uebergaenge, Tiefe 56
+  keine Regel verletzt
+--- B07-01, Firmware: HOLD loesen, wenn der Systembus nach dem Hochlauf fehlt (Ueberabschaetzung; genau gerechnet in T09_takt.txt, fwbus: nach dem Startfenster kein Selbststart mehr)
+Gesamtmodell: huelle akku fwsys kurz
+  354120 diskrete Zustaende, 354120 Zonen, 23816737 Uebergaenge, Tiefe 47
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, im Startfenster) (132 Uebergaenge), kuerzeste Folge 9 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V aus, nach dem Startfenster) (40 Uebergaenge), kuerzeste Folge 23 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch, im Startfenster) (23672 Uebergaenge), kuerzeste Folge 11 Ereignisse:
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (ohne J11, 3,3 V steht noch, nach dem Startfenster) (18400 Uebergaenge), kuerzeste Folge 18 Ereignisse:
+--- B07-04: LTC6993-2 (nachtriggerbar)
+Gesamtmodell: huelle haupt c6voll halte=50 u21 strategie=1000 kurz
+  7682 diskrete Zustaende, 7682 Zonen, 80484 Uebergaenge, Tiefe 28
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 1000 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 453 Zonen
+  976 diskrete Zustaende, 976 Zonen, 4672 Uebergaenge, Tiefe 18
+  keine Regel verletzt
+Gesamtmodell: huelle haupt c6voll halte=50 u21 strategie=300 kurz
+  7682 diskrete Zustaende, 7682 Zonen, 80484 Uebergaenge, Tiefe 28
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 300 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 453 Zonen
+  983 diskrete Zustaende, 983 Zonen, 4684 Uebergaenge, Tiefe 18
+  VERLETZT: Neustart misslingt: EIN=0 ESP=0 lc=0 HOLD=0 SYS=0 U4=0 (1 Zonen), kuerzeste Folge 9 Ereignisse:
+--- B07-05: U55 ueber den Pegel; darunter zum Vergleich die gelieferte Schaltung
+Gesamtmodell: huelle haupt u4 j11 r11 u55 kurz
+  112068 diskrete Zustaende, 112068 Zonen, 1998056 Uebergaenge, Tiefe 43
+  keine Regel verletzt
+Gesamtmodell: huelle haupt u4 j11 r11 kurz
+  127812 diskrete Zustaende, 127812 Zonen, 2324692 Uebergaenge, Tiefe 43
+  VERLETZT: R11 3,3-V-Einbruch bei eingeschaltetem Hauptweg wird nicht gespeichert (U55 nicht scharf) (24496 Uebergaenge), kuerzeste Folge 8 Ereignisse:
+--- B07-05: Firmware startet 1 s nach dem Loesen von HOLD neu, allein und zusammen mit HOLD loesen bei fehlendem Systembus
+Gesamtmodell: huelle j11 fwneu strategie=5500 kurz
+  57760 diskrete Zustaende, 57760 Zonen, 1061292 Uebergaenge, Tiefe 48
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 3921 Zonen
+  7813 diskrete Zustaende, 7813 Zonen, 52559 Uebergaenge, Tiefe 25
+  VERLETZT: Neustart misslingt: EIN=0 ESP=1 lc=0 HOLD=0 SYS=0 U4=0 (12 Uebergaenge), kuerzeste Folge 12 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=1 lc=0 HOLD=0 SYS=1 U4=0 (20 Uebergaenge), kuerzeste Folge 11 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=0 HOLD=1 SYS=0 U4=0 (18 Uebergaenge), kuerzeste Folge 13 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=0 HOLD=1 SYS=1 U4=0 (17 Uebergaenge), kuerzeste Folge 12 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=2 HOLD=0 SYS=0 U4=0 (24 Uebergaenge), kuerzeste Folge 11 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=0 ESP=2 lc=2 HOLD=0 SYS=1 U4=0 (28 Uebergaenge), kuerzeste Folge 10 Ereignisse:
+  VERLETZT: Neustart misslingt: EIN=1 ESP=2 lc=1 HOLD=1 SYS=2 U4=0 (10 Uebergaenge), kuerzeste Folge 10 Ereignisse:
+Gesamtmodell: huelle j11 fwsys fwneu strategie=5500 kurz
+  60944 diskrete Zustaende, 60944 Zonen, 806177 Uebergaenge, Tiefe 49
+  Strategie: loslassen 1 s, falls ein: 11 s druecken und loslassen, 5500 ms warten, 0,5 s druecken, nach 9 s muss das Geraet laufen
+  Startmenge: 4491 Zonen
+  7900 diskrete Zustaende, 7900 Zonen, 46311 Uebergaenge, Tiefe 18
+  keine Regel verletzt
+Gesamtmodell: huelle haupt linux fwsys fwneu kurz grenze=6000000
+  275844 diskrete Zustaende, 275844 Zonen, 33602589 Uebergaenge, Tiefe 54
+  keine Regel verletzt

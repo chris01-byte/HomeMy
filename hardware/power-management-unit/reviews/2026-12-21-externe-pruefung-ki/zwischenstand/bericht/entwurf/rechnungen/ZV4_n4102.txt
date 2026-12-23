@@ -1,0 +1,20 @@
+== kurzer Tastendruck (Arme oben, Zustand ENABLED)
+  wörtlich Z. 111: bewegen nur in ENABLED                        Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 10.02 s, Arme 100 % oben -> Arme fallen
+  T07-02/W09-06: Sollwerte verwerfen beim Verlassen von ENABLED  Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 10.02 s, Arme 100 % oben -> Arme fallen
+  BS-01 (W09-04): Typ 4 höchstens 50 ms nach Verlassen von ENABLED Ablage beginnt nie;       Gelenke ohne Moment nach 0.16 s;  Gate zu nach 10.02 s, Arme 100 % oben -> Arme fallen
+  berichtigt: weder ENABLED noch STOPPING_PLANNED                Ablage beginnt 0.16 s;    Gelenke ohne Moment nach -;       Gate zu nach  4.18 s, Arme   0 % oben -> Arme abgelegt
+== MOTION_STOP_PLANNED (Arme oben, Zustand ENABLED)
+  wörtlich Z. 111: bewegen nur in ENABLED                        Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 10.00 s, Arme 100 % oben -> Arme fallen
+  T07-02/W09-06: Sollwerte verwerfen beim Verlassen von ENABLED  Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 10.00 s, Arme 100 % oben -> Arme fallen
+  BS-01 (W09-04): Typ 4 höchstens 50 ms nach Verlassen von ENABLED Ablage beginnt nie;       Gelenke ohne Moment nach 0.06 s;  Gate zu nach 10.00 s, Arme 100 % oben -> Arme fallen
+  berichtigt: weder ENABLED noch STOPPING_PLANNED                Ablage beginnt 0.06 s;    Gelenke ohne Moment nach -;       Gate zu nach  4.08 s, Arme   0 % oben -> Arme abgelegt
+== Platine 75 °C (Arme oben, Zustand ENABLED)
+  wörtlich Z. 111: bewegen nur in ENABLED                        Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 12.00 s, Arme 100 % oben -> Arme fallen
+  T07-02/W09-06: Sollwerte verwerfen beim Verlassen von ENABLED  Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 12.00 s, Arme 100 % oben -> Arme fallen
+  BS-01 (W09-04): Typ 4 höchstens 50 ms nach Verlassen von ENABLED Ablage beginnt nie;       Gelenke ohne Moment nach 2.05 s;  Gate zu nach 12.00 s, Arme 100 % oben -> Arme fallen
+  berichtigt: weder ENABLED noch STOPPING_PLANNED                Ablage beginnt 2.05 s;    Gelenke ohne Moment nach -;       Gate zu nach  6.08 s, Arme   0 % oben -> Arme abgelegt
+== Linux SHUTTING_DOWN (Arme oben, Zustand ENABLED)
+  wörtlich Z. 111: bewegen nur in ENABLED                        Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 10.08 s, Arme 100 % oben -> Arme fallen
+  T07-02/W09-06: Sollwerte verwerfen beim Verlassen von ENABLED  Ablage beginnt nie;       Gelenke ohne Moment nach -;       Gate zu nach 10.08 s, Arme 100 % oben -> Arme fallen
+  BS-01 (W09-04): Typ 4 höchstens 50 ms nach Verlassen von ENABLED Ablage beginnt nie;       Gelenke ohne Moment nach 0.13 s;  Gate zu nach 10.08 s, Arme 100 % oben -> Arme fallen
+  berichtigt: weder ENABLED noch STOPPING_PLANNED                Ablage beginnt 0.13 s;    Gelenke ohne Moment nach -;       Gate zu nach  4.18 s, Arme   0 % oben -> Arme abgelegt

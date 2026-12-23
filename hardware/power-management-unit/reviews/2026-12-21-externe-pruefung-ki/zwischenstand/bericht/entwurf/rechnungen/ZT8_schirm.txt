@@ -1,0 +1,23 @@
+1) Masse geerdet, C245 = 1 nF C0G (Kapazitaet spannungsunabhaengig), Schirmkabel 0 / 2 / 4 m mit 100 pF/m gegen Umgebung
+    2000 V:  261 V,  222 V,  194 V   Toleranz C245 -5 %:  273 V
+    4000 V:  522 V,  444 V,  387 V   Toleranz C245 -5 %:  545 V
+    8000 V: 1043 V,  889 V,  774 V   Toleranz C245 -5 %: 1091 V
+   15000 V: 1957 V, 1667 V, 1452 V   Toleranz C245 -5 %: 2045 V
+2) Statt dessen 4,7 nF X7R 1 kV: C(V) = C0/(1+(V/V0)^2) mit Verlust 30 % / 60 % bei 1 kV (Annahme; Kennlinie liegt nicht vor), Toleranz -10 %
+    4000 V: ideal 124 V;  -10 % und 30 % Verlust 137 V;  -10 % und 60 % Verlust 138 V
+    8000 V: ideal 247 V;  -10 % und 30 % Verlust 277 V;  -10 % und 60 % Verlust 284 V
+   15000 V: ideal 464 V;  -10 % und 30 % Verlust 533 V;  -10 % und 60 % Verlust 590 V
+3) Roboter frei stehend: Koerperkapazitaet Cr von LOGIC_GND gegen Erde in Reihe
+   C245 1.0 nF, Cr  100 pF: an C245  453 V (8 kV),  849 V (15 kV)
+   C245 1.0 nF, Cr  200 pF: an C245  632 V (8 kV), 1184 V (15 kV)
+   C245 1.0 nF, Cr 1000 pF: an C245  923 V (8 kV), 1731 V (15 kV)
+   C245 4.7 nF, Cr  100 pF: an C245  101 V (8 kV),  189 V (15 kV)
+   C245 4.7 nF, Cr  200 pF: an C245  143 V (8 kV),  269 V (15 kV)
+   C245 4.7 nF, Cr 1000 pF: an C245  216 V (8 kV),  405 V (15 kV)
+4) R245 1 MOhm: Energie je Entladung 0,5 C U^2 = 0.54 mJ bei 1,04 kV; Spitzenleistung 1.1 W; Zeitkonstante 1.15 ms (1 nF) bzw. 4.8 ms (4,7 nF)
+   Yageo RC0805: 150 V dauernd, 300 V Ueberlast, 300 V Isolation; Vishay RCV0805 e3 1 MOhm: 400 V dauernd, 800 V fuer 1 s (Dok. 20054, S. 1 und 5)
+5) Durchschlag der 0,202-mm-Luecke CHASSIS - J17.1/J17.2/J17.3 in Luft, homogenes Feld, U[kV] = 24,36 d + 6,72 sqrt(d), d in cm, 1 bar:
+   0.202 mm: 1.45 kV
+   0.225 mm: 1.56 kV
+   0.500 mm: 2.72 kV
+6) erster Stromstoss: 8 kV -> 30 A in 0,8 ns; Bahnweg C245 24..41 mm und Bauteil zusammen 15..30 nH -> 562..1125 V zusaetzlich fuer rund 1 ns

@@ -124,6 +124,10 @@ def bauen(ziel):
             continue
         for a in d['abhilfen']:
             abh[a['thema']] = a
+    for t, a in abh.items():  # Zeitpunkt: letzte Festlegung im Änderungspaket
+        if a.get('wann') and a['wann'] != schwer[t]['wann']:
+            print('Zeitpunkt nach Änderungspaket:', t, schwer[t]['wann'], '->', a['wann'])
+            schwer[t]['wann'] = a['wann']
     fehlt = [t for t in themen if t not in bef or t not in schwer]
     if fehlt:
         sys.exit('Endfassung oder Schwere fehlt: %s' % fehlt)

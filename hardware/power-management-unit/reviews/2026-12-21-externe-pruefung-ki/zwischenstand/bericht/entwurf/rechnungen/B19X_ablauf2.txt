@@ -1,0 +1,7 @@
+B11: Taster erkannt nach 0.00 s, LED „fährt herunter“, Selbsthaltung gelöst 90.0 s danach (Soll 90 s)
+B13: 33.4 V -> 0x101 nach 10.0 s
+B14: 32.9 V -> 0x102 nach 5.0 s
+B15: 31.4 V -> 0x103 nach 5.0 s
+B15: Selbsthaltung gelöst nach 90.0 s; Spannungseinbruch 0x0104 gemeldet: False
+B17: Befehl endet mit „installiert, nicht bestätigt: Ohne Bestätigung kehrt die PMU nach der Frist zur vorherigen Version zurück.“; Version 0.1.2, Rücknahme 28 s nach Befehlsende, danach Version 0.1.1, noch eingeschaltet: True
+Stufe C mit J14 offen (CHOP_FAULT_N low rund 30 ms nach dem Hochlauf): Freigabe angenommen, danach Antriebe gesperrt, Sperrgründe ['Fehler wartet auf Quittung'], Ereignis 0x0404 True

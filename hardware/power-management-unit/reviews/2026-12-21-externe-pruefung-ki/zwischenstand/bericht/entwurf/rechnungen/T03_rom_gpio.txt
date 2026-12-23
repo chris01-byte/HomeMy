@@ -1,0 +1,45 @@
+rom.dis : 20 Funktionen
+   SelectSpiFunction                            IO_MUX+0x78 IO_MUX+0x7c IO_MUX+0x80 IO_MUX+0x84
+   Uart_Init                                    IO_MUX+0xb0 IO_MUX+0xb4
+   boot_prepare                                 GPIO+0x38
+   esp_rom_config_pad_power_select              IO_MUX+0x0
+   esp_rom_spiflash_select_qio_pins             IO_MUX+0x70 IO_MUX+0x74
+   ets_is_print_boot                            GPIO+0x38
+   gpio_input_get                               GPIO+0x3c
+   gpio_input_get_high                          GPIO+0x40
+   gpio_matrix_out                              GPIO+0x24 GPIO+0x30
+   gpio_output_disable                          GPIO+0x20 GPIO+0x2c
+   gpio_output_enable                           GPIO+0x20 GPIO+0x2c
+   gpio_output_set                              GPIO+0x24 GPIO+0x28 GPIO+0x8 GPIO+0xc
+   gpio_output_set_high                         GPIO+0x14 GPIO+0x18 GPIO+0x30 GPIO+0x34
+   gpio_pad_hold                                PAD_HOLD+0xd8 PAD_HOLD+0xdc
+   gpio_pad_unhold                              PAD_HOLD+0xd8 PAD_HOLD+0xdc
+   gpio_pin_wakeup_disable                      GPIO+0x74
+   main                                         GPIO+0x38
+   spi_slave_rom_init                           IO_MUX+0x28 IO_MUX+0x2c IO_MUX+0x30 IO_MUX+0x34 IO_MUX+0x38 IO_MUX+0x3c
+   uart_usb_print_status_update                 GPIO+0x38
+   usb_otg_get_phy                              GPIO+0x38
+boot.dis : 1 Funktionen
+   rtc_clk_32k_enable                           RTC_IO+0xc0
+app.dis : 21 Funktionen
+   esp_deep_sleep_wakeup_io_reset               PAD_HOLD+0xd8 PAD_HOLD+0xe0
+   esp_restart_noos                             GPIO+0x154
+   gpio_config                                  IO_MUX+0x4
+   gpio_config_as_analog                        IO_MUX+0x4
+   gpio_func_sel                                IO_MUX+0x4
+   gpio_hal_intr_enable_on_core                 GPIO+0x0
+   gpio_hold_dis                                PAD_HOLD+0xdc
+   gpio_hold_en                                 PAD_HOLD+0xdc
+   gpio_input_disable$isra$0                    IO_MUX+0x4
+   gpio_input_enable                            IO_MUX+0x4
+   gpio_output_disable                          IO_MUX+0x4
+   gpio_output_enable                           GPIO+0x554 IO_MUX+0x4
+   gpio_pulldown_dis                            IO_MUX+0x4
+   gpio_pullup_dis                              IO_MUX+0x4
+   rmt_new_tx_channel                           GPIO+0x0 IO_MUX+0x4
+   rtc_clk_32k_disable_external                 IO_MUX+0x40 PAD_HOLD+0xd8
+   rtc_clk_32k_enable                           RTC_IO+0xc0 RTC_IO+0xc4
+   rtc_gpio_hold_dis                            PAD_HOLD+0xd8
+   rtc_gpio_hold_en                             PAD_HOLD+0xd8
+   rtcio_hal_set_direction                      RTC_IO+0x0
+   s_flash_init_mxic                            IO_MUX+0x78

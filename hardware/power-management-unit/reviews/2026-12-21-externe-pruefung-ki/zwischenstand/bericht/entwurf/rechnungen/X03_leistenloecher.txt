@@ -1,0 +1,24 @@
+Leiste | Loch bei (x|y) | Abstand zum Rand | Kupfer im Umkreis 1,5 mm (Bohrung 2,4 mm + 0,3 mm) je Lage | Kupfer auf B.Cu im Umkreis 2,2 mm (Schraubenkopf)
+J7  | (271.50|113.08) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: BATT_N; B.Cu: frei | B.Cu: frei
+J7  | (271.50| 97.84) neben Pin 2 |  8.5 mm | F.Cu: DRIVE_N; In1: LOGIC_GND; In2: BATT_N; B.Cu: frei | B.Cu: frei
+J8  | (271.50|139.08) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: LIFT_N; In2: LIFT_N; B.Cu: frei | B.Cu: frei
+J8  | (271.50|123.84) neben Pin 2 |  8.5 mm | F.Cu: frei; In1: LIFT_N; In2: LIFT_N; B.Cu: frei | B.Cu: frei
+J12 | (271.50|165.08) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: frei; B.Cu: frei | B.Cu: frei
+J12 | (271.50|149.84) neben Pin 2 |  8.5 mm | F.Cu: frei; In1: LIFT_N; In2: LIFT_N; B.Cu: frei | B.Cu: frei
+J15 | (271.50|191.08) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: frei; B.Cu: frei | B.Cu: frei
+J15 | (271.50|175.84) neben Pin 2 |  8.5 mm | F.Cu: MOTION_BUS_P; In1: LOGIC_GND; In2: frei; B.Cu: frei | B.Cu: frei
+J14 | (271.50|217.08) neben Pin 1 |  8.5 mm | F.Cu: MOTION_BUS_P; In1: LOGIC_GND; In2: frei; B.Cu: frei | B.Cu: frei
+J14 | (271.50|201.84) neben Pin 2 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: frei; B.Cu: frei | B.Cu: frei
+J9  | (  8.50|153.92) neben Pin 1 |  8.5 mm | F.Cu: BATT_N; In1: I2C_SCL, LOGIC_GND; In2: BATT_N, I2C_SDA; B.Cu: BATT_N | B.Cu: BATT_N
+J9  | (  8.50|169.16) neben Pin 2 |  8.5 mm | F.Cu: frei; In1: I2C_SCL, LOGIC_GND; In2: BATT_N, I2C_SDA; B.Cu: PC_N | B.Cu: PC_N
+J10 | (  8.50|179.92) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: I2C_SCL, LOGIC_GND; In2: BATT_N, I2C_SDA; B.Cu: frei | B.Cu: frei
+J10 | (  8.50|195.16) neben Pin 2 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: BATT_N, I2C_SDA, LOGIC_BUCK_N; B.Cu: I2C_SCL | B.Cu: I2C_SCL
+J11 | (  8.50|205.92) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: V5V; In2: BATT_N, I2C_SDA; B.Cu: frei | B.Cu: frei
+J11 | (  8.50|221.16) neben Pin 2 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: BATT_N, I2C_SDA; B.Cu: LOGIC_5V_N | B.Cu: LOGIC_5V_N
+J18 | (104.92|251.50) neben Pin 1 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND; In2: V3V3; B.Cu: LOGIC_5V_N, LOGIC_GND | B.Cu: LOGIC_5V_N, LOGIC_GND
+J18 | (125.24|251.50) neben Pin 3 |  8.5 mm | F.Cu: frei; In1: LOGIC_GND, TEMP_MOTION_ADC; In2: V3V3; B.Cu: LOGIC_5V_N, LOGIC_GND | B.Cu: LOGIC_5V_N, LOGIC_GND
+
+Hebel: Zug am Kabel in Steckrichtung greift in der Steckerachse an, rund 8 mm ueber der Platine; Stuetze ist die Vorderkante des Koerpers 10,05 mm vor der Pinreihe
+  Zug  12 N: Kippmoment 0.10 N·m, Zugkraft je Loetstift rund    5 N, Schub je Stift    6 N
+  Zug  30 N: Kippmoment 0.24 N·m, Zugkraft je Loetstift rund   12 N, Schub je Stift   15 N
+  Zug  50 N: Kippmoment 0.40 N·m, Zugkraft je Loetstift rund   20 N, Schub je Stift   25 N

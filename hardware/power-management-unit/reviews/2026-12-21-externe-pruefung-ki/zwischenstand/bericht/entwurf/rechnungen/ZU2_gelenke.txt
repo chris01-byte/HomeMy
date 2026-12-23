@@ -1,0 +1,16 @@
+W09-01: Weg eines Gelenks 5 s nach dem letzten Sollwert, v_set 1 rad/s
+   Kp 100, Kd 2:  0.020 rad  (Kd*v/Kp = 0.020)
+   Kp  50, Kd 2:  0.040 rad  (Kd*v/Kp = 0.040)
+   Kp  20, Kd 1:  0.050 rad  (Kd*v/Kp = 0.050)
+   Kp   5, Kd 1:  0.200 rad  (Kd*v/Kp = 0.200)
+   Kp   0, Kd 1:  4.764 rad  laeuft weiter, wie Drehzahlbetrieb (run_mode 2)
+
+N38-02: Eindeutiger Gelenkbereich 360/i, moegliche Stellungen im Arbeitsbereich, groesste Bewegung ohne Strom, die sich mit der letzten bekannten Stellung noch aufloesen laesst (180/i; bei bekannter Fallrichtung 360/i)
+   i    eindeutig   180 Grad  240 Grad  270 Grad   aufloesbar bis
+   1.0     360 Grad   1         1         1        +-180 Grad (Richtung bekannt: 360 Grad)
+   1.5     240 Grad   1         1         2        +-120 Grad (Richtung bekannt: 240 Grad)
+   2.0     180 Grad   1         2         2        +-90 Grad (Richtung bekannt: 180 Grad)
+   2.5     144 Grad   2         2         2        +-72 Grad (Richtung bekannt: 144 Grad)
+   3.0     120 Grad   2         2         3        +-60 Grad (Richtung bekannt: 120 Grad)
+   4.0      90 Grad   2         3         3        +-45 Grad (Richtung bekannt: 90 Grad)
+   Sitzt der absolute Geber nur auf der Motorseite (7,75:1), waere schon ohne Zusatzuntersetzung nur 360/7,75 = 46.5 Grad eindeutig.

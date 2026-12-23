@@ -1,0 +1,84 @@
+Einträge in pmu-events.yaml: 56 | Felder: {'code': 56, 'name': 56, 'bezeichnung': 56, 'stufe': 56, 'loeschen': 56, 'wert': 56, 'quelle': 56}
+je Stufe: {'warnung': 14, 'abschalten': 5, 'stopp': 12, 'fehler': 9, 'info': 16}
+ab Stufe „stopp“: ['UV_SHUTDOWN', 'DIP_STOP', 'OV_STOP', 'OV_NO_CHOPPER_STOP', 'I_STOP', 'IDLE_CURRENT', 'T_STOP', 'T_SHUTDOWN', 'T_SENSOR_INVALID', 'HW_MAIN_FAULT', 'HW_MOTION_OVERCURRENT', 'HW_MOTION_OVERTEMP', 'HW_CHOP_FAULT', 'CHOP_NOT_READY', 'PERMIT_LOOP_OPEN', 'LATCH_CLEARED', 'MOTION_SWITCH_DEFECT', 'RAMP_TIMEOUT', 'HEARTBEAT_LOST', 'LINUX_START_TIMEOUT', 'LINUX_LOST_POWEROFF', 'IDLE_POWEROFF', 'HALL_SIGNAL_INVALID', 'PARAM_SET_INVALID', 'SELF_TEST_FAILED', 'MEAS_INVALID'] 26
+ab Stufe „fehler“ (nur daraus macht der Ablaufverwalter E-PWR-xxxx): 14
+Für „auto“, „quittung“, „neustart“: {('warnung', 'auto'): 14, ('abschalten', 'neustart'): 5, ('stopp', 'auto'): 7, ('stopp', 'quittung'): 5, ('fehler', 'quittung'): 2, ('fehler', 'auto'): 5, ('fehler', 'neustart'): 2, ('info', 'auto'): 16}
+Messwerte auf der Seite: 13 [('batt_v', 'Akku', 'V'), ('batt_a', 'Akkustrom', 'A'), ('soc_pct', 'Ladestand', '%'), ('charge_a', 'Ladestrom', 'A'), ('sys_v', 'Systembus', 'V'), ('motion_v', 'Motion-Bus', 'V'), ('motion_a', 'Antriebsstrom', 'A'), ('no_load_v', 'Akku ohne Last', 'V'), ('th20_c', 'Platine TH20', '°C'), ('th21_c', 'Platine TH21', '°C'), ('j15_c', 'Bremswiderstand', '°C'), ('ina_c', 'Messchip', '°C'), ('energy_wh', 'Energie seit Start', 'Wh')]
+charge_mah in app.js: False | in protocol.py: True
+== Suche Restzeit remaining|restzeit|time.to.empty|laufzeit|time_left|autonom|reichweite
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:106: - electronic hard faults latch and do not autonomously repeat retries.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:230: Detailed voltage, signed current, power, energy, state of charge, remaining time, temperatures, faults, and time plots are shown through the Linux diagnostic application.
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:87: The Linux diagnostic application displays voltage, signed current, power, accumulated energy and charge, estimated state of charge, remaining time, temperatures, protecti
+  arbeit/nachgereicht/src/homemy_pmu_service/README.md:10: | Vertrag | `contracts/hardware/pmu-can-interface.md`, Tabellen `pmu-parameters.yaml` und `pmu-events.yaml` (werden zur Laufzeit gelesen, nicht abgeschrieben) |
+  arbeit/nachgereicht/src/homemy_pmu_service/README.md:64: **Anbindung an die Robotersoftware** (`contracts/ros/pmu-linux.md`): Der Dienst öffnet eine lokale Schnittstelle (`/run/homemy/pmu.sock` unter systemd, sonst im Laufzeito
+== Suche Leistung power_w|leistung|\bwatt\b|batt_v *\* *batt_a|\bpower\b[^-]
+  paket/contracts/hardware/pmu-can-interface.md:9: All data exchanged between the onboard Linux computer and the power management unit (PMU): heartbeat, lifecycle state, measured values, events, commands, parameter access
+  paket/contracts/hardware/pmu-can-interface.md:191: | Linux never reports after power-on | LED BOOTING, after `linux_start_timeout_s` LINUX_START_TIMEOUT and FAULT; power stays on, the button still shuts down |
+  paket/contracts/hardware/pmu-can-interface.md:195: | Update interrupted or power lost | previous image stays active |
+  paket/contracts/hardware/pmu-recorder.md:21: - The data is written first and the header last. A power loss during writing leaves a slot without a valid header; it counts as empty. A total power loss before the image
+  paket/contracts/hardware/pmu-recorder.md:61: `firmware/pmu-esp32/test_host/test_recorder.c` and the recorder scenarios in `test_app.c`: trigger level, post time, freeze, trigger index, header and data CRC, slot rota
+  paket/firmware/pmu-esp32/components/pmu_core/include/pmu/lifecycle.h:3: * Power lifecycle of the PMU: self-hold, Linux start window, heartbeat loss, controlled shutdown, idle power-off
+  paket/firmware/pmu-esp32/components/pmu_core/src/recorder.c:196: /* Data first, header last: a recording interrupted by a power loss has no valid header. */
+  paket/firmware/pmu-esp32/test_host/test_app.c:556: CHECK((RESP[3 + 12] | RESP[3 + 13] << 8) == PMU_EV_POWER_ON);                  /* first entry: power on */
+  paket/firmware/pmu-esp32/test_host/test_logic.c:1: /* Host tests: events and log, measurement conversion, threshold monitor, power lifecycle. */
+  paket/firmware/pmu-esp32/test_host/test_logic.c:226: /* ---- power lifecycle ---------------------------------------------------------------------------------------- */
+  paket/firmware/pmu-esp32/test_host/test_recorder.c:104: /* A damaged header (power lost while writing) marks the slot as free. */
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:1: # HomeMy Power Management Unit (PMU) Architecture
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:8: This decision records the agreed battery, power-path, monitoring, regeneration-protection, customer power-button, status-indicator, compute-power, actuator, and communica
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:18: - Only conditions necessary to energize the prototype safely, such as a suitably DC-rated external main fuse and a current-limited bring-up setup, remain gates before pow
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:27: The selected battery is the LERIAN POWER 36 V, 17.5 Ah lithium-ion pack sold as article 36175:
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:57: - no arm brake or counterweight is planned. On complete power loss the arms may hang or fall vertically when the lift is high enough; this is an accepted prototype limita
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:60: The onboard Linux-computer budget is based on the discussed i5-9600K system without a discrete GPU. The measured basic Ubuntu and sensor load was approximately 25 W at th
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:86: The initial MOSFET concept uses two opposing banks with three parallel 100 V N-channel MOSFETs per bank, six MOSFETs total. The desired individual device class is no more
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:114: - INA228, 85 V, 20-bit, bidirectional current/power/energy/charge monitor;
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:122: | Current | Shunt voltage | Shunt power |
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:156: | Above 45 A for more than 1 s | Warning and commanded torque/power reduction |
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:194: ## Customer Power Button and Shutdown
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:196: HomeMy has one customer-facing Power button and no customer-facing mechanical master switch.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:201: 2. The electronic power path starts the ESP32, status LED, and onboard Linux computer.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:205: 6. A short press while running is a controlled shutdown request, not an immediate power cut.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:208: 9. Hardware undervoltage, overcurrent, short circuit, or critical thermal faults may override Linux and remove power.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:209: 10. No fault or power recovery automatically authorizes motion or automatically restarts the robot.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:230: Detailed voltage, signed current, power, energy, state of charge, remaining time, temperatures, faults, and time plots are shown through the Linux diagnostic application.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:234: - The twelve RobStride joint actuators and the ESP32 battery/power controller share a planned 1 Mbit/s classical CAN network.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:259: 1. Full branch power budget with all actuators, compute, and sensors active.
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:273: Principal risks are undocumented motor regeneration, unknown final arm energy, unverified Chinese DC/DC converter capability, MOSFET linear/transient stress, fuse/BMS mis
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:275: Until the complete electronic path is built and validated, retain the developer-controlled supply and shutdown procedure. Real actuators remain disconnected or independen
+  paket/docs/decisions/2026-12-06-pmu-software-first-protection.md:7: The PMU switches off on undervoltage, overvoltage and overcurrent through fixed analog thresholds. The cross-review of 2026-11-16 (GP-15) showed that the main switch reac
+  paket/docs/decisions/2026-12-06-pmu-software-first-protection.md:30: - `contracts/hardware/customer-power-on.md` remains valid: hardware protection may still remove power without waiting for Linux, now only as the backstop.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:12: One customer-facing Power button starts HomeMy as an appliance. There is no customer-facing mechanical master switch. The customer must not start a Linux computer, enter 
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:16: - An ESP32-S3 is the independent power and status controller.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:17: - An LM74930-Q1 with external back-to-back MOSFET banks is the planned electronic main power path.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:28: - A short press while running requests controlled HomeMy shutdown; it does not immediately remove battery power.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:32: - No power recovery causes an automatic restart.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:36: 1. The customer presses the Power button.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:58: - Hardware undervoltage, overcurrent, short circuit, or critical thermal faults may remove power without waiting for Linux.
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:86: Until this contract is implemented, retain the developer-controlled power and shutdown procedure. Removing or disabling customer power automation must leave the independe
+  arbeit/nachgereicht/contracts/ros/lifecycle-manager.md:37: `pmu_bridge` runs with `take_over_shutdown:=true` so that the PMU service does not power off on its own.
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:8: This contract defines how the onboard Linux computer starts, reports state, and stops. It does not replace independent emergency-stop, power, or actuator-safety hardware.
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:12: A customer presses HomeMy's physical Power button once. No Ubuntu login, password, terminal, display, or manual ROS command is required for normal operation. The robot vi
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:42: | BOOTING | Power controller, Linux, and services are starting. | Pulsing blue | Closed |
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:69: Linux and the independent ESP32 power controller exchange a bounded heartbeat and lifecycle state. Loss of heartbeat:
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:81: A controlled shutdown first rejects new work, enters SHUTTING_DOWN, closes the motion gate, sends and verifies the required stop condition, records final state, stops Hom
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:87: The Linux diagnostic application displays voltage, signed current, power, accumulated energy and charge, estimated state of charge, remaining time, temperatures, protecti
+== Suche Handlung recommended.?action|empfohlene.?handlung|handlung|recommended_action|was.?tun|abhilfe|\baction\b
+  arbeit/nachgereicht/contracts/hardware/customer-power-on.md:60: - A hardware protection trip latches until its documented reset conditions and deliberate button action are satisfied.
+  arbeit/nachgereicht/contracts/ros/lifecycle-manager.md:41: Each record has code, severity, component, message, recommended action, time and software version (`system-lifecycle.md`). Published on `/homemy/faults` (`diagnostic_msgs
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:56: Every fault record contains a stable code, severity, affected component, short message, recommended action, time, and software version. The LED strip shows only the coars
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:46: ap.add_argument("action", nargs="?", default="run", choices=["run", "set-password", "update", "poweroff-ready"])
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:49: ap.add_argument("--no-confirm", action="store_true", help="update: do not confirm (rollback test)")
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:50: ap.add_argument("--sim", action="store_true", help="simulated PMU over UDP")
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:60: ap.add_argument("--poweroff-on-request", action="store_true", help="systemctl poweroff on a PMU shutdown request")
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:66: if a.action == "set-password":
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:76: if a.action == "update":
+  arbeit/nachgereicht/src/homemy_pmu_service/homemy_pmu_service/__main__.py:78: if a.action == "poweroff-ready":
+== Suche Teil component|betroffen
+  paket/contracts/hardware/pmu-battery.md:3: Status: proposed (2026-12-19). Part of `pmu-can-interface.md`; implemented in `firmware/pmu-esp32/components/pmu_core/src/battery.c` (host tests and simulated PMU only).
+  paket/contracts/hardware/pmu-recorder.md:3: Status: proposed (2026-12-19). Part of `pmu-can-interface.md`; implemented in `firmware/pmu-esp32/components/pmu_core/src/recorder.c` (host tests only).
+  paket/contracts/hardware/pmu-update.md:3: Status: proposed (2026-12-19). Part of `pmu-can-interface.md` (bulk services 0x10–0x13, command UPDATE_CONFIRM, sequence "Firmware update over CAN"); implemented in `firm
+  paket/firmware/pmu-esp32/README.md:9: | `components/pmu_core/` | plattformunabhängiger Kern in C11, ohne ESP-IDF: Einstellungen mit Grenzen und Regeln (`params`), Parameterzugriff über CAN (`param_service`), 
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:16: - **Revision A** is a complete, functional engineering prototype used to obtain the missing electrical and thermal evidence. Astra is expected to finish its schematic, ex
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:17: - Unknowns that are normal component-design work are selected by Astra from primary manufacturer data. Unknowns caused by missing production mechanics or load measurement
+  paket/docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md:249: - All loss, shunt, and chopper numbers in this record are engineering calculations from the stated initial component values; they are not measurements of completed HomeMy
+  arbeit/nachgereicht/contracts/ros/lifecycle-manager.md:41: Each record has code, severity, component, message, recommended action, time and software version (`system-lifecycle.md`). Published on `/homemy/faults` (`diagnostic_msgs
+  arbeit/nachgereicht/contracts/ros/system-lifecycle.md:56: Every fault record contains a stable code, severity, affected component, short message, recommended action, time, and software version. The LED strip shows only the coars
