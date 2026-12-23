@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Eigene Entwurfsregeln von A4: 42-V-Abstände, Bezugsmasse, Kühlflächen der eFuses; Eintrag in die Regeldatei, Flächen neu füllen.
+
+Aufruf:
+  python3 a4_hv_regel.py text                       Regeltext ausgeben
+  python3 a4_hv_regel.py eintragen <kicad-ordner>   Regeln in die .kicad_dru schreiben (ersetzt die 42-V-Regeln von A3)
+  python3 a4_hv_regel.py fuellen <kicad-ordner>     Flächen mit kicad-cli neu füllen und die Platine speichern
+                                                    (der Füller der Python-Anbindung kennt die Regeldatei nicht)
+
+Gegenüber A3 strenger und vollständiger:
+  Flächen    jede Fläche an einem 42-V-Netz und jede fremde Fläche neben 42-V-Kupfer: 0,50 mm auf den Außenlagen
+  Pads       offene Lötflächen an 42-V-Netzen und fremde Lötflächen neben 42-V-Kupfer: 0,50 mm
+  Bahnen     Bahnen und Vias unter Lötstopplack an 42-V-Netzen: 0,30 mm auf den Außenlagen (IPC-2221C, 31 bis 100 V)
+  Rand       42-V-Kupfer hält auf allen Lagen 2,0 mm zum Platinenrand
+Ausnahmen bestehen nur für die Anschlüsse einzeln benannter Feinraster-Bausteine und für einzeln benannte Bahnen.
+"""
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(HERE, '..', '..', 'rev-a3-layout-280x260', 'werkzeuge')))
+import a3_hv_regel as A3  # noqa: E402
+
+# In A4 hinzugekommen: Netze hinter Reihenwiderständen oder Dioden, die weiter bis zur vollen Busspannung führen
+NEUE_NETZE = ['MAIN_VS', 'CHOP_IN', 'MOTION_CSN_F', 'MOTION_CSP_F', 'SYS_BUS_DAMP',
+              'MAIN_KELVIN_N_TP', 'MAIN_KELVIN_P_TP', 'MOTION_KELVIN_N_TP', 'MOTION_KELVIN_P_TP']
+HV_NETZE = sorted(A3.HV_NETZE + NEUE_NETZE)
+AUSNAHME_ICS = A3.AUSNAHME_ICS
+FLAECHE, PAD, BAHN, RAND = 0.5, 0.5, 0.3, 2.0
+ANFANG = '# 42-V-Abstandsregeln'
+# Kondensatoren an Schwellen- und Zeitgliedern, deren Massepad nur an einer schmalen Bezugsbahn hängt (Signalströme unter 10 mA)
+BEZUGS_PADS = {'C6': 'Unterspannungsteiler von U1', 'C406': 'Unterspannungsteiler von U2'}
+
+
+def regeltext():
+    a = ' || '.join(f"A.NetName == '{n}'" for n in HV_NETZE)
+    t = (f'\n{ANFANG} (A4). Kein Schutzlack. Netzliste, Werte und Begründung der Ausnahmen: werkzeuge/a4_hv_regel.py.\n'
+         '(rule "HV42 tracks and vias under solder mask"\n  (layer outer)\n'
+         f'  (condition "({a}) && A.Net != B.Net")\n  (constraint clearance (min {BAHN}mm)))\n'
+         '(rule "HV42 zones outer layers"\n  (layer outer)\n'
+         f'  (condition "({a}) && A.Net != B.Net && (A.Type == \'Zone\' || B.Type == \'Zone\')")\n  (constraint clearance (min {FLAECHE}mm)))\n'
+         '(rule "HV42 pad clearance outer layers"\n  (layer outer)\n'
+         f'  (condition "({a}) && A.Net != B.Net && (A.Type == \'Pad\' || B.Type == \'Pad\')")\n  (constraint clearance (min {PAD}mm)))\n'
+         '(rule "HV42 board edge"\n'
+         f'  (condition "({a})")\n  (constraint edge_clearance (min {RAND}mm)))\n')
+    t += ('# Bezugs- und Signalmassen an BATT_N: eigene Gruppe statt PWR_TAP_CONTROL. Schutzdioden, eFuse-Masse und Kühlflächen gehören\n'
+          '# nicht hinein; werkzeuge/a4_masse.py prüft die angeschlossenen Lötflächen gegen eine Liste.\n'
+          '(rule "Reviewed BATT_N reference ground"\n'
+          '  (condition "A.memberOfGroup(\'BATT_N_BEZUG\')")\n  (constraint track_width (min 0.2mm))\n  (constraint connection_width (min 0.2mm))\n'
+          '  (constraint via_diameter (min 0.6mm))\n  (constraint hole_size (min 0.3mm)))\n'
+          '# Vias 0,6/0,3 mm in den Kühlflächen von U3 und U4 (je sechs, von der Rückseite verschlossen)\n'
+          '(rule "Reviewed eFuse exposed-pad vias"\n'
+          '  (condition "A.memberOfGroup(\'EFUSE_KUEHLFLAECHE\')")\n'
+          '  (constraint via_diameter (min 0.6mm))\n  (constraint hole_size (min 0.3mm)))\n')
+    for r, grund in BEZUGS_PADS.items():
+        t += (f'# {r}: {grund}\n(rule "Bias/reference pad neck {r}"\n'
+              f'  (condition "A.Type == \'Pad\' && A.memberOfFootprint(\'{r}\') && A.NetName == \'BATT_N\'")\n  (constraint connection_width (min 0.2mm)))\n')
+    for u, grund in AUSNAHME_ICS.items():
+        t += (f'# Ausnahme {u} ({grund}): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.\n'
+              f'(rule "HV42 exception {u} pin pitch and fan-out"\n  (layer outer)\n'
+              f'  (condition "(A.memberOfFootprint(\'{u}\') || A.intersectsCourtyard(\'{u}\')) && '
+              f'(B.memberOfFootprint(\'{u}\') || B.intersectsCourtyard(\'{u}\')) && A.Type != \'Zone\' && B.Type != \'Zone\'")\n'
+              '  (constraint clearance (min 0.2mm)))\n')
+    return t
+
+
+def eintragen(kicad):
+    dru = [f for f in os.listdir(kicad) if f.endswith('.kicad_dru')][0]
+    p = os.path.join(kicad, dru)
+    s = open(p, encoding='utf-8').read()
+    s = s[:re.search(r'\n# 42-V-Abstandsregel', s).start()].rstrip() + '\n'
+    open(p, 'w', encoding='utf-8').write(s + regeltext())
+
+
+if __name__ == '__main__':
+    if len(sys.argv) >= 2 and sys.argv[1] == 'text':
+        print(regeltext())
+    elif len(sys.argv) >= 3 and sys.argv[1] == 'eintragen':
+        eintragen(sys.argv[2])
+        print('Regeln eingetragen')
+    elif len(sys.argv) >= 3 and sys.argv[1] == 'fuellen':
+        n, o = A3.fuellen(sys.argv[2])
+        print(f'Flächen neu gefüllt und gespeichert; DRC dabei: {n} Meldungen, {o} offen')
+    else:
+        sys.exit(__doc__)

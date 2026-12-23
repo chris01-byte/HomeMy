@@ -1,0 +1,16 @@
+{
+  "status": "a4_in_work",
+  "display_status": "A4 IN ARBEIT – DRAFT / NOT RELEASED",
+  "cad_complete": false,
+  "orderable": false,
+  "fabrication_release": false,
+  "assembly_release": false,
+  "production_release": false,
+  "energization_release": false,
+  "base": "rev-a3-layout-280x260, PCB SHA-256 3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+  "work_order": "AENDERUNGSLISTE_A4.md",
+  "drawing_approved_by_owner": "2026-12-23",
+  "physical_tests_performed": false,
+  "independent_review_complete": false,
+  "reason": "Revision of A3. Work in progress: schematic changed, board not yet complete. No order, no assembly, no energization."
+}
