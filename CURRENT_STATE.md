@@ -2,7 +2,7 @@
 
 ## Phase
 
-Architecture, hardware-transfer, navigation, local obstacle-protection, semantic-perception, appliance-lifecycle, and battery/power foundation. The PMU working board is Revision A3, 280 × 260 mm, under `hardware/power-management-unit/rev-a3-layout-280x260` (in work since 2026-12-07, draft, not orderable); Revision A2 next to it stays unchanged as reference. Earlier boards and the old order package were removed on 2026-11-16. The circuit design records, calculations and datasheets remain under `hardware/power-management-unit/rev-a`. A cross-review of 2026-11-16 found 25 findings on A2 (GP-01 to GP-25) and recommends not ordering A2; see `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung`. The owner decisions, the A3 change list and a fabrication cost estimate are under `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`. Production, fabrication, assembly, energization and actuator authorization remain false.
+Architecture, hardware-transfer, navigation, local obstacle-protection, semantic-perception, appliance-lifecycle, and battery/power foundation. The PMU working board is Revision A4, 280 × 260 mm, under `hardware/power-management-unit/rev-a4-layout-280x260` (drawn 2026-12-23, draft, not orderable); Revisions A3 and A2 stay unchanged as reference. Earlier boards and the old order package were removed on 2026-11-16. The circuit design records, calculations and datasheets remain under `hardware/power-management-unit/rev-a`. A cross-review of 2026-11-16 found 25 findings on A2 (GP-01 to GP-25) and recommends not ordering A2; see `hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung`. The owner decisions, A3 change list and cost estimate are under `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`. Production, fabrication, assembly, energization and actuator authorization remain false.
 
 ## Goal
 
@@ -59,8 +59,8 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Next Safe Step
 
-1. Owner decisions on the cross-review findings are complete (2026-12-07; GP-25 deferred). A3 change list decided (E13): `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`. A3 change list is applied except A3-36 (work log); a draft fab set exists.
-2. A3: AI review done 2026-12-23 (PMU `reviews/2026-12-21-externe-pruefung-ki`): order only after its fixes (9 high findings, owner decisions); open: review by a qualified person, bench tests.
+1. Owner decisions on the cross-review findings are complete (2026-12-07; GP-25 deferred). A3 change list decided (E13): `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`. Applied except A3-36.
+2. AI review of A3 done 2026-12-23 (PMU `reviews/2026-12-21-externe-pruefung-ki`); its board fixes are drawn in A4. Open: firmware and documents for A4, review by a qualified person, bench tests.
 3. Obtain an independent human schematic/layout/BOM review, the fabricator's confirmation for 70 µm copper, spacing and press-fit, and an explicit prototype-order decision. Do not infer energization or production approval from CAD completion.
 4. Bring up the approved prototype with a current-limited source and no actuators; close every energization gate before connecting the battery.
 5. Use the prototype to measure MOSFET paths, shunts, inrush, external converters, chopper energy, thermal behavior, arm currents and fuse/BMS coordination for a later production revision.

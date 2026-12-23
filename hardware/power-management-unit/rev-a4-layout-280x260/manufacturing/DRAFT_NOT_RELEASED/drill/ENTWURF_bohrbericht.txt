@@ -1,0 +1,35 @@
+Drill report for HomeMy_PMU_RevA.kicad_pcb
+Created on 2026-12-23T18:26:36
+
+Copper Layer Stackup:
+    =============================================================
+    L1 :  F.Cu                      front
+    L2 :  In1.Cu                    in1
+    L3 :  In2.Cu                    in2
+    L4 :  B.Cu                      back
+
+
+Drill file 'HomeMy_PMU_RevA-PTH.drl' contains
+    plated through holes:
+    =============================================================
+    T1  0.300mm  0.0118"  (1046 holes))
+    T2  0.300mm  0.0118"  (16 holes))
+    T3  0.400mm  0.0157"  (1321 holes))
+    T4  0.400mm  0.0157"  (144 holes))
+    T5  1.000mm  0.0394"  (16 holes))
+    T6  1.100mm  0.0433"  (5 holes))
+    T7  1.200mm  0.0472"  (11 holes))
+    T8  1.300mm  0.0512"  (2 holes))
+    T9  1.400mm  0.0551"  (21 holes))
+    T10  1.475mm  0.0581"  (48 holes), press-fit)
+
+    Total plated holes count 2630
+
+
+Drill file 'HomeMy_PMU_RevA-NPTH.drl' contains
+    unplated through holes:
+    =============================================================
+    T1  2.400mm  0.0945"  (4 holes))
+    T2  3.200mm  0.1260"  (10 holes))
+
+    Total unplated holes count 14

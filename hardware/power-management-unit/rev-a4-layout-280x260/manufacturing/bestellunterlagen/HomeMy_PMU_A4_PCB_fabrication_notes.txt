@@ -1,0 +1,60 @@
+HomeMy PMU Rev A4 - PCB fabrication notes
+==========================================
+Status: CANDIDATE - NOT RELEASED FOR ORDER
+Board file SHA-256: cf25fb6167a6a6d9ed722c255d6fda9d03e10bc4d0ec30f0523095a61536729b
+
+1  Board
+- Size 280 x 260 mm (routing follows the centre line of the Edge.Cuts line), 4 layers.
+- Thickness between the outer copper surfaces, WITHOUT solder mask: 1.60 mm minimum at every point, 1.86 mm maximum
+  (nominal 1.6 mm, tolerance +0.26/-0.00 mm). The press-fit terminals do not allow less than 1.60 mm.
+- Material FR-4, Tg 125-135 C (qualified range of the press-fit terminals), Td 310 C or higher.
+  Name laminate, Tg, Td and CTI in the confirmation. No other Tg without written approval.
+- Copper, outer layers: 35 um base foil, plated to 70 um finished. Finished minimum 65 um is accepted.
+  Copper, inner layers: 35 um (1 oz) base, finished minimum 25 um (IPC-6012 class 2).
+- Copper in the barrels: at least 25 um in all plated holes; 38 to 50 um (target 45 um) in the 48 press-fit holes.
+- Surface finish: immersion tin (chemical tin), at least 1 um, at most 1.2 um. No ENIG, no HASL.
+  Solder mask must be resistant to the immersion tin process.
+- Solder mask green, both sides, vias covered (tented). Mask openings are drawn 1:1. If registration needs it, enlarge
+  them by 0.05 mm per side at most, at the fine-pitch parts U2, U11, U16, U18, U19, U23, U24, U27, U30 and U55 by 0.038 mm at most;
+  mask webs of 0.12 mm must remain.
+- Minimum track width and spacing 0.20 mm / 0.20 mm. Smallest drill 0.30 mm.
+- Bow and twist 0.75 % maximum. Copper balancing ("thieving") only after approval.
+- Layer order: F_Cu (.gtl), In1_Cu (.g1), In2_Cu (.g2), B_Cu (.gbl). B_Paste is empty on purpose; B_Silkscreen has only the circles for the screw heads at J20 and J22.
+- Send stack-up with pressed thicknesses and tolerances before production.
+
+2  Holes
+- 14 non-plated and 2630 plated holes, Excellon, metric, absolute coordinates, same origin as the Gerber files.
+  0.300 mm:  1062 plated (1046 vias)
+  0.400 mm:  1465 plated (1321 vias)
+  1.000 mm:    16 plated
+  1.100 mm:     5 plated
+  1.200 mm:    11 plated
+  1.300 mm:     2 plated
+  1.400 mm:    21 plated
+  1.475 mm:    48 plated = press-fit J1-J6
+  2.400 mm:     4 non-plated (screw holes of J20 and J22)
+  3.200 mm:    10 non-plated (mounting holes H1-H10)
+- For vias (0.30 mm and 0.40 mm) the drill file gives the DRILL size. For component, press-fit and mounting holes it gives the FINISHED size.
+- 48 press-fit holes for terminals J1-J6 (Wuerth 7461103) are a separate hole class. Together:
+  finished diameter 1.475 mm +/-0.050 mm after tin, raw drill 1.600 mm +0.000/-0.030 mm, barrel copper 38 to 50 um,
+  annular ring after registration at least 0.10 mm (pad 2.10 mm), no paste, solder or mask residue in the holes.
+  Coordinates of all 48 holes are listed in HomeMy_PMU_A4_pressfit_holes.csv.
+- 12 vias of 0.30 mm in the exposed pads of U3 and U4 must be plugged from the back side (IPC-4761 type III-a). If this is not available:
+  filled and capped (type VII) for these vias only, after approval. Coordinates (KiCad, Y down from the upper left corner):
+  (39.00 | 174.95) 0.30, (39.00 | 175.90) 0.30, (40.00 | 174.95) 0.30, (40.00 | 176.00) 0.30
+  (41.00 | 174.95) 0.30, (41.00 | 175.90) 0.30, (89.00 | 174.95) 0.30, (89.00 | 175.90) 0.30
+  (89.80 | 174.95) 0.30, (90.00 | 176.00) 0.30, (90.60 | 174.95) 0.30, (90.60 | 175.90) 0.30
+- All other vias are at least 0.20 mm away from solder pads except: C4 pin 2 0.19 mm; U1 pin 22 0.16 mm.
+
+3  Electrical test and acceptance
+- IPC-6012 class 2. Electrical test of every board against the supplied netlist HomeMy_PMU_A4_netlist_IPC-D-356.ipc (IPC-D-356).
+- NT1 to NT10 are intentional connections between two nets (net ties). Do not cut or "repair" them.
+- Isolation test of the bare board with at least 100 V between BATT_FUSED_P, BATT_SENSED_P, LOGIC_GND and BATT_N.
+- At least 0.40 mm between bare 42 V pads and foreign copper on the finished board (drawn: 0.50 mm).
+
+4  To be supplied with the order
+- At least one additional unpopulated board of the same lot as sample for press-fit trials.
+- Report: thickness at the four corners and next to J1 to J6; all 48 press-fit holes checked with a plug gauge (go 1.425 mm, no-go 1.525 mm);
+  one microsection of a press-fit barrel with copper thickness; tin thickness.
+
+Report any DFM finding before production. Do not change apertures, hole sizes or copper without approval.

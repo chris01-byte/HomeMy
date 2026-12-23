@@ -4,9 +4,10 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 
 ## Aktueller Stand
 
-**Der Arbeitsstand ist Revision A3, 280 × 260 mm**, unter [`rev-a3-layout-280x260/`](rev-a3-layout-280x260/README.md). A3 ist eine Kopie von Revision A2 ([`rev-a2-layout-280x260/`](rev-a2-layout-280x260/README.md)), in die die beschlossenen Änderungen eingearbeitet werden; A2 bleibt unverändert als Vergleichsstand.
+**Der Arbeitsstand ist Revision A4, 280 × 260 mm**, unter [`rev-a4-layout-280x260/`](rev-a4-layout-280x260/README.md). A4 ist eine Überarbeitung von Revision A3 ([`rev-a3-layout-280x260/`](rev-a3-layout-280x260/README.md)); A3 und Revision A2 ([`rev-a2-layout-280x260/`](rev-a2-layout-280x260/README.md)) bleiben unverändert als Vergleichsstände.
 
-- A3: in Arbeit seit 2026-12-07, Entwurf, **nicht bestellbar**. Alle Fertigungs-, Bestückungs-, Bestromungs- und Produktionsfreigaben sind `false`; maßgeblich ist `rev-a3-layout-280x260/release-status.json`. Was geändert und geprüft ist, steht in [`rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`](rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md).
+- A4: Schaltplan und Leiterplatte seit 2026-12-23 fertig gezeichnet, Entwurf, **nicht bestellbar**. Alle Fertigungs-, Bestückungs-, Bestromungs- und Produktionsfreigaben sind `false`; maßgeblich ist `rev-a4-layout-280x260/release-status.json`. Was geändert ist: [`AENDERUNGSLISTE_A4.md`](rev-a4-layout-280x260/AENDERUNGSLISTE_A4.md); was geprüft ist: [`A4_ARBEITSPROTOKOLL.md`](rev-a4-layout-280x260/A4_ARBEITSPROTOKOLL.md).
+- Firmware, Prüfstand-Anleitung und die Unterlagen unter `rev-a/` beschreiben noch A3 und werden als Nächstes auf A4 nachgeführt.
 - Externe Prüfung von A3: Prüfkonzept für eine Fachperson und einen KI-Agenten (unabhängig, danach Abgleich), Auftrag für den Prüfagenten und Gesamtübersicht der PMU vom 2026-12-19: [`reviews/2026-12-19-pruefkonzept-extern/`](reviews/2026-12-19-pruefkonzept-extern/README.md).
   - Prüfung durch den KI-Agenten: abgeschlossen am 2026-12-23, Ergebnis unter [`reviews/2026-12-21-externe-pruefung-ki/`](reviews/2026-12-21-externe-pruefung-ki/README.md). Wer selbst prüft (Prüfweg M), öffnet diesen Ordner erst nach Abgabe des eigenen Berichts; deshalb steht das Ergebnis hier nicht.
   - Prüfung durch eine Fachperson: noch nicht durchgeführt.
@@ -23,9 +24,10 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 
 | Pfad | Inhalt |
 |---|---|
-| `rev-a3-layout-280x260/` | Arbeitsstand A3: KiCad-Projekt (Schaltplan und Leiterplatte), Werkzeuge, Arbeitsprotokoll, Prüfberichte |
+| `rev-a4-layout-280x260/` | Arbeitsstand A4: KiCad-Projekt (Schaltplan und Leiterplatte), Werkzeuge, Arbeitsprotokoll, Prüfberichte |
+| `rev-a3-layout-280x260/` | Vergleichsstand A3 (unverändert); seine Werkzeuge nutzt auch A4 |
 | `rev-a2-layout-280x260/` | Vergleichsstand A2 (unverändert): KiCad-Projekt, Stückliste, Fertigungsentwurf, CAD-Nachweise |
-| `rev-a/` | Schaltungsauslegung Rev A, die für A2 unverändert gilt und für A3 nachgeführt wird: Schaltungsbeschreibungen, Berechnungen, Datenblätter, Prozessunterlagen, Prüferquellen. Enthält keine Leiterplatte mehr |
+| `rev-a/` | Schaltungsauslegung Rev A, die für A2 unverändert gilt, für A3 nachgeführt ist und für A4 noch nachgeführt wird: Schaltungsbeschreibungen, Berechnungen, Datenblätter, Prozessunterlagen, Prüferquellen. Enthält keine Leiterplatte mehr |
 | `reviews/` | Prüfberichte mit Befunden, Rechenwegen, Skripten und Ergebnisdaten |
 | `FIRMWARE_ANFORDERUNGEN.md` | Arbeitsdokument: was die ESP32-Firmware können und über die Platine wissen muss |
 
@@ -37,7 +39,7 @@ In dieser Reihenfolge lesen:
 2. `ASTRA_PCB_HANDOFF.md` – Topologie, Schutzkonzept und Systemverhalten (ursprünglicher Auftrag).
 3. `interfaces-and-layout.md` – Anschlüsse, Schnittstellen und Layoutregeln.
 4. `rev-a/README.md` und `rev-a/design/` – ausgearbeitete Schaltung, Bauteilwahl, Berechnungen.
-5. `rev-a3-layout-280x260/README.md` – Arbeitsstand A3 und sein Status; `rev-a2-layout-280x260/README.md` – Vergleichsstand.
+5. `rev-a4-layout-280x260/README.md` – Arbeitsstand A4 und sein Status; `rev-a3-layout-280x260/README.md` und `rev-a2-layout-280x260/README.md` – Vergleichsstände.
 6. `reviews/2026-11-16-rev-a2-gegenpruefung/README.md` – offene Befunde.
 7. `reviews/2026-12-06-stand-simulation-kosten/README.md` – Stand, offene Entscheidungen und Arbeitspakete für Revision A3.
 8. `verification-plan.md` und `DESIGN_REVIEW_AND_BRINGUP.md` – Prüf- und Inbetriebnahmestrategie.
@@ -46,7 +48,7 @@ In dieser Reihenfolge lesen:
 
 ## Nächster Schritt
 
-Die Änderungsliste ist in `rev-a3-layout-280x260/` bis auf A3-36 umgesetzt (Stand im Arbeitsprotokoll); Fertigungsdaten liegen als Entwurf vor. Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch die Auswertung der KI-Prüfung durch den Projektinhaber (`reviews/2026-12-21-externe-pruefung-ki/`), die Prüfung durch eine Fachperson (Ablauf und Unterlagen: `reviews/2026-12-19-pruefkonzept-extern/`), die Messungen an den Wandlern ohne Typenschild (`verification-plan.md`) und die ausdrückliche Bestellfreigabe.
+Schaltplan und Leiterplatte A4 sind gezeichnet und geprüft (Arbeitsprotokoll). Als Nächstes folgen Firmware, Prüfstand-Anleitung und die übrigen Unterlagen für A4. Topologie, Netze, Schutzfunktionen und Bauteilwerte nur anhand dokumentierter Entscheidungen ändern. Vor einer Bestellung fehlen noch diese Nachführung, die Prüfung durch eine Fachperson (Ablauf und Unterlagen: `reviews/2026-12-19-pruefkonzept-extern/`), die Messungen an den Wandlern ohne Typenschild (`verification-plan.md`) und die ausdrückliche Bestellfreigabe.
 
 ## Freigabestatus
 

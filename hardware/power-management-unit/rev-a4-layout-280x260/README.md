@@ -1,11 +1,12 @@
 # PMU Rev A4 – 280 × 260 mm (Arbeitsstand)
 
-**In Arbeit – Entwurf – nicht bestellbar.** Maßgeblicher Status: [release-status.json](release-status.json); alle Freigaben sind `false`.
+**Gezeichnet und in KiCad geprüft – Entwurf – nicht bestellbar.** Maßgeblicher Status: [release-status.json](release-status.json); alle Freigaben sind `false`.
 
 A4 ist eine Überarbeitung von [Rev A3](../rev-a3-layout-280x260/README.md) (PCB-SHA-256 `3082e9aa…b952`). A3 bleibt unverändert als Vergleichsstand liegen.
 
 - Was sich gegenüber A3 ändert und warum: [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md) (Kennungen A4-01 bis A4-25).
 - Stand der Arbeit und Prüfergebnisse je Schritt: [A4_ARBEITSPROTOKOLL.md](A4_ARBEITSPROTOKOLL.md).
+- Fertigungsdaten, Stücklisten, Bestelltexte und Bestückungszeichnung (Entwurf): [manufacturing/README.md](manufacturing/README.md).
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A3; die Revision steht im Schriftfeld.
 - Schaltungsauslegung, Berechnungen und Datenblätter: [`../rev-a/`](../rev-a/README.md).
 
@@ -22,12 +23,14 @@ Die Skripte nutzen die Bibliotheken unter `../rev-a3-layout-280x260/werkzeuge/`.
 | `werkzeuge/a4_schritt4_abschluss.py` | Schritt 4: Messpunkte, Ringe um die Befestigungslöcher, Vias neben Lötflächen, zweite Vias der Sicherheitskette, schmale Anbindungen |
 | `werkzeuge/a4_schritt5_aufdruck.py` | Schritt 5: Bestückungsdruck |
 | `werkzeuge/a4_hv_regel.py` | eigene Entwurfsregeln von A4 (42-V-Abstände, Bezugsmasse, schmale Lötflächen), Flächen neu füllen |
-| `werkzeuge/a4_bauen.sh` | baut Schaltplan und Leiterplatte mit den Schritten 1 bis 5 vollständig aus dem Stand A3 auf (rund 2,5 Minuten) |
+| `werkzeuge/a4_bauen.sh` | baut Schaltplan und Leiterplatte mit den Schritten 1 bis 5 vollständig aus dem Stand A3 auf (rund 3 Minuten) |
 | `werkzeuge/a4_pruefen.py` | ERC, DRC mit und ohne Neufüllen und Schaltplanabgleich gleichzeitig (rund 1 Minute) |
 | `werkzeuge/a4_masse.py` | Bezugsmasse, Kühlflächen und alle Kupferinseln der Leistungsnetze |
+| `werkzeuge/a4_fertigung.py` | Gerber, Bohrdaten, IPC-Netzliste, Stückliste, Bestückungsdaten und Bestelltexte; bricht ab, wenn die letzte Prüfung nicht zur Platine gehört |
+| `werkzeuge/a4_zeichnung.py` | Bestückungs- und Montagezeichnung als PDF, Maßstab 1:1 auf A3 |
 | `werkzeuge/a4_bauteil_hilfen.py`, `a4_geometrie.py`, `a4_schaltplan_lib.py`, `a4_wege.json` | Hilfsfunktionen, schnelle Abstandsprüfung, gespeicherte Leitungswege |
 
-Stromverteilung, Engstellen und Erwärmung rechnen die Skripte von A3 (`a3_stromverteilung.py`, `a3_engstellen.py`, `a3_erwaermung.py`); sie nehmen den KiCad-Ordner von A4 als Argument.
+Stromverteilung, Engstellen und Erwärmung rechnen die Skripte von A3 (`a3_stromverteilung.py`, `a3_engstellen.py`, `a3_erwaermung.py`); sie nehmen den KiCad-Ordner von A4 als Argument. Die Fertigungsdaten prüft `a3_gerber_gegenpruefung.py` mit dem Programm gerbv gegen die Platine.
 
 ## Regeln
 
