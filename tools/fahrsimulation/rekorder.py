@@ -44,6 +44,27 @@ def lauflaenge(zellen):
     return base64.b64encode(bytes(aus)).decode()
 
 
+def einpassen(paare):
+    """Drehung und Verschiebung, mit denen die Karte am besten auf der echten Wohnung liegt: [x, y, Winkel].
+
+    paare: Zeilen (x, y in der Karte, x, y in der Wohnung), beide für denselben Augenblick. Eine Karte ist immer etwas
+    verdreht. Nur am Startpunkt angelegt, wirken 1,5 Grad am anderen Ende der Wohnung wie 15 cm Fehler beim Orten.
+    Zu wenig Weg legt keinen Winkel fest, dann kommt None zurück.
+    """
+    p = np.asarray(paare, dtype=float).reshape(-1, 4)
+    if len(p) < 10 or np.ptp(p[:, :2], axis=0).max() < 1.0:
+        return None
+    k, w = p[:, :2] - p[:, :2].mean(0), p[:, 2:] - p[:, 2:].mean(0)
+    a = math.atan2((k[:, 0] * w[:, 1] - k[:, 1] * w[:, 0]).sum(), (k * w).sum())
+    x, y = p[:, 2:].mean(0) - drehen(p[:, :2].mean(0), a)
+    return [float(x), float(y), a]
+
+
+def drehen(punkte, a):
+    p = np.asarray(punkte, dtype=float)
+    return np.stack([math.cos(a) * p[..., 0] - math.sin(a) * p[..., 1], math.sin(a) * p[..., 0] + math.cos(a) * p[..., 1]], axis=-1)
+
+
 class Rekorder:
     def __init__(self, node, start):
         """start: Lage der Achse in der Welt beim Einschalten, dort liegt der Ursprung der ersten Karte."""
@@ -54,11 +75,13 @@ class Rekorder:
         self.scan_art = None
         self.puffer = Buffer(node=node)
         self.zuhoerer = TransformListener(self.puffer, node)
-        self.ortung = []            # (t, Fehler m, Fehler Grad)
+        self.gemessen = []          # Türen, die seit dem letzten Ereignis schon im Protokoll stehen
+        self.ortung = []            # (t, x, y, Winkel in der Karte, x, y, Winkel in der Wohnung), jeweils die Achse
         node.create_subscription(String, "/homemy/sim/state_json", self._lage, 50)
         node.create_subscription(LaserScan, "/scan", self._scan, qos_profile_sensor_data)
         node.create_subscription(OccupancyGrid, "/map", self._karte, LATCHED)
-        node.create_subscription(Path, "/plan", self._plan, 5)
+        node.create_subscription(Path, "/homemy/door_path/path", self._plan, 5)      # der Weg, den der Regler fährt
+        node.create_subscription(String, "/homemy/door_path/status_json", self._tuer, LATCHED)
         node.create_subscription(Log, "/rosout", self._log, MANY)
         node.create_timer(0.5, self._orten)
 
@@ -71,6 +94,7 @@ class Rekorder:
     def ereignis(self, text, art="gut", quelle="Ablauf"):
         """art: gut oder schlecht, für die Marke auf der Zeitleiste"""
         print(f"[{self.jetzt():6.1f}] {text}", flush=True)
+        self.gemessen.clear()
         self.marken.append([round(self.jetzt(), 2), art, text])
         self.logs.append([round(self.jetzt(), 2), "ereignis", quelle, text])
 
@@ -98,12 +122,8 @@ class Rekorder:
         z = np.asarray(m.data, dtype=np.int16)
         zellen = np.where(z < 0, 0, np.where(z >= 65, 2, np.where(z <= 25, 1, 0))).astype(np.uint8)
         self.karten.append(dict(t=round(self.jetzt(), 2), b=m.info.width, h=m.info.height, zelle=round(m.info.resolution, 4),
-                                x=round(m.info.origin.position.x, 3), y=round(m.info.origin.position.y, 3), lage=[round(v, 4) for v in self.start],
+                                x=round(m.info.origin.position.x, 3), y=round(m.info.origin.position.y, 3),
                                 zellen=lauflaenge(zellen)))
-
-    def in_welt(self, x, y):
-        sx, sy, w = self.start
-        return sx + math.cos(w) * x - math.sin(w) * y, sy + math.sin(w) * x + math.cos(w) * y
 
     def _plan(self, m):
         if self.t0 is None:
@@ -113,9 +133,23 @@ class Rekorder:
             x, y = p.pose.position.x, p.pose.position.y
             if letzter is None or math.hypot(x - letzter[0], y - letzter[1]) > 0.08:
                 letzter = x, y
-                punkte += [round(v, 3) for v in self.in_welt(x, y)]
-        if not self.plaene or self.plaene[-1]["xy"] != punkte:
-            self.plaene.append(dict(t=round(self.jetzt(), 2), xy=punkte))
+                punkte.append((x, y))
+        if self.plaene and len(punkte) == len(self.plaene[-1]["xy"]):
+            alt = self.plaene[-1]
+            weiteste = max((math.dist(a, b) for a, b in zip(alt["xy"], punkte)), default=0.0)
+            if weiteste < 0.005 or weiteste < 0.3 and self.jetzt() - alt["t"] < 2.0:
+                return                                          # vor Türen rückt er jede Sekunde um Millimeter
+        self.plaene.append(dict(t=round(self.jetzt(), 2), xy=punkte))
+
+    def _tuer(self, m):
+        """Eine Zeile im Protokoll, sobald der Laser eine Tür gemessen hat."""
+        if self.t0 is None:
+            return
+        for t in json.loads(m.data)["doors"]:
+            if t["measured"] and all(math.dist((t["x"], t["y"]), o) > 0.3 for o in self.gemessen):
+                self.gemessen.append((t["x"], t["y"]))
+                text = f"Tür gemessen: {100 * t['width_m']:.0f} cm breit, Mitte {abs(t['beside_map_cm']):.1f} cm weiter {'links' if t['beside_map_cm'] > 0 else 'rechts'} als auf der Karte"
+                self.logs.append([round(self.jetzt(), 2), "info", "door_path", text.replace(".", ",")])
 
     def _log(self, m):
         if self.t0 is None or m.level < 20 or m.name.startswith("homemy_e2e") or m.name == "fahrt":
@@ -136,12 +170,20 @@ class Rekorder:
             t = self.puffer.lookup_transform("map", "base_link", Time())
         except Exception:                                       # noqa: BLE001 - noch keine Ortung
             return
-        x, y = self.in_welt(t.transform.translation.x, t.transform.translation.y)
-        g = 2 * math.atan2(t.transform.rotation.z, t.transform.rotation.w) + self.start[2]
         z = self.zustand
-        ax, ay = z["x"] + 0.0906 * math.cos(z["yaw"]), z["y"] + 0.0906 * math.sin(z["yaw"])
-        d = math.atan2(math.sin(g - z["yaw"]), math.cos(g - z["yaw"]))
-        self.ortung.append((self.jetzt(), math.hypot(x - ax, y - ay), math.degrees(d)))
+        self.ortung.append((self.jetzt(), t.transform.translation.x, t.transform.translation.y, 2 * math.atan2(t.transform.rotation.z, t.transform.rotation.w),
+                            z["x"] + 0.0906 * math.cos(z["yaw"]), z["y"] + 0.0906 * math.sin(z["yaw"]), z["yaw"]))
+
+    def kartenlage(self):
+        """Wo die Karte in der Wohnung liegt: bestens eingepasst, bei zu kurzer Fahrt am Startpunkt angelegt."""
+        return einpassen([o[1:3] + o[4:6] for o in self.ortung]) or list(self.start)
+
+    def ortungsfehler(self):
+        """Je Zeile: Zeit und Abstand in m zwischen geglaubter und wahrer Lage, ohne die Verdrehung der ganzen Karte."""
+        if not self.ortung:
+            return None
+        o, (x, y, a) = np.array(self.ortung), self.kartenlage()
+        return np.column_stack([o[:, 0], np.linalg.norm(drehen(o[:, 1:3], a) + [x, y] - o[:, 4:6], axis=1)])
 
     def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15):
         """Schreibt die Datei für die App und gibt die Dauer zurück."""
@@ -152,14 +194,16 @@ class Rekorder:
         for i, name in enumerate(spalten, start=1):
             werte = np.unwrap(roh[:, i]) if name == "yaw" else roh[:, i]
             spur[name] = b64(np.interp(t, roh[:, 0], werte), "<f4")
-        if self.ortung:
-            o = np.array(self.ortung)
+        o, lage = self.ortungsfehler(), self.kartenlage()
+        if o is not None:
             spur["ortung"] = b64(np.interp(t, o[:, 0], o[:, 1]), "<f4")
+        karten = [dict(k, lage=[round(v, 4) for v in lage]) for k in self.karten]
+        plaene = [dict(t=p["t"], xy=[round(float(v), 3) for v in (drehen(p["xy"], lage[2]) + lage[:2]).ravel()]) for p in self.plaene if p["xy"]]
         scans = [s for s in self.scans if s[0] >= 0.0]
         n, winkel0, schritt = self.scan_art or (1, 0.0, 1.0)
         daten = dict(format=1, id=kennung, zuhause=zuhause, takt=TAKT, dauer=round(float(t[-1]), 2), vMax=v_max, spur=spur,
                      scans=dict(t=[round(s[0], 2) for s in scans], n=n, winkel0=winkel0, schritt=schritt,
                                 mm=b64(np.concatenate([s[1] for s in scans]) if scans else [], "<u2")),
-                     karten=self.karten, plaene=self.plaene, logs=sorted(self.logs, key=lambda z: z[0]), marken=self.marken, zahlen=zahlen)
+                     karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=sorted(self.logs, key=lambda z: z[0]), marken=self.marken, zahlen=zahlen)
         pfad.write_text(json.dumps(daten, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         return daten["dauer"]

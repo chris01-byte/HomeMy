@@ -9,6 +9,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Gewicht und Schwerpunkt | `src/homemy_simulation/config/mass_model.yaml` |
 | Startdatei | `ros2 launch homemy_bringup home_sim.launch.py` |
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
+| Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
 ## Einrichten

@@ -229,7 +229,8 @@ def main():
             f.rek.ereignis(grund, "schlecht")
         f.warte(1.0)
         z, a = f.rek.zustand, f.anlage or {}
-        ort = [o[1] for o in f.rek.ortung]
+        o = f.rek.ortungsfehler()
+        ort = [] if o is None else o[:, 1].tolist()
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
