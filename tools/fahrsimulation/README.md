@@ -22,7 +22,7 @@ python3 -m venv --system-site-packages ~/fahrsim-venv
 ```
 
 ```bash
-~/fahrsim-venv/bin/pip install "mujoco==4.2.0" "numpy<2"
+~/fahrsim-venv/bin/pip install -r src/homemy_simulation/requirements-mujoco.txt
 ```
 
 Der Herstellertreiber des STL-27L wird mit `src/homemy_lidar_bringup/vendor/build_vendor_driver.sh` gebaut. Ohne MuJoCo überspringen sich die Prüfungen der 3D-Welt, alles andere läuft weiter.

@@ -8,8 +8,14 @@ import numpy as np
 import pytest
 import yaml
 
-pytest.importorskip("mujoco")
-from homemy_simulation import mujoco_world as mw  # noqa: E402
+try:
+    from homemy_simulation import mujoco_world as mw
+except ImportError:
+    mw = None
+
+# Not pytest.importorskip: a module that skips itself while it is imported makes the launch_testing plugin of ROS
+# drop every other test of the folder without a word (homemy_bringup/test/test_nothing_is_skipped_silently.py).
+pytestmark = pytest.mark.skipif(mw is None, reason="needs MuJoCo, see requirements-mujoco.txt")
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (str(ROOT / "worlds" / "zuhause_1.json"), str(ROOT.parent / "homemy_description" / "config" / "geometry.yaml"),
