@@ -37,10 +37,15 @@ async function holen(pfad, was) {
   for (;;) { const {done, value} = await l.read(); if (done) break; teile.push(value); n += value.length; if (was) $('laden').textContent = `${was} laden: ${zahl(n / 1e6, 1)} MB`; }
   return JSON.parse(await new Blob(teile).text());
 }
+const wohnungen = {};
+async function einziehen(name) {
+  wohnungen[name] ??= await holen(`daten/${name}.json`, 'Wohnung');
+  if (zuhause !== wohnungen[name]) { zuhause = wohnungen[name]; szene.zuhause(zuhause); }
+}
 async function ladeFahrt(e, beginn = 0) {
   $('laden').hidden = false; laeuft = false; knopf();
   try {
-    const d = await holen('daten/fahrten/' + e.datei, 'Fahrt');
+    const d = await holen('daten/fahrten/' + e.datei, 'Fahrt'); await einziehen(d.zuhause || 'zuhause_1');
     for (const k in d.spur) if (typeof d.spur[k] === 'string') d.spur[k] = f32(d.spur[k]);
     if (d.scans) d.scans.mm = new Uint16Array(roh(d.scans.mm));
     if (d.l2) { d.l2.p = new Int16Array(roh(d.l2.p)); d.l2.ab = [0]; d.l2.n.forEach((n, i) => d.l2.ab.push(d.l2.ab[i] + n)); }
@@ -180,9 +185,9 @@ async function beginn(alt) {
   try {
     if (!window.THREE) throw new Error('3D-Bibliothek fehlt');
     szene = Szene($('bild'));
-    const [z, m, f] = await Promise.all([holen('daten/zuhause_1.json'), holen('daten/modell.json', 'Roboter'), holen('daten/fahrten.json').catch(() => [])]);
-    zuhause = z; szene.zuhause(z); szene.modell(m); eintraege = f; EBENEN.forEach(([n]) => szene.ebene(n, $('e-' + n).checked));
-    const [x, y, yaw] = z.start; szene.stelle({x: x - 0.0906 * Math.cos(yaw), y: y - 0.0906 * Math.sin(yaw), yaw}); blick('folgen'); $('laden').hidden = true; liste(); requestAnimationFrame(bildschleife);
+    const [m, f] = await Promise.all([holen('daten/modell.json', 'Roboter'), holen('daten/fahrten.json').catch(() => []), einziehen('zuhause_1')]);
+    szene.modell(m); eintraege = f; EBENEN.forEach(([n]) => szene.ebene(n, $('e-' + n).checked));
+    const [x, y, yaw] = zuhause.start; szene.stelle({x: x - 0.0906 * Math.cos(yaw), y: y - 0.0906 * Math.sin(yaw), yaw}); blick('folgen'); $('laden').hidden = true; liste(); requestAnimationFrame(bildschleife);
     const e = eintraege.find(e => e.id === alt.id) || eintraege[0]; if (e) await ladeFahrt(e, alt.id === e.id ? alt.t : 0);
     if (alt.reiter) zeigeReiter(alt.reiter);
   } catch (f) { $('laden').hidden = false; $('laden').textContent = 'Die 3D-Ansicht startet nicht: ' + f.message; }

@@ -8,7 +8,7 @@ Eine Webseite mit 3D-Ansicht: spielt aufgenommene Fahrten ab, zeigt die Logs pas
 | `szene.js` | Wohnung, Roboter, Laserpunkte, Karte, Weg (three.js) |
 | `app.js` | Wiedergabe, Kurven, Logs, Arbeitsstand aus der Datenbank der Seite |
 | `daten/modell.json` | HomeMY aus dem CAD, 53 000 Dreiecke, `base_footprint`, Meter |
-| `daten/zuhause_1.json` | die Wohnung, geschrieben von `app_daten.py` aus derselben Datei, mit der auch die Physik rechnet |
+| `daten/zuhause_*.json` | die Wohnungen, geschrieben von `app_daten.py` aus denselben Dateien, mit denen auch die Physik rechnet; jede Fahrt nennt ihre |
 | `daten/fahrten.json`, `daten/fahrten/` | Liste und Aufnahmen, nicht im Repo |
 | `lib/holen.sh` | holt three.js 0.147.0 von npm und prüft die Prüfsummen |
 

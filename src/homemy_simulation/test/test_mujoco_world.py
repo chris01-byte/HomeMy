@@ -1,10 +1,12 @@
 """HomeMy with weight, casters and both motors in a virtual home. Needs MuJoCo; skipped without it."""
 
+import json
 import math
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 pytest.importorskip("mujoco")
 from homemy_simulation import mujoco_world as mw  # noqa: E402
@@ -51,8 +53,16 @@ def test_turns_about_the_axle_and_not_about_its_centre():
     assert np.linalg.norm(world.centre[:2] - centre) == pytest.approx(2 * 0.0906, abs=0.02)
 
 
-def test_hard_stop_keeps_the_casters_down_at_amadeus_speed():
-    """0.12 m/s to zero in 0.1 s. At 0.5 m/s the same stop would tip HomeMy forward by about 3 degrees."""
+def test_a_hard_stop_from_top_speed_is_a_nod_and_far_from_falling():
+    """0.12 m/s to zero in 0.1 s: the casters lose their load for a moment and lift by about 1 mm.
+
+    HomeMy falls forward when its centre of mass passes over the axle. The limit is 5 percent of that angle, so it
+    moves with the mass model: battery and PC higher or further forward make it stricter.
+    """
+
+    _, centre, _ = mw.mass_properties(yaml.safe_load(Path(FILES[2]).read_text()))
+    falling = math.degrees(math.atan2(0.0906 - centre[0], centre[2]))
+    assert 9.0 < falling < 13.0
 
     def nose_down(speed):
         world = mw.load(*FILES)
@@ -64,8 +74,24 @@ def test_hard_stop_keeps_the_casters_down_at_amadeus_speed():
             worst = max(worst, world.tilt[0])
         return math.degrees(worst)
 
-    assert nose_down(0.12) < 0.3
-    assert nose_down(0.50) > 1.0
+    assert nose_down(0.12) < 0.05 * falling
+    assert nose_down(0.50) > 0.10 * falling
+
+
+@pytest.mark.parametrize("height, over", [(0.004, True), (0.008, False)])
+def test_the_small_casters_climb_only_low_thresholds(tmp_path, height, over):
+    """At 0.05 m/s through a door. Casters of 30 mm with 8 mm trail: up to 5 mm. Then they stop at the edge and the wheels spin."""
+
+    home = json.loads((ROOT / "worlds" / "zuhause_2.json").read_text())
+    [door] = [d["box"] for d in home["doors"] if d["name"] == "Küchentür"]
+    home["floor_patches"], home["bodies"] = [{"name": "threshold", "box": door, "height": height, "farbe": "#888888"}], []
+    (tmp_path / "home.json").write_text(json.dumps(home))
+    wall, middle = (door[0] + door[1]) / 2, (door[2] + door[3]) / 2
+    world = mw.load(str(tmp_path / "home.json"), *FILES[1:], start=[wall - 0.30, middle, 0.0])
+    drive(world, (0.05, 0.0), 14.0)
+    assert not world.collision, world.touched
+    assert world.pose[0] - wall == pytest.approx(0.40 if over else 0.19, abs=0.02)          # stuck: casters at the edge
+    assert over or world.wheel_angles.min() > world.travel + 0.15
 
 
 def test_touching_a_wall_is_noticed_and_the_wheels_spin():

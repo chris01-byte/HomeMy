@@ -60,7 +60,7 @@ function Szene(canvas) {
 
   let grenze = [0, 1, 0, 1], wohnung = null;
   function zuhause(d) {
-    if (wohnung) welt.remove(wohnung);
+    if (wohnung) { welt.remove(wohnung); for (const g of [wohnung, waendeOben]) g.traverse(k => k.geometry?.dispose()); }
     wohnung = new T.Group(); welt.add(wohnung); waendeOben.clear(); fern.clear();
     const SCHNITT = 1.0, wandM = mat('#f2ece1'), kopfM = mat('#d6cbb9'), obenM = mat('#f2ece1', {transparent: true, opacity: 0.16, depthWrite: false});
     const xs = d.raeume.flatMap(r => [r.box[0], r.box[1]]), ys = d.raeume.flatMap(r => [r.box[2], r.box[3]]);

@@ -10,6 +10,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Startdatei | `ros2 launch homemy_bringup home_sim.launch.py` |
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
 | Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
+| Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
 ## Einrichten
@@ -38,9 +39,20 @@ python3 fahrt.py raum --ziel kueche,bad --lager ~/fahrsim/zuhause_1
 
 `kartieren` spielt den Menschen am Controller, speichert Karte und Räume und merkt sich, wo der Roboter steht. `raum` startet dort neu und schickt „fahre in Raum ...“ wie die HomeMY-App. Mit `--kg` ändert sich das Gewicht, mit `--werte` die örtlichen Werte des Roboters. Jede Fahrt endet mit einer Datei für die App und einer Zeile Ergebnis.
 
+## Schnell rechnen statt fahren
+
+`wegprobe.py` lässt den echten Planer, die echte Türregel und die echte Schutzregel gegen ein Rechenmodell von Regler und Roboter laufen, mit verzogener Karte, ungenauer Ortung und Laserrauschen. Das ersetzt keine Fahrt, zeigt aber in einer Minute, wo es klemmt:
+
+```bash
+python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kueche,bad
+```
+
+`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad. `--abstand` und `--seitlich` ändern den Schutzabstand **nur in dieser Rechnung**.
+
 ## Was die Simulation kann und was nicht
 
 - **Wie an Amadeus gemessen:** Motorrampen und Laufzeit der ESS23-RS.
 - **Aus dem CAD:** Maße, Räder, Stützrollen, blinde Sektoren des STL-27L mit Schlitzring, hängende Arme.
-- **Angenommen:** Gewichtsverteilung (35 kg, geschätzt sind 30 bis 40), Reifensteife, Haftung. Der Platz von Akku und PC ist offen.
+- **Gerechnet, am Roboter zu prüfen:** Die Stützrollen (30 mm, 8 mm Nachlauf laut CAD) kommen mit 5 cm/s nur über Schwellen bis 5 mm; ab 6 mm stellen sie sich an der Kante quer und die Antriebsräder drehen durch. 40-mm-Rollen mit 20 mm Nachlauf schaffen 8 mm, 50-mm-Rollen mit 25 mm Nachlauf 10 mm.
+- **Angenommen:** Gewichtsverteilung (35 kg, geschätzt sind 30 bis 40), Reifensteife, Haftung. Akku und PC sitzen mittig im ersten Drittel des Gehäuses; gelesen als unteres Drittel der Höhe.
 - **Fehlt noch:** Unitree L2 (kommt mit dem Zweig `claude/l2-integration`), bewegte Menschen, Glas und Spiegel, Teppichkanten als eigene Versuche.

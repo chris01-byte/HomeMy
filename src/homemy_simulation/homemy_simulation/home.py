@@ -36,6 +36,21 @@ def chair(x: float, y: float, back: str) -> List[Box3]:
     return [(x, x1, y, y1, 0.43, 0.46), (*rest[back], 0.46, 0.90), *legs]
 
 
+def clear_opening(door, boxes) -> Tuple[float, float, float, float]:
+    """The opening (x0, x1, y0, y1) without what stands in it from the side: an open door leaf takes a few centimetres."""
+
+    x0, x1, y0, y1 = door
+    for b in boxes:
+        if b[0] > x1 + 0.1 or b[1] < x0 - 0.1 or b[2] > y1 + 0.1 or b[3] < y0 - 0.1:
+            continue
+        if x1 - x0 < y1 - y0:                           # the wall runs along y
+            if b[3] > y0 and b[2] < y1:
+                y0, y1 = (max(y0, b[3]), y1) if b[3] < (y0 + y1) / 2 else (y0, min(y1, b[2]))
+        elif b[1] > x0 and b[0] < x1:
+            x0, x1 = (max(x0, b[1]), x1) if b[1] < (x0 + x1) / 2 else (x0, min(x1, b[0]))
+    return x0, x1, y0, y1
+
+
 class Home:
     def __init__(self, data: dict) -> None:
         if data.get("format") != 2:
@@ -89,6 +104,12 @@ class Home:
         """Outlines (x0, x1, y0, y1) of everything at this height, as a level LiDAR sees it."""
 
         return [b[:4] for p in self.parts for b in p.boxes if b[4] <= height <= b[5]]
+
+    def clear_doors(self, height: float) -> list:
+        """(name, box) of every door at this height, without what an open leaf takes away from the opening."""
+
+        boxes = [b for p in self.parts if p.kind == "furniture" for b in p.boxes if b[4] <= height <= b[5]]
+        return [(name, clear_opening(box, boxes)) for name, box, _ in self.doors]
 
     def floor_plan(self, height: float) -> dict:
         """The home as a flat world for world.FloorPlanWorld: walls from the rooms, the rest cut at this height."""

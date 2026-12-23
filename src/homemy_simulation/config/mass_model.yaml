@@ -17,9 +17,9 @@ parts:
   - {name: Deckel,                 kg: 1.0,  at: [0.0, 0.0, 1.108],    source: "CAD 823 cm³"}
   - {name: OAK mit Sockel,         kg: 0.4,  at: [0.015, 0.0, 1.20],   source: "Annahme"}
   - {name: Unitree L2 mit Halter,  kg: 0.35, at: [0.130, 0.0, 0.956],  source: "CAD, L2 230 g"}
-  - {name: Akku,                   kg: 3.8,  at: [-0.060, 0.0, 0.080], source: "Gewicht dokumentiert (290 x 118 x 70 mm), Ort Annahme"}
+  - {name: Akku,                   kg: 3.8,  at: [0.0, 0.0, 0.260],    source: "Gewicht dokumentiert (290 x 118 x 70 mm); Ort Projektinhaber 23.12.2026: mittig, erstes Drittel des Gehäuses (Höhe angenommen)"}
   - {name: PMU und Ladetechnik,    kg: 0.6,  at: [-0.064, 0.185, 0.086], source: "Annahme"}
-  - {name: Linux-PC,               kg: 1.5,  at: [-0.050, 0.0, 0.300], source: "Annahme"}
+  - {name: Linux-PC,               kg: 1.5,  at: [0.0, 0.0, 0.360],    source: "Gewicht Annahme; Ort wie Akku"}
   - {name: Hubmechanik,            kg: 3.5,  at: [0.0, 0.0, 0.750],    source: "Annahme"}
   - {name: Arm rechts,            kg: 3.4,  at: [0.0, -0.250, 0.800], source: "2,50 kg ab J1 gewogen, Rest Annahme"}
   - {name: Arm links,             kg: 3.4,  at: [0.0, 0.250, 0.800],  source: "wie rechts"}

@@ -87,6 +87,11 @@ class Fahrt:
         return math.cos(w) * dx + math.sin(w) * dy, -math.sin(w) * dx + math.cos(w) * dy
 
 
+def winkel(w):
+    """Zwischen -π und +π, auch nach dem Runden."""
+    return max(-3.1415, min(3.1415, round(math.atan2(math.sin(w), math.cos(w)), 4)))
+
+
 def ziel(raum):
     return raum.get("ziel") or [(raum["box"][0] + raum["box"][1]) / 2, (raum["box"][2] + raum["box"][3]) / 2, 0.0]
 
@@ -136,7 +141,7 @@ def kartieren(f, args):
         mx, my = f.zu_karte(zx, zy)
         antwort = f.befehl("raeume", command="upsert_room", map_fingerprint=abdruck, base_revision=stand,
                            room={"id": name, "name": raum["titel"], "color": "#31A8FF", "polygon": [{"x": round(x, 3), "y": round(y, 3)} for x, y in ecken],
-                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": round(zw - f.start[2], 4)}})
+                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": winkel(zw - f.start[2])}})
         stand = antwort["semantic_map"]["revision"]
     rek.ereignis(f"{len(f.welt['rooms'])} Räume eingetragen.")
     f.warte(3.0)
@@ -192,6 +197,8 @@ def main():
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
+    p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
+                   help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
     args = p.parse_args()
     welt_datei, lager = WELTEN / f"{args.zuhause}.json", Path(args.lager).expanduser()
     welt = json.loads(welt_datei.read_text(encoding="utf-8"))
@@ -212,6 +219,7 @@ def main():
     welt_kopie.write_text(json.dumps(dict(welt, start=start)), encoding="utf-8")
     argumente = [f"world_file:={welt_kopie}", f"operator_route:={'true' if args.was == 'kartieren' else 'false'}", f"total_kg:={args.kg}",
                  f"sim_id:=f{int(time.time()) % 100000}", f"use_imu_fusion:={'true' if args.fusion else 'false'}"]
+    argumente += args.startwert
     if args.werte:
         argumente.append(f"simulated_params_file:={Path(args.werte).resolve()}")
     kennung = args.kennung or f"{args.was}_{datetime.now():%m%d_%H%M%S}"

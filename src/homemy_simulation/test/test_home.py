@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from homemy_simulation.home import Home, chair
+from homemy_simulation.home import Home, chair, clear_opening
 
-WORLDS = sorted(p for p in (Path(__file__).resolve().parents[1] / "worlds").glob("zuhause_*.json"))
+FOLDER = Path(__file__).resolve().parents[1] / "worlds"
+WORLDS = sorted(FOLDER.glob("zuhause_*.json"))
 
 
 @pytest.fixture(params=WORLDS, ids=lambda p: p.stem)
@@ -61,6 +62,20 @@ def test_floor_plan_is_the_cut_at_the_scan_plane(home):
     low = home.floor_plan(0.1638)["furniture"]
     assert len(low) < len(home.floor_plan(0.45)["furniture"]) + len(low)
     assert all(b in home.slice(0.1638) for b in low)
+
+
+def test_an_open_leaf_narrows_the_opening():
+    frame, leaf = (4.75, 4.85, 1.0, 1.71), (4.85, 5.585, 1.68, 1.72, 0.0, 2.0)
+    assert clear_opening(frame, [leaf]) == (4.75, 4.85, 1.0, 1.68)
+    assert clear_opening(frame, []) == frame and clear_opening(frame, [(5.2, 5.6, 1.1, 1.5, 0.0, 1.0)]) == frame
+    turned, leaf = (1.0, 1.71, 4.75, 4.85), (0.98, 1.03, 4.0, 4.75, 0.0, 2.0)
+    assert clear_opening(turned, [leaf]) == (1.03, 1.71, 4.75, 4.85)
+
+
+def test_the_second_home_has_two_narrow_doors_with_an_open_leaf():
+    doors = dict(Home.from_file(str(FOLDER / "zuhause_2.json")).clear_doors(0.164))
+    width = {name: round(max(box[1] - box[0], box[3] - box[2]), 3) for name, box in doors.items()}
+    assert width["Küchentür"] == width["Badtür"] == 0.68 and min(width.values()) == 0.68
 
 
 def test_chair_has_legs_and_a_back_on_the_named_side():
