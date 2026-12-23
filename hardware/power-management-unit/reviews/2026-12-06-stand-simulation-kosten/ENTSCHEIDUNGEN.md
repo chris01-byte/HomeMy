@@ -263,6 +263,8 @@ Die Werte werden in A3 gerechnet. Am Roboter: Not-Halt-Taster mit Öffnerkontakt
 
 **Begründung des Projektinhabers:** Platine und Akku werden einmalig von Fachpersonal montiert; ein weiterer Schutz ist deshalb nicht nötig.
 
+**Ergänzt am 2026-12-23** (Nachtrag am Ende): J1 und J2 werden nach der ersten Montage nicht mehr gelöst, getrennt wird am Akku.
+
 **Nicht gewählt:** A verpolsicherer Batteriestecker im Akkukabel, B unterschiedliche Bolzengrößen.
 
 **Restrisiko:** Ein Verpolen bei Montage oder Akkutausch zerstört U1 und U11 und verbrennt die Widerstände; die Sicherung schützt davor nicht. GP-10 bleibt in `findings.json` offen.
@@ -366,6 +368,8 @@ Bei 2 A Ladestrom ändert sich der Ausgang des Pololu-Moduls um 0,26 V; das reic
 **Eingang auf der Platine (A3):** Stecker mit 3,3 V (über Widerstand oder PTC begrenzt), Signal und Masse. Am Signal Serienwiderstand, Filterkondensator, ESD-Diode und ein Pull-down von etwa 100 kΩ: Ein abgezogenes Kabel liest dann 0 V statt der 1,65 V im Ruhezustand und wird als Fehler erkannt.
 
 **Rückfallweg:** Ohne Sensor bleibt das Laden nur im ausgeschalteten Zustand erlaubt; dann R304 = 9,76 kΩ nach E2f.
+
+**Ergänzt am 2026-12-23** (Nachtrag am Ende): Die Ladestation wird ein eigenes Projekt. Bis dahin gilt dieser Rückfallweg.
 
 ## E11 Stufen bei schwachem Akku (SW-002) — entschieden 2026-12-07
 
@@ -597,3 +601,35 @@ Verzögerungen, Einbruch-Stopp und die Rückfahrt unter 20 % Ladezustand bleiben
 **Folgen:** Wer am Roboter arbeitet, lässt den Not-Halt gedrückt und verriegelt oder trennt den Akku; das gehört in Anleitung und Service-Seite. Die Bewegungssteuerung verwirft nach jedem Stopp ihren Auftrag und bewegt erst nach einer Freigabe, die sie selbst angefordert hat (`../../../../contracts/ros/motion-control.md`).
 
 **Rückfallweg:** Der Halt lässt sich später in Firmware und Dienst ergänzen; Sperrbit 15 ist frei. Vor dem Einsatz beim Kunden neu bewerten.
+
+## Nachtrag 2026-12-23: LED, Stillstand und Taster
+
+**Entscheidung des Projektinhabers:**
+- Vor jeder Freigabe blinkt der LED-Streifen 2 Sekunden; solange die Antriebe freigegeben sind, ist das am Streifen zu sehen.
+- Bewegt sich 5 Minuten nichts, legt der Roboter die Arme ab und sperrt. Die Zeit ist einstellbar.
+- Taster halten, im Wortlaut: „Wenn man den Taster 3 Sekunden lang gedrückt hält, sieht man eine Warnung am Streifen und nach 5 Sekunden trennt die Hardware alles und die Arme fahren geordnet nach unten.“
+
+**Umsetzung:** Firmware FW-15 und FW-69. Ohne Strom können die Arme nicht geordnet fahren. Deshalb gehen sie ab dem ersten Moment des Drucks in die Ablage, und die Firmware schaltet ab 5 s aus, sobald sie liegen, ohne auf den Rechner zu warten.
+
+**Offen:** Der Taster-Baustein U16 trennt bei gehaltenem Taster unabhängig von der Firmware, mit C204 = 1 µF nach 4,0 bis 10,6 s. Wer länger hält, lässt noch erhobene Arme fallen.
+
+**Nicht gewählt:** Ein zweiter kurzer Druck, der die Arme in ihrer Stellung hält. **Restrisiko:** Nach dem Ausschalten bewegen sich die Arme bis zu 10 s, auch wenn jemand eingeklemmt ist. Sofort anhalten kann nur der Stopp-Taster an J22; er muss von allen Seiten erreichbar sein.
+
+**Rückfallweg:** `motion_warn_ms` und `idle_lock_min` auf 0.
+
+## Nachtrag 2026-12-23: Akku trennen, Sicherungen, Laden
+
+**Akku trennen,** im Wortlaut des Projektinhabers: „Die Akkukabel sind schon verpolungssicher durch ihre Anschlussklemmen. Und im Akku ist ja selbst auch eine Schmelzsicherung, das reicht.“ Ein eigener Trennschalter und ein zusätzlicher Stecker entfallen.
+- Die in `../../requirements.yaml` verlangte Trennung vor Versuchen mit Antrieben ist damit der Anschluss am Akku selbst. Er muss beim Versuch in Reichweite sein. Unter Last getrennt wird er nur im Notfall, dabei kann ein Lichtbogen entstehen.
+- J1 und J2 sind gleiche Klemmen und nicht verpolungssicher. Sie werden einmal montiert, dabei wird die Polung gemessen; danach wird nur noch am Akku getrennt.
+- Vor dem ersten Akkubetrieb ist die Sicherung im Akku abzulesen (Strom und Spannung). Verlangt sind 60 A und mindestens 58 V Gleichspannung (BAT-004).
+
+**Restrisiko:** Der Not-Halt an J22 hat nur einen Weg. Versagt er durch einen einzelnen Defekt, bleiben der gehaltene Taster und das Trennen am Akku.
+
+**Sicherungen und Laden,** im Wortlaut: „Der Schutz beim Akkuladen wird dann in der Akkuladestation eingebunden. Dazu wird es ein extra Auftrag und Projekt.“ Im Kabelbaum des Roboters kommen keine weiteren Sicherungen hinzu; TOP-005 und E3 bleiben.
+- Bis zu diesem Projekt bekommt der Roboter keine Ladeleitung und keine Ladekontakte. Geladen wird am Akku selbst, bei ausgeschaltetem Roboter. Ladestromsensor und Kabel für J24 gehören zu dem Projekt; bis dahin steht `charge_sensor_present` auf 0.
+- Vorgabe für das Projekt: Eine Sicherung in der Station schützt nicht vor einem Kurzschluss an der Leitung oder den Kontakten des Roboters, denn dort speist der Akku. Sperrdiode und Sicherung gehören deshalb an den Ladeanschluss des Akkus.
+
+**Restrisiko:** Ein Fehlerstrom zwischen rund 13 und 50 A in einem Abgang zu Armen, Fahrantrieb oder Lift wird während einer Bewegung nicht abgeschaltet; das Kabel hält dann 5 bis 33 s. Vor jedem Betrieb ohne ständige Aufsicht neu bewerten.
+
+**Rückfallweg:** Trennschalter, Stecker und Sicherungen lassen sich ohne Änderung der Platine im Kabelbaum nachrüsten.

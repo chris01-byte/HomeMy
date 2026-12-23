@@ -148,7 +148,7 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 
 ## V5: bounded actuator evidence
 
-Requires an attending person's explicit authorization, physical restraints/stands, a reachable emergency stop or service disconnect, cleared workspace, and a written single-test limit.
+Requires an attending person's explicit authorization, physical restraints/stands, a tested emergency stop at J22 within reach and the battery connection within reach (owner decision 2026-12-23: no separate switch), cleared workspace, and a written single-test limit.
 
 - Test one ESS23 drive channel at a time, then the pair, while capturing supply current and regenerative bus voltage.
 - Test one ESS17 lift at a time without payload, then both, while capturing 24 V output overshoot during commanded lowering/deceleration and forced stop.

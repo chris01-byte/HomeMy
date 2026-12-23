@@ -481,6 +481,7 @@ rev_a_design_completion_requirements:
 rev_a_energization_gates:
   - BAT-004
   - external_current_limited_bench_supply_for_initial_bringup
+  # owner decision 2026-12-23: the battery connection itself counts, no separate switch; it must be within reach
   - reachable_service_disconnect_before_actuator_testing
 
 rev_b_production_validation_gates:
