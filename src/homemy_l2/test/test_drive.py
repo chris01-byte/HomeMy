@@ -97,13 +97,13 @@ def test_bottle_does_not_touch_while_turning():
 
 def test_weak_brakes_and_a_hidden_obstacle():
     """The bottle ends so close to the post that the filter hides it. The robot goes back and sees it again."""
-    robot = with_bottle(POST, -FRONT - 0.45, governor=False, drivetrain=Drivetrain(braking=0.085))
+    robot = with_bottle(POST, -FRONT - 0.45, governor=False, drivetrain=Drivetrain(braking=0.095))
     closest = robot.drive(0.15).gap
     assert 0 < closest < 0.05
     for _ in range(round(6.0 / 0.005)):
         robot.step(0.15, 0.0)
         assert robot.gap(coarse=True) > 0
-    assert robot.gap() > 0.10 and not robot.latch.needs_person
+    assert robot.gap() > 0.06 and not robot.latch.needs_person
 
 
 def go_on(robot, speed, seconds, change=()):

@@ -30,6 +30,7 @@ WAY_BACK_AGE = 60.0             # s; afterwards somebody may stand behind it
 BACK_SPEED, BACK_TURN = 0.05, 0.2                           # m/s and rad/s
 LOOK_AGAIN, LOOK_AGAIN_ANGLE = 0.12, math.radians(15)       # how far it goes back
 LOOK_AGAIN_LEAST = 0.3          # share of that which is still worth something
+FORGET, FORGET_ANGLE = 0.25, math.radians(25)               # after that much motion it is somewhere else
 LONGEST_WAIT = 30.0             # s; the wait doubles each time a release did not help
 SETTLED = 10.0                  # s of driving after which a release counts as a success
 
@@ -62,6 +63,8 @@ class Latch:
         self.way, self.last_output = deque(), None  # (linear, turning, seconds) the robot has just driven
         self.way_at = None
         self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
+        self.near = {}                              # direction -> (m, rad) driven when something was very close there
+        self.driven = 0.0, 0.0                      # m and rad of all commands so far
         self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
 
     def restarted(self):
@@ -119,9 +122,18 @@ class Latch:
         return ""
 
     def _too_close(self):
+        """Directions in which something is about to vanish from sight."""
         forward, left, right = self.arms_free
         arms = self.limits.check_arms and self.arms_at is not None
-        return self.close_by or (arms and (forward < ARM_CLOSE or min(left, right) < ARM_CLOSE_ANGLE))
+        found = {"ahead"} if self.close_by or (arms and forward < ARM_CLOSE) else set()
+        return found | {side for side, free in (("left", left), ("right", right)) if arms and free < ARM_CLOSE_ANGLE}
+
+    def _out_of_sight(self, kind, close):
+        """Was something very close in this direction, and is gone although the robot has hardly moved?"""
+        self.near.update(dict.fromkeys(close, self.driven))
+        self.near = {side: at for side, at in self.near.items()
+                     if abs(self.driven[0] - at[0]) < FORGET and abs(self.driven[1] - at[1]) < FORGET_ANGLE}
+        return kind in self.near and kind not in close
 
     def on_request(self, linear, turning, now):
         """Command that goes into the collision monitor."""
@@ -167,11 +179,15 @@ class Latch:
         arms_stop = self._arms_stop(linear, turning, now)
         if arms_stop:
             self.close(arms_stop, now)
-        if self.closed and self._too_close():
-            self.hidden, self.gone_back = True, 0.0 if not self.hidden else self.gone_back
-
         back = linear < -STILL and not limits.allow_reverse
         kind = "ahead" if linear > STILL else "back" if linear < -STILL else "left" if turning > 0 else "right"
+        close = self._too_close()
+        if self._out_of_sight(kind, close) and asked and not still and not self.closed:
+            self.close("something very close went out of sight", now)
+            close = {kind}
+        if self.closed and close:
+            self.hidden, self.gone_back = True, 0.0 if not self.hidden else self.gone_back
+
         if kind != self.clear_for:                  # a clear way to one side says nothing about another
             self.clear_since, self.clear_for = None, kind
         if self.needs_person or self.fault:
@@ -202,6 +218,7 @@ class Latch:
         if self.way_at is not None and now - self.way_at > WAY_BACK_AGE:
             self.way.clear()
         self.way_at = now
+        self.driven = self.driven[0] + linear * dt, self.driven[1] + turning * dt
         if self.way and self.way[-1][:2] == (linear, turning):
             self.way[-1] = linear, turning, self.way[-1][2] + dt
         else:
@@ -229,7 +246,7 @@ class Latch:
         if step == (0.0, 0.0):
             if self.gone_back < LOOK_AGAIN_LEAST:
                 self.reason, self.needs_person = f"{self.reason}; too close to see, and no way back to look again", True
-            self.hidden, self.gone_back, self.clear_since = False, 0.0, None
+            self.hidden, self.gone_back, self.clear_since, self.near = False, 0.0, None, {}
         return step
 
     @property
@@ -255,4 +272,5 @@ class Latch:
         self._open()
         self.needs_person, self.failed, self.opened_at = False, 0, None
         self.way.clear()                            # somebody stands beside the robot
+        self.near = {}
         return True, "released"

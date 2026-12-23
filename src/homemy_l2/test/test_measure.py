@@ -45,13 +45,13 @@ def ahead(*boxes, at):
 
 
 @pytest.mark.parametrize("wall", [0.5, 1.0, 4.0])
-@pytest.mark.parametrize("sigma", [0.004, 0.015])
+@pytest.mark.parametrize("sigma", [0.004, 0.015, 0.025])
 def test_measures_the_noise_of_the_sensor(wall, sigma):
     scene = Boxes(ahead(((0, -3, 0), (0.1, 3, 2.5)), at=wall))
     result = m.noise(recording(scene, noise=sigma), wall, PLAN.pose(), BODY.boxes)
     assert result.values["sigma"] == pytest.approx(sigma, rel=0.12)
     assert abs(result.values["versatz"]) < 0.002
-    assert result.good == (sigma < 0.01)
+    assert result.good == (sigma < 0.02)
 
 
 def test_noise_needs_a_plain_wall_at_that_distance():
@@ -84,7 +84,7 @@ def test_glass_is_reported_only_with_enough_echoes(share, good):
 def test_free_floor_and_ghosts():
     assert m.floor(recording(Boxes(WALLS)), "Parkett", BODY).good
     ghost = m.floor(recording(Boxes(ahead(((0, -0.1, 0.05), (0.1, 0.1, 0.12)), at=0.8) + WALLS)), "Parkett", BODY)
-    assert not ghost.good and ghost.values["geister"] > 0.8 and "80 cm vor dem Sockel" in ghost.lines[-1][1]
+    assert not ghost.good and ghost.values["geister"] > 0.8 and "81 cm vor dem Sockel" in ghost.lines[-1][1]
 
 
 @pytest.mark.parametrize("at", [0.10, 0.30, 0.80])

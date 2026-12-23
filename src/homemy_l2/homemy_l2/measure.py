@@ -21,8 +21,10 @@ from .zones import FRONT, MIN_POINTS
 LOCAL = Path.home() / ".config" / "homemy" / "l2_messungen.jsonl"
 
 # Sollwerte; mit * in der Anleitung, weil sie Annahmen sind
-NOISE = 0.010                   # m, damit rechnen Simulation und Schutz
-OUTLIER, OUTLIERS = 0.03, 0.01  # m neben der Wand, und welcher Anteil der Punkte so weit daneben liegen darf
+NOISE = 0.020                   # m, bis dahin ist der Schutz in der Simulation geprüft; Unitree verspricht dasselbe
+ASSUMED = 0.010                 # m, damit sind die Testfahrten gerechnet
+OUTLIERS_FROM = 4               # so viele Streuungen neben der Wand gilt ein Punkt als Ausreißer
+OUTLIERS = 0.01                 # Anteil der Punkte
 LONGEST_GAP = 0.5               # s, die ein Gegenstand aus der Hindernismeldung verschwinden darf
 EDGE_ERROR, EDGE_ANGLE, EDGE_FOUND = 0.015, 3.0, 0.8        # m, Grad, Anteil
 FLOOR_SEEN = 0.95               # Anteil der Messungen mit erkanntem Boden
@@ -82,7 +84,7 @@ def noise(recording, wall, pose, body):
         raise MeasureError(f"Bei {wall:.2f} m vor dem Sockel ist keine Wand zu sehen. Abstand nachmessen.")
     rows = np.column_stack([np.ones(len(p)), p[:, 1], p[:, 2] - 1.0])
     a = np.array([np.median(p[:, 0]), 0.0, 0.0])
-    for allowed in (0.12, 0.06, 0.04, 0.04):
+    for allowed in (0.12, 0.08, 0.08):
         near = np.abs(p[:, 0] - rows @ a) < allowed
         a = np.linalg.lstsq(rows[near], p[near, 0], rcond=None)[0]
     eye = pose.position + 0.0445 * pose.rotation[:, 2]
@@ -92,13 +94,14 @@ def noise(recording, wall, pose, body):
     slope = ray[:, 0] - a[1] * ray[:, 1] - a[2] * ray[:, 2]
     steep = slope / math.sqrt(1 + a[1] ** 2 + a[2] ** 2) > 0.5          # höchstens 60 Grad schräg getroffen
     error = (r - (a[0] + a[1] * eye[1] + a[2] * (eye[2] - 1.0) - eye[0]) / slope)[steep]
-    far = np.abs(error) > OUTLIER
-    if far.mean() > 0.3:
+    sigma = 1.4826 * float(np.median(np.abs(error - np.median(error))))
+    far = np.abs(error) > OUTLIERS_FROM * sigma
+    if sigma > 2 * NOISE or far.mean() > 0.2 or abs(np.median(error)) > sigma:
         raise MeasureError("Vor dem Roboter ist keine ebene Wand. Bilder, Möbel oder Leisten stören.")
     sigma, off, share = float(error[~far].std()), float(a[0] - FRONT - wall), float(far.mean())
     return Result("rauschen", distance=wall, values=dict(sigma=sigma, versatz=off, ausreisser=share), lines=[
         (sigma <= NOISE, f"Rauschen {1000 * sigma:.1f} mm, Soll höchstens {1000 * NOISE:.0f} mm."),
-        (share <= OUTLIERS, f"Ausreißer über {100 * OUTLIER:.0f} cm: {100 * share:.1f} %, Soll höchstens {100 * OUTLIERS:.0f} %."),
+        (share <= OUTLIERS, f"Ausreißer über {100 * OUTLIERS_FROM * sigma:.0f} cm: {100 * share:.1f} %, Soll höchstens {100 * OUTLIERS:.0f} %."),
         (None, f"Wand {1000 * off:+.0f} mm neben dem Maßband, {len(error) // len(recording.clouds)} Punkte je Messung.")])
 
 
@@ -206,7 +209,7 @@ def report(entries):
     out.append("")
     if sigmas:
         worst = max(sigmas)
-        out.append(f"Größtes Rauschen {1000 * worst:.1f} mm, gerechnet wurde mit {1000 * NOISE:.0f} mm. Testfahrten damit "
+        out.append(f"Größtes Rauschen {1000 * worst:.1f} mm, gerechnet wurde mit {1000 * ASSUMED:.0f} mm. Testfahrten damit "
                    f"wiederholen: `python testfahrten.py alles <arm.urdf> --rauschen {worst:.4f}`")
     unseen = sorted({f"{e['name']} ({e['abstand']:.2f} m)" for e in entries if e["was"] == "erkennen" and not e["ok"]})
     if unseen:

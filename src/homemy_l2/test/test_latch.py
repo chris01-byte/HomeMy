@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from homemy_l2.latch import Latch, LatchLimits
@@ -191,7 +193,7 @@ def test_reverse_with_a_sensor_to_the_rear():
 
 
 @pytest.mark.parametrize("arms, request_, stops", [
-    ((0.15, 1.0, 1.0), (0.2, 0.0), False), ((0.09, 1.0, 1.0), (0.2, 0.0), True), ((0.09, 1.0, 1.0), (0.05, 0.0), False),
+    ((0.17, 1.0, 1.0), (0.2, 0.0), False), ((0.09, 1.0, 1.0), (0.2, 0.0), True), ((0.09, 1.0, 1.0), (0.05, 0.0), False),
     ((0.8, 0.2, 1.0), (0.0, 0.5), True), ((0.8, 0.2, 1.0), (0.0, -0.5), False), ((0.8, 1.0, 0.2), (0.0, -0.5), True),
     ((0.0, 0.0, 0.0), (0.0, 0.0), False)])
 def test_arm_or_object_would_touch(moving, arms, request_, stops):
@@ -309,3 +311,22 @@ def test_steering_corrections_do_not_start_the_waiting_again(moving):
     for i in range(14):
         out = moving.run(0.2, (0.2, 0.05 * (-1) ** i))
     assert out[-1] == (0.2, -0.05)
+
+
+def test_looks_again_when_something_vanishes_beside_a_gently_held_robot(moving):
+    """The governor held the robot, so the latch never closed. The filter then hid what was too close."""
+    moving.run(1.0, (0.0, 0.3))
+    moving.arms = (0.8, math.radians(4), 1.3)
+    assert set(moving.run(3.0)) == {(0.0, 0.0)} and not moving.latch.closed
+    moving.arms = (0.8, 1.3, 1.3)
+    out = moving.run(2.0, (0.0, 0.3))
+    assert "out of sight" in moving.latch.reason and max(w for _, w in out) <= 0 and way(out)[1] < -0.15
+    assert moving.run(3.0, (0.0, 0.3))[-1] == (0.0, 0.3)
+
+
+def test_a_door_post_beside_the_arms_does_not_send_it_back(moving):
+    moving.arms = (0.8, 0.0, 0.0)
+    assert set(moving.run(2.0, (0.2, 0.0))) == {(0.2, 0.0)}
+    moving.arms = (0.8, 1.3, 1.3)
+    assert set(moving.run(2.0, (0.2, 0.0))) == {(0.2, 0.0)}
+    assert set(moving.run(1.0, (0.0, 0.3))) == {(0.0, 0.3)}         # 0.4 m further on

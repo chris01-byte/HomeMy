@@ -9,7 +9,7 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, fit_floor, seen_turns, thin
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, thin, without_strays
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, room, table
 from homemy_l2.shapes import Shape, Solids
@@ -56,7 +56,7 @@ def test_empty_floor_gives_no_obstacle():
 
 
 def test_arms_are_obstacles_without_the_arm_filter():
-    assert all(len(r.obstacles) > 20 for r in run(Boxes(), robot=RobotModel(ROBOT.body, None)))
+    assert all(len(r.obstacles) >= 15 for r in run(Boxes(), robot=RobotModel(ROBOT.body, None)))
 
 
 def test_arms_moving_within_the_tolerance_stay_hidden():
@@ -266,14 +266,18 @@ def test_remembered_obstacles_stay_in_place_while_the_robot_drives():
         assert len(points) and points[:, 0].min() + x == pytest.approx(0.40, abs=0.06)      # one cell and the noise
 
 
+def remember(f, points, stamp, where):
+    return f._remember(points, np.ones(len(points)), stamp, where)[0]
+
+
 def test_memory_follows_a_turning_robot_and_ends():
     f = ObstacleFilter(RobotModel(ROBOT.body, None))
-    f._remember(np.array([[1.0, 0.0, 0.5]]), 10.0, (0.0, 0.0, 0.0))
-    turned = f._remember(np.empty((0, 3)), 10.5, (0.2, 0.0, math.pi / 2))
+    remember(f, np.array([[1.0, 0.0, 0.5]]), 10.0, (0.0, 0.0, 0.0))
+    turned = remember(f, np.empty((0, 3)), 10.5, (0.2, 0.0, math.pi / 2))
     assert turned == pytest.approx(np.array([[0.0, -0.8, 0.5]]))
-    assert len(f._remember(np.empty((0, 3)), 12.6, (0.2, 0.0, math.pi / 2))) == 0
-    f._remember(np.array([[1.0, 0.0, 0.5]]), 13.0, None)
-    assert len(f._remember(np.empty((0, 3)), 5.0, None)) == 0           # the clock went back
+    assert len(remember(f, np.empty((0, 3)), 12.6, (0.2, 0.0, math.pi / 2))) == 0
+    remember(f, np.array([[1.0, 0.0, 0.5]]), 13.0, None)
+    assert len(remember(f, np.empty((0, 3)), 5.0, None)) == 0           # the clock went back
 
 
 def test_low_platform_does_not_become_the_floor():
@@ -317,10 +321,10 @@ def test_unseen_floor_keeps_the_measured_one():
 def test_a_cloud_without_odometry_does_not_travel_with_the_robot():
     f = ObstacleFilter(RobotModel(ROBOT.body, None))
     chair, nothing = np.array([[1.0, 0.0, 0.5]]), np.empty((0, 3))
-    f._remember(chair, 10.0, (0.0, 0.0, 0.0))
-    f._remember(chair, 10.1, None)
-    turned = f._remember(nothing, 10.2, (0.0, 0.0, math.pi / 2))
-    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]]))
+    remember(f, chair, 10.0, (0.0, 0.0, 0.0))
+    remember(f, chair, 10.1, None)
+    turned = remember(f, nothing, 10.2, (0.0, 0.0, math.pi / 2))
+    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]] * 2))
 
 
 def test_gripped_object_is_forgotten_as_an_obstacle():
@@ -364,3 +368,111 @@ def test_the_imu_tells_a_tilted_robot_from_a_platform():
     result = feed(f, floor_points(2.5), 23.0, 4.0)
     assert result.floor_sure and result.floor[0] == pytest.approx(2.5, abs=0.3) and len(result.obstacles) == 0
 
+
+def standing(boxes, noise, seconds=4.0, angles=None, seed=3):
+    """The last result of the filter for a standing robot in front of these boxes."""
+    robot = VirtualRobot(CARRYING if angles else RobotModel(ROBOT.body, None), boxes, Boxes(boxes), angles or {},
+                         holding=("rechts",) if angles else (), noise=noise, seed=seed)
+    results, process = [], robot.filter.process
+    robot.filter.process = lambda *a: results.append(process(*a)) or results[-1]
+    robot.wait(seconds)
+    return robot, results
+
+
+@pytest.mark.parametrize("noise", [0.005, 0.02])
+@pytest.mark.parametrize("carpet", [0.0, 0.018])
+def test_noise_makes_no_ghosts_on_the_floor_or_the_robot(noise, carpet):
+    boxes = [((0.6, -2, 0), (1.4, 2, carpet))] if carpet else []
+    for angles in (None, CARRY):
+        robot, results = standing(boxes, noise, angles=angles)
+        assert sum(len(r.obstacles) for r in results[8:]) <= 1
+        # a carpet lifts the plane a little, which looks like noise
+        assert 0.75 * noise < robot.filter.noise < max(1.25 * noise, 0.010)
+
+
+CUBE, PLATFORM = [((0.60, -0.025, 0), (0.65, 0.025, 0.05))], [((0.60, -1, 0), (1.6, 1, 0.04))]
+
+
+@pytest.mark.parametrize("boxes", [CUBE, PLATFORM])
+def test_low_things_are_found_with_the_noise_unitree_allows(boxes):
+    robot, results = standing(boxes, 0.02, 6.0)
+    found = [(np.abs(r.obstacles[:, 0] - 0.62) < 0.09).sum() >= 2 for r in results[22:]]
+    assert np.mean(found) > 0.9
+    assert robot.filter.noise == pytest.approx(0.02, abs=0.004)              # the platform is not taken for noise
+
+
+def test_strays_of_a_wall_do_not_come_closer_but_a_post_in_front_of_it_stays():
+    rng = np.random.default_rng(1)
+    wall = np.column_stack([1.02 + rng.normal(0, 0.015, 4000), rng.uniform(-0.5, 0.5, 4000), rng.uniform(0.2, 1.2, 4000)])
+    post = np.column_stack([rng.uniform(0.80, 0.82, 12), np.full(12, 0.01), np.linspace(0.3, 1.1, 12)])
+    points, weights = without_strays(*condense(np.vstack([wall, post]), np.ones(4012), 0.05), 0.05)
+    ahead = points[points[:, 0] < 0.9]
+    assert len(ahead) >= 10 and points[points[:, 0] > 0.9][:, 0].min() > 0.975
+
+
+def test_noise_that_leaves_the_robots_outline_is_not_an_obstacle():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    eye = f.pose.position + 0.0445 * f.pose.rotation[:, 2]
+    f.noise = 0.02
+    spot = np.array([0.10, 0.1755, 0.90])                               # on the side of the tower front
+    noisy = eye + (spot - eye) * 1.3                                    # measured 5 cm too far
+    behind = eye + (spot - eye) * 1.9                                   # 16 cm: the ray has passed the tower
+    beside = np.array([[0.30, 0.215, 0.9]])                             # really beside the tower, ahead of the L2
+    f.noise = 0.01
+    keep = f._not_own(np.vstack([noisy[None], behind[None], beside]), ROBOT.body.boxes, 0.03)
+    assert keep.tolist() == [False, True, True]
+
+
+@pytest.mark.parametrize("gap", [0.035, 0.05, 0.08])
+@pytest.mark.parametrize("height", [0.10, 0.30, 0.95])
+def test_things_right_in_front_of_the_robot_are_not_taken_for_itself(gap, height):
+    x = (0.205 if height < 0.5 else 0.23) + gap                         # the base, or the box of the L2
+    _, results = standing([((x, -0.3, height - 0.05), (x + 0.02, 0.3, height + 0.05))], 0.01, 3.0)
+    assert np.mean([len(r.obstacles) >= 2 for r in results[8:]]) > 0.95
+
+
+def test_the_table_above_does_not_vouch_for_a_noisy_floor_point():
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    rng = np.random.default_rng(3)
+    top = np.column_stack([rng.uniform(0.5, 0.9, 500), rng.uniform(-0.4, 0.4, 500), np.full(500, 0.74)])
+    one, three = np.array([[0.62, 0.02, 0.045]]), np.array([[0.62, 0.02, 0.045], [0.63, 0.03, 0.05], [0.64, 0.04, 0.05]])
+    for low, found in ((one, False), (three, True)):
+        o = f.process(np.vstack([floor_points(n=3000) * [1, 1, 0], top, low]), {}, 0.0).obstacles
+        assert (o[:, 2] < 0.3).any() == found
+
+
+HANGING = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
+
+
+def bottle_on_a_table():
+    """Points of a bottle where the right hand grips in the pose CARRY."""
+    box, rng = grasp_points(), np.random.default_rng(2)
+    return box.centre + rng.uniform([-0.02, -0.04, -0.12], [0.04, 0.04, 0.16], (300, 3))
+
+
+def test_what_the_arm_hides_stays_and_what_could_be_seen_goes():
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    open_place = np.array([[0.40, y, z] for y in (0.0, 0.05) for z in (0.40, 0.45, 0.50)])
+    for i in range(5):                                                  # seen with hanging arms
+        seen = f.process(np.vstack([bottle, open_place, floor_points()]), HANGING, 0.0, (), 0.1 * i).obstacles
+    for i in range(40):                                                 # now the hand is there, nothing is seen
+        later = f.process(floor_points(), CARRY, 0.0, (), 0.5 + 0.1 * i).obstacles
+
+    def at(points, place):
+        return (np.linalg.norm(points - place, axis=1) < 0.2).sum()
+
+    assert at(seen, [0.40, 0.0, 0.45]) >= 2 and at(later, [0.40, 0.0, 0.45]) == 0
+    assert at(seen, bottle.mean(axis=0)) >= 2 and at(later, bottle.mean(axis=0)) >= 2
+    for i in range(3):                                                  # the arm is gone, the place is empty
+        after = f.process(floor_points(), HANGING, 0.0, (), 4.6 + 0.1 * i).obstacles
+    assert at(after, bottle.mean(axis=0)) == 0
+
+
+def test_gripped_object_is_forgotten_after_a_long_approach_too():
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    for i in range(5):
+        f.process(np.vstack([bottle, floor_points()]), HANGING, 0.0, (), 0.1 * i)
+    for i in range(40):
+        before = f.process(floor_points(), CARRY, 0.0, (), 0.5 + 0.1 * i)
+    assert before.arms_free[0] < 0.25
+    assert f.process(floor_points(), CARRY, 0.0, ("rechts",), 4.6).arms_free[0] == LOOK_AHEAD

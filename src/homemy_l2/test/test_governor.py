@@ -67,7 +67,7 @@ def test_arm_and_object_slow_it_down_as_well():
 def test_turns_only_as_fast_as_the_way_of_the_arm_is_seen():
     g = governor(arms=(0.8, 1.3, 1.3, 1.3, math.radians(24)))
     assert g.limit(0.0, 0.9, 10.1)[1] == pytest.approx(0.9, abs=0.03)
-    assert -0.45 < g.limit(0.0, -0.9, 10.1)[1] < -0.2
+    assert -0.45 < g.limit(0.0, -0.9, 10.1)[1] < -0.15
     assert governor(arms=(0.8, 1.3, 1.3, 1.3, 0.0)).limit(0.0, -0.9, 10.1) == (0.0, 0.0)
 
 

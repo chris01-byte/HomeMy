@@ -12,7 +12,7 @@ import numpy as np
 
 from .frames import SCAN_HEIGHT, Pose
 from .shapes import Shape, Solids
-from .zones import MIN_POINTS
+from .zones import FRONT, MIN_POINTS
 
 
 @dataclass
@@ -59,6 +59,11 @@ def outside(points, shapes, margin):
 RINGS = (0.55, 0.8, 1.2, 1.7, 2.5)     # m from the robot's centre
 NEAR_RINGS = 3                          # the floor must begin within these; further away it could be anything flat
 PRIOR_TILT, PRIOR_OFFSET, NOISE = math.radians(2.0), 0.01, 0.01
+NEAR_KEEP, NEAR_AGE = 0.25, 60.0        # m from arms and body, s
+SEEN_THROUGH = 0.012                    # m beside a ray
+LOW_AHEAD, LOW_CUT = 1.2, 0.04          # m
+LOW_POINTS, LOW_SIGMAS = 8, 4.0         # points above that height, standard deviations above a carpet
+NOISE_MOST = 0.04               # m; a sensor worse than this is not followed any further
 
 
 def _narrow(xy):
@@ -137,6 +142,46 @@ def thin(points, size):
     order = np.argsort(np.hypot(points[:, 0], points[:, 1]), kind="stable")
     index, _ = cells(points[order], size)
     return points[np.sort(order[np.unique(index, return_index=True)[1]])]
+
+
+def condense(points, weights, size):
+    """(points, weights): the weighted mean of every cell and how many points it stands for."""
+    if not len(points):
+        return points, weights
+    index, _ = cells(points, size)
+    total = np.bincount(index, weights)
+    return np.column_stack([np.bincount(index, weights * points[:, i]) / total for i in range(3)]), total
+
+
+def _in_cells_of(points, others, size):
+    """Mask of the points that share a cell with one of the others, in one of two shifted grids."""
+    same = np.zeros(len(points), bool)
+    for shift in (0.0, size / 2):
+        codes = [(k[:, 0] << 42) | (k[:, 1] << 21) | k[:, 2]
+                 for k in (np.floor((p + shift) / size).astype(np.int64) + (1 << 20) for p in (points, others))]
+        same |= np.isin(*codes)
+    return same
+
+
+STRAYS = 0.20                   # share of a neighbouring cell's points below which a cell is only its noise
+
+
+def without_strays(points, weights, size):
+    """Drops cells that hold only the stray points of a well visible surface right beside them."""
+    if len(points) < 2:
+        return points, weights
+    key = np.floor(points / size).astype(np.int64) + (1 << 20)
+    code = (key[:, 0] << 42) | (key[:, 1] << 21) | key[:, 2]
+    order = np.argsort(code)
+    known, best = code[order], np.zeros(len(points))
+    for x in (-1, 0, 1):
+        for y in (-1, 0, 1):
+            for z in ((-1, 0, 1) if x == y == 0 else (0,)):
+                other = code + (x << 42) + (y << 21) + z
+                at = np.minimum(np.searchsorted(known, other), len(known) - 1)
+                best = np.maximum(best, np.where(known[at] == other, weights[order[at]], 0.0))
+    keep = weights >= STRAYS * best
+    return points[keep], weights[keep]
 
 
 REACH_MARGIN = 0.03             # m around arms and held object when looking ahead
@@ -252,7 +297,10 @@ class ObstacleFilter:
         self.other_floor = None                     # (since when, plane) of one that differs
         self.level = None                           # slope of a level floor as the IMU feels it
         self.holding = ()
-        self.kept = deque()                         # (stamp, position of the robot, obstacles)
+        self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
+        self.noise = NOISE                          # m along the ray, measured at the floor
+        self.low = deque()                          # the same with every point near the floor ahead
+        self.near = None                            # (position, points, weights, born, rays seen through)
 
     def _steady_floor(self, plane, stamp):
         """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
@@ -289,25 +337,152 @@ class ObstacleFilter:
         return (self.level is not None and np.hypot(*(plane[:2] - self.level)) < LEVEL_ERROR
                 and abs(plane[2]) < FLOOR_JUMP)
 
-    def _remember(self, obstacles, stamp, where):
-        """Obstacles of the last clouds, seen from where the robot is now."""
-        if self.kept and not 0 <= stamp - self.kept[-1][0] < self.limits.memory:
+    def _measure_noise(self, points, plane):
+        """Range noise from the floor close by; every filter threshold follows it.
+
+        Only points below the floor count: no carpet, platform or shoe can put any there.
+        """
+        p = points[np.hypot(points[:, 0], points[:, 1]) < 1.5]
+        error = p[:, 2] - p[:, :2] @ plane[:2] - plane[2]
+        eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+        error = (error * np.linalg.norm(p - eye, axis=1) / (eye[2] - p[:, 2]))[(error < 0) & (error > -0.12)]
+        if len(error) >= 100:
+            sigma = 1.4826 * float(np.median(-error))
+            self.noise += 0.1 * (min(max(sigma, NOISE / 2), NOISE_MOST) - self.noise)
+
+    def _not_own(self, points, shapes, margin):
+        """Mask without points whose ray hits the robot itself: noise carried them out of its margin."""
+        keep = np.ones(len(points), bool)
+        near = np.flatnonzero(~outside(points, shapes, margin + 4 * self.noise))
+        if len(near):
+            eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+            way = points[near] - eye
+            far = np.linalg.norm(way, axis=1)
+            ray, others = way / far[:, None], [s for s in shapes if not s.inside(eye[None])[0]]
+            eyes, spread = np.broadcast_to(eye, way.shape), 4 * self.noise
+            # Where the ray really hits the robot, nothing behind it can be seen.
+            own = far > Solids(others).cast(eyes, ray) - spread
+            # Where it only passes close by, noise carries a point no further than its spread along the ray.
+            grown = []
+            for s in others:                        # half: a whole margin would hide things in front of the base
+                more = min(margin / 2, 0.8 * float(s.distance(eye[None])[0]))       # the tower front is close to the L2
+                grown.append(Shape(s.kind, s.rotation, s.centre, s.size + more * (2 if s.kind == "box" else np.array([1, 2]))))
+            before = points[near] - np.minimum(spread, 0.9 * far)[:, None] * ray
+            own |= (Solids(grown).cast(before, ray) < 2 * spread) | ~outside(before, grown, 0.0)
+            keep[near] = ~own
+        return keep
+
+    def _remember(self, obstacles, weights, stamp, where):
+        """(obstacles, weights) of the last clouds, seen from where the robot is now."""
+        if self.kept and stamp < self.kept[-1][0]:  # the clock was set back
             self.kept.clear()
+            self.near = None
         if where is None and self.kept:             # one missed lookup: the last known position
             where = self.kept[-1][1]
         elif where is not None:                     # points without a position would travel with the robot
             self.kept = deque(old for old in self.kept if old[1] is not None)
-        self.kept.append((stamp, where, obstacles))
+        self.kept.append((stamp, where, obstacles, weights))
         while stamp - self.kept[0][0] > self.limits.memory:
             self.kept.popleft()
-        return thin(np.vstack([_seen_from(where, *old) for _, *old in self.kept]), self.limits.voxel)
+        return (np.vstack([_seen_from(where, then, points) for _, then, points, _ in self.kept]),
+                np.concatenate([weights for *_, weights in self.kept]))
+
+    def _expired(self, stamp):
+        """Takes what is too old out of the memory."""
+        parts = []
+        while self.kept and stamp - self.kept[0][0] > self.limits.memory:
+            parts.append(self.kept.popleft())
+        return parts
+
+    def _can_see(self, points, moving):
+        """Mask of the places where the L2 would see an obstacle: not masked, not behind the robot itself."""
+        fixed, limits = self.robot.fixed(), self.limits
+        eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+        way = points - eye
+        far = np.linalg.norm(way, axis=1)
+        own = Solids([s for s in fixed + moving if not s.inside(eye[None])[0]])
+        return ((own.cast(np.broadcast_to(eye, way.shape), way / far[:, None]) > far)
+                & outside(points, fixed, limits.body_margin) & outside(points, moving, limits.arm_margin)
+                & self._not_own(points, fixed, limits.body_margin) & self._not_own(points, moving, limits.arm_margin))
+
+    def _keep_near(self, stamp, where, expired, present, moving, rays):
+        """(points, weights) close to the robot that are too old for the memory, but in a place it cannot see.
+
+        Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
+        to pass through its place, or the robot has to move so that it can see the place again.
+        """
+        shapes = self.robot.fixed() + moving
+        where = self.kept[-1][1] if where is None and self.kept else where
+        parts = [self.near] if self.near else []
+        parts += [(then, points, weights, np.full(len(points), old), np.zeros(len(points)))
+                  for old, then, points, weights in expired]
+        if not parts:
+            return np.empty((0, 3)), np.empty(0)
+        points = np.vstack([_seen_from(where, then, p) for then, p, *_ in parts])
+        weights, born, through = (np.concatenate([part[i] for part in parts]) for i in (2, 3, 4))
+        some = (stamp - born < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
+        some[some] = ~_in_cells_of(points[some], present, self.limits.voxel / 2)        # still in sight
+        some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
+        some[some] = ~self._can_see(points[some], moving)
+        points, weights, born, through = points[some], weights[some], born[some], through[some]
+        if len(points):
+            eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
+            ray, spot = (rays - eye).astype(np.float32), (points - eye).astype(np.float32)
+            r, d = np.linalg.norm(ray, axis=1), np.linalg.norm(spot, axis=1)
+            along = (ray / r[:, None]) @ spot.T                             # (rays, points): how far along the ray
+            beside = np.sqrt(np.maximum(d ** 2 - along ** 2, 0))
+            meets, further = (beside < SEEN_THROUGH) & (along > 0), r[:, None] - along
+            enough = 3.5 * self.noise + 0.01
+            # Beside a thin post many rays pass, but some still end on it.
+            through += (meets & (further > enough)).sum(axis=0) - 3.0 * (meets & (np.abs(further) <= enough)).sum(axis=0)
+            stays = through < MIN_POINTS
+            points, weights, born, through = points[stays], weights[stays], born[stays], np.maximum(through[stays], -6.0)
+            _, first = np.unique(cells(points, self.limits.voxel)[0], return_index=True)
+            points, weights, born, through = points[first], weights[first], born[first], through[first]
+        self.near = where, points, weights, born, through
+        return points, weights
+
+    def _low_ahead(self, points, stamp, where):
+        """Low things ahead that drown in the noise of a single cloud.
+
+        Over all remembered clouds clearly more points of such a cell lie above 4 cm than the noise puts
+        there over a carpet of 2 cm, which counts as floor.
+        """
+        if where is None and self.low:
+            where = self.low[-1][1]
+        near = ((points[:, 0] > FRONT) & (points[:, 0] < FRONT + LOW_AHEAD) & (np.abs(points[:, 1]) < 0.45)
+                & (np.abs(points[:, 2]) < 0.05 + 3 * self.noise))
+        if self.low and not 0 <= stamp - self.low[-1][0] < self.limits.memory:
+            self.low.clear()
+        self.low.append((stamp, where, points[near]))
+        while stamp - self.low[0][0] > self.limits.memory:
+            self.low.popleft()
+        if 3 * self.noise <= 1.2 * self.limits.min_height:              # one cloud is enough
+            return np.empty((0, 3))
+        p = np.vstack([_seen_from(where, *old) for _, *old in self.low])
+        if not len(p):
+            return p
+        carpet = 0.5 * math.erfc((LOW_CUT - 0.02) / (0.85 * self.noise) / math.sqrt(2))     # seen from above at a slant
+        size, found = self.limits.voxel, []
+        for shift in ((0, 0), (0.5, 0), (0, 0.5), (0.5, 0.5)):              # one of the grids fits a small thing best
+            index, counts = cells(p[:, :2] + np.array(shift) * size, size)
+            above = np.bincount(index, p[:, 2] > LOW_CUT)
+            clear = carpet + LOW_SIGMAS * np.sqrt(carpet * (1 - carpet) / counts)
+            those = np.flatnonzero((above >= LOW_POINTS) & (above > clear * counts))
+            found.append(np.column_stack([np.bincount(index, p[:, i]) / counts for i in range(3)])[those])
+        return np.vstack(found)
 
     def _forget_gripped(self, moving, holding, where):
         """What the gripper has just closed around was an obstacle a moment ago."""
         if tuple(holding) != self.holding:
             self.holding = tuple(holding)
-            self.kept = deque((stamp, then, points[outside(_seen_from(where, then, points), moving, self.limits.arm_margin)])
-                              for stamp, then, points in self.kept)
+            free = [outside(_seen_from(where, then, points), moving, self.limits.arm_margin) for _, then, points, _ in self.kept]
+            self.kept = deque((stamp, then, points[keep], weights[keep])
+                              for keep, (stamp, then, points, weights) in zip(free, self.kept))
+            if self.near:
+                then, points, *rest = self.near
+                keep = outside(_seen_from(where, then, points), moving, self.limits.arm_margin)
+                self.near = then, points[keep], *(part[keep] for part in rest)
 
     def _seen_turns(self, moving, angles, lowered, holding):
         """The arms mostly stand still while the robot drives, so the last answer is kept."""
@@ -328,24 +503,44 @@ class ObstacleFilter:
         off_body = outside(points, self.robot.fixed(), limits.body_margin)
         off_arms = outside(points, moving, limits.arm_margin)
         rest = points[off_body & off_arms]
+        rest = rest[self._not_own(rest, self.robot.fixed(), limits.body_margin)]
+        rest = rest[self._not_own(rest, moving, limits.arm_margin)]
 
         plane = fit_floor(rest, limits, self.rng)
         seen = plane is not None
+        before = self.floor
         sure = self._steady_floor(plane, stamp)     # without a floor in view the last one stays
+        if before is not None and _height(self.floor - before) > FLOOR_JUMP / 2:
+            self.kept.clear()                       # their heights belong to another floor
+            self.low.clear()
+            self.near = None
+        if seen and self.other_floor is None:
+            self._measure_noise(rest, self.floor)
         plane = np.zeros(3) if self.floor is None else self.floor
         rest = level(rest, plane)
         # The clearing cloud keeps far points: a ray must pass over a table that is gone to erase it.
         r = np.hypot(rest[:, 0], rest[:, 1])
-        lowest = limits.min_height + limits.height_per_metre * r
+        least = max(limits.min_height, 3 * self.noise)
+        lowest = least + limits.height_per_metre * r
         candidates = rest[(rest[:, 2] >= lowest) & (rest[:, 2] <= limits.max_height) & (r <= limits.max_range)]
         if len(candidates):
-            index, counts = cells(candidates[:, :2], 2 * limits.voxel)
-            low = candidates[:, 2] < limits.low_height
+            index, _ = cells(candidates[:, :2], 2 * limits.voxel)
+            low = candidates[:, 2] < (top := max(limits.low_height, least + 0.05))
+            counts = np.bincount(index, candidates[:, 2] < top + 0.15)     # a table top above does not count
             candidates = candidates[~low | (counts[index] >= limits.low_points)]
-        obstacles = thin(candidates, limits.voxel)
+        obstacles, weights = condense(candidates, np.ones(len(candidates)), limits.voxel)
         if stamp is not None:
             self._forget_gripped(moving, holding, where)
-            obstacles = self._remember(obstacles, stamp, where)
+            expired = self._expired(stamp)
+            kept = self._remember(obstacles, weights, stamp, where)
+            if limits.memory:
+                near = self._keep_near(stamp, where, expired, kept[0], moving, points)
+                kept = [np.concatenate(both) for both in zip(kept, near)]
+            obstacles, weights = condense(*kept, limits.voxel)
+        obstacles, weights = without_strays(obstacles, weights, limits.voxel)
+        if stamp is not None:
+            low = self._low_ahead(rest, stamp, where)
+            obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
         return Result(obstacles, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
                       arms_free(obstacles, moving), self._seen_turns(moving, angles, lowered, holding),

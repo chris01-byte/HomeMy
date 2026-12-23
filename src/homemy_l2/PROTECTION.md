@@ -25,10 +25,10 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 
 | Speed | Ahead of the base | Beside the hanging arms |
 | --- | --- | --- |
-| up to 0.05 m/s | 4 cm: the robot can creep to a table | 2 cm |
-| up to 0.15 m/s | 9 cm | 3 cm: fits through narrow doors |
-| up to 0.30 m/s | 20 cm | 5 cm |
-| up to 0.50 m/s | 42 cm | 5 cm |
+| up to 0.05 m/s | 5 cm: the robot can creep to a table | 2 cm |
+| up to 0.15 m/s | 10 cm | 3 cm: fits through narrow doors |
+| up to 0.30 m/s | 21 cm | 5 cm |
+| up to 0.50 m/s | 43 cm | 5 cm |
 
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass

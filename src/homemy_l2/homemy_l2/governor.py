@@ -14,7 +14,7 @@ from .zones import (DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, R
 COMFORT = 0.3                   # m/s^2, gentler than the brakes can do
 KEEP = 0.05                     # m left between the obstacle and the stop zone
 KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held object
-KEEP_TURN = math.radians(6)
+KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
 CREEP = SPEEDS[0]               # who asks for this or less wants to get close, such as to a table
 STALE = 0.35                    # s, before the latch closes at 0.5 s
 STILL = 1e-3

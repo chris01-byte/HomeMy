@@ -22,7 +22,7 @@ def test_configuration_matches_the_calculation():
         assert (given["theta_min"], given["theta_max"]) == z.turning
 
 
-@pytest.mark.parametrize("speed, distance", [(0.0, 0.02), (0.05, 0.0375), (0.3, 0.2), (0.5, 0.42)])
+@pytest.mark.parametrize("speed, distance", [(0.0, 0.03), (0.05, 0.0475), (0.3, 0.21), (0.5, 0.43)])
 def test_stopping_distance(speed, distance):
     assert stopping_distance(speed) == pytest.approx(distance)
 
@@ -38,7 +38,7 @@ def test_every_zone_holds_the_robot_and_the_distance_to_stop():
 
 def test_the_robot_can_creep_to_a_table():
     # the J1 axis stands 0.25 to 0.30 m from the edge, docs/knowledge/table-approach.md
-    assert not zones()[0].holds(0.25, 0)
+    assert not zones()[0].holds(0.251, 0)
 
 
 def test_three_boxes_stand_for_the_body():

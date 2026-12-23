@@ -89,7 +89,12 @@ shapes in the arm's URDF.
 - The floor is measured in every cloud, starting at the wheels and following it outwards while it
   continues. It follows a tilt of up to 6 degrees. With too little floor in view the last
   known one is used (`floor_unseen`).
-- Below 8 cm an obstacle needs three points close together, above it one is enough.
+- **It follows the noise of the sensor**, measured at the floor in every cloud (`noise_mm` in
+  `/diagnostics`; Unitree promises at most 2 cm). The least height is three times the noise, at least
+  3 cm. With more than 1.2 cm of noise, low things ahead are found over all remembered clouds:
+  tested with a 5 cm cube and a 4 cm platform, while a 2 cm carpet stays floor.
+- Below 8 cm an obstacle needs three points close together, above it one is enough. Stray points
+  right in front of a well visible surface, and rays that hit the robot itself, are dropped.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s.

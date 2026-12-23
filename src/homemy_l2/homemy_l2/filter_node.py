@@ -188,6 +188,7 @@ class L2Filter(Node):
         forward, left, height = result.floor
         values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
                   "holding": len(holding), "arms_free_m": result.arms_free[0],
+                  "noise_mm": 1000 * self.filter.noise,
                   "milliseconds": 1000 * (time.perf_counter() - started)}
         if not result.floor_seen:
             self._report("floor_unseen", "too little floor in view: the last known one is used", True, values)

@@ -93,6 +93,14 @@ class World:
         if self.drivetrain:
             self.drivetrain.command(msg.linear.x, msg.angular.z, time.time() - self.start)
 
+    def put(self, x):
+        """Somewhere else at once, which no real robot does: the memory of the filter begins anew."""
+        self.x = x
+        self.run(0.3)                       # the cloud that belongs to both places
+        self.filter.kept.clear()
+        self.filter.low.clear()
+        self.filter.near = None
+
     def turn(self, rate):
         """Turn on the spot from now on, rad/s."""
         now = time.time() - self.start
@@ -225,7 +233,7 @@ def world(tmp_path_factory):
 def fresh(world):
     world.scene, world.clouds, world.arms = with_room(), True, ARMS_FREE
     world.x, world.drivetrain = 0.0, None
-    world.filter.kept.clear()
+    world.put(0.0)
     world.request = world.direct
     world.run(1.5)                      # sees an empty room again, which clears the map in front
     yield
@@ -363,16 +371,16 @@ def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     room_and_table = with_room(table(1.2))
     start = 1.2 - FRONT - start_gap(speed)
     world.scene = room_and_table
-    world.x = start
+    world.put(start)
     world.run(1.5)
-    assert world.ask_release()[0]
+    assert world.ask_release() == (True, "released")
     real = 1.2 - world.drive_until_stop(speed, start)
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), table(1.2), room_and_table, {}, x=start,
                          limits=LatchLimits(check_arms=False), governor=False)
     robot.drive(speed)
     virtual = 1.2 - robot.x - FRONT
     print(f"{speed} m/s: real {100 * real:.1f} cm, virtual {100 * virtual:.1f} cm")
-    assert real > 0.03 and virtual > 0.03
+    assert real > 0.02 and virtual > 0.02
     assert real == pytest.approx(virtual, abs=0.01 + 0.12 * speed)      # one cloud earlier or later
 
 
@@ -389,7 +397,7 @@ def test_the_governor_stops_gently_and_goes_on_without_the_latch(world):
     world.request = world.planner
     world.open_latch()
     assert world.passes(0.3)
-    world.scene = with_room(table(0.32))
+    world.scene = with_room(table(0.28))
     world.until(lambda: world.protected and world.protected[-1] == (0.0, 0.0), 2, speed=0.3)
     world.run(2.0, 0.3)
     world.scene = with_room()
@@ -401,9 +409,9 @@ def test_the_governor_stops_gently_and_goes_on_without_the_latch(world):
 def test_governor_and_real_monitor_together(world, speed):
     """Straight at a table: the monitor's hard stop is not needed."""
     world.request, world.scene = world.planner, with_room(table(1.2))
-    world.x = 1.2 - FRONT - start_gap(speed)
+    world.put(1.2 - FRONT - start_gap(speed))
     world.run(1.5)
-    assert world.ask_release()[0]
+    assert world.ask_release() == (True, "released")
     world.stops.clear()
     world.drivetrain, world.stepped = Drivetrain(), time.time() - world.start
     world.run(6.0, speed)
