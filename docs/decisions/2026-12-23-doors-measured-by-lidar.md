@@ -27,6 +27,8 @@ It commands no motion. Controller, costmaps, velocity limits and motion gate che
 
 Theta* plans first (path on the centre of the cells), NavFn only if Theta* finds nothing.
 
+The planner no longer has to find the middle itself, so its circle shrinks from 0.32 to 0.29 m. With 0.32 m only 2 or 3 cells of a 0.80 m door were open in the global costmap. While the robot turned on the spot, scan points far away landed beside their walls and closed a door for good (end-to-end test, twice). The global costmap now marks obstacles up to 3 m instead of 5 m away.
+
 Not selected: parking in front of the door as Amadeus does it (stop, turn, drive through). HomeMy's widest part, the arms, follows behind the axle, so the robot is already centred when they reach the door. Doors of 0.70 m and less will need it, and a decision about the margin: 3 cm on each side is all that is left at 0.68 m.
 
 ## Evidence

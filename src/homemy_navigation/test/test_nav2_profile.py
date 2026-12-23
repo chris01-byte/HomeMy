@@ -23,10 +23,16 @@ def footprints():
     yield "local_costmap", ast.literal_eval(params["footprint"]), params["footprint_padding"]
 
 
-def test_the_planner_keeps_the_width_of_the_arms():
+def test_the_planners_circle_leaves_doors_open_but_no_gap_that_is_much_too_narrow():
+    """An 0.80 m door is 15 cells wide on the map. A cell is closed up to the radius from a wall cell."""
+
     params = NAV2["global_costmap"]["global_costmap"]["ros__parameters"]
     assert "footprint" not in params
-    assert GEOMETRY["hanging_arms"]["y_outer"] < params["robot_radius"] <= 0.33
+    radius, cell = params["robot_radius"], params["resolution"]
+    assert 15 - 2 * math.floor(radius / cell + 1e-9) >= 5
+    assert 0.0 < GEOMETRY["hanging_arms"]["y_outer"] - radius <= 0.025           # door_path and the motion gate do the rest
+    scan = params["obstacle_layer"]["scan"]
+    assert scan["obstacle_max_range"] <= 3.0 < scan["raytrace_max_range"]
 
 
 def rounded_outline_distance(x, y):

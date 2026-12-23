@@ -14,9 +14,9 @@ The drive software was ported from Amadeus on 2026-08-28 and 2026-11-16, before 
 - **Camera:** the OAK does not take part in driving (owner).
 - **Motor ramps:** 100 ms up and down instead of 2000 and 400 ms.
 - **Setpoints every 100 ms** instead of every 50 ms, so that a ramp ends before the next setpoint comes. Stops do not wait for this.
-- **Planner:** plans for a circle as wide as the arms (0.32 m around the axle), so that the path lies in the middle of every door; the LiDAR corrects it there (`2026-12-23-doors-measured-by-lidar.md`). `max_angular_accel` 20.0 instead of 2.0, lookahead 0.30 m, no reverse commands, local costmap with 2.5 cm cells.
+- **Planner:** plans for a circle of 0.29 m around the axle, about as wide as the arms; in doors the LiDAR corrects its path (`2026-12-23-doors-measured-by-lidar.md`). `max_angular_accel` 20.0 instead of 2.0, lookahead 0.30 m, no reverse commands, local costmap with 2.5 cm cells.
 - **LiDAR noise near by:** beams shorter than 1.5 m are averaged with their two neighbours on each side, if those hit the same surface. The local footprint follows the rounded corners to within 2 mm and needs no padding; the motion gate keeps 3 cm around the exact outline.
-- **After finding its position** the robot empties the global costmap once. Before that, scans land in the wrong place; with the wider circle such marks closed a door out of sight for good (found by the end-to-end test).
+- **After finding its position** the robot empties the global costmap once. Before that, scans land in the wrong place; such marks closed a door out of sight for good (found by the end-to-end test).
 - **Motion gate:** 3 cm side margin like the L2 zones at this speed, and at least two scan points instead of one.
 
 ## Evidence

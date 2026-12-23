@@ -165,9 +165,10 @@ global_costmap:
       resolution: 0.05
       track_unknown_space: true
       # The planner only knows the smallest circle inside the footprint: 0.11 m around the axle. With the
-      # polygon it plans 13 cm past a door post, where the arms (0.31 m) do not fit, and the robot stops there.
-      # A circle as wide as the arms keeps the path in the middle of every door and closes doors below 0.70 m.
-      robot_radius: 0.32
+      # polygon it plans 13 cm past a door post, where the arms (0.31 m) do not fit. So it gets a circle,
+      # 2 cm smaller than the arms: with 0.32 m only 2 or 3 cells of a 0.80 m door stay open, and a few scan
+      # points one cell beside the wall close it. door_path keeps the middle, the motion gate the distance.
+      robot_radius: 0.29
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
@@ -184,7 +185,7 @@ global_costmap:
           inf_is_valid: false
           raytrace_max_range: 6.0
           raytrace_min_range: 0.0
-          obstacle_max_range: 5.0
+          obstacle_max_range: 3.0     # further away a turning robot marks walls too far beside themselves
           obstacle_min_range: 0.0
           max_obstacle_height: 2.0
       inflation_layer:
