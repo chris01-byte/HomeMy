@@ -1,4 +1,4 @@
-# ESP-IDF project of the PMU firmware (ESP32-S3-WROOM-1-N8 on board Rev A3).
+# ESP-IDF project of the PMU firmware (ESP32-S3-WROOM-1-N8 on board Rev A4).
 #   . $IDF_PATH/export.sh && idf.py -B build/esp32 build
 # Host tests and the simulated PMU have their own CMake projects in test_host/ and sim/.
 cmake_minimum_required(VERSION 3.16)

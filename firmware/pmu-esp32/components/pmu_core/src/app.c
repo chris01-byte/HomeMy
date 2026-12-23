@@ -40,6 +40,7 @@ void pmu_app_init(pmu_app_t *a, pmu_param_storage_t storage, pmu_log_storage_t l
     a->send_ctx = send_ctx;
     a->now = a->start_ms = a->last_step_ms = now;
     a->button_prev = true;
+    a->in_prev_raw = a->in_settled = PMU_IN_IDLE;
     pmu_ev_init(&a->ev, log, notify, a);
     pmu_params_init(&a->params, storage, param_log, a);
     pmu_params_set_info(&a->params, PMU_P_FIRMWARE_VERSION, firmware_version);
@@ -69,18 +70,34 @@ static uint8_t calibrate_bus(pmu_app_t *a, uint8_t *reason, uint32_t *detail)
     const pmu_meas_t *x = &a->meas;
     bool chop_active = !(a->raw.inputs & PMU_IN_CHOP_ACTIVE_N);
     if (!pmu_mo_open(&a->mo) || !VALID(x->batt_mv) || !VALID(x->batt_ma) || x->batt_ma > PMU_CAL_MAX_MA ||
-        x->batt_ma < -PMU_CAL_MAX_MA || chop_active || a->raw.adc_sys_mv <= 0 || a->raw.adc_motion_mv <= 0) {
+        x->batt_ma < -PMU_CAL_MAX_MA || chop_active || a->raw.adc_sys_mv <= 0 || a->raw.adc_motion_mv <= 0 ||
+        !VALID(x->sys_mv) || !VALID(x->motion_mv)) {
         *reason = PMU_REASON_STATE;
         return PMU_CR_REJECTED;
     }
-    int64_t g_sys = ((int64_t)x->batt_mv - P(SYS_ADC_OFFSET_MV)) * 1000000 / ((int64_t)a->raw.adc_sys_mv * PMU_BUS_DIVIDER);
-    int64_t g_mot = ((int64_t)x->batt_mv - P(MOTION_ADC_OFFSET_MV)) * 1000000 /
-                    ((int64_t)a->raw.adc_motion_mv * PMU_BUS_DIVIDER);
+    int64_t g_sys = ((int64_t)x->batt_mv - P(SYS_ADC_OFFSET_MV)) * 1000000000 /
+                    ((int64_t)a->raw.adc_sys_mv * PMU_BUS_DIVIDER_E3);
+    int64_t g_mot = ((int64_t)x->batt_mv - P(MOTION_ADC_OFFSET_MV)) * 1000000000 /
+                    ((int64_t)a->raw.adc_motion_mv * PMU_BUS_DIVIDER_E3);
     pmu_param_status_t s1 = pmu_param_write(&a->params, 0x0601, g_sys, true, PMU_SRC_CALIBRATION);
     pmu_param_status_t s2 = pmu_param_write(&a->params, 0x0603, g_mot, true, PMU_SRC_CALIBRATION);
     *detail = (uint32_t)s1 | ((uint32_t)s2 << 8);
     if (s1 != PMU_PS_OK || s2 != PMU_PS_OK) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
     return PMU_CR_DONE;
+}
+
+/* Input levels for the logic: MAIN_FAULT_N, MOTION_PERMIT and the button count only after two equal samples, because
+ * a short dip of the supplies pulls them low without a fault. An open permit loop that has already cleared the
+ * latch while the gate is open counts at once. MEAS_IO and the recorder keep the raw levels. */
+#define PMU_IN_TWICE (PMU_IN_MAIN_FAULT_N | PMU_IN_PERMIT | PMU_IN_BUTTON_INT_N)
+static uint16_t settle_inputs(pmu_app_t *a, uint16_t raw)
+{
+    uint16_t same = (uint16_t)~(raw ^ a->in_prev_raw);
+    if (a->mo.out_request && !(raw & PMU_IN_MOTION_ARMED)) same |= PMU_IN_PERMIT;
+    a->in_prev_raw = raw;
+    uint16_t take = (uint16_t)(~PMU_IN_TWICE | same);
+    a->in_settled = (uint16_t)((raw & take) | (a->in_settled & ~take));
+    return a->in_settled;
 }
 
 /* Self-test of a new image before UPDATE_CONFIRM is accepted (FW-83): Linux heartbeat received, battery
@@ -115,8 +132,11 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
         break;
     case PMU_CMD_CALIBRATE_BUS_ADC: r.result = calibrate_bus(a, &r.reason, &r.detail); break;
     case PMU_CMD_CALIBRATE_HALL_ZERO:                /* FW-93: only while surely not charging */
-        if (pmu_bat_charging(&a->bat) || !VALID(a->bat.hall_avg_mv) || !VALID(a->meas.charge_ma) ||
-            a->meas.charge_ma > P(CHARGE_THRESHOLD_MA) || a->meas.charge_ma < -P(CHARGE_THRESHOLD_MA)) {
+        /* Sensor and converter may be off by more than the charging threshold. With argument 1 a person confirms
+         * that the charging plug is out; then the limits of hall_zero_mv decide, not the displayed current. */
+        if (!VALID(a->bat.hall_avg_mv) || !VALID(a->meas.charge_ma) ||
+            (c.args[0] != 1 && (pmu_bat_charging(&a->bat) || a->meas.charge_ma > P(CHARGE_THRESHOLD_MA) ||
+                                a->meas.charge_ma < -P(CHARGE_THRESHOLD_MA)))) {
             r.result = PMU_CR_REJECTED;
             r.reason = PMU_REASON_STATE;
         } else {
@@ -309,7 +329,8 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
 {
     pmu_meas_t *x = &a->meas;
     x->batt_mv = r->ina_mv;
-    x->batt_ma = r->ina_ma;
+    x->batt_ma = VALID(r->ina_ma) ? (int32_t)((int64_t)r->ina_ma * PMU_SHUNT_NOMINAL_UOHM / P(SHUNT_MAIN_UOHM))
+                                  : PMU_MEAS_INVALID;
     x->ina_dc = r->ina_dc;
     x->sys_mv = pmu_bus_mv(r->adc_sys_mv, P(SYS_ADC_GAIN_PPM), P(SYS_ADC_OFFSET_MV));
     x->motion_mv = pmu_bus_mv(r->adc_motion_mv, P(MOTION_ADC_GAIN_PPM), P(MOTION_ADC_OFFSET_MV));
@@ -318,7 +339,7 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
     x->charge_ma = hall_ok ? pmu_hall_ma(r->adc_hall_mv, P(HALL_ZERO_MV), P(HALL_SENSITIVITY_UV_PER_A)) : PMU_MEAS_INVALID;
     x->th20_dc = pmu_ntc_dc(r->adc_th20_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
     x->th21_dc = pmu_ntc_dc(r->adc_th21_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
-    x->j15_dc = pmu_ntc_dc(r->adc_j15_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
+    x->j15_dc = pmu_ntc_dc(r->adc_j15_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(CHOP_NTC_R25_OHM), P(CHOP_NTC_BETA_K));
     x->rest_mv = pmu_rest_mv(x->batt_mv, x->batt_ma, P(SOURCE_RESISTANCE_MOHM));
 }
 
@@ -392,7 +413,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_params_set_info(&a->params, PMU_P_CAN_ERROR_COUNT, a->can_errors);
 
     /* Hardware lines (low = active) and the chopper. */
-    uint16_t in = raw->inputs;
+    uint16_t in = settle_inputs(a, raw->inputs);
     int32_t v = vmax(x);
     pmu_ev_set(&a->ev, PMU_EV_HW_MAIN_FAULT, !(in & PMU_IN_MAIN_FAULT_N), 0, now);
     pmu_ev_set(&a->ev, PMU_EV_HW_MOTION_OVERCURRENT, !(in & PMU_IN_MOTION_FLT_N), x->motion_ma, now);
@@ -507,7 +528,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     send_frames(a, requests, now);
 
     /* Data recorder: the same values as in the status and measurement frames, every cycle. */
-    pmu_rec_sample_t rs = {.batt_mv = snap.batt_mv, .sys_mv = snap.sys_mv, .motion_mv = snap.motion_mv, .inputs = in,
+    pmu_rec_sample_t rs = {.batt_mv = snap.batt_mv, .sys_mv = snap.sys_mv, .motion_mv = snap.motion_mv,
+                           .inputs = raw->inputs,
                            .batt_10ma = snap.batt_10ma, .motion_10ma = snap.motion_10ma,
                            .charge_10ma = pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX),
                            .th20_dc = snap.th20_dc, .th21_dc = snap.th21_dc, .j15_dc = snap.j15_dc,

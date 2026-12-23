@@ -57,11 +57,11 @@ static void fx_init(void)
     pmu_params_init(&F.p, (pmu_param_storage_t){no_load, NULL, NULL}, NULL, NULL);
     pmu_ev_init(&F.e, (pmu_log_storage_t){0, NULL, NULL, NULL}, nt, &F.notes);
     pmu_bat_init(&F.b, ram(&F.bat_ram, true), 0);
-    F.in = (pmu_bat_input_t){.hall_mv = 1650, .charge_ma = 0, .batt_ma = 3000, .rest_mv = 39000, .uv_stage = 0};
+    F.in = (pmu_bat_input_t){.hall_mv = 1122, .charge_ma = 0, .batt_ma = 3000, .rest_mv = 39000, .uv_stage = 0};
 }
 static void hall_amps(double a)
 {
-    F.in.hall_mv = 1650 + (int32_t)(a * 132);
+    F.in.hall_mv = 1122 + (int32_t)(a * 89.8);
     F.in.charge_ma = (int32_t)(a * 1000);
 }
 static void run(uint32_t ms, uint32_t step)
@@ -106,15 +106,15 @@ static void test_hall_invalid(void)
     CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID));
     run(100, 10);
     CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && F.b.hall_avg_mv == PMU_MEAS_INVALID);
-    F.in.hall_mv = 3250;                               /* short to 3.3 V */
+    F.in.hall_mv = PMU_ADC_OVERRANGE;                  /* short to 3.3 V: 2.2 V at the pin */
     run(500, 10);
     CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_bat_charging(&F.b));
     hall_amps(0.0);
     run(300, 10);
     CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID));
-    F.in.hall_mv = 1662;                               /* zero point a little off: the average follows */
+    F.in.hall_mv = 1134;                               /* zero point a little off: the average follows */
     run(5000, 10);
-    CHECK(F.b.hall_avg_mv >= 1661 && F.b.hall_avg_mv <= 1662);
+    CHECK(F.b.hall_avg_mv >= 1133 && F.b.hall_avg_mv <= 1134);
 }
 
 static void test_soc_full_count_dock(void)

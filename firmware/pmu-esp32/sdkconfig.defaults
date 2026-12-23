@@ -15,7 +15,7 @@ CONFIG_SPI_FLASH_YIELD_DURING_ERASE=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
 # Radio stays off (decision 2026-12-18): Wi-Fi and Bluetooth are never initialised.
 CONFIG_BT_ENABLED=n
-# Console only on UART0 (IO43/IO44, service connector J21). IO19/IO20 (USB) are not connected on Rev A3, so the
+# Console only on UART0 (IO43/IO44, service connector J21). IO19/IO20 (USB) are not connected on Rev A4, so the
 # USB-Serial-JTAG block stays off.
 CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
 CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=n

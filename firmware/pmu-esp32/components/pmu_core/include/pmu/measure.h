@@ -1,15 +1,21 @@
 #pragma once
 /*
- * Conversion of raw readings into physical values (FW-30 to FW-34, FIRMWARE_ANFORDERUNGEN.md section 3.3) and a
+ * Conversion of raw readings into physical values (FW-30 to FW-34, FIRMWARE_PLATINENDATEN.md) and a
  * delay filter for threshold checks. Pure functions, no hardware access.
  */
 #include <stdbool.h>
 #include <stdint.h>
 
 #define PMU_MEAS_INVALID INT32_MIN
-#define PMU_BUS_DIVIDER 23          /* SYS_BUS_ADC / MOTION_BUS_ADC: 1/23 with the 100 kOhm ADC load */
-#define PMU_NTC_SUPPLY_MV 3300      /* NTC dividers are fed from V3V3 */
-#define PMU_NTC_PULLUP_OHM 10000    /* R260, R261, R324 */
+#define PMU_ADC_OVERRANGE INT32_MAX  /* converter at its upper end (raw 4095): open sensor or voltage above the range */
+
+/* Component values of board Rev A4. Rev A3 differs (1/23, 10 kOhm, no VBUS factor): never run this firmware there. */
+#define PMU_BUS_DIVIDER_E3 31653     /* SYS_BUS_ADC / MOTION_BUS_ADC: 1/31.653 with the 100 kOhm ADC load */
+#define PMU_NTC_SUPPLY_MV 3300       /* NTC dividers are fed from V3V3 */
+#define PMU_NTC_PULLUP_OHM 47000     /* R260, R261, R324 */
+#define PMU_NTC_SHORT_MV 10          /* below: sensor shorted (bank sensor J15 at 150 degC: 14 mV) */
+#define PMU_SHUNT_NOMINAL_UOHM 500   /* RSH1; the measured value is parameter shunt_main_uohm */
+#define PMU_IMON_OVERRANGE_MA 130000 /* reported while the current is above the converter range (about 120 A) */
 
 /* Physical values of one measurement cycle. PMU_MEAS_INVALID where unavailable. */
 typedef struct {
@@ -25,7 +31,8 @@ typedef struct {
 int32_t pmu_bus_mv(int32_t adc_mv, int64_t gain_ppm, int32_t offset_mv);
 int32_t pmu_imon_ma(int32_t adc_mv, int32_t offset_mv, int32_t uv_per_a);
 int32_t pmu_hall_ma(int32_t adc_mv, int32_t zero_mv, int32_t uv_per_a);
-/* NTC to ground with a pull-up to the supply. Returns 0.1 degC, or PMU_MEAS_INVALID for an open or shorted sensor. */
+/* NTC to ground with a pull-up to the supply. Returns 0.1 degC, or PMU_MEAS_INVALID for an open or shorted sensor.
+ * With 47 kOhm and the 2.5 dB range a healthy sensor below about 0 degC reads like an open one. */
 int32_t pmu_ntc_dc(int32_t adc_mv, int32_t supply_mv, int32_t pullup_ohm, int32_t r25_ohm, int32_t beta_k);
 /* FW-43: voltage without the drop across battery and cable resistance. */
 int32_t pmu_rest_mv(int32_t batt_mv, int32_t batt_ma, int32_t source_mohm);

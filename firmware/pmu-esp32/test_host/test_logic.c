@@ -106,17 +106,22 @@ static void test_events(void)
 /* ---- measurement conversion -------------------------------------------------------------------------------- */
 static void test_measure(void)
 {
-    CHECK(pmu_bus_mv(1800, 1000000, 0) == 41400);
-    CHECK(pmu_bus_mv(1800, 1010000, -100) == 41814 - 100);
+    CHECK(pmu_bus_mv(1327, 1000000, 0) == 42003);               /* 42 V over 100 k + 100 k to 6.98 k parallel 100 k */
+    CHECK(pmu_bus_mv(1327, 1010000, -100) == 42423 - 100);
     CHECK(pmu_bus_mv(PMU_MEAS_INVALID, 1000000, 0) == PMU_MEAS_INVALID);
-    CHECK(pmu_imon_ma(105, 0, 10465) == 10033);                 /* 10.465 mV/A: 105 mV = 10.03 A */
-    CHECK(pmu_hall_ma(1650 + 132, 1650, 132000) == 1000);
+    CHECK(pmu_bus_mv(PMU_ADC_OVERRANGE, 1000000, 0) == PMU_MEAS_INVALID);
+    CHECK(pmu_imon_ma(17, 17, 9995) == 0);
+    CHECK(pmu_imon_ma(17 + 150, 17, 9995) == 15007);            /* 15 A: limit of the start check */
+    CHECK(pmu_imon_ma(PMU_ADC_OVERRANGE, 17, 9995) > 105000);   /* above the range: high, never "no current" */
+    CHECK(pmu_hall_ma(1122 + 90, 1122, 89800) == 1002 && pmu_hall_ma(PMU_ADC_OVERRANGE, 1122, 89800) == PMU_MEAS_INVALID);
     CHECK(pmu_rest_mv(36000, 20000, 80) == 37600);
-    CHECK(pmu_ntc_dc(1650, 3300, 10000, 10000, 3380) == 250);
-    int32_t t50 = pmu_ntc_dc(970, 3300, 10000, 10000, 3380);    /* about 4.16 kOhm: 50 degC */
-    CHECK(t50 >= 495 && t50 <= 505);
-    CHECK(pmu_ntc_dc(10, 3300, 10000, 10000, 3380) == PMU_MEAS_INVALID);     /* shorted */
-    CHECK(pmu_ntc_dc(3295, 3300, 10000, 10000, 3380) == PMU_MEAS_INVALID);   /* open */
+    CHECK(abs(pmu_ntc_dc(579, 3300, 47000, 10000, 3380) - 250) <= 1);         /* 10 kOhm at 47 kOhm */
+    CHECK(abs(pmu_ntc_dc(268, 3300, 47000, 10000, 3380) - 500) <= 5);         /* about 4.16 kOhm */
+    CHECK(abs(pmu_ntc_dc(116, 3300, 47000, 10000, 3380) - 800) <= 5);         /* about 1.71 kOhm */
+    CHECK(abs(pmu_ntc_dc(100, 3300, 47000, 10000, 3977) - 750) <= 5);         /* bank sensor J15, 1.47 kOhm */
+    CHECK(pmu_ntc_dc(14, 3300, 47000, 10000, 3977) > 1450);                   /* bank at 150 degC is no short */
+    CHECK(pmu_ntc_dc(6, 3300, 47000, 10000, 3380) == PMU_MEAS_INVALID);       /* shorted, converter error 6 mV */
+    CHECK(pmu_ntc_dc(PMU_ADC_OVERRANGE, 3300, 47000, 10000, 3380) == PMU_MEAS_INVALID);   /* open */
 
     pmu_delay_t d;
     pmu_delay_init(&d, 0);

@@ -1,4 +1,4 @@
-/* Scenario tests of the whole application against a small model of the A3 board and of Linux on CAN. */
+/* Scenario tests of the whole application against a small model of the A4 board and of Linux on CAN. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,11 +49,13 @@ typedef struct {
     uint32_t bus_up_ms;                       /* time the bus has been above 20 V */
 } board_t;
 
-static int32_t ntc_adc(double t_c)
+/* Board A4, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
+static int32_t ntc_adc(double t_c, double beta)
 {
-    double r = 10000.0 * exp(3380.0 * (1.0 / (t_c + 273.15) - 1.0 / 298.15));
-    return (int32_t)lround(3300.0 * r / (r + 10000.0));
+    double r = 10000.0 * exp(beta * (1.0 / (t_c + 273.15) - 1.0 / 298.15)), mv = 3300.0 * r / (r + 47000.0);
+    return mv > 1250.0 ? PMU_ADC_OVERRANGE : (int32_t)lround(mv);
 }
+static int32_t bus_adc(double v) { return (int32_t)lround(v * 1000 / 31.653); }
 
 static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
 {
@@ -71,11 +73,10 @@ static pmu_raw_t board_raw(const board_t *b)
 {
     bool ready = b->chopper_works && b->bus_up_ms >= 50;
     pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = 3000 + (int32_t)lround(b->motion_a * 1000),
-                   .ina_dc = 400, .adc_sys_mv = (int32_t)lround(b->batt_v * 1000 / 23.0),
-                   .adc_motion_mv = (int32_t)lround(b->bus_v * 1000 / 23.0),
-                   .adc_imon_mv = (int32_t)lround(b->motion_a * 10.465),
-                   .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000),
-                   .adc_th20_mv = ntc_adc(35), .adc_th21_mv = ntc_adc(36), .adc_j15_mv = ntc_adc(30),
+                   .ina_dc = 400, .adc_sys_mv = bus_adc(b->batt_v), .adc_motion_mv = bus_adc(b->bus_v),
+                   .adc_imon_mv = (int32_t)lround(17 + b->motion_a * 9.995),
+                   .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
+                   .adc_th20_mv = ntc_adc(35, 3380), .adc_th21_mv = ntc_adc(36, 3380), .adc_j15_mv = ntc_adc(30, 3977),
                    .inputs = PMU_IN_IDLE};
     if (b->armed) r.inputs |= PMU_IN_MOTION_ARMED;
     if (!b->permit) r.inputs &= (uint16_t)~PMU_IN_PERMIT;
@@ -384,12 +385,26 @@ static void test_charging_in_app(void)
 static void test_hall_and_soc_in_app(void)
 {
     world_init();
-    W.board.hall_zero_v = 0.012;                               /* sensor zero 12 mV above nominal */
+    W.board.hall_zero_v = 0.0206;                              /* sensor zero 20.6 mV above nominal, 14 mV at the pin */
     run_ms(6000);                                              /* the average settles within a few seconds */
     const uint8_t *r = command(PMU_CMD_CALIBRATE_HALL_ZERO, 0, 0);
-    CHECK(r[2] == PMU_CR_DONE && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1662);
+    CHECK(r[2] == PMU_CR_DONE && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1136);
     run_ms(100);
     CHECK(status()[6] & 0x80);                                 /* calibration is unsaved until SAVE_ALL */
+
+    W.board.hall_zero_v = 0.075;                               /* 0.57 A shown, but the charging plug is out */
+    run_ms(8000);
+    CHECK(status()[3] & PMU_RQ_CHARGING);
+    CHECK(command(PMU_CMD_CALIBRATE_HALL_ZERO, 0, 0)[2] == PMU_CR_REJECTED);
+    CHECK(command(PMU_CMD_CALIBRATE_HALL_ZERO, 1, 0)[2] == PMU_CR_DONE);   /* confirmed by a person */
+    run_ms(5200);
+    CHECK(!(status()[3] & PMU_RQ_CHARGING) && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1173);
+    W.board.hall_zero_v = 0.12;                                /* outside the limits of hall_zero_mv: refused */
+    run_ms(8000);
+    CHECK(command(PMU_CMD_CALIBRATE_HALL_ZERO, 1, 0)[2] == PMU_CR_REJECTED);
+    CHECK(pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1173);
+    W.board.hall_zero_v = 0.075;
+    run_ms(8000);
 
     /* State of charge: unknown until the capacity is set and a full point is seen. */
     const uint8_t *m = W.bus.last[PMU_ID_MEAS_BATTERY - 0x300];
@@ -409,6 +424,47 @@ static void test_hall_and_soc_in_app(void)
     CHECK(!(inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
 }
 
+
+static void step_inputs(uint16_t low)          /* one 10 ms cycle with these input lines pulled low */
+{
+    W.t += 10;
+    pmu_raw_t r = board_raw(&W.board);
+    r.inputs &= (uint16_t)~low;
+    pmu_app_step(&W.app, &r, W.t, &W.pins);
+    board_step(&W.board, &W.pins, 10);
+}
+
+static void test_inputs_twice(void)
+{
+    /* A short dip of the supplies pulls the main fault, the permit read-back or the button low for one sample. */
+    world_init();
+    run_ms(700);
+    command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    step_inputs(PMU_IN_MAIN_FAULT_N | PMU_IN_PERMIT | PMU_IN_BUTTON_INT_N);
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_ENABLED && !saw(&W.bus, PMU_EV_HW_MAIN_FAULT) && !saw(&W.bus, PMU_EV_PERMIT_LOOP_OPEN));
+    CHECK(!saw(&W.bus, PMU_EV_BUTTON_SHUTDOWN));
+    step_inputs(PMU_IN_MAIN_FAULT_N);                          /* two equal samples count */
+    step_inputs(PMU_IN_MAIN_FAULT_N);
+    CHECK(saw(&W.bus, PMU_EV_HW_MAIN_FAULT) && !W.pins.motion_request);
+}
+
+static void test_open_sensor(void)
+{
+    /* A broken wire of TH20 or TH21 drives the converter to its end: a fault, not "very cold". */
+    world_init();
+    run_ms(700);
+    CHECK(inhibit() == 0);
+    for (int i = 0; i < 220; i++) {
+        W.t += 10;
+        pmu_raw_t r = board_raw(&W.board);
+        r.adc_th20_mv = PMU_ADC_OVERRANGE;
+        pmu_app_step(&W.app, &r, W.t, &W.pins);
+    }
+    CHECK(saw(&W.bus, PMU_EV_T_SENSOR_INVALID) && !W.pins.motion_request);
+}
 
 /* ---- firmware update over CAN ---------------------------------------------------------------------------------- */
 #define SLOT 65536u
@@ -758,6 +814,8 @@ int main(void)
     test_recorder_in_app();
     test_charging_in_app();
     test_hall_and_soc_in_app();
+    test_inputs_twice();
+    test_open_sensor();
     test_bulk_reads();
     test_update_transfer();
     test_update_confirm_and_rollback();

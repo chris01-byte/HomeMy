@@ -1,5 +1,5 @@
 /*
- * Simulated PMU: the real firmware core (pmu_core) with a model of the A3 board, running in real time on Linux.
+ * Simulated PMU: the real firmware core (pmu_core) with a model of the A4 board, running in real time on Linux.
  *
  *   pmu_sim [--port 47010] [--peer-port 47011] [--state DIR]
  *
@@ -52,11 +52,12 @@ typedef struct {
 static board_t B = {.batt_v = 40.0, .load_a = 3.0, .temp_main = 32, .temp_motion = 33, .temp_bank = 28,
                     .permit = true, .chopper_works = true, .powered = true};
 
-static int32_t ntc_adc(double t_c)
+static int32_t ntc_adc(double t_c, double beta)               /* 47 kOhm to 3.3 V, range up to about 1250 mV */
 {
-    double r = 10000.0 * exp(3380.0 * (1.0 / (t_c + 273.15) - 1.0 / 298.15));
-    return (int32_t)lround(3300.0 * r / (r + 10000.0));
+    double r = 10000.0 * exp(beta * (1.0 / (t_c + 273.15) - 1.0 / 298.15)), mv = 3300.0 * r / (r + 47000.0);
+    return mv > 1250.0 ? PMU_ADC_OVERRANGE : (int32_t)lround(mv);
 }
+static int32_t bus_adc(double v) { return (int32_t)lround(v * 1000 / 31.653); }
 
 static void board_step(const pmu_pins_t *o, uint32_t dt)
 {
@@ -76,11 +77,13 @@ static pmu_raw_t board_raw(uint32_t now)
     double motion_a = B.bus_v > 20.0 ? B.motion_a : 0.0;
     double sag = (B.load_a + motion_a) * 0.08;                     /* 80 mOhm source resistance */
     pmu_raw_t r = {.ina_mv = (int32_t)lround((B.batt_v - sag) * 1000), .ina_ma = (int32_t)lround((B.load_a + motion_a) * 1000),
-                   .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = (int32_t)lround((B.batt_v - sag) * 1000 / 23.0),
-                   .adc_motion_mv = (int32_t)lround(fmin(B.bus_v, B.batt_v - sag) * 1000 / 23.0),
-                   .adc_imon_mv = (int32_t)lround(motion_a * 10.465),
-                   .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround(1650 + 132 * B.charge_a),   /* Pololu 5240 */
-                   .adc_th20_mv = ntc_adc(B.temp_main), .adc_th21_mv = ntc_adc(B.temp_motion), .adc_j15_mv = ntc_adc(B.temp_bank),
+                   .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = bus_adc(B.batt_v - sag),
+                   .adc_motion_mv = bus_adc(fmin(B.bus_v, B.batt_v - sag)),
+                   .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
+                   /* Pololu 5240 with 47 kOhm in the signal line and R403 */
+                   .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround((1650 + 132 * B.charge_a) * 100 / 147),
+                   .adc_th20_mv = ntc_adc(B.temp_main, 3380), .adc_th21_mv = ntc_adc(B.temp_motion, 3380),
+                   .adc_j15_mv = ntc_adc(B.temp_bank, 3977),
                    .inputs = PMU_IN_IDLE};
     if (B.armed) r.inputs |= PMU_IN_MOTION_ARMED;
     if (!B.permit) r.inputs &= (uint16_t)~PMU_IN_PERMIT;

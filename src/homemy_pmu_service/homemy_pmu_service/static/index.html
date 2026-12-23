@@ -58,7 +58,7 @@
       <button data-cmd="MOTION_STOP_NOW" class="danger">Sofort stoppen</button>
       <button data-cmd="FAULT_ACKNOWLEDGE">Fehler quittieren</button>
       <button data-cmd="CALIBRATE_BUS_ADC" data-confirm="Busspannungen jetzt auf den INA228 abgleichen? Nur bei freigegebenen Antrieben und kleinem Strom.">Busspannung abgleichen</button>
-      <button data-cmd="CALIBRATE_HALL_ZERO" data-confirm="Nullpunkt des Ladestromsensors jetzt abgleichen? Nur, wenn sicher kein Ladestrom fließt. Danach „Speichern“.">Ladestrom-Nullpunkt abgleichen</button>
+      <button data-cmd="CALIBRATE_HALL_ZERO" data-args="1" data-confirm="Ist der Ladestecker abgezogen und der Roboter nicht in der Ladestation? Dann wird der jetzige Wert des Ladestromsensors als Nullpunkt übernommen. Danach „Speichern“.">Ladestrom-Nullpunkt abgleichen</button>
       <button data-cmd="LED_TEST" data-args="3,5">LED-Test (grün, 5 s)</button>
       <button data-cmd="SHUTDOWN_REQUEST" data-confirm="Roboter geordnet herunterfahren?" class="danger">Herunterfahren</button>
     </div>

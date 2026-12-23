@@ -31,7 +31,8 @@ enum { PMU_IN_MAIN_FAULT_N = 1u << 0, PMU_IN_MOTION_FLT_N = 1u << 1, PMU_IN_MOTI
                      PMU_IN_PC_EFUSE_FAULT_N | PMU_IN_BUTTON_INT_N)
 
 typedef struct {
-    int32_t ina_mv, ina_ma, ina_dc;   /* INA228; PMU_MEAS_INVALID if the read failed */
+    int32_t ina_mv, ina_ma, ina_dc;   /* INA228 (current for PMU_SHUNT_NOMINAL_UOHM); PMU_MEAS_INVALID if missing */
+    /* Voltages at the ESP32 pins; PMU_MEAS_INVALID if missing, PMU_ADC_OVERRANGE at the upper end of the range. */
     int32_t adc_sys_mv, adc_motion_mv, adc_imon_mv, adc_hall_mv, adc_th20_mv, adc_th21_mv, adc_j15_mv;
     uint16_t inputs;                  /* PMU_IN_* raw levels */
 } pmu_raw_t;
@@ -67,6 +68,7 @@ typedef struct {
     uint8_t status_counter;
     uint8_t last_status[8];
     uint16_t last_inputs;
+    uint16_t in_prev_raw, in_settled;   /* raw levels of the last cycle; levels the logic uses */
     uint16_t inhibit;
     bool cmd_shutdown, cmd_poweroff_ready, button_prev;
     bool have_cmd;

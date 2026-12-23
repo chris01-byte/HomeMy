@@ -98,7 +98,7 @@ void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input
     bool hall_raw_bad = !VALID(in->hall_mv) || in->hall_mv < P(HALL_VALID_MIN_MV) ||
                         in->hall_mv > P(HALL_VALID_MAX_MV);
     b->hall_bad = pmu_delay_update(&b->f_hall_bad, hall_raw_bad, now, PMU_HALL_FILTER_MS, PMU_HALL_FILTER_MS);
-    pmu_ev_set(e, PMU_EV_HALL_SIGNAL_INVALID, b->hall_bad, VALID(in->hall_mv) ? in->hall_mv : 0, now);
+    pmu_ev_set(e, PMU_EV_HALL_SIGNAL_INVALID, b->hall_bad, !VALID(in->hall_mv) ? 0 : in->hall_mv == PMU_ADC_OVERRANGE ? 3300 : in->hall_mv, now);
     if (hall_raw_bad) {
         b->hall_avg_mv = PMU_MEAS_INVALID;
     } else {

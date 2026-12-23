@@ -6,11 +6,11 @@ Owner: project owner. Sources: FW-45 and FW-90 to FW-94 (`hardware/power-managem
 
 ## Charging
 
-- The Hall sensor (Pololu 5240, 132 mV/A, zero 1.65 V) measures the charge current. The INA228 does not see it: the BMS has separate charge and discharge ports (BAT-003).
+- The Hall sensor (Pololu 5240, 132 mV/A, zero 1.65 V) measures the charge current. On board Rev A4 a 47 kΩ resistor sits in the signal wire next to the sensor: with R403 (100 kΩ) the ESP32 pin sees 1.12 V at zero current and 89.8 mV/A. The resistor is required, because the pin must stay below 1.4 V while the ESP32 starts. The 6 dB range ends at 1.6 V (5.3 A). The INA228 does not see it: the BMS has separate charge and discharge ports (BAT-003).
 - Charging starts when the charge current stays above `charge_threshold_ma` for `charge_detect_ms` (CHARGING_START, value: current in mA). It ends when the current stays below the threshold for `charge_release_ms` (CHARGING_END, value: mAh charged in the session).
 - While charging: request bit CHARGING, motion inhibit bit 3, planned stop of a running motion (arms parked first, FW-64). The PMU neither sets the latch nor `ESP_MOTION_REQUEST`. The end of charging removes only the inhibit; driving off needs a new MOTION_ENABLE (FW-92).
 - Hall signal outside `hall_valid_min_mv` to `hall_valid_max_mv` for 200 ms (open cable reads 0 V over the pull-down): HALL_SIGNAL_INVALID, severity fehler, cleared automatically. While it is active only the discharge is counted.
-- CALIBRATE_HALL_ZERO stores the Hall voltage averaged over about 1 s as `hall_zero_mv`. Refused while charging or while the current is above the threshold. Like every calibration it applies until SAVE_ALL makes it permanent.
+- CALIBRATE_HALL_ZERO stores the Hall voltage averaged over about 1 s as `hall_zero_mv`. Without argument it is refused while charging or while the current is above the threshold. With byte 2 = 1 a person confirms that the charging plug is out; then only the limits of `hall_zero_mv` decide, because sensor and converter together may be off by more than the threshold. Like every calibration it applies until SAVE_ALL makes it permanent.
 
 ## State of Charge
 

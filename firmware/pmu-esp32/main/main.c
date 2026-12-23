@@ -1,5 +1,5 @@
 /*
- * PMU firmware on the ESP32-S3 (board Rev A3): platform layer around the portable core pmu_core.
+ * PMU firmware on the ESP32-S3 (board Rev A4): platform layer around the portable core pmu_core.
  *
  * Tasks
  *   pmu_ctl     core 1, high priority: every 1 ms CAN frames into the core and ISO-TP pacing; every 10 ms inputs,

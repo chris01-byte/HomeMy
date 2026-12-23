@@ -29,7 +29,8 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 | `rev-a2-layout-280x260/` | Vergleichsstand A2 (unverändert): KiCad-Projekt, Stückliste, Fertigungsentwurf, CAD-Nachweise |
 | `rev-a/` | Schaltungsauslegung Rev A, die für A2 unverändert gilt, für A3 nachgeführt ist und für A4 noch nachgeführt wird: Schaltungsbeschreibungen, Berechnungen, Datenblätter, Prozessunterlagen, Prüferquellen. Enthält keine Leiterplatte mehr |
 | `reviews/` | Prüfberichte mit Befunden, Rechenwegen, Skripten und Ergebnisdaten |
-| `FIRMWARE_ANFORDERUNGEN.md` | Arbeitsdokument: was die ESP32-Firmware können und über die Platine wissen muss |
+| `FIRMWARE_ANFORDERUNGEN.md` | Arbeitsdokument: was die ESP32-Firmware können muss |
+| `FIRMWARE_PLATINENDATEN.md` | was die Firmware über die Platine wissen muss: Hardware-Grenzen, Anschlüsse, Messbereiche |
 
 ## Quellen der Wahrheit
 

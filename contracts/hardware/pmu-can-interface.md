@@ -2,7 +2,7 @@
 
 Status: proposed (2026-12-18). The parameter limits in `pmu-parameters.yaml` were confirmed by the project owner on 2026-12-18. Implementation started: `firmware/pmu-esp32/` (parameter store, parameter access, frame layouts, heartbeat monitor; host tests only).
 
-Owner: project owner. Implementers: PMU firmware (ESP32-S3, board Rev A3) and the Linux PMU service.
+Owner: project owner. Implementers: PMU firmware (ESP32-S3, board Rev A4) and the Linux PMU service.
 
 ## Scope
 
@@ -89,7 +89,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | 0x313 MEAS_ENERGY | charge since start, s32 mAh (bytes 0–3) | | energy since start, s32 0.01 Wh (bytes 4–7) | |
 | 0x314 MEAS_IO | input levels, u16 (see below) | output levels, u8; byte 3 reserved | chopper on-time in the last second, u16 ms | chopper switch-ons since start, u16 |
 
-MEAS_IO inputs (raw pin level, 1 = high): bit0 MAIN_FAULT_ESP_N, 1 MOTION_FLT_ESP_N, 2 MOTION_TEMP_FLT_ESP_N, 3 CHOP_FAULT_ESP_N, 4 CHOP_ACTIVE_N, 5 INA_ALERT_N, 6 MOTION_ARMED_SENSE, 7 MOTION_PERMIT_SENSE, 8 CHOP_READY_GPIO_N, 9 PC_EFUSE_FAULT_GPIO_N, 10 BUTTON_INT_N. Outputs: bit0 ESP_MAIN_HOLD, 1 ESP_MOTION_REQUEST, 2 ESP_MOTION_RESET, 3 ESP_WDI being served.
+MEAS_IO inputs (raw pin level, 1 = high): bit0 MAIN_FAULT_ESP_N, 1 MOTION_FLT_ESP_N, 2 MOTION_TEMP_FLT_ESP_N, 3 CHOP_FAULT_ESP_N, 4 CHOP_ACTIVE_N, 5 INA_ALERT_N, 6 MOTION_ARMED_SENSE, 7 MOTION_PERMIT_SENSE, 8 CHOP_READY_GPIO_N, 9 PC_EFUSE_FAULT_GPIO_N, 10 BUTTON_INT_N. The logic of the PMU uses bits 0, 7 and 10 only after two equal samples 10 ms apart, because a short dip of the supplies pulls these lines low without a fault; an open permit loop that has already cleared the latch counts at once. Outputs: bit0 ESP_MAIN_HOLD, 1 ESP_MOTION_REQUEST, 2 ESP_MOTION_RESET, 3 ESP_WDI being served.
 
 ## Events (0x300)
 
@@ -115,7 +115,7 @@ Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 a
 | 0x11 | POWEROFF_READY | Linux has stopped its services and powers off now. |
 | 0x20 | FAULT_ACKNOWLEDGE | Bytes 2–3: event code, 0 = all events with clearing "quittung" whose cause is gone. |
 | 0x30 | CALIBRATE_BUS_ADC | Adjust SYS and MOTION bus readings to the INA228 under the conditions of FW-34. |
-| 0x31 | CALIBRATE_HALL_ZERO | Set the Hall-sensor zero; only while not charging (FW-93). |
+| 0x31 | CALIBRATE_HALL_ZERO | Set the Hall-sensor zero; only while not charging (FW-93). Byte 2 = 1: a person has confirmed that the charging plug is out (`pmu-battery.md`). |
 | 0x40 | PMU_RESTART | Only with motion locked. Keeps `ESP_MAIN_HOLD` through the restart (FW-83). |
 | 0x41 | LED_TEST | Byte 2: LED state to show, byte 3: duration in s. |
 | 0x50 | UPDATE_CONFIRM | Accept the running firmware after an update. |

@@ -1,8 +1,8 @@
 # Anforderungen an die ESP32-Firmware der PMU
 
-**Arbeitsdokument, wird fortgeführt.** Begonnen am 2026-12-06. Es sammelt, was die Firmware können muss und was sie über die Platine wissen muss. Firmware gibt es noch nicht; dieses Dokument ist ihre Grundlage. Verbindliche Zahlen stehen in `requirements.yaml`; wo dieses Dokument davon abweicht, ist es als offen markiert.
+**Arbeitsdokument, wird fortgeführt.** Begonnen am 2026-12-06. Es sammelt, was die Firmware können muss und was sie über die Platine wissen muss. Verbindliche Zahlen stehen in `requirements.yaml`; wo dieses Dokument davon abweicht, ist es als offen markiert. Umsetzung: `../../firmware/pmu-esp32/`.
 
-Stand der Platine: Revision A2, mit den für Revision A3 beschlossenen Änderungen aus `reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md`. Bis A3 gebaut ist, gelten für die vorhandene Platine die heutigen Werte.
+Stand der Platine: Revision A4 (`rev-a4-layout-280x260/`). Frühere Revisionen haben andere Bauteilwerte in der Messkette; Firmware und Platine müssen zusammenpassen, die Firmware meldet ihre Platine als `hardware_revision` (0x0005). „ab A3“ in diesem Dokument gilt auch für A4.
 
 ## 1. Grundsatz
 
@@ -53,7 +53,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
 | FW-30 | Akkuspannung und Akkustrom über den INA228 (I²C) lesen; `INA_ALERT_N` auswerten. | MON-001 |
-| FW-31 | `SYS_BUS_ADC` und `MOTION_BUS_ADC` (Teiler 1/23), `MOTION_IMON_ADC` (rund 10,465 mV/A) und die Temperaturen `TEMP_MAIN_ADC`, `TEMP_MOTION_ADC`, `CHOP_TEMP_ADC` lesen. | A17 |
+| FW-31 | `SYS_BUS_ADC` und `MOTION_BUS_ADC` (Teiler 1/31,65), `MOTION_IMON_ADC` (rund 9,995 mV/A, Nullpunkt +17 mV) und die Temperaturen `TEMP_MAIN_ADC`, `TEMP_MOTION_ADC`, `CHOP_TEMP_ADC` lesen. | A17 |
 | FW-32 | Kalibrierwerte für Spannung, Strom und Temperatur sind Parameter (FW-01). | A17 |
 | FW-34 | `SYS_BUS_ADC` und `MOTION_BUS_ADC` werden im Betrieb gegen die Busspannung des INA228 kalibriert (Motion an, kein Bremsen, kleiner Strom; dann sind beide Busse praktisch gleich der Akkuspannung). Ziel: Fehler höchstens ±0,2 V bei 45 V. Unkalibriert liegt allein der Teiler bei etwa ±2 % (±0,9 V). Der INA228 misst nur die Akkuseite und sieht das Bremsen nicht. | Teiler 1 %, Schritt 6 |
 | FW-33 | Messrate und Filter so wählen, dass die Reaktionszeiten aus FW-42 und FW-51 eingehalten werden. | Grundsatz |
@@ -124,58 +124,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 
 ## 3. Was die Firmware über die Platine wissen muss
 
-### 3.1 Feste Hardware-Grenzen
-
-Die Software muss mit ihren Schwellen davor bleiben. Werte mit Toleranz aus `reviews/2026-11-16-rev-a2-gegenpruefung/BERECHNUNGEN.md` und `REV_A_ASSUMPTIONS.md`.
-
-| Hardware-Schutz | Schwelle (Toleranz) | wirkt nach | Stand |
-|---|---|---|---|
-| Hauptschalter Unterspannung | 29,0 V (28,0–30,4 V) | rund 0,5 s | Verzögerung ab A3; heute rund 10 µs |
-| Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s | Filter ab A3; heute ungefiltert |
-| Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort | unverändert |
-| Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch | unverändert |
-| eFuses PC und 5 V, Überspannung | 49,4 V (48,3–50,6 V) | sofort | ab A3; heute 46,1 V (45,0–47,2 V) |
-| Bremschopper ein / aus | 43,0 V (42,7–43,3 V) / 42,4 V (42,1–42,7 V) | sofort | unverändert (E2f) |
-| Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s | unverändert |
-| Hauptschalter Überstrom | 80 A (58–97 A) | 0,33–0,77 s | ab A3; heute 65 A |
-| Motion-Gate Kurzschluss | 86–115 A | Mikrosekunden | unverändert |
-| Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden | unverändert |
-| Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion | unverändert |
-| Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab | unverändert |
-| BMS des Akkus (Annahme A21) | 150 A für mindestens 1 s; 27,5 V; 50 A Dauerstrom | unbekannt | Händlerangabe |
-
-### 3.2 Anschlüsse des ESP32
-
-| Richtung | Signal | Pin | Bedeutung |
-|---|---|---|---|
-| Eingang | `BUTTON_INT_N` | IO21 | Taster |
-| Eingang, analog | `TEMP_MAIN_ADC`, `TEMP_MOTION_ADC`, `CHOP_TEMP_ADC` | IO1, IO2, IO4 | Temperaturen |
-| Eingang, analog | `MOTION_IMON_ADC` | IO5 | Motion-Strom |
-| Eingang, analog | `MOTION_BUS_ADC`, `SYS_BUS_ADC` | IO6, IO7 | Busspannungen |
-| Eingang | `MAIN_FAULT_GPIO_N` | IO35 | Hauptschalter meldet Fehler (low) |
-| Eingang | `MOTION_FLT_N`, `MOTION_TEMP_FLT_N` | IO36, IO37 | Motion-Gate meldet Fehler bzw. Übertemperatur (low) |
-| Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
-| Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
-| Eingang, analog | `HALL_ADC` (Ladestrom, Hall-Sensor an J24) | IO8 | ab A3 (E10, E13) |
-| Eingang | `PC_EFUSE_FAULT_GPIO_N` | IO15 | ab A3: PC-eFuse hat abgeschaltet (low) (E13) |
-| Eingang | `MOTION_PERMIT_SENSE` (Not-Halt J22) | IO47 | ab A3: Not-Halt geschlossen (high) (E13) |
-| Eingang | `CHOP_READY_GPIO_N` | IO48 | ab A3: Chopper bereit (low) (E13) |
-| Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
-| Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
-| Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
-| Ausgang | `ESP_MAIN_HOLD` | IO14 | Selbsthaltung |
-| Ausgang, Eingang | `CAN_TX`, `CAN_STB`, `CAN_RX` | IO17, IO41, IO16 | CAN |
-| Ausgang | `LED_DATA_3V3` | IO18 | LED-Streifen |
-| Bus | `I2C_SDA`, `I2C_SCL` | IO9, IO10 | INA228 |
-
-Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt und Hauptversorgung ein. Das Latch löscht sich selbst, sobald eine Bedingung fehlt (Fehler von Motion-Gate oder Chopper, Übertemperatur, Watchdog, Freigabekontakt J22). Einzelheiten: lesbarer Stromlaufplan, Seiten 9 und 10.
-
-### 3.3 Messbereiche
-
-- INA228: Shunt 0,5 mΩ, Bereich ±163,84 mV, also ±327,68 A.
-- Spannungsteiler der ADC-Eingänge: 1/23 mit Last.
-- Motion-Strom: rund 10,465 mV/A am ADC (11,25 mV/A ohne den 100-kΩ-Widerstand R258 am ADC-Eingang; beide Angaben stimmen).
-- NTC-Fühler 10 kΩ, B = 3380; die Beta-Näherung ist bei hohen Temperaturen ungenau.
+Feste Hardware-Grenzen (3.1), Anschlüsse des ESP32 (3.2) und Messbereiche (3.3) stehen in `FIRMWARE_PLATINENDATEN.md`.
 
 ## 4. Startwerte der Parameter
 
@@ -200,6 +149,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-23 | Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |
 | 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. FW-84, Startwerte nach `pmu-parameters.yaml`, CAN-Vertrag (Entwurf). |
 | 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |
 | 2026-12-07 | E4b: FW-65, FW-66. E4c: Not-Halt als Ursache. E11: Unterspannung in drei Stufen mit Rückfahrt (FW-40 bis FW-42, FW-45). E12: Update im Betrieb (FW-81 bis FW-83). |

@@ -5,6 +5,7 @@ Skipped when it is missing. Uses only loopback UDP/HTTP on free ports and a temp
 """
 import hashlib
 import json
+import os
 import random
 import socket
 import struct
@@ -27,8 +28,10 @@ PASSWORD = "nur-fuer-den-test-1"
 
 
 def free_udp_ports(n):
-    """n consecutive free UDP ports starting at an even port (simulator uses port and port + 2)."""
-    for base in range(47100, 48000, 10):
+    """n consecutive free UDP ports starting at an even port (simulator uses port and port + 2). The search starts
+    at a different port in every process, so that several test processes can run at the same time."""
+    first = os.getpid() % 90
+    for base in (47100 + (first + i) % 90 * 10 for i in range(90)):
         socks = []
         try:
             for p in range(base, base + n):

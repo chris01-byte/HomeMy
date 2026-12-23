@@ -1,5 +1,5 @@
 # PMU-Einstellungen (Parameter). Teil des Vertrags contracts/hardware/pmu-can-interface.md.
-# Status: proposed (Entwurf zur Durchsicht durch den Projektinhaber), Stand 2026-12-18.
+# Status: proposed (Entwurf zur Durchsicht durch den Projektinhaber), Stand 2026-12-23, für Platine Rev A4.
 #
 # Einzige Quelle für Kennung, Einheit, Startwert und Grenzen jedes Parameters. Die Firmware übernimmt die
 # Tabelle unverändert (erzeugter Programmteil), der Service-Dienst auf Linux liest dieselbe Datei.
@@ -43,7 +43,7 @@ parameter:
   - {id: 0x0002, name: param_table_crc32, bezeichnung: "Prüfsumme dieser Tabelle (CRC-32)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0003, name: param_set_revision, bezeichnung: "Zähler gespeicherter Parametersätze", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
   - {id: 0x0004, name: protocol_version, bezeichnung: "Protokollversion (Haupt·256 + Neben)", einheit: "-", klasse: info, zugriff: ro, start: 256, min: 0, max: 65535, quelle: Vertrag}
-  - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A3 = 0x4133)", einheit: "-", klasse: info, zugriff: ro, start: 0x4133, min: 0, max: 65535, quelle: Vertrag}
+  - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A4 = 0x4134)", einheit: "-", klasse: info, zugriff: ro, start: 0x4134, min: 0, max: 65535, quelle: Vertrag}
   - {id: 0x0006, name: uptime_s, bezeichnung: "Zeit seit dem Start", einheit: s, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0007, name: can_error_count, bezeichnung: "CAN-Fehler seit dem Start", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0008, name: battery_capacity_measured_mah, bezeichnung: "Akkukapazität gemessen (letzter vollständiger Zyklus, 0 = noch keine Messung)", einheit: mAh, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: "FW-45, pmu-battery.md"}
@@ -102,25 +102,28 @@ parameter:
   - {id: 0x040D, name: chop_ready_wait_ms, bezeichnung: "Chopper-Bereitmeldung erwartet nach Freigabe", einheit: ms, klasse: betrieb, start: 300, min: 100, max: 2000, quelle: "FW-74; Chopper wird aus dem Motion-Bus versorgt"}
   - {id: 0x040E, name: linux_lost_poweroff_min, bezeichnung: "Ohne Lebenszeichen von Linux abschalten nach", einheit: min, klasse: betrieb, start: 10, min: 3, max: 120, quelle: "Entscheidung 2026-12-19"}
 
-  # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240)
+  # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240 mit 47 kOhm in der Signalleitung, pmu-battery.md)
+  # Werte am ESP32-Pin: 1,65 V und 132 mV/A, geteilt durch 47 kOhm und R403 (100 kOhm)
   - {id: 0x0501, name: charge_threshold_ma, bezeichnung: "Ladeerkennung: Strom über", einheit: mA, klasse: betrieb, start: 300, min: 100, max: 5000, quelle: "FW-90, E10"}
   - {id: 0x0502, name: charge_detect_ms, bezeichnung: "Ladeerkennung: Erkennungszeit", einheit: ms, klasse: betrieb, start: 500, min: 100, max: 10000, quelle: "FW-90, E10"}
   - {id: 0x0503, name: charge_release_ms, bezeichnung: "Ladeerkennung: Freigabezeit", einheit: ms, klasse: betrieb, start: 5000, min: 1000, max: 60000, quelle: "FW-92, E10"}
-  - {id: 0x0504, name: hall_valid_min_mv, bezeichnung: "Hall-Sensor: gültig ab", einheit: mV, klasse: schutz, start: 300, min: 100, max: 1600, quelle: "FW-93, E10"}
-  - {id: 0x0505, name: hall_valid_max_mv, bezeichnung: "Hall-Sensor: gültig bis", einheit: mV, klasse: schutz, start: 3000, min: 1700, max: 3200, quelle: "FW-93, E10"}
-  - {id: 0x0506, name: hall_zero_mv, bezeichnung: "Hall-Sensor: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 1650, min: 1500, max: 1800, quelle: FW-93}
-  - {id: 0x0507, name: hall_sensitivity_uv_per_a, bezeichnung: "Hall-Sensor: Empfindlichkeit", einheit: µV/A, klasse: kalibrierung, start: 132000, min: 50000, max: 400000, quelle: "E10, Pololu 5240"}
+  - {id: 0x0504, name: hall_valid_min_mv, bezeichnung: "Hall-Sensor: gültig ab", einheit: mV, klasse: schutz, start: 300, min: 100, max: 900, quelle: "FW-93, E10"}
+  - {id: 0x0505, name: hall_valid_max_mv, bezeichnung: "Hall-Sensor: gültig bis", einheit: mV, klasse: schutz, start: 1600, min: 1300, max: 1650, quelle: "FW-93, E10; Messbereich 6 dB"}
+  - {id: 0x0506, name: hall_zero_mv, bezeichnung: "Hall-Sensor: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 1122, min: 1060, max: 1180, quelle: "FW-93, A4"}
+  - {id: 0x0507, name: hall_sensitivity_uv_per_a, bezeichnung: "Hall-Sensor: Empfindlichkeit", einheit: µV/A, klasse: kalibrierung, start: 89800, min: 84000, max: 95000, quelle: "E10, Pololu 5240, A4"}
 
   # --- Kalibrierung der Messwerte (FW-32, FW-34)
   - {id: 0x0601, name: sys_adc_gain_ppm, bezeichnung: "Systembus: Verstärkung", einheit: ppm, klasse: kalibrierung, start: 1000000, min: 950000, max: 1050000, quelle: FW-34}
   - {id: 0x0602, name: sys_adc_offset_mv, bezeichnung: "Systembus: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 0, min: -1000, max: 1000, quelle: FW-34}
   - {id: 0x0603, name: motion_adc_gain_ppm, bezeichnung: "Motion-Bus: Verstärkung", einheit: ppm, klasse: kalibrierung, start: 1000000, min: 950000, max: 1050000, quelle: FW-34}
   - {id: 0x0604, name: motion_adc_offset_mv, bezeichnung: "Motion-Bus: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 0, min: -1000, max: 1000, quelle: FW-34}
-  - {id: 0x0605, name: imon_uv_per_a, bezeichnung: "Motion-Strom: Empfindlichkeit am ADC", einheit: µV/A, klasse: kalibrierung, start: 10465, min: 8000, max: 13000, quelle: "FW-31; 11,25 mV/A ohne Last, mit R258 10,465 mV/A"}
-  - {id: 0x0606, name: imon_offset_mv, bezeichnung: "Motion-Strom: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 0, min: -200, max: 200, quelle: FW-32}
-  - {id: 0x0607, name: ntc_beta_k, bezeichnung: "NTC: B-Wert", einheit: K, klasse: kalibrierung, start: 3380, min: 3000, max: 4500, quelle: "Abschnitt 3.3"}
-  - {id: 0x0608, name: ntc_r25_ohm, bezeichnung: "NTC: Widerstand bei 25 °C", einheit: Ohm, klasse: kalibrierung, start: 10000, min: 9000, max: 11000, quelle: "Abschnitt 3.3"}
+  - {id: 0x0605, name: imon_uv_per_a, bezeichnung: "Motion-Strom: Empfindlichkeit am ADC", einheit: µV/A, klasse: kalibrierung, start: 9995, min: 8000, max: 13000, quelle: "FW-31, A4 (Filter an U2 und R258 eingerechnet)"}
+  - {id: 0x0606, name: imon_offset_mv, bezeichnung: "Motion-Strom: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 17, min: -200, max: 200, quelle: "FW-32, A4"}
+  - {id: 0x0607, name: ntc_beta_k, bezeichnung: "Platinenfühler TH20, TH21: B-Wert", einheit: K, klasse: kalibrierung, start: 3380, min: 3000, max: 4500, quelle: "Abschnitt 3.3"}
+  - {id: 0x0608, name: ntc_r25_ohm, bezeichnung: "Platinenfühler TH20, TH21: Widerstand bei 25 °C", einheit: Ohm, klasse: kalibrierung, start: 10000, min: 9000, max: 11000, quelle: "Abschnitt 3.3"}
   - {id: 0x0609, name: shunt_main_uohm, bezeichnung: "Hauptshunt RSH1", einheit: µOhm, klasse: kalibrierung, start: 500, min: 450, max: 550, quelle: "Abschnitt 3.3"}
+  - {id: 0x060A, name: chop_ntc_beta_k, bezeichnung: "Fühler der Bremswiderstände (J15): B-Wert", einheit: K, klasse: kalibrierung, start: 3977, min: 3900, max: 4050, quelle: "FW-73, Fühler der externen Stückliste"}
+  - {id: 0x060B, name: chop_ntc_r25_ohm, bezeichnung: "Fühler der Bremswiderstände (J15): Widerstand bei 25 °C", einheit: Ohm, klasse: kalibrierung, start: 10000, min: 9800, max: 10200, quelle: "FW-73, Fühler der externen Stückliste"}
 
   # --- LED-Streifen
   - {id: 0x0701, name: led_brightness_pct, bezeichnung: "LED-Helligkeit", einheit: "%", klasse: anzeige, start: 40, min: 5, max: 100, quelle: CTRL-004}

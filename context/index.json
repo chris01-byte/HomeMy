@@ -137,9 +137,15 @@
       ]
     },
     "pmu-firmware": {
-      "when": "ESP32 firmware requirements for the PMU, software thresholds and parameters, what the firmware must know about fixed hardware limits and pins",
+      "when": "ESP32 firmware requirements for the PMU, software thresholds and parameters",
       "files": [
         "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md"
+      ]
+    },
+    "pmu-firmware-board": {
+      "when": "What the PMU firmware must know about the board: fixed hardware limits, ESP32 pins, measurement ranges",
+      "files": [
+        "hardware/power-management-unit/FIRMWARE_PLATINENDATEN.md"
       ]
     },
     "pmu-can": {

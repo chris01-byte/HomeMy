@@ -1,6 +1,6 @@
 #pragma once
 /*
- * Board Rev A3: ESP32-S3 pins, analog inputs and the INA228 (A3 netlist, FIRMWARE_ANFORDERUNGEN.md section 3).
+ * Board Rev A4: ESP32-S3 pins, analog inputs and the INA228 (A4 netlist, FIRMWARE_PLATINENDATEN.md).
  * Inputs are read as raw levels (PMU_IN_* bits, 1 = high); the core interprets them.
  */
 #include <stdbool.h>
@@ -23,7 +23,7 @@
 /* First thing after start: keep ESP_MAIN_HOLD high and release the pin hold set before a restart (FW-83). */
 void board_keep_main_hold(void);
 void board_init(void);
-/* Reads inputs, analog values and the INA228 (about 1.5 ms). */
+/* Reads inputs, analog values and the INA228 (about 3 ms). */
 void board_read(pmu_raw_t *raw);
 /* Drives ESP_MAIN_HOLD, ESP_MOTION_REQUEST, ESP_MOTION_RESET and toggles ESP_WDI while allowed. */
 void board_write(const pmu_pins_t *pins);

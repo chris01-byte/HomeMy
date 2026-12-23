@@ -1,6 +1,8 @@
-# PMU-Firmware (ESP32-S3, Platine Rev A3)
+# PMU-Firmware (ESP32-S3, Platine Rev A4)
 
-Stand 2026-12-19: **Kern am PC und mit der nachgebildeten PMU getestet; ESP32-Anbindung gebaut (ESP-IDF v5.5.7, ohne Warnungen) und im Emulator geprüft, aber noch nie auf der Platine gelaufen.** Vor dem ersten Aufspielen: Abschnitt „Auf die Platine“. Grundlagen: `../../contracts/hardware/pmu-can-interface.md` (Vertrag), `../../contracts/hardware/pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn).
+**Nur für die Platine Rev A4.** Teiler, Fühlerwiderstände und Stromfaktor von A3 sind anders; für A3 gilt der Firmwarestand vor dem 2026-12-23 (Commit `03ace43`). Die Firmware meldet ihre Platine als Parameter `hardware_revision`.
+
+Stand 2026-12-23: **Kern am PC und mit der nachgebildeten PMU getestet; ESP32-Anbindung gebaut (ESP-IDF v5.5.7, ohne Warnungen) und im Emulator geprüft, aber noch nie auf der Platine gelaufen.** Vor dem ersten Aufspielen: Abschnitt „Auf die Platine“. Grundlagen: `../../contracts/hardware/pmu-can-interface.md` (Vertrag), `../../contracts/hardware/pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn).
 
 ## Aufbau
 
@@ -25,7 +27,13 @@ cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
 
-Stand: sechs Testprogramme, 487 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Alles auf einmal, unabhängige Teile gleichzeitig (Vertragstabellen, Kern, nachgebildete PMU mit Linux-Dienst; mit `esp` auch ESP32-Programm und Emulator):
+
+```bash
+tools/alles_pruefen.sh esp
+```
+
+`test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Motion-Bus mit Hochlauf und Entladung, Freigabe-Speicherstufe U27, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Nachgebildete PMU (Linux oder macOS):
 
