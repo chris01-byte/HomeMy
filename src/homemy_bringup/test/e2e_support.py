@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import random
+import re
 import signal
 import socket
 import struct
@@ -184,6 +185,46 @@ def publish_json(client: WebSocketClient, topic: str, payload: dict) -> None:
 
 
 
+TELLS = re.compile(
+    r"(controller_server|planner_server|bt_navigator|motion_gate|localization_manager|door_path|mission\w*|collision\w*|global_costmap)")
+CHATTER = re.compile(
+    r"Passing new path|checker was specified|lifecycle|[Pp]lugin|Creating|Configuring|Activating|Deactivating|Cleaning|Destroying|connected with bond")
+
+
+def story(log_path: str, lines: int = 90) -> str:
+    """What navigation, protection, and localization said, with times and without repetitions.
+
+    A failed drive on a machine nobody can look at must tell by itself why the robot stopped.
+    """
+
+    told, previous, repeated = [], None, 0
+    for line in open(log_path, errors="replace"):
+        found = re.search(r"\[(\d+\.\d+)\] \[([^\]]+)\]: (.*)", line)
+        if "process has died" in line or "Traceback" in line:
+            told.append("        " + line.strip()[:200])
+            continue
+        if not found or not TELLS.search(found.group(2)) or CHATTER.search(found.group(3)):
+            continue
+        key = (found.group(2), re.sub(r"[\d.]+|obstacle_clear_wait|obstacle", "", found.group(3))[:60])
+        if key == previous:
+            repeated += 1
+            continue
+        if repeated:
+            told.append(f"             ... {repeated} more")
+        previous, repeated = key, 0
+        told.append(f"{float(found.group(1)) % 10000:8.1f} {found.group(2)}: {found.group(3)[:170]}")
+    return "\n".join(told[-lines:])
+
+
+@contextmanager
+def _telling(log_path: str):
+    try:
+        yield
+    except BaseException:
+        print(f"--- {log_path}\n{story(log_path)}\n---", flush=True)
+        raise
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -235,7 +276,8 @@ def launched(launch_file: str, arguments: list[str], ready_timeout: float = 40.0
     rclpy.init(context=context, domain_id=domain)
     node = Node("homemy_e2e_probe", context=context)
     try:
-        yield {"port": port, "node": node, "context": context, "log": log.name, "storage": storage_path}
+        with _telling(log.name):
+            yield {"port": port, "node": node, "context": context, "log": log.name, "storage": storage_path}
     finally:
         node.destroy_node()
         rclpy.shutdown(context=context)
@@ -271,7 +313,8 @@ def launched_plain(launch_file: str, arguments: list[str]):
     rclpy.init(context=context, domain_id=domain)
     node = Node("homemy_e2e_probe", context=context)
     try:
-        yield {"node": node, "context": context, "log": log.name}
+        with _telling(log.name):
+            yield {"node": node, "context": context, "log": log.name}
     finally:
         node.destroy_node()
         rclpy.shutdown(context=context)

@@ -345,7 +345,7 @@ def mapping_run_then_drive_to_rooms(stack):
                          timeout=60, record_as="mission_running")
             done = wait_mission(missions, lambda m: m["state"] in ("succeeded", "failed", "canceled"), timeout=240,
                                 record_as="mission_finished")
-            assert done["mission"]["state"] == "succeeded", done
+            assert done["mission"]["state"] == "succeeded", (probe.pose(), done)
             assert_arrived(probe, "wohnzimmer")
             assert probe.sim["collision"] is False
 
@@ -396,7 +396,7 @@ def test_restart_where_the_robot_stood_trusts_the_stored_pose(storage_dir):
             started = go_to_room(missions, "schlafzimmer", "ios-go-4")
             assert started["ok"], started["message"]
             done = wait_mission(missions, lambda m: m["state"] in ("succeeded", "failed", "canceled"), timeout=240)
-            assert done["mission"]["state"] == "succeeded", done
+            assert done["mission"]["state"] == "succeeded", (probe.pose(), done)
             assert_arrived(probe, "schlafzimmer")
             assert probe.sim["collision"] is False
         finally:
@@ -449,7 +449,7 @@ def test_restart_after_the_robot_was_moved_finds_itself_again(storage_dir):
             started = go_to_room(missions, "wohnzimmer", "ios-go-6")
             assert started["ok"], started["message"]
             done = wait_mission(missions, lambda m: m["state"] in ("succeeded", "failed", "canceled"), timeout=240)
-            assert done["mission"]["state"] == "succeeded", done
+            assert done["mission"]["state"] == "succeeded", (probe.pose(), done)
             assert_arrived(probe, "wohnzimmer")
             assert probe.sim["collision"] is False
         finally:
