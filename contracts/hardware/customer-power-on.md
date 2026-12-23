@@ -29,7 +29,7 @@ One customer-facing Power button starts HomeMy as an appliance. There is no cust
 - A long press provides a forced-shutdown fallback if Linux or the normal shutdown path fails.
 - A press while the computer is still booting is remembered: the PMU then waits up to 90 s for the computer to shut down properly before it switches off. Whoever wants to switch off at once without a computer holds the button.
 - Exact debounce, long-press duration, grace timeout, and button-driver circuit remain implementation parameters and require test evidence.
-- A latched hardware fault or unrecovered low battery prevents restart.
+- A latched hardware fault or unrecovered low battery prevents restart. Below 33.5 V without load (start value) the robot shows BATTERY_EMPTY and switches off again after 5 s; with even less, 30.8 to 33.6 V depending on the specimen, the button seems dead. In both cases charge first. After a failed start wait 6 s before the next press.
 - No power recovery causes an automatic restart.
 
 ## Startup Path
@@ -66,6 +66,7 @@ One customer-facing Power button starts HomeMy as an appliance. There is no cust
 | State | Indication |
 | --- | --- |
 | OFF | Dark |
+| BATTERY_EMPTY | First tenth blinks red slowly, rest dark |
 | BOOTING | Pulsing blue |
 | SELF_TEST | Moving yellow |
 | READY | Steady green |

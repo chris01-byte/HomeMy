@@ -75,6 +75,8 @@ ereignisse:
   - {code: 0x0508, name: LINUX_LOST_POWEROFF, bezeichnung: "Abschalten: Linux antwortet nicht mehr", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Minuten ohne Lebenszeichen", quelle: "Entscheidung 2026-12-19"}
   - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0509, name: FIRMWARE_CRASHES, bezeichnung: "Abschalten: PMU mehrfach abgestürzt", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Abstürze ohne 10 min Betrieb dazwischen", quelle: FW-85}
+  - {code: 0x050A, name: START_REFUSED, bezeichnung: "Einschalten abgebrochen: Akku zu schwach, zuerst laden", stufe: info, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-16}
+
   # 0x06 Laden
   - {code: 0x0601, name: CHARGING_START, bezeichnung: "Laden begonnen", stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}
   - {code: 0x0602, name: CHARGING_END, bezeichnung: "Laden beendet", stufe: info, loeschen: auto, wert: "geladene Ladung, mAh", quelle: FW-92}

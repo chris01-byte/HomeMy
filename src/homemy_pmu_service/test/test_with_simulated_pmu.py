@@ -244,6 +244,31 @@ def test_arms_first(world):
     assert {"MEAS_INVALID", "UV_SHUTDOWN"} <= set(seen) and "DIP_STOP" not in seen
 
 
+def test_switching_on_with_an_empty_battery_is_refused(world):
+    c, _, _ = world
+    ready(c)
+    assert c.call("/api/param", {"id": 0x0404, "value": 1000})[1]["status"] == 0       # switches off 1 s after Linux
+    for cmd in ("SHUTDOWN_REQUEST", "POWEROFF_READY"):
+        assert c.call("/api/command", {"command": cmd})[1]["result"] in (0, 1)
+    end = time.monotonic() + 8
+    while c.state()["connected"] and time.monotonic() < end:
+        time.sleep(0.2)
+    c.call("/api/sim", {"cmd": "battery 33.3"})
+    c.call("/api/sim", {"cmd": "button"})
+    s = c.wait(lambda s: s["connected"] and s["status"]["led_name"] == "BATTERY_EMPTY")
+    assert s["status"]["led_text"] == "Akku leer, zuerst laden"
+    e = next(e for e in s["events"] if e["name"] == "START_REFUSED")
+    assert abs(e["value"] - 33300) < 60 and "Akku zu schwach" in e["text"]
+    end = time.monotonic() + 8
+    while c.state()["connected"] and time.monotonic() < end:                           # the hardware switches off
+        time.sleep(0.2)
+    assert not c.state()["connected"]
+    c.call("/api/sim", {"cmd": "battery 34"})                                          # charged a little
+    c.call("/api/sim", {"cmd": "button"})
+    time.sleep(1.5)
+    assert c.state()["connected"] and c.state()["status"]["led_name"] != "BATTERY_EMPTY"
+
+
 NO_CHARGE = "Laden oder Ladestromsensor ohne Signal"
 
 

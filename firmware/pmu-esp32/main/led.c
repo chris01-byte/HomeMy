@@ -65,6 +65,9 @@ static void render(uint8_t state, int n, uint32_t bright, uint32_t t)
         }
         case PMU_LC_FAULT: put(i, 255, 0, 0, t % 500 < 250 ? bright : 0); break;                          /* flashing red */
         case PMU_LC_SHUTTING_DOWN: put(i, 160, 0, 255, bright * (40 + tri(t, 2000) * 215 / 255) / 255); break;
+        case PMU_LED_BATTERY_EMPTY:                                        /* first tenth blinks red slowly, rest dark */
+            if (i <= n / 10 && t % 1000 < 500) put(i, 255, 0, 0, bright);
+            break;
         default: break;                                                                                   /* dark */
         }
     }

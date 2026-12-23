@@ -72,22 +72,43 @@ static void check_main_switch(pmu_lifecycle_t *lc, const pmu_meas_t *x, pmu_even
     }
     if (lc->off_decided || !x) return;
     uint32_t t = now - lc->released_ms;
+    /* Within the start window the hardware itself still keeps the main switch closed. */
+    bool window = lc->bus_high && (uint32_t)(now - lc->bus_rise_ms) < PMU_START_WINDOW_MS;
     if (!lc->early_done && t >= PMU_OFF_CHECK_EARLY_MS) {
         lc->early_done = true;
-        if (VALID(x->batt_ma) && x->batt_ma > PMU_MAIN_OPEN_MA) pmu_ev_log(e, PMU_EV_MAIN_OFF_LATE, x->batt_ma, now);
+        if (!window && VALID(x->batt_ma) && x->batt_ma > PMU_MAIN_OPEN_MA)
+            pmu_ev_log(e, PMU_EV_MAIN_OFF_LATE, x->batt_ma, now);
     }
     if ((uint32_t)(now - lc->fall_ms) >= 1000u) {
         lc->fell_mv = VALID(x->sys_mv) ? lc->fall_mv - x->sys_mv : 0;
         lc->fall_mv = VALID(x->sys_mv) ? x->sys_mv : lc->fall_mv;
         lc->fall_ms = now;
     }
-    /* Within the start window the hardware itself still keeps the main switch closed. */
-    if (t < PMU_OFF_CHECK_MS || (lc->bus_high && (uint32_t)(now - lc->bus_rise_ms) < PMU_START_WINDOW_MS)) return;
+    if (t < PMU_OFF_CHECK_MS || window) return;
     bool current = VALID(x->batt_ma) && x->batt_ma > PMU_MAIN_OPEN_MA;
     bool bus = VALID(x->sys_mv) && x->sys_mv > PMU_MAIN_OPEN_MV && lc->fell_mv < PMU_OFF_FALL_MV;
     lc->off_decided = true;
     if (current || bus) pmu_ev_set(e, PMU_EV_MAIN_SWITCH_STUCK, true, current ? x->batt_ma : x->sys_mv, now);
     else o->restart_off = true;
+}
+
+/* True once: the battery is too weak to start the computer. */
+static bool start_refused(pmu_lifecycle_t *lc, const pmu_meas_t *x, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
+{
+    if (!lc->start_check) return false;
+    if (x && VALID(x->rest_mv) && x->batt_mv >= PMU_START_BATT_MV) {
+        lc->start_sum_mv += x->rest_mv;
+        lc->start_n++;
+    }
+    if (lc->start_n < PMU_START_SAMPLES) {
+        lc->start_check = (uint32_t)(now - lc->start_ms) < PMU_START_GIVE_UP_MS;
+        return false;
+    }
+    lc->start_check = false;
+    int32_t rest = lc->start_sum_mv / (int32_t)lc->start_n;
+    if (rest >= (int32_t)P(UV_SHUTDOWN_MV) + PMU_START_MARGIN_MV) return false;
+    pmu_ev_log(e, PMU_EV_START_REFUSED, rest, now);
+    return true;
 }
 
 void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_params_t *p, pmu_events_t *e,
@@ -101,6 +122,12 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
             o->pmu_state = PMU_ST_FAULT;
             o->led_state = PMU_LC_FAULT;
         }
+        return;
+    }
+    if (start_refused(lc, in->meas, p, e, now)) {
+        release(lc, PMU_EV_START_REFUSED, in->meas, e, now);
+        o->pmu_state = PMU_ST_SHUTTING_DOWN;
+        o->led_state = PMU_LED_BATTERY_EMPTY;
         return;
     }
     bool hb_rise = in->hb_valid && !lc->hb_prev;

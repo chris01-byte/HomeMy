@@ -4,7 +4,7 @@
 
 Stand 2026-12-23: **Kern am PC und mit der nachgebildeten PMU getestet; ESP32-Anbindung gebaut (ESP-IDF v5.5.7, ohne Warnungen) und im Emulator geprüft, aber noch nie auf der Platine gelaufen.** Vor dem ersten Aufspielen: Abschnitt „Auf die Platine“. Grundlagen: `../../contracts/hardware/pmu-behavior.md` (Verhalten: Freigabe, Stopps, Schalterprüfungen, Ausfälle), `pmu-can-interface.md` (Nachrichten), `pmu-parameters.yaml` und `pmu-events.yaml` (Tabellen), `../../hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn) und `FIRMWARE_PLATINENDATEN.md`.
 
-**Noch offen, weil Entscheidungen des Projektinhabers fehlen:** höhere Akkustufen, Startsperre bei leerem Akku und engere Grenzen der Einstellungen; Freigabe nach einem Stopp nur durch eine Person, Taster- und LED-Regeln dazu.
+**Noch offen, weil Entscheidungen des Projektinhabers fehlen:** engere Grenzen der Einstellungen; Freigabe nach einem Stopp nur durch eine Person, Taster- und LED-Regeln dazu.
 
 ## Aufbau
 
@@ -71,7 +71,7 @@ Noch nicht geschehen. Schritt für Schritt: `../../hardware/power-management-uni
 
 Annahmen, die am Prüfstand zu bestätigen sind: LED-Streifen WS2812B oder SK6812 mit drei Farben (GRB); Pegel und Zeiten der Eingänge wie im Stromlaufplan; Startzeit (der Kern durchsucht beim Start Ereignisprotokoll und Verlauf, im Emulator rund 1 s, `ESP_MAIN_HOLD` ist vorher schon gesetzt); Flash-Löschungen halten beide Prozessorkerne an (Sektor typisch 70 ms, höchstens 500 ms), deshalb 25 ms Pause nach jedem Sektor.
 
-Am Prüfstand zusätzlich nachzuweisen, zuerst ohne Antriebe: Absturz und `esp_restart()` mit offenem Gate (TP21 und TP34 mitschreiben), hängende Regelaufgabe, Abbruch der Freigabe auf einen Kurzschluss mit begrenzter Energie, Hochlaufstrom unter 12,5 A, Stopp der Bremswiderstände über J15, überbrückter Motion-Schalter, Öffnen des Hauptschalters mit Elko und 5 V an J11.
+Am Prüfstand zusätzlich nachzuweisen, zuerst ohne Antriebe: Absturz und `esp_restart()` mit offenem Gate (TP21 und TP34 mitschreiben), hängende Regelaufgabe, Abbruch der Freigabe auf einen Kurzschluss mit begrenzter Energie, Hochlaufstrom unter 12,5 A, Stopp der Bremswiderstände über J15, überbrückter Motion-Schalter, Öffnen des Hauptschalters mit Elko und 5 V an J11, Einschalten zwischen 30,5 und 33,7 V (Zeit bis zur Entscheidung unter 4 s, FW-16).
 
 ## Speicher des ESP32-S3-WROOM-1-N8
 

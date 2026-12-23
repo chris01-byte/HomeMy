@@ -9,6 +9,7 @@
  * "temp 75", "chopper 0", "stuck 1", "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge
  * current in A), "hall 0" (sensor cable pulled), "ina 0" (battery measurement does not answer), "ntc 0" (wire of the
  * board sensor TH20 broken), "fault motion_flt 1", "status".
+ * "button" switches a robot that is off on again; with an empty battery the PMU refuses that.
  * Flash is emulated by files in --state DIR (default ~/.local/state/homemy-pmu-sim), so settings, event log,
  * trend, recordings, the battery record and the second program area survive a restart of the simulator.
  * Firmware update: the image goes into ota.bin; it is "valid" if it starts with the ESP32 image byte 0xE9. Its
@@ -46,7 +47,7 @@ typedef struct {
     double batt_v, load_a, motion_a, bus_v, temp_main, temp_motion, temp_bank, charge_a, short_a;
     bool armed, prev_reset, permit, chopper_works, switch_stuck, hall_off, ina_off, ntc_open;
     bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
-    uint32_t bus_up_ms, button_until, wdi_ms;
+    uint32_t bus_up_ms, button_until, wdi_ms, window_until;
     bool powered, tripped;
 } board_t;
 
@@ -258,12 +259,12 @@ static uint8_t boot_decide(void)
     return state;
 }
 
-static void power_on(uint32_t t)
+static void power_on(uint32_t t, bool cold)                         /* cold: switched on, not a restart of the ESP32 */
 {
     uint8_t boot = boot_decide();
     const pmu_app_config_t cfg = {.params = {p_load, p_save, NULL, NULL}, .log = {LOG_CAP, l_w, l_r, &fd_log},
                                   .trend = {TREND_CAP, l_w, l_r, &fd_trend}, .battery = {BAT_CAP, l_w, l_r, &fd_bat},
-                                  .send = can_send, .firmware_version = BOOT.running, .reset_reason = 1};
+                                  .send = can_send, .firmware_version = BOOT.running, .reset_reason = cold ? 1 : 3, .cold_start = cold};
     pmu_app_init(&APP, &cfg, t);
     pmu_app_set_update(&APP, &OTA_PORT, boot, BOOT.rejected);
     pmu_app_set_recordings(&APP, &REC);
@@ -272,6 +273,7 @@ static void power_on(uint32_t t)
                boot == PMU_BOOT_PENDING_VERIFY ? "neu, wartet auf Bestätigung" : "nach Rücknahme des Updates");
     B.powered = true;
     B.armed = false;
+    if (cold) B.window_until = t + 5000;                            /* the hardware keeps the main switch closed so long */
     printf("PMU an (Simulation)\n");
     fflush(stdout);
 }
@@ -297,7 +299,7 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     else if (!strcmp(key, "ina") && n == 2) B.ina_off = v == 0;
     else if (!strcmp(key, "ntc") && n == 2) B.ntc_open = v == 0;
     else if (!strcmp(key, "button")) {
-        if (!B.powered) power_on(t);
+        if (!B.powered) power_on(t, true);
         else B.button_until = t + 150;
     } else if (!strcmp(key, "fault") && sscanf(cmd, "%31s %31s %lf", key, arg2, &v) == 3) {
         bool on = v != 0;
@@ -350,7 +352,7 @@ int main(int argc, char **argv)
     signal(SIGTERM, on_signal);
     printf("PMU-Simulation: CAN über UDP %d -> %d, Steuerung %d, Zustand in %s\n", port, peer_port, port + 2, state_dir);
     uint32_t t = now_ms(), next = t;
-    power_on(t);
+    power_on(t, true);
     pmu_pins_t pins = {0};
     while (!stop) {
         t = now_ms();
@@ -385,9 +387,9 @@ int main(int argc, char **argv)
             BOOT.selected = 0;                                      /* pending stays set: boot loader rolls back */
             boot_save();
             printf("Update nicht bestätigt: Neustart mit der vorherigen Version\n");
-            power_on(t);
-        } else if (pins.restart_requested) { printf("Neustart der PMU\n"); power_on(t); }
-        if (!pins.main_hold) {
+            power_on(t, false);
+        } else if (pins.restart_requested) { printf("Neustart der PMU\n"); power_on(t, false); }
+        if (!pins.main_hold && (int32_t)(t - B.window_until) >= 0) {
             B.powered = false;
             printf("PMU aus (Selbsthaltung gelöst). \"button\" schaltet wieder ein.\n");
             fflush(stdout);

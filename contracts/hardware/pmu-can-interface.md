@@ -72,7 +72,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | Byte | Field |
 |---|---|
 | 0 | counter, u8 |
-| 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING, 6 OFF (switched off, only the ESP32 still supplied); bits 4–7 displayed LED state (same codes as the Linux lifecycle state) |
+| 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING, 6 OFF (switched off, only the ESP32 still supplied); bits 4–7 displayed LED state (codes of the Linux lifecycle state, and 8 BATTERY_EMPTY: switching on refused) |
 | 2 | motion state: 0 LOCKED, 1 CHECKING (switch test, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED |
 | 3 | requests to Linux: bit0 PARK_ARMS, bit1 DRIVES_OFF, bit2 GO_TO_DOCK (no new tasks, drive to the station), bit3 SHUTDOWN_PENDING, bit4 REDUCE_LOAD, bit5 CHARGING |
 | 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, or the charge current sensor gives no signal, 4 chopper not ready, bank sensor J15 invalid or bank too hot (FW-74, FW-88), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active (set only once motion is locked if the event stops as planned, see `pmu-behavior.md`) |

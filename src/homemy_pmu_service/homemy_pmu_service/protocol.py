@@ -23,6 +23,8 @@ INVALID_U16, INVALID_S16 = 0xFFFF, 0x7FFF
 LIFECYCLE = ["UNKNOWN", "BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERATING", "FAULT", "SHUTTING_DOWN"]
 LIFECYCLE_DE = ["unbekannt", "startet", "Selbsttest", "bereit", "eingeschränkt bereit", "in Betrieb", "Fehler",
                 "fährt herunter"]
+LED_STATE = LIFECYCLE + ["BATTERY_EMPTY"]                 # the PMU alone shows the last one (FW-16)
+LED_STATE_DE = LIFECYCLE_DE + ["Akku leer, zuerst laden"]
 PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update", "aus"]
 PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING", "OFF"]
 MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED"]

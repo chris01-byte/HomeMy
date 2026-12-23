@@ -69,6 +69,7 @@ void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now)
     pmu_cur_init(&a->cur, now);
     if (cfg->off) pmu_lc_init_off(&a->lc, now);
     else pmu_lc_init(&a->lc, now);
+    a->lc.start_check = cfg->cold_start && !cfg->off;
     pmu_mo_init(&a->mo, now);
     pmu_hb_init(&a->hb);
     pmu_bat_init(&a->bat, cfg->battery, now);

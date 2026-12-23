@@ -144,6 +144,7 @@ bool qemu_check_before_init(uint8_t boot)
              restart_crash_count());
     CHECK(boot == PMU_BOOT_NORMAL);
     CHECK(restart_crash_count() == (s < 2 ? 0 : s - 1));
+    CHECK(restart_cold() == (s == 0));                                   /* power-on, then restart, then crash */
     if (restart_crash_count() > 3) ESP_LOGE(TAG, "QEMU CHECK FAIL: crash loop");
     CHECK(s != 2 || (restart_reason() == ESP_RST_PANIC && qemu_crash_hook == 0xC0FFEEu));
     if (s == 0) {

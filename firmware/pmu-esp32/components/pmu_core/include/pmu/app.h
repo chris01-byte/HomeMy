@@ -86,6 +86,7 @@ typedef struct {
     void *send_ctx;
     uint32_t firmware_version;
     bool off;                                /* restart after pins.restart_off: stay off until the button is used */
+    bool cold_start;                         /* the robot has just been switched on; not after a restart of the ESP32 */
     uint8_t reset_reason;                    /* esp_reset_reason(), logged as value of POWER_ON */
     uint8_t crash_count;                     /* crashes and watchdog resets without PMU_STABLE_MS of running between */
 } pmu_app_config_t;

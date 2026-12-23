@@ -149,6 +149,7 @@ void app_main(void)
     const pmu_app_config_t cfg = {.params = storage_params(), .log = storage_ring("eventlog"),
                                   .trend = storage_ring("trend"), .battery = storage_ring("battery"),
                                   .defects = storage_defects(), .send = can_send, .off = restart_off(),
+                                  .cold_start = restart_cold(),
                                   .firmware_version = storage_firmware_version(), .reset_reason = restart_reason(),
                                   .crash_count = restart_crash_count()};
     pmu_app_init(&app, &cfg, now_ms());

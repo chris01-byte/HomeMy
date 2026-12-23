@@ -40,6 +40,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-13 | Meldet sich Linux nach dem Einschalten nicht innerhalb von 120 s (Startwert), geht die Firmware in den Fehlerzustand. | A16 |
 | FW-14 | Kein automatisches Wiedereinschalten nach Abschaltung oder Fehler. | SW-003 (gesperrt) |
 | FW-15 | Langer Tastendruck (rund 6,5 s) schaltet über die Hardware ab. Solange die Firmware läuft, sperrt sie vorher Motion. | A11, Vertrag `customer-power-on` |
+| FW-16 | Einschaltsperre: Liegt der Akku nach dem Einschalten weniger als 0,5 V über Stufe 3 (unter 33,5 V mit den Startwerten), löst die Firmware die Selbsthaltung wieder und zeigt „Akku leer“, bevor der Rechner schreibt (`pmu-behavior.md`). | Entscheidung 2026-12-23, MAIN-003 |
 
 ### Watchdog und Lebenszeichen
 
@@ -111,7 +112,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-90 | Der Ladestrom wird über den Hall-Sensor an IO8 gemessen. Liegt er länger als die Erkennungszeit über der Ladeschwelle, gilt der Zustand „Laden". | E10 |
 | FW-91 | Beim Wechsel in „Laden" meldet die Firmware das an Linux, damit die Fahrt kontrolliert endet und die Arme abgelegt werden, und sperrt danach Motion (FW-64). Solange „Laden" gilt, setzt sie weder das Freigabe-Latch noch `ESP_MOTION_REQUEST`. | E10 |
 | FW-92 | Liegt der Ladestrom länger als die Freigabezeit unter der Ladeschwelle, endet „Laden" und die Sperre fällt weg. Das Ende des Ladens gibt Motion nicht selbst frei: Losfahren setzt wie sonst eine Anforderung der Ablaufsteuerung voraus. | E10, SW-003 |
-| FW-93 | Liegt das Sensorsignal unter dem gültigen Bereich (Leitungsbruch, fehlende Versorgung), ist Laden nicht mehr erkennbar: Die Firmware legt die Arme ab, sperrt Motion geordnet (FW-64) und nimmt keine neue Freigabe an. Über dem Bereich kann Fremdspannung am Sensorkabel anliegen: Fehler, sofort sperren. Rückfallweg ohne Sensor: `charge_sensor_present` = 0, nur bei gesperrten Antrieben änderbar; dann bleibt eine Warnung stehen, geladen wird nur bei ausgeschaltetem Roboter (R304 siehe E2f). Der Nullpunkt wird kalibriert, wenn sicher nicht geladen wird. | E10 |
+| FW-93 | Liegt das Sensorsignal unter dem gültigen Bereich (Leitungsbruch, fehlende Versorgung), ist Laden nicht mehr erkennbar: Die Firmware legt die Arme ab, sperrt Motion geordnet (FW-64) und nimmt keine neue Freigabe an. Über dem Bereich kann Fremdspannung am Sensorkabel anliegen: Fehler, sofort sperren. Rückfallweg ohne Sensor: `charge_sensor_present` = 0; geladen wird dann nur bei ausgeschaltetem Roboter (R304 siehe E2f, sonst `pmu-battery.md`). Der Nullpunkt wird kalibriert, wenn sicher nicht geladen wird. | E10 |
 | FW-94 | Der Ladestrom wird für die Ladezustandsschätzung mitgezählt, weil der INA228 ihn nicht sieht, und mit Zeitstempel protokolliert. | E10, MON-001 |
 
 ### Kommunikation und Service
@@ -145,7 +146,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Ladeerkennung: Sensor Pololu 5240 bestätigt (E13); LED-Anzeige für „Laden" offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen; fällt die Spannung zu langsam, Entladewiderstand in A3. Service-Zugang für Fehlersuche und Quittung (FW-66) festlegen.
-- Offene Entscheidungen des Projektinhabers: Akkustufen, Startsperre und engere Grenzen der Einstellungen; Freigabe nach einem Stopp nur durch eine Person.
+- Offene Entscheidungen des Projektinhabers: engere Grenzen der Einstellungen; Freigabe nach einem Stopp nur durch eine Person.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
@@ -154,7 +155,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
-| 2026-12-23 | FW-64: Arme auch bei Übertemperatur und ausgefallenen Messwerten zuerst ablegen. FW-50: Mittelwert. FW-93: fehlendes Signal stoppt geordnet. |
+| 2026-12-23 | Akkustufen angehoben, FW-16. FW-64 erweitert, FW-50: Mittelwert, FW-93: fehlendes Signal stoppt geordnet. |
 | 2026-12-23 | FW-85, FW-86: sicherer Neustart, Selbstprüfung der Löschkette. Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |
 | 2026-12-18 | GPIO-Netznamen A3; Umfang und Service: ENTSCHEIDUNGEN, Nachtrag 2026-12-18. FW-84, Startwerte nach `pmu-parameters.yaml`, CAN-Vertrag (Entwurf). |
 | 2026-12-07 | E13: IO15, IO47, IO48 ab A3; FW-74; Hall-Sensor bestätigt; U5-Startverzögerung; FW-82 nur Prüfsumme. |

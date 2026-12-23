@@ -3,6 +3,10 @@
  * Power lifecycle of the PMU: self-hold, Linux start window, heartbeat loss, controlled shutdown, idle power-off
  * and the displayed LED state (FW-10 to FW-15, FW-21, contracts/hardware/pmu-behavior.md).
  * Hardware access stays outside: the caller drives ESP_MAIN_HOLD from out.main_hold.
+ *
+ * Cold start (FW-16): the self-hold is taken over first, then the battery is measured. Less than PMU_START_MARGIN_MV
+ * above undervoltage stage 3 the hold is released again and the hardware switches off at the end of its start window,
+ * before the computer writes anything. Otherwise stage 3 would cut its supply in the middle of booting.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -16,6 +20,10 @@
 #define PMU_START_WINDOW_MS 6100u     /* the hardware keeps the main switch closed up to 5.6 s after switching on */
 #define PMU_OFF_FALL_MV 1000          /* an open main switch lets the system bus fall by at least this per second */
 #define PMU_BUS_ON_MV 25000
+#define PMU_START_SAMPLES 20u         /* cold start: battery voltage averaged over so many cycles */
+#define PMU_START_GIVE_UP_MS 2000u    /* no battery reading until then: start anyway, MEAS_INVALID takes over */
+#define PMU_START_BATT_MV 20000       /* below this there is no battery but a bench supply: no decision */
+#define PMU_START_MARGIN_MV 500       /* switch on only this far above undervoltage stage 3 */
 
 typedef struct {
     bool hb_valid;           /* heartbeat valid now (pmu_hb_valid) */
@@ -44,6 +52,9 @@ typedef struct {
 
 typedef struct {
     uint32_t start_ms;
+    bool start_check;        /* cold start, battery voltage not judged yet (set by the caller after pmu_lc_init) */
+    uint8_t start_n;
+    int32_t start_sum_mv;
     bool linux_seen;
     bool shutting_down;
     uint16_t shutdown_cause;  /* event code that started the shutdown */

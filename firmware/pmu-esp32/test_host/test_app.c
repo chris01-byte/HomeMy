@@ -146,6 +146,7 @@ typedef struct {
     uint32_t defects;
     int defect_saves;
     bool off;                                 /* the PMU starts as "switched off, still supplied" */
+    bool cold;                                /* the robot has just been switched on */
     bool manual_rec;                          /* the scenario writes the recordings itself */
 } world_t;
 
@@ -180,7 +181,7 @@ static void app_start(uint32_t version, uint8_t reason, uint8_t crashes, uint32_
 {
     const pmu_app_config_t cfg = {.params = {st_load, st_save, st_damaged, NULL}, .log = {64, lg_w, lg_r, NULL},
                                   .trend = {64, tr_w, tr_r, NULL}, .battery = {16, bt_w, bt_r, NULL}, .send = on_send,
-                                  .defects = {df_load, df_save, NULL}, .off = W.off, .send_ctx = &W.bus, .firmware_version = version, .reset_reason = reason,
+                                  .defects = {df_load, df_save, NULL}, .off = W.off, .cold_start = W.cold, .send_ctx = &W.bus, .firmware_version = version, .reset_reason = reason,
                                   .crash_count = crashes};
     pmu_app_init(&W.app, &cfg, t);
 }
@@ -617,6 +618,58 @@ static void test_main_switch_after_power_off(void)
     W.board.main_trip = true;
     run_ms(700);
     CHECK(!W.pins.main_hold && event_value(PMU_EV_POWER_OFF) == PMU_EV_MAIN_SWITCH_OPENED);
+}
+
+/* The robot is switched on with this battery voltage (without load drop); runs for ms with the 5 s start window. */
+static void switch_on(double rest_v, uint32_t ms)
+{
+    world_init();
+    W.cold = true;
+    W.lx.alive = false;                                        /* the computer still boots */
+    W.board.batt_v = W.board.sys_v = rest_v - 3.0 * 0.08;
+    W.board.start_window_ms = 5000;
+    W.bus.n_events = 0;
+    app_start(0x000100, 1, 0, W.t);
+    run_ms(ms);
+}
+
+static void test_start_with_weak_battery(void)
+{
+    /* Below stage 3 plus 0.5 V: the hold is taken first and released after 0.2 s, the strip shows why. */
+    switch_on(33.4, 100);
+    CHECK(W.pins.main_hold && W.pins.led_state == PMU_LC_BOOTING);
+    run_ms(200);
+    CHECK(!W.pins.main_hold && W.pins.led_state == PMU_LED_BATTERY_EMPTY && status()[1] >> 4 == PMU_LED_BATTERY_EMPTY);
+    CHECK(abs(event_value(PMU_EV_START_REFUSED) - 33400) < 30 && event_value(PMU_EV_POWER_OFF) == PMU_EV_START_REFUSED);
+    run_ms(4000);
+    CHECK(W.board.sys_v > 30 && W.pins.led_state == PMU_LED_BATTERY_EMPTY);        /* the hardware still holds the switch */
+    run_ms(4500);                                              /* it opens; supplied from elsewhere the PMU restarts into "off" */
+    CHECK(W.board.sys_v < 5 && W.pins.restart_off && !saw(&W.bus, PMU_EV_MAIN_OFF_LATE) && !saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK));
+
+    /* Just enough: stays on. The lock follows the setting of stage 3. */
+    switch_on(33.6, 1000);
+    CHECK(W.pins.main_hold && W.pins.led_state == PMU_LC_BOOTING && !saw(&W.bus, PMU_EV_START_REFUSED));
+    CHECK(pmu_param_write(&W.app.params, 0x0105, 33200, true, 0) == PMU_PS_OK && pmu_params_save(&W.app.params) == PMU_PS_OK);
+    app_start(0x000100, 1, 0, W.t);
+    run_ms(500);
+    CHECK(!W.pins.main_hold && saw(&W.bus, PMU_EV_START_REFUSED));
+
+    /* After a restart of the ESP32 alone the computer is running: no lock, stage 3 shuts down in order. */
+    switch_on(33.4, 0);
+    W.cold = false;
+    app_start(0x000100, 4, 1, W.t);
+    run_ms(3000);
+    CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_START_REFUSED));
+
+    /* Battery voltage unknown, or a bench supply without a battery: no decision, also not later. */
+    switch_on(33.0, 0);
+    W.board.ina_off = true;
+    run_ms(2100);
+    W.board.ina_off = false;
+    run_ms(1000);
+    CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_START_REFUSED));
+    switch_on(12.0, 3000);
+    CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_START_REFUSED));
 }
 
 static void test_heartbeat_and_permit_loss(void)
@@ -1667,6 +1720,7 @@ int main(void)
     test_restart_after_crash();
     test_latch_chain();
     test_main_switch_after_power_off();
+    test_start_with_weak_battery();
     test_heartbeat_and_permit_loss();
     test_chopper_missing();
     test_enable_on_short();

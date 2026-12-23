@@ -16,3 +16,6 @@ void restart_stable(void);               /* the firmware has run long enough: fo
  * self-hold must not be taken over again until the button has closed the main switch. */
 void restart_set_off(bool off);
 bool restart_off(void);
+/* The robot has just been switched on: power-on, reset pin or undervoltage, or the button after restart_set_off(true).
+ * Not after an update, a crash or any other restart of the ESP32 alone: the computer is running then. */
+bool restart_cold(void);

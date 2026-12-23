@@ -599,8 +599,8 @@ class PmuBridge:
             age = now - self.last_rx.get(P.ID_STATUS, 0)
             if st:
                 st["pmu_state_text"] = P.PMU_STATE_DE[st["pmu_state"]] if st["pmu_state"] < len(P.PMU_STATE) else "?"
-                st["led_text"] = P.LIFECYCLE_DE[st["led_state"]] if st["led_state"] < 8 else "?"
-                st["led_name"] = P.LIFECYCLE[st["led_state"]] if st["led_state"] < 8 else "?"
+                st["led_text"] = P.LED_STATE_DE[st["led_state"]] if st["led_state"] < len(P.LED_STATE) else "?"
+                st["led_name"] = P.LED_STATE[st["led_state"]] if st["led_state"] < len(P.LED_STATE) else "?"
                 st["motion_text"] = P.MOTION_STATE_DE[st["motion_state"]] if st["motion_state"] < 5 else "?"
                 st["pmu_state_name"] = P.PMU_STATE[st["pmu_state"]] if st["pmu_state"] < len(P.PMU_STATE) else "?"
                 st["motion_name"] = P.MOTION_STATE[st["motion_state"]] if st["motion_state"] < 5 else "?"

@@ -39,6 +39,7 @@ The ESP32 owns the physical LED output. Linux reports lifecycle and diagnostic s
 | State | Meaning | LED | Motion gate |
 | --- | --- | --- | --- |
 | OFF | Main path is off. | Dark | Closed |
+| BATTERY_EMPTY | Shown by the PMU alone: battery too weak to start, it switches off again after 5 s. Charge first. | First tenth blinks red slowly, rest dark | Closed |
 | BOOTING | Power controller, Linux, and services are starting. | Pulsing blue | Closed |
 | SELF_TEST | Mandatory local dependencies are checked. | Moving yellow | Closed |
 | READY | Required local functions and configured optional functions are available. | Steady green | Closed until a separate safety and mission contract permits motion |
