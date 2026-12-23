@@ -179,10 +179,9 @@ class L2Filter(Node):
         self.near_pub.publish(cloud_message(result.obstacles[near], self.frame, msg.header.stamp))
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
-        if self.arms:
-            free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen])
-            free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp
-            self.arms_free_pub.publish(free)
+        free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen])
+        free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp
+        self.arms_free_pub.publish(free)
         if self.surroundings_pub.get_subscription_count():
             self.surroundings_pub.publish(cloud_message(result.surroundings, self.frame, msg.header.stamp))
         forward, left, height = result.floor

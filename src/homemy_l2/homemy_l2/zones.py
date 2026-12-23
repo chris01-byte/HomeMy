@@ -11,6 +11,8 @@ import numpy as np
 
 FRONT, REAR = 0.200, -0.204     # m, docs/knowledge/robot-geometry.md
 SIDE = 0.31                     # m, with both arms hanging
+AXLE = 0.0906                   # m, the robot turns around the middle of its wheel axle, ahead of the centre (CAD)
+SWING = 0.344                   # m from there to the rear corners of the base, the outermost part of a turn (CAD)
 
 DATA_AGE = 0.15                 # s, oldest point of an obstacle cloud on arrival (measured, synthetic L2)
 MONITOR = 0.05                  # s until the monitor sees the next command at 20 Hz
@@ -66,11 +68,14 @@ def rectangle(front, rear, side=SIDE + SIDE_MARGIN):
 
 
 TAIL = 0.28                     # m, half width at the rear: the base is narrower than the hanging arms
+ARMS_END = -0.06                # m, behind the hanging arms
+CUT = 0.08                      # m cut off the rear corners: those of the base are round, radius 0.10 m
 
 
 def forward_zone(front, rear, side):
-    """Like the robot narrower behind the arms: a door post beside the rear is out of the way."""
-    return [(front, -side), (front, side), (0.0, side), (rear, TAIL), (rear, -TAIL), (0.0, -side)]
+    """Like the robot narrower behind the arms, with round corners: a door post beside the rear is out of the way."""
+    left = [(front, side), (ARMS_END, side), (round(rear + CUT, 2), TAIL), (rear, round(TAIL - CUT, 2))]
+    return [(front, -side), *left, *((x, -y) for x, y in reversed(left[1:]))]
 
 
 def up(value):
@@ -86,8 +91,8 @@ def zones():
                                              up(SIDE + SIDE_MARGINS[name])),
                           (slower, speed), turn))
         slower = speed
-    radius = up(math.hypot(REAR, SIDE) + SIDE_MARGIN) / math.cos(math.pi / 8)
-    octagon = [(round(radius * math.cos(a), 2), round(radius * math.sin(a), 2))
+    radius = up(SWING + SIDE_MARGIN) / math.cos(math.pi / 8)
+    octagon = [(round(AXLE + radius * math.cos(a), 2), round(radius * math.sin(a), 2))
                for a in (math.radians(22.5 + 45 * k) for k in range(-4, 4))]
     found.append(Zone("turn", octagon, (-SPEEDS[0], SPEEDS[1]), (-FASTEST_TURN, FASTEST_TURN)))
     found.append(Zone("back", rectangle(up(FRONT + MARGIN), -up(-REAR + stopping_distance(SPEEDS[1]))),

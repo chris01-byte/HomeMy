@@ -218,10 +218,6 @@ def test_arms_unknown_or_absent():
     d.latch.closed = False
     d.run(0.2)
     assert d.latch.closed and "position of the arms unknown" in d.latch.doing
-    d = Drive(check_arms=False)
-    d.latch.on_arms = lambda *_: None
-    d.run(1.0)
-    assert d.latch.release(d.now)[0] and d.run(0.2, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
 def test_arms_need_more_room_the_older_the_measurement(moving):
@@ -240,10 +236,12 @@ def test_arms_need_more_room_the_older_the_measurement(moving):
 def test_goes_back_to_look_again_when_something_next_to_an_arm_may_vanish(moving, arms):
     moving.run(1.0, (0.2, 0.0))
     moving.arms = arms
-    out = moving.run(0.5, (0.2, 0.1))
+    out = moving.run(0.45, (0.2, 0.1))
+    assert out[-1] == (0.0, 0.0)                    # comes to rest first, or it would leave its way
+    out += moving.run(0.5, (0.2, 0.1))
     assert moving.latch.doing == "goes back to look again" and out[-1][0] == pytest.approx(-0.05)
     moving.arms = (0.8, 1.3, 1.3)                   # out of sight, not out of the way
-    out += moving.run(2.0, (0.2, 0.1))
+    out += moving.run(2.2, (0.2, 0.1))
     assert way(out)[0] == pytest.approx(-0.12, abs=0.01) and out[-1] == (0.0, 0.0)
     assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
 

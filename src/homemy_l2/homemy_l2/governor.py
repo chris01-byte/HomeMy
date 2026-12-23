@@ -8,13 +8,14 @@ import math
 
 import numpy as np
 
-from .zones import (DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, SPEEDS, TURNING, stopping_angle,
+from .zones import (AXLE, DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, SPEEDS, TURNING, stopping_angle,
                     stopping_distance, zones)
 
 COMFORT = 0.3                   # m/s^2, gentler than the brakes can do
 KEEP = 0.05                     # m left between the obstacle and the stop zone
 KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held object
 KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
+KEEP_ROUND = 0.85               # turns slowly before something enters the round zone: 7 cm outside of it
 CREEP = SPEEDS[0]               # who asks for this or less wants to get close, such as to a table
 STALE = 0.35                    # s, before the latch closes at 0.5 s
 STILL = 1e-3
@@ -27,8 +28,7 @@ def speed_for(way):
 
 
 class Governor:
-    def __init__(self, check_arms=True):
-        self.check_arms = check_arms
+    def __init__(self):
         self.obstacles_at, self.arms_at = None, None
         self.speed = 0.0                            # last command, m/s
         self.around = False
@@ -45,13 +45,14 @@ class Governor:
         self.obstacles_at = at
         self.ahead = []
         for *_, zone in self.bands:
-            (_, side), (_, _), (rear, tail) = zone.points[1:4]
-            width = np.where(points[:, 0] >= 0, side, side + (tail - side) * points[:, 0] / rear)
-            x = points[(abs(points[:, 1]) < width) & (points[:, 0] > rear), 0]
+            left = sorted((x, y) for x, y in zone.points if y > 0)
+            width = np.interp(points[:, 0], *zip(*left))
+            x = points[(abs(points[:, 1]) < width) & (points[:, 0] > left[0][0]), 0]
             self.ahead.append(float(np.partition(x, MIN_POINTS - 1)[MIN_POINTS - 1]) - FRONT
                               if len(x) >= MIN_POINTS else math.inf)
-        near = points[(abs(points[:, 0]) < 0.5) & (abs(points[:, 1]) < 0.5)]
-        self.around = sum(self.turn_zone.holds(p[0], p[1]) for p in near) >= MIN_POINTS
+        near = points[(abs(points[:, 0]) < 0.7) & (abs(points[:, 1]) < 0.7)]
+        inwards = [(AXLE + (x - AXLE) * KEEP_ROUND, y * KEEP_ROUND) for x, y in near[:, :2]]
+        self.around = sum(self.turn_zone.holds(*p) for p in inwards) >= MIN_POINTS
 
     def on_arms(self, at, forward, left, right, left_seen, right_seen):
         self.arms_at, self.arms, self.seen = at, (forward, left, right), (left_seen, right_seen)
@@ -65,23 +66,20 @@ class Governor:
             if ahead > zone + KEEP:
                 allowed = min(top, speed_for(ahead - KEEP))
                 break
-        if self.check_arms:
-            ahead = self.arms[0] - (now - self.arms_at) * self.speed
-            allowed = min(allowed, speed_for(ahead - KEEP_ARMS) if ahead > stopping_distance(CREEP) + KEEP_ARMS else 0.0)
+        ahead = self.arms[0] - (now - self.arms_at) * self.speed
+        allowed = min(allowed, speed_for(ahead - KEEP_ARMS) if ahead > stopping_distance(CREEP) + KEEP_ARMS else 0.0)
         return min(wanted, max(allowed, CREEP if allowed > 0 else 0.0))
 
     def _turn(self, wanted, now):
         speed = min(abs(wanted), FASTEST_TURN)
         if self.around:
             speed = min(speed, TURNING)
-        if self.check_arms:
-            side = 0 if wanted > 0 else 1
-            free = min(self.arms[1 + side], self.seen[side]) - KEEP_TURN
-            age = max(DATA_AGE, now - self.arms_at)
-            while speed > 0.02 and stopping_angle(speed, age) > free:
-                speed -= 0.02
-            speed = speed if stopping_angle(speed, age) <= free else 0.0
-        return speed
+        side = 0 if wanted > 0 else 1
+        free = min(self.arms[1 + side], self.seen[side]) - KEEP_TURN
+        age = max(DATA_AGE, now - self.arms_at)
+        while speed > 0.02 and stopping_angle(speed, age) > free:
+            speed -= 0.02
+        return speed if stopping_angle(speed, age) <= free else 0.0
 
     def limit(self, linear, turning, now):
         """The command, slower if necessary, on the same curve."""
@@ -92,8 +90,7 @@ class Governor:
     def _limit(self, linear, turning, now):
         if abs(linear) <= STILL and abs(turning) <= STILL:
             return 0.0, 0.0
-        if self.obstacles_at is None or now - self.obstacles_at > STALE or (
-                self.check_arms and (self.arms_at is None or now - self.arms_at > STALE)):
+        if any(at is None or now - at > STALE for at in (self.obstacles_at, self.arms_at)):
             return 0.0, 0.0
         share = 1.0
         if linear > STILL:

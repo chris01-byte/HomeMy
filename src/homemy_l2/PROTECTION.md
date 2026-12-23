@@ -34,7 +34,12 @@ Behind the arms the forward zones are as narrow as the base: what is beside the 
 
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
-above a table. `check_arms: false` is only for a robot without arms; the launch file sets it.
+above a table.
+
+**The robot turns around its wheel axle, 9 cm ahead of its centre.** Its rear swings out up to 9 cm
+beyond the side of the base, away from the direction of the turn. `left` and `right` in `l2/arms_free`
+cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time. The
+L2 itself does not see the rear: it only counts what was seen while driving past.
 
 - **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
   Turning towards that arm is limited to about 0.4 rad/s in "carry"; in "carry at the table" it is

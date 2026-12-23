@@ -6,7 +6,7 @@ import yaml
 from conftest import BODY_MODEL
 
 from homemy_l2.robot_model import load_body
-from homemy_l2.zones import BODY, FRONT, MIN_POINTS, REAR, SIDE, body_distance, stopping_distance, zones
+from homemy_l2.zones import AXLE, BODY, FRONT, MIN_POINTS, REAR, SIDE, SWING, body_distance, stopping_distance, zones
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 
@@ -28,7 +28,9 @@ def test_stopping_distance(speed, distance):
 
 
 def test_every_zone_holds_the_robot_and_the_distance_to_stop():
-    base = [(x, y) for x in (FRONT, REAR) for y in (0.25, -0.25)]
+    corner = np.radians(np.arange(90, 181, 10))                             # rear corners of the base, radius 0.10 m
+    base = [(FRONT, 0.25), (FRONT, -0.25)]
+    base += [(REAR + 0.1 + 0.12 * np.cos(a), y * (0.15 + 0.12 * np.sin(a))) for a in corner for y in (1, -1)]
     arms = [(x, y) for x in (0.055, -0.055) for y in (0.314, -0.314)]       # hanging, hardware/arm-body-model/homemy.yaml
     for z in zones():
         assert all(z.holds(*c) for c in base + arms), z.name
@@ -36,6 +38,13 @@ def test_every_zone_holds_the_robot_and_the_distance_to_stop():
     for z in zones()[:4]:
         assert z.holds(FRONT + stopping_distance(z.linear[1]) - 1e-9, 0)
         assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
+
+
+def test_the_round_zone_holds_the_whole_turn_around_the_axle():
+    zone = zones()[4]
+    for a in np.radians(np.arange(0, 360, 5)):
+        assert zone.holds(AXLE + (SWING + 0.04) * np.cos(a), (SWING + 0.04) * np.sin(a))
+    assert not zone.holds(AXLE - SWING - 0.09, 0) and not zone.holds(AXLE, SWING + 0.09)
 
 
 def test_the_robot_can_creep_to_a_table():

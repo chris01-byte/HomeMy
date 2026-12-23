@@ -19,7 +19,7 @@ from .obstacles import ObstacleFilter
 from .shapes import Shape, Solids
 from .sim import CALIBRATION, SimulatedL2
 from .stream import Stream
-from .zones import BRAKING, DRIVE, FRONT, MIN_POINTS, TURN_BRAKING, body_distance, stopping_distance, zones
+from .zones import AXLE, BRAKING, DRIVE, FRONT, MIN_POINTS, TURN_BRAKING, body_distance, stopping_distance, zones
 
 STEP = 0.005                    # s
 COMMAND = 0.05                  # s between two commands
@@ -139,7 +139,7 @@ class VirtualRobot:
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
-        self.shapes = robot.fixed() + robot.moving(angles, lowered)
+        self.shapes = robot.moving(angles, lowered)
         for name in holding:
             mount = robot.body.arms[name]
             foot = mount.foot - np.array([0, 0, lowered])
@@ -147,14 +147,15 @@ class VirtualRobot:
         mounted = Pose.mounted()
         scan_point = mounted.position + SCAN_HEIGHT * mounted.rotation[:, 2]
         # The body model has a generous box around the L2. It would blind the L2 and touch things too early.
-        self.shapes = [s for s in self.shapes if not s.inside(scan_point[None])[0]]
-        self.own = Solids(_visible([Shape(s.kind, s.rotation, s.centre, s.size - 0.01) for s in self.shapes], mounted))
+        fixed = [s for s in robot.fixed() if not s.inside(scan_point[None])[0]]
+        self.own = Solids(_visible([Shape(s.kind, s.rotation, s.centre, s.size - 0.01) for s in fixed + self.shapes], mounted))
+        self.shapes += robot.outline() + [s for s in fixed if s.size[1] <= 0.3]             # touches things
         self.shapes.append(Shape("cylinder", mounted.rotation, mounted.position + 0.0325 * mounted.rotation[:, 2],
                                  np.array([0.0375, 0.065])))                        # the real L2, manual v1.1
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
         self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
-        self.governor = Governor(self.latch.limits.check_arms) if governor else None
+        self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
         self.place(boxes, scene)
         self.track, self.waiting, self.seen = [(0.0, x, 0.0, 0.0)], deque(), None
@@ -234,9 +235,10 @@ class VirtualRobot:
     def step(self, linear, turning):
         self.now += STEP
         v, w = self.drivetrain.step(self.now, STEP)
-        self.x += v * math.cos(self.yaw) * STEP
-        self.y += v * math.sin(self.yaw) * STEP
+        x, y = self.x + AXLE * math.cos(self.yaw), self.y + AXLE * math.sin(self.yaw)      # the wheels' axle
+        x, y = x + v * math.cos(self.yaw) * STEP, y + v * math.sin(self.yaw) * STEP
         self.yaw += w * STEP
+        self.x, self.y = x - AXLE * math.cos(self.yaw), y - AXLE * math.sin(self.yaw)
         self.track.append((self.now, self.x, self.y, self.yaw))
         self.sensor.turning = np.array([0.0, 0.0, w])
         self._sense()

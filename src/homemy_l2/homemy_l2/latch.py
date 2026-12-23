@@ -15,7 +15,7 @@ import math
 from collections import deque
 from dataclasses import dataclass
 
-from .zones import stopping_angle, stopping_distance
+from .zones import BRAKING, DRIVE, TURN_BRAKING, stopping_angle, stopping_distance
 
 STILL = 1e-3                    # m/s or rad/s
 
@@ -43,7 +43,6 @@ class LatchLimits:
     quiet_time: float = 0.5             # s without a request to move before a person's release
     self_release_after: float = 2.5     # s of healthy inputs and a clear way; 0: only a person, no self-help
     allow_reverse: bool = False         # only with a commissioned sensor to the rear; else only the way it came
-    check_arms: bool = True             # false only while no arm is mounted
 
 
 class Latch:
@@ -62,6 +61,7 @@ class Latch:
         self.arms_at, self.arms_free, self.turns_seen = None, (0.0, 0.0, 0.0), (0.0, 0.0)
         self.way, self.last_output = deque(), None  # (linear, turning, seconds) the robot has just driven
         self.way_at = None
+        self.stands_at = 0.0                        # when the drive will have come to rest
         self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
         self.near = {}                              # direction -> (m, rad) driven when something was very close there
         self.driven = 0.0, 0.0                      # m and rad of all commands so far
@@ -103,20 +103,20 @@ class Latch:
         self.obstacles_at, self.blocked, self.close_by = at, blocked, close_by
 
     def on_arms(self, at, forward, left, right, left_seen=math.inf, right_seen=math.inf):
-        """How far the robot may drive (m) or turn (rad) before an arm or a held object touches something.
+        """How far the robot may drive (m) or turn (rad) before an arm, a held object or its rear touches something.
 
         left_seen, right_seen: how far the L2 sees the way of the arms at all (rad).
         """
         self.arms_at, self.arms_free, self.turns_seen = at, (forward, left, right), (left_seen, right_seen)
 
     def _arms_stop(self, linear, turning, now):
-        """Why the arms forbid this command, or an empty string."""
-        if not self.limits.check_arms or self.arms_at is None:
+        """Why arms or rear forbid this command, or an empty string."""
+        if self.arms_at is None:
             return ""
         (forward, *free), age, side = self.arms_free, now - self.arms_at, 0 if turning > 0 else 1
         needed = stopping_angle(turning, age) if abs(turning) > STILL else 0.0
         if (linear > STILL and forward < stopping_distance(linear, age) + ARM_MARGIN) or free[side] < needed:
-            return "an arm or the object in the gripper would touch something"
+            return "an arm, the object in the gripper or the rear would touch something"
         if self.turns_seen[side] < needed:
             return "turning faster than the L2 sees beside the arm"
         return ""
@@ -124,7 +124,7 @@ class Latch:
     def _too_close(self):
         """Directions in which something is about to vanish from sight."""
         forward, left, right = self.arms_free
-        arms = self.limits.check_arms and self.arms_at is not None
+        arms = self.arms_at is not None
         found = {"ahead"} if self.close_by or (arms and forward < ARM_CLOSE) else set()
         return found | {side for side, free in (("left", left), ("right", right)) if arms and free < ARM_CLOSE_ANGLE}
 
@@ -151,7 +151,7 @@ class Latch:
         limits = self.limits
         if self.obstacles_at is None or now - self.obstacles_at > limits.obstacle_timeout:
             return "no present obstacle cloud"
-        if limits.check_arms and (self.arms_at is None or now - self.arms_at > limits.obstacle_timeout):
+        if self.arms_at is None or now - self.arms_at > limits.obstacle_timeout:
             return "position of the arms unknown"
         if self.held_since is not None and not fresh and now - self.held_since > limits.hold_time:
             return "collision monitor is silent"
@@ -218,6 +218,7 @@ class Latch:
         if self.way_at is not None and now - self.way_at > WAY_BACK_AGE:
             self.way.clear()
         self.way_at = now
+        self.stands_at = now + DRIVE + max(abs(linear) / BRAKING, abs(turning) / TURN_BRAKING)
         self.driven = self.driven[0] + linear * dt, self.driven[1] + turning * dt
         if self.way and self.way[-1][:2] == (linear, turning):
             self.way[-1] = linear, turning, self.way[-1][2] + dt
@@ -231,7 +232,7 @@ class Latch:
         """One step back on the way the robot has just come, slowly. Zero where that way ends."""
         if self.way_at is None or now - self.way_at > WAY_BACK_AGE:
             self.way.clear()
-        if not self.way:
+        if not self.way or now < self.stands_at:    # turned around while rolling, it would leave its way
             return 0.0, 0.0
         linear, turning, seconds = self.way.pop()
         slower = min(1.0, min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
@@ -242,6 +243,8 @@ class Latch:
         return -linear * slower, -turning * slower
 
     def _look_again(self, now, dt):
+        if self.way and now < self.stands_at:
+            return 0.0, 0.0
         step = self._go_back(now, dt) if self.gone_back < 1.0 else (0.0, 0.0)
         if step == (0.0, 0.0):
             if self.gone_back < LOOK_AGAIN_LEAST:

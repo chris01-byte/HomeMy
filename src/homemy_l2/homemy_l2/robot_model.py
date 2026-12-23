@@ -15,6 +15,9 @@ from .frames import about, rpy
 from .shapes import Shape
 
 MIRROR = np.diag([1.0, -1.0, 1.0])
+# (up to this height in m, radius of the vertical corners in m), the smallest one in HomeMy's CAD: base and
+# bell, tower. The body model has sharp corners, which would swing out 4 cm too far.
+CORNERS = ((0.301, 0.10), (0.361, 0.10), (0.441, 0.10), (9.0, 0.06))
 
 
 def _vector(element, name, default="0 0 0"):
@@ -138,6 +141,16 @@ class HeldObject:
         return Shape("box", np.eye(3), np.array([(self.above - self.below) / 2, 0.0, 0.0]), size)
 
 
+def rounded(low, high, corner):
+    """An upright box from its low to its high corner with rounded vertical edges, as boxes and cylinders."""
+    centre, size = (low + high) / 2, high - low
+    shapes = [Shape("box", np.eye(3), centre, size - less) for less in ([2 * corner, 0, 0], [0, 2 * corner, 0])]
+    for x in (low[0] + corner, high[0] - corner):
+        for y in (low[1] + corner, high[1] - corner):
+            shapes.append(Shape("cylinder", np.eye(3), np.array([x, y, centre[2]]), np.array([corner, size[2]])))
+    return shapes
+
+
 class RobotModel:
     """Shapes of the whole robot for given arm angles and a given lift position.
 
@@ -150,6 +163,17 @@ class RobotModel:
 
     def fixed(self):
         return self.body.boxes
+
+    def outline(self):
+        """The fixed body as it swings around in a turn: few shapes, with the real corners."""
+        shapes, below = [], -1.0
+        for top, corner in CORNERS:
+            boxes = [(b.centre - b.size / 2, b.centre + b.size / 2) for b in self.body.boxes if b.size[1] > 0.3]
+            boxes = [(lo, hi) for lo, hi in boxes if below < hi[2] <= top]
+            if boxes:
+                shapes += rounded(np.min([lo for lo, _ in boxes], axis=0), np.max([hi for _, hi in boxes], axis=0), corner)
+            below = top
+        return shapes
 
     def moving(self, angles, lowered, holding=()):
         """angles: arm name -> {joint: rad}; lowered: m the lift is below its top; holding: names of arms."""

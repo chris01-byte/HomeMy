@@ -14,6 +14,7 @@ from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
+from homemy_l2.zones import AXLE, SWING
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
@@ -191,8 +192,33 @@ def test_way_around_while_turning():
     assert math.radians(20) < right < math.radians(45)
 
 
+def test_the_rear_swings_out_to_the_other_side():
+    """The robot turns around its wheel axle: turning left, its right rear corner comes out up to 0.344 m."""
+    def wall(y):
+        return np.array([[x, y, z] for x in np.arange(-0.4, 0.5, 0.02) for z in (0.1, 0.4)])
+
+    def turns(y):
+        return arms_free(wall(y), [], CARRYING.outline())[1:]
+
+    assert turns(-0.38) == (LOOK_ROUND, LOOK_ROUND)             # 3 cm of margin around the real corner
+    left, right = turns(-0.36)
+    assert math.radians(20) < left < math.radians(40)
+    assert turns(0.36) == (right, left)
+    free = [turns(-y)[0] for y in (0.29, 0.32, 0.34, 0.36, 0.38)]
+    assert free == sorted(free) and free[0] < math.radians(9)
+
+
+def test_the_outline_encloses_the_body_but_for_its_round_corners():
+    shapes = CARRYING.outline()
+    corner = max(np.hypot(s.centre[0] - AXLE, s.centre[1]) + s.size[0] for s in shapes if s.kind == "cylinder")
+    assert SWING < corner < SWING + 0.01            # the body model has 5 mm of margin
+    for box in (b for b in ROBOT.body.boxes if b.size[1] > 0.3):
+        ends = box.centre + np.array([[x, 0, 0] for x in (-1, 1)] + [[0, y, 0] for y in (-1, 1)]) * box.size / 2
+        assert np.any([s.inside(ends, 1e-6) for s in shapes], axis=0).all()
+
+
 def test_look_ahead_agrees_with_a_simple_search():
-    rng = np.random.default_rng(3)
+    rng, axle = np.random.default_rng(3), np.array([AXLE, 0, 0])
     for _ in range(20):
         moving = CARRYING.moving({n: dict(zip(("shoulder", "elbow"), rng.uniform(0, 2, 2))) for n in ROBOT.arms}, 0.0, ["links"])
         points = rng.uniform([-0.5, -0.9, 0.3], [1.2, 0.9, 1.3], (30, 3))
@@ -206,7 +232,7 @@ def test_look_ahead_agrees_with_a_simple_search():
             assert not touches(points - [d, 0, 0])
         for free, side in ((left, 1), (right, -1)):
             for a in np.arange(0, free + 1e-6, math.radians(4)):
-                assert not touches(points @ rpy(0, 0, side * a))
+                assert not touches((points - axle) @ rpy(0, 0, side * a) + axle)
 
 
 def test_object_can_be_brought_to_a_table():
@@ -222,16 +248,16 @@ def test_the_robot_hides_the_way_of_an_arm_in_front_of_it():
     fixed, pose = CARRYING.fixed(), Pose.mounted()
     assert seen_turns(fixed, CARRYING.moving(hanging, 0.0), pose) == (LOOK_ROUND, LOOK_ROUND)     # nothing reaches out
     one = {**hanging, "rechts": CARRY["rechts"]}
-    left, right = seen_turns(fixed, CARRYING.moving(one, 0.0, ["rechts"]), pose)
+    longer = RobotModel(ROBOT.body, CARRYING.arm, HeldObject(link="tip", width=0.2))
+    left, right = seen_turns(fixed, longer.moving(one, 0.0, ["rechts"]), pose)
     assert left == LOOK_ROUND                       # turning left the right arm moves into the open view ahead
     assert 0 < right < math.radians(45)
-    longer = RobotModel(ROBOT.body, CARRYING.arm, HeldObject(link="tip", width=0.2))
     both = seen_turns(fixed, longer.moving(CARRY, 0.0, ["rechts", "links"]), pose)
     assert max(both) < math.radians(45)             # the view of one arm does not excuse the other
 
 
 def test_the_result_reports_what_is_seen_and_follows_the_arms():
-    f = ObstacleFilter(CARRYING)
+    f = ObstacleFilter(RobotModel(ROBOT.body, CARRYING.arm, HeldObject(link="tip", width=0.2)))
     out = f.process(np.empty((0, 3)), CARRY, 0.0, ["rechts"]).turns_seen[1]
     hanging = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
     assert out < LOOK_ROUND == min(f.process(np.empty((0, 3)), hanging, 0.0).turns_seen)

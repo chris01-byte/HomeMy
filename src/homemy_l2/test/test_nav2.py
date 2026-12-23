@@ -36,14 +36,13 @@ from homemy_l2.filter_node import ARMS_FREE as NAMES
 from homemy_l2.filter_node import cloud_message
 from homemy_l2.frames import Pose, quaternion_wxyz, rpy
 from homemy_l2.governor_node import SpeedGovernor
-from homemy_l2.latch import LatchLimits
 from homemy_l2.latch_node import StopLatch
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
-from homemy_l2.zones import FRONT
+from homemy_l2.zones import AXLE, FRONT
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 WALLS = room(3.0, 2.5, 2.5) + [((-2.5, -2.5, 2.5), (3.0, 2.5, 2.6))]       # and a ceiling
@@ -107,12 +106,15 @@ class World:
         self.yaw, self.rate, self.since = self.yaw + self.rate * (now - self.since), rate, now
         self.sensor.turning = np.array([0, 0, rate])
 
-    def rotation(self, t):
-        return rpy(0, 0, self.yaw + self.rate * (t - self.since))
+    def place(self, t):
+        """(x, y, yaw) of the robot's centre, which goes around the wheel axle."""
+        yaw = self.yaw + self.rate * (t - self.since)
+        return self.x + AXLE * (1 - math.cos(yaw)), -AXLE * math.sin(yaw), yaw
 
     def cast(self, o, d):
-        turn = self.rotation(self.sensor.next_sweep)
-        return self.scene.cast(o @ turn.T + [self.x, 0, 0], d @ turn.T)
+        x, y, yaw = self.place(self.sensor.next_sweep)
+        turn = rpy(0, 0, yaw)
+        return self.scene.cast(o @ turn.T + [x, y, 0], d @ turn.T)
 
     def _roll(self, now):
         """Straight ahead with a virtual drivetrain that follows the commands behind the latch."""
@@ -145,8 +147,8 @@ class World:
             self._roll(now - self.start)
             if now >= command:
                 command = now + 0.05
-                self.moving.sendTransform(self._transform(
-                    "odom", "base_footprint", Pose(self.rotation(now - self.start), [self.x, 0, 0])))
+                x, y, yaw = self.place(now - self.start)
+                self.moving.sendTransform(self._transform("odom", "base_footprint", Pose(rpy(0, 0, yaw), [x, y, 0])))
                 if speed is not None:
                     msg = Twist()
                     msg.linear.x, msg.angular.z = speed, turning
@@ -156,7 +158,8 @@ class World:
                     if self.clouds:
                         age = self.start + t - cloud.stamp
                         rolling = self.drivetrain.linear if self.drivetrain else 0.0
-                        where = self.x - rolling * age, 0.0, self.yaw + self.rate * (t - age - self.since)
+                        x, y, yaw = self.place(t - age)
+                        where = x - rolling * age, y, yaw
                         result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0, (), cloud.stamp, where)
                         for pub, part in ((self.obstacles, result.obstacles), (self.near, result.obstacles),
                                           (self.clearing, result.clearing)):
@@ -376,7 +379,7 @@ def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     assert world.ask_release() == (True, "released")
     real = 1.2 - world.drive_until_stop(speed, start)
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), table(1.2), room_and_table, {}, x=start,
-                         limits=LatchLimits(check_arms=False), governor=False)
+                         governor=False)
     robot.drive(speed)
     virtual = 1.2 - robot.x - FRONT
     print(f"{speed} m/s: real {100 * real:.1f} cm, virtual {100 * virtual:.1f} cm")

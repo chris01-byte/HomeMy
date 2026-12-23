@@ -80,7 +80,7 @@ shapes in the arm's URDF.
 | `l2/obstacles_near` | the same up to 1.7 m, small and quick, for the protection |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
-| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm or a held object comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all |
+| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -187,7 +187,7 @@ Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 cloud
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
 most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
 both arms, and 18 ms; its obstacles are then at most 150 ms old. This was before it remembered
-obstacles: now it needs 30 to 90 ms per cloud on one core here, one arrives every 115 ms.
+obstacles: now it needs 40 to 90 ms per cloud on one core here, one arrives every 115 ms.
 
 The household scenes and the robot model of the mounting study are available through
 [`tools/lidar_study/kuenstlicher_l2.py`](../../tools/lidar_study/README.md).

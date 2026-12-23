@@ -12,7 +12,7 @@ import numpy as np
 
 from .frames import SCAN_HEIGHT, Pose
 from .shapes import Shape, Solids
-from .zones import FRONT, MIN_POINTS
+from .zones import AXLE, FRONT, MIN_POINTS
 
 
 @dataclass
@@ -42,7 +42,7 @@ class Result:
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
     floor_seen: bool
     floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
-    arms_free: tuple                # (forward in m, turning left in rad, turning right in rad) before an arm touches
+    arms_free: tuple                # (forward in m, turning left, turning right in rad) before an arm or the rear touches
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
     counts: dict = field(default_factory=dict)
 
@@ -201,19 +201,21 @@ LOOK_ROUND = math.radians(76)       # more than a turn of 1 rad/s needs to stop
 TURN_STEP = math.radians(4)
 
 
-def arms_free(obstacles, moving):
-    """How far the robot can drive forward or turn before an arm or a held object touches an obstacle.
+def arms_free(obstacles, moving, body=()):
+    """How far the robot can drive forward or turn before an arm, a held object or its rear touches an obstacle.
 
-    The stop zones of the collision monitor begin at the base, but arms and objects reach beyond it.
+    The stop zones of the collision monitor begin at the base, but arms and objects reach beyond it. And
+    the robot turns around its wheel axle: the rear swings out to the other side, further than the zones.
     Heights count: an arm may pass above a table. One point alone may be noise, as in the zones.
+    body: outline of the fixed body; only turning needs it.
     """
     turns, ways = [LOOK_ROUND, LOOK_ROUND], np.full(len(obstacles), LOOK_AHEAD)      # way of every point
-    r, angles = np.hypot(obstacles[:, 0], obstacles[:, 1]), np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
-    for s in moving:
+    r, angles = np.hypot(obstacles[:, 0] - AXLE, obstacles[:, 1]), np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
+    for i, s in enumerate([*moving, *body]):
         grown = Shape(s.kind, s.rotation, s.centre, s.size + REACH_MARGIN * (2 if s.kind == "box" else np.array([1, 2])))
         reach = grown.reach()
         level_with = np.abs(obstacles[:, 2] - s.centre[2]) < reach
-        those = np.flatnonzero(level_with & (np.abs(obstacles[:, 1] - s.centre[1]) < reach)
+        those = np.flatnonzero(level_with & (i < len(moving)) & (np.abs(obstacles[:, 1] - s.centre[1]) < reach)
                                & (obstacles[:, 0] > s.centre[0] - reach)
                                & (obstacles[:, 0] < s.centre[0] + reach + LOOK_AHEAD))
         ahead = obstacles[those]
@@ -221,14 +223,21 @@ def arms_free(obstacles, moving):
             way = grown.cast(ahead, np.tile([-1.0, 0.0, 0.0], (len(ahead), 1)))
             way[grown.inside(ahead)] = 0.0                  # from inside, cast gives the way out
             ways[those] = np.minimum(ways[those], way)
-        around = obstacles[level_with & (np.abs(r - math.hypot(s.centre[0], s.centre[1])) < reach)]
+        at = math.hypot(s.centre[0] - AXLE, s.centre[1])
+        if i < len(moving):
+            around = obstacles[level_with & (np.abs(r - at) < reach)]
+        else:                                           # upright: no further than its corners swing out
+            far = (at + grown.size[0] if s.kind == "cylinder"
+                   else math.hypot(abs(s.centre[0] - AXLE) + grown.size[0] / 2, abs(s.centre[1]) + grown.size[1] / 2))
+            around = obstacles[(np.abs(obstacles[:, 2] - s.centre[2]) <= s.size[-1 if s.kind == "cylinder" else 2] / 2
+                                + REACH_MARGIN) & (r <= far)]
         for i, side in enumerate((1, -1)):
             tried = angles[angles < turns[i] + 1e-6]
             if not len(around) or not len(tried):
                 continue
             c, n = np.cos(side * tried)[:, None], np.sin(side * tried)[:, None]
-            x, y = around[:, 0], around[:, 1]               # the obstacles as seen after turning
-            seen = np.stack([c * x + n * y, c * y - n * x, np.broadcast_to(around[:, 2], (len(tried), len(x)))], axis=-1)
+            x, y = around[:, 0] - AXLE, around[:, 1]        # the obstacles as seen after turning
+            seen = np.stack([AXLE + c * x + n * y, c * y - n * x, np.broadcast_to(around[:, 2], (len(tried), len(x)))], axis=-1)
             hit = grown.inside(seen.reshape(-1, 3)).reshape(len(tried), -1).sum(axis=1) >= MIN_POINTS
             if hit.any():
                 turns[i] = float(tried[np.argmax(hit)] - TURN_STEP)
@@ -236,7 +245,7 @@ def arms_free(obstacles, moving):
     return forward, turns[0], turns[1]
 
 
-REACHING_OUT = 0.40             # m from the robot's centre; what stays within turns inside the stop zones
+REACHING_OUT = 0.40             # m from the axle; what stays within turns inside the stop zones
 VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
 FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
 FLOOR_START = 0.036             # m within 0.6 m: 2 degrees and 15 mm, the tolerance of the mount (calibrate.py)
@@ -256,7 +265,7 @@ def seen_turns(fixed, moving, pose):
     for s in moving:
         half = s.size / 2 if s.kind == "box" else np.array([s.size[0], s.size[0], s.size[1] / 2])
         corners = s.centre + (np.array(list(product((-1, 1), repeat=3))) * half) @ s.rotation.T
-        outer.append(corners[np.hypot(corners[:, 0], corners[:, 1]) > REACHING_OUT])
+        outer.append(corners[np.hypot(corners[:, 0] - AXLE, corners[:, 1]) > REACHING_OUT])
         arm += [s.centre[1] > 0] * len(outer[-1])
     outer = np.vstack(outer) if outer else np.empty((0, 3))
     if not len(outer):
@@ -266,8 +275,8 @@ def seen_turns(fixed, moving, pose):
     found = []
     for side in (1, -1):
         c, n = np.cos(side * angles)[:, None], np.sin(side * angles)[:, None]
-        x, y = outer[:, 0], outer[:, 1]
-        way = np.stack([c * x - n * y, n * x + c * y, np.broadcast_to(outer[:, 2], (len(angles), len(x)))], axis=-1) - eye
+        x, y = outer[:, 0] - AXLE, outer[:, 1]
+        way = np.stack([AXLE + c * x - n * y, n * x + c * y, np.broadcast_to(outer[:, 2], (len(angles), len(x)))], axis=-1) - eye
         far = np.linalg.norm(way, axis=2)
         rays = way / far[..., None]
         hidden = own.cast(np.broadcast_to(eye, (rays[..., 0].size, 3)), rays.reshape(-1, 3)).reshape(far.shape) < far
@@ -302,6 +311,7 @@ class ObstacleFilter:
 
     def __init__(self, robot, limits=None, seed=0, pose=None):
         self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
+        self.outline = robot.outline()
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
@@ -552,6 +562,6 @@ class ObstacleFilter:
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
         return Result(obstacles, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
-                      arms_free(obstacles, moving), self._seen_turns(moving, angles, lowered, holding),
+                      arms_free(obstacles, moving, self.outline), self._seen_turns(moving, angles, lowered, holding),
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

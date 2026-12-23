@@ -50,7 +50,9 @@ The owner confirmed the shape on 2026-12-22. It is drawn as four quarter shells 
 | Drive wheels, tyre Ø 0.153 m | +0.013 to +0.168 m | ±0.186 to ±0.213 m | 0 to 0.153 m |
 | Aluminium posts 40 × 40 | −0.046 to −0.006 m | ±0.184 to ±0.224 m | 0.042 to 0.222 m |
 
-The drive wheels sit in the front half of the base. The STEP also contains two casters (Ø 30 mm); their position was not read out.
+**Turning point:** the drive wheels sit in the front half of the base, their axle at x = +0.0906 m. The robot turns around that point, not around the origin of base_footprint. Its rear corners (radius 0.10 m) swing out to 0.343 m from there, 9 cm beyond the side of the base; hanging arms reach 0.33 m. A planner needs its robot frame on the axle.
+
+Two casters (Ø 30 mm) sit at x = −0.142 m, y ±0.170 m.
 
 ## Sensors and their positions
 

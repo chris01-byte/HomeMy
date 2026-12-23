@@ -3,7 +3,7 @@
 Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus src/homemy_l2, Sensor und Antrieb sind
 nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
 
-Aufruf: python testfahrten.py hindernisse|bremse|drehen|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
+Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
 """
 import argparse
 import json
@@ -99,6 +99,33 @@ def losfahren(kaesten, haltung, x, seed, **mehr):
     return r
 
 
+def schwenken(auftrag):
+    """Der Roboter dreht um die Radachse, das Heck schwenkt dabei weit aus, meist zur Gegenseite.
+
+    Er fährt erst 0,8 m an der Wand oder dem Pfosten entlang und dreht sich dann davon weg, oder er
+    dreht sich vor einer Wand um. abstand: m von der Robotermitte.
+    """
+    was, haltung, tempo, abstand, seite, seed = auftrag
+    if was == 'Wand davor':
+        r = losfahren([((abstand, -2, 0), (abstand + 0.1, 2, 2.5))], haltung, 0.0, seed)
+    else:
+        y = sorted((-seite * abstand, -seite * (abstand + (0.025 if was == 'Pfosten am Heck' else 0.1))))
+        x = (-0.15, -0.125) if was == 'Pfosten am Heck' else (-3, 3)
+        r = losfahren([((x[0], y[0], 0), (x[1], y[1], 1.1))], haltung, -0.8, seed)
+        while r.x < 0 and r.now < 12:
+            r.step(0.15, 0.0)
+    kam, ziel = r.x >= -0.01 or was == 'Wand davor', math.pi if was == 'Wand davor' else math.pi / 2
+    enge, bewegt, warten = r.gap(coarse=True), r.now, NACHHAKEN if seed == 0 else 1.5
+    while kam and r.now - bewegt < warten and seite * r.yaw < ziel and enge > 0 and r.now < 60:
+        for _ in range(10):
+            r.step(0.0, seite * tempo)
+        bewegt = r.now if abs(r.drivetrain.turning) > 0.01 else bewegt
+        enge = min(enge, r.gap(coarse=True))
+    return dict(hindernis=was, haltung=haltung, tempo=tempo, neben=abstand, seite=seite, fahrt=seed, kam=kam,
+                haelt=seite * r.yaw < ziel, grund=r.latch.reason, person=r.latch.needs_person, abstand=round(enge, 4),
+                gedreht=round(math.degrees(seite * r.yaw)))
+
+
 STOERUNGEN = {
     'Person bleibt 3 s im Weg stehen': {},
     'Netzwerkkabel 2 s ab': dict(faults=Faults(unplugged=((3.0, 5.0),))),
@@ -171,7 +198,7 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'kriechen', 'stoerungen', 'tueren', 'alles'])
+    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'kriechen', 'stoerungen', 'tueren', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=3)
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
@@ -203,6 +230,21 @@ def main():
             for h in HALTUNGEN:
                 tabelle(f'Drehen, {h}, Hindernis daneben: kleinster Abstand in cm', [x for x in e if x['haltung'] == h],
                         lambda x: f"{x['hindernis']} {x['neben']} m", lambda x: f"{x['tempo']} rad/s")
+        if will('schwenken'):
+            faelle = [('Wand daneben', a) for a in (0.36, 0.38, 0.42)] + [('Pfosten am Heck', a) for a in (0.36, 0.40)] + [
+                ('Wand davor', a) for a in (0.42, 0.47, 0.53)]
+            e = alles['schwenken'] = pool.map(schwenken, [(n, h, w, a, s, f) for h in HALTUNGEN for n, a in faelle for s in (-1, 1)
+                                                          for w in (0.2, 0.3, 0.6) for f in fahrten], chunksize=1)
+            print('\nHeck schwenkt aus: kleinster Abstand in cm, in Klammern die Drehung in Grad (Ziel 90, vor der Wand 180)')
+            for h in HALTUNGEN:
+                print(f'\n{h}:\n\n| | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |\n| --- | --- | --- | --- |')
+                for n, a in faelle:
+                    felder = []
+                    for w in (0.2, 0.3, 0.6):
+                        g = [x for x in e if (x['hindernis'], x['neben'], x['haltung'], x['tempo']) == (n, a, h, w)]
+                        felder.append(f"{100 * min(x['abstand'] for x in g):.1f} ({min(x['gedreht'] for x in g)} bis {max(x['gedreht'] for x in g)})"
+                                      + (' X' if any(x['abstand'] <= 0 for x in g) else '') + (' P' if any(x['person'] for x in g) else ''))
+                    print(f'| {n} {a:.2f} m | ' + ' | '.join(felder) + ' |')
         if will('kriechen'):
             e = alles['kriechen'] = pool.map(geradeaus, [('Tisch 0,75 m', 'ohne Last', v, s, 0.5, 0.1) for v in (0.02, 0.05)
                                                          for s in fahrten], chunksize=1)

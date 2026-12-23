@@ -5,12 +5,11 @@ import pytest
 from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
-from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import Faults
-from homemy_l2.zones import FRONT
+from homemy_l2.zones import AXLE, FRONT
 
 BODY = load_body(BODY_MODEL)
 BARE = RobotModel(BODY, None)
@@ -20,7 +19,7 @@ POST = [((0.0, -0.2725, 0), (0.025, -0.2475, 1.1))]
 
 
 def without_arms(boxes, speed, **more):
-    return VirtualRobot(BARE, boxes, Boxes(boxes), {}, x=-FRONT - start_gap(speed), limits=LatchLimits(check_arms=False), **more)
+    return VirtualRobot(BARE, boxes, Boxes(boxes), {}, x=-FRONT - start_gap(speed), **more)
 
 
 def with_bottle(boxes, x, **more):
@@ -106,6 +105,45 @@ def test_weak_brakes_and_a_hidden_obstacle():
     assert robot.gap() > 0.06 and not robot.latch.needs_person
 
 
+@pytest.mark.parametrize("beside, turned", [(0.42, 1.2), (0.36, 0.0)])
+def test_the_rear_does_not_touch_a_wall_while_the_robot_turns_away(beside, turned):
+    """It turns left around its wheel axle, and the rear swings to the right, towards the wall."""
+    wall = [((-3, -beside - 0.1, 0), (3, -beside, 1.1))]
+    robot = VirtualRobot(BARE, wall, Boxes(wall), {}, x=0.0, governor=False)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(round(6.0 / 0.05)):
+        for _ in range(10):
+            robot.step(0.0, 0.3)
+        assert robot.gap(coarse=True) > 0.01
+    assert robot.yaw >= turned
+
+
+def test_the_robot_turns_around_its_wheel_axle():
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=0.0)
+    robot.drivetrain.step = lambda now, dt: (0.0, 1.0)
+    for _ in range(round(math.pi / 0.005)):
+        robot.step(0.0, 0.0)
+    assert (robot.x, robot.y) == pytest.approx((2 * AXLE, 0.0), abs=0.001)
+
+
+def test_goes_back_the_way_it_came_although_the_drive_lags():
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=0.0)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(200):
+        robot.step(0.0, 0.6)
+    robot.latch.close("test", robot.now)
+    robot.latch.hidden = True
+    furthest = 0.0
+    while robot.latch.hidden or robot.drivetrain.turning:
+        robot.step(0.0, 0.6)
+        furthest = max(furthest, robot.yaw)
+    known = sum(turning * seconds for _, turning, seconds in robot.latch.way)
+    assert furthest - robot.yaw == pytest.approx(math.radians(15), abs=math.radians(2))
+    assert robot.yaw == pytest.approx(known, abs=math.radians(2))
+
+
 def go_on(robot, speed, seconds, change=()):
     """x of the robot every 0.05 s while the command goes on; change: {time: function} for the surroundings."""
     start, places, change = robot.now, [], dict(change)
@@ -120,7 +158,7 @@ def go_on(robot, speed, seconds, change=()):
 
 
 def released(**more):
-    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=-1.5, limits=LatchLimits(check_arms=False), **more)
+    robot = VirtualRobot(BARE, [], Boxes([]), {}, x=-1.5, **more)
     robot.wait(0.9)
     assert robot.latch.release(robot.now)[0]
     return robot

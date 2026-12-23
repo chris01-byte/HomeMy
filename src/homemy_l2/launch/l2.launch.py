@@ -57,10 +57,8 @@ def start(context):
                  parameters=[nav2], **HEAL),
             Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
                  parameters=[{"autostart": True, "node_names": ["collision_monitor"]}], **HEAL),
-            Node(package="homemy_l2", executable="speed_governor", name="speed_governor",
-                 parameters=[{"check_arms": is_true("arms")}], **HEAL),
-            Node(package="homemy_l2", executable="stop_latch", name="stop_latch",
-                 parameters=[nav2, {"check_arms": is_true("arms")}], **HEAL)]
+            Node(package="homemy_l2", executable="speed_governor", name="speed_governor", **HEAL),
+            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2], **HEAL)]
     return actions
 
 

@@ -10,13 +10,12 @@ from sensor_msgs.msg import JointState, PointCloud2
 
 from .filter_node import ARMS_FREE, read_cloud, seconds
 from .governor import Governor
-from .parameters import parameter
 
 
 class SpeedGovernor(Node):
     def __init__(self, **kwargs):
         super().__init__("speed_governor", **kwargs)
-        self.governor = Governor(parameter(self, "check_arms", True))
+        self.governor = Governor()
         self.command_pub = self.create_publisher(Twist, "cmd_vel_limited", 1)
         make = self.create_subscription
         make(Twist, "cmd_vel_smoothed", self._command, 1)

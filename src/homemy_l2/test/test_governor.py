@@ -10,10 +10,9 @@ FREE = (0.8, 1.3, 1.3, 1.3, 1.3)
 
 
 def governor(ahead=None, y=0.0, arms=None, at=10.0):
-    g = Governor(check_arms=arms is not None)
+    g = Governor()
     g.on_obstacles(at, np.empty((0, 3)) if ahead is None else np.array([[FRONT + ahead, y, 0.5]] * 3))
-    if arms:
-        g.on_arms(at, *arms)
+    g.on_arms(at, *(arms or FREE))
     return g
 
 
@@ -40,12 +39,13 @@ def test_keeps_out_of_the_stop_zones_of_the_monitor():
 @pytest.mark.parametrize("speed", [0.15, 0.3, 0.5])
 def test_the_brakes_can_follow_it(speed):
     """Speed and place of a robot that follows with delay and brakes no harder than BRAKING."""
-    g, x, v, waiting = Governor(check_arms=False), -1.2, speed, []
+    g, x, v, waiting = Governor(), -1.2, speed, []
     g.speed = speed
     for i in range(600):
         now = 0.02 * i
         if i % 6 == 0:
             g.on_obstacles(now - 0.15, np.array([[FRONT - x + 0.15 * v, 0.0, 0.5]] * 3))
+            g.on_arms(now - 0.15, *FREE)
         waiting.append((now + MONITOR + DRIVE, g.limit(speed, 0.0, now)[0]))
         while waiting[0][0] <= now:
             target = waiting.pop(0)[1]
@@ -77,14 +77,18 @@ def test_same_curve_when_slower():
 
 
 def test_turns_slowly_when_something_is_around():
-    g = Governor(check_arms=False)
-    g.on_obstacles(10.0, np.array([[-0.1, 0.40, 0.5]] * 2))
+    g = governor()
+    g.on_obstacles(10.0, np.array([[0.0, 0.40, 0.5]] * 2))
     assert g.limit(0.0, 1.0, 10.1) == (0.0, pytest.approx(0.3))
+    g.on_obstacles(10.0, np.array([[0.1, 0.45, 0.5]] * 2))              # before the round zone (0.40 m) stops it
+    assert g.limit(0.0, 1.0, 10.1) == (0.0, pytest.approx(0.3))
+    g.on_obstacles(10.0, np.array([[0.1, 0.52, 0.5]] * 2))
+    assert g.limit(0.0, 1.0, 10.1)[1] > 0.9
 
 
 def test_stops_gently_without_present_data():
     assert governor().limit(0.3, 0.0, 10.4) == (0.0, 0.0)
-    assert Governor(check_arms=False).limit(0.3, 0.0, 0.0) == (0.0, 0.0)
+    assert Governor().limit(0.3, 0.0, 0.0) == (0.0, 0.0)
     g = governor(arms=FREE)
     g.on_obstacles(11.0, np.empty((0, 3)))
     assert g.limit(0.3, 0.0, 11.1) == (0.0, 0.0)                    # the arms are old
