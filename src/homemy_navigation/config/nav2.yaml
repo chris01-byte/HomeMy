@@ -86,7 +86,7 @@ controller_server:
     failure_tolerance: 0.5
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["goal_checker"]
-    controller_plugins: ["FollowPath", "Door", "Through", "Back"]
+    controller_plugins: ["FollowPath", "Door", "Through", "Over", "Back"]
     use_realtime_priority: false
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
@@ -159,13 +159,14 @@ controller_server:
 
     # From 0.15 m in front of the posts until the arms are past the leaf: like Door, but only in curves. There the motion
     # gate does not allow turning on the spot, and the robot has to turn: when the casters roll over a threshold at an
-    # angle, one after the other, a drive wheel loses the floor and the robot ends up straight again (simulation).
+    # angle, one after the other, the robot ends up straight again. Then 0.25 m are left to move aside before the handle:
+    # with 0.20 m look ahead 19 of 21 drives got through there, with 0.14 m 34 of 35 (simulation, 4 mm thresholds).
     Through:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       desired_linear_vel: 0.05
-      lookahead_dist: 0.20
-      min_lookahead_dist: 0.20
-      max_lookahead_dist: 0.20
+      lookahead_dist: 0.14
+      min_lookahead_dist: 0.14
+      max_lookahead_dist: 0.14
       use_velocity_scaled_lookahead_dist: false
       transform_tolerance: 0.2
       min_approach_linear_velocity: 0.04
@@ -175,6 +176,30 @@ controller_server:
       use_cost_regulated_linear_velocity_scaling: false
       regulated_linear_scaling_min_radius: 0.40
       regulated_linear_scaling_min_speed: 0.04
+      use_fixed_curvature_lookahead: false
+      use_rotate_to_heading: false
+      max_angular_accel: 20.0
+      max_robot_pose_search_dist: 10.0
+      allow_reversing: false
+      use_interpolation: true
+      stateful: false
+
+    # While the casters may be on a threshold: hardly steers at all. The path then goes straight on from the robot for
+    # 0.7 m, and with so long a look ahead 8 degrees beside it give 0.02 rad/s. The first caster at the edge turns the
+    # robot; at 0.08 rad/s against it the second one jams at 5 mm, at 0.04 rad/s both get over (simulation).
+    Over:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: 0.05
+      lookahead_dist: 1.00
+      min_lookahead_dist: 1.00
+      max_lookahead_dist: 1.00
+      use_velocity_scaled_lookahead_dist: false
+      transform_tolerance: 0.2
+      min_approach_linear_velocity: 0.04
+      approach_velocity_scaling_dist: 0.20
+      use_collision_detection: false
+      use_regulated_linear_velocity_scaling: false
+      use_cost_regulated_linear_velocity_scaling: false
       use_fixed_curvature_lookahead: false
       use_rotate_to_heading: false
       max_angular_accel: 20.0

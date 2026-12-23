@@ -67,7 +67,7 @@ def drehen(punkte, a):
     return np.stack([math.cos(a) * p[..., 0] - math.sin(a) * p[..., 1], math.sin(a) * p[..., 0] + math.cos(a) * p[..., 1]], axis=-1)
 
 
-WARTEN = {"not measured": "Der Laser hat sie noch nicht gemessen", "blocked": "Es steht etwas darin", "too narrow": "Sie ist zu schmal"}
+WARTEN = {"not measured": "Der Laser hat sie noch nicht gemessen", "not looked beside": "Der L2 sieht nach, ob etwas vorsteht", "blocked": "Es steht etwas darin", "too narrow": "Sie ist zu schmal"}
 
 
 class Rekorder:

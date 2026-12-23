@@ -125,7 +125,7 @@ def test_the_controller_drives_the_door_path_or_the_planners_path():
 def test_door_path_chooses_the_controller():
     """Near a narrow door the exact one, else the usual one; before the node has said anything, the usual one."""
 
-    [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, BACK = (\"\w+\", \"\w+\", \"\w+\", \"\w+\")", DOOR_NODE, re.MULTILINE)
+    [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
     usual, *others = ast.literal_eval(names)
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
     [selector], [follow] = (list(tree.iter(tag)) for tag in ("ControllerSelector", "FollowPath"))
@@ -140,10 +140,17 @@ def test_the_door_controller_is_slow_and_as_the_door_path_expects():
     assert door["desired_linear_vel"] <= 0.05 and door["allow_reversing"] is False
     assert door["lookahead_dist"] == door["min_lookahead_dist"] == door["max_lookahead_dist"] == Limits().lookahead
     assert door["max_angular_accel"] == usual["max_angular_accel"]                # K-6e: the smoother makes the ramps
-    # Between the posts the same, but no turning on the spot: the motion gate would hold the robot there.
-    assert {k: v for k, v in server["Through"].items() if k != "use_rotate_to_heading"} == {
-        k: v for k, v in door.items() if not k.startswith(("use_rotate_to_heading", "rotate_to_heading"))}
-    assert door["use_rotate_to_heading"] is True and server["Through"]["use_rotate_to_heading"] is False
+    # Between the posts the same, but no turning on the spot: the motion gate would hold the robot there. And quicker to
+    # the side: there is little way left before a handle.
+    differs = ("use_rotate_to_heading", "rotate_to_heading", "lookahead_dist", "min_lookahead_dist", "max_lookahead_dist")
+    through, over = ({k: v for k, v in server[name].items() if not k.startswith(differs)} for name in ("Through", "Over"))
+    assert through == {k: v for k, v in door.items() if not k.startswith(differs)}
+    assert door["use_rotate_to_heading"] is True and server["Through"]["use_rotate_to_heading"] is server["Over"]["use_rotate_to_heading"] is False
+    assert 0.10 <= server["Through"]["lookahead_dist"] < door["lookahead_dist"]
+    # While the casters may be on a threshold it hardly steers: 8 degrees beside the path turn it by less than 0.03 rad/s.
+    ahead = server["Over"]["lookahead_dist"]
+    assert over["desired_linear_vel"] == door["desired_linear_vel"] and over["use_regulated_linear_velocity_scaling"] is False
+    assert over["desired_linear_vel"] * 2 * math.sin(math.radians(8.0)) / ahead < 0.03
 
 
 def test_only_the_controller_back_drives_backwards_and_slowly():
@@ -154,7 +161,7 @@ def test_only_the_controller_back_drives_backwards_and_slowly():
     back, smoother = server["Back"], NAV2["velocity_smoother"]["ros__parameters"]
     assert back["use_rotate_to_heading"] is False                               # RPP refuses both together
     assert back["desired_linear_vel"] == 0.05 == -smoother["min_velocity"][0] <= GATE["mission_max_linear_mps"]
-    assert Limits().back == 0.30 and Limits().back_enough < Limits().back
+    assert Limits().back == 0.30 and Limits().back_enough < 1.0
     # The goal checker ends the way back so far before the end of the path: door_path adds exactly that.
     [tolerance] = re.findall(r'declare\("goal_tolerance_m", ([\d.]+)\)', DOOR_NODE)
     assert float(tolerance) == server["goal_checker"]["xy_goal_tolerance"]

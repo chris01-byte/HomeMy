@@ -217,6 +217,7 @@ class Mission:
 HINTS = {
     "blocked": "In einer Tür steht etwas im Weg.",
     "not measured": "Der Laser hat eine Tür noch nicht vermessen.",
+    "not looked beside": "Der L2 sieht noch nach, ob an einer Tür etwas vorsteht.",
     "too narrow": "Eine Tür ist zu schmal.",
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
 }

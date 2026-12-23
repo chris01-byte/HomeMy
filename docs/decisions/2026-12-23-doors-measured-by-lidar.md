@@ -116,7 +116,7 @@ On the robot: compare `beside_map_cm` in the status with a tape measure at two d
 
 ## Risks and Rollback
 
-**Thresholds stop the casters.** In the simulation HomeMy stood exactly in the middle of a 0.68 m door with spinning wheels: at 0.05 m/s its casters (30 mm, 8 mm trail in the CAD) climb 5 mm and no more, at 6 mm they turn sideways at the edge. Casters of 40 mm with 20 mm trail climb 8 mm, 50 mm with 25 mm trail 10 mm. While the wheels spin, the position runs away by 20 cm; since the evening of 2026-12-23 the robot notices it and goes back (`2026-12-23-door-handles-and-backing-up.md`). Measure the thresholds before the first drive through a door.
+**Thresholds stop the casters.** In the simulation HomeMy stood exactly in the middle of a 0.68 m door with spinning wheels: at 0.05 m/s its casters (30 mm, 8 mm trail in the CAD) climb 5 mm in 14 of 16 cases, at 6 mm they turn sideways at the edge. With 16 mm of trail the same wheels climb both, and carpets of 10 mm (`2026-12-23-casters-need-more-trail.md`). While the wheels spin, the position runs away by 20 cm; since the evening of 2026-12-23 the robot notices it and goes back (`2026-12-23-door-handles-and-backing-up.md`). Measure the thresholds before the first drive through a door.
 
 The LiDAR sees a door 0.16 m above the floor. The arms pass it at 0.35 to 1.12 m: a leaf or a frame that is not vertical, or a robot that tilts on a threshold, costs up to 1 cm there. The second LiDAR (Unitree L2) sees that height.
 

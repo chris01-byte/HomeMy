@@ -7,7 +7,8 @@ Without a door ahead, without map, position, or a fresh scan, and after any erro
 unchanged. If that lasts only a moment, the last good answer stays, or the path would jump between two lines.
 
 In front of a narrow door that is not measured, blocked, or too narrow the path ends; the tree asks again until it
-goes on. Near a narrow door the node names the controller that drives slowly and exactly.
+goes on. With the L2 it also ends in front of a door in which a handle could be in the way, until the L2 has looked
+through it twice without turning. Near a narrow door the node names the controller that drives slowly and exactly.
 
 With the Unitree L2 (/l2/standing_out) the way to and from a door also keeps clear of what the small LiDAR cannot see,
 such as an open drawer or a table top, and leads round the handle of an open door.
@@ -47,7 +48,7 @@ from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
-FOLLOW, EXACT, THROUGH, BACK = "FollowPath", "Door", "Through", "Back"        # controllers in nav2.yaml
+FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
 
 
 def scan_points(message: LaserScan, max_range: float) -> np.ndarray:
@@ -165,7 +166,7 @@ class DoorPathNode(Node):
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, answer, controller, time)
         self.told = ""
-        self.way_back, self.odom_frame, self.beyond = WayBack(), "odom", float(value("goal_tolerance_m"))
+        self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
 
     def _on_map(self, message: OccupancyGrid) -> None:
@@ -196,7 +197,6 @@ class DoorPathNode(Node):
         if abs(self.yaw_rate) > self.turning_from:
             self.turned_at = self.get_clock().now()
         pose, q = message.pose.pose.position, message.pose.pose.orientation
-        self.odom_frame = message.header.frame_id or self.odom_frame
         self.at = pose.x, pose.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
         self.way_back.drive(self._seconds(), *self.at)
 
@@ -207,7 +207,7 @@ class DoorPathNode(Node):
         """The way back while the robot is stuck in a door, else None (WayBack)."""
 
         went = self.way_back.going
-        way = self.way_back.ask(self._seconds(), self.doors.tight_spot(robot) if self.may_go_back else None, self.wheels.spinning)
+        way = self.way_back.ask(self._seconds(), self.doors.spot(robot) if self.may_go_back else None, self.wheels.spinning)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -216,9 +216,8 @@ class DoorPathNode(Node):
                 self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries the door again.")
             return None
         if not went:
-            self.get_logger().info("Stuck in a door: goes back on the way it has just come, 30 cm at most.")
-        x, y, yaw = self._pose(original.header.frame_id, self.odom_frame, Time())
-        return back_path(np.column_stack([moved(way[:, :2], x, y, yaw), way[:, 2] + yaw]), self.beyond, original)
+            self.get_logger().info(f"Stuck in a door: goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
+        return back_path(way, self.beyond, original)
 
     def _pose(self, frame: str, child: str, stamp: Time) -> tuple:
         transform = self.tf.lookup_transform(frame, child, stamp).transform
@@ -231,9 +230,10 @@ class DoorPathNode(Node):
         Tells the doors, too: what stands out right beside the way through them, such as a handle, is left out here.
         """
 
-        cloud = self.cloud
+        cloud, self.doors.with_l2 = self.cloud, False
         if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
             return np.empty((0, 2))
+        self.doors.with_l2 = self.evade
         try:
             centre = self._pose(frame, cloud.header.frame_id, Time.from_msg(cloud.header.stamp))
         except TransformException:
@@ -305,7 +305,7 @@ class DoorPathNode(Node):
                 result.path, status["doors"] = self._fit(result.path)
                 status["waiting"] = "wheels spin" if self.spins else self.doors.waiting
                 status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
-                                        THROUGH if self.doors.inside else EXACT)
+                                        OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
             self.good = planned, result.path, status["controller"], started
         except Exception as error:                      # noqa: BLE001 - in any doubt the planner's path
             status["reason"] = f"{type(error).__name__}: {error}"[:200]

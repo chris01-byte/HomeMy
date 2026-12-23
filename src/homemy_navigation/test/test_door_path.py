@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (Door, DoorPath, Limits, WayBack, clearance, doors_on, follow, juts, measure, resample,
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, clearance, doors_on, follow, juts, measure, resample,
                                          seen_by_the_l2_alone, sides, straighten)
 
 HALF_CELL = 0.025
@@ -607,103 +607,166 @@ def test_what_stands_in_the_way_is_no_handle():
 
 # --- back on its own way -----------------------------------------------------------------------------------------
 
-DOOR = (2.0, 1.0)
+
+THERE = Door(5.0, 2.0, 0.7, 0.68, True)         # in the frame of the path
 
 
-def came(length=1.0, speed=0.05, bend=0.3):
-    """A robot that has driven a gentle bend and stands since t = 0. The odometry comes 20 times a second."""
-
-    way, x, y, yaw = WayBack(), 0.0, 0.0, 0.0
-    for t in np.arange(-length / speed, 0.0, 0.05):
-        x, y, yaw = x + speed * 0.05 * math.cos(yaw), y + speed * 0.05 * math.sin(yaw), yaw + bend * speed * 0.05
-        way.drive(t, x, y, yaw)
-        if round(t / 0.05) % 20 == 0:
-            assert way.ask(t, DOOR) is None                             # it moves
-    return way
+def at(along, across=0.0, yaw=0.0, tight=True, **more):
+    return Spot((5.0, 2.0), THERE, (along, across, yaw), tight, **more)
 
 
-def stuck(way, since=0.0, seconds=9):
-    """Asked once a second while it stands. (time, way back)"""
+class Drive:
+    """A robot at that door. Its wheels report what they turn, the LiDAR what is true: they need not agree."""
 
-    for t in np.arange(since, since + seconds):
-        if (back := way.ask(t, DOOR)) is not None:
-            return t, back
-    return None, None
+    def __init__(self, along=-0.5, bend=0.3):
+        self.way, self.now, self.bend = WayBack(), 0.0, bend
+        self.true, self.wheels, self.came = np.array([along, 0.0, 0.0]), np.array([1.0, 1.0, 2.0]), []
 
+    def second(self, speed=0.05, turn=None, slips=False, spinning=False, tight=True):
+        """One second on, 20 times the odometry, then the question of the behavior tree. slips: the robot stays where it is."""
 
-def test_stuck_in_a_door_it_goes_back_exactly_the_way_it_came():
-    way = came()
-    track = np.array([p[1:] for p in way.track])
-    t, back = stuck(way)
-    assert 7.0 <= t <= 9.0 and way.going
-    length = np.hypot(*np.diff(back[:, :2], axis=0).T).sum()
-    assert length == pytest.approx(0.30, abs=0.015) and back[0] == pytest.approx(track[-1])
-    assert np.hypot(back[:, None, 0] - track[None, :, 0], back[:, None, 1] - track[None, :, 1]).min(axis=1).max() < 1e-6
-    # On that way at 5 cm/s, asked once a second: at least 24 cm, never more than 30.
-    run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(back[:, :2], axis=0).T))]
-    gone = 0.0
-    while way.going:
+        turn = self.bend * speed if turn is None else turn
         for _ in range(20):
-            t, gone = t + 0.05, min(gone + 0.0025, 0.30)
-            way.drive(t, *(np.interp(gone, run, back[:, i]) for i in range(3)))
-        way.ask(t, DOOR)
-    assert 0.24 <= gone <= 0.30
-    assert stuck(way, t + 1.0) == (None, None)                          # further back it never goes
+            self.now += 0.05
+            for pose in (self.wheels,) if slips else (self.wheels, self.true):
+                pose += np.array([speed * math.cos(pose[2]), speed * math.sin(pose[2]), turn]) * 0.05
+            self.way.drive(self.now, *self.wheels)
+        self.came.append(tuple(self.true))
+        return self.way.ask(self.now, at(*self.true, tight=tight), spinning)
+
+    def comes(self, length=0.8):
+        for _ in range(round(length / 0.05)):
+            assert self.second() is None                                # it moves
+        return self
+
+    def stands(self, seconds=9, **more):
+        for _ in range(seconds):
+            if (back := self.second(0.0, **more)) is not None:
+                return back
+        return None
+
+    def beside_its_way(self, back):
+        """How far the way back is beside the way it has come, m, and its length."""
+
+        q = THERE.local(back[:, :2])
+        true = resample(np.array(self.came)[:, :2], 0.005)
+        beside = np.hypot(q[:, None, 0] - true[None, :, 0], q[:, None, 1] - true[None, :, 1]).min(axis=1).max()
+        return beside, float(np.hypot(*np.diff(q, axis=0).T).sum())
+
+
+def test_stuck_in_a_door_it_goes_back_the_way_it_came():
+    robot = Drive().comes()
+    back = robot.stands()
+    assert back is not None and 7.0 <= robot.now - 16.0 <= 9.0 and robot.way.going
+    beside, length = robot.beside_its_way(back)
+    assert beside < 0.003 and length == pytest.approx(0.30, abs=0.015)
+    assert back[0] == pytest.approx([*THERE.world(*robot.true[:2]), THERE.yaw + robot.true[2]])
+    # On that way at 5 cm/s, asked once a second: at least 24 cm, never more than 30.
+    from_there = robot.true.copy()
+    while robot.way.going:
+        robot.second(-0.05)
+    assert 0.24 <= math.dist(from_there[:2], robot.true[:2]) <= 0.30
+    assert robot.stands() is None                                       # further back it never goes
+
+
+def test_the_way_back_is_the_one_the_lidar_has_seen_not_the_one_the_wheels_remember():
+    """A caster at the threshold turns the robot by 9 degrees without the wheels noticing; then they turn it by 15 degrees
+    that never happen. In the simulation the robot went back 25 degrees askew, with one arm against the post."""
+
+    robot = Drive().comes()
+    robot.true[2] -= math.radians(9.0)
+    for _ in range(3):
+        robot.second(0.0, turn=math.radians(5.0), slips=True)
+    back = robot.stands()
+    beside, length = robot.beside_its_way(back)
+    assert beside < 0.005 and length == pytest.approx(0.30, abs=0.015)
+    assert back[0] == pytest.approx([*THERE.world(*robot.true[:2]), THERE.yaw + robot.true[2]])
+    # Every second afresh from where the LiDAR sees the robot now: 1 cm beside it, the way leads back to the one it came.
+    robot.true[1] += 0.01
+    back = robot.second(-0.05)
+    q = THERE.local(back[:, :2])
+    assert robot.beside_its_way(back[2:])[0] < 0.005 and q[0, 1] == pytest.approx(robot.true[1])
+
+
+@pytest.mark.parametrize("believes_the_wheels", [True, False])
+def test_what_the_wheels_only_spun_is_no_way(believes_the_wheels):
+    """The position believes the wheels, 15 cm too far, or the back of the wall has put it right already."""
+
+    robot = Drive(bend=0.0).comes()
+    since = tuple(robot.wheels)
+    for _ in range(3):
+        robot.second(0.05, slips=True)
+        robot.true[0] += 0.05 * believes_the_wheels
+    robot.way.spun(since)
+    back = robot.second(0.0, spinning=True)                             # at once, not after 8 s
+    q = THERE.local(back[:, :2])
+    assert robot.way.gone < 0.03 and np.hypot(*np.diff(q, axis=0).T).sum() == pytest.approx(0.30, abs=0.03)
+    assert np.abs(q[:, 1]).max() < 1e-6 and q[0, 0] == pytest.approx(robot.true[0])
+    track = np.array([p[1:] for p in robot.way.track])
+    assert np.ptp(track[:, 0]) == pytest.approx(0.75, abs=0.03)          # without the 15 cm
+
+
+def test_it_waits_for_a_fresh_measurement_and_behind_the_posts_goes_back_only_a_little():
+    """The jolt smears a view, and with the old one the robot went back 9 degrees askew, 10 cm deeper than it was."""
+
+    robot = Drive().comes()
+    assert robot.way.ask(robot.now + 1.0, at(*robot.true, fresh=False), True) is None and not robot.way.going
+    back = robot.way.ask(robot.now + 2.0, at(*robot.true, most=0.07), True)
+    assert robot.beside_its_way(back)[1] == pytest.approx(0.07, abs=0.011) and robot.way.going
+    robot.now += 2.0
+    from_there = robot.true.copy()
+    while robot.way.going:
+        robot.second(-0.05)
+    assert math.dist(from_there[:2], robot.true[:2]) < 0.11
 
 
 def test_it_only_goes_back_when_it_is_stuck_in_a_door():
-    way = came()
-    assert all(way.ask(t, None) is None for t in range(12))             # in the middle of a room, or waiting on purpose
-    way = came()
+    robot = Drive().comes()
+    assert robot.stands(12, tight=False) is None                        # in front of the door, or waiting on purpose
+    way = Drive().comes().way
+    assert all(way.ask(16.0 + s, None) is None for s in range(1, 13))   # somewhere else
+    way = Drive().comes().way
     way.asked_at = -30.0
-    assert all(way.ask(t, DOOR) is None for t in range(7))              # it has not been driving for so long
-    way = came()
-    for t in np.arange(0.0, 12.0, 0.05):
-        way.drive(t, *way.track[-1][1:3], 0.3 + 0.2 * t)                # it turns on the spot
-        assert t % 1.0 > 0.04 or way.ask(t, DOOR) is None
-    way = came()
-    way.ask(69.0, DOOR), way.ask(70.0, DOOR)
-    assert all(way.ask(t, DOOR) is None for t in range(71, 85))         # it came more than a minute ago: who is behind it?
-    assert stuck(came(length=0.04)) == (None, None)                     # it has hardly come anywhere
+    assert all(way.ask(20.0 + s, at(0.3)) is None for s in range(7))    # it has not been driving for so long
+    robot = Drive().comes()
+    assert all(robot.second(0.0, turn=0.2) is None for _ in range(12))  # it turns on the spot
+    robot = Drive().comes()
+    robot.now += 70.0
+    assert robot.stands(15) is None                                     # it came more than a minute ago: who is behind it?
+    assert Drive().comes(0.05).stands(20) is None                       # it has hardly come anywhere
 
 
 def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
-    way = came()
-    t, back = stuck(way)
-    assert all(way.ask(t + s, DOOR) is not None for s in range(1, 4)) and way.ask(t + 4, DOOR) is None and not way.going
+    robot = Drive().comes()
+    assert robot.stands() is not None
+    assert next(s for s in range(1, 9) if robot.second(0.0) is None) in (3, 4) and not robot.way.going
 
-    way, now, tries = came(), 0.0, 0
-    for _ in range(5):
-        t, back = stuck(way, now)
-        if t is None:
-            break
+    robot, tries = Drive(bend=0.0).comes(), 0
+    while robot.stands(12) is not None:
         tries += 1
-        for x, y, yaw in back[::1]:                                     # back, and forward again to the same place
-            t += 0.2
-            way.drive(t, x, y, yaw)
-            way.ask(t, DOOR)
-        for x, y, yaw in back[::-1]:
-            t += 0.2
-            way.drive(t, x, y, yaw)
-            way.ask(t, DOOR)
-        now = t + 1.0
+        while robot.way.going:
+            robot.second(-0.05)
+        for _ in range(5):                                              # and forward again to the same place
+            robot.second(0.05)
     assert tries == 3
 
 
-def test_the_line_through_a_door_is_a_tight_spot_and_waiting_in_front_of_it_is_none():
+def test_where_the_robot_is_at_a_door_and_where_it_may_go_back():
     doors, scan = narrow_door()
     doors.set_path(slanted())
     doors.result((1.0, 0.7, 0.0), scan)
-    assert doors.waiting and doors.tight_spot((1.5, 1.0, 0.0)) is None
+    assert doors.waiting and doors.spot((1.5, 1.0, 0.0)) is None
     doors.look((1.0, 0.7), scan)
     doors.result((1.0, 0.7, 0.0), scan)
-    assert doors.tight_spot((1.7, 1.0, 0.0)) == pytest.approx((WALL_X, 1.0), abs=0.1)
-    assert doors.tight_spot((0.7, 1.0, 0.0)) is None and doors.tight_spot((1.7, 1.3, 0.0)) is None
+    spot = doors.spot((1.7, 1.0, 0.1))
+    assert spot.tight and spot.place == pytest.approx((WALL_X, 1.0), abs=0.1)
+    assert spot.pose == pytest.approx((-0.3, 0.0, 0.1), abs=0.06) and spot.door.world(*spot.pose[:2]) == pytest.approx((1.7, 1.0))
+    assert not doors.spot((0.7, 1.0, 0.0)).tight and not doors.spot((1.7, 1.3, 0.0)).tight and doors.spot((0.2, 1.0, 0.0)) is None
     wide = DoorPath(wall(WALL_X, 1.0), HALF_CELL)
     wide.set_path(slanted())
     wide.look((1.0, 0.7), scan_of(WALL_X, 1.0))
     wide.result((1.0, 0.7, 0.0), scan_of(WALL_X, 1.0))
-    assert wide.passages[0].fitted and wide.tight_spot((1.7, 1.0, 0.0)) and wide.tight_spot((1.4, 1.0, 0.0)) is None
+    assert wide.passages[0].fitted and wide.spot((1.7, 1.0, 0.0)).tight and not wide.spot((1.4, 1.0, 0.0)).tight
 
 
 def test_on_the_way_back_through_the_same_door_the_handle_is_already_known():
@@ -722,3 +785,156 @@ def test_on_the_way_back_through_the_same_door_the_handle_is_already_known():
     doors.look_beside(back, handle)
     doors.result(back, scan)
     assert p.beside(doors.limits) and p.fitted and p.used.before == pytest.approx(0.075, abs=0.02)
+
+
+def test_while_the_casters_may_be_on_a_threshold_it_does_not_steer():
+    """Steering against the jolt of the first caster jams the second one."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(2):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    face = 1.95                                                         # the front of the wall, 0.10 m thick
+    assert p.seen.x == pytest.approx(face, abs=0.015) and p.far() == pytest.approx(0.10)
+
+    def steers(behind, aside=0.0, yaw=-0.05):
+        x, y = p.used.point(behind) + (0.0, aside)
+        path = doors.result((x, y, yaw), scan)
+        straight = len(path) == 15 and np.allclose(path, np.array((x, y)) + np.arange(15)[:, None] * 0.05 * np.array((math.cos(yaw), math.sin(yaw))))
+        assert straight is doors.over and doors.inside
+        return not straight
+
+    assert [steers(s) for s in (0.10, 0.16, 0.22, 0.30, 0.34, 0.42)] == [True, True, False, False, False, True]
+    assert steers(0.30, aside=0.25)                                     # beside the line it is somewhere else
+
+
+def test_wheels_that_slip_do_not_carry_the_robot_through_the_door():
+    """How deep it is, the LiDAR sees at the back of the wall."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    back = np.stack([np.full(60, 2.05), np.r_[np.linspace(-0.5, 0.6, 30), np.linspace(1.45, 2.4, 30)]], axis=1) + RNG.normal(0.0, 0.004, (60, 2))
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    from_behind = np.vstack([scan[(np.abs(scan[:, 0] - 1.95) > 0.03) | (np.abs(scan[:, 1] - 1.0) < 0.36)], back])
+    for x in (2.00, 2.05, 2.10, 2.15, 2.19):
+        doors.look((x, 1.0), from_behind)
+    assert p.far() == pytest.approx(2.05 - p.seen.x, abs=0.015)
+    deep = p.seen.local([(2.19, 1.0)])[0, 0]
+    for slipped in (0.05, 0.10, 0.12):                                  # for the position the robot has moved on, the scan with it
+        doors.look((2.19 + slipped, 1.0), from_behind + (slipped, 0.0))
+        assert p.seen.local([(2.19 + slipped, 1.0)])[0, 0] == pytest.approx(deep, abs=0.02)
+
+
+@pytest.mark.parametrize("width, waits", [(0.68, True), (0.78, True), (0.90, False)])
+def test_before_a_door_in_which_a_handle_could_be_in_the_way_the_l2_must_have_looked(width, waits):
+    """Turning into a door from the hall, the robot had no good view of the L2 and met the handle unprepared."""
+
+    scan = scan_of(WALL_X, 1.0, width=width)
+    nothing = np.empty((0, 2))
+
+    def doors(with_l2=True):
+        found = DoorPath(wall(WALL_X, 1.0, width=width - 0.03), HALF_CELL)
+        found.with_l2 = with_l2
+        found.set_path(STRAIGHT)
+        found.look((1.1, 1.0), scan)
+        return found
+
+    here, away = (1.1, 1.0, 0.0), (1.1, 1.0, math.pi / 2)
+    one = doors()
+    one.look_beside(away, nothing), one.look_beside(away, nothing)      # it looks along the hall: that does not count
+    for looks in range(2):
+        path = one.result(here, scan)
+        assert one.waiting == ("not looked beside" if waits else "") and bool(path[-1, 0] < WALL_X - 0.25) is waits
+        assert not waits or path == pytest.approx(np.array([(1.1, 1.0), (1.12, 1.0)]), abs=1e-3)       # stands here, facing the door
+        one.look_beside(here, nothing)
+    assert one.result(here, scan)[-1, 0] > WALL_X + 1.0 and not one.waiting
+    one.set_path(STRAIGHT[:-1])                                         # planned anew on the way: known already
+    one.result(here, scan)
+    assert not one.waiting
+    without = doors(with_l2=False)
+    without.result(here, scan)
+    assert not without.waiting
+    late = doors()                                                      # already between the posts it does not stop
+    late.result((1.8, 1.0, 0.0), scan)
+    assert not late.waiting
+
+
+def test_behind_the_threshold_it_moves_over_from_where_it_is_and_never_steeply():
+    """In the simulation the robot had turned by 28 degrees within 3 s there and stood fast between leaf and handle."""
+
+    scan, handle = with_a_leaf(0.68, 1)                                 # the leaf stands to the left, its handle 0.60 m behind the wall
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    x, y = p.seen.world(0.30, -0.01)
+    assert len(doors.result((x, y, 0.0), scan)) == 15 and doors.over    # over the threshold: straight on
+    x, y = p.seen.world(0.38, -0.01)
+    way = p.used.door.local(doors.result((x, y, 0.0), scan))
+    ahead = way[(way[:, 0] > 0.36) & (way[:, 0] < p.used.leave - 0.05)]
+    slope = np.degrees(np.arctan2(*np.diff(ahead, axis=0).T[::-1]))
+    assert ahead[0] == pytest.approx([0.38, -0.01], abs=0.03) and np.abs(slope).max() < 19.0
+    beside = ahead[ahead[:, 0] > p.used.handle_behind - 0.02, 1]        # so far aside when the arms reach the handle
+    assert -0.08 < beside.min() and beside.max() < -0.04 and np.ptp(beside) < 0.01
+    # A threshold turns it straight 0.24 m behind the front of the wall, where the arms leave the posts: 3 cm are left there.
+    assert abs(float(p.used.across(0.24))) < 0.015
+
+
+def test_a_goal_right_behind_the_door_stays_where_it_is():
+    """The controller called the goal reached, the mission did not, and the robot stood 5 cm before it."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors, goal = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), (WALL_X + 1.02, 1.0)
+    doors.set_path(resample([(0.0, 1.0), goal], 0.05))
+    for _ in range(3):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    assert p.fitted
+    for behind in (0.30, 0.42, 0.55):
+        x, y = p.seen.world(behind, -0.01)
+        path = doors.result((x, y, 0.0), scan)
+    assert not doors.over and path[-1] == pytest.approx(goal)
+
+
+def test_from_the_hall_it_first_goes_in_front_of_the_middle_of_the_door_and_faces_it():
+    """A hall of 1.15 m in front of the wall with the door. The robot comes along it, nearer to its other side."""
+
+    hall = np.stack([np.full(90, WALL_X - 0.05 - 1.15), np.linspace(-1.0, 3.5, 90)], axis=1)
+    scan, handle = with_a_leaf(0.78, 1)
+    scan = np.vstack([scan, hall])
+    doors = DoorPath(np.vstack([wall(WALL_X, 1.0, width=0.75), hall]), HALF_CELL)
+    doors.with_l2 = True
+    doors.set_path(resample([(1.2, -0.8), (1.2, 0.6), (1.6, 1.0), (4.0, 1.0)], 0.05))
+    x, y, yaw, places = 1.20, 0.10, math.pi / 2, []
+    for _ in range(40):
+        doors.look((x, y), scan)
+        path = doors.result((x, y, yaw), scan)
+        if doors.passages[0].holds:
+            break
+        assert doors.waiting == "not looked beside"
+        places.append(doors.passages[0].place)
+        way = path[int(np.hypot(path[:, 0] - x, path[:, 1] - y).argmin()):]
+        at = way[min(len(way) - 1, 3)]
+        yaw = math.atan2(at[1] - y, at[0] - x)
+        x, y = x + 0.05 * math.cos(yaw), y + 0.05 * math.sin(yaw)
+    assert abs(y - 1.0) < 0.11 and x == pytest.approx(1.95 - 0.575, abs=0.08)       # in the middle of door and hall
+    assert len({p for p in places if p is not None}) == 1
+    for _ in range(2):
+        assert doors.result((x, y, yaw), scan) == pytest.approx(np.array([(x, y), (x + 0.02, y)]), abs=2e-3)
+        doors.look_beside((x, y, 0.0), handle)
+    path = doors.result((x, y, 0.0), scan)
+    assert not doors.waiting and doors.passages[0].beside(doors.limits) and path[-1, 0] > 3.5

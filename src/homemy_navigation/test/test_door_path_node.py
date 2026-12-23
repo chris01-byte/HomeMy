@@ -181,8 +181,9 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
     before, status = ask(node, planned())
     assert status["reason"] == "" and status["doors"][0]["measured"]
     drawer = np.array([(x, y, height) for x in np.arange(0.95, 1.25, 0.02) for y in np.arange(0.35, 0.68, 0.02)])      # x, y on the map
-    node.cloud = cloud(node, drawer - (0.6 - 0.0906, 0.85, 0.0), age)
-    after, _ = ask(node, planned())
+    for _ in range(2):                                  # after the first look it still waits: a handle could be in the way
+        node.cloud = cloud(node, drawer - (0.6 - 0.0906, 0.85, 0.0), age)
+        after, _ = ask(node, planned())
     way = np.array([(p.pose.position.x, p.pose.position.y) for p in after.poses])
     if counts:
         assert clearance(way, drawer[:, :2]) > Limits().half_width + 0.02 > clearance(
@@ -211,7 +212,8 @@ def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_aga
 
 
 def test_the_way_leads_round_a_handle_that_was_not_seen_while_turning(node):
-    """The handle as the L2 filter reports it: a few points beside the way. While the robot turns, they smear."""
+    """The handle as the L2 filter reports it: a few points beside the way. While the robot turns, they smear. So it waits
+    in front of the door until it has had a good look: turning in from the hall, it once met the handle unprepared."""
 
     node.map = grid()
     stand(node, 1.0, DOOR_Y + OFF)
@@ -229,14 +231,14 @@ def test_the_way_leads_round_a_handle_that_was_not_seen_while_turning(node):
                 node._on_odom(turning)
             node.scan, node.cloud = scan(node, 1.0, DOOR_Y + OFF), cloud(node, handle - (1.0 - 0.0906, DOOR_Y + OFF, 0.0))
             made, _ = ask(node, planned())
-        way = np.array([(p.pose.position.x, p.pose.position.y) for p in made.poses])
-        return clearance(way[np.abs(way[:, 0] - DOOR_X) < 1.0], handle[:, :2]), json.loads(node.told)
+        return np.array([(p.pose.position.x, p.pose.position.y) for p in made.poses]), json.loads(node.told)
 
-    room, status = answer(4, turn=True)
-    assert room < 0.34 and status["doors"][0]["stands_out_cm"] == [] and status["controller"] == "FollowPath"
+    way, status = answer(4, turn=True)
+    assert way[-1, 0] < DOOR_X - 0.5 and status["waiting"] == "not looked beside" and status["doors"][0]["stands_out_cm"] == []
     node.turned_at, node.yaw_rate = node.turned_at - Duration(seconds=2.0), 0.0
-    room, status = answer(3, turn=False)
-    assert room > 0.35 and status["doors"][0]["stands_out_cm"] == [pytest.approx(9.0, abs=1.5)] and status["controller"] == "Door"
+    way, status = answer(3, turn=False)
+    room = clearance(way[np.abs(way[:, 0] - DOOR_X) < 1.0], handle[:, :2])
+    assert room > 0.35 and status["waiting"] == "" and status["doors"][0]["stands_out_cm"] == [pytest.approx(9.0, abs=1.5)] and status["controller"] == "Door"
 
 
 def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_again(node, monkeypatch):
@@ -331,8 +333,8 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
         assert drive(float(x), lambda v: v) == "Door"
     controllers = [drive(1.50 + 0.05 * i, lambda v: 1.50) for i in range(1, 6)]
     assert "Back" in controllers and controllers.index("Back") <= 3     # not after 8 s
-    way = np.array([p[1:3] for p in node.way_back.track[:node.way_back.stuck_at[1] + 1]])
-    assert np.ptp(way[:, 0]) == pytest.approx(0.55, abs=0.07)            # without the 15 cm that the wheels only spun
+    way = np.array([p[1:3] for p in node.way_back.track])
+    assert np.ptp(way[:, 0]) == pytest.approx(0.50, abs=0.07)            # without the 15 cm that the wheels only spun
 
 
 def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_tries_again(node, monkeypatch):
