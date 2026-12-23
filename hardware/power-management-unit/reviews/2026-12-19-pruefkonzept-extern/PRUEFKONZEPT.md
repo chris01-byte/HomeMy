@@ -99,7 +99,7 @@ Prüfer ohne Git-Zugang arbeiten nur mit den Zip-Dateien. Der KI-Agent arbeitet 
 | Arbeitsprotokoll, Status, Prüfstand-Anleitung | `…/rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`, `release-status.json`, `PRUEFSTAND_ANLEITUNG.md` | Entwurfsgeschichte |
 | Entscheidungen, Änderungsauftrag, Wertvorschläge, Simulation | `…/reviews/2026-12-06-stand-simulation-kosten/` (`ENTSCHEIDUNGEN.md`, `AENDERUNGSLISTE_A3.md`, `WERTVORSCHLAEGE.md`, `SIMULATION.md`, `daten/`, `werkzeuge/`) | Entscheidungen und deren Begründung |
 | Architekturentscheidungen | `docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md`, `2026-12-06-pmu-software-first-protection.md`, `2026-12-19-pmu-linux-integration.md` | Grundsätze |
-| Firmware und Verträge (nur für B20) | `firmware/pmu-esp32/`, `contracts/hardware/pmu-*.md`, `contracts/hardware/pmu-parameters.yaml`, `contracts/hardware/pmu-events.yaml` | Schnittstelle |
+| Firmware und Verträge (nur für B20) | `firmware/pmu-esp32/`, `contracts/hardware/pmu-*.md`, `contracts/hardware/pmu-parameters.yaml`, `contracts/hardware/pmu-events.yaml`, `contracts/hardware/customer-power-on.md`, `contracts/ros/`, `src/homemy_pmu_service/`, `tools/contracts/` | Schnittstelle |
 
 Datenblätter: Ein Teil liegt unter `rev-a/evidence/`. Prüfer beschaffen jedes für ihre Aussage nötige Datenblatt selbst beim Hersteller in der aktuellen Fassung und nennen Dokumentnummer, Revision und Seite. Weicht die Fassung von der im Paket ab, ist das ein Hinweis wert.
 

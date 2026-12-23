@@ -48,6 +48,10 @@ PHASE1 = [
     'docs/decisions/2026-12-19-pmu-linux-integration.md',
     'firmware/pmu-esp32/',
     'contracts/hardware/pmu-',
+    'contracts/hardware/customer-power-on.md',
+    'contracts/ros/',
+    'src/homemy_pmu_service/',
+    'tools/contracts/',
 ]
 
 # Ältere Prüfergebnisse zu Rev A innerhalb von rev-a/: gehören nicht in Phase 1, sondern in Phase 2.
