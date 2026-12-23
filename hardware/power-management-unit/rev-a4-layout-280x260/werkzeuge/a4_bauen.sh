@@ -12,7 +12,7 @@ lauf() { echo "== $*"; "$@" >"$LOG" 2>&1 || { tail -30 "$LOG"; echo "ABGEBROCHEN
 lauf python3 "$W/a4_schritt1_schaltplan.py" "$Z"
 lauf python3 "$W/a4_hv_regel.py" eintragen "$Z"
 lauf /usr/bin/python3 "$W/a4_schritt2_leistung.py" "$Z" bauformen werte u2 d2 u1 d1 efuse chopper schiene abstaende
-lauf /usr/bin/python3 "$W/a4_schritt3_steuerung.py" "$Z" stecker stopp weck can regler esp drei reste punkte
+lauf /usr/bin/python3 "$W/a4_schritt3_steuerung.py" "$Z" stecker stopp weck can regler esp drei hall reste punkte
 lauf /usr/bin/python3 "$W/a4_schritt4_abschluss.py" "$Z" messpunkte ringe_loecher vias_einzeln vias_neben_pads efuse_ausgang naht zweite_vias waermefallen
 lauf /usr/bin/python3 "$W/a4_schritt5_aufdruck.py" "$Z"
 lauf python3 "$W/a4_hv_regel.py" fuellen "$Z"

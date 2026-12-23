@@ -372,7 +372,11 @@ def efuse():
         alt = [t for t in P.b.GetTracks() if t.GetClass() == 'PCB_VIA' and t.GetNetname() == GN and _nah(t.GetPosition(), (cx, 176.0), 0.05)]
         for v in neu:
             v.SetBackPluggingMode(pcbnew.PLUGGING_MODE_PLUGGED)
-        gruppe(EFUSE_EP, neu + [v for v in alt if mm(v.GetWidth(pcbnew.F_Cu)) < 0.8])
+        for v in alt:                                # bei U3 war das mittlere Via 0,8/0,4 mm groß
+            P.rm(v)
+        neu.append(via(GN, cx, 176.0, gruppe=False))
+        neu[-1].SetBackPluggingMode(pcbnew.PLUGGING_MODE_PLUGGED)
+        gruppe(EFUSE_EP, neu)
     via(GN, 88.42, 179.165)
     bahn(GN, 'F', [(89.25, 177.96), (89.25, 178.42), (88.85, 178.82), (88.42, 179.165)])
     via(GN, 38.45, 179.19)
@@ -419,7 +423,8 @@ def footprint_aendern(name, refs, aendern, lib='PMU_RevA'):
 
 
 def bauformen():
-    """A4-21, A4-22: Messflächen von RSH1/RSH2 auf Herstellermaß, Lötpaste der PTVS1 in vier Fenstern."""
+    """A4-21, A4-22, A4-24: Messflächen von RSH1/RSH2 auf Herstellermaß, Lötpaste der PTVS1 in vier Fenstern, Umriss und Punkt an
+    ihrem Anschluss 1, Flächen der Netzbrücken 0,1 mm überlappend."""
     def rsh(f):
         for q in f.Pads():
             if q.GetNumber() in ('2', '3'):
@@ -448,7 +453,38 @@ def bauformen():
                 q.SetOrientation(f.GetOrientation())
                 f.Add(q)
                 q.SetFPRelativePosition(pcbnew.VECTOR2I(c.x + MM(sx * (bw + 0.35) / 2), c.y + MM(sy * (bh + 0.35) / 2)))
+        # Umriss an den Längsseiten und Punkt vor Anschluss 1: Um 180 Grad gedreht schlösse die große Fläche beide Netze kurz
+        def ort(x, y):
+            v = pcbnew.VECTOR2I(*[int(round(k * 1e6)) for k in rot(x, y, f.GetOrientationDegrees())])
+            return pcbnew.VECTOR2I(v.x + f.GetPosition().x, v.y + f.GetPosition().y)
+        for y in (-3.25, 3.25):
+            g = pcbnew.PCB_SHAPE(f, pcbnew.SHAPE_T_SEGMENT)
+            g.SetStart(ort(-4.05, y))
+            g.SetEnd(ort(4.05, y))
+            g.SetWidth(MM(0.15))
+            g.SetLayer(pcbnew.F_SilkS)
+            f.Add(g)
+        g = pcbnew.PCB_SHAPE(f, pcbnew.SHAPE_T_CIRCLE)
+        g.SetCenter(ort(-5.0, 0))
+        g.SetEnd(ort(-4.65, 0))
+        g.SetFilled(True)
+        g.SetWidth(MM(0.15))
+        g.SetLayer(pcbnew.F_SilkS)
+        f.Add(g)
     footprint_aendern('PTVS1_DFN8x6', ['D1', 'D2'], ptvs)
+    for g in list(P.b.GetDrawings()):                # einzelne Punkte an D1 und D2 aus A3, jetzt Teil der Bauform
+        if g.GetClass() == 'PCB_SHAPE' and g.GetLayer() == pcbnew.F_SilkS and g.GetShape() == pcbnew.SHAPE_T_CIRCLE and \
+                any(_nah(g.GetCenter(), q, 0.3) for q in ((35.0, 64.7), (108.0, 90.3))):
+            P.rm(g)
+
+    def nt(f):
+        for q in f.Pads():
+            if q.GetNumber() == '1' and mm(q.GetSize().x) > 9:
+                q.SetSize(pcbnew.F_Cu, pcbnew.VECTOR2I(MM(10.1), MM(10.0)))
+                q.SetOffset(pcbnew.F_Cu, pcbnew.VECTOR2I(MM(0.05), 0))
+    nts = [f.GetReference() for f in P.b.GetFootprints() if f.GetFPID().GetLibItemName().c_str() == 'NetTie_Power_2_Via']
+    footprint_aendern('NetTie_Power_2_Via', nts, nt)
+    P.log.append(f'Netzbrücken mit Überlappung: {sorted(nts)}')
 
 
 def d1():

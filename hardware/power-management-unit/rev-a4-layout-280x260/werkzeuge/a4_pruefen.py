@@ -5,6 +5,7 @@ Aufruf:
   python3 a4_pruefen.py [--kicad <ordner>] [--bericht <name>]
 
 Gleicher Umfang wie a3_pruefen.py; die drei Läufe rechnen gleichzeitig auf eigenen Kopien. Das Projekt wird nicht verändert.
+Dazu prüft es, dass Platine und alle Schaltplanblätter dieselbe Revision und dasselbe Datum tragen.
 Mit --bericht entsteht ../reports/<name>.json (nur relative Pfade). Eine fehlende, abgebrochene oder zeitüberschrittene
 Prüfung zählt als nicht bestanden. Rückgabewert 0 nur, wenn alle Läufe vollständig und ohne Meldung sind.
 """
@@ -13,6 +14,7 @@ import collections
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +67,15 @@ def main():
         open(os.path.join(a.kicad, f), 'rb').read() for f in sorted(os.listdir(a.kicad)) if f.endswith('.kicad_sch'))).hexdigest(),
         'regeln_sha256': sha(os.path.join(a.kicad, PCB.replace('.kicad_pcb', '.kicad_dru'))), 'vollstaendig': all(v is not None for v in roh.values())}
     schlecht = 0
+    felder = {}
+    for f in sorted(os.listdir(a.kicad)):
+        if f.endswith(('.kicad_sch', '.kicad_pcb')):
+            kopf = open(os.path.join(a.kicad, f), encoding='utf-8').read(6000)
+            felder[f] = tuple((re.search(r'\(' + k + r' "([^"]*)"\)', kopf) or [None, None])[1] for k in ('rev', 'date'))
+    res['schriftfeld'] = {'einheitlich': len(set(felder.values())) == 1, 'revision_datum': sorted({str(v) for v in felder.values()})}
+    if not res['schriftfeld']['einheitlich']:
+        schlecht += 1
+    print('Schriftfeld:', 'einheitlich' if res['schriftfeld']['einheitlich'] else 'VERSCHIEDEN', res['schriftfeld']['revision_datum'])
     for n, d in roh.items():
         if d is None:
             res[n] = None

@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from a4_bauteil_hilfen import *  # noqa: E402,F401,F403
-from a4_bauteil_hilfen import P, V, MM, mm, math, pcbnew, LAY  # noqa: E402
+from a4_bauteil_hilfen import P, V, MM, mm, math, pcbnew, LAY, S4, rot, OFFEN  # noqa: E402
 from a3_layout_lib import np, Image, ImageDraw  # noqa: E402
 
 SILK = pcbnew.F_SilkS
@@ -212,11 +212,11 @@ def strich(a, b, w=0.5):
 
 # ---------------------------------------------------------------- 3. Inhalte
 MESSPUNKTE = {
-    1: 'AKKU+ 42V', 2: 'AKKU+ 42V', 3: 'RSH1+ 42V', 4: 'RSH1- 42V', 5: 'HAUPT-S 42V', 6: 'SYS+ 42V', 7: 'RSH2+ 42V', 8: 'RSH2- 42V', 9: 'MOT-S 42V',
+    1: 'AKKU+ 42V', 2: 'NACH RSH1 42V', 3: 'RSH1+ 42V', 4: 'RSH1- 42V', 5: 'HAUPT-S 42V', 6: 'SYS+ 42V', 7: 'RSH2+ 42V', 8: 'RSH2- 42V', 9: 'MOT-S 42V',
     10: 'MOTION+ 42V', 11: 'PC+ 42V', 12: 'LOGIK+ 42V', 13: '5V', 14: '3V3', 15: 'AKKU-', 16: 'GND', 17: 'AON 3V3', 18: 'WECK EN', 19: 'HAUPTFEHLER', 20: 'TMR U1',
     21: 'MOT EIN', 22: 'MOT FLT', 23: 'MOT TEMP', 24: 'TMR U2', 25: 'IMON', 26: 'CHOP GATE', 27: '10V', 28: '2V5', 29: 'CHOP FLT', 30: 'CHOP AKTIV',
     31: 'CAN TX', 32: 'CAN RX', 33: 'HALTEN', 34: 'MOT RESET', 35: 'LIFT+', 36: 'LIFT-', 37: 'PC FLT', 38: 'PC PG', 39: 'LOGIK FLT', 40: 'LOGIK PG',
-    41: 'ARMED', 42: 'FREIGABE', 43: 'WATCHDOG', 44: 'RESET', 45: 'WECKEN', 46: 'CHOP GND'}
+    41: 'ARMED', 42: 'FREIGABE', 43: 'WATCHDOG', 44: 'RESET', 45: 'WECK ROH', 46: 'CHOP GND'}
 
 # Stecker: Text, Suchpunkt, Höhe; Zeichen an den Stiften: (Pin, Zeichen)
 STECKER = {
@@ -224,18 +224,19 @@ STECKER = {
     'J5': ('J5 ARM RECHTS + 42V', (252.0, 26.0), 1.5, ()), 'J6': ('J6 ARM RECHTS -', (263.0, 89.5), 1.5, ()),
     'J7': ('J7 FAHRANTRIEB\n42V AUS', (260.0, 105.4), 1.2, ((1, '+'), (2, '-'))), 'J8': ('J8 LIFT-WANDLER\n42V AUS', (260.0, 131.4), 1.2, ((1, '+'), (2, '-'))),
     'J9': ('J9 PC-WANDLER\n42V AUS', (20.0, 161.5), 1.2, ((1, '+'), (2, '-'))), 'J10': ('J10 5-V-WANDLER\n42V AUS', (20.0, 187.5), 1.2, ((1, '+'), (2, '-'))),
-    'J11': ('J11 5V EINGANG', (20.0, 213.5), 1.2, ((1, '+'), (2, '-'))), 'J12': ('J12 BREMSWIDERSTAND\n42V', (260.0, 157.4), 1.2, ((1, '+'), (2, 'S'))),
+    'J11': ('J11 5V EINGANG', (20.0, 213.5), 1.2, ((1, '+'), (2, '-'))), 'J12': ('J12 BREMSWIDERSTAND\n42V', (260.0, 157.4), 1.2, ((1, '+'), (2, 'SCHALTER'))),
     'J13': ('J13 UNBESTÜCKT', (19.0, 239.5), 1.2, ((1, '+'), (2, '-'))), 'J14': ('J14 FÜHLER BREMSE\nCHOPPER', (258.5, 204.8), 1.2, ()),
     'J15': ('J15 FÜHLER ESP32', (256.8, 184.0), 1.2, ()),
     'J16': ('J16 CAN EIN:\nH L G S', (24.0, 256.5), 1.0, ()), 'J17': ('J17 CAN AUS: H L G S', (50.0, 256.5), 1.0, ()),
     'J18': ('J18 LED 5V 5A', (115.0, 244.5), 1.2, ((1, '+'), (2, 'DATEN'), (3, '-'))), 'J20': ('J20 TASTER, NUR KONTAKT', (84.9, 244.0), 1.2, ((1, '3V3'), (2, 'GND'))),
     'J21': ('J21 SERVICE 3,3V\nG RX TX BOOT EN', (206.0, 257.3), 1.0, ((1, 'G'),)),
     'J22': ('J22 STOPP 3,3V\nNUR KONTAKT', (149.0, 255.5), 1.2, ((1, '3V3'), (2, 'GND'), (3, 'RÜCK'))),
-    'J23': ('J23 UNBESTÜCKT', (133.0, 243.6), 1.0, ()), 'J24': ('J24 HALL:\n3V3 SIG G', (272.0, 242.0), 1.0, ()),
+    'J23': ('J23 UNBESTÜCKT', (133.0, 243.6), 1.0, ()), 'J24': ('J24 HALL\n1 3V3 2 SIG\n3 G', (273.0, 241.5), 1.0, ()),
 }
 HINWEISE = [('IMMER 42V - AUCH AUSGESCHALTET', (47.0, 42.5), 1.5, 0.25), ('IMMER 42V - AUCH AUSGESCHALTET', (47.0, 67.5), 1.5, 0.25),
             ('NACH AUS 5 MIN GELADEN', (256.0, 200.8), 1.2, 0.18), ('NACH AUS 5 MIN\nGELADEN', (258.0, 165.0), 1.2, 0.18),
-            ('STECKER NUR SPANNUNGSFREI\nSTECKEN UND ZIEHEN', (200.0, 8.5), 1.5, 0.25)]
+            ('STECKER NUR SPANNUNGSFREI\nSTECKEN UND ZIEHEN', (200.0, 8.5), 1.5, 0.25),
+            ('NUR SPANNUNGSFREI\nSTECKEN', (257.0, 118.5), 1.2, 0.18)]
 
 
 def inhalte():
@@ -275,13 +276,20 @@ def inhalte():
         for pin, z in stifte:
             px, py = P.pp(ref, pin)
             wo = {'r': (x0 - 1.1, py), 'l': (x1 + 1.1, py), 'u': (px, y0 - 1.1)}['r' if x1 > 278 else 'l' if x0 < 2 else 'u']
-            beschrifte(z, *wo, 1.6 if len(z) == 1 else 1.0, 0.25 if len(z) == 1 else 0.15, 2.5 if ref not in ('J20', 'J22') else 5.0)
+            if ref in ('J20', 'J22'):                # in einer Zeile genau über den Stiften, zwischen Schutzdiode und Lötfläche
+                t = neuer_text(z, 1.0, 0.15)
+                t.SetPosition(V(px, 248.45))
+                R[0].kasten(t)
+                continue
+            beschrifte(z, *wo, 1.6 if len(z) == 1 else 1.0, 0.25 if len(z) == 1 else 0.15, 2.5 if len(z) == 1 else 7.0)
         beschrifte(s, x, y, h, 0.15 if h <= 1 else 0.18 if h < 1.5 else 0.25, 9.0)
     for s, (x, y), h, d in HINWEISE:
         beschrifte(s, x, y, h, d, 14.0)
-    # --- Polung: D1 und D2 Anschluss 1 am Punkt, Kathode von D63
-    beschrifte('1', 36.6, 64.5, 1.2, 0.2, 2.5)
-    beschrifte('1', 109.6, 90.4, 1.2, 0.2, 2.5)
+    # --- Polung: Anschluss 1 der vier großen Schutzdioden neben dem Punkt der Bauform, Kathode von D63
+    for ref in ('D1', 'D2', 'D501', 'D502'):
+        f = P.fp(ref)
+        dx, dy = rot(-5.0, 0, f.GetOrientationDegrees())
+        beschrifte('1', mm(f.GetPosition().x) + dx + (1.3 if abs(dy) > 1 else 0), mm(f.GetPosition().y) + dy + (1.5 if abs(dx) > 1 else 0), 1.2, 0.2, 2.5)
     beschrifte('K', 225.6, 205.0, 1.5, 0.25, 2.5)
     # --- Messpunkte
     for i, s in MESSPUNKTE.items():
@@ -331,7 +339,7 @@ def bezeichner():
                 i = int(np.argmin(kosten))
                 if best is None or kosten[i] < best[0]:
                     best = (float(kosten[i]), float(X[i]), float(Y[i]), w, float(eigen[i]), float(fremd[i]))
-        if best is None or best[4] > 4.0:
+        if best is None or best[4] > 4.0 or (best[4] > 1.5 and best[4] > best[5]):     # sonst läse er sich als Name des Nachbarn
             t.SetVisible(False)
             aus.append(r)
             continue
@@ -341,8 +349,34 @@ def bezeichner():
     P.log.append(f'{len(box) - len(aus)} von {len(box)} Bezeichnern gesetzt; ohne Platz: {aus}; näher an einem fremden Bauteil: {len(fern)} {fern}')
 
 
+def angaben(kicad):
+    """Angaben für den Fertiger in der Platinendatei: Schriftfeld, Einpresslöcher gekennzeichnet, Oberfläche chemisch Zinn."""
+    b = P.b.GetTitleBlock()
+    b.SetTitle('HomeMy PMU Rev A4 — WIP / NOT RELEASED')
+    b.SetDate(S4.DATUM)
+    b.SetRevision('A4')
+    P.b.SetTitleBlock(b)
+    pfad = os.path.join(kicad, 'libraries', 'PMU.pretty')
+    f = pcbnew.FootprintLoad(pfad, 'Wurth_7461103')
+    for g in [f, *(P.fp(f'J{i}') for i in range(1, 7))]:
+        for q in g.Pads():
+            q.SetProperty(pcbnew.PAD_PROP_PRESSFIT)
+        g.SetLibDescription('https://www.we-online.com/components/products/datasheet/7461103.pdf; press-fit, finished hole 1.475+/-0.05mm after '
+                            'immersion tin, barrel copper 38..50um, qualified press-fit process. Drill CAM must compensate plating.')
+    pcbnew.FootprintSave(pfad, f)
+
+
+def oberflaeche(kicad):
+    """Der Lagenaufbau ist über pcbnew nicht schreibbar; geändert wird nur dieser eine Eintrag der gespeicherten Datei."""
+    s = open(P.path, encoding='utf-8').read()
+    if s.count('(copper_finish "ENIG")') != 1:
+        raise SystemExit('Oberfläche im Lagenaufbau nicht eindeutig gefunden')
+    open(P.path, 'w', encoding='utf-8').write(s.replace('(copper_finish "ENIG")', '(copper_finish "Immersion tin")'))
+
+
 if __name__ == '__main__':
     linien(sys.argv[1])
+    angaben(sys.argv[1])
     inhalte()
     bezeichner()
-    fertig(fuellen=False)
+    fertig(fuellen=False, danach=lambda: oberflaeche(sys.argv[1]))

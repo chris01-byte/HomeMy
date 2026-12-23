@@ -15,6 +15,4 @@
 (lib (name "RF_Module") (type "KiCad") (uri "${KIPRJMOD}/libraries/RF_Module.pretty") (options "") (descr "Project-vendored footprint"))
 (lib (name "Resistor_SMD") (type "KiCad") (uri "${KIPRJMOD}/libraries/Resistor_SMD.pretty") (options "") (descr "Project-vendored footprint"))
 (lib (name "TestPoint") (type "KiCad") (uri "${KIPRJMOD}/libraries/TestPoint.pretty") (options "") (descr "Project-vendored footprint"))
-(lib (name "Fiducial") (type "KiCad") (uri "${KIPRJMOD}/libraries/Fiducial.pretty") (options "") (descr "Project-vendored footprint"))
-(lib (name "Connector_Phoenix_MC") (type "KiCad") (uri "${KIPRJMOD}/libraries/Connector_Phoenix_MC.pretty") (options "") (descr "Project-vendored footprint"))
-)
+(lib (name "Fiducial") (type "KiCad") (uri "${KIPRJMOD}/libraries/Fiducial.pretty") (options "") (descr "Project-vendored footprint")))

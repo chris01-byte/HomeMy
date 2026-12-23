@@ -13,18 +13,19 @@ Teile, jeder wird genau einmal angewandt, in dieser Reihenfolge (Kennungen siehe
   reste    Stummel an den alten Plätzen entfernen
   punkte   A4-18: Messpunkt CHOP_GND
   drei     A4-15, A4-21: 3,3-V-Fläche des ESP32 breit anbinden, zweite Anschlüsse an U51 und U27
+  hall     A4-15: Schutzdiode D402 in den Weg des Fühlersignals
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from a4_bauteil_hilfen import *  # noqa: E402,F401,F403
-from a4_bauteil_hilfen import S4, _nah, tausche_fp, netz_weg, verlege, masse, stummel, stellen_messpunkt  # noqa: E402
+from a4_bauteil_hilfen import S4, _nah, tausche_fp, netz_weg, verlege, masse, stummel, stellen_messpunkt, kein_kupfer, waermefalle, aussparen  # noqa: E402
 
 TEILE = sys.argv[2:]
 C0603 = S4.C0603
-MC = 'Connector_Phoenix_MC:PhoenixContact_MC_1,5_%d-GF-3.81_1x0%d_P3.81mm_Horizontal_ThreadedFlange'
-Y_MC = 251.4                    # Stiftreihe; die Front des Steckers schließt 0,5 mm vor dem Platinenrand ab
+MC = S4.MC
+Y_MC = 252.0                    # Stiftreihe; die Front der Leiste (8,0 mm davor) liegt bündig auf dem Platinenrand bei y = 260
 
 
 def erde(ref, pin, x, y, *ueber, net='LOGIC_GND'):
@@ -32,6 +33,14 @@ def erde(ref, pin, x, y, *ueber, net='LOGIC_GND'):
     if P.own_via_near(net, x, y, 0.05) is None:
         via(net, x, y)
     bahn(net, 'F', [P.pp(ref, pin), *ueber, (x, y)])
+
+
+def schraubloecher(ref):
+    """Kupferfreie Flächen um die zwei Schraublöcher der Leiste: auf der Lötseite für den Schraubenkopf (4 mm), sonst um das Loch."""
+    for i, q in enumerate(q for q in P.fp(ref).Pads() if not q.GetNumber()):
+        x, y = mm(q.GetPosition().x), mm(q.GetPosition().y)
+        for lage, r in (('F', 1.8), ('In1', 1.8), ('In2', 1.8), ('B', 2.6)):
+            kein_kupfer(lage, x, y, r, f'A4/{ref}_Schraubloch{i + 1}_{lage}')
 
 
 def stecker():
@@ -43,13 +52,20 @@ def stecker():
     # EN-Leitung: der lange Weg von U26 quer über die Platine entfällt, R218 sitzt künftig am ESP32
     netz_weg('ESP_CHIP_EN')
     # --- J22 Stopp-Schleife: 1 = 3,3 V über 120 Ohm, 2 = Masse, 3 = Rückleitung
-    tausche_fp('J22', MC % (3, 3), 165.2, Y_MC, 0)
-    versetze('D400', 165.2, 246.8, 90)               # neben der Pin-1-Marke des Steckers
-    versetze('D401', 172.82, 246.8, 90)
+    tausche_fp('J22', MC % 3, 165.2, Y_MC, 0)
+    TM = 'TEMP_MOTION_ADC'                           # Fühlerleitung weicht dem linken Schraubloch aus
+    weg(TM, 'In2', (135.00, 251.30), (159.50, 251.30))
+    weg(TM, 'In2', (159.50, 251.30), (159.50, 258.50))
+    schiebe_via(TM, (159.50, 258.50), (157.30, 258.50))
+    bahn(TM, 'In2', [(135.00, 251.30), (157.30, 251.30), (157.30, 258.50)])
+    schraubloecher('J22')
+    waermefalle('J22', 2)
+    versetze('D400', 165.2, 246.0, 90)               # darunter bleibt eine Zeile für die Zeichen an den Stiften frei
+    versetze('D401', 172.82, 246.0, 90)
     versetze('R401', 162.3, 247.2, 270)
-    bahn(SU, 'F', [(165.20, 251.40), (165.20, 247.50)], 0.3)
+    bahn(SU, 'F', [(165.20, Y_MC), (165.20, 246.70)], 0.3)
     bahn(SU, 'F', [(165.20, 248.50), (163.10, 248.50), (162.30, 248.11)], 0.3)
-    bahn(CO, 'F', [(172.82, 251.40), (172.82, 247.50)], 0.3)
+    bahn(CO, 'F', [(172.82, Y_MC), (172.82, 246.70)], 0.3)
     for r in ('D400', 'D401'):
         masse(r, 2)
     via('V3V3', 162.30, 242.60)
@@ -59,23 +75,26 @@ def stecker():
     for r, pin, net in (('J21', 4, 'BOOT_CONNECTOR'), ('J21', 5, 'EN_CONNECTOR')):
         padnetz(r, pin, net)
     padnetz('U65', 2, 'UART_RX_SERVICE')
+    padnetz('U65', 5, 'UART_TX_SERVICE')
     xs = {n: 186.2 + 2.54 * (n - 1) for n in range(1, 6)}
-    for pin, d, r, net in ((2, 'D505', 'R530', 'UART_RX_CONNECTOR'), (3, 'D506', None, 'UART_TX_CONNECTOR'),
+    for pin, d, r, net in ((2, 'D505', 'R530', 'UART_RX_CONNECTOR'), (3, 'D506', 'R533', 'UART_TX_CONNECTOR'),
                            (4, 'D507', 'R531', 'BOOT_CONNECTOR'), (5, 'D508', 'R532', 'EN_CONNECTOR')):
         x = xs[pin]
         teil(d, round(x - 0.75, 3), 251.6, 90)
         bahn(net, 'F', [(x, 255.0), (x, 252.30), (round(x - 0.75, 3), 252.30)])
         masse(d, 2)
-        if r:
-            teil(r, round(x + 0.35, 3), 248.3, 90)
-            bahn(net, 'F', [(x, 252.30), (round(x + 0.35, 3), 251.95), (round(x + 0.35, 3), 249.21)])
+        teil(r, round(x + 0.35, 3), 248.3, 90)
+        bahn(net, 'F', [(x, 252.30), (round(x + 0.35, 3), 251.95), (round(x + 0.35, 3), 249.21)])
     # --- J20 Taster am unteren Rand, Schutzdiode am Stift
-    tausche_fp('J20', MC % (2, 2), 83.0, Y_MC, 0)
-    versetze('D407', 83.0, 246.8, 90)
-    bahn('PB_CONNECTOR', 'F', [(83.00, 251.40), (83.00, 247.50)], 0.3)
+    tausche_fp('J20', MC % 2, 83.0, Y_MC, 0)
+    schraubloecher('J20')
+    waermefalle('J20', 2)
+    aussparen('A2/LOGIC_BACK_REFERENCE', 82.0, 248.5, 90.0, 256.5)      # schmaler Rest dieser Fläche um J20 in der 5-V-Rückleitung
+    versetze('D407', 83.0, 246.0, 90)
+    bahn('PB_CONNECTOR', 'F', [(83.00, Y_MC), (83.00, 246.70)], 0.3)
     masse('D407', 2)
-    verbinde('PB_CONNECTOR', (83.00, 247.50, 'F'), pad_xy('R205', 1))
-    verbinde('UART_TX_CONNECTOR', (xs[3], 252.30, 'F'), pad_xy('U65', 5))
+    verbinde('PB_CONNECTOR', (83.00, 246.70, 'F'), pad_xy('R205', 1))
+    verbinde('UART_TX_SERVICE', pad_xy('R533', 2), pad_xy('U65', 5))
     verbinde('UART_RX_SERVICE', pad_xy('R530', 2), pad_xy('U65', 2))
     verbinde('ESP_BOOT_N', pad_xy('R531', 2), pad_xy('R220', 2))
 
@@ -138,6 +157,44 @@ def stopp():
     bahn(GN, 'F', [(175.35, 210.00), (174.55, 210.00)])
     bahn(GN, 'F', [(171.99, 209.40), (171.40, 209.83), (170.98, 209.83)])
     bahn(GN, 'F', [(173.19, 207.30), (172.30, 208.10), (171.99, 208.60), (171.99, 209.40)])
+    # --- Wecksignal: je 1k vor U50 Pin 6 und U54 Pin 6, beide neben 3,3 V
+    AW, W5, W4, GE = 'AON_WAKE_EN', 'AON_WAKE_U50', 'AON_WAKE_U54', 'MOTION_GATE_EN'
+    padnetz('U50', 6, W5)
+    wegwo(AW, lambda x, y, l: l in 'FV' and 179 < x < 180 and 206.5 < y < 209.1)
+    weg(AW, 'In2', (179.70, 208.60), (179.70, 209.00))
+    teil('R534', 182.9, 207.0, 180)
+    bahn(W5, 'F', [(179.14, 209.05), (179.14, 207.30), (179.86, 206.58), (181.20, 206.58), (181.62, 207.00), (181.99, 207.00)])
+    bahn(AW, 'In2', [(179.70, 209.00), (182.90, 209.00), (184.80, 207.10)])
+    via(AW, 184.80, 207.10)
+    bahn(AW, 'F', [(184.80, 207.10), (183.81, 207.00)])
+    padnetz('U54', 6, W4)
+    wegwo(AW, lambda x, y, l: 184.8 < x < 187.2 and 232 < y < 238)
+    weg(AW, 'In2', (184.86, 237.91), (181.18, 241.59))
+    # --- Freigabeausgang U54 Pin 4: Bahn und 3,3-V-Via halten mehr als 0,5 mm Abstand
+    wegwo(GE, lambda x, y, l: l == 'F' and 185.6 < x < 192.3 and 233.9 < y < 237.7)
+    bahn(GE, 'F', [(187.14, 233.95), (187.14, 235.30), (186.50, 235.30)])
+    bahn(GE, 'F', [(187.14, 235.30), (187.40, 235.56), (192.10, 235.56), (192.23, 235.69), (192.23, 237.68)])
+    wegvia(V33, 188.00, 233.00)
+    weg(V33, 'F', (189.09, 233.00), (188.00, 233.00))
+    via(V33, 189.09, 234.25)
+    bahn(V33, 'F', [(189.09, 233.00), (189.09, 234.25)], 0.25)
+    # 3,3-V-Via von U50 an die Bahn hinter C225: unter dem alten Platz läuft jetzt das Wecksignal
+    wegvia(V33, 180.10, 210.00)
+    weg(V33, 'F', (181.09, 210.00), (180.10, 210.00))
+    via(V33, 183.90, 208.97)
+    # Rücksetzleitung 0,25 mm weiter weg vom Freigabeausgang
+    SR = 'SW_RESET_N'
+    for lage, a, b in (('B', (203.70, 195.80), (203.70, 203.00)), ('In1', (203.70, 203.00), (203.70, 211.52)), ('In1', (203.70, 211.52), (207.22, 211.52))):
+        weg(SR, lage, a, b)
+    wegvia(SR, 203.70, 203.00)
+    bahn(SR, 'B', [(203.70, 195.80), (203.40, 196.10), (203.40, 203.00)])
+    via(SR, 203.40, 203.00)
+    bahn(SR, 'In1', [(203.40, 203.00), (203.40, 211.22), (203.70, 211.52), (207.22, 211.52)])
+    teil('R538', 184.9, 236.9, 90)
+    bahn(W4, 'F', [(187.14, 232.05), (186.72, 232.05), (186.00, 232.77), (186.00, 234.18), (184.90, 235.28), (184.90, 235.99)])
+    bahn(AW, 'In2', [(181.18, 241.59), (183.50, 239.27)])
+    via(AW, 183.50, 239.27)
+    bahn(AW, 'F', [(183.50, 239.27), (184.90, 237.87)])
     # --- kurze Anschlüsse
     bahn(RAW, 'F', [(186.00, 227.91), (189.00, 227.91)])
     bahn(PE, 'F', [(171.21, 231.20), (173.01, 231.20), (173.86, 232.05)])
@@ -156,7 +213,7 @@ def stopp():
     verbinde(PE, pad_xy('U61', 4), (171.21, 231.20, 'F'), **WEIT)
     verbinde(PE, (164.40, 238.40, 'F'), (171.21, 231.20, 'F'))
     verbinde(RAW, pad_xy('R402', 1), (189.00, 227.91, 'F'))
-    verbinde(CO, (172.82, 247.50, 'F'), pad_xy('R239', 1), **WEIT)
+    verbinde(CO, (172.82, 246.70, 'F'), pad_xy('R239', 1), **WEIT)
     an_netz('U28', 1)
     an_netz('U28', 6)
     verbinde(RG, (167.40, 211.40, 'F'), (179.30, 211.80, 'F'))
@@ -170,13 +227,16 @@ def weck():
     weg(AO, 'F', (114.89, 214.25), (135.40, 214.25))
     weg(AO, 'F', (135.40, 214.25), (136.40, 215.25))
     bahn(AO, 'F', [(114.89, 214.25), (122.60, 214.25)])
-    bahn(AO, 'F', [(122.60, 214.25), (124.65, 212.20), (138.35, 212.20), (138.35, 215.25)], 0.3)
+    bahn(AO, 'F', [(122.60, 214.25), (127.05, 209.80), (138.35, 209.80), (138.35, 215.25)], 0.3)
     padnetz('U23', 7, SF)
     teil('R509', 130.6, 213.5, 0)
     teil('C509', 133.85, 213.4, 0)
     bahn(SN, 'F', [(128.44, 214.85), (129.69, 213.50)])
     bahn(SF, 'F', [(131.51, 213.50), (133.08, 213.40), (133.08, 214.25), (133.48, 214.65), (134.62, 214.65), (135.72, 215.75), (136.40, 215.75)])
     masse('C509', 2)
+    teil('R537', 134.0, 211.1, 0)                    # Ableitwiderstand: offener R509 setzt den Speicher
+    bahn(SF, 'F', [(133.08, 213.40), (133.08, 211.10)])
+    bahn(GN, 'F', [(134.62, 213.40), (134.90, 213.10), (134.90, 211.10)])
     # --- U25: Ableitwiderstände an beiden Weckeingängen
     teil('R518', 141.3, 226.6, 90)
     teil('R515', 144.3, 226.2, 180)
@@ -206,8 +266,8 @@ def weck():
     bahn(AO, 'F', [(35.35, 191.30), (35.35, 193.35), (36.05, 194.05)], 0.3)
     v = P.own_via_near(GN, 39.55, 194.10)
     bahn(GN, 'F', [(38.65, 191.30), (39.55, 192.20), v[1:]], 0.3)
-    teil('TP45', 137.2, 224.9)
-    bahn(WR, 'F', [(137.20, 224.90), (137.20, 228.05)])
+    teil('TP45', 130.0, 226.0)
+    bahn(WR, 'F', [(130.00, 226.00), (134.15, 228.16)])
 
 
 def can():
@@ -234,15 +294,15 @@ def can():
     wegwo('CAN_L', lambda x, y, l: l == 'F' and 43.5 < x < 49.5 and 253.3 < y < 254.2)
     bahn('CAN_L', 'F', [(43.65, 253.75), (49.03, 253.75), (49.38, 253.40)])
     # --- Schirm: kurze breite Verbindung beider Stecker, Kondensator und Widerstand dazwischen
-    bahn(CH, 'F', [(36.88, 251.95), (36.88, 254.80), (51.88, 254.80), (51.88, 251.95)], 0.5)
+    bahn(CH, 'F', [(36.88, 251.95), (36.88, 254.85), (51.88, 254.85), (51.88, 251.95)], 0.5)
     versetze('C245', 42.5, 256.9, 0)
     versetze('R245', 38.4, 256.9, 180)
-    bahn(CH, 'F', [(41.02, 254.80), (41.02, 256.90)], 0.8)
-    bahn(CH, 'F', [(39.31, 254.80), (39.31, 256.90)], 0.5)
+    bahn(CH, 'F', [(41.02, 254.85), (41.02, 256.90)], 0.8)
+    bahn(CH, 'F', [(39.31, 254.85), (39.31, 256.90)], 0.5)
     for x in (45.30, 46.20):
         via(GN, x, 256.30)
     bahn(GN, 'F', [(43.98, 256.30), (46.20, 256.30)], 0.5)
-    masse('R245', 2)
+    erde('R245', 2, 37.49, 258.25)                   # Masse-Via auf der Seite, die vom Schirm abgewandt ist
 
 
 def regler():
@@ -361,8 +421,11 @@ def esp():
     SR = 'SW_RESET_N'
     v = P.own_via_near(SR, 207.2, 218.3, 1.5)
     verbinde(SR, pad_xy('R218', 1), (v[1], v[2], 'F'), layers=('F', 'B', 'In1'))
-    teil('TP44', 264.50, 237.00)
-    verbinde(SR, (264.50, 237.00, 'F'), pad_xy('R218', 1), layers=('F',))
+    teil('TP44', 144.0, 196.0)                       # Messpunkte mit Loch, Rand mehr als 3 mm neben fremden Lötflächen
+    bahn(SR, 'In2', [(144.00, 196.00), (144.00, 194.30)])
+    teil('R535', 200.3, 246.4, 0)                    # Ableitwiderstand an EN, falls SW_RESET_N oder R218 offen ist
+    bahn(EN, 'F', [(199.39, 246.40), (198.55, 245.55)])
+    masse('R535', 2)
     # ---------- lose Enden an den alten Plätzen ----------
     stummel([SR, 'SYS_BUS_ADC', 'MOTION_BUS_ADC', 'MOTION_IMON_ADC', MS, TS, 'PB_CONNECTOR', 'PB_RAW_N', 'WAKE_KILL'])
 
@@ -387,8 +450,11 @@ def drei():
     o.NewOutline()
     for x, y in ((217.0, 228.5), (219.0, 228.5), (219.0, 214.0), (267.0, 214.0), (267.0, 238.5), (217.0, 238.5)):
         o.Append(MM(x), MM(y))
+    # --- beide 3,3-V-Flächen stoßen bei x = 217 nur aneinander: breite Bahn darüber
+    bahn(V33, 'In2', [(215.90, 233.90), (218.00, 233.90)], 2.0)
     # --- U27, U50: zweites Via; U51: je Versorgungsanschluss und Masse ein eigenes Via
-    via(V33, 198.30, 209.25)
+    via(V33, 199.30, 207.78)
+    bahn(V33, 'F', [(199.35, 208.60), (199.30, 207.78)])
     via(V33, 211.60, 237.40)
     bahn(V33, 'F', [(211.60, 238.03), (211.60, 237.40)])
     wegwo(V33, lambda x, y, l: l == 'F' and 210.99 < x < 214.5 and 239.3 < y < 241 and not (abs(y - 239.32) < 0.01 and x > 211.5))
@@ -397,6 +463,23 @@ def drei():
     bahn(V33, 'F', [(214.40, 239.97), (214.40, 240.75)])
     via(GN, 211.60, 240.75)
     bahn(GN, 'F', [(211.60, 239.97), (211.60, 240.75)])
+    # --- Rücklesung der Freigabe: Ableitwiderstand an der Leitung zum ESP32
+    PS = 'MOTION_PERMIT_SENSE'
+    teil('R536', 222.8, 231.0, 0)
+    via(PS, 222.52, 231.80)
+    bahn(PS, 'B', [(222.52, 231.80), (222.52, 231.10)])
+    bahn(PS, 'F', [(221.89, 231.00), (222.52, 231.80)])
+    erde('R536', 2, 224.16, 231.78)
+
+
+def hall():
+    """A4-15: Fühlersignal vom Stecker J24 zuerst über die Schutzdiode D402, dann zu R403 und R404."""
+    HS = 'HALL_SIGNAL'
+    wegwo(HS, lambda x, y, l: l == 'F' and x > 274.05)
+    wegwo(HS, lambda x, y, l: l == 'F' and 273.55 < x < 274.95 and 233.9 < y < 234.4)
+    bahn(HS, 'F', [(273.60, 234.00), (273.90, 234.30), (274.90, 234.30), (275.12, 234.08), (275.12, 231.55), (274.60, 231.03), (274.30, 230.60), (274.12, 230.12)])
+    bahn(HS, 'F', [(274.12, 230.12), (274.42, 230.12), (274.72, 230.42), (275.40, 231.10), (276.10, 231.10), P.pp('R403', 1)])
+    bahn(HS, 'F', [P.pp('R403', 1), (275.52, 233.00), (275.52, 235.71), P.pp('R404', 1)])
 
 
 def reste():
@@ -420,7 +503,7 @@ def reste():
 
 def punkte():
     """TP46 steht in der Fläche CHOP_GND und braucht keine Bahn (Platz mit stellen_messpunkt gesucht)."""
-    teil('TP46', 210.5, 187.5)
+    teil('TP46', 209.0, 179.0)
 
 
 if __name__ == '__main__':

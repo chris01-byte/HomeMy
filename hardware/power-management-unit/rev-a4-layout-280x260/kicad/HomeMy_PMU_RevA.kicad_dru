@@ -174,6 +174,19 @@
 (rule "HV42 board edge"
   (condition "(A.NetName == 'AON_FEED_MID' || A.NetName == 'AON_LDO_IN' || A.NetName == 'BATT_FUSED_P' || A.NetName == 'BATT_SENSED_P' || A.NetName == 'CHOP_DRAIN' || A.NetName == 'CHOP_IN' || A.NetName == 'INA_IN_N' || A.NetName == 'INA_IN_P' || A.NetName == 'INA_VBUS' || A.NetName == 'LOGIC_BUCK_IN_P' || A.NetName == 'MAIN_CAP' || A.NetName == 'MAIN_COMMON' || A.NetName == 'MAIN_CS_P' || A.NetName == 'MAIN_DGATE' || A.NetName == 'MAIN_HGATE' || A.NetName == 'MAIN_ISCP' || A.NetName == 'MAIN_KELVIN_N' || A.NetName == 'MAIN_KELVIN_N_TP' || A.NetName == 'MAIN_KELVIN_P' || A.NetName == 'MAIN_KELVIN_P_TP' || A.NetName == 'MAIN_VS' || A.NetName == 'MOTION_BST' || A.NetName == 'MOTION_BUS_P' || A.NetName == 'MOTION_COMMON' || A.NetName == 'MOTION_CSN_F' || A.NetName == 'MOTION_CSP_F' || A.NetName == 'MOTION_CS_P' || A.NetName == 'MOTION_GATE_DRIVE' || A.NetName == 'MOTION_ISCP' || A.NetName == 'MOTION_KELVIN_N' || A.NetName == 'MOTION_KELVIN_N_TP' || A.NetName == 'MOTION_KELVIN_P' || A.NetName == 'MOTION_KELVIN_P_TP' || A.NetName == 'MOTION_PU' || A.NetName == 'MOTION_SENSED_P' || A.NetName == 'MOTION_VS' || A.NetName == 'PC_BUCK_IN_P' || A.NetName == 'Q10_G' || A.NetName == 'Q1_G' || A.NetName == 'Q2_G' || A.NetName == 'Q3_G' || A.NetName == 'Q4_G' || A.NetName == 'Q5_G' || A.NetName == 'Q6_G' || A.NetName == 'Q7_G' || A.NetName == 'Q8_G' || A.NetName == 'Q9_G' || A.NetName == 'SYS_BUS_DAMP' || A.NetName == 'SYS_BUS_P')")
   (constraint edge_clearance (min 2.0mm)))
+# Freigabe des Motion-Schalters hinter dem Speicher: Ein Schluss zu einer dauernd hohen Leitung hielte die Antriebe ein.
+# Ausgenommen sind nur die Lötflächen von U54 untereinander (Raster 0,95 mm).
+(rule "Gate enable spacing tracks and zones"
+  (condition "(A.NetName == 'MOTION_GATE_EN' || A.NetName == 'MOTION_INP_U2') && (B.NetName == 'AON_3V3' || B.NetName == 'AON_WAKE_EN' || B.NetName == 'ESP_CHIP_EN' || B.NetName == 'SW_RESET_N' || B.NetName == 'V3V3' || B.NetName == 'V5V') && A.Type != 'Pad' && !B.memberOfFootprint('U54')")
+  (constraint clearance (min 0.5mm)))
+(rule "Gate enable spacing pads"
+  (condition "(A.NetName == 'MOTION_GATE_EN' || A.NetName == 'MOTION_INP_U2') && B.NetName == 'V3V3' && A.Type == 'Pad' && B.Type != 'Pad'")
+  (constraint clearance (min 0.5mm)))
+# Kabelschirm: Widerstand und Kondensator sind für 400 V und 1 kV gewählt
+(rule "Cable shield spacing outer layers"
+  (layer outer)
+  (condition "A.NetName == 'CHASSIS' && A.Net != B.Net")
+  (constraint clearance (min 0.5mm)))
 # Bezugs- und Signalmassen an BATT_N: eigene Gruppe statt PWR_TAP_CONTROL. Schutzdioden, eFuse-Masse und Kühlflächen gehören
 # nicht hinein; werkzeuge/a4_masse.py prüft die angeschlossenen Lötflächen gegen eine Liste.
 (rule "Reviewed BATT_N reference ground"
@@ -240,8 +253,14 @@
 (rule "Solder-balance pad neck R29"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R29') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R64"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R64') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
 (rule "Solder-balance pad neck R225"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R225') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R250"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R250') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
   (constraint connection_width (min 0.2mm)))
 (rule "Solder-balance pad neck R332"
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R332') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")

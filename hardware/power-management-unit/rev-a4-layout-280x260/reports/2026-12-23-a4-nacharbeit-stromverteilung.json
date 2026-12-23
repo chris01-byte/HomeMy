@@ -1,0 +1,583 @@
+{
+ "modell": "mit kleinen Pad-Bohrungen",
+ "zelle_mm": 0.2,
+ "temperatur_c": 20,
+ "gesamtstrom_a": 50.0,
+ "summe_verlust_w": 4.743,
+ "abschnitte": [
+  {
+   "abschnitt": "A BATT_FUSED_P J1 -> RSH1.1",
+   "strom_a": 50.0,
+   "widerstand_uohm": 96.8,
+   "verlust_w": 0.242,
+   "vias": 6,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 13663,
+    "I1": 449,
+    "I2": 449,
+    "B": 11051
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "J1": 4.841,
+    "RSH1": 0.0
+   },
+   "stromdichte_F": {
+    "max": 143.1,
+    "p999": 99.9,
+    "p99": 64.2,
+    "ort_mm": [
+     29.5,
+     47.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 4.1,
+    "p999": 4.1,
+    "p99": 3.4,
+    "ort_mm": [
+     24.3,
+     50.5
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 1.8,
+    "p999": 1.7,
+    "p99": 1.5,
+    "ort_mm": [
+     24.3,
+     50.5
+    ]
+   },
+   "stromdichte_B": {
+    "max": 40.5,
+    "p999": 31.5,
+    "p99": 15.7,
+    "ort_mm": [
+     28.9,
+     52.7
+    ]
+   }
+  },
+  {
+   "abschnitt": "B BATT_SENSED_P RSH1.4 -> Q1-3",
+   "strom_a": 50.0,
+   "widerstand_uohm": 149.9,
+   "verlust_w": 0.375,
+   "vias": 130,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 46018,
+    "I1": 1698,
+    "I2": 1698,
+    "B": 46551
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "RSH1": 7.543,
+    "Q1": 0.0,
+    "Q2": 0.668,
+    "Q3": -0.527
+   },
+   "stromdichte_F": {
+    "max": 145.6,
+    "p999": 87.0,
+    "p99": 46.7,
+    "ort_mm": [
+     40.5,
+     47.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     40.7,
+     53.9
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     40.7,
+     53.9
+    ]
+   },
+   "stromdichte_B": {
+    "max": 41.3,
+    "p999": 20.5,
+    "p99": 12.0,
+    "ort_mm": [
+     41.3,
+     50.9
+    ]
+   }
+  },
+  {
+   "abschnitt": "C MAIN_COMMON Q1-3 -> Q4-6",
+   "strom_a": 50.0,
+   "widerstand_uohm": 78.1,
+   "verlust_w": 0.195,
+   "vias": 133,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 32777,
+    "I1": 1787,
+    "I2": 1770,
+    "B": 38883
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "Q1": 3.719,
+    "Q2": 3.373,
+    "Q3": 2.031,
+    "Q4": 0.0,
+    "Q5": -0.884,
+    "Q6": -1.703
+   },
+   "stromdichte_F": {
+    "max": 33.2,
+    "p999": 28.0,
+    "p99": 21.8,
+    "ort_mm": [
+     66.9,
+     51.1
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     65.3,
+     92.3
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     65.9,
+     102.5
+    ]
+   },
+   "stromdichte_B": {
+    "max": 19.3,
+    "p999": 14.2,
+    "p99": 8.6,
+    "ort_mm": [
+     67.1,
+     58.3
+    ]
+   }
+  },
+  {
+   "abschnitt": "D SYS_BUS_P Q4-6 -> RSH2.1",
+   "strom_a": 50.0,
+   "widerstand_uohm": 159.5,
+   "verlust_w": 0.399,
+   "vias": 220,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 83585,
+    "I1": 3041,
+    "I2": 3361,
+    "B": 67041
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "Q4": 7.971,
+    "Q5": 7.752,
+    "Q6": 8.209,
+    "RSH2": 0.0
+   },
+   "stromdichte_F": {
+    "max": 127.6,
+    "p999": 68.1,
+    "p99": 32.3,
+    "ort_mm": [
+     119.5,
+     47.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     156.1,
+     94.3
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     85.7,
+     173.3
+    ]
+   },
+   "stromdichte_B": {
+    "max": 41.9,
+    "p999": 18.4,
+    "p99": 11.9,
+    "ort_mm": [
+     118.9,
+     51.3
+    ]
+   }
+  },
+  {
+   "abschnitt": "E MOTION_SENSED_P RSH2.4 -> Q7,8",
+   "strom_a": 50.0,
+   "widerstand_uohm": 156.2,
+   "verlust_w": 0.39,
+   "vias": 158,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 47717,
+    "I1": 2067,
+    "I2": 2067,
+    "B": 47619
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "RSH2": 7.87,
+    "Q7": 0.0,
+    "Q8": 0.122
+   },
+   "stromdichte_F": {
+    "max": 143.5,
+    "p999": 78.3,
+    "p99": 41.2,
+    "ort_mm": [
+     130.5,
+     47.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     127.7,
+     54.1
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     127.7,
+     54.1
+    ]
+   },
+   "stromdichte_B": {
+    "max": 42.0,
+    "p999": 19.2,
+    "p99": 11.5,
+    "ort_mm": [
+     127.7,
+     54.5
+    ]
+   }
+  },
+  {
+   "abschnitt": "F MOTION_COMMON Q7,8 -> Q9,10",
+   "strom_a": 50.0,
+   "widerstand_uohm": 112.5,
+   "verlust_w": 0.281,
+   "vias": 139,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 27577,
+    "I1": 1887,
+    "I2": 1793,
+    "B": 32025
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "Q7": 5.353,
+    "Q8": 4.446,
+    "Q9": 0.0,
+    "Q10": -1.451
+   },
+   "stromdichte_F": {
+    "max": 55.8,
+    "p999": 42.9,
+    "p99": 32.2,
+    "ort_mm": [
+     161.9,
+     38.3
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 2.4,
+    "p999": 2.4,
+    "p99": 2.4,
+    "ort_mm": [
+     182.3,
+     99.9
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 0.0,
+    "p999": 0.0,
+    "p99": 0.0,
+    "ort_mm": [
+     164.9,
+     33.1
+    ]
+   },
+   "stromdichte_B": {
+    "max": 26.7,
+    "p999": 17.7,
+    "p99": 12.2,
+    "ort_mm": [
+     177.9,
+     67.9
+    ]
+   }
+  },
+  {
+   "abschnitt": "G MOTION_BUS_P Q9,10 -> J3,J5",
+   "strom_a": 50.0,
+   "widerstand_uohm": 168.2,
+   "verlust_w": 0.421,
+   "vias": 232,
+   "pad_bohrungen_klein": 0,
+   "zellen": {
+    "F": 145311,
+    "I1": 4771,
+    "I2": 51755,
+    "B": 135063
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "Q9": 6.527,
+    "Q10": 8.227,
+    "J3": 0.0,
+    "J5": -2.067
+   },
+   "stromdichte_F": {
+    "max": 40.2,
+    "p999": 20.7,
+    "p99": 14.9,
+    "ort_mm": [
+     218.9,
+     40.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 1.6,
+    "p999": 1.3,
+    "p99": 0.7,
+    "ort_mm": [
+     217.3,
+     21.7
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 1.6,
+    "p999": 0.6,
+    "p99": 0.1,
+    "ort_mm": [
+     217.3,
+     21.7
+    ]
+   },
+   "stromdichte_B": {
+    "max": 40.1,
+    "p999": 18.5,
+    "p99": 12.8,
+    "ort_mm": [
+     218.9,
+     40.9
+    ]
+   }
+  },
+  {
+   "abschnitt": "H1 ARM_L_N J4 -> NT1.1",
+   "strom_a": 25.0,
+   "widerstand_uohm": 920.8,
+   "verlust_w": 0.576,
+   "vias": 20,
+   "pad_bohrungen_klein": 9,
+   "zellen": {
+    "F": 37791,
+    "I1": 3166,
+    "I2": 3166,
+    "B": 37791
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "J4": 23.02,
+    "NT1": 0.0
+   },
+   "stromdichte_F": {
+    "max": 59.1,
+    "p999": 32.8,
+    "p99": 21.9,
+    "ort_mm": [
+     218.9,
+     112.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 24.1,
+    "p999": 20.8,
+    "p99": 11.7,
+    "ort_mm": [
+     217.1,
+     109.3
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 24.1,
+    "p999": 20.8,
+    "p99": 11.7,
+    "ort_mm": [
+     217.1,
+     109.3
+    ]
+   },
+   "stromdichte_B": {
+    "max": 59.1,
+    "p999": 32.8,
+    "p99": 21.9,
+    "ort_mm": [
+     218.9,
+     112.9
+    ]
+   }
+  },
+  {
+   "abschnitt": "H2 ARM_R_N J6 -> NT2.1",
+   "strom_a": 25.0,
+   "widerstand_uohm": 346.6,
+   "verlust_w": 0.217,
+   "vias": 4,
+   "pad_bohrungen_klein": 9,
+   "zellen": {
+    "F": 13752,
+    "I1": 2958,
+    "I2": 2958,
+    "B": 13752
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "J6": 8.664,
+    "NT2": 0.0
+   },
+   "stromdichte_F": {
+    "max": 60.0,
+    "p999": 35.5,
+    "p99": 27.1,
+    "ort_mm": [
+     258.1,
+     88.9
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 28.1,
+    "p999": 24.9,
+    "p99": 12.8,
+    "ort_mm": [
+     249.9,
+     106.3
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 28.1,
+    "p999": 24.9,
+    "p99": 12.8,
+    "ort_mm": [
+     249.9,
+     106.3
+    ]
+   },
+   "stromdichte_B": {
+    "max": 60.0,
+    "p999": 35.5,
+    "p99": 27.1,
+    "ort_mm": [
+     258.1,
+     88.9
+    ]
+   }
+  },
+  {
+   "abschnitt": "I BATT_N NT1.2,NT2.2 -> J2",
+   "strom_a": 50.0,
+   "widerstand_uohm": 658.9,
+   "verlust_w": 1.647,
+   "vias": 284,
+   "pad_bohrungen_klein": 72,
+   "zellen": {
+    "F": 236880,
+    "I1": 25007,
+    "I2": 941644,
+    "B": 259850
+   },
+   "anschluss_ohne_zellen": [],
+   "anschluss_getrennt": [],
+   "spannung_mv": {
+    "NT1": 31.681,
+    "NT2": 34.211,
+    "J2": 0.0
+   },
+   "stromdichte_F": {
+    "max": 57.7,
+    "p999": 19.2,
+    "p99": 12.5,
+    "ort_mm": [
+     209.1,
+     114.7
+    ]
+   },
+   "stromdichte_I1": {
+    "max": 20.7,
+    "p999": 11.9,
+    "p99": 8.4,
+    "ort_mm": [
+     211.1,
+     118.9
+    ]
+   },
+   "stromdichte_I2": {
+    "max": 94.6,
+    "p999": 20.4,
+    "p99": 13.8,
+    "ort_mm": [
+     209.1,
+     114.5
+    ]
+   },
+   "stromdichte_B": {
+    "max": 57.1,
+    "p999": 21.9,
+    "p99": 16.4,
+    "ort_mm": [
+     209.1,
+     114.7
+    ]
+   }
+  }
+ ]
+}

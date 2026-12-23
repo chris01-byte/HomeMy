@@ -43,7 +43,7 @@ Werkzeug: `werkzeuge/a4_schritt4_abschluss.py`.
 
 Werkzeug: `werkzeuge/a4_schritt5_aufdruck.py`. Linien 0,15 mm, Texte mindestens 1,0 mm hoch; Funktion, Spannung und Polung an allen Steckern, Schraubseite an `J1` bis `J6`, Warnhinweise, Kurznamen an allen Messpunkten. 440 von 446 Bezeichnern stehen auf der Platine; ohne Platz blieben `C205`, `C239`, `C405`, `D403`, `R324` und `R403`, 27 weitere stehen näher an einem Nachbarbauteil. Maßgeblich zum Bestücken bleibt die Bestückungszeichnung.
 
-## Prüfstand nach Schritt 5
+## Prüfstand nach Schritt 5 (erster Aufbau, inzwischen ersetzt)
 
 Neuaufbau mit `werkzeuge/a4_bauen.sh` aus dem unveränderten Stand A3, PCB-SHA-256 `4d08fa5039b07355002707d9f8cc8eb35dd59a6e2cec99865dc850266a1b66d5`:
 
@@ -56,4 +56,42 @@ Neuaufbau mit `werkzeuge/a4_bauen.sh` aus dem unveränderten Stand A3, PCB-SHA-2
 | Engstellen | keine Brücke unter 1 mm zwischen großen Flächen | `reports/2026-12-23-a4-engstellen.json` |
 | Erwärmung bei 50 A dauernd | höchstens 50 K offen, 70 K eingebaut, jeweils an `RSH1` (Rechnung) | `reports/2026-12-23-a4-erwaermung.json` |
 
-Offen: unabhängige Nachprüfung der geänderten Bereiche, Fertigungsdaten, Bestückungszeichnung, Firmware. Nichts davon ist an einer gebauten Platine gemessen.
+## Schritt 6 – Nachprüfung der geänderten Bereiche und Nacharbeit (2026-12-23)
+
+Vier voneinander unabhängige KI-Prüfläufe haben den ersten Aufbau gelesen: Leistungsteil, Steuerteil mit Stopp- und Weckkette, Fertigung mit Aufdruck und Bestellnummern, Abgleich mit den offenen Punkten. Ihre Punkte sind in die Schrittskripte eingearbeitet; danach wurde die Platine neu aus A3 aufgebaut. Der Text der Schritte 1 bis 5 oben beschreibt den ersten Aufbau.
+
+Schaltplan:
+
+- Sechs weitere Widerstände: `R533` (470 Ω in TX am Dienststecker), `R534` und `R538` (je 1 kΩ im Wecksignal vor `U50` und `U54`), `R535` (100 kΩ an EN), `R536` (220 kΩ an der Rücklesung der Freigabe), `R537` (33 kΩ am Setzeingang von `U23`).
+- `R230` 47 kΩ: Mit 10 kΩ hätte eine Lötbrücke zwischen Pin 3 und 4 von `U2` den Motion-Schalter mit 1,5 V am Eingang eingeschaltet gehalten; jetzt bleiben 0,53 V, sicher aus ist er unter 0,8 V.
+- `R202` 178 kΩ, `R246` 1 kΩ; weiche Anschlüsse auch bei `C202`, `C237`, `C242`, `C502` bis `C504`; `C306` und `J21` mit laufender Nummer; Wertfeld der großen Schutzdioden berichtigt (1 kA, 8/20 µs).
+
+Leiterplatte:
+
+- `J20` und `J22`: Front jetzt bündig mit dem Rand (vorher 0,6 mm dahinter), damit der Gegenstecker ganz einrastet; Schraublöcher 2,4 mm mit kupferfreier Umgebung; Masse mit Wärmefalle.
+- Freigabe `MOTION_GATE_EN`: mindestens 0,5 mm zu dauernd hohen Leitungen auf allen Lagen, als eigene Regel; ausgenommen sind nur die Lötflächen von `U54` untereinander (0,35 mm).
+- Zweites Via an 216 von 233 Stellen, jetzt auch an Gate-, Mess- und Chopperleitungen; Mittenabstand mindestens 0,8 mm. Zwölf von vierzehn Masseanschlüssen der Logikbausteine haben zwei Vias.
+- 3,3-V-Fläche des ESP32: Die Flächen auf In2 stießen nur aneinander; jetzt verbindet sie eine 2 mm breite Bahn. (Die Angabe „überlappt um 2 mm“ in Schritt 3 war falsch.)
+- Masse von `C506` führt auf kurzem Weg zu Pin 6 von `U2`; Meldeleitung und Fühlerleitung laufen mit Abstand an `C501` vorbei; `C206` steht 1,0 mm neben `C241`; Schirmkupfer hält 0,5 mm; Netzbrücken `NT1` bis `NT8` überlappen 0,1 mm; Fühlersignal läuft zuerst über `D402`.
+- `TP44` bis `TP46` stehen jetzt mehr als 3 mm neben fremden Lötflächen. Darunter bleiben nur `TP11`, `TP24` (je 2,55 mm), `TP20` und `TP35` (je 2,35 mm).
+- Aufdruck: Zeichen genau über den Stiften von `J20` und `J22`, Punkt und „1“ an `D1`, `D2`, `D501`, `D502`, eindeutige Messpunktnamen, Schriftfeld A4. 15 Bezeichner sind weggelassen, weil sie sich als Name des Nachbarteils gelesen hätten.
+- Angaben für den Fertiger in der Platinendatei: Einpresslöcher gekennzeichnet, Oberfläche chemisch Zinn.
+
+Berichtigung zu Schritt 4: An den Stellen ohne zweites Via führt ein Riss nicht überall zu „aus“. An `MOTION_FLT_U2`, `MOTION_FLT_N` und `MAIN_FAULT_N` würde eine Fehlermeldung unbemerkt ausbleiben; diese Meldewege sind bei der Inbetriebnahme je einmal auszulösen.
+
+Bekannte Einschränkung: Die RC-Glieder an `U27` Pin 6, `U23` Pin 7 und `U29` Pin 6 geben langsamere Flanken, als die Hersteller für diese Logikreihe empfehlen. Es sind Pegeleingänge ohne Takt; am Prototyp sind 3,3 V und `MOTION_CLEAR_F` beim Löschen aufzunehmen.
+
+## Prüfstand nach Schritt 6
+
+Neuaufbau mit `werkzeuge/a4_bauen.sh` aus dem unveränderten Stand A3, PCB-SHA-256 `cf25fb6167a6a6d9ed722c255d6fda9d03e10bc4d0ec30f0523095a61536729b`:
+
+| Prüfung | Ergebnis | Bericht |
+|---|---|---|
+| ERC, DRC mit und ohne Neufüllen, offene Verbindungen, Schaltplanabgleich | je 0 | `reports/2026-12-23-a4-nacharbeit-pruefung.json` |
+| Netzliste gegen A3 | 521 statt 458 Bauteile, 65 neu, 2 entfallen, 140 mit neuem Wert oder neuer Nummer, 40 Pins umgehängt, 298 statt 274 Netze; keine unbeabsichtigte Abweichung | `reports/2026-12-23-a4-nacharbeit-netzvergleich.json` |
+| Bezugsmasse, Kühlflächen, Kupferinseln | keine Fehler | `reports/2026-12-23-a4-nacharbeit-masse.json` |
+| Stromverteilung bei 50 A | 4,74 W Kupferverlust (A3: 4,69 W) | `reports/2026-12-23-a4-nacharbeit-stromverteilung.json` |
+| Engstellen | keine Brücke unter 1 mm zwischen großen Flächen | `reports/2026-12-23-a4-nacharbeit-engstellen.json` |
+| Erwärmung bei 50 A dauernd | höchstens 50 K offen, 71 K eingebaut, jeweils an `RSH1` (Rechnung) | `reports/2026-12-23-a4-nacharbeit-erwaermung.json` |
+
+Offen: Firmware, Prüfstand-Anleitung und die übrigen Unterlagen für A4; Prüfung durch eine Fachperson. Nichts davon ist an einer gebauten Platine gemessen.

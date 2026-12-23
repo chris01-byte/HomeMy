@@ -216,6 +216,16 @@ def flaeche(net, lage, pts, name, abst=0.25, mind=0.25, pr=None, anbindung='voll
     return z
 
 
+def aussparen(name, x0, y0, x1, y1):
+    """Rechteck aus dem Umriss einer vorhandenen Fläche ausnehmen (dort liegt ohnehin eine Fläche mit höherem Vorrang)."""
+    z = [z for z in P.b.Zones() if z.GetZoneName() == name]
+    assert len(z) == 1, name
+    o = z[0].Outline()
+    h = o.NewHole()
+    for x, y in ((x0, y0), (x0, y1), (x1, y1), (x1, y0)):
+        o.Append(MM(x), MM(y), 0, h)
+
+
 def waermefalle(ref, pin, steg=0.5, spalt=0.3):
     """Lötfläche mit Wärmefalle statt massiv an die Flächen anbinden."""
     for q in P.fp(ref).Pads():
@@ -540,7 +550,7 @@ def stummel(netze):
     return n
 
 
-def fertig(fuellen=True):
+def fertig(fuellen=True, danach=None):
     """Speichern und prüfen, dass KiCad beim Speichern kein Netz umgeschrieben hat. pcbnew überträgt Netze über Berührungen;
     eine Bahn auf einem fremden Via fiele sonst nicht als Kurzschluss auf."""
     wege_speichern()
@@ -562,5 +572,7 @@ def fertig(fuellen=True):
         print('NETZ GEÄNDERT:', z)
     if falsch or soll:
         print(f'FEHLER: {len(falsch)} Netze verändert, {len(soll)} Stücke fehlen')
+    if danach and not (falsch or soll):
+        danach()
     sys.stdout.flush()
     os._exit(1 if falsch or soll else 0)

@@ -8,6 +8,7 @@ Aufruf:  /usr/bin/python3 a4_masse.py [--kicad <ordner>] [--bericht <name>]
 2. Kühlflächen von U3 und U4: mindestens sechs Vias, alle an der Minusfläche auf In2.
 3. Jede gefüllte Kupferinsel der Leistungsnetze mit Fläche, Zahl der Vias und Bohrungen und angeschlossenen Lötflächen.
    Fehler: eine Insel mit Lötflächen von Schutz-, Stütz- oder Leistungsteilen (LAST) hat weniger als zwei Vias 0,8 mm.
+   Zur Ansicht werden Inseln ab 5 mm² ohne Lötfläche genannt, die nur an einem einzigen Via hängen.
 """
 import argparse
 import json
@@ -102,11 +103,13 @@ def main():
                 if last and gross + loch < 2 and len(p) < 2:
                     fehler.append(f'Insel {net} {name} {e["bereich_mm"]} mit {last}: {gross} Vias 0,8 mm und {loch} Bohrungen')
     res['fehler'] = fehler
+    res['einzeln_angebunden'] = [e for e in res['inseln'] if not e['bauteile'] and e['vias_08'] + e['vias_06'] + e['bohrungen'] == 1 and e['flaeche_mm2'] >= 5]
     for n in NETZE:
         for name in LAGEN:
             k = [e for e in res['inseln'] if e['netz'] == n and e['lage'] == name]
             if k:
                 print(f"{n:16s} {name:3s} {len(k)} Inseln: " + ', '.join(f"{e['flaeche_mm2']:.0f} mm² ({e['vias_08']}+{e['vias_06']} Vias, {e['bohrungen']} Bohr.)" for e in sorted(k, key=lambda e: -e['flaeche_mm2'])[:7]))
+    print('Inseln an nur einem Via:', [(e['netz'], e['lage'], e['flaeche_mm2'], e['bereich_mm']) for e in res['einzeln_angebunden']] or 'keine')
     print('Kühlflächen:', res['kuehlflaechen'])
     print('Bezugsmasse:', res['bezugsmasse']['stuecke'], 'Stücke an', len(an), 'Lötflächen:', ' '.join(sorted(an)))
     print('FEHLER:', fehler or 'keine')

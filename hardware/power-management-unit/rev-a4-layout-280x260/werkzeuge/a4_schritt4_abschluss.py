@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from a4_bauteil_hilfen import *  # noqa: E402,F401,F403
+import a4_geometrie  # noqa: E402
 from a4_bauteil_hilfen import S4, HV, _nah, _pads, _rechteck, masse, stummel, tp_setzen, geo, ringe, kein_kupfer, gruppe, LNAME  # noqa: E402
 
 TEILE = sys.argv[2:]
@@ -69,7 +70,10 @@ def messpunkte():
     bahn(LF, 'F', [(96.31, 177.09), (97.72, 178.50), (100.75, 178.50), (103.00, 180.75)])
     weg(LG, 'F', (97.25, 171.00), (89.00, 171.00))
     versetze('TP40', 90.5, 169.5)
-    bahn(LG, 'F', [(97.25, 171.00), (92.00, 171.00), (90.50, 169.50)])
+    # mehr als 1 mm neben C27 Pin 2: Näher daran ordnet die KiCad-Prüfung die 0,2-mm-Bahn der Leistungsklasse des Pads zu
+    weg(LG, 'F', (97.96, 171.71), (97.25, 171.00))
+    weg(LG, 'F', (97.96, 173.30), (97.96, 171.71))
+    bahn(LG, 'F', [(97.96, 173.30), (97.96, 171.51), (97.70, 171.25), (92.25, 171.25), (90.50, 169.50)])
 
 
 def ringe_loecher():
@@ -137,9 +141,32 @@ def vias_einzeln():
     bahn(WD, 'In1', [(242.64, 218.22), (242.64, 221.00), (239.00, 224.64), (239.00, 233.50)])
     wegwo(PS, lambda x, y, l: l in 'FV' and 239.5 < x < 239.7 and 219.4 < y < 219.9)
     weg(PS, 'B', (238.50, 220.90), (239.60, 219.80))
-    via(PS, 239.56, 218.15)
+    for x in (239.40, 240.20):                       # gleich doppelt, unter C512
+        via(PS, x, 218.15)
     bahn(PS, 'F', [(239.56, 219.50), (239.56, 218.15)])
+    for lage in ('F', 'B'):
+        bahn(PS, lage, [(239.40, 218.15), (239.56, 218.15), (240.20, 218.15)])
     bahn(PS, 'B', [(239.56, 218.15), (239.56, 219.84), (238.50, 220.90)])
+    # --- C206 (3,3 V) 1,0 mm neben C241 (42 V), 3,3-V-Via weg von der Messleitung auf In2
+    V33, IV = 'V3V3', 'INA_VBUS'
+    for a, b in (((33.45, 80.00), (33.45, 82.05)), ((33.45, 82.05), (34.47, 83.07)), ((34.47, 83.07), (36.05, 83.07))):
+        weg(IV, 'F', a, b)
+    bahn(IV, 'F', [(33.45, 80.00), (33.45, 82.65), (33.97, 83.17), (35.95, 83.17), (36.05, 83.07)])
+    weg(V33, 'F', (34.45, 81.00), (34.90, 81.45))
+    weg(V33, 'F', (34.90, 81.45), (34.90, 82.00))
+    weg(V33, 'B', (34.90, 82.00), (32.10, 83.80))
+    wegvia(V33, 34.90, 82.00)
+    versetze('C206', 35.50, 81.20)
+    versetze('C241', 35.00, 78.00)
+    via(V33, 34.40, 82.45)
+    bahn(V33, 'F', [P.pp('C206', 1), (34.40, 82.45)], 0.25)
+    bahn(V33, 'B', [(34.40, 82.45), (32.10, 83.80)], 0.25)
+    # --- Meldeleitung und Fühlerleitung an der 42-V-Lötfläche von C501 vorbei
+    MF, TM = 'MAIN_FAULT_N', 'TEMP_MAIN_SENSE'
+    weg(MF, 'In2', (128.45, 105.49), (73.84, 105.49))
+    bahn(MF, 'In2', [(73.84, 105.49), (96.90, 105.49), (97.50, 104.89), (101.50, 104.89), (102.10, 105.49), (128.45, 105.49)])
+    weg(TM, 'In1', (90.00, 108.59), (106.09, 108.59))
+    bahn(TM, 'In1', [(90.00, 108.59), (96.70, 108.59), (97.30, 109.19), (101.50, 109.19), (102.10, 108.59), (106.09, 108.59)])
 
 
 def vias_neben_pads():
@@ -226,6 +253,22 @@ def naht():
         else:
             OFFEN.append(f'Naht-Via bei ({x0}, {y0}): kein Platz')
     P.log.append(f'{n} Naht-Vias gesetzt')
+    # Unter U2 ist die Fläche auf In2 durch Vias und Messleitungen geteilt: Teil mit dem Masse-Via von C506 zu Pin 6 führen
+    v = P.own_via_near('BATT_N', 168.95, 96.20, 0.5)
+    q = P.own_via_near('BATT_N', 165.03, 97.30, 0.3)
+    bahn('BATT_N', 'B', [v[1:], (167.90, 96.20), (166.80, 97.30), q[1:]], 0.3)
+    # 3,3-V-Teilfläche auf In2 rechts neben der Freigabeleitung (R263, U65): an die 3,3-V-Bahn auf In1 anbinden
+    G, gesetzt = geo(True), []
+    for i in range(0, 60):
+        y = round(224.9 + 0.1 * i, 2)
+        if all(abs(y - q) > 1.5 for q in gesetzt) and G.via_frei('V3V3', 206.23, y) and P.fill_hit('V3V3', 206.23, y, 'In2', 0.35):
+            G.dazu(via('V3V3', 206.23, y))
+            gesetzt.append(y)
+            if len(gesetzt) == 2:
+                break
+    P.log.append(f'3,3-V-Vias auf der In1-Bahn x = 206,23: y = {gesetzt}')
+    if not gesetzt:
+        OFFEN.append('3,3-V-Teilfläche bei R263: kein Platz für ein Via')
 
 
 # Netze der Stopp-, Watchdog- und Weckkette: Hinter jedem Via hängt eine Schutzfunktion
@@ -233,12 +276,48 @@ KETTEN = ['MOTION_PERMIT_RAW', 'MOTION_PERMIT', 'MOTION_LOCAL_OK', 'MOTION_FAULT
           'ESP_WDO_N', 'ESP_WDI', 'ESP_CHIP_EN', 'SW_RESET_N', 'MOTION_FLT_N', 'MOTION_TEMP_FLT_N', 'CHOP_FAULT_N', 'MOTION_FLT_U2', 'MOTION_TFLT_U2',
           'AON_3V3', 'AON_WAKE_EN', 'AON_RESET_N', 'WAKE_RAW_EN', 'WAKE_KILL', 'PB_CONNECTOR', 'PB_PRESSED', 'PB_RELEASED', 'PB_LTC_N',
           'BUTTON_ARM_SET_N', 'MAIN_LATCH_OK', 'MAIN_FAULT_SET_N', 'MAIN_FAULT_N', 'MAIN_EN', 'SW_RESET_ASSERTED', 'SW_BROWNOUT', 'SW_POWER_CLK']
+KETTEN += ['MOTION_PERMIT_SENSE',
+           # Gate- und Messleitungen der beiden Hauptschalter
+           'MAIN_HGATE', 'MAIN_DGATE', 'MOTION_GATE_DRIVE', 'MAIN_VS', 'MAIN_KELVIN_P', 'MAIN_KELVIN_N', 'MOTION_KELVIN_P', 'MOTION_KELVIN_N',
+           'MOTION_CSP_F', 'MOTION_CSN_F',
+           # Bremschopper mit 46-V- und Temperaturabschaltung
+           'CHOP_10V', 'CHOP_GATE', 'CHOP_NTC', 'CHOP_NTC_CMP', 'CHOP_OV_OK', 'CHOP_QUALIFY_N', 'CHOP_REF2V5', 'CHOP_REQUEST', 'CHOP_SENSE',
+           'CHOP_TEMP_HIGH', 'CHOP_THERMAL_OK']
+EINZELNE = [('MOTION_BUS_P', 184.67, 158.89)]        # speist die Teiler R302 (Chopper) und R308 (46-V-Stufe)
+AUSLASSEN = [('ESP_WDI', 219.40, 241.54)]            # ein zweites Via trennte dort die Massefläche um R236 ab; ein Riss führt zu „aus“
 KETTEN_3V3 = (160.0, 205.0, 204.0, 236.0)            # 3,3 V an U27, U28, U29, U50, U54, U61
-KETTEN_MASSE = [('U61', 3), ('R238', 2), ('R506', 2), ('U54', 2), ('U29', 2), ('U28', 2), ('U50', 2), ('U27', 4), ('U25', 2), ('U23', 1), ('U22', 3), ('U19', 4), ('U16', 4)]
+KETTEN_MASSE = [('U61', 3), ('R238', 2), ('R506', 2), ('U54', 2), ('U29', 2), ('U28', 2), ('U50', 2), ('U27', 4), ('U25', 2), ('U23', 1), ('U23', 4), ('U22', 3), ('U19', 4), ('U16', 4)]
+
+
+def _erreichbar(bahnen, lage, a, r=3.0):
+    """Punkte, die von a aus auf dieser Lage über Bahnen desselben Netzes im Umkreis r erreichbar sind."""
+    st = [((mm(s.GetStart().x), mm(s.GetStart().y)), (mm(s.GetEnd().x), mm(s.GetEnd().y))) for s in bahnen if LNAME[s.GetLayer()] == lage]
+    da, offen = [a], [a]
+    while offen:
+        p0 = offen.pop()
+        for u, v in st:
+            for e, f in ((u, v), (v, u)):
+                if math.hypot(e[0] - p0[0], e[1] - p0[1]) < 0.1 and math.hypot(f[0] - a[0], f[1] - a[1]) < r and all(math.hypot(f[0] - d[0], f[1] - d[1]) > 0.02 for d in da):
+                    da.append(f)
+                    offen.append(f)
+    return da
+
+
+def _knick(G, net, a, b, w, lage):
+    """Freier Weg von a nach b mit höchstens einem Knick oder None."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    m = min(abs(dx), abs(dy))
+    sx, sy = math.copysign(m, dx), math.copysign(m, dy)
+    for k in ((), ((b[0], a[1]),), ((a[0], b[1]),), ((a[0] + sx, a[1] + sy),), ((b[0] - sx, b[1] - sy),)):
+        pts = [a, *((round(q[0], 3), round(q[1], 3)) for q in k), b]
+        if all(math.hypot(u[0] - v[0], u[1] - v[1]) < 1e-3 or G.bahn_frei(net, u, v, w, lage) for u, v in zip(pts, pts[1:])):
+            return [u for i, u in enumerate(pts) if i == 0 or math.hypot(u[0] - pts[i - 1][0], u[1] - pts[i - 1][1]) > 1e-3]
+    return None
 
 
 def zweite_vias():
-    """A4-13: zweites Via neben jedes einzelne Via der Freigabe- und Weckkette, zweites Masse-Via an den Bausteinen."""
+    """A4-13: zweites Via neben jedes einzelne Via der Freigabe- und Weckkette, der Gate- und Messleitungen und des Choppers, zweites
+    Masse-Via an den Bausteinen. Mindestens 0,8 mm Mittenabstand: So bleiben 0,2 mm zwischen den Lötringen."""
     G, n, ohne = geo(True), 0, []
     m = 0
     for ref, pin in KETTEN_MASSE:
@@ -261,23 +340,68 @@ def zweite_vias():
         else:
             ohne.append(f'LOGIC_GND an {ref}.{pin}')
     x0, y0, x1, y1 = KETTEN_3V3
-    alle = [t for t in P.b.GetTracks() if t.GetClass() == 'PCB_VIA' and mm(t.GetWidth(pcbnew.F_Cu)) < 0.7 and
-            (t.GetNetname() in KETTEN or (t.GetNetname() == 'V3V3' and x0 < mm(t.GetPosition().x) < x1 and y0 < mm(t.GetPosition().y) < y1))]
+    def im_feld(t):
+        return x0 < mm(t.GetPosition().x) < x1 and y0 < mm(t.GetPosition().y) < y1
+    alle = [t for t in P.b.GetTracks() if t.GetClass() == 'PCB_VIA' and
+            ((mm(t.GetWidth(pcbnew.F_Cu)) < 0.7 and (t.GetNetname() in KETTEN or (t.GetNetname() == 'V3V3' and im_feld(t)))) or
+             any(t.GetNetname() == e and _nah(t.GetPosition(), (ex, ey), 0.05) for e, ex, ey in EINZELNE))]
+    doppelt = 0
     for t in sorted(alle, key=lambda t: (t.GetNetname(), t.GetPosition().x, t.GetPosition().y)):
-        net, x, y = t.GetNetname(), mm(t.GetPosition().x), mm(t.GetPosition().y)
-        lagen = {LNAME[s.GetLayer()] for s in P.b.GetTracks() if s.GetClass() != 'PCB_VIA' and s.GetNetname() == net and
-                 (_nah(s.GetStart(), (x, y), 0.25) or _nah(s.GetEnd(), (x, y), 0.25))}
-        zonen = {l for l in LAY if net == 'V3V3' and P.fill_hit(net, x, y, l)}
-        for nx, ny, _ in ringe(x, y, 0.65, 2.4) if len(lagen | zonen) > 1 else ():
-            if G.via_frei(net, nx, ny) and all(P.fill_hit(net, nx, ny, l) for l in zonen) and all(G.bahn_frei(net, (x, y), (nx, ny), 0.2, l) for l in lagen):
-                neu = [via(net, nx, ny)]
-                for l in sorted(lagen):
-                    neu += bahn(net, l, [(x, y), (nx, ny)])
+        net, x, y, d, h = t.GetNetname(), mm(t.GetPosition().x), mm(t.GetPosition().y), mm(t.GetWidth(pcbnew.F_Cu)), mm(t.GetDrillValue())
+        bahnen = [s for s in P.b.GetTracks() if s.GetClass() != 'PCB_VIA' and s.GetNetname() == net]
+        if any(net == e and math.hypot(x - ex, y - ey) < 0.1 for e, ex, ey in AUSLASSEN):
+            ohne.append(f'{net} ({x:.2f} | {y:.2f})')
+            continue
+        lagen = {}
+        for s in bahnen:
+            if _nah(s.GetStart(), (x, y), 0.25) or _nah(s.GetEnd(), (x, y), 0.25):
+                l = LNAME[s.GetLayer()]
+                lagen[l] = max(lagen.get(l, 0.2), min(mm(s.GetWidth()), 0.5))
+            elif a4_geometrie.pkt_seg(x, y, mm(s.GetStart().x), mm(s.GetStart().y), mm(s.GetEnd().x), mm(s.GetEnd().y)) < 0.05:
+                lagen.setdefault(LNAME[s.GetLayer()], 0.2)               # Bahn läuft ohne Ende über das Via
+        zonen = {l for l in LAY if P.fill_hit(net, x, y, l)}
+        # schon doppelt: ein anderes Via desselben Netzes, auf jeder beteiligten Lage unmittelbar verbunden
+        andere = [(mm(v.GetPosition().x), mm(v.GetPosition().y)) for v in alle if v.GetNetname() == net and 0.1 < math.hypot(mm(v.GetPosition().x) - x, mm(v.GetPosition().y) - y) < 2.5]
+        if len(lagen) > 1 and any(all(l in zonen or any(math.hypot(q[0] - e[0], q[1] - e[1]) < 0.1 for e in _erreichbar(bahnen, l, (x, y))) for l in lagen) for q in andere):
+            doppelt += 1
+            continue
+        for nx, ny, _ in ringe(x, y, d + 0.2, 2.6) if len(set(lagen) | zonen) > 1 else ():
+            if G.via_frei(net, nx, ny, d, h) and all(P.fill_hit(net, nx, ny, l) for l in zonen) and all(G.bahn_frei(net, (x, y), (nx, ny), w, l) for l, w in lagen.items()):
+                neu = [via(net, nx, ny, d, h)]
+                for l, w in sorted(lagen.items()):
+                    neu += bahn(net, l, [(x, y), (nx, ny)], w)
                 G.dazu(*neu)
                 n += 1
                 break
         else:
-            ohne.append(f'{net} ({x:.2f} | {y:.2f})')
+            # weiter weg, mit einem Knick je Lage, auch an einen Nachbarpunkt derselben Bahn oder an die Lötfläche
+            ziele = {}
+            for l in lagen:
+                ziele[l] = _erreichbar(bahnen, l, (x, y), 5.0)
+                if l == 'F':
+                    ziele[l] = ziele[l] + [(mm(q.GetPosition().x), mm(q.GetPosition().y)) for f in P.b.GetFootprints() for q in f.Pads() if q.GetNetname() == net and
+                                           q.IsOnLayer(pcbnew.F_Cu) and any(q.HitTest(V(*e)) for e in ziele[l])]
+            for nx, ny, _ in ringe(x, y, d + 0.2, 4.5, schritt=0.1) if len(set(lagen) | zonen) > 1 else ():
+                if not G.via_frei(net, nx, ny, d, h) or not all(P.fill_hit(net, nx, ny, l) for l in zonen):
+                    continue
+                wege = {}
+                for l, w in lagen.items():
+                    for e in sorted(ziele[l], key=lambda e: math.hypot(e[0] - nx, e[1] - ny)):
+                        wege[l] = _knick(G, net, e, (nx, ny), w, l)
+                        if wege[l]:
+                            break
+                    if not wege.get(l):
+                        break
+                else:
+                    neu = [via(net, nx, ny, d, h)]
+                    for l, w in sorted(lagen.items()):
+                        neu += bahn(net, l, wege[l], w)
+                    G.dazu(*neu)
+                    n += 1
+                    break
+            else:
+                ohne.append(f'{net} ({x:.2f} | {y:.2f})')
+    n += doppelt
     P.log.append(f'{n} von {len(alle)} Signal-Vias und {m} von {len(KETTEN_MASSE)} Masseanschlüsse verdoppelt; ohne zweites Via: {ohne}')
 
 

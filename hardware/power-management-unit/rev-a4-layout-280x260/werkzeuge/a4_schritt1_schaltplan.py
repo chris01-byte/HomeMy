@@ -27,9 +27,9 @@ C0603 = 'Capacitor_SMD:C_0603_1608Metric'
 C1206, C1210 = 'Capacitor_SMD:C_1206_3216Metric', 'Capacitor_SMD:C_1210_3225Metric'
 ESD = dict(value='TPD1E10B06', footprint='Diode_SMD:D_SOD-523', mpn='TPD1E10B06DYAR',
            source_url='https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf')
-PTVS = dict(value='43V TVS 10kA, observe pin 1', footprint='PMU_RevA:PTVS1_DFN8x6', mpn='PTVS1-043C-H',
+PTVS = dict(value='43V TVS 1kA 8/20us, observe pin 1', footprint='PMU_RevA:PTVS1_DFN8x6', mpn='PTVS1-043C-H',
             source_url='https://www.bourns.com/docs/product-datasheets/ptvs1-xxxc-h.pdf')
-MC = 'Connector_Phoenix_MC:PhoenixContact_MC_1,5_%d-GF-3.81_1x0%d_P3.81mm_Horizontal_ThreadedFlange'
+MC = 'PMU_RevA:Phoenix_MC_1,5_%d-GF-3.81_Randmontage'      # abgeleitet von der KiCad-Bauform, siehe randstecker()
 
 
 def R(ref, value, mpn, a, b, id_, url=YAGEO, footprint=R0805):
@@ -76,6 +76,8 @@ WERTE = [
     ('R401', '120R', 'RC0805FR-07120RL', None, 'A4-11'), ('R239', '120R', 'RC0805FR-07120RL', None, 'A4-11'),
     ('R238', '3.0k', 'RC0805FR-073KL', None, 'A4-11'), ('R402', '10k', 'RC0805FR-0710KL', None, 'A4-11'),
     ('C243', '2.2uF 25V X7R', 'GRM21BR71E225KE11L', MURATA, 'A4-11'),
+    # Pull-up an FLT_T von U2: Bei einer Brücke von Pin 3 nach Pin 4 bleibt INP mit 47k unter 0,55 V, mit 10k wären es 1,5 V
+    ('R230', '47k', 'RC0805FR-0747KL', YAGEO, 'A4-10'),
     ('J22', 'STOP loop 3.3V, dry contact only', '1827871', 'https://www.phoenixcontact.com/en-pc/products/1827871', 'A4-11'),
     ('J20', 'Power button, dry contact only', '1827868', 'https://www.phoenixcontact.com/en-pc/products/1827868', 'A4-14'),
     ('U17', 'TPS3839G18DBZR', 'TPS3839G18DBZR', None, 'A4-20'),
@@ -91,21 +93,25 @@ WERTE = [
     ('R414', '22k', 'RC0805FR-0722KL', None, 'A4-20'), ('R225', '15k', 'RC0805FR-0715KL', None, 'A4-20'),
     ('TH20', '10k NTC B3380 1%', 'NCU18XH103F60RB', 'https://www.murata.com/en-us/products/thermistor/ntc', 'A4-20'),
     ('TH21', '10k NTC B3380 1%', 'NCU18XH103F60RB', 'https://www.murata.com/en-us/products/thermistor/ntc', 'A4-20'),
+    ('R202', '178k 1%', 'RC0805FR-07178KL', None, 'A4-19'),
+    ('R246', '1k', 'RC0805FR-071KL', None, 'A4-20'),
+    ('J21', 'HTSW-105-07-G-S', 'HTSW-105-07-G-S', 'https://www.samtec.com/products/htsw', 'A4-16'),
     ('R226', '2.2k', 'RC0805FR-072K2L', None, 'A4-20'), ('R227', '2.2k', 'RC0805FR-072K2L', None, 'A4-20'),
     # Bremschopper
     ('C305', '2.2nF 50V5% C0G', 'GRM1885C1H222JA01D', MURATA, 'A4-20'),
+    ('C306', '100pF 50V5% C0G', 'CC0603JRNPO9BN101', YAGEO, 'A4-20'),
     ('R329', '10k', 'RC0805FR-0710KL', YAGEO, 'A4-20'),
     ('D416', 'BAV199 low leakage', 'BAV199LT1G', 'https://www.onsemi.com/pdf/datasheet/bav199lt1-d.pdf', 'A4-20'),
     # CAN-Schirm
     ('C245', '4.7n 1kV X7R', 'GRM31BR73A472KW01L', MURATA, 'A4-17'),
-    ('R245', '1M 400V', 'RCV08051M00FKEA', 'https://www.vishay.com/docs/20035/dcrcwe3.pdf', 'A4-17'),
+    ('R245', '1M 400V', 'RCV08051M00FKEA', 'https://www.vishay.com/docs/20054/rcve3.pdf', 'A4-17'),
     # Bezeichnung: elektrisch symmetrisch, mechanisch nicht
     ('D1', PTVS['value'], PTVS['mpn'], None, 'A4-22'), ('D2', PTVS['value'], PTVS['mpn'], None, 'A4-22'),
     # Lieferbare oder nicht auslaufende Nummern; Keramik an 42 V und 5 V mit weichen Anschlüssen
     *[(r, *K4U7HV, 'A4-20') for r in ('C408', 'C409', 'C410')],
     *[(r, *K100HV, 'A4-20') for r in ('C8', 'C200', 'C241')],
     *[(r, *K100_WEICH, 'A4-20') for r in ('C7', 'C207', 'C209', 'C236')],
-    ('C202', '10n 50V X7R soft', 'C0805X103K5RACTU', KEMET, 'A4-20'),
+    *[(r, '10n 100V X7R soft', 'C0805X103K1RACTU', KEMET, 'A4-20') for r in ('C202', 'C242')],
     ('C9', '4.7uF25V X7R soft', 'C1206X475K3RACTU', KEMET, 'A4-20'), ('C29', '4.7uF25V X7R soft', 'C1206X475K3RACTU', KEMET, 'A4-20'),
     ('C204', '1u 50V X7R soft', 'C2012X7R1H105K125AE', TDK + 'C2012X7R1H105K125AE', 'A4-20'),
     ('C254', '1u 50V X7R soft', 'C2012X7R1H105K125AE', TDK + 'C2012X7R1H105K125AE', 'A4-20'),
@@ -114,8 +120,8 @@ WERTE = [
                                     'C227 C228 C229 C230 C231 C232 C233 C234 C235 C240 C255 C256 C257 C258 C403 C404').split()],
     *[(r, '100nF 50V', 'CC0603KRX7R9BB104', YAGEO, 'A4-20') for r in ('C248', 'C250', 'C252', 'C253', 'C302', 'C304', 'C307', 'C308', 'C310', 'C311')],
     ('C303', '2.2uF 25V X7R', 'GRM21BR71E225KE11L', MURATA, 'A4-20'), ('C309', '1uF 50V X7R', 'GRM21BR71H105KA12L', MURATA, 'A4-20'),
-    *[(r, '10u 10V X5R', 'CL21A106KPFNNNE', 'https://www.samsungsem.com/global/product/passive-component/mlcc.do', 'A4-20') for r in ('C237', 'C238', 'C239')],
-    ('C242', '10n 100V X7R', 'C0805C103K1RACTU', KEMET, 'A4-20'),
+    *[(r, '10u 10V X5R', 'CL21A106KPFNNNE', 'https://www.samsungsem.com/global/product/passive-component/mlcc.do', 'A4-20') for r in ('C238', 'C239')],
+    ('C237', '10u 10V X7R soft', 'C2012X7R1A106K125AE', TDK + 'C2012X7R1A106K125AE', 'A4-20'),
     ('Q43', 'BSS84AK', 'BSS84AK,215', 'https://assets.nexperia.com/documents/data-sheet/BSS84AK.pdf', 'A4-20'),
     ('R200', '4.99k 1%', 'AC2010FK-074K99L', YAGEO, 'A4-20'), ('R201', '4.99k 1%', 'AC2010FK-074K99L', YAGEO, 'A4-20'),
     ('R302', '160k 0.1% 25ppm/K', 'RT0805BRD07160KL', YAGEO, 'A4-20'), ('R303', '1.40k 0.1% 25ppm/K', 'RT0805BRD071K4L', YAGEO, 'A4-20'),
@@ -127,7 +133,7 @@ WERTE = [
 # falsche oder fehlende Datenblattfelder
 DATENBLATT = [('C244', KEMET), ('C247', KEMET), ('C249', KEMET), ('C301', TDK + 'C3225X7R1E106K250AC'),
               ('D65', 'https://www.vishay.com/docs/85751/1n4148ws.pdf'), ('D66', 'https://www.vishay.com/docs/85751/1n4148ws.pdf')]
-FOOTPRINT = [('C300', C1210), ('J22', MC % (3, 3)), ('J20', MC % (2, 2)),
+FOOTPRINT = [('C300', C1210), ('J22', MC % 3), ('J20', MC % 2),
              *[(r, C0603) for r in ('C248', 'C250', 'C252', 'C253')]]        # A4-15: unmittelbar an die Pins des ESP32
 NICHT_BESTUECKEN = ['D40', 'J23']                      # A4-17, A4-16; Plätze bleiben
 ENTFAELLT = ['D64', 'R219']                            # A4-08, A4-12 (an die Stelle von R219 tritt C510)
@@ -143,13 +149,13 @@ LEISTUNG = [
     D('D502', PTVS, 'SYS_BUS_P', 'BATT_N', 'A4-04'),
     R('R502', '4R7 1%', 'RC0805FR-074R7L', 'MOTION_KELVIN_N', 'MOTION_CSN_F', 'A4-05'),
     R('R503', '4R7 1%', 'RC0805FR-074R7L', 'MOTION_KELVIN_P', 'MOTION_CSP_F', 'A4-05'),
-    C('C502', '100nF100V5% C0G only', 'C3216C0G2A104J160AC', 'MOTION_CSN_F', 'BATT_N', 'A4-05', url=TDK + 'C3216C0G2A104J160AC', footprint=C1206),
-    C('C503', '100nF100V5% C0G only', 'C3216C0G2A104J160AC', 'MOTION_CSP_F', 'BATT_N', 'A4-05', url=TDK + 'C3216C0G2A104J160AC', footprint=C1206),
+    C('C502', '100nF100V5% C0G soft only', 'C3216C0G2A104J160AE', 'MOTION_CSN_F', 'BATT_N', 'A4-05', url=TDK + 'C3216C0G2A104J160AE', footprint=C1206),
+    C('C503', '100nF100V5% C0G soft only', 'C3216C0G2A104J160AE', 'MOTION_CSP_F', 'BATT_N', 'A4-05', url=TDK + 'C3216C0G2A104J160AE', footprint=C1206),
     R('R504', '100R 1%', 'RC0805FR-07100RL', 'BATT_SENSED_P', 'MAIN_VS', 'A4-06'),
     dict(ref='D503', value='PMEG10020ELR 100V 2A', footprint='Diode_SMD:Nexperia_CFP3_SOD-123W', mpn='PMEG10020ELRX',
          source_url='https://assets.nexperia.com/documents/data-sheet/PMEG10020ELR.pdf', pins={'1': 'MAIN_VS', '2': 'MAIN_COMMON'},
          pin_names={'1': 'K', '2': 'A'}, id='A4-06'),
-    C('C504', '1uF100V X7R', 'C3216X7R2A105K160AA', 'BATT_SENSED_P', 'BATT_N', 'A4-06', url=TDK + 'C3216X7R2A105K160AA', footprint=C1206),
+    C('C504', '1uF100V X7R soft', 'C3216X7R2A105K160AE', 'BATT_SENSED_P', 'BATT_N', 'A4-06', url=TDK + 'C3216X7R2A105K160AE', footprint=C1206),
     C('C505', '10nF50V5% C0G', 'C0805C103J5GACTU', 'MAIN_EN', 'BATT_N', 'A4-07', url=KEMET),
     dict(ref='D504', value='1N4148WS', footprint='Diode_SMD:D_SOD-323', mpn='1N4148WS-E3-08',
          source_url='https://www.vishay.com/docs/85751/1n4148ws.pdf', pins={'1': 'CHOP_IN', '2': 'MOTION_BUS_P'},
@@ -179,6 +185,11 @@ STEUERUNG = [
     R('R509', '1k', 'RC0805FR-071KL', 'MAIN_FAULT_SET_N', 'MAIN_FAULT_SET_F', 'A4-12'),
     C('C509', '2.2nF 50V5% C0G', 'GRM1885C1H222JA01D', 'MAIN_FAULT_SET_F', 'LOGIC_GND', 'A4-12', footprint=C0603),
     C('C510', '100nF 50V', 'CC0603KRX7R9BB104', 'ESP_CHIP_EN', 'LOGIC_GND', 'A4-12', url=YAGEO, footprint=C0603),
+    R('R535', '100k', 'RC0805FR-07100KL', 'ESP_CHIP_EN', 'LOGIC_GND', 'A4-12'),
+    R('R537', '33k', 'RC0805FR-0733KL', 'MAIN_FAULT_SET_F', 'LOGIC_GND', 'A4-12'),
+    # Wecksignal über je 1k an U50 und U54: Eine Brücke zu 3,3 V an diesen Eingängen hält den Hauptschalter dann nicht mehr ein
+    R('R534', '1k', 'RC0805FR-071KL', 'AON_WAKE_EN', 'AON_WAKE_U50', 'A4-13'),
+    R('R538', '1k', 'RC0805FR-071KL', 'AON_WAKE_EN', 'AON_WAKE_U54', 'A4-13'),
     # Ableitwiderstände am Empfänger
     R('R510', '33k', 'RC0805FR-0733KL', 'MOTION_PERMIT', 'LOGIC_GND', 'A4-13'),
     R('R511', '33k', 'RC0805FR-0733KL', 'MOTION_LOCAL_OK', 'LOGIC_GND', 'A4-13'),
@@ -189,6 +200,7 @@ STEUERUNG = [
     R('R516', '22k', 'RC0805FR-0722KL', 'PB_PRESSED', 'LOGIC_GND', 'A4-13'),
     R('R517', '22k', 'RC0805FR-0722KL', 'STARTUP_GRANT', 'LOGIC_GND', 'A4-13'),
     R('R518', '22k', 'RC0805FR-0722KL', 'WAKE_RAW_EN', 'LOGIC_GND', 'A4-13'),
+    R('R536', '220k', 'RC0805FR-07220KL', 'MOTION_PERMIT_SENSE', 'LOGIC_GND', 'A4-13'),
     # Eingänge des ESP32
     C('C511', '1nF 50V5% C0G', 'GRM1885C1H102JA01D', 'MAIN_FAULT_ESP_N', 'LOGIC_GND', 'A4-15', footprint=C0603),
     C('C512', '1nF 50V5% C0G', 'GRM1885C1H102JA01D', 'BUTTON_INT_N', 'LOGIC_GND', 'A4-15', footprint=C0603),
@@ -199,6 +211,7 @@ STEUERUNG = [
     R('R529', '100R', 'RC0805FR-07100RL', 'CAN_GND_OUT', 'LOGIC_GND', 'A4-17'),
     # Dienststecker J21
     R('R530', '1k', 'RC0805FR-071KL', 'UART_RX_CONNECTOR', 'UART_RX_SERVICE', 'A4-16'),
+    R('R533', '470R', 'RC0805FR-07470RL', 'UART_TX_CONNECTOR', 'UART_TX_SERVICE', 'A4-16'),
     R('R531', '470R', 'RC0805FR-07470RL', 'BOOT_CONNECTOR', 'ESP_BOOT_N', 'A4-16'),
     R('R532', '220R', 'RC0805FR-07220RL', 'EN_CONNECTOR', 'ESP_CHIP_EN', 'A4-16'),
     D('D505', ESD, 'UART_RX_CONNECTOR', 'LOGIC_GND', 'A4-16'),
@@ -231,9 +244,11 @@ UMHAENGEN = [
     ('TH21', '1', 'TEMP_MOTION_SENSE', 'A4-15'), ('R261', '2', 'TEMP_MOTION_SENSE', 'A4-15'),
     ('U13', '4', 'CAN_RX_XCVR', 'A4-15'),
     ('J17', '3', 'CAN_GND_OUT', 'A4-17'),
-    ('U65', '2', 'UART_RX_SERVICE', 'A4-16'), ('J21', '4', 'BOOT_CONNECTOR', 'A4-16'), ('J21', '5', 'EN_CONNECTOR', 'A4-16'),
+    ('U50', '6', 'AON_WAKE_U50', 'A4-13'), ('U54', '6', 'AON_WAKE_U54', 'A4-13'),
+    ('U65', '2', 'UART_RX_SERVICE', 'A4-16'), ('U65', '5', 'UART_TX_SERVICE', 'A4-16'), ('J21', '4', 'BOOT_CONNECTOR', 'A4-16'), ('J21', '5', 'EN_CONNECTOR', 'A4-16'),
 ]
-PINNAMEN = [('J16', '3', 'CAN_GND'), ('J17', '3', 'CAN_GND_OUT'), ('J21', '2', 'UART_RX'), ('J21', '3', 'UART_TX'),
+PINNAMEN = [('J15', '1', 'CHOP_TEMP_CONNECTOR'), ('J16', '3', 'CAN_GND'), ('J17', '3', 'CAN_GND_OUT'), ('J21', '2', 'UART_RX'), ('J21', '3', 'UART_TX'),
+            ('J21', '4', 'BOOT_CONNECTOR'), ('J21', '5', 'EN_CONNECTOR'),
             ('J22', '1', 'STOP_3V3'), ('J22', '2', 'GND'), ('J22', '3', 'STOP_RETURN')]
 
 
@@ -245,8 +260,33 @@ def sheet_uuid(ref):
     return uid('sheet:' + (BLATT_L if ref in {c['ref'] for c in LEISTUNG} else BLATT_S))
 
 
+def randstecker(kicad):
+    """Phoenix MC 1,5/x-GF-3,81 für die Montage bündig am Platinenrand: KiCad-Bauform mit den zwei Schraublöchern des Herstellers.
+    Die Front liegt 8,0 mm vor der Stiftreihe; der Aufdruck endet deshalb 0,45 mm vorher, die Linie der Vorderkante entfällt."""
+    for n in (2, 3):
+        name = MC.split(':')[1] % n
+        s = open(f'/usr/share/kicad/footprints/Connector_Phoenix_MC.pretty/PhoenixContact_MC_1,5_{n}-GF-3.81_1x0{n}_P3.81mm_'
+                 'Horizontal_ThreadedFlange_MountHole.kicad_mod', encoding='utf-8').read()
+        s = re.sub(r'^\(footprint "[^"]*"', f'(footprint "{name}"', s, count=1)
+        teile = re.split(r'(?=\n\t\(fp_line\b)', s)
+        neu = []
+        for t in teile:
+            m = re.match(r'\n\t\(fp_line\s*\(start ([-\d.]+) ([-\d.]+)\)\s*\(end ([-\d.]+) ([-\d.]+)\)', t)
+            if m and '(layer "F.SilkS")' in t[:t.index('\n\t)') + 3]:
+                y = [float(m[2]), float(m[4])]
+                if min(y) > 7.6:                     # Linie an der Vorderkante weglassen
+                    neu.append(t[t.index('\n\t)') + 3:])
+                    continue
+                t = t.replace('8.11)', '7.55)', 1)
+            neu.append(t)
+        ziel = os.path.join(kicad, 'libraries', 'PMU_RevA.pretty', name + '.kicad_mod')
+        open(ziel, 'w', encoding='utf-8').write(''.join(neu))
+        print('Bauform angelegt:', name)
+
+
 def footprints_uebernehmen(kicad):
     """Footprints aus der KiCad-Standardbibliothek in libraries/ kopieren und die Bibliothek eintragen."""
+    randstecker(kicad)
     std, table = '/usr/share/kicad/footprints', os.path.join(kicad, 'fp-lib-table')
     for fp in [c['footprint'] for c in NEU if not c.get('virtual')] + [f for _, f in FOOTPRINT]:
         lib, name = fp.split(':')

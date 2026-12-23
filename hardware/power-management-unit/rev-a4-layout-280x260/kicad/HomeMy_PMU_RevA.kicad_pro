@@ -415,6 +415,10 @@
       {
         "netclass": "PWR_ARM",
         "pattern": "ARM_R_N"
+      },
+      {
+        "netclass": "PWR_SYS",
+        "pattern": "SYS_BUS_DAMP"
       }
     ]
   },
