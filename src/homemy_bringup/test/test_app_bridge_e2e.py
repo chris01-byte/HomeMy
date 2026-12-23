@@ -258,6 +258,7 @@ def test_mapping_mode_ends_by_itself_without_controller_input(stack, control):
     set_parameter(stack, "homemy_sim_controller", "driving", False)
     try:
         assert command(control, "enable", "ios-mode-auto")["mapping_mode"]["state"] == "active"
+        control.drain()             # an "off" from before the start must not count as the end
         ended = control.wait_status(
             MODE_STATUS,
             lambda s: s["mapping_mode"]["state"] == "off",
