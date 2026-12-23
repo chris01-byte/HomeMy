@@ -19,17 +19,25 @@ MOTION_ENABLE is accepted only if no inhibit bit is set. Bit 10 collects the wai
 - two heartbeats in different cycles since the first control step,
 - `motion_start_delay_ms` since the first control step and since the system bus first exceeded 25 V, whichever is later (the supplies of the motion gate need up to 1.8 s),
 - 250 ms of watchdog service since the last pause,
+- the motion bus is discharged (below 12 V), or Linux reports DRIVES_OFF and the bus has fallen by at least 0.2 V in each of the last three seconds: until then the drives still run from the bus capacitors,
 - the recording of the last stop is written (typically 7 s after the stop): erasing flash holds up the control task for up to 0.5 s per sector.
 
 While motion is being enabled nothing else touches the flash. The steps after MOTION_ENABLE (CHECKING, then ARMING, together about 0.35 s); a failure in any of them closes the gate at once, before anything has moved, and has to be acknowledged:
 
-1. The motion bus lies clearly below the battery (switch test) and the latch reads as cleared. The battery current is averaged.
+1. The latch reads as cleared. The battery current is averaged.
 2. Pulse on `ESP_MOTION_RESET`; `MOTION_ARMED_SENSE` must rise (LATCH_CLEARED otherwise).
 3. `ESP_MOTION_REQUEST` high. Until the motion bus is within 3 V of the system bus, a timer interrupt reads the motion current every 0.2 ms and closes the gate itself above `i_enable_max_ma` (ENABLE_OVERCURRENT). Reason: on a short circuit the motion MOSFETs overheat in the slow switch-on ramp before the hardware reacts. A bus that is up within 20 ms has no ramp (RAMP_TOO_FAST, normal about 47 ms). A bus that does not come up within `ramp_timeout_ms` is RAMP_TIMEOUT, or MAIN_SWITCH_DROP if more than 2 V drop across the main switch.
 4. The chopper reports ready within `chop_ready_wait_ms` (CHOP_NOT_READY otherwise).
 5. The battery current must not have risen by more than `i_chop_stuck_ma`: a resistor bank that is on all the time takes 7 to 10 A (CHOP_STUCK_ON).
 
 Only then the state is ENABLED.
+
+## Motion Switch and Main Switch
+
+- **Gate closed.** While the motion bus is above 12 V it has to reach a new low, `switch_fall_mv` deeper, within every `switch_check_time_ms`; also after a start. A shorted or partly shorted MOSFET holds it up. A discharge through the bleeder alone takes up to 7 min and passes. Drives that feed back for longer than about 3 s can cause a false alarm.
+- **Defect** (MOTION_SWITCH_DEFECT): stored, no enabling until SERVICE_CLEAR after a passed test. The PMU requests DRIVES_OFF and starts the controlled shutdown. DRIVES_OFF means that all 16 drives are disabled and read back as disabled. If that is not confirmed within `drives_off_timeout_ms`, or if the emergency-stop loop opens, which has no effect on a defective switch, the PMU opens the main switch at once. A confirmation stays valid when Linux ends its heartbeat during the shutdown.
+- **Gate open.** A motion bus more than `bus_drop_stop_mv` below the system bus for 20 ms closes the gate (MOTION_BUS_DROP): a bad contact at the gate driver would leave the MOSFETs half open, and short gaps would switch the drives off and on again unnoticed. After every loss of the motion bus Linux sets limits and references of the drives again before it moves them.
+- **Main switch.** TH20 more than `t_main_excess_dc` above TH21: MAIN_SWITCH_HOT, because without full gate voltage the current flows through one MOSFET or through body diodes.
 
 ## Brake Chopper
 

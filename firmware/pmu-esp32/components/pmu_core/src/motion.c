@@ -14,14 +14,10 @@ static void phase(pmu_motion_t *m, pmu_mo_phase_t ph, uint32_t now)
 
 static void lock(pmu_motion_t *m, uint32_t now)
 {
-    bool was_open = m->phase >= PMU_MO_PH_RAMP;
     m->out_request = false;
     m->out_reset = false;
+    m->fall_valid = m->bus_ready = false;
     phase(m, PMU_MO_PH_LOCKED, now);
-    if (was_open) {                      /* FW-65: test the switch after every stop */
-        m->post_check = true;
-        m->post_check_ms = now;
-    }
 }
 
 static void average_start(pmu_motion_t *m) { m->sum_ma = 0; m->sum_n = 0; }
@@ -53,7 +49,6 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
         *reason = (uint8_t)(bit + 1);
         return PMU_CR_REJECTED;
     }
-    m->post_check = false;               /* the check before enabling covers it */
     average_start(m);
     phase(m, PMU_MO_PH_CHECK, now_ms);
     return PMU_CR_ACCEPTED;
@@ -70,10 +65,36 @@ void pmu_mo_stop_now(pmu_motion_t *m, uint32_t now_ms)
     if (m->phase != PMU_MO_PH_LOCKED) lock(m, now_ms);
 }
 
-static bool switch_open(const pmu_mo_input_t *in, const pmu_params_t *p)
+static void defect(pmu_motion_t *m, pmu_events_t *e, int32_t motion_mv, uint32_t now)
 {
-    return in->batt_mv != PMU_MEAS_INVALID && in->motion_mv != PMU_MEAS_INVALID &&
-           in->motion_mv <= in->batt_mv - P(SWITCH_CHECK_DROP_MV);
+    m->switch_defect = true;
+    pmu_ev_set(e, PMU_EV_MOTION_SWITCH_DEFECT, true, motion_mv, now);
+}
+
+static void watch_closed_gate(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
+{
+    int32_t v = in->motion_mv;
+    if (v == PMU_MEAS_INVALID) { m->fall_valid = m->bus_ready = false; return; }
+    if (!m->fall_valid) {
+        m->fall_valid = true;
+        m->low_mv = m->sec_mv = v;
+        m->low_ms = m->sec_ms = now;
+        m->fall_seconds = 0;
+    }
+    if (v < PMU_MO_EMPTY_MV || v <= m->low_mv - P(SWITCH_FALL_MV)) {
+        m->low_mv = v;
+        m->low_ms = now;
+        pmu_ev_set(e, PMU_EV_MOTION_SWITCH_DEFECT, false, v, now);      /* test passed: a person may clear a stored defect */
+    } else if ((uint32_t)(now - m->low_ms) >= (uint32_t)P(SWITCH_CHECK_TIME_MS)) {
+        defect(m, e, v, now);
+        m->low_ms = now;
+    }
+    if ((uint32_t)(now - m->sec_ms) >= 1000u) {
+        m->fall_seconds = m->sec_mv - v < PMU_MO_FALL_MV ? 0 : m->fall_seconds < 255 ? m->fall_seconds + 1 : 255;
+        m->sec_mv = v;
+        m->sec_ms = now;
+    }
+    m->bus_ready = v < PMU_MO_EMPTY_MV || (in->drives_off && m->fall_seconds >= PMU_MO_FALL_S);
 }
 
 static bool bus_up(const pmu_mo_input_t *in)
@@ -92,18 +113,7 @@ static void fail(pmu_motion_t *m, pmu_events_t *e, uint16_t code, int32_t value,
 
 void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
 {
-
-    /* Switch test after a stop (FW-65): the bus must fall clearly below the battery within the test time. */
-    if (m->phase == PMU_MO_PH_LOCKED && switch_open(in, p))      /* passed test: a stored defect may be cleared */
-        pmu_ev_set(e, PMU_EV_MOTION_SWITCH_DEFECT, false, in->motion_mv, now);
-    if (m->post_check && m->phase == PMU_MO_PH_LOCKED) {
-        if (switch_open(in, p)) m->post_check = false;
-        else if ((uint32_t)(now - m->post_check_ms) >= (uint32_t)P(SWITCH_CHECK_TIME_MS)) {
-            m->post_check = false;
-            m->switch_defect = true;
-            pmu_ev_set(e, PMU_EV_MOTION_SWITCH_DEFECT, true, in->motion_mv, now);
-        }
-    }
+    if (m->phase == PMU_MO_PH_LOCKED) watch_closed_gate(m, in, p, e, now);
 
     if (m->phase != PMU_MO_PH_LOCKED && in->stop_now) lock(m, now);
     if (m->phase != PMU_MO_PH_LOCKED && m->phase != PMU_MO_PH_PARKING && in->stop_planned) pmu_mo_stop_planned(m, now);
@@ -117,15 +127,10 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         if (in->armed_sense) {                             /* the read-back proves nothing if it was set before */
             pmu_ev_set(e, PMU_EV_SELF_TEST_FAILED, true, 3, now);
             lock(m, now);
-        } else if (switch_open(in, p)) {
-            if (dt < PMU_MO_BASE_MS) break;
+        } else if (dt >= PMU_MO_BASE_MS) {
             m->base_ma = average(m);
             m->out_reset = true;
             phase(m, PMU_MO_PH_PULSE, now);
-        } else if (dt >= (uint32_t)P(SWITCH_CHECK_TIME_MS)) {
-            m->switch_defect = true;
-            pmu_ev_set(e, PMU_EV_MOTION_SWITCH_DEFECT, true, in->motion_mv, now);
-            lock(m, now);
         }
         break;
     case PMU_MO_PH_PULSE:
@@ -192,12 +197,19 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         phase(m, PMU_MO_PH_ENABLED, now);
         m->enabled_ms = now;
         pmu_delay_init(&m->idle, now);
+        pmu_delay_init(&m->f_drop, now);
         break;
     }
     case PMU_MO_PH_ENABLED:
     case PMU_MO_PH_PARKING: {
         if (!in->armed_sense) {
             fail(m, e, PMU_EV_LATCH_CLEARED, 2, now);
+            break;
+        }
+        /* FW-68: a bad contact at the gate driver leaves the MOSFETs half open. */
+        int32_t drop = in->sys_mv != PMU_MEAS_INVALID && in->motion_mv != PMU_MEAS_INVALID ? in->sys_mv - in->motion_mv : 0;
+        if (pmu_delay_update(&m->f_drop, drop > P(BUS_DROP_STOP_MV), now, PMU_MO_DROP_MS, 0)) {
+            fail(m, e, PMU_EV_MOTION_BUS_DROP, drop, now);
             break;
         }
         /* Idle current check (FW-52): current flows although Linux reports standstill. */
@@ -235,6 +247,7 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
 bool pmu_mo_locked(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_LOCKED; }
 bool pmu_mo_park_request(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_PARKING; }
 
+bool pmu_mo_bus_ready(const pmu_motion_t *m) { return m->bus_ready; }
 bool pmu_mo_ramp(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_RAMP; }
 bool pmu_mo_open(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_PARKING; }
 uint32_t pmu_mo_open_since(const pmu_motion_t *m) { return m->enabled_ms; }

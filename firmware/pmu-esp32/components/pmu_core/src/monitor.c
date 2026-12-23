@@ -11,7 +11,7 @@ void pmu_monitor_init(pmu_monitor_t *m, uint32_t now_ms)
 {
     memset(m, 0, sizeof *m);
     pmu_delay_t *all[] = {&m->f_uv[0], &m->f_uv[1], &m->f_uv[2], &m->f_dip, &m->f_ov_warn, &m->f_ov_stop, &m->f_i_warn,
-                          &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp, &m->f_chop_stop, &m->f_chop_sensor,
+                          &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp, &m->f_chop_stop, &m->f_chop_sensor, &m->f_main_hot,
                           &m->loss_batt, &m->loss_sys, &m->loss_motion, &m->f_sys_batt};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) pmu_delay_init(all[i], now_ms);
 }
@@ -104,6 +104,11 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
         if (check(&m->f_t[k], VALID(t), t > limit, now, td, td)) m->t_stage = (uint8_t)(k + 1);
         pmu_ev_set(e, t_ev[k], m->f_t[k].state, t, now);
     }
+
+    /* A main switch without full gate drive carries the current in one MOSFET or in its body diodes. */
+    bool th = !bad20 && !bad21;                                 /* not if one of the sensors is the problem */
+    check(&m->f_main_hot, th, th && x->th20_dc - x->th21_dc > P(T_MAIN_EXCESS_DC), now, td, td);
+    pmu_ev_set(e, PMU_EV_MAIN_SWITCH_HOT, m->f_main_hot.state, th ? x->th20_dc - x->th21_dc : 0, now);
 
     /* Resistor bank (J15), independent of the analog cut-off over J14: warning, then a planned stop that a person has
      * to acknowledge. */

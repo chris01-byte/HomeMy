@@ -13,7 +13,11 @@
  * after the gate has opened. Every failure before ENABLED closes the gate at once (nothing has moved yet).
  * During the ramp the platform samples the motion current every 0.2 ms and closes the gate itself above
  * ramp_limit_mv (FW-67): on a short circuit Q7 and Q8 would not survive until the hardware reacts.
- * Every stop is followed by the same switch test.
+ *
+ * Switch test (FW-65): as long as the gate is closed and the motion bus is above PMU_MO_EMPTY_MV, the bus has to reach
+ * a new low at least switch_fall_mv deeper within switch_check_time_ms, all the time and also after a start. A shorted
+ * or partly shorted MOSFET holds it up. A new enable is accepted only once the bus is empty, or if Linux reports the
+ * drives off and the bus has been falling steadily: before that the drives still run from the bus capacitors.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -29,6 +33,10 @@
 #define PMU_MO_RAMP_MIN_MS 20u        /* a bus that is up earlier has no switch-on ramp (normal: about 47 ms) */
 #define PMU_MO_BUS_UP_MV 3000         /* ramp complete: motion bus at most this far below the system bus */
 #define PMU_MO_MAIN_DROP_MV 2000      /* ramp failed with this drop across the main switch: that is the cause */
+#define PMU_MO_EMPTY_MV 12000         /* motion bus discharged: the drives no longer work, the switch is open */
+#define PMU_MO_FALL_S 3u              /* with the drives off: enough if the bus has fallen in each of the last seconds */
+#define PMU_MO_FALL_MV 200            /* ... by this much */
+#define PMU_MO_DROP_MS 20u            /* motion bus below the system bus while the gate is open */
 
 typedef struct {
     bool stop_now;        /* immediate stop required (computed by the caller from all causes) */
@@ -37,6 +45,7 @@ typedef struct {
     bool chopper_ready;   /* CHOP_READY_GPIO_N low: the chopper control runs (FW-74) */
     bool motion_idle;     /* heartbeat flag MOTION_IDLE */
     bool arms_parked;     /* heartbeat flag ARMS_PARKED */
+    bool drives_off;      /* heartbeat flag DRIVES_OFF */
     int32_t batt_mv, sys_mv, motion_mv, motion_ma, batt_ma;
     int32_t ramp_trip_ma;   /* the platform has closed the gate during the ramp at this current, else PMU_MEAS_INVALID */
 } pmu_mo_input_t;
@@ -47,9 +56,13 @@ typedef enum { PMU_MO_PH_LOCKED, PMU_MO_PH_CHECK, PMU_MO_PH_PULSE, PMU_MO_PH_WAI
 typedef struct {
     pmu_mo_phase_t phase;
     uint32_t phase_ms;
-    bool post_check;          /* switch test after a stop is running */
-    uint32_t post_check_ms;
-    bool switch_defect;       /* FW-66: latched until the next start */
+    bool switch_defect;       /* found since the start (FW-66); older defects are in the event table */
+    /* bus with the gate closed */
+    bool fall_valid, bus_ready;
+    int32_t low_mv, sec_mv;   /* deepest value; value one second ago */
+    uint32_t low_ms, sec_ms;
+    uint8_t fall_seconds;
+    pmu_delay_t f_drop;
     uint32_t enabled_ms;      /* time the bus ramp completed */
     pmu_delay_t idle;
     int64_t sum_ma;           /* battery current while averaging */
@@ -72,6 +85,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 uint8_t pmu_mo_state(const pmu_motion_t *m);        /* PMU_MS_* for PMU_STATUS */
 bool pmu_mo_locked(const pmu_motion_t *m);
 bool pmu_mo_park_request(const pmu_motion_t *m);    /* request bit PMU_RQ_PARK_ARMS */
+bool pmu_mo_bus_ready(const pmu_motion_t *m);       /* discharged, or drives off and falling: enabling is allowed */
 bool pmu_mo_ramp(const pmu_motion_t *m);            /* the platform watches the current every 0.2 ms */
 bool pmu_mo_open(const pmu_motion_t *m);            /* gate open: ENABLED or parking */
 uint32_t pmu_mo_open_since(const pmu_motion_t *m);  /* valid while pmu_mo_open() */

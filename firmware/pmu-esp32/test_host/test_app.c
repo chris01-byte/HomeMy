@@ -55,6 +55,8 @@ typedef struct {
     uint32_t start_window_ms;                 /* the hardware keeps it closed for the rest of this time */
     double ramp_v_ms, short_a, bank_a;        /* switch-on ramp; current into a short on the motion bus; bank stuck on */
     double main_drop_v, j15_c;                /* drop across the main switch; temperature of the resistor bank */
+    double fall_v_ms, leak_v;                 /* discharge of the motion bus; level a partly shorted switch holds */
+    double gate_drop_v;                       /* the open gate conducts badly */
     bool j15_open, ready_stuck, chop_active, no_fast_watch;
     bool gate, tripped;                       /* motion gate; closed by the 0.2 ms current watch */
     double trip_a;
@@ -91,7 +93,8 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
     if (b->tripped) gate = b->gate = false;
     if (gate && b->short_a > 0) b->bus_v = fmin(b->sys_v, 5.0);            /* the bus does not come up */
     else if (gate) b->bus_v += fmin(b->sys_v - b->bus_v, b->ramp_v_ms * dt);   /* about 47 ms on the board */
-    else b->bus_v -= fmin(b->bus_v, 0.02 * dt);                            /* drives draw the bus down */
+    else b->bus_v = fmax(b->bus_v - b->fall_v_ms * dt, fmin(b->leak_v, b->bus_v));   /* drives draw the bus down */
+    if (gate && b->gate_drop_v > 0) b->bus_v = b->sys_v - b->gate_drop_v;
     b->bus_up_ms = b->bus_v > 20.0 ? b->bus_up_ms + dt : 0;
 }
 
@@ -178,7 +181,7 @@ static void world_init(void)
     memset(W.trend, 0xFF, sizeof W.trend);
     memset(W.bat, 0xFF, sizeof W.bat);
     W.board = (board_t){.batt_v = 40.0, .sys_v = 40.0, .sys_fall = 0.05, .permit = true, .chopper_works = true,
-                        .fault_line_ok = true, .ramp_v_ms = 0.9, .j15_c = 30};
+                        .fault_line_ok = true, .ramp_v_ms = 0.9, .fall_v_ms = 0.02, .j15_c = 30};
     W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
     app_start(0x000100, 1, 0, 0);
     pmu_raw_t r = board_raw(&W.board);
@@ -691,11 +694,109 @@ static void test_switch_defect(void)
     CHECK(!saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT));
     run_ms(200);
     CHECK(saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT) && (status()[3] & PMU_RQ_DRIVES_OFF) && (status()[3] & PMU_RQ_SHUTDOWN_PENDING));
-    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
-    run_ms(1800);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED && W.defects == PMU_DEFECT_MOTION_SWITCH);
+    run_ms(750);
     CHECK(W.pins.main_hold);
-    run_ms(300);                                               /* Linux did not confirm DRIVES_OFF within 2 s */
-    CHECK(!W.pins.main_hold && saw(&W.bus, PMU_EV_POWER_OFF));
+    run_ms(200);                                               /* Linux did not confirm DRIVES_OFF within 1 s */
+    CHECK(!W.pins.main_hold && event_value(PMU_EV_POWER_OFF) == PMU_EV_MOTION_SWITCH_DEFECT);
+
+    /* Confirmed: controlled shutdown. The confirmation holds although the heartbeat ends 7 s before POWEROFF_READY. */
+    enabled();
+    W.board.switch_stuck = true;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(5200);
+    W.lx.flags = PMU_HB_DRIVES_OFF;
+    run_ms(1500);
+    CHECK(W.pins.main_hold && !(status()[3] & PMU_RQ_DRIVES_OFF) && (status()[3] & PMU_RQ_SHUTDOWN_PENDING));
+    W.lx.alive = false;
+    run_ms(8000);
+    CHECK(W.pins.main_hold);
+    command(PMU_CMD_POWEROFF_READY, 0, 0);
+    run_ms(9900);
+    CHECK(W.pins.main_hold);
+    run_ms(200);
+    CHECK(!W.pins.main_hold);
+
+    /* The emergency-stop loop opens while the switch is defective: only the main switch is left. */
+    enabled();
+    W.board.switch_stuck = true;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(5200);
+    W.lx.flags = PMU_HB_DRIVES_OFF;
+    run_ms(300);
+    CHECK(W.pins.main_hold);
+    W.board.permit = false;
+    run_ms(30);
+    CHECK(!W.pins.main_hold);
+}
+
+static void test_switch_partly_shorted(void)
+{
+    /* The bus stays 10 V below the battery: a single low reading is no proof, the bus has to go on falling. */
+    enabled();
+    W.board.leak_v = 30;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(5000);
+    CHECK(!saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT));
+    run_ms(700);
+    CHECK(saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT) && (inhibit() & 1u << PMU_INH_SWITCH_DEFECT));
+
+    /* Healthy switch, the bus empties slowly (no drives connected, 0.5 V/s): no defect, but no early enable. */
+    enabled();
+    W.board.fall_v_ms = 0.0005;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(10000);
+    const uint8_t *r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    CHECK(r[2] == PMU_CR_REJECTED && r[3] == PMU_INH_START_DELAY + 1 && !saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT));
+    W.lx.flags = PMU_HB_DRIVES_OFF | PMU_HB_MOTION_IDLE;       /* drives reported off and the bus keeps falling */
+    run_ms(200);
+    CHECK(inhibit() == 0);
+    W.lx.flags = PMU_HB_MOTION_IDLE;
+    run_ms(200);
+    CHECK(inhibit() == 1u << PMU_INH_START_DELAY);
+    run_ms(46000);
+    CHECK(inhibit() == 0 && !saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT));      /* below 12 V */
+
+    /* The defect outlasts a restart. It can be cleared only after a passed test, and not by an acknowledgement. */
+    enabled();
+    W.board.leak_v = 30;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    run_ms(5700);
+    W.lx.flags = PMU_HB_DRIVES_OFF;
+    run_ms(100);
+    CHECK(W.defects == PMU_DEFECT_MOTION_SWITCH);
+    app_start(0x000100, 1, 0, W.t);
+    run_ms(500);
+    const uint8_t lo = PMU_EV_MOTION_SWITCH_DEFECT & 255, hi = PMU_EV_MOTION_SWITCH_DEFECT >> 8;
+    CHECK(inhibit() & 1u << PMU_INH_SWITCH_DEFECT);
+    run_ms(6000);                                              /* the bus still hangs at 30 V */
+    CHECK(command(PMU_CMD_SERVICE_CLEAR, lo, hi)[2] == PMU_CR_REJECTED);
+    W.board.leak_v = 0;                                        /* repaired */
+    W.board.bus_v = 0;
+    app_start(0x000100, 1, 0, W.t);
+    run_start();
+    command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
+    run_ms(100);
+    CHECK((inhibit() & 1u << PMU_INH_SWITCH_DEFECT) && command(PMU_CMD_SERVICE_CLEAR, lo, hi)[2] == PMU_CR_DONE);
+    run_ms(100);
+    CHECK(inhibit() == 0 && W.defects == 0);
+}
+
+static void test_bus_drop_while_enabled(void)
+{
+    enabled();
+    W.board.gate_drop_v = 3;                                   /* measurement errors of both buses: tolerated */
+    run_ms(2000);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.gate_drop_v = 7;
+    run_ms(10);
+    W.board.gate_drop_v = 0;
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.gate_drop_v = 7;
+    run_ms(50);
+    CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request && event_value(PMU_EV_MOTION_BUS_DROP) > 6500);
+    CHECK(inhibit() & 1u << PMU_INH_FAULT_ACK);
 }
 
 static void test_param_over_can(void)
@@ -1214,6 +1315,8 @@ int main(void)
     test_chopper_supervision();
     test_idle_current_and_ack();
     test_switch_defect();
+    test_switch_partly_shorted();
+    test_bus_drop_while_enabled();
     test_param_over_can();
     test_damaged_parameter_copy();
     test_recorder_in_app();

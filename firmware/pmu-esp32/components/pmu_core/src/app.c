@@ -435,7 +435,8 @@ static void watchdog(pmu_app_t *a, bool hb_valid, uint16_t in, uint32_t now)
 static bool must_wait(const pmu_app_t *a, uint32_t now)
 {
     return a->hb_cycles < 2 || !a->sys_seen || (uint32_t)(now - a->delay_from_ms) < (uint32_t)P(MOTION_START_DELAY_MS) ||
-           !a->wdi_on || (uint32_t)(now - a->wdi_on_ms) < PMU_WDI_SETTLE_MS || pmu_rec_busy(&a->rec);
+           !a->wdi_on || (uint32_t)(now - a->wdi_on_ms) < PMU_WDI_SETTLE_MS || pmu_rec_busy(&a->rec) ||
+           (pmu_mo_locked(&a->mo) && !pmu_mo_bus_ready(&a->mo));
 }
 
 static void measure(pmu_app_t *a, const pmu_raw_t *r)
@@ -589,14 +590,22 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     uint8_t flags = hbv ? a->hb.last.flags : 0;
     bool ready = hbv && pmu_hb_linux_ready(&a->hb);
 
-    /* FW-66: defective motion switch -> drives off over CAN, then shutdown; force off without confirmation. */
+    /* FW-66: defective motion switch -> drives off over CAN, then shutdown. Without confirmation in time, or with the
+     * emergency-stop loop open, which no longer has any effect on this switch, the main switch opens at once. A
+     * confirmation stays valid when Linux stops its heartbeat while shutting down. */
     uint16_t sd_cause = 0;
     bool drives_off_req = false;
     if (a->mo.switch_defect) {
         sd_cause = PMU_EV_MOTION_SWITCH_DEFECT;
-        if (!a->drives_off_wait) { a->drives_off_wait = true; a->drives_off_ms = now; }
-        drives_off_req = !(flags & PMU_HB_DRIVES_OFF);
-        if (drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS))
+        if (!a->drives_off_wait) {
+            a->drives_off_wait = true;
+            a->drives_off_seen = false;
+            a->drives_off_ms = now;
+        }
+        if (flags & PMU_HB_DRIVES_OFF) a->drives_off_seen = true;
+        else if (hbv) a->drives_off_seen = false;
+        drives_off_req = !a->drives_off_seen;
+        if ((drives_off_req && (uint32_t)(now - a->drives_off_ms) >= (uint32_t)P(DRIVES_OFF_TIMEOUT_MS)) || !(in & PMU_IN_PERMIT))
             a->force_off = PMU_EV_MOTION_SWITCH_DEFECT;
     }
 
@@ -630,6 +639,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
+                         .drives_off = flags & PMU_HB_DRIVES_OFF,
                          .batt_mv = x->batt_mv, .sys_mv = x->sys_mv, .motion_mv = x->motion_mv,
                          .motion_ma = x->motion_ma, .batt_ma = x->batt_ma,
                          .ramp_trip_ma = raw->ramp_trip ? pmu_imon_ma(raw->ramp_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))

@@ -89,6 +89,7 @@ parameter:
   - {id: 0x0305, name: t_delay_ms, bezeichnung: "Temperatur: Verzögerung", einheit: ms, klasse: betrieb, start: 2000, min: 100, max: 30000, quelle: Vertrag}
   - {id: 0x0306, name: t_chop_warn_dc, bezeichnung: "Bremswiderstand (J15): Warnung über", einheit: dC, klasse: betrieb, start: 680, min: 400, max: 700, quelle: "FW-73, FW-88"}
   - {id: 0x0308, name: t_chop_stop_dc, bezeichnung: "Bremswiderstand (J15): Antriebe geordnet stoppen über", einheit: dC, klasse: schutz, start: 750, min: 500, max: 780, quelle: FW-88, hw: [820, 40, unter, "Abschaltung der Bremsbank über J14 ab 82 °C, Anzeigefehler 4 K"]}
+  - {id: 0x0309, name: t_main_excess_dc, bezeichnung: "Hauptschalter (TH20) wärmer als Motion-Schalter (TH21): Fehler über", einheit: dC, klasse: schutz, start: 80, min: 50, max: 200, quelle: "FW-87, nach der Erwärmungsmessung bestätigen"}
   - {id: 0x0307, name: chop_warn_duty_permille, bezeichnung: "Chopper-Einschaltdauer: Warnung über (0 = aus)", einheit: "0,1 %", klasse: betrieb, start: 0, min: 0, max: 1000, quelle: "FW-73, Grenzwert offen"}
 
   # --- Abläufe, Lebenszeichen, Freigabe (FW-12 bis FW-21, FW-60 bis FW-66)
@@ -97,15 +98,17 @@ parameter:
   - {id: 0x0403, name: shutdown_timeout_s, bezeichnung: "Frist für das Herunterfahren", einheit: s, klasse: betrieb, start: 90, min: 10, max: 300, quelle: "FW-12, A16"}
   - {id: 0x0404, name: poweroff_after_ready_ms, bezeichnung: "Nachlauf nach „Linux fährt aus“", einheit: ms, klasse: betrieb, start: 10000, min: 1000, max: 60000, quelle: Vertrag}
   - {id: 0x0405, name: arms_park_max_ms, bezeichnung: "Höchstzeit für das Ablegen der Arme", einheit: ms, klasse: betrieb, start: 10000, min: 1000, max: 30000, quelle: "FW-64, E4a"}
-  - {id: 0x0406, name: switch_check_drop_mv, bezeichnung: "Prüfung Motion-Schalter: Abfall mindestens", einheit: mV, klasse: schutz, start: 3000, min: 1000, max: 10000, quelle: "FW-65, E4b", hw: [800, 200, ueber, "Durchlassspannung der Dioden in Q9/Q10"]}
-  - {id: 0x0407, name: switch_check_time_ms, bezeichnung: "Prüfung Motion-Schalter: Prüfzeit", einheit: ms, klasse: betrieb, start: 5000, min: 500, max: 30000, quelle: "FW-65, E4b"}
-  - {id: 0x0408, name: drives_off_timeout_ms, bezeichnung: "Frist: Antriebe über CAN abgeschaltet", einheit: ms, klasse: betrieb, start: 2000, min: 500, max: 10000, quelle: "FW-66, E4b"}
+  # 0x0406 (switch_check_drop_mv) entfallen: ersetzt durch 0x0410, Kennung wird nicht wieder vergeben
+  - {id: 0x0407, name: switch_check_time_ms, bezeichnung: "Prüfung Motion-Schalter: Zeit je Abfall des gesperrten Motion-Busses", einheit: ms, klasse: betrieb, start: 5000, min: 500, max: 30000, quelle: "FW-65, E4b"}
+  - {id: 0x0408, name: drives_off_timeout_ms, bezeichnung: "Frist: Antriebe über CAN abgeschaltet", einheit: ms, klasse: betrieb, start: 1000, min: 500, max: 10000, quelle: "FW-66, E4b"}
   - {id: 0x0409, name: motion_start_delay_ms, bezeichnung: "Freigabe frühestens nach Start und Systembus", einheit: ms, klasse: schutz, start: 3000, min: 2000, max: 5000, quelle: "Versorgung von U2 und U5-Filter", hw: [1810, 190, ueber, "Freigabespannung und Bootstrap von U2 stehen erst bis 1,81 s nach dem Systembus (30 V)"]}
   - {id: 0x040A, name: ramp_timeout_ms, bezeichnung: "Frist für das Hochlaufen des Motion-Busses", einheit: ms, klasse: betrieb, start: 500, min: 250, max: 2000, quelle: "FW-63, E2a"}
   - {id: 0x040B, name: idle_poweroff_min, bezeichnung: "Abschalten bei Nichtgebrauch nach (0 = nie)", einheit: min, klasse: betrieb, start: 0, min: 0, max: 1440, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
   - {id: 0x040C, name: protection_change_motion_off, bezeichnung: "Schutzgrenzen nur bei gesperrten Antrieben ändern", einheit: "0/1", klasse: betrieb, typ: bool, start: 0, min: 0, max: 1, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
   - {id: 0x040D, name: chop_ready_wait_ms, bezeichnung: "Chopper-Bereitmeldung erwartet nach Freigabe", einheit: ms, klasse: betrieb, start: 300, min: 100, max: 2000, quelle: "FW-74; Chopper wird aus dem Motion-Bus versorgt"}
   - {id: 0x040E, name: linux_lost_poweroff_min, bezeichnung: "Ohne Lebenszeichen von Linux abschalten nach", einheit: min, klasse: betrieb, start: 10, min: 3, max: 120, quelle: "Entscheidung 2026-12-19"}
+  - {id: 0x040F, name: bus_drop_stop_mv, bezeichnung: "Motion-Bus unter Systembus: Antriebe sperren über", einheit: mV, klasse: schutz, start: 4000, min: 3000, max: 6000, quelle: "FW-68; Messfehler beider Busse je bis 0,9 V"}
+  - {id: 0x0410, name: switch_fall_mv, bezeichnung: "Prüfung Motion-Schalter: Abfall mindestens", einheit: mV, klasse: schutz, start: 1000, min: 500, max: 3000, quelle: "FW-65, E4b"}
 
   # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240 mit 47 kOhm in der Signalleitung, pmu-battery.md)
   # Werte am ESP32-Pin: 1,65 V und 132 mV/A, geteilt durch 47 kOhm und R403 (100 kOhm)

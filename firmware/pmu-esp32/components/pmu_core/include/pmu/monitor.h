@@ -27,7 +27,7 @@ enum { PMU_MI_BATTERY = 1, PMU_MI_SYS = 2, PMU_MI_MOTION = 3, PMU_MI_SYS_BATTERY
 
 typedef struct {
     pmu_delay_t f_uv[3], f_dip, f_ov_warn, f_ov_stop, f_i_warn, f_i_stop, f_t[3], f_t_sensor, f_chop_temp, f_chop_stop,
-                f_chop_sensor;
+                f_chop_sensor, f_main_hot;
     pmu_delay_t loss_batt, loss_sys, loss_motion, f_sys_batt;
     uint8_t uv_stage;   /* 0..3 */
     uint8_t t_stage;    /* 0..3 */

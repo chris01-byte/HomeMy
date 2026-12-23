@@ -55,6 +55,8 @@ ereignisse:
   - {code: 0x0410, name: ENABLE_OVERCURRENT, bezeichnung: "Strom beim Einschalten zu hoch: Kurzschluss am Motion-Bus?", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Strom, mA", quelle: FW-67}
   - {code: 0x0411, name: RAMP_TOO_FAST, bezeichnung: "Einschaltrampe fehlt", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Hochlaufzeit, ms", quelle: FW-67}
   - {code: 0x0412, name: MAIN_SWITCH_DROP, bezeichnung: "Hauptschalter nicht durchgesteuert", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Spannung am Hauptschalter, mV", quelle: FW-87}
+  - {code: 0x0413, name: MOTION_BUS_DROP, bezeichnung: "Motion-Bus bricht im Betrieb ein", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Abstand zum Systembus, mV", quelle: FW-68}
+  - {code: 0x0414, name: MAIN_SWITCH_HOT, bezeichnung: "Hauptschalter wärmer als erwartet", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Unterschied zum Motion-Schalter, 0,1 K", quelle: FW-87}
   # 0x05 Ablauf und Linux
   - {code: 0x0501, name: HEARTBEAT_LOST, bezeichnung: "Lebenszeichen von Linux fehlt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
   - {code: 0x0502, name: LINUX_START_TIMEOUT, bezeichnung: "Linux hat nicht gestartet", stufe: fehler, loeschen: auto, stopp: sofort, wert: "-", quelle: FW-13}

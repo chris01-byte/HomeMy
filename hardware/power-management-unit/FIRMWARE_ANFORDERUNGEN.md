@@ -86,7 +86,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-62 | Ein von der Hardware gelöschtes Latch wird nur nach bewusster Anforderung neu gesetzt, nie in einer Schleife. | MOT-001 (gesperrt) |
 | FW-63 | Nach der Freigabe wartet die Firmware, bis `MOTION_BUS_ADC` die Busspannung erreicht hat (Rampe nach A3: rund 47 ms), bevor sie „bereit" meldet. | E2a |
 | FW-64 | Geplantes Sperren (Herunterfahren, Laden, Unterspannungsstufe „Motion sperren"): Die Firmware fordert von Linux die Ablageposition der Arme an und sperrt Motion, sobald Linux die Ablage meldet, spätestens nach der Höchstzeit. Alle anderen Stopps sperren sofort; dabei fallen die Arme. | E4a |
-| FW-65 | Prüfung des Motion-Schalters vor jeder Freigabe und nach jedem Stopp: Bei gesperrtem Gate muss `MOTION_BUS_ADC` innerhalb der Prüfzeit um mindestens die Prüfschwelle unter die Akkuspannung fallen. Bleibt die Spannung knapp darunter (Durchlassspannung der Dioden in Q9/Q10, rund 0,5–0,8 V), gilt der Motion-Schalter als defekt. | E4b (GP-20) |
+| FW-65 | Prüfung des Motion-Schalters, solange das Gate gesperrt ist: Liegt der Motion-Bus über 12 V, muss er in jeder Prüfzeit (5 s) um mindestens 1 V weiter fallen; sonst gilt der Motion-Schalter als defekt. Das erkennt auch teilweise durchlegierte MOSFETs. Neue Freigabe erst, wenn der Bus unter 12 V liegt, oder wenn Linux alle Antriebe als abgeschaltet meldet und der Bus seit 3 s fällt. | E4b (GP-20) |
 | FW-66 | Bei defektem Motion-Schalter: keine Freigabe mehr, Fehler anzeigen und nichtflüchtig speichern; Linux schaltet alle Antriebe über CAN ab, dann geordnetes Herunterfahren. Meldet Linux das Abschalten der Antriebe nicht innerhalb der Frist, löst die Firmware `ESP_MAIN_HOLD` sofort. Beim nächsten Einschalten wird erneut geprüft; der gespeicherte Fehler wird nur durch eine bewusste Service-Quittung gelöscht. | E4b (GP-20), FW-14 |
 
 ### Fehler lesen, anzeigen, protokollieren
@@ -126,6 +126,7 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-87 | Prüfung des Hauptschalters: Nach dem Lösen von `ESP_MAIN_HOLD` prüft die Firmware, ob Akkustrom und Systembus verschwinden. Öffnet der Schalter nicht, meldet sie das, speichert es und sperrt Motion bis zur Service-Quittung. Öffnet die Hardware den Hauptschalter von selbst, löst die Firmware die Selbsthaltung. | E4b, FW-14 |
 | FW-67 | Freigabe auf einen Kurzschluss: Vom Öffnen des Motion-Gates bis zum Ende der Einschaltrampe misst die Firmware den Motion-Strom alle 0,2 ms und schließt das Gate über 15 A sofort. Fehlt die Rampe (Bus nach höchstens 20 ms oben), sperrt sie ebenfalls. Keine neue Freigabe ohne Quittung. | GP-19, E3 |
 | FW-88 | Bremswiderstände überwachen: Stromvergleich vor und nach dem Öffnen des Gates, Dauerbetrieb des Choppers bei Entladung, Fühler J15 mit Warnung ab 68 °C und geordnetem Stopp ab 75 °C, Aussetzer und Festhängen der Bereitmeldung. Ein ungültiger Fühler verhindert nur eine neue Freigabe. | FW-73, FW-74 |
+| FW-68 | Motion-Bus im Betrieb: Liegt er 20 ms lang mehr als 4 V unter dem Systembus, sperrt die Firmware das Gate; neue Freigabe nur mit Quittung. Danach setzt Linux Grenzwerte und Nullbezug der Antriebe neu. | E4b |
 
 ## 3. Was die Firmware über die Platine wissen muss
 

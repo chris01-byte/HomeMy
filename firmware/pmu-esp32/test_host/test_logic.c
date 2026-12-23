@@ -254,6 +254,16 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t + 2100);
     CHECK(m.t_sensor_invalid);
 
+    /* Main switch much warmer than the motion switch: it is not fully on. */
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 2100);
+    x.th20_dc = 430;
+    run(&m, &p, &x, &e, &t, t + 2100);                          /* 7 K: normal */
+    CHECK(!pmu_ev_active(&e, PMU_EV_MAIN_SWITCH_HOT));
+    x.th20_dc = 450;
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(pmu_ev_active(&e, PMU_EV_MAIN_SWITCH_HOT) && pmu_ev_stop(&e) == PMU_STOP_NOW);
+
     /* A short gap of the battery values does not restart a running delay. */
     x = normal();
     run(&m, &p, &x, &e, &t, t + 2100);

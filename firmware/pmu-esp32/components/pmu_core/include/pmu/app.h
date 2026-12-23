@@ -133,7 +133,7 @@ typedef struct {
     bool cmd_shutdown, cmd_poweroff_ready, button_prev;
     bool have_cmd;
     uint8_t last_cmd[8], last_cmd_reply[8];
-    bool drives_off_wait;
+    bool drives_off_wait, drives_off_seen;
     uint32_t drives_off_ms;
     uint16_t force_off;
     uint8_t led_test_state;
