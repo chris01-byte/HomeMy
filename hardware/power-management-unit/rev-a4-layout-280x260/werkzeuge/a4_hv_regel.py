@@ -31,7 +31,14 @@ FLAECHE, PAD, BAHN, RAND = 0.5, 0.5, 0.3, 2.0
 ANFANG = '# 42-V-Abstandsregeln'
 # Kondensatoren an Schwellen- und Zeitgliedern, deren Massepad nur an einer schmalen Bezugsbahn hängt (Signalströme unter 10 mA)
 BEZUGS_PADS = {'C6': 'Unterspannungsteiler von U1', 'C406': 'Unterspannungsteiler von U2',
-               'C506': 'Stützkondensator 100 nF an U2, Masse über die Bezugsinsel von Pin 6'}
+               'C506': 'Stützkondensator 100 nF an U2, Masse über die Bezugsinsel von Pin 6', 'R33': 'Zeitglied MOTION_TMR an U2'}
+# Kleine Bauteile an Steuer- und Messströmen (unter 10 mA, R332 2 mA), deren Lötfläche absichtlich nur über eine 0,5 mm breite
+# Bahn an der Leistungsfläche hängt, damit beide Lötstellen gleich schnell aufschmelzen (gezeichnet in a4_schritt4_abschluss.py)
+SCHMALE_PADS = [*(f'R{i}' for i in range(11, 21)), 'R24', 'R29', 'R225', 'R332', 'R400', 'C13', 'C505']
+KLASSEN = ('PWR_BATTERY', 'PWR_SYS', 'PWR_MOTION', 'PWR_ARM')
+# Massepins, die schmaler sind als 1 mm, und die Brücke von dort zur Kühlfläche (so breit wie der Pin). Strom und Wärme der
+# Kühlflächen laufen nicht über Kupfer der Oberseite, sondern über je sechs eigene Vias; deren Zahl prüft werkzeuge/a4_masse.py
+BEZUGS_PINS = {(u, p): g for u in ('U3', 'U4') for p, g in (('8', 'Massepin 0,25 mm breit'), ('25', 'Kühlfläche, Brücke zu Pin 8 0,2 mm breit'))}
 
 
 def regeltext():
@@ -57,6 +64,15 @@ def regeltext():
     for r, grund in BEZUGS_PADS.items():
         t += (f'# {r}: {grund}\n(rule "Bias/reference pad neck {r}"\n'
               f'  (condition "A.Type == \'Pad\' && A.memberOfFootprint(\'{r}\') && A.NetName == \'BATT_N\'")\n  (constraint connection_width (min 0.2mm)))\n')
+    t += '# Schmale Anbindung an Leistungsflächen gegen einseitiges Aufschmelzen: Steuer- und Messströme unter 10 mA\n'
+    for r in SCHMALE_PADS:
+        k = ' || '.join(f"A.hasNetclass('{c}')" for c in KLASSEN)
+        t += (f'(rule "Solder-balance pad neck {r}"\n  (condition "A.Type == \'Pad\' && A.memberOfFootprint(\'{r}\') && ({k})")\n'
+              '  (constraint connection_width (min 0.2mm)))\n')
+    for (r, pin), grund in BEZUGS_PINS.items():
+        t += (f'# {r} Pin {pin}: {grund}\n(rule "Bias/reference pin neck {r}.{pin}"\n'
+              f'  (condition "A.Type == \'Pad\' && A.memberOfFootprint(\'{r}\') && A.Pad_Number == \'{pin}\' && A.NetName == \'BATT_N\'")\n'
+              '  (constraint connection_width (min 0.2mm)))\n')
     for u, grund in AUSNAHME_ICS.items():
         t += (f'# Ausnahme {u} ({grund}): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.\n'
               f'(rule "HV42 exception {u} pin pitch and fan-out"\n  (layer outer)\n'

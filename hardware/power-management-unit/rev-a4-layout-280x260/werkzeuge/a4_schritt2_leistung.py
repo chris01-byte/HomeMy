@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from a4_bauteil_hilfen import *  # noqa: E402,F401,F403
-from a4_bauteil_hilfen import S4, _nah, gruppe, BEZUG, EFUSE_EP  # noqa: E402
+from a4_bauteil_hilfen import S4, _nah, gruppe, kein_kupfer, waermefalle, BEZUG, EFUSE_EP  # noqa: E402
 
 TEILE = sys.argv[2:]
 
@@ -221,35 +221,6 @@ def u2():
     bahn('MOTION_KELVIN_P_TP', 'F', [(134.00, 97.11), (134.00, 100.20)])
 
 
-def waermefalle(ref, pin, steg=0.5, spalt=0.3):
-    """Lötfläche mit Wärmefalle statt massiv an die Flächen anbinden."""
-    for q in P.fp(ref).Pads():
-        if q.GetNumber() == str(pin):
-            q.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THERMAL)
-            q.SetLocalThermalSpokeWidthOverride(MM(steg))
-            q.SetThermalGap(MM(spalt))
-
-
-def kein_kupfer(lage, x, y, r, name, n=48):
-    """Kreisförmige Sperrfläche: keine Flächen und keine Bahnen auf dieser Lage (Lötaugen bleiben erlaubt)."""
-    z = pcbnew.ZONE(P.b)
-    z.SetIsRuleArea(True)
-    z.SetLayer(LAY[lage])
-    z.SetZoneName(name)
-    z.SetDoNotAllowZoneFills(True)
-    z.SetDoNotAllowTracks(True)
-    z.SetDoNotAllowVias(True)
-    z.SetDoNotAllowPads(False)
-    z.SetDoNotAllowFootprints(False)
-    o = z.Outline()
-    o.NewOutline()
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        o.Append(MM(x + r * math.cos(a)), MM(y + r * math.sin(a)))
-    P.b.Add(z)
-    return z
-
-
 def d2():
     SYS = 'SYS_BUS_P'
     # A4-02: Minus von D2 auf In2 mit eigener Fläche zwischen den Vias der Sammelschiene, dünne Bahn auf In1 entfällt
@@ -293,7 +264,7 @@ def u1():
     teil('C504', 44.0, 92.6, 270)
     flaeche(GN, 'F', (42.9, 93.2, 45.1, 96.3), 'A4/C504_BATT_N')
     for x in (43.4, 44.7):
-        via(GN, x, 95.8)
+        via(GN, x, 95.8, 0.8, 0.4)
     # --- A4-07: Kondensator an MAIN_EN neben R29
     teil('C505', 62.9, 106.0, 90)
     bahn('MAIN_EN', 'F', [(65.00, 106.91), (62.90, 106.95)])

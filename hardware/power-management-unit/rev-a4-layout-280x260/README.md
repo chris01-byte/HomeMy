@@ -18,8 +18,16 @@ Die Skripte nutzen die Bibliotheken unter `../rev-a3-layout-280x260/werkzeuge/`.
 | `werkzeuge/a4_schritt1_schaltplan.py` | Schritt 1: alle Änderungen am Schaltplan; die Listen darin sind die maßgebliche Aufstellung |
 | `werkzeuge/a4_netzvergleich.py` | vergleicht die Netzlisten von A3 und A4 und meldet jeden nicht beabsichtigten Unterschied |
 | `werkzeuge/a4_schritt2_leistung.py` | Schritt 2: Leistungsteil der Leiterplatte in einzelnen Teilen |
-| `werkzeuge/a4_hv_regel.py` | eigene Entwurfsregeln von A4 (42-V-Abstände, Bezugsmasse, Kühlflächen), Flächen neu füllen |
-| `werkzeuge/a4_bauteil_hilfen.py`, `werkzeuge/a4_schaltplan_lib.py` | Hilfsfunktionen |
+| `werkzeuge/a4_schritt3_steuerung.py` | Schritt 3: Steuerteil, Stopp- und Weckkette, ESP32, Stecker |
+| `werkzeuge/a4_schritt4_abschluss.py` | Schritt 4: Messpunkte, Ringe um die Befestigungslöcher, Vias neben Lötflächen, zweite Vias der Sicherheitskette, schmale Anbindungen |
+| `werkzeuge/a4_schritt5_aufdruck.py` | Schritt 5: Bestückungsdruck |
+| `werkzeuge/a4_hv_regel.py` | eigene Entwurfsregeln von A4 (42-V-Abstände, Bezugsmasse, schmale Lötflächen), Flächen neu füllen |
+| `werkzeuge/a4_bauen.sh` | baut Schaltplan und Leiterplatte mit den Schritten 1 bis 5 vollständig aus dem Stand A3 auf (rund 2,5 Minuten) |
+| `werkzeuge/a4_pruefen.py` | ERC, DRC mit und ohne Neufüllen und Schaltplanabgleich gleichzeitig (rund 1 Minute) |
+| `werkzeuge/a4_masse.py` | Bezugsmasse, Kühlflächen und alle Kupferinseln der Leistungsnetze |
+| `werkzeuge/a4_bauteil_hilfen.py`, `a4_geometrie.py`, `a4_schaltplan_lib.py`, `a4_wege.json` | Hilfsfunktionen, schnelle Abstandsprüfung, gespeicherte Leitungswege |
+
+Stromverteilung, Engstellen und Erwärmung rechnen die Skripte von A3 (`a3_stromverteilung.py`, `a3_engstellen.py`, `a3_erwaermung.py`); sie nehmen den KiCad-Ordner von A4 als Argument.
 
 ## Regeln
 

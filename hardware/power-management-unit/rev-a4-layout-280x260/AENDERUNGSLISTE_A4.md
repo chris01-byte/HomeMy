@@ -16,7 +16,7 @@ Freigabe zum Zeichnen: Projektinhaber, 2026-12-23. Die genaue Aufstellung aller 
 | A4-10 | `U2`: `C506`, `R519`–`R521` | zweiter Stützkondensator, 10 kΩ und 2 × 1 kΩ an den Logikleitungen | Schaden an U2 trifft die 3,3-V-Logik nicht mehr |
 | A4-11 | Stopp-Schleife `J22`, `R401`, `R239`, `R238`/`R506`, `C243`, `R402`, `U28`, `U29` | Stecker mit Schraubflansch am unteren Rand, Masse in der Mitte; Rücklesung vor `U61`; Eingänge getauscht; 2,2 µF | keine Verwechslung, Kontaktprellen, weniger verdeckte Einzelfehler |
 | A4-12 | Löschwege `U27`, `U23`, `ESP_CHIP_EN`: `R507`–`R509`, `C507`–`C510`, `R219` entfällt | RC-Glieder am Baustein, 33 kΩ, Stützkondensator; `R218` neben den ESP32 | Störungen löschen die Freigabe nicht mehr |
-| A4-13 | `R510`–`R518` | Ableitwiderstände unmittelbar an den Empfängern der Freigabe- und Weckkette | offene Verbindung bedeutet „aus“ |
+| A4-13 | `R510`–`R518`, Vias der Freigabe- und Weckkette | Ableitwiderstände unmittelbar an den Empfängern; zweites Via neben fast jedem einzelnen Via und zweites Masse-Via an den Bausteinen | offene Verbindung bedeutet „aus“, ein gerissenes Via bleibt ohne Folge |
 | A4-14 | Taster `J20` | Stecker mit Schraubflansch am unteren Rand | verriegelt, nicht verwechselbar, Schraubweg von `J2` frei |
 | A4-15 | Eingänge des ESP32: `C511`, `C512`, `R526`–`R528`; `C248`, `C250`–`C253`, `C405` | Filterkondensatoren an die Pins, Reihenwiderstände in den Fühlerleitungen und CAN_RX, breite 3,3-V-Zuleitung | Messruhe, Schutz bei Schluss gegen 42 V |
 | A4-16 | Dienststecker `J21` (`R530`–`R532`, `D505`–`D508`), `J23` | Schutzdioden und Reihenwiderstände; `J23` bleibt unbestückt | statische Entladung, Verwechslung |
@@ -24,8 +24,8 @@ Freigabe zum Zeichnen: Projektinhaber, 2026-12-23. Die genaue Aufstellung aller 
 | A4-18 | Messpunkte: `R522`–`R525`, `TP41`–`TP46` | 10 kΩ vor TP3, TP4, TP7, TP8; sechs neue Messpunkte; Abstand zu fremden Lötflächen | gefahrloses Messen |
 | A4-19 | `D509` | Klemmung 5,1 V an AON_3V3 | Ausfall des Dauerreglers zerstört nicht die Wecklogik |
 | A4-20 | Werte und Bestellnummern | `U17`, `R215`, Teiler von `U3`/`U4`, Analogeingänge, Bremschopper, lieferbare Nummern, weiche Kondensatoranschlüsse | siehe Listen im Skript |
-| A4-21 | Kupfer | `D1`, Kühlflächen `U3`/`U4`, `R200` an den Anfang der Dauerversorgung, Randschiene, Rückleiter und Elkos des Choppers, Messflächen `RSH1`/`RSH2` | Stromtragfähigkeit, Wärme, Fehlerfälle |
-| A4-22 | Fertigung | Bohrungen 0,30 statt 0,20 mm, Vias neben die Lötflächen, geteilte Lotpaste, Wärmefallen | Löten und Machbarkeit |
+| A4-21 | Kupfer | `D1`, Kühlflächen `U3`/`U4`, `R200` an den Anfang der Dauerversorgung, Randschiene, Rückleiter und Elkos des Choppers, Messflächen `RSH1`/`RSH2`, 3,3-V-Fläche des ESP32, Masse von `U12`, `C22` und `C27` | Stromtragfähigkeit, Wärme, Fehlerfälle |
+| A4-22 | Fertigung | Bohrungen 0,30 statt 0,20 mm, Vias neben die Lötflächen, geteilte Lotpaste, kleine Bauteile nur über eine 0,5 mm breite Bahn an großen Flächen | Löten und Machbarkeit |
 | A4-23 | Abstände | 42 V: 0,5 mm an Lötflächen und Flächen, 0,3 mm unter Lack, 2 mm zum Rand; Ringe um die Befestigungslöcher | Kriech- und Luftstrecken |
 | A4-24 | Aufdruck | Funktion, Spannung und Polung an Steckern, Schraubseite der Klemmen, Bezeichner am Bauteil | Montage und Messung |
 | A4-25 | Regeln und Nachweise | BATT_N-Bezugsmassen in eigener Prüfgruppe, Liste aller Kupferinseln der Leistungsnetze | Fehler in der Masseführung fallen auf |

@@ -1,0 +1,27 @@
+{
+ "pcb_sha256": "4d08fa5039b07355002707d9f8cc8eb35dd59a6e2cec99865dc850266a1b66d5",
+ "schaltplan_sha256": "7ff77dbace6ae123fc0031a2266248a132b230de2a2f90c94e9234c31fbd6444",
+ "regeln_sha256": "435deeee8797afd8d914edc293438114574aeb85b865f81cb41e488e920c76e1",
+ "vollstaendig": true,
+ "erc": {
+  "meldungen": 0,
+  "arten": {},
+  "kicad": "10.0.9",
+  "liste": []
+ },
+ "drc": {
+  "meldungen": 0,
+  "arten": {},
+  "kicad": "10.0.9",
+  "offen": 0,
+  "abgleich_schaltplan": 0,
+  "liste": []
+ },
+ "drc_gespeicherte_fuellung": {
+  "meldungen": 0,
+  "arten": {},
+  "kicad": "10.0.9",
+  "offen": 0,
+  "liste": []
+ }
+}

@@ -27,6 +27,13 @@ MC = 'Connector_Phoenix_MC:PhoenixContact_MC_1,5_%d-GF-3.81_1x0%d_P3.81mm_Horizo
 Y_MC = 251.4                    # Stiftreihe; die Front des Steckers schließt 0,5 mm vor dem Platinenrand ab
 
 
+def erde(ref, pin, x, y, *ueber, net='LOGIC_GND'):
+    """Massepad über eine kurze Bahn an ein eigenes Via legen, mindestens 0,2 mm neben der Lötfläche."""
+    if P.own_via_near(net, x, y, 0.05) is None:
+        via(net, x, y)
+    bahn(net, 'F', [P.pp(ref, pin), *ueber, (x, y)])
+
+
 def stecker():
     SU, CO = 'MOTION_PERMIT_SUPPLY', 'MOTION_PERMIT_CONNECTOR'
     # --- alte Anbindungen entfernen
@@ -37,11 +44,12 @@ def stecker():
     netz_weg('ESP_CHIP_EN')
     # --- J22 Stopp-Schleife: 1 = 3,3 V über 120 Ohm, 2 = Masse, 3 = Rückleitung
     tausche_fp('J22', MC % (3, 3), 165.2, Y_MC, 0)
-    versetze('D400', 165.2, 247.8, 90)
-    versetze('D401', 172.82, 247.8, 90)
+    versetze('D400', 165.2, 246.8, 90)               # neben der Pin-1-Marke des Steckers
+    versetze('D401', 172.82, 246.8, 90)
     versetze('R401', 162.3, 247.2, 270)
-    bahn(SU, 'F', [(165.20, 251.40), (165.20, 248.50), (163.10, 248.50), (162.30, 248.11)], 0.3)
-    bahn(CO, 'F', [(172.82, 251.40), (172.82, 248.50)], 0.3)
+    bahn(SU, 'F', [(165.20, 251.40), (165.20, 247.50)], 0.3)
+    bahn(SU, 'F', [(165.20, 248.50), (163.10, 248.50), (162.30, 248.11)], 0.3)
+    bahn(CO, 'F', [(172.82, 251.40), (172.82, 247.50)], 0.3)
     for r in ('D400', 'D401'):
         masse(r, 2)
     via('V3V3', 162.30, 242.60)
@@ -63,10 +71,10 @@ def stecker():
             bahn(net, 'F', [(x, 252.30), (round(x + 0.35, 3), 251.95), (round(x + 0.35, 3), 249.21)])
     # --- J20 Taster am unteren Rand, Schutzdiode am Stift
     tausche_fp('J20', MC % (2, 2), 83.0, Y_MC, 0)
-    versetze('D407', 83.0, 247.8, 90)
-    bahn('PB_CONNECTOR', 'F', [(83.00, 251.40), (83.00, 248.50)], 0.3)
+    versetze('D407', 83.0, 246.8, 90)
+    bahn('PB_CONNECTOR', 'F', [(83.00, 251.40), (83.00, 247.50)], 0.3)
     masse('D407', 2)
-    verbinde('PB_CONNECTOR', (83.00, 248.50, 'F'), pad_xy('R205', 1))
+    verbinde('PB_CONNECTOR', (83.00, 247.50, 'F'), pad_xy('R205', 1))
     verbinde('UART_TX_CONNECTOR', (xs[3], 252.30, 'F'), pad_xy('U65', 5))
     verbinde('UART_RX_SERVICE', pad_xy('R530', 2), pad_xy('U65', 2))
     verbinde('ESP_BOOT_N', pad_xy('R531', 2), pad_xy('R220', 2))
@@ -89,12 +97,12 @@ def stopp():
     teil('R514', 170.3, 234.8, 180)
     teil('R513', 181.4, 236.0, 180)
     teil('R511', 174.1, 207.3, 180)
-    teil('R512', 172.9, 209.4, 180)
+    teil('R512', 172.5, 209.4, 180)
     teil('R507', 189.6, 210.3, 0)
     versetze('R330', 197.5, 205.6)
-    versetze('C222', 200.3, 209.1)
+    versetze('C222', 200.3, 209.03)
     teil('C508', 196.0, 207.65, 180)
-    teil('C507', 199.05, 211.65, 270)
+    teil('C507', 199.05, 211.54, 270)
     teil('R508', 201.9, 211.25, 0)
     teil('TP41', 178.6, 241.8)
     teil('TP42', 164.4, 238.4)
@@ -116,15 +124,18 @@ def stopp():
     bahn(CF, 'F', [(197.40, 210.25), (198.43, 210.25), (199.05, 210.87)])
     bahn(CF, 'F', [(199.05, 210.87), (200.61, 210.87), (200.99, 211.25)])
     bahn(V33, 'F', [(197.40, 209.25), (196.95, 208.40), (196.95, 207.65)])
-    via(GN, 199.00, 213.20)
-    bahn(GN, 'F', [(199.05, 212.43), (199.00, 213.20)])
-    for r in ('R508', 'C508', 'R506', 'R510', 'R514', 'R513'):
+    erde('C507', 2, 199.00, 213.22)
+    erde('R508', 2, 202.25, 213.20, (202.81, 212.64))
+    erde('C508', 2, 193.95, 207.50)
+    for r in ('R506', 'R510', 'R514', 'R513'):
         masse(r, 2)
     # --- U50: Ableitwiderstände auf der Empfängerseite der Durchkontaktierungen
     via(GN, 175.35, 210.00)
     bahn(GN, 'F', [(176.86, 210.00), (175.35, 210.00)])
     bahn(LO, 'F', [(175.01, 207.30), (175.55, 208.08), (176.33, 208.08)])
-    bahn(FO, 'F', [(173.81, 209.40), (173.81, 210.95)])
+    bahn(FO, 'F', [(173.41, 209.40), (173.41, 210.95)])
+    via(GN, 174.55, 210.00)
+    bahn(GN, 'F', [(175.35, 210.00), (174.55, 210.00)])
     bahn(GN, 'F', [(171.99, 209.40), (171.40, 209.83), (170.98, 209.83)])
     bahn(GN, 'F', [(173.19, 207.30), (172.30, 208.10), (171.99, 208.60), (171.99, 209.40)])
     # --- kurze Anschlüsse
@@ -145,7 +156,7 @@ def stopp():
     verbinde(PE, pad_xy('U61', 4), (171.21, 231.20, 'F'), **WEIT)
     verbinde(PE, (164.40, 238.40, 'F'), (171.21, 231.20, 'F'))
     verbinde(RAW, pad_xy('R402', 1), (189.00, 227.91, 'F'))
-    verbinde(CO, (172.82, 248.50, 'F'), pad_xy('R239', 1), **WEIT)
+    verbinde(CO, (172.82, 247.50, 'F'), pad_xy('R239', 1), **WEIT)
     an_netz('U28', 1)
     an_netz('U28', 6)
     verbinde(RG, (167.40, 211.40, 'F'), (179.30, 211.80, 'F'))
@@ -170,8 +181,8 @@ def weck():
     teil('R518', 141.3, 226.6, 90)
     teil('R515', 144.3, 226.2, 180)
     bahn('AON_RESET_N', 'F', [(145.21, 226.20), (146.14, 226.20)])
-    masse('R518', 2)
-    masse('R515', 2)
+    erde('R518', 2, 143.08, 224.82)
+    erde('R515', 2, 143.08, 224.82)
     # --- U19: Tasterspeicher
     teil('R516', 60.7, 212.0, 270)
     bahn('PB_PRESSED', 'F', [(60.40, 209.75), (60.40, 210.30), (60.70, 211.09)])
@@ -181,7 +192,7 @@ def weck():
     bahn(AO, 'F', [(104.09, 213.00), (107.20, 213.00), (109.14, 214.94), (109.14, 218.05)])
     teil('R517', 106.6, 215.5, 90)
     bahn('STARTUP_GRANT', 'F', [(106.60, 216.41), (106.86, 218.05)])
-    masse('R517', 2)
+    erde('R517', 2, 105.35, 214.60)
     # --- U16: R214 vom Widerstand R213 an den Eingang des Tasterbausteins
     WK = 'WAKE_KILL'
     weg(AO, 'F', (70.49, 218.01), (73.90, 214.60))
@@ -189,7 +200,7 @@ def weck():
     bahn(AO, 'F', [(70.49, 218.01), (70.49, 214.60), (71.89, 213.20), (83.38, 213.20), (84.78, 214.60)])
     versetze('R214', 72.9, 215.2, 90)
     bahn(WK, 'F', [(72.17, 217.26), (72.90, 216.11)])
-    masse('R214', 2)
+    erde('R214', 2, 74.15, 214.30)
     # --- D509: Klemmung der Dauerversorgung am Regler U15
     teil('D509', 37.0, 191.3, 0)
     bahn(AO, 'F', [(35.35, 191.30), (35.35, 193.35), (36.05, 194.05)], 0.3)
@@ -218,7 +229,7 @@ def can():
     bahn('CAN_GND', 'F', [(35.62, 251.95), (35.62, 256.40)], 0.3)
     bahn('CAN_GND_OUT', 'F', [(50.62, 251.95), (50.62, 245.00)], 0.3)
     masse('R419', 2)
-    masse('R529', 2)
+    erde('R529', 2, 53.60, 245.00)
     # --- CAN_L zwischen Via und J17 begradigen
     wegwo('CAN_L', lambda x, y, l: l == 'F' and 43.5 < x < 49.5 and 253.3 < y < 254.2)
     bahn('CAN_L', 'F', [(43.65, 253.75), (49.03, 253.75), (49.38, 253.40)])
