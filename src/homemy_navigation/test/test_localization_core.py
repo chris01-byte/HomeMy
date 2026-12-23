@@ -14,6 +14,7 @@ from homemy_navigation.localization_core import (
     OccupancyIndex,
     ReadinessConfig,
     ReadinessGuard,
+    TrustedWay,
     SavedMapRef,
     desired_mode,
     load_last_pose,
@@ -176,3 +177,14 @@ def test_without_a_costmap_there_is_nothing_to_forget():
     o = StaleObstacles()
     o.pose_set()
     assert o.step(1.0, False, False) == "fine" and o.step(1.1, True, False) == "fine"
+
+
+def test_where_the_robot_was_trusted_to_be_when_its_wheels_began_to_spin():
+    way = TrustedWay(keep_s=10.0, gap_s=2.0)
+    assert way.at(1.0) is None
+    for i in range(100):
+        way.add(100.0 + 0.2 * i, (0.02 * i, 1.0, 0.1))
+    assert way.at(115.05) == pytest.approx((0.02 * 75, 1.0, 0.1))
+    assert way.at(121.5) == pytest.approx((0.02 * 99, 1.0, 0.1))        # trust was lost a moment before
+    assert way.at(125.0) is None and way.at(105.0) is None              # lost long before, or forgotten
+    assert len(way.poses) <= 51

@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, clearance, doors_on, follow, juts, measure, resample,
-                                         seen_by_the_l2_alone, sides, straighten)
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, clearance, doors_on, follow, juts, measure, on_the_floor,
+                                         resample, seen_by_the_l2_alone, sides, straighten)
 
 HALF_CELL = 0.025
 WALL_X, NEXT_X = 2.0, 3.9               # two walls across the way, 1.9 m apart
@@ -769,6 +769,146 @@ def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
     assert tries == 3
 
 
+class OnTheFloor:
+    """A robot away from doors, on a gentle bend. ``believed`` is what the localization makes of the turning wheels,
+    ``wheels`` the odometry in a frame of its own."""
+
+    def __init__(self, x=2.0, y=1.0, yaw=0.5):
+        self.way, self.now, self.true, self.came = WayBack(), 0.0, np.array([x, y, yaw]), []
+        self.believed, self.wheels = self.true.copy(), np.array([-4.0, 7.0, 2.0])
+
+    def second(self, speed=0.05, turn=0.02, slips=False, spinning=False):
+        for _ in range(20):
+            self.now += 0.05
+            for pose in (self.wheels, self.believed) if slips else (self.wheels, self.believed, self.true):
+                pose += np.array([speed * math.cos(pose[2]), speed * math.sin(pose[2]), turn if speed else 0.0]) * 0.05
+            self.way.drive(self.now, *self.wheels)
+        self.came.append(tuple(self.true))
+        return self.way.ask(self.now, on_the_floor(self.believed), spinning)
+
+    def really(self, back):
+        """The way back as the robot drives it: it believes to be somewhere else."""
+        q = Door(*self.believed, 0.0).local(back[:, :2])
+        return np.array([Door(*self.true, 0.0).world(a, b) for a, b in q])
+
+
+def test_at_the_edge_of_a_carpet_it_goes_back_but_not_from_somebody_who_stands_in_front_of_it():
+    """Owner decision 2026-12-23. The wheels have run on for 15 cm and 6 degrees that the robot has not moved."""
+
+    robot = OnTheFloor()
+    assert all(robot.second() is None for _ in range(16))
+    assert all(robot.second(0.0) is None for _ in range(14))            # it stands: somebody is in its way, it waits
+    since = tuple(robot.wheels)
+    for _ in range(3):
+        robot.second(0.05, 0.035, slips=True)
+    robot.way.spun(since)
+    back = robot.second(0.0, spinning=True)
+    way = robot.really(back)
+    came = resample(np.array(robot.came)[:, :2], 0.005)
+    beside = np.hypot(way[:, None, 0] - came[None, :, 0], way[:, None, 1] - came[None, :, 1]).min(axis=1)
+    assert robot.way.going and beside.max() < 0.01
+    assert np.hypot(*np.diff(way, axis=0).T).sum() == pytest.approx(0.30, abs=0.03)
+    assert math.dist(way[0], robot.true[:2]) < 1e-6
+
+
+def test_it_waits_until_the_position_is_put_right_and_then_goes_back_the_whole_way():
+    """The localization sets the robot back to where it stood when its wheels began to spin; until then the gate is shut."""
+
+    robot = OnTheFloor()
+    for _ in range(16):
+        robot.second(turn=0.0)
+    since = tuple(robot.wheels)
+    for _ in range(3):
+        robot.second(0.05, 0.0, slips=True)
+    assert robot.way.spun(since) == pytest.approx(robot.now - 3.0, abs=0.35)
+    assert robot.second(0.0, spinning=True) is not None
+    robot.second(0.0)
+    robot.believed = robot.true.copy()                                  # the jump back, 15 cm
+    for _ in range(4):
+        back = robot.second(0.0)
+        assert back is not None and math.dist(back[0, :2], robot.true[:2]) < 1e-6
+        assert np.hypot(*np.diff(back[:, :2], axis=0).T).sum() == pytest.approx(0.30, abs=0.03)
+    there, seconds = robot.true.copy(), 0
+    while robot.way.going:
+        robot.second(-0.05, 0.0)
+        seconds += 1
+    assert 0.23 < math.dist(there[:2], robot.true[:2]) < 0.31 and seconds < 8
+    shut = OnTheFloor()                                                 # the gate stays shut: it does not wait for ever
+    for _ in range(16):
+        shut.second()
+    shut.way.spun(tuple(shut.wheels))
+    shut.second(0.0, spinning=True)
+    assert next(s for s in range(1, 20) if shut.second(0.0) is None) in (8, 9)
+    assert shut.second(0.0, spinning=True) is not None                  # but it still knows the way for the next time
+
+
+def test_the_way_it_came_stays_known_from_the_door_to_the_floor_and_back():
+    robot, way, now = [], WayBack(), 0.0
+    for along in np.arange(0.30, 1.001, 0.05):                          # straight out of the door; after 0.65 m it is at no door
+        now += 1.0
+        pose = (*map(float, THERE.world(along, 0.02)), THERE.yaw)
+        robot.append(pose)
+        way.drive(now, *pose)
+        assert way.ask(now, at(along, 0.02) if along < 0.66 else on_the_floor(pose)) is None
+        if 0.66 < along < 0.72:
+            back = way.ask(now + 0.1, on_the_floor(pose), True)         # its wheels spin 2 cm behind the end of the door
+            assert np.hypot(*np.diff(back[:, :2], axis=0).T).sum() == pytest.approx(0.30, abs=0.03)
+            assert np.abs(THERE.local(back[:, :2])[:, 1] - 0.02).max() < 1e-6 and back[-1, 2] == pytest.approx(THERE.yaw)
+            way.stuck_at, way.tries = None, []
+    assert len(way.track) == len(robot)
+    way.ask(now + 1.0, at(1.0, 0.02))                                   # and seen from the door again
+    assert np.array(way.track)[:, 1] == pytest.approx(np.arange(0.30, 1.001, 0.05), abs=1e-6)
+
+
+def test_between_the_posts_it_waits_for_a_fresh_measurement_but_not_for_ever():
+    robot = Drive().comes()
+    assert at(0.2).between_the_posts and not at(0.5).between_the_posts and not on_the_floor((0.2, 0.0, 0.0)).between_the_posts
+    stale = at(*robot.true, fresh=False)
+    assert robot.way.ask(robot.now + 1.0, stale, True) is None and robot.way.soon(robot.now + 1.0)
+    assert all(robot.way.ask(robot.now + s, stale, True) is None for s in (2.0, 3.0, 4.0, 5.0, 6.5))
+    assert not robot.way.soon(robot.now + 6.5)                          # now it is said that the wheels spin
+    assert robot.way.ask(robot.now + 7.0, at(*robot.true), True) is not None
+    robot = Drive().comes()
+    robot.way.ask(robot.now + 1.0, stale, False)
+    assert not robot.way.soon(robot.now + 1.0)                          # it is not stuck
+
+
+def test_the_wheels_begin_to_spin_when_they_turn_again_not_when_the_robot_came_there():
+    robot = OnTheFloor()
+    for _ in range(16):
+        robot.second(turn=0.0)
+    since = tuple(robot.wheels)
+    for _ in range(20):
+        robot.second(0.0)                                               # it waits there for 20 s
+    left = robot.now
+    for _ in range(2):
+        robot.second(0.05, 0.0, slips=True)
+    assert robot.way.spun(since) == pytest.approx(left, abs=0.4)
+
+
+def test_a_new_drive_may_try_again_and_a_place_far_away_is_no_way():
+    robot, tries = OnTheFloor(), 0
+    for _ in range(12):
+        robot.second(turn=0.0)
+    for _ in range(40):
+        if robot.second(0.0, spinning=True) is not None:
+            tries += 1
+            while robot.way.going:
+                robot.second(-0.05, 0.0)
+            for _ in range(5):
+                robot.second(0.05, 0.0)
+    assert tries == 3
+    robot.now += 5.0                                                    # the next mission, from the same place
+    for _ in range(3):
+        robot.second(0.05, 0.0)
+    assert robot.second(0.0, spinning=True) is not None
+    carried = OnTheFloor()
+    for _ in range(12):
+        carried.second()
+    carried.believed += (0.8, 0.0, 0.0)
+    assert carried.second(0.0, spinning=True) is None and len(carried.way.track) == 1
+
+
 def test_where_the_robot_is_at_a_door_and_where_it_may_go_back():
     doors, scan = narrow_door()
     doors.set_path(slanted())
@@ -783,6 +923,10 @@ def test_where_the_robot_is_at_a_door_and_where_it_may_go_back():
     # On the threshold all the way, behind it not back onto it, and with the arms just out of the posts not back in between.
     for along, most in ((0.20, 0.30), (0.33, 0.06), (0.45, 0.08), (0.60, 0.23)):
         assert doors.spot((*doors.passages[0].seen.world(along), 0.0)).most == pytest.approx(most), along
+    assert doors.where((1.7, 1.0, 0.0), True).in_a_door and doors.where((0.2, 1.0, 0.0)).place is None
+    doors.passages[0].fresh = False                                     # it cannot be measured just now
+    assert doors.where((1.9, 1.0, 0.0), True).in_a_door                 # between the posts it waits for that
+    assert doors.where((1.5, 1.0, 0.0), True).place is None and doors.where((1.5, 1.0, 0.0)).place is not None
     wide = DoorPath(wall(WALL_X, 1.0), HALF_CELL)
     wide.set_path(slanted())
     wide.look((1.0, 0.7), scan_of(WALL_X, 1.0))

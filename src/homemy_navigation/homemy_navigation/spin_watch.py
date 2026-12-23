@@ -5,7 +5,8 @@ says that it drives, and Nav2's progress checker, which knows only the odometry,
 
 The LiDAR knows better: a robot that has moved sees everything from another place. Every few centimetres of odometry this
 compares the present scan with the one before: does it fit better to a robot that has moved as the wheels say, or to one
-that has stood still? Two such comparisons in a row must agree. Without enough to see it says nothing.
+that has stood still? Two such comparisons in a row must agree, or one and a localization that trusts its position no
+longer. Without enough to see it says nothing.
 """
 
 from __future__ import annotations
@@ -30,7 +31,18 @@ class SpinWatch:
     def reset(self) -> None:
         self.before, self.found, self.since = None, 0, None
 
-    def look(self, x: float, y: float, yaw: float, angles: np.ndarray, ranges: np.ndarray, lidar_x: float = 0.0) -> bool:
+    def lost(self, *now, lidar_x: float = 0.0) -> bool:
+        """The localization trusts the position no longer. Is it because the wheels spin? now: as for ``look``.
+
+        It looks at once, on half the way, and one look is enough.
+        """
+
+        self.look(*now, lidar_x=lidar_x, part=0.5)
+        if self.found:
+            self.found = max(self.found, self.times)
+        return self.spinning
+
+    def look(self, x: float, y: float, yaw: float, angles: np.ndarray, ranges: np.ndarray, lidar_x: float = 0.0, part: float = 1.0) -> bool:
         """Odometry of the axle and the scan from the same moment; ranges with nan or inf where nothing was seen."""
 
         if self.before is None:
@@ -38,7 +50,7 @@ class SpinWatch:
             return self.spinning
         a, b, c, old_angles, old = self.before
         turned = math.remainder(yaw - c, 2.0 * math.pi)
-        if math.hypot(x - a, y - b) < self.distance and abs(turned) < self.angle:
+        if math.hypot(x - a, y - b) < part * self.distance and abs(turned) < part * self.angle:
             return self.spinning
         self.before = x, y, yaw, np.array(angles, dtype=float), np.array(ranges, dtype=float)
         share = moved_share((a, b, c), (x, y, yaw), old_angles, old, np.asarray(angles, dtype=float), np.asarray(ranges, dtype=float),

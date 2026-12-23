@@ -7,13 +7,14 @@ self-returns, blind-sector mask), and the search must find each pose again.
 
 import math
 import pathlib
+import time
 
 import numpy as np
 import pytest
 import yaml
 
 from homemy_lidar_bringup.scan_mask_core import apply_mask, build_sectors
-from homemy_navigation.global_scan_matcher import MapScorer, search_global_pose
+from homemy_navigation.global_scan_matcher import MapScorer, search_global_pose, search_nearby
 from homemy_navigation.relocalization_core import SearchConfig, SearchPlanner
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry
 
@@ -110,6 +111,22 @@ def test_search_finds_the_pose_and_two_scans_agree(world, geometry, sectors, sco
     assert math.hypot(found.x_m - pose[0], found.y_m - pose[1]) <= 0.08
     yaw_error = math.atan2(math.sin(found.yaw_rad - pose[2]), math.cos(found.yaw_rad - pose[2]))
     assert abs(math.degrees(yaw_error)) <= 3.0
+
+
+@pytest.mark.parametrize("pose", [(6.2, 0.6, 0.0), (7.0, 0.9, 2.5), (0.6, 0.5, 2.0), (5.4, 3.0, 1.2), (8.3, 2.2, 0.0)])
+@pytest.mark.parametrize("off", [(0.0, 0.0, 0.0), (0.08, -0.06, 9.0), (-0.10, 0.05, -12.0)])
+def test_near_a_known_place_the_exact_pose_is_found_at_once(world, geometry, sectors, scorer, pose, off):
+    """After its wheels have spun the robot stands a few centimetres and up to ten degrees beside where it was."""
+
+    points = scan_points(world, sectors, pose, np.random.default_rng(7))
+    guess = pose[0] + off[0], pose[1] + off[1], pose[2] + math.radians(off[2])
+    started = time.perf_counter()
+    found = search_nearby(scorer, points, pose=guess, laser_translation_x=geometry.lidar_xy[0],
+                          laser_translation_y=geometry.lidar_xy[1], laser_yaw_rad=0.0)
+    assert time.perf_counter() - started < 1.5                          # 0.1 s; the gate waits for it
+    assert math.hypot(found.x_m - pose[0], found.y_m - pose[1]) <= 0.04
+    assert abs(math.degrees(math.remainder(found.yaw_rad - pose[2], 2 * math.pi))) <= 1.5       # the map has cells of 5 cm
+    assert found.endpoint_within_0_15_m_ratio > 0.9
 
 
 def test_a_fully_symmetric_room_is_refused(geometry):

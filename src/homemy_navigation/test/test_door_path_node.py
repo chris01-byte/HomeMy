@@ -337,6 +337,42 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
     assert np.ptp(way[:, 0]) == pytest.approx(0.50, abs=0.07)            # without the 15 cm that the wheels only spun
 
 
+@pytest.mark.parametrize("allowed", [True, False])
+def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monkeypatch, allowed):
+    """Owner decision 2026-12-23. The odometry runs on, but the LiDAR sees the same picture. No door is near."""
+
+    clock, edge = [100.0], 0.60
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map, node.lidar_x, node.may_go_back_on_floor = grid(), LIDAR_X, allowed
+    told = []
+    node.spin_pub.publish = told.append
+
+    def drive(x, truth):
+        for part in np.linspace(-0.045, 0.0, 10):
+            message = Odometry()
+            message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, DOOR_Y
+            message.pose.pose.orientation.w = 1.0
+            node._on_odom(message)
+            node._on_scan(scan(node, truth(x + part), DOOR_Y))
+        stand(node, truth(x), DOOR_Y)
+        node.scan = scan(node, truth(x), DOOR_Y)
+        path, _ = ask(node, planned())
+        clock[0] += 1.0
+        return path, json.loads(node.told)
+
+    for x in np.arange(0.0, edge + 0.01, 0.05):
+        assert drive(float(x), lambda v: v)[1]["controller"] == "FollowPath"
+    said = [drive(edge + 0.05 * i, lambda v: edge) for i in range(1, 7)]
+    if not allowed:
+        assert said[-1][1]["waiting"] == "wheels spin" and all(status["controller"] != "Back" for _, status in said)
+        return
+    since = told[0]
+    assert since.stamp.sec + since.stamp.nanosec * 1e-9 == pytest.approx(112.0, abs=1.1)    # when it reached the edge
+    [back, status] = next(s for s in said if s[1]["controller"] == "Back")
+    assert status["waiting"] == "" and back.poses[0].pose.position.x == pytest.approx(edge, abs=0.01)
+    assert back.poses[-1].pose.position.x == pytest.approx(edge - 0.45, abs=0.04)           # 15 cm behind the 30 cm, the goal tolerance
+
+
 def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_tries_again(node, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])

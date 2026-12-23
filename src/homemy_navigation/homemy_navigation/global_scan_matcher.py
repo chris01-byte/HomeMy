@@ -14,6 +14,7 @@ src/robot_navigation/robot_navigation/global_scan_matcher.py, Commit 05439c7
 - Die Schrittweite der groben Suche richtet sich nach der Kartenaufloesung
   (rund 0,10 bis 0,12 m) statt fest vier Zellen, weil HomeMy-Karten 5 cm
   statt 3 cm Raster haben.
+- ``search_nearby`` sucht nur um eine bekannte Lage herum.
 """
 
 from dataclasses import dataclass
@@ -334,6 +335,42 @@ def search_global_pose(
         raise RuntimeError('Keine zwei unterscheidbaren Scan-Hypothesen gefunden')
     return SearchResult(
         candidates=candidates, valid_scan_points=int(points.shape[0]))
+
+
+def search_nearby(
+        scorer: MapScorer, laser_points: np.ndarray, *,
+        laser_translation_x: float, laser_translation_y: float,
+        laser_yaw_rad: float, pose: Tuple[float, float, float],
+        reach_m: float = 0.12, reach_deg: float = 14.0) -> ScanCandidate:
+    """Die Lage nahe einer bekannten, an der der Scan am besten passt.
+
+    Erst in Schritten von 3 cm und 1 Grad, dann von 1 cm und 0,25 Grad. Das
+    dauert rund 0,1 s, die Suche auf der ganzen Karte mehrere Sekunden.
+    """
+    points = np.asarray(laser_points, dtype=np.float64)
+    best, found = np.asarray(pose, dtype=np.float64), None
+    for step, reach, step_deg, deg, beams, rays in (
+            (0.03, reach_m, 1.0, reach_deg, COARSE_RAYS, 48),
+            (0.01, 0.02, 0.25, 1.0, REFINE_RAYS, 120)):
+        away = np.arange(-reach, reach + 1e-6, step)
+        turn = np.radians(np.arange(-deg, deg + 1e-6, step_deg))
+        x, y, yaw = (best[i] + offset.ravel() for i, offset in enumerate(
+            np.meshgrid(away, away, turn, indexing='ij')))
+        endpoints = transform_points(
+            select_evenly(points, beams), laser_translation_x,
+            laser_translation_y, laser_yaw_rad)
+        free = build_ray_samples(
+            points, laser_translation_x, laser_translation_y, laser_yaw_rad,
+            rays)
+        scores, ratios = scorer.score(x, y, yaw, endpoints, free)
+        i = int(np.argmax(scores))
+        best = np.array((x[i], y[i], yaw[i]))
+        found = ScanCandidate(
+            x_m=float(x[i]), y_m=float(y[i]),
+            yaw_rad=math.atan2(math.sin(yaw[i]), math.cos(yaw[i])),
+            score=float(scores[i]),
+            endpoint_within_0_15_m_ratio=float(ratios[i]))
+    return found
 
 
 def result_is_accepted(

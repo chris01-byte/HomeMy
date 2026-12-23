@@ -15,7 +15,12 @@ The one owner of slam_toolbox, map_server, and AMCL (all lifecycle nodes):
   the place where the current scan fits (global_scan_matcher, ported from
   Amadeus). Two searches on different scans must agree; then AMCL starts
   there. A search without a result is repeated after a pause; nothing
-  latches.
+  latches;
+- when door_path reports that the wheels have been spinning since some
+  moment, for example at the edge of a carpet, the robot still stands where it
+  was trusted to be before that moment. It may have turned a little: the
+  position is trusted no longer, which stops the robot, and AMCL starts again
+  where the scan fits best near that place.
 
 It publishes ``/homemy/localization/ready`` (std_msgs/Bool, 5 Hz) only while
 navigating, with AMCL confident and the scan agreeing with the map
@@ -45,11 +50,11 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from slam_toolbox.srv import Pause, Reset
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Header, String
 from std_srvs.srv import Empty
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_global_pose
+from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_global_pose, search_nearby
 from homemy_navigation.relocalization_core import STATE_SEARCHING, SearchConfig, SearchPlanner
 from homemy_navigation.localization_core import (
     MODE_IDLE,
@@ -61,6 +66,7 @@ from homemy_navigation.localization_core import (
     StaleObstacles,
     ReadinessConfig,
     ReadinessGuard,
+    TrustedWay,
     SavedMapRef,
     desired_mode,
     load_last_pose,
@@ -113,6 +119,9 @@ class LocalizationManager(Node):
         declare("nomotion_updates", 30)
         declare("nomotion_period_s", 0.5)
         # Global search (relocalization_core.SearchConfig).
+        declare("wheels_spin_topic", "/homemy/door_path/wheels_spin_since")
+        declare("spin_sigma_xy_m", 0.05)
+        declare("spin_sigma_yaw_deg", 2.0)
         declare("odom_topic", "/odom")
         declare("search_start_after_s", 5.0)
         declare("search_minimum_scan_points", 200)
@@ -140,6 +149,8 @@ class LocalizationManager(Node):
         self.check_period_s = float(value("check_period_s"))
         self.handover_sigma = (float(value("handover_sigma_xy_m")), float(value("handover_sigma_yaw_deg")))
         self.stored_sigma = (float(value("stored_sigma_xy_m")), float(value("stored_sigma_yaw_deg")))
+        self.spin_sigma = (float(value("spin_sigma_xy_m")), float(value("spin_sigma_yaw_deg")))
+        self.trusted, self.spun_from, self.spun_at = TrustedWay(), None, 0.0      # the pose before the wheels spun, until it is matched
         self.save_pose_period_s = float(value("save_pose_period_s"))
         self.service_timeout_s = float(value("service_timeout_s"))
         self.nomotion_updates = int(value("nomotion_updates"))
@@ -228,6 +239,7 @@ class LocalizationManager(Node):
         self.create_subscription(PoseWithCovarianceStamped, str(value("amcl_pose_topic")), self._on_amcl_pose, 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, 10)
+        self.create_subscription(Header, str(value("wheels_spin_topic")), self._on_wheels_spin, 10)
         self.create_timer(0.2, self._tick)
 
     # ------------------------------------------------------------ inputs
@@ -282,6 +294,31 @@ class LocalizationManager(Node):
                 or abs(twist.angular.z) > self.standstill[1]):
             self.moving_at = now
 
+    def _on_wheels_spin(self, message: Header) -> None:
+        before = self.trusted.at(message.stamp.sec + message.stamp.nanosec * 1e-9)
+        if self.mode == MODE_NAVIGATION and self.target is None and before is not None:
+            self.spun_from, self.spun_at = before, time.monotonic()
+            self.guard.reset("wheels_spun")
+
+    def _match_after_spin(self, now: float) -> None:
+        """As soon as the robot has come to rest and there is a scan from there."""
+
+        if self.spun_from is None:
+            return
+        if self.mode != MODE_NAVIGATION or self.target is not None or now - self.spun_at > 5.0:
+            self.spun_from = None                       # the search of the whole map takes over
+            return
+        if self.moving_at is None or self.latest_scan_at is None or self.latest_scan_at < self.moving_at + 0.4:
+            return
+        before, self.spun_from = self.spun_from, None
+        laser, scorer = self._laser_in_base(), self._ensure_scorer()
+        points = self._scan_points_in_laser_frame(self.latest_scan)
+        if laser is None or scorer is None or len(points) < self.planner.config.minimum_scan_points:
+            return
+        found = search_nearby(scorer, points, pose=before, **laser)
+        if found.endpoint_within_0_15_m_ratio >= self.planner.config.minimum_endpoint_ratio:
+            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near where the wheels began to spin")
+
     def _standing_still(self, now: float) -> bool:
         if self.odom_at is None or self.moving_at is None or now - self.odom_at > 1.0:
             return False
@@ -291,7 +328,7 @@ class LocalizationManager(Node):
         now = time.monotonic()
         self.latest_scan = message
         self.latest_scan_at = now
-        if self.mode != MODE_NAVIGATION or self.target is not None or self._ensure_index() is None:
+        if self.mode != MODE_NAVIGATION or self.target is not None or self.spun_from is not None or self._ensure_index() is None:
             return
         if now - self.last_check_at < self.check_period_s:
             return
@@ -353,6 +390,19 @@ class LocalizationManager(Node):
         limit = min(message.range_max, self.search_max_range_m)
         valid = np.isfinite(ranges) & (ranges >= max(message.range_min, 0.1)) & (ranges <= limit)
         return np.stack((ranges[valid] * np.cos(angles[valid]), ranges[valid] * np.sin(angles[valid])), axis=1)
+
+    def _laser_in_base(self) -> Optional[dict]:
+        """Where the LiDAR of the latest scan sits on the robot, as the searches want it."""
+
+        if self.latest_scan is None:
+            return None
+        try:
+            transform = self.tf_buffer.lookup_transform(self.base_frame, self.latest_scan.header.frame_id, rclpy.time.Time())
+        except TransformException:
+            return None
+        t, q = transform.transform.translation, transform.transform.rotation
+        return dict(laser_translation_x=float(t.x), laser_translation_y=float(t.y),
+                    laser_yaw_rad=yaw_from_quaternion(q.x, q.y, q.z, q.w))
 
     def _ensure_scorer(self) -> Optional[MapScorer]:
         if self.latest_map is None:
@@ -419,9 +469,8 @@ class LocalizationManager(Node):
         scorer = self._ensure_scorer()
         if scorer is None:
             return
-        try:
-            transform = self.tf_buffer.lookup_transform(self.base_frame, scan.header.frame_id, rclpy.time.Time())
-        except TransformException:
+        laser = self._laser_in_base()
+        if laser is None:
             return
         points = self._scan_points_in_laser_frame(scan)
         reference = self.not_trusted_since
@@ -430,15 +479,10 @@ class LocalizationManager(Node):
         not_trusted_for = None if self.initial_pose_sent_at is None else now - reference
         if not self.planner.may_start(now, not_trusted_for, self._standing_still(now), len(points)):
             return
-        t = transform.transform.translation
-        q = transform.transform.rotation
-        laser_yaw = yaw_from_quaternion(q.x, q.y, q.z, q.w)
         self.planner.note_started()
         self.search_scan_stamp = stamp
         self.get_logger().info(f"Position not trusted; searching the whole map (attempt {self.planner.attempts}).")
-        self.search_future = self.search_pool.submit(
-            search_global_pose, scorer, points,
-            laser_translation_x=float(t.x), laser_translation_y=float(t.y), laser_yaw_rad=laser_yaw)
+        self.search_future = self.search_pool.submit(search_global_pose, scorer, points, **laser)
 
     # ------------------------------------------------------------ steps
 
@@ -598,6 +642,7 @@ class LocalizationManager(Node):
                 self._plan(wanted)
                 self._run_steps(now)
 
+        self._match_after_spin(now)
         ready = self.mode == MODE_NAVIGATION and self.target is None and self.guard.is_ready(now)
         if ready:
             todo = self.obstacles.step(now, self.clear_client.service_is_ready(), self.clearing is not None and self.clearing.done())
@@ -612,14 +657,15 @@ class LocalizationManager(Node):
             self.nomotion_client.call_async(Empty.Request())
         self.ready_pub.publish(Bool(data=bool(ready)))
         self._search_tick(now, ready)
-        if ready and self.loaded is not None and now - self.last_pose_saved_at >= self.save_pose_period_s:
-            pose = self._robot_pose()
-            if pose is not None:
-                try:
-                    save_last_pose(self.last_pose_file, self.loaded.fingerprint, pose, time.time())
-                    self.last_pose_saved_at = now
-                except OSError as error:
-                    self.get_logger().warning(f"Last pose not stored: {error}")
+        pose = self._robot_pose() if ready and self.loaded is not None else None
+        if pose is not None:
+            self.trusted.add(self.get_clock().now().nanoseconds * 1e-9, pose)
+        if pose is not None and now - self.last_pose_saved_at >= self.save_pose_period_s:
+            try:
+                save_last_pose(self.last_pose_file, self.loaded.fingerprint, pose, time.time())
+                self.last_pose_saved_at = now
+            except OSError as error:
+                self.get_logger().warning(f"Last pose not stored: {error}")
         self._publish_status(now, ready)
 
     def _run_steps(self, now: float) -> None:

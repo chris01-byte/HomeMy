@@ -320,7 +320,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if abs(w) < 0.10 and len(wohnung.klinken):
                         regel.look_beside((kx, ky, kg), lagen(wohnung.l2(x, y, g, rng), kx, ky, kg))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
-                    ging, rueck = zurueck.going, zurueck.ask(t, regel.spot((kx, ky, kg)), raeder.spinning)
+                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning)
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:

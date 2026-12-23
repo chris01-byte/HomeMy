@@ -13,9 +13,9 @@ through it twice without turning. Near a narrow door the node names the controll
 With the Unitree L2 (/l2/standing_out) the way to and from a door also keeps clear of what the small LiDAR cannot see,
 such as an open drawer or a table top, and leads round the handle of an open door.
 
-Stuck in a door for 8 s, the robot goes back at most 30 cm on the way it has just come, at 0.05 m/s, and tries again.
-When its wheels spin and that does not help, or anywhere else, such as at the edge of a carpet, the path ends where it
-stands, and the status says so ("wheels spin"): the mission manager ends the mission with that reason.
+Stuck in a door for 8 s, or anywhere with spinning wheels, such as at the edge of a carpet, the robot goes back at most
+30 cm on the way it has just come, at 0.05 m/s, and tries again. When its wheels spin and that does not help, the path
+ends where it stands, and the status says so ("wheels spin"): the mission manager ends the mission with that reason.
 
 On the measured line through a narrow door it tells the motion gate how little room is enough beside the robot.
 
@@ -39,7 +39,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import LaserScan, PointCloud2
-from std_msgs.msg import Float32, String
+from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone
@@ -139,12 +139,14 @@ class DoorPathNode(Node):
         declare("settle_s", 1.0)                # so long after turning the L2's points beside a door are not trusted
         declare("evade_handles", True)          # false: straight on beside a door handle, the stop zones of the L2 hold the robot
         declare("go_back", True)                # false: stuck in a door it stands until the mission gives up
+        declare("go_back_on_floor", True)       # false: when the wheels spin away from doors as well, at the edge of a carpet
         declare("robot_height_m", 1.40)         # as in the costmap layer of the L2
         value = lambda name: self.get_parameter(name).value         # noqa: E731
         self.base_frame, self.scan_range = str(value("base_frame")), float(value("scan_range_m"))
         self.scan_timeout = float(value("scan_timeout_s"))
         self.turning_from, self.yaw_rate = float(value("turning_rps")), 0.0
         self.evade, self.may_go_back = bool(value("evade_handles")), bool(value("go_back"))
+        self.may_go_back_on_floor = bool(value("go_back_on_floor"))
         self.settle, self.turned_at = Duration(seconds=float(value("settle_s"))), None
         self.tf = Buffer(node=self)
         self.tf_listener = TransformListener(self.tf, self)
@@ -157,10 +159,12 @@ class DoorPathNode(Node):
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
+        self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
+        self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
         self.side_for, self.fitted_at = Duration(seconds=float(value("side_margin_s"))), None
         self.create_timer(0.2, self._tell_side_margin)
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
@@ -168,6 +172,7 @@ class DoorPathNode(Node):
         self.told = ""
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
+        self.position_known = False
 
     def _on_map(self, message: OccupancyGrid) -> None:
         self.map, self.doors = message, None
@@ -181,13 +186,26 @@ class DoorPathNode(Node):
                 self.lidar_x = self._pose(self.base_frame, message.header.frame_id, Time())[0]
             except TransformException:
                 return
+        before = self.wheels.spinning
+        if self.wheels.look(*self.at, *self._beams(message), lidar_x=self.lidar_x) and not before:
+            self._spin()
+
+    @staticmethod
+    def _beams(message: LaserScan) -> tuple:
         step = max(1, len(message.ranges) // 540)
         ranges = np.asarray(message.ranges, dtype=float)[::step]
-        angles = message.angle_min + np.arange(len(ranges)) * step * message.angle_increment
-        before = self.wheels.spinning
-        if self.wheels.look(*self.at, angles, np.where(np.isfinite(ranges), ranges, np.nan), self.lidar_x) and not before:
-            self.get_logger().warning("The wheels turn, but the robot does not move: the LiDAR sees the same picture.")
-            self.way_back.spun(self.wheels.since)
+        return message.angle_min + np.arange(len(ranges)) * step * message.angle_increment, np.where(np.isfinite(ranges), ranges, np.nan)
+
+    def _on_ready(self, message: Bool) -> None:
+        lost, self.position_known = self.position_known and not message.data, message.data
+        if (lost and self.scan is not None and self.lidar_x is not None and self.at is not None and not self.wheels.spinning
+                and self.wheels.lost(*self.at, *self._beams(self.scan), lidar_x=self.lidar_x)):
+            self._spin()
+
+    def _spin(self) -> None:
+        self.get_logger().warning("The wheels turn, but the robot does not move: the LiDAR sees the same picture.")
+        if (began := self.way_back.spun(self.wheels.since)) is not None:
+            self.spin_pub.publish(Header(stamp=Time(nanoseconds=round(began * 1e9)).to_msg()))
 
     def _on_cloud(self, message: PointCloud2) -> None:
         self.cloud = message
@@ -204,19 +222,22 @@ class DoorPathNode(Node):
         return self.get_clock().now().nanoseconds * 1e-9
 
     def _go_back(self, original: Path, robot: tuple) -> Optional[Path]:
-        """The way back while the robot is stuck in a door, else None (WayBack)."""
+        """The way back while the robot is stuck in a door or its wheels spin, else None (WayBack)."""
 
         went = self.way_back.going
-        way = self.way_back.ask(self._seconds(), self.doors.spot(robot) if self.may_go_back else None, self.wheels.spinning)
+        spot = self.doors.where(robot, self.wheels.spinning)
+        way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning,
+                                self.may_go_back if spot.in_a_door else self.may_go_back_on_floor)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
             if went:
                 self.doors.start_again()
-                self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries the door again.")
+                self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again.")
             return None
         if not went:
-            self.get_logger().info(f"Stuck in a door: goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
+            why = "Stuck in a door" if spot.in_a_door else "The wheels spin"
+            self.get_logger().info(f"{why}: goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
         return back_path(way, self.beyond, original)
 
     def _pose(self, frame: str, child: str, stamp: Time) -> tuple:
@@ -273,7 +294,7 @@ class DoorPathNode(Node):
         if back is None and self.doors.last is None:
             result = self.doors.result(robot, points, more)             # it has gone back: anew from here
         if back is None and self.wheels.spinning:
-            self.spins, back = True, standing(robot, original)
+            self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
         self.fitted_at = self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,

@@ -81,6 +81,8 @@ Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je
 
 **Klemmt er in einer Tür**, 8 s ohne Fortschritt oder mit durchdrehenden Rädern, setzt er höchstens 30 cm auf seiner eigenen Spur zurück, mit 0,05 m/s, und versucht es neu, je Tür dreimal (Entscheidung des Projektinhabers, 23.12.2026). Die Spur ist die, die der Laser zwischen den Pfosten gemessen hat; die Räder melden auf einer Schwelle Drehungen, die es nicht gab. Sind die Arme schon hinter den Pfosten, setzt er nur so weit zurück, dass sie nicht wieder dazwischengeraten, und sind die Stützrollen über die Schwelle, nicht wieder darauf. Nur der Regler `Back` darf rückwärts fahren. Ob die Räder durchdrehen, sagt `spin_watch.py`: Die Radlage meldet Fahrt, der Laser sieht aber dasselbe Bild.
 
+**An einer Teppichkante** und überall sonst außerhalb von Türen setzt er genauso zurück, aber nur, wenn die Räder durchdrehen (Entscheidung des Projektinhabers, 23.12.2026; aus mit `go_back_on_floor: false`). Steht er bloß, ist vielleicht jemand im Weg, und er wartet. Beim Durchdrehen läuft die geglaubte Position ohne ihn weiter. `door_path` meldet deshalb, seit wann die Räder drehen, und `localization_manager` findet ihn dort wieder, wo er vorher stand: Er vergleicht den Scan nur in der Nähe mit der Karte, das dauert 0,1 s statt mehrerer Sekunden. Hilft das Zurücksetzen dreimal nicht, endet der Auftrag mit `wheels_spin`.
+
 Zahlen dazu: `docs/decisions/2026-12-23-door-handles-and-backing-up.md`.
 
 Bei breiteren Türen bleibt im Zweifel der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.

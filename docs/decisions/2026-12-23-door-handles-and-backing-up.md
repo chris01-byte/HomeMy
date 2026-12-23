@@ -15,7 +15,7 @@ This happens at the worst place. The casters come to the threshold when the axle
 ## Owner Decisions
 
 - The doors are 0.68 m wide, the robot may evade the handle to the side.
-- Stuck in a door, HomeMy may go back up to 30 cm on the way it has just come.
+- Stuck in a door, HomeMy may go back up to 30 cm on the way it has just come. Later on the same day: also at the edge of a carpet, when its wheels spin.
 - In a measured door it may come within 1 cm at the sides, in the narrowest within 0.5 cm (`2026-12-23-doors-measured-by-lidar.md`).
 
 ## Decision
@@ -30,7 +30,9 @@ This happens at the worst place. The casters come to the threshold when the axle
 
 **Going back** (`WayBack`). When the robot has not moved for 8 s on the line through a door although it should drive, or when its wheels spin there, it goes back on the way it has just come: at 0.05 m/s, up to 30 cm, at most three times for each door, and never further back than 30 cm from where it was stuck first. That way is where the LiDAR has seen the robot between the posts, not what the wheels remember, and it must not be older than 60 s. Stuck at the threshold, the arms are still beside the posts, and it goes back all the way. Once they have left the posts, it goes back only so far that they do not come in between them again, and once the casters are over the threshold, only so far that they do not come onto it again. It starts only from a fresh measurement. The controller `Back` is the only one that may drive backwards, and `min_velocity` of the smoother is -0.05 m/s instead of 0.
 
-**Spinning wheels** (`spin_watch.py`). Every 6 cm of odometry the present scan is compared with the one before: does it fit better to a robot that has moved, or to one that has stood still? Twice in a row "stood still" means that the wheels spin.
+**Spinning wheels** (`spin_watch.py`). Every 6 cm of odometry the present scan is compared with the one before: does it fit better to a robot that has moved, or to one that has stood still? Twice in a row "stood still" means that the wheels spin, or once, if the localization has just lost its trust.
+
+**At the edge of a carpet**, or anywhere else away from doors, the robot goes back only when its wheels spin. When it merely stands, somebody may be in front of it, and it waits. Where it came from is then what the localization says. That needs one step more: with spinning wheels the position runs on without the robot, is trusted no longer, and the motion gate closes, so in the first try it went back 0 cm. But the robot still stands where it was when they began. `door_path` tells since when (`/homemy/door_path/wheels_spin_since`); `localization_manager` takes the last trusted pose from before, waits until the robot is at rest, and matches the scan to the map around that place (12 cm, 14 degrees, 0.1 s). About 3 s later the gate is open again, with the right position. The search of the whole map, which did that before, takes 13 to 20 s.
 
 ### Protection
 
@@ -42,7 +44,7 @@ Every command still passes the governor, the collision monitor, and the stop lat
 - The motion gate keeps 3 cm behind the robot with the small LiDAR.
 - In a measured narrow door the L2 guards what stands out, the small LiDAR guards posts and leaf (`src/homemy_l2/PROTECTION.md`).
 
-**When the wheels spin and going back does not help, or anywhere else** (the edge of a carpet), the robot stops and the mission ends with the result `wheels_spin`, which the app shows. Going back is allowed only in doors.
+**When going back does not help**, three times at the same place, the robot stops and the mission ends with the result `wheels_spin`, which the app shows.
 
 ## Evidence
 
@@ -95,5 +97,6 @@ Tests: `test_door_path.py`, `test_door_path_node.py`, `test_spin_watch.py`, `tes
 ## Rollback
 
 - Handle: parameter `evade_handles: false` of `door_path`. The L2 then stops the robot in front of it.
-- Going back: parameter `go_back: false` of `door_path`. The robot then stands until the mission gives up, as before. To be safe against any other source, set `min_velocity` of the velocity smoother to `[0.0, 0.0, -0.25]` as well.
+- Going back away from doors: parameter `go_back_on_floor: false` of `door_path`.
+- Going back in doors: parameter `go_back: false` of `door_path`. The robot then stands until the mission gives up, as before. To be safe against any other source, set `min_velocity` of the velocity smoother to `[0.0, 0.0, -0.25]` as well.
 - Zone `creep_back`: remove it from `velocity_polygons` in `homemy_l2/config/nav2_l2.yaml`; the old zone `back` takes over.

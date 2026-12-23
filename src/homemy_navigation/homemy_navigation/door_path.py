@@ -19,7 +19,8 @@ LiDAR does not see it, the L2 does. Between the posts the robot stays in the mid
 handle it moves over to the other side, as far as it must and as there is room (``Jut``, ``Lane``).
 
 Stuck in a door all the same, for example after a slip on the threshold, the robot goes back up to 0.30 m on the way it
-has just come and tries again (``WayBack``; owner decision 2026-12-23).
+has just come and tries again. It does so anywhere else, too, when its wheels spin, for example at the edge of a carpet
+(``WayBack``; owner decisions 2026-12-23).
 
 The module commands nothing and checks nothing for safety: the controller, the costmaps, and the motion gate treat
 the new path like any other.
@@ -70,6 +71,7 @@ class Limits:
     over_to: float = 0.27               # and so far behind its back they are off it: until then the robot does not steer
     arms_behind: float = 0.17           # m behind the back of the wall the hanging arms have left the posts, and 3 cm
     back_age: float = 60.0              # s since it came that way; afterwards somebody may stand behind it
+    back_after_spin: float = 8.0        # s until it rolls: when the wheels have spun, the position has to be found again first
     back_tries: int = 3                 # for each door
     max_shift: float = 0.12             # a measured middle further from the map's is something else
     max_turn: float = math.radians(12.0)
@@ -739,22 +741,46 @@ class Passage:
 
 @dataclass(frozen=True)
 class Spot:
-    """Where the robot is at a door, as the LiDAR measures it."""
+    """Where the robot is at a door, as the LiDAR measures it, or ``on_the_floor``."""
 
-    place: tuple                        # (x, y) of the door on the map
+    place: Optional[tuple]              # (x, y) of the door on the map, None: at no door
     door: Door                          # as measured, in the frame of the path
     pose: tuple                         # (along, across, yaw) of the robot relative to that door
     tight: bool = True                  # on the line through it, and not waiting in front of it: here it may go back
     most: float = Limits.back           # so far
     fresh: bool = True                  # measured just now, not while turning
 
+    @property
+    def in_a_door(self) -> bool:
+        return self.place is not None and self.tight
+
+    @property
+    def between_the_posts(self) -> bool:
+        """The arms are or soon would be: there only a fresh measurement of the door is exact enough to go back."""
+
+        return self.place is not None and -0.30 < self.pose[0] < 0.30
+
+
+FLOOR = Door(0.0, 0.0, 0.0, 0.0)          # no door: the frame of the map itself
+
+
+def on_the_floor(robot, limits: Limits = Limits()) -> Spot:
+    """The robot (x, y, yaw) is at no door. How it came is what the localization says."""
+
+    return Spot(None, FLOOR, tuple(map(float, robot)), most=limits.back)
+
 
 class WayBack:
-    """Backs the robot out of a door in which it is stuck, on the way it has just come and nowhere else.
+    """Backs the robot out of a door in which it is stuck, or off the edge of a carpet at which its wheels spin, on the
+    way it has just come and nowhere else (owner decisions, 2026-12-23).
 
     Where that way lies is measured against the door, not counted by the wheels. A threshold turns the robot without the
     wheels noticing, and wheels that slip report turns that never happened. On the way that the wheels remembered, the
-    robot went back up to 25 degrees askew, with one arm against the post (simulation, 2026-12-23).
+    robot went back up to 25 degrees askew, with one arm against the post (simulation, 2026-12-23). Away from doors the
+    localization says where it came from; there is more room.
+
+    In a door it also goes back when it does not get on for ``stuck_after``. Elsewhere it does not: somebody may stand in
+    front of it, and then it waits.
 
     After going back it forgets what lies further back: however often it gets stuck, it never goes back further than
     ``Limits.back`` from where it was stuck first.
@@ -764,12 +790,14 @@ class WayBack:
         self.limits = limits
         self.wheels: List[tuple] = []           # (time, x, y, yaw) of the odometry, one per centimetre or 0.02 rad
         self.track: List[tuple] = []            # (time, along, across, yaw) relative to the door, one every 3 cm or more
-        self.place: Optional[tuple] = None      # (x, y) of that door
+        self.place, self.door = None, FLOOR     # (x, y) of that door on the map and as measured last; None at no door
         self.asked_at = self.asked_since = None
         self.stuck_at: Optional[float] = None   # time, while it goes back
-        self.tries: List[tuple] = []            # (x, y) of the doors, one entry for each time
+        self.tries: List[tuple] = []            # (x, y) of the doors and carpet edges of this drive, one entry for each time
         self.gone, self.most = 0.0, limits.back # so far back until now, and at most this time, m
         self.stood = False                      # it still stands at the end of the track, whatever its position says now
+        self.rolled = 0.0                       # so far the wheels have turned backwards since it wants to go back, m
+        self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
 
     def drive(self, now: float, x: float, y: float, yaw: float) -> None:
         """Position from the odometry, as often as it comes."""
@@ -778,6 +806,7 @@ class WayBack:
             _, a, b, c = self.wheels[-1]
             if math.hypot(x - a, y - b) < 0.01 and abs(math.remainder(yaw - c, 2.0 * math.pi)) < 0.02:
                 return
+            self.rolled += max(0.0, (a - x) * math.cos(c) + (b - y) * math.sin(c))
         self.wheels.append((now, x, y, yaw))
         if len(self.wheels) > 400:
             del self.wheels[:200]
@@ -792,56 +821,90 @@ class WayBack:
         return (math.hypot(here[1] - before[1], here[2] - before[2]) > self.limits.progress
                 or abs(math.remainder(here[3] - before[3], 2.0 * math.pi)) > self.limits.progress)
 
-    def spun(self, since: tuple) -> None:
+    def spun(self, since: tuple) -> Optional[float]:
         """The wheels have turned without moving the robot since the odometry said (x, y, yaw): it still stands there.
 
-        So what was added to the way since then is no way.
+        So what was added to the way since then is no way. Returns the time at which that was.
         """
 
-        if self.stuck_at is not None or not self.wheels:
-            return
-        began = next((p[0] for p in self.wheels if math.hypot(p[1] - since[0], p[2] - since[1]) < 0.015), self.wheels[-1][0])
-        self.track = [p for p in self.track if p[0] <= began + 0.5]
-        self.stood = True
+        if not self.wheels:
+            return None
+        there = next((i for i in range(len(self.wheels) - 1, -1, -1) if math.dist(self.wheels[i][1:3], since[:2]) < 0.015), len(self.wheels) - 1)
+        began, left = self.wheels[there][0], self.wheels[min(there + 1, len(self.wheels) - 1)][0]
+        if left - began > 1.0:                  # it had been standing there before the wheels began to turn
+            began = left
+        if self.stuck_at is None:
+            self.track = [p for p in self.track if p[0] <= began + 0.5]
+            self.stood = True
+        return began
 
-    def ask(self, now: float, spot: Optional[Spot], spinning: bool = False) -> Optional[np.ndarray]:
+    def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
-        Once a second while the robot navigates. spot: ``DoorPath.spot``, None away from doors. spinning: its wheels spin
-        (spin_watch.py), so it is stuck although the odometry moves.
+        Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
+        (spin_watch.py), so it is stuck although the odometry moves. allowed: may it begin to go back here?
         """
 
         if self.asked_at is None or now - self.asked_at > 3.0:
-            self.asked_since = now
+            self.asked_since, self.tries = now, []      # a new drive
         self.asked_at = now
+        if spot is not None:
+            self._seen_from(spot)
+        # The localization puts the position right while the robot waits to go back. Until it rolls, it stands where it stood.
+        self.stood = self.stood and (spinning or self.going and self.rolled < 0.02)
+        if self.stood and spot is not None and spot.fresh and self.track:
+            self.track = self._ends_here(spot)
         if spot is not None and self.stuck_at is None:
-            if self.stood and spot.fresh and self.track and self.place == spot.place:
-                # How deep the robot is in the door may come from the wheels, and then it is too far now.
-                too_far, self.stood = spot.pose[0] - self.track[-1][1], False
-                self.track = [(t, along + too_far, across, yaw) for t, along, across, yaw in self.track]
             self._remember(now, spot)
         if self.stuck_at is None:
             stands = now - self.asked_since >= self.limits.stuck_after and not self._moved(now, self.limits.stuck_after)
-            if (spot is None or not spot.tight or not spot.fresh or not (spinning or stands) or now - self.track[-1][0] > self.limits.back_age
-                    or sum(math.dist(spot.place, t) < 0.5 for t in self.tries) >= self.limits.back_tries):
+            waits, self.waits = self.waits, None
+            if spot is None or not allowed or not (spinning or stands and spot.in_a_door):
                 return None
-            self.stuck_at, self.gone, self.most = now, 0.0, spot.most
+            here = spot.place or spot.pose[:2]
+            if now - self.track[-1][0] > self.limits.back_age or sum(math.dist(here, t) < 0.5 for t in self.tries) >= self.limits.back_tries:
+                return None
+            if not spot.fresh:
+                self.waits = waits or now
+                return None
+            self.stuck_at, self.gone, self.most, self.rolled = now, 0.0, spot.most, 0.0
             if len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least:
                 self.stuck_at = None
                 return None
-            self.tries.append(spot.place)
+            self.tries.append(here)
             return way
-        way = self._way(spot) if spot is not None and spot.place == self.place else np.empty((0, 3))
-        if self.gone >= self.limits.back_enough * self.most or now - self.stuck_at > 3.0 and not self._moved(now, 3.0) or now - self.stuck_at > 15.0 or len(way) < 2:
-            self.stuck_at, self.track = None, []        # what lies further back is over
+        way = self._way(spot) if spot is not None else np.empty((0, 3))
+        patience = self.limits.back_after_spin if self.stood else 3.0
+        if (self.gone >= self.limits.back_enough * self.most or len(way) < 2 or now - self.stuck_at > 20.0
+                or now - self.stuck_at > patience and not self._moved(now, 3.0)):
+            self.stuck_at, self.stood = None, False
+            if self.rolled >= 0.02:
+                self.track = []                 # what lies further back is over; if it did not get away, the way is still there
             if spot is not None:
                 self._remember(now, spot)
             return None
         return way
 
-    def _remember(self, now: float, spot: Spot) -> None:
+    def _ends_here(self, spot: Spot) -> List[tuple]:
+        """The same way, but it ends where the robot is said to be now: its wheels have turned on, it has not moved."""
+
+        _, a, b, c = self.track[-1]
+        if spot.place is not None:              # the posts tell direction and distance, only how deep it is comes from the wheels
+            return [(t, along + spot.pose[0] - a, across, yaw) for t, along, across, yaw in self.track]
+        before, after = Door(a, b, c, 0.0), Door(*spot.pose, 0.0)
+        return [(t, *map(float, after.world(*before.local([(x, y)])[0])), yaw + after.yaw - c) for t, x, y, yaw in self.track]
+
+    def _seen_from(self, spot: Spot) -> None:
+        """It has come to a door or left one: the same way, but in the frame of that door or of the map."""
+
         if self.place != spot.place:
-            self.place, self.track = spot.place, []
+            self.track = [(t, *map(float, spot.door.local([self.door.world(a, b)])[0]), yaw + self.door.yaw - spot.door.yaw)
+                          for t, a, b, yaw in self.track]
+        self.place, self.door = spot.place, spot.door
+
+    def _remember(self, now: float, spot: Spot) -> None:
+        if self.track and math.dist(self.track[-1][1:3], spot.pose[:2]) > 0.30:
+            self.track = []                     # carried, driven by hand, or found again somewhere else: it did not come that way
         if self.track and math.dist(self.track[-1][1:3], spot.pose[:2]) < 0.03:
             return                              # turning on the spot is no way, and neither is the noise of standing still
         self.track = [*self.track[-99:], (now, *spot.pose)]
@@ -868,6 +931,11 @@ class WayBack:
     @property
     def going(self) -> bool:
         return self.stuck_at is not None
+
+    def soon(self, now: float) -> bool:
+        """It will go back as soon as the door is measured afresh. Not for ever: turning on, it may never be."""
+
+        return self.waits is not None and now - self.waits < 5.0
 
 
 class DoorPath:
@@ -1012,6 +1080,14 @@ class DoorPath:
                          if (room := pose[0] - p.far() - away) >= self.limits.back_least), self.limits.back)
             return Spot((p.door.x, p.door.y), p.seen, pose, tight, most, p.fresh)
         return None
+
+    def where(self, robot, spinning: bool = False) -> Spot:
+        """``spot``, or the floor: at no door, or its wheels spin beside a door that cannot be measured just now."""
+
+        spot = self.spot(robot)
+        if spot is None or spinning and not spot.fresh and not spot.between_the_posts:
+            return on_the_floor(robot, self.limits)
+        return spot
 
     def start_again(self) -> None:
         """The robot has gone back: the path begins anew where it stands now."""

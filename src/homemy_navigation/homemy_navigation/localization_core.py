@@ -19,8 +19,9 @@ import json
 import math
 import os
 import tempfile
+from collections import deque
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple
+from typing import Deque, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -196,6 +197,29 @@ class ReadinessGuard:
             self.reset("check_stale")
             return False
         return True
+
+
+class TrustedWay:
+    """Where the robot was while its position was trusted, for the last seconds.
+
+    When its wheels spin, the position runs on without it and is trusted no longer. But the robot still stands where it
+    was when they began, and that is known.
+    """
+
+    def __init__(self, keep_s: float = 15.0, gap_s: float = 2.0) -> None:
+        self.keep_s, self.gap_s = keep_s, gap_s
+        self.poses: Deque[Tuple[float, Tuple[float, float, float]]] = deque()
+
+    def add(self, stamp: float, pose: Tuple[float, float, float]) -> None:
+        self.poses.append((stamp, pose))
+        while stamp - self.poses[0][0] > self.keep_s:
+            self.poses.popleft()
+
+    def at(self, stamp: float) -> Optional[Tuple[float, float, float]]:
+        """The last trusted pose not later than stamp, None if that was long before."""
+
+        found = next(((t, pose) for t, pose in reversed(self.poses) if t <= stamp), None)
+        return found[1] if found is not None and stamp - found[0] <= self.gap_s else None
 
 
 def sigmas_from_covariance(covariance: Sequence[float]) -> Tuple[float, float]:

@@ -55,6 +55,23 @@ def test_after_the_wheels_grip_again_it_is_over_and_it_knows_where_it_began():
     assert not watch.spinning and watch.since is None
 
 
+def test_one_look_is_enough_when_the_position_is_trusted_no_longer():
+    rng = np.random.default_rng(3)
+
+    def sees(x, yaw, truth):
+        return x, 0.0, yaw, ANGLES, room(*truth, rng)
+
+    for turned in (0.0, math.radians(4.0)):                             # straight on, or it says that it turns on the spot
+        watch = SpinWatch()
+        watch.look(*sees(0.0, 0.0, (0.0, 0.0, 0.0)), lidar_x=LIDAR_X)
+        watch.look(*sees(0.07, 0.0, (0.07, 0.0, 0.0)), lidar_x=LIDAR_X)
+        assert not watch.lost(*sees(0.12, 0.0, (0.12, 0.0, 0.0)), lidar_x=LIDAR_X)              # it has moved: another trouble
+        x = 0.12 if turned else 0.17
+        assert not watch.look(*sees(x, turned, (0.12, 0.0, 0.0)), lidar_x=LIDAR_X)              # too little for the usual look
+        assert watch.lost(*sees(x, turned, (0.12, 0.0, 0.0)), lidar_x=LIDAR_X)
+        assert watch.spinning and watch.since[0] == pytest.approx(0.12)
+
+
 def test_with_too_little_to_see_it_says_nothing():
     assert drive(SpinWatch(), True, seen=0.04) is None                  # a handful of beams
     along = dict(walls=(-50.0, 50.0, -0.6, 0.6))                        # a corridor without an end in sight
