@@ -58,9 +58,12 @@ class Zone:
     turning: tuple              # rad/s
 
     def holds(self, x, y):
-        """Is the point inside? The zones are convex and listed anticlockwise."""
-        corners = zip(self.points, self.points[1:] + self.points[:1])
-        return all((bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0 for (ax, ay), (bx, by) in corners)
+        """Is the point inside? As Nav2 decides it: how often does a ray from there to the front cross the outline?"""
+        inside = False
+        for (ax, ay), (bx, by) in zip(self.points, self.points[1:] + self.points[:1]):
+            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                inside = not inside
+        return inside
 
 
 def rectangle(front, rear, side=SIDE + SIDE_MARGIN):
@@ -68,14 +71,20 @@ def rectangle(front, rear, side=SIDE + SIDE_MARGIN):
 
 
 TAIL = 0.28                     # m, half width at the rear: the base is narrower than the hanging arms
+ARMS_FRONT = 0.055              # m, front edge of the hanging arms, hardware/arm-body-model/homemy.yaml
 ARMS_END = -0.06                # m, behind the hanging arms
 CUT = 0.08                      # m cut off the rear corners: those of the base are round, radius 0.10 m
 
 
-def forward_zone(front, rear, side):
-    """Like the robot narrower behind the arms, with round corners: a door post beside the rear is out of the way."""
-    left = [(front, side), (ARMS_END, side), (round(rear + CUT, 2), TAIL), (rear, round(TAIL - CUT, 2))]
-    return [(front, -side), *left, *((x, -y) for x, y in reversed(left[1:]))]
+def forward_zone(front, rear, side, arms=None):
+    """Like the robot narrower behind the arms, with round corners: a door post beside the rear is out of the way.
+
+    arms: so far ahead the zone is as wide as the hanging arms, in front of that only as the base (TAIL). Without it, a
+    door handle stopped the robot while its arms were still 20 cm away from it and it was about to move aside.
+    """
+    nose = [(front, side)] if arms is None else [(front, TAIL), (arms, TAIL), (arms, side)]
+    left = [*nose, (ARMS_END, side), (round(rear + CUT, 2), TAIL), (rear, round(TAIL - CUT, 2))]
+    return [(left[0][0], -left[0][1]), *left, *((x, -y) for x, y in reversed(left[1:]))]
 
 
 def rear_zone(rear, side):
@@ -98,7 +107,8 @@ def zones():
     found, slower = [], 0.0
     for name, speed in zip(("creep", "slow", "normal", "fast"), SPEEDS):
         found.append(Zone(name, forward_zone(up(FRONT + stopping_distance(speed)), -up(-REAR + MARGIN),
-                                             up(SIDE + SIDE_MARGINS[name])),
+                                             up(SIDE + SIDE_MARGINS[name]),
+                                             up(ARMS_FRONT + stopping_distance(speed)) if name == "creep" else None),
                           (slower, speed), turn))
         slower = speed
     found.append(Zone("creep_back", rear_zone(-up(-REAR + stopping_distance(SPEEDS[0])), up(SIDE + SIDE_MARGINS["creep"])),

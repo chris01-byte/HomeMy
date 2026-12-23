@@ -40,6 +40,16 @@ def test_every_zone_holds_the_robot_and_the_distance_to_stop():
         assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
 
 
+def test_the_slowest_zone_is_as_wide_as_the_arms_only_as_far_as_they_come():
+    """A door handle beside the way, 0.32 m from the middle: the robot must stop for it in front of an arm, not in front of the base."""
+
+    creep, slow = zones()[:2]
+    ahead = 0.055 + stopping_distance(creep.linear[1])                  # the front edge of the hanging arms
+    assert all(creep.holds(x, y) for x in np.arange(-0.05, ahead, 0.01) for y in (0.32, -0.32))
+    assert not any(creep.holds(x, y) for x in np.arange(ahead + 0.01, 0.4, 0.01) for y in (0.32, -0.32))
+    assert creep.holds(FRONT + 0.04, 0.27) and slow.holds(FRONT + 0.04, 0.32)       # the base, and faster drives
+
+
 def test_creeping_back_looks_only_behind_the_arms():
     """A door handle 2 cm beside or in front of an arm must not hold the robot there."""
     [zone] = [z for z in zones() if z.name == "creep_back"]

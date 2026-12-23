@@ -81,7 +81,7 @@ collision_monitor:
       holonomic: false
       velocity_polygons: [creep, slow, normal, fast, creep_back, turn, back, other]
       creep:                            # also while standing; slow enough to reach a table
-        points: "[[0.25, -0.33], [0.25, 0.33], [-0.06, 0.33], [-0.16, 0.28], [-0.24, 0.2], [-0.24, -0.2], [-0.16, -0.28], [-0.06, -0.33]]"
+        points: "[[0.25, -0.28], [0.25, 0.28], [0.11, 0.28], [0.11, 0.33], [-0.06, 0.33], [-0.16, 0.28], [-0.24, 0.2], [-0.24, -0.2], [-0.16, -0.28], [-0.06, -0.33], [0.11, -0.33], [0.11, -0.28]]"
         linear_min: 0.0
         linear_max: 0.05
         theta_min: -0.3

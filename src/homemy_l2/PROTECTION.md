@@ -34,7 +34,10 @@ Creeping back at up to 0.05 m/s, only what is behind the arms counts: 5 cm behin
 What is beside or in front of an arm is where the arm has just been. The latch allows backwards only on the way the
 robot has just come, 30 cm at most.
 
-Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way.
+Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way. Up to 0.05 m/s
+the same holds ahead of the arms: the zone is as wide as they are only as far as they come before the robot stands,
+4 cm in front of them, and beyond that as wide as the base. A door handle therefore stops the robot in front of an arm,
+no longer 20 cm before, when it is about to go round it.
 
 **In a narrow door that has just been measured** HomeMy has 3 cm on each side, and the L2, which measures to 1 or 2 cm,
 would stop it there again and again. While `door_path` says that the robot is on the measured line, posts and leaf are
