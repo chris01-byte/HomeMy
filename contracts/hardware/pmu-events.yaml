@@ -1,5 +1,5 @@
 # PMU-Ereigniskennungen. Teil des Vertrags contracts/hardware/pmu-can-interface.md.
-# Status: proposed, Stand 2026-12-18.
+# Status: proposed, Stand 2026-12-23.
 #
 # code: 16 bit, Gruppe im oberen Byte. Linux bildet daraus E-PWR-<code hex> (contracts/ros/system-lifecycle.md).
 # stufe: info | warnung | stopp (Antriebe gesperrt) | fehler (Antriebe gesperrt, Fehlerzustand) | abschalten
@@ -71,6 +71,7 @@ ereignisse:
   # 0x09 Selbsttest und Bus
   - {code: 0x0901, name: CAN_BUS_OFF, bezeichnung: "CAN-Bus gestört", stufe: warnung, loeschen: auto, wert: "Anzahl seit dem Start", quelle: Vertrag}
   - {code: 0x0902, name: SELF_TEST_FAILED, bezeichnung: "Selbsttest fehlgeschlagen", stufe: fehler, loeschen: neustart, wert: "Nummer der Prüfung", quelle: Vertrag}
-  - {code: 0x0903, name: MEAS_INVALID, bezeichnung: "Messwert fehlt", stufe: fehler, loeschen: auto, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus", quelle: "FW-30, FW-31"}
+  - {code: 0x0903, name: MEAS_INVALID, bezeichnung: "Messwert fehlt", stufe: fehler, loeschen: auto, wert: "1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus, 4 Systembus passt nicht zur Akkuspannung, 5 Abgleichspeicher des INA228 beschädigt, 6 INA228 über 10 % Lesefehler", quelle: "FW-30, FW-31"}
   - {code: 0x0904, name: RECORDING_SAVED, bezeichnung: "Aufzeichnung gespeichert", stufe: info, loeschen: auto, wert: "Speicherplatz der Aufzeichnung", quelle: "Datenschreiber 2026-12-19"}
+  - {code: 0x0906, name: MEAS_DISTURBED, bezeichnung: "Messung gestört (Lesefehler am INA228)", stufe: warnung, loeschen: auto, wert: "Anteil der Lesefehler in den letzten 10 s, 0,1 %", quelle: FW-30}
   - {code: 0x0905, name: RECORDING_FAILED, bezeichnung: "Aufzeichnung fehlgeschlagen", stufe: warnung, loeschen: auto, wert: "-", quelle: "Datenschreiber 2026-12-19"}

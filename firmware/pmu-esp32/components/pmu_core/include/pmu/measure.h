@@ -26,6 +26,8 @@ typedef struct {
     int32_t charge_ma;   /* Hall sensor, positive = into the battery */
     int32_t th20_dc, th21_dc, j15_dc, ina_dc;
     int32_t rest_mv;     /* battery voltage without the load drop (FW-43) */
+    uint16_t ina_error_permille;   /* failed INA228 cycles in the last 10 s */
+    bool ina_memory_fault;         /* INA228 reports a damaged calibration memory */
 } pmu_meas_t;
 
 int32_t pmu_bus_mv(int32_t adc_mv, int64_t gain_ppm, int32_t offset_mv);

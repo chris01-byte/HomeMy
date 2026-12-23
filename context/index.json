@@ -149,9 +149,15 @@
       ]
     },
     "pmu-can": {
-      "when": "CAN messages between Linux and the PMU: heartbeat, status, measurements, events, commands, parameter access, event log, firmware update over CAN",
+      "when": "CAN messages between Linux and the PMU: heartbeat, status, measurements, events, commands, parameter access, event log, bulk transfer",
       "files": [
         "contracts/hardware/pmu-can-interface.md"
+      ]
+    },
+    "pmu-behavior": {
+      "when": "What the PMU does: shutdown and update sequence, threshold checks, planned and immediate stops, conditions for enabling motion, LED state, failure behavior",
+      "files": [
+        "contracts/hardware/pmu-behavior.md"
       ]
     },
     "pmu-parameters": {

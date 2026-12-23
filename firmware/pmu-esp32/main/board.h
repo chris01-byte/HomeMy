@@ -29,4 +29,3 @@ void board_read(pmu_raw_t *raw);
 void board_write(const pmu_pins_t *pins);
 /* Freezes ESP_MAIN_HOLD for a restart (PMU_RESTART, rollback). */
 void board_hold_for_restart(void);
-uint32_t board_ina_errors(void);

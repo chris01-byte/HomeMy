@@ -226,6 +226,40 @@ static void test_monitor(void)
     x = normal();
     run(&m, &p, &x, &e, &t, t + 2100);
     CHECK(!m.meas_invalid && !m.t_sensor_invalid && !pmu_ev_active(&e, PMU_EV_MEAS_INVALID));
+
+    /* A dead divider reads 0 V: found by comparing with the battery voltage, while current flows. */
+    x.sys_mv = 0;
+    run(&m, &p, &x, &e, &t, t + 900);
+    CHECK(!m.meas_invalid);
+    run(&m, &p, &x, &e, &t, t + 200);
+    CHECK(m.meas_invalid && pmu_monitor_stop_now(&m));
+    x = normal();
+    x.sys_mv = 45500;                                           /* braking lifts the bus above the battery: normal */
+    run(&m, &p, &x, &e, &t, t + 1100);
+    CHECK(!m.meas_invalid);
+    x = normal();
+    x.sys_mv = 200; x.batt_ma = 3;                              /* main switch open (bench supply at J11): no fault */
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(!m.meas_invalid && pmu_main_open(&x));
+    x.batt_ma = PMU_MEAS_INVALID;
+    CHECK(!pmu_main_open(&x));
+
+    /* A sensor far below the INA228 chip temperature has lost contact with the board or its wire is damaged. */
+    x = normal();
+    x.th21_dc = 40;                                             /* 4 degC against 40 degC */
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(m.t_sensor_invalid);
+
+    /* A short gap of the battery values does not restart a running delay. */
+    x = normal();
+    run(&m, &p, &x, &e, &t, t + 2100);
+    CHECK(!m.t_sensor_invalid && m.i_stage == 0);
+    uint32_t t0 = t;
+    for (; m.i_stage < 2 && t < t0 + 5000; t += 10) {
+        x.batt_ma = (t / 10) % 20 < 3 ? PMU_MEAS_INVALID : 52000;
+        pmu_monitor_update(&m, &p, &x, &e, t);
+    }
+    CHECK(m.i_stage == 2 && t - t0 <= 2100);
 }
 
 /* ---- power lifecycle ---------------------------------------------------------------------------------------- */

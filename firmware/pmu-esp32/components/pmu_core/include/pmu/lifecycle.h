@@ -1,7 +1,7 @@
 #pragma once
 /*
  * Power lifecycle of the PMU: self-hold, Linux start window, heartbeat loss, controlled shutdown, idle power-off
- * and the displayed LED state (FW-10 to FW-15, FW-21, contracts/hardware/pmu-can-interface.md "Sequences").
+ * and the displayed LED state (FW-10 to FW-15, FW-21, contracts/hardware/pmu-behavior.md).
  * Hardware access stays outside: the caller drives ESP_MAIN_HOLD from out.main_hold.
  */
 #include <stdbool.h>

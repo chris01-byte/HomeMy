@@ -1,0 +1,31 @@
+# PMU Behavior Contract
+
+Status: proposed (2026-12-23). Part of `pmu-can-interface.md`, which defines the messages; parameters and events are named as in `pmu-parameters.yaml` and `pmu-events.yaml`. Requirements: `hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn).
+
+Owner: project owner. Implementers: PMU firmware (`firmware/pmu-esp32`, board Rev A4) and the Linux PMU service. Tested only on a PC, against the simulated PMU and in the ESP32 emulator; nothing has run on hardware.
+
+## Sequences
+
+**Firmware update over CAN** (FW-82, FW-83). Linux stops motion with MOTION_STOP_PLANNED and waits for LOCKED. Then UPDATE_BEGIN, UPDATE_DATA until complete, UPDATE_END. Linux sends PMU_RESTART; the PMU holds `ESP_MAIN_HOLD` with the pin hold function and starts the new image in "pending verify" state. The new image runs its self-test and reports `firmware_version`. Linux compares the version and sends UPDATE_CONFIRM within `update_confirm_s`. Without confirmation, or if the self-test fails, the PMU restarts into the previous image (UPDATE_ROLLED_BACK). While an update runs, motion inhibit bit 12 is set. An interrupted transfer never selects the partial image. A blank module and a failed recovery are programmed over J21.
+
+**Controlled shutdown** (FW-11, FW-12). Triggers: short button press, SHUTDOWN_REQUEST, undervoltage stage 3, temperature stage 3, idle power-off. The PMU sets SHUTDOWN_PENDING and state SHUTTING_DOWN, stops motion as planned, waits for POWEROFF_READY and then `poweroff_after_ready_ms`, logs POWER_OFF and releases `ESP_MAIN_HOLD`. After `shutdown_timeout_s` from the trigger it releases the hold regardless (SHUTDOWN_TIMEOUT). If Linux never sent a valid heartbeat since power-on, the PMU does not wait for POWEROFF_READY. Idle power-off: Linux READY or READY_LIMITED with a valid heartbeat and motion LOCKED, continuously for `idle_poweroff_min` (0 = never).
+
+**Threshold checks.** Every check has a delay filter with the delay of its parameter in both directions; temperature stages clear only below threshold minus `t_hysteresis_dc`. A filter may trip up to one sample period early. Undervoltage uses the voltage without load drop, the dip check the measured voltage, overvoltage the highest of battery, SYS bus and MOTION bus. A missing value neither trips nor clears a check; its running delay goes on. The last good INA228 value stands in for up to 50 ms. MEAS_INVALID is raised when an INA228, SYS or MOTION reading is missing for 1 s, when the SYS bus lies more than 3 V below the battery for 1 s although the main switch is closed (a dead channel reads 0 V), when the INA228 reports a damaged calibration memory, or when 10 % of its readings failed in the last 10 s; from 1 % on MEAS_DISTURBED warns. An invalid TH20 or TH21, or one more than 35 K below the INA228 chip temperature, raises T_SENSOR_INVALID; an unplugged J15 sensor is not a fault.
+
+**Planned stops by the PMU.** Undervoltage stage 2 or SoC below `soc_dock_permille` set GO_TO_DOCK. Temperature stage 2, charging (FW-91) and a missing chopper-ready signal below `ov_no_chopper_stop_mv` use the planned stop. The chopper control is supplied from the motion bus, so it can report ready only after the gate is open. During enabling the PMU waits up to `chop_ready_wait_ms` after the bus ramp for the ready signal; without it the gate closes at once (CHOP_NOT_READY) before anything has moved. If the signal is lost while ENABLED (filtered by `chop_ready_wait_ms`), motion stops as planned, and immediately above `ov_no_chopper_stop_mv` (E13). All other stop reasons lock motion immediately; the arms may drop (FW-64).
+
+**Displayed LED state**, in this order: SHUTTING_DOWN during the shutdown sequence; FAULT if an event of severity fehler or abschalten is active (this includes LINUX_START_TIMEOUT) or the heartbeat was lost after it had been valid; otherwise the Linux lifecycle state while the heartbeat is valid, else BOOTING. Green (READY) is never shown without a valid heartbeat.
+
+## Failure Behavior
+
+| Failure | PMU behavior |
+|---|---|
+| Heartbeat missing, late or with a frozen counter | HEARTBEAT_LOST, motion locked immediately, `ESP_WDI` no longer served (hardware locks motion after 1.36–1.84 s as backstop); after `linux_lost_poweroff_min` the PMU switches off (LINUX_LOST_POWEROFF) |
+| Linux never reports after power-on | LED BOOTING, after `linux_start_timeout_s` LINUX_START_TIMEOUT and FAULT; power stays on, the button still shuts down |
+| CAN bus-off | CAN_BUS_OFF, automatic recovery; no heartbeat meanwhile, so motion is locked |
+| Malformed frame in the PMU range | ignored, counted |
+| Flash write fails | STORAGE_ERROR, active values unchanged, event |
+| Update interrupted or power lost | previous image stays active |
+| New firmware not confirmed | rollback to the previous image |
+
+Loss of the PMU messages is always fail-safe on the PMU side: without a heartbeat, motion stays locked.

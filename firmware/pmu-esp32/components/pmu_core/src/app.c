@@ -340,6 +340,8 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
     x->th20_dc = pmu_ntc_dc(r->adc_th20_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
     x->th21_dc = pmu_ntc_dc(r->adc_th21_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(NTC_R25_OHM), P(NTC_BETA_K));
     x->j15_dc = pmu_ntc_dc(r->adc_j15_mv, PMU_NTC_SUPPLY_MV, PMU_NTC_PULLUP_OHM, P(CHOP_NTC_R25_OHM), P(CHOP_NTC_BETA_K));
+    x->ina_error_permille = r->ina_error_permille;
+    x->ina_memory_fault = r->ina_memory_fault;
     x->rest_mv = pmu_rest_mv(x->batt_mv, x->batt_ma, P(SOURCE_RESISTANCE_MOHM));
 }
 

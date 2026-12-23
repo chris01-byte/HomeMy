@@ -9,6 +9,7 @@
 
 #include "pmu/battery.h"
 #include "pmu/events.h"
+#include "pmu/ina228.h"
 #include "pmu/isotp.h"
 #include "pmu/lifecycle.h"
 #include "pmu/measure.h"
@@ -35,6 +36,8 @@ typedef struct {
     /* Voltages at the ESP32 pins; PMU_MEAS_INVALID if missing, PMU_ADC_OVERRANGE at the upper end of the range. */
     int32_t adc_sys_mv, adc_motion_mv, adc_imon_mv, adc_hall_mv, adc_th20_mv, adc_th21_mv, adc_j15_mv;
     uint16_t inputs;                  /* PMU_IN_* raw levels */
+    uint16_t ina_error_permille;      /* failed INA228 cycles in the last 10 s */
+    bool ina_memory_fault;            /* INA228 reports a damaged calibration memory */
 } pmu_raw_t;
 
 typedef struct {

@@ -33,8 +33,6 @@ static adc_channel_t chan[A_COUNT];
 static adc_cali_handle_t cali[A_COUNT];
 static i2c_master_bus_handle_t i2c_bus;
 static i2c_master_dev_handle_t ina;
-static bool ina_ok;
-static uint32_t ina_errors, ina_retry_ms;
 static bool wdi_level;
 
 void board_keep_main_hold(void)
@@ -51,65 +49,23 @@ void board_hold_for_restart(void)
     gpio_hold_en(PIN_MAIN_HOLD);
 }
 
-/* ---- INA228 ------------------------------------------------------------------------------------------------- */
-#define INA_CONFIG 0x00
-#define INA_ADC_CONFIG 0x01
-#define INA_VSHUNT 0x04
-#define INA_VBUS 0x05
-#define INA_DIETEMP 0x06
-#define INA_MANUFACTURER_ID 0x3E
-#define INA_DEVICE_ID 0x3F
-/* Continuous bus, shunt and temperature; 540 us each, 4 averages: one set every 6.5 ms. */
-#define INA_ADC_CONFIG_VALUE 0xF921u
-#define INA_VBUS_PPM 1015000u              /* R225 (15 kOhm) in front of the 1 MOhm VBUS input */
+/* ---- INA228: bus access for the driver in pmu_core (ina228.h) ------------------------------------------------ */
+#define INA_TIMEOUT_MS 5
 
-static bool ina_read(uint8_t reg, uint8_t *buf, size_t n)
+static bool ina_read(void *ctx, uint8_t reg, uint8_t *buf, size_t n)
 {
-    return i2c_master_transmit_receive(ina, &reg, 1, buf, n, 5) == ESP_OK;
+    (void)ctx;
+    return i2c_master_transmit_receive(ina, &reg, 1, buf, n, INA_TIMEOUT_MS) == ESP_OK;
 }
 
-static bool ina_write16(uint8_t reg, uint16_t v)
+static bool ina_write16(void *ctx, uint8_t reg, uint16_t v)
 {
+    (void)ctx;
     uint8_t b[3] = {reg, (uint8_t)(v >> 8), (uint8_t)v};
-    return i2c_master_transmit(ina, b, sizeof b, 5) == ESP_OK;
+    return i2c_master_transmit(ina, b, sizeof b, INA_TIMEOUT_MS) == ESP_OK;
 }
 
-static bool ina_setup(void)
-{
-    uint8_t m[2], d[2];
-    if (!ina_read(INA_MANUFACTURER_ID, m, 2) || !ina_read(INA_DEVICE_ID, d, 2)) return false;
-    if ((m[0] << 8 | m[1]) != 0x5449 || ((d[0] << 8 | d[1]) >> 4) != 0x228) {
-        ESP_LOGE(TAG, "INA228 not found (id %02x%02x %02x%02x)", m[0], m[1], d[0], d[1]);
-        return false;
-    }
-    /* ADCRANGE 0: +-163.84 mV, with the 0.5 mOhm shunt +-327.68 A (FIRMWARE_PLATINENDATEN.md). */
-    return ina_write16(INA_CONFIG, 0x0000) && ina_write16(INA_ADC_CONFIG, INA_ADC_CONFIG_VALUE);
-}
-
-static void ina_measure(pmu_raw_t *raw, uint32_t now_ms)
-{
-    raw->ina_mv = raw->ina_ma = raw->ina_dc = PMU_MEAS_INVALID;
-    if (!ina_ok) {
-        if ((int32_t)(now_ms - ina_retry_ms) < 0) return;
-        ina_retry_ms = now_ms + 1000;
-        ina_ok = ina_setup();
-        if (!ina_ok) return;
-    }
-    uint8_t v[3], s[3], t[2];
-    if (!ina_read(INA_VBUS, v, 3) || !ina_read(INA_VSHUNT, s, 3) || !ina_read(INA_DIETEMP, t, 2)) {
-        ina_errors++;
-        ina_ok = false;
-        return;
-    }
-    uint32_t vbus = ((uint32_t)v[0] << 16 | (uint32_t)v[1] << 8 | v[2]) >> 4;            /* 195.3125 uV */
-    int32_t vsh = (int32_t)(((uint32_t)s[0] << 24 | (uint32_t)s[1] << 16 | (uint32_t)s[2] << 8)) >> 12;  /* 312.5 nV */
-    int16_t temp = (int16_t)(t[0] << 8 | t[1]);                                            /* 7.8125 m degC */
-    raw->ina_mv = (int32_t)((uint64_t)vbus * 25u * INA_VBUS_PPM / 128u / 1000000u);
-    raw->ina_ma = vsh * 5 / 8;               /* 312.5 nV / 0.5 mOhm = 0.625 mA; positive = out of the battery */
-    raw->ina_dc = temp * 5 / 64;
-}
-
-uint32_t board_ina_errors(void) { return ina_errors; }
+static pmu_ina_t monitor;
 
 /* ---- init, read, write ------------------------------------------------------------------------------------- */
 #ifdef PMU_QEMU
@@ -119,13 +75,13 @@ void board_init(void)
     gpio_config_t out = {.pin_bit_mask = 1ULL << PIN_MOTION_REQUEST | 1ULL << PIN_MOTION_RESET | 1ULL << PIN_WDI,
                          .mode = GPIO_MODE_OUTPUT};
     gpio_config(&out);
-    (void)ina_measure;
 }
 void board_read(pmu_raw_t *raw)
 {
-    *raw = (pmu_raw_t){PMU_MEAS_INVALID, PMU_MEAS_INVALID, PMU_MEAS_INVALID, PMU_MEAS_INVALID, PMU_MEAS_INVALID,
-                       PMU_MEAS_INVALID, PMU_MEAS_INVALID, PMU_MEAS_INVALID, PMU_MEAS_INVALID, PMU_MEAS_INVALID,
-                       PMU_IN_IDLE};
+    const int32_t no = PMU_MEAS_INVALID;
+    *raw = (pmu_raw_t){.ina_mv = no, .ina_ma = no, .ina_dc = no, .adc_sys_mv = no, .adc_motion_mv = no,
+                       .adc_imon_mv = no, .adc_hall_mv = no, .adc_th20_mv = no, .adc_th21_mv = no, .adc_j15_mv = no,
+                       .inputs = PMU_IN_IDLE};
 }
 #else
 void board_init(void)
@@ -167,8 +123,7 @@ void board_init(void)
     i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = INA228_ADDR,
                               .scl_speed_hz = 100000};   /* about 48 cm of track and cable */
     ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus, &dc, &ina));
-    ina_ok = ina_setup();
-    if (!ina_ok) ESP_LOGE(TAG, "INA228 setup failed; battery values invalid until it answers");
+    pmu_ina_init(&monitor, (pmu_ina_bus_t){ina_read, ina_write16, NULL}, esp_log_timestamp());
 }
 
 static int32_t analog_mv(int i)
@@ -198,7 +153,9 @@ void board_read(pmu_raw_t *raw)
     raw->adc_motion_mv = analog_mv(A_MOTION);
     raw->adc_sys_mv = analog_mv(A_SYS);
     raw->adc_hall_mv = analog_mv(A_HALL);
-    ina_measure(raw, (uint32_t)(esp_log_timestamp()));
+    pmu_ina_measure(&monitor, esp_log_timestamp(), &raw->ina_mv, &raw->ina_ma, &raw->ina_dc);
+    raw->ina_error_permille = pmu_ina_error_permille(&monitor);
+    raw->ina_memory_fault = monitor.memory_fault;
 }
 
 #endif

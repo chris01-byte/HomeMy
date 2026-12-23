@@ -12,8 +12,20 @@ void pmu_monitor_init(pmu_monitor_t *m, uint32_t now_ms)
     memset(m, 0, sizeof *m);
     pmu_delay_t *all[] = {&m->f_uv[0], &m->f_uv[1], &m->f_uv[2], &m->f_dip, &m->f_ov_warn, &m->f_ov_stop, &m->f_i_warn,
                           &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp,
-                          &m->loss_batt, &m->loss_sys, &m->loss_motion};
+                          &m->loss_batt, &m->loss_sys, &m->loss_motion, &m->f_sys_batt};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) pmu_delay_init(all[i], now_ms);
+}
+
+/* Delay filter that keeps its state and its running delay while the value is missing. */
+static bool check(pmu_delay_t *d, bool valid, bool condition, uint32_t now, uint32_t on_ms, uint32_t off_ms)
+{
+    return valid ? pmu_delay_update(d, condition, now, on_ms, off_ms) : d->state;
+}
+
+bool pmu_main_open(const pmu_meas_t *x)
+{
+    return VALID(x->sys_mv) && VALID(x->batt_ma) && x->sys_mv < PMU_MAIN_OPEN_MV && x->batt_ma < PMU_MAIN_OPEN_MA &&
+           x->batt_ma > -PMU_MAIN_OPEN_MA;
 }
 
 static int32_t max3(int32_t a, int32_t b, int32_t c)
@@ -31,8 +43,17 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
     bool lb = pmu_delay_update(&m->loss_batt, !VALID(x->batt_mv) || !VALID(x->batt_ma), now, PMU_MEAS_LOSS_MS, 0);
     bool ls = pmu_delay_update(&m->loss_sys, !VALID(x->sys_mv), now, PMU_MEAS_LOSS_MS, 0);
     bool lm = pmu_delay_update(&m->loss_motion, !VALID(x->motion_mv), now, PMU_MEAS_LOSS_MS, 0);
-    m->meas_invalid = lb || ls || lm;
-    pmu_ev_set(e, PMU_EV_MEAS_INVALID, m->meas_invalid, lb ? 1 : ls ? 2 : 3, now);
+    /* A dead or stuck channel still delivers numbers: with the main switch closed the system bus cannot lie far
+     * below the battery (above it is normal while braking). */
+    bool both = VALID(x->sys_mv) && VALID(x->batt_mv);
+    bool sb = check(&m->f_sys_batt, both, both && x->sys_mv < x->batt_mv - PMU_SYS_BELOW_BATT_MV && !pmu_main_open(x),
+                    now, PMU_MEAS_LOSS_MS, PMU_MEAS_LOSS_MS);
+    bool ie = x->ina_error_permille >= PMU_INA_UNUSABLE_PERMILLE;
+    int32_t cause = lb ? PMU_MI_BATTERY : ls ? PMU_MI_SYS : lm ? PMU_MI_MOTION : sb ? PMU_MI_SYS_BATTERY
+                    : x->ina_memory_fault ? PMU_MI_INA_MEMORY : ie ? PMU_MI_INA_ERRORS : 0;
+    m->meas_invalid = cause != 0;
+    pmu_ev_set(e, PMU_EV_MEAS_INVALID, m->meas_invalid, cause, now);
+    pmu_ev_set(e, PMU_EV_MEAS_DISTURBED, x->ina_error_permille >= PMU_INA_DISTURBED_PERMILLE, x->ina_error_permille, now);
 
     /* Undervoltage stages on the voltage without load drop (FW-40, FW-43). */
     static const int thr[3] = {PMU_P_UV_WARN_MV, PMU_P_UV_DOCK_MV, PMU_P_UV_SHUTDOWN_MV};
@@ -41,51 +62,52 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
     m->uv_stage = 0;
     for (int k = 0; k < 3; k++) {
         uint32_t d = (uint32_t)pmu_param_get(p, dly[k]);
-        bool c = VALID(x->rest_mv) && x->rest_mv < pmu_param_get(p, thr[k]);
-        if (pmu_delay_update(&m->f_uv[k], c, now, d, d)) m->uv_stage = (uint8_t)(k + 1);
+        if (check(&m->f_uv[k], VALID(x->rest_mv), x->rest_mv < pmu_param_get(p, thr[k]), now, d, d))
+            m->uv_stage = (uint8_t)(k + 1);
         pmu_ev_set(e, uv_ev[k], m->f_uv[k].state, x->rest_mv, now);
     }
 
     /* Fast voltage dip on the measured voltage (FW-42). */
     uint32_t dd = (uint32_t)P(DIP_STOP_DELAY_MS);
-    m->dip = pmu_delay_update(&m->f_dip, VALID(x->batt_mv) && x->batt_mv < P(DIP_STOP_MV), now, dd, dd);
+    m->dip = check(&m->f_dip, VALID(x->batt_mv), x->batt_mv < P(DIP_STOP_MV), now, dd, dd);
     pmu_ev_set(e, PMU_EV_DIP_STOP, m->dip, x->batt_mv, now);
 
     /* Overvoltage on the highest of battery, system bus and motion bus (FW-44). */
     int32_t v = max3(x->batt_mv, x->sys_mv, x->motion_mv);
     uint32_t od = (uint32_t)P(OV_STOP_DELAY_MS);
-    m->ov_warning = pmu_delay_update(&m->f_ov_warn, VALID(v) && v > P(OV_WARN_MV), now, od, od);
-    m->ov_stop = pmu_delay_update(&m->f_ov_stop, VALID(v) && v > P(OV_STOP_MV), now, od, od);
+    m->ov_warning = check(&m->f_ov_warn, VALID(v), v > P(OV_WARN_MV), now, od, od);
+    m->ov_stop = check(&m->f_ov_stop, VALID(v), v > P(OV_STOP_MV), now, od, od);
     pmu_ev_set(e, PMU_EV_OV_WARN, m->ov_warning, v, now);
     pmu_ev_set(e, PMU_EV_OV_STOP, m->ov_stop, v, now);
 
     /* Battery current (FW-50). */
-    bool iw = pmu_delay_update(&m->f_i_warn, VALID(x->batt_ma) && x->batt_ma > P(I_WARN_MA), now,
-                               (uint32_t)P(I_WARN_DELAY_MS), (uint32_t)P(I_WARN_DELAY_MS));
-    bool is = pmu_delay_update(&m->f_i_stop, VALID(x->batt_ma) && x->batt_ma > P(I_STOP_MA), now,
-                               (uint32_t)P(I_STOP_DELAY_MS), (uint32_t)P(I_STOP_DELAY_MS));
+    bool iw = check(&m->f_i_warn, VALID(x->batt_ma), x->batt_ma > P(I_WARN_MA), now, (uint32_t)P(I_WARN_DELAY_MS),
+                    (uint32_t)P(I_WARN_DELAY_MS));
+    bool is = check(&m->f_i_stop, VALID(x->batt_ma), x->batt_ma > P(I_STOP_MA), now, (uint32_t)P(I_STOP_DELAY_MS),
+                    (uint32_t)P(I_STOP_DELAY_MS));
     m->i_stage = is ? 2 : iw ? 1 : 0;
     pmu_ev_set(e, PMU_EV_I_WARN, iw, x->batt_ma, now);
     pmu_ev_set(e, PMU_EV_I_STOP, is, x->batt_ma, now);
 
     /* Board temperature: the higher of TH20 and TH21; both sensors must be valid. */
     uint32_t td = (uint32_t)P(T_DELAY_MS);
-    bool bad = !VALID(x->th20_dc) || !VALID(x->th21_dc);
-    m->t_sensor_invalid = pmu_delay_update(&m->f_t_sensor, bad, now, td, td);
-    pmu_ev_set(e, PMU_EV_T_SENSOR_INVALID, m->t_sensor_invalid, !VALID(x->th20_dc) ? 1 : 2, now);
+    int32_t floor_dc = VALID(x->ina_dc) ? x->ina_dc - PMU_T_BELOW_INA_DC : PMU_MEAS_INVALID;
+    bool bad20 = !VALID(x->th20_dc) || x->th20_dc < floor_dc, bad21 = !VALID(x->th21_dc) || x->th21_dc < floor_dc;
+    m->t_sensor_invalid = pmu_delay_update(&m->f_t_sensor, bad20 || bad21, now, td, td);
+    pmu_ev_set(e, PMU_EV_T_SENSOR_INVALID, m->t_sensor_invalid, bad20 ? 1 : 2, now);
     int32_t t = max3(x->th20_dc, x->th21_dc, PMU_MEAS_INVALID);
     static const int tthr[3] = {PMU_P_T_WARN_DC, PMU_P_T_STOP_DC, PMU_P_T_SHUTDOWN_DC};
     static const uint16_t t_ev[3] = {PMU_EV_T_WARN, PMU_EV_T_STOP, PMU_EV_T_SHUTDOWN};
     m->t_stage = 0;
     for (int k = 0; k < 3; k++) {
         int32_t limit = (int32_t)pmu_param_get(p, tthr[k]) - (m->f_t[k].state ? P(T_HYSTERESIS_DC) : 0);
-        if (pmu_delay_update(&m->f_t[k], VALID(t) && t > limit, now, td, td)) m->t_stage = (uint8_t)(k + 1);
+        if (check(&m->f_t[k], VALID(t), t > limit, now, td, td)) m->t_stage = (uint8_t)(k + 1);
         pmu_ev_set(e, t_ev[k], m->f_t[k].state, t, now);
     }
 
     /* Resistor bank telemetry (J15): warning only; an unplugged sensor is not a fault (J14 protects analog). */
     int32_t cl = P(T_CHOP_WARN_DC) - (m->f_chop_temp.state ? P(T_HYSTERESIS_DC) : 0);
-    pmu_delay_update(&m->f_chop_temp, VALID(x->j15_dc) && x->j15_dc > cl, now, td, td);
+    check(&m->f_chop_temp, VALID(x->j15_dc), x->j15_dc > cl, now, td, td);
     pmu_ev_set(e, PMU_EV_CHOP_TEMP_WARN, m->f_chop_temp.state, x->j15_dc, now);
 }
 
