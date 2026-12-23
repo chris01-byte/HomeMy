@@ -123,3 +123,26 @@ def test_scan_to_points_uses_sensor_pose_and_drops_invalid():
     assert points[0] == pytest.approx([1.0694, 0.0])
     # The fifth beam points at 2*pi, straight ahead again.
     assert points[1] == pytest.approx([2.0694, 0.0], abs=1e-9)
+
+
+ARMED = Outline(x_min=-0.2906, x_max=0.1094, y_half=0.250, corner_radius=0.100, arms=(-0.1396, -0.0416, 0.310))
+
+
+def test_hanging_arms_widen_the_outline_only_beside_them():
+    d = ARMED.signed_distance([[-0.09, 0.35], [0.05, 0.35], [0.0594, 0.24], [0.2094, 0.0]])
+    assert d[0] == pytest.approx(0.04)                     # beside the arm
+    assert d[1] == pytest.approx(math.hypot(0.0916, 0.04))   # ahead of the arm: distance to its corner
+    assert d[2] == pytest.approx(HOMEMY.signed_distance([[0.0594, 0.24]])[0])
+    assert d[3] == pytest.approx(0.10)
+    assert ARMED.max_radius() == pytest.approx(HOMEMY.max_radius())      # the rear corners still swing widest
+
+
+def test_a_door_post_beside_the_arm_stops_the_drive():
+    """0.70 m door, centred: the base would pass with 10 cm to spare, the arms with 4 cm. The margin is 5 cm."""
+
+    post = np.array([[0.30, 0.35], [0.30, -0.35]])
+    options = dict(margin_m=0.05, horizon_s=5.0)
+    assert FootprintGuard(HOMEMY, **options).check(0.1, 0.0, post).allowed
+    assert not FootprintGuard(ARMED, **options).check(0.1, 0.0, post).allowed
+    wide = np.array([[0.30, 0.40], [0.30, -0.40]])
+    assert FootprintGuard(ARMED, **options).check(0.1, 0.0, wide).allowed

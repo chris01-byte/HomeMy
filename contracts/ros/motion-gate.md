@@ -45,7 +45,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
 2. **The robot must be ready.** The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the emergency stop must be reported released.
 3. **Everything must be fresh.** A missing, stale, malformed, or non-finite input closes the gate. Nothing ever opens it by default.
-4. **Speed limits.** Mapping: 0.20 m/s and 0.70 rad/s. Mission: 0.25 m/s and 0.60 rad/s. Commands are clamped, never scaled up.
+4. **Speed limits.** Mapping: 0.20 m/s and 0.70 rad/s. Mission: 0.12 m/s and 0.25 rad/s, as on Amadeus (owner decision 2026-12-23). Commands are clamped, never scaled up.
 5. **Reactive protection.** See below.
 6. **Nothing latches here.** When the cause is gone, the gate opens again at the next cycle. Only the emergency stop and hardware faults latch, in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
 

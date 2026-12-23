@@ -47,12 +47,13 @@ LATCHED = QoSProfile(
 def load_outline(geometry_file: str) -> Outline:
     with open(geometry_file, encoding="utf-8") as handle:
         geometry = yaml.safe_load(handle)
-    outline = geometry["base_outline"]
+    outline, arms = geometry["base_outline"], geometry.get("hanging_arms")
     return Outline(
         x_min=float(outline["x_min"]),
         x_max=float(outline["x_max"]),
         y_half=float(outline["y_half"]),
         corner_radius=float(outline["corner_radius"]),
+        arms=(float(arms["x_min"]), float(arms["x_max"]), float(arms["y_outer"])) if arms else None,
     )
 
 

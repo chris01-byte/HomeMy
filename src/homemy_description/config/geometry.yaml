@@ -25,6 +25,14 @@ drive_wheels:            # differential drive, AndyMark HiGrip 6 in class
   separation: 0.3994     # left wheel at Y +0.2000, right at Y -0.1994 in CAD
   # The two CAD wheel models differ by 2 mm in X; the axle is their mean.
 
+hanging_arms:            # both arms in their driving pose "ruhe" (arm repository); the widest part of the robot
+  x_min: -0.1396
+  x_max: -0.0416
+  y_inner: 0.178
+  y_outer: 0.310
+  z_bottom: 0.349
+  z_top: 1.119
+
 casters:                 # two rear swivel casters, 30 mm wheel, 37 mm high
   x: -0.2326
   y_half: 0.170
@@ -59,10 +67,10 @@ lidar:                   # STL-27L rotation axis and scan plane
   z: 0.1638
   self_return_radius: 0.40   # returns closer than this in a masked sector are the robot
 
-imu:                     # HWT601: mount location still open; placeholder
-  x: 0.0
+imu:                     # HWT601 on the base plate in the middle of the robot (owner decision 2026-12-23)
+  x: -0.0906
   y: 0.0
-  z: 0.100
+  z: 0.055               # base plate top 0.042 plus half the sensor; measure when mounted
 
 oak:                     # OAK-D-S2 with its tilt mount: centre of the CAD bounding box
   x: -0.0729

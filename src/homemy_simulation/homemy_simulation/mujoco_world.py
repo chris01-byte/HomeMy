@@ -112,7 +112,7 @@ def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float,
         <geom name="caster_{name}" class="caster" type="ellipsoid" size="{CASTER_RADIUS} 0.007 {CASTER_RADIUS}" mass="{caster_kg / 2}"/></body></body>''')
     ixx, iyy, izz = inertia[0, 0], inertia[1, 1], inertia[2, 2]
     ixy, ixz, iyz = inertia[0, 1], inertia[0, 2], inertia[1, 2]
-    lidar, imu = geometry["lidar"], geometry["imu_mount"] if "imu_mount" in geometry else {"x": 0.0, "y": 0.0, "z": 0.055}
+    lidar, imu = geometry["lidar"], geometry["imu"]
     return f'''<mujoco model="homemy">
   <compiler angle="degree"/>
   <option timestep="0.001" integrator="implicitfast" cone="elliptic" impratio="5"/>
@@ -131,7 +131,7 @@ def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float,
       <freejoint name="free"/>
       <inertial pos="{centre[0]:.5f} {centre[1]:.5f} {centre[2]:.5f}" mass="{own:.4f}" fullinertia="{ixx:.5f} {iyy:.5f} {izz:.5f} {ixy:.5f} {ixz:.5f} {iyz:.5f}"/>
       <site name="lidar" pos="{lidar['x'] + shift:.5f} {lidar['y']} {lidar['z']}"/>
-      <site name="imu" pos="{imu['x']} {imu['y']} {imu['z']}"/>
+      <site name="imu" pos="{imu['x'] + shift:.5f} {imu['y']} {imu['z']}"/>
       {"".join(hull)}{"".join(webs)}{"".join(wheels)}
     </body>
   </worldbody>

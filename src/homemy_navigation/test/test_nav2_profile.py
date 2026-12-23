@@ -34,11 +34,14 @@ def rounded_outline_distance(x, y):
     return outside + inside - r
 
 
-def test_footprint_vertices_lie_on_the_rounded_outline():
+def test_footprint_vertices_lie_on_the_base_or_on_the_hanging_arms():
+    arms = GEOMETRY["hanging_arms"]
+    corners = {(x, s * arms["y_outer"]) for x in (arms["x_min"], arms["x_max"]) for s in (1, -1)}
     for name, polygon, padding in footprints():
         assert len(polygon) >= 8, name
+        assert corners <= {tuple(p) for p in polygon}, name
         for x, y in polygon:
-            assert abs(rounded_outline_distance(x, y)) < 1e-3, (name, x, y)
+            assert (x, y) in corners or abs(rounded_outline_distance(x, y)) < 1e-3, (name, x, y)
         # The chords of the rounded corners cut at most 1 cm into the outline;
         # the padding covers that.
         assert padding >= 0.01
@@ -51,7 +54,28 @@ def test_footprint_spans_the_whole_base():
         ys = [p[1] for p in polygon]
         assert math.isclose(min(xs), o["x_min"], abs_tol=1e-4), name
         assert math.isclose(max(xs), o["x_max"], abs_tol=1e-4), name
-        assert math.isclose(max(ys), o["y_half"], abs_tol=1e-4), name
+        assert math.isclose(max(ys), GEOMETRY["hanging_arms"]["y_outer"], abs_tol=1e-4), name
+
+
+def test_footprint_is_convex_and_goes_round_once():
+    """Nav2 fills the footprint as a convex polygon, so it is the hull of base and hanging arms."""
+
+    for name, polygon, _ in footprints():
+        turns = [(b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+                 for a, b, c in zip(polygon, polygon[1:] + polygon[:1], polygon[2:] + polygon[:2])]
+        assert min(turns) > 0, name
+
+
+def test_drives_like_amadeus():
+    """Owner decision 2026-12-23: the top speed of Amadeus. The other values are its lessons K-6d to K-6j."""
+
+    smoother = NAV2["velocity_smoother"]["ros__parameters"]
+    assert smoother["max_velocity"] == [0.12, 0.0, 0.25] and smoother["min_velocity"][0] == 0.0
+    controller = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
+    assert controller["desired_linear_vel"] == 0.10 and controller["max_angular_accel"] == 20.0
+    assert NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"] == 0.025
+    drive = yaml.safe_load((SRC / "homemy_drivebase" / "config" / "homemy_drivebase.yaml").read_text())["drivebase"]["ros__parameters"]
+    assert drive["accel_ms"] == drive["decel_ms"] == 100
 
 
 def test_unknown_space_is_never_free():

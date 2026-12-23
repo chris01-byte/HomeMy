@@ -506,8 +506,8 @@ class NodeSafetyContractTests(unittest.TestCase):
 
     def test_verified_ramp_configuration_is_fail_closed(self):
         config = CONFIG_PATH.read_text(encoding='utf-8')
-        self.assertIn('accel_ms: 2000', config)
-        self.assertIn('decel_ms: 400', config)
+        self.assertIn('accel_ms: 100', config)
+        self.assertIn('decel_ms: 100', config)
         self.assertIn('start_speed_rpm: 5', config)
 
         ramp_source = method_source('_write_ramps')

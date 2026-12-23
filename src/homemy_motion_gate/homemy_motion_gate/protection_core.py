@@ -13,19 +13,24 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Optional, Tuple
 
 import numpy as np
 
 
 @dataclass(frozen=True)
 class Outline:
-    """Rounded-rectangle outline of the robot in base_link, metres."""
+    """Outline of the robot in base_link, metres: the rounded base and what hangs beside it.
+
+    ``arms`` is (x_min, x_max, y_outer) of the hanging arms. They are wider than the base but short, so the
+    outline is a cross and not a wide rectangle, which would close doors that HomeMy fits through.
+    """
 
     x_min: float
     x_max: float
     y_half: float
     corner_radius: float
+    arms: Optional[Tuple[float, float, float]] = None
 
     def __post_init__(self) -> None:
         if not (self.x_max > self.x_min and self.y_half > 0):
@@ -33,17 +38,26 @@ class Outline:
         half_x = (self.x_max - self.x_min) / 2
         if not 0 <= self.corner_radius <= min(half_x, self.y_half):
             raise ValueError("corner radius does not fit the outline")
+        if self.arms is not None and not (self.arms[1] > self.arms[0] and self.arms[2] > 0):
+            raise ValueError("arms must have positive size")
 
     def signed_distance(self, points: np.ndarray) -> np.ndarray:
         """Distance from each point to the outline; negative inside."""
 
         points = np.asarray(points, dtype=float).reshape(-1, 2)
-        centre = np.array([(self.x_max + self.x_min) / 2, 0.0])
-        half = np.array([(self.x_max - self.x_min) / 2, self.y_half]) - self.corner_radius
+        found = self._box(points, self.x_min, self.x_max, self.y_half, self.corner_radius)
+        if self.arms is not None:
+            found = np.minimum(found, self._box(points, *self.arms, 0.0))
+        return found
+
+    @staticmethod
+    def _box(points: np.ndarray, x_min: float, x_max: float, y_half: float, radius: float) -> np.ndarray:
+        centre = np.array([(x_max + x_min) / 2, 0.0])
+        half = np.array([(x_max - x_min) / 2, y_half]) - radius
         q = np.abs(points - centre) - half
         outside = np.linalg.norm(np.maximum(q, 0.0), axis=1)
         inside = np.minimum(np.max(q, axis=1), 0.0)
-        return outside + inside - self.corner_radius
+        return outside + inside - radius
 
     def max_radius(self) -> float:
         """Largest distance from the base_link origin to the outline."""
@@ -53,7 +67,10 @@ class Outline:
             (self.x_max - r, self.y_half - r),
             (self.x_min + r, self.y_half - r),
         ]
-        return max(math.hypot(x, y) for x, y in corners) + r
+        base = max(math.hypot(x, y) for x, y in corners) + r
+        if self.arms is None:
+            return base
+        return max(base, *(math.hypot(x, self.arms[2]) for x in self.arms[:2]))
 
 
 @dataclass(frozen=True)

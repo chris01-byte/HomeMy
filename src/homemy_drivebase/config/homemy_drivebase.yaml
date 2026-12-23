@@ -24,7 +24,7 @@ drivebase:
     gear_ratio: 10.0                    # vom Projektinhaber geprueft: 10:1, selbsthemmend
 
     # --- Grenzen [Vorschlag, H3/H4] -----------------------------------------
-    max_linear_speed_mps: 0.25          # -> Rad 31,3 rpm -> Motor 313 rpm
+    max_linear_speed_mps: 0.20          # -> Rad 25,1 rpm -> Motor 251 rpm; schneller faehrt auch Amadeus nicht
     max_angular_speed_radps: 0.70       # -> zusaetzlich +/- 175 rpm Motor je Rad
     max_motor_rpm: 500.0                # gegen das Motor-Datenblatt pruefen
 
@@ -53,8 +53,11 @@ drivebase:
     decel_register: 0x001F
     start_speed_register: 0x0020
     start_speed_rpm: 5
-    accel_ms: 2000                      # weich anfahren; bei Amadeus war 2500 abgelehnt worden
-    decel_ms: 400
+    # Der Motor verteilt jede Sollwertaenderung auf diese Zeit, ab dem VORIGEN Sollwert. Mit 2000 ms
+    # kroch Amadeus (0,011 m/s, K-6c) und HomeMY schlingert in der Simulation nach jedem Drehen.
+    # 100/100 faehrt Amadeus seit K-6d/K-6j. An HomeMY in H3 mit aufgebockten Raedern pruefen.
+    accel_ms: 100
+    decel_ms: 100
     rpm_scale: 1.0
     modbus_timeout_s: 0.1
     modbus_retries: 0                   # kein verstecktes Wiederholen im Stopp- und Fehlerpfad
