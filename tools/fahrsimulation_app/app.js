@@ -125,7 +125,7 @@ function liste() {
 
 /* ---------- Logs ---------- */
 /* „Wichtig“ lässt das An- und Abmelden der ROS-Programme weg, das niemand lesen will. */
-const WICHTIG = /motion_gate|mapping_mode|mission|localization|map_manager|room_manager|controller_server|planner_server|bt_navigator|homemy_l2|governor|latch|collision/, LEBEN = /lifecycle|Creating|Configuring|Activating|Cleaning|Server .*connected|bond|subscribed|Subscribed|Using plugin|Initializ|initializ|Received|parameter/i;
+const WICHTIG = /door_path|motion_gate|mapping_mode|mission|localization|map_manager|room_manager|controller_server|planner_server|bt_navigator|homemy_l2|governor|latch|collision/, LEBEN = /Passing new path|checker was specified|lifecycle|Creating|Configuring|Activating|Cleaning|Server .*connected|bond|subscribed|Subscribed|Using plugin|Initializ|initializ|Received|parameter/i;
 const auswahl = {wichtig: ([, s, q, x]) => s !== 'info' || (WICHTIG.test(q) && !LEBEN.test(x)), auffaellig: ([, s]) => s === 'warn' || s === 'fehler', alle: () => true};
 let filter = 'wichtig';
 [['wichtig', 'Wichtig'], ['auffaellig', 'Warnungen'], ['alle', 'Alle']].forEach(([f, text]) => { const b = neu('button', text); b.setAttribute('aria-pressed', f === filter); b.onclick = () => { filter = f; [...$('filter').children].forEach(k => k.setAttribute('aria-pressed', k === b)); logsBauen(); folge(true); }; $('filter').append(b); });
