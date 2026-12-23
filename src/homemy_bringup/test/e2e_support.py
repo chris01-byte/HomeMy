@@ -15,6 +15,7 @@ import socket
 import struct
 import subprocess
 import tempfile
+import threading
 import time
 from contextlib import contextmanager
 
@@ -68,11 +69,41 @@ class WebSocketClient:
             raise AssertionError(f"unexpected handshake: {head!r}")
         self.buffer = rest
         self.inbox: list[dict] = []
+        self.sock.settimeout(None)
+        self.closed = False
+        self.sending = threading.Lock()
+        self.news = threading.Condition()
+        self.reader = threading.Thread(target=self._read_forever, daemon=True)
+        self.reader.start()
+
+    def _read_forever(self) -> None:
+        """Read all the time, like the app: rosbridge closes a client that leaves its pings unanswered."""
+
+        try:
+            while True:
+                opcode, payload = self._receive_frame()
+                if opcode == 0x9:
+                    self._send_frame(0xA, payload)
+                elif opcode == 0x1:
+                    message = json.loads(payload.decode("utf-8"))
+                    with self.news:
+                        self.inbox.append(message)
+                        del self.inbox[:-200]
+                        self.news.notify_all()
+                elif opcode == 0x8:
+                    break
+        except (OSError, AssertionError):
+            pass
+        with self.news:
+            self.closed = True
+            self.news.notify_all()
 
     def send(self, payload: dict) -> None:
-        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        self._send_frame(0x1, json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+
+    def _send_frame(self, opcode: int, data: bytes) -> None:
         mask = os.urandom(4)
-        header = bytearray([0x81])
+        header = bytearray([0x80 | opcode])
         if len(data) < 126:
             header.append(0x80 | len(data))
         elif len(data) < 65536:
@@ -82,7 +113,8 @@ class WebSocketClient:
             header.append(0x80 | 127)
             header += struct.pack("!Q", len(data))
         masked = bytes(byte ^ mask[index % 4] for index, byte in enumerate(data))
-        self.sock.sendall(bytes(header) + mask + masked)
+        with self.sending:
+            self.sock.sendall(bytes(header) + mask + masked)
 
     def _read_exact(self, size: int) -> bytes:
         while len(self.buffer) < size:
@@ -93,38 +125,30 @@ class WebSocketClient:
         data, self.buffer = self.buffer[:size], self.buffer[size:]
         return data
 
-    def _receive_frame(self) -> dict | None:
+    def _receive_frame(self) -> tuple[int, bytes]:
         first, second = self._read_exact(2)
         length = second & 0x7F
         if length == 126:
             length = struct.unpack("!H", self._read_exact(2))[0]
         elif length == 127:
             length = struct.unpack("!Q", self._read_exact(8))[0]
-        payload = self._read_exact(length)
-        opcode = first & 0x0F
-        if opcode != 0x1:
-            return None
-        return json.loads(payload.decode("utf-8"))
+        return first & 0x0F, self._read_exact(length)
 
     def wait_for(self, predicate, timeout: float = 15.0) -> dict:
         """Return the first message (old or new) that matches the predicate."""
 
-        for index, message in enumerate(self.inbox):
-            if predicate(message):
-                return self.inbox.pop(index)
         deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            self.sock.settimeout(max(0.05, deadline - time.monotonic()))
-            try:
-                message = self._receive_frame()
-            except socket.timeout:
-                break
-            if message is None:
-                continue
-            if predicate(message):
-                return message
-            self.inbox.append(message)
-            del self.inbox[:-200]
+        with self.news:
+            while True:
+                for index, message in enumerate(self.inbox):
+                    if predicate(message):
+                        return self.inbox.pop(index)
+                left = deadline - time.monotonic()
+                if left <= 0 or self.closed:
+                    break
+                self.news.wait(left)
+        if self.closed:
+            raise AssertionError("socket closed")
         raise AssertionError("expected message not received")
 
     def wait_status(self, topic: str, predicate=lambda s: True, timeout: float = 15.0,
@@ -141,9 +165,14 @@ class WebSocketClient:
         return status
 
     def drain(self) -> None:
-        self.inbox.clear()
+        with self.news:
+            self.inbox.clear()
 
     def close(self) -> None:
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)            # wakes the reader
+        except OSError:
+            pass
         self.sock.close()
 
 
