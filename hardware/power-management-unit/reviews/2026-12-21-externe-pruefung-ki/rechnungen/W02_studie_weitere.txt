@@ -1,0 +1,64 @@
+1) B03A-01: Akkuleitung im Betrieb kurzgeschlossen, 42 V. Netz: Fehler zwischen Akku und J1/J2, Leitungsstück Fehler-J1/J2 = L_F; die Akkuseite ist durch den Kurzschluss abgetrennt
+   Last  0 A, L_F 0.05 µH: 3 mΩ VS -37 V, 3.3 µs unter -1 V, C-A 80 V, Rückstrom beim Abriss 15 A | 10 mΩ VS -37 V, 3.0 µs unter -1 V, C-A 80 V, Rückstrom beim Abriss 15 A | 50 mΩ VS -34 V, 2.0 µs unter -1 V, C-A 78 V, Rückstrom beim Abriss 15 A
+   Last  0 A, L_F 0.10 µH: 3 mΩ VS -39 V, 5.2 µs unter -1 V, C-A 81 V, Rückstrom beim Abriss 11 A | 10 mΩ VS -38 V, 4.8 µs unter -1 V, C-A 81 V, Rückstrom beim Abriss 11 A | 50 mΩ VS -36 V, 3.3 µs unter -1 V, C-A 78 V, Rückstrom beim Abriss 11 A
+   Last  0 A, L_F 0.30 µH: 3 mΩ VS -42 V, 11.0 µs unter -1 V, C-A 82 V, Rückstrom beim Abriss 6 A | 10 mΩ VS -41 V, 10.8 µs unter -1 V, C-A 81 V, Rückstrom beim Abriss 6 A | 50 mΩ VS -39 V, 8.0 µs unter -1 V, C-A 80 V, Rückstrom beim Abriss 6 A
+   Last  0 A, L_F 0.50 µH: 3 mΩ VS -44 V, 11.4 µs unter -1 V, C-A 84 V, Rückstrom beim Abriss 3 A | 10 mΩ VS -43 V, 11.3 µs unter -1 V, C-A 84 V, Rückstrom beim Abriss 3 A | 50 mΩ VS -42 V, 10.8 µs unter -1 V, C-A 82 V, Rückstrom beim Abriss 3 A
+   Last  0 A, L_F 1.00 µH: 3 mΩ VS -46 V, 11.6 µs unter -1 V, C-A 87 V, Rückstrom beim Abriss 3 A | 10 mΩ VS -46 V, 11.6 µs unter -1 V, C-A 87 V, Rückstrom beim Abriss 3 A | 50 mΩ VS -44 V, 11.5 µs unter -1 V, C-A 86 V, Rückstrom beim Abriss 3 A
+   Last  0 A, L_F 2.00 µH: 3 mΩ VS -47 V, 11.7 µs unter -1 V, C-A 89 V, Rückstrom beim Abriss 2 A | 10 mΩ VS -47 V, 11.7 µs unter -1 V, C-A 89 V, Rückstrom beim Abriss 2 A | 50 mΩ VS -46 V, 11.7 µs unter -1 V, C-A 88 V, Rückstrom beim Abriss 2 A
+   Last 10 A, L_F 0.05 µH: 3 mΩ VS -134 V, 2.6 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 256 A | 10 mΩ VS -132 V, 2.2 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 251 A | 50 mΩ VS -120 V, 1.7 µs unter -1 V, C-A 117 V, Rückstrom beim Abriss 218 A
+   Last 10 A, L_F 0.10 µH: 3 mΩ VS -118 V, 4.7 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 157 A | 10 mΩ VS -117 V, 4.0 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 155 A | 50 mΩ VS -110 V, 1.7 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 141 A
+   Last 10 A, L_F 0.30 µH: 3 mΩ VS -69 V, 10.9 µs unter -1 V, C-A 114 V, Rückstrom beim Abriss 56 A | 10 mΩ VS -68 V, 10.6 µs unter -1 V, C-A 114 V, Rückstrom beim Abriss 55 A | 50 mΩ VS -68 V, 7.1 µs unter -1 V, C-A 114 V, Rückstrom beim Abriss 53 A
+   Last 10 A, L_F 0.50 µH: 3 mΩ VS -69 V, 11.4 µs unter -1 V, C-A 108 V, Rückstrom beim Abriss 31 A | 10 mΩ VS -68 V, 11.3 µs unter -1 V, C-A 108 V, Rückstrom beim Abriss 31 A | 50 mΩ VS -65 V, 10.3 µs unter -1 V, C-A 108 V, Rückstrom beim Abriss 30 A
+   Last 10 A, L_F 1.00 µH: 3 mΩ VS -56 V, 11.6 µs unter -1 V, C-A 97 V, Rückstrom beim Abriss 11 A | 10 mΩ VS -56 V, 11.6 µs unter -1 V, C-A 97 V, Rückstrom beim Abriss 11 A | 50 mΩ VS -55 V, 11.4 µs unter -1 V, C-A 97 V, Rückstrom beim Abriss 11 A
+   Last 10 A, L_F 2.00 µH: 3 mΩ VS -55 V, 11.5 µs unter -1 V, C-A 96 V, Rückstrom beim Abriss 7 A | 10 mΩ VS -55 V, 11.5 µs unter -1 V, C-A 96 V, Rückstrom beim Abriss 7 A | 50 mΩ VS -55 V, 11.3 µs unter -1 V, C-A 96 V, Rückstrom beim Abriss 7 A
+   Last 20 A, L_F 0.05 µH: 3 mΩ VS -147 V, 3.7 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 355 A | 10 mΩ VS -144 V, 3.2 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 341 A | 50 mΩ VS -126 V, 1.4 µs unter -1 V, C-A 117 V, Rückstrom beim Abriss 270 A
+   Last 20 A, L_F 0.10 µH: 3 mΩ VS -127 V, 5.5 µs unter -1 V, C-A 119 V, Rückstrom beim Abriss 223 A | 10 mΩ VS -125 V, 5.1 µs unter -1 V, C-A 119 V, Rückstrom beim Abriss 217 A | 50 mΩ VS -118 V, 2.5 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 188 A
+   Last 20 A, L_F 0.30 µH: 3 mΩ VS -90 V, 10.7 µs unter -1 V, C-A 111 V, Rückstrom beim Abriss 80 A | 10 mΩ VS -89 V, 10.4 µs unter -1 V, C-A 111 V, Rückstrom beim Abriss 79 A | 50 mΩ VS -82 V, 7.2 µs unter -1 V, C-A 112 V, Rückstrom beim Abriss 74 A
+   Last 20 A, L_F 0.50 µH: 3 mΩ VS -69 V, 11.3 µs unter -1 V, C-A 113 V, Rückstrom beim Abriss 43 A | 10 mΩ VS -69 V, 11.2 µs unter -1 V, C-A 113 V, Rückstrom beim Abriss 43 A | 50 mΩ VS -69 V, 10.0 µs unter -1 V, C-A 113 V, Rückstrom beim Abriss 41 A
+   Last 20 A, L_F 1.00 µH: 3 mΩ VS -57 V, 11.4 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 14 A | 10 mΩ VS -57 V, 11.3 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 14 A | 50 mΩ VS -57 V, 10.9 µs unter -1 V, C-A 96 V, Rückstrom beim Abriss 13 A
+   Last 20 A, L_F 2.00 µH: 3 mΩ VS -58 V, 10.8 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 12 A | 10 mΩ VS -58 V, 10.8 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 12 A | 50 mΩ VS -57 V, 10.5 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 12 A
+   Last 45 A, L_F 0.05 µH: 3 mΩ VS -143 V, 3.5 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 333 A | 10 mΩ VS -139 V, 2.8 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 318 A | 50 mΩ VS -121 V, 1.0 µs unter -1 V, C-A 117 V, Rückstrom beim Abriss 246 A
+   Last 45 A, L_F 0.10 µH: 3 mΩ VS -122 V, 5.5 µs unter -1 V, C-A 119 V, Rückstrom beim Abriss 199 A | 10 mΩ VS -121 V, 4.5 µs unter -1 V, C-A 119 V, Rückstrom beim Abriss 194 A | 50 mΩ VS -114 V, 1.2 µs unter -1 V, C-A 118 V, Rückstrom beim Abriss 164 A
+   Last 45 A, L_F 0.30 µH: 3 mΩ VS -71 V, 10.6 µs unter -1 V, C-A 114 V, Rückstrom beim Abriss 58 A | 10 mΩ VS -69 V, 10.1 µs unter -1 V, C-A 114 V, Rückstrom beim Abriss 57 A | 50 mΩ VS -67 V, 5.2 µs unter -1 V, C-A 114 V, Rückstrom beim Abriss 51 A
+   Last 45 A, L_F 0.50 µH: 3 mΩ VS -59 V, 11.1 µs unter -1 V, C-A 100 V, Rückstrom beim Abriss 22 A | 10 mΩ VS -59 V, 10.9 µs unter -1 V, C-A 100 V, Rückstrom beim Abriss 21 A | 50 mΩ VS -58 V, 8.6 µs unter -1 V, C-A 97 V, Rückstrom beim Abriss 19 A
+   Last 45 A, L_F 1.00 µH: 3 mΩ VS -54 V, 10.8 µs unter -1 V, C-A 93 V, Rückstrom beim Abriss 8 A | 10 mΩ VS -54 V, 10.7 µs unter -1 V, C-A 93 V, Rückstrom beim Abriss 9 A | 50 mΩ VS -50 V, 9.8 µs unter -1 V, C-A 91 V, Rückstrom beim Abriss 9 A
+   Last 45 A, L_F 2.00 µH: 3 mΩ VS -58 V, 10.3 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 13 A | 10 mΩ VS -57 V, 10.3 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 12 A | 50 mΩ VS -56 V, 9.9 µs unter -1 V, C-A 98 V, Rückstrom beim Abriss 12 A
+
+2) S02-01: Prüfspitze verbindet TP7 mit Masse; Strom durch die 0,2-mm-Messleitung (209 mΩ kalt); trennt der Hauptschalter binnen Mikrosekunden?
+   Schwelle 102 A, Kontakt  10 mΩ: Hauptschalter trennt bis R_quelle = 68 mΩ
+   Schwelle 102 A, Kontakt  30 mΩ: Hauptschalter trennt bis R_quelle = 60 mΩ
+   Schwelle 102 A, Kontakt 100 mΩ: Hauptschalter trennt bis R_quelle = 36 mΩ
+   Schwelle 120 A, Kontakt  10 mΩ: Hauptschalter trennt bis R_quelle = 42 mΩ
+   Schwelle 120 A, Kontakt  30 mΩ: Hauptschalter trennt bis R_quelle = 36 mΩ
+   Schwelle 120 A, Kontakt 100 mΩ: Hauptschalter trennt bis R_quelle = nie (geprüft ab 10) mΩ
+   Schwelle 134 A, Kontakt  10 mΩ: Hauptschalter trennt bis R_quelle = 28 mΩ
+   Schwelle 134 A, Kontakt  30 mΩ: Hauptschalter trennt bis R_quelle = 20 mΩ
+   Schwelle 134 A, Kontakt 100 mΩ: Hauptschalter trennt bis R_quelle = nie (geprüft ab 10) mΩ
+   typisch (40,8 mΩ, Kontakt 30 mΩ, 120 A): trennt nicht, Spitze durch RSH1 117 A
+
+3) F07-09: Freigabe ohne C400/R400 auf die Buskapazität; Ausnutzung der SOA beim höher belasteten Transistor (25-°C-Kurve / mit Fahnentemperatur gemindert) und Sperrschicht
+   Schwellenunterschied 0.0 V, Fahne 25 °C: 752 µF: 0.12/0.12, 41 °C  940 µF: 0.15/0.15, 43 °C  1350 µF: 0.19/0.19, 49 °C  2508 µF: 0.30/0.30, 62 °C  4331 µF: 0.41/0.41, 78 °C  6670 µF: 0.52/0.52, 95 °C (U2 trennt)
+   Schwellenunterschied 0.2 V, Fahne 60 °C: 752 µF: 0.15/0.17, 79 °C  940 µF: 0.18/0.19, 82 °C  1350 µF: 0.22/0.25, 89 °C  2508 µF: 0.33/0.36, 102 °C  4331 µF: 0.46/0.50, 120 °C  6670 µF: 0.58/0.64, 138 °C (U2 trennt)
+   Schwellenunterschied 0.4 V, Fahne 97 °C: 752 µF: 0.17/0.21, 119 °C  940 µF: 0.20/0.24, 122 °C  1350 µF: 0.25/0.30, 129 °C  2508 µF: 0.36/0.44, 144 °C  4331 µF: 0.50/0.61, 163 °C  6670 µF: 0.64/0.78, 183 °C (U2 trennt)
+   Einfluss der Quelle (4331 µF, 0,4 V, 97 °C): 25 mΩ 0.64, 46 mΩ 0.61, 194 mΩ 0.45, 364 mΩ 0.35
+
+4) B03A-02: Motion-Bus nach einem Kurzschluss im Armkabel (Entladung von C312/C313 über Platine, Kabel und Fehler; Platine 0,10 µH und 10 mΩ Gleichstrom: Randschiene 188 mm, 0,427 mm² = 7,6 mΩ, Rückweg rund 2,5 mΩ)
+   Kabel 0.2 m, ohne Antriebe        : 0.5 mΩ -1.5 V 2 mΩ -0.9 V 5 mΩ -0.1 V 10 mΩ 0.0 V 20 mΩ 0.0 V 50 mΩ 0.0 V | unter -0,3 V bis Fehlerwiderstand 4 mΩ
+   Kabel 0.2 m, mit übrigen Antrieben: 0.5 mΩ -0.3 V 2 mΩ -0.1 V 5 mΩ 0.0 V 10 mΩ 0.0 V 20 mΩ 0.0 V 50 mΩ 0.3 V | unter -0,3 V bis Fehlerwiderstand 0 mΩ
+   Kabel 0.5 m, ohne Antriebe        : 0.5 mΩ -3.3 V 2 mΩ -2.6 V 5 mΩ -1.6 V 10 mΩ -0.5 V 20 mΩ 0.0 V 50 mΩ 0.0 V | unter -0,3 V bis Fehlerwiderstand 11 mΩ
+   Kabel 0.5 m, mit übrigen Antrieben: 0.5 mΩ -0.6 V 2 mΩ -0.3 V 5 mΩ 0.0 V 10 mΩ 0.0 V 20 mΩ 0.0 V 50 mΩ 0.4 V | unter -0,3 V bis Fehlerwiderstand 2 mΩ
+   Kabel 1.0 m, ohne Antriebe        : 0.5 mΩ -4.1 V 2 mΩ -3.6 V 5 mΩ -2.7 V 10 mΩ -1.6 V 20 mΩ -0.2 V 50 mΩ 0.0 V | unter -0,3 V bis Fehlerwiderstand 18 mΩ
+   Kabel 1.0 m, mit übrigen Antrieben: 0.5 mΩ -0.8 V 2 mΩ -0.5 V 5 mΩ -0.1 V 10 mΩ 0.0 V 20 mΩ 0.0 V 50 mΩ 0.5 V | unter -0,3 V bis Fehlerwiderstand 2 mΩ
+   Kabel 1.5 m, ohne Antriebe        : 0.5 mΩ -4.2 V 2 mΩ -3.8 V 5 mΩ -3.1 V 10 mΩ -2.0 V 20 mΩ -0.7 V 50 mΩ 0.0 V | unter -0,3 V bis Fehlerwiderstand 23 mΩ
+   Kabel 1.5 m, mit übrigen Antrieben: 0.5 mΩ -0.7 V 2 mΩ -0.5 V 5 mΩ -0.1 V 10 mΩ 0.0 V 20 mΩ 0.0 V 50 mΩ 0.6 V | unter -0,3 V bis Fehlerwiderstand 3 mΩ
+   Kabel 2.5 m, ohne Antriebe        : 0.5 mΩ -3.9 V 2 mΩ -3.6 V 5 mΩ -3.1 V 10 mΩ -2.3 V 20 mΩ -1.1 V 50 mΩ 0.0 V | unter -0,3 V bis Fehlerwiderstand 30 mΩ
+   Kabel 2.5 m, mit übrigen Antrieben: 0.5 mΩ -0.5 V 2 mΩ -0.3 V 5 mΩ -0.1 V 10 mΩ 0.0 V 20 mΩ 0.1 V 50 mΩ 0.9 V | unter -0,3 V bis Fehlerwiderstand 1 mΩ
+
+5) Handrechnungen
+   B09-07: SHDN von U3/U4 sicher ein erst über 27,2 V; aus 31,5 V Ruhespannung wird das unterschritten bei 45 A ab 96 mΩ, bei 60 A ab 72 mΩ; UVLO 23,3 V: 45 A ab 182, 60 A ab 137 mΩ
+   B04X-02: Chopper (42,68/43,0/43,32 V) schaltet bei leitender Rückstromsperre erst ein ab R_quelle = 79/116/153 mΩ (voller Akku 42,0 V, 8,6 A), bei 40,8 V ab 219/256/293 mΩ
+   B04-04: Hauptschalter-OV 43,19/44,56/47,12 V an der Akkuseite; bei leitender Sperre erreicht 42 V + 8,6 A x R die Schwelle ab R = 138/298/595 mΩ
+   B14X-01: Kurzschluss von D1: 450 A bei 93 mΩ, 350 A bei 120 mΩ; ein BMS mit Kurzschlussschwelle 560 bis 840 A (Beispiel JBD SP22S003) trennt in 70 bis 400 µs, sobald die Schleife unter 75 (sicher unter 50) mΩ liegt; Vias schmelzen erst nach Millisekunden
+   F01-04 (Anstecken ohne D1, Grenze 70 V): 0.56 µH: 24 mΩ 106 V 41 mΩ 105 V 148 mΩ 101 V 400 mΩ 91 V 1500 mΩ 64 V | 0.95 µH: 24 mΩ 106 V 41 mΩ 106 V 148 mΩ 102 V 400 mΩ 94 V 1500 mΩ 70 V | 2.22 µH: 24 mΩ 107 V 41 mΩ 106 V 148 mΩ 104 V 400 mΩ 99 V 1500 mΩ 80 V | 30 V, 0,955 µH, 41 mΩ: 69 V
+   F01-04: über 70 V bis rund R = 1500 mΩ (0,955 µH); kein Kippwert im Bereich
+fertig

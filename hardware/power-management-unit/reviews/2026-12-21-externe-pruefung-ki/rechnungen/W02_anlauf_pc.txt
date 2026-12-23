@@ -1,0 +1,9 @@
+Größte Eingangskapazität des PC-Wandlers, mit der U3 hochläuft (darüber verriegelt U3), in µF; Bereich laut Randbedingungen 100/470/1000 µF
+Leistungsaufnahme des Wandlers     |    42 V typ. | 42 V ungünst. |    33 V typ. | 33 V ungünst.
+ohne Last bis nach der Rampe       |    über 6000 |    über 6000 |    über 6000 |    über 6000
+2 W ab 8 V                         |         2464 |          991 |    über 6000 |         1769
+5 W ab 8 V                         |         1122 |          533 |         2003 |          912
+10 W ab 8 V                        |          742 |          324 |         1271 |          603
+25 W ab 8 V                        |           98 |     unter 30 |           98 |           55
+25 W erst ab 30 V                  |         1033 |          533 |    über 6000 |    über 6000
+25 W ab 8 V, 150 ms verzögert      |         2364 |         1439 |         4049 |         2364

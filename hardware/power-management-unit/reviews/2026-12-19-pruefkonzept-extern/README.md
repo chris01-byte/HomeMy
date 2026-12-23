@@ -2,7 +2,7 @@
 
 Dieser Ordner enthält alles, damit eine Fachperson (Prüfweg M) und ein KI-Agent (Prüfweg K) die Platine PMU Rev A3 **unabhängig voneinander** prüfen können, und die Gesamtübersicht der PMU.
 
-Status: Konzept, **noch keine Prüfung durchgeführt**. Prüfgegenstand: PCB-SHA-256 `3082e9aa…b952` (KiCad 10.0.9). Alle Freigaben bleiben `false` (`../../rev-a3-layout-280x260/release-status.json`).
+Status: Prüfweg K (KI-Agent) abgeschlossen am 2026-12-23, Ablage `../2026-12-21-externe-pruefung-ki/`; **Prüfweg M (Fachperson) steht noch aus** und öffnet diesen Ordner erst nach Abgabe des eigenen Berichts. Prüfgegenstand: PCB-SHA-256 `3082e9aa…b952` (KiCad 10.0.9). Alle Freigaben bleiben `false` (`../../rev-a3-layout-280x260/release-status.json`).
 
 ## Inhalt
 

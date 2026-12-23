@@ -1,0 +1,43 @@
+* B13.2: NT10 (CHOP_GND - CHOPPER_N) unterbrochen bei anliegendem MOTION_BUS_P = 42 V
+* Bezug 0 = CHOPPER_N (Source Q40). NT10 = Schalter, oeffnet bei t = 1 ms.
+* U30: Laengsregler 10 V gegen CHOP_GND, Abfall 0,3 V; Last der Chopper-Steuerung 6,6 mA bei 10 V (B02_verbraucher.txt)
+* Gate: Treiber U33 low -> 2,2 Ohm + 0,4 Ohm nach CHOP_GND, R321 47k, D62 15 V, Ciss 12 nF (IPT015N10N5 S. 4), Bank 4,1 Ohm
+VMB mb 0 42
+* Netzbruecke
+VS ctl 0 PULSE(1 0 1m 1u 1u 100m 200m)
+SNT cg 0 ctl 0 brk
+.model brk SW(VT=0.5 VH=0.1 RON=0.5m ROFF=1G)
+* 10-V-Versorgung: u(v10,cg) = min(10, u(mb,cg)-0.3), begrenzt auf >= 0
+BU30 v10i cg V = max(0, min(10, V(mb,cg)-0.3))
+RU30 v10i v10 0.5
+DBL v10x v10 dl
+.model dl D(IS=1e-9)
+C301 v10 cg 11.3u IC=10
+RLAST v10 cg 1515
+* Eingangsstrom des Reglers = Laststrom: vom Eingang nach Ausgang uebertragen
+BIN mb cg I = I(BU30) * -1 + 25u
+* Der Regler liefert seinen Laststrom aus mb; Rueckfluss ueber cg ist in BIN enthalten
+C300 mb cg 1u IC=42
+RTEIL mb cg 88.7k
+* Gate
+RDRV gate cg 2.6
+R321 gate cg 47k
+D62 cg gate dz
+.model dz D(BV=15 IBV=5m IS=1e-12)
+M40 dr gate 0 0 nm W=1 L=1
+.model nm NMOS(VTO=3.0 KP=60 LAMBDA=0)
+CISS gate 0 12n
+RBANK mb dr 4.1
+.options reltol=1e-3 method=gear
+.tran 5u 12m uic
+.control
+run
+let vgs = v(gate)
+let ibank = (v(mb)-v(dr))/4.1
+meas tran t_ein when ibank=5 rise=1
+meas tran t_20 when vgs=20 rise=1
+meas tran vgs_end find vgs at=11.9m
+meas tran i_end find ibank at=11.9m
+wrdata A/notizen/.B13_nt10.txt vgs ibank v(cg) v(v10)
+.endc
+.end
