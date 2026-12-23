@@ -4,7 +4,7 @@ K-002;H;P3;Vor der Bestellung;2;entschieden;2026-12-23;"U17 wird TPS3839G18DBZR;
 K-003;H;P1;Vor der Bestellung;1;entschieden;2026-12-23;Stufe 1 des Leistungsteils (P1): Elko 220 µF mit 0,15 Ω;Stopp der Antriebe aus hohem Strom zieht den Akkueingang unter Masse und kann U1 und den INA228 beschädigen
 K-004;H;P1;Vor der Bestellung;1;entschieden;2026-12-23;Stufe 1 des Leistungsteils (P1): D2 Pin 2 breit an BATT_N;"Schutzdiode D2 am Systembus hängt mit der Masse nur an einer 0,2 mm breiten, 33 mm langen Innenbahn; A3-30 gilt als umgesetzt und ist es für D2 nicht"
 K-005;H;P1;Vor der Bestellung;;entschieden;2026-12-23;Stufe 1 des Leistungsteils (P1): R7 bis R10 = 100 Ω, R400 = 4,7 kΩ;"Beim Trennen eines Kurzschlusses am Motion-Bus fällt SRC von U2 weit unter −30 V; die empfohlenen Abhilfen müssen aufeinander abgestimmt werden"
-K-006;H;P4;Vor der Bestellung;6;offen;;;Bestelltext nennt keine Mindestdicke: Die Platine darf dünner als die 1,60 mm geliefert werden, die das Datenblatt der Einpressklemmen J1 bis J6 verlangt
+K-006;H;P4;Vor der Bestellung;6;entschieden;2026-12-23;Bestelltext 1,60 bis 1,86 mm (P4), Zusage des Fertigers nötig;Bestelltext nennt keine Mindestdicke: Die Platine darf dünner als die 1,60 mm geliefert werden, die das Datenblatt der Einpressklemmen J1 bis J6 verlangt
 K-007;H;P8;Vor dem ersten Einschalten;7;offen;;;"Geplante 15-A-Schmelzsicherung im Bankkabel widerspricht der gesperrten Anforderung TOP-005; löst sie aus, ist der Bremschopper ohne Meldung wirkungslos"
 K-008;H;P6;Vor dem ersten Versuch mit Antrieben;4;offen;;;Freigabe auf einen bestehenden Kurzschluss überlastet Q7 und Q8, bevor die Kurzschlussabschaltung anspricht
 K-009;H;P6;Vor dem ersten Versuch mit Antrieben;4;offen;;;Dauernd eingeschalteter Bremschopper (bis 430 W) ist nicht sicher beherrscht: J14 schaltet erst nach Minuten ab und hängt an U32, die Firmware greift nicht ein
@@ -35,8 +35,8 @@ K-033;M;P3;Vor der Bestellung;;offen;;;"E8 ohne Schutzlack: 0,4 mm Abstand schü
 K-034;M;P2;Vor der Bestellung;;offen;;;Schraubseite der M5-Klemmen J1 bis J6 ist nirgends festgelegt: Die beschlossene Drehung von J2 wirkt nicht, und der Kabelpfeil an J2 steht auf der Seite von J1
 K-035;M;P1;Vor der Bestellung;1 5;offen;;;Grenzwert 60 V/µs an CS+, CS− und ISCP von U2 (Datenblatt Rev. E) ist nicht berücksichtigt und wird schon bei Stopps aus höherem Strom erreicht
 K-036;M;P2;Vor der Bestellung;1;offen;;;Alle Lösch- und Fehlerwege enden ungefiltert an U27 Pin 6 und U23 Pin 7: Eine Entladung an Taster oder Kabel kann die Arme fallen lassen oder alles abschalten
-K-037;M;P4;Vor der Bestellung;6;offen;;;"Bestellt ist die Oberfläche ENIG; der Hersteller der Einpressklemmen J1 bis J6 empfiehlt chemisch Zinn und rät für Einpresstechnik von ENIG ab"
-K-038;M;P4;Vor der Bestellung;6;offen;;;Einpresslöcher J1 bis J6: Bestelltext ohne Zielwert für das Hülsenkupfer, ohne Muster, Messprotokoll, Schliff und Kennzeichnung der 48 Löcher
+K-037;M;P4;Vor der Bestellung;6;entschieden;2026-12-23;chemisch Zinn, mindestens 1 µm (P4);"Bestellt ist die Oberfläche ENIG; der Hersteller der Einpressklemmen J1 bis J6 empfiehlt chemisch Zinn und rät für Einpresstechnik von ENIG ab"
+K-038;M;P4;Vor der Bestellung;6;entschieden;2026-12-23;"Hülsenkupfer 38 bis 50 µm, Muster, Protokoll und Schliff im Bestelltext (P4); Einpressversuch am Muster";Einpresslöcher J1 bis J6: Bestelltext ohne Zielwert für das Hülsenkupfer, ohne Muster, Messprotokoll, Schliff und Kennzeichnung der 48 Löcher
 K-039;M;P4;Vor der Bestellung;;offen;;;"Bestelltext verlangt 70 und 35 µm als fertige Mindestdicke, nennt aber Kupfergewichte, die das nicht sicher liefern; Startfolie und Bohrmaß der Vias fehlen"
 K-040;M;P2;Vor der Bestellung;1;offen;;;"13 offene Vias ragen in Lötflächen bestückter SMD-Bauteile, sechs davon weit (D415, R408, U10.24, U56.4, J16.3); verschlossen werden nur zwei andere"
 K-041;M;P4;Vor der Bestellung;;offen;;;"Einheitliche Pastenschablone von 0,15 mm gibt an U1 (LM74930), U3 und U4 zu wenig Paste frei; TI legt 0,10 und 0,125 mm zugrunde"
@@ -180,7 +180,7 @@ K-178;N;P1;Vor der Bestellung;1;offen;;;Fünf nicht zugesicherte Eigenschaften v
 K-179;N;P4;Vor der Bestellung;;offen;;;"Drehlagen sind für den Bestücker nicht festgelegt; D1 und D2 heißen „bidirectional“, schließen um 180 Grad gedreht aber Akku oder Systembus kurz"
 K-180;N;P4;Vor der Bestellung;6;offen;;;Bestelltext nicht auf Machbarkeit abgefragt: Laminat mit Tg 125 bis 135 °C ist bei PCBWay vierlagig kein Standard, die Preisabfrage rechnet mit anderen Werten
 K-181;N;P4;Vor der Bestellung;;offen;;;"Bestelltext ohne Abnahmeklasse, elektrische Prüfung, Verzugsgrenze und Mindestabstand am fertigen Stück; Netzbrücken NT1 bis NT10 sind nicht erwähnt"
-K-182;N;P2;Vor der Bestellung;1;offen;;;18 Bohrungen mit 0,20 mm in den Masseflächen von U10 und U30 passen nicht sicher zur Mindestdicke von 1,60 mm für die Einpressklemmen
+K-182;N;P2;Vor der Bestellung;1;entschieden;2026-12-23;18 Bohrungen auf 0,30 mm (P2);18 Bohrungen mit 0,20 mm in den Masseflächen von U10 und U30 passen nicht sicher zur Mindestdicke von 1,60 mm für die Einpressklemmen
 K-183;N;P4;Vor der Bestellung;;offen;;;"Lötstoppöffnungen sind ohne Überstand gezeichnet (1:1 zum Pad); der Bestelltext sagt nicht, ob und wie weit der Fertiger sie aufweiten darf"
 K-184;N;P2;Vor der Bestellung;;offen;;;17 kleine SMD-Bauteile liegen mit einer Seite ohne Wärmefalle in großen 70-µm-Flächen, darunter R24, R29, R33 und R64
 K-185;N;P2;Vor der Bestellung;;offen;;;Vier Layoutstellen, die ein Fertiger voraussichtlich beanstandet: Via an J22.1, zu enge Spalte, ungeteilte Paste an D1 und D2, Vias in fünf Messpunkten
