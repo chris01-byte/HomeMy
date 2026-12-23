@@ -306,7 +306,7 @@ def main():
                     g = [x for x in e if (x['hindernis'], x['haltung']) == (n, h)]
                     a, weit = min(x['abstand'] for x in g), max((x['weit'] for x in g), key=abs)
                     felder.append(('' if a == 1 else f"{100 * a:.1f} cm" + (' X' if a <= 0 else '') + ' ')
-                                  + (f'({100 * -weit:.0f} cm)' if v else f'({weit:.0f}°)'))
+                                  + (f'({abs(100 * weit):.0f} cm)' if v else f'({abs(weit):.0f}°)'))
                 print(f'| {n} | ' + ' | '.join(felder) + f" | {'ja' if any(x['person'] for x in e if x['hindernis'] == n) else 'nein'} |")
         if will('kriechen'):
             e = alles['kriechen'] = pool.map(geradeaus, [('Tisch 0,75 m', 'ohne Last', v, s, 0.5, 0.1) for v in (0.02, 0.05)

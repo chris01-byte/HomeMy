@@ -14,7 +14,7 @@ The L2 at the tower front sees nothing behind the robot. Until now it could go b
 - **Without a present scan** the old rule holds: 30 cm, 60 s. The robot does not stop because of it.
 - **Forward zones end behind the arms.** With its back to a wall the robot must be able to leave.
 - The place of the scanner comes only from the frames (`lidar_link`), never from a value in this package.
-- Prepared, but off: `step_back`, up to 12 cm straight back without a known way if the scan shows it free. It would replace most calls for a person. The scan sees only one height: a table top behind the robot is invisible to it.
+- Prepared, but off: `step_back`, up to 12 cm straight back without a known way if the scan shows it free. With the governor no drive of the series needs a person any more, so it would gain little, and the scan sees only one height: a table top behind the robot is invisible to it.
 - Not selected: reverse anywhere the scan is free (same reason), and the scan as a second source of Nav2's monitor (no memory for the blind sectors).
 
 ## Evidence
