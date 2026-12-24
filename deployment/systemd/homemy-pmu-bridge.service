@@ -4,7 +4,8 @@
 [Unit]
 Description=HomeMy PMU bridge (ROS 2)
 Requires=homemy-pmu.service
-After=homemy-pmu.service
+Wants=homemy-clock.service
+After=homemy-pmu.service homemy-clock.service
 
 [Service]
 Type=simple

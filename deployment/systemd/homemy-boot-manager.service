@@ -2,8 +2,8 @@
 # Powers the computer off on a PMU request: needs deployment/polkit/50-homemy-pmu-poweroff.rules.
 [Unit]
 Description=HomeMy lifecycle manager (ROS 2)
-Wants=homemy-pmu-bridge.service
-After=homemy-pmu-bridge.service
+Wants=homemy-pmu-bridge.service homemy-clock.service
+After=homemy-pmu-bridge.service homemy-clock.service
 
 [Service]
 Type=simple
