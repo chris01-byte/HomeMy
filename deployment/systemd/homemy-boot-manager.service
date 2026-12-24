@@ -4,6 +4,8 @@
 Description=HomeMy lifecycle manager (ROS 2)
 Wants=homemy-pmu-bridge.service homemy-clock.service
 After=homemy-pmu-bridge.service homemy-clock.service
+# Never give up: by default systemd stops trying after five starts within ten seconds, and the robot would stay locked.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -14,7 +16,7 @@ EnvironmentFile=/etc/homemy/ros.env
 StateDirectory=homemy
 ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_boot_manager boot_manager --ros-args -p fault_log_path:=/var/lib/homemy/faults.jsonl'
 Restart=always
-RestartSec=1
+RestartSec=500ms
 NoNewPrivileges=yes
 
 [Install]

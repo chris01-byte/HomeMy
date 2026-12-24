@@ -4,6 +4,8 @@ Description=HomeMy PMU service (CAN to the power management unit, service page, 
 Wants=network.target
 After=network.target sys-subsystem-net-devices-can0.device
 BindsTo=sys-subsystem-net-devices-can0.device
+# Never give up: by default systemd stops trying after five starts within ten seconds, and the robot would stay locked.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple

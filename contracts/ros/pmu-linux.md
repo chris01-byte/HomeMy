@@ -35,7 +35,7 @@ Bench and simulation use a fixed state instead (`--linux-state`, `--linux-source
 **Arms first (owner decision 2026-12-24, `docs/decisions/2026-12-24-silent-robot-software.md`).** FAULT locks motion at once, and raised arms drop. When the robot software falls silent while motion is enabled, or reports BOOTING or SELF_TEST because it has just started again, the service sends MOTION_STOP_PLANNED and keeps the last ready state in the heartbeat until motion is LOCKED; only then FAULT or the reported state follows. The time is limited:
 
 - 12 s (`ARMS_FIRST_S`: `arms_park_max_ms` and 2 s) while `pmu_bridge` is there, because it carries PARK_ARMS to the motion controller and its flags back;
-- 4 s (`BRIDGE_BACK_S`) after its last word, because without it nobody hears PARK_ARMS and the wheels may still turn; systemd brings it back within about 2 s.
+- 4 s (`BRIDGE_BACK_S`) after its last word, because without it nobody hears PARK_ARMS and the wheels may still turn; systemd starts it again after 0.5 s; in tests that waited 1 s it was heard again after 1.5 to 3.5 s in all.
 
 A FAULT that the lifecycle manager reports itself still locks at once: it does so only when the arms are down or nobody can lay them down. Without any heartbeat (service or computer dead) the PMU locks after 0.5 s as before.
 
