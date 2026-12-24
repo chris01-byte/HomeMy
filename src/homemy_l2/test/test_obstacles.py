@@ -292,8 +292,8 @@ def test_remembered_obstacles_stay_in_place_while_the_robot_drives():
         assert len(points) and points[:, 0].min() + x == pytest.approx(0.40, abs=0.06)      # one cell and the noise
 
 
-def remember(f, points, stamp, where):
-    return f._remember(points, np.ones(len(points)), stamp, where)[0]
+def remember(f, points, stamp, where, lost=False):
+    return f._remember(points, np.ones(len(points)), stamp, where, lost)[0]
 
 
 def test_memory_follows_a_turning_robot_and_ends():
@@ -344,13 +344,28 @@ def test_unseen_floor_keeps_the_measured_one():
     assert not result.floor_seen and len(result.obstacles)
 
 
-def test_a_cloud_without_odometry_does_not_travel_with_the_robot():
+def test_a_cloud_without_odometry_counts_but_is_not_remembered():
     f = ObstacleFilter(RobotModel(ROBOT.body, None))
     chair, nothing = np.array([[1.0, 0.0, 0.5]]), np.empty((0, 3))
     remember(f, chair, 10.0, (0.0, 0.0, 0.0))
-    remember(f, chair, 10.1, None)
+    assert len(remember(f, chair, 10.1, (0.0, 0.0, 0.0), lost=True)) == 2
     turned = remember(f, nothing, 10.2, (0.0, 0.0, math.pi / 2))
-    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]] * 2))
+    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]]))
+
+
+def test_nothing_ends_up_in_the_wrong_place_while_the_odometry_is_missing():
+    """The robot passes a post at 0.2 m/s, and for 1 s nobody tells the filter where it is."""
+    post = [((-0.03, 0.42, 0), (0.0, 0.45, 1.2))]
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    for i in range(45):
+        now = 0.115 * i
+        x = -0.6 + 0.2 * now
+        boxes = [((lo[0] - x, *lo[1:]), (hi[0] - x, *hi[1:])) for lo, hi in post]
+        cloud = next(clouds(Boxes(boxes), 1, HANGING))
+        found = f.process(cloud, {}, 0.0, stamp=now, where=None if 1.5 < now < 2.5 else (x, 0.0, 0.0)).near
+        if now >= 2.5:
+            lo, hi = (np.array(corner) - 0.04 * sign for corner, sign in zip(boxes[0], (1, -1)))
+            assert ((found > lo) & (found < hi)).all(), (now, found)
 
 
 def test_gripped_object_is_forgotten_as_an_obstacle():

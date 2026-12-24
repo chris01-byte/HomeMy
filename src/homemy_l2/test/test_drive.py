@@ -6,7 +6,7 @@ from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
-from homemy_l2.scene import Boxes, table
+from homemy_l2.scene import Boxes, narrow_door, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import Faults
 from homemy_l2.zones import AXLE, FRONT
@@ -142,6 +142,21 @@ def test_goes_back_the_way_it_came_although_the_drive_lags():
     known = sum(turning * seconds for _, turning, seconds in robot.latch.way)
     assert furthest - robot.yaw == pytest.approx(math.radians(15), abs=math.radians(2))
     assert robot.yaw == pytest.approx(known, abs=math.radians(2))
+
+
+@pytest.mark.parametrize("mute", [{}, {"odometry": ((10.0, 11.5),)}])
+def test_passes_a_narrow_door_on_the_measured_line(mute):
+    """68 cm, 3 cm beside the arms. A gap of 1.5 s in the odometry left a ghost of the post beside an arm for 60 s."""
+    door = narrow_door(ahead=0.0, handle=False)
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.7, door=(-1.2, 1.0), mute=mute)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    start = robot.now
+    while robot.x < 0.45 and robot.now - start < 25:
+        for _ in range(10):
+            robot.step(0.05, 0.0)
+        assert not robot.latch.closed and robot.gap(coarse=True) > 0.015
+    assert robot.x >= 0.45
 
 
 def go_on(robot, speed, seconds, change=()):

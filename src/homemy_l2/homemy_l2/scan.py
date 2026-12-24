@@ -49,7 +49,12 @@ class ScanView:
         return self.stamp is not None and abs(stamp - self.stamp) <= SCAN_AGE
 
     def update(self, scan, where=None):
-        """where: (x, y, yaw) of the robot in a fixed frame at the time of the scan."""
+        """where: (x, y, yaw) of the robot in a fixed frame at the time of the scan. None: it has never been known.
+
+        A scan without it is left out as long as others had one: what is remembered would end up in the wrong place.
+        """
+        if where is None and self.where is not None:
+            return
         ranges = np.asarray(scan.ranges, float)
         angles = scan.yaw + scan.angle_min + scan.increment * np.arange(len(ranges))
         px, py, self.height = scan.position

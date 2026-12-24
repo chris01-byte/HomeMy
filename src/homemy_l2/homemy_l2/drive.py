@@ -16,7 +16,7 @@ from .frames import SCAN_HEIGHT, Pose, rpy
 from .governor import Governor
 from .latch import Latch, close_by
 from .obstacles import ObstacleFilter
-from .scan import Scan
+from .scan import PlaneMemory, Scan
 from .shapes import Shape, Solids
 from .sim import CALIBRATION, SimulatedL2
 from .stream import Stream
@@ -165,11 +165,13 @@ class VirtualRobot:
     governor: slow down in front of obstacles; without it only the hard stop is tried.
     scanner: with the STL-27L in the base; without it nobody sees the rear.
     drift: errors of the odometry, share of the way and share of every turn.
-    mute: {"clouds", "arms", "monitor" or "scan": ((from, to), ...)} in seconds, for faults inside the computer.
+    door: (from, to) in m; between these x door_path would say that the robot is on the measured line of a narrow door.
+    mute: {"clouds", "arms", "monitor", "scan" or "odometry" (for the filter): ((from, to), ...)} in seconds, for faults
+    inside the computer.
     """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
-                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True,
+                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, door=None,
                  drift=(0.0, 0.0), **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
@@ -180,7 +182,7 @@ class VirtualRobot:
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
         self.scanner, self.scans = Scanner(seed=sensor.get("seed", 0)) if scanner else None, deque()
-        self.next_scan = SCAN_TIME
+        self.next_scan, self.plane, self.door = SCAN_TIME, PlaneMemory(), door
         self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
         self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
@@ -234,6 +236,10 @@ class VirtualRobot:
         local = local[np.hypot(local[:, 0], local[:, 1]) < 1.3]
         return min([1.0] + [float(s.distance(local).min()) for s in self.shapes]) if len(local) else 1.0
 
+    def _known(self, stamp):
+        """What the filter learns about the position at that moment."""
+        return None if self._silent("odometry") else self._where(stamp)
+
     def _where(self, stamp):
         """What the odometry says about that moment."""
         return self.track[min(len(self.track) - 1, max(0, round(stamp / STEP)))][1:]
@@ -251,7 +257,8 @@ class VirtualRobot:
                 self.scans.append((self.now + SCAN_LATENCY, self.scanner.scan(self._world(), self.now)))
         while self.scans and self.scans[0][0] <= self.now:
             _, scan = self.scans.popleft()
-            self.filter.scan.update(scan, self._where(scan.stamp))
+            for view in (self.filter.scan, self.plane):
+                view.update(scan, self._known(scan.stamp))
 
     def _sense(self):
         self._look_around()
@@ -262,8 +269,10 @@ class VirtualRobot:
             for cloud in clouds:
                 if self.stream.status(arrival).usable and cloud.stamp >= self.arms_since:
                     points = self.sensor.pose.to_base(cloud.points)
-                    where = self._where(cloud.stamp)
-                    result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where)
+                    where = self._known(cloud.stamp)
+                    in_a_door = self.door is not None and self.door[0] < self.x < self.door[1]
+                    result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where,
+                                                 self.plane.around(where, cloud.stamp), in_a_door)
                     if self.on_surroundings:
                         self.on_surroundings(cloud.stamp, result.surroundings, where)
                     if result.floor_sure:

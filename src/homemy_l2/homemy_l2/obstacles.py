@@ -372,6 +372,7 @@ class ObstacleFilter:
         self.other_floor = None                     # (since when, plane) of one that differs
         self.level = None                           # slope of a level floor as the IMU feels it
         self.holding = ()
+        self.place = None                           # last known position of the robot
         self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
         self.noise = NOISE                          # m along the ray, measured at the floor
         self.low = deque()                          # the same with every point near the floor ahead
@@ -448,20 +449,20 @@ class ObstacleFilter:
             keep[near] = ~own
         return keep
 
-    def _remember(self, obstacles, weights, stamp, where):
-        """(obstacles, weights) of the last clouds, seen from where the robot is now."""
+    def _remember(self, obstacles, weights, stamp, where, lost):
+        """(obstacles, weights) of this cloud and the last ones, seen from where the robot is now."""
         if self.kept and stamp < self.kept[-1][0]:  # the clock was set back
             self.kept.clear()
             self.near = None
-        if where is None and self.kept:             # one missed lookup: the last known position
-            where = self.kept[-1][1]
-        elif where is not None:                     # points without a position would travel with the robot
+        if where is not None:                       # points without a position would travel with the robot
             self.kept = deque(old for old in self.kept if old[1] is not None)
-        self.kept.append((stamp, where, obstacles, weights))
-        while stamp - self.kept[0][0] > self.limits.memory:
+        if not lost:
+            self.kept.append((stamp, where, obstacles, weights))
+        while self.kept and stamp - self.kept[0][0] > self.limits.memory:
             self.kept.popleft()
-        return (np.vstack([_seen_from(where, then, points) for _, then, points, _ in self.kept]),
-                np.concatenate([weights for *_, weights in self.kept]))
+        now = [(obstacles, weights)] if lost else []
+        parts = [(_seen_from(where, then, points), known) for _, then, points, known in self.kept] + now
+        return np.vstack([points for points, _ in parts]), np.concatenate([known for _, known in parts])
 
     def _can_see(self, points, moving):
         """Mask of the places where the L2 would see an obstacle: not masked, not behind the robot itself."""
@@ -474,7 +475,7 @@ class ObstacleFilter:
                 & outside(points, fixed, limits.body_margin) & outside(points, moving, limits.arm_margin)
                 & self._not_own(points, fixed, limits.body_margin) & self._not_own(points, moving, limits.arm_margin))
 
-    def _keep_near(self, stamp, where, present, moving, rays):
+    def _keep_near(self, stamp, where, present, moving, rays, lost):
         """(points, weights) of the last result close to the robot that vanished from a place it cannot see.
 
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
@@ -483,7 +484,6 @@ class ObstacleFilter:
         nothing = np.empty((0, 3)), np.empty(0)
         if not self.near:
             return nothing
-        where = self.kept[-1][1] if where is None else where
         then, points, weights, last, through = self.near
         points = _seen_from(where, then, points)
         some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
@@ -492,6 +492,8 @@ class ObstacleFilter:
         some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
         some[some] = ~self._can_see(points[some], moving)
         points, weights, last, through = points[some], weights[some], last[some], through[some]
+        if lost:                                    # nobody knows from where these rays look
+            return points, weights
         if len(points):
             eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
             ray, spot = (rays - eye).astype(np.float32), (points - eye).astype(np.float32)
@@ -509,31 +511,30 @@ class ObstacleFilter:
 
     def _note_near(self, obstacles, weights, stamp, where):
         """Remembers the present result for the moment when parts of it go out of sight."""
-        where = self.kept[-1][1] if where is None else where
         known = self.near if self.near else (where, np.empty((0, 3)), *(np.empty(0),) * 3)
         close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
                      np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]))
 
-    def _low_ahead(self, points, stamp, where):
+    def _low_ahead(self, points, stamp, where, lost):
         """Low things ahead that drown in the noise of a single cloud.
 
         Over all remembered clouds clearly more points of such a cell lie above 4 cm than the noise puts
         there over a carpet of 2 cm, which counts as floor.
         """
-        if where is None and self.low:
-            where = self.low[-1][1]
         near = ((points[:, 0] > FRONT) & (points[:, 0] < FRONT + LOW_AHEAD) & (np.abs(points[:, 1]) < 0.45)
                 & (np.abs(points[:, 2]) < 0.05 + 3 * self.noise))
         if self.low and not 0 <= stamp - self.low[-1][0] < self.limits.memory:
             self.low.clear()
-        self.low.append((stamp, where, points[near]))
-        while stamp - self.low[0][0] > self.limits.memory:
+        now = [points[near]] if lost else []
+        if not lost:
+            self.low.append((stamp, where, points[near]))
+        while self.low and stamp - self.low[0][0] > self.limits.memory:
             self.low.popleft()
         if 3 * self.noise <= 1.2 * self.limits.min_height:              # one cloud is enough
             return np.empty((0, 3))
-        p = np.vstack([_seen_from(where, *old) for _, *old in self.low])
+        p = np.vstack([_seen_from(where, *old) for _, *old in self.low] + now)
         if not len(p):
             return p
         carpet = 0.5 * math.erfc((LOW_CUT - 0.02) / (0.85 * self.noise) / math.sqrt(2))     # seen from above at a slant
@@ -616,8 +617,14 @@ class ObstacleFilter:
         the small LiDAR, and the L2, which stops at 2 cm, guards only what stands out from them.
         stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
         time, None: it stands still.
+
+        If the position is missing only now and then, this cloud counts but is not remembered. It used to be kept at the
+        last known position: posts of a narrow door then stood beside the arms, which hid them, and the robot waited in
+        the door until they were forgotten after 60 s (simulation, 2026-12-24).
         """
         limits = self.limits
+        lost = where is None and self.place is not None
+        self.place = where = self.place if lost else where
         moving = self.robot.moving(angles, lowered, holding)
         off_body = outside(points, self.robot.fixed(), limits.body_margin)
         off_arms = outside(points, moving, limits.arm_margin)
@@ -650,18 +657,19 @@ class ObstacleFilter:
         obstacles, weights = condense(candidates, np.ones(len(candidates)), limits.voxel)
         if stamp is not None:
             self._forget_gripped(moving, holding, where)
-            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where), limits.voxel),
+            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where, lost), limits.voxel),
                                                 limits.voxel)
             if limits.memory:
-                near = self._keep_near(stamp, where, obstacles, moving, points)
-                self._note_near(obstacles, weights, stamp, where)
+                near = self._keep_near(stamp, where, obstacles, moving, points, lost)
+                if not lost:
+                    self._note_near(obstacles, weights, stamp, where)
                 obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
         obstacles, weights = without_strays(obstacles, weights, limits.voxel)
         if stamp is not None:
-            low = self._low_ahead(rest, stamp, where)
+            low = self._low_ahead(rest, stamp, where, lost)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
         alone = obstacles if surfaces is None else obstacles[standing_out(obstacles, surfaces)]
-        in_a_door = in_a_door and surfaces is not None
+        in_a_door = in_a_door and surfaces is not None and not lost
         guarded = self._out_in_a_door(obstacles, weights, candidates, surfaces, moving, stamp, where) if in_a_door else obstacles
         around, back = np.empty((0, 3)), math.nan
         seen_behind = stamp is not None and self.scan.fresh(stamp)
