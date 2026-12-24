@@ -39,7 +39,7 @@ cd "$REPO/src/homemy_pmu_service/test"
 part dienst_ohne_pmu python3 -m pytest -q test_local_api.py test_protocol.py
 for t in $(grep -o "^def test_[a-z_0-9]*" test_with_simulated_pmu.py | cut -c5-); do part "dienst_$t" python3 -m pytest -q "test_with_simulated_pmu.py::$t"; done
 if [ -f /opt/ros/jazzy/setup.bash ]; then
-for f in homemy_pmu_bridge/test_convert.py homemy_pmu_bridge/test_bridge_with_sim.py homemy_boot_manager/test_core.py; do part "ros_$(basename "$f" .py)" ros "${f%/*}" "${f#*/}"; done
+for f in homemy_pmu_bridge/test_convert.py homemy_pmu_bridge/test_bridge_with_sim.py homemy_boot_manager/test_core.py homemy_boot_manager/test_lifecycle_bridge.py; do part "ros_$(basename "$f" .py)" ros "${f%/*}" "${f#*/}"; done
 for t in $(grep -o "^def test_[a-z_0-9]*" "$REPO/src/homemy_boot_manager/test/test_chain.py" | cut -c5-); do part "ros_$t" ros homemy_boot_manager "test_chain.py::$t"; done
 fi
 fi

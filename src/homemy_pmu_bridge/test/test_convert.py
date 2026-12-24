@@ -38,6 +38,16 @@ def test_diagnostic_levels():
     assert convert.diagnostic({"connected": False})[0] == convert.STALE
 
 
+def test_emergency_stop_is_never_guessed():
+    s = snap()
+    s["status"]["inhibit_bits"] = [1, 10]
+    assert convert.emergency_stop(s) is False
+    s["status"]["inhibit_bits"] = [5]
+    assert convert.emergency_stop(s) is True
+    for nobody_knows in ({}, snap(connected=False, status=s["status"]), snap(status=None), snap()):
+        assert convert.emergency_stop(nobody_knows) is None
+
+
 def test_event():
     level, name, message, values = convert.event({"code": 0x0406, "name": "PERMIT_LOOP_OPEN", "severity": 2,
                                                   "text": "Not-Halt-Schleife offen", "value": 0, "severity_text": "Stopp"})

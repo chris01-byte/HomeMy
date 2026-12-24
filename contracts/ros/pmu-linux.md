@@ -53,11 +53,12 @@ Commands allowed here: MOTION_ENABLE, MOTION_STOP_PLANNED, MOTION_STOP_NOW, FAUL
 
 | Name | Type | Content |
 |---|---|---|
-| `/homemy/lifecycle_state` (in) | `std_msgs/String` | BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN; at least 5 Hz |
+| `/homemy/lifecycle/state` (in) | `std_msgs/String` | BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN; at least 5 Hz |
 | `/homemy/motion_flags` (in) | `std_msgs/UInt8` | bit 0 no motion requested, bit 1 arms parked, bit 2 drives off |
 | `/pmu/battery` | `sensor_msgs/BatteryState`, 5 Hz | voltage, current (ROS sign: negative while discharging; charge minus discharge), percentage (NaN while the capacity is not learned), charging status, design capacity 17.5 Ah |
 | `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`. Who carries out which request: `motion-control.md` |
 | `/diagnostics` | `diagnostic_msgs/DiagnosticArray`, 1 Hz | the same as "homemy: PMU" |
+| `/homemy/safety/estop` | `std_msgs/Bool`, 5 Hz | true while the emergency-stop loop at J22 is open, that is pressed or broken (inhibit bit 5). Sent only while the PMU answers and its service delivers a status younger than 1 s; otherwise nothing is sent and the motion gate closes (`motion-gate.md`). Information only: the loop itself locks motion in hardware |
 | `/pmu/events` | `diagnostic_msgs/DiagnosticStatus` | one per PMU event: name "PMU 0xCODE NAME", German text, value |
 | `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown` | `std_srvs/Trigger` | success and the PMU's answer as text, e.g. "abgelehnt: Einstellungssatz ungültig" |
 

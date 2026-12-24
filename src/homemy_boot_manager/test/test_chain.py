@@ -1,13 +1,16 @@
-"""Whole chain with the lifecycle manager: simulated PMU -> PMU service -> pmu_bridge -> boot_manager.
+"""Whole chain with the lifecycle manager: simulated PMU -> PMU service -> pmu_bridge -> boot_manager -> motion gate.
 
 Needs ROS 2 (rclpy) and the simulator; skipped otherwise.
 """
+import fcntl
 import json
 import os
 import random
+import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -17,8 +20,10 @@ import pytest
 
 rclpy = pytest.importorskip("rclpy")
 from diagnostic_msgs.msg import DiagnosticStatus  # noqa: E402
+from geometry_msgs.msg import Twist  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
-from std_msgs.msg import String, UInt8  # noqa: E402
+from rclpy.qos import DurabilityPolicy, QoSProfile  # noqa: E402
+from std_msgs.msg import Bool, String, UInt8  # noqa: E402
 from std_srvs.srv import SetBool, Trigger  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
@@ -51,6 +56,20 @@ def free_udp_base():
     raise RuntimeError("no free ports")
 
 
+def own_domain():
+    """(number, lock) of a ROS domain that no other test on this computer uses at the same time; the lock is an open file.
+    215 to 232 lie outside the ports that Linux hands out, and the tests of the other packages stay below. Drawn at random,
+    two chains met once and one heard the other's lifecycle state (2026-12-24)."""
+    for number in random.sample(range(215, 233), 18):
+        lock = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{number}", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return number, lock
+        except OSError:
+            lock.close()
+    raise RuntimeError("no free ROS domain")
+
+
 @pytest.fixture()
 def chain(tmp_path):
     if not SIM.is_file():
@@ -60,7 +79,8 @@ def chain(tmp_path):
     pw = tmp_path / "pw"
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
     base, sock, http = free_udp_base(), str(tmp_path / "pmu.sock"), free_tcp_port()
-    env = dict(os.environ, ROS_DOMAIN_ID=str(random.randint(100, 200)), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
+    domain, lock = own_domain()
+    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
                PYTHONPATH=os.pathsep.join([str(MANAGER), str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
     os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     marker, faults = tmp_path / "poweroff", tmp_path / "faults.jsonl"
@@ -86,13 +106,15 @@ def chain(tmp_path):
     ex = SingleThreadedExecutor()
     ex.add_node(node)
     threading.Thread(target=ex.spin, daemon=True).start()
-    yield node, f"http://127.0.0.1:{http}", base, marker, faults
+    yield node, f"http://127.0.0.1:{http}", base, marker, faults, procs
     ex.shutdown()
     node.destroy_node()
     rclpy.shutdown()
     for p in reversed(procs):
+        p.send_signal(signal.SIGCONT)                                # a test may have stopped it
         p.terminate()
         p.wait(10)
+    lock.close()
 
 
 def call(node, srv_type, name, request, timeout=5.0):
@@ -125,9 +147,9 @@ def sim(base, cmd):
 
 
 def test_lifecycle_chain(chain):
-    node, page, base, marker, faults = chain
+    node, page, base, marker, faults, _ = chain
     seen, latest = [], {}
-    node.create_subscription(String, "/homemy/lifecycle_state",
+    node.create_subscription(String, "/homemy/lifecycle/state",
                              lambda m: seen.append(m.data) if not seen or seen[-1] != m.data else None, 10)
     node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: latest.__setitem__("pmu", m), 10)
 
@@ -193,7 +215,7 @@ class MotionController:
 def test_arms_are_laid_down_before_anything_locks(chain):
     """Broken temperature sensor, then an empty battery, both with motion enabled. The lifecycle manager must neither
     report FAULT nor power off before the arms are down: FAULT in the heartbeat locks motion at once."""
-    node, page, base, marker, faults = chain
+    node, page, base, marker, faults, _ = chain
     log = []                                                         # (time, lifecycle state or motion state)
 
     def on_state(m):
@@ -206,7 +228,7 @@ def test_arms_are_laid_down_before_anything_locks(chain):
             log.append((time.monotonic(), "motion", v))
         latest["pmu"] = m
     latest = {}
-    node.create_subscription(String, "/homemy/lifecycle_state", on_state, 50)
+    node.create_subscription(String, "/homemy/lifecycle/state", on_state, 50)
     node.create_subscription(DiagnosticStatus, "/pmu/status", on_pmu, 50)
     arms = MotionController(node, park_s=1.5)
 
@@ -257,3 +279,52 @@ def test_arms_are_laid_down_before_anything_locks(chain):
     assert before == ["SHUTTING_DOWN"] and not marker.exists()
     wait(marker.exists)
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first
+
+
+def test_the_motion_gate_hears_this_chain(chain):
+    """The names, the durability, and the emergency stop that homemy_motion_gate waits for (contracts/ros/motion-gate.md).
+
+    Both sides had all their own tests green and did not hear each other (2026-12-24). And if the PMU or its service falls
+    silent, "not pressed" must not live on: the gate has to close, and open again when the PMU is back."""
+    node, page, base, _, _, procs = chain
+    latched, gate_says = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL), {}
+    node.create_subscription(String, "/homemy/motion_gate/status_json", lambda m: gate_says.update(json.loads(m.data)), latched)
+    mapping = node.create_publisher(Bool, "/homemy/mapping_mode/active", latched)
+    stick, ahead = node.create_publisher(Twist, "/homemy/cmd_vel/teleop", 5), Twist()
+    ahead.linear.x = 0.1
+
+    def drive_by_hand():
+        mapping.publish(Bool(data=True))
+        stick.publish(ahead)
+    node.create_timer(0.05, drive_by_hand)
+
+    def wait(cond, timeout):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if cond():
+                return
+            time.sleep(0.05)
+        raise AssertionError(f"the motion gate says {gate_says.get('reasons')}")
+
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO / "src" / "homemy_motion_gate"), os.environ.get("PYTHONPATH", "")]))
+    gate = subprocess.Popen([sys.executable, "-m", "homemy_motion_gate.motion_gate_node", "--ros-args",
+                             "-p", "protect_manual_driving:=false",
+                             "-p", f"geometry_file:={REPO / 'src' / 'homemy_description' / 'config' / 'geometry.yaml'}"], env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait(lambda: gate_says.get("reasons") == ["lifecycle_not_ready"], 15.0)     # it hears both; a new PMU is not ready
+        post(page, "/api/login", {"password": "nur-fuer-den-test-1"})
+        assert post(page, "/api/params/save", {})["status"] == 0
+        assert call(node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
+        wait(lambda: gate_says.get("open"), 20.0)
+        assert gate_says["command"]["linear_mps"] == pytest.approx(0.1)
+        for silent in procs[:2]:                                                    # the PMU, then its service hangs
+            silent.send_signal(signal.SIGSTOP)
+            wait(lambda: not gate_says["open"] and "estop_stale" in gate_says["reasons"], 4.0)
+            silent.send_signal(signal.SIGCONT)
+            wait(lambda: gate_says["open"], 20.0)
+        sim(base, "permit 0")                                                       # emergency stop pressed
+        wait(lambda: not gate_says["open"] and "estop_pressed" in gate_says["reasons"], 1.0)
+    finally:
+        gate.terminate()
+        gate.wait(10)

@@ -1,11 +1,13 @@
 """ROS 2 node pmu_bridge: connects the robot software with the PMU service (contracts/ros/pmu-linux.md).
 
-In:  /homemy/lifecycle_state (std_msgs/String, e.g. "READY"), /homemy/motion_flags (std_msgs/UInt8: bit 0 motion idle,
+In:  /homemy/lifecycle/state (std_msgs/String, e.g. "READY"), /homemy/motion_flags (std_msgs/UInt8: bit 0 motion idle,
      bit 1 arms parked, bit 2 drives off). Forwarded every 0.1 s while fresh; a lifecycle state older than
      lifecycle_timeout_s becomes FAULT, before the first one BOOTING (or fixed_lifecycle_state while no lifecycle
      manager exists). If this node stops, the service reports FAULT to the PMU and motion is locked.
 Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz),
-     /diagnostics (1 Hz), /pmu/events (DiagnosticStatus per PMU event).
+     /diagnostics (1 Hz), /pmu/events (DiagnosticStatus per PMU event), /homemy/safety/estop (std_msgs/Bool, 5 Hz: the
+     emergency-stop loop at J22 is open, that is pressed or broken). Without the PMU nobody knows: then nothing is sent, and
+     the motion gate closes (contracts/ros/motion-gate.md).
 Services (std_srvs/Trigger): /pmu/motion_enable, /pmu/motion_stop_planned, /pmu/motion_stop_now,
      /pmu/fault_acknowledge, /pmu/shutdown.
 """
@@ -18,13 +20,14 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallb
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState
-from std_msgs.msg import String, UInt8
+from std_msgs.msg import Bool, String, UInt8
 from std_srvs.srv import Trigger
 
 from . import convert
 from .api_client import ApiClient
 
 STATES = ("BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERATING", "FAULT", "SHUTTING_DOWN")
+SNAPSHOT_MAX_AGE_S = 1.0                # the service sends a status every 0.2 s; an old one is none
 FLAG_NAMES = ((1, "MOTION_IDLE"), (2, "ARMS_PARKED"), (4, "DRIVES_OFF"))
 SERVICES = (("motion_enable", "MOTION_ENABLE"), ("motion_stop_planned", "MOTION_STOP_PLANNED"),
             ("motion_stop_now", "MOTION_STOP_NOW"), ("fault_acknowledge", "FAULT_ACKNOWLEDGE"),
@@ -40,7 +43,7 @@ class PmuBridgeNode(Node):
     def __init__(self):
         super().__init__("pmu_bridge")
         self.socket_path = self.declare_parameter("socket_path", "/run/homemy/pmu.sock").value
-        lifecycle_topic = self.declare_parameter("lifecycle_topic", "/homemy/lifecycle_state").value
+        lifecycle_topic = self.declare_parameter("lifecycle_topic", "/homemy/lifecycle/state").value
         flags_topic = self.declare_parameter("flags_topic", "/homemy/motion_flags").value
         self.fixed_state = self.declare_parameter("fixed_lifecycle_state", "").value
         self.timeout = self.declare_parameter("lifecycle_timeout_s", 0.5).value
@@ -48,14 +51,15 @@ class PmuBridgeNode(Node):
         if self.fixed_state and self.fixed_state not in STATES:
             raise ValueError(f"fixed_lifecycle_state {self.fixed_state} unknown")
         self.state, self.state_time, self.flags = None, 0.0, 0
-        self.snapshot = {}
+        self.snapshot, self.snapshot_time = {}, 0.0
         self.events = queue.Queue()
         self.api = ApiClient(self.socket_path, self._on_api)
         self.pub_battery = self.create_publisher(BatteryState, "/pmu/battery", 10)
         self.pub_status = self.create_publisher(DiagnosticStatus, "/pmu/status", 10)
         self.pub_diag = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self.pub_events = self.create_publisher(DiagnosticStatus, "/pmu/events", 50)
-        self.create_subscription(String, lifecycle_topic, self._on_state, 10)
+        self.pub_estop = self.create_publisher(Bool, "/homemy/safety/estop", 10)
+        self.create_subscription(String, lifecycle_topic, self._on_state, 10)      # not latched: an old state is no state
         self.create_subscription(UInt8, flags_topic, self._on_flags, 10)
         lifecycle_group = MutuallyExclusiveCallbackGroup()            # never blocked by a waiting service call
         self.create_timer(0.1, self._forward_lifecycle, callback_group=lifecycle_group)
@@ -93,24 +97,32 @@ class PmuBridgeNode(Node):
 
     def _on_api(self, msg):                                    # reader thread of the API client
         if msg.get("op") == "status":
-            self.snapshot = msg
+            self.snapshot, self.snapshot_time = msg, time.monotonic()
         elif msg.get("op") == "event":
             self.events.put(msg)
 
     # ---- out -----------------------------------------------------------------------------------------------------
+    def _snapshot(self):
+        """Status of the PMU, or {} when its service is gone or hangs: the last "not pressed" must not live on."""
+        fresh = time.monotonic() - self.snapshot_time <= SNAPSHOT_MAX_AGE_S
+        return self.snapshot if self.api.connected and fresh else {}
+
     def _publish(self):
-        snap = self.snapshot if self.api.connected else {}
+        snap = self._snapshot()
         b = BatteryState(**convert.battery(snap))
         b.header.stamp = self.get_clock().now().to_msg()
         self.pub_battery.publish(b)
         level, message, values = convert.diagnostic(snap)
         self.pub_status.publish(status_msg(level, "PMU", message, values))
+        pressed = convert.emergency_stop(snap)
+        if pressed is not None:
+            self.pub_estop.publish(Bool(data=pressed))
         while not self.events.empty():
             level, name, message, values = convert.event(self.events.get_nowait())
             self.pub_events.publish(status_msg(level, name, message, values))
 
     def _publish_diagnostics(self):
-        level, message, values = convert.diagnostic(self.snapshot if self.api.connected else {})
+        level, message, values = convert.diagnostic(self._snapshot())
         arr = DiagnosticArray(status=[status_msg(level, "homemy: PMU", message, values)])
         arr.header.stamp = self.get_clock().now().to_msg()
         self.pub_diag.publish(arr)

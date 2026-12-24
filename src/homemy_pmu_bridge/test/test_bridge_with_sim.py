@@ -2,12 +2,14 @@
 
 Needs ROS 2 (rclpy) and the simulator (firmware/pmu-esp32/build/sim/pmu_sim); skipped otherwise.
 """
+import fcntl
 import json
 import os
 import random
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -51,6 +53,20 @@ def free_base():
     raise RuntimeError("no free ports")
 
 
+def own_domain():
+    """(number, lock) of a ROS domain that no other test on this computer uses at the same time; the lock is an open file.
+    215 to 232 lie outside the ports that Linux hands out, and the tests of the other packages stay below. Drawn at random,
+    two chains met once and one heard the other's lifecycle state (2026-12-24)."""
+    for number in random.sample(range(215, 233), 18):
+        lock = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{number}", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return number, lock
+        except OSError:
+            lock.close()
+    raise RuntimeError("no free ROS domain")
+
+
 @pytest.fixture()
 def chain(tmp_path):
     if not SIM.is_file():
@@ -60,7 +76,8 @@ def chain(tmp_path):
     pw = tmp_path / "pw"
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
     base, sock, http = free_base(), str(tmp_path / "pmu.sock"), free_tcp_port()
-    env = dict(os.environ, ROS_DOMAIN_ID=str(random.randint(100, 200)), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
+    domain, lock = own_domain()
+    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
                PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
     os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     procs = [subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
@@ -88,6 +105,7 @@ def chain(tmp_path):
     for p in reversed(procs):
         p.terminate()
         p.wait(10)
+    lock.close()
 
 
 def value(status, key):
@@ -127,7 +145,7 @@ def test_chain(chain):
     node.create_subscription(BatteryState, "/pmu/battery", lambda m: latest.__setitem__("battery", m), 10)
     node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: latest.__setitem__("status", m), 10)
     node.create_subscription(DiagnosticStatus, "/pmu/events", lambda m: latest["events"].append(m), 50)
-    pub = node.create_publisher(String, "/homemy/lifecycle_state", 10)
+    pub = node.create_publisher(String, "/homemy/lifecycle/state", 10)
     state = {"on": True}
 
     def report():

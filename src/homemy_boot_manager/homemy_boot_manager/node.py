@@ -1,7 +1,8 @@
 """ROS 2 node boot_manager: decides the lifecycle state of HomeMy (contracts/ros/lifecycle-manager.md).
 
 In:  /pmu/status and /pmu/events (homemy_pmu_bridge), /diagnostics (mandatory and optional checks by status name).
-Out: /homemy/lifecycle_state (std_msgs/String, 10 Hz; homemy_pmu_bridge forwards it to the PMU),
+Out: /homemy/lifecycle/state (std_msgs/String, latched, 10 Hz; homemy_pmu_bridge forwards it to the PMU, the motion gate,
+     the mapping mode and the missions wait for it),
      /homemy/lifecycle (diagnostic_msgs/DiagnosticStatus, 1 Hz: state, reason, checks),
      /homemy/faults (diagnostic_msgs/DiagnosticStatus per fault record), fault records also as JSON lines on disk.
 Services: /homemy/shutdown (std_srvs/Trigger), /homemy/operation (std_srvs/SetBool: start or end an operation).
@@ -18,6 +19,7 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallb
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
@@ -45,7 +47,8 @@ class BootManagerNode(Node):
         self.lc = core.Lifecycle(cfg, time.monotonic())
         self.pmu_values, self.pmu_time = {}, 0.0
         self.diag = {}                                   # status name -> (level, message, time)
-        self.pub_state = self.create_publisher(String, "/homemy/lifecycle_state", 10)
+        self.pub_state = self.create_publisher(String, "/homemy/lifecycle/state",      # latched: contracts/ros/motion-gate.md
+                                               QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.pub_info = self.create_publisher(DiagnosticStatus, "/homemy/lifecycle", 10)
         self.pub_faults = self.create_publisher(DiagnosticStatus, "/homemy/faults", 50)
         self.create_subscription(DiagnosticStatus, "/pmu/status", self._on_pmu, 10)

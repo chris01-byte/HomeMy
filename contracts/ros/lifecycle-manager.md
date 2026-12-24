@@ -4,7 +4,7 @@ Status: proposed (2026-12-23). Owner: HomeMy platform. Implements the states of 
 
 ## Role
 
-The lifecycle manager is the only place that decides the lifecycle state of HomeMy. It publishes it on `/homemy/lifecycle_state`; `pmu_bridge` forwards it to the PMU, which shows it on the LED strip and allows motion only in READY, READY_LIMITED and OPERATING. No state enables motion: READY only allows a later, separate MOTION_ENABLE.
+The lifecycle manager is the only place that decides the lifecycle state of HomeMy. It publishes it on `/homemy/lifecycle/state`; `pmu_bridge` forwards it to the PMU, which shows it on the LED strip and allows motion only in READY, READY_LIMITED and OPERATING. No state enables motion: READY only allows a later, separate MOTION_ENABLE.
 
 ## Checks
 
@@ -52,7 +52,7 @@ Each record has code, severity, component, message, recommended action, time and
 
 | Name | Type | Direction |
 |---|---|---|
-| `/homemy/lifecycle_state` | `std_msgs/String`, 10 Hz | out |
+| `/homemy/lifecycle/state` | `std_msgs/String`, latched, 10 Hz | out; also for the motion gate, the mapping mode and the missions (`motion-gate.md`) |
 | `/homemy/lifecycle` | `diagnostic_msgs/DiagnosticStatus`, 1 Hz: state, reason, time in state, each check | out |
 | `/homemy/faults` | `diagnostic_msgs/DiagnosticStatus` per record | out |
 | `/homemy/operation` | `std_srvs/SetBool` | service |

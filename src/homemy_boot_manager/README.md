@@ -16,7 +16,7 @@ Entscheidet als einzige Stelle, in welchem Zustand der Roboter ist: startet, Sel
 | | |
 |---|---|
 | Verantwortlich | Projektinhaber |
-| Vertrag | `contracts/ros/lifecycle-manager.md` |
+| Vertrag | `contracts/ros/lifecycle-manager.md`; Empfänger des Zustands: `contracts/ros/motion-gate.md` |
 | Simulation | nachgebildete PMU mit Dienst und `pmu_bridge` (Kettentest) |
 | Wirkung auf echte Hardware | meldet „bereit“ und „in Betrieb“ an die PMU und schaltet den Rechner beim Herunterfahren aus. Er gibt nie selbst Antriebe frei. |
 
@@ -48,7 +48,7 @@ ros2 run homemy_boot_manager boot_manager --ros-args -p fault_log_path:=/var/lib
 cd src/homemy_boot_manager && python3 -m pytest -q test
 ```
 
-Stand: 8 Tests, 0 Fehler. `test_core.py` prüft alle Übergänge mit einer nachgebildeten Uhr, ohne ROS. `test_chain.py` startet nachgebildete PMU, PMU-Dienst, `pmu_bridge` und den Manager: neue PMU besteht den Selbsttest nicht, Inbetriebnahme, Rückkehr über den Selbsttest zu „bereit“ ohne freigegebene Antriebe, „in Betrieb“, Tastendruck → Herunterfahren.
+Stand: 17 Tests, 0 Fehler. `test_core.py` prüft alle Übergänge mit einer nachgebildeten Uhr, ohne ROS. `test_chain.py` startet nachgebildete PMU, PMU-Dienst, `pmu_bridge` und den Manager: neue PMU besteht den Selbsttest nicht, Inbetriebnahme, Rückkehr über den Selbsttest zu „bereit“ ohne freigegebene Antriebe, „in Betrieb“, Tastendruck → Herunterfahren; Arme liegen, bevor etwas sperrt; und die Bewegungsfreigabe (`homemy_motion_gate`) hört Zustand und Not-Halt dieser Kette und schließt, wenn die PMU oder ihr Dienst verstummt. `test_lifecycle_bridge.py` prüft den Ersatz ohne PMU.
 
 ## `lifecycle_bridge`: Ersatz ohne PMU
 

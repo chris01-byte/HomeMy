@@ -8,7 +8,7 @@ This directory will hold HomeMy-owned systemd unit and target templates once the
 
 - homemy.target: customer appliance target.
 - homemy-boot-manager.service: lifecycle state machine and self-test coordinator.
-- homemy-power-link.service: heartbeat and lifecycle state to the ESP32, which shows the state on the LED strip.
+- homemy-power-link.service: heartbeat and lifecycle state to the ESP32, which shows the state on the LED strip. Done by `homemy-pmu.service` and `homemy-pmu-bridge.service` below.
 - homemy-local-stack.target: local ROS 2 and hardware services.
 - homemy-ai-health.service: bounded external AI health supervision.
 

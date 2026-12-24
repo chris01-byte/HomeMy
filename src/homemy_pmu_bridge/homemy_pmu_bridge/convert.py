@@ -10,6 +10,7 @@ DESIGN_CAPACITY_AH = 17.5          # BAT-001, 10S7P
 # diagnostic_msgs/DiagnosticStatus levels
 OK, WARN, ERROR, STALE = 0, 1, 2, 3
 SEVERITY_LEVEL = [OK, WARN, ERROR, ERROR, ERROR]   # info, warnung, stopp, fehler, abschalten
+PERMIT_LOOP_OPEN = 5               # inhibit bit PERMIT_LOOP (contracts/hardware/pmu-can-interface.md)
 
 
 def _num(x):
@@ -31,6 +32,12 @@ def battery(snapshot):
             (STATUS_DISCHARGING if not math.isnan(current) and current < 0 else STATUS_NOT_CHARGING),
             "power_supply_health": HEALTH_UNKNOWN, "power_supply_technology": TECHNOLOGY_LION,
             "present": bool(snapshot.get("connected")), "location": "main"}
+
+
+def emergency_stop(snapshot):
+    """True while the emergency-stop loop at J22 is open (pressed or broken), None if nobody knows."""
+    bits = (snapshot.get("status") or {}).get("inhibit_bits")
+    return None if not snapshot.get("connected") or bits is None else PERMIT_LOOP_OPEN in bits
 
 
 def diagnostic(snapshot):
