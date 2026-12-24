@@ -1,8 +1,13 @@
 {
   "zweck": "Diese Prüffahrten laufen auf GitHub, sobald sich diese Datei ändert (.github/workflows/simulation-drives.yml).",
-  "anlass": "24.12.2026: dieselben Fahrten mit dem zusammengeführten L2-Teil (Halteriegel, Heckschutz, Türregel mit längerem Gedächtnis)",
+  "anlass": "24.12.2026: Ein Arm streifte in 1 von etwa 40 Türdurchfahrten mit Ortungssprüngen eine Klinke. Nach der Korrektur (a869f0d) viele Türen auf einmal",
   "fahrten": [
     {"name": "runde", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,arbeitszimmer,wohnzimmer,flur", "spruenge_cm": 0},
-    {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6}
+    {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6},
+    {"name": "nachbarn_2", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6},
+    {"name": "nachbarn_3", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6},
+    {"name": "nachbarn_4", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6},
+    {"name": "nachbarn_5", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 2.5},
+    {"name": "nachbarn_6", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 5.0}
   ]
 }
