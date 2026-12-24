@@ -10,6 +10,8 @@ V1 knows one mission, "drive to a room", and "cancel". Rules
   fixed number of attempts (healing ladder; owner decision 2026-11-17);
 - a lost position stops the robot through the motion gate; the mission
   waits a bounded time for it to come back;
+- so does a missing input of the obstacle protection, through the stop latch of
+  the L2; an attempt that ends because of it is not counted;
 - cancel is always accepted and idempotent; starting mapping cancels too.
 """
 
@@ -119,13 +121,30 @@ class MissionPolicy:
     # Long enough for a search of the whole map: two searches on different
     # scans, then the scan check.
     localization_grace_s: float = 30.0
+    # After a fault the driver restarts the L2, which then needs up to 120 s to warm up.
+    protection_grace_s: float = 180.0
+    # So often at most an attempt is not counted, because the protection lacked an input. Else an L2 that comes and goes
+    # would keep the robot in the same place for ever.
+    max_pauses: int = 10
 
     def __post_init__(self) -> None:
         if self.max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
-        for value in (self.retry_wait_s, self.localization_grace_s):
+        if self.max_pauses < 0:
+            raise ValueError("max_pauses must not be negative")
+        for value in (self.retry_wait_s, self.localization_grace_s, self.protection_grace_s):
             if not (math.isfinite(value) and value >= 0):
                 raise ValueError("waiting times must be finite and not negative")
+
+
+def latch_waits_for(state: str) -> tuple:
+    """(input that is missing or "", whether a person is needed) from ``/stop_latch/state`` (homemy_l2, PROTECTION.md)."""
+
+    doing = state.rsplit("; ", 1)[-1] if state.startswith("closed: ") else ""
+    return doing.removeprefix("waits for: ") if doing.startswith("waits for: ") else "", doing == "needs a person"
+
+
+SAME_FAULT_S = 3.0      # a drive that ends so soon after a gap ended because of it: Nav2 notices it later than the latch
 
 
 @dataclass
@@ -144,6 +163,9 @@ class Mission:
     result: Optional[str] = None
     retry_at: Optional[float] = None
     localization_lost_at: Optional[float] = None
+    protection_lost_at: Optional[float] = None
+    protection_missed_at: Optional[float] = None    # last time at which an input was missing
+    pauses: int = 0
     history: list = field(default_factory=list)
 
     @property
@@ -167,6 +189,12 @@ class Mission:
         """Nav2 gave up. Retry after a pause, or end the mission."""
 
         self.note(now, f"attempt {self.attempt} failed: {reason}")
+        gap = self.protection_missed_at is not None and now - self.protection_missed_at < SAME_FAULT_S
+        if (self.protection_lost_at is not None or gap) and self.pauses < self.policy.max_pauses:
+            self.pauses += 1
+            self.note(now, "not counted: the protection lacked an input")
+            self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
+            return
         if self.attempt >= self.policy.max_attempts:
             self.state, self.phase, self.result = STATE_FAILED, "failed", reason
             return
@@ -175,10 +203,11 @@ class Mission:
         self.retry_at = now + self.policy.retry_wait_s
 
     def retry_due(self, now: float) -> bool:
-        """The pause is over, and the position is trusted: without it there is nothing to plan from."""
+        """The pause is over, the position is trusted, for without it there is nothing to plan from, and the protection has all
+        its inputs: without them the costmaps are too old, and the robot may not move."""
 
         return (self.running and self.phase == PHASE_WAITING_RETRY and self.retry_at is not None and now >= self.retry_at
-                and self.localization_lost_at is None)
+                and self.localization_lost_at is None and self.protection_lost_at is None)
 
     def localization(self, ready: bool, now: float) -> bool:
         """Track the position; returns True when the grace time is used up."""
@@ -192,6 +221,20 @@ class Mission:
             self.localization_lost_at = now
             self.note(now, "position not trusted; robot stops")
         return now - self.localization_lost_at > self.policy.localization_grace_s
+
+    def protection(self, missing: str, now: float) -> bool:
+        """Track the input that the obstacle protection lacks, or ""; returns True when the grace time is used up."""
+
+        if not missing:
+            if self.protection_lost_at is not None:
+                self.note(now, "the protection has all its inputs again")
+            self.protection_lost_at = None
+            return False
+        self.protection_missed_at = now
+        if self.protection_lost_at is None:
+            self.protection_lost_at = now
+            self.note(now, f"the protection waits for: {missing}; robot stops")
+        return now - self.protection_lost_at > self.policy.protection_grace_s
 
     def cancel(self, now: float, reason: str) -> None:
         self.state, self.phase, self.result = STATE_CANCELED, "canceled", reason
@@ -227,6 +270,9 @@ HINTS = {
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
 NO_WAY = {205, 206, 208}
 NO_WAY_HINT = "Dorthin ist gerade kein freier Weg zu finden."
+MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
+MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
+PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."
 ENDING = {"wheels spin": "wheels_spin"}         # driving on would only polish the floor: the mission ends with this result
 
 

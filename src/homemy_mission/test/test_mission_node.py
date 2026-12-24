@@ -77,3 +77,49 @@ def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
     said = gives_up(node, 205)
     assert len(asked) == 1 and said["mission"]["state"] == "failed"
     assert said["message"] == "Auftrag nicht erfüllt. Dorthin ist gerade kein freier Weg zu finden."
+
+
+def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):
+    """Missing for 15 s, it had cost all three attempts after 11, and a person had to order the drive again (simulation,
+    2026-12-24)."""
+
+    sent, clock = [], [1000.0]
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(clock[0]))
+
+    def later(seconds):
+        for _ in range(round(10 * seconds)):
+            clock[0] += 0.1
+            node.ready, node.ready_at = True, clock[0]
+            node._tick()
+
+    later(1.0)
+    node._on_stop_latch(String(data="closed: stopped: invalid source; waits for: no present obstacle cloud"))
+    later(0.6)
+    said = gives_up(node, 207)
+    assert said["mission"]["attempt"] == 1 and said["mission"]["phase"] == "waiting_retry"
+    assert said["message"] == "Auftrag läuft. Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
+    later(15.0)
+    assert not sent and node.mission.running
+    node._on_stop_latch(String(data="closed: stopped: invalid source; waits for a clear way"))
+    later(2.0)
+    assert len(sent) == 1                                               # not ten times a second until Nav2 answers
+    later(2.0)
+    assert len(sent) == 2                                               # it never did: perhaps it has only just come back
+
+    node._on_stop_latch(String(data="closed: stopped: invalid source; waits for: no present obstacle cloud"))
+    later(179.0)
+    assert node.mission.running
+    later(2.0)
+    node._publish(force=True)
+    assert node.said[-1]["mission"]["result"] == "protection_lost"
+    assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Dem Kollisionsschutz fehlten zu lange Daten vom L2."
+
+
+def test_when_the_stop_latch_needs_a_person_the_status_says_so(node):
+    node._on_stop_latch(String(data="closed: start; needs a person"))
+    node._publish(force=True)
+    assert node.said[-1]["message"] == "Auftrag läuft. Der Kollisionsschutz braucht eine Freigabe."
+    node._on_stop_latch(String(data="open"))
+    node._publish(force=True)
+    assert node.said[-1]["message"] == "Auftrag läuft."

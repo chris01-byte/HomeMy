@@ -12,6 +12,7 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 - **Release itself after every stop and fault** once all inputs are healthy and the monitor has let its command through for 2.5 s without a break. If that did not help, the wait doubles, up to 30 s.
 - **Go back and look again.** If something may be too close to be seen, the robot goes back up to 12 cm at 5 cm/s, only on the way it has just come, not older than 60 s, and only while somebody asks for motion.
 - **Repair the sensor and the programs.** The driver restarts the L2 after a wrong work mode, a blocked head or a warm-up without end. Every program that crashes is started again.
+- **Do not give up meanwhile.** While the protection lacks an input the mission waits, up to 180 s, and an attempt that ends because of it is not counted (`homemy_mission`, 2026-12-24).
 - **A person is still needed**
   - after switching on, until [the Power button counts as the release](2026-12-22-power-button-releases.md), and after an emergency stop;
   - if something is still too close after the robot has gone back, or there is no way back;

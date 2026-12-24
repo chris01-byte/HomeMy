@@ -5,6 +5,7 @@ import json
 import pytest
 
 from homemy_mission.mission_core import (
+    PHASE_WAITING_RETRY,
     STATE_CANCELED,
     STATE_FAILED,
     STATE_RUNNING,
@@ -13,6 +14,7 @@ from homemy_mission.mission_core import (
     Mission,
     MissionPolicy,
     Preconditions,
+    latch_waits_for,
     parse_command,
     start_block_reason,
 )
@@ -112,6 +114,54 @@ def test_it_does_not_try_again_before_the_position_is_trusted():
     m.drive_failed(120.0, "navigation_failed:208")
     assert not m.localization(False, 120.5) and not m.retry_due(125.0)
     assert not m.localization(True, 126.0) and m.retry_due(126.0)
+
+
+def test_while_the_protection_lacks_an_input_no_attempt_is_lost():
+    """The L2 was missing for 15 s, and the mission had used up its three attempts after 11 (simulation, 2026-12-24)."""
+
+    m = mission(retry_wait_s=3.0)
+    m.driving(101.0)
+    assert not m.protection("no present obstacle cloud", 110.0)
+    m.drive_failed(110.6, "navigation_failed:207")                      # the costmap is too old
+    assert m.running and m.attempt == 1 and m.phase == PHASE_WAITING_RETRY
+    assert not m.protection("no present obstacle cloud", 124.9) and not m.retry_due(124.9)
+    assert not m.protection("", 125.0) and m.retry_due(125.0)
+    m.driving(125.1)
+    m.drive_failed(140.0, "navigation_failed:105")                      # long after that something else is wrong
+    assert m.attempt == 2
+
+
+def test_a_short_gap_that_is_over_when_the_drive_ends_costs_no_attempt_either():
+    m = mission(retry_wait_s=3.0)
+    m.driving(101.0)
+    m.protection("no present obstacle cloud", 110.0)
+    m.protection("", 110.4)
+    m.drive_failed(110.9, "navigation_failed:207")
+    assert m.attempt == 1 and not m.retry_due(113.8) and m.retry_due(113.9)
+
+
+def test_it_does_not_wait_for_the_protection_for_ever():
+    m = mission(protection_grace_s=180.0, max_pauses=2, retry_wait_s=0.0)
+    assert not m.protection("no present obstacle cloud", 110.0) and not m.protection("no present obstacle cloud", 289.0)
+    assert m.protection("no present obstacle cloud", 291.0)
+    m = mission(protection_grace_s=180.0, max_pauses=2, retry_wait_s=0.0)
+    for t in (110.0, 120.0, 130.0, 140.0, 150.0):                       # it comes and goes, and the robot never gets on
+        m.protection("no present obstacle cloud", t)
+        m.drive_failed(t + 0.6, "navigation_failed:207")
+        m.protection("", t + 1.0)
+    assert m.state == STATE_FAILED and m.pauses == 2 and m.attempt == 3
+
+
+@pytest.mark.parametrize("state, missing, person", [
+    ("open", "", False),
+    ("closed: stopped: invalid source; waits for: no present obstacle cloud", "no present obstacle cloud", False),
+    ("closed: stopped: stop_zone; waits for a clear way", "", False),
+    ("closed: stopped: stop_zone; goes back to look again", "", False),
+    ("closed: start; needs a person", "", True),
+    ("", "", False),
+])
+def test_what_the_stop_latch_waits_for(state, missing, person):
+    assert latch_waits_for(state) == (missing, person)
 
 
 def test_lost_position_waits_a_bounded_time():

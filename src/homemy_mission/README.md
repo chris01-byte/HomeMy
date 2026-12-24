@@ -18,6 +18,7 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 - Findet der Planer keinen freien Weg, sieht der Roboter vor dem nächsten Versuch noch einmal genau hin (`/homemy/localization/look_again`): Der Ortungsverwalter gleicht den Laserblick im Stand mit der Karte ab und räumt die Hinderniskarte. Schon 6 cm falsche Lage schließen auf ihr eine enge Tür, und im Stand berichtigt sich das nicht von selbst. Bleibt es dabei, meldet der Auftrag „Dorthin ist gerade kein freier Weg zu finden“.
 - Ein neuer Versuch beginnt erst, wenn der Standort sicher ist.
 - Ist der Standort nicht mehr sicher, hält die Bewegungsfreigabe den Roboter an. Der Auftrag wartet bis zu 30 s, dass der Roboter sich wiederfindet; so lange braucht höchstens eine Suche über die ganze Karte.
+- Fehlen dem Kollisionsschutz Daten, zum Beispiel weil der L2 sich nach einer Störung neu startet, hält sein Riegel den Roboter an. Der Auftrag wartet bis zu 180 s darauf (120 s braucht der L2 höchstens zum Warmlaufen) und fährt dann von selbst weiter. Ein Anlauf, der daran scheitert, zählt nicht, höchstens zehnmal je Auftrag. Ohne das gab der Auftrag nach 11 s endgültig auf, obwohl der L2 nach 15 s wieder da war (Simulation, 24.12.2026). Dauert es zu lange, endet der Auftrag mit `protection_lost`. Braucht der Riegel eine Freigabe, steht das in der Meldung.
 - Beginnt der Kartiermodus, wird der Auftrag abgebrochen. Ein Fehler oder das Ausschalten beenden ihn.
 - Nach einem Neustart läuft kein Auftrag von selbst weiter.
 
@@ -27,6 +28,7 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 | --- | --- | --- |
 | Eingang | `/homemy/mission/command_json` | `std_msgs/String` |
 | Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
+| Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
 | Ausgang | `/homemy/localization/look_again` | `std_msgs/Header` |
