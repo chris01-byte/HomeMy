@@ -33,7 +33,7 @@ It commands no motion. Controller, costmaps, velocity limits and motion gate che
 
 Theta* plans first (path on the centre of the cells), NavFn only if Theta* finds nothing.
 
-The planner no longer has to find the middle itself, so its circle shrinks from 0.32 to 0.27 m. With 0.32 m only 2 or 3 cells of a 0.80 m door were open in the global costmap. While the robot turned on the spot, scan points far away landed beside their walls and closed a door for good (end-to-end test, twice). The global costmap now marks obstacles up to 3 m instead of 5 m away.
+The planner no longer has to find the middle itself, so its circle shrinks from 0.32 to 0.27 m (0.26 m since 2026-12-24, see below). With 0.32 m only 2 or 3 cells of a 0.80 m door were open in the global costmap. While the robot turned on the spot, scan points far away landed beside their walls and closed a door for good (end-to-end test, twice). The global costmap now marks obstacles up to 3 m instead of 5 m away.
 
 The saved map has cells of 3 cm instead of 5, as on Amadeus. With 5 cm a single cell stayed open in a door of 0.68 m, and the planner found no way through it after a few scan points beside the wall; with 3 cm three cells do.
 
@@ -58,6 +58,13 @@ A correction moves the robot on the map, not in the door. Therefore:
 - not while the wheels have spun: then they told a way that it never went, and the correction puts that right;
 - between two answers only the wheels say how far it has come. The margin for the motion gate stays, and near a narrow door the controller gets its path in the frame of the odometry (`odom`). `/homemy/door_path/path` shows it on the map as before;
 - the way beyond the door is that of the map: it is worked out anew as soon as the path has moved by more than 0.7 cm.
+
+Two more things ended missions after such a leap, both in the planner. It only knows the map, where a 0.68 m door is 0.63 m wide and its circle needs 0.54 m:
+
+- **between the posts** the robot may stand on the map where the circle does not fit. The planner took its own place for occupied, and the mission stopped in the door. While `Through`, `Over` or `Back` drives, the path is not planned again;
+- **in the room behind** the posts were on the costmap twice, 6 cm apart, or the position itself was still off. Both close the door, and a robot at rest never puts either right. When the planner finds no way, the mission manager asks the localization to look again before the next attempt: it matches the scan with the map at rest, then empties the costmap (`/homemy/localization/look_again`).
+
+The circle itself was at the edge: 0.27 m are exactly 9 cells of 3 cm, and the ninth still counts as too near. On a second map of the same home the door is only 0.60 m wide; there 3 cm closed it. With 0.26 m every one of 13 recorded failures has a way. The planner then also lets gaps of 0.51 m on the map through, too narrow for the robot; `door_path` now knows those as doors as well (`map_error` 0.13 instead of 0.08 m), measures them and stops in front.
 
 With 3 cm all round HomeMy does not fit through 0.68 m; it stopped in front of the posts. **Owner decision, 2026-12-23:** at the sides it may come within 1 cm, in the narrowest doors within 0.5 cm. This holds only on the measured line, at 0.05 m/s, and for the sides; ahead and behind 3 cm stay (`contracts/ros/motion-gate.md`).
 

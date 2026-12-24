@@ -28,15 +28,20 @@ def footprints():
 
 
 def test_the_planners_circle_leaves_doors_open_but_no_gap_that_is_much_too_narrow():
-    """A cell is closed up to the radius from a wall cell. Both walls may be drawn a whole cell too far inside."""
+    """A cell is closed up to the radius from a wall cell. Both walls may be drawn a whole cell too far inside.
+
+    On two maps of the same home a door of 0.68 m was 0.60 and 0.63 m wide. The position is up to 6 cm off, and then the scan
+    draws one post so much further inside. With 0.27 m, exactly 9 cells, no way was left (simulation, 2026-12-24)."""
 
     params = NAV2["global_costmap"]["global_costmap"]["ros__parameters"]
     assert "footprint" not in params
     radius, cell = params["robot_radius"], params["resolution"]
+    closed = 2 * math.floor(radius / cell + 1e-9)                                # cells beside both walls of a gap
     for door in (0.68, 0.80):
-        assert math.floor(door / cell) - 2 - 2 * math.floor(radius / cell + 1e-9) >= 2, door
-    assert 2 * radius > Limits().narrowest - Limits().map_error - cell           # door_path knows every gap it lets through
-    assert 0.0 < GEOMETRY["hanging_arms"]["y_outer"] - radius <= 0.04
+        assert math.floor(door / cell) - 2 - closed >= 2, door
+    assert round((0.60 - 0.06) / cell) - closed >= 1                            # drawn narrow, and the position 6 cm off
+    assert (closed + 1) * cell > Limits().narrowest - Limits().map_error        # door_path knows every gap it lets through
+    assert 0.0 < GEOMETRY["hanging_arms"]["y_outer"] - radius <= 0.05
     scan = params["obstacle_layer"]["scan"]
     assert scan["obstacle_max_range"] <= 3.0 < scan["raytrace_max_range"]
 
@@ -135,6 +140,22 @@ def test_door_path_chooses_the_controller():
     assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
     assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
     assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others]
+
+
+def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
+    """On the map the robot was 6 cm beside the middle of a door of 63 cm. The planner took its place for occupied, and the
+    mission ended in the door, although the measured line led on (simulation, 2026-12-24). A new goal is always planned."""
+
+    [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
+    usual, _, *between = ast.literal_eval(names)
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [condition], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
+    assert condition.get("code").split(" || ") == [f"controller == '{name}'" for name in between]
+    [either] = [e for e in tree.iter("Fallback") if condition in list(e)]
+    [keep] = list(tree.iter("ReactiveSequence"))
+    assert list(either) == [condition, valid] and [list(keep)[0].tag, list(keep)[1]] == ["Inverter", either] and new_goal in list(keep.iter())
+    first = tree.find(".//Sequence[@name='StageByStage']")[0]
+    assert first.tag == "Script" and first.get("code") == f"controller := '{usual}'"       # else the first tick reads nothing
 
 
 def test_the_door_controller_is_slow_and_as_the_door_path_expects():

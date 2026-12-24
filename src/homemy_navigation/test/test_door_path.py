@@ -1407,9 +1407,10 @@ def test_blocked_between_leaf_and_handle_it_stands_and_does_not_follow_the_plann
         doors.result((0.92, 1.0, 0.0), scan)
     [p] = doors.passages
     assert doors.waiting == "blocked" and not doors.spot((*p.seen.world(-0.7), 0.0))    # in front of it: it waits there
+    assert not doors.inside
     x, y = map(float, p.seen.world(0.15))
     path = doors.result((x, y, 0.0), scan)
-    assert doors.waiting == "blocked" and not doors.too_late
+    assert doors.waiting == "blocked" and not doors.too_late and doors.inside           # so the planner is not asked here
     doors.look((x, y, 0.0), scan)
     assert doors.side_margin((x, y, 0.0)) == Limits().side_tight                         # and so it may go back
     assert len(path) == 2 and math.dist(path[-1], (x, y)) < 0.03 and doors.spot((x, y, 0.0)).in_a_door

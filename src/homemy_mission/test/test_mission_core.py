@@ -104,6 +104,16 @@ def test_failed_drive_waits_and_retries_then_ends():
     assert m.state == STATE_FAILED and m.result == "aborted"
 
 
+def test_it_does_not_try_again_before_the_position_is_trusted():
+    """While it looks again where it is, there is nothing to plan from."""
+
+    m = mission(retry_wait_s=3.0)
+    m.driving(101.0)
+    m.drive_failed(120.0, "navigation_failed:208")
+    assert not m.localization(False, 120.5) and not m.retry_due(125.0)
+    assert not m.localization(True, 126.0) and m.retry_due(126.0)
+
+
 def test_lost_position_waits_a_bounded_time():
     m = mission(localization_grace_s=10.0)
     assert not m.localization(False, 101.0)

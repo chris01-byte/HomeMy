@@ -2,11 +2,13 @@
 
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
 
+from action_msgs.msg import GoalStatus                               # noqa: E402
 from std_msgs.msg import String                                      # noqa: E402
 
 from homemy_mission.mission_core import Mission, MissionPolicy       # noqa: E402
@@ -51,3 +53,27 @@ def test_a_broken_message_changes_nothing(node):
         node._on_door_path(String(data=data))
     node._publish(force=True)
     assert node.said[-1]["message"] == "Auftrag läuft."
+
+
+def gives_up(node, code):
+    """Nav2 ends the present attempt with this error."""
+
+    node.goal_epoch += 1
+    result = SimpleNamespace(status=GoalStatus.STATUS_ABORTED, result=SimpleNamespace(error_code=code))
+    node._on_result(node.goal_epoch, SimpleNamespace(result=lambda: result))
+    return node.said[-1]
+
+
+def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
+    """Not when something else went wrong, and not after the last attempt: then nobody plans any more."""
+
+    asked = []
+    node.look_again_pub.publish = asked.append
+    node.waits_for = "not looked beside"                                # it stood in front of a door before
+    assert gives_up(node, 105)["message"].endswith("ob an einer Tür etwas vorsteht.") and not asked
+    said = gives_up(node, 208)
+    assert len(asked) == 1 and said["mission"]["phase"] == "waiting_retry"
+    assert said["message"] == "Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden."
+    said = gives_up(node, 205)
+    assert len(asked) == 1 and said["mission"]["state"] == "failed"
+    assert said["message"] == "Auftrag nicht erfüllt. Dorthin ist gerade kein freier Weg zu finden."

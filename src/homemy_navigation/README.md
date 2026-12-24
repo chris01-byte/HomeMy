@@ -46,6 +46,8 @@ An einer echten Karte ist das nicht geprüft.
 
 **„Standort sicher“** (`/homemy/localization/ready`, 5 Hz) meldet er nur, wenn AMCL sicher ist **und** mindestens 80 % der LiDAR-Endpunkte höchstens 15 cm neben einer belegten Kartenzelle liegen; zum Halten reichen 60 %. Das ist die Lehre aus Amadeus: Dort meldete AMCL einmal sicher eine Lage, die 1,95 m falsch war. Die letzte sichere Lage sichert er alle 2 s, gebunden an den Fingerabdruck der Karte.
 
+**Kein Weg gefunden** (`/homemy/localization/look_again` vom Auftrag): Dann gleicht er den Laserblick im Stand mit der Karte ab, höchstens 12 cm und 14° um die geglaubte Lage, und räumt danach die Hinderniskarte. An 493 Laserbildern aus 76 Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,8 cm neben der wahren Lage, AMCL 2,3 und 15 cm.
+
 Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsicherheit, Herkunft der Startlage, Stand der Suche, geschätzte Lage).
 
 ## Kartieren mit slam_toolbox
@@ -59,6 +61,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
 - unbekannte Zellen sind nie frei (`allow_unknown: false`);
+- zwischen den Pfosten einer engen Tür wird nicht neu geplant: Dort führt die gemessene Linie, und auf der Karte kann der Platz des Roboters als belegt gelten;
 - Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
 

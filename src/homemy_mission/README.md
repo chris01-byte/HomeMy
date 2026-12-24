@@ -15,6 +15,8 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 ## Selbstheilung
 
 - Scheitert eine Fahrt, wartet der Knoten 3 s und versucht es erneut, höchstens dreimal. Erst dann endet der Auftrag als „nicht erfüllt“, und der Roboter ist wieder bereit.
+- Findet der Planer keinen freien Weg, sieht der Roboter vor dem nächsten Versuch noch einmal genau hin (`/homemy/localization/look_again`): Der Ortungsverwalter gleicht den Laserblick im Stand mit der Karte ab und räumt die Hinderniskarte. Schon 6 cm falsche Lage schließen auf ihr eine enge Tür, und im Stand berichtigt sich das nicht von selbst. Bleibt es dabei, meldet der Auftrag „Dorthin ist gerade kein freier Weg zu finden“.
+- Ein neuer Versuch beginnt erst, wenn der Standort sicher ist.
 - Ist der Standort nicht mehr sicher, hält die Bewegungsfreigabe den Roboter an. Der Auftrag wartet bis zu 30 s, dass der Roboter sich wiederfindet; so lange braucht höchstens eine Suche über die ganze Karte.
 - Beginnt der Kartiermodus, wird der Auftrag abgebrochen. Ein Fehler oder das Ausschalten beenden ihn.
 - Nach einem Neustart läuft kein Auftrag von selbst weiter.
@@ -27,4 +29,5 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 | Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
+| Ausgang | `/homemy/localization/look_again` | `std_msgs/Header` |
 | Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |

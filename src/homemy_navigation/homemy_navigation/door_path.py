@@ -46,7 +46,7 @@ class Limits:
     side_tight: float = 0.005           # ... and here, below ``tight``
     tight: float = 0.70
     narrowest: float = 0.635            # measured: below this the robot does not fit
-    map_error: float = 0.08             # so much narrower may a door be on the map
+    map_error: float = 0.13             # so much narrower may a gap be on the map: every one that the planner lets through is known
     door_width: float = 1.00            # wider openings need no help
     door_depth: float = 0.60            # a longer narrow place is a corridor
     before: float = 0.80                # straight run before the wall: the controller settles within about 0.3 m
@@ -1341,7 +1341,8 @@ class DoorPath:
                 self.last = self.made = anew
         self.precise = any(p.exact(self.limits) for p in near)
         inside = [(p, p.used.door.local([robot[:2]])[0]) for p in near if p.exact(self.limits) and p.fitted]
-        self.inside = any(-0.15 < along < p.after for p, (along, _) in inside)
+        self.inside = any(-0.15 < along < p.after for p, (along, _) in inside) or any(
+            p.exact(self.limits) and p.holds_the_arms(robot, self.limits) for p in near)         # also where no way leads on
         # The first caster at the edge turns the robot a little. Steering against it jams the second one, and the wheels
         # spin. So it lets go until both are over: straight on from here.
         threshold = next((p for p, (along, across) in inside if abs(across) < 0.12 and
