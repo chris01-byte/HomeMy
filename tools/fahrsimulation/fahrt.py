@@ -14,8 +14,8 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
-import socket
 import sys
 import time
 from datetime import datetime, timezone
@@ -23,7 +23,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
-from e2e_support import launched, set_parameter  # noqa: E402
+from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from rclpy.time import Time  # noqa: E402
@@ -61,6 +61,18 @@ def eingriffe(protokoll):
             riegel, offen = riegel + 1, False
     return dict(l2_riegel=riegel, zurueck=protokoll.count("goes back on the way it has just come"), neue_anlaeufe=protokoll.count("Goal failed"),
                 zu_spaet=protokoll.count(ZU_SPAET))
+
+
+def auszug(protokoll, letzte=60):
+    """Jede Warnung beim ersten Mal, dann das Ende. Ohne die Kostenkarten, die fünfmal je Sekunde dasselbe melden."""
+    zeilen = [z for z in protokoll.splitlines() if "observation buffer" not in z and "CMD:" not in z]
+    neu, gesehen = [], set()
+    for zeile in zeilen[:-letzte]:
+        ohne_zahlen = re.sub(r"[\d.]+", "", zeile)
+        if re.search(r"\[(WARN|ERROR|FATAL)\]|Traceback|Error:", zeile) and ohne_zahlen not in gesehen:
+            gesehen.add(ohne_zahlen)
+            neu.append(zeile)
+    return "\n".join([*neu, "[...]", *zeilen[-letzte:]])
 
 
 class Gescheitert(Exception):
@@ -177,12 +189,6 @@ class Springer:
 def winkel(w):
     """Zwischen -π und +π, auch nach dem Runden."""
     return max(-3.1415, min(3.1415, round(math.atan2(math.sin(w), math.cos(w)), 4)))
-
-
-def freier_port():
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def ziel(raum):
@@ -347,7 +353,8 @@ def main():
     if args.l2:
         os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
         os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
-        argumente += ["use_l2:=true", *(f"l2_{seite}_port:={freier_port()}" for seite in ("lidar", "host"))]
+        lidar, host = free_udp_ports(2)
+        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
     if args.rollen:
         argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
@@ -363,7 +370,7 @@ def main():
         except Gescheitert as fehler:
             gut, grund = False, str(fehler)
             if f.rek.t0 is None:
-                print(Path(stack["log"]).read_text()[-6000:])
+                print(auszug(Path(stack["log"]).read_text(errors="replace")))       # es ging gar nicht erst los
                 raise
             f.rek.ereignis(grund, "schlecht")
         f.warte(1.0)

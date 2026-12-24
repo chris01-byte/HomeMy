@@ -9,7 +9,6 @@ import importlib.util
 import json
 import math
 import pathlib
-import socket
 import time
 
 import numpy as np
@@ -20,7 +19,7 @@ from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_srvs.srv import Trigger
 
-from e2e_support import launched
+from e2e_support import free_udp_ports, launched
 
 pytestmark = pytest.mark.skipif(importlib.util.find_spec("mujoco") is None, reason="needs MuJoCo, see homemy_simulation/requirements-mujoco.txt")
 
@@ -28,12 +27,6 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 HOME = json.loads((REPO / "src" / "homemy_simulation" / "worlds" / "zuhause_1.json").read_text(encoding="utf-8"))
 BEFORE_THE_TABLE = [4.1, 2.3, -math.pi / 2]
 UNDER_THE_TABLE_TOP = (4.1, 0.9)        # between the two chairs; the small LiDAR sees nothing there
-
-
-def free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
 
 
 class Watcher:
@@ -75,8 +68,9 @@ def test_the_l2_protects_and_maps_what_only_it_can_see(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))                # where the latch remembers its release
     world = tmp_path / "home.json"
     world.write_text(json.dumps(dict(HOME, start=BEFORE_THE_TABLE)), encoding="utf-8")
-    arguments = [f"world_file:={world}", f"sim_id:=l2{free_port()}", "operator_route:=false", "use_l2:=true",
-                 f"l2_lidar_port:={free_port()}", f"l2_host_port:={free_port()}"]
+    lidar, host = free_udp_ports(2)
+    arguments = [f"world_file:={world}", f"sim_id:=l2{host}", "operator_route:=false", "use_l2:=true",
+                 f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
     with launched("home_sim.launch.py", arguments, ready_timeout=90.0) as stack:
         robot = Watcher(stack)
 
