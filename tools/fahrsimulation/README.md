@@ -64,7 +64,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 ## Lange Fahrten auf GitHub
 
-Ändert sich `reihe.json`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich.
+Ändert sich `reihe.json` oder eine Datei im Ordner `anlass`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich. Wer eine Probe braucht, schreibt den Grund in die Datei seines Zweigs, etwa `anlass/fahrsimulation.txt`, und nur dorthin: So ändern zwei Zweige nie dieselbe Zeile. Kommt beim Zusammenführen die Datei eines anderen Zweigs mit, wird auch gefahren.
 
 ## Schnell rechnen statt fahren
 

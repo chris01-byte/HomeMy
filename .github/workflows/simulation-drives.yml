@@ -1,11 +1,13 @@
 name: Simulation drives
 
 # Whole missions with the real software in a virtual home: map it, then drive from room to room, with both LiDARs. About half
-# an hour each, so not at every push, only when the list of drives changes or somebody starts it by hand.
+# an hour each, so not at every push, only when the list of drives or a reason in the folder anlass changes, or somebody
+# starts it by hand. Every branch writes only its own reason, so that two branches never change the same line for it.
 on:
   workflow_dispatch:
   push:
     paths:
+      - 'tools/fahrsimulation/anlass/**'
       - 'tools/fahrsimulation/reihe.json'
       - '.github/workflows/simulation-drives.yml'
 
