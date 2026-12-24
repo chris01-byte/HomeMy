@@ -2,8 +2,9 @@
 
 In:  /homemy/lifecycle/state (std_msgs/String, e.g. "READY"), /homemy/motion_flags (std_msgs/UInt8: bit 0 motion idle,
      bit 1 arms parked, bit 2 drives off). Forwarded every 0.1 s while fresh; a lifecycle state older than
-     lifecycle_timeout_s becomes FAULT, before the first one BOOTING (or fixed_lifecycle_state while no lifecycle
-     manager exists). If this node stops, the service reports FAULT to the PMU and motion is locked.
+     lifecycle_timeout_s becomes SILENT, before the first one BOOTING (or fixed_lifecycle_state while no lifecycle
+     manager exists). If the manager or this node falls silent while motion is enabled, the service has the arms laid down
+     and then reports FAULT to the PMU.
 Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz),
      /diagnostics (1 Hz), /pmu/events (DiagnosticStatus per PMU event), /homemy/safety/estop (std_msgs/Bool, 5 Hz: the
      emergency-stop loop at J22 is open, that is pressed or broken). Without the PMU nobody knows: then nothing is sent, and
@@ -53,7 +54,7 @@ class PmuBridgeNode(Node):
         if self.fixed_state and self.fixed_state not in STATES:
             raise ValueError(f"fixed_lifecycle_state {self.fixed_state} unknown")
         self.state, self.state_time, self.flags = None, 0.0, 0
-        self.snapshot, self.snapshot_time = {}, 0.0
+        self.snapshot, self.snapshot_time, self.started = {}, 0.0, time.monotonic()
         self.events = queue.Queue()
         self.api = ApiClient(self.socket_path, self._on_api)
         self.pub_battery = self.create_publisher(BatteryState, "/pmu/battery", 10)
@@ -89,7 +90,7 @@ class PmuBridgeNode(Node):
             return self.fixed_state
         if self.state is None:
             return "BOOTING"
-        return self.state if time.monotonic() - self.state_time <= self.timeout else "FAULT"
+        return self.state if time.monotonic() - self.state_time <= self.timeout else "SILENT"
 
     def _forward_lifecycle(self):
         flags = [name for bit, name in FLAG_NAMES if self.flags & bit]
@@ -111,7 +112,13 @@ class PmuBridgeNode(Node):
         fresh = time.monotonic() - self.snapshot_time <= SNAPSHOT_MAX_AGE_S
         return self.snapshot if self.api.connected and fresh else {}
 
+    def _nothing_heard_yet(self):
+        """Just started: that is not "the PMU does not answer", which would make the lifecycle manager report FAULT."""
+        return not self.snapshot_time and time.monotonic() - self.started <= SNAPSHOT_MAX_AGE_S
+
     def _publish(self):
+        if self._nothing_heard_yet():
+            return
         snap = self._snapshot()
         b = BatteryState(**convert.battery(snap))
         b.header.stamp = self.get_clock().now().to_msg()
@@ -126,6 +133,8 @@ class PmuBridgeNode(Node):
             self.pub_events.publish(status_msg(level, name, message, values))
 
     def _publish_diagnostics(self):
+        if self._nothing_heard_yet():
+            return
         level, message, values = convert.diagnostic(self._snapshot())
         arr = DiagnosticArray(status=[status_msg(level, "homemy: PMU", message, values)])
         arr.header.stamp = self.get_clock().now().to_msg()

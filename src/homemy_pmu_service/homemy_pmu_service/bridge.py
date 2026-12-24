@@ -17,9 +17,17 @@ from . import protocol as P
 log = logging.getLogger("pmu-service")
 API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
 SIM_PARK_S = 4.0             # simulation: laying down the arms takes this long
-REPORTER_GAP_S = 1.0         # after the reporting program has gone: FAULT at least this long before another may report
+REPORTER_GAP_S = 1.0         # after the reporting program has gone: silent at least this long before another may report
+# The robot software falls silent while motion is enabled: the arms are laid down before the heartbeat says FAULT, which locks
+# at once (owner decision 2026-12-24, contracts/ros/pmu-linux.md).
+SILENT = "SILENT"            # reported by pmu_bridge: it lives, but the lifecycle manager has said nothing for 0.5 s
+ARMS_FIRST_S = 12.0          # at most so long: arms_park_max_ms of the PMU (10 s) and 2 s
+BRIDGE_BACK_S = 4.0          # without pmu_bridge nobody hears "lay down the arms": time for systemd to start it again
 PMU_GAP_S = 1.0              # a status after a longer silence: the PMU may have started again or logged something unheard
-PERMIT_LOOP, LOCKED = 5, 0   # inhibit bit and motion state (contracts/hardware/pmu-can-interface.md)
+PERMIT_LOOP = 5              # inhibit bit and motion states (contracts/hardware/pmu-can-interface.md)
+LOCKED, ENABLED, STOPPING_PLANNED = 0, 3, 4
+READY_STATES = [P.LIFECYCLE.index(s) for s in ("READY", "READY_LIMITED", "OPERATING")]
+START_STATES = [P.LIFECYCLE.index(s) for s in ("BOOTING", "SELF_TEST")]
 
 
 class SenderLock:
@@ -111,11 +119,12 @@ class PmuBridge:
         """linux_source "fixed": the heartbeat carries linux_state (bench, simulation) and, on a real bus, no flags:
         only the robot software knows whether the arms are parked. "api": it carries the state the robot software
         reports over the local interface; before the first report SELF_TEST, after a report older than API_STALE_S
-        FAULT (contracts/ros/pmu-linux.md)."""
+        FAULT, with motion enabled only once the arms are down (contracts/ros/pmu-linux.md)."""
         self.t = transport
         self.linux_source = linux_source
         self.api_state, self.api_flags, self.api_time, self.api_seen = P.LIFECYCLE.index("SELF_TEST"), 0, 0.0, False
         self.api_reporter, self.api_free_from = None, 0.0
+        self.ready_state, self.arms_since, self.stop_sent = READY_STATES[0], None, float("-inf")
         self.link_error, self.dead = None, None
         self.last_enable = None
         self.event_counter = 0
@@ -267,11 +276,42 @@ class PmuBridge:
         if self.linux_source == "fixed":
             self._simulated_arms()
             return self.linux_state, self.hb_flags
-        if self.api_seen and time.monotonic() - self.api_time <= API_STALE_S:
-            return self.api_state, self.api_flags
-        if self.api_seen:
-            return P.LIFECYCLE.index("FAULT"), 0          # robot software stopped reporting
-        return P.LIFECYCLE.index("SELF_TEST"), 0
+        if not self.api_seen:
+            return P.LIFECYCLE.index("SELF_TEST"), 0
+        now = time.monotonic()
+        gone = now - self.api_time                         # since the last word of pmu_bridge
+        state, flags = (self.api_state, self.api_flags) if gone <= API_STALE_S else (None, 0)
+        if state in READY_STATES:
+            self.ready_state = state
+        if state is None or state in START_STATES:         # silent, or just started again
+            if self._motion_open(now):
+                self.arms_since = self.arms_since or now
+                if now - self.arms_since < ARMS_FIRST_S and gone < BRIDGE_BACK_S:
+                    self._arms_first(now)
+                    return self.ready_state, flags
+            else:
+                self.arms_since = None
+            return P.LIFECYCLE.index("FAULT") if state is None else state, flags
+        self.arms_since = None
+        return state, flags
+
+    def _motion_open(self, now):
+        return self.status is not None and now - self.status_at <= PMU_GAP_S and \
+            self.status["motion_state"] in (ENABLED, STOPPING_PLANNED)
+
+    def _arms_first(self, now):
+        """Asks the PMU for a planned stop, which asks for parked arms. Caller holds self.lock: so in a thread of its own."""
+        if self.status["motion_state"] != ENABLED or now - self.stop_sent < 1.0:
+            return
+        self.stop_sent = now
+        log.warning("Robotersoftware schweigt: erst die Arme ablegen, dann sperren")
+
+        def stop():
+            try:
+                self.command("MOTION_STOP_PLANNED", source="dienst, Robotersoftware schweigt")
+            except TimeoutError as e:
+                log.warning("Geordneter Stopp nicht bestätigt: %s", e)
+        threading.Thread(target=stop, daemon=True).start()
 
     def _simulated_arms(self):
         """Simulation only: stands in for the motion controller (contracts/ros/motion-control.md). On PARK_ARMS it
@@ -285,8 +325,8 @@ class PmuBridge:
             self.hb_flags |= P.HB_FLAGS["ARMS_PARKED"] | P.HB_FLAGS["MOTION_IDLE"]
 
     def api_lifecycle(self, state, flags=()):
-        """Lifecycle state and flags from the robot software (local interface)."""
-        if state not in P.LIFECYCLE or state == "UNKNOWN":
+        """Lifecycle state and flags from the robot software (local interface), or SILENT."""
+        if state not in P.LIFECYCLE + [SILENT] or state == "UNKNOWN":
             raise ValueError(f"unbekannter Zustand {state}")
         bits = 0
         for f in flags:
@@ -294,7 +334,7 @@ class PmuBridge:
                 raise ValueError(f"unbekanntes Kennzeichen {f}")
             bits |= P.HB_FLAGS[f]
         with self.lock:
-            self.api_state, self.api_flags = P.LIFECYCLE.index(state), bits
+            self.api_state, self.api_flags = None if state == SILENT else P.LIFECYCLE.index(state), bits
             self.api_time, self.api_seen = time.monotonic(), True
 
     def claim_reporter(self, who):
@@ -310,9 +350,9 @@ class PmuBridge:
 
     def release_reporter(self, who):
         with self.lock:
-            if self.api_reporter is who:                    # FAULT at once, and for a while
+            if self.api_reporter is who:                    # silent at once, and for a while
                 self.api_reporter = None
-                self.api_time = float("-inf")
+                self.api_time = min(self.api_time, time.monotonic() - API_STALE_S - 0.001)
                 self.api_free_from = time.monotonic() + REPORTER_GAP_S
 
     def command(self, name, args=b"", timeout=0.3, retries=2, source="dienst"):
@@ -675,6 +715,7 @@ class PmuBridge:
                     "linux": {"state": P.LIFECYCLE[hb_state],
                               "flags": [k for k, v in P.HB_FLAGS.items() if hb_flags & v],
                               "heartbeat": self.send_heartbeat, "source": self.linux_source,
+                              "note": "schweigt, die Arme werden abgelegt" if self.arms_since else "",
                               "api_age_s": round(min(time.monotonic() - self.api_time, 9999), 2) if self.api_seen else None},
                     "link_error": self.link_error,
                     "last_motion_enable": self.last_enable, "estop_seq": self.estop_seq,

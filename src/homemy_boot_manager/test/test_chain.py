@@ -253,6 +253,55 @@ def test_arms_are_laid_down_before_anything_locks(chain):
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first
 
 
+def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
+    """Owner decision 2026-12-24: when the robot software falls silent, the PMU service has the arms laid down first. Killed while
+    motion is enabled: pmu_bridge, which systemd starts again after a second, then the lifecycle manager, which stays away."""
+    node, page, _, _, _, procs = chain
+    now, stops = {}, []
+    node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: now.update({kv.key: kv.value for kv in m.values}), 50)
+    node.create_subscription(DiagnosticStatus, "/pmu/events", lambda m: stops.append(m.values[0].value)
+                             if "MOTION_STOPPED_PLANNED" in m.name else None, 50)
+    arms = MotionController(node, park_s=1.0)
+
+    def wait(cond, timeout=20.0):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if cond():
+                return
+            time.sleep(0.05)
+        raise AssertionError(f"not reached; {now}, planned stops {stops}")
+
+    def enable():
+        arms.flags = 0
+        wait(lambda: (now.get("motion_state"), now.get("inhibit_bits"), now.get("Linux-Zustand an die PMU")) == ("LOCKED", "", "READY"))
+        # Over the service page: for 20 s ROS still lists the service of the killed pmu_bridge, and a call may go there. More
+        # than once: after a stop the PMU makes everybody wait, and the first status after it may not show that yet.
+        wait(lambda: post(page, "/api/command", {"command": "MOTION_ENABLE"})["result_text"] == "angenommen")
+        wait(lambda: now["motion_state"] == "ENABLED")
+        stops.clear()
+
+    wait(lambda: now.get("Linux-Zustand an die PMU") == "FAULT")     # a new PMU: commissioning first
+    post(page, "/api/login", {"password": "nur-fuer-den-test-1"})
+    assert post(page, "/api/params/save", {})["status"] == 0
+    assert call(node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
+
+    enable()
+    procs[2].kill()
+    time.sleep(1.0)
+    procs[2].wait(5)
+    procs[2] = subprocess.Popen(procs[2].args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(
+        os.environ, PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")])))
+    wait(lambda: stops)
+    assert stops == ["0"]                                            # 0: the arms are down; 1: the time was over
+
+    enable()
+    procs[3].kill()
+    procs[3].wait(5)
+    wait(lambda: stops, timeout=6)
+    assert stops == ["0"]
+    wait(lambda: now["Linux-Zustand an die PMU"] == "FAULT" and now["motion_state"] == "LOCKED", timeout=2)
+
+
 def assert_nobody_pauses(node, seconds=2.0):
     """When the lifecycle state is late for 0.5 s, the PMU locks motion at once and raised arms drop."""
     states, reports = [], []

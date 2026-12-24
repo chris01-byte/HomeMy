@@ -29,7 +29,7 @@ from std_srvs.srv import SetBool, Trigger
 
 from . import core
 
-LEVEL_ERROR = 2
+LEVEL_ERROR, LEVEL_STALE = 2, 3
 MAX_LOG_LINES = 2000
 
 
@@ -40,7 +40,7 @@ class BootManagerNode(Node):
         self.mandatory = self.declare_parameter("mandatory_diagnostics", Parameter.Type.STRING_ARRAY).value or []
         self.optional = self.declare_parameter("optional_diagnostics", Parameter.Type.STRING_ARRAY).value or []
         self.diag_timeout = p("diagnostic_timeout_s", 5.0)
-        self.pmu_timeout = p("pmu_status_timeout_s", 2.0)
+        self.pmu_timeout = p("pmu_status_timeout_s", 4.0)      # as long as the PMU service waits for a crashed pmu_bridge
         self.poweroff_command = p("poweroff_command", "systemctl poweroff")
         self.fault_log = p("fault_log_path", "/var/lib/homemy/faults.jsonl")
         cfg = core.Config(boot_grace_s=p("boot_grace_s", 5.0), settle_s=p("settle_s", 2.0),
@@ -74,8 +74,9 @@ class BootManagerNode(Node):
 
     # ---- inputs --------------------------------------------------------------------------------------------------
     def _on_pmu(self, msg):
-        self.pmu_values = {kv.key: kv.value for kv in msg.values}
-        self.pmu_level, self.pmu_time = msg.level[0], time.monotonic()
+        if msg.level[0] == LEVEL_STALE:                   # nothing heard from the PMU: no status, and no reason to act at once
+            return
+        self.pmu_values, self.pmu_time = {kv.key: kv.value for kv in msg.values}, time.monotonic()
 
     def _on_event(self, msg):
         if msg.level[0] >= LEVEL_ERROR:
@@ -89,7 +90,7 @@ class BootManagerNode(Node):
             self.diag[st.name] = (st.level[0], st.message, now)
 
     def _checks(self, now):
-        connected = bool(self.pmu_values) and now - self.pmu_time <= self.pmu_timeout and self.pmu_level != 3
+        connected = bool(self.pmu_values) and now - self.pmu_time <= self.pmu_timeout
         checks = [core.pmu_check(self.pmu_values, connected)]
         for names, mandatory in ((self.mandatory, True), (self.optional, False)):
             for name in names:

@@ -57,7 +57,7 @@ The base is moved with short position steps that replace each other, not with sp
 
 | Request | Who | Within | Answer |
 |---|---|---|---|
-| PARK_ARMS | motion controller | stop everything, then lay down the arms with limited force and speed, 8 s at most; if something is in the way, move back instead of standing still | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
+| PARK_ARMS | motion controller, also without a lifecycle state: the manager may be the program that has failed | stop everything, then lay down the arms with limited force and speed, 8 s at most; if something is in the way, move back instead of standing still | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
 | REDUCE_LOAD | motion controller | 0.5 s | current down to the smallest limit above; with a hot resistor bank flatter braking ramps |
 | CHARGING | motion controller | base stands within 1 s | MOTION_IDLE |
 | DRIVES_OFF | motion controller | 1 s | DRIVES_OFF: all sixteen disabled and read back, or motion bus below 12 V |

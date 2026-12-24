@@ -8,13 +8,13 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 
 Only one source may speak: `lifecycle_bridge`, the stand-in with fixed values for robots without a PMU (`system-lifecycle.md`), listens for 0.5 s before it starts and falls silent until its next start as soon as another node sends `/homemy/lifecycle/state` or `/homemy/safety/estop`. It does not come back when the PMU chain dies; then the motion gate closes.
 
-Nothing may delay the state: 0.5 s late, and the PMU locks motion at once (`pmu-linux.md`). Its timers therefore follow a steady clock, never the wall clock, which a computer also sets back; and nothing on this path writes to the disk. The same holds for `pmu_bridge`.
+Nothing may delay the state: 0.5 s late, and an enabled robot stops, lays down the arms and locks motion (`pmu-linux.md`, "Arms first"). Its timers therefore follow a steady clock, never the wall clock, which a computer also sets back; and nothing on this path writes to the disk. The same holds for `pmu_bridge`.
 
 ## Checks
 
 | Check | Mandatory | OK when |
 |---|---|---|
-| PMU (built in) | yes | `/pmu/status` younger than 2 s, not STALE, and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear; the PMU sets it only once motion is locked if it stops as planned. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
+| PMU (built in) | yes | `/pmu/status` younger than 4 s (STALE counts as none; a crashed `pmu_bridge` is back within that time), and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear; the PMU sets it only once motion is locked if it stops as planned. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
 | `mandatory_diagnostics` (parameter, names in `/diagnostics`) | yes | a status of that name younger than 5 s with level OK or WARN |
 | `motion_control_diagnostic` (parameter) | as listed above | name of the motion controller's diagnostic: if this one fails, nobody can lay down the arms |
 | `optional_diagnostics` (parameter) | no | as above; missing gives READY_LIMITED, e.g. the external AI server |
