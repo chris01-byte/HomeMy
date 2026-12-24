@@ -293,10 +293,14 @@ class Nothalt:
 
     knopf:    Die Software erfährt davon, wie später von der PMU.
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
+    schieben: Wie schalter, und jemand rollt den Roboter 45 cm zurück und dreht ihn ein wenig. Die Räder melden davon nichts.
     """
+
+    GESCHOBEN = {"push_m": -0.45, "push_deg": 12.0}
 
     ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
              "schalter": ("homemy_sim_base", "motor_power", False, "motor_power_lost", "Not-Halt am Schalter, die Motoren sind ohne Strom, mitten in der")}
+    ARTEN["schieben"] = ARTEN["schalter"]
 
     def __init__(self, f, arten):
         self.f, self.arten, self.auftrag, self.art, self.seit = f, arten, 0, None, None
@@ -310,20 +314,33 @@ class Nothalt:
         for name, box in enge_tueren(self.f.welt):
             if in_der_tuer(box, self.f.lage())[0]:
                 self.auftrag, self.art, self.seit = self.f.auftrag, self.ARTEN[self.arten[self.f.auftrag - 1]], time.monotonic()
-                self.schalten(self.art[2])
+                self.setzen(self.art[1], self.art[2])
                 self.f.rek.ereignis(f"{self.art[4]} {name}.", quelle="Prüfung")
 
-    def schalten(self, gedrueckt):
-        wert = ParameterValue(type=ParameterType.PARAMETER_BOOL, bool_value=gedrueckt)
-        self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=self.art[1], value=wert)]))
+    def setzen(self, name, wert):
+        wert = (ParameterValue(type=ParameterType.PARAMETER_BOOL, bool_value=wert) if isinstance(wert, bool)
+                else ParameterValue(type=ParameterType.PARAMETER_DOUBLE, double_value=wert))
+        return self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=name, value=wert)]))
+
+    def schieben(self):
+        for name, wert in self.GESCHOBEN.items():
+            ruf = self.setzen(name, wert)
+            self.f.bis(ruf.done, 10.0, "Antwort der Simulation")
+            if not ruf.result().results[0].successful:
+                raise Gescheitert(f"ließ sich nicht schieben: {ruf.result().results[0].reason}")
+        self.f.rek.ereignis("Jemand rollt HomeMY von Hand 45 cm zurück und dreht ihn etwas. Die Räder merken davon nichts.", quelle="Prüfung")
 
     def loesen(self):
         """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
         if self.seit is None:
             return False
         self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
+        geschoben = self.arten[self.f.auftrag - 1] == "schieben"
+        if geschoben:
+            self.schieben()
+            self.f.warte(1.0)
         self.seit, vorher = None, self.f.lage()
-        self.schalten(not self.art[2])
+        self.setzen(self.art[1], not self.art[2])
         self.f.rek.ereignis("Not-Halt gelöst.", quelle="Prüfung")
         self.f.warte(12.0)
         nachher, auftrag = self.f.lage(), self.f.status["mission"]["mission"]
@@ -333,6 +350,10 @@ class Nothalt:
         if (auftrag["state"], auftrag["result"]) != ("canceled", self.art[3]):
             raise Gescheitert(f"nach dem Not-Halt endete der Auftrag mit {auftrag['state']}, {auftrag['result']}")
         self.f.rek.ereignis("12 Sekunden später: HomeMY steht noch genau dort und wartet auf einen neuen Auftrag.")
+        if geschoben:
+            self.f.bis(lambda: self.f.status["ortung"].get("ready"), 60, "die Ortung nach dem Schieben")
+            weit = 100 * self.f.rek.ortungsfehler()[-1, 1]
+            self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
         return True
 
 
@@ -487,7 +508,7 @@ def main():
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
     p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
     p.add_argument("--nothalt", default="", metavar="ART",
-                   help="je Auftrag knopf, schalter oder nichts, mit Komma getrennt: Not-Halt mitten in der ersten engen Tür")
+                   help="je Auftrag knopf, schalter, schieben oder nichts, mit Komma getrennt: Not-Halt mitten in der ersten engen Tür")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
