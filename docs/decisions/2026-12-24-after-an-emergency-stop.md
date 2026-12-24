@@ -36,17 +36,17 @@ Proposed; the sessions that own these parts decide the details.
 
 ## Evidence
 
-Simulation, 2026-12-24, joined state b62437d. The real software drives to the kitchen and is stopped on the way for 8 s:
+Simulation, 2026-12-24, joined state b62437d and, for the first of the two runs, 2289442. The real software drives to the kitchen and is stopped on the way for 8 s:
 
 | Emergency stop | What happens after the release |
 | --- | --- |
-| The software is told, as it will be with the power board | drives on by itself after 7.1 s and ends its order |
+| The software is told, as it will be with the power board | drives on by itself at once, 0.2 s after the release, and ends its order. Stopped in a door, it also went back 24 and 28 cm by itself in the two runs, because it took the stop for being stuck |
 | The switch only cuts the motor power, as on the prototype | drives on by itself after 4.4 s and ends its order |
 | Driven by hand, motor power cut, the direction pad still held | the wheels turn again after 0.7 s |
 
-Without motor power for 40 s the three attempts of the order are used up after 11 s, and it has failed: then the robot stays where it is. So today the length of the stop decides.
+Without motor power for 40 s the three attempts of the order are used up after 11 s, and it has failed; without an order nothing drives on. So today the length of the stop decides.
 
-According to [Pilz](https://www.pilz.com/en-INT/support/faq/standards/articles/180045), a maker of safety devices, ISO 13850 demands the same: the reset must not start the machine, it only prepares for a new start. The text of the standard has not been read.
+ISO 13850 seems to demand the same: the reset must not start the machine, it only prepares for a new start. Source: the summary, in a web search, of [a page by Pilz](https://www.pilz.com/en-INT/support/faq/standards/articles/180045), a maker of safety devices. Neither that page nor the standard could be opened here.
 
 ## Impact
 
