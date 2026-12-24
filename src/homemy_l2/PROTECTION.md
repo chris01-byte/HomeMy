@@ -34,6 +34,12 @@ Creeping back at up to 0.05 m/s, only what is behind the arms counts: 5 cm behin
 What is beside or in front of an arm is where the arm has just been. The latch allows backwards only on the way the
 robot has just come, 30 cm at most.
 
+It knows that way from its own commands and drives them backwards, whatever the command steers. Wheels that have spun make
+that wrong: some of these commands never moved the robot. Therefore, while `door_path` has measured the way with the small
+LiDAR and says that it steers back along it (`/homemy/door_path/steers_back`, not older than 0.5 s), the command steers, at
+0.1 m/s and 0.2 rad/s at most, and the odometry counts the 30 cm. `steered_back_topic: ""` in
+[`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches this off.
+
 Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way. Up to 0.05 m/s
 the same holds ahead of the arms: the zone is as wide as they are only as far as they come before the robot stands,
 4 cm in front of them, and beyond that as wide as the base. A door handle therefore stops the robot in front of an arm,

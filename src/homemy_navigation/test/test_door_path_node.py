@@ -195,19 +195,19 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
 def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_again(node):
     told = []
     node.side_pub.publish = lambda message: told.append(round(message.data, 4))
-    node._tell_side_margin()                            # nothing known yet
+    node._tell()                                        # nothing known yet
     node.map = grid(half=0.33)
     stand(node, 1.0, 0.95)
     node.scan = scan(node, 1.0, 0.95, half=0.34)
     path, status = ask(node, planned())
     assert status["doors"][0]["measured"] and status["controller"] == "Door"
-    node._tell_side_margin()
+    node._tell()
     assert told == []                                   # still 1 m away
     stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
-    node._tell_side_margin()
+    node._tell()
     assert told == [0.005]
     node.fitted_at -= Duration(seconds=3)               # the tree has stopped asking
-    node._tell_side_margin()
+    node._tell()
     assert told == [0.005]
 
 
@@ -243,9 +243,11 @@ def test_the_way_leads_round_a_handle_that_was_not_seen_while_turning(node):
 
 def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_again(node, monkeypatch):
     """The odometry says where it came from; map and odometry differ by a shift here. The path back ends 15 cm (the goal
-    tolerance) behind the 30 cm that are allowed, and the robot keeps looking ahead."""
+    tolerance) behind the 30 cm that are allowed, and the robot keeps looking ahead. So long it tells the stop latch of the
+    L2 that it steers along a measured way."""
 
-    clock, y = [100.0], DOOR_Y + OFF
+    clock, y, word = [100.0], DOOR_Y + OFF, []
+    node.steers_back_pub.publish = word.append
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.325)
     odom = TransformStamped()
@@ -266,13 +268,19 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
 
     for x in np.arange(1.20, 1.66, 0.05):
         assert at(float(x))[1] == "Door"
+    node._tell()
+    assert word == []
     stuck = [at(1.65) for _ in range(9)]
+    node._tell()
+    assert [message.data for message in word] == [True]
     assert [controller for _, controller in stuck[:7]] == ["Door"] * 7 and stuck[-1][1] == "Back"
     back = stuck[-1][0]
     assert back.poses[0].pose.position.x == pytest.approx(1.65, abs=0.01) and back.poses[-1].pose.position.x == pytest.approx(1.65 - 0.45, abs=0.03)
     assert all(abs(p.pose.orientation.z) < 0.01 and abs(p.pose.position.y - y) < 0.01 for p in back.poses)
     went = [at(x)[1] for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
     assert went == ["Back"] * 4 + ["Door"]
+    node._tell()
+    assert len(word) == 1
     path, _ = at(1.40)
     assert path.poses[-1].pose.position.x > DOOR_X + 0.5                # through the door again
 

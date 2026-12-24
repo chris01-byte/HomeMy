@@ -145,3 +145,4 @@ stop_latch:
     self_release_after: 2.5             # s of healthy inputs and a clear way after any stop; 0: only a person
                                         # use 0 in stages D3 and D4
     allow_reverse: false                # true only with a commissioned sensor to the rear; else only back the way it came
+    steered_back_topic: /homemy/door_path/steers_back       # that way is measured and steered along; "": as the last commands led here

@@ -165,8 +165,9 @@ class DoorPathNode(Node):
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
         self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
+        self.steers_back_pub = self.create_publisher(Bool, "/homemy/door_path/steers_back", 10)     # for the stop latch of the L2
         self.side_for, self.fitted_at = Duration(seconds=float(value("side_margin_s"))), None
-        self.create_timer(0.2, self._tell_side_margin)
+        self.create_timer(0.2, self._tell)
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, answer, controller, time)
         self.told = ""
@@ -304,11 +305,14 @@ class DoorPathNode(Node):
                  for p in self.doors.passages if not p.passed]
         return back or (original if result is self.doors.path else as_path(result, original)), ahead
 
-    def _tell_side_margin(self) -> None:
-        """Five times a second while it holds. Silence means the usual margin."""
+    def _tell(self) -> None:
+        """Five times a second while it holds: how little room is enough beside the robot, and that it goes back on the way
+        measured here. Silence means the usual margin, and the L2 lets it go back only as its last commands led here."""
 
         if self.doors is None or self.fitted_at is None or self.get_clock().now() - self.fitted_at > self.side_for:
             return
+        if self.way_back.going:
+            self.steers_back_pub.publish(Bool(data=True))
         try:
             margin = self.doors.side_margin(self._pose(self.map.header.frame_id, self.base_frame, Time()))
         except TransformException:

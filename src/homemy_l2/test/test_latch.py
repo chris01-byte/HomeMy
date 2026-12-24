@@ -175,6 +175,56 @@ def test_reverse_only_on_the_way_it_has_just_come(moving):
     assert not moving.latch.closed
 
 
+def test_along_a_measured_way_the_command_steers_but_it_goes_no_further(moving):
+    """At the edge of a carpet the wheels had spun: driving the last commands backwards turned the robot by 31 degrees."""
+
+    def steered(seconds, command):
+        out = []
+        for _ in range(round(seconds / 0.05)):
+            moving.latch.on_steered_back(moving.now)
+            out += moving.run(0.05, command)
+        return out
+
+    moving.run(1.0, (0.2, 0.1))                             # 0.10 m from the fixture and 0.20 m now
+    moving.run(2.0, (0.0, 0.2))                             # it turned on the spot, or its wheels only spun
+    back = steered(3.0, (-0.05, 0.03))
+    assert back[-1] == (-0.05, 0.03) and set(back) == {(0.0, 0.0), (-0.05, 0.03)}       # first it comes to rest
+    back += steered(8.0, (-0.05, 0.03))
+    assert way(back)[0] == pytest.approx(-0.3, abs=0.01) and back[-1] == (0.0, 0.0) and not moving.latch.closed
+    assert set(moving.run(2.0, (-0.05, 0.0))) == {(0.0, 0.0)}                           # that way is used up, for its own commands as well
+    moving.run(1.0, (0.2, 0.0))
+    back = steered(3.0, (-0.3, 0.6))
+    assert min(back) == (-0.1, 0.2) and way(back)[0] == pytest.approx(-0.2, abs=0.01)   # slowly, and only what it has just come
+
+
+def test_only_what_the_wheels_have_rolled_counts(moving):
+    """The motion gate behind the latch was still shut, and the way back was used up before the robot moved."""
+
+    def steered(seconds, rolls):
+        for _ in range(round(seconds / 0.05)):
+            moving.latch.on_steered_back(moving.now)
+            moving.latch.on_wheels(rolls, moving.now)
+            out = moving.run(0.05, (-0.05, 0.0))
+        return out[-1]
+
+    moving.run(1.0, (0.2, 0.0))
+    assert steered(9.0, 0.0) == (-0.05, 0.0)
+    assert steered(5.8, -0.05) == (-0.05, 0.0) and steered(0.4, -0.05) == (0.0, 0.0)
+
+
+def test_without_the_word_for_half_a_second_it_drives_its_commands_backwards_again(moving):
+    moving.run(1.0, (0.2, 0.1))
+    moving.run(0.6)
+    moving.latch.on_steered_back(moving.now)
+    assert moving.run(0.4, (-0.05, 0.0))[-1] == (-0.05, 0.0)
+    moving.run(0.2, (-0.05, 0.0))
+    linear, turning = moving.run(0.2, (-0.05, 0.0))[-1]
+    assert linear == -0.05 and turning == pytest.approx(-0.025)                         # 0.5 rad/m, as it came
+    moving.run(61.0)
+    moving.latch.on_steered_back(moving.now)
+    assert set(moving.run(0.4, (-0.05, 0.0))) == {(0.0, 0.0)}                           # somebody may stand there now
+
+
 def test_no_way_back_after_a_long_stand_or_a_release(moving):
     moving.run(61.0)
     assert set(moving.run(1.0, (-0.1, 0.0))) == {(0.0, 0.0)}
