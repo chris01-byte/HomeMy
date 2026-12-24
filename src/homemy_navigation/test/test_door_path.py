@@ -813,6 +813,23 @@ def test_after_going_back_it_gets_as_long_to_come_forward_as_before(most):
     assert robot.stands() is not None                                   # and stuck once more it goes back once more
 
 
+def test_while_the_protection_waits_for_data_it_is_not_stuck():
+    """Nothing is in the way then. On a slow computer it went back 24 cm again and again and lost what it had gained."""
+
+    robot = Drive().comes()
+
+    def seconds_until_it_goes_back(held, most):
+        for waited in range(1, most + 1):
+            robot.now += 1.0
+            robot.way.drive(robot.now, *robot.wheels)
+            if robot.way.ask(robot.now, at(*robot.true), held=held) is not None:
+                return waited
+        return None
+
+    assert seconds_until_it_goes_back(True, 25) is None
+    assert seconds_until_it_goes_back(False, 12) in (8, 9)              # the data are back, and still it does not get on
+
+
 def test_a_try_that_did_not_move_it_is_none():
     """The L2 held the robot while its data came late, and three tries went by without a centimetre. When the way was free
     again, it was no longer allowed to go back (simulation, 2026-12-24)."""

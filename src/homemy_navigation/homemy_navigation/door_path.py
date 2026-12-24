@@ -947,16 +947,20 @@ class WayBack:
             self.stood = True
         return began
 
-    def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True) -> Optional[np.ndarray]:
+    def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
         (spin_watch.py), so it is stuck although the odometry moves. allowed: may it begin to go back here?
+        held: the stop latch of the L2 waits for data. Then nothing is in the way, and going back would only lose what it has
+        gained: on a slow computer it went back 24 cm again and again (simulation, 2026-12-24).
         """
 
         if self.asked_at is None or now - self.asked_at > 3.0:
             self.asked_since, self.tries = now, []      # a new drive
         self.asked_at = now
+        if held:
+            self.asked_since = self.rolls_since = now
         if spot is not None:
             self._seen_from(spot)
         # The localization puts the position right while the robot waits to go back. Until it rolls, it stands where it stood.

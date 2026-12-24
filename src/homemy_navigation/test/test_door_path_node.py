@@ -13,6 +13,7 @@ from nav2_msgs.action import SmoothPath                               # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
+from std_msgs.msg import String  # noqa: E402
 
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import DoorPathNode             # noqa: E402
@@ -297,6 +298,10 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
         assert at(float(x))[1] == "Door"
     node._tell()
     assert word == []
+    node._on_stop_latch(String(data="closed: stopped: invalid source; waits for: no present obstacle cloud"))
+    assert [at(1.65)[1] for _ in range(15)] == ["Door"] * 15            # the L2 is missing: nothing is in the way
+    node._on_stop_latch(String(data="closed: stopped: stop_zone; waits for a clear way"))
+    assert not node.held
     stuck = [at(1.65) for _ in range(9)]
     node._tell()
     assert [message.data for message in word] == [True]
