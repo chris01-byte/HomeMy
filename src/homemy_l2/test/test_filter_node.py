@@ -295,7 +295,7 @@ def test_a_filter_that_is_always_busy_does_not_fall_behind_its_inputs(setup):
     assert set(s.states) == {"ok"}
 
 
-def test_an_error_in_the_thread_of_the_inputs_ends_the_program(setup, monkeypatch):
+def test_an_error_in_an_input_ends_the_program(setup, monkeypatch):
     """Otherwise it would go on without them for good, and nobody would start it again."""
     def broken(self, msg):
         raise RuntimeError("broken input")

@@ -7,7 +7,6 @@ import array
 import json
 import math
 import os
-import threading
 import time
 from collections import deque
 
@@ -15,7 +14,7 @@ import numpy as np
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped
-from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
@@ -42,6 +41,7 @@ GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper:
 # closer there), the measurement of the small LiDAR counts even for the stop zones: see obstacles.standing_out.
 IN_A_DOOR = 0.5                 # s the message counts
 ODOMETRY_LAG = 0.2              # s
+GRAVITY = 0.4                   # s over which the direction of gravity is averaged
 
 
 def seconds(stamp):
@@ -69,7 +69,7 @@ def cloud_message(points, frame, stamp):
 
 
 class JointHistory:
-    """Joint positions over the last second. Filled in one thread and read in another."""
+    """Joint positions over the last second."""
 
     def __init__(self, names):
         self.names, self.states = list(names), deque()
@@ -89,12 +89,40 @@ class JointHistory:
 
     def at(self, t, tolerance):
         """Positions at time t between two states, or None if the nearest is further than tolerance away."""
-        states = list(self.states)
-        if not states or min(abs(s[0] - t) for s in states) > tolerance:
+        if not self.states or min(abs(s[0] - t) for s in self.states) > tolerance:
             return None
-        times, values = zip(*states)
+        times, values = zip(*self.states)
         values = np.array(values)
         return {name: float(np.interp(t, times, values[:, i])) for i, name in enumerate(self.names)}
+
+
+class Mailbox(Node):
+    """Messages that wait until somebody looks. No executor may spin this node.
+
+    One callback after the other the filter fell behind on a slow computer: it read one position of robot and arms for
+    each cloud while 6 to 12 came. In a second thread the 250 messages a second of the IMU interrupted its work, and the
+    clouds came out up to 0.4 s old. All that has come, read at once, takes 1 or 2 ms (simulation, 2026-12-24).
+    """
+
+    def __init__(self, name, context):
+        super().__init__(name, context=context, start_parameter_services=False, enable_rosout=False,
+                         cli_args=["--ros-args", "-r", f"__node:={name}"])
+        self.boxes = []
+
+    def collect(self, kind, topic, use, depth):
+        self.watch(self.create_subscription(kind, topic, use, depth), use)
+
+    def watch(self, subscription, use):
+        self.boxes.append((subscription, use))
+
+    def read(self):
+        for box, use in self.boxes:
+            for _ in range(box.qos_profile.depth):
+                with box.handle:
+                    found = box.handle.take_message(box.msg_type, False)
+                if found is None:
+                    break
+                use(found[0])
 
 
 class L2Filter(Node):
@@ -115,11 +143,8 @@ class L2Filter(Node):
         self.filter = ObstacleFilter(robot, FilterLimits(
             **{name: param(name, value) for name, value in vars(FilterLimits()).items()}), pose=self.pose)
 
-        # The positions of arms, lift and robot come in a thread of their own. This node reads one message of each kind
-        # between two clouds. On a slow computer it fell behind, and the protection stopped the robot (2026-12-24).
-        self.inputs, self.broken = Node("l2_filter_inputs", context=self.context, start_parameter_services=False,
-                                        cli_args=["--ros-args", "-r", "__node:=l2_filter_inputs"]), None
-        small = self.inputs.create_subscription
+        self.inputs = Mailbox("l2_filter_inputs", self.context)
+        small = self.inputs.collect
         self.arms = {name: JointHistory(arm.names) for name in robot.arms}
         self.held_until = dict.fromkeys(self.arms, 0.0)
         for name, history in self.arms.items():
@@ -130,13 +155,12 @@ class L2Filter(Node):
         self.lift = JointHistory([param("lift.joint", "lift")]) if lift_topic else None
         if self.lift:
             small(JointState, lift_topic, self.lift.add, 50)
-        small(Imu, "l2/imu", self._imu, 50)
+        small(Imu, "l2/imu", self._imu, 1)
+        self.imu_at = 0.0
         self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
         self.listener = TransformListener(self.buffer, self.inputs)
-        self.reader = SingleThreadedExecutor(context=self.context)
-        self.reader.add_node(self.inputs)
-        self.thread = threading.Thread(target=self._read_inputs, daemon=True)
-        self.thread.start()
+        self.inputs.watch(self.listener.tf_static_sub, self.listener.static_callback)
+        self.inputs.watch(self.listener.tf_sub, self.listener.callback)
 
         self.near_pub = self.create_publisher(PointCloud2, "l2/obstacles_near", 5)
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
@@ -156,17 +180,7 @@ class L2Filter(Node):
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         self.create_timer(0.1, self._watch)
 
-    def _read_inputs(self):
-        try:
-            self.reader.spin()
-        except ExternalShutdownException:
-            pass
-        except Exception as error:                  # the program must end, so that it is started again
-            self.broken = error
-
     def destroy_node(self):
-        self.reader.shutdown()
-        self.thread.join(1.0)
         self.inputs.destroy_node()
         super().destroy_node()
 
@@ -197,6 +211,7 @@ class L2Filter(Node):
     def _cloud(self, msg):
         started = time.perf_counter()
         self.last_cloud = time.monotonic()
+        self.inputs.read()
         points, duration = read_cloud(msg)
         middle = seconds(msg.header.stamp) + duration / 2
         angles = {name: history.at(middle, self.tolerance) for name, history in self.arms.items()}
@@ -249,6 +264,7 @@ class L2Filter(Node):
 
     def _scan(self, msg):
         """The masked scan of the STL-27L. Its place on the robot comes from the frames, never from a guess."""
+        self.inputs.read()
         try:
             t = self.buffer.lookup_transform(self.frame, msg.header.frame_id, Time()).transform
         except TransformException as error:
@@ -263,9 +279,11 @@ class L2Filter(Node):
             view.update(scan, where)
 
     def _imu(self, msg):
-        q = msg.orientation
+        q, at = msg.orientation, seconds(msg.header.stamp)
         if q.w or q.x or q.y or q.z:
-            self.filter.on_gravity(self.pose.up(q.w, q.x, q.y, q.z))
+            share = 1 - math.exp(-max(0.0, at - self.imu_at) / GRAVITY)         # however many messages were left out
+            self.filter.on_gravity(self.pose.up(q.w, q.x, q.y, q.z), share)
+            self.imu_at = at
 
     def _where(self, stamp):
         """(x, y, yaw) of the robot in the odometry frame, None without odometry.
@@ -297,8 +315,7 @@ class L2Filter(Node):
         return here[0] + share * (here[0] - there[0]), here[1] + share * (here[1] - there[1]), here[2] + share * turned
 
     def _watch(self):
-        if self.broken is not None:
-            raise self.broken
+        self.inputs.read()                          # also while no cloud comes, or old messages would count as new ones
         if self.last_cloud is None or time.monotonic() - self.last_cloud > CLOUD_TIMEOUT:
             self._report("no_cloud", "no cloud from the driver", False)
 
@@ -333,9 +350,6 @@ def main(args=None):
     except Exception:
         if rclpy.ok():                              # a signal shuts ROS down in the middle of a callback
             raise
-    finally:
-        rclpy.try_shutdown()                        # ends the thread that reads the inputs as well
-        node.thread.join(1.0)
 
 
 if __name__ == "__main__":
