@@ -76,10 +76,11 @@ table_edge:
     strip: 0.05
     min_strips: 6
     min_depth: 0.15
+    max_depth: 0.40
     max_residual: 0.010
     max_angle_deg: 45.0
     free_half_width: 0.40
-    max_height_spread: 0.012
+    flat: 0.70
     noise: 0.008
     distance_bias: 0.004
     angle_bias_deg: 0.4

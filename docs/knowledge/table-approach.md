@@ -22,16 +22,16 @@ The OAK alone cannot measure it at the standing position (see [sensors.md](senso
 2. In 5 cm strips across, take the front-most points of the top and its edge face.
 3. Fit a line through them.
 
-The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤ 9.2 mm in distance, ≤ 1.9° in direction and ≤ 1.1 mm in height. Points on the robot itself must be filtered out first, or the tower front looks like an edge.
+The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤ 9.2 mm in distance, ≤ 1.9° in direction and ≤ 1.1 mm in height. Points on the robot itself must be filtered out first, or the tower front looks like an edge. What stands beside or behind the table must not count either: a fridge whose front is in line with the edge, or the wall. Only the longest connected piece of the edge and 0.40 m of top behind it are the table. With free-standing tables this never showed; in the first simulated kitchen the robot gave up in front of the table.
 
 The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does this with a full head turn. With the real surfaces and the slower head it stays within 7.6 mm, 1.1° and 1.1 mm at the standing position (Simulation, 2026-12-22).
 
 ## Driving there and back
 
-`approach.py` in `src/homemy_l2` steers by the measured edge, through governor, monitor and latch like any other command. It has no ROS node yet. Simulation, 2026-12-24, whole task from the arrival to driving off ([series](../../tools/lidar_study/results/tischanfahrt.md)).
+The program `table_approach` in `src/homemy_l2` steers by the measured edge, through governor, monitor and latch like any other command. How to call it: [contract](../../contracts/ros/table-approach.md). Simulation, 2026-12-24, whole task from the arrival to driving off ([series](../../tools/lidar_study/results/tischanfahrt.md)).
 
 1. Look for the edge towards the reported object, not only straight ahead.
-2. Get onto the line through the standing place at up to 0.15 m/s. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
+2. Get onto the line through the standing place at up to 0.12 m/s. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
 3. Stop 0.50 m before the edge, measure anew, turn square.
 4. Creep to 0.28 m at 0.05 m/s and measure again.
 5. After the grasp straight back to 0.68 m, the arm still in "carry at the table". Then "carry", then turn.
