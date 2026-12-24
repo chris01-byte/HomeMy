@@ -9,8 +9,11 @@ Services: /homemy/shutdown (std_srvs/Trigger), /homemy/operation (std_srvs/SetBo
 """
 import json
 import os
+import queue
 import shlex
 import subprocess
+import sys
+import threading
 import time
 
 import rclpy
@@ -59,7 +62,10 @@ class BootManagerNode(Node):
                                               callback_group=ReentrantCallbackGroup())
         self.create_service(Trigger, "/homemy/shutdown", self._srv_shutdown)
         self.create_service(SetBool, "/homemy/operation", self._srv_operation)
-        # Timers of ROS follow the wall clock and stand still when it is set back; 0.5 s later the PMU would lock motion.
+        # Nothing may delay the state: 0.5 s late, and the PMU locks motion at once. Timers of ROS follow the wall clock
+        # and stand still when it is set back; a write takes seconds while the disk is busy, so it has a thread of its own.
+        self.records = queue.Queue()
+        threading.Thread(target=self._write_records, daemon=True).start()
         steady = Clock(clock_type=ClockType.STEADY_TIME)
         self.create_timer(0.1, self._step, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
         self.create_timer(1.0, self._publish_info, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
@@ -130,17 +136,31 @@ class BootManagerNode(Node):
         self.pub_faults.publish(DiagnosticStatus(level=bytes([level]), name=f.code, message=f.message,
                                                  hardware_id=f.component, values=[KeyValue(key=k, value=v) for k, v in values]))
         self.get_logger().error(f"{f.code} {f.component}: {f.message}")
-        try:
-            os.makedirs(os.path.dirname(self.fault_log) or ".", exist_ok=True)
-            with open(self.fault_log, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(f.__dict__, ensure_ascii=False) + "\n")
-            with open(self.fault_log, encoding="utf-8") as fh:
-                lines = fh.readlines()
-            if len(lines) > MAX_LOG_LINES:
-                with open(self.fault_log, "w", encoding="utf-8") as fh:
-                    fh.writelines(lines[-MAX_LOG_LINES:])
-        except OSError as e:
-            self.get_logger().error(f"Fehlerprotokoll nicht schreibbar: {e}")
+        self.records.put(json.dumps(f.__dict__, ensure_ascii=False) + "\n")
+
+    def _write_records(self):
+        while True:
+            line = self.records.get()
+            try:
+                os.makedirs(os.path.dirname(self.fault_log) or ".", exist_ok=True)
+                with open(self.fault_log, "a", encoding="utf-8") as fh:
+                    fh.write(line)
+                if os.path.isfile(self.fault_log):
+                    with open(self.fault_log, encoding="utf-8") as fh:
+                        lines = fh.readlines()
+                    if len(lines) > MAX_LOG_LINES:
+                        with open(self.fault_log, "w", encoding="utf-8") as fh:
+                            fh.writelines(lines[-MAX_LOG_LINES:])
+            except OSError as e:
+                self.get_logger().error(f"Fehlerprotokoll nicht schreibbar: {e}")
+            finally:
+                self.records.task_done()
+
+    def wait_for_records(self, timeout=2.0):
+        """At the end: the last records are often the interesting ones."""
+        end = time.monotonic() + timeout
+        while self.records.unfinished_tasks and time.monotonic() < end:
+            time.sleep(0.02)
 
     def _publish_info(self):
         checks = getattr(self, "checks", [])
@@ -163,7 +183,8 @@ class BootManagerNode(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # No log file by ROS: writing it stops the whole program while the disk is busy. stderr goes to the journal of systemd.
+    rclpy.init(args=[*(sys.argv if args is None else args), "--ros-args", "--disable-external-lib-logs"])
     node = BootManagerNode()
     executor = MultiThreadedExecutor(num_threads=3)
     executor.add_node(node)
@@ -172,6 +193,7 @@ def main(args=None):
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        node.wait_for_records()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

@@ -44,6 +44,7 @@ def running_chain(tmp_path, *node_parameters):
     domain, base, lock = own_place()
     sock, http = str(tmp_path / "pmu.sock"), free_tcp_port()
     env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
+               ROS_LOG_DIR=str(tmp_path / "ros_log"),
                PYTHONPATH=os.pathsep.join([str(MANAGER), str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
     os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     marker, faults = tmp_path / "poweroff", tmp_path / "faults.jsonl"
@@ -275,6 +276,18 @@ def test_the_chain_does_not_depend_on_the_wall_clock(tmp_path):
     by 0.8 s, both nodes fell silent for 0.8 s (2026-12-24). Here it stands still: use_sim_time, and nobody sends /clock."""
     with running_chain(tmp_path, "-p", "use_sim_time:=true") as parts:
         assert_nobody_pauses(parts[0])
+
+
+def test_the_chain_does_not_wait_for_the_disk(tmp_path):
+    """The lifecycle manager writes a record in the very moment of a fault, when the arms are to be laid down. Here the disk
+    hangs: nobody reads the pipe that takes the records. A log file of ROS would stop the whole program, so there is none."""
+    faults = tmp_path / "faults.jsonl"
+    os.mkfifo(faults)
+    with running_chain(tmp_path) as parts:
+        assert_nobody_pauses(parts[0])
+        with open(faults, encoding="utf-8") as records:                              # the disk is back: nothing is lost
+            assert json.loads(records.readline())["code"] == "E-SYS-002"
+        assert not list((tmp_path / "ros_log").glob("*"))
 
 
 def test_the_motion_gate_hears_this_chain(chain):

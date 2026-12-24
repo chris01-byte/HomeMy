@@ -8,7 +8,7 @@ The lifecycle manager is the only place that decides the lifecycle state of Home
 
 Only one source may speak: `lifecycle_bridge`, the stand-in with fixed values for robots without a PMU (`system-lifecycle.md`), listens for 0.5 s before it starts and falls silent until its next start as soon as another node sends `/homemy/lifecycle/state` or `/homemy/safety/estop`. It does not come back when the PMU chain dies; then the motion gate closes.
 
-Nothing may delay the state: 0.5 s late, and the PMU locks motion at once (`pmu-linux.md`). Its timers therefore follow a steady clock, never the wall clock, which a computer also sets back. The same holds for `pmu_bridge`.
+Nothing may delay the state: 0.5 s late, and the PMU locks motion at once (`pmu-linux.md`). Its timers therefore follow a steady clock, never the wall clock, which a computer also sets back; and nothing on this path writes to the disk. The same holds for `pmu_bridge`.
 
 ## Checks
 

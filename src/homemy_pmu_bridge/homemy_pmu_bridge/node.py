@@ -12,6 +12,7 @@ Services (std_srvs/Trigger): /pmu/motion_enable, /pmu/motion_stop_planned, /pmu/
      /pmu/fault_acknowledge, /pmu/shutdown.
 """
 import queue
+import sys
 import time
 
 import rclpy
@@ -151,7 +152,8 @@ class PmuBridgeNode(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # No log file by ROS: writing it stops the whole program while the disk is busy. stderr goes to the journal of systemd.
+    rclpy.init(args=[*(sys.argv if args is None else args), "--ros-args", "--disable-external-lib-logs"])
     node = PmuBridgeNode()
     executor = MultiThreadedExecutor(num_threads=4)
     executor.add_node(node)
