@@ -142,17 +142,43 @@ def test_a_fault_during_a_stop_heals_as_well(moving):
     assert moving.run(0.4, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
-def test_a_flapping_fault_makes_it_wait_longer_each_time(moving):
-    waits = []
-    for _ in range(6):
-        moving.run(1.0, (0.2, 0.0), clouds=False)
-        start = moving.now
-        while moving.latch.closed:
-            moving.run(0.05, (0.2, 0.0))
-        waits.append(round(moving.now - start, 1))
-    assert waits == pytest.approx([2.6, 5.1, 10.1, 20.1, 30.1, 30.1], abs=0.2)
+def waits(drive, trouble, times=6):
+    """s until the latch opens again after each of several equal troubles right after one another."""
+    found = []
+    for _ in range(times):
+        trouble()
+        assert drive.latch.closed
+        start = drive.now
+        while drive.latch.closed:
+            drive.run(0.05, (0.2, 0.0))
+        found.append(round(drive.now - start, 1))
+    return found
+
+
+def test_an_obstacle_that_comes_and_goes_makes_it_wait_longer_each_time(moving):
+    stop = lambda: moving.latch.on_stop("stop_zone", moving.now)                # noqa: E731
+    assert waits(moving, stop) == pytest.approx([2.6, 5.1, 10.1, 20.1, 30.1, 30.1], abs=0.2)
     moving.run(11.0, (0.2, 0.0))
-    moving.run(1.0, (0.2, 0.0), clouds=False)
+    stop()
+    assert moving.latch.patience == 2.5
+
+
+@pytest.mark.parametrize("trouble", [
+    lambda d: d.run(1.0, (0.2, 0.0), clouds=False), lambda d: d.run(1.0, (0.2, 0.0), monitor=False),
+    lambda d: (d.latch.on_stop("invalid source", d.now), d.run(0.5, **HELD))], ids=["clouds", "monitor", "late for the monitor"])
+def test_late_data_do_not_make_it_wait_longer(moving, trouble):
+    """On a slow computer a cloud was late every 10 to 20 s. After a few of them the latch asked for 30 s without any
+    trouble, and the robot stood in a door until the mission failed (simulation, 2026-12-24)."""
+    assert waits(moving, lambda: trouble(moving)) == pytest.approx([2.6] * 6, abs=0.2)
+    moving.latch.failed = 2
+    trouble(moving)
+    assert moving.latch.patience == 2.5
+    moving.latch.on_stop("stop_zone", moving.now)               # and then there is something in the way as well
+    assert moving.latch.patience == 10.0
+    moving.run(10.2, (0.2, 0.0))
+    moving.run(1.0, (0.2, 0.0))                                 # a success, although something late ends it
+    trouble(moving)
+    moving.latch.on_stop("stop_zone", moving.now)
     assert moving.latch.patience == 2.5
 
 

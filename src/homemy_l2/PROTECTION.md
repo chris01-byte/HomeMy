@@ -113,7 +113,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
 | Hard stop for something ahead | the same, but 3 cm more than the closest stop zone must be free before it goes on ahead; it may turn away |
 | Clouds, arm position or monitor missing | stands, then the same |
-| Stopped again within 10 s without 10 cm or 10° of progress | doubles the wait, up to 30 s |
+| Stopped again for an obstacle within 10 s without 10 cm or 10° of progress | doubles the wait, up to 30 s |
 | The planner pauses for up to 1 s meanwhile | the wait goes on where it was |
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |

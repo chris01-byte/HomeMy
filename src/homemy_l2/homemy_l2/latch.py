@@ -118,38 +118,44 @@ class Latch:
         self.driven = 0.0, 0.0                      # m and rad of all commands so far, back counts negative
         self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
         self.opened_here = 0.0, 0.0                 # what it had driven then
+        self.only_data = False                      # closed because data were missing or late, not for an obstacle
 
     def restarted(self):
         """The program was restarted while the robot was in use: heal like after any other fault."""
         if self.limits.self_release_after:
-            self.reason, self.needs_person = "restart of the stop latch", False
+            self.reason, self.needs_person, self.only_data = "restart of the stop latch", False, True
 
-    def close(self, reason, now=None):
+    def close(self, reason, now=None, only_data=False):
         if self.closed:
+            self.only_data &= only_data
             return
-        self.closed, self.reason, self.clear_since = True, reason, None
+        self.closed, self.reason, self.clear_since, self.only_data = True, reason, None, only_data
         self.needs_person = not self.limits.self_release_after
         self.hidden, self.gone_back, self.stepping = False, 0.0, False
         if self.opened_at is not None and now is not None:
             helped = (now - self.opened_at >= SETTLED or abs(self.driven[0] - self.opened_here[0]) >= PROGRESS
                       or abs(self.driven[1] - self.opened_here[1]) >= PROGRESS_ANGLE)
-            self.failed = 0 if helped else self.failed + 1
+            self.failed = 0 if helped else self.failed + (not only_data)
             self.opened_at = None
 
     def _open(self):
         self.closed, self.reason, self.held_since, self.clear_since, self.no_way_back = False, "", None, None, False
-        self.needs_room = False
+        self.needs_room = self.only_data = False
 
     @property
     def patience(self):
-        """s of a clear way until the robot releases itself."""
-        return min(LONGEST_WAIT, self.limits.self_release_after * 2 ** self.failed)
+        """s of a clear way until the robot releases itself. Longer if the last releases did not help against an obstacle.
+
+        Late data have nothing to do with the last ones: on a slow computer they would add up until it never opens.
+        """
+        return min(LONGEST_WAIT, self.limits.self_release_after * (1 if self.only_data else 2 ** self.failed))
 
     def on_stop(self, zone, now=None):
         """The collision monitor reports a stop."""
         self.clear_since = None
-        self.needs_room |= zone != "invalid source" and self.request[0] > STILL
-        self.close(f"stopped: {zone}", now)
+        late = zone == "invalid source"
+        self.needs_room |= not late and self.request[0] > STILL
+        self.close(f"stopped: {zone}", now, only_data=late)
 
     def on_steered_back(self, now):
         """Somebody has measured the way that the robot has come, and steers back along it."""
@@ -274,10 +280,10 @@ class Latch:
             self.held_since = now
         self.fault = self._missing(now, fresh)
         if self.fault:
-            self.close(self.fault, now)
+            self.close(self.fault, now, only_data=True)
             self.clear_since = None
         elif self.held_since is not None and now - self.held_since > limits.hold_time:
-            self.close("collision monitor holds the robot", now)
+            self.close("collision monitor holds the robot", now, only_data=self.only_data)
         arms_stop = self._arms_stop(linear, turning, now)
         if arms_stop:
             self.close(arms_stop, now)
