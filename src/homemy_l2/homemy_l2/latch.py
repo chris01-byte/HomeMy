@@ -28,7 +28,7 @@ ARM_MARGIN = 0.03               # m; keeps the stop in front of an arm outside o
 ARM_CLOSE, ARM_CLOSE_ANGLE = 0.04, math.radians(4.5)        # free way of the arms, m and rad
 BODY_CLOSE = 0.045              # m
 
-WAY_BACK, WAY_BACK_ANGLE = 0.60, math.radians(120)          # how much of its way the robot remembers
+WAY_BACK, WAY_BACK_ANGLE = 0.60, math.radians(200)          # how much of its way the robot remembers
 UNSEEN_BACK, UNSEEN_BACK_ANGLE = 0.30, math.radians(60)     # how much of that it goes while nobody sees the rear
 UNSEEN_BACK_AGE = 60.0          # s; afterwards somebody may stand behind it
 TURN_FREE = math.radians(4)     # the smallest free angle that the filter tells from none
@@ -85,7 +85,7 @@ class Latch:
         self.stands_at = 0.0                        # when the drive will have come to rest
         self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
         self.near = {}                              # direction -> (m, rad) driven when something was very close there
-        self.driven = 0.0, 0.0                      # m and rad of all commands so far
+        self.driven = 0.0, 0.0                      # m and rad of all commands so far, back counts negative
         self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
 
     def restarted(self):
@@ -250,6 +250,12 @@ class Latch:
         self.driven = self.driven[0] + linear * dt, self.driven[1] + turning * dt
         if self.way and self.way[-1][:2] == (linear, turning):
             self.way[-1] = linear, turning, self.way[-1][2] + dt
+        elif self.way and abs(linear) <= STILL and abs(self.way[-1][0]) <= STILL:       # to and fro on the spot
+            _, rate, seconds = self.way.pop()
+            angle = rate * seconds + turning * dt
+            if abs(angle) > 1e-6:
+                rate = math.copysign(max(abs(rate), abs(turning)), angle)
+                self.way.append((0.0, rate, angle / rate))
         else:
             self.way.append((linear, turning, dt))
         while len(self.way) > 1 and (sum(abs(v) * s for v, _, s in list(self.way)[1:]) > WAY_BACK
@@ -290,6 +296,7 @@ class Latch:
         if seconds - done > 1e-6:
             self.way.append((linear, turning, seconds - done))
         self.backed = self.backed[0] + abs(linear) * done, self.backed[1] + abs(turning) * done
+        self.driven = self.driven[0] - linear * done, self.driven[1] - turning * done
         self.gone_back += max(abs(linear) * done / LOOK_AGAIN, abs(turning) * done / LOOK_AGAIN_ANGLE)
         return back
 

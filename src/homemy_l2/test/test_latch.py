@@ -209,6 +209,15 @@ def test_reverse_anywhere_only_if_allowed_and_the_rear_is_seen():
         assert (d.run(0.2, (-0.1, 0.0))[-1] == (-0.1, 0.0)) == moves
 
 
+def test_turning_to_and_fro_does_not_use_up_the_way_back(moving):
+    moving.run(2.0, (0.2, 0.0))
+    for turning in (0.4, -0.3, 0.3, -0.4) * 3:
+        moving.run(2.0, (0.0, turning))
+    moving.run(1.0, (0.0, 0.2))
+    out = moving.run(10.0, (-0.1, 0.0))
+    assert way(out) == pytest.approx((-0.30, -0.2), abs=0.03) and max(w for _, w in out) == 0
+
+
 def test_a_long_straight_drive_does_not_make_the_way_back_longer(moving):
     moving.run(20.0, (0.2, 0.0))
     assert way(moving.run(30.0, (-0.1, 0.0)))[0] == pytest.approx(-0.30, abs=0.01)
@@ -258,6 +267,17 @@ def test_without_a_known_way_it_steps_back_only_if_allowed_and_seen(back, step_b
         assert sum(v for v, _ in out if v < 0) * 0.05 == pytest.approx(-0.12, abs=0.01)
     else:
         assert set(out) == {(0.0, 0.0)} and d.latch.needs_person
+
+
+def test_what_was_close_at_a_table_is_forgotten_after_going_back(moving):
+    moving.back = 0.8
+    moving.run(3.0, (0.2, 0.0))
+    moving.arms = (0.8, 0.0, 0.0)                           # the hand works just above the table
+    moving.run(20.0)
+    moving.arms = (0.8, 1.3, 1.3)
+    moving.run(5.0, (-0.1, 0.0))
+    moving.run(1.0)
+    assert set(moving.run(1.0, (0.0, 0.3))) == {(0.0, 0.3)} and not moving.latch.closed
 
 
 def test_a_wall_beside_the_rear_does_not_matter_ahead(moving):
