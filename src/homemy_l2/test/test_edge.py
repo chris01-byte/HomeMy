@@ -75,6 +75,21 @@ def test_kitchen_worktop_with_its_front():
     assert edge.distance == pytest.approx(0.5, abs=0.012) and edge.height == pytest.approx(0.9, abs=0.004)
 
 
+@pytest.mark.parametrize("distance", [0.28, 0.50, 0.90, 1.20])
+@pytest.mark.parametrize("beside, gap", [(0.31, 0.49), (0.0, 0.49), (0.31, 0.10)])
+def test_a_kitchen_table_between_wall_and_fridge(distance, beside, gap):
+    """A wall right behind it and a fridge beside it, its front in line with the edge, are no table top. With them the height
+    was never clear, and the robot gave up in front of the table (whole simulation, 2026-12-24)."""
+    shift = np.array([0, beside, 0])
+    boxes = [tuple(tuple(np.array(corner) + shift) for corner in box) for box in table(distance, width=0.8, depth=0.6)]
+    boxes += [((distance + 0.68, -2, 0), (distance + 0.78, 2, 2.4)), ((distance, beside - 1.04 - gap, 0), (distance + 0.66, beside - 0.4 - gap, 1.85))]
+    edge, why = find_edge(surroundings(boxes))
+    assert edge, why
+    assert edge.distance == pytest.approx(distance, abs=0.012) and edge.height == pytest.approx(0.75, abs=0.004)
+    assert abs(math.degrees(edge.angle)) < 1.5
+    assert gap < 0.25 or edge.right == pytest.approx(max(-0.6, beside - 0.4), abs=0.07)
+
+
 def test_partly_hidden_edge():
     points = surroundings(table(0.5))
     hidden = (points[:, 1] > 0.05) & (points[:, 1] < 0.35) & (points[:, 0] < 0.6)       # an arm in front of it

@@ -21,7 +21,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
-| `approach.py` | drives to a table by its edge and back again; no ROS node yet, see [table approach](../../docs/knowledge/table-approach.md) |
+| `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
 | `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |
@@ -157,6 +157,41 @@ because the L2 then only grazes the top.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
 For the last centimetres the robot should creep or stand.
+
+## Table approach
+
+The node `table_approach` brings the robot to the place at a table where an arm can work, and away again. Interface and
+rules for whoever calls it: [`contracts/ros/table-approach.md`](../../contracts/ros/table-approach.md). How it drives and
+why: [table approach](../../docs/knowledge/table-approach.md). It starts with `protection:=true`; `table_approach:=false`
+leaves it out.
+
+- It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
+- It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
+- After a crash it is started again and still knows the table at which the robot stands.
+
+By hand, without the mission manager (`order_topic:=""`), for a place 1.3 m ahead of the robot:
+
+```sh
+ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
+  "{use_dock_id: false, navigate_to_staging_pose: false, dock_type: rechts, dock_pose: {header: {frame_id: base_footprint}, pose: {position: {x: 1.3}}}}"
+ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
+```
+
+Checked in simulation on 2026-12-24, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager:
+
+| Drive | Stands before the edge | Then |
+| --- | --- | --- |
+| from the hall through the kitchen door and back, 8.5 m | 27.5 cm | away at 67 cm, Nav2 goes on |
+| table for the left arm; place straight ahead | 27.1 and 27.6 cm | the same |
+| emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 26.9 cm | the same |
+| L2 silent for 5 s while it creeps | waits, goes on by itself, 27.6 cm | the same |
+| the program is killed at the table | started again, still knows the table | the same |
+| Nav2 leaves it 69 and 70° askew | turns to the table by itself, 27.4 cm | the same |
+| a chair pushed in at that very place, its back at the edge | refuses after 60 s, 57 cm before the edge | leaves to 73 cm, Nav2 goes on |
+
+At most 0.4° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm. The nodes on their own:
+`test_table_node.py`, `test_approach.py`, `test_edge.py`.
 
 ## Navigation and protection
 

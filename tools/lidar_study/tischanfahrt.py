@@ -28,6 +28,8 @@ from homemy_l2.sim import Faults
 RUHE, KAMERA_VORN, BEREIT = (0,) * 6, (0, 0, 0, 50, 90, 0), (0, 35, 0, 90, 90, -20)
 TRAGEN, TRAGEN_AM_TISCH = (0, 0, 0, 90, 90, 0), (-55, 88, 134, 107, 161, 41)
 GREIFFELD = -0.22, 0.12     # m neben der Schulter nach außen und innen, docs/knowledge/table-approach.md
+# velocity_smoother vor der Kette (homemy_navigation/config/nav2.yaml): vor, zurück, drehen, dann Anfahren und Bremsen je Achse
+TEMPO, RAMPEN = (0.12, 0.05, 0.25), ((0.12, 0.30), (0.30, 0.60))
 DOSE = (0.066, 0.12)        # m Durchmesser und Höhe
 
 
@@ -53,6 +55,7 @@ class Fahrt:
         r.believed = r.x, r.y, r.yaw
         r.track = [(0.0, *r.believed)]
         self.finder, self.anfahrt = EdgeFinder(), TableApproach(tuple(self.ding + fehler), arm)
+        self.geglaettet = 0.0, 0.0
         r.on_surroundings = self._kante
         self.phase, self.engste = 'hin', {}
         self.wechsel = {}                       # {Zeit: Funktion}, etwas geschieht unterwegs
@@ -62,9 +65,13 @@ class Fahrt:
         self.anfahrt.on_edge(stamp, view, *self.finder.add(stamp, points, where, view))
 
     def schritt(self, v, w):
-        """0,05 s lang diesen Befehl geben."""
+        """0,05 s lang diesen Befehl geben, durch den velocity_smoother."""
         for t in [t for t in self.wechsel if self.r.now >= t]:
             self.wechsel.pop(t)(self)
+        soll = min(max(v, -TEMPO[1]), TEMPO[0]), min(max(w, -TEMPO[2]), TEMPO[2])
+        self.geglaettet = v, w = tuple(
+            ist + min(max(s - ist, -g / 20), g / 20) for s, ist, (an, ab) in zip(soll, self.geglaettet, RAMPEN)
+            for g in [an if abs(s) >= abs(ist) and s * ist >= 0 else ab])
         for _ in range(10):
             self.r.step(v, w)
         self.engste[self.phase] = min(self.engste.get(self.phase, 1.0), self.r.gap(coarse=True))

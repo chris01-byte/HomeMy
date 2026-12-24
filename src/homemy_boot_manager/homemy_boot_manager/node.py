@@ -20,6 +20,7 @@ import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.clock import Clock, ClockType
+from rclpy.event_handler import SubscriptionEventCallbacks
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -31,6 +32,7 @@ from . import core
 
 LEVEL_ERROR, LEVEL_STALE = 2, 3
 MAX_LOG_LINES = 2000
+QUIET = SubscriptionEventCallbacks(use_default_callbacks=False)      # why: homemy_pmu_bridge/node.py
 
 
 class BootManagerNode(Node):
@@ -55,9 +57,9 @@ class BootManagerNode(Node):
                                                QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.pub_info = self.create_publisher(DiagnosticStatus, "/homemy/lifecycle", 10)
         self.pub_faults = self.create_publisher(DiagnosticStatus, "/homemy/faults", 50)
-        self.create_subscription(DiagnosticStatus, "/pmu/status", self._on_pmu, 10)
-        self.create_subscription(DiagnosticStatus, "/pmu/events", self._on_event, 50)
-        self.create_subscription(DiagnosticArray, "/diagnostics", self._on_diagnostics, 50)
+        self.create_subscription(DiagnosticStatus, "/pmu/status", self._on_pmu, 10, event_callbacks=QUIET)
+        self.create_subscription(DiagnosticStatus, "/pmu/events", self._on_event, 50, event_callbacks=QUIET)
+        self.create_subscription(DiagnosticArray, "/diagnostics", self._on_diagnostics, 50, event_callbacks=QUIET)
         self.stop_client = self.create_client(Trigger, "/pmu/motion_stop_planned",
                                               callback_group=ReentrantCallbackGroup())
         self.create_service(Trigger, "/homemy/shutdown", self._srv_shutdown)

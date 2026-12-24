@@ -46,23 +46,24 @@ def running_chain(tmp_path, *node_parameters):
     env = dict(robot_network(domain), ROS_LOG_DIR=str(tmp_path / "ros_log"),
                PYTHONPATH=os.pathsep.join([str(MANAGER), str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
     marker, faults = tmp_path / "poweroff", tmp_path / "faults.jsonl"
+    said = [open(tmp_path / f"{name}.log", "w", encoding="utf-8") for name in ("PMU service", "pmu_bridge", "boot_manager")]
     procs = [subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
                               stdout=subprocess.DEVNULL),
              subprocess.Popen([sys.executable, "-m", "homemy_pmu_service", "--sim", "--sim-port", str(base),
                                "--local-port", str(base + 1), "--linux-source", "api", "--api-socket", sock,
                                "--http", f"127.0.0.1:{http}", "--password-file", str(pw)], env=env, cwd=SERVICE,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
+                              stdout=said[0], stderr=said[0])]
     for _ in range(50):
         if os.path.exists(sock):
             break
         time.sleep(0.1)
     procs.append(subprocess.Popen([sys.executable, "-m", "homemy_pmu_bridge.node", "--ros-args", "-p",
                                    f"socket_path:={sock}", "-p", "take_over_shutdown:=true", *node_parameters], env=env,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                                  stdout=said[1], stderr=said[1]))
     procs.append(subprocess.Popen([sys.executable, "-m", "homemy_boot_manager.node", "--ros-args",
                                    "-p", f"poweroff_command:=touch {marker}", "-p", f"fault_log_path:={faults}",
                                    "-p", "self_test_timeout_s:=4.0", "-p", "settle_s:=1.0", *node_parameters], env=env,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                                  stdout=said[2], stderr=said[2]))
     rclpy.init()
     node = rclpy.create_node("test_mission")
     ex = SingleThreadedExecutor()
@@ -80,6 +81,9 @@ def running_chain(tmp_path, *node_parameters):
             p.terminate()
             p.wait(10)
         lock.close()
+        for log in said:                                             # pytest shows this when the test has failed
+            log.close()
+            print(f"--- {Path(log.name).stem}\n" + "".join(open(log.name, encoding="utf-8").readlines()[-30:]))
 
 
 @pytest.fixture()
@@ -248,7 +252,7 @@ def test_arms_are_laid_down_before_anything_locks(chain):
 
     enable()
     before, locked = stopped("battery 32.9")
-    assert before == ["SHUTTING_DOWN"] and not marker.exists()
+    assert before == ["SHUTTING_DOWN"] and not marker.exists(), log[-20:]
     wait(marker.exists)
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first
 
@@ -342,7 +346,8 @@ def test_the_motion_gate_hears_this_chain(chain):
 
     Both sides had all their own tests green and did not hear each other (2026-12-24). And if the PMU or its service falls
     silent, "not pressed" must not live on: the gate has to close, and open again when the PMU is back. The bridge with the
-    fixed values runs beside it all the time, because robot.launch.py always starts it."""
+    fixed values runs beside it all the time, in case somebody starts it on a robot with a PMU. After an emergency stop the
+    robot stands until a new order comes (docs/decisions/2026-12-24-after-an-emergency-stop.md)."""
     node, page, base, _, _, procs = chain
     latched, gate_says = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL), {}
     node.create_subscription(String, "/homemy/motion_gate/status_json", lambda m: gate_says.update(json.loads(m.data)), latched)
@@ -385,7 +390,36 @@ def test_the_motion_gate_hears_this_chain(chain):
             wait(lambda: gate_says["open"], 20.0)
         sim(base, "permit 0")                                                       # emergency stop pressed
         wait(lambda: not gate_says["open"] and "estop_pressed" in gate_says["reasons"], 1.0)
+        sim(base, "permit 1")                                                       # released, but the pad is still held:
+        wait(lambda: gate_says["reasons"] == ["after_estop"], 20.0)                 # it waits for a new order
+        time.sleep(1.0)
+        assert gate_says["reasons"] == ["after_estop"]
+        ahead.linear.x = 0.0
+        wait(lambda: gate_says["open"], 5.0)
+        ahead.linear.x = 0.1
+        wait(lambda: gate_says["open"] and gate_says["command"]["linear_mps"] == pytest.approx(0.1), 5.0)
     finally:
         for p in (gate, bridge):
             p.terminate()
             p.wait(10)
+
+
+def test_nobody_waits_at_full_speed():
+    """The cause of the pauses on GitHub: warnings about the connection of a subscription, see QUIET in homemy_pmu_bridge/node.py.
+    How late everything came was luck, and worse on a fast computer; so this looks at the subscriptions themselves."""
+    sys.path[:0] = [str(MANAGER), str(BRIDGE), str(SERVICE)]
+    from homemy_boot_manager.node import BootManagerNode
+    from homemy_pmu_bridge.node import PmuBridgeNode
+    domain, _, lock = own_place()
+    robot_network(domain)
+    rclpy.init()
+    nodes = [PmuBridgeNode(), BootManagerNode()]
+    try:
+        for node in nodes:
+            assert len(list(node.subscriptions)) >= 2
+            assert not [s.topic_name for s in node.subscriptions if s.event_handlers]
+    finally:
+        for node in nodes:
+            node.destroy_node()
+        rclpy.shutdown()
+        lock.close()

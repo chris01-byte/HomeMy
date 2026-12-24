@@ -1,0 +1,294 @@
+"""ROS 2 node: brings the robot to a table by its measured edge and away again (contracts/ros/table-approach.md).
+
+It asks for speeds in front of the velocity smoother, as the Nav2 controller does, and only while a goal runs. What the
+robot may do is decided behind it: smoother, governor, collision monitor, stop latch, and motion gate.
+"""
+
+import json
+import math
+import os
+import tempfile
+import time
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+import rclpy
+from builtin_interfaces.msg import Duration
+from geometry_msgs.msg import Twist
+from nav2_msgs.action import DockRobot, UndockRobot
+from rclpy.action import ActionServer, CancelResponse, GoalResponse
+from rclpy.clock import Clock, ClockType
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from rclpy.time import Time
+from sensor_msgs.msg import PointCloud2
+from std_msgs.msg import Bool, String
+from tf2_ros import Buffer, TransformException, TransformListener
+
+from .approach import ApproachLimits, TableApproach
+from .edge import EdgeFinder, EdgeLimits
+from .filter_node import read_cloud, seconds
+from .frames import rotation_of
+from .latch_node import BOOT_ID
+from .parameters import parameter
+
+ARMS = {"": None, "rechts": "rechts", "links": "links"}
+NOT_VALID, NO_EDGE, NOT_ARRIVED = 902, 904, 905     # of nav2_msgs/action/DockRobot
+LOOKS, DRIVES, AGAIN = 2, 3, 5                      # its feedback
+DOES = {"looks for the edge": LOOKS, "checks the place": LOOKS, "goes back to try again": AGAIN}
+PERIOD = 0.05                   # s
+NO_ORDER = 1.5                  # s without a word that an order is active; the motion gate waits as long
+NO_POSITION = 0.5               # s after which a position is too old to drive by
+PATIENCE = 5.0                  # s for the frames to appear after the start of a goal
+OTHERS = 3                      # commands of somebody else; one alone may still have been on its way
+
+
+def table_file():
+    """Remembers the table over a crash of this program, but not over a reboot or a proper exit."""
+    return Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"homemy_table_{os.getuid()}"
+
+
+class TableNode(Node):
+    ORDER = "/homemy/mission/drive_active"
+
+    def __init__(self, **kwargs):
+        super().__init__("table_approach", **kwargs)
+
+        def limits(kind):
+            return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items()})
+
+        self.limits, self.finder = limits(ApproachLimits), EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2))
+        self.odom, self.base = parameter(self, "odom_frame", "odom"), parameter(self, "base_frame", "base_footprint")
+        self.goal, self.run, self.sent, self.others = None, None, deque(maxlen=40), 0
+        self.ordered_at, self.order = -math.inf, parameter(self, "order_topic", self.ORDER)
+        self.buffer, self.listening, self.position_stamp, self.position_at = None, [], None, -math.inf
+        self.file, self.boot = Path(parameter(self, "table_file", "") or table_file()), BOOT_ID.read_text()
+        self.table = self._remembered()             # the edge of the last table, None once the robot can turn again
+        self.command_pub = self.create_publisher(Twist, "cmd_vel_nav_raw", 1)
+        self.state_pub, self.state = self.create_publisher(
+            String, "table_approach/state", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)), None
+        if self.order:                              # "": without orders, for trials
+            self.create_subscription(Bool, self.order, self._on_order, 5)
+        # Not the wall clock: when it is set back, a timer that follows it stands still for as long.
+        self.timer = self.create_timer(PERIOD, self._step, clock=Clock(clock_type=ClockType.STEADY_TIME), autostart=False)
+        self.servers = [ActionServer(self, kind, name, None, goal_callback=self._may_start, handle_accepted_callback=self._start,
+                                     cancel_callback=lambda _: CancelResponse.ACCEPT)
+                        for kind, name in ((DockRobot, "table_approach"), (UndockRobot, "table_leave"))]
+        self._say("idle, knows the table it stands at" if self.table else "idle")
+
+    # ---- goals -----------------------------------------------------------------------------------------------------
+
+    def _on_order(self, msg):
+        self.ordered_at = time.monotonic() if msg.data else -math.inf       # its end counts at once, silence later
+
+    def _ordered(self):
+        return not self.order or time.monotonic() - self.ordered_at <= NO_ORDER
+
+    def _may_start(self, _):
+        why = "another one is running" if self.goal else "" if self._ordered() else "no order is active"
+        if why:
+            self.get_logger().warning(f"goal refused: {why}")
+        return GoalResponse.REJECT if why else GoalResponse.ACCEPT
+
+    def _start(self, goal):
+        self.goal, self.run, self.others, self.started = goal, None, 0, time.monotonic()
+        self.sent.clear()
+        self.finder.clouds.clear()
+        self.position_stamp, self.position_at = None, -math.inf
+        self.told_at, self.buffer = -math.inf, Buffer()
+        self.listening = [self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 10)]
+        if not self.leaving:
+            self.listening.append(self.create_subscription(PointCloud2, "l2/surroundings", self._on_cloud, 2))
+        self.listener = TransformListener(self.buffer, self)
+        self.timer.reset()
+
+    @property
+    def leaving(self):
+        return isinstance(self.goal.request, UndockRobot.Goal)
+
+    def _end(self, code, why):
+        """Ends the goal: 0, one of the error codes, or None if it was canceled."""
+        self.timer.cancel()
+        self.command_pub.publish(Twist())
+        self.listener.unregister()
+        for subscription in self.listening:
+            self.destroy_subscription(subscription)
+        self.listening = []
+        self._remember()
+        if code:
+            self._say(f"gave up: {why}")
+        elif code is None:
+            self._say("stopped: canceled")
+        result = (UndockRobot if self.leaving else DockRobot).Result(success=code == 0, error_code=code or 0, error_msg=why)
+
+        def finish(goal):                           # called by the action server; until then the goal counts as accepted
+            (goal.canceled if code is None else goal.abort if code else goal.succeed)()
+            return result
+
+        goal, self.goal, self.run, self.buffer = self.goal, None, None, None
+        goal.execute(finish)
+
+    # ---- what it knows ---------------------------------------------------------------------------------------------
+
+    def _on_cloud(self, msg):
+        if self.run is None:
+            return
+        points, _ = read_cloud(msg)
+        stamp, where = seconds(msg.header.stamp), self._place(msg.header.frame_id, Time.from_msg(msg.header.stamp))
+        if where is None:
+            self.run.no_edge = "no position"
+            return
+        view = self.run.view(where)
+        at = time.monotonic() - max(0.0, time.time() - stamp)       # the clock may have been set back
+        self.run.on_edge(at, view, *self.finder.add(stamp, points, where, view))
+
+    def _on_steering(self, msg):
+        """Everything on the topic that steers, its own commands included. Zeros steer nobody: Nav2 sends one at its end."""
+        command = msg.linear.x, msg.angular.z
+        self.others += command != (0.0, 0.0) and command not in self.sent
+
+    def _place(self, frame, at):
+        """(x, y, yaw) of a frame in the odometry frame, None if unknown."""
+        try:
+            t = self.buffer.lookup_transform(self.odom, frame, at).transform
+        except TransformException:
+            return None
+        return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+
+    def _position(self):
+        """(x, y, yaw) of the robot now, None without a present one."""
+        try:
+            found = self.buffer.lookup_transform(self.odom, self.base, Time())
+        except TransformException:
+            return None
+        stamp = found.header.stamp.sec, found.header.stamp.nanosec
+        if stamp != self.position_stamp:
+            self.position_stamp, self.position_at = stamp, time.monotonic()
+        if time.monotonic() - self.position_at > NO_POSITION:
+            return None
+        t = found.transform
+        return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+
+    def _remembered(self):
+        try:
+            known = json.loads(self.file.read_text())
+            return tuple(known["edge"]) if known["boot"] == self.boot and len(known["edge"]) == 3 else None
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def _remember(self):
+        """The table at which the robot stands too close to turn. In a file, too: this program may crash."""
+        where = self._position()
+        if self.run is None or where is None:
+            return
+        table = self.run.edge() if self.run.too_close_to_turn(where) else None
+        if table != self.table:
+            self.table = table
+            if table:
+                self.file.write_text(json.dumps({"boot": self.boot, "edge": table}))
+            else:
+                self.file.unlink(missing_ok=True)
+
+    # ---- the way ---------------------------------------------------------------------------------------------------
+
+    def _step(self):
+        if self.goal is None:
+            return
+        now, where = time.monotonic(), self._position()
+        if self.goal.is_cancel_requested:
+            self._end(None, "canceled")
+        elif not self._ordered():
+            self._end(NOT_ARRIVED, "the order has ended")
+        elif self.others >= OTHERS:
+            self._end(NOT_ARRIVED, "somebody else steers")
+        elif self.run is None:
+            self._begin(now, where)
+        elif where is None:
+            self._steer(0.0, 0.0)
+            if now - self.position_at > self.limits.patience:
+                self._end(NOT_ARRIVED, "no position")
+        else:
+            self._drive(now, where)
+
+    def _begin(self, now, where):
+        request, late = self.goal.request, now - self.started > PATIENCE
+        if self.leaving:
+            if where is None:
+                if late:
+                    self._end(NOT_ARRIVED, "no position")
+                return
+            run = TableApproach.at_known_edge(*self.table, self.limits) if self.table else None
+            if run is None or not run.too_close_to_turn(where):
+                self.table = None
+                self._say("is away")
+                self._end(0, "stands at no table")
+                return
+            run.leave(now)
+        else:
+            o, frame = request.dock_pose.pose.position, request.dock_pose.header.frame_id
+            if request.use_dock_id or request.navigate_to_staging_pose or request.dock_type not in ARMS:
+                self._end(NOT_VALID, "use_dock_id and navigate_to_staging_pose must be false, dock_type rechts, links or empty")
+                return
+            if not frame or not all(map(math.isfinite, (o.x, o.y, o.z))):
+                self._end(NOT_VALID, "dock_pose needs a frame and finite numbers")
+                return
+            try:
+                t = self.buffer.lookup_transform(self.odom, frame, Time()).transform
+            except TransformException as error:
+                if late:
+                    self._end(NOT_VALID, f"dock_pose: {error}")
+                return
+            r, p = t.rotation, t.translation
+            x, y, _ = rotation_of(r.w, r.x, r.y, r.z) @ np.array([o.x, o.y, o.z]) + [p.x, p.y, p.z]
+            run = TableApproach((x, y), ARMS[request.dock_type], self.limits)
+        self.run = run
+
+    def _drive(self, now, where):
+        run, before = self.run, self.run.state
+        self._steer(*run.update(now, where))
+        if run.state != before:
+            self._remember()
+        self._say(f"{run.state}: {run.why}" if run.why else run.state)
+        if not self.leaving and (run.state != before or now - self.told_at >= 1.0):
+            self.told_at, spent = now, now - self.started
+            self.goal.publish_feedback(DockRobot.Feedback(
+                state=DOES.get(run.state, DRIVES), num_retries=run.tries,
+                docking_time=Duration(sec=int(spent), nanosec=int(spent % 1 * 1e9))))
+        if run.done:
+            self._end(0 if run.state != "gave up" else NO_EDGE if run.unseen else NOT_ARRIVED, run.why)
+        elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:
+            self._end(NOT_ARRIVED, "took longer than max_undocking_time")
+
+    def _steer(self, linear, turning):
+        command = Twist()
+        command.linear.x, command.angular.z = float(linear), float(turning)
+        self.sent.append((command.linear.x, command.angular.z))
+        self.command_pub.publish(command)
+
+    def _say(self, state):
+        if state != self.state:
+            self.state = state
+            self.get_logger().info(f"table approach: {state}")
+            self.state_pub.publish(String(data=state))
+
+    def destroy_node(self):
+        self.file.unlink(missing_ok=True)
+        super().destroy_node()
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = TableNode()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        node.destroy_node()
+    except Exception:
+        if rclpy.ok():
+            raise
+
+
+if __name__ == "__main__":
+    main()
