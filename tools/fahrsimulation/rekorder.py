@@ -36,7 +36,7 @@ def b64(feld, art):
 
 def lauflaenge(zellen):
     """Uint8-Paare (Wert, Anzahl bis 255)"""
-    aus, i = bytearray(), 0
+    aus = bytearray()
     grenzen = np.flatnonzero(np.diff(zellen)) + 1
     for a, b in zip(np.append(0, grenzen), np.append(grenzen, len(zellen))):
         n = int(b - a)
@@ -189,6 +189,8 @@ class Rekorder:
         zeit = m.stamp.sec + m.stamp.nanosec * 1e-9 - self.t0
         if zeit < -0.5:
             return                                              # /rosout liefert auch, was vor der Aufnahme war
+        if m.name == "controller_server" and m.msg.endswith("Aborting handle."):
+            return                                              # harmlos: Der Regler wechselt, das ältere von zwei Zielen verfällt. Echte Abbrüche nennen ihren Grund
         zeile = [round(max(0.0, zeit), 2), STUFEN.get(m.level, "info"), m.name, FARBE.sub("", m.msg).strip()[:400]]
         if self.logs and self.logs[-1][2:] == zeile[2:] and zeile[0] - self.logs[-1][0] < 5.0:
             return                                              # dieselbe Zeile gleich noch einmal

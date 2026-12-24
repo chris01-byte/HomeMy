@@ -47,6 +47,9 @@ UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__pa
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
 STRAHLEN, SCHRITT, KASTEN = 1080, 0.05, 0.05
+# So lange rechnet die Türregel an einer Antwort, und so lange braucht ein Fahrbefehl bis zum Rad, in Schritten. Ohne das sah
+# diese Rechnung nicht, dass der L2 den Roboter mit einem zu trägen Bogen in jeder zweiten engen Tür anhielt (24.12.2026).
+ANTWORT, BEFEHL = (2, 7), 4
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
 SICHT = ~(((G > 71.5) & (G < 77.5)) | ((G > 125.5) & (G < 139.5)) | ((G > 156.0) & (G < 161.5)))
@@ -95,7 +98,8 @@ class Wohnung:
             self.ziele = {"wohnzimmer": (3.0, 1.0, math.pi), "kueche": (6.2, 0.6, 0.0), "schlafzimmer": (8.3, 2.2, 0.0)}
         self.kisten = np.array([[*b.min(0), *b.max(0)] for b in self.welt.obstacles])
         self.klinken = np.array([b[:4] for k in daten.get("bodies", []) if k["name"] == "Türklinken" for b in k["boxes"]]).reshape(-1, 4)
-        self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0, y1)]).reshape(-1, 2)
+        # Der L2 sieht sie mit seinem Rauschen bis zu 0,5 cm größer; hier in der Mitte davon.
+        self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0 - 0.0025, y1 + 0.0025)]).reshape(-1, 2)
         self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
 
     def physik(self, x, y, g):
@@ -288,6 +292,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
+    vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
+    halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
 
     def richtung(weg):
         """Wohin der Regler auf diesem Weg gerade zielt."""
@@ -311,16 +317,17 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             regel.set_path(roh, geglaubt()[:2])
         p, i, stand, naechster, gesperrt, wartet = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0
         while t < frist:
-            kx, ky, kg = geglaubt()
+            vorhin.append((geglaubt(), (x, y, g)))
             if t >= naechster:                                          # Laser und Türregel einmal je Sekunde
-                naechster = t + 1.0
-                punkte = lagen(wohnung.scan(x, y, g, rng), kx, ky, kg)
+                (kx, ky, kg), (ex, ey, eg) = vorhin[-min(len(vorhin), 1 + int(rng.integers(*ANTWORT)))]     # als sie zu rechnen begann
+                naechster, ort = t + 1.0, (kx, ky)
+                punkte = lagen(wohnung.scan(ex, ey, eg, rng), kx, ky, kg)
                 if regel:
                     regel.look((kx, ky), punkte, abs(w) > 0.10)
                     if abs(w) < 0.10 and len(wohnung.klinken):
-                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(x, y, g, rng), kx, ky, kg))
+                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(ex, ey, eg, rng), kx, ky, kg))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
-                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning)
+                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late)
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
@@ -329,7 +336,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if t - stand[0] < 100.0 and len(spur) > 5:
                         d = richtung(p) - richtung(alt)
                         spruenge.append(abs(math.degrees(math.atan2(math.sin(d), math.cos(d)))))
+                kx, ky, kg = vorhin[-1][0]
                 i = int(np.hypot(p[:, 0] - kx, p[:, 1] - ky).argmin())
+            kx, ky, kg = vorhin[-1][0]
             if math.hypot(kx - ziel[0], ky - ziel[1]) < 0.15:
                 return True, anlauf, kleinster, klemmen, spur, t, spruenge
             zurueck.drive(t, *rad)
@@ -341,7 +350,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 k = 2 * quer / max(vorn * vorn + quer * quer, 1e-6)
                 vs, ws = (-0.05, max(-0.25, min(0.25, -0.05 * k))) if vorn < -0.01 else (0.0, 0.0)
                 rueckwaerts += 1
-            R = REGLER if not getattr(regel, "precise", False) else UEBER if regel.over else DURCH if regel.inside else GENAU
+            R = REGLER if not getattr(regel, "precise", False) else UEBER if regel.over and math.dist(ort, (kx, ky)) < regel.over_for else DURCH if regel.inside else GENAU
             i += int(np.hypot(p[i:i + 60, 0] - kx, p[i:i + 60, 1] - ky).argmin())
             j = i
             while j < len(p) - 1 and math.hypot(p[j, 0] - kx, p[j, 1] - ky) < R["lookahead_dist"]:
@@ -369,20 +378,23 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             ws = max(-0.25, min(0.25, ws))
             v += max(-0.30 * SCHRITT, min(0.12 * SCHRITT, vs - v)) if vs >= 0.0 else max(-0.12 * SCHRITT, min(0.30 * SCHRITT, vs - v))
             w += (lambda d: max(-d, min(d, ws - w)))((0.60 if abs(ws) < abs(w) else 0.30) * SCHRITT)
-            fahr, dreh = v, w
+            unterwegs.append((v, w))
+            fahr, dreh = unterwegs.popleft()
             if int(round(t / SCHRITT)) % 2 == 0:                          # Schutzregel und Kollisionsprüfung mit 10 Hz
                 sicht = wohnung.scan(x, y, g, rng)
-                neben = regel.side_margin((kx, ky, kg)) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
+                neben = regel.side_margin((kx, ky, kg), zurueck.going) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
                 davor = raeder.spinning
                 if echt is not None and raeder.look(*rad, *wohnung.strahlen(sicht), LIDAR[0]) and not davor:
                     zurueck.spun(raeder.since)
                     klemmen.append(("Räder drehen durch", round(x, 3), round(y, 3), round(math.degrees(g), 1)))
                 frei = schutz.check(v, w, sicht, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
+                wer = "" if frei else "Freigabe"
                 if frei and len(wohnung.klinken) and (abs(v) > 0.001 or abs(w) > 0.001):        # die Haltezonen des L2
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= v <= z.linear[1] + 1e-6 and z.turning[0] <= w <= z.turning[1]), HALTEZONEN[-1])
                     c, s, d = math.cos(g), math.sin(g), wohnung.klinkenpunkte - (x, y)
                     d = np.stack([c * d[:, 0] + s * d[:, 1] + AXLE, -s * d[:, 0] + c * d[:, 1]], 1)
                     frei = zone.holds(*d.T).sum() < 2
+                    wer = "" if frei else "L2"
                 nahe = sicht[np.hypot(sicht[:, 0], sicht[:, 1]) < 0.8]
                 belegt = set(map(tuple, np.floor((lagen(nahe, x, y, g) + versatz) / zelle).astype(int)))
                 for s in (0.35, 0.7, 1.0) if R["use_collision_detection"] else ():
@@ -390,10 +402,13 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if any(tuple(c) in belegt for c in np.floor((lagen(lagen(fein, *q), x, y, g) + versatz) / zelle).astype(int)):
                         frei = False
                         break
+                if not frei and wer:
+                    halte[wer + " mal"] += gesperrt == 0.0
+                    halte[wer + " s"] += 2 * SCHRITT
                 gesperrt = 0.0 if frei else gesperrt + 2 * SCHRITT
             if gesperrt > 0.0:
-                fahr = dreh = 0.0
-                v = w = 0.0
+                fahr = dreh = v = w = 0.0
+                unterwegs = collections.deque([(0.0, 0.0)] * BEFEHL)
             rad = rad[0] + fahr * math.cos(rad[2]) * SCHRITT, rad[1] + fahr * math.sin(rad[2]) * SCHRITT, rad[2] + dreh * SCHRITT
             laut_raedern = np.array([x + fahr * math.cos(g) * SCHRITT, y + fahr * math.sin(g) * SCHRITT, g + dreh * SCHRITT])
             if echt is None:
@@ -466,7 +481,7 @@ def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer
             a, b = paare[(k + saat) % len(paare)]
             r = fahren(wohnung, planer, verzug, rng, wohnung.ziele[a], wohnung.ziele[b], tuerweg, abstand=abstand, rutschen=rutschen, wandern_mal=wandern)
             aus.append(dict(von=a, nach=b, an=r[0], anlaeufe=r[1], abstand=round(100 * r[2], 1), klemmen=r[3], tueren=tuerversatz(wohnung, r[4]), dauer=round(r[5]),
-                            sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6])))
+                            sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
             print("#" + json.dumps(aus[-1], ensure_ascii=False), flush=True)
     finally:
         planer.ende()
@@ -520,6 +535,8 @@ if __name__ == "__main__":
           f"{sum(f['abstand'] <= 0.05 for f in alle)} mit Berührung, kleinster Abstand {min(f['abstand'] for f in alle):.1f} cm, Median {np.median([f['abstand'] for f in alle]):.1f} cm; "
           f"{len(versatz)} Türen, im Mittel {versatz.mean():.1f} cm neben der Mitte, größter {versatz.max():.1f} cm")
     print(f"   Wegsprünge über 15 Grad: {sum(f['spruenge'] for f in alle)} in {sum(f['spruenge'] > 0 for f in alle)} Fahrten, größter {max(f['sprung'] for f in alle)} Grad; Dauer im Median {np.median([f['dauer'] for f in alle]):.0f} s")
+    halte = sum((collections.Counter(f["halte"]) for f in alle), collections.Counter())
+    print("   Angehalten:", ", ".join(f"{wer} {halte[wer + ' mal']:.0f}-mal, zusammen {halte[wer + ' s']:.0f} s" for wer in ("Freigabe", "L2")))
     orte = collections.Counter((k[0], round(k[1] * 2) / 2, round(k[2] * 2) / 2) for f in alle for k in f["klemmen"])
     for (art, x, y), n in orte.most_common(8):
         print(f"   {n}-mal {art} bei x {x} y {y}")
