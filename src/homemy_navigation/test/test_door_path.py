@@ -529,7 +529,7 @@ def test_what_the_l2_sees_does_not_disturb_the_measurement_of_a_narrow_door():
     assert results[3][1] == "blocked"
 
 
-def with_a_leaf(width, direction, right=None):
+def with_a_leaf(width, direction, right=None, seen_from=-1.0):
     """(scan, handle): a door whose leaf stands open to its left, behind the wall (1) or in front of it (-1), square to it.
 
     The handle is what the L2 sees of it, 3.5 to 5.5 cm out of the leaf. right: a wall beside the way, so far from its middle.
@@ -540,7 +540,7 @@ def with_a_leaf(width, direction, right=None):
     if right is not None:
         leaf = np.vstack([leaf, leaf[away > 0.25] * (1.0, 0.0) + (0.0, 1.0 - right)])
     handle = np.stack([WALL_X + direction * RNG.uniform(0.60, 0.73, 5), 1.0 + width / 2 - np.r_[0.055, RNG.uniform(0.035, 0.055, 4)]], axis=1)
-    return np.vstack([scan_of(WALL_X, 1.0, width=width), leaf + RNG.normal(0.0, 0.005, leaf.shape)]), handle
+    return np.vstack([scan_of(WALL_X, 1.0, width=width, seen_from=seen_from), leaf + RNG.normal(0.0, 0.005, leaf.shape)]), handle
 
 
 STRAIGHT = resample([(0.0, 1.0), (5.5, 1.0)], 0.05)
@@ -763,6 +763,26 @@ def test_it_only_goes_back_when_it_is_stuck_in_a_door():
     assert Drive().comes(0.05).stands(20) is None                       # it has hardly come anywhere
 
 
+def test_where_it_turned_on_the_spot_before_its_way_does_not_count_as_askew():
+    """It turned round at the goal in the room, drove 25 cm towards the door, and an arm stood before a handle that nobody knew.
+    Its way began with points from the turn, because the measured place varies by 3 cm meanwhile: after 12 cm it seemed to be
+    11 degrees askew to its own way, stopped, and had no room to move over (calculated drive, 2026-12-24)."""
+
+    robot = Drive(along=-0.90, bend=0.0)
+    robot.true[2] = math.radians(150.0)
+    for shift in (0.0, 0.035, -0.02, 0.03, -0.01, 0.0, 0.035, 0.0, -0.03, 0.0, 0.01, 0.0, 0.0):
+        robot.true[0] = -0.90 + shift
+        assert robot.second(0.0, turn=-robot.true[2] / 0.5 if robot.true[2] < 0.2 else -0.2) is None
+    robot.true[:] = -0.90, 0.0, 0.0
+    robot.second(0.0)
+    from_there = robot.comes(0.25).true.copy()
+    assert robot.stands() is not None
+    while robot.way.going:
+        robot.second(-0.05)
+        assert math.degrees(robot.way.off[1]) < 1.0
+    assert 0.20 <= math.dist(from_there[:2], robot.true[:2]) <= 0.26
+
+
 def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
     robot = Drive().comes()
     assert robot.stands() is not None
@@ -791,6 +811,23 @@ def test_after_going_back_it_gets_as_long_to_come_forward_as_before(most):
     assert all(robot.second(0.0) is None for _ in range(4))             # the latch opens, the controller starts gently
     assert all(robot.second(0.02) is None for _ in range(12))
     assert robot.stands() is not None                                   # and stuck once more it goes back once more
+
+
+def test_while_the_protection_waits_for_data_it_is_not_stuck():
+    """Nothing is in the way then. On a slow computer it went back 24 cm again and again and lost what it had gained."""
+
+    robot = Drive().comes()
+
+    def seconds_until_it_goes_back(held, most):
+        for waited in range(1, most + 1):
+            robot.now += 1.0
+            robot.way.drive(robot.now, *robot.wheels)
+            if robot.way.ask(robot.now, at(*robot.true), held=held) is not None:
+                return waited
+        return None
+
+    assert seconds_until_it_goes_back(True, 25) is None
+    assert seconds_until_it_goes_back(False, 12) in (8, 9)              # the data are back, and still it does not get on
 
 
 def test_a_try_that_did_not_move_it_is_none():
@@ -1035,12 +1072,83 @@ def test_on_the_way_back_through_the_same_door_the_handle_is_already_known():
         doors.result(there, scan)
     doors.set_path(STRAIGHT[::-1])
     [p] = doors.passages
-    assert list(p.out) == [(-1, -1)] and not p.beside(doors.limits)     # now in front of the door and on the right
-    back = (3.3, 1.0, math.pi)
-    doors.look(back, scan)
-    doors.look_beside(back, handle)
-    doors.result(back, scan)
-    assert p.beside(doors.limits) and p.fitted and p.used.before == pytest.approx(0.075, abs=0.02)
+    known = p.beside(doors.limits)[-1, -1]                              # now in front of the door and on the right
+    scan, _ = with_a_leaf(0.68, 1, seen_from=1.0)
+    doors.look((3.3, 1.0, math.pi), scan)
+    seen = juts(p.seen, handle, doors.limits)[-1, -1]                   # measured from the other face of the wall
+    assert (known.tip, known.begin, known.end) == pytest.approx((seen.tip, seen.begin, seen.end), abs=0.02)
+    doors.result((3.3, 1.0, math.pi), scan)
+    assert p.fitted and p.used.before == pytest.approx(0.075, abs=0.02)
+
+
+def test_a_look_in_the_other_direction_does_not_forget_the_handle():
+    """The way out of a room begins at its goal, with the back to the door. That one look was enough to forget the handle, two
+    more had to show it again, and once they did so only 8 cm before the arm was there (whole software, 2026-12-24)."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors, there, nothing = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), (0.92, 1.0, 0.0), np.empty((0, 2))
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look(there, scan)
+        doors.look_beside(there, handle)
+        doors.result(there, scan)
+    doors.set_path(STRAIGHT[::-1])
+    [p] = doors.passages
+    doors.look((3.3, 1.0, math.pi), with_a_leaf(0.68, 1, seen_from=1.0)[0])
+    for _ in range(3):
+        doors.look_beside((3.3, 1.0, 0.3), nothing)
+    assert p.beside(doors.limits) and p.looked == 0
+    from_there = with_a_leaf(0.68, 1, seen_from=1.0)[0]
+    for _ in range(12):
+        doors.look_beside((3.3, 1.0, math.pi), nothing, from_there)     # nor does this one, but its leaf still stands there
+    assert p.beside(doors.limits)
+    for _ in range(3):
+        doors.look_beside((3.3, 1.0, math.pi), nothing, scan_of(WALL_X, 1.0, width=0.68, seen_from=1.0))    # somebody has moved it
+    assert not p.beside(doors.limits) and not p.handle_unknown(doors.limits)
+
+
+def test_now_and_then_a_look_does_not_show_a_handle_that_is_there():
+    """4 of 15 did not in the whole software (2026-12-24). After two that showed it, a single one more made it unknown again,
+    and the way past it came and went."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    robot, nothing = (0.92, 1.0, 0.0), np.empty((0, 2))
+
+    def known(looks):
+        doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+        doors.with_l2 = True
+        doors.set_path(STRAIGHT)
+        told = []
+        for shown in looks:
+            doors.look(robot, scan)
+            doors.look_beside(robot, handle if shown == "x" else nothing)
+            doors.result(robot, scan)
+            told.append("wait" if doors.waiting else "x" if doors.passages[0].bent else "-")
+        return told
+
+    assert known("xx-x--x") == ["wait", "x", "x", "x", "x", "x", "x"]   # once known it stays
+    assert known("-xx") == ["wait", "wait", "x"]                        # after a miss it waits for one look more
+    assert known("---") == ["wait", "wait", "-"]                        # none there: three looks are enough
+    assert known("xx---") == ["wait", "x", "x", "x", "-"]               # the leaf was moved
+
+
+def test_noise_seen_once_beside_a_leaf_is_forgotten():
+    """The leaf keeps only what was seen twice. Two single points minutes apart are no handle."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    robot, nothing = (0.92, 1.0, 0.0), np.empty((0, 2))
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    doors.look(robot, scan)
+    [p] = doors.passages
+    for _ in range(3):
+        doors.look_beside(robot, handle, scan)
+        doors.look_beside(robot, nothing, scan)
+        assert not p.out
+    doors.look_beside(robot, handle, scan), doors.look_beside(robot, handle, scan)
+    for _ in range(9):
+        doors.look_beside(robot, nothing, scan)
+    assert p.beside(doors.limits)
 
 
 def test_while_the_casters_may_be_on_a_threshold_it_does_not_steer():
@@ -1111,7 +1219,7 @@ def test_before_a_door_in_which_a_handle_could_be_in_the_way_the_l2_must_have_lo
     here, away = (1.1, 1.0, 0.0), (1.1, 1.0, math.pi / 2)
     one = doors()
     one.look_beside(away, nothing), one.look_beside(away, nothing)      # it looks along the hall: that does not count
-    for looks in range(2):
+    for looks in range(Limits().looks):
         path = one.result(here, scan)
         assert one.waiting == ("not looked beside" if waits else "") and bool(path[-1, 0] < WALL_X - 0.25) is waits
         assert not waits or path == pytest.approx(np.array([(1.1, 1.0), (1.12, 1.0)]), abs=1e-3)       # stands here, facing the door

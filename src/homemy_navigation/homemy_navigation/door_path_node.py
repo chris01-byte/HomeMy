@@ -164,6 +164,7 @@ class DoorPathNode(Node):
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
         declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
+        declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
         declare("settle_s", 1.0)                # so long after turning the L2's points beside a door are not trusted
         declare("evade_handles", True)          # false: straight on beside a door handle, the stop zones of the L2 hold the robot
         declare("go_back", True)                # false: stuck in a door it stands until the mission gives up
@@ -188,6 +189,7 @@ class DoorPathNode(Node):
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
+        self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
@@ -204,6 +206,7 @@ class DoorPathNode(Node):
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.position_known = False
+        self.held = False                               # the stop latch of the L2 waits for data, not for a clear way
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
@@ -242,6 +245,9 @@ class DoorPathNode(Node):
     def _on_cloud(self, message: PointCloud2) -> None:
         self.cloud = message
 
+    def _on_stop_latch(self, message: String) -> None:
+        self.held = message.data.startswith("closed: ") and "; waits for: " in message.data
+
     def _on_odom(self, message: Odometry) -> None:
         self.yaw_rate = message.twist.twist.angular.z
         if abs(self.yaw_rate) > self.turning_from:
@@ -262,7 +268,7 @@ class DoorPathNode(Node):
         went = self.way_back.going
         spot = self.doors.where(robot, self.wheels.spinning)
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
-                                self.may_go_back if spot.in_a_door else self.may_go_back_on_floor)
+                                self.may_go_back if spot.in_a_door else self.may_go_back_on_floor, self.held)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -300,7 +306,7 @@ class DoorPathNode(Node):
         points = moved(cloud_points(cloud, self.height), *self._sensor(cloud.header))
         near = lambda p: p[np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]) < 2.5]     # noqa: E731
         if self.evade and (self.turned_at is None or self.get_clock().now() - self.turned_at > self.settle):
-            self.doors.look_beside(robot, near(points))
+            self.doors.look_beside(robot, near(points), near(scan))
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _sensor(self, header: Header) -> tuple:

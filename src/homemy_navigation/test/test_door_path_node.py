@@ -13,6 +13,7 @@ from nav2_msgs.action import SmoothPath                               # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
+from std_msgs.msg import String  # noqa: E402
 
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import DoorPathNode             # noqa: E402
@@ -185,7 +186,7 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
     before, status = ask(node, planned())
     assert status["reason"] == "" and status["doors"][0]["measured"]
     drawer = np.array([(x, y, height) for x in np.arange(0.95, 1.25, 0.02) for y in np.arange(0.35, 0.68, 0.02)])      # x, y on the map
-    for _ in range(2):                                  # after the first look it still waits: a handle could be in the way
+    for _ in range(Limits().looks):                     # after the first looks it still waits: a handle could be in the way
         node.cloud = cloud(node, drawer - (0.6 - 0.0906, 0.85, 0.0), age)
         after, _ = ask(node, planned())
     way = np.array([(p.pose.position.x, p.pose.position.y) for p in after.poses])
@@ -297,6 +298,10 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
         assert at(float(x))[1] == "Door"
     node._tell()
     assert word == []
+    node._on_stop_latch(String(data="closed: stopped: invalid source; waits for: no present obstacle cloud"))
+    assert [at(1.65)[1] for _ in range(15)] == ["Door"] * 15            # the L2 is missing: nothing is in the way
+    node._on_stop_latch(String(data="closed: stopped: stop_zone; waits for a clear way"))
+    assert not node.held
     stuck = [at(1.65) for _ in range(9)]
     node._tell()
     assert [message.data for message in word] == [True]

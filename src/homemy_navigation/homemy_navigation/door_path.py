@@ -61,7 +61,9 @@ class Limits:
     deepest: float = 0.08               # what stands further into the way than that is no handle but an obstacle
     handle: float = 0.055               # so far a handle stands out of the leaf: in a wider door it is no trouble
     furthest: float = 1.00              # from the wall: an open leaf ends before
-    views: int = 2                      # so often it must have been seen
+    views: int = 2                      # so often it must have been seen. Then it counts as seen
+    sure: int = 4                       # so often, and only three looks more that do not show it make it unknown again
+    looks: int = 3                      # so often the L2 must have looked through a door before it counts as one without a handle
     stuck_after: float = 8.0            # s with less than ``progress`` on the line through a door
     progress: float = 0.03              # m, or as many radians
     back: float = 0.30                  # so far back at most, on the way it has just come (owner, 2026-12-23)
@@ -425,6 +427,13 @@ def juts(door: Door, points: np.ndarray, limits: Limits) -> dict:
             if those.any() and tip[those].min() > limits.half_width - limits.deepest:
                 found[direction, side] = Jut(float(tip[those].min()), float(away[those].min()), float(away[those].max()))
     return found
+
+
+def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
+    """The small LiDAR sees the leaf from which the jut stands out where it was: 1 to 9 cm behind the tip."""
+
+    q = door.local(scan) * key
+    return np.count_nonzero((q[:, 0] > jut.begin - 0.05) & (q[:, 0] < jut.end + 0.05) & (np.abs(q[:, 1] - jut.tip - 0.05) < 0.04)) >= 3
 
 
 def outermost(old: float, new: float) -> float:
@@ -805,9 +814,10 @@ class Passage:
         return -0.15 < along < max([0.30, *(jut.end + 0.10 for (where, _), jut in self.beside(limits).items() if where > 0)]) and abs(across) < 0.15
 
     def handle_unknown(self, limits: Limits) -> bool:
-        """An arm could meet a handle here, and the L2 has not yet had a good look."""
+        """An arm could meet a handle here, and the L2 has not yet had a good look. One look in four does not show a handle that is there."""
 
-        return self.seen is not None and self.looked < limits.views and self.width() < 2 * (limits.half_width + limits.past + limits.handle)
+        return (self.seen is not None and self.looked < (limits.views if self.beside(limits) else limits.looks)
+                and self.width() < 2 * (limits.half_width + limits.past + limits.handle))
 
     def exact(self, limits: Limits) -> bool:
         """Only slowly and on the measured line: the door is narrow, or the way leads round a handle."""
@@ -937,16 +947,20 @@ class WayBack:
             self.stood = True
         return began
 
-    def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True) -> Optional[np.ndarray]:
+    def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
         (spin_watch.py), so it is stuck although the odometry moves. allowed: may it begin to go back here?
+        held: the stop latch of the L2 waits for data. Then nothing is in the way, and going back would only lose what it has
+        gained: on a slow computer it went back 24 cm again and again (simulation, 2026-12-24).
         """
 
         if self.asked_at is None or now - self.asked_at > 3.0:
             self.asked_since, self.tries = now, []      # a new drive
         self.asked_at = now
+        if held:
+            self.asked_since = self.rolls_since = now
         if spot is not None:
             self._seen_from(spot)
         # The localization puts the position right while the robot waits to go back. Until it rolls, it stands where it stood.
@@ -1016,9 +1030,22 @@ class WayBack:
     def _remember(self, now: float, spot: Spot) -> None:
         if self.track and math.dist(self.track[-1][1:3], spot.pose[:2]) > 0.30:
             self.track = []                     # carried, driven by hand, or found again somewhere else: it did not come that way
+        if self.track and not self._rolled(self.track[-1][0]):
+            # Turning on the spot is no way, and neither is the noise of standing still. A way that begins here begins as the
+            # robot looks when it leaves: with the direction from before the turn it seemed askew to its own way, and it
+            # stopped going back after 12 cm, too near to a handle to move over (calculated drive, 2026-12-24).
+            if len(self.track) == 1:
+                self.track = [(self.track[0][0], *spot.pose)]
+            return
         if self.track and math.dist(self.track[-1][1:3], spot.pose[:2]) < 0.03:
-            return                              # turning on the spot is no way, and neither is the noise of standing still
+            return
         self.track = [*self.track[-99:], (now, *spot.pose)]
+
+    def _rolled(self, since: float) -> bool:
+        """Have the wheels carried it more than 2 cm since then? Turning on the spot they do not."""
+
+        then = next((p for p in reversed(self.wheels) if p[0] <= since), None)
+        return then is None or math.hypot(self.wheels[-1][1] - then[1], self.wheels[-1][2] - then[2]) > 0.02
 
     @staticmethod
     def _length(way: np.ndarray) -> float:
@@ -1064,7 +1091,7 @@ class DoorPath:
         self.precise, self.inside, self.over, self.waiting = False, False, False, ""
         self.too_late = False                           # to move over in front of the handle: only back leads on
         self.over_for = 0.0                             # m straight on until it may steer again, while ``over``
-        self.handles: List[tuple] = []                  # (door, its juts) of the doors it has driven through or up to
+        self.handles: List[tuple] = []                  # (door, its juts, thickness of the wall) where it has driven through or up to
         self.with_l2 = False                            # look_beside comes regularly: in front of a door the robot waits for it
         self.renew = False                              # the last path was made before the threshold turned the robot
 
@@ -1077,7 +1104,8 @@ class DoorPath:
         known, self.planned, self.path, self.last, self.passages = self.passages, path, path, None, []
         for k in known:
             if k.seen is not None and (out := k.beside(self.limits)):
-                self.handles = [(d, j) for d, j in self.handles if math.hypot(d.x - k.door.x, d.y - k.door.y) > 0.3][-20:] + [(k.door, out)]
+                self.handles = [h for h in self.handles if math.hypot(h[0].x - k.door.x, h[0].y - k.door.y) > 0.3][-20:]
+                self.handles.append((k.door, out, k.far()))
         for k in known:                                 # planned anew while the robot is in the door: the path begins behind the wall
             q = (k.seen or k.door).local(path[[0, min(6, len(path) - 1)]])
             if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0]:
@@ -1090,12 +1118,16 @@ class DoorPath:
                                          out=same.out or self._remembered(door), looked=0 if same.passed else same.looked))
 
     def _remembered(self, door: Door) -> dict:
-        """The handles seen at this door earlier. On the way back everything is on the other side, and one look must confirm it."""
+        """The handles seen at this door earlier. They count at once.
 
-        for d, out in self.handles:
+        On the way back everything is on the other side, and it is measured from the other face of the wall.
+        """
+
+        for d, out, thick in self.handles:
             if math.hypot(d.x - door.x, d.y - door.y) < 0.3:
-                same = 1 if math.cos(d.yaw - door.yaw) > 0.0 else -1
-                return {(same * where, same * side): replace(jut, views=self.limits.views - 1 if same < 0 else self.limits.views)
+                same = math.cos(d.yaw - door.yaw) > 0.0
+                return {(where, side) if same else (-where, -side):
+                        replace(jut, begin=jut.begin - (not same) * where * thick, end=jut.end - (not same) * where * thick, views=self.limits.sure)
                         for (where, side), jut in out.items()}
         return {}
 
@@ -1169,11 +1201,12 @@ class DoorPath:
                 for key, value in sides(seen, scan).items():
                     p.picture[key] = 0.7 * p.picture.get(key, value) + 0.3 * value
 
-    def look_beside(self, robot, points: np.ndarray) -> None:
+    def look_beside(self, robot, points: np.ndarray, scan: np.ndarray = np.empty((0, 2))) -> None:
         """points: what only the L2 sees, in the frame of the path. Not while turning: then it smears by up to 4 cm.
 
         A handle is thin, and one view alone may be noise. It is forgotten only when the views from in front of it no longer
-        show it: from beside it the robot itself hides it.
+        show it, for from beside it the robot itself hides it, and when the small LiDAR (scan) does not see the leaf there
+        either: from one place the L2 did not show a handle for 10 s that it had seen before (simulation, 2026-12-24).
         """
 
         for p in self.passages:
@@ -1182,13 +1215,14 @@ class DoorPath:
             along, across = p.seen.local([robot[:2]])[0]
             if math.hypot(along, across) > 2.5:
                 continue
-            if along < 0.0 and (len(robot) < 3 or math.cos(robot[2] - p.seen.yaw) > 0.3):      # the tower hides what is behind it
-                p.looked += 1
+            ahead = along < 0.0 and (len(robot) < 3 or math.cos(robot[2] - p.seen.yaw) > 0.3)      # the tower hides what is behind it
+            p.looked += ahead
             fresh = juts(p.seen, points, self.limits)
             for key in set(p.out) | set(fresh):
                 old, new = p.out.get(key), fresh.get(key)
                 if new is None:
-                    if along < (0.0 if key[0] > 0 else -0.25 - old.end):
+                    stays = old.views >= self.limits.views and leaf_behind(p.seen, key, old, scan)
+                    if ahead and along < (0.0 if key[0] > 0 else -0.25 - old.end) and not stays:
                         old.views -= 1
                         if old.views <= 0:
                             del p.out[key]
@@ -1196,7 +1230,7 @@ class DoorPath:
                     p.out[key] = new
                 else:                           # what one view misses of a handle, another one shows: the outermost counts
                     p.out[key] = Jut(outermost(old.tip, new.tip), 0.8 * old.begin + 0.2 * new.begin, 0.8 * old.end + 0.2 * new.end,
-                                     min(6, old.views + 1))
+                                     min(6, max(old.views + 1, self.limits.sure)))
 
     def spot(self, robot) -> Optional[Spot]:
         """Where the robot (x, y, yaw) is at the door that it drives through, or None."""
