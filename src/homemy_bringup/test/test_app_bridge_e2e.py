@@ -30,6 +30,8 @@ MAP_STATUS = "/homemy/map_manager/status_json"
 ROOM_COMMAND = "/homemy/room_manager/command_json"
 ROOM_STATUS = "/homemy/room_manager/status_json"
 AUTO_END_S = 4.0
+# MapRosbridgeProtocol.statusQueueLength of the app.
+STATUS_QUEUE = 10
 # MapRosbridgeProtocol.subscribeFrame() of the app.
 MAP_SUBSCRIPTION = {
     "op": "subscribe", "id": "homemy-map", "topic": MAP, "type": "nav_msgs/OccupancyGrid",
@@ -83,9 +85,9 @@ def map_link(stack):
     client.send({"op": "advertise", "topic": MAP_COMMAND, "type": "std_msgs/String"})
     client.send({"op": "advertise", "topic": ROOM_COMMAND, "type": "std_msgs/String"})
     client.send(MAP_SUBSCRIPTION)
-    client.send({"id": "homemy-map-manager-status", "op": "subscribe", "queue_length": 1,
+    client.send({"id": "homemy-map-manager-status", "op": "subscribe", "queue_length": STATUS_QUEUE,
                  "topic": MAP_STATUS, "type": "std_msgs/String"})
-    client.send({"id": "homemy-room-manager-status", "op": "subscribe", "queue_length": 1,
+    client.send({"id": "homemy-room-manager-status", "op": "subscribe", "queue_length": STATUS_QUEUE,
                  "topic": ROOM_STATUS, "type": "std_msgs/String"})
     yield client
     client.close()
@@ -231,6 +233,23 @@ def test_saved_map_reaches_a_device_that_was_early_and_one_that_is_late():
         assert late.wait_for(is_map, timeout=15)["msg"]["data"] == list(saved.data)
         early.close()
         late.close()
+
+
+def test_an_answer_arrives_even_if_the_next_message_follows_at_once(map_link):
+    """The bridge kept one message for the app. When a command was answered and the next status came right behind it, the answer
+    was gone, and the app waited for it until its time was up (GitHub run 51638495584, 2026-12-24)."""
+
+    map_link.wait_status(MAP_STATUS)
+    wanted = {f"burst-{i}" for i in range(6)}
+    for request_id in sorted(wanted):
+        publish_json(map_link, MAP_COMMAND, {"command": "status", "request_id": request_id})
+    missing, end = set(wanted), time.monotonic() + 10.0
+    while missing and time.monotonic() < end:
+        try:
+            missing.discard(map_link.wait_status(MAP_STATUS, lambda s: s.get("request_id") in missing, timeout=2.0)["request_id"])
+        except AssertionError:
+            break
+    assert not missing
 
 
 def test_bridge_refuses_topics_outside_the_app_contract(stack, control):

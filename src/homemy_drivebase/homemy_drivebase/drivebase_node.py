@@ -44,6 +44,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rcl_interfaces.msg import SetParametersResult
 from geometry_msgs.msg import Twist, TransformStamped
@@ -336,7 +337,9 @@ class BaseHardware(Node):
 
         self._parameter_callback = self.add_on_set_parameters_callback(
             self._guard_runtime_parameters)
-        self.timer = self.create_timer(1.0 / self.update_rate, self._update)
+        # Gleichmaessige Zeit, nicht die Rechneruhr: Stellt der Rechner seine Uhr zurueck, ruft sonst so lange niemand _update auf,
+        # und der Watchdog darin laeuft nicht. Bei 5 s rollte der Roboter ohne Fahrbefehl 1 m weiter (Simulation, 24.12.2026).
+        self.timer = self.create_timer(1.0 / self.update_rate, self._update, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
         if not self.dry_run and not self.allow_rs485:
             self.get_logger().error(

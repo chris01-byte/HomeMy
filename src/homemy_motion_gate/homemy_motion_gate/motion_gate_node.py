@@ -17,6 +17,7 @@ import numpy as np
 import rclpy
 import yaml
 from geometry_msgs.msg import Twist
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy,
@@ -168,7 +169,7 @@ class MotionGateNode(Node):
         rate = float(value("publish_rate_hz"))
         if not (math.isfinite(rate) and rate > 0):
             raise ValueError("publish_rate_hz must be positive")
-        self.create_timer(1.0 / rate, self._tick)
+        self.create_timer(1.0 / rate, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     @staticmethod
     def _now() -> float:

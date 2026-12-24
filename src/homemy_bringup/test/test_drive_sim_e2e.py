@@ -293,7 +293,7 @@ def mapping_run_then_drive_to_rooms(stack):
         map_link = WebSocketClient(stack["port"])
         try:
             map_link.send({"op": "advertise", "topic": MAP_COMMAND, "type": "std_msgs/String"})
-            map_link.send({"id": "status", "op": "subscribe", "queue_length": 1,
+            map_link.send({"id": "status", "op": "subscribe", "queue_length": 10,
                            "topic": MAP_STATUS, "type": "std_msgs/String"})
             manager = map_link.wait_status(MAP_STATUS, lambda s: s["ok"] and s["map"]["snapshot_available"])
             fingerprint = manager["map"]["summary"]["fingerprint"]

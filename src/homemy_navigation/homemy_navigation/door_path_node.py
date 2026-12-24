@@ -38,6 +38,7 @@ from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionServer
+from rclpy.clock import Clock, ClockType
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
@@ -199,7 +200,7 @@ class DoorPathNode(Node):
         self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
         self.steers_back_pub = self.create_publisher(Bool, "/homemy/door_path/steers_back", 10)     # for the stop latch of the L2
         self.side_for, self.fitted_at = Duration(seconds=float(value("side_margin_s"))), None
-        self.create_timer(0.2, self._tell)
+        self.create_timer(0.2, self._tell, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
         self.on_map: Optional[tuple] = None             # where the odometry's frame lay on the map at the last answer, (x, y, yaw)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)

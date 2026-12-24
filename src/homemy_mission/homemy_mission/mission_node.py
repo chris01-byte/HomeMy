@@ -19,6 +19,7 @@ import rclpy
 from action_msgs.msg import GoalStatus
 from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, Header, String
@@ -117,7 +118,7 @@ class MissionManager(Node):
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
         self.create_subscription(String, str(value("door_path_status_topic")), self._on_door_path, LATCHED)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
-        self.create_timer(0.1, self._tick)
+        self.create_timer(0.1, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self._publish(force=True)
 
     # ------------------------------------------------------------ inputs

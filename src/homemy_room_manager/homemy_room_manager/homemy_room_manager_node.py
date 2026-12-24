@@ -12,6 +12,7 @@ import time
 from typing import Any, Optional
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy,
@@ -174,6 +175,7 @@ class SemanticMapManager(Node):
         self.status_timer = self.create_timer(
             self.status_publish_period_s,
             self._publish_periodic_status,
+            clock=Clock(clock_type=ClockType.STEADY_TIME),
         )
         self._publish_status(
             event="startup",

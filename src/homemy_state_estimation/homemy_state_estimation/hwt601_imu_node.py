@@ -12,6 +12,7 @@ from typing import Optional
 
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -96,8 +97,8 @@ class Hwt601ImuNode(Node):
         self._sample_times = deque(
             maxlen=max(20, int(self.poll_rate_hz * 2.0)))
 
-        self.create_timer(1.0 / self.poll_rate_hz, self._poll)
-        self.create_timer(0.5, self._publish_status)
+        self.create_timer(1.0 / self.poll_rate_hz, self._poll, clock=Clock(clock_type=ClockType.STEADY_TIME))
+        self.create_timer(0.5, self._publish_status, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.get_logger().info(
             f'HWT601 passiv vorbereitet: {self.port} bei {self.baud} Baud, '
             f'Adresse {self.device_address}; nur Modbus-Lesefunktion 0x03')
