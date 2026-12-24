@@ -123,12 +123,15 @@ def test_the_controller_drives_the_door_path_or_the_planners_path():
 
 
 def test_door_path_chooses_the_controller():
-    """Near a narrow door the exact one, else the usual one; before the node has said anything, the usual one."""
+    """Near a narrow door the exact one, else the usual one; before the node has said anything, the usual one.
+
+    It is read once with every answer, and once in every tick of the tree: behind a threshold a second counts."""
 
     [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
     usual, *others = ast.literal_eval(names)
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    [selector], [follow] = (list(tree.iter(tag)) for tag in ("ControllerSelector", "FollowPath"))
+    [selector, again], [follow] = (list(tree.iter(tag)) for tag in ("ControllerSelector", "FollowPath"))
+    assert selector.attrib == again.attrib and [child.tag for child in tree.find(".//PipelineSequence")] == ["RateController", "ControllerSelector", "FollowPath"]
     assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
     assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
     assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others]

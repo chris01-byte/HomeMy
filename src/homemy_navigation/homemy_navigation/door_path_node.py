@@ -174,6 +174,7 @@ class DoorPathNode(Node):
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.position_known = False
+        self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
         self.map, self.doors = message, None
@@ -218,6 +219,9 @@ class DoorPathNode(Node):
         pose, q = message.pose.pose.position, message.pose.pose.orientation
         self.at = pose.x, pose.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
         self.way_back.drive(self._seconds(), *self.at)
+        if self.lets_go is not None and math.dist(self.at[:2], self.lets_go[:2]) >= self.lets_go[2]:
+            self.lets_go = None                         # off the threshold: now it may steer, not only at the next answer
+            self.controller_pub.publish(String(data=THROUGH))
 
     def _seconds(self) -> float:
         return self.get_clock().now().nanoseconds * 1e-9
@@ -227,7 +231,7 @@ class DoorPathNode(Node):
 
         went = self.way_back.going
         spot = self.doors.where(robot, self.wheels.spinning)
-        way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning,
+        way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor)
         if way is not None and not went:
             self.wheels.reset()
@@ -316,7 +320,7 @@ class DoorPathNode(Node):
         if self.way_back.going:
             self.steers_back_pub.publish(Bool(data=True))
         try:
-            margin = self.doors.side_margin(self._pose(self.map.header.frame_id, self.base_frame, Time()))
+            margin = self.doors.side_margin(self._pose(self.map.header.frame_id, self.base_frame, Time()), self.way_back.going)
         except TransformException:
             return
         if margin is not None:
@@ -348,6 +352,7 @@ class DoorPathNode(Node):
             self.status_pub.publish(String(data=text))
         self.path_pub.publish(result.path)
         self.controller_pub.publish(String(data=status["controller"]))
+        self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()
         return result
 

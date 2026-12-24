@@ -382,9 +382,13 @@ def test_a_door_left_round_the_corner_is_passed():
     assert np.hypot(*(path[int(np.hypot(*(path - (2.5, -1.0)).T).argmin())] - (2.5, -1.0))) < 0.05
 
 
-def test_the_path_always_comes_past_the_robot():
-    """Worked out anew on the way, it once left the planner's path behind the robot, 1.1 m away, and the robot turned back."""
+@pytest.mark.parametrize("seed", [0, 1, 47, 83])
+def test_the_path_always_comes_past_the_robot(seed, monkeypatch):
+    """Worked out anew on the way, it once left the planner's path behind the robot, 1.1 m away, and the robot turned back.
 
+    With the seeds 47 and 83 it once took the first door for passed 10 cm too early, and went half a metre to the side."""
+
+    monkeypatch.setitem(globals(), "RNG", np.random.default_rng(seed))
     walls = np.vstack([wall(WALL_X, 1.0), wall(NEXT_X, 1.0)])
     doors = DoorPath(walls, HALF_CELL)
     doors.set_path(resample([(0.0, -0.6), (1.2, 0.6), (WALL_X, 0.95), (2.6, 0.5), (3.2, 0.5), (NEXT_X, 1.05), (5.0, 1.6)], 0.05))
@@ -575,7 +579,7 @@ def test_on_the_bend_round_a_handle_the_robot_is_still_on_the_measured_line():
     assert math.degrees(p.used.slope(0.35)) < -11.0
     for turned in (p.used.slope(0.35), 0.0, math.radians(8.0), p.used.slope(0.35) - math.radians(8.0)):
         assert doors.side_margin((x, y, p.seen.yaw + turned)) == 0.005
-    for askew in (math.radians(12.0), p.used.slope(0.35) - math.radians(12.0)):
+    for askew in (math.radians(12.0), p.used.slope(0.35) - math.radians(16.0)):
         assert doors.side_margin((x, y, p.seen.yaw + askew)) is None     # the usual margin
 
 
@@ -1020,11 +1024,15 @@ def test_while_the_casters_may_be_on_a_threshold_it_does_not_steer():
     def steers(behind, aside=0.0, yaw=-0.05):
         x, y = p.used.point(behind) + (0.0, aside)
         path = doors.result((x, y, yaw), scan)
-        straight = len(path) == 15 and np.allclose(path, np.array((x, y)) + np.arange(15)[:, None] * 0.05 * np.array((math.cos(yaw), math.sin(yaw))))
-        assert straight is doors.over and doors.inside
-        return not straight
+        until = max(1, int((0.33 - behind) / 0.05) + 1)                 # when it steers there, its casters leave the threshold
+        ahead = np.array((x, y)) + np.arange(until)[:, None] * 0.05 * np.array((math.cos(yaw), math.sin(yaw)))
+        straight = behind < 0.33 and np.allclose(path[:until], ahead)
+        if doors.over:                                                  # and behind it the way past the handle is on the path already
+            assert straight and p.seen.local(path)[:, 1].min() < -0.04
+        assert doors.inside
+        return not doors.over
 
-    assert [steers(s) for s in (0.10, 0.16, 0.22, 0.30, 0.34, 0.42)] == [True, True, False, False, False, True]
+    assert [steers(s) for s in (0.10, 0.16, 0.22, 0.30, 0.34, 0.42)] == [True, True, False, False, True, True]
     assert steers(0.30, aside=0.25)                                     # beside the line it is somewhere else
 
 
@@ -1084,32 +1092,137 @@ def test_before_a_door_in_which_a_handle_could_be_in_the_way_the_l2_must_have_lo
     assert not late.waiting
 
 
-def test_behind_the_threshold_it_moves_over_from_where_it_is_and_never_steeply():
-    """In the simulation the robot had turned by 28 degrees within 3 s there and stood fast between leaf and handle."""
+def passing(way, tip=0.285, begin=0.65, end=0.78, leaf=0.34):
+    """(arm to handle, arm to leaf) in m for a robot that drives along ``way``, seen from the door, both on its left."""
 
-    scan, handle = with_a_leaf(0.68, 1)                                 # the leaf stands to the left, its handle 0.60 m behind the wall
+    way = resample(way, 0.01)
+    yaw = np.arctan2(*np.gradient(way, axis=0).T[::-1])[:, None]
+    edge = np.array([(-a, 0.31) for a in np.linspace(0.04, 0.14, 11)] + [(-0.04, b) for b in np.linspace(0.18, 0.31, 8)])
+    x = way[:, :1] + np.cos(yaw) * edge[:, 0] - np.sin(yaw) * edge[:, 1]
+    y = way[:, 1:] + np.sin(yaw) * edge[:, 0] + np.cos(yaw) * edge[:, 1]
+    handle = np.hypot(np.maximum(np.maximum(begin - x, x - end), 0.0), np.maximum(tip - y, 0.0))
+    return float(handle.min()), float((leaf - y[x > 0.10]).min())
+
+
+def test_behind_the_threshold_it_moves_over_the_quickest_way_and_carries_on_with_it():
+    """The robot had turned by 28 degrees within 3 s there and stood fast between leaf and handle. Then an S that began afresh
+    every second never got to its steep part, and one that was held fast made up for nothing (simulation, 2026-12-23/24)."""
+
+    doors, p, scan = through_the_door()                                 # the leaf stands to the left, its handle 0.60 m behind the wall
+
+    def path(along, across, turned=0.0):
+        x, y = p.seen.world(along, across)
+        way = p.seen.local(doors.result((x, y, p.seen.yaw + math.radians(turned)), scan))
+        way = way[(way[:, 0] > along - 0.04) & (way[:, 0] < p.after)]
+        return np.vstack([(along, across), way[way[:, 0] > along + 0.01]])
+
+    over = path(0.28, -0.01)                                            # over the threshold: straight on, and then to the side
+    assert doors.over and np.abs(over[over[:, 0] < 0.33, 1] + 0.01).max() < 0.003 and over[:, 1].min() < -0.05
+    way = path(0.34, -0.01)
+    slope = np.degrees(np.arctan2(*np.diff(way, axis=0).T[::-1]))
+    assert np.abs(slope).max() < 22.5 and -0.08 < way[-1, 1] < -0.06
+    handle, leaf = passing(way)
+    assert handle > 0.04 and leaf > 0.012
+    # From any place on it the next path goes on along it: no new beginning.
+    for along in (0.40, 0.46, 0.52, 0.58):
+        across = float(np.interp(along, *way.T))
+        turned = math.degrees(math.atan2(float(np.interp(along + 0.02, *way.T)) - float(np.interp(along - 0.02, *way.T)), 0.04))
+        then = path(along, across, turned)
+        assert np.abs(then[:, 1] - np.interp(then[:, 0], *way.T)).max() < 0.008, along
+    # The robot fell behind, and still gets past the handle; nearer to the leaf it turns less, or the rear of its arm swings into it.
+    behind = path(0.46, -0.015, -6.0)
+    assert passing(behind)[0] > 0.02 and not doors.waiting
+    assert passing(path(0.34, 0.005))[1] > 0.008
+    # Turned as far as it may there, it still has the released margin, or it stands fast because of its own rule. A late
+    # answer made it 24 degrees, and with a limit of 20 it stood fast beside the leaf (simulation, 2026-12-24).
+    x, y = map(float, p.seen.world(0.52, -0.03))
+    assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) == 0.005 for turned in (-18.0, -24.0))
+    assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) is None for turned in (-27.0, 12.0))
+    # Back on its own way it needs no more room than it had there, however askew it is.
+    assert doors.side_margin((x, y, p.seen.yaw - math.radians(31.0)), back=True) == 0.005
+    # A threshold turns it straight 0.24 m behind the front of the wall, where the arms leave the posts: 3 cm are left there.
+    assert abs(float(p.used.across(0.24))) < 0.015
+
+
+def through_the_door():
+    """A 0.68 m door, its leaf to the left with a handle, seen twice from in front of it."""
+
+    scan, handle = with_a_leaf(0.68, 1)
     doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
     doors.set_path(STRAIGHT)
-    for _ in range(3):
+    for _ in range(2):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    p = doors.passages[0]
+    doors.result((*p.seen.world(0.30), 0.0), scan)
+    assert doors.over                                                   # its casters are on the threshold
+    return doors, p, scan
+
+
+def test_moving_over_does_not_begin_anew_when_the_position_drifts(monkeypatch):
+    """The localization drifts to the right by 1 cm a second, so the robot seems to be further on its way to the side than it
+    is, and there is a new path every second. The S began afresh each time, and what was missing stayed missing: 2.0 to 3.8 cm
+    to the side in 40 tries, now 3.3 to 4.5. The handle asks for 2.5 and some room (simulation, 2026-12-24)."""
+
+    def goes(seed):
+        monkeypatch.setitem(globals(), "RNG", np.random.default_rng(seed))
+        doors, p, scan = through_the_door()
+        x, y = map(float, p.seen.world(0.37))
+        yaw, drift = 0.0, 0.0
+        while x - WALL_X < 0.59:
+            shift = np.array([0.0, drift])
+            doors.look((x, y + drift), scan + shift + RNG.normal(0.0, 0.003, scan.shape))
+            path = doors.result((x, y + drift, yaw), scan + shift)
+            for _ in range(50):                                         # one second at 0.05 m/s, looking 0.14 m ahead
+                drift -= 0.01 * 0.02
+                ahead = path[np.hypot(path[:, 0] - x, path[:, 1] - y - drift).argmin():]
+                tx, ty = next((q for q in ahead if math.hypot(q[0] - x, q[1] - y - drift) >= 0.14), ahead[-1])
+                aside = -(tx - x) * math.sin(yaw) + (ty - y - drift) * math.cos(yaw)
+                yaw += max(-0.25, min(0.25, 0.05 * 2.0 * aside / 0.14 ** 2)) * 0.02
+                x, y = x + 0.001 * math.cos(yaw), y + 0.001 * math.sin(yaw)
+        return 1.0 - y
+
+    assert min(goes(seed) for seed in range(8)) > 0.030
+
+
+def test_too_late_to_move_over_it_goes_back_at_once():
+    doors, p, scan = through_the_door()
+    x, y = p.seen.world(0.47, 0.01)
+    path = doors.result((x, y, 0.0), scan)
+    assert doors.waiting == "blocked" and doors.too_late
+    assert len(path) == 2 and math.dist(path[-1], (x, y)) < 0.03        # it stands
+    assert doors.spot((x, y, 0.0)).in_a_door                            # and may go back
+    x, y = p.seen.world(0.38, -0.02)
+    assert len(doors.result((x, y, 0.0), scan)) > 10 and not doors.waiting and not doors.too_late
+
+
+def test_blocked_between_leaf_and_handle_it_stands_and_does_not_follow_the_planner():
+    """A new mission began between the posts of a door that is too narrow for the way round its handle. The planner's path
+    knows neither leaf nor handle; before, the robot followed it, and only the stop zone of the L2 held it.
+
+    Behind the posts as well: with 1.5 cm on each side the rear of its arm has no room to swing out. Only back leads on."""
+
+    scan, handle = with_a_leaf(0.65, 1)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(2):
         doors.look((0.92, 1.0), scan)
         doors.look_beside((0.92, 1.0), handle)
         doors.result((0.92, 1.0, 0.0), scan)
     [p] = doors.passages
-    x, y = p.seen.world(0.30, -0.01)
-    assert len(doors.result((x, y, 0.0), scan)) == 15 and doors.over    # over the threshold: straight on
-    x, y = p.seen.world(0.38, -0.01)
-    way = p.used.door.local(doors.result((x, y, 0.0), scan))
-    ahead = way[(way[:, 0] > 0.36) & (way[:, 0] < p.used.leave - 0.05)]
-    slope = np.degrees(np.arctan2(*np.diff(ahead, axis=0).T[::-1]))
-    assert ahead[0] == pytest.approx([0.38, -0.01], abs=0.03) and np.abs(slope).max() < 19.0
-    beside = ahead[ahead[:, 0] > p.used.handle_behind - 0.02, 1]        # so far aside when the arms reach the handle
-    assert -0.08 < beside.min() and beside.max() < -0.04 and np.ptp(beside) < 0.01
-    # Turned as far as it may there, it still has the released margin, or it stands fast because of its own rule.
-    x, y = p.seen.world(0.52, -0.03)
-    assert doors.side_margin((x, y, p.seen.yaw - math.radians(18.0))) == 0.005
-    assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) is None for turned in (-23.0, 12.0))
-    # A threshold turns it straight 0.24 m behind the front of the wall, where the arms leave the posts: 3 cm are left there.
-    assert abs(float(p.used.across(0.24))) < 0.015
+    assert doors.waiting == "blocked" and not doors.spot((*p.seen.world(-0.7), 0.0))    # in front of it: it waits there
+    x, y = map(float, p.seen.world(0.15))
+    path = doors.result((x, y, 0.0), scan)
+    assert doors.waiting == "blocked" and not doors.too_late
+    assert len(path) == 2 and math.dist(path[-1], (x, y)) < 0.03 and doors.spot((x, y, 0.0)).in_a_door
+    x, y = map(float, p.seen.world(0.36))
+    path = doors.result((x, y, 0.0), scan)
+    assert doors.waiting == "blocked" and doors.too_late and len(path) == 2 and math.dist(path[-1], (x, y)) < 0.03
+    for along in (1.05, 1.13, 1.20):                                    # out of it: on to the goal
+        x, y = map(float, p.seen.world(along))
+        assert len(doors.result((x, y, 0.4), scan)) > 10 and not doors.waiting, along
+    assert p.passed
 
 
 def test_a_goal_right_behind_the_door_stays_where_it_is():
@@ -1124,10 +1237,10 @@ def test_a_goal_right_behind_the_door_stays_where_it_is():
         doors.result((0.92, 1.0, 0.0), scan)
     [p] = doors.passages
     assert p.fitted
-    for behind in (0.30, 0.42, 0.55):
-        x, y = p.seen.world(behind, -0.01)
-        path = doors.result((x, y, 0.0), scan)
-    assert not doors.over and path[-1] == pytest.approx(goal)
+    for behind, aside in ((0.30, 0.01), (0.42, 0.02), (0.55, 0.055), (0.68, 0.07)):
+        path = doors.result((*map(float, p.seen.world(behind, -aside)), 0.0), scan)
+        assert not doors.waiting and path[-1] == pytest.approx(goal)
+    assert not doors.over
 
 
 def test_from_the_hall_it_first_goes_in_front_of_the_middle_of_the_door_and_faces_it():

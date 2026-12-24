@@ -31,17 +31,23 @@
                                        server_timeout="2000"
                                        error_code_id="{compute_path_error_code}"/>
                   </Fallback>
-                  <!-- Straight through doors, on the line that the LiDAR measures (door_path). -->
+                  <!-- Straight through doors, on the line that the LiDAR measures (door_path). Until it takes the question,
+                       the robot drives on along its last path; the planner's own knows neither leaf nor handle. -->
                   <Fallback name="DoorPathOrPlannersPath">
                     <SmoothPath unsmoothed_path="{path}" smoothed_path="{drive_path}" smoother_id="doors"
                                 max_smoothing_duration="0.5" check_for_collisions="false"
-                                server_name="door_path" server_timeout="500"/>
+                                server_name="door_path" server_timeout="2000"/>
                     <SetBlackboard value="{path}" output_key="drive_path"/>
                   </Fallback>
                   <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"
                                       topic_name="/homemy/door_path/controller"/>
                 </Sequence>
               </RateController>
+              <!-- Once more, a hundred times a second: behind a threshold the way past a door handle begins at once, not at
+                   the next answer. A second later 5 of its 27 cm are gone. A new controller therefore comes one tick before
+                   its path. The controller server then says "Aborting handle" and takes the later of the two goals. -->
+              <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"
+                                  topic_name="/homemy/door_path/controller"/>
               <FollowPath path="{drive_path}" controller_id="{controller}" server_timeout="2000"
                           error_code_id="{follow_path_error_code}"/>
             </PipelineSequence>

@@ -24,9 +24,20 @@ This happens at the worst place. The casters come to the threshold when the axle
 
 **Driving round it** (`door_path.py`, `Jut`, `Lane`). Between the posts HomeMy stays in the middle. From 5 cm behind the wall it moves over in two arcs, 7.5 cm on 0.60 m in a 0.68 m door and 2.5 cm in one of 0.78 m, as far as there is room on the other side. The arms then pass the handle 5 cm away. In front of a door it is the same backwards: the robot must be on that line 0.50 m before the handle. Without room beside the handle it does not try: "blocked".
 
-**After slipping.** The leaf is measured again every second, now also when the position has turned by up to 12 degrees (5 before). The way back to the line begins in the direction in which the robot already drives; before, a path worked out anew every second never got there. Between the posts and beside the leaf the controller `Through` drives, which is `Door` without turning on the spot, because there the motion gate allows none, and with a shorter look ahead (0.14 m): straight again behind the threshold, the robot has 0.25 m left to move aside before the handle. From where it stands then, the path leads over in one gentle S, never steeper than 18 degrees and only as far as that allows (`to_the_side`). For that the released side margin holds everywhere between the middle of the door and the line round the handle, and there up to 20 degrees askew instead of 10. Behind the door the robot goes on for 0.62 m instead of 0.50 before it turns, until its casters are off the threshold.
+**After slipping.** The leaf is measured again every second, now also when the position has turned by up to 12 degrees (5 before). The way back to the line begins in the direction in which the robot already drives; before, a path worked out anew every second never got there. Between the posts and beside the leaf the controller `Through` drives, which is `Door` without turning on the spot, because there the motion gate allows none, and with a shorter look ahead (0.14 m). Behind the door the robot goes on for 0.62 m instead of 0.50 before it turns, until its casters are off the threshold.
 
-**Letting go over the threshold.** While the casters may be on a threshold, from 0.19 m behind the front of the wall to 0.27 m behind its back, the robot does not steer (controller `Over`, a path straight ahead). Whoever steers against the first caster jams the second one. Both faces of the wall are measured, because the depth on the map was wrong by up to 6 cm; that also tells how deep the robot really is when its wheels have slipped.
+**Over to the line beside the handle** (`to_the_side`). Behind the threshold the robot is straight again, near the middle of the door, and after 0.27 m its arm is at the handle. From where it is then the path is the quickest way over: turn in on a radius of 0.30 m, go on at 22 degrees at most, turn back onto the line, and never so far that the rear of the arm swings into the leaf. What is left of the quickest way is the quickest way from there on. So every answer carries on with the last one, wherever the robot is by then and however late it comes. For that the released side margin holds everywhere between the middle of the door and the line round the handle, and there up to 26 degrees askew instead of 10.
+
+**Letting go over the threshold.** While the casters may be on a threshold, from 0.19 m behind the front of the wall to 0.23 m behind its back, the robot does not steer (controller `Over`, which looks 0.7 m ahead and so hardly turns). Whoever steers against the first caster jams the second one. The casters leave the threshold 4 cm later; about so long it takes until a command shows at the wheels. Both faces of the wall are measured, because the depth on the map was wrong by up to 6 cm; that also tells how deep the robot really is when its wheels have slipped.
+
+**When the computer answers late.** `door_path` answers once a second, and of the 0.27 m in front of the handle every second takes 5 cm. Four things therefore no longer wait for the next answer:
+
+- The path over the threshold already contains the way over behind it.
+- `door_path` hands over from `Over` to `Through` by itself as soon as the odometry says that the robot may steer, and the behaviour tree reads the controller in every tick, not only with every answer.
+- If `door_path` does not take a question at once, the robot drives on along its last path for up to 2 s. After 0.5 s the planner's path took over before, also in the middle of a door.
+- If it is too late nevertheless, so that an arm would pass the handle by less than 1 cm, the robot stops in front of it and goes back at once.
+
+Whenever its path is blocked while the arms are between the posts or beside the leaf, the robot stands and goes back. The planner's path, which it followed there before, knows neither leaf nor handle. And the last guard, the L2, now sees a handle right in front of an arm in every cloud (`src/homemy_l2/PROTECTION.md`); before, it took it for the leaf.
 
 **Going back** (`WayBack`). When the robot has not moved for 8 s on the line through a door although it should drive, or when its wheels spin there, it goes back on the way it has just come: at 0.05 m/s, up to 30 cm, at most three times for each door, and never further back than 30 cm from where it was stuck first. That way is where the LiDAR has seen the robot between the posts, not what the wheels remember, and it must not be older than 60 s. Stuck at the threshold, the arms are still beside the posts, and it goes back all the way. Once they have left the posts, it goes back only so far that they do not come in between them again, and once the casters are over the threshold, only so far that they do not come onto it again. It starts only from a fresh measurement. The controller `Back` is the only one that may drive backwards, and `min_velocity` of the smoother is -0.05 m/s instead of 0.
 
@@ -49,26 +60,30 @@ Every command still passes the governor, the collision monitor, and the stop lat
 
 ## Evidence
 
-Complete robot software in the 3D simulation, second home, both LiDARs, 35 kg, thresholds of 5 mm, a soft carpet of 10 mm in the living room, every leaf open at 90 degrees with its handle, margins as released, casters with 16 mm of trail. One round through all six rooms:
+Complete robot software in the 3D simulation, second home, both LiDARs, 35 kg, thresholds of 5 mm, a soft carpet of 10 mm in the living room, every leaf open at 90 degrees with its handle, margins as released, casters with 16 mm of trail. One round through all six rooms (2026-12-24):
 
 | | |
 | --- | --- |
-| Missions | 6 of 6 at the first attempt, 26.7 m in 11 minutes, no stop of a protection, no going back |
-| Doors | 10 passages, 4 of them 0.68 m wide: 0.3 cm beside the middle on average, 0.5 cm at worst |
-| Closest to anything, handles included | 1.9 cm |
+| Missions | 6 of 6 at the first attempt, 26.8 m in 11 minutes, no stop of the L2, no going back |
+| Doors | 10 passages, 4 of them 0.68 m wide: 0.3 cm beside the middle on average, 0.7 cm at worst |
+| Closest to anything, handles included | 1.7 cm |
 
-The four rounds before it, with the last details still missing, also reached 6 of 6 each. The first of them came within 0.45 cm of a post and once needed to go back 24 cm, after which it went on; the second lost 25 s turning beside the wall of the hall; the last two were like this one. An earlier round with thresholds of 4 mm and the casters of the CAD: 6 of 6.
+Seven missions in a row between hall, kitchen, and bathroom: 7 of 7 at the first attempt, and no arm came closer than 4.5 cm to a handle. In the round it was 2.5 cm once, when the robot left the door exactly in its middle and turned 2 degrees the wrong way; as a rule it is 1 cm beside it by then. An answer of `door_path` held back on purpose behind the threshold, by 1.8 s and by 3.0 s: at the first attempt, 4.7 and 3.4 cm from the handle.
 
-Before this change the robot stopped at the first handle and gave up; without the L2 an arm would have hit it.
+The six rounds before that, with details still missing, also reached 6 of 6 each. The first of them came within 0.45 cm of a post and once needed to go back 24 cm; the second lost 25 s turning beside the wall of the hall; in the last the L2 stopped the robot four times in front of handles, and it went back twice. One more was broken off: other programs on the computer slowed the robot down, and it stood fast in the kitchen door.
+
+Before 2026-12-23 the robot stopped at the first handle and gave up; without the L2 an arm would have hit it.
+
+At the edge of a carpet of 10 mm, with the casters of the CAD, which catch there: in the first home the wheels spun, the robot went back 25 to 29 cm and arrived at the next try. In the second it went back three times by 26 to 30 cm, turned by 5 degrees at most, came no closer than 7.4 cm to anything, and ended with `wheels_spin`. The casters with 16 mm of trail roll onto it.
 
 Calculated door drives with the tyres, casters, and thresholds of the 3D simulation (`wegprobe.py --physik`), into and out of kitchen and bathroom through doors of 0.68 m:
 
-| Threshold | Casters | before | now |
-| --- | --- | --- | --- |
-| 5 mm | as in the CAD | 19 of 33 | 79 of 81 |
-| 5 mm | 30 mm with 16 mm trail | not tried | 97 of 98 |
+| Threshold | Casters | 2026-12-23, 17:00 | that night | 2026-12-24 |
+| --- | --- | --- | --- | --- |
+| 5 mm | as in the CAD | 19 of 33 | 79 of 81 | 42 of 43 |
+| 5 mm | 30 mm with 16 mm trail | not tried | 97 of 98 | 177 of 177 |
 
-Nothing was touched in the drives of the last column, not even by a leaning arm. "Before" is the software of 17:00 on this day. The one failure with the longer trail: the robot started in the bathroom 10 cm beside its line and 0.2 m in front of the handle. That is too close to move aside; it stopped 2 cm in front of the handle, went back 10 cm three times, which was all the way it had come, and gave up.
+Nothing was touched in the drives of the last two columns, not even by a leaning arm. With the longer trail the L2 stopped none of the last 177, none had to go back, and the arms passed the handle behind the door 4.5 cm away on average, 2.8 cm at least. Only 1 of 105 passed it closer than 3 cm; that night it was 19 of 41. Since 2026-12-24 the calculation includes how long an answer and a command take.
 
 **Correction.** An earlier version of this document named 22 of 22 and 8 of 8 drives. In that calculation the physical robot stood 9 cm behind the one whose sensors were calculated, and it did not count what a leaning arm touches. Both are repaired; the drives with the complete robot software were never affected.
 
@@ -81,6 +96,9 @@ What did not work on the way there, and why it is built like this:
 - Driving the last commands backwards, as the stop latch of the L2 did: at the edge of a carpet the wheels had spun, and some of these commands had never moved the robot. On the way back it turned by 31 degrees and touched an open door with one arm. Two smaller faults added to that: the remembered way was turned along when the localization put the heading right by 9 degrees, and near its end the path pointed from the robot to the end instead of along the way. Only the complete software showed it, with casters that catch.
 - Counting the way back in commands: the latch comes before the motion gate, which was still shut, so half of the 30 cm were used up before the robot moved. Beside the leaf of a narrow door it even used up its whole way while it wanted to look again, and then asked for a person. Now the wheels count, and the way back that `door_path` has measured serves for looking again as well.
 - Giving up when it had not moved for 3 s since it wanted to go back: the gate opens only after 3 to 4 s, and it gave up after 4 cm.
+- Trusting that an answer comes every second. A round was disturbed by other programs on the same computer, and the robot stood fast 24 degrees askew beside the leaf of the kitchen door. An answer held back on purpose by 1.8 s then ended with an arm at the handle: the way aside began too late, and the L2 did not see it, because it guarded averages. Only then did both faults show.
+- One S from the robot to the line. Worked out afresh every second it began flat every time and never got to its steep part. Held fast where it had begun, nothing made up for what the controller cuts off: in one round the arms came to 2.0 and 2.2 cm from both handles, the L2 stopped the robot four times, and it went back twice. The calculated drives had not shown it, because they knew no delays and did not count short stops. Now they do both.
+- A shorter look ahead than 0.14 m: with 0.12 m the arms come 0.2 cm further away from the handle, but the motion gate closes more often, and with 0.10 m the robot weaves.
 - Going back on the way that the wheels remember: they had reported 15 to 21 degrees that never happened. The robot went back up to 25 degrees askew, with an arm against the post.
 - Going back 26 cm when it stands in front of the handle with 1 cm too little room: the casters rolled back onto the threshold, it turned the robot by up to 20 degrees, and the next try ended at the same place. Going back only to behind the threshold, the second try gets further to the side than the first, because it begins on the way over. It gave up there in 3 of 126 drives before, in none of 179 since.
 - Passing the door on one slanting line instead of two arcs: no better over the threshold, and nearer to the posts.

@@ -285,6 +285,31 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert path.poses[-1].pose.position.x > DOOR_X + 0.5                # through the door again
 
 
+def test_as_soon_as_the_casters_are_off_the_threshold_it_may_steer_not_only_at_the_next_answer(node):
+    """There are 18 cm left to move over in front of the handle, and the next answer comes up to a second later: 5 cm."""
+
+    y, told = DOOR_Y + OFF, []
+    node.map = grid(0.325)
+    node.controller_pub.publish = lambda message: told.append(message.data)
+
+    def rolls(x):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + 7.0, y - 3.0
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+
+    for x in (1.20, 1.60, 2.00, 2.20):
+        rolls(x)
+        stand(node, x, y)
+        node.scan = scan(node, x, y, 0.34)
+        ask(node, planned())
+    assert told == ["Door", "Door", "Through", "Over"]
+    for x in np.arange(2.20, 2.40, 0.01):
+        rolls(float(x))
+    face = DOOR_X - 0.05
+    assert told[4:] == ["Through"] and node.doors.over_for == pytest.approx(face + 0.33 - 2.20, abs=0.02)
+
+
 def test_handles_and_going_back_can_be_switched_off(node, monkeypatch):
     node.evade, node.may_go_back = False, False
     clock, y = [100.0], DOOR_Y + OFF
