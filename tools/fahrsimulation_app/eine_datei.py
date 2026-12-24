@@ -33,8 +33,9 @@ def baue(ziel: Path, fahrten: list) -> None:
         kennungen = {Path(e["datei"]).stem: e for e in liste}
         liste = [kennungen[f] for f in fahrten]
     dateien = {f"daten/fahrten/{e['datei']}": (HIER / "daten" / "fahrten" / e["datei"]).read_bytes() for e in liste}
+    wohnungen = {json.loads(inhalt).get("zuhause") or "zuhause_1" for inhalt in dateien.values()}
     dateien["daten/fahrten.json"] = json.dumps(liste, ensure_ascii=False).encode()
-    dateien.update({f"daten/{p.name}": p.read_bytes() for p in (HIER / "daten").glob("*.json") if p.name != "fahrten.json"})
+    dateien.update({f"daten/{name}.json": (HIER / "daten" / f"{name}.json").read_bytes() for name in {"modell", "zuhause_1"} | wohnungen})
     stil = (HIER / "stil.css").read_text(encoding="utf-8")
     seite = seite.replace('<link rel="stylesheet" href="stil.css">', f"<style>\n{stil}</style>")
     for name in ("lib/three.min.js", "lib/OrbitControls.js", "szene.js", "app.js"):
