@@ -8,10 +8,11 @@ import pytest
 
 try:
     from homemy_l2.frames import Pose, rpy
+    from homemy_l2.protocol import MIRROR_PERIOD
     from homemy_l2.stream import Limits, Stream
 
     from homemy_simulation import mujoco_world as mw
-    from homemy_simulation.sim_l2_node import HomeView, L2OnTheRobot
+    from homemy_simulation.sim_l2_node import HomeView, InRealTime, L2OnTheRobot
 except ImportError:
     mw = None
 
@@ -80,6 +81,36 @@ def test_a_tilted_robot_sees_a_tilted_floor_and_its_imu_feels_it():
     assert math.degrees(math.asin(-up[0])) == pytest.approx(3.0, abs=0.05)
     turning = np.mean([Pose.mounted().rotation @ i["angular_velocity"] for i in imus], axis=0)
     assert np.linalg.norm(turning) == pytest.approx(0.2, abs=0.01)
+
+
+@pytest.mark.parametrize("load", [0.9, 1.3])
+def test_a_busy_computer_makes_the_simulated_l2_slower_but_never_silent(load):
+    """load: how long the computer needs for a sweep, in sweeps. Before, it was away for two seconds, as while everything starts."""
+
+    clock = [0.0]
+
+    class Slow:
+        turning = 0.0
+        rotation = np.eye(3)
+        cost = [2.0]                                                # s for the first sweep
+
+        def cast(self, origins, directions):
+            clock[0] += self.cost.pop() if self.cost else load * MIRROR_PERIOD
+            return np.full(len(directions), 2.0)
+
+    sensor, stream, arrivals, turned = InRealTime(L2OnTheRobot(Slow(), Pose.mounted())), Stream(Limits()), [], []
+    while clock[0] < 6.0:
+        for _, datagram in sensor.advance(clock[0]):                # as serve does it: sent when the loop gets it
+            arrivals.append(clock[0])
+            stream.feed(datagram, 1e9 + clock[0])
+            turned.append(sensor.head_angle)
+        clock[0] += 0.0005
+    pauses = np.diff([a for a in arrivals if a > 2.0])
+    assert pauses.max() < 0.02
+    status = stream.status(1e9 + clock[0])
+    assert status.usable, status.text
+    assert status.values["head_hz"] == pytest.approx(4.36 / max(1.0, load), rel=0.05)       # it never catches up by turning faster
+    assert np.abs(np.angle(np.exp(1j * np.diff(turned)))).max() < 0.13                      # and never jumps
 
 
 def test_the_view_follows_the_robot_between_two_reports():

@@ -187,7 +187,8 @@ def publish_json(client: WebSocketClient, topic: str, payload: dict) -> None:
 
 
 TELLS = re.compile(
-    r"(controller_server|planner_server|bt_navigator|motion_gate|localization_manager|door_path|mission\w*|collision\w*|global_costmap)")
+    r"(controller_server|planner_server|bt_navigator|motion_gate|localization_manager|door_path|mission\w*|collision\w*|global_costmap"
+    r"|l2_driver|l2_filter|homemy_sim_l2|speed_governor|stop_latch)")
 CHATTER = re.compile(
     r"Passing new path|checker was specified|lifecycle|[Pp]lugin|Creating|Configuring|Activating|Deactivating|Cleaning|Destroying|connected with bond")
 
@@ -198,23 +199,23 @@ def story(log_path: str, lines: int = 90) -> str:
     A failed drive on a machine nobody can look at must tell by itself why the robot stopped.
     """
 
-    told, previous, repeated = [], None, 0
+    told, open_ones = [], {}
     for line in open(log_path, errors="replace"):
         found = re.search(r"\[(\d+\.\d+)\] \[([^\]]+)\]: (.*)", line)
         if "process has died" in line or "Traceback" in line:
-            told.append("        " + line.strip()[:200])
+            told.append([line.strip()[:200], 1, 0.0])
             continue
         if not found or not TELLS.search(found.group(2)) or CHATTER.search(found.group(3)):
             continue
+        at = float(found.group(1)) % 10000
         key = (found.group(2), re.sub(r"[\d.]+|obstacle_clear_wait|obstacle", "", found.group(3))[:60])
-        if key == previous:
-            repeated += 1
+        before = open_ones.get(key)
+        if before and abs(at - before[2]) < 10.0:       # also when two that take turns repeat themselves every second
+            before[1:] = before[1] + 1, at
             continue
-        if repeated:
-            told.append(f"             ... {repeated} more")
-        previous, repeated = key, 0
-        told.append(f"{float(found.group(1)) % 10000:8.1f} {found.group(2)}: {found.group(3)[:170]}")
-    return "\n".join(told[-lines:])
+        open_ones[key] = [f"{at:8.1f} {found.group(2)}: {found.group(3)[:170]}", 1, at]
+        told.append(open_ones[key])
+    return "\n".join(text + (f"  ({times} times until {until:.1f})" if times > 1 else "") for text, times, until in told[-lines:])
 
 
 @contextmanager
