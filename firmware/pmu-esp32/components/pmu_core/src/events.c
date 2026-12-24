@@ -22,6 +22,37 @@ int pmu_ev_index(uint16_t code)
     return -1;
 }
 
+/* The number after the newest entry. The numbers of a ring belong to two rounds: the running one from the first place on,
+ * behind it the one before. When the supply fails while an entry is being written, bits that were not written yet stay 1, and
+ * its number reads far too high; taking the highest number would then make the whole log unreadable. So the lowest round
+ * decides, and the round above it only counts in front of it. Such a place cannot be written again before its sector is
+ * erased: the next free one follows, and the numbers never run backwards. */
+uint32_t pmu_ring_next_seq(const pmu_log_storage_t *log)
+{
+    uint8_t b[PMU_LOG_ENTRY_SIZE];
+    uint32_t cap = log->capacity, low = UINT32_MAX, last = 0, above = 0, n = 0;
+    if (!log->read || cap == 0) return 1;
+    for (uint32_t slot = 0; slot < cap; slot++) {
+        uint32_t seq = log->read(log->ctx, slot, b) ? get32(b) : PMU_LOG_EMPTY_SEQ, round = seq / cap;
+        if (seq == PMU_LOG_EMPTY_SEQ || seq == 0 || seq % cap != slot) continue;
+        n++;
+        if (round < low) {
+            above = round + 1 == low ? last + 1 : 0;
+            low = round;
+        }
+        if (round == low) last = slot;
+    }
+    /* After a full round nearly every place is written: a few entries of a later round alone are none. */
+    if (n == 0 || (low > 0 && n < cap / 2)) low = last = above = 0;
+    uint32_t next = (above ? (low + 1) * cap + above - 1 : low * cap + last) + 1;
+    for (; log->sector > 1 && next % log->sector != 0; next++) {
+        bool blank = log->read(log->ctx, next % cap, b);
+        for (uint32_t i = 0; i < sizeof b; i++) blank = blank && b[i] == 0xFF;
+        if (blank) break;
+    }
+    return next;
+}
+
 void pmu_ev_init(pmu_events_t *e, pmu_log_storage_t log, pmu_ev_notify_fn notify, void *notify_ctx)
 {
     memset(e, 0, sizeof *e);
@@ -30,14 +61,7 @@ void pmu_ev_init(pmu_events_t *e, pmu_log_storage_t log, pmu_ev_notify_fn notify
     e->log = log;
     e->notify = notify;
     e->notify_ctx = notify_ctx;
-    uint32_t newest = 0;
-    uint8_t buf[PMU_LOG_ENTRY_SIZE];
-    for (uint32_t slot = 0; log.read && slot < log.capacity; slot++) {
-        if (!log.read(log.ctx, slot, buf)) continue;
-        uint32_t seq = get32(buf);
-        if (seq != PMU_LOG_EMPTY_SEQ && seq % log.capacity == slot && seq > newest) newest = seq;
-    }
-    e->next_seq = newest + 1;
+    e->next_seq = pmu_ring_next_seq(&log);
 }
 
 void pmu_ev_set_snapshot(pmu_events_t *e, const pmu_snapshot_t *s) { e->snap = *s; }

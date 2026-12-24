@@ -444,7 +444,7 @@ class PmuBridge:
             if r[1] != 0 or r[2] == 0:
                 break
             out += [P.decode_log_entry(r[3 + 32 * i:3 + 32 * (i + 1)], self.events_table) for i in range(r[2])]
-            first += r[2]
+            first = out[-1]["seq"] + 1                     # numbers lost in a power failure are missing
         return out
 
     # ---- data recorder (contracts/hardware/pmu-recorder.md) ------------------------------------------------------
@@ -487,7 +487,7 @@ class PmuBridge:
             if r[1] != 0 or r[2] == 0:
                 break
             out["entries"] += [P.decode_trend_entry(r, 3 + 32 * i) for i in range(r[2])]
-            first += r[2]
+            first = out["entries"][-1]["seq"] + 1
         return out
 
     # ---- firmware update over CAN (FW-82, FW-83) ------------------------------------------------------------------

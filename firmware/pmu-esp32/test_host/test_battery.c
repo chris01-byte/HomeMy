@@ -23,7 +23,7 @@ static bool rr(void *c, uint32_t s, uint8_t e[32]) { memcpy(e, ((ram_t *)c)->slo
 static pmu_log_storage_t ram(ram_t *r, bool erase)
 {
     if (erase) { memset(r->slot, 0xFF, sizeof r->slot); r->writes = 0; }
-    return (pmu_log_storage_t){CAP, rw, rr, r};
+    return (pmu_log_storage_t){CAP, rw, rr, r, 0};
 }
 static bool no_load(void *c, uint8_t *b, size_t cap, size_t *len) { (void)c; (void)b; (void)cap; (void)len; return false; }
 
@@ -55,7 +55,7 @@ static void fx_init(void)
 {
     memset(&F, 0, sizeof F);
     pmu_params_init(&F.p, (pmu_param_storage_t){no_load, NULL, NULL, NULL}, NULL, NULL);
-    pmu_ev_init(&F.e, (pmu_log_storage_t){0, NULL, NULL, NULL}, nt, &F.notes);
+    pmu_ev_init(&F.e, (pmu_log_storage_t){0, NULL, NULL, NULL, 0}, nt, &F.notes);
     pmu_bat_init(&F.b, ram(&F.bat_ram, true), 0);
     F.in = (pmu_bat_input_t){.hall_mv = 1122, .charge_ma = 0, .batt_ma = 3000, .rest_mv = 39000, .uv_stage = 0};
 }

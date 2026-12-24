@@ -150,3 +150,22 @@ def test_trend_entry():
     e = P.decode_trend_entry(d)
     assert e["seq"] == 5 and e["batt_min_v"] == 39.5 and e["batt_max_a"] == 25.0 and e["board_max_c"] == 41.2
     assert e["motion_mean_v"] is None and e["motion_max_a"] is None and e["uv_stage"] == 1
+
+
+def test_log_and_trend_are_read_past_lost_numbers():
+    """The PMU skips numbers that were lost in a power failure; every entry carries its own."""
+    from homemy_pmu_service.bridge import PmuBridge
+    there = [n for n in range(1, 301) if n not in (7, 120, 121, 241)]
+
+    class Pmu:
+        events_table = {}
+
+        def bulk(self, q, timeout=1.0):
+            if q[0] in (0x02, 0x06):
+                return bytes([q[0], 0]) + struct.pack("<II", 1, 300) + struct.pack("<H" if q[0] == 0x02 else "<IH", *(
+                    [2048] if q[0] == 0x02 else [2048, 10]))
+            first, want = struct.unpack("<IB", q[1:6])
+            got = [n for n in there if n >= first][:want]
+            return bytes([q[0], 0, len(got)]) + b"".join(struct.pack("<I", n) + bytes(28) for n in got)
+    assert [e["seq"] for e in PmuBridge.read_log(Pmu(), 300)] == there
+    assert [e["seq"] for e in PmuBridge.read_trend(Pmu(), 300)["entries"]] == there

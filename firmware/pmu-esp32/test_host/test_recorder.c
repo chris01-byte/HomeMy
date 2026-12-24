@@ -47,7 +47,7 @@ static void test_recording(void)
 {
     memset(flash, 0xFF, sizeof flash);
     memset(trend, 0xFF, sizeof trend);
-    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL}, 0x010203, 0xAABBCCDD, 0);
+    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL, 0}, 0x010203, 0xAABBCCDD, 0);
     uint32_t t = 0;
     for (; t < 200000; t += 10) pmu_rec_sample(&R, &(pmu_rec_sample_t){0}, t, 5000);   /* 200 s of history */
     pmu_rec_sample_t s;
@@ -111,7 +111,7 @@ static void test_recording(void)
 static void test_trend(void)
 {
     memset(trend, 0xFF, sizeof trend);
-    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL}, 1, 2, 0);
+    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL, 0}, 1, 2, 0);
     uint32_t t = 0;
     for (; t <= 10000; t += 10) {
         pmu_rec_sample_t s = sample(t);
@@ -128,7 +128,11 @@ static void test_trend(void)
     for (; t <= 300000; t += 10) { pmu_rec_sample_t s = sample(t); pmu_trend_update(&R, &s, 0, t, 10); }
     uint32_t newest = pmu_trend_newest(&R);
     CHECK(newest == 30 && pmu_trend_oldest(&R) == newest - TCAP + 1 && !pmu_trend_read(&R, 1, e));
-    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL}, 1, 2, t);       /* restart */
+    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL, 0}, 1, 2, t);       /* restart */
+    CHECK(pmu_trend_newest(&R) == newest);
+    memset(trend[(newest + 1) % TCAP], 0xFF, PMU_TREND_ENTRY_SIZE);             /* the supply failed while writing the next one: */
+    trend[(newest + 1) % TCAP][0] = (uint8_t)((newest + 1) % 256);              /* only the lowest byte of its number arrived */
+    pmu_rec_init(&R, (pmu_log_storage_t){TCAP, t_w, t_r, NULL, 0}, 1, 2, t);
     CHECK(pmu_trend_newest(&R) == newest);
 }
 

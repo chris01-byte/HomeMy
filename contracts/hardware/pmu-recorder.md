@@ -50,7 +50,7 @@ Sample (24 bytes): 0–1 battery u16 mV, 2–3 battery current s16 10 mA, 4–5 
 | 0x04 REC_LIST | – | u8 count, then per slot with a valid header: u8 slot, u32 trigger sequence, u16 trigger code, u32 Unix time, u32 image size |
 | 0x05 REC_READ | u8 slot, u32 offset, u16 length (1–4000) | the bytes of the image |
 | 0x06 TREND_INFO | – | u32 oldest, u32 newest sequence, u32 capacity, u16 period in s |
-| 0x07 TREND_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes |
+| 0x07 TREND_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes, lost numbers skipped as in the event log |
 
 Status (byte 1): 0 OK; REC_READ 1 slot empty, damaged or being rewritten, or offset and length outside the image, 2 flash read error; TREND_READ 1 sequence outside the stored range. Linux checks both CRC-32 values (standard CRC-32 as zlib) after reading an image.
 

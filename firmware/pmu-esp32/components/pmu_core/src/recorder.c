@@ -41,14 +41,7 @@ void pmu_rec_init(pmu_recorder_t *r, pmu_log_storage_t trend, uint32_t firmware_
     r->trend_start_ms = now_ms;
     r->min_batt_mv = INT32_MAX;
     r->max_batt_10ma = r->max_motion_10ma = r->max_t_dc = r->max_j15_dc = INT32_MIN;
-    uint32_t newest = 0;
-    uint8_t b[PMU_TREND_ENTRY_SIZE];
-    for (uint32_t slot = 0; trend.read && slot < trend.capacity; slot++) {
-        if (!trend.read(trend.ctx, slot, b)) continue;
-        uint32_t seq = get32(b);
-        if (seq != PMU_LOG_EMPTY_SEQ && seq % trend.capacity == slot && seq > newest) newest = seq;
-    }
-    r->trend_next_seq = newest + 1;
+    r->trend_next_seq = pmu_ring_next_seq(&trend);
 }
 
 static void push(uint8_t (*ring)[PMU_REC_SAMPLE_SIZE], uint32_t n, uint32_t *head, uint32_t *count, const uint8_t *s)

@@ -26,7 +26,7 @@ static bool lr(void *c, uint32_t s, uint8_t e[32]) { memcpy(e, ((ram_log_t *)c)-
 static pmu_log_storage_t ram_log(ram_log_t *l)
 {
     memset(l->slot, 0xFF, sizeof l->slot);          /* erased flash */
-    return (pmu_log_storage_t){LOG_CAP, lw, lr, l};
+    return (pmu_log_storage_t){LOG_CAP, lw, lr, l, 0};
 }
 typedef struct { int n; uint16_t code; uint8_t sev; uint32_t seq; int32_t value; } note_t;
 static void nt(void *c, uint16_t code, uint8_t sev, uint32_t seq, int32_t value)
@@ -98,7 +98,7 @@ static void test_events(void)
     CHECK(newest == 17 && pmu_log_oldest(&e) == newest - LOG_CAP + 1);
     CHECK(!pmu_log_read(&e, pmu_log_oldest(&e) - 1, b) && pmu_log_read(&e, pmu_log_oldest(&e), b));
     pmu_events_t e2;
-    pmu_ev_init(&e2, (pmu_log_storage_t){LOG_CAP, lw, lr, &l}, NULL, NULL);
+    pmu_ev_init(&e2, (pmu_log_storage_t){LOG_CAP, lw, lr, &l, 0}, NULL, NULL);
     CHECK(pmu_log_newest(&e2) == newest);
     pmu_ev_log(&e2, PMU_EV_POWER_ON, 0, 0);
     CHECK(pmu_log_newest(&e2) == newest + 1 && pmu_log_read(&e2, newest + 1, b));
@@ -500,15 +500,101 @@ static void test_log_sector_erase(void)
     pmu_events_t e;
     note_t n = {0};
     memset(sector_ram.slot, 0xFF, sizeof sector_ram.slot);
-    pmu_ev_init(&e, (pmu_log_storage_t){LOG_CAP, sector_write, lr, &sector_ram}, nt, &n);
+    pmu_ev_init(&e, (pmu_log_storage_t){LOG_CAP, sector_write, lr, &sector_ram, 0}, nt, &n);
     for (int i = 0; i < 12; i++) pmu_ev_log(&e, PMU_EV_POWER_ON, i, (uint32_t)i);
     uint8_t entry[32];
     /* Slots 5-7 were erased with sector 4-7 when entry 12 went into slot 4: 5, 6 and 7 are gone. */
     CHECK(pmu_log_newest(&e) == 12 && pmu_log_oldest(&e) == 8);
     CHECK(pmu_log_read(&e, 8, entry) && !pmu_log_read(&e, 7, entry) && !pmu_log_read(&e, 4, entry));
     pmu_events_t again;                                   /* after a restart the same */
-    pmu_ev_init(&again, (pmu_log_storage_t){LOG_CAP, sector_write, lr, &sector_ram}, nt, &n);
+    pmu_ev_init(&again, (pmu_log_storage_t){LOG_CAP, sector_write, lr, &sector_ram, 0}, nt, &n);
     CHECK(pmu_log_newest(&again) == 12 && pmu_log_oldest(&again) == 8);
+}
+
+/* NOR flash as on the ESP32: erasing a sector sets all bits, writing only clears them. When the supply fails meanwhile, any
+ * of the bits stay set: the number of a half-written entry then reads far too high. */
+static struct { uint8_t m[2048][32]; uint32_t cap, sector, rnd; bool cut; int damaged; } nor;
+static uint32_t rnd(void) { return (nor.rnd = nor.rnd * 1664525u + 1013904223u) >> 8; }
+static uint8_t some_bits(uint32_t kind) { return kind == 0 ? 0xFF : (uint8_t)(kind == 1 ? rnd() & rnd() : rnd()); }
+static bool nor_write(void *c, uint32_t s, const uint8_t e[32])
+{
+    (void)c;
+    uint32_t kind = nor.cut ? rnd() % 4 : 4, done = nor.cut ? rnd() % 33 : 32;      /* bytes that were written in time */
+    if (s % nor.sector == 0) {
+        for (uint32_t i = 0; i < nor.sector * 32; i++) nor.m[s + i / 32][i % 32] |= nor.cut && kind == 3 ? some_bits(2) : 0xFF;
+        if (nor.cut && kind == 3) return false;                                       /* cut while erasing */
+    }
+    for (uint32_t i = 0; i < 32; i++) {
+        if (nor.m[s][i] != 0xFF) nor.damaged++;                                       /* writes over an entry: both are lost */
+        nor.m[s][i] &= (uint8_t)(e[i] | (i < done ? 0 : some_bits(kind)));
+    }
+    return true;
+}
+static bool nor_read(void *c, uint32_t s, uint8_t e[32]) { (void)c; memcpy(e, nor.m[s], 32); return true; }
+
+static void power_cuts(uint32_t cap, uint32_t sector, int cuts, uint32_t before)
+{
+    static uint32_t value[1u << 20];                                                  /* what each complete entry says */
+    pmu_events_t e;
+    pmu_log_storage_t log = {cap, nor_write, nor_read, NULL, sector};
+    memset(nor.m, 0xFF, sizeof nor.m);
+    memset(value, 0, sizeof value);
+    nor.cap = cap; nor.sector = sector; nor.rnd = cap + before; nor.cut = false; nor.damaged = 0;
+    pmu_ev_init(&e, log, NULL, NULL);
+    for (uint32_t i = 0; i < before; i++) { pmu_ev_log(&e, PMU_EV_POWER_ON, (int32_t)i, i + 1); value[pmu_log_newest(&e)] = i + 1; }
+    int backwards = 0, jumps = 0, lost = 0, wrong = 0;
+    uint8_t b[32];
+    for (int k = 0; k < cuts; k++) {
+        for (uint32_t i = rnd() % 5 == 0 ? 0 : rnd() % 20; i > 0; i--) {
+            uint32_t v = rnd() | 1u;
+            pmu_ev_log(&e, PMU_EV_POWER_ON, 0, v);
+            value[pmu_log_newest(&e)] = v;
+        }
+        uint32_t last = pmu_log_newest(&e);                                           /* the last complete one */
+        nor.cut = true;
+        pmu_ev_log(&e, PMU_EV_POWER_ON, 0, 0x55u);
+        nor.cut = false;
+        pmu_ev_init(&e, log, NULL, NULL);                                             /* the supply is back */
+        uint32_t newest = pmu_log_newest(&e);
+        backwards += newest < last;
+        jumps += newest > last + 2 * sector;
+        uint32_t keep = cap - 2 * sector;                                             /* one sector is erased, one in use */
+        for (uint32_t n = last > keep ? last - keep + 1 : 1; n <= last; n++) {
+            if (!value[n]) continue;
+            if (!pmu_log_read(&e, n, b)) lost++;
+            else wrong += g32(b + 8) != value[n];
+        }
+        if (newest + 40 >= sizeof value / sizeof value[0]) break;
+    }
+    CHECK(backwards == 0);
+    CHECK(jumps == 0);
+    CHECK(lost == 0);
+    CHECK(wrong == 0);
+    CHECK(nor.damaged == 0);
+    if (backwards || jumps || lost || wrong || nor.damaged)
+        printf("  ring %u/%u after %u: backwards %d, jumps %d, lost %d, wrong %d, damaged %d\n", (unsigned)cap, (unsigned)sector,
+               (unsigned)before, backwards, jumps, lost, wrong, nor.damaged);
+}
+static void test_log_power_cut(void)
+{
+    int far = 0;                                                                      /* the very first entry of all */
+    for (uint32_t i = 0; i < 400; i++) {
+        pmu_events_t e;
+        pmu_log_storage_t log = {64, nor_write, nor_read, NULL, 16};
+        memset(nor.m, 0xFF, sizeof nor.m);
+        nor.cap = 64; nor.sector = 16; nor.rnd = i;
+        pmu_ev_init(&e, log, NULL, NULL);
+        nor.cut = true;
+        pmu_ev_log(&e, PMU_EV_POWER_ON, 0, 0x55u);
+        nor.cut = false;
+        pmu_ev_init(&e, log, NULL, NULL);
+        far += pmu_log_newest(&e) > 2;
+    }
+    CHECK(far == 0);
+    power_cuts(64, 16, 6000, 0);                                                      /* from the first entry on */
+    power_cuts(64, 16, 6000, 64 * 5 - 1);                                             /* at the seam of the ring */
+    power_cuts(2048, 128, 700, 0);                                                    /* the size on the ESP32 */
+    power_cuts(2048, 128, 700, 5000);
 }
 
 static void test_led(void)
@@ -531,6 +617,7 @@ int main(void)
     test_events();
     test_led();
     test_log_sector_erase();
+    test_log_power_cut();
     test_measure();
     test_monitor();
     test_mean_current();
