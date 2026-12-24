@@ -65,7 +65,7 @@ def test_stands_square_at_the_right_place(x, y, yaw, arm, shoulder):
 
 @pytest.mark.parametrize("yaw", [72, -100, 180])
 def test_turns_to_the_table_first_if_it_was_left_standing_askew(yaw):
-    """Navigation once reported its arrival 73 degrees askew (whole simulation, 2026-12-24): from there the edge cannot be seen."""
+    """Navigation reported its arrival up to 73 degrees askew (whole simulation, 2026-12-24): from there the edge cannot be seen."""
     world = World(-1.0, SHOULDER + 0.1, yaw)
     world.sees_deg = 45.0
     assert world.run(90) == "stands at the table", world.approach.history

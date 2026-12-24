@@ -33,13 +33,13 @@ SCHULTER = 0.31                     # m neben der Robotermitte liegt die Mitte d
 FAELLE = {
     "links": ("links", 0.0, ""),
     "geradeaus": ("", 0.0, ""),
+    "schief": ("links", 0.0, "Nav2 lässt ihn 80 Grad vom Tisch weggedreht stehen"),
     "nothalt": ("links", 0.0, "Not-Halt beim Kriechen"),
     "ausfall": ("links", 0.0, "L2 fehlt 5 s beim Kriechen"),
     "absturz": ("links", 0.0, "Programm stürzt am Tisch ab"),
     "eingeschoben": ("", 0.0, "genau dort ein Stuhl unter dem Tisch, die Lehne an der Kante: Er muss ablehnen"),
-    "stuhl": ("", 0.0, "ein Stuhl steht davor: Er muss ablehnen"),
 }
-STUHL = {"eingeschoben": KANTE - 0.05, "stuhl": KANTE - 0.45}               # m, wo er in der Wohnung beginnt; er ist 0,42 m tief
+STUHL = MITTE - 0.21, KANTE - 0.05                                          # m, seine Ecke; er ist 0,42 m breit und tief
 
 
 class Auftrag:
@@ -135,6 +135,9 @@ def tisch(f, args):
         rek.ereignis("Auftrag: zum Küchentisch.")
         a.nach(x, KANTE - START + 0.09, math.pi / 2)
         f.warte(1.0)
+    if args.fall == "schief":
+        a.nach(rek.zustand["x"], rek.zustand["y"] + 0.09, math.pi / 2 + math.radians(80))
+        f.warte(1.0)
     ab, schief, _ = vor_der_kante(f)
     rek.ereignis(f"Nav2 bringt ihn {100 * ab:.0f} cm vor die Kante, {100 * (rek.zustand['x'] - x):+.0f} cm neben die Linie, {schief:+.0f} Grad schief.")
     if args.merken:
@@ -173,7 +176,7 @@ def tisch(f, args):
         status, ergebnis = a.vom_tisch()
         pruefe(f"kommt nicht weg: {ergebnis.error_msg}", ergebnis.success)
         status, ergebnis = a.an_den_tisch(arm, MITTE + neben, KANTE + 0.15)
-    if args.fall in STUHL:
+    if args.fall == "eingeschoben":
         rek.ereignis(f"Lehnt ab, {100 * vor_der_kante(f)[0]:.0f} cm vor der Kante: {ergebnis.error_msg}")
         pruefe(f"Stuhl nicht bemerkt: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.error_code == 904)
     else:
@@ -197,8 +200,6 @@ def tisch(f, args):
     ab, schief, _ = vor_der_kante(f)
     rek.ereignis(f"Weg vom Tisch: {100 * ab:.0f} cm vor der Kante, {schief:+.0f} Grad ({ergebnis.error_msg or 'zurückgefahren'}).")
     pruefe("zu nah, um sich zu drehen", ab >= 0.59)
-    if args.fall == "stuhl":                                                # er steht am nächsten Ziel im Weg
-        return
     x, y, w = fahrt.ziel(f.welt["rooms"][args.danach])
     a.nach(x, y, w)
     rek.ereignis(f"Weiter mit Nav2, angekommen in {f.welt['rooms'][args.danach]['titel']}.")
@@ -214,11 +215,11 @@ def main():
     p.add_argument("--danach", default="kueche", help="Raum, zu dem er danach fährt")
     args = p.parse_args()
     vorher = fahrt.json.loads
-    if args.fall in STUHL:                                                  # ein Stuhl mehr in der Wohnung
+    if args.fall == "eingeschoben":                                         # ein Stuhl mehr in der Wohnung
         def mit_stuhl(text, *a, **k):
             d = vorher(text, *a, **k)
             if isinstance(d, dict) and "bodies" in d and "rooms" in d:
-                d["bodies"].append({"name": "Stuhl davor", "farbe": "#c9a06b", "stuhl": [MITTE - 0.21, STUHL[args.fall], "s"]})
+                d["bodies"].append({"name": "Stuhl davor", "farbe": "#c9a06b", "stuhl": [*STUHL, "s"]})
             return d
         fahrt.json.loads = mit_stuhl
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # sonst liefe die Robotersoftware ohne uns weiter

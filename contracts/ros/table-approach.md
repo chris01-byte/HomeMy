@@ -39,7 +39,7 @@ A goal is refused while another one is running, and while no order is active.
 
 ## Rules for the Caller
 
-1. **Start** 0.85 to 1.30 m before the edge and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 30 degrees askew, once 73 degrees on an overloaded computer.
+1. **Start** 0.85 to 1.30 m before the edge and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 73 degrees askew.
 2. **`/homemy/mission/drive_active` stays true** while one of the actions runs, and becomes false while the arm works. When it becomes false, or nobody says anything for 1.5 s, the action ends and does not come back: the order has ended, for example by an [emergency stop](../../docs/decisions/2026-12-24-after-an-emergency-stop.md).
 3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
 4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
