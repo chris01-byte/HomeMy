@@ -88,7 +88,8 @@ alone a handle right in front of an arm counted as leaf in 93 of 100 clouds, and
 (simulation, 2026-12-24). A cloud has only 2 to 7 points of a handle, so those of the last 2.5 s count together; 25 of them
 must lie within 7.5 cm along the way and 4 cm in height. A handle that an arm would pass by less than 2 cm shows up in every
 cloud, one at more than 2.5 cm in none. What lies where the L2 cannot look, beside the arms or behind one, stays for up
-to 60 s.
+to 60 s. Such a thing counts from where it begins, not from the middle of its cell: that lay up to 3 cm further away, and an
+arm touched a handle that it only grazed (3 of 48 slanted approaches in the simulation, now none closer than 3.5 cm).
 
 ## The scanner in the base
 
@@ -110,6 +111,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | --- | --- |
 | Obstacle, somebody in the way | slows down, waits, goes on once the way is clear |
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
+| Hard stop for something ahead | the same, but 3 cm more than the closest stop zone must be free before it goes on ahead; it may turn away |
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again within 10 s without 10 cm or 10° of progress | doubles the wait, up to 30 s |
 | The planner pauses for up to 1 s meanwhile | the wait goes on where it was |

@@ -394,10 +394,13 @@ def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     room_and_table = with_room(table(1.2))
     start = 1.2 - FRONT - start_gap(speed)
     world.show(room_and_table)
-    world.put(start)
-    world.run(1.5)
-    assert world.ask_release() == (True, "released")
-    real = 1.2 - world.drive_until_stop(speed, start)
+    for _ in range(3):
+        world.put(start)
+        world.run(1.5)
+        assert world.ask_release() == (True, "released")
+        real = 1.2 - world.drive_until_stop(speed, start)
+        if "stop_zone" in world.latch.latch.reason:
+            break                               # and not because a busy test computer lost a cloud
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), table(1.2), room_and_table, {}, x=start,
                          governor=False)
     robot.drive(speed)

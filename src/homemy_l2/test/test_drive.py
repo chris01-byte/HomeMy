@@ -177,6 +177,23 @@ def test_can_go_back_after_standing_in_a_narrow_door():
     assert stood - robot.x == pytest.approx(0.29, abs=0.02) and robot.gap() > 0.015
 
 
+def test_does_not_go_on_against_a_handle_that_an_arm_just_grazes():
+    """An arm would touch its end by 8 mm, and the robot comes at a slant. The mean of what the L2 saw of the handle lay just
+    outside the zone: the robot went on after 2.5 s and touched it (simulation, 2026-12-24)."""
+    half, end = 0.3575, 0.68                            # the leaf ends 5.5 cm before the handle, the wall is behind them
+    door = [((end, half + 0.03, 0), (end + 0.1, 1.5, 2.5)), ((end, -1.5, 0), (end + 0.1, half - 0.68, 2.5)),
+            ((-0.055, half, 0.01), (end, half + 0.04, 1.99)), ((0.0, half - 0.055, 1.04), (0.13, half, 1.06))]
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.3, door=(-9.0, 9.0))
+    robot.y, robot.yaw = -0.0126, math.radians(3)
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(3000):
+        robot.step(0.05, 0.0)
+    assert robot.latch.closed and -0.055 - robot.x > 0.025, "to the front edge of the hanging arm"
+
+
 def go_on(robot, speed, seconds, change=()):
     """x of the robot every 0.05 s while the command goes on; change: {time: function} for the surroundings."""
     start, places, change = robot.now, [], dict(change)

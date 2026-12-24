@@ -14,7 +14,7 @@ import numpy as np
 from . import protocol as p
 from .frames import SCAN_HEIGHT, Pose, rpy
 from .governor import Governor
-from .latch import Latch, close_by
+from .latch import Latch, close_by, in_the_way
 from .obstacles import ObstacleFilter
 from .scan import PlaneMemory, Scan
 from .shapes import Shape, Solids
@@ -282,8 +282,7 @@ class VirtualRobot:
             if self._silent("clouds"):
                 continue
             self.seen = stamp, result.near
-            inside = self.monitor.zones[0].holds(result.near[:, 0], result.near[:, 1]).sum()
-            self.latch.on_obstacles(stamp, inside >= MIN_POINTS, close_by(result.near))
+            self.latch.on_obstacles(stamp, *in_the_way(result.near), close_by(result.near))
             if self.governor:
                 self.governor.on_obstacles(stamp, result.near)
             if not self._silent("arms"):

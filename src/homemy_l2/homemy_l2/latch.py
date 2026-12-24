@@ -23,7 +23,8 @@ import math
 from collections import deque
 from dataclasses import dataclass
 
-from .zones import BRAKING, DRIVE, MIN_POINTS, TURN_BRAKING, body_distance, stopping_angle, stopping_distance
+from .zones import (BRAKING, DRIVE, MIN_POINTS, TURN_BRAKING, body_distance, stopping_angle, stopping_distance,
+                    with_room, zones)
 
 STILL = 1e-3                    # m/s or rad/s
 
@@ -52,6 +53,15 @@ ASKED = 0.18                    # s a request counts as present: commands at 20 
 SETTLED = 10.0                  # s of driving after which a release counts as a success, or this much of a way:
 PROGRESS, PROGRESS_ANGLE = 0.10, math.radians(10)
 PAUSE = 1.0                     # s without a command to move, after which the waiting for a clear way begins anew
+
+
+CLOSEST = zones()[0]
+WITH_ROOM = with_room(CLOSEST)
+
+
+def in_the_way(points):
+    """Is something in the closest zone, and is something in it or a little further ahead?"""
+    return tuple(bool(zone.holds(points[:, 0], points[:, 1]).sum() >= MIN_POINTS) for zone in (CLOSEST, WITH_ROOM))
 
 
 def close_by(points):
@@ -89,6 +99,7 @@ class Latch:
         self.request, self.requested_at = (0.0, 0.0), None          # last request to move
         self.held_since = None
         self.obstacles_at, self.blocked, self.close_by = None, False, False
+        self.little_room, self.needs_room = False, False        # ahead; needed after a stop for something ahead
         self.arms_at, self.arms_free, self.turns_seen = None, (0.0, 0.0, 0.0), (0.0, 0.0)
         self.back = math.nan                        # m free behind the base, NaN: nobody sees it
         self.way, self.last_output = deque(), None  # (linear, turning, seconds) the robot has just driven
@@ -127,6 +138,7 @@ class Latch:
 
     def _open(self):
         self.closed, self.reason, self.held_since, self.clear_since, self.no_way_back = False, "", None, None, False
+        self.needs_room = False
 
     @property
     def patience(self):
@@ -136,6 +148,7 @@ class Latch:
     def on_stop(self, zone, now=None):
         """The collision monitor reports a stop."""
         self.clear_since = None
+        self.needs_room |= zone != "invalid source" and self.request[0] > STILL
         self.close(f"stopped: {zone}", now)
 
     def on_steered_back(self, now):
@@ -171,12 +184,13 @@ class Latch:
         return (self.told_since is not None and self._wheels_known(now)
                 and now - max(self.told_since, self.rolled_at) > FOLLOWS)
 
-    def on_obstacles(self, at, blocked, close_by=False):
+    def on_obstacles(self, at, blocked, little_room=False, close_by=False):
         """New obstacle cloud measured at this time.
 
-        blocked: something is in the closest zone. close_by: something is within BODY_CLOSE of the body.
+        blocked: something is in the closest zone. little_room: or a little further ahead (in_the_way).
+        close_by: something is within BODY_CLOSE of the body.
         """
-        self.obstacles_at, self.blocked, self.close_by = at, blocked, close_by
+        self.obstacles_at, self.blocked, self.little_room, self.close_by = at, blocked, little_room, close_by
 
     def on_arms(self, at, forward, left, right, left_seen=math.inf, right_seen=math.inf, back=math.nan):
         """How far the robot may drive (m) or turn (rad) before an arm, a held object or its rear touches something.
@@ -293,7 +307,8 @@ class Latch:
         if back:
             return self._go_back(now, dt, -linear)
         held = self.held_since is not None and now - self.held_since > limits.hold_time
-        self._release_itself(now, dt, asked and not still, self.blocked or arms_stop or self.hidden or held)
+        too_near = self.blocked or self.needs_room and self.little_room and kind == "ahead"
+        self._release_itself(now, dt, asked and not still, too_near or arms_stop or self.hidden or held)
         if self.closed:
             return 0.0, 0.0
         self._remember_way(linear, turning, now, dt)

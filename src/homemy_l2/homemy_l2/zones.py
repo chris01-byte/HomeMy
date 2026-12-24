@@ -113,6 +113,18 @@ def rear_zone(rear, side):
     return [(-ARMS_END, -side), *left, *((x, -y) for x, y in reversed(left[1:]))]
 
 
+ROOM = 0.03                     # m; so much more must be free ahead before the robot goes on after a stop
+
+
+def with_room(zone, more=ROOM):
+    """The same zone, reaching further ahead.
+
+    A thing right at its edge is now inside and now outside. The robot went on after 2.5 s outside and touched a door
+    handle (simulation, 2026-12-24).
+    """
+    return Zone(zone.name, [(x + more if x > 0 else x, y) for x, y in zone.points], zone.linear, zone.turning)
+
+
 def up(value):
     return math.ceil(value * 100 - 1e-6) / 100          # whole centimetres, to the safe side
 

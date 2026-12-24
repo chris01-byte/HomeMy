@@ -12,13 +12,13 @@ class Drive:
         self.latch, self.now, self.arms = Latch(LatchLimits(**limits)), 100.0, (0.8, 1.0, 1.0)
         self.back = math.nan                                # nobody sees the rear
 
-    def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False):
+    def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False, little_room=False):
         out = []
         for _ in range(round(seconds / 0.05)):
             self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back)
             self.now += 0.05
             if clouds:
-                self.latch.on_obstacles(self.now - 0.15, blocked)
+                self.latch.on_obstacles(self.now - 0.15, blocked, blocked or little_room)
             if request is not None:
                 self.latch.on_request(*request, self.now)
                 if monitor:
@@ -80,6 +80,22 @@ def test_a_pause_of_the_planner_only_stops_the_clock(moving):
     moving.latch.on_stop("stop_zone")
     moving.run(2.0, (0.2, 0.0))
     assert set(moving.run(0.8, (0.0, 0.0))) == {(0.0, 0.0)} and moving.latch.closed         # it does not count either
+
+
+def test_goes_on_ahead_only_with_more_room_than_it_stopped_at(moving):
+    """The end of a door handle lay right at the edge of the zone: 2.5 s outside, and the robot drove against it."""
+    ahead, turning = (0.05, 0.0), (0.0, 0.3)
+    moving.run(0.2, ahead)
+    moving.latch.on_stop("stop_zone", moving.now)
+    assert set(moving.run(10.0, ahead, little_room=True)) == {(0.0, 0.0)}
+    assert moving.latch.doing == "waits for a clear way"
+    assert moving.run(4.0, turning, little_room=True)[-1] == turning            # it may turn away
+    moving.run(0.2, ahead)
+    moving.latch.on_stop("stop_zone", moving.now)
+    moving.run(5.0, ahead, little_room=True)
+    assert moving.run(6.0, ahead)[-1] == ahead                                  # it is gone
+    moving.run(1.0, ahead, clouds=False)                                        # not a stop for something ahead, such as a table
+    assert moving.latch.closed and moving.run(4.0, ahead, little_room=True)[-1] == ahead
 
 
 def test_a_late_command_does_not_start_the_waiting_again(moving):

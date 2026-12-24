@@ -6,7 +6,8 @@ import yaml
 from conftest import BODY_MODEL
 
 from homemy_l2.robot_model import load_body
-from homemy_l2.zones import AXLE, BODY, FRONT, MIN_POINTS, REAR, SIDE, SWING, body_distance, stopping_distance, zones
+from homemy_l2.zones import (AXLE, BODY, FRONT, MIN_POINTS, REAR, ROOM, SIDE, SWING, body_distance, stopping_distance,
+                             with_room, zones)
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 
@@ -55,6 +56,13 @@ def test_the_slowest_zone_is_as_wide_as_the_arms_only_as_far_as_they_come():
     assert all(creep.holds(x, y) for x in np.arange(-0.05, ahead, 0.01) for y in (0.32, -0.32))
     assert not any(creep.holds(x, y) for x in np.arange(ahead + 0.01, 0.4, 0.01) for y in (0.32, -0.32))
     assert creep.holds(FRONT + 0.04, 0.27) and slow.holds(FRONT + 0.04, 0.32)       # the base, and faster drives
+
+
+def test_more_room_only_ahead():
+    creep = zones()[0]
+    wide = with_room(creep)
+    assert wide.reach(np.array([0.0, 0.32, 0.34])).tolist() == pytest.approx([0.25 + ROOM, 0.11 + ROOM, -np.inf])
+    assert min(x for x, _ in wide.points) == min(x for x, _ in creep.points)
 
 
 def test_many_points_at_once_are_judged_like_one_by_one():

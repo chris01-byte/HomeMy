@@ -169,6 +169,17 @@ def condense(points, weights, size):
     return np.column_stack([np.bincount(index, weights * points[:, i]) / total for i in range(3)]), total
 
 
+def _where_they_begin(points, size, share=0.05):
+    """x at which the points of every cell begin, seen from the robot: only this share of them is nearer, by noise.
+
+    The mean lies up to 2.5 cm behind the edge of a thing that fills the cell. For the end of a door handle that was the
+    difference between inside and outside the stop zone (simulation, 2026-12-24).
+    """
+    index, counts = cells(points, size)
+    order = np.lexsort((np.abs(points[:, 0]), index))
+    return points[order[np.cumsum(counts) - counts + (share * (counts - 1)).astype(int)], 0]
+
+
 def _in_cells_of(points, others, size):
     """Mask of the points that share a cell with one of the others, in one of two shifted grids."""
     same = np.zeros(len(points), bool)
@@ -578,6 +589,7 @@ class ObstacleFilter:
         beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)       # x and z
         if not len(found):
             return found
+        found[:, 0] = _where_they_begin(known, self.limits.voxel)
         # Right beside a handle the noise of the leaf would borrow its points: such a cell is much weaker than the handle's.
         return found[(beside @ points_in_it >= SURE_OUT) & (points_in_it >= STRAYS * (beside * points_in_it).max(axis=1))]
 
