@@ -149,6 +149,23 @@ def test_a_short_gap_in_the_scan_keeps_the_last_good_answer(node):
     assert path == planned() and not status["reason"].startswith("bridged")
 
 
+def test_the_answer_is_never_an_empty_path(node):
+    """Whatever comes out of the rule: the controller takes a path without poses for an error, and the drive is over."""
+
+    node.map = grid(0.325)
+    x, y = 1.45, DOOR_Y
+    stand(node, x, y)
+    node.scan = scan(node, x, y)
+    route = planned()
+    route.poses = [p for p in route.poses if p.pose.position.x > x]
+    for points in (None, np.array([[x, y]]), np.empty((0, 2))):
+        if points is not None:
+            node.doors.result = lambda *_, points=points: points
+        path, status = ask(node, route)
+        assert len(path.poses) >= 2 and (status is None or status["reason"] == ""), status          # None: the same as before
+        assert math.dist((path.poses[-1].pose.position.x, path.poses[-1].pose.position.y), (x, y)) < 0.1
+
+
 def test_near_a_narrow_door_the_exact_controller_drives(node):
     told = []
     node.controller_pub.publish = lambda message: told.append(message.data)
@@ -300,8 +317,11 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert word == []
     node._on_stop_latch(String(data="closed: stopped: invalid source; waits for: no present obstacle cloud"))
     assert [at(1.65)[1] for _ in range(15)] == ["Door"] * 15            # the L2 is missing: nothing is in the way
-    node._on_stop_latch(String(data="closed: stopped: stop_zone; waits for a clear way"))
-    assert not node.held
+    for _ in range(12):                                                 # it comes and goes, and is there whenever somebody asks
+        node._on_stop_latch(String(data="closed: stopped: invalid source; waits for: no present obstacle cloud"))
+        node._on_stop_latch(String(data="closed: stopped: invalid source; waits for a clear way"))
+        assert at(1.65)[1] == "Door"
+    clock[0] += 3.0                                                     # it stays, and still the robot does not get on
     stuck = [at(1.65) for _ in range(9)]
     node._tell()
     assert [message.data for message in word] == [True]

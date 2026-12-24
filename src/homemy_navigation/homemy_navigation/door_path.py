@@ -750,8 +750,9 @@ def up_to(path, door: Door, obstacles: np.ndarray, limits: Limits, keep: int, st
     near = near[np.abs(door.local(near)[:, 0]) > 0.02] if len(near) else near
     lane = Lane.through(door, near, limits)
     found = approach(p, keep, middle, lane, near, limits, standing)
-    if found is not None:
-        return np.vstack([found[0], lane.point(found[1] + 0.02)])
+    if found is not None:                               # facing the door; at least two points, or it would be no path
+        head, start = found
+        return np.vstack([head if len(head) else lane.point(start), lane.point(start + 0.02)])
     along = door.local(p)[:, 0]                         # no room on the axis: stay 0.60 m away from the door
     stop = next((i for i in range(keep, middle + 1) if along[i] > -0.60), middle)
     return p[:max(stop, 1) + 1]
