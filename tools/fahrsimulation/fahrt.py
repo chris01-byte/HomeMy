@@ -30,7 +30,10 @@ from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
+from homemy_simulation.home import Home  # noqa: E402
+
 from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
+from tueren import durchfahrten  # noqa: E402
 
 APP = REPO / "tools" / "fahrsimulation_app" / "daten"
 WELTEN = REPO / "src" / "homemy_simulation" / "worlds"
@@ -46,6 +49,18 @@ ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten
 # zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
 EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
          "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch", "velocity_smoother", "motion_gate")
+
+
+def eingriffe(protokoll):
+    """Wie oft musste etwas eingreifen? Aus dem Protokoll der Software: Riegel des L2 nach der ersten Freigabe zu, zurückgesetzt, neuer Anlauf."""
+    riegel, offen = 0, False
+    for zeile in protokoll.splitlines():
+        if "stop latch open" in zeile:
+            offen = True
+        elif offen and "stop latch closed" in zeile:
+            riegel, offen = riegel + 1, False
+    return dict(l2_riegel=riegel, zurueck=protokoll.count("goes back on the way it has just come"), neue_anlaeufe=protokoll.count("Goal failed"),
+                zu_spaet=protokoll.count(ZU_SPAET))
 
 
 class Gescheitert(Exception):
@@ -358,9 +373,9 @@ def main():
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
-        zu_spaet = Path(stack["log"]).read_text(errors="replace").count(ZU_SPAET)
-        if zu_spaet > 10:
-            zahlen.append([f"{zu_spaet}-mal", "kam der Prüfrechner nicht mit"])
+        griff_ein = eingriffe(Path(stack["log"]).read_text(errors="replace"))
+        if griff_ein["zu_spaet"] > 10:
+            zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
         ende = f.lage()
@@ -373,7 +388,9 @@ def main():
     (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
-    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, zu_spaet=zu_spaet,
+    seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
+    tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
+    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
     return 0 if gut else 1
 

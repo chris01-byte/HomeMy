@@ -56,7 +56,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Ortungssprünge:** `--spruenge 3.6` setzt die Ortung in jeder engen Tür einmal auf die andere Seite, 3,6 cm neben die wahre Lage. So sprang sie am 24.12.2026 von selbst, und der Roboter blieb in der Tür stehen.
 
-**Reicht der Rechner?** Die Roboter-Software, die nachgebildeten Geräte und der L2 brauchen zusammen etwa drei Kerne. Kommt der Rechner nicht mit, hält der L2 zu Recht an, weil seine Daten zu alt sind. Die Ausgabe nennt das unter `zu_spaet`; über 40 sagt die Fahrt nichts über die Fahrregeln.
+**Reicht der Rechner?** Die Roboter-Software, die nachgebildeten Geräte und der L2 brauchen zusammen etwa drei Kerne. Kommt der Rechner nicht mit, hält der L2 zu Recht an, weil seine Daten zu alt sind. Die Ausgabe nennt das unter `zu_spaet`; über 40 sagt die Fahrt nichts über die Fahrregeln. Dort steht auch, wie oft der Riegel des L2 fiel (einmal gehört zum Abschalten), wie oft er zurücksetzte und neu anlief und wie mittig er durch die Türen fuhr.
 
 ## Lange Fahrten auf GitHub
 
