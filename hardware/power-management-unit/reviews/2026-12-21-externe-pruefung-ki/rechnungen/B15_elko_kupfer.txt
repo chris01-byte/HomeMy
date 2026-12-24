@@ -1,0 +1,12 @@
+C312 Mitte (255.00 | 175.50), D 12.5 mm, Pads [('1', 'MOTION_BUS_P', 255.0, 178.0), ('2', 'CHOPPER_N', 255.0, 173.0)]
+   unter dem Becher  F.Cu: MOTION_BUS_P Fläche 30.2 mm² (bis 5.75 mm unter den Rand); CHOP_DRAIN Fläche 25.3 mm² (bis 3.25 mm unter den Rand)
+   1 mm Umkreis      F.Cu: CHOP_DRAIN Fläche 38.6 mm² (bis 4.25 mm unter den Rand); MOTION_BUS_P Fläche 34.6 mm² (bis 6.75 mm unter den Rand)
+   2 mm Umkreis      F.Cu: CHOP_DRAIN Fläche 49.4 mm² (bis 5.25 mm unter den Rand); MOTION_BUS_P Fläche 38.9 mm² (bis 7.75 mm unter den Rand)
+C313 Mitte (255.00 | 192.50), D 12.5 mm, Pads [('1', 'MOTION_BUS_P', 255.0, 195.0), ('2', 'CHOPPER_N', 255.0, 190.0)]
+   unter dem Becher  F.Cu: MOTION_BUS_P Fläche 30.2 mm² (bis 5.75 mm unter den Rand); CHOP_DRAIN Fläche 6.4 mm² (bis 1.25 mm unter den Rand); CHOPPER_N Via 0.3 mm² (bis 3.49 mm unter den Rand)
+   1 mm Umkreis      F.Cu: MOTION_BUS_P Fläche 34.6 mm² (bis 6.75 mm unter den Rand); CHOP_DRAIN Fläche 16.3 mm² (bis 2.25 mm unter den Rand); CHOPPER_N Via 0.3 mm² (bis 4.49 mm unter den Rand)
+   2 mm Umkreis      F.Cu: MOTION_BUS_P Fläche 38.9 mm² (bis 7.75 mm unter den Rand); CHOP_DRAIN Fläche 29.8 mm² (bis 3.25 mm unter den Rand); CHOPPER_N Via 0.3 mm² (bis 5.49 mm unter den Rand)
+C246 Mitte (151.50 | 245.00), D 10.0 mm, Pads [('1', 'V5V', 149.0, 245.0), ('2', 'LOGIC_5V_N', 154.0, 245.0)]
+   unter dem Becher  F.Cu: I2C_SCL Bahn 0.3 mm² (bis 0.18 mm unter den Rand)
+   1 mm Umkreis      F.Cu: I2C_SCL Bahn 1.2 mm² (bis 1.18 mm unter den Rand)
+   2 mm Umkreis      F.Cu: I2C_SCL Bahn 1.7 mm² (bis 2.18 mm unter den Rand); I2C_SDA Bahn 0.3 mm² (bis 0.47 mm unter den Rand)

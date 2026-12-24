@@ -1,0 +1,18 @@
+Q5, 50 A, Restwiderstand  2 mOhm ( 5.0 W, 100 mV): FET-Fläche 130/175/217 °C nach 268 s (TH20 75 °C) / - / -; TH20 70 °C nach 220 s (FET 126 °C); nach 1800 s FET 160 °C, TH20 103 °C
+Q5, 50 A, Restwiderstand  5 mOhm (12.5 W, 250 mV): FET-Fläche 130/175/217 °C nach 16 s (TH20 43 °C) / 44 s (TH20 54 °C) / 140 s (TH20 80 °C); TH20 70 °C nach 100 s (FET 205 °C); nach 1800 s FET 287 °C, TH20 145 °C
+Q5, 50 A, Restwiderstand 10 mOhm (25.0 W, 500 mV): FET-Fläche 130/175/217 °C nach 6 s (TH20 41 °C) / 10 s (TH20 42 °C) / 16 s (TH20 46 °C); TH20 70 °C nach 52 s (FET 323 °C); nach 180 s FET 402 °C, TH20 124 °C
+Q5, 35 A, Restwiderstand  2 mOhm ( 2.5 W,  70 mV): FET-Fläche 130/175/217 °C nach - / - / -; TH20 70 °C nach -; nach 1800 s FET 97 °C, TH20 69 °C
+Q5, 35 A, Restwiderstand  5 mOhm ( 6.1 W, 175 mV): FET-Fläche 130/175/217 °C nach 172 s (TH20 63 °C) / - / -; TH20 70 °C nach 276 s (FET 139 °C); nach 1800 s FET 159 °C, TH20 89 °C
+Q5, 35 A, Restwiderstand 10 mOhm (12.2 W, 350 mV): FET-Fläche 130/175/217 °C nach 16 s (TH20 43 °C) / 48 s (TH20 53 °C) / 180 s (TH20 81 °C); TH20 70 °C nach 116 s (FET 204 °C); nach 1800 s FET 261 °C, TH20 122 °C
+Q5, 25 A, Restwiderstand  2 mOhm ( 1.2 W,  50 mV): FET-Fläche 130/175/217 °C nach - / - / -; TH20 70 °C nach -; nach 1800 s FET 69 °C, TH20 54 °C
+Q5, 25 A, Restwiderstand  5 mOhm ( 3.1 W, 125 mV): FET-Fläche 130/175/217 °C nach - / - / -; TH20 70 °C nach -; nach 1800 s FET 100 °C, TH20 64 °C
+Q5, 25 A, Restwiderstand 10 mOhm ( 6.2 W, 250 mV): FET-Fläche 130/175/217 °C nach 180 s (TH20 61 °C) / - / -; TH20 70 °C nach 390 s (FET 142 °C); nach 1800 s FET 152 °C, TH20 81 °C
+Q2, 50 A, Restwiderstand  2 mOhm ( 5.0 W, 100 mV): FET-Fläche 130/175/217 °C nach 228 s (TH20 74 °C) / - / -; TH20 70 °C nach 188 s (FET 126 °C); nach 1800 s FET 164 °C, TH20 107 °C
+Q2, 50 A, Restwiderstand  5 mOhm (12.5 W, 250 mV): FET-Fläche 130/175/217 °C nach 16 s (TH20 44 °C) / 40 s (TH20 55 °C) / 116 s (TH20 81 °C); TH20 70 °C nach 84 s (FET 205 °C); nach 1800 s FET 302 °C, TH20 157 °C
+Q2, 50 A, Restwiderstand 10 mOhm (25.0 W, 500 mV): FET-Fläche 130/175/217 °C nach 6 s (TH20 41 °C) / 10 s (TH20 43 °C) / 16 s (TH20 48 °C); TH20 70 °C nach 42 s (FET 312 °C); nach 140 s FET 402 °C, TH20 126 °C
+Q2, 35 A, Restwiderstand  2 mOhm ( 2.5 W,  70 mV): FET-Fläche 130/175/217 °C nach - / - / -; TH20 70 °C nach 1110 s (FET 98 °C); nach 1800 s FET 100 °C, TH20 71 °C
+Q2, 35 A, Restwiderstand  5 mOhm ( 6.1 W, 175 mV): FET-Fläche 130/175/217 °C nach 140 s (TH20 63 °C) / - / -; TH20 70 °C nach 212 s (FET 139 °C); nach 1800 s FET 166 °C, TH20 95 °C
+Q2, 35 A, Restwiderstand 10 mOhm (12.2 W, 350 mV): FET-Fläche 130/175/217 °C nach 16 s (TH20 44 °C) / 44 s (TH20 56 °C) / 140 s (TH20 82 °C); TH20 70 °C nach 92 s (FET 202 °C); nach 1800 s FET 277 °C, TH20 135 °C
+Q2, 25 A, Restwiderstand  2 mOhm ( 1.2 W,  50 mV): FET-Fläche 130/175/217 °C nach - / - / -; TH20 70 °C nach -; nach 1800 s FET 70 °C, TH20 56 °C
+Q2, 25 A, Restwiderstand  5 mOhm ( 3.1 W, 125 mV): FET-Fläche 130/175/217 °C nach - / - / -; TH20 70 °C nach -; nach 1800 s FET 104 °C, TH20 68 °C
+Q2, 25 A, Restwiderstand 10 mOhm ( 6.2 W, 250 mV): FET-Fläche 130/175/217 °C nach 140 s (TH20 61 °C) / - / -; TH20 70 °C nach 260 s (FET 142 °C); nach 1800 s FET 160 °C, TH20 88 °C

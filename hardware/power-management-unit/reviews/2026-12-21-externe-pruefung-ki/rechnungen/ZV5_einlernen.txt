@@ -1,0 +1,70 @@
+A. Einlernlauf nach dem Wortlaut des Vertrags: arbeiten bis zum Herunterfahren (Stufe 3). "Abwurf" = Motion-Gate öffnet ohne ARMS_PARKED
+  bester neu 25 C        ruhig, mittlerer Arm   Abwürfe   1, erster bei  2.8 % Rest (Stufe 3); Ruf bei  6.7 %; Stufe 3 bei 2.8 %; gemessen 16.16 Ah, wirklich 16.99 Ah; Vollpunkte 3; 4.0 h
+  bester neu 25 C        ruhig, schwerer Arm    Abwürfe   1, erster bei  2.8 % Rest (Einbruch-Stopp); Ruf bei  6.2 %; Stufe 3 bei 2.8 %; gemessen 16.07 Ah, wirklich 16.99 Ah; Vollpunkte 2; 2.6 h
+  bester neu 25 C        zügig, mittlerer Arm   Abwürfe   1, erster bei  2.9 % Rest (Einbruch-Stopp); Ruf bei  6.1 %; Stufe 3 bei 2.9 %; gemessen 16.02 Ah, wirklich 16.97 Ah; Vollpunkte 5; 2.6 h
+  bester neu 25 C        zügig, schwerer Arm    Abwürfe  14, erster bei  4.4 % Rest (Einbruch-Stopp); Ruf bei  6.0 %; Stufe 3 bei 2.9 %; gemessen 15.57 Ah, wirklich 16.96 Ah; Vollpunkte 3; 1.4 h
+  typisch neu 25 C       ruhig, mittlerer Arm   Abwürfe   1, erster bei  3.0 % Rest (Stufe 3); Ruf bei  7.8 %; Stufe 3 bei 3.0 %; gemessen 16.34 Ah, wirklich 16.95 Ah; Vollpunkte 2; 3.9 h
+  typisch neu 25 C       ruhig, schwerer Arm    Abwürfe   3, erster bei  3.3 % Rest (Einbruch-Stopp); Ruf bei  7.8 %; Stufe 3 bei 3.0 %; gemessen 16.93 Ah, wirklich 16.94 Ah; Vollpunkte 1; 2.6 h
+  typisch neu 25 C       zügig, mittlerer Arm   Abwürfe   8, erster bei  3.7 % Rest (Einbruch-Stopp); Ruf bei  7.6 %; Stufe 3 bei 3.1 %; gemessen 16.91 Ah, wirklich 16.93 Ah; Vollpunkte 1; 2.6 h
+  typisch neu 25 C       zügig, schwerer Arm    Abwürfe  60, erster bei 10.5 % Rest (Einbruch-Stopp); Ruf bei  8.5 %; Stufe 3 bei 3.0 %; gemessen 16.27 Ah, wirklich 16.94 Ah; Vollpunkte 3; 1.5 h
+  typisch gealtert 25 C  ruhig, mittlerer Arm   Abwürfe   1, erster bei  3.2 % Rest (Stufe 3); Ruf bei  8.8 %; Stufe 3 bei 3.2 %; gemessen 16.89 Ah, wirklich 16.90 Ah; Vollpunkte 1; 3.9 h
+  typisch gealtert 25 C  ruhig, schwerer Arm    Abwürfe  16, erster bei  3.7 % Rest (Einbruch-Stopp); Ruf bei  9.1 %; Stufe 3 bei 3.2 %; gemessen 16.90 Ah, wirklich 16.92 Ah; Vollpunkte 1; 2.6 h
+  typisch gealtert 25 C  zügig, mittlerer Arm   Abwürfe  21, erster bei  4.6 % Rest (Einbruch-Stopp); Ruf bei  9.3 %; Stufe 3 bei 3.2 %; gemessen 16.90 Ah, wirklich 16.91 Ah; Vollpunkte 1; 2.6 h
+  typisch gealtert 25 C  zügig, schwerer Arm    Abwürfe 115, erster bei 14.6 % Rest (Einbruch-Stopp); Ruf bei  9.7 %; Stufe 3 bei 3.1 %; gemessen 16.90 Ah, wirklich 16.92 Ah; Vollpunkte 1; 1.5 h
+  typisch gealtert 0 C   ruhig, mittlerer Arm   Abwürfe   1, erster bei  3.9 % Rest (Stufe 3); Ruf bei 10.9 %; Stufe 3 bei 3.9 %; gemessen 16.77 Ah, wirklich 16.78 Ah; Vollpunkte 1; 3.9 h
+  typisch gealtert 0 C   ruhig, schwerer Arm    Abwürfe  59, erster bei  4.7 % Rest (Einbruch-Stopp); Ruf bei 12.0 %; Stufe 3 bei 3.4 %; gemessen 16.87 Ah, wirklich 16.88 Ah; Vollpunkte 1; 2.6 h
+  typisch gealtert 0 C   zügig, mittlerer Arm   Abwürfe  83, erster bei  8.5 % Rest (Einbruch-Stopp); Ruf bei 11.7 %; Stufe 3 bei 3.3 %; gemessen 16.87 Ah, wirklich 16.88 Ah; Vollpunkte 1; 2.6 h
+  typisch gealtert 0 C   zügig, schwerer Arm    Abwürfe 292, erster bei 27.3 % Rest (Einbruch-Stopp); Ruf bei 12.7 %; Stufe 3 bei 3.3 %; gemessen 16.87 Ah, wirklich 16.89 Ah; Vollpunkte 1; 1.8 h
+
+B. Abhilfe 1 (Empfehlung N44-01): Antriebe nie freigegeben, Entladung durch Rechner und Logik
+  bester neu 25 C         28 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.0 %, gemessen 16.95 Ah, wirklich 16.95 Ah, Dauer 21.1 h, Vollpunkte 1
+  bester neu 25 C         47 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 2.9 %, gemessen 16.95 Ah, wirklich 16.96 Ah, Dauer 12.6 h, Vollpunkte 1
+  bester neu 25 C         99 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 2.9 %, gemessen 16.97 Ah, wirklich 16.97 Ah, Dauer 6.0 h, Vollpunkte 1
+  typisch neu 25 C        28 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.0 %, gemessen 16.94 Ah, wirklich 16.94 Ah, Dauer 21.1 h, Vollpunkte 1
+  typisch neu 25 C        47 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.0 %, gemessen 16.94 Ah, wirklich 16.94 Ah, Dauer 12.6 h, Vollpunkte 1
+  typisch neu 25 C        99 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.0 %, gemessen 16.93 Ah, wirklich 16.94 Ah, Dauer 6.0 h, Vollpunkte 1
+  typisch gealtert 25 C   28 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.1 %, gemessen 16.93 Ah, wirklich 16.93 Ah, Dauer 21.1 h, Vollpunkte 1
+  typisch gealtert 25 C   47 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.1 %, gemessen 16.93 Ah, wirklich 16.93 Ah, Dauer 12.5 h, Vollpunkte 1
+  typisch gealtert 25 C   99 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.2 %, gemessen 16.91 Ah, wirklich 16.92 Ah, Dauer 5.9 h, Vollpunkte 1
+  typisch gealtert 0 C    28 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.2 %, gemessen 16.91 Ah, wirklich 16.92 Ah, Dauer 21.0 h, Vollpunkte 1
+  typisch gealtert 0 C    47 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.3 %, gemessen 16.89 Ah, wirklich 16.90 Ah, Dauer 12.5 h, Vollpunkte 1
+  typisch gealtert 0 C    99 W: Abwürfe 0, Einbruch-Stopps 0, Stufe 3 bei 3.5 %, gemessen 16.84 Ah, wirklich 16.85 Ah, Dauer 5.9 h, Vollpunkte 1
+
+C. Abhilfe 2 (eigene): arbeiten bis zum Ruf GO_TO_DOCK, dann Arme ablegen und Antriebe geplant sperren, Rest durch Rechner und Logik
+  bester neu 25 C        ruhig, mittlerer Arm   Abwürfe   0; Ruf bei  6.7 %; Stufe 3 bei 2.9 %; gemessen 16.13 Ah, wirklich 16.96 Ah; 4.2 h
+  bester neu 25 C        ruhig, schwerer Arm    Abwürfe   0; Ruf bei  6.2 %; Stufe 3 bei 2.9 %; gemessen 16.04 Ah, wirklich 16.96 Ah; 2.9 h
+  bester neu 25 C        zügig, mittlerer Arm   Abwürfe   0; Ruf bei  6.1 %; Stufe 3 bei 2.9 %; gemessen 16.02 Ah, wirklich 16.96 Ah; 2.8 h
+  bester neu 25 C        zügig, schwerer Arm    Abwürfe   0; Ruf bei  6.0 %; Stufe 3 bei 2.9 %; gemessen 15.57 Ah, wirklich 16.96 Ah; 1.6 h
+  typisch neu 25 C       ruhig, mittlerer Arm   Abwürfe   0; Ruf bei  7.8 %; Stufe 3 bei 3.0 %; gemessen 16.33 Ah, wirklich 16.94 Ah; 4.2 h
+  typisch neu 25 C       ruhig, schwerer Arm    Abwürfe   0; Ruf bei  7.8 %; Stufe 3 bei 3.0 %; gemessen 16.93 Ah, wirklich 16.94 Ah; 3.0 h
+  typisch neu 25 C       zügig, mittlerer Arm   Abwürfe   0; Ruf bei  7.6 %; Stufe 3 bei 3.0 %; gemessen 16.93 Ah, wirklich 16.94 Ah; 2.9 h
+  typisch neu 25 C       zügig, schwerer Arm    Abwürfe   2, erster bei 10.5 %; Ruf bei  8.5 %; Stufe 3 bei 3.0 %; gemessen 16.27 Ah, wirklich 16.94 Ah; 1.9 h
+  typisch gealtert 25 C  ruhig, mittlerer Arm   Abwürfe   0; Ruf bei  8.8 %; Stufe 3 bei 3.1 %; gemessen 16.92 Ah, wirklich 16.93 Ah; 4.2 h
+  typisch gealtert 25 C  ruhig, schwerer Arm    Abwürfe   0; Ruf bei  9.1 %; Stufe 3 bei 3.1 %; gemessen 16.91 Ah, wirklich 16.93 Ah; 3.0 h
+  typisch gealtert 25 C  zügig, mittlerer Arm   Abwürfe   0; Ruf bei  9.3 %; Stufe 3 bei 3.1 %; gemessen 16.91 Ah, wirklich 16.93 Ah; 3.0 h
+  typisch gealtert 25 C  zügig, schwerer Arm    Abwürfe   9, erster bei 14.6 %; Ruf bei  9.7 %; Stufe 3 bei 3.1 %; gemessen 16.91 Ah, wirklich 16.93 Ah; 1.9 h
+  typisch gealtert 0 C   ruhig, mittlerer Arm   Abwürfe   0; Ruf bei 10.9 %; Stufe 3 bei 3.3 %; gemessen 16.88 Ah, wirklich 16.89 Ah; 4.3 h
+  typisch gealtert 0 C   ruhig, schwerer Arm    Abwürfe   0; Ruf bei 12.0 %; Stufe 3 bei 3.3 %; gemessen 16.87 Ah, wirklich 16.89 Ah; 3.2 h
+  typisch gealtert 0 C   zügig, mittlerer Arm   Abwürfe   0; Ruf bei 11.7 %; Stufe 3 bei 3.3 %; gemessen 16.88 Ah, wirklich 16.89 Ah; 3.1 h
+  typisch gealtert 0 C   zügig, schwerer Arm    Abwürfe  31, erster bei 27.3 %; Ruf bei 12.7 %; Stufe 3 bei 3.3 %; gemessen 16.87 Ah, wirklich 16.89 Ah; 2.2 h
+
+D. N44-02: Fahrt 60 s / Halt 30 s im Wechsel, Kapazität 0 (Werkszustand), ab 20 % Ladung: verschwindet GO_TO_DOCK wieder?
+  bester neu 25 C             5 A: Ruf erstmals bei  6.9 %, verschwindet 1-mal, insgesamt 10.1 min gesetzt und 0.48 min weg (längste Lücke  29 s); höchste Ruhespannung nach dem Ruf 33.05 V; UV_DOCK 2-mal
+  bester neu 25 C            10 A: Ruf erstmals bei  7.5 %, verschwindet 2-mal, insgesamt  4.7 min gesetzt und 2.21 min weg (längste Lücke  84 s); höchste Ruhespannung nach dem Ruf 33.39 V; UV_DOCK 3-mal
+  bester neu 25 C            19 A: Ruf erstmals bei  6.8 %, verschwindet 2-mal, insgesamt  3.8 min gesetzt und 1.24 min weg (längste Lücke  60 s); höchste Ruhespannung nach dem Ruf 33.67 V; UV_DOCK 3-mal
+  typisch neu 25 C            5 A: Ruf erstmals bei  8.1 %, verschwindet 1-mal, insgesamt 12.5 min gesetzt und 0.81 min weg (längste Lücke  49 s); höchste Ruhespannung nach dem Ruf 33.07 V; UV_DOCK 2-mal
+  typisch neu 25 C           10 A: Ruf erstmals bei  7.7 %, verschwindet 1-mal, insgesamt  8.0 min gesetzt und 0.09 min weg (längste Lücke   6 s); höchste Ruhespannung nach dem Ruf 33.08 V; UV_DOCK 2-mal
+  typisch neu 25 C           19 A: Ruf erstmals bei  8.7 %, verschwindet 1-mal, insgesamt 11.1 min gesetzt und 0.85 min weg (längste Lücke  51 s); höchste Ruhespannung nach dem Ruf 33.43 V; UV_DOCK 2-mal
+  typisch gealtert 25 C       5 A: Ruf erstmals bei  8.8 %, verschwindet 1-mal, insgesamt 14.1 min gesetzt und 0.48 min weg (längste Lücke  29 s); höchste Ruhespannung nach dem Ruf 33.03 V; UV_DOCK 2-mal
+  typisch gealtert 25 C      10 A: Ruf erstmals bei  9.3 %, verschwindet 0-mal, insgesamt 11.6 min gesetzt und 0.00 min weg (längste Lücke   0 s); höchste Ruhespannung nach dem Ruf 33.00 V; UV_DOCK 1-mal
+  typisch gealtert 25 C      19 A: Ruf erstmals bei 10.6 %, verschwindet 1-mal, insgesamt 19.9 min gesetzt und 0.62 min weg (längste Lücke  37 s); höchste Ruhespannung nach dem Ruf 33.31 V; UV_DOCK 2-mal
+  typisch gealtert 0 C        5 A: Ruf erstmals bei 10.7 %, verschwindet 2-mal, insgesamt 17.2 min gesetzt und 0.89 min weg (längste Lücke  30 s); höchste Ruhespannung nach dem Ruf 33.12 V; UV_DOCK 3-mal
+  typisch gealtert 0 C       10 A: Ruf erstmals bei 12.9 %, verschwindet 3-mal, insgesamt 20.8 min gesetzt und 1.56 min weg (längste Lücke  40 s); höchste Ruhespannung nach dem Ruf 33.48 V; UV_DOCK 4-mal
+  typisch gealtert 0 C       19 A: Ruf erstmals bei 15.5 %, verschwindet 5-mal, insgesamt 31.5 min gesetzt und 13.42 min weg (längste Lücke 723 s); höchste Ruhespannung nach dem Ruf 33.67 V; UV_DOCK 6-mal
+  schlechteste neu 25 C       5 A: Ruf erstmals bei 10.5 %, verschwindet 2-mal, insgesamt 16.9 min gesetzt und 1.06 min weg (längste Lücke  34 s); höchste Ruhespannung nach dem Ruf 33.15 V; UV_DOCK 3-mal
+  schlechteste neu 25 C      10 A: Ruf erstmals bei 12.3 %, verschwindet 3-mal, insgesamt 19.5 min gesetzt und 1.12 min weg (längste Lücke  32 s); höchste Ruhespannung nach dem Ruf 33.34 V; UV_DOCK 4-mal
+  schlechteste neu 25 C      19 A: Ruf erstmals bei 15.0 %, verschwindet 4-mal, insgesamt 30.6 min gesetzt und 13.01 min weg (längste Lücke 710 s); höchste Ruhespannung nach dem Ruf 33.73 V; UV_DOCK 5-mal
+  mit 80 mOhm genau passend   5 A: Ruf erstmals bei  7.8 %, verschwindet 0-mal, insgesamt 12.6 min gesetzt und 0.00 min weg (längste Lücke   0 s); höchste Ruhespannung nach dem Ruf 32.99 V; UV_DOCK 1-mal
+  mit 80 mOhm genau passend  10 A: Ruf erstmals bei  7.8 %, verschwindet 0-mal, insgesamt  8.6 min gesetzt und 0.00 min weg (längste Lücke   0 s); höchste Ruhespannung nach dem Ruf 32.98 V; UV_DOCK 1-mal
+  mit 80 mOhm genau passend  19 A: Ruf erstmals bei  7.7 %, verschwindet 0-mal, insgesamt 13.4 min gesetzt und 0.00 min weg (längste Lücke   0 s); höchste Ruhespannung nach dem Ruf 32.96 V; UV_DOCK 1-mal
+  -> in 14 von 18 Fällen mindestens einmal weg

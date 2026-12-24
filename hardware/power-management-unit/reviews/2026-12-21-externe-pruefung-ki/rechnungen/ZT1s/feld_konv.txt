@@ -1,0 +1,12 @@
+h=0.50 mm: 193614 Knoten, 374607 Zweige (3185 senkrecht), 4 Teilnetze, 6 s
+h=0.50 CS   f=   60000: Leitung genau: Abgriff F 0.6267 mOhm 0.7096 nH, Abgriff B 0.6263 mOhm 0.7126 nH | Leitung im Raster 0.6253 mOhm 0.7077 nH | 46 Schritte Rest 5.9e-07 93 s
+Traceback (most recent call last):
+  File "A/rechnungen/ZT1s_feld_konv.py", line 11, in <module>
+    F = Feld(h, **kw); P = ports(F); k = messknoten(F)
+        ^^^^^^^^^^^^^
+  File "A/rechnungen/ZT1s_feld.py", line 61, in __init__
+    e[np.ix_(ex, ey)] = r; L = np.zeros(e.shape, np.int32); off = s.kn
+    ~^^^^^^^^^^^^^^^^
+ValueError: shape mismatch: value array of shape (1230,1140) could not be broadcast to indexing result of shape (1232,1140)
+h=0.30 mm: 525216 Knoten, 1028842 Zweige (5613 senkrecht), 4 Teilnetze, 17 s
+h=0.30 CS   f=   60000: Leitung genau: Abgriff F 0.6326 mOhm 0.7054 nH, Abgriff B 0.6323 mOhm 0.7090 nH | Leitung im Raster 0.6295 mOhm 0.6780 nH | 56 Schritte Rest 9.0e-07 456 s

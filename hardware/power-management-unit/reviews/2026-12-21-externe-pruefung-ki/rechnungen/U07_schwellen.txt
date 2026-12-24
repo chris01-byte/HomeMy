@@ -1,0 +1,783 @@
+A01  25 °C           28.078        29.056        30.408 |        28.220        30.211 |        28.129        30.331 V      Unterspannung AUS (fallend)
+A01  0–60 °C         28.030        29.056        30.460 |        28.208        30.207 |        28.125        30.335 V      Unterspannung AUS (fallend)
+A01  85 °C           27.995        29.056        30.498 |        28.212        30.209 |        28.108        30.355 V      Unterspannung AUS (fallend)
+A02  25 °C           30.817        31.695        33.423 |        30.951        33.176 |        30.869        33.341 V      Unterspannung EIN (steigend)
+A02  0–60 °C         30.764        31.695        33.480 |        30.952        33.205 |        30.869        33.342 V      Unterspannung EIN (steigend)
+A02  85 °C           30.726        31.695        33.521 |        30.940        33.205 |        30.838        33.363 V      Unterspannung EIN (steigend)
+A03  25 °C            0.000         0.014         0.271 |         0.001         0.256 |         0.000         0.270 V      Zuschlag auf A01/A02 durch Leckstrom von C6 (obere Schranke)
+A03  0–60 °C          0.000         0.014         1.065 |         0.001         0.743 |         0.000         0.961 V      Zuschlag auf A01/A02 durch Leckstrom von C6 (obere Schranke)
+A03  85 °C            0.000         0.141         2.834 |         0.008         2.680 |         0.000         2.822 V      Zuschlag auf A01/A02 durch Leckstrom von C6 (obere Schranke)
+A04  25 °C              320           419           520 |           323           516 |           323           516 ms     Zeitkonstante Unterspannungsfilter (R25||R26)·C6
+A04  0–60 °C            272           419           599 |           312           534 |           313           534 ms     Zeitkonstante Unterspannungsfilter (R25||R26)·C6
+A04  85 °C              272           419           599 |           285           576 |           284           577 ms     Zeitkonstante Unterspannungsfilter (R25||R26)·C6
+A05  25 °C              227           418           663 |           266           588 |           247           622 ms     Verzögerung Unterspannung bei Sprung 36 → 25 V
+A05  0–60 °C            190           418           772 |           264           596 |           243           630 ms     Verzögerung Unterspannung bei Sprung 36 → 25 V
+A05  85 °C              188           418           779 |           246           638 |           224           680 ms     Verzögerung Unterspannung bei Sprung 36 → 25 V
+A06  25 °C              204           529          1172 |           260           932 |           232          1045 ms     Verzögerung Unterspannung bei Sprung 33 → 27,5 V
+A06  0–60 °C            168           529          1401 |           261           939 |           228          1052 ms     Verzögerung Unterspannung bei Sprung 33 → 27,5 V
+A06  85 °C              165           529          1442 |           248           993 |           213          1125 ms     Verzögerung Unterspannung bei Sprung 33 → 27,5 V
+A07  25 °C               78           130           189 |            89           173 |            83           180 ms     Verzögerung Unterspannung bei Sprung 36 → 10 V
+A07  0–60 °C             65           130           219 |            88           176 |            82           183 ms     Verzögerung Unterspannung bei Sprung 36 → 10 V
+A07  85 °C               65           130           220 |            81           189 |            76           197 ms     Verzögerung Unterspannung bei Sprung 36 → 10 V
+A08  25 °C    nicht möglich           5.0           7.0 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Entprellung UVLO bis HGATE
+A08  0–60 °C  nicht möglich           5.0           7.0 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Entprellung UVLO bis HGATE
+A08  85 °C    nicht möglich           5.0           7.0 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Entprellung UVLO bis HGATE
+A09  25 °C           43.321        44.557        46.985 |        43.513        46.665 |        43.398        46.862 V      Überspannung AUS (steigend)
+A09  0–60 °C         43.247        44.557        47.066 |        43.509        46.667 |        43.391        46.869 V      Überspannung AUS (steigend)
+A09  85 °C           43.193        44.557        47.124 |        43.494        46.653 |        43.352        46.896 V      Überspannung AUS (steigend)
+A10  25 °C           39.471        40.847        42.747 |        39.657        42.467 |        39.545        42.641 V      Überspannung wieder frei (fallend)
+A10  0–60 °C         39.403        40.847        42.821 |        39.666        42.469 |        39.543        42.642 V      Überspannung wieder frei (fallend)
+A10  85 °C           39.354        40.847        42.874 |        39.658        42.468 |        39.508        42.669 V      Überspannung wieder frei (fallend)
+A11  25 °C             0.16          0.38          1.06 |          0.20          0.89 |          0.18          0.98 ms     Verzögerung Überspannung bei Sprung 42 → 50 V
+A11  0–60 °C           0.13          0.38          1.26 |          0.21          0.90 |          0.18          0.99 ms     Verzögerung Überspannung bei Sprung 42 → 50 V
+A11  85 °C             0.12          0.38          1.28 |          0.19          0.94 |          0.17          1.07 ms     Verzögerung Überspannung bei Sprung 42 → 50 V
+A12  25 °C             71.0          81.2          88.9 |          72.3          87.7 |          71.4          88.5 A      Überstrom, Rechenweg des Herstellers (nur Schwellenspannung)
+A12  0–60 °C           70.6          81.2          89.4 |          72.2          87.6 |          71.4          88.5 A      Überstrom, Rechenweg des Herstellers (nur Schwellenspannung)
+A12  85 °C             70.4          81.2          89.7 |          72.3          87.8 |          71.2          88.7 A      Überstrom, Rechenweg des Herstellers (nur Schwellenspannung)
+A13  25 °C             61.7          81.2         101.8 |          69.5          92.5 |          64.5          98.4 A      Überstrom, mit Spiegel- und Offsetfehler
+A13  0–60 °C           61.4          81.2         102.3 |          69.6          92.4 |          64.5          98.5 A      Überstrom, mit Spiegel- und Offsetfehler
+A13  85 °C             61.2          81.2         102.7 |          69.6          92.5 |          64.5          98.3 A      Überstrom, mit Spiegel- und Offsetfehler
+A14  25 °C              337           457           741 |           368           640 |           349           705 ms     Überstromzeit bis FLT_N (setzt Fehlerspeicher, schaltet EN ab)
+A14  0–60 °C            330           457           762 |           369           644 |           349           706 ms     Überstromzeit bis FLT_N (setzt Fehlerspeicher, schaltet EN ab)
+A14  85 °C              345           474           777 |           381           664 |           360           731 ms     Überstromzeit bis FLT_N (setzt Fehlerspeicher, schaltet EN ab)
+A15  25 °C              357           502           881 |           399           723 |           373           826 ms     Überstromzeit bis HGATE aus durch U1 selbst
+A15  0–60 °C            350           502           905 |           398           727 |           372           828 ms     Überstromzeit bis HGATE aus durch U1 selbst
+A15  85 °C              366           520           923 |           413           751 |           385           858 ms     Überstromzeit bis HGATE aus durch U1 selbst
+A16  25 °C            103.1         120.3         133.0 |         108.4         128.7 |         104.6         131.7 A      Kurzschluss
+A16  0–60 °C          102.6         120.3         133.6 |         108.2         128.8 |         104.5         131.7 A      Kurzschluss
+A16  85 °C            102.3         120.3         134.0 |         108.3         129.0 |         104.5         131.8 A      Kurzschluss
+A17  25 °C              3.5           7.2           9.3 |           3.8           9.1 |           3.5           9.3 µs     Kurzschluss: Filter R23·C5 plus Laufzeit U1
+A17  0–60 °C            3.5           7.2           9.3 |           3.8           9.1 |           3.5           9.3 µs     Kurzschluss: Filter R23·C5 plus Laufzeit U1
+A17  85 °C              3.5           7.2           9.3 |           3.8           9.1 |           3.5           9.3 µs     Kurzschluss: Filter R23·C5 plus Laufzeit U1
+A18  25 °C               13            35            70 |            17            55 |            14            65 A      Rückstrom, schneller Komparator
+A18  0–60 °C             10            35            79 |            15            58 |            12            69 A      Rückstrom, schneller Komparator
+A18  85 °C                9            24            47 |            12            38 |             9            44 A      Rückstrom, schneller Komparator
+A19  25 °C    nicht möglich          0.50          0.95 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Rückstrom: Laufzeit DGATE aus
+A19  0–60 °C  nicht möglich          0.50          0.95 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Rückstrom: Laufzeit DGATE aus
+A19  85 °C    nicht möglich          0.50          0.95 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Rückstrom: Laufzeit DGATE aus
+A20  25 °C                9            34            60 |            13            49 |            10            56 A      Durchlassregelung: unterhalb dieses Stroms regelt U1 auf 10,4 mV
+A20  0–60 °C              7            34            67 |            12            51 |             9            60 A      Durchlassregelung: unterhalb dieses Stroms regelt U1 auf 10,4 mV
+A20  85 °C                6            23            40 |             9            33 |             7            38 A      Durchlassregelung: unterhalb dieses Stroms regelt U1 auf 10,4 mV
+A21  25 °C               18            56           240 |            25           153 |            19           223 ms     Rückstrom unter A18: Zeit, bis der Regler die Gates Q4–Q6 entladen hat
+A21  0–60 °C             18            56           240 |            25           154 |            19           223 ms     Rückstrom unter A18: Zeit, bis der Regler die Gates Q4–Q6 entladen hat
+A21  85 °C               18            56           240 |            25           156 |            19           223 ms     Rückstrom unter A18: Zeit, bis der Regler die Gates Q4–Q6 entladen hat
+A22  25 °C              150           177           200 |           152           199 |           150           200 mV     Durchlass wieder ein V(AC_FWD)
+A22  0–60 °C            150           177           200 |           152           199 |           150           200 mV     Durchlass wieder ein V(AC_FWD)
+A22  85 °C              150           177           200 |           151           199 |           150           200 mV     Durchlass wieder ein V(AC_FWD)
+A23  25 °C             1.59          1.66          1.74 |          1.61          1.72 |          1.60          1.73 V      Pegel MAIN_EN bei AON_WAKE_EN = high
+A23  0–60 °C           1.55          1.66          1.78 |          1.58          1.75 |          1.57          1.76 V      Pegel MAIN_EN bei AON_WAKE_EN = high
+A23  85 °C             1.54          1.66          1.79 |          1.58          1.75 |          1.56          1.77 V      Pegel MAIN_EN bei AON_WAKE_EN = high
+A24  25 °C    nicht möglich          0.80          1.05 | nicht möglich nicht möglich | nicht möglich nicht möglich V      EN-Schwelle steigend (fallend ≥ 0,41 V, typ. 0,7 V)
+A24  0–60 °C  nicht möglich          0.80          1.05 | nicht möglich nicht möglich | nicht möglich nicht möglich V      EN-Schwelle steigend (fallend ≥ 0,41 V, typ. 0,7 V)
+A24  85 °C    nicht möglich          0.80          1.05 | nicht möglich nicht möglich | nicht möglich nicht möglich V      EN-Schwelle steigend (fallend ≥ 0,41 V, typ. 0,7 V)
+A25  25 °C             1.14          2.59          6.95 |          1.53          5.04 |          1.30          6.17 ms     Einschaltverzug bis Gatetreiber bereit (175 µs + C2·V(CAP_UVLOR)/I(CAP))
+A25  0–60 °C           0.98          2.59          7.96 |          1.51          5.04 |          1.29          6.24 ms     Einschaltverzug bis Gatetreiber bereit (175 µs + C2·V(CAP_UVLOR)/I(CAP))
+A25  85 °C             0.98          2.59          7.96 |          1.43          5.29 |          1.22          6.53 ms     Einschaltverzug bis Gatetreiber bereit (175 µs + C2·V(CAP_UVLOR)/I(CAP))
+A26  25 °C              2.2           6.5          16.3 |           3.7          11.6 |           2.6          14.9 ms     Anstieg SYS_BUS: Gateladung Q1–Q3 bis Vollspannung 36 V
+A26  0–60 °C            2.2           6.5          16.3 |           3.7          11.6 |           2.6          14.9 ms     Anstieg SYS_BUS: Gateladung Q1–Q3 bis Vollspannung 36 V
+A26  85 °C              2.2           6.5          16.3 |           3.7          11.6 |           2.6          14.9 ms     Anstieg SYS_BUS: Gateladung Q1–Q3 bis Vollspannung 36 V
+A27  25 °C              5.4           6.6           7.9 |           5.5           7.8 |           5.4           7.9 V      Ladungspumpe: Unterspannung CAP–VS steigend
+A27  0–60 °C            5.4           6.6           7.9 |           5.5           7.8 |           5.4           7.9 V      Ladungspumpe: Unterspannung CAP–VS steigend
+A27  85 °C              5.4           6.6           7.9 |           5.5           7.8 |           5.4           7.9 V      Ladungspumpe: Unterspannung CAP–VS steigend
+A28  25 °C              2.4           2.6           2.9 |           2.4           2.9 |           2.4           2.9 V      VS-Einschaltschwelle steigend
+A28  0–60 °C            2.4           2.6           2.9 |           2.4           2.9 |           2.4           2.9 V      VS-Einschaltschwelle steigend
+A28  85 °C              2.4           2.6           2.9 |           2.4           2.9 |           2.4           2.9 V      VS-Einschaltschwelle steigend
+A29  25 °C             0.43          0.61          0.86 |          0.46          0.79 |          0.45          0.82 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (42 V)
+A29  0–60 °C           0.37          0.61          0.99 |          0.45          0.81 |          0.44          0.84 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (42 V)
+A29  85 °C             0.37          0.61          0.99 |          0.41          0.87 |          0.40          0.90 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (42 V)
+A30  25 °C             0.64          0.92          1.43 |          0.68          1.26 |          0.66          1.34 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (36 V)
+A30  0–60 °C           0.54          0.92          1.65 |          0.67          1.29 |          0.65          1.36 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (36 V)
+A30  85 °C             0.54          0.92          1.66 |          0.61          1.37 |          0.60          1.46 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (36 V)
+A31  25 °C             0.78          1.17          2.21 |          0.85          1.80 |          0.82          1.98 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (34 V)
+A31  0–60 °C           0.66          1.17          2.60 |          0.83          1.82 |          0.80          2.01 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (34 V)
+A31  85 °C             0.65          1.17          2.65 |          0.76          1.91 |          0.74          2.16 s      Wartezeit nach dem Anstecken des Akkus, bis U1 einschalten kann (34 V)
+A32  25 °C             0.15          0.17          0.21 |          0.15          0.21 |          0.15          0.21 V      Verschiebung von A01/A02 durch Masseversatz bei 50 A (150 A: +0,48…+0,54 V)
+A32  0–60 °C           0.15          0.17          0.21 |          0.15          0.21 |          0.15          0.21 V      Verschiebung von A01/A02 durch Masseversatz bei 50 A (150 A: +0,48…+0,54 V)
+A32  85 °C             0.15          0.17          0.21 |          0.15          0.21 |          0.15          0.21 V      Verschiebung von A01/A02 durch Masseversatz bei 50 A (150 A: +0,48…+0,54 V)
+A33  25 °C             0.21          0.22          0.28 |          0.21          0.28 |          0.21          0.28 V      Verschiebung von A09/A10 durch Masseversatz bei 50 A (150 A: +0,66 V)
+A33  0–60 °C           0.21          0.22          0.28 |          0.21          0.28 |          0.21          0.28 V      Verschiebung von A09/A10 durch Masseversatz bei 50 A (150 A: +0,66 V)
+A33  85 °C             0.21          0.22          0.28 |          0.21          0.28 |          0.21          0.28 V      Verschiebung von A09/A10 durch Masseversatz bei 50 A (150 A: +0,66 V)
+A34  25 °C             58.1          76.5          96.6 |          65.7          87.7 |          60.7          93.3 A      Überstrom, Rückfallschwelle: Zeitglied läuft weiter, bis der Strom darunter fällt
+A34  0–60 °C           57.7          76.5          97.1 |          65.7          87.5 |          60.7          93.2 A      Überstrom, Rückfallschwelle: Zeitglied läuft weiter, bis der Strom darunter fällt
+A34  85 °C             57.5          76.5          97.5 |          65.4          87.5 |          60.7          93.4 A      Überstrom, Rückfallschwelle: Zeitglied läuft weiter, bis der Strom darunter fällt
+A35  25 °C    nicht möglich           3.0 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Fehlermeldung FLT_N nach Unter- oder Überspannung
+A35  0–60 °C  nicht möglich           3.0 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Fehlermeldung FLT_N nach Unter- oder Überspannung
+A35  85 °C    nicht möglich           3.0 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Fehlermeldung FLT_N nach Unter- oder Überspannung
+A36  25 °C    nicht möglich           4.0           4.6 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Kurzschluss beim Einschalten: Abschaltverzug
+A36  0–60 °C  nicht möglich           4.0           4.6 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Kurzschluss beim Einschalten: Abschaltverzug
+A36  85 °C    nicht möglich           4.0           4.6 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Kurzschluss beim Einschalten: Abschaltverzug
+A37  25 °C             2.20          2.45          2.70 |          2.21          2.68 |          2.20          2.70 V      Betriebsspannung U1 am Pin A: Einschalten (Ausschalten 2,0/2,25/2,45 V)
+A37  0–60 °C           2.20          2.45          2.70 |          2.22          2.68 |          2.20          2.70 V      Betriebsspannung U1 am Pin A: Einschalten (Ausschalten 2,0/2,25/2,45 V)
+A37  85 °C             2.20          2.45          2.70 |          2.21          2.69 |          2.20          2.70 V      Betriebsspannung U1 am Pin A: Einschalten (Ausschalten 2,0/2,25/2,45 V)
+B01  25 °C             57.7          61.2          63.8 |          58.4          63.2 |          57.9          63.6 A      Überstrom
+B01  0–60 °C           57.4          61.2          64.1 |          58.3          63.3 |          57.9          63.6 A      Überstrom
+B01  85 °C             57.2          61.2          64.3 |          58.3          63.4 |          57.7          63.8 A      Überstrom
+B02  25 °C              114           144           189 |           123           172 |           117           183 ms     Überstromzeit bis FLT_I (löscht Freigabe-Latch U27, schaltet INP ab)
+B02  0–60 °C            112           144           194 |           123           173 |           117           185 ms     Überstromzeit bis FLT_I (löscht Freigabe-Latch U27, schaltet INP ab)
+B02  85 °C              117           149           198 |           128           178 |           121           190 ms     Überstromzeit bis FLT_I (löscht Freigabe-Latch U27, schaltet INP ab)
+B03  25 °C              124           158           206 |           135           188 |           127           200 ms     Überstromzeit bis PD low durch U2 selbst
+B03  0–60 °C            121           158           212 |           135           189 |           127           201 ms     Überstromzeit bis PD low durch U2 selbst
+B03  85 °C              127           164           216 |           139           194 |           132           207 ms     Überstromzeit bis PD low durch U2 selbst
+B04  25 °C             86.5         100.0         113.7 |          88.1         111.9 |          86.9         113.3 A      Kurzschluss
+B04  0–60 °C           86.2         100.0         114.2 |          87.9         111.8 |          86.9         113.3 A      Kurzschluss
+B04  85 °C             85.9         100.0         114.5 |          88.1         112.0 |          86.7         113.5 A      Kurzschluss
+B05  25 °C              2.6           6.7           7.9 |           3.0           7.7 |           2.7           7.8 µs     Kurzschluss: Filter R32·C12 plus Laufzeit U2
+B05  0–60 °C            2.6           6.7           7.9 |           3.0           7.7 |           2.7           7.8 µs     Kurzschluss: Filter R32·C12 plus Laufzeit U2
+B05  85 °C              2.6           6.7           7.9 |           3.0           7.7 |           2.7           7.8 µs     Kurzschluss: Filter R32·C12 plus Laufzeit U2
+B06  25 °C            25.91         26.21         26.79 |         25.98         26.67 |         25.94         26.74 V      Unterspannung U2 AUS (fallend)
+B06  0–60 °C          25.87         26.21         26.84 |         25.98         26.67 |         25.94         26.74 V      Unterspannung U2 AUS (fallend)
+B06  85 °C            25.84         26.21         26.87 |         25.96         26.68 |         25.91         26.76 V      Unterspannung U2 AUS (fallend)
+B07  25 °C            27.32         27.86         28.45 |         27.42         28.32 |         27.36         28.39 V      Unterspannung U2 EIN (steigend)
+B07  0–60 °C          27.28         27.86         28.49 |         27.42         28.32 |         27.36         28.40 V      Unterspannung U2 EIN (steigend)
+B07  85 °C            27.25         27.86         28.53 |         27.40         28.34 |         27.33         28.42 V      Unterspannung U2 EIN (steigend)
+B08  25 °C              245           333           433 |           248           428 |           248           428 ms     Zeitkonstante Unterspannungsfilter U2 (R35||R36)·C406
+B08  0–60 °C            208           333           498 |           242           440 |           242           440 ms     Zeitkonstante Unterspannungsfilter U2 (R35||R36)·C406
+B08  85 °C              208           333           498 |           220           475 |           220           475 ms     Zeitkonstante Unterspannungsfilter U2 (R35||R36)·C406
+B09  25 °C              349           522           757 |           369           719 |           366           727 ms     Einschaltverzug U2 nach SYS_BUS-Anstieg auf 36 V (MOTION_UVLO bis 1,18 V)
+B09  0–60 °C            296           522           874 |           362           733 |           359           741 ms     Einschaltverzug U2 nach SYS_BUS-Anstieg auf 36 V (MOTION_UVLO bis 1,18 V)
+B09  85 °C              295           522           876 |           330           792 |           329           799 ms     Einschaltverzug U2 nach SYS_BUS-Anstieg auf 36 V (MOTION_UVLO bis 1,18 V)
+B10  25 °C            28.57         29.24         29.91 |         28.78         29.68 |         28.66         29.81 V      Unterspannungs-Latch U5 AUS (fallend)
+B10  0–60 °C          28.35         29.24         30.14 |         28.71         29.76 |         28.54         29.93 V      Unterspannungs-Latch U5 AUS (fallend)
+B10  85 °C            28.25         29.24         30.25 |         28.60         29.87 |         28.41         30.07 V      Unterspannungs-Latch U5 AUS (fallend)
+B11  25 °C            28.69         29.38         30.03 |         28.92         29.82 |         28.79         29.94 V      Unterspannungs-Latch U5 frei (steigend)
+B11  0–60 °C          28.47         29.38         30.26 |         28.85         29.89 |         28.67         30.07 V      Unterspannungs-Latch U5 frei (steigend)
+B11  85 °C            28.36         29.38         30.37 |         28.73         30.01 |         28.54         30.20 V      Unterspannungs-Latch U5 frei (steigend)
+B12  25 °C             0.00          0.00          0.08 |          0.00          0.08 |          0.00          0.08 V      Zuschlag auf B10/B11 durch Leckstrom von C401 (obere Schranke)
+B12  0–60 °C           0.00          0.00          0.33 |          0.00          0.23 |          0.00          0.30 V      Zuschlag auf B10/B11 durch Leckstrom von C401 (obere Schranke)
+B12  85 °C             0.00          0.04          0.88 |          0.00          0.84 |          0.00          0.88 V      Zuschlag auf B10/B11 durch Leckstrom von C401 (obere Schranke)
+B13  25 °C              106           136           169 |           107           168 |           107           168 ms     Zeitkonstante Filter U5 (R62||R63)·C401
+B13  0–60 °C             90           136           195 |           103           174 |           103           174 ms     Zeitkonstante Filter U5 (R62||R63)·C401
+B13  85 °C               90           136           195 |            94           188 |            94           188 ms     Zeitkonstante Filter U5 (R62||R63)·C401
+B14  25 °C               85           130           190 |            96           170 |            92           177 ms     Verzögerung U5 bei Sprung 36 → 25 V
+B14  0–60 °C             68           130           231 |            93           176 |            89           184 ms     Verzögerung U5 bei Sprung 36 → 25 V
+B14  85 °C               66           130           238 |            84           192 |            80           202 ms     Verzögerung U5 bei Sprung 36 → 25 V
+B15  25 °C               87           157           276 |           107           225 |            99           244 ms     Verzögerung U5 bei Sprung 33 → 27,5 V
+B15  0–60 °C             66           157           363 |           103           234 |            93           262 ms     Verzögerung U5 bei Sprung 33 → 27,5 V
+B15  85 °C               62           157           389 |            92           263 |            82           295 ms     Verzögerung U5 bei Sprung 33 → 27,5 V
+B16  25 °C               28            41            57 |            31            52 |            30            54 ms     Verzögerung U5 bei Sprung 36 → 10 V
+B16  0–60 °C             23            41            68 |            30            54 |            29            56 ms     Verzögerung U5 bei Sprung 36 → 10 V
+B16  85 °C               22            41            69 |            27            59 |            26            61 ms     Verzögerung U5 bei Sprung 36 → 10 V
+B17  25 °C              169           231           303 |           179           287 |           176           292 ms     Dauer der Unterspannungsmeldung von U5 nach dem Einschalten (36 V)
+B17  0–60 °C            141           231           356 |           173           298 |           171           301 ms     Dauer der Unterspannungsmeldung von U5 nach dem Einschalten (36 V)
+B17  85 °C              140           231           359 |           157           322 |           154           328 ms     Dauer der Unterspannungsmeldung von U5 nach dem Einschalten (36 V)
+B18  25 °C              240           342           470 |           260           433 |           254           445 ms     Dauer der Unterspannungsmeldung von U5 nach dem Einschalten (32 V)
+B18  0–60 °C            198           342           564 |           252           446 |           246           460 ms     Dauer der Unterspannungsmeldung von U5 nach dem Einschalten (32 V)
+B18  85 °C              196           342           577 |           229           487 |           222           504 ms     Dauer der Unterspannungsmeldung von U5 nach dem Einschalten (32 V)
+B19  25 °C             27.4          36.1          53.2 |          30.7          44.8 |          29.0          49.4 ms     Rampe MOTION_BUS 0 → 36 V
+B19  0–60 °C           27.3          36.1          53.4 |          30.7          44.9 |          28.9          49.5 ms     Rampe MOTION_BUS 0 → 36 V
+B19  85 °C             27.2          36.1          53.6 |          30.7          44.8 |          28.9          49.3 ms     Rampe MOTION_BUS 0 → 36 V
+B20  25 °C             0.68          1.00          1.31 |          0.80          1.18 |          0.73          1.25 A      Ladestrom je 1 mF Buskapazität während der Rampe
+B20  0–60 °C           0.67          1.00          1.32 |          0.81          1.17 |          0.73          1.25 A      Ladestrom je 1 mF Buskapazität während der Rampe
+B20  85 °C             0.67          1.00          1.32 |          0.80          1.17 |          0.73          1.25 A      Ladestrom je 1 mF Buskapazität während der Rampe
+B21  25 °C              423           617          1026 |           497           852 |           465           928 ms     Laden der Bootstrap-Kondensatoren C9 + C29 bis V(BST_UVLOR)
+B21  0–60 °C            360           617          1180 |           490           855 |           462           935 ms     Laden der Bootstrap-Kondensatoren C9 + C29 bis V(BST_UVLOR)
+B21  85 °C              360           617          1180 |           459           890 |           433           978 ms     Laden der Bootstrap-Kondensatoren C9 + C29 bis V(BST_UVLOR)
+B22  25 °C              140           150           160 |           141           159 |           140           160 °C     Übertemperatur an Q11 AUS
+B22  0–60 °C            140           150           160 |           141           159 |           140           160 °C     Übertemperatur an Q11 AUS
+B22  85 °C              140           150           160 |           141           159 |           140           160 °C     Übertemperatur an Q11 AUS
+B23  25 °C    nicht möglich nicht möglich           1.0 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Abschaltlaufzeit INP ↓ → PD ↓
+B23  0–60 °C  nicht möglich nicht möglich           1.0 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Abschaltlaufzeit INP ↓ → PD ↓
+B23  85 °C    nicht möglich nicht möglich           1.0 | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Abschaltlaufzeit INP ↓ → PD ↓
+B24  25 °C              0.0           3.5           6.0 |           0.2           5.9 |           0.0           6.0 µs     Abschaltlaufzeit UVLO ↓ → PD ↓
+B24  0–60 °C            0.0           3.5           6.0 |           0.2           5.9 |           0.0           6.0 µs     Abschaltlaufzeit UVLO ↓ → PD ↓
+B24  85 °C              0.0           3.5           6.0 |           0.2           5.9 |           0.0           6.0 µs     Abschaltlaufzeit UVLO ↓ → PD ↓
+B25  25 °C            10191         10465         10743 |         10266         10667 |         10235         10699 µV/A   Strommessung: Empfindlichkeit am ADC
+B25  0–60 °C          10126         10465         10811 |         10261         10673 |         10228         10705 µV/A   Strommessung: Empfindlichkeit am ADC
+B25  85 °C            10080         10465         10859 |         10233         10703 |         10194         10740 µV/A   Strommessung: Empfindlichkeit am ADC
+B26  25 °C             0.48          0.85          1.51 |          0.64          1.13 |          0.58          1.26 s      Motion-Gate bereit nach dem Einschalten des Systembusses (36 V): EN/UVLO und Bootstrap
+B26  0–60 °C           0.41          0.85          1.74 |          0.64          1.14 |          0.58          1.26 s      Motion-Gate bereit nach dem Einschalten des Systembusses (36 V): EN/UVLO und Bootstrap
+B26  85 °C             0.41          0.85          1.74 |          0.61          1.18 |          0.56          1.31 s      Motion-Gate bereit nach dem Einschalten des Systembusses (36 V): EN/UVLO und Bootstrap
+B27  25 °C             0.59          0.93          1.72 |          0.72          1.31 |          0.68          1.41 s      Motion-Gate bereit nach dem Einschalten des Systembusses (30 V): EN/UVLO und Bootstrap
+B27  0–60 °C           0.50          0.93          1.98 |          0.71          1.33 |          0.68          1.42 s      Motion-Gate bereit nach dem Einschalten des Systembusses (30 V): EN/UVLO und Bootstrap
+B27  85 °C             0.50          0.93          1.98 |          0.69          1.42 |          0.65          1.49 s      Motion-Gate bereit nach dem Einschalten des Systembusses (30 V): EN/UVLO und Bootstrap
+B29  25 °C             0.00          0.01          0.24 |          0.00          0.22 |          0.00          0.24 V      Zuschlag auf B06/B07 durch Leckstrom von C406 (obere Schranke)
+B29  0–60 °C           0.00          0.01          0.93 |          0.00          0.65 |          0.00          0.84 V      Zuschlag auf B06/B07 durch Leckstrom von C406 (obere Schranke)
+B29  85 °C             0.00          0.12          2.47 |          0.01          2.33 |          0.00          2.46 V      Zuschlag auf B06/B07 durch Leckstrom von C406 (obere Schranke)
+B30  25 °C              107           157           212 |           115           203 |           113           205 ms     Verzögerung Unterspannung U2 bei Sprung 36 → 10 V
+B30  0–60 °C             90           157           246 |           113           208 |           111           210 ms     Verzögerung Unterspannung U2 bei Sprung 36 → 10 V
+B30  85 °C               90           157           247 |           103           225 |           102           227 ms     Verzögerung Unterspannung U2 bei Sprung 36 → 10 V
+B28  25 °C               47            69           138 |            54           102 |            50           123 ms     Rampe MOTION_BUS 0 → 36 V mit gerade freigegebener Bootstrapspannung
+B28  0–60 °C             47            69           139 |            54           102 |            50           123 ms     Rampe MOTION_BUS 0 → 36 V mit gerade freigegebener Bootstrapspannung
+B28  85 °C               47            69           140 |            54           102 |            50           124 ms     Rampe MOTION_BUS 0 → 36 V mit gerade freigegebener Bootstrapspannung
+B31  25 °C    nicht möglich           260 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Dauer der Meldung FLT_I nach dem Abschalten (INP low)
+B31  0–60 °C  nicht möglich           260 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Dauer der Meldung FLT_I nach dem Abschalten (INP low)
+B31  85 °C    nicht möglich           260 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Dauer der Meldung FLT_I nach dem Abschalten (INP low)
+B32  25 °C    nicht möglich           512 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Selbsttätiger Neuversuch von U2 nach Übertemperatur
+B32  0–60 °C  nicht möglich           512 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Selbsttätiger Neuversuch von U2 nach Übertemperatur
+B32  85 °C    nicht möglich           512 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Selbsttätiger Neuversuch von U2 nach Übertemperatur
+C01  25 °C             2.77          2.98          3.19 |          2.78          3.18 |          2.77          3.19 A      PC-Abgang: Strombegrenzung I(OL) (R40)
+C01  0–60 °C           2.77          2.98          3.19 |          2.78          3.18 |          2.77          3.19 A      PC-Abgang: Strombegrenzung I(OL) (R40)
+C01  85 °C             2.76          2.98          3.20 |          2.78          3.17 |          2.77          3.19 A      PC-Abgang: Strombegrenzung I(OL) (R40)
+C02  25 °C             1.82          1.98          2.14 |          1.83          2.13 |          1.82          2.14 A      5-V-Abgang: Strombegrenzung I(OL) (R50)
+C02  0–60 °C           1.82          1.98          2.14 |          1.83          2.13 |          1.82          2.14 A      5-V-Abgang: Strombegrenzung I(OL) (R50)
+C02  85 °C             1.82          1.98          2.14 |          1.83          2.13 |          1.82          2.14 A      5-V-Abgang: Strombegrenzung I(OL) (R50)
+C03  25 °C             5.54          5.96          6.38 |          5.57          6.35 |          5.54          6.38 A      PC-Abgang: Pulsgrenze 2·I(OL) (erst nach PGOOD)
+C03  0–60 °C           5.53          5.96          6.39 |          5.57          6.35 |          5.54          6.38 A      PC-Abgang: Pulsgrenze 2·I(OL) (erst nach PGOOD)
+C03  85 °C             5.53          5.96          6.39 |          5.57          6.35 |          5.54          6.38 A      PC-Abgang: Pulsgrenze 2·I(OL) (erst nach PGOOD)
+C04  25 °C             3.64          3.96          4.28 |          3.66          4.26 |          3.64          4.28 A      5-V-Abgang: Pulsgrenze 2·I(OL)
+C04  0–60 °C           3.64          3.96          4.29 |          3.66          4.26 |          3.64          4.28 A      5-V-Abgang: Pulsgrenze 2·I(OL)
+C04  85 °C             3.63          3.96          4.29 |          3.66          4.26 |          3.64          4.28 A      5-V-Abgang: Pulsgrenze 2·I(OL)
+C05  25 °C    nicht möglich          8.94 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Schnellabschaltung I(FASTRIP) = 3·I(OL); I(SCP) 45 A
+C05  0–60 °C  nicht möglich          8.94 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Schnellabschaltung I(FASTRIP) = 3·I(OL); I(SCP) 45 A
+C05  85 °C    nicht möglich          8.94 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Schnellabschaltung I(FASTRIP) = 3·I(OL); I(SCP) 45 A
+C06  25 °C             20.0          25.5          31.0 |          20.3          30.7 |          20.0          31.0 ms     Dauer der Pulsgrenze t(CB)
+C06  0–60 °C           20.0          25.5          31.0 |          20.3          30.7 |          20.0          31.0 ms     Dauer der Pulsgrenze t(CB)
+C06  85 °C             20.0          25.5          31.0 |          20.3          30.7 |          20.0          31.0 ms     Dauer der Pulsgrenze t(CB)
+C07  25 °C              129           162           202 |           131           200 |           129           202 ms     Dauer der Strombegrenzung bis Abschalten t(CL)
+C07  0–60 °C            129           162           202 |           131           200 |           129           202 ms     Dauer der Strombegrenzung bis Abschalten t(CL)
+C07  85 °C              129           162           202 |           131           199 |           129           202 ms     Dauer der Strombegrenzung bis Abschalten t(CL)
+C08  25 °C             1.09          1.30          1.60 |          1.10          1.58 |          1.09          1.60 ms     FLT-Verzögerung in der Strombegrenzung
+C08  0–60 °C           1.09          1.30          1.60 |          1.10          1.58 |          1.09          1.60 ms     FLT-Verzögerung in der Strombegrenzung
+C08  85 °C             1.09          1.30          1.60 |          1.10          1.58 |          1.09          1.60 ms     FLT-Verzögerung in der Strombegrenzung
+C09  25 °C            23.56         24.12         24.68 |         23.66         24.58 |         23.61         24.64 V      Unterspannung EIN (steigend)
+C09  0–60 °C          23.52         24.12         24.72 |         23.66         24.58 |         23.60         24.64 V      Unterspannung EIN (steigend)
+C09  85 °C            23.50         24.12         24.75 |         23.65         24.59 |         23.58         24.66 V      Unterspannung EIN (steigend)
+C10  25 °C            21.84         22.55         23.19 |         21.94         23.09 |         21.88         23.15 V      Unterspannung AUS (fallend)
+C10  0–60 °C          21.80         22.55         23.23 |         21.95         23.09 |         21.88         23.15 V      Unterspannung AUS (fallend)
+C10  85 °C            21.78         22.55         23.25 |         21.94         23.10 |         21.86         23.17 V      Unterspannung AUS (fallend)
+C11  25 °C            48.30         49.44         50.59 |         48.50         50.38 |         48.38         50.50 V      Überspannung AUS (steigend)
+C11  0–60 °C          48.21         49.44         50.67 |         48.50         50.38 |         48.37         50.50 V      Überspannung AUS (steigend)
+C11  85 °C            48.16         49.44         50.74 |         48.48         50.39 |         48.33         50.55 V      Überspannung AUS (steigend)
+C12  25 °C            44.76         46.23         47.53 |         44.98         47.32 |         44.85         47.44 V      Überspannung wieder EIN (fallend, selbsttätig)
+C12  0–60 °C          44.68         46.23         47.61 |         44.98         47.33 |         44.84         47.45 V      Überspannung wieder EIN (fallend, selbsttätig)
+C12  85 °C            44.63         46.23         47.67 |         44.96         47.33 |         44.81         47.49 V      Überspannung wieder EIN (fallend, selbsttätig)
+C13  25 °C              8.5          11.0          14.0 |           8.7          13.8 |           8.5          14.0 µs     Überspannung: Laufzeit bis FLT
+C13  0–60 °C            8.5          11.0          14.0 |           8.7          13.8 |           8.5          14.0 µs     Überspannung: Laufzeit bis FLT
+C13  85 °C              8.5          11.0          14.0 |           8.6          13.8 |           8.5          14.0 µs     Überspannung: Laufzeit bis FLT
+C14  25 °C              0.5          13.5          26.9 |           4.3          22.7 |           1.1          25.9 V      Freigabe SHDN: Busspannung, ab der V(SHDN) die Schwelle erreicht
+C14  0–60 °C            0.4          13.5          27.1 |           4.4          22.6 |           1.1          25.9 V      Freigabe SHDN: Busspannung, ab der V(SHDN) die Schwelle erreicht
+C14  85 °C              0.4          13.5          27.2 |           4.2          22.7 |           1.1          25.8 V      Freigabe SHDN: Busspannung, ab der V(SHDN) die Schwelle erreicht
+C15  25 °C             3.72          3.79          3.86 |          3.72          3.86 |          3.72          3.86 V      Pegel V(SHDN) bei 50 V am Bus
+C15  0–60 °C           3.70          3.79          3.88 |          3.72          3.86 |          3.72          3.86 V      Pegel V(SHDN) bei 50 V am Bus
+C15  85 °C             3.68          3.79          3.90 |          3.70          3.88 |          3.70          3.88 V      Pegel V(SHDN) bei 50 V am Bus
+C16  25 °C             13.0          15.8          19.9 |          13.8          18.5 |          13.3          19.4 ms     Rampe am Ausgang 0 → 36 V (C20/C25 22 nF)
+C16  0–60 °C           13.0          15.8          20.0 |          13.8          18.5 |          13.3          19.4 ms     Rampe am Ausgang 0 → 36 V (C20/C25 22 nF)
+C16  85 °C             13.0          15.8          20.0 |          13.8          18.5 |          13.3          19.4 ms     Rampe am Ausgang 0 → 36 V (C20/C25 22 nF)
+C17  25 °C    nicht möglich          1.83 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Einschaltverzug 742 µs + 49,5·C(dVdT)
+C17  0–60 °C  nicht möglich          1.83 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Einschaltverzug 742 µs + 49,5·C(dVdT)
+C17  85 °C    nicht möglich          1.83 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Einschaltverzug 742 µs + 49,5·C(dVdT)
+C18  25 °C              136           145           154 |           136           153 |           136           154 °C     Thermische Regelung (Anlauf)
+C18  0–60 °C            136           145           154 |           137           153 |           136           154 °C     Thermische Regelung (Anlauf)
+C18  85 °C              136           145           154 |           137           153 |           136           154 °C     Thermische Regelung (Anlauf)
+C19  25 °C    nicht möglich           165 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich °C     Thermische Abschaltung
+C19  0–60 °C  nicht möglich           165 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich °C     Thermische Abschaltung
+C19  85 °C    nicht möglich           165 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich °C     Thermische Abschaltung
+C20  25 °C              -20           -15            -9 |           -20            -9 |           -20            -9 mV     Rückstrommeldung V(IN)–V(OUT)
+C20  0–60 °C            -20           -15            -9 |           -20            -9 |           -20            -9 mV     Rückstrommeldung V(IN)–V(OUT)
+C20  85 °C              -20           -15            -9 |           -20            -9 |           -20            -9 mV     Rückstrommeldung V(IN)–V(OUT)
+C21  25 °C            23.56         24.12         24.68 |         23.66         24.58 |         23.61         24.64 V      Ausgang gut PGTH (steigend)
+C21  0–60 °C          23.52         24.12         24.72 |         23.66         24.58 |         23.60         24.64 V      Ausgang gut PGTH (steigend)
+C21  85 °C            23.50         24.12         24.75 |         23.65         24.60 |         23.58         24.66 V      Ausgang gut PGTH (steigend)
+C22  25 °C            21.84         22.57         23.19 |         21.95         23.09 |         21.88         23.15 V      Ausgang gut PGTH (fallend)
+C22  0–60 °C          21.80         22.57         23.23 |         21.95         23.09 |         21.88         23.15 V      Ausgang gut PGTH (fallend)
+C22  85 °C            21.78         22.57         23.25 |         21.94         23.10 |         21.86         23.17 V      Ausgang gut PGTH (fallend)
+C23  25 °C                9            11            16 |             9            16 |             9            16 µs     Unterspannung: Laufzeit bis FLT und Abschalten
+C23  0–60 °C              9            11            16 |             9            16 |             9            16 µs     Unterspannung: Laufzeit bis FLT und Abschalten
+C23  85 °C                9            11            16 |             9            16 |             9            16 µs     Unterspannung: Laufzeit bis FLT und Abschalten
+C24  25 °C               70           150           251 |            75           245 |            70           251 µs     Wiedereinschalten nach Unterspannung, Ausgang noch über PGTH
+C24  0–60 °C             70           150           251 |            74           246 |            70           251 µs     Wiedereinschalten nach Unterspannung, Ausgang noch über PGTH
+C24  85 °C               70           150           251 |            74           246 |            70           251 µs     Wiedereinschalten nach Unterspannung, Ausgang noch über PGTH
+C25  25 °C               58           129           225 |            62           219 |            58           225 µs     Wiedereinschalten nach Überspannung, Ausgang noch über PGTH
+C25  0–60 °C             58           129           225 |            63           219 |            58           225 µs     Wiedereinschalten nach Überspannung, Ausgang noch über PGTH
+C25  85 °C               58           129           225 |            63           220 |            58           225 µs     Wiedereinschalten nach Überspannung, Ausgang noch über PGTH
+C26  25 °C             14.3          17.7          22.3 |          15.5          20.4 |          14.9          21.5 ms     Wiedereinschalten nach Unterspannung mit neuer Rampe bis 36 V (Ausgang unter PGTH)
+C26  0–60 °C           14.3          17.7          22.4 |          15.5          20.4 |          14.9          21.4 ms     Wiedereinschalten nach Unterspannung mit neuer Rampe bis 36 V (Ausgang unter PGTH)
+C26  85 °C             14.3          17.7          22.4 |          15.5          20.3 |          14.9          21.4 ms     Wiedereinschalten nach Unterspannung mit neuer Rampe bis 36 V (Ausgang unter PGTH)
+C27  25 °C    nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Selbsttätiges Wiedereinschalten nach Überstrom oder Übertemperatur
+C27  0–60 °C  nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Selbsttätiges Wiedereinschalten nach Überstrom oder Übertemperatur
+C27  85 °C    nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich ms     Selbsttätiges Wiedereinschalten nach Überstrom oder Übertemperatur
+C28  25 °C              500           617           700 |           507           695 |           500           700 µs     Rückkehr der Meldung FLT nach Unterspannung
+C28  0–60 °C            500           617           700 |           507           695 |           500           700 µs     Rückkehr der Meldung FLT nach Unterspannung
+C28  85 °C              500           617           700 |           507           696 |           500           700 µs     Rückkehr der Meldung FLT nach Unterspannung
+C29  25 °C              500           617           800 |           507           789 |           500           800 µs     Rückstrom bis Meldung an FLT
+C29  0–60 °C            500           617           800 |           507           788 |           500           800 µs     Rückstrom bis Meldung an FLT
+C29  85 °C              500           617           800 |           508           790 |           500           800 µs     Rückstrom bis Meldung an FLT
+C30  25 °C              2.2           3.2           4.5 |           2.3           4.4 |           2.2           4.5 µs     Laufzeit der Schnellabschaltung zwischen I(FASTRIP) und I(SCP) (darüber typisch 1 µs)
+C30  0–60 °C            2.2           3.2           4.5 |           2.3           4.4 |           2.2           4.5 µs     Laufzeit der Schnellabschaltung zwischen I(FASTRIP) und I(SCP) (darüber typisch 1 µs)
+C30  85 °C              2.2           3.2           4.5 |           2.3           4.4 |           2.2           4.5 µs     Laufzeit der Schnellabschaltung zwischen I(FASTRIP) und I(SCP) (darüber typisch 1 µs)
+D01  25 °C           42.830        42.999        43.167 |        42.889        43.109 |        42.863        43.133 V      Chopper EIN
+D01  0–60 °C         42.716        42.999        43.277 |        42.854        43.145 |        42.821        43.174 V      Chopper EIN
+D01  85 °C           42.663        42.999        43.331 |        42.803        43.195 |        42.764        43.228 V      Chopper EIN
+D02  25 °C           42.226        42.401        42.574 |        42.291        42.511 |        42.264        42.535 V      Chopper AUS
+D02  0–60 °C         42.104        42.401        42.693 |        42.255        42.545 |        42.222        42.578 V      Chopper AUS
+D02  85 °C           42.050        42.401        42.747 |        42.203        42.600 |        42.168        42.631 V      Chopper AUS
+D03  25 °C            0.591         0.598         0.605 |         0.592         0.604 |         0.592         0.605 V      Chopper Hysterese
+D03  0–60 °C          0.581         0.598         0.615 |         0.584         0.612 |         0.583         0.614 V      Chopper Hysterese
+D03  85 °C            0.580         0.598         0.616 |         0.584         0.612 |         0.582         0.614 V      Chopper Hysterese
+D04  25 °C           45.817        45.999        46.179 |        45.880        46.117 |        45.853        46.144 V      Überspannung Motion-Bus: Abschaltung über U32B, U34, Latch U27
+D04  0–60 °C         45.696        45.999        46.297 |        45.845        46.153 |        45.809        46.188 V      Überspannung Motion-Bus: Abschaltung über U32B, U34, Latch U27
+D04  85 °C           45.638        45.999        46.355 |        45.786        46.212 |        45.747        46.249 V      Überspannung Motion-Bus: Abschaltung über U32B, U34, Latch U27
+D05  25 °C              2.5          10.9          35.1 |           5.1          31.7 |           3.6          33.8 µs     Laufzeit Überspannung bis PD aus
+D05  0–60 °C            2.5          10.9          35.1 |           5.0          31.5 |           3.6          33.9 µs     Laufzeit Überspannung bis PD aus
+D05  85 °C              2.5          10.9          35.1 |           5.1          31.5 |           3.6          33.8 µs     Laufzeit Überspannung bis PD aus
+D06  25 °C              0.4           2.3           4.1 |           1.2           3.5 |           0.6           3.9 µs     Laufzeit Chopper EIN/AUS
+D06  0–60 °C            0.4           2.3           4.1 |           1.1           3.5 |           0.6           3.9 µs     Laufzeit Chopper EIN/AUS
+D06  85 °C              0.4           2.3           4.1 |           1.2           3.5 |           0.6           3.9 µs     Laufzeit Chopper EIN/AUS
+D07  25 °C            2.255         2.308         2.361 |         2.264         2.352 |         2.259         2.357 V      Referenzfreigabe U36: Abfall (fallend)
+D07  0–60 °C          2.252         2.308         2.364 |         2.265         2.352 |         2.259         2.357 V      Referenzfreigabe U36: Abfall (fallend)
+D07  85 °C            2.250         2.308         2.367 |         2.264         2.353 |         2.257         2.359 V      Referenzfreigabe U36: Abfall (fallend)
+D08  25 °C            2.255         2.343         2.432 |         2.285         2.401 |         2.265         2.422 V      Referenzfreigabe U36: Freigabe (steigend)
+D08  0–60 °C          2.252         2.343         2.435 |         2.284         2.401 |         2.264         2.422 V      Referenzfreigabe U36: Freigabe (steigend)
+D08  85 °C            2.250         2.343         2.438 |         2.285         2.401 |         2.263         2.423 V      Referenzfreigabe U36: Freigabe (steigend)
+D20  25 °C    nicht möglich nicht möglich           0.8 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Referenzfreigabe U36: Versorgung, ab der der Ausgang zugesichert gilt
+D20  0–60 °C  nicht möglich nicht möglich           0.8 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Referenzfreigabe U36: Versorgung, ab der der Ausgang zugesichert gilt
+D20  85 °C    nicht möglich nicht möglich           0.8 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Referenzfreigabe U36: Versorgung, ab der der Ausgang zugesichert gilt
+D09  25 °C               12            20            28 |            12            28 |            12            28 ms     Freigabeverzug U36 (CT offen)
+D09  0–60 °C             12            20            28 |            12            28 |            12            28 ms     Freigabeverzug U36 (CT offen)
+D09  85 °C               12            20            28 |            12            28 |            12            28 ms     Freigabeverzug U36 (CT offen)
+D10  25 °C             9.84          9.97         10.10 |          9.87         10.07 |          9.86         10.09 V      Hilfsspannung CHOP_10V
+D10  0–60 °C           9.68          9.97         10.26 |          9.73         10.20 |          9.71         10.23 V      Hilfsspannung CHOP_10V
+D10  85 °C             9.67          9.97         10.27 |          9.73         10.21 |          9.70         10.24 V      Hilfsspannung CHOP_10V
+D11  25 °C             1041          1071          1106 |          1052          1093 |          1047          1101 Ohm    Bankfühler J14: Widerstand am Abschaltpunkt
+D11  0–60 °C            763          1071          1130 |           830          1114 |           807          1121 Ohm    Bankfühler J14: Widerstand am Abschaltpunkt
+D11  85 °C                0           139           616 |             0           550 |             0           592 Ohm    Bankfühler J14: Widerstand am Abschaltpunkt
+D12  25 °C             82.4          84.1          86.0 |          83.2          85.1 |          82.7          85.6 °C     Bankfühler J14: Abschalttemperatur ohne Leckstrom D416
+D12  0–60 °C           82.1          84.1          86.4 |          83.0          85.3 |          82.5          85.9 °C     Bankfühler J14: Abschalttemperatur ohne Leckstrom D416
+D12  85 °C             82.0          84.1          86.5 |          83.0          85.3 |          82.5          85.9 °C     Bankfühler J14: Abschalttemperatur ohne Leckstrom D416
+D13  25 °C             82.8          85.0          87.1 |          83.9          86.0 |          83.3          86.5 °C     Bankfühler J14: Abschalttemperatur mit Leckstrom D416
+D13  0–60 °C           82.2          85.0          97.3 |          83.4          93.2 |          82.9          94.2 °C     Bankfühler J14: Abschalttemperatur mit Leckstrom D416
+D13  85 °C            101.8         162.1         999.0 |         107.1         999.0 |         104.3         999.0 °C     Bankfühler J14: Abschalttemperatur mit Leckstrom D416
+D14  25 °C              872          1000          1170 |           881          1155 |           875          1167 kOhm   Bankfühler J14: Erkennung offener Fühler, Widerstand
+D14  0–60 °C            812          1000          1297 |           825          1264 |           816          1289 kOhm   Bankfühler J14: Erkennung offener Fühler, Widerstand
+D14  85 °C              811          1000          1300 |           825          1268 |           816          1289 kOhm   Bankfühler J14: Erkennung offener Fühler, Widerstand
+D15  25 °C             21.2          30.2          42.6 |          24.0          38.8 |          21.8          41.4 mV     Abstand der Offen-Erkennung: V(CHOP_NTC offen) – Schwelle
+D15  0–60 °C           19.1          30.2         149.1 |          21.8         111.5 |          19.9         131.2 mV     Abstand der Offen-Erkennung: V(CHOP_NTC offen) – Schwelle
+D15  85 °C             19.1         235.5         563.8 |          37.1         532.7 |          22.9         553.7 mV     Abstand der Offen-Erkennung: V(CHOP_NTC offen) – Schwelle
+D16  25 °C             10.0          10.5          11.0 |          10.0          11.0 |          10.0          11.0 A      Strom in der Bank bei 43 V (4,1 Ohm)
+D16  0–60 °C           10.0          10.5          11.0 |          10.0          11.0 |          10.0          11.0 A      Strom in der Bank bei 43 V (4,1 Ohm)
+D16  85 °C             10.0          10.5          11.0 |          10.0          11.0 |          10.0          11.0 A      Strom in der Bank bei 43 V (4,1 Ohm)
+D17  25 °C             3.91          4.20          4.50 |          3.92          4.48 |          3.91          4.50 V      Treiber U33: Einschaltschwelle VDD
+D17  0–60 °C           3.70          4.20          4.65 |          3.73          4.62 |          3.70          4.65 V      Treiber U33: Einschaltschwelle VDD
+D17  85 °C             3.70          4.20          4.65 |          3.73          4.62 |          3.70          4.65 V      Treiber U33: Einschaltschwelle VDD
+D18  25 °C               17            33            61 |            23            52 |            19            59 ms     Zeit vom Öffnen des Motion-Gates bis Chopper bereit
+D18  0–60 °C             17            33            61 |            23            53 |            18            59 ms     Zeit vom Öffnen des Motion-Gates bis Chopper bereit
+D18  85 °C               17            33            61 |            23            53 |            18            59 ms     Zeit vom Öffnen des Motion-Gates bis Chopper bereit
+D19  25 °C              136           136           171 |           136           169 |           136           171 mV     Spannung an den Armklemmen über dem Messpunkt des Choppers bei 11,2 A Bankstrom
+D19  0–60 °C            136           136           171 |           136           169 |           136           171 mV     Spannung an den Armklemmen über dem Messpunkt des Choppers bei 11,2 A Bankstrom
+D19  85 °C              136           136           171 |           136           169 |           136           171 mV     Spannung an den Armklemmen über dem Messpunkt des Choppers bei 11,2 A Bankstrom
+E01  25 °C            3.247         3.343         3.443 |         3.271         3.417 |         3.258         3.431 V      Always-on 3,3 V
+E01  0–60 °C          3.179         3.343         3.514 |         3.226         3.462 |         3.206         3.484 V      Always-on 3,3 V
+E01  85 °C            3.169         3.343         3.525 |         3.221         3.467 |         3.199         3.492 V      Always-on 3,3 V
+E02  25 °C            2.857         2.930         2.974 |         2.861         2.971 |         2.857         2.974 V      Always-on-Reset U17 fallend (Hysterese 29 mV typ.)
+E02  0–60 °C          2.857         2.930         2.974 |         2.861         2.972 |         2.857         2.974 V      Always-on-Reset U17 fallend (Hysterese 29 mV typ.)
+E02  85 °C            2.857         2.930         2.974 |         2.861         2.972 |         2.857         2.974 V      Always-on-Reset U17 fallend (Hysterese 29 mV typ.)
+E03  25 °C              120           200           350 |           124           341 |           120           350 ms     Always-on-Reset U17: Verzögerung
+E03  0–60 °C            120           200           350 |           125           341 |           120           350 ms     Always-on-Reset U17: Verzögerung
+E03  85 °C              120           200           350 |           124           341 |           120           350 ms     Always-on-Reset U17: Verzögerung
+E04  25 °C            4.900         5.000         5.100 |         4.906         5.094 |         4.900         5.100 V      5-V-Versorgung (DDR-30L-5)
+E04  0–60 °C          4.849         5.000         5.154 |         4.902         5.099 |         4.870         5.132 V      5-V-Versorgung (DDR-30L-5)
+E04  85 °C            4.812         5.000         5.192 |         4.868         5.135 |         4.820         5.183 V      5-V-Versorgung (DDR-30L-5)
+E05  25 °C             5.75          6.76          7.00 |          5.81          6.98 |          5.75          7.00 V      5-V-Wandler: eigene Überspannungsabschaltung
+E05  0–60 °C           5.75          6.76          7.00 |          5.81          6.98 |          5.75          7.00 V      5-V-Wandler: eigene Überspannungsabschaltung
+E05  85 °C             5.75          6.76          7.00 |          5.81          6.99 |          5.75          7.00 V      5-V-Wandler: eigene Überspannungsabschaltung
+E06  25 °C             17.0          17.5          18.0 |          17.0          18.0 |          17.0          18.0 V      5-V-Wandler: Unterspannung am Eingang
+E06  0–60 °C           17.0          17.5          18.0 |          17.0          18.0 |          17.0          18.0 V      5-V-Wandler: Unterspannung am Eingang
+E06  85 °C             17.0          17.5          18.0 |          17.0          18.0 |          17.0          18.0 V      5-V-Wandler: Unterspannung am Eingang
+E23  25 °C             6.60          7.65          9.00 |          6.66          8.92 |          6.60          9.00 A      5-V-Wandler: Konstantstrom am Ausgang (110 bis 150 % von 6 A)
+E23  0–60 °C           6.60          7.65          9.00 |          6.66          8.92 |          6.60          9.00 A      5-V-Wandler: Konstantstrom am Ausgang (110 bis 150 % von 6 A)
+E23  85 °C             6.60          7.65          9.00 |          6.66          8.90 |          6.60          9.00 A      5-V-Wandler: Konstantstrom am Ausgang (110 bis 150 % von 6 A)
+E07  25 °C            3.210         3.298         3.349 |         3.236         3.343 |         3.214         3.349 V      3,3-V-Versorgung
+E07  0–60 °C          3.205         3.298         3.355 |         3.237         3.344 |         3.214         3.350 V      3,3-V-Versorgung
+E07  85 °C            3.201         3.298         3.360 |         3.235         3.345 |         3.211         3.356 V      3,3-V-Versorgung
+E08  25 °C            3.003         3.080         3.126 |         3.007         3.123 |         3.003         3.126 V      3,3-V-Überwachung U26 fallend (Hysterese 31 mV typ.)
+E08  0–60 °C          3.003         3.080         3.126 |         3.007         3.123 |         3.003         3.126 V      3,3-V-Überwachung U26 fallend (Hysterese 31 mV typ.)
+E08  85 °C            3.003         3.080         3.126 |         3.007         3.123 |         3.003         3.126 V      3,3-V-Überwachung U26 fallend (Hysterese 31 mV typ.)
+E09  25 °C               34           187           346 |           108           281 |            61           325 mV     Reserve V3V3 über der Freigabeschwelle U26
+E09  0–60 °C             29           187           352 |           105           280 |            62           324 mV     Reserve V3V3 über der Freigabeschwelle U26
+E09  85 °C               25           187           357 |           106           282 |            61           325 mV     Reserve V3V3 über der Freigabeschwelle U26
+E10  25 °C              120           200           350 |           125           341 |           120           350 ms     3,3-V-Überwachung U26: Verzögerung
+E10  0–60 °C            120           200           350 |           125           341 |           120           350 ms     3,3-V-Überwachung U26: Verzögerung
+E10  85 °C              120           200           350 |           125           341 |           120           350 ms     3,3-V-Überwachung U26: Verzögerung
+E11  25 °C    nicht möglich            20 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Laufzeit U17/U26 bei Spannungsabfall
+E11  0–60 °C  nicht möglich            20 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Laufzeit U17/U26 bei Spannungsabfall
+E11  85 °C    nicht möglich            20 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich µs     Laufzeit U17/U26 bei Spannungsabfall
+E12  25 °C             1360          1600          1840 |          1375          1826 |          1360          1840 ms     Watchdog U51: Zeit ohne WDI-Flanke
+E12  0–60 °C           1360          1600          1840 |          1375          1827 |          1360          1839 ms     Watchdog U51: Zeit ohne WDI-Flanke
+E12  85 °C             1360          1600          1840 |          1374          1825 |          1361          1839 ms     Watchdog U51: Zeit ohne WDI-Flanke
+E13  25 °C              170           200           230 |           172           229 |           170           230 ms     Watchdog U51: Dauer WDO low
+E13  0–60 °C            170           200           230 |           172           228 |           170           230 ms     Watchdog U51: Dauer WDO low
+E13  85 °C              170           200           230 |           172           228 |           170           230 ms     Watchdog U51: Dauer WDO low
+E14  25 °C               40            65            80 |            41            79 |            40            80 mA     Strombegrenzung Hall-Versorgung U401
+E14  0–60 °C             40            65            80 |            41            79 |            40            80 mA     Strombegrenzung Hall-Versorgung U401
+E14  85 °C               40            65            80 |            41            79 |            40            80 mA     Strombegrenzung Hall-Versorgung U401
+E15  25 °C              1.2           2.5           3.8 |           1.3           3.7 |           1.2           3.8 ms     CAN: Zeitgrenze dominanter Pegel
+E15  0–60 °C            1.2           2.5           3.8 |           1.3           3.7 |           1.2           3.8 ms     CAN: Zeitgrenze dominanter Pegel
+E15  85 °C              1.2           2.5           3.8 |           1.3           3.7 |           1.2           3.8 ms     CAN: Zeitgrenze dominanter Pegel
+E16  25 °C             1.30          2.00          2.75 |          1.34          2.71 |          1.30          2.75 V      CAN: Unterspannung VIO
+E16  0–60 °C           1.30          2.00          2.75 |          1.34          2.71 |          1.30          2.75 V      CAN: Unterspannung VIO
+E16  85 °C             1.30          2.00          2.75 |          1.34          2.71 |          1.30          2.75 V      CAN: Unterspannung VIO
+E17  25 °C             2.25          2.70          3.20 |          2.35          3.06 |          2.27          3.18 V      Taster-Baustein U16: Versorgung, ab der er arbeitet (steigend)
+E17  0–60 °C           2.25          2.70          3.20 |          2.35          3.05 |          2.27          3.18 V      Taster-Baustein U16: Versorgung, ab der er arbeitet (steigend)
+E17  85 °C             2.25          2.70          3.20 |          2.35          3.06 |          2.27          3.18 V      Taster-Baustein U16: Versorgung, ab der er arbeitet (steigend)
+E18  25 °C    nicht möglich          2.44 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich V      ESP32-S3: eigene Unterspannungserkennung (Brownout)
+E18  0–60 °C  nicht möglich          2.44 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich V      ESP32-S3: eigene Unterspannungserkennung (Brownout)
+E18  85 °C    nicht möglich          2.44 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich V      ESP32-S3: eigene Unterspannungserkennung (Brownout)
+E21  25 °C    nicht möglich nicht möglich           0.6 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Rücksetzbausteine U17 und U26: Versorgung, ab der der Ausgang zugesichert gilt
+E21  0–60 °C  nicht möglich nicht möglich           0.6 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Rücksetzbausteine U17 und U26: Versorgung, ab der der Ausgang zugesichert gilt
+E21  85 °C    nicht möglich nicht möglich           0.6 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Rücksetzbausteine U17 und U26: Versorgung, ab der der Ausgang zugesichert gilt
+E22  25 °C    nicht möglich nicht möglich           0.8 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Watchdog U51: Versorgung, ab der der Ausgang zugesichert gilt
+E22  0–60 °C  nicht möglich nicht möglich           0.8 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Watchdog U51: Versorgung, ab der der Ausgang zugesichert gilt
+E22  85 °C    nicht möglich nicht möglich           0.8 | nicht möglich nicht möglich | nicht möglich nicht möglich V      Watchdog U51: Versorgung, ab der der Ausgang zugesichert gilt
+E19  25 °C             2.41          2.47          2.51 |          2.43          2.51 |          2.41          2.51 V      ESP32-Eingänge: sicher high ab 0,75·V3V3
+E19  0–60 °C           2.40          2.47          2.52 |          2.43          2.51 |          2.41          2.51 V      ESP32-Eingänge: sicher high ab 0,75·V3V3
+E19  85 °C             2.40          2.47          2.52 |          2.43          2.51 |          2.41          2.52 V      ESP32-Eingänge: sicher high ab 0,75·V3V3
+E20  25 °C             2.59          2.92          3.03 |          2.71          3.00 |          2.64          3.01 V      Pegel der Hauptfehlerleitung an IO35 ohne Fehler (R215, R259, R410)
+E20  0–60 °C           2.53          2.92          3.09 |          2.67          3.05 |          2.58          3.07 V      Pegel der Hauptfehlerleitung an IO35 ohne Fehler (R215, R259, R410)
+E20  85 °C             2.52          2.92          3.10 |          2.66          3.07 |          2.57          3.08 V      Pegel der Hauptfehlerleitung an IO35 ohne Fehler (R215, R259, R410)
+F01  25 °C              138           174           234 |           148           219 |           142           229 ms     Entprellung Einschalten (tDB,ON + tONT mit C203 22 nF)
+F01  0–60 °C            138           174           235 |           149           218 |           142           229 ms     Entprellung Einschalten (tDB,ON + tONT mit C203 22 nF)
+F01  85 °C              138           174           235 |           148           219 |           142           228 ms     Entprellung Einschalten (tDB,ON + tONT mit C203 22 nF)
+F02  25 °C               26            32            41 |            26            40 |            26            41 ms     Kurzer Druck: Meldung INT an die Firmware
+F02  0–60 °C             26            32            41 |            26            40 |            26            41 ms     Kurzer Druck: Meldung INT an die Firmware
+F02  85 °C               26            32            41 |            26            40 |            26            41 ms     Kurzer Druck: Meldung INT an die Firmware
+F03  25 °C             4.71          6.48          9.25 |          5.04          8.64 |          4.84          9.00 s      Langer Druck: Abschalten ohne Firmware (tPD,MIN + tPDT mit C204 1 µF)
+F03  0–60 °C           4.01          6.48         10.62 |          4.96          8.73 |          4.73          9.24 s      Langer Druck: Abschalten ohne Firmware (tPD,MIN + tPDT mit C204 1 µF)
+F03  85 °C             4.01          6.48         10.62 |          4.56          9.34 |          4.32          9.94 s      Langer Druck: Abschalten ohne Firmware (tPD,MIN + tPDT mit C204 1 µF)
+F04  25 °C              400           512           650 |           407           641 |           400           650 ms     KILL-Ausblendung nach dem Einschalten
+F04  0–60 °C            400           512           650 |           406           641 |           400           650 ms     KILL-Ausblendung nach dem Einschalten
+F04  85 °C              400           512           650 |           406           642 |           400           650 ms     KILL-Ausblendung nach dem Einschalten
+F05  25 °C              200           256           325 |           203           322 |           200           325 ms     Sperrzeit bis zum nächsten Einschalten
+F05  0–60 °C            200           256           325 |           203           321 |           200           325 ms     Sperrzeit bis zum nächsten Einschalten
+F05  85 °C              200           256           325 |           203           321 |           200           325 ms     Sperrzeit bis zum nächsten Einschalten
+F06  25 °C            4.868         5.033         5.200 |         4.898         5.171 |         4.875         5.193 s      Startfenster U21 (2^21 · R208/50 kOhm · 1 µs)
+F06  0–60 °C          4.816         5.033         5.254 |         4.866         5.202 |         4.839         5.230 s      Startfenster U21 (2^21 · R208/50 kOhm · 1 µs)
+F06  85 °C            4.804         5.033         5.267 |         4.857         5.211 |         4.826         5.244 s      Startfenster U21 (2^21 · R208/50 kOhm · 1 µs)
+F07  25 °C             2.83          3.87          5.20 |          3.01          4.90 |          2.89          5.09 ms     Startmaske des Haupt-Fehlerspeichers (R262·C254)
+F07  0–60 °C           2.39          3.87          6.00 |          2.96          4.98 |          2.82          5.22 ms     Startmaske des Haupt-Fehlerspeichers (R262·C254)
+F07  85 °C             2.39          3.87          6.01 |          2.72          5.35 |          2.56          5.64 ms     Startmaske des Haupt-Fehlerspeichers (R262·C254)
+F08  25 °C             0.45          0.93          2.40 |          0.64          1.96 |          0.51          2.25 s      Startkette: Freigabe (WAKE_RAW_EN) bis ESP_MAIN_HOLD
+F08  0–60 °C           0.45          0.93          2.40 |          0.64          1.94 |          0.51          2.25 s      Startkette: Freigabe (WAKE_RAW_EN) bis ESP_MAIN_HOLD
+F08  85 °C             0.45          0.93          2.40 |          0.64          1.96 |          0.51          2.25 s      Startkette: Freigabe (WAKE_RAW_EN) bis ESP_MAIN_HOLD
+F09  25 °C             1.63          1.84          2.04 |          1.64          2.03 |          1.63          2.04 V      Schaltschwelle Taster U20 (steigend) bei 3,3 V
+F09  0–60 °C           1.63          1.84          2.04 |          1.64          2.03 |          1.63          2.04 V      Schaltschwelle Taster U20 (steigend) bei 3,3 V
+F09  85 °C             1.63          1.84          2.04 |          1.64          2.03 |          1.63          2.04 V      Schaltschwelle Taster U20 (steigend) bei 3,3 V
+F10  25 °C             0.57          0.60          0.63 |          0.57          0.63 |          0.57          0.63 V      KILL-Schwelle von U16 (fallend, Hysterese 10/30/50 mV)
+F10  0–60 °C           0.57          0.60          0.63 |          0.57          0.63 |          0.57          0.63 V      KILL-Schwelle von U16 (fallend, Hysterese 10/30/50 mV)
+F10  85 °C             0.57          0.60          0.63 |          0.57          0.63 |          0.57          0.63 V      KILL-Schwelle von U16 (fallend, Hysterese 10/30/50 mV)
+G01  25 °C             2.47          2.55          2.60 |          2.49          2.59 |          2.48          2.60 V      Pegel MOTION_PERMIT_RAW bei geschlossener Schleife
+G01  0–60 °C           2.47          2.55          2.61 |          2.48          2.59 |          2.48          2.60 V      Pegel MOTION_PERMIT_RAW bei geschlossener Schleife
+G01  85 °C             2.46          2.55          2.61 |          2.48          2.59 |          2.48          2.60 V      Pegel MOTION_PERMIT_RAW bei geschlossener Schleife
+G02  25 °C             1.62          1.85          2.08 |          1.63          2.07 |          1.62          2.08 V      Schaltschwelle U61 steigend bei 3,3 V
+G02  0–60 °C           1.62          1.85          2.08 |          1.63          2.07 |          1.62          2.08 V      Schaltschwelle U61 steigend bei 3,3 V
+G02  85 °C             1.62          1.85          2.08 |          1.64          2.07 |          1.62          2.08 V      Schaltschwelle U61 steigend bei 3,3 V
+G03  25 °C             1.01          1.18          1.35 |          1.02          1.34 |          1.01          1.35 V      Schaltschwelle U61 fallend bei 3,3 V
+G03  0–60 °C           1.01          1.18          1.35 |          1.02          1.34 |          1.01          1.35 V      Schaltschwelle U61 fallend bei 3,3 V
+G03  85 °C             1.01          1.18          1.35 |          1.02          1.34 |          1.01          1.35 V      Schaltschwelle U61 fallend bei 3,3 V
+G04  25 °C              427           736          1136 |           455          1091 |           435          1124 Ohm    Größter Schleifenwiderstand, bei dem U61 noch einschaltet
+G04  0–60 °C            422           736          1142 |           456          1091 |           435          1125 Ohm    Größter Schleifenwiderstand, bei dem U61 noch einschaltet
+G04  85 °C              419           736          1147 |           453          1089 |           434          1127 Ohm    Größter Schleifenwiderstand, bei dem U61 noch einschaltet
+G05  25 °C             1.64          1.70          1.74 |          1.65          1.73 |          1.64          1.74 mA     Schleifenstrom
+G05  0–60 °C           1.63          1.70          1.75 |          1.65          1.73 |          1.64          1.74 mA     Schleifenstrom
+G05  85 °C             1.63          1.70          1.75 |          1.65          1.74 |          1.64          1.74 mA     Schleifenstrom
+G06  25 °C               84           116           155 |            90           147 |            87           151 µs     Öffnen der Schleife bis U61 abfällt (R238·C243)
+G06  0–60 °C             71           116           179 |            89           148 |            85           155 µs     Öffnen der Schleife bis U61 abfällt (R238·C243)
+G06  85 °C               71           116           180 |            81           159 |            77           167 µs     Öffnen der Schleife bis U61 abfällt (R238·C243)
+G07  25 °C               85           117           158 |            92           148 |            88           153 µs     Öffnen der Schleife bis Gate aus (gesamt)
+G07  0–60 °C             72           117           182 |            91           150 |            86           157 µs     Öffnen der Schleife bis Gate aus (gesamt)
+G07  85 °C               71           117           183 |            83           161 |            79           169 µs     Öffnen der Schleife bis Gate aus (gesamt)
+J01  25 °C             48.0          50.5          53.0 |          48.1          52.8 |          48.0          53.0 V      D1 (Akkuseite), D2 (Systembus) PTVS1-043C-H: Durchbruch bei 10 mA
+J01  0–60 °C           48.0          50.5          53.0 |          48.1          52.9 |          48.0          53.0 V      D1 (Akkuseite), D2 (Systembus) PTVS1-043C-H: Durchbruch bei 10 mA
+J01  85 °C             48.0          50.5          53.0 |          48.1          52.9 |          48.0          53.0 V      D1 (Akkuseite), D2 (Systembus) PTVS1-043C-H: Durchbruch bei 10 mA
+J02  25 °C             48.0          50.5          53.0 |          48.2          52.9 |          48.0          53.0 V      D1/D2 Durchbruch mit Temperaturgang
+J02  0–60 °C           46.8          50.5          54.9 |          47.5          54.1 |          47.0          54.7 V      D1/D2 Durchbruch mit Temperaturgang
+J02  85 °C             50.9          53.5          56.2 |          51.0          56.0 |          50.9          56.2 V      D1/D2 Durchbruch mit Temperaturgang
+J03  25 °C             47.8          50.3          52.8 |          48.0          52.6 |          47.8          52.8 V      D60 (Motion-Bus), D61 (Drain Q40) SMCJ43A: Durchbruch bei 1 mA
+J03  0–60 °C           46.6          50.3          54.6 |          47.3          53.9 |          46.8          54.5 V      D60 (Motion-Bus), D61 (Drain Q40) SMCJ43A: Durchbruch bei 1 mA
+J03  85 °C             50.7          53.3          56.0 |          50.8          55.8 |          50.7          56.0 V      D60 (Motion-Bus), D61 (Drain Q40) SMCJ43A: Durchbruch bei 1 mA
+J04  25 °C             13.8          14.7          15.6 |          13.8          15.5 |          13.8          15.6 V      D415 Gate-Klemmung Motion
+J04  0–60 °C           13.5          14.7          16.0 |          13.7          15.8 |          13.6          16.0 V      D415 Gate-Klemmung Motion
+J04  85 °C             14.5          15.4          16.3 |          14.5          16.3 |          14.5          16.3 V      D415 Gate-Klemmung Motion
+J05  25 °C               25            70 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich mA     Strombegrenzung Always-on-Regler U15
+J05  0–60 °C             25            70 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich mA     Strombegrenzung Always-on-Regler U15
+J05  85 °C               25            70 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich mA     Strombegrenzung Always-on-Regler U15
+J06  25 °C               51           128           200 |            56           195 |            51           200 mA     Strombegrenzung Chopper-Regler U30
+J06  0–60 °C             51           128           200 |            55           196 |            51           200 mA     Strombegrenzung Chopper-Regler U30
+J06  85 °C               51           128           200 |            55           196 |            51           200 mA     Strombegrenzung Chopper-Regler U30
+J07  25 °C              1.1 nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Strombegrenzung 3,3-V-Regler U12
+J07  0–60 °C            1.1 nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Strombegrenzung 3,3-V-Regler U12
+J07  85 °C              1.1 nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Strombegrenzung 3,3-V-Regler U12
+J08  25 °C              0.8           1.4           2.0 |           0.8           2.0 |           0.8           2.0 V      Schaltschwelle INP an U2 (steigend ≤ 2,0 V, fallend ≥ 0,8 V)
+J08  0–60 °C            0.8           1.4           2.0 |           0.8           2.0 |           0.8           2.0 V      Schaltschwelle INP an U2 (steigend ≤ 2,0 V, fallend ≥ 0,8 V)
+J08  85 °C              0.8           1.4           2.0 |           0.8           2.0 |           0.8           2.0 V      Schaltschwelle INP an U2 (steigend ≤ 2,0 V, fallend ≥ 0,8 V)
+H01  25 °C            -1.74          0.00          1.75 |         -1.24          1.27 |         -1.48          1.49 V      Busspannung über ADC ohne Abgleich: Fehler bei 31 V
+H01  0–60 °C          -2.17          0.00          2.19 |         -1.46          1.46 |         -1.71          1.72 V      Busspannung über ADC ohne Abgleich: Fehler bei 31 V
+H01  85 °C            -2.66          0.00          2.69 |         -1.80          1.80 |         -2.12          2.11 V      Busspannung über ADC ohne Abgleich: Fehler bei 31 V
+H02  25 °C            -1.83          0.00          1.84 |         -1.30          1.30 |         -1.55          1.56 V      Busspannung über ADC ohne Abgleich: Fehler bei 36 V
+H02  0–60 °C          -2.30          0.00          2.32 |         -1.50          1.51 |         -1.77          1.79 V      Busspannung über ADC ohne Abgleich: Fehler bei 36 V
+H02  85 °C            -2.81          0.00          2.84 |         -1.86          1.84 |         -2.19          2.20 V      Busspannung über ADC ohne Abgleich: Fehler bei 36 V
+H03  25 °C            -1.97          0.00          1.98 |         -1.38          1.39 |         -1.65          1.65 V      Busspannung über ADC ohne Abgleich: Fehler bei 43 V
+H03  0–60 °C          -2.48          0.00          2.50 |         -1.58          1.56 |         -1.87          1.86 V      Busspannung über ADC ohne Abgleich: Fehler bei 43 V
+H03  85 °C            -3.02          0.00          3.06 |         -1.92          1.92 |         -2.31          2.31 V      Busspannung über ADC ohne Abgleich: Fehler bei 43 V
+H04  25 °C            -2.00          0.00          2.02 |         -1.39          1.42 |         -1.67          1.67 V      Busspannung über ADC ohne Abgleich: Fehler bei 45 V
+H04  0–60 °C          -2.53          0.00          2.56 |         -1.58          1.59 |         -1.91          1.89 V      Busspannung über ADC ohne Abgleich: Fehler bei 45 V
+H04  85 °C            -3.08          0.00          3.12 |         -1.95          1.98 |         -2.34          2.33 V      Busspannung über ADC ohne Abgleich: Fehler bei 45 V
+H05  25 °C            -0.64          0.00          0.61 |         -0.33          0.33 |         -0.48          0.48 V      Busspannung über ADC mit Abgleich (CALIBRATE_BUS_ADC): Fehler bei 36 V
+H05  0–60 °C          -1.14          0.00          1.09 |         -0.43          0.43 |         -0.69          0.69 V      Busspannung über ADC mit Abgleich (CALIBRATE_BUS_ADC): Fehler bei 36 V
+H05  85 °C            -1.69          0.00          1.62 |         -0.78          0.80 |         -1.21          1.21 V      Busspannung über ADC mit Abgleich (CALIBRATE_BUS_ADC): Fehler bei 36 V
+H06  25 °C            -0.97          0.00          1.05 |         -0.44          0.47 |         -0.71          0.78 V      Busspannung über ADC mit Abgleich (CALIBRATE_BUS_ADC): Fehler bei 45 V
+H06  0–60 °C          -1.50          0.00          1.63 |         -0.52          0.55 |         -0.89          0.93 V      Busspannung über ADC mit Abgleich (CALIBRATE_BUS_ADC): Fehler bei 45 V
+H06  85 °C            -2.06          0.00          2.25 |         -0.90          0.92 |         -1.42          1.50 V      Busspannung über ADC mit Abgleich (CALIBRATE_BUS_ADC): Fehler bei 45 V
+H07  25 °C    nicht möglich          66.7 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich V      Messbereich Busspannung (ADC 0…2900 mV, Teiler 1/23)
+H07  0–60 °C  nicht möglich          66.7 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich V      Messbereich Busspannung (ADC 0…2900 mV, Teiler 1/23)
+H07  85 °C    nicht möglich          66.7 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich V      Messbereich Busspannung (ADC 0…2900 mV, Teiler 1/23)
+H08  25 °C             0.77          0.87          0.97 |          0.78          0.96 |          0.78          0.96 ms     Filter vor dem ADC (R252||R253||…)·100 nF
+H08  0–60 °C           0.66          0.87          1.11 |          0.74          1.01 |          0.74          1.01 ms     Filter vor dem ADC (R252||R253||…)·100 nF
+H08  85 °C             0.65          0.87          1.12 |          0.67          1.09 |          0.67          1.09 ms     Filter vor dem ADC (R252||R253||…)·100 nF
+H09  25 °C             -5.5           0.0           5.5 |          -4.6           4.5 |          -5.1           5.1 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 12 A
+H09  0–60 °C           -6.5           0.0           6.5 |          -5.4           5.4 |          -6.0           6.1 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 12 A
+H09  85 °C             -8.0           0.0           8.0 |          -6.7           6.8 |          -7.5           7.5 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 12 A
+H10  25 °C             -6.3           0.0           6.4 |          -4.7           4.6 |          -5.5           5.6 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 45 A
+H10  0–60 °C           -7.6           0.0           7.6 |          -5.6           5.5 |          -6.5           6.5 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 45 A
+H10  85 °C             -9.2           0.0           9.3 |          -6.9           6.9 |          -7.9           7.9 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 45 A
+H11  25 °C             -6.7           0.0           6.8 |          -4.7           4.8 |          -5.8           5.8 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 60 A
+H11  0–60 °C           -8.1           0.0           8.1 |          -5.6           5.6 |          -6.7           6.7 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 60 A
+H11  85 °C             -9.8           0.0           9.8 |          -7.0           7.0 |          -8.2           8.2 A      Motion-Strom über IMON ohne Abgleich: Fehler bei 60 A
+H12  25 °C             -2.2           0.0           2.2 |          -1.4           1.4 |          -1.9           1.9 A      Motion-Strom über IMON mit abgeglichenem Nullpunkt: Fehler bei 12 A
+H12  0–60 °C           -3.3           0.0           3.3 |          -1.7           1.7 |          -2.6           2.6 A      Motion-Strom über IMON mit abgeglichenem Nullpunkt: Fehler bei 12 A
+H12  85 °C             -4.7           0.0           4.8 |          -2.7           2.7 |          -3.9           3.9 A      Motion-Strom über IMON mit abgeglichenem Nullpunkt: Fehler bei 12 A
+H13  25 °C    nicht möglich           164 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Messbereich Motion-Strom (IMON-Pin linear bis 5,5 V)
+H13  0–60 °C  nicht möglich           164 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Messbereich Motion-Strom (IMON-Pin linear bis 5,5 V)
+H13  85 °C    nicht möglich           164 nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich A      Messbereich Motion-Strom (IMON-Pin linear bis 5,5 V)
+H14  25 °C             -2.9           0.0           3.6 |          -1.8           2.2 |          -2.5           3.1 K      NTC TH20/TH21: Fehler der Anzeige bei 25 °C
+H14  0–60 °C           -3.3           0.0           4.0 |          -2.1           2.4 |          -2.8           3.4 K      NTC TH20/TH21: Fehler der Anzeige bei 25 °C
+H14  85 °C             -3.8           0.0           4.6 |          -2.5           2.9 |          -3.3           3.9 K      NTC TH20/TH21: Fehler der Anzeige bei 25 °C
+H15  25 °C             -4.0           0.3           5.6 |          -2.6           3.4 |          -3.4           4.7 K      NTC TH20/TH21: Fehler der Anzeige bei 60 °C
+H15  0–60 °C           -4.7           0.3           6.3 |          -3.0           4.0 |          -3.9           5.3 K      NTC TH20/TH21: Fehler der Anzeige bei 60 °C
+H15  85 °C             -5.5           0.3           7.4 |          -3.7           4.8 |          -4.7           6.3 K      NTC TH20/TH21: Fehler der Anzeige bei 60 °C
+H16  25 °C             -4.6           0.5           6.9 |          -3.0           4.5 |          -4.0           6.0 K      NTC TH20/TH21: Fehler der Anzeige bei 70 °C
+H16  0–60 °C           -5.3           0.5           7.9 |          -3.5           5.2 |          -4.6           6.7 K      NTC TH20/TH21: Fehler der Anzeige bei 70 °C
+H16  85 °C             -6.3           0.5           9.3 |          -4.4           6.3 |          -5.5           8.0 K      NTC TH20/TH21: Fehler der Anzeige bei 70 °C
+H17  25 °C             -5.3           0.9           8.8 |          -3.4           6.0 |          -4.5           7.7 K      NTC TH20/TH21: Fehler der Anzeige bei 80 °C
+H17  0–60 °C           -6.2           0.9          10.0 |          -4.1           6.9 |          -5.3           8.7 K      NTC TH20/TH21: Fehler der Anzeige bei 80 °C
+H17  85 °C             -7.4           0.9          11.9 |          -5.3           8.3 |          -6.4          10.3 K      NTC TH20/TH21: Fehler der Anzeige bei 80 °C
+H18  25 °C            -0.54         -0.01          0.52 |         -0.52          0.50 |         -0.53          0.51 A      Akkustrom INA228: Fehler bei 50 A
+H18  0–60 °C          -0.78         -0.01          0.76 |         -0.62          0.59 |         -0.64          0.62 A      Akkustrom INA228: Fehler bei 50 A
+H18  85 °C            -0.90         -0.01          0.88 |         -0.79          0.77 |         -0.81          0.79 A      Akkustrom INA228: Fehler bei 50 A
+H19  25 °C             -2.0           0.0           2.0 |          -1.9           1.9 |          -2.0           2.0 mA     Akkustrom INA228: Nullpunktfehler
+H19  0–60 °C           -3.2           0.0           3.2 |          -3.0           3.0 |          -3.2           3.2 mA     Akkustrom INA228: Nullpunktfehler
+H19  85 °C             -3.2           0.0           3.2 |          -3.0           3.0 |          -3.2           3.2 mA     Akkustrom INA228: Nullpunktfehler
+H20  25 °C              -19             0            19 |           -16            16 |           -18            18 mV     Akkuspannung INA228: Fehler bei 33 V
+H20  0–60 °C            -60             0            60 |           -53            53 |           -59            58 mV     Akkuspannung INA228: Fehler bei 33 V
+H20  85 °C              -60             0            60 |           -53            53 |           -58            59 mV     Akkuspannung INA228: Fehler bei 33 V
+H21  25 °C           -327.7           0.0         327.7 |        -311.1         308.8 |        -327.0         327.0 A      Messbereich INA228 Strom / Spannung
+H21  0–60 °C         -327.7           0.0         327.7 |        -311.5         307.4 |        -327.1         327.0 A      Messbereich INA228 Strom / Spannung
+H21  85 °C           -327.7           0.0         327.7 |        -308.0         309.5 |        -327.0         327.0 A      Messbereich INA228 Strom / Spannung
+H22  25 °C             6.42          6.48          6.54 |          6.42          6.54 |          6.42          6.54 ms     INA228: Dauer eines Messsatzes (3 × 540 µs × 4)
+H22  0–60 °C           6.42          6.48          6.54 |          6.42          6.54 |          6.42          6.54 ms     INA228: Dauer eines Messsatzes (3 × 540 µs × 4)
+H22  85 °C             6.42          6.48          6.54 |          6.42          6.54 |          6.42          6.54 ms     INA228: Dauer eines Messsatzes (3 × 540 µs × 4)
+H23  25 °C             79.0          86.4          94.5 |          81.2          92.3 |          79.9          93.6 °C     Bankfühler J15: wahre Temperatur bei Anzeige 100 °C
+H23  0–60 °C           78.1          86.4          96.0 |          80.4          93.6 |          78.9          95.0 °C     Bankfühler J15: wahre Temperatur bei Anzeige 100 °C
+H23  85 °C             76.7          86.4          98.3 |          79.1          95.7 |          77.7          97.2 °C     Bankfühler J15: wahre Temperatur bei Anzeige 100 °C
+H24  25 °C             89.8          98.2         109.4 |          91.9         105.8 |          90.7         107.9 °C     Bankfühler J15: Anzeige der Firmware bei wahren 85 °C
+H24  0–60 °C           88.6          98.2         111.4 |          90.8         107.3 |          89.6         109.7 °C     Bankfühler J15: Anzeige der Firmware bei wahren 85 °C
+H24  85 °C             87.0          98.2         114.5 |          89.3         110.0 |          87.9         112.6 °C     Bankfühler J15: Anzeige der Firmware bei wahren 85 °C
+H25  25 °C            -0.49          0.00          0.49 |         -0.38          0.38 |         -0.47          0.47 A      Hall-Sensor: Nullpunktfehler ohne Abgleich
+H25  0–60 °C          -0.68          0.00          0.68 |         -0.50          0.50 |         -0.66          0.65 A      Hall-Sensor: Nullpunktfehler ohne Abgleich
+H25  85 °C            -0.80          0.00          0.80 |         -0.60          0.59 |         -0.76          0.76 A      Hall-Sensor: Nullpunktfehler ohne Abgleich
+H26  25 °C             0.85          0.86          1.08 |          0.85          1.07 |          0.85          1.08 A      Motion-Strom über IMON: Zuschlag durch Masseversatz bei 50 A
+H26  0–60 °C           0.85          0.86          1.08 |          0.85          1.07 |          0.85          1.08 A      Motion-Strom über IMON: Zuschlag durch Masseversatz bei 50 A
+H26  85 °C             0.85          0.86          1.08 |          0.85          1.07 |          0.85          1.08 A      Motion-Strom über IMON: Zuschlag durch Masseversatz bei 50 A
+H27  25 °C             2851 nicht möglich          3246 | nicht möglich nicht möglich | nicht möglich nicht möglich mV     NTC-Bruch: höchste Anzeige des ADC (Vollausschlag) gegen die Grenze 3267 mV der Firmware
+H27  0–60 °C           2851 nicht möglich          3246 | nicht möglich nicht möglich | nicht möglich nicht möglich mV     NTC-Bruch: höchste Anzeige des ADC (Vollausschlag) gegen die Grenze 3267 mV der Firmware
+H27  85 °C             2851 nicht möglich          3246 | nicht möglich nicht möglich | nicht möglich nicht möglich mV     NTC-Bruch: höchste Anzeige des ADC (Vollausschlag) gegen die Grenze 3267 mV der Firmware
+H28  25 °C              -19            25           228 |           -17           216 |           -19           228 °C     Messbereich TH20/TH21 (ADC 2900 mV bis Untergrenze 33 mV der Firmware)
+H28  0–60 °C            -19            25           228 |           -17           216 |           -19           228 °C     Messbereich TH20/TH21 (ADC 2900 mV bis Untergrenze 33 mV der Firmware)
+H28  85 °C              -19            25           228 |           -17           216 |           -19           228 °C     Messbereich TH20/TH21 (ADC 2900 mV bis Untergrenze 33 mV der Firmware)
+I01  25 °C            33.48         33.50         33.52 |         33.48         33.52 |         33.48         33.52 V      uv_warn_mv 33.5 V: Ruhespannung beim Auslösen, 0 A
+I01  0–60 °C          33.44         33.50         33.56 |         33.45         33.55 |         33.44         33.56 V      uv_warn_mv 33.5 V: Ruhespannung beim Auslösen, 0 A
+I01  85 °C            33.44         33.50         33.56 |         33.45         33.55 |         33.44         33.56 V      uv_warn_mv 33.5 V: Ruhespannung beim Auslösen, 0 A
+I02  25 °C            31.44         32.56         35.18 |         31.52         34.99 |         31.46         35.16 V      uv_warn_mv 33.5 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I02  0–60 °C          31.40         32.56         39.88 |         31.54         37.99 |         31.43         39.31 V      uv_warn_mv 33.5 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I02  85 °C            31.40         32.56         35.22 |         31.52         35.00 |         31.43         35.18 V      uv_warn_mv 33.5 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I03  25 °C            32.98         33.00         33.02 |         32.98         33.02 |         32.98         33.02 V      uv_dock_mv 33.0 V: Ruhespannung beim Auslösen, 0 A
+I03  0–60 °C          32.94         33.00         33.06 |         32.95         33.05 |         32.94         33.06 V      uv_dock_mv 33.0 V: Ruhespannung beim Auslösen, 0 A
+I03  85 °C            32.94         33.00         33.06 |         32.95         33.05 |         32.94         33.06 V      uv_dock_mv 33.0 V: Ruhespannung beim Auslösen, 0 A
+I04  25 °C            30.94         32.06         34.68 |         31.02         34.51 |         30.96         34.66 V      uv_dock_mv 33.0 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I04  0–60 °C          30.91         32.06         39.38 |         31.05         37.51 |         30.94         38.77 V      uv_dock_mv 33.0 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I04  85 °C            30.91         32.06         34.72 |         31.03         34.52 |         30.93         34.68 V      uv_dock_mv 33.0 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I05  25 °C            31.48         31.50         31.52 |         31.48         31.52 |         31.48         31.52 V      uv_shutdown_mv 31.5 V: Ruhespannung beim Auslösen, 0 A
+I05  0–60 °C          31.44         31.50         31.56 |         31.45         31.55 |         31.44         31.56 V      uv_shutdown_mv 31.5 V: Ruhespannung beim Auslösen, 0 A
+I05  85 °C            31.44         31.50         31.56 |         31.45         31.55 |         31.44         31.56 V      uv_shutdown_mv 31.5 V: Ruhespannung beim Auslösen, 0 A
+I06  25 °C            29.44         30.56         33.18 |         29.52         33.00 |         29.46         33.16 V      uv_shutdown_mv 31.5 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I06  0–60 °C          29.41         30.56         37.88 |         29.53         36.07 |         29.44         37.34 V      uv_shutdown_mv 31.5 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I06  85 °C            29.41         30.56         33.22 |         29.52         33.01 |         29.43         33.18 V      uv_shutdown_mv 31.5 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I07  25 °C            30.98         31.00         31.02 |         30.99         31.01 |         30.98         31.02 V      dip_stop_mv 31,0 V: gemessene Spannung beim Auslösen
+I07  0–60 °C          30.94         31.00         31.06 |         30.95         31.05 |         30.95         31.06 V      dip_stop_mv 31,0 V: gemessene Spannung beim Auslösen
+I07  85 °C            30.94         31.00         31.06 |         30.95         31.05 |         30.94         31.06 V      dip_stop_mv 31,0 V: gemessene Spannung beim Auslösen
+I08  25 °C            32.00         32.82         35.08 |         32.06         34.93 |         32.01         35.06 V      dip_stop_mv 31,0 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I08  0–60 °C          31.96         32.82         38.82 |         32.09         37.28 |         31.99         38.38 V      dip_stop_mv 31,0 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I08  85 °C            31.96         32.82         35.12 |         32.06         34.94 |         31.98         35.09 V      dip_stop_mv 31,0 V: wirkliche Ruhespannung beim Auslösen, 40 A
+I09  25 °C            41.55         43.50         45.51 |         42.06         44.37 |         41.81         44.75 V      ov_warn_mv / ov_no_chopper_stop_mv 43.5 V: Busspannung beim Auslösen ohne Abgleich
+I09  0–60 °C          41.05         43.50         46.06 |         41.86         44.49 |         41.59         44.95 V      ov_warn_mv / ov_no_chopper_stop_mv 43.5 V: Busspannung beim Auslösen ohne Abgleich
+I09  85 °C            40.52         43.50         46.63 |         41.48         44.75 |         41.17         45.28 V      ov_warn_mv / ov_no_chopper_stop_mv 43.5 V: Busspannung beim Auslösen ohne Abgleich
+I10  25 °C            42.56         43.50         44.44 |         43.08         43.93 |         42.80         44.19 V      ov_warn_mv / ov_no_chopper_stop_mv 43.5 V: Busspannung beim Auslösen mit Abgleich
+I10  0–60 °C          42.02         43.50         45.00 |         43.00         44.00 |         42.66         44.35 V      ov_warn_mv / ov_no_chopper_stop_mv 43.5 V: Busspannung beim Auslösen mit Abgleich
+I10  85 °C            41.46         43.50         45.59 |         42.63         44.38 |         42.11         44.90 V      ov_warn_mv / ov_no_chopper_stop_mv 43.5 V: Busspannung beim Auslösen mit Abgleich
+I11  25 °C            43.02         45.00         47.04 |         43.55         45.89 |         43.30         46.28 V      ov_stop_mv 45.0 V: Busspannung beim Auslösen ohne Abgleich
+I11  0–60 °C          42.51         45.00         47.60 |         43.33         46.00 |         43.08         46.46 V      ov_stop_mv 45.0 V: Busspannung beim Auslösen ohne Abgleich
+I11  85 °C            41.97         45.00         48.18 |         42.96         46.22 |         42.64         46.77 V      ov_stop_mv 45.0 V: Busspannung beim Auslösen ohne Abgleich
+I12  25 °C            43.99         45.00         46.01 |         44.55         45.45 |         44.26         45.75 V      ov_stop_mv 45.0 V: Busspannung beim Auslösen mit Abgleich
+I12  0–60 °C          43.45         45.00         46.58 |         44.47         45.54 |         44.10         45.91 V      ov_stop_mv 45.0 V: Busspannung beim Auslösen mit Abgleich
+I12  85 °C            42.88         45.00         47.18 |         44.11         45.92 |         43.58         46.45 V      ov_stop_mv 45.0 V: Busspannung beim Auslösen mit Abgleich
+I13  25 °C             44.5          45.0          45.5 |          44.6          45.5 |          44.6          45.5 A      i_warn_ma 45 A: Akkustrom beim Auslösen
+I13  0–60 °C           44.3          45.0          45.7 |          44.5          45.6 |          44.5          45.6 A      i_warn_ma 45 A: Akkustrom beim Auslösen
+I13  85 °C             44.2          45.0          45.8 |          44.3          45.7 |          44.3          45.7 A      i_warn_ma 45 A: Akkustrom beim Auslösen
+I14  25 °C             49.5          50.0          50.5 |          49.5          50.5 |          49.5          50.5 A      i_stop_ma 50 A: Akkustrom beim Auslösen
+I14  0–60 °C           49.3          50.0          50.8 |          49.4          50.6 |          49.4          50.6 A      i_stop_ma 50 A: Akkustrom beim Auslösen
+I14  85 °C             49.1          50.0          50.9 |          49.2          50.8 |          49.2          50.8 A      i_stop_ma 50 A: Akkustrom beim Auslösen
+I15  25 °C              6.6          12.0          17.6 |           7.5          16.5 |           6.9          17.2 A      idle_current_ma 12 A: Motion-Strom beim Auslösen ohne Abgleich
+I15  0–60 °C            5.7          12.0          18.7 |           6.6          17.5 |           6.0          18.1 A      idle_current_ma 12 A: Motion-Strom beim Auslösen ohne Abgleich
+I15  85 °C              4.3          12.0          20.3 |           5.2          18.8 |           4.6          19.5 A      idle_current_ma 12 A: Motion-Strom beim Auslösen ohne Abgleich
+I16  25 °C              9.8          12.0          14.3 |          10.7          13.4 |          10.1          13.9 A      idle_current_ma 12 A: Motion-Strom beim Auslösen mit abgeglichenem Nullpunkt
+I16  0–60 °C            8.8          12.0          15.4 |          10.4          13.7 |           9.5          14.6 A      idle_current_ma 12 A: Motion-Strom beim Auslösen mit abgeglichenem Nullpunkt
+I16  85 °C              7.4          12.0          16.9 |           9.3          14.7 |           8.2          15.9 A      idle_current_ma 12 A: Motion-Strom beim Auslösen mit abgeglichenem Nullpunkt
+I17  25 °C             55.0          59.7          64.3 |          56.8          62.6 |          55.7          63.6 °C     t_warn_dc 60 °C: wahre NTC-Temperatur beim Auslösen
+I17  0–60 °C           54.4          59.7          65.0 |          56.4          63.2 |          55.3          64.2 °C     t_warn_dc 60 °C: wahre NTC-Temperatur beim Auslösen
+I17  85 °C             53.6          59.7          66.0 |          55.8          63.9 |          54.5          65.0 °C     t_warn_dc 60 °C: wahre NTC-Temperatur beim Auslösen
+I18  25 °C             64.0          69.5          74.9 |          65.9          73.1 |          64.7          74.2 °C     t_stop_dc 70 °C: wahre NTC-Temperatur beim Auslösen
+I18  0–60 °C           63.2          69.5          75.8 |          65.4          73.8 |          64.1          74.9 °C     t_stop_dc 70 °C: wahre NTC-Temperatur beim Auslösen
+I18  85 °C             62.2          69.5          77.0 |          64.6          74.7 |          63.3          76.0 °C     t_stop_dc 70 °C: wahre NTC-Temperatur beim Auslösen
+I19  25 °C             72.7          79.1          85.7 |          74.9          83.6 |          73.5          84.9 °C     t_shutdown_dc 80 °C: wahre NTC-Temperatur beim Auslösen
+I19  0–60 °C           71.8          79.1          86.9 |          74.2          84.5 |          72.8          85.8 °C     t_shutdown_dc 80 °C: wahre NTC-Temperatur beim Auslösen
+I19  85 °C             70.6          79.1          88.5 |          73.2          85.8 |          71.7          87.3 °C     t_shutdown_dc 80 °C: wahre NTC-Temperatur beim Auslösen
+I20  25 °C             79.0          86.4          94.5 |          81.2          92.3 |          80.0          93.6 °C     t_chop_warn_dc 100 °C: wahre Bank-Temperatur beim Auslösen
+I20  0–60 °C           78.1          86.4          96.0 |          80.3          93.6 |          79.0          95.0 °C     t_chop_warn_dc 100 °C: wahre Bank-Temperatur beim Auslösen
+I20  85 °C             76.7          86.4          98.3 |          79.1          95.7 |          77.7          97.2 °C     t_chop_warn_dc 100 °C: wahre Bank-Temperatur beim Auslösen
+I21  25 °C             1.17          3.00          4.77 |          1.69          4.28 |          1.46          4.49 V      switch_check_drop_mv 3 V: wirklicher Spannungsabfall beim Bestehen ohne Abgleich (Bus 36 V)
+I21  0–60 °C           0.65          3.00          5.25 |          1.50          4.47 |          1.22          4.74 V      switch_check_drop_mv 3 V: wirklicher Spannungsabfall beim Bestehen ohne Abgleich (Bus 36 V)
+I21  85 °C             0.13          3.00          5.73 |          1.14          4.79 |          0.82          5.13 V      switch_check_drop_mv 3 V: wirklicher Spannungsabfall beim Bestehen ohne Abgleich (Bus 36 V)
+I22  25 °C            -0.20          0.30          0.81 |         -0.08          0.68 |         -0.17          0.78 A      charge_threshold_ma 300 mA: Ladestrom beim Auslösen ohne Nullpunktabgleich
+I22  0–60 °C          -0.40          0.30          1.04 |         -0.20          0.80 |         -0.35          0.97 A      charge_threshold_ma 300 mA: Ladestrom beim Auslösen ohne Nullpunktabgleich
+I22  85 °C            -0.52          0.30          1.16 |         -0.29          0.90 |         -0.47          1.08 A      charge_threshold_ma 300 mA: Ladestrom beim Auslösen ohne Nullpunktabgleich
+I23  25 °C           -10.23          0.00         10.23 |         -9.68          9.59 |        -10.21         10.21 A      Hall-Sensor gültig 300…3000 mV (Bereich in A bei 132 mV/A)
+I23  0–60 °C         -10.23          0.00         10.23 |         -9.65          9.68 |        -10.21         10.21 A      Hall-Sensor gültig 300…3000 mV (Bereich in A bei 132 mV/A)
+I23  85 °C           -10.23          0.00         10.23 |         -9.66          9.67 |        -10.21         10.21 A      Hall-Sensor gültig 300…3000 mV (Bereich in A bei 132 mV/A)
+I24  25 °C            40.78         40.80         40.82 |         40.78         40.82 |         40.78         40.82 V      soc_full_mv 40,8 V: Ruhespannung beim Auslösen, 0 A
+I24  0–60 °C          40.73         40.80         40.87 |         40.73         40.87 |         40.73         40.87 V      soc_full_mv 40,8 V: Ruhespannung beim Auslösen, 0 A
+I24  85 °C            40.73         40.80         40.87 |         40.73         40.87 |         40.73         40.87 V      soc_full_mv 40,8 V: Ruhespannung beim Auslösen, 0 A
+I25  25 °C            38.74         39.86         42.49 |         38.82         42.30 |         38.75         42.46 V      soc_full_mv 40,8 V: wirkliche Ruhespannung beim Setzen des Vollpunkts, 40 A
+I25  0–60 °C          38.69         39.86         47.20 |         38.86         45.29 |         38.73         46.60 V      soc_full_mv 40,8 V: wirkliche Ruhespannung beim Setzen des Vollpunkts, 40 A
+I25  85 °C            38.69         39.86         42.53 |         38.82         42.34 |         38.72         42.49 V      soc_full_mv 40,8 V: wirkliche Ruhespannung beim Setzen des Vollpunkts, 40 A
+I30  25 °C               10            22            43 |            10            39 |            10            39 ms     dip_stop_delay_ms 20: Einbruch bis Motion gesperrt
+I30  0–60 °C             10            22            43 |            10            39 |            10            39 ms     dip_stop_delay_ms 20: Einbruch bis Motion gesperrt
+I30  85 °C               10            22            43 |            10            39 |            10            39 ms     dip_stop_delay_ms 20: Einbruch bis Motion gesperrt
+I31  25 °C                0             6            25 |             0            23 |             0            23 ms     ov_stop_delay_ms 10: Überspannung bis Motion gesperrt
+I31  0–60 °C              0             6            25 |             0            23 |             0            23 ms     ov_stop_delay_ms 10: Überspannung bis Motion gesperrt
+I31  85 °C                0             6            25 |             0            23 |             0            23 ms     ov_stop_delay_ms 10: Überspannung bis Motion gesperrt
+I32  25 °C                0             6            15 |             0            15 |             0            15 ms     ov_no_chopper_stop (ohne Verzögerung)
+I32  0–60 °C              0             6            15 |             0            15 |             0            15 ms     ov_no_chopper_stop (ohne Verzögerung)
+I32  85 °C                0             6            15 |             0            15 |             0            15 ms     ov_no_chopper_stop (ohne Verzögerung)
+I33  25 °C              990          1002          1023 |           990          1020 |           990          1020 ms     i_warn_delay_ms 1000
+I33  0–60 °C            990          1002          1023 |           990          1020 |           990          1020 ms     i_warn_delay_ms 1000
+I33  85 °C              990          1002          1023 |           990          1020 |           990          1020 ms     i_warn_delay_ms 1000
+I34  25 °C             1990          2002          2023 |          1991          2019 |          1991          2019 ms     i_stop_delay_ms 2000: Überstrom bis Motion gesperrt
+I34  0–60 °C           1990          2002          2023 |          1991          2019 |          1991          2019 ms     i_stop_delay_ms 2000: Überstrom bis Motion gesperrt
+I34  85 °C             1990          2002          2023 |          1991          2019 |          1991          2019 ms     i_stop_delay_ms 2000: Überstrom bis Motion gesperrt
+I35  25 °C             9.99         10.00         10.02 |          9.99         10.02 |          9.99         10.02 s      uv_warn_delay_ms 10 000
+I35  0–60 °C           9.99         10.00         10.02 |          9.99         10.02 |          9.99         10.02 s      uv_warn_delay_ms 10 000
+I35  85 °C             9.99         10.00         10.02 |          9.99         10.02 |          9.99         10.02 s      uv_warn_delay_ms 10 000
+I36  25 °C             4.99          5.00          5.02 |          4.99          5.02 |          4.99          5.02 s      uv_dock_delay_ms 5000
+I36  0–60 °C           4.99          5.00          5.02 |          4.99          5.02 |          4.99          5.02 s      uv_dock_delay_ms 5000
+I36  85 °C             4.99          5.00          5.02 |          4.99          5.02 |          4.99          5.02 s      uv_dock_delay_ms 5000
+I37  25 °C             4.99          5.00          5.02 |          4.99          5.02 |          4.99          5.02 s      uv_shutdown_delay_ms 5000
+I37  0–60 °C           4.99          5.00          5.02 |          4.99          5.02 |          4.99          5.02 s      uv_shutdown_delay_ms 5000
+I37  85 °C             4.99          5.00          5.02 |          4.99          5.02 |          4.99          5.02 s      uv_shutdown_delay_ms 5000
+I38  25 °C             1990          1996          2015 |          1990          2013 |          1990          2013 ms     t_delay_ms 2000 (alle Temperaturstufen)
+I38  0–60 °C           1990          1996          2015 |          1990          2013 |          1990          2013 ms     t_delay_ms 2000 (alle Temperaturstufen)
+I38  85 °C             1990          1996          2015 |          1990          2013 |          1990          2013 ms     t_delay_ms 2000 (alle Temperaturstufen)
+I39  25 °C             1990          1996          2015 |          1990          2013 |          1990          2013 ms     idle_check_ms 2000
+I39  0–60 °C           1990          1996          2015 |          1990          2013 |          1990          2013 ms     idle_check_ms 2000
+I39  85 °C             1990          1996          2015 |          1990          2013 |          1990          2013 ms     idle_check_ms 2000
+I40  25 °C              501           506           512 |           501           512 |           501           512 ms     heartbeat_stale_ms 500: letztes Lebenszeichen bis Motion gesperrt
+I40  0–60 °C            501           506           512 |           501           512 |           501           512 ms     heartbeat_stale_ms 500: letztes Lebenszeichen bis Motion gesperrt
+I40  85 °C              501           506           512 |           501           512 |           501           512 ms     heartbeat_stale_ms 500: letztes Lebenszeichen bis Motion gesperrt
+I41  25 °C                0             6            12 |             0            12 |             0            12 ms     Meldung Hardware-Fehler (HW_MOTION_OVERCURRENT usw.) bis Sperre der Anforderung
+I41  0–60 °C              0             6            12 |             0            12 |             0            12 ms     Meldung Hardware-Fehler (HW_MOTION_OVERCURRENT usw.) bis Sperre der Anforderung
+I41  85 °C                0             6            12 |             0            12 |             0            12 ms     Meldung Hardware-Fehler (HW_MOTION_OVERCURRENT usw.) bis Sperre der Anforderung
+I42  25 °C              500           500           511 |           500           511 |           500           511 ms     motion_start_delay_ms 500 nach dem Start der Firmware
+I42  0–60 °C            500           500           511 |           500           511 |           500           511 ms     motion_start_delay_ms 500 nach dem Start der Firmware
+I42  85 °C              500           500           511 |           500           511 |           500           511 ms     motion_start_delay_ms 500 nach dem Start der Firmware
+I43  25 °C              500           500           511 |           500           511 |           500           511 ms     ramp_timeout_ms 500
+I43  0–60 °C            500           500           511 |           500           511 |           500           511 ms     ramp_timeout_ms 500
+I43  85 °C              500           500           511 |           500           511 |           500           511 ms     ramp_timeout_ms 500
+I44  25 °C              300           300           311 |           300           311 |           300           311 ms     chop_ready_wait_ms 300
+I44  0–60 °C            300           300           311 |           300           311 |           300           311 ms     chop_ready_wait_ms 300
+I44  85 °C              300           300           311 |           300           311 |           300           311 ms     chop_ready_wait_ms 300
+I45  25 °C             5.00          5.00          5.01 |          5.00          5.01 |          5.00          5.01 s      switch_check_time_ms 5000
+I45  0–60 °C           5.00          5.00          5.01 |          5.00          5.01 |          5.00          5.01 s      switch_check_time_ms 5000
+I45  85 °C             5.00          5.00          5.01 |          5.00          5.01 |          5.00          5.01 s      switch_check_time_ms 5000
+I46  25 °C            10.00         10.00         10.01 |         10.00         10.01 |         10.00         10.01 s      arms_park_max_ms 10 000
+I46  0–60 °C          10.00         10.00         10.01 |         10.00         10.01 |         10.00         10.01 s      arms_park_max_ms 10 000
+I46  85 °C            10.00         10.00         10.01 |         10.00         10.01 |         10.00         10.01 s      arms_park_max_ms 10 000
+I47  25 °C             2000          2000          2011 |          2000          2011 |          2000          2011 ms     drives_off_timeout_ms 2000
+I47  0–60 °C           2000          2000          2011 |          2000          2011 |          2000          2011 ms     drives_off_timeout_ms 2000
+I47  85 °C             2000          2000          2011 |          2000          2011 |          2000          2011 ms     drives_off_timeout_ms 2000
+I48  25 °C              490           496           515 |           490           513 |           490           513 ms     charge_detect_ms 500: Ladestrom bis Zustand „Laden“
+I48  0–60 °C            490           496           515 |           490           513 |           490           513 ms     charge_detect_ms 500: Ladestrom bis Zustand „Laden“
+I48  85 °C              490           496           515 |           490           513 |           490           513 ms     charge_detect_ms 500: Ladestrom bis Zustand „Laden“
+I49  25 °C              990          1002          1023 |           991          1019 |           991          1019 ms     PMU_MEAS_LOSS_MS 1000: Messwert fehlt bis Stopp
+I49  0–60 °C            990          1002          1023 |           991          1019 |           991          1019 ms     PMU_MEAS_LOSS_MS 1000: Messwert fehlt bis Stopp
+I49  85 °C              990          1002          1023 |           991          1019 |           991          1019 ms     PMU_MEAS_LOSS_MS 1000: Messwert fehlt bis Stopp
+I50  25 °C            120.0         120.0         120.0 |         120.0         120.0 |         120.0         120.0 s      linux_start_timeout_s 120
+I50  0–60 °C          120.0         120.0         120.0 |         120.0         120.0 |         120.0         120.0 s      linux_start_timeout_s 120
+I50  85 °C            120.0         120.0         120.0 |         120.0         120.0 |         120.0         120.0 s      linux_start_timeout_s 120
+I51  25 °C             90.0          90.0          90.0 |          90.0          90.0 |          90.0          90.0 s      shutdown_timeout_s 90
+I51  0–60 °C           90.0          90.0          90.0 |          90.0          90.0 |          90.0          90.0 s      shutdown_timeout_s 90
+I51  85 °C             90.0          90.0          90.0 |          90.0          90.0 |          90.0          90.0 s      shutdown_timeout_s 90
+I52  25 °C             10.0          10.0          10.0 |          10.0          10.0 |          10.0          10.0 s      poweroff_after_ready_ms 10 000
+I52  0–60 °C           10.0          10.0          10.0 |          10.0          10.0 |          10.0          10.0 s      poweroff_after_ready_ms 10 000
+I52  85 °C             10.0          10.0          10.0 |          10.0          10.0 |          10.0          10.0 s      poweroff_after_ready_ms 10 000
+I53  25 °C            10.00         10.00         10.00 |         10.00         10.00 |         10.00         10.00 min    linux_lost_poweroff_min 10
+I53  0–60 °C          10.00         10.00         10.00 |         10.00         10.00 |         10.00         10.00 min    linux_lost_poweroff_min 10
+I53  85 °C            10.00         10.00         10.00 |         10.00         10.00 |         10.00         10.00 min    linux_lost_poweroff_min 10
+I54  25 °C               10            10            21 |            10            21 |            10            21 ms     Rücksetzpuls ESP_MOTION_RESET 10 ms
+I54  0–60 °C             10            10            21 |            10            21 |            10            21 ms     Rücksetzpuls ESP_MOTION_RESET 10 ms
+I54  85 °C               10            10            21 |            10            21 |            10            21 ms     Rücksetzpuls ESP_MOTION_RESET 10 ms
+I55  25 °C               50            50            61 |            50            61 |            50            61 ms     PMU_MO_ARM_TIMEOUT_MS 50
+I55  0–60 °C             50            50            61 |            50            61 |            50            61 ms     PMU_MO_ARM_TIMEOUT_MS 50
+I55  85 °C               50            50            61 |            50            61 |            50            61 ms     PMU_MO_ARM_TIMEOUT_MS 50
+I56  25 °C             2000          2000          2011 |          2000          2011 |          2000          2011 ms     Task-Watchdog des ESP32 (CONFIG_ESP_TASK_WDT_TIMEOUT_S = 2)
+I56  0–60 °C           2000          2000          2011 |          2000          2011 |          2000          2011 ms     Task-Watchdog des ESP32 (CONFIG_ESP_TASK_WDT_TIMEOUT_S = 2)
+I56  85 °C             2000          2000          2011 |          2000          2011 |          2000          2011 ms     Task-Watchdog des ESP32 (CONFIG_ESP_TASK_WDT_TIMEOUT_S = 2)
+I57  25 °C              190           196           215 |           190           213 |           190           213 ms     PMU_HALL_FILTER_MS 200
+I57  0–60 °C            190           196           215 |           190           213 |           190           213 ms     PMU_HALL_FILTER_MS 200
+I57  85 °C              190           196           215 |           190           213 |           190           213 ms     PMU_HALL_FILTER_MS 200
+I58  25 °C             9.99         10.00         10.02 |          9.99         10.02 |          9.99         10.02 s      PMU_SOC_FULL_FILTER_MS 10 000
+I58  0–60 °C           9.99         10.00         10.02 |          9.99         10.02 |          9.99         10.02 s      PMU_SOC_FULL_FILTER_MS 10 000
+I58  85 °C             9.99         10.00         10.02 |          9.99         10.02 |          9.99         10.02 s      PMU_SOC_FULL_FILTER_MS 10 000
+I59  25 °C              0.1           0.8           5.0 |           0.1           5.0 |           0.1           5.0 ms     Zuschlag je Protokolleintrag: 32 Byte in den Flash, bevor die Ausgänge geschrieben werden
+I59  0–60 °C            0.1           0.8           5.0 |           0.1           5.0 |           0.1           5.0 ms     Zuschlag je Protokolleintrag: 32 Byte in den Flash, bevor die Ausgänge geschrieben werden
+I59  85 °C              0.1           0.8           5.0 |           0.1           5.0 |           0.1           5.0 ms     Zuschlag je Protokolleintrag: 32 Byte in den Flash, bevor die Ausgänge geschrieben werden
+I60  25 °C               30            70           500 |            31           500 |            31           500 ms     Zuschlag bei jedem 128. Eintrag: Sektor löschen, bevor die Ausgänge geschrieben werden
+I60  0–60 °C             30            70           500 |            31           500 |            31           500 ms     Zuschlag bei jedem 128. Eintrag: Sektor löschen, bevor die Ausgänge geschrieben werden
+I60  85 °C               30            70           500 |            31           500 |            31           500 ms     Zuschlag bei jedem 128. Eintrag: Sektor löschen, bevor die Ausgänge geschrieben werden
+I61  25 °C             4.99          5.00          5.01 |          4.99          5.01 |          4.99          5.01 s      charge_release_ms 5000: Ende des Ladestroms bis Freigabe
+I61  0–60 °C           4.99          5.00          5.01 |          4.99          5.01 |          4.99          5.01 s      charge_release_ms 5000: Ende des Ladestroms bis Freigabe
+I61  85 °C             4.99          5.00          5.01 |          4.99          5.01 |          4.99          5.01 s      charge_release_ms 5000: Ende des Ladestroms bis Freigabe
+I62  25 °C              990          1002          1023 |           990          1020 |           990          1020 ms     PMU_BAT_LOSS_MS 1000: Akkustrom fehlt bis Ladezustand unbekannt
+I62  0–60 °C            990          1002          1023 |           990          1020 |           990          1020 ms     PMU_BAT_LOSS_MS 1000: Akkustrom fehlt bis Ladezustand unbekannt
+I62  85 °C              990          1002          1023 |           990          1020 |           990          1020 ms     PMU_BAT_LOSS_MS 1000: Akkustrom fehlt bis Ladezustand unbekannt
+I63  25 °C              100           100           111 |           100           111 |           100           111 ms     status_period_ms 100 / meas_period_ms 100 (Mindestabstand 10 ms bei Änderung)
+I63  0–60 °C            100           100           111 |           100           111 |           100           111 ms     status_period_ms 100 / meas_period_ms 100 (Mindestabstand 10 ms bei Änderung)
+I63  85 °C              100           100           111 |           100           111 |           100           111 ms     status_period_ms 100 / meas_period_ms 100 (Mindestabstand 10 ms bei Änderung)
+I64  25 °C            120.0         120.0         120.0 |         120.0         120.0 |         120.0         120.0 s      update_confirm_s 120
+I64  0–60 °C          120.0         120.0         120.0 |         120.0         120.0 |         120.0         120.0 s      update_confirm_s 120
+I64  85 °C            120.0         120.0         120.0 |         120.0         120.0 |         120.0         120.0 s      update_confirm_s 120
+I65  25 °C             60.0          60.0          60.0 |          60.0          60.0 |          60.0          60.0 s      PMU_UPDATE_IDLE_MS 60 000: Übertragung ohne Anfrage abgebrochen
+I65  0–60 °C           60.0          60.0          60.0 |          60.0          60.0 |          60.0          60.0 s      PMU_UPDATE_IDLE_MS 60 000: Übertragung ohne Anfrage abgebrochen
+I65  85 °C             60.0          60.0          60.0 |          60.0          60.0 |          60.0          60.0 s      PMU_UPDATE_IDLE_MS 60 000: Übertragung ohne Anfrage abgebrochen
+I66  25 °C             1000          1000          1011 |          1000          1011 |          1000          1011 ms     PMU_ISOTP_TIMEOUT_MS 1000
+I66  0–60 °C           1000          1000          1011 |          1000          1011 |          1000          1011 ms     PMU_ISOTP_TIMEOUT_MS 1000
+I66  85 °C             1000          1000          1011 |          1000          1011 |          1000          1011 ms     PMU_ISOTP_TIMEOUT_MS 1000
+I67  25 °C             5.00          5.00          5.01 |          5.00          5.01 |          5.00          5.01 s      rec_post_ms 5000 (Aufzeichnung: 10-ms- und 100-ms-Raster)
+I67  0–60 °C           5.00          5.00          5.01 |          5.00          5.01 |          5.00          5.01 s      rec_post_ms 5000 (Aufzeichnung: 10-ms- und 100-ms-Raster)
+I67  85 °C             5.00          5.00          5.01 |          5.00          5.01 |          5.00          5.01 s      rec_post_ms 5000 (Aufzeichnung: 10-ms- und 100-ms-Raster)
+I70  25 °C             4.95          5.00          5.06 |          4.95          5.05 |          4.95          5.05 A      PMU_CAL_MAX_MA 5 A: größter Akkustrom, bei dem der Busabgleich angenommen wird
+I70  0–60 °C           4.92          5.00          5.08 |          4.94          5.06 |          4.94          5.07 A      PMU_CAL_MAX_MA 5 A: größter Akkustrom, bei dem der Busabgleich angenommen wird
+I70  85 °C             4.91          5.00          5.09 |          4.92          5.08 |          4.92          5.08 A      PMU_CAL_MAX_MA 5 A: größter Akkustrom, bei dem der Busabgleich angenommen wird
+I68  25 °C    nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich min    idle_poweroff_min 0
+I68  0–60 °C  nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich min    idle_poweroff_min 0
+I68  85 °C    nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich min    idle_poweroff_min 0
+I69  25 °C    nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich %      soc_dock_permille 200: Fehler der Ladungszählung
+I69  0–60 °C  nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich %      soc_dock_permille 200: Fehler der Ladungszählung
+I69  85 °C    nicht möglich nicht möglich nicht möglich | nicht möglich nicht möglich | nicht möglich nicht möglich %      soc_dock_permille 200: Fehler der Ladungszählung

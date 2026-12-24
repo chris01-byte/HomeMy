@@ -1,0 +1,45 @@
+C10 .1   MOTION_TMR                 F     0.501 mm  Fläche         BATT_N                       A2/BATTERY_RETURN
+C10 .1   MOTION_TMR                 In1   0.305 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+C10 .1   MOTION_TMR                 In2   0.305 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+C10 .1   MOTION_TMR                 B     0.501 mm  Fläche         CHOPPER_N                    A2/CHOPPER_RETURN
+C10 .1   MOTION_TMR                 F     0.501 mm  Fläche         BATT_N                       A2/BATTERY_RETURN
+C10 .1   MOTION_TMR                 In1   0.305 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+C10 .1   MOTION_TMR                 In2   0.305 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+C10 .1   MOTION_TMR                 B     0.501 mm  Fläche         BATT_N                       A2/BATTERY_RETURN
+C10 .2   BATT_N                     F     0.501 mm  Fläche         DRIVE_N                      A2/DRIVE_RETURN
+C10 .2   BATT_N                     In1   0.305 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+C10 .2   BATT_N                     In2   0.305 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+C3  .1   MAIN_TMR                   F     0.501 mm  Fläche         BATT_N                       A2/BATTERY_RETURN
+C3  .1   MAIN_TMR                   In1   0.305 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+C3  .1   MAIN_TMR                   In2   0.305 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+C3  .1   MAIN_TMR                   B     0.501 mm  Fläche         BATT_N                       A2/BATTERY_RETURN
+C3  .2   BATT_N                     In1   0.305 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+C3  .2   BATT_N                     In2   0.305 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+J20 .1   PB_CONNECTOR               F     0.395 mm  Bahn           I2C_SDA                      (34.99, 231.34)
+J20 .1   PB_CONNECTOR               In1   0.300 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+J20 .1   PB_CONNECTOR               In2   0.300 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+J20 .1   PB_CONNECTOR               B     0.300 mm  Fläche         LOGIC_GND                    A2/LOGIC_BACK_REFERENCE
+J20 .2   LOGIC_GND                  F     0.245 mm  Bahn           I2C_SDA                      (34.99, 231.34)
+J20 .2   LOGIC_GND                  In2   0.301 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+J22 .1   MOTION_PERMIT_SUPPLY       F     0.318 mm  Bahn           LED_DATA_3V3                 (214.28, 229.27)
+J22 .1   MOTION_PERMIT_SUPPLY       In1   0.300 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+J22 .1   MOTION_PERMIT_SUPPLY       In2   0.229 mm  Bahn           MOTION_PERMIT_CONNECTOR      (213.13, 225.93)
+J22 .1   MOTION_PERMIT_SUPPLY       In2   0.300 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+J22 .1   MOTION_PERMIT_SUPPLY       B     0.250 mm  Bahn           INA_ALERT_N                  (204.2, 227.35)
+J22 .1   MOTION_PERMIT_SUPPLY       B     0.350 mm  Bahn           MOTION_BUS_ADC               (193.25, 229.3)
+J22 .2   MOTION_PERMIT_CONNECTOR    F     0.318 mm  Bahn           LED_DATA_3V3                 (214.28, 229.27)
+J22 .2   MOTION_PERMIT_CONNECTOR    F     0.358 mm  Via            MOTION_PERMIT_SENSE          (211.6, 231.1)
+J22 .2   MOTION_PERMIT_CONNECTOR    F     0.558 mm  Bahn           MOTION_PERMIT_SENSE          (210.65, 230.15)
+J22 .2   MOTION_PERMIT_CONNECTOR    In1   0.301 mm  Fläche         LOGIC_GND                    A2/LOGIC_REFERENCE
+J22 .2   MOTION_PERMIT_CONNECTOR    In1   0.358 mm  Via            MOTION_PERMIT_SENSE          (211.6, 231.1)
+J22 .2   MOTION_PERMIT_CONNECTOR    In2   0.301 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+J22 .2   MOTION_PERMIT_CONNECTOR    In2   0.320 mm  Bahn           ESP_MOTION_REQUEST           (205.96, 231.81)
+J22 .2   MOTION_PERMIT_CONNECTOR    In2   0.358 mm  Via            MOTION_PERMIT_SENSE          (211.6, 231.1)
+J22 .2   MOTION_PERMIT_CONNECTOR    B     0.277 mm  Bahn           MOTION_PERMIT_SENSE          (212.5, 231.7)
+J22 .2   MOTION_PERMIT_CONNECTOR    B     0.290 mm  Bahn           MOTION_BUS_ADC               (193.25, 229.3)
+J22 .2   MOTION_PERMIT_CONNECTOR    B     0.301 mm  Fläche         LOGIC_GND                    A2/LOGIC_BACK_REFERENCE
+J22 .2   MOTION_PERMIT_CONNECTOR    B     0.358 mm  Via            MOTION_PERMIT_SENSE          (211.6, 231.1)
+J22 .3   LOGIC_GND                  In2   0.301 mm  Fläche         V3V3                         A2/3V3_LOWER_REFERENCE
+J22 .3   LOGIC_GND                  In2   0.320 mm  Bahn           ESP_MOTION_REQUEST           (205.96, 231.81)
+J22 .3   LOGIC_GND                  B     0.330 mm  Bahn           MOTION_PERMIT_SENSE          (213.1, 231.8)
+J22 .3   LOGIC_GND                  B     0.370 mm  Bahn           MOTION_ARMED_SENSE           (216.77, 234.4)

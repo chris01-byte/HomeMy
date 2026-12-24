@@ -1,0 +1,28 @@
+{
+  "status": "a3_in_work",
+  "display_status": "A3 IN ARBEIT – DRAFT / NOT RELEASED",
+  "cad_complete": false,
+  "orderable": false,
+  "fabrication_release": false,
+  "assembly_release": false,
+  "production_release": false,
+  "energization_release": false,
+  "base": "rev-a2-layout-280x260, PCB SHA-256 2742638d03b884b8b6ac7bf7064ef98b2bd6c5a95377b7617b72999eb2e83bc2",
+  "work_order": "reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md",
+  "drawing_approved_by_owner": "2026-12-07",
+  "physical_tests_performed": false,
+  "independent_review_complete": false,
+  "reason": "Working copy of A2. Schematic (step 1) and board (steps 2 to 5b) carry the decided changes; A3-36 stays unchanged by owner decision of 2026-12-18. A draft fabrication set exists under manufacturing/ for review only. Losses and heating are calculated, not measured. The set was cross-checked against the board file with gerbv on 2026-12-18 without deviation. Open: review by a qualified person or the manufacturer, bench measurements. No order, no assembly, no energization.",
+  "last_check": {
+    "date": "2026-12-18",
+    "report": "reports/2026-12-18-regeldatei-engstellen.json",
+    "pcb_sha256": "3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+    "kicad_version": "10.0.9",
+    "erc": 0,
+    "drc": 0,
+    "drc_stored_fill": 0,
+    "unconnected": 0,
+    "schematic_parity": 0,
+    "note": "Geometry and netlist checks only; no proof of current capacity, heating, manufacturability or function."
+  }
+}

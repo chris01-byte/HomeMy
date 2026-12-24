@@ -1,0 +1,28 @@
+{
+  "status": "a4_drawn_not_released",
+  "display_status": "A4 GEZEICHNET – DRAFT / NOT RELEASED",
+  "cad_complete": true,
+  "orderable": false,
+  "fabrication_release": false,
+  "assembly_release": false,
+  "production_release": false,
+  "energization_release": false,
+  "base": "rev-a3-layout-280x260, PCB SHA-256 3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+  "work_order": "AENDERUNGSLISTE_A4.md",
+  "drawing_approved_by_owner": "2026-12-23",
+  "physical_tests_performed": false,
+  "independent_review_complete": false,
+  "reason": "Revision of A3. Schematic and board are drawn and pass all KiCad checks; the changed areas were re-read by four independent AI runs and corrected. Losses, heating and levels are calculated, not measured. C204 changed to 2.2 uF on 2026-12-24 (value only, copper unchanged). Open: documents for A4, review by a qualified person, bench measurements, renewed query of all part numbers and stock before ordering. No order, no assembly, no energization.",
+  "last_check": {
+    "date": "2026-12-24",
+    "report": "reports/2026-12-24-a4-c204-pruefung.json",
+    "pcb_sha256": "5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df",
+    "kicad_version": "10.0.9",
+    "erc": 0,
+    "drc": 0,
+    "drc_stored_fill": 0,
+    "unconnected": 0,
+    "schematic_parity": 0,
+    "note": "Geometry and netlist checks only; no proof of current capacity, heating, manufacturability or function."
+  }
+}

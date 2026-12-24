@@ -1,0 +1,281 @@
+klemme;netz;fuss_zeigt;anlage;flaeche;typ;winkel;richtung;fuss_mm;metall_mm;metall_zu;koerper_mm;koerper_zu;m3_mm;m3_zu;schlauch_mm;schlauch_zu;schlauch_m3;schlauch_m3_zu;kabel_mm;kabel_zu;oben
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46234;0;rechts;0.90;2.89;RSH1 Körper;2.89;RSH1 Körper;99;;2.07;RSH1 Körper;99;;2.38;RSH1 Körper;14.00
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46234;45;rechts-oben 45°;0.86;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46234;90;senkrecht;0.86;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;34.00
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46234;135;links-oben 45°;0.86;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46234;180;links;0.90;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;14.00
+J1;BATT_FUSED_P;+y;vorn;innen;Rohr6;0;rechts;1.15;2.64;RSH1 Körper;2.64;RSH1 Körper;99;;1.87;RSH1 Körper;99;;2.38;RSH1 Körper;13.75
+J1;BATT_FUSED_P;+y;vorn;innen;Rohr6;45;rechts-oben 45°;0.00;6.15;RSH1 Körper;6.15;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;+y;vorn;innen;Rohr6;90;senkrecht;0.00;5.56;RSH1 Körper;5.56;RSH1 Körper;99;;99;;99;;99;;38.00
+J1;BATT_FUSED_P;+y;vorn;innen;Rohr6;135;links-oben 45°;0.00;5.20;RSH1 Körper;5.20;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;+y;vorn;innen;Rohr6;180;links;1.15;5.20;RSH1 Körper;5.20;RSH1 Körper;99;;99;;99;;99;;13.75
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46235;0;rechts;1.65;2.51;RSH1 Körper;2.51;RSH1 Körper;99;;2.12;RSH1 Körper;99;;2.98;Q2 Körper;13.25
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46235;45;rechts-oben 45°;0.00;6.23;RSH1 Körper;6.23;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46235;90;senkrecht;0.00;5.54;RSH1 Körper;5.54;RSH1 Körper;99;;99;;99;;99;;43.00
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46235;135;links-oben 45°;0.00;4.69;RSH1 Körper;4.69;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;+y;vorn;innen;DIN46235;180;links;1.65;4.69;RSH1 Körper;4.69;RSH1 Körper;99;;99;;99;;99;;13.25
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46234;0;rechts;9.90;3.13;RSH1 Körper;3.13;RSH1 Körper;99;;3.20;RSH1 Körper;99;;3.44;RSH1 Körper;14.00
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46234;45;rechts-oben 45°;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46234;90;senkrecht;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;34.00
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46234;135;links-oben 45°;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46234;180;links;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;14.00
+J1;BATT_FUSED_P;+y;hinten;aussen;Rohr6;0;rechts;9.90;2.78;RSH1 Körper;2.78;RSH1 Körper;99;;3.11;RSH1 Körper;99;;3.56;RSH1 Körper;13.75
+J1;BATT_FUSED_P;+y;hinten;aussen;Rohr6;45;rechts-oben 45°;9.90;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;+y;hinten;aussen;Rohr6;90;senkrecht;9.90;5.63;RSH1 Körper;5.63;RSH1 Körper;99;;99;;99;;99;;38.00
+J1;BATT_FUSED_P;+y;hinten;aussen;Rohr6;135;links-oben 45°;9.90;5.27;RSH1 Körper;5.27;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;+y;hinten;aussen;Rohr6;180;links;9.90;5.27;RSH1 Körper;5.27;RSH1 Körper;99;;99;;99;;99;;13.75
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46235;0;rechts;9.90;2.65;RSH1 Körper;2.65;RSH1 Körper;99;;3.22;RSH1 Körper;99;;99;;13.25
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46235;45;rechts-oben 45°;9.90;6.70;RSH1 Körper;6.70;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46235;90;senkrecht;9.90;5.60;RSH1 Körper;5.60;RSH1 Körper;99;;99;;99;;99;;43.00
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46235;135;links-oben 45°;9.90;4.77;RSH1 Körper;4.77;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;+y;hinten;aussen;DIN46235;180;links;9.90;4.77;RSH1 Körper;4.77;RSH1 Körper;99;;99;;99;;99;;13.25
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46234;0;rechts;0.90;2.89;RSH1 Körper;2.89;RSH1 Körper;99;;2.07;RSH1 Körper;99;;2.38;RSH1 Körper;14.00
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46234;45;rechts-oben 45°;0.86;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46234;90;senkrecht;0.86;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;34.00
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46234;135;links-oben 45°;0.86;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46234;180;links;0.90;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;14.00
+J1;BATT_FUSED_P;-y;vorn;aussen;Rohr6;0;rechts;1.15;2.64;RSH1 Körper;2.64;RSH1 Körper;99;;1.87;RSH1 Körper;99;;2.38;RSH1 Körper;13.75
+J1;BATT_FUSED_P;-y;vorn;aussen;Rohr6;45;rechts-oben 45°;0.00;6.15;RSH1 Körper;6.15;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;-y;vorn;aussen;Rohr6;90;senkrecht;0.00;5.56;RSH1 Körper;5.56;RSH1 Körper;99;;99;;99;;99;;38.00
+J1;BATT_FUSED_P;-y;vorn;aussen;Rohr6;135;links-oben 45°;0.00;5.20;RSH1 Körper;5.20;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;-y;vorn;aussen;Rohr6;180;links;1.15;5.20;RSH1 Körper;5.20;RSH1 Körper;99;;99;;99;;99;;13.75
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46235;0;rechts;1.65;2.51;RSH1 Körper;2.51;RSH1 Körper;99;;2.12;RSH1 Körper;99;;3.46;Q2 Körper;13.25
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46235;45;rechts-oben 45°;0.00;6.23;RSH1 Körper;6.23;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46235;90;senkrecht;0.00;5.54;RSH1 Körper;5.54;RSH1 Körper;99;;99;;99;;99;;43.00
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46235;135;links-oben 45°;0.00;4.69;RSH1 Körper;4.69;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;-y;vorn;aussen;DIN46235;180;links;1.65;4.69;RSH1 Körper;4.69;RSH1 Körper;99;;99;;99;;99;;13.25
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46234;0;rechts;9.90;3.13;RSH1 Körper;3.13;RSH1 Körper;99;;3.20;RSH1 Körper;99;;2.98;Q2 Körper;14.00
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46234;45;rechts-oben 45°;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46234;90;senkrecht;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;34.00
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46234;135;links-oben 45°;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;29.27
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46234;180;links;9.90;6.27;RSH1 Körper;6.27;RSH1 Körper;99;;99;;99;;99;;14.00
+J1;BATT_FUSED_P;-y;hinten;innen;Rohr6;0;rechts;9.90;2.78;RSH1 Körper;2.78;RSH1 Körper;99;;3.11;RSH1 Körper;99;;2.98;Q2 Körper;13.75
+J1;BATT_FUSED_P;-y;hinten;innen;Rohr6;45;rechts-oben 45°;9.90;6.21;RSH1 Körper;6.21;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;-y;hinten;innen;Rohr6;90;senkrecht;9.90;5.63;RSH1 Körper;5.63;RSH1 Körper;99;;99;;99;;99;;38.00
+J1;BATT_FUSED_P;-y;hinten;innen;Rohr6;135;links-oben 45°;9.90;5.27;RSH1 Körper;5.27;RSH1 Körper;99;;99;;99;;99;;32.25
+J1;BATT_FUSED_P;-y;hinten;innen;Rohr6;180;links;9.90;5.27;RSH1 Körper;5.27;RSH1 Körper;99;;99;;99;;99;;13.75
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46235;0;rechts;9.90;2.65;RSH1 Körper;2.65;RSH1 Körper;99;;2.72;Q2 Anschluss BATT_SENSED_P;99;;2.98;Q2 Körper;13.25
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46235;45;rechts-oben 45°;9.90;6.70;RSH1 Körper;6.70;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46235;90;senkrecht;9.90;5.60;RSH1 Körper;5.60;RSH1 Körper;99;;99;;99;;99;;43.00
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46235;135;links-oben 45°;9.90;4.77;RSH1 Körper;4.77;RSH1 Körper;99;;99;;99;;99;;35.60
+J1;BATT_FUSED_P;-y;hinten;innen;DIN46235;180;links;9.90;4.77;RSH1 Körper;4.77;RSH1 Körper;99;;99;;99;;99;;13.25
+J2;BATT_N;+y;vorn;aussen;DIN46234;0;rechts;0.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;+y;vorn;aussen;DIN46234;45;rechts-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;+y;vorn;aussen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J2;BATT_N;+y;vorn;aussen;DIN46234;135;links-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;+y;vorn;aussen;DIN46234;180;links;0.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;+y;vorn;aussen;Rohr6;0;rechts;1.15;99;;99;;99;;99;;99;;99;;13.75
+J2;BATT_N;+y;vorn;aussen;Rohr6;45;rechts-oben 45°;0.00;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;+y;vorn;aussen;Rohr6;90;senkrecht;0.00;99;;99;;99;;99;;99;;99;;38.00
+J2;BATT_N;+y;vorn;aussen;Rohr6;135;links-oben 45°;0.00;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;+y;vorn;aussen;Rohr6;180;links;1.15;99;;99;;99;;99;;99;;99;;13.75
+J2;BATT_N;+y;vorn;aussen;DIN46235;0;rechts;1.65;99;;99;;99;;6.71;R64 Anschluss MAIN_ILIM_TAIL;99;;99;;13.25
+J2;BATT_N;+y;vorn;aussen;DIN46235;45;rechts-oben 45°;0.00;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;+y;vorn;aussen;DIN46235;90;senkrecht;0.00;99;;99;;99;;99;;99;;99;;43.00
+J2;BATT_N;+y;vorn;aussen;DIN46235;135;links-oben 45°;0.00;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;+y;vorn;aussen;DIN46235;180;links;1.65;99;;99;;99;;99;;99;;99;;13.25
+J2;BATT_N;+y;hinten;innen;DIN46234;0;rechts;9.90;99;;99;;99;;99;;99;;4.37;C6 Anschluss MAIN_UVLO;14.00
+J2;BATT_N;+y;hinten;innen;DIN46234;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;+y;hinten;innen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J2;BATT_N;+y;hinten;innen;DIN46234;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;+y;hinten;innen;DIN46234;180;links;9.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;+y;hinten;innen;Rohr6;0;rechts;9.90;99;;99;;99;;7.82;TP3 Anschluss MAIN_KELVIN_P;99;;4.32;C6 Anschluss MAIN_UVLO;13.75
+J2;BATT_N;+y;hinten;innen;Rohr6;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;+y;hinten;innen;Rohr6;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;38.00
+J2;BATT_N;+y;hinten;innen;Rohr6;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;+y;hinten;innen;Rohr6;180;links;9.90;99;;99;;99;;99;;99;;99;;13.75
+J2;BATT_N;+y;hinten;innen;DIN46235;0;rechts;9.90;99;;99;;99;;5.46;R28 Anschluss MAIN_OV;99;;4.38;C7 Anschluss MAIN_OV;13.25
+J2;BATT_N;+y;hinten;innen;DIN46235;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;+y;hinten;innen;DIN46235;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;43.00
+J2;BATT_N;+y;hinten;innen;DIN46235;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;+y;hinten;innen;DIN46235;180;links;9.90;99;;99;;99;;99;;99;;99;;13.25
+J2;BATT_N;-y;vorn;innen;DIN46234;0;rechts;0.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;-y;vorn;innen;DIN46234;45;rechts-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;-y;vorn;innen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J2;BATT_N;-y;vorn;innen;DIN46234;135;links-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;-y;vorn;innen;DIN46234;180;links;0.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;-y;vorn;innen;Rohr6;0;rechts;1.15;99;;99;;99;;7.98;R64 Anschluss MAIN_ILIM_TAIL;99;;99;;13.75
+J2;BATT_N;-y;vorn;innen;Rohr6;45;rechts-oben 45°;0.00;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;-y;vorn;innen;Rohr6;90;senkrecht;0.00;99;;99;;99;;99;;99;;99;;38.00
+J2;BATT_N;-y;vorn;innen;Rohr6;135;links-oben 45°;0.00;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;-y;vorn;innen;Rohr6;180;links;1.15;99;;99;;99;;99;;99;;99;;13.75
+J2;BATT_N;-y;vorn;innen;DIN46235;0;rechts;1.65;99;;99;;99;;5.03;R64 Anschluss MAIN_ILIM_TAIL;99;;99;;13.25
+J2;BATT_N;-y;vorn;innen;DIN46235;45;rechts-oben 45°;0.00;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;-y;vorn;innen;DIN46235;90;senkrecht;0.00;99;;99;;99;;99;;99;;99;;43.00
+J2;BATT_N;-y;vorn;innen;DIN46235;135;links-oben 45°;0.00;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;-y;vorn;innen;DIN46235;180;links;1.65;99;;99;;99;;99;;99;;99;;13.25
+J2;BATT_N;-y;hinten;aussen;DIN46234;0;rechts;9.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;-y;hinten;aussen;DIN46234;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;-y;hinten;aussen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J2;BATT_N;-y;hinten;aussen;DIN46234;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J2;BATT_N;-y;hinten;aussen;DIN46234;180;links;9.90;99;;99;;99;;99;;99;;99;;14.00
+J2;BATT_N;-y;hinten;aussen;Rohr6;0;rechts;9.90;99;;99;;99;;99;;99;;99;;13.75
+J2;BATT_N;-y;hinten;aussen;Rohr6;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;-y;hinten;aussen;Rohr6;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;38.00
+J2;BATT_N;-y;hinten;aussen;Rohr6;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;32.25
+J2;BATT_N;-y;hinten;aussen;Rohr6;180;links;9.90;99;;99;;99;;99;;99;;99;;13.75
+J2;BATT_N;-y;hinten;aussen;DIN46235;0;rechts;9.90;99;;99;;99;;99;;99;;99;;13.25
+J2;BATT_N;-y;hinten;aussen;DIN46235;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;-y;hinten;aussen;DIN46235;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;43.00
+J2;BATT_N;-y;hinten;aussen;DIN46235;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;35.60
+J2;BATT_N;-y;hinten;aussen;DIN46235;180;links;9.90;99;;99;;99;;99;;99;;99;;13.25
+J3;MOTION_BUS_P;+y;vorn;innen;DIN46234;0;rechts;0.90;99;;99;;99;;0.50;J5 Klemme;99;;0.00;J5 Klemme;14.00
+J3;MOTION_BUS_P;+y;vorn;innen;DIN46234;45;rechts-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;+y;vorn;innen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J3;MOTION_BUS_P;+y;vorn;innen;DIN46234;135;links-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;+y;vorn;innen;DIN46234;180;links;0.90;99;;99;;99;;99;;99;;99;;14.00
+J3;MOTION_BUS_P;+y;vorn;innen;Rohr4;0;rechts;1.40;99;;7.50;J5 Klemme;99;;0.00;J5 Klemme;99;;0.00;J5 Klemme;13.50
+J3;MOTION_BUS_P;+y;vorn;innen;Rohr4;45;rechts-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;+y;vorn;innen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J3;MOTION_BUS_P;+y;vorn;innen;Rohr4;135;links-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;+y;vorn;innen;Rohr4;180;links;1.40;99;;99;;99;;7.59;Q9 Anschluss MOTION_BUS_P;99;;99;;13.50
+J3;MOTION_BUS_P;+y;hinten;aussen;DIN46234;0;rechts;9.90;99;;99;;99;;0.50;J5 Klemme;99;;0.00;J5 Klemme;14.00
+J3;MOTION_BUS_P;+y;hinten;aussen;DIN46234;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;+y;hinten;aussen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J3;MOTION_BUS_P;+y;hinten;aussen;DIN46234;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;+y;hinten;aussen;DIN46234;180;links;9.90;99;;99;;99;;99;;99;;99;;14.00
+J3;MOTION_BUS_P;+y;hinten;aussen;Rohr4;0;rechts;9.90;99;;7.50;J5 Klemme;99;;0.00;J5 Klemme;99;;0.00;J5 Klemme;13.50
+J3;MOTION_BUS_P;+y;hinten;aussen;Rohr4;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;+y;hinten;aussen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J3;MOTION_BUS_P;+y;hinten;aussen;Rohr4;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;+y;hinten;aussen;Rohr4;180;links;9.90;99;;99;;99;;99;;99;;99;;13.50
+J3;MOTION_BUS_P;-y;vorn;aussen;DIN46234;0;rechts;0.90;99;;99;;99;;0.50;J5 Klemme;99;;0.00;J5 Klemme;14.00
+J3;MOTION_BUS_P;-y;vorn;aussen;DIN46234;45;rechts-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;-y;vorn;aussen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J3;MOTION_BUS_P;-y;vorn;aussen;DIN46234;135;links-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;-y;vorn;aussen;DIN46234;180;links;0.90;99;;99;;99;;99;;99;;99;;14.00
+J3;MOTION_BUS_P;-y;vorn;aussen;Rohr4;0;rechts;1.40;99;;7.50;J5 Klemme;99;;0.00;J5 Klemme;99;;0.00;J5 Klemme;13.50
+J3;MOTION_BUS_P;-y;vorn;aussen;Rohr4;45;rechts-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;-y;vorn;aussen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J3;MOTION_BUS_P;-y;vorn;aussen;Rohr4;135;links-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;-y;vorn;aussen;Rohr4;180;links;1.40;99;;99;;99;;99;;99;;99;;13.50
+J3;MOTION_BUS_P;-y;hinten;innen;DIN46234;0;rechts;9.90;99;;99;;99;;0.50;J5 Klemme;99;;0.00;J5 Klemme;14.00
+J3;MOTION_BUS_P;-y;hinten;innen;DIN46234;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;-y;hinten;innen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J3;MOTION_BUS_P;-y;hinten;innen;DIN46234;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J3;MOTION_BUS_P;-y;hinten;innen;DIN46234;180;links;9.90;99;;99;;99;;6.75;Q9 Anschluss MOTION_BUS_P;99;;4.49;Q9 Körper;14.00
+J3;MOTION_BUS_P;-y;hinten;innen;Rohr4;0;rechts;9.90;99;;7.50;J5 Klemme;99;;0.00;J5 Klemme;99;;0.00;J5 Klemme;13.50
+J3;MOTION_BUS_P;-y;hinten;innen;Rohr4;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;-y;hinten;innen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J3;MOTION_BUS_P;-y;hinten;innen;Rohr4;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J3;MOTION_BUS_P;-y;hinten;innen;Rohr4;180;links;9.90;99;;99;;99;;5.05;Q9 Anschluss MOTION_BUS_P;99;;4.65;Q9 Körper;13.50
+J4;ARM_L_N;+x;vorn;aussen;DIN46234;0;unten (y+);0.90;99;;99;;99;;2.50;J6 Klemme;99;;0.00;J7 Grundleiste;14.00
+J4;ARM_L_N;+x;vorn;aussen;DIN46234;45;unten/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;+x;vorn;aussen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J4;ARM_L_N;+x;vorn;aussen;DIN46234;135;oben/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;+x;vorn;aussen;DIN46234;180;oben (y-);0.90;99;;99;;99;;6.62;J5 Klemme;99;;99;;14.00
+J4;ARM_L_N;+x;vorn;aussen;Rohr4;0;unten (y+);1.40;99;;99;;99;;0.00;J6 Klemme;99;;0.00;J7 Grundleiste;13.50
+J4;ARM_L_N;+x;vorn;aussen;Rohr4;45;unten/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;+x;vorn;aussen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J4;ARM_L_N;+x;vorn;aussen;Rohr4;135;oben/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;+x;vorn;aussen;Rohr4;180;oben (y-);1.40;99;;99;;99;;6.14;J5 Klemme;99;;99;;13.50
+J4;ARM_L_N;+x;hinten;innen;DIN46234;0;unten (y+);9.90;99;;99;;2.66;H7 Schraube M3 mit Scheibe 7 mm;2.50;J6 Klemme;1.82;H7 Schraube M3 mit Scheibe 7 mm;0.00;J6 Klemme;14.00
+J4;ARM_L_N;+x;hinten;innen;DIN46234;45;unten/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;+x;hinten;innen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J4;ARM_L_N;+x;hinten;innen;DIN46234;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;+x;hinten;innen;DIN46234;180;oben (y-);9.90;99;;99;;99;;2.50;J5 Klemme;99;;0.00;J5 Klemme;14.00
+J4;ARM_L_N;+x;hinten;innen;Rohr4;0;unten (y+);9.90;99;;99;;2.98;H7 Schraube M3 mit Scheibe 7 mm;0.00;J6 Klemme;2.18;H7 Schraube M3 mit Scheibe 7 mm;0.00;J6 Klemme;13.50
+J4;ARM_L_N;+x;hinten;innen;Rohr4;45;unten/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;+x;hinten;innen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J4;ARM_L_N;+x;hinten;innen;Rohr4;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;+x;hinten;innen;Rohr4;180;oben (y-);9.90;99;;99;;99;;0.00;J5 Klemme;99;;0.00;J5 Klemme;13.50
+J4;ARM_L_N;-x;vorn;innen;DIN46234;0;unten (y+);0.90;99;;99;;4.37;H7 Schraube M3 mit Scheibe 7 mm;2.50;J6 Klemme;3.47;H7 Schraube M3 mit Scheibe 7 mm;0.00;J6 Klemme;14.00
+J4;ARM_L_N;-x;vorn;innen;DIN46234;45;unten/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;-x;vorn;innen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J4;ARM_L_N;-x;vorn;innen;DIN46234;135;oben/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;-x;vorn;innen;DIN46234;180;oben (y-);0.90;99;;99;;99;;2.50;J5 Klemme;99;;0.35;J5 Klemme;14.00
+J4;ARM_L_N;-x;vorn;innen;Rohr4;0;unten (y+);1.40;99;;99;;4.77;H7 Schraube M3 mit Scheibe 7 mm;0.00;J6 Klemme;3.96;H7 Schraube M3 mit Scheibe 7 mm;0.00;J6 Klemme;13.50
+J4;ARM_L_N;-x;vorn;innen;Rohr4;45;unten/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;-x;vorn;innen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J4;ARM_L_N;-x;vorn;innen;Rohr4;135;oben/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;-x;vorn;innen;Rohr4;180;oben (y-);1.40;99;;99;;99;;0.14;J5 Klemme;99;;0.65;J5 Klemme;13.50
+J4;ARM_L_N;-x;hinten;aussen;DIN46234;0;unten (y+);9.90;99;;99;;99;;2.50;J6 Klemme;99;;0.00;J7 Grundleiste;14.00
+J4;ARM_L_N;-x;hinten;aussen;DIN46234;45;unten/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;-x;hinten;aussen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J4;ARM_L_N;-x;hinten;aussen;DIN46234;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J4;ARM_L_N;-x;hinten;aussen;DIN46234;180;oben (y-);9.90;99;;99;;99;;99;;99;;99;;14.00
+J4;ARM_L_N;-x;hinten;aussen;Rohr4;0;unten (y+);9.90;99;;99;;99;;0.00;J6 Klemme;99;;0.00;J7 Grundleiste;13.50
+J4;ARM_L_N;-x;hinten;aussen;Rohr4;45;unten/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;-x;hinten;aussen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J4;ARM_L_N;-x;hinten;aussen;Rohr4;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J4;ARM_L_N;-x;hinten;aussen;Rohr4;180;oben (y-);9.90;99;;99;;99;;99;;99;;99;;13.50
+J5;MOTION_BUS_P;+y;vorn;innen;DIN46234;0;rechts;0.90;99;;99;;99;;99;;7.08;H2 Schraube M3 mit Scheibe 7 mm;99;;14.00
+J5;MOTION_BUS_P;+y;vorn;innen;DIN46234;45;rechts-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;+y;vorn;innen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J5;MOTION_BUS_P;+y;vorn;innen;DIN46234;135;links-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;+y;vorn;innen;DIN46234;180;links;0.90;99;;99;;99;;0.50;J3 Klemme;99;;0.00;J3 Klemme;14.00
+J5;MOTION_BUS_P;+y;vorn;innen;Rohr4;0;rechts;1.40;99;;99;;8.00;H2 Schraube M3 mit Scheibe 7 mm;99;;7.13;H2 Schraube M3 mit Scheibe 7 mm;99;;13.50
+J5;MOTION_BUS_P;+y;vorn;innen;Rohr4;45;rechts-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;+y;vorn;innen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J5;MOTION_BUS_P;+y;vorn;innen;Rohr4;135;links-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;+y;vorn;innen;Rohr4;180;links;1.40;99;;7.50;J3 Klemme;99;;0.00;J3 Klemme;99;;0.00;J3 Klemme;13.50
+J5;MOTION_BUS_P;+y;hinten;aussen;DIN46234;0;rechts;9.90;99;;99;;2.85;H2 Schraube M3 mit Scheibe 7 mm;99;;1.73;H2 Schraube M3 mit Scheibe 7 mm;99;;14.00
+J5;MOTION_BUS_P;+y;hinten;aussen;DIN46234;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;+y;hinten;aussen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J5;MOTION_BUS_P;+y;hinten;aussen;DIN46234;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;+y;hinten;aussen;DIN46234;180;links;9.90;99;;99;;99;;0.50;J3 Klemme;99;;0.00;J3 Klemme;14.00
+J5;MOTION_BUS_P;+y;hinten;aussen;Rohr4;0;rechts;9.90;99;;99;;2.85;H2 Schraube M3 mit Scheibe 7 mm;99;;2.04;H2 Schraube M3 mit Scheibe 7 mm;99;;13.50
+J5;MOTION_BUS_P;+y;hinten;aussen;Rohr4;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;+y;hinten;aussen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J5;MOTION_BUS_P;+y;hinten;aussen;Rohr4;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;+y;hinten;aussen;Rohr4;180;links;9.90;99;;7.50;J3 Klemme;99;;0.00;J3 Klemme;99;;0.00;J3 Klemme;13.50
+J5;MOTION_BUS_P;-y;vorn;aussen;DIN46234;0;rechts;0.90;99;;99;;4.09;H2 Schraube M3 mit Scheibe 7 mm;99;;2.36;H2 Schraube M3 mit Scheibe 7 mm;99;;14.00
+J5;MOTION_BUS_P;-y;vorn;aussen;DIN46234;45;rechts-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;-y;vorn;aussen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J5;MOTION_BUS_P;-y;vorn;aussen;DIN46234;135;links-oben 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;-y;vorn;aussen;DIN46234;180;links;0.90;99;;99;;99;;0.50;J3 Klemme;99;;0.00;J3 Klemme;14.00
+J5;MOTION_BUS_P;-y;vorn;aussen;Rohr4;0;rechts;1.40;99;;99;;3.71;H2 Schraube M3 mit Scheibe 7 mm;99;;2.82;H2 Schraube M3 mit Scheibe 7 mm;99;;13.50
+J5;MOTION_BUS_P;-y;vorn;aussen;Rohr4;45;rechts-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;-y;vorn;aussen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J5;MOTION_BUS_P;-y;vorn;aussen;Rohr4;135;links-oben 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;-y;vorn;aussen;Rohr4;180;links;1.40;99;;7.50;J3 Klemme;99;;0.00;J3 Klemme;99;;0.00;J3 Klemme;13.50
+J5;MOTION_BUS_P;-y;hinten;innen;DIN46234;0;rechts;9.90;99;;99;;99;;99;;99;;99;;14.00
+J5;MOTION_BUS_P;-y;hinten;innen;DIN46234;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;-y;hinten;innen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J5;MOTION_BUS_P;-y;hinten;innen;DIN46234;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J5;MOTION_BUS_P;-y;hinten;innen;DIN46234;180;links;9.90;99;;99;;99;;0.50;J3 Klemme;99;;0.00;J3 Klemme;14.00
+J5;MOTION_BUS_P;-y;hinten;innen;Rohr4;0;rechts;9.90;99;;99;;99;;99;;99;;99;;13.50
+J5;MOTION_BUS_P;-y;hinten;innen;Rohr4;45;rechts-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;-y;hinten;innen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J5;MOTION_BUS_P;-y;hinten;innen;Rohr4;135;links-oben 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J5;MOTION_BUS_P;-y;hinten;innen;Rohr4;180;links;9.90;99;;7.50;J3 Klemme;99;;0.00;J3 Klemme;99;;0.00;J3 Klemme;13.50
+J6;ARM_R_N;+x;vorn;aussen;DIN46234;0;unten (y+);0.90;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;14.00
+J6;ARM_R_N;+x;vorn;aussen;DIN46234;45;unten/hoch 45°;0.86;99;;6.76;J7 Grundleiste;99;;6.00;J7 Grundleiste;99;;99;;29.27
+J6;ARM_R_N;+x;vorn;aussen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J6;ARM_R_N;+x;vorn;aussen;DIN46234;135;oben/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J6;ARM_R_N;+x;vorn;aussen;DIN46234;180;oben (y-);0.90;99;;99;;99;;2.50;J4 Klemme;99;;0.00;J4 Klemme;14.00
+J6;ARM_R_N;+x;vorn;aussen;Rohr4;0;unten (y+);1.40;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;13.50
+J6;ARM_R_N;+x;vorn;aussen;Rohr4;45;unten/hoch 45°;1.11;99;;6.96;J7 Grundleiste;99;;6.54;J7 Grundleiste;99;;99;;31.18
+J6;ARM_R_N;+x;vorn;aussen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J6;ARM_R_N;+x;vorn;aussen;Rohr4;135;oben/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J6;ARM_R_N;+x;vorn;aussen;Rohr4;180;oben (y-);1.40;99;;99;;99;;0.00;J4 Klemme;99;;0.00;J4 Klemme;13.50
+J6;ARM_R_N;+x;hinten;innen;DIN46234;0;unten (y+);9.90;99;;99;;99;;7.63;J7 Grundleiste;99;;99;;14.00
+J6;ARM_R_N;+x;hinten;innen;DIN46234;45;unten/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J6;ARM_R_N;+x;hinten;innen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J6;ARM_R_N;+x;hinten;innen;DIN46234;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J6;ARM_R_N;+x;hinten;innen;DIN46234;180;oben (y-);9.90;99;;99;;2.66;H7 Schraube M3 mit Scheibe 7 mm;2.50;J4 Klemme;1.82;H7 Schraube M3 mit Scheibe 7 mm;0.00;J4 Klemme;14.00
+J6;ARM_R_N;+x;hinten;innen;Rohr4;0;unten (y+);9.90;99;;99;;99;;7.64;J7 Grundleiste;99;;99;;13.50
+J6;ARM_R_N;+x;hinten;innen;Rohr4;45;unten/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J6;ARM_R_N;+x;hinten;innen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J6;ARM_R_N;+x;hinten;innen;Rohr4;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J6;ARM_R_N;+x;hinten;innen;Rohr4;180;oben (y-);9.90;99;;99;;2.98;H7 Schraube M3 mit Scheibe 7 mm;0.00;J4 Klemme;2.18;H7 Schraube M3 mit Scheibe 7 mm;0.00;J4 Klemme;13.50
+J6;ARM_R_N;-x;vorn;innen;DIN46234;0;unten (y+);0.90;99;;4.45;J7 Grundleiste;99;;3.64;J7 Grundleiste;99;;4.46;J7 Grundleiste;14.00
+J6;ARM_R_N;-x;vorn;innen;DIN46234;45;unten/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J6;ARM_R_N;-x;vorn;innen;DIN46234;90;senkrecht;0.86;99;;99;;99;;99;;99;;99;;34.00
+J6;ARM_R_N;-x;vorn;innen;DIN46234;135;oben/hoch 45°;0.86;99;;99;;99;;99;;99;;99;;29.27
+J6;ARM_R_N;-x;vorn;innen;DIN46234;180;oben (y-);0.90;99;;99;;4.37;H7 Schraube M3 mit Scheibe 7 mm;2.50;J4 Klemme;3.47;H7 Schraube M3 mit Scheibe 7 mm;0.00;J4 Klemme;14.00
+J6;ARM_R_N;-x;vorn;innen;Rohr4;0;unten (y+);1.40;99;;4.46;J7 Grundleiste;99;;3.64;J7 Grundleiste;99;;4.16;J7 Grundleiste;13.50
+J6;ARM_R_N;-x;vorn;innen;Rohr4;45;unten/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J6;ARM_R_N;-x;vorn;innen;Rohr4;90;senkrecht;1.11;99;;99;;99;;99;;99;;99;;37.00
+J6;ARM_R_N;-x;vorn;innen;Rohr4;135;oben/hoch 45°;1.11;99;;99;;99;;99;;99;;99;;31.18
+J6;ARM_R_N;-x;vorn;innen;Rohr4;180;oben (y-);1.40;99;;99;;4.77;H7 Schraube M3 mit Scheibe 7 mm;0.00;J4 Klemme;3.96;H7 Schraube M3 mit Scheibe 7 mm;0.00;J4 Klemme;13.50
+J6;ARM_R_N;-x;hinten;aussen;DIN46234;0;unten (y+);9.90;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;14.00
+J6;ARM_R_N;-x;hinten;aussen;DIN46234;45;unten/hoch 45°;9.90;99;;6.64;J7 Grundleiste;99;;5.96;J7 Grundleiste;99;;99;;29.27
+J6;ARM_R_N;-x;hinten;aussen;DIN46234;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;34.00
+J6;ARM_R_N;-x;hinten;aussen;DIN46234;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;29.27
+J6;ARM_R_N;-x;hinten;aussen;DIN46234;180;oben (y-);9.90;99;;99;;99;;2.50;J4 Klemme;99;;0.00;J4 Klemme;14.00
+J6;ARM_R_N;-x;hinten;aussen;Rohr4;0;unten (y+);9.90;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;99;;0.00;J7 Grundleiste;13.50
+J6;ARM_R_N;-x;hinten;aussen;Rohr4;45;unten/hoch 45°;9.90;99;;6.79;J7 Grundleiste;99;;6.46;J7 Grundleiste;99;;99;;31.18
+J6;ARM_R_N;-x;hinten;aussen;Rohr4;90;senkrecht;9.90;99;;99;;99;;99;;99;;99;;37.00
+J6;ARM_R_N;-x;hinten;aussen;Rohr4;135;oben/hoch 45°;9.90;99;;99;;99;;99;;99;;99;;31.18
+J6;ARM_R_N;-x;hinten;aussen;Rohr4;180;oben (y-);9.90;99;;99;;99;;0.00;J4 Klemme;99;;0.00;J4 Klemme;13.50

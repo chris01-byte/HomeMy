@@ -1,0 +1,18 @@
+Vergleich, Gate zu nach min / Median / max:
+ Ablaufverwaltung tot (Bruecke sendet alle 0,1 s): n=30, offen geblieben 0, Gate zu nach 0.47 / 0.56 / 0.66 s, Weg bei 0,5 m/s 0.23 bis 0.33 m
+ Ablaufverwaltung tot (Bruecke sendet alle 0,2 s, Vertragsgrenze): n=30, offen geblieben 0, Gate zu nach 0.45 / 0.59 / 0.69 s, Weg bei 0,5 m/s 0.22 bis 0.34 m
+ Bruecke tot: n=30, offen geblieben 0, Gate zu nach 0.45 / 0.53 / 0.58 s, Weg bei 0,5 m/s 0.22 bis 0.29 m
+ Dienst tot: n=30, offen geblieben 0, Gate zu nach 0.41 / 0.45 / 0.50 s, Weg bei 0,5 m/s 0.20 bis 0.25 m
+(a) Bewegungssteuerung haengt, als Pflichtdiagnose eingetragen (1 Hz, Hoechstalter 5 s):
+     n=30, offen geblieben 0, Gate zu nach 4.22 / 4.67 / 5.24 s, Weg bei 0,5 m/s 2.11 bis 2.62 m
+     Bruecke 0,2 s: n=30, offen geblieben 0, Gate zu nach 4.25 / 4.74 / 5.22 s, Weg bei 0,5 m/s 2.12 bis 2.61 m
+(b) nicht eingetragen:
+     nach 60 s: Gate offen, PMU 3 (3 = ENABLED), LED 5 (5 = in Betrieb), neue Ereignisse [], Weg 30 m
+     nach 600 s: Gate offen, PMU 3 (3 = ENABLED), LED 5 (5 = in Betrieb), neue Ereignisse [], Weg 300 m
+(d)  danach kurzer Tastendruck: Gate zu nach 10.01 s; LM SHUTTING_DOWN
+(c) Absturz und Neustart (eingetragen), Diagnose nach dem Neustart wieder OK:
+     Ausfall 0.1 s: in 30 von 30 Faellen nie gestoppt 
+     Ausfall 2.0 s: in 30 von 30 Faellen nie gestoppt 
+     Ausfall 3.9 s: in 30 von 30 Faellen nie gestoppt 
+     Ausfall 4.5 s: in 16 von 30 Faellen nie gestoppt ; sonst zu nach 4.50 bis 4.72 s
+     Ausfall 5.2 s: in 0 von 30 Faellen nie gestoppt ; sonst zu nach 5.20 bis 5.20 s

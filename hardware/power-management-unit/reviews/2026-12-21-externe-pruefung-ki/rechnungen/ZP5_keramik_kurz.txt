@@ -1,0 +1,49 @@
+A. Strombegrenzung der eFuses (Dauerwert I(OL), darunter fliesst jeder Fehlerstrom zeitlich unbegrenzt)
+   U3 (6,04k, +-7..8 %): 2.74 / 2.98 / 3.22 A;   U4 (9,09k, +-8 %): 1.82 / 1.98 / 2.14 A
+B. größte Verlustleistung in C22 / C27 bei Teilschluss, ohne Abschaltung
+   C22 hinter U3, Nutzlast 0.00 A: 115 / 125 / 135 W  (Fehlerwiderstand 15 / 14 / 13 Ohm)
+   C22 hinter U3, Nutzlast 0.60 A: 90 / 100 / 110 W  (Fehlerwiderstand 20 / 18 / 16 Ohm)
+   C22 hinter U3, Nutzlast 1.55 A: 50 / 60 / 70 W  (Fehlerwiderstand 35 / 29 / 25 Ohm)
+   C27 hinter U4, Nutzlast 0.05 A: 74 / 81 / 88 W  (Fehlerwiderstand 24 / 22 / 20 Ohm)
+   C27 hinter U4, Nutzlast 0.10 A: 72 / 79 / 86 W  (Fehlerwiderstand 24 / 22 / 21 Ohm)
+   C27 hinter U4, Nutzlast 0.90 A: 39 / 45 / 52 W  (Fehlerwiderstand 46 / 39 / 34 Ohm)
+C. Vorwiderstand R, Kondensator mit Fehlerwiderstand Rf an 42 V
+   C242 hinter R225 = 10 Ohm
+     harter Schluss: 4.200 A, 176.4 W im Widerstand
+     Leistungsanpassung Rf = R: 44.10 W im Kondensator
+     zeitlich unbegrenzt (Widerstand innerhalb 0.125 W): Rf ab 366 Ohm -> 4.57 W im Kondensator, Akku (630 Wh) leer nach 5.6 Tagen
+     mindestens 5 s zugesichert (2,5 x Nennspannung): Rf 140 Ohm -> 11.0 W im Kondensator bei 0.78 W im Widerstand
+     Rf   100 Ohm: 0.382 A, Kondensator 14.58 W, Widerstand 1.46 W, Spannungsabfall 9.1 %
+     Rf   200 Ohm: 0.200 A, Kondensator 8.00 W, Widerstand 0.40 W, Spannungsabfall 4.8 %
+     Rf   366 Ohm: 0.112 A, Kondensator 4.57 W, Widerstand 0.12 W, Spannungsabfall 2.7 %
+     Rf  1400 Ohm: 0.030 A, Kondensator 1.24 W, Widerstand 0.01 W, Spannungsabfall 0.7 %
+   C8 hinter R418 = 100 Ohm
+     harter Schluss: 0.420 A, 17.6 W im Widerstand
+     Leistungsanpassung Rf = R: 4.41 W im Kondensator
+     zeitlich unbegrenzt (Widerstand innerhalb 0.125 W): Rf ab 1088 Ohm -> 1.36 W im Kondensator, Akku (630 Wh) leer nach 17.7 Tagen
+     mindestens 5 s zugesichert (2,5 x Nennspannung): Rf 375 Ohm -> 2.9 W im Kondensator bei 0.78 W im Widerstand
+     Rf   100 Ohm: 0.210 A, Kondensator 4.41 W, Widerstand 4.41 W, Spannungsabfall 50.0 %
+     Rf   200 Ohm: 0.140 A, Kondensator 3.92 W, Widerstand 1.96 W, Spannungsabfall 33.3 %
+     Rf   366 Ohm: 0.090 A, Kondensator 2.97 W, Widerstand 0.81 W, Spannungsabfall 21.5 %
+     Rf  1400 Ohm: 0.028 A, Kondensator 1.10 W, Widerstand 0.08 W, Spannungsabfall 6.7 %
+   C200 hinter R200+R201 = 9,98 kOhm
+     harter Schluss: 0.004 A, 0.2 W im Widerstand
+     Leistungsanpassung Rf = R: 0.04 W im Kondensator
+     Rf   100 Ohm: 0.004 A, Kondensator 0.00 W, Widerstand 0.17 W, Spannungsabfall 99.0 %
+     Rf   200 Ohm: 0.004 A, Kondensator 0.00 W, Widerstand 0.17 W, Spannungsabfall 98.0 %
+     Rf   366 Ohm: 0.004 A, Kondensator 0.01 W, Widerstand 0.16 W, Spannungsabfall 96.5 %
+     Rf  1400 Ohm: 0.004 A, Kondensator 0.02 W, Widerstand 0.14 W, Spannungsabfall 87.7 %
+D. Abhilfe R225 = 15 kOhm
+   R225 10 kOhm: Schluss 4.20 mA, 0.176 W im Widerstand (zulässig 0,125 W bis 70 Grad, 0.096 W bei 90 Grad), höchstens 0.044 W im Kondensator
+      Fehler roh -1.23 / -0.99 / -0.83 %, nach festem Faktor 1.010: -0.25 / +0.00 / +0.17 %; an 31,5 V: -78 / +52 mV
+      Zeitkonstante mit C242: 100 us; Verpolung -42 V: 4.10 mA in den Pin (zulässig 5 mA)
+   R225 15 kOhm: Schluss 2.80 mA, 0.118 W im Widerstand (zulässig 0,125 W bis 70 Grad, 0.096 W bei 90 Grad), höchstens 0.029 W im Kondensator
+      Fehler roh -1.84 / -1.48 / -1.23 %, nach festem Faktor 1.015: -0.37 / -0.00 / +0.25 %; an 31,5 V: -116 / +78 mV
+      Zeitkonstante mit C242: 150 us; Verpolung -42 V: 2.73 mA in den Pin (zulässig 5 mA)
+   R225 22 kOhm: Schluss 1.91 mA, 0.080 W im Widerstand (zulässig 0,125 W bis 70 Grad, 0.096 W bei 90 Grad), höchstens 0.020 W im Kondensator
+      Fehler roh -2.68 / -2.15 / -1.80 %, nach festem Faktor 1.022: -0.54 / +0.00 / +0.36 %; an 31,5 V: -169 / +113 mV
+      Zeitkonstante mit C242: 220 us; Verpolung -42 V: 1.86 mA in den Pin (zulässig 5 mA)
+E. 5-V-Netz: Konstantstrom des Wandlers, Rest für den Teilschluss (Logik 0,4 A)
+   Grenze 110.0 %: 6.60 A, für den Fehler 6.20 A -> 31 W bei 0.81 Ohm
+   Grenze 127.5 %: 7.65 A, für den Fehler 7.25 A -> 36 W bei 0.69 Ohm
+   Grenze 150.0 %: 9.00 A, für den Fehler 8.60 A -> 43 W bei 0.58 Ohm

@@ -1,0 +1,69 @@
+X02: Wie lange halten die Gelenke eine Last, bis ihr eigener Überlastschutz (Fehlerbit 14) sie abschaltet?
+BELEGT (Bilder selbst abgelesen): RS02 User Manual 260713 PDF-S. 8 bis 11, RS00 PDF-S. 8 bis 11. Prüfbedingung: 25 °C, Aluminiumplatte 260 x 280 mm (RS02) bzw.
+90 x 85 mm (RS00), Wicklung höchstens 145 °C. Steht der Motor, erwärmt sich ein Strang 1,414-mal so stark. Strangwiderstand bei 25 °C: Product Specification
+2025-06-26, S. 2 und 4 (1,5 und 0,55 Ohm zwischen zwei Klemmen); Drehmomentkonstante 1,48 und 1,22 Nm/A effektiv.
+ANNAHMEN: Wärmeübergang h = 8 bis 12 W/(m2K) an ruhender Luft; ohne Platte kühlt nur die Motoroberfläche. Zwei Deutungen des Prüfaufbaus:
+  A  Platte gut angekoppelt: außen 1/(h*(Motor+Platte)), der Rest liegt im Motor und bleibt ohne Platte gleich (ungünstiger)
+  B  Platte schlecht angekoppelt: im Motor nur der schnelle Anteil, der ganze Rest wird durch die Motoroberfläche ersetzt (günstiger; nur RS02, beim RS00 passt sie nicht)
+Armmasse 2,5 bis 5 kg, Last 0 bis 2 kg, Glieder 0,24-0,34/0,20-0,30/0,10-0,20 m, Untersetzung J2 2 bis 4, J3 1,5 bis 3 wie in den früheren Rechnungen (W04, ZV3); nichts davon steht im Paket.
+
+=== RS02: dauernd im Halten 6.0 Nm (mit Platte, 25 °C); Verlust dabei 29.4 W, Wärmewiderstand Wicklung-Luft 4.1 K/W; Motoroberfläche 199 cm2
+  Tabelle mit zwei Zeitkonstanten: 0.24/10 s, 0.76/670 s; größte Abweichung Faktor 1.12
+  Haltezeit mit Platte: 4 Nm dauernd, 5 Nm dauernd, 6 Nm dauernd, 7 Nm 706 s, 8 Nm 370 s, 9 Nm 210 s, 11 Nm 54 s
+  A, h  8, 25 °C ohne Platte (Anpassung Faktor 1.12): dauernd 3.9 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm 4676 s, 5 Nm 1014 s, 6 Nm 520 s, 7 Nm 306 s, 8 Nm 188 s, 9 Nm 115 s
+  A, h  8, 35 °C ohne Platte (Anpassung Faktor 1.12): dauernd 3.8 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm 2671 s, 5 Nm 855 s, 6 Nm 447 s, 7 Nm 262 s, 8 Nm 159 s, 9 Nm 93 s
+  A, h  8, 45 °C ohne Platte (Anpassung Faktor 1.12): dauernd 3.6 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm 1907 s, 5 Nm 716 s, 6 Nm 380 s, 7 Nm 221 s, 8 Nm 130 s, 9 Nm 72 s
+  A, h 10, 25 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.2 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 1080 s, 6 Nm 533 s, 7 Nm 310 s, 8 Nm 190 s, 9 Nm 116 s
+  A, h 10, 35 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.0 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 897 s, 6 Nm 457 s, 7 Nm 266 s, 8 Nm 160 s, 9 Nm 94 s
+  A, h 10, 45 °C ohne Platte (Anpassung Faktor 1.12): dauernd 3.8 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm 2396 s, 5 Nm 744 s, 6 Nm 387 s, 7 Nm 223 s, 8 Nm 130 s, 9 Nm 72 s
+  A, h 12, 25 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.4 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 1160 s, 6 Nm 544 s, 7 Nm 313 s, 8 Nm 191 s, 9 Nm 116 s
+  A, h 12, 35 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.2 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 944 s, 6 Nm 465 s, 7 Nm 267 s, 8 Nm 160 s, 9 Nm 94 s
+  A, h 12, 45 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.0 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 772 s, 6 Nm 392 s, 7 Nm 224 s, 8 Nm 131 s, 9 Nm 72 s
+  B, h  8, 25 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.5 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 2176 s, 6 Nm 978 s, 7 Nm 557 s, 8 Nm 338 s, 9 Nm 205 s
+  B, h  8, 35 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.3 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 1739 s, 6 Nm 832 s, 7 Nm 475 s, 8 Nm 283 s, 9 Nm 165 s
+  B, h  8, 45 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.1 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 1404 s, 6 Nm 699 s, 7 Nm 397 s, 8 Nm 231 s, 9 Nm 127 s
+  B, h 10, 25 °C ohne Platte (Anpassung Faktor 1.12): dauernd 5.0 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 4307 s, 6 Nm 1104 s, 7 Nm 590 s, 8 Nm 349 s, 9 Nm 209 s
+  B, h 10, 35 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.7 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 2419 s, 6 Nm 916 s, 7 Nm 498 s, 8 Nm 291 s, 9 Nm 168 s
+  B, h 10, 45 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.5 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 1741 s, 6 Nm 755 s, 7 Nm 414 s, 8 Nm 236 s, 9 Nm 129 s
+  B, h 12, 25 °C ohne Platte (Anpassung Faktor 1.12): dauernd 5.3 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm dauernd, 6 Nm 1294 s, 7 Nm 630 s, 8 Nm 361 s, 9 Nm 213 s
+  B, h 12, 35 °C ohne Platte (Anpassung Faktor 1.12): dauernd 5.1 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm dauernd, 6 Nm 1032 s, 7 Nm 526 s, 8 Nm 299 s, 9 Nm 171 s
+  B, h 12, 45 °C ohne Platte (Anpassung Faktor 1.12): dauernd 4.9 Nm; 3 Nm dauernd, 3.6 Nm dauernd, 4 Nm dauernd, 5 Nm 2649 s, 6 Nm 827 s, 7 Nm 431 s, 8 Nm 242 s, 9 Nm 130 s
+
+=== RS00: dauernd im Halten 3.6 Nm (mit Platte, 25 °C); Verlust dabei 19.6 W, Wärmewiderstand Wicklung-Luft 6.1 K/W; Motoroberfläche 142 cm2
+  Tabelle mit zwei Zeitkonstanten: 0.13/2 s, 0.87/214 s; größte Abweichung Faktor 1.09
+  Haltezeit mit Platte: 4 Nm 327 s, 5 Nm 128 s, 6 Nm 67 s, 7 Nm 37 s, 8 Nm 20 s, 9 Nm 9 s, 11 Nm 3 s
+  A, h 8: äußerer Anteil 91 %, passt nicht zur Tabelle
+  A, h 10, 25 °C ohne Platte (Anpassung Faktor 1.50): dauernd 3.0 Nm; 3 Nm dauernd, 3.6 Nm 1307 s, 4 Nm 821 s, 5 Nm 312 s, 6 Nm 102 s, 7 Nm 32 s, 8 Nm 16 s, 9 Nm 8 s
+  A, h 10, 35 °C ohne Platte (Anpassung Faktor 1.50): dauernd 2.9 Nm; 3 Nm 3163 s, 3.6 Nm 1071 s, 4 Nm 684 s, 5 Nm 251 s, 6 Nm 71 s, 7 Nm 25 s, 8 Nm 12 s, 9 Nm 7 s
+  A, h 10, 45 °C ohne Platte (Anpassung Faktor 1.50): dauernd 2.8 Nm; 3 Nm 2146 s, 3.6 Nm 872 s, 4 Nm 560 s, 5 Nm 192 s, 6 Nm 48 s, 7 Nm 19 s, 8 Nm 10 s, 9 Nm 5 s
+  A, h 12, 25 °C ohne Platte (Anpassung Faktor 1.21): dauernd 3.1 Nm; 3 Nm dauernd, 3.6 Nm 1089 s, 4 Nm 618 s, 5 Nm 167 s, 6 Nm 63 s, 7 Nm 32 s, 8 Nm 17 s, 9 Nm 9 s
+  A, h 12, 35 °C ohne Platte (Anpassung Faktor 1.21): dauernd 3.0 Nm; 3 Nm 3714 s, 3.6 Nm 857 s, 4 Nm 491 s, 5 Nm 128 s, 6 Nm 52 s, 7 Nm 26 s, 8 Nm 14 s, 9 Nm 7 s
+  A, h 12, 45 °C ohne Platte (Anpassung Faktor 1.21): dauernd 2.8 Nm; 3 Nm 2005 s, 3.6 Nm 666 s, 4 Nm 376 s, 5 Nm 98 s, 6 Nm 42 s, 7 Nm 21 s, 8 Nm 10 s, 9 Nm 5 s
+
+=== Beispiel Tragehaltung: Unterarm waagrecht, Oberarm 34 Grad nach unten; Arm 3,75 kg, Glieder 0,29/0,25/0,15 m, Untersetzung J2 3,0, J3 2,25 (Mitte der Spannen)
+  Last 0.0 kg: J2 3.9, J3 2.0, J5 0.7 Nm | mit Prüfplatte, 25 °C: dauernd | ohne Platte, 25 °C, günstig: dauernd | ohne Platte, 25 °C, ungünstig: dauernd | ohne Platte, 35 °C, günstig: dauernd | ohne Platte, 35 °C, ungünstig: dauernd
+  Last 0.5 kg: J2 4.9, J3 2.9, J5 1.4 Nm | mit Prüfplatte, 25 °C: dauernd | ohne Platte, 25 °C, günstig: dauernd | ohne Platte, 25 °C, ungünstig: 1156 s | ohne Platte, 35 °C, günstig: dauernd | ohne Platte, 35 °C, ungünstig: 954 s
+  Last 1.0 kg: J2 6.0, J3 3.8, J5 2.2 Nm | mit Prüfplatte, 25 °C: dauernd | ohne Platte, 25 °C, günstig: 1330 s | ohne Platte, 25 °C, ungünstig: 542 s | ohne Platte, 35 °C, günstig: 1057 s | ohne Platte, 35 °C, ungünstig: 465 s
+  Last 1.5 kg: J2 7.0, J3 4.7, J5 2.9 Nm | mit Prüfplatte, 25 °C: 697 s | ohne Platte, 25 °C, günstig: 624 s | ohne Platte, 25 °C, ungünstig: 308 s | ohne Platte, 35 °C, günstig: 520 s | ohne Platte, 35 °C, ungünstig: 263 s
+  Last 2.0 kg: J2 8.1, J3 5.5, J5 3.6 Nm | mit Prüfplatte, 25 °C: 357 s | ohne Platte, 25 °C, günstig: 350 s | ohne Platte, 25 °C, ungünstig: 184 s | ohne Platte, 35 °C, günstig: 289 s | ohne Platte, 35 °C, ungünstig: 155 s
+  RS00 an J5 allein, Last 2 kg in 0,20 m, Hand 0,9 kg in 0,10 m: 4.8 Nm; Tabelle des Herstellers mit Platte: 5 Nm 110 s, dauernd 3,6 Nm
+
+=== 4000 zufällige Arme je Zeile: Anteil, bei dem mindestens ein Gelenk (J2, J3 RS02, J5 RS00) innerhalb der Zeit abschaltet
+  zufällige Haltung    Median J2/J3/J5 4.6/2.4/1.2 Nm
+       mit Prüfplatte, 25 °C            5 min  5 %, 15 min 17 %, irgendwann 25 %
+       ohne Platte, 25 °C, günstig      5 min  5 %, 15 min 19 %, irgendwann 37 %
+       ohne Platte, 25 °C, ungünstig    5 min 13 %, 15 min 38 %, irgendwann 60 %
+       ohne Platte, 35 °C, günstig      5 min  7 %, 15 min 23 %, irgendwann 41 %
+       ohne Platte, 35 °C, ungünstig    5 min 16 %, 15 min 43 %, irgendwann 63 %
+  Tragehaltung         Median J2/J3/J5 6.0/3.7/2.1 Nm
+       mit Prüfplatte, 25 °C            5 min 16 %, 15 min 39 %, irgendwann 51 %
+       ohne Platte, 25 °C, günstig      5 min 15 %, 15 min 42 %, irgendwann 64 %
+       ohne Platte, 25 °C, ungünstig    5 min 31 %, 15 min 66 %, irgendwann 85 %
+       ohne Platte, 35 °C, günstig      5 min 19 %, 15 min 48 %, irgendwann 68 %
+       ohne Platte, 35 °C, ungünstig    5 min 36 %, 15 min 70 %, irgendwann 88 %
+  waagrecht gestreckt  Median J2/J3/J5 6.7/3.8/2.1 Nm
+       mit Prüfplatte, 25 °C            5 min 26 %, 15 min 51 %, irgendwann 63 %
+       ohne Platte, 25 °C, günstig      5 min 25 %, 15 min 55 %, irgendwann 75 %
+       ohne Platte, 25 °C, ungünstig    5 min 44 %, 15 min 77 %, irgendwann 91 %
+       ohne Platte, 35 °C, günstig      5 min 30 %, 15 min 60 %, irgendwann 79 %
+       ohne Platte, 35 °C, ungünstig    5 min 49 %, 15 min 81 %, irgendwann 93 %

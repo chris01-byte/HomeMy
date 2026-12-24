@@ -1,0 +1,26 @@
+V3V3 3.210 / 3.300 / 3.354 V, Widerstände +-1.6 %
+Kontaktstrom 1.63 / 1.70 / 1.76 mA
+RAW          2.462 / 2.552 / 2.611 V
+Abstand zu VT+max mindestens 0.43 V, zulässiger Zusatzwiderstand mindestens 405 Ohm
+offen: Restpegel höchstens 7.8 mV (5 uA + 0,1 uA an R238 max)
+kleinster eingekoppelter Gleichstrom für falsches "zu": 1.04 mA (VT+min / R238max)
+   Störstrom (Scheitel) bei   20000 Hz:   14.7 mA nötig, um RAW auf VT+min zu heben
+   Störstrom (Scheitel) bei  100000 Hz:   73.4 mA nötig, um RAW auf VT+min zu heben
+   Störstrom (Scheitel) bei 1000000 Hz:  733.9 mA nötig, um RAW auf VT+min zu heben
+Zeit Öffnen -> VT- : 67 / 115 / 180 us (C243 73/100/126 nF)
+   mit 1 uF X7R (Vorschlag des ersten Prüfers): 0.67 / 1.15 / 1.80 ms
+R238 offen, II max 5 uA nach Masse    : C243 100 nF hält "zu" 0.0423 s; mit 1 uF 0.423 s
+R238 offen, D401 100 nA               : C243 100 nF hält "zu" 2.12 s; mit 1 uF 21.2 s
+R238 offen, 1 nA (Annahme)            : C243 100 nF hält "zu" 212 s; mit 1 uF 2.12e+03 s
+J22.1 oder J22.2 (Kontakt zu) nach Masse: 14.4 / 15.0 / 15.5 mA, R401 höchstens 52 mW (0805 125 mW)
+J22.2 an 3.30 V: RAW = 2.88 V (max 2.89), VT+max 2.08
+J22.2 an 5.00 V: RAW = 4.36 V (max 4.38), VT+max 2.08
+J22.2 an 5.25 V: RAW = 4.58 V (max 4.60), VT+max 2.08
+J22.1 an 5 V: Rückstrom in V3V3 7.7 mA (max 9.4)
+J22.1 an 42 V, D400 offen: 176 mA in V3V3, R401 6.8 W; an 24 V: 94 mA, 1.9 W
+J22.2, D401 klemmt 10 V: U61 8.7 V (abs. 6,5 V)
+J22.2, D401 klemmt 14 V: U61 12.2 V (abs. 6,5 V)
+42 V, Quelle+Leitung  0.05 Ohm:  69.5 A, 38.5 V,   2679 W dauernd
+42 V, Quelle+Leitung  0.50 Ohm:  34.0 A, 25.0 V,    850 W dauernd
+42 V, Quelle+Leitung  1.00 Ohm:  21.7 A, 20.3 V,    441 W dauernd
+42 V, Quelle+Leitung 10.00 Ohm:   3.0 A, 12.0 V,     36 W dauernd

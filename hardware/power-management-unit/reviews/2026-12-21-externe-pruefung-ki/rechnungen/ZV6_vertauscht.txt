@@ -1,0 +1,5 @@
+1  freigegeben (1), dann INA228 stumm: Antriebe gesperrt nach 1000 ms, Hauptschalter aus nach 8010 ms
+2  Einschalten mit vertauschten Steckern, Not-Halt nicht gedrückt: Zustand 0, Sperrgründe 0x4000
+   5 s später: Zustand 0, Sperrgründe 0x4000, Hauptschalter 1
+   Not-Halt GEDRÜCKT (INA228 antwortet wieder), Freigabebefehl: Antwort 0 (0 = angenommen), Grund 0, danach Zustand 3 (3 = freigegeben)
+   Not-Halt wieder ENTRIEGELT: Antriebe gesperrt nach 1000 ms

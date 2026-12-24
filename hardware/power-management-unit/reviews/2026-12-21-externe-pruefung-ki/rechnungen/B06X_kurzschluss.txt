@@ -1,0 +1,109 @@
+B06X zu B06-04/B06.5: harter Kurzschluss hinter dem Motion-Gate. Wer spricht an: nur U2 oder auch der Hauptschalter U1?
+Eigenes, vektorisiertes Zeitschrittmodell (halbimplizit, 10 ns), unabhaengig vom ngspice-Modell des ersten Pruefers.
+Quelle V0-Rq-Lq -> RSH1 (0,5 mOhm + ESL) -> Q1-Q6 (1 mOhm, 25 nH) -> SYS_BUS_P mit C408-C410 (TDK-DC-Bias-Kurve, nachgereicht) + D2 (PTVS1-043C-H 48-53 V, 5,5 mOhm)
+-> RSH2 (0,5 mOhm + ESL) -> Motion-Gate (1,5 mOhm, 25 nH) -> MOTION_BUS_P mit C312/C313 (940 uF, 12,5 mOhm, 8 nH), C300 und Antrieben (3 mF ueber 25 mOhm, 1 uH) -> Kurzschluss Rk, Lk.
+Filter: U1.18 R23 3,65 k || C5 1 nF; U2.19 R32 2,74 k || C12 1 nF, Spannung am Shunt einschliesslich ESL (< 3 nH, Bourns S. 1).
+Ansprechen U2: SLUSEE5E S. 10 t_SC 4 us typ, 5 us max (TPS48110); U1: SNOSDF6 S. 8 t_SCP_DLY 3,5 us typ, 5,5 us max (Uebersteuerung 0 -> 100 mV).
+Zwei Lesarten fuer U1: a) Ueberschreiten der Schwelle genuegt (reine Laufzeit), b) Schwelle muss die ganze Zeit t_SCP_DLY anstehen (Entprellung). Wahrheit dazwischen, Datenblatt sagt es nicht.
+Ort                              Toleranz                    V   Rq   Lq | I_RSH1 I_RSH2  t_aus  U1 max    U1>S |    a)    b) |  VS_U1  <2,7V SYSmin
+Klemme J3 (1 mOhm, 30 nH)        typisch                    42   60  0.3 |    265    289    5.2   103.8     5.3 |    JA    JA |   13.6    0.0   12.1
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    42   60  0.3 |    296    343    5.9   192.7     7.2 |    JA    JA |   10.9    0.0    9.5
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    42   60  0.3 |    250    256    4.8    78.6     3.5 |    JA     - |   13.9    0.0   12.2
+Klemme J3 (1 mOhm, 30 nH)        typisch                    42   60  0.6 |    187    181    5.2    75.0     4.0 |    JA    JA |   10.7    0.0    9.5
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    42   60  0.6 |    209    235    5.9   134.8     7.5 |    JA    JA |   10.3    0.0    9.3
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    42   60  0.6 |    179    173    4.9    61.3     0.0 |     -     - |   10.7    0.0    9.6
+Klemme J3 (1 mOhm, 30 nH)        typisch                    42   60  1.0 |    140    171    5.2    57.6     0.0 |     -     - |    8.9    0.0    8.1
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    42   60  1.0 |    155    171    5.9    98.3     7.2 |    JA    JA |    8.6    0.0    7.8
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    42   60  1.0 |    136    171    5.0    50.1     0.0 |     -     - |    9.0    0.0    8.2
+Klemme J3 (1 mOhm, 30 nH)        typisch                    42   60  2.0 |     93    170    5.2    40.4     0.0 |     -     - |    7.2    0.0    6.8
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    42   60  2.0 |    102    169    5.9    62.1     4.4 |    JA    JA |    6.9    0.0    6.5
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    42   60  2.0 |    156    170    9.3    65.8     0.2 |    JA     - |   -0.1    2.5   -0.7
+Klemme J3 (1 mOhm, 30 nH)        typisch                    42   60  3.0 |     74    169    5.2    33.1     0.0 |     -     - |    6.6    0.0    6.3
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    42   60  3.0 |     80    169    5.9    47.5     0.0 |     -     - |    6.3    0.0    6.0
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    42   60  3.0 |    125    170   10.2    54.7     0.0 |     -     - |   -0.4    3.4   -0.8
+Klemme J3 (1 mOhm, 30 nH)        typisch                    32  100  0.3 |    174    191    5.4    69.3     2.3 |    JA     - |    8.4    0.0    7.2
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    32  100  0.3 |    187    225    6.1   119.5     5.8 |    JA    JA |    7.4    0.0    6.7
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    32  100  0.3 |    175    198    5.5    59.3     0.0 |     -     - |    8.4    0.0    7.3
+Klemme J3 (1 mOhm, 30 nH)        typisch                    32  100  0.6 |    131    154    5.4    53.4     0.0 |     -     - |    6.3    0.0    5.4
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    32  100  0.6 |    142    163    6.1    90.3     5.5 |    JA    JA |    6.1    0.0    5.2
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    32  100  0.6 |    193    209    8.3    74.5     3.3 |    JA     - |    0.4    1.3   -0.3
+Klemme J3 (1 mOhm, 30 nH)        typisch                    32  100  1.0 |    102    153    5.5    42.6     0.0 |     -     - |    5.1    0.0    4.5
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    32  100  1.0 |    110    152    6.1    68.7     4.6 |    JA    JA |    4.9    0.0    4.3
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    32  100  1.0 |    162    169    9.2    65.4     0.0 |     -     - |   -0.0    2.2   -0.6
+Klemme J3 (1 mOhm, 30 nH)        typisch                    32  100  2.0 |     70    152    5.5    30.8     0.0 |     -     - |    3.9    0.0    3.6
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    32  100  2.0 |     75    151    6.1    45.0     0.0 |     -     - |    3.7    0.0    3.3
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    32  100  2.0 |    120    153   10.7    51.4     0.0 |     -     - |   -0.4    3.8   -0.7
+Klemme J3 (1 mOhm, 30 nH)        typisch                    32  100  3.0 |     56    152    5.5    25.5     0.0 |     -     - |    3.5    0.0    3.2
+Klemme J3 (1 mOhm, 30 nH)        U2 langsam / U1 schnell    32  100  3.0 |     60    151    6.1    35.0     0.0 |     -     - |    3.2    0.0    3.0
+Klemme J3 (1 mOhm, 30 nH)        U2 schnell / U1 langsam    32  100  3.0 |    126    152   16.2    56.9     0.0 |     -     - |   -0.5    9.4   -0.8
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    42   60  0.3 |    148    149   19.4    66.7     2.3 |    JA     - |   30.2    0.0   29.8
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    42   60  0.3 |    138    138   18.3    79.4     6.6 |    JA    JA |   30.8    0.0   30.5
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    42   60  0.3 |    135    135   18.1    55.1     0.0 |     -     - |   31.0    0.0   30.6
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    42   60  0.6 |    145    145   22.2    65.8     2.6 |    JA     - |   27.9    0.0   27.5
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    42   60  0.6 |    137    137   21.4    78.1     7.3 |    JA    JA |   28.4    0.0   28.1
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    42   60  0.6 |    131    132   20.7    54.8     0.0 |     -     - |   28.8    0.0   28.4
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    42   60  1.0 |    140    140   25.2    64.3     2.7 |    JA     - |   25.6    0.0   25.2
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    42   60  1.0 |    135    135   24.7    76.3     8.3 |    JA    JA |   25.9    0.0   25.5
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    42   60  1.0 |    127    126   23.6    54.3     0.0 |     -     - |   26.5    0.0   26.1
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    42   60  2.0 |    133    131   31.3    62.0     2.4 |    JA     - |   21.2    0.0   20.9
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    42   60  2.0 |    130    129   31.0    71.9     9.7 |    JA    JA |   21.4    0.0   21.1
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    42   60  2.0 |    119    118   29.2    53.2     0.0 |     -     - |   22.3    0.0   22.0
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    42   60  3.0 |    128    126   36.2    60.6     1.3 |    JA     - |   18.2    0.0   17.9
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    42   60  3.0 |    128    126   36.2    69.5    11.1 |    JA    JA |   18.2    0.0   18.0
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    42   60  3.0 |    115    113   33.8    52.4     0.0 |     -     - |   19.3    0.0   19.0
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    32  100  0.3 |    122    124   27.6    57.4     0.0 |     -     - |   18.4    0.0   18.2
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    32  100  0.3 |    121    123   27.4    66.1     7.1 |    JA    JA |   18.5    0.0   18.3
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    32  100  0.3 |    111    112   25.1    48.9     0.0 |     -     - |   19.5    0.0   19.3
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    32  100  0.6 |    122    123   30.1    57.6     0.0 |     -     - |   17.1    0.0   16.9
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    32  100  0.6 |    121    122   29.9    66.0     7.6 |    JA    JA |   17.2    0.0   17.0
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    32  100  0.6 |    111    112   27.5    49.3     0.0 |     -     - |   18.2    0.0   18.0
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    32  100  1.0 |    122    122   33.2    57.5     0.0 |     -     - |   15.7    0.0   15.4
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    32  100  1.0 |    122    122   33.3    66.0     8.3 |    JA    JA |   15.6    0.0   15.4
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    32  100  1.0 |    110    110   30.4    49.5     0.0 |     -     - |   16.7    0.0   16.5
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    32  100  2.0 |    119    118   40.0    57.1     0.0 |     -     - |   12.8    0.0   12.6
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    32  100  2.0 |    122    121   40.6    64.9     9.4 |    JA    JA |   12.6    0.0   12.4
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    32  100  2.0 |    107    107   36.8    49.5     0.0 |     -     - |   13.8    0.0   13.6
+Armkabel 1 m (10 mOhm, 0,8 uH)   typisch                    32  100  3.0 |    118    116   46.1    56.7     0.0 |     -     - |   10.8    0.0   10.6
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 langsam / U1 schnell    32  100  3.0 |    121    119   47.3    64.2    10.6 |    JA    JA |   10.6    0.0   10.4
+Armkabel 1 m (10 mOhm, 0,8 uH)   U2 schnell / U1 langsam    32  100  3.0 |    106    104   42.2    49.4     0.0 |     -     - |   11.7    0.0   11.6
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    42   60  0.3 |    130    129   24.3    60.5     0.4 |    JA     - |   32.5    0.0   32.3
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    42   60  0.3 |    127    126   23.7    70.1     7.2 |    JA    JA |   32.7    0.0   32.4
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    42   60  0.3 |    119    118   22.2    51.2     0.0 |     -     - |   33.1    0.0   32.9
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    42   60  0.6 |    129    127   27.7    60.2     0.1 |    JA     - |   31.2    0.0   30.9
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    42   60  0.6 |    127    125   27.4    69.5     7.8 |    JA    JA |   31.3    0.0   31.0
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    42   60  0.6 |    117    116   25.5    51.3     0.0 |     -     - |   31.7    0.0   31.5
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    42   60  1.0 |    127    124   31.8    59.6     0.0 |     -     - |   29.7    0.0   29.5
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    42   60  1.0 |    126    123   31.6    68.4     8.5 |    JA    JA |   29.7    0.0   29.5
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    42   60  1.0 |    115    113   29.2    51.0     0.0 |     -     - |   30.3    0.0   30.0
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    42   60  2.0 |    122    119   40.2    58.1     0.0 |     -     - |   27.3    0.0   27.0
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    42   60  2.0 |    124    121   40.7    66.2    10.2 |    JA    JA |   27.2    0.0   27.0
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    42   60  2.0 |    110    107   36.9    50.3     0.0 |     -     - |   27.8    0.0   27.6
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    42   60  3.0 |    119    115   47.4    57.2     0.0 |     -     - |   25.8    0.0   25.6
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    42   60  3.0 |    123    119   48.8    64.8    11.9 |    JA    JA |   25.7    0.0   25.5
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    42   60  3.0 |    107    104   43.5    49.8     0.0 |     -     - |   26.2    0.0   26.0
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    32  100  0.3 |    109    108   43.1    53.4     0.0 |     -     - |   20.6    0.0   20.5
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    32  100  0.3 |    116    114   49.0    59.5    13.1 |    JA    JA |   20.0    0.0   19.9
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    32  100  0.3 |     99     98   36.5    46.6     0.0 |     -     - |   21.5    0.0   21.4
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    32  100  0.6 |    109    107   45.9    53.5     0.0 |     -     - |   20.2    0.0   20.1
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    32  100  0.6 |    116    114   52.0    59.6    13.6 |    JA    JA |   19.7    0.0   19.6
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    32  100  0.6 |     99     98   39.3    46.8     0.0 |     -     - |   21.0    0.0   20.8
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    32  100  1.0 |    110    107   50.1    53.6     0.0 |     -     - |   19.7    0.0   19.6
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    32  100  1.0 |    117    114   56.7    59.6    14.5 |    JA    JA |   19.4    0.0   19.2
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    32  100  1.0 |     99     97   43.2    47.0     0.0 |     -     - |   20.3    0.0   20.2
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    32  100  2.0 |    109    106   61.0    53.5     0.0 |     -     - |   18.9    0.0   18.8
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    32  100  2.0 |    117    114   69.9    59.4    17.4 |    JA    JA |   18.8    0.0   18.6
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    32  100  2.0 |     98     96   52.6    47.1     0.0 |     -     - |   19.2    0.0   19.1
+Liftkabel 1 m (40 mOhm, 1 uH)    typisch                    32  100  3.0 |    108    105   72.0    53.2     0.0 |     -     - |   18.5    0.0   18.4
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 langsam / U1 schnell    32  100  3.0 |    117    114   84.2    59.2    21.0 |    JA    JA |   18.5    0.0   18.4
+Liftkabel 1 m (40 mOhm, 1 uH)    U2 schnell / U1 langsam    32  100  3.0 |     97     94   61.6    47.0     0.0 |     -     - |   18.6    0.0   18.5
+typisch                    U1 spricht mit an: a) 10 von 30   b) 2 von 30
+U2 langsam / U1 schnell    U1 spricht mit an: a) 27 von 30   b) 27 von 30
+U2 schnell / U1 langsam    U1 spricht mit an: a) 3 von 30   b) 0 von 30
+
+Streuungsrechnung (3 Sigma = Datenblattgrenze, je 1500 Faelle; Rq 60-100 mOhm, V 33-42 V, Lq wie angegeben, ESL 0,3-3 nH, Laufzeiten U2 3-5 us + 0,35 us, U1 2,5-5,5 us)
+Lq 0,3-3 uH                                Klemme J3 (1 mOhm, 30 nH)        U1 spricht mit an: a) 30.2 %  b) 18.3 %   VS(U1) < 2,7 V in  8.3 %, laengstens 11.8 us
+Lq 0,3-3 uH                                Armkabel 1 m (10 mOhm, 0,8 uH)   U1 spricht mit an: a) 48.1 %  b) 21.3 %   VS(U1) < 2,7 V in  0.0 %, laengstens 0.0 us
+Lq 0,3-3 uH                                Liftkabel 1 m (40 mOhm, 1 uH)    U1 spricht mit an: a) 20.1 %  b)  5.3 %   VS(U1) < 2,7 V in  0.0 %, laengstens 0.0 us
+Lq 0,4-1,2 uH (60 cm Kabel, eng verlegt)   Klemme J3 (1 mOhm, 30 nH)        U1 spricht mit an: a) 64.5 %  b) 30.8 %   VS(U1) < 2,7 V in  7.4 %, laengstens 3.3 us
+Lq 0,4-1,2 uH (60 cm Kabel, eng verlegt)   Armkabel 1 m (10 mOhm, 0,8 uH)   U1 spricht mit an: a) 55.9 %  b) 21.4 %   VS(U1) < 2,7 V in  0.0 %, laengstens 0.0 us
+Lq 0,4-1,2 uH (60 cm Kabel, eng verlegt)   Liftkabel 1 m (40 mOhm, 1 uH)    U1 spricht mit an: a) 26.0 %  b)  8.0 %   VS(U1) < 2,7 V in  0.0 %, laengstens 0.0 us

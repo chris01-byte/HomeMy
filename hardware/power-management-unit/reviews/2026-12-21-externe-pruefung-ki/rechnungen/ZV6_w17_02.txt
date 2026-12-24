@@ -1,0 +1,54 @@
+(10) Kupfer rechts: größtes x je Netz und Lage, alle Netze über 277,99 mm
+   279.000 ('LOGIC_GND', 'In1.Cu', 'Fläche A2/LOGIC_REFERENCE')
+   279.000 ('BATT_N', 'In2.Cu', 'Fläche A2/BATTERY_CONTROL_REFERENCE')
+   278.000 ('MOTION_BUS_P', 'F.Cu', 'Fläche A2/CHOPPER_POSITIVE_2')
+   278.000 ('MOTION_BUS_P', 'F.Cu', 'Fläche A2/CHOPPER_POSITIVE_0')
+   278.000 ('MOTION_BUS_P', 'F.Cu', 'Fläche A2/CHOPPER_POSITIVE_1')
+   278.000 ('MOTION_BUS_P', 'F.Cu', 'Fläche A2/CHOPPER_POSITIVE_4')
+   278.000 ('MOTION_BUS_P', 'F.Cu', 'Fläche A2/MOTION_EDGE_SPINE')
+   278.000 ('MOTION_BUS_P', 'B.Cu', 'Fläche A2/MOTION_EDGE_SPINE')
+   278.000 ('MOTION_BUS_P', 'In2.Cu', 'Fläche A2/MOTION_AUXILIARY_SPINE')
+   277.800 ('LOGIC_GND', 'Via', 'Via')
+   277.600 ('LOGIC_GND', 'F.Cu', 'Bahn')
+   277.360 ('HALL_SIGNAL', 'F.Cu', 'Pad R403')
+   MOTION_BUS_P größtes x: 278.000
+   Platinenrand: [('gr_line', ['0', '0'], ['280', '0']), ('gr_line', ['0', '260'], ['0', '0']), ('gr_line', ['280', '0'], ['280', '260']), ('gr_line', ['280', '260'], ['0', '260'])]
+(14) Schottky-Dioden:
+   D405 (47.56|165.01): Mitte zu Mitte J9 37.1 mm, zu U3 13.3 mm; Pad zu Pad J9 32.8, U3 9.1 mm
+      Lage J9 (11.0|159.0), U3 (40.0|176.0)
+   D406 (96.96|182.51): Mitte zu Mitte J10 86.0 mm, zu U4 9.5 mm; Pad zu Pad J10 82.2, U4 5.1 mm
+      Lage J10 (11.0|185.0), U4 (90.0|176.0)
+(16) R415 (210.30|93.80):
+   Q9 (185.0|35.0): Mitte 64.0 mm, Pad zu Pad 52.5 mm
+   Q10 (185.0|70.0): Mitte 34.7 mm, Pad zu Pad 22.6 mm
+   Q7 (155.0|35.0): Mitte 80.7 mm, Pad zu Pad 68.5 mm
+   Q8 (155.0|70.0): Mitte 60.2 mm, Pad zu Pad 49.4 mm
+   RSH2 (125.0|50.0): Mitte 95.9 mm, Pad zu Pad 86.5 mm
+   J3 (222.0|18.0): Mitte 76.7 mm, Pad zu Pad 67.7 mm
+   J5 (252.0|18.0): Mitte 86.5 mm, Pad zu Pad 76.4 mm
+   J7 (269.0|108.0): Mitte 60.4 mm, Pad zu Pad 55.5 mm
+   J8 (269.0|134.0): Mitte 71.1 mm, Pad zu Pad 63.6 mm
+   NT2 (252.8|114.0): Mitte 47.1 mm, Pad zu Pad 36.5 mm
+   NT1 (214.0|114.0): Mitte 20.5 mm, Pad zu Pad 6.6 mm
+(5) Vias im Umkreis von D1 und D2 (Mitte Via zu Pad unter 1,5 mm oder in der eigenen kleinen Fläche)
+   D1.1 BATT_FUSED_P Pad [32.53, 66.53, 37.47, 67.72]: Vias bis 1,5 mm neben dem Pad 0 []; in der eigenen Fläche 0
+   D1.2 BATT_N Pad [32.53, 68.42, 37.47, 73.46]: Vias bis 1,5 mm neben dem Pad 4 [(0.8, 0.4, 31.9, 69.0, 'BATT_N'), (0.8, 0.4, 31.9, 70.35, 'BATT_N'), (0.8, 0.4, 31.9, 73.05, 'BATT_N'), (0.8, 0.4, 31.9, 71.7, 'BATT_N')]; in der eigenen Fläche 4
+   D2.1 SYS_BUS_P Pad [105.53, 87.28, 110.47, 88.47]: Vias bis 1,5 mm neben dem Pad 4 [(0.8, 0.4, 105.0, 89.0, 'SYS_BUS_P'), (0.8, 0.4, 111.0, 89.0, 'SYS_BUS_P'), (0.8, 0.4, 109.0, 89.0, 'SYS_BUS_P'), (0.8, 0.4, 107.0, 89.0, 'SYS_BUS_P')]; in der eigenen Fläche 0
+   D2.2 BATT_N Pad [105.53, 81.54, 110.47, 86.58]: Vias bis 1,5 mm neben dem Pad 5 [(0.8, 0.4, 104.9, 84.7, 'BATT_N'), (0.6, 0.3, 111.27, 83.66, 'BATT_N'), (0.8, 0.4, 104.9, 82.0, 'BATT_N'), (0.8, 0.4, 104.9, 86.05, 'BATT_N'), (0.8, 0.4, 104.9, 83.35, 'BATT_N')]; in der eigenen Fläche 5
+(15) D411 bis D414 zu NT9: [('D411', 4.9), ('D412', 10.3), ('D413', 7.2), ('D414', 12.4)]
+(11) C400 zu U2.14 Pad zu Pad 13.1 mm, R400 1k, C400 47nF100V5% C0G ; Mitte C400 zu Pad U2.14 14.8
+(12/13) {'R406': '22k', 'R410': '330k', 'R411': '100k', 'R412': '100k', 'R413': '100k'}
+(22) ARM_R_N Breite je Schnitt y = 105…113: {'F.Cu': 10.57, 'B.Cu': 10.57}
+(9) D1.1-Fläche [66.2]
+(18) J1/J2 Drehung 0.0 180.0
+(19) Löcher: kleinster Abstand Kupfer zum Lochrand und Kupfer unter Radius 3,5 mm
+    H1 {'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {}
+    H2 {'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {}
+    H3 {'B.Cu': 1.5, 'In1.Cu': 1.5, 'In2.Cu': 2.1} unter 7-mm-Scheibe {('B.Cu', 'LOGIC_GND'): 8.25}
+    H4 {'B.Cu': 1.5, 'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {('B.Cu', 'LOGIC_GND'): 8.25}
+    H5 {'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {}
+    H6 {'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {}
+    H7 {'F.Cu': 3.4, 'B.Cu': 3.4, 'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {}
+    H8 {'F.Cu': 1.6, 'B.Cu': 1.6, 'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {('F.Cu', 'BATT_N'): 0.57, ('B.Cu', 'BATT_N'): 0.57}
+    H9 {'F.Cu': 1.6, 'B.Cu': 1.5, 'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {('F.Cu', 'CHOP_DRAIN'): 0.57, ('B.Cu', 'LOGIC_GND'): 8.25}
+    H10 {'In1.Cu': 1.5, 'In2.Cu': 1.5} unter 7-mm-Scheibe {}

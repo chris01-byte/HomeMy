@@ -1,0 +1,56 @@
+A) NT9 offen (LOGIC_GND nur noch über D411..D414 an BATT_N)
+   Logikstrom 26/112/265 mA, je Diode die Hälfte -> LOGIC_GND liegt 0.18/0.27/0.45 V über BATT_N
+                                                             min      typ      max   Grenze
+   U2 INP bei Freigabe aus (V gegen U2 GND)                 0.23     0.32     0.50   low sicher bis 0,80 V (SLUSEE5E S. 9)
+   U1 EN/MODE bei aus (V gegen U1 GND)                      0.09     0.14     0.23   Abschaltung sicher unter 0,41 V (SNOSDF6 S. 6)
+   U1 EN bei ein                                            1.76     1.81     1.90   ein sicher über 1,05 V
+   FLT-Leitungen low (V gegen LOGIC_GND)                   -0.16    -0.25    -0.43   LVC und TMUX1511 bis -0,5 V zulässig; low unter 0,8 V
+   IMON-Anzeige: Fehler in A                              -17.20   -25.80   -43.00   ADC sieht 0 V, solange der Strom darunter liegt
+   SYS_BUS_ADC/MOTION_BUS_ADC/INA VBUS: Fehler in V        -0.18    -0.27    -0.45   von 42 V
+   U5-Schwelle (Motion-Latch): Verschiebung in V            0.18     0.27     0.45   zur sicheren Seite
+   U12 Eingang (V5V gegen LOGIC_GND) bei 5,0 V              4.82     4.73     4.55   TLV1117LV braucht rund 3,7 V bei 0,3 A
+   Folge: Steuerung arbeitet weiter, keine Leitung liest falsch "ein"; nur die Motion-Strommessung ist unbrauchbar und nichts meldet den Fehler.
+
+B) NT10 offen: siehe B13_nt10_offen.cir/.txt (Q40 dauerhaft ein, VGS > 20 V, 10,2 A / 430 W in der Bank). D411..D414 liegen nicht an CHOP_GND.
+   Bus 30 V: 7.3 A, 220 W in 2 x 8,2 Ohm (Nennleistung 2 x 100 W auf Kühlblech); 15-A-Sicherung im Bankkabel spricht nicht an; Motion-Überstrom 60 A nicht erreicht
+   Bus 36 V: 8.8 A, 316 W in 2 x 8,2 Ohm (Nennleistung 2 x 100 W auf Kühlblech); 15-A-Sicherung im Bankkabel spricht nicht an; Motion-Überstrom 60 A nicht erreicht
+   Bus 42 V: 10.2 A, 430 W in 2 x 8,2 Ohm (Nennleistung 2 x 100 W auf Kühlblech); 15-A-Sicherung im Bankkabel spricht nicht an; Motion-Überstrom 60 A nicht erreicht
+   Bus 46 V: 11.2 A, 516 W in 2 x 8,2 Ohm (Nennleistung 2 x 100 W auf Kühlblech); 15-A-Sicherung im Bankkabel spricht nicht an; Motion-Überstrom 60 A nicht erreicht
+
+C) Rückleiter eines Arms (J4 oder NT1) offen, J3 und CAN gesteckt, CAN_GND im Kabelbaum an beiden Armen mit Arm-Minus verbunden (Annahme)
+   Bahn J16.3-J17.3: rund 19 mm x 0,2 mm x 70 µm = 23 mOhm
+   CAN_GND-Weg kurz, AWG 26     (2 x 1.0 m): 0.37 Ohm
+      Armstrom    5 A: Spannungsabfall   1.9 V, Leiter   39 A/mm², Erwärmung Leiter 8 K/s
+      Armstrom   10 A: Spannungsabfall   3.7 V, Leiter   78 A/mm², Erwärmung Leiter 30 K/s
+      Armstrom   25 A: Spannungsabfall   9.3 V, Leiter  195 A/mm², Erwärmung Leiter 191 K/s
+   CAN_GND-Weg typisch, AWG 26  (2 x 1.5 m): 0.55 Ohm
+      Armstrom    5 A: Spannungsabfall   2.7 V, Leiter   39 A/mm², Erwärmung Leiter 8 K/s
+      Armstrom   10 A: Spannungsabfall   5.5 V, Leiter   78 A/mm², Erwärmung Leiter 30 K/s
+      Armstrom   25 A: Spannungsabfall  13.7 V, Leiter  195 A/mm², Erwärmung Leiter 191 K/s
+   CAN_GND-Weg lang, AWG 28     (2 x 2.0 m): 0.99 Ohm
+      Armstrom    5 A: Spannungsabfall   5.0 V, Leiter   62 A/mm², Erwärmung Leiter 19 K/s
+      Armstrom   10 A: Spannungsabfall   9.9 V, Leiter  123 A/mm², Erwärmung Leiter 76 K/s
+      Armstrom   25 A: Spannungsabfall  24.9 V, Leiter  309 A/mm², Erwärmung Leiter 476 K/s
+   Leiterbahn 0,2 mm x 70 µm schmilzt bei    3 A nach 1.75 s (Onderdonk)
+   Leiterbahn 0,2 mm x 70 µm schmilzt bei    5 A nach 0.63 s (Onderdonk)
+   Leiterbahn 0,2 mm x 70 µm schmilzt bei   10 A nach 0.16 s (Onderdonk)
+   Leiterbahn 0,2 mm x 70 µm schmilzt bei   25 A nach 0.03 s (Onderdonk)
+   IPC-2221: 0,2 mm x 70 µm außen, 40 K Übertemperatur bei 2.3 A; Steckkontakt JST GH 1,0 A (JST-Katalog)
+   nur R419 als Rückweg (CAN_GND eines Arms am Minus, der andere offen): 42 V / 100 Ohm = 0.42 A, 17.6 W im 0805-Widerstand (0,125 W)
+   Normalbetrieb, ungleiche Last: Potenzialunterschied der Arm-Minuspunkte und Ausgleichsstrom über CAN_GND
+      links 25 A, rechts 5 A, Armkabel 4 mm² 1.0 m: 138 mV -> 0.37 A (0,37 Ohm) ... 0.14 A (0,99 Ohm)
+      links 40 A, rechts 5 A, Armkabel 4 mm² 1.5 m: 331 mV -> 0.89 A (0,37 Ohm) ... 0.33 A (0,99 Ohm)
+      links 60 A, rechts 10 A, Armkabel 4 mm² 1.5 m: 474 mV -> 1.28 A (0,37 Ohm) ... 0.48 A (0,99 Ohm)
+
+D) übrige Verbindungen
+   - NT1/J4, NT2/J6 ohne CAN_GND im Kabelbaum: Armelektronik schwebt auf bis +42 V, kein Rückweg; CAN dieses Arms aus; TCAN1042HGV bis +/-70 V, D40 24 V
+   - NT3/J7.2, NT4/J8.2: Antrieb bzw. Lift-Wandler ohne Rückweg, Feldbusse galvanisch getrennt (COM-004): nur Ausfall
+   - NT5/J9.2: PC ohne Rückweg; nur mit gestecktem Service-Adapter an J21 (USB des Roboter-PC) fließen bis 3,3 A über J21.1, LOGIC_GND (4,2 mOhm, 12 mV) und NT9: Logik bleibt in Funktion
+   - NT6/J10.2: 5-V-Wandler aus, V3V3 fällt, SW_RESET_N -> SW_BROWNOUT -> Hauptlatch: alles aus
+   - NT7: CHOPPER_N samt C312/C313, D60, D61, Q40 und CHOP_GND schwebt auf MOTION_BUS_P: kein Bremschopper, keine Buskapazität, keine Klemmung; Hardware meldet nichts (CHOP_FAULT_N bleibt high), nur CHOP_READY fällt weg
+   - NT8/J11.2: Rückweg der isolierten 5 V fehlt, V3V3 fällt aus: alles aus (sicher)
+   - J18.3 (LED-Masse): Strom sucht den Weg über LED_DATA_OUT und R248: (5 - 0,7) V / 330 Ohm = 13 mA, unkritisch
+   - J14.2 (CHOP_GND zum NTC): NTC offen -> CHOP_THERMAL_OK low -> Chopper aus und Motion-Latch gelöscht (sicher)
+   - J2: Akku-Minus fehlt, alles stromlos; kein zweiter Weg auf der Platine
+   - R419 offen: CAN_GND schwebt; der CAN-Bezug läuft ohnehin über J4/J6 (Minus der Antriebe), Gleichtakt am TCAN1042HGV bis +/-30 V zulässig
+   - D411..D414: offen ohne Wirkung, solange NT9 hält; Kurzschluss liegt parallel zu NT9 (höchstens 13 mm entfernt, 0,7 mV bei 150 A), keine Masseschleife

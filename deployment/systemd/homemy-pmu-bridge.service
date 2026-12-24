@@ -1,0 +1,19 @@
+# Template, not installed or tested. ROS 2 side of the PMU (src/homemy_pmu_bridge).
+# The lifecycle state comes from homemy-boot-manager.service; take_over_shutdown leaves the shutdown to it.
+# Without the manager: fixed_lifecycle_state:=SELF_TEST (motion stays inhibited). Never fix READY or OPERATING.
+[Unit]
+Description=HomeMy PMU bridge (ROS 2)
+Requires=homemy-pmu.service
+After=homemy-pmu.service
+
+[Service]
+Type=simple
+User=homemy
+Group=homemy
+ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_pmu_bridge pmu_bridge --ros-args -p socket_path:=/run/homemy/pmu.sock -p take_over_shutdown:=true'
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=homemy-local-stack.target

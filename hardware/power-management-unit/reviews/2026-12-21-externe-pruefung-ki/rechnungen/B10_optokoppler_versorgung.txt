@@ -1,0 +1,16 @@
+Weg | IF min/typ/max | nötig für 0,4 V | IC lieferbar 25 °C neu | 85 °C neu | 85 °C und 50 % Alterung | Reserve
+U34 Störung  (R322 4,70k, Q43, D65/D66, U32)   | 1.51 / 1.72 / 1.85 mA | 0.30 mA | 1.75 mA | 1.02 mA | 0.51 mA | x1.7
+U35 Aktiv    (R323 4,70k, Q42)                 | 1.79 / 1.88 / 1.96 mA | 0.30 mA | 2.19 mA | 1.27 mA | 0.64 mA | x2.1
+U400 Bereit  (R405 4,7k 1 %, Q43)              | 1.77 / 1.86 / 1.94 mA | 0.14 mA | 2.16 mA | 1.26 mA | 0.63 mA | x4.6
+High-Pegel: ICE0 bei 85 °C rund 0,6 µA, 110 °C rund 3 µA -> an 22 kOhm höchstens 66 mV Abfall; +5 µA Eingangsstrom U28 an 10 kOhm 50 mV: VIH sicher erreicht
+
+U35 als Messgröße für Einschaltdauer und Häufigkeit (FW-73): Kollektor braucht nach dem Abschalten rund 70 µs (Fig. 16, 10 kOhm)
+   1.0 kHz, Tastgrad 83 %: Auszeit 170 µs -> Signal erkennbar, scheinbarer Tastgrad 90 %
+   3.0 kHz, Tastgrad 83 %: Auszeit 57 µs -> Signal dauernd low, scheinbarer Tastgrad 100 %
+   5.1 kHz, Tastgrad 42 %: Auszeit 114 µs -> Signal erkennbar, scheinbarer Tastgrad 78 %
+   6.7 kHz, Tastgrad 84 %: Auszeit 24 µs -> Signal dauernd low, scheinbarer Tastgrad 100 %
+   12.0 kHz, Tastgrad 50 %: Auszeit 42 µs -> Signal dauernd low, scheinbarer Tastgrad 100 %
+   Firmware liest den Pegel nur alle 10 ms (main.c, tick % 10): bei 1...12 kHz Unterabtastung, die Zahl der Einschaltungen ist nicht auswertbar
+
+Strom aus CHOP_10V (U30, höchstens 50 mA Betrieb, ILIM min. 51 mA):
+   typ 7.2 mA, max 17.1 mA; Verlust U30 bei 43 V 0.24 W, bei 46,4 V max 0.63 W -> +16 K / +42 K (66,7 K/W)

@@ -1,0 +1,10 @@
+Tmb 60 ein Transistor allein, ohne Abbruch           0.005 Ohm: 100 A, 396 °C, SOA 2.54 U2 | 0.1 Ohm: 100 A, 403 °C, SOA 2.77 U2 | 0.3 Ohm: 100 A, 241 °C, SOA 1.65 U2
+Tmb 60 Paar, 15 A, Nullfehler −2 A, 0,2 ms           0.005 Ohm: 33 A, 117 °C, SOA 0.43 Firmware | 0.1 Ohm: 23 A, 109 °C, SOA 0.36 Firmware | 0.3 Ohm: 20 A, 108 °C, SOA 0.35 Firmware
+Tmb 60 einer allein, 15 A, Nullfehler −2 A, 0,2 ms   0.005 Ohm: 27 A, 141 °C, SOA 0.61 Firmware | 0.1 Ohm: 22 A, 133 °C, SOA 0.55 Firmware | 0.3 Ohm: 19 A, 133 °C, SOA 0.55 Firmware
+Tmb 60 einer allein, 15 A, 0,2 ms, C251 33 nF        0.005 Ohm: 21 A, 119 °C, SOA 0.46 Firmware | 0.1 Ohm: 18 A, 118 °C, SOA 0.43 Firmware | 0.3 Ohm: 17 A, 121 °C, SOA 0.46 Firmware
+Tmb 60 einer allein, 15 A, −2 A, C251 33 nF          0.005 Ohm: 23 A, 126 °C, SOA 0.51 Firmware | 0.1 Ohm: 20 A, 126 °C, SOA 0.49 Firmware | 0.3 Ohm: 19 A, 129 °C, SOA 0.52 Firmware
+Tmb 97 ein Transistor allein, ohne Abbruch           0.005 Ohm: 100 A, 430 °C, SOA 2.81 U2 | 0.1 Ohm: 100 A, 435 °C, SOA 3.04 U2 | 0.3 Ohm: 100 A, 276 °C, SOA 1.81 U2
+Tmb 97 Paar, 15 A, Nullfehler −2 A, 0,2 ms           0.005 Ohm: 32 A, 153 °C, SOA 0.48 Firmware | 0.1 Ohm: 23 A, 146 °C, SOA 0.41 Firmware | 0.3 Ohm: 20 A, 144 °C, SOA 0.39 Firmware
+Tmb 97 einer allein, 15 A, Nullfehler −2 A, 0,2 ms   0.005 Ohm: 26 A, 177 °C, SOA 0.67 Firmware | 0.1 Ohm: 22 A, 171 °C, SOA 0.61 Firmware | 0.3 Ohm: 20 A, 170 °C, SOA 0.61 Firmware
+Tmb 97 einer allein, 15 A, 0,2 ms, C251 33 nF        0.005 Ohm: 20 A, 156 °C, SOA 0.51 Firmware | 0.1 Ohm: 18 A, 155 °C, SOA 0.49 Firmware | 0.3 Ohm: 16 A, 157 °C, SOA 0.50 Firmware
+Tmb 97 einer allein, 15 A, −2 A, C251 33 nF          0.005 Ohm: 22 A, 163 °C, SOA 0.56 Firmware | 0.1 Ohm: 20 A, 163 °C, SOA 0.55 Firmware | 0.3 Ohm: 19 A, 167 °C, SOA 0.58 Firmware

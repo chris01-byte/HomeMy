@@ -1,0 +1,41 @@
+﻿Nr;Messung (stromlos, alles abgesteckt);Messkontakt 1;Messkontakt 2;Soll (nur Widerstände);Bemerkung oder Eintrag
+1;Akkueingang;J1;J2;310 kΩ;B19-03
+2;Systembus gegen Minus;TP6;TP15;33,5 kΩ;B19-03
+3;Motion-Bus gegen Minus (Bank und Antriebe abgesteckt);TP10;TP15;16,3 kΩ;B19-03
+4;gemeinsame Source Hauptschalter gegen Minus;TP5;TP15;offen (> 10 MΩ);
+5;gemeinsame Source Motion-Gate gegen Minus;TP9;TP15;offen (> 10 MΩ);
+6;Messshunt RSH1 mit beiden Messleitungen;TP3;TP4;unter 1 Ω;B11-11: mit Leiterbahnen rund 0,33 Ω
+7;Messshunt RSH2 mit beiden Messleitungen;TP7;TP8;unter 1 Ω;S02-01: mit Leiterbahnen unter 1 Ω
+8;Freigabe U1;R29.1;TP15;52,4 kΩ;L01-02
+9;Unterspannungsteiler U1;C6.1;TP15;9,92 kΩ;
+10;Überspannungsteiler U1;R28.1;TP15;9,92 kΩ;
+11;Unterspannungsteiler U2;C406.1;TP15;9,64 kΩ;
+12;Unterspannungs-Latch U5;C401.1;TP16;9,64 kΩ;
+13;Zeitglied Hauptschalter;TP20;TP15;100 kΩ;
+14;Zeitglied Motion-Gate;TP24;TP15;100 kΩ;F02-03
+15;PC-Abgang;J9.1;J9.2;201 kΩ;
+16;5-V-Abgang;J10.1;J10.2;201 kΩ;
+17;5 V gegen Logikmasse;TP13;TP16;offen (> 10 MΩ);
+18;3,3 V gegen Logikmasse (TH20, TH21 bei 25 °C);TP14;TP16;10 kΩ;
+19;Always-on gegen Logikmasse;TP17;TP16;195 kΩ;
+20;Hauptfehlerleitung gegen Always-on;TP19;TP17;47 kΩ;
+21;Gate Q1 bis Q3 gegen Source;R1.2;TP5;3,33 MΩ;S02-07: 0 Ω heißt verdreht
+22;Gate Q4 bis Q6 gegen Source;R4.2;TP5;3,33 MΩ;S02-07
+23;Gate Q7 bis Q10 gegen Source;R7.2;TP9;2,5 MΩ;S02-07
+24;Gate Q40 gegen Masse;TP26;J14.2;46,2 kΩ;S02-07
+25;Chopper 10 V gegen Masse;TP27;J14.2;47,9 kΩ;
+26;Chopper-Referenz gegen Masse;TP28;J14.2;27,9 kΩ;
+27;Bankfühler J14;J14.1;J14.2;37,9 kΩ;
+28;Bankfühler J15;J15.1;J15.2;20 kΩ;
+29;Not-Halt-Schleife, Eingang;J22.2;J22.3;1,72 kΩ;
+30;Not-Halt-Schleife, Speisung;J22.1;TP14;220 Ω;
+31;Ladestromsensor, Signal;J24.2;J24.3;100 kΩ;
+32;CAN ohne Abschluss;J16.1;J16.2;offen (> 10 MΩ);B12-02: mit zwei Abschlüssen 60 Ω
+33;CAN-Masse gegen Logikmasse;J16.3;TP16;100 Ω;R419
+34;Schirm gegen Logikmasse;J16.4;TP16;1 MΩ;
+35;Ladewiderstand R400 (nie unter 1 kΩ);C400.2;TP15;1 kΩ;B01-05
+36;Logikmasse gegen Minus;TP16;TP15;unter 1 Ω;Netzbrücke NT9
+37;Diodentest D63 (J12 abgezogen);J12.2 (+);J12.1 (−);"0,2 bis 0,4 V; 0 V Kurzschluss, offen verdreht oder nicht verbunden";F03-05, S02-07
+38;Diodentest Hauptschalter, beide Richtungen;TP2;TP6;offen;S02-07
+39;Diodentest Motion-Gate, beide Richtungen;TP6;TP10;offen;S02-07
+40;Bank am Stecker;J12-Stecker 1;J12-Stecker 2;4,1 Ω (±1 %);F03-05

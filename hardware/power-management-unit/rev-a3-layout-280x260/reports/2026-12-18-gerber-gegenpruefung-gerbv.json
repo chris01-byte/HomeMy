@@ -1,0 +1,245 @@
+{
+ "pruefung": "Gegenprüfung der Fertigungsdaten mit gerbv",
+ "pcb": "kicad/HomeMy_PMU_RevA.kicad_pcb",
+ "pcb_sha256": "3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+ "gerbv_version": "2.10.0-1build2",
+ "kicad_version": "10.0.9-10.0.9~ubuntu24.04.1",
+ "bildpunkt_mm": 0.024999999999999998,
+ "toleranz_mm": 0.049999999999999996,
+ "lagen": {
+  "F_Cu": {
+   "flaeche_gerber_mm2": 33068.7,
+   "flaeche_platine_mm2": 33257.2,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Cu.gtl",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TA%": 186,
+    "Unknown RS-274X extension found %TD%": 705,
+    "Unknown RS-274X extension found %TO%": 2989
+   }
+  },
+  "In1_Cu": {
+   "flaeche_gerber_mm2": 64934.7,
+   "flaeche_platine_mm2": 64990.1,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-In1_Cu.g1",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TA%": 63,
+    "Unknown RS-274X extension found %TD%": 112,
+    "Unknown RS-274X extension found %TO%": 309
+   }
+  },
+  "In2_Cu": {
+   "flaeche_gerber_mm2": 59911.9,
+   "flaeche_platine_mm2": 59986.4,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-In2_Cu.g2",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TA%": 43,
+    "Unknown RS-274X extension found %TD%": 94,
+    "Unknown RS-274X extension found %TO%": 299
+   }
+  },
+  "B_Cu": {
+   "flaeche_gerber_mm2": 50536.8,
+   "flaeche_platine_mm2": 50651.5,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Cu.gbl",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TA%": 80,
+    "Unknown RS-274X extension found %TD%": 141,
+    "Unknown RS-274X extension found %TO%": 385
+   }
+  },
+  "F_Mask": {
+   "flaeche_gerber_mm2": 3162.4,
+   "flaeche_platine_mm2": 3241.1,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Mask.gts",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TO%": 463,
+    "Unknown RS-274X extension found %TD%": 463
+   }
+  },
+  "B_Mask": {
+   "flaeche_gerber_mm2": 490.7,
+   "flaeche_platine_mm2": 492.7,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Mask.gbs",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TO%": 36,
+    "Unknown RS-274X extension found %TD%": 36
+   }
+  },
+  "F_Paste": {
+   "flaeche_gerber_mm2": 2224.9,
+   "flaeche_platine_mm2": 2306.4,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Paste.gtp",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TO%": 384,
+    "Unknown RS-274X extension found %TD%": 384
+   }
+  },
+  "B_Paste": {
+   "flaeche_gerber_mm2": 0.0,
+   "flaeche_platine_mm2": 0.0,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Paste.gbp",
+   "meldungen_gerbv": {
+    "Most likely found a RS-274D ... trying to open anyways": 1,
+    "Unknown RS-274X extension found %TF%": 6
+   }
+  },
+  "F_Silkscreen": {
+   "flaeche_gerber_mm2": 1129.8,
+   "flaeche_platine_mm2": 1185.3,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 6,
+    "Unknown RS-274X extension found %TO%": 423,
+    "Unknown RS-274X extension found %TD%": 1
+   }
+  },
+  "B_Silkscreen": {
+   "flaeche_gerber_mm2": 0.0,
+   "flaeche_platine_mm2": 0.0,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Silkscreen.gbo",
+   "meldungen_gerbv": {
+    "Most likely found a RS-274D ... trying to open anyways": 1,
+    "Unknown RS-274X extension found %TF%": 6
+   }
+  },
+  "Edge_Cuts": {
+   "flaeche_gerber_mm2": 54.0,
+   "flaeche_platine_mm2": 54.0,
+   "fehlt_bildpunkte": 0,
+   "zuviel_bildpunkte": 0,
+   "fehlt_stellen": [],
+   "zuviel_stellen": [],
+   "datei": "manufacturing/DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-Edge_Cuts.gm1",
+   "meldungen_gerbv": {
+    "Unknown RS-274X extension found %TF%": 5,
+    "Unknown RS-274X extension found %TA%": 1,
+    "Unknown RS-274X extension found %TD%": 1
+   }
+  }
+ },
+ "bohrungen": {
+  "metallisiert": {
+   "in_datei": 2306,
+   "auf_platine": 2306,
+   "nur_in_datei": 0,
+   "nur_auf_platine": 0,
+   "groesste_lageabweichung_mm": 0.001,
+   "beispiele": [],
+   "durchmesser_mm": {
+    "0.2": 18,
+    "0.3": 766,
+    "0.4": 1427,
+    "1.0": 15,
+    "1.1": 5,
+    "1.2": 4,
+    "1.3": 2,
+    "1.4": 21,
+    "1.475": 48
+   }
+  },
+  "nicht_metallisiert": {
+   "in_datei": 10,
+   "auf_platine": 10,
+   "nur_in_datei": 0,
+   "nur_auf_platine": 0,
+   "groesste_lageabweichung_mm": 0.0,
+   "beispiele": [],
+   "durchmesser_mm": {
+    "3.2": 10
+   }
+  }
+ },
+ "positionsdatei": {
+  "zeilen": 381,
+  "abweichend": [],
+  "nur_in_datei": [],
+  "nur_auf_platine": [],
+  "unbestueckt_nicht_in_datei": [
+   "C244",
+   "R243",
+   "R244",
+   "R415"
+  ]
+ },
+ "nur_fertigungsdateien": {
+  "metallisierte_loecher_ohne_kupfer": {
+   "F_Cu": 0,
+   "B_Cu": 0
+  },
+  "npth_mit_kupfer_im_umkreis_0_2_mm": 0,
+  "paste_in_maske": {
+   "F": {
+    "bildpunkte_ausserhalb_der_maskenoeffnung": 0,
+    "stellen": []
+   },
+   "B": {
+    "bildpunkte_ausserhalb_der_maskenoeffnung": 0,
+    "stellen": []
+   }
+  },
+  "umriss_aussenkante_mm": [
+   -0.025,
+   -0.025,
+   280.025,
+   260.025
+  ],
+  "kupfer_ausserhalb_des_umrisses_bildpunkte": 0
+ },
+ "jobdatei": {
+  "lagen_genannt": 11,
+  "groesse_mm": [
+   280.05,
+   260.05
+  ],
+  "lagenzahl": 4,
+  "dicke_mm": 1.6
+ },
+ "ohne_abweichung": true
+}

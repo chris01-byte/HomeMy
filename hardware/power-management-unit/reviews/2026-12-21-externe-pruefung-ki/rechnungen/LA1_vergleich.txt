@@ -1,0 +1,18 @@
+stopp45   26 s | SYS 33.2..45.3 | VS 33.3..45.3 | CS1min 33.2 | SRC 20.2 | SR33 29 SR100 17 | I2off 0 t -1.00 | VDS7 17 | IQ -12..46 | IN3 33.4..44.6 | I3 -0..36 | t_neg 0.00 t_por 0.00 | U1 sperrt -1.0 us bei 0.0 A | HGATE -1.0 us | OVP-Zeit 0.0
+          bekannt: SYSmax 46.3, VS1min 33.9, U1 sperrt nicht
+          Grenzen: !!CD2min=-0.52(-0.3)
+stopp100  33 s | SYS 32.6..53.7 | VS 1.5..52.9 | CS1min 1.8 | SRC 1.2 | SR33 51 SR100 31 | I2off 0 t -1.00 | VDS7 37 | IQ -13..101 | IN3 32.6..58.1 | I3 -0..51 | t_neg 0.00 t_por 0.10 | U1 sperrt 8.1 us bei -8.4 A | HGATE -1.0 us | OVP-Zeit 30.1
+          bekannt: SYSmax 53.2, VS1min -16.5, sperrt nach 9.4 us bei -16.4 A, OVP 23 us
+          Grenzen: !CD1min=-0.28(-0.3) !!CD2min=-1.07(-0.3) !!OUT3min=-1.11(-0.3) !!OUT4min=-2.63(-0.3)
+klemme    25 s | SYS 7.8..60.5 | VS 8.4..57.9 | CS1min 8.4 | SRC -39.0 | SR33 150 SR100 107 | I2off 212 t 3.80 | VDS7 73 | IQ -3..107 | IN3 12.5..65.4 | I3 -12..2 | t_neg 0.00 t_por 0.00 | U1 sperrt 6.0 us bei 91.7 A | HGATE -1.0 us | OVP-Zeit 33.9
+          bekannt: SRC -63 (Streuung -74/-50/-20), SR33 110, SR100 67, I2off 271, VDS7 98, VS 8.7..58.2, SYS 7.2..62.5, IN3 64.4, Rueckstrom U3 133
+          Grenzen: !!CD1max=1.58(0.3) !!CD1min=-1.38(-0.3) !!SRCmin=-39.03(-30) !!SR33=150.33(60) !!SR100=106.53(60) !!CD2max=1.83(0.3) !!CD2min=-3.32(-0.3) !IN3max=65.42(67) !IN4max=64.77(67)
+sysg      33 s | SYS -15.2..41.9 | VS -13.8..59.6 | CS1min -13.4 | SRC -23.2 | SR33 85 SR100 85 | I2off 0 t -1.00 | VDS7 42 | IQ -3..328 | IN3 -6.5..41.9 | I3 -24..2 | t_neg 0.95 t_por 1.80 | U1 sperrt -1.0 us bei 0.0 A | HGATE 6.5 us | OVP-Zeit 0.0
+          bekannt: VS -11.7..67.6, SYS -13.3, IQmax 326, unter -1 V 1.1 us, POR 1.7 us, U3 rueck 293
+          Grenzen: !!VS1min=-13.76(-1) !!CS1min=-13.39(-1) !!C1min=-13.92(-1) !OVSmin=-59.43(-65) !!CD1min=-1.80(-0.3) !!U11min=-12.64(-0.3) !!SR33=85.45(60) !!SR100=85.04(60) !!CS2min=-13.82(-1) !!IN3min=-6.46(-0.3) !!IN4min=-7.23(-0.3) !!OUT3min=-5.03(-0.3) !!OUT4min=-5.99(-0.3) !!U30OI=0.97(0.3) !!U30min=-0.96(-0.3)
+sys       17 s | SYS -10.1..41.9 | VS -6.3..59.0 | CS1min -6.1 | SRC -3.3 | SR33 75 SR100 74 | I2off 0 t -1.00 | VDS7 0 | IQ -3..297 | IN3 -4.1..41.9 | I3 -23..2 | t_neg 0.58 t_por 0.79 | U1 sperrt -1.0 us bei 0.0 A | HGATE 7.8 us | OVP-Zeit 0.0
+          bekannt: VS -3.7..64.2, SYSmin -6.2, IQ 282, POR 0.8 us
+          Grenzen: !!VS1min=-6.31(-1) !!CS1min=-6.10(-1) !!C1min=-6.33(-1) !!CD1min=-1.64(-0.3) !!U11min=-5.60(-0.3) !!SR33=74.69(60) !!SR100=74.19(60) !!CS2min=-4.47(-1) !!CD2min=-1.49(-0.3) !PDmax=15.03(16) !!IN3min=-4.06(-0.3) !!IN4min=-4.66(-0.3) !!OUT3min=-2.83(-0.3) !!OUT4min=-3.67(-0.3)
+j9        15 s | SYS 36.7..44.1 | VS 36.8..44.1 | CS1min 37.0 | SRC 37.7 | SR33 17 SR100 17 | I2off 0 t -1.00 | VDS7 0 | IQ 0..4 | IN3 20.0..61.1 | I3 0..150 | t_neg 0.00 t_por 0.00 | U1 sperrt -1.0 us bei 0.0 A | HGATE -1.0 us | OVP-Zeit 0.1
+          bekannt: IN3 am Kern 51.7 (0,5 m Kabel?), ngspice W03 75..90 V am Pin, 68 V an C21 am Stecker
+          Grenzen: !!CD1min=-0.30(-0.3) !IN3max=61.12(67) !!OUT3min=-12.51(-0.3)

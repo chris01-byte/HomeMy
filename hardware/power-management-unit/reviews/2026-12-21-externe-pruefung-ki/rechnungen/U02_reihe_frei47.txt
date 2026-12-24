@@ -1,0 +1,5 @@
+Rg  10 Ohm: typ -29.5 -44.8 -44.7 -39.3 | mittel -36.4 -54.8 -54.4 -47.3 | schnell -45.4 -51.6 -51.6 -50.3  (SRC min in V bei 0/0,3/1/3 m)   I(RSH2) 94 A
+Rg  33 Ohm: typ -11.3 -18.3 -18.2 -15.6 | mittel -14.1 -22.5 -22.3 -19.2 | schnell -25.8 -39.5 -39.1 -33.7  (SRC min in V bei 0/0,3/1/3 m)   I(RSH2) 94 A
+Rg  47 Ohm: typ -8.0 -13.4 -13.3 -11.1 | mittel -10.1 -16.5 -16.3 -13.8 | schnell -18.5 -28.7 -28.4 -24.6  (SRC min in V bei 0/0,3/1/3 m)   I(RSH2) 95 A
+Rg  68 Ohm: typ -5.3 -9.6 -9.4 -7.4 | mittel -6.9 -11.8 -11.6 -9.4 | schnell -12.8 -20.2 -20.0 -17.3  (SRC min in V bei 0/0,3/1/3 m)   I(RSH2) 95 A
+Rg 100 Ohm: typ -4.0 -7.5 -7.6 -7.1 | mittel -4.6 -8.5 -8.5 -7.1 | schnell -8.5 -13.8 -13.6 -11.5  (SRC min in V bei 0/0,3/1/3 m)   I(RSH2) 95 A

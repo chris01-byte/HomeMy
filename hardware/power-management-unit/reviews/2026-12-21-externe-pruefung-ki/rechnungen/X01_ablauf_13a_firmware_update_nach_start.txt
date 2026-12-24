@@ -1,0 +1,30 @@
+Ablauf 13a_firmware_update_nach_start: Firmware-Update direkt nach dem Einschalten (Antriebe nie freigegeben)
+Variante: Wortlaut der Vertraege
+
+07:00:00.00  t=     0.00 s  Mensch sieht     LED dunkel
+07:00:00.00  t=     0.00 s  PMU              Antriebe: -
+07:00:01.00  t=     1.00 s  MENSCH           drueckt den Taster 0.4 s
+07:00:01.18  t=     1.18 s  Platine          Taster erkannt (174 ms): Hauptschalter-Freigabe, Startfenster 5,03 s
+07:00:01.18  t=     1.18 s  Platine          Hauptschalter ein, Systembus 39.3 V
+07:00:01.48  t=     1.48 s  Rechner          startet
+07:00:02.22  t=     2.22 s  PMU              Firmware 0.1.0 laeuft
+07:00:02.22  t=     2.22 s  Mensch sieht     LED blau pulsierend
+07:00:02.22  t=     2.22 s  PMU              Antriebe: gesperrt
+07:00:31.48  t=    31.48 s  Rechner          laeuft
+07:00:31.48  t=    31.48 s  Linux            homemy-pmu.service laeuft (Lebenszeichen, Service-Seite, lokale Schnittstelle)
+07:00:31.48  t=    31.48 s  Mensch sieht     LED gelb wandernd
+07:00:33.48  t=    33.48 s  Linux            pmu_bridge laeuft
+07:00:33.48  t=    33.48 s  Mensch sieht     LED blau pulsierend
+07:00:34.48  t=    34.48 s  Linux            boot_manager laeuft
+07:00:34.58  t=    34.58 s  Ablaufverw.      BOOTING -> SELF_TEST
+07:00:34.68  t=    34.68 s  Mensch sieht     LED gelb wandernd
+07:00:35.48  t=    35.48 s  Linux            motion_control laeuft
+07:00:36.48  t=    36.48 s  Linux            mission laeuft
+07:00:37.58  t=    37.58 s  Ablaufverw.      SELF_TEST -> READY
+07:00:37.68  t=    37.68 s  Mensch sieht     LED gruen
+07:00:38.60  t=    38.60 s  Lage             LED gruen | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 39.2 V 80 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:38.60  t=    38.60 s  MENSCH           startet das Firmware-Update auf der Service-Seite
+07:00:38.61  t=    38.61 s  Service-Seite    Update fehlgeschlagen: Antriebe nicht gesperrt oder Arme nicht abgelegt
+07:01:08.60  t=    68.60 s  Lage             LED gruen | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 39.2 V 80 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+
+Verstoesse:

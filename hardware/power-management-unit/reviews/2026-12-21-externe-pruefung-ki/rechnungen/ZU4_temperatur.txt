@@ -1,0 +1,45 @@
+Oberfläche 0.1256 m², Wärmekapazität 3,42 kJ/K, Zeitkonstante bei 7 W/m²K 65 min
+Akkuwiderstand (ohne Kabel) bei 25 °C: neu 50, gealtert 70 mOhm; mit Minutenfaktor 2,1: neu 66, gealtert 93 mOhm
+
+1. Gegenprobe an der Einzelzelle des Datenblatts (Samsung 25R, 23 °C, 45 g, 42 cm²): Endtemperatur gerechnet mit 26 mOhm bei 5 A, 20 mOhm bei 10 A
+    2.5 A, h  8: 27.6 °C (Datenblatt 31.6) 
+    2.5 A, h 12: 26.2 °C (Datenblatt 31.6) 
+    2.5 A, h 16: 25.4 °C (Datenblatt 31.6) 
+    5.0 A, h  8: 38.0 °C (Datenblatt 41.2) 
+    5.0 A, h 12: 34.5 °C (Datenblatt 41.2) 
+    5.0 A, h 16: 32.2 °C (Datenblatt 41.2) 
+   10.0 A, h  8: 54.3 °C (Datenblatt 60.6) 
+   10.0 A, h 12: 49.7 °C (Datenblatt 60.6) 
+   10.0 A, h 16: 46.1 °C (Datenblatt 60.6) 
+
+2. Temperatur nach einer Fahrt von 95 auf 20 %% Ladung (13,1 Ah) bei gleichmäßigem Effektivstrom; in Klammern Zeit bis 60 °C
+   Strom  Dauer  | Umgebung 25 °C: neu  gealtert  (mit Minutenfaktor: neu  gealtert) | Umgebung 40 °C: neu  gealtert  (neu  gealtert)
+     5 A   158 min |  26.3   26.8   26.7   27.4 |  41.2   41.6   41.5   42.2
+     8 A    98 min |  27.8   28.9   28.7   30.1 |  42.6   43.6   43.4   44.7
+    10 A    79 min |  28.9   30.4   30.1   32.1 |  43.6   45.0   44.7   46.6
+    12 A    66 min |  30.1   32.0   31.6   34.2 |  44.7   46.5   46.2   48.6
+    15 A    52 min |  31.9   34.5   34.0   37.4 |  46.4   48.9   48.4   51.7
+    19 A    41 min |  34.3   37.8   37.1   41.7 |  48.7   52.1   51.4   55.9
+    22 A    36 min |  36.1   40.3   39.4   45.0 |  50.5   54.5   53.6   59.0
+    25 A    32 min |  38.0   42.9   41.9   48.3 |  52.3   57.0   56.0   62.3 (28)
+    45 A    18 min |  50.3   59.6   57.6   70.2 (13) |  64.2 (14)   73.4 (10)   71.5 (10)   83.9 (7)
+
+3. Kleinster gleichmäßiger Strom, bei dem der Akku am Ende dieser Fahrt über 45 °C bzw. irgendwann über 60 °C liegt
+   neu                      25 °C Umgebung, 45 °C Grenze: 37.0 A; 25 °C Umgebung, 60 °C Grenze: nie; 40 °C Umgebung, 45 °C Grenze: 12.5 A; 40 °C Umgebung, 60 °C Grenze: 38.0 A
+   gealtert                 25 °C Umgebung, 45 °C Grenze: 28.0 A; 25 °C Umgebung, 60 °C Grenze: 46.0 A; 40 °C Umgebung, 45 °C Grenze: 10.0 A; 40 °C Umgebung, 60 °C Grenze: 29.0 A
+   neu, Minutenfaktor       25 °C Umgebung, 45 °C Grenze: 29.5 A; 25 °C Umgebung, 60 °C Grenze: 48.5 A; 40 °C Umgebung, 45 °C Grenze: 10.5 A; 40 °C Umgebung, 60 °C Grenze: 30.5 A
+   gealtert, Minutenfaktor  25 °C Umgebung, 45 °C Grenze: 22.0 A; 25 °C Umgebung, 60 °C Grenze: 36.0 A; 40 °C Umgebung, 45 °C Grenze: 8.5 A; 40 °C Umgebung, 60 °C Grenze: 23.0 A
+
+4. Streuung aller Größen (Dreiecksverteilungen W02), mittlerer Strom dreieckig 4/9/19 A; 20000 Ziehungen
+   Luft am Akku 20 bis 30 °C (Wohnraum, Akku außen im Gerät)  4/9/19 A                                   über 45 °C beim Andocken:   1 % (schon ohne Strom   0 %), über 60 °C während der Fahrt:  0.0 %, 95-%-Wert 40 °C
+   Luft am Akku 20 bis 30 °C (Wohnraum, Akku außen im Gerät)  15/18/22 A (Arme dauernd voll belastet)    über 45 °C beim Andocken:  12 % (schon ohne Strom   0 %), über 60 °C während der Fahrt:  0.0 %, 95-%-Wert 48 °C
+   Luft am Akku 25 bis 45 °C (Gehäuse)                        4/9/19 A                                   über 45 °C beim Andocken:  27 % (schon ohne Strom   0 %), über 60 °C während der Fahrt:  0.2 %, 95-%-Wert 51 °C
+   Luft am Akku 25 bis 45 °C (Gehäuse)                        15/18/22 A (Arme dauernd voll belastet)    über 45 °C beim Andocken:  75 % (schon ohne Strom   0 %), über 60 °C während der Fahrt:  3.8 %, 95-%-Wert 59 °C
+   LUFT_T 25/40/60 °C (nahe der Platine)                      4/9/19 A                                   über 45 °C beim Andocken:  65 % (schon ohne Strom  32 %), über 60 °C während der Fahrt:  8.2 %, 95-%-Wert 62 °C
+   LUFT_T 25/40/60 °C (nahe der Platine)                      15/18/22 A (Arme dauernd voll belastet)    über 45 °C beim Andocken:  90 % (schon ohne Strom  32 %), über 60 °C während der Fahrt: 29.7 %, 95-%-Wert 70 °C
+
+5. Abkühlen auf 45 °C an der Station (Roboter nimmt weiter 28 bis 99 W aus dem Akku, Verlust darin unter 0,5 W):
+   von 48 °C: Umgebung 25 °C: 5 / 9 / 16 min (h 12/7/4); Umgebung 35 °C: 10 / 17 / 30 min (h 12/7/4); Umgebung 40 °C: 18 / 30 / 53 min (h 12/7/4)
+   von 52 °C: Umgebung 25 °C: 11 / 19 / 34 min (h 12/7/4); Umgebung 35 °C: 20 / 34 / 60 min (h 12/7/4); Umgebung 40 °C: 33 / 57 / 99 min (h 12/7/4)
+   von 56 °C: Umgebung 25 °C: 17 / 28 / 50 min (h 12/7/4); Umgebung 35 °C: 28 / 48 / 84 min (h 12/7/4); Umgebung 40 °C: 44 / 75 / 132 min (h 12/7/4)
+   von 60 °C: Umgebung 25 °C: 21 / 36 / 64 min (h 12/7/4); Umgebung 35 °C: 35 / 59 / 104 min (h 12/7/4); Umgebung 40 °C: 52 / 90 / 157 min (h 12/7/4)

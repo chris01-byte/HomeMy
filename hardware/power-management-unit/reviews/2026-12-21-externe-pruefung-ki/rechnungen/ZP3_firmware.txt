@@ -1,0 +1,33 @@
+S1 CHOP_READY_N klebt auf low, Chopper-Steuerung tot (F07-07, F03-04)
+   t= 11.00 s  10 s gesperrt, Bus 0 V                               Zustand GESPERRT         Bus   0.0 V  Sperre 0x0000
+      Ereignisse: keine
+   MOTION_ENABLE -> Antwort 0
+   t= 11.50 s  0,5 s nach dem Befehl                                Zustand FREIGEGEBEN      Bus  40.0 V  Sperre 0x0000
+   t= 71.50 s  60 s später                                         Zustand FREIGEGEBEN      Bus  40.0 V  Sperre 0x0000
+      Ereignisse: keine
+S2 Vergleich: Meldung richtig (high), Chopper-Steuerung tot
+   t=  2.00 s  1 s nach dem Befehl                                  Zustand GESPERRT         Bus  27.0 V  Sperre 0x0000
+      Ereignisse: 0x0405(39997)
+S3 F03-01: Bank dauernd ein (10,1 A bei 42 V), Antriebe 1 A, J15 steigt auf 150 °C (B = 3977 K)
+   t=  1.50 s  freigegeben                                          Zustand FREIGEGEBEN      Bus  42.0 V  Sperre 0x0000
+   erste Meldung bei Bankfühler 90 °C
+   t=121.50 s  mit Meldung                                          Zustand FREIGEGEBEN      Bus  42.0 V  Sperre 0x0000
+      Ereignisse: 0x0605(65535) 0x0305(1045)
+   t=241.50 s  Bankfühler 200 °C, weitere 2 min                   Zustand FREIGEGEBEN      Bus  42.0 V  Sperre 0x0000
+      Ereignisse: 0x0605(65535) 0x0305(1045)
+S4 wie S3, Linux meldet Stillstand (MOTION_IDLE)
+   t=  6.50 s  5 s, Antriebe 1,5 A                                  Zustand FREIGEGEBEN      Bus  42.0 V  Sperre 0x0000
+      Ereignisse: keine
+   t=  6.50 s  5 s, Antriebe 2,2 A                                  Zustand GESPERRT         Bus   0.0 V  Sperre 0x4004
+      Ereignisse: 0x0203(12326)
+S5 CHOP_FAULT_N low bei stromlosem Bus (Schluss TP28-TP29, Leitung rund 0,7 V)
+   t=  3.00 s  2 s                                                  Zustand GESPERRT         Bus   0.0 V  Sperre 0x0004
+      Ereignisse: 0x0404(40000)
+   MOTION_ENABLE -> Antwort 2 (abgelehnt), Grund 3
+S6 geplanter Stopp, 60 s später CHOP_FAULT_N für 6 s low (auslaufende Chopper-Versorgung, ZP3_auslauf.txt)
+   t=  2.00 s  freigegeben                                          Zustand FREIGEGEBEN      Bus  40.0 V  Sperre 0x0000
+   t=  4.00 s  nach dem Stopp                                       Zustand GESPERRT         Bus   0.0 V  Sperre 0x0000
+   t= 73.00 s  Leitung wieder high                                  Zustand GESPERRT         Bus   0.0 V  Sperre 0x0004
+      Ereignisse: 0x0404(40000)
+   MOTION_ENABLE -> Antwort 2 (abgelehnt), Grund 3 (3 = Quittung fehlt)
+Hilfsprüfungen: 14, Fehler 0

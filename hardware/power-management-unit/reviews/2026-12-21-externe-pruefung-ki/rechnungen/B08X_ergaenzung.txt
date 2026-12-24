@@ -1,0 +1,62 @@
+1  Pull-down an den fünf inneren Netzen: größter Widerstand, der bei offenem VCC- oder Ausgangspin sicher < 0,8 V hält
+   Ioff 10 uA + II 5 uA (SCES487J S. 5, VCC-Pin des Treibers offen)         R <=  53.3 kOhm; bei 100 kOhm 1.52 V, bei 47 kOhm 0.71 V, bei 10 kOhm 0.15 V
+   nur II 5 uA (Ausgangspin offen)                                          R <= 160.0 kOhm; bei 100 kOhm 0.51 V, bei 47 kOhm 0.24 V, bei 10 kOhm 0.05 V
+   zwei Eingänge je 5 uA                                                    R <=  80.0 kOhm; bei 100 kOhm 1.01 V, bei 47 kOhm 0.48 V, bei 10 kOhm 0.10 V
+
+2  Langer Tastendruck U16 LTC2954 (2954fb S. 3: tPD,MIN 52/64/82 ms, tPDT bei 1500 pF 9/11,5/13,5 ms; S. 10/11: CPDT = 1,56e-4 uF/ms * (t - 1 ms))
+   C204 min: 0.73 uF -> 3.62 s
+   C204 typ: 1.00 uF -> 6.48 s
+   C204 max: 1.26 uF -> 9.74 s
+   mit Stromtoleranz +-20 % (IPDT 2,4..3,6 uA) statt der Zeitgrenzen: 3.95 bis 10.22 s
+
+3  Unterspannung U5 (TLV3011B, SBOS300C S. 8: 1,223/1,242/1,260 V, 100 ppm/K, VOS +-9 mV), Teiler 226k/10k 0,1 %
+   min: 28.42 V
+   typ: 29.31 V
+   max: 30.18 V
+   Filter mit C401 9.7 uF (TDK-Kennlinie: 14,3 uF bei 1,25 V, +-20 %, X5R +-15 %): tau = 0.093 s
+   Filter mit C401 14.3 uF (TDK-Kennlinie: 14,3 uF bei 1,25 V, +-20 %, X5R +-15 %): tau = 0.137 s
+   Filter mit C401 19.7 uF (TDK-Kennlinie: 14,3 uF bei 1,25 V, +-20 %, X5R +-15 %): tau = 0.189 s
+
+4  Entladung des Motion-Busses nach dem Not-Halt (R332 22k, R254-R257, R302-R304, R308/R309 = Summe, Chopper-Steuerung 6 mA bis 12 V)
+   Dauerlast 16.3 kOhm
+   nur Platine 940 uF                                                       auf 24 V  2.120 s, auf 12 V   3.70 s, auf 5 V   17.1 s
+   mit Antrieben 4337 uF, 19 W bis 24 V                                     auf 24 V  0.134 s, auf 12 V   7.47 s, auf 5 V   69.1 s
+   mit Antrieben 4337 uF, 19 W bis 12 V (Unterspannungsgrenze RS04 S. 31)   auf 24 V  0.134 s, auf 12 V   0.18 s, auf 5 V   61.9 s
+
+5  U2.14 (PD) offen: Gate entlädt sich nur über R17-R20 = 2,5 MOhm; C400 47 nF und Cgd nach Masse bzw. Drain
+   min: voll leitend 0.28 s nach dem Not-Halt, dann 30 V/s, d. h. weitere 1.4 s im Linearbetrieb; Energie 145 J bei 5 A, 581 J bei 20 A
+   typ: voll leitend 0.43 s nach dem Not-Halt, dann 25 V/s, d. h. weitere 1.7 s im Linearbetrieb; Energie 174 J bei 5 A, 698 J bei 20 A
+   max: voll leitend 0.62 s nach dem Not-Halt, dann 20 V/s, d. h. weitere 2.1 s im Linearbetrieb; Energie 218 J bei 5 A, 872 J bei 20 A
+
+6  Flanken der Open-Drain-Leitungen bei 1,5 V: dt/dv = R*C/(V3V3 - 1,5 V), Grenze 10 ns/V (SCES487J S. 5)
+   MOTION_FLT_N       236 / 267 / 298 ns/V
+   MOTION_TEMP_FLT_N  208 / 240 / 273 ns/V
+   ESP_WDO_N          74 / 80 / 85 ns/V
+   ESP_CHIP_EN (1 kOhm, 284,7 mm) 17 / 20 / 23 ns/V - ebenfalls über der Grenze, im Befund nicht genannt
+   CHOP_FAULT_N mit tr 10 us (10-90 % von 3,3 V): 3788 ns/V
+
+7  Vorschlag des ersten Prüfers zu B08-09: Pull-ups auf 1 bis 2,2 kOhm verkleinern (Grenze 10 ns/V)
+   MOTION_FLT_N       1.0 kOhm: 24 / 27 / 30 ns/V
+   MOTION_FLT_N       2.2 kOhm: 52 / 59 / 66 ns/V
+   MOTION_TEMP_FLT_N  1.0 kOhm: 21 / 24 / 27 ns/V
+   MOTION_TEMP_FLT_N  2.2 kOhm: 46 / 53 / 60 ns/V
+   ESP_WDO_N          1.0 kOhm: 7 / 8 / 9 ns/V
+   ESP_WDO_N          2.2 kOhm: 16 / 18 / 19 ns/V
+
+8  Vorschlag des ersten Prüfers zu B08-04: "mehr als rund 1 A bei gesperrtem Gate" über MOTION_IMON_ADC
+   ADC-Gesamtfehler ATTEN3 +-50 mV (ESP32-S3 DS v2.2 S. 66, Tab. 5-6) entspricht +-4.8 A; 1 A sind nur 10.5 mV
+   Offset von U2 +-200 uV (SLUSEE5E S. 9) am 0,5-mOhm-Shunt: +-0.4 A
+
+9  Not-Halt kürzer als die Haltezeit der Gelenkantriebe: Unterspannungsgrenze 12 V (RS04-Handbuch PDF-S. 32), Bus 4337 uF
+   Last  10 W: 42 V -> 12 V nach 0.35 s
+   Last  19 W: 42 V -> 12 V nach 0.18 s
+   Last 100 W: 42 V -> 12 V nach 0.04 s
+
+10 Neustart mit durchlegiertem Q7/Q8: Der Hauptschalter lädt den Motion-Bus ohne Rampe (kein Kondensator an MAIN_HGATE)
+   LM74930: IHGATE 55 uA typ, Kurzschlussschwelle 20 mV + 3,65 k * 11 uA = 60 mV an 0,5 mOhm = 120 A (SNOSDF6 S. 7, 19); PSMN1R0-100ASF: Ciss 24 nF, Crss 123 pF, UGS(pl) 4,3 V bei 25 A
+   4337 uF (mit Antrieben)    Bus vorher  0 V: Kurzschlussschutz nach 2.3 ms, Bus erst auf 22 V
+   4337 uF (mit Antrieben)    Bus vorher 12 V: kein Ansprechen, Spitze 115 A
+   4337 uF (mit Antrieben)    Bus vorher 24 V: kein Ansprechen, Spitze 80 A
+   1128 uF (nur Platine)      Bus vorher  0 V: kein Ansprechen, Spitze 62 A
+   1128 uF (nur Platine)      Bus vorher 12 V: kein Ansprechen, Spitze 51 A
+   1128 uF (nur Platine)      Bus vorher 24 V: kein Ansprechen, Spitze 37 A

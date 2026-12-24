@@ -1,0 +1,355 @@
+
+===== Kurzschluss: Klemme J3/J4
+
+  Aussage: SRC U2 < -30 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G -7.235/-6.919/-5.315 nirgends | T -78.4/-78.47/-75.92 überall | U -81.81/-81.93/-82.47 überall
+    Akku L                 [0.5603..2.2212 µH] G -15.26/-6.919/-1.62 nirgends, Kipp 0.299 (gilt darunter) | T -78.16/-78.47/-71.66 überall | U -84.75/-81.93/-82.55 überall
+    Akkuspannung           [33..42 V] G -3.221/-6.919/-6.919 nirgends | T -70.67/-78.47/-78.47 überall | U -84.5/-81.93/-81.93 überall
+    PC-Wandler C           [100..1000 µF] G -6.58/-6.919/-6.969 nirgends | T -78.14/-78.47/-78.45 überall | U -82.26/-81.93/-81.88 überall
+    PC-Wandler ESR         [20..200 mΩ] G -8.605/-6.919/-2.714 nirgends | T -78.24/-78.47/-70.9 überall | U -81.65/-81.93/-82.42 überall
+    PC-Wandler Drossel     [0.02..5 µH] G -8.173/-6.919/4.231 nirgends | T -78.48/-78.47/-63.11 überall | U -81.93/-81.93/-82.39 überall
+    Kabel J9 Länge         [0.2..1 m] G -19.71/-6.919/-0.5168 nirgends, Kipp 0.0993 (gilt darunter) | T -78.04/-78.47/-76.86 überall | U -81.71/-81.93/-82.14 überall
+    5-V-Wandler ESR        [50..250 mΩ] G -7.012/-6.919/-6.574 nirgends | T -78.46/-78.47/-78.4 überall | U -81.9/-81.93/-82.04 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G -15.56/-6.919/-4.203 nirgends | T -78.38/-78.47/-77.75 überall | U -81.66/-81.93/-82.16 überall
+    5-V-Wandler C          [544..816 µF] G -6.919/-6.919/-6.92 nirgends | T -78.47/-78.47/-78.47 überall | U -81.93/-81.93/-81.93 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G -7/-6.919/-6.895 nirgends | T -78.6/-78.47/-78.43 überall | U -82.07/-81.93/-81.89 überall
+    Fehler L (Klemme)      [5..100 nH] G -13.82/-6.919/-3.347 nirgends | T -67.43/-78.47/-78.98 überall, Kipp 703 (gilt darunter) | U -74.01/-81.93/-81.32 überall
+    Fehler R               [0.5..10 mΩ] G -8.49/-6.919/-0.4017 nirgends | T -80.36/-78.47/-65.03 überall, Kipp 25.7 (gilt darunter) | U -83.68/-81.93/-74.16 überall, Kipp 46.4 (gilt darunter)
+
+  Aussage: CS- U2 > 60 V/µs   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 43.16/43.14/43.02 nirgends | T 174.5/170.6/143.9 überall | U 233.1/228.6/226.8 überall
+    Akku L                 [0.5603..2.2212 µH] G 48.53/43.14/43.19 nirgends, Kipp 0.335 (gilt darunter) | T 178.9/170.6/129.9 überall | U 305.6/228.6/225.1 überall
+    Akkuspannung           [33..42 V] G 33.66/43.14/43.14 nirgends | T 124.2/170.6/170.6 überall, Kipp 20.2 (gilt darüber) | U 224.3/228.6/228.6 überall
+    PC-Wandler C           [100..1000 µF] G 43.14/43.14/43.14 nirgends | T 157.5/170.6/172.3 überall | U 227.6/228.6/228.3 überall
+    PC-Wandler ESR         [20..200 mΩ] G 45.76/43.14/43.14 nirgends | T 176.7/170.6/127.8 überall | U 262.8/228.6/225.2 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 43.14/43.14/43.14 nirgends | T 171.4/170.6/120.2 überall | U 227.8/228.6/217.2 überall
+    Kabel J9 Länge         [0.2..1 m] G 46.46/43.14/43.14 nirgends | T 166.1/170.6/148.6 überall | U 263.9/228.6/227.8 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 43.14/43.14/43.14 nirgends | T 172/170.6/165.6 überall | U 227.8/228.6/228.7 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 46.95/43.14/43.14 nirgends | T 177.1/170.6/153 überall | U 278.4/228.6/228.3 überall
+    5-V-Wandler C          [544..816 µF] G 43.14/43.14/43.14 nirgends | T 170.6/170.6/170.6 überall | U 228.6/228.6/228.6 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 43.14/43.14/43.14 nirgends | T 171.1/170.6/170.4 überall | U 228.3/228.6/228.7 überall
+    Fehler L (Klemme)      [5..100 nH] G 87.31/43.14/30.13 teils, Kipp 16.1 (gilt darunter) | T 189.7/170.6/122.3 überall, Kipp 529 (gilt darunter) | U 311/228.6/224.9 überall
+    Fehler R               [0.5..10 mΩ] G 43.83/43.14/42.92 nirgends | T 175.6/170.6/132.8 überall, Kipp 35.6 (gilt darunter) | U 250.3/228.6/224.2 überall, Kipp 71.2 (gilt darunter)
+
+  Aussage: U1 löst mit aus   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.11/7.253/8.314 überall, Kipp 269 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 5.619/7.253/11.88 überall, Kipp 2.56 (gilt darunter)
+    Akkuspannung           [33..42 V] G 99/99/99 nirgends | T 99/99/99 nirgends | U 8.419/7.253/7.253 überall
+    PC-Wandler C           [100..1000 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.248/7.253/7.255 überall
+    PC-Wandler ESR         [20..200 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.289/7.253/7.131 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.272/7.253/6.861 überall
+    Kabel J9 Länge         [0.2..1 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.445/7.253/7.088 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.257/7.253/7.248 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.392/7.253/7.195 überall
+    5-V-Wandler C          [544..816 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.253/7.253/7.253 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.253/7.253/7.255 überall
+    Fehler L (Klemme)      [5..100 nH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 6.397/7.253/9.096 überall, Kipp 460 (gilt darunter)
+    Fehler R               [0.5..10 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 7.127/7.253/7.89 überall, Kipp 29.5 (gilt darunter)
+
+  Aussage: U1 über Schwelle   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 99/99/99 nirgends | T 7.553/7.823/99 teils, Kipp 93.9 (gilt darunter) | U 4.61/4.753/5.813 überall, Kipp 269 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 99/99/99 nirgends, Kipp 0.226 (gilt darunter) | T 5.76/7.823/99 teils, Kipp 1.24 (gilt darunter) | U 3.119/4.753/9.38 überall, Kipp 2.56 (gilt darunter)
+    Akkuspannung           [33..42 V] G 99/99/99 nirgends | T 99/7.823/7.823 teils, Kipp 34.9 (gilt darüber) | U 5.918/4.753/4.753 überall
+    PC-Wandler C           [100..1000 µF] G 99/99/99 nirgends | T 7.793/7.823/7.827 überall | U 4.747/4.753/4.755 überall
+    PC-Wandler ESR         [20..200 mΩ] G 99/99/99 nirgends | T 7.879/7.823/7.662 überall | U 4.788/4.753/4.631 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 99/99/99 nirgends | T 7.838/7.823/7.489 überall | U 4.771/4.753/4.36 überall
+    Kabel J9 Länge         [0.2..1 m] G 99/99/99 nirgends | T 99/7.823/7.682 teils, Kipp 0.228 (gilt darüber) | U 4.945/4.753/4.588 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 99/99/99 nirgends | T 7.827/7.823/7.807 überall | U 4.756/4.753/4.747 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 99/99/99 nirgends | T 7.976/7.823/7.747 überall, Kipp 0.0628 (gilt darüber) | U 4.892/4.753/4.695 überall
+    5-V-Wandler C          [544..816 µF] G 99/99/99 nirgends | T 7.822/7.823/7.823 überall | U 4.753/4.753/4.753 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 99/99/99 nirgends | T 7.815/7.823/7.825 überall | U 4.752/4.753/4.754 überall
+    Fehler L (Klemme)      [5..100 nH] G 99/99/99 nirgends | T 6.861/7.823/99 teils, Kipp 69.4 (gilt darunter) | U 3.896/4.753/6.596 überall, Kipp 460 (gilt darunter)
+    Fehler R               [0.5..10 mΩ] G 99/99/99 nirgends | T 7.619/7.823/99 teils, Kipp 8.54 (gilt darunter) | U 4.626/4.753/5.389 überall, Kipp 29.5 (gilt darunter)
+
+  Aussage: Rückstrom U3 > 45 A   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 124.5/124.6/125.2 überall | T 179.4/180.1/183.1 überall | U 183.7/184.5/187.9 überall
+    Akku L                 [0.5603..2.2212 µH] G 120.4/124.6/128.8 überall | T 171.8/180.1/188.3 überall | U 177.5/184.5/192.4 überall
+    Akkuspannung           [33..42 V] G 98.96/124.6/124.6 überall | T 142.4/180.1/180.1 überall | U 145/184.5/184.5 überall
+    PC-Wandler C           [100..1000 µF] G 121.5/124.6/125.1 überall | T 158.7/180.1/183.2 überall | U 157.7/184.5/188.5 überall
+    PC-Wandler ESR         [20..200 mΩ] G 136/124.6/84.01 überall, Kipp 554 (gilt darunter) | T 211.1/180.1/96.01 überall, Kipp 547 (gilt darunter) | U 219.1/184.5/95.32 überall, Kipp 531 (gilt darunter)
+    PC-Wandler Drossel     [0.02..5 µH] G 129.9/124.6/20.2 teils, Kipp 1.34 (gilt darunter) | T 183.9/180.1/44.03 teils, Kipp 4.83 (gilt darunter) | U 187.8/184.5/39.89 teils, Kipp 4.25 (gilt darunter)
+    Kabel J9 Länge         [0.2..1 m] G 186.6/124.6/77.72 überall, Kipp 1.9 (gilt darunter) | T 193.3/180.1/128 überall, Kipp 4.61 (gilt darunter) | U 232.8/184.5/133.1 überall, Kipp 4.36 (gilt darunter)
+    5-V-Wandler ESR        [50..250 mΩ] G 124.5/124.6/125 überall | T 179.6/180.1/181.7 überall | U 183.9/184.5/186.4 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 116/124.6/128.4 überall | T 166.3/180.1/187.7 überall | U 171.8/184.5/192.2 überall
+    5-V-Wandler C          [544..816 µF] G 124.6/124.6/124.6 überall | T 180.1/180.1/180 überall | U 184.5/184.5/184.5 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 124.7/124.6/124.6 überall | T 180.4/180.1/179.9 überall | U 185/184.5/184.3 überall
+    Fehler L (Klemme)      [5..100 nH] G 144.5/124.6/87.32 überall, Kipp 1.02e+03 (gilt darunter) | T 199.1/180.1/136 überall, Kipp 1.25e+03 (gilt darunter) | U 203.6/184.5/142.7 überall, Kipp 1.43e+03 (gilt darunter)
+    Fehler R               [0.5..10 mΩ] G 128/124.6/108.9 überall | T 188.2/180.1/143.8 überall | U 193.5/184.5/145.3 überall
+
+  Aussage: VS U1 < 2,7 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 8.715/8.695/8.574 nirgends | T 8.708/8.688/8.567 nirgends | U 6.26/6.227/6.846 nirgends
+    Akku L                 [0.5603..2.2212 µH] G 9.516/8.695/7.934 nirgends | T 9.517/8.688/7.914 nirgends | U 9.633/6.227/7.921 nirgends
+    Akkuspannung           [33..42 V] G 6.345/8.695/8.695 nirgends, Kipp 25.8 (gilt darunter) | T 6.346/8.688/8.688 nirgends, Kipp 25.4 (gilt darunter) | U 6.124/6.227/6.227 nirgends, Kipp 25.3 (gilt darunter)
+    PC-Wandler C           [100..1000 µF] G 8.687/8.695/8.696 nirgends | T 8.682/8.688/8.689 nirgends | U 6.428/6.227/6.223 nirgends
+    PC-Wandler ESR         [20..200 mΩ] G 8.763/8.695/8.382 nirgends | T 8.751/8.688/8.396 nirgends | U 6.422/6.227/8.364 nirgends
+    PC-Wandler Drossel     [0.02..5 µH] G 8.818/8.695/6.655 nirgends | T 8.811/8.688/6.679 nirgends | U 6.208/6.227/6.767 nirgends
+    Kabel J9 Länge         [0.2..1 m] G 10.29/8.695/7.768 nirgends | T 10.3/8.688/7.771 nirgends | U 6.236/6.227/7.161 nirgends
+    5-V-Wandler ESR        [50..250 mΩ] G 8.698/8.695/8.681 nirgends | T 8.691/8.688/8.676 nirgends | U 6.217/6.227/6.315 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 9.53/8.695/8.393 nirgends | T 9.518/8.688/8.388 nirgends | U 6.018/6.227/6.805 nirgends
+    5-V-Wandler C          [544..816 µF] G 8.695/8.695/8.695 nirgends | T 8.688/8.688/8.688 nirgends | U 6.227/6.227/6.227 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 8.692/8.695/8.695 nirgends | T 8.686/8.688/8.689 nirgends | U 6.056/6.227/6.28 nirgends
+    Fehler L (Klemme)      [5..100 nH] G 1.284/8.695/20.3 teils, Kipp 9.1 (gilt darunter) | T 1.028/8.688/19.68 teils, Kipp 9.46 (gilt darunter) | U 0.7045/6.227/11.92 teils, Kipp 10.6 (gilt darunter)
+    Fehler R               [0.5..10 mΩ] G 8.049/8.695/11.71 nirgends | T 8.072/8.688/11.6 nirgends | U 4.175/6.227/11.33 nirgends
+
+  Aussage: VDS Q7 > 100 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 52.4/52.41/52.05 nirgends | T 112/112/109.3 überall, Kipp 329 (gilt darunter) | U 112.3/112.3/112.2 überall
+    Akku L                 [0.5603..2.2212 µH] G 53.24/52.41/51.61 nirgends | T 112.1/112/103.8 überall, Kipp 2.91 (gilt darunter) | U 112.5/112.3/112.2 überall
+    Akkuspannung           [33..42 V] G 49.01/52.41/52.41 nirgends | T 99.57/112/112 teils, Kipp 33.2 (gilt darüber) | U 112.2/112.3/112.3 überall
+    PC-Wandler C           [100..1000 µF] G 51.99/52.41/52.47 nirgends | T 112/112/112 überall, Kipp 27.1 (gilt darüber) | U 112.3/112.3/112.3 überall
+    PC-Wandler ESR         [20..200 mΩ] G 54.14/52.41/47.84 nirgends | T 112.1/112/102.8 überall, Kipp 249 (gilt darunter) | U 112.4/112.3/112.2 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 52.33/52.41/47.09 nirgends | T 112/112/92.92 teils, Kipp 2.32 (gilt darunter) | U 112.3/112.3/112.1 überall
+    Kabel J9 Länge         [0.2..1 m] G 53.04/52.41/50.67 nirgends | T 112/112/111 überall, Kipp 2.68 (gilt darunter) | U 112.4/112.3/112.2 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 52.45/52.41/52.33 nirgends | T 112/112/112 überall | U 112.3/112.3/112.3 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 54.54/52.41/50.72 nirgends | T 112.1/112/112 überall | U 112.4/112.3/112.3 überall
+    5-V-Wandler C          [544..816 µF] G 52.41/52.41/52.41 nirgends | T 112/112/112 überall | U 112.3/112.3/112.3 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 52.5/52.41/52.38 nirgends | T 112/112/112 überall | U 112.3/112.3/112.3 überall
+    Fehler L (Klemme)      [5..100 nH] G 55.91/52.41/43.21 nirgends | T 106.7/112/112 überall, Kipp 2.26 (gilt darüber), Kipp 207 (gilt darunter) | U 112.1/112.3/112.2 überall
+    Fehler R               [0.5..10 mΩ] G 54.58/52.41/44.37 nirgends | T 112/112/105.2 überall, Kipp 12.4 (gilt darunter) | U 112.4/112.3/112.1 überall, Kipp 30.8 (gilt darunter)
+
+===== Kurzschluss: Armkabelende
+
+  Aussage: SRC U2 < -30 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 2.944/3.328/4.907 nirgends | T -32.33/-30.92/-25.87 teils, Kipp 53.5 (gilt darunter) | U -70.91/-71.15/-72.15 überall
+    Akku L                 [0.5603..2.2212 µH] G 2.227/3.328/4.761 nirgends | T -34.55/-30.92/-26.47 teils, Kipp 1.11 (gilt darunter) | U -70.34/-71.15/-72.35 überall
+    Akkuspannung           [33..42 V] G -1.276/3.328/3.328 nirgends | T -31.66/-30.92/-30.92 überall | U -78.38/-71.15/-71.15 überall
+    PC-Wandler C           [100..1000 µF] G 4.446/3.328/3.168 nirgends | T -27.52/-30.92/-31.59 teils, Kipp 255 (gilt darüber) | U -71.72/-71.15/-71.06 überall
+    PC-Wandler ESR         [20..200 mΩ] G 2.612/3.328/4.181 nirgends | T -32.97/-30.92/-28.57 teils, Kipp 74.9 (gilt darunter) | U -70.76/-71.15/-72.09 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 3.404/3.328/3.278 nirgends | T -30.83/-30.92/-29.97 teils, Kipp 4.9 (gilt darunter) | U -71.13/-71.15/-72.5 überall
+    Kabel J9 Länge         [0.2..1 m] G 3.685/3.328/3.273 nirgends | T -30.48/-30.92/-30.86 überall, Kipp 0.0774 (gilt darüber), Kipp 2.59 (gilt darunter) | U -70.79/-71.15/-71.57 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 3.233/3.328/3.665 nirgends | T -31.33/-30.92/-29.93 teils, Kipp 235 (gilt darunter) | U -71.09/-71.15/-71.32 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 3.034/3.328/3.918 nirgends | T -31.91/-30.92/-29.18 teils, Kipp 4.25 (gilt darunter) | U -70.69/-71.15/-71.62 überall
+    5-V-Wandler C          [544..816 µF] G 3.334/3.328/3.327 nirgends | T -30.9/-30.92/-30.94 überall | U -71.15/-71.15/-71.15 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 2.97/3.328/3.439 nirgends | T -31.95/-30.92/-30.61 überall | U -71.41/-71.15/-71.06 überall
+    Armkabel bis Fehler    [0.2..2.5 m] G -2.107/3.328/11.24 nirgends | T -74.19/-30.92/-14.55 teils, Kipp 1.04 (gilt darunter) | U -79.12/-71.15/-60.63 überall, Kipp 6.03 (gilt darunter)
+
+  Aussage: CS- U2 > 60 V/µs   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 31.83/31.62/30.07 nirgends | T 53.55/51.41/48.75 nirgends | U 131.1/130.3/121.5 überall
+    Akku L                 [0.5603..2.2212 µH] G 32.57/31.62/30.06 nirgends | T 57.1/51.41/48.74 nirgends, Kipp 0.411 (gilt darunter) | U 132.4/130.3/124.1 überall
+    Akkuspannung           [33..42 V] G 28.04/31.62/31.62 nirgends | T 46.55/51.41/51.41 nirgends | U 120.3/130.3/130.3 überall
+    PC-Wandler C           [100..1000 µF] G 30.66/31.62/31.79 nirgends | T 49.02/51.41/52.42 nirgends | U 127/130.3/130.9 überall
+    PC-Wandler ESR         [20..200 mΩ] G 32.15/31.62/30.51 nirgends | T 54.59/51.41/48.76 nirgends | U 131.3/130.3/129 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 31.61/31.62/30.48 nirgends | T 51.28/51.41/48.44 nirgends | U 130.3/130.3/129.8 überall
+    Kabel J9 Länge         [0.2..1 m] G 31.83/31.62/31.14 nirgends | T 51.33/51.41/50.61 nirgends | U 131/130.3/130.3 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 31.75/31.62/31.32 nirgends | T 52.05/51.41/49.73 nirgends | U 131.6/130.3/130.4 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 32.02/31.62/30.98 nirgends | T 53.44/51.41/49.18 nirgends | U 131.6/130.3/129.7 überall
+    5-V-Wandler C          [544..816 µF] G 31.62/31.62/31.63 nirgends | T 51.37/51.41/51.43 nirgends | U 130.4/130.3/130.3 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 31.68/31.62/31.59 nirgends | T 52.49/51.41/51.03 nirgends | U 131.2/130.3/130.8 überall
+    Armkabel bis Fehler    [0.2..2.5 m] G 29.65/31.62/29.55 nirgends | T 107.7/51.41/51.68 teils, Kipp 0.757 (gilt darunter) | U 186/130.3/100.5 überall, Kipp 6.38 (gilt darunter)
+
+  Aussage: U1 löst mit aus   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 19.3 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 17.19/99/99 teils, Kipp 0.761 (gilt darunter)
+    Akkuspannung           [33..42 V] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    PC-Wandler C           [100..1000 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 80.7 (gilt darunter)
+    PC-Wandler ESR         [20..200 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/20.56 teils, Kipp 102 (gilt darüber)
+    PC-Wandler Drossel     [0.02..5 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/20.06 teils, Kipp 0.729 (gilt darüber)
+    Kabel J9 Länge         [0.2..1 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 1.16 (gilt darüber)
+    5-V-Wandler ESR        [50..250 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler C          [544..816 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Armkabel bis Fehler    [0.2..2.5 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 10.29/99/99 teils, Kipp 0.528 (gilt darunter)
+
+  Aussage: U1 über Schwelle   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 19.3 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 14.69/99/99 teils, Kipp 0.761 (gilt darunter)
+    Akkuspannung           [33..42 V] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    PC-Wandler C           [100..1000 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 80.7 (gilt darunter)
+    PC-Wandler ESR         [20..200 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/18.06 teils, Kipp 102 (gilt darüber)
+    PC-Wandler Drossel     [0.02..5 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/17.56 teils, Kipp 0.729 (gilt darüber)
+    Kabel J9 Länge         [0.2..1 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 1.16 (gilt darüber)
+    5-V-Wandler ESR        [50..250 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler C          [544..816 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Armkabel bis Fehler    [0.2..2.5 m] G 99/99/99 nirgends | T 99/99/99 nirgends, Kipp 0.0599 (gilt darunter) | U 7.79/99/99 teils, Kipp 0.528 (gilt darunter)
+
+  Aussage: Rückstrom U3 > 45 A   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 52.6/53.45/58.01 überall | T 58.05/59.22/65.28 überall | U 62.82/64.3/71.63 überall
+    Akku L                 [0.5603..2.2212 µH] G 47.52/53.45/61.71 überall, Kipp 0.446 (gilt darüber) | T 52.9/59.22/68.39 überall, Kipp 0.263 (gilt darüber) | U 57.96/64.3/73.77 überall
+    Akkuspannung           [33..42 V] G 45.56/53.45/53.45 überall, Kipp 32.4 (gilt darüber) | T 49.93/59.22/59.22 überall, Kipp 28.8 (gilt darüber) | U 53.36/64.3/64.3 überall, Kipp 27 (gilt darüber)
+    PC-Wandler C           [100..1000 µF] G 43.32/53.45/54.96 teils, Kipp 118 (gilt darüber) | T 44.43/59.22/61.45 teils, Kipp 104 (gilt darüber) | U 44.43/64.3/67.52 teils, Kipp 103 (gilt darüber)
+    PC-Wandler ESR         [20..200 mΩ] G 62.24/53.45/29.76 teils, Kipp 87.2 (gilt darunter) | T 69.9/59.22/32.01 teils, Kipp 107 (gilt darunter) | U 77.08/64.3/33.86 teils, Kipp 123 (gilt darunter)
+    PC-Wandler Drossel     [0.02..5 µH] G 54.11/53.45/16.06 teils, Kipp 0.452 (gilt darunter) | T 59.78/59.22/20.62 teils, Kipp 0.83 (gilt darunter) | U 64.76/64.3/27.08 teils, Kipp 1.25 (gilt darunter)
+    Kabel J9 Länge         [0.2..1 m] G 63.77/53.45/41.6 teils, Kipp 0.828 (gilt darunter) | T 69.56/59.22/46.85 überall, Kipp 1.1 (gilt darunter) | U 74.52/64.3/51.56 überall, Kipp 1.36 (gilt darunter)
+    5-V-Wandler ESR        [50..250 mΩ] G 53.05/53.45/54.77 überall | T 58.67/59.22/60.94 überall | U 63.6/64.3/66.43 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 47.37/53.45/58.11 überall | T 53.07/59.22/64.5 überall | U 58.49/64.3/69.97 überall
+    5-V-Wandler C          [544..816 µF] G 53.46/53.45/53.44 überall | T 59.23/59.22/59.2 überall | U 64.33/64.3/64.28 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 53.88/53.45/53.32 überall | T 59.92/59.22/58.99 überall | U 65.44/64.3/63.93 überall
+    Armkabel bis Fehler    [0.2..2.5 m] G 74.5/53.45/34.41 teils, Kipp 1.46 (gilt darunter) | T 115.5/59.22/37.04 teils, Kipp 1.76 (gilt darunter) | U 122/64.3/39.1 teils, Kipp 1.97 (gilt darunter)
+
+  Aussage: VS U1 < 2,7 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 33.01/33.1/32.94 nirgends | T 31.77/31.5/30.19 nirgends | U 27.98/27.83/26.99 nirgends
+    Akku L                 [0.5603..2.2212 µH] G 33.39/33.1/32.66 nirgends | T 32.51/31.5/29.98 nirgends | U 28.43/27.83/26.83 nirgends
+    Akkuspannung           [33..42 V] G 16.86/33.1/33.1 nirgends, Kipp 25.3 (gilt darunter) | T 16.45/31.5/31.5 nirgends, Kipp 25.8 (gilt darunter) | U 16.44/27.83/27.83 nirgends, Kipp 25.4 (gilt darunter)
+    PC-Wandler C           [100..1000 µF] G 33.17/33.1/33.13 nirgends | T 30.81/31.5/31.6 nirgends | U 27.46/27.83/27.87 nirgends
+    PC-Wandler ESR         [20..200 mΩ] G 33.16/33.1/32.85 nirgends | T 31.98/31.5/30.37 nirgends | U 28.11/27.83/27.03 nirgends
+    PC-Wandler Drossel     [0.02..5 µH] G 33.15/33.1/32.28 nirgends | T 31.52/31.5/29.92 nirgends | U 27.84/27.83/26.58 nirgends
+    Kabel J9 Länge         [0.2..1 m] G 33.1/33.1/33.11 nirgends | T 31.91/31.5/31 nirgends | U 28.2/27.83/27.42 nirgends
+    5-V-Wandler ESR        [50..250 mΩ] G 33.11/33.1/33.16 nirgends | T 31.57/31.5/31.29 nirgends | U 27.86/27.83/27.7 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 33.18/33.1/33.19 nirgends | T 32.05/31.5/30.94 nirgends | U 28.23/27.83/27.46 nirgends
+    5-V-Wandler C          [544..816 µF] G 33.1/33.1/33.1 nirgends | T 31.49/31.5/31.5 nirgends | U 27.82/27.83/27.83 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 33.11/33.1/33.1 nirgends | T 31.33/31.5/31.55 nirgends | U 27.51/27.83/27.92 nirgends
+    Armkabel bis Fehler    [0.2..2.5 m] G 24.43/33.1/33.13 nirgends | T 23.01/31.5/33.12 nirgends | U 16.1/27.83/31.49 nirgends
+
+  Aussage: VDS Q7 > 100 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 36.35/36.36/36.46 nirgends | T 71.54/69.79/63.15 nirgends | U 112.1/112.1/112 überall
+    Akku L                 [0.5603..2.2212 µH] G 36.37/36.36/36.34 nirgends | T 74.63/69.79/63.55 nirgends | U 112.1/112.1/112 überall
+    Akkuspannung           [33..42 V] G 39.33/36.36/36.36 nirgends | T 62.25/69.79/69.79 nirgends | U 112/112.1/112.1 überall, Kipp 22 (gilt darüber)
+    PC-Wandler C           [100..1000 µF] G 36.35/36.36/36.36 nirgends | T 65.52/69.79/70.59 nirgends | U 112/112.1/112.1 überall
+    PC-Wandler ESR         [20..200 mΩ] G 36.37/36.36/36.35 nirgends | T 72.43/69.79/66.17 nirgends | U 112.1/112.1/112 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 36.35/36.36/36.38 nirgends | T 69.71/69.79/67.17 nirgends | U 112.1/112.1/112.1 überall
+    Kabel J9 Länge         [0.2..1 m] G 36.35/36.36/36.36 nirgends | T 69.76/69.79/69.2 nirgends | U 112.1/112.1/112.1 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 36.35/36.36/36.27 nirgends | T 70.28/69.79/68.53 nirgends | U 112.1/112.1/112.1 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 36.06/36.36/36.42 nirgends | T 71.41/69.79/67.4 nirgends | U 112.1/112.1/112 überall
+    5-V-Wandler C          [544..816 µF] G 36.36/36.36/36.36 nirgends | T 69.77/69.79/69.81 nirgends | U 112.1/112.1/112.1 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 42.26/36.36/33.78 nirgends | T 70.7/69.79/69.51 nirgends | U 112.1/112.1/112.1 überall
+    Armkabel bis Fehler    [0.2..2.5 m] G 42.63/36.36/28.17 nirgends | T 109.1/69.79/55.27 teils, Kipp 0.3 (gilt darunter) | U 112.2/112.1/104.6 überall, Kipp 3.25 (gilt darunter)
+
+===== Kurzschluss: Systembus
+
+  Aussage: VS U1 < -1 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G -3.667/-3.679/-3.72 überall | T -3.666/-3.673/-3.727 überall | U -3.894/-3.898/-3.924 überall
+    Akku L                 [0.5603..2.2212 µH] G -3.123/-3.679/-4.169 überall | T -3.035/-3.673/-4.164 überall | U -3.391/-3.898/-4.357 überall
+    Akkuspannung           [33..42 V] G -3.522/-3.679/-3.679 überall | T -3.361/-3.673/-3.673 überall | U -3.672/-3.898/-3.898 überall
+    PC-Wandler C           [100..1000 µF] G -3.681/-3.679/-3.679 überall | T -3.675/-3.673/-3.673 überall | U -3.898/-3.898/-3.898 überall
+    PC-Wandler ESR         [20..200 mΩ] G -3.654/-3.679/-3.795 überall | T -3.65/-3.673/-3.752 überall | U -3.892/-3.898/-3.925 überall
+    PC-Wandler Drossel     [0.02..5 µH] G -3.604/-3.679/-4.233 überall | T -3.604/-3.673/-4.115 überall | U -3.871/-3.898/-4.153 überall
+    Kabel J9 Länge         [0.2..1 m] G -2.686/-3.679/-4.045 überall | T -2.767/-3.673/-3.971 überall | U -3.387/-3.898/-4.038 überall
+    5-V-Wandler ESR        [50..250 mΩ] G -3.678/-3.679/-3.684 überall | T -3.672/-3.673/-3.677 überall | U -3.898/-3.898/-3.899 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G -3.187/-3.679/-3.834 überall | T -3.239/-3.673/-3.76 überall | U -3.74/-3.898/-3.947 überall
+    5-V-Wandler C          [544..816 µF] G -3.679/-3.679/-3.679 überall | T -3.673/-3.673/-3.673 überall | U -3.898/-3.898/-3.898 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G -3.68/-3.679/-3.679 überall | T -3.674/-3.673/-3.673 überall | U -3.898/-3.898/-3.898 überall
+    Fehler L (Platine)     [2..100 nH] G -9.299/-3.679/15.74 teils, Kipp 21.9 (gilt darunter) | T -11.67/-3.673/16.01 teils, Kipp 22.3 (gilt darunter) | U -12.26/-3.898/16.93 teils, Kipp 22.6 (gilt darunter)
+    Fehler R               [1..15 mΩ] G -4.977/-3.679/3.517 teils, Kipp 7.28 (gilt darunter) | T -4.787/-3.673/3.039 teils, Kipp 7.81 (gilt darunter) | U -4.847/-3.898/2.015 teils, Kipp 8.95 (gilt darunter)
+
+  Aussage: VS U1 > 70 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 74.12/73.3/68.97 teils, Kipp 120 (gilt darunter) | T 72.75/72.05/68.97 teils, Kipp 109 (gilt darunter) | U 70.72/70.23/68.16 teils, Kipp 50.6 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 73.98/73.3/71.15 überall, Kipp 4.14 (gilt darunter) | T 73.51/72.05/70.09 überall, Kipp 2.37 (gilt darunter) | U 72.94/70.23/68.76 teils, Kipp 1.33 (gilt darunter)
+    Akkuspannung           [33..42 V] G 73.11/73.3/73.3 überall | T 72.11/72.05/72.05 überall | U 70.52/70.23/70.23 überall, Kipp 24.5 (gilt darüber)
+    PC-Wandler C           [100..1000 µF] G 73.66/73.3/73.22 überall | T 72.37/72.05/71.99 überall | U 70.47/70.23/70.2 überall
+    PC-Wandler ESR         [20..200 mΩ] G 73.1/73.3/73.53 überall | T 71.85/72.05/72.42 überall | U 70.05/70.23/70.71 überall, Kipp 13.7 (gilt darüber)
+    PC-Wandler Drossel     [0.02..5 µH] G 73.3/73.3/73.6 überall | T 72.04/72.05/72.72 überall | U 70.21/70.23/71.12 überall
+    Kabel J9 Länge         [0.2..1 m] G 73.26/73.3/73.31 überall | T 72.04/72.05/72.26 überall | U 70.24/70.23/70.57 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 73.25/73.3/73.41 überall | T 72.01/72.05/72.15 überall | U 70.21/70.23/70.33 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 73.14/73.3/73.45 überall | T 71.92/72.05/72.34 überall | U 70.06/70.23/70.53 überall
+    5-V-Wandler C          [544..816 µF] G 73.3/73.3/73.29 überall | T 72.05/72.05/72.04 überall | U 70.23/70.23/70.23 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 73.53/73.3/73.22 überall | T 72.18/72.05/72 überall | U 70.29/70.23/70.21 überall
+    Fehler L (Platine)     [2..100 nH] G 73.64/73.3/71.61 überall, Kipp 171 (gilt darunter) | T 72.54/72.05/70 teils, Kipp 99.9 (gilt darunter) | U 71.39/70.23/67.5 teils, Kipp 37.7 (gilt darunter)
+    Fehler R               [1..15 mΩ] G 75.75/73.3/64.89 teils, Kipp 6.29 (gilt darunter) | T 74.49/72.05/64.3 teils, Kipp 5.25 (gilt darunter) | U 72.2/70.23/63.58 teils, Kipp 3.25 (gilt darunter)
+
+  Aussage: VS unter 2,45 V länger als 0,5 µs vor der Schwelle   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 0.8425/0.846/0.8485 überall | T 0.773/0.7735/0.777 überall | U 0.6725/0.674/0.679 überall
+    Akku L                 [0.5603..2.2212 µH] G 0.796/0.846/0.8865 überall | T 0.7385/0.7735/0.8065 überall | U 0.6285/0.674/0.704 überall, Kipp 0.441 (gilt darüber)
+    Akkuspannung           [33..42 V] G 0.9085/0.846/0.846 überall | T 0.851/0.7735/0.7735 überall | U 0.733/0.674/0.674 überall
+    PC-Wandler C           [100..1000 µF] G 0.846/0.846/0.846 überall | T 0.7735/0.7735/0.7735 überall | U 0.674/0.674/0.674 überall
+    PC-Wandler ESR         [20..200 mΩ] G 0.8375/0.846/0.8515 überall | T 0.7715/0.7735/0.785 überall | U 0.6705/0.674/0.6835 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 0.833/0.846/0.9095 überall | T 0.7695/0.7735/0.849 überall | U 0.6675/0.674/0.71 überall
+    Kabel J9 Länge         [0.2..1 m] G 0.755/0.846/0.8835 überall | T 0.706/0.7735/0.817 überall | U 0.599/0.674/0.696 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 0.8445/0.846/0.846 überall | T 0.7735/0.7735/0.7735 überall | U 0.674/0.674/0.6745 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 0.8045/0.846/0.851 überall | T 0.7405/0.7735/0.782 überall | U 0.637/0.674/0.677 überall
+    5-V-Wandler C          [544..816 µF] G 0.846/0.846/0.846 überall | T 0.7735/0.7735/0.7735 überall | U 0.674/0.674/0.674 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 0.846/0.846/0.846 überall | T 0.7735/0.7735/0.7735 überall | U 0.674/0.674/0.674 überall
+    Fehler L (Platine)     [2..100 nH] G 0.608/0.846/0 teils, Kipp 24.1 (gilt darunter) | T 0.5915/0.7735/0 teils, Kipp 23.6 (gilt darunter) | U 0.5165/0.674/0 teils, Kipp 1.37 (gilt darüber), Kipp 22 (gilt darunter)
+    Fehler R               [1..15 mΩ] G 0.92/0.846/0 teils, Kipp 8.59 (gilt darunter) | T 0.855/0.7735/0 teils, Kipp 8.59 (gilt darunter) | U 0.7315/0.674/0.0545 teils, Kipp 8.27 (gilt darunter)
+
+===== Kurzschluss: Liftkabelende
+
+  Aussage: SRC U2 < -30 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 6.841/7.292/9.264 nirgends | T -22.42/-21.01/-14.94 nirgends | U -68.4/-68.35/-55.94 überall
+    Akku L                 [0.5603..2.2212 µH] G 5.855/7.292/9.497 nirgends | T -25.84/-21.01/-15.26 nirgends, Kipp 0.359 (gilt darunter) | U -68.23/-68.35/-58.23 überall
+    Akkuspannung           [33..42 V] G 3.114/7.292/7.292 nirgends | T -20.8/-21.01/-21.01 nirgends | U -62.83/-68.35/-68.35 überall
+    PC-Wandler C           [100..1000 µF] G 8.613/7.292/7.09 nirgends | T -17.03/-21.01/-21.65 nirgends | U -61/-68.35/-68.42 überall
+    PC-Wandler ESR         [20..200 mΩ] G 6.334/7.292/9.024 nirgends | T -23.53/-21.01/-17.74 nirgends | U -68.38/-68.35/-64.34 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 7.331/7.292/8.591 nirgends | T -20.91/-21.01/-18.97 nirgends | U -68.35/-68.35/-66.86 überall
+    Kabel J9 Länge         [0.2..1 m] G 7.356/7.292/7.713 nirgends | T -21.05/-21.01/-20.46 nirgends | U -68.24/-68.35/-68.39 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 7.159/7.292/7.695 nirgends | T -21.4/-21.01/-19.88 nirgends | U -68.4/-68.35/-67.5 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 6.671/7.292/8.212 nirgends | T -22.69/-21.01/-18.79 nirgends | U -68.34/-68.35/-65.48 überall
+    5-V-Wandler C          [544..816 µF] G 7.299/7.292/7.29 nirgends | T -20.99/-21.01/-21.02 nirgends | U -68.36/-68.35/-68.35 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 6.845/7.292/7.431 nirgends | T -22.11/-21.01/-20.67 nirgends, Kipp 0.0628 (gilt darunter) | U -68.86/-68.35/-68.18 überall
+    Liftkabel bis Fehler   [0.1..1.5 m] G 2.028/7.292/15.97 nirgends | T -64.38/-21.01/-3.666 teils, Kipp 0.431 (gilt darunter) | U -75.74/-68.35/-42.11 überall, Kipp 1.96 (gilt darunter)
+
+  Aussage: CS- U2 > 60 V/µs   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 32.03/31.71/30.07 nirgends | T 54.54/54.75/55.76 nirgends | U 128.8/123.4/98.99 überall
+    Akku L                 [0.5603..2.2212 µH] G 32.66/31.71/29.9 nirgends | T 54.1/54.75/55.79 nirgends, Kipp 0.284 (gilt darunter) | U 132.6/123.4/103 überall
+    Akkuspannung           [33..42 V] G 27.74/31.71/31.71 nirgends | T 53.8/54.75/54.75 nirgends | U 98.66/123.4/123.4 überall
+    PC-Wandler C           [100..1000 µF] G 30.76/31.71/31.84 nirgends | T 55.44/54.75/54.63 nirgends | U 108/123.4/126 überall
+    PC-Wandler ESR         [20..200 mΩ] G 32.33/31.71/30.33 nirgends | T 54.38/54.75/55.36 nirgends | U 129.7/123.4/113.7 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 31.69/31.71/30.49 nirgends | T 54.76/54.75/55.13 nirgends | U 123.1/123.4/117.8 überall
+    Kabel J9 Länge         [0.2..1 m] G 31.8/31.71/31.34 nirgends | T 54.74/54.75/54.86 nirgends | U 123/123.4/122 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 31.79/31.71/31.42 nirgends | T 54.68/54.75/54.92 nirgends | U 125/123.4/119.2 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 32.16/31.71/31.04 nirgends | T 54.47/54.75/55.15 nirgends | U 127.5/123.4/115.8 überall
+    5-V-Wandler C          [544..816 µF] G 31.71/31.71/31.71 nirgends | T 54.76/54.75/54.75 nirgends | U 123.3/123.4/123.5 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 31.73/31.71/31.7 nirgends | T 54.42/54.75/54.85 nirgends | U 126.8/123.4/122.4 überall
+    Liftkabel bis Fehler   [0.1..1.5 m] G 30.24/31.71/28.41 nirgends | T 113.8/54.75/56.96 teils, Kipp 0.372 (gilt darunter) | U 179/123.4/105.7 überall, Kipp 2.16 (gilt darunter)
+
+  Aussage: U1 löst mit aus   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Akku L                 [0.5603..2.2212 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 16.82/99/99 teils, Kipp 0.614 (gilt darunter)
+    Akkuspannung           [33..42 V] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    PC-Wandler C           [100..1000 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 52.6 (gilt darunter)
+    PC-Wandler ESR         [20..200 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 240 (gilt darüber)
+    PC-Wandler Drossel     [0.02..5 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/21.16 teils, Kipp 2.29 (gilt darüber)
+    Kabel J9 Länge         [0.2..1 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 2.2 (gilt darüber)
+    5-V-Wandler ESR        [50..250 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler C          [544..816 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Liftkabel bis Fehler   [0.1..1.5 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 9.396/99/99 teils, Kipp 0.305 (gilt darunter)
+
+  Aussage: U1 über Schwelle   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Akku L                 [0.5603..2.2212 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 14.32/99/99 teils, Kipp 0.614 (gilt darunter)
+    Akkuspannung           [33..42 V] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    PC-Wandler C           [100..1000 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 52.6 (gilt darunter)
+    PC-Wandler ESR         [20..200 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 240 (gilt darüber)
+    PC-Wandler Drossel     [0.02..5 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/18.66 teils, Kipp 2.29 (gilt darüber)
+    Kabel J9 Länge         [0.2..1 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends, Kipp 2.2 (gilt darüber)
+    5-V-Wandler ESR        [50..250 mΩ] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    5-V-Wandler C          [544..816 µF] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 99/99/99 nirgends | T 99/99/99 nirgends | U 99/99/99 nirgends
+    Liftkabel bis Fehler   [0.1..1.5 m] G 99/99/99 nirgends | T 99/99/99 nirgends | U 6.896/99/99 teils, Kipp 0.305 (gilt darunter)
+
+  Aussage: Rückstrom U3 > 45 A   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 51.51/52.2/55.72 überall | T 54.09/54.92/59.17 überall | U 55.36/56.37/60.87 überall
+    Akku L                 [0.5603..2.2212 µH] G 47.08/52.2/58.2 überall, Kipp 0.461 (gilt darüber) | T 50.62/54.92/60.66 überall, Kipp 0.28 (gilt darüber) | U 52.61/56.37/61.01 überall
+    Akkuspannung           [33..42 V] G 42.21/52.2/52.2 teils, Kipp 35.4 (gilt darüber) | T 43.2/54.92/54.92 teils, Kipp 34.3 (gilt darüber) | U 43.19/56.37/56.37 teils, Kipp 34.2 (gilt darüber)
+    PC-Wandler C           [100..1000 µF] G 41.84/52.2/53.75 teils, Kipp 136 (gilt darüber) | T 41.86/54.92/57.22 teils, Kipp 133 (gilt darüber) | U 41.83/56.37/59.77 teils, Kipp 134 (gilt darüber)
+    PC-Wandler ESR         [20..200 mΩ] G 61.58/52.2/27.04 teils, Kipp 78.3 (gilt darunter) | T 66.38/54.92/27.16 teils, Kipp 85 (gilt darunter) | U 69.72/56.37/27.15 teils, Kipp 86.4 (gilt darunter)
+    PC-Wandler Drossel     [0.02..5 µH] G 52.82/52.2/15.23 teils, Kipp 0.392 (gilt darunter) | T 55.39/54.92/19.02 teils, Kipp 0.628 (gilt darunter) | U 56.64/56.37/23.8 teils, Kipp 0.893 (gilt darunter)
+    Kabel J9 Länge         [0.2..1 m] G 62.62/52.2/40.23 teils, Kipp 0.769 (gilt darunter) | T 64.82/54.92/43.15 teils, Kipp 0.903 (gilt darunter) | U 65.27/56.37/45.17 überall, Kipp 1.01 (gilt darunter)
+    5-V-Wandler ESR        [50..250 mΩ] G 51.85/52.2/53.34 überall | T 54.48/54.92/56.3 überall | U 55.81/56.37/58.03 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 46.78/52.2/56.1 überall | T 50.32/54.92/58.92 überall | U 52.65/56.37/60.22 überall
+    5-V-Wandler C          [544..816 µF] G 52.21/52.2/52.19 überall | T 54.93/54.92/54.91 überall | U 56.4/56.37/56.35 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 52.74/52.2/52.03 überall | T 55.84/54.92/54.63 überall | U 57.93/56.37/55.88 überall
+    Liftkabel bis Fehler   [0.1..1.5 m] G 84.76/52.2/27 teils, Kipp 0.775 (gilt darunter) | T 119.3/54.92/27 teils, Kipp 0.817 (gilt darunter) | U 121.7/56.37/27 teils, Kipp 0.825 (gilt darunter)
+
+  Aussage: VS U1 < 2,7 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 33.14/33.2/33.49 nirgends | T 32.85/32.62/31.62 nirgends | U 30.13/29.97/28.93 nirgends
+    Akku L                 [0.5603..2.2212 µH] G 33.27/33.2/32.97 nirgends | T 33.32/32.62/31.67 nirgends | U 30.22/29.97/29.1 nirgends
+    Akkuspannung           [33..42 V] G 16.61/33.2/33.2 nirgends, Kipp 24.4 (gilt darunter) | T 16.54/32.62/32.62 nirgends, Kipp 26.4 (gilt darunter) | U 16.63/29.97/29.97 nirgends, Kipp 25.3 (gilt darunter)
+    PC-Wandler C           [100..1000 µF] G 33.17/33.2/33.23 nirgends | T 32.08/32.62/32.71 nirgends | U 29.4/29.97/30.05 nirgends
+    PC-Wandler ESR         [20..200 mΩ] G 33.16/33.2/33.19 nirgends | T 32.98/32.62/31.99 nirgends | U 30.12/29.97/29.48 nirgends
+    PC-Wandler Drossel     [0.02..5 µH] G 33.17/33.2/33.12 nirgends | T 32.63/32.62/31.98 nirgends | U 29.96/29.97/29.52 nirgends
+    Kabel J9 Länge         [0.2..1 m] G 33.21/33.2/33.13 nirgends | T 32.78/32.62/32.41 nirgends | U 30.05/29.97/29.82 nirgends
+    5-V-Wandler ESR        [50..250 mΩ] G 33.21/33.2/33.12 nirgends | T 32.68/32.62/32.46 nirgends | U 30.02/29.97/29.79 nirgends
+    5-V-Wandler Drossel    [0.3..10 µH] G 33.11/33.2/33.17 nirgends | T 32.94/32.62/32.26 nirgends | U 30.14/29.97/29.63 nirgends
+    5-V-Wandler C          [544..816 µF] G 33.2/33.2/33.2 nirgends | T 32.62/32.62/32.63 nirgends | U 29.97/29.97/29.97 nirgends
+    Antriebe C (Faktor)    [0.4..1.8 -] G 33.18/33.2/33.21 nirgends | T 32.42/32.62/32.69 nirgends | U 29.63/29.97/30.06 nirgends
+    Liftkabel bis Fehler   [0.1..1.5 m] G 19.76/33.2/33.15 nirgends | T 19.79/32.62/33.15 nirgends | U 18.77/29.97/33.17 nirgends
+
+  Aussage: VDS Q7 > 100 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 30.77/30.11/27.55 nirgends | T 62.67/60.94/53.31 nirgends | U 112/112/97.76 teils, Kipp 127 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 32.39/30.11/27.26 nirgends | T 66.71/60.94/53.7 nirgends | U 112/112/100.4 überall, Kipp 2.29 (gilt darunter)
+    Akkuspannung           [33..42 V] G 30.67/30.11/30.11 nirgends | T 52.37/60.94/60.94 nirgends | U 98.18/112/112 teils, Kipp 34 (gilt darüber)
+    PC-Wandler C           [100..1000 µF] G 28.39/30.11/30.39 nirgends | T 56.06/60.94/61.7 nirgends | U 103.8/112/112 überall, Kipp 33.9 (gilt darunter), Kipp 72.2 (gilt darüber)
+    PC-Wandler ESR         [20..200 mΩ] G 31.49/30.11/27.89 nirgends | T 63.96/60.94/56.72 nirgends | U 112/112/107.5 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 30.08/30.11/28.15 nirgends | T 60.83/60.94/58.03 nirgends | U 112/112/110.3 überall
+    Kabel J9 Länge         [0.2..1 m] G 30.29/30.11/29.42 nirgends | T 61.16/60.94/60.09 nirgends | U 112/112/112 überall
+    5-V-Wandler ESR        [50..250 mΩ] G 30.3/30.11/29.55 nirgends | T 61.41/60.94/59.54 nirgends | U 112/112/111.3 überall
+    5-V-Wandler Drossel    [0.3..10 µH] G 31.15/30.11/28.84 nirgends | T 63.08/60.94/58.15 nirgends | U 112/112/108.9 überall
+    5-V-Wandler C          [544..816 µF] G 30.11/30.11/30.12 nirgends | T 60.92/60.94/60.95 nirgends | U 112/112/112 überall
+    Antriebe C (Faktor)    [0.4..1.8 -] G 31.99/30.11/30.01 nirgends | T 61.9/60.94/60.63 nirgends | U 112/112/112 überall
+    Liftkabel bis Fehler   [0.1..1.5 m] G 39.47/30.11/24.46 nirgends | T 102/60.94/45.62 teils, Kipp 0.111 (gilt darunter) | U 112.1/112/86.95 teils, Kipp 0.882 (gilt darunter)
+Zeit 227 s

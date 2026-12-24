@@ -1,0 +1,15 @@
+Kurzschluss hinter U3; Spitze am IN-Pin gegen Masse der eFuse; Grenze 67 V (10 ms: 75 V)
+  Spitze am IN-Pin (V): typisch 64.62 
+     Kabel bis Fehler (J9)        90.43 bei 0 m |      55.7 bei 1 m
+     Abschaltzeit eFuse           78.24 bei 100 ns |     54.09 bei 400 ns
+     Akkuspannung                 52.25 bei 33 V |     64.62 bei 42 V
+     Kapazität am IN-Pin           65.1 bei 50 nF |     55.94 bei 600 nF
+     Zuleitung L (Faktor)         56.93 bei 0.8 - |        70 bei 1.5 -
+     Ansprechstrom eFuse          63.92 bei 35 A |     65.42 bei 60 A
+     Akku L                       64.94 bei 0.5603 µH |     64.39 bei 2.2212 µH
+  Kippwert Kabel bis Fehler (J9): 0.246 m, gilt darunter | 0.001: 90 V  0.0038: 91 V  0.0144: 90 V  0.0548: 84 V  0.208: 69 V  0.79: 56 V  3: 51 V
+  Kippwert Kapazität am IN-Pin: gilt nirgends von 50 bis 600 nF | 50: 65 V  75.7: 65 V  114: 66 V  173: 65 V  262: 62 V  397: 58 V  600: 56 V
+  Kippwert Abschaltzeit eFuse: 171 ns, gilt darunter | 50: 88 V  88.1: 81 V  155: 68 V  274: 56 V  483: 54 V  851: 55 V  1.5e+03: 54 V
+  Kippwert Akku L: gilt nirgends von 0.56 bis 2.22 µH | 0.56: 65 V  0.705: 65 V  0.887: 65 V  1.12: 65 V  1.4: 64 V  1.77: 64 V  2.22: 64 V
+  Kippwert Akku R (µs): gilt nirgends von 23.9 bis 148 mΩ | 23.9: 65 V  32.4: 65 V  43.9: 65 V  59.4: 65 V  80.6: 65 V  109: 65 V  148: 64 V
+  Häufigkeit über 67 V: 11 %, über 75 V: 3 % | 5/50/95 %: 48/57/73 V | beherrschend: Kabel bis Fehler (J9) -0.58, Abschaltzeit eFuse -0.54, Akkuspannung +0.39, Zuleitung L (Faktor) +0.23, Lsh1 -0.11

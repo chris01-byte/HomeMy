@@ -1,0 +1,10 @@
+===== unveränderter Dienst
+Live-Bild vor dem Ablauf: freigegeben
+Live-Bild nach dem Ablauf: läuft weiter, freigegeben
+„Sofort stoppen“: {'error': 'Anmeldung nötig', 'http': 401} | Antriebe danach: freigegeben
+Stopp mit erfundener Sitzung: {'error': 'Anmeldung nötig', 'http': 401} | Freigabe mit abgelaufener Sitzung: {'error': 'Anmeldung nötig', 'http': 401}
+===== Abhilfe (ZV4_dienst_stopp.diff)
+Live-Bild vor dem Ablauf: freigegeben
+Live-Bild nach dem Ablauf: läuft weiter, freigegeben
+„Sofort stoppen“: {'command': 3, 'sequence': 3, 'result': 1, 'reason': 0, 'detail': 0, 'result_text': 'erledigt'} | Antriebe danach: gesperrt
+Stopp mit erfundener Sitzung: {'error': 'Anmeldung nötig', 'http': 401} | Freigabe mit abgelaufener Sitzung: {'error': 'Anmeldung nötig', 'http': 401}

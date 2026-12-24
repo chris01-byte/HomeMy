@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="930" viewBox="-25 -25 330.0 310.0" font-family="sans-serif">
+ 96 Punkte je Zoll (CSS-Bildpunkt (Browser)): Blatt 261.9 mm statt 330, Maßstab 79.4 %, Platine 222.2 mm, H2–H4 252.8 mm statt 318.5
+ 90 Punkte je Zoll (ältere Fassungen von Inkscape): Blatt 279.4 mm statt 330, Maßstab 84.7 %, Platine 237.1 mm, H2–H4 269.6 mm statt 318.5
+ 72 Punkte je Zoll (Punkt = 1/72 Zoll): Blatt 349.2 mm statt 330, Maßstab 105.8 %, Platine 296.3 mm, H2–H4 337.0 mm statt 318.5
+größte Abweichung CSV gegen Platine: 0.0000 mm 10 Löcher
+Chrome, Datei wie gezeichnet: Umriss 222.5 × 206.5 mm (Soll 280 × 260)
+Chrome, Breite/Höhe in mm:    Umriss 279.5 × 260.0 mm
+Papier: 330 × 310 mm passen nicht auf A3 (420 × 297): „an Seite anpassen“ verkleinert auf 95.8 % (ohne Druckrand), mit 5 mm Rand je Seite auf 92.6 %; H2–H4 dann 305.1 / 294.8 mm
+Spiel M3 im 3,2-mm-Loch: 0,1 mm; schon 0,1 % Maßstabsfehler sind auf 318 mm 0.32 mm

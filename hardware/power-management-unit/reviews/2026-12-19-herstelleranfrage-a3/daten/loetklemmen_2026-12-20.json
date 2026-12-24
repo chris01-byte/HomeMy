@@ -1,0 +1,132 @@
+{
+ "hinweis": "Oeffentliche Angaben, ohne Konto, ohne Upload. Werte aus Herstellerdatenblaettern; Anytek aus Zeichnung abgelesen (Datenblatt ist ein Bild).",
+ "zeit_utc": "2026-12-20T11:45/2026-12-20T12:40",
+ "kandidaten": [
+  {
+   "artikel": "Wuerth 7461103",
+   "bauform": "rechtwinklig, Einpressen",
+   "strom": "160-A-Klasse",
+   "loeten": "nicht anwendbar",
+   "lochbild": "2x4, 1,475 mm",
+   "jlcpcb": {
+    "lcsc": "C5915450",
+    "montage": "Wave Soldering",
+    "bestand": 5
+   },
+   "digikey": {
+    "bestand": 776,
+    "preis_usd": 6.45
+   }
+  },
+  {
+   "artikel": "Wuerth 7466205R",
+   "bauform": "gerade, SMD",
+   "strom_a": 70,
+   "loeten": "Reflow empfohlen, Welle nicht anwendbar",
+   "lochbild": "SMD-Flaeche 10 mm",
+   "drehmoment_nm": 2.2,
+   "jlcpcb": {
+    "lcsc": "C5915504",
+    "montage": "SMT Assembly",
+    "bestand": 20,
+    "bestellbar": 15,
+    "preis_usd_12": 2.9387
+   },
+   "digikey": {
+    "bestand": 5383,
+    "preis_usd_12": 2.328
+   },
+   "datenblatt": "we-online.com/components/products/datasheet/7466205R.pdf Rev. 001.004"
+  },
+  {
+   "artikel": "Wuerth 74650195R",
+   "bauform": "gerade, THR",
+   "strom_a_20c": 85,
+   "loeten": "Reflow empfohlen, Welle nicht anwendbar",
+   "lochbild": "3x3, Raster 4,435 mm, Bohrung 1,85, Pad 3,2",
+   "jlcpcb": {
+    "lcsc": "C6828466",
+    "montage": "Wave Soldering",
+    "bestand": 0,
+    "vorbestellung_tage": 28
+   },
+   "digikey": {
+    "bestand": 17366,
+    "preis_usd_12": 4.083
+   },
+   "datenblatt": "we-online.com/components/products/datasheet/74650195.pdf Rev. 002.002"
+  },
+  {
+   "artikel": "Amphenol Anytek AMT0450032DB0000G",
+   "bauform": "rechtwinklig, 4 Loetfahnen",
+   "strom_a": 120,
+   "loeten": "nicht angegeben",
+   "lochbild": "4 Fahnen 3,0x2,0 mm, Raster 12x8 mm, Loch 4,1 (aus Zeichnung)",
+   "jlcpcb": {
+    "lcsc": "C26916118",
+    "montage": "Wave Soldering",
+    "bestand": 65,
+    "preis_usd_12": 1.0974
+   },
+   "digikey": {
+    "bestand": 2354,
+    "preis_usd_12": 0.901
+   }
+  },
+  {
+   "artikel": "Wuerth Elektronik ICS K902651",
+   "bauform": "gerade, THR",
+   "strom": "135 A bei 20 C, 81 A bei 85 C",
+   "lochbild": "3x3, Raster 3,81 mm, Bohrung 1,8",
+   "jlcpcb": "nicht gelistet",
+   "digikey": "nicht gelistet"
+  }
+ ],
+ "werke": {
+  "JLCPCB": {
+   "bedrahtet": "Teile mit Montageart Wave Soldering werden von Hand geloetet",
+   "thr": "nicht angeboten",
+   "gebuehr": "3,58 USD je Auftrag + 0,0164 USD je Loetstelle",
+   "schaetzung_usd_2_platinen": [
+    7.45,
+    45
+   ],
+   "bestueckung_max_mm": [
+    460,
+    500
+   ]
+  },
+  "PCBWay": {
+   "bedrahtet": "Hand oder Welle",
+   "thr": "nicht als Dienst",
+   "rechner_aufpreis_usd_25_tht": 7.61,
+   "bestueckung_max_mm_angaben": [
+    [
+     250,
+     500
+    ],
+    [
+     381,
+     508
+    ],
+    [
+     330,
+     530
+    ]
+   ]
+  }
+ },
+ "bibliothek_jlcpcb_hinweise": [
+  "EKYC101ELL471MK35S (C312/C313) nicht vorhanden",
+  "MBR10100-M3/4W (D63) und B32524R0336K000 (C3) faelschlich als SMT Assembly eingestuft"
+ ],
+ "schaetzung_variante_b_jlcpcb_usd": {
+  "leiterplatte": 229.89,
+  "bestueckung": 347,
+  "versand": 33.36,
+  "bauteile": 583,
+  "summe": 1193.25,
+  "eur_mit_19_prozent": 1327
+ },
+ "empfehlung": "Einpressklemmen 7461103 behalten"
+}

@@ -1,0 +1,7 @@
+h=1.00 mm: 55310 Knoten, 103472 Zweige (1324 senkrecht), 12 Teilnetze, 6 s
+U3 (C21)       300000 Hz: Schleife 43.9 mOhm, 47.9 nH | 52 Schritte 1.3e-06 28 s
+U4 (C26)       300000 Hz: Schleife 40.1 mOhm, 46.1 nH | 52 Schritte 1.2e-06 30 s
+beide 60/40    300000 Hz: Schleife 36.8 mOhm, 43.0 nH | 52 Schritte 1.3e-06 28 s
+U3 (C21)      2000000 Hz: Schleife 55.2 mOhm, 42.1 nH | 62 Schritte 1.4e-06 27 s
+U4 (C26)      2000000 Hz: Schleife 52.3 mOhm, 40.7 nH | 63 Schritte 1.1e-06 29 s
+beide 60/40   2000000 Hz: Schleife 47.7 mOhm, 37.6 nH | 63 Schritte 1.1e-06 29 s

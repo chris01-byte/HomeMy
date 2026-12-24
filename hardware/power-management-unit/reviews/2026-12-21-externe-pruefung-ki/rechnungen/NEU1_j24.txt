@@ -1,0 +1,42 @@
+U12-Rueckdiode weggelassen
+  30 V, 0.5 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   3.5 us, > 6,5 V nach   4.0 us, Spitze bis 0,2 ms 22.4 V, nach 1 ms V3V3 22.4 V / V5V  4.6 V, Quelle bis  68 A
+  30 V, 0.5 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   7.1 us, > 6,5 V nach   8.4 us, Spitze bis 0,2 ms 21.8 V, nach 1 ms V3V3 21.9 V / V5V  4.6 V, Quelle bis  53 A
+  30 V, 0.5 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  18.2 us, > 6,5 V nach  21.8 us, Spitze bis 0,2 ms 18.2 V, nach 1 ms V3V3 20.7 V / V5V  4.6 V, Quelle bis  46 A
+  30 V, 2.0 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   6.4 us, > 6,5 V nach   7.3 us, Spitze bis 0,2 ms 17.9 V, nach 1 ms V3V3 17.9 V / V5V  4.6 V, Quelle bis  41 A
+  30 V, 2.0 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach  11.4 us, > 6,5 V nach  13.3 us, Spitze bis 0,2 ms 17.4 V, nach 1 ms V3V3 17.6 V / V5V  4.6 V, Quelle bis  36 A
+  30 V, 2.0 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  26.4 us, > 6,5 V nach  31.5 us, Spitze bis 0,2 ms 14.5 V, nach 1 ms V3V3 16.6 V / V5V  4.6 V, Quelle bis  33 A
+  42 V, 0.5 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   2.8 us, > 6,5 V nach   3.1 us, Spitze bis 0,2 ms 30.9 V, nach 1 ms V3V3 30.9 V / V5V  4.6 V, Quelle bis 101 A
+  42 V, 0.5 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   5.2 us, > 6,5 V nach   6.0 us, Spitze bis 0,2 ms 30.1 V, nach 1 ms V3V3 30.3 V / V5V  4.6 V, Quelle bis  80 A
+  42 V, 0.5 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  12.5 us, > 6,5 V nach  14.8 us, Spitze bis 0,2 ms 24.9 V, nach 1 ms V3V3 28.6 V / V5V  4.6 V, Quelle bis  70 A
+  42 V, 2.0 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   5.1 us, > 6,5 V nach   5.7 us, Spitze bis 0,2 ms 24.2 V, nach 1 ms V3V3 24.2 V / V5V  4.6 V, Quelle bis  61 A
+  42 V, 2.0 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   8.6 us, > 6,5 V nach   9.9 us, Spitze bis 0,2 ms 23.5 V, nach 1 ms V3V3 23.7 V / V5V  4.6 V, Quelle bis  54 A
+  42 V, 2.0 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  18.7 us, > 6,5 V nach  21.9 us, Spitze bis 0,2 ms 19.4 V, nach 1 ms V3V3 22.4 V / V5V  4.6 V, Quelle bis  50 A
+U12-Rueckdiode mit 0.1 Ohm Bahnwiderstand
+  30 V, 0.5 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   3.6 us, > 6,5 V nach   4.1 us, Spitze bis 0,2 ms 13.5 V, nach 1 ms V3V3 19.6 V / V5V 18.2 V, Quelle bis  68 A
+  30 V, 0.5 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   7.2 us, > 6,5 V nach   8.9 us, Spitze bis 0,2 ms  9.5 V, nach 1 ms V3V3 14.7 V / V5V 13.3 V, Quelle bis  53 A
+  30 V, 0.5 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  18.9 us, > 6,5 V nach  38.2 us, Spitze bis 0,2 ms  7.1 V, nach 1 ms V3V3  9.7 V / V5V  8.6 V, Quelle bis  46 A
+  30 V, 2.0 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   6.5 us, > 6,5 V nach   7.5 us, Spitze bis 0,2 ms 10.8 V, nach 1 ms V3V3 15.3 V / V5V 14.1 V, Quelle bis  41 A
+  30 V, 2.0 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach  11.6 us, > 6,5 V nach  14.6 us, Spitze bis 0,2 ms  8.3 V, nach 1 ms V3V3 11.9 V / V5V 10.7 V, Quelle bis  36 A
+  30 V, 2.0 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  28.1 us, > 6,5 V nach 132.5 us, Spitze bis 0,2 ms  6.7 V, nach 1 ms V3V3  8.4 V / V5V  7.5 V, Quelle bis  33 A
+  42 V, 0.5 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   2.8 us, > 6,5 V nach   3.1 us, Spitze bis 0,2 ms 17.5 V, nach 1 ms V3V3 26.8 V / V5V 25.1 V, Quelle bis 102 A
+  42 V, 0.5 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   5.2 us, > 6,5 V nach   6.2 us, Spitze bis 0,2 ms 11.5 V, nach 1 ms V3V3 19.5 V / V5V 17.8 V, Quelle bis  80 A
+  42 V, 0.5 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  12.8 us, > 6,5 V nach  17.2 us, Spitze bis 0,2 ms  8.0 V, nach 1 ms V3V3 12.0 V / V5V 10.8 V, Quelle bis  70 A
+  42 V, 2.0 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   5.1 us, > 6,5 V nach   5.8 us, Spitze bis 0,2 ms 13.5 V, nach 1 ms V3V3 20.4 V / V5V 18.9 V, Quelle bis  62 A
+  42 V, 2.0 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   8.7 us, > 6,5 V nach  10.4 us, Spitze bis 0,2 ms  9.7 V, nach 1 ms V3V3 15.3 V / V5V 13.9 V, Quelle bis  54 A
+  42 V, 2.0 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  19.2 us, > 6,5 V nach  31.3 us, Spitze bis 0,2 ms  7.3 V, nach 1 ms V3V3 10.1 V / V5V  9.0 V, Quelle bis  50 A
+U12-Rueckdiode mit 0.3 Ohm Bahnwiderstand
+  30 V, 0.5 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   3.5 us, > 6,5 V nach   4.1 us, Spitze bis 0,2 ms 15.2 V, nach 1 ms V3V3 19.4 V / V5V 16.6 V, Quelle bis  68 A
+  30 V, 0.5 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   7.2 us, > 6,5 V nach   8.6 us, Spitze bis 0,2 ms 11.0 V, nach 1 ms V3V3 15.0 V / V5V 12.5 V, Quelle bis  53 A
+  30 V, 0.5 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  18.5 us, > 6,5 V nach  23.8 us, Spitze bis 0,2 ms  7.9 V, nach 1 ms V3V3 10.2 V / V5V  8.4 V, Quelle bis  46 A
+  30 V, 2.0 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   6.4 us, > 6,5 V nach   7.4 us, Spitze bis 0,2 ms 12.1 V, nach 1 ms V3V3 15.3 V / V5V 13.0 V, Quelle bis  41 A
+  30 V, 2.0 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach  11.5 us, > 6,5 V nach  13.8 us, Spitze bis 0,2 ms  9.3 V, nach 1 ms V3V3 12.2 V / V5V 10.2 V, Quelle bis  36 A
+  30 V, 2.0 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  27.0 us, > 6,5 V nach  36.8 us, Spitze bis 0,2 ms  7.2 V, nach 1 ms V3V3  8.8 V / V5V  7.3 V, Quelle bis  33 A
+  42 V, 0.5 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   2.8 us, > 6,5 V nach   3.1 us, Spitze bis 0,2 ms 20.1 V, nach 1 ms V3V3 26.5 V / V5V 22.6 V, Quelle bis 101 A
+  42 V, 0.5 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   5.2 us, > 6,5 V nach   6.1 us, Spitze bis 0,2 ms 13.7 V, nach 1 ms V3V3 20.0 V / V5V 16.5 V, Quelle bis  80 A
+  42 V, 0.5 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  12.6 us, > 6,5 V nach  15.6 us, Spitze bis 0,2 ms  9.1 V, nach 1 ms V3V3 12.7 V / V5V 10.4 V, Quelle bis  70 A
+  42 V, 2.0 m, U401-Diode 0.3 Ohm: V3V3 > 6,0 V nach   5.1 us, > 6,5 V nach   5.8 us, Spitze bis 0,2 ms 15.4 V, nach 1 ms V3V3 20.2 V / V5V 17.2 V, Quelle bis  61 A
+  42 V, 2.0 m, U401-Diode 1.0 Ohm: V3V3 > 6,0 V nach   8.7 us, > 6,5 V nach  10.1 us, Spitze bis 0,2 ms 11.3 V, nach 1 ms V3V3 15.7 V / V5V 13.0 V, Quelle bis  54 A
+  42 V, 2.0 m, U401-Diode 3.0 Ohm: V3V3 > 6,0 V nach  18.9 us, > 6,5 V nach  23.6 us, Spitze bis 0,2 ms  8.1 V, nach 1 ms V3V3 10.6 V / V5V  8.7 V, Quelle bis  50 A
+0,2-mm-Bahn F.Cu 70 um: I2t 15.8 A2s -> 54 A 5.4 ms, 109 A 1.3 ms
+42 V ueber  1000 Ohm in den ADC-Pin (3,3+0,6 V): 38.1 mA, 1.45 W
+42 V ueber 10000 Ohm in den ADC-Pin (3,3+0,6 V): 3.8 mA, 0.15 W

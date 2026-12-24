@@ -1,0 +1,5 @@
+/homemy/shutdown, Linux haengt: Hauptschalter aus nach 611 s, Ereignisse [(0.0, 'MOTION_STOPPED_PLANNED'), (0.5, 'HEARTBEAT_LOST'), (5.5, 'RECORDING_SAVED'), (600.5, 'LINUX_LOST_POWEROFF'), (605.5, 'RECORDING_SAVED'), (610.5, 'POWER_OFF')]
+Motion-Bus 40 -> 12 V, 4,33 mF, 12 Gelenke 5 mA je 36 V: 1.43 s
+Motion-Bus 40 -> 12 V, 4,33 mF, 12 Gelenke 18 mA je 36 V: 0.40 s
+Motion-Bus 40 -> 12 V, 4,33 mF, 25 W: 0.13 s
+Motion-Bus 40 -> 12 V, 4,33 mF, 50 W: 0.06 s

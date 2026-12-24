@@ -1,0 +1,51 @@
+F.Cu
+    NT1: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT2: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT3: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT4: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT5: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT6: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT7: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT8: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, gezeichnete Brücke 200 mm2
+    NT9: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 2.00 mm, gezeichnete Brücke 8 mm2
+    NT10: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 2.00 mm, gezeichnete Brücke 8 mm2
+    Spalte schmaler als 0.05 mm (Fläche > 0,001 mm2): 8; größte: [(130.14, 192.17, 'L~0.97', 'B~0.040'), (41.18, 243.22, 'L~0.47', 'B~0.023'), (274.41, 230.56, 'L~0.32', 'B~0.011'), (175.37, 99.56, 'L~0.20', 'B~0.014'), (268.08, 228.1, 'L~0.22', 'B~0.009')]
+    Spalte schmaler als 0.10 mm (Fläche > 0,001 mm2): 23; größte: [(131.15, 193.53, 'L~1.35', 'B~0.053'), (130.1, 192.13, 'L~1.04', 'B~0.043'), (24.39, 242.24, 'L~0.59', 'B~0.059'), (272.42, 230.13, 'L~0.45', 'B~0.033'), (194.19, 209.07, 'L~0.32', 'B~0.039')]
+    Spalte schmaler als 0.15 mm (Fläche > 0,001 mm2): 103; größte: [(131.15, 193.53, 'L~1.35', 'B~0.053'), (24.39, 242.29, 'L~0.65', 'B~0.068'), (130.1, 192.13, 'L~1.04', 'B~0.043'), (143.92, 210.48, 'L~0.71', 'B~0.058'), (186.14, 235.18, 'L~0.61', 'B~0.067')]
+In1
+    NT1: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT2: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT3: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT4: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT5: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT6: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT7: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT8: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    Spalte schmaler als 0.05 mm (Fläche > 0,001 mm2): 3; größte: [(110.4, 97.8, 'L~0.32', 'B~0.009'), (191.65, 210.89, 'L~0.11', 'B~0.011'), (120.28, 160.92, 'L~10.54', 'B~0.000')]
+    Spalte schmaler als 0.10 mm (Fläche > 0,001 mm2): 8; größte: [(110.41, 97.8, 'L~0.48', 'B~0.013'), (184.35, 255.0, 'L~0.23', 'B~0.020'), (181.81, 255.0, 'L~0.23', 'B~0.020'), (182.37, 95.54, 'L~16.30', 'B~0.000'), (191.65, 210.86, 'L~0.25', 'B~0.011')]
+    Spalte schmaler als 0.15 mm (Fläche > 0,001 mm2): 14; größte: [(110.42, 97.8, 'L~0.65', 'B~0.018'), (206.38, 228.0, 'L~0.38', 'B~0.024'), (4.38, 201.42, 'L~0.22', 'B~0.023'), (184.35, 255.0, 'L~0.23', 'B~0.020'), (181.81, 255.0, 'L~0.23', 'B~0.020')]
+In2
+    NT1: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT2: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT3: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT4: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT5: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT6: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT7: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT8: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    Spalte schmaler als 0.05 mm (Fläche > 0,001 mm2): 1; größte: [(40.36, 45.73, 'L~0.16', 'B~0.010')]
+    Spalte schmaler als 0.10 mm (Fläche > 0,001 mm2): 2; größte: [(40.35, 45.7, 'L~0.52', 'B~0.013'), (179.57, 208.88, 'L~0.12', 'B~0.008')]
+    Spalte schmaler als 0.15 mm (Fläche > 0,001 mm2): 7; größte: [(40.36, 45.72, 'L~0.58', 'B~0.023'), (206.51, 218.24, 'L~0.27', 'B~0.022'), (122.55, 173.03, 'L~0.33', 'B~0.018'), (122.55, 162.39, 'L~0.26', 'B~0.023'), (179.55, 208.87, 'L~0.18', 'B~0.015')]
+B.Cu
+    NT1: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT2: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT3: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT4: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT5: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT6: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT7: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    NT8: Abstand 0.0000, gemeinsame Fläche 0.00000 mm2, gemeinsame Kante 10.00 mm, keine Brücke
+    Spalte schmaler als 0.05 mm (Fläche > 0,001 mm2): 0; größte: []
+    Spalte schmaler als 0.10 mm (Fläche > 0,001 mm2): 5; größte: [(184.35, 255.0, 'L~0.23', 'B~0.020'), (181.81, 255.0, 'L~0.23', 'B~0.020'), (133.0, 250.81, 'L~0.23', 'B~0.019'), (170.91, 226.0, 'L~31.80', 'B~0.000'), (245.16, 216.66, 'L~0.27', 'B~0.009')]
+    Spalte schmaler als 0.15 mm (Fläche > 0,001 mm2): 12; größte: [(224.11, 224.25, 'L~1.77', 'B~0.090'), (193.71, 213.75, 'L~0.77', 'B~0.077'), (133.0, 250.82, 'L~0.24', 'B~0.022'), (181.81, 255.0, 'L~0.23', 'B~0.020'), (184.35, 255.0, 'L~0.23', 'B~0.020')]
+Paste auf Plätzen ohne Bauteil: {'R243': 2, 'NT9': 2, 'R415': 2, 'C244': 2, 'NT10': 2, 'R244': 2}

@@ -1,0 +1,12 @@
+heute      KS_HART  typ     Strom max   0.5 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.010 J, Pmax   19 W, Bus auf 97 % nach 8.15 ms, Bus max 41.5 V, Akkueingang min 42.0 V, I2t 0.00 A2s
+heute      KS_HART  schnell Strom max   1.1 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.010 J, Pmax   38 W, Bus auf 97 % nach 4.31 ms, Bus max 41.5 V, Akkueingang min 42.0 V, I2t 0.00 A2s
+heute      KS_WEICH typ     Strom max   0.5 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.010 J, Pmax   19 W, Bus auf 97 % nach 8.15 ms, Bus max 41.5 V, Akkueingang min 42.0 V, I2t 0.00 A2s
+heute      KS_WEICH schnell Strom max   1.1 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.010 J, Pmax   38 W, Bus auf 97 % nach 4.31 ms, Bus max 41.5 V, Akkueingang min 41.9 V, I2t 0.00 A2s
+K4 220 uF  KS_HART  typ     Strom max   8.2 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.189 J, Pmax  252 W, Bus auf 97 % nach 8.36 ms, Bus max 41.5 V, Akkueingang min 41.8 V, I2t 0.05 A2s
+K4 220 uF  KS_HART  schnell Strom max  15.7 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.179 J, Pmax  438 W, Bus auf 97 % nach 4.45 ms, Bus max 41.5 V, Akkueingang min 41.6 V, I2t 0.10 A2s
+K4 220 uF  KS_WEICH typ     Strom max   8.0 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.187 J, Pmax  244 W, Bus auf 97 % nach 8.37 ms, Bus max 41.5 V, Akkueingang min 41.3 V, I2t 0.05 A2s
+K4 220 uF  KS_WEICH schnell Strom max  15.2 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.174 J, Pmax  413 W, Bus auf 97 % nach 4.47 ms, Bus max 41.5 V, Akkueingang min 40.7 V, I2t 0.09 A2s
+K4 264 uF  KS_HART  typ     Strom max   9.5 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.223 J, Pmax  289 W, Bus auf 97 % nach 8.38 ms, Bus max 41.5 V, Akkueingang min 41.8 V, I2t 0.07 A2s
+K4 264 uF  KS_HART  schnell Strom max  18.0 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.209 J, Pmax  493 W, Bus auf 97 % nach 4.47 ms, Bus max 41.5 V, Akkueingang min 41.6 V, I2t 0.13 A2s
+K4 264 uF  KS_WEICH typ     Strom max   9.3 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.219 J, Pmax  278 W, Bus auf 97 % nach 8.39 ms, Bus max 41.5 V, Akkueingang min 41.2 V, I2t 0.06 A2s
+K4 264 uF  KS_WEICH schnell Strom max  17.4 A, zurück  -0.0 A, Energie Q1..Q3 zusammen 0.202 J, Pmax  462 W, Bus auf 97 % nach 4.48 ms, Bus max 41.5 V, Akkueingang min 40.6 V, I2t 0.13 A2s

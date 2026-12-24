@@ -1,0 +1,10 @@
+original : Linux geordnet fertig in 0 von 18 Laeufen
+    Dienst endet 0.02 s nach poweroff: Hauptschalter aus 1.64 bis 1.84 s nach dem letzten Lebenszeichen (8 Laeufe)
+    Dienst endet 0.5 s nach poweroff: Hauptschalter aus 1.22 bis 1.35 s nach dem letzten Lebenszeichen (4 Laeufe)
+    Dienst endet 2 s nach poweroff: Hauptschalter aus 0.41 bis 0.50 s nach dem letzten Lebenszeichen (4 Laeufe)
+    Dienst endet 5 s nach poweroff: Hauptschalter aus 0.42 bis 0.46 s nach dem letzten Lebenszeichen (2 Laeufe)
+n35 : Linux geordnet fertig in 15 von 18 Laeufen
+    Dienst endet 0.02 s nach poweroff: Hauptschalter aus 1.69 bis 30.60 s nach dem letzten Lebenszeichen (8 Laeufe)
+    Dienst endet 0.5 s nach poweroff: Hauptschalter aus 12.19 bis 28.96 s nach dem letzten Lebenszeichen (4 Laeufe)
+    Dienst endet 2 s nach poweroff: Hauptschalter aus 12.23 bis 32.02 s nach dem letzten Lebenszeichen (4 Laeufe)
+    Dienst endet 5 s nach poweroff: Hauptschalter aus 11.01 bis 19.92 s nach dem letzten Lebenszeichen (2 Laeufe)

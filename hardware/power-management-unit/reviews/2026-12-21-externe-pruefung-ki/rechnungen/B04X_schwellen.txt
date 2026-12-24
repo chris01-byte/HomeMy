@@ -1,0 +1,42 @@
+1) Unterspannung (R25 523k, R26 10k1; Leckstrom I(UVLO) 0/0,05/0,2 uA)
+   fallend   ohne C6                                              min 28.00  typ 29.06  max 30.50 V
+   fallend   C6 2,1 MOhm (100 MOhm*uF bei 25 °C, Mindestwert)     min 28.13  typ 29.19  max 30.64 V
+   fallend   C6 1 MOhm (Annahme E2d des Entwurfs)                 min 28.27  typ 29.34  max 30.80 V
+   fallend   C6 0,2 MOhm (Annahme des ersten Prüfers für 85 °C)   min 29.39  typ 30.49  max 32.00 V
+   steigend  ohne C6                                              min 30.73  typ 31.70  max 33.52 V
+   steigend  C6 2,1 MOhm (100 MOhm*uF bei 25 °C, Mindestwert)     min 30.87  typ 31.84  max 33.68 V
+   steigend  C6 1 MOhm (Annahme E2d des Entwurfs)                 min 31.03  typ 32.01  max 33.85 V
+   steigend  C6 0,2 MOhm (Annahme des ersten Prüfers für 85 °C)   min 32.25  typ 33.26  max 35.17 V
+
+   Verzögerung mit der gemessenen Kennlinie C(U) von C6
+   C6 bei 0,55...0,80 V: 42.6...40.6 uF (Nennwert 47 uF)
+   Einbruch 42 -> 10 V: min 0.12  typ 0.21  max 0.32 s
+   Einbruch 42 -> 25 V: min 0.30  typ 0.60  max 0.97 s
+   Einbruch 36 -> 20 V: min 0.12  typ 0.24  max 0.39 s
+   Einbruch 36 -> 27 V: min 0.27  typ 0.62  max 1.20 s
+   Einbruch 33 -> 28 V: min 0.21  typ 0.66  max 2.11 s
+   Einbruch 42 ->  0 V: min 0.08  typ 0.15  max 0.23 s
+   Freigabe nach dem Anstecken (C6 leer): 42 V min 0.36 typ 0.61 max 0.94 s; 33 V typ 1.38 s
+
+2) Überspannung (R27 732k, R28 10k0)
+   steigend  min 43.19  typ 44.56  max 47.12 V
+   fallend   min 39.35  typ 40.85  max 42.87 V
+
+3) Überstrom
+   Shunt min/max (±1 %, ±100 ppm/K x 85 K): 0.4908 / 0.5092 mOhm
+   Gleichung 3: 79.8 A
+   linear ungünstigst 61.3 / 79.8 / 102.5 A (Schwelle 1,08/1,20(Gl. 3)/1,32 V, Verstärkung 97/90/82, Offset ∓2,1 mV)
+   C3 mit Toleranz, Drift, Temperatur und Feuchte: 28.0 / 33,0 / 39.1 uF
+   bis FLT   min 0.317 typ 0.457 max 0.803 s
+   bis HGATE min 0.337 typ 0.502 max 0.956 s
+
+4) Kurzschluss
+   min 52.08 mV -> 102.3 A
+   typ 60.15 mV -> 120.3 A
+   max 65.80 mV -> 134.1 A
+   Mit der Schwelle 1 kOhm -> 31 mV typ (S. 7) folgt derselbe Vorstrom von 11 uA; Bild 7-7 legt HV_SCP und LV_SCP an denselben Pin mit derselben Stromsenke.
+
+5) Systembuskapazität C408-C410 mit der TDK-Kennlinie
+   bei 42 V 1.86 uF je Stück, zusammen 5.58 uF (erster Prüfer: 6,3 uF); Ladung 0-42 V 141 uC je Stück = ladungsgleich 3.36 uF, Energie 2.49 mJ je Stück
+
+6) Ladepumpe C2: Empfehlung 10 x Summe Ciss = 1.44 uF typ (6 x 24,0 nF), 2.02 uF max (6 x 33,6 nF)

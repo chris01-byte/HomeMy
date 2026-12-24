@@ -1,0 +1,127 @@
+== S01-01  MOTION_ENABLE vor dem ersten Takt ==
+  Durchsuchen 300 ms, 2 Lebenszeichen READY          Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach 20 ms; ENABLED nach 80 ms; gesperrt nach -; Endzustand ENABLED
+  Durchsuchen 1000 ms, 2 Lebenszeichen READY         Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach 20 ms; ENABLED nach 80 ms; gesperrt nach -; Endzustand ENABLED
+  Durchsuchen 3000 ms, 2 Lebenszeichen READY         Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach 20 ms; ENABLED nach 80 ms; gesperrt nach -; Endzustand ENABLED
+  nur 1 Lebenszeichen                                Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach 20 ms; ENABLED nach 80 ms; gesperrt nach -; Endzustand ENABLED
+  kein Lebenszeichen in der Schlange                 Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach -; ENABLED nach -; gesperrt nach 0 ms; Endzustand LOCKED
+  Linux meldet SELF_TEST                             Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach -; ENABLED nach -; gesperrt nach 0 ms; Endzustand LOCKED
+  Not-Halt offen                                     Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach -; ENABLED nach -; gesperrt nach 0 ms; Endzustand LOCKED
+  kein gültiger Einstellungssatz                    Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach -; ENABLED nach -; gesperrt nach 0 ms; Endzustand LOCKED
+  MOTION_FLT_N low (U5-Startfilter, rund 0,25 s)     Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach -; ENABLED nach -; gesperrt nach 0 ms; Endzustand LOCKED
+  Laden mit 5 A                                      Antwort ANGENOMMEN (Grund 0); Gate-Anforderung nach -; ENABLED nach -; gesperrt nach 0 ms; Endzustand LOCKED
+  Gegenprobe: derselbe Befehl in der Runde nach dem ersten Takt
+    Durchsuchen  100 ms: Antwort 2, Grund 11
+    Durchsuchen  400 ms: Antwort 2, Grund 11
+    Durchsuchen  700 ms: Antwort 0, Grund 0  (Startverzögerung zählt ab dem Aufruf von pmu_app_init und ist hier schon abgelaufen)
+    Durchsuchen 1000 ms: Antwort 0, Grund 0  (Startverzögerung zählt ab dem Aufruf von pmu_app_init und ist hier schon abgelaufen)
+== S01-01  Ablauf mit dem Linux-Dienst (3 x 0,3 s) nach PMU_RESTART ==
+  t_can = CAN der PMU wieder an, t1 = erste Runde; Zeiten ab dem Neustart. F = Dienst meldet Fehlschlag, Motion geht trotzdem an
+  t_can 350, t1  650 ms:  o o o o o o o . . . . . . . . .
+  t_can 350, t1 1150 ms:  F F F o o o o o o o o o . . . .
+  t_can 350, t1 1850 ms:  F F F F F F F F F F o o o o o o
+  t_can 350, t1 3350 ms:  F F F F F F F F F F F F F F F F
+  t_can 600, t1  900 ms:  F o o o o o o o o . . . . . . .
+  t_can 600, t1 1400 ms:  F F F F F F o o o o o o o o . .
+  t_can 600, t1 2100 ms:  F F F F F F F F F F F F F o o o
+  t_can 600, t1 3600 ms:  F F F F F F F F F F F F F F F F
+  Spalten: Befehl 0, 100, ... 1500 ms nach dem Neustart; o = an und Dienst bekommt Antwort, r = abgelehnt, L = Latch nicht gesetzt (WDO gerade low), . = nach der ersten Runde
+== S01-02  Einstellungen, die Abläufe abbrechen ==
+  a) idle_poweroff_min = 1, Station, Laden mit 5 A, Linux READY
+    WRITE 0x040B = 1 -> Status 0, aktiv 1
+    Laden erkannt nach 500 ms; IDLE_POWEROFF nach 61010 ms; Hauptschalter aus nach 151010 ms
+  b) dieselbe Einstellung, Robotersoftware fragt Update während des Leerlaufs an: idle zählt weiter, wenn update aktiv ist
+    idle_poweroff_min = 10, Update beginnt nach 9,5 min Leerlauf: IDLE_POWEROFF 30000 ms nach dem Beginn, PMU-Zustand danach SHUTTING_DOWN
+  c) uv_shutdown_mv = 37800 bei 37,0 V (2 A, 80 mOhm), Linux meldet sich erst nach 30 s
+    WRITE 0x010C = 40800 -> Status 0, aktiv 40800
+    WRITE 0x0101 = 38000 -> Status 0, aktiv 38000
+    WRITE 0x0103 = 37900 -> Status 0, aktiv 37900
+    WRITE 0x0105 = 37800 -> Status 0, aktiv 37800
+    Operation 7 -> Status 0, Wert 2
+    UV_SHUTDOWN nach 5000 ms ab Start der Firmware, Hauptschalter aus nach 15000 ms; Lebenszeichen von Linux bis dahin: keins
+  d) shutdown_timeout_s = 10 und poweroff_after_ready_ms = 60000
+    WRITE 0x0405 = 9000 -> Status 0, aktiv 9000
+    WRITE 0x0403 = 10 -> Status 0, aktiv 10
+    WRITE 0x0404 = 60000 -> Status 0, aktiv 60000
+    POWEROFF_READY nach 5 s; Hauptschalter aus 10000 ms nach der Anforderung, SHUTDOWN_TIMEOUT gemeldet: 1
+  e) Startwerte, dieselben Fälle: idle_poweroff_min 0 -> keine Abschaltung; uv_shutdown 31,5 V bei 37,0 V -> keine
+== S01-04  Protokoll der Stopps ==
+  Zustand ENABLED
+  MOTION_STOP_NOW: neue Protokolleinträge 0, Zustand LOCKED
+  MOTION_STOP_PLANNED (0x02)   Ereignisse: MOTION_STOPPED_PLANNED(0)
+    letzter Eintrag im Flash: Eintrag 5 MOTION_STOPPED_PLANNED, Bytes 16-31: 40 9c c8 00 3d 9c 3d 9c 00 00 5e 01 5e 01 2c 01
+  Laden beginnt                Ereignisse: CHARGING_START(2000) MOTION_STOPPED_PLANNED(0)
+    letzter Eintrag im Flash: Eintrag 6 MOTION_STOPPED_PLANNED, Bytes 16-31: 40 9c c8 00 3d 9c 3d 9c 00 00 5e 01 5e 01 2c 01
+  Temperatur Stufe 2 (72 °C)  Ereignisse: T_WARN(720) T_STOP(720) MOTION_STOPPED_PLANNED(0)
+    letzter Eintrag im Flash: Eintrag 7 MOTION_STOPPED_PLANNED, Bytes 16-31: 40 9c c8 00 3d 9c 3d 9c 00 00 d0 02 d0 02 2c 01
+  SHUTDOWN_REQUEST von Linux   Ereignisse: MOTION_STOPPED_PLANNED(0)
+    letzter Eintrag im Flash: Eintrag 5 MOTION_STOPPED_PLANNED, Bytes 16-31: 40 9c c8 00 3d 9c 3d 9c 00 00 5e 01 5e 01 2c 01
+  Linux SHUTTING_DOWN          Ereignisse: MOTION_STOPPED_PLANNED(0)
+    letzter Eintrag im Flash: Eintrag 5 MOTION_STOPPED_PLANNED, Bytes 16-31: 40 9c c8 00 3d 9c 3d 9c 00 00 5e 01 5e 01 2c 01
+  Unterspannung Stufe 3        Ereignisse: UV_DOCK(31460) UV_SHUTDOWN(31460)
+    letzter Eintrag im Flash: Eintrag 6 UV_SHUTDOWN, Bytes 16-31: 44 7a c8 00 47 7a 47 7a 00 00 5e 01 5e 01 2c 01
+  Abschalten durch Linux: POWER_OFF Wert 0
+    POWER_OFF im Flash: Eintrag 5 POWER_OFF, Bytes 16-31: 40 9c c8 00 3d 9c 00 00 00 00 5e 01 5e 01 2c 01
+== S01-04  OV_WARN beim Bremsen (Kernfunktion pmu_monitor_update, 10-ms-Takt, ADC-Mittel aus 4 Werten in 0,1 ms) ==
+  Buskapazität 4.6 mF; Zahl der OV_WARN-Einträge je 3 s Bremsen
+     Fehler:  +0.0%  +0.5%  +1.0%  +1.2%  +1.5%  +1.8%  +2.0%  +2.2%  +2.5%
+      0.5 A:      0      0      0      0     64     85     85     82     25
+      1.0 A:      0      0      0      4     70     80     80     80     22
+      3.0 A:      0      0      0      0     70     89     89     84     20
+      6.0 A:      0      0      0      0     52     52     52     52     20
+      8.6 A:      0      0      0      3     71    123    123     85     22
+  Buskapazität 9.0 mF; Zahl der OV_WARN-Einträge je 3 s Bremsen
+     Fehler:  +0.0%  +0.5%  +1.0%  +1.2%  +1.5%  +1.8%  +2.0%  +2.2%  +2.5%
+      0.5 A:      0      0      0      5     36     36     36     36     22
+      1.0 A:      0      0      0      7     73     98     98     84     19
+      3.0 A:      0      0      0      5     16     17     17     17     17
+      6.0 A:      0      0      0      6     73     90     90     82     21
+      8.6 A:      0      0      0      8     70     70     70     70     21
+== S05-02  Sammelbefehle bei freigegebenen Antrieben, Schalter protection_change_motion_off = 1 ==
+    WRITE 0x040C = 1 -> Status 0, aktiv 1
+    WRITE 0x0201 = 25000 -> Status 0, aktiv 25000
+    WRITE 0x0203 = 30000 -> Status 0, aktiv 30000
+    Operation 7 -> Status 0, Wert 2
+  Zustand ENABLED
+    WRITE 0x0203 = 50000 -> Status 6, aktiv 30000
+  RESTORE_START:
+    Operation 9 -> Status 0, Wert 3
+    danach i_stop = 50000 mA, i_warn = 45000 mA, Schalter = 0, Zustand ENABLED
+    WRITE 0x0203 = 56000 -> Status 0, aktiv 56000
+  REVERT_ALL (gespeichert 30 A, Schalter 1):
+    Operation 8 -> Status 0, Wert 3
+    danach i_stop = 30000 mA, Schalter = 1
+    WRITE 0x0203 = 50000 -> Status 6, aktiv 30000
+  Der Schalter selbst (Klasse betrieb) lässt sich bei laufenden Antrieben ausschalten:
+    WRITE 0x040C = 0 -> Status 0, aktiv 0
+    WRITE 0x0203 = 50000 -> Status 0, aktiv 50000
+  Zustand am Ende ENABLED
+  Folge für den Abgleich: Motion-ADC +4,9 % Fehler, abgeglichen (gain 953289 ppm); Bremsen mit 43,0 V am Bus
+    WRITE 0x0603 = 953289 -> Status 0, aktiv 953289
+    vorher: angezeigt 42996 mV, Zustand ENABLED
+    Operation 9 -> Status 0, Wert 1
+    nachher: angezeigt 41124 mV, Zustand LOCKED
+         2110 ms  PARAM_CHANGED            Stufe 0  Wert 1539
+         2110 ms  PARAM_DEFAULTS_RESTORED  Stufe 0  Wert 0
+         2110 ms  OV_WARN                  Stufe 1  Wert 45103
+         2110 ms  OV_STOP                  Stufe 2  Wert 45103
+  Folge für den Hall-Nullpunkt: Sensor-Nullpunkt 1692 mV, abgeglichen; kein Laden
+    WRITE 0x0506 = 1692 -> Status 0, aktiv 1692
+    vorher: Ladestrom 0 mA, Zustand ENABLED
+    Operation 9 -> Status 0, Wert 1
+    nachher: Ladestrom 318 mA, Zustand LOCKED
+      PARAM_DEFAULTS_RESTORED(0)
+      CHARGING_START(318)
+      MOTION_STOPPED_PLANNED(1)
+== S05-04  LED bei Akkuwarnung und Betrieb ohne Hall-Sensor ==
+  34.0 V: Stufe 0, Bitten 0x00, LED READY
+  33.2 V: Stufe 1, Bitten 0x10, LED READY
+  32.5 V: Stufe 2, Bitten 0x14, LED READY
+  47 A: Stromstufe 1, LED READY
+  ohne Sensor (0 V): Antwort 2, Grund 15, HALL_SIGNAL_INVALID aktiv 1, LED FAULT
+    WRITE 0x0504 = 100 -> Status 0, aktiv 100
+  ohne Sensor (0 V), hall_valid_min_mv = 100: Antwort 2, Grund 15, HALL_SIGNAL_INVALID aktiv 1, LED FAULT
+== S05-06  Stopp bei 45,0 V und 50 A; Abschalten ohne Lebenszeichen ==
+  45,2 V: gesperrt nach 0 ms, Zustand LOCKED, Ereignisse: OV_WARN OV_STOP
+  51 A: gesperrt nach 1990 ms, Ereignisse: I_WARN I_STOP  (kein STOPPING_PLANNED, kein MOTION_STOPPED_PLANNED)
+  Linux nie da: LINUX_START_TIMEOUT nach 120000 ms, nach 4 h eingeschaltet: ja
+  Linux fällt nach 5 s aus: LINUX_LOST_POWEROFF nach 605420 ms, aus nach 615420 ms

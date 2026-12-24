@@ -51,6 +51,16 @@ def harness():
 
         return bridge, seen, spin
 
+    def real_source():
+        """Stand-in for the PMU chain: sends the true emergency-stop signal, which is pressed."""
+        node = rclpy.create_node("pmu_bridge", context=context)
+        publisher = node.create_publisher(Bool, "/homemy/safety/estop", 10)
+        node.create_timer(0.1, lambda: publisher.publish(Bool(data=True)))
+        executor.add_node(node)
+        nodes.append(node)
+        return node
+
+    start.real_source, start.nodes = real_source, nodes
     yield start
     executor.shutdown()
     for node in nodes:
@@ -60,7 +70,7 @@ def harness():
 
 def test_bridge_reports_ready_and_a_released_emergency_stop(harness):
     _bridge, seen, spin = harness()
-    spin(1.0)
+    spin(1.6)
     assert seen["state"] and set(seen["state"]) == {"READY"}
     assert len(seen["estop"]) >= 3 and set(seen["estop"]) == {False}
 
@@ -80,6 +90,47 @@ def test_values_can_be_set_by_hand_and_invalid_ones_are_refused(harness):
     assert not refused[0].successful
     spin(0.3)
     assert seen["state"][-1] == "FAULT"
+
+
+def test_bridge_says_nothing_when_the_real_source_is_there(harness):
+    """robot.launch.py always starts the bridge. Beside the PMU chain its fixed "not pressed" and "READY" took turns with
+    the truth on the same topics (measured 2026-12-24: 25 of 50 messages while the emergency stop was pressed)."""
+    harness.real_source()
+    _bridge, seen, spin = harness()
+    spin(2.0)
+    assert seen["state"] == [] and set(seen["estop"]) == {True}
+
+
+def test_bridge_falls_silent_for_good_when_the_real_source_comes_later(harness):
+    bridge, seen, spin = harness()
+    spin(1.2)
+    assert set(seen["estop"]) == {False}
+    real = harness.real_source()
+    spin(1.0)
+    seen["state"].clear()
+    seen["estop"].clear()
+    spin(1.5)
+    assert seen["state"] == [] and set(seen["estop"]) == {True}
+    assert bridge.count_publishers("/homemy/lifecycle/state") == 0        # nor does a latched READY wait for latecomers
+    refused = bridge.set_parameters([Parameter("state", value="READY")])
+    assert not refused[0].successful
+    harness.nodes.remove(real)
+    real.destroy_node()                                                   # the PMU chain dies: nobody knows, nobody speaks
+    spin(0.5)                                                             # its last message may still be on its way
+    seen["estop"].clear()
+    spin(1.5)
+    assert seen == {"state": [], "estop": []}
+
+
+def test_bridge_is_not_silenced_by_its_own_predecessor(harness):
+    """After a crash the dead process stays listed for a while under the same name."""
+    harness()
+    _bridge, seen, spin = harness()
+    spin(1.0)
+    seen["state"].clear()
+    seen["estop"].clear()
+    spin(1.5)
+    assert seen["state"] and seen["estop"]
 
 
 def test_bridge_refuses_to_start_with_an_unknown_state(harness):

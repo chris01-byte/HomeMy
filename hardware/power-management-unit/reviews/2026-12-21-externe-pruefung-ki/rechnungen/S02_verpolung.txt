@@ -1,0 +1,18 @@
+1) Verpolt am Netzteil 36 V, Strombegrenzung I_lim (Prüfstand B1: 1,0 A):
+   I_lim 1.00 A: Spannung bricht auf -1.04 V zusammen; U1 (VS, CS-) führt rund 928 mA (kein zulässiger Rückstrom, Grenze -1 V); U11 je Pin 24 mA (Grenze 5 mA)
+   I_lim 0.10 A: Spannung bricht auf -0.91 V zusammen; U1 (VS, CS-) führt rund 67 mA (kein zulässiger Rückstrom, Grenze -1 V); U11 je Pin 11 mA (Grenze 5 mA)
+   I_lim 0.02 A: Spannung bricht auf -0.86 V zusammen; U1 (VS, CS-) führt rund 1 mA (kein zulässiger Rückstrom, Grenze -1 V); U11 je Pin 6 mA (Grenze 5 mA)
+   Ruhestrom der richtig gepolten Platine im Zustand AUS höchstens 0,6 mA (S02_lagerung_j22.txt): der erste Anschluss gelingt schon mit 20 mA Begrenzung; Verpolung oder Schluss zeigt sich dann ohne Zerstörung.
+2) Verpolt am Akku (42 V, 60..100 mOhm):
+   R223/R224/R225: je 4.1 A, 170 W an 0,125-W-Widerständen (0805, rund 5 mg Keramik, 1 J/gK: 1000 K in rund 29 ms) -> verdampfen; U1.VS ohne Vorwiderstand: 68..137 A durch einen Bonddraht (25 µm Cu/Au schmilzt ab 1..2 A), Gehäuse platzt
+   60-A-Sicherung: bei 100 A bleibt sie bis zu Minuten heil (BF1 58 V: 150 % = 90 A mindestens 90 s, 200 % = 120 A 3..100 s); geschützt ist niemand, bis die Bonddrähte offen sind.
+3) Falscher Akku 13s (54,6 V voll) an gleichen Ringkabelschuhen: D1 PTVS1-043C-H bricht bei 48..53 V durch (Tab. S. 2), dynamisch rund 6 mOhm (56 V bei 1 kA)
+   V_BR 48.0 V: 77 A, 3719 W in D1 -> Millisekunden bis zum Durchlegieren, dann Akkukurzschluss über D1 bis zur Sicherung
+   V_BR 50.5 V: 48 A, 2421 W in D1 -> Millisekunden bis zum Durchlegieren, dann Akkukurzschluss über D1 bis zur Sicherung
+   V_BR 53.0 V: 19 A, 988 W in D1 -> Millisekunden bis zum Durchlegieren, dann Akkukurzschluss über D1 bis zur Sicherung
+   14s (58,8 V) oder 48-V-LiFePO4 (57,6..58,4 V): erst recht. Auf der Platine steht keine Spannung, nur "BATT +/-".
+4) Masseklemme des Oszilloskops auf 42 V (TP5 MAIN_COMMON, TP9, Fahne D63, J3/J5), zweite Verbindung zur Schutzerde über USB-UART ohne Isolator an J21.1:
+   Akku: 58 A durch Masseband (0,15 Ohm), Schutzleiter (0,3), USB-Kabel (0,2; AWG28): USB-Masseader schmilzt nach 0.17 s; die 60-A-Sicherung hält 58 A dauernd
+   Zwei Tastköpfe, eine Klemme auf Masse, eine auf TP5 (Messung der Gatespannung): Schluss im Oszilloskop, 42 V / (0,08 + 2 x 0,15) = 111 A
+   Netzteil 1 A: harmlos für Personen, aber LOGIC_GND und NT9 führen den Strom.
+5) Lose oder schräg sitzende Klemme (Übergang R): 50 A -> 0,2 mOhm 0.5 W, 1 mOhm 2.5 W, 5 mOhm 12.5 W; keine Temperaturmessung an J1/J2 (TH20 liegt 53 mm entfernt)

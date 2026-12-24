@@ -1,0 +1,5 @@
+R29    Text um (59.5|105.0), Bauteil (65.0|106.0): Abstand eigenes 3.32 mm, fremdes C7 0.80 mm, R28 0.89 mm
+C206   Text um (33.4|83.0), Bauteil (35.4|81.0): Abstand eigenes 0.53 mm, fremdes C242 0.20 mm, U11 1.10 mm
+R223   Text um (40.0|73.5), Bauteil (38.0|76.5): Abstand eigenes 0.83 mm, fremdes D1 0.58 mm, R224 2.23 mm
+C1     Text um (74.5|97.0), Bauteil (77.0|97.0): Abstand eigenes 0.77 mm, fremdes C2 0.35 mm, C5 0.70 mm
+naeher an fremdem Bauteil: 4  ohne sichtbaren Bezeichner auf F.Silkscreen: ['FID1']

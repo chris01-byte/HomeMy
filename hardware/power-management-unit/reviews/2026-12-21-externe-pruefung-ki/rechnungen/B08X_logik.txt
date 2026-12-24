@@ -1,0 +1,47 @@
+Widerstände an der Kette: R216=10000, R218=1000, R219=100000, R229=10000, R230=10000, R231=10000, R233=10000, R234=100000, R235=100000, R237=10000, R238=1500, R239=220, R240=1000, R39=100000, R401=220, R402=1000, R411=100000, R412=100000, R413=100000, R417=100000
+fehlerfrei: 768 Fälle, 0 Abweichungen von Gate = REQ & Q & AON, Q = 0 sobald eine Bedingung fehlt
+
+Einzelfehler gesamt 121: {'nicht abgefangen': 14, 'HW wirkt': 86, 'nur Firmware': 21}
+
+nicht abgefangen: 14   (HW = nur Hardware, WD = nach Watchdog, FW = Firmware liest IO47/IO42, selbst = Gate ohne Anforderung)
+   offen U61 2                                                                HW X  WD L  FW X  selbst L
+   offen U61 3                                                                HW X  WD L  FW X  selbst L
+   offen U61 4                                                                HW X  WD L  FW X  selbst L
+   offen U61 5                                                                HW X  WD L  FW X  selbst L
+   haengt U61 1                                                               HW H  WD L  FW H  selbst L
+   bruecke MOTION_PERMIT V3V3 U61 Pin 4-5                                     HW H  WD L  FW H  selbst L
+   bruecke V3V3 MOTION_PERMIT U29 Pin 5-6                                     HW H  WD L  FW H  selbst L
+   offen U54 2                                                                HW X  WD X  FW X  selbst X
+   haengt U54 1                                                               HW H  WD H  FW H  selbst H
+   bruecke MOTION_GATE_EN V3V3 U54 Pin 4-5                                    HW H  WD H  FW H  selbst H
+   R_offen R238                                                               HW X  WD L  FW X  selbst L
+   bruecke MOTION_PERMIT_SUPPLY MOTION_PERMIT_CONNECTOR J22/Kabel 1-2         HW H  WD L  FW H  selbst L
+   extern MOTION_PERMIT_CONNECTOR 3.3 J22.2 an 3,3 V                          HW H  WD L  FW H  selbst L
+   extern MOTION_PERMIT_CONNECTOR 5.0 J22.2 an 5 V                            HW H  WD L  FW H  selbst L
+
+nur Firmware: 21   (HW = nur Hardware, WD = nach Watchdog, FW = Firmware liest IO47/IO42, selbst = Gate ohne Anforderung)
+   offen U29 2                                                                HW X  WD X  FW L  selbst L
+   offen U29 4                                                                HW X  WD X  FW L  selbst L
+   offen U29 5                                                                HW X  WD X  FW L  selbst L
+   offen U29 6                                                                HW X  WD L  FW L  selbst L
+   haengt U29 1                                                               HW H  WD H  FW L  selbst L  IO42 = 1 bei IO47 = 0
+   bruecke MOTION_LOCAL_OK V3V3 U29 Pin 4-5                                   HW H  WD H  FW L  selbst L  IO42 = 1 bei IO47 = 0
+   offen U50 1                                                                HW X  WD X  FW L  selbst L
+   offen U50 2                                                                HW X  WD X  FW L  selbst L
+   offen U50 4                                                                HW X  WD X  FW L  selbst L
+   offen U50 5                                                                HW X  WD X  FW L  selbst L
+   haengt U50 1                                                               HW H  WD H  FW L  selbst L  IO42 = 1 bei IO47 = 0
+   bruecke MOTION_CLEAR_N V3V3 U50 Pin 4-5                                    HW H  WD H  FW L  selbst L  IO42 = 1 bei IO47 = 0
+   offen U27 4                                                                HW X  WD X  FW L  selbst L
+   offen U27 5                                                                HW X  WD X  FW L  selbst L
+   offen U27 6                                                                HW X  WD X  FW L  selbst L
+   offen U27 7                                                                HW X  WD X  FW L  selbst L
+   offen U27 8                                                                HW X  WD X  FW L  selbst L
+   haengt U27 1                                                               HW H  WD H  FW L  selbst L  IO42 = 1 bei IO47 = 0
+   bruecke MOTION_ARMED MOTION_CLEAR_N U27 Pin 5-6                            HW X  WD X  FW L  selbst L
+   bruecke MOTION_CLEAR_N V3V3 U27 Pin 6-7                                    HW H  WD H  FW L  selbst L  IO42 = 1 bei IO47 = 0
+   offen U54 3                                                                HW X  WD X  FW L  selbst L
+
+Hardware-Pfad nicht garantiert: 35; davon auch mit Firmware nicht: 14; davon eindeutig IO42 = 1 bei IO47 = 0: 6
+mit je 10 kOhm an den fünf inneren Netzen: 27 bzw. 12; entfallen: U27.5, U27.8, U29.4, U29.5, U50.4, U50.5, U61.4, U61.5
+mit je 47 kOhm an den fünf inneren Netzen: 27 bzw. 12; entfallen: U27.5, U27.8, U29.4, U29.5, U50.4, U50.5, U61.4, U61.5

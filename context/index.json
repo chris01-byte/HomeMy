@@ -107,15 +107,9 @@
       ]
     },
     "pmu": {
-      "when": "GPT Astra PMU core schematic capture, Revision-A prototype, power topology, protection coordination, power controller, or regeneration design",
+      "when": "PMU topology, protection coordination, power controller, regeneration design, or the original Revision-A design brief",
       "files": [
         "hardware/power-management-unit/ASTRA_PCB_HANDOFF.md"
-      ]
-    },
-    "pmu-astra-start": {
-      "when": "starting GPT Astra to create the complete PMU Revision-A KiCad schematic, PCB layout, BOM, calculations, and prototype package",
-      "files": [
-        "hardware/power-management-unit/ASTRA_START_PROMPT.md"
       ]
     },
     "pmu-layout": {
@@ -261,6 +255,158 @@
         "docs/knowledge/arm-integration.md",
         "docs/knowledge/robot-geometry.md",
         "hardware/arm-body-model/README.md"
+      ]
+    },
+    "pmu-board": {
+      "when": "current PMU board (working revision A4, reference revisions A3 and A2, 280 x 260 mm), directory layout, release status, or which PMU files are authoritative",
+      "files": [
+        "hardware/power-management-unit/README.md"
+      ]
+    },
+    "pmu-review": {
+      "when": "PMU cross-review findings GP-01 to GP-25, open layout or circuit corrections, review calculations, or review scripts",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-11-16-rev-a2-gegenpruefung/README.md"
+      ]
+    },
+    "pmu-status": {
+      "when": "PMU status overview, open decisions and missing inputs, work packages for revision A3, proposed component values, simulation feasibility, or fabrication and assembly cost",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/README.md"
+      ]
+    },
+    "pmu-firmware": {
+      "when": "ESP32 firmware requirements for the PMU, software thresholds and parameters",
+      "files": [
+        "hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md"
+      ]
+    },
+    "pmu-firmware-board": {
+      "when": "What the PMU firmware must know about the board: fixed hardware limits, ESP32 pins, measurement ranges",
+      "files": [
+        "hardware/power-management-unit/FIRMWARE_PLATINENDATEN.md"
+      ]
+    },
+    "pmu-can": {
+      "when": "CAN messages between Linux and the PMU: heartbeat, status, measurements, events, commands, parameter access, event log, bulk transfer",
+      "files": [
+        "contracts/hardware/pmu-can-interface.md"
+      ]
+    },
+    "pmu-behavior": {
+      "when": "What the PMU does: shutdown and update sequence, threshold checks, planned and immediate stops, conditions for enabling motion, LED state, failure behavior",
+      "files": [
+        "contracts/hardware/pmu-behavior.md"
+      ]
+    },
+    "pmu-parameters": {
+      "when": "PMU parameter table: ids, units, start values, limits, cross-parameter rules",
+      "files": [
+        "contracts/hardware/pmu-parameters.yaml"
+      ]
+    },
+    "pmu-events": {
+      "when": "PMU event codes, severities and how they are cleared",
+      "files": [
+        "contracts/hardware/pmu-events.yaml"
+      ]
+    },
+    "pmu-firmware-code": {
+      "when": "PMU firmware source in firmware/pmu-esp32: structure, build, host tests, next steps",
+      "files": [
+        "firmware/pmu-esp32/README.md"
+      ]
+    },
+    "pmu-recorder": {
+      "when": "PMU data recorder: fault recordings, trend, flash layout, read services",
+      "files": [
+        "contracts/hardware/pmu-recorder.md"
+      ]
+    },
+    "pmu-service": {
+      "when": "Linux PMU service, browser service page, simulated PMU, service access from the Mac",
+      "files": [
+        "src/homemy_pmu_service/README.md"
+      ]
+    },
+    "pmu-battery": {
+      "when": "PMU charging detection, Hall sensor, state of charge, capacity learning, battery record",
+      "files": [
+        "contracts/hardware/pmu-battery.md"
+      ]
+    },
+    "pmu-update": {
+      "when": "PMU firmware update over CAN, ISO-TP, rollback, update status codes",
+      "files": [
+        "contracts/hardware/pmu-update.md"
+      ]
+    },
+    "pmu-bench": {
+      "when": "PMU bench bring-up, part 1: rules, instruments, stages 0 to 5 (unpowered checks, first firmware flash, main switch, firmware, protection thresholds)",
+      "files": [
+        "hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md"
+      ]
+    },
+    "pmu-bench-2": {
+      "when": "PMU bench bring-up, part 2: stages 6 to 10 (branches, brake chopper, motion switch, high current, battery), removal list, troubleshooting",
+      "files": [
+        "hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md"
+      ]
+    },
+    "pmu-assembly": {
+      "when": "PMU assembly: hand soldering, press-fit, cable plan, connectors and coding, terminators, devices at the cables, checks after installation",
+      "files": [
+        "hardware/power-management-unit/rev-a4-layout-280x260/MONTAGE.md"
+      ]
+    },
+    "pmu-operation": {
+      "when": "Robot operation and limits, LED pictures, charging, storage, recurring PMU checks and what to do after an incident",
+      "files": [
+        "hardware/power-management-unit/rev-a4-layout-280x260/BEDIENUNG.md",
+        "hardware/power-management-unit/rev-a4-layout-280x260/WARTUNG.md"
+      ]
+    },
+    "pmu-linux": {
+      "when": "Linux side of the PMU: service process, local interface, ROS 2 bridge, liveness chain, shutdown and reboot, systemd templates",
+      "files": [
+        "contracts/ros/pmu-linux.md"
+      ]
+    },
+    "motion-control": {
+      "when": "Rules for the motion controller of the robot software: when drives may move, setup after a stop, current and torque limits, supervision, answers to PMU requests",
+      "files": [
+        "contracts/ros/motion-control.md"
+      ]
+    },
+    "lifecycle-manager": {
+      "when": "lifecycle manager: states, checks, fault records, controlled shutdown",
+      "files": [
+        "contracts/ros/lifecycle-manager.md"
+      ]
+    },
+    "pmu-overview": {
+      "when": "overall PMU overview: what the PMU does, power path, protection thresholds, operation, firmware and Linux parts, evidence status, accepted risks, open points, file map",
+      "files": [
+        "hardware/power-management-unit/rev-a4-layout-280x260/GESAMTUEBERSICHT.md"
+      ]
+    },
+    "pmu-external-review": {
+      "when": "external review of the PMU board by a qualified person and an AI agent: review concept with addendum for A4, review package, agent prompt, report template, findings format and comparison, finished AI review of A3",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/README.md",
+        "hardware/power-management-unit/reviews/2026-12-21-externe-pruefung-ki/README.md"
+      ]
+    },
+    "pmu-findings-status": {
+      "when": "what happened to the findings of the AI review: decisions of the project owner, implementation state, open items (not for a person who still reviews independently)",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-12-23-umsetzung-ki-pruefung/README.md"
+      ]
+    },
+    "pmu-fab-quote": {
+      "when": "PMU revision A3 manufacturer query: which PCB makers can build it, calculator prices, assembly, request texts for the manufacturer DFM review",
+      "files": [
+        "hardware/power-management-unit/reviews/2026-12-19-herstelleranfrage-a3/README.md"
       ]
     }
   }

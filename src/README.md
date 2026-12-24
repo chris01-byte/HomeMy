@@ -16,7 +16,9 @@ HomeMy-owned ROS 2 packages for ROS 2 Jazzy. Package names and boundaries follow
 | `homemy_navigation` | slam_toolbox profile for the mapping run | settings from Amadeus at `05439c7` and `940a748` |
 | `homemy_drivebase` | driver of the two ESS23-RS drive motors over RS485; non-moving by default | ported from Amadeus `base_hardware` at `05439c7` |
 | `homemy_state_estimation` | HWT601 IMU: read-only reader and yaw-rate aid for the odometry; fusing it into the odometry is opt-in | reader ported from Amadeus `robot_state_estimation` at `08a4b9a`; yaw-rate aid new |
-| `homemy_boot_manager` | until the PMU exists: a bridge that reports a fixed lifecycle state and a fixed emergency-stop signal | new |
+| `homemy_boot_manager` | lifecycle manager (`boot_manager`, needs the PMU or the simulated one); without a PMU a bridge that reports a fixed lifecycle state and a fixed emergency-stop signal (`lifecycle_bridge`) | new |
+| `homemy_pmu_service` | Linux service of the PMU: CAN, service page in the browser, command line; plain Python without ROS | new |
+| `homemy_pmu_bridge` | the PMU service on ROS 2: state, faults, emergency-stop loop, services | new |
 | `homemy_simulation` | test stand (simulated drive, LiDAR, odometry, IMU), simulated controller and operator, synthetic map; simulation only | test stand ported from the Amadeus test stand at `940a748`; rest new |
 | `homemy_bringup` | launch profiles `app_backend`, `app_sim`, `drive_sim`; end-to-end tests | new |
 
@@ -36,10 +38,16 @@ Target platform: Ubuntu 24.04 with ROS 2 Jazzy ([decision](../docs/decisions/202
 - homemy_core: hardware-independent mission and state logic.
 - homemy_capability_name: one bounded sensor, actuator, perception, or integration capability per package.
 
+## Present Packages
+
+- homemy_pmu_service: Linux-side PMU service and browser service page (plain Python, not a ROS 2 package; simulation path `firmware/pmu-esp32/sim`).
+- homemy_boot_manager: lifecycle manager, ROS 2 (`contracts/ros/lifecycle-manager.md`); real-hardware impact: reports READY/OPERATING to the PMU and powers the computer off.
+- homemy_pmu_bridge: ROS 2 (Jazzy) node between the robot software and homemy_pmu_service (`contracts/ros/pmu-linux.md`); real-hardware impact: may request motion enable through the PMU.
+
 ## Appliance Roles Planned
 
-- homemy_boot_manager: lifecycle state machine, bounded health checks, and customer-mode readiness decision. It publishes the lifecycle state that the ESP32 shows on the LED strip. Today the package holds only the bridge.
-- homemy_power_link: heartbeat and lifecycle state to the ESP32 in the power management unit, which drives the LED strip. Error code, message, and next action reach the app, not a display.
+- homemy_boot_manager: lifecycle state machine, bounded health checks, and customer-mode readiness decision. It publishes the lifecycle state that the ESP32 shows on the LED strip. Implemented; tested with the simulated PMU only.
+- homemy_power_link: heartbeat and lifecycle state to the ESP32 in the power management unit, which drives the LED strip. Done by homemy_pmu_service and homemy_pmu_bridge. Error code, message, and next action reach the app, not a display.
 - homemy_bringup: local stack composition for developer and customer profiles; it must begin in a safe state.
 
 ROS packages expose explicit startup, readiness, failure, and shutdown behavior. They must not require a desktop session, shell startup file, open terminal, or interactive input.

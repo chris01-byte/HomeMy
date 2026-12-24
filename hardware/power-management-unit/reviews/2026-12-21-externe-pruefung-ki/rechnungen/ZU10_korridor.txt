@@ -1,0 +1,40 @@
+In1 freie Streifen (linker Rand x): [53.5, 53.75, 56.25, 56.5, 56.75, 57.0, 57.25, 57.5, 57.75, 58.0, 58.25, 58.5, 58.75, 59.0, 59.25, 59.5, 59.75]
+   x 39.00: ['BATT_SENSED_P Via', 'MAIN_KELVIN_P Via', 'V3V3', 'V3V3 Via']
+   x 40.00: ['BATT_SENSED_P Via', 'V3V3']
+   x 41.00: ['BATT_SENSED_P Via', 'MAIN_KELVIN_N Via', 'V3V3']
+   x 42.00: ['LOGIC_GND Via', 'MAIN_KELVIN_N Via', 'V3V3']
+   x 43.00: ['LOGIC_GND Via', 'V3V3', 'V3V3 Via']
+   x 44.00: ['BATT_SENSED_P Via', 'LOGIC_GND Via', 'V3V3', 'V3V3 Via']
+   x 45.00: ['BATT_SENSED_P Via']
+   x 46.00: ['BATT_SENSED_P Via']
+   x 47.00: ['BATT_SENSED_P Via']
+   x 48.00: ['BATT_SENSED_P Via', 'MAIN_KELVIN_N Via']
+   x 49.00: ['BATT_SENSED_P Via', 'MAIN_KELVIN_N Via']
+   x 50.00: ['BATT_SENSED_P Via']
+   x 51.00: ['BATT_SENSED_P Via']
+   x 52.00: ['BATT_SENSED_P Via']
+   x 53.00: ['BATT_SENSED_P Via']
+In2 freie Streifen (linker Rand x): keiner
+   x 39.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'MAIN_KELVIN_P Via', 'V3V3', 'V3V3 Via']
+   x 40.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 41.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'MAIN_KELVIN_N Via', 'V3V3']
+   x 42.00: ['LOGIC_GND', 'LOGIC_GND Via', 'MAIN_KELVIN_N Via', 'V3V3']
+   x 43.00: ['LOGIC_GND', 'LOGIC_GND Via', 'V3V3', 'V3V3 Via']
+   x 44.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'LOGIC_GND Via', 'V3V3', 'V3V3 Via']
+   x 45.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 46.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 47.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 48.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'MAIN_KELVIN_N Via', 'V3V3']
+   x 49.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'MAIN_KELVIN_N Via', 'V3V3']
+   x 50.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 51.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 52.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+   x 53.00: ['BATT_SENSED_P Via', 'LOGIC_GND', 'V3V3']
+
+Polygonzug statt gerader Streifen: Paarmitte, Breite 0,85 mm + 0,3 mm Abstand je Seite
+  In1 (INA228)               [(34.6, 47), (34.6, 55.0), (40.7, 60.0), (40.7, 74.0)] -> frei
+     kleinster Abstand der Paarmitte zu D1-Pads 3.23 mm, zu den Vias von D1.2 8.80 mm
+  In2 (U1)                   [(35.8, 47), (35.8, 55.0), (40.7, 60.0), (40.7, 76.2), (35.8, 81.6), (35.8, 91.0)] -> ['LOGIC_GND Bahn', 'LOGIC_GND Via (37.4|80.3)', 'V3V3 Via (34.9|82.0)']
+     kleinster Abstand der Paarmitte zu D1-Pads 3.23 mm, zu den Vias von D1.2 8.63 mm
+  In2 (U1), ohne Rueckkehr   [(35.8, 47), (35.8, 55.0), (40.7, 60.0), (40.7, 79.0)] -> frei
+     kleinster Abstand der Paarmitte zu D1-Pads 3.23 mm, zu den Vias von D1.2 8.80 mm

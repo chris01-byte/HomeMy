@@ -1,0 +1,17 @@
+# Template, not installed or tested. Runs only for poweroff (not reboot): tells the PMU that Linux is down; the PMU
+# switches the robot off poweroff_after_ready_ms (10 s) later. The PMU service is already stopped at this point.
+[Unit]
+Description=HomeMy: tell the PMU that Linux is powered off
+DefaultDependencies=no
+After=umount.target
+Before=final.target
+ConditionPathExists=/sys/class/net/can0
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/homemy/src/homemy_pmu_service
+ExecStart=/usr/bin/python3 -m homemy_pmu_service poweroff-ready --can can0
+TimeoutStartSec=5
+
+[Install]
+WantedBy=poweroff.target

@@ -1,0 +1,6 @@
+1 Pause: Fehlerimpuls bei Bildpunkt 72 bis 74, Strom kehrt bei 83 zurück; 5 ms je 62.9 Punkte -> 0.72 bis 0.87 ms
+2 eFuse: Abstand VIN-VOUT steigt ab Bildpunkt 302, Störimpulse (Spur höher als 25 Punkte) bei [303, 304, 317, 318]; 2 us je 100 Punkte
+   erster bis letzter Störimpuls: 0.30 us
+3 LM74912: EN fällt bei 317, HGATE fällt bei 376; 10 us je 100 Punkte -> 5.9 us
+3 LM74912: EN fällt bei 317, DGATE fällt bei 386; 10 us je 100 Punkte -> 6.9 us
+4 LM74930Q1EVM: Kurzschluss bei 355, 20 A bei 373, FLT fällt bei 405, HGATE fällt bei 412; 5 us je 100 Punkte -> FLT 1.60 us, HGATE 1.95 us nach 20 A, FLT 0.35 us vor HGATE

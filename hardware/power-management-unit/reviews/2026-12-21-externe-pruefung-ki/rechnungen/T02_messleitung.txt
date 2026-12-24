@@ -1,0 +1,9 @@
+RSH2.2 – R30.1: 114 mm ({'F.Cu': 3, 'In2.Cu': 111}), 281 mΩ bei 20 °C, Kupfer 0.82 mm³
+Laden des Motion-Busses 0.94 mF auf 36 V: Spitze 93 A, Zeitkonstante 0.35 ms, Wärme in der Bahn 0.43 J, ohne Wärmeabgabe +151 K
+Laden des Motion-Busses 0.94 mF auf 42 V: Spitze 109 A, Zeitkonstante 0.35 ms, Wärme in der Bahn 0.59 J, ohne Wärmeabgabe +208 K
+Laden des Motion-Busses 1.40 mF auf 42 V: Spitze 109 A, Zeitkonstante 0.52 ms, Wärme in der Bahn 0.87 J, ohne Wärmeabgabe +310 K
+Dauerstrom  1 A: 0.3 W (2 W/m)
+Dauerstrom  2 A: 1.1 W (10 W/m)
+Dauerstrom  3 A: 2.5 W (22 W/m)
+Dauerstrom  5 A: 7.0 W (62 W/m)
+Dauerstrom 10 A: 28.1 W (247 W/m)

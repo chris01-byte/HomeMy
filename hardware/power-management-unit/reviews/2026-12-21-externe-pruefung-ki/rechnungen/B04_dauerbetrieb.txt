@@ -1,0 +1,10 @@
+RDSon max bei VGS 9,2 V, 25 °C: 1.05 (gekrümmt) ... 1.09 mOhm (linear)
+  Tj  25 °C: Bank Q1-Q3 (10 V) 0.33 mOhm, Bank Q4-Q6 (9,2 V, linear) 0.36 mOhm; Ziel MAIN-002 heiß <= 2,5 mOhm
+  Tj 100 °C: Bank Q1-Q3 (10 V) 0.53 mOhm, Bank Q4-Q6 (9,2 V, linear) 0.59 mOhm; Ziel MAIN-002 heiß <= 2,5 mOhm
+  Tj 175 °C: Bank Q1-Q3 (10 V) 0.77 mOhm, Bank Q4-Q6 (9,2 V, linear) 0.84 mOhm; Ziel MAIN-002 heiß <= 2,5 mOhm
+   50.0 A (dauernd): je FET 0.48 W, ungünstiger FET 0.79 W, Tj über Lötfahne höchstens 0.08 K; RSH1 1.25 W, Energie in 0,76 s 0.9 J
+  101.4 A (OCP-Obergrenze, bis 0,76 s sicher, darunter unbegrenzt): je FET 1.99 W, ungünstiger FET 3.26 W, Tj über Lötfahne höchstens 0.33 K; RSH1 5.14 W, Energie in 0,76 s 3.9 J
+  134.1 A (SCP-Obergrenze, bis 0,76 s): je FET 3.48 W, ungünstiger FET 5.70 W, Tj über Lötfahne höchstens 0.57 K; RSH1 8.99 W, Energie in 0,76 s 6.8 J
+  Tj Q1-Q6 bei 50 A eingebaut: 40 + 52 + 0,1 = rund 92 °C (Erwärmung aus dem Entwurfsmodell, nicht nachgemessen), Grenze 175 °C
+  Skaliert mit I^2 (Endwert, eingebaut, 40 °C): RSH1 bei 81 A 223 °C, bei 101 A 325 °C (nur Größenordnung, Kupfererwärmung nicht rückgekoppelt)
+  Regelbetrieb DGATE: V(A)-V(C) = 3,6/10,4/13,7 mV -> unter 12/34/45 A arbeiten Q4-Q6 teilgesteuert; Verlust höchstens 0.62 W zusammen, auch wenn ein FET alles trägt

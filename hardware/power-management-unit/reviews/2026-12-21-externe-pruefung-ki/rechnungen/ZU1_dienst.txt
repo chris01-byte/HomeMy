@@ -1,0 +1,24 @@
+== Teil A: echter Dienst, echter Kern (Takt der Nachbildung 10 ms) ==
+nach der Anmeldung: Linux-Zustand OPERATING Kennzeichen [] (SERVICE_SESSION fehlt)
+Freigabe über die Seite: angenommen | ENABLED nach 0.08 s
+-- Sofort-Stopp durch eine Person auf der Seite, danach fragt die Robotersoftware wieder an:
+   Stopp: erledigt; Freigabe durch „ros“ unmittelbar danach: angenommen; wieder ENABLED 0.21 bis 0.24 s nach dem Stopp
+   Sperrgründe nach dem Stopp: keine | neue Ereignisse der PMU durch 21 Freigaben und Stopps: 1 ['RECORDING_SAVED'] | Quelle des Stopps im Status: kein Feld
+   last_motion_enable: ros
+-- geordneter Stopp über die Seite, Arme nicht abgelegt, Robotersoftware fragt während und nach der Ablage an:
+   während der Ablage: abgelehnt im jetzigen Zustand nicht möglich
+   nach LOCKED (0.09 s): angenommen | ENABLED nach 0.20 s
+-- SIGTERM an den Dienst bei freigegebenen Antrieben:
+   Dienst nach 0.02 s beendet (Rückgabe -15, kein Handler), Antriebe gesperrt nach 0.49 s, Bitte PARK_ARMS nie gesendet
+   Protokoll des Dienstes, Zeilen mit STOP oder stop nach SIGTERM: keine
+
+== Teil B1: Sofort-Stopp, während die Seite alle Einstellungen liest (Knopf „Neu laden“ oder erster Aufruf) ==
+Antwortzeit der PMU    1 ms: Lesen aller Einstellungen 0.32 s; Stopp-Rahmen auf dem Bus ohne Last 1/6 ms, beim Lesen Median 14, höchstens 108 ms
+Antwortzeit der PMU    3 ms: Lesen aller Einstellungen 0.59 s; Stopp-Rahmen auf dem Bus ohne Last 1/8 ms, beim Lesen Median 19, höchstens 33 ms
+Antwortzeit der PMU   10 ms: Lesen aller Einstellungen 1.69 s; Stopp-Rahmen auf dem Bus ohne Last 5/9 ms, beim Lesen Median 17, höchstens 94 ms
+
+== Teil B2: Befehl der Robotersoftware auf derselben Verbindung wie die Zustandsmeldung, PMU antwortet spät ==
+Antwort nach 0.05 s    Befehl dauert 0.05 s (ok); Lebenszeichen mit FAULT: 0
+Antwort nach 0.35 s    Befehl dauert 0.35 s (ok); Lebenszeichen mit FAULT: 0
+Antwort nach 0.55 s    Befehl dauert 0.55 s (ok); Lebenszeichen mit FAULT: 1, erstes 0.48 s nach dem Befehl: die PMU stoppt sofort
+Antwort nach nie       Befehl dauert 0.91 s (PMU antwortet nicht); Lebenszeichen mit FAULT: 4, erstes 0.59 s nach dem Befehl: die PMU stoppt sofort

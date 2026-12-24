@@ -1,0 +1,122 @@
+
+== Spannung unten (falsch = erste Größe liegt höher als die zweite)
+U5-Latch (B10) über Software-Einbruch (I07)
+    25 °C: 0.00/0.00 % (Eckabstand +1.07); 0–60 °C: 0.00/0.00 % (Eckabstand +0.81); 85 °C: 0.00/0.00 % (Eckabstand +0.70)
+Haupt-UV (A01) über U5-Latch (B10), langsame Entladung
+    25 °C: 34.33/43.48 % (Eckabstand -1.84); 0–60 °C: 34.58/43.89 % (Eckabstand -2.11); 85 °C: 35.81/44.16 % (Eckabstand -2.25)
+Haupt-UV (A01 + 0,165 V Masseversatz) über U5-Latch (B10 + 0,035 V Abfall im Hauptpfad), langsame Entladung bei 50 A
+    25 °C: 46.80/49.41 % (Eckabstand -1.97); 0–60 °C: 47.02/49.97 % (Eckabstand -2.24); 85 °C: 47.46/50.31 % (Eckabstand -2.38)
+U2-Unterspannung ohne Speicher (B06) über U5-Latch (B10)
+    25 °C: 0.00/0.00 % (Eckabstand +1.78); 0–60 °C: 0.00/0.00 % (Eckabstand +1.52); 85 °C: 0.00/0.00 % (Eckabstand +1.38)
+Haupt-UV (A01) über Software-Einbruch (I07)
+    25 °C: 0.00/0.00 % (Eckabstand +0.57); 0–60 °C: 0.00/0.00 % (Eckabstand +0.48); 85 °C: 0.00/0.00 % (Eckabstand +0.45)
+Haupt-UV (A01) über uv_shutdown 31,5 V bei 0 A (I05)
+    25 °C: 0.00/0.00 % (Eckabstand +1.07); 0–60 °C: 0.00/0.00 % (Eckabstand +0.98); 85 °C: 0.00/0.00 % (Eckabstand +0.95)
+Haupt-UV steigend (A02) über uv_warn 33,5 V (I01): Akku startet nicht mehr
+    25 °C: 0.00/0.00 % (Eckabstand +0.06); 0–60 °C: 0.00/0.00 % (Eckabstand -0.04); 85 °C: 0.00/0.00 % (Eckabstand -0.08)
+Haupt-UV steigend (A02) über uv_dock 33,0 V (I03)
+    25 °C: 0.55/9.20 % (Eckabstand -0.44); 0–60 °C: 0.60/9.14 % (Eckabstand -0.54); 85 °C: 0.60/9.21 % (Eckabstand -0.58)
+uv_warn/uv_dock/uv_shutdown unter Last nach dip_stop
+    gleicher Messwert, gerechnete Schwelle 33,5/33,0/31,5 V − I·80 mOhm gegen 31,0 V: dip_stop kommt in allen Exemplaren zuerst ab 31,25/25,00/6,25 A, unabhängig vom wirklichen Akkuwiderstand
+
+== Spannung unten, Zeit bei Sprung (falsch = Hauptschalter schneller als U5)
+Sprung 36→25 V: U5 (B14) später als Hauptschalter (A05)
+    25 °C: 0.00/0.00 % (Eckabstand +37.08); 0–60 °C: 0.00/0.00 % (Eckabstand -40.79); 85 °C: 0.00/0.00 % (Eckabstand -49.13)
+Sprung 33→27,5 V: U5 (B15) später als Hauptschalter (A06)
+    25 °C: 0.00/0.01 % (Eckabstand -72.52); 0–60 °C: 0.00/0.02 % (Eckabstand -194.30); 85 °C: 0.01/0.13 % (Eckabstand -223.77)
+Sprung 36→10 V: U5 (B16) später als Hauptschalter (A07)
+    25 °C: 0.00/0.00 % (Eckabstand +20.63); 0–60 °C: 0.00/0.00 % (Eckabstand -2.64); 85 °C: 0.00/0.00 % (Eckabstand -4.34)
+Sprung 36→10 V: U5 (B16) später als U2 ohne Speicher (B30)
+    25 °C: 0.00/0.00 % (Eckabstand +50.07); 0–60 °C: 0.00/0.00 % (Eckabstand +22.50); 85 °C: 0.00/0.00 % (Eckabstand +20.89)
+dip_stop der Firmware (I30) später als U5 (B14), Sprung 36→25 V
+    25 °C: 0.00/0.00 % (Eckabstand +42 ms); 0–60 °C: 0.00/0.00 % (Eckabstand +25 ms); 85 °C: 0.00/0.00 % (Eckabstand +23 ms)
+dip_stop der Firmware (I30) später als U5 (B15), Sprung 33→27,5 V
+    25 °C: 0.00/0.00 % (Eckabstand +44 ms); 0–60 °C: 0.00/0.00 % (Eckabstand +23 ms); 85 °C: 0.00/0.00 % (Eckabstand +19 ms)
+dip_stop der Firmware (I30) später als U5 (B16), Sprung 36→10 V
+    25 °C: 0.18/0.20 % (Eckabstand -15 ms); 0–60 °C: 0.19/0.23 % (Eckabstand -20 ms); 85 °C: 0.44/0.54 % (Eckabstand -21 ms)
+
+== Spannung oben, Motion-Bus und Systembus
+Akku voll 42,0 V über Chopper AUS (D02)
+    25 °C: 0.00/0.00 % (Eckabstand +0.23); 0–60 °C: 0.00/0.00 % (Eckabstand +0.10); 85 °C: 0.00/0.00 % (Eckabstand +0.05)
+Ladegerät 42,42 V über Chopper AUS (D02)
+    25 °C: 68.32/64.22 % (Eckabstand -0.19); 0–60 °C: 65.49/60.55 % (Eckabstand -0.32); 85 °C: 61.10/59.38 % (Eckabstand -0.37)
+Ladegerät 42,42 V über Haupt-OV (A09)
+    25 °C: 0.00/0.00 % (Eckabstand +0.90); 0–60 °C: 0.00/0.00 % (Eckabstand +0.83); 85 °C: 0.00/0.00 % (Eckabstand +0.77)
+Motion-Abschaltung (D04) über Durchbruch D60 (J03)
+    25 °C: 0.00/0.00 % (Eckabstand +1.62); 0–60 °C: 0.00/0.00 % (Eckabstand +0.31); 85 °C: 0.00/0.00 % (Eckabstand +4.31)
+Chopper EIN (D01) über ov_stop ohne Abgleich (I11)
+    25 °C: 0.00/0.00 % (Eckabstand -0.15); 0–60 °C: 0.00/0.05 % (Eckabstand -0.77); 85 °C: 0.13/2.20 % (Eckabstand -1.36)
+Chopper EIN (D01) über ov_stop mit Abgleich (I12)
+    25 °C: 0.00/0.00 % (Eckabstand +0.83); 0–60 °C: 0.00/0.00 % (Eckabstand +0.17); 85 °C: 0.00/0.00 % (Eckabstand -0.46)
+Chopper EIN (D01) über ov_warn/ov_no_chopper ohne Abgleich (I09)
+    25 °C: 26.61/48.35 % (Eckabstand -1.62); 0–60 °C: 31.96/53.17 % (Eckabstand -2.23); 85 °C: 39.66/58.05 % (Eckabstand -2.81)
+Chopper EIN (D01) über ov_warn/ov_no_chopper mit Abgleich (I10)
+    25 °C: 0.02/1.91 % (Eckabstand -0.61); 0–60 °C: 0.15/4.64 % (Eckabstand -1.25); 85 °C: 4.39/17.30 % (Eckabstand -1.87)
+ov_stop ohne Abgleich (I11) über Abschaltung U32B (D04)
+    25 °C: 0.05/0.87 % (Eckabstand -1.23); 0–60 °C: 0.10/2.08 % (Eckabstand -1.90); 85 °C: 0.46/4.56 % (Eckabstand -2.54)
+ov_stop mit Abgleich (I12) über Abschaltung U32B (D04)
+    25 °C: 0.00/0.00 % (Eckabstand -0.19); 0–60 °C: 0.00/0.05 % (Eckabstand -0.88); 85 °C: 0.06/2.98 % (Eckabstand -1.54)
+Chopper EIN (D01) über Haupt-OV (A09, Akkuseite)
+    25 °C: 0.00/0.00 % (Eckabstand +0.15); 0–60 °C: 0.00/0.00 % (Eckabstand -0.03); 85 °C: 0.00/0.00 % (Eckabstand -0.14)
+Haupt-OV (A09) unter Motion-Abschaltung U32B (D04): Anteil A09 < D04
+    25 °C: 97.46/82.14 % (Eckabstand +1.17); 0–60 °C: 97.48/81.87 % (Eckabstand +1.37); 85 °C: 97.33/82.06 % (Eckabstand +1.49)
+Motion-Abschaltung (D04) über eFuse-OVP (C11)
+    25 °C: 0.00/0.00 % (Eckabstand +2.12); 0–60 °C: 0.00/0.00 % (Eckabstand +1.92); 85 °C: 0.00/0.00 % (Eckabstand +1.80)
+    ov_warn/ov_no_chopper ohne Abgleich löst schon unter 42,0 V aus (25 °C, N): 0.05 %; ov_stop unter 43,17 V (Chopperbereich): 0.00 %
+    ov_warn/ov_no_chopper ohne Abgleich löst schon unter 42,0 V aus (25 °C, G): 1.01 %; ov_stop unter 43,17 V (Chopperbereich): 0.01 %
+    ov_warn/ov_no_chopper ohne Abgleich löst schon unter 42,0 V aus (0–60 °C, N): 0.31 %; ov_stop unter 43,17 V (Chopperbereich): 0.03 %
+    ov_warn/ov_no_chopper ohne Abgleich löst schon unter 42,0 V aus (0–60 °C, G): 4.27 %; ov_stop unter 43,17 V (Chopperbereich): 0.34 %
+    ov_warn/ov_no_chopper ohne Abgleich löst schon unter 42,0 V aus (85 °C, N): 1.90 %; ov_stop unter 43,17 V (Chopperbereich): 0.38 %
+    ov_warn/ov_no_chopper ohne Abgleich löst schon unter 42,0 V aus (85 °C, G): 14.82 %; ov_stop unter 43,17 V (Chopperbereich): 4.85 %
+
+== Strom
+i_stop 50 A (I14) über Motion-Überstrom (B01)
+    25 °C: 0.00/0.00 % (Eckabstand +7.16); 0–60 °C: 0.00/0.00 % (Eckabstand +6.62); 85 °C: 0.00/0.00 % (Eckabstand +6.28)
+Motion-Überstrom (B01) + 3 A übrige Last über Haupt-Überstrom (A13)
+    25 °C: 0.00/0.13 % (Eckabstand -5.05); 0–60 °C: 0.00/0.15 % (Eckabstand -5.71); 85 °C: 0.00/0.15 % (Eckabstand -6.19)
+Motion-Überstrom (B01) + 3 A über Haupt-Überstrom nach TI-Rechenweg (A12)
+    25 °C: 0.00/0.00 % (Eckabstand +4.23); 0–60 °C: 0.00/0.00 % (Eckabstand +3.53); 85 °C: 0.00/0.00 % (Eckabstand +3.02)
+Motion-Überstrom (B01) + 3 A über Rückfallschwelle des Haupt-Überstroms (A34)
+    25 °C: 0.02/2.14 % (Eckabstand -8.71); 0–60 °C: 0.03/2.15 % (Eckabstand -9.35); 85 °C: 0.03/2.24 % (Eckabstand -9.82)
+Motion-Überstrom (B01) + 5,3 A (beide eFuses an der Grenze) über Rückfallschwelle (A34)
+    25 °C: 0.28/5.80 % (Eckabstand -11.01); 0–60 °C: 0.27/5.76 % (Eckabstand -11.65); 85 °C: 0.30/5.81 % (Eckabstand -12.12)
+Motion-Überstrom (B01) + 5,3 A über Haupt-Überstrom (A13)
+    25 °C: 0.00/0.89 % (Eckabstand -7.35); 0–60 °C: 0.00/0.83 % (Eckabstand -8.01); 85 °C: 0.00/0.89 % (Eckabstand -8.49)
+Motion-Kurzschluss (B04) + 3 A über Haupt-Kurzschluss (A16)
+    25 °C: 0.14/4.48 % (Eckabstand -13.65); 0–60 °C: 0.13/4.56 % (Eckabstand -14.55); 85 °C: 0.14/4.42 % (Eckabstand -15.20)
+Haupt-Überstrom (A13) über Motion-Kurzschluss (B04)
+    25 °C: 0.03/2.30 % (Eckabstand -15.26); 0–60 °C: 0.03/2.36 % (Eckabstand -16.16); 85 °C: 0.02/2.34 % (Eckabstand -16.80)
+Ruhestromgrenze 12 A ohne Abgleich (I15) über 13 A Leitungsgrenze
+    25 °C: 26.61/39.39 % (Eckabstand -4.63); 0–60 °C: 30.02/40.97 % (Eckabstand -5.73); 85 °C: 33.55/43.15 % (Eckabstand -7.30)
+Ruhestromgrenze 12 A mit Abgleich (I16) über 13 A Leitungsgrenze
+    25 °C: 1.34/11.62 % (Eckabstand -1.29); 0–60 °C: 3.48/15.64 % (Eckabstand -2.36); 85 °C: 13.71/29.33 % (Eckabstand -3.92)
+
+== Zeit
+Motion-Überstromzeit (B02) über Haupt-Überstromzeit (A14)
+    25 °C: 0.00/0.00 % (Eckabstand +148.23); 0–60 °C: 0.00/0.00 % (Eckabstand +136.18); 85 °C: 0.00/0.00 % (Eckabstand +147.20)
+Motion-Kurzschluss-Laufzeit (B05) über Haupt-Kurzschluss-Laufzeit (A17)
+    25 °C: 30.59/35.31 % (Eckabstand -4.42); 0–60 °C: 30.55/35.28 % (Eckabstand -4.43); 85 °C: 30.64/35.07 % (Eckabstand -4.44)
+Startkette (F08) über Startfenster (F06)
+    25 °C: 0.00/0.00 % (Eckabstand +2.47); 0–60 °C: 0.00/0.00 % (Eckabstand +2.42); 85 °C: 0.00/0.00 % (Eckabstand +2.41)
+Langer Druck (F03) unter arms_park 10 s: Anteil F03 < 10 s
+    25 °C: 100.00/100.00 % (Eckabstand -0.75); 0–60 °C: 100.00/100.00 % (Eckabstand +0.62); 85 °C: 100.00/99.93 % (Eckabstand +0.62)
+Tastendruck sofort beim Anstecken bei 36 V: Einschalten (0,20 s U17 typ. + F01) vor Bereitschaft U1 (A30), falsch = U1 schon bereit
+    25 °C: 100.00/100.00 % (Eckabstand -1.09); 0–60 °C: 100.00/100.00 % (Eckabstand -1.31); 85 °C: 100.00/100.00 % (Eckabstand -1.32)
+
+== Versorgung der Wecklogik
+LTC2954 arbeitet erst ab (E17) über AON_3V3 (E01)
+    25 °C: 0.00/0.00 % (Eckabstand +0.05); 0–60 °C: 0.00/0.00 % (Eckabstand -0.02); 85 °C: 0.00/0.00 % (Eckabstand -0.03)
+
+== Temperatur
+Bank: Firmware-Warnung 100 °C (I20) über analoger Abschaltung ohne Leckstrom (D12)
+    25 °C: 87.50/69.12 % (Eckabstand -12.11); 0–60 °C: 83.26/65.92 % (Eckabstand -13.93); 85 °C: 77.95/62.86 % (Eckabstand -16.29)
+Bank: Firmware-Warnung 100 °C (I20) über analoger Abschaltung mit Leckstrom D416 (D13)
+    25 °C: 76.18/62.16 % (Eckabstand -11.71); 0–60 °C: 56.55/52.24 % (Eckabstand -13.83); 85 °C: 0.00/0.00 % (Eckabstand +3.54)
+    analoge Bankabschaltung löst nie aus (25 °C): 0.0 % (N), 0.0 % (G); t_shutdown 80 °C bei wahren > 85 °C am Fühler: 0.00 % (N), 0.04 % (G)
+    analoge Bankabschaltung löst nie aus (0–60 °C): 0.0 % (N), 0.0 % (G); t_shutdown 80 °C bei wahren > 85 °C am Fühler: 0.01 % (N), 1.21 % (G)
+    analoge Bankabschaltung löst nie aus (85 °C): 1.7 % (N), 14.8 % (G); t_shutdown 80 °C bei wahren > 85 °C am Fühler: 0.42 % (N), 7.04 % (G)
+
+== Laden
+    „Laden“ ohne Ladestrom (I22 < 0) (25 °C): 0.9 % (N), 10.8 % (G)
+    „Laden“ ohne Ladestrom (I22 < 0) (0–60 °C): 3.6 % (N), 17.6 % (G)
+    „Laden“ ohne Ladestrom (I22 < 0) (85 °C): 6.8 % (N), 23.9 % (G)

@@ -1,0 +1,18 @@
+Ausgangswert 0xFD16FCF7, 77 Parameter, 13 Regeln
+  Startwert uv_dock_mv 33000 -> 33100                            0x3E6C7076  geändert
+  Mindestwert dip_stop_mv 31000 -> 31100                         0xF1D5C5F3  geändert
+  Klasse i_stop_ma schutz -> betrieb                             0x162FD37C  geändert
+  Regel ergänzt                                                  0xFD16FCF7  UNVERÄNDERT
+  eine Regel entfernt (uv_shutdown_mv >= dip_stop_mv)            0xFD16FCF7  UNVERÄNDERT
+  alle Regeln entfernt                                           0xFD16FCF7  UNVERÄNDERT
+  Hardwaregrenze hw von i_stop_ma entfernt                       0xFD16FCF7  UNVERÄNDERT
+  table_crc32 liest die Ereignistabelle: False; die Regeln: False
+Bau A (Paket):             0x0002 = 0xFD16FCF7, Regeln im Bau 13, Satz 1; WRITE uv_dock_mv = 31600 -> Status 0, aktiv 31600; gespeichert, uv_dock_mv 31600
+Bau B (eine Regel mehr):   0x0002 = 0xFD16FCF7, Regeln im Bau 14, Satz 1; WRITE uv_dock_mv = 31600 -> Status 5, aktiv 33000; gespeichert, uv_dock_mv 33000
+Satz aus A in Bau B:       0x0002 = 0xFD16FCF7, Regeln im Bau 14, Satz 3; WRITE uv_dock_mv = 31600 -> Status 5, aktiv 33000; gespeichert, uv_dock_mv 33000  (Satz 3 = "Tabelle passt nicht")
+Abhilfe (Regeln in der kanonischen Form): Ausgang 0xC1C8C18F; Regel ergänzt 0x4BA0B10D; Regel entfernt 0x3B4881F9; nur umgestellt 0xECD20437
+
+Bau C (Pruefskript mit Regeln in der Pruefsumme) mit dem Satz aus Bau A:
+0x0002 = 0xC1C8C18F, Regeln im Bau 13, Satz 0; WRITE uv_dock_mv = 31600 -> Status 0, aktiv 31600; gespeichert, uv_dock_mv 31600
+(Satz 0 = gueltig: alle Werte uebernommen, obwohl die Pruefsumme der Tabelle eine andere ist)
+Dienst aus demselben Stand rechnet 0xC1C8C18F

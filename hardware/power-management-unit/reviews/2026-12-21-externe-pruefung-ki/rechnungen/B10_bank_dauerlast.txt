@@ -1,0 +1,23 @@
+1) Impuls: Bank 500 J = 250 J je Widerstand; belegt sind 5 x 100 W x 5 s = 2500 J je Widerstand (Faktor 10),
+   Leistung je Widerstand bei 43 V: 225 W (1 s belegt: 2500 W)
+   43.0 V, Bank 4.06 Ω: 10.59 A, 456 W
+   43.0 V, Bank 4.10 Ω: 10.49 A, 451 W
+   43.0 V, Bank 4.30 Ω: 9.99 A, 430 W
+   ungünstig: R +1 %, heiß (225 K x 50 ppm/K), 50 mΩ Leitung/Stecker/Q40: 4.24 Ω; bei EIN min 42,65 V noch 10.06 A, bei 5 %-Widerständen 9.69 A (Bremsfall 8,6 A)
+
+2) Chopper leitet dauernd (Q40 durchlegiert, D61 kurzgeschlossen, Treiber oder Komparator hängt), Akku am Bus
+   Laststrom der Bank: 42 V 10.2 A, 36 V 8.8 A, 30 V 7.3 A -> unter der Ruhestromschwelle der Firmware (Start 12 A, höchstens 13 A)
+   42 V, 215 W je Widerstand, Umgebung 25 °C: Element über 250 °C nach 97 s; Gehäuse 84 °C nach 240 s, Element dann 352 °C; 92 °C nach 279 s, Element dann 365 °C; 100 °C nach 322 s, Element dann 378 °C; 127 °C nach 500 s, Element dann 412 °C; Endwert Element 508 °C, Gehäuse 211 °C
+   42 V, 215 W je Widerstand, Umgebung 40 °C: Element über 250 °C nach 86 s; Gehäuse 84 °C nach 175 s, Element dann 335 °C; 92 °C nach 208 s, Element dann 353 °C; 100 °C nach 245 s, Element dann 368 °C; 127 °C nach 394 s, Element dann 409 °C; Endwert Element 523 °C, Gehäuse 226 °C
+   36 V, 158 W je Widerstand, Umgebung 25 °C: Element über 250 °C nach 195 s; Gehäuse 84 °C nach 353 s, Element dann 290 °C; 92 °C nach 422 s, Element dann 300 °C; 100 °C nach 500 s, Element dann 310 °C; 127 °C nach 870 s, Element dann 341 °C; Endwert Element 380 °C, Gehäuse 162 °C
+   36 V, 158 W je Widerstand, Umgebung 40 °C: Element über 250 °C nach 162 s; Gehäuse 84 °C nach 244 s, Element dann 281 °C; 92 °C nach 299 s, Element dann 294 °C; 100 °C nach 361 s, Element dann 306 °C; 127 °C nach 639 s, Element dann 339 °C; Endwert Element 395 °C, Gehäuse 177 °C
+   30 V, 110 W je Widerstand, Umgebung 25 °C: Element über 250 °C nach 1026 s; Gehäuse 84 °C nach 613 s, Element dann 231 °C; 92 °C nach 776 s, Element dann 240 °C; 100 °C nach 992 s, Element dann 249 °C; 127 °C nie; Endwert Element 272 °C, Gehäuse 120 °C
+   30 V, 110 W je Widerstand, Umgebung 40 °C: Element über 250 °C nach 685 s; Gehäuse 84 °C nach 390 s, Element dann 228 °C; 92 °C nach 499 s, Element dann 238 °C; 100 °C nach 632 s, Element dann 247 °C; 127 °C nach 1569 s, Element dann 277 °C; Endwert Element 287 °C, Gehäuse 135 °C
+
+3) Empfindlichkeit gegen die Aufteilung der 2,25 K/W (42 V, 25 °C, Auslösung bei 84 °C am Gehäuse)
+   Element-Gehäuse 0.70 K/W: 84 °C nach 157 s, Element dann 218 °C
+   Element-Gehäuse 1.00 K/W: 84 °C nach 186 s, Element dann 275 °C
+   Element-Gehäuse 1.38 K/W: 84 °C nach 240 s, Element dann 352 °C
+   Element-Gehäuse 1.60 K/W: 84 °C nach 291 s, Element dann 400 °C
+
+4) Leistung, bei der das Element beim Auslösen (84 °C Gehäuse) höchstens 250 °C hat: 120 W je Widerstand, das sind 31.4 V am Bus

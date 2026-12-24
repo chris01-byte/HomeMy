@@ -1,0 +1,63 @@
+V3V3 (U12): 3.210 / 3.300 / 3.354 V; unter 3,003-3,126 V löst U26 aus
+
+1  Schleife geschlossen: Kontaktstrom und Pegel an U61
+------------------------------------------------------
+Kontaktstrom 1.64 / 1.70 / 1.75 mA (die Unterlagen nennen "einige mA")
+Spannung am offenen Kontakt: V3V3 = 3,3 V
+Pegel MOTION_PERMIT_RAW 2.471 / 2.552 / 2.605 V
+kleinster Abstand zur oberen Schwelle VT+ (max): 0.44 V
+zulässiger Zusatzwiderstand von Kontakt und Kabel: höchstens 413 Ohm im ungünstigsten Fall (nominal 435 Ohm)
+Leitung: 0,14 mm² (AWG26) rund 0,14 Ohm/m; 10 m hin und zurück 2,8 Ohm = unkritisch
+
+2  Schleife offen: Restpegel
+----------------------------
+Leckstrom U61 5 uA + D401 0,1 uA über R238 max: 7.7 mV (untere Schwelle VT- mindestens 0.89 V)
+eingekoppelter Strom, der ein falsches "geschlossen" erzeugt: über 1.06 mA Gleichanteil bzw. bei 20 kHz über 20 mA durch C243
+
+3  Reaktionszeit der Hardware: Kontakt öffnet -> Gate aus
+---------------------------------------------------------
+Entladen von C243 (73 / 100 / 126 nF) über R238 bis VT-: 67 / 115 / 184 us
+Logik U61, U29, U50, U27 (CLR->Q), U54: höchstens 33 ns
+U2: INP->PD höchstens 1 us; Gate-Entladung Q7-Q10 bis zum Ende des Plateaus 0.20 / 0.45 / 1.12 us
+=> Quelle vom Motion-Bus getrennt nach 68 / 116 / 187 us
+=> kürzeste Kontaktunterbrechung, die das Latch löscht (und damit alle Antriebe stromlos macht): ab 67 us im empfindlichsten Fall
+=> Unterbrechungen bis 67 us werden sicher überbrückt; Vibrationsprellen von Kontakten liegt im Bereich ms
+Firmware-Pfad (IO47 im 10-ms-Takt, dann REQUEST = 0): höchstens rund 10-20 ms
+
+4  R238 offen (Einzelfehler): wie lange hält C243 den Pegel?
+------------------------------------------------------------
+   Entladestrom II max 5 uA              -> VT- (1.18 V) erst nach 0.0423 s
+   Entladestrom D401 100 nA max          -> VT- (1.18 V) erst nach 2.12 s
+   Entladestrom typisch 1 nA (Annahme)   -> VT- (1.18 V) erst nach 212 s
+   Fließt der Leckstrom von V3V3 her in den Knoten (Vorzeichen von II ist nicht festgelegt), bleibt der Eingang dauernd high.
+
+5  Kurzschlüsse und Fremdspannung an J22
+----------------------------------------
+   J22.1 gegen Masse                  Strom aus V3V3 14.4 / 15.0 / 15.4 mA, Verlust R401 52 mW (0805: 125 mW); RAW = 0 V -> Antriebe aus; V3V3 bleibt (U12: 1 A)
+   J22.2 gegen Masse                  Kontakt zu: ebenfalls 15.4 mA; RAW = 0 V -> aus
+   J22.1 mit J22.2 (Kabel, Brücke)    RAW = 2,55 V wie bei geschlossenem Kontakt -> Not-Halt unwirksam, nicht erkennbar
+   J22.2 gegen 3,3 V                  RAW = 2.88 V > VT+ -> Not-Halt unwirksam, nicht erkennbar
+   J22.2 gegen 5 V                    RAW = 4.36 V (max 4.59 V) <= 5,5 V: kein Schaden; Not-Halt unwirksam
+   J22.1 gegen 5 V                    Strom in V3V3 7.7 mA (max 9.4 mA); unschädlich, solange die 3,3-V-Last größer ist (ESP32 aktiv > 20 mA)
+
+   42 V an J22 (Berührung mit einer Akku-/Motion-Leitung; Quelle niederohmig):
+   Quelle + Leitung  0.05 Ohm         Diodenstrom 31.4 A, Klemmspannung 40 V, Leistung 1271 W dauernd (Nennwert 90 W für 8/20 us) -> D400/D401 zerstört
+   Quelle + Leitung  1.00 Ohm         Diodenstrom 16.5 A, Klemmspannung 26 V, Leistung 421 W dauernd (Nennwert 90 W für 8/20 us) -> D400/D401 zerstört
+   Quelle + Leitung 10.00 Ohm         Diodenstrom 3.0 A, Klemmspannung 12 V, Leistung 36 W dauernd (Nennwert 90 W für 8/20 us) -> D400/D401 zerstört
+   J22.2, Diode klemmt auf 10 V       U61-Eingang 8.7 V (abs. Grenzwert 6,5 V), Strom durch R239 6 mA
+   J22.2, Diode klemmt auf 14 V       U61-Eingang 12.2 V (abs. Grenzwert 6,5 V), Strom durch R239 8 mA
+   J22.2, Diode offen gebrannt        U61-Eingang bis 36.6 V über R239; Verlust R239 bis 0.1 W
+   J22.1, Diode offen gebrannt        Strom über R401 in V3V3 176 mA, Verlust 6.8 W (0805: 0,125 W); U12 kann nicht senken -> V3V3 steigt bis zur Diode in U12 (V5V + 0,6 V); ESP32 abs. 3,6 V
+   Ergebnis: Bei 42 V ist der Not-Halt während der Berührung überbrückt (RAW high) und danach nicht mehr verlässlich.
+
+6  Spannung am Motion-Bus nach dem Trennen (Not-Halt)
+-----------------------------------------------------
+Dauerlast auf der Platine: 15.2 kOhm (R332, R254-R257, R302-R304, R308/R309) und rund 6 mA Chopper-Steuerung (Annahme)
+Zeit ab 42 V                                                 auf 24 V   auf 12 V    auf 5 V
+nur Platine (752 / 940 / 1128 uF), typ                        2.073 s     3.64 s     15.0 s
+nur Platine, max                                              2.488 s     4.37 s     18.0 s
+mit Antrieben und Lift (4337 uF), 19 W Bereitschaft           0.134 s     7.38 s     59.9 s
+mit Antrieben und Lift (4337 uF), 100 W                       0.026 s     7.28 s     59.8 s
+mit Antrieben und Lift (4337 uF), 1000 W                      0.003 s     7.25 s     59.8 s
+In den Kapazitäten gespeicherte, für die Antriebe noch nutzbare Energie (42 V -> 24 V): 2.6 J
+Bereitschaft: 12 Gelenke x 40 mA (RS03/RS04 Handbuch, "Standby power <= 40 mA") x 40 V = 19 W

@@ -1,0 +1,280 @@
+
+==== A1  Rückstromsperre defekt (Q4-Q6/DGATE leitend), Antriebe frei, Bremsen mit 8,6 A für 5 s, Akku 41,5 V Ruhespannung
+      Freigabe: ENABLED
+          9.62 s  nach 5 s Bremsen                             Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  42.19 V   -8.64 A, SYS 42.19 V, MOTION 42.19 V
+      Rückladung 43.2 As, Chopper aus
+         10.62 s  danach                                       Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  41.26 V    2.97 A, SYS 41.26 V, MOTION 41.26 V
+
+==== A2  dasselbe mit gesunder Sperre
+          2.66 s  Ereignis OV_WARN                  Wert 43815
+          2.71 s  Ereignis OV_WARN                  Wert 43585
+          2.77 s  Ereignis OV_WARN                  Wert 43792
+          2.82 s  Ereignis OV_WARN                  Wert 43585
+          2.88 s  Ereignis OV_WARN                  Wert 43792
+          2.93 s  Ereignis OV_WARN                  Wert 43585
+          2.99 s  Ereignis OV_WARN                  Wert 43792
+          3.04 s  Ereignis OV_WARN                  Wert 43585
+          3.10 s  Ereignis OV_WARN                  Wert 43792
+          3.15 s  Ereignis OV_WARN                  Wert 43585
+          3.21 s  Ereignis OV_WARN                  Wert 43792
+          3.26 s  Ereignis OV_WARN                  Wert 43585
+          3.32 s  Ereignis OV_WARN                  Wert 43792
+          3.37 s  Ereignis OV_WARN                  Wert 43585
+          3.43 s  Ereignis OV_WARN                  Wert 43792
+          3.48 s  Ereignis OV_WARN                  Wert 43585
+          3.54 s  Ereignis OV_WARN                  Wert 43792
+          3.59 s  Ereignis OV_WARN                  Wert 43585
+          3.65 s  Ereignis OV_WARN                  Wert 43792
+          3.70 s  Ereignis OV_WARN                  Wert 43585
+          3.76 s  Ereignis OV_WARN                  Wert 43792
+          3.81 s  Ereignis OV_WARN                  Wert 43585
+          3.87 s  Ereignis OV_WARN                  Wert 43792
+          3.92 s  Ereignis OV_WARN                  Wert 43585
+          3.98 s  Ereignis OV_WARN                  Wert 43792
+          4.03 s  Ereignis OV_WARN                  Wert 43585
+          4.09 s  Ereignis OV_WARN                  Wert 43792
+          4.14 s  Ereignis OV_WARN                  Wert 43585
+          4.20 s  Ereignis OV_WARN                  Wert 43792
+          4.25 s  Ereignis OV_WARN                  Wert 43585
+          4.31 s  Ereignis OV_WARN                  Wert 43792
+          4.36 s  Ereignis OV_WARN                  Wert 43585
+          4.42 s  Ereignis OV_WARN                  Wert 43792
+          4.47 s  Ereignis OV_WARN                  Wert 43585
+          4.53 s  Ereignis OV_WARN                  Wert 43792
+          4.58 s  Ereignis OV_WARN                  Wert 43585
+          4.64 s  Ereignis OV_WARN                  Wert 43792
+          4.69 s  Ereignis OV_WARN                  Wert 43585
+          4.75 s  Ereignis OV_WARN                  Wert 43792
+          4.80 s  Ereignis OV_WARN                  Wert 43585
+          4.86 s  Ereignis OV_WARN                  Wert 43792
+          4.91 s  Ereignis OV_WARN                  Wert 43585
+          4.97 s  Ereignis OV_WARN                  Wert 43792
+          5.02 s  Ereignis OV_WARN                  Wert 43585
+          5.08 s  Ereignis OV_WARN                  Wert 43792
+          5.13 s  Ereignis OV_WARN                  Wert 43585
+          5.19 s  Ereignis OV_WARN                  Wert 43792
+          5.24 s  Ereignis OV_WARN                  Wert 43585
+          5.30 s  Ereignis OV_WARN                  Wert 43792
+          5.35 s  Ereignis OV_WARN                  Wert 43585
+          5.41 s  Ereignis OV_WARN                  Wert 43792
+          5.46 s  Ereignis OV_WARN                  Wert 43585
+          5.52 s  Ereignis OV_WARN                  Wert 43792
+          5.57 s  Ereignis OV_WARN                  Wert 43585
+          5.63 s  Ereignis OV_WARN                  Wert 43792
+          5.68 s  Ereignis OV_WARN                  Wert 43585
+          5.74 s  Ereignis OV_WARN                  Wert 43792
+          5.79 s  Ereignis OV_WARN                  Wert 43585
+          5.85 s  Ereignis OV_WARN                  Wert 43792
+          5.90 s  Ereignis OV_WARN                  Wert 43585
+          5.96 s  Ereignis OV_WARN                  Wert 43792
+          6.01 s  Ereignis OV_WARN                  Wert 43585
+          6.07 s  Ereignis OV_WARN                  Wert 43792
+          6.12 s  Ereignis OV_WARN                  Wert 43585
+          6.18 s  Ereignis OV_WARN                  Wert 43792
+          6.23 s  Ereignis OV_WARN                  Wert 43585
+          6.29 s  Ereignis OV_WARN                  Wert 43792
+          6.34 s  Ereignis OV_WARN                  Wert 43585
+          6.40 s  Ereignis OV_WARN                  Wert 43792
+          6.45 s  Ereignis OV_WARN                  Wert 43585
+          6.51 s  Ereignis OV_WARN                  Wert 43792
+          6.56 s  Ereignis OV_WARN                  Wert 43585
+          6.62 s  Ereignis OV_WARN                  Wert 43792
+          6.67 s  Ereignis OV_WARN                  Wert 43585
+          6.73 s  Ereignis OV_WARN                  Wert 43792
+          6.78 s  Ereignis OV_WARN                  Wert 43585
+          6.84 s  Ereignis OV_WARN                  Wert 43792
+          6.89 s  Ereignis OV_WARN                  Wert 43585
+          6.95 s  Ereignis OV_WARN                  Wert 43792
+          7.00 s  Ereignis OV_WARN                  Wert 43585
+          7.06 s  Ereignis OV_WARN                  Wert 43792
+          7.11 s  Ereignis OV_WARN                  Wert 43585
+          7.17 s  Ereignis OV_WARN                  Wert 43792
+          7.22 s  Ereignis OV_WARN                  Wert 43585
+          7.28 s  Ereignis OV_WARN                  Wert 43792
+          7.33 s  Ereignis OV_WARN                  Wert 43585
+          7.39 s  Ereignis OV_WARN                  Wert 43792
+          7.44 s  Ereignis OV_WARN                  Wert 43585
+          7.50 s  Ereignis OV_WARN                  Wert 43792
+          7.55 s  Ereignis OV_WARN                  Wert 43585
+          7.61 s  Ereignis OV_WARN                  Wert 43792
+          7.62 s  nach 5 s Bremsen                             Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  41.50 V    0.00 A, SYS 42.28 V, MOTION 42.28 V
+      Rückladung 0.0 As
+
+==== A3  Anzeige -20 A für 20 s und Übersteuerung -327,68 A für 20 s (INA-Werte vorgegeben)
+         22.62 s  INA -20 A, 20 s                              Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  39.76 V    2.99 A, SYS 39.76 V, MOTION 39.76 V
+         26.62 s  INA -327,68 A, 4 s                           Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  39.76 V    2.99 A, SYS 39.76 V, MOTION 39.76 V
+         27.62 s  Ereignis UV_DOCK                  Wert 13786
+         27.62 s  Ereignis UV_SHUTDOWN              Wert 13786
+         32.62 s  Ereignis UV_WARN                  Wert 13786
+         42.62 s  INA -327,68 A, 20 s                          Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6040 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  1.00 V
+
+==== B1  Fehlerstrom 15 A am Systembus (vor dem Motion-Gate), Antriebe frei mit 12 A
+          7.62 s  3 s nach Fehlerbeginn                        Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  37.60 V   30.01 A, SYS 37.60 V, MOTION 37.60 V
+        604.62 s  10 min nach Fehlerbeginn                     Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  37.60 V   30.01 A, SYS 37.60 V, MOTION 37.60 V
+      Leistung am Fehlerort zuletzt 564 W, Selbsthaltung 1, Herunterfahren begonnen 0
+
+==== B2  Fehlerstrom 25 A am Systembus (vor dem Motion-Gate), Antriebe frei mit 12 A
+          7.62 s  3 s nach Fehlerbeginn                        Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  36.80 V   40.02 A, SYS 36.80 V, MOTION 36.80 V
+        604.62 s  10 min nach Fehlerbeginn                     Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  36.80 V   40.02 A, SYS 36.80 V, MOTION 36.80 V
+      Leistung am Fehlerort zuletzt 920 W, Selbsthaltung 1, Herunterfahren begonnen 0
+
+==== B3  Fehlerstrom 40 A am Systembus (vor dem Motion-Gate), Antriebe frei mit 12 A
+          5.63 s  Ereignis I_WARN                   Wert 55042
+          6.63 s  Ereignis I_STOP                   Wert 55042
+          7.62 s  3 s nach Fehlerbeginn                        Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0004 | Akku  36.60 V   42.50 A, SYS 36.60 V, MOTION 18.01 V
+        604.62 s  10 min nach Fehlerbeginn                     Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0004 | Akku  36.60 V   42.50 A, SYS 36.60 V, MOTION  1.00 V
+      Leistung am Fehlerort zuletzt 1464 W, Selbsthaltung 1, Herunterfahren begonnen 0
+
+==== B4  Fehlerstrom 55 A am Systembus (vor dem Motion-Gate), Antriebe frei mit 12 A
+          5.63 s  Ereignis I_WARN                   Wert 70061
+          6.63 s  Ereignis I_STOP                   Wert 70061
+          7.62 s  3 s nach Fehlerbeginn                        Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0004 | Akku  35.40 V   57.50 A, SYS 35.40 V, MOTION 17.89 V
+        604.62 s  10 min nach Fehlerbeginn                     Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0004 | Akku  35.40 V   57.50 A, SYS 35.40 V, MOTION  1.00 V
+      Leistung am Fehlerort zuletzt 1947 W, Selbsthaltung 1, Herunterfahren begonnen 0
+
+==== B5  Fehlerstrom 75 A am Systembus (vor dem Motion-Gate), Antriebe frei mit 12 A
+          5.63 s  Ereignis I_WARN                   Wert 90088
+          6.63 s  Ereignis I_STOP                   Wert 90088
+          7.62 s  3 s nach Fehlerbeginn                        Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0004 | Akku  33.80 V   77.50 A, SYS 33.80 V, MOTION 17.84 V
+        604.62 s  10 min nach Fehlerbeginn                     Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0004 | Akku  33.80 V   77.50 A, SYS 33.80 V, MOTION  1.00 V
+      Leistung am Fehlerort zuletzt 2535 W, Selbsthaltung 1, Herunterfahren begonnen 0
+
+==== B6  Fehlerstrom 40 A, Antriebe gesperrt (Roboter steht, READY)
+        602.02 s  nach 10 min                                  Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0000 | Akku  36.60 V   42.50 A, SYS 36.60 V, MOTION  0.00 V
+
+==== B7  wie B4 (55 A), dazu Platinentemperatur 85 Grad nach 60 s, Linux antwortet nicht mit POWEROFF_READY
+          3.63 s  Ereignis I_WARN                   Wert 58046
+          4.63 s  Ereignis I_STOP                   Wert 58046
+         64.62 s  Ereignis T_WARN                   Wert 850
+         64.62 s  Ereignis T_STOP                   Wert 850
+         64.62 s  Ereignis T_SHUTDOWN               Wert 850
+         67.62 s  5 s nach 85 Grad                             Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6104 | Akku  35.40 V   57.50 A, SYS 35.40 V, MOTION  1.00 V
+        154.62 s  Ereignis SHUTDOWN_TIMEOUT         Wert 0
+        154.62 s  Ereignis POWER_OFF                Wert 771
+        157.62 s  95 s nach 85 Grad                            Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 6104 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION  1.00 V
+
+==== C1  Q7/Q8 schon beim Einschalten satt durchlegiert (1 mOhm), 10 min READY, dann Not-Halt, dann Freigabeversuch
+          0.50 s  Ereignis POWER_ON                 Wert 0
+        600.50 s  10 min nach dem Einschalten                  Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0000 | Akku  39.80 V    2.99 A, SYS 39.80 V, MOTION 39.07 V
+        600.51 s  Ereignis PERMIT_LOOP_OPEN         Wert 0
+        660.50 s  60 s nach Not-Halt (J22 offen)               Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0020 | Akku  39.80 V    2.99 A, SYS 39.80 V, MOTION 39.07 V
+      Freigabe angenommen: ja
+        666.50 s  Ereignis MOTION_SWITCH_DEFECT     Wert 39077
+        668.51 s  Ereignis POWER_OFF                Wert 1032
+        671.50 s  10 s nach dem Freigabeversuch                Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 6200 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION 14.11 V
+
+==== C2  derselbe Defekt entsteht im Betrieb, Meldung, Hauptschalter aus, danach neuer Tastendruck mit demselben Flash
+          7.62 s  Ereignis MOTION_SWITCH_DEFECT     Wert 39077
+          9.63 s  Ereignis POWER_OFF                Wert 1032
+         11.62 s  9 s nach dem Stopp                           Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 6200 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION 16.09 V
+      Einträge MOTION_SWITCH_DEFECT im Flash: 1
+          0.50 s  Ereignis POWER_ON                 Wert 0
+        600.50 s  neu eingeschaltet, nach 10 min               Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0000 | Akku  39.80 V    2.99 A, SYS 39.80 V, MOTION 39.07 V
+      Freigabe angenommen: ja
+        605.40 s  4,9 s nach der Freigabe                      Haupt EIN Motion CHECKING  LED READY         Sperrgründe 0000 | Akku  39.80 V    2.99 A, SYS 39.80 V, MOTION 39.07 V
+        605.50 s  Ereignis MOTION_SWITCH_DEFECT     Wert 39077
+        607.51 s  Ereignis POWER_OFF                Wert 1032
+        610.40 s  9,9 s nach der Freigabe                      Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 6200 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION 14.31 V
+
+==== C3  nach erkanntem Defekt PMU_RESTART (Vertrag 0x40, 'nur bei gesperrten Antrieben')
+          7.62 s  Ereignis MOTION_SWITCH_DEFECT     Wert 39077
+          8.62 s  6 s nach dem Stopp                           Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6200 | Akku  39.80 V    2.99 A, SYS 39.80 V, MOTION 39.07 V
+      PMU_RESTART: Ergebnis 1 (1 = DONE)
+          9.14 s  Ereignis POWER_ON                 Wert 0
+        129.14 s  2 min nach PMU_RESTART                       Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0000 | Akku  39.80 V    2.99 A, SYS 39.80 V, MOTION 39.07 V
+
+==== C4  Platinentemperatur 85 Grad: Herunterfahren läuft, dann alle 60 s PMU_RESTART (Linux meldet POWEROFF_READY nicht)
+          4.02 s  Ereignis T_WARN                   Wert 850
+          4.02 s  Ereignis T_STOP                   Wert 850
+          4.02 s  Ereignis T_SHUTDOWN               Wert 850
+          7.02 s  5 s nach 85 Grad                             Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6100 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+      PMU_RESTART: Ergebnis 1
+         62.54 s  Ereignis POWER_ON                 Wert 0
+         64.54 s  Ereignis T_WARN                   Wert 850
+         64.54 s  Ereignis T_STOP                   Wert 850
+         64.54 s  Ereignis T_SHUTDOWN               Wert 850
+         67.54 s  5 s nach PMU_RESTART                         Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6100 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+      PMU_RESTART: Ergebnis 1
+        123.06 s  Ereignis POWER_ON                 Wert 0
+        125.06 s  Ereignis T_WARN                   Wert 850
+        125.06 s  Ereignis T_STOP                   Wert 850
+        125.06 s  Ereignis T_SHUTDOWN               Wert 850
+        128.06 s  5 s nach PMU_RESTART                         Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6100 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+      PMU_RESTART: Ergebnis 1
+        183.58 s  Ereignis POWER_ON                 Wert 0
+        185.58 s  Ereignis T_WARN                   Wert 850
+        185.58 s  Ereignis T_STOP                   Wert 850
+        185.58 s  Ereignis T_SHUTDOWN               Wert 850
+        188.58 s  5 s nach PMU_RESTART                         Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6100 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+        275.58 s  Ereignis SHUTDOWN_TIMEOUT         Wert 0
+        275.58 s  Ereignis POWER_OFF                Wert 771
+        283.58 s  95 s ohne weiteren PMU_RESTART               Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 6100 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION  0.00 V
+
+==== C5  Herunterfahren angefordert (SHUTDOWN_REQUEST, wie Taster), 3 s später ein PMU_RESTART
+          5.02 s  3 s nach SHUTDOWN_REQUEST                    Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 2000 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+      PMU_RESTART: Ergebnis 1
+          5.54 s  Ereignis POWER_ON                 Wert 0
+        305.54 s  5 min nach PMU_RESTART                       Haupt EIN Motion LOCKED    LED READY         Sperrgründe 0000 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+
+==== C6  Akku leer (Ruhespannung 31,0 V, Stufe 3): Herunterfahren läuft, dann ein PMU_RESTART nach 60 s
+          2.05 s  Ereignis DIP_STOP                 Wert 30800
+          7.03 s  Ereignis UV_DOCK                  Wert 31000
+          7.03 s  Ereignis UV_SHUTDOWN              Wert 31000
+         12.02 s  10 s nach dem Absinken                       Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6040 | Akku  30.80 V    2.50 A, SYS 30.80 V, MOTION  0.00 V
+         12.03 s  Ereignis UV_WARN                  Wert 31000
+      PMU_RESTART: Ergebnis 1
+         62.54 s  Ereignis POWER_ON                 Wert 0
+         62.56 s  Ereignis DIP_STOP                 Wert 30800
+         67.54 s  Ereignis UV_DOCK                  Wert 31000
+         67.54 s  Ereignis UV_SHUTDOWN              Wert 31000
+         72.54 s  Ereignis UV_WARN                  Wert 31000
+         72.54 s  10 s nach PMU_RESTART                        Haupt EIN Motion LOCKED    LED SHUTTING_DOWN Sperrgründe 6040 | Akku  30.80 V    2.50 A, SYS 30.80 V, MOTION  0.00 V
+        157.54 s  Ereignis SHUTDOWN_TIMEOUT         Wert 0
+        157.54 s  Ereignis POWER_OFF                Wert 259
+        162.54 s  100 s nach PMU_RESTART                       Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 6040 | Akku  31.00 V    0.00 A, SYS  0.00 V, MOTION  0.00 V
+
+==== C7  wie C5, aber Linux ist nach PMU_RESTART schon heruntergefahren (keine Lebenszeichen mehr)
+      PMU_RESTART: Ergebnis 1
+          5.54 s  Ereignis POWER_ON                 Wert 0
+        125.54 s  Ereignis LINUX_START_TIMEOUT      Wert 0
+       1805.54 s  30 min nach PMU_RESTART                      Haupt EIN Motion LOCKED    LED FAULT         Sperrgründe 4001 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+
+==== C8  zum Vergleich: C5 ohne PMU_RESTART, Linux meldet 20 s nach der Anforderung POWEROFF_READY
+         32.04 s  Ereignis POWER_OFF                Wert 0
+         62.02 s  60 s nach SHUTDOWN_REQUEST                   Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 2000 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION  0.00 V
+
+==== C9  wie C5, Linux fährt trotzdem weiter herunter und sendet 20 s später als letzten Schritt SHUTDOWN_REQUEST und POWEROFF_READY
+      PMU_RESTART: Ergebnis 1
+          5.54 s  Ereignis POWER_ON                 Wert 0
+         26.06 s  Ereignis HEARTBEAT_LOST           Wert 0
+         35.60 s  Ereignis POWER_OFF                Wert 0
+         40.59 s  15 s nach POWEROFF_READY                     Haupt AUS Motion (tot)     LED (dunkel)      Sperrgründe 2001 | Akku  40.00 V    0.00 A, SYS  0.00 V, MOTION  0.00 V
+
+==== D1  INA228-Werte stehen bei 40,0 V / 3,0 A, Akku sinkt in 60 s auf 29,0 V (Ruhespannung)
+        122.62 s  Akku leer                                    Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  28.75 V    3.17 A, SYS 28.75 V, MOTION 28.75 V
+      Unterspannungsstufe 0, Einbruch 0
+
+==== D2  dieselben stehenden Werte, Akkustrom in Wirklichkeit 55 A für 60 s
+         62.62 s  nach 60 s                                    Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  35.60 V   55.04 A, SYS 35.60 V, MOTION 35.60 V
+      Stromstufe 0, IMON-Anzeige 52.6 A
+
+==== D3  INA228 antwortet nicht (zum Vergleich)
+          3.02 s  Ereignis MEAS_INVALID             Wert 1
+         14.02 s  nach 12 s                                    Haupt EIN Motion LOCKED    LED FAULT         Sperrgründe 4000 | Akku  39.80 V    2.50 A, SYS 39.80 V, MOTION  0.00 V
+
+==== E1  Sensor verdreht: 2 A Ladestrom als 1386 mV
+      Anzeige -2000 mA, Laden 0
+      Freigabe: ENABLED
+          7.62 s  Laden läuft, Sensor verdreht                Haupt EIN Motion ENABLED   LED READY         Sperrgründe 0000 | Akku  39.76 V    2.99 A, SYS 39.76 V, MOTION 39.76 V
+
+==== E2  Sensor richtig: 2 A als 1914 mV
+          2.52 s  Ereignis CHARGING_START           Wert 2000
+      Anzeige 2000 mA, Laden 1
+      Freigabe: nein
+
+==== E3  Schluss nach 3,3 V, ADC-Anschlag 2955 mV bzw. 3010 mV
+          2.52 s  Ereignis CHARGING_START           Wert 9886
+      Anzeige 9886 mA, Laden 1, hall_bad 0
+      Freigabe: nein
+          2.22 s  Ereignis HALL_SIGNAL_INVALID      Wert 3010
+      Anzeige -2147483648, Laden 0, hall_bad 1

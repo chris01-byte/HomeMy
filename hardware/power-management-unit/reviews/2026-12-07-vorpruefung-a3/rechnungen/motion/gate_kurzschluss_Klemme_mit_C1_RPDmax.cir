@@ -1,0 +1,90 @@
+* Motion-Gate A3: kurzschluss_Klemme_mit_C1_RPDmax
+.include fet.inc
+Vbat bat 0 42
+Rsrc bat n1 70m
+Lsrc n1 sys 2u
+Csys sys 0 0.3u
+D2 0 sys DTVS
+.model DTVS D(BV=50.5 IBV=1m RS=5.5m IS=1e-9 N=1.5)
+Rsh sys sns 0.5m
+Vm78 sns d78 0
+M78 d78 g78 com ASE14B
+Rg78 gd g78 5
+M910 bus g910 com ASE14B
+Rg910 gd g910 5
+Rgs gd com 2.5meg
+Rcom com bus 10meg
+Vbst bst com 12
+Spu bst pu on 0 SWPU
+R34 pu gd 180k
+Spd gd com off 0 SWPD
+.model SWPU SW(vt=0.5 vh=0.1 ron=3.2 roff=1g)
+.model SWPD SW(vt=0.5 vh=0.1 ron=1.34 roff=1g)
+C1 gd c1m 47n
+R2 c1m 0 10
+
+Cbus bus cb1 940u
+Resr cb1 cb2 12.5m
+Lesl cb2 0 10n
+C300 bus 0 1u
+D60 0 bus DSMCJ
+.model DSMCJ D(BV=50 IBV=1m RS=20m IS=1e-9 N=1.5)
+Rbleed bus 0 6.9k
+Ssh bus sh1 shc 0 SWSH
+Lsh sh1 sh2 1e-07
+Rshx sh2 0 0.005
+Vshc shc 0 pulse(0 1 20u 10n 10n 1 2)
+.model SWSH SW(vt=0.5 vh=0.1 ron=1m roff=1g)
+Rload bus 0 2.1
+
+Vcmd cmd 0 dc 1
+Bis israw 0 V = i(Vm78)
+Rf israw isf 2.74k
+Cf isf 0 1n
+Btrip trip 0 V = v(isf) > 100 ? 1 : 0
+T1 trip 0 tripd 0 Z0=50 TD=4u
+Rt tripd 0 50
+Blat 0 lat I = v(tripd) > 0.5 ? 10m : 0
+Clat lat 0 1n
+Rlat lat 0 1g
+Dlat lat latc DCL
+Vlatc latc 0 1
+.model DCL D(IS=1e-12)
+Vuvok uvok 0 1
+Bon on 0 V = (v(cmd) > 0.5 && v(lat) < 0.5 && v(uvok) > 0.5) ? 1 : 0
+Boff off 0 V = (v(cmd) > 0.5 && v(lat) < 0.5 && v(uvok) > 0.5) ? 0 : 1
+.options reltol=2e-3 abstol=1e-8 vntol=1e-4 method=gear
+.tran 5n 150u
+.control
+run
+let vgs = v(g78)-v(com)
+let vpd = v(gd)-v(com)
+let vds = v(sns)-v(com)
+let p78 = vds*i(vm78)
+let dvs = deriv(v(sys))/1e6
+let vc1 = v(gd)-v(c1m)
+meas tran ipk max i(vm78)
+meas tran vgsmax max vgs
+meas tran vpdmax max vpd
+meas tran vpdmin min vpd
+meas tran vsysmax max v(sys)
+meas tran vsysmin min v(sys)
+meas tran dvdtmax max dvs
+meas tran dvdtmin min dvs
+meas tran vcommin min v(com)
+meas tran vc1max max vc1
+meas tran pmax max p78
+meas tran e78 integ p78
+meas tran tvgs when vgs=vgsmax
+meas tran com_a find v(com) at=20.2u
+meas tran vgs_a find vgs at=20.2u
+meas tran com_b find v(com) at=22u
+meas tran vgs_b find vgs at=22u
+meas tran com_c find v(com) at=30u
+meas tran vgs_c find vgs at=30u
+meas tran ttrip when v(lat)=0.5 rise=1
+meas tran toff when i(vm78)=3 fall=last
+meas tran e_sc integ p78 from=20u to=150u
+meas tran i_trip find i(vm78) when v(lat)=0.5 rise=1
+.endc
+.end

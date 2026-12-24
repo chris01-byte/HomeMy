@@ -1,0 +1,33 @@
+HomeMy PMU Rev A3 - PCB fabrication notes
+==========================================
+Status: CANDIDATE - NOT RELEASED FOR ORDER
+
+Board
+- Size 280 x 260 mm (routing follows the centre line of the Edge.Cuts line), 4 layers, finished thickness 1.6 mm.
+- Material FR-4 with Tg 125-135 C. This is the range in which the press-fit terminal manufacturer has qualified
+  the press-in process. Do not substitute a higher-Tg laminate without written approval.
+  Please name the laminate type, Tg/Td and CTI in your confirmation.
+- Copper: outer layers 70 um (2 oz), inner layers 35 um (1 oz). These are FINISHED minimum thicknesses.
+- Nominal build-up 70 + 150 + 35 + 1090 + 35 + 150 + 70 um = 1.60 mm; please send your actual stack-up
+  with pressed thicknesses and tolerances before production.
+- At least 25 um copper in the barrel of all plated holes and vias.
+- Surface finish: ENIG.
+- Minimum track width and spacing 0.20 mm / 0.20 mm. Smallest drill 0.2 mm (18 holes, in pads).
+- Solder mask on both sides, vias covered (tented). Colours: no requirement.
+- Layer order: F_Cu (.gtl), In1_Cu (.g1), In2_Cu (.g2), B_Cu (.gbl).
+- B_Paste and B_Silkscreen are empty on purpose (no SMD parts and no legend on the back).
+
+Holes
+- 2306 plated and 10 non-plated holes, Excellon, metric, absolute coordinates, same origin as the Gerber files.
+- 48 press-fit holes for terminals J1-J6 (Wuerth 7461103), a separate hole class. All three values apply together:
+  finished diameter 1.475 mm +/-0.050 mm with chemical surface finish,
+  raw drill 1.600 mm +0.000/-0.030 mm, copper in the barrel 25 to 60 um.
+  The drill file gives the finished size (1.475 mm); do not change it. The general via/PTH tolerance must not
+  be applied to these holes. Annular ring after registration at least 0.10 mm (pad diameter 2.10 mm).
+  No solder, paste or mask residue in these holes.
+- 10 mounting holes 3.2 mm, non-plated.
+- Two vias must be plugged from the back side (IPC-4761 type III-a), because they sit in exposed pads:
+  X 40.0 mm / Y 176.0 mm (drill 0.4 mm) and X 90.0 mm / Y 176.0 mm (drill 0.3 mm), KiCad coordinates,
+  Y pointing down from the upper left board corner (Gerber Y = -176.0).
+
+Please report any DFM finding before production. Do not change apertures, hole sizes or copper without approval.

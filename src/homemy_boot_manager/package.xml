@@ -4,16 +4,21 @@
   <name>homemy_boot_manager</name>
   <version>0.1.0</version>
   <description>
-    Lifecycle state of HomeMy. Until the power management unit exists this
-    package holds only a bridge that reports a fixed state ("READY") and a
-    fixed emergency-stop signal ("not pressed"). It checks nothing.
+    HomeMy lifecycle manager (boot_manager): decides BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT and
+    SHUTTING_DOWN, records faults and runs the controlled shutdown (contracts/ros/lifecycle-manager.md). For the simulation
+    and the laboratory without a PMU it also holds lifecycle_bridge, which reports a fixed state ("READY") and a fixed
+    emergency-stop signal ("not pressed") and checks nothing.
   </description>
-  <maintainer email="homemy@example.com">HomeMy</maintainer>
+  <maintainer email="maintainer@homemy.invalid">HomeMy</maintainer>
+  <!-- boot_manager came in as Proprietary, lifecycle_bridge as MIT; the owner has not settled one licence yet. -->
+  <license>Proprietary</license>
   <license>MIT</license>
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
   <depend>rcl_interfaces</depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
 

@@ -52,7 +52,7 @@ A watchdog that reads the controller's motion-sensor reports was built and teste
 - **Mapping mode off:** controller input moves nothing.
 - **Direction pad released or controller messages missing:** the robot stands still. Mapping mode stays active (owner decision). When input returns, driving continues without any other action.
 - **App disconnected:** no effect on driving or on mapping mode.
-- **Emergency stop pressed, lifecycle not ready:** the robot stands still; both heal, except that the emergency stop itself latches in hardware. A missing scan does not stop it, but then nothing is mapped.
+- **Emergency stop pressed, lifecycle not ready:** the robot stands still. A lifecycle state heals; after an emergency stop the direction pad must be let go once before the robot moves again (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`, not built yet). A missing scan does not stop it, but then nothing is mapped.
 - **Obstacle:** no reaction. Whoever drives looks out. Missions, also those started in the app, keep their protection.
 - **No input for 300 s:** mapping mode ends by itself (`contracts/api/app-bridge.md`).
 

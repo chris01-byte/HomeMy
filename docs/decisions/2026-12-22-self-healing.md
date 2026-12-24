@@ -36,6 +36,6 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 
 - **The L2 does not see the rear.** Since 2026-12-23 the scanner in the base [watches it](2026-12-23-rear-protection.md). Without it, whoever steps right behind the robot within 60 s can be touched at 5 cm/s, when a planner asks for reverse at up to 10 cm/s. The STL-27L must work before real drives.
 - After a fault the robot starts moving without a new order. A light or a sound before it moves is open.
-- The latch does not know an emergency stop yet. The movement gate must keep it closed after one.
+- The latch does not know an emergency stop and does not need to: one [ends the order](2026-12-24-after-an-emergency-stop.md), and without an order nothing moves. Not built yet.
 - The 2.5 s, 12 cm and 60 s are assumptions.
 - Rollback: `self_release_after: 0` switches all self-help of the latch off, `self_repair: false` that of the driver.

@@ -1,0 +1,97 @@
+MOTION_PERMIT_CONNECTOR
+   In2  MOTION_PERMIT_SUPPLY         0.229 mm  Bahn -> J22.1  bei (213.0, 228.0)
+   In1  UART_RX_CONNECTOR            0.254 mm  Via -> Bahn  bei (185.46, 221.0)
+   B    V3V3                         0.268 mm  Bahn -> Via  bei (202.33, 220.49)
+   B    MOTION_PERMIT_SENSE          0.277 mm  J22.2 -> Bahn  bei (213.0, 230.54)
+   B    MOTION_BUS_ADC               0.290 mm  J22.2 -> Bahn  bei (213.0, 230.54)
+   F    MOTION_TEMP_FLT_N            0.300 mm  Via -> Bahn  bei (210.8, 223.6)
+   In1  CAN_STB                      0.300 mm  Via -> Bahn  bei (210.8, 223.6)
+   F    LED_DATA_3V3                 0.318 mm  J22.2 -> Bahn  bei (213.0, 230.54)
+   In2  ESP_MOTION_REQUEST           0.320 mm  J22.2 -> Bahn  bei (213.0, 230.54)
+   F    ESP_WDO_N                    0.323 mm  Bahn -> R233.2  bei (218.0, 235.09)
+   B    UART_TX_CONNECTOR            0.347 mm  Bahn -> Via  bei (190.05, 220.57)
+   F    MOTION_PERMIT_SENSE          0.358 mm  J22.2 -> Via  bei (211.6, 231.1)
+   In1  MOTION_PERMIT_SENSE          0.358 mm  J22.2 -> Via  bei (211.6, 231.1)
+   In2  MOTION_PERMIT_SENSE          0.358 mm  J22.2 -> Via  bei (211.6, 231.1)
+   Länge auf B    in Fläche LOGIC_GND      29.4 mm
+   Länge auf F    in Fläche -              13.8 mm
+   Länge auf In2  in Fläche V3V3           9.3 mm
+MOTION_PERMIT_RAW
+   F    LOGIC_GND                    0.257 mm  C243.1 -> Via  bei (190.33, 224.98)
+   F    UART_TX_CONNECTOR            0.327 mm  R239.2 -> Via  bei (190.05, 220.57)
+   F    unconnected-(U61-NC-Pad1)    0.350 mm  U61.2 -> U61.1  bei (193.86, 224.05)
+   Länge auf F    in Fläche -              11.8 mm
+MOTION_PERMIT
+   F    V3V3                         0.203 mm  Bahn -> U29.5  bei (176.14, 233.0)
+   F    MOTION_LOCAL_OK              0.203 mm  Bahn -> U29.4  bei (176.14, 233.95)
+   B    SYS_BUS_ADC                  0.212 mm  Via -> Bahn  bei (196.45, 224.99)
+   B    MOTION_TEMP_FLT_N            0.238 mm  Via -> Bahn  bei (196.45, 224.99)
+   B    ESP_WDO_N                    0.297 mm  Via -> Bahn  bei (177.26, 235.45)
+   In1  CAN_STB                      0.300 mm  Bahn -> Via  bei (199.7, 230.7)
+   F    ESP_WDO_N                    0.336 mm  Bahn -> Via  bei (176.06, 236.14)
+   Länge auf B    in Fläche LOGIC_GND      14.0 mm
+   Länge auf F    in Fläche -              9.7 mm
+   Länge auf In1  in Fläche LOGIC_GND      24.8 mm
+MOTION_PERMIT_SENSE
+   In1  ESP_WDI                      0.200 mm  Via -> Bahn  bei (239.6, 219.8)
+   F    ESP_MAIN_HOLD                0.202 mm  U10.24 -> Bahn  bei (239.56, 219.5)
+   B    MOTION_FLT_ESP_N             0.271 mm  Bahn -> Via  bei (237.0, 223.2)
+   B    LED_DATA_3V3                 0.271 mm  Bahn -> Via  bei (237.8, 221.5)
+   B    MOTION_PERMIT_CONNECTOR      0.277 mm  Bahn -> J22.2  bei (213.0, 230.54)
+   F    LED_DATA_3V3                 0.297 mm  Via -> Bahn  bei (237.1, 224.1)
+   F    V3V3                         0.300 mm  Bahn -> R401.1  bei (207.64, 228.1)
+   F    MOTION_PERMIT_SUPPLY         0.300 mm  Bahn -> R401.2  bei (209.46, 228.1)
+   B    MOTION_BUS_ADC               0.300 mm  Via -> Bahn  bei (237.1, 230.0)
+   B    LOGIC_GND                    0.300 mm  Bahn -> Via  bei (221.8, 230.4)
+   F    MOTION_FLT_ESP_N             0.306 mm  Via -> Via  bei (237.0, 223.2)
+   In1  MOTION_FLT_ESP_N             0.306 mm  Via -> Via  bei (237.0, 223.2)
+   In2  MOTION_FLT_ESP_N             0.306 mm  Via -> Via  bei (237.0, 223.2)
+   In2  ESP_MOTION_REQUEST           0.310 mm  Via -> Bahn  bei (211.6, 231.1)
+   In2  CAN_RX                       0.322 mm  Via -> Bahn  bei (237.1, 230.0)
+   F    MOTION_PERMIT_CONNECTOR      0.358 mm  Via -> J22.2  bei (213.0, 230.54)
+   In1  MOTION_PERMIT_CONNECTOR      0.358 mm  Via -> J22.2  bei (213.0, 230.54)
+   In2  MOTION_PERMIT_CONNECTOR      0.358 mm  Via -> J22.2  bei (213.0, 230.54)
+   Länge auf B    in Fläche LOGIC_GND      32.6 mm
+   Länge auf F    in Fläche -              19.0 mm
+MOTION_GATE_EN
+   F    MOTION_TEMP_FLT_N            0.200 mm  U2.3 -> U2.4  bei (166.8, 98.25)
+   F    BATT_N                       0.200 mm  U2.3 -> U2.2  bei (166.8, 97.25)
+   In2  CHOP_GATE                    0.225 mm  Via -> Bahn  bei (206.5, 167.4)
+   B    CAN_STB                      0.247 mm  Bahn -> Via  bei (189.2, 230.7)
+   F    CHOP_REF_READY               0.275 mm  Via -> R328.1  bei (205.59, 204.0)
+   B    PC_EFUSE_FAULT_N             0.297 mm  Bahn -> Via  bei (205.2, 206.2)
+   F    AON_WAKE_EN                  0.344 mm  Bahn -> Via  bei (185.22, 234.81)
+   F    V3V3                         0.350 mm  U54.4 -> U54.5  bei (187.14, 233.0)
+   B    MOTION_BUS_ADC               0.350 mm  Via -> Bahn  bei (204.5, 230.05)
+   Länge auf B    in Fläche -              7.8 mm
+   Länge auf B    in Fläche BATT_N         59.3 mm
+   Länge auf B    in Fläche LOGIC_GND      31.6 mm
+   Länge auf F    in Fläche -              18.8 mm
+   Länge auf F    in Fläche BATT_N         2.6 mm
+   Länge auf In1  in Fläche CHOP_GND       4.1 mm
+   Länge auf In1  in Fläche LIFT_N         2.0 mm
+   Länge auf In1  in Fläche LOGIC_GND      46.7 mm
+   Länge auf In2  in Fläche BATT_N         4.2 mm
+   Länge auf In2  in Fläche V3V3           59.9 mm
+ESP_MOTION_REQUEST
+   F    AON_WAKE_EN                  0.252 mm  Bahn -> U54.6  bei (187.14, 232.05)
+   B    INA_ALERT_N                  0.260 mm  Via -> Bahn  bei (219.8, 228.01)
+   In2  CHOP_ACTIVE_N                0.262 mm  Via -> Bahn  bei (221.25, 226.56)
+   F    CAN_STB                      0.293 mm  U54.1 -> Via  bei (184.1, 231.2)
+   In2  MOTION_PERMIT_SENSE          0.310 mm  Bahn -> Via  bei (211.6, 231.1)
+   In2  MOTION_FLT_N                 0.314 mm  Bahn -> Via  bei (223.0, 223.8)
+   In2  MOTION_PERMIT_CONNECTOR      0.320 mm  Bahn -> J22.2  bei (213.0, 230.54)
+   In2  LOGIC_GND                    0.320 mm  Bahn -> J22.3  bei (213.0, 233.08)
+   F    LOGIC_GND                    0.350 mm  U54.1 -> U54.2  bei (184.86, 233.0)
+   Länge auf F    in Fläche -              17.7 mm
+   Länge auf In1  in Fläche LOGIC_GND      2.1 mm
+   Länge auf In2  in Fläche V3V3           54.8 mm
+MOTION_ARMED
+   F    MOTION_CLEAR_N               0.200 mm  U27.5 -> U27.6  bei (197.4, 210.25)
+   F    CHOP_FAULT_ESP_N             0.245 mm  Bahn -> Via  bei (198.1, 213.1)
+   F    AON_WAKE_EN                  0.246 mm  U54.3 -> Bahn  bei (184.86, 233.95)
+   In2  CAN_STB                      0.272 mm  Bahn -> Via  bei (185.6, 230.7)
+   In2  I2C_SCL                      0.300 mm  Bahn -> Via  bei (199.9, 213.25)
+   F    LOGIC_GND                    0.350 mm  U54.3 -> U54.2  bei (184.86, 233.0)
+   Länge auf F    in Fläche -              8.3 mm
+   Länge auf In2  in Fläche V3V3           36.7 mm

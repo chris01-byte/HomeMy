@@ -1,0 +1,109 @@
+
+== Z1 Not-Halt J22 -> Gate (Netzliste: C243 100 nF, R238 1,5k, R239 220, R401 220; SN74LVC1G17 VT- 0,89..1,2 V bei 3 V, SCES351 S. 6)
+  RC-Teil 96 / 133 / 181 us; dazu vier Gatter < 30 ns, TPS48110 INP->PD <= 1 us (SLUSEE5E S. 10). Gate zu nach rund 0.14 ms (hoechstens 0.19 ms)
+
+== Z2 Nachlauf der Antriebe aus dem Motion-Bus nach dem Trennen
+  Kapazitaet: 3921 uF gemessen ohne Lift-Wandler (ENTSCHEIDUNGEN E2a) + 404..416 uF Lift-Wandler: 3.54 / 4.33 / 5.12 mF
+  ab 31.5 V bis 12 V (Unterspannungsfehler RobStride, RS02-Handbuch S. 31, RS00 S. 73): Energie 1.5/1.8/2.2 J; bei Bereitschaft 12x18 mA an 48 V = 10 W (RS02 S. 12, RS00 S. 11; wie T07-01): 184 ms; bei 200 W: 9 ms; bei 600 W: 3.1 ms
+  ab 36 V bis 12 V (Unterspannungsfehler RobStride, RS02-Handbuch S. 31, RS00 S. 73): Energie 2.0/2.5/2.9 J; bei Bereitschaft 12x18 mA an 48 V = 10 W (RS02 S. 12, RS00 S. 11; wie T07-01): 249 ms; bei 200 W: 12 ms; bei 600 W: 4.2 ms
+  ab 42 V bis 12 V (Unterspannungsfehler RobStride, RS02-Handbuch S. 31, RS00 S. 73): Energie 2.9/3.5/4.1 J; bei Bereitschaft 12x18 mA an 48 V = 10 W (RS02 S. 12, RS00 S. 11; wie T07-01): 351 ms; bei 200 W: 18 ms; bei 600 W: 5.8 ms
+
+== Z3 Abschaltwege: Zeit vom Handeln der Person bis Antriebe stromlos
+  Not-Halt: 0,1..0,3 ms (Hardware) | MOTION_STOP_NOW: bis 10 ms Takt + CAN, Linux-Dienst wiederholt 3 x 0,3 s, Sperre req_lock bis 0,9 s -> 0,01..1,8 s
+  kurzer Tastendruck: 0,03 s + Ablage bis ARMS_PARKED, hoechstens arms_park_max_ms = 10 s (erlaubt bis 30 s)
+  langer Druck: 4.9 / 7.3 / 10.0 s (C204 0,8..1,1 uF wirksam, LTC2954 tPDT 9..13,5 ms je 1,5 nF, Rev. B S. 3)
+  Lebenszeichen fehlt: Firmware 0,5 s (0,2..1,0 s einstellbar), Watchdog 1,36/1,60/1,84 s (TPS3431)
+
+== Z4 Fallender Arm (vorgesehen je Arm 4x RS02 zu 380 g und 2x RS00 zu 310 g = 2,14 kg, Entscheidung 2026-09-10; mit Struktur und Zusatzgetrieben 3..5 kg angenommen, Schwerpunkt in halber Laenge; die Armmasse steht in keiner Unterlage)
+  m=3.0 kg, L=0.5 m: Lageenergie waagerecht->haengend 7.4 J, Spitzengeschwindigkeit 3.8 m/s, Haltemoment 7.4 Nm; Reibmoment RS02 leer 0,5 Arms x 1,22 Nm/Arms = 0,6 Nm (S. 9) am Abtrieb, an J2/J3 mal Zusatzuebersetzung; dazu Daempfung beim schnellen Drehen ohne Strom (RS00 S. 49, ohne Zahl)
+  m=4.0 kg, L=0.6 m: Lageenergie waagerecht->haengend 11.8 J, Spitzengeschwindigkeit 4.2 m/s, Haltemoment 11.8 Nm; Reibmoment RS02 leer 0,5 Arms x 1,22 Nm/Arms = 0,6 Nm (S. 9) am Abtrieb, an J2/J3 mal Zusatzuebersetzung; dazu Daempfung beim schnellen Drehen ohne Strom (RS00 S. 49, ohne Zahl)
+  m=5.0 kg, L=0.7 m: Lageenergie waagerecht->haengend 17.2 J, Spitzengeschwindigkeit 4.5 m/s, Haltemoment 17.2 Nm; Reibmoment RS02 leer 0,5 Arms x 1,22 Nm/Arms = 0,6 Nm (S. 9) am Abtrieb, an J2/J3 mal Zusatzuebersetzung; dazu Daempfung beim schnellen Drehen ohne Strom (RS00 S. 49, ohne Zahl)
+  Vergleich: 4 J gilt fuer kraftbetaetigte Schutzeinrichtungen ohne Schaltleiste als Obergrenze (ISO 14120)
+
+== Z5 Spannungsspitze am SYS_BUS beim Trennen des Motion-Gates unter Last
+  U=42.0 V: Strom, ab dem die eFuse-Ueberspannung 48,3/49,44/50,6 V erreicht wird: L=0.5 uH: 20/24/27 A | L=1.0 uH: 14/17/19 A | L=2.0 uH: 10/12/14 A
+  U=38.0 V: Strom, ab dem die eFuse-Ueberspannung 48,3/49,44/50,6 V erreicht wird: L=0.5 uH: 34/37/41 A | L=1.0 uH: 24/26/29 A | L=2.0 uH: 17/19/20 A
+  U=33.0 V: Strom, ab dem die eFuse-Ueberspannung 48,3/49,44/50,6 V erreicht wird: L=0.5 uH: 51/55/58 A | L=1.0 uH: 36/39/41 A | L=2.0 uH: 26/27/29 A
+  Spitze bei 42 V, 1 uH: 10 A -> 46 V (ohne D2), 20 A -> 51 V (ohne D2), 30 A -> 56 V (ohne D2), 45 A -> 64 V (ohne D2), 57 A -> 71 V (ohne D2); D2 PTVS1-043C-H beginnt bei 48..53 V
+  SYS_BUS bleibt nach der Spitze stehen (Rueckstromsperre U1, eFuses getrennt): von 50.6 V auf 46,23 V (Wiedereinschalten) mit 5.6/4.6 mA: 3.8..4.6 ms ohne PC- und 5-V-Speisung
+  SYS_BUS bleibt nach der Spitze stehen (Rueckstromsperre U1, eFuses getrennt): von 53 V auf 46,23 V (Wiedereinschalten) mit 5.6/4.6 mA: 5.8..7.0 ms ohne PC- und 5-V-Speisung
+  SYS_BUS bleibt nach der Spitze stehen (Rueckstromsperre U1, eFuses getrennt): von 56 V auf 46,23 V (Wiedereinschalten) mit 5.6/4.6 mA: 8.1..9.8 ms ohne PC- und 5-V-Speisung
+
+== Z6 Bremschopper dauernd leitend (Q40 kurzgeschlossen oder U32 haengt), Bank 2x8,2 Ohm = 4,1 Ohm
+  31.5 V: Strom 7.2/7.6/8.0 A, Leistung 240 W dauernd (Bank 2x100 W); Ruhestromgrenze der Firmware 12 A (hoechstens 13 A), 15-A-Banksicherung
+  36 V: Strom 8.3/8.7/9.2 A, Leistung 314 W dauernd (Bank 2x100 W); Ruhestromgrenze der Firmware 12 A (hoechstens 13 A), 15-A-Banksicherung
+  42 V: Strom 9.6/10.2/10.7 A, Leistung 427 W dauernd (Bank 2x100 W); Ruhestromgrenze der Firmware 12 A (hoechstens 13 A), 15-A-Banksicherung
+  Platten 2x305x305 mm frei bei 10 W/m2K beidseitig: 0,37 m2 -> 3,7 W/K -> +116 K bei 430 W
+
+== Z7 Spannungseinbruch im Alltag: Leerlaufspannung, unter der ein Laststoss die Firmware-Schwelle 31,0 V (20 ms) unterschreitet
+  Quelle+Leitung 60 mOhm: 20 A -> OCV < 32.2 V (3.22 V/Zelle), 30 A -> OCV < 32.8 V (3.28 V/Zelle), 45 A -> OCV < 33.7 V (3.37 V/Zelle)
+  Quelle+Leitung 80 mOhm: 20 A -> OCV < 32.6 V (3.26 V/Zelle), 30 A -> OCV < 33.4 V (3.34 V/Zelle), 45 A -> OCV < 34.6 V (3.46 V/Zelle)
+  Quelle+Leitung 120 mOhm: 20 A -> OCV < 33.4 V (3.34 V/Zelle), 30 A -> OCV < 34.6 V (3.46 V/Zelle), 45 A -> OCV < 36.4 V (3.64 V/Zelle)
+  Quelle+Leitung 180 mOhm: 20 A -> OCV < 34.6 V (3.46 V/Zelle), 30 A -> OCV < 36.4 V (3.64 V/Zelle), 45 A -> OCV < 39.1 V (3.91 V/Zelle)
+
+== Z8 Lagerung: Strom im ausgeschalteten Zustand vor dem Hauptschalter
+    R25+R26 533,1k                     67.5 uA
+    R27+R28 742k                       48.5 uA
+    U1 LM74930 I(SHDN)                  2.5 uA
+    U15 LT3014B Eigen                   7.0 uA
+    U16 LTC2954                         6.0 uA
+    U21 LTC6993 (Zeitglied ruht)       65.0 uA
+    R206 47k (EN low)                  71.1 uA
+    R215 47k falls FLT low             71.1 uA
+    R209+R210 1,887M                    1.8 uA
+    R202+R203 274k                     12.2 uA
+    INA228 VBUS 1 MOhm                 36.0 uA
+    U17 u. Logik                        5.0 uA
+  Summe rund 394 uA (Schaetzung aus Netzliste und Datenblaettern; Messung fehlt)
+  voll: 17.50 Ah -> 1852 Tage bis zur BMS-Abschaltung (ohne BMS-Eigenverbrauch und Selbstentladung)
+  nach Stufe 3 (Annahme 8 % Rest bis 27,5 V): 1.40 Ah -> 148 Tage bis zur BMS-Abschaltung (ohne BMS-Eigenverbrauch und Selbstentladung)
+  nach Hardware-Unterspannung 29 V (Annahme 3 %): 0.53 Ah -> 56 Tage bis zur BMS-Abschaltung (ohne BMS-Eigenverbrauch und Selbstentladung)
+
+== Z9 Betriebsdauer ohne Neustart: 32-bit-Millisekunden
+  2^31 ms = 24.855 Tage, 2^32 ms = 49.710 Tage. app.c: (int32_t)(led_test_until - now) > 0 mit led_test_until = 0 ist wahr fuer now in (2^31, 2^32)
+
+== Z10 Fristen beim Herunterfahren
+  Lebenszyklusverwalter: bis 20 s auf Antriebe gesperrt (shutdown_motion_timeout_s), danach systemctl poweroff; systemd-Voreinstellung DefaultTimeoutStopSec = 90 s je haengender Dienst -> bis 110 s; PMU trennt 90 s nach dem Ausloeser (shutdown_timeout_s)
+
+== Z11 Klemmen und Leitungen: Verlust an einem gelockerten Kontakt
+  0.2 mOhm: 20 A -> 0.1 W, 45 A -> 0.4 W; Spannungsabfall 45 A: 9 mV
+  1.0 mOhm: 20 A -> 0.4 W, 45 A -> 2.0 W; Spannungsabfall 45 A: 45 mV
+  3.0 mOhm: 20 A -> 1.2 W, 45 A -> 6.1 W; Spannungsabfall 45 A: 135 mV
+  10.0 mOhm: 20 A -> 4.0 W, 45 A -> 20.2 W; Spannungsabfall 45 A: 450 mV
+  Keine Messstelle sieht das: INA228 misst hinter J1, die Ruhespannungsrechnung nimmt fest 80 mOhm an
+
+== Z12 Hauptschalter: ein FET der Bank Q1-Q3 kurzgeschlossen, Taster aus -> Strom ueber die Bodydioden Q4-Q6
+  1.5 A: 1.1 W in Q4-Q6 (VSD 0,75 V angenommen); RSH1-Kurzschlussschutz U1 wirkungslos
+  5 A: 3.8 W in Q4-Q6 (VSD 0,75 V angenommen); RSH1-Kurzschlussschutz U1 wirkungslos
+  20 A: 15.0 W in Q4-Q6 (VSD 0,75 V angenommen); RSH1-Kurzschlussschutz U1 wirkungslos
+  50 A: 37.5 W in Q4-Q6 (VSD 0,75 V angenommen); RSH1-Kurzschlussschutz U1 wirkungslos
+
+== Z13 Flash-Zugriffe im Regeltakt (event log/trend/battery: Sektor zu 4 KiB alle 128 Eintraege)
+  Sektorloeschen je nach Flash 45 ms typisch, 400 ms hoechstens (uebliche 8-MB-SPI-Flashs; Typ im Modul nicht festgelegt); Regeltakt 10 ms; Watchdog 1360 ms
+  Verlauf alle 10 s: ein Loeschen je 21 min; Aufzeichnung nach jedem Stopp: 16 Loeschvorgaenge = 0.7..6.4 s
+
+== Z14 Rueckspeisung ohne Bank oder ohne Chopper: Zeit bis 46 V, danach Gate zu
+  100 W, 0.94 mF: 42->46 V in 1.7 ms; 46->60 V (Ueberspannungsfehler RS02 S. 31) in weiteren 7.0 ms; Pruefzeit Motion-Latch ohne Verzoegerung
+  100 W, 4.33 mF: 42->46 V in 7.6 ms; 46->60 V (Ueberspannungsfehler RS02 S. 31) in weiteren 32.1 ms; Pruefzeit Motion-Latch ohne Verzoegerung
+  370 W, 0.94 mF: 42->46 V in 0.4 ms; 46->60 V (Ueberspannungsfehler RS02 S. 31) in weiteren 1.9 ms; Pruefzeit Motion-Latch ohne Verzoegerung
+  370 W, 4.33 mF: 42->46 V in 2.1 ms; 46->60 V (Ueberspannungsfehler RS02 S. 31) in weiteren 8.7 ms; Pruefzeit Motion-Latch ohne Verzoegerung
+
+== Z15 Leitungsfehler im Stillstand: eine Abschaltung durch FW-52 gegen wiederholtes Quittieren und Freigeben durch Software (S09: 86 % Einschaltdauer)
+  Lift-Wandler J8 1,0 mm2, 15 A: ein Ansprechen nach 2,0 s -> 31 Grad; wiederholt -> 70 Grad nach 283 s, 105 Grad nach nie, 160 Grad nach nie, nach 30 min 77 Grad
+  Lift-Wandler J8 1,0 mm2, 20 A: ein Ansprechen nach 2,0 s -> 31 Grad; wiederholt -> 70 Grad nach 91 s, 105 Grad nach 255 s, 160 Grad nach nie, nach 30 min 127 Grad
+  Lift-Wandler J8 1,0 mm2, 25 A: ein Ansprechen nach 2,0 s -> 32 Grad; wiederholt -> 70 Grad nach 51 s, 105 Grad nach 108 s, 160 Grad nach 247 s, nach 30 min 220 Grad
+  Lift-Wandler J8 1,0 mm2, 30 A: ein Ansprechen nach 2,0 s -> 33 Grad; wiederholt -> 70 Grad nach 33 s, 105 Grad nach 65 s, 160 Grad nach 123 s, nach 30 min ueber 400 Grad (Rechnung nur bis zum Versagen der Isolierung sinnvoll)
+  Lift-Wandler J8 1,0 mm2, 40 A: ein Ansprechen nach 2,0 s -> 35 Grad; wiederholt -> 70 Grad nach 18 s, 105 Grad nach 33 s, 160 Grad nach 56 s, nach 30 min ueber 400 Grad (Rechnung nur bis zum Versagen der Isolierung sinnvoll)
+  Fahrantrieb J7 1,5 mm2, 15 A: ein Ansprechen nach 2,0 s -> 30 Grad; wiederholt -> 70 Grad nach nie, 105 Grad nach nie, 160 Grad nach nie, nach 30 min 56 Grad
+  Fahrantrieb J7 1,5 mm2, 20 A: ein Ansprechen nach 2,0 s -> 31 Grad; wiederholt -> 70 Grad nach 275 s, 105 Grad nach nie, 160 Grad nach nie, nach 30 min 79 Grad
+  Fahrantrieb J7 1,5 mm2, 25 A: ein Ansprechen nach 2,0 s -> 31 Grad; wiederholt -> 70 Grad nach 114 s, 105 Grad nach 380 s, 160 Grad nach nie, nach 30 min 116 Grad
+  Fahrantrieb J7 1,5 mm2, 30 A: ein Ansprechen nach 2,0 s -> 32 Grad; wiederholt -> 70 Grad nach 69 s, 105 Grad nach 156 s, 160 Grad nach 499 s, nach 30 min 174 Grad
+  Fahrantrieb J7 1,5 mm2, 40 A: ein Ansprechen nach 2,0 s -> 33 Grad; wiederholt -> 70 Grad nach 35 s, 105 Grad nach 68 s, 160 Grad nach 128 s, nach 30 min ueber 400 Grad (Rechnung nur bis zum Versagen der Isolierung sinnvoll)
+  An der Fehlerstelle: 25 A x 38 V = 950 W; ein Ansprechen 2,0 s = 1.9 kJ, 517 s in 10 min = 491 kJ
+
+== Z16 Laden an der Station: Ladezeit und Bilanz mit dem mitgelieferten 2-A-Geraet, Roboter eingeschaltet (E10: 25..65 W)
+  Roboter 0 W = 0.00 A bei 38 V: netto 2.00 A in den Akku, 20 auf 95 % (13.1 Ah) in 7 h; am Ende (42,0 V) fliessen dauernd 0.00 A, die Ladeerkennung (0,3 A) bleibt aus
+  Roboter 25 W = 0.66 A bei 38 V: netto 1.34 A in den Akku, 20 auf 95 % (13.1 Ah) in 10 h; am Ende (42,0 V) fliessen dauernd 0.60 A, die Ladeerkennung (0,3 A) bleibt gesetzt
+  Roboter 45 W = 1.18 A bei 38 V: netto 0.82 A in den Akku, 20 auf 95 % (13.1 Ah) in 16 h; am Ende (42,0 V) fliessen dauernd 1.07 A, die Ladeerkennung (0,3 A) bleibt gesetzt
+  Roboter 65 W = 1.71 A bei 38 V: netto 0.29 A in den Akku, 20 auf 95 % (13.1 Ah) in 45 h; am Ende (42,0 V) fliessen dauernd 1.55 A, die Ladeerkennung (0,3 A) bleibt gesetzt
+  Zellen: 42,0 V = 4,20 V; erste Meldung der PMU bei 43,5 V = 4,35 V je Zelle (ov_warn_mv, S33); Lieferant: Laden nur 0..45 Grad C, nur mit dem mitgelieferten Ladegeraet

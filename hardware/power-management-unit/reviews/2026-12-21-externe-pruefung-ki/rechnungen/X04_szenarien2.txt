@@ -1,0 +1,57 @@
+S25 Mitgeliefertes Ladegeraet steckt direkt am Ladeanschluss des Akkus, am Stromsensor J24 vorbei: 2 A fliessen, der Sensor misst 0 A
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+             MOTION_ENABLE: angenommen, Grund 0, Detail 0
+       3.50 s  freigegeben, waehrend der Akku geladen wird                LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+             Ladestrom laut PMU: 0 mA, Laden erkannt: 0, Sensor ungueltig: 0
+          10.00 s  Ereignis 0x0605 Stufe 0 Wert 65535
+    3603.50 s  1 h spaeter                                                LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S25b Ladezustand dabei: Kapazitaet 17500 mAh eingetragen, vorher Vollpunkt, 3 h mit 2 A Ladestrom am Sensor vorbei und 1,0 A Verbrauch
+        3603.50 s  Ereignis 0x0701 Stufe 0 Wert 267
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           0.00 s  Ereignis 0x0701 Stufe 0 Wert 267
+          10.00 s  Ereignis 0x0605 Stufe 0 Wert 65535
+             nach dem Vollpunkt: 94.8 %
+             nach 3 h: Anzeige 77.6 %; wirklich netto geladen: +3.0 Ah
+
+S26 Kabel steckt, Netzteil noch nicht eingeschaltet (0 A)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+             MOTION_ENABLE: angenommen, Grund 0, Detail 0
+       3.50 s  Kabel steckt, Roboter faehrt                               LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S27 BMS unterbricht das Laden (eine Zellgruppe voll) und gibt es spaeter wieder frei, Kabel steckt die ganze Zeit
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           0.50 s  Ereignis 0x0601 Stufe 0 Wert 1901
+       5.00 s  laedt                                                      LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0008  Halten=1
+          10.00 s  Ereignis 0x0602 Stufe 0 Wert 2
+      10.10 s  5,1 s nach der Unterbrechung                               LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+             MOTION_ENABLE: angenommen, Grund 0, Detail 0
+      11.60 s  faehrt                                                     LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+          32.10 s  Ereignis 0x0601 Stufe 0 Wert 1901
+          42.10 s  Ereignis 0x040C Stufe 0 Wert 1
+             Strom kommt wieder: Antriebe gesperrt nach 10.50 s
+
+S28 Grenze der Erkennung: kleinster Strom, der als Laden gilt (Schwelle 300 mA, ideale Messung)
+             0.1 A: Laden erkannt = 0
+             0.2 A: Laden erkannt = 0
+             0.3 A: Laden erkannt = 1
+             0.4 A: Laden erkannt = 1
+             0.5 A: Laden erkannt = 1
+             0.6 A: Laden erkannt = 1
+
+S29 Lebenszeichen vorhanden, aber der Roboter wird nie bereit: schaltet er irgendwann ab? (12 h)
+             Selbsttest (Robotersoftware nie gestartet), Startwert idle = 0     nach  12.00 h: Halten=1, LED=SELF_TEST(gelb), Sperrgruende=0x0002
+             Selbsttest, Abschalten bei Nichtgebrauch auf 30 min gestellt       nach  12.00 h: Halten=1, LED=SELF_TEST(gelb), Sperrgruende=0x0002
+             Linux meldet FAULT, 30 min gestellt                                nach  12.00 h: Halten=1, LED=FAULT(rot blinkend), Sperrgruende=0x0002
+             OPERATING, Not-Halt gedrueckt, 30 min gestellt                     nach  12.00 h: Halten=1, LED=OPERATING(tuerkis), Sperrgruende=0x0020
+             Gegenprobe READY, 30 min gestellt                                  nach   0.53 h: Halten=0, LED=SHUTTING_DOWN(violett), Sperrgruende=0x6000
+
+S30 Arbeiten am Rechner: Linux lief, Neustart in das BIOS oder in ein Installationsprogramm (kein Lebenszeichen mehr)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+          60.51 s  Ereignis 0x0501 Stufe 2 Wert 0
+     360.00 s  5 min ohne Lebenszeichen                                   LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x0001  Halten=1
+         660.51 s  Ereignis 0x0508 Stufe 4 Wert 10
+         670.51 s  Ereignis 0x0506 Stufe 0 Wert 1288
+             Hauptschalter aus 610.51 s nach dem letzten Lebenszeichen; ab dem Beginn des Abschaltens 10.00 s Vorwarnung (violett)
+     Gegenprobe: nach dem Einschalten geht der Rechner direkt ins BIOS, Linux hat sich nie gemeldet
+   10800.00 s  3 h nach dem Einschalten                                   LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x4001  Halten=1

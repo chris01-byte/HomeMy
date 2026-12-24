@@ -1,0 +1,44 @@
+Zweipolige SMD-Teile: eine Lötfläche >= 70 % direkt an einer Fläche > 100 mm2, die andere höchstens 30 %
+  C13    Pin 2 BATT_N           100 % an   4714 mm2; andere Seite Pin 1 MOTION_TEMP_DIODE      0 %
+  R11    Pin 2 MAIN_COMMON      100 % an   1310 mm2; andere Seite Pin 1 Q1_G                   0 %
+  R13    Pin 2 MAIN_COMMON       90 % an   1310 mm2; andere Seite Pin 1 Q3_G                   0 %
+  R14    Pin 2 MAIN_COMMON      100 % an   1310 mm2; andere Seite Pin 1 Q4_G                   0 %
+  R15    Pin 2 MAIN_COMMON      100 % an   1310 mm2; andere Seite Pin 1 Q5_G                   0 %
+  R16    Pin 2 MAIN_COMMON      100 % an   1310 mm2; andere Seite Pin 1 Q6_G                   0 %
+  R17    Pin 2 MOTION_COMMON    100 % an   1064 mm2; andere Seite Pin 1 Q7_G                   0 %
+  R18    Pin 2 MOTION_COMMON    100 % an   1064 mm2; andere Seite Pin 1 Q8_G                   0 %
+  R19    Pin 2 MOTION_COMMON    100 % an   1064 mm2; andere Seite Pin 1 Q9_G                   0 %
+  R20    Pin 2 MOTION_COMMON    100 % an   1064 mm2; andere Seite Pin 1 Q10_G                  0 %
+  R24    Pin 2 BATT_N           100 % an   4436 mm2; andere Seite Pin 1 MAIN_TMR               0 %
+  R29    Pin 2 BATT_N           100 % an   4436 mm2; andere Seite Pin 1 MAIN_EN                0 %
+  R33    Pin 2 BATT_N            94 % an   4714 mm2; andere Seite Pin 1 MOTION_TMR             0 %
+  R64    Pin 2 BATT_N            76 % an   4436 mm2; andere Seite Pin 1 MAIN_ILIM_TAIL         0 %
+  R225   Pin 1 BATT_SENSED_P     92 % an   1825 mm2; andere Seite Pin 2 INA_VBUS               0 %
+  R332   Pin 1 MOTION_BUS_P     100 % an    195 mm2; andere Seite Pin 2 CHOPPER_N              0 %
+  R400   Pin 2 BATT_N           100 % an   4714 mm2; andere Seite Pin 1 MOTION_GATE_RC         0 %
+Anzahl 17
+
+Bedrahtete Pins (ComponentPad, ohne J1-J6 und NT): Anbindung je Lage
+  C10    Pin 2    BATT_N           F.Cu   0 %(    0 mm2)  B.Cu  60 %(10064 mm2)
+  C246   Pin 2    LOGIC_5V_N       F.Cu   0 %(    0 mm2)  B.Cu  79 %(   69 mm2)
+  C246   Pin None V5V              In1  62 %(  733 mm2)  In2   0 %(    0 mm2)
+  C3     Pin 2    BATT_N           F.Cu  60 %( 4436 mm2)  B.Cu  60 %(10064 mm2)
+  C312   Pin 1    MOTION_BUS_P     F.Cu 100 %(   98 mm2)  B.Cu   0 %(    0 mm2)
+  C312   Pin 2    CHOPPER_N        F.Cu   0 %(    0 mm2)  B.Cu  65 %( 3037 mm2)
+  C313   Pin 1    MOTION_BUS_P     F.Cu 100 %(  100 mm2)  B.Cu   0 %(    0 mm2)
+  C313   Pin 2    CHOPPER_N        F.Cu   0 %(    0 mm2)  B.Cu  65 %( 3037 mm2)
+  C313   Pin None MOTION_BUS_P     In1   0 %(    0 mm2)  In2  85 %(  183 mm2)
+  D63    Pin 2    CHOP_DRAIN       F.Cu  66 %(  963 mm2)  B.Cu   0 %(    0 mm2)
+  J11    Pin 2    LOGIC_5V_N       F.Cu   0 %(    0 mm2)  B.Cu  51 %(  714 mm2)
+  J12    Pin 1    MOTION_BUS_P     F.Cu  72 %(   29 mm2)  B.Cu  72 %(  547 mm2)
+  J12    Pin 2    CHOP_DRAIN       F.Cu  73 %(  963 mm2)  B.Cu   0 %(    0 mm2)
+  J12    Pin None MOTION_BUS_P     In1   0 %(    0 mm2)  In2 100 %( 1505 mm2)
+  J14    Pin None CHOP_GND         In1  64 %(   95 mm2)  In2   0 %(    0 mm2)
+  J22    Pin 3    LOGIC_GND        F.Cu   0 %(    0 mm2)  B.Cu  97 %(  887 mm2)
+  J22    Pin None LOGIC_GND        In1 100 %(51602 mm2)  In2   0 %(    0 mm2)
+  J7     Pin 1    MOTION_BUS_P     F.Cu  72 %(  506 mm2)  B.Cu  72 %(  547 mm2)
+  J7     Pin 2    DRIVE_N          F.Cu 100 %( 1805 mm2)  B.Cu   0 %(    0 mm2)
+  J7     Pin None MOTION_BUS_P     In1   0 %(    0 mm2)  In2 100 %( 1505 mm2)
+  J8     Pin 1    MOTION_BUS_P     F.Cu  72 %(  506 mm2)  B.Cu  72 %(  547 mm2)
+  J8     Pin None LIFT_N           In1  51 %( 1279 mm2)  In2  49 %( 1280 mm2)
+  J9     Pin 2    PC_N             F.Cu   0 %(    0 mm2)  B.Cu  51 %(  496 mm2)

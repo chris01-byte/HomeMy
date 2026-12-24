@@ -1,0 +1,12 @@
+150 Ziehungen je Strom, Akku 33..41,5 V
+ Stopp | OVP löst |    > 1 ms | Dauer Median / 90 %        | PC-Wandlereingang: unter 22,6 V / unter 15 V
+  30 A |      1 % |       0 % | 0.2 ms / 0.2 ms            |   0 % /   0 %
+  45 A |     11 % |       9 % | 5.7 ms / 6.4 ms            |   7 % /   7 %
+  60 A |     21 % |      19 % | 5.6 ms / 7.3 ms            |  17 % /  16 %
+  80 A |     31 % |      29 % | 6.0 ms / 8.1 ms            |  29 % /  28 %
+ 110 A |     39 % |      34 % | 5.4 ms / 7.5 ms            |  29 % /  26 %
+ 150 A |     50 % |      36 % | 6.0 ms / 7.9 ms            |  36 % /  35 %
+
+real	0m25.140s
+user	0m13.824s
+sys	0m0.517s

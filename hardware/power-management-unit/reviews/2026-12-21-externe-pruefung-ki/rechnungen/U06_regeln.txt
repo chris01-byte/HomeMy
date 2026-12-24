@@ -1,0 +1,15 @@
+U06: zulaessige Einstellungen, die eine Regelluecke zeigen (unveraenderter Kern). Buchstaben wie im Befund U06-03; h gehoert zu U06-01, j ist bekannt (S01-02).
+Alle Saetze erfuellen Grenzen und alle 13 Regeln (9 von 9).
+a t_stop 79,9 / t_shutdown 80,0 C, 0,2 K/s: Ablegen angefordert, 450 ms spaeter gesperrt (Arme brauchen 8000 ms)
+b uv_dock 31,501 / uv_shutdown 31,500 V, 1 mV/s: zwischen "zur Station" und "Herunterfahren" 1000 ms
+c t_stop 45, Rueckschaltabstand 15 K: 1 h bei 32 C am Fuehler, Sperrbits 0x0100 (Bit 8 Temperatur)
+d heartbeat_stale 200 ms, Lebenszeichen alle 100 ms: gesperrt 0
+d heartbeat_stale 200 ms, Lebenszeichen alle 200 ms: gesperrt 0
+d heartbeat_stale 200 ms, Lebenszeichen alle 210 ms: gesperrt 0
+d heartbeat_stale 200 ms, Lebenszeichen alle 220 ms: gesperrt 1
+e ov_warn 42,0 V (Zahlen: U06_sturm.txt)
+f battery_capacity 18 mAh: voll erkannt mit 83.3 %, bei 1,5 A nach 29 s "zur Ladestation"
+g hall_valid_min 1600 mV, Nullpunkt 1599 mV (ADC -51 mV): Sperrbits 0x4000 (Bit 14 Fehler aktiv)
+h (zu U06-01) charge_threshold 5 A, Ladestrom 2 A: Freigabe 1, nach 10 s noch frei 1, Bitte CHARGING 0
+j (bekannt S01-02) arms_park 30 s, shutdown_timeout 31 s, Arme nach 25 s abgelegt: aus nach 31.0 s, Linux fertig 0
+  ein Lebenszeichen verloren und das naechste 20 ms verspaetet (Luecke 220 ms): gesperrt 1

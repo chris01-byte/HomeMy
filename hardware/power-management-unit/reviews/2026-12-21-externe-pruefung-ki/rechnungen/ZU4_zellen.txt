@@ -1,0 +1,44 @@
+== Stufen 33500/33000/31500 mV
+1. Kleinster Ladungsrueckstand der schwaechsten Gruppe (% der Nennladung), bei dem ein BMS mit Zellgrenze vor Stufe 3 / vor Stufe 2 trennt
+   beste neu           EVE      2.75 V  3 A:  5.5/ 9.8 | 2.75 V  8 A:  4.8/ 8.9 | 2.75 V 15 A:  4.7/ 7.7 |
+   beste neu           Samsung  2.75 V  3 A:  6.1/10.4 | 2.75 V  8 A:  5.5/ 9.3 | 2.75 V 15 A:  5.5/ 8.1 |
+   typisch neu         EVE      2.70 V  3 A:  5.9/10.4 | 2.70 V  8 A:  5.5/10.0 | 2.70 V 15 A:  5.1/ 9.3 | 2.75 V  3 A:  5.7/10.0 | 2.75 V  8 A:  5.3/ 9.6 | 2.75 V 15 A:  4.8/ 9.0 | 2.80 V  3 A:  5.4/ 9.7 | 2.80 V  8 A:  5.0/ 9.3 | 2.80 V 15 A:  4.5/ 8.7 | 2.90 V  3 A:  4.8/ 9.1 | 2.90 V  8 A:  4.3/ 8.4 | 2.90 V 15 A:  3.9/ 7.4 |
+   typisch neu         Samsung  2.70 V  3 A:  6.6/11.2 | 2.70 V  8 A:  6.2/10.6 | 2.70 V 15 A:  5.8/ 9.9 | 2.75 V  3 A:  6.3/10.8 | 2.75 V  8 A:  5.9/10.2 | 2.75 V 15 A:  5.5/ 9.5 | 2.80 V  3 A:  6.0/10.4 | 2.80 V  8 A:  5.6/ 9.8 | 2.80 V 15 A:  5.3/ 9.1 | 2.90 V  3 A:  5.4/ 9.6 | 2.90 V  8 A:  4.3/ 8.0 | 2.90 V 15 A:  4.4/ 6.4 |
+   typisch neu         U05      2.70 V  3 A:  3.7/ 7.3 | 2.70 V  8 A:  3.5/ 6.8 | 2.70 V 15 A:  3.2/ 6.0 | 2.75 V  3 A:  3.5/ 6.9 | 2.75 V  8 A:  3.2/ 6.4 | 2.75 V 15 A:  2.9/ 5.6 | 2.80 V  3 A:  3.2/ 6.5 | 2.80 V  8 A:  3.0/ 5.9 | 2.80 V 15 A:  2.7/ 5.2 | 2.90 V  3 A:  2.6/ 5.6 | 2.90 V  8 A:  2.4/ 4.9 | 2.90 V 15 A:  2.1/ 4.1 |
+   typisch gealtert    EVE      2.75 V  3 A:  5.8/10.3 | 2.75 V  8 A:  5.6/10.2 | 2.75 V 15 A:  5.2/10.1 |
+   typisch gealtert    Samsung  2.75 V  3 A:  6.4/11.1 | 2.75 V  8 A:  6.2/11.1 | 2.75 V 15 A:  5.8/11.1 |
+   Lebensende (x2)     EVE      2.75 V  3 A:  6.0/10.5 | 2.75 V  8 A:  6.0/11.1 | 2.75 V 15 A:  5.9/12.4 |
+   Lebensende (x2)     Samsung  2.75 V  3 A:  6.6/11.6 | 2.75 V  8 A:  6.6/12.5 | 2.75 V 15 A:  6.4/14.1 |
+   typisch neu 0 Grad  EVE      2.75 V  3 A:  5.9/10.4 | 2.75 V  8 A:  5.8/10.5 | 2.75 V 15 A:  5.5/10.8 |
+   typisch neu 0 Grad  Samsung  2.75 V  3 A:  6.5/11.3 | 2.75 V  8 A:  6.4/11.7 | 2.75 V 15 A:  6.1/12.3 |
+2. Zeit von Stufe 2 bis zur Trennung durch das BMS (2,75 V), typisch gealtert
+   EVE      Rueckstand  0.0 %,  3 A: Stufe 2 bei 8.0 %, BMS 29.5 min danach (-0.5 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  0.0 %,  8 A: Stufe 2 bei 8.2 %, BMS 14.7 min danach (-0.4 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  0.0 %, 15 A: Stufe 2 bei 8.5 %, BMS 19.0 min danach (-0.2 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  2.0 %,  3 A: Stufe 2 bei 8.3 %, BMS 23.5 min danach (1.5 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  2.0 %,  8 A: Stufe 2 bei 8.4 %, BMS 12.5 min danach (1.6 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  2.0 %, 15 A: Stufe 2 bei 8.7 %, BMS 17.8 min danach (1.8 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  3.5 %,  3 A: Stufe 2 bei 8.4 %, BMS 19.0 min danach (3.0 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  3.5 %,  8 A: Stufe 2 bei 8.6 %, BMS 10.7 min danach (3.1 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  3.5 %, 15 A: Stufe 2 bei 8.8 %, BMS 16.6 min danach (3.3 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  5.0 %,  3 A: Stufe 2 bei 8.6 %, BMS 14.4 min danach (4.5 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  5.0 %,  8 A: Stufe 2 bei 8.8 %, BMS 8.2 min danach (4.6 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand  5.0 %, 15 A: Stufe 2 bei 9.0 %, BMS 14.3 min danach (4.5 %), Stufe 3 vorher erreicht
+   EVE      Rueckstand 10.0 %,  3 A: Stufe 2 bei 9.6 %, BMS 0.4 min danach (9.5 %), Stufe 3 NICHT erreicht
+   EVE      Rueckstand 10.0 %,  8 A: Stufe 2 bei 9.7 %, BMS 0.1 min danach (9.6 %), Stufe 3 NICHT erreicht
+   EVE      Rueckstand 10.0 %, 15 A: Stufe 2 bei 9.8 %, BMS 0.0 min danach (9.8 %), Stufe 3 NICHT erreicht
+   Samsung  Rueckstand  0.0 %,  3 A: Stufe 2 bei 8.3 %, BMS 30.7 min danach (-0.6 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  0.0 %,  8 A: Stufe 2 bei 8.6 %, BMS 14.5 min danach (-0.4 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  0.0 %, 15 A: Stufe 2 bei 8.8 %, BMS 17.2 min danach (-0.3 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  2.0 %,  3 A: Stufe 2 bei 8.6 %, BMS 24.8 min danach (1.4 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  2.0 %,  8 A: Stufe 2 bei 8.8 %, BMS 12.6 min danach (1.6 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  2.0 %, 15 A: Stufe 2 bei 9.1 %, BMS 16.3 min danach (1.7 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  3.5 %,  3 A: Stufe 2 bei 8.8 %, BMS 20.5 min danach (2.9 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  3.5 %,  8 A: Stufe 2 bei 9.0 %, BMS 11.0 min danach (3.1 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  3.5 %, 15 A: Stufe 2 bei 9.3 %, BMS 15.8 min danach (3.2 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  5.0 %,  3 A: Stufe 2 bei 9.1 %, BMS 16.4 min danach (4.4 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  5.0 %,  8 A: Stufe 2 bei 9.3 %, BMS 9.8 min danach (4.6 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand  5.0 %, 15 A: Stufe 2 bei 9.6 %, BMS 15.7 min danach (4.7 %), Stufe 3 vorher erreicht
+   Samsung  Rueckstand 10.0 %,  3 A: Stufe 2 bei 9.9 %, BMS 1.5 min danach (9.4 %), Stufe 3 NICHT erreicht
+   Samsung  Rueckstand 10.0 %,  8 A: Stufe 2 bei 10.0 %, BMS 0.6 min danach (9.6 %), Stufe 3 NICHT erreicht
+   Samsung  Rueckstand 10.0 %, 15 A: Stufe 2 bei 10.6 %, BMS 0.6 min danach (9.8 %), Stufe 3 NICHT erreicht

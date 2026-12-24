@@ -1,0 +1,30 @@
+W04: Nachlauf der Antriebe nach dem Öffnen des Motion-Gates (zu T07-01) mit dem Lastmodell: halten, bewegen, Arme senken.
+
+Zeit, bis der Motion-Bus unter 12 V fällt (Unterspannungsfehler RS02 PDF-S. 31, RS00 PDF-S. 28). Beim Senken halten die Schulterantriebe das Schweremoment mit gleicher Drehzahl weiter
+(Lagebetrieb, letzter Befehl); ein Arm (oder beide) sinkt von der Waagrechten um 90°. Übrige Gelenke 1,5 W je Stück, Schrittmotoren im Halten 0 oder 40 W. Bank 4,1 Ohm angeschlossen, Chopper 43,0/42,4 V.
+C 2,51/4,33/6,67 mF, Start 40 V. „bis Ende“ = Bus noch über 12 V, wenn die Bewegung nach 90° endet; danach folgt die Entladung durch die Ruhelast.
+  Ruhe, 12 x 12 mA x 48 V                7 W: 252/434/669 ms
+  Halten, mittlerer Arm                 94 W: 19/33/52 ms
+  zügige Bewegung                      155 W: 12/20/31 ms
+  blockierter Arm, Werksgrenze        2048 W: 1/2/2 ms
+  Arm leicht senken mit 0.5 rad/s: ein Arm, Schrittmotoren halten: 0.03/0.05/0.08 s (Bewegung 3.14 s) | beide Arme, Schrittmotoren aus: 0.08/0.14/0.22 s (Bewegung 3.14 s)
+  Arm leicht senken mit 1.0 rad/s: ein Arm, Schrittmotoren halten: 0.03/0.06/0.09 s (Bewegung 1.57 s) | beide Arme, Schrittmotoren aus: 0.13/0.22/0.35 s (Bewegung 1.57 s)
+  Arm leicht senken mit 1.5 rad/s: ein Arm, Schrittmotoren halten: 0.03/0.06/0.09 s (Bewegung 1.05 s) | beide Arme, Schrittmotoren aus: 0.29/0.49/0.69 s (Bewegung 1.05 s)
+  Arm leicht senken mit 2.0 rad/s: ein Arm, Schrittmotoren halten: 0.04/0.07/0.10 s (Bewegung 0.79 s) | beide Arme, Schrittmotoren aus: 0.66/0.74/0.83 s (Bewegung 0.79 s)
+  Arm leicht senken mit 2.5 rad/s: ein Arm, Schrittmotoren halten: 0.04/0.07/0.11 s (Bewegung 0.63 s) | beide Arme, Schrittmotoren aus: 0.60/0.67/0.78 s (Bewegung 0.63 s)
+  Arm leicht senken mit 3.0 rad/s: ein Arm, Schrittmotoren halten: 0.05/0.08/0.12 s (Bewegung 0.52 s) | beide Arme, Schrittmotoren aus: 0.52/0.61/0.72 s (Bewegung 0.52 s) trägt sich selbst
+  Arm leicht senken mit 4.0 rad/s: ein Arm, Schrittmotoren halten: 0.06/0.09/0.14 s (Bewegung 0.39 s) | beide Arme, Schrittmotoren aus: 0.43/0.52/0.62 s (Bewegung 0.39 s) trägt sich selbst
+  Arm mittel senken mit 0.5 rad/s: ein Arm, Schrittmotoren halten: 0.02/0.04/0.06 s (Bewegung 3.14 s) | beide Arme, Schrittmotoren aus: 0.04/0.06/0.09 s (Bewegung 3.14 s)
+  Arm mittel senken mit 1.0 rad/s: ein Arm, Schrittmotoren halten: 0.03/0.05/0.07 s (Bewegung 1.57 s) | beide Arme, Schrittmotoren aus: 0.05/0.09/0.14 s (Bewegung 1.57 s)
+  Arm mittel senken mit 1.5 rad/s: ein Arm, Schrittmotoren halten: 0.03/0.05/0.08 s (Bewegung 1.05 s) | beide Arme, Schrittmotoren aus: 0.10/0.17/0.28 s (Bewegung 1.05 s)
+  Arm mittel senken mit 2.0 rad/s: ein Arm, Schrittmotoren halten: 0.04/0.06/0.10 s (Bewegung 0.79 s) | beide Arme, Schrittmotoren aus: 0.78/0.85/0.94 s (Bewegung 0.79 s)
+  Arm mittel senken mit 2.5 rad/s: ein Arm, Schrittmotoren halten: 0.04/0.07/0.11 s (Bewegung 0.63 s) | beide Arme, Schrittmotoren aus: 0.67/0.75/0.85 s (Bewegung 0.63 s) trägt sich selbst
+  Arm mittel senken mit 3.0 rad/s: ein Arm, Schrittmotoren halten: 0.05/0.09/0.14 s (Bewegung 0.52 s) | beide Arme, Schrittmotoren aus: 0.58/0.66/0.77 s (Bewegung 0.52 s) trägt sich selbst
+  Arm mittel senken mit 4.0 rad/s: ein Arm, Schrittmotoren halten: 0.10/0.16/0.23 s (Bewegung 0.39 s) | beide Arme, Schrittmotoren aus: 0.47/0.55/0.66 s (Bewegung 0.39 s) trägt sich selbst
+  Arm schwer senken mit 0.5 rad/s: ein Arm, Schrittmotoren halten: 0.01/0.02/0.04 s (Bewegung 3.14 s) | beide Arme, Schrittmotoren aus: 0.01/0.02/0.03 s (Bewegung 3.14 s)
+  Arm schwer senken mit 1.0 rad/s: ein Arm, Schrittmotoren halten: 0.02/0.03/0.04 s (Bewegung 1.57 s) | beide Arme, Schrittmotoren aus: 0.01/0.02/0.03 s (Bewegung 1.57 s)
+  Arm schwer senken mit 1.5 rad/s: ein Arm, Schrittmotoren halten: 0.02/0.03/0.05 s (Bewegung 1.05 s) | beide Arme, Schrittmotoren aus: 0.02/0.03/0.04 s (Bewegung 1.05 s)
+  Arm schwer senken mit 2.0 rad/s: ein Arm, Schrittmotoren halten: 0.02/0.04/0.05 s (Bewegung 0.79 s) | beide Arme, Schrittmotoren aus: 0.02/0.04/0.06 s (Bewegung 0.79 s)
+  Arm schwer senken mit 2.5 rad/s: ein Arm, Schrittmotoren halten: 0.02/0.04/0.07 s (Bewegung 0.63 s) | beide Arme, Schrittmotoren aus: 0.04/0.06/0.10 s (Bewegung 0.63 s)
+  Arm schwer senken mit 3.0 rad/s: ein Arm, Schrittmotoren halten: 0.03/0.05/0.08 s (Bewegung 0.52 s) | beide Arme, Schrittmotoren aus: 0.11/0.69/0.80 s (Bewegung 0.52 s)
+  Arm schwer senken mit 4.0 rad/s: ein Arm, Schrittmotoren halten: 0.06/0.12/0.21 s (Bewegung 0.39 s) | beide Arme, Schrittmotoren aus: 0.48/0.57/0.68 s (Bewegung 0.39 s) trägt sich selbst

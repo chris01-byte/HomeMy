@@ -1,0 +1,19 @@
+referenzen,stueck,hersteller,teilenummer,wert,bauform,wer
+C3,1,TDK Electronics (EPCOS),B32524R0336K000,33uF63V10% PET film,C_Rect_L31.5mm_W13mm_P27.5mm,von Hand (bedrahtet)
+C10,1,TDK Electronics (EPCOS),B32522C0106J000,10uF63V5% PET film,C_Rect_L31.5mm_W13mm_P27.5mm_P15mm,von Hand (bedrahtet)
+C244,1,KEMET,C0805C103K5RACTU,10n,C_0805_2012Metric,nicht bestückt
+C246,1,Panasonic,EEU-FR1A102,1000u 10V,CP_Radial_D10.0mm_P5.00mm,von Hand (bedrahtet)
+C312 C313,2,Nippon Chemi-Con,EKYC101ELL471MK35S,470uF 100V20% high-ripple MOTION bulk,CP_Radial_D12.5mm_P5.00mm,von Hand (bedrahtet)
+C501,1,Nippon Chemi-Con,EKYC101ELL221MK20S,"220uF100V20% low-ESR, hand-solder after T2",CP_Radial_D12.5mm_P5.00mm,von Hand (bedrahtet)
+D40,1,Texas Instruments,ESD2CAN24DBZRQ1,ESD2CAN24DBZRQ1,SOT-23,nicht bestückt
+D63,1,Vishay,MBR10100-E3/4W,100V 10A resistor cable freewheel,TO-220-2_Vertical_D1.3,von Hand (bedrahtet)
+J1 J2 J3 J4 J5 J6,6,Würth Elektronik,7461103,Battery M5 160A class / Left arm + M5 160A class / Left arm return M5 160A class …,Wurth_7461103,einpressen
+J7 J8 J9 J10 J11 J12 J14 J15,8,Phoenix Contact,1776508,Drive 8A peak / 24V lift-buck INPUT / 12V PC-buck INPUT …,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J13,1,Phoenix Contact,1776508,24V lift clamp DNP,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",nicht bestückt
+J18,1,Phoenix Contact,1776511,5V LED strip 5A,"PhoenixContact_MSTB_2,5_3-GF-5,08_1x03_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J20,1,Phoenix Contact,1827868,"Power button, dry contact only","Phoenix_MC_1,5_2-GF-3.81_Randmontage",von Hand (bedrahtet)
+J21,1,Samtec,HTSW-105-07-G-S,HTSW-105-07-G-S,PinHeader_1x05_P2.54mm_Vertical,von Hand (bedrahtet)
+J22,1,Phoenix Contact,1827871,"STOP loop 3.3V, dry contact only","Phoenix_MC_1,5_3-GF-3.81_Randmontage",von Hand (bedrahtet)
+J23,1,Samtec,TSW-103-07-G-S,TSW-103-07-G-S,PinHeader_1x03_P2.54mm_Vertical,nicht bestückt
+R243 R244,2,Yageo,RC1206FR-0760R4L,60.4,R_1206_3216Metric,nicht bestückt
+R415,1,Yageo,RC2512FK-074K7L,4.7k DNP,R_2512_6332Metric,nicht bestückt

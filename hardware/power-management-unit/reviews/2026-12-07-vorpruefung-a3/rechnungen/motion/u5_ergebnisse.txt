@@ -1,0 +1,35 @@
+einbruch_36_24V_50ms             U5 meldet: nein | native UVLO aus: 0.04 ms, wieder ein: 50.02 ms | Gate am Ende: 1.0
+einbruch_36_24V_200ms            U5 meldet: ja, nach 119 ms | native UVLO aus: 0.04 ms, wieder ein: 200.02 ms | Gate am Ende: 0.0
+einbruch_33_25V_50ms             U5 meldet: nein | native UVLO aus: 0.04 ms, wieder ein: 50.02 ms | Gate am Ende: 1.0
+einbruch_42_20V_100ms            U5 meldet: nein | native UVLO aus: 0.04 ms, wieder ein: 100.02 ms | Gate am Ende: 1.0
+einbruch_36_27V_500ms_nur_U5     U5 meldet: ja, nach 200 ms | native UVLO aus: -, wieder ein: - | Gate am Ende: 0.0
+start_42V                        U5 meldet: Freigabe nach 173 ms | native UVLO aus: -, wieder ein: -9.34 ms | Gate am Ende: 0.0
+start_31V                        U5 meldet: Freigabe nach 425 ms | native UVLO aus: -, wieder ein: -9.09 ms | Gate am Ende: 0.0
+
+Laengster Einbruch OHNE Ansprechen von U5 (ms), Einbruch tiefer als native UVLO fallend 25.96..26.67 V -> Gate schaltet aus und selbsttaetig wieder ein:
+  V0 -> V1     tau min 98 ms   nominal 144 ms   max 198 ms
+  42 -> 25.9 V      152           223           307
+  42 ->   24 V      120           175           242
+  42 ->   20 V       84           123           170
+  42 ->   10 V       49            73           100
+  42 ->    0 V       35            52            71
+  36 -> 25.9 V      106           156           215
+  36 ->   24 V       80           117           161
+  36 ->   20 V       53            78           107
+  36 ->   10 V       29            43            59
+  36 ->    0 V       20            30            41
+  33 -> 25.9 V       72           105           145
+  33 ->   24 V       52            76           104
+  33 ->   20 V       33            48            66
+  33 ->   10 V       17            25            35
+  33 ->    0 V       12            17            23
+  31 -> 25.9 V       39            58            80
+  31 ->   24 V       27            40            55
+  31 ->   20 V       16            24            33
+  31 ->   10 V        8            12            17
+  31 ->    0 V        5             8            11
+
+Rueckspeisung in V3V3 ueber die Eingangsdiode von U5, I = C*dU/dt bei abfallender V3V3 (abs. max. 10 mA):
+  dU/dt=  150 V/s:   2.3 mA  (5-V-Wandler aus, C246 1000 uF stuetzt (0.15 V/ms))
+  dU/dt=  667 V/s:  10.0 mA  (Grenze 10 mA)
+  dU/dt= 4000 V/s:  60.0 mA  (V5V kurz/abgezogen, 25 uF an V3V3 bei 0.1 A (4 V/ms))

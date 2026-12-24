@@ -1,5 +1,7 @@
 # HomeMy Power Management Unit (PMU) Interfaces and Layout
 
+> **Original brief of 2026-09-10, partly superseded.** Where it differs, `requirements.yaml` and the dated owner decisions in `reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` apply. Superseded in particular: main overcurrent 65 A, undervoltage stages 33.0/31.5/30.5 V, controlled stop at 45 V and 50 A, resistor bank 2 × 10 Ω (8.6 A), copper bars, connector pin names; connector table of the present board: `rev-a4-layout-280x260/MONTAGE.md`, section 8.
+
 Status: Revision-A engineering-prototype layout and fabrication package authorized after human design review; production release is false.  
 Date: 2026-09-10.
 
@@ -30,7 +32,7 @@ Identifiers below are functional names; Astra assigns reference designators and 
 | External PC buck input | Micro-Fit 3.0 2-pin candidate | protected system +/return; about 3 A allowed; 0.75 mm2 | `REV_A_ASSUMPTION` |
 | External 5 V buck input | Micro-Fit 3.0 2-pin candidate | protected system +/return | `REV_A_ASSUMPTION` |
 | Regulated 5 V return to PCB | Micro-Fit 3.0 2-pin candidate | +5V/return; up to 5 A; 1 mm2 | `REV_A_ASSUMPTION` |
-| Chopper resistor | locking terminal rated above the 8.6 A pulse case | resistor high/low; 1.5 mm2 high-temperature wire | `REV_A_DESIGN`; validate in Rev B |
+| Chopper resistor | locking terminal rated above the 11.3 A pulse case (4.1 Ω bank) | resistor high/low; 1.5 mm2 high-temperature wire | `REV_A_DESIGN`; validate in Rev B |
 | LED strip | locking 3-pin | +5V, DATA, GND | `REV_A_DESIGN` |
 | Power button | locking 2- or 3-pin | switch and return; optional shield | `REV_A_DESIGN` |
 | Hardware motion inhibit | locking 2-pin commissioning input | open/unpowered/disconnected forces motion off | `LOCKED` behavior; exact circuit is `REV_A_DESIGN` |

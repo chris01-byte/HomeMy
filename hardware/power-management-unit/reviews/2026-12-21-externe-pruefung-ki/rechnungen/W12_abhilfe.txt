@@ -1,0 +1,63 @@
+
+(a1) Ist-Layout: J3 links, J5 45 Grad rechts-oben, J4 und J6 45 Grad oben; Bogen 12.6 mm
+  J1 links                      fremdes Metall   5.3 | Körper   5.3 RSH1 Körper | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J2 links                      fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J3 links                      fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J5 rechts-oben 45°            fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 40.6 mm
+  J4 oben/hoch 45°              fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 40.6 mm
+  J6 oben/hoch 45°              fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 40.6 mm
+    J3-J5 blank 19.8 mm, Leitung/Schlauch 31.4 mm
+    J5-J4 blank 22.0 mm, Leitung/Schlauch 7.7 mm
+    J4-J6 blank 14.5 mm, Leitung/Schlauch 12.8 mm
+
+(a1) Ist-Layout: J3 links, J5 45 Grad rechts-oben, J4 und J6 45 Grad oben; Bogen 25.2 mm
+  J1 links                      fremdes Metall   5.3 | Körper   5.3 RSH1 Körper | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J2 links                      fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J3 links                      fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J5 rechts-oben 45°            fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 49.5 mm
+  J4 oben/hoch 45°              fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 49.5 mm
+  J6 oben/hoch 45°              fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 49.5 mm
+    J3-J5 blank 19.8 mm, Leitung/Schlauch 31.4 mm
+    J5-J4 blank 22.0 mm, Leitung/Schlauch 4.2 mm
+    J4-J6 blank 14.5 mm, Leitung/Schlauch 12.8 mm
+
+(a2) wie a1, J5 waagerecht rechts gerade hinaus; Bogen 25.2 mm
+  J3 links                      fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 14.1 mm
+  J5 rechts gerade hinaus       fremdes Metall  99.0 | Körper  99.0  | M3 blank 2.9, mit Schlauch 2.0 H2 Schraube M3 mit Scheibe 7 mm | Oberkante 14.1 mm
+  J4 oben/hoch 45°              fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 49.5 mm
+  J6 oben/hoch 45°              fremdes Metall  99.0 | Körper  99.0  | M3 blank 99.0, mit Schlauch 99.0  | Oberkante 49.5 mm
+    J3-J5 blank 19.8 mm, Leitung/Schlauch 35.9 mm
+    J5-J4 blank 22.0 mm, Leitung/Schlauch 19.8 mm
+    J4-J6 blank 14.5 mm, Leitung/Schlauch 12.8 mm
+
+(d) Oberkante der Leitung über der Platine: z = 9 + (l + g + R) sin(w) + d/2
+  DIN 46234            30 Grad: min 27 (5 mm gerade, R 12,6, d 4,2) / typ 32 (10, 16,8, 4,8) / max 41 mm (10, 33 = 6 x 5,5, 5,5)
+  DIN 46234            45 Grad: min 34 (5 mm gerade, R 12,6, d 4,2) / typ 41 (10, 16,8, 4,8) / max 53 mm (10, 33 = 6 x 5,5, 5,5)
+  DIN 46234            90 Grad: min 44 (5 mm gerade, R 12,6, d 4,2) / typ 53 (10, 16,8, 4,8) / max 70 mm (10, 33 = 6 x 5,5, 5,5)
+  Rohrkabelschuh 94R5  30 Grad: min 29 (5 mm gerade, R 12,6, d 4,2) / typ 34 (10, 16,8, 4,8) / max 42 mm (10, 33 = 6 x 5,5, 5,5)
+  Rohrkabelschuh 94R5  45 Grad: min 36 (5 mm gerade, R 12,6, d 4,2) / typ 43 (10, 16,8, 4,8) / max 55 mm (10, 33 = 6 x 5,5, 5,5)
+  Rohrkabelschuh 94R5  90 Grad: min 47 (5 mm gerade, R 12,6, d 4,2) / typ 56 (10, 16,8, 4,8) / max 73 mm (10, 33 = 6 x 5,5, 5,5)
+  zum Vergleich: Elko 36,5 + 2,0 Ventilfreiraum = 38,5; auf 1 mm Unterlage 39,5; Buchsen mit Bogen 27; Annahme A13: 42 mm
+
+  seitlicher Platz ab Platinenrand (bis Außenkante Leitung nach 90-Grad-Bogen):
+   links J1/J2: Hülsenende 1 mm (95R5) bzw. 5 mm (DIN 46234) innerhalb: min 18 / max 51 mm
+   links J9-J11 1,0 mm2: Stecker 8,9 + 5 gerade: min 23 / max 34 mm
+   rechts J7/J12 1,5 mm2: min 24 / max 36 mm
+   unten J18 1,0 mm2: min 23 / max 34 mm
+   Flanschschrauben 0,3 Nm von vorn: Stecker 8,9 + Klinge 80..100 + Griff 80..100 = 169..209 mm Werkzeugweg
+
+(b) J3..J6 um 90 Grad gedreht: Kabelschuh zeigt gerade über den Rand
+  J3 fremdes Metall 99.0 | Körper 99.0  | M3 blank 99.0 Schlauch 99.0  | Oberkante 14.1
+  J5 fremdes Metall 99.0 | Körper 99.0  | M3 blank 5.2 Schlauch 7.4 H2 Schraube M3 mit Scheibe 7 mm | Oberkante 14.1
+  J4 fremdes Metall 99.0 | Körper 99.0  | M3 blank 99.0 Schlauch 99.0  | Oberkante 14.1
+  J6 fremdes Metall 99.0 | Körper 0.0 J7 Grundleiste | M3 blank 99.0 Schlauch 99.0  | Oberkante 14.1
+    J3-J5 blank 21.0 mm, Leitung/Schlauch 30.4 mm
+    J3-J4 blank 35.3 mm, Leitung/Schlauch 99.0 mm
+    J3-J6 blank 99.0 mm, Leitung/Schlauch 99.0 mm
+    J5-J4 blank 13.0 mm, Leitung/Schlauch 19.0 mm
+    J5-J6 blank 99.0 mm, Leitung/Schlauch 99.0 mm
+    J4-J6 blank 23.0 mm, Leitung/Schlauch 32.3 mm
+  J3 gerader Drehmoment-Schraubendreher: Schaft ab 210 mm
+  J5 gerader Drehmoment-Schraubendreher: Schaft ab 25 mm
+  J4 gerader Drehmoment-Schraubendreher: nicht möglich (Schaft an J5 Schraube M5)
+  J6 gerader Drehmoment-Schraubendreher: nicht möglich (Schaft an J7 Grundleiste)

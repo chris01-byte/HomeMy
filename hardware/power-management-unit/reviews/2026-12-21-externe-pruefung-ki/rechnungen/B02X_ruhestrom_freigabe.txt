@@ -1,0 +1,14 @@
+Teiler R25-R28           135.4   135.4   135.4 uA
+LM74930 aus                1.0     2.5     5.0 uA
+D1                         0.0     0.1    10.0 uA
+INA228 (VS = 0)            0.0     0.0     0.1 uA
+AON_3V3 + LT3014B        150.5   187.0   511.1 uA
+Summe Aus-Zustand 42 V: 0.29 / 0.33 / 0.66 mA; LTC6993 typ 81.4 uA
+Teiler an SYS_BUS_P parallel: 33.5 kOhm
+Freigabe: 1 von 512 Kombinationen (ARMED nur bei CLR_N = high haltbar)
+INP ohne 3,3 V: 91 mV; EN ein: 1.67 V; EN aus bei LOGIC_GND +0,45 V: 0.275 V; INP low bei LOGIC_GND +0,45 V: 0.55 V
+J22 Pin 1-2 verbunden: 2.55 V (VT+ bei 3,3 V hoechstens rund 2.08 V); Uebergangswiderstand, unter dem der Zustand high bleibt (VT- min 0,95 V): 3.3 kOhm
+CHOP: Bus steigt bei 8,6 A in 3921 uF + 410 uF mit 1.99 V/ms: 43,5 -> 46 V in 1.3 ms, 43,5 -> 49,4 V (eFuse) in 3.0 ms; Firmwaretakt 10 ms
+AON-Zuleitung 4,0 x 0,035 mm: Schmelzintegral ab 25 C 1.63 kA2s; Oeffnung bei 100 / 300 / 500 A nach [163.4, 18.2, 6.5] ms
+AON-Zuleitung 4,0 x 0,035 mm: Schmelzintegral ab 85 C 1.42 kA2s; Oeffnung bei 100 / 300 / 500 A nach [142.5, 15.8, 5.7] ms
+Sicherungen 60 A typ: MIDI 70 V 6,8 kA2s -> [76, 27] ms; BF1 58 V 16,2 kA2s -> [180, 65] ms bei 300 / 500 A; Tabelle 300 A: 0,1 bis 1 s

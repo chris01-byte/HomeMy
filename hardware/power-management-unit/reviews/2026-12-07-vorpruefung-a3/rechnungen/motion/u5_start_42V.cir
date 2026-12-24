@@ -1,0 +1,33 @@
+* U5-Filter: start_42V
+Vsys sys 0 pwl(0 0 1m 42)
+R62 sys inp 226k
+R63 inp 0 10k
+Cf inp 0 15u ic=0
+R35 sys en 226k
+R36 en 0 10k
+Bcmp cmp 0 V = (v(inp) - 1.242 + 0.003*(2*v(cmps)-1)) > 0 ? 1 : 0
+Rc cmp cmps 1k
+Cc cmps 0 10n ic=0
+Bflt flt 0 V = v(cmps) > 0.5 ? 3.3 : 0.03
+Buv uv 0 V = (v(en) - 1.145 + 0.035*(2*v(uvs)-1)) > 0 ? 1 : 0
+Ru uv uvs 1k
+Cu uvs 0 1n ic=0
+Blat 0 lat I = v(flt) < 1.0 ? 1m : 0
+Cl lat 0 1n ic=0
+Rl lat 0 1g
+Dl lat lc DC1
+Vlc lc 0 1
+.model DC1 D(IS=1e-12)
+Bgate gate 0 V = (v(uvs) > 0.5 && v(lat) < 0.5) ? 1 : 0
+.tran 50u 900m uic
+.control
+run
+meas tran fltmin min v(flt)
+meas tran t_flt_low when v(flt)=1.0 fall=1
+meas tran t_flt_high when v(flt)=1.0 rise=1
+meas tran t_uv_off when v(uvs)=0.5 fall=1
+meas tran t_uv_on when v(uvs)=0.5 rise=1
+meas tran gate_end find v(gate) at=890m
+meas tran inp_min min v(inp)
+.endc
+.end

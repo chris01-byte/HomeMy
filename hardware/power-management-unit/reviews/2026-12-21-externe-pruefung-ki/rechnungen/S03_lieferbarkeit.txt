@@ -1,0 +1,165 @@
+Teilenummern je Klasse: {'A': 123, 'D': 6, 'B': 3, 'C': 5, 'E': 6, 'M': 2} | Bauteile je Klasse: {'A': 333, 'D': 7, 'B': 4, 'C': 50, 'E': 7, 'M': 2}
+
+=== Klasse E
+GRM31A5C3A102JW01D     Bedarf  1 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | frei: 0
+EKYC101ELL471MK35S     Bedarf  2 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | frei: 0
+BAT46WS-E3-08          Bedarf  1 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | frei: 0
+TNPW08052R20FEEA       Bedarf  1 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | frei: 0
+TNPW0805690KBEEA       Bedarf  1 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | frei: 0
+TNPW120622K0FEEA       Bedarf  1 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | frei: 0
+
+=== Klasse D
+B32524R0336K000        Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 1120) LZ 24 Weeks; Newark 0; TME 0 | frei: 0
+B32522C0106J000        Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 2000) LZ 17 Weeks | frei: 0
+RC2010FK-074K99L       Bedarf  2 | JLC 0 | Yageo 0 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 4000) LZ 9 Weeks | frei: 0
+TNPW0805160KBEEA       Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 17 Weeks; Newark 0 (Min. 5000) | frei: 0
+TNPW08051K40BEEA       Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 5000); Avnet Americas 0 (Min. 5000) LZ 17 Weeks | frei: 0
+TNPW0805117KBEEA       Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 8 Weeks | frei: 0
+
+=== Klasse C
+GRM21BR71C104KA01L     Bedarf 46 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: - | Murata-Bestandssuche: 0 in allen Regionen | frei: 554
+MBR10100-M3/4W         Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 8000) LZ 22 Weeks; Newark 0 (Min. 8000); TME 0 (Min. 8000) | frei: 2500
+TNPW0805174KBEEA       Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 5000); Avnet Americas 0 (Min. 5000) LZ 8 Weeks | frei: 29780
+INA228AIDGSR           Bedarf  1 | JLC 0 | Yageo None | TI-Laden OutOfStock | autorisiert: TME 0 | frei: 18716
+TPS3431SDRBR           Bedarf  1 | JLC 0 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 12008
+
+=== Klasse M
+GRM21BR71E225KA73L     Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: - | Murata-Bestandssuche: TTI Inc - Europe 9000 (Europe); Anglia Components Plc 2700 (Europe) | frei: 164777
+LT3014BIS5#TRPBF       Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Analog Devices Inc 2500 (Min. 2500); Richardson RFPD 0 (Min. 2500) | frei: 15343
+
+=== Klasse B
+C2012X5R0J476M125AC    Bedarf  2 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Newark 2 (Min. 10); Avnet Americas 34000 (Min. 2000) LZ 24 Weeks; TME 0 | frei: 30934
+TPS3839K33DBZR         Bedarf  1 | JLC 4 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 56072
+LTC6993IS6-1#TRPBF     Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Analog Devices Inc 1; Richardson RFPD 0 (Min. 2500) | frei: 28928
+
+=== Klasse A
+GCM21BR72A104KA37L     Bedarf  7 | JLC 185562 | Yageo None | TI-Laden None | autorisiert: Newark 348739 (Min. 3000); Avnet Americas 19154; TME 0 | Murata-Bestandssuche: Mouser Electronics Inc. 777971 (Global); Farnell, An Avnet Company 54158 (Global); Farnell, An Avnet Company 54000 (Global); DigiKey 998131 (Global); RS 11300 (Global); RS 1100 (Global) | frei: 17967537
+C1206C105K3RACTU       Bedarf  1 | JLC 2 | Yageo 2515300 | TI-Laden None | autorisiert: Newark 17883 (Min. 500); Avnet Americas 1032500 (Min. 2500) LZ 31 Weeks; TME 6290 | frei: 53244
+C0805C102J5GACTU       Bedarf  9 | JLC 320 | Yageo 2622400 | TI-Laden None | autorisiert: Avnet Americas 220000 (Min. 4000) LZ 27 Weeks; Newark 162699 (Min. 500); TME 18721 | frei: 38077
+C1206C475K3RACTU       Bedarf  2 | JLC 2 | Yageo 225800 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 2000) LZ 17 Weeks, 2 Days; Newark 29534 (Min. 100); TME 22812 | frei: 935
+C0805C223J5GACTU       Bedarf  2 | JLC 1 | Yageo 12200 | TI-Laden None | autorisiert: Newark 9062; Avnet Americas 0 (Min. 2500) LZ 21 Weeks; TME 2071 | frei: 2212
+C1210C105K1RACTU       Bedarf  2 | JLC 148 | Yageo 316300 | TI-Laden None | autorisiert: Newark 68000 (Min. 2000); Avnet Americas 1362; TME 3118 | frei: 1000
+C0805C103J5GACTU       Bedarf  1 | JLC 0 | Yageo 306100 | TI-Laden None | autorisiert: Avnet Americas 13000 (Min. 4000) LZ 21 Weeks; Newark 26251; TME 2180 | frei: 0
+GRM21BR71C105KA01L     Bedarf  4 | JLC 22638 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 210000 (Min. 3000) LZ 22 Weeks; Newark 81000 (Min. 3000); TME 24323; Bisco Industries 200 | Murata-Bestandssuche: Mouser Electronics Inc. 132684 (Global); Farnell, An Avnet Company 18994 (Global); Avnet 261000 (The Americas); Arrow Electronics 30000 (The Americas); Arrow Electronics 2283 (The Americas); Future Electronics 735000 (The Americas) | frei: 2520602
+C0805C103K5RACTU       Bedarf  1 | JLC 2 | Yageo 9503000 | TI-Laden None | autorisiert: Newark 2540000 (Min. 4000); Avnet Americas 1392000 (Min. 4000) LZ 21 Weeks; TME 1542 | frei: 833244
+GRM21B5C1H223JA01L     Bedarf  1 | JLC 46041 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 12000 (Min. 3000) LZ 22 Weeks; Newark 33000 (Min. 3000); TME 56 | Murata-Bestandssuche: Mouser Electronics Inc. 106698 (Global); Farnell, An Avnet Company 36112 (Global); Farnell, An Avnet Company 27000 (Global); RS 1800 (Global); RS 1800 (Global); DigiKey 23 (Global) | frei: 385680
+GRM21BR61A106KE19L     Bedarf  3 | JLC 72466 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 500); TME 0 (Min. 100) | Murata-Bestandssuche: Anglia Components Plc 1303203 (Europe) | frei: 375439
+GRM21BR72A103KA01L     Bedarf  1 | JLC 59 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 57000 (Min. 3000) LZ 22 Weeks; TME 8609 | Murata-Bestandssuche: Mouser Electronics Inc. 67117 (Global); DigiKey 39997 (Global); Avnet 102000 (The Americas); Future Electronics 123000 (The Americas); TTI Inc - Europe 426000 (Europe); pk components GmbH 201000 (Europe) | frei: 116701
+EEU-FR1A102            Bedarf  1 | JLC nicht gelistet | Yageo None | TI-Laden None | autorisiert: Newark 2994; Avnet Americas 0 (Min. 2000) LZ 27 Weeks; TME 498 | frei: 37315
+C3216X7R2A105K160AA    Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 6; Newark 36574 (Min. 100); TME 2859 | frei: 58904
+C3225X7R1E106K250AC    Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 34; Newark 35000 (Min. 1000); TME 386 | frei: 116659
+GRM188R71H104KA93D     Bedarf  6 | JLC 2173153 | Yageo None | TI-Laden None | autorisiert: TME 2532467 (Min. 10) | Murata-Bestandssuche: Farnell, An Avnet Company 183575 (Global); TTI Inc - Europe 756000 (Europe); Anglia Components Plc 70900 (Europe); pk components GmbH 40000 (Europe); GUDECO Elektronik 18000 (Europe); TME 1570073 (Europe) | frei: 4630890
+GRM1885C1H101JA01D     Bedarf  2 | JLC 84308 | Yageo None | TI-Laden None | autorisiert: Newark 0; Avnet Americas 264000 (Min. 4000) LZ 22 Weeks; TME 63590 | Murata-Bestandssuche: Mouser Electronics Inc. 531575 (Global); Farnell, An Avnet Company 96000 (Global); Farnell, An Avnet Company 162 (Global); DigiKey 2754810 (Global); Avnet 131000 (The Americas); TTI Inc 32000 (The Americas) | frei: 4533020
+GRM21BR71E105KA99L     Bedarf  1 | JLC 2248 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 3000) | Murata-Bestandssuche: Arrow Electronics (UK) Ltd. 522000 (Europe); pk components GmbH 156000 (Europe); TTI Inc - Europe 33000 (Europe); GUDECO Elektronik 15000 (Europe); DARTON Srl 9000 (Europe) | frei: 1023367
+C1206C473J1GACTU       Bedarf  1 | JLC 0 | Yageo 41000 | TI-Laden None | autorisiert: Avnet Americas 2000 (Min. 2000) LZ 26 Weeks; Newark 3970; TME 0 (Min. 2000) | frei: 0
+C2012X5R1E156M125AC    Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Newark 35515; Avnet Americas 420; TME 909 | frei: 0
+GRM21BR60J226ME39L     Bedarf  1 | JLC 50563 | Yageo None | TI-Laden None | autorisiert: Newark 18; Avnet Americas 18; TME 0 | Murata-Bestandssuche: Farnell, An Avnet Company 75280 (Global); Future Electronics 975000 (The Americas); Newark, An Avnet Company 1860 (The Americas); Avnet Abacus 15000 (Europe); Future Electronics - Europe 1140000 (Europe); TME 180 (Europe) | frei: 685981
+C3225X7S2A475K200AB    Bedarf  3 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 48000 (Min. 1000) LZ 35 Weeks, 3 Days; Newark 16867; TME 1609 | frei: 294783
+PTVS1-043C-H           Bedarf  2 | JLC 41 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 16 Weeks; Newark 3; TME 0 (Min. 12500) | frei: 0
+ESD2CAN24DBZRQ1        Bedarf  1 | JLC 1247 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 50876
+SMCJ43A                Bedarf  2 | JLC 321 | Yageo None | TI-Laden None | autorisiert: Newark 946 (Min. 100); Avnet Americas 0 (Min. 3000) LZ 27 Weeks, 5 Days; TME 0; Sager 0 (Min. 3000); Rochester Electronics 397291 | frei: 166668
+BZT52H-C15,115         Bedarf  1 | JLC 956 | Yageo None | TI-Laden None | autorisiert: Newark 3094 (Min. 100); Avnet Americas 0 (Min. 3000) LZ 35 Weeks, 5 Days; TME 0 | frei: 35098
+1N4148WS-E3-08         Bedarf  2 | JLC 248447 | Yageo None | TI-Laden None | autorisiert: Newark 83669; Avnet Americas 84000 (Min. 3000) LZ 45 Weeks; TME 10308 | frei: 3867973
+TPD1E10B06DYAR         Bedarf  8 | JLC 11789 | Yageo None | TI-Laden InStock | autorisiert: - | frei: 176363
+STPS3H100U             Bedarf  1 | JLC 1215 | Yageo None | TI-Laden None | autorisiert: Newark 21722; Avnet Americas 120000 (Min. 2500) LZ 15 Weeks; TME 2727; Wuhan P&S 10000 | frei: 1347459
+PMEG10020ELRX          Bedarf  2 | JLC 14149 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 357000 (Min. 3000) LZ 16 Weeks; Newark 44630 (Min. 100); TME 3895; Rochester Electronics 147221 | frei: 783768
+MBR140SFT1G            Bedarf  4 | JLC 31805 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 303000 (Min. 3000) LZ 31 Weeks; Newark 2753; TME 5524; Flip Electronics 21000 | frei: 2256852
+BZT52C15-7-F           Bedarf  1 | JLC 30584 | Yageo None | TI-Laden None | autorisiert: Newark 24700 (Min. 100); Avnet Americas 51000 (Min. 3000) LZ 32 Weeks; TME 114 | frei: 2898593
+BAT54S,215             Bedarf  1 | JLC 342742 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 500); Avnet Americas 6000 (Min. 3000); TME 386123 | frei: 3828652
+7461103                Bedarf  6 | JLC 5 | Yageo None | TI-Laden None | autorisiert: Newark 169 | frei: 8035
+1776508                Bedarf  8 | JLC 1102 | Yageo None | TI-Laden None | autorisiert: TME 324; Sager 267 | frei: 2698
+BM04B-GHS-TBT(LF)(SN)  Bedarf  2 | JLC 32656 | Yageo None | TI-Laden None | autorisiert: Newark 237126 | frei: 139155
+1776511                Bedarf  1 | JLC 1982 | Yageo None | TI-Laden None | autorisiert: Newark 461; TME 147; Sager 1318 | frei: 4788
+TSW-102-07-G-S         Bedarf  1 | JLC 8039 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 52491 LZ 11 Weeks, 2 Days; Newark 49911; TME 486; Bisco Industries 25254; Sager 165554; Powell Electronics 109588 | frei: 107991
+TSW-105-07-G-S         Bedarf  1 | JLC 73 | Yageo None | TI-Laden None | autorisiert: Newark 505 (Min. 10); Avnet Americas 6464 LZ 9 Weeks, 2 Days; TME 99; Sager 5364; Powell Electronics 3540 | frei: 26709
+TSW-103-07-G-S         Bedarf  2 | JLC 2380 | Yageo None | TI-Laden None | autorisiert: Newark 6782; Avnet Americas 97673 LZ 4 Weeks; TME 390; Sager 6241; Powell Electronics 110; Richardson RFPD 0 | frei: 80506
+BM03B-GHS-TBT(LF)(SN)  Bedarf  1 | JLC 14314 | Yageo None | TI-Laden None | autorisiert: - | frei: 70615
+PSMN1R0-100ASFJ        Bedarf  6 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 1000); Newark 495 | frei: 7776
+PSMN1R4-100ASEJ        Bedarf  4 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Newark 2000; Avnet Americas 0 (Min. 1000) | frei: 8711
+MMBT3904,215           Bedarf  2 | JLC 70989 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 228000 (Min. 3000) LZ 35 Weeks, 5 Days; Newark 24000 (Min. 3000); TME 3480; Rochester Electronics 15357902 | frei: 4868914
+BSS138BK,215           Bedarf  2 | JLC 2215 | Yageo None | TI-Laden None | autorisiert: Newark 234000 (Min. 3000); Avnet Americas 480000 (Min. 3000); TME 62858; Rochester Electronics 3001 | frei: 3411083
+IPT015N10N5ATMA1       Bedarf  1 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Newark 7294 (Min. 10); Avnet Americas 114000 (Min. 2000) LZ 8 Weeks; TME 0 (Min. 2000); Rochester Electronics 248410 | frei: 440379
+2N7002,215             Bedarf  2 | JLC 844489 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 100); Avnet Americas 0 (Min. 3000); TME 0 | frei: 740900
+BSS84,215              Bedarf  1 | JLC 106 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 3000); Avnet Americas 0 (Min. 3000); TME 0 | frei: 300841
+RC0805FR-0710RL        Bedarf 13 | JLC 1044142 | Yageo 8396400 | TI-Laden None | autorisiert: Newark 272611; Avnet Americas 50000 (Min. 5000) LZ 12 Weeks; TME 42922 | frei: 20169818
+RC0805FR-0710ML        Bedarf 10 | JLC 26148 | Yageo 3494800 | TI-Laden None | autorisiert: Newark 30046 (Min. 500); Avnet Americas 11247; TME 98 (Min. 100) | frei: 3008710
+RT0805BRD0749R9L       Bedarf  1 | JLC 6350 | Yageo 13700 | TI-Laden None | autorisiert: Newark 0 (Min. 500); Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 29905
+RT0805BRD0714K7L       Bedarf  1 | JLC 1 | Yageo 13100 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 3658
+RT0805BRD073K65L       Bedarf  1 | JLC 22 | Yageo 18400 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 0
+RT0805BRD07100KL       Bedarf  2 | JLC 205818 | Yageo 495500 | TI-Laden None | autorisiert: Avnet Americas 15000; Newark 15000 (Min. 10); TME 15552 | frei: 315000
+RT0805BRD07523KL       Bedarf  1 | JLC 5366 | Yageo 14000 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks; TME 10000 (Min. 5000) | frei: 0
+RT0805BRD0710K1L       Bedarf  1 | JLC 4932 | Yageo 21 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 0
+RT0805BRD07732KL       Bedarf  1 | JLC 0 | Yageo 14700 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 0
+RT0805BRD0710KL        Bedarf 11 | JLC 486396 | Yageo 1206200 | TI-Laden None | autorisiert: Newark 32220 (Min. 10); Avnet Americas 5272; TME 27403 | frei: 555000
+RC0805FR-07100KL       Bedarf 25 | JLC 3213507 | Yageo 23439700 | TI-Laden None | autorisiert: Avnet Americas 1000000 (Min. 5000) LZ 12 Weeks; Newark 111127 (Min. 500); TME 128972 | frei: 24484347
+RT0805BRD07100RL       Bedarf  1 | JLC 288401 | Yageo 38800 | TI-Laden None | autorisiert: Newark 13027; Avnet Americas 0 (Min. 5000) LZ 14 Weeks; TME 3290 | frei: 15000
+RT0805BRD0739K7L       Bedarf  1 | JLC 3464 | Yageo 0 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 0
+RT0805BRD072K74L       Bedarf  1 | JLC 0 | Yageo 3000 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 5000
+RC0805FR-07180KL       Bedarf  1 | JLC 63570 | Yageo 948300 | TI-Laden None | autorisiert: Avnet Americas 4439; Newark 11204 (Min. 10); TME 4100 (Min. 100) | frei: 2686800
+RT0805BRD07226KL       Bedarf  2 | JLC 4249 | Yageo 5600 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 0
+RT0805BRD076K04L       Bedarf  1 | JLC 4798 | Yageo 49800 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks; Newark 3020 (Min. 500) | frei: 235000
+RT0805BRD07191KL       Bedarf  4 | JLC 5 | Yageo 7100 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks; Newark 0 (Min. 5000) | frei: 0
+RT0805BRD07402KL       Bedarf  2 | JLC 1 | Yageo 13800 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks; Newark 0 (Min. 5000); TME 5000 (Min. 5000) | frei: 0
+RC0805FR-071ML         Bedarf  5 | JLC 1446333 | Yageo 7326500 | TI-Laden None | autorisiert: Newark 43709 (Min. 500); Avnet Americas 65000 (Min. 5000) LZ 12 Weeks; TME 62448 | frei: 11564843
+RC0805FR-0782KL        Bedarf  2 | JLC 19952 | Yageo 1501300 | TI-Laden None | autorisiert: Newark 29614; Avnet Americas 3420; TME 6600 (Min. 100) | frei: 2790420
+RT0805BRD079K09L       Bedarf  1 | JLC 1498 | Yageo 199000 | TI-Laden None | autorisiert: Newark 377 (Min. 100); Avnet Americas 0 (Min. 5000) LZ 14 Weeks; TME 85000 (Min. 5000) | frei: 5000
+RT0805BRD0720KL        Bedarf  1 | JLC 92127 | Yageo 201300 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 14 Weeks; Newark 5000; TME 5103 | frei: 165200
+RT0805BRD07301RL       Bedarf  1 | JLC 4 | Yageo 13200 | TI-Laden None | autorisiert: Newark 0; Avnet Americas 0 (Min. 5000) LZ 14 Weeks | frei: 0
+RC0805FR-07174KL       Bedarf  1 | JLC 0 | Yageo 330300 | TI-Laden None | autorisiert: Avnet Americas 825; Newark 4990 (Min. 500) | frei: 178350
+RC0805FR-0710KL        Bedarf 27 | JLC 1710761 | Yageo 68600200 | TI-Laden None | autorisiert: Newark 563000 (Min. 5000); Avnet Americas 590829 (Min. 5000) LZ 12 Weeks; TME 483241 | frei: 85270002
+RC0805FR-071KL         Bedarf  7 | JLC 4051191 | Yageo 19820900 | TI-Laden None | autorisiert: Newark 815000 (Min. 5000); Avnet Americas 4460; TME 460037 | frei: 29982657
+RC0805FR-0747KL        Bedarf  2 | JLC 69475 | Yageo 8423600 | TI-Laden None | autorisiert: Newark 54664 (Min. 10); Avnet Americas 0 (Min. 5000) LZ 12 Weeks; TME 22145 | frei: 16273643
+RC0805FR-07120KL       Bedarf  1 | JLC 96987 | Yageo 1143800 | TI-Laden None | autorisiert: Avnet Americas 3268; Newark 14914 (Min. 500); TME 9290 | frei: 2424181
+RC0805FR-07887KL       Bedarf  1 | JLC 12 | Yageo 209000 | TI-Laden None | autorisiert: Avnet Americas 5000; Newark 5000 (Min. 10); TME 892 (Min. 100) | frei: 3204
+RC0805FR-074K7L        Bedarf  4 | JLC 312198 | Yageo 11312300 | TI-Laden None | autorisiert: Avnet Americas 420000 (Min. 5000) LZ 12 Weeks; Newark 277377 (Min. 10); TME 79615 | frei: 19804338
+RC0805FR-071K5L        Bedarf  1 | JLC 152569 | Yageo 8407400 | TI-Laden None | autorisiert: Newark 19501 (Min. 500); Avnet Americas 125000 (Min. 5000) LZ 12 Weeks; TME 17974 | frei: 5715808
+RC0805FR-07220RL       Bedarf  2 | JLC 252813 | Yageo 5971300 | TI-Laden None | autorisiert: Avnet Americas 45000 (Min. 5000) LZ 12 Weeks; Newark 254154 (Min. 500); TME 27060 | frei: 22611178
+RC1206FR-0760R4L       Bedarf  0 | JLC 186374 | Yageo 1098100 | TI-Laden None | autorisiert: Avnet Americas 3643; Newark 14630 (Min. 500); TME 0 (Min. 5000) | frei: 219374
+RC0805FR-07330RL       Bedarf  1 | JLC 216206 | Yageo 3592300 | TI-Laden None | autorisiert: Newark 140661 (Min. 500); Avnet Americas 345000 (Min. 5000) LZ 12 Weeks; TME 55078 | frei: 5431126
+RC0805FR-07330KL       Bedarf  2 | JLC 198520 | Yageo 8153000 | TI-Laden None | autorisiert: Newark 30000 (Min. 5000); Avnet Americas 25000 (Min. 5000) LZ 12 Weeks; TME 30000 | frei: 2114633
+TNPW080575K0BEEA       Bedarf  1 | JLC 4885 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 17 Weeks; Newark 1625 (Min. 10) | frei: 3628
+TNPW080510K0BEEA       Bedarf 11 | JLC 33472 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 14885; Newark 22600 (Min. 100); TME 30000 (Min. 5000) | frei: 661770
+TNPW08051M00BEEA       Bedarf  2 | JLC 2188 | Yageo None | TI-Laden None | autorisiert: Newark 26788 (Min. 100); Avnet Americas 13210; TME 10000 (Min. 5000) | frei: 199190
+TNPW080590K9BEEA       Bedarf  1 | JLC 110 | Yageo None | TI-Laden None | autorisiert: Newark 0 (Min. 5000); Avnet Americas 0 (Min. 5000) LZ 17 Weeks | frei: 0
+TNPW08051K00BEEA       Bedarf  2 | JLC 12674 | Yageo None | TI-Laden None | autorisiert: Newark 2764; Avnet Americas 10000 (Min. 5000) LZ 17 Weeks | frei: 21983
+TNPW0805100KBEEA       Bedarf  4 | JLC 7136 | Yageo None | TI-Laden None | autorisiert: Newark 67267 (Min. 100); Avnet Americas 15000 (Min. 5000) LZ 17 Weeks | frei: 70838
+TNPW080510R0BEEA       Bedarf  1 | JLC 24 | Yageo None | TI-Laden None | autorisiert: Newark 19482 (Min. 100); Avnet Americas 0 (Min. 5000) LZ 17 Weeks | frei: 20000
+TNPW080547K0BEEA       Bedarf  1 | JLC 500 | Yageo None | TI-Laden None | autorisiert: Newark 2459 (Min. 10); Avnet Americas 0 (Min. 5000) LZ 17 Weeks | frei: 2626
+TNPW08054K70BEEA       Bedarf  2 | JLC 8846 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 17 Weeks; Newark 5664 | frei: 20000
+TNPW080524K9BEEA       Bedarf  1 | JLC 286 | Yageo None | TI-Laden None | autorisiert: Newark 5320 (Min. 10); Avnet Americas 0 (Min. 5000) LZ 17 Weeks | frei: 20000
+RC0805FR-0722KL        Bedarf  1 | JLC 159180 | Yageo 10474400 | TI-Laden None | autorisiert: Avnet Americas 0 (Min. 5000) LZ 12 Weeks; Newark 65520; TME 43928 | frei: 7050665
+RC2512FK-074K7L        Bedarf  0 | JLC 12860 | Yageo 32299 | TI-Laden None | autorisiert: Newark 7320 (Min. 500); Avnet Americas 0 (Min. 4000) LZ 9 Weeks | frei: 0
+RC0805FR-07100RL       Bedarf  2 | JLC 682460 | Yageo 16922200 | TI-Laden None | autorisiert: Newark 532310; Avnet Americas 1590000 (Min. 5000) LZ 12 Weeks; TME 158666 | frei: 16037086
+CSS4J-4026R-L500F      Bedarf  2 | JLC 0 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 3000 (Min. 1500) LZ 14 Weeks; Newark 3000 | frei: 1000
+NCP18XH103F03RB        Bedarf  2 | JLC 642976 | Yageo None | TI-Laden None | autorisiert: Avnet Americas 200000 (Min. 4000) LZ 22 Weeks; Newark 0 (Min. 2000); TME 0 | Murata-Bestandssuche: Farnell, An Avnet Company 57410 (Global); Mouser Electronics Inc. 43644 (Global); DigiKey 150202 (Global); Avnet 56000 (The Americas); Future Electronics 1436000 (The Americas); Future Electronics 140 (The Americas) | frei: 2803586
+LM74930QRGERQ1         Bedarf  1 | JLC 6549 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 0
+TPS48110AQDGXRQ1       Bedarf  1 | JLC 11 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 0
+TPS26631RGER           Bedarf  2 | JLC 2872 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 6577
+TLV3011BIDBVR          Bedarf  1 | JLC 832 | Yageo None | TI-Laden InStock | autorisiert: - | frei: 0
+ESP32-S3-WROOM-1-N8    Bedarf  1 | JLC 5288 | Yageo None | TI-Laden None | autorisiert: TME 478 | frei: 30512
+TLV1117LV33DCYR        Bedarf  1 | JLC 9625 | Yageo None | TI-Laden OutOfStock | autorisiert: Newark 0 (Min. 100); TME 0 | frei: 154508
+TCAN1042HGVDRQ1        Bedarf  1 | JLC 6161 | Yageo None | TI-Laden InStock | autorisiert: TME 0 | frei: 20325
+SN74AHCT1G125DBVR      Bedarf  1 | JLC 7924 | Yageo None | TI-Laden InStock | autorisiert: TME 3083 | frei: 80544
+LTC2954ITS8-1#TRPBF    Bedarf  1 | JLC 4 | Yageo None | TI-Laden None | autorisiert: Newark 628 (Min. 10); Analog Devices Inc 3456; Richardson RFPD 0 (Min. 2500) | frei: 24362
+SN74LVC1G74DCUR        Bedarf  4 | JLC 23402 | Yageo None | TI-Laden InStock | autorisiert: TME 0 | frei: 275030
+SN74LVC2G00DCUR        Bedarf  2 | JLC 1526 | Yageo None | TI-Laden OutOfStock | autorisiert: Newark 0 (Min. 100); TME 94; Rochester Electronics 12556 | frei: 72896
+SN74LVC1G14DBVR        Bedarf  4 | JLC 16057 | Yageo None | TI-Laden None | autorisiert: TME 10425; Rochester Electronics 2 | frei: 461062
+SN74LVC1G32DBVR        Bedarf  2 | JLC 109546 | Yageo None | TI-Laden OutOfStock | autorisiert: TME 784 | frei: 386368
+SN74LVC1G11DBVR        Bedarf  7 | JLC 31948 | Yageo None | TI-Laden InStock | autorisiert: Newark 3303 (Min. 5); TME 1886 | frei: 181337
+TPS3839G33DBZR         Bedarf  1 | JLC 436 | Yageo None | TI-Laden OutOfStock | autorisiert: - | frei: 10432
+TPS7A4001DGNR          Bedarf  1 | JLC 3902 | Yageo None | TI-Laden InStock | autorisiert: TME 0 | frei: 24835
+REF5025IDR             Bedarf  1 | JLC 311 | Yageo None | TI-Laden OutOfStock | autorisiert: TME 0 | frei: 32880
+LM339BIPWR             Bedarf  1 | JLC 10051 | Yageo None | TI-Laden InStock | autorisiert: TME 0 (Min. 3000) | frei: 0
+UCC27511DBVR           Bedarf  1 | JLC 14744 | Yageo None | TI-Laden OutOfStock | autorisiert: Newark 4109 (Min. 100); TME 2988 | frei: 74119
+VOS618A-3T             Bedarf  3 | JLC 355 | Yageo None | TI-Laden None | autorisiert: Newark 3784 (Min. 100); Avnet Americas 3000 (Min. 3000) LZ 15 Weeks; TME 3585 | frei: 78150
+TPS3808G01DBVR         Bedarf  1 | JLC 1245 | Yageo None | TI-Laden OutOfStock | autorisiert: TME 0 | frei: 212945
+TMUX1511PWR            Bedarf  2 | JLC 28909 | Yageo None | TI-Laden InStock | autorisiert: TME 0 | frei: 120520
+SN74LVC1G17DBVR        Bedarf  3 | JLC 0 | Yageo None | TI-Laden OutOfStock | autorisiert: TME 12049 | frei: 155717
+TPS22943DCKR           Bedarf  1 | JLC 172 | Yageo None | TI-Laden InStock | autorisiert: - | frei: 118655
+
+=== JLCPCB-Teilekatalog, 132 Teilenummern der Werksbestückung (Originalhersteller, angezeigter Bestand)
+nicht gelistet: 6  GRM21BR71C104KA01L, GRM31A5C3A102JW01D, BAT46WS-E3-08, TNPW08052R20FEEA, TNPW0805690KBEEA, TNPW120622K0FEEA
+gelistet, Bestand kleiner als der Bedarf einer Platine: 27  C2012X5R0J476M125AC, C0805C223J5GACTU, C0805C103J5GACTU, C3216X7R2A105K160AA, C3225X7R1E106K250AC, GRM21BR71E225KA73L, C1206C473J1GACTU, C2012X5R1E156M125AC, C3225X7S2A475K200AB, PSMN1R0-100ASFJ, PSMN1R4-100ASEJ, IPT015N10N5ATMA1, RT0805BRD07732KL, RT0805BRD072K74L, RT0805BRD07402KL, RC2010FK-074K99L, RC0805FR-07174KL, TNPW0805160KBEEA, TNPW08051K40BEEA, TNPW0805174KBEEA, TNPW0805117KBEEA, CSS4J-4026R-L500F, INA228AIDGSR, LT3014BIS5#TRPBF, LTC6993IS6-1#TRPBF, TPS3431SDRBR, SN74LVC1G17DBVR
+Bestand reicht für 1 bis 4 Platinen: 8  C1206C105K3RACTU (2), C1206C475K3RACTU (2), C0805C103K5RACTU (2), RT0805BRD0714K7L (1), RT0805BRD07191KL (5), RT0805BRD07301RL (4), LTC2954ITS8-1#TRPBF (4), TPS3839K33DBZR (4)
+Bestand angezeigt, aber laut Feld canPresaleNumber nichts frei: 8  C0805C103K5RACTU, GRM21BR72A103KA01L, RT0805BRD0714K7L, RT0805BRD07191KL, RT0805BRD07301RL, RC0805FR-07887KL, TPS48110AQDGXRQ1, TPS3839K33DBZR
+Summe nicht für eine Platine gedeckt: 33 Teilenummern, 95 Bauteile

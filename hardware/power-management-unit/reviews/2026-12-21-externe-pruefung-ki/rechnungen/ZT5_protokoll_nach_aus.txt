@@ -1,0 +1,28 @@
+FLT von U3 nachgebildet (efuse=1)
+--- geordnetes Ausschalten:
+    1.174 s  Hauptschalter EIN
+    2.217 s  Ereignis 0x0505 Stufe 0 Wert 0
+    2.217 s  Ereignis 0x0505 Stufe 0 Wert 0
+   10.037 s  Ereignis 0x0504 Stufe 0 Wert 0
+   12.217 s  Ereignis 0x040c Stufe 0 Wert 0
+   23.207 s  Ereignis 0x0506 Stufe 0 Wert 1284
+   23.207 s  Hauptschalter AUS
+   23.257 s  Ereignis 0x040a Stufe 1 Wert 0
+Ende 30.0 s: Hauptschalter AUS (letztes Aus 23.207 s), Gate 0, Systembus 0.0 V, HOLD 0, Freigabe-Latch 0, Hauptfehler-Latch 0, INT_N 0
+--- Hauptfehler von U1, FLT wird mit EN low frei:
+    1.174 s  Hauptschalter EIN
+    2.217 s  Ereignis 0x0505 Stufe 0 Wert 0
+    2.217 s  Ereignis 0x0505 Stufe 0 Wert 0
+    9.000 s  Hauptschalter AUS
+    9.007 s  Ereignis 0x0407 Stufe 2 Wert 2
+    9.047 s  Ereignis 0x040a Stufe 1 Wert 0
+Ende 12.0 s: Hauptschalter AUS (letztes Aus 9.000 s), Gate 0, Systembus 0.0 V, HOLD 0, Freigabe-Latch 0, Hauptfehler-Latch 0, INT_N 0
+--- Schluss der Tasterleitung (N24-01):
+    1.174 s  Hauptschalter EIN
+    2.217 s  Ereignis 0x0505 Stufe 0 Wert 0
+    2.217 s  Ereignis 0x0505 Stufe 0 Wert 0
+    8.037 s  Ereignis 0x0504 Stufe 0 Wert 0
+   14.464 s  Hauptschalter AUS
+   14.467 s  Ereignis 0x0407 Stufe 2 Wert 2
+   14.517 s  Ereignis 0x040a Stufe 1 Wert 0
+Ende 18.0 s: Hauptschalter AUS (letztes Aus 14.464 s), Gate 0, Systembus 0.0 V, HOLD 0, Freigabe-Latch 0, Hauptfehler-Latch 0, INT_N 0

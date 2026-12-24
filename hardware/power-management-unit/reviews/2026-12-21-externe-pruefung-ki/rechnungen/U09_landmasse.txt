@@ -1,0 +1,9 @@
+KEMET     0805 a=0.900 b=1.000 c=1.450  n= 14  A a=0.65 b=1.35 c=1.55 | B a=0.65 b=1.15 c=1.45 | C a=0.55 b=0.95 c=1.35  C4 C5 C11 C12 C13 C20
+KEMET     1206 a=1.800 b=1.150 c=1.800  n=  4  A a=1.85 b=1.35 c=1.90 | B a=1.85 b=1.15 c=1.80 | C a=1.85 b=0.95 c=1.70  C2 C9 C29 C400
+KEMET     1210 a=1.800 b=1.150 c=2.700  n=  2  A a=1.85 b=1.35 c=2.80 | B a=1.85 b=1.15 c=2.70 | C a=1.85 b=0.95 c=2.60  C22 C27
+Murata    0603 a=0.650 b=0.900 c=0.950  n=  8  a in b +0.10 c in | Fläche 107 % der größten empfohlenen  C302 C304 C305 C306 C307 C308
+Murata    0805 a=0.900 b=1.000 c=1.450  n= 65  a -0.10 b +0.20 c +0.05 | Fläche 129 % der größten empfohlenen  C1 C7 C8 C21 C26 C30
+Murata    1206 a=1.800 b=1.150 c=1.800  n=  1  a in b in c in | Fläche 84 % der größten empfohlenen  C245
+TDK       0805 a=0.900 b=1.000 c=1.450  n=  3  a in b +0.10 c +0.25 | Fläche 134 % der größten empfohlenen  C6 C401 C406
+TDK       1206 a=1.800 b=1.150 c=1.800  n=  1  a -0.20 b in c +0.20 | Fläche 108 % der größten empfohlenen  C300
+TDK       1210 a=1.800 b=1.150 c=2.700  n=  4  a -0.20 b in c +0.20 | Fläche 104 % der größten empfohlenen  C301 C408 C409 C410

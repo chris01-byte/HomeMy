@@ -67,7 +67,7 @@ Reverse motion is allowed only back the way the robot came: up to 60 cm while th
 
 - A detected obstacle in an active protected volume requests a zero-motion response and closes the movement gate according to the verified stop path.
 - A protection event is a pause, not the end of the mission (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
-- After a stop for an obstacle the robot may continue by itself once its inputs are healthy and the way for the present command has been clear for 2.5 s without a break; the same holds after a sensor, monitor or program fault ([decision](../../docs/decisions/2026-12-22-self-healing.md)). After switching on, a configuration change or an emergency stop, only a person releases it.
+- After a stop for an obstacle the robot may continue by itself once its inputs are healthy and the way for the present command has been clear for 2.5 s without a break; the same holds after a sensor, monitor or program fault ([decision](../../docs/decisions/2026-12-22-self-healing.md)). After switching on or a configuration change, only a person releases it; after an emergency stop the robot waits for [a new order by a person](../../docs/decisions/2026-12-24-after-an-emergency-stop.md).
 - L2 and STL processing runs locally on the on-board Linux computer. Remote AI availability cannot delay, permit, or veto an immediate protection response.
 - External AI remains optional under the existing AI-health contract. Its outage is not an obstacle-protection input.
 - The STL and L2 roles keep the documented boundary above. A new gap or a changed mount requires a new boundary analysis.

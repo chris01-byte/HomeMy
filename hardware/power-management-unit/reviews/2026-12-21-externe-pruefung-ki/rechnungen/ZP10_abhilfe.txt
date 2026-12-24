@@ -1,0 +1,112 @@
+==== 1. Dauerprüfung des Motion-Schalters im gesperrten Zustand (B05X-02, B08X-01, B20X-01), 3 V / 5 s
+  Bezug INA228
+    Defekt beim Einschalten, ADC genau: erkannt nach 5.0 s
+    Defekt beim Einschalten, ADC Motion zu klein (ungünstig): erkannt nach 5.0 s
+    Defekt beim Einschalten, ADC Motion zu groß: erkannt nach 5.0 s
+    gesund, nur Platine 0,94 mF, 8,6 mA                                kein Fehlalarm
+    gesund, 4,34 mF, 8,6 mA (Antriebe ohne Eigenverbrauch)             kein Fehlalarm
+    gesund, 4,34 mF +20 %, 6 mA, Motion-ADC zeigt 1,9 V zu viel        kein Fehlalarm
+    gesund, 60 W Rückspeisung für 2 s nach dem Stopp                 kein Fehlalarm
+    gesund, 60 W Rückspeisung für 6 s nach dem Stopp                 FEHLALARM nach 5.0 s
+    gesund, INA228 fällt mit dem Stopp aus (Altprüfung nach dem Stopp, B20-02) FEHLALARM nach 5.0 s
+    gesund, SYS_BUS_ADC liest 0 V (Teiler offen)                       kein Fehlalarm
+    gesund, gesperrt seit 20 s, dann fällt der INA228 aus             kein Fehlalarm
+  Bezug SYS_BUS_ADC
+    Defekt beim Einschalten, ADC genau: erkannt nach 5.0 s
+    Defekt beim Einschalten, ADC Motion zu klein (ungünstig): erkannt nach 5.0 s
+    Defekt beim Einschalten, ADC Motion zu groß: erkannt nach 5.0 s
+    gesund, nur Platine 0,94 mF, 8,6 mA                                kein Fehlalarm
+    gesund, 4,34 mF, 8,6 mA (Antriebe ohne Eigenverbrauch)             kein Fehlalarm
+    gesund, 4,34 mF +20 %, 6 mA, Motion-ADC zeigt 1,9 V zu viel        kein Fehlalarm
+    gesund, 60 W Rückspeisung für 2 s nach dem Stopp                 kein Fehlalarm
+    gesund, 60 W Rückspeisung für 6 s nach dem Stopp                 FEHLALARM nach 5.0 s
+    gesund, INA228 fällt mit dem Stopp aus (Altprüfung nach dem Stopp, B20-02) FEHLALARM nach 5.0 s
+    gesund, SYS_BUS_ADC liest 0 V (Teiler offen)                       FEHLALARM nach 5.0 s
+    gesund, gesperrt seit 20 s, dann fällt der INA228 aus             kein Fehlalarm
+  Bezug SYS_BUS_ADC, wenn INA228 auf 3 V passt
+    Defekt beim Einschalten, ADC genau: erkannt nach 5.0 s
+    Defekt beim Einschalten, ADC Motion zu klein (ungünstig): erkannt nach 5.0 s
+    Defekt beim Einschalten, ADC Motion zu groß: erkannt nach 5.0 s
+    gesund, nur Platine 0,94 mF, 8,6 mA                                kein Fehlalarm
+    gesund, 4,34 mF, 8,6 mA (Antriebe ohne Eigenverbrauch)             kein Fehlalarm
+    gesund, 4,34 mF +20 %, 6 mA, Motion-ADC zeigt 1,9 V zu viel        kein Fehlalarm
+    gesund, 60 W Rückspeisung für 2 s nach dem Stopp                 kein Fehlalarm
+    gesund, 60 W Rückspeisung für 6 s nach dem Stopp                 FEHLALARM nach 5.0 s
+    gesund, INA228 fällt mit dem Stopp aus (Altprüfung nach dem Stopp, B20-02) FEHLALARM nach 5.0 s
+    gesund, SYS_BUS_ADC liest 0 V (Teiler offen)                       kein Fehlalarm
+    gesund, gesperrt seit 20 s, dann fällt der INA228 aus             kein Fehlalarm
+
+==== 2. Fehlerstrom vor dem Motion-Gate: 8 A bei gesperrten, 12 A Differenz bei freien Antrieben, je 1 s, dann ESP_MAIN_HOLD lösen
+    Fehler 15 A, Antriebe frei 12 A                                Hauptschalter öffnet nach 1.01 s
+    Fehler 10 A, Antriebe frei 12 A                                Hauptschalter öffnet nach 1.01 s
+    Fehler 40 A, Antriebe gesperrt                                 Hauptschalter öffnet nach 1.01 s
+    Fehler 6,5 A, Antriebe gesperrt                                Hauptschalter öffnet nach 1.01 s
+    Fehler 5 A, Antriebe gesperrt                                  Hauptschalter bleibt ein (60 s), Rest am Fehlerort 197 W
+    gesund, eFuse-Grenze 5,33 A, Antriebe gesperrt                 Hauptschalter bleibt ein (60 s), Rest am Fehlerort 0 W
+    gesund, 3,4 A Grundlast, 45 A Motion, IMON 50 mV zu klein      Hauptschalter bleibt ein (60 s), Rest am Fehlerort 0 W
+    gesund, 5,33 A Grundlast, 45 A Motion, IMON 50 mV zu klein     Hauptschalter bleibt ein (60 s), Rest am Fehlerort 0 W
+    gesund, 5,33 A, 49 A Motion, IMON 50 mV zu klein, Shunts 1 %   Hauptschalter bleibt ein (60 s), Rest am Fehlerort 0 W
+
+==== 3. Rückstrommeldung: Fehlalarm bei gesunder Sperre, Erkennung der defekten
+  B02X-02: -1 A / 20 ms
+    gesund typisch (44/4 ms), 40 A -> 8,6 A Bremsen 0,5 s      FEHLALARM
+    gesund ungünstig (186/13 ms), 40 A -> Bremsen 0,5 s       FEHLALARM
+    gesund ungünstig, 20 A -> Bremsen 0,5 s                   FEHLALARM
+    DEFEKT, 20 A -> Bremsen 0,15 s                             erkannt
+    DEFEKT, 20 A -> Bremsen 0,35 s                             erkannt
+    DEFEKT, 20 A -> Bremsen 1,0 s                              erkannt
+  B11X-04: -1 A / 100 ms
+    gesund typisch (44/4 ms), 40 A -> 8,6 A Bremsen 0,5 s      keine Meldung
+    gesund ungünstig (186/13 ms), 40 A -> Bremsen 0,5 s       FEHLALARM
+    gesund ungünstig, 20 A -> Bremsen 0,5 s                   keine Meldung
+    DEFEKT, 20 A -> Bremsen 0,15 s                             erkannt
+    DEFEKT, 20 A -> Bremsen 0,35 s                             erkannt
+    DEFEKT, 20 A -> Bremsen 1,0 s                              erkannt
+  B04X-02: -2 A / 500 ms
+    gesund typisch (44/4 ms), 40 A -> 8,6 A Bremsen 0,5 s      keine Meldung
+    gesund ungünstig (186/13 ms), 40 A -> Bremsen 0,5 s       keine Meldung
+    gesund ungünstig, 20 A -> Bremsen 0,5 s                   keine Meldung
+    DEFEKT, 20 A -> Bremsen 0,15 s                             nicht erkannt
+    DEFEKT, 20 A -> Bremsen 0,35 s                             nicht erkannt
+    DEFEKT, 20 A -> Bremsen 1,0 s                              erkannt
+  -0,5 A / 300 ms
+    gesund typisch (44/4 ms), 40 A -> 8,6 A Bremsen 0,5 s      keine Meldung
+    gesund ungünstig (186/13 ms), 40 A -> Bremsen 0,5 s       keine Meldung
+    gesund ungünstig, 20 A -> Bremsen 0,5 s                   keine Meldung
+    DEFEKT, 20 A -> Bremsen 0,15 s                             nicht erkannt
+    DEFEKT, 20 A -> Bremsen 0,35 s                             erkannt
+    DEFEKT, 20 A -> Bremsen 1,0 s                              erkannt
+
+==== 4. INA228 gegen SYS_BUS_ADC, 3 V für 1 s
+  beidseitig (Empfehlung B20X-05 wörtlich)
+    gesund, Akku 36 V, 1,5 s Bremsen (Bus 43 V): FEHLALARM, Sofortstopp mitten im Bremsen
+    INA228 steht bei 40 V, Akku sinkt: erkannt bei wirklich 36.7 V
+    gesund, SYS_BUS_ADC zeigt 1,9 V zu wenig: keine Meldung
+    gesund, dazu 48 A: keine Meldung
+    INA228 steht bei 3 A, wirklich 55 A: über die Spannung nicht erkannt, IMON-Anzeige 52.6 A
+  einseitig: nur SYS_BUS kleiner als INA228 minus 3 V
+    gesund, Akku 36 V, 1,5 s Bremsen (Bus 43 V): keine Meldung
+    INA228 steht bei 40 V, Akku sinkt: erkannt bei wirklich 36.7 V
+    gesund, SYS_BUS_ADC zeigt 1,9 V zu wenig: keine Meldung
+    gesund, dazu 48 A: keine Meldung
+    INA228 steht bei 3 A, wirklich 55 A: über die Spannung nicht erkannt, IMON-Anzeige 52.6 A
+
+==== 5. Dauerprüfung (3 V / 5 s, Bezug SYS_BUS_ADC mit Plausibilität): Grenzfälle
+  ohne Dauerprüfung (heutiges Verhalten)
+    Not-Halt, Freigabe, nach 1,5 s wieder Not-Halt (T05-01): nicht erkannt, Motion-Bus 39.1 V
+    Q7/Q8 mit 20 mOhm Restwiderstand, Antriebe ziehen 10 A: erkannt nach 5.0 s
+    Q7/Q8 mit 100 mOhm Restwiderstand, Antriebe ziehen 10 A: erkannt nach 5.0 s
+    Q7/Q8 mit 500 mOhm Restwiderstand, Antriebe ziehen 10 A: nicht erkannt, Motion-Bus 32.9 V
+    Q7/Q8 mit 500 mOhm Restwiderstand, Antriebe ziehen 0 A: erkannt nach 5.0 s
+    gesunder Schalter, 60 W Rückspeisung über 2 s nach dem Stopp: kein Fehlalarm
+    gesunder Schalter, 60 W Rückspeisung über 4 s nach dem Stopp: FEHLALARM
+    gesunder Schalter, 60 W Rückspeisung über 6 s nach dem Stopp: FEHLALARM
+  mit Dauerprüfung
+    Not-Halt, Freigabe, nach 1,5 s wieder Not-Halt (T05-01): erkannt nach 5.0 s
+    Q7/Q8 mit 20 mOhm Restwiderstand, Antriebe ziehen 10 A: erkannt nach 5.0 s
+    Q7/Q8 mit 100 mOhm Restwiderstand, Antriebe ziehen 10 A: erkannt nach 5.0 s
+    Q7/Q8 mit 500 mOhm Restwiderstand, Antriebe ziehen 10 A: nicht erkannt, Motion-Bus 32.9 V
+    Q7/Q8 mit 500 mOhm Restwiderstand, Antriebe ziehen 0 A: erkannt nach 5.0 s
+    gesunder Schalter, 60 W Rückspeisung über 2 s nach dem Stopp: kein Fehlalarm
+    gesunder Schalter, 60 W Rückspeisung über 4 s nach dem Stopp: FEHLALARM
+    gesunder Schalter, 60 W Rückspeisung über 6 s nach dem Stopp: FEHLALARM

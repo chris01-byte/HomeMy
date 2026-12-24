@@ -1,0 +1,12 @@
+typ      J3 5 nH      VGS am MOSFET höchstens 26.5 V,  3.8 us über 20 V; Ladungsbilanz 26.5 V,  4.1 us; SRC kleinste   0.2 V
+typ      J3 30 nH     VGS am MOSFET höchstens 24.8 V,  3.4 us über 20 V; Ladungsbilanz 24.8 V,  3.7 us; SRC kleinste   5.2 V
+typ      Kabel 0,5 m  VGS am MOSFET höchstens 18.0 V,  0.0 us über 20 V; Ladungsbilanz 18.1 V,  0.0 us; SRC kleinste  25.1 V
+typ      Kabel 1,2 m  VGS am MOSFET höchstens 15.5 V,  0.0 us über 20 V; Ladungsbilanz 15.6 V,  0.0 us; SRC kleinste  32.3 V
+schnell  J3 5 nH      VGS am MOSFET höchstens 32.7 V,  4.1 us über 20 V; Ladungsbilanz 32.7 V,  4.3 us; SRC kleinste   0.2 V
+schnell  J3 30 nH     VGS am MOSFET höchstens 30.2 V,  3.7 us über 20 V; Ladungsbilanz 30.3 V,  4.0 us; SRC kleinste   5.2 V
+schnell  Kabel 0,5 m  VGS am MOSFET höchstens 20.5 V,  1.2 us über 20 V; Ladungsbilanz 20.6 V,  1.5 us; SRC kleinste  25.1 V
+schnell  Kabel 1,2 m  VGS am MOSFET höchstens 16.9 V,  0.0 us über 20 V; Ladungsbilanz 17.0 V,  0.0 us; SRC kleinste  32.2 V
+langsam  J3 5 nH      VGS am MOSFET höchstens 22.5 V,  3.5 us über 20 V; Ladungsbilanz 22.6 V,  3.8 us; SRC kleinste   0.2 V
+langsam  J3 30 nH     VGS am MOSFET höchstens 21.3 V,  1.9 us über 20 V; Ladungsbilanz 21.3 V,  1.9 us; SRC kleinste   5.2 V
+langsam  Kabel 0,5 m  VGS am MOSFET höchstens 16.4 V,  0.0 us über 20 V; Ladungsbilanz 16.5 V,  0.0 us; SRC kleinste  24.9 V
+langsam  Kabel 1,2 m  VGS am MOSFET höchstens 14.6 V,  0.0 us über 20 V; Ladungsbilanz 14.7 V,  0.0 us; SRC kleinste  31.6 V

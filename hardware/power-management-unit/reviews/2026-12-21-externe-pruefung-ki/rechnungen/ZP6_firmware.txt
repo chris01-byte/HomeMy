@@ -1,0 +1,194 @@
+
+== Z0 Grundfall: Freigabe, Betrieb, Not-Halt
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    12.00 s  nach Freigabe: Motion ENABLED, Sperren 0x0000, Motion-Bus 41.4 V, INA 1.8 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=    12.01 s  EREIGNIS 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   t=    12.01 s  Motion-Zustand ENABLED -> LOCKED
+   t=    12.01 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 41.4 V)
+   t=    22.00 s  nach Not-Halt: Motion LOCKED, Sperren 0x0020, Motion-Bus 11.4 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 1
+
+== Z1 J12/J15 vertauscht: J15 liest 1 mV
+   t=     5.00 s  5 s nach Start: Motion LOCKED, Sperren 0x0000, Motion-Bus 0.0 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=     5.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     5.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     5.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     5.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    65.00 s  60 s nach Freigabe: Motion ENABLED, Sperren 0x0000, Motion-Bus 41.4 V, INA 1.8 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   J15 im Messwert: ungültig, T_SENSOR_INVALID aktiv: 0
+
+== Z1b J12/J15 vertauscht, ADC-Fehler im Grenzfall: J15 liest 45 mV
+   t=     2.00 s  EREIGNIS 0x0305 CHOP_TEMP_WARN         Stufe 1  Wert 2059
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    30.00 s  30 s nach Start: Motion LOCKED, Sperren 0x0000, Motion-Bus 0.0 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=    30.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=    30.01 s  Motion-Zustand LOCKED -> ARMING
+   t=    30.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=    30.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    90.00 s  60 s nach Freigabe: Motion ENABLED, Sperren 0x0000, Motion-Bus 41.4 V, INA 1.8 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   J15 im Messwert: 2059 dC, T_SENSOR_INVALID aktiv: 0, CHOP_TEMP_WARN aktiv: 1
+
+== Z2 Brücke Akku+ / Motion-Bus vor dem Einschalten, 10 min keine Freigabe
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=   600.00 s  nach 10 min gesperrt: Motion LOCKED, Sperren 0x0000, Motion-Bus 41.3 V, INA 1.4 A, Brücke 0.47 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=   600.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=   600.01 s  Motion-Zustand LOCKED -> CHECKING
+   t=   605.00 s  EREIGNIS 0x0408 MOTION_SWITCH_DEFECT   Stufe 3  Wert 41354
+   t=   605.00 s  Motion-Zustand CHECKING -> LOCKED
+   t=   605.01 s  Anforderungen an Linux: 0x0A DRIVES_OFF SHUTDOWN_PENDING
+   t=   607.01 s  EREIGNIS 0x0506 POWER_OFF              Stufe 0  Wert 1032
+   t=   607.01 s  ESP_MAIN_HOLD -> 0 (Motion-Bus 41.3 V)
+   t=   608.00 s  8 s nach Freigabewunsch: Motion LOCKED, Sperren 0x6200, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 1
+   t=   708.00 s  108 s danach: Motion LOCKED, Sperren 0x6200, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 1
+   t=   768.00 s  weitere 60 s: Motion LOCKED, Sperren 0x6200, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 1
+
+== Z3a Brücke entsteht im Betrieb, Not-Halt, Linux bestätigt DRIVES_OFF nicht
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    27.00 s  20 s mit Brücke, freigegeben: Motion ENABLED, Sperren 0x0000, Motion-Bus 41.4 V, INA 1.7 A, Brücke 0.09 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=    27.01 s  EREIGNIS 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   t=    27.01 s  Motion-Zustand ENABLED -> LOCKED
+   t=    27.01 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 41.4 V)
+   t=    31.90 s  4,9 s nach Not-Halt: Motion LOCKED, Sperren 0x0020, Motion-Bus 41.3 V, INA 1.4 A, Brücke 0.47 A, U3 0.00 A, Haupt ein, Stufe>=stopp 1
+   t=    32.01 s  EREIGNIS 0x0408 MOTION_SWITCH_DEFECT   Stufe 3  Wert 41354
+   t=    32.02 s  Anforderungen an Linux: 0x0A DRIVES_OFF SHUTDOWN_PENDING
+   t=    34.02 s  EREIGNIS 0x0506 POWER_OFF              Stufe 0  Wert 1032
+   t=    34.02 s  ESP_MAIN_HOLD -> 0 (Motion-Bus 41.3 V)
+   t=    37.00 s  10 s nach Not-Halt: Motion LOCKED, Sperren 0x6220, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 2
+   t=    97.00 s  70 s nach Not-Halt: Motion LOCKED, Sperren 0x6220, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 2
+   Not-Halt lag bei t=27.00 s
+
+== Z3b wie Z3a, Linux bestätigt DRIVES_OFF, kein POWEROFF_READY
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    27.01 s  EREIGNIS 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   t=    27.01 s  Motion-Zustand ENABLED -> LOCKED
+   t=    27.01 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 41.4 V)
+   t=    32.01 s  EREIGNIS 0x0408 MOTION_SWITCH_DEFECT   Stufe 3  Wert 41354
+   t=    32.02 s  Anforderungen an Linux: 0x0A DRIVES_OFF SHUTDOWN_PENDING
+   t=    32.11 s  Anforderungen an Linux: 0x08 SHUTDOWN_PENDING
+   t=   122.02 s  EREIGNIS 0x0503 SHUTDOWN_TIMEOUT       Stufe 0  Wert 0
+   t=   122.02 s  EREIGNIS 0x0506 POWER_OFF              Stufe 0  Wert 1032
+   t=   122.02 s  ESP_MAIN_HOLD -> 0 (Motion-Bus 41.3 V)
+   t=   137.00 s  110 s nach Not-Halt: Motion LOCKED, Sperren 0x6220, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 2
+   Not-Halt lag bei t=27.00 s
+
+== Z3c wie Z3a, Linux bestätigt DRIVES_OFF und POWEROFF_READY nach 15 s
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    27.01 s  EREIGNIS 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   t=    27.01 s  Motion-Zustand ENABLED -> LOCKED
+   t=    27.01 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 41.4 V)
+   t=    32.01 s  EREIGNIS 0x0408 MOTION_SWITCH_DEFECT   Stufe 3  Wert 41354
+   t=    32.02 s  Anforderungen an Linux: 0x0A DRIVES_OFF SHUTDOWN_PENDING
+   t=    32.11 s  Anforderungen an Linux: 0x08 SHUTDOWN_PENDING
+   t=    47.03 s  Befehl 0x11 -> ACCEPTED (Grund 0)
+   t=    57.03 s  EREIGNIS 0x0506 POWER_OFF              Stufe 0  Wert 1032
+   t=    57.03 s  ESP_MAIN_HOLD -> 0 (Motion-Bus 41.3 V)
+   t=   137.00 s  110 s nach Not-Halt: Motion LOCKED, Sperren 0x6220, Motion-Bus 41.5 V, INA 0.0 A, Brücke 0.47 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 2
+   Not-Halt lag bei t=27.00 s
+
+== Z4 Brücke J9.1 (U3) / Motion-Bus im Betrieb, Not-Halt, Linux bestätigt nicht
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    17.01 s  EREIGNIS 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   t=    17.01 s  Motion-Zustand ENABLED -> LOCKED
+   t=    17.01 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 41.4 V)
+   t=    21.90 s  4,9 s nach Not-Halt: Motion LOCKED, Sperren 0x0020, Motion-Bus 41.4 V, INA 1.8 A, Brücke 0.00 A, U3 0.47 A, Haupt ein, Stufe>=stopp 1
+   t=    22.01 s  EREIGNIS 0x0408 MOTION_SWITCH_DEFECT   Stufe 3  Wert 41354
+   t=    22.02 s  Anforderungen an Linux: 0x0A DRIVES_OFF SHUTDOWN_PENDING
+   t=    24.02 s  EREIGNIS 0x0506 POWER_OFF              Stufe 0  Wert 1032
+   t=    24.02 s  ESP_MAIN_HOLD -> 0 (Motion-Bus 41.4 V)
+   t=    36.90 s  20 s nach Not-Halt: Motion LOCKED, Sperren 0x6220, Motion-Bus 10.9 V, INA 0.0 A, Brücke 0.00 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 2
+   Not-Halt lag bei t=17.00 s
+   t=   336.90 s  weitere 300 s: Motion LOCKED, Sperren 0x6220, Motion-Bus 0.2 V, INA 0.0 A, Brücke 0.00 A, U3 0.00 A, Haupt AUS, Stufe>=stopp 2
+
+== Z5 Bank (4,1 Ohm) an J7/J8, Akku 31.9 V, Messfehler IMON +0.0 A
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   Gate-Strom 8.21 A, Bank 236 W
+   t=     5.00 s  EREIGNIS 0x0102 UV_DOCK                Stufe 1  Wert 31899
+   t=     5.00 s  Anforderungen an Linux: 0x14
+   t=    10.00 s  EREIGNIS 0x0101 UV_WARN                Stufe 1  Wert 31899
+   t=   122.00 s  120 s nach Freigabe, Stillstand gemeldet: Motion ENABLED, Sperren 0x0000, Motion-Bus 31.1 V, INA 9.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+
+== Z5 Bank (4,1 Ohm) an J7/J8, Akku 42.0 V, Messfehler IMON +0.0 A
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   Gate-Strom 10.48 A, Bank 411 W
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=   122.00 s  120 s nach Freigabe, Stillstand gemeldet: Motion ENABLED, Sperren 0x0000, Motion-Bus 41.0 V, INA 11.5 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+
+== Z5 Bank (4,1 Ohm) an J7/J8, Akku 42.0 V, Messfehler IMON +1.5 A
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   Gate-Strom 10.48 A, Bank 411 W
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=   122.00 s  120 s nach Freigabe, Stillstand gemeldet: Motion ENABLED, Sperren 0x0000, Motion-Bus 41.0 V, INA 11.5 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+
+== Z5 Bank (4,1 Ohm) an J7/J8, Akku 31.9 V, Messfehler IMON +4.8 A
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   Gate-Strom 8.21 A, Bank 236 W
+   t=     5.00 s  EREIGNIS 0x0102 UV_DOCK                Stufe 1  Wert 31899
+   t=     5.00 s  EREIGNIS 0x0203 IDLE_CURRENT           Stufe 3  Wert 12995
+   t=     5.00 s  Motion-Zustand ENABLED -> LOCKED
+   t=     5.00 s  Anforderungen an Linux: 0x14
+   t=     5.00 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 31.1 V)
+   t=    10.00 s  EREIGNIS 0x0101 UV_WARN                Stufe 1  Wert 31899
+   t=   122.00 s  120 s nach Freigabe, Stillstand gemeldet: Motion LOCKED, Sperren 0x4004, Motion-Bus 0.0 V, INA 1.2 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 1
+
+== Z6 Kabel des Ladesensors J24 bricht im Betrieb
+   t=     2.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=     2.01 s  Motion-Zustand LOCKED -> ARMING
+   t=     2.03 s  ESP_MOTION_REQUEST -> 1 (Motion-Bus 0.0 V)
+   t=     2.11 s  Motion-Zustand ARMING -> ENABLED
+   t=     7.00 s  Hall-Signal -> 0 V
+   t=     7.20 s  EREIGNIS 0x0603 HALL_SIGNAL_INVALID    Stufe 3  Wert 0
+   t=     7.20 s  Motion-Zustand ENABLED -> LOCKED
+   t=     7.20 s  ESP_MOTION_REQUEST -> 0 (Motion-Bus 41.4 V)
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    10.00 s  3 s nach dem Bruch: Motion LOCKED, Sperren 0x4000, Motion-Bus 17.5 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 1
+   t=    13.00 s  Kabel wieder in Ordnung: Motion LOCKED, Sperren 0x0000, Motion-Bus 12.8 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+
+== Z7 Akkuplus an J9.1, PMU läuft ohne Tastendruck an; Freigabewunsch, danach Herunterfahren
+   t=    10.00 s  EREIGNIS 0x0605 SOC_SET_FULL           Stufe 0  Wert 65535
+   t=    10.00 s  10 s nach dem Selbststart: Motion LOCKED, Sperren 0x0000, Motion-Bus 0.0 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=    10.00 s  Befehl 0x01 -> ACCEPTED (Grund 0)
+   t=    10.01 s  Motion-Zustand LOCKED -> ARMING
+   t=    10.07 s  EREIGNIS 0x0407 LATCH_CLEARED          Stufe 2  Wert 1
+   t=    10.07 s  Motion-Zustand ARMING -> LOCKED
+   t=    12.00 s  2 s nach Freigabewunsch: Motion LOCKED, Sperren 0x0004, Motion-Bus 0.0 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 1
+   t=    12.00 s  Befehl 0x20 -> DONE (Grund 0)
+   t=    12.00 s  Befehl 0x10 -> ACCEPTED (Grund 0)
+   t=    12.01 s  Anforderungen an Linux: 0x08 SHUTDOWN_PENDING
+   t=    13.00 s  Befehl 0x11 -> ACCEPTED (Grund 0)
+   t=    23.01 s  EREIGNIS 0x0506 POWER_OFF              Stufe 0  Wert 0
+   t=    23.01 s  ESP_MAIN_HOLD -> 0 (Motion-Bus 0.0 V)
+   t=    25.00 s  12 s nach POWEROFF_READY: Motion LOCKED, Sperren 0x2000, Motion-Bus 0.0 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   t=   625.00 s  weitere 10 min: Motion LOCKED, Sperren 0x2000, Motion-Bus 0.0 V, INA 1.4 A, Brücke 0.00 A, U3 0.00 A, Haupt ein, Stufe>=stopp 0
+   ESP_MAIN_HOLD = 0, trotzdem Systembus 41.1 V: der Roboter bleibt an

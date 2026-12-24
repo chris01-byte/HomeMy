@@ -1,0 +1,48 @@
+== F03-01: Erwärmung der Bank bei Dauerlast (RH100: 100 W auf 305 x 305 x 3,2 mm Al, höchstens 250 °C, 25 °C Umgebung -> 2,25 K/W; 353 g)
+  42 V, 210 W je Widerstand, gut angekoppelt                Element > 250 °C nach  1.6 min, Endwert Element 512 °C, Gehäuse 187 °C; Gehäuse 84 °C nach 4.3 min
+  42 V, 210 W je Widerstand, mittel                         Element > 250 °C nach  1.2 min, Endwert Element 512 °C, Gehäuse 223 °C; Gehäuse 84 °C nach 2.7 min
+  42 V, 210 W je Widerstand, Element klein, Platte schwach  Element > 250 °C nach  0.8 min, Endwert Element 512 °C, Gehäuse 281 °C; Gehäuse 84 °C nach 1.6 min
+  36 V, 154 W je Widerstand, gut angekoppelt                Element > 250 °C nach  2.8 min, Endwert Element 387 °C, Gehäuse 148 °C; Gehäuse 84 °C nach 6.1 min
+  36 V, 154 W je Widerstand, mittel                         Element > 250 °C nach  2.2 min, Endwert Element 387 °C, Gehäuse 174 °C; Gehäuse 84 °C nach 3.9 min
+  36 V, 154 W je Widerstand, Element klein, Platte schwach  Element > 250 °C nach  2.5 min, Endwert Element 387 °C, Gehäuse 217 °C; Gehäuse 84 °C nach 2.3 min
+  Ruhestromprüfung 12 A: weitere Last nötig 1.9 A (42 V), 3.3 A (36 V)
+  Ader 0,25 mm²: Schmelzstrom nach Preece rund 34 A; Verlust bei 10,1 A 7.1 bis 9.4 W/m, Übertemperatur bei 1,3 mm Außendurchmesser und 20..35 W/(m²K): 50 bis 115 K
+  Leiterbahn 0,50 mm x 70 um, 6 bis 8 mm lang, Enden auf fester Temperatur: Übertemperatur in der Mitte 22 bis 40 K
+
+== F03-03/L04-03: Anstieg des Motion-Busses ohne Chopper und ohne 46-V-Stufe (Leistung 43 V * I konstant, Last am Systembus abgezogen)
+  3.0 A, 0.94 mF, Last  0 W: 42 -> 50 V in 2.7 ms
+  3.0 A, 0.94 mF, Last 80 W: 42 -> 50 V in 7.1 ms
+  3.0 A, 4.94 mF, Last  0 W: 42 -> 50 V in 14.1 ms
+  3.0 A, 4.94 mF, Last 80 W: 42 -> 50 V in 37.1 ms
+  8.6 A, 0.94 mF, Last  0 W: 42 -> 50 V in 0.9 ms
+  8.6 A, 0.94 mF, Last 80 W: 42 -> 50 V in 1.2 ms
+  8.6 A, 4.94 mF, Last  0 W: 42 -> 50 V in 4.9 ms
+  8.6 A, 4.94 mF, Last 80 W: 42 -> 50 V in 6.3 ms
+
+== F03-04: Verlust in R319 ohne Hysterese (Energieerhaltung: je Einschalten höchstens Qg*V/2 im gesamten Ladeweg)
+  Qg typ. 169 nC, 107 kHz: Ladeweg gesamt 90 mW, davon R319 (10 von 10+2,7..5+1,4 Ohm) 55 bis 64 mW; Nennlast TNPW0805 260 mW
+  Qg typ. 169 nC, 128 kHz: Ladeweg gesamt 108 mW, davon R319 (10 von 10+2,7..5+1,4 Ohm) 66 bis 76 mW; Nennlast TNPW0805 260 mW
+  Qg höchstens 211 nC, 107 kHz: Ladeweg gesamt 113 mW, davon R319 (10 von 10+2,7..5+1,4 Ohm) 69 bis 80 mW; Nennlast TNPW0805 260 mW
+  Qg höchstens 211 nC, 128 kHz: Ladeweg gesamt 135 mW, davon R319 (10 von 10+2,7..5+1,4 Ohm) 82 bis 95 mW; Nennlast TNPW0805 260 mW
+  Rippelstrom: Bank 43 V/4,1 Ohm = 10.49 A, bei Tastgrad 0,5 effektiv 5.24 A in der Summe, je Elko 2.62 A, bei nur einem Elko 5.24 A
+  R320 offen: Miller-Ladung 34..51 nC über R321 47 kOhm (4,4 V -> 94 uA): Spannungsanstieg 363 bis 545 us; Energie je Abschalten 43²/(6*4,1)*t = 27 bis 41 mJ; bei 400 bis 800 Hz 11 bis 22 W
+  R323 kurz (Handrechnung): Q42 legt die LED von U35 ohne Vorwiderstand an 10 V; mit 0,3 bis 0,6 A Sättigungsstrom fällt die Schiene (10,5 uF) gegen die 0,117 A von U30 in 126 bis 333 us auf 4,2 V, U33 sperrt, Wiederaufladen 521 us -> Einschaltanteil 20 bis 39 %, die LED (Dauergrenze um 50 mA) brennt durch
+  Ader J14.1 an Ader J15.1, Fühler J14 gebrochen (Handrechnung): Knoten (2,5 V/10k + 3,3 V/10k)/(3/10k) = 1.93 V, unter 2,475 V, der Bruch wird also nicht erkannt; heiß (beide 300 Ohm) 0.084 V, die Übertemperatur weiter
+
+== F07-07: Optokoppler U34
+  LED-Strom 1.70 mA; Kollektorstrom bei 100 bis 200 % Übertragung 1.7 bis 3.4 mA; Pull-up R231 braucht 0.33 mA
+
+== S05-03
+  Bank 4,1 Ohm: 43 V 10.49 A 451 W, 46 V 11.22 A 516 W; 8,6 A * 43 V = 370 W; 500 J nach 1.35 s
+  Kurzzeitüberlast RH100: 5 x 100 W für 5 s = 2500 J je Widerstand, 5000 J für die Bank (Vishay 30201 S. 5)
+  Bewegungsenergie 60 kg, 0.5 m/s: 8 J
+  Bewegungsenergie 60 kg, 1.0 m/s: 30 J
+  Bewegungsenergie 100 kg, 1.5 m/s: 112 J
+  Lageenergie 5 kg, 1 m: 49 J; 500 J entsprechen 100 kg bei 3.2 m/s oder 50 kg aus 1.02 m
+
+== 46-V-Stufe mit angeschlossener Bank
+  Der Chopper hält den Bus bei 43 V, solange die Quelle weniger als 10.5 A liefert; für 45,66 bis 46,34 V braucht sie 11.1 bis 11.3 A und 508 bis 524 W
+  Impuls aus einem Kondensator: 940 uF von 43 auf 46,34 V: 0.14 J
+
+== L04-04: Gate-Kreis: L 17 nH, C 12 nF: 2*sqrt(L/C) = 2.4 Ohm Grenzwiderstand; vorhanden Ausschalten 2,2+0,4+1,4 = 4,0 Ohm, Einschalten 10+2,7..5+1,4
+   C304: 23 mm Bahn 0,2 mm mit 0,3 bis 0,5 nH/mm + 2 Vias 1 nH: 9 bis 14 nH; Resonanz mit 100 nF 4.3 bis 5.3 MHz

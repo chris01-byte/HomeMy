@@ -1,0 +1,8 @@
+richtig : Fühleranschluss auf Fühlerfläche 0.45 mm, Stromanschluss auf Stromfläche 4.70 mm, Stromanschluss auf Fühlerfläche 0.00 mm
+verdreht: Stromanschluss auf Fühlerfläche 0.45 mm, Stromanschluss auf Stromfläche 3.35 mm, Fühleranschluss auf Stromfläche 0.70 mm
+Zusatzwiderstand beider Beine (Weg je Bein 3 / 4 / 5 mm vom Fuß bis zum Rand des Widerstandswerkstoffs, Breite 4,70 + 0,70 mm):
+   20 Grad C: 44 / 59 / 74 µOhm = +9 / +12 / +15 %;  Auslösung statt 80 A bei 73 / 72 / 70 A, statt 120 A bei 110 / 107 / 105 A
+   60 Grad C: 51 / 69 / 86 µOhm = +10 / +14 / +17 %;  Auslösung statt 80 A bei 73 / 70 / 68 A, statt 120 A bei 109 / 106 / 102 A
+  110 Grad C: 60 / 80 / 100 µOhm = +12 / +16 / +20 %;  Auslösung statt 80 A bei 71 / 69 / 67 A, statt 120 A bei 107 / 103 / 100 A
+Zum Vergleich: Toleranz des Messwiderstands +-1 %, TCR +-100 ppm/K. Die Abweichung ist erst beim Vergleich mit einem bekannten Strom zu sehen (T3), nicht in A1 bis B19.
+Sichtkontrolle nach der Bestückung: Aufdruck CSS4J-4026R muss von oben nach unten lesbar sein (Fühler oben; Datenblatt S. 2, Typical Part Marking: Fühler links bei aufrechter Schrift).

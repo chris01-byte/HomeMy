@@ -1,0 +1,5 @@
+linear wie im Befund: 9.5 mA
+Vt 0.6 V: Garantiewert V-Typ 4.7 mA, aus dem typischen Wert der 5-V-Bauform 4.3 mA
+Vt 0.8 V: Garantiewert V-Typ 4.4 mA, aus dem typischen Wert der 5-V-Bauform 3.9 mA
+Vt 1.0 V: Garantiewert V-Typ 4.1 mA, aus dem typischen Wert der 5-V-Bauform 3.5 mA
+aus der Anstiegszeit (10-90 %, 15 pF, 10 ns): 4.0 mA bei 3,3 V, 6.0 mA bei 5 V

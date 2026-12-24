@@ -23,6 +23,7 @@ The current decision and contracts are [the appliance architecture decision](doc
 | --- | --- |
 | [src/](src/README.md) | HomeMy-owned ROS 2 packages |
 | [contracts/](contracts/README.md) | Stable ROS, hardware, API, and data boundaries |
+| [firmware/pmu-esp32/](firmware/pmu-esp32/README.md) | ESP32 firmware of the power management unit (portable core, host tests) |
 | [simulation/](simulation/README.md) | Synthetic fixtures and deterministic scenarios |
 | [ios/HomeMy/](ios/HomeMy/README.md) | iPhone app for mapping mode, map saving, and room management, with a mock bridge |
 | [deployment/systemd/](deployment/systemd/README.md) | Versioned systemd target and unit templates, not yet enabled |

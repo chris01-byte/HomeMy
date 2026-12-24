@@ -1,0 +1,32 @@
+L_g = gemeinsame Induktivitaet vom Knoten hinter Q9/Q10 ueber die Kurzschlussstelle nach BATT_N (Platine 20 nH bis J3/J4 + Leiter der Bruecke)
+Fall                                                                  Vmin    Vmax  <-0,3 us  <-1 V us  I max A   dV/dt+   dV/dt-  t aus
+L_g   6 nH (nur Bruecke auf der Platine) TYP                          -4.3    56.6      0.69      0.60      717       75      -64    5.2
+L_g   6 nH (nur Bruecke auf der Platine) KS_HART, C408-410 x0,7       -2.0    62.5      0.35      0.26      907      169      -75    5.2
+L_g   6 nH (nur Bruecke auf der Platine) KS_WEICH, C408-410 x1,1      -6.4    53.1      0.99      0.90      757       27      -63    5.1
+L_g  10 nH (nur Bruecke auf der Platine) TYP                          -2.0    56.5      0.49      0.36      603       74      -56    5.3
+L_g  10 nH (nur Bruecke auf der Platine) KS_HART, C408-410 x0,7        1.7    62.0      0.00      0.00      877      172      -65    5.3
+L_g  10 nH (nur Bruecke auf der Platine) KS_WEICH, C408-410 x1,1      -4.8    53.1      0.93      0.82      643       27      -55    5.2
+L_g  15 nH (nur Bruecke auf der Platine) TYP                           1.2    56.4      0.00      0.00      535       73      -49    5.4
+L_g  15 nH (nur Bruecke auf der Platine) KS_HART, C408-410 x0,7        5.9    61.6      0.00      0.00      823      165      -56    5.5
+L_g  15 nH (nur Bruecke auf der Platine) KS_WEICH, C408-410 x1,1      -3.0    53.2      0.78      0.64      543       28      -48    5.3
+L_g  20 nH (nur Bruecke auf der Platine) TYP                           4.5    56.3      0.00      0.00      491       71      -44    5.5
+L_g  20 nH (nur Bruecke auf der Platine) KS_HART, C408-410 x0,7        9.3    61.4      0.00      0.00      773      162      -49    5.8
+L_g  20 nH (nur Bruecke auf der Platine) KS_WEICH, C408-410 x1,1      -1.3    53.2      0.51      0.26      472       28      -43    5.5
+L_g  45 nH (Klemme, Leiter 25 nH) TYP                                  7.9    56.9      0.00      0.00      462       80      -29    8.1
+L_g  45 nH (Klemme, Leiter 25 nH) KS_HART, C408-410 x0,7              18.4    59.8      0.00      0.00      626      146      -32    6.9
+L_g  45 nH (Klemme, Leiter 25 nH) KS_WEICH, C408-410 x1,1              2.9    53.9      0.00      0.00      286       37      -29   10.0
+L_g  60 nH (Klemme, Leiter 40 nH) TYP                                  9.5    56.5      0.00      0.00      413       72      -24    8.3
+L_g  60 nH (Klemme, Leiter 40 nH) KS_HART, C408-410 x0,7              21.0    58.8      0.00      0.00      589      139      -27    7.1
+L_g  60 nH (Klemme, Leiter 40 nH) KS_WEICH, C408-410 x1,1              3.5    54.2      0.00      0.00      231       41      -25   11.7
+L_g 120 nH (Klemme, Leiter 100 nH) TYP                                12.2    55.5      0.00      0.00      334       69      -15    9.5
+L_g 120 nH (Klemme, Leiter 100 nH) KS_HART, C408-410 x0,7             20.4    56.9      0.00      0.00      436      124      -16    8.0
+L_g 120 nH (Klemme, Leiter 100 nH) KS_WEICH, C408-410 x1,1             4.1    54.1      0.00      0.00      211       39      -16   13.0
+L_g 320 nH (Klemme, Leiter 300 nH) TYP                                20.8    54.4      0.00      0.00      267       85      -12   12.9
+L_g 320 nH (Klemme, Leiter 300 nH) KS_HART, C408-410 x0,7             30.8    54.9      0.00      0.00      293       80      -12   10.8
+L_g 320 nH (Klemme, Leiter 300 nH) KS_WEICH, C408-410 x1,1             8.5    53.8      0.00      0.00      197       35       -9   16.8
+L_g 920 nH (Klemme, Leiter 900 nH) TYP                                27.7    53.5      0.00      0.00      197       38      -17   19.1
+L_g 920 nH (Klemme, Leiter 900 nH) KS_HART, C408-410 x0,7             32.4    53.6      0.00      0.00      207       72       -3   16.5
+L_g 920 nH (Klemme, Leiter 900 nH) KS_WEICH, C408-410 x1,1            15.9    53.3      0.00      0.00      169       30      -18   24.0
+L_g 15 nH, C312/C313-Zweig 20 nH                                       5.4    56.2      0.00      0.00      474       78      -46    5.5
+L_g 15 nH, C312/C313-Zweig 45 nH                                      -2.1    56.7      0.53      0.40      567       76      -52    5.3
+L_g 6 nH, ohne D404                                                   -6.4    56.6      0.76      0.72      717       84      -64    5.1

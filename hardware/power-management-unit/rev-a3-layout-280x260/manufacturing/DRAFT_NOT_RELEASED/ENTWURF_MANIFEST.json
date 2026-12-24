@@ -1,0 +1,100 @@
+{
+ "status": "ENTWURF / NICHT FREIGEGEBEN – NICHT BESTELLBAR",
+ "orderable": false,
+ "fabrication_release": false,
+ "assembly_release": false,
+ "production_release": false,
+ "energization_release": false,
+ "pcb_sha256": "3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+ "kicad_version": "10.0.9",
+ "export_rueckgabewerte": {
+  "gerbers": 0,
+  "drill": 0,
+  "positions": 0
+ },
+ "abgleich_bestanden": true,
+ "fehler": [],
+ "platine_mm": [
+  280.0,
+  260.0
+ ],
+ "hinweis_umriss": "Das Fräsprofil folgt der Mittellinie der Randlinie; die Jobdatei nennt die Hüllbox einschließlich Strichbreite.",
+ "lagenaufbau_um": [
+  70,
+  35,
+  35,
+  70
+ ],
+ "bohrungen_metallisiert": {
+  "0.2": 18,
+  "0.3": 766,
+  "0.4": 1427,
+  "1.0": 15,
+  "1.1": 5,
+  "1.2": 4,
+  "1.3": 2,
+  "1.4": 21,
+  "1.475": 48
+ },
+ "bohrungen_metallisiert_summe": 2306,
+ "bohrungen_nicht_metallisiert": {
+  "3.2": 10
+ },
+ "pressfit_bohrungen_1_475_mm_fertig": 48,
+ "vias_von_der_rueckseite_verschlossen": [
+  {
+   "netz": "BATT_N",
+   "x_mm": 90.0,
+   "y_mm": 176.0,
+   "bohrung_mm": 0.3
+  },
+  {
+   "netz": "BATT_N",
+   "x_mm": 40.0,
+   "y_mm": 176.0,
+   "bohrung_mm": 0.4
+  }
+ ],
+ "smd_positionen": 381,
+ "stueckliste": {
+  "zeilen": 169,
+  "bauteile_nach_bestueckung": {
+   "Werk (SMD)": 378,
+   "von Hand (bedrahtet)": 19,
+   "nicht bestückt": 5,
+   "einpressen": 6
+  }
+ },
+ "vorgaben_fuer_den_fertiger": [
+  "4 Lagen, Kupfer 70/35/35/70 µm, FR-4 TG150 oder höher, 1,6 mm",
+  "Oberfläche ENIG; kleinste Leiterbahn und kleinster Abstand 0,20 mm; kleinste Bohrung 0,2 mm",
+  "48 Press-fit-Bohrungen 1,475 mm fertig, Toleranz ±0,05 mm (Würth 7461103); der Rohbohrer ist Sache des Fertigers",
+  "Vias abgedeckt; die Vias in den Masseflächen von U3 und U4 von der Rückseite verschlossen (IPC-4761 Typ III-a)",
+  "Lötpastenschablone 0,15 mm (Nexperia CCPAK1212); Pastenfenster wie in den Pastenlagen",
+  "Bestückung durch das Werk: alle SMD-Teile der Oberseite; bedrahtete Teile und Einpressklemmen nicht"
+ ],
+ "dateien": {
+  "ENTWURF_SMD_positionen.csv": "ff24bf78a1b8babac571fa9e7be80374c6049a25a38312bc4d1423a346a12f9f",
+  "gerbers/HomeMy_PMU_RevA-B_Cu.gbl": "75c877d9dd209b0361a1bd85ed3494e86252dac3ff2b9c9c56e21a25e0d3cc2f",
+  "gerbers/HomeMy_PMU_RevA-B_Mask.gbs": "6d2c0eb874bdab31f7b8ee1366be892ba5ac1ee401867735638f259d45d5391b",
+  "gerbers/HomeMy_PMU_RevA-B_Paste.gbp": "788956ea14abc168efc2f7632a2f101e80cc65fbb33209d894654076681ee78d",
+  "gerbers/HomeMy_PMU_RevA-B_Silkscreen.gbo": "492fd61c605b0190c9d0585611a0dcb1a3fbaf5a67b50d6aed385c977c799aff",
+  "gerbers/HomeMy_PMU_RevA-Edge_Cuts.gm1": "fa49cbd80847bbf413bb8168cf89dd9a38a2c6f79bc42f4b251d5c709f07d3d7",
+  "gerbers/HomeMy_PMU_RevA-F_Cu.gtl": "3d3285fec07fb8d9731138f96a8ed3b8e615a11c67412ad6c8f1e6443c604d21",
+  "gerbers/HomeMy_PMU_RevA-F_Mask.gts": "04d18c87a58ac7f37cb40ba1e2435af84d0e7cd345fa136dc9e65b484c20e975",
+  "gerbers/HomeMy_PMU_RevA-F_Paste.gtp": "0800c1d36ab6339b6646896d956b5201c9f249d336bb95f06cbe1c483f893a1d",
+  "gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto": "569c2f6914e8e261f17209097224f4c03c0e3bc006a52fb9e38ed34a33f57393",
+  "gerbers/HomeMy_PMU_RevA-In1_Cu.g1": "751b788c0449266857d13c6eca0d9ba0188765ca3c4a44568363edcaa4567a1b",
+  "gerbers/HomeMy_PMU_RevA-In2_Cu.g2": "8a90d59b078ff7b19c92ba0a0cf1fdb3685bfebda329fdb07451594fb4b0dab2",
+  "gerbers/HomeMy_PMU_RevA-job.gbrjob": "f4c5c4383d1476a300f44a928ae592daf65f533e2fcf00d2b69d091bf6f33f39",
+  "drill/ENTWURF_bohrbericht.txt": "333c154dd097381a9c2b77e1c0e5024f66fb82efe1713d785b697f682d973c61",
+  "drill/HomeMy_PMU_RevA-NPTH.drl": "42698c5960b370552dc84d63f775682f7648682317f840b568395983be796148",
+  "drill/HomeMy_PMU_RevA-PTH.drl": "e1ef806c278386e9c07f59c7cdfb0d4f1799b16be1b1f8e82ffa4ca867e2c22b"
+ },
+ "stueckliste_sha256": "4595b1eca277dee54c1ad06d21c26bebd7887975f576bab43b0e2065f34832cb",
+ "grenzen": [
+  "Nur ein Prüfsatz; keine Bestell-, Fertigungs- oder Bestückungsfreigabe.",
+  "Maßgeblich bleiben die KiCad-Regeln; die Jobdatei bildet die netzbezogenen Regeln nicht ab.",
+  "Kein Nachweis der Stromtragfähigkeit, Erwärmung oder Funktion."
+ ]
+}

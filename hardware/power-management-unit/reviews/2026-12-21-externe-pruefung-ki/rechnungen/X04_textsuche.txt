@@ -1,0 +1,31 @@
+escape: 7 Dateien: a3_schaltplan_lib.py a3_schritt3_layout.py a3_schritt4_layout.py audit_electrical_parity.py build_prototype_package.py cad_operations.py 
+rescue: 0 Dateien: 
+trapped: 1 Dateien: tps4811-q1.txt 
+entrap: 0 Dateien: 
+pinch: 0 Dateien: 
+crush: 0 Dateien: 
+einklemm: 0 Dateien: 
+eingeklemmt: 1 Dateien: A3_ARBEITSPROTOKOLL.md 
+quetsch: 0 Dateien: 
+handrad: 0 Dateien: 
+kurbel: 0 Dateien: 
+hand crank: 0 Dateien: 
+manual release: 0 Dateien: 
+freifahr: 0 Dateien: 
+von hand: 16 Dateien: A3_ARBEITSPROTOKOLL.md A3_STUECKLISTE_PLATINE.csv AENDERUNGSLISTE_A3.md ENTWURF_MANIFEST.json GESAMTUEBERSICHT.md HomeMy_PMU_A3_Teile_nicht_vom_Werk.csv 
+by hand: 0 Dateien: 
+handlös: 0 Dateien: 
+schiebbar: 0 Dateien: 
+push the robot: 0 Dateien: 
+wegschieb: 0 Dateien: 
+tragegriff: 0 Dateien: 
+handle: 29 Dateien: 2026-09-10-battery-monitor-and-power-architecture.md app.c app.h board.c can.c can.h 
+lift point: 0 Dateien: 
+XLR: 0 Dateien: 
+ladebuchse: 0 Dateien: 
+charging socket: 0 Dateien: 
+charge socket: 0 Dateien: 
+charge port: 3 Dateien: 2026-09-10-battery-monitor-and-power-architecture.md ASTRA_PCB_HANDOFF.md pmu-battery.md 
+ladekabel: 1 Dateien: GESAMTUEBERSICHT.md 
+charge lead: 1 Dateien: ASTRA_PCB_HANDOFF.md 
+charge cable: 1 Dateien: 2026-09-10-battery-monitor-and-power-architecture.md 

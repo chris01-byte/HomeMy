@@ -1,0 +1,7 @@
+Stegbreite in den Daten (Überstand 0) -> Bauteile (Anzahl Stege)
+  0.200 mm | mit 0,05 je Seite: 0.100 | mit 0,075: 0.050 | [('U11', 8, 'MSOP-10_3x3mm_P0.5mm'), ('U16', 6, 'TSOT-23-8'), ('U18', 6, 'VSSOP-8_2.3x2mm_P0.5mm'), ('U19', 6, 'VSSOP-8_2.3x2mm_P0.5mm'), ('U2', 16, 'VSSOP_DGX19_3x5.1_P0.5_Mis'), ('U23', 6, 'VSSOP-8_2.3x2mm_P0.5mm'), ('U24', 6, 'VSSOP-8_2.3x2mm_P0.5mm'), ('U27', 6, 'VSSOP-8_2.3x2mm_P0.5mm'), ('U30', 6, 'Texas_DGN0008B_VSSOP-8-1EP'), ('U55', 6, 'VSSOP-8_2.3x2mm_P0.5mm')]
+  0.250 mm | mit 0,05 je Seite: 0.150 | mit 0,075: 0.100 | [('U1', 20, 'VQFN_RGE24_4x4_P0.5_EP_FLO'), ('U3', 20, 'Texas_RGE0024H_VQFN-24-1EP'), ('U32', 12, 'TSSOP-14_4.4x5mm_P0.65mm'), ('U4', 20, 'Texas_RGE0024H_VQFN-24-1EP'), ('U60', 12, 'TSSOP-14_4.4x5mm_P0.65mm'), ('U65', 12, 'TSSOP-14_4.4x5mm_P0.65mm')]
+  0.275 mm | mit 0,05 je Seite: 0.175 | mit 0,075: 0.125 | [('U3', 24, 'Texas_RGE0024H_VQFN-24-1EP'), ('U4', 24, 'Texas_RGE0024H_VQFN-24-1EP')]
+  0.300 mm | mit 0,05 je Seite: 0.200 | mit 0,075: 0.150 | [('U401', 2, 'SOT-353_SC-70-5')]
+  0.318 mm | mit 0,05 je Seite: 0.218 | mit 0,075: 0.168 | [('U1', 4, 'VQFN_RGE24_4x4_P0.5_EP_FLO')]
+Fremdkupfer im Abstand <= 0,20 mm von einer Öffnung (oben): [(0.2, 132)]

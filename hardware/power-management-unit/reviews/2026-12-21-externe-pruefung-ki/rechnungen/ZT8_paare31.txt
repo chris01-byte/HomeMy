@@ -1,0 +1,46 @@
+NEU G ESP_MAIN_HOLD            WAKE_RAW_EN              In2 c Soll 0.20 (135.2|217.6)  eigen 0.202 (135.0|217.5) bahn Bahn(134.81|217.62-134.98|217.79) / via Via(135.23|217.19) ok
+NEU G CHOP_10V                 CHOP_SENSE_TOP           F   b Soll 0.20 (182.1|173.5)  eigen 0.203 (182.0|173.5) R303.1 / bahn Bahn(186.66|173.73-175.92|173.73) ok
+NEU G MOTION_LOCAL_OK          MOTION_PERMIT            F   b Soll 0.20 (175.4|233.8)  eigen 0.203 (175.4|233.8) U29.4 / bahn Bahn(175.17|232.60-175.17|234.33) ok
+NEU G MOTION_GATE_DRIVE        MOTION_KELVIN_N          In1 c Soll 0.21 (177.7|100.3)  eigen 0.208 (177.7|100.3) bahn Bahn(176.64|101.64-180.92|97.36) / via Via(177.42|100.00) ok
+NEU G MAIN_KELVIN_P            SYS_BUS_P                In1 c Soll 0.21 (66.4|96.6)  eigen 0.214 (66.4|96.6) via Via(66.80|96.60) / bahn Bahn(66.19|92.47-66.19|101.41) ok
+NEU G MOTION_GATE_DRIVE        MOTION_KELVIN_P          In1 c Soll 0.22 (180.7|94.4)  eigen 0.224 (180.7|94.4) bahn Bahn(180.92|97.36-180.92|63.21) / via Via(180.30|94.40) ok
+alt G MOTION_CLEAR_N           V3V3                     F   b Soll 0.26 (196.8|210.0)  eigen 0.200 (196.8|210.0) U27.7 / pad U27.6 <<<<< ABWEICHUNG
+alt G MAIN_UVLO                unconnected-(U1-SW-Pad3) F   b Soll 0.28 (67.8|103.0)  eigen 0.250 (67.8|103.0) U1.3 / pad U1.4 <<<<< ABWEICHUNG
+NEU G CHOP_FAULT_PWR           MOTION_FLT_N             F   b Soll 0.28 (158.9|207.4)  eigen 0.275 (158.9|207.4) R322.1 / via Via(158.50|207.40) ok
+NEU G CHOP_ACTIVE_N            MOTION_BUS_P             F   b Soll 0.40 (219.2|215.0)  eigen 0.401 (219.2|215.2) TP30.1 / flaeche A2/CHOPPER_POSITIVE_5 ok
+NEU G INA_IN_N                 V3V3                     F   a Soll 0.62 (34.7|80.0)  eigen 0.625 (34.5|80.0) C241.2 / C206.1 ok
+alt G MOTION_GATE_EN           V3V3                     F   a Soll 0.83 (188.2|233.7)  eigen 0.350 (187.6|233.5) U54.4 / U54.5 <<<<< ABWEICHUNG
+NEU G MOTION_COMMON            MOTION_KELVIN_P          F   a Soll 0.87 (179.8|100.8)  eigen 0.872 (179.8|100.7) C9.2 / R30.1 ok
+NEU G MOTION_BST               MOTION_KELVIN_P          F   a Soll 0.87 (178.2|100.8)  eigen 0.872 (178.2|100.7) C9.1 / R30.1 ok
+NEU V CHOPPER_N                CHOP_REQUEST             B   c Soll 0.20 (231.5|168.5)  eigen 0.200 (231.5|168.5) via Via(231.50|169.00) / bahn Bahn(221.70|168.30-239.00|168.30) ok
+NEU V MAIN_LATCH_OK            WAKE_RAW_EN              In1 c Soll 0.20 (135.6|217.2)  eigen 0.201 (135.6|217.2) bahn Bahn(135.83|229.08-135.83|216.94) / via Via(135.23|217.19) ok
+NEU V PC_ILIM                  PC_SHDN                  F   c Soll 0.20 (40.5|181.7)  eigen 0.202 (40.5|181.7) bahn Bahn(37.96|183.91-40.36|181.51) / bahn Bahn(35.28|187.16-41.25|181.19) ok
+NEU V ESP_MAIN_HOLD            MOTION_PERMIT_SENSE      F   b Soll 0.20 (239.1|220.4)  eigen 0.202 (239.1|220.4) U10.24 / bahn Bahn(242.09|220.55-236.94|220.55) ok
+NEU V AON_3V3                  WAKE_PDT                 F   b Soll 0.20 (71.4|218.7)  eigen 0.202 (71.4|218.7) U16.7 / bahn Bahn(71.17|218.69-71.17|220.28) ok
+NEU V CHOP_QUALIFY_N           V3V3                     F   c Soll 0.21 (201.5|207.8)  eigen 0.208 (201.5|207.8) bahn Bahn(200.41|208.00-208.44|208.00) / via Via(201.54|207.39) ok
+NEU V MOTION_IMON_ADC          V3V3                     B   c Soll 0.21 (145.8|208.0)  eigen 0.212 (145.8|208.0) bahn Bahn(145.59|179.50-145.59|212.30) / via Via(146.20|208.00) ok
+NEU V MOTION_LATCH_UV_SENSE    MOTION_UV_REF            F   b Soll 0.21 (198.1|100.4)  eigen 0.212 (198.1|100.4) U5.4 / bahn Bahn(198.08|100.56-200.35|100.56) ok
+NEU V ESP_CHIP_EN              MOTION_IMON_ADC          In1 c Soll 0.22 (231.0|226.3)  eigen 0.215 (231.0|226.3) via Via(230.70|226.57) / bahn Bahn(225.00|220.00-236.71|231.71) ok
+NEU V MOTION_PERMIT            MOTION_TEMP_FLT_N        B   c Soll 0.24 (196.4|224.6)  eigen 0.238 (196.4|224.6) via Via(196.45|224.99) / bahn Bahn(189.15|224.35-198.00|224.35) ok
+NEU V AON_WAKE_EN              MOTION_ARMED             F   b Soll 0.25 (185.6|234.3)  eigen 0.248 (185.6|234.3) U54.3 / bahn Bahn(186.00|234.18-185.37|234.81) ok
+alt V MOTION_IMON_RAW          MOTION_IWRN              F   b Soll 0.25 (167.5|100.0)  eigen 0.200 (166.1|100.0) U2.7 / pad U2.8 <<<<< ABWEICHUNG
+alt V MOTION_ISCP              MOTION_VS                F   b Soll 0.25 (171.9|97.0)  eigen 0.200 (170.5|97.0) U2.19 / pad U2.20 <<<<< ABWEICHUNG
+alt V MOTION_CS_P              MOTION_KELVIN_N          F   b Soll 0.25 (171.9|98.0)  eigen 0.200 (170.5|98.0) U2.17 / pad U2.18 <<<<< ABWEICHUNG
+NEU V STARTUP_DIV              STARTUP_GRANT            F   b Soll 0.25 (93.3|229.9)  eigen 0.251 (93.3|229.9) U21.6 / bahn Bahn(93.12|229.68-93.12|231.31) ok
+NEU V AON_WAKE_EN              ESP_MOTION_REQUEST       F   b Soll 0.25 (187.6|231.6)  eigen 0.252 (187.6|231.6) U54.6 / bahn Bahn(184.86|231.40-195.52|231.40) ok
+alt V INA_IN_N                 INA_IN_P                 F   b Soll 0.26 (32.8|79.3)  eigen 0.200 (31.4|79.2) U11.10 / pad U11.9 <<<<< ABWEICHUNG
+alt V INA_IN_N                 INA_VBUS                 F   b Soll 0.26 (32.8|79.8)  eigen 0.200 (31.4|79.8) U11.9 / pad U11.8 <<<<< ABWEICHUNG
+alt V WAKE_KILL                WAKE_PDT                 F   b Soll 0.27 (72.9|218.3)  eigen 0.200 (71.6|218.4) U16.8 / pad U16.7 <<<<< ABWEICHUNG
+alt V MAIN_CS_P                MAIN_KELVIN_N            F   b Soll 0.28 (71.0|100.8)  eigen 0.250 (71.0|100.8) U1.19 / pad U1.20 <<<<< ABWEICHUNG
+NEU V ESP_UART_TX              MOTION_TEMP_FLT_N        F   b Soll 0.28 (203.6|225.6)  eigen 0.275 (203.6|225.6) R264.1 / bahn Bahn(203.30|225.80-208.20|225.80) ok
+NEU V MAIN_EN                  SYS_DIV_MID              F   b Soll 0.30 (117.8|155.3)  eigen 0.300 (117.8|155.3) R250.2 / bahn Bahn(118.10|154.50-118.10|155.30) ok
+NEU V I2C_SDA                  PB_CONNECTOR             F   b Soll 0.39 (23.8|231.0)  eigen 0.395 (22.2|231.0) J20.1 / bahn Bahn(56.08|231.34-13.91|231.34) ok
+alt V MOTION_KELVIN_P          SYS_BUS_P                F   b Soll 0.46 (155.8|95.0)  eigen 0.400 (122.3|47.4) RSH2.2 / flaeche Zone <<<<< ABWEICHUNG
+NEU V CHOPPER_N                MOTION_TMR               B   b Soll 0.50 (125.3|149.9)  eigen 0.501 (125.2|149.8) C10.1 / flaeche A2/CHOPPER_RETURN ok
+alt V CHOPPER_N                CHOP_GATE                F   b Soll 0.50 (233.0|168.3)  eigen 0.400 (240.6|169.4) Q40.1 / pad Q40.2 <<<<< ABWEICHUNG
+alt V MOTION_FAULTS_OK         V3V3                     F   a Soll 0.83 (165.2|220.7)  eigen 0.350 (164.6|220.5) U28.4 / U28.5 <<<<< ABWEICHUNG
+NEU V MAIN_FAULT_N             V3V3                     F   a Soll 0.94 (141.0|170.9)  eigen 0.900 (140.5|170.7) U60.12 / U60.14 <<<<< ABWEICHUNG
+NEU V CHOP_FAULT_LED_A         CHOP_QUALIFY_N           F   a Soll 0.95 (162.4|206.4)  eigen 0.948 (162.4|206.4) R322.2 / Q43.1 ok
+alt V CHOP_QUALIFY_BASE        CHOP_QUALIFY_N           F   a Soll 0.96 (209.6|207.7)  eigen 0.659 (207.5|207.5) Q44.1 / Q44.3 <<<<< ABWEICHUNG
+NEU V BATT_SENSED_P            INA_IN_N                 F   a Soll 0.97 (42.2|79.8)  eigen 0.975 (42.2|79.8) R225.1 / R224.2 ok
+Paare 98 Abweichungen 15

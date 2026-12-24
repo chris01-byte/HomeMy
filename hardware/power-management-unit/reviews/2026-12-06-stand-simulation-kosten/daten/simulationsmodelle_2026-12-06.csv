@@ -1,0 +1,19 @@
+bauteil,referenz,quelle,format,laeuft_in_ngspice_42,beobachtung
+TPS48110-Q1,U2,https://www.ti.com/lit/zip/SLUM845,"PSpice, verschlüsselt (Cadence)",nein,ngspice meldet in allen Kompatibilitätsmodi „No circuit loaded“. Auf der Produktseite gibt es nur dieses Modell.
+PSMN1R0-100ASF / -ASE,Q1–Q10,https://www.nexperia.com/product/PSMN1R0-100ASF,nicht geladen,nicht geprüft,"Die Nexperia-Seite weist automatische Abrufe ab (HTTP 403). Modell muss von Hand geladen werden; ob es in ngspice läuft, ist offen."
+LM74930-Q1,U1,https://www.ti.com/lit/zip/SNOM787,"PSpice, Klartext mit Digitalbausteinen",nein,"Unterschaltung 74AC161 fehlt im Paket, dazu nicht übersetzbare digitale Elemente (STIM, LOGICEXP, PINDLY)."
+TPS26631,"U3, U4",https://www.ti.com/lit/zip/SLVMD03,"PSpice, verschlüsselt (Cadence)",nein,„No circuit loaded“.
+TLV1117LV33,U12,https://www.ti.com/lit/zip/SLVM170,"PSpice, verschlüsselt (Cadence)",nein,nicht weiter geprüft
+TLV3011B,U5,https://www.ti.com/lit/zip/SBOMCE3,"PSpice, Klartext",ja,"In der Beschaltung von U5 (226 kΩ / 10 kΩ): Ausgang schaltet bei 29,23 V fallend, gibt bei 29,38 V steigend frei (Rechenwert 29,31 V)."
+LM339B,U32,https://www.ti.com/lit/zip/SLCJ010,"PSpice, Klartext (Modell LM2901, typische Werte)",ja,"Chopper-Hysterese einzeln: ein 42,99 V, aus 42,39 V (Rechenwert 43,000 / 42,402 V)."
+UCC27511,U33,https://www.ti.com/lit/zip/SLUM488,"PSpice, Klartext (SLUM283 ist die verschlüsselte Fassung)",ja,"10 V, 10 Ω / 2,2 Ω an 14 nF: 119 ns ein, 56 ns aus bis 50 %."
+IPT015N10N5,Q40,https://www.infineon.com/part/IPT015N10N5 (Paket „MOSFET OptiMOS 100 V N-Channel PSpice“),"SPICE, Klartext, Stufen L0, L1 und L3 (thermisch)","ja, mit Solver-Optionen","Mit Standardoptionen „timestep too small“. Läuft mit method=gear, reltol=0.003. RDS(on) bei 10 V: 1,35 / 1,30 / 1,29 mΩ. Download nur im Browser."
+TPS7A4001,U30,https://www.ti.com/lit/zip/SLVM135,"PSpice, Klartext",ja,"Mit 75 kΩ / 10 kΩ: 10,07 V (Rechenwert 9,97 V)."
+REF5025,U31,https://www.ti.com/lit/zip/SLIM163,"PSpice, Klartext","ja, nur einzeln","Einzeln mit gelockerten Toleranzen 2,5008 V. In der geschlossenen Chopper-Schleife bleibt die Rechnung beim Anlauf stehen; dort durch ideale Quelle ersetzt."
+TPS3808G01,U36,https://www.ti.com/lit/zip/SLIM038,"PSpice, Klartext",nach zwei Textänderungen,"Original bricht ab (PSpice-Fehlerzeilen, Parameter cbreak). Mit lokaler Korrektur: Verzögerung 20,0 ms bei offenem CT."
+VOS618A,"U34, U35",https://www.vishay.com/docs/84982/spicebjt1ma.zip,"SPICE, Klartext in UTF-16, allgemeines Kopplermodell",nach Umwandlung und einer Textänderung,"Nach Umwandlung in UTF-8 und TABLE→VALUE: Übertragung 116 % bei 1 mA, 5 µs ein / 18 µs aus an 10 kΩ."
+TPS3839G33,"U17, U26",https://www.ti.com/lit/zip/SBVM244,"PSpice, Klartext",ja,"Freigabe 200 ms nach Überschreiten von 3,08 V."
+SN74LVC1G11 / 1G14 / 1G17 / 1G32 / 2G00,"U19, U20, U22, U24, U25 u. a.","https://www.ti.com/lit/zip/SCEM640, SCEM637, SCEM635, SCEM632, SCEM625","Verhaltensmodell, Klartext",ja,"Einzelgatter bei 3,3 V richtig. NAND-Latch aus zwei 2G00 nur mit definiertem Startzustand; sonst bleibt die Rechnung stehen."
+SN74LVC1G74,"U18, U23, U27, U55",https://www.ti.com/lit/zip/SCEM591,nur IBIS,nein,"Kein SPICE-Modell; IBIS beschreibt nur die Anschlüsse, nicht die Funktion."
+"LTC2954-1, LTC6993-1, LT3014B","U16, U21, U15",https://www.analog.com,nicht geladen,nicht geprüft,Die Analog-Devices-Seite weist automatische Abrufe ab. Diese Bausteine sind üblicherweise in LTspice enthalten; nicht nachgeprüft.
+"INA228, TPS3431","U11, U51",TI-Produktseiten,kein Modell gefunden,—,Für die Fragen hier nicht nötig.

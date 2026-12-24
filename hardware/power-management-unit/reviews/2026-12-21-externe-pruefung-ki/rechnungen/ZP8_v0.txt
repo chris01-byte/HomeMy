@@ -1,0 +1,37 @@
+1. Verluste der Schalter in W (alle FET einer Schaltergruppe zusammen, gleiche Aufteilung, RDSon max)
+   I [A] | Haupt 6 FET 100/175 C | Motion 4 FET A3 100/175 C | calculated.json Motion 2,3 mOhm / 3,2 mOhm | je Shunt (+1 %)
+      25 |   0.67 /   0.96       |   1.38 /   1.94           |    fehlt        | 0.32
+      45 |   2.16 /   3.10       |   4.46 /   6.28           |   4.66 /   6.48 | 1.02
+      50 |   2.67 /   3.83       |   5.50 /   7.75           |   5.75 /   8.00 | 1.26
+      60 |   3.84 /   5.52       |   7.92 /  11.16           |   8.28 /  11.52 | 1.82
+      65 |   4.51 /   6.48       |   9.29 /  13.10           |   9.72 /  13.52 | 2.13
+     100 |  10.67 /  15.33       |  22.00 /  31.00           |    fehlt        | 5.05
+     120 |  15.36 /  22.08       |  31.68 /  44.64           |    fehlt        | 7.27
+     133 |  18.87 /  27.12       |  38.92 /  54.84           |    fehlt        | 8.93
+     150 |  24.00 /  34.50       |  49.50 /  69.75           |    fehlt        | 11.36
+   Ersatzwert 3,2 mOhm (calculated.json) deckt die A3-FET (3,1 mOhm) ab: 60 A 11.52 W gegen 11.16 W
+
+2. Ungünstigster Strom vor der Kurzschlussabschaltung: 133 A für 0,75 s
+   je Haupt-FET 4.52 W (2,3 mOhm), RSH1 8.93 W und 6.70 J (Prüfbedingung 250 J)
+   Motion-Pfad: höchstens 115 A (Kurzschlussschwelle), Zeitglied 0,12 bis 0,23 s: je FET 10.25 W, RSH2 1.54 J
+
+3. Abschalten von Q7 bis Q10 (fehlt im Paket): 115 A, 42 V, Fallzeit 1 bis 5 us, Leitung 0,5 bis 2 uH
+   Überlappung 1 us: 2.4 mJ
+   Überlappung 5 us: 12.1 mJ
+   Leitungsenergie 0.5 uH: 3.3 mJ
+   Leitungsenergie 2.0 uH: 13.2 mJ
+
+4. Stromaufteilung aus nachweise/stromverteilung_a3.json (Potentialunterschiede bei gleicher Aufteilung, 20 C, 50 A)
+   Q1-Q3   Spannungsunterschied -0.65/+0.25/+0.40 mV gegen 16.7 mV am FET: Aufteilung höchstens +3.9 % (nur Layout, erste Näherung)
+   Q4-Q6   Spannungsunterschied +0.87/+0.19/-1.05 mV gegen 16.7 mV am FET: Aufteilung höchstens +6.3 % (nur Layout, erste Näherung)
+   Q7/Q8   Spannungsunterschied -0.47/+0.47 mV gegen 34.0 mV am FET: Aufteilung höchstens +1.4 % (nur Layout, erste Näherung)
+   Q9/Q10  Spannungsunterschied +1.53/-1.53 mV gegen 34.0 mV am FET: Aufteilung höchstens +4.5 % (nur Layout, erste Näherung)
+   Exemplarstreuung kommt dazu: ein FET mit typischem, die anderen mit höchstem RDSon (25 Grad C): Q1-Q3 +16 % (0,78/0,99 mOhm), Q7/Q8 +12 % (1,07/1,36 mOhm)
+   Mit der Annahme 0,62 gegen 0,99 mOhm (B04, +28 % Strom): bei 133 A 4.6 W im höchstbelasteten Haupt-FET statt 4.5 W bei gleicher Aufteilung (175 Grad C)
+
+5. Was das Paket zu den V0-Punkten enthält (Fundstellen)
+   - Durchlassverluste 45/50/60/65 A: calculated.json conduction (A2-Wert 2,3 und Ersatzwert 3,2 mOhm); 45 A mit 2,2 mOhm: ENTSCHEIDUNGEN.md Z. 444; 50 A: erwaermung_a3.json (4 x 1,375 W)
+   - Shunts bei 45..150 A und 150 A/3 s (33,75 J): calculated.json shunt, POWER_STAGE.md Z. 120
+   - Abschalten Hauptschalter 120 A: POWER_STAGE.md Z. 116 (0,126 J, 0,0144 J); für Q7 bis Q10 nichts
+   - Stromaufteilung: POWER_STAGE.md Z. 106 „exclude ... unequal sharing“; keine Rechnung
+   - Schutzstufen in einem Bild, Bremsenergie: nicht vorhanden; calculated.json selectivity „NOT PROVEN“

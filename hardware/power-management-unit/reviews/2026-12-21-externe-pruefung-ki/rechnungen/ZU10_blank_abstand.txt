@@ -1,0 +1,33 @@
+F.Cu: blank gegen blank, ueber 30 V, unter 0,40 mm: 31 Paare, davon unter 0,30 mm: 29
+   0.200 mm U11.7    LOGIC_GND          - U11.8    INA_VBUS                42 V
+   0.200 mm U30.5    MOTION_BUS_P       - U30.6    unconnected-(U30-NC-Pad6)  46 V
+   0.200 mm U30.8    MOTION_BUS_P       - U30.7    unconnected-(U30-NC-Pad7)  46 V
+   0.200 mm U2.12    MOTION_BST         - U2.11    unconnected-(U2-NC-Pad11)  55 V
+   0.250 mm U1.13    BATT_N             - U1.14    MAIN_HGATE              56 V
+   0.250 mm U1.16    BATT_N             - U1.15    MAIN_COMMON             42 V
+   0.250 mm U1.2     MAIN_COMMON        - U1.3     unconnected-(U1-SW-Pad3)  42 V
+   0.250 mm U1.18    MAIN_ISCP          - U1.17    unconnected-(U1-NC-Pad17)  42 V
+   0.250 mm U1.20    MAIN_CS_P          - U1.21    unconnected-(U1-NC-Pad21)  42 V
+   0.250 mm U1.22    BATT_SENSED_P      - U1.21    unconnected-(U1-NC-Pad21)  42 V
+   0.250 mm U1.23    MAIN_CAP           - U1.24    SYS_BUS_P               56 V
+   0.250 mm U4.2     SYS_BUS_P          - U4.3     unconnected-(U4-B_GATE-Pad3)  42 V
+   0.250 mm U4.5     SYS_BUS_P          - U4.6     LOGIC_UVLO              42 V
+   0.250 mm U4.5     SYS_BUS_P          - U4.4     unconnected-(U4-DRV-Pad4)  42 V
+   0.250 mm U3.2     SYS_BUS_P          - U3.3     unconnected-(U3-B_GATE-Pad3)  42 V
+   0.250 mm U3.5     SYS_BUS_P          - U3.6     PC_UVLO                 42 V
+   0.250 mm U3.5     SYS_BUS_P          - U3.4     unconnected-(U3-DRV-Pad4)  42 V
+   0.250 mm U3.17    PC_BUCK_IN_P       - U3.16    PC_EFUSE_PGOOD          42 V
+   0.250 mm U4.17    LOGIC_BUCK_IN_P    - U4.16    LOGIC_EFUSE_PGOOD       42 V
+   0.275 mm U3.25    BATT_N             - U3.1     SYS_BUS_P               42 V
+   0.275 mm U3.25    BATT_N             - U3.2     SYS_BUS_P               42 V
+   0.275 mm U3.25    BATT_N             - U3.5     SYS_BUS_P               42 V
+   0.275 mm U3.25    BATT_N             - U3.17    PC_BUCK_IN_P            42 V
+   0.275 mm U3.25    BATT_N             - U3.18    PC_BUCK_IN_P            42 V
+   0.275 mm U4.25    BATT_N             - U4.1     SYS_BUS_P               42 V
+   0.275 mm U4.25    BATT_N             - U4.2     SYS_BUS_P               42 V
+   0.275 mm U4.25    BATT_N             - U4.5     SYS_BUS_P               42 V
+   0.275 mm U4.25    BATT_N             - U4.17    LOGIC_BUCK_IN_P         42 V
+   0.275 mm U4.25    BATT_N             - U4.18    LOGIC_BUCK_IN_P         42 V
+   0.318 mm U1.1     MAIN_DGATE         - U1.24    SYS_BUS_P               56 V
+   0.350 mm U15.2    LOGIC_GND          - U15.1    AON_LDO_IN              42 V
+B.Cu: blank gegen blank, ueber 30 V, unter 0,40 mm: 0 Paare, davon unter 0,30 mm: 0

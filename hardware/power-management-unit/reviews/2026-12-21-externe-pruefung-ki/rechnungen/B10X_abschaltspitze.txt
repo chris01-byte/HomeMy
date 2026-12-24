@@ -1,0 +1,19 @@
+Schleife  VBR    Drain(FET) max  Knoten D61 max  Energie D61  Spitzenstrom D61  Energie Q40
+  15 nH  47.8 V     63.0 V          50.6 V         2.45 uJ       7.1 A            0.0 uJ
+  15 nH  50.3 V     65.0 V          52.5 V         1.63 uJ       5.4 A            0.0 uJ
+  15 nH  52.8 V     66.9 V          54.4 V         1.01 uJ       3.8 A            0.0 uJ
+  15 nH  ohne D61    70.8 V
+  30 nH  47.8 V     70.5 V          51.1 V         5.42 uJ       8.7 A            0.0 uJ
+  30 nH  50.3 V     72.7 V          53.2 V         3.59 uJ       7.4 A            0.0 uJ
+  30 nH  52.8 V     74.8 V          55.2 V         2.73 uJ       6.2 A            0.0 uJ
+  30 nH  ohne D61    84.5 V
+  45 nH  47.8 V     76.1 V          51.4 V         8.30 uJ       9.4 A            0.0 uJ
+  45 nH  50.3 V     78.4 V          53.5 V         5.64 uJ       8.3 A            0.0 uJ
+  45 nH  52.8 V     80.6 V          55.6 V         4.26 uJ       7.2 A            0.0 uJ
+  45 nH  ohne D61    95.0 V
+  60 nH  47.8 V     80.7 V          51.5 V        11.24 uJ       9.7 A            0.0 uJ
+  60 nH  50.3 V     83.0 V          53.7 V         7.92 uJ       8.8 A            0.0 uJ
+  60 nH  52.8 V     85.3 V          55.8 V         5.75 uJ       7.9 A            0.0 uJ
+  60 nH  ohne D61   103.7 V
+D63 offen, Bank 6 uH: Drain 74.8 V, Energie D61 509 uJ je Abschaltung (1/2 L I^2 = 331 uJ)
+D63 offen, Bank 20 uH: Drain 74.8 V, Energie D61 1706 uJ je Abschaltung (1/2 L I^2 = 1103 uJ)

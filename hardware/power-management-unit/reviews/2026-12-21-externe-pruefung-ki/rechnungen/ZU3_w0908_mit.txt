@@ -1,0 +1,15 @@
+MIT Treffer im Bereich 0x300-0x33F: {'Lesen': '0..63'}
+   IDs 64 bis 75: kein Treffer ; Rahmen dort: ['0x140', '0x240', '0x340', '0x40', '0x440']
+CANopen Treffer im Bereich 0x300-0x33F: {'RPDO2': '1..63'}
+   IDs 64 bis 75: kein Treffer ; Rahmen dort: ['0x1c0', '0x240', '0x2c0', '0x340', '0x3c0', '0x440', '0x4c0', '0x540', '0x5c0', '0x640', '0x740', '0xc0']
+Zwölf Gelenke mit ID 1 bis 12, MIT „Parameter lesen“: {1: 'LINUX_HEARTBEAT', 2: 'PMU_STATUS (PMU sendet)', 3: 'COMMAND', 4: 'COMMAND_REPLY (PMU sendet)', 5: 'reserviert', 6: 'reserviert', 7: 'reserviert', 8: 'TIME_SYNC', 9: 'reserviert', 10: 'reserviert', 11: 'reserviert', 12: 'reserviert'}
+Werkseinstellung Motor-ID 127 (0x7F): Lesen 0x37f liegt außerhalb.
+Motor 1, Parameter 0x7019 (mechPos): Gate zu nach 0 ms; PMU-Zustand 2, Selbsthaltung 1; Antworten 0x304 []; Protokoll []
+Motor 1, Parameter 0x701C (VBUS): Gate zu nach 0 ms; PMU-Zustand 2, Selbsthaltung 1; Antworten 0x304 []; Protokoll []
+Motor 3, Parameter 0x7010 (cur_kp): Gate zu nach 10010 ms; PMU-Zustand 3, Selbsthaltung 1; Antworten 0x304 ['1070000000000000', '1070000000000000']; Protokoll [(1036, 'MOTION_STOPPED_PLANNED')]
+Motor 3, Parameter 0x7011 (cur_ki): Gate zu nach nicht in 12 s; PMU-Zustand 2, Selbsthaltung 1; Antworten 0x304 ['1170000000000000', '1170000000000000']; Protokoll []
+Motor 3, Parameter 0x7020 (spd_ki): Gate zu nach nicht in 12 s; PMU-Zustand 2, Selbsthaltung 1; Antworten 0x304 ['2070010000000000', '2070010000000000']; Protokoll []
+Motor 3, Parameter 0x7019 (mechPos): Gate zu nach nicht in 12 s; PMU-Zustand 2, Selbsthaltung 1; Antworten 0x304 ['1970030000000000', '1970030000000000']; Protokoll []
+Motor 8, Parameter 0x7019 (mechPos): Gate zu nach nicht in 12 s; PMU-Zustand 2, Selbsthaltung 1; Antworten 0x304 []; Protokoll []
+Offene Quittung nach Überstrommeldung: Sperrgründe 0x0004, nach „spd_ki lesen“ an Motor 3 0x0000 (Bit 2 = Quittung nötig)
+Dienst liest die Antwort von Motor 2 (0x302, mechPos) als PMU_STATUS: {'pmu_state': 0, 'led_state': 7, 'motion_state': 0, 'request_codes': [], 'inhibit': ['Linux nicht bereit', 'Chopper nicht bereit', 'Startverzögerung', 'Update läuft', 'Herunterfahren'], 'active_events': 63}

@@ -1,0 +1,111 @@
+U 36 V, Quelle 50 mOhm/1.0 uH, Fehler 0.03 uH/4 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 12.3 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 57.1 V, VS min 4.7 V, Abschaltstrom RSH2 246 A
+     100 Ohm, 0,49 uF                 OUT-VS  26.9 V, ueber 16,5 V 10.7 us, CAP-OUT min  -14.7 V, OUT max 57.1 V, VS min 29.8 V, Abschaltstrom RSH2 246 A
+     100 Ohm, 1,0 uF                  OUT-VS  24.2 V, ueber 16,5 V  8.1 us, CAP-OUT min  -12.0 V, OUT max 57.1 V, VS min 32.7 V, Abschaltstrom RSH2 246 A
+     220 Ohm, 1,0 uF                  OUT-VS  22.7 V, ueber 16,5 V  3.4 us, CAP-OUT min  -10.5 V, OUT max 57.1 V, VS min 34.4 V, Abschaltstrom RSH2 246 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  14.5 V, ueber 16,5 V  0.0 us, CAP-OUT min   -2.3 V, OUT max 56.8 V, VS min 32.7 V, Abschaltstrom RSH2 246 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS  11.7 V, ueber 16,5 V  0.0 us, CAP-OUT min    0.5 V, OUT max 56.9 V, VS min 29.8 V, Abschaltstrom RSH2 246 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  15.6 V, ueber 16,5 V  0.0 us, CAP-OUT min   -3.4 V, OUT max 56.8 V, VS min 30.3 V, Abschaltstrom RSH2 246 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  37.2 V, ueber 16,5 V  7.7 us, CAP-OUT min  -25.0 V, OUT max 57.1 V, VS min 16.8 V, Abschaltstrom RSH2 247 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  39.6 V, ueber 16,5 V  4.4 us, CAP-OUT min  -27.4 V, OUT max 57.0 V, VS min 9.2 V, Abschaltstrom RSH2 246 A
+U 36 V, Quelle 50 mOhm/1.0 uH, Fehler 0.50 uH/10 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 23.5 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 55.2 V, VS min 15.3 V, Abschaltstrom RSH2 182 A
+     100 Ohm, 0,49 uF                 OUT-VS  23.5 V, ueber 16,5 V  7.4 us, CAP-OUT min  -11.3 V, OUT max 55.2 V, VS min 31.2 V, Abschaltstrom RSH2 182 A
+     100 Ohm, 1,0 uF                  OUT-VS  21.6 V, ueber 16,5 V  4.1 us, CAP-OUT min   -9.4 V, OUT max 55.2 V, VS min 33.4 V, Abschaltstrom RSH2 182 A
+     220 Ohm, 1,0 uF                  OUT-VS  20.4 V, ueber 16,5 V  1.9 us, CAP-OUT min   -8.2 V, OUT max 55.2 V, VS min 34.7 V, Abschaltstrom RSH2 182 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  12.3 V, ueber 16,5 V  0.0 us, CAP-OUT min   -0.1 V, OUT max 54.9 V, VS min 33.4 V, Abschaltstrom RSH2 182 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   9.5 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.7 V, OUT max 55.0 V, VS min 31.3 V, Abschaltstrom RSH2 182 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  12.6 V, ueber 16,5 V  0.0 us, CAP-OUT min   -0.4 V, OUT max 54.9 V, VS min 31.6 V, Abschaltstrom RSH2 182 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  29.6 V, ueber 16,5 V  5.5 us, CAP-OUT min  -17.4 V, OUT max 55.1 V, VS min 22.9 V, Abschaltstrom RSH2 182 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  29.7 V, ueber 16,5 V  3.4 us, CAP-OUT min  -17.5 V, OUT max 55.1 V, VS min 18.9 V, Abschaltstrom RSH2 182 A
+U 36 V, Quelle 100 mOhm/2.0 uH, Fehler 0.03 uH/4 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 17.2 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 55.0 V, VS min 2.9 V, Abschaltstrom RSH2 169 A
+     100 Ohm, 0,49 uF                 OUT-VS  27.4 V, ueber 16,5 V 15.8 us, CAP-OUT min  -15.2 V, OUT max 55.0 V, VS min 27.1 V, Abschaltstrom RSH2 170 A
+     100 Ohm, 1,0 uF                  OUT-VS  23.6 V, ueber 16,5 V 14.9 us, CAP-OUT min  -11.4 V, OUT max 55.0 V, VS min 31.2 V, Abschaltstrom RSH2 170 A
+     220 Ohm, 1,0 uF                  OUT-VS  21.3 V, ueber 16,5 V  8.1 us, CAP-OUT min   -9.1 V, OUT max 55.0 V, VS min 33.6 V, Abschaltstrom RSH2 169 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  12.9 V, ueber 16,5 V  0.0 us, CAP-OUT min   -0.7 V, OUT max 54.7 V, VS min 31.2 V, Abschaltstrom RSH2 170 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   9.7 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.5 V, OUT max 54.8 V, VS min 27.1 V, Abschaltstrom RSH2 170 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  13.3 V, ueber 16,5 V  0.0 us, CAP-OUT min   -1.1 V, OUT max 54.6 V, VS min 30.3 V, Abschaltstrom RSH2 169 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  38.9 V, ueber 16,5 V  9.3 us, CAP-OUT min  -26.7 V, OUT max 54.9 V, VS min 11.5 V, Abschaltstrom RSH2 170 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  38.6 V, ueber 16,5 V  5.1 us, CAP-OUT min  -26.4 V, OUT max 54.9 V, VS min 5.1 V, Abschaltstrom RSH2 170 A
+U 36 V, Quelle 100 mOhm/2.0 uH, Fehler 0.50 uH/10 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 31.1 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 54.3 V, VS min 8.0 V, Abschaltstrom RSH2 149 A
+     100 Ohm, 0,49 uF                 OUT-VS  25.9 V, ueber 16,5 V 14.1 us, CAP-OUT min  -13.7 V, OUT max 54.3 V, VS min 27.9 V, Abschaltstrom RSH2 150 A
+     100 Ohm, 1,0 uF                  OUT-VS  22.5 V, ueber 16,5 V 13.2 us, CAP-OUT min  -10.3 V, OUT max 54.3 V, VS min 31.5 V, Abschaltstrom RSH2 150 A
+     220 Ohm, 1,0 uF                  OUT-VS  20.5 V, ueber 16,5 V  6.5 us, CAP-OUT min   -8.3 V, OUT max 54.3 V, VS min 33.7 V, Abschaltstrom RSH2 150 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  11.9 V, ueber 16,5 V  0.0 us, CAP-OUT min    0.3 V, OUT max 54.0 V, VS min 31.5 V, Abschaltstrom RSH2 150 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   8.6 V, ueber 16,5 V  0.0 us, CAP-OUT min    3.6 V, OUT max 54.1 V, VS min 27.9 V, Abschaltstrom RSH2 150 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  11.5 V, ueber 16,5 V  0.0 us, CAP-OUT min    0.7 V, OUT max 54.0 V, VS min 31.6 V, Abschaltstrom RSH2 149 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  34.2 V, ueber 16,5 V  8.0 us, CAP-OUT min  -22.0 V, OUT max 54.2 V, VS min 15.9 V, Abschaltstrom RSH2 150 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  33.1 V, ueber 16,5 V  4.3 us, CAP-OUT min  -20.9 V, OUT max 54.2 V, VS min 11.4 V, Abschaltstrom RSH2 150 A
+U 42 V, Quelle 50 mOhm/1.0 uH, Fehler 0.03 uH/4 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 11.4 us
+     heute (VS direkt)                OUT-VS   0.1 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.1 V, OUT max 57.9 V, VS min 5.7 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 0,49 uF                 OUT-VS  22.3 V, ueber 16,5 V  1.6 us, CAP-OUT min  -10.1 V, OUT max 57.9 V, VS min 35.3 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 1,0 uF                  OUT-VS  19.3 V, ueber 16,5 V  0.7 us, CAP-OUT min   -7.1 V, OUT max 57.9 V, VS min 38.5 V, Abschaltstrom RSH2 265 A
+     220 Ohm, 1,0 uF                  OUT-VS  17.6 V, ueber 16,5 V  0.4 us, CAP-OUT min   -5.4 V, OUT max 57.9 V, VS min 40.2 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  12.4 V, ueber 16,5 V  0.0 us, CAP-OUT min   -0.2 V, OUT max 57.6 V, VS min 38.5 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS  10.6 V, ueber 16,5 V  0.0 us, CAP-OUT min    1.6 V, OUT max 57.7 V, VS min 35.3 V, Abschaltstrom RSH2 265 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  13.6 V, ueber 16,5 V  0.0 us, CAP-OUT min   -1.4 V, OUT max 57.6 V, VS min 36.2 V, Abschaltstrom RSH2 265 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  34.6 V, ueber 16,5 V  6.4 us, CAP-OUT min  -22.4 V, OUT max 57.9 V, VS min 20.8 V, Abschaltstrom RSH2 266 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  38.9 V, ueber 16,5 V  4.1 us, CAP-OUT min  -26.7 V, OUT max 57.8 V, VS min 11.7 V, Abschaltstrom RSH2 266 A
+U 42 V, Quelle 50 mOhm/1.0 uH, Fehler 0.50 uH/10 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 22.0 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 55.6 V, VS min 19.1 V, Abschaltstrom RSH2 192 A
+     100 Ohm, 0,49 uF                 OUT-VS  18.3 V, ueber 16,5 V  0.6 us, CAP-OUT min   -6.1 V, OUT max 55.6 V, VS min 37.0 V, Abschaltstrom RSH2 192 A
+     100 Ohm, 1,0 uF                  OUT-VS  16.2 V, ueber 16,5 V  0.0 us, CAP-OUT min   -4.0 V, OUT max 55.6 V, VS min 39.3 V, Abschaltstrom RSH2 192 A
+     220 Ohm, 1,0 uF                  OUT-VS  14.9 V, ueber 16,5 V  0.0 us, CAP-OUT min   -2.7 V, OUT max 55.6 V, VS min 40.6 V, Abschaltstrom RSH2 192 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  10.1 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.1 V, OUT max 55.4 V, VS min 39.3 V, Abschaltstrom RSH2 192 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   8.5 V, ueber 16,5 V  0.0 us, CAP-OUT min    3.7 V, OUT max 55.5 V, VS min 37.0 V, Abschaltstrom RSH2 192 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  10.5 V, ueber 16,5 V  0.0 us, CAP-OUT min    1.7 V, OUT max 55.4 V, VS min 37.6 V, Abschaltstrom RSH2 192 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  25.6 V, ueber 16,5 V  3.4 us, CAP-OUT min  -13.4 V, OUT max 55.6 V, VS min 28.0 V, Abschaltstrom RSH2 192 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  27.0 V, ueber 16,5 V  1.9 us, CAP-OUT min  -14.8 V, OUT max 55.5 V, VS min 23.4 V, Abschaltstrom RSH2 192 A
+U 42 V, Quelle 100 mOhm/2.0 uH, Fehler 0.03 uH/4 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 15.6 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 55.5 V, VS min 3.6 V, Abschaltstrom RSH2 183 A
+     100 Ohm, 0,49 uF                 OUT-VS  22.6 V, ueber 16,5 V  5.3 us, CAP-OUT min  -10.4 V, OUT max 55.5 V, VS min 32.5 V, Abschaltstrom RSH2 183 A
+     100 Ohm, 1,0 uF                  OUT-VS  18.4 V, ueber 16,5 V  0.7 us, CAP-OUT min   -6.2 V, OUT max 55.5 V, VS min 36.9 V, Abschaltstrom RSH2 183 A
+     220 Ohm, 1,0 uF                  OUT-VS  16.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   -3.8 V, OUT max 55.5 V, VS min 39.5 V, Abschaltstrom RSH2 183 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  11.1 V, ueber 16,5 V  0.0 us, CAP-OUT min    1.1 V, OUT max 55.2 V, VS min 36.9 V, Abschaltstrom RSH2 183 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   9.5 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.7 V, OUT max 55.3 V, VS min 32.5 V, Abschaltstrom RSH2 183 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  11.4 V, ueber 16,5 V  0.0 us, CAP-OUT min    0.8 V, OUT max 55.2 V, VS min 36.2 V, Abschaltstrom RSH2 183 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  36.7 V, ueber 16,5 V  8.3 us, CAP-OUT min  -24.5 V, OUT max 55.4 V, VS min 15.0 V, Abschaltstrom RSH2 183 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  38.4 V, ueber 16,5 V  4.9 us, CAP-OUT min  -26.2 V, OUT max 55.4 V, VS min 6.9 V, Abschaltstrom RSH2 183 A
+U 42 V, Quelle 100 mOhm/2.0 uH, Fehler 0.50 uH/10 mOhm, VBR 50.5 V: Motion-Gate oeffnet nach 28.8 us
+     heute (VS direkt)                OUT-VS   0.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.2 V, OUT max 54.6 V, VS min 11.1 V, Abschaltstrom RSH2 157 A
+     100 Ohm, 0,49 uF                 OUT-VS  20.6 V, ueber 16,5 V  2.2 us, CAP-OUT min   -8.4 V, OUT max 54.6 V, VS min 33.6 V, Abschaltstrom RSH2 157 A
+     100 Ohm, 1,0 uF                  OUT-VS  17.0 V, ueber 16,5 V  0.4 us, CAP-OUT min   -4.8 V, OUT max 54.6 V, VS min 37.4 V, Abschaltstrom RSH2 157 A
+     220 Ohm, 1,0 uF                  OUT-VS  14.9 V, ueber 16,5 V  0.0 us, CAP-OUT min   -2.7 V, OUT max 54.6 V, VS min 39.7 V, Abschaltstrom RSH2 157 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  10.0 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.2 V, OUT max 54.4 V, VS min 37.4 V, Abschaltstrom RSH2 157 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   8.3 V, ueber 16,5 V  0.0 us, CAP-OUT min    3.9 V, OUT max 54.4 V, VS min 33.7 V, Abschaltstrom RSH2 157 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS   9.6 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.6 V, OUT max 54.4 V, VS min 37.6 V, Abschaltstrom RSH2 157 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  30.7 V, ueber 16,5 V  6.3 us, CAP-OUT min  -18.5 V, OUT max 54.6 V, VS min 20.7 V, Abschaltstrom RSH2 157 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  31.0 V, ueber 16,5 V  3.9 us, CAP-OUT min  -18.8 V, OUT max 54.5 V, VS min 15.4 V, Abschaltstrom RSH2 157 A
+U 42 V, Quelle 50 mOhm/1.0 uH, Fehler 0.03 uH/4 mOhm, VBR 48.0 V: Motion-Gate oeffnet nach 11.4 us
+     heute (VS direkt)                OUT-VS   0.1 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.1 V, OUT max 53.6 V, VS min 5.7 V, Abschaltstrom RSH2 266 A
+     100 Ohm, 0,49 uF                 OUT-VS  18.1 V, ueber 16,5 V  0.5 us, CAP-OUT min   -5.9 V, OUT max 53.6 V, VS min 35.3 V, Abschaltstrom RSH2 266 A
+     100 Ohm, 1,0 uF                  OUT-VS  15.0 V, ueber 16,5 V  0.0 us, CAP-OUT min   -2.8 V, OUT max 53.6 V, VS min 38.5 V, Abschaltstrom RSH2 266 A
+     220 Ohm, 1,0 uF                  OUT-VS  13.3 V, ueber 16,5 V  0.0 us, CAP-OUT min   -1.1 V, OUT max 53.6 V, VS min 40.2 V, Abschaltstrom RSH2 266 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  10.1 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.1 V, OUT max 53.4 V, VS min 38.5 V, Abschaltstrom RSH2 266 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS   9.4 V, ueber 16,5 V  0.0 us, CAP-OUT min    2.8 V, OUT max 53.4 V, VS min 35.3 V, Abschaltstrom RSH2 266 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  11.4 V, ueber 16,5 V  0.0 us, CAP-OUT min    0.8 V, OUT max 53.4 V, VS min 36.2 V, Abschaltstrom RSH2 266 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  30.7 V, ueber 16,5 V  5.6 us, CAP-OUT min  -18.5 V, OUT max 53.6 V, VS min 20.8 V, Abschaltstrom RSH2 266 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  35.6 V, ueber 16,5 V  3.9 us, CAP-OUT min  -23.4 V, OUT max 53.5 V, VS min 11.7 V, Abschaltstrom RSH2 266 A
+U 42 V, Quelle 50 mOhm/1.0 uH, Fehler 0.03 uH/4 mOhm, VBR 54.0 V: Motion-Gate oeffnet nach 11.5 us
+     heute (VS direkt)                OUT-VS   0.1 V, ueber 16,5 V  0.0 us, CAP-OUT min   12.1 V, OUT max 62.0 V, VS min 5.7 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 0,49 uF                 OUT-VS  26.4 V, ueber 16,5 V  7.1 us, CAP-OUT min  -14.2 V, OUT max 62.0 V, VS min 35.3 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 1,0 uF                  OUT-VS  23.4 V, ueber 16,5 V  2.1 us, CAP-OUT min  -11.2 V, OUT max 62.0 V, VS min 38.5 V, Abschaltstrom RSH2 265 A
+     220 Ohm, 1,0 uF                  OUT-VS  21.7 V, ueber 16,5 V  0.9 us, CAP-OUT min   -9.5 V, OUT max 62.0 V, VS min 40.2 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS  14.3 V, ueber 16,5 V  0.0 us, CAP-OUT min   -2.1 V, OUT max 61.6 V, VS min 38.5 V, Abschaltstrom RSH2 265 A
+     100 Ohm, 0,49 uF, Diode          OUT-VS  11.7 V, ueber 16,5 V  0.0 us, CAP-OUT min    0.5 V, OUT max 61.7 V, VS min 35.3 V, Abschaltstrom RSH2 265 A
+     10 kOhm, 1,0 uF, Diode (TI)      OUT-VS  15.4 V, ueber 16,5 V  0.0 us, CAP-OUT min   -3.2 V, OUT max 61.6 V, VS min 36.2 V, Abschaltstrom RSH2 265 A
+     22 Ohm, 0,49 uF (ohne Diode)     OUT-VS  38.1 V, ueber 16,5 V  7.6 us, CAP-OUT min  -25.9 V, OUT max 62.0 V, VS min 20.7 V, Abschaltstrom RSH2 265 A
+     10 Ohm, 0,49 uF (ohne Diode)     OUT-VS  41.8 V, ueber 16,5 V  4.5 us, CAP-OUT min  -29.6 V, OUT max 61.9 V, VS min 11.7 V, Abschaltstrom RSH2 265 A
+
+Zusammenfassung (Spanne ueber alle Faelle)
+  heute (VS direkt)                OUT-VS 0.0..0.1 V, Dauer ueber Grenze bis 0.0 us, CAP-OUT min 12.1..12.2 V
+  100 Ohm, 0,49 uF                 OUT-VS 18.1..27.4 V, Dauer ueber Grenze bis 15.8 us, CAP-OUT min -15.2..-5.9 V
+  100 Ohm, 1,0 uF                  OUT-VS 15.0..24.2 V, Dauer ueber Grenze bis 14.9 us, CAP-OUT min -12.0..-2.8 V
+  220 Ohm, 1,0 uF                  OUT-VS 13.3..22.7 V, Dauer ueber Grenze bis 8.1 us, CAP-OUT min -10.5..-1.1 V
+  100 Ohm, 1,0 uF, Diode MC->VS    OUT-VS 10.0..14.5 V, Dauer ueber Grenze bis 0.0 us, CAP-OUT min -2.3..2.2 V
+  100 Ohm, 0,49 uF, Diode          OUT-VS 8.3..11.7 V, Dauer ueber Grenze bis 0.0 us, CAP-OUT min 0.5..3.9 V
+  10 kOhm, 1,0 uF, Diode (TI)      OUT-VS 9.6..15.6 V, Dauer ueber Grenze bis 0.0 us, CAP-OUT min -3.4..2.6 V
+  22 Ohm, 0,49 uF (ohne Diode)     OUT-VS 25.6..38.9 V, Dauer ueber Grenze bis 9.3 us, CAP-OUT min -26.7..-13.4 V
+  10 Ohm, 0,49 uF (ohne Diode)     OUT-VS 27.0..41.8 V, Dauer ueber Grenze bis 5.1 us, CAP-OUT min -29.6..-14.8 V

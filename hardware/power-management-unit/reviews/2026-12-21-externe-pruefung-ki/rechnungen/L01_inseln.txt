@@ -1,0 +1,32 @@
+F   BATT_N           Insel 0      43.2 mm2  Rahmen (31.2|68.3)-(38.4|74.3)  Vias 4  Pads D1.2  Bahnenden 0  Zone A3/D1_2_BATT_N Prio 76
+F   BATT_FUSED_P     Insel 0     444.1 mm2  Rahmen (12.0|39.0)-(33.0|61.0)  Vias 6  Pads J1.1,J1.2,J1.3,J1.4,J1.5,J1.6,J1.7,J1.8,RSH1.1,TP1.1  Bahnenden 0  Zone  Prio 1
+F   MAIN_COMMON      Insel 0       3.8 mm2  Rahmen (64.4|89.4)-(66.4|92.0)  Vias 1  Pads   Bahnenden 0  Zone  Prio 1
+F   MAIN_COMMON      Insel 1    1310.3 mm2  Rahmen (64.4|19.0)-(85.6|92.0)  Vias 126  Pads Q1.2,Q1.3,Q1.4,Q1.5,Q1.6,Q2.2,Q2.3,Q2.4,Q2.5,Q2.6,Q3.2,Q3.3,Q3.4,Q3.5,Q3.6,Q4.2,Q4.3,Q4.4,Q4.5,Q4.6,Q5.2,Q5.3,Q5.4,Q5.5,  Bahnenden 0  Zone  Prio 1
+F   MAIN_COMMON      Insel 2      14.2 mm2  Rahmen (68.6|58.9)-(72.2|63.6)  Vias 2  Pads R12.2  Bahnenden 0  Zone  Prio 1
+F   BATT_N           Insel 0      21.2 mm2  Rahmen (103.1|92.5)-(108.1|96.7)  Vias 3  Pads C409.2,D404.2  Bahnenden 0  Zone A3/C409_2_BATT_N Prio 64
+F   BATT_N           Insel 0      14.1 mm2  Rahmen (118.5|93.4)-(122.0|97.5)  Vias 2  Pads C408.2  Bahnenden 0  Zone A3/C408_2_BATT_N Prio 63
+F   BATT_N           Insel 0      43.1 mm2  Rahmen (104.2|80.7)-(111.3|86.7)  Vias 5  Pads D2.2  Bahnenden 0  Zone A3/D2_2_BATT_N Prio 77
+F   BATT_SENSED_P    Insel 0    1824.7 mm2  Rahmen (38.0|19.0)-(63.9|92.0)  Vias 129  Pads Q1.10,Q1.11,Q1.12,Q1.13,Q1.7,Q1.8,Q1.9,Q2.10,Q2.11,Q2.12,Q2.13,Q2.7,Q2.8,Q2.9,Q3.10,Q3.11,Q3.12,Q3.13,Q3.7,Q3.8,Q3.9,R22  Bahnenden 0  Zone  Prio 1
+F   DRIVE_N          Insel 0    1805.0 mm2  Rahmen (145.0|98.9)-(271.0|156.5)  Vias 0  Pads J7.2,NT3.1  Bahnenden 0  Zone A2/DRIVE_RETURN Prio 20
+F   BATT_N           Insel 0    4436.4 mm2  Rahmen (8.0|104.0)-(113.0|154.0)  Vias 55  Pads C3.2,D411.1,D412.2,D413.1,D414.2,J2.1,J2.2,J2.3,J2.4,J2.5,J2.6,J2.7,J2.8,NT5.2,NT6.2,NT8.2,R24.2,R29.2,R64.2,TP15.1  Bahnenden 8  Zone A2/BATTERY_RETURN Prio 0
+F   BATT_N           Insel 1    4713.9 mm2  Rahmen (117.7|104.0)-(258.1|154.0)  Vias 116  Pads C13.2,NT1.2,NT2.2,NT3.2,NT4.2,NT7.2,R33.2,R400.2  Bahnenden 4  Zone A2/BATTERY_RETURN Prio 0
+F   BATT_FUSED_P     Insel 0      66.2 mm2  Rahmen (30.5|58.5)-(37.6|67.8)  Vias 0  Pads D1.1  Bahnenden 0  Zone A3/D1_1_BATT_FUSED_P Prio 75
+F   BATT_N           Insel 0      13.2 mm2  Rahmen (93.9|92.7)-(99.0|95.3)  Vias 2  Pads C410.2  Bahnenden 0  Zone A3/C410_2_BATT_N Prio 65
+F   BATT_N           Insel 0      15.5 mm2  Rahmen (106.5|95.2)-(111.5|98.8)  Vias 3  Pads D404.2  Bahnenden 0  Zone A3/D404_2_BATT_N Prio 62
+F   SYS_BUS_P        Insel 0    2605.4 mm2  Rahmen (86.1|19.0)-(123.0|92.0)  Vias 202  Pads C408.1,C409.1,C410.1,D2.1,Q4.10,Q4.11,Q4.12,Q4.13,Q4.7,Q4.8,Q4.9,Q5.10,Q5.11,Q5.12,Q5.13,Q5.7,Q5.8,Q5.9,Q6.10,Q6.11,Q6.1  Bahnenden 3  Zone  Prio 1
+F   SYS_BUS_P        Insel 0     272.4 mm2  Rahmen (112.8|87.0)-(117.2|149.8)  Vias 2  Pads D404.1  Bahnenden 0  Zone A2/SYS_EFUSE_FEED_0 Prio 35
+F   MOTION_SENSED_P  Insel 0    1905.1 mm2  Rahmen (127.0|24.0)-(158.9|84.0)  Vias 158  Pads Q7.10,Q7.11,Q7.12,Q7.13,Q7.7,Q7.8,Q7.9,Q8.10,Q8.11,Q8.12,Q8.13,Q8.7,Q8.8,Q8.9,RSH2.4  Bahnenden 1  Zone  Prio 1
+B   MOTION_SENSED_P  Insel 0    1899.7 mm2  Rahmen (127.0|24.0)-(158.9|84.0)  Vias 158  Pads   Bahnenden 0  Zone  Prio 1
+B   BATT_N           Insel 0   10063.9 mm2  Rahmen (8.0|104.0)-(259.0|154.0)  Vias 171  Pads C10.2,C3.2,J2.1,J2.2,J2.3,J2.4,J2.5,J2.6,J2.7,J2.8,NT1.2,NT2.2,NT3.2,NT4.2,NT5.2,NT6.2,NT7.2,NT8.2  Bahnenden 0  Zone A2/BATTERY_RETURN Prio 0
+B   SYS_BUS_P        Insel 0    2665.7 mm2  Rahmen (86.1|19.0)-(123.0|92.0)  Vias 202  Pads   Bahnenden 1  Zone  Prio 1
+B   BATT_SENSED_P    Insel 0    1855.4 mm2  Rahmen (38.0|19.0)-(63.9|92.0)  Vias 129  Pads   Bahnenden 2  Zone  Prio 1
+B   CHOPPER_N        Insel 0    3036.9 mm2  Rahmen (117.0|133.0)-(264.0|216.0)  Vias 22  Pads C312.2,C313.2,NT7.1  Bahnenden 2  Zone A2/CHOPPER_RETURN Prio 20
+B   PC_N             Insel 0     495.7 mm2  Rahmen (7.0|133.0)-(27.0|170.0)  Vias 0  Pads J9.2,NT5.1  Bahnenden 0  Zone A2/PC_RETURN_WIDE Prio 26
+B   LOGIC_5V_N       Insel 0     584.3 mm2  Rahmen (74.0|133.0)-(87.0|185.5)  Vias 4  Pads NT8.1  Bahnenden 0  Zone A2/LOGIC5_N_TOP Prio 61
+B   LOGIC_BUCK_N     Insel 0     857.6 mm2  Rahmen (39.0|133.0)-(57.0|183.0)  Vias 22  Pads NT6.1  Bahnenden 0  Zone A2/LOGIC_BUCK_N_TOP Prio 60
+B   MAIN_COMMON      Insel 0    1549.2 mm2  Rahmen (64.2|19.0)-(85.8|92.0)  Vias 129  Pads   Bahnenden 0  Zone  Prio 1
+B   BATT_FUSED_P     Insel 0     457.1 mm2  Rahmen (12.0|39.0)-(33.0|61.0)  Vias 6  Pads J1.1,J1.2,J1.3,J1.4,J1.5,J1.6,J1.7,J1.8  Bahnenden 0  Zone  Prio 1
+In1 LOGIC_GND        Insel 1   51602.3 mm2  Rahmen (1.0|1.0)-(279.0|259.0)  Vias 140  Pads J15.2,J20.2,J21.1,J22.3,J23.3,U10.41  Bahnenden 23  Zone A2/LOGIC_REFERENCE Prio 0
+In2 MOTION_BUS_P     Insel 0    1504.7 mm2  Rahmen (116.0|106.0)-(278.0|218.0)  Vias 5  Pads J12.1,J7.1  Bahnenden 0  Zone A2/MOTION_AUXILIARY_SPINE Prio 64
+In2 BATT_N           Insel 0      82.3 mm2  Rahmen (103.2|79.2)-(112.8|88.8)  Vias 5  Pads   Bahnenden 0  Zone A2/BATTERY_CONTROL_REFERENCE Prio 0
+In2 BATT_N           Insel 1   34912.7 mm2  Rahmen (1.0|1.0)-(279.0|259.0)  Vias 203  Pads J2.1,J2.2,J2.3,J2.4,J2.5,J2.6,J2.7,J2.8,NT1.2,NT2.2,NT3.2,NT4.2,NT5.2,NT6.2,NT7.2,NT8.2  Bahnenden 15  Zone A2/BATTERY_CONTROL_REFERENCE Prio 0

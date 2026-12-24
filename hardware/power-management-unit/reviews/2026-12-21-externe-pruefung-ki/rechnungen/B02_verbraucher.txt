@@ -1,0 +1,122 @@
+AON_3V3 = 3.343 V (LT3014B ADJ 1,18/1,22/1,26 V, R202/R203)
+
+================ Aus-Zustand bei 42 V ================
+   Verbraucher                           min µA    typ µA    max µA
+ vor RSH1 (BATT_FUSED_P)
+   D1 PTVS1-043C-H                          0.0       0.1      10.0   Bourns S. 2: 10 µA bei 43 V, 25 °C; typ Annahme
+ zwischen RSH1 und Hauptschalter (BATT_SENSED_P, MAIN_KELVIN_P/N)
+   R25+R26 (Teiler UVLO)                   78.6      78.8      78.9   Netzliste
+   R27+R28 (Teiler OV)                     56.5      56.6      56.7   Netzliste
+   U1 LM74930 Abschaltung                   1.0       2.5       5.0   SNOSDF6 S. 6: I(SHDN) 2,5/5 µA
+   U11 INA228 IN+, IN-, VBUS (VS=0)         0.0       0.0       0.1   SLYS021A S. 5: 2,5 nA je Eingang, VBUS 10 nA in Abschaltung; VS=0 nicht spezifiziert
+   Q1-Q3 Sperrstrom -> SYS_BUS_P            0.0       0.4      60.0   Nexperia S. 6: 0,14/2 µA bei 100 V, 25 °C; max bei 85 °C aus 200 µA/125 °C mit Verdopplung je 10 K geschätzt
+   AON-Zweig über R200/R201               154.4     188.6     514.4   Summe AON_3V3 + GND-Strom U15 (LT3014B S. 3)
+   SUMME Akku im Aus-Zustand              290.5     327.0     725.1   = 0.29/0.33/0.73 mA; 17,5 Ah reichen rechnerisch 2230 Tage (typ), 1006 Tage (max), ohne BMS-Eigenverbrauch
+   davon AON_3V3:
+     R202 (Teiler ADJ)                     12.1      12.2      12.3   Netzliste
+     U16 LTC2954                            0.0       6.0      12.0   LTC 2954fa S. 2
+     U21 LTC6993-1 wartend                 65.1      81.4     126.2   LTC 69931234fb S. 4 und Tab. 2 S. 19; max aus Verhältnis max/typ 1,33..1,64 geschätzt
+     U17 TPS3839                            0.0       0.1       0.5   SBVS193D S. 7
+     R206 (EN-Pullup, Ausgang low)         70.4      71.1      71.8   Netzliste, LTC2954-1 EN low im Aus-Zustand
+     R215 (FLT-Pullup)                      0.0       0.0      71.8   max: falls LM74930 FLT bei EN=0 auf low zieht (Datenblatt nennt den Zustand nicht)
+     R209 (DIV-Teiler)                      1.8       1.8       1.8   Netzliste
+     R204 (Taster offen)                    0.0       0.0       0.1   Netzliste
+     U18-U20,U22-U25,U53,U55-U59,U62-U64 (16 x LVC)       0.0       1.6     160.0   TI LVC1G/2G: ICC max 10 µA je Baustein; typ 0,1 µA Annahme
+     Summe AON_3V3                        149.4     174.3     456.6   
+   Restspannung SYS_BUS_P aus dem Sperrstrom: 0.013 V (typ) / 2.01 V (max) an 33.5 kOhm Teilern
+
+================ Aus-Zustand bei 36 V ================
+   Verbraucher                           min µA    typ µA    max µA
+ vor RSH1 (BATT_FUSED_P)
+   D1 PTVS1-043C-H                          0.0       0.1      10.0   Bourns S. 2: 10 µA bei 43 V, 25 °C; typ Annahme
+ zwischen RSH1 und Hauptschalter (BATT_SENSED_P, MAIN_KELVIN_P/N)
+   R25+R26 (Teiler UVLO)                   67.4      67.5      67.7   Netzliste
+   R27+R28 (Teiler OV)                     48.4      48.5      48.6   Netzliste
+   U1 LM74930 Abschaltung                   1.0       2.5       5.0   SNOSDF6 S. 6: I(SHDN) 2,5/5 µA
+   U11 INA228 IN+, IN-, VBUS (VS=0)         0.0       0.0       0.1   SLYS021A S. 5: 2,5 nA je Eingang, VBUS 10 nA in Abschaltung; VS=0 nicht spezifiziert
+   Q1-Q3 Sperrstrom -> SYS_BUS_P            0.0       0.4      60.0   Nexperia S. 6: 0,14/2 µA bei 100 V, 25 °C; max bei 85 °C aus 200 µA/125 °C mit Verdopplung je 10 K geschätzt
+   AON-Zweig über R200/R201               154.4     188.6     514.4   Summe AON_3V3 + GND-Strom U15 (LT3014B S. 3)
+   SUMME Akku im Aus-Zustand              271.2     307.6     705.7   = 0.27/0.31/0.71 mA; 17,5 Ah reichen rechnerisch 2370 Tage (typ), 1033 Tage (max), ohne BMS-Eigenverbrauch
+
+================ Aus-Zustand bei 30 V ================
+   Verbraucher                           min µA    typ µA    max µA
+ vor RSH1 (BATT_FUSED_P)
+   D1 PTVS1-043C-H                          0.0       0.1      10.0   Bourns S. 2: 10 µA bei 43 V, 25 °C; typ Annahme
+ zwischen RSH1 und Hauptschalter (BATT_SENSED_P, MAIN_KELVIN_P/N)
+   R25+R26 (Teiler UVLO)                   56.2      56.3      56.4   Netzliste
+   R27+R28 (Teiler OV)                     40.4      40.4      40.5   Netzliste
+   U1 LM74930 Abschaltung                   1.0       2.5       5.0   SNOSDF6 S. 6: I(SHDN) 2,5/5 µA
+   U11 INA228 IN+, IN-, VBUS (VS=0)         0.0       0.0       0.1   SLYS021A S. 5: 2,5 nA je Eingang, VBUS 10 nA in Abschaltung; VS=0 nicht spezifiziert
+   Q1-Q3 Sperrstrom -> SYS_BUS_P            0.0       0.4      60.0   Nexperia S. 6: 0,14/2 µA bei 100 V, 25 °C; max bei 85 °C aus 200 µA/125 °C mit Verdopplung je 10 K geschätzt
+   AON-Zweig über R200/R201               154.4     188.6     514.4   Summe AON_3V3 + GND-Strom U15 (LT3014B S. 3)
+   SUMME Akku im Aus-Zustand              251.9     288.3     686.4   = 0.25/0.29/0.69 mA; 17,5 Ah reichen rechnerisch 2529 Tage (typ), 1062 Tage (max), ohne BMS-Eigenverbrauch
+
+ Hinter dem Hauptschalter im Aus-Zustand: SYS_BUS_P, MOTION_BUS_P, PC_BUCK_IN_P, LOGIC_BUCK_IN_P, V5V, V3V3 und CHOP_10V sind stromlos (nur Sperrströme, Restspannung oben).
+
+================ Betrieb bei 42 V, Hauptschalter ein ================
+ vor RSH1: D1 wie oben; zwischen RSH1 und Hauptschalter:
+   R25+R26                                 78.6      78.8      78.9   Netzliste
+   R27+R28                                 56.5      56.6      56.7   Netzliste
+   U1 LM74930 Betrieb                     500.0     665.0     780.0   S. 6: I(Q) 665/780 µA
+   U11 VBUS 1 MOhm                         35.0      42.0      52.5   S. 5: 0,8/1/1,2 MOhm
+   AON-Zweig                              473.5     520.9     787.8   
+   Summe vor dem Hauptschalter           1143.6    1363.3    1756.0   
+ Systembus (SYS_BUS_P), Motion-Gate aus, ohne Wandlerlast
+   R35+R36 (U2 EN/UVLO)                   177.6     178.0     178.3   
+   R62+R63 (U5)                           177.6     178.0     178.3   
+   R41+R42 (U3 UVLO)                      208.5     209.0     209.4   
+   R43+R44 (U3 OVP)                       101.7     101.9     102.1   
+   R45+R46 (U3 SHDN)                       38.4      38.8      39.2   
+   R51+R52 (U4 UVLO)                      208.5     209.0     209.4   
+   R53+R54 (U4 OVP)                       101.7     101.9     102.1   
+   R55+R56 (U4 SHDN)                       38.4      38.8      39.2   
+   R250..R252 (SYS_BUS_ADC)               198.0     200.0     202.0   
+   R418 -> U2 TPS48110 I(Q)               500.0     613.0     700.0   SLUSEE5E S. 8
+   U3 TPS26631 I(Q)                      1000.0    1380.0    1700.0   SLVSE94G S. 6
+   U4 TPS26631 I(Q)                      1000.0    1380.0    1700.0   SLVSE94G S. 6
+   R47+R48 (U3 PGTH, hinter U3)           208.5     209.0     209.4   
+   R57+R58 (U4 PGTH, hinter U4)           208.5     209.0     209.4   
+   U1.24 C                                  0.0       9.0      32.0   SNOSDF6 S. 8 (I(C) 9,3/32 µA, andere Bedingung)
+   D2 PTVS1                                 0.0       0.1      10.0   
+   D404 STPS3H100U                          0.0       1.0      60.0   ST S. 2: 1 µA/25 °C, 1 mA/125 °C bei 100 V; max 85 °C geschätzt
+   Summe Kleinverbraucher Systembus      4167.7    5056.4    5880.9   = 4.17/5.06/5.88 mA
+ Motion-Bus (MOTION_BUS_P), Gate ein, ohne Antriebe, Chopper in Ruhe
+   R332 (Entladung 22 kOhm)              1890.2    1909.1    1928.4   
+   R302..R304 (CHOP_SENSE)                244.6     245.0     245.5   
+   R308+R309 (CHOP_OV)                    227.8     228.3     228.7   
+   R254..R256 (MOTION_BUS_ADC)            198.0     200.0     202.0   
+   U30 (10-V-Versorgung des Choppers)    5945.5    6580.4    8018.4   Summe unten + IGND 25/65 µA (SBVS162B S. 5)
+   C312+C313 Reststrom                      5.0      40.0     940.0   KYC: max 0,01CV = 470 µA je Stück bei 100 V nach 2 min; typ Annahme
+   D60/D61 SMCJ43A                          0.0       0.2       2.0   
+   D63/D64 Sperrstrom                       0.0       2.0     100.0   
+   Summe Kleinverbraucher Motion-Bus     8511.0    9205.0   11665.0   = 8.51/9.21/11.67 mA
+   davon CHOP_10V:
+     R300+R301                            117.4     117.6     117.9   
+     R307 (Ausgang low)                   998.0    1000.0    1002.0   
+     R310 (OV_OK high)                      0.0       0.0       1.0   
+     R316+R317 (THERMAL_OK high)           90.7      90.9      91.1   
+     R318 (DISABLE low)                   998.0    1000.0    1002.0   
+     R330 (QUALIFY_N low)                  99.8     100.0     100.2   
+     R322 (Fehler-LED aus)                  0.0       0.0       1.0   
+     R405 -> U400 LED (CHOP_READY)       1808.5    1872.3    1914.9   
+     U31 REF5025                          600.0     800.0    1200.0   
+     R311..R315,R325..R329 an 2,5 V       357.0     372.1     517.3   
+     U32 LM339B                           800.0    1000.0    1600.0   
+     U33 UCC27511                          60.0     200.0     400.0   
+     U36 TPS3808                            1.0       2.4       6.0   
+ V5V / V3V3 (mA), aus Datenblättern
+   U12 -> V3V3 (Summe unten)                                    24.51   91.51  142.47 mA
+   U12 IQ                                                        0.00    0.05    0.10 mA
+   U13 TCAN1042 VCC (1 Mbit/s, dominant 40..80, Busfehler 110)    1.50   20.00  110.00 mA
+   U14 + R246 + LED-Datenleitung                                 0.00    0.60   12.00 mA
+   Summe Logik an V5V (ohne LED-Leiste)                         26.01  112.16  264.56 mA  (fließt über LOGIC_GND und NT9 zurück)
+      V3V3: U10 ESP32-S3 (Funk aus)                              22.00   80.00  120.00 mA
+      V3V3: U11 INA228                                            0.50    0.64    1.10 mA
+      V3V3: U13 VIO                                               0.01    0.09    0.30 mA
+      V3V3: U51 TPS3431                                           0.00    0.01    0.02 mA
+      V3V3: U60+U65 TMUX1511                                      0.00    0.07    0.14 mA
+      V3V3: U401 + Hall-Sensor                                    0.00    7.50   12.10 mA
+      V3V3: U5 TLV3011B                                           0.00    0.00    0.01 mA
+      V3V3: U26/LVC/Pullups bei Fehlerleitungen low               0.10    1.00    6.00 mA
+      V3V3: R401 J22-Schleife geschlossen                         1.60    1.70    1.80 mA
+      V3V3: NTC-Teiler R260, R261, R324                           0.30    0.50    1.00 mA

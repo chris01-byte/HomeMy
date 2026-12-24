@@ -1,0 +1,101 @@
+
+== S32 Abschalten bei Nichtgebrauch (idle_poweroff_min = 30): Antriebe gesperrt gegen freigegeben, Linux READY, keine Bewegung angefordert
+  Antriebe gesperrt:    nach 31.5 min Hauptschalter aus
+  Antriebe freigegeben: nach 24.0 h weiter eingeschaltet, Zustand FREIGEGEBEN, Gate EIN, LED READY (gruen), Ereignisse: keine
+
+== S33 Station beendet das Laden nicht: Ladegeraet liefert 1,7 A, Roboter braucht 1,2 A, Akku erst 24 h bei 42,0 V, dann steigend
+  24 h bei 42,0 V: Laden erkannt ja, geladen 40.7 Ah (Hall), entladen 28.8 Ah, Freigabe Ergebnis 2 (2 = abgelehnt) Grund 4, LED READY (gruen), Ereignisse: CHARGING_START
+  Akku 42.3 V (4.23 V je Zelle) 10 min: LED READY (gruen), Ereignisse: keine
+  Akku 42.5 V (4.25 V je Zelle) 10 min: LED READY (gruen), Ereignisse: keine
+  Akku 42.8 V (4.28 V je Zelle) 10 min: LED READY (gruen), Ereignisse: keine
+  Akku 43.0 V (4.30 V je Zelle) 10 min: LED READY (gruen), Ereignisse: keine
+  Akku 43.3 V (4.33 V je Zelle) 10 min: LED READY (gruen), Ereignisse: keine
+  Akku 43.6 V (4.36 V je Zelle) 10 min: LED READY (gruen), Ereignisse: 0110
+  Akku 44.0 V (4.40 V je Zelle) 10 min: LED READY (gruen), Ereignisse: keine
+
+== S34 Ladegeraet schwaecher als die Last: 2,0 A Laden, 2,6 A Verbrauch, Akku faellt an der Station von 33,6 auf 31,4 V (Zeitraffer)
+      0.500 s  Ereignis CHARGING_START (Wert 2000)
+     50.000 s  Ereignis 0101 (Wert 33400)
+    105.000 s  Ereignis UV_DOCK (Wert 32800)
+    245.000 s  Ereignis UV_SHUTDOWN (Wert 31400)
+    245.000 s  LED READY (gruen) -> SHUTTING_DOWN (violett)
+    250.000 s  Ereignis 0905 (Wert 0)
+    260.020 s  Ereignis DIP_STOP (Wert 30992)
+    265.020 s  Ereignis 0905 (Wert 0)
+    335.000 s  Ereignis SHUTDOWN_TIMEOUT (Wert 0)
+    335.000 s  Ereignis POWER_OFF (Wert 259)
+    335.000 s  Selbsthaltung geloest: Hauptschalter aus
+  Ende: Hauptschalter AUS, Laden erkannt ja
+
+== S35 Kalibrierwerte des NTC innerhalb der erlaubten Grenzen verstellt: Anzeige und Reaktion bei wirklicher Temperatur an TH20/TH21
+  beta 3380 K, R25 10000 Ohm: bei wirklich 80 Grad zeigt die PMU 80.0; Antriebe gestoppt ab 71, Herunterfahren ab 81 Grad wirklich
+  beta 4000 K, R25 10000 Ohm: bei wirklich 80 Grad zeigt die PMU 70.2; Antriebe gestoppt ab 80, Herunterfahren ab 93 Grad wirklich
+  beta 4500 K, R25 10000 Ohm: bei wirklich 80 Grad zeigt die PMU 64.5; Antriebe gestoppt ab 89, Herunterfahren ab 104 Grad wirklich
+  beta 4500 K, R25 9000 Ohm: bei wirklich 80 Grad zeigt die PMU 61.9; Antriebe gestoppt ab 93, Herunterfahren ab 108 Grad wirklich
+
+== S39 Zweiter kurzer Druck, waehrend die Arme abgelegt werden
+      0.000 s  1. Druck
+      0.040 s  Ereignis BUTTON_SHUTDOWN (Wert 0)
+      0.040 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      0.050 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      0.090 s  Linux: Arme fahren in die Ablage (Dauer 8.0 s)
+      2.000 s  2. Druck
+      5.300 s  3 s spaeter: Gate EIN, Zustand STOPPT GEPLANT
+      8.090 s  Linux: ARMS_PARKED
+      8.090 s  Ereignis MOTION_STOPPED_PLANNED (Wert 0)
+      8.090 s  Motion-Zustand STOPPT GEPLANT -> GESPERRT
+      8.090 s  GATE AUS (Bus 1.5 V, Latch U27 gesetzt)
+
+== S40 Neustart von Linux oder des Dienstes bei erhobenen Armen: letztes Lebenszeichen bis Gate zu, und Rueckkehr nach 45 s
+      0.000 s  Dienst beendet (SIGTERM)
+      0.500 s  Ereignis HEARTBEAT_LOST (Wert 0)
+      0.500 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.500 s  GATE AUS (Bus 13.4 V, Latch U27 gesetzt)
+      0.500 s  LED OPERATING (cyan) -> FAULT (rot)
+      5.500 s  Ereignis 0905 (Wert 0)
+     45.010 s  LED FAULT (rot) -> SELF_TEST (gelb)
+
+== S41 Q7 durchlegiert, Stopp nach Freigabe: Pruefung FW-65 mit Startwerten und mit Kalibrierwerten an der erlaubten Grenze (Verstaerkung 0,95, Nullpunkt -1000 mV)
+  Startwerte               , Akku 33.5 V: Motion-Bus wirklich 32.8 V, Anzeige 32.8 V, 60 s nach dem Not-Halt: defekt erkannt ja; Ereignisse: PERMIT_LOOP_OPEN MOTION_SWITCH_DEFECT 0905 POWER_OFF
+  Startwerte               , Akku 38.0 V: Motion-Bus wirklich 37.3 V, Anzeige 37.3 V, 60 s nach dem Not-Halt: defekt erkannt ja; Ereignisse: PERMIT_LOOP_OPEN MOTION_SWITCH_DEFECT 0905 POWER_OFF
+  Startwerte               , Akku 41.8 V: Motion-Bus wirklich 41.1 V, Anzeige 41.1 V, 60 s nach dem Not-Halt: defekt erkannt ja; Ereignisse: PERMIT_LOOP_OPEN MOTION_SWITCH_DEFECT 0905 POWER_OFF
+  Kalibrierung an der Grenze, Akku 33.5 V: Motion-Bus wirklich 32.8 V, Anzeige 30.2 V, 60 s nach dem Not-Halt: defekt erkannt NEIN; Ereignisse: PERMIT_LOOP_OPEN 0905
+  Kalibrierung an der Grenze, Akku 38.0 V: Motion-Bus wirklich 37.3 V, Anzeige 34.4 V, 60 s nach dem Not-Halt: defekt erkannt NEIN; Ereignisse: PERMIT_LOOP_OPEN 0905
+  !! nicht freigegeben (Zustand 0)
+  Kalibrierung an der Grenze, Akku 41.8 V: Motion-Bus wirklich 41.1 V, Anzeige 38.0 V, 60 s nach dem Not-Halt: defekt erkannt NEIN; Ereignisse: PERMIT_LOOP_OPEN 0905 0605
+
+== S42 Laden mit 2,0 A (mitgeliefertes Geraet), Hall-Kalibrierung an der erlaubten Grenze (Nullpunkt 1800 mV, 400 mV/A)
+  Startwerte: Anzeige 2.00 A, Laden erkannt ja, Freigabe Ergebnis 2 (2 = abgelehnt) Grund 4, Gate AUS
+  Kalibrierung an der Grenze: Anzeige 0.28 A, Laden erkannt nein, Freigabe Ergebnis 0 (2 = abgelehnt) Grund 0, Gate EIN
+
+== S43 Leitungsfehler im Stillstand (MOTION_IDLE gesetzt), Ruhestromgrenze 12 A: wirklicher Strom, ab dem die Firmware stoppt
+  Startwerte: ab 12 A
+  Kalibrierung an der Grenze (13 mV/A, +200 mV): ab 35 A
+
+== S44 Leitungsfehler 25 A im Stillstand, aber Linux setzt MOTION_IDLE nie
+  nach 1 h mit 25 A: Zustand FREIGEGEBEN, Ereignisse: keine
+
+######## Kombinationen: unbemerkter Fehler und alltaegliches Ereignis (Schritt 6) ########
+
+== S45 TH20 und TH21 offen, danach 45 A Dauerlast, Platine wird 130 Grad warm
+  ADC 2851 mV: Anzeige -16.8 Grad, nach 10 min Zustand FREIGEGEBEN, LED OPERATING (cyan), Ereignisse: 0605
+  ADC 3246 mV: Anzeige -54.1 Grad, nach 10 min Zustand FREIGEGEBEN, LED OPERATING (cyan), Ereignisse: 0605
+
+== S46 INA228 liefert stehende Werte (37,0 V, 5 A), Akku wird im Betrieb leer
+  Akku wirklich 27.8 V, Systembus laut ADC 27.8 V, Anzeige INA228 37.0 V, Stufe 0, Zustand FREIGEGEBEN, LED OPERATING (cyan), Ereignisse: keine
+
+== S47 IMON-Weg offen (0 mV), Leitungsfehler 25 A im Stillstand, INA228 zeigt den Strom
+  Akkustrom laut INA228 26.2 A, Motion-Strom laut IMON 0.0 A, nach 10 min Zustand FREIGEGEBEN, Ereignisse: keine
+
+== S48 Hall-Sensor verkehrt herum eingeschleift, Roboter dockt an und laedt mit 2,0 A
+  Anzeige -2.0 A, Laden erkannt nein, Freigabe Ergebnis 0 (2 = abgelehnt) Grund 0, Gate EIN, Ereignisse: keine
+
+== S49 Vollpunkt unter Last: wirklicher Quellwiderstand 56 mOhm (neuer Akku, U05-01), Parameter 80 mOhm, 10 s Last
+  10 A: Ladezustand wird schon ab 40.60 V Ruhespannung auf 95 % gesetzt (Schwelle soc_full_mv 40,80 V)
+  25 A: Ladezustand wird schon ab 40.20 V Ruhespannung auf 95 % gesetzt (Schwelle soc_full_mv 40,80 V)
+  45 A: Ladezustand wird schon ab 39.75 V Ruhespannung auf 95 % gesetzt (Schwelle soc_full_mv 40,80 V)
+
+== S50 Fahrbetrieb nach dem Laden auf 95 %: 60 s mit 4 A, dann 12 s mit Laststoss; Akku 17,5 Ah, 56 mOhm wirklich, 80 mOhm im Parameter, Kapazitaet eingetragen
+  Laststoss 10 A: Ladezustand 4-mal auf 95 % gesetzt, zuletzt bei wirklich 87 %; Rueckfahrschwelle 20 % spricht bei wirklich 12 % an, Spannungsstufe 2 bei 4 %
+  Laststoss 25 A: Ladezustand 9-mal auf 95 % gesetzt, zuletzt bei wirklich 82 %; Rueckfahrschwelle 20 % spricht bei wirklich 7 % an, Spannungsstufe 2 bei 4 %
+  Laststoss 40 A: Ladezustand 10-mal auf 95 % gesetzt, zuletzt bei wirklich 78 %; Rueckfahrschwelle 20 % spricht bis 3 % Restladung gar nicht an, Spannungsstufe 2 bei 4 %

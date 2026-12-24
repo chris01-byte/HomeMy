@@ -1,0 +1,7 @@
+Knoten 899420 Zweige 1708434 Leiter 3439 LU 6.7 s L0=0.1487 nH
+J1-RSH1-Q123-Q456-C409/410-J2    h=0.50 mm: 22.42 nH 3.81 mOhm | Matrix (1 mm): 20.85 nH 3.55 mOhm | Iter 16 26 s 1.1 GB
+C409/410-RSH2-Q7-Q9-J3/J4        h=0.50 mm: 25.25 nH 8.44 mOhm | Matrix (1 mm): 24.38 nH 7.90 mOhm | Iter 14 48 s 1.1 GB
+C312-J3/J4                       h=0.50 mm: 95.40 nH 35.10 mOhm | Matrix (1 mm): 99.31 nH 36.78 mOhm | Iter 16 72 s 1.1 GB
+C409/410-U3                      h=0.50 mm: 54.34 nH 23.92 mOhm | Matrix (1 mm): 45.98 nH 22.94 mOhm | Iter 16 93 s 1.1 GB
+J1-D1-J2                         h=0.50 mm: 18.80 nH 2.75 mOhm | Matrix (1 mm): 18.22 nH 2.59 mOhm | Iter 17 115 s 1.1 GB
+C409/410-D404                    h=0.50 mm: 4.03 nH 1.82 mOhm | Matrix (1 mm): 3.20 nH 1.93 mOhm | Iter 17 136 s 1.1 GB

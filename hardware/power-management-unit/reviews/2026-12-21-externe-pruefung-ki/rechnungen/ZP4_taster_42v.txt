@@ -1,0 +1,36 @@
+Nebenschluss J20.1 nach Masse, ab dem U20 „gedrückt“ meldet:
+  AON 3.193 V: VT- 0.91..1.22 V -> R < 3.01 bis 5.21 kOhm
+  AON 3.343 V: VT- 0.97..1.29 V -> R < 3.09 bis 5.27 kOhm
+  AON 3.499 V: VT- 1.03..1.36 V -> R < 3.17 bis 5.33 kOhm
+
+Vorwiderstand Rx zwischen J20.1 und D407 (Taster 0..100 Ohm, 1 % Toleranz, Eingangsstrom 5 uA):
+  Rx    0: Low höchstens 0.36 V, Reserve bis VT- +0.59 V | 42 V: nur durch Leitung und Bahn begrenzt
+  Rx 1000: Low höchstens 0.63 V, Reserve bis VT- +0.34 V | 42 V: 35.5 mA, P(Rx) 1.26 W, D407 231 mW bei 6.5 V -> +169 K, Sperrschicht 209 °C bei 40 °C (Grenze 125 °C)
+  Rx 1000: Low höchstens 0.63 V, Reserve bis VT- +0.34 V | 42 V: 34.0 mA, P(Rx) 1.16 W, D407 272 mW bei 8.0 V -> +199 K, Sperrschicht 239 °C bei 40 °C (Grenze 125 °C)
+  Rx 1500: Low höchstens 0.74 V, Reserve bis VT- +0.23 V | 42 V: 23.7 mA, P(Rx) 0.84 W, D407 154 mW bei 6.5 V -> +112 K, Sperrschicht 152 °C bei 40 °C (Grenze 125 °C)
+  Rx 1500: Low höchstens 0.74 V, Reserve bis VT- +0.23 V | 42 V: 22.7 mA, P(Rx) 0.77 W, D407 181 mW bei 8.0 V -> +133 K, Sperrschicht 173 °C bei 40 °C (Grenze 125 °C)
+  Rx 2200: Low höchstens 0.89 V, Reserve bis VT- +0.10 V | 42 V: 16.1 mA, P(Rx) 0.57 W, D407 105 mW bei 6.5 V -> +77 K, Sperrschicht 117 °C bei 40 °C (Grenze 125 °C)
+  Rx 2200: Low höchstens 0.89 V, Reserve bis VT- +0.10 V | 42 V: 15.5 mA, P(Rx) 0.53 W, D407 124 mW bei 8.0 V -> +90 K, Sperrschicht 130 °C bei 40 °C (Grenze 125 °C)
+  Rx 2700: Low höchstens 0.99 V, Reserve bis VT- +0.01 V | 42 V: 13.1 mA, P(Rx) 0.47 W, D407 85 mW bei 6.5 V -> +62 K, Sperrschicht 102 °C bei 40 °C (Grenze 125 °C)
+  Rx 2700: Low höchstens 0.99 V, Reserve bis VT- +0.01 V | 42 V: 12.6 mA, P(Rx) 0.43 W, D407 101 mW bei 8.0 V -> +74 K, Sperrschicht 114 °C bei 40 °C (Grenze 125 °C)
+  Rx 3300: Low höchstens 1.10 V, Reserve bis VT- -0.09 V | 42 V: 10.8 mA, P(Rx) 0.38 W, D407 70 mW bei 6.5 V -> +51 K, Sperrschicht 91 °C bei 40 °C (Grenze 125 °C)
+  Rx 3300: Low höchstens 1.10 V, Reserve bis VT- -0.09 V | 42 V: 10.3 mA, P(Rx) 0.35 W, D407 82 mW bei 8.0 V -> +60 K, Sperrschicht 100 °C bei 40 °C (Grenze 125 °C)
+
+Eingang U20.2 bei geklemmter Ader: U(D407) = 6.0 V -> 5.76 V, U(D407) = 6.5 V -> 6.21 V, U(D407) = 7.0 V -> 6.67 V, U(D407) = 8.0 V -> 7.58 V (Grenzwert 6,5 V)
+Rückspeisung in AON_3V3 über R204: 6 V -> 0.29 mA, 8 V -> 0.42 mA ; Eigenbedarf im Aus-Zustand 0,2 bis 0,6 mA
+D407 offen gebrannt, U20 klemmt bei 9 V: P(R205) = 1.09 W (zulässig 0,125 W); U20 hochohmig: 3.00 mA in AON_3V3 bei 9 V
+
+Schmelzintegral (adiabatisch, I²t = S²·K²·ln(...), Kupfer bis 1083 °C; mit Schmelzwärme rund 1,45-fach):
+  Bahn 0,20 x 0,070 mm       16.3 bis     23.6 A²s -> bei 100 A    1.63 bis    2.36 ms; bei 150 A     0.7 bis     1.1 ms
+  Bahn 0,20 x 0,035 mm        4.1 bis      5.9 A²s -> bei 100 A    0.41 bis    0.59 ms; bei 150 A     0.2 bis     0.3 ms
+  Ader 0,14 mm²            1630.3 bis   2363.9 A²s -> bei 100 A  163.03 bis  236.39 ms; bei 150 A    72.5 bis   105.1 ms
+  Ader 0,25 mm²            5198.7 bis   7538.0 A²s -> bei 100 A  519.87 bis  753.80 ms; bei 150 A   231.1 bis   335.0 ms
+  Ader 0,5 mm²            20794.6 bis  30152.2 A²s -> bei 100 A 2079.46 bis 3015.22 ms; bei 150 A   924.2 bis  1340.1 ms
+Taster gedrückt: Schleife 42 V über Ader hin und zurück (je 1,5 m): 0.14 mm²: 0.38 Ohm -> 99 A, 0.25 mm²: 0.21 Ohm -> 162 A, 0.5 mm²: 0.11 Ohm -> 271 A
+
+Varianten mit R204, Widerstand in Hin- (Rx1, J20.1 vor D407) und Rückader (Rx2, J20.2):
+  R204 10k, Rx1 1500, Rx2    0: Reserve gedrückt +0.23 V; 42 V an der Hinader: 23.7 mA, Rx1 0.84 W, D407 154 mW, 152 °C bei 40 °C; Taster gedrückt mit 42 V an der Hinader: unbegrenzt; losgelassen mindestens 3.14 V (VT+ höchstens 1.98 V); Nebenschlussgrenze 1.6 bis 3.8 kOhm
+  R204 10k, Rx1 2200, Rx2    0: Reserve gedrückt +0.10 V; 42 V an der Hinader: 16.1 mA, Rx1 0.57 W, D407 105 mW, 117 °C bei 40 °C; Taster gedrückt mit 42 V an der Hinader: unbegrenzt; losgelassen mindestens 3.14 V (VT+ höchstens 1.98 V); Nebenschlussgrenze 0.9 bis 3.1 kOhm
+  R204 22k, Rx1 1500, Rx2 1000: Reserve gedrückt +0.44 V; 42 V an der Hinader: 23.7 mA, Rx1 0.84 W, D407 154 mW, 152 °C bei 40 °C; Taster gedrückt mit 42 V an der Hinader: 42 mA, 1.76 W in Rx2; losgelassen mindestens 3.08 V (VT+ höchstens 1.98 V); Nebenschlussgrenze 6.5 bis 11.3 kOhm
+  R204 22k, Rx1 3300, Rx2    0: Reserve gedrückt +0.35 V; 42 V an der Hinader: 10.8 mA, Rx1 0.38 W, D407 70 mW, 91 °C bei 40 °C; Taster gedrückt mit 42 V an der Hinader: unbegrenzt; losgelassen mindestens 3.08 V (VT+ höchstens 1.98 V); Nebenschlussgrenze 4.7 bis 9.5 kOhm
+  R204 22k, Rx1 3300, Rx2 1500: Reserve gedrückt +0.20 V; 42 V an der Hinader: 10.8 mA, Rx1 0.38 W, D407 70 mW, 91 °C bei 40 °C; Taster gedrückt mit 42 V an der Hinader: 28 mA, 1.18 W in Rx2; losgelassen mindestens 3.08 V (VT+ höchstens 1.98 V); Nebenschlussgrenze 4.7 bis 9.5 kOhm

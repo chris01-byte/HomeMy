@@ -1,0 +1,62 @@
+U10  ESP32-S3-WROOM-1-N8    ESP32-S3-WROOM-1                   stimmt (41 Pins)
+U12  TLV1117LV33DCYR        SOT-223-3_TabPin2                  stimmt (3 Pins)
+U14  SN74AHCT1G125DBVR      SOT-23-5                           stimmt (5 Pins)
+U17  TPS3839K33DBZR         SOT-23                             stimmt (3 Pins)
+U18  SN74LVC1G74DCUR        VSSOP-8_2.3x2mm_P0.5mm             stimmt (8 Pins)
+U19  SN74LVC2G00DCUR        VSSOP-8_2.3x2mm_P0.5mm             stimmt (8 Pins)
+U20  SN74LVC1G14DBVR        SOT-23-5                           stimmt (5 Pins)
+U22  SN74LVC1G32DBVR        SOT-23-5                           stimmt (5 Pins)
+U23  SN74LVC1G74DCUR        VSSOP-8_2.3x2mm_P0.5mm             stimmt (8 Pins)
+U24  SN74LVC2G00DCUR        VSSOP-8_2.3x2mm_P0.5mm             stimmt (8 Pins)
+U25  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U26  TPS3839G33DBZR         SOT-23                             stimmt (3 Pins)
+U27  SN74LVC1G74DCUR        VSSOP-8_2.3x2mm_P0.5mm             stimmt (8 Pins)
+U28  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U29  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U50  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U53  SN74LVC1G14DBVR        SOT-23-5                           stimmt (5 Pins)
+U54  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U55  SN74LVC1G74DCUR        VSSOP-8_2.3x2mm_P0.5mm             stimmt (8 Pins)
+U56  SN74LVC1G14DBVR        SOT-23-5                           stimmt (5 Pins)
+U57  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U58  SN74LVC1G32DBVR        SOT-23-5                           stimmt (5 Pins)
+U59  SN74LVC1G14DBVR        SOT-23-5                           stimmt (5 Pins)
+U60  TMUX1511PWR            TSSOP-14_4.4x5mm_P0.65mm           stimmt (14 Pins)
+U61  SN74LVC1G17DBVR        SOT-23-5                           stimmt (5 Pins)
+U62  SN74LVC1G17DBVR        SOT-23-5                           stimmt (5 Pins)
+U63  SN74LVC1G11DBVR        SOT-23-6                           stimmt (6 Pins)
+U64  SN74LVC1G17DBVR        SOT-23-5                           stimmt (5 Pins)
+U65  TMUX1511PWR            TSSOP-14_4.4x5mm_P0.65mm           stimmt (14 Pins)
+D40  ESD2CAN24DBZRQ1        SOT-23                             stimmt (3 Pins)
+D400 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D401 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D402 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D403 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D407 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D408 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D409 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+D410 TPD1E10B06DYAR         D_SOD-523                          stimmt (2 Pins)
+Bauteile 38 Abweichungen 0
+J1   7461103                  Pole 8/8 stimmt {'BATT_FUSED_P'}
+J2   7461103                  Pole 8/8 stimmt {'BATT_N'}
+J3   7461103                  Pole 8/8 stimmt {'MOTION_BUS_P'}
+J4   7461103                  Pole 8/8 stimmt {'ARM_L_N'}
+J5   7461103                  Pole 8/8 stimmt {'MOTION_BUS_P'}
+J6   7461103                  Pole 8/8 stimmt {'ARM_R_N'}
+J7   1776508                  Pole 2/2 stimmt {'1': 'MOTION_BUS_P', '2': 'DRIVE_N'}
+J8   1776508                  Pole 2/2 stimmt {'1': 'MOTION_BUS_P', '2': 'LIFT_N'}
+J9   1776508                  Pole 2/2 stimmt {'1': 'PC_BUCK_IN_P', '2': 'PC_N'}
+J10  1776508                  Pole 2/2 stimmt {'1': 'LOGIC_BUCK_IN_P', '2': 'LOGIC_BUCK_N'}
+J11  1776508                  Pole 2/2 stimmt {'1': 'V5V', '2': 'LOGIC_5V_N'}
+J12  1776508                  Pole 2/2 stimmt {'1': 'MOTION_BUS_P', '2': 'CHOP_DRAIN'}
+J13  1776508                  Pole 2/2 stimmt {'1': 'LIFT_24V_SAMPLE', '2': 'LIFT_24V_N'}
+J14  1776508                  Pole 2/2 stimmt {'1': 'CHOP_NTC', '2': 'CHOP_GND'}
+J15  1776508                  Pole 2/2 stimmt {'1': 'CHOP_TEMP_CONNECTOR', '2': 'LOGIC_GND'}
+J16  BM04B-GHS-TBT(LF)(SN)    Pole 4/4 stimmt {'1': 'CAN_H', '2': 'CAN_L', '3': 'CAN_GND', '4': 'CHASSIS', 'MP': ''}
+J17  BM04B-GHS-TBT(LF)(SN)    Pole 4/4 stimmt {'1': 'CAN_H', '2': 'CAN_L', '3': 'CAN_GND', '4': 'CHASSIS', 'MP': ''}
+J18  1776511                  Pole 3/3 stimmt {'1': 'V5V', '2': 'LED_DATA_OUT', '3': 'LOGIC_5V_N'}
+J20  TSW-102-07-G-S           Pole 2/2 stimmt {'1': 'PB_CONNECTOR', '2': 'LOGIC_GND'}
+J21  TSW-105-07-G-S           Pole 5/5 stimmt {'1': 'LOGIC_GND', '2': 'UART_RX_CONNECTOR', '3': 'UART_TX_CONNECTOR', '4': 'ESP_BOOT_N', '5': 'ESP_CHIP_EN'}
+J22  TSW-103-07-G-S           Pole 3/3 stimmt {'1': 'MOTION_PERMIT_SUPPLY', '2': 'MOTION_PERMIT_CONNECTOR', '3': 'LOGIC_GND'}
+J23  TSW-103-07-G-S           Pole 3/3 stimmt {'1': 'I2C_SDA', '2': 'I2C_SCL', '3': 'LOGIC_GND'}
+J24  BM03B-GHS-TBT(LF)(SN)    Pole 3/3 stimmt {'1': 'HALL_SUPPLY', '2': 'HALL_SIGNAL', '3': 'LOGIC_GND', 'MP': 'LOGIC_GND'}

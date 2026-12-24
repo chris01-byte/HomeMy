@@ -1,0 +1,15 @@
+Bohrung 0,30 mm x 1,6 mm: 0.113 mm3; 0,40 mm: 0.201 mm3
+  D415.1     Paste 1.036 mm2 -> Lot 0.062..0.078 mm3 =  55.. 69 % des Bohrungsvolumens
+  U10.24     Paste 1.350 mm2 -> Lot 0.081..0.101 mm3 =  72.. 90 % des Bohrungsvolumens
+  R408.1/.2  Paste 1.381 mm2 -> Lot 0.083..0.104 mm3 =  73.. 92 % des Bohrungsvolumens
+  U56.4      Paste 0.776 mm2 -> Lot 0.047..0.058 mm3 =  41.. 51 % des Bohrungsvolumens
+  J16.3      Paste 1.001 mm2 -> Lot 0.060..0.075 mm3 =  53.. 66 % des Bohrungsvolumens
+  R421.1     Paste 1.381 mm2 -> Lot 0.083..0.104 mm3 =  73.. 92 % des Bohrungsvolumens
+  U400.3     Paste 0.971 mm2 -> Lot 0.058..0.073 mm3 =  52.. 64 % des Bohrungsvolumens
+  R410.1     Paste 1.381 mm2 -> Lot 0.083..0.104 mm3 =  73.. 92 % des Bohrungsvolumens
+  R258.1     Paste 1.381 mm2 -> Lot 0.083..0.104 mm3 =  73.. 92 % des Bohrungsvolumens
+U1: Anschluss 0,25 x 0,60 mm, Mitte 4 x 0,94 x 0,94 mm auf 2,1 x 2,1 mm
+  0.100 mm: Flächenverhältnis 0.88, Anschluss 40/45/50 um, Mitte 36/38/40 um, ungünstigste Differenz -0 um
+  0.125 mm: Flächenverhältnis 0.71, Anschluss 44/50/56 um, Mitte 45/48/50 um, ungünstigste Differenz -6 um
+  0.150 mm: Flächenverhältnis 0.59, Anschluss 40/48/55 um, Mitte 54/57/60 um, ungünstigste Differenz -20 um
+Scheitel eines Lottropfens auf 0,25 mm Breite (Parabelquerschnitt) = 1,5 x mittlere Höhe: bei 0,15 mm also mindestens 61 um

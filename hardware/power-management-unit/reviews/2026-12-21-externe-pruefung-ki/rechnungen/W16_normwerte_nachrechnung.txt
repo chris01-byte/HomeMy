@@ -1,0 +1,38 @@
+W16: Nachrechnung dort, wo eine Bestätigung von dem in der Prüfung benutzten Normwert abweicht oder dessen Geltungsbereich endet.
+1) Spannscheibe DIN 6796 M5 und Setzbetrag VDI 2230 (U05-02): Kleinstmaß h 1,30 mm (Schnorr, Broschüre 2024-02, S. 33) statt 1,35 mm (fasten.it, DIN 6796:2009-08),
+   Setzbetrag 10 µm (Rz 10 bis 40 µm: Gewinde 3, Auflage 3, je Trennfuge 2) statt 8,5 µm (Rz unter 10 µm).
+2) Leiterquerschnitte der Prüfung gegen den Bereich der Kurven in IPC-2221 (35 A, 10 bis 100 K) und IPC-2152 (5 bis 700 mil²).
+3) Fertigungsverringerung und 42-V-Abstände: siehe W16_lack_abstand.txt und W16_lack_zusatz.txt.
+1) Verschraubung J1 bis J6, 2,2 Nm, Klemmlänge 3 mm und 2 mm wie in U05_loetstellen.py (Kabelschuh und Spannscheibe zusammen 2,2 bis 2,7 mm)
+   Spannscheibe h 1.30 mm: Weg bis flach 0.10 mm, Kraft bei „flach“ nach Tellerfederformel 1825 N (DIN 6796 nennt das Doppelte, weil die Kennlinie am Ende steil ansteigt)
+   Spannscheibe h 1.35 mm: Weg bis flach 0.15 mm, Kraft bei „flach“ nach Tellerfederformel 2738 N (DIN 6796 nennt das Doppelte, weil die Kennlinie am Ende steil ansteigt)
+   Spannscheibe h 1.55 mm: Weg bis flach 0.35 mm, Kraft bei „flach“ nach Tellerfederformel 6388 N (DIN 6796 nennt das Doppelte, weil die Kennlinie am Ende steil ansteigt)
+   Schnorr: Mindest-Restfederkraft 2300 N nach Anpressen mit 7200 N und Entlasten um 20 µm. Die Formel mit h 1,30 mm liegt darunter und ist damit die vorsichtige Annahme.
+   Vorspannung      Setzen | glatte Scheibe: Rest (Verlust) | Spannscheibe h 1,30       | h 1,35                | h 1,55
+   3 mm  1760 N    8.5 µm |     0 N (100 %)               | 1618 N ( 8 %)        | 1618 N ( 8 %)        | 1614 N ( 8 %)       
+   3 mm  1760 N   10.0 µm |     0 N (100 %)               | 1593 N (10 %)        | 1593 N ( 9 %)        | 1588 N (10 %)       
+   3 mm  2200 N    8.5 µm |   437 N ( 80 %)               | 1713 N (22 %)        | 2058 N ( 6 %)        | 2055 N ( 7 %)       
+   3 mm  2200 N   10.0 µm |   126 N ( 94 %)               | 1688 N (23 %)        | 2033 N ( 8 %)        | 2030 N ( 8 %)       
+   3 mm  2750 N    8.5 µm |   987 N ( 64 %)               | 1758 N (36 %)        | 2597 N ( 6 %)        | 2607 N ( 5 %)       
+   3 mm  2750 N   10.0 µm |   676 N ( 75 %)               | 1732 N (37 %)        | 2572 N ( 6 %)        | 2582 N ( 6 %)       
+   2 mm  1760 N    8.5 µm |     0 N (100 %)               | 1616 N ( 8 %)        | 1616 N ( 8 %)        | 1612 N ( 8 %)       
+   2 mm  1760 N   10.0 µm |     0 N (100 %)               | 1591 N (10 %)        | 1591 N (10 %)        | 1586 N (10 %)       
+   2 mm  2200 N    8.5 µm |   162 N ( 93 %)               | 1708 N (22 %)        | 2057 N ( 7 %)        | 2054 N ( 7 %)       
+   2 mm  2200 N   10.0 µm |     0 N (100 %)               | 1682 N (24 %)        | 2031 N ( 8 %)        | 2028 N ( 8 %)       
+   2 mm  2750 N    8.5 µm |   712 N ( 74 %)               | 1747 N (36 %)        | 2595 N ( 6 %)        | 2605 N ( 5 %)       
+   2 mm  2750 N   10.0 µm |   353 N ( 87 %)               | 1721 N (37 %)        | 2570 N ( 7 %)        | 2580 N ( 6 %)       
+   U05-02 nennt für die Spannscheibe 5 bis 8 % Verlust. Diese Zahl setzt h 1,35 mm und eine auch bei „flach“ noch weiche Scheibe voraus.
+
+2) Leiterquerschnitte gegen den Bereich der Kurven: IPC-2221 bis rund 700 mil² (0,45 mm²), 10 bis 100 K, 35 A; IPC-2152 5 bis 700 mil² (Verzeichnis der Bilder), Prüfungen bis 30 A
+   Stelle (Befund)                                   I A    A mm²   A mil²   2221 außen K   2152-Näherung K   im Bereich?
+   BATT_FUSED_P 22,1 mm x 2 Lagen (B14.1)            50.0   3.090     4790           6             37          nein: Querschnitt, Strom
+   BATT_SENSED_P 63 mm x 2 (B14.1)                   50.0   8.900    13795           1             13          nein: Querschnitt, Strom
+   MAIN_COMMON (B14.1)                               50.0   8.200    12710           1             14          nein: Querschnitt, Strom
+   SYS_BUS_P 62 mm x 2 (B14.1)                       50.0   8.600    13330           1             14          nein: Querschnitt, Strom
+   Randschiene MOTION_BUS_P 3 mm x 2 (B14-04)        18.0   0.420      651          16             48          ja
+   Randschiene (B14-04)                              25.8   0.420      651          37            102          nein: Temperatur
+   Randschiene (B14-04)                              28.5   0.420      651          47            129          nein: Temperatur
+   Hals CHOPPER_N 1,38 mm x 70 µm (B13-04)            9.4   0.097      150          42             75          ja
+   CAN-Masse 0,2 mm x 70 µm (B12X-01)                 3.0   0.014       22          76             76          ja
+   CAN-Masse 0,2 mm x 70 µm (B12X-01)                 5.0   0.014       22         242            393          nein: Temperatur
+   Folge: Für den Hauptpfad taugt keine der beiden Kurven als Nachweis; dort trägt allein das eigene Wärmemodell der ganzen Platine (B14_waerme.py). Für die Randschiene liegt der Querschnitt im Bereich, die Temperatur knapp darüber.

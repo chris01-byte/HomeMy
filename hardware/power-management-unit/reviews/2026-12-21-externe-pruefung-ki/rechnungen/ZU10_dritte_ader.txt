@@ -1,0 +1,21 @@
+Pegel an MOTION_PERMIT_RAW (V), Kontakt offen und geflutet; sicher aus unter 1,01 V, sicher ein ueber 1,35 V
+  ohne dritte Ader, Klemmen 10 mm                            Leitungswasser 0,05: 1.64/1.45/1.20/1.11 | Putzwasser 0,3: 2.12/1.87/1.55/1.42 | Suppe 1,5: 2.22/1.97/1.62/1.49
+  ohne dritte Ader, Klemmen 25 mm                            Leitungswasser 0,05: 1.53/1.36/1.12/1.03 | Putzwasser 0,3: 2.09/1.85/1.52/1.40 | Suppe 1,5: 2.21/1.96/1.62/1.49
+  Masse 10 mm neben Signal, 3,3 V 10 mm (gleich weit)        Leitungswasser 0,05: 0.81/0.72/0.60/0.56 | Putzwasser 0,3: 0.59/0.53/0.46/0.43 | Suppe 1,5: 0.32/0.30/0.28/0.27
+  Masse 10 mm neben Signal, 3,3 V 25 mm (Nachbarkontakt)     Leitungswasser 0,05: 0.65/0.58/0.49/0.45 | Putzwasser 0,3: 0.51/0.47/0.40/0.38 | Suppe 1,5: 0.30/0.28/0.26/0.25
+  Masse 7 mm neben Signal, 3,3 V 25 mm                       Leitungswasser 0,05: 0.57/0.51/0.43/0.40 | Putzwasser 0,3: 0.45/0.41/0.36/0.34 | Suppe 1,5: 0.28/0.27/0.25/0.24
+  Masse 25 mm neben Signal, 3,3 V 10 mm (falsch herum)       Leitungswasser 0,05: 0.93/0.82/0.69/0.63 | Putzwasser 0,3: 0.69/0.62/0.52/0.49 | Suppe 1,5: 0.35/0.33/0.30/0.28
+  Metalle in der Reihenfolge Zink/Zinn/Kupfer/Silber
+
+Hoechster Pegel ueber alle Leitwerte 0,005 bis 5 S/m, mit dritter Ader neben dem Signal (10 mm; 3,3 V 25 mm entfernt):
+  220/220/1500: Zink 0.66 V bei 0.079 S/m, Zinn 0.59 V bei 0.079 S/m, Kupfer 0.50 V bei 0.079 S/m, Silber 0.46 V bei 0.079 S/m
+  120/120/1500: Zink 0.79 V bei 0.1 S/m, Zinn 0.70 V bei 0.1 S/m, Kupfer 0.59 V bei 0.1 S/m, Silber 0.55 V bei 0.1 S/m
+  3300/3300/32000: Zink 0.85 V bei 0.005 S/m, Zinn 0.79 V bei 0.005 S/m, Kupfer 0.74 V bei 0.005 S/m, Silber 0.72 V bei 0.005 S/m
+
+Hoechster Pegel ueber alle Leitwerte 0,003 bis 5 S/m fuer weitere Anordnungen (heutige Werte und 120/120/1500), je Metall Zink/Zinn/Kupfer/Silber:
+  gleich weit, je 10 mm                      220/220/1500: 0.82 V (0.066 S/m) / 0.73 V (0.066 S/m) / 0.61 V (0.066 S/m) / 0.56 V (0.066 S/m)
+  gleich weit, je 10 mm                      120/120/1500: 0.97 V (0.087 S/m) / 0.86 V (0.087 S/m) / 0.72 V (0.087 S/m) / 0.66 V (0.087 S/m)
+  Masse 25 mm, 3,3 V 10 mm (falsch herum)    220/220/1500: 0.94 V (0.066 S/m) / 0.83 V (0.066 S/m) / 0.69 V (0.066 S/m) / 0.64 V (0.066 S/m)
+  Masse 25 mm, 3,3 V 10 mm (falsch herum)    120/120/1500: 1.12 V (0.087 S/m) / 0.99 V (0.087 S/m) / 0.82 V (0.087 S/m) / 0.76 V (0.087 S/m)
+  Masse 7 mm, 3,3 V 25 mm                    220/220/1500: 0.58 V (0.066 S/m) / 0.52 V (0.066 S/m) / 0.44 V (0.066 S/m) / 0.41 V (0.087 S/m)
+  Masse 7 mm, 3,3 V 25 mm                    120/120/1500: 0.68 V (0.087 S/m) / 0.61 V (0.11 S/m) / 0.52 V (0.11 S/m) / 0.48 V (0.11 S/m)

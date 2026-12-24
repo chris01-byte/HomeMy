@@ -1,0 +1,33 @@
+A. Klemmenkurzschluss 5 mOhm, Quelle 42 V/60 mOhm
+  gleiche FETs, Tmb 25, Zth typisch                                  I 100.3 A  E  4.29/ 4.29 J  Ppk  1759 W@35.1 V  tp  2.44 ms  ab 2 A   5.2 ms  SOA25 1.02 SOA(Tmb) 1.02 SOA125 1.36  Tj  135  Kurzschluss 12.8 ms
+  gleiche FETs, Tmb 25, Zth max                                      I 100.5 A  E  4.21/ 4.21 J  Ppk  1762 W@35.1 V  tp  2.39 ms  ab 2 A   5.1 ms  SOA25 1.02 SOA(Tmb) 1.02 SOA125 1.35  Tj  167  Kurzschluss 12.7 ms
+  gleiche FETs, Tmb 40, Zth max                                      I 100.6 A  E  4.25/ 4.25 J  Ppk  1763 W@35.1 V  tp  2.41 ms  ab 2 A   5.2 ms  SOA25 1.02 SOA(Tmb) 1.06 SOA125 1.36  Tj  182  Kurzschluss 12.7 ms
+  dVth 0,3 V, Tmb 25, Zth typisch                                    I 100.2 A  E  5.31/ 3.38 J  Ppk  2052 W@35.1 V  tp  2.59 ms  ab 2 A   5.4 ms  SOA25 1.21 SOA(Tmb) 1.21 SOA125 1.62  Tj  155  Kurzschluss 13.3 ms
+  dVth 0,3 V, Tmb 25, Zth max                                        I 100.3 A  E  5.23/ 3.29 J  Ppk  2056 W@35.1 V  tp  2.54 ms  ab 2 A   5.3 ms  SOA25 1.21 SOA(Tmb) 1.21 SOA125 1.61  Tj  193  Kurzschluss 13.2 ms
+  dVth 0,3 V, Tmb 65, Zth typisch                                    I 100.4 A  E  5.43/ 3.51 J  Ppk  2043 W@35.1 V  tp  2.66 ms  ab 2 A   5.8 ms  SOA25 1.22 SOA(Tmb) 1.35 SOA125 1.63  Tj  196  Kurzschluss 13.1 ms
+  dVth 0,3 V, Tmb 65, Zth max                                        I 100.5 A  E  5.35/ 3.43 J  Ppk  2053 W@35.1 V  tp  2.61 ms  ab 2 A   5.7 ms  SOA25 1.22 SOA(Tmb) 1.35 SOA125 1.62  Tj  235  Kurzschluss 13.0 ms
+  dVth 0,3 V, Tmb 100 (Wiedereinschalten warm), Zth max              I 100.3 A  E  5.47/ 3.56 J  Ppk  2032 W@35.1 V  tp  2.69 ms  ab 2 A   6.0 ms  SOA25 1.22 SOA(Tmb) 1.50 SOA125 1.62  Tj  270  Kurzschluss 12.9 ms
+  dVth 0,6 V, Tmb 65, Zth max                                        I 100.1 A  E  6.33/ 2.54 J  Ppk  2330 W@35.1 V  tp  2.72 ms  ab 2 A   5.9 ms  SOA25 1.40 SOA(Tmb) 1.56 SOA125 1.87  Tj  260  Kurzschluss 13.4 ms
+  guenstigst: gleich, 86,6 A, VB 13 V, C min, Tmb 25, Zth typ        I  87.1 A  E  2.44/ 2.44 J  Ppk  1566 W@35.9 V  tp  1.56 ms  ab 2 A   3.3 ms  SOA25 0.78 SOA(Tmb) 0.78 SOA125 1.05  Tj  108  Kurzschluss 8.5 ms
+  unguenstig: 0,6 V, 115 A, VB 11 V, C max, Tmb 65, Zth max          I 115.4 A  E 10.87/ 4.58 J  Ppk  2578 W@34.1 V  tp  4.22 ms  ab 2 A   9.1 ms  SOA25 1.79 SOA(Tmb) 1.99 SOA125 2.39  Tj  315  Kurzschluss 19.4 ms
+  Akku 33 V, dVth 0,3 V, Tmb 65                                      I 100.2 A  E  4.13/ 2.67 J  Ppk  1516 W@26.1 V  tp  2.73 ms  ab 2 A   5.8 ms  SOA25 0.91 SOA(Tmb) 1.01 SOA125 1.22  Tj  193  Kurzschluss 13.1 ms
+  Quelle 40 mOhm, dVth 0,3 V, Tmb 65                                 I 100.5 A  E  5.50/ 3.52 J  Ppk  2172 W@37.1 V  tp  2.53 ms  ab 2 A   5.7 ms  SOA25 1.28 SOA(Tmb) 1.42 SOA125 1.70  Tj  242  Kurzschluss 13.0 ms
+  Quelle 100 mOhm, dVth 0,3 V, Tmb 65                                I 100.5 A  E  5.06/ 3.23 J  Ppk  1814 W@31.0 V  tp  2.79 ms  ab 2 A   5.7 ms  SOA25 1.10 SOA(Tmb) 1.22 SOA125 1.47  Tj  220  Kurzschluss 13.1 ms
+B. Fehlerwiderstand (Leitungsende), dVth 0,3 V, Tmb 65, Zth max, ohne Buskapazitaet
+  R_f = 0.02 Ohm                                                     I 100.3 A  E  7.05/ 4.54 J  Ppk  1964 W@33.6 V  tp  3.59 ms  ab 2 A   7.3 ms  SOA25 1.29 SOA(Tmb) 1.44 SOA125 1.72  Tj  248  Kurzschluss 14.6 ms
+  R_f = 0.05 Ohm                                                     I 100.1 A  E 10.20/ 6.60 J  Ppk  1783 W@30.6 V  tp  5.72 ms  ab 2 A  10.5 ms  SOA25 1.37 SOA(Tmb) 1.52 SOA125 1.82  Tj  259  Kurzschluss 17.9 ms
+  R_f = 0.10 Ohm                                                     I 100.0 A  E 14.57/ 9.43 J  Ppk  1494 W@25.6 V  tp  9.75 ms  ab 2 A  15.9 ms  SOA25 1.36 SOA(Tmb) 1.52 SOA125 1.82  Tj  252  Kurzschluss 23.4 ms
+  R_f = 0.20 Ohm                                                     I 100.1 A  E 19.99/12.88 J  Ppk   976 W@21.2 V  tp 20.49 ms  ab 2 A  26.9 ms  SOA25 1.03 SOA(Tmb) 1.15 SOA125 1.38  Tj  202  Kurzschluss 34.6 ms
+  R_f = 0.30 Ohm                                                     I 100.0 A  E 20.75/13.15 J  Ppk   713 W@22.5 V  tp 29.09 ms  ab 2 A  38.0 ms  SOA25 0.82 SOA(Tmb) 0.91 SOA125 1.09  Tj  165  Kurzschluss 45.9 ms
+  R_f = 0.40 Ohm                                                     I  90.3 A  E 17.47/10.56 J  Ppk   577 W@23.7 V  tp 30.30 ms  ab 2 A 173.0 ms  SOA25 0.67 SOA(Tmb) 0.75 SOA125 0.90  Tj  146  Ueberstrom 181.1 ms
+  R_f = 0.50 Ohm                                                     I  74.2 A  E 14.61/ 8.34 J  Ppk   488 W@21.5 V  tp 29.97 ms  ab 2 A 179.4 ms  SOA25 0.56 SOA(Tmb) 0.62 SOA125 0.74  Tj  133  Ueberstrom 187.7 ms
+  R_f = 0.70 Ohm                                                     I  54.7 A  E 11.11/ 5.66 J  Ppk   378 W@23.0 V  tp 29.41 ms  ab 2 A 291.3 ms  SOA25 0.44 SOA(Tmb) 0.48 SOA125 0.58  Tj  117  kein Aus
+  R_f = 1.00 Ohm                                                     I  39.3 A  E  8.23/ 3.69 J  Ppk   284 W@22.7 V  tp 29.02 ms  ab 2 A 290.8 ms  SOA25 0.33 SOA(Tmb) 0.36 SOA125 0.43  Tj  104  kein Aus
+  R_f = 1.50 Ohm                                                     I  26.7 A  E  5.76/ 2.27 J  Ppk   200 W@21.7 V  tp 28.85 ms  ab 2 A 289.8 ms  SOA25 0.23 SOA(Tmb) 0.25 SOA125 0.30  Tj   93  kein Aus
+C. wie B mit 4,33 mF am Bus
+  R_f = 0.05 Ohm, 4,33 mF                                            I 100.1 A  E 10.19/ 6.60 J  Ppk  1790 W@30.7 V  tp  5.69 ms  ab 2 A  10.4 ms  SOA25 1.37 SOA(Tmb) 1.52 SOA125 1.83  Tj  259  Kurzschluss 17.8 ms
+  R_f = 0.10 Ohm, 4,33 mF                                            I 100.0 A  E 14.64/ 9.49 J  Ppk  1510 W@25.9 V  tp  9.70 ms  ab 2 A  15.7 ms  SOA25 1.38 SOA(Tmb) 1.53 SOA125 1.84  Tj  254  Kurzschluss 23.1 ms
+  R_f = 0.20 Ohm, 4,33 mF                                            I 100.0 A  E 20.43/13.19 J  Ppk  1005 W@21.8 V  tp 20.32 ms  ab 2 A  26.5 ms  SOA25 1.07 SOA(Tmb) 1.19 SOA125 1.42  Tj  206  Kurzschluss 34.0 ms
+  R_f = 0.30 Ohm, 4,33 mF                                            I 100.0 A  E 21.86/13.91 J  Ppk   747 W@23.4 V  tp 29.26 ms  ab 2 A  37.4 ms  SOA25 0.86 SOA(Tmb) 0.96 SOA125 1.15  Tj  170  Kurzschluss 44.9 ms
+  R_f = 0.50 Ohm, 4,33 mF                                            I  77.2 A  E 16.41/ 9.52 J  Ppk   529 W@22.9 V  tp 30.99 ms  ab 2 A 178.4 ms  SOA25 0.62 SOA(Tmb) 0.69 SOA125 0.82  Tj  139  Ueberstrom 186.0 ms
+  R_f = 0.70 Ohm, 4,33 mF                                            I  58.0 A  E 13.07/ 6.86 J  Ppk   423 W@25.4 V  tp 30.87 ms  ab 2 A 292.3 ms  SOA25 0.50 SOA(Tmb) 0.56 SOA125 0.67  Tj  124  kein Aus

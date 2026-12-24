@@ -1,0 +1,92 @@
+Paket P
+Widerstände aus den Bestellnummern: R250 100000, R251 100000, R252 10000, R253 100000, R254 100000, R255 100000, R256 10000, R257 100000, R59 10000, R60 20000, R61 10000, R258 100000, R30 100, R260 10000, R261 10000, R324 10000
+CAN_STB nach board_init: Pegel 0 -> Transceiver Normalbetrieb
+INA228 CONFIG = 0x0000
+
+A. Messkanaele (physikalisch -> angezeigt)
+  Akkuspannung INA228             28.000 V   ->    28.000 V    Abweichung +0.000 (+0.00 %)
+  Akkustrom INA228               -20.000 A   ->   -20.000 A    Abweichung +0.000 (-0.00 %)
+  Systembus ADC                   27.500 V   ->    27.508 V    Abweichung +0.008 (+0.03 %)
+  Motion-Bus ADC                  27.300 V   ->    27.301 V    Abweichung +0.001 (+0.00 %)
+  Motion-Strom IMON                0.000 A   ->     0.000 A    Abweichung +0.000 (+0.00 %)
+  Ladestrom Hall                  -4.000 A   ->    -4.000 A    Abweichung +0.000 (-0.00 %)
+  TH20                            10.000 C   ->    10.000 C    Abweichung +0.000 (+0.00 %)
+  TH21                            15.000 C   ->    15.000 C    Abweichung +0.000 (+0.00 %)
+  J15 Bankfuehler                 20.000 C   ->    19.100 C    Abweichung -0.900 (-4.50 %)
+  Akkuspannung INA228             31.500 V   ->    31.500 V    Abweichung +0.000 (+0.00 %)
+  Akkustrom INA228                 5.000 A   ->     5.000 A    Abweichung +0.000 (+0.00 %)
+  Systembus ADC                   31.000 V   ->    31.004 V    Abweichung +0.004 (+0.01 %)
+  Motion-Bus ADC                  30.800 V   ->    30.797 V    Abweichung -0.003 (-0.01 %)
+  Motion-Strom IMON                5.000 A   ->     4.968 A    Abweichung -0.032 (-0.64 %)
+  Ladestrom Hall                  -2.000 A   ->    -2.000 A    Abweichung +0.000 (-0.00 %)
+  TH20                            28.000 C   ->    28.000 C    Abweichung +0.000 (+0.00 %)
+  TH21                            33.000 C   ->    33.000 C    Abweichung +0.000 (+0.00 %)
+  J15 Bankfuehler                 44.000 C   ->    47.600 C    Abweichung +3.600 (+8.18 %)
+  Akkuspannung INA228             36.000 V   ->    36.000 V    Abweichung +0.000 (+0.00 %)
+  Akkustrom INA228                45.000 A   ->    45.000 A    Abweichung +0.000 (+0.00 %)
+  Systembus ADC                   35.500 V   ->    35.489 V    Abweichung -0.011 (-0.03 %)
+  Motion-Bus ADC                  35.300 V   ->    35.305 V    Abweichung +0.005 (+0.01 %)
+  Motion-Strom IMON               45.000 A   ->    45.007 A    Abweichung +0.007 (+0.02 %)
+  Ladestrom Hall                   0.000 A   ->     0.000 A    Abweichung +0.000 (+0.00 %)
+  TH20                            46.000 C   ->    46.000 C    Abweichung +0.000 (+0.00 %)
+  TH21                            51.000 C   ->    51.000 C    Abweichung +0.000 (+0.00 %)
+  J15 Bankfuehler                 68.000 C   ->    76.900 C    Abweichung +8.900 (+13.09 %)
+  Akkuspannung INA228             42.000 V   ->    42.000 V    Abweichung +0.000 (+0.00 %)
+  Akkustrom INA228                50.000 A   ->    50.000 A    Abweichung +0.000 (+0.00 %)
+  Systembus ADC                   41.500 V   ->    41.492 V    Abweichung -0.008 (-0.02 %)
+  Motion-Bus ADC                  41.300 V   ->    41.308 V    Abweichung +0.008 (+0.02 %)
+  Motion-Strom IMON               50.000 A   ->    49.976 A    Abweichung -0.024 (-0.05 %)
+  Ladestrom Hall                   2.000 A   ->     2.000 A    Abweichung +0.000 (+0.00 %)
+  TH20                            64.000 C   ->    64.000 C    Abweichung +0.000 (+0.00 %)
+  TH21                            69.000 C   ->    69.000 C    Abweichung +0.000 (+0.00 %)
+  J15 Bankfuehler                 92.000 C   ->   107.000 C    Abweichung +15.000 (+16.30 %)
+  Akkuspannung INA228             45.000 V   ->    45.000 V    Abweichung +0.000 (+0.00 %)
+  Akkustrom INA228                80.000 A   ->    80.000 A    Abweichung +0.000 (+0.00 %)
+  Systembus ADC                   44.500 V   ->    44.505 V    Abweichung +0.005 (+0.01 %)
+  Motion-Bus ADC                  44.300 V   ->    44.298 V    Abweichung -0.002 (-0.00 %)
+  Motion-Strom IMON               80.000 A   ->    79.980 A    Abweichung -0.020 (-0.02 %)
+  Ladestrom Hall                   4.000 A   ->     4.000 A    Abweichung +0.000 (+0.00 %)
+  TH20                            82.000 C   ->    82.000 C    Abweichung +0.000 (+0.00 %)
+  TH21                            87.000 C   ->    87.000 C    Abweichung +0.000 (+0.00 %)
+  J15 Bankfuehler                116.000 C   ->   138.000 C    Abweichung +22.000 (+18.97 %)
+  Akkuspannung INA228             46.000 V   ->    46.000 V    Abweichung +0.000 (+0.00 %)
+  Akkustrom INA228               150.000 A   ->   150.000 A    Abweichung +0.000 (+0.00 %)
+  Systembus ADC                   45.500 V   ->    45.494 V    Abweichung -0.006 (-0.01 %)
+  Motion-Bus ADC                  45.300 V   ->    45.310 V    Abweichung +0.010 (+0.02 %)
+  Motion-Strom IMON              150.000 A   ->   150.023 A    Abweichung +0.023 (+0.02 %)
+  Ladestrom Hall                   6.000 A   ->     6.000 A    Abweichung +0.000 (+0.00 %)
+  TH20                           100.000 C   ->    99.900 C    Abweichung -0.100 (-0.10 %)
+  TH21                           105.000 C   ->   105.000 C    Abweichung +0.000 (+0.00 %)
+  J15 Bankfuehler                140.000 C   ->   169.900 C    Abweichung +29.900 (+21.36 %)
+  INA228 Chiptemperatur           40.000 C   ->    40.000 C    Abweichung +0.000 (+0.00 %)
+
+B. Schwellen (langsame Aenderung der physikalischen Groesse; Meldung bei)
+  Freigabe bei 38 V: ENABLED
+  Ueberspannung am Bus: Warnung 43.52 V, Stopp 45.00 V
+  Freigabe bei 31.8 V: ENABLED
+  Freigabe bei 35.3 V: ENABLED
+  Freigabe bei 38.3 V: ENABLED
+  Freigabe bei 42.3 V: ENABLED
+  Unterspannung (0 A): Warnung 33.45 V, Ladestation 32.95 V, Herunterfahren 31.45 V, Einbruch-Stopp 30.95 V
+  Lasteinbruch: Akku 35,0 V Ruhespannung, 80 mOhm: Warnstufe bleibt bis 40 A still
+  Akkustrom: Warnung 45.25 A, Stopp 50.25 A
+  Platinentemperatur TH20: Warnung 60.25, Stopp 70.25, Herunterfahren 80.25 Grad
+  Platinentemperatur TH21: Warnung 60.25, Stopp 70.25, Herunterfahren 80.25 Grad
+  Bremswiderstand (J15): Warnung bei wirklich 86.50 Grad
+  Ruhestrompruefung: Fehler bei wirklich 12.00 A Motion-Strom
+  Ladeerkennung bei 0.30 A
+
+C. Lebenszeichen und Watchdog
+  mit Lebenszeichen: 250 fallende Flanken an ESP_WDI in 5 s
+  Lebenszeichen weg (Gate war geschlossen): Gate offen nach 0.44 s, Hardware-Watchdog loest aus nach 2.03 s
+  Ereignis HEARTBEAT_LOST: Wert 0 (Vertrag: Zeit seit dem letzten Lebenszeichen in ms)
+  nie ein Lebenszeichen: 0 Flanken an ESP_WDI in 5 s
+
+D. Meldeleitungen und Not-Halt bei freigegebenen Antrieben
+  Not-Halt offen               Freigabe ja  Ereignis 0x0406 gemeldet, Wert 0, ESP_MOTION_REQUEST nach 0,1 s: 0
+  FLT_I (Ueberstrom U2)        Freigabe ja  Ereignis 0x0402 gemeldet, Wert 30004, ESP_MOTION_REQUEST nach 0,1 s: 0
+  FLT_T (Uebertemperatur U2)   Freigabe ja  Ereignis 0x0403 gemeldet, Wert 0, ESP_MOTION_REQUEST nach 0,1 s: 0
+  CHOP_FAULT                   Freigabe ja  Ereignis 0x0404 gemeldet, Wert 38000, ESP_MOTION_REQUEST nach 0,1 s: 0
+  Hauptschalterfehler          Freigabe ja  Ereignis 0x0401 gemeldet, Wert 0, ESP_MOTION_REQUEST nach 0,1 s: 0
+  PC-eFuse                     Freigabe ja  Ereignis 0x040A gemeldet, Wert 0, ESP_MOTION_REQUEST nach 0,1 s: 1
+  Chopper nicht mehr bereit    Freigabe ja  Ereignis 0x0405 gemeldet, Wert 38000, ESP_MOTION_REQUEST nach 0,1 s: 1

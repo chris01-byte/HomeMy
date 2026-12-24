@@ -1,0 +1,9 @@
+SLUSEE5E Bild 9-13 („TPS48110Q1“) gegen SLUUCK8 Bild 5-9 (TPS48111Q1EVM)              mittlere Abweichung 1.93, Bildpunkte mit Abweichung > 60: 0.013 %, Kurvenpunkte ohne Partner 0.2 % / 0.4 % -> DIESELBE Messung
+SLUSEE5E Bild 9-4 gegen SLUUCO3A Bild 5-4 (TPS48110Q1EVM)                             mittlere Abweichung 2.13, Bildpunkte mit Abweichung > 60: 0.022 %, Kurvenpunkte ohne Partner 0.1 % / 0.6 % -> DIESELBE Messung
+SLUSEE5E Bild 9-5 gegen SLUUCO3A Bild 5-5 (TPS48110Q1EVM)                             mittlere Abweichung 2.17, Bildpunkte mit Abweichung > 60: 0.025 %, Kurvenpunkte ohne Partner 0.0 % / 0.3 % -> DIESELBE Messung
+SLUSEE5E Bild 9-4 gegen SLUUCK8 Bild 5-5 (TPS48111Q1EVM)                              mittlere Abweichung 2.13, Bildpunkte mit Abweichung > 60: 0.022 %, Kurvenpunkte ohne Partner 0.1 % / 0.6 % -> DIESELBE Messung
+SLUSEE5E Bild 9-5 gegen SLUUCK8 Bild 5-6 (TPS48111Q1EVM)                              mittlere Abweichung 2.17, Bildpunkte mit Abweichung > 60: 0.025 %, Kurvenpunkte ohne Partner 0.0 % / 0.3 % -> DIESELBE Messung
+SLUSEE5E Bild 9-9 gegen SLUUCO3A Bild 5-6 (TPS48110Q1EVM)                             mittlere Abweichung 9.21, Bildpunkte mit Abweichung > 60: 4.187 %, Kurvenpunkte ohne Partner 35.5 % / 38.9 % -> verschiedene Messungen
+SLUSEE5E Bild 9-9 gegen SLUUCK8 Bild 5-7 (TPS48111Q1EVM)                              mittlere Abweichung 9.21, Bildpunkte mit Abweichung > 60: 4.187 %, Kurvenpunkte ohne Partner 35.5 % / 38.9 % -> verschiedene Messungen
+SLUSEQ9E Bild 9-12 (TPS12111-Q1) gegen SLUUCO4 Bild 5-9 (TPS1211Q1EVM, laut Stückliste TPS12110) mittlere Abweichung 1.71, Bildpunkte mit Abweichung > 60: 0.017 %, Kurvenpunkte ohne Partner 0.0 % / 0.0 % -> DIESELBE Messung
+SNOSDF6 Bild 8-13 gegen SLUUCW6 Bild 2-7 (LM74930Q1EVM)                               mittlere Abweichung 0.00, Bildpunkte mit Abweichung > 60: 0.000 %, Kurvenpunkte ohne Partner 0.0 % / 0.0 % -> DIESELBE Messung

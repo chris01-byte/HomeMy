@@ -1,0 +1,42 @@
+Fall 0: Bezug, KILL wirkt, kurzer Druck, Linux meldet POWEROFF_READY nach 5 s
+       3.60 s  Ereignis 0x0504  Schwere 0  Wert 0
+      18.70 s  Ereignis 0x0506  Schwere 0  Wert 1284
+      20.70 s  nach dem Loesen                    HOLD=0 REQUEST=0 WDI=0 Systembus=0.0 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+Fall 1: KILL haengt high, sonst wie Fall 0, danach 30 min
+       3.60 s  Ereignis 0x0504  Schwere 0  Wert 0
+      18.70 s  Ereignis 0x0506  Schwere 0  Wert 1284
+      20.70 s  nach dem Loesen                    HOLD=0 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+    1820.70 s  30 min spaeter                     HOLD=0 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+   Statusrahmen in dieser Zeit: 18000
+    1826.70 s  nach weiterem kurzen Druck         HOLD=0 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+Fall 2: Antriebe frei, Motion-Schalter wird leitend, KILL haengt high, dann Not-Halt
+       6.60 s  freigegeben                        HOLD=1 REQUEST=1 WDI=1 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=3 Motion-Zustand=3
+       6.60 s  Ereignis 0x0406  Schwere 2  Wert 0
+      11.60 s  Ereignis 0x0408  Schwere 3  Wert 39997
+      13.61 s  Ereignis 0x0506  Schwere 0  Wert 1032
+      26.60 s  20 s nach Not-Halt                 HOLD=0 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=7 Motion-Zustand=0
+     626.60 s  10 min spaeter                     HOLD=0 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=7 Motion-Zustand=0
+Fall 3: wie Fall 2, KILL wirkt
+       6.60 s  Ereignis 0x0406  Schwere 2  Wert 0
+      11.60 s  Ereignis 0x0408  Schwere 3  Wert 39997
+      13.61 s  Ereignis 0x0506  Schwere 0  Wert 1032
+      26.60 s  20 s nach Not-Halt                 HOLD=0 REQUEST=0 WDI=0 Systembus=0.0 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+Fall 4: Taster klemmt nach dem Start (INT bleibt high): 10 min
+     603.60 s  10 min                             HOLD=1 REQUEST=0 WDI=1 Systembus=40.0 V Motion-Bus=0.0 V LED-Zustand=3 Motion-Zustand=0
+Fall 5: Antriebe frei, Taster gedrueckt und gehalten, Arme melden keine Ablage
+       6.60 s  freigegeben                        HOLD=1 REQUEST=1 WDI=1 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=3 Motion-Zustand=3
+       6.60 s  Ereignis 0x0504  Schwere 0  Wert 0
+       7.10 s  0,5 s gehalten                     HOLD=1 REQUEST=1 WDI=1 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=7 Motion-Zustand=4
+      10.70 s  4,1 s gehalten                     HOLD=1 REQUEST=1 WDI=1 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=7 Motion-Zustand=4
+      13.10 s  6,5 s gehalten                     HOLD=1 REQUEST=1 WDI=1 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=7 Motion-Zustand=4
+      16.10 s  9,5 s gehalten                     HOLD=1 REQUEST=1 WDI=1 Systembus=40.0 V Motion-Bus=40.0 V LED-Zustand=7 Motion-Zustand=4
+Fall 6: Rechner faehrt noch hoch (noch nie ein Lebenszeichen), kurzer Druck 20 s nach dem Start
+      20.00 s  vor dem Druck                      HOLD=1 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=0.0 V LED-Zustand=6 Motion-Zustand=0
+      20.00 s  Ereignis 0x0504  Schwere 0  Wert 0
+      29.70 s  9,7 s nach dem Druck               HOLD=1 REQUEST=0 WDI=0 Systembus=40.0 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+      30.00 s  Ereignis 0x0506  Schwere 0  Wert 1284
+      30.30 s  10,3 s nach dem Druck              HOLD=0 REQUEST=0 WDI=0 Systembus=25.5 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0
+Fall 7: wie Fall 6, aber Lebenszeichen beginnt 5 s nach dem Druck (Rechner fertig hochgefahren)
+      20.00 s  Ereignis 0x0504  Schwere 0  Wert 0
+      30.00 s  Ereignis 0x0506  Schwere 0  Wert 1284
+      30.30 s  10,3 s nach dem Druck              HOLD=0 REQUEST=0 WDI=0 Systembus=25.5 V Motion-Bus=0.0 V LED-Zustand=7 Motion-Zustand=0

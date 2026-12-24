@@ -1,0 +1,114 @@
+ZU5: Parameterspeicher, unveraenderte storage.c/params.c/app.c, NOR-Flash nachgebildet (rechnungen/ZU5_speicher.c, ZU5_fassungen.py)
+0x0203 i_stop_ma, 0x0205 idle_current_ma, 0x0605 imon_uv_per_a, 0x0601 sys_adc_gain_ppm, 0x0506 hall_zero_mv, 0x0103 uv_dock_mv
+
+== 0 Pruefsumme der Tabelle (Parameter 0x0002) je Fassung
+   V0       CRC32 0xFD16FCF7, Regeln RULE_COUNT 13
+   Vstart   CRC32 0xDEFD30D9, Regeln RULE_COUNT 13
+   Vgrenze  CRC32 0xDAF04B2A, Regeln RULE_COUNT 13
+   Vregel   CRC32 0xFD16FCF7, Regeln RULE_COUNT 14
+   Vplus8   CRC32 0x5CC2226D, Regeln RULE_COUNT 13
+   Vplus9   CRC32 0x70AF6359, Regeln RULE_COUNT 13
+
+== 1a Stromausfall an jeder Stelle des Speicherns (zwei gueltige Kopien vorhanden, alt 48 A, neu 47 A)
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+   Stromausfall an 4547 Stellen: vorheriger Satz 4546, neuer Satz 1, ungueltig 0
+
+== 1b Ein Bit gekippt: alle Bits beider Kopien (gespeichert zuletzt 47 A, davor 48 A)
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+   Kopie 0: magic 504D5553 seq 1 len 434
+   Kopie 1: magic 504D5553 seq 2 len 434
+   Kopie 0: ein Bit gekippt -> neuer Satz 3569, vorletzter Satz 31 (davon ohne jede Meldung 31), ungueltig 0, anderer Wert 0
+   Kopie 1: ein Bit gekippt -> neuer Satz 31, vorletzter Satz 3569 (davon ohne jede Meldung 3569), ungueltig 0, anderer Wert 0
+   davon durch ein gekipptes Bit der Folgenummer: 32
+
+== 1c Ein Bit in der neuesten Kopie, danach neu speichern: Revisionsnummer
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+nach dem Bitfehler: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 48000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+   SAVE_ALL Status 0, Revision 2
+danach gespeichert: Zustand OK, Revision 2, uebernommen/ersetzt 0, i_stop 48000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 61, Sperrbits 0x0000, Ereignisse: 0505(0) 0701(1794) 0702(2)
+
+== 1d Beide Kopien beschaedigt
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+beide defekt: Zustand FEHLT(1), Revision 0, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x4800, Ereignisse: 0505(0) 0703(1)
+
+== 1e Bit 5 der Folgenummer der AELTEREN, sonst fehlerfreien Kopie gekippt
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+   Kopie 0: magic 504D5553 seq 33 len 434
+   Kopie 1: magic 504D5553 seq 2 len 434
+Folgenummer verfaelscht: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 48000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+
+== 2 Berichtigter Startwert (imon 10465 -> 10700) in neuer Firmware; am Geraet wurde nur gespeichert (alle Werte Startwert)
+   SAVE_ALL Status 0, Revision 1
+alte Firmware: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+neue Firmware: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x1000, Ereignisse: 0505(0)
+   UPDATE_CONFIRM -> Ergebnis 0 (0 angenommen, 2 abgelehnt), Grund 0x00
+
+== 3a Neue Firmware mit engerer Grenze (shutdown_timeout_s mindestens 60), gespeichert 40 s, dazu vorsichtigere Grenze 46 A und Abgleich
+   SAVE_ALL Status 0, Revision 1
+alte Firmware: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1690, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0) 0701(515) 0701(1027) 0701(1537) 0701(1286) 0702(1)
+neue Firmware: Zustand OK, Revision 1, uebernommen/ersetzt 1, i_stop 46000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1690, uv_dock 33000, led_count 60, Sperrbits 0x1000, Ereignisse: 0505(0) 0704(1)
+   UPDATE_CONFIRM -> Ergebnis 0 (0 angenommen, 2 abgelehnt), Grund 0x00
+
+== 3b Neue Firmware mit neuer Regel uv_dock >= uv_shutdown + 500; gespeichert uv_dock 31800 bei uv_shutdown 31500, dazu 46 A und Abgleich
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+alte Firmware: Zustand OK, Revision 2, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1690, uv_dock 31800, led_count 90, Sperrbits 0x0000, Ereignisse: 0505(0) 0701(515) 0701(259) 0701(1537) 0701(1286) 0702(1) 0701(1794) 0702(2)
+neue Firmware: Zustand TABELLE(3), Revision 0, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x5800, Ereignisse: 0505(0) 0703(3)
+   UPDATE_CONFIRM -> Ergebnis 2 (0 angenommen, 2 abgelehnt), Grund 0x41
+   Ruecknahme nach 120.0 s (Start dieses Laufs bei 0.8 s)
+nach der Ruecknahme (alte Firmware): Zustand OK, Revision 2, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1690, uv_dock 31800, led_count 90, Sperrbits 0x0000, Ereignisse: 0505(0)
+neue Firmware, Speichern im Fenster: Zustand TABELLE(3), Revision 0, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x5800, Ereignisse: 0505(0) 0703(3)
+   SAVE_ALL Status 0, Revision 1
+   UPDATE_CONFIRM -> Ergebnis 0 (0 angenommen, 2 abgelehnt), Grund 0x00
+   Kopie 0: magic 504D5553 seq 3 len 434
+   Kopie 1: magic 504D5553 seq 2 len 434
+naechster Start: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+
+== 4 Neuere Firmware mit mehr Parametern, danach Rueckkehr zur alten
+   SAVE_ALL Status 0, Revision 2
+   Kopie 0: magic 504D5553 seq 1 len 434
+   Kopie 1: magic 504D5553 seq 2 len 482
+alte Firmware nach Vplus8, 1-mal gespeichert: Zustand OK, Revision 2, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+   SAVE_ALL Status 0, Revision 2
+   SAVE_ALL Status 0, Revision 3
+   Kopie 0: magic 504D5553 seq 3 len 482
+   Kopie 1: magic 504D5553 seq 2 len 482
+alte Firmware nach Vplus8, 2-mal gespeichert: Zustand OK, Revision 3, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+   SAVE_ALL Status 0, Revision 2
+   Kopie 0: magic 504D5553 seq 1 len 434
+   Kopie 1: magic 504D5553 seq 2 len 488
+alte Firmware nach Vplus9, 1-mal gespeichert: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+   SAVE_ALL Status 0, Revision 2
+   SAVE_ALL Status 0, Revision 3
+   Kopie 0: magic 504D5553 seq 3 len 488
+   Kopie 1: magic 504D5553 seq 2 len 488
+alte Firmware nach Vplus9, 2-mal gespeichert: Zustand FEHLT(1), Revision 0, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x4800, Ereignisse: 0505(0) 0703(1)
+
+== 3c Wie 3b, aber gespeichert erst, nachdem der Dienst nach rund 10 s aufgegeben hat (keine Bestaetigung mehr): Ruecknahme und danach alte Firmware
+   SAVE_ALL Status 0, Revision 1
+   SAVE_ALL Status 0, Revision 2
+alte Firmware: Zustand OK, Revision 2, uebernommen/ersetzt 0, i_stop 46000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1690, uv_dock 31800, led_count 90, Sperrbits 0x0000, Ereignisse: 0505(0) 0701(515) 0701(259) 0701(1537) 0701(1286) 0702(1) 0701(1794) 0702(2)
+neue Firmware: Zustand TABELLE(3), Revision 0, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x5800, Ereignisse: 0505(0) 0703(3)
+   UPDATE_CONFIRM -> Ergebnis 2 (0 angenommen, 2 abgelehnt), Grund 0x41
+   SAVE_ALL Status 0, Revision 1
+   Ruecknahme nach 120.0 s (Start dieses Laufs bei 15.8 s)
+nach der Ruecknahme (alte Firmware): Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0)
+
+== 5 Engere Grenzen aus U06-01 und U06-03 (Fassung Valle) treffen auf ein eingerichtetes Geraet: Abgleich hall_zero 1745 mV liegt ausserhalb der neuen Grenze 1730
+   SAVE_ALL Status 0, Revision 1
+alte Firmware: Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1745, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0) 0701(1286) 0701(1537) 0702(1)
+neue Firmware: Zustand OK, Revision 1, uebernommen/ersetzt 1, i_stop 50000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x1000, Ereignisse: 0505(0) 0704(1)
+   UPDATE_CONFIRM -> Ergebnis 0 (0 angenommen, 2 abgelehnt), Grund 0x00
+nach der Bestaetigung: Zustand OK, Revision 1, uebernommen/ersetzt 1, i_stop 50000, idle 12000, imon 10465, sys_gain 1021000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0) 0704(1) 0803(512)
+
+== 6 Gleiche Tabellenpruefsumme, andere Regeln: dieselbe Eingabe uv_dock 31501 mV (1 mV ueber uv_shutdown) in beiden Fassungen
+   SAVE_ALL Status 0, Revision 1
+Fassung V0 (13 Regeln, 0xFD16FCF7): Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 31501, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0) 0702(1) 0701(259)
+   SAVE_ALL Status 0, Revision 1
+   WRITE 0x0103 = 31501 abgelehnt, Status 5
+Fassung Vregel (14 Regeln, 0xFD16FCF7): Zustand OK, Revision 1, uebernommen/ersetzt 0, i_stop 50000, idle 12000, imon 10465, sys_gain 1000000, hall_zero 1650, uv_dock 33000, led_count 60, Sperrbits 0x0000, Ereignisse: 0505(0) 0702(1)

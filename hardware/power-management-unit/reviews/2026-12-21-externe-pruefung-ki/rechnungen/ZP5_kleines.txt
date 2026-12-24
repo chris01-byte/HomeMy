@@ -1,0 +1,24 @@
+A. Leitung 0,75 mm2, 24,6 mOhm/m bei 20 Grad, Aussendurchmesser 2,4 mm, 10 W/m2K, Umgebung 40 Grad
+    3 A: Erwärmung 3 K
+    6 A: Erwärmung 13 K
+   10 A: Erwärmung 40 K
+   13 A: Erwärmung 76 K
+   15 A: Erwärmung 111 K
+   18 A: Erwärmung 195 K
+   20 A: Erwärmung 289 K
+   20 A adiabatisch 70 -> 160 Grad: 17.3 s
+   40 A adiabatisch 70 -> 160 Grad: 4.3 s
+   58 A adiabatisch 70 -> 160 Grad: 2.1 s
+   80 A adiabatisch 70 -> 160 Grad: 1.1 s
+B. Not-Halt-Eingang U61 bei zu hoher V3V3 (R401 220 + R239 220 + R238 1500 Ohm), Schwellen SN74LVC1G17 zwischen 4,5 und 5,5 V interpoliert
+   V3V3 3.30 V: Schleife zu 2.55 V
+   V3V3 4.86 V: Schleife zu 3.76 V
+   V3V3 4.93 V: Schleife zu 3.81 V
+C. U12: V3V3 folgt dem Eingang: 5,0 V minus Bahn und Abfall 90 mV bei 0,2 A (SBVS160C S. 5) -> rund 4,9 V; ESP32-S3 höchstens 3,6 V
+D. Teilschluss an V3V3, begrenzt durch die Übertemperatur von U12 (165 Grad, 62,9 K/W), Eigenlast 0,15 A
+   25 Grad: 1.31 A, davon 3.8 W im Fehler
+   40 Grad: 1.17 A, davon 3.4 W im Fehler
+   60 Grad: 0.98 A, davon 2.7 W im Fehler
+E. Getrennte 5-V-Zweige (Abhilfe F06-03): Grenze 1,0 A für die Logik, Eigenlast 0,15 A -> höchstens 4.2 W im Fehler; gemeinsame Grenze 5 A -> 24 W
+F. Protokoll: 2048 Einträge, 128 je Sektor. Eine Meldung je 10 s -> 5.3 bis 5.7 h; Aufzeichnung je 10 min -> 2.7 h für 16 Plätze
+G. Schottky-Diode im PC-Kabel: 65 W bei 42/33,5/29 V: 1.55/1.94/2.24 A, bei 0,7 V 1.1/1.4/1.6 W; an der Stromgrenze 3,2 A 2.4 W

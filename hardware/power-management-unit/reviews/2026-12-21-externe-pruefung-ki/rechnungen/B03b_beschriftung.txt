@@ -1,0 +1,46 @@
+Referenzbezeichner im Druck: 468
+Alle uebrigen Texte auf Druck-, Kupfer- und Lackmaskenlagen:
+  F.Silk  'BATT +'                                 x    8.00 y   55.00  Hoehe 1.50 mm  von Platine
+  F.Silk  'BATT -'                                 x    8.00 y  115.00  Hoehe 1.50 mm  von Platine
+  F.Silk  'K'                                      x   35.00 y   62.35  Hoehe 1.00 mm  von Platine
+  F.Silk  'KABEL'                                  x    8.50 y   42.30  Hoehe 1.20 mm  von Platine
+  F.Silk  'KABEL'                                  x    8.50 y  104.30  Hoehe 1.20 mm  von Platine
+  F.Silk  'KLEBER'                                 x  233.90 y  203.00  Hoehe 1.00 mm  von Platine
+  F.Silk  'KLEBER'                                 x  246.10 y  192.50  Hoehe 1.00 mm  von Platine
+  F.Silk  'PMU A.3 280x260  DRAFT - NOT RELEASED'  x  144.00 y    8.00  Hoehe 1.20 mm  von Platine
+
+Je Stecker: Texte (ohne Referenz) im Umkreis von 15 mm um den Steckermittelpunkt
+  J1   (  20.0|  50.0)  Pin 1 = BATT_FUSED_P               ['KABEL', 'BATT +']
+  J2   (  20.0| 112.0)  Pin 1 = BATT_N                     ['KABEL', 'BATT -']
+  J3   ( 222.0|  18.0)  Pin 1 = MOTION_BUS_P               keine
+  J4   ( 263.0|  50.0)  Pin 1 = ARM_L_N                    keine
+  J5   ( 252.0|  18.0)  Pin 1 = MOTION_BUS_P               keine
+  J6   ( 263.0|  82.0)  Pin 1 = ARM_R_N                    keine
+  J7   ( 272.8| 105.5)  Pin 1 = MOTION_BUS_P               keine
+  J8   ( 272.8| 131.5)  Pin 1 = MOTION_BUS_P               keine
+  J9   (   7.2| 161.5)  Pin 1 = PC_BUCK_IN_P               keine
+  J10  (   7.2| 187.5)  Pin 1 = LOGIC_BUCK_IN_P            keine
+  J11  (   7.2| 213.5)  Pin 1 = V5V                        keine
+  J12  ( 272.8| 157.5)  Pin 1 = MOTION_BUS_P               keine
+  J13  (   7.2| 239.5)  Pin 1 = LIFT_24V_SAMPLE            keine
+  J14  ( 272.8| 209.5)  Pin 1 = CHOP_NTC                   keine
+  J15  ( 272.8| 183.5)  Pin 1 = CHOP_TEMP_CONNECTOR        keine
+  J16  (  35.0| 250.0)  Pin 1 = CAN_H                      keine
+  J17  (  50.0| 250.0)  Pin 1 = CAN_H                      keine
+  J18  ( 115.1| 252.8)  Pin 1 = V5V                        keine
+  J20  (  23.0| 231.3)  Pin 1 = PB_CONNECTOR               keine
+  J21  ( 183.1| 255.0)  Pin 1 = LOGIC_GND                  keine
+  J22  ( 213.0| 230.5)  Pin 1 = MOTION_PERMIT_SUPPLY       keine
+  J23  ( 133.0| 249.5)  Pin 1 = I2C_SDA                    keine
+  J24  ( 269.9| 231.7)  Pin 1 = HALL_SUPPLY                keine
+
+Zeichnungselemente im Druck links von J1/J2 (Pfeile, Plus, Minus)
+  Strich (4.00|44.00) - (5.50|43.00) Breite 0.30
+  Strich (4.00|44.00) - (5.50|45.00) Breite 0.30
+  Strich (4.00|106.00) - (5.50|105.00) Breite 0.30
+  Strich (4.00|106.00) - (5.50|107.00) Breite 0.30
+  Strich (5.50|50.00) - (10.50|50.00) Breite 0.80
+  Strich (5.50|112.00) - (10.50|112.00) Breite 0.80
+  Strich (8.00|47.50) - (8.00|52.50) Breite 0.80
+  Strich (13.00|44.00) - (4.00|44.00) Breite 0.30
+  Strich (13.00|106.00) - (4.00|106.00) Breite 0.30

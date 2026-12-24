@@ -1,0 +1,23 @@
+Fall                                                             |   IF max   LED an | FAULT min   < 1,4 V
+R329 100.0k  U36 Grenze 0,67 V, 25 °C, CTR 200 %, U31 12 mA, U30 309 mA |  0.84 mA  33.3 us |    0.12 V   50.2 us
+R329 100.0k  U36 Grenze 0,67 V, 85 °C, CTR 200 %, U31 12 mA, U30 309 mA |  0.86 mA  45.3 us |    0.16 V   53.5 us
+R329 100.0k  U36 ohne Wirkung bis 0,9 V, 85 °C, CTR 200 %, U31 12 mA |  0.87 mA  72.7 us |    0.16 V   80.9 us
+R329 10.0k  U36 Grenze 0,67 V, 25 °C, CTR 200 %, U31 12 mA, U30 309 mA |  0.12 mA   0.0 us |    3.30 V    0.0 us
+R329 10.0k  U36 Grenze 0,67 V, 85 °C, CTR 200 %, U31 12 mA, U30 309 mA |  0.19 mA   0.0 us |    3.30 V    0.0 us
+R329 10.0k  U36 ohne Wirkung bis 0,9 V, 85 °C, CTR 200 %, U31 12 mA |  0.19 mA   0.0 us |    3.30 V    0.0 us
+R329  6.8k  U36 Grenze 0,67 V, 25 °C, CTR 200 %, U31 12 mA, U30 309 mA |  0.12 mA   0.0 us |    3.30 V    0.0 us
+R329  6.8k  U36 Grenze 0,67 V, 85 °C, CTR 200 %, U31 12 mA, U30 309 mA |  0.19 mA   0.0 us |    3.30 V    0.0 us
+R329  6.8k  U36 ohne Wirkung bis 0,9 V, 85 °C, CTR 200 %, U31 12 mA |  0.19 mA   0.0 us |    3.30 V    0.0 us
+
+R329 100.0k, VBE 0.62 V (85 °C): Basisstrom 165 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 7 (MMBT3904 mindestens 70 bei 1 mA)
+R329 100.0k, VBE 0.70 V (25 °C): Basisstrom 156 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 7 (MMBT3904 mindestens 70 bei 1 mA)
+R329 100.0k, VBE 0.80 V (-20 °C): Basisstrom 146 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 8 (MMBT3904 mindestens 70 bei 1 mA)
+R329  10.0k, VBE 0.62 V (85 °C): Basisstrom 109 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 10 (MMBT3904 mindestens 70 bei 1 mA)
+R329  10.0k, VBE 0.70 V (25 °C): Basisstrom 93 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 12 (MMBT3904 mindestens 70 bei 1 mA)
+R329  10.0k, VBE 0.80 V (-20 °C): Basisstrom 74 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 15 (MMBT3904 mindestens 70 bei 1 mA)
+R329   6.8k, VBE 0.62 V (85 °C): Basisstrom 80 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 14 (MMBT3904 mindestens 70 bei 1 mA)
+R329   6.8k, VBE 0.70 V (25 °C): Basisstrom 61 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 18 (MMBT3904 mindestens 70 bei 1 mA)
+R329   6.8k, VBE 0.80 V (-20 °C): Basisstrom 37 uA; Kollektorstrom 10,2 V/100k + CHOP_DISABLE = rund 1,1 mA -> nötige Verstärkung 30 (MMBT3904 mindestens 70 bei 1 mA)
+R329 100.0k: Q44 beginnt zu leiten (VBE 0,46 V bei 85 °C / 0,56 V bei 25 °C) ab CHOP_REF2V5 = 0.51 V / 0.62 V
+R329  10.0k: Q44 beginnt zu leiten (VBE 0,46 V bei 85 °C / 0,56 V bei 25 °C) ab CHOP_REF2V5 = 0.97 V / 1.18 V
+R329   6.8k: Q44 beginnt zu leiten (VBE 0,46 V bei 85 °C / 0,56 V bei 25 °C) ab CHOP_REF2V5 = 1.20 V / 1.47 V

@@ -1,0 +1,28 @@
+Datenblatt SNOSDF6
+   S. 3: turns ON when the sense voltage goes above the UVLO falling threshold.
+   S. 3: ON when the sense voltage goes below the OVP falling threshold. When not
+   S. 6: V(UVLOR) UVLO threshold voltage, rising 0.585 0.6 0.63 V
+   S. 7: V(UVLOF) UVLO threshold voltage, falling 0.533 0.55 0.573 V
+   S. 7: V(OVR) Overvoltage threshold input, rising 0.585 0.6 0.63 V
+   S. 7: V(OVF) Overvoltage threshold input, falling 0.533 0.55 0.573 V
+Modell SNOM787, Zustaende 0 POWEROFF, 1 HGATEON, 6 SHUTDOWN, 7 CP_LOW, 8 OV_state, 10 UV_state
+   Z. 717: E_trans_1_to_8_raw trans_1_to_8_raw 0 VALUE {IF(V(HGATEON_STATE) > V(THR_net) & V(OV)>0.6 & V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(ILIM)<1.22 &
+   Z. 720: E_trans_1_to_10_raw trans_1_to_10_raw 0 VALUE {IF(V(HGATEON_STATE) > V(THR_net) & V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5,5,0)}
+   Z. 745: E_trans_6_to_7_raw trans_6_to_7_raw 0 VALUE {IF(V(SHUTDOWN_STATE) > V(THR_net) & V(VS)>2.6 & (V(VCAP)-V(C))<6.6 & V(EN)>0.8,5,0)}
+   Z. 746: E_trans_7_to_1_raw trans_7_to_1_raw 0 VALUE {IF(V(CP_LOW_STATE) > V(THR_net) & (V(VCAP)-V(C))>6.6 & V(EN)>0.7 & V(VS)>2.1 & V(UV)>0.55,5,0)}
+   Z. 747: E_trans_7_to_0_raw trans_7_to_0_raw 0 VALUE {IF(V(CP_LOW_STATE) > V(THR_net) & V(VS)<2.1,5,0)}
+   Z. 748: E_trans_7_to_6_raw trans_7_to_6_raw 0 VALUE {IF(V(CP_LOW_STATE) > V(THR_net) & V(VS)>2.1 & V(EN)<0.7,5,0)}
+   Z. 750: E_trans_8_to_1_raw trans_8_to_1_raw 0 VALUE {IF(V(OV_state_STATE) > V(THR_net) & V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(OV)<0.55 & V(UV)>0.55 &
+   Z. 758: E_trans_10_to_1_raw trans_10_to_1_raw 0 VALUE {IF(V(UV_state_STATE) > V(THR_net) & V(VS)>2.6 & (V(VCAP)-V(C))>6.6 & V(EN)>0.8 & V(EN)>0.7 & V(UV)>0.6,5,0)}
+   Z. 759: E_trans_10_to_0_raw trans_10_to_0_raw 0 VALUE {IF(V(UV_state_STATE) > V(THR_net) & V(VS)<2.1,5,0)}
+   Z. 760: E_trans_10_to_6_raw trans_10_to_6_raw 0 VALUE {IF(V(UV_state_STATE) > V(THR_net) & V(EN)<0.7 & V(VS)>2.1,5,0)}
+   Z. 761: E_trans_10_to_7_raw trans_10_to_7_raw 0 VALUE {IF(V(UV_state_STATE) > V(THR_net) & V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5,5,0)}
+Schwestermodelle (Start aus CP_LOW)
+   SNOM817_neu/aus/LM74910H-Q1_TRANS/LM74910H.lib
+   Z. 780: E_trans_7_to_1_raw trans_7_to_1_raw 0 VALUE {IF(V(CP_LOW_STATE) > V(THR_net) & (V(VCAP)-V(C))>6.6 & V(EN)>0.74 & V(SLEEPBAR)>0.815 & V(VS)>2.4 & V(UV)>0.55,5,0)}
+   SNOM786_neu/aus/lm74912_a.lib
+   Z. 320: E_trans_3_to_1_raw trans_3_to_1_raw 0 VALUE {IF(V(CP_LOW_STATE) > V(THR_net) & (V(VCAP)-V(C))>6.5321 & V(EN)>0.7561 & V(SLEEPBAR)>0.831 & V(VS)>2.43 & V(UV)>0.553,5,0)}
+UVLO: fallend 28.1/29.0/30.2 V, steigend 30.9/31.7/33.3 V am Akku (ohne Widerstandstoleranz und Pinstrom)
+OV: bei 42,0 V liegen 0.566 V am Pin; steigend 0,585/0,600/0,630 V, fallend 0,533/0,550/0,573 V: der Wert liegt im Hystereseband
+Modell: aus CP_LOW wird OV nicht abgefragt; in HGATEON loest erst V(OV) > 0,6 V aus -> Start bei 42,0 V gelingt. Start verlangt V(UV) > 0,55 V, nicht 0,6 V.
+Vorbehalt: Im Modell geht UV_state bei V(UV) < 0,55 V sofort nach CP_LOW ueber (Z. 761), FLT waere bei Unterspannung also nur kurz low; das widerspricht dem Datenblatt, das Modell ist bei Unterspannung unsicher.

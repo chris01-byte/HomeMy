@@ -1,0 +1,6 @@
+Flackern 40 ms da, 50 ms weg                   freigegeben vorher 1, CHOP_NOT_READY nach 600 ms, Antriebe aus nach 10600 ms
+Flackern 60 ms da, 20 ms weg                   freigegeben vorher 1, CHOP_NOT_READY nach 1670 ms, Antriebe aus nach 11670 ms
+Flackern 90 ms da, 10 ms weg                   freigegeben vorher 1, CHOP_NOT_READY nach 29090 ms, Antriebe bleiben frei
+Flackern 1000 ms da, 70 ms weg                 freigegeben vorher 1, CHOP_NOT_READY nie, Antriebe bleiben frei
+ein einzelner Aussetzer von 200 ms             freigegeben vorher 1, CHOP_NOT_READY nie, Antriebe bleiben frei
+seltene Aussetzer, 10 ms alle 2 s, 1 h         freigegeben vorher 1, CHOP_NOT_READY nie, Antriebe bleiben frei

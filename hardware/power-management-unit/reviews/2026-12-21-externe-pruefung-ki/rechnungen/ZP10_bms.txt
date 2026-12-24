@@ -1,0 +1,9 @@
+27,5 V / 10 = 2,75 V: genau die übliche Entladeschlussspannung einer 18650-Zelle
+                               Pack V   Mittel V      Abstand zu 2,75 V Rückstand gegen die übrigen
+Hauptschalter min               28.08      2.808                  0.058                      0.064
+Hauptschalter typ               29.03      2.903                  0.153                      0.170
+Motion-Latch typ                29.30      2.930                  0.180                      0.200
+Einbruch-Stopp (gemessen)       31.00      3.100                  0.350                      0.389
+Stufe 3 (Ruhespannung)          31.50      3.150                  0.400                      0.444
+Stufe 2                         33.00      3.300                  0.550                      0.611
+Neun Gruppen bei V, eine bei V - d: Pack = 10 V - d; BMS trennt bei V - d = 2,75 V, also Pack = 27,5 V + 9 d.

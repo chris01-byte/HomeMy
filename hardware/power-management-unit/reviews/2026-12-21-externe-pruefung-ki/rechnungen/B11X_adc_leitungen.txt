@@ -1,0 +1,20 @@
+Netz               C      Pin     Luftlinie  Bahn mm   R mOhm
+TEMP_MAIN_ADC      C252   U10.39     237.9    375.7  {'F.Cu': 10.1, 'B.Cu': 63.1, 'In1.Cu': 295.6, 'In2.Cu': 6.9}
+TEMP_MOTION_ADC    C253   U10.38     164.2    406.7  {'F.Cu': 10.0, 'B.Cu': 120.9, 'In1.Cu': 214.6, 'In2.Cu': 61.2}
+CHOP_TEMP_ADC      C310   U10.4       12.7     40.6  {'F.Cu': 21.1, 'In1.Cu': 19.5}
+MOTION_IMON_ADC    C251   U10.5      123.3    159.0  {'F.Cu': 26.6, 'B.Cu': 115.4, 'In1.Cu': 17.0}
+MOTION_BUS_ADC     C250   U10.6      131.8    189.2  {'F.Cu': 16.1, 'B.Cu': 173.0}
+SYS_BUS_ADC        C248   U10.7      137.8    186.5  {'F.Cu': 19.3, 'B.Cu': 167.2}
+HALL_ADC           C404   U10.12       2.8     26.8  {'F.Cu': 26.8}
+
+Kleinster Kupferabstand zu 42-V-Netzen (mm)
+  TEMP_MAIN_ADC      F.Cu    0.401 mm  TH20.1 gegen MAIN_COMMON (Fläche)
+  TEMP_MAIN_ADC      In1.Cu  0.207 mm  Bahn/Via gegen MAIN_COMMON (Bahn/Via)
+  TEMP_MAIN_ADC      In2.Cu  1.683 mm  Bahn/Via gegen MAIN_COMMON (Bahn/Via)
+  TEMP_MAIN_ADC      B.Cu    0.501 mm  Bahn/Via gegen MAIN_COMMON (Fläche)
+  TEMP_MOTION_ADC    F.Cu    0.401 mm  TH21.1 gegen MOTION_COMMON (Fläche)
+  TEMP_MOTION_ADC    In1.Cu  0.423 mm  Bahn/Via gegen MOTION_COMMON (Bahn/Via)
+  TEMP_MOTION_ADC    In2.Cu  0.600 mm  Bahn/Via gegen SYS_BUS_P (Bahn/Via)
+  TEMP_MOTION_ADC    B.Cu    0.501 mm  Bahn/Via gegen MOTION_COMMON (Fläche)
+  CHOP_TEMP_ADC      F.Cu    0.501 mm  Bahn/Via gegen MOTION_BUS_P (Fläche)
+  MOTION_IMON_ADC    F.Cu    1.700 mm  Bahn/Via gegen MOTION_BUS_P (Fläche)

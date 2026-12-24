@@ -1,0 +1,27 @@
+Last an CHOP_10V bei 9,97 V im Fehlerzustand: 7.0 mA (ICs 1,2 mA) bis 8.6 mA (ICs 2,8 mA)
+Variante | Bus V | CHOP_10V V | U32.9/.10 V | Strom R421 mA | R421 W (0,125 W)
+A3: R421 10k, BAT54S   | 36.0 |  9.97 | 10.30 |  2.57 | 0.066
+R421 1k, BAT54S        | 36.0 | 20.89 | 21.34 | 14.66 | 0.215
+R421 10k, BAV199       | 36.0 |  9.97 | 10.87 |  2.51 | 0.063
+D416 leer, R421 10k    | 36.0 |  9.97 | bis 36.0 | - | -   (Grenze 38 V, S.5)
+A3: R421 10k, BAT54S   | 42.0 |  9.97 | 10.30 |  3.17 | 0.100
+R421 1k, BAT54S        | 42.0 | 24.54 | 24.99 | 17.01 | 0.289
+R421 10k, BAV199       | 42.0 |  9.97 | 10.87 |  3.11 | 0.097
+D416 leer, R421 10k    | 42.0 |  9.97 | bis 42.0 | - | -   (Grenze 38 V, S.5)
+A3: R421 10k, BAT54S   | 46.6 |  9.97 | 10.30 |  3.63 | 0.132
+R421 1k, BAT54S        | 46.6 | 27.33 | 27.78 | 18.82 | 0.354
+R421 10k, BAV199       | 46.6 |  9.97 | 10.87 |  3.57 | 0.128
+D416 leer, R421 10k    | 46.6 |  9.97 | bis 46.6 | - | -   (Grenze 38 V, S.5)
+
+R421 1k mit Streuung der IC-Ströme bei 42 V: 24.9 V / 24.5 V / 23.9 V
+R421 1k, 42 V: CHOP_10V erreicht 18 V (Grenzwert U31) nach 4.6 ms
+Motion-Gate nach dem Fehler sofort aus, nur C312/C313 speisen: Spitze 24.1 V, über 18 V für 0.61 s, über 20 V für 0.40 s
+
+Temperaturschwelle mit BAV199 statt BAT54S (R421 10k), Sperrstrom voll nach oben gerechnet:
+  5 nA -> NTC 1100 Ohm = 84.14 °C (ohne Leckstrom 84.13 °C)
+  80 nA -> NTC 1096 Ohm = 84.26 °C (ohne Leckstrom 84.13 °C)
+
+Berührung J14.1 mit MOTION_BUS_P: Quellwiderstand 114 mOhm (Fühlerader 1 m 0,25 mm², Bankleitung, ESR C312/C313, Bahnen)
+  Strom durch D410 anfangs 70 A (RDYN 0,4 Ohm), nach Durchlegieren 368 A; zulässig 6 A für 20 µs
+  I²t aus C312/C313 allein 7.3 A²s; Schmelzintegral der Stichbahn (Onderdonk, 0,014 mm²) 16 A²s: die Bahn hält, D410 brennt auf
+  D410 bleibt kurzgeschlossen -> U2 löst aus, CMP nahe 0 V (heiß): sicher. D410 öffnet -> volle Busspannung an R421: Tabelle oben

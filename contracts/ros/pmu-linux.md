@@ -1,0 +1,81 @@
+# PMU Linux-Side Contract
+
+Status: proposed (2026-12-23). Owner: HomeMy platform. Part of `system-lifecycle.md` (heartbeat, shutdown, diagnostics) and `../hardware/pmu-can-interface.md` (CAN messages). Decisions: `docs/decisions/2026-12-19-pmu-linux-integration.md`.
+
+Implemented in `src/homemy_pmu_service` (service, local interface, poweroff step) and `src/homemy_pmu_bridge` (ROS 2 node); tested against the simulated PMU only. The systemd units in `deployment/systemd` are templates, not installed.
+
+## Processes
+
+| Process | Role |
+|---|---|
+| `homemy-pmu.service` (`homemy_pmu_service`) | The only Linux program that sends to the PMU. Heartbeat, time, commands, parameters, update; service page; local interface for the robot software. Runs without ROS. |
+| `pmu_bridge` (`homemy_pmu_bridge`, ROS 2 Jazzy) | Forwards the lifecycle state and motion flags to the service; publishes battery state, PMU status, diagnostics and events; offers motion and shutdown services. |
+| lifecycle manager (`homemy_boot_manager`) | Decides the lifecycle state and runs the controlled shutdown (`lifecycle-manager.md`). |
+| `homemy-pmu-poweroff.service` | Last step of a Linux poweroff: SHUTDOWN_REQUEST and POWEROFF_READY. Not on reboot. |
+
+## Liveness Chain
+
+The heartbeat to the PMU carries the state of the whole chain, not only of the service:
+
+| Situation | Lifecycle state in the heartbeat | Effect at the PMU |
+|---|---|---|
+| No robot software connected since the service started | SELF_TEST | motion inhibited, LED "Selbsttest" |
+| Lifecycle state from the bridge younger than 0.5 s | that state | as reported |
+| Bridge reports stopped (> 0.5 s) or its connection closed | FAULT, for at least 1 s | motion locked, LED red |
+| Bridge receives no lifecycle state for `lifecycle_timeout_s` (0.5 s) | bridge sends FAULT | as above |
+| Bridge started, no lifecycle state received yet | BOOTING (or `fixed_lifecycle_state` while no lifecycle manager exists) | motion inhibited |
+| `motion_flags` older than 0.5 s, running number going back, or new start identifier (open: needs the `homemy_interfaces` message) | bridge sends FAULT, then SELF_TEST; a new enable is needed | motion locked |
+| CAN disturbed | frames are dropped, shown as `link_error` and never sent later; the heartbeat goes on as soon as the bus allows | HEARTBEAT_LOST while it lasts |
+| Fixed state for the bench (`--linux-state`) | that state, no flags: only the robot software knows where the arms are | a planned stop ends after `arms_park_max_ms` |
+| Service stopped or Linux down | no heartbeat | HEARTBEAT_LOST, motion locked; after `linux_lost_poweroff_min` (10 min) the PMU switches off |
+
+Bench and simulation use a fixed state instead (`--linux-state`, `--linux-source fixed`).
+
+## Local Interface
+
+Only one program may send to the PMU: the service and the update command take the name `homemy-pmu-sender-<interface>` (abstract Unix socket) before the first frame and refuse to start if it is taken; only `poweroff-ready` does without. If the service loses one of its two threads, the process ends and systemd starts it again. Without the PMU for 5 min Linux shuts down by itself (lifecycle manager, open).
+
+Unix socket `/run/homemy/pmu.sock` (mode 0660, directory of the service account; outside systemd `$XDG_RUNTIME_DIR/homemy-pmu.sock`). One JSON object per line. The first connection that reports a lifecycle state keeps that role until it closes. Commands of one connection are carried out in order and do not hold up its lifecycle messages.
+
+| Request | Answer |
+|---|---|
+| `{"op": "lifecycle", "state": "READY", "flags": ["MOTION_IDLE", "ARMS_PARKED", "DRIVES_OFF"]}` at least every 0.2 s | none |
+| `{"op": "command", "id": n, "command": C, "source": "ros"}` | `{"op": "reply", "id": n, "ok": true, "result": {...}}` |
+| `{"op": "subscribe"}` | `{"op": "status", ...}` every 0.2 s (same content as the service page), `{"op": "event", ...}` per PMU event |
+| `{"op": "shutdown_takeover"}` | none; the robot software handles a PMU shutdown request itself. Valid for 10 s, repeated every 2 s, sent only while the lifecycle manager is alive |
+| anything invalid | `{"op": "error", "id": n, "error": text}` |
+
+Commands allowed here: MOTION_ENABLE, MOTION_STOP_PLANNED, MOTION_STOP_NOW, FAULT_ACKNOWLEDGE, SHUTDOWN_REQUEST, LED_TEST. Calibration, SERVICE_CLEAR (stored defects), PMU restart, update confirmation and POWEROFF_READY stay with the service page, the update procedure and the poweroff unit.
+
+**Command sources (owner decision 2026-12-19, confirmed on 2026-12-23 for the time after a stop by a person):** the robot software and the service page may both enable motion at any time; stopping is always allowed from both. A stop by a person therefore does not hold: whoever works on the robot keeps the emergency stop latched or disconnects the battery. Stopping also works with an expired login of the service page. If the parameter table of the PMU differs from the contract, only reading and stopping is possible. Every command is logged with its source (service journal; `last_motion_enable` in the status, shown on the page and in `/pmu/status`). Residual risk: one source can enable while the other does not expect it. **After an emergency stop** the robot software asks for the enable only for a new order by a person, never in the middle of the interrupted one (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`). The PMU does not check this, and the robot software does not do it yet.
+
+## ROS 2 Interface
+
+| Name | Type | Content |
+|---|---|---|
+| `/homemy/lifecycle/state` (in) | `std_msgs/String` | BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN; at least 5 Hz |
+| `/homemy/motion_flags` (in) | `std_msgs/UInt8` | bit 0 no motion requested, bit 1 arms parked, bit 2 drives off |
+| `/pmu/battery` | `sensor_msgs/BatteryState`, 5 Hz | voltage, current (ROS sign: negative while discharging; charge minus discharge), percentage (NaN while the capacity is not learned), charging status, design capacity 17.5 Ah |
+| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`. Who carries out which request: `motion-control.md` |
+| `/diagnostics` | `diagnostic_msgs/DiagnosticArray`, 1 Hz | the same as "homemy: PMU" |
+| `/homemy/safety/estop` | `std_msgs/Bool`, 5 Hz | true while the emergency-stop loop at J22 is open, that is pressed or broken (inhibit bit 5). Sent only while the PMU answers and its service delivers a status younger than 1 s; otherwise nothing is sent and the motion gate closes (`motion-gate.md`). Information only: the loop itself locks motion in hardware |
+| `/pmu/events` | `diagnostic_msgs/DiagnosticStatus` | one per PMU event: name "PMU 0xCODE NAME", German text, value |
+| `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown` | `std_srvs/Trigger` | success and the PMU's answer as text, e.g. "abgelehnt: Einstellungssatz ungültig" |
+
+Standard message types for now; dedicated `homemy_interfaces` messages replace them once that package exists.
+
+## Shutdown and Restart
+
+- **PMU asks** (button, undervoltage stage 3, temperature, idle, motion switch defect): status request SHUTDOWN_PENDING. The lifecycle manager enters SHUTTING_DOWN, stops motion as planned, waits for LOCKED and powers Linux off (`lifecycle-manager.md`); `pmu_bridge` sends `shutdown_takeover`. Without the manager the service can do the poweroff itself (`--poweroff-on-request`, 10 s after the request).
+- **Linux powers off** (any reason): `homemy-pmu-poweroff.service` runs after the file systems are unmounted and sends SHUTDOWN_REQUEST and POWEROFF_READY; the PMU switches off `poweroff_after_ready_ms` (10 s) later.
+- **Linux reboots:** nothing is sent. The PMU sees the heartbeat missing (LED red, motion locked) and stays on; Linux returns well within `linux_lost_poweroff_min`.
+- **Work on the computer without Linux** (BIOS, USB stick): switch the robot off and on first and do not let Linux start; the 10 min below only count after a first heartbeat. See `deployment/systemd/README.md`.
+- **Linux hangs or crashed:** no heartbeat; after `linux_lost_poweroff_min` (start 10 min, 3–120) the PMU switches off by itself (LINUX_LOST_POWEROFF).
+
+## Validation
+
+`src/homemy_pmu_service/test/test_local_api.py` (lifecycle state, commands and sources, refused commands, invalid input, FAULT within 1.5 s after the reports stop, poweroff on request and takeover, POWEROFF_READY switches the PMU off), `src/homemy_pmu_bridge/test` (conversions; chain simulated PMU → service → ROS node → ROS participant: battery state, refused and accepted enable via ROS, stop, FAULT when the lifecycle state stops), firmware `test_app.c` (switch-off after 10 min without heartbeat, a one-minute gap is tolerated). Not tested: systemd units, real CAN, ROS on the robot computer.
+
+## Rollback
+
+Start the service without the local interface (`--api-socket ''`) and with a fixed state; stop `pmu_bridge`. Without any heartbeat the PMU keeps motion locked and switches off after `linux_lost_poweroff_min`.

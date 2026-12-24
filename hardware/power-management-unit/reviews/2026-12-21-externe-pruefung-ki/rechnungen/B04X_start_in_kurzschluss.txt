@@ -1,0 +1,68 @@
+Foster-Netz ['0.86 mK/W', '1.79 mK/W', '4.89 mK/W', '12.13 mK/W', '11.86 mK/W', '50.29 mK/W', '14.34 mK/W'] Restfehler 0.079
+Transfer 25 °C: 20 A 4.15 V, 120 A 4.64 V; 175 °C: 20 A 3.54 V, 120 A 4.28 V
+SOA PSMN1R0-100ASF bei 42 V: 100 us 251 A, 1 ms 20.4 A, 10 ms 7.5 A; ASE: 251 / 100.6 / 42.6 A
+SCP-Schwelle min/typ/max: 102.3 / 120.3 / 134.1 A
+
+Start in Kurzschluss 5 mOhm, Tmb 25 °C
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), drei gleiche FETs           Isumme 120.8 A | FET  40.3 A bei 34.1 V | E 0.392 J | t_eq   286 us | SOA  109.4 A | Ausnutzung 0.37 | Tj  52 °C | Auslösung 5.68 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), Vth-Unterschied 0,1 V       Isumme 120.7 A | FET  56.7 A bei 34.1 V | E 0.585 J | t_eq   303 us | SOA  103.4 A | Ausnutzung 0.55 | Tj  64 °C | Auslösung 5.77 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,2 V                       Isumme 120.7 A | FET  74.7 A bei 34.1 V | E 0.797 J | t_eq   313 us | SOA  100.1 A | Ausnutzung 0.75 | Tj  78 °C | Auslösung 5.84 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,3 V                       Isumme 120.5 A | FET  89.5 A bei 34.1 V | E 0.985 J | t_eq   323 us | SOA   97.0 A | Ausnutzung 0.92 | Tj  89 °C | Auslösung 5.89 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,5 V                       Isumme 120.4 A | FET 109.8 A bei 34.1 V | E 1.262 J | t_eq   337 us | SOA   92.9 A | Ausnutzung 1.18 | Tj 105 °C | Auslösung 5.95 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), ein FET trägt alles         Isumme 120.8 A | FET 120.8 A bei 34.1 V | E 1.434 J | t_eq   348 us | SOA   90.0 A | Ausnutzung 1.34 | Tj 114 °C | Auslösung 5.99 ms
+  langsam (39 uA, Ciss max, SCP max, 20 mOhm), 0,2 V                 Isumme 134.4 A | FET  87.5 A bei 38.6 V | E 1.554 J | t_eq   460 us | SOA   55.1 A | Ausnutzung 1.59 | Tj 105 °C | Auslösung 11.39 ms
+  schnell (75 uA, Ciss min, SCP min, 100 mOhm), 0,2 V                Isumme 102.9 A | FET  61.7 A bei 31.1 V | E 0.368 J | t_eq   191 us | SOA  183.1 A | Ausnutzung 0.34 | Tj  58 °C | Auslösung 2.62 ms
+  langsam (39 uA, Ciss max, SCP max, 20 mOhm), ein FET trägt alles   Isumme 134.3 A | FET 134.3 A bei 38.6 V | E 2.694 J | t_eq   520 us | SOA   48.5 A | Ausnutzung 2.77 | Tj 154 °C | Auslösung 11.63 ms
+  schnell (75 uA, Ciss min, SCP min, 100 mOhm), ein FET trägt alles  Isumme 102.6 A | FET 102.6 A bei 31.2 V | E 0.653 J | t_eq   204 us | SOA  172.2 A | Ausnutzung 0.60 | Tj  82 °C | Auslösung 2.69 ms
+
+Start in Kurzschluss 5 mOhm, Tmb 60 °C
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), drei gleiche FETs           Isumme 120.6 A | FET  40.2 A bei 34.1 V | E 0.435 J | t_eq   318 us | SOA   75.5 A | Ausnutzung 0.53 | Tj  88 °C | Auslösung 5.51 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), Vth-Unterschied 0,1 V       Isumme 120.8 A | FET  54.7 A bei 34.1 V | E 0.620 J | t_eq   333 us | SOA   72.1 A | Ausnutzung 0.76 | Tj  99 °C | Auslösung 5.59 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,2 V                       Isumme 120.7 A | FET  70.5 A bei 34.1 V | E 0.829 J | t_eq   345 us | SOA   69.6 A | Ausnutzung 1.01 | Tj 111 °C | Auslösung 5.67 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,3 V                       Isumme 120.5 A | FET  84.2 A bei 34.1 V | E 1.025 J | t_eq   357 us | SOA   67.2 A | Ausnutzung 1.25 | Tj 123 °C | Auslösung 5.72 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,5 V                       Isumme 120.7 A | FET 105.4 A bei 34.1 V | E 1.343 J | t_eq   374 us | SOA   64.3 A | Ausnutzung 1.64 | Tj 140 °C | Auslösung 5.80 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), ein FET trägt alles         Isumme 120.6 A | FET 120.6 A bei 34.1 V | E 1.605 J | t_eq   390 us | SOA   61.6 A | Ausnutzung 1.96 | Tj 153 °C | Auslösung 5.86 ms
+  langsam (39 uA, Ciss max, SCP max, 20 mOhm), 0,2 V                 Isumme 134.5 A | FET  82.1 A bei 38.6 V | E 1.645 J | t_eq   519 us | SOA   37.2 A | Ausnutzung 2.20 | Tj 138 °C | Auslösung 11.06 ms
+  schnell (75 uA, Ciss min, SCP min, 100 mOhm), 0,2 V                Isumme 102.5 A | FET  58.3 A bei 31.2 V | E 0.374 J | t_eq   206 us | SOA  130.8 A | Ausnutzung 0.45 | Tj  92 °C | Auslösung 2.55 ms
+  langsam (39 uA, Ciss max, SCP max, 20 mOhm), ein FET trägt alles   Isumme 134.2 A | FET 134.2 A bei 38.6 V | E 3.092 J | t_eq   597 us | SOA   32.2 A | Ausnutzung 4.17 | Tj 197 °C | Auslösung 11.38 ms
+  schnell (75 uA, Ciss min, SCP min, 100 mOhm), ein FET trägt alles  Isumme 102.3 A | FET 102.3 A bei 31.2 V | E 0.712 J | t_eq   223 us | SOA  121.1 A | Ausnutzung 0.84 | Tj 118 °C | Auslösung 2.64 ms
+
+Start in Kurzschluss 5 mOhm, Tmb 90 °C
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), drei gleiche FETs           Isumme 120.7 A | FET  40.2 A bei 34.1 V | E 0.474 J | t_eq   345 us | SOA   51.4 A | Ausnutzung 0.78 | Tj 119 °C | Auslösung 5.36 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), Vth-Unterschied 0,1 V       Isumme 120.6 A | FET  53.3 A bei 34.1 V | E 0.650 J | t_eq   358 us | SOA   49.6 A | Ausnutzung 1.07 | Tj 129 °C | Auslösung 5.45 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,2 V                       Isumme 120.7 A | FET  67.4 A bei 34.1 V | E 0.859 J | t_eq   374 us | SOA   47.5 A | Ausnutzung 1.42 | Tj 141 °C | Auslösung 5.52 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,3 V                       Isumme 120.7 A | FET  80.5 A bei 34.1 V | E 1.058 J | t_eq   385 us | SOA   46.1 A | Ausnutzung 1.75 | Tj 152 °C | Auslösung 5.58 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), 0,5 V                       Isumme 120.6 A | FET 100.9 A bei 34.1 V | E 1.400 J | t_eq   407 us | SOA   43.7 A | Ausnutzung 2.31 | Tj 169 °C | Auslösung 5.67 ms
+  typ (55 uA, Ciss typ, 120 A, 60 mOhm), ein FET trägt alles         Isumme 120.7 A | FET 120.7 A bei 34.1 V | E 1.757 J | t_eq   427 us | SOA   41.6 A | Ausnutzung 2.90 | Tj 186 °C | Auslösung 5.75 ms
+  langsam (39 uA, Ciss max, SCP max, 20 mOhm), 0,2 V                 Isumme 134.3 A | FET  78.1 A bei 38.6 V | E 1.707 J | t_eq   567 us | SOA   25.1 A | Ausnutzung 3.11 | Tj 167 °C | Auslösung 10.77 ms
+  schnell (75 uA, Ciss min, SCP min, 100 mOhm), 0,2 V                Isumme 102.8 A | FET  56.3 A bei 31.2 V | E 0.383 J | t_eq   218 us | SOA   91.6 A | Ausnutzung 0.62 | Tj 122 °C | Auslösung 2.48 ms
+  langsam (39 uA, Ciss max, SCP max, 20 mOhm), ein FET trägt alles   Isumme 134.1 A | FET 134.1 A bei 38.6 V | E 3.433 J | t_eq   664 us | SOA   21.3 A | Ausnutzung 6.30 | Tj 232 °C | Auslösung 11.16 ms
+  schnell (75 uA, Ciss min, SCP min, 100 mOhm), ein FET trägt alles  Isumme 102.5 A | FET 102.5 A bei 31.2 V | E 0.768 J | t_eq   240 us | SOA   83.5 A | Ausnutzung 1.23 | Tj 150 °C | Auslösung 2.59 ms
+
+Start auf 4337 uF (Q7/Q8 durchlegiert), Tmb 25 °C
+  typ, drei gleiche FETs                                             Isumme 114.9 A | FET  33.2 A bei 26.7 V | E 0.883 J | t_eq   997 us | SOA   53.0 A | Ausnutzung 0.63 | Tj  50 °C | keine Auslösung, Bus 34.7 V
+  langsam, drei gleiche FETs                                         Isumme  95.9 A | FET  28.9 A bei 27.5 V | E 1.126 J | t_eq  1418 us | SOA   41.8 A | Ausnutzung 0.69 | Tj  51 °C | keine Auslösung, Bus 39.2 V
+  typ, 0,2 V                                                         Isumme 113.0 A | FET  60.2 A bei 27.0 V | E 1.683 J | t_eq  1035 us | SOA   50.6 A | Ausnutzung 1.19 | Tj  71 °C | keine Auslösung, Bus 34.8 V
+  langsam, 0,2 V                                                     Isumme  93.4 A | FET  54.2 A bei 28.5 V | E 2.245 J | t_eq  1455 us | SOA   38.4 A | Ausnutzung 1.41 | Tj  76 °C | keine Auslösung, Bus 39.2 V
+  typ, ein FET trägt alles                                           Isumme 107.7 A | FET  91.9 A bei 27.0 V | E 2.727 J | t_eq  1098 us | SOA   49.1 A | Ausnutzung 1.87 | Tj  98 °C | keine Auslösung, Bus 35.4 V
+  langsam, ein FET trägt alles                                       Isumme  88.9 A | FET  78.3 A bei 28.4 V | E 3.411 J | t_eq  1534 us | SOA   37.5 A | Ausnutzung 2.09 | Tj 100 °C | keine Auslösung, Bus 39.5 V
+
+Start auf 4337 uF (Q7/Q8 durchlegiert), Tmb 60 °C
+  typ, drei gleiche FETs                                             Isumme 111.7 A | FET  32.0 A bei 26.6 V | E 0.894 J | t_eq  1050 us | SOA   39.8 A | Ausnutzung 0.80 | Tj  84 °C | keine Auslösung, Bus 34.7 V
+  langsam, drei gleiche FETs                                         Isumme  91.2 A | FET  27.3 A bei 27.0 V | E 1.134 J | t_eq  1539 us | SOA   31.9 A | Ausnutzung 0.86 | Tj  85 °C | keine Auslösung, Bus 39.3 V
+  typ, 0,2 V                                                         Isumme 109.9 A | FET  54.5 A bei 27.3 V | E 1.610 J | t_eq  1082 us | SOA   37.1 A | Ausnutzung 1.47 | Tj 103 °C | keine Auslösung, Bus 34.8 V
+  langsam, 0,2 V                                                     Isumme  89.1 A | FET  48.6 A bei 28.1 V | E 2.132 J | t_eq  1562 us | SOA   29.2 A | Ausnutzung 1.67 | Tj 106 °C | keine Auslösung, Bus 39.3 V
+  typ, ein FET trägt alles                                           Isumme 104.1 A | FET  87.8 A bei 27.0 V | E 2.764 J | t_eq  1166 us | SOA   36.6 A | Ausnutzung 2.40 | Tj 131 °C | keine Auslösung, Bus 35.5 V
+  langsam, ein FET trägt alles                                       Isumme  84.0 A | FET  73.7 A bei 28.1 V | E 3.434 J | t_eq  1656 us | SOA   28.3 A | Ausnutzung 2.61 | Tj 132 °C | keine Auslösung, Bus 39.6 V
+
+Start auf 4337 uF (Q7/Q8 durchlegiert), Tmb 90 °C
+  typ, drei gleiche FETs                                             Isumme 109.1 A | FET  31.3 A bei 26.4 V | E 0.903 J | t_eq  1095 us | SOA   29.3 A | Ausnutzung 1.07 | Tj 114 °C | keine Auslösung, Bus 34.8 V
+  langsam, drei gleiche FETs                                         Isumme  87.6 A | FET  25.5 A bei 27.3 V | E 1.140 J | t_eq  1638 us | SOA   22.2 A | Ausnutzung 1.14 | Tj 114 °C | keine Auslösung, Bus 39.3 V
+  typ, 0,2 V                                                         Isumme 107.6 A | FET  51.8 A bei 26.9 V | E 1.561 J | t_eq  1122 us | SOA   27.9 A | Ausnutzung 1.86 | Tj 131 °C | keine Auslösung, Bus 34.9 V
+  langsam, 0,2 V                                                     Isumme  86.0 A | FET  44.3 A bei 27.9 V | E 2.052 J | t_eq  1659 us | SOA   21.2 A | Ausnutzung 2.09 | Tj 133 °C | keine Auslösung, Bus 39.4 V
+  typ, ein FET trägt alles                                           Isumme 101.1 A | FET  85.2 A bei 26.8 V | E 2.794 J | t_eq  1223 us | SOA   26.8 A | Ausnutzung 3.18 | Tj 160 °C | keine Auslösung, Bus 35.6 V
+  langsam, ein FET trägt alles                                       Isumme  80.5 A | FET  71.2 A bei 27.5 V | E 3.450 J | t_eq  1765 us | SOA   21.2 A | Ausnutzung 3.35 | Tj 160 °C | keine Auslösung, Bus 39.6 V
+
+Gegenprobe PSMN1R0-100ASE (nur SOA getauscht), typ, Kurzschluss
+  Tmb 25, ein FET trägt alles                                        Isumme 120.8 A | FET 120.8 A bei 34.1 V | E 1.434 J | t_eq   348 us | SOA  188.6 A | Ausnutzung 0.64 | Tj 114 °C | Auslösung 5.99 ms
+  Tmb 90, ein FET trägt alles                                        Isumme 120.7 A | FET 120.7 A bei 34.1 V | E 1.757 J | t_eq   427 us | SOA   98.5 A | Ausnutzung 1.23 | Tj 186 °C | Auslösung 5.75 ms

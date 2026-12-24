@@ -1,0 +1,28 @@
+== Sofort-Stopps ==
+  MOTION_STOP_NOW                                            Zustand LOCKED            neue Einträge im Flash 0:
+  Linux-Zustand wechselt auf FAULT (Lebenszeichen gültig)   Zustand LOCKED            neue Einträge im Flash 0:
+  Linux-Zustand wechselt auf SELF_TEST                       Zustand LOCKED            neue Einträge im Flash 0:
+  Linux-Zustand wechselt auf BOOTING                         Zustand LOCKED            neue Einträge im Flash 0:
+  Lebenszeichen fällt aus                                   Zustand LOCKED            neue Einträge im Flash 1: HEARTBEAT_LOST(0)
+  Not-Halt öffnet                                           Zustand LOCKED            neue Einträge im Flash 1: PERMIT_LOOP_OPEN(0)
+  MOTION_FLT_N low                                           Zustand LOCKED            neue Einträge im Flash 1: HW_MOTION_OVERCURRENT(0)
+== Wert (Ursache) nur im CAN-Rahmen, nicht im Flash ==
+  UPDATE_FAILED (5 Prüfsumme), (2 Zeit), UPDATE_ROLLED_BACK Zustand LOCKED            neue Einträge im Flash 3: UPDATE_FAILED(5) UPDATE_FAILED(2) UPDATE_ROLLED_BACK(258)
+      Flash-Eintrag 5: Code UPDATE_FAILED, Stufe 1, Bytes 16-31: 40 9c c8 00 3d 9c 00 00 00 00 5e 01 5e 01 2c 01
+      Flash-Eintrag 6: Code UPDATE_FAILED, Stufe 1, Bytes 16-31: 40 9c c8 00 3d 9c 00 00 00 00 5e 01 5e 01 2c 01
+      Flash-Eintrag 7: Code UPDATE_ROLLED_BACK, Stufe 1, Bytes 16-31: 40 9c c8 00 3d 9c 00 00 00 00 5e 01 5e 01 2c 01
+== LATCH_CLEARED: 1 = Latch ließ sich nicht setzen, 2 = von der Hardware gelöscht ==
+  Freigabe, während WDO low ist                             Zustand LOCKED            neue Einträge im Flash 1: LATCH_CLEARED(1)
+      Flash-Eintrag 5: Code LATCH_CLEARED, Stufe 2, Bytes 16-31: 40 9c c8 00 3d 9c 00 00 00 00 5e 01 5e 01 2c 01
+  WDO löscht das Latch im Betrieb                           Zustand LOCKED            neue Einträge im Flash 1: LATCH_CLEARED(2)
+      Flash-Eintrag 5: Code LATCH_CLEARED, Stufe 2, Bytes 16-31: 40 9c c8 00 3d 9c 3d 9c 00 00 5e 01 5e 01 2c 01
+== Neustart nach Absturz und normales Einschalten ==
+      Flash-Eintrag 5: Code POWER_ON, Stufe 0, Bytes 16-31: ff ff ff 7f ff ff ff ff ff 7f ff 7f ff 7f ff 7f
+      POWER_ON Wert im CAN-Rahmen: 0 (Neustartgrund wird nie ermittelt)
+== Aufzeichnung (Datenschreiber): Auslöser je Stopp, rec_trigger_severity = 2 ==
+  geplanter Stopp durch Linux (0x02)     Zustand LOCKED   Aufzeichnung: nein
+  Laden beginnt                          Zustand LOCKED   Aufzeichnung: nein
+  SHUTDOWN_REQUEST                       Zustand LOCKED   Aufzeichnung: nein
+  MOTION_STOP_NOW (0x03)                 Zustand LOCKED   Aufzeichnung: nein
+  Linux-Zustand FAULT                    Zustand LOCKED   Aufzeichnung: nein
+  Gegenprobe: Not-Halt öffnet           Zustand LOCKED   Aufzeichnung: ja, Auslöser PERMIT_LOOP_OPEN

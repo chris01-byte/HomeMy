@@ -1,0 +1,218 @@
+===== MESSPUNKTE
+TP1.1   BATT_FUSED_P         (29.0|56.0)
+TP2.1   BATT_SENSED_P        (58.0|90.0)
+TP3.1   MAIN_KELVIN_P        (49.0|96.0)
+      blank    2.36 mm R27.2     MAIN_OV                S  Überspannung gemeldet: Hauptschalter aus
+      blank    2.36 mm R27.1     BATT_SENSED_P          V  Messleitung an anderer Stelle des Akkupfads: Strommessung verfälscht (Kupferabfall geht ein) | Überstromschwellen und Ladezustand verschoben, unbemerkt
+TP4.1   MAIN_KELVIN_N        (49.0|90.8)
+      lackiert 0.40 mm           BATT_SENSED_P          V  Messleitung an anderer Stelle des Akkupfads: Strommessung verfälscht (Kupferabfall geht ein) | Überstromschwellen und Ladezustand verschoben, unbemerkt
+TP5.1   MAIN_COMMON          (84.0|64.0)
+TP6.1   SYS_BUS_P            (102.0|113.0)
+      lackiert 0.40 mm           BATT_N                 E  Kurzschluss hinter dem Hauptschalter: U1 trennt ab 103–133 A und verriegelt; ein Teilkurzschluss unter rund 80 A bleibt stehen (B04X-01)
+TP7.1   MOTION_KELVIN_P      (155.0|96.0)
+      blank    1.30 mm C406.1    MOTION_UVLO            G  42 V auf EN/UVLO (Grenze 20 V) und C406 (6,3 V): U2 bzw. U28/U54 zerstört, Gate-Zustand unbestimmt | Stopp kann versagen
+      blank    1.52 mm C406.2    BATT_N                 E  Kurzschluss hinter dem Hauptschalter, bei Messleitungen über 0,2 mm Bahn (brennt ab): U1 bzw. Leitung trennt | Strommessung Motion danach verloren
+      blank    1.58 mm R35.1     SYS_BUS_P              V  Messabgriff im Laststrompfad: Strommessung und Schwellen verschoben
+TP8.1   MOTION_KELVIN_N      (151.5|90.5)
+      blank    1.82 mm R35.2     MOTION_UVLO            G  42 V auf EN/UVLO (Grenze 20 V) und C406 (6,3 V): U2 bzw. U28/U54 zerstört, Gate-Zustand unbestimmt | Stopp kann versagen
+      blank    2.48 mm R35.1     SYS_BUS_P              V  Messabgriff im Laststrompfad: Strommessung und Schwellen verschoben
+TP9.1   MOTION_COMMON        (163.0|60.0)
+TP10.1  MOTION_BUS_P         (220.0|155.0)
+      lackiert 0.50 mm           DRIVE_N                E  Kurzschluss am Motion-Bus: U2 trennt (57–64 A nach 0,12–0,23 s, 100 A sofort); beim Freigeben auf den bestehenden Schluss werden Q7/Q8 überlastet (B05-01)
+TP11.1  PC_BUCK_IN_P         (40.0|169.0)
+      blank    2.55 mm C21.2     BATT_N                 E  U3 begrenzt und verriegelt: PC aus
+      lackiert 0.56 mm           SYS_BUS_P              V  eFuse überbrückt: Abgang ohne Strom-, Kurzschluss- und Überspannungsbegrenzung, unbemerkt (F04-04)
+TP12.1  LOGIC_BUCK_IN_P      (74.0|176.0)
+      blank    1.43 mm R54.2     BATT_N                 E  U4 begrenzt und verriegelt: 5 V und 3,3 V fallen aus, Hauptpfad geht aus
+      blank    2.43 mm R54.1     LOGIC_OVP              E  startet nicht | im Betrieb entstanden: Grenzwerte überschritten (1): LOGIC_OVP 35.9>5.5 U4.7
+      blank    2.62 mm R53.1     SYS_BUS_P              V  eFuse überbrückt: Abgang ohne Strom-, Kurzschluss- und Überspannungsbegrenzung, unbemerkt (F04-04)
+TP13.1  V5V                  (107.0|157.0)
+      blank    1.14 mm R218.2    ESP_CHIP_EN            V  ESP-Reset öffnet Motion-Gate nicht | Grenzwerte überschritten (1): ESP_CHIP_EN 5.0>3.9 U10.3
+      blank    2.72 mm R218.1    SW_RESET_N             S  keine Schutzfunktion verletzt
+TP14.1  V3V3                 (198.0|201.0)
+      blank    1.24 mm C307.1    CHOP_NTC               S  laesst sich nicht freigeben
+      blank    2.18 mm C307.2    CHOP_GND               S  Versorgung der Logik fällt aus: Motion-Gate öffnet, Hauptpfad geht über den Einbruchsspeicher aus
+TP15.1  BATT_N               (104.0|124.0)
+TP16.1  LOGIC_GND            (146.0|185.0)
+TP17.1  AON_3V3              (91.0|213.0)
+TP18.1  AON_WAKE_EN          (126.0|181.0)
+TP19.1  MAIN_FAULT_N         (143.0|181.0)
+      blank    1.14 mm R258.1    MOTION_IMON_ADC        S  startet nicht
+      blank    2.72 mm R258.2    LOGIC_GND              S  startet nicht
+TP20.1  MAIN_TMR             (64.0|113.0)
+      blank    2.40 mm R22.2     MAIN_ILIM_TAIL         V  Haupt-Überstromzeit: Timer erreicht nur 0.03 V (Schutz aus)
+      lackiert 0.50 mm           BATT_N                 V  Haupt-Überstromzeit: Timer erreicht nur 0.00 V (Schutz aus)
+TP21.1  MOTION_GATE_EN       (203.0|111.0)
+      lackiert 0.50 mm           BATT_N                 S  laesst sich nicht freigeben
+TP22.1  MOTION_FLT_N         (180.0|198.0)
+TP23.1  MOTION_TEMP_FLT_N    (191.0|201.0)
+      blank    2.58 mm R235.2    LOGIC_GND              S  laesst sich nicht freigeben
+      lackiert 0.42 mm           PC_EFUSE_FAULT_N       S  keine Schutzfunktion verletzt
+TP24.1  MOTION_TMR           (166.0|113.0)
+      blank    2.55 mm C13.1     MOTION_TEMP_DIODE      S  keine Schutzfunktion verletzt
+      lackiert 0.50 mm           BATT_N                 V  Motion-Überstromzeit: Timer erreicht nur 0.00 V (Schutz aus)
+TP25.1  MOTION_IMON_INPUT    (183.0|122.0)
+      lackiert 0.50 mm           BATT_N                 V  Motion-Strommessung verfälscht (6.67 k statt 7.44 k)
+TP26.1  CHOP_GATE            (233.0|167.0)
+      blank    1.35 mm Q40.2     CHOPPER_N              V  Chopper schaltet bei 44 V nicht ein
+      blank    1.89 mm R305.2    CHOP_HYS_MID           S  keine Schutzfunktion verletzt
+      blank    2.24 mm R318.2    CHOP_DISABLE           S  keine Schutzfunktion verletzt
+TP27.1  CHOP_10V             (187.5|171.0)
+      blank    2.30 mm R302.2    CHOP_SENSE_TOP         G  Chopper dauernd ein bei 41,9 V | Chopper schaltet bei 41,9 V nicht aus | CHOP_SENSE 8.741 V statt 2.093 V
+      blank    2.67 mm R302.1    MOTION_BUS_P           E  laesst sich nicht freigeben | Grenzwerte überschritten (2): CHOP_10V 36.0>18.0 U31.2, CHOP_DISABLE 33.2>20.0 U33.5 | Grenzwerte überschritten (2): CHOP_10V 34.7>18.0 U31.2, CHOP_DISABLE 33.2
+TP28.1  CHOP_REF2V5          (198.5|187.0)
+      blank    1.20 mm TP29.1    CHOP_FAULT_N           E  laesst sich nicht freigeben | im Betrieb entstanden: Bank heiss öffnet Motion-Gate nicht | im Betrieb entstanden: Bankfühler offen öffnet Motion-Gate nicht | im Betrieb entstanden: Bankfühle
+TP29.1  CHOP_FAULT_N         (196.0|189.0)
+      blank    1.20 mm TP28.1    CHOP_REF2V5            E  laesst sich nicht freigeben | im Betrieb entstanden: Bank heiss öffnet Motion-Gate nicht | im Betrieb entstanden: Bankfühler offen öffnet Motion-Gate nicht | im Betrieb entstanden: Bankfühle
+TP30.1  CHOP_ACTIVE_N        (218.0|215.0)
+      blank    2.13 mm TP34.1    ESP_MOTION_RESET       S  keine Schutzfunktion verletzt
+      blank    2.47 mm C258.2    LOGIC_GND              S  keine Schutzfunktion verletzt
+      blank    2.76 mm R332.1    MOTION_BUS_P           G  laesst sich nicht freigeben | Überspannung auf der gemeinsamen 3,3-V-Logik (Stoppkette, ESP32), Endzustand unbestimmt | Grenzwerte überschritten (39): MOTION_FLT_N 9.0>6.5 U28.1, MOTION_TEMP
+      lackiert 0.34 mm           MAIN_FAULT_ESP_N       S  keine Schutzfunktion verletzt
+TP31.1  CAN_TX               (138.0|247.0)
+TP32.1  CAN_RX               (183.0|249.0)
+TP33.1  ESP_MAIN_HOLD        (216.0|256.0)
+      lackiert 0.50 mm           TEMP_MAIN_ADC          S  keine Schutzfunktion verletzt
+TP34.1  ESP_MOTION_RESET     (214.0|214.0)
+      blank    1.04 mm R410.2    MAIN_FAULT_ESP_N       S  keine Schutzfunktion verletzt
+      blank    2.13 mm TP30.1    CHOP_ACTIVE_N          S  keine Schutzfunktion verletzt
+      blank    2.84 mm R410.1    MAIN_FAULT_GPIO_N      S  startet nicht
+      lackiert 0.33 mm           BUTTON_INT_N           S  keine Schutzfunktion verletzt
+      lackiert 0.42 mm           I2C_SCL                E  Not-Halt mit RESET=1 unwirksam
+TP35.1  LIFT_24V_SAMPLE      (23.0|225.0)
+      blank    1.49 mm D407.1    PB_CONNECTOR           S  keine Schutzfunktion verletzt
+      blank    2.88 mm D407.2    LOGIC_GND              S  keine Schutzfunktion verletzt
+TP36.1  LIFT_24V_N           (27.0|230.0)
+      blank    2.15 mm J20.1     PB_CONNECTOR           S  keine Schutzfunktion verletzt
+      blank    2.89 mm J20.2     LOGIC_GND              S  keine Schutzfunktion verletzt
+      lackiert 0.24 mm           I2C_SDA                S  keine Schutzfunktion verletzt
+TP37.1  PC_EFUSE_FAULT_N     (35.0|175.0)
+      blank    1.60 mm C20.2     BATT_N                 S  keine Schutzfunktion verletzt
+      blank    1.63 mm U3.2      SYS_BUS_P              S  keine Schutzfunktion verletzt
+      blank    1.71 mm U3.3      unconnected-(U3-B_GATE S  keine Schutzfunktion verletzt
+      blank    1.88 mm U3.4      unconnected-(U3-DRV-Pa S  keine Schutzfunktion verletzt
+      blank    2.36 mm R42.1     PC_UVLO                V  PC_UVLO-Schwelle verschoben: Pin 2.525 V statt 1.791 V
+      blank    2.69 mm U3.24     unconnected-(U3-NC-Pad S  keine Schutzfunktion verletzt
+TP38.1  PC_EFUSE_PGOOD       (39.0|181.0)
+      blank    1.43 mm R40.2     BATT_N                 S  keine Schutzfunktion verletzt
+      blank    1.63 mm U3.7      PC_OVP                 S  keine Schutzfunktion verletzt
+      blank    1.71 mm U3.9      PC_DVDT                S  keine Schutzfunktion verletzt
+      blank    1.88 mm U3.10     PC_ILIM                S  keine Schutzfunktion verletzt
+      blank    2.11 mm U3.11     unconnected-(U3-MODE-P E  MODE und Nachbarpin gekoppelt (PC_EFUSE_PGOOD) | Stromgrenze oder Freigabe verschoben
+      blank    2.40 mm U3.12     PC_SHDN                V  PC_SHDN-Schwelle verschoben: Pin 0.004 V statt 2.726 V | PC_SHDN-Schwelle verschoben: Pin 0.002 V statt 2.726 V
+      blank    2.69 mm U3.6      PC_UVLO                S  keine Schutzfunktion verletzt
+TP39.1  LOGIC_EFUSE_FAULT_N  (85.0|175.0)
+      blank    1.60 mm C25.2     BATT_N                 S  keine Schutzfunktion verletzt
+      blank    1.63 mm U4.2      SYS_BUS_P              S  keine Schutzfunktion verletzt
+      blank    1.71 mm U4.3      unconnected-(U4-B_GATE S  keine Schutzfunktion verletzt
+      blank    1.88 mm U4.4      unconnected-(U4-DRV-Pa S  keine Schutzfunktion verletzt
+      blank    2.36 mm R52.1     LOGIC_UVLO             S  keine Schutzfunktion verletzt
+      blank    2.69 mm U4.24     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+TP40.1  LOGIC_EFUSE_PGOOD    (89.0|171.0)
+      blank    1.63 mm U4.23     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+      blank    1.63 mm U4.24     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+      blank    1.71 mm U4.22     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+      blank    1.88 mm U4.21     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+      blank    1.94 mm C26.2     BATT_N                 S  keine Schutzfunktion verletzt
+      blank    2.11 mm U4.20     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+      blank    2.40 mm U4.19     unconnected-(U4-NC-Pad S  keine Schutzfunktion verletzt
+      blank    2.69 mm U4.1      SYS_BUS_P              S  keine Schutzfunktion verletzt
+===== ERSATZKONTAKTE
+R1.1    MAIN_HGATE           (66.7|39.4)
+      blank    0.80 mm R1.2      Q1_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+      lackiert 0.40 mm           MAIN_COMMON            S  HGATE (55 µA) wird festgehalten: Hauptschalter geht nicht ein bzw. aus | geht aus
+R2.1    MAIN_HGATE           (66.7|64.4)
+      blank    0.80 mm R2.2      Q2_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+      lackiert 0.40 mm           MAIN_COMMON            S  HGATE (55 µA) wird festgehalten: Hauptschalter geht nicht ein bzw. aus | geht aus
+R3.1    MAIN_HGATE           (66.6|89.4)
+      blank    0.80 mm R3.2      Q3_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+      lackiert 0.40 mm           MAIN_COMMON            S  HGATE (55 µA) wird festgehalten: Hauptschalter geht nicht ein bzw. aus | geht aus
+R4.1    MAIN_DGATE           (83.4|22.4)
+      blank    0.80 mm R4.2      Q4_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+R5.1    MAIN_DGATE           (83.4|47.4)
+      blank    0.80 mm R5.2      Q5_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+R6.1    MAIN_DGATE           (83.4|72.4)
+      blank    0.80 mm R6.2      Q6_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+R34.1   MOTION_PU            (176.1|110.0)
+      blank    0.80 mm R34.2     MOTION_GATE_DRIVE      E  R34 (180 kΩ) überbrückt: keine Einschaltrampe | Einschaltstoß in rund 1,4 mF löst den Kurzschlussschutz aus
+      lackiert 0.40 mm           BATT_N                 S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+R34.2   MOTION_GATE_DRIVE    (177.9|110.0)
+      blank    0.80 mm R34.1     MOTION_PU              E  R34 (180 kΩ) überbrückt: keine Einschaltrampe | Einschaltstoß in rund 1,4 mF löst den Kurzschlussschutz aus
+      lackiert 0.40 mm           BATT_N                 S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+R7.1    MOTION_GATE_DRIVE    (161.6|44.4)
+      blank    0.80 mm R7.2      Q7_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+      lackiert 0.40 mm           MOTION_COMMON          S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+R8.1    MOTION_GATE_DRIVE    (161.7|79.4)
+      blank    0.80 mm R8.2      Q8_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+      lackiert 0.40 mm           MOTION_COMMON          S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+R9.1    MOTION_GATE_DRIVE    (178.3|27.4)
+      blank    0.80 mm R9.2      Q9_G                   S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+R10.1   MOTION_GATE_DRIVE    (178.3|62.4)
+      blank    0.80 mm R10.2     Q10_G                  S  Gate-Widerstand 10 Ω überbrückt: Schwingneigung, sonst keine Wirkung
+C9.1    MOTION_BST           (177.5|102.0)
+      blank    0.87 mm R30.1     MOTION_KELVIN_P        G  BST gegen SRC 36–42 V (Grenze 16 V): U2 zerstört, Gate-Zustand unbestimmt (TI: 13 % „Gate stuck high“)
+      blank    1.80 mm C9.2      MOTION_COMMON          S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+C9.2    MOTION_COMMON        (180.5|102.0)
+      blank    0.87 mm R30.1     MOTION_KELVIN_P        G  Q7/Q8 überbrückt: Motion-Bus über Bodydioden Q9/Q10 ohne Freigabe unter Spannung (Strom durch 0,2-mm-Messleitung, sie überhitzt) | kein Stopp öffnet den Bus; Schalterprüfung der Firmware mel
+      blank    1.80 mm C9.1      MOTION_BST             S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+C29.1   MOTION_BST           (177.5|106.0)
+      blank    1.80 mm C29.2     MOTION_COMMON          S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+      lackiert 0.40 mm           BATT_N                 S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+C29.2   MOTION_COMMON        (180.5|106.0)
+      blank    1.80 mm C29.1     MOTION_BST             S  Motion-Gate lässt sich nicht öffnen; Rampe wird nicht erreicht, Firmware sperrt
+      lackiert 0.40 mm           BATT_N                 E  Kurzschluss hinter Q7/Q8: U2 trennt (100 A), Latch gelöscht
+R262.1  WAKE_RAW_EN          (88.0|200.9)
+      blank    0.80 mm R262.2    MAIN_CAPTURE_RC        S  startet nicht
+R213.2  WAKE_KILL            (116.9|222.0)
+      blank    0.80 mm R213.1    KILL_HOLD_OR           S  keine Schutzfunktion verletzt
+      lackiert 0.35 mm           SW_POWER_CLK           V  startet nicht | im Betrieb entstanden: Hauptpfad bleibt bei totem ESP32 ein | im Betrieb entstanden: Firmware kann Hauptpfad nicht abschalten
+R218.1  SW_RESET_N           (103.1|155.0)
+      blank    0.80 mm R218.2    ESP_CHIP_EN            S  keine Schutzfunktion verletzt
+R240.1  MOTION_ARMED         (199.1|215.0)
+      blank    0.80 mm R240.2    MOTION_ARMED_SENSE     S  keine Schutzfunktion verletzt
+R233.2  ESP_WDO_N            (218.0|235.1)
+      blank    0.76 mm D401.1    MOTION_PERMIT_CONNECTO S  keine Schutzfunktion verletzt
+      blank    0.80 mm R233.1    V3V3                   V  Freigabe trotz abgelaufenem Watchdog | Watchdog öffnet Motion-Gate nicht
+R236.1  ESP_WDI              (218.0|241.9)
+      blank    0.80 mm R236.2    LOGIC_GND              S  keine Schutzfunktion verletzt
+R402.1  MOTION_PERMIT        (198.5|227.5)
+      blank    0.80 mm R402.2    MOTION_PERMIT_SENSE    S  keine Schutzfunktion verletzt
+J14.1   CHOP_NTC             (269.0|212.0)
+J14.2   CHOP_GND             (269.0|206.9)
+      blank    1.83 mm D410.1    CHOP_NTC               S  laesst sich nicht freigeben
+J12.2   CHOP_DRAIN           (269.0|154.9)
+U22.1   STARTUP_GRANT        (106.9|218.1)
+      blank    0.35 mm U22.2     ESP_MAIN_HOLD_AON      S  startet nicht
+      blank    0.95 mm U22.5     AON_3V3                S  Ruhestrom 3556 µA | startet nicht
+      blank    1.30 mm U22.3     LOGIC_GND              S  startet nicht
+      blank    1.73 mm U22.4     KILL_HOLD_OR           S  startet nicht
+Q20.1   MAIN_FAULT_LATCHED   (144.1|215.0)
+      blank    0.66 mm Q20.3     WAKE_KILL              S  startet nicht
+      blank    1.30 mm Q20.2     LOGIC_GND              S  Ruhestrom 3561 µA | Ruhestrom 3554 µA | startet nicht
+U50.4   MOTION_CLEAR_N       (179.1|211.0)
+      blank    0.35 mm U50.5     V3V3                   G  Freigabe trotz offener Not-Halt-Schleife | Freigabe trotz abgelaufenem Watchdog | Not-Halt öffnet Motion-Gate nicht (Firmware sieht ihn) | Watchdog öffnet Motion-Gate nicht | Motion-Überstro
+      blank    0.95 mm U50.3     MOTION_FAULTS_OK       G  Freigabe trotz offener Not-Halt-Schleife | Freigabe trotz abgelaufenem Watchdog | laesst sich nicht freigeben | Not-Halt öffnet Motion-Gate nicht (Firmware sieht ihn) | Watchdog öffnet Motio
+      blank    1.11 mm U50.2     LOGIC_GND              S  laesst sich nicht freigeben
+      blank    1.30 mm U50.6     AON_WAKE_EN            V  startet nicht | im Betrieb entstanden: langer Tastendruck schaltet nicht ab | im Betrieb entstanden: Firmware kann Hauptpfad nicht abschalten | im Betrieb entstanden: Hauptfehler nicht gespe
+      blank    1.73 mm U50.1     MOTION_LOCAL_OK        G  Freigabe trotz offener Not-Halt-Schleife | Freigabe trotz abgelaufenem Watchdog | laesst sich nicht freigeben | Not-Halt öffnet Motion-Gate nicht (Firmware sieht ihn) | Watchdog öffnet Motio
+      lackiert 0.25 mm           CHOP_READY_GPIO_N      S  keine Schutzfunktion verletzt
+R31.1   MOTION_IWRN          (162.0|103.9)
+      blank    0.80 mm R31.2     BATT_N                 V  Motion-Überstromschwelle verstellt: R 0.00 k statt 39.70 k, Vorspannung 0.00 V
+      lackiert 0.22 mm           MOTION_TMR             V  Motion-Überstromschwelle verstellt: R 28.42 k statt 39.70 k, Vorspannung 0.00 V
+R31.2   BATT_N               (162.0|102.1)
+      blank    0.80 mm R31.1     MOTION_IWRN            V  Motion-Überstromschwelle verstellt: R 0.00 k statt 39.70 k, Vorspannung 0.00 V
+      lackiert 0.30 mm           MOTION_TMR             V  Motion-Überstromzeit: Timer erreicht nur 0.00 V (Schutz aus)
+R32.1   MOTION_KELVIN_P      (179.0|93.9)
+      blank    0.80 mm R32.2     MOTION_ISCP            E  Kurzschlussschwelle fällt auf das Minimum: Motion-Gate löst unter Last aus
+      blank    1.91 mm C12.2     MOTION_KELVIN_N        V  Motion-Überstrom (60 A) und Strommessung aus: 0 A angezeigt, unbemerkt
+R32.2   MOTION_ISCP          (179.0|92.1)
+      blank    0.80 mm R32.1     MOTION_KELVIN_P        E  Kurzschlussschwelle fällt auf das Minimum: Motion-Gate löst unter Last aus
+C13.1   MOTION_TEMP_DIODE    (166.0|109.0)
+      blank    0.90 mm C13.2     BATT_N                 S  keine Schutzfunktion verletzt
+C406.1  MOTION_UVLO          (158.0|95.5)
+      blank    0.90 mm C406.2    BATT_N                 E  laesst sich nicht freigeben | MOTION_UVLO-Schwelle verschoben: Pin 0.000 V statt 1.525 V
+      blank    1.30 mm TP7.1     MOTION_KELVIN_P        G  42 V auf EN/UVLO (Grenze 20 V) und C406 (6,3 V): U2 bzw. U28/U54 zerstört, Gate-Zustand unbestimmt | Stopp kann versagen
+C31.1   MOTION_UV_REF        (192.0|100.9)
+      blank    0.90 mm C31.2     LOGIC_GND              V  Unterspannung U5 öffnet Motion-Gate nicht | Unterspannung U5 wird der Firmware nicht gemeldet
+R63.1   MOTION_LATCH_UV_SENSE (203.0|101.9)
+      blank    0.80 mm R63.2     LOGIC_GND              E  laesst sich nicht freigeben | MOTION_LATCH_UV_IN-Schwelle verschoben: Pin 0.000 V statt 1.526 V

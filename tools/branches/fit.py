@@ -31,7 +31,8 @@ from dataclasses import dataclass, field
 
 import yaml
 
-CODE = ("src/", "hardware/arm-body-model/", ".github/workflows/ros-checks.yml")       # what the ROS checks test
+CODE = ("src/", "hardware/arm-body-model/", "firmware/pmu-esp32/", "contracts/hardware/pmu-",
+        ".github/workflows/ros-checks.yml")                                             # what the ROS checks test
 MAY_REPEAT = {"setter", "getter", "deleter", "register", "overload"}                    # decorators of repeated names
 HUNK = re.compile(r"^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n", re.S | re.M)
 

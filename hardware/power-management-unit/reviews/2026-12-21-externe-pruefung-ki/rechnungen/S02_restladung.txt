@@ -1,0 +1,13 @@
+Ersatzwiderstand der festen Entlader am Motion-Bus: 16.3 kOhm; Chopper-Steuerung zieht bei 10 V rund 6.5 mA (typ)
+Fall                                 E(42 V)  I²t-Rest | nur R332 (Ansatz der Unterlage)    | Netzliste, Steuerung lebt (typ)    | Steuerung defekt/ohne Last (ungünstig, C+20 %)
+nur Platine 940 µF                    0.83 J           | bis 5 V:     44 s (+20 %:   53 s)     | bis 12 V   3.4 s, bis 5 V   4.5 s     | bis 12 V   23 s, bis 5 V   39 s
+mit Fahrantrieben 3921 µF             3.46 J           | bis 5 V:    184 s (+20 %:  220 s)     | bis 12 V  14.3 s, bis 5 V  18.8 s     | bis 12 V   96 s, bis 5 V  163 s
+dazu Lift-Wandler 416 µF              3.83 J           | bis 5 V:    203 s (+20 %:  244 s)     | bis 12 V  15.8 s, bis 5 V  20.8 s     | bis 12 V  106 s, bis 5 V  180 s
+dazu Arme, Annahme 12 x 220 µF        6.15 J           | bis 5 V:    327 s (+20 %:  392 s)     | bis 12 V  25.5 s, bis 5 V  33.5 s     | bis 12 V  171 s, bis 5 V  290 s
+
+Entladen von Hand (Fall 4337 µF): 100 Ohm -> I0 = 0,42 A, P0 = 17,6 W, bis 5 V in 0.9 s; 1 kOhm -> P0 = 1,8 W, bis 5 V in 9 s
+Schluss mit Werkzeug (nur Platine): Spitze etwa 1867 A, I²t 37 A²s, Energie 0.8 J
+Schluss mit Werkzeug (mit Antrieben): Spitze etwa 2100 A, I²t 191 A²s, Energie 3.8 J
+
+Systembus: feste Entlader 33.4 kOhm; eigene Kapazität 14,3 µF: bis 5 V 1.0 s; mit 1000 µF Wandlereingang (Annahme, Wandler in Unterspannungssperre) ab 17 V bis 5 V: 42 s
+AN BATT_FUSED_P/BATT_SENSED_P (J1, RSH1, D1, U11, Q1-Q3-Fahnen, TP1-TP4) entlädt nichts: solange der Akku angeschlossen ist, liegen dort dauernd 42 V, auch wenn die PMU aus ist.

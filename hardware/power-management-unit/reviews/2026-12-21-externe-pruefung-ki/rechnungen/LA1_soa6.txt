@@ -1,0 +1,12 @@
+Hauptschalter auf Kurzschluss 5 mOhm am Systembus, Kurzschlussstufe 120 A typ./134 A max., Ciss je Typ aus dem Datenblatt
+  PSMN1R0-100ASF  60 °C | gleich: 41 A, 0.54 J, 0.36 ms, SOA 0.71, 94 °C | 0,25 V Unterschied: 72 A, 0.94 J, 0.36 ms, SOA 1.25, 119 °C | langsam, 0,25 V: 82 A, 1.99 J, 0.64 ms, SOA 2.79, 148 °C | einer allein: 124 A, 1.69 J, 0.38 ms, SOA 2.24, 164 °C | einer allein, langsam: 136 A, 3.35 J, 0.64 ms, SOA 4.68, 207 °C
+  PSMN1R0-100ASE  60 °C | gleich: 40 A, 1.28 J, 0.87 ms, SOA 0.37, 109 °C | 0,25 V Unterschied: 48 A, 1.68 J, 0.96 ms, SOA 0.46, 120 °C | langsam, 0,25 V: 54 A, 3.88 J, 1.90 ms, SOA 0.70, 151 °C | einer allein: 112 A, 4.87 J, 1.19 ms, SOA 1.17, 209 °C | einer allein, langsam: 122 A, 11.22 J, 2.41 ms, SOA 1.74, 284 °C
+  PSMN1R4-100ASE  60 °C | gleich: 41 A, 1.04 J, 0.70 ms, SOA 0.61, 141 °C | 0,25 V Unterschied: 48 A, 1.32 J, 0.75 ms, SOA 0.75, 158 °C | langsam, 0,25 V: 54 A, 3.01 J, 1.47 ms, SOA 1.11, 205 °C | einer allein: 108 A, 3.58 J, 0.91 ms, SOA 1.81, 293 °C | einer allein, langsam: 117 A, 8.11 J, 1.82 ms, SOA 2.60, 398 °C
+  PSMN1R0-100ASF  90 °C | gleich: 41 A, 0.57 J, 0.38 ms, SOA 1.03, 125 °C | 0,25 V Unterschied: 68 A, 0.96 J, 0.39 ms, SOA 1.74, 148 °C | langsam, 0,25 V: 79 A, 2.05 J, 0.68 ms, SOA 3.89, 176 °C | einer allein: 123 A, 1.81 J, 0.40 ms, SOA 3.27, 196 °C | einer allein, langsam: 135 A, 4.12 J, 0.80 ms, SOA 7.89, 253 °C
+  PSMN1R0-100ASE  90 °C | gleich: 40 A, 1.32 J, 0.90 ms, SOA 0.42, 139 °C | 0,25 V Unterschied: 48 A, 1.72 J, 0.98 ms, SOA 0.52, 151 °C | langsam, 0,25 V: 53 A, 4.00 J, 1.96 ms, SOA 0.78, 182 °C | einer allein: 110 A, 4.96 J, 1.24 ms, SOA 1.29, 239 °C | einer allein, langsam: 120 A, 11.35 J, 2.49 ms, SOA 1.91, 312 °C
+  PSMN1R4-100ASE  90 °C | gleich: 41 A, 1.07 J, 0.73 ms, SOA 0.68, 172 °C | 0,25 V Unterschied: 48 A, 1.35 J, 0.77 ms, SOA 0.82, 188 °C | langsam, 0,25 V: 53 A, 3.09 J, 1.53 ms, SOA 1.21, 236 °C | einer allein: 106 A, 3.62 J, 0.94 ms, SOA 1.96, 320 °C | einer allein, langsam: 115 A, 8.17 J, 1.86 ms, SOA 2.80, 424 °C
+Hauptschalter lädt den Pufferzweig (264 uF, 0,17 Ohm), einer trägt alles, 60 °C
+  PSMN1R0-100ASF  Strom 33 A, 0.21 J, SOA 0.22, 71 °C
+  PSMN1R0-100ASE  Strom 25 A, 0.23 J, SOA 0.08, 70 °C
+  PSMN1R4-100ASE  Strom 28 A, 0.22 J, SOA 0.16, 80 °C
+Durchlassverluste bei 50 A, drei parallel, 100 °C (max.): 1R0-ASF/ASE 1,7 mOhm -> 1.4 W zusammen; 1R4-ASE 2,2 mOhm -> 1.8 W zusammen

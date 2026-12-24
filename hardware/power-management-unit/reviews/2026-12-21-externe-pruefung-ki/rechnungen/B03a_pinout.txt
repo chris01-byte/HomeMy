@@ -1,0 +1,67 @@
+== U1    LM74930QRGERQ1 | TI SNOSDF6 (10/2023) S. 3-4 Fig. 5-1/Tab. 5-1; RGE0024T S. 39-41
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 3.800 (Hersteller 3.800), Raster 0.50 (0.50), Pad 0.600 x 0.250 (0.60 x 0.25), Lochabstand Pad-Pad 0.25
+   Loetkehle min/max: Zehe +0.15/+0.25  Ferse -0.15/+0.15  Seite -0.02/+0.02 mm
+   EP [(2.1, 2.1, 'F.Cu')] Netz unconnected-(U1-EP_FLOAT-Pad25), Hersteller (2.1, 2.1)
+== U2    TPS48110AQDGXRQ1 | TI SLUSEE5E (4/2026) S. 5-6 Fig. 5-1/Tab. 5-1; DGX0019A S. 47-49
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.400 (Hersteller 4.400), Raster 0.50 (0.50), Pad 1.450 x 0.300 (1.45 x 0.30), Lochabstand Pad-Pad 0.20
+   Loetkehle min/max: Zehe +0.38/+0.58  Ferse +0.18/+0.67  Seite +0.01/+0.07 mm
+== U3    TPS26631RGER | TI SLVSE94G (6/2024) S. 3-4 Fig. 5-1/Tab. 5-1; RGE0024H S. 52-54
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.000 (Hersteller 3.825), Raster 0.50 (0.50), Pad 0.750 x 0.250 (0.58 x 0.24), Lochabstand Pad-Pad 0.25
+   Loetkehle min/max: Zehe +0.33/+0.43  Ferse -0.16/+0.14  Seite -0.02/+0.04 mm
+   EP [(2.7, 2.7, 'F.Cu')] Netz BATT_N, Hersteller (2.7, 2.7)
+== U4    TPS26631RGER | TI SLVSE94G (6/2024) S. 3-4 Fig. 5-1/Tab. 5-1; RGE0024H S. 52-54
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.000 (Hersteller 3.825), Raster 0.50 (0.50), Pad 0.750 x 0.250 (0.58 x 0.24), Lochabstand Pad-Pad 0.25
+   Loetkehle min/max: Zehe +0.33/+0.43  Ferse -0.16/+0.14  Seite -0.02/+0.04 mm
+   EP [(2.7, 2.7, 'F.Cu')] Netz BATT_N, Hersteller (2.7, 2.7)
+== U5    TLV3011BIDBVR | TI SBOS300C (4/2023) S. 3 Fig. 5-1/Tab. 5-1; DBV0006A S. 37-39
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.274 (Hersteller 2.600), Raster 0.95 (0.95), Pad 1.325 x 0.600 (1.10 x 0.60), Lochabstand Pad-Pad 0.35
+   Loetkehle min/max: Zehe +0.30/+0.50  Ferse +0.23/+0.73  Seite +0.05/+0.17 mm
+== U11   INA228AIDGSR | TI SLYS021A (5/2022) S. 3 Fig. 5-1/Tab. 5-1; DGS0010A S. 45-47
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.200 (Hersteller 4.400), Raster 0.50 (0.50), Pad 1.500 x 0.300 (1.45 x 0.30), Lochabstand Pad-Pad 0.20
+   Loetkehle min/max: Zehe +0.33/+0.48  Ferse +0.32/+0.77  Seite +0.01/+0.06 mm
+== U13   TCAN1042HGVDRQ1 | TI SLLSES9D (10/2021) S. 5 Fig. 6-3 (D, HGV)/Tab. 6-1; D0008A S. 48-50
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.950 (Hersteller 5.400), Raster 1.27 (1.27), Pad 1.950 x 0.600 (1.55 x 0.60), Lochabstand Pad-Pad 0.67
+   Loetkehle min/max: Zehe +0.35/+0.55  Ferse +0.13/+1.19  Seite +0.04/+0.14 mm
+== U15   LT3014BIS5#TRPBF | Linear 3014bfa (LT 0508 REV A) S. 2 (S5), S. 11 DWG 05-08-1635
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.274 (Hersteller 2.620), Raster 0.95 (0.95), Pad 1.325 x 0.600 (1.22 x 0.62), Lochabstand Pad-Pad 0.35
+   Loetkehle min/max: Zehe +0.40/+0.40  Ferse +0.43/+0.63  Seite +0.07/+0.15 mm
+== U16   LTC2954ITS8-1#TRPBF | Linear 2954fa S. 2 (TS8), S. 15 DWG 05-08-1637 (Kopie datasheetarchive)
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.274 (Hersteller 2.620), Raster 0.65 (0.65), Pad 1.325 x 0.450 (1.22 x 0.52), Lochabstand Pad-Pad 0.20
+   Loetkehle min/max: Zehe +0.40/+0.40  Ferse +0.43/+0.63  Seite +0.05/+0.12 mm
+== U21   LTC6993IS6-1#TRPBF | Linear 69931234fb S. 2 (S6), S. 24 DWG 05-08-1636
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.274 (Hersteller 2.620), Raster 0.95 (0.95), Pad 1.325 x 0.600 (1.22 x 0.62), Lochabstand Pad-Pad 0.35
+   Loetkehle min/max: Zehe +0.40/+0.40  Ferse +0.43/+0.63  Seite +0.07/+0.15 mm
+== U30   TPS7A4001DGNR | TI SBVS162B (7/2015) S. 3; DGN0008B (4218837/B 3/2025) S. 21-23
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.400 (Hersteller 4.400), Raster 0.65 (0.65), Pad 1.450 x 0.450 (1.40 x 0.45), Lochabstand Pad-Pad 0.20
+   Loetkehle min/max: Zehe +0.40/+0.55  Ferse +0.20/+0.65  Seite +0.04/+0.10 mm
+   EP [(1.6, 2.94, 'B.Cu'), (2.0, 3.0, 'F.Cu')] Netz CHOP_GND, Hersteller (2.0, 3.0)
+== U31   REF5025IDR | TI SBOS410O (10/2025) S. 4 Fig. 5-1 (REF50xxI); D0008A S. 46-48
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 4.950 (Hersteller 5.400), Raster 1.27 (1.27), Pad 1.950 x 0.600 (1.55 x 0.60), Lochabstand Pad-Pad 0.67
+   Loetkehle min/max: Zehe +0.35/+0.55  Ferse +0.13/+1.19  Seite +0.04/+0.14 mm
+== U32   LM339BIPWR | TI SLCS006Z (5/2025) S. 4 Fig. 5-1/Tab. 5-1 (Fussnote 1: Kanalnamen 1/2 vertauscht je Hersteller); PW0014A S. 45-47
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 5.724 (Hersteller 5.800), Raster 0.65 (0.65), Pad 1.475 x 0.400 (1.50 x 0.45), Lochabstand Pad-Pad 0.25
+   Loetkehle min/max: Zehe +0.30/+0.50  Ferse +0.23/+0.68  Seite +0.05/+0.12 mm
+== U33   UCC27511DBVR | TI SLUSAW9F (11/2014) S. 5-6 (DBV); DBV0006A S. 37-39
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.274 (Hersteller 2.600), Raster 0.95 (0.95), Pad 1.325 x 0.600 (1.10 x 0.60), Lochabstand Pad-Pad 0.35
+   Loetkehle min/max: Zehe +0.30/+0.50  Ferse +0.23/+0.73  Seite +0.05/+0.17 mm
+== U34   VOS618A-3T | Vishay 83465 Rev. 1.6 S. 1 (Pinbild), S. 7
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 6.250 (Hersteller 6.250), Raster 1.27 (1.27), Pad 1.650 x 0.600 (1.25 x 0.90), Lochabstand Pad-Pad 0.67
+   Loetkehle min/max: Zehe +0.35/+0.80  Ferse +0.35/+0.80  Seite +0.05/+0.15 mm
+== U35   VOS618A-3T | Vishay 83465 Rev. 1.6 S. 1 (Pinbild), S. 7
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 6.250 (Hersteller 6.250), Raster 1.27 (1.27), Pad 1.650 x 0.600 (1.25 x 0.90), Lochabstand Pad-Pad 0.67
+   Loetkehle min/max: Zehe +0.35/+0.80  Ferse +0.35/+0.80  Seite +0.05/+0.15 mm
+== U36   TPS3808G01DBVR | TI SBVS050N (8/2026) S. 4 Fig. 5-1 (DBV); DBV0006A S. 36-38
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.274 (Hersteller 2.600), Raster 0.95 (0.95), Pad 1.325 x 0.600 (1.10 x 0.60), Lochabstand Pad-Pad 0.35
+   Loetkehle min/max: Zehe +0.30/+0.50  Ferse +0.23/+0.73  Seite +0.05/+0.17 mm
+== U51   TPS3431SDRBR | TI SNVSB66A (10/2021) S. 3; DRB0008A S. 28-30
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 2.800 (Hersteller 2.800), Raster 0.65 (0.65), Pad 0.600 x 0.310 (0.60 x 0.31), Lochabstand Pad-Pad 0.34
+   Loetkehle min/max: Zehe +0.15/+0.25  Ferse -0.15/+0.15  Seite -0.03/+0.03 mm
+   EP [(1.5, 1.75, 'F.Cu')] Netz LOGIC_GND, Hersteller (1.5, 1.75)
+== U400  VOS618A-3T | Vishay 83465 Rev. 1.6 S. 1 (Pinbild), S. 7
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 6.250 (Hersteller 6.250), Raster 1.27 (1.27), Pad 1.650 x 0.600 (1.25 x 0.90), Lochabstand Pad-Pad 0.67
+   Loetkehle min/max: Zehe +0.35/+0.80  Ferse +0.35/+0.80  Seite +0.05/+0.15 mm
+== U401  TPS22943DCKR | TI SLVS832D (7/2014) S. 3 (DCK); DCK0005A S. 22-24
+   Pin 1 links oben, Zaehlsinn CCW: ja | Reihenabstand 1.676 (Hersteller 2.200), Raster 0.65 (0.65), Pad 1.025 x 0.350 (0.95 x 0.40), Lochabstand Pad-Pad 0.30
+   Loetkehle min/max: Zehe +0.15/+0.45  Ferse +0.11/+0.61  Seite +0.01/+0.10 mm
+
+Summe Fehler/Abweichungen: 0

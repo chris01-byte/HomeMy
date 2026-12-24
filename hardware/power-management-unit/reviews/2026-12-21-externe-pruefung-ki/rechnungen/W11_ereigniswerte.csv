@@ -1,0 +1,57 @@
+Code;Ereignis;zugesagter Wert;übergebener Wert im Kern;Urteil
+0x0101;UV_WARN;Spannung ohne Lasteinbruch, mV;monitor.c Z. 46: x->rest_mv;gleich
+0x0102;UV_DOCK;Spannung ohne Lasteinbruch, mV;monitor.c Z. 46: x->rest_mv;gleich
+0x0103;UV_SHUTDOWN;Spannung ohne Lasteinbruch, mV;monitor.c Z. 46: x->rest_mv;gleich
+0x0104;DIP_STOP;gemessene Spannung, mV;monitor.c Z. 52: x->batt_mv;gleich
+0x0105;SOC_DOCK;Ladezustand, 0,1 %;battery.c Z. 173: soc;gleich
+0x0110;OV_WARN;Spannung, mV;monitor.c Z. 59: v;gleich
+0x0111;OV_STOP;Spannung, mV;monitor.c Z. 60: v;gleich
+0x0112;OV_NO_CHOPPER_STOP;Spannung, mV;app.c Z. 414: v;gleich
+0x0201;I_WARN;Akkustrom, mA;monitor.c Z. 68: x->batt_ma;gleich
+0x0202;I_STOP;Akkustrom, mA;monitor.c Z. 69: x->batt_ma;gleich
+0x0203;IDLE_CURRENT;Motion-Strom, mA;motion.c Z. 159: in->motion_ma | motion.c Z. 160: in->motion_ma;gleich
+0x0301;T_WARN;Temperatur, 0,1 °C;monitor.c Z. 83: t;gleich
+0x0302;T_STOP;Temperatur, 0,1 °C;monitor.c Z. 83: t;gleich
+0x0303;T_SHUTDOWN;Temperatur, 0,1 °C;monitor.c Z. 83: t;gleich
+0x0304;T_SENSOR_INVALID;Fühler 1 TH20, 2 TH21, 3 J15;monitor.c Z. 75: !VALID(x->th20_dc) ? 1 : 2;Wert 3 (J15) kommt nicht vor, bekannt (F07-03, B11-02)
+0x0305;CHOP_TEMP_WARN;Temperatur J15, 0,1 °C;monitor.c Z. 89: x->j15_dc;gleich
+0x0306;CHOP_DUTY_WARN;Einschaltdauer, 0,1 %;KEIN AUFRUF;nie gemeldet, bekannt (B20-11)
+0x0401;HW_MAIN_FAULT;-;app.c Z. 397: 0;gleich
+0x0402;HW_MOTION_OVERCURRENT;Motion-Strom vorher, mA;app.c Z. 398: x->motion_ma;"zugesagt ist der Strom vorher, übergeben wird der Strom im selben Takt nach der Abschaltung; das Ereignis entgeht der Firmware ohnehin meist (B05-02)"
+0x0403;HW_MOTION_OVERTEMP;-;app.c Z. 399: 0;gleich
+0x0404;HW_CHOP_FAULT;Spannung, mV;app.c Z. 400: v;gleich
+0x0405;CHOP_NOT_READY;Spannung, mV;app.c Z. 412: v | app.c Z. 413: v | motion.c Z. 143: in->motion_mv;gleich
+0x0406;PERMIT_LOOP_OPEN;-;app.c Z. 401: 0;gleich
+0x0407;LATCH_CLEARED;-;motion.c Z. 114: 1 | motion.c Z. 115: 1 | motion.c Z. 121: 2 | motion.c Z. 122: 2 | motion.c Z. 135: 2 | motion.c Z. 136: 2 | motion.c Z. 150: 2 | motion.c Z. 151: 2;gleich
+0x0408;MOTION_SWITCH_DEFECT;Motion-Bus, mV;motion.c Z. 82: in->motion_mv | motion.c Z. 99: in->motion_mv;gleich
+0x0409;RAMP_TIMEOUT;Motion-Bus, mV;motion.c Z. 128: in->motion_mv | motion.c Z. 129: in->motion_mv;gleich
+0x040A;PC_EFUSE_FAULT;-;app.c Z. 402: 0;gleich
+0x040B;INA_ALERT;Alarmregister INA228;app.c Z. 403: 0;"Abweichung: immer 0; das Ereignis kann ohnehin nicht auftreten (B11X-02, B20-11)"
+0x040C;MOTION_STOPPED_PLANNED;Ursache: Ereigniscode;motion.c Z. 166: in->arms_parked ? 0 : 1;Abweichung, bekannt (S01-04): 0 oder 1 statt Ereigniscode
+0x0501;HEARTBEAT_LOST;Zeit seit dem letzten gültigen Lebenszeichen, ms;lifecycle.c Z. 38: 0;ABWEICHUNG, neu (W11-01): immer 0
+0x0502;LINUX_START_TIMEOUT;-;lifecycle.c Z. 37: 0;gleich
+0x0503;SHUTDOWN_TIMEOUT;-;lifecycle.c Z. 84: 0;gleich
+0x0504;BUTTON_SHUTDOWN;-;lifecycle.c Z. 56: 0;gleich
+0x0505;POWER_ON;Neustartgrund des ESP32;app.c Z. 54: 0;Abweichung, bekannt (B20-09): immer 0
+0x0506;POWER_OFF;Ursache: Ereigniscode;lifecycle.c Z. 85: lc->shutdown_cause;"gleich; bei SHUTDOWN_REQUEST 0, bekannt (N28-02)"
+0x0508;LINUX_LOST_POWEROFF;Minuten ohne Lebenszeichen;lifecycle.c Z. 67: (int32_t)P(LINUX_LOST_POWEROFF_MIN);gleich
+0x0507;IDLE_POWEROFF;Minuten ohne Auftrag;lifecycle.c Z. 70: (int32_t)P(IDLE_POWEROFF_MIN);gleich
+0x0601;CHARGING_START;Ladestrom, mA;battery.c Z. 118: charge_ma;gleich
+0x0602;CHARGING_END;geladene Ladung, mAh;battery.c Z. 132: (int32_t)(b->session_mams / MAMS_PER_MAH);gleich
+0x0603;HALL_SIGNAL_INVALID;Sensorspannung, mV;battery.c Z. 101: VALID(in->hall_mv) ? in->hall_mv : 0;gleich
+0x0604;BATTERY_CAPACITY_MEASURED;Kapazität aus dem Zyklus voll bis Stufe 3, mAh;battery.c Z. 157: (int32_t)b->capacity_measured_mah;gleich
+0x0605;SOC_SET_FULL;Schätzung davor, 0,1 % (65535 = unbekannt);battery.c Z. 142: b->soc_permille;gleich
+0x0701;PARAM_CHANGED;"Parameter-ID; Protokoll enthält alten und neuen Wert";param: pmu_ev_log_param;gleich
+0x0702;PARAM_SAVED;neue param_set_revision;app.c Z. 299: (int32_t)a->params.revision;gleich
+0x0703;PARAM_SET_INVALID;Grund: 1 fehlt, 2 Prüfsumme, 3 Tabelle passt nicht;app.c Z. 434: a->params.set_state;gleich
+0x0704;PARAM_DEFAULTS_RESTORED;-;app.c Z. 55: a->params.migrated_count | app.c Z. 301: 0;gleich
+0x0801;UPDATE_STARTED;Größe, Byte;update.c Z. 160: (int32_t)u->size;gleich
+0x0802;UPDATE_INSTALLED;neue Version;update.c Z. 179: (int32_t)u->version;gleich
+0x0803;UPDATE_CONFIRMED;Version;update.c Z. 152: (int32_t)u->running_version;gleich
+0x0804;UPDATE_ROLLED_BACK;zurückgewiesene Version;app.c Z. 273: (int32_t)other_version;gleich
+0x0805;UPDATE_FAILED;Grund;update.c Z. 148: PMU_UF_TIMEOUT | update.c Z. 154: PMU_UF_FLASH | update.c Z. 163: PMU_UF_FLASH | update.c Z. 172: PMU_UF_FLASH | update.c Z. 182: st == PMU_US_SHA_MISMATCH ? PMU_UF_SHA : st == PMU_US_INVALID_IMAGE ? PMU_UF_INVALID : PMU_UF_FLASH | update.c Z. 189: PMU_UF_ABORTED;gleich
+0x0901;CAN_BUS_OFF;Anzahl seit dem Start;KEIN AUFRUF;nie gemeldet, bekannt (B20-11)
+0x0902;SELF_TEST_FAILED;Nummer der Prüfung;KEIN AUFRUF;nie gemeldet, bekannt (B20-11)
+0x0903;MEAS_INVALID;1 Akkuspannung oder -strom (INA228), 2 Systembus, 3 Motion-Bus;monitor.c Z. 35: lb ? 1 : ls ? 2 : 3;gleich
+0x0904;RECORDING_SAVED;Speicherplatz der Aufzeichnung;app.c Z. 554: slot;gleich
+0x0905;RECORDING_FAILED;-;app.c Z. 555: 0;gleich
