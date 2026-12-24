@@ -453,7 +453,7 @@ def main():
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
         gemeldet = Path(stack["log"]).read_text(errors="replace")
         griff_ein = eingriffe(gemeldet)
-        if griff_ein["zu_spaet"] > 10:
+        if griff_ein["zu_spaet"] > 10 and not args.ausfall:
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)

@@ -71,6 +71,11 @@ jobs:
           source install/setup.bash
           python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
             --ausfall "$OUTAGE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+      - name: Print the recording for the app
+        if: matrix.drive.ausgeben
+        run: |
+          # Not every environment that can read this output reaches the storage of the artifacts.
+          python3 tools/fahrsimulation/aufnahme.py ausgeben "tools/fahrsimulation_app/daten/fahrten/$DRIVE.json"
       - name: Collect the recordings
         if: always()
         run: |
