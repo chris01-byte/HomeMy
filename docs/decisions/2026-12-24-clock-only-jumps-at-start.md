@@ -9,7 +9,7 @@ A computer corrects its clock when it finds a network, and it may set it back. M
 | Clock set back by | Effect |
 | --- | --- |
 | 0.8 s | `boot_manager` and `pmu_bridge` fell silent for 0.9 s; the PMU locked at once, and raised arms would have dropped (repaired) |
-| 5 s | the drive program did not stop the wheels: the robot rolled on for 1 m without any command, instead of 7 cm |
+| 5 s | the drive program did not stop the wheels: the robot rolled on for 1 m without any command, instead of 7 cm (repaired the same day in 40971c0, measured again: 7 cm; `src/homemy_bringup/test/test_timers_do_not_follow_the_clock.py` keeps it so) |
 | 12 s and more | the pose buffer (TF) rejects new poses until the clock has caught up, except for the last 10 s (L2 session) |
 
 Timers of ROS in Python follow the wall clock unless they are told otherwise. Programs of others, such as TF, cannot be told.

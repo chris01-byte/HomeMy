@@ -6,6 +6,8 @@ Description=HomeMy PMU bridge (ROS 2)
 Requires=homemy-pmu.service
 Wants=homemy-clock.service
 After=homemy-pmu.service homemy-clock.service
+# Never give up: by default systemd stops trying after five starts within ten seconds, and the robot would stay locked.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -15,7 +17,8 @@ Group=homemy
 EnvironmentFile=/etc/homemy/ros.env
 ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_pmu_bridge pmu_bridge --ros-args -p socket_path:=/run/homemy/pmu.sock -p take_over_shutdown:=true'
 Restart=always
-RestartSec=1
+# Back before the PMU service stops waiting for it (4 s), so that the arms can still be laid down.
+RestartSec=500ms
 NoNewPrivileges=yes
 
 [Install]
