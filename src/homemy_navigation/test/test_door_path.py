@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, clearance, doors_on, follow, juts, measure, on_the_floor,
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, carried, clearance, doors_on, follow, juts, measure, on_the_floor,
                                          resample, seen_by_the_l2_alone, sides, straighten)
 
 HALF_CELL = 0.025
@@ -1214,6 +1214,73 @@ def through_the_door():
     doors.result((*p.seen.world(0.30), 0.0), scan)
     assert doors.over                                                   # its casters are on the threshold
     return doors, p, scan
+
+
+@pytest.mark.parametrize("leap", [(0.024, 0.064, 0.0), (-0.03, -0.09, 0.03), (0.0, 0.07, -0.04)])
+@pytest.mark.parametrize("along", [0.0, 0.10, 0.20])
+def test_when_the_position_leaps_between_the_posts_the_door_goes_along(leap, along):
+    """The localization put the robot 6.4 cm to the side while it was between the posts. The door was never found again:
+    usual margins beside the robot, so the L2 stopped it for the posts; no way back; and a new path was blocked (2026-12-24)."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for way in (-1.03, -1.03, -0.60, -0.30, -0.10, along):
+        here = (WALL_X - 0.05 + way, 1.0, 0.0)
+        doors.look(here, scan)
+        doors.look_beside(here, handle)
+        before = doors.result(here, scan)
+    [p] = doors.passages
+    assert doors.side_margin(here) == Limits().side_tight and not doors.waiting
+    says = (here[0] + leap[0], here[1] + leap[1], here[2] + leap[2])
+    seen_now = carried(scan, here, says)
+    assert doors.put_right(here, says)
+    doors.look(says, seen_now)
+    path = doors.result(says, seen_now)
+    assert p.fresh and not doors.waiting and doors.side_margin(says) == Limits().side_tight
+    assert p.seen.local([says[:2]])[0] == pytest.approx((along, 0.0), abs=0.015)
+    for way, robot in ((before, here), (path, says)):                   # as before, straight on to the end of the leaf, or round the handle
+        q = Door(*robot, 0.0).local(way)
+        assert np.abs(q[(q[:, 0] > 0.0) & (q[:, 0] < 0.20), 1]).max() < 0.03
+    doors.set_path(resample([says[:2], (3.0, 1.0), (5.5, 1.0)], 0.05), says)            # a new mission from between the posts
+    doors.look(says, seen_now)
+    doors.result(says, seen_now)
+    assert not doors.waiting and doors.side_margin(says) == Limits().side_tight
+
+
+def test_after_a_leap_the_way_beyond_the_door_is_that_of_the_map_again():
+    """The way through the door goes along with the robot, but the goal stays where it is on the map."""
+
+    doors, p, scan = through_the_door()
+    here = (*map(float, p.seen.world(0.10)), p.seen.yaw)
+    for _ in range(4):                                                  # small ones add up as well
+        says = (here[0], here[1] + 0.02, here[2])
+        doors.put_right(here, says)
+        scan, here = carried(scan, here, says), says
+        doors.look(here, scan)
+        path = doors.result(here, scan)
+        assert path[-1] == pytest.approx(STRAIGHT[-1], abs=0.008)
+
+
+def test_who_was_somewhere_else_than_it_thought_has_measured_no_door_there():
+    doors, p, _ = through_the_door()
+    before = p.seen
+    assert not doors.put_right((2.0, 1.0, 0.0), (2.5, 1.0, 0.0)) and not doors.put_right((2.0, 1.0, 0.0), (2.0, 1.0, 0.5))
+    assert p.seen is before
+
+
+def test_the_way_back_out_of_a_door_goes_along_with_the_door():
+    back = WayBack()
+    for i, along in enumerate(np.arange(-0.30, 0.06, 0.05)):
+        back.drive(float(i), 2.0 + along, 1.0, 0.0)
+        back.ask(float(i), at(float(along)))
+    track, door = list(back.track), back.door
+    said = (*THERE.world(0.05), THERE.yaw)
+    says = (said[0], said[1] + 0.06, said[2])
+    back.put_right(said, says)
+    assert back.track == track and np.allclose(back.door.world(0.1), door.world(0.1) + (0.0, 0.06))
+    back.ask(9.0, on_the_floor(says))                                   # it has left the door: the same way, on the map as it is now
+    assert np.allclose(back.track[0][1:3], door.world(*track[0][1:3]) + (0.0, 0.06))
 
 
 def test_moving_over_does_not_begin_anew_when_the_position_drifts(monkeypatch):

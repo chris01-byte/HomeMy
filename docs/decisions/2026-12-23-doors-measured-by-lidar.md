@@ -48,6 +48,17 @@ Bathroom and kitchen doors often have only 0.68 m clear width with the leaf moun
 - behind the posts, where blind sectors hide them, it measures on along the open leaf, compared with a picture of it taken from in front. The position alone drifts there by 1 to 2 cm, and an earlier version got stuck beside the leaf;
 - behind the posts and before them it keeps up to 5 cm away from the leaf, in a gentle bend.
 
+### When the position on the map leaps (2026-12-24)
+
+The localization corrects the position every few centimetres. At narrow doors it moved the robot against the door by more than 2 cm in 141 of 4611 seconds and by more than 6 cm in 2 (68 recorded drives), always in front of the door. Then it moved it by 6.4 cm between the posts of the bathroom door. The door was looked for where it had been on the map, at most 6 cm around it, and never found again. So the usual margins held, the L2 stopped the robot for the posts and remembered them for 60 s, nothing led back without a fresh measurement, and a new mission from there counted as blocked.
+
+A correction moves the robot on the map, not in the door. Therefore:
+
+- what has been measured goes along with the robot, up to 12 cm and 12 degrees at once. After more than that it was somewhere else than it thought;
+- not while the wheels have spun: then they told a way that it never went, and the correction puts that right;
+- between two answers only the wheels say how far it has come. The margin for the motion gate stays, and near a narrow door the controller gets its path in the frame of the odometry (`odom`). `/homemy/door_path/path` shows it on the map as before;
+- the way beyond the door is that of the map: it is worked out anew as soon as the path has moved by more than 0.7 cm.
+
 With 3 cm all round HomeMy does not fit through 0.68 m; it stopped in front of the posts. **Owner decision, 2026-12-23:** at the sides it may come within 1 cm, in the narrowest doors within 0.5 cm. This holds only on the measured line, at 0.05 m/s, and for the sides; ahead and behind 3 cm stay (`contracts/ros/motion-gate.md`).
 
 Not selected: stopping at a point in front of the door as Amadeus does it. HomeMy's widest part, the arms, follows behind the axle, so the robot is already centred when they reach the door.

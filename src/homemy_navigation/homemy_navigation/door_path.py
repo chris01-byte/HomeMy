@@ -105,6 +105,21 @@ class Door:
         return np.array([self.x + c * along - s * across, self.y + s * along + c * across])
 
 
+def carried(points, said, says) -> np.ndarray:
+    """Points of the map that a robot has measured, once the localization puts it at says and no longer at said (x, y, yaw).
+
+    The robot has not moved for that. As seen from it, they lie where they did.
+    """
+
+    along, across = Door(*said, 0.0).local(points).T
+    return Door(*says, 0.0).world(along, across).T
+
+
+def door_carried(door: Door, said, says) -> Door:
+    x, y = map(float, carried([(door.x, door.y)], said, says)[0])
+    return replace(door, x=x, y=y, yaw=door.yaw + says[2] - said[2])
+
+
 def resample(path, step: float) -> np.ndarray:
     p = np.asarray(path, dtype=float).reshape(-1, 2)
     if len(p) < 2:
@@ -876,6 +891,12 @@ class WayBack:
         self.astray = False                     # it has left that way
         self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
 
+    def put_right(self, said, says) -> None:
+        """``DoorPath.put_right``. The way in a door goes along with that door; elsewhere the localization says where it was."""
+
+        if self.place is not None:
+            self.door = door_carried(self.door, said, says)
+
     def drive(self, now: float, x: float, y: float, yaw: float) -> None:
         """Position from the odometry, as often as it comes."""
 
@@ -1034,6 +1055,7 @@ class DoorPath:
     def __init__(self, walls: np.ndarray, half_cell: float, limits: Limits = Limits()) -> None:
         self.walls, self.half_cell, self.limits = np.asarray(walls, dtype=float).reshape(-1, 2), half_cell, limits
         self.planned, self.path, self.last, self.passages = None, None, None, []    # the planner's path, the same from in front of the door
+        self.made = None                                # the last path where it was worked out: since then put_right may have moved it
         self.fine, self.at = None, 0                    # the path in steps of 5 cm, and how far the robot has come on it
         self.precise, self.inside, self.over, self.waiting = False, False, False, ""
         self.too_late = False                           # to move over in front of the handle: only back leads on
@@ -1072,6 +1094,24 @@ class DoorPath:
                 return {(same * where, same * side): replace(jut, views=self.limits.views - 1 if same < 0 else self.limits.views)
                         for (where, side), jut in out.items()}
         return {}
+
+    def put_right(self, said, says) -> bool:
+        """The localization puts the robot at says on the map, no longer at said (x, y, yaw). Did what it has measured go along?
+
+        The robot has not moved for that, and neither have the doors. When its position leapt 6 cm aside between the posts,
+        the door was looked for where it had been on the map and never found again: the L2 guarded the posts, nothing led back,
+        and the way on counted as blocked until the mission gave up (simulation, 2026-12-24).
+        After a larger leap it was not where it thought, and what it thinks to have measured there is worth nothing.
+        """
+
+        if math.dist(said[:2], says[:2]) > self.limits.max_shift or abs(math.remainder(says[2] - said[2], 2.0 * math.pi)) > self.limits.max_turn:
+            return False
+        for p in self.passages:
+            p.seen = p.seen and door_carried(p.seen, said, says)
+            p.used = p.used and replace(p.used, door=door_carried(p.used.door, said, says))
+        if self.last is not None and self.last is not self.path:
+            self.last = carried(self.last, said, says)
+        return True
 
     def look(self, robot, scan: np.ndarray, turning: bool = False) -> None:
         """robot: x, y of the axle; scan: points. Both in the frame of the path.
@@ -1239,7 +1279,10 @@ class DoorPath:
                 q = door.local(scan)
                 lane &= (np.abs(q[:, 0]) > 0.35) | (np.abs(q[:, 1]) > 0.70)
         here = int(np.hypot(self.last[:, 0] - robot[0], self.last[:, 1] - robot[1]).argmin())
-        coming = self.last[here:here + int(2.0 / self.limits.step)]
+        ahead_of_it = slice(here, here + int(2.0 / self.limits.step))
+        coming = self.last[ahead_of_it]
+        if np.hypot(*(coming - self.made[ahead_of_it]).T).max() > 0.007:
+            return False                                # the door went along with the robot, the rooms of the map did not
         close = np.vstack([scan[lane], more])
         close = close[np.hypot(close[:, 0] - robot[0], close[:, 1] - robot[1]) < 2.0]
         return clearance(coming, close) > self.limits.half_width - 0.01
@@ -1282,7 +1325,9 @@ class DoorPath:
                 return path
         # On the way round a handle every answer is worked out afresh: only so it makes up for what the controller cut off.
         if any(reasons) or self.renew or any(self._moves_over(p, robot) for p in near) or not self._still_fits(ahead, robot, scan, more):
-            self.last = self._anew(ahead, reasons, robot, scan, more)
+            anew = self._anew(ahead, reasons, robot, scan, more)
+            if anew is not self.last:
+                self.last = self.made = anew
         self.precise = any(p.exact(self.limits) for p in near)
         inside = [(p, p.used.door.local([robot[:2]])[0]) for p in near if p.exact(self.limits) and p.fitted]
         self.inside = any(-0.15 < along < p.after for p, (along, _) in inside)
