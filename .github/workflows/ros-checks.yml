@@ -10,6 +10,8 @@ on:
       - 'contracts/hardware/drivebase-commissioning.md'
       - 'contracts/hardware/lidar-commissioning.md'
       - 'contracts/hardware/imu-commissioning.md'
+      - 'contracts/hardware/pmu-*'
+      - 'firmware/pmu-esp32/**'
       - '.github/workflows/ros-checks.yml'
   pull_request:
     paths:
@@ -20,6 +22,8 @@ on:
       - 'contracts/hardware/drivebase-commissioning.md'
       - 'contracts/hardware/lidar-commissioning.md'
       - 'contracts/hardware/imu-commissioning.md'
+      - 'contracts/hardware/pmu-*'
+      - 'firmware/pmu-esp32/**'
       - '.github/workflows/ros-checks.yml'
   workflow_call:                # from branches.yml: the same tests with another branch joined to this one
     inputs:
@@ -64,6 +68,13 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
+      - name: Build the simulated PMU, which the tests of the chain up to the motion gate need
+        run: |
+          # On the branches that have it. Without it those tests skip themselves.
+          if [ -d firmware/pmu-esp32/sim ]; then
+            cmake -S firmware/pmu-esp32/sim -B firmware/pmu-esp32/build/sim
+            cmake --build firmware/pmu-esp32/build/sim
+          fi
       - name: Build
         run: |
           source /opt/ros/jazzy/setup.bash
