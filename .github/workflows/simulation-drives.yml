@@ -1,11 +1,13 @@
 name: Simulation drives
 
 # Whole missions with the real software in a virtual home: map it, then drive from room to room, with both LiDARs. About half
-# an hour each, so not at every push, only when the list of drives changes or somebody starts it by hand.
+# an hour each, so not at every push, only when the list of drives or a reason in the folder anlass changes, or somebody
+# starts it by hand. Every branch writes only its own reason, so that two branches never change the same line for it.
 on:
   workflow_dispatch:
   push:
     paths:
+      - 'tools/fahrsimulation/anlass/**'
       - 'tools/fahrsimulation/reihe.json'
       - '.github/workflows/simulation-drives.yml'
 
@@ -72,7 +74,7 @@ jobs:
           python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
             --ausfall "$OUTAGE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
       - name: Print the recording for the app
-        if: matrix.drive.ausgeben
+        if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |
           # Not every environment that can read this output reaches the storage of the artifacts.
           python3 tools/fahrsimulation/aufnahme.py ausgeben "tools/fahrsimulation_app/daten/fahrten/$DRIVE.json"

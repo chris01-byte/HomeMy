@@ -57,6 +57,9 @@ SPRUENGE = 0.27, 0.0092
 # sie gar nicht zeigt: 4 von 15 Blicken in Fahrten der ganzen Software, einmal 10 s lang (24.12.2026). Solange sie hier jeder
 # Blick zeigte, fiel nicht auf, dass die Türregel sie zu leicht vergaß.
 UEBERSEHEN = 0.20, 0.05
+# So oft meldet er das ganze Türblatt als vorstehend, weil ihm in dem Augenblick die Radlage oder ein frischer Blick des kleinen
+# Lasers fehlt: auf langsamen Rechnern bis zu 30-mal in einer Minute. Die gemerkte Klinke wuchs dadurch von 13 auf 44 cm.
+GANZES_BLATT = 0.15
 # An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
 ANHALTEN = 0.0
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
@@ -158,7 +161,11 @@ class Wohnung:
                 aus.append(np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1) + rng.normal(0.0, 0.007, (n, 2)))
         p = np.vstack(aus) - (x, y)
         c, s = math.cos(g), math.sin(g)
-        return p @ np.array([[c, -s], [s, c]])
+        p = p @ np.array([[c, -s], [s, c]])
+        if rng.random() < GANZES_BLATT:
+            alles = self.scan(x, y, g, rng)
+            p = np.vstack([p, alles[np.hypot(alles[:, 0], alles[:, 1]) < 1.6] + rng.normal(0.0, 0.005, (int((np.hypot(alles[:, 0], alles[:, 1]) < 1.6).sum()), 2))])
+        return p
 
 
     @staticmethod

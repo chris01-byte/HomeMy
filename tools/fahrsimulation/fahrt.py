@@ -89,6 +89,22 @@ def mitschrift(protokoll, t0, dauer, pause=10.0):
     return "\n".join(f"  {von:6.1f} {wer}: {text}" + (f"  ({mal}-mal bis {bis:.1f})" if mal > 1 else "") for von, wer, text, mal, bis in zeilen)
 
 
+def tuerregel(meldungen, hoechstens=80):
+    """Was die Türregel gemessen hat, sooft sich etwas änderte: worauf sie wartet, welcher Regler fährt und wo Klinken stehen."""
+    zeilen, alt = [], None
+    for zeile in meldungen:
+        zeit, meldung = zeile.split(" ", 1)
+        meldung = json.loads(meldung)
+        klinken = [(n, "hinter" if wo > 0 else "vor", "links" if seite > 0 else "rechts", von, bis)
+                   for n, tuer in enumerate(meldung["doors"], 1) for wo, seite, von, bis, _ in tuer["stands_out_where"]]
+        neu = meldung["waiting"], meldung["controller"], [(n, wo, seite, round(20 * von), round(20 * bis)) for n, wo, seite, von, bis in klinken]
+        if neu != alt:
+            alt = neu
+            zeilen.append(f"  {float(zeit):6.1f} {meldung['controller']}, wartet auf „{meldung['waiting']}“" + "".join(
+                f", {n}. Tür: Klinke {100 * von:.0f} bis {100 * bis:.0f} cm {wo} der Wand {seite}" for n, wo, seite, von, bis in klinken))
+    return "\n".join(zeilen[-hoechstens:])
+
+
 def auszug(protokoll, letzte=60):
     """Jede Warnung beim ersten Mal, dann das Ende. Ohne die Kostenkarten, die fünfmal je Sekunde dasselbe melden."""
     zeilen = [z for z in protokoll.splitlines() if "observation buffer" not in z and "CMD:" not in z]
@@ -476,6 +492,8 @@ def main():
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
     print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
+    if not gut:
+        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,

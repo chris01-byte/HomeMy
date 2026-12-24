@@ -79,6 +79,33 @@ class L2OnTheRobot(SimulatedL2):
             self.pose = mounted
 
 
+LATE = 0.1                      # s that the simulated device may be behind the clock
+
+
+class InRealTime:
+    """The device for ``serve`` on a computer that may be too busy for it: every packet as soon as it is worked out, and what
+    the device is behind by more than LATE it leaves out. Its head goes on from where it was.
+
+    When it caught up instead, and sent the packets of a pause only once it had them all, a computer that was busy for a
+    moment made every pause longer than the one before: 0.2 s, 0.4 s, 3 s, 11 s. The driver never saw a whole second of
+    packets, no cloud ever came, and the stop latch stayed closed (tests on a busy computer, 2026-12-24).
+    """
+
+    def __init__(self, sensor: SimulatedL2) -> None:
+        self.sensor = sensor
+
+    def __getattr__(self, name):
+        return getattr(self.sensor, name)
+
+    def advance(self, until):
+        sensor = self.sensor
+        behind = until - min(sensor.next_imu, sensor.next_sweep) - LATE
+        if behind > 0.0:
+            sensor.next_imu, sensor.next_sweep = sensor.next_imu + behind, sensor.next_sweep + behind
+        while not sensor.standby and (t := min(sensor.next_imu, sensor.next_sweep)) <= until:
+            yield from sensor.advance(t)
+
+
 class SimL2(Node):
     def __init__(self, **node_options) -> None:
         super().__init__("homemy_sim_l2", **node_options)
@@ -108,7 +135,7 @@ def main(args=None) -> None:
     listener = threading.Thread(target=lambda: _spin(node), daemon=True)
     listener.start()
     try:
-        serve(node.sensor, ("127.0.0.1", node.ports[0]), ("127.0.0.1", node.ports[1]), stop=lambda: not rclpy.ok())
+        serve(InRealTime(node.sensor), ("127.0.0.1", node.ports[0]), ("127.0.0.1", node.ports[1]), stop=lambda: not rclpy.ok())
     except KeyboardInterrupt:
         pass
     finally:
