@@ -770,6 +770,16 @@ class Passage:
 
         return {key: jut for key, jut in self.out.items() if jut.views >= limits.views}
 
+    def behind_it(self, robot) -> float:
+        """How far behind the front of the wall the robot is at this door, m; -inf when it is not at it, but in a room beside.
+
+        From the kitchen to the bathroom, both behind the same wall, the way to the bathroom was bent and its door taken for
+        passed while the robot was still in the kitchen, and there it turned to and fro (simulation, 2026-12-24).
+        """
+
+        along, across = map(float, (self.seen or self.door).local([robot[:2]])[0])
+        return along if abs(across) < 0.6 else -math.inf
+
     def holds_the_arms(self, robot, limits: Limits) -> bool:
         """They are between the posts, or between an open leaf and what stands out of it: only the measured line leads on."""
 
@@ -1218,7 +1228,7 @@ class DoorPath:
         lane = np.ones(len(scan), dtype=bool)
         for p in ahead:
             door = p.seen or p.door
-            if not p.fitted or p.used is None or p.bends_otherwise(self.limits, float(p.door.local([robot[:2]])[0, 0])):
+            if not p.fitted or p.used is None or p.bends_otherwise(self.limits, p.behind_it(robot)):
                 return False
             (deep, across), turn = p.used.door.local([(door.x, door.y)])[0], math.sin(door.yaw - p.used.door.yaw)
             if abs(across) > 0.007 or abs(turn) > math.radians(0.8) or abs(deep) > 0.03:
@@ -1289,7 +1299,7 @@ class DoorPath:
     def _moves_over(self, p: Passage, robot) -> bool:
         """It is on its way round a handle behind the door, or on the threshold before that (to_the_side)."""
 
-        return bool(p.fitted and p.used is not None and p.used.handle_behind
+        return bool(p.fitted and p.used is not None and p.used.handle_behind and p.behind_it(robot) > -math.inf
                     and self.limits.over_from < p.used.door.local([robot[:2]])[0, 0] < p.used.leave)
 
     def _over_the_threshold(self, p: Passage, robot) -> np.ndarray:
@@ -1303,7 +1313,11 @@ class DoorPath:
         off = self._off_the_threshold(p, robot)
         self.over_for = math.dist(off[:2], robot[:2])
         straight = np.array(robot[:2]) + np.arange(0.0, self.over_for + 1e-6, self.limits.step)[:, None] * ahead
-        rest = self.last[p.used.door.local(self.last)[:, 0] > p.used.door.local([off[:2]])[0, 0] + 0.5 * self.limits.step]
+        # Only what lies ahead on the path. A route that began in another room behind the same wall is behind the threshold there
+        # as well: the path leapt to it, and the robot turned towards the leaf (simulation, 2026-12-24).
+        coming = self.last[int(np.hypot(*(self.last - robot[:2]).T).argmin()):]
+        behind = p.used.door.local(coming)[:, 0] > p.used.door.local([off[:2]])[0, 0] + 0.5 * self.limits.step
+        rest = coming[int(behind.argmax()):] if behind.any() else coming[:0]
         return np.vstack([straight, rest]) if p.used.handle_behind and len(rest) > 1 else (
             np.array(robot[:2]) + np.arange(0.0, 0.701, self.limits.step)[:, None] * ahead)
 
@@ -1348,7 +1362,7 @@ class DoorPath:
             door, standing = p.seen or p.door, p is ahead[0]
             obstacles = np.vstack([scan if p.seen is not None else self.walls, more])
             p.bent = p.beside(self.limits)
-            behind = float(door.local([robot[:2]])[0, 0])
+            behind = p.behind_it(robot)
             made = None if why else straighten(path, door, obstacles, self.limits, keep,
                                                following and (following.seen or following.door), standing, p.bent, p.start,
                                                behind if behind > p.far() + self.limits.arms_behind else None)
