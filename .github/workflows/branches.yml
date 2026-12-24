@@ -1,0 +1,53 @@
+name: Branches fit together
+
+# Two sessions work on this robot, each on a branch of its own (AGENTS.md, "Mehrere Sitzungen"). Every push to one of them is
+# joined with the other, only here and only for this check. Red: Git cannot join them, something would be defined twice, or
+# the tests fail with the joined state. A session with a branch of its own enters it in both lists.
+on:
+  push:
+    branches:
+      - claude/l2-integration
+      - claude/fahrsimulation
+
+permissions:
+  contents: read
+
+concurrency:                    # only the newest push of a branch counts
+  group: branches-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BRANCHES: claude/l2-integration claude/fahrsimulation
+
+jobs:
+  join:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      joins: ${{ steps.fit.outputs.joins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'    # as on the robot
+      - run: python -m pip install PyYAML==6.0.2
+      - name: Test the check itself
+        run: python -m unittest discover -s tools/branches
+      - name: Join with the other branch
+        id: fit
+        run: python tools/branches/fit.py $BRANCHES
+
+  joined:
+    needs: join
+    # Also if a third branch does not fit: the others are tested nevertheless.
+    if: ${{ !cancelled() && needs.join.outputs.joins && needs.join.outputs.joins != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        join: ${{ fromJSON(needs.join.outputs.joins) }}
+    name: with ${{ matrix.join.branch }}
+    uses: ./.github/workflows/ros-checks.yml
+    with:
+      join: ${{ matrix.join.commit }}

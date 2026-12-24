@@ -21,6 +21,12 @@ on:
       - 'contracts/hardware/lidar-commissioning.md'
       - 'contracts/hardware/imu-commissioning.md'
       - '.github/workflows/ros-checks.yml'
+  workflow_call:                # from branches.yml: the same tests with another branch joined to this one
+    inputs:
+      join:
+        description: Commit of the other branch, merged only here
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -35,6 +41,15 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.join && '0' || '1' }}
+      - name: Join with the other branch
+        if: inputs.join
+        env:
+          JOIN: ${{ inputs.join }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git -c user.name=checks -c user.email=checks@example.invalid merge --no-edit "$JOIN"
       - name: Install dependencies
         run: |
           apt-get update
