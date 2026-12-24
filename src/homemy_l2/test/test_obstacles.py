@@ -526,6 +526,41 @@ def test_in_a_measured_door_only_what_stands_out_is_guarded_by_the_l2():
     assert ((left > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (left < (x1 + 0.04, y1, z1 + 0.04))).all()          # the handle, and nothing else
 
 
+@pytest.mark.parametrize("beside", [0.0, 0.01, 0.02, 0.025, 0.03, 0.04])
+def test_a_handle_is_guarded_wherever_the_cells_of_the_filter_lie(beside):
+    """Its tip lies 28.5 cm and more beside the robot, the arm reaches 31 cm. When the handle filled a cell from 30 to 35 cm,
+    their mean lay 3 cm in front of the leaf, and the handle was taken for the leaf."""
+
+    boxes = [((x0, y0 + beside, z0), (x1, y1 + beside, z1)) for (x0, y0, z0), (x1, y1, z1) in narrow_door(ahead=-0.35)]
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    for i, c in enumerate(clouds(Boxes(boxes), 14, HANGING)):
+        found = f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=outline_at(boxes, 0.164), in_a_door=True).guarded
+    (x0, y0, z0), (x1, y1, z1) = boxes[-1]
+    near = found[np.hypot(found[:, 0], found[:, 1]) < 0.7]
+    assert len(near) >= 2 and ((near > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (near < (x1 + 0.04, y1, z1 + 0.04))).all()
+    assert near[:, 1].min() < y0 + 0.02                                             # where it really begins, for the stop zone
+
+
+def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
+    """The robot drives up to it and stops 3 cm in front of it with one arm, for 7 s. Then it goes back, and the handle is gone."""
+
+    def seen_from(x, handle=True):
+        boxes = [((x0 - x, y0 + 0.02, z0), (x1 - x, y1 + 0.02, z1)) for (x0, y0, z0), (x1, y1, z1) in narrow_door(ahead=-0.55, handle=handle)]
+        return next(clouds(Boxes(boxes), 1, HANGING)), outline_at(boxes, 0.164)
+
+    f, handle, now = ObstacleFilter(RobotModel(ROBOT.body, None)), 0.10, 0.0
+    way = [*np.arange(-0.20, 0.02, 0.05 * 0.23), *[0.02] * 30, *np.arange(0.02, -0.20, -0.05 * 0.23), *[-0.20] * 12]
+    held, there = {}, seen_from(0.02)
+    for i, x in enumerate(way):
+        now += 0.23
+        cloud, plane = there if x == 0.02 else seen_from(x, handle=i < 60)
+        guarded = f.process(cloud, {}, 0.0, stamp=now, where=(x, 0.0, 0.0), surfaces=plane, in_a_door=True).guarded
+        held[i] = int(((guarded[:, 0] > handle - x - 0.03) & (guarded[:, 0] < handle - x + 0.16) & (np.abs(guarded[:, 1] - 0.33) < 0.04)).sum())
+    standing = [i for i, x in enumerate(way) if x == 0.02]
+    assert all(held[i] >= 2 for i in standing)
+    assert held[len(way) - 1] == 0
+
+
 def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_the_door_is_measured():
     boxes = narrow_door()
     before = in_front_of_the_door(outline_at(boxes, 0.164), in_a_door=False)

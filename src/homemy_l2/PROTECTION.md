@@ -55,6 +55,13 @@ the business of the motion gate, which guards them to half a centimetre with the
 is enough. Without the message (0.5 s), a fresh scan (0.5 s), or the odometry the L2 guards everything again.
 `door_side_margin_topic: ""` in [`config/l2.yaml`](config/l2.yaml) switches the rule off.
 
+Up to 0.9 m from the robot's centre every point is judged there on its own, before cells of 5 cm are averaged. The mean of a
+cell that a handle fills lies only 3 cm in front of the leaf: with averages alone, a handle right in front of an arm counted as
+leaf in at least 93 of 100 clouds, and in one drive the arm touched it (simulation, 2026-12-24). A cloud has only 2 to 7 points
+of a handle, so those of the last 2.5 s count together; 25 of them must lie within 7.5 cm along the way and 4 cm in height. Of a
+handle an arm would pass by less than 2 cm, every cloud shows something, and at more than 2.5 cm none does. What lies where the
+L2 cannot look, beside the arms where its view ends or behind an arm, stays for up to 60 s. A handle does not walk away.
+
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
 above a table.
