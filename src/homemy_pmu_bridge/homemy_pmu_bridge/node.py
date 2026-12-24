@@ -17,6 +17,7 @@ import time
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState
@@ -62,9 +63,11 @@ class PmuBridgeNode(Node):
         self.create_subscription(String, lifecycle_topic, self._on_state, 10)      # not latched: an old state is no state
         self.create_subscription(UInt8, flags_topic, self._on_flags, 10)
         lifecycle_group = MutuallyExclusiveCallbackGroup()            # never blocked by a waiting service call
-        self.create_timer(0.1, self._forward_lifecycle, callback_group=lifecycle_group)
-        self.create_timer(0.2, self._publish, callback_group=MutuallyExclusiveCallbackGroup())
-        self.create_timer(1.0, self._publish_diagnostics, callback_group=MutuallyExclusiveCallbackGroup())
+        # Timers of ROS follow the wall clock and stand still when it is set back; 0.5 s later the PMU would lock motion.
+        steady = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(0.1, self._forward_lifecycle, callback_group=lifecycle_group, clock=steady)
+        self.create_timer(0.2, self._publish, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
+        self.create_timer(1.0, self._publish_diagnostics, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
         services = ReentrantCallbackGroup()
         for srv, command in SERVICES:
             self.create_service(Trigger, f"/pmu/{srv}", self._service(command), callback_group=services)

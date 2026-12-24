@@ -1,15 +1,14 @@
-"""For the tests of the whole PMU chain, here and in homemy_boot_manager: a place of its own for every chain, and what to do
-when the computer pauses."""
+"""For the tests of the whole PMU chain, here and in homemy_boot_manager: a place of its own for every chain, and a note when
+the wall clock of the computer jumps."""
 import fcntl
 import random
 import socket
 import tempfile
+import threading
 import time
 import warnings
+from contextlib import contextmanager
 from pathlib import Path
-
-from diagnostic_msgs.msg import DiagnosticStatus
-from std_msgs.msg import String
 
 
 def own_place():
@@ -35,47 +34,25 @@ def free_tcp_port():
         return s.getsockname()[1]
 
 
-class Pulse:
-    """Notices when a program of the chain pauses: a gap in its messages, or the PMU misses the heartbeat."""
+@contextmanager
+def clock_watch():
+    """Warns when the wall clock jumped meanwhile. ROS timers follow it unless they are told otherwise: set back by 0.8 s,
+    they stood still for 0.8 s, and the PMU locked motion at once (2026-12-24)."""
+    jumps, end = [], threading.Event()
 
-    def __init__(self, node):
-        self.last, self.gap, self.lost = {}, 0.0, False
-        node.create_subscription(String, "/homemy/lifecycle/state", lambda m: self._beat("state"), 10)
-        node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: self._beat("status"), 10)
-        node.create_subscription(DiagnosticStatus, "/pmu/events", self._event, 50)
-
-    def _beat(self, name):
-        now = time.monotonic()
-        self.gap, self.last[name] = max(self.gap, now - self.last.get(name, now)), now
-
-    def _event(self, message):
-        self.lost = self.lost or "HEARTBEAT_LOST" in message.name
-
-    def missed(self):
-        time.sleep(0.5)                                  # what explains the failure may still be on its way
-        return self.lost or self.gap > 0.4
-
-
-def steady(running_chain):
-    """For a test of the whole chain: a new chain and another try, but only if a program paused while it failed.
-
-    When a program of the chain is silent for half a second, the PMU locks motion at once. That is meant so, but then
-    nothing holds that a test says about an orderly stop, and a busy computer pauses that long now and then: GitHub's did in
-    one of three runs (2026-12-24). Without a pause a failure counts at once, and after the third try in any case."""
-    def decorate(test):
-        def run(tmp_path):
-            for attempt in (1, 2, 3):
-                place = tmp_path / str(attempt)
-                place.mkdir()
-                with running_chain(place) as chain:
-                    pulse = Pulse(chain[0])
-                    try:
-                        return test(chain)
-                    except AssertionError as error:
-                        if attempt == 3 or not pulse.missed():
-                            raise
-                        warnings.warn(f"{test.__name__}: a program paused ({pulse.gap:.2f} s, heartbeat lost: {pulse.lost}), "
-                                      f"try {attempt} does not count: {str(error)[:300]}")
-        run.__name__, run.__doc__ = test.__name__, test.__doc__
-        return run
-    return decorate
+    def watch():
+        last = time.time() - time.monotonic()
+        while not end.wait(0.05):
+            now = time.time() - time.monotonic()
+            if abs(now - last) > 0.05:
+                jumps.append(f"{now - last:+.2f} s")
+            last = now
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        end.set()
+        thread.join()
+        if jumps:
+            warnings.warn(f"the wall clock of this computer jumped: {', '.join(jumps)}")

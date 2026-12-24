@@ -16,6 +16,7 @@ import time
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -58,8 +59,10 @@ class BootManagerNode(Node):
                                               callback_group=ReentrantCallbackGroup())
         self.create_service(Trigger, "/homemy/shutdown", self._srv_shutdown)
         self.create_service(SetBool, "/homemy/operation", self._srv_operation)
-        self.create_timer(0.1, self._step, callback_group=MutuallyExclusiveCallbackGroup())
-        self.create_timer(1.0, self._publish_info, callback_group=MutuallyExclusiveCallbackGroup())
+        # Timers of ROS follow the wall clock and stand still when it is set back; 0.5 s later the PMU would lock motion.
+        steady = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(0.1, self._step, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
+        self.create_timer(1.0, self._publish_info, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
         self.last_state = None
         self.get_logger().info(f"Pflichtprüfungen: PMU {', '.join(self.mandatory)}; optional: {', '.join(self.optional) or '-'}")
 

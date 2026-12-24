@@ -122,6 +122,13 @@ def test_bridge_falls_silent_for_good_when_the_real_source_comes_later(harness):
     assert seen == {"state": [], "estop": []}
 
 
+def test_bridge_does_not_depend_on_the_wall_clock(harness):
+    """Set back by an hour, it would have silenced the bridge for an hour. Here it stands still: nobody sends /clock."""
+    _bridge, seen, spin = harness(use_sim_time=True)
+    spin(1.6)
+    assert seen["state"] and len(seen["estop"]) >= 3
+
+
 def test_bridge_is_not_silenced_by_its_own_predecessor(harness):
     """After a crash the dead process stays listed for a while under the same name."""
     harness()

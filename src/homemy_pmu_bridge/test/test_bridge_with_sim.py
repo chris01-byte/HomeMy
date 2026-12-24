@@ -9,7 +9,6 @@ import sys
 import threading
 import time
 import urllib.request
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -21,7 +20,7 @@ from sensor_msgs.msg import BatteryState  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
-from chain_support import free_tcp_port, own_place, steady  # noqa: E402
+from chain_support import clock_watch, free_tcp_port, own_place  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 SIM = REPO / "firmware" / "pmu-esp32" / "build" / "sim" / "pmu_sim"
@@ -29,8 +28,8 @@ SERVICE = REPO / "src" / "homemy_pmu_service"
 BRIDGE = REPO / "src" / "homemy_pmu_bridge"
 
 
-@contextmanager
-def running_chain(tmp_path):
+@pytest.fixture()
+def chain(tmp_path):
     if not SIM.is_file():
         pytest.skip("simulator not built")
     sys.path.insert(0, str(SERVICE))
@@ -60,16 +59,15 @@ def running_chain(tmp_path):
     ex = SingleThreadedExecutor()
     ex.add_node(node)
     threading.Thread(target=ex.spin, daemon=True).start()
-    try:
+    with clock_watch():
         yield node, bridge, f"http://127.0.0.1:{http}"
-    finally:
-        ex.shutdown()
-        node.destroy_node()
-        rclpy.shutdown()
-        for p in reversed(procs):
-            p.terminate()
-            p.wait(10)
-        lock.close()
+    ex.shutdown()
+    node.destroy_node()
+    rclpy.shutdown()
+    for p in reversed(procs):
+        p.terminate()
+        p.wait(10)
+    lock.close()
 
 
 def value(status, key):
@@ -103,7 +101,6 @@ def page(base):
     return post
 
 
-@steady(running_chain)
 def test_chain(chain):
     node, bridge, base = chain
     latest = {"events": []}
