@@ -1,5 +1,6 @@
 """The line with the most room through a narrow door (door_line.py), and where door_path.py uses it. All doors are invented."""
 
+import dataclasses
 import math
 
 import numpy as np
@@ -19,11 +20,11 @@ def line(a, b, step=0.006):
     return a + np.linspace(0.0, 1.0, max(2, round(float(np.hypot(*(b - a))) / step)))[:, None] * (b - a)
 
 
-def a_deep_frame(open_to=85.0, depth=0.16, right=0.50, noise=0.004, seed=1):
+def a_deep_frame(open_to=85.0, depth=0.16, right=0.50, noise=0.004, seed=1, wide=WIDE):
     """(scan, handle, the same without noise): the frame is deeper than usual, the leaf on the left does not stand open quite
     far enough, and to the right a wall runs along the way behind the door."""
 
-    half, away = WIDE / 2, math.radians(90.0 - open_to)
+    half, away = wide / 2, math.radians(90.0 - open_to)
     leaf = lambda s, out=0.0: (FRONT + 0.06 + s * math.cos(away) - out * math.sin(away), 1.0 + half - s * math.sin(away) - out * math.cos(away))   # noqa: E731
     points = np.vstack([line((FRONT, 1.0 + half), (FRONT, 2.5)), line((FRONT, 1.0 - half), (FRONT, -0.5)),              # the face
                         line((FRONT, 1.0 + half), (FRONT + 0.06, 1.0 + half)), line((FRONT, 1.0 - half), (FRONT + depth, 1.0 - half)),
@@ -31,6 +32,10 @@ def a_deep_frame(open_to=85.0, depth=0.16, right=0.50, noise=0.004, seed=1):
                         line(leaf(0.0), leaf(0.80))])
     handle = np.array([leaf(s, out) for s in np.linspace(0.66, 0.78, 5) for out in (0.040, 0.055)])
     return points + np.random.default_rng(seed).normal(0.0, noise, points.shape), handle, points
+
+
+def replace_views(jut, views):
+    return dataclasses.replace(jut, views=views)
 
 
 def in_the_door(points):
@@ -85,6 +90,54 @@ def test_through_a_deep_frame_with_a_leaf_not_quite_open_it_takes_the_line_with_
     assert usual is None or usual.room(truth, L, handles, -0.30, 0.16) < walls - 0.003
 
 
+def test_behind_a_wide_door_it_keeps_away_from_a_leaf_that_leans_into_the_way():
+    """The usual line left 2.4 cm beside the leaf, and the motion gate, which asks for 3, held the robot there until the mission gave
+    up (calculated drive, 2026-12-24)."""
+
+    scan, _, truth = a_deep_frame(open_to=82.0, depth=0.10, right=1.2, wide=0.80)
+    doors = DoorPath(np.vstack([line((FRONT + d, 1.0 + side * 0.40), (FRONT + d, 1.0 + side * 1.6), 0.05) for d in (0.02, 0.07) for side in (1, -1)]), 0.025)
+    doors.set_path(resample([(0.0, 1.03), (FRONT + 0.70, 1.03), (FRONT + 1.10, 0.7), (FRONT + 1.8, 0.4)], 0.05))
+    robot, poses = (FRONT - 0.95, 1.0, 0.0), []
+    for _ in range(60):
+        doors.look(robot, scan)
+        path = doors.result(robot, scan)
+        ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):][:4]
+        run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(ahead, axis=0).T))]
+        x, y = (float(np.interp(0.04, run, column)) for column in ahead.T)
+        robot = (x, y, math.atan2(y - robot[1], x - robot[0]))
+        poses.append((x - FRONT, y - 1.0, robot[2]))
+        if x > FRONT + 1.05:
+            break
+    poses = np.array(poses)
+    assert poses[-1, 0] > 1.0 and room_along(poses, in_the_door(truth), L.arms, L.half_width) > L.margin + 0.003
+    assert doors.side_margin((FRONT + 0.1, 1.0, 0.0)) is None           # the usual margin stays
+
+
+def test_past_a_corner_that_leaves_just_enough_room_it_goes_on_and_does_not_wait_in_front_of_the_door():
+    """An open leaf on the right and the corner of a cupboard on the left, 0.9 m in front of the door. The usual line keeps 3 cm from
+    everything there. It was joined 7 mm beside that corner, or not at all, and then the robot waited in front of a door that it
+    fits through (random doors, 2026-12-24)."""
+
+    half = WIDE / 2
+    corner = np.array([FRONT - 0.91, 1.0 + 0.336])
+    truth = np.vstack([line((FRONT, 1.0 + side * half), (FRONT + 0.09, 1.0 + side * half)) for side in (1, -1)]
+                      + [line((FRONT, 1.0 + half), (FRONT, 2.4)), line((FRONT, 1.0 - half), (FRONT - 0.70, 1.0 - half - 0.04)),
+                         line(corner, corner + (0.23, 0.19)), line(corner, corner + (-0.19, 0.23))])
+    handle = np.array([(FRONT - along, 1.0 - 0.32 - out) for along in (0.55, 0.60, 0.65) for out in (0.0, 0.02)])
+    scan = truth + np.random.default_rng(1).normal(0.0, 0.004, truth.shape)
+    doors = DoorPath(np.vstack([line((FRONT + d, 1.0 + side * 0.33), (FRONT + d, 1.0 + side * 1.0), 0.05) for d in (0.02, 0.07) for side in (1, -1)]), 0.025)
+    doors.set_path(STRAIGHT)
+    robot = (FRONT - 1.5, 1.0, 0.0)
+    for _ in range(3):
+        doors.look(robot, scan)
+        doors.look_beside(robot, handle, scan)
+        path = doors.result(robot, scan)
+    assert (-1, -1) in doors.passages[0].beside(L) and doors.waiting == ""
+    q = in_the_door(path)
+    q = np.column_stack([q, np.unwrap(np.arctan2(*np.gradient(q, axis=0).T[::-1]))])[(q[:, 0] > -1.3) & (q[:, 0] < 0.3)]
+    assert room_along(q, in_the_door(truth), L.arms, L.half_width) > 0.010
+
+
 def test_through_an_ordinary_door_the_usual_line_stays():
     scan, handle, truth = a_deep_frame(open_to=90.0, depth=0.10)
     doors, poses, walls, beside_the_handle = drive_through(scan, handle, truth)
@@ -122,6 +175,25 @@ def test_a_post_that_the_l2_shows_for_a_moment_does_not_become_a_handle():
     assert set(p.beside(L)) == {(1, 1)}                                 # the handle stays, the post is none
     doors.result(robot, scan)
     assert abs(float(p.used.across(0.10))) < 0.012
+
+
+def test_what_was_seen_beside_a_door_that_was_thought_to_be_somewhere_else_is_forgotten():
+    """Measured from beside it the door was askew. Walls near its axis became handles on both sides, and the robot waited in front of
+    an open door until the mission gave up (calculated drive, 2026-12-24)."""
+
+    door = Door(FRONT, 1.0, 0.0, 0.80, True)
+    wall_across = line((FRONT - 0.70, 0.85), (FRONT - 0.30, 0.85))
+    assert not juts(door, np.array([(FRONT - 0.50, 0.89), (FRONT - 0.52, 0.90)]), L, wall_across)
+    scan, handle, _ = a_deep_frame(open_to=90.0, depth=0.10, wide=0.80)
+    doors = DoorPath(np.vstack([line((FRONT + d, 1.0 + side * 0.40), (FRONT + d, 1.0 + side * 1.6), 0.05) for d in (0.02, 0.07) for side in (1, -1)]), 0.025)
+    doors.set_path(STRAIGHT)
+    robot, [p] = (FRONT - 1.1, 1.0, 0.0), doors.passages
+    c, s = math.cos(math.radians(7.0)), math.sin(math.radians(7.0))
+    askew = (scan - (FRONT, 1.0)) @ np.array([[c, s], [-s, c]]) + (FRONT, 1.0)
+    doors.look(robot, askew[askew[:, 0] < FRONT + 0.12])                # without the leaf: nothing to follow it by
+    p.out[-1, 1] = p.out[-1, -1] = replace_views(juts(Door(FRONT, 1.0, 0.0, 0.80), handle, L, scan)[1, 1], 3)
+    doors.look(robot, scan)
+    assert abs(math.degrees(p.seen.yaw)) < 1.5 and not p.beside(L)
 
 
 def test_how_deep_the_posts_are_is_seen_from_in_front_of_the_door():
@@ -163,6 +235,77 @@ def test_from_between_the_posts_the_leaf_tells_the_direction_at_whatever_angle_i
         seen = follow(door, picture, without_the_wall @ np.array([[c, s], [-s, c]]) + (0.0, aside))
         assert seen is not None and math.degrees(seen.yaw) == pytest.approx(turn, abs=0.8)
         assert seen.y - seen.x * math.tan(seen.yaw) == pytest.approx(aside, abs=0.006)
+
+
+@pytest.mark.parametrize("turned", [14.0, -16.0, 20.0, -22.0])
+def test_a_threshold_that_turns_the_robot_far_does_not_lose_the_door(turned):
+    """It came to the edge 14 degrees askew, was square to it a second later, and still believed in the 14 degrees. The door was looked
+    for within 12, was never found again, and everything the robot did behind it was turned by that much (2026-12-24)."""
+
+    door, points = Door(0.0, 0.0, 0.0, 0.68, True), in_the_door(a_deep_frame()[0])
+    picture = sides(door, points)
+    robot = np.array([0.32, -0.04])
+    c, s = math.cos(math.radians(turned)), math.sin(math.radians(turned))
+    believed = (in_the_door(a_deep_frame(seed=3)[0]) - robot) @ np.array([[c, s], [-s, c]]) + robot
+    seen = follow(door, picture, believed, robot=robot)
+    assert seen is not None and math.degrees(seen.yaw) == pytest.approx(turned, abs=1.0)
+    assert seen.local([robot])[0, 1] == pytest.approx(robot[1], abs=0.008)                       # and where it is between the posts
+    somewhere_else = np.random.default_rng(2).uniform((-0.9, -0.6), (0.9, 0.6), (400, 2))
+    assert follow(door, picture, somewhere_else, robot=robot) is None
+
+
+def test_with_the_casters_on_the_threshold_it_does_not_steer_towards_the_next_door_yet():
+    """On a searched line the path went on to the next door, round the corner in the same hall, while the casters were still on the
+    threshold. Looking 0.7 m ahead the robot steered 19 degrees askew, the wheels slipped, and it stuck (calculated drive, 2026-12-24)."""
+
+    scan, _, _ = a_deep_frame()
+    keep = ~((scan[:, 0] > FRONT + 0.17) & (scan[:, 1] < 0.80))         # behind the door is a hall, 0.74 m wide
+    scan = np.vstack([scan[keep], line((FRONT + 0.16, 0.67), (FRONT + 0.16, -2.0)), line((FRONT + 0.90, 1.2), (FRONT + 0.90, -2.0))])
+    doors = DoorPath(np.vstack([line((FRONT + d, 1.33), (FRONT + d, 2.6), 0.05) for d in (0.02, 0.07)]
+                               + [line((FRONT + d, 0.67), (FRONT + d, -0.6), 0.05) for d in (0.02, 0.07)]), 0.025)
+    doors.set_path(np.vstack([line((0.0, 1.0), (FRONT + 0.53, 1.0), 0.05), line((FRONT + 0.53, 0.95), (FRONT + 0.53, -2.0), 0.05)]))
+    for along in (-0.95, -0.95, -0.95, -0.6, -0.3, 0.0, 0.10):
+        robot = (FRONT + along, 1.0, 0.0)
+        doors.look(robot, scan)
+        doors.look_beside(robot, np.empty((0, 2)), scan)
+        doors.result(robot, scan)
+    [p] = doors.passages
+    assert p.used.course is not None and not p.used.handle_behind
+    for along in (0.21, 0.26, 0.31):
+        robot = (FRONT + along, 1.0 + float(p.used.across(along)), 0.0)
+        doors.look(robot, scan)
+        path = doors.result(robot, scan)
+        assert doors.over and p.after < 0.60
+        assert math.dist(path[-1], robot[:2]) == pytest.approx(0.70, abs=0.06) and np.abs(path[:, 1] - robot[1]).max() < 0.12
+    robot = (FRONT + 0.48, robot[1], 0.0)                               # off the threshold: now it turns
+    doors.look(robot, scan)
+    path = doors.result(robot, scan)
+    assert not doors.over and path[-1, 1] < 0.0
+
+
+def test_the_line_that_is_kept_goes_along_with_the_door():
+    """A threshold had turned the robot by 10 degrees, and from there no new line led past the handle. It kept the last one where the
+    door had seemed to be before, and drove 10 degrees beside it (calculated drive, 2026-12-24)."""
+
+    scan, handle, _ = a_deep_frame()
+    doors = DoorPath(np.vstack([line((FRONT + d, 1.33), (FRONT + d, 2.6), 0.05) for d in (0.02, 0.07)]
+                               + [line((FRONT + d, 0.67), (FRONT + d, -0.6), 0.05) for d in (0.02, 0.07)]), 0.025)
+    doors.set_path(STRAIGHT)
+    for along in (-0.95, -0.95, -0.95, -0.6, -0.3, 0.0, 0.10):
+        robot = (FRONT + along, 1.0, 0.0)
+        doors.look(robot, scan)
+        doors.look_beside(robot, handle, scan)
+        doors.result(robot, scan)
+    [p] = doors.passages
+    before, x, y = p.used, FRONT + 0.46, 1.0 - 0.005                    # not to the side at all yet: too late to get past the handle
+    c, s = math.cos(math.radians(10.0)), math.sin(math.radians(10.0))
+    turned = lambda points: (points - (x, y)) @ np.array([[c, s], [-s, c]]) + (x, y)               # noqa: E731
+    doors.look((x, y), turned(scan))
+    path = doors.result((x, y, math.radians(10.0)), turned(scan))
+    assert math.degrees(p.seen.yaw) == pytest.approx(10.0, abs=1.0) and p.used.door.yaw == pytest.approx(p.seen.yaw, abs=0.01)
+    q = p.seen.local(path)
+    ahead = q[(q[:, 0] > 0.46) & (q[:, 0] < 0.75)]
+    assert np.abs(ahead[:, 1] - before.across(ahead[:, 0])).max() < 0.02
 
 
 def test_a_wall_further_on_does_not_make_the_door_deeper_than_its_posts():
@@ -208,6 +351,24 @@ def test_it_crosses_the_threshold_squarely_even_if_askew_there_were_more_room():
     crossing = found[(found[:, 0] > 0.18) & (found[:, 0] < 0.39)]
     assert np.degrees(np.abs(crossing[:, 2])).max() < 4.5
     assert found[:, 3].min() > 0.012
+
+
+@pytest.mark.parametrize("depth, handle_at, start", [(0.20, 0.50, (-0.45, 0.009, -5.0)), (0.20, 0.50, (-0.20, -0.002, 1.0)),
+                                                     (0.16, 0.56, (-0.45, 0.005, -5.0))])
+def test_a_place_that_leads_against_the_wall_does_not_spoil_the_one_beside_it(depth, handle_at, start):
+    """Places 1 cm apart, and between two of them the mean. With a tenth of the price of a wall in it, a way with 20 mm of room seemed
+    impossible, and the robot took one with 5 mm instead: at 64 of 432 invented doors more than 5 mm were given away (2026-12-24)."""
+
+    wide = 0.68
+    half, away = wide / 2, math.radians(2.0)            # the leaf stands open to 88 degrees
+    leaf = lambda s, out=0.0: (depth + s * math.cos(away) - out * math.sin(away), half - s * math.sin(away) - out * math.cos(away))   # noqa: E731
+    points = np.vstack([line((0.0, half), (0.0, 1.2)), line((0.0, -half), (0.0, -1.2)), line((0.0, half), (depth, half)),
+                        line((0.0, -half), (depth, -half)), line(leaf(0.0), leaf(wide + 0.03))])
+    handle = np.array([leaf(s, 0.06) for s in np.arange(handle_at, handle_at + 0.12, 0.01)])
+    found = roomiest(points, handle, L.arms, L.half_width, start[0], 1.2, (0.19, depth + 0.17, depth + 0.23),
+                     (start[1], math.radians(start[2])), 0.023)
+    coming = found[(found[:, 0] > max(-0.3, start[0] + 0.05)) & (found[:, 0] < 0.95)]
+    assert coming[:, 3].min() > 0.018                   # 11 mm before
 
 
 def test_the_line_goes_on_from_where_the_robot_is_and_does_not_steer_on_the_threshold():

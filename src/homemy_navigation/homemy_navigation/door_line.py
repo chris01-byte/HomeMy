@@ -21,15 +21,19 @@ from scipy.ndimage import distance_transform_edt
 
 CELL = np.array([0.005, 0.0025])        # m along and across the door, of the map of distances: across every millimetre counts
 ALONG, ACROSS = 5, 4            # steps along and across the door, in cells
-WIDEST = 0.24                   # m to each side of the axis
+WIDEST = 0.30                   # m to each side of the axis
 TURN = math.radians(2.0)        # step in direction
 STEEPEST = 11                   # so many of them to each side: as askew as the motion gate lets it pass so close (Limits.steepest)
 BASE = (-0.1906, 0.0094, 0.15, 0.10)    # m from the axle: the middles of its round corners lie from there to there, and so far to each side; radius
 ENOUGH = 0.06                   # m: more room is worth nothing
-SCALE = 0.006                   # m less room are worth e times as much
+SCALE = 0.004                   # m less room cost e times as much. With 6 mm a line with 5 mm beside a post seemed as good as one with 15 mm that
+                                # crosses the threshold a little askew; the noise of the LiDAR then made the motion gate stop the robot there
 FIRM = 0.004                    # m, noise of a measured surface: nearer the robot must not plan to come
+KEEP = 0.05                     # price of 5 cm beside the line that it is on, on 2.5 cm: of many ways alike the same one again
 BEND = 0.15                     # price of 2 degrees more on 2.5 cm, a radius of 0.72 m
 THRESHOLD = 0.5                 # how likely there is one. At 0.05 m/s its edge turns the robot square to it, by up to 12 degrees
+BESIDE = 1000.0                 # so much more at most does a place cost than the next one, 1 cm beside it. Between them the mean counts, and a tenth of
+                                # the price of a wall made ways with 20 mm of room seem impossible, or not, as the grid happened to lie
 EARLY = 10.0                    # price of 2 degrees where the arms have left the posts, but the casters may still be at a threshold: until they
                                 # are over its edge, 0.25 m behind the axle, that holds the robot square, and its wheels slip for 1 to 2 s
 STUCK = 300.0                   # price of standing askew between the posts with no way on: it goes back and tries again
@@ -59,6 +63,12 @@ def _rooms(points: np.ndarray, begin: float, steps: int, shape: list) -> np.ndar
     return rooms.transpose(1, 2, 0).copy()
 
 
+def _between(low, high, share):
+    """The mean of the values of two neighbouring places, of which one may be impossible."""
+
+    return (1.0 - share) * np.minimum(low, high + BESIDE) + share * np.minimum(high, low + BESIDE)
+
+
 def _shape(arms: tuple, half_width: float) -> tuple:
     """(points of the hanging arms, circles that cover the base), each (x, y, radius) from the axle.
 
@@ -85,7 +95,7 @@ def room_along(course: np.ndarray, points: np.ndarray, arms: tuple, half_width: 
 
 
 def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: float, begin: float, end: float,
-             straight: tuple, start: Optional[tuple] = None, guarded: float = 0.02) -> Optional[np.ndarray]:
+             straight: tuple, start: Optional[tuple] = None, guarded: float = 0.02, apart: float = 0.0, last: Optional[np.ndarray] = None) -> Optional[np.ndarray]:
     """Rows of (along, across, direction, room) from ``begin`` to ``end``; None: nothing leads through.
 
     points: what the small LiDAR sees, handles: what only the L2 sees, both relative to the door: x through it, y to the left.
@@ -94,13 +104,16 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
         edge turns the robot square to it. Until b, where the arms have left the posts, it must not steer; until c it should not.
     start: (across, direction) at ``begin``, where the robot is now; None: straight ahead from the best place.
     guarded: so much more room the L2 keeps between an arm and a handle.
+    apart: so much of the room to ``points`` does not count, because the motion gate asks for it.
+    last: the line that was found before. A metre in front of the door many are as good, and with another one every second the
+        robot turned to and fro there (calculated drive, 2026-12-24).
     """
 
     steps = max(2, round((end - begin) / (ALONG * CELL[0])) + 1)
     hanging, base = _shape(arms, half_width)
     on, step = ALONG * CELL[0], ACROSS * CELL[1]
     along = begin + np.arange(steps) * on
-    room = _rooms(points, begin, steps, hanging + base)
+    room = _rooms(points, begin, steps, hanging + base) - apart
     if len(handles):                                                # only where an arm comes near them
         near = np.flatnonzero((along > handles[:, 0].min() - 0.15) & (along < handles[:, 0].max() + 0.35))
         if len(near):
@@ -113,6 +126,9 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
     price = np.where(room < ENOUGH, np.exp((0.03 - np.maximum(room, -0.02)) / SCALE), 0.0) + 1e5 * (room < FIRM)
     price += 0.02 * (across[None, :, None] / 0.05) ** 2             # of two ways alike the one nearer to the axis
     price[over] += ASKEW * (np.arange(turns) - STEEPEST) ** 2
+    if last is not None:
+        there = (along >= last[0, 0]) & (along <= last[-1, 0])
+        price[there] += KEEP * ((across - np.interp(along[there], last[:, 0], last[:, 1])[:, None]) / 0.05)[:, :, None] ** 2
     likely = THRESHOLD / max(1, int(over.sum()))
     moves = []
     for by in (0, -1, 1, -2, 2):                                    # one step on in the same direction, or turning a little
@@ -128,7 +144,7 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
     for k in range(steps - 2, -1, -1):
         ahead, best = value[k + 1].ravel(), None
         for by, to, share, extra in moves[:1] if over[k] and not late[k] else moves:
-            cost = (1.0 - share) * ahead.take(to) + share * ahead.take(to + turns) + extra + EARLY * abs(by) * late[k]
+            cost = _between(ahead.take(to), ahead.take(to + turns), share) + extra + EARLY * abs(by) * late[k]
             best = cost if best is None else np.minimum(best, cost)
         value[k] = price[k] + best
         if over[k]:                                     # the edge of a threshold may turn it square here: what comes then counts as well
@@ -143,7 +159,7 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
             return None
     def between(table, y):                                          # table: over the places across the door
         at = min(max((y + WIDEST) / step, 0.0), len(across) - 1.001)
-        return (1.0 - at % 1.0) * table[int(at)] + (at % 1.0) * table[int(at) + 1]
+        return _between(table[int(at)], table[int(at) + 1], at % 1.0)
 
     found = np.empty((steps, 4))
     for k in range(steps):
