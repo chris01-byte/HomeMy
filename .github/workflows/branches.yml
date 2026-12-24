@@ -47,7 +47,6 @@ jobs:
       fail-fast: false
       matrix:
         join: ${{ fromJSON(needs.join.outputs.joins) }}
-    name: with ${{ matrix.join.branch }}
     uses: ./.github/workflows/ros-checks.yml
     with:
       join: ${{ matrix.join.commit }}
