@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "pmu/events.h"
+#include "pmu/led.h"
 #include "pmu/lifecycle.h"
 #include "pmu/measure.h"
 #include "pmu/monitor.h"
@@ -510,9 +511,25 @@ static void test_log_sector_erase(void)
     CHECK(pmu_log_newest(&again) == 12 && pmu_log_oldest(&again) == 8);
 }
 
+static void test_led(void)
+{
+    CHECK(pmu_led_dim(60, 40) == 40);          /* start values stay as they are */
+    CHECK(pmu_led_dim(8, 100) == 100 && pmu_led_dim(0, 100) == 100);
+    CHECK(pmu_led_dim(60, 100) == 43 && pmu_led_dim(300, 100) == 6);
+    bool below = true, dimmed = true;
+    for (uint32_t n = 1; n <= 300; n++)
+        for (uint32_t pct = 5; pct <= 100; pct++) {
+            uint32_t d = pmu_led_dim(n, (uint8_t)pct);
+            below = below && n * PMU_LED_DARK_MA + n * PMU_LED_FULL_MA * d / 100 <= PMU_LED_MAX_MA;
+            dimmed = dimmed && d <= pct && d >= 5;                    /* never brighter than set, never dark */
+        }
+    CHECK(below && dimmed);
+}
+
 int main(void)
 {
     test_events();
+    test_led();
     test_log_sector_erase();
     test_measure();
     test_monitor();

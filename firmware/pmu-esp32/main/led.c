@@ -10,6 +10,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "pmu/led.h"
 #include "pmu/proto.h"
 
 #define LED_MAX 300
@@ -28,6 +29,7 @@ static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 void led_set(uint8_t state, bool live, uint16_t count, uint8_t brightness_pct)
 {
     if (count > LED_MAX) count = LED_MAX;
+    brightness_pct = pmu_led_dim(count, brightness_pct);
     atomic_store(&wanted, (uint32_t)state | (live ? LIVE : 0u) | (uint32_t)count << 8 | (uint32_t)brightness_pct << 24);
     atomic_store(&fed_ms, now_ms() | 1u);
 }
@@ -46,7 +48,8 @@ static void put(int i, uint32_t r, uint32_t g, uint32_t b, uint32_t level)   /* 
     px[3 * i + 2] = (uint8_t)(b * level / 255);
 }
 
-/* No picture flashes more than three times a second (photosensitive epilepsy). */
+/* No picture flashes more than three times a second (photosensitive epilepsy). None is brighter than 455 of 255 per
+ * colour added up (cyan): PMU_LED_FULL_MA counts on that. */
 static void render(uint8_t state, int n, uint32_t bright, uint32_t t)
 {
     memset(px, 0, sizeof px);

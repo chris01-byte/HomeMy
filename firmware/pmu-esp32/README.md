@@ -34,7 +34,7 @@ Alles auf einmal, unabhängige Teile gleichzeitig (Vertragstabellen, Kern, nachg
 tools/alles_pruefen.sh esp
 ```
 
-Stand: sieben Testprogramme, 1637 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Haupt- und Motion-Schalter mit einstellbaren Defekten, Motion-Bus mit Hochlauf und Entladung, Freigabespeicher U27 mit Watchdog, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Stand: sieben Testprogramme, 1641 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Haupt- und Motion-Schalter mit einstellbaren Defekten, Motion-Bus mit Hochlauf und Entladung, Freigabespeicher U27 mit Watchdog, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Nachgebildete PMU (Linux oder macOS):
 
@@ -67,7 +67,7 @@ Emulator (Espressif QEMU, ohne ADC, CAN und LED): `idf.py -B build/qemu -DPMU_QE
 
 Noch nicht geschehen. Schritt für Schritt: `../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Kurz: erstes Aufspielen nur in der Werkstatt über J21 (UART0, IO43/IO44, Boot über `ESP_BOOT_N`), Roboter aus, ESP32 über externe 5 V an J11 versorgt (FW-81). Danach nach `../../hardware/power-management-unit/verification-plan.md` zuerst ohne Akku und ohne Motoren: Pegel der Ausgänge, INA228 und ADC gegen Messgerät, CAN mit dem Linux-PC, LED-Muster, Selbsthaltung über `PMU_RESTART`. Antriebe erst mit Freigabe einer anwesenden Person (AGENTS.md).
 
-Annahmen, die am Prüfstand zu bestätigen sind: LED-Streifen WS2812B oder SK6812 mit drei Farben (GRB); Pegel und Zeiten der Eingänge wie im Stromlaufplan; Startzeit (der Kern durchsucht beim Start Ereignisprotokoll und Verlauf, im Emulator rund 1 s, `ESP_MAIN_HOLD` ist vorher schon gesetzt); Flash-Löschungen halten beide Prozessorkerne an (Sektor typisch 70 ms, höchstens 500 ms), deshalb 25 ms Pause nach jedem Sektor.
+Annahmen, die am Prüfstand zu bestätigen sind: LED-Streifen WS2812B oder SK6812 mit drei Farben (GRB), höchstens 20 mA je Farbe (danach dimmt `pmu/led.h` auf rund 1 A); Pegel und Zeiten der Eingänge wie im Stromlaufplan; Startzeit (der Kern durchsucht beim Start Ereignisprotokoll und Verlauf, im Emulator rund 1 s, `ESP_MAIN_HOLD` ist vorher schon gesetzt); Flash-Löschungen halten beide Prozessorkerne an (Sektor typisch 70 ms, höchstens 500 ms), deshalb 25 ms Pause nach jedem Sektor.
 
 **Prüffassung** (`idf.py -B build/bench -DPMU_BENCH=1 -DPROJECT_VER=0.99.0 build`): dieselbe Firmware, zusätzlich lösen einzelne Tasten an J21 einen Absturz (`c`), einen Neustart (`r`) oder eine hängende Regelaufgabe (`h`) aus. Damit lässt sich messen, ob das Motion-Gate dann schließt. Im Emulator erprobt sind `c` und `r`. Nie auf dem Roboter lassen; die Version 0.99 macht sie auf der Service-Seite erkennbar.
 

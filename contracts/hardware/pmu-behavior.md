@@ -88,7 +88,7 @@ Only then the state is ENABLED.
 - Undervoltage stage 2 or SoC below `soc_dock_permille` only set GO_TO_DOCK.
 - Rollback: `stopp: sofort` for the event in `pmu-events.yaml`, then rebuild firmware and service (the checksum changes).
 
-**Displayed LED state**, in this order: BATTERY_EMPTY after a refused start; BUTTON_HELD while the button is held longer than 3 s; SHUTTING_DOWN during the shutdown sequence; FAULT if an event of severity fehler or abschalten is active (this includes LINUX_START_TIMEOUT) or the heartbeat was lost after it had been valid; MOTION_WARNING during the warning time; otherwise the Linux lifecycle state while the heartbeat is valid, else BOOTING. Green (READY) is never shown without a valid heartbeat.
+**Displayed LED state**, in this order: BATTERY_EMPTY after a refused start; BUTTON_HELD while the button is held longer than 3 s; SHUTTING_DOWN during the shutdown sequence; FAULT if an event of severity fehler or abschalten is active (this includes LINUX_START_TIMEOUT) or the heartbeat was lost after it had been valid; MOTION_WARNING during the warning time; otherwise the Linux lifecycle state while the heartbeat is valid, else BOOTING. Green (READY) is never shown without a valid heartbeat. Long or bright strips are dimmed so that the strip takes about 1 A at most (`pmu/led.h`): the current limiter in the LED cable switches the strip off for good from 1.20 A on, and a dark strip warns of nothing.
 
 ## Failure Behavior
 

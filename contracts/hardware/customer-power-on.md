@@ -78,7 +78,7 @@ One customer-facing Power button starts HomeMy as an appliance. There is no cust
 | FAULT | Flashing red |
 | SHUTTING_DOWN | Pulsing violet |
 
-The external 5 V converter is sized for the physical LED/logic load. No software brightness or current setting is credited as electrical protection. The status indication remains controlled by the ESP32 and does not depend on the Ubuntu GUI.
+The external 5 V converter is sized for the physical LED/logic load. No software brightness or current setting is credited as electrical protection; that is the latching current limiter in the LED cable (1.20 to 1.38 A, owner decision 2026-12-24). After it has tripped the strip stays dark until the next power-on while the robot keeps running: operators treat a dark strip on a running robot as a reason to stop. The status indication remains controlled by the ESP32 and does not depend on the Ubuntu GUI.
 
 ## Validation
 
