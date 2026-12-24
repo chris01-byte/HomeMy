@@ -50,6 +50,7 @@ from lifecycle_msgs.srv import ChangeState, GetState
 from nav2_msgs.srv import ClearEntireCostmap, LoadMap
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rcl_interfaces.srv import GetParameters
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
@@ -247,7 +248,7 @@ class LocalizationManager(Node):
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, 10)
         self.create_subscription(Header, str(value("wheels_spin_topic")), self._on_wheels_spin, 10)
         self.create_subscription(Header, str(value("look_again_topic")), self._on_look_again, 10)
-        self.create_timer(0.2, self._tick)
+        self.create_timer(0.2, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     # ------------------------------------------------------------ inputs
 

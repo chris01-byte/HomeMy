@@ -67,6 +67,8 @@ The node `lifecycle_bridge` (`src/homemy_boot_manager`) publishes two fixed valu
 | `/homemy/lifecycle/state` | `std_msgs/String`, latched, once per second | `READY` |
 | `/homemy/safety/estop` | `std_msgs/Bool`, five times per second | `false`: emergency stop not pressed |
 
+The bridge listens for 0.5 s before it starts and falls silent until its next start as soon as another node sends one of the two values.
+
 What the bridge does not do:
 
 - It runs no self-test and checks no battery, drive, sensor, or temperature.

@@ -12,6 +12,7 @@ import time
 from typing import Optional
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy,
@@ -87,7 +88,7 @@ class MappingModeManager(Node):
         self.create_subscription(
             String, value("lifecycle_state_topic"), self._on_lifecycle, LATCHED_QOS
         )
-        self.create_timer(tick_period_s, self._on_tick)
+        self.create_timer(tick_period_s, self._on_tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
         self.get_logger().info(
             "Kartiermodus-Manager bereit; Modus ist aus. "

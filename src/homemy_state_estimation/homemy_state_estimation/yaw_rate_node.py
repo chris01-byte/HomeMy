@@ -15,6 +15,7 @@ import math
 
 import rclpy
 from nav_msgs.msg import Odometry
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
@@ -57,7 +58,7 @@ class YawRateNode(Node):
             Imu, str(self.get_parameter("imu_topic").value), self._on_imu, qos_profile_sensor_data)
         self.create_subscription(
             Odometry, str(self.get_parameter("wheel_odom_topic").value), self._on_wheel, 20)
-        self.create_timer(0.5, self._publish_status)
+        self.create_timer(0.5, self._publish_status, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.get_logger().info(
             f"Yaw rate from sensor axis {self.aid.config.yaw_axis} with sign {self.aid.config.yaw_sign:+.0f}; "
             "no output until the bias is learned at standstill."
