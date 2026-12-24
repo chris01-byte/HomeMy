@@ -32,13 +32,15 @@ for current in (25,45,50,60,120,150):
     rows.append({'current_A':current,'bar_100mm_loss_W':current**2*bar_r,
         'two_pours_100mm_loss_W':current**2*pour_r,
         '160_via_transfer_loss_W':current**2*via_r/160})
+R_BANK=8.2/2 # two 8.2 ohm resistors in parallel (owner decision 2026-12-18, before: 10 ohm each), 1%
+R_MIN=.99*R_BANK
 bank=[]
 for voltage in (42.4,43,43.5,45,46):
-    bank.append({'voltage_V':voltage,'nominal_current_A':voltage/5,
-        'min_R_4_95ohm_current_A':voltage/4.95,
-        'nominal_power_W':voltage**2/5,
-        'max_power_at_minus1percent_R_W':voltage**2/4.95,
-        'time_to_500J_at_max_power_s':500/(voltage**2/4.95)})
+    bank.append({'voltage_V':voltage,'nominal_current_A':voltage/R_BANK,
+        'min_R_current_A':voltage/R_MIN,
+        'nominal_power_W':voltage**2/R_BANK,
+        'max_power_at_minus1percent_R_W':voltage**2/R_MIN,
+        'time_to_500J_at_max_power_s':500/(voltage**2/R_MIN)})
 results={'metadata':{'rev_a_engineering_prototype':True,'rev_b_production':False},'status':'analytic_prototype_estimate_not_hardware_validation',
     'assumptions':{'resistor_fraction_error':res_error,'reference_fraction_error':ref_error,
         'comparator_offset_bound_V':.0055,'input_bias_bound_A':50e-9,
@@ -57,9 +59,9 @@ results={'metadata':{'rev_a_engineering_prototype':True,'rev_b_production':False
         'nominal_uF':940,'tolerance_only_min_uF':752,'tolerance_only_max_uF':1128,
         'nominal_energy_at42V_J':.5*940e-6*42**2,
         'max_energy_at42V_J':.5*1128e-6*42**2,
-        'worst_hysteretic_frequency_Hz':(46/4.95)/(4*752e-6*(.06*(1-res_error)/(1+res_error)*(min(gate_hi)-max(gate_lo)))),
-        'max_total_capacitor_ripple_RMS_A':46/4.95/2,
-        'max_capacitor_ripple_balanced_RMS_A':46/4.95/4,
+        'worst_hysteretic_frequency_Hz':(46/R_MIN)/(4*752e-6*(.06*(1-res_error)/(1+res_error)*(min(gate_hi)-max(gate_lo)))),
+        'max_total_capacitor_ripple_RMS_A':46/R_MIN/2,
+        'max_capacitor_ripple_balanced_RMS_A':46/R_MIN/4,
         'each_rating_1kHz105C_RMS_A':3.3*.85,
         'bleed_R_ohm':22000,'bleed_loss_at46V_W':46**2/22000,
         'max_RC_time42V_to5V_s':1128e-6*22000*1.01*math.log(42/5),

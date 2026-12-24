@@ -40,43 +40,43 @@
   "bank": [
     {
       "voltage_V": 42.4,
-      "nominal_current_A": 8.48,
-      "min_R_4_95ohm_current_A": 8.565656565656566,
-      "nominal_power_W": 359.552,
-      "max_power_at_minus1percent_R_W": 363.18383838383835,
-      "time_to_500J_at_max_power_s": 1.3767132431470275
+      "nominal_current_A": 10.341463414634147,
+      "min_R_current_A": 10.445922641044593,
+      "nominal_power_W": 438.4780487804878,
+      "max_power_at_minus1percent_R_W": 442.9071199802908,
+      "time_to_500J_at_max_power_s": 1.1289048593805622
     },
     {
       "voltage_V": 43,
-      "nominal_current_A": 8.6,
-      "min_R_4_95ohm_current_A": 8.686868686868687,
-      "nominal_power_W": 369.8,
-      "max_power_at_minus1percent_R_W": 373.5353535353535,
-      "time_to_500J_at_max_power_s": 1.3385613845321795
+      "nominal_current_A": 10.487804878048781,
+      "min_R_current_A": 10.593742301059375,
+      "nominal_power_W": 450.9756097560976,
+      "max_power_at_minus1percent_R_W": 455.5309189455532,
+      "time_to_500J_at_max_power_s": 1.097620335316387
     },
     {
       "voltage_V": 43.5,
-      "nominal_current_A": 8.7,
-      "min_R_4_95ohm_current_A": 8.787878787878787,
-      "nominal_power_W": 378.45,
-      "max_power_at_minus1percent_R_W": 382.27272727272725,
-      "time_to_500J_at_max_power_s": 1.3079667063020215
+      "nominal_current_A": 10.609756097560977,
+      "min_R_current_A": 10.716925351071694,
+      "nominal_power_W": 461.5243902439025,
+      "max_power_at_minus1percent_R_W": 466.1862527716187,
+      "time_to_500J_at_max_power_s": 1.0725326991676574
     },
     {
       "voltage_V": 45,
-      "nominal_current_A": 9.0,
-      "min_R_4_95ohm_current_A": 9.09090909090909,
-      "nominal_power_W": 405.0,
-      "max_power_at_minus1percent_R_W": 409.09090909090907,
-      "time_to_500J_at_max_power_s": 1.2222222222222223
+      "nominal_current_A": 10.975609756097562,
+      "min_R_current_A": 11.086474501108649,
+      "nominal_power_W": 493.9024390243903,
+      "max_power_at_minus1percent_R_W": 498.89135254988923,
+      "time_to_500J_at_max_power_s": 1.0022222222222221
     },
     {
       "voltage_V": 46,
-      "nominal_current_A": 9.2,
-      "min_R_4_95ohm_current_A": 9.292929292929292,
-      "nominal_power_W": 423.2,
-      "max_power_at_minus1percent_R_W": 427.47474747474746,
-      "time_to_500J_at_max_power_s": 1.1696597353497165
+      "nominal_current_A": 11.219512195121952,
+      "min_R_current_A": 11.332840601133286,
+      "nominal_power_W": 516.0975609756098,
+      "max_power_at_minus1percent_R_W": 521.3106676521312,
+      "time_to_500J_at_max_power_s": 0.9591209829867673
     }
   ],
   "conductors": {
@@ -140,9 +140,9 @@
     "tolerance_only_max_uF": 1128,
     "nominal_energy_at42V_J": 0.8290799999999999,
     "max_energy_at42V_J": 0.9948960000000001,
-    "worst_hysteretic_frequency_Hz": 5357.7648275261845,
-    "max_total_capacitor_ripple_RMS_A": 4.646464646464646,
-    "max_capacitor_ripple_balanced_RMS_A": 2.323232323232323,
+    "worst_hysteretic_frequency_Hz": 6533.859545763641,
+    "max_total_capacitor_ripple_RMS_A": 5.666420300566643,
+    "max_capacitor_ripple_balanced_RMS_A": 2.8332101502833216,
     "each_rating_1kHz105C_RMS_A": 2.8049999999999997,
     "bleed_R_ohm": 22000,
     "bleed_loss_at46V_W": 0.09618181818181819,
