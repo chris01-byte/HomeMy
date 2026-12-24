@@ -216,7 +216,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | A3-36 Q11-Messleitung | unverändert | 2,2–3,7 mV Masseversatz bei 50 A; bei pulsierendem Strom beobachten |
 | Basismaterial | Tg 130 (Press-fit-Qualifikation) | wenig Wärmereserve; Firmware-Temperaturstufen |
 | FW-74 Chopper-Bereitmeldung | Platine unverändert, Firmware prüft nach Hochlauf | kurz ohne Chopper bei geplantem Stopp nach Ausfall der Meldung |
-| Freigabe der Antriebe | Robotersoftware und Service-Seite jederzeit, auch nach einem Stopp durch eine Person (bestätigt 2026-12-23) | wer am Roboter arbeitet, muss den Stopp-Taster verriegelt lassen oder den Akku trennen |
+| Freigabe der Antriebe | Robotersoftware und Service-Seite jederzeit; nach einem Not-Halt nur für einen neuen Auftrag eines Menschen (2026-12-24, in der Robotersoftware noch nicht eingebaut) | wer am Roboter arbeitet, muss den Stopp-Taster verriegelt lassen oder den Akku trennen |
 | Grenzen im Betrieb änderbar | jederzeit, Bereiche unverändert | falsche Werte im Betrieb; Gegenprobe von Hand nach jedem Abgleich |
 | Kurzschlüsse | Akkuleitung und Kurzschluss direkt auf der Platine werden nicht beherrscht; Rechner kann bei starkem Kurzschluss mit ausgehen | danach gilt die Platine als beschädigt |
 

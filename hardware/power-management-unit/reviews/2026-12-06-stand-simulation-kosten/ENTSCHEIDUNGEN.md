@@ -654,3 +654,11 @@ Rechnung: `../../rev-a4-layout-280x260/reports/2026-12-24-a4-wandlerfehler.json`
 - Am Lift wird die Diode in diesem Fehler wahrscheinlich zerstört, und weil der Motion-Schalter trennt, fallen die Arme. Ob die Liftmotoren es überstehen, ist offen (Handbuch: höchstens 24 V). Ganz vermeiden lässt sich das nur mit einem galvanisch getrennten Wandler, zum Beispiel Victron Orion-Tr 48/24-5A (Eingang 32 bis 70 V, aus bei 28 V).
 
 **Rückfallweg:** Die Teile sitzen in den Kabeln und lassen sich ohne Eingriff an der Platine entfernen.
+
+## Nachtrag 2026-12-24: Nach einem Not-Halt
+
+**Entscheidung des Projektinhabers** (getroffen in der Sitzung für die Fahr-Software, `../../../../docs/decisions/2026-12-24-after-an-emergency-stop.md`): Nach einem Not-Halt steht der Roboter, bis ein Mensch ihm einen neuen Auftrag gibt. Der Not-Halt beendet den laufenden Auftrag. Ein Auftrag, den sich die Software selbst gibt, zählt nicht.
+
+Das ergänzt den Nachtrag vom 2026-12-23 zur Freigabe nach einem Stopp: Die Software darf die Antriebe weiter selbst freigeben, nach einem Not-Halt aber nur für einen solchen neuen Auftrag. An Platine und PMU-Firmware ändert sich nichts; die PMU meldet den Not-Halt als `/homemy/safety/estop`.
+
+**Stand:** In der Robotersoftware noch nicht eingebaut. Bis dahin gilt: Auftrag abbrechen oder Steuerknüppel loslassen, erst dann den Not-Halt entriegeln.

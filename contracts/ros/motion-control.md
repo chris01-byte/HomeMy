@@ -12,7 +12,7 @@ Sixteen: twelve arm joints (RobStride RS00, RS02) on CAN, two base drives and tw
 
 - Move only while the PMU reports ENABLED. In STOPPING_PLANNED only what PARK_ARMS asks for: stop base and lift, lay down the arms. In every other state, and without a PMU status younger than 0.5 s, stop base and lift and discard task and setpoints.
 - Move only after an enable that the motion controller has requested itself, never because the PMU became ENABLED for another reason: otherwise an old task would start when somebody enables on the service page.
-- The robot software may enable again and acknowledge faults by itself after every stop, also after an emergency stop or a stop by a person (owner decisions 2026-12-19 and 2026-12-23).
+- The robot software may enable again and acknowledge faults by itself after every stop (owner decisions 2026-12-19 and 2026-12-23). After an emergency stop (`/homemy/safety/estop`) the running order has ended: enable only for a new order by a person, not for one that the software gives itself (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
 - ENABLED comes about 2.4 s after the request: the PMU first warns on the LED strip. After 5 min without movement (MOTION_IDLE all the time) it asks for parked arms and locks; for the next task the motion controller enables again.
 - Never re-send a stop command that lets a raised arm drop (RobStride type 4) as long as an arm is not in its rest position and the PMU has not locked motion.
 
