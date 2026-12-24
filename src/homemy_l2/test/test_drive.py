@@ -159,6 +159,24 @@ def test_passes_a_narrow_door_on_the_measured_line(mute):
     assert robot.x >= 0.45
 
 
+def test_can_go_back_after_standing_in_a_narrow_door():
+    """A strut hides a part of the post from the small LiDAR. After 3 s of standing it seemed to be something else, right
+    behind an arm, and the robot could not go back (simulation, 2026-12-24)."""
+    door = narrow_door(ahead=0.0, handle=False)
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.3, door=(-1.2, 1.0))
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    while robot.x < 0.285:
+        robot.step(0.05, 0.0)
+    for _ in range(6):
+        robot.wait(1.0)
+        assert robot.latch.back > 0.5
+    stood = robot.x
+    for _ in range(1200):
+        robot.step(-0.05, 0.0)
+    assert stood - robot.x == pytest.approx(0.29, abs=0.02) and robot.gap() > 0.015
+
+
 def go_on(robot, speed, seconds, change=()):
     """x of the robot every 0.05 s while the command goes on; change: {time: function} for the surroundings."""
     start, places, change = robot.now, [], dict(change)

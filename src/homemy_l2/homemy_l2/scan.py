@@ -93,11 +93,14 @@ class ScanView:
             hidden = (beside & ~(around > far - SAME)).any(axis=1)          # NaN, or something nearer
         return (through >= 2) | ~hidden
 
+    def places(self, stamp, where=None):
+        """(n, 3) every place where it knows something, as seen from where the robot is now."""
+        return self.seen_from(where, self.where, self.points) if self.fresh(stamp) else np.empty((0, 3))
+
     def obstacles(self, stamp, where=None):
-        """(n, 3) points as seen from where the robot is now. Two rays make a sure obstacle, one alone may be noise."""
-        if not self.fresh(stamp):
-            return np.empty((0, 3))
-        return np.repeat(self.seen_from(where, self.where, self.points), np.where(self.rays >= 2, MIN_POINTS, 1), axis=0)
+        """The same as obstacles: two rays make a sure one, one alone may be noise."""
+        places = self.places(stamp, where)
+        return np.repeat(places, np.where(self.rays >= 2, MIN_POINTS, 1), axis=0) if len(places) else places
 
 
 class PlaneMemory:

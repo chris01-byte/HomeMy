@@ -148,7 +148,7 @@ class L2Filter(Node):
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         # Only the newest cloud and scan: whoever cannot keep up must not work through old ones.
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 1)
-        self.plane, self.in_a_door, self.watch_rear = PlaneMemory(), -math.inf, param("watch_rear", True)
+        self.plane, self.in_a_door, self.filter.watch_rear = PlaneMemory(), -math.inf, param("watch_rear", True)
         if scan := param("scan_topic", "scan_masked"):
             self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
@@ -259,9 +259,8 @@ class L2Filter(Node):
         scan = Scan(seconds(msg.header.stamp), ranges, msg.angle_min, msg.angle_increment,
                     (t.translation.x, t.translation.y, t.translation.z), 2 * math.atan2(t.rotation.z, t.rotation.w))
         where = self._where(msg.header.stamp)
-        if self.watch_rear:
-            self.filter.scan.update(scan, where)
-        self.plane.update(scan, where)
+        for view in (self.filter.scan, self.plane):
+            view.update(scan, where)
 
     def _imu(self, msg):
         q = msg.orientation

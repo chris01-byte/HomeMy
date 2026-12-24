@@ -365,7 +365,7 @@ class ObstacleFilter:
     def __init__(self, robot, limits=None, seed=0, pose=None):
         self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
         self.outline = robot.outline()
-        self.scan = ScanView(self.outline, _seen_from)
+        self.scan, self.watch_rear = ScanView(self.outline, _seen_from), True
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
@@ -668,11 +668,15 @@ class ObstacleFilter:
         if stamp is not None:
             low = self._low_ahead(rest, stamp, where, lost)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
+        if surfaces is not None and stamp is not None:
+            # The last 3 s do not show what a strut hides while the robot stands. Posts then stood out from nothing, and
+            # the robot could not go back (simulation, 2026-12-24).
+            surfaces = np.vstack([surfaces, self.scan.places(stamp, where)[:, :2]])
         alone = obstacles if surfaces is None else obstacles[standing_out(obstacles, surfaces)]
         in_a_door = in_a_door and surfaces is not None and not lost
         guarded = self._out_in_a_door(obstacles, weights, candidates, surfaces, moving, stamp, where) if in_a_door else obstacles
         around, back = np.empty((0, 3)), math.nan
-        seen_behind = stamp is not None and self.scan.fresh(stamp)
+        seen_behind = self.watch_rear and stamp is not None and self.scan.fresh(stamp)
         if seen_behind:
             around = self.scan.obstacles(stamp, where)
             around = around[outside(around, moving, limits.arm_margin)]                 # a hand low enough to be scanned
