@@ -43,6 +43,9 @@ static _Atomic int rec_slot;
 #error "CONFIG_ESP_TASK_WDT_PANIC must be set: a hanging control task has to restart the ESP32 (sdkconfig.defaults)"
 #endif
 
+#ifdef PMU_BENCH
+#include "bench.h"
+#endif
 #ifdef PMU_QEMU
 bool qemu_check_before_init(uint8_t boot);
 void qemu_check_after_init(pmu_app_t *app, uint8_t boot);
@@ -119,6 +122,9 @@ static void control_task(void *arg)
     ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
     uint32_t next = now_ms();
     for (;;) {
+#ifdef PMU_BENCH
+        bench_hang_point();
+#endif
         vTaskDelay(1);
         uint32_t now = now_ms();
         can_frame_t f;
@@ -167,4 +173,7 @@ void app_main(void)
              cfg.reset_reason, cfg.crash_count, (unsigned)now_ms());
     xTaskCreatePinnedToCore(flash_worker, "pmu_flash", 6144, NULL, 2, &flash_task, 0);
     xTaskCreatePinnedToCore(control_task, "pmu_ctl", 8192, NULL, configMAX_PRIORITIES - 2, NULL, 1);
+#ifdef PMU_BENCH
+    bench_start();
+#endif
 }

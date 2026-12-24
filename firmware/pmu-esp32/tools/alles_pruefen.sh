@@ -18,7 +18,7 @@ idf() { . "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null || return 1
         idf.py -B "build/$1" "${@:2}" build; }
 esp() { idf esp32; }
 qemu() {
-    idf qemu -DPMU_QEMU=1 &&
+    idf qemu -DPMU_QEMU=1 -DPMU_BENCH=1 &&                                     # with the keys of bench.c, so they compile
     (cd build/qemu && esptool.py --chip esp32s3 merge_bin -o flash.bin --fill-flash-size 8MB @flash_args) || return 1
     timeout 120 qemu-system-xtensa -nographic -machine esp32s3 -drive file=build/qemu/flash.bin,if=mtd,format=raw \
         -serial file:"$OUT/qemu_serial.txt" & local pid=$!

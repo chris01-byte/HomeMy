@@ -65,9 +65,11 @@ Emulator (Espressif QEMU, ohne ADC, CAN und LED): `idf.py -B build/qemu -DPMU_QE
 
 ## Auf die Platine
 
-Noch nicht geschehen. Schritt für Schritt: `../../hardware/power-management-unit/rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Kurz: erstes Aufspielen nur in der Werkstatt über J21 (UART0, IO43/IO44, Boot über `ESP_BOOT_N`), Roboter aus, ESP32 über externe 5 V an J11 versorgt (FW-81). Danach nach `../../hardware/power-management-unit/verification-plan.md` zuerst ohne Akku und ohne Motoren: Pegel der Ausgänge, INA228 und ADC gegen Messgerät, CAN mit dem Linux-PC, LED-Muster, Selbsthaltung über `PMU_RESTART`. Antriebe erst mit Freigabe einer anwesenden Person (AGENTS.md).
+Noch nicht geschehen. Schritt für Schritt: `../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Kurz: erstes Aufspielen nur in der Werkstatt über J21 (UART0, IO43/IO44, Boot über `ESP_BOOT_N`), Roboter aus, ESP32 über externe 5 V an J11 versorgt (FW-81). Danach nach `../../hardware/power-management-unit/verification-plan.md` zuerst ohne Akku und ohne Motoren: Pegel der Ausgänge, INA228 und ADC gegen Messgerät, CAN mit dem Linux-PC, LED-Muster, Selbsthaltung über `PMU_RESTART`. Antriebe erst mit Freigabe einer anwesenden Person (AGENTS.md).
 
 Annahmen, die am Prüfstand zu bestätigen sind: LED-Streifen WS2812B oder SK6812 mit drei Farben (GRB); Pegel und Zeiten der Eingänge wie im Stromlaufplan; Startzeit (der Kern durchsucht beim Start Ereignisprotokoll und Verlauf, im Emulator rund 1 s, `ESP_MAIN_HOLD` ist vorher schon gesetzt); Flash-Löschungen halten beide Prozessorkerne an (Sektor typisch 70 ms, höchstens 500 ms), deshalb 25 ms Pause nach jedem Sektor.
+
+**Prüffassung** (`idf.py -B build/bench -DPMU_BENCH=1 -DPROJECT_VER=0.99.0 build`): dieselbe Firmware, zusätzlich lösen einzelne Tasten an J21 einen Absturz (`c`), einen Neustart (`r`) oder eine hängende Regelaufgabe (`h`) aus. Damit lässt sich messen, ob das Motion-Gate dann schließt. Im Emulator erprobt sind `c` und `r`. Nie auf dem Roboter lassen; die Version 0.99 macht sie auf der Service-Seite erkennbar.
 
 Am Prüfstand zusätzlich nachzuweisen, zuerst ohne Antriebe: Absturz und `esp_restart()` mit offenem Gate (TP21 und TP34 mitschreiben), hängende Regelaufgabe, Abbruch der Freigabe auf einen Kurzschluss mit begrenzter Energie, Hochlaufstrom unter 12,5 A, Stopp der Bremswiderstände über J15, überbrückter Motion-Schalter, Öffnen des Hauptschalters mit Elko und 5 V an J11, Einschalten zwischen 30,5 und 33,7 V (Zeit bis zur Entscheidung unter 4 s, FW-16).
 
