@@ -1,6 +1,6 @@
 {
   "zweck": "Diese Prüffahrten laufen auf GitHub, sobald sich diese Datei ändert (.github/workflows/simulation-drives.yml).",
-  "anlass": "24.12.2026: ganze Runde und Nachbarräume mit Ortungssprüngen, nach den vier Türfehlern desselben Tages",
+  "anlass": "24.12.2026: dieselben Fahrten mit dem zusammengeführten L2-Teil (Halteriegel, Heckschutz, Türregel mit längerem Gedächtnis)",
   "fahrten": [
     {"name": "runde", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,arbeitszimmer,wohnzimmer,flur", "spruenge_cm": 0},
     {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6}
