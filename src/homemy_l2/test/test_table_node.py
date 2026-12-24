@@ -44,7 +44,7 @@ class Caller:
             self.executor.add_node(node)
         self.order_pub, self.nav = self.me.create_publisher(Bool, table_node.TableNode.ORDER, 1), self.me.create_publisher(Twist, "cmd_vel_nav_raw", 1)
         self.tf, self.fixed = TransformBroadcaster(self.me), StaticTransformBroadcaster(self.me)
-        self.commands, self.states, self.feedback = [], [], []
+        self.commands, self.states, self.feedback = [], [""], []           # the first state may still be on its way
         self.me.create_subscription(Twist, "cmd_vel_nav_raw", lambda m: self.commands.append((m.linear.x, m.angular.z)), 50)
         self.me.create_subscription(String, "table_approach/state", lambda m: self.states.append(m.data),
                                     QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
