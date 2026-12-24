@@ -251,11 +251,11 @@ class FloorPlanWorld:
             tau_down_s=drive.get("tau_down_s", 0.15),
         )
 
-    def place(self, pose: Sequence[float]) -> None:
-        """Put the robot at another free pose in a room (simulation restarts)."""
+    def place(self, pose: Sequence[float], in_a_door: bool = False) -> None:
+        """Put the robot at another free pose in a room, or in a door between two (simulation restarts)."""
 
         pose = np.asarray(pose, dtype=float)
-        if self.room_of(pose[:2]) is None:
+        if not in_a_door and self.room_of(pose[:2]) is None:
             raise ValueError("the pose lies in no room")
         if body_clearance(pose, self.obstacles, self.geometry, 0.0) <= 0.0:
             raise ValueError("the robot would touch an obstacle at that pose")

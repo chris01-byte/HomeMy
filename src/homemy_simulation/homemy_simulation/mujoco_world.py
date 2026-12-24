@@ -175,9 +175,9 @@ class HomeWorld3D:
 
     # --- the interface of world.FloorPlanWorld -----------------------------------------------------
 
-    def place(self, pose: Sequence[float]) -> None:
+    def place(self, pose: Sequence[float], in_a_door: bool = False) -> None:
         x, y, yaw = (float(v) for v in pose)
-        if self.room_of((x, y)) is None:
+        if not in_a_door and self.room_of((x, y)) is None:
             raise ValueError("the pose lies in no room")
         mujoco.mj_resetData(self.model, self.data)
         q = self.data.qpos

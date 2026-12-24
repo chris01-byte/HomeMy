@@ -177,6 +177,20 @@ def test_clearance_looks_only_at_what_is_near_and_still_finds_the_nearest():
         assert world.clearance()[0] == pytest.approx(max(0.0, min(every)), abs=1e-12)
 
 
+def test_a_robot_pushed_into_a_door_stands_in_no_room_and_is_put_there_all_the_same():
+    """The simulation broke down over that, in the middle of a drive (build server, 2026-12-24)."""
+
+    world = mw.load(str(ROOT / "worlds" / "zuhause_2.json"), *FILES[1:])
+    x0, x1, y0, y1 = next(d for d in world.home.data["doors"] if d["name"] == "Badtür")["box"]
+    pose = ((x0 + x1) / 2, (y0 + y1) / 2 + 0.035, math.pi)
+    with pytest.raises(ValueError):
+        world.place(pose)
+    world.place(pose, in_a_door=True)
+    assert math.dist(world.pose[:2], pose[:2]) < 0.01 and world.minimum_clearance > 0.0
+    with pytest.raises(ValueError):
+        world.place((x0, y0, math.pi), in_a_door=True)          # not into the post
+
+
 def test_weight_and_centre_of_mass():
     import yaml
     model = yaml.safe_load(open(FILES[2], encoding="utf-8"))

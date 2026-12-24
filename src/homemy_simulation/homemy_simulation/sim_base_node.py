@@ -374,9 +374,9 @@ class SimBase(Node):
             x, y, yaw = self.world.pose
             nearest = self.world.minimum_clearance
             try:
-                self.world.place((x + push_m * math.cos(yaw), y + push_m * math.sin(yaw), yaw + math.radians(push_deg)))
+                self.world.place((x + push_m * math.cos(yaw), y + push_m * math.sin(yaw), yaw + math.radians(push_deg)), in_a_door=True)
             except ValueError as error:
-                self.world.place((x, y, yaw))
+                self.world.place((x, y, yaw), in_a_door=True)
                 return str(error)
             finally:
                 self.world.minimum_clearance = min(nearest, self.world.minimum_clearance)
