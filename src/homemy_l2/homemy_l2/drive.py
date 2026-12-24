@@ -150,32 +150,32 @@ class Outcome:
     person: bool                # the latch waits for a person
 
 
+def _rolled(where, way, turn):
+    """Position (x, y, yaw) of the robot's centre after the wheels have rolled this far. It turns around their axle."""
+    x, y, yaw = where
+    x, y = x + (AXLE + way) * math.cos(yaw), y + (AXLE + way) * math.sin(yaw)
+    yaw += turn
+    return x - AXLE * math.cos(yaw), y - AXLE * math.sin(yaw), yaw
+
+
 class VirtualRobot:
     """boxes: obstacles in the world; the robot starts at (x, 0) looking along +x.
 
     governor: slow down in front of obstacles; without it only the hard stop is tried.
     scanner: with the STL-27L in the base; without it nobody sees the rear.
+    drift: errors of the odometry, share of the way and share of every turn.
     mute: {"clouds", "arms", "monitor" or "scan": ((from, to), ...)} in seconds, for faults inside the computer.
     """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
-                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, **sensor):
+                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True,
+                 drift=(0.0, 0.0), **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
-        self.shapes = robot.moving(angles, lowered)
-        for name in holding:
-            mount = robot.body.arms[name]
-            foot = mount.foot - np.array([0, 0, lowered])
-            self.shapes.append(robot.arm.at(angles[name], foot, mount.mirrored, {robot.held.link: held or bottle()})[-1])
+        self.drift, self.believed = drift, (x, 0.0, 0.0)
         mounted = Pose.mounted()
-        scan_point = mounted.position + SCAN_HEIGHT * mounted.rotation[:, 2]
-        # The body model has a generous box around the L2. It would blind the L2 and touch things too early.
-        fixed = [s for s in robot.fixed() if not s.inside(scan_point[None])[0]]
-        self.own = Solids(_visible([Shape(s.kind, s.rotation, s.centre, s.size - 0.01) for s in fixed + self.shapes], mounted))
-        self.shapes += robot.outline() + [s for s in fixed if s.size[1] <= 0.3]             # touches things
-        self.shapes.append(Shape("cylinder", mounted.rotation, mounted.position + 0.0325 * mounted.rotation[:, 2],
-                                 np.array([0.0375, 0.065])))                        # the real L2, manual v1.1
+        self.move_arms(angles, holding, held)
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
         self.scanner, self.scans = Scanner(seed=sensor.get("seed", 0)) if scanner else None, deque()
@@ -186,6 +186,23 @@ class VirtualRobot:
         self.place(boxes, scene)
         self.track, self.waiting, self.seen = [(0.0, x, 0.0, 0.0)], deque(), None
         self.next_command = 0.0
+        self.on_surroundings = None                 # called with (time, points, position) of every cloud
+
+    def move_arms(self, angles, holding=(), held=None):
+        """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost."""
+        robot, mounted, self.angles, self.holding, self.arms_since = self.robot, Pose.mounted(), angles, holding, self.now
+        self.shapes = robot.moving(angles, self.lowered)
+        for name in holding:
+            mount = robot.body.arms[name]
+            foot = mount.foot - np.array([0, 0, self.lowered])
+            self.shapes.append(robot.arm.at(angles[name], foot, mount.mirrored, {robot.held.link: held or bottle()})[-1])
+        scan_point = mounted.position + SCAN_HEIGHT * mounted.rotation[:, 2]
+        # The body model has a generous box around the L2. It would blind the L2 and touch things too early.
+        fixed = [s for s in robot.fixed() if not s.inside(scan_point[None])[0]]
+        self.own = Solids(_visible([Shape(s.kind, s.rotation, s.centre, s.size - 0.01) for s in fixed + self.shapes], mounted))
+        self.shapes += robot.outline() + [s for s in fixed if s.size[1] <= 0.3]             # touches things
+        self.shapes.append(Shape("cylinder", mounted.rotation, mounted.position + 0.0325 * mounted.rotation[:, 2],
+                                 np.array([0.0375, 0.065])))                        # the real L2, manual v1.1
 
     def place(self, boxes, scene):
         """Other obstacles from now on, such as somebody who steps in or leaves."""
@@ -217,13 +234,14 @@ class VirtualRobot:
         return min([1.0] + [float(s.distance(local).min()) for s in self.shapes]) if len(local) else 1.0
 
     def _where(self, stamp):
+        """What the odometry says about that moment."""
         return self.track[min(len(self.track) - 1, max(0, round(stamp / STEP)))][1:]
 
     def _to_now(self, points, stamp):
         """Points seen from the robot at the time of the stamp, seen from it now (base_shift_correction)."""
-        x, y, yaw = self._where(stamp)
+        (x, y, yaw), (at_x, at_y, turned) = self._where(stamp), self.believed
         world = points @ rpy(0, 0, yaw).T + [x, y, 0]
-        return (world - [self.x, self.y, 0]) @ rpy(0, 0, self.yaw)
+        return (world - [at_x, at_y, 0]) @ rpy(0, 0, turned)
 
     def _look_around(self):
         if self.scanner and self.now >= self.next_scan:
@@ -241,10 +259,12 @@ class VirtualRobot:
             for imu in imus:
                 self.filter.on_gravity(self.sensor.pose.up(*imu["quaternion"].astype(float)))
             for cloud in clouds:
-                if self.stream.status(arrival).usable:
+                if self.stream.status(arrival).usable and cloud.stamp >= self.arms_since:
                     points = self.sensor.pose.to_base(cloud.points)
-                    result = self.filter.process(points, self.angles, self.lowered, self.holding,
-                                                 cloud.stamp, self._where(cloud.stamp))
+                    where = self._where(cloud.stamp)
+                    result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where)
+                    if self.on_surroundings:
+                        self.on_surroundings(cloud.stamp, result.surroundings, where)
                     if result.floor_sure:
                         self.waiting.append((arrival + self.latency, cloud.stamp, result))
         while self.waiting and self.waiting[0][0] <= self.now:
@@ -277,11 +297,9 @@ class VirtualRobot:
     def step(self, linear, turning):
         self.now += STEP
         v, w = self.drivetrain.step(self.now, STEP)
-        x, y = self.x + AXLE * math.cos(self.yaw), self.y + AXLE * math.sin(self.yaw)      # the wheels' axle
-        x, y = x + v * math.cos(self.yaw) * STEP, y + v * math.sin(self.yaw) * STEP
-        self.yaw += w * STEP
-        self.x, self.y = x - AXLE * math.cos(self.yaw), y - AXLE * math.sin(self.yaw)
-        self.track.append((self.now, self.x, self.y, self.yaw))
+        self.x, self.y, self.yaw = _rolled((self.x, self.y, self.yaw), v * STEP, w * STEP)
+        self.believed = _rolled(self.believed, v * STEP * (1 + self.drift[0]), w * STEP * (1 + self.drift[1]))
+        self.track.append((self.now, *self.believed))
         self.sensor.turning = np.array([0.0, 0.0, w])
         self._sense()
         if self.now >= self.next_command:

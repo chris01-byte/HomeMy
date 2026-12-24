@@ -21,6 +21,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
+| `approach.py` | drives to a table by its edge and back again; no ROS node yet, see [table approach](../../docs/knowledge/table-approach.md) |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
 | `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |

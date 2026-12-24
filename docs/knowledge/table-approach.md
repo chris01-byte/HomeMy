@@ -26,6 +26,25 @@ The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤
 
 The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does this with a full head turn. With the real surfaces and the slower head it stays within 7.6 mm, 1.1° and 1.1 mm at the standing position (Simulation, 2026-12-22).
 
+## Driving there and back
+
+`approach.py` in `src/homemy_l2` steers by the measured edge, through governor, monitor and latch like any other command. It has no ROS node yet. Simulation, 2026-12-24, whole task from the arrival to driving off ([series](../../tools/lidar_study/results/tischanfahrt.md)).
+
+1. Look for the edge towards the reported object, not only straight ahead.
+2. Get onto the line through the standing place at up to 0.15 m/s. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
+3. Stop 0.50 m before the edge, measure anew, turn square.
+4. Creep to 0.28 m at 0.05 m/s and measure again.
+5. After the grasp straight back to 0.68 m, the arm still in "carry at the table". Then "carry", then turn.
+
+| Rule | Why |
+| --- | --- |
+| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
+| Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
+| Tables with a straight edge, 0.55 to 0.79 m high. | Round tables and worktops are recognised and refused with a reason. |
+| Start at least 0.75 m before the edge if it is up to 20 cm off, 0.65 m if up to 10 cm. | Closer it has no room to get onto its line. |
+
+If something is in the way or the L2 is missing, it waits up to 60 s and goes on. A chair in front of the place, a wall or a wrong height ends it with a reason; choosing another place is the planner's task.
+
 ## Finding and grasping the object
 
 | Step | Who | Result in simulation |
@@ -45,6 +64,6 @@ The owner decided on 2026-12-20: after lifting, the arm goes to its own fixed po
 | Object | upright, grasp point 14 cm above the table top, 0.32 m in front of the J1 axis, 3 cm towards the robot centre | Simulation |
 | Clearance | at least 8 cm to the table top with can, cup or box; 3.7 cm to the body and the L2 housing | Simulation |
 | Valid while | the table top lies at least 0.26 m below `arm_base_link`: tables up to 0.79 m with the lift at the top | Simulation |
-| Switch to "tragen" | after at least 0.22 m straight back; the J1 axis then stands 0.47 m in front of the table edge | Simulation |
+| Switch to "tragen" | after at least 0.22 m straight back; the J1 axis then stands 0.47 m in front of the table edge. HomeMy goes back to 0.60 m or more first, see above | Simulation |
 
-The fixed pose "tragen" (0, 0, 0, 90, 90, 0)° would put the gripper 1 cm below the table top at the standing distance. The arm moves only while the robot stands, so leaving a table starts with 0.22 m straight back, the object held in front. Higher tables such as kitchen worktops need their own pose (arm masterplan, D2).
+The fixed pose "tragen" (0, 0, 0, 90, 90, 0)° would put the gripper 1 cm below the table top at the standing distance. The arm moves only while the robot stands, so leaving a table starts with going straight back, the object held in front. Higher tables such as kitchen worktops need their own pose (arm masterplan, D2).
