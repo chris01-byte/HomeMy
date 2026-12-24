@@ -30,7 +30,7 @@ The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does t
 
 The program `table_approach` in `src/homemy_l2` steers by the measured edge, through governor, monitor and latch like any other command. How to call it: [contract](../../contracts/ros/table-approach.md). Simulation, 2026-12-24, whole task from the arrival to driving off ([series](../../tools/lidar_study/results/tischanfahrt.md)).
 
-1. Look for the edge towards the reported object, not only straight ahead.
+1. Look for the edge towards the reported object, not only straight ahead. If the robot is turned away from it by more than 35°, it turns to it first.
 2. Get onto the line through the standing place at up to 0.12 m/s. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
 3. Stop 0.50 m before the edge, measure anew, turn square.
 4. Creep to 0.28 m at 0.05 m/s and measure again.

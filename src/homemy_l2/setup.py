@@ -24,5 +24,6 @@ setup(
                                       f"l2_filter = {PACKAGE}.filter_node:main",
                                       f"speed_governor = {PACKAGE}.governor_node:main",
                                       f"stop_latch = {PACKAGE}.latch_node:main",
-                                      f"table_edge = {PACKAGE}.edge_node:main"]},
+                                      f"table_edge = {PACKAGE}.edge_node:main",
+                                      f"table_approach = {PACKAGE}.table_node:main"]},
 )

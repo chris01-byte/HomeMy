@@ -24,7 +24,7 @@ class World:
         self.at, self.now, self.height, self.noise = (x, y, math.radians(yaw_deg)), 0.0, height, noise
         self.rng, self.seen, self.waiting = np.random.default_rng(seed), True, [(0.0, 0.0)] * 4
         self.approach, self.blocked, self.way_back = TableApproach(object_at, arm), False, 9.0
-        self.fastest = 0.0
+        self.fastest, self.sees_deg = 0.0, 180.0
 
     def edge(self, view):
         x, _, yaw = view
@@ -36,7 +36,8 @@ class World:
             self.now += STEP
             if i % 2 == 0:
                 view = self.approach.view(self.at)
-                self.approach.on_edge(self.now - 0.1, view, *((self.edge(view), "") if self.seen else (None, "nothing there")))
+                seen = self.seen and abs(math.degrees(wrap(self.at[2]))) < self.sees_deg
+                self.approach.on_edge(self.now - 0.1, view, *((self.edge(view), "") if seen else (None, "nothing there")))
             self.waiting.append(self.approach.update(self.now, self.at))
             v, w = self.waiting.pop(0)
             if self.blocked or (v < 0 and self.way_back <= 0):
@@ -59,7 +60,19 @@ def test_stands_square_at_the_right_place(x, y, yaw, arm, shoulder):
     x, y, yaw = world.at
     assert -x == pytest.approx(0.28, abs=0.015) and abs(math.degrees(yaw)) < 2
     assert y + shoulder == pytest.approx(0.0, abs=0.05)             # the object is in the middle of the grasp region
-    assert world.fastest <= 0.15
+    assert world.fastest <= 0.12                                    # the chain behind it lets no more through
+
+
+@pytest.mark.parametrize("yaw", [72, -100, 180])
+def test_turns_to_the_table_first_if_it_was_left_standing_askew(yaw):
+    """Navigation once reported its arrival 73 degrees askew (whole simulation, 2026-12-24): from there the edge cannot be seen."""
+    world = World(-1.0, SHOULDER + 0.1, yaw)
+    world.sees_deg = 45.0
+    assert world.run(90) == "stands at the table", world.approach.history
+    assert -world.at[0] == pytest.approx(0.28, abs=0.015) and world.approach.tries == 0
+    world = World(-1.0, SHOULDER + 0.1, yaw)
+    world.sees_deg, world.blocked = 45.0, True
+    assert world.run(90) == "gave up" and "turn" in world.approach.why and not world.approach.unseen
 
 
 def test_through_sensor_filter_and_protection_to_the_table_and_back():
@@ -108,12 +121,36 @@ def test_goes_back_until_it_can_turn():
     assert world.run(90) == "gave up" and "way back" in world.approach.why
 
 
+@pytest.mark.parametrize("away", [0.0, 6.0])
+def test_leaves_a_table_that_it_only_remembers(away):
+    """The program was restarted while the robot stood at the table. away: m along the edge from there to the origin of the
+    odometry. From the hall it was so far that the robot did not know its table any more (whole simulation, 2026-12-24)."""
+    world = World(-1.2, SHOULDER + away, object_at=(0.15, away))
+    assert not world.approach.too_close_to_turn(world.at)           # no edge seen yet
+    world.run(60)
+    assert world.approach.too_close_to_turn(world.at)
+    world.approach = TableApproach.at_known_edge(*world.approach.edge())
+    assert world.approach.too_close_to_turn(world.at)
+    world.approach.leave(world.now)
+    assert world.run(30) == "is away" and -world.at[0] == pytest.approx(0.68, abs=0.02)
+    assert not world.approach.too_close_to_turn(world.at)
+
+
+@pytest.mark.parametrize("at, close", [
+    ((-0.28, 0.0, 0), True), ((-0.55, 0.3, 40), True), ((-0.65, 0.0, 0), False), ((-0.3, 2.0, 0), False),
+    ((-0.3, 0.0, 180), False), ((0.9, 0.0, 180), False)])
+def test_knows_whether_turning_would_touch_the_table(at, close):
+    x, y, yaw = at
+    assert TableApproach.at_known_edge(0.0, 0.0, 0.0).too_close_to_turn((x, y, math.radians(yaw))) == close
+    assert TableApproach.at_known_edge(0.0, 0.0, 7.0).too_close_to_turn((x, y + 7.0, math.radians(yaw))) == close
+
+
 @pytest.mark.parametrize("change, why", [
     (dict(seen=False), "nothing there"), (dict(height=0.90), "0.90 m high"), (dict(height=0.45), "0.45 m high")])
 def test_gives_up_without_an_edge_that_it_can_use(change, why):
     world = World(-1.2, SHOULDER)
     vars(world).update(change)
-    assert world.run(30) == "gave up" and why in world.approach.why
+    assert world.run(30) == "gave up" and why in world.approach.why and world.approach.unseen
     assert world.at[:2] == (-1.2, SHOULDER)                         # it has not moved
 
 
@@ -135,7 +172,7 @@ def test_gives_up_when_something_stays_in_the_way():
     world = World(-1.3, SHOULDER)
     world.run(4)
     world.blocked = True
-    assert world.run(90) == "gave up" and "in the way" in world.approach.why
+    assert world.run(90) == "gave up" and "in the way" in world.approach.why and not world.approach.unseen
 
 
 def test_goes_sideways_along_the_edge_if_it_cannot_go_back():
