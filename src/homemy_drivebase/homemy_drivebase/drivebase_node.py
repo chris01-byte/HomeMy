@@ -325,6 +325,9 @@ class BaseHardware(Node):
         self.encoder_connection_initialized = False
         self.encoder_new_measurement = False
         self.encoder_config_fault_latched = False
+        # Waren die Motoren ohne Strom? Siehe _notice_power_loss.
+        self.motors_on_since = None
+        self.wait_for_zero = False
 
         # -------------------------------------------------------------------
         # Publisher / Subscriber
@@ -445,6 +448,10 @@ class BaseHardware(Node):
             return
         v = self._clamp(raw_v, -self.max_linear, self.max_linear)
         w = self._clamp(raw_w, -self.max_angular, self.max_angular)
+        if v == 0.0 and w == 0.0:
+            self.wait_for_zero = False
+        elif self.wait_for_zero:
+            v = w = 0.0
         self.cmd_v = v
         self.cmd_w = w
         self.last_cmd_time = self.get_clock().now()
@@ -616,6 +623,9 @@ class BaseHardware(Node):
             'encoder_expected_resolution': self.encoder_expected_resolution,
             'encoder_connection_initialized': self.encoder_connection_initialized,
             'encoder_config_fault_latched': self.encoder_config_fault_latched,
+            # Seit wann die Motoren wieder Strom haben, null: nichts bemerkt, seit dieser Treiber laeuft
+            'motors_on_since': self.motors_on_since,
+            'wait_for_zero': self.wait_for_zero,
             'encoder_position_left_u32': (self.encoder_left_feedback.position_u32
                                           if self.encoder_left_feedback else None),
             'encoder_position_right_u32': (self.encoder_right_feedback.position_u32
@@ -648,6 +658,10 @@ class BaseHardware(Node):
             'meas_w_radps': self.meas_w,
             'rs485_port': self.rs485_port,
             'rs485_ready': self.rs485_ready,
+            # Kann der Antrieb jetzt fahren? Im Trockenlauf faehrt er rechnerisch.
+            'ready': self.dry_run or (self.allow_rs485 and (
+                self._encoder_motion_allowed() if self.odometry_source == 'encoder_position'
+                else self.feedback_ok)),
             'left_motor_id': self.left_motor_id,
             'right_motor_id': self.right_motor_id,
             'stamp_sec': stamp.nanoseconds * 1e-9,
@@ -709,6 +723,9 @@ class BaseHardware(Node):
             'Fahrfreigabe erst nach bestaetigtem Stop, Rampen und Feedback.')
         if not self._stop_both_motors(force=True):
             return
+        if not self._notice_power_loss():
+            self._mark_bus_fault('rampen_nicht_lesbar')
+            return
         if not self._write_ramps():
             self._mark_bus_fault('rampen_nicht_bestaetigt')
             return
@@ -759,6 +776,51 @@ class BaseHardware(Node):
         self.meas_w = None
         self.encoder_last_failure_reason = reason
 
+    def _settings(self):
+        """Was dieser Treiber bei jedem Verbindungsaufbau in die Motoren schreibt."""
+        return ((self.accel_register, self.accel_ms),
+                (self.decel_register, self.decel_ms),
+                (self.start_speed_register, self.start_speed_rpm))
+
+    def _settings_kept(self):
+        """Stehen unsere Werte noch in beiden Motoren? None: nicht lesbar."""
+        kept = True
+        for motor_id in (self.left_motor_id, self.right_motor_id):
+            for register, value in self._settings():
+                found = self._read_register(motor_id, register)
+                if found is None:
+                    return None
+                kept = kept and found == value
+        return kept
+
+    def _notice_power_loss(self):
+        """Waren die Motoren ohne Strom? False: nicht feststellbar, dann auch nichts hineinschreiben.
+
+        WARUM (Entscheidung des Projektinhabers, 24.12.2026): Nach einem
+        Not-Halt steht der Roboter, bis ein Mensch ihm einen neuen Auftrag gibt.
+        Am Prototyp nimmt der Schalter nur den Motoren den Strom, und kein
+        Programm erfaehrt davon: Der Roboter fuhr nach dem Loslassen von selbst
+        weiter. Ohne Strom vergessen die Motoren aber, was in ihnen stand
+        (gelesen an Amadeus: Startdrehzahl 30 statt 5 rpm). Ein gezogenes
+        USB-Kabel aendert in ihnen nichts und heilt wie bisher von selbst.
+
+        Der Treiber faehrt dann erst wieder, wenn einmal null befohlen wurde. Den
+        Auftrag beendet die Bewegungsfreigabe, sobald sie ein neues
+        motors_on_since sieht (contracts/ros/motion-gate.md, Regel 6).
+        """
+        kept = self._settings_kept()
+        if kept is None:
+            return False
+        if not kept:
+            self.motors_on_since = time.time()
+            self.wait_for_zero = True
+            self.cmd_v = self.cmd_w = 0.0
+            self.active_wheel_cmd = WheelCommand()
+            self.get_logger().warn(
+                'Die Motoren waren ohne Strom (Einschalten oder Not-Halt). '
+                'Fahrt erst wieder nach einem Nullbefehl.')
+        return True
+
     def _write_ramps(self):
         """Beschleunigungs- und Bremsrampe in die Motoren schreiben.
 
@@ -778,10 +840,7 @@ class BaseHardware(Node):
         if not self.rs485_ready:
             return False
         for motor_id in (self.left_motor_id, self.right_motor_id):
-            for register, value in (
-                    (self.accel_register, self.accel_ms),
-                    (self.decel_register, self.decel_ms),
-                    (self.start_speed_register, self.start_speed_rpm)):
+            for register, value in self._settings():
                 if not self._write_register(motor_id, register, value):
                     self.get_logger().error(
                         f'Anfahrparameter Motor {motor_id}, Reg 0x{register:04X} '
@@ -1015,6 +1074,15 @@ class BaseHardware(Node):
         if pair is None:
             self._encoder_failure("encoderpaar_nicht_lesbar")
             return
+        if self.encoder_consecutive_failures > 0:
+            # Eine Luecke in den Antworten. Waren die Motoren nur kurz ohne Strom, gab es keinen Verbindungsabbruch: dann von vorn.
+            kept = self._settings_kept()
+            if kept is None:
+                self._encoder_failure('rampen_nicht_lesbar')
+                return
+            if not kept:
+                self._mark_bus_fault('motoren_waren_stromlos')
+                return
         self._accept_encoder_pair(pair, sample_time)
         if self.encoder_feedback_ok:
             self.modbus_read_failures = 0

@@ -1,0 +1,7 @@
+{
+ "msg": {
+  "data": "{\"schema_version\": 1, \"event\": \"status\", \"ok\": true, \"request_id\": null, \"message\": \"Auftrag abgebrochen. Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.\", \"mission\": {\"state\": \"canceled\", \"command\": \"go_to_room\", \"room_id\": \"kueche\", \"room_name\": \"Küche\", \"phase\": \"canceled\", \"attempt\": 1, \"max_attempts\": 3, \"distance_remaining_m\": 5.78, \"result\": \"emergency_stop\"}, \"start_block_reason\": \"emergency_stop\", \"time\": 1798153252.1387572}"
+ },
+ "op": "publish",
+ "topic": "/homemy/mission/status_json"
+}

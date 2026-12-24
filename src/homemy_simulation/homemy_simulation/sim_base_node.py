@@ -154,8 +154,10 @@ class SimBase(Node):
         declare("true_wheel_separation_scale", 1.02)
         # Fault injection for the drive driver, settable while running:
         # bus_silent cuts the simulated bus; encoder_jump_counts shifts both
-        # position counters once, as a motor controller reset would.
+        # position counters once; motor_power false is the emergency stop of the
+        # prototype, which cuts the power of the motors.
         declare("bus_silent", False)
+        declare("motor_power", True)
         declare("encoder_jump_counts", 0)
 
         def value(name):
@@ -189,7 +191,6 @@ class SimBase(Node):
             self.motor_signs = (1.0, -1.0)
             self.bus = Ess23Bus(list(self.motors))
             self.bus_server = PtyBusServer(self.bus, link)
-            self.encoder_offset_counts = 0
         self.world = open_world(world_file, self.geometry, geometry, self.wheel_radius,
                                 str(value("mass_file")), float(value("total_kg")), str(value("casters_mm")))
         self.physical = hasattr(self.world, "imu")
@@ -346,9 +347,13 @@ class SimBase(Node):
             elif parameter.name == "bus_silent":
                 self.bus.silent = bool(parameter.value)
                 self.get_logger().warning(f"SIMULATION: bus silent = {self.bus.silent}.")
+            elif parameter.name == "motor_power":
+                self.bus.set_power(bool(parameter.value))
+                self.get_logger().warning(f"SIMULATION: motor power = {self.bus.power}.")
             elif parameter.name == "encoder_jump_counts" and int(parameter.value) != 0:
                 with self.bus.lock:
-                    self.encoder_offset_counts += int(parameter.value)
+                    for motor in self.motors:
+                        motor.offset_counts += int(parameter.value)
                 self.get_logger().warning(f"SIMULATION: encoder counters jumped by {int(parameter.value)}.")
         return SetParametersResult(successful=True)
 
@@ -375,7 +380,7 @@ class SimBase(Node):
         with self.bus.lock:
             for motor, sign, metres, speed in zip(self.motors, self.motor_signs, self.world.wheel_angles, speeds):
                 revolutions = sign * metres / metres_per_revolution * self.gear_ratio
-                motor.position_counts = int(round(revolutions * self.counts_per_revolution)) + self.encoder_offset_counts
+                motor.position_counts = int(round(revolutions * self.counts_per_revolution)) + motor.offset_counts
                 motor.speed_rpm = sign * speed / metres_per_revolution * 60.0 * self.gear_ratio
 
     def _physics(self) -> None:

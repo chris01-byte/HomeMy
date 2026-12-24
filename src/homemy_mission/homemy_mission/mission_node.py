@@ -1,7 +1,8 @@
 """ROS node of the mission manager: drive to a room on command from the app.
 
 Inputs: ``/homemy/mission/command_json`` (app), the room overlay status, the
-localization status and ready signal, mapping mode, and the lifecycle state.
+localization status and ready signal, mapping mode, the lifecycle state, and
+the status of the motion gate, which ends a mission after an emergency stop.
 Outputs: ``/homemy/mission/status_json`` (latched) for the app and
 ``/homemy/mission/drive_active`` (latched Bool) for the motion gate. Drive
 goals go to Nav2 (``navigate_to_pose``) with the recovery-free tree; the
@@ -25,6 +26,8 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, Header, String
 
 from homemy_mission.mission_core import (
+    DRIVE_HINT,
+    DRIVE_TOO_LONG_HINT,
     ENDING,
     HINTS,
     MISSED_TOO_LONG_HINT,
@@ -32,10 +35,13 @@ from homemy_mission.mission_core import (
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
+    STATE_CANCELED,
+    STOPPED_HINTS,
     CommandError,
     Mission,
     MissionPolicy,
     Preconditions,
+    ended_by,
     idle_dict,
     latch_waits_for,
     parse_command,
@@ -61,6 +67,7 @@ class MissionManager(Node):
         declare("mapping_active_topic", "/homemy/mapping_mode/active")
         declare("door_path_status_topic", "/homemy/door_path/status_json")
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
+        declare("motion_gate_status_topic", "/homemy/motion_gate/status_json")
         declare("stop_latch_state_topic", "/stop_latch/state")          # of the L2; without it nobody publishes there
         declare("navigate_action", "/navigate_to_pose")
         declare("look_again_topic", "/homemy/localization/look_again")
@@ -100,6 +107,8 @@ class MissionManager(Node):
         self.mapping_at: Optional[float] = None
         self.lifecycle: Optional[str] = None
         self.lifecycle_at: Optional[float] = None
+        self.gate_reasons: list = []        # why the motion gate is closed
+        self.gate_at: Optional[float] = None
         self.waits_for = ""                 # what keeps the robot from driving on, from door_path
         self.no_way = False                 # the planner found none in the last attempt
         self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
@@ -116,6 +125,7 @@ class MissionManager(Node):
         self.create_subscription(Bool, str(value("localization_ready_topic")), self._on_ready, 10)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping, LATCHED)
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
+        self.create_subscription(String, str(value("motion_gate_status_topic")), self._on_motion_gate, LATCHED)
         self.create_subscription(String, str(value("door_path_status_topic")), self._on_door_path, LATCHED)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_timer(0.1, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -145,6 +155,21 @@ class MissionManager(Node):
     def _on_lifecycle(self, message: String) -> None:
         self.lifecycle, self.lifecycle_at = message.data.strip().upper(), time.monotonic()
 
+    def _on_motion_gate(self, message: String) -> None:
+        stopped = ended_by(self.gate_reasons) is not None
+        try:
+            self.gate_reasons = [str(reason) for reason in json.loads(message.data)["reasons"]]
+        except (ValueError, KeyError, TypeError):
+            return
+        self.gate_at = time.monotonic()
+        if (result := ended_by(self.gate_reasons)) is not None:
+            self._cancel(result)
+        elif stopped:                       # over; without power the robot could be pushed, and its wheels reported nothing
+            self._look_again()
+
+    def _drive_missing(self) -> bool:
+        return "drive_not_ready" in self.gate_reasons
+
     def _on_door_path(self, message: String) -> None:
         try:
             waits_for = json.loads(message.data).get("waiting")
@@ -172,7 +197,10 @@ class MissionManager(Node):
         snapshot, _ = self._snapshot()
         return Preconditions(
             mapping_active=bool(self.mapping_active) or not self._fresh(self.mapping_at),
-            lifecycle_ready=self._fresh(self.lifecycle_at) and self.lifecycle in READY_STATES,
+            emergency_stop=ended_by(self.gate_reasons) is not None,
+            drive_ready=not self._drive_missing(),
+            lifecycle_ready=(self._fresh(self.lifecycle_at) and self.lifecycle in READY_STATES
+                             and self._fresh(self.gate_at)),        # without the gate nothing drives
             localization_ready=bool(self.ready) and self._fresh(self.ready_at, 1.0),
             localization_map_fingerprint=self.localization_fp if self._fresh(self.localization_at) else None,
             rooms_map_fingerprint=None if snapshot is None else snapshot.fingerprint,
@@ -274,9 +302,12 @@ class MissionManager(Node):
                 # Perhaps there is one. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
                 # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
                 # 2026-12-24). So before the next attempt it looks where it is and what is really there.
-                self.look_again_pub.publish(Header(stamp=self.get_clock().now().to_msg()))
+                self._look_again()
                 self.mission.note(now, "no way: looks again where it is and what is there")
         self._publish(force=True)
+
+    def _look_again(self) -> None:
+        self.look_again_pub.publish(Header(stamp=self.get_clock().now().to_msg()))
 
     def _cancel(self, reason: str, failed: bool = False) -> None:
         if self.mission is None or not self.mission.running:
@@ -301,10 +332,11 @@ class MissionManager(Node):
                 self._cancel("mapping_started")
             elif self._fresh(self.lifecycle_at) and self.lifecycle in {"FAULT", "SHUTTING_DOWN"}:
                 self._cancel("lifecycle_" + self.lifecycle.lower(), failed=True)
-            elif mission.localization(bool(self.ready) and self._fresh(self.ready_at, 1.0), now):
+            # Without the drive there is no odometry, and nobody can say where the robot is.
+            elif not self._drive_missing() and mission.localization(bool(self.ready) and self._fresh(self.ready_at, 1.0), now):
                 self._cancel("localization_lost", failed=True)
-            elif mission.protection(self.missing, now):
-                self._cancel("protection_lost", failed=True)
+            elif mission.protection("the drive" if self._drive_missing() else self.missing, now):
+                self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)
             elif mission.retry_due(now):
                 mission.retry_at = now + self.policy.retry_wait_s       # once more only if Nav2 does not answer at all
                 self._send_goal()
@@ -316,8 +348,12 @@ class MissionManager(Node):
     def _hint(self, running: bool) -> Optional[str]:
         """Why the robot does not get on, or did not, for people."""
 
-        if not running and self.mission.result == "protection_lost":
-            return MISSED_TOO_LONG_HINT
+        if self.mission.state == STATE_CANCELED:
+            return STOPPED_HINTS.get(self.mission.result)
+        if not running and self.mission.result in ("protection_lost", "drive_lost"):
+            return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
+        if running and self._drive_missing():
+            return DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT
         if self.person_needed:
@@ -342,7 +378,7 @@ class MissionManager(Node):
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]
-            if mission["state"] in ("running", "failed") and (hint := self._hint(running)):
+            if mission["state"] in ("running", "failed", "canceled") and (hint := self._hint(running)):
                 message += " " + hint
         payload = {
             "schema_version": 1,

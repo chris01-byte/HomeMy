@@ -67,10 +67,13 @@ ros2 param set /homemy_sim_controller connected false
 ros2 param set /lifecycle_bridge state FAULT
 ros2 param set /lifecycle_bridge estop_pressed true
 ros2 param set /homemy_sim_base bus_silent true
+ros2 param set /homemy_sim_base motor_power false
 ros2 param set /homemy_sim_base lidar_silent true
 ros2 param set /homemy_sim_base imu_silent true
 ros2 param set /homemy_sim_base yaw_kick_deg 5.0
 ros2 param set /homemy_sim_base encoder_jump_counts 500000
 ```
+
+`motor_power false` ist der Not-Halt-Schalter des Prototyps: Er nimmt den Motoren den Strom, und kein Programm erfährt davon. Danach haben die Motoren vergessen, was in ihnen stand, und lesen sich wie frisch eingeschaltet: Rampen 100 ms, Startdrehzahl 30 U/min (so an Amadeus gelesen).
 
 Gestartet werden die Knoten über `homemy_bringup/launch/app_sim.launch.py` (Stufe S1) und `drive_sim.launch.py` (Stufe S2).

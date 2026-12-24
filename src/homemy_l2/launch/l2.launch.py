@@ -6,12 +6,14 @@ arms:=false runs the filter without arms, only while none is mounted.
 filter:=false starts the driver alone.
 The measured mount (homemy_l2 einmessen) is used if its file exists, otherwise the planned one.
 protection:=true adds Nav2's collision monitor and the stop latch; they need odom and cmd_vel_smoothed.
+With it also comes table_approach, which drives to a table when it is asked to (table_approach:=false: without).
 """
 
 import os
 import signal
 from pathlib import Path
 
+import yaml
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess, LogInfo, OpaqueFunction,
@@ -82,6 +84,10 @@ def start(context):
             RegisterEventHandler(OnProcessExit(target_action=monitor, on_exit=lambda _, context: anew(manager, context))),
             Node(package="homemy_l2", executable="speed_governor", name="speed_governor", **HEAL),
             Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2], **HEAL)]
+        if is_true("table_approach"):
+            edge = yaml.safe_load(Path(config).read_text())["table_edge"]["ros__parameters"]       # the same edges as table_edge
+            actions.append(Node(package="homemy_l2", executable="table_approach", name="table_approach",
+                                parameters=[edge, config], **HEAL))
     return actions
 
 
@@ -98,6 +104,7 @@ def generate_launch_description():
         DeclareLaunchArgument("filter", default_value="true"),
         DeclareLaunchArgument("mount_file", default_value="~/.config/homemy/l2_einbau.yaml"),
         DeclareLaunchArgument("protection", default_value="false"),
+        DeclareLaunchArgument("table_approach", default_value="true"),
         DeclareLaunchArgument("body_model", default_value=EnvironmentVariable("ROBOTERARM_KOERPER", default_value=""),
                               description="hardware/arm-body-model/homemy.yaml"),
         OpaqueFunction(function=start),

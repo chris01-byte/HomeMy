@@ -111,7 +111,7 @@ def test_drives_like_amadeus():
     assert controller["desired_linear_vel"] == 0.10 and controller["max_angular_accel"] == 20.0
     assert NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"] == 0.025
     drive = yaml.safe_load((SRC / "homemy_drivebase" / "config" / "homemy_drivebase.yaml").read_text())["drivebase"]["ros__parameters"]
-    assert drive["accel_ms"] == drive["decel_ms"] == 100
+    assert drive["accel_ms"] == drive["decel_ms"] == 99       # not 100, which the motors have after switching on (homemy_drivebase)
     assert drive["modbus_write_period_s"] * 1000 >= max(drive["accel_ms"], drive["decel_ms"])      # else the motor lags behind
 
 

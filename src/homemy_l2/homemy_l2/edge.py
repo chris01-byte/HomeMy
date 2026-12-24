@@ -14,6 +14,7 @@ from .obstacles import _seen_from
 
 ROUND = 1.5                     # m, radius below which an edge is not taken for a straight one
 GAP = 0.3                       # s between two clouds that still belong together
+APART = 0.25                    # m between strips of different things; one edge has gaps of up to 0.17 m (simulation)
 
 
 @dataclass
@@ -25,10 +26,11 @@ class EdgeLimits:
     strip: float = 0.05             # m
     min_strips: int = 6             # strips on the line: 30 cm of edge
     min_depth: float = 0.15         # m of table top behind the edge; the frame below a table lies closer
+    max_depth: float = 0.40         # m behind the edge that count as table top; further back a wall may stand
     max_residual: float = 0.010     # m between the strips and the line
     max_angle_deg: float = 45.0
     free_half_width: float = 0.40   # m to each side in which nothing may stand in front of the edge
-    max_height_spread: float = 0.012        # m
+    flat: float = 0.70              # share of the points behind the edge that lie within 1.5 cm of one height
     noise: float = 0.008            # m, smallest error of one strip
     # Systematic part of the errors, from the simulation with the real surfaces
     distance_bias: float = 0.004    # m
@@ -100,6 +102,12 @@ def _line(x, y, allowed):
     return fits[:, int(np.argmax(fits.sum(axis=0) - 1e-3 * np.abs(b)))]
 
 
+def _longest_piece(y):
+    """Of the strips on the line those that hang together: the front of a fridge may stand in line with the table."""
+    y = np.sort(y)
+    return max(np.split(y, np.flatnonzero(np.diff(y) > APART) + 1), key=len)
+
+
 def find_edge(points, limits=None):
     """The edge of the table in front of the robot, or (None, why)."""
     limits = limits or EdgeLimits()
@@ -162,18 +170,23 @@ def _edge_at_best_height(p, limits):
         return None, "the edge is turned too far", height
 
     behind = (p[:, 0] - a - b * p[:, 1]) * math.cos(math.atan(b))
-    if (top & (behind > limits.min_depth)).sum() < 20:
+    # Beside the edge and behind the table other things may be as high: a fridge, the wall.
+    piece = _longest_piece(y)
+    own = (p[:, 1] > piece[0] - limits.strip) & (p[:, 1] < piece[-1] + limits.strip) & (behind < limits.max_depth)
+    if (top & own & (behind > limits.min_depth)).sum() < 20:
         return None, "no table top behind the edge", height             # a wall or the front of a cupboard
     # The first height may lie on the front face. Behind the edge there is only the top.
-    surface = p[(behind > 0.03) & (np.abs(p[:, 2] - height) < 0.04), 2]
-    if np.std(surface) > limits.max_height_spread:
+    surface = p[own & (behind > 0.03) & (np.abs(p[:, 2] - height) < 0.04), 2]
+    level = np.abs(surface - np.median(surface)) < 0.015
+    if level.mean() < limits.flat:
         return None, "the height is not clear", height
+    surface = surface[level]
     height = float(np.median(surface))
     height_error = 1.25 * float(np.std(surface)) / math.sqrt(len(surface))
     error = max(residual, limits.noise)
     spread = np.linalg.inv(rows.T @ rows) * error ** 2
     angle_error = math.sqrt(spread[1, 1]) * math.cos(math.atan(b)) ** 2
-    return Edge(float(a), math.atan(-b), height, float(y.max()), float(y.min()),
+    return Edge(float(a), math.atan(-b), height, float(piece[-1]), float(piece[0]),
                 math.hypot(math.sqrt(spread[0, 0]), limits.distance_bias),
                 math.hypot(angle_error, math.radians(limits.angle_bias_deg)),
                 math.hypot(height_error, limits.height_bias)), "", height

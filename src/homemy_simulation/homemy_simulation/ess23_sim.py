@@ -14,7 +14,8 @@ Modelled, following the registers the Amadeus driver was proven with:
   ``Ess23Motor.advance``, used when the test stand has ``motor_ramps`` on);
 - absolute position 0x000A/0x000B (32 bit, word order from 0x0019) and
   actual speed 0x000C, read as one block;
-- segment 0x0011, word order 0x0019, encoder resolution 0x0101.
+- segment 0x0011, word order 0x0019, encoder resolution 0x0101;
+- a loss of the motor power, see ``Ess23Bus.set_power``.
 
 Like the real motors as far as known, a simulated motor has no watchdog: it
 keeps its last setpoint until it is told to stop.
@@ -44,6 +45,9 @@ REG_RESOLUTION = 0x0101
 # How the real motor follows its setpoint, measured on Amadeus (roboter_ws, tools/kartierung/antriebsmodell.py
 # and tools/simulation/raumfahrt_sim.py, class Ess23Antrieb).
 RAMP_DEFAULT_MS = 100
+# What the registers hold after the motors were switched on. Read from the motors of Amadeus (roboter_ws, docs/PROJECT_MEMORY.md,
+# 2026-07-28 and 2026-08-13); an 800 written before was gone.
+FACTORY = {REG_ACCEL: RAMP_DEFAULT_MS, REG_DECEL: RAMP_DEFAULT_MS, REG_START_SPEED: 30}
 MOTOR_LATENCY_S = 0.09          # Amadeus: 0.13 s from command to motion, of which about 0.04 s are the driver
 BRAKE_SHARE = 0.12              # share of the distance to the real speed that counts when braking (assumed there)
 COMMAND_START = 0x0002
@@ -84,8 +88,9 @@ class Ess23Motor:
     setpoint_rpm: int = 0
     running: bool = False
     position_counts: int = 0  # signed, wraps as uint32 on the bus
+    offset_counts: int = 0    # between the turns of the wheel and what the motor counts
     speed_rpm: float = 0.0
-    stored: Dict[int, int] = field(default_factory=dict)
+    stored: Dict[int, int] = field(default_factory=lambda: dict(FACTORY))
     writes: int = 0
     latency_s: float = MOTOR_LATENCY_S
     turning_rpm: float = 0.0        # speed the motor really has, see ``advance``
@@ -115,9 +120,9 @@ class Ess23Motor:
                 continue
             step = abs(goal - self._goal)
             if abs(goal) > abs(self._goal):
-                ramp = self.stored.get(REG_ACCEL, RAMP_DEFAULT_MS)
+                ramp = self.stored[REG_ACCEL]
             else:
-                ramp = self.stored.get(REG_DECEL, RAMP_DEFAULT_MS)
+                ramp = self.stored[REG_DECEL]
                 step = max(step, BRAKE_SHARE * abs(goal - self.turning_rpm))
             self._rate, self._goal = step / max(1, ramp) * 1000.0, goal
         self._run(now)
@@ -128,6 +133,14 @@ class Ess23Motor:
         self._time = max(self._time, until)
         gap = self._goal - self.turning_rpm
         self.turning_rpm = self._goal if abs(gap) <= change else self.turning_rpm + (change if gap > 0 else -change)
+
+    def lose_power(self) -> None:
+        """Stand still, count from zero, and forget everything that was written."""
+
+        self.setpoint_rpm, self.running, self.stored = 0, False, dict(FACTORY)
+        self._pending.clear()
+        self._goal = self._rate = self.turning_rpm = 0.0
+        self.offset_counts -= self.position_counts
 
     def read(self, address: int) -> Optional[int]:
         position = self.position_counts & 0xFFFFFFFF
@@ -180,11 +193,24 @@ class Ess23Bus:
         self.requests = 0
         self.crc_errors = 0
         self.silent = False  # fault injection: the bus is cut, nothing answers
+        self.power = True
+
+    def set_power(self, on: bool) -> None:
+        """The emergency stop of the prototype, a switch that cuts the power of the motors and tells nobody.
+
+        Without power they do not answer. The wheels stand still here; the real ones can then be pushed.
+        """
+
+        with self.lock:
+            if on != self.power:
+                self.power = on
+                for motor in self.motors.values():
+                    motor.lose_power()
 
     def feed(self, data: bytes) -> bytes:
         """Add received bytes; return the bytes to send back."""
 
-        if self.silent:
+        if self.silent or not self.power:
             self._buffer = b""
             return b""
         self._buffer += data

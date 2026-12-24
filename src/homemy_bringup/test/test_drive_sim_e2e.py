@@ -12,7 +12,9 @@ contracts/ros/motion-gate.md):
 - letting go of the direction pad stops the robot, pressing again drives on;
   a controller that is switched off stops the robot too, and mapping mode
   stays active;
-- a pressed emergency stop stops the robot; released, driving continues;
+- after an emergency stop the robot stands until the direction pad has been
+  let go once, or until a new order comes (owner decision 2026-12-24); the
+  same with the switch of the prototype, which only cuts the motor power;
 - the route ends without contact;
 - the map from slam_toolbox matches the world: after a rigid fit 95 % of
   the wall cells lie within 5 cm and none beyond 15 cm (5 cm grid), and the
@@ -199,6 +201,37 @@ def test_mapping_run_then_drive_to_rooms(storage_dir):
         mapping_run_then_drive_to_rooms(stack)
 
 
+def stands_still(probe, seconds):
+    since = time.monotonic()
+    probe.spin(seconds)
+    assert probe.moved_since(since) < 0.005, probe.gate
+
+
+def an_emergency_stop_ends_the_order(stack, probe, missions, number, node, parameter, stop, released, result, seconds):
+    """Stopped on the way, the robot stands after the release until a new order comes."""
+
+    started = go_to_room(missions, "kueche", f"ios-stop-{number}a")
+    assert started["ok"], started["message"]
+    began = time.monotonic()
+    probe.spin_until(lambda: probe.moved_since(began) > 0.1, 40, "the order drives")
+    missions.drain()                    # only what is said from now on counts
+    set_parameter(stack, node, parameter, stop)
+    probe.spin(2.0)
+    stands_still(probe, seconds)
+    set_parameter(stack, node, parameter, released)
+    ended = wait_mission(missions, lambda m: m["state"] != "running", timeout=20, record_as=f"mission_{result}")
+    assert (ended["mission"]["state"], ended["mission"]["result"]) == ("canceled", result), ended
+    stands_still(probe, 8.0)            # it used to drive on after 0.2 s, and after 4.4 s with the switch of the prototype
+
+    started = go_to_room(missions, "kueche", f"ios-stop-{number}b")
+    assert started["ok"], started["message"]
+    began = time.monotonic()
+    probe.spin_until(lambda: probe.moved_since(began) > 0.1, 40, "the new order drives")
+    publish_json(missions, MISSION_COMMAND, {"command": "cancel", "request_id": f"ios-stop-{number}c"})
+    missions.wait_status(MISSION_STATUS, lambda s: s.get("request_id") == f"ios-stop-{number}c")
+    probe.spin(1.5)
+
+
 def mapping_run_then_drive_to_rooms(stack):
     control = WebSocketClient(stack["port"])
     control.send({"op": "advertise", "topic": MODE_COMMAND, "type": "std_msgs/String"})
@@ -254,7 +287,14 @@ def mapping_run_then_drive_to_rooms(stack):
         assert probe.moved_since(held) < 0.005
         assert "estop_pressed" in probe.gate["reasons"]
         set_parameter(stack, "lifecycle_bridge", "estop_pressed", False)
-        probe.spin_until(lambda: probe.gate["open"], 10, "driving continues after release")
+        # Released, but the person still presses the direction pad: it stays where it is.
+        probe.spin_until(lambda: probe.gate["reasons"] == ["after_estop"], 10, "waits for the pad to be let go")
+        stands_still(probe, 2.0)
+        set_parameter(stack, "homemy_sim_controller", "driving", False)
+        probe.spin_until(lambda: probe.gate["open"], 10, "the pad has been let go")
+        set_parameter(stack, "homemy_sim_controller", "driving", True)
+        resumed_at = time.monotonic()
+        probe.spin_until(lambda: probe.moved_since(resumed_at) > 0.05, 10, "pressed again, it drives")
 
         # The rest of the route, through all four rooms.
         probe.spin_until(lambda: probe.operator and probe.operator["done"], ROUTE_TIMEOUT_S, "route finished")
@@ -363,6 +403,25 @@ def mapping_run_then_drive_to_rooms(stack):
             probe.spin(1.5)
             assert probe.moved_since(held) < 0.01
             assert "mode_off" in probe.gate["reasons"]
+
+            # The emergency stop as the power board will report it, and the switch of the prototype, which tells nobody.
+            # With the switch the order used to fail by itself after 11 s. How long the stop lasts must not decide anything.
+            for number, stop in enumerate((
+                    ("lifecycle_bridge", "estop_pressed", True, False, "emergency_stop", 1.0),
+                    ("homemy_sim_base", "motor_power", False, True, "motor_power_lost", 15.0)), 1):
+                an_emergency_stop_ends_the_order(stack, probe, missions, number, *stop)
+            # Meanwhile no order is taken.
+            for node, parameter, stop, released, reason, blocked in (
+                    ("lifecycle_bridge", "estop_pressed", True, False, "estop_pressed", "emergency_stop"),
+                    ("homemy_sim_base", "motor_power", False, True, "drive_not_ready", "drive_not_ready")):
+                set_parameter(stack, node, parameter, stop)
+                probe.spin_until(lambda: reason in probe.gate["reasons"], 5, reason)            # noqa: B023
+                probe.spin(0.5)
+                refused = go_to_room(missions, "kueche", f"ios-{blocked}", record_as=f"mission_refused_{blocked}")
+                assert not refused["ok"] and refused["start_block_reason"] == blocked
+                set_parameter(stack, node, parameter, released)
+                probe.spin_until(lambda: probe.gate["reasons"] == ["mode_off"], 20, "released")
+            assert probe.sim["collision"] is False
 
             # Missions are refused while mapping mode is on.
             assert mode_command(control, "enable", "ios-mode-3")["ok"]

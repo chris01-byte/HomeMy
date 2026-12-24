@@ -34,9 +34,10 @@ class ApproachLimits:
     highest: float = 0.79
     beside: float = 0.08            # m, allowed beside the line at the first stop; the arm reaches 17 cm to each side of it
     turned_deg: float = 3.0         # allowed against the edge at the first stop and at the table
-    speed: float = 0.15             # m/s
-    turning: float = 0.30           # rad/s
+    speed: float = 0.12             # m/s; the velocity smoother and the motion gate let no more through
+    turning: float = 0.25           # rad/s, the same
     creep: float = 0.05             # m/s; the governor lets this through right up to the stop zone
+    back: float = 0.05              # m/s, the most that the smoother lets through
     tries: int = 3
     patience: float = 60.0          # s without any progress, such as somebody in the way, before it gives up
 
@@ -50,9 +51,10 @@ CLOSE_ENOUGH = 0.12             # m on odometry alone, if the edge is lost right
 WINDOW = 1.5                    # s of edges that are averaged
 SURE = 4                        # edges needed before it drives, and after every stop
 LOOK = 10.0                     # s it looks for an edge
+ASKEW, FACING = math.radians(35), math.radians(10)      # turned away further than this from the place it first turns to it
 HELD = 3.0                      # s without progress at the table: the stop zone holds it, close enough or not
-GO_BACK = 0.10                  # m/s
 AGAIN = 0.45                    # m it goes back for another try
+ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 
 
 def wrap(angle):
@@ -99,7 +101,32 @@ class TableApproach:
         self.state, self.why, self.since = "looks for the edge", "", None
         self.best, self.best_at = None, None
         self.tries, self.away, self.at_table, self.then = 0, 0.0, False, ""
+        self.unseen = False                     # gave up because there was no edge to work at
         self.history = []                       # (time, state, why) for people and reports
+
+    @classmethod
+    def at_known_edge(cls, direction, distance, along, limits=None):
+        """At a table that is known from before (edge()), only to leave it."""
+        c, s = math.cos(direction), math.sin(direction)
+        on = distance * c - along * s, distance * s + along * c
+        approach = cls(on, None, limits)
+        approach.track.seen.append((-math.inf, direction, on, math.nan))
+        return approach
+
+    def edge(self):
+        """(direction into the table, distance of its edge from the origin, its own place along the edge) in the odometry
+        frame, None before the edge was seen."""
+        if not self.track.seen:
+            return None
+        _, direction, distance, _ = self.track.value()
+        return direction, distance, self._along(direction)
+
+    def too_close_to_turn(self, where):
+        """Does the robot stand at this table, facing it, so close that turning would touch it?"""
+        if not self.track.seen:
+            return False
+        distance, beside, turned = self.errors(where)
+        return 0 < distance < self.limits.away_least and abs(beside) < ALONG and abs(turned) < math.pi / 2
 
     @property
     def done(self):
@@ -131,9 +158,12 @@ class TableApproach:
         x, y, yaw = where
         _, direction, distance, _ = self.track.value()
         c, s = math.cos(direction), math.sin(direction)
-        along = -s * self.object_at[0] + c * self.object_at[1] - self.shoulder          # place along the edge
-        beside = -s * (x + AXLE * math.cos(yaw)) + c * (y + AXLE * math.sin(yaw)) - along
+        beside = -s * (x + AXLE * math.cos(yaw)) + c * (y + AXLE * math.sin(yaw)) - self._along(direction)
         return distance - (c * x + s * y), beside, wrap(yaw - direction)
+
+    def _along(self, direction):
+        """Where the robot shall stand along the edge."""
+        return -math.sin(direction) * self.object_at[0] + math.cos(direction) * self.object_at[1] - self.shoulder
 
     def leave(self, now):
         """Back until the robot can turn, the arm still in its pose for carrying at a table."""
@@ -144,7 +174,7 @@ class TableApproach:
         """Speeds (m/s, rad/s) to ask for at this moment."""
         if self.since is None:
             self._go(self.state, now)
-        step = {"looks for the edge": self._look, "drives to the table": self._drive, "checks the place": self._check,
+        step = {"looks for the edge": self._look, "turns to the table": self._face, "drives to the table": self._drive, "checks the place": self._check,
                 "turns square": self._turn, "creeps to the table": self._creep, "goes back": self._back,
                 "goes back to try again": self._back}.get(self.state)
         return step(now, where) if step else (0.0, 0.0)
@@ -154,7 +184,8 @@ class TableApproach:
         self.history.append((now, state, why))
         return 0.0, 0.0
 
-    def _give_up(self, now, why):
+    def _give_up(self, now, why, unseen=False):
+        self.unseen = unseen
         return self._go("gave up", now, why)
 
     def _waited(self, now, left):
@@ -166,7 +197,23 @@ class TableApproach:
     def _look(self, now, where):
         if self.track.fresh(now) and len(self.track.seen) >= SURE:
             return self._go("drives to the table", now)
-        return self._give_up(now, self.no_edge or "no edge") if now - self.since > LOOK else (0.0, 0.0)
+        if abs(self._aside(where)) > ASKEW:
+            return self._go("turns to the table", now)
+        return self._give_up(now, self.no_edge or "no edge", True) if now - self.since > LOOK else (0.0, 0.0)
+
+    def _aside(self, where):
+        """rad that the place on the table lies to the left of its own direction."""
+        x, y, yaw = where
+        return wrap(math.atan2(self.object_at[1] - y, self.object_at[0] - x) - yaw)
+
+    def _face(self, now, where):
+        """Navigation may leave it askew, and from the side of its eye it sees too little of the edge."""
+        off = self._aside(where)
+        if abs(off) < FACING:
+            return self._go("looks for the edge", now)
+        if self._waited(now, abs(off)) > self.limits.patience:
+            return self._give_up(now, "cannot turn to the table")
+        return 0.0, math.copysign(max(0.04, min(self.limits.turning, 1.5 * abs(off))), off)
 
     def _drive(self, now, where):
         limits, (distance, beside, turned) = self.limits, self.errors(where)
@@ -181,7 +228,8 @@ class TableApproach:
         off = wrap(-math.copysign(math.atan2(abs(beside), room), beside) - turned)
         left = math.hypot(left, beside)
         if self._waited(now, left + 0.3 * abs(off)) > limits.patience:
-            return self._give_up(now, self.no_edge if not self.track.fresh(now) else "something is in the way")
+            fresh = self.track.fresh(now)
+            return self._give_up(now, "something is in the way" if fresh else self.no_edge, not fresh)
         if now - self.track.seen[-1][0] > (UNSEEN if abs(turned) < math.radians(45) else UNSEEN_ASIDE):
             return 0.0, 0.0
         turning = max(-limits.turning, min(limits.turning, 1.5 * off))
@@ -194,7 +242,7 @@ class TableApproach:
         """Stands and measures anew before the next step."""
         new = sum(at > self.since + 0.5 for at, *_ in self.track.seen)
         if new < SURE:
-            return self._give_up(now, self.no_edge or "no edge") if now - self.since > LOOK else (0.0, 0.0)
+            return self._give_up(now, self.no_edge or "no edge", True) if now - self.since > LOOK else (0.0, 0.0)
         limits, (distance, beside, turned) = self.limits, self.errors(where)
         beside -= AXLE * math.sin(turned)                           # that of the J1 axes
         square = abs(turned) <= math.radians(limits.turned_deg)
@@ -247,4 +295,4 @@ class TableApproach:
             return self._go("looks for the edge" if trying else "is away", now)
         if waited > self.limits.patience:
             return self._give_up(now, "the way back is blocked")
-        return -GO_BACK, 0.0
+        return -self.limits.back, 0.0

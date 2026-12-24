@@ -116,6 +116,107 @@ def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(no
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 
 
+def gate(node, *reasons):
+    node._on_motion_gate(String(data=json.dumps({"open": not reasons, "reasons": reasons})))
+    node._publish(force=True)
+    return node.said[-1]
+
+
+@pytest.mark.parametrize("reasons, result, message", [
+    (("estop_pressed", "command_stale"), "emergency_stop", "Auftrag abgebrochen. Der Not-Halt wurde gedrückt."),
+    (("after_estop",), "emergency_stop", "Auftrag abgebrochen. Der Not-Halt wurde gedrückt."),      # over before anybody noticed
+    (("after_motor_power_loss",), "motor_power_lost", "Auftrag abgebrochen. Die Motoren waren ohne Strom"),
+])
+def test_an_emergency_stop_ends_the_mission_with_all_its_attempts(node, monkeypatch, reasons, result, message):
+    canceled, sent = [], []
+    node.goal_handle = SimpleNamespace(cancel_goal_async=lambda: canceled.append(True))
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(True))
+    said = gate(node, *reasons)
+    assert said["mission"]["state"] == "canceled" and said["mission"]["result"] == result
+    assert said["message"].startswith(message) and said["message"].endswith("erst mit einem neuen Auftrag weiter.")
+    assert canceled == [True]
+    gate(node, "mode_off")                                              # released
+    node.mission.retry_at = 0.0
+    for _ in range(5):
+        node._tick()
+    assert not sent and node.said[-1]["mission"]["state"] == "canceled"
+
+
+def test_after_the_stop_it_looks_where_it_is_because_somebody_may_have_pushed_it(node):
+    asked = []
+    node.look_again_pub.publish = asked.append
+    for reasons, looks in ((("mode_off",), 0), (("mode_off", "estop_pressed"), 0), (("mode_off", "estop_pressed"), 0),
+                           (("mode_off",), 1), (("mode_off",), 1), (("mode_off", "after_motor_power_loss"), 1), (("mode_off",), 2)):
+        gate(node, *reasons)
+        assert len(asked) == looks, reasons
+
+
+def test_other_reasons_of_a_closed_gate_leave_the_mission_alone(node):
+    for reasons in (("scan_stale",), ("estop_stale",), ("obstacle",), ()):
+        assert gate(node, *reasons)["mission"]["state"] == "running"
+    for broken in ("{", "[]", json.dumps({"reasons": 3}), "{}"):
+        node._on_motion_gate(String(data=broken))
+    assert node.mission.running
+
+
+def test_a_new_order_is_taken_as_soon_as_the_button_is_released_and_not_without_the_motion_gate(node, monkeypatch):
+    now, sent = time.monotonic(), []
+    node.mission = None
+    node.mapping_active, node.mapping_at = False, now
+    node.lifecycle, node.lifecycle_at = "READY", now
+    node.ready, node.ready_at, node.localization_fp, node.localization_at = True, now, "f", now
+    monkeypatch.setattr(node, "_snapshot", lambda: (SimpleNamespace(fingerprint="f"), None))
+    monkeypatch.setattr(node.nav, "server_is_ready", lambda: True)
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(True))
+    room = SimpleNamespace(room_id="bad", room_name="Bad", x=0.0, y=0.0, yaw=0.0)
+    monkeypatch.setattr("homemy_mission.mission_node.resolve_room_goal", lambda *_a, **_k: (room, None))
+
+    def order():
+        node._on_command(String(data=json.dumps({"command": "go_to_room", "room_id": "bad", "request_id": "r"})))
+        said = node.said[-1]
+        return said["ok"], said["start_block_reason"]
+
+    assert order() == (False, "not_ready")                              # without the gate nothing drives
+    gate(node, "mode_off", "estop_pressed")
+    assert order() == (False, "emergency_stop") and not sent
+    gate(node, "mode_off", "drive_not_ready")                           # the switch of the prototype is pressed
+    assert order() == (False, "drive_not_ready") and not sent
+    gate(node, "mode_off")
+    assert order()[0] is True and len(sent) == 1
+
+
+def test_while_the_drive_does_not_answer_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):
+    """A pulled USB cable had cost all three attempts after 11 s (simulation, 2026-12-24)."""
+
+    sent, clock = [], [1000.0]
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(clock[0]))
+
+    def later(seconds, localized):
+        for _ in range(round(10 * seconds)):
+            clock[0] += 0.1
+            node.ready, node.ready_at = localized, clock[0]
+            node._tick()
+
+    later(1.0, True)
+    assert gate(node, "drive_not_ready", "command_stale")["message"] == "Auftrag läuft. Der Antrieb antwortet nicht, HomeMY wartet darauf."
+    later(9.0, False)                       # without wheels there is no odometry, and the position is trusted no longer
+    assert gives_up(node, 105)["mission"]["attempt"] == 1
+    later(60.0, False)
+    assert not sent and node.mission.running
+    gate(node)                              # plugged in again
+    later(2.0, False)
+    assert not sent                         # first it has to find itself again
+    later(1.0, True)
+    assert len(sent) == 1 and node.mission.attempt == 1
+
+    gate(node, "drive_not_ready")
+    later(181.0, False)
+    node._publish(force=True)
+    assert node.said[-1]["mission"]["result"] == "drive_lost"
+    assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Der Antrieb hat zu lange nicht geantwortet."
+
+
 def test_when_the_stop_latch_needs_a_person_the_status_says_so(node):
     node._on_stop_latch(String(data="closed: start; needs a person"))
     node._publish(force=True)

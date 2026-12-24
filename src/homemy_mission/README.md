@@ -12,8 +12,15 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 4. Er schickt das Ziel an Nav2 (`navigate_to_pose`) mit dem Verhaltensbaum ohne Recovery aus `homemy_navigation`.
 5. Er meldet `/homemy/mission/drive_active`. Nur damit öffnet die Bewegungsfreigabe die Navigation.
 
+## Nach einem Not-Halt
+
+**Der Roboter steht, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Meldet die Bewegungsfreigabe einen Not-Halt, endet der laufende Auftrag mit allen Anläufen als „abgebrochen“, Ergebnis `emergency_stop`. Waren die Motoren stromlos, wie beim Schalter am Prototyp, heißt es `motor_power_lost`. Das Lösen bringt nichts zurück. Solange der Knopf gedrückt ist, lehnt der Knoten neue Aufträge ab, danach nimmt er sie sofort wieder an. Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Deshalb lässt der Knoten nach jedem Not-Halt einmal nachsehen, wo der Roboter steht (`/homemy/localization/look_again`).
+
+Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fährt nichts.
+
 ## Selbstheilung
 
+- Antwortet der Antrieb nicht, zum Beispiel weil sein USB-Kabel gezogen ist, wartet der Auftrag bis zu 180 s und fährt dann von selbst weiter. Ein Anlauf, der daran scheitert, zählt nicht. Vorher gab der Auftrag nach 11 s auf (Simulation, 24.12.2026). Dauert es zu lange, endet er mit `drive_lost`. Neue Aufträge lehnt der Knoten so lange ab (`drive_not_ready`).
 - Scheitert eine Fahrt, wartet der Knoten 3 s und versucht es erneut, höchstens dreimal. Erst dann endet der Auftrag als „nicht erfüllt“, und der Roboter ist wieder bereit.
 - Findet der Planer keinen freien Weg, sieht der Roboter vor dem nächsten Versuch noch einmal genau hin (`/homemy/localization/look_again`): Der Ortungsverwalter gleicht den Laserblick im Stand mit der Karte ab und räumt die Hinderniskarte. Schon 6 cm falsche Lage schließen auf ihr eine enge Tür, und im Stand berichtigt sich das nicht von selbst. Bleibt es dabei, meldet der Auftrag „Dorthin ist gerade kein freier Weg zu finden“.
 - Ein neuer Versuch beginnt erst, wenn der Standort sicher ist.
@@ -28,6 +35,7 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 | --- | --- | --- |
 | Eingang | `/homemy/mission/command_json` | `std_msgs/String` |
 | Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
+| Eingang | `/homemy/motion_gate/status_json` | `std_msgs/String`, latched |
 | Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |

@@ -15,6 +15,7 @@ Contracts define boundaries before package code is accepted. They are the compat
 - [PMU behavior](hardware/pmu-behavior.md) (proposed): shutdown and update sequence, threshold checks, stops, conditions for enabling motion, LED state, failure behavior.
 - [Gripper force feedback](hardware/gripper-force-feedback.md): sensorless grasp check and grip-force estimate for the XL330 gripper, safe defaults, and G0-G5 evidence.
 - [External AI health](api/ai-server-health.md): bounded remote health checks, READY_LIMITED behavior, and customer-visible AI outage handling.
+- [Table approach](ros/table-approach.md) (proposed): to the place at a table where an arm can work, and away again.
 - [App bridge](api/app-bridge.md): mapping-mode switch, stop request, live map, map store, and room overlay between the app and the robot.
 
 ## Contract Areas

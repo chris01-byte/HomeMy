@@ -1,6 +1,6 @@
 # After an Emergency Stop the Robot Waits for a New Order
 
-Status: accepted, owner decision of 2026-12-24. **Not built yet:** today the robot drives on by itself, see Evidence.
+Status: accepted, owner decision of 2026-12-24. Built for driving on the same day (points 1, 2, and 4 below), tested in simulation only. Open: the power board (point 3), arms, lift, grippers.
 
 ## Context
 
@@ -26,17 +26,15 @@ Not selected: driving on by itself after the release, and an extra confirmation 
 
 ## How It Works Together
 
-Proposed; the sessions that own these parts decide the details.
-
-1. **Mission manager:** an emergency stop ends the running mission with a reason of its own and a text for the app. While the button is pressed it refuses new orders.
+1. **Mission manager:** an emergency stop ends the running mission with a reason of its own and a text for the app. While the button is pressed it refuses new orders. It hears of the stop from the motion gate, so there is one place that decides.
 2. **Motion gate:** it remembers the emergency stop and stays closed until the order that was running has ended once. By hand this means: until the direction pad has been let go. So it also holds if the mission manager misses the stop.
-3. **Power board:** it reports the open emergency-stop loop as `/homemy/safety/estop`. The software asks it to enable the drives only when an order begins, never in the middle of one that an emergency stop has interrupted.
-4. **Prototype without the power board:** its switch cuts the motor power, and no program is told. The drive program can notice it: motor controllers that had no power have forgotten the ramps that it wrote into them. If that happens during an order, it counts as an emergency stop. A pulled USB cable does not: the controllers keep their values, and the drive heals as before.
+3. **Power board** (proposed): it reports the open emergency-stop loop as `/homemy/safety/estop`. The software asks it to enable the drives only when an order begins, never in the middle of one that an emergency stop has interrupted.
+4. **Prototype without the power board:** its switch cuts the motor power, and no program is told. The drive program can notice it: motor controllers that had no power have forgotten the ramps that it wrote into them. If that happens during an order, it counts as an emergency stop. A pulled USB cable does not: the controllers keep their values, and the drive heals as before. The ramps are 99 ms instead of 100 ms, a mark that no motor has from the factory. The drive itself also waits for a zero command, so the wheels do not twitch before the gate has heard of it.
 5. **L2 stop latch:** unchanged. Without an order there is no command that it could let through.
 
 ## Evidence
 
-Simulation, 2026-12-24, joined state b62437d and, for the first of the two runs, 2289442. The real software drives to the kitchen and is stopped on the way for 8 s:
+Before it was built. Simulation, 2026-12-24, joined state b62437d and, for the first of the two runs, 2289442. The real software drives to the kitchen and is stopped on the way for 8 s:
 
 | Emergency stop | What happens after the release |
 | --- | --- |
@@ -54,16 +52,27 @@ ISO 13850 seems to demand the same: the reset must not start the machine, it onl
 | --- | --- | --- |
 | `src/homemy_mission`, `src/homemy_motion_gate`, `src/homemy_drivebase`, `contracts/ros/motion-gate.md`, `contracts/ros/system-lifecycle.md` | points 1, 2, and 4 | `claude/fahrsimulation` |
 | `src/homemy_pmu_bridge`, `contracts/ros/pmu-linux.md` | point 3 | power board |
-| `docs/runbooks/first-bring-up.md` | until all this is built: let go or cancel first, then release the switch | done with this decision |
+| `docs/runbooks/first-bring-up.md` | the check of the switch with the wheels off the floor | done |
 | Arms, lift, grippers | the same rule in their own contracts | open |
 
 ## Validation
 
-None yet. Needed: the three rows of the table as tests in which the robot stays where it is until a new order comes and then drives; a pulled USB cable still heals by itself.
+Simulation, 2026-12-24. The three rows of the table above are tests now:
+
+| Emergency stop | What happens now | Test |
+| --- | --- | --- |
+| The software is told, order running | the order ends as `emergency_stop`; 8 s after the release the robot has moved less than 5 mm; a new order drives | `src/homemy_bringup/test/test_drive_sim_e2e.py` |
+| The switch cuts the motor power for 17 s, order running | the order waits, and ends as `motor_power_lost` when the power is back; the same standstill; a new order drives | the same |
+| Driven by hand, the direction pad still held | the robot stays until the pad has been let go once, with the button (whole software) and with the switch (drive program: less than 2 mm in 2 s) | the same and `test_drivebase_sim.py` |
+| No stop: the USB cable of the drive is pulled | drives on by itself, as before | `test_drivebase_sim.py` |
+
+Also new: while the drive does not answer, an order waits for up to 180 s instead of failing after 11 s, and the app says why. After every emergency stop the robot looks where it stands, because it may have been pushed.
+
+Not tested: a robot that is really pushed while its motors have no power; anything on the robot.
 
 ## Risks and Rollback
 
-- That the ESS23-RS controllers lose their ramps without power is an assumption. It is checked in the first bring-up, before the wheels touch the floor.
+- That the ESS23-RS controllers lose their ramps without power is an assumption, supported by two readings from the source robot (`contracts/hardware/drivebase-commissioning.md`). It is checked in the first bring-up, before the wheels touch the floor. If it is wrong, the switch of the prototype goes unnoticed, and the robot drives on by itself as before.
 - A loose plug in the motor supply ends the order as well. That is a hardware fault, and those latch too.
-- Somebody can push the robot while its motors have no power. Its wheels then report nothing: it must find itself on the map again before the next order.
+- Somebody can push the robot while its motors have no power. Its wheels then report nothing: it must find itself on the map again before the next order. Up to 12 cm and 14 degrees the look after the stop puts it right. Whether it notices a longer push everywhere is being measured.
 - Rollback: revert this decision. The robot then drives on by itself after the release, as measured above.

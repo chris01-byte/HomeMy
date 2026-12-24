@@ -1,0 +1,7 @@
+{
+ "msg": {
+  "data": "{\"schema_version\": 1, \"event\": \"go_to_room_result\", \"ok\": false, \"request_id\": \"ios-drive_not_ready\", \"message\": \"Fahrt nicht möglich: drive_not_ready\", \"mission\": {\"state\": \"canceled\", \"command\": \"go_to_room\", \"room_id\": \"kueche\", \"room_name\": \"Küche\", \"phase\": \"canceled\", \"attempt\": 1, \"max_attempts\": 3, \"distance_remaining_m\": 5.64, \"result\": \"app_cancel\"}, \"start_block_reason\": \"drive_not_ready\", \"time\": 1798153300.1026475}"
+ },
+ "op": "publish",
+ "topic": "/homemy/mission/status_json"
+}

@@ -69,7 +69,9 @@ def harness(request):
         "nav": driver.create_publisher(Twist, "/homemy/cmd_vel/nav", 10),
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
+        "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
     }
+    h.pubs = pubs
     h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
     h.wall_at = None
     h.silent, h.sees = False, True
@@ -213,6 +215,48 @@ def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_a
     harness.door, harness.mission = 0.01, False         # with the controller the usual margin counts
     harness.run(1.0)
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["mode"] == "mapping"
+
+
+def test_a_stop_that_is_over_within_one_cycle_holds_until_the_pad_is_let_go(harness):
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0))
+    for pressed in (True, False):           # both wait in the queue when the gate looks
+        harness.pubs["estop"].publish(Bool(data=pressed))
+    harness.run(1.0)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["after_estop"]
+    harness.command = (0.0, 0.0)
+    harness.run(0.3)
+    harness.command = (0.15, 0.0)
+    harness.run(0.3)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0))
+
+
+def test_motors_that_had_no_power_end_the_order_but_what_the_drive_says_first_does_not(harness):
+    def drive_says(since):
+        harness.pubs["drive"].publish(String(data=json.dumps({"motors_on_since": since})))
+        harness.run(0.4)
+        return harness.out[-1][0] > 0.1
+
+    harness.mission = True
+    harness.run(1.0)
+    # The first word may be old: the gate has just been restarted. After that the drive restarts and has noticed nothing.
+    assert drive_says(100.0) and drive_says(100.0) and drive_says(None) and drive_says(100.0)
+    assert not drive_says(200.0) and harness.status[-1]["reasons"] == ["after_motor_power_loss"]
+    assert not drive_says(200.0)
+    harness.mission = False                 # the mission manager has ended the order
+    harness.run(0.3)
+    harness.mission = True                  # a new one
+    assert drive_says(200.0)
+    harness.pubs["drive"].publish(String(data="no JSON"))
+    assert drive_says(200.0)
+
+
+def test_the_first_loss_of_motor_power_after_the_start_counts(harness):
+    harness.mission = True
+    for since in (None, 100.0):             # an order was given while the switch was off; now somebody turns it on
+        harness.pubs["drive"].publish(String(data=json.dumps({"motors_on_since": since})))
+        harness.run(1.0)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["after_motor_power_loss"]
 
 
 def test_output_is_zero_at_a_fixed_rate_without_inputs():

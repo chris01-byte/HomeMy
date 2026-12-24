@@ -240,6 +240,12 @@ enum MissionText {
             return "in der App abgebrochen"
         case "mapping_started":
             return "abgebrochen, weil der Kartiermodus begann"
+        case "emergency_stop":
+            return "der Not-Halt wurde gedrückt; weiter geht es erst mit einem neuen Auftrag"
+        case "motor_power_lost":
+            return "die Motoren waren ohne Strom, zum Beispiel durch den Not-Halt; weiter geht es erst mit einem neuen Auftrag"
+        case "drive_lost":
+            return "der Antrieb hat zu lange nicht geantwortet"
         case "localization_lost":
             return "der Roboter wusste nicht mehr sicher, wo er ist"
         case "protection_lost":
@@ -263,6 +269,10 @@ enum MissionText {
             return "Es läuft schon ein Auftrag."
         case "mapping_active":
             return "Erst den Kartiermodus beenden."
+        case "emergency_stop":
+            return "Der Not-Halt ist gedrückt. Erst lösen, dann einen neuen Auftrag geben."
+        case "drive_not_ready":
+            return "Der Antrieb antwortet nicht. Ist der Not-Halt-Schalter gedrückt?"
         case "not_ready":
             return "Der Roboter ist noch nicht bereit."
         case "no_map":

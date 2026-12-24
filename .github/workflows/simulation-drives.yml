@@ -43,6 +43,7 @@ jobs:
       ROOMS: ${{ matrix.drive.ziele }}
       LEAPS: ${{ matrix.drive.spruenge_cm || 0 }}
       OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
+      STOPS: ${{ matrix.drive.nothalt || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -72,7 +73,7 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source install/setup.bash
           python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
-            --ausfall "$OUTAGE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+            --ausfall "$OUTAGE" --nothalt "$STOPS" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
       - name: Print the recording for the app
         if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |
