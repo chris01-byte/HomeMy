@@ -104,6 +104,7 @@ Firmware-Werte sind Startwerte und einstellbar, Hardware-Werte sind fest. Fenste
 
 | Strom | nach | wer | Wirkung |
 |---|---|---|---|
+| 1,2–1,4 A | 3–11 ms | Begrenzer im LED-Kabel | Streifen dunkel, Rest läuft |
 | 12 A im Stillstand | 2 s | Firmware, Motion-Strom | Antriebe sofort gesperrt |
 | 15 A in der Einschaltrampe | 0,2 ms | Firmware | Gate schließt, Quittung nötig |
 | 45 A | 1 s | Firmware | Warnung, weniger Last |
@@ -136,6 +137,7 @@ Zwischen rund 13 A und 50 A schützt in den einzelnen Abgängen nichts die Leitu
 | 43,2–47,1 V am Akkueingang | sofort | Hauptschalter | alles aus |
 | 48,2–50,7 V | sofort | Sicherungen `U3`, `U4` | Zweig aus, kommt von selbst wieder |
 | 48–53 V | – | Schutzdioden | begrenzen kurze Spitzen |
+| 14–17 / 27–34 V | sofort | Dioden hinter PC- / Lift-Wandler | begrenzen, bis `U3` / Motion-Gate trennt |
 
 Die beiden unteren Hardware-Fenster überlappen: Hängt die Firmware, kann der Rechner vor den Antrieben ausgehen.
 
@@ -160,7 +162,7 @@ Ordner `firmware/pmu-esp32`. Stand: **am PC und mit nachgebildeter PMU getestet,
 |---|---|
 | Kern `pmu_core` (C11, ohne ESP-IDF) | Parameter mit Grenzen und Regeln (90 Parameter, 14 Regeln), 83 Ereigniscodes, Messen und Überwachen, Lebenszyklus, Motion-Freigabe, Ladeerkennung und Ladezustand, Fehleraufzeichnung und Trend, Update über CAN (ISO-TP, SHA-256) |
 | Plattform `main/` | Pins, ADC, INA228, CAN (TWAI), LED (RMT), Flash-Bereiche, Rücknahme eines fehlerhaften Updates durch den Bootloader |
-| Tests | 7 Testprogramme mit 1637 Prüfungen am PC (mit Sanitizern), nachgebildete PMU über UDP, Emulator-Prüfung (QEMU) für Speicher, Neustart und Absturz |
+| Tests | 7 Testprogramme mit 1641 Prüfungen am PC (mit Sanitizern), nachgebildete PMU über UDP, Emulator-Prüfung (QEMU) für Speicher, Neustart und Absturz |
 | Verträge | `contracts/hardware/pmu-can-interface.md`, `pmu-parameters.yaml`, `pmu-events.yaml`, `pmu-recorder.md`, `pmu-battery.md`, `pmu-update.md`; die C-Tabellen werden daraus erzeugt |
 
 Pinbelegung (Auszug): CAN TX IO17, RX IO16, STB IO41; I²C IO9/IO10 (INA228 an 0x40); LED IO18; Hall IO8; Temperaturen IO1/IO2/IO4; Motion-Strom IO5; Busspannungen IO6/IO7; Fehlerleitungen IO35–IO40; Freigabe IO11/IO12, Rückmeldung IO42; Watchdog IO13; Selbsthaltung IO14; PC-eFuse-Fehler IO15; Stopp-Schleife zurückgelesen IO47; Chopper bereit IO48. Vollständig: `../FIRMWARE_PLATINENDATEN.md`.
@@ -188,7 +190,7 @@ Entscheidung 2026-12-19: Robotersoftware und Service-Seite dürfen die Antriebe 
 | Kupferverluste bei 50 A | 4,74 W (20 °C) | Rechnung |
 | Erwärmung bei 50 A dauernd | `RSH1` 75 °C offen bei 25 °C, 111 °C eingebaut bei 40 °C | Abschätzung, keine Messung |
 | Messliste | 129 Widerstände, 15 Diodentests, 26 Sollfenster aus den Bauteilwerten; alle Messkontakte gegen die Netzliste geprüft | Skript, 2026-12-24 |
-| Firmware | 1637 Prüfungen am PC, Bau ohne Warnungen, Emulator; Prüfstand-Ablauf mit dem Firmware-Kern durchgespielt | Test, nicht auf Hardware |
+| Firmware | 1641 Prüfungen am PC, Bau ohne Warnungen, Emulator; Prüfstand-Ablauf mit dem Firmware-Kern durchgespielt | Test, nicht auf Hardware |
 | Linux-Dienste | 34 Tests des Dienstes, ROS-2-Tests mit nachgebildeter PMU | Test, nicht am Roboter |
 | **Physische Prüfungen** | **keine** | – |
 | **Unabhängige Prüfung durch eine Fachperson** | **ausstehend** | – |
@@ -224,11 +226,10 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit dem Nachtrag für A4).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Noch zu entscheiden: Strombegrenzung im Kabel des LED-Streifens (`J18` hat keine) und Überspannungsschutz hinter den Wandlern für PC und Lift.
-4. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC und Lift vermessen; Sicherung im Akku ablesen.
-5. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
-6. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
-7. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md).
+3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC und Lift vermessen; Sicherung im Akku ablesen.
+4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
+5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
+6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md).
 
 ## 10. Wo was liegt
 

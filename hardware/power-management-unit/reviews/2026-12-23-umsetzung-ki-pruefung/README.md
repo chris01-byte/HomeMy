@@ -35,7 +35,7 @@ Was an Platine, Stückliste und Bestelltext beschlossen ist, steht Zeile für Ze
 
 ## Stand 2026-12-24 (Anleitungen, Montage, Unterlagen: P7, P8, P9)
 
-- **Von 326 Befunden sind 267 umgesetzt, 35 auf die nächste Fassung verschoben, 16 mit ihrem Restrisiko angenommen und 8 offen.** Alle neun hohen Befunde sind umgesetzt. „Umgesetzt“ heißt: in Platine, Firmware oder Unterlagen erledigt und am Rechner geprüft. **Der Nachweis an einer gebauten Platine fehlt bei allen.**
+- **Von 326 Befunden sind 269 umgesetzt, 35 auf die nächste Fassung verschoben, 16 mit ihrem Restrisiko angenommen und 6 offen.** Alle neun hohen Befunde sind umgesetzt. „Umgesetzt“ heißt: in Platine, Firmware oder Unterlagen erledigt und am Rechner geprüft. **Der Nachweis an einer gebauten Platine fehlt bei allen.**
 - P7: Prüfstand-Anleitung in zwei Teilen mit Messliste und Wartung. Die Abläufe sind mit dem Firmware-Kern am PC durchgespielt. Ein unabhängiger KI-Leser hat sie danach gegen Netzliste, Rechnung und Firmware geprüft und 20 Punkte gefunden, alle eingearbeitet; darunter die Polungsprobe am Akkustecker vor dem ersten Anstecken und das Ablegen der Arme vor jeder Stopp-Probe.
 - Beim Durchspielen fielen zwei falsche Meldungen der Firmware nach dem Ausschalten auf; beide sind berichtigt und mit einem Test belegt.
 - P8: Montageanleitung mit Kabelplan, Steckerkodierung und Prüfungen nach dem Einbau; externe Stückliste erweitert.
@@ -43,8 +43,6 @@ Was an Platine, Stückliste und Bestelltext beschlossen ist, steht Zeile für Ze
 
 | Offen | Was fehlt | Fällig |
 |---|---|---|
-| K-065 | Entscheidung: Strombegrenzung im Kabel des LED-Streifens | vor dem ersten Einschalten |
-| K-066 | Entscheidung: Überspannungsschutz hinter den Wandlern für Rechner und Lift | vor dem ersten Einschalten |
 | K-013 | `C3`, `C312`, `C313` zuerst beschaffen, sie haben keinen gleichwertigen Ersatz | vor der Bestellung |
 | K-178 | drei Fragen an die Hersteller von `U1`, `U2`, `D1` oder Versuche am Muster | vor der Bestellung |
 | K-180 | Machbarkeit bei mindestens zwei Fertigern anfragen | vor der Bestellung |
@@ -58,6 +56,7 @@ Nummern wie in [`MASSNAHMEN.md`](../2026-12-21-externe-pruefung-ki/MASSNAHMEN.md
 
 | Nr. | Frage | Entscheidung | Datum | Befunde | Was daraus folgt |
 |---|---|---|---|---|---|
+| – | Bekommen LED-Kabel und die Wandler für Rechner und Lift einen Zusatzschutz? | **Ja.** Strombegrenzer im LED-Kabel, je eine Schutzdiode am Ausgang der Wandler. | 2026-12-24 | K-065, K-066 | Nur Teile in den Kabeln, keine Änderung an der Platine. Restrisiko: dunkler Streifen warnt nicht mehr; am Lift trennt in diesem Fehler der Motion-Schalter, die Arme fallen. |
 | 3 | Darf kurz Strom in den Akku zurückfließen? | **Ja, höchstens 3 Amperesekunden je Bremsvorgang.** | 2026-12-23 | K-001, K-087, K-209 | BAT-003 um diese Ausnahme ergänzen (P9). Firmware meldet Rückstrom ab 0,3 s und stoppt bei Wiederholung geplant (P6). Rückstromsperre vor dem ersten Versuch mit Akku und Antrieben am Prüfstand prüfen und die Rückladung messen (P7). Keine Änderung an der Platine. |
 | 2 | Darf der Hauptschalter nach einem Fehler von selbst wieder einschalten? | **Nein. U17 wird TPS3839G18DBZR statt TPS3839K33DBZR.** | 2026-12-23 | K-002, K-172 | Gleiches Gehäuse und gleiche Anschlüsse, kein neues Kupfer. Stückliste, Schaltplan und Bestückungsdaten ändern, Aufdruck PZAI prüfen (P3). Firmware tastet den Fehlereingang IO35 zweimal ab (P3/P5). Am Prototyp Unterbrechungen von 2 bis 50 ms und Überlast prüfen, auch mit gedrücktem Taster (P7). Lieferbarkeit am Bestelltag abfragen. |
 | 6 | Welche Mindestdicke und welche Oberfläche bekommt die Platine? | **Dicke 1,60 bis 1,86 mm, Oberfläche chemisch Zinn statt Gold (ENIG).** | 2026-12-23 | K-006, K-037, K-038, K-182 | Bestelltext, Lagenaufbau, Jobdatei und alle Unterlagen gleich ändern (P4). 18 Bohrungen von 0,20 auf 0,30 mm vergrößern (P2). Dicke, Oberfläche und Hülsenkupfer 38 bis 50 µm vom Fertiger schriftlich zusagen lassen. Vor der ersten bestückten Platine an einer unbestückten desselben Loses einpressen (P7/P8). Platine nach Lieferung zügig verarbeiten. |

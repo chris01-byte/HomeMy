@@ -35,6 +35,7 @@ Die Skripte nutzen die Bibliotheken unter `../rev-a3-layout-280x260/werkzeuge/`.
 | `werkzeuge/a4_messliste.py` | rechnet MESSLISTE.md aus Schaltplan und Platine; `--pruefen` vergleicht auch jeden Messkontakt in den Anleitungen (5 Sekunden) |
 | `werkzeuge/a4_lochbild.py` | Lochbild für den Träger: `mechanik/lochbild.csv` und `.svg` |
 | `werkzeuge/a4_zweignetze.py` | Widerstand, Stromdichte und Erwärmung der kleinen Abgänge (rund eine Minute, mit `/usr/bin/python3.12`) |
+| `werkzeuge/a4_wandlerfehler.py` | Fehlerfall durchlegierter Wandler mit Schutzdiode am Ausgang (ngspice, wenige Sekunden) |
 | `werkzeuge/a4_bauteil_hilfen.py`, `a4_geometrie.py`, `a4_schaltplan_lib.py`, `a4_wege.json` | Hilfsfunktionen, schnelle Abstandsprüfung, gespeicherte Leitungswege |
 
 Stromverteilung, Engstellen und Erwärmung rechnen die Skripte von A3 (`a3_stromverteilung.py`, `a3_engstellen.py`, `a3_erwaermung.py`); sie nehmen den KiCad-Ordner von A4 als Argument. Die Fertigungsdaten prüft `a3_gerber_gegenpruefung.py` mit dem Programm gerbv gegen die Platine.

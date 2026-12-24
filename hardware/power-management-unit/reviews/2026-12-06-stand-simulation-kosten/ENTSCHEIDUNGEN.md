@@ -634,3 +634,23 @@ Verzögerungen, Einbruch-Stopp und die Rückfahrt unter 20 % Ladezustand bleiben
 **Restrisiko:** Ein Fehlerstrom zwischen rund 13 und 50 A in einem Abgang zu Armen, Fahrantrieb oder Lift wird während einer Bewegung nicht abgeschaltet; das Kabel hält dann 5 bis 33 s. Vor jedem Betrieb ohne ständige Aufsicht neu bewerten.
 
 **Rückfallweg:** Trennschalter, Stecker und Sicherungen lassen sich ohne Änderung der Platine im Kabelbaum nachrüsten.
+
+## Nachtrag 2026-12-24: Zusatzschutz in den Kabeln
+
+**Entscheidung des Projektinhabers:** Das Kabel des LED-Streifens und die Wandler für Rechner und Lift bekommen einen Zusatzschutz. An der Platine ändert sich nichts.
+
+| Ort | Teil | Wirkung |
+|---|---|---|
+| LED-Kabel, direkt hinter `J18` | Strombegrenzer TPS2553DBVR-1 mit 20,0 kΩ | begrenzt auf 1,20 bis 1,38 A, schaltet nach 3 bis 11 ms ab und bleibt aus, bis der Roboter neu eingeschaltet wird; die Steuerung läuft weiter |
+| Ausgang des PC-Wandlers | Schutzdiode 5KP13A | legiert der Wandler durch, bleiben am Rechner höchstens 16,5 V (für 0,5 ms bis 20 V), bis `U3` nach spätestens 0,24 s trennt |
+| Ausgang des Lift-Wandlers | Schutzdiode 15KPA24A | begrenzt auf 28 bis 34 V, bis der Motion-Schalter trennt |
+
+Rechnung: `../../rev-a4-layout-280x260/reports/2026-12-24-a4-wandlerfehler.json`. Die Kennwerte der Wandler sind darin angenommen, gemessen ist nichts.
+
+**Folgen:** Der 5-V-Wandler bleibt für 5 A ausgelegt (LOGIC-001), der Streifen bekommt davon höchstens 1,2 A; das reicht für rund 60 LEDs bei 40 % Helligkeit, mehr dimmt die Firmware. Schmelzsicherungen kommen nicht hinzu, TOP-005 bleibt.
+
+**Restrisiko:**
+- Nach dem Auslösen ist der Streifen dunkel und warnt nicht mehr vor freigegebenen Antrieben. Die PMU merkt das nicht. Regel: dunkler Streifen bei laufendem Roboter heißt Stopp drücken und ausschalten.
+- Am Lift wird die Diode in diesem Fehler wahrscheinlich zerstört, und weil der Motion-Schalter trennt, fallen die Arme. Ob die Liftmotoren es überstehen, ist offen (Handbuch: höchstens 24 V). Ganz vermeiden lässt sich das nur mit einem galvanisch getrennten Wandler, zum Beispiel Victron Orion-Tr 48/24-5A (Eingang 32 bis 70 V, aus bei 28 V).
+
+**Rückfallweg:** Die Teile sitzen in den Kabeln und lassen sich ohne Eingriff an der Platine entfernen.

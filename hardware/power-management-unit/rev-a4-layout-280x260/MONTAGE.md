@@ -119,9 +119,24 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 | Bremsbank | zwei Widerstände 8,2 Ω / 100 W ±1 %, je auf eigener Aluminiumplatte, Anschlüsse abgedeckt. Platten auf Metall, nie an gedruckten Teilen; mindestens 20 mm Abstand zu Kunststoff, der unter 100 °C weich wird. Kabelschuhe M6 blank, mit Federscheibe gegen Losdrehen; Fühlerleitungen aus PTFE oder Silikon. Fühler `J14` und `J15` an **verschiedenen** Widerständen, geklemmt, zugentlastet, elektrisch isoliert. Schleife am Stecker mit überbrücktem Fühlerkopf höchstens 5 Ω |
 | PC-Wandler | erst nach den Schritten 6.4 bis 6.6 ([Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)). Zusammen mit seiner eigenen Kapazität 220 bis 470 µF am Eingang (Zusatz-Elko auf der Wandlerseite, mindestens 63 V). Fließen bei der Entladeprobe (6.5) 8 A oder mehr: Schottky-Diode 100 V, mindestens 5 A, mit Kühlfläche in die Plusleitung |
 | 5-V-Wandler DDR-30L-5 | Einsteller auf 5,0 V, mit Lack gesichert. Einbaulage, Freiraum und höchstens 60 °C nach Einbauanleitung. Beim Hersteller fragen, ob die gemeinsame Masse von Ein- und Ausgang zulässig ist |
-| LED-Streifen | an `J18` gibt es keine Strombegrenzung. Kondensator am Streifen höchstens 470 µF |
+| LED-Streifen | `J18` selbst hat keine Strombegrenzung: Begrenzer ins Kabel, höchstens 10 cm hinter dem Stecker (Schaltung unten). Rund 60 LEDs bei 40 % Helligkeit, mehr dimmt die Firmware. Kondensator am Streifen höchstens 470 µF |
+| Schutzdiode PC-Wandler | 5KP13A unmittelbar an den Ausgangsklemmen, **Ring an Plus**, Drähte zusammen höchstens 4 cm, nicht an Kunststoff |
 | Lift-Wandler | Ausgangsspannung vor jedem Anstecken der Antriebe messen |
+| Schutzdiode Lift-Wandler | 15KPA24A ebenso, **Ring an Plus**, mit Glasseidenschlauch auf Metall oder Keramik: Im Fehlerfall wird sie sehr heiß und geht dabei wahrscheinlich kaputt. Danach Diode und Wandler ersetzen. Besser, aber teurer ist ein galvanisch getrennter Wandler (zum Beispiel Victron Orion-Tr 48/24-5A); dann entfällt die Diode |
 | PC- und Lift-Wandler | vor dem ersten Anschluss stromlos messen: Minus am Eingang gegen Minus am Ausgang. Unter 1 kΩ heißt nicht getrennt; ein Defekt kann dann bis 42 V auf den Ausgang legen. Typ, Einsteller und Verhalten bei Überspannung aufschreiben |
+
+**Strombegrenzer im LED-Kabel:** TPS2553DBVR-1 auf einer Adapterplatine SOT-23-6, fertig in Schrumpfschlauch. Die Endung „-1“ ist Pflicht; ohne sie schaltet der Baustein im Kurzschluss immer wieder ein. Vor dem Einbau prüfen (Schritt 6.11).
+
+| Pin | geht an |
+|---|---|
+| 1 IN | +5 V von `J18` Pin 1; direkt daneben 10 µF und 100 nF nach Minus |
+| 2 GND | Minus. Der Rückleiter des Streifens läuft ungeschnitten zu `J18` Pin 3 |
+| 3 EN | Pin 1 |
+| 4 FAULT | rote LED mit 1 kΩ nach Pin 1; sie leuchtet, solange der Begrenzer ausgelöst hat |
+| 5 ILIM | 20,0 kΩ ±1 % nach Minus, so kurz wie möglich |
+| 6 OUT | +5 V des Streifens, 10 µF nach Minus |
+
+Die Datenader geht am Begrenzer vorbei.
 
 ## 11. Akku und Laden
 

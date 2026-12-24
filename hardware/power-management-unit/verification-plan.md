@@ -156,6 +156,7 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 
 - With pulsed motor current watch whether MOTION_TEMP_FLT_N responds briefly: ground shift between Q11 and U2 counts with 4.2 K per millivolt if it changes between the two measurements of U2.
 - Record the battery temperature at 10, 25 and 45 A.
+- Before each test series confirm that the LED strip lights up: its cable limiter latches off after a short circuit and the PMU does not notice.
 - Log the INA228 current during every braking: at most 3 As into the battery per braking (BAT-003, owner decision 2026-12-23).
 
 Requires an attending person's explicit authorization, physical restraints/stands, a tested emergency stop at J22 within reach and the battery connection within reach (owner decision 2026-12-23: no separate switch), cleared workspace, and a written single-test limit.

@@ -273,6 +273,7 @@ computer_branch:
     efuse: TPS26631
     external_buck_claimed_input_range_v: [8, 55]
     planned_output_voltage_v: 12
+    output_overvoltage_protection: tvs_5kp13a  # owner decision 2026-12-24, at the converter output; U3 then latches off
     dedicated_current_sensor: false
   PC-002:
     status: LOCKED
@@ -302,6 +303,7 @@ logic_5v_branch:
     output_voltage_v: 5.0
     minimum_continuous_output_current_a: 5.0
     software_current_limit_required: false
+    led_cable_current_limiter_a: [1.20, 1.38]  # owner decision 2026-12-24: TPS2553-1 behind J18, latches off
   LOGIC-002:
     status: REV_A_ASSUMPTION
     exact_converter_and_pinout: mean_well_ddr_30l_5  # owner decision E5 (2026-12-16/18)
@@ -327,6 +329,7 @@ lift_24v_branch:
     converter: external
     input_voltage_preferred_v: [20, 60]
     output_voltage_v: 24.0
+    output_overvoltage_protection: tvs_15kpa24a  # owner decision 2026-12-24, sacrificial; the motion gate then trips
     purchased_label_target_a: 10
     # 2026-12-16: purchased module is claimed 24 V / 20 A, input up to 90 V, no type label (owner data).
     # See reviews/2026-12-16-angaben-a1-a2-a4/README.md; values below stay as planned.

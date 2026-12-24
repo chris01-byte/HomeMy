@@ -15,11 +15,11 @@ Stand 2026-12-24, Entwurf. Viele Schutzstufen können ausfallen, ohne dass es im
 
 | Wann | Prüfung |
 |---|---|
-| **Vor jeder Versuchsreihe** | Stopp-Taster bei freigegebenen Antrieben, Arme abgelegt: hält sofort, 0x0406 (8.4 ohne Oszilloskop: Seite Ein-/Ausgänge, `MOTION_ARMED_SENSE` wird 0). Taster kurz: fährt herunter. Seite: alle Messwerte glaubhaft, keine offene Warnung |
+| **Vor jeder Versuchsreihe** | Stopp-Taster bei freigegebenen Antrieben, Arme abgelegt: hält sofort, 0x0406 (8.4 ohne Oszilloskop: Seite Ein-/Ausgänge, `MOTION_ARMED_SENSE` wird 0). Taster kurz: fährt herunter. LED-Streifen leuchtet. Seite: alle Messwerte glaubhaft, keine offene Warnung |
 | **Vor schnellen Bewegungen, sonst halbjährlich** | Bremschopper: 7.1 bis 7.5 |
 | **Nach jedem Abgleich** | Gegenprobe von Hand wie 8.9: Spannungen, Motion-Strom null bei gesperrten Antrieben, Temperaturen gegen Raum |
 | **Nach jedem Firmware-Update** | Version auf der Seite, dann Stopp-Taster und Watchdog (8.4, 8.5) |
-| **Jährlich, nach Transport und nach jeder Reparatur** | W1 bis W13, DT1 bis DT15; Lötstellen von `D2`, `D501`, `D502` mit der Lupe; Hauptschalter: 4.13 (langer Druck), 4.14, 5.1, 5.5 bis 5.8; Motion-Schalter: 8.4 bis 8.8; Wecken: 2.2 bis 2.5; Sicherungen: 6.1, 6.2; Spannungen über den Shunts bei 10 A (Abschnitt 13) mit den alten Werten vergleichen |
+| **Jährlich, nach Transport und nach jeder Reparatur** | W1 bis W13, DT1 bis DT15; Lötstellen von `D2`, `D501`, `D502` mit der Lupe; Hauptschalter: 4.13 (langer Druck), 4.14, 5.1, 5.5 bis 5.8; Motion-Schalter: 8.4 bis 8.8; Wecken: 2.2 bis 2.5; Sicherungen: 6.1, 6.2; Schutzdioden der Wandler und LED-Begrenzer: 6.10, 6.11; Spannungen über den Shunts bei 10 A (Abschnitt 13) mit den alten Werten vergleichen |
 | **Akku, monatlich** | mit dem mitgelieferten Gerät am Akku ganz laden, damit die Zellen angeglichen werden |
 | **Akku, jährlich** | mit elektronischer Last bis zur Abschaltung entladen, Kapazität und Innenwiderstand notieren und eintragen; deutliche Änderung heißt Akku tauschen. Akku nicht öffnen |
 
@@ -34,6 +34,7 @@ Nach Kurzschluss, Funken, Hitze, Abrutschen mit der Messspitze, Wasser oder eine
 | Kurzschluss am Motion-Bus | DT5 und DT7; W26 bis W30 (Messleitungen, Shunts); danach 7.2, 8.4, 8.7 |
 | Verdacht auf Überspannung oder Funken am Akkuanschluss | Schutzdiode `D1` nach 5.8. **Ist `D1` ausgefallen, die Platine nicht reparieren:** Die Messleitungen des Hauptschalters laufen unter ihr hindurch und können beschädigt sein. Geschieht es doch: 10 A durch `RSH1` schicken, `TP3` gegen `TP4` muss 5,0 mV zeigen, dazu die Anzeige des Akkustroms vergleichen |
 | Dauerversorgung `TP17` war über 3,6 V | alle Bausteine an `AON_3V3` tauschen, nicht nur den Regler |
+| Wandler für Rechner oder Lift ausgefallen | Wandler **und** Schutzdiode ersetzen, Diode nach 6.10; Rechner oder Liftmotoren erst am Labornetzteil prüfen |
 | Überlast an den Antrieben | `TP7` gegen `TP6` und `TP8` gegen `TP6` 10 kΩ, danach 8.7; ein Schluss an diesen Leitungen nimmt den Überstromschutz unbemerkt |
 
 Danach die passenden Schritte aus Abschnitt 2, Zeile „nach jeder Reparatur“.

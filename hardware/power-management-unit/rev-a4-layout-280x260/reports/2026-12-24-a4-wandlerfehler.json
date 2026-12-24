@@ -1,0 +1,59 @@
+{
+ "pc": {
+  "diode": "5KP13A",
+  "faelle": 72,
+  "spannung_am_rechner_max_v": [
+   15.1,
+   20.3
+  ],
+  "dauer_ueber_17_v_max_ms": 0.54,
+  "diodenstrom_spitze_a": [
+   6.2,
+   171.3
+  ],
+  "zulaessig": {
+   "strom_a": 233,
+   "spannung_v": 21.5
+  },
+  "danach_bis_u3_trennt": {
+   "spannung_v": [
+    14.5,
+    16.5
+   ],
+   "strom_a": 3.6,
+   "zeit_s": 0.24,
+   "energie_j": 14.2
+  }
+ },
+ "lift": {
+  "diode": "15KPA24A",
+  "faelle": 16,
+  "spannung_an_den_motoren_max_v": [
+   28.3,
+   33.7
+  ],
+  "diodenstrom_spitze_a": [
+   34.5,
+   134.8
+  ],
+  "zulaessig": {
+   "strom_a": 371,
+   "spannung_v": 40.7
+  },
+  "danach": {
+   "spannung_v": [
+    27.7,
+    32.6
+   ],
+   "diodenstrom_a": [
+    13.3,
+    93.6
+   ],
+   "strom_aus_dem_akku_a": [
+    15.3,
+    95.6
+   ]
+  }
+ },
+ "bestanden": true
+}

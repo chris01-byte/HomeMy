@@ -17,6 +17,9 @@ Quelle mit mindestens 8 A, 36 V. ESP32 läuft.
 | 6.7 | PC-Wandler an `J9`, 42 V, Platine auf rund 60 °C erwärmt, zehn Starts | jeder Start gelingt, keine 0x040A |
 | 6.8 | 5-V-Wandler an `J10` und `J11` (Labornetzteil weg), LED-Streifen, 42 V, 60 °C, zehn Starts | jeder Start gelingt; vor dem Start der Firmware höchstens 2,5 W am 5-V-Zweig. Die PMU ist nach dem Ausschalten jetzt wirklich stromlos |
 | 6.9 | Rechner an den Wandler, 65-W-Grenze im BIOS. ESP32 im Reset mit Haltedraht wie in Stufe 5 (sonst fährt die Firmware herunter), bei 36 V einschalten, unter Volllast langsam bis 31,5 V senken | keine Abschaltung; höchste Leistung notieren. Tiefer nur mit dem Wandler allein (6.4) |
+| 6.10 | **Vor 6.7: Schutzdioden der Wandler,** jede allein am Labornetzteil mit 10 mA, erst Ring an Plus, dann umgekehrt | 5KP13A 14,4 bis 15,9 V, 15KPA24A 26,8 bis 29,4 V; umgekehrt unter 1 V. Nach dem Einbau stehen 12 V und 24 V wie vorher, die Diode bleibt kalt |
+| 6.11 | **LED-Begrenzer:** erst allein am Labornetzteil mit 5 V / 3 A: 1 A Last, dann Kurzschluss am Ausgang. Nach 6.8 im Betrieb das Ende des LED-Kabels kurzschließen, `TP13` mitschreiben | 1 A läuft durch. Im Kurzschluss aus nach 3 bis 11 ms, rote LED an, bleibt aus bis zum Abschalten der 5 V. Im Betrieb bleibt `TP13` über 4,5 V und der ESP32 meldet weiter, nur der Streifen ist dunkel |
+| 6.12 | **Lift-Wandler allein am Labornetzteil,** mit Diode: 31 / 36 / 42 / 47 V, Last 4 A | 24,0 V ±2 %, Diode kalt; Einschaltschwelle und Eingangsstrom notieren |
 
 ## 11. Stufe 7: Bremschopper, Motion-Schalter gesperrt
 

@@ -131,4 +131,12 @@ Am Schaltplan und an der Leiterplatte ist nichts geändert, die Prüfsumme aus S
 - `nachweise/V0_RECHNUNGEN.md` sagt für jede vor der Bestellung verlangte Rechnung, ob sie vorliegt und wo.
 - `mechanik/lochbild.csv` und `.svg`: Lochbild für den Träger, gleiche Lochlage wie A3.
 
+## Schritt 9 – Zusatzschutz in den Kabeln (2026-12-24)
+
+Entscheidung des Projektinhabers: Strombegrenzer im LED-Kabel und je eine Schutzdiode am Ausgang der Wandler für Rechner und Lift. Schaltplan und Leiterplatte bleiben, wie sie sind; die Prüfsumme aus Schritt 7 gilt weiter.
+
+- Teile in `manufacturing/A4_EXTERNE_STUECKLISTE.csv`, Schaltung und Einbau in `MONTAGE.md`, Abschnitt 10, Prüfung in den Schritten 6.10 bis 6.12.
+- `werkzeuge/a4_wandlerfehler.py` rechnet den durchlegierten Wandler mit Diode (88 Fälle, ngspice): am Rechner höchstens 20,3 V für 0,5 ms, danach höchstens 16,5 V, bis `U3` trennt; an den Liftmotoren 28 bis 34 V, bis der Motion-Schalter trennt. Bericht: `reports/2026-12-24-a4-wandlerfehler.json`. Drossel und Kondensatoren der Wandler sind angenommen.
+- Die Firmware dimmt lange oder helle LED-Streifen auf rund 1 A, damit der Begrenzer im Betrieb nicht auslöst.
+
 Offen: Prüfung durch eine Fachperson, Zusagen der Hersteller, Bau. Nichts davon ist an einer gebauten Platine gemessen.
