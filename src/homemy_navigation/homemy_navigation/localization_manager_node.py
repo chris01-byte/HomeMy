@@ -24,7 +24,12 @@ The one owner of slam_toolbox, map_server, and AMCL (all lifecycle nodes):
 - when the mission manager reports that the planner finds no way, it looks again
   in the same way from where the robot stands: a position that is off by a few
   centimetres closes a narrow door on the costmap, and so do marks from before
-  it was put right. The costmap is emptied even if the scan fits nowhere better.
+  it was put right. The costmap is emptied even if the scan fits nowhere better;
+- the same after an emergency stop, because the robot may have been pushed while
+  its motors had no power, and its wheels report nothing of that. Up to 60 cm
+  and 60 degrees it is found at once. Beyond, the scan can fit well at the rim
+  of that search and yet be wrong: then the position is trusted no longer
+  until the search of the whole map has found the robot.
 
 It publishes ``/homemy/localization/ready`` (std_msgs/Bool, 5 Hz) only while
 navigating, with AMCL confident and the scan agreeing with the map
@@ -59,7 +64,7 @@ from std_msgs.msg import Bool, Header, String
 from std_srvs.srv import Empty
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_global_pose, search_nearby
+from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_around, search_global_pose
 from homemy_navigation.relocalization_core import STATE_SEARCHING, SearchConfig, SearchPlanner
 from homemy_navigation.localization_core import (
     MODE_IDLE,
@@ -81,6 +86,11 @@ from homemy_navigation.localization_core import (
 )
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+MAYBE_MOVED = "maybe moved"         # from the mission manager after an emergency stop; else it asks because it finds no way
+# At the rim the scan has to fit better by so much than where the robot was thought to be. For robots at rest no place was ever better
+# by more than 0.001, for those pushed by 30 cm it was 0.03 to 0.25 (105 scans each, simulation, 2026-12-24).
+NEARBY = dict(reach_m=0.10, reach_deg=8.0)
+BETTER_ELSEWHERE = 0.01
 
 
 class StepFailed(Exception):
@@ -158,6 +168,8 @@ class LocalizationManager(Node):
         self.spin_sigma = (float(value("spin_sigma_xy_m")), float(value("spin_sigma_yaw_deg")))
         self.trusted = TrustedWay()
         self.look_near, self.look_asked_at, self.look_where = None, 0.0, ""       # the pose near which the next scan at rest is matched
+        self.moved = False          # somebody has moved the robot: the position is wrong, even where it looks right
+        self.maybe_moved = False    # only after an emergency stop, when the motors may have had no power
         self.save_pose_period_s = float(value("save_pose_period_s"))
         self.service_timeout_s = float(value("service_timeout_s"))
         self.nomotion_updates = int(value("nomotion_updates"))
@@ -247,7 +259,7 @@ class LocalizationManager(Node):
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, 10)
         self.create_subscription(Header, str(value("wheels_spin_topic")), self._on_wheels_spin, 10)
-        self.create_subscription(Header, str(value("look_again_topic")), self._on_look_again, 10)
+        self.create_subscription(String, str(value("look_again_topic")), self._on_look_again, 10)
         self.create_timer(0.2, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     # ------------------------------------------------------------ inputs
@@ -306,10 +318,12 @@ class LocalizationManager(Node):
         before = self.trusted.at(message.stamp.sec + message.stamp.nanosec * 1e-9)
         if self.mode == MODE_NAVIGATION and self.target is None and before is not None:
             self.look_near, self.look_asked_at, self.look_where = before, time.monotonic(), "where the wheels began to spin"
+            self.maybe_moved = False
             self.guard.reset("wheels_spun")
 
-    def _on_look_again(self, _message: Header) -> None:
-        """No way is found from where the robot stands. Is it there, and is what the costmap remembers still true?
+    def _on_look_again(self, message: String) -> None:
+        """No way is found from where the robot stands, or there was an emergency stop. Is it there, and is what the costmap remembers
+        still true?
 
         In 493 scans from a robot at rest the match was 1.6 cm off on average and 4.8 cm at worst, AMCL 2.3 and 15 cm; a
         door of 68 cm is closed on the costmap from about 6 cm on (simulation, 2026-12-24). The position stays trusted
@@ -319,7 +333,8 @@ class LocalizationManager(Node):
 
         pose = self._robot_pose()
         if self.mode == MODE_NAVIGATION and self.target is None and self.look_near is None and pose is not None:
-            self.look_near, self.look_asked_at, self.look_where = pose, time.monotonic(), "where it stands"
+            self.look_near, self.look_asked_at, self.look_where = pose, time.monotonic(), "where it stood"
+            self.maybe_moved = message.data == MAYBE_MOVED
             self.obstacles.pose_set()
 
     def _match_nearby(self, now: float) -> None:
@@ -337,9 +352,15 @@ class LocalizationManager(Node):
         points = self._scan_points_in_laser_frame(self.latest_scan)
         if laser is None or scorer is None or len(points) < self.planner.config.minimum_scan_points:
             return
-        found = search_nearby(scorer, points, pose=near, **laser)
-        if found.endpoint_within_0_15_m_ratio >= self.planner.config.minimum_endpoint_ratio:
+        found = search_around(scorer, points, pose=near, **laser)
+        if found.endpoint_within_0_15_m_ratio < self.planner.config.minimum_endpoint_ratio:
+            return                                      # beside something new, or in a room that the map hardly knows: no evidence
+        if not found.at_rim:
             self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + self.look_where)
+        elif self.maybe_moved and found.score > search_around(scorer, points, pose=near, **laser, **NEARBY).score + BETTER_ELSEWHERE:
+            self.moved = True
+            self.guard.reset("moved")
+            self.get_logger().warning("The robot is not " + self.look_where + ": somebody must have moved it.")
 
     def _standing_still(self, now: float) -> bool:
         if self.odom_at is None or self.moving_at is None or now - self.odom_at > 1.0:
@@ -354,6 +375,8 @@ class LocalizationManager(Node):
             return
         if self.look_near is not None and not self.guard.ready:
             return                                      # after the wheels have spun: the match first
+        if self.moved:
+            return                                      # in a corridor the scan fits a metre further on as well
         if now - self.last_check_at < self.check_period_s:
             return
         self.last_check_at = now
@@ -645,6 +668,7 @@ class LocalizationManager(Node):
         self.initial_pose_sent_at = time.monotonic()
         self.nomotion_left = self.nomotion_updates
         self.guard.reset("initial_pose_set")
+        self.moved = False
         self.obstacles.pose_set()
         self.get_logger().info(f"Initial pose from {source}: x={pose[0]:.2f} y={pose[1]:.2f} yaw={math.degrees(pose[2]):.1f} deg.")
 

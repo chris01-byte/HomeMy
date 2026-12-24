@@ -45,7 +45,6 @@ def test_spinning_wheels_end_the_mission_with_that_reason(node):
     said = door_path(node, "wheels spin")
     assert said["mission"]["state"] == "failed" and said["mission"]["result"] == "wheels_spin"
     assert said["message"].startswith("Auftrag nicht erfüllt. Die Räder drehen durch")
-    assert node.cancel_pending or node.goal_handle is None
 
 
 def test_a_broken_message_changes_nothing(node):
@@ -64,6 +63,37 @@ def gives_up(node, code):
     return node.said[-1]
 
 
+def answer(node, epoch, canceled):
+    """Nav2 accepts the goal of this attempt."""
+
+    handle = SimpleNamespace(accepted=True, cancel_goal_async=lambda: canceled.append(epoch),
+                             get_result_async=lambda: SimpleNamespace(add_done_callback=lambda _: None))
+    node._on_goal_response(epoch, SimpleNamespace(result=lambda: handle))
+
+
+@pytest.mark.parametrize("ending", ["app_cancel", "motor_power_lost"])
+def test_the_order_after_one_that_ended_between_two_attempts_is_driven(node, ending):
+    """No goal was out then. The note to cancel stayed, the next goal was canceled at once, and the order ran for ever without
+    driving (simulation, 2026-12-24, found by the L2 session)."""
+
+    gives_up(node, 207)
+    assert node.mission.phase == "waiting_retry"
+    node._cancel(ending)
+    node._tick()
+    node.mission = Mission("bad", "Bad", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic())
+    node.goal_epoch, canceled = node.goal_epoch + 1, []                 # as _send_goal does
+    answer(node, node.goal_epoch, canceled)
+    assert not canceled and node.mission.phase == "driving"
+
+
+def test_a_goal_that_nav2_accepts_after_the_cancel_is_canceled(node):
+    canceled, epoch = [], node.goal_epoch
+    node.goal_handle = None                                             # sent, but not yet answered
+    node._cancel("app_cancel")
+    answer(node, epoch, canceled)
+    assert canceled == [epoch]
+
+
 def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
     """Not when something else went wrong, and not after the last attempt: then nobody plans any more."""
 
@@ -72,7 +102,7 @@ def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
     node.waits_for = "not looked beside"                                # it stood in front of a door before
     assert gives_up(node, 105)["message"].endswith("ob an einer Tür etwas vorsteht.") and not asked
     said = gives_up(node, 208)
-    assert len(asked) == 1 and said["mission"]["phase"] == "waiting_retry"
+    assert [message.data for message in asked] == ["no way"] and said["mission"]["phase"] == "waiting_retry"
     assert said["message"] == "Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden."
     said = gives_up(node, 205)
     assert len(asked) == 1 and said["mission"]["state"] == "failed"
@@ -148,7 +178,7 @@ def test_after_the_stop_it_looks_where_it_is_because_somebody_may_have_pushed_it
     for reasons, looks in ((("mode_off",), 0), (("mode_off", "estop_pressed"), 0), (("mode_off", "estop_pressed"), 0),
                            (("mode_off",), 1), (("mode_off",), 1), (("mode_off", "after_motor_power_loss"), 1), (("mode_off",), 2)):
         gate(node, *reasons)
-        assert len(asked) == looks, reasons
+        assert [message.data for message in asked] == ["maybe moved"] * looks, reasons
 
 
 def test_other_reasons_of_a_closed_gate_leave_the_mission_alone(node):

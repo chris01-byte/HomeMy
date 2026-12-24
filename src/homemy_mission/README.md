@@ -39,5 +39,5 @@ Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fä
 | Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
-| Ausgang | `/homemy/localization/look_again` | `std_msgs/Header` |
+| Ausgang | `/homemy/localization/look_again` | `std_msgs/String`: `no way` oder nach einem Not-Halt `maybe moved` |
 | Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
