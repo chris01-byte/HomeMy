@@ -77,7 +77,10 @@ function stellen() {
     }
   }
   if (fahrt.l2) {
-    const s = fahrt.l2, i = suche(s.t, t);
+    const s = fahrt.l2; let i = suche(s.t, t);
+    // Fällt der L2 aus, verschwinden seine Punkte. Zwischen zwei Wolken liegt sonst immer etwa dieselbe Zeit.
+    s.pause ??= s.t.slice(1).map((z, k) => z - s.t[k]).sort((a, b) => a - b)[s.t.length >> 1] || 1;
+    if (i >= 0 && t - s.t[i] > 2 * s.pause + 0.5) i = -1;
     if (i !== letzteWolke) { letzteWolke = i; if (i < 0) szene.wolke(null); else { const a = s.p.subarray(3 * s.ab[i], 3 * s.ab[i + 1]), o = new Float32Array(a.length); for (let k = 0; k < a.length; k++) o[k] = a[k] * s.schritt; szene.wolke(o); } }
   }
   if (fahrt.karten?.length) { const i = suche(fahrt.karten.map(k => k.t), t); if (i !== letzteKarte) { letzteKarte = i; szene.zeigeKarte(fahrt.karten[i]); } }
