@@ -92,6 +92,7 @@ Simulation only. 2026-12-24: the wait for a new order with 8 unit tests (mission
 
 - Arm side of the gate (drive or arms, measured standstill), software concept section 5.4.
 - The PMU motion gate and its link to this node.
+- **With a PMU, `motors_on_since` can no longer stand for an emergency stop.** Every `MOTION_ENABLE` gives the motors their power back, so the value changes at the start of each order, and rule 6 would end the very order that asked for it. When the part that asks for `MOTION_ENABLE` is built, the PMU's count of emergency stops must decide instead (`estop_seq`, contracts of the PMU), and the drive's value only where there is no PMU.
 - A short obstacle memory for the blind sectors.
 - Measured margins, speeds, and clear time.
 
