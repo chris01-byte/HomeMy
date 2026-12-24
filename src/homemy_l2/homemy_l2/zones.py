@@ -58,9 +58,15 @@ class Zone:
     turning: tuple              # rad/s
 
     def holds(self, x, y):
-        """Is the point inside? The zones are convex and listed anticlockwise."""
-        corners = zip(self.points, self.points[1:] + self.points[:1])
-        return all((bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0 for (ax, ay), (bx, by) in corners)
+        """Is the point inside, or which of many are? The zones are convex and listed anticlockwise.
+
+        All points at once: one by one a large cloud took 60 ms, and the latch missed commands.
+        """
+        x, y = np.asarray(x), np.asarray(y)
+        inside = np.ones(np.broadcast(x, y).shape, bool)
+        for (ax, ay), (bx, by) in zip(self.points, self.points[1:] + self.points[:1]):
+            inside &= (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0
+        return inside
 
 
 def rectangle(front, rear, side=SIDE + SIDE_MARGIN):

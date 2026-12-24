@@ -62,7 +62,7 @@ class StopLatch(Node):
 
     def _obstacles(self, msg):
         points, _ = read_cloud(msg)
-        inside = sum(self.closest.holds(x, y) for x, y, _ in points[points[:, 0] < 0.5])
+        inside = self.closest.holds(points[:, 0], points[:, 1]).sum()
         age = time.time() - seconds(msg.header.stamp)
         self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS, close_by(points))
 

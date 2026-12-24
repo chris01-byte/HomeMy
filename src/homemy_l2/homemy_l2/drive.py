@@ -71,7 +71,7 @@ class Monitor:
         """Name of the zone that stops this command, or None."""
         for zone in self.zones:
             if zone.linear[0] <= linear <= zone.linear[1] and zone.turning[0] <= turning <= zone.turning[1]:
-                found = sum(zone.holds(x, y) for x, y in points[:, :2])
+                found = zone.holds(points[:, 0], points[:, 1]).sum()
                 return zone.name if found >= MIN_POINTS else None
         return None
 
@@ -252,9 +252,8 @@ class VirtualRobot:
             if self._silent("clouds"):
                 continue
             self.seen = stamp, result.near
-            near = result.near[result.near[:, 0] < 0.5]
-            closest = self.monitor.zones[0]
-            self.latch.on_obstacles(stamp, sum(closest.holds(x, y) for x, y, _ in near) >= MIN_POINTS, close_by(near))
+            inside = self.monitor.zones[0].holds(result.near[:, 0], result.near[:, 1]).sum()
+            self.latch.on_obstacles(stamp, inside >= MIN_POINTS, close_by(result.near))
             if self.governor:
                 self.governor.on_obstacles(stamp, result.near)
             if not self._silent("arms"):

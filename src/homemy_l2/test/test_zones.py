@@ -47,6 +47,15 @@ def test_the_round_zone_holds_the_whole_turn_around_the_axle():
     assert not zone.holds(AXLE - SWING - 0.09, 0) and not zone.holds(AXLE, SWING + 0.09)
 
 
+def test_many_points_at_once_are_judged_like_one_by_one():
+    x, y = np.meshgrid(np.arange(-0.605, 0.7, 0.03), np.arange(-0.5, 0.5, 0.0301))
+    for z in zones():
+        found = z.holds(x, y)
+        assert found.shape == x.shape and found.any()
+        assert found.ravel().tolist() == [bool(z.holds(a, b)) for a, b in zip(x.ravel(), y.ravel())], z.name
+    assert z.holds(np.empty(0), np.empty(0)).sum() == 0
+
+
 def test_the_robot_can_creep_to_a_table():
     # the J1 axis stands 0.25 to 0.30 m from the edge, docs/knowledge/table-approach.md
     assert not zones()[0].holds(0.251, 0)

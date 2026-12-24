@@ -51,9 +51,8 @@ class Governor:
             x = points[(abs(points[:, 1]) < width) & (points[:, 0] > left[0][0]), 0]
             self.ahead.append(float(np.partition(x, MIN_POINTS - 1)[MIN_POINTS - 1]) - FRONT
                               if len(x) >= MIN_POINTS else math.inf)
-        near = points[(abs(points[:, 0]) < 0.7) & (abs(points[:, 1]) < 0.7)]
-        inwards = [(AXLE + (x - AXLE) * KEEP_ROUND, y * KEEP_ROUND) for x, y in near[:, :2]]
-        self.around = sum(self.turn_zone.holds(*p) for p in inwards) >= MIN_POINTS
+        inwards = AXLE + (points[:, 0] - AXLE) * KEEP_ROUND, points[:, 1] * KEEP_ROUND
+        self.around = self.turn_zone.holds(*inwards).sum() >= MIN_POINTS
 
     def on_arms(self, at, forward, left, right, left_seen, right_seen, back=math.nan):
         self.arms_at, self.arms, self.seen, self.back = at, (forward, left, right), (left_seen, right_seen), back
