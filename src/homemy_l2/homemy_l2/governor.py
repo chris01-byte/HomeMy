@@ -18,7 +18,7 @@ KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held 
 KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
 KEEP_ROUND = 0.85               # turns slowly before something enters the round zone: 7 cm outside of it
 CREEP = SPEEDS[0]               # who asks for this or less wants to get close, such as to a table
-STALE = 0.35                    # s, before the latch closes at 0.5 s
+STALE, LOST = 0.35, 0.50        # s; older data slow the robot down, until the latch closes at 0.5 s
 STILL = 1e-3
 
 
@@ -99,9 +99,13 @@ class Governor:
     def _limit(self, linear, turning, now):
         if abs(linear) <= STILL and abs(turning) <= STILL:
             return 0.0, 0.0
-        if any(at is None or now - at > STALE for at in (self.obstacles_at, self.arms_at)):
+        if self.obstacles_at is None or self.arms_at is None:
             return 0.0, 0.0
-        share = 1.0
+        # Not at once: on a busy computer the data were too old for one command now and then. Each of these stops began the
+        # waiting of the latch anew, and it stayed closed in a door for 66 s (simulation, 2026-12-24).
+        share = min(1.0, (LOST - (now - min(self.obstacles_at, self.arms_at))) / (LOST - STALE))
+        if share <= 0.0:
+            return 0.0, 0.0
         if linear > STILL:
             share = min(share, self._forward(linear, now) / linear)
         elif linear < -STILL:

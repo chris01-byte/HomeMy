@@ -50,6 +50,7 @@ FORGET, FORGET_ANGLE = 0.25, math.radians(25)               # after that much mo
 LONGEST_WAIT = 30.0             # s; the wait doubles each time a release did not help
 ASKED = 0.18                    # s a request counts as present: commands at 20 Hz may be late, but less than hold_time
 SETTLED = 10.0                  # s of driving after which a release counts as a success
+PAUSE = 1.0                     # s without a command to move, after which the waiting for a clear way begins anew
 
 
 def close_by(points):
@@ -81,7 +82,8 @@ class Latch:
         self.closed, self.reason = True, "start"
         self.needs_person = True
         self.fault = ""                             # what is missing right now
-        self.clear_since = self.clear_for = None    # since when and for which kind of command
+        self.clear_since = self.clear_for = None    # since when and for which kind of command, without the pauses
+        self.clear_at = 0.0                         # when a command passed the monitor last
         self.command, self.commanded_at = (0.0, 0.0), None
         self.request, self.requested_at = (0.0, 0.0), None          # last request to move
         self.held_since = None
@@ -275,7 +277,7 @@ class Latch:
         if self.closed and close:
             self.hidden, self.gone_back = True, 0.0 if not self.hidden else self.gone_back
 
-        if kind != self.clear_for:                  # a clear way to one side says nothing about another
+        if not still and kind != self.clear_for:    # a clear way to one side says nothing about another
             self.clear_since, self.clear_for = None, kind
         steered = back and self._steered(now)
         if self.fault or self.needs_person and not (steered and self.no_way_back):
@@ -286,21 +288,29 @@ class Latch:
             return self._look_again(now, dt)
         if back:
             return self._go_back(now, dt, -linear)
-        self._release_itself(now, clear=asked and not still and not self.blocked and not arms_stop and not self.hidden)
+        held = self.held_since is not None and now - self.held_since > limits.hold_time
+        self._release_itself(now, dt, asked and not still, self.blocked or arms_stop or self.hidden or held)
         if self.closed:
             return 0.0, 0.0
         self._remember_way(linear, turning, now, dt)
         return linear, turning
 
-    def _release_itself(self, now, clear):
-        """clear: there is a command to move and the monitor lets it through."""
-        if not clear or not self.closed:
+    def _release_itself(self, now, dt, passes, hindered):
+        """passes: there is a command to move and the monitor lets it through. hindered: something speaks against it.
+
+        If only the command is missing for a moment, the waiting stands still. A stop of the monitor begins it anew (on_stop).
+        """
+        if not self.closed or hindered:
             self.clear_since = None
-        elif self.clear_since is None:
-            self.clear_since = now
-        elif now - self.clear_since >= self.patience:
-            self._open()
-            self.opened_at = now
+        elif passes:
+            if self.clear_since is None or now - self.clear_at > PAUSE:
+                self.clear_since = now
+            self.clear_at = now
+            if now - self.clear_since >= self.patience:
+                self._open()
+                self.opened_at = now
+        elif self.clear_since is not None:
+            self.clear_since += dt
 
     def _remember_way(self, linear, turning, now, dt):
         if abs(linear) <= STILL and abs(turning) <= STILL or dt <= 0 or self._held_back(now):

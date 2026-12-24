@@ -16,8 +16,9 @@ latch use `l2/obstacles_near`, governor and latch also `l2/arms_free`.
 
 Reduces speed and turning to what the free way allows, on the same curve, so that a hard stop is
 rarely needed. Close to an obstacle it holds the robot and lets it go on once the way is clear.
-Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. It is
-comfort, not protection: the monitor and the latch do not rely on it.
+Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. With data
+older than 0.35 s it slows down, until the latch stops the robot at 0.5 s. It is comfort, not
+protection: the monitor and the latch do not rely on it.
 
 ## Stop zones
 
@@ -75,7 +76,8 @@ While `door_path` says that the robot is on the line it has just measured, posts
 gate, which guards them to half a centimetre with the small LiDAR (owner decision 2026-12-23,
 [motion gate](../../contracts/ros/motion-gate.md)). The zones and `l2/arms_free` then look only at
 
-- what stands out by more than 3 cm from everything the small LiDAR has seen within the last 3 s, such as a door handle;
+- what stands out by more than 3 cm from everything the small LiDAR has seen within the last 3 s, such as a door handle.
+  What one of its struts hides counts as seen for up to 60 s, or the robot could not go back after standing there;
 - what the small LiDAR sees right behind the base, 20 cm to each side.
 
 Without the message (0.5 s), a fresh scan (0.5 s), or the odometry everything counts again. `door_side_margin_topic: ""` in
@@ -110,6 +112,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again within 10 s | doubles the wait, up to 30 s |
+| The planner pauses for up to 1 s meanwhile | the wait goes on where it was |
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
 | No scan from the base | drives on, goes back less far |

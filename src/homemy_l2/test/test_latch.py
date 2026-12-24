@@ -59,11 +59,27 @@ def test_after_a_stop_the_robot_continues_once_the_way_was_clear_long_enough(mov
 
 
 def test_every_interruption_starts_the_waiting_again(moving):
-    for interruption in (HELD, dict(request=(0.2, 0.0), blocked=True), dict(request=(0.0, 0.0))):
+    for seconds, interruption in ((0.3, HELD), (0.05, dict(request=(0.2, 0.0), blocked=True)), (1.3, dict(request=(0.0, 0.0)))):
         moving.latch.on_stop("stop_zone")
         moving.run(2.0, (0.2, 0.0))
-        moving.run(0.1, **interruption)
+        moving.run(seconds, **interruption)
         assert set(moving.run(2.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    moving.latch.on_stop("stop_zone")
+    moving.run(2.0, (0.2, 0.0))
+    moving.latch.on_stop("stop_zone")                       # the monitor reports each of its stops, however short
+    assert set(moving.run(2.0, (0.2, 0.0))) == {(0.0, 0.0)}
+
+
+def test_a_pause_of_the_planner_only_stops_the_clock(moving):
+    """On a busy computer a single command was zero every few seconds, and the latch never opened (simulation, 2026-12-24)."""
+    moving.latch.on_stop("stop_zone")
+    for _ in range(4):
+        assert set(moving.run(0.6, (0.2, 0.0))) == {(0.0, 0.0)}
+        moving.run(0.05, (0.0, 0.0))
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+    moving.latch.on_stop("stop_zone")
+    moving.run(2.0, (0.2, 0.0))
+    assert set(moving.run(0.8, (0.0, 0.0))) == {(0.0, 0.0)} and moving.latch.closed         # it does not count either
 
 
 def test_a_late_command_does_not_start_the_waiting_again(moving):

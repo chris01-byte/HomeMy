@@ -104,7 +104,8 @@ def test_turns_slowly_when_something_is_around():
 
 
 def test_stops_gently_without_present_data():
-    assert governor().limit(0.3, 0.0, 10.4) == (0.0, 0.0)
+    speeds = [governor().limit(0.05, 0.02, 10.0 + age)[0] for age in (0.3, 0.37, 0.42, 0.47, 0.51)]
+    assert speeds[0] == 0.05 and speeds == sorted(speeds, reverse=True) and speeds[1] > 0.04 and speeds[-1] == 0.0
     assert Governor().limit(0.3, 0.0, 0.0) == (0.0, 0.0)
     g = governor(arms=FREE)
     g.on_obstacles(11.0, np.empty((0, 3)))
