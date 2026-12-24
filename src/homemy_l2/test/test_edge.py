@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from conftest import BODY_MODEL
 
-from homemy_l2.edge import EdgeLimits, find_edge
+from homemy_l2.edge import EdgeFinder, EdgeLimits, find_edge
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, room, table
@@ -83,3 +83,28 @@ def test_partly_hidden_edge():
     assert edge.distance == pytest.approx(0.5, abs=0.012)
     short, _ = find_edge(points[np.abs(points[:, 1]) < 0.10], EdgeLimits(min_strips=6))
     assert short is None
+
+
+@pytest.mark.parametrize("radius", [0.4, 0.6, 0.9])
+def test_round_table_is_not_taken_for_a_straight_edge(radius):
+    strips = np.arange(-radius + 0.02, radius - 0.01, 0.02)
+    front = 0.8 + radius - np.sqrt(radius ** 2 - np.maximum(np.abs(strips), np.abs(strips + 0.02)).clip(max=radius) ** 2)
+    boxes = [((x, y, 0.72), (1.6 + 2 * radius - x, y + 0.02, 0.75)) for x, y in zip(front, strips)]
+    edge, why = find_edge(surroundings(boxes))
+    assert edge is None and why == "the edge is round"
+
+
+def test_edge_seen_from_another_direction():
+    """The robot is turned away by 40 degrees: straight ahead there is no table, towards the object there is."""
+    sensor, stream, f = SimulatedL2(Boxes(table(0.9) + room()), Pose.mounted()), Stream(), ObstacleFilter(ROBOT)
+    clouds = [c for t, g in sensor.advance(0.6) for c in stream.feed(g, 1e9 + t)[0]][:2]
+    turned_away, finder = (0.0, 0.0, math.radians(40)), EdgeFinder()
+    for i, c in enumerate(clouds):
+        points = f.process(sensor.pose.to_base(c.points), {}, 0.0).surroundings
+        assert finder.add(0.2 * i, points, None)[1] == "waiting for clouds and odometry"
+    finder = EdgeFinder()
+    for i, c in enumerate(clouds):
+        points = f.process(sensor.pose.to_base(c.points), {}, 0.0).surroundings
+        edge, why = finder.add(0.2 * i, points, turned_away, (0.0, 0.0, turned_away[2] - math.radians(20)))
+    assert edge, why
+    assert math.degrees(edge.angle) == pytest.approx(20, abs=1.5) and edge.distance == pytest.approx(0.9 / math.cos(math.radians(20)), abs=0.015)

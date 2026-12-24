@@ -1,6 +1,6 @@
 {
   "zweck": "Diese Prüffahrten laufen auf GitHub, sobald sich diese Datei ändert (.github/workflows/simulation-drives.yml).",
-  "anlass": "24.12.2026: Endstand des Tages. Ein Türblatt, das der L2 als Ganzes meldet, verlängert die Klinke nicht mehr",
+  "anlass": "24.12.2026: Gemeinsamer Stand mit der L2-Sitzung (2289442) übernommen, nach dem Ja des Projektinhabers",
   "fahrten": [
     {"name": "runde", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,arbeitszimmer,wohnzimmer,flur", "ausgeben": true},
     {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6, "ausgeben": true},

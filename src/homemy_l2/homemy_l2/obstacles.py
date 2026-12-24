@@ -11,8 +11,9 @@ from itertools import product
 import numpy as np
 
 from .frames import SCAN_HEIGHT, Pose
+from .scan import ScanView
 from .shapes import Shape, Solids
-from .zones import AXLE, FRONT, MIN_POINTS
+from .zones import ARMS_END, AXLE, FRONT, MIN_POINTS, REAR, SIDE, TAIL
 
 
 @dataclass
@@ -36,7 +37,9 @@ class FilterLimits:
 
 @dataclass
 class Result:
-    obstacles: np.ndarray           # (n, 3), z is the height above the floor
+    obstacles: np.ndarray           # (n, 3) from the L2, z is the height above the floor
+    near: np.ndarray                # what stop zones and arms_free look at: the same and what the scan sees around the base;
+                                    # in a measured narrow door only what stands out, see standing_out
     clearing: np.ndarray            # (n, 3) everything seen that is not the robot, for ray tracing
     surroundings: np.ndarray        # the same with every point, for measuring
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
@@ -44,8 +47,8 @@ class Result:
     floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
     arms_free: tuple                # (forward in m, turning left, turning right in rad) before an arm or the rear touches
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
-    guarded: np.ndarray             # the obstacles that stop zones and arms_free look at; see standing_out
-    alone: np.ndarray               # those that stand out from everything the small LiDAR sees, for costmaps and planning
+    back: float                     # m free behind the base; NaN: nobody sees the rear at the moment
+    alone: np.ndarray               # obstacles that stand out from everything the small LiDAR sees, for costmaps and planning
     counts: dict = field(default_factory=dict)
 
 
@@ -166,6 +169,17 @@ def condense(points, weights, size):
     return np.column_stack([np.bincount(index, weights * points[:, i]) / total for i in range(3)]), total
 
 
+def _where_they_begin(points, size, share=0.05):
+    """x at which the points of every cell begin, seen from the robot: only this share of them is nearer, by noise.
+
+    The mean lies up to 2.5 cm behind the edge of a thing that fills the cell. For the end of a door handle that was the
+    difference between inside and outside the stop zone (simulation, 2026-12-24).
+    """
+    index, counts = cells(points, size)
+    order = np.lexsort((np.abs(points[:, 0]), index))
+    return points[order[np.cumsum(counts) - counts + (share * (counts - 1)).astype(int)], 0]
+
+
 def _in_cells_of(points, others, size):
     """Mask of the points that share a cell with one of the others, in one of two shifted grids."""
     same = np.zeros(len(points), bool)
@@ -188,6 +202,7 @@ SURE = 3                        # measured points in a cell that let it count al
 # noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s).
 SURE_OUT, OUT_AROUND = 25, (0.075, 0.04)
 OUT_REACH = 0.9                 # m from the robot's centre
+RIGHT_BEHIND = 0.20             # m to each side: the straight part of the rear edge and most of its round corners
 
 
 def standing_out(points, surfaces, by=STANDS_OUT, cell=0.01):
@@ -283,6 +298,17 @@ def arms_free(obstacles, moving, body=()):
     return forward, turns[0], turns[1]
 
 
+def back_free(obstacles):
+    """How far the robot can go straight back, m. Up to a height of 0.35 m only the base counts, above it the arms.
+
+    The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away.
+    """
+    beside = np.abs(obstacles[:, 1])
+    way = np.where(beside < TAIL, REAR, -ARMS_END) - obstacles[:, 0]
+    way = way[(way > 0) & (beside < np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03))]
+    return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+
+
 REACHING_OUT = 0.40             # m from the axle; what stays within turns inside the stop zones
 VIEW = math.radians(94)         # from the axis of the L2 in wide-angle mode
 FLOOR_JUMP = 0.02               # m from one cloud to the next, within 0.6 m
@@ -350,12 +376,14 @@ class ObstacleFilter:
     def __init__(self, robot, limits=None, seed=0, pose=None):
         self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
         self.outline = robot.outline()
+        self.scan, self.watch_rear = ScanView(self.outline, _seen_from), True
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
         self.other_floor = None                     # (since when, plane) of one that differs
         self.level = None                           # slope of a level floor as the IMU feels it
         self.holding = ()
+        self.place = None                           # last known position of the robot
         self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
         self.noise = NOISE                          # m along the ray, measured at the floor
         self.low = deque()                          # the same with every point near the floor ahead
@@ -432,20 +460,20 @@ class ObstacleFilter:
             keep[near] = ~own
         return keep
 
-    def _remember(self, obstacles, weights, stamp, where):
-        """(obstacles, weights) of the last clouds, seen from where the robot is now."""
+    def _remember(self, obstacles, weights, stamp, where, lost):
+        """(obstacles, weights) of this cloud and the last ones, seen from where the robot is now."""
         if self.kept and stamp < self.kept[-1][0]:  # the clock was set back
             self.kept.clear()
             self.near = None
-        if where is None and self.kept:             # one missed lookup: the last known position
-            where = self.kept[-1][1]
-        elif where is not None:                     # points without a position would travel with the robot
+        if where is not None:                       # points without a position would travel with the robot
             self.kept = deque(old for old in self.kept if old[1] is not None)
-        self.kept.append((stamp, where, obstacles, weights))
-        while stamp - self.kept[0][0] > self.limits.memory:
+        if not lost:
+            self.kept.append((stamp, where, obstacles, weights))
+        while self.kept and stamp - self.kept[0][0] > self.limits.memory:
             self.kept.popleft()
-        return (np.vstack([_seen_from(where, then, points) for _, then, points, _ in self.kept]),
-                np.concatenate([weights for *_, weights in self.kept]))
+        now = [(obstacles, weights)] if lost else []
+        parts = [(_seen_from(where, then, points), known) for _, then, points, known in self.kept] + now
+        return np.vstack([points for points, _ in parts]), np.concatenate([known for _, known in parts])
 
     def _can_see(self, points, moving):
         """Mask of the places where the L2 would see an obstacle: not masked, not behind the robot itself."""
@@ -458,7 +486,7 @@ class ObstacleFilter:
                 & outside(points, fixed, limits.body_margin) & outside(points, moving, limits.arm_margin)
                 & self._not_own(points, fixed, limits.body_margin) & self._not_own(points, moving, limits.arm_margin))
 
-    def _keep_near(self, stamp, where, present, moving, rays):
+    def _keep_near(self, stamp, where, present, moving, rays, lost):
         """(points, weights) of the last result close to the robot that vanished from a place it cannot see.
 
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
@@ -467,7 +495,6 @@ class ObstacleFilter:
         nothing = np.empty((0, 3)), np.empty(0)
         if not self.near:
             return nothing
-        where = self.kept[-1][1] if where is None else where
         then, points, weights, last, through = self.near
         points = _seen_from(where, then, points)
         some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
@@ -476,6 +503,8 @@ class ObstacleFilter:
         some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
         some[some] = ~self._can_see(points[some], moving)
         points, weights, last, through = points[some], weights[some], last[some], through[some]
+        if lost:                                    # nobody knows from where these rays look
+            return points, weights
         if len(points):
             eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
             ray, spot = (rays - eye).astype(np.float32), (points - eye).astype(np.float32)
@@ -493,31 +522,30 @@ class ObstacleFilter:
 
     def _note_near(self, obstacles, weights, stamp, where):
         """Remembers the present result for the moment when parts of it go out of sight."""
-        where = self.kept[-1][1] if where is None else where
         known = self.near if self.near else (where, np.empty((0, 3)), *(np.empty(0),) * 3)
         close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
                      np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]))
 
-    def _low_ahead(self, points, stamp, where):
+    def _low_ahead(self, points, stamp, where, lost):
         """Low things ahead that drown in the noise of a single cloud.
 
         Over all remembered clouds clearly more points of such a cell lie above 4 cm than the noise puts
         there over a carpet of 2 cm, which counts as floor.
         """
-        if where is None and self.low:
-            where = self.low[-1][1]
         near = ((points[:, 0] > FRONT) & (points[:, 0] < FRONT + LOW_AHEAD) & (np.abs(points[:, 1]) < 0.45)
                 & (np.abs(points[:, 2]) < 0.05 + 3 * self.noise))
         if self.low and not 0 <= stamp - self.low[-1][0] < self.limits.memory:
             self.low.clear()
-        self.low.append((stamp, where, points[near]))
-        while stamp - self.low[0][0] > self.limits.memory:
+        now = [points[near]] if lost else []
+        if not lost:
+            self.low.append((stamp, where, points[near]))
+        while self.low and stamp - self.low[0][0] > self.limits.memory:
             self.low.popleft()
         if 3 * self.noise <= 1.2 * self.limits.min_height:              # one cloud is enough
             return np.empty((0, 3))
-        p = np.vstack([_seen_from(where, *old) for _, *old in self.low])
+        p = np.vstack([_seen_from(where, *old) for _, *old in self.low] + now)
         if not len(p):
             return p
         carpet = 0.5 * math.erfc((LOW_CUT - 0.02) / (0.85 * self.noise) / math.sqrt(2))     # seen from above at a slant
@@ -531,7 +559,8 @@ class ObstacleFilter:
         return np.vstack(found)
 
     def _every_point_out(self, points, surfaces, moving, stamp, where):
-        """(n, 3) cells of what stands out close to the robot, judged point by point before anything is averaged.
+        """(n, 3) cells of what stands out close to the robot, judged point by point before anything is averaged, and a mask
+        of those that the L2 has seen within the last 2.5 s.
 
         The mean of a cell of 5 cm that a door handle fills lies only 3 cm in front of the leaf, and so the handle counted
         as leaf: just when it was in front of an arm. And beside the arms the L2 sees nothing, its view ends 94 degrees
@@ -546,7 +575,7 @@ class ObstacleFilter:
             known, seen = known[:0], seen[:0]
         where = then if where is None else where
         known = _seen_from(where, then, known)
-        age = 0.0 if stamp is None else stamp - seen
+        age = np.zeros(len(seen)) if stamp is None else stamp - seen
         stays = (age < self.limits.memory) | (age < NEAR_AGE) & (np.hypot(known[:, 0], known[:, 1]) < OUT_REACH)
         old = np.flatnonzero(stays & (age >= self.limits.memory))
         if len(old):
@@ -560,9 +589,20 @@ class ObstacleFilter:
         found, points_in_it = condense(known, np.ones(len(known)), self.limits.voxel)
         beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)       # x and z
         if not len(found):
-            return found
+            return found, np.zeros(0, bool)
+        index, _ = cells(known, self.limits.voxel)
+        present = np.bincount(index, np.concatenate([age[stays] < self.limits.memory, np.ones(len(near), bool)])) > 0
+        found[:, 0] = _where_they_begin(known, self.limits.voxel)
         # Right beside a handle the noise of the leaf would borrow its points: such a cell is much weaker than the handle's.
-        return found[(beside @ points_in_it >= SURE_OUT) & (points_in_it >= STRAYS * (beside * points_in_it).max(axis=1))]
+        sure = (beside @ points_in_it >= SURE_OUT) & (points_in_it >= STRAYS * (beside * points_in_it).max(axis=1))
+        return found[sure], present[sure]
+
+    def _out_in_a_door(self, obstacles, weights, close, every_point):
+        """What stands out from posts and leaf, so that two points of it are enough for the stop zones."""
+        out = standing_out(obstacles, close, cell=0.005)
+        measured = np.append(weights, np.ones(len(obstacles) - len(weights)))
+        return np.vstack([obstacles[out], np.repeat(obstacles[out & (measured >= SURE)], MIN_POINTS - 1, axis=0),
+                          np.repeat(every_point, MIN_POINTS, axis=0)])
 
     def _forget_gripped(self, moving, holding, where):
         """What the gripper has just closed around was an obstacle a moment ago."""
@@ -592,8 +632,14 @@ class ObstacleFilter:
         the small LiDAR, and the L2, which stops at 2 cm, guards only what stands out from them.
         stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
         time, None: it stands still.
+
+        If the position is missing only now and then, this cloud counts but is not remembered. It used to be kept at the
+        last known position: posts of a narrow door then stood beside the arms, which hid them, and the robot waited in
+        the door until they were forgotten after 60 s (simulation, 2026-12-24).
         """
         limits = self.limits
+        lost = where is None and self.place is not None
+        self.place = where = self.place if lost else where
         moving = self.robot.moving(angles, lowered, holding)
         off_body = outside(points, self.robot.fixed(), limits.body_margin)
         off_arms = outside(points, moving, limits.arm_margin)
@@ -626,27 +672,45 @@ class ObstacleFilter:
         obstacles, weights = condense(candidates, np.ones(len(candidates)), limits.voxel)
         if stamp is not None:
             self._forget_gripped(moving, holding, where)
-            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where), limits.voxel),
+            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where, lost), limits.voxel),
                                                 limits.voxel)
             if limits.memory:
-                near = self._keep_near(stamp, where, obstacles, moving, points)
-                self._note_near(obstacles, weights, stamp, where)
+                near = self._keep_near(stamp, where, obstacles, moving, points, lost)
+                if not lost:
+                    self._note_near(obstacles, weights, stamp, where)
                 obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
         obstacles, weights = without_strays(obstacles, weights, limits.voxel)
         if stamp is not None:
-            low = self._low_ahead(rest, stamp, where)
+            low = self._low_ahead(rest, stamp, where, lost)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
-        guarded = alone = obstacles
+        if surfaces is not None and stamp is not None:
+            # The last 3 s do not show what a strut hides while the robot stands. Posts then stood out from nothing, and
+            # the robot could not go back (simulation, 2026-12-24).
+            surfaces = np.vstack([surfaces, self.scan.places(stamp, where)[:, :2]])
+        alone, guarded = obstacles, obstacles
+        in_a_door = in_a_door and surfaces is not None and not lost
         if surfaces is not None:
             alone = obstacles[standing_out(obstacles, surfaces)]
-        if surfaces is not None and in_a_door:
-            near = np.hypot(surfaces[:, 0], surfaces[:, 1]) < NEAR_THE_ROBOT
-            out = standing_out(obstacles, surfaces[near], cell=0.005)
-            measured = np.append(weights, np.ones(len(obstacles) - len(weights)))
-            guarded = np.vstack([obstacles[out], np.repeat(obstacles[out & (measured >= SURE)], MIN_POINTS - 1, axis=0),
-                                 np.repeat(self._every_point_out(candidates, surfaces[near], moving, stamp, where), MIN_POINTS, axis=0)])
-        return Result(obstacles, thin(rest, limits.voxel), rest,
+            close = surfaces[np.hypot(surfaces[:, 0], surfaces[:, 1]) < NEAR_THE_ROBOT]
+            if not lost:
+                every_point, present = self._every_point_out(candidates, close, moving, stamp, where)
+                # Before a door as well: with averages alone a handle showed up in every other cloud, and the robot knew
+                # of it only when it was right beside it (simulation, 2026-12-24).
+                alone = np.vstack([alone, every_point[present]])
+            if in_a_door:
+                guarded = self._out_in_a_door(obstacles, weights, close, every_point)
+        around, back = np.empty((0, 3)), math.nan
+        seen_behind = self.watch_rear and stamp is not None and self.scan.fresh(stamp)
+        if seen_behind:
+            around = self.scan.obstacles(stamp, where)
+            around = around[outside(around, moving, limits.arm_margin)]                 # a hand low enough to be scanned
+            if in_a_door:                           # the motion gate guards posts and leaf; right behind the base counts twice
+                around = around[(around[:, 0] < REAR) & (np.abs(around[:, 1]) < RIGHT_BEHIND)]
+        near = np.vstack([guarded, around])
+        if seen_behind:
+            back = back_free(near)
+        return Result(obstacles, near, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
-                      arms_free(guarded, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), guarded, alone,
+                      arms_free(near, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), back, alone,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

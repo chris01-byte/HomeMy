@@ -1,7 +1,6 @@
 """ROS 2 node: publishes the front edge of the table ahead while somebody listens."""
 
 import math
-from collections import deque
 
 import numpy as np
 import rclpy
@@ -13,11 +12,9 @@ from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .edge import EdgeLimits, find_edge
+from .edge import EdgeFinder, EdgeLimits
 from .parameters import parameter
 from .filter_node import read_cloud, seconds
-
-GAP = 0.3                       # s between two clouds that still belong together
 
 
 def edge_message(edge, header):
@@ -35,10 +32,9 @@ def edge_message(edge, header):
 class TableEdge(Node):
     def __init__(self, **kwargs):
         super().__init__("table_edge", **kwargs)
-        self.limits = EdgeLimits(**{name: parameter(self, name, value)
-                                    for name, value in vars(EdgeLimits()).items()})
+        limits = EdgeLimits(**{name: parameter(self, name, value) for name, value in vars(EdgeLimits()).items()})
         self.odom = self.declare_parameter("odom_frame", "odom").value
-        self.clouds = deque(maxlen=self.declare_parameter("clouds", 2).value)
+        self.finder = EdgeFinder(limits, self.declare_parameter("clouds", 2).value)
         self.buffer = Buffer()
         self.listener = TransformListener(self.buffer, self)
         self.edge_pub = self.create_publisher(PoseWithCovarianceStamped, "l2/table_edge", 5)
@@ -53,34 +49,22 @@ class TableEdge(Node):
         elif not wanted and self.subscription is not None:
             self.destroy_subscription(self.subscription)
             self.subscription = None
-            self.clouds.clear()
+            self.finder.clouds.clear()
 
     def _cloud(self, msg):
         points, _ = read_cloud(msg)
-        self.clouds.append((msg.header, points))
-        parts = [self._seen_from(header, points, msg.header) for header, points in self.clouds]
-        if len(parts) < self.clouds.maxlen or any(part is None for part in parts):
-            self.state_pub.publish(String(data="waiting for clouds and odometry"))
-            return
-        edge, why = find_edge(np.vstack(parts), self.limits)
+        edge, why = self.finder.add(seconds(msg.header.stamp), points, self._where(msg.header))
         self.state_pub.publish(String(data="ok" if edge else why))
         if edge:
             self.edge_pub.publish(edge_message(edge, msg.header))
 
-    def _seen_from(self, header, points, now):
-        """Points of an earlier cloud in the robot's present frame."""
-        if header is now or header == now:
-            return points
-        if not 0 < seconds(now.stamp) - seconds(header.stamp) < GAP * self.clouds.maxlen:
-            return None
+    def _where(self, header):
+        """(x, y, yaw) of the robot in the odometry frame, None without odometry."""
         try:
-            t = self.buffer.lookup_transform_full(now.frame_id, Time.from_msg(now.stamp), header.frame_id,
-                                                  Time.from_msg(header.stamp), self.odom).transform
+            t = self.buffer.lookup_transform(self.odom, header.frame_id, Time.from_msg(header.stamp)).transform
         except TransformException:
             return None
-        yaw = 2 * math.atan2(t.rotation.z, t.rotation.w)        # the robot moves on a level floor
-        c, s = math.cos(yaw), math.sin(yaw)
-        return points @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + [t.translation.x, t.translation.y, 0]
+        return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
 
 
 def main(args=None):

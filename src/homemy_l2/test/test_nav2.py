@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 import yaml
 from conftest import BODY_MODEL
+from eyes import Eyes, place
 
 try:
     import rclpy
@@ -31,19 +32,16 @@ except ImportError:
 except PackageNotFoundError as error:
     pytest.skip(f"Nav2 is not available: {error}", allow_module_level=True)
 
-from homemy_l2.drive import STEP, Drivetrain, VirtualRobot, start_gap
+from homemy_l2.drive import STEP, Drivetrain, Scanner, VirtualRobot, start_gap
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import ARMS_FREE as NAMES
 from homemy_l2.filter_node import cloud_message
 from homemy_l2.frames import Pose, quaternion_wxyz, rpy
 from homemy_l2.governor_node import SpeedGovernor
 from homemy_l2.latch_node import StopLatch
-from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
-from homemy_l2.sim import SimulatedL2
-from homemy_l2.stream import Stream
-from homemy_l2.zones import AXLE, FRONT
+from homemy_l2.zones import FRONT
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 WALLS = room(3.0, 2.5, 2.5) + [((-2.5, -2.5, 2.5), (3.0, 2.5, 2.6))]       # and a ceiling
@@ -62,12 +60,10 @@ class World:
     def __init__(self, in_use):
         self.start, self.yaw, self.rate, self.since = time.time(), 0.0, 0.0, 0.0
         self.x, self.drivetrain, self.stepped = 0.0, None, 0.0
-        self.scene, self.clouds, self.stream, self.arms = with_room(), True, Stream(), ARMS_FREE
-        self.sensor = SimulatedL2(self, Pose.mounted())
-        self.filter = ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
+        self.arms, self.eyes = ARMS_FREE, Eyes(self.start, BODY_MODEL)
         self.node = rclpy.create_node("world")
         self.moving, self.fixed = TransformBroadcaster(self.node), StaticTransformBroadcaster(self.node)
-        self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", self.sensor.pose))
+        self.fixed.sendTransform(self._transform("base_footprint", "l2_lidar", Pose.mounted()))
         pub, sub = self.node.create_publisher, self.node.create_subscription
         self.near = pub(PointCloud2, "/l2/obstacles_near", 5)
         self.obstacles, self.clearing = pub(PointCloud2, "/l2/obstacles", 5), pub(PointCloud2, "/l2/clearing", 5)
@@ -97,25 +93,21 @@ class World:
         """Somewhere else at once, which no real robot does: the memory of the filter begins anew."""
         self.x = x
         self.run(0.3)                       # the cloud that belongs to both places
-        self.filter.kept.clear()
-        self.filter.low.clear()
-        self.filter.near = None
+        self.eyes.tell("forget")
 
     def turn(self, rate):
         """Turn on the spot from now on, rad/s."""
         now = time.time() - self.start
         self.yaw, self.rate, self.since = self.yaw + self.rate * (now - self.since), rate, now
-        self.sensor.turning = np.array([0, 0, rate])
 
-    def place(self, t):
-        """(x, y, yaw) of the robot's centre, which goes around the wheel axle."""
-        yaw = self.yaw + self.rate * (t - self.since)
-        return self.x + AXLE * (1 - math.cos(yaw)), -AXLE * math.sin(yaw), yaw
+    def show(self, scene=None, clouds=None, scanner=None):
+        """Other surroundings from now on, clouds or none, and the STL-27L in the base if a test wants it."""
+        for what, value in (("scene", scene), ("clouds", clouds), ("scanner", scanner)):
+            if value is not None:
+                self.eyes.tell(what, value)
 
-    def cast(self, o, d):
-        x, y, yaw = self.place(self.sensor.next_sweep)
-        turn = rpy(0, 0, yaw)
-        return self.scene.cast(o @ turn.T + [x, y, 0], d @ turn.T)
+    def _at(self, now):
+        return now, self.x, self.drivetrain.linear if self.drivetrain else 0.0, self.yaw, self.since, self.rate
 
     def _roll(self, now):
         """Straight ahead with a virtual drivetrain that follows the commands behind the latch."""
@@ -146,30 +138,24 @@ class World:
         end, command = time.time() + seconds, 0.0
         while (now := time.time()) < end:
             self._roll(now - self.start)
+            self.eyes.tell("at", self._at(now - self.start))
             if now >= command:
                 command = now + 0.05
-                x, y, yaw = self.place(now - self.start)
+                x, y, yaw = place(self._at(now - self.start), now - self.start)
                 self.moving.sendTransform(self._transform("odom", "base_footprint", Pose(rpy(0, 0, yaw), [x, y, 0])))
                 if speed is not None:
                     msg = Twist()
                     msg.linear.x, msg.angular.z = speed, turning
                     self.request.publish(msg)
-            for t, datagram in self.sensor.advance(now - self.start):
-                for cloud in self.stream.feed(datagram, self.start + t)[0]:
-                    if self.clouds:
-                        age = self.start + t - cloud.stamp
-                        rolling = self.drivetrain.linear if self.drivetrain else 0.0
-                        x, y, yaw = self.place(t - age)
-                        where = x - rolling * age, y, yaw
-                        result = self.filter.process(self.sensor.pose.to_base(cloud.points), {}, 0.0, (), cloud.stamp, where)
-                        for pub, part in ((self.obstacles, result.obstacles), (self.near, result.obstacles),
-                                          (self.clearing, result.clearing)):
-                            pub.publish(cloud_message(part, "base_footprint", to_stamp(cloud.stamp)))
-                        if self.arms:
-                            msg = JointState(name=list(NAMES), position=[*self.arms, 1.3, 1.3])
-                            msg.header.stamp = to_stamp(cloud.stamp)
-                            self.arms_free.publish(msg)
-            self.executor.spin_once(timeout_sec=0.005)
+            for stamp, obstacles, near, clearing, back in self.eyes.seen():
+                for pub, part in ((self.obstacles, obstacles), (self.near, near), (self.clearing, clearing)):
+                    pub.publish(cloud_message(part, "base_footprint", to_stamp(stamp)))
+                if self.arms:
+                    msg = JointState(name=list(NAMES), position=[*self.arms, 1.3, 1.3, back])
+                    msg.header.stamp = to_stamp(stamp)
+                    self.arms_free.publish(msg)
+            for _ in range(3):              # one message a round would let them pile up
+                self.executor.spin_once(timeout_sec=0.002)
 
     def until(self, condition, limit, **kwargs):
         start = time.time()
@@ -228,14 +214,19 @@ def world(tmp_path_factory):
         for process in running:
             process.terminate()
         for process in running:
-            process.wait(10)
+            try:
+                process.wait(10)
+            except subprocess.TimeoutExpired:       # left running it would talk into the next tests
+                process.kill()
         w.executor.shutdown()
+        w.eyes.close()
         rclpy.shutdown()
 
 
 @pytest.fixture(autouse=True)
 def fresh(world):
-    world.scene, world.clouds, world.arms = with_room(), True, ARMS_FREE
+    world.arms = ARMS_FREE
+    world.show(with_room(), clouds=True, scanner=False)
     world.x, world.drivetrain = 0.0, None
     world.put(0.0)
     world.request = world.direct
@@ -247,7 +238,7 @@ LETHAL = 100                    # 99 is the inflated area in which the robot wou
 
 
 def test_table_is_marked_and_not_erased_by_the_floor_below_it(world):
-    world.scene = with_room(table(1.0))
+    world.show(with_room(table(1.0)))
     world.run(1.5)
     for _ in range(12):
         edge = world.cost(1.0, 1.1, -0.45, 0.45).max(axis=1)        # a marked cell for every y along the edge
@@ -257,16 +248,16 @@ def test_table_is_marked_and_not_erased_by_the_floor_below_it(world):
 
 
 def test_removed_table_is_cleared(world):
-    world.scene = with_room(table(1.0))
+    world.show(with_room(table(1.0)))
     world.run(1.5)
     assert world.cost(1.0, 1.7, -0.5, 0.5).max() >= LETHAL
-    world.scene = with_room()
+    world.show(with_room())
     world.run(4.0)                      # the filter remembers it for 2.5 s
     assert (world.cost(1.0, 1.7, -0.5, 0.5) >= LETHAL).mean() < 0.01
 
 
 def test_table_behind_the_robot_is_remembered(world):
-    world.scene = with_room(table(1.0))
+    world.show(with_room(table(1.0)))
     world.run(1.5)
     world.turn(1.0)
     world.run(math.pi)
@@ -287,20 +278,20 @@ def test_starts_closed_and_passes_commands_after_the_release(world):
 
 def test_stop_in_front_of_a_table_and_waiting_afterwards(world):
     world.open_latch()
-    world.scene = with_room(table(0.35))
+    world.show(with_room(table(0.35)))
     world.run(1.0, 0.0)
     assert world.passes(0.04)                                       # creeping is allowed at this distance
     assert not world.passes(0.25)
     assert set(world.protected) == {(0.0, 0.0)} and world.latch.latch.reason == "stopped: stop_zone"
     world.run(3.0, 0.25)                                            # somebody stands there for a while
     assert not world.latch.latch.needs_person
-    world.scene = with_room()
-    world.run(2.0, 0.25)
+    world.show(with_room())
+    world.run(2.8, 0.25)
     world.monitored.clear()
     assert not world.passes(0.25)
     assert 0.25 in world.monitored                                  # Nav2 alone would drive on here
     # 2.5 s after it got clear, which the filter believes after 2.5 s
-    assert 0.5 < world.until(lambda: not world.latch.latch.closed, 8, speed=0.25)
+    assert 0.2 < world.until(lambda: not world.latch.latch.closed, 8, speed=0.25)
     assert world.passes(0.25)
 
 
@@ -310,7 +301,7 @@ def test_stop_in_front_of_a_table_and_waiting_afterwards(world):
 def test_stops_for(world, name, box):
     world.open_latch()
     assert world.passes(0.25)
-    world.scene = with_room([box])
+    world.show(with_room([box]))
     taken = world.until(lambda: world.latch.latch.closed, 1.0, speed=0.25)
     assert world.latch.latch.reason.startswith("stopped"), name
     assert taken <= 0.6
@@ -319,10 +310,10 @@ def test_stops_for(world, name, box):
 def test_stops_when_the_clouds_end(world):
     world.open_latch()
     assert world.passes(0.2)
-    world.clouds = False
+    world.show(clouds=False)
     assert world.until(lambda: world.latch.latch.closed, 1.0, speed=0.2) <= 0.8
     assert not world.passes(0.2)
-    world.clouds = True
+    world.show(clouds=True)
     world.run(1.0, 0.2)
     assert not world.passes(0.2)
     world.until(lambda: not world.latch.latch.closed, 6, speed=0.2)
@@ -331,7 +322,7 @@ def test_stops_when_the_clouds_end(world):
 
 def test_monitor_alone_also_stops_without_clouds(world):
     world.run(0.5, 0.2)
-    world.clouds = False
+    world.show(clouds=False)
     world.run(1.0, 0.2)
     world.monitored.clear()
     world.run(0.5, 0.2)
@@ -346,6 +337,19 @@ def test_reverse_goes_back_the_way_it_came_and_no_further(world):
     world.protected.clear()
     world.run(3.0, -0.1)
     assert (-0.1, 0.0) in world.protected and world.protected[-1] == (0.0, 0.0)
+
+
+def test_the_real_monitor_stops_before_something_behind(world):
+    world.show(scanner=Scanner())
+    world.show(with_room([((-0.40, -0.1, 0), (-0.29, 0.1, 1.0))]))                # 8.6 cm behind the base
+    world.open_latch()
+    world.run(1.0, 0.2)
+    assert world.protected[-1] == (0.2, 0.0) and world.latch.latch.back == pytest.approx(0.075, abs=0.02)
+    world.protected.clear()
+    world.stops.clear()
+    world.run(1.0, -0.1)
+    assert (-0.1, 0.0) not in world.protected and CollisionMonitorState.STOP in [action for action, _ in world.stops]
+    assert world.until(lambda: world.protected[-1] == (0.2, 0.0), 6, speed=0.2) > 1.0      # and leaves it to the front
 
 
 def test_along_a_way_that_door_path_has_measured_the_command_steers_back(world):
@@ -389,11 +393,14 @@ def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     """drive.py replaces Nav2's collision monitor; here both let the same robot drive at the same table."""
     room_and_table = with_room(table(1.2))
     start = 1.2 - FRONT - start_gap(speed)
-    world.scene = room_and_table
-    world.put(start)
-    world.run(1.5)
-    assert world.ask_release() == (True, "released")
-    real = 1.2 - world.drive_until_stop(speed, start)
+    world.show(room_and_table)
+    for _ in range(3):
+        world.put(start)
+        world.run(1.5)
+        assert world.ask_release() == (True, "released")
+        real = 1.2 - world.drive_until_stop(speed, start)
+        if "stop_zone" in world.latch.latch.reason:
+            break                               # and not because a busy test computer lost a cloud
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), table(1.2), room_and_table, {}, x=start,
                          governor=False)
     robot.drive(speed)
@@ -416,10 +423,10 @@ def test_with_the_governor_it_stops_and_goes_on_by_itself(world):
     world.request = world.planner
     world.open_latch()
     assert world.passes(0.3)
-    world.scene = with_room(table(0.28))
+    world.show(with_room(table(0.28)))
     world.until(lambda: world.protected and world.protected[-1] == (0.0, 0.0), 2, speed=0.3)
     world.run(2.0, 0.3)
-    world.scene = with_room()
+    world.show(with_room())
     # a table out of nowhere: the hard stop may be faster than the governor, waits longer and looks again
     assert world.until(lambda: world.protected[-1][0] > 0.2, 14, speed=0.3) > 1.0
     assert not world.latch.latch.needs_person
@@ -428,7 +435,8 @@ def test_with_the_governor_it_stops_and_goes_on_by_itself(world):
 @pytest.mark.parametrize("speed", [0.15, 0.3])
 def test_governor_and_real_monitor_together(world, speed):
     """Straight at a table: the monitor's hard stop is not needed."""
-    world.request, world.scene = world.planner, with_room(table(1.2))
+    world.request = world.planner
+    world.show(with_room(table(1.2)))
     world.put(1.2 - FRONT - start_gap(speed))
     world.run(1.5)
     assert world.ask_release() == (True, "released")

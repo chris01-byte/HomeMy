@@ -82,11 +82,8 @@ def processes(name):
 
 @contextmanager
 def running(tmp_path_factory, *arguments):
-    # As on the robot. LOCALHOST (conftest.py) would silently switch the shared memory of Fast DDS back on.
-    before = dict(os.environ)
-    os.environ.pop("ROS_AUTOMATIC_DISCOVERY_RANGE", None)
     env = dict(os.environ, ROBOTERARM_KOERPER=str(BODY_MODEL), XDG_RUNTIME_DIR=str(tmp_path_factory.mktemp("run")))
-    os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB"
+    del env["FASTDDS_BUILTIN_TRANSPORTS"]                   # the launch file has to set it
     file = tmp_path_factory.mktemp("log") / "launch.log"
     log = file.open("w")
     launch = subprocess.Popen([sys.executable, shutil.which("ros2"), "launch", "homemy_l2", "l2.launch.py", "sim:=true", "arms:=false",
@@ -112,8 +109,29 @@ def running(tmp_path_factory, *arguments):
         except subprocess.TimeoutExpired:
             os.killpg(launch.pid, signal.SIGKILL)
         rclpy.shutdown()
-        os.environ.clear()
-        os.environ.update(before)
+
+
+@pytest.fixture(scope="module")
+def robot(tmp_path_factory):
+    with running(tmp_path_factory) as r:
+        yield r
+
+
+def test_the_monitor_comes_back_even_if_it_starts_slowly(tmp_path_factory):
+    """On a busy computer it took longer than 4 s. Nav2's lifecycle manager then told the dead monitor to stop and waited
+    for its answer for good, and the robot stood still until somebody started everything anew (CI, 2026-12-23)."""
+    slowly = tmp_path_factory.mktemp("slowly") / "slowly.sh"
+    slowly.write_text('sleep 5\nexec "$@"\n')
+    with running(tmp_path_factory, f"launch-prefix:=sh {slowly}", "launch-prefix-filter:=collision_monitor") as robot:
+        [monitor] = processes("collision_monitor")
+        os.kill(monitor, signal.SIGKILL)
+        robot.run(1.0)
+        start = time.time()
+        while time.time() - robot.monitored_at > 0.3:
+            assert time.time() - start < 25, robot.log.read_text()[-3000:]
+            robot.run(0.1)
+        print(f"watches again after {1 + time.time() - start:.1f} s")
+        assert processes("collision_monitor") != [monitor]
 
 
 @pytest.fixture(scope="module")

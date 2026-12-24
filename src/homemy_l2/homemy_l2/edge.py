@@ -5,9 +5,15 @@ front-most points in strips across, fit a line. Everything is in base_footprint.
 """
 
 import math
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
+
+from .obstacles import _seen_from
+
+ROUND = 1.5                     # m, radius below which an edge is not taken for a straight one
+GAP = 0.3                       # s between two clouds that still belong together
 
 
 @dataclass
@@ -42,12 +48,47 @@ class Edge:
     height_error: float
 
 
+class EdgeFinder:
+    """The edge from the last clouds together: one alone shows too little of it while the robot drives."""
+
+    def __init__(self, limits=None, clouds=2):
+        self.limits, self.clouds = limits or EdgeLimits(), deque(maxlen=clouds)
+
+    def add(self, stamp, points, where, view=None):
+        """(edge or None, why) as seen from the robot now, or from another place and direction.
+
+        where, view: (x, y, yaw) in the odometry frame, where None: unknown.
+        """
+        self.clouds.append((stamp, points, where))
+        near = [old for old in self.clouds if old[2] is not None and 0 <= stamp - old[0] < GAP * self.clouds.maxlen]
+        if len(near) < self.clouds.maxlen:
+            return None, "waiting for clouds and odometry"
+        return find_edge(np.vstack([_seen_from(view or where, then, points) for _, points, then in near]), self.limits)
+
+
 def _top_height(z, half=0.015):
     """Centre of the 3 cm of height that hold most points, and their number."""
     z = np.sort(z)
     counts = np.searchsorted(z, z + 2 * half, side="right") - np.arange(len(z))
     i = int(np.argmax(counts))
     return float(np.median(z[i:i + counts[i]])), int(counts[i])
+
+
+def _round(x, y):
+    """Do the strips lie on a circle around a point behind them, such as the edge of a round table?"""
+    on = np.ones(len(y), bool)
+    for _ in range(3):
+        if on.sum() < 8:
+            return False
+        rows = np.column_stack([2 * x, 2 * y, np.ones(len(y))])
+        a, b, c = np.linalg.lstsq(rows[on], (x * x + y * y)[on], rcond=None)[0]
+        radius = math.sqrt(max(0.0, c + a * a + b * b))
+        off = np.abs(np.hypot(x - a, y - b) - radius)
+        on = off < 0.03
+    if on.sum() < 8:
+        return False
+    half = np.ptp(y[on]) / 2                    # the arc must stand out clearly from its chord
+    return bool(radius < ROUND and a > x[on].mean() and half ** 2 / (2 * radius) > 0.04 and np.sqrt(np.mean(off[on] ** 2)) < 0.010)
 
 
 def _line(x, y, allowed):
@@ -101,6 +142,8 @@ def _edge_at_best_height(p, limits):
     if len(xs) < limits.min_strips:
         return None, "too little of the edge in view", height
     x, y = np.array(xs), np.array(ys)
+    if _round(x, y):
+        return None, "the edge is round", height
     on = _line(x, y, 0.02)
     if on.sum() < limits.min_strips:
         return None, "no straight edge", height

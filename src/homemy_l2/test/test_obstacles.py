@@ -268,7 +268,7 @@ LEG = [((0.40, -0.0125, 0), (0.425, 0.0125, 0.45))]
 
 def drive_past(boxes, memory, speed=0.0, seconds=6.0):
     """Clouds of a robot without arms that drives at this speed; (x of the robot, obstacles near its way) of each."""
-    robot = VirtualRobot(RobotModel(ROBOT.body, None), boxes, Boxes(boxes), {}, x=-speed * seconds, seed=3)
+    robot = VirtualRobot(RobotModel(ROBOT.body, None), boxes, Boxes(boxes), {}, x=-speed * seconds, seed=3, scanner=False)
     robot.filter = ObstacleFilter(robot.robot, FilterLimits(memory=memory))
     robot.drivetrain.linear, robot.drivetrain.target, robot.latch.output = speed, (speed, 0.0), lambda now: (speed, 0.0)
     found, last = [], None
@@ -292,8 +292,8 @@ def test_remembered_obstacles_stay_in_place_while_the_robot_drives():
         assert len(points) and points[:, 0].min() + x == pytest.approx(0.40, abs=0.06)      # one cell and the noise
 
 
-def remember(f, points, stamp, where):
-    return f._remember(points, np.ones(len(points)), stamp, where)[0]
+def remember(f, points, stamp, where, lost=False):
+    return f._remember(points, np.ones(len(points)), stamp, where, lost)[0]
 
 
 def test_memory_follows_a_turning_robot_and_ends():
@@ -344,13 +344,28 @@ def test_unseen_floor_keeps_the_measured_one():
     assert not result.floor_seen and len(result.obstacles)
 
 
-def test_a_cloud_without_odometry_does_not_travel_with_the_robot():
+def test_a_cloud_without_odometry_counts_but_is_not_remembered():
     f = ObstacleFilter(RobotModel(ROBOT.body, None))
     chair, nothing = np.array([[1.0, 0.0, 0.5]]), np.empty((0, 3))
     remember(f, chair, 10.0, (0.0, 0.0, 0.0))
-    remember(f, chair, 10.1, None)
+    assert len(remember(f, chair, 10.1, (0.0, 0.0, 0.0), lost=True)) == 2
     turned = remember(f, nothing, 10.2, (0.0, 0.0, math.pi / 2))
-    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]] * 2))
+    assert turned == pytest.approx(np.array([[0.0, -1.0, 0.5]]))
+
+
+def test_nothing_ends_up_in_the_wrong_place_while_the_odometry_is_missing():
+    """The robot passes a post at 0.2 m/s, and for 1 s nobody tells the filter where it is."""
+    post = [((-0.03, 0.42, 0), (0.0, 0.45, 1.2))]
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    for i in range(45):
+        now = 0.115 * i
+        x = -0.6 + 0.2 * now
+        boxes = [((lo[0] - x, *lo[1:]), (hi[0] - x, *hi[1:])) for lo, hi in post]
+        cloud = next(clouds(Boxes(boxes), 1, HANGING))
+        found = f.process(cloud, {}, 0.0, stamp=now, where=None if 1.5 < now < 2.5 else (x, 0.0, 0.0)).near
+        if now >= 2.5:
+            lo, hi = (np.array(corner) - 0.04 * sign for corner, sign in zip(boxes[0], (1, -1)))
+            assert ((found > lo) & (found < hi)).all(), (now, found)
 
 
 def test_gripped_object_is_forgotten_as_an_obstacle():
@@ -519,9 +534,9 @@ def test_in_a_measured_door_only_what_stands_out_is_guarded_by_the_l2():
     (x0, y0, z0), (x1, y1, z1) = boxes[-1]
     alone, beside = in_front_of_the_door(None), in_front_of_the_door(plane)
     assert alone.floor_seen is True and beside.floor_seen is True
-    assert np.array_equal(alone.guarded, alone.obstacles) and np.array_equal(alone.obstacles, beside.obstacles)
+    assert np.array_equal(alone.near, alone.obstacles) and np.array_equal(alone.obstacles, beside.obstacles)
     assert (np.abs(alone.obstacles[:, 1] - 0.34) < 0.02).sum() > 50                 # posts and leaf are obstacles as before
-    left = beside.guarded[(np.abs(beside.guarded[:, 1]) < 0.60) & (beside.guarded[:, 0] < 1.25)]
+    left = beside.near[(np.abs(beside.near[:, 1]) < 0.60) & (beside.near[:, 0] < 1.25)]
     assert len(left) >= 2                                                           # enough for the stop zone, however few cells it fills
     assert ((left > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (left < (x1 + 0.04, y1, z1 + 0.04))).all()          # the handle, and nothing else
 
@@ -534,7 +549,7 @@ def test_a_handle_is_guarded_wherever_the_cells_of_the_filter_lie(beside):
     boxes = [((x0, y0 + beside, z0), (x1, y1 + beside, z1)) for (x0, y0, z0), (x1, y1, z1) in narrow_door(ahead=-0.35)]
     f = ObstacleFilter(RobotModel(ROBOT.body, None))
     for i, c in enumerate(clouds(Boxes(boxes), 14, HANGING)):
-        found = f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=outline_at(boxes, 0.164), in_a_door=True).guarded
+        found = f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=outline_at(boxes, 0.164), in_a_door=True).near
     (x0, y0, z0), (x1, y1, z1) = boxes[-1]
     near = found[np.hypot(found[:, 0], found[:, 1]) < 0.7]
     assert len(near) >= 2 and ((near > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (near < (x1 + 0.04, y1, z1 + 0.04))).all()
@@ -554,7 +569,7 @@ def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
     for i, x in enumerate(way):
         now += 0.23
         cloud, plane = there if x == 0.02 else seen_from(x, handle=i < 60)
-        guarded = f.process(cloud, {}, 0.0, stamp=now, where=(x, 0.0, 0.0), surfaces=plane, in_a_door=True).guarded
+        guarded = f.process(cloud, {}, 0.0, stamp=now, where=(x, 0.0, 0.0), surfaces=plane, in_a_door=True).near
         held[i] = int(((guarded[:, 0] > handle - x - 0.03) & (guarded[:, 0] < handle - x + 0.16) & (np.abs(guarded[:, 1] - 0.33) < 0.04)).sum())
     standing = [i for i, x in enumerate(way) if x == 0.02]
     assert all(held[i] >= 2 for i in standing)
@@ -564,7 +579,7 @@ def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
 def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_the_door_is_measured():
     boxes = narrow_door()
     before = in_front_of_the_door(outline_at(boxes, 0.164), in_a_door=False)
-    assert np.array_equal(before.guarded, before.obstacles)
+    assert np.array_equal(before.near, before.obstacles)
     beside = before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)]
     assert 1 <= len(beside) < 10 and (np.abs(beside[:, 2] - 1.05) < 0.06).all()     # the handle
     assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it

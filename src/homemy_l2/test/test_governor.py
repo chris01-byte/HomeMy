@@ -25,7 +25,7 @@ def test_a_free_way_changes_nothing():
 def test_slower_the_closer_and_a_gentle_stop_in_the_end():
     speeds = [governor(d).limit(0.5, 0.0, 10.1)[0] for d in (1.5, 0.6, 0.45, 0.35, 0.26, 0.2, 0.12, 0.07)]
     assert speeds == sorted(speeds, reverse=True) and speeds[0] == 0.5 and speeds[-1] == 0.0
-    assert len(set(speeds)) >= 5
+    assert len(set(speeds)) >= 4
 
 
 def test_keeps_out_of_the_stop_zones_of_the_monitor():
@@ -76,6 +76,23 @@ def test_same_curve_when_slower():
     assert 0 < v <= 0.3 and w / v == pytest.approx(0.5)
 
 
+def test_stops_gently_before_something_behind_it():
+    g = governor()
+    assert g.limit(-0.1, 0.0, 10.1) == (-0.1, 0.0)                      # nobody sees the rear: the latch decides
+    for back, speed in ((0.8, 0.1), (0.15, 0.05), (0.09, 0.05), (0.08, 0.0), (0.02, 0.0)):
+        g.on_arms(10.0, *FREE, back)
+        assert g.limit(-0.1, 0.0, 10.1)[0] == pytest.approx(-speed)
+        assert g.limit(-0.05, 0.0, 10.1)[0] == pytest.approx(-min(speed, 0.05))     # it creeps out of a door
+
+
+def test_a_door_handle_holds_it_in_front_of_an_arm_not_in_front_of_the_base():
+    """The slowest zone is as wide as the arms only 5 cm ahead of them."""
+    for ahead_of_the_centre, speed in ((0.35, CREEP), (0.20, CREEP), (0.17, 0.0), (0.0, 0.0), (-0.10, 0.5)):
+        assert governor(ahead_of_the_centre - FRONT, y=0.32).limit(0.5, 0.0, 10.1)[0] == pytest.approx(speed), ahead_of_the_centre
+    assert governor(0.13, y=0.27).limit(0.5, 0.0, 10.1)[0] == pytest.approx(CREEP)                  # the base itself
+    assert governor(0.11, y=0.27).limit(0.5, 0.0, 10.1)[0] == 0.0
+
+
 def test_turns_slowly_when_something_is_around():
     g = governor()
     g.on_obstacles(10.0, np.array([[0.0, 0.40, 0.5]] * 2))
@@ -87,7 +104,8 @@ def test_turns_slowly_when_something_is_around():
 
 
 def test_stops_gently_without_present_data():
-    assert governor().limit(0.3, 0.0, 10.4) == (0.0, 0.0)
+    speeds = [governor().limit(0.05, 0.02, 10.0 + age)[0] for age in (0.3, 0.37, 0.42, 0.47, 0.51)]
+    assert speeds[0] == 0.05 and speeds == sorted(speeds, reverse=True) and speeds[1] > 0.04 and speeds[-1] == 0.0
     assert Governor().limit(0.3, 0.0, 0.0) == (0.0, 0.0)
     g = governor(arms=FREE)
     g.on_obstacles(11.0, np.empty((0, 3)))

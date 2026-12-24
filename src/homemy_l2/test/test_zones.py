@@ -6,7 +6,8 @@ import yaml
 from conftest import BODY_MODEL
 
 from homemy_l2.robot_model import load_body
-from homemy_l2.zones import AXLE, BODY, FRONT, MIN_POINTS, REAR, SIDE, SWING, body_distance, stopping_distance, zones
+from homemy_l2.zones import (AXLE, BODY, FRONT, MIN_POINTS, REAR, ROOM, SIDE, SWING, body_distance, stopping_distance,
+                             with_room, zones)
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "nav2_l2.yaml"
 
@@ -28,16 +29,23 @@ def test_stopping_distance(speed, distance):
 
 
 def test_every_zone_holds_the_robot_and_the_distance_to_stop():
-    corner = np.radians(np.arange(90, 181, 10))                             # rear corners of the base, radius 0.10 m
-    base = [(FRONT, 0.25), (FRONT, -0.25)]
-    base += [(REAR + 0.1 + 0.12 * np.cos(a), y * (0.15 + 0.12 * np.sin(a))) for a in corner for y in (1, -1)]
+    front, rear = [(FRONT, 0.25), (FRONT, -0.25)], [(REAR, 0.25), (REAR, -0.25)]
     arms = [(x, y) for x in (0.055, -0.055) for y in (0.314, -0.314)]       # hanging, hardware/arm-body-model/homemy.yaml
-    for z in zones():
-        assert z.name == "creep_back" or all(z.holds(*c) for c in base + arms), z.name
-        assert not z.holds(FRONT + 5, 0)
-    for z in zones()[:4]:
+    *forward, creep_back, turn, back, other = zones()
+    for z in forward:
+        assert all(z.holds(*c) for c in front + arms), z.name
         assert z.holds(FRONT + stopping_distance(z.linear[1]) - 1e-9, 0)
-        assert not z.holds(-0.19, 0.31) and not z.holds(-0.19, -0.31)       # a door post beside the rear
+        assert not any(z.holds(*c) for c in rear + [(REAR - 0.01, 0)])      # its back to a wall it can still leave
+    assert all(turn.holds(*c) and other.holds(*c) for c in front + rear + arms)
+    assert all(back.holds(*c) for c in rear + arms) and not any(back.holds(*c) for c in front)
+    assert back.holds(REAR - stopping_distance(0.15) + 1e-9, 0) and creep_back.holds(REAR - stopping_distance(0.05) + 1e-9, 0)
+
+
+def test_reach_is_the_front_of_every_zone():
+    creep = zones()[0]
+    assert creep.reach(np.array([0.0, 0.27, -0.27, 0.32, -0.32, 0.34])).tolist() == [0.25, 0.25, 0.25, 0.11, 0.11, -np.inf]
+    for z in zones()[1:4]:
+        assert z.reach(np.array([0.0, 0.32])).tolist() == [z.points[0][0]] * 2
 
 
 def test_the_slowest_zone_is_as_wide_as_the_arms_only_as_far_as_they_come():
@@ -48,6 +56,13 @@ def test_the_slowest_zone_is_as_wide_as_the_arms_only_as_far_as_they_come():
     assert all(creep.holds(x, y) for x in np.arange(-0.05, ahead, 0.01) for y in (0.32, -0.32))
     assert not any(creep.holds(x, y) for x in np.arange(ahead + 0.01, 0.4, 0.01) for y in (0.32, -0.32))
     assert creep.holds(FRONT + 0.04, 0.27) and slow.holds(FRONT + 0.04, 0.32)       # the base, and faster drives
+
+
+def test_more_room_only_ahead():
+    creep = zones()[0]
+    wide = with_room(creep)
+    assert wide.reach(np.array([0.0, 0.32, 0.34])).tolist() == pytest.approx([0.25 + ROOM, 0.11 + ROOM, -np.inf])
+    assert min(x for x, _ in wide.points) == min(x for x, _ in creep.points)
 
 
 def test_many_points_at_once_are_judged_like_one_by_one():

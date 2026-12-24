@@ -113,6 +113,7 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
 | Jede Störung, dreimal | Null während der Störung, danach von selbst wieder ein Fahrbefehl |
 | Jedes Programm einmal hart beenden (`kill -9`) | dasselbe innerhalb von 30 s |
 | Kopf 15 s anhalten | der L2 startet neu und meldet sich zurück |
+| Karton 15 und 30 cm hinter dem Sockel, dann Scan aus | `back` in `l2/arms_free` 0,15 und 0,30, dann `rear_unseen` |
 
 ## D4: Erste Fahrt mit Halt
 

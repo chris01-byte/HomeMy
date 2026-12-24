@@ -10,14 +10,15 @@ class Drive:
 
     def __init__(self, **limits):
         self.latch, self.now, self.arms = Latch(LatchLimits(**limits)), 100.0, (0.8, 1.0, 1.0)
+        self.back = math.nan                                # nobody sees the rear
 
-    def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False):
+    def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False, little_room=False):
         out = []
         for _ in range(round(seconds / 0.05)):
-            self.latch.on_arms(self.now - 0.1, *self.arms)
+            self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back)
             self.now += 0.05
             if clouds:
-                self.latch.on_obstacles(self.now - 0.15, blocked)
+                self.latch.on_obstacles(self.now - 0.15, blocked, blocked or little_room)
             if request is not None:
                 self.latch.on_request(*request, self.now)
                 if monitor:
@@ -58,11 +59,57 @@ def test_after_a_stop_the_robot_continues_once_the_way_was_clear_long_enough(mov
 
 
 def test_every_interruption_starts_the_waiting_again(moving):
-    for interruption in (HELD, dict(request=(0.2, 0.0), blocked=True), dict(request=(0.0, 0.0))):
+    for seconds, interruption in ((0.3, HELD), (0.05, dict(request=(0.2, 0.0), blocked=True)), (1.3, dict(request=(0.0, 0.0)))):
         moving.latch.on_stop("stop_zone")
         moving.run(2.0, (0.2, 0.0))
-        moving.run(0.1, **interruption)
+        moving.run(seconds, **interruption)
         assert set(moving.run(2.0, (0.2, 0.0))) == {(0.0, 0.0)}
+    moving.latch.on_stop("stop_zone")
+    moving.run(2.0, (0.2, 0.0))
+    moving.latch.on_stop("stop_zone")                       # the monitor reports each of its stops, however short
+    assert set(moving.run(2.0, (0.2, 0.0))) == {(0.0, 0.0)}
+
+
+def test_a_pause_of_the_planner_only_stops_the_clock(moving):
+    """On a busy computer a single command was zero every few seconds, and the latch never opened (simulation, 2026-12-24)."""
+    moving.latch.on_stop("stop_zone")
+    for _ in range(4):
+        assert set(moving.run(0.6, (0.2, 0.0))) == {(0.0, 0.0)}
+        moving.run(0.05, (0.0, 0.0))
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+    moving.latch.on_stop("stop_zone")
+    moving.run(2.0, (0.2, 0.0))
+    assert set(moving.run(0.8, (0.0, 0.0))) == {(0.0, 0.0)} and moving.latch.closed         # it does not count either
+
+
+def test_goes_on_ahead_only_with_more_room_than_it_stopped_at(moving):
+    """The end of a door handle lay right at the edge of the zone: 2.5 s outside, and the robot drove against it."""
+    ahead, turning = (0.05, 0.0), (0.0, 0.3)
+    moving.run(0.2, ahead)
+    moving.latch.on_stop("stop_zone", moving.now)
+    assert set(moving.run(10.0, ahead, little_room=True)) == {(0.0, 0.0)}
+    assert moving.latch.doing == "waits for a clear way"
+    assert moving.run(4.0, turning, little_room=True)[-1] == turning            # it may turn away
+    moving.run(0.2, ahead)
+    moving.latch.on_stop("stop_zone", moving.now)
+    moving.run(5.0, ahead, little_room=True)
+    assert moving.run(6.0, ahead)[-1] == ahead                                  # it is gone
+    moving.run(1.0, ahead, clouds=False)                                        # not a stop for something ahead, such as a table
+    assert moving.latch.closed and moving.run(4.0, ahead, little_room=True)[-1] == ahead
+
+
+def test_a_late_command_does_not_start_the_waiting_again(moving):
+    moving.latch.on_stop("stop_zone")
+    for _ in range(9):
+        moving.run(0.2, (0.2, 0.0))
+        moving.run(0.1, None)                               # two commands of 20 a second are missing
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+def test_a_planner_that_stops_is_not_taken_for_a_stop_of_the_monitor(moving):
+    moving.run(1.0, (0.2, 0.0))
+    moving.run(2.0, (0.0, 0.0))
+    assert not moving.latch.closed
 
 
 def test_without_a_command_it_stays_closed(moving):
@@ -95,18 +142,70 @@ def test_a_fault_during_a_stop_heals_as_well(moving):
     assert moving.run(0.4, (0.2, 0.0))[-1] == (0.2, 0.0)
 
 
-def test_a_flapping_fault_makes_it_wait_longer_each_time(moving):
-    waits = []
-    for _ in range(6):
-        moving.run(1.0, (0.2, 0.0), clouds=False)
-        start = moving.now
-        while moving.latch.closed:
-            moving.run(0.05, (0.2, 0.0))
-        waits.append(round(moving.now - start, 1))
-    assert waits == pytest.approx([2.6, 5.1, 10.1, 20.1, 30.1, 30.1], abs=0.2)
+def waits(drive, trouble, times=6):
+    """s until the latch opens again after each of several equal troubles right after one another."""
+    found = []
+    for _ in range(times):
+        trouble()
+        assert drive.latch.closed
+        start = drive.now
+        while drive.latch.closed:
+            drive.run(0.05, (0.2, 0.0))
+        found.append(round(drive.now - start, 1))
+    return found
+
+
+def test_an_obstacle_that_comes_and_goes_makes_it_wait_longer_each_time(moving):
+    stop = lambda: moving.latch.on_stop("stop_zone", moving.now)                # noqa: E731
+    assert waits(moving, stop) == pytest.approx([2.6, 5.1, 10.1, 20.1, 30.1, 30.1], abs=0.2)
     moving.run(11.0, (0.2, 0.0))
-    moving.run(1.0, (0.2, 0.0), clouds=False)
+    stop()
     assert moving.latch.patience == 2.5
+
+
+@pytest.mark.parametrize("trouble", [
+    lambda d: d.run(1.0, (0.2, 0.0), clouds=False), lambda d: d.run(1.0, (0.2, 0.0), monitor=False),
+    lambda d: (d.latch.on_stop("invalid source", d.now), d.run(0.5, **HELD))], ids=["clouds", "monitor", "late for the monitor"])
+def test_late_data_do_not_make_it_wait_longer(moving, trouble):
+    """On a slow computer a cloud was late every 10 to 20 s. After a few of them the latch asked for 30 s without any
+    trouble, and the robot stood in a door until the mission failed (simulation, 2026-12-24)."""
+    assert waits(moving, lambda: trouble(moving)) == pytest.approx([2.6] * 6, abs=0.2)
+    moving.latch.failed = 2
+    trouble(moving)
+    assert moving.latch.patience == 2.5
+    moving.latch.on_stop("stop_zone", moving.now)               # and then there is something in the way as well
+    assert moving.latch.patience == 10.0
+    moving.run(10.2, (0.2, 0.0))
+    moving.run(1.0, (0.2, 0.0))                                 # a success, although something late ends it
+    trouble(moving)
+    moving.latch.on_stop("stop_zone", moving.now)
+    assert moving.latch.patience == 2.5
+
+
+def test_only_a_release_without_progress_makes_it_wait_longer(moving):
+    """In a narrow door it drives 5 cm/s. Three short faults 15 cm apart made it wait 3, 9 and 18 s (simulation, 2026-12-24)."""
+    for speed, turning, patience in ((0.05, 0.0, 2.5), (0.0, 0.1, 2.5), (0.01, 0.0, 5.0)):
+        moving.latch.failed = 0
+        for _ in range(2):
+            moving.latch.on_stop("stop_zone", moving.now)
+            moving.run(moving.latch.patience + 0.2, (speed, turning))
+            assert not moving.latch.closed
+            moving.run(3.0, (speed, turning))                   # 15 cm, 17 degrees, 3 cm
+        moving.latch.on_stop("stop_zone", moving.now)
+        assert moving.latch.patience >= patience and (moving.latch.patience == 2.5) == (patience == 2.5)
+
+
+def test_the_state_tells_a_missing_input_from_an_obstacle(moving):
+    """Others read these words: a mission gave up for good while the L2 was missing for 15 s (simulation, 2026-12-24)."""
+    moving.run(1.0, (0.2, 0.0), clouds=False)
+    assert moving.latch.doing == "waits for: no present obstacle cloud"
+    moving.run(0.5, (0.2, 0.0))
+    assert moving.latch.closed and moving.latch.doing == "waits for a clear way"
+    moving.run(3.0, (0.2, 0.0))
+    assert not moving.latch.closed
+    moving.latch.on_stop("stop_zone", moving.now)
+    moving.run(0.5, **HELD)
+    assert moving.latch.doing == "waits for a clear way"
 
 
 def test_restart_of_the_program_is_a_fault_and_not_a_start():
@@ -197,6 +296,62 @@ def test_along_a_measured_way_the_command_steers_but_it_goes_no_further(moving):
     assert min(back) == (-0.1, 0.2) and way(back)[0] == pytest.approx(-0.2, abs=0.01)   # slowly, and only what it has just come
 
 
+def test_30_cm_are_the_end_of_a_measured_way_even_with_a_view_to_the_rear(moving):
+    """Owner, 2026-12-23: in a door and at the edge of a carpet 30 cm at most. Away from a table 60 cm are allowed."""
+    moving.back = 0.8
+    moving.run(6.0, (0.2, 0.0))
+    out = []
+    for _ in range(100):                                    # 0.2 m, then door_path falls silent
+        moving.latch.on_steered_back(moving.now)
+        out += moving.run(0.05, (-0.05, 0.0))
+    out += moving.run(20.0, (-0.05, 0.0))
+    assert way(out)[0] == pytest.approx(-0.3, abs=0.01)
+    moving.run(0.3, (0.1, 0.0))                             # a little forward does not open the way behind those 30 cm
+    assert way(moving.run(20.0, (-0.05, 0.0)))[0] == pytest.approx(-0.03, abs=0.01)
+    moving.run(4.0, (0.2, 0.0))
+    assert way(moving.run(20.0, (-0.05, 0.0)))[0] == pytest.approx(-0.6, abs=0.01)
+    moving.run(1.0, (0.2, 0.0))                             # and after 60 cm away from a table it can leave the next door
+    out = []
+    for _ in range(100):
+        moving.latch.on_steered_back(moving.now)
+        out += moving.run(0.05, (-0.05, 0.0))
+    assert way(out)[0] == pytest.approx(-0.2, abs=0.02)
+
+
+@pytest.mark.parametrize("linear, turning, knows", [(0.0, 0.0, True), (0.004, 0.01, True), (0.01, 0.0, False), (0.0, 0.03, False), (-0.05, 0.0, False)])
+def test_forgets_its_way_when_somebody_else_moves_it(moving, linear, turning, knows):
+    """Driving by hand does not pass the latch. The way back would then begin somewhere else."""
+    moving.back = 0.8
+    moving.run(2.0, (0.2, 0.0))
+
+    def wheels(seconds, *speed):
+        for _ in range(round(seconds / 0.05)):
+            moving.latch.on_wheels(*speed, moving.now)
+            moving.run(0.05, None)
+
+    wheels(0.4, 0.1, 0.0)                                   # it rolls on after its last command
+    for _ in range(100):                                    # an arm works, and the robot shakes
+        wheels(0.05, 0.02, 0.05)
+        wheels(0.05, -0.02, -0.05)
+    wheels(5.0, linear, turning)
+    assert (way(moving.run(5.0, (-0.05, 0.0)))[0] < -0.2) == knows
+
+
+def test_waits_on_a_measured_way_while_somebody_stands_behind_it(moving):
+    def steered(seconds, back):
+        moving.arms, moving.back = (0.03, 0.0, 0.0), back               # an arm beside a handle does not hold it there
+        out = []
+        for _ in range(round(seconds / 0.05)):
+            moving.latch.on_steered_back(moving.now)
+            out += moving.run(0.05, (-0.05, 0.03))
+        return out
+
+    moving.run(2.0, (0.2, 0.0))
+    assert steered(2.0, 0.8)[-1] == (-0.05, 0.03)
+    assert steered(2.0, 0.04)[-1] == (0.0, 0.0) and moving.latch.behind and "behind" in moving.latch.doing
+    assert steered(1.0, 0.8)[-1] == (-0.05, 0.03) and not moving.latch.needs_person
+
+
 def test_only_what_the_wheels_have_rolled_counts(moving):
     """The motion gate behind the latch was still shut, and the way back was used up before the robot moved."""
 
@@ -235,11 +390,93 @@ def test_no_way_back_after_a_long_stand_or_a_release(moving):
     assert set(moving.run(1.0, (-0.1, 0.0))) == {(0.0, 0.0)}
 
 
-def test_reverse_with_a_sensor_to_the_rear():
-    d = Drive(allow_reverse=True)
+def test_reverse_anywhere_only_if_allowed_and_the_rear_is_seen():
+    for allowed, back, moves in ((True, 0.8, True), (True, math.nan, False), (False, 0.8, False)):
+        d = Drive(allow_reverse=allowed)
+        d.back = back
+        d.run(1.0)
+        d.latch.release(d.now)
+        assert (d.run(0.2, (-0.1, 0.0))[-1] == (-0.1, 0.0)) == moves
+
+
+def test_turning_to_and_fro_does_not_use_up_the_way_back(moving):
+    moving.run(2.0, (0.2, 0.0))
+    for turning in (0.4, -0.3, 0.3, -0.4) * 3:
+        moving.run(2.0, (0.0, turning))
+    moving.run(1.0, (0.0, 0.2))
+    out = moving.run(10.0, (-0.1, 0.0))
+    assert way(out) == pytest.approx((-0.30, -0.2), abs=0.03) and max(w for _, w in out) == 0
+
+
+def test_a_long_straight_drive_does_not_make_the_way_back_longer(moving):
+    moving.run(20.0, (0.2, 0.0))
+    assert way(moving.run(30.0, (-0.1, 0.0)))[0] == pytest.approx(-0.30, abs=0.01)
+
+
+def test_with_a_view_to_the_rear_the_way_back_is_longer_and_stays_open(moving):
+    moving.back = 0.8
+    moving.run(20.0, (0.2, 0.0))
+    moving.run(300.0)                                       # the arm works at a table
+    assert way(moving.run(30.0, (-0.1, 0.0)))[0] == pytest.approx(-0.60, abs=0.01)
+    moving.run(5.0, (0.2, 0.0))
+    moving.back = math.nan                                  # the scanner fails: the old rule
+    moving.run(70.0)
+    assert set(moving.run(2.0, (-0.1, 0.0))) == {(0.0, 0.0)}
+
+
+def test_does_not_go_back_into_something(moving):
+    moving.run(3.0, (0.2, 0.0))
+    moving.back = 0.05
+    assert set(moving.run(2.0, (-0.1, 0.0))) == {(0.0, 0.0)}
+    moving.back = 0.8
+    assert moving.run(0.5, (-0.1, 0.0))[-1] == (-0.1, 0.0)
+
+
+def test_waits_for_somebody_behind_it_and_then_looks_again(moving):
+    moving.run(3.0, (0.2, 0.0))
+    moving.back, moving.arms = 0.02, (0.03, 1.3, 1.3)
+    assert set(moving.run(40.0, (0.2, 0.0))[1:]) == {(0.0, 0.0)}
+    assert not moving.latch.needs_person and moving.latch.doing == "waits: something is behind it"
+    moving.back, moving.arms = 0.8, (0.8, 1.3, 1.3)
+    assert way(moving.run(3.0, (0.2, 0.0)))[0] == pytest.approx(-0.12, abs=0.01)
+    assert moving.run(3.0, (0.2, 0.0))[-1] == (0.2, 0.0)
+
+
+@pytest.mark.parametrize("back, step_back, steps", [(0.8, 0.12, True), (0.8, 0.0, False), (math.nan, 0.12, False)])
+def test_without_a_known_way_it_steps_back_only_if_allowed_and_seen(back, step_back, steps):
+    d = Drive(step_back=step_back)
+    d.back = back
     d.run(1.0)
     d.latch.release(d.now)
-    assert d.run(0.2, (-0.1, 0.0))[-1] == (-0.1, 0.0)
+    d.arms = (0.03, 1.3, 1.3)                               # it stands right in front of something
+    d.run(0.2, (0.2, 0.0))
+    d.arms = (0.8, 1.3, 1.3)
+    out = d.run(6.0, (0.2, 0.0))
+    if steps:
+        assert min(v for v, _ in out) == -0.05 and out[-1] == (0.2, 0.0)
+        assert sum(v for v, _ in out if v < 0) * 0.05 == pytest.approx(-0.12, abs=0.01)
+    else:
+        assert set(out) == {(0.0, 0.0)} and d.latch.needs_person
+
+
+def test_what_was_close_at_a_table_is_forgotten_after_going_back(moving):
+    moving.back = 0.8
+    moving.run(3.0, (0.2, 0.0))
+    moving.arms = (0.8, 0.0, 0.0)                           # the hand works just above the table
+    moving.run(20.0)
+    moving.arms = (0.8, 1.3, 1.3)
+    moving.run(5.0, (-0.1, 0.0))
+    moving.run(1.0)
+    assert set(moving.run(1.0, (0.0, 0.3))) == {(0.0, 0.3)} and not moving.latch.closed
+
+
+def test_a_wall_beside_the_rear_does_not_matter_ahead(moving):
+    """The scan shows it all the time. After a fault the robot must not think that it hides something."""
+    moving.run(62.0)
+    moving.arms = (0.8, 0.0, 1.3)
+    moving.run(2.0, (0.2, 0.0), clouds=False)
+    out = moving.run(3.5, (0.2, 0.0))
+    assert out[-1] == (0.2, 0.0) and min(v for v, _ in out) == 0 and not moving.latch.needs_person
 
 
 @pytest.mark.parametrize("arms, request_, stops", [
@@ -263,7 +500,7 @@ def test_way_in_front_of_the_arm_must_stay_clear_before_it_continues(moving):
 
 def test_arms_unknown_or_absent():
     d = Drive()
-    d.latch.on_arms = lambda *_: None
+    d.latch.on_arms = lambda *_, **__: None
     d.run(1.0)
     d.latch.closed = False
     d.run(0.2)
@@ -330,8 +567,21 @@ def test_a_shut_gate_does_not_use_up_the_way_back(moving):
     moving.arms = (0.03, 1.3, 1.3)
     assert wheels(9.0, follow=False)[-1] == (-0.05, 0.0) and moving.latch.doing == "goes back to look again"
     moving.arms = (0.8, 1.3, 1.3)
-    assert way(wheels(3.0, follow=True))[0] == pytest.approx(-0.12, abs=0.01) and not moving.latch.needs_person
+    # 12 cm without the 0.3 s that counted until it was clear that the wheels stand
+    assert way(wheels(3.0, follow=True))[0] == pytest.approx(-0.11, abs=0.01) and not moving.latch.needs_person
     assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
+
+
+def test_what_a_shut_gate_did_not_let_through_is_no_way(moving):
+    """The planner wants to turn beside a post for 5 s, and the motion gate says no. Then the robot must not turn back."""
+    moving.run(0.6)
+    for command in ((0.0, 0.2), (0.1, 0.0)):
+        for _ in range(100):
+            moving.latch.on_wheels(0.0, 0.0, moving.now)
+            assert moving.run(0.05, command) == [command]
+        moving.run(0.6)
+    back = moving.run(20.0, (-0.05, 0.0))                               # 10 cm from the fixture, and 0.3 s of each command
+    assert way(back)[0] == pytest.approx(-0.13, abs=0.01) and abs(way(back)[1]) == pytest.approx(0.11, abs=0.02)
 
 
 def test_a_measured_way_back_is_as_good_as_its_own_but_replaces_nobody_at_the_start(moving):
@@ -375,7 +625,7 @@ def test_without_a_way_back_a_person_has_to_look(moving):
 @pytest.mark.parametrize("rate, stops", [(0.3, False), (-0.3, False), (0.5, False), (-0.5, True)])
 def test_turning_only_as_fast_as_the_way_of_the_arm_is_seen(moving, rate, stops):
     on_arms = moving.latch.on_arms
-    moving.latch.on_arms = lambda at, *free: on_arms(at, *free, 1.3, 0.35)      # 20 degrees to the right
+    moving.latch.on_arms = lambda at, *free, **_: on_arms(at, *free, 1.3, 0.35)     # 20 degrees to the right
     moving.arms = (0.8, 1.3, 1.3)
     moving.run(0.3, (0.0, rate))
     assert moving.latch.closed == stops and not (stops and moving.latch.needs_person)

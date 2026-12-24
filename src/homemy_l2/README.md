@@ -21,6 +21,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
+| `approach.py` | drives to a table by its edge and back again; no ROS node yet, see [table approach](../../docs/knowledge/table-approach.md) |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
 | `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |
@@ -77,11 +78,11 @@ shapes in the arm's URDF.
 | Output | Content |
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
-| `l2/obstacles_near` | the same up to 1.7 m, small and quick, for the protection; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
-| `l2/standing_out` | of `l2/obstacles` only what stands out by more than 3 cm from everything the small LiDAR (`/scan_masked`) has seen within the last 3 s; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
+| `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
+| `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
-| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all |
+| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all; `back` (m) free behind the base, NaN while no scan shows the rear |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -101,6 +102,9 @@ shapes in the arm's URDF.
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
   place that arms, tower or the self filter hide stays for up to 60 s, until a ray passes its place
   or the robot has moved so that it can see it again.
+- **On a slow computer** it takes the newest cloud and scan and leaves out the others. Odometry that comes late is carried on
+  for up to 0.2 s. What is measured without a known position counts at once but is not remembered: a post remembered in the
+  wrong place once held the robot in a narrow door for 60 s (simulation, 2026-12-24).
 - The floor does not jump: a low platform in front of the wheels does not become the floor. The
   IMU of the L2 decides: a tilted robot feels it. Without `l2/imu` nothing is published after 2.5 s
   (`floor_differs`), and the new floor is taken over after 10 s.
@@ -108,7 +112,7 @@ shapes in the arm's URDF.
 | `state` | Usable |
 | --- | --- |
 | `ok`, `floor_unseen` | yes |
-| `no_odometry` | yes; the robot is taken for standing still |
+| `no_odometry` | yes; the robot is taken for standing still, and what is measured meanwhile is not remembered |
 | `no_cloud`, `no_joint_state`, `bad_joint_state`, `floor_differs` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes

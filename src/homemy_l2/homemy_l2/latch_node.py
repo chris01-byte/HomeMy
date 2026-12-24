@@ -17,9 +17,8 @@ from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 
 from .filter_node import ARMS_FREE, read_cloud, seconds
-from .latch import BODY_CLOSE, Latch, LatchLimits
+from .latch import Latch, LatchLimits, close_by, in_the_way
 from .parameters import parameter
-from .zones import MIN_POINTS, body_distance, zones
 
 
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
@@ -38,7 +37,6 @@ class StopLatch(Node):
         self.in_use, self.boot = Path(parameter(self, "in_use_file", "") or in_use_file()), BOOT_ID.read_text()
         if self.in_use.is_file() and self.in_use.read_text() == self.boot:
             self.latch.restarted()
-        self.closest = zones()[0]
         self.state = None
         self.command_pub = self.create_publisher(Twist, "cmd_vel_protected", 1)
         self.state_pub = self.create_publisher(
@@ -66,10 +64,8 @@ class StopLatch(Node):
 
     def _obstacles(self, msg):
         points, _ = read_cloud(msg)
-        inside = self.closest.holds(points[:, 0], points[:, 1]).sum()
         age = time.time() - seconds(msg.header.stamp)
-        close_by = (body_distance(points) < BODY_CLOSE).sum() >= MIN_POINTS
-        self.latch.on_obstacles(time.monotonic() - age, inside >= MIN_POINTS, close_by)
+        self.latch.on_obstacles(time.monotonic() - age, *in_the_way(points), close_by(points))
 
     def _arms(self, msg):
         value = dict(zip(msg.name, msg.position))

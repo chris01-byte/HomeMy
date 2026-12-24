@@ -25,6 +25,8 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 
 2026-12-23: after a crash the collision monitor sometimes did not come back at all (one of two identical CI runs). Nav2's lifecycle manager notices the crash after 4 s, tells the monitor to stop, and waits for the answer without a limit (Nav2 1.3.14, no parameter for it). If the new monitor is not up by then, on a busy computer, it waits for the dead one for good. Now `l2.launch.py` starts the manager anew together with the monitor. With a monitor that needs 5 s to start, the old launch file fails every time, and the new one watches again after 8 s (`test_the_monitor_comes_back_even_if_it_starts_slowly`). The robot stood still in the meantime, also before.
 
+2026-12-24, whole software in the driving simulation, in the kitchen door of 71 cm at 5 cm/s: 16 programs paused for 0.6 s each, as on a busy computer. The robot arrived every time; eight of the pauses did not matter, the others cost at most 3 s each. Repeated soon, they used to cost 9 and 18 s, because "did not help" was measured by time only (10 s, which is 50 cm in a door). Now 10 cm or 10 degrees of progress count as well: 94 instead of 122 s for the same drive, 81 s without any pause. On a computer that was too slow by one core, late clouds added up to a wait of 30 s without any trouble, which never came: the latch stayed closed in the door until the mission failed. Late or missing data no longer lengthen the wait, only an obstacle that is still there. Open, in the mission manager: it gives up for good after 11 s without the L2, although the L2 heals itself.
+
 ## Impact
 
 - Safety: relaxes the obstacle-protection contract. While an input is missing or the way is blocked the robot still stands.
@@ -32,7 +34,7 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 
 ## Risks and Rollback
 
-- **The L2 does not see the rear.** Whoever steps right behind the robot within 60 s can be touched at 5 cm/s, when a planner asks for reverse at up to 10 cm/s. The STL-27L must cover the rear before real drives.
+- **The L2 does not see the rear.** Since 2026-12-23 the scanner in the base [watches it](2026-12-23-rear-protection.md). Without it, whoever steps right behind the robot within 60 s can be touched at 5 cm/s, when a planner asks for reverse at up to 10 cm/s. The STL-27L must work before real drives.
 - After a fault the robot starts moving without a new order. A light or a sound before it moves is open.
 - The latch does not know an emergency stop yet. The movement gate must keep it closed after one.
 - The 2.5 s, 12 cm and 60 s are assumptions.

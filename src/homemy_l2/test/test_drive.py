@@ -5,8 +5,9 @@ import pytest
 from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
+from homemy_l2.frames import rpy
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
-from homemy_l2.scene import Boxes, table
+from homemy_l2.scene import Boxes, narrow_door, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import Faults
 from homemy_l2.zones import AXLE, FRONT
@@ -142,6 +143,78 @@ def test_goes_back_the_way_it_came_although_the_drive_lags():
     known = sum(turning * seconds for _, turning, seconds in robot.latch.way)
     assert furthest - robot.yaw == pytest.approx(math.radians(15), abs=math.radians(2))
     assert robot.yaw == pytest.approx(known, abs=math.radians(2))
+
+
+@pytest.mark.parametrize("mute", [{}, {"odometry": ((10.0, 11.5),)}])
+def test_passes_a_narrow_door_on_the_measured_line(mute):
+    """68 cm, 3 cm beside the arms. A gap of 1.5 s in the odometry left a ghost of the post beside an arm for 60 s."""
+    door = narrow_door(ahead=0.0, handle=False)
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.7, door=(-1.2, 1.0), mute=mute)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    start = robot.now
+    while robot.x < 0.45 and robot.now - start < 25:
+        for _ in range(10):
+            robot.step(0.05, 0.0)
+        assert not robot.latch.closed and robot.gap(coarse=True) > 0.015
+    assert robot.x >= 0.45
+
+
+def test_can_go_back_after_standing_in_a_narrow_door():
+    """A strut hides a part of the post from the small LiDAR. After 3 s of standing it seemed to be something else, right
+    behind an arm, and the robot could not go back (simulation, 2026-12-24)."""
+    door = narrow_door(ahead=0.0, handle=False)
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.3, door=(-1.2, 1.0))
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    while robot.x < 0.285:
+        robot.step(0.05, 0.0)
+    for _ in range(6):
+        robot.wait(1.0)
+        assert robot.latch.back > 0.5
+    stood = robot.x
+    for _ in range(1200):
+        robot.step(-0.05, 0.0)
+    assert stood - robot.x == pytest.approx(0.29, abs=0.02) and robot.gap() > 0.015
+
+
+def test_a_door_handle_shows_up_before_the_robot_is_at_the_door():
+    """Half a metre away the averages of handle and leaf stood out in every other cloud only, and door_path learned of the
+    handle when it was right beside the arm (simulation, 2026-12-24). The place is the one of that drive."""
+    leaf, handle = ((-0.055, -0.3975, 0.01), (0.68, -0.3575, 1.99)), ((0.0, -0.3575, 1.04), (0.13, -0.3025, 1.06))
+    door = [leaf, ((0.68, -1.5, 0), (0.78, -0.3275, 2.5)), ((0.68, 0.3225, 0), (0.78, 1.5, 2.5)), handle]
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.567)
+    robot.y, robot.yaw = -0.07, math.radians(-11)
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    process, seen = robot.filter.process, []
+
+    def watched(*args):
+        result = process(*args)
+        world = result.alone @ rpy(0, 0, robot.yaw).T + [robot.x, robot.y, 0]
+        seen.append(((world > np.array(handle[0]) - 0.03) & (world < np.array(handle[1]) + 0.03)).all(axis=1).sum())
+        return result
+    robot.filter.process = watched
+    robot.wait(7.0)
+    settled = seen[25:]                                 # the last 2.5 s count together
+    assert len(settled) > 20 and np.mean(np.array(settled) >= 2) > 0.9
+
+
+def test_does_not_go_on_against_a_handle_that_an_arm_just_grazes():
+    """An arm would touch its end by 8 mm, and the robot comes at a slant. The mean of what the L2 saw of the handle lay just
+    outside the zone: the robot went on after 2.5 s and touched it (simulation, 2026-12-24)."""
+    half, end = 0.3575, 0.68                            # the leaf ends 5.5 cm before the handle, the wall is behind them
+    door = [((end, half + 0.03, 0), (end + 0.1, 1.5, 2.5)), ((end, -1.5, 0), (end + 0.1, half - 0.68, 2.5)),
+            ((-0.055, half, 0.01), (end, half + 0.04, 1.99)), ((0.0, half - 0.055, 1.04), (0.13, half, 1.06))]
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.3, door=(-9.0, 9.0))
+    robot.y, robot.yaw = -0.0126, math.radians(3)
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(3000):
+        robot.step(0.05, 0.0)
+    assert robot.latch.closed and -0.055 - robot.x > 0.025, "to the front edge of the hanging arm"
 
 
 def go_on(robot, speed, seconds, change=()):

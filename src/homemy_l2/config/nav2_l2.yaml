@@ -2,7 +2,7 @@
 # Provisional: footprint from the CAD, braking and reaction of the drive assumed (homemy_l2/zones.py).
 # The robot turns around its wheel axle, 0.0906 m ahead of base_footprint. The stop zones allow for that. Nav2's
 # controller takes robot_base_frame for the turning point: the drive needs a frame there before it plans turns.
-# The STL-27L is not a source here yet. Until it is, nothing protects the rear and the plane at 0.15 m.
+# The scan of the STL-27L reaches the monitor through l2/obstacles_near. The costmap needs it as a source of its own.
 
 local_costmap:
   local_costmap:
@@ -81,25 +81,25 @@ collision_monitor:
       holonomic: false
       velocity_polygons: [creep, slow, normal, fast, creep_back, turn, back, other]
       creep:                            # also while standing; slow enough to reach a table
-        points: "[[0.25, -0.28], [0.25, 0.28], [0.11, 0.28], [0.11, 0.33], [-0.06, 0.33], [-0.16, 0.28], [-0.24, 0.2], [-0.24, -0.2], [-0.16, -0.28], [-0.06, -0.33], [0.11, -0.33], [0.11, -0.28]]"
+        points: "[[0.25, -0.28], [0.25, 0.28], [0.11, 0.28], [0.11, 0.33], [-0.06, 0.33], [-0.06, -0.33], [0.11, -0.33], [0.11, -0.28]]"
         linear_min: 0.0
         linear_max: 0.05
         theta_min: -0.3
         theta_max: 0.3
       slow:
-        points: "[[0.3, -0.34], [0.3, 0.34], [-0.06, 0.34], [-0.16, 0.28], [-0.24, 0.2], [-0.24, -0.2], [-0.16, -0.28], [-0.06, -0.34]]"
+        points: "[[0.3, -0.34], [0.3, 0.34], [-0.06, 0.34], [-0.06, -0.34]]"
         linear_min: 0.05
         linear_max: 0.15
         theta_min: -0.3
         theta_max: 0.3
       normal:
-        points: "[[0.41, -0.36], [0.41, 0.36], [-0.06, 0.36], [-0.16, 0.28], [-0.24, 0.2], [-0.24, -0.2], [-0.16, -0.28], [-0.06, -0.36]]"
+        points: "[[0.41, -0.36], [0.41, 0.36], [-0.06, 0.36], [-0.06, -0.36]]"
         linear_min: 0.15
         linear_max: 0.3
         theta_min: -0.3
         theta_max: 0.3
       fast:
-        points: "[[0.63, -0.36], [0.63, 0.36], [-0.06, 0.36], [-0.16, 0.28], [-0.24, 0.2], [-0.24, -0.2], [-0.16, -0.28], [-0.06, -0.36]]"
+        points: "[[0.63, -0.36], [0.63, 0.36], [-0.06, 0.36], [-0.06, -0.36]]"
         linear_min: 0.3
         linear_max: 0.5
         theta_min: -0.3
@@ -117,7 +117,7 @@ collision_monitor:
         theta_min: -1.0
         theta_max: 1.0
       back:
-        points: "[[0.23, -0.36], [0.23, 0.36], [-0.31, 0.36], [-0.31, -0.36]]"
+        points: "[[0.06, -0.34], [0.06, 0.34], [-0.06, 0.34], [-0.31, 0.28], [-0.31, -0.28], [-0.06, -0.34]]"
         linear_min: -0.15
         linear_max: 0.0
         theta_min: -0.3
@@ -144,5 +144,6 @@ stop_latch:
     quiet_time: 0.5
     self_release_after: 2.5             # s of healthy inputs and a clear way after any stop; 0: only a person
                                         # use 0 in stages D3 and D4
-    allow_reverse: false                # true only with a commissioned sensor to the rear; else only back the way it came
+    allow_reverse: false                # true: anywhere the scan of the base shows free; else only back the way it came
+    step_back: 0.0                      # m; 0.12: a step back without a known way to look again, if the scan shows it free
     steered_back_topic: /homemy/door_path/steers_back       # that way is measured and steered along; "": as the last commands led here

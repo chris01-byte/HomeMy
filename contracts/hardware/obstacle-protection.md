@@ -52,16 +52,16 @@ Simulated with the HomeMy STEP, the narrowed bell and both arms for the [mount i
 
 | Region | Covered by | Known limit |
 | --- | --- | --- |
-| Floor plane at 0.15 to 0.16 m, all around | STL-27L | 87 to 94 % of directions; rear diagonals blocked by posts and wheels; the band between base and bell must stay open |
+| Floor plane at 0.16 m, all around | STL-27L | about 90 % of directions; six blind sectors behind struts and webs, where the filter remembers what it saw last; the slot between base and bell must stay open |
 | Front, from 3 cm ahead of the base to above robot height | L2 | full up to ±70° from the driving direction, 91 % at ±75°, almost nothing from ±80° |
-| Beside and behind the robot above the STL plane | nothing live | only obstacles kept in the costmap from earlier views |
+| Beside and behind the robot above and below the STL plane | nothing live | only obstacles remembered from earlier views; shoes, bags or animals lower than 0.16 m behind the robot are not seen |
 | Flat objects below about 3 cm, cables | nothing | not separable from the floor at 2 cm accuracy |
 | Within 3 cm of the body and 5 cm of an arm | nothing | hidden by the self filter |
 | Around an object in the gripper, 19 cm wide, 13 cm below to 30 cm above the grasp point | nothing | hidden only while the gripper reports that it holds something |
 | Missing floor, stairs going down | nothing | not reported; HomeMy runs on level floors only (owner, 2026-12-22) |
 | Glass, mirrors, black surfaces | uncertain | may return no points |
 
-Reverse motion and in-place rotation are allowed only where the costmap has seen the swept space free, and at reduced speed. With an arm in front, turning towards it is limited to about 0.55 rad/s, because tower and arm hide the space beside it. The robot turns around its wheel axle, 9 cm ahead of its centre: the rear swings out up to 9 cm beyond the side of the base, where the L2 does not see.
+Reverse motion is allowed only back the way the robot came: up to 60 cm while the scan shows it free, else up to 30 cm within 60 s ([decision](../../docs/decisions/2026-12-23-rear-protection.md)); on a way measured in a door or at the edge of a carpet 30 cm always ([decision](../../docs/decisions/2026-12-23-door-handles-and-backing-up.md)). Both that and in-place rotation only at reduced speed. With an arm in front, turning towards it is limited to about 0.55 rad/s, because tower and arm hide the space beside it. The robot turns around its wheel axle, 9 cm ahead of its centre: the rear swings out up to 9 cm beyond the side of the base, where the L2 does not see.
 
 ## Required Behavior
 

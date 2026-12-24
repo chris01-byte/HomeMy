@@ -34,12 +34,13 @@ l2_filter:
     gripper_status:
       rechts: arm_rechts/greifer/status
       links: arm_links/greifer/status
-    # In a narrow door on the measured line the motion gate guards posts and leaf to half a centimetre with the small
-    # LiDAR, and the L2's stop zones guard only what stands out from them by 3 cm. "" switches that off.
-    door_side_margin_topic: /homemy/door_path/side_margin
-    scan_topic: /scan_masked
     memory: 2.5                 # s an obstacle is kept, moved by the odometry; thin ones are missing for up to 2.4 s
     odom_frame: odom
+    scan_topic: scan_masked     # STL-27L in the base, masked (homemy_lidar_bringup); "" without it
+    watch_rear: true            # with that scan; false: nobody sees the rear, and the robot goes back 30 cm at most
+    # In a narrow door on the measured line the motion gate guards posts and leaf to half a centimetre with that scan, and
+    # the stop zones of the L2 guard only what stands out from them by 3 cm. "" switches that off.
+    door_side_margin_topic: /homemy/door_path/side_margin
     held:                       # room for an object while the gripper reports that it holds one
       link: arm_grasp_point
       below: 0.08               # m; a 30 cm bottle, gripped 5 to 6 cm above its bottom as the arm does
