@@ -1,0 +1,57 @@
+name: PMU checks
+
+# The firmware of the power board (ESP32), without a board: contract tables, tests of the firmware core, the simulated PMU with
+# the Linux service, the image for the ESP32 and its start in the emulator. The same script as on a computer,
+# firmware/pmu-esp32/tools/alles_pruefen.sh. The ROS side of the PMU runs in "ROS checks".
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'firmware/pmu-esp32/**'
+      - 'src/homemy_pmu_service/**'
+      - 'contracts/hardware/pmu-*'
+      - 'tools/contracts/**'
+      - '.github/workflows/pmu-checks.yml'
+  pull_request:
+    paths:
+      - 'firmware/pmu-esp32/**'
+      - 'src/homemy_pmu_service/**'
+      - 'contracts/hardware/pmu-*'
+      - 'tools/contracts/**'
+      - '.github/workflows/pmu-checks.yml'
+
+permissions:
+  contents: read
+
+concurrency:                    # only the newest push of a branch counts
+  group: pmu-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-and-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.2 pytest==8.3.4
+      - name: Contract tables, firmware core, simulated PMU with the Linux service
+        run: firmware/pmu-esp32/tools/alles_pruefen.sh
+
+  esp32:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.7        # the version in firmware/pmu-esp32/README.md, with the emulator
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image for the ESP32-S3 and start it in the emulator
+        run: |
+          git config --global --add safe.directory '*'
+          . "$IDF_PATH/export.sh"
+          python -m pip install PyYAML==6.0.2
+          firmware/pmu-esp32/tools/alles_pruefen.sh nur-esp
