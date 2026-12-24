@@ -123,3 +123,11 @@ def test_when_the_stop_latch_needs_a_person_the_status_says_so(node):
     node._on_stop_latch(String(data="open"))
     node._publish(force=True)
     assert node.said[-1]["message"] == "Auftrag läuft."
+
+
+def test_without_the_l2_a_failed_drive_counts_as_ever(node):
+    """Nobody publishes /stop_latch/state then."""
+
+    for attempt in (2, 3):
+        assert gives_up(node, 207)["mission"]["attempt"] == attempt
+    assert gives_up(node, 207)["mission"]["state"] == "failed"
