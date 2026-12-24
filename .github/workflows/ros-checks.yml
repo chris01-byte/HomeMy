@@ -29,7 +29,7 @@ jobs:
   jazzy:
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
-    timeout-minutes: 30
+    timeout-minutes: 45          # 24 to over 30 minutes, depending on the machine GitHub hands out
     defaults:
       run:
         shell: bash
