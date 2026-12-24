@@ -1,0 +1,91 @@
+name: Simulation drives
+
+# Whole missions with the real software in a virtual home: map it, then drive from room to room, with both LiDARs. About half
+# an hour each, so not at every push, only when the list of drives or a reason in the folder anlass changes, or somebody
+# starts it by hand. Every branch writes only its own reason, so that two branches never change the same line for it.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/fahrsimulation/anlass/**'
+      - 'tools/fahrsimulation/reihe.json'
+      - '.github/workflows/simulation-drives.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      drives: ${{ steps.read.outputs.drives }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "drives=$(jq -c .fahrten tools/fahrsimulation/reihe.json)" >> "$GITHUB_OUTPUT"
+
+  drive:
+    needs: list
+    name: ${{ matrix.drive.name }}
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        drive: ${{ fromJSON(needs.list.outputs.drives) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      DRIVE: ${{ matrix.drive.name }}
+      HOME_NAME: ${{ matrix.drive.zuhause }}
+      ROOMS: ${{ matrix.drive.ziele }}
+      LEAPS: ${{ matrix.drive.spruenge_cm || 0 }}
+      OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+          apt-get install -y python3-pip
+          python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
+          python3 -m pip install --break-system-packages -r src/homemy_simulation/requirements-mujoco.txt
+      - name: Build the vendor LiDAR driver and the software
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
+          colcon build --base-paths src
+      - name: Map the home
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
+          source install/setup.bash
+          mkdir -p aufnahme
+          python3 tools/fahrsimulation/fahrt.py kartieren --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
+            --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
+      - name: Drive from room to room
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
+          source install/setup.bash
+          python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
+            --ausfall "$OUTAGE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+      - name: Print the recording for the app
+        if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
+        run: |
+          # Not every environment that can read this output reaches the storage of the artifacts.
+          python3 tools/fahrsimulation/aufnahme.py ausgeben "tools/fahrsimulation_app/daten/fahrten/$DRIVE.json"
+      - name: Collect the recordings
+        if: always()
+        run: |
+          # In the workspace: inside a container the path of the runner's own temporary folder is another one for actions.
+          cp -r tools/fahrsimulation_app/daten/fahrten "$RUNNER_TEMP/lager" aufnahme/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fahrt-${{ matrix.drive.name }}
+          path: aufnahme
+          retention-days: 14

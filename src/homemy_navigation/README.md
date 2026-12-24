@@ -1,0 +1,95 @@
+# homemy_navigation
+
+Standort und Wegplanung von HomeMy.
+
+**Stand:** in der Simulation geprüft: Kartieren mit slam_toolbox, Umschalten auf die gespeicherte Karte mit AMCL, Selbstfinden nach dem Versetzen, Fahren mit Nav2. Am Roboter nie gelaufen.
+
+## Lokalisierungs-Manager
+
+`localization_manager` ist der einzige Bediener von slam_toolbox, Kartenserver und AMCL (alle drei sind Lifecycle-Knoten):
+
+| Lage | slam_toolbox | Kartenserver und AMCL |
+| --- | --- | --- |
+| Kartiermodus aktiv | aktiv; jede Kartierfahrt beginnt eine neue Karte | aus |
+| Kartiermodus beendet, Karte nicht gespeichert | angehalten, seine Karte bleibt sichtbar | aus |
+| Karte gespeichert (gespeicherte Version = Live-Karte) | aus | Kartenserver lädt genau diese Version; AMCL startet an der letzten SLAM-Lage |
+| Start mit gespeicherter Karte | aus | neueste gespeicherte Version; AMCL startet an der zuletzt gesicherten Lage, wenn sie zu genau dieser Karte gehört; passt sie nicht, sucht der Roboter die ganze Karte ab |
+
+Im Stand rechnet AMCL nur auf Anfrage nach. Nach dem Setzen der Startlage fordert der Manager deshalb bis zu 30 Nachrechnungen an (`request_nomotion_update`), damit der Scan die Lage bestätigt oder widerlegt. Die gesicherte Lage gilt als genau (15 cm, 8°), weil sich ein ausgeschalteter Roboter nicht bewegt.
+
+## Selbstfinden in der Karte
+
+Der Roboter kann jederzeit verschoben oder getragen werden. Passt der Scan nicht zur vermuteten Lage, oder ist gar keine Lage bekannt, sucht der Manager die ganze Karte ab:
+
+1. Auslöser: Der Standort ist seit 5 s nicht sicher, und der Roboter steht (aus `/odom`). Ohne bekannte Lage beginnt die Suche sofort.
+2. Suche: Für alle freien Kartenstellen und alle Blickrichtungen wird bewertet, wie gut der aktuelle Scan zu den Wänden der Karte passt und ob die Strahlen durch freien Raum laufen. Erst grob (etwa 10 cm, 5°), dann fein um die besten Stellen. Der Code ist aus Amadeus übernommen (`global_scan_matcher.py`, Commit `05439c7`), samt Tests.
+3. Annahme: Gesamtwert und Anteil der Scanpunkte an Kartenwänden je mindestens 0,85; ein klarer Vorsprung vor der nächsten anderen Stelle; und zwei Suchen auf verschiedenen Scans müssen dieselbe Stelle liefern (20 cm, 8°).
+4. Dann startet AMCL dort, und die Prüfung „Standort sicher“ läuft wie sonst.
+5. Ohne Ergebnis nach fünf Versuchen: 10 s Pause, dann von vorn. Nichts rastet ein. Solange meldet der Roboter „nicht lokalisiert“ und nimmt keine Fahrt an.
+
+Die Suche bewegt den Roboter nicht. In der Testwohnung dauert ein Durchgang etwa 2,5 s.
+
+**Abweichungen von Amadeus:**
+
+- Der Vorsprung vor der nächsten Stelle muss 5 % betragen statt 15 %. Mit 15 % wurden in der rechteckigen Küche der Testwohnung richtige Treffer abgelehnt, weil dort die um 180° gedrehte Lage etwa 90 % des Scans erklärt. Mit 5 % wurden alle 17 probierten Lagen angenommen; ein völlig symmetrischer Raum wird weiterhin abgelehnt. Der Wert stammt aus der Simulation und muss an einer echten Karte bestätigt werden.
+- Als mögliche Stellen gelten alle, an denen `base_link` mindestens 12 cm Abstand zur nächsten nicht freien Zelle hat, statt 40 cm. Bei HomeMy liegt `base_link` nur 11 cm hinter der Vorderkante; ein Roboter dicht vor einer Wand muss gefunden werden.
+- Die Schrittweite der groben Suche richtet sich nach dem Kartenraster.
+
+**Geprüft in der Simulation (19.11.2026):**
+
+- Die Suche allein, auf einer aus der Testwohnung erzeugten Karte: 17 Lagen, Fehler höchstens 4,5 cm und 1,8°.
+- Der ganze Ablauf auf einer von slam_toolbox gebauten Karte: Der Roboter wurde ausgeschaltet an sechs Stellen in vier Räumen gesetzt. Er fand sich jedes Mal mit zwei Suchläufen wieder, etwa 20 s nach dem Start, mit 5 bis 9 cm Fehler, ohne sich zu bewegen. Im Ende-zu-Ende-Test fährt er danach in einen anderen Raum.
+
+An einer echten Karte ist das nicht geprüft.
+
+**Grenzen:** In einem Raum, der von jeder Stelle gleich aussieht (leerer symmetrischer Raum, langer Flur), findet die Suche nichts Eindeutiges. Dann hilft es, den Roboter an eine markantere Stelle zu stellen. Ein falscher Treffer kann den Roboter nicht in ein Hindernis fahren: Der Hindernisschutz der Bewegungsfreigabe nutzt die Kartenlage nicht, und die Prüfung „Standort sicher“ vergleicht beim Fahren weiter Scan und Karte.
+
+**„Standort sicher“** (`/homemy/localization/ready`, 5 Hz) meldet er nur, wenn AMCL sicher ist **und** mindestens 80 % der LiDAR-Endpunkte höchstens 15 cm neben einer belegten Kartenzelle liegen; zum Halten reichen 60 %. Das ist die Lehre aus Amadeus: Dort meldete AMCL einmal sicher eine Lage, die 1,95 m falsch war. Die letzte sichere Lage sichert er alle 2 s, gebunden an den Fingerabdruck der Karte.
+
+**Kein Weg gefunden** (`/homemy/localization/look_again` vom Auftrag): Dann gleicht er den Laserblick im Stand mit der Karte ab, höchstens 12 cm und 14° um die geglaubte Lage, und räumt danach die Hinderniskarte. An 493 Laserbildern aus 76 Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,8 cm neben der wahren Lage, AMCL 2,3 und 15 cm.
+
+Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsicherheit, Herkunft der Startlage, Stand der Suche, geschätzte Lage).
+
+## Kartieren mit slam_toolbox
+
+`launch/slam.launch.py` startet slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.
+
+## Fahren mit Nav2
+
+`launch/navigation.launch.py` startet Kartenserver, AMCL, Planer (Theta*, als Ersatz NavFn), `door_path`, Regler (Regulated Pure Pursuit), Geschwindigkeitsglätter und `bt_navigator`. `config/nav2.yaml` folgt den bei Amadeus real gefahrenen Werten (Commit `05439c7`, Regler aus `71d3a87`):
+
+- Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
+- Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
+- unbekannte Zellen sind nie frei (`allow_unknown: false`);
+- zwischen den Pfosten einer engen Tür wird nicht neu geplant: Dort führt die gemessene Linie, und auf der Karte kann der Platz des Roboters als belegt gelten;
+- Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
+- die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
+
+Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbetriebnahme.
+
+**Mit dem Unitree L2** (`use_l2:=true`, ausgeliefert `false`) kommt `config/nav2_with_l2.yaml` dazu: Beide Kostenkarten kennen dann auch Tischplatten und offene Schubladen. Die Fahrbefehle laufen vor der Bewegungsfreigabe durch Tempowächter, Haltezonen und Riegel aus `homemy_l2`. Entscheidung und Zahlen: `docs/decisions/2026-12-23-l2-in-navigation.md`.
+
+## Gerade durch Türen
+
+Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je Seite, die gespeicherte Karte liegt aber 2 bis 5 cm neben der Wirklichkeit. Deshalb misst der Knoten `door_path` jede Tür beim Anfahren selbst:
+
+1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
+2. Der LiDAR misst einmal je Sekunde die Öffnung und ihre Richtung, aus Wand, Pfosten und offenem Türblatt.
+3. Was nur der L2 sieht, zählt beim Anfahren und dahinter als Hindernis. Vermessen wird die Tür allein mit dem genaueren kleinen Laser.
+4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,62 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.
+
+**Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Auf der gemessenen Linie genügt der Bewegungsfreigabe dort seitlich 1 cm, unter 0,70 m Breite 0,5 cm (Entscheidung des Projektinhabers, 23.12.2026); nach vorn und hinten bleiben 3 cm.
+
+Die Ortung berichtigt die Lage auf der Karte alle paar Zentimeter, selten um 6 cm auf einmal. In der Tür bewegt das den Roboter nicht. Darum geht alles mit, was er an der Tür gemessen hat; zwischen zwei Antworten zählen nur die Räder, und der Regler bekommt den Weg nahe einer engen Tür im Rahmen der Radmessung (`odom`). Vorher fand er die Tür nach so einem Sprung zwischen den Pfosten nicht wieder und blieb darin stehen (Simulation, 24.12.2026).
+
+**Türklinken** stehen bei einem offenen Blatt 5 bis 6 cm in den Weg, etwa 0,60 m hinter oder vor der Wand und genau in der Höhe, in der die hängenden Arme am breitesten sind. Der kleine Laser sieht sie nicht, der L2 schon (`/l2/standing_out`). Zwischen den Pfosten bleibt HomeMy in der Mitte und rückt dann in zwei Bögen zur Seite, bei 0,68 m um 7,5 cm; die Arme kommen mit etwa 5 cm Abstand vorbei. Er merkt sich die Klinke für den Rückweg und vergisst sie erst, wenn der L2 sie nicht mehr zeigt und der kleine Laser dort auch kein Türblatt mehr sieht. Vor einer Tür unter 0,83 m wartet er, bis der L2 ohne Drehen zweimal eine Klinke oder dreimal keine gesehen hat, meist 2 bis 4 s. Ist auf der anderen Seite kein Platz, fährt er nicht hinein. Solange die Stützrollen auf einer Schwelle sein können, lenkt er nicht (Regler `Over`): Gegen die erste Rolle zu lenken verklemmt die zweite. Dahinter nimmt er den schnellsten Weg zur Seite, den seine Arme erlauben: einschlagen, geradeaus, zurücklenken, jede Sekunde neu von dort, wo er gerade ist. Käme er zu spät, hält er vor der Klinke und setzt zurück.
+
+**Klemmt er in einer Tür**, 8 s ohne Fortschritt oder mit durchdrehenden Rädern, setzt er höchstens 30 cm auf seiner eigenen Spur zurück, mit 0,05 m/s, und versucht es neu, je Tür dreimal (Entscheidung des Projektinhabers, 23.12.2026); konnte er sich dabei nicht bewegen, zählt der Versuch nicht. Danach hat er wieder 8 s, um vorwärtszukommen. Solange der Halteriegel des L2 nur auf Daten wartet (`/stop_latch/state`), läuft diese Uhr nicht: Dann steht nichts im Weg. Die Spur ist die, die der Laser zwischen den Pfosten gemessen hat; die Räder melden auf einer Schwelle Drehungen, die es nicht gab. Sind die Arme schon hinter den Pfosten, setzt er nur so weit zurück, dass sie nicht wieder dazwischengeraten, und sind die Stützrollen über die Schwelle, nicht wieder darauf. Nur der Regler `Back` darf rückwärts fahren. Ob die Räder durchdrehen, sagt `spin_watch.py`: Die Radlage meldet Fahrt, der Laser sieht aber dasselbe Bild.
+
+**An einer Teppichkante** und überall sonst außerhalb von Türen setzt er genauso zurück, aber nur, wenn die Räder durchdrehen (Entscheidung des Projektinhabers, 23.12.2026; aus mit `go_back_on_floor: false`). Steht er bloß, ist vielleicht jemand im Weg, und er wartet. Beim Durchdrehen läuft die geglaubte Position ohne ihn weiter. `door_path` meldet deshalb, seit wann die Räder drehen, und `localization_manager` findet ihn dort wieder, wo er vorher stand: Er vergleicht den Scan nur in der Nähe mit der Karte, das dauert 0,1 s statt mehrerer Sekunden. Hilft das Zurücksetzen dreimal nicht, endet der Auftrag mit `wheels_spin`.
+
+Zahlen dazu: `docs/decisions/2026-12-23-door-handles-and-backing-up.md`.
+
+Bei breiteren Türen bleibt im Zweifel der Weg des Planers: ohne Karte, Standort, frischen Scan oder glaubhafte Messung, und wenn etwas in der Tür steht. Der Knoten sendet keinen Fahrbefehl; Regler und Bewegungsfreigabe prüfen den Weg wie jeden anderen.
+
+Status: `/homemy/door_path/status_json` (je Tür: Breite, gemessen oder aus der Karte, Abstand der gemessenen Mitte zur Karte, wie weit etwas in den Weg steht und wie weit er deshalb vor und hinter der Tür zur Seite rückt; dazu, worauf er wartet und welcher Regler fährt). Der gefahrene Weg liegt auf `/homemy/door_path/path`. Zahlen und Grenzen: `docs/decisions/2026-12-23-doors-measured-by-lidar.md`.

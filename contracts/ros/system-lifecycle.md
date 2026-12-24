@@ -1,6 +1,6 @@
 # System Lifecycle Contract
 
-Status: accepted architecture; first implementation `src/homemy_boot_manager` (`lifecycle-manager.md`, simulation only).  
+Status: accepted architecture; first implementation `src/homemy_boot_manager` (`lifecycle-manager.md`, tested with the simulated PMU only). Where there is no PMU a bridge with fixed values stands in (section "Bridge Until the PMU Exists").  
 Owner: HomeMy platform.
 
 ## Scope
@@ -55,6 +55,32 @@ While the motion gate is open, both ends of the strip (a tenth each) blink amber
 Allowed startup transitions are BOOTING -> SELF_TEST -> READY, BOOTING -> SELF_TEST -> READY_LIMITED, or BOOTING -> SELF_TEST -> FAULT. Any safety-critical loss while running closes the motion gate before recovery, restart, or shutdown is attempted. If the motion controller and the PMU still work, the arms are laid down first (`lifecycle-manager.md`), because a closed gate lets raised arms drop.
 
 READY and READY_LIMITED never imply automatic actuator activation.
+
+## Bridge Until the PMU Exists
+
+Owner decision of 2026-11-19: while the power management unit is not built, the lifecycle manager is bridged, so that the laboratory prototype and the simulation can run.
+
+The node `lifecycle_bridge` (`src/homemy_boot_manager`) publishes two fixed values:
+
+| Topic | Type | Value |
+| --- | --- | --- |
+| `/homemy/lifecycle/state` | `std_msgs/String`, latched, once per second | `READY` |
+| `/homemy/safety/estop` | `std_msgs/Bool`, five times per second | `false`: emergency stop not pressed |
+
+What the bridge does not do:
+
+- It runs no self-test and checks no battery, drive, sensor, or temperature.
+- It exchanges no heartbeat, and the LED strip shows nothing, because both need the ESP32.
+- It reports no real emergency stop: without the PMU the software receives no such signal. On the laboratory prototype an external emergency-stop switch built into the hardware secures the robot (owner decision 2026-11-20). It acts without software, and the software neither reads it nor relies on reading it.
+- It never reports OPERATING by itself; mapping mode, the motion gate, and missions accept READY.
+
+What still holds with the bridge:
+
+- If the bridge stops, both values go stale and the motion gate closes.
+- A person can block all motion by hand: `ros2 param set /lifecycle_bridge state FAULT`, or `estop_pressed true`.
+- Unknown state names are refused.
+
+The bridge is for the laboratory only. It ends when the PMU delivers the lifecycle state and the emergency-stop signal; removing it without a replacement leaves the motion gate closed.
 
 ## Fault Contract
 

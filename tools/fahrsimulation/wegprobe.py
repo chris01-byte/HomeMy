@@ -1,0 +1,629 @@
+"""Viele Fahrten in einer Minute: echter Planer, echte Türregel, echte Schutzregel, Regler und Roboter als Rechenmodell.
+
+Aufruf: python3 wegprobe.py <welt.json> [--fahrten 40] [--saat 1] [--kerne 4] [--ausfuehrlich]
+
+Mit --physik fährt der Roboter aus der 3D-Simulation: mit Reifen, Stützrollen und Schwellen, etwa zehnmal langsamer.
+
+Dazu eine verzogene Karte, eine ungenaue Ortung und Laserrauschen. Türklinken sieht der Unitree L2 (hier: wenige ungenaue
+Punkte), und seine Haltezonen halten davor an. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und die Takte von Nav2
+fehlen. Gedacht, um in Sekunden zu sehen, WO ein Weg klemmt, bevor die langen Fahrten laufen.
+"""
+import argparse
+import collections
+import json
+import math
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+QUELLE = Path(__file__).resolve().parents[2] / "src"
+for paket in ("homemy_navigation", "homemy_simulation", "homemy_lidar_bringup", "homemy_motion_gate", "homemy_l2"):
+    sys.path.insert(0, str(QUELLE / paket))
+if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung der Pakete, zum Vergleichen
+    sys.path.insert(0, os.environ["WEGPROBE_VERSUCH"])
+from homemy_l2.zones import AXLE, zones  # noqa: E402
+from homemy_lidar_bringup.scan_grid import smooth_near  # noqa: E402
+from homemy_motion_gate.protection_core import FootprintGuard, Outline  # noqa: E402
+from homemy_navigation.door_path import DoorPath, WayBack  # noqa: E402
+from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
+from homemy_simulation.home import Home, clear_opening  # noqa: E402
+from homemy_simulation.world import FloorPlanWorld, RobotGeometry, raycast  # noqa: E402
+
+GEOMETRIE = yaml.safe_load((QUELLE / "homemy_description/config/geometry.yaml").read_text())
+NAV2 = yaml.safe_load((QUELLE / "homemy_navigation/config/nav2.yaml").read_text())
+TOR = yaml.safe_load((QUELLE / "homemy_motion_gate/config/motion_gate.yaml").read_text())["motion_gate"]["ros__parameters"]
+REGLER = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
+GENAU = NAV2["controller_server"]["ros__parameters"]["Door"]                  # für enge Türen
+DURCH = NAV2["controller_server"]["ros__parameters"]["Through"]               # zwischen Pfosten und neben dem Blatt
+UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # solange die Stützrollen auf einer Schwelle sein können
+UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
+LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
+L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
+STRAHLEN, SCHRITT, KASTEN = 1080, 0.05, 0.05
+# So lange rechnet die Türregel an einer Antwort, und so lange braucht ein Fahrbefehl bis zum Rad, in Schritten. Ohne das sah
+# diese Rechnung nicht, dass der L2 den Roboter mit einem zu trägen Bogen in jeder zweiten engen Tür anhielt (24.12.2026).
+ANTWORT, BEFEHL = (2, 7), 4
+# So oft je Sekunde und so weit (m) springt die Ortung, während er fährt. Mit dem Wandern dazwischen sind das 1,7 cm Streuung je
+# Achse, wie in 104 Fahrten der ganzen Software; dort sprang sie bei 3 % der Antworten über 2 cm, einmal 6,4 cm zwischen den Pfosten.
+SPRUENGE = 0.27, 0.0092
+# So oft zeigt ein Blick des L2 eine Klinke nicht, obwohl sie da ist, und so oft beginnt damit eine Zeit von 5 bis 12 s, in der er
+# sie gar nicht zeigt: 4 von 15 Blicken in Fahrten der ganzen Software, einmal 10 s lang (24.12.2026). Solange sie hier jeder
+# Blick zeigte, fiel nicht auf, dass die Türregel sie zu leicht vergaß.
+UEBERSEHEN = 0.20, 0.05
+# So oft meldet er das ganze Türblatt als vorstehend, weil ihm in dem Augenblick die Radlage oder ein frischer Blick des kleinen
+# Lasers fehlt: auf langsamen Rechnern bis zu 30-mal in einer Minute. Die gemerkte Klinke wuchs dadurch von 13 auf 44 cm.
+GANZES_BLATT = 0.15
+# An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
+ANHALTEN = 0.0
+WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
+G = np.abs(np.degrees(WINKEL))
+SICHT = ~(((G > 71.5) & (G < 77.5)) | ((G > 125.5) & (G < 139.5)) | ((G > 156.0) & (G < 161.5)))
+
+
+def lagen(p, x, y, g):
+    """Punkte aus dem Rahmen einer Lage in den darüber."""
+    c, s = math.cos(g), math.sin(g)
+    p = np.asarray(p, dtype=float)
+    return np.stack([x + c * p[..., 0] - s * p[..., 1], y + s * p[..., 0] + c * p[..., 1]], axis=-1)
+
+
+def dicht(weg, schritt=0.02):
+    w = np.asarray(weg, dtype=float)
+    lauf = np.r_[0.0, np.cumsum(np.hypot(*np.diff(w, axis=0).T))]
+    gut = np.r_[True, np.diff(lauf) > 1e-9]
+    t = np.append(np.arange(0.0, lauf[-1], schritt), lauf[-1])
+    return np.stack([np.interp(t, lauf[gut], w[gut, i]) for i in (0, 1)], axis=1)
+
+
+def rand(vieleck, abstand):
+    return np.vstack([a + (b - a) * np.linspace(0, 1, max(2, int(np.hypot(*(b - a)) / abstand)), endpoint=False)[:, None]
+                      for a, b in zip(vieleck, np.roll(vieleck, -1, axis=0))])
+
+
+class Wohnung:
+    """Grundriss auf Laserhöhe, dazu Räume mit Fahrzielen."""
+
+    def __init__(self, datei, tuerbreite=None, physik=False, rollen=None):
+        daten = json.loads(Path(datei).read_text())
+        self.daten, self.rollen = daten if physik else None, rollen
+        if tuerbreite:                                              # die engen Türen von zuhause_2 auf ein anderes Maß
+            for t in daten["doors"]:
+                if t["name"] == "Küchentür":
+                    t["box"][2] = 1.68 - tuerbreite
+                if t["name"] == "Badtür":
+                    t["box"][3] = 3.33 + tuerbreite
+        geo = RobotGeometry.from_yaml_dict(GEOMETRIE)
+        if daten.get("format") == 2:
+            heim = Home(daten)
+            plan = heim.floor_plan(GEOMETRIE["lidar"]["z"] if "lidar" in GEOMETRIE and "z" in GEOMETRIE["lidar"] else 0.164)
+            self.welt = FloorPlanWorld(geo, daten["start"], plan["rooms"], plan["doors"], plan["furniture"])
+            self.ziele = {k: tuple(r["ziel"]) for k, r in daten["rooms"].items() if "ziel" in r}
+        else:
+            self.welt = FloorPlanWorld.from_file(str(datei), geo)
+            self.ziele = {"wohnzimmer": (3.0, 1.0, math.pi), "kueche": (6.2, 0.6, 0.0), "schlafzimmer": (8.3, 2.2, 0.0)}
+        self.kisten = np.array([[*b.min(0), *b.max(0)] for b in self.welt.obstacles])
+        self.klinken = np.array([b[:4] for k in daten.get("bodies", []) if k["name"] == "Türklinken" for b in k["boxes"]]).reshape(-1, 4)
+        # Der L2 sieht sie mit seinem Rauschen bis zu 0,5 cm größer; hier in der Mitte davon.
+        self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0 - 0.0025, y1 + 0.0025)]).reshape(-1, 2)
+        self.verdeckt = {}                                          # je Klinke: von wann bis wann der L2 sie nicht zeigt
+        self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
+
+    def physik(self, x, y, g):
+        """Der Roboter der 3D-Simulation mit der Achse bei x, y, oder nichts."""
+        if self.daten is None:
+            return None
+        from homemy_simulation import mujoco_world
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump(self.daten, f)
+            f.flush()
+            with tempfile.NamedTemporaryFile("w", suffix=".yaml") as gewicht:
+                modell = yaml.safe_load((QUELLE / "homemy_simulation/config/mass_model.yaml").read_text())
+                yaml.safe_dump(dict(modell, casters_mm=self.rollen or modell["casters_mm"]), gewicht)
+                gewicht.flush()
+                return mujoco_world.load(f.name, str(QUELLE / "homemy_description/config/geometry.yaml"), gewicht.name, start=[x, y, g])
+
+    def abstand(self, punkte, kisten=None):
+        """Kleinster Abstand der Punkte zu irgendetwas; 0 bei Berührung."""
+        p, k = punkte[:, None, :], (self.kisten if kisten is None else kisten)[None]
+        aussen = np.maximum(np.maximum(k[..., :2] - p, p - k[..., 2:]), 0.0)
+        return float(np.sqrt((aussen ** 2).sum(-1)).min())
+
+    def scan(self, x, y, g, rng, rauschen=0.01):
+        """Punkte relativ zur Achse, wie der STL-27L sie nach Maske und Glättung liefert."""
+        r = raycast(self.welt.obstacles, lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0)
+        r = smooth_near(np.where(r < 11.9, r + rng.normal(0.0, rauschen, STRAHLEN), np.nan).astype(np.float32))
+        gut = SICHT & np.isfinite(r) & (r > 0.05)
+        return np.stack([LIDAR[0] + r[gut] * np.cos(WINKEL[gut]), r[gut] * np.sin(WINKEL[gut])], axis=1)
+
+
+    def l2(self, x, y, g, rng, t):
+        """Was der Filter des L2 von den Klinken als vorstehend meldet, relativ zur Achse: 1 bis 6 Punkte je sichtbarer Klinke.
+
+        Hinter dem Roboter verdeckt der Turm die Sicht."""
+        auge, aus = lagen(np.array(L2), x, y, g), [np.empty((0, 2))]
+        for nummer, (x0, x1, y0, y1) in enumerate(self.klinken):
+            weg = np.array([(x0 + x1) / 2, (y0 + y1) / 2]) - auge
+            fern = math.hypot(*weg)
+            bis = self.verdeckt.get(nummer, (0.0, 0.0))
+            if not bis[0] <= t < bis[1] and rng.random() < UEBERSEHEN[1]:
+                bis = self.verdeckt[nummer] = t, t + rng.uniform(5.0, 12.0)
+            if bis[0] <= t < bis[1] or rng.random() < UEBERSEHEN[0] or math.cos(math.atan2(weg[1], weg[0]) - g) < -0.2:
+                continue
+            if fern < 3.0 and raycast(self.welt.obstacles, auge, np.array([math.atan2(weg[1], weg[0])]), 4.0)[0] > fern - 0.02:
+                n = rng.integers(1, 7)
+                aus.append(np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1) + rng.normal(0.0, 0.007, (n, 2)))
+        p = np.vstack(aus) - (x, y)
+        c, s = math.cos(g), math.sin(g)
+        p = p @ np.array([[c, -s], [s, c]])
+        if rng.random() < GANZES_BLATT:
+            alles = self.scan(x, y, g, rng)
+            p = np.vstack([p, alles[np.hypot(alles[:, 0], alles[:, 1]) < 1.6] + rng.normal(0.0, 0.005, (int((np.hypot(alles[:, 0], alles[:, 1]) < 1.6).sum()), 2))])
+        return p
+
+
+    @staticmethod
+    def strahlen(punkte):
+        """(Winkel, Entfernungen) aus den Punkten eines Bildes, wie sie der Laser selbst misst."""
+        p, r = punkte - np.array(LIDAR), np.full(STRAHLEN, np.nan)
+        r[np.round((np.arctan2(p[:, 1], p[:, 0]) - WINKEL[0]) / (WINKEL[1] - WINKEL[0])).astype(int) % STRAHLEN] = np.hypot(p[:, 0], p[:, 1])
+        return WINKEL, r
+
+
+class Verzug:
+    """Wie die gespeicherte Karte neben der Wohnung liegt: etwas gedreht und um wenige Zentimeter gewellt."""
+
+    def __init__(self, rng, start):
+        self.start, self.dreh = np.array(start[:2]), math.radians(rng.normal(0.0, 1.0))
+        self.welle = [(rng.normal(0.0, 0.015, 2), rng.uniform(0.6, 1.4, 2) * rng.choice([-1, 1], 2), rng.uniform(0, 6.28)) for _ in range(3)]
+
+    def karte(self, p):
+        p = np.asarray(p, dtype=float)
+        q = lagen(p - self.start, 0.0, 0.0, self.dreh)
+        return q + sum(a * np.sin((p * k).sum(-1, keepdims=True) + f) for a, k, f in self.welle)
+
+
+class Halt:
+    """Ein absichtlicher Halt an einer engen Tür, wie ihn der Riegel des L2 macht. Jeder zweite sperrt auch rückwärts."""
+
+    def __init__(self, wohnung, rng):
+        self.rng, self.tueren = rng, [t for t in wohnung.tueren if max(t[1] - t[0], t[3] - t[2]) < 0.75]
+        self.tuer, self.stelle, self.dauer, self.auch_zurueck, self.seit = None, None, 0.0, False, None
+
+    def haelt(self, t, x, y, v):
+        for tuer in self.tueren:
+            x0, x1, y0, y1 = tuer
+            laengs = x - (x0 + x1) / 2 if x1 - x0 < y1 - y0 else y - (y0 + y1) / 2
+            if math.hypot(x - (x0 + x1) / 2, y - (y0 + y1) / 2) > 1.0:
+                self.tuer = None if self.tuer is tuer else self.tuer
+                continue
+            if self.tuer is not tuer:                                   # er kommt gerade erst in ihre Nähe
+                self.tuer, self.her, self.seit = tuer, math.copysign(1.0, laengs), None
+                self.stelle = self.rng.uniform(-0.5, 0.8) if self.rng.random() < ANHALTEN else 9.9
+                self.dauer, self.auch_zurueck = self.rng.uniform(1.0, 20.0), self.rng.random() < 0.5
+            if self.seit is None and -self.her * laengs >= self.stelle:
+                self.seit = t
+            return self.seit is not None and t - self.seit < self.dauer and (v >= 0.0 or self.auch_zurueck)
+        return False
+
+
+class Planer:
+    """map_server und planner_server von Nav2 mit den echten Einstellungen, auf einer Karte aus dem Grundriss."""
+
+    def __init__(self, wohnung, verzug, rng, domain, werte):
+        os.environ["ROS_DOMAIN_ID"] = str(domain)
+        import rclpy
+        import rclpy.signals
+        from nav2_msgs.action import ComputePathToPose
+        from rclpy.action import ActionClient
+        self.rclpy, self.art = rclpy, ComputePathToPose
+        self.ordner = tempfile.TemporaryDirectory(prefix="wegprobe-")
+        ecken = []
+        for x0, y0, x1, y1 in wohnung.kisten:
+            ecken.append(rand(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), 0.01))
+        p = np.vstack(ecken)
+        raeume = list(wohnung.welt.rooms.values()) + wohnung.tueren
+        nah = np.zeros(len(p), dtype=bool)
+        for x0, x1, y0, y1 in raeume:                       # nur was ein Raum oder eine Tür zeigt, steht in der Karte
+            nah |= (p[:, 0] > x0 - 0.012) & (p[:, 0] < x1 + 0.012) & (p[:, 1] > y0 - 0.012) & (p[:, 1] < y1 + 0.012)
+        waende = verzug.karte(p[nah]) + rng.normal(0.0, 0.004, (int(nah.sum()), 2))
+        self.null = waende.min(0) - 0.5 - rng.uniform(0, KASTEN, 2)
+        breite, hoehe = np.ceil((waende.max(0) + 0.5 - self.null) / KASTEN).astype(int)
+        bild = np.full((hoehe, breite), 205, np.uint8)
+        fein = np.arange(0.0, 1.0, KASTEN / 3)
+        for x0, x1, y0, y1 in raeume:
+            gx, gy = np.meshgrid(np.arange(x0, x1, KASTEN / 3), np.arange(y0, y1, KASTEN / 3))
+            z = ((verzug.karte(np.stack([gx.ravel(), gy.ravel()], 1)) - self.null) / KASTEN).astype(int)
+            bild[z[:, 1], z[:, 0]] = 254
+        z = ((waende - self.null) / KASTEN).astype(int)
+        anzahl = np.zeros_like(bild, dtype=int)
+        np.add.at(anzahl, (z[:, 1], z[:, 0]), 1)
+        bild[anzahl >= 2] = 0
+        del fein
+        y, x = np.nonzero(bild == 0)
+        self.waende = np.stack([self.null[0] + (x + 0.5) * KASTEN, self.null[1] + (y + 0.5) * KASTEN], 1)
+        ordner = Path(self.ordner.name)
+        (ordner / "karte.pgm").write_bytes(f"P5\n{breite} {hoehe}\n255\n".encode() + bild[::-1].tobytes())
+        (ordner / "karte.yaml").write_text(yaml.safe_dump(dict(
+            image="karte.pgm", resolution=KASTEN, origin=[float(self.null[0]), float(self.null[1]), 0.0], negate=0,
+            occupied_thresh=0.65, free_thresh=0.25, mode="trinary")))
+        p = json.loads(json.dumps(NAV2))
+        for pfad, wert in werte.items():
+            *weg, letzter = pfad.split(".")
+            ziel = p
+            for k in weg:
+                ziel = ziel.setdefault(k, {})
+            ziel[letzter] = wert
+        p["map_server"] = {"ros__parameters": {"yaml_filename": str(ordner / "karte.yaml"), "topic_name": "map", "frame_id": "map"}}
+        (ordner / "werte.yaml").write_text(yaml.safe_dump(p))
+        self.namen = p["planner_server"]["ros__parameters"]["planner_plugins"]
+        self.log = open(ordner / "log.txt", "w")
+        self.prozesse = []
+        datei = ["--ros-args", "--params-file", str(ordner / "werte.yaml")]
+        nav2 = "/opt/ros/jazzy/lib/"
+        self._los("/opt/ros/jazzy/lib/tf2_ros/static_transform_publisher", "--frame-id", "map", "--child-frame-id", "base_link")
+        self._los(nav2 + "nav2_map_server/map_server", *datei)
+        self._los(nav2 + "nav2_planner/planner_server", *datei)
+        self._los(nav2 + "nav2_lifecycle_manager/lifecycle_manager", "--ros-args", "-r", "__node:=wegprobe_lm", "-p", "autostart:=true",
+                  "-p", "node_names:=['map_server','planner_server']", "-p", "bond_timeout:=0.0")
+        rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)     # sonst rechnet ein Abbruch ohne Planer weiter
+        self.knoten = rclpy.create_node("wegprobe")
+        self.kunde = ActionClient(self.knoten, ComputePathToPose, "/compute_path_to_pose")
+        frist = time.time() + 30.0
+        erstes, zweites = list(wohnung.ziele.values())[:2]
+        while time.time() < frist and self.weg(verzug.karte(erstes[:2]), verzug.karte(zweites[:2])) is None:
+            time.sleep(0.3)
+
+    def _los(self, *befehl):
+        self.prozesse.append(subprocess.Popen(befehl, stdout=self.log, stderr=self.log, start_new_session=True))
+
+    def weg(self, von, nach):
+        for name in self.namen:
+            ziel = self.art.Goal(use_start=True, planner_id=name)
+            for lage, q in ((ziel.start, von), (ziel.goal, nach)):
+                lage.header.frame_id = "map"
+                lage.pose.position.x, lage.pose.position.y, lage.pose.orientation.w = float(q[0]), float(q[1]), 1.0
+            f = self.kunde.send_goal_async(ziel)
+            self.rclpy.spin_until_future_complete(self.knoten, f, timeout_sec=3.0)
+            griff = f.result()
+            if griff is None or not griff.accepted:
+                return None
+            r = griff.get_result_async()
+            self.rclpy.spin_until_future_complete(self.knoten, r, timeout_sec=3.0)
+            if r.result() is not None and len(r.result().result.path.poses) > 2:
+                return np.array([[q.pose.position.x, q.pose.position.y] for q in r.result().result.path.poses])
+        return None
+
+    def ende(self):
+        for p in self.prozesse:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        self.knoten.destroy_node()
+        self.rclpy.shutdown()
+        self.log.close()
+        self.ordner.cleanup()
+
+
+def dahinter(a, b):
+    """Die Lage b (x, y, Winkel), die im Rahmen a angegeben ist, dort angegeben, wo auch a angegeben ist."""
+    c, s = math.cos(a[2]), math.sin(a[2])
+    return a[0] + c * b[0] - s * b[1], a[1] + s * b[0] + c * b[1], a[2] + b[2]
+
+
+def radrahmen(karte, rad):
+    """Wo auf der Karte die Radmessung beginnt, wenn beide dieselbe Lage nennen."""
+    g = karte[2] - rad[2]
+    x, y, _ = dahinter((0.0, 0.0, g), rad)
+    return karte[0] - x, karte[1] - y, g
+
+
+def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, abstand=None, rutschen=(0.0, 0.0), wandern_mal=1.0):
+    """Eine Fahrt. Gibt zurück: angekommen, Anläufe, kleinster Abstand, Klemmstellen, Türversatz, Dauer.
+
+    rutschen: Streuung (m, rad), um die eine Schwelle den Roboter versetzt, ohne dass die Räder es merken.
+    """
+    u, arme = GEOMETRIE["base_outline"], GEOMETRIE["hanging_arms"]
+    abstand = abstand or TOR["protection_margin_m"]
+    schutz = FootprintGuard(Outline(u["x_min"], u["x_max"], u["y_half"], u["corner_radius"],
+                                    (arme["x_min"], arme["x_max"], arme["y_outer"])), abstand,
+                            TOR["protection_horizon_s"], min_lookahead_m=TOR["protection_min_lookahead_m"],
+                            min_points=TOR["protection_min_points"])
+    umriss, fein = rand(UMRISS, 0.015), rand(UMRISS, 0.01)
+    arm = rand(np.array([[arme["x_min"], arme["y_outer"]], [arme["x_max"], arme["y_outer"]], [arme["x_max"], -arme["y_outer"]],
+                         [arme["x_min"], -arme["y_outer"]]]), 0.015)
+    zelle = NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"]
+    versatz = rng.uniform(0, zelle, 2)
+    fehler = np.r_[rng.normal(0.0, 0.012, 2), math.radians(rng.normal(0.0, 0.4))]
+    unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
+    for _ in range(50):                                                 # nicht näher als 5 cm an etwas: dorthin fährt er selbst nie
+        x, y, g = von[0] + rng.uniform(-0.12, 0.12), von[1] + rng.uniform(-0.12, 0.12), von[2] + rng.uniform(-0.3, 0.3)
+        if wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05:
+            break
+    ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
+    regel, zurueck, raeder = None, WayBack(), SpinWatch()
+    if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
+        regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2)
+        regel.with_l2 = len(wohnung.klinken) > 0
+    v = w = 0.0
+    kleinster, klemmen, spur, t = 9.0, [], [], 0.0
+    rad = x, y, g                                                       # Lage laut Rädern
+    rahmen = None                                                       # wo sie bei der letzten Antwort auf der Karte begann
+    wohnung.verdeckt.clear()
+    offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
+    vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
+    halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
+    halt = Halt(wohnung, rng) if ANHALTEN else None
+
+    def richtung(weg):
+        """Wohin der Regler auf diesem Weg gerade zielt."""
+        i = int(np.hypot(weg[:, 0] - kx, weg[:, 1] - ky).argmin())
+        fern = np.flatnonzero(np.hypot(weg[i:, 0] - kx, weg[i:, 1] - ky) >= 0.30)
+        q = weg[i + fern[0]] if len(fern) else weg[-1]
+        return math.atan2(q[1] - ky, q[0] - kx)
+
+    def geglaubt():
+        k = verzug.karte(np.array([x, y])) + fehler[:2] + wandern[:2]
+        return k[0], k[1], g + verzug.dreh + fehler[2] + wandern[2]
+
+    def lenkt():
+        """Von wo aus der Regler dem Weg folgt. Nahe einer engen Tür zählen seit der letzten Antwort nur die Räder."""
+        return dahinter(rahmen, rad) if rahmen and (getattr(regel, "precise", False) or zurueck.going) else geglaubt()
+
+    for anlauf in range(1, 4):
+        raeder.reset()
+        roh = planer.weg(geglaubt()[:2], ziel)
+        if roh is None:
+            klemmen.append(("kein Weg", round(x, 2), round(y, 2)))
+            t += 3.0
+            continue
+        if regel:
+            regel.set_path(roh, geglaubt()[:2])
+        p, i, stand, naechster, gesperrt, wartet = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0
+        while t < frist:
+            vorhin.append((geglaubt(), (x, y, g), rad))
+            if t >= naechster:                                          # Laser und Türregel einmal je Sekunde
+                (kx, ky, kg), (ex, ey, eg), raeder_da = vorhin[-min(len(vorhin), 1 + int(rng.integers(*ANTWORT)))]     # als sie zu rechnen begann
+                naechster, ort, sagte, rahmen = t + 1.0, (kx, ky), rahmen, radrahmen((kx, ky, kg), raeder_da)
+                if regel and sagte and not zurueck.stood and regel.put_right(dahinter(sagte, raeder_da), (kx, ky, kg)):
+                    zurueck.put_right(dahinter(sagte, raeder_da), (kx, ky, kg))
+                punkte = lagen(wohnung.scan(ex, ey, eg, rng), kx, ky, kg)
+                if regel:
+                    regel.look((kx, ky), punkte, abs(w) > 0.10)
+                    if abs(w) < 0.10 and len(wohnung.klinken):
+                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg), punkte)
+                    alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
+                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late)
+                    if zurueck.going and not ging:
+                        raeder.reset()
+                    if ging and rueck is None:
+                        regel.start_again()
+                        p = dicht(regel.result((kx, ky, kg), punkte))
+                    if t - stand[0] < 100.0 and len(spur) > 5:
+                        d = richtung(p) - richtung(alt)
+                        spruenge.append(abs(math.degrees(math.atan2(math.sin(d), math.cos(d)))))
+                kx, ky, kg = lenkt()
+                i = int(np.hypot(p[:, 0] - kx, p[:, 1] - ky).argmin())
+            kx, ky, kg = vorhin[-1][0]
+            if math.hypot(kx - ziel[0], ky - ziel[1]) < 0.15:
+                return True, anlauf, kleinster, klemmen, spur, t, spruenge
+            kx, ky, kg = lenkt()
+            zurueck.drive(t, *rad)
+            if zurueck.going and len(rueck) > 1:                        # rückwärts auf der eigenen Spur, der Regler zielt 0,20 m voraus
+                hinten = rueck[int(np.hypot(rueck[:, 0] - kx, rueck[:, 1] - ky).argmin()):]
+                hinten = hinten[min(len(hinten) - 1, int(np.searchsorted(np.hypot(hinten[:, 0] - kx, hinten[:, 1] - ky), 0.20)))]
+                dx, dy = hinten[0] - kx, hinten[1] - ky
+                vorn, quer = math.cos(kg) * dx + math.sin(kg) * dy, -math.sin(kg) * dx + math.cos(kg) * dy
+                k = 2 * quer / max(vorn * vorn + quer * quer, 1e-6)
+                vs, ws = (-0.05, max(-0.25, min(0.25, -0.05 * k))) if vorn < -0.01 else (0.0, 0.0)
+                rueckwaerts += 1
+            R = REGLER if not getattr(regel, "precise", False) else UEBER if regel.over and math.dist(ort, (kx, ky)) < regel.over_for else DURCH if regel.inside else GENAU
+            i += int(np.hypot(p[i:i + 60, 0] - kx, p[i:i + 60, 1] - ky).argmin())
+            j = i
+            while j < len(p) - 1 and math.hypot(p[j, 0] - kx, p[j, 1] - ky) < R["lookahead_dist"]:
+                j += 1
+            dx, dy = p[j] - (kx, ky)
+            vorn, quer = math.cos(kg) * dx + math.sin(kg) * dy, -math.sin(kg) * dx + math.cos(kg) * dy
+            a = math.atan2(quer, vorn)
+            if zurueck.going:
+                pass
+            elif raeder.spinning and regel:                             # wie der Knoten: Der Weg endet hier
+                vs = ws = 0.0
+            elif getattr(regel, "waiting", "") and math.hypot(*(p[-1] - (kx, ky))) < 0.15:
+                ende = p[-1] - p[max(0, len(p) - 3)]                    # vor der Tür: zur Tür drehen, messen, notfalls warten
+                a = math.atan2(ende[1], ende[0]) - kg
+                a = math.atan2(math.sin(a), math.cos(a))
+                vs, ws, wartet = 0.0, math.copysign(0.20, a) if abs(a) > 0.15 else 0.0, wartet + SCHRITT
+                if wartet < 40.0:                                       # am Ende dieses kurzen Wegs beginnt die Uhr des Reglers neu
+                    stand = (t, x, y)
+            elif R["use_rotate_to_heading"] and abs(a) > R["rotate_to_heading_min_angle"]:
+                vs, ws = 0.0, math.copysign(R["rotate_to_heading_angular_vel"], a)
+            else:
+                k = 2 * quer / max(vorn * vorn + quer * quer, 1e-6)
+                vs = R["desired_linear_vel"]
+                if k and R["use_regulated_linear_velocity_scaling"] and abs(1 / k) < R["regulated_linear_scaling_min_radius"]:
+                    vs = max(min(vs, R["regulated_linear_scaling_min_speed"]), vs * abs(1 / k) / R["regulated_linear_scaling_min_radius"])
+                ws = vs * k
+            ws = max(-0.25, min(0.25, ws))
+            v += max(-0.30 * SCHRITT, min(0.12 * SCHRITT, vs - v)) if vs >= 0.0 else max(-0.12 * SCHRITT, min(0.30 * SCHRITT, vs - v))
+            w += (lambda d: max(-d, min(d, ws - w)))((0.60 if abs(ws) < abs(w) else 0.30) * SCHRITT)
+            unterwegs.append((v, w))
+            fahr, dreh = unterwegs.popleft()
+            if int(round(t / SCHRITT)) % 2 == 0:                          # Schutzregel und Kollisionsprüfung mit 10 Hz
+                sicht = wohnung.scan(x, y, g, rng)
+                neben = regel.side_margin(dahinter(rahmen, rad), zurueck.going) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
+                davor = raeder.spinning
+                if echt is not None and raeder.look(*rad, *wohnung.strahlen(sicht), LIDAR[0]) and not davor:
+                    zurueck.spun(raeder.since)
+                    klemmen.append(("Räder drehen durch", round(x, 3), round(y, 3), round(math.degrees(g), 1)))
+                frei = schutz.check(v, w, sicht, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
+                wer = "" if frei else "Freigabe"
+                if frei and len(wohnung.klinken) and (abs(v) > 0.001 or abs(w) > 0.001):        # die Haltezonen des L2
+                    zone = next((z for z in HALTEZONEN if z.linear[0] <= v <= z.linear[1] + 1e-6 and z.turning[0] <= w <= z.turning[1]), HALTEZONEN[-1])
+                    c, s, d = math.cos(g), math.sin(g), wohnung.klinkenpunkte - (x, y)
+                    d = np.stack([c * d[:, 0] + s * d[:, 1] + AXLE, -s * d[:, 0] + c * d[:, 1]], 1)
+                    if neben is None:                                   # ohne die Meldung der Türregel bewacht er auch Pfosten und Blatt
+                        d = np.vstack([d, sicht + (AXLE, 0.0)])
+                    frei = zone.holds(*d.T).sum() < 2
+                    wer = "" if frei else "L2"
+                if halt and halt.haelt(t, x, y, v):
+                    frei, wer = False, "Absicht"
+                nahe = sicht[np.hypot(sicht[:, 0], sicht[:, 1]) < 0.8]
+                belegt = set(map(tuple, np.floor((lagen(nahe, x, y, g) + versatz) / zelle).astype(int)))
+                for s in (0.35, 0.7, 1.0) if R["use_collision_detection"] else ():
+                    q = (v * s * math.cos(w * s / 2), v * s * math.sin(w * s / 2), w * s)
+                    if any(tuple(c) in belegt for c in np.floor((lagen(lagen(fein, *q), x, y, g) + versatz) / zelle).astype(int)):
+                        frei = False
+                        break
+                if not frei and wer:
+                    halte[wer + " mal"] += gesperrt == 0.0
+                    halte[wer + " s"] += 2 * SCHRITT
+                gesperrt = 0.0 if frei else gesperrt + 2 * SCHRITT
+            if gesperrt > 0.0:
+                fahr = dreh = v = w = 0.0
+                unterwegs = collections.deque([(0.0, 0.0)] * BEFEHL)
+            rad = rad[0] + fahr * math.cos(rad[2]) * SCHRITT, rad[1] + fahr * math.sin(rad[2]) * SCHRITT, rad[2] + dreh * SCHRITT
+            laut_raedern = np.array([x + fahr * math.cos(g) * SCHRITT, y + fahr * math.sin(g) * SCHRITT, g + dreh * SCHRITT])
+            if echt is None:
+                x, y, g = laut_raedern
+            else:
+                echt.integrate_span((fahr, dreh), SCHRITT)
+                if echt.collision and kleinster > 0.0:                      # auch ein Arm, den eine Schwelle zur Seite neigt
+                    klemmen.append(("berührt: " + echt.touched, round(x, 3), round(y, 3), round(math.degrees(g), 1)))
+                    kleinster = 0.0
+                x, y, g = echt.pose[:3]
+                g = laut_raedern[2] + math.remainder(g - laut_raedern[2], 2 * math.pi)
+                # Die Ortung glaubt den Rädern und findet einen Fehler erst auf dem nächsten Stück Weg.
+                fehler = (fehler + laut_raedern - (x, y, g)) * math.exp(-abs(fahr) * SCHRITT / 0.3)
+            t += SCHRITT
+            wandern += rng.normal(0.0, 1.0, 3) * unruhe * math.sqrt(2 * SCHRITT / 8.0) - wandern * SCHRITT / 8.0
+            if abs(fahr) + abs(dreh) > 0.001 and rng.random() < SPRUENGE[0] * SCHRITT:
+                wandern[:2] += rng.laplace(0.0, wandern_mal * SPRUENGE[1], 2)
+            if rutschen[0] > 0.0:
+                fehler *= 1.0 - SCHRITT / 3.0                               # die Ortung findet es nach und nach
+                for d in list(offen):
+                    if d[0] <= x <= d[1] and d[2] <= y <= d[3]:
+                        offen.remove(d)
+                        quer, dg = rng.normal(0.0, rutschen[0]), rng.normal(0.0, rutschen[1])
+                        x, y, g = x - quer * math.sin(g), y + quer * math.cos(g), g + dg
+                        fehler -= np.array([-quer * math.sin(g + verzug.dreh), quer * math.cos(g + verzug.dreh), dg])
+            if int(round(t / SCHRITT)) % 4 == 0:
+                kleinster = min(kleinster, wohnung.abstand(lagen(umriss, x, y, g)))
+                if len(wohnung.klinken):
+                    kleinster = min(kleinster, wohnung.abstand(lagen(arm, x, y, g), wohnung.klinken[:, [0, 2, 1, 3]]))
+                spur.append((x, y, g))
+            if math.hypot(x - stand[1], y - stand[2]) > 0.10:
+                stand = (t, x, y)
+            if gesperrt > 12.0 or t - stand[0] > 25.0:
+                art = "gesperrt" if gesperrt > 12.0 else "wartet: " + regel.waiting if wartet > 10.0 else "kein Fortschritt"
+                klemmen.append((art, round(x, 3), round(y, 3), round(math.degrees(g), 1)))
+                t += 3.0
+                break
+        else:
+            break
+    return False, 3, kleinster, klemmen, spur, t, spruenge
+
+
+def tuerversatz(wohnung, spur):
+    """Versatz der Achse zur wahren Türmitte in cm, je Durchfahrt."""
+    s, aus = np.array(spur).reshape(-1, 3), []
+    for x0, x1, y0, y1 in wohnung.tueren:
+        quer = x1 - x0 < y1 - y0
+        l, q = (s[:, 0], s[:, 1]) if quer else (s[:, 1], s[:, 0])
+        wand, mitte, halb = ((x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2) if quer else ((y0 + y1) / 2, (x0 + x1) / 2, (x1 - x0) / 2)
+        for i in np.flatnonzero(np.diff(np.sign(l - wand)) != 0):
+            if abs(q[i] - mitte) < halb:
+                aus.append(100 * float(q[i] - mitte))
+    return aus
+
+
+def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
+          sekunden=math.inf, wandern=1.0, physik=False, rollen=None):
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
+    rng, ende = np.random.default_rng(saat), time.time() + sekunden
+    wohnung = Wohnung(datei, tuer, physik, rollen)
+    verzug = Verzug(rng, wohnung.welt.start)
+    planer = Planer(wohnung, verzug, rng, domain, werte)
+    aus = []
+    try:
+        if von:
+            wohnung.ziele["Start"] = von
+        paare = [(a, b) for a in wohnung.ziele for b in wohnung.ziele if a != b and b != "Start" and (not von or a == "Start") and nach in (None, b)
+                 and (not nur or a in nur or b in nur)]
+        for k in range(anzahl):
+            if time.time() > ende:
+                break
+            a, b = paare[(k + saat) % len(paare)]
+            r = fahren(wohnung, planer, verzug, rng, wohnung.ziele[a], wohnung.ziele[b], tuerweg, abstand=abstand, rutschen=rutschen, wandern_mal=wandern)
+            aus.append(dict(von=a, nach=b, an=r[0], anlaeufe=r[1], abstand=round(100 * r[2], 1), klemmen=r[3], tueren=tuerversatz(wohnung, r[4]), dauer=round(r[5]),
+                            sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
+            print("#" + json.dumps(aus[-1], ensure_ascii=False), flush=True)
+    finally:
+        planer.ende()
+    return aus
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("welt")
+    a.add_argument("--fahrten", type=int, default=40)
+    a.add_argument("--saat", type=int, default=1)
+    a.add_argument("--kerne", type=int, default=4)
+    a.add_argument("--sekunden", type=float, default=50.0, help="danach beginnt keine neue Fahrt mehr")
+    a.add_argument("--werte", default="{}", help='JSON, zum Beispiel {"global_costmap.global_costmap.ros__parameters.robot_radius": 0.32}')
+    a.add_argument("--von", help="x,y,Blickrichtung in Grad")
+    a.add_argument("--nach", help="Raum")
+    a.add_argument("--nur", default="", help="nur Fahrten von oder zu diesen Räumen, zum Beispiel kueche,bad")
+    a.add_argument("--tuer", type=float, help="lichte Weite der engen Türen in zuhause_2, m")
+    a.add_argument("--abstand", type=float, help="Schutzabstand der Bewegungsfreigabe NUR in dieser Rechnung, m")
+    a.add_argument("--kasten", type=float, default=0.05, help="Kästchengröße der Karte, m")
+    a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
+    a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
+    a.add_argument("--anhalten", type=float, default=0.0, help="an so vielen engen Türen (0 bis 1) hält ihn etwas 1 bis 20 s lang fest")
+    a.add_argument("--physik", action="store_true", help="mit Reifen, Stützrollen und Schwellen; braucht MuJoCo")
+    a.add_argument("--rollen", type=lambda s: [float(v) for v in s.split(",")],
+                   help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
+    a.add_argument("--ohne-tuerweg", action="store_true")
+    a.add_argument("--ausfuehrlich", action="store_true")
+    a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
+    args = a.parse_args()
+    KASTEN, ANHALTEN = args.kasten, args.anhalten
+    if args.teil is not None:
+        start = [float(v) for v in args.von.split(",")] if args.von else None
+        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
+              start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
+              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen)
+        sys.exit(0)
+    je = max(1, args.fahrten // args.kerne)
+    umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    laeufe = [subprocess.Popen([sys.executable, __file__, *[s for s in sys.argv[1:] if s != "--ausfuehrlich"], "--fahrten", str(je), "--teil", str(k)],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=umgebung) for k in range(args.kerne)]
+    alle = []
+    for lauf in laeufe:
+        text, _ = lauf.communicate()
+        alle += [json.loads(z[1:]) for z in text.splitlines() if z.startswith("#")]
+        if lauf.returncode:
+            print(text[-1500:])
+    if not alle:
+        sys.exit("keine Fahrt gelungen")
+    versatz = np.abs([v for f in alle for v in f["tueren"]] or [0.0])
+    print(f"{Path(args.welt).stem}: {sum(f['an'] for f in alle)} von {len(alle)} angekommen, {sum(f['an'] and f['anlaeufe'] == 1 for f in alle)} im ersten Anlauf; "
+          f"{sum(f['abstand'] <= 0.05 for f in alle)} mit Berührung, kleinster Abstand {min(f['abstand'] for f in alle):.1f} cm, Median {np.median([f['abstand'] for f in alle]):.1f} cm; "
+          f"{len(versatz)} Türen, im Mittel {versatz.mean():.1f} cm neben der Mitte, größter {versatz.max():.1f} cm")
+    print(f"   Wegsprünge über 15 Grad: {sum(f['spruenge'] for f in alle)} in {sum(f['spruenge'] > 0 for f in alle)} Fahrten, größter {max(f['sprung'] for f in alle)} Grad; Dauer im Median {np.median([f['dauer'] for f in alle]):.0f} s")
+    halte = sum((collections.Counter(f["halte"]) for f in alle), collections.Counter())
+    print("   Angehalten:", ", ".join(f"{wer} {halte[wer + ' mal']:.0f}-mal, zusammen {halte[wer + ' s']:.0f} s" for wer in ("Freigabe", "L2")))
+    orte = collections.Counter((k[0], round(k[1] * 2) / 2, round(k[2] * 2) / 2) for f in alle for k in f["klemmen"])
+    for (art, x, y), n in orte.most_common(8):
+        print(f"   {n}-mal {art} bei x {x} y {y}")
+    if args.ausfuehrlich:
+        for f in alle:
+            if f["klemmen"] or not f["an"]:
+                print("  ", f)

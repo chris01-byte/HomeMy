@@ -1,0 +1,98 @@
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1716);--ink:light-dark(#10211f,#e6efec);--leise:light-dark(#54706c,#93aba7);
+--feld:light-dark(#eef3f1,#142523);--linie:light-dark(#d3deda,#24403c);--petrol:light-dark(#0b5a57,#5cc4ba);--orange:#ff6a2b;--rot:light-dark(#c22626,#ff7b70);
+--gut:light-dark(#0b6b4f,#5fd0a5);--stl:#ff4b55;--l2:#35bdf2;--nacht:#0d2422}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+button,summary,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#app{height:100%;display:grid;grid-template-rows:minmax(320px,58%) minmax(0,1fr)}
+#buehne{position:relative;background:var(--nacht);color:#eef6f4;overflow:hidden}
+#bild{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#buehne::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:96px;background:linear-gradient(#0d2422e6,#0d242200);pointer-events:none}
+#kopf{position:absolute;z-index:2;left:16px;right:130px;top:12px;pointer-events:none}
+h1{font-size:19px;font-weight:700;font-stretch:88%;line-height:1.1}
+#jetzt{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:1.3;color:#b9d3ce;margin-top:3px;max-width:34em}
+#jetzt i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--orange)}
+#jetzt.ruht i{background:#6f8d88}
+@media(prefers-reduced-motion:no-preference){#jetzt:not(.ruht) i{animation:puls 1.6s infinite}}
+@keyframes puls{50%{opacity:.25}}
+#laden{position:absolute;inset:auto 0 45%;text-align:center;color:#b9d3ce}
+#werte{position:absolute;z-index:2;left:16px;bottom:74px;display:flex;gap:18px;pointer-events:none;font-size:13px;color:#b9d3ce;text-shadow:0 1px 3px #06201d}
+#werte b{display:block;font-size:24px;line-height:1.05;font-weight:650;font-stretch:84%;color:#fff;font-variant-numeric:tabular-nums}
+#blick{position:absolute;z-index:3;right:12px;top:12px;display:grid;gap:6px;justify-items:end}
+#blick button,#ebenen summary{min-height:36px;padding:0 12px;border-radius:18px;background:#0d2422d9;color:#d8ebe7;font-size:14px;display:flex;align-items:center}
+#blick button[aria-pressed=true]{background:#eef6f4;color:#0d2422;font-weight:600}
+#ebenen{position:absolute;z-index:4;right:12px;top:180px}
+#ebenen summary{list-style:none;cursor:pointer;justify-self:end;width:max-content;margin-left:auto}
+#ebenen summary::-webkit-details-marker{display:none}
+#ebenen div{background:#0d2422f2;border-radius:14px;padding:8px 14px;margin-top:6px}
+#ebenen label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px;cursor:pointer}
+#ebenen input{width:20px;height:20px;accent-color:var(--orange)}
+#ebenen i{width:12px;height:12px;border-radius:3px}
+#spieler{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px 12px 10px;background:linear-gradient(#0d242200,#0d2422 45%)}
+#start{flex:none;width:46px;height:46px;border-radius:50%;background:var(--orange);display:grid;place-items:center}
+#start svg{width:24px;height:24px;fill:#1c0d05}
+#start:disabled{background:#3a5450;cursor:default}
+#leiste{flex:1;position:relative;height:44px;display:flex;align-items:center}
+#zeit{width:100%;margin:0;accent-color:var(--orange);height:44px;cursor:pointer}
+#marken{position:absolute;left:8px;right:8px;top:7px;height:5px;pointer-events:none}
+#marken i{position:absolute;width:3px;height:7px;margin-left:-1px;border-radius:2px;background:#ffd166}
+#marken i.schlecht{background:var(--stl)}
+#uhr{font-variant-numeric:tabular-nums;font-size:14px;color:#d8ebe7;white-space:nowrap}
+#tempo{flex:none;min-width:48px;border-radius:22px;background:#1b3a37;color:#e6efec;font-weight:600}
+#tafel{display:grid;grid-template-rows:auto minmax(0,1fr);border-top:1px solid var(--linie)}
+nav{display:flex;border-bottom:1px solid var(--linie);background:var(--bg)}
+nav button{flex:1;font-weight:600;color:var(--leise);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--orange)}
+[role=tabpanel]{overflow-y:auto;padding:16px 16px 40px}
+[role=tabpanel][hidden]{display:none}
+h2{font-size:18px;font-weight:700;margin:26px 0 8px}h3{font-size:14px;font-weight:600;margin:16px 0 4px;color:var(--leise)}
+#ergebnis h2{margin-top:0;font-size:22px;line-height:1.15}
+.zahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px 18px;margin-top:12px}
+.zahlen b{display:block;font-size:24px;line-height:1.1;font-weight:650;font-stretch:84%;font-variant-numeric:tabular-nums}
+.zahlen span{font-size:14px;color:var(--leise)}
+.kurve{width:100%;height:96px;display:block}
+.leer{color:var(--leise);max-width:46em}
+#liste button{width:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--linie);align-items:baseline}
+#liste button[aria-current=true] strong{color:var(--petrol)}
+#liste i{width:11px;height:11px;border-radius:50%;align-self:center;background:var(--leise)}
+#liste i.gut{background:var(--gut)}#liste i.schlecht{background:var(--rot)}
+#liste span{grid-column:2;font-size:14px;color:var(--leise)}
+#filter{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:-16px;background:var(--bg);padding:8px 0;margin-top:-8px;z-index:1}
+#filter button{min-height:36px;padding:0 14px;border-radius:18px;background:var(--feld);font-size:14px}
+#filter button[aria-pressed=true]{background:var(--petrol);color:var(--bg);font-weight:600}
+#zeilen{font:400 13px/1.45 "IBM Plex Mono",ui-monospace,Menlo,monospace}
+#zeilen li{display:grid;grid-template-columns:48px 1fr;gap:10px;padding:4px 6px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
+#zeilen li>span:first-child{color:var(--leise);font-variant-numeric:tabular-nums}
+#zeilen em{font-style:normal;color:var(--petrol)}
+#zeilen .ereignis{font-family:Archivo,sans-serif;font-size:15px;font-weight:600}
+#zeilen .warn{background:color-mix(in srgb,#ffb020 16%,transparent)}
+#zeilen .fehler{background:color-mix(in srgb,#ff4b55 18%,transparent)}
+#zeilen .dran{box-shadow:inset 3px 0 0 var(--orange);background:var(--feld)}
+#zeilen .kommt{opacity:.45}
+#gerade{background:var(--feld);border-radius:14px;padding:14px 16px}
+#gerade strong{display:block;font-size:19px;line-height:1.25}
+#gerade span{font-size:14px;color:var(--leise)}
+#balken{height:8px;border-radius:4px;background:var(--linie);overflow:hidden;margin:4px 0 10px}#balken b{display:block;height:100%;background:var(--petrol)}
+#schritte li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--linie)}
+#schritte svg{width:20px;height:20px;margin-top:2px;fill:none;stroke:var(--leise);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#schritte .fertig svg{stroke:var(--gut)}#schritte .laeuft svg{stroke:var(--orange)}#schritte .laeuft strong{color:var(--ink)}
+#schritte strong{font-weight:600}#schritte .offen strong,#schritte .wartet strong{color:var(--leise)}
+#schritte span,#protokoll span{display:block;font-size:14px;color:var(--leise)}
+#fragen:not(:empty){margin-top:26px;background:var(--nacht);color:#eef6f4;border-radius:14px;padding:4px 16px 14px}
+#fragen h2{margin-top:12px}#fragen li{padding:8px 0;border-top:1px solid #24403c}#fragen span{display:block;font-size:14px;color:#b9d3ce}
+#protokoll li{padding:10px 0;border-bottom:1px solid var(--linie)}
+#protokoll time{font-size:14px;color:var(--leise)}#protokoll strong{display:block;font-weight:600}
+#einbau{pointer-events:auto;margin-top:10px;min-height:38px;padding:0 16px;border-radius:19px;background:var(--orange);color:#1c0d05;font-size:15px;font-weight:650}
+#einbauhilfe{margin-top:24px;font-size:14px}
+.einzeln #stand h2,.einzeln #schritte,.einzeln #protokoll{display:none}
+@media(min-width:900px){
+#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(360px,32vw)}
+#tafel{border-top:0;border-left:1px solid var(--linie)}
+#kopf{left:24px;top:18px}h1{font-size:26px}#werte{left:24px;bottom:84px;gap:28px}#werte b{font-size:32px}#spieler{padding:10px 24px 14px}#blick{right:24px;top:18px}#ebenen{right:24px;top:186px}
+}

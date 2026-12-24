@@ -1,6 +1,15 @@
 # homemy_boot_manager – Lebenszyklus-Manager
 
-Stand 2026-12-19: **Entwurf, nur gegen die nachgebildete PMU getestet.** ROS 2 Jazzy.
+Stand 2026-12-24: **Entwurf, nur gegen die nachgebildete PMU getestet.** ROS 2 Jazzy.
+
+Das Paket enthält zwei Programme. Es läuft immer nur eines davon:
+
+| Programm | Wann |
+|---|---|
+| `boot_manager` | mit PMU, echt oder nachgebildet |
+| `lifecycle_bridge` | ohne PMU: in der Simulation und am Laborroboter |
+
+## `boot_manager`
 
 Entscheidet als einzige Stelle, in welchem Zustand der Roboter ist: startet, Selbsttest, bereit, eingeschränkt bereit, in Betrieb, Fehler, fährt herunter (`contracts/ros/system-lifecycle.md`). Die PMU zeigt den Zustand mit dem LED-Streifen und lässt Antriebe nur in „bereit“, „eingeschränkt bereit“ und „in Betrieb“ zu.
 
@@ -40,6 +49,37 @@ cd src/homemy_boot_manager && python3 -m pytest -q test
 ```
 
 Stand: 8 Tests, 0 Fehler. `test_core.py` prüft alle Übergänge mit einer nachgebildeten Uhr, ohne ROS. `test_chain.py` startet nachgebildete PMU, PMU-Dienst, `pmu_bridge` und den Manager: neue PMU besteht den Selbsttest nicht, Inbetriebnahme, Rückkehr über den Selbsttest zu „bereit“ ohne freigegebene Antriebe, „in Betrieb“, Tastendruck → Herunterfahren.
+
+## `lifecycle_bridge`: Ersatz ohne PMU
+
+Entscheidung des Projektinhabers vom 19.11.2026. Der Knoten meldet zwei feste Werte, auf die der Rest der Software wartet:
+
+| Topic | Wert | Wer wartet darauf |
+| --- | --- | --- |
+| `/homemy/lifecycle/state` | `READY` | Kartiermodus, Bewegungsfreigabe, Auftragssteuerung |
+| `/homemy/safety/estop` | `false`, also „Not-Halt nicht gedrückt“ | Bewegungsfreigabe |
+
+Er prüft nichts: kein Selbsttest, keine Batterie, keine Hardware. Ohne PMU bekommt die Software auch kein Not-Halt-Signal. **Den Prototyp sichert ein externer, hardwareseitig eingebauter Not-Halt-Schalter** (Entscheidung des Projektinhabers vom 20.11.2026). Er wirkt ohne Software; die Software liest ihn nicht.
+
+Fällt die Überbrückung aus, schließt die Bewegungsfreigabe von selbst, weil beide Werte veralten.
+
+Von Hand lässt sich alles sperren oder ein Fehler nachstellen:
+
+```bash
+ros2 param set /lifecycle_bridge state FAULT
+```
+
+```bash
+ros2 param set /lifecycle_bridge estop_pressed true
+```
+
+Derselbe Knoten läuft in der Simulation und später am Laborroboter:
+
+```bash
+ros2 launch homemy_boot_manager lifecycle_bridge.launch.py
+```
+
+Sobald die PMU den Zustand und das Not-Halt-Signal liefert, entfällt die Überbrückung. Wird sie aus dem Start entfernt, ohne dass ein Ersatz läuft, bleibt die Bewegungsfreigabe geschlossen.
 
 ## Grenzen
 

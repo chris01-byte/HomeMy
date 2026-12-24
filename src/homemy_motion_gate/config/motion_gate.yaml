@@ -1,0 +1,33 @@
+# Motion gate parameters (contracts/ros/motion-gate.md). Simulation and
+# proposal values: speeds, timeouts, margins, and the clear time are
+# commissioning results on the real robot.
+motion_gate:
+  ros__parameters:
+    output_topic: /cmd_vel
+    scan_topic: /scan_masked
+    publish_rate_hz: 20.0
+    # Mapping with the controller: owner decision 2026-11-16, Amadeus values.
+    mapping_max_linear_mps: 0.20
+    mapping_max_angular_rps: 0.70
+    mission_max_linear_mps: 0.12
+    mission_max_angular_rps: 0.25
+    mode_timeout_s: 1.5
+    lifecycle_timeout_s: 3.0
+    estop_timeout_s: 1.0
+    command_timeout_s: 0.25
+    localization_timeout_s: 1.0
+    scan_timeout_s: 0.3
+    clear_time_s: 0.5
+    # Driving by hand, with the controller now and with the app later: no collision protection at all (owner decision
+    # 2026-12-23). true brings it back. Missions are always protected.
+    protect_manual_driving: false
+    protection_margin_m: 0.03
+    protection_min_points: 2
+    protection_horizon_s: 1.0
+    protection_min_lookahead_m: 0.05
+    # In a narrow door that the LiDAR has just measured less is enough beside the robot: 1 cm, in the narrowest 0.5 cm
+    # (owner decision 2026-12-23). Only in a mission, only up to this speed, only while door_path says so. Ahead and
+    # behind protection_margin_m stays.
+    door_side_margin_min_m: 0.005
+    door_side_margin_max_linear_mps: 0.05
+    door_side_margin_timeout_s: 0.5

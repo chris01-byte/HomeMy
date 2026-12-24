@@ -1,0 +1,35 @@
+# homemy_mission
+
+Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fahren**. Dazu kommt **Abbrechen**. Die Schnittstelle zur App steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md), Abschnitt Missions.
+
+**Stand:** in der Simulation getestet. Am Roboter nie gelaufen.
+
+## Ablauf
+
+1. Die App sendet `go_to_room` mit der Raum-ID.
+2. Der Knoten prüft: kein Auftrag läuft, Kartiermodus aus, Roboter bereit, Standort sicher, Räume gehören zur geladenen Karte, Navigation bereit. Fehlt etwas, lehnt er ab und nennt den Grund.
+3. Er löst das Fahrziel des Raums auf. Der Code dafür ist aus Amadeus übernommen (`semantic_room_goal.py`, Commit `05439c7`), samt Tests.
+4. Er schickt das Ziel an Nav2 (`navigate_to_pose`) mit dem Verhaltensbaum ohne Recovery aus `homemy_navigation`.
+5. Er meldet `/homemy/mission/drive_active`. Nur damit öffnet die Bewegungsfreigabe die Navigation.
+
+## Selbstheilung
+
+- Scheitert eine Fahrt, wartet der Knoten 3 s und versucht es erneut, höchstens dreimal. Erst dann endet der Auftrag als „nicht erfüllt“, und der Roboter ist wieder bereit.
+- Findet der Planer keinen freien Weg, sieht der Roboter vor dem nächsten Versuch noch einmal genau hin (`/homemy/localization/look_again`): Der Ortungsverwalter gleicht den Laserblick im Stand mit der Karte ab und räumt die Hinderniskarte. Schon 6 cm falsche Lage schließen auf ihr eine enge Tür, und im Stand berichtigt sich das nicht von selbst. Bleibt es dabei, meldet der Auftrag „Dorthin ist gerade kein freier Weg zu finden“.
+- Ein neuer Versuch beginnt erst, wenn der Standort sicher ist.
+- Ist der Standort nicht mehr sicher, hält die Bewegungsfreigabe den Roboter an. Der Auftrag wartet bis zu 30 s, dass der Roboter sich wiederfindet; so lange braucht höchstens eine Suche über die ganze Karte.
+- Fehlen dem Kollisionsschutz Daten, zum Beispiel weil der L2 sich nach einer Störung neu startet, hält sein Riegel den Roboter an. Der Auftrag wartet bis zu 180 s darauf (120 s braucht der L2 höchstens zum Warmlaufen) und fährt dann von selbst weiter. Ein Anlauf, der daran scheitert, zählt nicht, höchstens zehnmal je Auftrag. Ohne das gab der Auftrag nach 11 s endgültig auf, obwohl der L2 nach 15 s wieder da war (Simulation, 24.12.2026). Dauert es zu lange, endet der Auftrag mit `protection_lost`. Abschalten lässt sich das Warten, indem `stop_latch_state_topic` auf ein Topic zeigt, auf dem niemand sendet. Braucht der Riegel eine Freigabe, steht das in der Meldung.
+- Beginnt der Kartiermodus, wird der Auftrag abgebrochen. Ein Fehler oder das Ausschalten beenden ihn.
+- Nach einem Neustart läuft kein Auftrag von selbst weiter.
+
+## Schnittstellen
+
+| Richtung | Topic | Typ |
+| --- | --- | --- |
+| Eingang | `/homemy/mission/command_json` | `std_msgs/String` |
+| Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
+| Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
+| Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
+| Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
+| Ausgang | `/homemy/localization/look_again` | `std_msgs/Header` |
+| Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |

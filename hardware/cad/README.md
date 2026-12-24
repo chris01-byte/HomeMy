@@ -17,3 +17,6 @@ git lfs pull
 - SHA-256: `46d2ce68e5f2d179f7abac3a7a173e5e476d11da2bdcd0452cb6fbc11e6db7c6`.
 - Import checks: ZIP CRC and STEP opening/closing markers passed. CAD geometry
   validation was not performed.
+
+The bell in this model is V2. Its narrowed replacement is in
+[`hardware/bell/`](../bell/README.md).

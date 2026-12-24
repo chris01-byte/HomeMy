@@ -1,0 +1,68 @@
+{
+ "oeffnung_max_mm": 85.0,
+ "hub_mutter_mm": 12.66,
+ "umdrehungen_servo": 6.33,
+ "drehzahl_U_min": {
+  "5s": 75.9,
+  "6.5s": 58.4,
+  "8s": 47.5
+ },
+ "servo_moment_verfuegbar_Nm": {
+  "5s": 0.168,
+  "6.5s": 0.179,
+  "8s": 0.186
+ },
+ "encoder_pulse_gesamt": 25921,
+ "uebersetzung_mutterweg_je_fingerweg": [
+  0.285,
+  0.314
+ ],
+ "uebertragungswinkel_min_grad": 56.8,
+ "koppelwinkel_max_grad": 12.8,
+ "lenkerwinkel_grad": [
+  -15.2,
+  38.5
+ ],
+ "fingerspitze_hubaenderung_mm": 10.5,
+ "steigungswinkel_grad": 5.2,
+ "reibwinkel_grad": [
+  5.91,
+  8.83
+ ],
+ "selbsthemmend": true,
+ "wirkungsgrad_spindel": [
+  0.364,
+  0.463
+ ],
+ "axialkraft_N": {
+  "fahrt": 205.0,
+  "stillstand_1.0A": 212.0,
+  "stillstand_1.47A": 313.0
+ },
+ "greifkraft_je_finger_N": {
+  "fahrt": [
+   26.2,
+   28.9
+  ],
+  "stillstand_1.0A": [
+   27.2,
+   30.0
+  ],
+  "stillstand_1.47A": [
+   40.1,
+   44.2
+  ]
+ },
+ "spindellaenge_mm": 56.3,
+ "gesamthoehe_zu_mm": 199.9,
+ "gesamthoehe_auf_mm": 191.1,
+ "weg_bis_anschlag_auf_umdrehungen": 0.48,
+ "lenkerkraft_padmitte_stillstand_1.0A_N": 72.0,
+ "lochleibung_padmitte_stillstand_1.0A_MPa": 3.01,
+ "lenkerkraft_fingerspitze_stillstand_1.0A_N": 124.0,
+ "lochleibung_fingerspitze_stillstand_1.0A_MPa": 5.16,
+ "lenkerkraft_padmitte_stillstand_1.47A_N": 106.0,
+ "lochleibung_padmitte_stillstand_1.47A_MPa": 4.43,
+ "lenkerkraft_fingerspitze_stillstand_1.47A_N": 182.0,
+ "lochleibung_fingerspitze_stillstand_1.47A_MPa": 7.6
+}

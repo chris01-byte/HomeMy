@@ -1,0 +1,502 @@
+"""Keeps the robot stopped after a protection stop and lets it help itself. No ROS here.
+
+Nav2's collision monitor lets the robot continue the moment the zone is clear. This latch sits
+behind the monitor until HomeMy has its movement gate. It passes commands on or replaces them by zero.
+
+After a stop or a fault the robot releases itself once all inputs are healthy and the monitor has let
+its command through for some seconds without a break. Only after the start a person has to release it
+(docs/decisions/2026-12-22-self-healing.md).
+
+It moves the robot by itself in one case only: something may be hidden because it is too close. Then,
+while somebody asks for motion, it goes back a few centimetres on the way it has just come, to look again.
+
+Back means: on the way it came. While the scanner of the base sees the rear, that way stays open for longer
+and without a time limit, and the robot waits if something is behind it.
+
+It knows that way from its own commands and drives them backwards. A command counts only if the wheels turn: the
+motion gate behind this program may be shut. Wheels that spin make the way wrong all the same: at the edge of a carpet
+that turned the robot by 31 degrees, against an open door (simulation, 2026-12-23). While door_path has measured the
+way with the LiDAR and steers along it, the command steers, 30 cm at most (owner, 2026-12-23).
+"""
+
+import math
+from collections import deque
+from dataclasses import dataclass
+
+from .zones import (BRAKING, DRIVE, MIN_POINTS, TURN_BRAKING, body_distance, stopping_angle, stopping_distance,
+                    with_room, zones)
+
+STILL = 1e-3                    # m/s or rad/s
+
+# The filter hides everything within 5 cm of an arm and 3 cm of the body. What came closer than this is
+# about to vanish: a clear way afterwards proves nothing until the robot has looked from further away.
+ARM_MARGIN = 0.03               # m; keeps the stop in front of an arm outside of that range
+ARM_CLOSE, ARM_CLOSE_ANGLE = 0.04, math.radians(4.5)        # free way of the arms, m and rad
+BODY_CLOSE = 0.045              # m
+
+WAY_BACK, WAY_BACK_ANGLE = 0.60, math.radians(200)          # how much of its way the robot remembers
+UNSEEN_BACK, UNSEEN_BACK_ANGLE = 0.30, math.radians(60)     # how much of that it goes while nobody sees the rear
+UNSEEN_BACK_AGE = 60.0          # s; afterwards somebody may stand behind it
+TURN_FREE = math.radians(4)     # the smallest free angle that the filter tells from none
+STEERED_BACK = 0.30             # m along a way that door_path has measured, in a door or at the edge of a carpet
+STEERED = 0.5                   # s so long the word holds that the way back is measured
+WHEELS_FRESH = 0.2              # s; without a present odometry every command counts
+WHEELS_STAND, WHEELS_STAND_TURN = 0.005, 0.02               # m/s and rad/s
+FOLLOWS = 0.3                   # s until the wheels turn after a command (assumed 0.1 s), and a little more
+PUSHED, PUSHED_ANGLE = 0.03, math.radians(5)                # so far it may move without a command and still know its way
+BACK_SPEED, BACK_TURN = 0.05, 0.2                           # m/s and rad/s
+LOOK_AGAIN, LOOK_AGAIN_ANGLE = 0.12, math.radians(15)       # how far it goes back
+LOOK_AGAIN_LEAST = 0.3          # share of that which is still worth something
+FORGET, FORGET_ANGLE = 0.25, math.radians(25)               # after that much motion it is somewhere else
+LONGEST_WAIT = 30.0             # s; the wait doubles each time a release did not help
+ASKED = 0.18                    # s a request counts as present: commands at 20 Hz may be late, but less than hold_time
+SETTLED = 10.0                  # s of driving after which a release counts as a success, or this much of a way:
+PROGRESS, PROGRESS_ANGLE = 0.10, math.radians(10)
+PAUSE = 1.0                     # s without a command to move, after which the waiting for a clear way begins anew
+
+
+CLOSEST = zones()[0]
+WITH_ROOM = with_room(CLOSEST)
+
+
+def in_the_way(points):
+    """Is something in the closest zone, and is something in it or a little further ahead?"""
+    return tuple(bool(zone.holds(points[:, 0], points[:, 1]).sum() >= MIN_POINTS) for zone in (CLOSEST, WITH_ROOM))
+
+
+def close_by(points):
+    """Is something ahead or beside the body so close that the filter is about to hide it?"""
+    return bool((body_distance(points[points[:, 0] > 0]) < BODY_CLOSE).sum() >= MIN_POINTS) if len(points) else False
+
+
+def _directions(linear, turning):
+    found = {"ahead"} if linear > STILL else {"back"} if linear < -STILL else set()
+    return found | ({"left"} if turning > STILL else {"right"} if turning < -STILL else set())
+
+
+@dataclass
+class LatchLimits:
+    command_timeout: float = 0.3        # s without a command from the monitor
+    hold_time: float = 0.2              # s of a held command before the latch closes
+    obstacle_timeout: float = 0.5       # s, age of the obstacle cloud
+    quiet_time: float = 0.5             # s without a request to move before a person's release
+    self_release_after: float = 2.5     # s of healthy inputs and a clear way; 0: only a person, no self-help
+    allow_reverse: bool = False         # anywhere behind, while the rear is seen; else only the way it came
+    step_back: float = 0.0              # m; so far straight back to look again without a known way, if the rear is seen
+
+
+class Latch:
+    """Closed at the start. Times are seconds of one monotonic clock."""
+
+    def __init__(self, limits=None):
+        self.limits = limits or LatchLimits()
+        self.closed, self.reason = True, "start"
+        self.needs_person = True
+        self.fault = ""                             # what is missing right now
+        self.clear_since = self.clear_for = None    # since when and for which kind of command, without the pauses
+        self.clear_at = 0.0                         # when a command passed the monitor last
+        self.command, self.commanded_at = (0.0, 0.0), None
+        self.request, self.requested_at = (0.0, 0.0), None          # last request to move
+        self.held_since = None
+        self.obstacles_at, self.blocked, self.close_by = None, False, False
+        self.little_room, self.needs_room = False, False        # ahead; needed after a stop for something ahead
+        self.arms_at, self.arms_free, self.turns_seen = None, (0.0, 0.0, 0.0), (0.0, 0.0)
+        self.back = math.nan                        # m free behind the base, NaN: nobody sees it
+        self.way, self.last_output = deque(), None  # (linear, turning, seconds) the robot has just driven
+        self.way_at = None
+        self.backed = 0.0, 0.0                      # m and rad it has gone back since it last came forward
+        self.behind = False                         # something is in its way back
+        self.stepping = False                       # goes back without a known way
+        self.came, self.steered_at = 0.0, None      # m it has just come, STEERED_BACK at most; last word that this way is measured
+        self.wheels_at, self.rolled_at = None, -math.inf            # last odometry, and the last in which the wheels turned
+        self.told_since, self.rolls_until = None, -math.inf         # since when it tells the drive to move, without a break
+        self.pushed = 0.0, 0.0                      # m and rad that it has moved without being told
+        self.stands_at = 0.0                        # when the drive will have come to rest
+        self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
+        self.no_way_back = False                    # therefore it needs a person: it could not go back to look again
+        self.near = {}                              # direction -> (m, rad) driven when something was very close there
+        self.driven = 0.0, 0.0                      # m and rad of all commands so far, back counts negative
+        self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
+        self.opened_here = 0.0, 0.0                 # what it had driven then
+        self.only_data = False                      # closed because data were missing or late, not for an obstacle
+
+    def restarted(self):
+        """The program was restarted while the robot was in use: heal like after any other fault."""
+        if self.limits.self_release_after:
+            self.reason, self.needs_person, self.only_data = "restart of the stop latch", False, True
+
+    def close(self, reason, now=None, only_data=False):
+        if self.closed:
+            self.only_data &= only_data
+            return
+        self.closed, self.reason, self.clear_since, self.only_data = True, reason, None, only_data
+        self.needs_person = not self.limits.self_release_after
+        self.hidden, self.gone_back, self.stepping = False, 0.0, False
+        if self.opened_at is not None and now is not None:
+            helped = (now - self.opened_at >= SETTLED or abs(self.driven[0] - self.opened_here[0]) >= PROGRESS
+                      or abs(self.driven[1] - self.opened_here[1]) >= PROGRESS_ANGLE)
+            self.failed = 0 if helped else self.failed + (not only_data)
+            self.opened_at = None
+
+    def _open(self):
+        self.closed, self.reason, self.held_since, self.clear_since, self.no_way_back = False, "", None, None, False
+        self.needs_room = self.only_data = False
+
+    @property
+    def patience(self):
+        """s of a clear way until the robot releases itself. Longer if the last releases did not help against an obstacle.
+
+        Late data have nothing to do with the last ones: on a slow computer they would add up until it never opens.
+        """
+        return min(LONGEST_WAIT, self.limits.self_release_after * (1 if self.only_data else 2 ** self.failed))
+
+    def on_stop(self, zone, now=None):
+        """The collision monitor reports a stop."""
+        self.clear_since = None
+        late = zone == "invalid source"
+        self.needs_room |= not late and self.request[0] > STILL
+        self.close(f"stopped: {zone}", now, only_data=late)
+
+    def on_steered_back(self, now):
+        """Somebody has measured the way that the robot has come, and steers back along it."""
+        self.steered_at = now
+
+    def _steered(self, now):
+        return self.steered_at is not None and now - self.steered_at <= STEERED
+
+    def on_wheels(self, linear, turning, now):
+        """Speed from the odometry."""
+        seconds = 0.0 if self.wheels_at is None else min(0.1, now - self.wheels_at)
+        self.wheels_at = now
+        if abs(linear) <= WHEELS_STAND and abs(turning) <= WHEELS_STAND_TURN:
+            return
+        self.rolled_at = now
+        if self.told_since is None and now > self.rolls_until:
+            # Somebody drives it by hand, which does not pass this program, or pushes it: its way began somewhere else.
+            self.pushed = self.pushed[0] + linear * seconds, self.pushed[1] + turning * seconds
+            if abs(self.pushed[0]) > PUSHED or abs(self.pushed[1]) > PUSHED_ANGLE:
+                self._forget_way()
+        elif linear < -WHEELS_STAND and self._steered(now):
+            self._undo(-linear * seconds, turning * seconds)
+
+    def _wheels_known(self, now):
+        return self.wheels_at is not None and now - self.wheels_at <= WHEELS_FRESH
+
+    def _held_back(self, now):
+        """Does the robot stand although it is told to move? Then the motion gate behind this program is shut.
+
+        In a narrow door the way back was used up like that before the robot had moved (simulation, 2026-12-24).
+        """
+        return (self.told_since is not None and self._wheels_known(now)
+                and now - max(self.told_since, self.rolled_at) > FOLLOWS)
+
+    def on_obstacles(self, at, blocked, little_room=False, close_by=False):
+        """New obstacle cloud measured at this time.
+
+        blocked: something is in the closest zone. little_room: or a little further ahead (in_the_way).
+        close_by: something is within BODY_CLOSE of the body.
+        """
+        self.obstacles_at, self.blocked, self.little_room, self.close_by = at, blocked, little_room, close_by
+
+    def on_arms(self, at, forward, left, right, left_seen=math.inf, right_seen=math.inf, back=math.nan):
+        """How far the robot may drive (m) or turn (rad) before an arm, a held object or its rear touches something.
+
+        left_seen, right_seen: how far the L2 sees the way of the arms at all (rad).
+        back: m free behind the base, NaN while nobody sees the rear.
+        """
+        self.back = back
+        self.arms_at, self.arms_free, self.turns_seen = at, (forward, left, right), (left_seen, right_seen)
+
+    def _arms_stop(self, linear, turning, now):
+        """Why arms or rear forbid this command, or an empty string."""
+        if self.arms_at is None:
+            return ""
+        (forward, *free), age, side = self.arms_free, now - self.arms_at, 0 if turning > 0 else 1
+        needed = stopping_angle(turning, age) if abs(turning) > STILL else 0.0
+        if (linear > STILL and forward < stopping_distance(linear, age) + ARM_MARGIN) or free[side] < needed:
+            return "an arm, the object in the gripper or the rear would touch something"
+        if self.turns_seen[side] < needed:
+            return "turning faster than the L2 sees beside the arm"
+        return ""
+
+    def _too_close(self):
+        """Directions in which something is about to vanish from sight."""
+        forward, left, right = self.arms_free
+        arms = self.arms_at is not None
+        found = {"ahead"} if self.close_by or (arms and forward < ARM_CLOSE) else set()
+        return found | {side for side, free in (("left", left), ("right", right)) if arms and free < ARM_CLOSE_ANGLE}
+
+    def _out_of_sight(self, kind, close):
+        """Was something very close in this direction, and is gone although the robot has hardly moved?"""
+        self.near.update(dict.fromkeys(close, self.driven))
+        self.near = {side: at for side, at in self.near.items()
+                     if abs(self.driven[0] - at[0]) < FORGET and abs(self.driven[1] - at[1]) < FORGET_ANGLE}
+        return kind in self.near and kind not in close
+
+    def on_request(self, linear, turning, now):
+        """Command that goes into the collision monitor."""
+        if abs(linear) > STILL or abs(turning) > STILL:
+            self.request, self.requested_at = (linear, turning), now
+
+    def on_command(self, linear, turning, now):
+        """Command that comes out of the collision monitor."""
+        self.command, self.commanded_at = (linear, turning), now
+
+    def _requested(self, now, within):
+        return self.requested_at is not None and now - self.requested_at <= within
+
+    def _missing(self, now, fresh):
+        limits = self.limits
+        if self.obstacles_at is None or now - self.obstacles_at > limits.obstacle_timeout:
+            return "no present obstacle cloud"
+        if self.arms_at is None or now - self.arms_at > limits.obstacle_timeout:
+            return "position of the arms unknown"
+        if self.held_since is not None and not fresh and now - self.held_since > limits.hold_time:
+            return "collision monitor is silent"
+        return ""
+
+    def output(self, now):
+        """Command for the drive at this moment."""
+        dt = 0.0 if self.last_output is None else min(0.1, now - self.last_output)
+        self.last_output, self.behind = now, False
+        linear, turning = self._decide(now, dt)
+        if linear == 0.0 and turning == 0.0:
+            self.told_since = None
+        else:
+            self.told_since = now if self.told_since is None else self.told_since
+            self.rolls_until = now + FOLLOWS + max(abs(linear) / BRAKING, abs(turning) / TURN_BRAKING)
+            self.pushed = 0.0, 0.0
+        return linear, turning
+
+    def _decide(self, now, dt):
+        limits = self.limits
+        fresh = self.commanded_at is not None and now - self.commanded_at <= limits.command_timeout
+        linear, turning = self.command if fresh else (0.0, 0.0)
+        still = abs(linear) <= STILL and abs(turning) <= STILL
+        asked = self._requested(now, ASKED)
+        if not (asked and still):
+            self.held_since = None
+        elif self.held_since is None:
+            self.held_since = now
+        self.fault = self._missing(now, fresh)
+        if self.fault:
+            self.close(self.fault, now, only_data=True)
+            self.clear_since = None
+        elif self.held_since is not None and now - self.held_since > limits.hold_time:
+            self.close("collision monitor holds the robot", now, only_data=self.only_data)
+        arms_stop = self._arms_stop(linear, turning, now)
+        if arms_stop:
+            self.close(arms_stop, now)
+        back = linear < -STILL and not (limits.allow_reverse and self.rear_seen)
+        kind = "ahead" if linear > STILL else "back" if linear < -STILL else "left" if turning > 0 else "right"
+        close = self._too_close()
+        if self._out_of_sight(kind, close) and asked and not still and not self.closed:
+            self.close("something very close went out of sight", now)
+            close = {kind}
+        elif self.closed and asked:                 # what is close beside the robot does not matter ahead
+            wanted = _directions(*self.request)
+            close = {side for side in wanted if side in close or self._out_of_sight(side, close)}
+        else:
+            close = set()
+        if self.closed and close:
+            self.hidden, self.gone_back = True, 0.0 if not self.hidden else self.gone_back
+
+        if not still and kind != self.clear_for:    # a clear way to one side says nothing about another
+            self.clear_since, self.clear_for = None, kind
+        steered = back and self._steered(now)
+        if self.fault or self.needs_person and not (steered and self.no_way_back):
+            return 0.0, 0.0
+        if steered:
+            return self._steered_back(now, dt, -linear, turning)
+        if self.closed and self.hidden and self._requested(now, limits.quiet_time):
+            return self._look_again(now, dt)
+        if back:
+            return self._go_back(now, dt, -linear)
+        held = self.held_since is not None and now - self.held_since > limits.hold_time
+        too_near = self.blocked or self.needs_room and self.little_room and kind == "ahead"
+        self._release_itself(now, dt, asked and not still, too_near or arms_stop or self.hidden or held)
+        if self.closed:
+            return 0.0, 0.0
+        self._remember_way(linear, turning, now, dt)
+        return linear, turning
+
+    def _release_itself(self, now, dt, passes, hindered):
+        """passes: there is a command to move and the monitor lets it through. hindered: something speaks against it.
+
+        If only the command is missing for a moment, the waiting stands still. A stop of the monitor begins it anew (on_stop).
+        """
+        if not self.closed or hindered:
+            self.clear_since = None
+        elif passes:
+            if self.clear_since is None or now - self.clear_at > PAUSE:
+                self.clear_since = now
+            self.clear_at = now
+            if now - self.clear_since >= self.patience:
+                self._open()
+                self.opened_at, self.opened_here = now, self.driven
+        elif self.clear_since is not None:
+            self.clear_since += dt
+
+    def _remember_way(self, linear, turning, now, dt):
+        if abs(linear) <= STILL and abs(turning) <= STILL or dt <= 0 or self._held_back(now):
+            return
+        if self.way_at is not None and now - self.way_at > UNSEEN_BACK_AGE:
+            self.came = 0.0
+            if not self.rear_seen:
+                self.way.clear()
+        self.way_at, self.backed = now, (0.0, 0.0)
+        self.came = min(STEERED_BACK, self.came + abs(linear) * dt)
+        self.stands_at = now + DRIVE + max(abs(linear) / BRAKING, abs(turning) / TURN_BRAKING)
+        self.driven = self.driven[0] + linear * dt, self.driven[1] + turning * dt
+        if self.way and self.way[-1][:2] == (linear, turning):
+            self.way[-1] = linear, turning, self.way[-1][2] + dt
+        elif self.way and abs(linear) <= STILL and abs(self.way[-1][0]) <= STILL:       # to and fro on the spot
+            _, rate, seconds = self.way.pop()
+            angle = rate * seconds + turning * dt
+            if abs(angle) > 1e-6:
+                rate = math.copysign(max(abs(rate), abs(turning)), angle)
+                self.way.append((0.0, rate, angle / rate))
+        else:
+            self.way.append((linear, turning, dt))
+        while len(self.way) > 1 and (sum(abs(v) * s for v, _, s in list(self.way)[1:]) > WAY_BACK
+                                     or sum(abs(w) * s for _, w, s in list(self.way)[1:]) > WAY_BACK_ANGLE):
+            self.way.popleft()
+
+    @property
+    def rear_seen(self):
+        return not math.isnan(self.back)
+
+    def _way_open(self, now):
+        """May the robot go on along its way back at this moment?"""
+        if self.rear_seen:
+            return self.backed[0] < WAY_BACK and self.backed[1] < WAY_BACK_ANGLE
+        return (self.way_at is not None and now - self.way_at <= UNSEEN_BACK_AGE
+                and self.backed[0] < UNSEEN_BACK and self.backed[1] < UNSEEN_BACK_ANGLE)
+
+    def _free_behind(self, linear, turning, now):
+        """Is there room for this step back, as far as the rear is seen?"""
+        if not self.rear_seen:
+            return True
+        return ((linear >= -STILL or self.back > stopping_distance(linear, now - self.arms_at))
+                and (abs(turning) <= STILL or self.arms_free[1 if turning > 0 else 2] >= TURN_FREE))
+
+    def _go_back(self, now, dt, speed=BACK_SPEED):
+        """One step back on the way the robot has just come, slowly. Zero where that way ends or is blocked."""
+        if not self.way or not self._way_open(now) or now < self.stands_at:     # while rolling it would leave its way
+            return 0.0, 0.0
+        linear, turning, seconds = self.way[-1]
+        slower = min(1.0, min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
+        back = -linear * slower, -turning * slower
+        self.behind = not self._free_behind(*back, now)
+        if self.behind:
+            return 0.0, 0.0
+        if self._held_back(now):
+            return back
+        self.way.pop()
+        done = min(seconds, slower * dt)
+        if seconds - done > 1e-6:
+            self.way.append((linear, turning, seconds - done))
+        self.backed = self.backed[0] + abs(linear) * done, self.backed[1] + abs(turning) * done
+        self.driven = self.driven[0] - linear * done, self.driven[1] - turning * done
+        self.gone_back += max(abs(linear) * done / LOOK_AGAIN, abs(turning) * done / LOOK_AGAIN_ANGLE)
+        self.came = max(0.0, self.came - abs(linear) * done)
+        return back
+
+    def _steered_back(self, now, dt, speed, turning):
+        """Backwards as the command steers, slowly, no further than the robot has just come, and not against something."""
+        if self.way_at is None or now - self.way_at > UNSEEN_BACK_AGE:
+            self.came = 0.0
+        if self.came <= 0.0 or now < self.stands_at:
+            return 0.0, 0.0
+        speed, turning = min(speed, 2 * BACK_SPEED), max(-BACK_TURN, min(BACK_TURN, turning))
+        self.behind = not self._free_behind(-speed, 0.0, now)       # beside it, the motion gate knows more exactly
+        if self.behind:
+            return 0.0, 0.0
+        if not self._wheels_known(now):
+            self._undo(speed * dt, turning * dt)
+        return -speed, turning
+
+    def _undo(self, distance, angle):
+        """So far the robot has gone back along a measured way: the commands that led here are undone, and it can look again.
+
+        What lies more than STEERED_BACK behind the place where it began is forgotten, for its own way back as well.
+        """
+        self.came = max(0.0, self.came - distance)
+        self.backed = self.backed[0] + distance, self.backed[1] + abs(angle)
+        self.driven = self.driven[0] - distance, self.driven[1] + angle
+        self.gone_back += distance / LOOK_AGAIN
+        if (self.hidden or self.no_way_back) and self.gone_back >= LOOK_AGAIN_LEAST:
+            self._looked_again()
+            self.needs_person = self.no_way_back = False
+        while self.way and distance > 1e-9:
+            linear, turning, seconds = self.way.pop()
+            done = min(seconds, distance / max(abs(linear), 1e-9))
+            distance -= abs(linear) * done
+            if seconds - done > 1e-6 and abs(linear) > STILL:
+                self.way.append((linear, turning, seconds - done))
+        kept, room = deque(), self.came
+        while self.way and room > 1e-9:
+            linear, turning, seconds = self.way.pop()
+            seconds = min(seconds, room / max(abs(linear), 1e-9))
+            kept.appendleft((linear, turning, seconds))
+            room -= abs(linear) * seconds
+        self.way = kept
+
+    def _forget_way(self):
+        self.way.clear()
+        self.came, self.near, self.pushed = 0.0, {}, (0.0, 0.0)
+
+    def _step_back(self, now, dt):
+        """Without a known way: straight back a little, where the scanner sees that it is free."""
+        if not self.rear_seen or self.gone_back * LOOK_AGAIN >= self.limits.step_back:
+            return 0.0, 0.0
+        self.behind = not self._free_behind(-BACK_SPEED, 0.0, now)
+        if self.behind:
+            return 0.0, 0.0
+        self.gone_back += 0.0 if self._held_back(now) else BACK_SPEED * dt / LOOK_AGAIN
+        return -BACK_SPEED, 0.0
+
+    def _look_again(self, now, dt):
+        if now < self.stands_at:
+            return 0.0, 0.0
+        step = self._go_back(now, dt) if self.gone_back < 1.0 else (0.0, 0.0)
+        if step == (0.0, 0.0) and not self.behind and (self.stepping or self.gone_back < LOOK_AGAIN_LEAST):
+            step, self.stepping = self._step_back(now, dt), True
+        if self.behind:                             # somebody stands there: it waits until they have left
+            return 0.0, 0.0
+        if step == (0.0, 0.0):
+            if self.gone_back < LOOK_AGAIN_LEAST:
+                self.reason = f"{self.reason}; too close to see, and no way back to look again"
+                self.needs_person = self.no_way_back = True
+            self._looked_again()
+        return step
+
+    def _looked_again(self):
+        self.hidden, self.gone_back, self.clear_since, self.near, self.stepping = False, 0.0, None, {}, False
+
+    @property
+    def doing(self):
+        """What happens next, for people."""
+        if not self.closed:
+            return "drives"
+        if self.needs_person:
+            return "needs a person"
+        if self.fault:
+            return f"waits for: {self.fault}"
+        if self.behind:
+            return "waits: something is behind it"
+        return "goes back to look again" if self.hidden else "waits for a clear way"
+
+    def release(self, now):
+        """A person opens the latch. Returns (done, why)."""
+        self.output(now)
+        if self.obstacles_at is None or now - self.obstacles_at > self.limits.obstacle_timeout:
+            return False, "no present obstacle cloud"
+        if self.blocked:
+            return False, "an obstacle is right in front of the robot"
+        if self._requested(now, self.limits.quiet_time):
+            return False, "a command to move is still active: stop it first"
+        self._open()
+        self.needs_person, self.failed, self.opened_at = False, 0, None
+        self._forget_way()                          # somebody stands beside the robot
+        return True, "released"

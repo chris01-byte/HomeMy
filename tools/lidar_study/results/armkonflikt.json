@@ -1,0 +1,58 @@
+{
+ "fest": {
+  "ruhe": {
+   "A Stirn 0,96 m": false,
+   "B Brust 0,85 m": false,
+   "C Kragen 0,45 m": false,
+   "D Deck 1,17 m": false
+  },
+  "tragen": {
+   "A Stirn 0,96 m": false,
+   "B Brust 0,85 m": false,
+   "C Kragen 0,45 m": false,
+   "D Deck 1,17 m": false
+  },
+  "bereit": {
+   "A Stirn 0,96 m": false,
+   "B Brust 0,85 m": false,
+   "C Kragen 0,45 m": false,
+   "D Deck 1,17 m": false
+  },
+  "kamera_vorn": {
+   "A Stirn 0,96 m": false,
+   "B Brust 0,85 m": false,
+   "C Kragen 0,45 m": false,
+   "D Deck 1,17 m": false
+  },
+  "tragen_am_tisch": {
+   "A Stirn 0,96 m": false,
+   "B Brust 0,85 m": false,
+   "C Kragen 0,45 m": false,
+   "D Deck 1,17 m": false
+  }
+ },
+ "zufall": {
+  "A Stirn 0,96 m": 0.00775,
+  "B Brust 0,85 m": 0.01495,
+  "C Kragen 0,45 m": 0.00205,
+  "D Deck 1,17 m": 0.0009
+ },
+ "arbeit": {
+  "A Stirn 0,96 m": {
+   "treffer": 0,
+   "von": 266
+  },
+  "B Brust 0,85 m": {
+   "treffer": 0,
+   "von": 266
+  },
+  "C Kragen 0,45 m": {
+   "treffer": 0,
+   "von": 266
+  },
+  "D Deck 1,17 m": {
+   "treffer": 0,
+   "von": 266
+  }
+ }
+}
