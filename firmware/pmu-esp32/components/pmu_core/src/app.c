@@ -282,7 +282,7 @@ static uint16_t bulk_log_read(pmu_app_t *a, const uint8_t *q, uint16_t len, uint
     if (want == 0 || want > 120 || newest == 0 || first < oldest || first > newest) { o[1] = 1; return 3; }
     uint16_t n = 3;
     for (uint32_t seq = first; seq <= newest && o[2] < want; seq++) {
-        if (!pmu_log_read(&a->ev, seq, o + n)) break;
+        if (!pmu_log_read(&a->ev, seq, o + n)) continue;               /* lost in a power failure; each carries its number */
         n = (uint16_t)(n + PMU_LOG_ENTRY_SIZE);
         o[2]++;
     }
@@ -326,7 +326,7 @@ static uint16_t bulk_trend_read(pmu_app_t *a, const uint8_t *q, uint16_t len, ui
     if (want == 0 || want > 120 || newest == 0 || first < oldest || first > newest) { o[1] = 1; return 3; }
     uint16_t n = 3;
     for (uint32_t seq = first; seq <= newest && o[2] < want; seq++) {
-        if (!pmu_trend_read(&a->rec, seq, o + n)) break;
+        if (!pmu_trend_read(&a->rec, seq, o + n)) continue;
         n = (uint16_t)(n + PMU_TREND_ENTRY_SIZE);
         o[2]++;
     }

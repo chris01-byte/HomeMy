@@ -22,7 +22,6 @@ import stat
 import threading
 import time
 
-from . import protocol as P
 
 log = logging.getLogger("pmu-service")
 # Commands the robot software may send. Calibration, restart, update confirmation and POWEROFF_READY stay with the

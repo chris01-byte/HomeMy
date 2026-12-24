@@ -9,7 +9,6 @@ import sys
 import threading
 import time
 import urllib.request
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -21,7 +20,7 @@ from sensor_msgs.msg import BatteryState  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
-from chain_support import free_tcp_port, own_place, steady  # noqa: E402
+from chain_support import clock_watch, free_tcp_port, own_place, robot_network  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 SIM = REPO / "firmware" / "pmu-esp32" / "build" / "sim" / "pmu_sim"
@@ -29,8 +28,8 @@ SERVICE = REPO / "src" / "homemy_pmu_service"
 BRIDGE = REPO / "src" / "homemy_pmu_bridge"
 
 
-@contextmanager
-def running_chain(tmp_path):
+@pytest.fixture()
+def chain(tmp_path):
     if not SIM.is_file():
         pytest.skip("simulator not built")
     sys.path.insert(0, str(SERVICE))
@@ -39,9 +38,8 @@ def running_chain(tmp_path):
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
     domain, base, lock = own_place()
     sock, http = str(tmp_path / "pmu.sock"), free_tcp_port()
-    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
+    env = dict(robot_network(domain),
                PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
-    os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     procs = [subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
                               stdout=subprocess.DEVNULL),
              subprocess.Popen([sys.executable, "-m", "homemy_pmu_service", "--sim", "--sim-port", str(base),
@@ -60,16 +58,15 @@ def running_chain(tmp_path):
     ex = SingleThreadedExecutor()
     ex.add_node(node)
     threading.Thread(target=ex.spin, daemon=True).start()
-    try:
+    with clock_watch():
         yield node, bridge, f"http://127.0.0.1:{http}"
-    finally:
-        ex.shutdown()
-        node.destroy_node()
-        rclpy.shutdown()
-        for p in reversed(procs):
-            p.terminate()
-            p.wait(10)
-        lock.close()
+    ex.shutdown()
+    node.destroy_node()
+    rclpy.shutdown()
+    for p in reversed(procs):
+        p.terminate()
+        p.wait(10)
+    lock.close()
 
 
 def value(status, key):
@@ -103,7 +100,6 @@ def page(base):
     return post
 
 
-@steady(running_chain)
 def test_chain(chain):
     node, bridge, base = chain
     latest = {"events": []}
@@ -143,6 +139,13 @@ def test_chain(chain):
     assert any("PARAM_SAVED" in e.name for e in latest["events"])
     assert call(node, "/pmu/motion_stop_now").success
     wait(lambda s: value(s, "Antriebe") == "gesperrt")
+
+    wait(lambda s: value(s, "estop_seq") == "0")                       # no emergency stop in the log so far
+    for cmd in ("permit 0", "permit 1"):
+        page(base)("/api/sim", {"cmd": cmd})
+        s = wait(lambda s: (value(s, "inhibit_bits") or "").startswith("5") == (cmd == "permit 0"))
+    s = wait(lambda s: value(s, "estop_seq") not in ("", "0", None))   # and it can still be told afterwards
+    assert any("PERMIT_LOOP_OPEN" in e.name for e in latest["events"])
 
     state["on"] = False                                                # the lifecycle manager stops
     s = wait(lambda s: value(s, "Linux-Zustand an die PMU") == "FAULT", timeout=5)

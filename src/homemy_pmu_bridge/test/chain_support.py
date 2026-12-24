@@ -1,15 +1,27 @@
-"""For the tests of the whole PMU chain, here and in homemy_boot_manager: a place of its own for every chain, and what to do
-when the computer pauses."""
+"""For the tests of the whole PMU chain, here and in homemy_boot_manager: a place of its own for every chain, the network
+settings of the robot, and notes for the case that a program of the chain falls silent."""
+import collections
 import fcntl
+import os
 import random
 import socket
 import tempfile
+import threading
 import time
 import warnings
+from contextlib import contextmanager
 from pathlib import Path
 
 from diagnostic_msgs.msg import DiagnosticStatus
 from std_msgs.msg import String
+
+
+def robot_network(domain):
+    """Settings for the programs of a chain, and for this one: UDP as on the robot (deployment/systemd/ros.env). In the shared
+    memory of Fast DDS programs can block each other, and ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST silently switches it back on."""
+    os.environ.pop("ROS_AUTOMATIC_DISCOVERY_RANGE", None)
+    os.environ.update(ROS_DOMAIN_ID=str(domain), FASTDDS_BUILTIN_TRANSPORTS="UDPv4?sockets_size=4MB")
+    return dict(os.environ)
 
 
 def own_place():
@@ -35,47 +47,84 @@ def free_tcp_port():
         return s.getsockname()[1]
 
 
-class Pulse:
-    """Notices when a program of the chain pauses: a gap in its messages, or the PMU misses the heartbeat."""
+@contextmanager
+def clock_watch():
+    """Warns when the wall clock jumped meanwhile. ROS timers follow it unless they are told otherwise: set back by 0.8 s,
+    they stood still for 0.8 s, and the PMU locked motion at once (2026-12-24)."""
+    jumps, end = [], threading.Event()
 
-    def __init__(self, node):
-        self.last, self.gap, self.lost = {}, 0.0, False
-        node.create_subscription(String, "/homemy/lifecycle/state", lambda m: self._beat("state"), 10)
-        node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: self._beat("status"), 10)
-        node.create_subscription(DiagnosticStatus, "/pmu/events", self._event, 50)
+    def watch():
+        last = time.time() - time.monotonic()
+        while not end.wait(0.05):
+            now = time.time() - time.monotonic()
+            if abs(now - last) > 0.05:
+                jumps.append(f"{now - last:+.2f} s")
+            last = now
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        end.set()
+        thread.join()
+        if jumps:
+            warnings.warn(f"the wall clock of this computer jumped: {', '.join(jumps)}")
 
-    def _beat(self, name):
+
+CALLS = {0: "read", 1: "write", 7: "poll", 44: "sendto", 45: "recvfrom", 46: "sendmsg", 47: "recvmsg", 74: "fsync", 202: "futex",
+         230: "nanosleep", 232: "epoll_wait", 257: "openat", 270: "select", 271: "ppoll", 281: "epoll_pwait"}
+
+
+def waits(pid):
+    """What the threads of a program are waiting for, for example "4x S futex in /dev/shm/fastrtps_port62410"."""
+    seen = collections.Counter()
+    try:
+        maps = [line.split(None, 5) for line in Path(f"/proc/{pid}/maps").read_text().splitlines()]
+        for task in Path(f"/proc/{pid}/task").iterdir():
+            state = (task / "stat").read_text().rsplit(")", 1)[1].split()[0]
+            call = (task / "syscall").read_text().split()
+            what = CALLS.get(int(call[0]), call[0]) if call[0].lstrip("-").isdigit() else call[0]
+            if what == "futex":
+                at = int(call[1], 16)
+                where = next((m[5] for m in maps if len(m) > 5 and int(m[0].split("-")[0], 16) <= at < int(m[0].split("-")[1], 16)), "")
+                what += f" in {where}" if where.startswith("/dev/shm") else ""
+            seen[f"{state} {what}" + (f" ({(task / 'wchan').read_text()})" if state == "D" else "")] += 1
+    except (OSError, ValueError, IndexError) as e:
+        seen[f"? {type(e).__name__}"] += 1
+    return ", ".join(f"{n}x {k}" for k, n in seen.most_common())
+
+
+@contextmanager
+def silence_watch(node, programs):
+    """Warns when lifecycle state or PMU status stay away for 0.4 s, and says where the programs {name: process} wait just then.
+    Red runs on GitHub have been explained wrongly twice (2026-12-24); this shows it."""
+    last, notes, end = {}, [], threading.Event()
+
+    def heard(topic):
         now = time.monotonic()
-        self.gap, self.last[name] = max(self.gap, now - self.last.get(name, now)), now
+        if now - last.get(topic, now) > 0.4:
+            notes.append(f"{now:.2f} {topic} is back after {now - last[topic]:.2f} s")
+        last[topic] = now
+    node.create_subscription(String, "/homemy/lifecycle/state", lambda m: heard("lifecycle state"), 10)
+    node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: heard("PMU status"), 10)
 
-    def _event(self, message):
-        self.lost = self.lost or "HEARTBEAT_LOST" in message.name
-
-    def missed(self):
-        time.sleep(0.5)                                  # what explains the failure may still be on its way
-        return self.lost or self.gap > 0.4
-
-
-def steady(running_chain):
-    """For a test of the whole chain: a new chain and another try, but only if a program paused while it failed.
-
-    When a program of the chain is silent for half a second, the PMU locks motion at once. That is meant so, but then
-    nothing holds that a test says about an orderly stop, and a busy computer pauses that long now and then: GitHub's did in
-    one of three runs (2026-12-24). Without a pause a failure counts at once, and after the third try in any case."""
-    def decorate(test):
-        def run(tmp_path):
-            for attempt in (1, 2, 3):
-                place = tmp_path / str(attempt)
-                place.mkdir()
-                with running_chain(place) as chain:
-                    pulse = Pulse(chain[0])
-                    try:
-                        return test(chain)
-                    except AssertionError as error:
-                        if attempt == 3 or not pulse.missed():
-                            raise
-                        warnings.warn(f"{test.__name__}: a program paused ({pulse.gap:.2f} s, heartbeat lost: {pulse.lost}), "
-                                      f"try {attempt} does not count: {str(error)[:300]}")
-        run.__name__, run.__doc__ = test.__name__, test.__doc__
-        return run
-    return decorate
+    def watch():
+        told, tick = {}, time.monotonic()
+        while not end.wait(0.05):
+            now = time.monotonic()
+            if now - tick > 0.3:
+                notes.append(f"{now:.2f} this test itself stood still for {now - tick:.2f} s")
+            tick = now
+            for topic, at in list(last.items()):
+                if now - at > 0.4 and told.get(topic) != at:
+                    told[topic] = at
+                    notes.append(f"{now:.2f} no {topic} for 0.4 s; " + "; ".join(f"{n}: {waits(p.pid)}" for n, p in programs.items()))
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        end.set()
+        thread.join()
+        if notes:
+            warnings.warn("a program of the chain fell silent:\n" + "\n".join(notes[:12]))

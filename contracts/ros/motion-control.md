@@ -12,7 +12,7 @@ Sixteen: twelve arm joints (RobStride RS00, RS02) on CAN, two base drives and tw
 
 - Move only while the PMU reports ENABLED. In STOPPING_PLANNED only what PARK_ARMS asks for: stop base and lift, lay down the arms. In every other state, and without a PMU status younger than 0.5 s, stop base and lift and discard task and setpoints.
 - Move only after an enable that the motion controller has requested itself, never because the PMU became ENABLED for another reason: otherwise an old task would start when somebody enables on the service page.
-- The robot software may enable again and acknowledge faults by itself after every stop (owner decisions 2026-12-19 and 2026-12-23). After an emergency stop (`/homemy/safety/estop`) the running order has ended: enable only for a new order by a person, not for one that the software gives itself (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
+- The robot software may enable again and acknowledge faults by itself after every stop (owner decisions 2026-12-19 and 2026-12-23). After an emergency stop (`/homemy/safety/estop`) the running order has ended: enable only for a new order by a person, not for one that the software gives itself; whether one came in between tells `estop_seq` in `/pmu/status` (`pmu-linux.md`; owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
 - ENABLED comes about 2.4 s after the request: the PMU first warns on the LED strip. After 5 min without movement (MOTION_IDLE all the time) it asks for parked arms and locks; for the next task the motion controller enables again.
 - Never re-send a stop command that lets a raised arm drop (RobStride type 4) as long as an arm is not in its rest position and the PMU has not locked motion.
 
@@ -57,7 +57,7 @@ The base is moved with short position steps that replace each other, not with sp
 
 | Request | Who | Within | Answer |
 |---|---|---|---|
-| PARK_ARMS | motion controller | stop everything, then lay down the arms with limited force and speed, 8 s at most; if something is in the way, move back instead of standing still | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
+| PARK_ARMS | motion controller, also without a lifecycle state: the manager may be the program that has failed | stop everything, then lay down the arms with limited force and speed, 8 s at most; if something is in the way, move back instead of standing still | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
 | REDUCE_LOAD | motion controller | 0.5 s | current down to the smallest limit above; with a hot resistor bank flatter braking ramps |
 | CHARGING | motion controller | base stands within 1 s | MOTION_IDLE |
 | DRIVES_OFF | motion controller | 1 s | DRIVES_OFF: all sixteen disabled and read back, or motion bus below 12 V |

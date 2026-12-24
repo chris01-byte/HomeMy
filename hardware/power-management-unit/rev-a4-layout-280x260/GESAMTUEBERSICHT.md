@@ -217,6 +217,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | Basismaterial | Tg 130 (Press-fit-Qualifikation) | wenig Wärmereserve; Firmware-Temperaturstufen |
 | FW-74 Chopper-Bereitmeldung | Platine unverändert, Firmware prüft nach Hochlauf | kurz ohne Chopper bei geplantem Stopp nach Ausfall der Meldung |
 | Freigabe der Antriebe | Robotersoftware und Service-Seite jederzeit; nach einem Not-Halt nur für einen neuen Auftrag eines Menschen (2026-12-24, in der Robotersoftware noch nicht eingebaut) | wer am Roboter arbeitet, muss den Stopp-Taster verriegelt lassen oder den Akku trennen |
+| Robotersoftware schweigt | erst Arme ablegen, dann sperren (2026-12-24); ohne jedes Lebenszeichen weiter Sperre nach 0,5 s | die Antriebe bleiben bis zu 10 s länger an, ohne Verbindung zu ROS bis zu 4 s |
 | Grenzen im Betrieb änderbar | jederzeit, Bereiche unverändert | falsche Werte im Betrieb; Gegenprobe von Hand nach jedem Abgleich |
 | Kurzschlüsse | Akkuleitung und Kurzschluss direkt auf der Platine werden nicht beherrscht; Rechner kann bei starkem Kurzschluss mit ausgehen | danach gilt die Platine als beschädigt |
 

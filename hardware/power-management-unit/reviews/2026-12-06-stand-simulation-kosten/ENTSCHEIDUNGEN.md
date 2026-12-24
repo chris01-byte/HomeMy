@@ -662,3 +662,16 @@ Rechnung: `../../rev-a4-layout-280x260/reports/2026-12-24-a4-wandlerfehler.json`
 Das ergänzt den Nachtrag vom 2026-12-23 zur Freigabe nach einem Stopp: Die Software darf die Antriebe weiter selbst freigeben, nach einem Not-Halt aber nur für einen solchen neuen Auftrag. An Platine und PMU-Firmware ändert sich nichts; die PMU meldet den Not-Halt als `/homemy/safety/estop`.
 
 **Stand:** In der Robotersoftware noch nicht eingebaut. Bis dahin gilt: Auftrag abbrechen oder Steuerknüppel loslassen, erst dann den Not-Halt entriegeln.
+
+## Nachtrag 2026-12-24: Vier Änderungen auf der Rechnerseite
+
+**Entscheidung des Projektinhabers:** „Alle vier einbauen“.
+
+1. **Arme zuerst ablegen, wenn die Robotersoftware schweigt.** Bisher sperrte die PMU dann sofort, und gehobene Arme fielen. Jetzt lässt der PMU-Dienst erst geordnet stoppen. Grenzen: höchstens 10 s (Grenze der PMU, der Dienst beendet es spätestens nach 12 s); fehlt auch `pmu_bridge`, höchstens 4 s, weil dann niemand die Arme ablegen kann. Kommt vom Rechner gar kein Lebenszeichen mehr, sperrt die PMU weiter nach 0,5 s. Restrisiko: Die Antriebe bleiben in diesen Fällen entsprechend länger an (`../../../../docs/decisions/2026-12-24-silent-robot-software.md`).
+2. **Nummer des letzten Not-Halts** (`estop_seq` in `/pmu/status`), damit die Fahr-Software auch hinterher erkennt, dass einer dazwischenkam.
+3. **Protokoll gegen Stromausfall beim Schreiben gesichert.** Nur dafür ändert sich die Firmware des ESP32.
+4. **Uhr des Roboter-PCs springt nur vor dem Start der Robotersoftware** (Vorlage, nicht eingerichtet; `../../../../docs/decisions/2026-12-24-clock-only-jumps-at-start.md`).
+
+An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nicht auf echter Hardware.
+
+**Rückfallweg:** Jede Änderung ist ein eigener Commit und lässt sich einzeln zurücknehmen.

@@ -27,7 +27,9 @@ typedef struct {
     bool (*write)(void *ctx, uint32_t slot, const uint8_t entry[PMU_LOG_ENTRY_SIZE]);
     bool (*read)(void *ctx, uint32_t slot, uint8_t entry[PMU_LOG_ENTRY_SIZE]);
     void *ctx;
+    uint32_t sector;                /* entries erased together: only the first of them may be written again; 0: any entry */
 } pmu_log_storage_t;
+uint32_t pmu_ring_next_seq(const pmu_log_storage_t *log);            /* event log and trend: entries begin with their number */
 
 typedef void (*pmu_ev_notify_fn)(void *ctx, uint16_t code, uint8_t severity, uint32_t seq, int32_t value);
 

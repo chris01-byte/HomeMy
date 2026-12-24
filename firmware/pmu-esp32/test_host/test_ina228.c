@@ -135,7 +135,7 @@ static void run_disturbed(int percent, double volt, double amp, uint32_t *t_i, u
     pmu_params_t p;
     pmu_params_init(&p, (pmu_param_storage_t){no_load, NULL, NULL, NULL}, NULL, NULL);
     pmu_events_t e;
-    pmu_ev_init(&e, (pmu_log_storage_t){0, NULL, NULL, NULL}, NULL, NULL);
+    pmu_ev_init(&e, (pmu_log_storage_t){0, NULL, NULL, NULL, 0}, NULL, NULL);
     pmu_monitor_t m;
     pmu_monitor_init(&m, 0);
     start(0);

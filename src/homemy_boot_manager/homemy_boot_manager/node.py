@@ -9,13 +9,17 @@ Services: /homemy/shutdown (std_srvs/Trigger), /homemy/operation (std_srvs/SetBo
 """
 import json
 import os
+import queue
 import shlex
 import subprocess
+import sys
+import threading
 import time
 
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -25,7 +29,7 @@ from std_srvs.srv import SetBool, Trigger
 
 from . import core
 
-LEVEL_ERROR = 2
+LEVEL_ERROR, LEVEL_STALE = 2, 3
 MAX_LOG_LINES = 2000
 
 
@@ -36,7 +40,7 @@ class BootManagerNode(Node):
         self.mandatory = self.declare_parameter("mandatory_diagnostics", Parameter.Type.STRING_ARRAY).value or []
         self.optional = self.declare_parameter("optional_diagnostics", Parameter.Type.STRING_ARRAY).value or []
         self.diag_timeout = p("diagnostic_timeout_s", 5.0)
-        self.pmu_timeout = p("pmu_status_timeout_s", 2.0)
+        self.pmu_timeout = p("pmu_status_timeout_s", 4.0)      # as long as the PMU service waits for a crashed pmu_bridge
         self.poweroff_command = p("poweroff_command", "systemctl poweroff")
         self.fault_log = p("fault_log_path", "/var/lib/homemy/faults.jsonl")
         cfg = core.Config(boot_grace_s=p("boot_grace_s", 5.0), settle_s=p("settle_s", 2.0),
@@ -58,15 +62,21 @@ class BootManagerNode(Node):
                                               callback_group=ReentrantCallbackGroup())
         self.create_service(Trigger, "/homemy/shutdown", self._srv_shutdown)
         self.create_service(SetBool, "/homemy/operation", self._srv_operation)
-        self.create_timer(0.1, self._step, callback_group=MutuallyExclusiveCallbackGroup())
-        self.create_timer(1.0, self._publish_info, callback_group=MutuallyExclusiveCallbackGroup())
+        # Nothing may delay the state: 0.5 s late, and the PMU locks motion at once. Timers of ROS follow the wall clock
+        # and stand still when it is set back; a write takes seconds while the disk is busy, so it has a thread of its own.
+        self.records = queue.Queue()
+        threading.Thread(target=self._write_records, daemon=True).start()
+        steady = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(0.1, self._step, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
+        self.create_timer(1.0, self._publish_info, callback_group=MutuallyExclusiveCallbackGroup(), clock=steady)
         self.last_state = None
         self.get_logger().info(f"Pflichtprüfungen: PMU {', '.join(self.mandatory)}; optional: {', '.join(self.optional) or '-'}")
 
     # ---- inputs --------------------------------------------------------------------------------------------------
     def _on_pmu(self, msg):
-        self.pmu_values = {kv.key: kv.value for kv in msg.values}
-        self.pmu_level, self.pmu_time = msg.level[0], time.monotonic()
+        if msg.level[0] == LEVEL_STALE:                   # nothing heard from the PMU: no status, and no reason to act at once
+            return
+        self.pmu_values, self.pmu_time = {kv.key: kv.value for kv in msg.values}, time.monotonic()
 
     def _on_event(self, msg):
         if msg.level[0] >= LEVEL_ERROR:
@@ -80,7 +90,7 @@ class BootManagerNode(Node):
             self.diag[st.name] = (st.level[0], st.message, now)
 
     def _checks(self, now):
-        connected = bool(self.pmu_values) and now - self.pmu_time <= self.pmu_timeout and self.pmu_level != 3
+        connected = bool(self.pmu_values) and now - self.pmu_time <= self.pmu_timeout
         checks = [core.pmu_check(self.pmu_values, connected)]
         for names, mandatory in ((self.mandatory, True), (self.optional, False)):
             for name in names:
@@ -127,17 +137,31 @@ class BootManagerNode(Node):
         self.pub_faults.publish(DiagnosticStatus(level=bytes([level]), name=f.code, message=f.message,
                                                  hardware_id=f.component, values=[KeyValue(key=k, value=v) for k, v in values]))
         self.get_logger().error(f"{f.code} {f.component}: {f.message}")
-        try:
-            os.makedirs(os.path.dirname(self.fault_log) or ".", exist_ok=True)
-            with open(self.fault_log, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(f.__dict__, ensure_ascii=False) + "\n")
-            with open(self.fault_log, encoding="utf-8") as fh:
-                lines = fh.readlines()
-            if len(lines) > MAX_LOG_LINES:
-                with open(self.fault_log, "w", encoding="utf-8") as fh:
-                    fh.writelines(lines[-MAX_LOG_LINES:])
-        except OSError as e:
-            self.get_logger().error(f"Fehlerprotokoll nicht schreibbar: {e}")
+        self.records.put(json.dumps(f.__dict__, ensure_ascii=False) + "\n")
+
+    def _write_records(self):
+        while True:
+            line = self.records.get()
+            try:
+                os.makedirs(os.path.dirname(self.fault_log) or ".", exist_ok=True)
+                with open(self.fault_log, "a", encoding="utf-8") as fh:
+                    fh.write(line)
+                if os.path.isfile(self.fault_log):
+                    with open(self.fault_log, encoding="utf-8") as fh:
+                        lines = fh.readlines()
+                    if len(lines) > MAX_LOG_LINES:
+                        with open(self.fault_log, "w", encoding="utf-8") as fh:
+                            fh.writelines(lines[-MAX_LOG_LINES:])
+            except OSError as e:
+                self.get_logger().error(f"Fehlerprotokoll nicht schreibbar: {e}")
+            finally:
+                self.records.task_done()
+
+    def wait_for_records(self, timeout=2.0):
+        """At the end: the last records are often the interesting ones."""
+        end = time.monotonic() + timeout
+        while self.records.unfinished_tasks and time.monotonic() < end:
+            time.sleep(0.02)
 
     def _publish_info(self):
         checks = getattr(self, "checks", [])
@@ -160,7 +184,8 @@ class BootManagerNode(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # No log file by ROS: writing it stops the whole program while the disk is busy. stderr goes to the journal of systemd.
+    rclpy.init(args=[*(sys.argv if args is None else args), "--ros-args", "--disable-external-lib-logs"])
     node = BootManagerNode()
     executor = MultiThreadedExecutor(num_threads=3)
     executor.add_node(node)
@@ -169,6 +194,7 @@ def main(args=None):
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        node.wait_for_records()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

@@ -58,6 +58,7 @@ Der angezeigte Ladezustand stimmt danach erst wieder ab dem nächsten vollen Akk
 |---|---|
 | Nur der Rechner ist aus | Roboter aus- und einschalten; die Sicherung des Rechners setzt sich nur so zurück |
 | **LED-Streifen dunkel, aber der Roboter läuft** | **Stopp-Taster drücken,** ausschalten: Das Warnlicht fehlt. Streifen und Kabel prüfen; ein Kurzschluss dort schaltet nur den Streifen ab |
+| Der Roboter legt mitten im Auftrag die Arme ab, der Streifen wird rot | Die Robotersoftware ist ausgefallen. Einen Moment warten, sie startet von selbst neu; bleibt der Streifen rot, aus- und wieder einschalten. Danach einen neuen Auftrag geben |
 | Rot blinkend, „Akku trennen“ | Akku sofort trennen, nicht wieder einschalten ([WARTUNG.md](WARTUNG.md), Abschnitt 3) |
 | Geruch, Rauch, Funken | Stopp-Taster, Akku trennen, Abstand |
 | Roboter schaltet sich von selbst ein | Akku trennen; Tasterleitung prüfen |

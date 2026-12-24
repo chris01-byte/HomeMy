@@ -159,7 +159,7 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 |---|---|---|
 | 0x01 PARAM_TABLE | – | u16 count, then per parameter: u16 id, s32 active, s32 stored, u8 flags (bit0 differs from start, bit1 unsaved) |
 | 0x02 LOG_INFO | – | u32 oldest sequence, u32 newest sequence, u16 capacity |
-| 0x03 LOG_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes |
+| 0x03 LOG_READ | u32 first sequence, u8 count (1–120) | u8 count, entries of 32 bytes; numbers lost in a power failure are skipped, each entry carries its own |
 | 0x04–0x07 | recordings and trend, see `pmu-recorder.md` | |
 | 0x10 UPDATE_BEGIN | u32 image size, 32 bytes SHA-256, u32 version | status: 1 motion not locked, or arms not reported as parked (`pmu-update.md`), 2 too large, 3 busy, 4 flash error. The PMU prepares the target slot before it replies (Linux waits up to 30 s); the ESP32 erases it block by block as the data arrives. |
 | 0x11 UPDATE_DATA | u32 offset, 1–4088 bytes | u32 next expected offset. Offsets must follow each other without gaps. |
@@ -170,7 +170,7 @@ ISO 15765-2 with normal addressing, frames padded with 0xCC to 8 bytes, messages
 
 The data recorder (fault recordings and trend) is described in `pmu-recorder.md`, charging and state of charge in `pmu-battery.md`, the firmware update in `pmu-update.md`.
 
-Bytes 0–3 sequence (u32, continues across restarts), 4–7 Unix time in s (0 = unknown), 8–11 uptime in ms, 12–13 event code, 14 severity, 15 PMU state | LED state << 4. Bytes 16–31: for parameter events u16 id, s32 old value, s32 new value, u8 source (0 parameter access, 1 calibration command, 2 restore), 5 bytes 0; for all other events u16 battery mV, s16 battery current, u16 SYS mV, u16 MOTION mV, s16 motion current, s16 TH20, s16 TH21, s16 J15. The log keeps 2048 entries in its own flash area (64 KiB) and overwrites the oldest.
+Bytes 0–3 sequence (u32, never runs backwards: it continues across restarts, updates and a power failure while an entry is being written, which costs that number; only erasing the whole flash over USB starts again at 1), 4–7 Unix time in s (0 = unknown), 8–11 uptime in ms, 12–13 event code, 14 severity, 15 PMU state | LED state << 4. Bytes 16–31: for parameter events u16 id, s32 old value, s32 new value, u8 source (0 parameter access, 1 calibration command, 2 restore), 5 bytes 0; for all other events u16 battery mV, s16 battery current, u16 SYS mV, u16 MOTION mV, s16 motion current, s16 TH20, s16 TH21, s16 J15. The log keeps 2048 entries in its own flash area (64 KiB) and overwrites the oldest.
 
 ## Behavior
 

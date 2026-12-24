@@ -26,6 +26,8 @@ Entscheidet als einzige Stelle, in welchem Zustand der Roboter ist: startet, Sel
 
 **Fehlerprotokoll:** Jeder Fehler bekommt Code (E-SYS-001, E-SYS-002, E-SAFE-002, E-PWR-xxxx), Schwere, Teil, Text, empfohlene Handlung, Zeit und Version; auf `/homemy/faults` und in `/var/lib/homemy/faults.jsonl`.
 
+**Lebenszeichen:** Bleibt der Zustand 0,5 s aus, bricht der Roboter ab, was er tut: Er legt die Arme ab, dann sperrt die PMU die Antriebe. Deshalb hängen die Zeitgeber nicht an der Uhrzeit, die ein Rechner nach dem Start auch zurückstellt, und das Fehlerprotokoll schreibt ein eigener Faden. Eine Protokolldatei von ROS gibt es für diese Knoten nicht: Ihr Schreiben hielte bei beschäftigter Platte das ganze Programm an. Die Meldungen stehen im Journal von systemd.
+
 ## Bauen und starten
 
 ```bash
@@ -48,7 +50,7 @@ ros2 run homemy_boot_manager boot_manager --ros-args -p fault_log_path:=/var/lib
 cd src/homemy_boot_manager && python3 -m pytest -q test
 ```
 
-Stand: 20 Tests, 0 Fehler. `test_core.py` prüft alle Übergänge mit einer nachgebildeten Uhr, ohne ROS. `test_chain.py` startet nachgebildete PMU, PMU-Dienst, `pmu_bridge` und den Manager: neue PMU besteht den Selbsttest nicht, Inbetriebnahme, Rückkehr über den Selbsttest zu „bereit“ ohne freigegebene Antriebe, „in Betrieb“, Tastendruck → Herunterfahren; Arme liegen, bevor etwas sperrt; und die Bewegungsfreigabe (`homemy_motion_gate`) hört Zustand und Not-Halt dieser Kette und schließt, wenn die PMU oder ihr Dienst verstummt, auch wenn der Ersatz daneben läuft. Pausiert dabei nachweislich ein Programm länger als rund 0,4 s, zählt der Versuch nicht, und die Kette startet neu, höchstens dreimal (`../homemy_pmu_bridge/test/chain_support.py`): Die PMU sperrt nach einer halben Sekunde Stille sofort, und auf einem ausgelasteten Rechner kommt das vor. `test_lifecycle_bridge.py` prüft den Ersatz ohne PMU und dass er neben der echten Quelle schweigt.
+Stand: 24 Tests, 0 Fehler. `test_core.py` prüft alle Übergänge mit einer nachgebildeten Uhr, ohne ROS. `test_chain.py` startet nachgebildete PMU, PMU-Dienst, `pmu_bridge` und den Manager: neue PMU besteht den Selbsttest nicht, Inbetriebnahme, Rückkehr über den Selbsttest zu „bereit“ ohne freigegebene Antriebe, „in Betrieb“, Tastendruck → Herunterfahren; Arme liegen, bevor etwas sperrt; und die Bewegungsfreigabe (`homemy_motion_gate`) hört Zustand und Not-Halt dieser Kette und schließt, wenn die PMU oder ihr Dienst verstummt, auch wenn der Ersatz daneben läuft. Uhrzeit und Festplatte dürfen das Lebenszeichen nicht aufhalten: je ein Test mit stehender Uhr und mit hängender Platte. Ein Test beendet `pmu_bridge` und danach den Manager hart, während die Antriebe freigegeben sind. `test_lifecycle_bridge.py` prüft den Ersatz ohne PMU und dass er neben der echten Quelle schweigt.
 
 ## `lifecycle_bridge`: Ersatz ohne PMU
 

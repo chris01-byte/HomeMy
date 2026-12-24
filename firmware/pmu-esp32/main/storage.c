@@ -217,7 +217,7 @@ pmu_log_storage_t storage_ring(const char *label)
     const esp_partition_t *p = find(label);
     for (size_t i = 0; i < used; i++) if (rings[i].p == p) r = &rings[i];
     if (!r) { r = &rings[used++]; r->p = p; }
-    return (pmu_log_storage_t){p ? p->size / PMU_LOG_ENTRY_SIZE : 0, ring_write, ring_read, r};
+    return (pmu_log_storage_t){p ? p->size / PMU_LOG_ENTRY_SIZE : 0, ring_write, ring_read, r, SECTOR / PMU_LOG_ENTRY_SIZE};
 }
 
 void storage_background(void) { sector_p = NULL; atomic_store(&background, true); }

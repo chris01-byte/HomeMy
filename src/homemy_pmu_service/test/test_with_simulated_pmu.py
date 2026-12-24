@@ -351,6 +351,96 @@ def test_log_from_pmu_flash(world):
     assert "PARAM_SAVED" in names and all(e["seq"] == i + 1 for i, e in enumerate(r["entries"]))
 
 
+def known_estop(c, timeout=5.0):
+    return c.wait(lambda s: s["estop_seq"] is not None, timeout)["estop_seq"]
+
+
+def test_number_of_the_last_emergency_stop(world):
+    """estop_seq tells the robot software afterwards whether an emergency stop came in between (contracts/ros/pmu-linux.md)."""
+    c, _, bridge = world
+    bridge.follow_emergency_stops()
+    ready(c)
+    assert known_estop(c) == 0                                                   # the log holds none
+
+    def enable():
+        c.wait(lambda s: not s["status"]["inhibit"])
+        assert c.call("/api/command", {"command": "MOTION_ENABLE"})[1]["result_text"] == "angenommen"
+        c.wait(lambda s: s["status"]["motion_text"] == "freigegeben")
+
+    def locked():
+        return c.wait(lambda s: s["status"]["motion_text"] == "gesperrt")
+    enable()
+    c.call("/api/sim", {"cmd": "permit 0"})
+    assert "Not-Halt-Schleife offen" in locked()["status"]["inhibit"]
+    bridge.send_heartbeat = False                                                # a second reason, later in the log
+    c.wait(lambda s: "kein Lebenszeichen von Linux" in s["status"]["inhibit"])
+    bridge.send_heartbeat = True
+    c.call("/api/sim", {"cmd": "permit 1"})
+    c.wait(lambda s: not s["status"]["inhibit"])
+    first = known_estop(c)
+    names = {e["seq"]: e["name"] for e in c.call("/api/log?count=50")[1]["entries"]}
+    assert names[first] == "PERMIT_LOOP_OPEN" and "HEARTBEAT_LOST" in [n for seq, n in names.items() if seq > first]
+
+    enable()                                                                     # another reason alone changes nothing
+    c.call("/api/command", {"command": "MOTION_STOP_NOW"})
+    locked()
+    assert known_estop(c) == first
+
+    enable()                                                                     # a tap on the button, and its message is lost
+    receive = bridge.t.recv
+    bridge.t.recv = lambda: (lambda f: None if f and f[0] == P.ID_EVENT else f)(receive())
+    c.call("/api/sim", {"cmd": "permit 0"})
+    time.sleep(0.03)
+    c.call("/api/sim", {"cmd": "permit 1"})
+    locked()
+    assert known_estop(c) > first
+
+
+def test_number_of_the_last_emergency_stop_outlives_restarts(tmp_path):
+    """Service and PMU start again, the PMU without warning: the number comes from its log."""
+    if not SIM.is_file():
+        pytest.skip("simulator not built")
+    base = free_udp_ports(3)
+
+    def start():
+        sim = subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
+                               stdout=subprocess.DEVNULL)
+        bridge = PmuBridge(UdpTransport(base, base + 1), linux_state="READY").start()
+        bridge.follow_emergency_stops()
+        return sim, bridge
+
+    def number(bridge, not_this=None):
+        end = time.monotonic() + 8
+        while time.monotonic() < end:
+            if bridge.snapshot()["estop_seq"] not in (None, not_this):
+                return bridge.snapshot()["estop_seq"]
+            time.sleep(0.05)
+        raise AssertionError("no number")
+    sim, bridge = start()
+    try:
+        assert number(bridge) == 0
+        bridge.t.sim_control("permit 0")
+        time.sleep(0.3)
+        bridge.t.sim_control("permit 1")
+        seq = number(bridge, not_this=0)
+        sim.kill()
+        sim.wait(5)
+        assert bridge.snapshot()["estop_seq"] == seq
+        sim2 = subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
+                                stdout=subprocess.DEVNULL)                       # the PMU alone: its log may hold more now
+        time.sleep(1.5)
+        assert number(bridge) == seq
+        sim2.kill()
+        sim2.wait(5)
+        bridge.stop()
+        sim, bridge = start()
+        assert number(bridge) == seq
+    finally:
+        bridge.stop()
+        sim.kill()
+        sim.wait(5)
+
+
 def test_firmware_update_over_can(world):
     c, _, bridge = world
     ready(c)

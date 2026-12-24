@@ -199,7 +199,7 @@ function render(s) {
   $("#lastEnable").textContent = le ? `Zuletzt freigegeben von ${le.source}, ${new Date(le.time * 1000).toLocaleTimeString("de-DE")}` : "";
   const opt = $(`#linuxState option[value="${s.linux.state}"]`);
   $("#linuxInfo").textContent = `Zustand: ${opt ? opt.textContent : s.linux.state} ` +
-    `(${s.linux.source === "api" ? "von der Robotersoftware" : "fest eingestellt"}), ` +
+    `(${s.linux.source === "api" ? "von der Robotersoftware" + (s.linux.note ? ", sie " + s.linux.note : "") : "fest eingestellt"}), ` +
     `Kennzeichen: ${s.linux.flags.join(", ") || "keine"}` +
     (s.linux.heartbeat ? "" : " (kein Lebenszeichen)");
 }

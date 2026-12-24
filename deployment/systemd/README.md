@@ -17,6 +17,8 @@ This directory will hold HomeMy-owned systemd unit and target templates once the
 - `homemy-pmu.service`: PMU service (CAN, service page on 127.0.0.1:8080, local interface `/run/homemy/pmu.sock`); password hash in `/etc/homemy/pmu-service.pw` (mode 0640, group homemy).
 - `homemy-pmu-bridge.service`: ROS 2 node `pmu_bridge`; forwards the lifecycle state and leaves the shutdown to the manager.
 - `homemy-boot-manager.service`: lifecycle manager (`contracts/ros/lifecycle-manager.md`); fault records in `/var/lib/homemy/faults.jsonl`.
+- `homemy-clock.service`: waits at most 30 s for the right time, then forbids clock jumps. Every ROS service starts after it (`Wants=` and `After=`), the PMU service does not wait. Goes with `../chrony/homemy.conf`. Decision: `docs/decisions/2026-12-24-clock-only-jumps-at-start.md`.
+- `ros.env`: network settings of every ROS program, for `/etc/homemy/ros.env`. Both ROS units above refuse to start without it.
 - `homemy-pmu-poweroff.service`: last step of a poweroff (not reboot), wanted by `poweroff.target`.
 - `80-homemy-can0.network`: CAN interface for systemd-networkd.
 - `../polkit/50-homemy-pmu-poweroff.rules`: lets the service account power the computer off (lifecycle manager, or the PMU service with `--poweroff-on-request`).
@@ -32,7 +34,8 @@ The PMU switches the computer off and on by its supply, so these settings belong
 3. No suspend or hibernation, no unattended updates or reboots.
 4. File system with journal: the supply can end without warning (hard button press, battery protection).
 5. `can0` with 1 Mbit/s and `restart-ms` (`80-homemy-can0.network`).
-6. Acceptance: ten times off and on with the button, once with an open SSH session; the PMU log must show POWER_OFF without SHUTDOWN_TIMEOUT.
+6. Clock: install `chrony` (it replaces `systemd-timesyncd`), keep the built-in clock on UTC (`timedatectl set-local-rtc 0`), enable `homemy-clock.service`.
+7. Acceptance: ten times off and on with the button, once with an open SSH session; the PMU log must show POWER_OFF without SHUTDOWN_TIMEOUT.
 
 **Working on the computer without running Linux** (BIOS, USB stick, installation): once a heartbeat has been seen, the PMU switches off after `linux_lost_poweroff_min` (10 min). Switch the robot off and on first and go straight into the BIOS or the USB stick: without a first heartbeat that time does not run. Otherwise set the parameter to 120 min without saving it.
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from homemy_pmu_service import bridge as bridge_module
 from homemy_pmu_service import local_api
 from homemy_pmu_service import protocol as P
 from homemy_pmu_service.__main__ import poweroff_watch
@@ -111,11 +112,110 @@ def test_lifecycle_commands_and_liveness(setup):
     c.send(op="lifecycle", id=4, state="TANZEN")
     c.wait(lambda m: m.get("op") == "error" and m.get("id") == 4)
 
-    stop.set()                                                     # robot software stops reporting
+    stop.set()                                                     # the robot software falls silent for good
     t0 = time.monotonic()
-    s = wait_status(bridge, lambda s: s["led_name"] == "FAULT" and s["motion_text"] == "gesperrt", timeout=3)
-    assert time.monotonic() - t0 < 1.5 and bridge.snapshot()["linux"]["state"] == "FAULT"
+    s = wait_status(bridge, lambda s: s["motion_text"] == "stoppt geordnet", timeout=3)
+    assert time.monotonic() - t0 < 1.5 and "Arme ablegen" in s["requests"]
+    assert bridge.snapshot()["linux"]["state"] == "OPERATING" and "schweigt" in bridge.snapshot()["linux"]["note"]
+    wait_status(bridge, lambda s: s["led_name"] == "FAULT" and s["motion_text"] == "gesperrt", timeout=6)
+    assert 3.5 < time.monotonic() - t0 < 5.0                       # nobody can lay down the arms: not the full 10 s
+    assert bridge.snapshot()["linux"]["state"] == "FAULT" and not bridge.snapshot()["linux"]["note"]
     c.close()
+
+
+class Robot:
+    """Stands in for pmu_bridge: reports state and flags every 0.1 s, and lays down the arms when the PMU asks for it."""
+
+    def __init__(self, path, bridge, state="READY", park_s=0.8):
+        self.c, self.bridge, self.state, self.park_s, self.asked = Client(path), bridge, state, park_s, None
+        self.stop = threading.Event()
+        threading.Thread(target=self._report, daemon=True).start()
+
+    def _report(self):
+        while not self.stop.wait(0.1):
+            st = self.bridge.snapshot()["status"]
+            self.asked = (self.asked or time.monotonic()) if st and "PARK_ARMS" in st["request_codes"] else None
+            parked = self.asked and self.park_s is not None and time.monotonic() - self.asked > self.park_s
+            try:
+                self.c.send(op="lifecycle", state=self.state, flags=["MOTION_IDLE", "ARMS_PARKED"] if parked else [])
+            except (OSError, ValueError):
+                return
+
+    def dies(self):
+        self.stop.set()
+        self.c.s.shutdown(socket.SHUT_RDWR)
+
+
+def enable(bridge):
+    wait_status(bridge, lambda s: not s["inhibit"], timeout=15)
+    assert bridge.command("MOTION_ENABLE")["result_text"] == "angenommen"
+    wait_status(bridge, lambda s: s["motion_text"] == "freigegeben")
+
+
+def how_it_stopped(bridge, timeout):
+    """(states of the heartbeat until motion was locked, seconds, value of MOTION_STOPPED_PLANNED: 0 arms down, 1 time limit)"""
+    t0, states = time.monotonic(), []
+    while time.monotonic() - t0 < timeout:
+        s = bridge.snapshot()
+        if s["status"]["motion_text"] == "gesperrt":
+            planned = [e["value"] for e in s["events"] if e["name"] == "MOTION_STOPPED_PLANNED" and time.time() - e["time"] < timeout]
+            return states, time.monotonic() - t0, planned[0] if planned else None
+        if s["linux"]["state"] not in states:
+            states.append(s["linux"]["state"])
+        time.sleep(0.02)
+    raise AssertionError(f"not locked after {timeout} s: {s['status']}")
+
+
+def test_silence_lays_down_the_arms_before_it_locks(setup):
+    """Owner decision 2026-12-24 (contracts/ros/pmu-linux.md, liveness chain). FAULT in the heartbeat would lock at once."""
+    bridge, api, path, _, _ = setup
+    wait_status(bridge, lambda s: True)
+    bridge.param("SAVE_ALL")
+    bridge.command("FAULT_ACKNOWLEDGE")
+    robot = Robot(path, bridge)
+
+    enable(bridge)
+    robot.state = "SILENT"                                         # the lifecycle manager is gone, pmu_bridge lives
+    states, seconds, planned = how_it_stopped(bridge, 5)
+    assert states == ["READY"] and 0.6 < seconds < 2.5 and planned == 0
+    wait_status(bridge, lambda s: s["led_name"] == "FAULT")        # only now, and no new enable
+    assert bridge.command("MOTION_ENABLE")["result_text"] == "abgelehnt"
+
+    robot.state = "READY"
+    enable(bridge)
+    robot.dies()                                                   # pmu_bridge crashes, systemd starts it again
+    time.sleep(1.5)
+    robot = Robot(path, bridge, state="BOOTING")                   # it has not heard the lifecycle manager yet
+    states, seconds, planned = how_it_stopped(bridge, 5)
+    assert states == ["READY"] and planned == 0
+    wait_status(bridge, lambda s: s["led_name"] == "BOOTING")
+
+    robot.state = "READY"
+    enable(bridge)
+    robot.state = "FAULT"                                          # said by the manager itself: at once, as before
+    states, seconds, planned = how_it_stopped(bridge, 2)
+    assert seconds < 0.5 and planned is None
+
+
+def test_silence_waits_no_longer_than_it_may(setup, monkeypatch):
+    bridge, api, path, _, _ = setup
+    wait_status(bridge, lambda s: True)
+    bridge.param("SAVE_ALL")
+    bridge.command("FAULT_ACKNOWLEDGE")
+    robot = Robot(path, bridge, park_s=None)                       # nobody lays down the arms
+    monkeypatch.setattr(bridge_module, "ARMS_FIRST_S", 1.5)        # 12 s, longer than the PMU waits
+    enable(bridge)
+    robot.state = "SILENT"
+    states, seconds, planned = how_it_stopped(bridge, 5)
+    assert 1.2 < seconds < 2.5 and planned is None                 # FAULT ends it, even if the PMU went on waiting
+
+    robot.state = "READY"
+    wait_status(bridge, lambda s: not s["inhibit"], timeout=15)
+    assert bridge.command("MOTION_ENABLE")["result_text"] == "angenommen"
+    wait_status(bridge, lambda s: s["motion_text"] not in ("gesperrt", "freigegeben"))
+    robot.state = "SILENT"                                         # still starting, no power yet: nothing to lay down
+    states, seconds, planned = how_it_stopped(bridge, 2)
+    assert seconds < 0.6 and planned is None
 
 
 def test_poweroff_on_request(setup, tmp_path):

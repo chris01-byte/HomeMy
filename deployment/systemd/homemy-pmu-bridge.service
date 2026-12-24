@@ -4,12 +4,15 @@
 [Unit]
 Description=HomeMy PMU bridge (ROS 2)
 Requires=homemy-pmu.service
-After=homemy-pmu.service
+Wants=homemy-clock.service
+After=homemy-pmu.service homemy-clock.service
 
 [Service]
 Type=simple
 User=homemy
 Group=homemy
+# The same network settings as every ROS program; without the file the unit does not start.
+EnvironmentFile=/etc/homemy/ros.env
 ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_pmu_bridge pmu_bridge --ros-args -p socket_path:=/run/homemy/pmu.sock -p take_over_shutdown:=true'
 Restart=always
 RestartSec=1

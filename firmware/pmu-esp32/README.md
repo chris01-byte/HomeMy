@@ -82,7 +82,7 @@ Am Prüfstand zusätzlich nachzuweisen, zuerst ohne Antriebe: Absturz und `esp_r
 | Bootloader, Partitionstabelle, nvs, otadata, phy_init | 64 KiB | ESP-IDF |
 | ota_0, ota_1 | je 2 MiB | Firmware und Platz für das Update über CAN |
 | params | 8 KiB | gespeicherter Einstellungssatz |
-| eventlog | 64 KiB | Ereignisprotokoll, 2048 Einträge |
+| eventlog | 64 KiB | Ereignisprotokoll, 2048 Einträge. Fällt der Strom beim Schreiben aus, fehlt höchstens dieser Eintrag; die Nummern laufen nie rückwärts |
 | recordings | 1 MiB | 16 Aufzeichnungen zu je 64 KiB |
 | trend | 1 MiB | Verlauf, 32 768 Einträge |
 | battery | 8 KiB | Zählerstand des Ladezustands, 256 Einträge (`contracts/hardware/pmu-battery.md`) |

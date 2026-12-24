@@ -30,11 +30,11 @@ SERVICE = REPO / "src" / "homemy_pmu_service"
 BRIDGE = REPO / "src" / "homemy_pmu_bridge"
 MANAGER = REPO / "src" / "homemy_boot_manager"
 sys.path.insert(0, str(BRIDGE / "test"))
-from chain_support import free_tcp_port, own_place, steady  # noqa: E402
+from chain_support import clock_watch, free_tcp_port, own_place, robot_network, silence_watch  # noqa: E402
 
 
 @contextmanager
-def running_chain(tmp_path):
+def running_chain(tmp_path, *node_parameters):
     if not SIM.is_file():
         pytest.skip("simulator not built")
     sys.path.insert(0, str(SERVICE))
@@ -43,9 +43,8 @@ def running_chain(tmp_path):
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
     domain, base, lock = own_place()
     sock, http = str(tmp_path / "pmu.sock"), free_tcp_port()
-    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
+    env = dict(robot_network(domain), ROS_LOG_DIR=str(tmp_path / "ros_log"),
                PYTHONPATH=os.pathsep.join([str(MANAGER), str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
-    os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     marker, faults = tmp_path / "poweroff", tmp_path / "faults.jsonl"
     procs = [subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
                               stdout=subprocess.DEVNULL),
@@ -58,11 +57,11 @@ def running_chain(tmp_path):
             break
         time.sleep(0.1)
     procs.append(subprocess.Popen([sys.executable, "-m", "homemy_pmu_bridge.node", "--ros-args", "-p",
-                                   f"socket_path:={sock}", "-p", "take_over_shutdown:=true"], env=env,
+                                   f"socket_path:={sock}", "-p", "take_over_shutdown:=true", *node_parameters], env=env,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     procs.append(subprocess.Popen([sys.executable, "-m", "homemy_boot_manager.node", "--ros-args",
                                    "-p", f"poweroff_command:=touch {marker}", "-p", f"fault_log_path:={faults}",
-                                   "-p", "self_test_timeout_s:=4.0", "-p", "settle_s:=1.0"], env=env,
+                                   "-p", "self_test_timeout_s:=4.0", "-p", "settle_s:=1.0", *node_parameters], env=env,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     rclpy.init()
     node = rclpy.create_node("test_mission")
@@ -70,7 +69,8 @@ def running_chain(tmp_path):
     ex.add_node(node)
     threading.Thread(target=ex.spin, daemon=True).start()
     try:
-        yield node, f"http://127.0.0.1:{http}", base, marker, faults, procs
+        with clock_watch(), silence_watch(node, dict(zip(("pmu_sim", "PMU service", "pmu_bridge", "boot_manager"), procs))):
+            yield node, f"http://127.0.0.1:{http}", base, marker, faults, procs
     finally:
         ex.shutdown()
         node.destroy_node()
@@ -80,6 +80,12 @@ def running_chain(tmp_path):
             p.terminate()
             p.wait(10)
         lock.close()
+
+
+@pytest.fixture()
+def chain(tmp_path):
+    with running_chain(tmp_path) as parts:
+        yield parts
 
 
 def call(node, srv_type, name, request, timeout=5.0):
@@ -111,7 +117,6 @@ def sim(base, cmd):
     s.close()
 
 
-@steady(running_chain)
 def test_lifecycle_chain(chain):
     node, page, base, marker, faults, _ = chain
     seen, latest = [], {}
@@ -178,7 +183,6 @@ class MotionController:
         self.pub.publish(UInt8(data=self.flags))
 
 
-@steady(running_chain)
 def test_arms_are_laid_down_before_anything_locks(chain):
     """Broken temperature sensor, then an empty battery, both with motion enabled. The lifecycle manager must neither
     report FAULT nor power off before the arms are down: FAULT in the heartbeat locks motion at once."""
@@ -249,7 +253,90 @@ def test_arms_are_laid_down_before_anything_locks(chain):
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first
 
 
-@steady(running_chain)
+def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
+    """Owner decision 2026-12-24: when the robot software falls silent, the PMU service has the arms laid down first. Killed while
+    motion is enabled: pmu_bridge, which systemd starts again after a second, then the lifecycle manager, which stays away."""
+    node, page, _, _, _, procs = chain
+    now, stops = {}, []
+    node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: now.update({kv.key: kv.value for kv in m.values}), 50)
+    node.create_subscription(DiagnosticStatus, "/pmu/events", lambda m: stops.append(m.values[0].value)
+                             if "MOTION_STOPPED_PLANNED" in m.name else None, 50)
+    arms = MotionController(node, park_s=1.0)
+
+    def wait(cond, timeout=20.0):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if cond():
+                return
+            time.sleep(0.05)
+        raise AssertionError(f"not reached; {now}, planned stops {stops}")
+
+    def enable():
+        arms.flags = 0
+        wait(lambda: (now.get("motion_state"), now.get("inhibit_bits"), now.get("Linux-Zustand an die PMU")) == ("LOCKED", "", "READY"))
+        # Over the service page: for 20 s ROS still lists the service of the killed pmu_bridge, and a call may go there. More
+        # than once: after a stop the PMU makes everybody wait, and the first status after it may not show that yet.
+        wait(lambda: post(page, "/api/command", {"command": "MOTION_ENABLE"})["result_text"] == "angenommen")
+        wait(lambda: now["motion_state"] == "ENABLED")
+        stops.clear()
+
+    wait(lambda: now.get("Linux-Zustand an die PMU") == "FAULT")     # a new PMU: commissioning first
+    post(page, "/api/login", {"password": "nur-fuer-den-test-1"})
+    assert post(page, "/api/params/save", {})["status"] == 0
+    assert call(node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
+
+    enable()
+    procs[2].kill()
+    time.sleep(1.0)
+    procs[2].wait(5)
+    procs[2] = subprocess.Popen(procs[2].args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(
+        os.environ, PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")])))
+    wait(lambda: stops)
+    assert stops == ["0"]                                            # 0: the arms are down; 1: the time was over
+
+    enable()
+    procs[3].kill()
+    procs[3].wait(5)
+    wait(lambda: stops, timeout=6)
+    assert stops == ["0"]
+    wait(lambda: now["Linux-Zustand an die PMU"] == "FAULT" and now["motion_state"] == "LOCKED", timeout=2)
+
+
+def assert_nobody_pauses(node, seconds=2.0):
+    """When the lifecycle state is late for 0.5 s, the PMU locks motion at once and raised arms drop."""
+    states, reports = [], []
+    node.create_subscription(String, "/homemy/lifecycle/state", lambda m: states.append((time.monotonic(), m.data)), 10)
+    node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: reports.append(time.monotonic()), 10)
+    end = time.monotonic() + 15.0
+    while time.monotonic() < end and not (states and states[-1][1] == "FAULT"):      # a new PMU; the first fault record is due
+        time.sleep(0.05)
+    assert states and states[-1][1] == "FAULT"
+    states.clear()
+    reports.clear()
+    time.sleep(seconds)
+    assert len(states) >= 9 * seconds and len(reports) >= 4.5 * seconds               # 10 and 5 per second
+    assert max(b[0] - a[0] for a, b in zip(states, states[1:])) < 0.3
+
+
+def test_the_chain_does_not_depend_on_the_wall_clock(tmp_path):
+    """A computer sets its clock after the start, also back. Timers of ROS follow it unless they are told otherwise: set back
+    by 0.8 s, both nodes fell silent for 0.8 s (2026-12-24). Here it stands still: use_sim_time, and nobody sends /clock."""
+    with running_chain(tmp_path, "-p", "use_sim_time:=true") as parts:
+        assert_nobody_pauses(parts[0])
+
+
+def test_the_chain_does_not_wait_for_the_disk(tmp_path):
+    """The lifecycle manager writes a record in the very moment of a fault, when the arms are to be laid down. Here the disk
+    hangs: nobody reads the pipe that takes the records. A log file of ROS would stop the whole program, so there is none."""
+    faults = tmp_path / "faults.jsonl"
+    os.mkfifo(faults)
+    with running_chain(tmp_path) as parts:
+        assert_nobody_pauses(parts[0])
+        with open(faults, encoding="utf-8") as records:                              # the disk is back: nothing is lost
+            assert json.loads(records.readline())["code"] == "E-SYS-002"
+        assert not list((tmp_path / "ros_log").glob("*"))
+
+
 def test_the_motion_gate_hears_this_chain(chain):
     """The names, the durability, and the emergency stop that homemy_motion_gate waits for (contracts/ros/motion-gate.md).
 

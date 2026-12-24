@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import rclpy
 from rcl_interfaces.msg import SetParametersResult
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
@@ -67,7 +68,8 @@ class LifecycleBridge(Node):
         )
         self.silent = False
         self.add_on_set_parameters_callback(self._on_parameters)
-        self.listen_timer = self.create_timer(LISTEN_FIRST_S, self._start)
+        self.steady = Clock(clock_type=ClockType.STEADY_TIME)      # the wall clock may be set back, and its timers wait
+        self.listen_timer = self.create_timer(LISTEN_FIRST_S, self._start, clock=self.steady)
         self.get_logger().warning(
             "ÜBERBRÜCKUNG: Roboterzustand und Not-Halt-Signal sind feste Werte, "
             "die PMU ist nicht angeschlossen. Nichts wird geprüft. "
@@ -76,8 +78,8 @@ class LifecycleBridge(Node):
 
     def _start(self) -> None:
         self.listen_timer.cancel()
-        self.create_timer(float(self.get_parameter("state_period_s").value), self._publish_state)
-        self.create_timer(float(self.get_parameter("estop_period_s").value), self._publish_estop)
+        self.create_timer(float(self.get_parameter("state_period_s").value), self._publish_state, clock=self.steady)
+        self.create_timer(float(self.get_parameter("estop_period_s").value), self._publish_estop, clock=self.steady)
         self._publish_state()
         self._publish_estop()
 

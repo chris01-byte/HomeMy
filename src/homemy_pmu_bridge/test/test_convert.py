@@ -48,6 +48,13 @@ def test_emergency_stop_is_never_guessed():
         assert convert.emergency_stop(nobody_knows) is None
 
 
+def test_number_of_the_last_emergency_stop():
+    seq = lambda s: dict(convert.diagnostic(s)[2]).get("estop_seq")  # noqa: E731
+    assert seq(snap(estop_seq=17)) == "17" and seq(snap(estop_seq=0)) == "0"
+    assert seq(snap(estop_seq=None)) == "" and seq(snap()) == ""            # not known yet: wait
+    assert seq(snap(estop_seq=17, connected=False)) is None                  # without the PMU nobody knows either
+
+
 def test_event():
     level, name, message, values = convert.event({"code": 0x0406, "name": "PERMIT_LOOP_OPEN", "severity": 2,
                                                   "text": "Not-Halt-Schleife offen", "value": 0, "severity_text": "Stopp"})
