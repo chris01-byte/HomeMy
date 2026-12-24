@@ -1,6 +1,6 @@
 # After an Emergency Stop the Robot Waits for a New Order
 
-Status: accepted, owner decision of 2026-12-24. Built for driving on the same day (points 1, 2, and 4 below), tested in simulation only. Open: the power board (point 3), arms, lift, grippers.
+Status: accepted, owner decision of 2026-12-24. Built for driving on the same day (points 1, 2, and 4 below, and the signal of the power board in point 3), tested in simulation only. Open: enabling the drives through the power board for an order, arms, lift, grippers.
 
 ## Context
 
@@ -28,7 +28,7 @@ Not selected: driving on by itself after the release, and an extra confirmation 
 
 1. **Mission manager:** an emergency stop ends the running mission with a reason of its own and a text for the app. While the button is pressed it refuses new orders. It hears of the stop from the motion gate, so there is one place that decides.
 2. **Motion gate:** it remembers the emergency stop and stays closed until the order that was running has ended once. By hand this means: until the direction pad has been let go. So it also holds if the mission manager misses the stop.
-3. **Power board** (proposed): it reports the open emergency-stop loop as `/homemy/safety/estop`. The software asks it to enable the drives only when an order begins, never in the middle of one that an emergency stop has interrupted.
+3. **Power board:** it reports the open emergency-stop loop as `/homemy/safety/estop`, and the number of the last stop in its log as `estop_seq`, for a program that missed the signal. Open: the software asks it to enable the drives only when an order begins, never in the middle of one that an emergency stop has interrupted. That gives the motors power; it must not count as an emergency stop then (point 4).
 4. **Prototype without the power board:** its switch cuts the motor power, and no program is told. The drive program can notice it: motor controllers that had no power have forgotten the ramps that it wrote into them. If that happens during an order, it counts as an emergency stop. A pulled USB cable does not: the controllers keep their values, and the drive heals as before. The ramps are 99 ms instead of 100 ms, a mark that no motor has from the factory. The drive itself also waits for a zero command, so the wheels do not twitch before the gate has heard of it.
 5. **L2 stop latch:** unchanged. Without an order there is no command that it could let through.
 
@@ -65,6 +65,7 @@ Simulation, 2026-12-24. The three rows of the table above are tests now:
 | The switch cuts the motor power for 17 s, order running | the order waits, and ends as `motor_power_lost` when the power is back; the same standstill; a new order drives | the same |
 | Driven by hand, the direction pad still held | the robot stays until the pad has been let go once, with the button (whole software) and with the switch (drive program: less than 2 mm in 2 s) | the same and `test_drivebase_sim.py` |
 | No stop: the USB cable of the drive is pulled | drives on by itself, as before | `test_drivebase_sim.py` |
+| The button at the simulated power board, the direction pad still held | after the release the motion gate stays shut until the pad has been let go once | `src/homemy_boot_manager/test/test_chain.py` |
 
 Also new: while the drive does not answer, an order waits for up to 180 s instead of failing after 11 s, and the app says why. After every emergency stop the robot looks where it stands, because it may have been pushed.
 

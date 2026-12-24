@@ -346,7 +346,8 @@ def test_the_motion_gate_hears_this_chain(chain):
 
     Both sides had all their own tests green and did not hear each other (2026-12-24). And if the PMU or its service falls
     silent, "not pressed" must not live on: the gate has to close, and open again when the PMU is back. The bridge with the
-    fixed values runs beside it all the time, because robot.launch.py always starts it."""
+    fixed values runs beside it all the time, in case somebody starts it on a robot with a PMU. After an emergency stop the
+    robot stands until a new order comes (docs/decisions/2026-12-24-after-an-emergency-stop.md)."""
     node, page, base, _, _, procs = chain
     latched, gate_says = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL), {}
     node.create_subscription(String, "/homemy/motion_gate/status_json", lambda m: gate_says.update(json.loads(m.data)), latched)
@@ -389,6 +390,14 @@ def test_the_motion_gate_hears_this_chain(chain):
             wait(lambda: gate_says["open"], 20.0)
         sim(base, "permit 0")                                                       # emergency stop pressed
         wait(lambda: not gate_says["open"] and "estop_pressed" in gate_says["reasons"], 1.0)
+        sim(base, "permit 1")                                                       # released, but the pad is still held:
+        wait(lambda: gate_says["reasons"] == ["after_estop"], 20.0)                 # it waits for a new order
+        time.sleep(1.0)
+        assert gate_says["reasons"] == ["after_estop"]
+        ahead.linear.x = 0.0
+        wait(lambda: gate_says["open"], 5.0)
+        ahead.linear.x = 0.1
+        wait(lambda: gate_says["open"] and gate_says["command"]["linear_mps"] == pytest.approx(0.1), 5.0)
     finally:
         for p in (gate, bridge):
             p.terminate()
