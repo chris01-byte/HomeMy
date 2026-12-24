@@ -155,9 +155,12 @@ class SimBase(Node):
         # Fault injection for the drive driver, settable while running:
         # bus_silent cuts the simulated bus; encoder_jump_counts shifts both
         # position counters once; motor_power false is the emergency stop of the
-        # prototype, which cuts the power of the motors.
+        # prototype, which cuts the power of the motors. Without power somebody
+        # can roll the robot by push_m and turn it by push_deg.
         declare("bus_silent", False)
         declare("motor_power", True)
+        declare("push_m", 0.0)
+        declare("push_deg", 0.0)
         declare("encoder_jump_counts", 0)
 
         def value(name):
@@ -350,12 +353,34 @@ class SimBase(Node):
             elif parameter.name == "motor_power":
                 self.bus.set_power(bool(parameter.value))
                 self.get_logger().warning(f"SIMULATION: motor power = {self.bus.power}.")
+            elif parameter.name in ("push_m", "push_deg") and float(parameter.value) != 0.0:
+                refused = self._push(**{parameter.name: float(parameter.value)})
+                if refused:
+                    return SetParametersResult(successful=False, reason=refused)
+                self.get_logger().warning(f"SIMULATION: somebody pushes the robot, {parameter.name} = {float(parameter.value)}.")
             elif parameter.name == "encoder_jump_counts" and int(parameter.value) != 0:
                 with self.bus.lock:
                     for motor in self.motors:
                         motor.offset_counts += int(parameter.value)
                 self.get_logger().warning(f"SIMULATION: encoder counters jumped by {int(parameter.value)}.")
         return SetParametersResult(successful=True)
+
+    def _push(self, push_m: float = 0.0, push_deg: float = 0.0) -> str:
+        """Somebody moves the robot by hand; its wheels report nothing of that. Returns why it is not possible, or ""."""
+
+        if self.bus.power:
+            return "the motors hold the wheels"
+        with self.lock:
+            x, y, yaw = self.world.pose
+            nearest = self.world.minimum_clearance
+            try:
+                self.world.place((x + push_m * math.cos(yaw), y + push_m * math.sin(yaw), yaw + math.radians(push_deg)))
+            except ValueError as error:
+                self.world.place((x, y, yaw))
+                return str(error)
+            finally:
+                self.world.minimum_clearance = min(nearest, self.world.minimum_clearance)
+        return ""
 
     def _motor_command(self):
         """(v, w) the simulated motors are asking for, from their setpoints."""

@@ -9,7 +9,7 @@ rclpy = pytest.importorskip("rclpy")
 from geometry_msgs.msg import TransformStamped  # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry  # noqa: E402
 from sensor_msgs.msg import LaserScan  # noqa: E402
-from std_msgs.msg import Header  # noqa: E402
+from std_msgs.msg import Header, String  # noqa: E402
 from test_relocalization_in_apartment import ORIGIN, RESOLUTION, geometry, lidar_like_map, sectors, world  # noqa: E402, F401
 
 from homemy_lidar_bringup.scan_mask_core import apply_mask  # noqa: E402
@@ -43,8 +43,9 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     node._send_initial_pose = lambda pose, sigmas, source: node.sent.append((pose, sigmas, source))
     rng = np.random.default_rng(5)
 
-    def sees(pose, moving):
-        """One second later: the odometry, and a scan from there."""
+    def sees(pose, moving, beside=25.0):
+        """One second later: the odometry, and a scan from there. ``beside``: something that the map does not know stands so near
+        ahead."""
 
         node.clock += 1.0
         odometry = Odometry()
@@ -52,6 +53,7 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
         node._on_odom(odometry)
         world.pose[:] = pose
         angles, ranges = world.laser(720, 25.0, 0.01, rng)
+        ranges = np.where(np.abs(angles) < 0.9, np.minimum(ranges, beside), ranges)
         scan = LaserScan(angle_min=float(angles[0]), angle_increment=2 * math.pi / 720, range_min=0.05, range_max=25.0)
         scan.header.frame_id = "lidar_link"
         scan.ranges = [float(r) for r in apply_mask(ranges, float(angles[0]), 2 * math.pi / 720, sectors)]
@@ -105,17 +107,42 @@ def test_without_a_way_it_looks_where_it_stands_and_forgets_old_obstacles(manage
     monkeypatch.setattr(manager, "_robot_pose", lambda: off)
     manager.sees(NOW, moving=True)                                      # it has just arrived there
     manager.guard.ready = True
-    manager._on_look_again(Header())
+    manager._on_look_again(String(data="no way"))
     assert manager.guard.ready and manager.obstacles.stale              # nobody plans before the costmap is empty
     manager.sees(NOW, moving=False)
     [(pose, sigmas, _)] = manager.sent
     assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5 and sigmas == (0.05, 2.0)
-    monkeypatch.setattr(manager, "_robot_pose", lambda: (3.0, 1.5, 0.0))        # nothing there fits: the costmap is emptied all the same
-    manager.obstacles.stale = False
-    manager._on_look_again(Header())
+    manager.obstacles.stale = False                                     # beside something big that the map does not know
+    manager._on_look_again(String(data="no way"))
+    manager.sees(NOW, moving=False, beside=0.45)
+    assert len(manager.sent) == 1 and manager.look_near is None and manager.obstacles.stale     # the costmap is emptied all the same
+    assert manager.guard.ready and not manager.moved                    # where little fits, the trust could not be gained anew
+
+
+def test_a_robot_that_was_pushed_after_an_emergency_stop_finds_itself_or_knows_that_it_does_not_know(manager, monkeypatch):
+    """Without motor power its wheels report nothing. The search up to 12 cm took a wrong place for certain in 7 of 10 cases after
+    30 cm (simulation, 2026-12-24)."""
+
+    monkeypatch.setattr(manager, "_robot_pose", lambda: (NOW[0] + 0.30, NOW[1] - 0.25, NOW[2] + math.radians(35.0)))
     manager.sees(NOW, moving=False)
-    assert len(manager.sent) == 1 and manager.look_near is None and manager.obstacles.stale
-    assert manager.guard.ready                                          # where little fits, the trust could not be gained anew
+    manager.guard.ready = True
+    manager._on_look_again(String(data=lm.MAYBE_MOVED))
+    manager.sees(NOW, moving=False)
+    [(pose, _, _)] = manager.sent
+    assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5
+
+    # Too far for this search. At its rim the scan fits well and is wrong.
+    monkeypatch.setattr(manager, "_robot_pose", lambda: (NOW[0], NOW[1] + 0.75, NOW[2]))
+    for reason, moved in (("no way", False), (lm.MAYBE_MOVED, True)):
+        manager.guard.ready = True
+        manager._on_look_again(String(data=reason))
+        manager.sees(NOW, moving=False)
+        assert len(manager.sent) == 1 and manager.moved is moved and manager.guard.ready is not moved
+    monkeypatch.setattr(manager.guard, "update", lambda check: pytest.fail("trusted again without a search"))
+    manager.last_check_at = 0.0
+    manager.sees(NOW, moving=False)
+    lm.LocalizationManager._send_initial_pose(manager, NOW, (0.1, 3.0), "global_search")
+    assert not manager.moved                                            # found
 
 
 def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheels_have_spun(manager, monkeypatch):
@@ -134,6 +161,6 @@ def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheel
     manager.sees(NOW, moving=True)
     assert manager.look_near is not None and checks == []
     manager.look_near, manager.guard.ready = None, True
-    manager._on_look_again(Header())
+    manager._on_look_again(String(data="no way"))
     manager.sees(NOW, moving=True)
     assert manager.look_near is not None and len(checks) == 1

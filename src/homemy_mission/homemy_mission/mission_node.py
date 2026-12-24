@@ -23,7 +23,7 @@ from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import Bool, Header, String
+from std_msgs.msg import Bool, String
 
 from homemy_mission.mission_core import (
     DRIVE_HINT,
@@ -96,7 +96,6 @@ class MissionManager(Node):
         self.goal_handle = None
         self.goal_future = None
         self.goal_epoch = 0
-        self.cancel_pending = False
         self.room_status_raw: Optional[str] = None
         self.room_status_at: Optional[float] = None
         self.localization_fp: Optional[str] = None
@@ -118,7 +117,7 @@ class MissionManager(Node):
         self.nav = ActionClient(self, NavigateToPose, str(value("navigate_action")))
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.active_pub = self.create_publisher(Bool, str(value("drive_active_topic")), LATCHED)
-        self.look_again_pub = self.create_publisher(Header, str(value("look_again_topic")), 10)
+        self.look_again_pub = self.create_publisher(String, str(value("look_again_topic")), 10)
         self.create_subscription(String, str(value("command_topic")), self._on_command, COMMANDS)
         self.create_subscription(String, str(value("room_status_topic")), self._on_rooms, LATCHED)
         self.create_subscription(String, str(value("localization_status_topic")), self._on_localization, LATCHED)
@@ -165,7 +164,7 @@ class MissionManager(Node):
         if (result := ended_by(self.gate_reasons)) is not None:
             self._cancel(result)
         elif stopped:                       # over; without power the robot could be pushed, and its wheels reported nothing
-            self._look_again()
+            self.look_again_pub.publish(String(data="maybe moved"))
 
     def _drive_missing(self) -> bool:
         return "drive_not_ready" in self.gate_reasons
@@ -260,16 +259,18 @@ class MissionManager(Node):
         self.goal_future.add_done_callback(lambda future: self._on_goal_response(epoch, future))
 
     def _on_goal_response(self, epoch: int, future) -> None:
-        if epoch != self.goal_epoch or self.mission is None:
-            return
         handle = future.result()
+        if epoch != self.goal_epoch or self.mission is None:
+            if handle is not None and handle.accepted:
+                handle.cancel_goal_async()          # the order had ended before Nav2 answered
+            return
         now = time.monotonic()
         if handle is None or not handle.accepted:
             if self.mission.running:
                 self.mission.drive_failed(now, "goal_rejected")
             return
         self.goal_handle = handle
-        if self.cancel_pending or not self.mission.running:
+        if not self.mission.running:
             handle.cancel_goal_async()
             return
         self.mission.driving(now)
@@ -302,12 +303,9 @@ class MissionManager(Node):
                 # Perhaps there is one. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
                 # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
                 # 2026-12-24). So before the next attempt it looks where it is and what is really there.
-                self._look_again()
+                self.look_again_pub.publish(String(data="no way"))
                 self.mission.note(now, "no way: looks again where it is and what is there")
         self._publish(force=True)
-
-    def _look_again(self) -> None:
-        self.look_again_pub.publish(Header(stamp=self.get_clock().now().to_msg()))
 
     def _cancel(self, reason: str, failed: bool = False) -> None:
         if self.mission is None or not self.mission.running:
@@ -318,8 +316,6 @@ class MissionManager(Node):
             self.mission.cancel(time.monotonic(), reason)
         if self.goal_handle is not None:
             self.goal_handle.cancel_goal_async()
-        else:
-            self.cancel_pending = True
         self.goal_epoch += 1  # late callbacks of the old goal are ignored
 
     # ------------------------------------------------------------ loop
@@ -340,8 +336,6 @@ class MissionManager(Node):
             elif mission.retry_due(now):
                 mission.retry_at = now + self.policy.retry_wait_s       # once more only if Nav2 does not answer at all
                 self._send_goal()
-        if mission is not None and not mission.running:
-            self.cancel_pending = self.cancel_pending and self.goal_handle is None
         self.active_pub.publish(Bool(data=bool(mission is not None and mission.running)))
         self._publish()
 
