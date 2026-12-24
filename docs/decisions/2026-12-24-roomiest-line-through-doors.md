@@ -52,15 +52,15 @@ Random invented doors, driven by the real door rule with a simple controller and
 
 | The same doors | Through without touching, before | now | Touched, before | now |
 |---|---|---|---|---|
-| 0.665 m, 30 doors | 18 | 26 | 0 | 1 |
-| 0.68 m, 140 doors | 100 | 134 | 9 | 1 |
-| 0.72 m, 30 doors | 22 | 29 | 2 | 0 |
+| 0.665 m, 30 doors | 18 | 27 | 0 | 1 |
+| 0.68 m, 140 doors | 100 | 136 | 9 | 0 |
+| 0.72 m, 30 doors | 22 | 30 | 2 | 0 |
 | 0.78 m, 30 doors | 28 | 30 | 2 | 0 |
 | 0.85 m, 30 doors | 30 | 30 | 0 | 0 |
 
-At the others the robot waits in front of the door or stands in it: the leaf leans far into the way on the robot's side, or furniture stands where it would have to evade. The two touches are 3 mm, with a leaf at 79 degrees, and one in a door with 2 cm on each side; the motion gate stops at 5 mm.
+At the others the robot waits in front of the door or stands in it: the leaf leans far into the way on the robot's side, or furniture stands where it would have to evade. The one touch is 4 mm, in a door with 2 cm on each side whose leaf stands at 83 degrees; the motion gate stops at 5 mm.
 
-Calculated drives with the planner, the full physics, and thresholds, in the invented home `zuhause_2` between its rooms, all from or to the two doors of 0.68 m: 41 of 41 arrived at the first try, never closer than 1.7 cm to a wall or a leaf.
+Calculated drives with the planner, the full physics, and thresholds, in the invented home `zuhause_2` between its rooms, all from or to the two doors of 0.68 m, on four maps that are each drawn a few centimetres wrong in another way: 53 of 53 arrived at the first try, never closer than 1.9 cm to a wall or a leaf, and neither the motion gate nor the L2 stopped the robot. One of these maps shows the kitchen door 0.55 m wide. There the first version of this change gave up at 2 of 6 drives, because it never got to where it could have measured the door.
 
 Direction of the measured door over the whole way through, with a position that drifts, 24 random doors for each angle of the leaf (80, 85, 90, 97 degrees): never more than 3 degrees off, 1.3 degrees in 95 of 100 views. Before, 27 of 100 views were off by more than 3 degrees at 85 degrees, 0.25 m in front of the door. The middle is right to 1 cm.
 

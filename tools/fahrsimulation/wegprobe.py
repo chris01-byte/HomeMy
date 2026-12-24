@@ -341,10 +341,11 @@ def radrahmen(karte, rad):
     return karte[0] - x, karte[1] - y, g
 
 
-def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, abstand=None, rutschen=(0.0, 0.0), wandern_mal=1.0):
+def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, abstand=None, rutschen=(0.0, 0.0), wandern_mal=1.0, streuen=1.0):
     """Eine Fahrt. Gibt zurück: angekommen, Anläufe, kleinster Abstand, Klemmstellen, Türversatz, Dauer.
 
     rutschen: Streuung (m, rad), um die eine Schwelle den Roboter versetzt, ohne dass die Räder es merken.
+    streuen: Er beginnt bis zu 12 cm und 17 Grad neben ``von``; 0: genau dort.
     """
     u, arme = GEOMETRIE["base_outline"], GEOMETRIE["hanging_arms"]
     abstand = abstand or TOR["protection_margin_m"]
@@ -360,7 +361,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     fehler = np.r_[rng.normal(0.0, 0.012, 2), math.radians(rng.normal(0.0, 0.4))]
     unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
     for _ in range(50):                                                 # nicht näher als 5 cm an etwas: dorthin fährt er selbst nie
-        x, y, g = von[0] + rng.uniform(-0.12, 0.12), von[1] + rng.uniform(-0.12, 0.12), von[2] + rng.uniform(-0.3, 0.3)
+        x, y, g = von[0] + streuen * rng.uniform(-0.12, 0.12), von[1] + streuen * rng.uniform(-0.12, 0.12), von[2] + streuen * rng.uniform(-0.3, 0.3)
         if wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05:
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)

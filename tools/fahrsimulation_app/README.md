@@ -9,7 +9,7 @@ Eine Webseite mit 3D-Ansicht: spielt aufgenommene Fahrten ab, zeigt die Logs pas
 | `app.js` | Wiedergabe, Kurven, Logs, Arbeitsstand aus der Datenbank der Seite |
 | `daten/modell.json` | HomeMY aus dem CAD, 88 000 Dreiecke, `base_footprint`, Meter. Farbe je Teil in `farbe`; `stoff: true` bezieht es mit Gewebe (Turm, Deckel, Glocke) |
 | `daten/zuhause_*.json` | die Wohnungen, geschrieben von `app_daten.py` aus denselben Dateien, mit denen auch die Physik rechnet; jede Fahrt nennt ihre |
-| `daten/fahrten.json`, `daten/fahrten/` | Liste und Aufnahmen, nicht im Repo |
+| `daten/fahrten.json`, `daten/fahrten/` | Liste und Aufnahmen, nicht im Repo. Nennt ein Eintrag seinen `ort`, gliedert die App danach. Eine Wohnung, die nicht ins Repo gehört, liegt neben ihren Aufnahmen; die Fahrt nennt sie dann `fahrten/<Name>` |
 | `symbol.png` | Programmsymbol, wenn die App auf dem Rechner installiert ist |
 | `eine_datei.py` | packt alles in eine HTML-Datei zum Doppelklicken, ohne Internet |
 | `lib/holen.sh` | holt three.js 0.147.0 von npm und prüft die Prüfsummen |
