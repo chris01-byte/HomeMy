@@ -73,6 +73,12 @@ enum MapRosbridgeProtocol {
         ))
     }
 
+    /// So viele Statusmeldungen hält rosbridge für die App bereit. Mit einer
+    /// verdrängte die nächste Meldung eine Antwort, die kurz vorher kam: Von
+    /// sechs Antworten dicht hintereinander fehlten zwei, und die App hätte
+    /// vergeblich auf „Karte gespeichert“ gewartet (24.12.2026).
+    static let statusQueueLength = 10
+
     static func connectionSetupFrames() throws -> [String] {
         [
             try encode(AdvertiseFrame(
@@ -92,7 +98,7 @@ enum MapRosbridgeProtocol {
                 topic: mapManagerStatusTopic,
                 type: "std_msgs/String",
                 throttleRate: nil,
-                queueLength: 1,
+                queueLength: statusQueueLength,
                 qos: nil
             )),
             try encode(SubscribeFrame(
@@ -101,7 +107,7 @@ enum MapRosbridgeProtocol {
                 topic: semanticStatusTopic,
                 type: "std_msgs/String",
                 throttleRate: nil,
-                queueLength: 1,
+                queueLength: statusQueueLength,
                 qos: nil
             ))
         ]
