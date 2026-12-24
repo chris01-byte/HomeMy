@@ -284,14 +284,20 @@ class HomeWorld3D:
         best, what = math.inf, ""
         parts = [(z0, z1, m - a + r, m + a - r, -b + r, b - r, r) for z0, z1, a, b, r, m in SLICES]
         parts += [(z0, z1, x0, x1, s * y0 if s > 0 else -y1, s * y1 if s > 0 else -y0, 0.0) for z0, z1, x0, x1, y0, y1 in ARMS for s in (1, -1)]
+        # From the middle of the robot to every box. A part of the shape reaches only so far from the middle: no box is nearer
+        # to it than that less the reach, and the nearest at most that plus the reach. Of 1400 boxes a few dozen are left.
+        away = np.hypot(np.maximum(np.maximum(self.solid[:, 0] - x, x - self.solid[:, 1]), 0.0),
+                        np.maximum(np.maximum(self.solid[:, 2] - y, y - self.solid[:, 3]), 0.0))
         for z0, z1, x0, x1, y0, y1, r in parts:
-            level = (self.solid[:, 4] < z1) & (self.solid[:, 5] > z0)
-            if not level.any():
+            level = np.flatnonzero((self.solid[:, 4] < z1) & (self.solid[:, 5] > z0))
+            if not len(level):
                 continue
-            d = _rectangles(self.solid[level], (x0, x1, y0, y1), x, y, yaw) - r
+            reach = math.hypot(max(abs(x0), abs(x1)), max(abs(y0), abs(y1))) + r
+            near = level[away[level] <= away[level].min() + 2.0 * reach]
+            d = _rectangles(self.solid[near], (x0, x1, y0, y1), x, y, yaw) - r
             i = int(d.argmin())
             if d[i] < best:
-                best, what = float(d[i]), self.solid_names[int(np.flatnonzero(level)[i])]
+                best, what = float(d[i]), self.solid_names[int(near[i])]
         return max(0.0, best), what
 
     # --- sensors -----------------------------------------------------------------------------------

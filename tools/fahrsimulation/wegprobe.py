@@ -92,7 +92,8 @@ class Wohnung:
 
     def __init__(self, datei, tuerbreite=None, physik=False, rollen=None):
         daten = json.loads(Path(datei).read_text())
-        self.daten, self.rollen = daten if physik else None, rollen
+        self.daten, self.rollen, self.koerper = daten if physik else None, rollen, None
+        self.hoehe = GEOMETRIE["lidar"]["z"] if "z" in GEOMETRIE.get("lidar", {}) else 0.164
         if tuerbreite:                                              # die engen Türen von zuhause_2 auf ein anderes Maß
             for t in daten["doors"]:
                 if t["name"] == "Küchentür":
@@ -102,7 +103,7 @@ class Wohnung:
         geo = RobotGeometry.from_yaml_dict(GEOMETRIE)
         if daten.get("format") == 2:
             heim = Home(daten)
-            plan = heim.floor_plan(GEOMETRIE["lidar"]["z"] if "lidar" in GEOMETRIE and "z" in GEOMETRIE["lidar"] else 0.164)
+            plan = heim.floor_plan(self.hoehe)
             self.welt = FloorPlanWorld(geo, daten["start"], plan["rooms"], plan["doors"], plan["furniture"])
             self.ziele = {k: tuple(r["ziel"]) for k, r in daten["rooms"].items() if "ziel" in r}
         else:
@@ -117,8 +118,9 @@ class Wohnung:
 
     def physik(self, x, y, g):
         """Der Roboter der 3D-Simulation mit der Achse bei x, y, oder nichts."""
-        if self.daten is None:
-            return None
+        return None if self.daten is None else self._modell(x, y, g)
+
+    def _modell(self, x, y, g):
         from homemy_simulation import mujoco_world
         with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
             json.dump(self.daten, f)
@@ -135,9 +137,20 @@ class Wohnung:
         aussen = np.maximum(np.maximum(k[..., :2] - p, p - k[..., 2:]), 0.0)
         return float(np.sqrt((aussen ** 2).sum(-1)).min())
 
+    def strahl(self, auge, winkel, weit):
+        """Entfernung bis zum ersten Hindernis in Höhe des kleinen Lasers. Mit Physik rechnet sie das: Bei vielen Körpern
+        dauerte ein Bild sonst eine Zehntelsekunde."""
+        if self.daten is None:
+            return raycast(self.welt.obstacles, auge, winkel, weit)
+        from homemy_simulation import mujoco_world
+        if self.koerper is None:
+            self.koerper = self._modell(*self.welt.start)
+        ecken = np.stack([np.cos(winkel), np.sin(winkel), np.zeros(len(winkel))], axis=1)
+        return mujoco_world.cast(self.koerper.model, self.koerper.data, (*auge, self.hoehe), ecken, (mujoco_world.HOME,), weit)
+
     def scan(self, x, y, g, rng, rauschen=0.01):
         """Punkte relativ zur Achse, wie der STL-27L sie nach Maske und Glättung liefert."""
-        r = raycast(self.welt.obstacles, lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0)
+        r = self.strahl(lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0)
         r = smooth_near(np.where(r < 11.9, r + rng.normal(0.0, rauschen, STRAHLEN), np.nan).astype(np.float32))
         gut = SICHT & np.isfinite(r) & (r > 0.05)
         return np.stack([LIDAR[0] + r[gut] * np.cos(WINKEL[gut]), r[gut] * np.sin(WINKEL[gut])], axis=1)
@@ -156,7 +169,7 @@ class Wohnung:
                 bis = self.verdeckt[nummer] = t, t + rng.uniform(5.0, 12.0)
             if bis[0] <= t < bis[1] or rng.random() < UEBERSEHEN[0] or math.cos(math.atan2(weg[1], weg[0]) - g) < -0.2:
                 continue
-            if fern < 3.0 and raycast(self.welt.obstacles, auge, np.array([math.atan2(weg[1], weg[0])]), 4.0)[0] > fern - 0.02:
+            if fern < 3.0 and self.strahl(auge, np.array([math.atan2(weg[1], weg[0])]), 4.0)[0] > fern - 0.02:
                 n = rng.integers(1, 7)
                 aus.append(np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1) + rng.normal(0.0, 0.007, (n, 2)))
         p = np.vstack(aus) - (x, y)
@@ -275,9 +288,12 @@ class Planer:
         rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)     # sonst rechnet ein Abbruch ohne Planer weiter
         self.knoten = rclpy.create_node("wegprobe")
         self.kunde = ActionClient(self.knoten, ComputePathToPose, "/compute_path_to_pose")
-        frist = time.time() + 30.0
+        frist = time.time() + 60.0
         erstes, zweites = list(wohnung.ziele.values())[:2]
-        while time.time() < frist and self.weg(verzug.karte(erstes[:2]), verzug.karte(zweites[:2])) is None:
+        while self.weg(verzug.karte(erstes[:2]), verzug.karte(zweites[:2])) is None:
+            if time.time() > frist:                         # sonst zählte jede Fahrt als „kein Weg“ (überlasteter Start, 24.12.2026)
+                self.ende()
+                raise RuntimeError("Der Planer von Nav2 nennt nach 60 s keinen Weg zwischen den ersten beiden Zielen")
             time.sleep(0.3)
 
     def _los(self, *befehl):
