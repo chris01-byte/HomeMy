@@ -1,0 +1,263 @@
+"""Static checks of the Nav2 profile against the robot model and the motion gate."""
+
+import ast
+import math
+import pathlib
+import re
+import xml.etree.ElementTree as ET
+
+import yaml
+
+from homemy_navigation.door_path import Limits
+
+PACKAGE = pathlib.Path(__file__).resolve().parents[1]
+SRC = PACKAGE.parent
+NAV2 = yaml.safe_load((PACKAGE / "config" / "nav2.yaml").read_text())
+GEOMETRY = yaml.safe_load((SRC / "homemy_description" / "config" / "geometry.yaml").read_text())
+GATE = yaml.safe_load((SRC / "homemy_motion_gate" / "config" / "motion_gate.yaml").read_text())[
+    "motion_gate"]["ros__parameters"]
+LAUNCH = (PACKAGE / "launch" / "navigation.launch.py").read_text()
+DOOR_NODE = (PACKAGE / "homemy_navigation" / "door_path_node.py").read_text()
+
+
+def footprints():
+    """The local costmap, where the controller checks every move, knows the real outline."""
+
+    params = NAV2["local_costmap"]["local_costmap"]["ros__parameters"]
+    yield "local_costmap", ast.literal_eval(params["footprint"]), params["footprint_padding"]
+
+
+def test_the_planners_circle_leaves_doors_open_but_no_gap_that_is_much_too_narrow():
+    """A cell is closed up to the radius from a wall cell. Both walls may be drawn a whole cell too far inside."""
+
+    params = NAV2["global_costmap"]["global_costmap"]["ros__parameters"]
+    assert "footprint" not in params
+    radius, cell = params["robot_radius"], params["resolution"]
+    for door in (0.68, 0.80):
+        assert math.floor(door / cell) - 2 - 2 * math.floor(radius / cell + 1e-9) >= 2, door
+    assert 2 * radius > Limits().narrowest - Limits().map_error - cell           # door_path knows every gap it lets through
+    assert 0.0 < GEOMETRY["hanging_arms"]["y_outer"] - radius <= 0.04
+    scan = params["obstacle_layer"]["scan"]
+    assert scan["obstacle_max_range"] <= 3.0 < scan["raytrace_max_range"]
+
+
+def rounded_outline_distance(x, y):
+    o = GEOMETRY["base_outline"]
+    r = o["corner_radius"]
+    cx = (o["x_max"] + o["x_min"]) / 2
+    hx = (o["x_max"] - o["x_min"]) / 2 - r
+    hy = o["y_half"] - r
+    qx, qy = abs(x - cx) - hx, abs(y) - hy
+    outside = math.hypot(max(qx, 0.0), max(qy, 0.0))
+    inside = min(max(qx, qy), 0.0)
+    return outside + inside - r
+
+
+def test_footprint_vertices_lie_on_the_base_or_on_the_hanging_arms():
+    arms = GEOMETRY["hanging_arms"]
+    corners = {(x, s * arms["y_outer"]) for x in (arms["x_min"], arms["x_max"]) for s in (1, -1)}
+    for name, polygon, _ in footprints():
+        assert len(polygon) >= 8, name
+        assert corners <= {tuple(p) for p in polygon}, name
+        for x, y in polygon:
+            assert (x, y) in corners or abs(rounded_outline_distance(x, y)) < 1e-3, (name, x, y)
+
+
+def test_footprint_covers_the_rounded_corners():
+    """The chords cut into the corners; together with the padding at most 2 mm of the base may stick out."""
+
+    o = GEOMETRY["base_outline"]
+    r, cx = o["corner_radius"], (o["x_max"] + o["x_min"]) / 2
+    hx, hy = (o["x_max"] - o["x_min"]) / 2 - r, o["y_half"] - r
+    base = [(cx + sx * (hx + r * math.cos(a)), sy * (hy + r * math.sin(a)))
+            for sx in (1, -1) for sy in (1, -1) for a in (math.radians(k) for k in range(91))]
+    for name, polygon, padding in footprints():
+        edges = list(zip(polygon, polygon[1:] + polygon[:1]))           # counter-clockwise
+        outside = max(((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) / math.dist(a, b)
+                      for x, y in base for a, b in edges)
+        assert outside <= padding + 0.002, (name, outside)
+
+
+def test_footprint_spans_the_whole_base():
+    o = GEOMETRY["base_outline"]
+    for name, polygon, _ in footprints():
+        xs = [p[0] for p in polygon]
+        ys = [p[1] for p in polygon]
+        assert math.isclose(min(xs), o["x_min"], abs_tol=1e-4), name
+        assert math.isclose(max(xs), o["x_max"], abs_tol=1e-4), name
+        assert math.isclose(max(ys), GEOMETRY["hanging_arms"]["y_outer"], abs_tol=1e-4), name
+
+
+def test_footprint_is_convex_and_goes_round_once():
+    """Nav2 fills the footprint as a convex polygon, so it is the hull of base and hanging arms."""
+
+    for name, polygon, _ in footprints():
+        turns = [(b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+                 for a, b, c in zip(polygon, polygon[1:] + polygon[:1], polygon[2:] + polygon[:2])]
+        assert min(turns) > 0, name
+
+
+def test_drives_like_amadeus():
+    """Owner decision 2026-12-23: the top speed of Amadeus. The other values are its lessons K-6d to K-6j."""
+
+    smoother = NAV2["velocity_smoother"]["ros__parameters"]
+    assert smoother["max_velocity"] == [0.12, 0.0, 0.25]
+    controller = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
+    assert controller["desired_linear_vel"] == 0.10 and controller["max_angular_accel"] == 20.0
+    assert NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"] == 0.025
+    drive = yaml.safe_load((SRC / "homemy_drivebase" / "config" / "homemy_drivebase.yaml").read_text())["drivebase"]["ros__parameters"]
+    assert drive["accel_ms"] == drive["decel_ms"] == 100
+    assert drive["modbus_write_period_s"] * 1000 >= max(drive["accel_ms"], drive["decel_ms"])      # else the motor lags behind
+
+
+def test_the_controller_drives_the_door_path_or_the_planners_path():
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [smooth], [copy], [follow] = (list(tree.iter(tag)) for tag in ("SmoothPath", "SetBlackboard", "FollowPath"))
+    assert smooth.get("server_name") == "door_path" and 'executable="door_path"' in LAUNCH
+    assert smooth.get("unsmoothed_path") == copy.get("value") == "{path}"
+    assert smooth.get("smoothed_path") == "{" + copy.get("output_key") + "}" == follow.get("path")
+    [either] = [e for e in tree.iter("Fallback") if smooth in list(e)]
+    assert list(either) == [smooth, copy]                       # the copy only when the door path fails
+    planning = {e.get("path") for e in tree.iter("ComputePathToPose")} | {e.get("path") for e in tree.iter("IsPathValid")}
+    assert planning == {"{path}"}
+
+
+def test_door_path_chooses_the_controller():
+    """Near a narrow door the exact one, else the usual one; before the node has said anything, the usual one.
+
+    It is read once with every answer, and once in every tick of the tree: behind a threshold a second counts."""
+
+    [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
+    usual, *others = ast.literal_eval(names)
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [selector, again], [follow] = (list(tree.iter(tag)) for tag in ("ControllerSelector", "FollowPath"))
+    assert selector.attrib == again.attrib and [child.tag for child in tree.find(".//PipelineSequence")] == ["RateController", "ControllerSelector", "FollowPath"]
+    assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
+    assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
+    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others]
+
+
+def test_the_door_controller_is_slow_and_as_the_door_path_expects():
+    server = NAV2["controller_server"]["ros__parameters"]
+    door, usual = server["Door"], server["FollowPath"]
+    assert door["desired_linear_vel"] <= 0.05 and door["allow_reversing"] is False
+    assert door["lookahead_dist"] == door["min_lookahead_dist"] == door["max_lookahead_dist"] == Limits().lookahead
+    assert door["max_angular_accel"] == usual["max_angular_accel"]                # K-6e: the smoother makes the ramps
+    # Between the posts the same, but no turning on the spot: the motion gate would hold the robot there. And quicker to
+    # the side: there is little way left before a handle.
+    differs = ("use_rotate_to_heading", "rotate_to_heading", "lookahead_dist", "min_lookahead_dist", "max_lookahead_dist")
+    through, over = ({k: v for k, v in server[name].items() if not k.startswith(differs)} for name in ("Through", "Over"))
+    assert through == {k: v for k, v in door.items() if not k.startswith(differs)}
+    assert door["use_rotate_to_heading"] is True and server["Through"]["use_rotate_to_heading"] is server["Over"]["use_rotate_to_heading"] is False
+    assert 0.10 <= server["Through"]["lookahead_dist"] < door["lookahead_dist"]
+    # While the casters may be on a threshold it hardly steers: 8 degrees beside the path turn it by less than 0.03 rad/s.
+    ahead = server["Over"]["lookahead_dist"]
+    assert over["desired_linear_vel"] == door["desired_linear_vel"] and over["use_regulated_linear_velocity_scaling"] is False
+    assert over["desired_linear_vel"] * 2 * math.sin(math.radians(8.0)) / ahead < 0.03
+
+
+def test_only_the_controller_back_drives_backwards_and_slowly():
+    """Owner decision 2026-12-23: stuck in a door, at most 30 cm on the way it has just come."""
+
+    server = NAV2["controller_server"]["ros__parameters"]
+    assert [name for name in server["controller_plugins"] if server[name]["allow_reversing"]] == ["Back"]
+    back, smoother = server["Back"], NAV2["velocity_smoother"]["ros__parameters"]
+    assert back["use_rotate_to_heading"] is False                               # RPP refuses both together
+    assert back["desired_linear_vel"] == 0.05 == -smoother["min_velocity"][0] <= GATE["mission_max_linear_mps"]
+    assert Limits().back == 0.30 and Limits().back_enough < 1.0
+    # The goal checker ends the way back so far before the end of the path: door_path adds exactly that.
+    [tolerance] = re.findall(r'declare\("goal_tolerance_m", ([\d.]+)\)', DOOR_NODE)
+    assert float(tolerance) == server["goal_checker"]["xy_goal_tolerance"]
+    # It is over before the progress checker gives up.
+    assert Limits().stuck_after + Limits().back / 0.05 < server["progress_checker"]["movement_time_allowance"]
+
+
+def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [repeat], [sleep], reached = (list(tree.iter(tag)) for tag in ("Repeat", "Sleep", "GoalReached"))
+    assert 20 <= int(repeat.get("num_cycles")) * int(sleep.get("msec")) / 1000 <= 60
+    [stages] = [e for e in tree.iter("Sequence") if e.get("name") == "StageByStage"]
+    assert list(stages)[-1] in reached                          # the end of a stage alone is no success
+    tolerance = NAV2["bt_navigator_navigate_to_pose_rclcpp_node"]["ros__parameters"]["goal_reached_tol"]
+    arrived = NAV2["controller_server"]["ros__parameters"]["goal_checker"]["xy_goal_tolerance"]
+    assert arrived < tolerance <= arrived + 0.05                # stuck 20 cm beside the goal is not arrived
+
+
+def test_controller_and_goal_checker_agree_on_what_arrived_means():
+    """Neither remembers it: a corrected position must not count as arrived, and the robot must drive the rest."""
+
+    server = NAV2["controller_server"]["ros__parameters"]
+    assert server["goal_checker"]["stateful"] is False
+    assert all(server[name]["stateful"] is False for name in server["controller_plugins"])
+
+
+def test_unknown_space_is_never_free():
+    server = NAV2["planner_server"]["ros__parameters"]
+    for name in server["planner_plugins"]:
+        assert server[name]["allow_unknown"] is False, name
+    assert NAV2["global_costmap"]["global_costmap"]["ros__parameters"]["track_unknown_space"] is True
+
+
+def test_obstacles_come_from_the_masked_scan():
+    for costmap in ("local_costmap", "global_costmap"):
+        scan = NAV2[costmap][costmap]["ros__parameters"]["obstacle_layer"]["scan"]
+        assert scan["topic"] == "/scan_masked"
+        assert scan["inf_is_valid"] is False
+    assert NAV2["amcl"]["ros__parameters"]["scan_topic"] == "/scan_masked"
+
+
+def test_the_tree_has_no_recovery_behaviours():
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    tags = {element.tag for element in tree.iter()}
+    for forbidden in ("Spin", "BackUp", "Wait", "DriveOnHeading", "ClearEntireCostmap", "RecoveryNode"):
+        assert forbidden not in tags
+    assert {"ComputePathToPose", "FollowPath"} <= tags
+
+
+def test_the_centred_planner_comes_first_and_every_planner_exists():
+    server = NAV2["planner_server"]["ros__parameters"]
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    order = [e.get("planner_id") for e in tree.iter("ComputePathToPose")]
+    assert order == server["planner_plugins"]
+    assert "theta_star" in server[order[0]]["plugin"] and server[order[-1]]["tolerance"] > 0.0
+    depends = {e.text for e in ET.parse(PACKAGE / "package.xml").iter("exec_depend")}
+    assert {server[name]["plugin"].split("::")[0] for name in order} <= depends
+
+
+def test_speeds_stay_inside_the_gate_mission_limits():
+    smoother = NAV2["velocity_smoother"]["ros__parameters"]
+    assert smoother["max_velocity"][0] <= GATE["mission_max_linear_mps"]
+    assert smoother["max_velocity"][2] <= GATE["mission_max_angular_rps"]
+    controller = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
+    assert controller["desired_linear_vel"] <= GATE["mission_max_linear_mps"]
+    assert controller["allow_reversing"] is False
+
+
+def test_navigation_commands_go_to_the_motion_gate_only():
+    """Directly, or with the L2 through its protection, whose last program hands them to the motion gate."""
+
+    assert """smoothed = PythonExpression(["'/cmd_vel_smoothed' if '", use_l2, "'.lower() == 'true' else '/homemy/cmd_vel/nav'"])""" in LAUNCH
+    assert '("cmd_vel_smoothed", smoothed)' in LAUNCH
+    assert '("cmd_vel", "cmd_vel_nav_raw")' in LAUNCH
+    robot = (SRC / "homemy_bringup" / "launch" / "robot.launch.py").read_text()
+    assert 'SetRemap("cmd_vel_protected", "/homemy/cmd_vel/nav")' in robot
+    for launch in (LAUNCH, robot):
+        assert '"/cmd_vel"' not in launch
+
+
+def test_with_the_l2_both_costmaps_get_the_layer_that_homemy_l2_tests():
+    tested = yaml.safe_load((SRC / "homemy_l2" / "config" / "nav2_l2.yaml").read_text())["local_costmap"][
+        "local_costmap"]["ros__parameters"]["l2_layer"]
+    with_l2 = yaml.safe_load((PACKAGE / "config" / "nav2_with_l2.yaml").read_text())
+    for name in ("local_costmap", "global_costmap"):
+        params = with_l2[name][name]["ros__parameters"]
+        assert params["l2_layer"]["mark"].pop("topic") == "/l2/standing_out"
+        assert params["l2_layer"] == {**tested, "mark": {k: v for k, v in tested["mark"].items() if k != "topic"}}
+        before = NAV2[name][name]["ros__parameters"]["plugins"]
+        # Everything as without the L2, and its layer before the inflation, which must be last.
+        assert params["plugins"] == [*before[:-1], "l2_layer", "inflation_layer"] and before[-1] == "inflation_layer"
+        assert set(params) == {"plugins", "l2_layer"}
+
+
+def test_server_timeout_follows_the_amadeus_lesson():
+    assert NAV2["bt_navigator"]["ros__parameters"]["default_server_timeout"] >= 1000

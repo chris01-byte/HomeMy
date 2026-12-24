@@ -1,10 +1,12 @@
 """The scan of the STL-27L as a second view: only one height, but all around the robot. No ROS here.
 
-A scan replaces everything it can see at once. In its blind sectors, behind struts and webs of the base, and
-behind other obstacles it sees nothing: what was there last is remembered until a ray passes its place.
+ScanView: what is around the robot now. A scan replaces everything it can see at once. In its blind sectors, behind
+struts and webs of the base, and behind other obstacles it sees nothing: what was there last is remembered until a ray
+passes its place. PlaneMemory: every surface that it has seen in the last seconds, to tell what only the L2 sees.
 """
 
 import math
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -17,6 +19,10 @@ BESIDE = 0.015                  # m beside a ray
 WINDOW = 20                     # rays to each side that are looked at
 STRAYS = 0.20                   # share of a neighbouring cell's rays below which a cell is only its noise
 SCAN_AGE = 0.5                  # s; an older scan does not count at all
+PLANE_MEMORY = 3.0              # s of scans: struts hide parts of a post, and the robot moves past at 0.05 m/s
+PLANE_PAUSE = 0.25              # s between two of them
+PLANE_BEAMS = 1100              # of each: more cost time and show nothing new at 3 cm
+PLANE_REACH = 4.5               # m; a little more than max_range of the filter
 
 
 @dataclass
@@ -87,6 +93,37 @@ class ScanView:
         if not self.fresh(stamp):
             return np.empty((0, 3))
         return np.repeat(self.seen_from(where, self.where, self.points), np.where(self.rays >= 2, MIN_POINTS, 1), axis=0)
+
+
+class PlaneMemory:
+    """Everything that the small LiDAR has seen in the last seconds, in the odometry frame."""
+
+    def __init__(self):
+        self.scans = deque()                    # (time, (n, 2) points)
+
+    def update(self, scan, where):
+        """where: (x, y, yaw) of the robot in the odometry frame at the time of the scan. Without it the scan is no use."""
+        if where is None or self.scans and 0 <= scan.stamp - self.scans[-1][0] < PLANE_PAUSE:
+            return
+        if self.scans and scan.stamp < self.scans[-1][0]:       # the clock was set back
+            self.scans.clear()
+        step = max(1, len(scan.ranges) // PLANE_BEAMS)
+        ranges = np.asarray(scan.ranges, float)[::step]
+        good = np.isfinite(ranges) & (ranges > 0.05) & (ranges < PLANE_REACH)
+        angles, far = scan.yaw + scan.angle_min + np.flatnonzero(good) * step * scan.increment, ranges[good]
+        seen = np.column_stack([scan.position[0] + far * np.cos(angles), scan.position[1] + far * np.sin(angles)])
+        c, s = math.cos(where[2]), math.sin(where[2])
+        self.scans.append((scan.stamp, seen @ np.array([[c, s], [-s, c]]) + where[:2]))
+        while self.scans[0][0] < scan.stamp - PLANE_MEMORY:
+            self.scans.popleft()
+
+    def around(self, where, stamp):
+        """(n, 2) points seen from the robot at where (x, y, yaw); None without a fresh scan."""
+        if where is None or not self.scans or stamp - self.scans[-1][0] > SCAN_AGE:
+            return None
+        points = np.vstack([p for _, p in self.scans]) - where[:2]
+        c, s = math.cos(where[2]), math.sin(where[2])
+        return points @ np.array([[c, -s], [s, c]])
 
 
 def _numbers(points):

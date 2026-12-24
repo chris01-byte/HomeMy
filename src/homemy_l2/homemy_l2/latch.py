@@ -12,6 +12,11 @@ while somebody asks for motion, it goes back a few centimetres on the way it has
 
 Back means: on the way it came. While the scanner of the base sees the rear, that way stays open for longer
 and without a time limit, and the robot waits if something is behind it.
+
+It knows that way from its own commands and drives them backwards. A command counts only if the wheels turn: the
+motion gate behind this program may be shut. Wheels that spin make the way wrong all the same: at the edge of a carpet
+that turned the robot by 31 degrees, against an open door (simulation, 2026-12-23). While door_path has measured the
+way with the LiDAR and steers along it, the command steers, 30 cm at most (owner, 2026-12-23).
 """
 
 import math
@@ -32,6 +37,12 @@ WAY_BACK, WAY_BACK_ANGLE = 0.60, math.radians(200)          # how much of its wa
 UNSEEN_BACK, UNSEEN_BACK_ANGLE = 0.30, math.radians(60)     # how much of that it goes while nobody sees the rear
 UNSEEN_BACK_AGE = 60.0          # s; afterwards somebody may stand behind it
 TURN_FREE = math.radians(4)     # the smallest free angle that the filter tells from none
+STEERED_BACK = 0.30             # m along a way that door_path has measured, in a door or at the edge of a carpet
+STEERED = 0.5                   # s so long the word holds that the way back is measured
+WHEELS_FRESH = 0.2              # s; without a present odometry every command counts
+WHEELS_STAND, WHEELS_STAND_TURN = 0.005, 0.02               # m/s and rad/s
+FOLLOWS = 0.3                   # s until the wheels turn after a command (assumed 0.1 s), and a little more
+PUSHED, PUSHED_ANGLE = 0.03, math.radians(5)                # so far it may move without a command and still know its way
 BACK_SPEED, BACK_TURN = 0.05, 0.2                           # m/s and rad/s
 LOOK_AGAIN, LOOK_AGAIN_ANGLE = 0.12, math.radians(15)       # how far it goes back
 LOOK_AGAIN_LEAST = 0.3          # share of that which is still worth something
@@ -82,8 +93,13 @@ class Latch:
         self.backed = 0.0, 0.0                      # m and rad it has gone back since it last came forward
         self.behind = False                         # something is in its way back
         self.stepping = False                       # goes back without a known way
+        self.came, self.steered_at = 0.0, None      # m it has just come, STEERED_BACK at most; last word that this way is measured
+        self.wheels_at, self.rolled_at = None, -math.inf            # last odometry, and the last in which the wheels turned
+        self.told_since, self.rolls_until = None, -math.inf         # since when it tells the drive to move, without a break
+        self.pushed = 0.0, 0.0                      # m and rad that it has moved without being told
         self.stands_at = 0.0                        # when the drive will have come to rest
         self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
+        self.no_way_back = False                    # therefore it needs a person: it could not go back to look again
         self.near = {}                              # direction -> (m, rad) driven when something was very close there
         self.driven = 0.0, 0.0                      # m and rad of all commands so far, back counts negative
         self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
@@ -104,7 +120,7 @@ class Latch:
             self.opened_at = None
 
     def _open(self):
-        self.closed, self.reason, self.held_since, self.clear_since = False, "", None, None
+        self.closed, self.reason, self.held_since, self.clear_since, self.no_way_back = False, "", None, None, False
 
     @property
     def patience(self):
@@ -115,6 +131,39 @@ class Latch:
         """The collision monitor reports a stop."""
         self.clear_since = None
         self.close(f"stopped: {zone}", now)
+
+    def on_steered_back(self, now):
+        """Somebody has measured the way that the robot has come, and steers back along it."""
+        self.steered_at = now
+
+    def _steered(self, now):
+        return self.steered_at is not None and now - self.steered_at <= STEERED
+
+    def on_wheels(self, linear, turning, now):
+        """Speed from the odometry."""
+        seconds = 0.0 if self.wheels_at is None else min(0.1, now - self.wheels_at)
+        self.wheels_at = now
+        if abs(linear) <= WHEELS_STAND and abs(turning) <= WHEELS_STAND_TURN:
+            return
+        self.rolled_at = now
+        if self.told_since is None and now > self.rolls_until:
+            # Somebody drives it by hand, which does not pass this program, or pushes it: its way began somewhere else.
+            self.pushed = self.pushed[0] + linear * seconds, self.pushed[1] + turning * seconds
+            if abs(self.pushed[0]) > PUSHED or abs(self.pushed[1]) > PUSHED_ANGLE:
+                self._forget_way()
+        elif linear < -WHEELS_STAND and self._steered(now):
+            self._undo(-linear * seconds, turning * seconds)
+
+    def _wheels_known(self, now):
+        return self.wheels_at is not None and now - self.wheels_at <= WHEELS_FRESH
+
+    def _held_back(self, now):
+        """Does the robot stand although it is told to move? Then the motion gate behind this program is shut.
+
+        In a narrow door the way back was used up like that before the robot had moved (simulation, 2026-12-24).
+        """
+        return (self.told_since is not None and self._wheels_known(now)
+                and now - max(self.told_since, self.rolled_at) > FOLLOWS)
 
     def on_obstacles(self, at, blocked, close_by=False):
         """New obstacle cloud measured at this time.
@@ -182,9 +231,19 @@ class Latch:
 
     def output(self, now):
         """Command for the drive at this moment."""
-        limits = self.limits
         dt = 0.0 if self.last_output is None else min(0.1, now - self.last_output)
-        self.last_output = now
+        self.last_output, self.behind = now, False
+        linear, turning = self._decide(now, dt)
+        if linear == 0.0 and turning == 0.0:
+            self.told_since = None
+        else:
+            self.told_since = now if self.told_since is None else self.told_since
+            self.rolls_until = now + FOLLOWS + max(abs(linear) / BRAKING, abs(turning) / TURN_BRAKING)
+            self.pushed = 0.0, 0.0
+        return linear, turning
+
+    def _decide(self, now, dt):
+        limits = self.limits
         fresh = self.commanded_at is not None and now - self.commanded_at <= limits.command_timeout
         linear, turning = self.command if fresh else (0.0, 0.0)
         still = abs(linear) <= STILL and abs(turning) <= STILL
@@ -218,8 +277,11 @@ class Latch:
 
         if kind != self.clear_for:                  # a clear way to one side says nothing about another
             self.clear_since, self.clear_for = None, kind
-        if self.needs_person or self.fault:
+        steered = back and self._steered(now)
+        if self.fault or self.needs_person and not (steered and self.no_way_back):
             return 0.0, 0.0
+        if steered:
+            return self._steered_back(now, dt, -linear, turning)
         if self.closed and self.hidden and self._requested(now, limits.quiet_time):
             return self._look_again(now, dt)
         if back:
@@ -241,11 +303,14 @@ class Latch:
             self.opened_at = now
 
     def _remember_way(self, linear, turning, now, dt):
-        if abs(linear) <= STILL and abs(turning) <= STILL or dt <= 0:
+        if abs(linear) <= STILL and abs(turning) <= STILL or dt <= 0 or self._held_back(now):
             return
-        if self.way_at is not None and now - self.way_at > UNSEEN_BACK_AGE and not self.rear_seen:
-            self.way.clear()
+        if self.way_at is not None and now - self.way_at > UNSEEN_BACK_AGE:
+            self.came = 0.0
+            if not self.rear_seen:
+                self.way.clear()
         self.way_at, self.backed = now, (0.0, 0.0)
+        self.came = min(STEERED_BACK, self.came + abs(linear) * dt)
         self.stands_at = now + DRIVE + max(abs(linear) / BRAKING, abs(turning) / TURN_BRAKING)
         self.driven = self.driven[0] + linear * dt, self.driven[1] + turning * dt
         if self.way and self.way[-1][:2] == (linear, turning):
@@ -282,7 +347,6 @@ class Latch:
 
     def _go_back(self, now, dt, speed=BACK_SPEED):
         """One step back on the way the robot has just come, slowly. Zero where that way ends or is blocked."""
-        self.behind = False
         if not self.way or not self._way_open(now) or now < self.stands_at:     # while rolling it would leave its way
             return 0.0, 0.0
         linear, turning, seconds = self.way[-1]
@@ -291,6 +355,8 @@ class Latch:
         self.behind = not self._free_behind(*back, now)
         if self.behind:
             return 0.0, 0.0
+        if self._held_back(now):
+            return back
         self.way.pop()
         done = min(seconds, slower * dt)
         if seconds - done > 1e-6:
@@ -298,7 +364,52 @@ class Latch:
         self.backed = self.backed[0] + abs(linear) * done, self.backed[1] + abs(turning) * done
         self.driven = self.driven[0] - linear * done, self.driven[1] - turning * done
         self.gone_back += max(abs(linear) * done / LOOK_AGAIN, abs(turning) * done / LOOK_AGAIN_ANGLE)
+        self.came = max(0.0, self.came - abs(linear) * done)
         return back
+
+    def _steered_back(self, now, dt, speed, turning):
+        """Backwards as the command steers, slowly, no further than the robot has just come, and not against something."""
+        if self.way_at is None or now - self.way_at > UNSEEN_BACK_AGE:
+            self.came = 0.0
+        if self.came <= 0.0 or now < self.stands_at:
+            return 0.0, 0.0
+        speed, turning = min(speed, 2 * BACK_SPEED), max(-BACK_TURN, min(BACK_TURN, turning))
+        self.behind = not self._free_behind(-speed, 0.0, now)       # beside it, the motion gate knows more exactly
+        if self.behind:
+            return 0.0, 0.0
+        if not self._wheels_known(now):
+            self._undo(speed * dt, turning * dt)
+        return -speed, turning
+
+    def _undo(self, distance, angle):
+        """So far the robot has gone back along a measured way: the commands that led here are undone, and it can look again.
+
+        What lies more than STEERED_BACK behind the place where it began is forgotten, for its own way back as well.
+        """
+        self.came = max(0.0, self.came - distance)
+        self.backed = self.backed[0] + distance, self.backed[1] + abs(angle)
+        self.driven = self.driven[0] - distance, self.driven[1] + angle
+        self.gone_back += distance / LOOK_AGAIN
+        if (self.hidden or self.no_way_back) and self.gone_back >= LOOK_AGAIN_LEAST:
+            self._looked_again()
+            self.needs_person = self.no_way_back = False
+        while self.way and distance > 1e-9:
+            linear, turning, seconds = self.way.pop()
+            done = min(seconds, distance / max(abs(linear), 1e-9))
+            distance -= abs(linear) * done
+            if seconds - done > 1e-6 and abs(linear) > STILL:
+                self.way.append((linear, turning, seconds - done))
+        kept, room = deque(), self.came
+        while self.way and room > 1e-9:
+            linear, turning, seconds = self.way.pop()
+            seconds = min(seconds, room / max(abs(linear), 1e-9))
+            kept.appendleft((linear, turning, seconds))
+            room -= abs(linear) * seconds
+        self.way = kept
+
+    def _forget_way(self):
+        self.way.clear()
+        self.came, self.near, self.pushed = 0.0, {}, (0.0, 0.0)
 
     def _step_back(self, now, dt):
         """Without a known way: straight back a little, where the scanner sees that it is free."""
@@ -307,7 +418,7 @@ class Latch:
         self.behind = not self._free_behind(-BACK_SPEED, 0.0, now)
         if self.behind:
             return 0.0, 0.0
-        self.gone_back += BACK_SPEED * dt / LOOK_AGAIN
+        self.gone_back += 0.0 if self._held_back(now) else BACK_SPEED * dt / LOOK_AGAIN
         return -BACK_SPEED, 0.0
 
     def _look_again(self, now, dt):
@@ -320,9 +431,13 @@ class Latch:
             return 0.0, 0.0
         if step == (0.0, 0.0):
             if self.gone_back < LOOK_AGAIN_LEAST:
-                self.reason, self.needs_person = f"{self.reason}; too close to see, and no way back to look again", True
-            self.hidden, self.gone_back, self.clear_since, self.near, self.stepping = False, 0.0, None, {}, False
+                self.reason = f"{self.reason}; too close to see, and no way back to look again"
+                self.needs_person = self.no_way_back = True
+            self._looked_again()
         return step
+
+    def _looked_again(self):
+        self.hidden, self.gone_back, self.clear_since, self.near, self.stepping = False, 0.0, None, {}, False
 
     @property
     def doing(self):
@@ -333,9 +448,9 @@ class Latch:
             return "needs a person"
         if self.fault:
             return f"waits for: {self.fault}"
-        if self.hidden:
-            return "waits: something is behind it" if self.behind else "goes back to look again"
-        return "waits for a clear way"
+        if self.behind:
+            return "waits: something is behind it"
+        return "goes back to look again" if self.hidden else "waits for a clear way"
 
     def release(self, now):
         """A person opens the latch. Returns (done, why)."""
@@ -348,6 +463,5 @@ class Latch:
             return False, "a command to move is still active: stop it first"
         self._open()
         self.needs_person, self.failed, self.opened_at = False, 0, None
-        self.way.clear()                            # somebody stands beside the robot
-        self.near = {}
+        self._forget_way()                          # somebody stands beside the robot
         return True, "released"

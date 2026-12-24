@@ -4,7 +4,7 @@ Status: the owner asked for it on 2026-12-23; the details below are proposed. Te
 
 ## Context
 
-The L2 at the tower front sees nothing behind the robot. Until now it could go back only 30 cm and only within 60 s after it had come. After longer work of an arm at a table it was stuck there. The STL-27L in the base sees all around at a height of 0.164 m, but for six [blind sectors](https://github.com/chris01-byte/HomeMy/blob/claude/fahrsimulation/docs/decisions/2026-11-16-lidar-slot-and-support-webs.md) behind struts and webs. Driver, fixed grid and mask exist on the branch of the driving software and end in the topic `scan_masked`.
+The L2 at the tower front sees nothing behind the robot. Until now it could go back only 30 cm and only within 60 s after it had come. After longer work of an arm at a table it was stuck there. The STL-27L in the base sees all around at a height of 0.164 m, but for six [blind sectors](2026-11-16-lidar-slot-and-support-webs.md) behind struts and webs. Driver, fixed grid and mask are in `src/homemy_lidar_bringup` and end in the topic `scan_masked`.
 
 ## Decision
 
@@ -12,6 +12,8 @@ The L2 at the tower front sees nothing behind the robot. Until now it could go b
 - **A scan replaces what it sees. What it cannot see is remembered** for up to 60 s: in the blind sectors and behind other things.
 - **Back on its own way:** up to 60 cm and without a time limit while the scan shows a free way; 5 to 10 cm/s. If somebody stands there, it waits until they have left.
 - **Without a present scan** the old rule holds: 30 cm, 60 s. The robot does not stop because of it.
+- **Not in doors, not at carpets:** where `door_path` has measured the way back, 30 cm stay the limit ([owner decision](2026-12-23-door-handles-and-backing-up.md)). The robot waits there too if something stands behind it.
+- **In a measured narrow door** the motion gate guards posts and leaf with the same scan, more exactly. Of the scan only what is right behind the base counts there, 20 cm to each side. Otherwise the posts, 3 cm beside the robot, would hold it.
 - **Forward zones end behind the arms.** With its back to a wall the robot must be able to leave.
 - The place of the scanner comes only from the frames (`lidar_link`), never from a value in this package.
 - Prepared, but off: `step_back`, up to 12 cm straight back without a known way if the scan shows it free. With the governor no drive of the series needs a person any more, so it would gain little, and the scan sees only one height: a table top behind the robot is invisible to it.
@@ -26,4 +28,4 @@ The L2 at the tower front sees nothing behind the robot. Until now it could go b
 - **Behind the robot nothing sees what is lower than 0.16 m**, such as a shoe, a bag or a lying cat, nor what is above, such as a drawer opened later. The way was free when the robot came; what is put there afterwards is touched at up to 10 cm/s.
 - Something thin put exactly into a blind sector while the robot stands is seen only once the robot moves.
 - Mask, direction and place of the scanner are CAD values until the steps L3 and L4 of the LiDAR contract.
-- Rollback: `scan_topic: ""` in `l2_filter` gives back the old behaviour.
+- Rollback: `watch_rear: false` in `l2_filter` gives back the old behaviour. `scan_topic: ""` ends the rule for narrow doors as well.

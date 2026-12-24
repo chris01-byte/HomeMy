@@ -8,11 +8,12 @@ import math
 
 import numpy as np
 
-from .zones import (AXLE, DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, REAR, SPEEDS, TURNING, stopping_angle,
-                    stopping_distance, zones)
+from .zones import (ARMS_END, AXLE, DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, REAR, SPEEDS, TURNING,
+                    stopping_angle, stopping_distance, zones)
 
 COMFORT = 0.3                   # m/s^2, gentler than the brakes can do
 KEEP = 0.07                     # m left between the obstacle and the stop zone, also with late data
+KEEP_BACK = 0.03                # m, the same when it creeps back
 KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held object
 KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
 KEEP_ROUND = 0.85               # turns slowly before something enters the round zone: 7 cm outside of it
@@ -35,7 +36,8 @@ class Governor:
         self.arms, self.seen, self.back = (math.inf,) * 3, (math.inf,) * 2, math.nan
         found = {zone.name: zone for zone in zones()}
         self.turn_zone = found["turn"]
-        self.back_zone = -min(x for x, _ in found["back"].points) + REAR        # its length behind the base
+        self.back_zone, self.creep_back_zone = (REAR - min(x for x, _ in found[name].points)        # length behind the base
+                                                for name in ("back", "creep_back"))
         # (highest speed, length of the zone, zone), the fastest first
         self.bands = [(top, max(x for x, _ in found[name].points) - FRONT, found[name])
                       for name, top in zip(("fast", "normal", "slow", "creep"), reversed(SPEEDS))]
@@ -45,12 +47,11 @@ class Governor:
         """points: (n, 2 or more) in base_footprint."""
         self.obstacles_at = at
         self.ahead = []
-        for *_, zone in self.bands:
-            left = sorted((x, y) for x, y in zone.points if y > 0)
-            width = np.interp(points[:, 0], *zip(*left))
-            x = points[(abs(points[:, 1]) < width) & (points[:, 0] > left[0][0]), 0]
-            self.ahead.append(float(np.partition(x, MIN_POINTS - 1)[MIN_POINTS - 1]) - FRONT
-                              if len(x) >= MIN_POINTS else math.inf)
+        before = points[points[:, 0] > -ARMS_END]
+        for _, length, zone in self.bands:
+            way = before[:, 0] - zone.reach(before[:, 1])           # until the zone reaches the point
+            self.ahead.append(length + float(np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])
+                              if len(way) >= MIN_POINTS else math.inf)
         inwards = AXLE + (points[:, 0] - AXLE) * KEEP_ROUND, points[:, 1] * KEEP_ROUND
         self.around = self.turn_zone.holds(*inwards).sum() >= MIN_POINTS
 
@@ -58,10 +59,12 @@ class Governor:
         self.arms_at, self.arms, self.seen, self.back = at, (forward, left, right), (left_seen, right_seen), back
 
     def _backward(self, wanted):
-        """The latch lets the robot go back only the way it came; here it just stops gently before the back zone."""
+        """The latch lets the robot go back only the way it came; here it just stops gently before the zones behind it."""
         if math.isnan(self.back):
             return wanted
-        return min(wanted, speed_for(self.back - KEEP) if self.back > self.back_zone + KEEP else 0.0)
+        if self.back > self.back_zone + KEEP:
+            return min(wanted, speed_for(self.back - KEEP))
+        return min(wanted, CREEP) if self.back > self.creep_back_zone + KEEP_BACK else 0.0
 
     def _forward(self, wanted, now):
         if wanted <= CREEP:

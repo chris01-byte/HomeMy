@@ -9,9 +9,9 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, thin, without_strays
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, room, table
+from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.zones import AXLE, SWING
@@ -502,3 +502,76 @@ def test_gripped_object_is_forgotten_after_a_long_approach_too():
         before = f.process(floor_points(), CARRY, 0.0, (), 0.5 + 0.1 * i)
     assert before.arms_free[0] < 0.25
     assert f.process(floor_points(), CARRY, 0.0, ("rechts",), 4.6).arms_free[0] == LOOK_AHEAD
+
+
+HANGING = {name: {"shoulder": 0.0, "elbow": 0.0} for name in ROBOT.arms}
+
+
+def in_front_of_the_door(surfaces, in_a_door=True, count=10):
+    f, scene = ObstacleFilter(RobotModel(ROBOT.body, None)), Boxes(narrow_door())
+    return [f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=surfaces, in_a_door=in_a_door)
+            for i, c in enumerate(clouds(scene, count, HANGING))][-1]
+
+
+def test_in_a_measured_door_only_what_stands_out_is_guarded_by_the_l2():
+    boxes = narrow_door()
+    plane = outline_at(boxes, 0.164)
+    (x0, y0, z0), (x1, y1, z1) = boxes[-1]
+    alone, beside = in_front_of_the_door(None), in_front_of_the_door(plane)
+    assert alone.floor_seen is True and beside.floor_seen is True
+    assert np.array_equal(alone.near, alone.obstacles) and np.array_equal(alone.obstacles, beside.obstacles)
+    assert (np.abs(alone.obstacles[:, 1] - 0.34) < 0.02).sum() > 50                 # posts and leaf are obstacles as before
+    left = beside.near[(np.abs(beside.near[:, 1]) < 0.60) & (beside.near[:, 0] < 1.25)]
+    assert len(left) >= 2                                                           # enough for the stop zone, however few cells it fills
+    assert ((left > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (left < (x1 + 0.04, y1, z1 + 0.04))).all()          # the handle, and nothing else
+
+
+@pytest.mark.parametrize("beside", [0.0, 0.01, 0.02, 0.025, 0.03, 0.04])
+def test_a_handle_is_guarded_wherever_the_cells_of_the_filter_lie(beside):
+    """Its tip lies 28.5 cm and more beside the robot, the arm reaches 31 cm. When the handle filled a cell from 30 to 35 cm,
+    their mean lay 3 cm in front of the leaf, and the handle was taken for the leaf."""
+
+    boxes = [((x0, y0 + beside, z0), (x1, y1 + beside, z1)) for (x0, y0, z0), (x1, y1, z1) in narrow_door(ahead=-0.35)]
+    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    for i, c in enumerate(clouds(Boxes(boxes), 14, HANGING)):
+        found = f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=outline_at(boxes, 0.164), in_a_door=True).near
+    (x0, y0, z0), (x1, y1, z1) = boxes[-1]
+    near = found[np.hypot(found[:, 0], found[:, 1]) < 0.7]
+    assert len(near) >= 2 and ((near > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (near < (x1 + 0.04, y1, z1 + 0.04))).all()
+    assert near[:, 1].min() < y0 + 0.02                                             # where it really begins, for the stop zone
+
+
+def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
+    """The robot drives up to it and stops 3 cm in front of it with one arm, for 7 s. Then it goes back, and the handle is gone."""
+
+    def seen_from(x, handle=True):
+        boxes = [((x0 - x, y0 + 0.02, z0), (x1 - x, y1 + 0.02, z1)) for (x0, y0, z0), (x1, y1, z1) in narrow_door(ahead=-0.55, handle=handle)]
+        return next(clouds(Boxes(boxes), 1, HANGING)), outline_at(boxes, 0.164)
+
+    f, handle, now = ObstacleFilter(RobotModel(ROBOT.body, None)), 0.10, 0.0
+    way = [*np.arange(-0.20, 0.02, 0.05 * 0.23), *[0.02] * 30, *np.arange(0.02, -0.20, -0.05 * 0.23), *[-0.20] * 12]
+    held, there = {}, seen_from(0.02)
+    for i, x in enumerate(way):
+        now += 0.23
+        cloud, plane = there if x == 0.02 else seen_from(x, handle=i < 60)
+        guarded = f.process(cloud, {}, 0.0, stamp=now, where=(x, 0.0, 0.0), surfaces=plane, in_a_door=True).near
+        held[i] = int(((guarded[:, 0] > handle - x - 0.03) & (guarded[:, 0] < handle - x + 0.16) & (np.abs(guarded[:, 1] - 0.33) < 0.04)).sum())
+    standing = [i for i, x in enumerate(way) if x == 0.02]
+    assert all(held[i] >= 2 for i in standing)
+    assert held[len(way) - 1] == 0
+
+
+def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_the_door_is_measured():
+    boxes = narrow_door()
+    before = in_front_of_the_door(outline_at(boxes, 0.164), in_a_door=False)
+    assert np.array_equal(before.near, before.obstacles)
+    beside = before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)]
+    assert 1 <= len(beside) < 10 and (np.abs(beside[:, 2] - 1.05) < 0.06).all()     # the handle
+    assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it
+
+
+def test_standing_out_needs_something_to_stand_out_from():
+    points = np.array([(0.0, 0.0, 1.0), (0.0, 0.02, 1.0), (0.0, 0.05, 1.0)])
+    assert standing_out(points, np.empty((0, 2))).all()
+    assert standing_out(points, np.array([(0.0, 0.0)])).tolist() == [False, False, True]
+    assert standing_out(np.empty((0, 3)), np.array([(0.0, 0.0)])).shape == (0,)

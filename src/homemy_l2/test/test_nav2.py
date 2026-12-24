@@ -21,6 +21,7 @@ try:
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from sensor_msgs.msg import JointState, PointCloud2
+    from std_msgs.msg import Bool
     from std_srvs.srv import Trigger
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
     PROGRAMS = [Path(get_package_prefix(p)) / "lib" / p / n for p, n in (
@@ -349,6 +350,21 @@ def test_the_real_monitor_stops_before_something_behind(world):
     world.run(1.0, -0.1)
     assert (-0.1, 0.0) not in world.protected and CollisionMonitorState.STOP in [action for action, _ in world.stops]
     assert world.until(lambda: world.protected[-1] == (0.2, 0.0), 6, speed=0.2) > 1.0      # and leaves it to the front
+
+
+def test_along_a_way_that_door_path_has_measured_the_command_steers_back(world):
+    world.open_latch()
+    world.run(1.5, 0.2)
+    said = world.node.create_publisher(Bool, "/homemy/door_path/steers_back", 5)
+    world.protected.clear()
+    for _ in range(12):
+        said.publish(Bool(data=True))
+        world.run(0.2, -0.05, 0.04)
+    assert world.protected[-1] == pytest.approx((-0.05, 0.04))
+    world.run(1.0)                                                  # silence: its own commands backwards, straight here
+    world.protected.clear()
+    world.run(1.0, -0.05, 0.04)
+    assert (-0.05, 0.0) in world.protected and all(turning <= 0.0 for _, turning in world.protected)
 
 
 def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):

@@ -30,8 +30,12 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
-The forward zones end behind the arms: with its back to a wall the robot can still leave. The zone for reverse
-begins there and reaches 11 cm behind the base.
+The forward zones end behind the arms: with its back to a wall the robot can still leave. Up to 0.05 m/s the zone is as
+wide as the arms only as far as they come before the robot stands, 5 cm ahead of them, and beyond that as wide as the
+base. A door handle therefore stops the robot in front of an arm, not 20 cm before, when it is about to go round it.
+
+Backwards the zones begin behind the arms. Up to 0.05 m/s (`creep_back`) 5 cm behind the base and 2 cm beside the arms
+count: what is beside or in front of an arm is where the arm has just been. Faster, 11 cm behind the base count.
 
 Arms and a held object reach beyond the base, so the latch also stops when `l2/arms_free` is shorter
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
@@ -44,9 +48,45 @@ cover that too. Turning on the spot is free from about 15 cm beside the base; cl
 - **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
   Turning towards that arm is limited to about 0.55 rad/s in "carry"; in "carry at the table" it is
   refused.
-- Reverse is allowed only back the way the robot has come, at up to 0.1 m/s: 60 cm without a time limit
-  while the scanner in the base sees the rear, else 30 cm and not longer than 60 s after it came.
-  It remembers up to 200° of its turns; turning to and fro on the spot counts only as the net angle.
+
+## Going back
+
+Backwards the latch lets the robot go only on the way it has just come, at up to 0.1 m/s and 0.2 rad/s:
+
+| Way | How far | Who steers |
+| --- | --- | --- |
+| its own, for example away from a table | 60 cm and 200°, without a time limit | the latch drives its last commands backwards |
+| the same while no scan shows the rear | 30 cm and 60°, within 60 s | the same |
+| measured by `door_path`: stuck in a door, or wheels spinning at a carpet (owner decision 2026-12-23) | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
+
+- If something stands within 5 cm behind the base, it waits until it has left.
+- **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
+  then the robot has not moved. Without the odometry every command counts.
+- **Moved by somebody else, it forgets its way.** Driving by hand does not pass the latch (owner decision 2026-12-23): when
+  the wheels turn by more than 3 cm or 5 degrees without a command from here, the way back begins anew.
+- Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
+  measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
+- Turning to and fro on the spot counts only as the net angle.
+
+## In a narrow door
+
+A door of 68 cm leaves 3 cm on each side. The L2 measures to 1 or 2 cm and would stop the robot there again and again.
+While `door_path` says that the robot is on the line it has just measured, posts and leaf are the business of the motion
+gate, which guards them to half a centimetre with the small LiDAR (owner decision 2026-12-23,
+[motion gate](../../contracts/ros/motion-gate.md)). The zones and `l2/arms_free` then look only at
+
+- what stands out by more than 3 cm from everything the small LiDAR has seen within the last 3 s, such as a door handle;
+- what the small LiDAR sees right behind the base, 20 cm to each side.
+
+Without the message (0.5 s), a fresh scan (0.5 s), or the odometry everything counts again. `door_side_margin_topic: ""` in
+[`config/l2.yaml`](config/l2.yaml) switches the rule off.
+
+Up to 0.9 m from the robot's centre every point is judged there on its own, before cells of 5 cm are averaged: with averages
+alone a handle right in front of an arm counted as leaf in 93 of 100 clouds, and in one drive the arm touched it
+(simulation, 2026-12-24). A cloud has only 2 to 7 points of a handle, so those of the last 2.5 s count together; 25 of them
+must lie within 7.5 cm along the way and 4 cm in height. A handle that an arm would pass by less than 2 cm shows up in every
+cloud, one at more than 2.5 cm in none. What lies where the L2 cannot look, beside the arms or behind one, stays for up
+to 60 s.
 
 ## The scanner in the base
 
@@ -55,6 +95,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 ([decision](../../docs/decisions/2026-12-23-rear-protection.md)).
 
 - It sees one height only, 0.16 m, all around. **Lower things behind the robot, such as shoes, are seen by nobody.**
+- The motion gate behind the latch uses the same scan again and keeps 3 cm behind the robot.
 - What enters one of its six blind sectors is remembered for up to 60 s, until it sees the place again.
 - Its place comes from the frame of the scan. Without that frame, or without a scan for 0.5 s, the filter reports
   `rear_unseen` and the robot drives on with the shorter way back. `scan_sees_robot`: mask or direction is wrong.
@@ -69,21 +110,23 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again within 10 s | doubles the wait, up to 30 s |
-| Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came and looks again |
+| Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
 | No scan from the base | drives on, goes back less far |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
 A person is needed after switching on, and if something is still too close after going back or there
-is no way back: service `stop_latch/release`. After a start by the Power button the lifecycle manager
-shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet). `stop_latch/state` says what the robot is doing.
+is no way back, neither its own nor a measured one: service `stop_latch/release`. After a start by the Power button the
+lifecycle manager shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
+`stop_latch/state` says what the robot is doing.
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.
 
 **All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`.** With the
 shared memory of Fast DDS, killing one program left others without data for good (found on 2026-12-22).
-The launch file sets it for its own programs, like those of the arm. `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`
-silently cancels it: do not set that.
+The launch file sets it for its own programs, like those of the arm, and `robot.launch.py` for all others.
+`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` silently cancels it: do not set that. With it programs also find
+only the first 32 others on the computer, and the robot with the L2 has more (found on 2026-12-23).
 
 ## Assumed so far
 

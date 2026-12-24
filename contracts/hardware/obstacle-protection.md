@@ -1,6 +1,6 @@
 # Obstacle Protection Contract
 
-Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver, the obstacle filter and the Nav2 parts with a stop latch exist in `src/homemy_l2` and have run only against a synthetic L2; no drive is connected.
+Status: proposed for HomeMy. On 2026-12-20 the 3D role moved from a future OAK 4D to a Unitree L2 ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tower.md)). The L2 driver, the obstacle filter and the Nav2 parts with a stop latch exist in `src/homemy_l2`. In the simulation they protect the complete robot (`use_l2:=true`, [decision](../../docs/decisions/2026-12-23-l2-in-navigation.md)); on the robot they are switched off and have run only against a synthetic L2.
 
 Owner: HomeMy navigation and safety integration.
 
@@ -23,12 +23,14 @@ In scope:
 Out of scope:
 
 - external AI server, network transport, remote image relay, off-board inference, LLM planning, and semantic object classification;
-- source VL53 layers, collision-monitor configuration, OAK-D-S2 calibration, chassis geometry, or live navigation tuning;
-- automatic motion authorization, and automatic resume after switching on or an emergency stop.
+- source VL53 layers, collision-monitor configuration, calibration and mounting values of the source robot's OAK-D-S2, chassis geometry, or live navigation tuning;
+- automatic motion authorization, and automatic resume after switching on or an emergency stop. A healthy sensor or a clear volume only lets an already active mission or operating mode continue.
 
 ## Local Protection Model
 
-A HomeMy motion command must pass through the local movement gate. The gate accepts only fresh, commissioned inputs and remains closed after boot, restart, configuration change, or protection fault until separately authorized.
+A HomeMy motion command must pass through the local movement gate. The gate accepts only fresh, commissioned inputs. After boot, restart, or a configuration change it stays closed until a mission or operating mode is active. During an active mission or mode a protection event closes it only for as long as the cause lasts.
+
+**It protects the robot where it steers itself: in missions.** While a person drives by hand, with the controller or later with the app, there is no collision protection (owner decision 2026-12-23, `docs/decisions/2026-12-23-no-collision-protection-by-hand.md`).
 
 The intended local inputs are:
 
@@ -39,6 +41,8 @@ The intended local inputs are:
 | Independent emergency stop | Independent final hardware boundary | Available without ROS, camera, LiDAR, external AI, or network |
 
 The monitor evaluates local obstacle geometry inside measured HomeMy protection volumes. It must not require a model to identify an object before reacting. Unknown but valid occupied geometry inside an active protection volume is treated conservatively.
+
+**Measured narrow doors are the one place where the sensors share the work** (owner decision 2026-12-23): on the line that the STL-27L has just measured, at up to 0.05 m/s, it guards posts and door leaf through the motion gate (`contracts/ros/motion-gate.md`), and the L2 guards what stands out from them by more than 3 cm. The L2 returns to guarding everything as soon as the permission, the scan, or the odometry is missing.
 
 Protection volumes, response distance, speed limits, and braking allowance must be derived from HomeMy measurements, verified stop behavior, end-to-end input age, and the intended operating environment. No source dimensions, costmaps, or timing values are portable defaults.
 
@@ -57,11 +61,12 @@ Simulated with the HomeMy STEP, the narrowed bell and both arms for the [mount i
 | Missing floor, stairs going down | nothing | not reported; HomeMy runs on level floors only (owner, 2026-12-22) |
 | Glass, mirrors, black surfaces | uncertain | may return no points |
 
-Reverse motion is allowed only back the way the robot came: up to 60 cm while the scan shows it free, else up to 30 cm within 60 s ([decision](../../docs/decisions/2026-12-23-rear-protection.md)). Both that and in-place rotation only at reduced speed. With an arm in front, turning towards it is limited to about 0.55 rad/s, because tower and arm hide the space beside it. The robot turns around its wheel axle, 9 cm ahead of its centre: the rear swings out up to 9 cm beyond the side of the base, where the L2 does not see.
+Reverse motion is allowed only back the way the robot came: up to 60 cm while the scan shows it free, else up to 30 cm within 60 s ([decision](../../docs/decisions/2026-12-23-rear-protection.md)); on a way measured in a door or at the edge of a carpet 30 cm always ([decision](../../docs/decisions/2026-12-23-door-handles-and-backing-up.md)). Both that and in-place rotation only at reduced speed. With an arm in front, turning towards it is limited to about 0.55 rad/s, because tower and arm hide the space beside it. The robot turns around its wheel axle, 9 cm ahead of its centre: the rear swings out up to 9 cm beyond the side of the base, where the L2 does not see.
 
 ## Required Behavior
 
 - A detected obstacle in an active protected volume requests a zero-motion response and closes the movement gate according to the verified stop path.
+- A protection event is a pause, not the end of the mission (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
 - After a stop for an obstacle the robot may continue by itself once its inputs are healthy and the way for the present command has been clear for 2.5 s without a break; the same holds after a sensor, monitor or program fault ([decision](../../docs/decisions/2026-12-22-self-healing.md)). After switching on, a configuration change or an emergency stop, only a person releases it.
 - L2 and STL processing runs locally on the on-board Linux computer. Remote AI availability cannot delay, permit, or veto an immediate protection response.
 - External AI remains optional under the existing AI-health contract. Its outage is not an obstacle-protection input.

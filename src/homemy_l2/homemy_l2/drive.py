@@ -26,6 +26,7 @@ STEP = 0.005                    # s
 COMMAND = 0.05                  # s between two commands
 LATENCY = 0.035                 # s from the end of a cloud to its obstacles (measured, 2.1 GHz core)
 SOURCE_TIMEOUT = 0.5            # s, as in config/nav2_l2.yaml
+ODOMETRY = 0.02                 # s between two messages of the drive
 # STL-27L in the base: place (CAD), beams, time of a turn and of its way to the filter. The blind sectors behind struts
 # and webs are those of homemy_lidar_bringup/config/scan_mask.yaml, which includes 1.5 degrees of margin.
 SCANNER, BEAMS, SCAN_TIME, SCAN_LATENCY = (0.160, 0.0, 0.1638), 2160, 0.1, 0.05
@@ -185,7 +186,7 @@ class VirtualRobot:
         self.drivetrain = drivetrain or Drivetrain()
         self.place(boxes, scene)
         self.track, self.waiting, self.seen = [(0.0, x, 0.0, 0.0)], deque(), None
-        self.next_command = 0.0
+        self.next_command = self.next_wheels = 0.0
         self.on_surroundings = None                 # called with (time, points, position) of every cloud
 
     def move_arms(self, angles, holding=(), held=None):
@@ -301,6 +302,9 @@ class VirtualRobot:
         self.believed = _rolled(self.believed, v * STEP * (1 + self.drift[0]), w * STEP * (1 + self.drift[1]))
         self.track.append((self.now, *self.believed))
         self.sensor.turning = np.array([0.0, 0.0, w])
+        if self.now >= self.next_wheels:
+            self.next_wheels += ODOMETRY
+            self.latch.on_wheels(v * (1 + self.drift[0]), w * (1 + self.drift[1]), self.now)
         self._sense()
         if self.now >= self.next_command:
             self.next_command += COMMAND

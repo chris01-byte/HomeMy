@@ -1,0 +1,61 @@
+name: ROS checks
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'contracts/api/app-bridge.md'
+      - 'contracts/ros/motion-gate.md'
+      - 'contracts/hardware/manual-drive.md'
+      - 'contracts/hardware/drivebase-commissioning.md'
+      - 'contracts/hardware/lidar-commissioning.md'
+      - 'contracts/hardware/imu-commissioning.md'
+      - '.github/workflows/ros-checks.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'contracts/api/app-bridge.md'
+      - 'contracts/ros/motion-gate.md'
+      - 'contracts/hardware/manual-drive.md'
+      - 'contracts/hardware/drivebase-commissioning.md'
+      - 'contracts/hardware/lidar-commissioning.md'
+      - 'contracts/hardware/imu-commissioning.md'
+      - '.github/workflows/ros-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  jazzy:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 45          # 24 to over 30 minutes, depending on the machine GitHub hands out
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+          # The drive driver uses the Modbus library versions it was proven with.
+          apt-get install -y python3-pip
+          python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
+          # The physics of the homes in three dimensions, for the tests of homemy_simulation.
+          python3 -m pip install --break-system-packages -r src/homemy_simulation/requirements-mujoco.txt
+      - name: Build the pinned vendor LiDAR driver (unchanged source, own workspace)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src --event-handlers console_cohesion+
+      - name: Test, including the end-to-end tests in simulation (bridge, drive driver, LiDAR driver, IMU reader, mapping drive)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
+          colcon test --base-paths src --event-handlers console_cohesion+
+          colcon test-result --all --verbose

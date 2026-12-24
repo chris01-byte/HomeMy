@@ -16,7 +16,7 @@ try:
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
     from sensor_msgs.msg import JointState, LaserScan, PointCloud2
-    from std_msgs.msg import String
+    from std_msgs.msg import Float32, String
     from tf2_msgs.msg import TFMessage
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
@@ -26,10 +26,11 @@ from homemy_l2.drive import SCANNER, Scanner
 from homemy_l2.driver_node import cloud_message, to_stamp
 from homemy_l2.filter_node import JointHistory, L2Filter, read_cloud
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, table
+from homemy_l2.scene import Boxes, Pose, narrow_door, table
 from homemy_l2.shapes import Solids
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
+from homemy_l2.zones import REAR
 
 ANGLES = {"shoulder": 0.3, "elbow": 1.3}
 
@@ -44,7 +45,7 @@ def ros():
 class Setup:
     """Filter node, a source of clouds and joint states, and a listener in one executor."""
 
-    def __init__(self, **overrides):
+    def __init__(self, scene=None, **overrides):
         values = dict(body_model=str(BODY_MODEL), arm_description=ARM_URDF, **overrides)
         self.filter = L2Filter(parameter_overrides=[Parameter(k.replace("__", "."), value=v) for k, v in values.items()])
         self.node = rclpy.create_node("surroundings")
@@ -74,7 +75,7 @@ class Setup:
             self.executor.add_node(node)
         robot = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
         arms = robot.moving({name: ANGLES for name in robot.arms}, 0.1)
-        self.sensor = SimulatedL2(Solids(arms, Boxes(table(0.9))), Pose.mounted())
+        self.sensor = SimulatedL2(Solids(arms, Boxes(table(0.9))) if scene is None else scene, Pose.mounted())
         self.stream = Stream()
 
     def on_diagnostics(self, msg):
@@ -246,3 +247,38 @@ def test_missing_odometry_is_reported(setup):
     assert s.obstacles and s.states[-1] == "no_odometry" and s.values["usable"] == "true"
     s.spin(1.5)
     assert s.states[-1] == "ok"
+
+
+def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):
+    boxes, behind = narrow_door(), ((-0.5, -0.1, 0), (-0.45, 0.1, 1.0))
+    s = setup(scene=Boxes(boxes), with_arms=False, lift__topic="")
+    s.around = Boxes(boxes)
+    near, alone = [], []
+    s.node.create_subscription(PointCloud2, "l2/obstacles_near", near.append, 10)
+    s.node.create_subscription(PointCloud2, "l2/standing_out", alone.append, 10)
+    door_pub = s.node.create_publisher(Float32, "/homemy/door_path/side_margin", 5)
+
+    def drive(seconds, door, silent=()):
+        for _ in range(round(seconds / 0.1)):
+            if door is not None:
+                door_pub.publish(Float32(data=door))
+            s.spin(0.1, silent=("arm_rechts", "arm_links", "lift", *silent))
+        return beside(near)
+
+    def beside(clouds):
+        """Beside its way. Further to the side, a strut hides the wall from the small LiDAR while the robot stands."""
+        points, _ = read_cloud(clouds[-1])
+        return points[(np.abs(points[:, 1]) < 0.55) & (points[:, 0] < 1.25)]
+
+    assert len(drive(1.5, None)) > 40                                   # posts and leaf
+    assert 1 <= len(beside(alone)) < 10                                 # the costmaps get the handle, the scan has the rest
+    left = drive(1.5, 0.005)
+    assert 2 <= len(left) < 15 and (np.abs(left[:, 2] - 1.05) < 0.06).all() and (left[:, 1] < 0.32).all()     # the handle
+    s.around = Boxes([*boxes, behind])                                  # somebody steps right behind the robot
+    left = drive(0.5, 0.005)
+    assert (left[:, 0] < REAR).sum() >= 2 and s.arms_free[-1].position[-1] == pytest.approx(0.25, abs=0.03)
+    s.around = Boxes(boxes)
+    assert len(drive(1.0, float("nan"))) > 40                           # no longer on the measured line
+    drive(0.5, 0.005)
+    assert len(drive(1.0, 0.005, silent=("scan",))) > 40                # without the small LiDAR the L2 guards everything
+    assert len(beside(alone)) > 40

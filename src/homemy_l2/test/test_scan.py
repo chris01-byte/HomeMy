@@ -9,8 +9,8 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2.drive import SCANNER, Scanner, VirtualRobot
 from homemy_l2.obstacles import LOOK_AHEAD, ObstacleFilter, back_free
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
-from homemy_l2.scan import Scan
-from homemy_l2.scene import Boxes
+from homemy_l2.scan import PlaneMemory, Scan
+from homemy_l2.scene import Boxes, narrow_door, outline_at
 from homemy_l2.zones import MIN_POINTS, REAR
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF), HeldObject(link="tip"))
@@ -116,7 +116,36 @@ def test_way_back_ends_at_the_nearest_thing_behind():
     assert back_free(np.empty((0, 3))) == LOOK_AHEAD
     assert back_free(points((-0.5, 0.0, 0.16), (-0.4, 0.4, 0.16))) == pytest.approx(REAR + 0.5)
     assert back_free(points((-0.5, 0.32, 0.16))) == LOOK_AHEAD                  # beside the base
-    assert back_free(points((-0.5, 0.32, 0.9))) == pytest.approx(REAR + 0.5)    # but in the way of an arm
+    assert back_free(points((-0.5, 0.32, 0.9))) == pytest.approx(0.5 - 0.06)    # but in the way of an arm, which ends further ahead
+    assert back_free(points((-0.10, 0.32, 0.9), (-0.5, 0.0, 0.9))) == pytest.approx(0.04)
+
+
+def test_in_a_measured_door_the_motion_gate_guards_the_posts_but_what_is_right_behind_counts():
+    """With the posts of a 68 cm door as obstacles the robot, 3 cm beside them, would not get through."""
+    door, somebody = narrow_door(ahead=-0.05, handle=False), leg(-0.40, 0.05, 0.10)
+
+    def near(in_a_door, boxes=door):
+        f = ObstacleFilter(BARE)
+        f.scan.update(Scanner(noise=0.005).scan(Boxes(boxes), 0.0), (0.0, 0.0, 0.0))
+        return f.process(np.empty((0, 3)), {}, 0.0, (), 0.0, (0.0, 0.0, 0.0), outline_at(boxes, SCANNER[2]), in_a_door)
+
+    assert (np.abs(np.abs(near(False).near[:, 1]) - 0.34) < 0.03).sum() >= 20
+    assert not len(near(True).near) and near(True).back == LOOK_AHEAD
+    behind = near(True, door + [somebody])
+    assert MIN_POINTS <= at(behind.near, -0.35, 0.05) == len(behind.near) and behind.back == pytest.approx(0.35 + REAR, abs=0.02)
+
+
+def test_the_plane_memory_keeps_what_a_strut_hides_for_some_seconds():
+    x, y = behind_the_strut()
+    plane, scanner = PlaneMemory(), Scanner(noise=0.005)
+    for i in range(41):                                                 # past it at 0.05 m/s, and then it stands there
+        ahead = max(0.0, 0.15 - 0.005 * i)
+        plane.update(scanner.scan(Boxes([leg(x + ahead, y)]), 0.1 * i), (-ahead, 0.0, 0.0))
+    assert at(plane.around((0.0, 0.0, 0.0), 4.0), x, y) >= MIN_POINTS
+    assert at(plane.around((0.0, 0.0, math.pi / 2), 4.0), y, -x) >= MIN_POINTS          # as seen after turning to the left
+    assert plane.around(None, 4.0) is None and plane.around((0.0, 0.0, 0.0), 4.9) is None          # no odometry, no fresh scan
+    plane.update(scanner.scan(Boxes([leg(x, y)]), 9.0), (0.0, 0.0, 0.0))
+    assert not at(plane.around((0.0, 0.0, 0.0), 9.0), x, y)
 
 
 def test_a_low_hand_is_not_an_obstacle():

@@ -22,6 +22,8 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 
 [Virtual test drives](../../tools/lidar_study/results/testfahrten.md) and `test_healing.py`, which kills every program of the running chain once.
 
+2026-12-23: after a crash the collision monitor sometimes did not come back at all (one of two identical CI runs). Nav2's lifecycle manager notices the crash after 4 s, tells the monitor to stop, and waits for the answer without a limit (Nav2 1.3.14, no parameter for it). If the new monitor is not up by then, on a busy computer, it waits for the dead one for good. Now `l2.launch.py` starts the manager anew together with the monitor. With a monitor that needs 5 s to start, the old launch file fails every time, and the new one watches again after 8 s (`test_the_monitor_comes_back_even_if_it_starts_slowly`). The robot stood still in the meantime, also before.
+
 ## Impact
 
 - Safety: relaxes the obstacle-protection contract. While an input is missing or the way is blocked the robot still stands.

@@ -1,0 +1,64 @@
+<!--
+  Drive to a pose without recovery behaviours (no spin, no backing up, no
+  costmap clearing). Recoveries would move the robot in ways the mission
+  did not ask for; HomeMy heals at the mission level instead: wait, plan
+  again, retry within fixed limits (software concept, healing ladder).
+  Ported from Amadeus mission_manager/behavior_trees/
+  navigate_to_pose_no_recovery.xml (roboter_ws 05439c7), BehaviorTree.CPP v4.
+-->
+<root BTCPP_format="4" main_tree_to_execute="NavigateToPoseNoRecovery">
+  <BehaviorTree ID="NavigateToPoseNoRecovery">
+    <Sequence name="StageByStage">
+      <!-- In front of a narrow door the path can end: measuring, or somebody stands in it. Then the robot has
+           arrived there but not at the goal, and asks again after a second, for at most 40 seconds. -->
+      <ForceSuccess>
+        <Repeat num_cycles="40">
+          <Sequence name="Stage">
+            <PipelineSequence name="NavigateWithReplanning">
+              <RateController hz="1.0">
+                <Sequence name="PlanThenFitDoors">
+                  <Fallback name="KeepValidPathOrPlan">
+                    <ReactiveSequence>
+                      <Inverter>
+                        <GlobalUpdatedGoal/>
+                      </Inverter>
+                      <IsPathValid path="{path}" server_timeout="2000"/>
+                    </ReactiveSequence>
+                    <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred"
+                                       server_timeout="2000"
+                                       error_code_id="{compute_path_error_code}"/>
+                    <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"
+                                       server_timeout="2000"
+                                       error_code_id="{compute_path_error_code}"/>
+                  </Fallback>
+                  <!-- Straight through doors, on the line that the LiDAR measures (door_path). Until it takes the question,
+                       the robot drives on along its last path; the planner's own knows neither leaf nor handle. -->
+                  <Fallback name="DoorPathOrPlannersPath">
+                    <SmoothPath unsmoothed_path="{path}" smoothed_path="{drive_path}" smoother_id="doors"
+                                max_smoothing_duration="0.5" check_for_collisions="false"
+                                server_name="door_path" server_timeout="2000"/>
+                    <SetBlackboard value="{path}" output_key="drive_path"/>
+                  </Fallback>
+                  <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"
+                                      topic_name="/homemy/door_path/controller"/>
+                </Sequence>
+              </RateController>
+              <!-- Once more, a hundred times a second: behind a threshold the way past a door handle begins at once, not at
+                   the next answer. A second later 5 of its 27 cm are gone. A new controller therefore comes one tick before
+                   its path. The controller server then says "Aborting handle" and takes the later of the two goals. -->
+              <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"
+                                  topic_name="/homemy/door_path/controller"/>
+              <FollowPath path="{drive_path}" controller_id="{controller}" server_timeout="2000"
+                          error_code_id="{follow_path_error_code}"/>
+            </PipelineSequence>
+            <Inverter>
+              <GoalReached goal="{goal}" robot_base_frame="base_link"/>
+            </Inverter>
+            <Sleep msec="1000"/>
+          </Sequence>
+        </Repeat>
+      </ForceSuccess>
+      <GoalReached goal="{goal}" robot_base_frame="base_link"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

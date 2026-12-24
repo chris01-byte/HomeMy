@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>HomeMY Simulator</title>
+<meta name="claude:search" content="App zur Fahrsimulation eines Haushaltsroboters: 3D-Ansicht einer erfundenen Wohnung, in der aufgezeichnete Simulationsfahrten abgespielt werden, mit Laserpunkten beider Lidar-Sensoren, Karte, Tempo und Abstand. Dazu Logs passend zur Zeit und der laufende Arbeitsstand. Robot simulator, replay viewer, digital twin, dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="HomeMY">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112,400..750&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="app">
+  <section id="buehne" aria-label="3D-Ansicht der Fahrt">
+    <div id="kopf">
+      <h1>HomeMY Simulator</h1>
+      <p id="jetzt" hidden><i></i><span></span></p>
+      <button id="einbau" hidden></button>
+    </div>
+    <canvas id="bild" tabindex="0" aria-label="3D-Wohnung mit Roboter. Ziehen dreht, zwei Finger oder Mausrad zoomt."></canvas>
+    <p id="laden">Wohnung und Roboter laden …</p>
+    <div id="werte" aria-live="off"></div>
+    <div id="blick" role="group" aria-label="Kamera"></div>
+    <details id="ebenen"><summary>Ebenen</summary><div></div></details>
+    <div id="spieler">
+      <button id="start" aria-label="Abspielen"><svg viewBox="0 0 24 24"><path id="zeichen" d="M7 4l13 8-13 8z"/></svg></button>
+      <div id="leiste"><input id="zeit" type="range" min="0" max="1" step="0.01" value="0" aria-label="Zeit in der Fahrt"><div id="marken"></div></div>
+      <output id="uhr">0:00</output>
+      <button id="tempo" aria-label="Abspieltempo">1×</button>
+    </div>
+  </section>
+  <section id="tafel">
+    <nav role="tablist">
+      <button role="tab" id="t-fahrt" aria-controls="fahrt" aria-selected="true">Fahrt</button>
+      <button role="tab" id="t-logs" aria-controls="logs" aria-selected="false">Logs</button>
+      <button role="tab" id="t-stand" aria-controls="stand" aria-selected="false">Stand</button>
+    </nav>
+    <div id="fahrt" role="tabpanel" aria-labelledby="t-fahrt">
+      <div id="ergebnis"></div>
+      <div id="verlauf" hidden>
+        <h3>Tempo</h3><canvas class="kurve" id="k-tempo"></canvas>
+        <h3>Abstand zum nächsten Hindernis</h3><canvas class="kurve" id="k-abstand"></canvas>
+      </div>
+      <h2>Alle Fahrten</h2>
+      <div id="liste"></div>
+    </div>
+    <div id="logs" role="tabpanel" aria-labelledby="t-logs" hidden>
+      <div id="filter" role="group" aria-label="Logs filtern"></div>
+      <ol id="zeilen"></ol>
+    </div>
+    <div id="stand" role="tabpanel" aria-labelledby="t-stand" hidden>
+      <div id="gerade"></div>
+      <h2>Schritte</h2><div id="balken" hidden><b></b></div><ul id="schritte"></ul>
+      <div id="fragen"></div>
+      <h2>Arbeitsprotokoll</h2><ol id="protokoll"></ol>
+      <p id="einbauhilfe" class="leer" hidden>Am Computer lässt sich der Simulator als eigenes Programm installieren: Öffne ihn dort in der Claude-Desktop-App und klicke oben links auf „Als Programm installieren“.</p>
+    </div>
+  </section>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="szene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
