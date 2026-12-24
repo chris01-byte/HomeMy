@@ -56,8 +56,10 @@ drivebase:
     # Der Motor verteilt jede Sollwertaenderung auf diese Zeit, ab dem VORIGEN Sollwert. Mit 2000 ms
     # kroch Amadeus (0,011 m/s, K-6c) und HomeMY schlingert in der Simulation nach jedem Drehen.
     # 100/100 faehrt Amadeus seit K-6d/K-6j. An HomeMY in H3 mit aufgebockten Raedern pruefen.
-    accel_ms: 100
-    decel_ms: 100
+    # 99 statt 100, weil 100 der Wert nach dem Einschalten ist: Daran erkennt der Treiber Motoren, die ohne Strom waren
+    # (Not-Halt-Schalter, drivebase_node.py, _notice_power_loss). Nie einen Wert eintragen, den ein Motor ab Werk hat.
+    accel_ms: 99
+    decel_ms: 99
     rpm_scale: 1.0
     modbus_timeout_s: 0.1
     modbus_retries: 0                   # kein verstecktes Wiederholen im Stopp- und Fehlerpfad

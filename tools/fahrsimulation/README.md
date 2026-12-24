@@ -60,6 +60,8 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Ausfall des L2:** `--ausfall 15` hält in jedem Auftrag nach 1,5 m den Treiber des L2 für 15 s an. Der Roboter muss stehen bleiben und danach ohne neuen Befehl ankommen.
 
+**Not-Halt in der Tür:** `--nothalt knopf,schalter` drückt im ersten Auftrag den Not-Halt-Knopf und im zweiten den Schalter des Prototyps, jeweils mitten in der ersten engen Tür und 8 s lang. Beim Knopf erfährt es die Software, beim Schalter verlieren nur die Motoren den Strom. Danach muss der Roboter 12 s lang genau dort stehen bleiben, und der Auftrag muss mit dem richtigen Grund beendet sein. Dann gibt das Fahrprogramm denselben Auftrag noch einmal, und er muss aus der Tür heraus ankommen.
+
 **Ortungssprünge:** `--spruenge 3.6` setzt die Ortung in jeder engen Tür einmal auf die andere Seite, 3,6 cm neben die wahre Lage. So sprang sie am 24.12.2026 von selbst, und der Roboter blieb in der Tür stehen.
 
 **Reicht der Rechner?** Die Roboter-Software, die nachgebildeten Geräte und der L2 brauchen zusammen etwa drei Kerne. Kommt der Rechner nicht mit, hält der L2 zu Recht an, weil seine Daten zu alt sind. Die Ausgabe nennt das unter `zu_spaet`; über 40 sagt die Fahrt nichts über die Fahrregeln. Dort steht auch, wie oft der Riegel des L2 fiel (einmal gehört zum Abschalten), wie oft er zurücksetzte und neu anlief und wie mittig er durch die Türen fuhr. Darüber stehen die Meldungen von Halteriegel, Türregel, Ortung und L2-Filter und alle Warnungen, mit der Zeit der Fahrt.

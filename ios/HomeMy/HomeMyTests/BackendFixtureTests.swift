@@ -239,9 +239,24 @@ struct BackendFixtureTests {
     }
 
     @Test
+    func anEmergencyStopEndsTheMissionAndTheAppSaysWhatToDo() throws {
+        for (name, result) in [
+            ("mission_emergency_stop", "emergency_stop"),
+            ("mission_motor_power_lost", "motor_power_lost")
+        ] {
+            let status = try missionStatus(name)
+            #expect(status.mission.state == .canceled)
+            #expect(status.mission.result == result)
+            #expect(MissionText.result(result)?.contains("neuen Auftrag") == true)
+        }
+    }
+
+    @Test
     func refusalsCarryAReasonTheAppExplains() throws {
         for (name, reason) in [
             ("mission_refused_mapping", "mapping_active"),
+            ("mission_refused_emergency_stop", "emergency_stop"),
+            ("mission_refused_drive_not_ready", "drive_not_ready"),
             ("mission_refused_not_localized", "not_localized")
         ] {
             let status = try missionStatus(name)

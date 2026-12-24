@@ -10,6 +10,7 @@ from homemy_simulation.ess23_sim import (
     REG_COMMAND,
     REG_POSITION,
     REG_SETPOINT,
+    REG_START_SPEED,
     Ess23Bus,
     Ess23Motor,
     PtyBusServer,
@@ -42,6 +43,27 @@ def test_setpoint_start_and_stop():
     bus.feed(request(1, 0x06, REG_COMMAND, COMMAND_STOP))
     assert motor.target_rpm() == 0.0
     assert bus.motors[2].target_rpm() == 0.0
+
+
+def test_without_power_the_motors_forget_what_was_written_and_count_from_zero():
+    motor = Ess23Motor(1)
+    bus, start_speed = Ess23Bus([motor]), request(1, 0x03, REG_START_SPEED, 1)
+
+    def turned_so_far(counts):          # as the test stand does it: the wheel turns, the motor counts
+        motor.position_counts = counts + motor.offset_counts
+
+    assert bus.feed(start_speed)[3:5] == bytes((0, 30))         # as on Amadeus after switching on
+    for register, value in ((REG_START_SPEED, 5), (REG_SETPOINT, 60), (REG_COMMAND, COMMAND_START)):
+        bus.feed(request(1, 0x06, register, value))
+    turned_so_far(5000)
+    assert bus.feed(start_speed)[3:5] == bytes((0, 5)) and motor.target_rpm() == 60.0
+
+    bus.set_power(False)
+    assert bus.feed(start_speed) == b"" and motor.target_rpm() == 0.0
+    turned_so_far(5200)                 # pushed by hand meanwhile
+    bus.set_power(True)
+    turned_so_far(5200)
+    assert bus.feed(start_speed)[3:5] == bytes((0, 30)) and motor.target_rpm() == 0.0 and motor.position_counts == 0
 
 
 def test_position_block_follows_the_word_order():

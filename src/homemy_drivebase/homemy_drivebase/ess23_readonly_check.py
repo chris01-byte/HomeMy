@@ -50,6 +50,7 @@ POSITION_REGISTER = 0x000A
 SEGMENT_REGISTER = 0x0011
 WORD_ORDER_REGISTER = 0x0019
 ENCODER_RESOLUTION_REGISTER = 0x0101
+RAMP_REGISTER = 0x001E              # Beschleunigen ms, Bremsen ms, Startdrehzahl rpm
 
 
 class ReadError(RuntimeError):
@@ -292,6 +293,12 @@ def print_config(config: MotorConfig) -> None:
         f'0x0101={config.encoder_resolution}')
 
 
+def print_ramps(client, motor_id: int) -> None:
+    """Daran merkt der Treiber, dass die Motoren ohne Strom waren (drivebase_node.py, _notice_power_loss)."""
+    values = read_holding_registers_compat(client, RAMP_REGISTER, 3, motor_id)
+    print(f'Motor {motor_id}: Beschleunigen {values[0]} ms, Bremsen {values[1]} ms, Startdrehzahl {values[2]} rpm')
+
+
 def print_sample(sample: PositionSample) -> None:
     delta = 'Basis' if sample.delta_counts is None else f'{sample.delta_counts:+d}'
     print(
@@ -394,6 +401,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         configs = [read_motor_config(client, motor_id) for motor_id in motor_ids]
         for config in configs:
             print_config(config)
+            print_ramps(client, config.motor_id)
         with SampleFiles(args.csv, args.json) as outputs:
             if measurement_id:
                 mode = 'motor' if args.measure_motor is not None else 'wheel'

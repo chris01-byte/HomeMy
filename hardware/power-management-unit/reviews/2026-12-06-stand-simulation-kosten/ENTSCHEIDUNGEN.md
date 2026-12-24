@@ -320,6 +320,8 @@ Diese Dateien sind über Prüfsummen verkettet und werden nicht nachträglich be
 
 **Entscheidung des Projektinhabers:** zurückgestellt. Der Projektinhaber stellt das Repository auf privat; vorerst wird nichts geändert. E9 wird entschieden, bevor das Repository wieder öffentlich wird.
 
+**Nachtrag 2026-12-24, Entscheidung des Projektinhabers: Das Repository bleibt öffentlich** und soll Open Source werden, wenn alles fertig ist. Dateien und Git-Historie werden vorerst nicht bereinigt. Vor der Veröffentlichung als Open Source noch offen: eine Lizenz für alle Teile (heute stehen in den Paketen teils MIT, teils „Proprietary“ oder „All rights reserved“) und die folgenden Prüfschritte.
+
 **Prüfung vor einer erneuten Veröffentlichung** (im Wurzelverzeichnis des Repositorys):
 
 ```bash

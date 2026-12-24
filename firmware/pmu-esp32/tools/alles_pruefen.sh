@@ -45,5 +45,7 @@ fi
 fi
 wait
 bad=0
-for n in "${PARTS[@]}"; do r=$(cat "$OUT/$n.rc" 2>/dev/null || echo fehlt); [ "$r" = 0 ] && echo "ok      $n: $(grep -E 'passed|tests passed|QEMU CHECK|binary size' "$OUT/$n.log" | tail -1)" || { bad=1; echo "FEHLER  $n (build/pruefung/$n.log)"; }; done
+for n in "${PARTS[@]}"; do r=$(cat "$OUT/$n.rc" 2>/dev/null || echo fehlt); [ "$r" = 0 ] && echo "ok      $n: $(grep -E 'passed|tests passed|QEMU CHECK|binary size' "$OUT/$n.log" | tail -1)" || {
+    bad=1; echo "FEHLER  $n (build/pruefung/$n.log)"
+    [ -z "${CI:-}" ] || { echo "::group::$n"; tail -n 80 "$OUT/$n.log"; echo "::endgroup::"; }; }; done      # on GitHub: nobody can open the file there
 exit $bad

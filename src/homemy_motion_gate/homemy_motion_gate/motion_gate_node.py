@@ -30,6 +30,8 @@ from std_msgs.msg import Bool, Float32, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_motion_gate.gate_core import (
+    AFTER_ESTOP,
+    AFTER_POWER_LOSS,
     MODE_MISSION,
     GateConfig,
     GateInputs,
@@ -76,6 +78,7 @@ class MotionGateNode(Node):
         declare("mission_drive_active_topic", "/homemy/mission/drive_active")
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
         declare("estop_topic", "/homemy/safety/estop")
+        declare("drive_state_topic", "/homemy/drivebase/state_json")
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("scan_topic", "/scan_masked")
         declare("publish_rate_hz", 20.0)
@@ -90,6 +93,7 @@ class MotionGateNode(Node):
         declare("command_timeout_s", 0.25)
         declare("localization_timeout_s", 1.0)
         declare("scan_timeout_s", 0.3)
+        declare("drive_timeout_s", 1.0)
         declare("clear_time_s", 0.5)
         declare("protect_manual_driving", True)
         declare("protection_margin_m", 0.05)
@@ -128,6 +132,7 @@ class MotionGateNode(Node):
                 command_timeout_s=float(value("command_timeout_s")),
                 localization_timeout_s=float(value("localization_timeout_s")),
                 scan_timeout_s=float(value("scan_timeout_s")),
+                drive_timeout_s=float(value("drive_timeout_s")),
                 clear_time_s=float(value("clear_time_s")),
                 protect_manual_driving=bool(value("protect_manual_driving")),
             )
@@ -141,6 +146,7 @@ class MotionGateNode(Node):
         self.door_side: Optional[Stamped] = None
         self.base_frame = str(value("base_frame"))
         self.inputs = GateInputs()
+        self.motors_on_since = "unheard"        # as the drive reports it, None: it has noticed nothing since its own start
         self.points = np.empty((0, 2))
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -159,7 +165,8 @@ class MotionGateNode(Node):
             Bool, str(value("mission_drive_active_topic")), self._setter("mission_drive_active"), LATCHED
         )
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
-        self.create_subscription(Bool, str(value("estop_topic")), self._setter("estop_pressed"), 10)
+        self.create_subscription(Bool, str(value("estop_topic")), self._on_estop, 10)
+        self.create_subscription(String, str(value("drive_state_topic")), self._on_drive, 1)
         self.create_subscription(
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
         )
@@ -180,6 +187,26 @@ class MotionGateNode(Node):
             setattr(self.inputs, field_name, Stamped(bool(message.data), self._now()))
 
         return callback
+
+    def _on_estop(self, message: Bool) -> None:
+        self.inputs.estop_pressed = Stamped(bool(message.data), self._now())
+        if message.data:
+            self.gate.stopped(AFTER_ESTOP)          # now: it may be released before the next cycle
+
+    def _on_drive(self, message: String) -> None:
+        """The switch of the prototype only cuts the power of the motors. The drive notices that when it reaches them again."""
+
+        try:
+            state = json.loads(message.data)
+            since, ready = state.get("motors_on_since"), state.get("ready")
+        except (ValueError, AttributeError):
+            return
+        if isinstance(ready, bool):
+            self.inputs.drive_ready = Stamped(ready, self._now())
+        if since is not None and self.motors_on_since not in ("unheard", since):
+            self.gate.stopped(AFTER_POWER_LOSS)
+        if since is not None or self.motors_on_since == "unheard":
+            self.motors_on_since = since
 
     def _on_lifecycle(self, message: String) -> None:
         self.inputs.lifecycle_state = Stamped(str(message.data).strip(), self._now())

@@ -2,16 +2,18 @@
 #!/usr/bin/env python3
 """Offline-Tests fuer das strikt lesende ESS23-RS-Pruefwerkzeug."""
 
+import contextlib
+import io
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from homemy_drivebase.ess23_readonly_check import (
-    ENCODER_RESOLUTION_REGISTER, POSITION_REGISTER, SEGMENT_REGISTER,
+    ENCODER_RESOLUTION_REGISTER, POSITION_REGISTER, RAMP_REGISTER, SEGMENT_REGISTER,
     WORD_ORDER_REGISTER, MotorConfig, ReadError, SampleFiles,
     calculate_revolution_result, decode_position, delta_u32,
-    read_holding_registers_compat, read_motor_config, read_position_sample,
+    print_ramps, read_holding_registers_compat, read_motor_config, read_position_sample,
     signed_i16, signed_i32,
 )
 
@@ -99,6 +101,12 @@ class ModbusReadTests(unittest.TestCase):
             [(SEGMENT_REGISTER, 1), (WORD_ORDER_REGISTER, 1),
              (ENCODER_RESOLUTION_REGISTER, 1), (POSITION_REGISTER, 3)])
         self.assertFalse(hasattr(client, 'write_register'))
+
+    def test_the_ramps_are_shown_as_the_motors_hold_them(self):
+        client, shown = ReadOnlyClient({(2, RAMP_REGISTER, 3): [100, 100, 30]}), io.StringIO()
+        with contextlib.redirect_stdout(shown):
+            print_ramps(client, 2)
+        self.assertEqual(shown.getvalue(), 'Motor 2: Beschleunigen 100 ms, Bremsen 100 ms, Startdrehzahl 30 rpm\n')
 
 
 class MeasurementAndOutputTests(unittest.TestCase):

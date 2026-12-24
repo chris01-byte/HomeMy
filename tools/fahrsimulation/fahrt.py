@@ -26,6 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
 from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
+from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
+from rcl_interfaces.srv import SetParameters  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from rclpy.qos import QoSProfile  # noqa: E402
 from rclpy.time import Time  # noqa: E402
@@ -151,7 +153,7 @@ class Fahrt:
         self.node = stack["node"]
         self.executor = SingleThreadedExecutor(context=stack["context"])
         self.executor.add_node(self.node)
-        self.status, self.bediener, self.anlage, self.auftrag = {}, None, None, 0
+        self.status, self.bediener, self.anlage, self.auftrag, self.nothalt = {}, None, None, 0, None
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
         alle = QoSProfile(depth=50, reliability=LATCHED.reliability, durability=LATCHED.durability)
@@ -199,6 +201,20 @@ class Fahrt:
         return math.cos(w) * dx + math.sin(w) * dy, -math.sin(w) * dx + math.cos(w) * dy
 
 
+def enge_tueren(welt):
+    return [(d["name"], d["box"]) for d in welt["doors"] if max(d["box"][1] - d["box"][0], d["box"][3] - d["box"][2]) < 0.75]
+
+
+def in_der_tuer(box, lage):
+    """(steht die Achse gerade zwischen den Pfosten, wie weit ist sie weg, liegt die Tür quer zu y)"""
+    (x0, x1, y0, y1), (x, y, w) = box, lage
+    quer = x1 - x0 < y1 - y0                                                # die Wand steht quer zu x
+    weg, seite, vorn = x - (x0 + x1) / 2, y - (y0 + y1) / 2, math.cos(w)
+    if not quer:
+        weg, seite, vorn = seite, weg, math.sin(w)
+    return abs(vorn) > 0.9 and abs(seite) < 0.15 and -0.02 < math.copysign(weg, weg * vorn) < 0.12, math.hypot(weg, seite), quer
+
+
 class Springer:
     """Setzt die Ortung in jeder engen Tür einmal auf die andere Seite der wahren Lage, ``weite`` m daneben.
 
@@ -208,22 +224,19 @@ class Springer:
 
     def __init__(self, f, weite):
         self.f, self.weite, self.war = f, weite, None
-        self.tueren = [(d["name"], d["box"]) for d in f.welt["doors"] if max(d["box"][1] - d["box"][0], d["box"][3] - d["box"][2]) < 0.75]
+        self.tueren = enge_tueren(f.welt)
         self.setzen = f.node.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
         f.node.create_timer(0.05, self.schauen)
 
     def schauen(self):
-        x, y, w = self.f.lage()                                             # die Achse
-        for name, (x0, x1, y0, y1) in self.tueren:
-            quer = x1 - x0 < y1 - y0                                        # die Wand steht quer zu x
-            weg, seite, vorn = x - (x0 + x1) / 2, y - (y0 + y1) / 2, math.cos(w)
-            if not quer:
-                weg, seite, vorn = seite, weg, math.sin(w)
-            if self.war == name and math.hypot(weg, seite) > 0.9:
+        lage = self.f.lage()                                                # die Achse
+        for name, box in self.tueren:
+            darin, weit, quer = in_der_tuer(box, lage)
+            if self.war == name and weit > 0.9:
                 self.war = None
-            if self.war != name and abs(vorn) > 0.9 and abs(seite) < 0.15 and -0.02 < math.copysign(weg, weg * vorn) < 0.12:
+            if self.war != name and darin:
                 self.war = name
-                self.springen(name, (x, y, w), int(quer))
+                self.springen(name, lage, int(quer))
 
     def springen(self, name, wahr, achse):
         """achse: 0 oder 1, x oder y der Wohnung, zur Seite in dieser Tür."""
@@ -272,6 +285,55 @@ class Ausfall:
         if self.bis is not None:
             self.bis = None
             self.signal(signal.SIGCONT)
+
+
+class Nothalt:
+    """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang. Danach darf sich nichts bewegen, bis ein
+    neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
+
+    knopf:    Die Software erfährt davon, wie später von der PMU.
+    schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
+    """
+
+    ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
+             "schalter": ("homemy_sim_base", "motor_power", False, "motor_power_lost", "Not-Halt am Schalter, die Motoren sind ohne Strom, mitten in der")}
+
+    def __init__(self, f, arten):
+        self.f, self.arten, self.auftrag, self.art, self.seit = f, arten, 0, None, None
+        self.dienste = {art[0]: f.node.create_client(SetParameters, f"/{art[0]}/set_parameters") for art in self.ARTEN.values()}
+        f.bis(lambda: all(d.service_is_ready() for d in self.dienste.values()), 20, "Schalter für den Not-Halt")
+
+    def schauen(self):
+        """Zehnmal je Sekunde während eines Auftrags: ist es so weit?"""
+        if self.auftrag == self.f.auftrag or len(self.arten) < self.f.auftrag or self.arten[self.f.auftrag - 1] not in self.ARTEN:
+            return
+        for name, box in enge_tueren(self.f.welt):
+            if in_der_tuer(box, self.f.lage())[0]:
+                self.auftrag, self.art, self.seit = self.f.auftrag, self.ARTEN[self.arten[self.f.auftrag - 1]], time.monotonic()
+                self.schalten(self.art[2])
+                self.f.rek.ereignis(f"{self.art[4]} {name}.", quelle="Prüfung")
+
+    def schalten(self, gedrueckt):
+        wert = ParameterValue(type=ParameterType.PARAMETER_BOOL, bool_value=gedrueckt)
+        self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=self.art[1], value=wert)]))
+
+    def loesen(self):
+        """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
+        if self.seit is None:
+            return False
+        self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
+        self.seit, vorher = None, self.f.lage()
+        self.schalten(not self.art[2])
+        self.f.rek.ereignis("Not-Halt gelöst.", quelle="Prüfung")
+        self.f.warte(12.0)
+        nachher, auftrag = self.f.lage(), self.f.status["mission"]["mission"]
+        weit = math.hypot(nachher[0] - vorher[0], nachher[1] - vorher[1])
+        if weit > 0.005 or abs(nachher[2] - vorher[2]) > math.radians(0.5):
+            raise Gescheitert(f"nach dem Not-Halt {100 * weit:.1f} cm von selbst gefahren")
+        if (auftrag["state"], auftrag["result"]) != ("canceled", self.art[3]):
+            raise Gescheitert(f"nach dem Not-Halt endete der Auftrag mit {auftrag['state']}, {auftrag['result']}")
+        self.f.rek.ereignis("12 Sekunden später: HomeMY steht noch genau dort und wartet auf einen neuen Auftrag.")
+        return True
 
 
 def winkel(w):
@@ -343,11 +405,17 @@ def in_raum(f, args, raum_name, frist):
     f.befehl("mission", command="go_to_room", room_id=raum_name)
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
+        if f.nothalt is not None:
+            f.nothalt.schauen()
+            if f.nothalt.seit is not None:
+                break
         if rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
         if time.monotonic() - beginn > frist:
             x, y, _ = f.lage()
             raise Gescheitert(f"nach {frist:.0f} s nicht in {raum['titel']}, noch {math.hypot(zx - x, zy - y):.2f} m entfernt")
+    if f.nothalt is not None and f.nothalt.loesen():
+        return in_raum(f, args, raum_name, frist)
     ergebnis = f.status["mission"]["mission"]["state"]
     f.warte(1.0)
     x, y, w = f.lage()
@@ -388,6 +456,7 @@ def raum(f, args):
     f.warte(1.0)
     if args.spruenge:
         f.springer = Springer(f, args.spruenge / 100)
+    f.nothalt = Nothalt(f, args.nothalt.split(",")) if args.nothalt else None
     ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
     try:
         for name in args.ziel.split(","):
@@ -417,6 +486,8 @@ def main():
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
     p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
+    p.add_argument("--nothalt", default="", metavar="ART",
+                   help="je Auftrag knopf, schalter oder nichts, mit Komma getrennt: Not-Halt mitten in der ersten engen Tür")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
