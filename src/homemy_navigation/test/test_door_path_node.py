@@ -155,7 +155,7 @@ def test_the_answer_is_never_an_empty_path(node):
     node.map = grid(0.325)
     x, y = 1.45, DOOR_Y
     stand(node, x, y)
-    node.scan = scan(node, x, y)
+    node.scan = scan(node, x, y, half=0.47)             # nothing like the door on the map: not measured, so it waits here
     route = planned()
     route.poses = [p for p in route.poses if p.pose.position.x > x]
     for points in (None, np.array([[x, y]]), np.empty((0, 2))):
