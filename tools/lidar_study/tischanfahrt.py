@@ -147,7 +147,7 @@ def aufgabe(auftrag):
             while r.now < ende and abs(r.yaw - yaw) < math.pi - 0.05:
                 f.schritt(0.0, 0.3 * seite)
             ergebnis['gedreht'] = round(math.degrees(abs(r.yaw - yaw)))
-            f.phase, x, ende = 'abfahren', r.x, r.now + 12
+            f.phase, x, ende = 'abfahren', r.x, r.now + 30         # höchstens 0,12 m/s, neben dem Tisch noch weniger
             while r.now < ende and x - r.x < 0.8:
                 f.schritt(0.3, 0.0)
             ergebnis['abgefahren'] = round(x - r.x, 2)
