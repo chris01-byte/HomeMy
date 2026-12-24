@@ -20,6 +20,7 @@ import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.clock import Clock, ClockType
+from rclpy.event_handler import SubscriptionEventCallbacks
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState
@@ -30,6 +31,10 @@ from . import convert
 from .api_client import ApiClient
 
 STATES = ("BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERATING", "FAULT", "SHUTTING_DOWN")
+# Subscriptions without their own warnings about the connection (wrong QoS; the sender still logs one): ROS wakes up for both
+# together, and with several threads its waiting loop then turned 4000 times a second until some thread had fetched the message.
+# Meanwhile hardly any thread got to run, and everything came up to 1.2 s late (2026-12-24, contracts/ros/pmu-linux.md).
+QUIET = SubscriptionEventCallbacks(use_default_callbacks=False)
 SNAPSHOT_MAX_AGE_S = 1.0                # the service sends a status every 0.2 s; an old one is none
 FLAG_NAMES = ((1, "MOTION_IDLE"), (2, "ARMS_PARKED"), (4, "DRIVES_OFF"))
 SERVICES = (("motion_enable", "MOTION_ENABLE"), ("motion_stop_planned", "MOTION_STOP_PLANNED"),
@@ -62,8 +67,8 @@ class PmuBridgeNode(Node):
         self.pub_diag = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self.pub_events = self.create_publisher(DiagnosticStatus, "/pmu/events", 50)
         self.pub_estop = self.create_publisher(Bool, "/homemy/safety/estop", 10)
-        self.create_subscription(String, lifecycle_topic, self._on_state, 10)      # not latched: an old state is no state
-        self.create_subscription(UInt8, flags_topic, self._on_flags, 10)
+        self.create_subscription(String, lifecycle_topic, self._on_state, 10, event_callbacks=QUIET)     # not latched: an old state is no state
+        self.create_subscription(UInt8, flags_topic, self._on_flags, 10, event_callbacks=QUIET)
         lifecycle_group = MutuallyExclusiveCallbackGroup()            # never blocked by a waiting service call
         # Timers of ROS follow the wall clock and stand still when it is set back; 0.5 s later the PMU would lock motion.
         steady = Clock(clock_type=ClockType.STEADY_TIME)
