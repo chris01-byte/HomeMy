@@ -82,13 +82,13 @@ def occupied_points(grid: OccupancyGrid) -> np.ndarray:
 def back_path(way: np.ndarray, beyond: float, original: Path) -> Path:
     """The way back as a path. The robot keeps looking ahead: every pose has the heading it had there.
 
-    beyond: the controller calls the goal reached so far before the end, so the path goes on straight for that much.
+    beyond: the controller calls the goal reached so far before the end, so the path goes on straight for that much, the
+    way the robot looked there. The direction from the robot to the end would be any, once it is close and 2 cm beside it.
     """
 
-    dx, dy = way[-1, :2] - way[max(0, len(way) - 8), :2]
-    far = max(math.hypot(dx, dy), 1e-6)
+    a, b, c = way[-1]
     path = Path(header=original.header)
-    for x, y, yaw in [*way, (way[-1, 0] + beyond * dx / far, way[-1, 1] + beyond * dy / far, way[-1, 2])]:
+    for x, y, yaw in [*way, (a - beyond * math.cos(c), b - beyond * math.sin(c), c)]:
         pose = PoseStamped(header=path.header)
         pose.pose.position.x, pose.pose.position.y = float(x), float(y)
         pose.pose.orientation.z, pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
@@ -234,7 +234,9 @@ class DoorPathNode(Node):
         if way is None:
             if went:
                 self.doors.start_again()
-                self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again.")
+                beside, askew = self.way_back.off
+                left = f" It had left its way, {100 * beside:.0f} cm beside it and {math.degrees(askew):.0f} degrees askew."
+                self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again." + left * self.way_back.astray)
             return None
         if not went:
             why = "Stuck in a door" if spot.in_a_door else "The wheels spin"

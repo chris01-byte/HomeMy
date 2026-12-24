@@ -66,6 +66,8 @@ class Limits:
     back: float = 0.30                  # so far back at most, on the way it has just come (owner, 2026-12-23)
     back_enough: float = 0.8            # share of the way back after which it tries again
     back_least: float = 0.03            # less is not worth it
+    back_beside: float = 0.03           # m: further beside its own way than when it began, the robot stops going back
+    back_askew: float = math.radians(10.0)      # or so much further askew; in doors it was 1.6 cm at most, and mostly below 6 degrees
     steepest: float = math.radians(18.0)        # more must the robot not turn between leaf and handle: its arms swing out behind
     over_from: float = 0.19             # m behind the front of the wall the casters, 0.25 m behind the axle, come to a threshold,
     over_to: float = 0.27               # and so far behind its back they are off it: until then the robot does not steer
@@ -782,6 +784,9 @@ class WayBack:
     In a door it also goes back when it does not get on for ``stuck_after``. Elsewhere it does not: somebody may stand in
     front of it, and then it waits.
 
+    When the robot leaves that way all the same, because its casters push it aside, it stops: behind and beside the arms
+    no sensor sees everything.
+
     After going back it forgets what lies further back: however often it gets stuck, it never goes back further than
     ``Limits.back`` from where it was stuck first.
     """
@@ -793,10 +798,13 @@ class WayBack:
         self.place, self.door = None, FLOOR     # (x, y) of that door on the map and as measured last; None at no door
         self.asked_at = self.asked_since = None
         self.stuck_at: Optional[float] = None   # time, while it goes back
-        self.tries: List[tuple] = []            # (x, y) of the doors and carpet edges of this drive, one entry for each time
+        self.tries: List[tuple] = []            # ((x, y) of the robot on the map, and of the door or None), once for each time
         self.gone, self.most = 0.0, limits.back # so far back until now, and at most this time, m
         self.stood = False                      # it still stands at the end of the track, whatever its position says now
         self.rolled = 0.0                       # so far the wheels have turned backwards since it wants to go back, m
+        self.rolls_since = 0.0                  # time at which it still stood
+        self.off = self.off_at_first = (0.0, 0.0)       # beside its own way, m, and askew to it, rad: now, and when it began
+        self.astray = False                     # it has left that way
         self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
 
     def drive(self, now: float, x: float, y: float, yaw: float) -> None:
@@ -861,22 +869,28 @@ class WayBack:
             waits, self.waits = self.waits, None
             if spot is None or not allowed or not (spinning or stands and spot.in_a_door):
                 return None
-            here = spot.place or spot.pose[:2]
-            if now - self.track[-1][0] > self.limits.back_age or sum(math.dist(here, t) < 0.5 for t in self.tries) >= self.limits.back_tries:
+            here = tuple(map(float, spot.door.world(*spot.pose[:2]))), spot.place
+            tried = sum(math.dist(here[0], there) < 0.5 or None not in (spot.place, door) and math.dist(spot.place, door) < 0.5
+                        for there, door in self.tries)
+            if now - self.track[-1][0] > self.limits.back_age or tried >= self.limits.back_tries:
                 return None
             if not spot.fresh:
                 self.waits = waits or now
                 return None
-            self.stuck_at, self.gone, self.most, self.rolled = now, 0.0, spot.most, 0.0
+            self.stuck_at, self.gone, self.most, self.rolled, self.rolls_since = now, 0.0, spot.most, 0.0, now
             if len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least:
                 self.stuck_at = None
                 return None
             self.tries.append(here)
             return way
         way = self._way(spot) if spot is not None else np.empty((0, 3))
-        patience = self.limits.back_after_spin if self.stood else 3.0
-        if (self.gone >= self.limits.back_enough * self.most or len(way) < 2 or now - self.stuck_at > 20.0
-                or now - self.stuck_at > patience and not self._moved(now, 3.0)):
+        if self.stood:                          # the gate is shut until the position has been put right
+            self.rolls_since, self.off_at_first = now, self.off
+        self.astray = (self.off[0] > self.off_at_first[0] + self.limits.back_beside
+                       or self.off[1] > self.off_at_first[1] + self.limits.back_askew)
+        if (self.gone >= self.limits.back_enough * self.most or self.astray or len(way) < 2 or now - self.stuck_at > 20.0
+                or self.stood and now - self.stuck_at > self.limits.back_after_spin
+                or now - self.rolls_since > 3.0 and not self._moved(now, 3.0)):
             self.stuck_at, self.stood = None, False
             if self.rolled >= 0.02:
                 self.track = []                 # what lies further back is over; if it did not get away, the way is still there
@@ -886,13 +900,16 @@ class WayBack:
         return way
 
     def _ends_here(self, spot: Spot) -> List[tuple]:
-        """The same way, but it ends where the robot is said to be now: its wheels have turned on, it has not moved."""
+        """The same way, but it ends where the robot is said to be now: its wheels have turned on, it has not moved.
 
-        _, a, b, c = self.track[-1]
-        if spot.place is not None:              # the posts tell direction and distance, only how deep it is comes from the wheels
-            return [(t, along + spot.pose[0] - a, across, yaw) for t, along, across, yaw in self.track]
-        before, after = Door(a, b, c, 0.0), Door(*spot.pose, 0.0)
-        return [(t, *map(float, after.world(*before.local([(x, y)])[0])), yaw + after.yaw - c) for t, x, y, yaw in self.track]
+        Its direction stays. At a door the posts tell it; elsewhere the localization did before the wheels spun, and it is
+        put right before the gate opens again. When the way was turned along with the robot, which the caught casters had
+        turned by 9 degrees, it went back askew, against an open door (simulation, 2026-12-23).
+        """
+
+        _, a, b, _ = self.track[-1]
+        along, across = spot.pose[0] - a, spot.pose[1] - b if spot.place is None else 0.0
+        return [(t, x + along, y + across, yaw) for t, x, y, yaw in self.track]
 
     def _seen_from(self, spot: Spot) -> None:
         """It has come to a door or left one: the same way, but in the frame of that door or of the map."""
@@ -917,14 +934,18 @@ class WayBack:
         """From here back to ``most`` behind the place where it was stuck."""
 
         track = np.array([p[1:] for p in reversed(self.track)])
+        track[:, 2] = np.unwrap(track[:, 2])
         # One measurement is off by half a centimetre: the mean of up to five, symmetric, so that the ends stay.
-        wide = np.minimum(np.minimum(np.arange(len(track)), np.arange(len(track))[::-1]), 2)
-        track[:, 1:] = [track[i - w:i + w + 1, 1:].mean(axis=0) for i, w in enumerate(wide)]
+        wide, first = np.minimum(np.minimum(np.arange(len(track)), np.arange(len(track))[::-1]), 2), int(spot.place is not None)
+        track[:, first:] = [track[i - w:i + w + 1, first:].mean(axis=0) for i, w in enumerate(wide)]
         run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(track[:, :2], axis=0).T))]
         at = np.arange(0.0, min(self.most, run[-1]) + 1e-9, 0.02)
         way = np.column_stack([np.interp(at, run, track[:, i]) for i in range(3)])
         nearest = int(np.hypot(way[:, 0] - spot.pose[0], way[:, 1] - spot.pose[1]).argmin())
         self.gone = float(at[nearest])
+        x, y, yaw = way[nearest]
+        self.off = (abs((spot.pose[1] - y) * math.cos(yaw) - (spot.pose[0] - x) * math.sin(yaw)),
+                    abs(math.remainder(spot.pose[2] - yaw, 2.0 * math.pi)))
         way = np.vstack([spot.pose, way[nearest + 1:]])
         return np.array([(*spot.door.world(along, across), spot.door.yaw + yaw) for along, across, yaw in way])
 
@@ -1085,8 +1106,10 @@ class DoorPath:
         """``spot``, or the floor: at no door, or its wheels spin beside a door that cannot be measured just now."""
 
         spot = self.spot(robot)
-        if spot is None or spinning and not spot.fresh and not spot.between_the_posts:
+        if spot is None:
             return on_the_floor(robot, self.limits)
+        if spinning and not spot.fresh and not spot.between_the_posts:
+            return replace(on_the_floor(robot, self.limits), most=spot.most)        # no further back into the door than otherwise
         return spot
 
     def start_again(self) -> None:

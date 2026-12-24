@@ -38,7 +38,8 @@ This happens at the worst place. The casters come to the threshold when the axle
 
 Every command still passes the governor, the collision monitor, and the stop latch of the L2, and the motion gate.
 
-- The latch allows backwards only on the way it has recorded itself, 30 cm at most.
+- The latch allows backwards only on the way the robot has just come, 30 cm at most. It drove its own last commands backwards for that, whatever the controller steered. While `door_path` goes back on the way it has measured, and says so five times a second (`/homemy/door_path/steers_back`), the command steers, and the wheels count how far it has gone (`src/homemy_l2/PROTECTION.md`). Without that word everything is as before.
+- `door_path` ends the way back when the robot is more than 3 cm beside its own way or 10 degrees more askew than when it began. In doors it was 1.6 cm at most, and mostly below 6 degrees. Behind and beside the arms no sensor sees everything, so the robot must not leave the way it came.
 - The collision monitor gets one more zone, `creep_back`, for up to 0.05 m/s backwards: only what is behind the arms counts, 5 cm behind the base. The old zone for backwards held the robot as soon as a handle was within 5 cm beside an arm, which is where it stops.
 - Its slowest zone forwards, `creep` (up to 0.05 m/s), has the shape of the robot now: as wide as the arms only as far ahead as the arms can come, in front of that as wide as the base. Before, a handle stopped the robot while its arms were still 20 cm away from it.
 - The motion gate keeps 3 cm behind the robot with the small LiDAR.
@@ -77,6 +78,9 @@ What did not work on the way there, and why it is built like this:
 - Turning on the spot between the posts: the motion gate stops it, rightly.
 - A handle taken from the average of the views: up to 3 cm too short. The outermost point counts now.
 - Turning in the hall while the casters are still on the threshold: they hold the robot, and the wheels slip.
+- Driving the last commands backwards, as the stop latch of the L2 did: at the edge of a carpet the wheels had spun, and some of these commands had never moved the robot. On the way back it turned by 31 degrees and touched an open door with one arm. Two smaller faults added to that: the remembered way was turned along when the localization put the heading right by 9 degrees, and near its end the path pointed from the robot to the end instead of along the way. Only the complete software showed it, with casters that catch.
+- Counting the way back in commands: the latch comes before the motion gate, which was still shut, so half of the 30 cm were used up before the robot moved.
+- Giving up when it had not moved for 3 s since it wanted to go back: the gate opens only after 3 to 4 s, and it gave up after 4 cm.
 - Going back on the way that the wheels remember: they had reported 15 to 21 degrees that never happened. The robot went back up to 25 degrees askew, with an arm against the post.
 - Going back 26 cm when it stands in front of the handle with 1 cm too little room: the casters rolled back onto the threshold, it turned the robot by up to 20 degrees, and the next try ended at the same place. Going back only to behind the threshold, the second try gets further to the side than the first, because it begins on the way over. It gave up there in 3 of 126 drives before, in none of 179 since.
 - Passing the door on one slanting line instead of two arcs: no better over the threshold, and nearer to the posts.
