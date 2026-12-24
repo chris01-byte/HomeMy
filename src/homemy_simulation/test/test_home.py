@@ -3,12 +3,15 @@
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
+import yaml
 
 from homemy_simulation.home import Home, chair, clear_opening
 
 FOLDER = Path(__file__).resolve().parents[1] / "worlds"
 WORLDS = sorted(FOLDER.glob("zuhause_*.json"))
+GEOMETRY = yaml.safe_load((FOLDER.parents[1] / "homemy_description" / "config" / "geometry.yaml").read_text())
 
 
 @pytest.fixture(params=WORLDS, ids=lambda p: p.stem)
@@ -56,6 +59,27 @@ def test_goals_and_route_have_room_to_turn(home):
     for x, y in places:
         gap = min(math.hypot(max(b[0] - x, 0, x - b[1]), max(b[2] - y, 0, y - b[3])) for b in solid)
         assert gap > 0.394, (x, y, gap)
+
+
+def test_the_arms_have_room_beside_the_mapping_route(home):
+    """The person drives without collision protection and steers to a few centimetres. With 1.5 cm to a door handle one mapping
+    drive in twelve touched it (build server, 2026-12-24)."""
+
+    arms = GEOMETRY["hanging_arms"]
+    solid = np.array([b for p in home.parts if p.kind != "floor" for b in p.boxes if b[4] < arms["z_top"] and b[5] > arms["z_bottom"]])
+    route = np.array([home.start[:2], *home.data["mapping_route"]["waypoints"]])
+    for a, b in zip(route, route[1:]):
+        way = float(np.hypot(*(b - a)))
+        if way < 0.10:
+            continue
+        ahead = (b - a) / way
+        for at in np.arange(0.0, way, 0.02):
+            for behind in (arms["x_min"], arms["x_max"]):
+                for side in (-1, 1):
+                    x, y = a + (at + behind) * ahead + side * arms["y_outer"] * np.array([-ahead[1], ahead[0]])
+                    gap = np.hypot(np.maximum(np.maximum(solid[:, 0] - x, x - solid[:, 1]), 0.0),
+                                   np.maximum(np.maximum(solid[:, 2] - y, y - solid[:, 3]), 0.0)).min()
+                    assert gap > 0.05, (a, b, x, y, gap)
 
 
 def test_floor_plan_is_the_cut_at_the_scan_plane(home):
